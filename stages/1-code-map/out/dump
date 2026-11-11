@@ -8,7 +8,7 @@
 #        (распакованный диск этапа 0; корень — основной каталог проекта, по git)
 # Жирное: <корень>/work/1-code-map/{facts,ghidra,ghidra-out,decomp,index}
 # Выходы в out/: manifest-dump.sha256, names.tsv, names-report.md, classes.tsv, subsystems.tsv,
-#        prophecy-functions.txt
+#        prophecy-functions.txt, formats.tsv; генерируемые таблицы в code-map.md
 # Нужно: python3, Java 21+, Ghidra 12.2 (GHIDRA=~/tools/ghidra_12.2_PUBLIC по умолчанию).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -75,6 +75,7 @@ echo "== 3. раскладка по классам, имена, классы"
 rm -rf "$W/decomp" "$W/index"
 python3 "$SRC/layout.py" "$W" "$HERE"
 python3 "$SRC/prophecy.py" "$W" "$STAGE/../0-oracle/out" "$HERE"
+python3 "$SRC/codemap.py" "$W" "$ROOT/work/0-oracle/install" "$HERE"
 
 echo "== 4. манифест"
 manifest > "$MANIFEST"

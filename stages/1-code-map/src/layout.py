@@ -302,12 +302,20 @@ def main():
                 f['nsrc'] = 'vtable'
 
     # ---- конструкторы по записи vptr ----
+    # Конструктор (или невиртуальный деструктор) класса C пишет vptr C в *this (param_1).
+    # Если vptr пишется не в param_1 — объект создаётся внутри функции (встроенный конструктор):
+    # имя не даём, только пометку.
+    hexrx = re.compile(r'_([0-9a-f]{8})\b')
+    vtsymrx = re.compile(r'__vt_[A-Za-z0-9_]+')
     for b in bins:
         vt_cls = {}
+        vt_sym = {}
         for v in b.facts['vtables']:
             a = int(v['addr'], 16)
             for x in (a, a + 8):
                 vt_cls[x] = (v['cls'], v['off'])
+            if v['sym']:
+                vt_sym[re.sub(r'[.$]', '_', v['sym'])] = a
         for a in sorted(b.funcs):
             f = b.funcs[a]
             if f['dem'] is not None:
@@ -315,14 +323,29 @@ def main():
             S = sorted({vt_cls[x][0] for x in b.datarefs.get(a, ()) if x in vt_cls})
             if not S:
                 continue
-            best = [c for c in S if all(o == c or o in ancestors(c) for o in S)]
+            this_cls = set()
+            for line in b.code.get(a, '').splitlines():
+                if '=' not in line or '==' in line:
+                    continue
+                lhs, rhs = line.split('=', 1)
+                if not re.search(r'\bparam_1\b', lhs):
+                    continue
+                for h in hexrx.findall(rhs):
+                    x = int(h, 16) - b.base
+                    if x in vt_cls:
+                        this_cls.add(vt_cls[x][0])
+                for t in vtsymrx.findall(rhs):
+                    if t in vt_sym:
+                        this_cls.add(vt_cls[vt_sym[t]][0])
+            T = sorted(this_cls)
+            best = [c for c in T if all(o == c or o in ancestors(c) for o in T)]
             if len(best) == 1:
                 c = best[0]
                 f['dem'] = f'{c}::{last_comp(c)}(?)'
                 f['nsrc'] = 'vptr'
-                f['note'] = 'пишет vptr: конструктор (или невиртуальный деструктор / встроенный конструктор)'
+                f['note'] = 'пишет vptr в *this: конструктор (или невиртуальный деструктор)'
             else:
-                f['note'] = 'пишет vptr нескольких несвязанных классов: ' + ', '.join(S[:6])
+                f['note'] = 'создаёт объекты (пишет vptr): ' + ', '.join(S[:8]) + (' …' if len(S) > 8 else '')
 
     # ---- классы функций ----
     known_cls = set(c for (_, c) in cls_info)
@@ -335,6 +358,8 @@ def main():
                 f['cls'] = c
                 f['csrc'] = 'имя'
                 known_cls.add(c)
+                if b.name != 'theocracy.real':
+                    engine_classes.add(c)
     # соседи: между двумя функциями одного класса
     for b in bins:
         addrs = sorted(b.funcs)
@@ -595,7 +620,9 @@ def main():
     with open(os.path.join(out, 'names-report.md'), 'w', encoding='utf-8') as fo:
         fo.write('# Имена функций и символов: счётчик раскодирования\n\n')
         fo.write('Генерируется `out/dump` (src/layout.py). Раскодировщик — `src/demangle.py` (gcc 2.x, формат '
-                 'старого `c++filt -s gnu`).\n\n')
+                 'старого `c++filt -s gnu`). Сверка с эталонным c++filt 2.12 (binutils Debian woody, `-s gnu`) на всех '
+                 'именах dynsym/PLT шести бинарников: `src/test_demangle.sh` (0 расхождений). «Без имени» — функции, '
+                 'у которых нет ни символа, ни имени по RTTI/vtable/vptr (в выгрузке — `FUN_<адрес>`).\n\n')
         fo.write('| бинарник | символов (dynsym) | импортов (PLT) | раскодировано | не C++ (как есть) | '
                  'функций (Ghidra, .text) | имя по RTTI | по vtable | по vptr (ctor?) | без имени | с классом |\n')
         fo.write('|---|---|---|---|---|---|---|---|---|---|---|\n')

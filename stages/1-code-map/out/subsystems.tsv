@@ -1,0 +1,33 @@
+id	name	prophecy	note	classes
+game.flow	Ход игры, режимы, оболочки (shell)	да	главный цикл игры, Realm/Province shell, кампания Prophecy (cScenarioCampaign)	6
+game.realm	Королевство (Realm): провинции, дороги, время	да	стратегическая карта	16
+game.province	Провинция: карта, поиск пути, тактика	да	экран провинции в реальном времени	32
+game.units	Юниты и их команды	да	cMan_*, команды cUCMD*, работа cJob	90
+game.buildings	Здания	да	cBld_* (здание) и cBldReg_* (регистрация типа здания)	162
+game.magic	Магия и магические предметы	да	5 сфер (Moon/Nature/Soul/Stars/Sun) + cMI_*	102
+game.combat	Бой: снаряды, битвы	да		9
+game.ai	ИИ	да	cAI*, враги	12
+game.diplomacy	Дипломатия, торговля, сообщения	да		28
+game.missions	Миссии и сценарии (Chronicles)	частично	cMission_S*/cScenario_N/cMissionHandler_S* — кампания Chronicles (не нужна); базовые cMission/cMissionTimer/iScenario и несюжетные миссии могут использоваться в Prophecy (❓ разобрать в куске B)	69
+game.ui	Интерфейс игры (панели, окна, кнопки)	да	наследники cVObject из движка	45
+game.menu	Главное меню, загрузка/сохранение, настройки	частично	нужны Prophecy/Load/сохранения; туториал, Chronicles, мультиплеер — нет	8
+game.saves	Сохранения и настройки	да	.tsg, .gamesettings	3
+game.sound	Звук и музыка игры (CD-audio)	да		5
+game.gfx	Графика игры: спрайты, анимации, палитры	да		10
+game.net	Мультиплеер (игра)	нет	сетевая игра, чат, список серверов	18
+game.demo	Титры, демо, профайлер, отладка	нет	RollingDemo, титры, cProfiler	6
+game.text	Тексты и локализация игры	да		24
+game.containers	Шаблоны контейнеров (экземпляры в игре)	да	tNode<…>, cCollection<…>, cAsRay<…>	53
+engine.gfx	Движок MVOS: графика (cGD, битмапы, палитры, видео)	да	заменяется Canvas/WebGL	42
+engine.gui	Движок MVOS: GUI (cVObject, cIntuition)	да		29
+engine.sound	Движок MVOS: звук (микшер, wave)	да	заменяется WebAudio	29
+engine.input	Движок MVOS: ввод (клавиатура, мышь)	да		5
+engine.files	Движок MVOS: файлы и данные (cFile, cData_*, cTextFile)	да	загрузчики форматов	31
+engine.anim	Движок MVOS: анимация FLC, ролики MPEG	частично	ролики не нужны (по желанию)	23
+engine.net	Движок MVOS: сеть (IPC, TCP/IP, IPX)	нет	нужно только мультиплееру	20
+engine.system	Движок MVOS: система (память, процессы, потоки, таймеры, журнал)	частично	таймер/главный цикл — да; потоки, процессы, куча — заменяются средой JS	38
+engine.console	Движок MVOS: консоль разработчика	нет	отладка; для сверки с эталоном	3
+engine.math	Движок MVOS: геометрия и числа (tPoint, cRectangle, DOUBLE)	да		7
+engine.containers	Движок MVOS: контейнеры (tNode, tList, cMemBlock)	да		56
+engine.plugin	Драйверы MVOS (плагины libmvos_*_x: X11 видео, клавиатура, мышь)	нет	заменяются браузером	13
+runtime	Рантайм C++ (libgcc: type_info, исключения)	нет	не переносится	32

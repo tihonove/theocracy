@@ -1,0 +1,50 @@
+ext	files_in_data	role	function	addr	bin	file	prophecy	note
+.raw	1454	разбор (картинка)	cData_Bitmap::Load(void)	0004d070	libmvos.so.0.9	libmvos.so.0.9/cData_Bitmap.c	да	cData_Bitmap: заголовок sRawPicHeader + пиксели; вызывается cData_Bitmap::cData_Bitmap(имя) ~1360 мест
+.raw	1454	разбор (палитра)	cData_Palette::Load(void)	0004d810	libmvos.so.0.9	libmvos.so.0.9/cData_Palette.c	да	cData_Palette::Load — часть .raw — палитры (43 места)
+.raw	1454	вызов (кэш)	cSharedData_Bitmap::Create(char const *)	00050280	libmvos.so.0.9	libmvos.so.0.9/cSharedData_Bitmap.c	да	cSharedData_Bitmap::Create — общий кэш битмапов
+.spn	854	разбор	cData_AnimBitmap::Load(void)	0004e280	libmvos.so.0.9	libmvos.so.0.9/cData_AnimBitmap.c	да	cData_AnimBitmap::Load: многокадровый спрайт; кадры — sSPR1/sTER1/LastChance_*::MakeAnimBitmap
+.spn	854	разбор кадра	sSPR1::MakeAnimBitmap(cAnimBitmap &, unsigned long)	0004dc90	libmvos.so.0.9	libmvos.so.0.9/sSPR1.c	да	sSPR1::MakeAnimBitmap (формат кадра SPR1)
+.spn	854	разбор кадра	sTER1::MakeAnimBitmap(cAnimBitmap &, unsigned long)	0004e140	libmvos.so.0.9	libmvos.so.0.9/sTER1.c	да	sTER1::MakeAnimBitmap (кадр «местность» TER1)
+.spn	854	разбор (сжатый)	cData_AnimBitmap::LoadMP(unsigned char *, unsigned long)	0004eac0	libmvos.so.0.9	libmvos.so.0.9/cData_AnimBitmap.c	да	cData_AnimBitmap::LoadMP
+.sp0	105	разбор	cData_AnimBitmap::Load(void)	0004e280	libmvos.so.0.9	libmvos.so.0.9/cData_AnimBitmap.c	да	тот же cData_AnimBitmap::Load (44 места с .sp0)
+.sp0	105	разбор кадра	LastChance_SPR0::MakeAnimBitmap(cAnimBitmap &, unsigned long)	0004d9d0	libmvos.so.0.9	libmvos.so.0.9/LastChance_SPR0.c	да	LastChance_SPR0::MakeAnimBitmap — кадр формата SPR0 (❓ связь .sp0 ↔ SPR0 по имени)
+.sp1	9	разбор	cData_AnimBitmap::Load(void)	0004e280	libmvos.so.0.9	libmvos.so.0.9/cData_AnimBitmap.c	да	тот же cData_AnimBitmap::Load (7 мест с .sp1)
+.idx	196	разбор	FUN_0814ba70	0814ba70	theocracy.real	theocracy.real/_other/08140000-0814ffff.c	да	загрузчик анимаций юнитов: пара .spn + .idx (cTextFile построчно, sscanf "%d"), 169 вызовов
+.mft	9	разбор	cData_Font::Load(void)	00057640	libmvos.so.0.9	libmvos.so.0.9/cData_Font.c	да	cData_Font::Load (шрифт MFT)
+.wav	140	разбор	cData_Sample::Load(void)	000506d0	libmvos.so.0.9	libmvos.so.0.9/cData_Sample.c	да	cData_Sample::Load (RIFF/WAVE, sRiff)
+.txt	4104	разбор (общий)	cTextFile::ReadLine(char *, int)	00055070	libmvos.so.0.9	libmvos.so.0.9/cTextFile.c	да	cTextFile::ReadLine — все текстовые файлы читаются построчно через cTextFile
+.txt	4104	вызов: data/tdanim/tablejo*.txt	FUN_080788d0	080788d0	theocracy.real	theocracy.real/cApplication.c	да	таблицы анимации (открыты в Prophecy)
+.txt	4104	вызов: data/selap.txt	FUN_080b3e70	080b3e70	theocracy.real	theocracy.real/cApplication.c	да	ini-формат через cEnvSystem::ProcIniFile
+.txt	4104	вызов: tutorial%d.txt	FUN_08145710	08145710	theocracy.real	theocracy.real/cApplication.c	нет	туториал
+.txt	4104	вызов: брифинги/скрипты сценариев	FUN_08225a50	08225a50	theocracy.real	theocracy.real/iScenario.c	частично	iScenario: Briefing/Tutorial scripting (Chronicles/туториал); mission/text/*.txt в Prophecy — загрузчик ❓
+.txt	4104	вызов: data/rd/rd.txt	cRDFrameCounter::cRDFrameCounter(?)	08063600	theocracy.real	theocracy.real/cRDFrameCounter.c	нет	демо (cRDFrameCounter), открыт в Prophecy при старте ❓
+.txt	4104	вызов: справка data/help/texts	cVOTopicFrame::Notify(sVOMessage const &)	08139900	theocracy.real	theocracy.real/cVOTopicFrame.c	частично	cVOTopicFrame::Notify (❓ по строке data/help/config/)
+.cfg	44	разбор mvos.cfg	cEnvSystem::ProcIniFile(char const *, unsigned long)	00052dd0	libmvos.so.0.9	libmvos.so.0.9/cEnvSystem.c	да	cEnvSystem::ProcIniFile — ini-формат
+.cfg	44	вызов: mvos.cfg, /etc/mvos.cfg	FUN_00094640	00094640	libmvos.so.0.9	libmvos.so.0.9/_other/00090000-0009ffff.c	да	чтение конфигурации движка
+.cfg	44	вызов: data/menu/menu.cfg	FUN_0812e980	0812e980	theocracy.real	theocracy.real/cApplication.c	да	меню (cTextFile)
+.cfg	44	вызов: data/help/config/pmenu.cfg	FUN_08134240	08134240	theocracy.real	theocracy.real/cVOPrimaryMenu.c	частично	справка главного меню
+.cfg	44	вызов: data/help/config/*.cfg	FUN_081331e0	081331e0	theocracy.real	theocracy.real/cVOMainFrame.c	частично	справка (cVOMainFrame)
+.cfg	44	вызов: data/hero.cfg, data/mitem.cfg	FUN_081fb5b0	081fb5b0	theocracy.real	theocracy.real/_other/081f0000-081fffff.c	да	герои и магические предметы (cTextFile)
+.map	81	вызов+разбор: карта провинции	cProvince::vslot1()	081c81d0	theocracy.real	theocracy.real/cProvince.c	да	cProvince (vslot1): cFile::Read заголовка и данных; data/campaign/map/realm/mapNN.map
+.map	81	вызов: карты сетевой игры	FUN_082bcb30	082bcb30	theocracy.real	theocracy.real/_other/082b0000-082bffff.c	нет	data/map/netgame/N.map (мультиплеер)
+.anim	37	разбор	FUN_0814e3d0	0814e3d0	theocracy.real	theocracy.real/cProvince.c	да	анимации карты провинции mapNN.anim (вызов из cProvince::vslot1)
+.drn	60	вызов	FUN_082bcb30	082bcb30	theocracy.real	theocracy.real/_other/082b0000-082bffff.c	нет	data/map/netgame/<язык>/N.drn — описание сетевой карты (мультиплеер)
+.drn	60	вызов	cMapSelectorItem::cMapSelectorItem(?)	082c10a0	theocracy.real	theocracy.real/cMapSelectorItem.c	нет	cMapSelectorItem (выбор карты сетевой игры)
+.pic	10	вызов	FUN_082bcb30	082bcb30	theocracy.real	theocracy.real/_other/082b0000-082bffff.c	нет	data/map/netgame/N.pic — превью сетевой карты (❓ по соседству с .map/.drn)
+.dsc	16	вызов: data/descr/tribe/tribe%d.dsc	FUN_08050610	08050610	theocracy.real	theocracy.real/_other/08050000-0805ffff.c	да	описание племени (открыты в Prophecy)
+.dsc	16	вызов: data/descr/forms/tribe%d.dsc	tMemBlock<cBattleItem>::tMemBlock(?)	080610e0	theocracy.real	theocracy.real/tMemBlock_cBattleItem.c	да	формы/строи племени
+.man	55	вызов: data/mission/mancfg/misiNNN.man	cMission_Scroll::vslot5()	08219100	theocracy.real	theocracy.real/cMission_Scroll.c	да	cMission_Scroll (миссия Prophecy) читает отряд из .man через cTextFile; так же cMission_Vampire, cMission_TwoRings, cMission_TheWall, cMission_Josda
+.man	55	вызов: data/scenario/scnN/mancfg/*.man	cMission_S1_0::vslot3()	0822a0f0	theocracy.real	theocracy.real/cMission_S1_0.c	нет	cMission_S1_0 и др. (Chronicles)
+.dat	9	вызов: <кампания>/init.dat	cRealmShell::ProcessCommand(int, char **)	081f3410	theocracy.real	theocracy.real/cRealmShell.c	да	cRealmShell::ProcessCommand: "%s/init.dat"; data/campaign/init.dat открыт в Prophecy
+.dat	9	вызов: init.dat	FUN_0817ad60	0817ad60	theocracy.real	theocracy.real/cApplication.c	да	strcat(путь,"/init.dat")
+.sdb	6	разбор	cLocaleDataBase::Load(char const *, bool)	0005f720	libmvos.so.0.9	libmvos.so.0.9/cLocaleDataBase.c	да	cLocaleDataBase::Load (+ Read 0005f8b0): строки локализации
+.sdb	6	вызов	FUN_08144be0	08144be0	theocracy.real	theocracy.real/cApplication.c	да	data/locale/<язык>.sdb
+.tsg	0	запись	FUN_081a0a10	081a0a10	theocracy.real	theocracy.real/_other/081a0000-081affff.c	да	"Saving Game"/"Saving OK": save/saveNN.tsg, save/as_save.tsg
+.tsg	0	чтение	FUN_081a07f0	081a07f0	theocracy.real	theocracy.real/cApplication.c	да	"Loading Game"/"Loading OK"
+.tsg	0	вызов: выбор слота	FUN_0819ea00	0819ea00	theocracy.real	theocracy.real/cVOLoadSaveReq.c	да	cVOLoadSaveReq: save/save%02d.tsg
+.gamesettings	0	запись	FUN_0817b230	0817b230	theocracy.real	theocracy.real/_other/08170000-0817ffff.c	да	настройки (из cOptionsPanel)
+.gamesettings	0	чтение	FUN_0817b410	0817b410	theocracy.real	theocracy.real/_other/08170000-0817ffff.c	да	"Loading GameSetings"
+.fli	0	разбор	PlayFLCFile(char *, cGD &, tPoint<long> const &, int)	00056210	libmvos.so.0.9	libmvos.so.0.9/cFLCAnimPlayer.c	нет	PlayFLCFile / cFLCAnimPlayer: data/8/anim/intro.fli, epitesz.fli (на диске их нет)
+.pal	1	нет загрузчика	—	—	—	—	нет	data/teamh/thfont.pal: в коде не упоминается (строк ".pal"/"thfont" нет) — не используется
+.ico	1	нет загрузчика	—	—	—	—	нет	theocracy.ico — значок Windows-версии, Linux-код не читает
+(без расширения)	2	нет загрузчика	—	—	—	—	нет	data/anim/Green, data/8/anim/Green (5 байт): в коде не упоминается

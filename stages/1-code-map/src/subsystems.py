@@ -58,7 +58,7 @@ GAME_RULES = [
     (r'^(cMission|cScenario_|iScenario|iMissionHandler|cMissionHandler|cMissionTimer|cBaseScenarioVO|'
      r'cVOMission|cVOScenarioLegend|cCheckPoint|cMI_RingPiece|cMI_RingTogether)', 'game.missions'),
     (r'^(cNet|cChat|cJoinedPlayers|cServerListItem|cTCPIPSelect|cVOConnSelect|cVOSetMultiGame|'
-     r'cVOGetName|cEnterPosition|cLeavePosition)', 'game.net'),
+     r'cVOGetName|cEnterPosition|cLeavePosition|cMapSelector)', 'game.net'),
     (r'^(cSpell|cMI_|cMagicItem|cMagicPosition|cMitemObj|cManaSlider|cVOManaJug|cVOSpellPanel|'
      r'cVOMagicItem|cUFO|cAnimUFO|cLightningUFO|cDragonBall|cDragonSplash|cPaletteSpell|cVOJewel|'
      r'cDipJewelBox|cRocket|cAsylum)', 'game.magic'),
@@ -73,7 +73,7 @@ GAME_RULES = [
      r'cVOLamaDriverPanel|cVOLamaPanel|cVOEducation|cUnitMenu|cVOCommandPanel|cVOCharPanel|cVOHead$|'
      r'cVOTribeButton|cVOBirthPanel|cPunt)', 'game.units'),
     (r'^(cRealm|cRoad|cCross|cProvince$|cI_Province|cVODate|cVOTime|cTomyTime|cDayTime|cVOProvince$|'
-     r'cBigMap|cRealRadarVO|cMapSelector)', 'game.realm'),
+     r'cBigMap|cRealRadarVO)', 'game.realm'),
     (r'^(cMap|cFullMap|cDistanceMap|cRouteSearch|cMarchPoint|cManMatrix|cRadarVO|cVOProvinceMap|'
      r'cVOProvExit|cScrollDest|cScrollSource|cVOBitmapProvinf|cProvBitmap|cPaletteProv|cVOFood|cVOStore|'
      r'cVOStat|cPricesPanel|cVOResourceHelp|cVOJobWindow)', 'game.province'),
@@ -95,6 +95,15 @@ GAME_RULES = [
 # для libmvos.so и плагинов
 ENGINE_RULES = [
     (r'^(__\w+_type_info|type_info|bad_\w+|exception)$', 'runtime'),
+    (r'^(sFLC_|sMVOSANIMHeader)', 'engine.anim'),
+    (r'^(sRiff|cAO$|cVolume|cCD_Linux$|cVCD$)', 'engine.sound'),
+    (r'^(LastChance_|sSPR1$|sTER1$|sRawPicHeader$|sBMPHeader|sMCoord$|sVModeInfo$)', 'engine.gfx'),
+    (r'^(sVOMessage$|cLineEditor$|cEditRow$)', 'engine.gui'),
+    (r'^(cKeySequence)$', 'engine.input'),
+    (r'^(cHeapBlock|cMemBlockPTR|cArray)\b', 'engine.containers'),
+    (r'^(DEC|HEX|cConvert|cStdConv|cOldString|cProcIniFile)$', 'engine.files'),
+    (r'^(cMemoryPipe|cMsgCenter|cMsgReceiver|cMsgSender|cSyncSystem|cLibrary|cLib[A-Z]\w*|cLinuxTimer|cDayTime)$',
+     'engine.system'),
     (r'^(cConsole|cVOConsole|cConsoleVO|cConsoleShell)', 'engine.console'),
     (r'^(tNode|tHNode|tList|taList|tMemBlock|tStack|tQueue|tArray|tHash)<|'
      r'^(cNode|cHNode|cList|cMemBlock_?|cSystemMemory|cHeap|cMemPool|cLink|cHList)$', 'engine.containers'),
