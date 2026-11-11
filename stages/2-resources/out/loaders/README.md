@@ -4,6 +4,9 @@
 - `npm test` — все тесты (Vitest); нужны данные игры, иначе тесты падают с сообщением «Нет данных игры…»;
 - `npm run typecheck` — tsc;
 - `npm run level1 [-- --all]` — уровень 1 по ресурсам из `0-oracle/out/prophecy-files.txt`: сводка по форматам и строки не «ok»; код 1, если есть ошибка, остаток, нет загрузчика или файла.
+- `npm run level1:gfx [-- --list]` — уровень 1 по ВСЕМ файлам графических форматов в `data/` (mhwanh, спрайты, .anim, .ico, Green).
+- `npm run level1:other [-- --list]` — уровень 1 по ВСЕМ файлам неграфических форматов в `data/` и `mvos.cfg` (тексты RSA4096 и их разборы, ini, .sdb, .wav, .map, init.dat).
+- `npm run dump-png -- <пути> [--pal data/…raw] [--scale N]` — картинки/листы кадров в PNG (`work/2-resources/tmp/png`), для глаз.
 
 Данные игры (только читать): `THEO_GAME_DIR` (по умолчанию `~/workspace/theocracy/work/0-oracle/chroot/usr/games/theocracy_base`),
 `THEO_CD_DIR` (`…/chroot/mnt/cdrom`), `THEO_CHROOT` — см. `src/node/gamedata.ts`.

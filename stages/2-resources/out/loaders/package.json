@@ -8,6 +8,9 @@
     "test": "vitest run",
     "typecheck": "tsc",
     "level1": "node scripts/level1.ts",
+    "level1:gfx": "node scripts/level1-gfx.ts",
+    "level1:other": "node scripts/level1-other.ts",
+    "dump-png": "node scripts/dump-png.ts",
     "dev": "vite"
   },
   "devDependencies": {
