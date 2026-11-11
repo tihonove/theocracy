@@ -1,0 +1,2508 @@
+{
+ "generated_by": "stages/2-resources/src/inventory.ts",
+ "game_dir": "<THEO_GAME_DIR>",
+ "cd_dir": "<THEO_CD_DIR>",
+ "prophecy_files": 606,
+ "trees": {
+  "data": {
+   "files": 7193,
+   "total_size": 170145928,
+   "types": [
+    {
+     "ext": ".txt",
+     "files": 4104,
+     "in_prophecy": 9,
+     "total_size": 1357079,
+     "min_size": 7,
+     "max_size": 21063,
+     "signatures": [
+      {
+       "sig": "RSA4096X",
+       "n": 353
+      },
+      {
+       "sig": "RSA4096J",
+       "n": 345
+      },
+      {
+       "sig": "RSA4096U",
+       "n": 334
+      },
+      {
+       "sig": "RSA4096\\x14",
+       "n": 270
+      },
+      {
+       "sig": "RSA4096\\x5c",
+       "n": 239
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "help/texts",
+       "n": 3384
+      },
+      {
+       "dir": "mission/text",
+       "n": 337
+      },
+      {
+       "dir": "scenario/text",
+       "n": 180
+      },
+      {
+       "dir": "scenario/scripting",
+       "n": 54
+      },
+      {
+       "dir": "scenario/panel",
+       "n": 48
+      },
+      {
+       "dir": "tutorial/panel",
+       "n": 42
+      },
+      {
+       "dir": "tutorial/scripting",
+       "n": 42
+      },
+      {
+       "dir": "tdanim",
+       "n": 4
+      },
+      {
+       "dir": "locale/help",
+       "n": 2
+      },
+      {
+       "dir": "campaign/realm",
+       "n": 1
+      },
+      {
+       "dir": "rd",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn1",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn2",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn3",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn4",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn5",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn6",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn7",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn8",
+       "n": 1
+      },
+      {
+       "dir": ".",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RSA4096, help/texts",
+       "files": 3384,
+       "in_prophecy": 0,
+       "min_size": 7,
+       "max_size": 3168,
+       "example": "help/texts/english/buildings/buildings/barracks.txt"
+      },
+      {
+       "variant": "RSA4096, mission/text",
+       "files": 337,
+       "in_prophecy": 1,
+       "min_size": 207,
+       "max_size": 2704,
+       "example": "mission/text/english/go_aztec.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/text",
+       "files": 180,
+       "in_prophecy": 0,
+       "min_size": 33,
+       "max_size": 2381,
+       "example": "scenario/text/english/mS100_0e.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scripting",
+       "files": 54,
+       "in_prophecy": 0,
+       "min_size": 285,
+       "max_size": 1209,
+       "example": "scenario/scripting/english/briefing1.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/panel",
+       "files": 48,
+       "in_prophecy": 0,
+       "min_size": 556,
+       "max_size": 1028,
+       "example": "scenario/panel/english/scn_text_1.txt"
+      },
+      {
+       "variant": "RSA4096, tutorial/panel",
+       "files": 42,
+       "in_prophecy": 0,
+       "min_size": 64,
+       "max_size": 248,
+       "example": "tutorial/panel/english/tut_text_1.txt"
+      },
+      {
+       "variant": "RSA4096, tutorial/scripting",
+       "files": 42,
+       "in_prophecy": 0,
+       "min_size": 402,
+       "max_size": 2961,
+       "example": "tutorial/scripting/english/tutorial1.txt"
+      },
+      {
+       "variant": "RSA4096, tdanim",
+       "files": 4,
+       "in_prophecy": 4,
+       "min_size": 245,
+       "max_size": 256,
+       "example": "tdanim/tablejo2.txt"
+      },
+      {
+       "variant": "RSA4096, locale/help",
+       "files": 2,
+       "in_prophecy": 2,
+       "min_size": 779,
+       "max_size": 824,
+       "example": "locale/help/english/tutorial1.txt"
+      },
+      {
+       "variant": "RSA4096, campaign/realm",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 99,
+       "max_size": 99,
+       "example": "campaign/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, rd",
+       "files": 1,
+       "in_prophecy": 1,
+       "min_size": 1895,
+       "max_size": 1895,
+       "example": "rd/rd.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scn1",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 12,
+       "max_size": 12,
+       "example": "scenario/scn1/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scn2",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 12,
+       "max_size": 12,
+       "example": "scenario/scn2/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scn3",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 20,
+       "max_size": 20,
+       "example": "scenario/scn3/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scn4",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 18,
+       "max_size": 18,
+       "example": "scenario/scn4/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scn5",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 18,
+       "max_size": 18,
+       "example": "scenario/scn5/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scn6",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 14,
+       "max_size": 14,
+       "example": "scenario/scn6/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scn7",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 28,
+       "max_size": 28,
+       "example": "scenario/scn7/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scn8",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 12,
+       "max_size": 12,
+       "example": "scenario/scn8/realm/provtribe.txt"
+      },
+      {
+       "variant": "RSA4096, .",
+       "files": 1,
+       "in_prophecy": 1,
+       "min_size": 21063,
+       "max_size": 21063,
+       "example": "selap.txt"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ RSA4096-контейнер (все .txt!) — тексты справки, миссий, сценариев, скрипты; шифр/обфускация (XOR с ключом по позиции ❓)",
+     "examples": [
+      "campaign/realm/provtribe.txt",
+      "help/texts/english/buildings/buildings/barracks.txt",
+      "help/texts/english/buildings/buildings/barracksn.txt"
+     ]
+    },
+    {
+     "ext": ".raw",
+     "files": 1454,
+     "in_prophecy": 244,
+     "total_size": 65861594,
+     "min_size": 110,
+     "max_size": 480800,
+     "signatures": [
+      {
+       "sig": "mhwanh\\x00\\x04",
+       "n": 1454
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "panel/bldstat",
+       "n": 179
+      },
+      {
+       "dir": "help/bitmaps",
+       "n": 146
+      },
+      {
+       "dir": "panel",
+       "n": 128
+      },
+      {
+       "dir": "mitem/small",
+       "n": 98
+      },
+      {
+       "dir": "panel/build",
+       "n": 83
+      },
+      {
+       "dir": "mission",
+       "n": 67
+      },
+      {
+       "dir": "panel/charpanel",
+       "n": 57
+      },
+      {
+       "dir": "mitem/large",
+       "n": 49
+      },
+      {
+       "dir": "mitem/medium",
+       "n": 49
+      },
+      {
+       "dir": "icon",
+       "n": 46
+      },
+      {
+       "dir": "provinfo/bldicons",
+       "n": 43
+      },
+      {
+       "dir": "svrgfx/settings",
+       "n": 34
+      },
+      {
+       "dir": "spell",
+       "n": 31
+      },
+      {
+       "dir": "teamh",
+       "n": 28
+      },
+      {
+       "dir": "8/visible",
+       "n": 26
+      },
+      {
+       "dir": "realm",
+       "n": 25
+      },
+      {
+       "dir": "realm/panel",
+       "n": 25
+      },
+      {
+       "dir": "panel/upper",
+       "n": 23
+      },
+      {
+       "dir": "provinfo",
+       "n": 23
+      },
+      {
+       "dir": "icon/hero",
+       "n": 19
+      },
+      {
+       "dir": "realm/trade",
+       "n": 17
+      },
+      {
+       "dir": "icon/bg",
+       "n": 16
+      },
+      {
+       "dir": "dip",
+       "n": 14
+      },
+      {
+       "dir": "scenario/panel",
+       "n": 13
+      },
+      {
+       "dir": "svrgfx/tcpip",
+       "n": 13
+      },
+      {
+       "dir": "svrgfx/common",
+       "n": 11
+      },
+      {
+       "dir": "8",
+       "n": 10
+      },
+      {
+       "dir": "credits",
+       "n": 9
+      },
+      {
+       "dir": "dumpmap",
+       "n": 9
+      },
+      {
+       "dir": "realm/4gombos",
+       "n": 9
+      },
+      {
+       "dir": "tutorial/panel",
+       "n": 8
+      },
+      {
+       "dir": "help/menugfx",
+       "n": 7
+      },
+      {
+       "dir": "realm/umenu",
+       "n": 7
+      },
+      {
+       "dir": "req",
+       "n": 7
+      },
+      {
+       "dir": "save",
+       "n": 7
+      },
+      {
+       "dir": "scenario/scn4",
+       "n": 7
+      },
+      {
+       "dir": "scenario/scn5",
+       "n": 7
+      },
+      {
+       "dir": "scenario/scn6",
+       "n": 7
+      },
+      {
+       "dir": "mission/button",
+       "n": 6
+      },
+      {
+       "dir": "realm/caravanbabu",
+       "n": 6
+      },
+      {
+       "dir": "scenario/scn1",
+       "n": 6
+      },
+      {
+       "dir": "scenario/scn2",
+       "n": 6
+      },
+      {
+       "dir": "scenario/scn3",
+       "n": 6
+      },
+      {
+       "dir": "scenario/scn7",
+       "n": 6
+      },
+      {
+       "dir": "scenario/scn8",
+       "n": 6
+      },
+      {
+       "dir": "dip/color",
+       "n": 5
+      },
+      {
+       "dir": "mission/objective",
+       "n": 5
+      },
+      {
+       "dir": "realm/msg",
+       "n": 5
+      },
+      {
+       "dir": "bicon",
+       "n": 4
+      },
+      {
+       "dir": "mitem",
+       "n": 4
+      },
+      {
+       "dir": "panel/exit",
+       "n": 4
+      },
+      {
+       "dir": "svrgfx/ipx",
+       "n": 4
+      },
+      {
+       "dir": "bstat",
+       "n": 3
+      },
+      {
+       "dir": "menu",
+       "n": 3
+      },
+      {
+       "dir": "realm/lenyilo",
+       "n": 3
+      },
+      {
+       "dir": "svrgfx/chat",
+       "n": 3
+      },
+      {
+       "dir": "campaign/realm",
+       "n": 2
+      },
+      {
+       "dir": "radar",
+       "n": 2
+      },
+      {
+       "dir": ".",
+       "n": 2
+      },
+      {
+       "dir": "8/bullet",
+       "n": 1
+      },
+      {
+       "dir": "panel/manajug",
+       "n": 1
+      },
+      {
+       "dir": "panel/mgomb",
+       "n": 1
+      },
+      {
+       "dir": "panel/opt",
+       "n": 1
+      },
+      {
+       "dir": "panel/question",
+       "n": 1
+      },
+      {
+       "dir": "svrgfx",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "mhwanh v4, палитра 256 цветов",
+       "files": 1443,
+       "in_prophecy": 244,
+       "min_size": 801,
+       "max_size": 480800,
+       "example": "8/bullet/bullet.raw"
+      },
+      {
+       "variant": "mhwanh v4, палитра 2 цветов",
+       "files": 8,
+       "in_prophecy": 0,
+       "min_size": 110,
+       "max_size": 110,
+       "example": "dumpmap/desert.raw"
+      },
+      {
+       "variant": "mhwanh v4, палитра 16 цветов",
+       "files": 2,
+       "in_prophecy": 0,
+       "min_size": 2632,
+       "max_size": 3152,
+       "example": "teamh/select.raw"
+      },
+      {
+       "variant": "mhwanh v4, палитра 3 цветов",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 113,
+       "max_size": 113,
+       "example": "dumpmap/dmnd.raw"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ картинка mhwanh (формат RAW Image Alchemy: заголовок 32 байта BE, палитра RGB, пиксели 8 бит) — интерфейс, иконки, панели",
+     "examples": [
+      "8/bullet/bullet.raw",
+      "8/go.raw",
+      "8/iksz.raw"
+     ]
+    },
+    {
+     "ext": ".spn",
+     "files": 854,
+     "in_prophecy": 58,
+     "total_size": 64744737,
+     "min_size": 1094,
+     "max_size": 5090441,
+     "signatures": [
+      {
+       "sig": "SPN\\xb0\\xc1\\x835\\x00",
+       "n": 35
+      },
+      {
+       "sig": "SPN\\xb0\\xc1\\xc6a\\x00",
+       "n": 28
+      },
+      {
+       "sig": "SPN\\xb0\\xc1}6\\x00",
+       "n": 23
+      },
+      {
+       "sig": "SPN\\xb0\\xc1\\xa2x\\x00",
+       "n": 20
+      },
+      {
+       "sig": "SPN\\xb0\\xc1Q?\\x00",
+       "n": 12
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "builds",
+       "n": 438
+      },
+      {
+       "dir": "mananim",
+       "n": 174
+      },
+      {
+       "dir": "bldanims/spn",
+       "n": 145
+      },
+      {
+       "dir": "mapanim",
+       "n": 44
+      },
+      {
+       "dir": "8/dragon",
+       "n": 22
+      },
+      {
+       "dir": "pointer",
+       "n": 13
+      },
+      {
+       "dir": "bullet",
+       "n": 7
+      },
+      {
+       "dir": "8",
+       "n": 3
+      },
+      {
+       "dir": "8/punt",
+       "n": 2
+      },
+      {
+       "dir": "teamh",
+       "n": 2
+      },
+      {
+       "dir": "bldanims/new",
+       "n": 1
+      },
+      {
+       "dir": "realm/caravanbabu",
+       "n": 1
+      },
+      {
+       "dir": "spell",
+       "n": 1
+      },
+      {
+       "dir": "svrgfx/settings",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "SPN",
+       "files": 854,
+       "in_prophecy": 58,
+       "min_size": 1094,
+       "max_size": 5090441,
+       "example": "8/dlgcloud.spn"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ «SPN\\xb0» — спрайты/анимации (постройки, юниты, карта), вероятно сжатые",
+     "examples": [
+      "8/dlgcloud.spn",
+      "8/dragon/attack_down.spn",
+      "8/dragon/attack_left.spn"
+     ]
+    },
+    {
+     "ext": ".idx",
+     "files": 196,
+     "in_prophecy": 169,
+     "total_size": 31443,
+     "min_size": 18,
+     "max_size": 523,
+     "signatures": [
+      {
+       "sig": "RSA4096)",
+       "n": 196
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "mananim",
+       "n": 196
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RSA4096, mananim",
+       "files": 196,
+       "in_prophecy": 169,
+       "min_size": 18,
+       "max_size": 523,
+       "example": "mananim/archer_die.idx"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ RSA4096-контейнер, mananim/ — индекс кадров анимаций юнитов к .spn",
+     "examples": [
+      "mananim/archer_die.idx",
+      "mananim/archer_shoot.idx",
+      "mananim/archer_stand.idx"
+     ]
+    },
+    {
+     "ext": ".wav",
+     "files": 140,
+     "in_prophecy": 31,
+     "total_size": 16977780,
+     "min_size": 3588,
+     "max_size": 557168,
+     "signatures": [
+      {
+       "sig": "RIFFH!\\x00\\x00",
+       "n": 2
+      },
+      {
+       "sig": "RIFFn\\x00\\x08\\x00",
+       "n": 1
+      },
+      {
+       "sig": "RIFF\\xee6\\x05\\x00",
+       "n": 1
+      },
+      {
+       "sig": "RIFFx\\xc5\\x07\\x00",
+       "n": 1
+      },
+      {
+       "sig": "RIFFnt\\x01\\x00",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "sounds/events",
+       "n": 40
+      },
+      {
+       "dir": "sounds/men",
+       "n": 34
+      },
+      {
+       "dir": "sounds/spells",
+       "n": 34
+      },
+      {
+       "dir": "sounds/builds",
+       "n": 17
+      },
+      {
+       "dir": "sounds/ambient",
+       "n": 13
+      },
+      {
+       "dir": "sounds/gadgets",
+       "n": 2
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RIFF WAVE, каналов 1, 22050 Гц, 16 бит, формат 1",
+       "files": 78,
+       "in_prophecy": 23,
+       "min_size": 15604,
+       "max_size": 524406,
+       "example": "sounds/ambient/erdo.wav"
+      },
+      {
+       "variant": "RIFF WAVE, каналов 1, 44100 Гц, 16 бит, формат 1",
+       "files": 49,
+       "in_prophecy": 6,
+       "min_size": 7050,
+       "max_size": 557168,
+       "example": "sounds/ambient/mocsar2.wav"
+      },
+      {
+       "variant": "RIFF WAVE, каналов 1, 11025 Гц, 16 бит, формат 1",
+       "files": 10,
+       "in_prophecy": 2,
+       "min_size": 22780,
+       "max_size": 176170,
+       "example": "sounds/ambient/wind1.wav"
+      },
+      {
+       "variant": "RIFF WAVE, каналов 1, 11025 Гц, 8 бит, формат 1",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 3588,
+       "max_size": 3588,
+       "example": "sounds/men/stone/stone.wav"
+      },
+      {
+       "variant": "RIFF WAVE, каналов 2, 22050 Гц, 16 бит, формат 1",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 146550,
+       "max_size": 146550,
+       "example": "sounds/spells/na4/na4fly.wav"
+      },
+      {
+       "variant": "RIFF WAVE, каналов 1, 8000 Гц, 16 бит, формат 1",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 17526,
+       "max_size": 17526,
+       "example": "sounds/spells/so1/so1aliv.wav"
+      }
+     ],
+     "loader": null,
+     "guess": "звук RIFF WAVE (PCM)",
+     "examples": [
+      "sounds/ambient/erdo.wav",
+      "sounds/ambient/mocsar2.wav",
+      "sounds/ambient/opart.wav"
+     ]
+    },
+    {
+     "ext": ".sp0",
+     "files": 105,
+     "in_prophecy": 6,
+     "total_size": 4272022,
+     "min_size": 112,
+     "max_size": 382077,
+     "signatures": [
+      {
+       "sig": "SPR\\x00\\x01\\x00\\x0a\\x00",
+       "n": 25
+      },
+      {
+       "sig": "SPR\\x00\\x01\\x00\\x1e\\x00",
+       "n": 10
+      },
+      {
+       "sig": "SPR\\x00\\x08\\x00\\x10\\x00",
+       "n": 7
+      },
+      {
+       "sig": "SPR3\\x0b\\x00\\x00\\x00",
+       "n": 5
+      },
+      {
+       "sig": "SPR\\x00\\x08\\x00\\x1d\\x00",
+       "n": 4
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "bldanims",
+       "n": 38
+      },
+      {
+       "dir": "spell",
+       "n": 32
+      },
+      {
+       "dir": "8",
+       "n": 29
+      },
+      {
+       "dir": "panel/manajug",
+       "n": 5
+      },
+      {
+       "dir": "bldanims/cphase",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "SPR\\0",
+       "files": 98,
+       "in_prophecy": 1,
+       "min_size": 112,
+       "max_size": 295277,
+       "example": "8/agyus.sp0"
+      },
+      {
+       "variant": "SPR3",
+       "files": 7,
+       "in_prophecy": 5,
+       "min_size": 2327,
+       "max_size": 382077,
+       "example": "8/walldestruct.sp0"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ спрайты «SPR\\0» и «SPR3» — юниты, анимации построек, заклинания",
+     "examples": [
+      "8/agyus.sp0",
+      "8/banyasz.sp0",
+      "8/dardas.sp0"
+     ]
+    },
+    {
+     "ext": ".map",
+     "files": 81,
+     "in_prophecy": 44,
+     "total_size": 13960850,
+     "min_size": 75204,
+     "max_size": 279902,
+     "signatures": [
+      {
+       "sig": "MP4\\x00\\x14\\x00\\x00\\x00",
+       "n": 81
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "campaign/map",
+       "n": 44
+      },
+      {
+       "dir": "map/netgame",
+       "n": 10
+      },
+      {
+       "dir": "scenario/scn7",
+       "n": 9
+      },
+      {
+       "dir": "scenario/scn3",
+       "n": 5
+      },
+      {
+       "dir": "scenario/scn4",
+       "n": 4
+      },
+      {
+       "dir": "scenario/scn5",
+       "n": 4
+      },
+      {
+       "dir": "scenario/scn6",
+       "n": 2
+      },
+      {
+       "dir": "scenario/scn1",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn2",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn8",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "MP4, u32@4=20",
+       "files": 81,
+       "in_prophecy": 44,
+       "min_size": 75204,
+       "max_size": 279902,
+       "example": "campaign/map/realm/map00.map"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ «MP4\\0» — карта провинции (рельеф, объекты); campaign/map, scenario, map/netgame",
+     "examples": [
+      "campaign/map/realm/map00.map",
+      "campaign/map/realm/map01.map",
+      "campaign/map/realm/map02.map"
+     ]
+    },
+    {
+     "ext": ".drn",
+     "files": 60,
+     "in_prophecy": 0,
+     "total_size": 5324,
+     "min_size": 53,
+     "max_size": 146,
+     "signatures": [
+      {
+       "sig": "RSA4096M",
+       "n": 8
+      },
+      {
+       "sig": "RSA4096U",
+       "n": 7
+      },
+      {
+       "sig": "RSA4096P",
+       "n": 5
+      },
+      {
+       "sig": "RSA4096N",
+       "n": 5
+      },
+      {
+       "sig": "RSA4096[",
+       "n": 4
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "map/netgame",
+       "n": 60
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RSA4096, map/netgame",
+       "files": 60,
+       "in_prophecy": 0,
+       "min_size": 53,
+       "max_size": 146,
+       "example": "map/netgame/english/1.drn"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ RSA4096-контейнер (текст?), map/netgame — описания сетевых карт (мультиплеер)",
+     "examples": [
+      "map/netgame/english/1.drn",
+      "map/netgame/english/10.drn",
+      "map/netgame/english/2.drn"
+     ]
+    },
+    {
+     "ext": ".man",
+     "files": 55,
+     "in_prophecy": 0,
+     "total_size": 4767,
+     "min_size": 7,
+     "max_size": 565,
+     "signatures": [
+      {
+       "sig": "RSA4096+",
+       "n": 34
+      },
+      {
+       "sig": "RSA4096(",
+       "n": 9
+      },
+      {
+       "sig": "RSA4096/",
+       "n": 8
+      },
+      {
+       "sig": "RSA4096*",
+       "n": 3
+      },
+      {
+       "sig": "RSA4096",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "scenario/scn8",
+       "n": 16
+      },
+      {
+       "dir": "scenario/scn7",
+       "n": 14
+      },
+      {
+       "dir": "scenario/scn4",
+       "n": 8
+      },
+      {
+       "dir": "scenario/scn5",
+       "n": 7
+      },
+      {
+       "dir": "mission/mancfg",
+       "n": 6
+      },
+      {
+       "dir": "scenario/scn1",
+       "n": 2
+      },
+      {
+       "dir": "scenario/scn3",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn6",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RSA4096, scenario/scn8",
+       "files": 16,
+       "in_prophecy": 0,
+       "min_size": 7,
+       "max_size": 133,
+       "example": "scenario/scn8/mancfg/fill/start00.man"
+      },
+      {
+       "variant": "RSA4096, scenario/scn7",
+       "files": 14,
+       "in_prophecy": 0,
+       "min_size": 23,
+       "max_size": 129,
+       "example": "scenario/scn7/mancfg/unit00.man"
+      },
+      {
+       "variant": "RSA4096, scenario/scn4",
+       "files": 8,
+       "in_prophecy": 0,
+       "min_size": 50,
+       "max_size": 97,
+       "example": "scenario/scn4/mancfg/support0.man"
+      },
+      {
+       "variant": "RSA4096, scenario/scn5",
+       "files": 7,
+       "in_prophecy": 0,
+       "min_size": 22,
+       "max_size": 140,
+       "example": "scenario/scn5/mancfg/success.man"
+      },
+      {
+       "variant": "RSA4096, mission/mancfg",
+       "files": 6,
+       "in_prophecy": 0,
+       "min_size": 49,
+       "max_size": 565,
+       "example": "mission/mancfg/misi003.man"
+      },
+      {
+       "variant": "RSA4096, scenario/scn1",
+       "files": 2,
+       "in_prophecy": 0,
+       "min_size": 138,
+       "max_size": 154,
+       "example": "scenario/scn1/mancfg/secondstrike.man"
+      },
+      {
+       "variant": "RSA4096, scenario/scn3",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 111,
+       "max_size": 111,
+       "example": "scenario/scn3/mancfg/unit.man"
+      },
+      {
+       "variant": "RSA4096, scenario/scn6",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 46,
+       "max_size": 46,
+       "example": "scenario/scn6/mancfg/command_unit.man"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ RSA4096-контейнер, mancfg/ сценариев и миссий — расстановка/конфиг людей",
+     "examples": [
+      "mission/mancfg/misi003.man",
+      "mission/mancfg/misi004.man",
+      "mission/mancfg/misi005.man"
+     ]
+    },
+    {
+     "ext": ".cfg",
+     "files": 44,
+     "in_prophecy": 1,
+     "total_size": 32778,
+     "min_size": 31,
+     "max_size": 6961,
+     "signatures": [
+      {
+       "sig": "RSA4096j",
+       "n": 30
+      },
+      {
+       "sig": "RSA4096t",
+       "n": 9
+      },
+      {
+       "sig": "RSA4096m",
+       "n": 2
+      },
+      {
+       "sig": "RSA4096u",
+       "n": 1
+      },
+      {
+       "sig": "34 1 4 0",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "help/config",
+       "n": 41
+      },
+      {
+       "dir": ".",
+       "n": 2
+      },
+      {
+       "dir": "menu",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RSA4096, help/config",
+       "files": 41,
+       "in_prophecy": 0,
+       "min_size": 31,
+       "max_size": 6961,
+       "example": "help/config/buildings/buildings.cfg"
+      },
+      {
+       "variant": "обычный текст",
+       "files": 2,
+       "in_prophecy": 0,
+       "min_size": 117,
+       "max_size": 210,
+       "example": "hero.cfg"
+      },
+      {
+       "variant": "RSA4096, menu",
+       "files": 1,
+       "in_prophecy": 1,
+       "min_size": 156,
+       "max_size": 156,
+       "example": "menu/menu.cfg"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ две разновидности: открытый текст с числами (hero.cfg, mitem.cfg) и RSA4096-контейнер (help/*, menu/*)",
+     "examples": [
+      "help/config/buildings/buildings.cfg",
+      "help/config/buildings/construction.cfg",
+      "help/config/buildings.cfg"
+     ]
+    },
+    {
+     "ext": ".anim",
+     "files": 37,
+     "in_prophecy": 1,
+     "total_size": 44485,
+     "min_size": 235,
+     "max_size": 4316,
+     "signatures": [
+      {
+       "sig": "\\x00\\x00\\x00\\x00\\x0a\\x00\\x00\\x00",
+       "n": 5
+      },
+      {
+       "sig": "\\x00\\x00\\x00\\x00\\x1c\\x00\\x00\\x00",
+       "n": 3
+      },
+      {
+       "sig": "\\x00\\x00\\x00\\x00*\\x00\\x00\\x00",
+       "n": 2
+      },
+      {
+       "sig": "\\x00\\x00\\x00\\x00\"\\x00\\x00\\x00",
+       "n": 2
+      },
+      {
+       "sig": "\\x00\\x00\\x00\\x00\\x0f\\x00\\x00\\x00",
+       "n": 2
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "campaign/map",
+       "n": 11
+      },
+      {
+       "dir": "scenario/scn7",
+       "n": 8
+      },
+      {
+       "dir": "scenario/scn3",
+       "n": 5
+      },
+      {
+       "dir": "scenario/scn4",
+       "n": 4
+      },
+      {
+       "dir": "scenario/scn5",
+       "n": 4
+      },
+      {
+       "dir": "scenario/scn6",
+       "n": 2
+      },
+      {
+       "dir": "scenario/scn1",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn2",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn8",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "сигнатура \\x00\\x00\\x00\\x00",
+       "files": 37,
+       "in_prophecy": 1,
+       "min_size": 235,
+       "max_size": 4316,
+       "example": "campaign/map/realm/map01.anim"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ анимации на карте Realm (`map/realm/mapNN.anim` в кампании/сценариях); начинается с нулей, двоичный",
+     "examples": [
+      "campaign/map/realm/map01.anim",
+      "campaign/map/realm/map02.anim",
+      "campaign/map/realm/map15.anim"
+     ]
+    },
+    {
+     "ext": ".dsc",
+     "files": 16,
+     "in_prophecy": 7,
+     "total_size": 32761,
+     "min_size": 999,
+     "max_size": 2767,
+     "signatures": [
+      {
+       "sig": "RSA4096:",
+       "n": 16
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "descr/forms",
+       "n": 8
+      },
+      {
+       "dir": "descr/tribe",
+       "n": 8
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RSA4096, descr/forms",
+       "files": 8,
+       "in_prophecy": 0,
+       "min_size": 999,
+       "max_size": 2767,
+       "example": "descr/forms/tribe0.dsc"
+      },
+      {
+       "variant": "RSA4096, descr/tribe",
+       "files": 8,
+       "in_prophecy": 7,
+       "min_size": 1453,
+       "max_size": 1609,
+       "example": "descr/tribe/tribe0.dsc"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ RSA4096-контейнер, descr/ — описания (племена, постройки…)",
+     "examples": [
+      "descr/forms/tribe0.dsc",
+      "descr/forms/tribe1.dsc",
+      "descr/forms/tribe2.dsc"
+     ]
+    },
+    {
+     "ext": ".pic",
+     "files": 10,
+     "in_prophecy": 0,
+     "total_size": 185670,
+     "min_size": 18567,
+     "max_size": 18567,
+     "signatures": [
+      {
+       "sig": "mhwanh\\x00\\x04",
+       "n": 10
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "map/netgame",
+       "n": 10
+      }
+     ],
+     "variants": [
+      {
+       "variant": "mhwanh v4, палитра 256 цветов",
+       "files": 10,
+       "in_prophecy": 0,
+       "min_size": 18567,
+       "max_size": 18567,
+       "example": "map/netgame/1.pic"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ mhwanh-картинка, map/netgame — превью сетевых карт",
+     "examples": [
+      "map/netgame/1.pic",
+      "map/netgame/10.pic",
+      "map/netgame/2.pic"
+     ]
+    },
+    {
+     "ext": ".sp1",
+     "files": 9,
+     "in_prophecy": 2,
+     "total_size": 260227,
+     "min_size": 550,
+     "max_size": 242359,
+     "signatures": [
+      {
+       "sig": "SPN\\xb0\\xc1\\xb7\\x0c\\x00",
+       "n": 4
+      },
+      {
+       "sig": "SPR1\\x04\\x00\\x00\\x00",
+       "n": 2
+      },
+      {
+       "sig": "SPR2\\x04\\x00\\x00\\x00",
+       "n": 1
+      },
+      {
+       "sig": "SPN\\xb0\\xc1\\xed\\x08\\x00",
+       "n": 1
+      },
+      {
+       "sig": "SPR3\\x1f\\x00\\x00\\x00",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "8",
+       "n": 8
+      },
+      {
+       "dir": "bldanims/new",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "SPN",
+       "files": 5,
+       "in_prophecy": 0,
+       "min_size": 2285,
+       "max_size": 3255,
+       "example": "8/glmoon.sp1"
+      },
+      {
+       "variant": "SPR1",
+       "files": 2,
+       "in_prophecy": 2,
+       "min_size": 550,
+       "max_size": 629,
+       "example": "8/bird1.sp1"
+      },
+      {
+       "variant": "SPR2",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 1384,
+       "max_size": 1384,
+       "example": "8/apointer.sp1"
+      },
+      {
+       "variant": "SPR3",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 242359,
+       "max_size": 242359,
+       "example": "bldanims/new/x.sp1"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ спрайты: «SPR1»/«SPR2»/«SPR3» или «SPN» — указатели, свечения",
+     "examples": [
+      "8/apointer.sp1",
+      "8/bird1.sp1",
+      "8/bird2.sp1"
+     ]
+    },
+    {
+     "ext": ".dat",
+     "files": 9,
+     "in_prophecy": 1,
+     "total_size": 1266263,
+     "min_size": 12907,
+     "max_size": 550831,
+     "signatures": [
+      {
+       "sig": "D\\x1a\\x89\\x08D\\x1a\\x89\\x08",
+       "n": 6
+      },
+      {
+       "sig": "\\x84\\x1a\\xa2\\x08\\x84\\x1a\\xa2\\x08",
+       "n": 1
+      },
+      {
+       "sig": "<\\xe8\\xa7\\x08<\\xe8\\xa7\\x08",
+       "n": 1
+      },
+      {
+       "sig": "\\x0c\\xab\\xa7\\x08\\x0c\\xab\\xa7\\x08",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "campaign",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn1",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn2",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn3",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn4",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn5",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn6",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn7",
+       "n": 1
+      },
+      {
+       "dir": "scenario/scn8",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "двоичный, campaign",
+       "files": 1,
+       "in_prophecy": 1,
+       "min_size": 550831,
+       "max_size": 550831,
+       "example": "campaign/init.dat"
+      },
+      {
+       "variant": "двоичный, scenario/scn1",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 12907,
+       "max_size": 12907,
+       "example": "scenario/scn1/init.dat"
+      },
+      {
+       "variant": "двоичный, scenario/scn2",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 50564,
+       "max_size": 50564,
+       "example": "scenario/scn2/init.dat"
+      },
+      {
+       "variant": "двоичный, scenario/scn3",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 151018,
+       "max_size": 151018,
+       "example": "scenario/scn3/init.dat"
+      },
+      {
+       "variant": "двоичный, scenario/scn4",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 68680,
+       "max_size": 68680,
+       "example": "scenario/scn4/init.dat"
+      },
+      {
+       "variant": "двоичный, scenario/scn5",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 79345,
+       "max_size": 79345,
+       "example": "scenario/scn5/init.dat"
+      },
+      {
+       "variant": "двоичный, scenario/scn6",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 20451,
+       "max_size": 20451,
+       "example": "scenario/scn6/init.dat"
+      },
+      {
+       "variant": "двоичный, scenario/scn7",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 266658,
+       "max_size": 266658,
+       "example": "scenario/scn7/init.dat"
+      },
+      {
+       "variant": "двоичный, scenario/scn8",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 65809,
+       "max_size": 65809,
+       "example": "scenario/scn8/init.dat"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ `init.dat` — начальное состояние кампании/сценария; в начале похожие на указатели 0x08xxxxxx — вероятно, дамп структур памяти",
+     "examples": [
+      "campaign/init.dat",
+      "scenario/scn1/init.dat",
+      "scenario/scn2/init.dat"
+     ]
+    },
+    {
+     "ext": ".mft",
+     "files": 9,
+     "in_prophecy": 5,
+     "total_size": 311809,
+     "min_size": 20123,
+     "max_size": 46496,
+     "signatures": [
+      {
+       "sig": "MVOSFONT",
+       "n": 9
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "fonts",
+       "n": 8
+      },
+      {
+       "dir": "teamh",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "MVOSFONT v1",
+       "files": 7,
+       "in_prophecy": 4,
+       "min_size": 20123,
+       "max_size": 44584,
+       "example": "fonts/big_black.mft"
+      },
+      {
+       "variant": "MVOSFONT v2",
+       "files": 2,
+       "in_prophecy": 1,
+       "min_size": 27486,
+       "max_size": 46496,
+       "example": "fonts/big_1pix.mft"
+      }
+     ],
+     "loader": "mft",
+     "guess": "шрифт MVOS (разобран: `src/formats/mft.ts`)",
+     "examples": [
+      "fonts/big_1pix.mft",
+      "fonts/big_black.mft",
+      "fonts/big_white.mft"
+     ]
+    },
+    {
+     "ext": ".sdb",
+     "files": 6,
+     "in_prophecy": 1,
+     "total_size": 777387,
+     "min_size": 122878,
+     "max_size": 135574,
+     "signatures": [
+      {
+       "sig": "\\x99\\x06\\x00\\x00\\x08d\\x7cf",
+       "n": 5
+      },
+      {
+       "sig": "\\x9e\\x06\\x00\\x00\\x08d\\x7cf",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "locale",
+       "n": 6
+      }
+     ],
+     "variants": [
+      {
+       "variant": "сигнатура \\x99\\x06\\x00\\x00",
+       "files": 5,
+       "in_prophecy": 1,
+       "min_size": 122878,
+       "max_size": 135574,
+       "example": "locale/english.sdb"
+      },
+      {
+       "variant": "сигнатура \\x9e\\x06\\x00\\x00",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 133742,
+       "max_size": 133742,
+       "example": "locale/french.sdb"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ база строк локализации (locale/<язык>.sdb), начинается с u32 (0x699/0x69e — число строк?)",
+     "examples": [
+      "locale/english.sdb",
+      "locale/french.sdb",
+      "locale/german.sdb"
+     ]
+    },
+    {
+     "ext": "(нет)",
+     "files": 2,
+     "in_prophecy": 0,
+     "total_size": 10,
+     "min_size": 5,
+     "max_size": 5,
+     "signatures": [
+      {
+       "sig": "Green",
+       "n": 2
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "8/anim",
+       "n": 1
+      },
+      {
+       "dir": "anim",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "обычный текст",
+       "files": 2,
+       "in_prophecy": 0,
+       "min_size": 5,
+       "max_size": 5,
+       "example": "8/anim/Green"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ 5 байт «Green» (anim/Green, 8/anim/Green) — имя набора/цвета для анимаций; возможно, мусор установки",
+     "examples": [
+      "8/anim/Green",
+      "anim/Green"
+     ]
+    },
+    {
+     "ext": ".pal",
+     "files": 1,
+     "in_prophecy": 0,
+     "total_size": 15680,
+     "min_size": 15680,
+     "max_size": 15680,
+     "signatures": [
+      {
+       "sig": "mhwanh\\x00\\x04",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "teamh",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "mhwanh v4, палитра 256 цветов",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 15680,
+       "max_size": 15680,
+       "example": "teamh/thfont.pal"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ mhwanh-картинка (teamh/thfont.pal) — палитра/картинка шрифта teamh",
+     "examples": [
+      "teamh/thfont.pal"
+     ]
+    },
+    {
+     "ext": ".ico",
+     "files": 1,
+     "in_prophecy": 0,
+     "total_size": 3262,
+     "min_size": 3262,
+     "max_size": 3262,
+     "signatures": [
+      {
+       "sig": "\\x00\\x00\\x01\\x00\\x01\\x00  ",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": ".",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "сигнатура \\x00\\x00\\x01\\x00",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 3262,
+       "max_size": 3262,
+       "example": "theocracy.ico"
+      }
+     ],
+     "loader": null,
+     "guess": "иконка Windows (ICO) — окно игры; в Linux-версии не открывается",
+     "examples": [
+      "theocracy.ico"
+     ]
+    }
+   ]
+  },
+  "Addon/data (CD)": {
+   "files": 695,
+   "total_size": 393249,
+   "types": [
+    {
+     "ext": ".txt",
+     "files": 682,
+     "in_prophecy": 0,
+     "total_size": 192700,
+     "min_size": 10,
+     "max_size": 2901,
+     "signatures": [
+      {
+       "sig": "RSA4096\\x14",
+       "n": 79
+      },
+      {
+       "sig": "RSA4096\\xc8",
+       "n": 63
+      },
+      {
+       "sig": "RSA4096\\xdb",
+       "n": 57
+      },
+      {
+       "sig": "RSA4096\\xd6",
+       "n": 55
+      },
+      {
+       "sig": "RSA4096\\xd3",
+       "n": 38
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "help/texts",
+       "n": 564
+      },
+      {
+       "dir": "mission/text",
+       "n": 56
+      },
+      {
+       "dir": "scenario/text",
+       "n": 30
+      },
+      {
+       "dir": "scenario/scripting",
+       "n": 9
+      },
+      {
+       "dir": "scenario/panel",
+       "n": 8
+      },
+      {
+       "dir": "tutorial/panel",
+       "n": 7
+      },
+      {
+       "dir": "tutorial/scripting",
+       "n": 7
+      },
+      {
+       "dir": "rd",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RSA4096, help/texts",
+       "files": 564,
+       "in_prophecy": 0,
+       "min_size": 10,
+       "max_size": 2901,
+       "example": "help/texts/english/buildings/buildings/barracks.txt"
+      },
+      {
+       "variant": "RSA4096, mission/text",
+       "files": 56,
+       "in_prophecy": 0,
+       "min_size": 227,
+       "max_size": 2030,
+       "example": "mission/text/english/go_aztec.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/text",
+       "files": 30,
+       "in_prophecy": 0,
+       "min_size": 38,
+       "max_size": 1885,
+       "example": "scenario/text/english/mS100_0e.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/scripting",
+       "files": 9,
+       "in_prophecy": 0,
+       "min_size": 277,
+       "max_size": 1010,
+       "example": "scenario/scripting/english/briefing1.txt"
+      },
+      {
+       "variant": "RSA4096, scenario/panel",
+       "files": 8,
+       "in_prophecy": 0,
+       "min_size": 507,
+       "max_size": 771,
+       "example": "scenario/panel/english/scn_text_1.txt"
+      },
+      {
+       "variant": "RSA4096, tutorial/panel",
+       "files": 7,
+       "in_prophecy": 0,
+       "min_size": 72,
+       "max_size": 157,
+       "example": "tutorial/panel/english/tut_text_1.txt"
+      },
+      {
+       "variant": "RSA4096, tutorial/scripting",
+       "files": 7,
+       "in_prophecy": 0,
+       "min_size": 448,
+       "max_size": 2657,
+       "example": "tutorial/scripting/english/tutorial1.txt"
+      },
+      {
+       "variant": "RSA4096, rd",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 1912,
+       "max_size": 1912,
+       "example": "rd/rd.txt"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ RSA4096-контейнер (все .txt!) — тексты справки, миссий, сценариев, скрипты; шифр/обфускация (XOR с ключом по позиции ❓)",
+     "examples": [
+      "help/texts/english/buildings/buildings/barracks.txt",
+      "help/texts/english/buildings/buildings/barracksn.txt",
+      "help/texts/english/buildings/buildings/education.txt"
+     ]
+    },
+    {
+     "ext": ".drn",
+     "files": 10,
+     "in_prophecy": 0,
+     "total_size": 820,
+     "min_size": 50,
+     "max_size": 107,
+     "signatures": [
+      {
+       "sig": "RSA4096\\xd7",
+       "n": 2
+      },
+      {
+       "sig": "RSA4096\\xd8",
+       "n": 2
+      },
+      {
+       "sig": "RSA4096\\xd5",
+       "n": 1
+      },
+      {
+       "sig": "RSA4096\\xd6",
+       "n": 1
+      },
+      {
+       "sig": "RSA4096\\xdf",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "map/netgame",
+       "n": 10
+      }
+     ],
+     "variants": [
+      {
+       "variant": "RSA4096, map/netgame",
+       "files": 10,
+       "in_prophecy": 0,
+       "min_size": 50,
+       "max_size": 107,
+       "example": "map/netgame/english/1.drn"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ RSA4096-контейнер (текст?), map/netgame — описания сетевых карт (мультиплеер)",
+     "examples": [
+      "map/netgame/english/1.drn",
+      "map/netgame/english/10.drn",
+      "map/netgame/english/2.drn"
+     ]
+    },
+    {
+     "ext": ".mft",
+     "files": 2,
+     "in_prophecy": 0,
+     "total_size": 82356,
+     "min_size": 41168,
+     "max_size": 41188,
+     "signatures": [
+      {
+       "sig": "MVOSFONT",
+       "n": 2
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "fonts",
+       "n": 2
+      }
+     ],
+     "variants": [
+      {
+       "variant": "MVOSFONT v1",
+       "files": 2,
+       "in_prophecy": 0,
+       "min_size": 41168,
+       "max_size": 41188,
+       "example": "fonts/big_black.mft"
+      }
+     ],
+     "loader": "mft",
+     "guess": "шрифт MVOS (разобран: `src/formats/mft.ts`)",
+     "examples": [
+      "fonts/big_black.mft",
+      "fonts/big_white.mft"
+     ]
+    },
+    {
+     "ext": ".sdb",
+     "files": 1,
+     "in_prophecy": 0,
+     "total_size": 117373,
+     "min_size": 117373,
+     "max_size": 117373,
+     "signatures": [
+      {
+       "sig": "\\x99\\x06\\x00\\x00\\x08d\\x7cf",
+       "n": 1
+      }
+     ],
+     "dirs": [
+      {
+       "dir": "locale",
+       "n": 1
+      }
+     ],
+     "variants": [
+      {
+       "variant": "сигнатура \\x99\\x06\\x00\\x00",
+       "files": 1,
+       "in_prophecy": 0,
+       "min_size": 117373,
+       "max_size": 117373,
+       "example": "locale/english.sdb"
+      }
+     ],
+     "loader": null,
+     "guess": "❓ база строк локализации (locale/<язык>.sdb), начинается с u32 (0x699/0x69e — число строк?)",
+     "examples": [
+      "locale/english.sdb"
+     ]
+    }
+   ]
+  }
+ },
+ "case": {
+  "data": {
+   "ext_with_upper": [],
+   "paths_with_upper": 182,
+   "upper_dirs": [],
+   "upper_files": [
+    "8/anim/Green",
+    "anim/Green",
+    "scenario/text/english/mS100_0e.txt",
+    "scenario/text/english/mS100_0f.txt",
+    "scenario/text/english/mS100_0s.txt",
+    "scenario/text/english/mS100_dialog.txt",
+    "scenario/text/english/mS200_0e.txt",
+    "scenario/text/english/mS200_0f.txt",
+    "scenario/text/english/mS200_0s.txt",
+    "scenario/text/english/mS200_speech.txt",
+    "scenario/text/english/mS300_0e.txt",
+    "scenario/text/english/mS300_0f.txt",
+    "scenario/text/english/mS300_0s.txt",
+    "scenario/text/english/mS400_0e.txt",
+    "scenario/text/english/mS400_0f.txt",
+    "scenario/text/english/mS400_0s.txt",
+    "scenario/text/english/mS400_speech.txt",
+    "scenario/text/english/mS500_0e.txt",
+    "scenario/text/english/mS500_0f.txt",
+    "scenario/text/english/mS500_0s.txt",
+    "scenario/text/english/mS600_0e.txt",
+    "scenario/text/english/mS600_0f.txt",
+    "scenario/text/english/mS600_0s.txt",
+    "scenario/text/english/mS600_speech.txt",
+    "scenario/text/english/mS601_0e.txt",
+    "scenario/text/english/mS601_0s.txt",
+    "scenario/text/english/mS700_0e.txt",
+    "scenario/text/english/mS700_0f.txt",
+    "scenario/text/english/mS700_0s.txt",
+    "scenario/text/english/mS800_0e.txt",
+    "scenario/text/english/mS800_0f.txt",
+    "scenario/text/english/mS800_0s.txt",
+    "scenario/text/french/mS100_0e.txt",
+    "scenario/text/french/mS100_0f.txt",
+    "scenario/text/french/mS100_0s.txt",
+    "scenario/text/french/mS100_dialog.txt",
+    "scenario/text/french/mS200_0e.txt",
+    "scenario/text/french/mS200_0f.txt",
+    "scenario/text/french/mS200_0s.txt",
+    "scenario/text/french/mS200_speech.txt",
+    "scenario/text/french/mS300_0e.txt",
+    "scenario/text/french/mS300_0f.txt",
+    "scenario/text/french/mS300_0s.txt",
+    "scenario/text/french/mS400_0e.txt",
+    "scenario/text/french/mS400_0f.txt",
+    "scenario/text/french/mS400_0s.txt",
+    "scenario/text/french/mS400_speech.txt",
+    "scenario/text/french/mS500_0e.txt",
+    "scenario/text/french/mS500_0f.txt",
+    "scenario/text/french/mS500_0s.txt",
+    "scenario/text/french/mS600_0e.txt",
+    "scenario/text/french/mS600_0f.txt",
+    "scenario/text/french/mS600_0s.txt",
+    "scenario/text/french/mS600_speech.txt",
+    "scenario/text/french/mS601_0e.txt",
+    "scenario/text/french/mS601_0s.txt",
+    "scenario/text/french/mS700_0e.txt",
+    "scenario/text/french/mS700_0f.txt",
+    "scenario/text/french/mS700_0s.txt",
+    "scenario/text/french/mS800_0e.txt",
+    "scenario/text/french/mS800_0f.txt",
+    "scenario/text/french/mS800_0s.txt",
+    "scenario/text/german/mS100_0e.txt",
+    "scenario/text/german/mS100_0f.txt",
+    "scenario/text/german/mS100_0s.txt",
+    "scenario/text/german/mS100_dialog.txt",
+    "scenario/text/german/mS200_0e.txt",
+    "scenario/text/german/mS200_0f.txt",
+    "scenario/text/german/mS200_0s.txt",
+    "scenario/text/german/mS200_speech.txt",
+    "scenario/text/german/mS300_0e.txt",
+    "scenario/text/german/mS300_0f.txt",
+    "scenario/text/german/mS300_0s.txt",
+    "scenario/text/german/mS400_0e.txt",
+    "scenario/text/german/mS400_0f.txt",
+    "scenario/text/german/mS400_0s.txt",
+    "scenario/text/german/mS400_speech.txt",
+    "scenario/text/german/mS500_0e.txt",
+    "scenario/text/german/mS500_0f.txt",
+    "scenario/text/german/mS500_0s.txt",
+    "scenario/text/german/mS600_0e.txt",
+    "scenario/text/german/mS600_0f.txt",
+    "scenario/text/german/mS600_0s.txt",
+    "scenario/text/german/mS600_speech.txt",
+    "scenario/text/german/mS601_0e.txt",
+    "scenario/text/german/mS601_0s.txt",
+    "scenario/text/german/mS700_0e.txt",
+    "scenario/text/german/mS700_0f.txt",
+    "scenario/text/german/mS700_0s.txt",
+    "scenario/text/german/mS800_0e.txt",
+    "scenario/text/german/mS800_0f.txt",
+    "scenario/text/german/mS800_0s.txt",
+    "scenario/text/italian/mS100_0e.txt",
+    "scenario/text/italian/mS100_0f.txt",
+    "scenario/text/italian/mS100_0s.txt",
+    "scenario/text/italian/mS100_dialog.txt",
+    "scenario/text/italian/mS200_0e.txt",
+    "scenario/text/italian/mS200_0f.txt",
+    "scenario/text/italian/mS200_0s.txt",
+    "scenario/text/italian/mS200_speech.txt",
+    "scenario/text/italian/mS300_0e.txt",
+    "scenario/text/italian/mS300_0f.txt",
+    "scenario/text/italian/mS300_0s.txt",
+    "scenario/text/italian/mS400_0e.txt",
+    "scenario/text/italian/mS400_0f.txt",
+    "scenario/text/italian/mS400_0s.txt",
+    "scenario/text/italian/mS400_speech.txt",
+    "scenario/text/italian/mS500_0e.txt",
+    "scenario/text/italian/mS500_0f.txt",
+    "scenario/text/italian/mS500_0s.txt",
+    "scenario/text/italian/mS600_0e.txt",
+    "scenario/text/italian/mS600_0f.txt",
+    "scenario/text/italian/mS600_0s.txt",
+    "scenario/text/italian/mS600_speech.txt",
+    "scenario/text/italian/mS601_0e.txt",
+    "scenario/text/italian/mS601_0s.txt",
+    "scenario/text/italian/mS700_0e.txt",
+    "scenario/text/italian/mS700_0f.txt",
+    "scenario/text/italian/mS700_0s.txt",
+    "scenario/text/italian/mS800_0e.txt",
+    "scenario/text/italian/mS800_0f.txt",
+    "scenario/text/italian/mS800_0s.txt",
+    "scenario/text/magyar/mS100_0e.txt",
+    "scenario/text/magyar/mS100_0f.txt",
+    "scenario/text/magyar/mS100_0s.txt",
+    "scenario/text/magyar/mS100_dialog.txt",
+    "scenario/text/magyar/mS200_0e.txt",
+    "scenario/text/magyar/mS200_0f.txt",
+    "scenario/text/magyar/mS200_0s.txt",
+    "scenario/text/magyar/mS200_speech.txt",
+    "scenario/text/magyar/mS300_0e.txt",
+    "scenario/text/magyar/mS300_0f.txt",
+    "scenario/text/magyar/mS300_0s.txt",
+    "scenario/text/magyar/mS400_0e.txt",
+    "scenario/text/magyar/mS400_0f.txt",
+    "scenario/text/magyar/mS400_0s.txt",
+    "scenario/text/magyar/mS400_speech.txt",
+    "scenario/text/magyar/mS500_0e.txt",
+    "scenario/text/magyar/mS500_0f.txt",
+    "scenario/text/magyar/mS500_0s.txt",
+    "scenario/text/magyar/mS600_0e.txt",
+    "scenario/text/magyar/mS600_0f.txt",
+    "scenario/text/magyar/mS600_0s.txt",
+    "scenario/text/magyar/mS600_speech.txt",
+    "scenario/text/magyar/mS601_0e.txt",
+    "scenario/text/magyar/mS601_0s.txt",
+    "scenario/text/magyar/mS700_0e.txt",
+    "scenario/text/magyar/mS700_0f.txt",
+    "scenario/text/magyar/mS700_0s.txt",
+    "scenario/text/magyar/mS800_0e.txt",
+    "scenario/text/magyar/mS800_0f.txt",
+    "scenario/text/magyar/mS800_0s.txt",
+    "scenario/text/spanish/mS100_0e.txt",
+    "scenario/text/spanish/mS100_0f.txt",
+    "scenario/text/spanish/mS100_0s.txt",
+    "scenario/text/spanish/mS100_dialog.txt",
+    "scenario/text/spanish/mS200_0e.txt",
+    "scenario/text/spanish/mS200_0f.txt",
+    "scenario/text/spanish/mS200_0s.txt",
+    "scenario/text/spanish/mS200_speech.txt",
+    "scenario/text/spanish/mS300_0e.txt",
+    "scenario/text/spanish/mS300_0f.txt",
+    "scenario/text/spanish/mS300_0s.txt",
+    "scenario/text/spanish/mS400_0e.txt",
+    "scenario/text/spanish/mS400_0f.txt",
+    "scenario/text/spanish/mS400_0s.txt",
+    "scenario/text/spanish/mS400_speech.txt",
+    "scenario/text/spanish/mS500_0e.txt",
+    "scenario/text/spanish/mS500_0f.txt",
+    "scenario/text/spanish/mS500_0s.txt",
+    "scenario/text/spanish/mS600_0e.txt",
+    "scenario/text/spanish/mS600_0f.txt",
+    "scenario/text/spanish/mS600_0s.txt",
+    "scenario/text/spanish/mS600_speech.txt",
+    "scenario/text/spanish/mS601_0e.txt",
+    "scenario/text/spanish/mS601_0s.txt",
+    "scenario/text/spanish/mS700_0e.txt",
+    "scenario/text/spanish/mS700_0f.txt",
+    "scenario/text/spanish/mS700_0s.txt",
+    "scenario/text/spanish/mS800_0e.txt",
+    "scenario/text/spanish/mS800_0f.txt",
+    "scenario/text/spanish/mS800_0s.txt"
+   ]
+  },
+  "Addon/data (CD)": {
+   "ext_with_upper": [],
+   "paths_with_upper": 30,
+   "upper_dirs": [],
+   "upper_files": [
+    "scenario/text/english/mS100_0e.txt",
+    "scenario/text/english/mS100_0f.txt",
+    "scenario/text/english/mS100_0s.txt",
+    "scenario/text/english/mS100_dialog.txt",
+    "scenario/text/english/mS200_0e.txt",
+    "scenario/text/english/mS200_0f.txt",
+    "scenario/text/english/mS200_0s.txt",
+    "scenario/text/english/mS200_speech.txt",
+    "scenario/text/english/mS300_0e.txt",
+    "scenario/text/english/mS300_0f.txt",
+    "scenario/text/english/mS300_0s.txt",
+    "scenario/text/english/mS400_0e.txt",
+    "scenario/text/english/mS400_0f.txt",
+    "scenario/text/english/mS400_0s.txt",
+    "scenario/text/english/mS400_speech.txt",
+    "scenario/text/english/mS500_0e.txt",
+    "scenario/text/english/mS500_0f.txt",
+    "scenario/text/english/mS500_0s.txt",
+    "scenario/text/english/mS600_0e.txt",
+    "scenario/text/english/mS600_0f.txt",
+    "scenario/text/english/mS600_0s.txt",
+    "scenario/text/english/mS600_speech.txt",
+    "scenario/text/english/mS601_0e.txt",
+    "scenario/text/english/mS601_0s.txt",
+    "scenario/text/english/mS700_0e.txt",
+    "scenario/text/english/mS700_0f.txt",
+    "scenario/text/english/mS700_0s.txt",
+    "scenario/text/english/mS800_0e.txt",
+    "scenario/text/english/mS800_0f.txt",
+    "scenario/text/english/mS800_0s.txt"
+   ]
+  }
+ },
+ "addon_vs_data": {
+  "same": 4,
+  "differ": 691,
+  "only_in_addon": 0,
+  "differ_examples": [
+   "fonts/big_black.mft",
+   "fonts/big_white.mft",
+   "help/texts/english/buildings/buildings/barracks.txt",
+   "help/texts/english/buildings/buildings/barracksn.txt",
+   "help/texts/english/buildings/buildings/education.txt"
+  ]
+ },
+ "non_resources": [
+  {
+   "path": "/cdimage/disc2.mdf",
+   "reason": "образ диска: игра проверяет наличие CD (защита/CD-audio), данных не грузит"
+  },
+  {
+   "path": "/dev/cdrom",
+   "reason": "устройство (CD-привод, звук) — не файл"
+  },
+  {
+   "path": "/dev/dsp",
+   "reason": "устройство (CD-привод, звук) — не файл"
+  },
+  {
+   "path": "/etc/cdtracks.txt",
+   "reason": "таблица CD-дорожек для эмуляции CD-audio в эталоне (этап 0), не файл игры"
+  },
+  {
+   "path": "/etc/ld.so.cache",
+   "reason": "кэш динамического компоновщика — среда эталона"
+  },
+  {
+   "path": "/lib/libc.so.6",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/lib/libdl.so.2",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/lib/libm.so.6",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/lib/libpthread.so.0",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/mnt/cdrom/cd.key",
+   "reason": "метка/ключ диска для проверки CD (9 байт \"Theocracy\"), не ресурс"
+  },
+  {
+   "path": "/usr/X11R6/lib/libICE.so.6",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/usr/X11R6/lib/libSM.so.6",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/usr/X11R6/lib/libX11.so.6",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/usr/X11R6/lib/libXext.so.6",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/usr/X11R6/lib/libXmu.so.6",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/usr/X11R6/lib/libXt.so.6",
+   "reason": "системная библиотека (libc, X11) — среда эталона"
+  },
+  {
+   "path": "/usr/local/lib/dspshim.so",
+   "reason": "наша подменная библиотека эталона (этап 0), не файл игры"
+  },
+  {
+   "path": "gmon.out",
+   "reason": "профиль gprof, пишется при выходе — служебный файл эталона"
+  },
+  {
+   "path": "libmvos.so",
+   "reason": "библиотека движка/игры (libmvos*, libsmpeg) — код, не данные"
+  },
+  {
+   "path": "libmvos_keyboard_x.so",
+   "reason": "библиотека движка/игры (libmvos*, libsmpeg) — код, не данные"
+  },
+  {
+   "path": "libmvos_mouse_x.so",
+   "reason": "библиотека движка/игры (libmvos*, libsmpeg) — код, не данные"
+  },
+  {
+   "path": "libmvos_pointer_x.so",
+   "reason": "библиотека движка/игры (libmvos*, libsmpeg) — код, не данные"
+  },
+  {
+   "path": "libmvos_vvc_x.so",
+   "reason": "библиотека движка/игры (libmvos*, libsmpeg) — код, не данные"
+  },
+  {
+   "path": "libsmpeg.so",
+   "reason": "библиотека движка/игры (libmvos*, libsmpeg) — код, не данные"
+  },
+  {
+   "path": "mvos.log",
+   "reason": "журнал движка — пишется игрой"
+  },
+  {
+   "path": "save/save00.tsg",
+   "reason": "сохранение — создаёт сама игра; формат сохранений — отдельная задача, не ресурс данных"
+  }
+ ],
+ "prophecy_resources": {
+  "total": 580,
+  "outside_data": [
+   "mvos.cfg"
+  ]
+ }
+}

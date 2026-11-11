@@ -1,0 +1,20 @@
+{
+  "name": "theocracy-loaders",
+  "version": "0.1.0",
+  "description": "Загрузчики ресурсов Theocracy (этап 2): форматы → структуры данных, уровень 1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "level1": "node scripts/level1.ts",
+    "dev": "vite"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "sirv": "^3.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12"
+  }
+}
