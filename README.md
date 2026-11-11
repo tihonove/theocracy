@@ -87,14 +87,18 @@ MOVIES=1 …/play.sh                              # с роликами (под 
 9. **Мышь**: на весь экран она заперта в окне игры встроенным захватом Xephyr (Ctrl+Shift, включается сам), иначе прокрутка карты краем экрана не работает.
 10. **Ролики**: под эмуляцией MPEG почти не идёт, поэтому по умолчанию они спрятаны (`NO_MOVIES`).
 
-## Что изменено в системе (и как откатить)
+## Что нужно в системе
 
-Поставлено через apt:
-- `qemu-user`, `qemu-user-binfmt` — запуск x86;
-- `binutils-x86-64-linux-gnu` — x86-дизассемблер;
-- `xwayland`, `xserver-xephyr` и 9 зависимостей (11.11 00:01) — только чтобы смотреть на игру; по умолчанию X в системе не нужен.
+На X13s ради игры ставились, а **11.11.2026 вечером вычищены**:
+- через apt — `qemu-user`, `qemu-user-binfmt` (и подтянутые ими `ubuntu-virt`, `ubuntu-helper-virt-hwe`), `binutils-x86-64-linux-gnu`, `xwayland`, `xserver-xephyr` и 9 зависимостей;
+- образы podman `debian/eol:woody` и `debian/eol:etch`.
 
-Образы podman: `debian/eol:woody`, `debian/eol:etch`. Команды отката — в `oracle/README.md`, раздел «Откат».
+Файлы (`oracle/rootfs` и остальное) остались. Чтобы снова запустить `play.sh` на этом ноутбуке, нужны:
+- `qemu-user-binfmt` — исполнять x86 на arm64; на x86-машине не нужен;
+- `xwayland` и `xserver-xephyr` — экран 16 бит; без экрана, для `oracle-shot`, не нужны;
+- `podman`.
+
+`binutils-x86-64-linux-gnu` нужен только для дизассемблирования. Образы podman нужны лишь для пересборки `rootfs`.
 
 ### Устройство игры (что видно снаружи)
 - Главное меню: Tutorials, Chronicles (кампания), Prophecy, Load, Multiplay.
