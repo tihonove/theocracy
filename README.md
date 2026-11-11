@@ -18,6 +18,11 @@
 | `re/` | скрипты и дизассемблер-выгрузки: `unwise_named.py`, `libmvos.asm`, `setup_stub*.asm` |
 | `oracle/` | эталон: контейнер с оригинальной Linux-версией, `play.sh`, снимки экрана. Подробности — в `oracle/README.md` |
 | `oracle/saves/` | **ваши сохранения** (`save%02d.tsg`, `as_save.tsg`) — заодно готовые тестовые сценарии для порта |
+| `raw/` | сырые данные с диска для переноса (не в git): `images/` (.mdf/.mds/.iso), `installers/`, `installed/`, `audio/` (CD-дорожки 2–8 в WAV), `video/` (29 роликов). Описание — `raw/README.md` |
+
+Вся рабочая папка (кроме прогонов и `wise_raw/`) лежит архивом на машине `dev`: `~/theocracy-binaries.tar.zst` (1.9 ГБ, проверен).
+Распаковка там: `zstd -dc … | tar -xf -` или встроенным Python 3.14 (`compression.zstd` + `tarfile`).
+На другой машине `run.sh`/`play.sh` надо запускать с `THEO_IMAGES=<папка с .mdf/.iso>` (по умолчанию `~/Downloads/Теократия`).
 
 ### Что в git, а что переносится руками
 В git (`github.com/tihonove/theocracy`, приватный) — только наше: документация, скрипты, подменная библиотека
@@ -90,6 +95,35 @@ MOVIES=1 …/play.sh                              # с роликами (под 
 - `xwayland`, `xserver-xephyr` и 9 зависимостей (11.11 00:01) — только чтобы смотреть на игру; по умолчанию X в системе не нужен.
 
 Образы podman: `debian/eol:woody`, `debian/eol:etch`. Команды отката — в `oracle/README.md`, раздел «Откат».
+
+### Устройство игры (что видно снаружи)
+- Главное меню: Tutorials, Chronicles (кампания), Prophecy, Load, Multiplay.
+- Два основных экрана («shell»): **Realm** — стратегическая карта провинций с датами (в сейве `1419/07/04`) и **Province** — провинция в реальном времени. В журнале: `Shell Changed to Province Shell`, `Shell Restored to Realm Shell`.
+- Миссии кампании — отдельные классы `cMission_S<сценарий>_<n>` (например `cMission_S4_0`, `cMission_S5_0`) плюс скрипты в `data/mission/`, `data/scenario/*/scripting/`, `data/tutorial/scripting/`.
+
+### Консоль разработчика
+В игре есть встроенная консоль (`cVOConsole`, `cConsole`). В журнале при входе на экран: `Console: ExtiKey set as (14:0x02)` (клавиша открытия пока не выяснена). Справка из бинарника:
+> You can use the following developer commands: mitem, allspell, myspell, mannaking, getdump, setdump, clrdump, allcheat, onlycheat, printid, language, teleport, dragon, allbuilding, punt, guard, prof, stat, maninfo, mapbitmap, mapfill, killtribe, win, mapanim, mem.
+> You can use the following editor commands: edit, man, building, missionflag, values, move, destroy, delbld, resource, hero, anim, clearanim, saveanim, pos, canbuild, buildpercent, clear.
+> On realm screen you have different commands!
+
+Из строк рядом:
+- `man <type> <tribe(0-7)> <amount(1-255)>` ставит юнитов в точку указателя;
+- `mannaking <mana>[ <sphere>]` даёт ману, сферы: sun, moon, stars, nature, soul;
+- `teleport` переносит одного выделенного юнита;
+- `allcheat` / `onlycheat` включают RealmCheat и ProvCheat;
+- `language` переключает `data/locale/%s.sdb` на лету;
+- `prof` и `stat` — профилировщик и статистика;
+- `allspell` и `myspell` выводят заклинания по племенам.
+
+Ответы консоль печатает в журнал (stdout) игры.
+
+### Сохранения
+- `save/save%02d.tsg` — ручные, `save/as_save.tsg` — автосохранение (путь относительно рабочей папки игры).
+- В начале файла — строка даты (`1419/07/04`) и маркер `theosg42`. Дальше объекты, записанные **с именами классов**: в тестовом сейве 44 `cProvince`, 44 `cTown`, 67 `cRoad`, ссылки на `data/campaign/map/realm/mapNN.map`. По виду это собственная сериализация движка.
+
+### Профилирование оригинала
+`theocracy.real` собран с gprof: при выходе пишет `gmon.out` в рабочую папку, там число вызовов каждой функции. То есть у оригинала есть покрытие по функциям.
 
 ### Шрифты
 - Свои растровые шрифты движка: `data/fonts/*.mft` (8 штук), системные не используются.
