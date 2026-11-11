@@ -1,0 +1,16 @@
+#!/bin/bash
+# Диск → данные игры в work/0-oracle/ (с нуля) и сверка с манифестом.
+#
+#   out/extract            — распаковать с нуля и сверить (PASS/FAIL, код возврата 0/1)
+#   out/extract --verify   — только сверить то, что уже распаковано
+#   out/extract --write-manifest — (для этапа) переписать манифесты out/manifest-*.sha256 по текущим данным
+#
+# Вход: raw/images/THEOCRACY_DISC2.mdf (+ .mds). Выход:
+#   work/0-oracle/disc2.iso       — дорожка данных .mdf (Mode 1 → 2048)
+#   work/0-oracle/disc2/          — содержимое ISO (873 файла)
+#   work/0-oracle/install/        — данные игры из disc2/setup.EXE (7204 файла, CRC32 каждого проверяется)
+#   work/0-oracle/cdtracks.txt    — таблица CD-дорожек из .mds (для эмуляции CD-audio)
+#   work/0-oracle/install-extract.log — «OK|BAD размер путь» по каждому файлу инсталлятора
+set -eu
+. "$(dirname "$(realpath "$0")")/../src/lib.sh"
+exec python3 -I "$SRC/extract/extract.py" "$@"

@@ -1,5 +1,6 @@
 """Распаковка Wise-инсталлятора Theocracy (disc2/setup.EXE) с именами файлов.
-Использование: python3 unwise_named.py setup.EXE outdir
+Использование: python3 unwise_named.py setup.EXE outdir [журнал]
+(журнал по умолчанию — outdir/_extract.log: «OK|BAD <размер> <путь>» на файл)
 
 Формат (Wise Installation System, разобран на этом диске):
 - PE-заглушка ~14 КБ, за последней секцией — архив («оверлей», здесь с 0x3a00).
@@ -72,7 +73,7 @@ print('база данных в оверлее:', base)
 os.makedirs(outdir, exist_ok=True)
 ok = bad = 0
 seen = {}
-with open(os.path.join(outdir, '_extract.log'), 'w') as log:
+with open(sys.argv[3] if len(sys.argv) > 3 else os.path.join(outdir, '_extract.log'), 'w') as log:
     for path, st, en, sz, crc in recs:
         rel = path.split('\\', 1)[1].replace('\\', '/') if '\\' in path else path
         var = path.split('\\', 1)[0].strip('%')
