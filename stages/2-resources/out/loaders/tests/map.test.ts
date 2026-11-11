@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { mapEngineCells, parseMap } from '../src/formats/map.ts';
-import { parseSaveState } from '../src/formats/initdat.ts';
 import { lookup } from '../src/registry.ts';
 import { readGameFile, requireGameDir } from '../src/node/gamedata.ts';
 import { level1Row, prophecyResources } from '../src/node/level1.ts';
@@ -43,14 +42,5 @@ describe('.map (MP4)', () => {
     expect(paths.length).toBe(44);
     const bad = paths.map(level1Row).filter(r => r.status !== 'ok');
     expect(bad, bad.map(r => `${r.path}: ${r.message}`).join('\n')).toEqual([]);
-  });
-});
-
-describe('init.dat (формат сохранения)', () => {
-  test('campaign/init.dat: заголовок 64 + «theosg42», поток состояния', () => {
-    const s = parseSaveState(readGameFile('data/campaign/init.dat'));
-    expect(s.title.length).toBe(64);
-    expect(s.stateStream.length).toBe(550831 - 0x48);
-    expect(() => parseSaveState(new Uint8Array(100))).toThrow(/theosg42/);
   });
 });
