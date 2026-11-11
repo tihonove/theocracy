@@ -1,0 +1,3 @@
+#!/bin/sh
+# Список файлов (strace) и профиль gprof партии Prophecy: out/profile make | human | files <strace.log>. См. out/README.md.
+exec python3 -I "$(dirname "$(realpath "$0")")/../src/oracle/profrun.py" "$@"

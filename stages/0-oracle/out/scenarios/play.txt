@@ -1,0 +1,9 @@
+# «Немного игры» после menu, prophecy, province, realm, save: снова в провинцию (правый клик по своей провинции
+# Halls of Freedom на карте Realm), открыть панель построек, постоять. Выход — корректный (SIGTERM → exit → gmon.out).
+# Полная партия для strace и gprof (out/check files): menu prophecy province realm save play.
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+click 371 13
+sleep 3
+shot play

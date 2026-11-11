@@ -1,0 +1,3 @@
+# Профиль длинной партии человека: НЕТ (work/0-oracle/human/gmon.out отсутствует).
+# Появится файл — `out/profile human` (или `out/profile make`) построит отчёт тем же разбором,
+# что и out/gmon/scenario.txt.

@@ -1,0 +1,6 @@
+# Начало партии Prophecy: на заставке «Ok» → провинция игрока (Province Shell), дата 1419/07/04.
+# Выполнять после menu.txt и prophecy.txt.
+click 464 537
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+shot province

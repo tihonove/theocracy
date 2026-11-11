@@ -1,0 +1,41 @@
+# Панели Realm (после menu, prophecy, province, realm). Кнопки верхней полосы: 95 выход, 120 сохранить,
+# 145 настройки, 185 сведения о провинции, 210 лимиты складов, 237 дипломатия, 277 пауза/ход времени.
+click 145 13
+sleep 1.5
+shot settings
+click 395 481
+sleep 1
+click 237 13
+sleep 1.5
+shot diplomacy
+click 398 462
+sleep 1
+click 185 13
+sleep 0.5
+click 420 355
+sleep 1.5
+shot provinfo
+click 700 14
+sleep 1
+click 210 13
+sleep 0.5
+click 420 355
+sleep 1.5
+shot storage
+click 408 462
+sleep 1
+click 95 13
+sleep 1.5
+shot quit-dialog
+click 432 331
+sleep 1
+move 760 300
+sleep 1
+shot realm-paused
+click 277 13
+sleep 6
+click 277 13
+sleep 1
+move 760 300
+sleep 1
+shot realm-time

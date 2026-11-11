@@ -1,0 +1,20 @@
+# Консоль разработчика (после menu, prophecy, province): открыть, ввести stat и help, прочитать ответ в журнале.
+# Открывает команда сценария «console» (SIGURG → dspshim зовёт cVOConsole::Edit, см. out/console.md).
+# Ответ консоли — в журнале игры строками «console| …»; Alt+C закрывает консоль.
+console
+wait_log "Console: Show console for editing" 5
+type stat
+key Return
+wait_log "Key\[ENTER\] str\[stat\]" 5
+wait_log "^console\| RouteSearch statistics:" 5
+wait_log "^console\| LookAround statistics:" 5
+type help
+key Return
+wait_log "Key\[ENTER\] str\[help\]" 5
+wait_log "^console\| You can use the following developer commands:" 5
+sleep 0.5
+shot console
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "^Hide console" 5

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Проверки критериев: out/check menu [N] | time | lock. Последняя строка — PASS/FAIL, код 0/1. См. out/README.md.
+exec python3 -I "$(dirname "$(realpath "$0")")/../src/oracle/check.py" "$@"

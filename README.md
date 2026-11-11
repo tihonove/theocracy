@@ -15,8 +15,8 @@
 | `disc2/` | содержимое CD2 (дорожка данных ISO 9660), 873 файла |
 | `install/` | **данные игры**, распакованные из `disc2/setup.EXE`: 7204 файла, 192 МБ (`data/`, `mvos.cfg`, Windows-exe) |
 | `wise_raw/` | промежуточные потоки инсталлятора (можно удалить, всё нужное — в `install/`) |
-| `re/` | скрипты и дизассемблер-выгрузки: `unwise_named.py`, `libmvos.asm`, `setup_stub*.asm` |
-| `oracle/` | эталон: контейнер с оригинальной Linux-версией, `play.sh`, снимки экрана. Подробности — в `oracle/README.md` |
+| `re/` | `ghidra/` (вход этапа 1); скрипты распаковки переехали в `stages/0-oracle/src/` |
+| `oracle/` | `rootfs/` (не в git) — окружение эталона; скрипты и описание переехали в `stages/0-oracle/` (`out/README.md`, `src/env/README-podman.md`) |
 | `oracle/saves/` | **ваши сохранения** (`save%02d.tsg`, `as_save.tsg`) — заодно готовые тестовые сценарии для порта |
 | `raw/` | сырые данные с диска для переноса (не в git): `images/` (.mdf/.mds/.iso), `installers/`, `installed/`, `audio/` (CD-дорожки 2–8 в WAV), `video/` (29 роликов). Описание — `raw/README.md` |
 

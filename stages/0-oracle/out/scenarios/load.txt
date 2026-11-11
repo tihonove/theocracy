@@ -1,0 +1,14 @@
+# Загрузить сохранение из слота 1 (новый запуск игры с --saves <каталог с save00.tsg>; после menu.txt):
+# «Load» в главном меню → слот 1 → Realm Shell в том месте, где сохранили.
+click 43 291
+wait_log "^Load Game" 5
+sleep 1.5
+shot load-list
+click 400 156
+wait_log "^load: save/save00.tsg" 10
+wait_log "^Loading OK" 20
+wait_log "Shell Changed to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1.5
+shot loaded

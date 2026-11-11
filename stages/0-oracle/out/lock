@@ -1,0 +1,8 @@
+#!/bin/sh
+# Блокировка эталона: один запуск за раз, остальные ждут (ORACLE_LOCK_TIMEOUT, по умолчанию 3600 с).
+#   out/lock <команда> [аргументы…] — выполнить под блокировкой (out/run, out/setup и др. берут её сами;
+#                                     вложенные вызовы под уже взятой блокировкой не ждут)
+#   out/lock --status               — свободна (код 0) или занята (код 1) и кем
+D=$(dirname "$(realpath "$0")")
+[ "${1:-}" = --status ] && exec python3 -I "$D/../src/oracle/lockcmd.py" --status
+exec python3 -I "$D/../src/oracle/lockcmd.py" lock "$@"

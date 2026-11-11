@@ -1,0 +1,20 @@
+# Сохранить партию Prophecy (после menu, prophecy, province, realm): немного времени, пауза, сохранение в слот 1.
+# Время в Realm сначала стоит; кнопка Pause (277,13) пускает и останавливает его.
+click 277 13
+sleep 4
+click 277 13
+sleep 1
+# кнопка «Save Game» (диск) → список из 10 слотов → слот 1 → имя по умолчанию = дата → Ok
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 156
+sleep 1
+shot save-name
+click 364 330
+wait_log "^save: save/save00.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1
+move 760 300
+sleep 1.5
+shot saved
