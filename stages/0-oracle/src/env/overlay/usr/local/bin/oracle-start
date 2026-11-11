@@ -5,12 +5,23 @@
 D=${ORACLE_DISPLAY:-37}
 export PATH=/usr/X11R6/bin:/usr/bin:/bin DISPLAY=:$D
 rm -f /tmp/.X$D-lock /tmp/.X11-unix/X$D
-Xvfb :$D -screen 0 800x600x16 -nolisten tcp >/tmp/xvfb.log 2>&1 &
+Xvfb :$D -screen 0 800x600x16 -nolisten tcp -noreset >/tmp/xvfb.log 2>&1 &
 i=0
 while [ ! -S /tmp/.X11-unix/X$D ]; do
   i=$((i+1)); [ $i -gt 100 ] && { echo "oracle: Xvfb не поднялся"; exit 3; }
   sleep 0.1 2>/dev/null || sleep 1
 done
+# Раскладка woody-Xvfb (как у DEC LK201) без Alt, BackSpace, Home/End, Pause, правых Shift/Ctrl, F11 и части цифровой
+# клавиатуры. Игра (libmvos_keyboard_x.so, таблица KeyTableConvert) ждёт эти keysym — добавляем их на свободные
+# keycode 8… до старта игры. Alt нужен консоли: она открывается Alt+C (см. out/console.md).
+LD_LIBRARY_PATH=/usr/X11R6/lib xmodmap -e 'keycode 8 = Alt_L' -e 'keycode 9 = Alt_R' -e 'keycode 10 = BackSpace' -e 'keycode 11 = Shift_R' \
+  -e 'keycode 12 = Control_R' -e 'keycode 13 = Home' -e 'keycode 14 = End' -e 'keycode 15 = Pause' \
+  -e 'keycode 16 = F11' -e 'keycode 17 = Meta_R' -e 'keycode 18 = KP_Multiply' -e 'keycode 19 = KP_Add' \
+  -e 'keycode 20 = KP_Home' -e 'keycode 21 = KP_Up' -e 'keycode 22 = KP_Prior' -e 'keycode 23 = KP_Left' \
+  -e 'keycode 24 = KP_Right' -e 'keycode 25 = KP_End' -e 'keycode 26 = KP_Down' -e 'keycode 27 = KP_Next' \
+  -e 'keycode 28 = KP_Insert' -e 'keycode 29 = KP_Delete' -e 'keycode 30 = KP_Begin' \
+  -e 'add mod1 = Alt_L Alt_R' -e 'add shift = Shift_R' -e 'add control = Control_R' \
+  || echo "oracle: xmodmap не сработал"
 echo "oracle: X ready :$D"
 cd /usr/games/theocracy_base
 # игра — не pid 1 (pid 1 не получает сигналы без обработчика), а дочерний процесс этого sh

@@ -19,6 +19,11 @@ DISPLAY = 37
 SESSION_SOCK = os.path.join(WORK, 'session.sock')
 # состояние игры, которое сбрасывается перед прогоном и забирается в каталог прогона после
 STATE_FILES = ['.gamesettings', 'gmon.out', 'mvos.log', 'servers.txt']
+# .gamesettings с громкостью эффектов и фона 0 (снято с экрана Game Settings, сдвинуты ползунки Soundfx и Ambient
+# в Low; остальное — как по умолчанию). Зачем: поток микшера libmvos падает (SIGSEGV/SIGBUS в cMixer::MixSWM_LE),
+# когда игра при выходе из провинции освобождает звучащие сэмплы, — примерно 1 выход из 4. С нулевой громкостью
+# игра эти звуки не запускает, падений нет (см. журнал STAGE.md). --sound — настройки по умолчанию (как было).
+MUTED_SETTINGS = bytes.fromhex('005000000000000000ffffffffffffffff00000000' + 'ff' * 56 + '01')
 
 
 class ScenarioError(Exception):
@@ -130,6 +135,9 @@ class Run:
             except FileNotFoundError:
                 pass
         shutil.copy(os.path.join(CHROOT, '.pristine', 'servers.txt'), self.gb)
+        if not self.a.sound:
+            with open(os.path.join(self.gb, '.gamesettings'), 'wb') as f:
+                f.write(MUTED_SETTINGS)
         save = os.path.join(self.gb, 'save')
         shutil.rmtree(save, ignore_errors=True)
         if self.a.saves:
@@ -298,14 +306,17 @@ class Run:
 
     def compare(self, ref, maxdiff, tol=24):
         """→ (доля отличающихся пикселей, кадр RGB). Эталон: PNG (допуск tol по каналу) или,
-        если PNG нет, хеш пикселей из out/refs.sha256 (только точное совпадение)."""
+        если PNG нет, хеш пикселей из out/refs.sha256 (только точное совпадение).
+        У эталона может быть область (x0,y0,x1,y1 в out/refs.sha256): тогда и хеш, и сравнение — только по ней."""
         _, _, cur = self.d.image565()
         b = x11.rgb565_to_rgb(cur)
-        png, h = resolve_ref(ref)
-        if h and hashlib.sha256(b).hexdigest() == h:
+        png, h, reg = resolve_ref(ref)
+        cb = crop(b, self.d.width, reg)
+        if h and hashlib.sha256(cb).hexdigest() == h:
             return 0.0, b
         if png:
-            return x11.diff(x11.read_png(png)[2], b, tol), b
+            w, _, pb = x11.read_png(png)
+            return x11.diff(crop(pb, w, reg), cb, tol), b
         return 1.0, b
 
     def exec_line(self, line):
@@ -372,6 +383,12 @@ class Run:
         elif c == 'alive':
             if not self.game_alive():
                 raise ScenarioError('игра не запущена')
+        elif c == 'console':
+            # открыть консоль разработчика: SIGURG игре → dspshim в начале кадра зовёт cVOConsole::Edit (out/console.md)
+            g = self.game_pid()
+            if not g:
+                raise ScenarioError('игра не запущена')
+            os.kill(g, signal.SIGURG)
         elif c == 'quit':
             self.quit()
         else:
@@ -441,29 +458,39 @@ class Run:
                     pass
 
 
+def crop(rgb, w, reg):
+    """пиксели RGB888 области reg=(x0,y0,x1,y1) (x1,y1 не включая); reg=None — весь кадр"""
+    if not reg:
+        return bytes(rgb)
+    x0, y0, x1, y1 = reg
+    return b''.join(bytes(rgb[(y * w + x0) * 3:(y * w + x1) * 3]) for y in range(y0, y1))
+
+
 def resolve_ref(ref):
-    """эталонный кадр → (путь к PNG или None, sha256 пикселей или None).
+    """эталонный кадр → (путь к PNG или None, sha256 пикселей или None, область или None).
     Путь к PNG как есть; иначе имя из out/refs.sha256 (+ PNG в work/0-oracle/ref/<имя>.png, если есть)."""
     if os.path.exists(ref) and ref.endswith('.png'):
-        return os.path.realpath(ref), None
+        return os.path.realpath(ref), None, None
     name = os.path.basename(ref)[:-4] if ref.endswith('.png') else ref
     refs = load_refs()
     p = os.path.join(WORK, 'ref', name + '.png')
     png = p if os.path.exists(p) else None
     if name not in refs and not png:
         raise ScenarioError(f'нет эталонного кадра {ref}: ни файла, ни имени в out/refs.sha256')
-    return png, refs.get(name)
+    h, reg = refs.get(name, (None, None))
+    return png, h, reg
 
 
 def load_refs():
-    """out/refs.sha256: «<sha256 пикселей RGB888 800x600> <имя>» — кадры в git не кладём, только хеши"""
+    """out/refs.sha256: «<sha256 пикселей RGB888> <имя> [x0,y0,x1,y1]» — кадры в git не кладём, только хеши.
+    С областью хеш считается только по пикселям области (остальной кадр анимирован/не важен)."""
     r = {}
     p = os.path.join(OUT, 'refs.sha256')
     if os.path.exists(p):
         for line in open(p, encoding='utf-8'):
             if line.strip() and not line.startswith('#'):
-                h, n = line.split()[:2]
-                r[n] = h
+                f = line.split()
+                r[f[1]] = (f[0], tuple(int(v) for v in f[2].split(',')) if len(f) > 2 else None)
     return r
 
 
@@ -487,6 +514,8 @@ def main():
     ap.add_argument('--env', action='append', default=[], type=lambda s: s.split('=', 1),
                     help='доп. переменная для игры K=V')
     ap.add_argument('--audio', action='store_true', help='писать звук /dev/dsp в audio.raw (22050/стерео/s16le)')
+    ap.add_argument('--sound', action='store_true',
+                    help='громкость эффектов и фона по умолчанию (иначе 0: с ней не падает выход из провинции)')
     ap.add_argument('--session', action='store_true', help='после сценария не выходить: ждать команды по сокету')
     ap.add_argument('--idle', type=float, default=600, help='сеанс: выйти после стольких секунд без команд')
     ap.add_argument('--timeout', type=float, default=600, help='предел на весь прогон, с')

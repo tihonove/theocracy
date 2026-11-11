@@ -14,6 +14,9 @@
  *    сектора 2352 байта = CD-DA 44100/стерео/s16le) дочерним процессом и пишется в FIFO
  *    /dev/cdaudio (снаружи — второй pacat). Нет /dev/cdaudio — дочерний процесс просто
  *    «играет» тишину по времени, чтобы игра видела нормальную смену дорожек.
+ * 4. Консоль разработчика: SIGURG → cVOConsole::Edit в начале кадра; ответы консоли дублируются в stderr
+ *    строками «console| …» (см. ниже и out/console.md).
+ * 5. Падения: SIGSEGV/SIGBUS/… — печать адреса и цепочки кадров с именами (dladdr) строками «dspshim: CRASH».
  */
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -30,6 +33,7 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <ucontext.h>
 #include <linux/cdrom.h>
 
 static int (*real_open)(const char *, int, ...);
@@ -334,10 +338,108 @@ static void on_term(int sig)
     exit(0);
 }
 
+/* ------------------------------------------------------------------ консоль разработчика
+ * В одиночной игре клавиши, открывающей консоль, нет (📖 по коду: единственный вызов cVOConsole::Edit в игре —
+ * чат-консоль по клавише V и только в сетевой игре; консоль разработчика по адресу 0x85c0fe0 настраивается
+ * (Setup, SetExitKey Alt+C, ChangeShell на текущий экран), но не открывается). Обход: по SIGURG поднимаем флаг,
+ * и в начале следующего кадра (перехват cScreen::BeginRefresh, его зовёт главный цикл игры) вызываем
+ * cVOConsole::Edit(консоль) — так же, как игра открывает чат. Дальше ввод идёт обычными клавишами,
+ * Return выполняет команду (cConsole::Process → разбор команд экрана), Alt+C закрывает.
+ * Адрес объекта консоли — THEO_CONSOLE_OBJ (по умолчанию 0x85c0fe0 для theocracy.real Linux 1.0). */
+static volatile sig_atomic_t want_console;
+static void on_urg(int sig) { want_console = 1; }
+
+void BeginRefresh__7cScreen(void *screen)
+{
+    static void (*real)(void *);
+    static void (*edit)(void *);
+    if (!real) {
+        real = dlsym(RTLD_NEXT, "BeginRefresh__7cScreen");
+        edit = dlsym(RTLD_NEXT, "Edit__10cVOConsole");
+    }
+    if (want_console) {
+        const char *s = getenv("THEO_CONSOLE_OBJ");
+        void *obj = (void *)strtoul(s ? s : "0x85c0fe0", 0, 0);
+        want_console = 0;
+        fprintf(stderr, "dspshim: console: Edit__10cVOConsole(%p)\n", obj);
+        if (edit) edit(obj);
+    }
+    if (real) real(screen);
+}
+
+/* Ответы консоли игра пишет только в окно консоли (cConsole::Print), не в stdout. Перехват Print из игры:
+ * каждая строка дублируется в stderr как «console| …», чтобы ответ был в журнале прогона (game.log).
+ * Печать изнутри libmvos (например «Unknown command») перехватом не видна — она идёт мимо PLT игры. */
+void Print__8cConsolePCce(void *con, const char *fmt, ...)
+{
+    static void (*real)(void *, const char *, ...);
+    char buf[4096], *p, *e;
+    va_list ap;
+    if (!real) real = dlsym(RTLD_NEXT, "Print__8cConsolePCce");
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, fmt ? fmt : "", ap);
+    va_end(ap);
+    for (p = buf; *p; p = e) {
+        e = strchr(p, '\n');
+        if (!e) e = p + strlen(p);
+        fprintf(stderr, "console| %.*s\n", (int)(e - p), p);
+        if (*e) e++;
+    }
+    if (real) real(con, "%s", buf);
+}
+
+/* Падение (SIGSEGV/SIGBUS/SIGILL/SIGFPE): напечатать адрес команды, адрес обращения и 16 слов стека
+ * (адреса возврата — для поиска по дизассемблеру), потом упасть как обычно. */
+static void crash_where(unsigned long a)
+{
+    Dl_info di;
+    if (dladdr((void *)a, &di) && di.dli_fname)
+        fprintf(stderr, "dspshim: CRASH   0x%08lx = %s+0x%lx (%s+0x%lx)\n", a, di.dli_fname,
+                a - (unsigned long)di.dli_fbase, di.dli_sname ? di.dli_sname : "?",
+                di.dli_saddr ? a - (unsigned long)di.dli_saddr : 0);
+    else
+        fprintf(stderr, "dspshim: CRASH   0x%08lx = ?\n", a);
+}
+
+static void on_crash(int sig, siginfo_t *si, void *uc_)
+{
+    ucontext_t *uc = uc_;
+    unsigned long *sp = (unsigned long *)uc->uc_mcontext.gregs[REG_ESP];
+    unsigned long *bp = (unsigned long *)uc->uc_mcontext.gregs[REG_EBP];
+    int i;
+    fprintf(stderr, "dspshim: CRASH sig %d pid %d eip 0x%lx addr %p esp %p ebp %p\n", sig, getpid(),
+            (unsigned long)uc->uc_mcontext.gregs[REG_EIP], si->si_addr, (void *)sp, (void *)bp);
+    fprintf(stderr, "dspshim: CRASH stack:");
+    for (i = 0; i < 16; i++) fprintf(stderr, " %08lx", sp[i]);
+    fprintf(stderr, "\ndspshim: CRASH frames:");
+    for (i = 0; i < 12 && bp && (unsigned long)bp > (unsigned long)sp && (unsigned long)bp - (unsigned long)sp < 0x100000; i++) {
+        fprintf(stderr, " %08lx", bp[1]);
+        bp = (unsigned long *)bp[0];
+    }
+    fprintf(stderr, "\n");
+    crash_where((unsigned long)uc->uc_mcontext.gregs[REG_EIP]);
+    bp = (unsigned long *)uc->uc_mcontext.gregs[REG_EBP];
+    for (i = 0; i < 12 && bp && (unsigned long)bp > (unsigned long)sp && (unsigned long)bp - (unsigned long)sp < 0x100000; i++) {
+        crash_where(bp[1]);
+        bp = (unsigned long *)bp[0];
+    }
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
 static void shim_ctor(void) __attribute__((constructor));
 static void shim_ctor(void)
 {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_sigaction = on_crash;
+    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
+    sigaction(SIGSEGV, &sa, 0);
+    sigaction(SIGBUS, &sa, 0);
+    sigaction(SIGILL, &sa, 0);
+    sigaction(SIGFPE, &sa, 0);
     if (getenv("THEO_TERM_EXIT")) signal(SIGTERM, on_term);
+    signal(SIGURG, on_urg);
 }
 
 /* ------------------------------------------------------------------ перехваты */
@@ -400,3 +502,4 @@ int ioctl(int fd, unsigned long req, ...)
     if (fd >= 0 && is_cd_fd(fd)) return cd_ioctl(req, arg);
     return real_ioctl(fd, req, arg);
 }
+

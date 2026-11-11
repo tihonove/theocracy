@@ -127,6 +127,14 @@ class Display:
     # ---- клавиатура
     def keycode(self, name):
         s = keysym(name)
+        if s not in self.keymap:
+            self._load_keymap()   # раскладку могли поменять (xmodmap в oracle-start)
+        # в раскладке woody-Xvfb у букв только заглавный keysym (без Shift): строчная — эта клавиша без Shift,
+        # заглавная — с Shift
+        if 0x61 <= s <= 0x7a and s not in self.keymap and s - 0x20 in self.keymap:
+            return self.keymap[s - 0x20][0], False
+        if 0x41 <= s <= 0x5a and s + 0x20 not in self.keymap and s in self.keymap:
+            return self.keymap[s][0], True
         if s not in self.keymap and 0x41 <= s <= 0x5a:
             s += 0x20
         if s not in self.keymap:
