@@ -34,6 +34,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <ucontext.h>
+#include <sched.h>
 #include <linux/cdrom.h>
 
 static int (*real_open)(const char *, int, ...);
@@ -53,6 +54,7 @@ static void init(void)
 
 /* ------------------------------------------------------------------ звук OSS */
 static int dsp_fd = -1;
+static int mix_go[2] = {-1, -1}, mix_done[2] = {-1, -1};   /* см. «затвор микшера» внизу */
 static int rate = 8000, channels = 1, fmt = AFMT_U8;
 
 static void report(const char *what)
@@ -361,6 +363,8 @@ static void on_term(int sig)
 static volatile sig_atomic_t want_console;
 static void on_urg(int sig) { want_console = 1; }
 
+static void mix_window(void);
+
 void BeginRefresh__7cScreen(void *screen)
 {
     static void (*real)(void *);
@@ -377,6 +381,7 @@ void BeginRefresh__7cScreen(void *screen)
         fprintf(stderr, "dspshim: console: Edit__10cVOConsole(%p)\n", obj);
         if (edit) edit(obj);
     }
+    mix_window();
     if (real) real(screen);
 }
 
@@ -431,6 +436,15 @@ static void on_crash(int sig, siginfo_t *si, void *uc_)
     }
     fprintf(stderr, "\n");
     crash_where((unsigned long)uc->uc_mcontext.gregs[REG_EIP]);
+    {   /* отображения памяти рядом с адресом обращения (±4 МБ): что там было/есть */
+        FILE *m = fopen("/proc/self/maps", "r");
+        char ln[256];
+        unsigned long a = (unsigned long)si->si_addr, lo, hi;
+        while (m && fgets(ln, sizeof ln, m))
+            if (sscanf(ln, "%lx-%lx", &lo, &hi) == 2 && hi + 0x400000 > a && lo < a + 0x400000)
+                fprintf(stderr, "dspshim: CRASH map %s", ln);
+        if (m) fclose(m);
+    }
     bp = (unsigned long *)uc->uc_mcontext.gregs[REG_EBP];
     for (i = 0; i < 12 && bp && (unsigned long)bp > (unsigned long)sp && (unsigned long)bp - (unsigned long)sp < 0x100000; i++) {
         crash_where(bp[1]);
@@ -467,6 +481,10 @@ int open(const char *path, int flags, ...)
     fd = real_open(path, flags, mode);
     if (fd >= 0 && path && strcmp(path, "/dev/dsp") == 0) {
         dsp_fd = fd;
+        if (mix_go[0] < 0 && !getenv("THEO_NO_MIX_GATE") && pipe(mix_go) == 0 && pipe(mix_done) == 0) {
+            fcntl(mix_done[0], F_SETFL, O_NONBLOCK);
+            fprintf(stderr, "dspshim: mixer gate on (mixing only at frame start)\n");
+        }
         /* F_SETPIPE_SZ = 1031: буфер FIFO 8 КБ ≈ 90 мс при 22050/стерео/16 (по умолчанию 64 КБ ≈ 0.7 с) */
         fprintf(stderr, "dspshim: /dev/dsp opened as fd %d, pipe size -> %d\n", fd, fcntl(fd, 1031, 8192));
     }
@@ -516,3 +534,48 @@ int ioctl(int fd, unsigned long req, ...)
     return real_ioctl(fd, req, arg);
 }
 
+
+/* ------------------------------------------------------------------ затвор микшера
+ * Поток микшера libmvos (cSoundCard_Linux::Main: cMixer::Do → Fill/Mix → FillSWM_LE/MixSWM_LE, затем write в
+ * /dev/dsp) читает каналы (указатель на сэмпл + позиция) без блокировок, а главный поток их меняет (запуск,
+ * остановка, смена сэмпла, выгрузка звуков при выходе из провинции). Попав между изменениями, микшер читает за
+ * концом сэмпла → SIGSEGV/SIGBUS (≈1 из 4 выходов из провинции; с нулевой громкостью реже, но тоже — см. журнал).
+ * Отложенное освобождение памяти не помогло: дело не в free, а в несогласованных полях канала.
+ * Обход: микшер смешивает только пока главный поток стоит в начале кадра (перехват cScreen::BeginRefresh):
+ * главный поток открывает затвор (mix_go) и ждёт, пока микшер допишет кусок в /dev/dsp (mix_done, до 200 мс);
+ * микшер после каждой записи ждёт затвор. Если кадров нет дольше 5 с (загрузка), микшер идёт сам — с записью
+ * в журнал. Звук при этом идёт по куску на кадр (для эталона не важно). THEO_NO_MIX_GATE=1 — выключить. */
+static void mix_window(void)
+{
+    static int outstanding;   /* затвор открыт, а микшер ещё не отчитался (прошлый раз не дождались) */
+    char c = 1;
+    struct timeval tv;
+    fd_set r;
+    if (mix_go[0] < 0) return;
+    if (!outstanding) { write(mix_go[1], &c, 1); outstanding = 1; }
+    FD_ZERO(&r); FD_SET(mix_done[0], &r);
+    tv.tv_sec = 0; tv.tv_usec = 200000;
+    if (select(mix_done[0] + 1, &r, 0, 0, &tv) > 0) {
+        while (read(mix_done[0], &c, 1) == 1) ;   /* O_NONBLOCK: забрать все отчёты */
+        outstanding = 0;
+    }
+}
+
+ssize_t write(int fd, const void *buf, size_t n)
+{
+    static ssize_t (*real_write)(int, const void *, size_t);
+    ssize_t r;
+    if (!real_write) real_write = dlsym(RTLD_NEXT, "write");
+    r = real_write(fd, buf, n);
+    if (fd >= 0 && fd == dsp_fd && mix_go[0] >= 0) {
+        char c = 1;
+        struct timeval tv;
+        fd_set rs;
+        real_write(mix_done[1], &c, 1);
+        FD_ZERO(&rs); FD_SET(mix_go[0], &rs);
+        tv.tv_sec = 5; tv.tv_usec = 0;
+        if (select(mix_go[0] + 1, &rs, 0, 0, &tv) > 0) read(mix_go[0], &c, 1);
+        else fprintf(stderr, "dspshim: mixer gate: no frame for 5 s, mixing without gate\n");
+    }
+    return r;
+}

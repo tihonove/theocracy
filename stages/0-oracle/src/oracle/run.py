@@ -19,10 +19,9 @@ DISPLAY = 37
 SESSION_SOCK = os.path.join(WORK, 'session.sock')
 # состояние игры, которое сбрасывается перед прогоном и забирается в каталог прогона после
 STATE_FILES = ['.gamesettings', 'gmon.out', 'mvos.log', 'servers.txt']
-# .gamesettings с громкостью эффектов и фона 0 (снято с экрана Game Settings, сдвинуты ползунки Soundfx и Ambient
-# в Low; остальное — как по умолчанию). Зачем: поток микшера libmvos падает (SIGSEGV/SIGBUS в cMixer::MixSWM_LE),
-# когда игра при выходе из провинции освобождает звучащие сэмплы, — примерно 1 выход из 4. С нулевой громкостью
-# игра эти звуки не запускает, падений нет (см. журнал STAGE.md). --sound — настройки по умолчанию (как было).
+# .gamesettings с громкостью эффектов и фона 0 (снято с экрана Game Settings: ползунки Soundfx и Ambient в Low).
+# Раньше клалось по умолчанию против падения микшера при выходе из провинции; падение вылечено «затвором микшера»
+# в dspshim (см. журнал STAGE.md), теперь только по --mute.
 MUTED_SETTINGS = bytes.fromhex('005000000000000000ffffffffffffffff00000000' + 'ff' * 56 + '01')
 
 
@@ -135,7 +134,7 @@ class Run:
             except FileNotFoundError:
                 pass
         shutil.copy(os.path.join(CHROOT, '.pristine', 'servers.txt'), self.gb)
-        if not self.a.sound:
+        if self.a.mute:
             with open(os.path.join(self.gb, '.gamesettings'), 'wb') as f:
                 f.write(MUTED_SETTINGS)
         save = os.path.join(self.gb, 'save')
@@ -527,8 +526,7 @@ def main():
                     help='доп. переменная для игры K=V')
     ap.add_argument('--audio', action='store_true', help='писать звук /dev/dsp в audio.raw (22050/стерео/s16le)')
     ap.add_argument('--strace', action='store_true', help='strace open/openat/creat/execve: по файлу на процесс strace/p.<pid> в каталоге прогона')
-    ap.add_argument('--sound', action='store_true',
-                    help='громкость эффектов и фона по умолчанию (иначе 0: с ней не падает выход из провинции)')
+    ap.add_argument('--mute', action='store_true', help='громкость эффектов и фона 0 (.gamesettings перед стартом)')
     ap.add_argument('--session', action='store_true', help='после сценария не выходить: ждать команды по сокету')
     ap.add_argument('--idle', type=float, default=600, help='сеанс: выйти после стольких секунд без команд')
     ap.add_argument('--timeout', type=float, default=600, help='предел на весь прогон, с')
