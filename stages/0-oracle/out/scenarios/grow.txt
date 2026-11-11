@@ -1,0 +1,52 @@
+# Время (после work): в провинции время стоит («Time is not running in Province View…» — подсказка игры),
+# поэтому: выйти в Realm, сдвинуть «Time Scale» до упора вправо (≈40 дней/с вместо ≈1), пустить время и ждать
+# в журнале «A Lumberyard has built», остановить, вернуть шкалу, посмотреть сведения о провинции и саму лесопилку.
+# Календарь игры: месяцы по 20 дней (после 1419/13/xx идёт 1419/14/xx).
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 185 13
+sleep 0.5
+click 420 355
+sleep 1.5
+shot grow-info-before
+click 700 14
+sleep 1
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.5
+click 277 13
+wait_log "A Lumberyard has built in the Halls of Freedom" 60
+click 277 13
+sleep 0.5
+move 395 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 305 14
+sleep 0.2
+up
+sleep 1
+move 760 300
+sleep 1
+shot grow-realm
+click 185 13
+sleep 0.5
+click 420 355
+sleep 1.5
+shot grow-info-after
+click 700 14
+sleep 1
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+click 90 292
+sleep 1.5
+shot grow-built

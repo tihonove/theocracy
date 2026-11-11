@@ -294,9 +294,11 @@ def check_files():
     verdict(ok)
 
 
-FRAMES = ['menu', 'prophecy', 'intro-text', 'province', 'buildings', 'place-red', 'realm', 'settings', 'diplomacy',
-          'provinfo', 'storage', 'quit-dialog', 'realm-paused', 'realm-time', 'save-name', 'saved', 'play', 'console']
-TOUR = ['menu', 'prophecy', 'intro', 'province', 'buildings', 'realm', 'panels', 'save', 'play', 'console']
+FRAMES = ['menu', 'prophecy', 'intro-text', 'province', 'march-before', 'march-selected', 'march-after', 'work-ghost',
+          'work-slaves', 'work-sent', 'grow-info-before', 'grow-realm', 'grow-info-after', 'grow-built', 'realm',
+          'settings', 'diplomacy', 'provinfo', 'storage', 'quit-dialog', 'realm-paused', 'realm-time', 'save-name',
+          'saved', 'play', 'console']
+TOUR = ['menu', 'prophecy', 'intro', 'province', 'march', 'work', 'grow', 'realm', 'panels', 'save', 'play', 'console']
 
 
 def check_frames():

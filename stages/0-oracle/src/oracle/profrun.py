@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import CHROOT, GAMEDIR, OUT, SRC, WORK  # noqa: E402
 
 RUN = os.path.join(OUT, 'run')
-PLAY = ['menu', 'prophecy', 'province', 'realm', 'save', 'play']
+PLAY = ['menu', 'prophecy', 'province', 'march', 'work', 'grow', 'realm', 'save', 'play']
 GAME_ABS = '/' + GAMEDIR + '/'
 GMON = os.path.join(SRC, 'gmon', 'gmon.py')
 BINARY = os.path.join(CHROOT, GAMEDIR, 'theocracy.real')

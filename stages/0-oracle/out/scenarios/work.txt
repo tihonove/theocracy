@@ -1,0 +1,35 @@
+# Работа (после march; провинция): вид 2 (дальний), поставить лесопилку у леса и послать на неё рабов.
+# Постройка: «Building Panel» (371,13) → первый значок (Lumberyard, 672,58) → клик по месту у леса (100,300):
+# там, где можно ставить, за указателем — сама постройка, где нельзя — красное пятно.
+click 186 13
+wait_log "^Set View 2" 5
+sleep 1
+click 371 13
+sleep 1.5
+click 672 58
+sleep 0.8
+move 100 300
+sleep 1
+shot work-ghost
+click 100 300
+sleep 1.5
+# рабы — четыре ряда справа от храма; рамка левой кнопкой, правый клик по лесопилке
+move 436 256
+sleep 0.3
+down
+sleep 0.2
+move 470 280
+sleep 0.2
+move 512 302
+sleep 0.4
+up
+sleep 1
+move 400 560
+sleep 0.5
+shot work-slaves
+rclick 92 292
+wait_log "NAME:.*\[Lumberyard\]" 5
+sleep 8
+move 400 560
+sleep 0.5
+shot work-sent

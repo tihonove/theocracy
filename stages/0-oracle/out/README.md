@@ -19,8 +19,8 @@
 | 3. «Клик по Prophecy» → экран Prophecy, 3 из 3 | `out/check prophecy 3` | 3 прогона `menu prophecy`: в журнале `Single Player` / `Shell Changed to Realm Shell` / `Initializing Campaign Game`, кадр совпадает с эталоном `prophecy` по области кнопок Back/Ok/Pause/Replay (340,515–680,560: заставка анимирована, область неподвижна и до пикселя одинакова), корректный выход |
 | 4. Консоль: команда → ответ в журнале | `out/check console` | `menu prophecy province console`: консоль открыта, `stat` и `help` дали строки `console\| …` в `game.log`, Alt+C закрыл; печатает эти строки. Как устроено — `console.md` |
 | 5. Сохранение → файл, загрузка → то же место | `out/check saves` | (1) `menu prophecy province realm save`: `save/save00.tsg` создан, `Saving OK`; (2) новый запуск `menu load --saves <тот каталог>`: `load: save/save00.tsg`, `Loading OK`, Realm; кадр Realm после загрузки = кадру после сохранения (≤0.5%, на деле 0%); (3) info: повторное сохранение побайтно и без «мусора имени», сверка с эталоном `saves/manifest.sha256` |
-| 6. Файлы (strace) и gprof, повторяемость | `out/check files` | 2 прогона партии `menu prophecy province realm save play --strace`: списки открытых файлов равны между собой и `prophecy-files.txt`, `gmon.out` получен и разобран (`src/gmon/gmon.py`) |
-| 9. `prophecy.md` — по реальным кадрам | `out/check frames` | обход `menu prophecy intro province buildings realm panels save play console`, все кадры, на которые ссылается `prophecy.md`, получены; печатает, где их смотреть. Смотреть глазами: сверить с текстом `prophecy.md` |
+| 6. Файлы (strace) и gprof, повторяемость | `out/check files` | 2 прогона партии `menu prophecy province march work grow realm save play --strace` (отряд, лесопилка, рабы, время до «A Lumberyard has built», сохранение): списки открытых файлов равны между собой и `prophecy-files.txt`, `gmon.out` получен и разобран (`src/gmon/gmon.py`) |
+| 9. `prophecy.md` — по реальным кадрам | `out/check frames` | обход `menu prophecy intro province march work grow realm panels save play console`, все кадры, на которые ссылается `prophecy.md`, получены; печатает, где их смотреть. Смотреть глазами: сверить с текстом `prophecy.md` |
 
 С чистого места: `rm -rf ~/workspace/theocracy/work/0-oracle && out/extract && out/check menu 5 && out/check time && out/check lock`
 `&& out/check prophecy 3 && out/check console && out/check saves && out/check files && out/check frames`
@@ -50,7 +50,7 @@ saves ~1 мин, files ~1 мин, frames ~1.5 мин.
 Прогон: игра без экрана (Xvfb 800x600x16 в chroot), сценарии по порядку, затем `-c` команды, затем корректный выход.
 Печатает в stdout путь каталога прогона `work/0-oracle/runs/<id>/`; код 0 — всё прошло, 1 — ошибка или проверка не прошла.
 Ключи: `--id ИМЯ`, `--movies` (с роликами, см. ниже), `--saves КАТАЛОГ` (положить сохранения в `save/` игры перед стартом),
-`--strace` (strace open/openat/creat/execve, по файлу на процесс в `strace/`), `--sound` (громкость эффектов/фона по умолчанию, см. ниже),
+`--strace` (strace open/openat/creat/execve, по файлу на процесс в `strace/`), `--mute` (громкость эффектов и фона 0),
 `--speed K` (такт игры ×K), `--env K=V` (переменная для игры), `--audio` (звук в `audio.raw`, 22050/стерео/s16le),
 `--session` (после сценария не выходить, принимать команды, см. ниже), `--idle С` (сеанс: выход после простоя, 600),
 `--timeout С` (предел прогона, 600), `-v` (события в stderr).
@@ -116,9 +116,14 @@ out/input --live quit             # корректный выход, сбор gm
 это **нижняя граница** объёма кода. Начало функции оценено по прологу `55 89 e5`; символов нет — только адреса.
 
 ## Сценарии (`out/scenarios/`)
-Цепочка Prophecy: `menu` → `prophecy` (заставка) → `province` (Ok → своя провинция) → `realm` (Escape → карта) →
-`save` (время 4 с, пауза, Save → слот 1 → Ok) → `play` (правый клик по своей провинции, панель построек).
+Цепочка Prophecy: `menu` → `prophecy` (заставка) → `province` (Ok → своя провинция) → [`march` (рамка вокруг воинов,
+правый клик — идут) → `work` (вид 2, лесопилка у леса, рабы на неё) → `grow` (Escape, шкала времени до упора, время до
+«A Lumberyard has built», обратно в провинцию)] → `realm` (Escape → карта) → `save` (время 4 с, пауза, Save → слот 1 → Ok)
+→ `play` (правый клик по своей провинции, панель построек). Партия для strace/gprof — вся цепочка; для сохранения/загрузки
+(`check saves`) — без скобок, чтобы позиция не зависела от реального времени стройки.
 Отдельно: `load` (после `menu`, с `--saves`), `console` (в провинции), `intro`, `buildings`, `panels` — кадры для `prophecy.md`.
+Ввод в провинции: выделение — левый клик или рамка левой кнопкой (`move`, `down`, несколько `move` с `sleep 0.2`, `up`);
+приказ — правый клик. В провинции время стоит: стройка и производство идут, только пока время пущено в Realm.
 Пример: `out/run menu prophecy province realm save` → в каталоге прогона `save/save00.tsg` и кадры.
 
 ## Устройство и известное
@@ -130,9 +135,10 @@ out/input --live quit             # корректный выход, сбор gm
 - Корректный выход: SIGTERM игре → `dspshim` в начале следующего кадра пишет `gmon.out` (`_mcleanup` из libc) и делает `_exit(0)`
   (обычный `exit` падал в глобальных деструкторах игры, и `gmon.out` терялся); кадров нет 5 с — второй SIGTERM, выход сразу.
   В журнале: `dspshim: SIGTERM -> exit(0) (at frame start), gmon.out written`, `oracle: game exit 0`. «Корректный» в `result.json` — только код 0.
-- **Громкость эффектов и фона по умолчанию 0** (`.gamesettings` кладётся перед стартом): со звуком поток микшера libmvos
-  падает (SIGSEGV в `cMixer::MixSWM_LE`) примерно при каждом четвёртом выходе из провинции в Realm. `--sound` — как было.
-  CD-музыка не тронута. Падения игры `dspshim` расписывает в журнале строками `dspshim: CRASH` (адрес, библиотека+смещение, имя).
+- **Затвор микшера** (`dspshim`): поток микшера libmvos читает звуковые каналы без блокировок, пока главный поток их меняет,
+  и игра падала (SIGSEGV/SIGBUS в `cMixer::MixSWM_LE`/`FillSWM_LE`) примерно при каждом четвёртом выходе из провинции в Realm
+  (с нулевой громкостью реже, но тоже). Теперь микшер смешивает только пока главный поток стоит в начале кадра; в журнале
+  `dspshim: mixer gate on`. Звук по кускам на кадр (для эталона не важно); `--env THEO_NO_MIX_GATE=1` — выключить. Падения игры `dspshim` расписывает в журнале строками `dspshim: CRASH` (адрес, библиотека+смещение, имя).
 - Раскладка: у woody-Xvfb нет Alt, BackSpace, Home/End, F11 и др. — `oracle-start` добавляет их `xmodmap` (Xvfb с `-noreset`).
 - **Ролики по умолчанию спрятаны** (каталог `/mnt/cdrom/movie` переименовывается): проигрыватель роликов (`libsmpeg`) падает
   (SIGSEGV, код 139) или виснет примерно в половине запусков — это и была причина нестабильного старта. Без роликов меню через ~0.3 с.
