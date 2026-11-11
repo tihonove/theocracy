@@ -1,8 +1,0 @@
-#!/bin/sh
-export PATH=/usr/X11R6/bin:$PATH DISPLAY=:0
-Xvfb :0 -screen 0 800x600x16 -nolisten tcp >/out/xvfb.log 2>&1 &
-sleep 2
-QEMU_STRACE=1 /usr/games/theocracy_base/theocracy.real >/out/game.log 2>/out/strace.log &
-sleep ${1:-60}
-xwininfo -root -tree > /out/tree.txt 2>&1
-xdpyinfo -ext MIT-SHM 2>&1 | grep -iE 'MIT-SHM|depth of root' > /out/dpy.txt

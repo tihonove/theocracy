@@ -1,0 +1,3 @@
+#!/bin/sh
+# Пересобрать chroot эталона (work/0-oracle/chroot) с нуля, под блокировкой. --check — только проверить штамп.
+exec python3 -I "$(dirname "$(realpath "$0")")/../src/oracle/lockcmd.py" setup "$(dirname "$(realpath "$0")")/../src/env/setup.sh" "$@"

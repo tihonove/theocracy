@@ -1,0 +1,19 @@
+#!/bin/sh
+# Внутри chroot (pid 1 своего пространства процессов): Xvfb 800x600x16, затем игра.
+# stdout/stderr — псевдотерминал хоста (run.py пишет его в game.log). Строки «oracle: …» — наши.
+# Переменные: ORACLE_DISPLAY (номер дисплея), ORACLE_GAME_ENV (доп. переменные для игры, «A=1 B=2»).
+D=${ORACLE_DISPLAY:-37}
+export PATH=/usr/X11R6/bin:/usr/bin:/bin DISPLAY=:$D
+rm -f /tmp/.X$D-lock /tmp/.X11-unix/X$D
+Xvfb :$D -screen 0 800x600x16 -nolisten tcp >/tmp/xvfb.log 2>&1 &
+i=0
+while [ ! -S /tmp/.X11-unix/X$D ]; do
+  i=$((i+1)); [ $i -gt 100 ] && { echo "oracle: Xvfb не поднялся"; exit 3; }
+  sleep 0.1 2>/dev/null || sleep 1
+done
+echo "oracle: X ready :$D"
+cd /usr/games/theocracy_base
+# игра — не pid 1 (pid 1 не получает сигналы без обработчика), а дочерний процесс этого sh
+env LD_PRELOAD=/usr/local/lib/dspshim.so LD_LIBRARY_PATH=/usr/games/theocracy_base:/usr/X11R6/lib \
+  THEO_CDIMAGE=/cdimage/disc2.mdf THEO_TERM_EXIT=1 $ORACLE_GAME_ENV ./theocracy.real
+echo "oracle: game exit $?"

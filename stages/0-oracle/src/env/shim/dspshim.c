@@ -218,7 +218,18 @@ static int start_play(long lba0, long lba_end, int t0, int t1)
     return 0;
 }
 
+static int cd_debug = -1;
+static int cd_ioctl2(unsigned long req, void *arg);
 static int cd_ioctl(unsigned long req, void *arg)
+{
+    int r;
+    if (cd_debug < 0) cd_debug = getenv("THEO_SHIM_DEBUG") != 0;
+    r = cd_ioctl2(req, arg);
+    if (cd_debug) fprintf(stderr, "dspshim: cd ioctl 0x%lx -> %d\n", req, r);
+    return r;
+}
+
+static int cd_ioctl2(unsigned long req, void *arg)
 {
     load_tracks();
     poll_player();
@@ -310,6 +321,23 @@ static int cd_ioctl(unsigned long req, void *arg)
     default:
         return 0; /* START, EJECT, VOLCTRL, VOLREAD, RESET и прочее — «да» */
     }
+}
+
+/* ------------------------------------------------------------------ выход по SIGTERM
+ * THEO_TERM_EXIT=1: SIGTERM → exit(0), чтобы сработали atexit-обработчики (gmon.out от gprof).
+ * Обработчик ставится при загрузке библиотеки; если игра поставит свой — сообщим (см. signal/sigaction ниже нет,
+ * проверяется прогоном: в журнале должна быть строка «SIGTERM → exit»). */
+static void on_term(int sig)
+{
+    static const char m[] = "dspshim: SIGTERM -> exit(0)\n";
+    write(2, m, sizeof m - 1);
+    exit(0);
+}
+
+static void shim_ctor(void) __attribute__((constructor));
+static void shim_ctor(void)
+{
+    if (getenv("THEO_TERM_EXIT")) signal(SIGTERM, on_term);
 }
 
 /* ------------------------------------------------------------------ перехваты */
