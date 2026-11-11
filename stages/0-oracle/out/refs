@@ -1,0 +1,3 @@
+#!/bin/sh
+# Эталонные кадры: out/refs save <кадр.png> <имя> | out/refs list. Подробно — out/README.md.
+exec python3 -I "$(dirname "$(realpath "$0")")/../src/oracle/refs.py" "$@"

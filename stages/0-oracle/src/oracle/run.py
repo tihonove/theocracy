@@ -9,7 +9,7 @@
 - /dev/dsp — FIFO; мы держим его открытым на чтение+запись и вычитываем (без читателя игра встанет);
 - ввод и кадры — свой клиент X11 (x11.py) через сокет Xvfb в chroot/tmp/.X11-unix/.
 """
-import argparse, json, os, pty, re, select, shlex, shutil, signal, socket, subprocess, sys, threading, time
+import argparse, hashlib, json, os, pty, re, select, shlex, shutil, signal, socket, subprocess, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import x11  # noqa: E402
@@ -297,11 +297,16 @@ class Run:
         return path
 
     def compare(self, ref, maxdiff, tol=24):
-        ref = resolve_ref(ref)
-        w, h, a = x11.read_png(ref)
+        """→ (доля отличающихся пикселей, кадр RGB). Эталон: PNG (допуск tol по каналу) или,
+        если PNG нет, хеш пикселей из out/refs.sha256 (только точное совпадение)."""
         _, _, cur = self.d.image565()
         b = x11.rgb565_to_rgb(cur)
-        return x11.diff(a, b, tol), b
+        png, h = resolve_ref(ref)
+        if h and hashlib.sha256(b).hexdigest() == h:
+            return 0.0, b
+        if png:
+            return x11.diff(x11.read_png(png)[2], b, tol), b
+        return 1.0, b
 
     def exec_line(self, line):
         """одна команда сценария; → текст ответа"""
@@ -355,7 +360,7 @@ class Run:
             good = d * 100 <= md
             name = f'{c}-{len(self.checks)}-{os.path.splitext(os.path.basename(ref))[0]}.png'
             x11.write_png(os.path.join(self.dir, name), self.d.width, self.d.height, rgb)
-            self.checks.append({'cmd': line.strip(), 'ref': resolve_ref(ref), 'diff_pct': round(d * 100, 3),
+            self.checks.append({'cmd': line.strip(), 'ref': ref, 'diff_pct': round(d * 100, 3),
                                 'max_pct': md, 'ok': good, 'frame': name,
                                 't': round(time.time() - self.t0, 3)})
             self.event(f'  → отличается {d * 100:.3f}% пикселей (порог {md}%): {"OK" if good else "FAIL"}')
@@ -437,13 +442,29 @@ class Run:
 
 
 def resolve_ref(ref):
-    """эталонный кадр: путь как есть, иначе work/0-oracle/ref/<имя>[.png]"""
-    if os.path.exists(ref):
-        return os.path.realpath(ref)
-    p = os.path.join(WORK, 'ref', ref if ref.endswith('.png') else ref + '.png')
+    """эталонный кадр → (путь к PNG или None, sha256 пикселей или None).
+    Путь к PNG как есть; иначе имя из out/refs.sha256 (+ PNG в work/0-oracle/ref/<имя>.png, если есть)."""
+    if os.path.exists(ref) and ref.endswith('.png'):
+        return os.path.realpath(ref), None
+    name = os.path.basename(ref)[:-4] if ref.endswith('.png') else ref
+    refs = load_refs()
+    p = os.path.join(WORK, 'ref', name + '.png')
+    png = p if os.path.exists(p) else None
+    if name not in refs and not png:
+        raise ScenarioError(f'нет эталонного кадра {ref}: ни файла, ни имени в out/refs.sha256')
+    return png, refs.get(name)
+
+
+def load_refs():
+    """out/refs.sha256: «<sha256 пикселей RGB888 800x600> <имя>» — кадры в git не кладём, только хеши"""
+    r = {}
+    p = os.path.join(OUT, 'refs.sha256')
     if os.path.exists(p):
-        return p
-    raise ScenarioError(f'нет эталонного кадра {ref} (ни пути, ни {p}); см. out/refs')
+        for line in open(p, encoding='utf-8'):
+            if line.strip() and not line.startswith('#'):
+                h, n = line.split()[:2]
+                r[n] = h
+    return r
 
 
 def scenario_path(s):
@@ -475,9 +496,12 @@ def main():
     if os.path.exists(STOPFILE):
         raise SystemExit('стоп-файл sprints/STOP: новые прогоны не запускаю')
 
+    t_call = time.time()
     with Lock('run ' + ' '.join(sys.argv[1:])):
+        t_lock = time.time()
         ensure_setup()
         r = Run(a)
+        r.t_lock = t_lock
         err = None
 
         def on_alarm(*_):
@@ -515,7 +539,8 @@ def main():
             signal.alarm(0)
             r.stop()
             r.collect()
-        res = {'id': r.id, 'dir': r.dir, 'ok': err is None and all(c['ok'] for c in r.checks), 'error': err,
+        res = {'id': r.id, 'dir': r.dir, 'wall_start': r.t0, 'wall_end': time.time(),
+               'lock_wait': round(r.t_lock - t_call, 2), 'ok': err is None and all(c['ok'] for c in r.checks), 'error': err,
                'graceful_exit': getattr(r, 'graceful', False), 'seconds': round(time.time() - r.t0, 2) if r.t0 else 0,
                'checks': r.checks, 'scenarios': scen, 'cmds': a.cmd}
         json.dump(res, open(os.path.join(r.dir, 'result.json'), 'w'), ensure_ascii=False, indent=1)
