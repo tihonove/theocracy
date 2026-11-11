@@ -1,0 +1,7 @@
+# Из провинции в Realm (после menu, prophecy, province): Escape → стратегическая карта.
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot realm

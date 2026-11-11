@@ -1,2 +1,4 @@
-# sha256 пикселей кадра (RGB888, построчно, без заголовка PNG) и имя эталона; PNG — work/0-oracle/ref/<имя>.png
+# sha256 пикселей кадра (RGB888, построчно, без заголовка PNG), имя эталона и, если есть, область
+# x0,y0,x1,y1 (хеш и сравнение — только по ней); PNG — work/0-oracle/ref/<имя>.png
 14481967f6cebde06c57a7a3285afde624703774cef9d5c458d1d37218899dad menu
+17788db676ddecd54eecedd0f41f97e790799f3fb7c7cec6de1902ebffddfed9 prophecy 340,515,680,560

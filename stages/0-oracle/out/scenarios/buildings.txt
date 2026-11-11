@@ -1,0 +1,13 @@
+# Провинция (после menu, prophecy, province): панель построек и попытка поставить постройку.
+# Кнопка «Building Panel (B)» (371,13) → справа 3×7 значков построек; первая — у леса (Lumberyard?):
+# на траве пятно красное и подсказка «Must place next to a forest». Правый клик — отмена.
+click 371 13
+sleep 1.5
+shot buildings
+click 672 58
+sleep 0.8
+move 250 470
+sleep 1.5
+shot place-red
+rclick 250 470
+sleep 1

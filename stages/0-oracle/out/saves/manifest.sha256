@@ -1,0 +1,9 @@
+# Эталонные сохранения Prophecy. Файлы — не в git, в work/0-oracle/saves/ (out/check saves кладёт туда сохранение
+# с датой 1419/07/08, если его нет). Строка: sha256 без «мусора имени» (байты заголовка 0x00..0x3f после \0 обнулены,
+# так сравнивает out/check saves), путь, sha256 файла как есть, размер.
+#
+# prophecy-1419-07-08/save00.tsg — сценарий: out/run menu prophecy province realm save
+#   (Prophecy → Ok → провинция → Escape → Realm → время 4 с → пауза → Save Game → слот 1 → имя по умолчанию → Ok).
+#   Внутри: имя позиции «1419/07/08» (по умолчанию — дата), 44 cProvince, 44 cTown, 67 cRoad, ссылки на
+#   data/campaign/map/realm/map00..map43.map; 550 831 байт. Загрузка: out/run menu load --saves <каталог>.
+6a91939fe3d562807ca49f45f698c74728b3c5d042f9deb9430c535df43ed5dc work/0-oracle/saves/prophecy-1419-07-08/save00.tsg 0904f14789cffd160e46832ef87afa1e4014be0da3960d56666910483f5f126f 550831

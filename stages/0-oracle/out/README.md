@@ -16,9 +16,17 @@
 | 2. 5 из 5 до меню, кадр = эталон | `out/check menu 5` | 5 прогонов сценария `scenarios/menu.txt` подряд; каждый: меню по журналу, кадр совпадает с эталоном `menu`, корректный выход |
 | 7. «До меню» < 1 мин | `out/check time` | время всей команды `out/run menu` (с блокировкой, стартом, выходом) |
 | 8. Одновременные вызовы, уборка | `out/check lock` | A и B одновременно: B ждёт блокировку, прогоны не пересекаются, оба OK; приманки (процесс `theocracy.real` на хосте и процесс в чужом chroot) живы; осиротевшие процессы убитого по SIGKILL прогона C подбирает следующий прогон D |
+| 3. «Клик по Prophecy» → экран Prophecy, 3 из 3 | `out/check prophecy 3` | 3 прогона `menu prophecy`: в журнале `Single Player` / `Shell Changed to Realm Shell` / `Initializing Campaign Game`, кадр совпадает с эталоном `prophecy` по области кнопок Back/Ok/Pause/Replay (340,515–680,560: заставка анимирована, область неподвижна и до пикселя одинакова), корректный выход |
+| 4. Консоль: команда → ответ в журнале | `out/check console` | `menu prophecy province console`: консоль открыта, `stat` и `help` дали строки `console\| …` в `game.log`, Alt+C закрыл; печатает эти строки. Как устроено — `console.md` |
+| 5. Сохранение → файл, загрузка → то же место | `out/check saves` | (1) `menu prophecy province realm save`: `save/save00.tsg` создан, `Saving OK`; (2) новый запуск `menu load --saves <тот каталог>`: `load: save/save00.tsg`, `Loading OK`, Realm; кадр Realm после загрузки = кадру после сохранения (≤0.5%, на деле 0%); (3) info: повторное сохранение побайтно и без «мусора имени», сверка с эталоном `saves/manifest.sha256` |
+| 6. Файлы (strace) и gprof, повторяемость | `out/check files` | 2 прогона партии `menu prophecy province realm save play --strace`: списки открытых файлов равны между собой и `prophecy-files.txt`, `gmon.out` получен и разобран (`src/gmon/gmon.py`) |
+| 9. `prophecy.md` — по реальным кадрам | `out/check frames` | обход `menu prophecy intro province buildings realm panels save play console`, все кадры, на которые ссылается `prophecy.md`, получены; печатает, где их смотреть. Смотреть глазами: сверить с текстом `prophecy.md` |
 
 С чистого места: `rm -rf ~/workspace/theocracy/work/0-oracle && out/extract && out/check menu 5 && out/check time && out/check lock`
-(chroot собирается сам при первом прогоне, около 2 с; эталон меню сверяется по хешу из `refs.sha256`, PNG не нужен).
+`&& out/check prophecy 3 && out/check console && out/check saves && out/check files && out/check frames`
+(chroot собирается сам при первом прогоне, около 2 с; эталоны кадров сверяются по хешам из `refs.sha256`, PNG не нужны;
+эталонное сохранение `out/check saves` кладёт в `work/0-oracle/saves/` сам). Время: prophecy ~10 с, console ~20 с,
+saves ~1 мин, files ~1 мин, frames ~1.5 мин.
 
 ## Команды
 
@@ -42,6 +50,7 @@
 Прогон: игра без экрана (Xvfb 800x600x16 в chroot), сценарии по порядку, затем `-c` команды, затем корректный выход.
 Печатает в stdout путь каталога прогона `work/0-oracle/runs/<id>/`; код 0 — всё прошло, 1 — ошибка или проверка не прошла.
 Ключи: `--id ИМЯ`, `--movies` (с роликами, см. ниже), `--saves КАТАЛОГ` (положить сохранения в `save/` игры перед стартом),
+`--strace` (strace open/openat/creat/execve, по файлу на процесс в `strace/`), `--sound` (громкость эффектов/фона по умолчанию, см. ниже),
 `--speed K` (такт игры ×K), `--env K=V` (переменная для игры), `--audio` (звук в `audio.raw`, 22050/стерео/s16le),
 `--session` (после сценария не выходить, принимать команды, см. ниже), `--idle С` (сеанс: выход после простоя, 600),
 `--timeout С` (предел прогона, 600), `-v` (события в stderr).
@@ -70,9 +79,10 @@
 | `key ИМЯ…` | нажать и отпустить клавиши по очереди: буква/цифра/знак, `Return`, `Escape`, `space`, `BackSpace`, `Tab`, `F1`…`F12`, `Left`/`Up`/…, `grave`, `0x…` (keysym) |
 | `keydown ИМЯ`, `keyup ИМЯ` | держать/отпустить (сочетания: `keydown Control_L`, `key BackSpace`, `keyup Control_L`) |
 | `type ТЕКСТ` | набрать текст |
-| `wait_frame ЭТАЛОН [таймаут=30] [порог%=1]` | ждать, пока кадр совпадёт с эталоном; иначе ошибка |
+| `wait_frame ЭТАЛОН [таймаут=30] [порог%=1]` | ждать, пока кадр совпадёт с эталоном; иначе ошибка (если у эталона в `refs.sha256` есть область — сверяется только она) |
 | `expect_frame ЭТАЛОН [порог%=1]` | кадр сейчас должен совпасть с эталоном |
 | `alive` | игра должна быть запущена |
+| `console` | открыть консоль разработчика (SIGURG → `dspshim`, см. `console.md`) |
 | `mark ТЕКСТ` | отметка в `events.log` |
 | `quit` | конец сценария (выход делается всегда сам) |
 
@@ -94,7 +104,22 @@ out/input --live quit             # корректный выход, сбор gm
 
 ### `out/input <сценарий> [ключи out/run]` — то же, что `out/run <сценарий>`.
 ### `out/shot [--menu] С… [ключи out/run]` — новый прогон: кадры через С секунд от старта (с `--menu` — от меню).
-### `out/refs save <кадр.png> <имя>` / `out/refs list` — завести эталонный кадр (PNG в `work/0-oracle/ref/`, хеш в `refs.sha256`).
+### `out/refs save <кадр.png> <имя> [x0,y0,x1,y1]` / `out/refs list` — завести эталонный кадр (PNG в `work/0-oracle/ref/`, хеш в `refs.sha256`); с областью — хеш и сравнение только по ней.
+
+### `out/profile make | human | files <каталог strace/>`
+`make` — прогон партии со strace → `prophecy-files.txt` (отсортированный список путей, которые открыл процесс игры:
+относительные — от каталога игры, остальные — абсолютные пути chroot), `gmon/scenario.txt` (профиль), `gmon/manifest.sha256`
+(сам `gmon.out` — `work/0-oracle/gmon/scenario.gmon.out`), `gmon/human.txt` (профиль человека из `work/0-oracle/human/gmon.out`,
+если есть; иначе — пометка «нет»). `human` — только профиль человека тем же разбором.
+**Что такое профиль:** в `gmon.out` оригинала только гистограмма PC (тики ITIMER_PROF по процессорному времени главного процесса),
+**чисел вызовов нет** — код собран без `-pg` (вызовов `mcount` в бинарнике нет). Список функций — те, где PC побывал при тике:
+это **нижняя граница** объёма кода. Начало функции оценено по прологу `55 89 e5`; символов нет — только адреса.
+
+## Сценарии (`out/scenarios/`)
+Цепочка Prophecy: `menu` → `prophecy` (заставка) → `province` (Ok → своя провинция) → `realm` (Escape → карта) →
+`save` (время 4 с, пауза, Save → слот 1 → Ok) → `play` (правый клик по своей провинции, панель построек).
+Отдельно: `load` (после `menu`, с `--saves`), `console` (в провинции), `intro`, `buildings`, `panels` — кадры для `prophecy.md`.
+Пример: `out/run menu prophecy province realm save` → в каталоге прогона `save/save00.tsg` и кадры.
 
 ## Устройство и известное
 - Процессы прогона — в своём пространстве pid (`unshare -rpf chroot …`, без sudo, root внутри = наш пользователь снаружи):
@@ -102,12 +127,18 @@ out/input --live quit             # корректный выход, сбор gm
   процессы с корнем в нашем chroot — это только осиротевшие от упавшего прогона.
 - Ввод и кадры — свой клиент X11 на Python (`src/oracle/x11.py`): XTEST и GetImage через сокет Xvfb в `chroot/tmp/.X11-unix/X37`.
   Игра пишет пиксели в RGB565, не глядя на маски визуала woody-Xvfb, поэтому кадр читается как RGB565.
-- Корректный выход: SIGTERM игре → `dspshim` вызывает `exit(0)` → atexit gprof пишет `gmon.out`. В журнале: `dspshim: SIGTERM -> exit(0)`, `oracle: game exit 0`.
+- Корректный выход: SIGTERM игре → `dspshim` в начале следующего кадра пишет `gmon.out` (`_mcleanup` из libc) и делает `_exit(0)`
+  (обычный `exit` падал в глобальных деструкторах игры, и `gmon.out` терялся); кадров нет 5 с — второй SIGTERM, выход сразу.
+  В журнале: `dspshim: SIGTERM -> exit(0) (at frame start), gmon.out written`, `oracle: game exit 0`. «Корректный» в `result.json` — только код 0.
+- **Громкость эффектов и фона по умолчанию 0** (`.gamesettings` кладётся перед стартом): со звуком поток микшера libmvos
+  падает (SIGSEGV в `cMixer::MixSWM_LE`) примерно при каждом четвёртом выходе из провинции в Realm. `--sound` — как было.
+  CD-музыка не тронута. Падения игры `dspshim` расписывает в журнале строками `dspshim: CRASH` (адрес, библиотека+смещение, имя).
+- Раскладка: у woody-Xvfb нет Alt, BackSpace, Home/End, F11 и др. — `oracle-start` добавляет их `xmodmap` (Xvfb с `-noreset`).
 - **Ролики по умолчанию спрятаны** (каталог `/mnt/cdrom/movie` переименовывается): проигрыватель роликов (`libsmpeg`) падает
   (SIGSEGV, код 139) или виснет примерно в половине запусков — это и была причина нестабильного старта. Без роликов меню через ~0.3 с.
   С `--movies` — на свой риск (кнопка Intro в меню тоже играет ролик).
 - Кадр после ввода: игра перерисовывает экран (и свой курсор) с задержкой — через 0.1 с после `move` кадр ещё старый,
   через 0.5 с уже новый. Перед `shot`/`expect_frame` после ввода ставить `sleep 0.5` или пользоваться `wait_frame`.
-- Клавиатура доходит: `Escape` на экране после «Prophecy» возвращает в меню. Клик по «Prophecy» — (60, 261).
+- Клавиатура доходит: `Escape` в провинции — в Realm. Клик по «Prophecy» — (60, 261). Что такое Prophecy — `prophecy.md`.
 - Музыка: CD-audio эмулирует `dspshim` (без `/dev/cdaudio` дорожка «играется» тишиной по времени). Признак меню в журнале:
   `Inint menu buttons done.`, затем `dspshim: CD play tracks 3..3`.

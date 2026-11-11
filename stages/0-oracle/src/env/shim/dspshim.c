@@ -328,14 +328,26 @@ static int cd_ioctl2(unsigned long req, void *arg)
 }
 
 /* ------------------------------------------------------------------ выход по SIGTERM
- * THEO_TERM_EXIT=1: SIGTERM → exit(0), чтобы сработали atexit-обработчики (gmon.out от gprof).
- * Обработчик ставится при загрузке библиотеки; если игра поставит свой — сообщим (см. signal/sigaction ниже нет,
- * проверяется прогоном: в журнале должна быть строка «SIGTERM → exit»). */
+ * THEO_TERM_EXIT=1: SIGTERM → корректный выход с записью gmon.out (профиль gprof).
+ * Обычный exit(0) не годится: глобальные деструкторы игры (_fini → __do_global_dtors_aux) часто падают
+ * (SIGSEGV, переход по адресу 0 — объект из уже выгруженной библиотеки), и до записи gmon.out дело не доходит.
+ * Поэтому: fflush, _mcleanup() из libc (он и пишет gmon.out — то же, что делает atexit gcrt), затем _exit(0).
+ * Первый SIGTERM только поднимает флаг — выходим в начале следующего кадра (перехват cScreen::BeginRefresh ниже),
+ * когда главный поток не посреди работы; второй SIGTERM (кадров нет — загрузка и т. п.) — выход сразу.
+ * В журнале «dspshim: SIGTERM -> exit(0)». */
+static volatile sig_atomic_t want_exit;
+static void clean_exit(const char *how)
+{
+    void (*mcleanup)(void) = (void (*)(void))dlsym(RTLD_DEFAULT, "_mcleanup");
+    fflush(NULL);
+    if (mcleanup) mcleanup();
+    fprintf(stderr, "dspshim: SIGTERM -> exit(0) %s, gmon.out %s\n", how, mcleanup ? "written" : "NOT written (no _mcleanup)");
+    _exit(0);
+}
 static void on_term(int sig)
 {
-    static const char m[] = "dspshim: SIGTERM -> exit(0)\n";
-    write(2, m, sizeof m - 1);
-    exit(0);
+    if (!want_exit) { want_exit = 1; return; }
+    clean_exit("(second SIGTERM)");
 }
 
 /* ------------------------------------------------------------------ консоль разработчика
@@ -357,6 +369,7 @@ void BeginRefresh__7cScreen(void *screen)
         real = dlsym(RTLD_NEXT, "BeginRefresh__7cScreen");
         edit = dlsym(RTLD_NEXT, "Edit__10cVOConsole");
     }
+    if (want_exit) clean_exit("(at frame start)");
     if (want_console) {
         const char *s = getenv("THEO_CONSOLE_OBJ");
         void *obj = (void *)strtoul(s ? s : "0x85c0fe0", 0, 0);

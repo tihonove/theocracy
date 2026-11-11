@@ -1,0 +1,25 @@
+# Кадры, по которым написан out/prophecy.md: sha256 пикселей (RGB888), имя, прогон.
+# Воспроизвести: out/check frames (out/run menu prophecy intro province buildings realm panels save play console);
+# loaded, load-list — out/check saves (out/run menu load --saves <каталог сохранения>).
+# В двух обходах подряд совпали до пикселя (проверены menu, realm, settings, saved, realm-time, province);
+# анимированные экраны (заставка, юниты в провинции) это не гарантируют — сверять глазами.
+14481967f6cebde06c57a7a3285afde624703774cef9d5c458d1d37218899dad menu check-frames
+6671daf82b3d00a339feeaa82c777d07e380992087438c410422c95e5331f593 prophecy check-frames
+07bbd364a863f31a48ebb09eaad9fc6af4bc74ea0159ce31ee93fe5a3aea27a2 intro-text check-frames
+95bb97487793513918792cc75152c661d22623110ceaa06b7f5742a16865e4f2 province check-frames
+799df384945a2a4611f88ec44ae2be1de012576427e46c1eca6675c46dbc0787 buildings check-frames
+14cd6f0ca3ed7a8e3374264e5a7dbdcde370386c737949f95a81f59b5b607641 place-red check-frames
+acfb0c81a62fdfc279228f9299fd617f03ecde676257d0bd10d1073350e89391 realm check-frames
+70dc4a6a9eaa4a55caecda8e7a711b2f2533f718cbd12b2d6fa9fcc0fa030fa9 settings check-frames
+de3af6421233ddfbe165168eb441b4903e64bb8ac3ae99980dc9faedf291b531 diplomacy check-frames
+a48337f3896f73cf5825fb9d5ad29aeae9b5edca6cbd19d320d1b17fde0a9c88 provinfo check-frames
+d09d90ea7d3bbb72b4bec237e7503ef00620d1718fc3a298668ee2f69d8e17ae storage check-frames
+352fb471414349b1bcb037daaf4cfebc15944f84274a56a0db04fb56fbe357fe quit-dialog check-frames
+acfb0c81a62fdfc279228f9299fd617f03ecde676257d0bd10d1073350e89391 realm-paused check-frames
+31515ee42669b150b511b215b856c108d11be9723d9633fc086da7d4aea4824b realm-time check-frames
+61bf34179c6f3bb9923f7e944fb3329732104f5d1c7536408c26714ed39e57e4 save-name check-frames
+4a43b13e35650707f1354cc4f40f080bb630bd1d50b6fd3c981147a7b1be9e30 saved check-frames
+b4ca545bc95c4fe33f203646d8f7963962978c8164ae1d5636f2f9b739d6d63a play check-frames
+95a005cb6364c849ce2a67031e323be0748a867ae1a1c917ccebe5c439f37683 console check-frames
+3b25f83b07eb14e6e800107e890baccf925ef9ecd3fefe4244ca0de48e976063 load-list check-load
+d9df622145fff4d7038d54702da8694801678082a8b8d45114b1a0592848c289 loaded check-load

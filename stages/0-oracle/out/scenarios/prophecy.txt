@@ -1,0 +1,11 @@
+# «Старт Prophecy»: из главного меню (после menu.txt) клик по пункту Prophecy → заставка Prophecy.
+# Признаки: в журнале «Single Player» и «*** Initializing Campaign Game ***» (так игра называет Prophecy),
+# на кадре — заставка «Welcome to Central America…» с кнопками Back / Ok / Pause / Replay.
+# Заставка анимирована (молния, текст выезжает построчно), поэтому эталон prophecy сверяется только по области
+# кнопок 340,515–680,560 (см. out/refs.sha256): она неподвижна и до пикселя одинакова от запуска к запуску.
+click 60 261
+wait_log "^Single Player" 10
+wait_log "Shell Changed to Realm Shell" 20
+wait_log "Initializing Campaign Game" 5
+wait_frame prophecy 15 0.5
+shot prophecy

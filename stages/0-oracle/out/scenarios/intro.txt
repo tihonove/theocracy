@@ -1,0 +1,3 @@
+# Заставка Prophecy (после menu, prophecy): подождать, пока выедет текст, и снять кадр.
+sleep 8
+shot intro-text

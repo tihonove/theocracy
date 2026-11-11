@@ -203,7 +203,14 @@ class Run:
         at[3] &= ~(termios.ECHO | termios.ICANON)
         termios.tcsetattr(slave, termios.TCSANOW, at)
         self.t0 = time.time()
-        cmd = ['unshare', '-rpf', '--kill-child', 'chroot', CHROOT, '/usr/bin/env', '-i'] + \
+        pre = []
+        if self.a.strace:
+            # все open/openat/creat/execve всех процессов прогона (снаружи, ptrace через unshare работает);
+            # пути — как их видит игра в chroot
+            pre = ['strace', '-ff', '-qq', '--seccomp-bpf', '-e', 'trace=open,openat,creat,execve', '-e', 'signal=none',
+                   '-o', os.path.join(self.dir, 'strace', 'p')] + pre
+            os.makedirs(os.path.join(self.dir, 'strace'))
+        cmd = pre + ['unshare', '-rpf', '--kill-child', 'chroot', CHROOT, '/usr/bin/env', '-i'] + \
               [f'{k}={v}' for k, v in env.items()] + ['/bin/sh', '/usr/local/bin/oracle-start']
         self.proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
                                      start_new_session=True, close_fds=True)
@@ -256,17 +263,22 @@ class Run:
         return self.game_pid() is not None
 
     def quit(self, timeout=15):
-        """корректный выход: SIGTERM игре → (dspshim) exit(0) → gmon.out. Потом гасим всё пространство"""
+        """корректный выход: SIGTERM игре → (dspshim) exit(0) в начале следующего кадра → gmon.out.
+        Нет выхода за 5 с (кадры не идут) — второй SIGTERM: exit(0) сразу. Потом гасим всё пространство"""
         g = self.game_pid()
         if g:
-            self.event(f'quit: SIGTERM {g}')
-            try:
-                os.kill(g, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            r = self.glog.wait(r'^oracle: game exit', timeout, self.log_mark)
+            r = None
+            for n, to in ((1, 5), (2, max(timeout - 5, 1))):
+                self.event(f'quit: SIGTERM #{n} {g}')
+                try:
+                    os.kill(g, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                r = self.glog.wait(r'^oracle: game exit', to, self.log_mark)
+                if r:
+                    break
             self.event('quit: ' + (r[2] if r else f'игра не вышла за {timeout} с — убиваю'))
-            self.graceful = bool(r)
+            self.graceful = bool(r) and r[2].strip() == 'oracle: game exit 0'
         else:
             self.graceful = False
             self.event('quit: игры уже нет')
@@ -514,6 +526,7 @@ def main():
     ap.add_argument('--env', action='append', default=[], type=lambda s: s.split('=', 1),
                     help='доп. переменная для игры K=V')
     ap.add_argument('--audio', action='store_true', help='писать звук /dev/dsp в audio.raw (22050/стерео/s16le)')
+    ap.add_argument('--strace', action='store_true', help='strace open/openat/creat/execve: по файлу на процесс strace/p.<pid> в каталоге прогона')
     ap.add_argument('--sound', action='store_true',
                     help='громкость эффектов и фона по умолчанию (иначе 0: с ней не падает выход из провинции)')
     ap.add_argument('--session', action='store_true', help='после сценария не выходить: ждать команды по сокету')
