@@ -1,0 +1,15 @@
+# Файлы игры и всё бинарное в git не кладём — переносится отдельно (см. README, «Что где лежит»).
+/disc2/
+/install/
+/wise_raw/
+/oracle/rootfs/
+/oracle/debs/
+/oracle/saves/
+/oracle/runs/
+/oracle/out/
+/oracle/empty/
+/oracle/*.log
+/oracle/*.iso
+# дизассемблер-выгрузки коммерческих бинарников (пересоздаются x86_64-linux-gnu-objdump)
+/re/*.asm
+__pycache__/

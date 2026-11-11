@@ -1,0 +1,5 @@
+#!/bin/sh
+# Игра с glibc 2.3.6 из Debian etch (NPTL): под qemu-user потоки LinuxThreads (glibc 2.2) не создаются.
+E=/opt/etch/lib
+exec $E/tls/ld-linux.so.2 --library-path $E/tls:$E:/usr/games/theocracy_base:/usr/X11R6/lib \
+  /usr/games/theocracy_base/theocracy.real "$@"
