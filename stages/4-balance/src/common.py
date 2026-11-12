@@ -170,6 +170,8 @@ def row_tier(kind, r):
     nm = r.get(MERGE_NAMECOL[kind], '')
     if kind != 'meaning' and re.match(r'^(unk_|FUN_|field_)', nm):
         return 2
+    if kind == 'meaning' and r.get('source', '').strip() == 'имя ключа':
+        return 2          # черновик seed_meaning.py уступает любой строке с разбором кода
     if '❓' in r.get('mark', '') or '❓' in r.get('source', '') or (kind == 'meaning' and '❓' in nm):
         return 1
     return 0
@@ -231,7 +233,8 @@ def write_tsv(path, hdr, rows, comments=()):
 
 
 # Исключения из рамки Prophecy — как в шапке prophecy-functions.txt этапа 1.
-NOT_PROPHECY_CLASS = re.compile(r'^(cMission_S\d|cMissionHandler_S\d|cMissionTimer_S\d|cScenario_\d|cBaseScenarioVO$|cVOScenarioLegend$)|[Tt]utorial|RollingDemo|Multi(?:Game|play)|NetGame')
+NOT_PROPHECY_CLASS = re.compile(r'^(cMission_S\d|cMissionHandler_S\d|cMissionTimer_S\d|cScenario_\d|cBaseScenarioVO$|cVOScenarioLegend$)|[Tt]utorial|RollingDemo|Multi(?:Game|play)|NetGame|^cManSelect$')
+# cManSelect (выбор армии за цену *_PRICE) — добавлен этапом 4: вызывается только из cVOSetMultiGame (0x82b6ac0 ← 0x82a92c0/0x82ab160/0x82b17c0).
 
 
 def load_subsys_prophecy():

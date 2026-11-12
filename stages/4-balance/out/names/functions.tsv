@@ -328,3 +328,7 @@ addr	name	this	ret	vars	source	comment
 082d9f20		-			код 📖: вызывающие передают не провинцию (подобъект cProvince+0x40de4/+0x40b98…, глобальный объект, локальную структуру) — класс «по вызовам» этапа 1 ошибочен	
 082da060		-			имя «virtual function thunk (delta:-262380)»: param_1 = cProvince+0x400ec (база cSaveObj)	
 081599a0	cSpell::TotalCost	cSpell			код 📖 (сумма 5 int с +0x39c)	Полная цена заклинания: Σ cost[0..4] (+0x39c..+0x3ac) = manaCost (остальные слоты всегда 0).
+081bcdf0	ArmouryBuilding_SetRecipe	cArmouryBuilding			код 📖 (itemTime = часы·HOUR_SECONDS)	Рецепт оружейной: itemTime = param_2·HOUR_SECONDS, woodPerItem = param_3, slavesPerItem = param_4 | (зовут конструкторы cBld_Armourer с H_ARMOURER_*).
+08294050	Monsta_InitCommon	cBld_Monsta			код 📖 (общая часть обоих конструкторов cBld_Monsta)	Общая часть конструкторов cBld_Monsta: footprint, анимации, имя типа (текст локали).
+08295930	Oracle_InitCommon	cBld_Oracle			код 📖 (общая часть обоих конструкторов cBld_Oracle)	Общая часть конструкторов cBld_Oracle: footprint, анимации, имя типа (текст локали).
+08295ee0	Ring_InitCommon	cBld_Ring			код 📖 (общая часть обоих конструкторов cBld_Ring)	Общая часть конструкторов cBld_Ring: footprint, анимации, имя типа (текст локали).

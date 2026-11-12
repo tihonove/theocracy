@@ -167,6 +167,7 @@ def main():
             print(f'    нет в «{name}»: {len(miss)} (напр. {ex})')
 
     meaning = {(r['class'], r['key']): r for r in read_names('meaning')}   # meaning.tsv + meaning.<область>.tsv
+    ournames = {r['addr'].lower().zfill(8): r['name'] for r in read_names('functions', warn=False) if r.get('name')}
     rows, stats = [], collections.Counter()
     done = set()
     for r in regs:
@@ -185,7 +186,7 @@ def main():
         fl, inp, outp, writers = [], [], [], []
         for fa in sorted(funcs):
             fi = fidx.get(('theocracy.real', fa), {})
-            nm = fi.get('name', '') or f'FUN_{fa}'
+            nm = ournames.get(fa) or fi.get('name', '') or f'FUN_{fa}'
             sc = scope.of(fa)
             kinds = sorted(funcs[fa])
             fl.append(f"{fa} {nm} [{'/'.join(kinds)}]{' ' + sc if sc else ''}")

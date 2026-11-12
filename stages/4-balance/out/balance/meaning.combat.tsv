@@ -201,7 +201,7 @@ Emulation	BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid даёт +1 ману раз �
 Emulation	SACRIFICE_MINUTES	жертвоприношение выдаёт ману одной жертвы раз в столько игровых минут	📖	код 081b9ab0, 081b9ba0
 Emulation	HIGHPRIEST_MINXP	опыт жреца, нужный для церемонии верховного жреца	📖	код 081ba150
 Emulation	EGY_DB_FOPAP_ARA	цена церемонии верховного жреца в драгоценностях (из склада провинции)	📖	код 081ba0d0, 081ba2f0
-Spell_Cost_And_ConcTime	MANA_TO_EXPERIENCE_PERCENT	опыт жрецу, % от цены заклинания (по окончании концентрации)	📖	код 08157ce0
+Spell_Cost_And_ConcTime	MANA_TO_EXPERIENCE_PERCENT	опыт жрецу = ⌊manaCost × процент / 100⌋ по окончании концентрации (Spell_Finish 0x8157ce0)	📖	код 08157ce0
 Spell_Cost_And_ConcTime	SPELLHIT_TO_EXPERIENCE_PERCENT	опыт заклинателю, % от урона заклинанием (0 — не даёт)	📖	код 08098180
 Network	ONE_JEWEL_EQUALS_HOW_MANY_MANAS	вне Prophecy: сетевая игра, 1 драгоценность = N маны при покупке стартовой маны	📖	код 082b1130 (cVOSetMultiGame)
 Spell_Cost_And_ConcTime	Sun1_MannaCost	Sacred Fire: цена в мане (списывается в конце концентрации)	📖	код 080d14c0

@@ -263,27 +263,27 @@ Emulation	FUCK_PER_BIRTH_HOSP2	то же, если в провинции ест�
 Emulation	MAX_FUCKER	если взрослых больше — рождаемость 0	📖	код: Province_UpdateBirthRate 0x81db530, Province_EatHealBirth 0x81db7e0
 Emulation	MAX_EFFECTIVE_FUCKER	в расчёт рождаемости идёт не больше стольких взрослых	📖	код: Province_UpdateBirthRate 0x81db530, Province_EatHealBirth 0x81db7e0
 Emulation	EGY_DB_GOVERNOR_ARA	цена наместника во дворце, драгоценностей из казны («egy db … ára» — цена одной штуки)	📖	код: cVOBldPalace::Update 0x80ed640, Palace_BuyGovernor 0x828f7a0, Palace_GovernorJewelsMissing 0x82909b0
-Network	SWORDMASTER_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	SPEARMASTER_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	BOWMASTER_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	DRAGONKILLER_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	SUNPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	HIGHSUNPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	MOONPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	HIGHMOONPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	STARPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	HIGHSTARPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	NATUREPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	HIGHNATUREPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	SOULPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	HIGHSOULPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	MASTEROFJAGUAR_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	JAGUAR_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	CAPTAIN_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	SWORDSMAN_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	SPEARMAN_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	BOWMAN_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
-Network	SCOUT_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	SWORDMASTER_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	SPEARMASTER_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	BOWMASTER_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	DRAGONKILLER_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	SUNPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	HIGHSUNPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	MOONPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	HIGHMOONPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	STARPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	HIGHSTARPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	NATUREPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	HIGHNATUREPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	SOULPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	HIGHSOULPRIEST_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	MASTEROFJAGUAR_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	JAGUAR_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	CAPTAIN_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	SWORDSMAN_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	SPEARMAN_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	BOWMAN_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
+Network	SCOUT_PRICE	вне Prophecy: цена юнита на экране выбора армии сетевой игры (ManSelect_FillUnitList 0x82b5790 ← cManSelect 0x82b6ac0 ← только cVOSetMultiGame)	📖	код: ManSelect_FillUnitList 0x82b5790; граф вызовов этапа 1
 Man	LAMA_LOAD	грузоподъёмность ламы (единиц всех ресурсов)	📖	код: cMan_Lama::Capacity 0x8240cf0, cMan_Lama::FreeCapacity 0x8240d00
 Man	LAMADRIVER_INFERIORS	сколько лам ведёт один погонщик	📖	код: Man_AddInferior 0x80a7470, Man_MaxInferiors 0x80acf90, AnimalBuilding_AssignToMaster 0x81b9470
 Man	MOJAGUAR_INFERIORS	сколько ягуаров ведёт один хозяин	📖	код: Man_AddInferior 0x80a7470, Man_MaxInferiors 0x80acf90, AnimalBuilding_AssignToMaster 0x81b9470
