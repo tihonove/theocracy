@@ -111,7 +111,7 @@ describe('камера (FUN_081d8c30, FUN_081d8970, BoundCoord) ✅ «Coord1» �
     expect(boundView({ x: -5, y: 0 }, WIN_FULL, { w: 2000, h: 2000 }, false, false)).toEqual({ x: 0, y: 120 });
     expect(boundView({ x: 1900, y: 1900 }, WIN_FULL, { w: 2000, h: 2000 }, false, false)).toEqual({ x: 1200, y: 2000 - 120 - 546 });
     expect(boundView({ x: 0, y: 0 }, WIN_FULL, { w: 100, h: 100 }, true)).toEqual({ x: 100 - 288 - 800 + Math.trunc((288 - (100 - 288 - 800)) / 2), y: 100 - 192 - 546 + Math.trunc((192 - (100 - 192 - 546)) / 2) });
-    expect(worldPx({ w: 10, h: 20 }, false)).toEqual({ w: 960, h: 600 });
+    expect(worldPx({ w: 10, h: 20 }, false)).toEqual({ w: 960 - 48, h: 600 - 30 }); // FUN_080781d0: W·0x60 − 0x30, H·0x1e − 0x1e
   });
   it('смена вида на экране: туда и обратно, тот же вид — без изменений', async () => {
     const { res } = await provRes();

@@ -32,18 +32,18 @@ export function farToNear(v: Pt, p: Pt, win: Rect): Pt {
   return { x: Math.trunc(((p.x + v.x) * NEAR_TO_FAR_DIV) / NEAR_TO_FAR_X) - (win.w >> 1), y: (v.y + p.y) * NEAR_TO_FAR_Y - (win.h >> 1) };
 }
 
-/** Размер мира в пикселях вида (cMap+0x4004c/+0x40050 ближний, +0x40054/+0x40058 дальний): как заполняет SetupMap — не
- *  разобрано; здесь — по сетке клеток ❓ (assumptions.md). */
+/** Размер мира в пикселях вида (cMap view1W/H ближний, view2W/H дальний) — FUN_080781d0 (cMap::SetSize):
+ *  W·клетка − клетка/2, H·(высота/2) − высота/2 📖. */
 export function worldPx(grid: { w: number; h: number }, far: boolean): { w: number; h: number } {
   const cw = far ? FAR.cw : CELL_W, ch = far ? FAR.ch : CELL_H;
-  return { w: grid.w * cw, h: grid.h * (ch >> 1) };
+  return { w: grid.w * cw - (cw >> 1), h: ((grid.h * ch) >> 1) - (ch >> 1) };
 }
 
 /**
  * BoundCoord1/2 (FUN_081d90a0 ближний / FUN_081d9190 дальний): нижние границы — у провинции с рамкой (+0x40e80 ≠ 0)
  * (клетка·16) по обеим осям, без рамки — x ≥ 0, y ≥ 2·высота клетки; верхние — мир − нижняя граница − окно.
  * Дальний вид затем сдвигает «на половину недостачи», если окно больше мира. Провинции Prophecy — с рамкой ✅
- * (дальний вид эталона: y = 192 = 12·16 при расчётных 177 и 189). Размер мира — worldPx ❓.
+ * (дальний вид эталона: y = 192 = 12·16 при расчётных 177 и 189). Размер мира — worldPx (FUN_080781d0).
  */
 export function boundView(v: Pt, win: Rect, world: { w: number; h: number }, far: boolean, framed = true): Pt {
   const cw = far ? FAR.cw : CELL_W, ch = far ? FAR.ch : CELL_H;

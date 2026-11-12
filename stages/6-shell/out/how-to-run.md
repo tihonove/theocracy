@@ -39,6 +39,10 @@ PORT=5185 npm run dev        # http://localhost:5185/play.html
 - Адрес: `prov=<номер>` (по умолчанию 25), `v=0|1` (ближний/дальний; нет — как в сохранении), `x=…&y=…` (камера),
   `panel=0|1` (боковая панель), `px=…&py=…` (курсор). Пример: `/?view=province&state=oracle/s1-orders@X` — дальний вид
   с панелью, как открывает эталон; `/?view=province&state=oracle/s1-orders@X&v=0` — ближний.
+- Туман войны (кусок В2) — в любом виде провинции: тёмные клетки вне обзора своих людей и построек, мягкий край; лучше
+  всего виден в дальнем: `/?view=province&state=oracle/s3-built@X&v=1`.
+- `/?view=minimap&state=oracle/s3-built@X` — **карта провинции** (вид 2, «мини-карта»): пергамент, радар (земля, туман,
+  постройки и люди цветом племени), точки людей; то же — `/?view=province&…&v=2` или кнопка w3 / F3 на странице игры.
 - `/?view=panels&state=oracle/s6-year@X` — только полосы (дата, драгоценности, кувшины маны, кнопки).
 - Состояния куска В: `built/prov-empty`, `built/prov-construction`, `built/prov-crowd`, `built/prov-tribes`,
   `built/prov-walk`, `built/prov-far`.
@@ -85,6 +89,9 @@ python3 -I stages/6-shell/src/frames.py shoot load-empty realm-s0-start realm-s2
 - `port/src/view/` — кадр 565 и режимы вывода (`frame.ts`), текст (`text.ts`), ресурсы через шов файлов (`resources.ts`),
   кнопка-надпись (`button.ts`), меню (`menu.ts`), заставка (`intro.ts`), экран оболочки и курсор (`shell.ts`); PNG — `node/png.ts`.
 - `port/src/input/` — события, клавиши → eKeyCode, кнопки cVOAButton.
+- `port/src/view/province/` — экран провинции: земля, постройки, люди (`terrain.ts`, `buildings.ts`, `people.ts`), туман
+  войны (`fog.ts`: FUN_080759b0, FUN_08074e40, FUN_081b6310), карта провинции (`radar.ts`: cRadarVO 0x8126580,
+  cRealRadarVO 0x8124e10), полосы (`panel.ts`), камера, попадание; таблицы из кода — `tables.gen.ts`.
 - `port/src/view/realm/` — карта Realm (`map.ts`: маска провинций FUN_081fb170, цвета племён, сборка cMapBitmap) и
   экран Realm (`realm.ts`: верхняя полоса, кувшины, ползунок, отряды, рамка); `port/src/view/saveload/` — «Load/Save Game».
 - `port/src/app/` — автомат экранов (`shell.ts`), сессия без браузера (`session.ts`), страница (`main.ts`), виды
