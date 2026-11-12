@@ -28,7 +28,9 @@ export const JUG_BG = 'data/panel/manajug/uveg.raw';
 /** Спрайты маны по сфере (cVOManaJug: 0x8647e40 + сфера·0x5c): Sun p, Moon k, Stars s, Nature z, Soul l. */
 export const JUG_SPRITES = ['data/panel/manajug/p.sp0', 'data/panel/manajug/k.sp0', 'data/panel/manajug/s.sp0', 'data/panel/manajug/z.sp0', 'data/panel/manajug/l.sp0'];
 
-export interface PanelButton { id: string; x: number; y: number; img: string; pressedImg: string }
+/** `dim` — недоступная кнопка темнеет (cVOAButton +0xb4, аргумент конструктора; cVOAButton::Paint libmvos 0x46710
+ *  вычитает DPal только при +0xb5 «недоступна» и +0xb4); у «sp» флага нет ✅ кадр карты провинции. */
+export interface PanelButton { id: string; x: number; y: number; img: string; pressedImg: string; dim?: false }
 const U = 'data/panel/upper/';
 export const TOP_BUTTONS: PanelButton[] = [
   { id: 'map', x: 0x53, y: 3, img: `${U}map.raw`, pressedImg: `${U}mapb.raw` }, // число: FUN_080bc060 (0x53, 3)
@@ -41,7 +43,7 @@ export const TOP_BUTTONS: PanelButton[] = [
   { id: 'mo', x: 0x124, y: 3, img: `${U}mo.raw`, pressedImg: `${U}mob.raw` }, // число: (0x124, 3)
   { id: 'sator', x: 0x14f, y: 3, img: `${U}sator.raw`, pressedImg: `${U}satorb.raw` }, // число: FUN_08111… (0x14f, 3)
   { id: 'build', x: 0x168, y: 3, img: `${U}build.raw`, pressedImg: `${U}buildb.raw` }, // число: (0x168, 3) — refs.md ✅ (360, 3)
-  { id: 'sp', x: 0x26f, y: 0, img: `${U}sp.raw`, pressedImg: `${U}spb.raw` }, // число: (0x26f, 0)
+  { id: 'sp', x: 0x26f, y: 0, img: `${U}sp.raw`, pressedImg: `${U}spb.raw`, dim: false }, // число: (0x26f, 0); +0xb4 = 0
 ];
 export const VIEW_BUTTONS = ['near', 'far', 'provmap'] as const;
 export const DATE_BOX: Rect = { x: 0x19d, y: 7, w: 0x48, h: 0x14 }; // число: cVODate (0x19d, 7), cTextBox 0x48×0x14
@@ -85,14 +87,27 @@ const DISABLED_RGB = 0x60; // число: cVOAButton +0x9b…+0x9d = 0x60 (ко�
 const DPAL = (() => { const p = new Uint16Array(256); p.fill(((DISABLED_RGB >> 3) << 11) | ((DISABLED_RGB >> 2) << 5) | (DISABLED_RGB >> 3)); p[0] = 0; return p; })(); // число: 256 цветов, RGB → 565
 export const DEFAULT_DISABLED: ReadonlySet<string> = new Set(['mo']);
 
+const VIEW_MAP = 2; // число: вид 2 — карта провинции (cProvince+0x40b30)
+
+/** Состояние кнопок по виду и нажатым (cVOProvince::vslot2 0x80bed00): в виде 2 «build» недоступна, «sp» (боковая панель,
+ *  +0x13034) нажата и недоступна; «sator» (DAT_085a7640) недоступна, пока нажата «build» (DAT_085a7540 +0xb6), и наоборот. */
+export function topButtonsState(d: TopBarData): { pressed: Set<string>; disabled: Set<string> } {
+  const pressed = new Set(d.pressed ?? []), disabled = new Set(d.disabled ?? DEFAULT_DISABLED);
+  if (d.view === VIEW_MAP) { disabled.add('build'); disabled.add('sp'); pressed.add('sp'); }
+  if (pressed.has('build')) disabled.add('sator');
+  if (pressed.has('sator')) disabled.add('build');
+  return { pressed, disabled };
+}
+
 export function paintTopBar(f: Frame, res: Resources, d: TopBarData, params: Pick<Params, 'MANA_GRADIENT'>): void {
   const bar = res.image(TOP_BAR);
   blit(f, bar, 0, 0, bar.pal, 'copy');
+  const st = topButtonsState(d);
   for (const b of TOP_BUTTONS) {
-    const on = VIEW_BUTTONS[d.view] === b.id || !!d.pressed?.has(b.id);
+    const on = VIEW_BUTTONS[d.view] === b.id || st.pressed.has(b.id);
     const img = res.image(on ? b.pressedImg : b.img);
     blit(f, img, b.x, b.y, img.pal, 'copy');
-    if ((d.disabled ?? DEFAULT_DISABLED).has(b.id)) { const n = res.image(b.img); blit(f, n, b.x, b.y, DPAL, 'sub'); }
+    if (st.disabled.has(b.id) && b.dim !== false) { const n = res.image(b.img); blit(f, n, b.x, b.y, DPAL, 'sub'); }
   }
   const font = res.font(FONT_SMALL);
   const date = formatDay(d.day);

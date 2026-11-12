@@ -23,7 +23,11 @@
   - клетка человека → клетка карты: таблица DAT_0865a420 {dx, dy} по (x % 3 + (y % 6)·4) (статическая инициализация
     cProvince.c; FUN_080759b0, Man_IsVisibleToPlayer 0x8099a30);
   - потолок обзора CAP_VISION — int в .data по адресу 0x84c8631 (Man_UpdateVision 0x8093cd0);
-  - обзор постройки — байт +0x72, ставится в FUN_081b5000 (конструктор cBuilding) и нигде больше не меняется.
+  - обзор постройки — байт +0x72, ставится в FUN_081b5000 (конструктор cBuilding) и нигде больше не меняется;
+  - флаг «туман включён» — байт .data 0x84c76e7 (Man_IsVisibleToPlayer 0x8099a30, радар FUN_08124490).
+Анимации карты (кусок В2): список исключений PTR_s_cshalasz1_084c9480 (char*, до 0; загрузчик .anim 0x814e3d0 удаляет
+  записи с этими именами) и таблица «можно встать» DAT_084c9320 (байт на тип клетки; cProvince 0x81c81d0 ставит тип 0xb
+  клетке под анимацией, если таблица ≠ 0).
 """
 import json, re, struct, sys
 from pathlib import Path
@@ -187,6 +191,9 @@ def man_rects(val):
 FOG_NEAR, FOG_FAR = 0x859f860, 0x859f460  # таблицы масок края (FUN_08075f40 / FUN_08076d50)
 MAN_TO_CELL = 0x865a420                   # {dx, dy} × 24 (FUN_080759b0)
 CAP_VISION_VA = 0x84c8631                 # int CAP_VISION (Man_UpdateVision 0x8093cd0)
+FOG_FLAG_VA = 0x84c76e7                   # байт «туман включён» (Man_IsVisibleToPlayer, FUN_08124490)
+ANIM_SKIP_VA = 0x84c9480                  # char*[] до 0: анимации карты, которые загрузчик удаляет (0x814e3d0)
+PASSABLE_VA = 0x84c9320                   # u8[256]: байт [0] клетки → можно встать (cProvince::Appear, 0x81c81d0)
 
 
 def fog(text, val, elf):
@@ -212,7 +219,7 @@ def fog(text, val, elf):
     m = re.search(r'\(param_1 \+ 0x72\) = (0x[0-9a-f]+|\d+);', text['cBuilding.c'])
     if not m:
         raise SystemExit('обзор постройки (+0x72) не найден')
-    return {'near': near, 'far': far}, cells, cap, num(m.group(1))
+    return {'near': near, 'far': far}, cells, cap, num(m.group(1)), elf.read(FOG_FLAG_VA, 1)[0]
 
 
 def main():
@@ -221,7 +228,12 @@ def main():
     b = buildings(elf, text, val, bmp, dims)
     c = castes(elf, ptr, val, rec)
     mr = man_rects(val)
-    fm, mcell, cap, bvis = fog(text, val, elf)
+    fm, mcell, cap, bvis, fogon = fog(text, val, elf)
+    skip, k = [], 0
+    while elf.u32(ANIM_SKIP_VA + 4 * k):
+        skip.append(elf.cstr(elf.u32(ANIM_SKIP_VA + 4 * k)))
+        k += 1
+    passable = list(elf.read(PASSABLE_VA, 256))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     head = ('// СГЕНЕРИРОВАНО stages/6-shell/src/province_tables.py из кода оригинала (декомпилят этапа 1 + .data theocracy.real).\n'
             '// Не править руками. Что откуда — в docstring скрипта.\n\n')
@@ -245,7 +257,13 @@ def main():
             '/** Потолок обзора человека CAP_VISION (.data 0x84c8631; Man_UpdateVision 0x8093cd0). */\n'
             f'export const CAP_VISION = {cap};\n\n'
             '/** Обзор постройки, байт +0x72 (FUN_081b5000; радиус = он + max(w, h)/2, FUN_081b0880). */\n'
-            f'export const BUILDING_VISION = {bvis};\n')
+            f'export const BUILDING_VISION = {bvis};\n\n'
+            '/** Туман войны включён (байт .data 0x84c76e7; Man_IsVisibleToPlayer 0x8099a30, радар FUN_08124490). */\n'
+            f'export const FOG_ENABLED = {"true" if fogon else "false"};\n\n'
+            '/** Анимации карты, которые загрузчик .anim удаляет (имя файла без каталога и .spn; PTR 0x84c9480). */\n'
+            f'export const MAP_ANIM_SKIP: string[] = {json.dumps(skip)};\n\n'
+            '/** Байт [0] клетки (тип и флаги 0x40/0x80) → можно встать (DAT_084c9320). */\n'
+            f'export const PASSABLE: number[] = {json.dumps(passable)};\n')
     OUT.write_text(head + body)
     print(f'{OUT}: построек {len(b)}, каст {sum(1 for x in c if x)}')
 

@@ -14,7 +14,9 @@
 import { mapEngineCells, type GameMap } from '@loaders/formats/map.ts';
 import { blit, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
-import { blitLMask, cellVisible, edgeMask, type Visibility } from './fog.ts';
+import { blitLMask, cellVisible, edgeMask, manToCell, type Visibility } from './fog.ts';
+import { MAP_ANIM_SKIP, PASSABLE } from './tables.gen.ts';
+import type { MapAnim } from '@loaders/formats/mapanim.ts';
 import { CELL_H, CELL_W, cellIndex, inGrid, NEAR, walkCells, type Grid, type Pt, type Rect, type Scale } from './geometry.ts';
 
 export const TERRAIN_NEAR = 'data/8/terrainb.spn'; // FUN_0807ae20: атлас ближнего вида
@@ -38,6 +40,42 @@ export function provinceMap(m: GameMap): ProvinceMap {
     tiles[i] = (cells[o + 2] | (cells[o + 3] << 8)) & TILE_MASK; // число: u16 little-endian
   }
   return { grid, tiles, flags };
+}
+
+const EDGE_FRAMED = 0x10, EDGE_PLAIN_Y = 2; // число: cProvince 0x81c81d0 — FUN_08077f70(карта, рамка ? 16 : 0, рамка ? 16 : 2)
+
+/** cMap::MakeEdgeOfTheWorld (FUN_08077f70): барьер (байт [0] |= 0x80) — первые и последние 2·oy + 2 строки целиком, в
+ *  остальных — первые ox + 1 и последние ox + 1 клеток (у нечётной строки — и лишняя последняя). Провинции Prophecy — с
+ *  рамкой (+0x40e80 ≠ 0: ox = oy = 16 ✅ кадры карты). */
+export function edgeOfWorld(g: Grid, framed = true): Uint8Array {
+  const ox = framed ? EDGE_FRAMED : 0, oy = framed ? EDGE_FRAMED : EDGE_PLAIN_Y;
+  const rows = oy * 2 + 2, out = new Uint8Array(cellIndex(g, 0, g.h)); // число: 2·oy + 2 строки
+  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w + (y & 1); x++) {
+    const full = y < rows || y >= g.h - rows;
+    if (full || x <= ox || x >= g.w - ox - 1) out[cellIndex(g, x, y)] = 1;
+  }
+  return out;
+}
+
+const ANIM_TYPE = 0xb; // число: cProvince 0x81c81d0 — клетке под анимацией карты ставится тип 0xb
+const ANIM_DIR = 'data/mapanim/', ANIM_EXT = '.spn';
+const ISO_X = 5, ISO_Y = 8, ISO_DIV = 0xa0; // число: cProvince 0x81c81d0 — (8y ± 5x) / 0xa0 — пиксель → клетка людей
+
+/** Анимации карты .anim (загрузчик 0x814e3d0: записи из MAP_ANIM_SKIP удаляются) → клетке под каждой — тип 0xb, если на
+ *  неё можно встать (DAT_084c9320) — cProvince 0x81c81d0 после MakeEdgeOfTheWorld. Возвращает новую карту. */
+export function markMapAnims(pm: ProvinceMap, anim: MapAnim | null, framed = true): ProvinceMap {
+  if (!anim) return pm;
+  const flags = pm.flags.slice(), edge = edgeOfWorld(pm.grid, framed), g = pm.grid;
+  for (const e of anim.entries) {
+    const name = e.path.startsWith(ANIM_DIR) ? e.path.slice(ANIM_DIR.length).replace(ANIM_EXT, '') : e.path;
+    if (MAP_ANIM_SKIP.includes(name)) continue;
+    const a = Math.floor((e.y * ISO_Y + e.x * ISO_X) / ISO_DIV), b = Math.floor((e.y * ISO_Y - e.x * ISO_X) / ISO_DIV);
+    const c = manToCell((a - b) >> 1, a + b + 1);
+    if (c.x < 0 || c.x >= g.w || c.y < 0 || c.y >= g.h) continue; // FUN: x < W (без лишней клетки нечётной строки)
+    const i = cellIndex(g, c.x, c.y);
+    if (!edge[i] && PASSABLE[flags[i]]) flags[i] = ANIM_TYPE;
+  }
+  return { ...pm, flags };
 }
 
 /** Мир в пикселях: прямоугольник, накрывающий все клетки (для ограничения камеры и мини-карты). */

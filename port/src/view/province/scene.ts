@@ -16,7 +16,7 @@ import { animFiles, buildingFiles, paintBuildings } from './buildings.ts';
 import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { paintPeople, paintPeopleFar, peopleFiles, type PeopleOptions } from './people.ts';
 import { fogFiles, type Visibility } from './fog.ts';
-import { paintTerrain, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
+import { markMapAnims, paintTerrain, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
 
 /** Окно карты ближнего вида: под верхней полосой (30) до нижней (576) ✅ кадры провинции. */
 export const MAP_WINDOW: Rect = { x: 0, y: 30, w: 800, h: 546 }; // число: окно карты — полосы 30 и 24 пикс. ✅ кадр province-new
@@ -36,16 +36,23 @@ export interface ProvinceScene {
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
 export const mapPath = (p: Province): string => p.mapFile.replace(/[\s\0]+$/, '');
 
+/** Анимации карты: имя карты до точки + «anim» (cProvince 0x81c81d0: strcat(…, "anim")); файла может не быть. */
+export const animPath = (p: Province): string => mapPath(p).replace(/\.[^.]*$/, '.anim');
+
 /** Все файлы, нужные для рисования провинции. */
 export function provinceFiles(p: Province): string[] {
-  return [mapPath(p), TERRAIN_NEAR, TERRAIN_FAR, ...buildingFiles(p.buildings), ...animFiles(p.buildings), ...peopleFiles(p), ...fogFiles()];
+  return [mapPath(p), animPath(p), TERRAIN_NEAR, TERRAIN_FAR, ...buildingFiles(p.buildings), ...animFiles(p.buildings), ...peopleFiles(p), ...fogFiles()];
 }
 
 const maps = new WeakMap<object, ProvinceMap>();
 export function sceneMap(res: Resources, p: Province): ProvinceMap {
   const m = res.map(mapPath(p));
   let pm = maps.get(m);
-  if (!pm) { pm = provinceMap(m); maps.set(m, pm); }
+  if (!pm) {
+    const a = animPath(p);
+    pm = markMapAnims(provinceMap(m), res.has(a) ? res.mapAnim(a) : null);
+    maps.set(m, pm);
+  }
   return pm;
 }
 

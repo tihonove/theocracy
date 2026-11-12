@@ -9,6 +9,7 @@ import { parseSprite, type Sprite } from '@loaders/formats/sprite.ts';
 import { gameLines, parseTextFile } from '@loaders/formats/rsa4096.ts';
 import { parseMap, type GameMap } from '@loaders/formats/map.ts';
 import { parseIdx, type Idx } from '@loaders/formats/idx.ts';
+import { parseMapAnim, type MapAnim } from '@loaders/formats/mapanim.ts';
 import { palette565 } from './frame.ts';
 import type { Font } from './text.ts';
 
@@ -20,12 +21,13 @@ export interface SpriteRes { sprite: Sprite; pal: Uint16Array[] }
 /** Язык строк: data/locale/<язык>.sdb (theocracy.real, FUN_08144be0: «english» по умолчанию 📖). */
 export const LOCALE_SDB = 'data/locale/english.sdb';
 
-type Kind = 'image' | 'sprite' | 'font' | 'sdb' | 'text' | 'map' | 'idx';
+type Kind = 'image' | 'sprite' | 'font' | 'sdb' | 'text' | 'map' | 'idx' | 'mapanim';
 const kindOf = (p: string): Kind => {
   if (p.endsWith('.sdb')) return 'sdb';
   if (p.endsWith('.mft')) return 'font';
   if (p.endsWith('.map')) return 'map';
   if (p.endsWith('.idx')) return 'idx';
+  if (p.endsWith('.anim')) return 'mapanim';
   if (p.endsWith('.raw') || p.endsWith('.pic') || p.endsWith('.pal')) return 'image';
   if (/\.(spn|sp0|sp1)$/.test(p)) return 'sprite';
   return 'text';
@@ -38,11 +40,14 @@ export class Resources {
 
   has(path: string): boolean { return this.cache.has(path); }
 
-  /** Загрузить (один раз) все пути; разбор — по расширению. */
+  /** Загрузить (один раз) все пути; разбор — по расширению. Файл .anim необязателен (у большинства карт его нет —
+   *  оригинал пишет «Couldn't open map-anim file», 0x814e3d0): нет файла — запоминается null. */
   async load(paths: readonly string[]): Promise<void> {
     await Promise.all(paths.filter(p => !this.cache.has(p)).map(async p => {
-      const b = await this.files.read(p);
-      this.cache.set(p, decode(kindOf(p), b));
+      const kind = kindOf(p);
+      let b: Uint8Array;
+      try { b = await this.files.read(p); } catch (e) { if (kind === 'mapanim') { this.cache.set(p, null); return; } throw e; }
+      this.cache.set(p, decode(kind, b));
     }));
   }
 
@@ -58,6 +63,8 @@ export class Resources {
   sdb(path = LOCALE_SDB): Sdb { return this.get(path, 'sdb'); }
   /** Карта провинции .map (MP4). */
   map(path: string): GameMap { return this.get(path, 'map'); }
+  /** Анимации карты провинции .anim (cMapAnim, загрузчик 0x814e3d0). */
+  mapAnim(path: string): MapAnim | null { return this.get(path, 'mapanim'); }
   /** Кадры анимации человечка .idx. */
   idx(path: string): Idx { return this.get(path, 'idx'); }
   /** Открытое содержимое текстового файла (RSA4096 расшифрован). */
@@ -91,5 +98,6 @@ function decode(kind: Kind, b: Uint8Array): unknown {
     case 'text': return parseTextFile(b).data;
     case 'map': return parseMap(b);
     case 'idx': return parseIdx(b);
+    case 'mapanim': return parseMapAnim(b);
   }
 }

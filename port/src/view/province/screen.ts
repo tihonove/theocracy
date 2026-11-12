@@ -6,12 +6,14 @@
 import { defaultParams, type GameState, type Params, type Province, type Tribe } from '../../core/index.ts';
 import { blit, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
-import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_NEAR, WIN_FULL, WIN_PANEL, worldPx, type ViewId } from './camera.ts';
+import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_MAP, VIEW_NEAR, WIN_FULL, WIN_PANEL, worldPx, type ViewId } from './camera.ts';
 import { computeVisibility, type Visibility } from './fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
 import type { PeopleOptions } from './people.ts';
 import { paintProvince, provinceFiles, sceneMap } from './scene.ts';
+import { paintRadar, radarFiles, radarTerrain, rngDither, type RadarImage } from './radar.ts';
+import type { ProvinceMap } from './terrain.ts';
 
 export const SIDE_PANEL = 'data/panel/fopanel2.raw';
 /** Курсор провинции — cSprClick над data/pointer/move.spn (✅ этап 2 refs.md: cursor-move на кадре провинции). */
@@ -49,7 +51,7 @@ export function switchView(res: Resources, s: ProvinceScreen, to: ViewId, point?
   return { ...s, viewId: to, view, top: { ...s.top, view: to } };
 }
 
-export function screenFiles(p: Province): string[] { return [...provinceFiles(p), ...panelFiles(), SIDE_PANEL]; }
+export function screenFiles(p: Province): string[] { return [...provinceFiles(p), ...panelFiles(), SIDE_PANEL, ...radarFiles()]; }
 
 export const mapWindow = (panel: boolean): Rect => panel ? WIN_PANEL : WIN_FULL;
 
@@ -60,7 +62,7 @@ export function screenFromState(s: GameState, index: number, over: Partial<Provi
   // племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0
   const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
   const t = g.tribes[tribe];
-  const viewId = (p.enterView === VIEW_FAR ? VIEW_FAR : 0) as ViewId; // карта провинции (2) при входе не открывается ❓
+  const viewId = (p.enterView === VIEW_FAR || p.enterView === VIEW_MAP ? p.enterView : VIEW_NEAR) as ViewId; // Province.enterView
   return {
     province: p, index, view: { x: p.viewX, y: p.viewY }, viewId, panel: p.panelToggle !== 0,
     top: { day: g.realm.day, jewel: t.jewel, mana: t.mana, view: viewId }, people: { playerTribe: tribe },
@@ -71,12 +73,28 @@ export function screenFromState(s: GameState, index: number, over: Partial<Provi
 
 /** Только окно карты (земля, постройки, люди) с полосами — без курсора. */
 export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen, params: Pick<Params, 'MANA_GRADIENT'>): void {
+  if (s.viewId === VIEW_MAP) { // вид 2: cRadarVO вместо карты и боковой панели (FUN_081d8ed0)
+    const map = sceneMap(res, s.province);
+    paintRadar(f, res, { map, terrain: radarImage(map), province: s.province, vis: screenVisibility(res, s),
+      playerTribe: s.fog?.playerTribe ?? s.people?.playerTribe ?? 0, tribes: s.fog?.tribes ?? [] });
+    paintTopBar(f, res, s.top, params);
+    paintBottomBar(f, res);
+    return;
+  }
   const win = mapWindow(s.panel);
   paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s) });
   if (s.panel) paintSidePanel(f, res);
   paintCorners(f, res);
   paintTopBar(f, res, s.top, params);
   paintBottomBar(f, res);
+}
+
+const radarCache = new WeakMap<ProvinceMap, RadarImage>();
+/** Земля радара строится один раз при входе (FUN_08124a80 → FUN_08125e80); ГСЧ-сдвиг — с зерна (❓ rngDither). */
+function radarImage(map: ProvinceMap): RadarImage {
+  let r = radarCache.get(map);
+  if (!r) { r = radarTerrain(map, rngDither()); radarCache.set(map, r); }
+  return r;
 }
 
 const visCache = new WeakMap<object, { ctx: FogContext; vis: Visibility }>();
