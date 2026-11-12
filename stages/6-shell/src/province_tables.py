@@ -164,11 +164,24 @@ def castes(elf, ptr, val, rec):
     return out
 
 
+MAN_RECT_TABLE = 0x85a2000  # cMan.c статическая инициализация: {x, y, w, h} по касте (FUN_080991d0 — рамка человека)
+
+
+def man_rects(val):
+    out = []
+    for c in range(CASTES):
+        a = MAN_RECT_TABLE + c * 0x10
+        r = [val.get(a + 4 * k) for k in range(4)]
+        out.append(None if any(v is None for v in r) else r)
+    return out
+
+
 def main():
     elf = Elf(BINARY)
     text, ptr, val, bmp, rec, dims = load_decomp()
     b = buildings(elf, text, val, bmp, dims)
     c = castes(elf, ptr, val, rec)
+    mr = man_rects(val)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     head = ('// СГЕНЕРИРОВАНО stages/6-shell/src/province_tables.py из кода оригинала (декомпилят этапа 1 + .data theocracy.real).\n'
             '// Не править руками. Что откуда — в docstring скрипта.\n\n')
@@ -181,7 +194,9 @@ def main():
             '/** По типу постройки (BUILDING_TYPES). */\n'
             f'export const BUILDING_GFX: BuildingGfx[] = {json.dumps(b, ensure_ascii=False)};\n\n'
             '/** По касте (CASTES): варианты (cMan+0xb1) → действие (cMan+0x11c) → .spn; .idx — то же имя. null — касты нет. */\n'
-            f'export const CASTE_ANIMS: (Record<number, string>[] | null)[] = {json.dumps(c, ensure_ascii=False)};\n')
+            f'export const CASTE_ANIMS: (Record<number, string>[] | null)[] = {json.dumps(c, ensure_ascii=False)};\n\n'
+            '/** Рамка человека по касте {x, y, w, h} (0x85a2000 + каста·0x10; FUN_080991d0: left = центр.x − w/2 + x, top = центр.y − h + y; −3/+3 — у FUN_080992d0 дальнего вида). */\n'
+            f'export const MAN_RECTS: (number[] | null)[] = {json.dumps(mr)};\n')
     OUT.write_text(head + body)
     print(f'{OUT}: построек {len(b)}, каст {sum(1 for x in c if x)}')
 

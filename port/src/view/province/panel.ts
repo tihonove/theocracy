@@ -62,11 +62,10 @@ export function panelFiles(): string[] {
   return [SCREEN_PALETTE, TOP_BAR, BOTTOM_BAR, FONT_SMALL, JUG_BG, ...JUG_SPRITES, ...TOP_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...CORNERS.map(c => c.img)];
 }
 
-/** Уровень кувшина 0…11: FUN_0815a0a0 = round((1 − G/(G + мана))·11), G = MANA_GRADIENT (x87: к ближайшему чётному). */
+/** Уровень кувшина 0…11: FUN_0815a0a0 = (1 − G/(G + мана))·11, G = MANA_GRADIENT; приведение к целому — отбрасыванием
+ *  дробной части (gcc 2.95: fistp при режиме округления «к нулю») ✅ кадр province-s6-year (с округлением — на 1 выше). */
 export function jugLevel(mana: number, gradient: number): number {
-  const v = (1 - gradient / (gradient + mana)) * JUG_LEVELS;
-  const r = Math.round(v);
-  return Math.abs(v - Math.trunc(v)) === 0.5 ? 2 * Math.round(v / 2) : r; // число: половина — к чётному (FPU)
+  return Math.trunc((1 - gradient / (gradient + mana)) * JUG_LEVELS);
 }
 
 export interface TopBarData {
@@ -97,7 +96,7 @@ export function paintTopBar(f: Frame, res: Resources, d: TopBarData, params: Pic
   }
   const font = res.font(FONT_SMALL);
   const date = formatDay(d.day);
-  putText(f, font, date, DATE_BOX.x + ((DATE_BOX.w - (textLength(font, date) + 2)) >> 1) + 1, DATE_BOX.y);
+  putText(f, font, date, DATE_BOX.x + ((DATE_BOX.w - (textLength(font, date) + 2)) >> 1) + 1, DATE_BOX.y); // число: cTextBox::vslot1 — ((w − (ширина + 2)) >> 1) + 1
   putText(f, font, String(d.jewel), JEWEL_AT.x, JEWEL_AT.y);
   const bg = res.image(JUG_BG);
   for (let s = 0; s < JUG_SPRITES.length; s++) {

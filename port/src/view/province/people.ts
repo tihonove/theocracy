@@ -21,7 +21,7 @@
 // снаружи (по умолчанию 0, ❓ assumptions.md); тесты кадров ищут шаг каждого человека перебором (Д-39).
 
 import { menOf, type Man, type Province } from '../../core/index.ts';
-import { blit, type Frame } from '../frame.ts';
+import { blit, intersect, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { cellCenter, FAR, MAN_H, MAN_W, walkCells, type Pt, type Rect } from './geometry.ts';
 import { CASTE_ANIMS } from './tables.gen.ts';
@@ -93,6 +93,8 @@ export interface PeopleOptions {
   selected?: ReadonlySet<number>;
   /** Племя игрока (выделение рисуется только у своих, cMan::Paint). */
   playerTribe?: number;
+  /** Рисовать только внутри этого прямоугольника (обход — по окну): для быстрой перерисовки части кадра. */
+  clip?: Rect;
 }
 
 /** Нарисовать одного человека: центр клетки на экране — `c` (cMan::Paint 0x8099c00). */
@@ -118,9 +120,10 @@ export function paintMan(f: Frame, res: Resources, m: Man, c: Pt, win: Rect, o: 
 /** FUN_08148720: обход матрицы людей окна и cMan::Paint каждого. */
 export function paintPeople(f: Frame, res: Resources, p: Province, view: Pt, win: Rect, o: PeopleOptions = {}): void {
   const mm = manMatrix(menOnMap(p));
+  const clip = o.clip ? intersect(win, o.clip) : win;
   walkCells(view, win, MAN_W, MAN_H, (x, y, sx, sy) => {
     const m = mm.get(key(x, y));
-    if (m) paintMan(f, res, m, { x: sx + (MAN_W >> 1), y: sy + (MAN_H >> 1) }, win, o);
+    if (m) paintMan(f, res, m, { x: sx + (MAN_W >> 1), y: sy + (MAN_H >> 1) }, clip, o);
   }, EXTRA_ROWS * MAN_H);
 }
 

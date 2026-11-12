@@ -70,7 +70,7 @@ export function buildingFile(b: Building, far = false): string | null {
   const g = gfxOf(b.type);
   if (!g) return null;
   const set = b.type === BOSS_TYPE && b.upgraded ? g.sets[1] ?? g.sets[0] : g.sets[0];
-  return set[b.stage * 2 + (far ? 1 : 0)] ?? null;
+  return set[b.stage * 2 + (far ? 1 : 0)] ?? null; // число: набор +0x6c — по 2 картинки на стадию (ближний, дальний)
 }
 
 export function buildingFiles(bs: readonly Building[]): string[] {
