@@ -21,9 +21,10 @@ python3 -I stages/14-panels/src/frames_realm.py shoot realm-s3-built realm-s6-ye
 | dip-s3-built (oracle/s3-built) | realm, dip, dip-sel, dip-sure, dip-sure-no, dip-jewel, dip-jewel-3, dip-jewel-cancel, dip-unsel, dip-closed | 100 %; dip-jewel-3 — маска поля суммы 44×20 (эталон: 81 за три клика — разгон за время удержания, cViewedSlider::Process на каждое событие ввода) |
 | dipwar-s3-built (save02.tsg — война с Axocopan) | dip-answer, dip-war, dip-peace, dip-war-reopen — вид на сохранении эталона | 100 % (второе состояние Diplomacy: «Wary», Request Peace, JewelBox мира, ответ cDipTextBox с переносом строк) |
 
-Не сверяются (не этот кусок или от времени): Province Info (`info`, `info-limit`, `info-after-limit`, `key-i-info` —
-построитель куска А, его сверка — `tests/panels-frames.test.ts`; окно Storage поверх Info — 100 % в `realm-panels-lab`/view-тестах
-не проверялось отдельно ❓), окно выхода (`quit*`, `key-escape`) и список Save (`key-f5`) — кусок В / этап 6; `run-*`,
+`info-limit` — окно Storage поверх Province Info: 100 % окна (маска — 1 прозрачный пиксель pricea.raw, под ним Info куска А).
+
+Не сверяются (не этот кусок или от времени): Province Info (`info`, `info-after-limit`, `key-i-info` —
+построитель куска А, его сверка — `tests/panels-frames.test.ts`), окно выхода (`quit*`, `key-escape`) и список Save (`key-f5`) — кусок В / этап 6; `run-*`,
 `after-*` — время шло по настоящим секундам (это проверка запирания, ниже).
 
 **Время после окон** (тест «время после окон»): `dip-s3-built` — за 2 с хода дата меняется (49 пикс.), после закрытия
@@ -34,6 +35,6 @@ oracle/s3-built и s6-year — окно 100 % против кадров этал
 
 ## Торговля
 `dipwar-s3-built`: консолью Realm `tribe 5` игрок — Teotitlan (отряд на карте (240, 112) — его), два левых клика по отряду
-→ **Transportation Panel** (режим Tharm0 — лам нет): кадры `unit-click2`, `unit-click3`. Сверка — `tests/realm-trade.test.ts`
-(см. отчёт куска торговли). Tharm1/Tharm2 (ламы, торговля с провинцией) — кадров нет (нужен отряд с ламами; рецепт —
+→ **Transportation Panel** (режим Tharm0 — лам нет): кадры `unit-click2`, `unit-click3` — окно 656×509 в (72, 46) **100 %**
+без масок (`tests/realm-trade.test.ts`, состояние — save02.tsg того же прогона, отряд 0). Tharm1/Tharm2 (ламы, торговля с провинцией) — кадров нет (нужен отряд с ламами; рецепт —
 `src/notes/realm-trade.md`).
