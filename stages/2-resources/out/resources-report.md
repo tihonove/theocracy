@@ -6,18 +6,18 @@
 Пометки: ✅ — открыт в эталоне (`0-oracle/out/prophecy-files.txt`, короткий сценарий: меню → Prophecy → провинция → лесопилка → Realm → сохранение — это **нижняя граница**); 📖 — по коду/данным (статический разбор `theocracy.real`/`libmvos.so` и данных загрузчиками `out/loaders`); ❓ — предположение / ссылок не найдено.
 
 Входы: `0-oracle/out/prophecy-files.txt`, бинарники и данные игры (выход этапа 0), загрузчики `out/loaders`. Имена функций в причинах — из чернового `1-code-map/out/names.tsv` (**черновой вход этапа 1**, только подписи; на статусы не влияют).
-Уровень 2: `out/level2.json` ещё нет — колонка «—» (подхватится при повторном запуске). Уровень 4: `out/marks.json` нет — колонка «—».
+Уровень 2: `out/level2.json` — 797 файлов (колонка «ур2»: совпало / РАСХОЖДЕНИЕ / не сверялся / не применимо — для «не используется»; сводка — раздел «Уровень 2»). Уровень 4: `out/marks.json` нет — колонка «—».
 Уровень 1: прогон загрузчика из реестра по каждому файлу.
 
 ## Итог
 
 | набор | файлов | используется | частично | не используется | открыт в эталоне ✅ | используется только по коду/данным 📖 | ур.1 ok | ур.1 не ok |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `data/` + mvos.cfg | 7194 | 2334 | 21 | 4839 | 580 | 1781 | 7194 | 0 |
+| `data/` + mvos.cfg | 7194 | 2335 | 21 | 4838 | 580 | 1782 | 7194 | 0 |
 | `Addon/data` (CD) | 695 | 0 | 0 | 695 | 0 | 0 | 695 | 0 |
-| всего | 7889 | 2334 | 21 | 5534 | 580 | 1781 | 7889 | 0 |
+| всего | 7889 | 2335 | 21 | 5533 | 580 | 1782 | 7889 | 0 |
 
-Нужных Prophecy файлов (используется + частично): **2355**; из них с проблемой уровня 1/2/4: **0**.
+Нужных Prophecy файлов (используется + частично): **2356**; из них с проблемой уровня 1/2/4: **0**.
 
 ## По форматам (реестр загрузчиков)
 
@@ -33,7 +33,7 @@
 | `mapanim` | 37 | 2 | 9 | 26 | 1 | 10 | 37 | 0 |
 | `menucfg` | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 0 |
 | `mft` | 11 | 7 | 0 | 4 | 5 | 2 | 11 | 0 |
-| `mhwanh` | 1465 | 1124 | 0 | 341 | 244 | 880 | 1465 | 0 |
+| `mhwanh` | 1465 | 1125 | 0 | 340 | 244 | 881 | 1465 | 0 |
 | `numtable` | 57 | 8 | 0 | 49 | 0 | 8 | 57 | 0 |
 | `pathlist` | 2 | 2 | 0 | 0 | 2 | 0 | 2 | 0 |
 | `rolldemo` | 2 | 1 | 0 | 1 | 1 | 0 | 2 | 0 |
@@ -117,7 +117,7 @@
 | `data/pointer` | 13 | 8 | 0 | 5 | 8 | 0 | 13 | 0 | oracle 8, no-refs 5 |
 | `data/provinfo` | 23 | 23 | 0 | 0 | 16 | 7 | 23 | 0 | oracle 16, ref-bin 7 |
 | `data/provinfo/bldicons` | 43 | 43 | 0 | 0 | 9 | 34 | 43 | 0 | ref-bin 34, oracle 9 |
-| `data/radar` | 2 | 1 | 0 | 1 | 0 | 1 | 2 | 0 | no-refs 1, ref-bin 1 |
+| `data/radar` | 2 | 2 | 0 | 0 | 0 | 2 | 2 | 0 | ref-bin 2 |
 | `data/rd` | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 0 | oracle 1 |
 | `data/realm` | 25 | 24 | 0 | 1 | 14 | 10 | 25 | 0 | oracle 14, ref-bin 10, no-refs 1 |
 | `data/realm/4gombos` | 9 | 9 | 0 | 0 | 0 | 9 | 9 | 0 | ref-bin 9 |
@@ -164,7 +164,7 @@
 1. **oracle** (574) — ✅ путь есть в `prophecy-files.txt` → «используется». Исключение — правило anim-drop.
 2. **anim-drop** (6) — ✅📖 спрайт `data/mapanim/X.spn` открывается загрузчиком `.anim`, но имя X есть в таблице исключений 0x84c9480 (cshalasz1, cshalasz2, halasz1, halasz2, halasz3, halasz4, malom, mos1, mos2, nyuz1): код 0x814e58f, 0x814e595 сравнивает имя (strcmp) и вызывает виртуальный деструктор — объект на карту не попадает. Если на файл есть и другая ссылка (как у mos1/mos2 — строки в коде), он «используется». → «не используется», хотя открыт.
 3. **Категории по пути** — «не используется»: **chronicles** (464) `data/scenario/` (cScenario_N, cMission_S*, cMissionHandler_S* — черновой вход этапа 1); **tutorial** (92) `data/tutorial/` (iScenario «Playing Tutorial»); **multiplayer** (147) `data/map/netgame/`, `data/svrgfx/` (cVOSetMultiGame, cMapSelector, cNet*; функции с этими строками ссылаются только на такие же файлы); **help** (3578) `data/help/` — справка главного меню (строки `data/help/config/` 0x8337b2d, `data/help/config/pmenu.cfg` 0x8337bcd; из партии не вызывается ❓); **credits** (9) `data/credits/` — титры; **language** (286) — каталоги/файлы french, german, italian, magyar, spanish (язык из `mvos.cfg`: english); **windows** (1) `theocracy.ico`; **addon** (695) — весь `Addon/data` (см. раздел Addon).
-4. **ref-bin** (1706) — 📖 полный путь файла есть строкой в `.rodata` theocracy.real и на неё ссылается код (4-байтовый адрес строки в `.text`: push/mov $imm) или таблица указателей в `.data`; либо строка в libmvos.so. Ссылка **не засчитывается**, если функция (начало — пролог `55 89 e5`) ссылается только на файлы категорий из п.3 и не исполнялась в эталоне. «Исполнялась в эталоне» — функция ссылается и на открытые в эталоне файлы.
+4. **ref-bin** (1707) — 📖 полный путь файла есть строкой в `.rodata` theocracy.real и на неё ссылается код (4-байтовый адрес строки в `.text`: push/mov $imm) или таблица указателей в `.data`; либо строка в libmvos.so. Ссылка **не засчитывается**, если функция (начало — пролог `55 89 e5`) ссылается только на файлы категорий из п.3 и не исполнялась в эталоне. «Исполнялась в эталоне» — функция ссылается и на открытые в эталоне файлы.
 5. **ref-tmpl** (9) — 📖 путь собирается по шаблону-строке:
    - `data/descr/tribe/tribe%d.dsc` (0x82eac88; код 0x805062c) — засчитывается: описание племени по номеру племени (sprintf, номер — байт объекта племени)
    - `data/descr/forms/tribe%d.dsc` (0x82ff34d; код 0x80611b7) — засчитывается: строи племени в бою (конструктор списка боя, номер племени)
@@ -178,7 +178,7 @@
    - каталог (`data/campaign`, `data/scenario/scn1`, `data/scenario/scn2`, `data/scenario/scn3`, `data/scenario/scn4`, `data/scenario/scn5`, `data/scenario/scn6`, `data/scenario/scn7`, `data/scenario/scn8`) + `/map/realm/mapNN.map` (44 строки с 0x8395382) — карты провинций.
 6. **ref-data** (66) — 📖 путь из данных, которые сами используются: записи-имена файлов (`flags&1`) в `data/locale/english.sdb`, если ключ записи есть строкой в theocracy.real (иначе ❓, не засчитывается); пути спрайтов в `.anim`; `.anim` рядом с используемой `.map` (загрузчик .anim 0x814e3d0 вызывается из загрузчика провинции).
 7. **ref-ignored** (21) — ссылки есть, но ни одна не засчитана (шаблон консольной команды, ключ .sdb не в коде, источник сам не используется) → «не используется».
-8. **no-refs** (235) — ❓ ссылок не найдено → «не используется». Это файлы, на которые нет пути ни строкой, ни шаблоном, ни из данных; вероятно — остатки разработки, но путь может собираться в коде по частям, которые мы не нашли.
+8. **no-refs** (234) — ❓ ссылок не найдено → «не используется». Это файлы, на которые нет пути ни строкой, ни шаблоном, ни из данных; вероятно — остатки разработки, но путь может собираться в коде по частям, которые мы не нашли.
 
 Статус «частично» (поверх «используется»):
 - `data/mananim/*.spn` — кадры по `.idx` с тем же именем: спрайт = 8 направлений × n/8 кадров, `.idx` перечисляет номера кадров внутри направления (раскладка по данным: у 158 спрайтов совпадает ровно ❓ — чтение направлений в коде не разбиралось). Использовано меньше n → «частично».
@@ -210,36 +210,66 @@
 - `data/mananim/starpriest_cast.spn` — кадров 200 из 664: по data/mananim/starpriest_cast.idx номера {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24} из 0..82 в каждом из 8 направлений (раскладка ❓ по данным)
 - `data/mananim/vampire_stand.spn` — кадров 160 из 168: по data/mananim/vampire_stand.idx номера {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19} из 0..20 в каждом из 8 направлений (раскладка ❓ по данным)
 
+## Уровень 2
+
+Колонка «ур2»: «совпало (способ)» — файл сверен с родной загрузкой побайтно (`out/level2.json`, кусок B); «не сверялся» — нужен Prophecy, но в сверку не попал; «не применимо» — файл не используется.
+
+| формат | нужных Prophecy | сверено, совпало | расхождение | не сверялся | сверено среди «не используется» |
+|---|---:|---:|---:|---:|---:|
+| `dsc-forms` | 8 | 8 | 0 | 0 | 0 |
+| `dsc-tribe` | 8 | 7 | 0 | 1 | 0 |
+| `green` | 0 | 0 | 0 | 0 | 0 |
+| `ico` | 0 | 0 | 0 | 0 | 0 |
+| `idx` | 169 | 169 | 0 | 0 | 0 |
+| `ini` | 2 | 2 | 0 | 0 | 0 |
+| `map` | 44 | 44 | 0 | 0 | 0 |
+| `mapanim` | 11 | 11 | 0 | 0 | 26 |
+| `menucfg` | 1 | 1 | 0 | 0 | 0 |
+| `mft` | 7 | 7 | 0 | 0 | 2 |
+| `mhwanh` | 1125 | 244 | 0 | 881 | 0 |
+| `numtable` | 8 | 6 | 0 | 2 | 49 |
+| `pathlist` | 2 | 2 | 0 | 0 | 0 |
+| `rolldemo` | 1 | 1 | 0 | 0 | 0 |
+| `savestate` | 1 | 1 | 0 | 0 | 8 |
+| `sdb` | 1 | 1 | 0 | 0 | 5 |
+| `sprite` | 770 | 128 | 0 | 642 | 39 |
+| `tdanim` | 4 | 4 | 0 | 0 | 0 |
+| `text` | 54 | 1 | 0 | 53 | 0 |
+| `wav` | 140 | 31 | 0 | 109 | 0 |
+
+Как сверял кусок B (из `level2.json`):
+
+| формат | способ | родная функция | файлов | совпало |
+|---|---|---|---:|---:|
+| text | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 186 | 186 |
+| dsc-forms (контейнер) | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 8 | 8 |
+| numtable (контейнер) | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 55 | 55 |
+| mhwanh | харнесс | cData_Bitmap::Load (libmvos 0x4d070) через Lock→_Validate | 244 | 244 |
+| sprite | харнесс | cData_AnimBitmap::Load (libmvos 0x4e280) через Lock→_Validate | 167 | 167 |
+| mft | харнесс | cData_Font::Load (libmvos 0x57640) через Lock→_Validate | 9 | 9 |
+| wav | харнесс | cData_Sample::Load → sWave::MakeSample (libmvos 0x506d0, 0x905a0) через Lock→_Validate | 31 | 31 |
+| sdb | харнесс | cLocaleDataBase::Load / Read (libmvos 0x5f720 / 0x5f8b0) | 6 | 6 |
+| ini | харнесс | cEnvSystem::ProcIniFile (libmvos 0x52dd0) → дерево cEnvClass/cEnvVar | 2 | 2 |
+| idx | харнесс | theocracy.real 0x814ba70 (ReadLine + sscanf «%d», «%d %d %d») | 169 | 169 |
+| tdanim | харнесс | theocracy.real 0x80788d0 (tablejo2..5, sscanf «%d [ %d - %d ]») | 4 | 4 |
+| dsc-tribe | харнесс+трасса | theocracy.real 0x8050610 (ReadLine + sscanf «-%d»; объект — заглушка) | 7 | 7 |
+| menucfg | харнесс | theocracy.real 0x812e750 (поиск кнопки: strtok + strtol) | 1 | 1 |
+| rolldemo | харнесс+трасса | theocracy.real cRDFrameCounter 0x8063600 (глобальный конструктор до main, разбор у 0x80637a8; strtok + strtol) | 1 | 1 |
+| mapanim | харнесс | theocracy.real 0x814e3d0 → cMapAnim 0x814d2d0 (cFile::Read) | 37 | 37 |
+| map | харнесс | theocracy.real cMap::SetupMap 0x8077ad0 (сетка клеток) | 44 | 44 |
+| savestate | харнесс+трасса + живая игра (трасса) | theocracy.real LoadGame 0x81a07f0 (заголовок 0x48 байт, «theosg42»); theocracy.real LoadGame 0x81a07f0 → загрузка мира | 10 | 10 |
+| pathlist | живая игра (трасса) | cTextFile::OpenR/ReadLine в живой игре (кто читает — ❓, вызывается из обучения Prophecy) | 2 | 2 |
+
+«Не сверялся» — это в основном файлы, используемые только по коду (📖): в эталоне их не открывали, а харнесс сверял файлы из `prophecy-files.txt`. Сверенные «не используется» — файлы, которые B проверил шире набора Prophecy.
+
 ## Addon
 
 `Addon/data` на CD — 695 файлов. **Код его не читает** 📖: строки «addon» (без учёта регистра) нет ни в theocracy.real, ни в libmvos.so; путь к CD движок берёт из `mvos.cfg` (`cdrom_mountpoint`, по умолчанию `/mnt/cdrom`, строка в libmvos.so 0xada88), а с CD открываются только `cd.key` и `%s/movie/%s` (ролики). В эталоне ни одного пути `/mnt/cdrom/Addon` не открыто ✅. Статус всех файлов — «не используется» (правило addon). Уровень 1 для них прогоняется загрузчиком того же формата, что у `data/…`.
 
 ## Сомнительные случаи ❓
 
-Всего 239 файлов с ❓ (фильтр по колонке «источник» в TSV). По группам:
+Всего 238 файлов с ❓ (фильтр по колонке «источник» в TSV); из них 234 без ссылок — отдельный раздел ниже. Остальные по группам:
 
-- **no-refs · data/8** — 28: agyus.sp0, apointer.sp1, banyasz.sp0, dardas.sp0, epito.sp0, farmer.sp0, favago.sp0, fonok1.sp0, go.raw, ijasz.sp0, kardos.sp0, kem.sp0, …. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/8/anim** — 1: Green. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных (имя «green» есть в строках бинарника без каталога)
-- **no-refs · data/anim** — 1: Green. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных (имя «green» есть в строках бинарника без каталога)
-- **no-refs · data/bldanims** — 6: 09.sp0, 10.sp0, 26.sp0, 38.sp0, 47.sp0, 59.sp0. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/bldanims/spn** — 53: as1.spn, as2.spn, bossup-c.spn, bossup-d.spn, chick2.spn, ciz.spn, csak33.spn, csisz1.spn, csisz2.spn, csisz22.spn, drunk1.spn, drunk2.spn, …. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/builds** — 78: 1bbar1.spn, 1bfav-c.spn, 1flu-a.spn, 1flu-c.spn, 1flu-cc.spn, 2flu-a.spn, 2flu-c.spn, 2flu-cc.spn, 2tica-a.spn, 2tica-b.spn, 2tica-c.spn, 2tica-d.spn, …. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/fonts** — 1: big_1pix.mft. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/mananim** — 30: bigvampire_cast1.idx, bigvampire_cast2.idx, bigvampire_cast3.idx, chpriest_cast1.idx, chpriest_cast2.idx, chpriest_cast3.idx, moonpriest_cast1.idx, moonpriest_cast2.idx, moonpriest_cast3.idx, naturepriest_cast1.idx, naturepriest_cast2.idx, naturepriest_cast3.idx, …. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/menu** — 2: demo1.raw, demo2.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/mission** — 5: s2.raw, s2b.raw, s3.raw, s3b.raw, sp1.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/mission/button** — 6: ok.raw, okb.raw, pa.raw, pab.raw, re.raw, reb.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/mission/text** — 1: go_aztec.txt. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/panel** — 2: gombbe.raw, gombki.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/panel/bldstat** — 2: 1bbar-c1.raw, vampkis.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/panel/question** — 1: alap.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/pointer** — 5: info.spn, lama.spn, lens_add.spn, sima.spn, storage.spn. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/radar** — 1: back800.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/realm** — 1: nepeseg.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/realm/caravanbabu** — 1: nepeseg.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/realm/lenyilo** — 1: le3b.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/req** — 7: fi.raw, keret.raw, kitakaro.raw, l.raw, lo.raw, nkeret.raw, s.raw. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
-- **no-refs · data/teamh** — 2: thfont.mft, thfont.pal. ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных
 - **ref-ignored · data/campaign/realm** — 1: provtribe.txt. ссылки есть, но не из Prophecy: шаблон «%s/realm/provtribe.txt» (строка 0x8395c1c, код 0x81faeb0): при старте Prophecy не открывается (мир берётся из init.dat); рядом «Not enought tribes in %s» — похоже на генерацию/пров
 - **ref-ignored · data/mission/text** — 1: misi000e.txt. ссылки есть, но не из Prophecy: запись «mission00_text_e0» в data/locale/english.sdb, но ключа в коде нет ❓
 - **ref-tmpl · data/descr/forms** — 1: tribe0.dsc. шаблон «data/descr/forms/tribe%d.dsc» (строка 0x82ff34d, код 0x80610e0): строи племени в бою (конструктор списка боя, номер племени) ❓ (в эталоне открыты tribe1–7, племя 0 — возможно, «ничьё»)
@@ -250,7 +280,57 @@
 - `data/rd/rd.txt` открыт в эталоне при старте (подписи демо-ролика меню, cRDFrameCounter) — по правилу oracle «используется», хотя к партии отношения не имеет ❓.
 - `data/campaign/realm/provtribe.txt` — шаблон `%s/realm/provtribe.txt` есть, но при старте Prophecy файл не открыт (мир из `init.dat`) → «не используется» ❓.
 - `data/descr/tribe/tribe0.dsc`, `data/descr/forms/tribe0.dsc` — по шаблону `tribe%d` «используется», но в эталоне открыты только tribe1–7 ❓.
-- `data/8/*.sp0` (юниты старого формата), часть `data/builds/`, `data/bldanims/spn/`, `data/mananim/*_castN.idx` — ссылок нет (правило no-refs); у `*_castN.idx` есть общий `*_cast.idx`, который в коде есть.
+- `data/dumpmap/` — «используется» по строкам в коде (функция 0x8073ae0), но в эталоне она не исполнялась; возможно, отладочный вывод карты ❓.
+
+## Остаток без ссылок (no-refs) и проверка сборки путей
+
+Как проверено, что эти пути не собираются в коде из частей (📖, автоматически при каждом запуске):
+- полные пути ищутся в `.rodata` theocracy.real и libmvos.so не только как отдельные строки, но и как «хвосты» строк (код может ссылаться внутрь строки: так нашёлся `data/radar/back800.raw` внутри «Cdata/radar/back800.raw»);
+- строк-префиксов каталогов этих файлов (`data/8/`, `data/8/anim/`, `data/anim/`, `data/bldanims/`, `data/bldanims/spn/`, `data/builds/`, …) и обрывков пути в них без расширения: **0**;
+- строк-окончаний (без каталога, с расширением, в т. ч. с `%s`/`%d`), которыми мог бы кончаться путь хоть одного из этих файлов (`-c.spn`, `_cast%d.idx`, `%s.sp0` …): **0**;
+- шаблонов с `%s`/`%d` для путей: 10 — `%s/briefing%d.txt`, `%s/realm/provtribe.txt`, `%s/tutorial%d.txt`, `data/descr/forms/tribe%d.dsc`, `data/descr/tribe/tribe%d.dsc`, `data/locale/%s.sdb`, `data/mapanim/%s.spn`, `data/scenario/scn7/mancfg/unit%02d.man`, `scenario/briefing%d.mpg`, `tutorial/tutorial%d.mpg`; все разобраны в правиле ref-tmpl, ни один не даёт эти каталоги;
+- путей к этим файлам нет и в данных: расшифрованные тексты RSA4096 (справка, меню, .man, .dsc, tdanim), `.anim`, `init.dat`, имена-файлы в `.sdb` (проверено поиском на этапе разбора, ❓ кроме сжатых спрайтов);
+- у файлов из этих же каталогов, открытых в эталоне (`data/builds/boss-c.spn`, `s1falu-c.spn`, …), полный путь лежит в коде строкой целиком (правило ref-bin), т. е. игра пути построек/юнитов не собирает.
+
+Вывод: это файлы, на которые нет ссылок — по виду остатки разработки (старые/переименованные варианты). Статус «не используется ❓». По каталогам:
+
+- `data/8/` — 28: agyus.sp0, apointer.sp1, banyasz.sp0, dardas.sp0, epito.sp0, farmer.sp0, favago.sp0, fonok1.sp0, go.raw, ijasz.sp0, kardos.sp0, kem.sp0, kezmuv.sp0, kpap.sp0, …. спрайты юнитов SPR\0 с венгерскими именами (banyasz, epito, ijasz…) — прежний формат; в игре юниты — data/mananim/*.spn + .idx.
+- `data/8/anim/` — 1: Green.
+- `data/anim/` — 1: Green.
+- `data/bldanims/` — 6: 09.sp0, 10.sp0, 26.sp0, 38.sp0, 47.sp0, 59.sp0. .sp0 с номерами — без ссылок; используемые — строки в таблицах .data. У 6 есть в коде вариант того же корня имени (см. причину в TSV).
+- `data/bldanims/spn/` — 53: as1.spn, as2.spn, bossup-c.spn, bossup-d.spn, chick2.spn, ciz.spn, csak33.spn, csisz1.spn, csisz2.spn, csisz22.spn, drunk1.spn, drunk2.spn, fahordas.spn, fest2.spn, …. анимации построек без ссылок; используемые лежат строками в таблицах указателей .data. У 25 есть в коде вариант того же корня имени (см. причину в TSV).
+- `data/builds/` — 78: 1bbar1.spn, 1bfav-c.spn, 1flu-a.spn, 1flu-c.spn, 1flu-cc.spn, 2flu-a.spn, 2flu-c.spn, 2flu-cc.spn, 2tica-a.spn, 2tica-b.spn, 2tica-c.spn, 2tica-d.spn, 3tica-a.spn, 3tica-b.spn, …. старые/переименованные варианты построек: в коде есть 1gyar-*, 2tika/3tika, diszn-*, vampir-c, visko*-c, 1bbar-*, а файлы gyar-*, 2tica/3tica, diszno, vampir, vis05–10, vkor*, ranch-*, 1flu/2flu, ring, rstone-c, fanyuvo, favago без пары в коде. У 12 есть в коде вариант того же корня имени (см. причину в TSV).
+- `data/fonts/` — 1: big_1pix.mft. big_1pix.mft — шрифт без ссылок.
+- `data/mananim/` — 30: bigvampire_cast1.idx, bigvampire_cast2.idx, bigvampire_cast3.idx, chpriest_cast1.idx, chpriest_cast2.idx, chpriest_cast3.idx, moonpriest_cast1.idx, moonpriest_cast2.idx, moonpriest_cast3.idx, naturepriest_cast1.idx, naturepriest_cast2.idx, naturepriest_cast3.idx, slavefood_die.idx, slavefood_die.spn, …. *_castN.idx (N=1..3): в коде только общий *_cast.idx (тот же формат, «склейка» трёх вариантов); slavefood_* — нет ни одной строки. У 24 есть в коде вариант того же корня имени (см. причину в TSV).
+- `data/menu/` — 2: demo1.raw, demo2.raw. demo1/demo2 — фон демо, строк нет.
+- `data/mission/` — 5: s2.raw, s2b.raw, s3.raw, s3b.raw, sp1.raw. s2/s3/sp1 — нет строк (s1 используется). У 5 есть в коде вариант того же корня имени (см. причину в TSV).
+- `data/mission/button/` — 6: ok.raw, okb.raw, pa.raw, pab.raw, re.raw, reb.raw. кнопки миссий — ни одной строки с этим каталогом.
+- `data/mission/text/english/` — 1: go_aztec.txt.
+- `data/panel/` — 2: gombbe.raw, gombki.raw.
+- `data/panel/bldstat/bldicons/` — 2: 1bbar-c1.raw, vampkis.raw. У 1 есть в коде вариант того же корня имени (см. причину в TSV).
+- `data/panel/question/` — 1: alap.raw.
+- `data/pointer/` — 5: info.spn, lama.spn, lens_add.spn, sima.spn, storage.spn. указатели мыши без ссылок (используемые 8 открыты в эталоне).
+- `data/realm/` — 1: nepeseg.raw.
+- `data/realm/caravanbabu/` — 1: nepeseg.raw. У 1 есть в коде вариант того же корня имени (см. причину в TSV).
+- `data/realm/lenyilo/` — 1: le3b.raw.
+- `data/req/` — 7: fi.raw, keret.raw, kitakaro.raw, l.raw, lo.raw, nkeret.raw, s.raw. окна-запросы (req) — ни одной строки с этим каталогом.
+- `data/teamh/` — 2: thfont.mft, thfont.pal. thfont.mft/.pal — шрифт без ссылок.
+
+## Обратная проверка: путь в коде/данных есть, файла нет
+
+Путь формируется кодом или данными Prophecy, а файла в `data/` нет: **36**; ещё 331 — в коде/данных вне Prophecy (Chronicles, обучение, мультиплеер, ключ .sdb не в коде, отбрасываемые записи).
+
+| путь | откуда |
+|---|---|
+| `data/8/anim/intro.fli` | строка 0x833e515, код 0x8143360 |
+| `data/8/anim/epitesz.fli` | строка 0x833e52b, код 0x81433e0 |
+| `data/locale/help/english/tutorial1/help0.txt`, `data/locale/help/english/tutorial1/help1.txt`, `data/locale/help/english/tutorial1/help3.txt`, `data/locale/help/english/tutorial1/help2.txt` … (17) | список data/locale/help/english/tutorial1.txt |
+| `data/locale/help/english/tutorial2/help0.txt`, `data/locale/help/english/tutorial2/help1.txt`, `data/locale/help/english/tutorial2/help2.txt`, `data/locale/help/english/tutorial2/help3.txt` … (17) | список data/locale/help/english/tutorial2.txt |
+
+- `.fli` — ролики FLC (`PlayFLCFile` в libmvos), файлов на диске нет; по этапу 1 ❓ это интро/ролик стройки, без них игра идёт (в эталоне не открывались).
+- `data/locale/help/<язык>/tutorialN/helpK.txt` — пути из списков подсказок (сам список открыт в эталоне ✅); файлов нет ни в data/, ни в Addon. Попадают ли неудачные открытия в `prophecy-files.txt`, не проверял ❓. Бегущие подсказки в эталоне видны — их текст, видимо, берётся из .sdb ❓.
+
+Вне Prophecy (кратко): `data/scenario/scn1/map/realm/`, `data/scenario/scn2/map/realm/`, `data/scenario/scn8/map/realm/`, `data/scenario/scn6/map/realm/`, `data/scenario/scn4/map/realm/`, `data/scenario/scn5/map/realm/`, `data/scenario/scn3/map/realm/`, `data/scenario/scn7/map/realm/`, `data/tutorial/panel/english/`, `data/scenario/text/english/`.
 
 ## Как запустить
 

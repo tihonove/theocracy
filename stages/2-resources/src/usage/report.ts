@@ -20,6 +20,7 @@ import { cdDir, chrootDir, gameDir, prophecyFiles, requireGameDir } from '../../
 import { parseSdb, type Sdb } from '../../out/loaders/src/formats/sdb.ts';
 import { parseMapAnim, type MapAnim } from '../../out/loaders/src/formats/mapanim.ts';
 import { parseIdx } from '../../out/loaders/src/formats/idx.ts';
+import { parsePathList } from '../../out/loaders/src/formats/textdoc.ts';
 import { parseSprite } from '../../out/loaders/src/formats/sprite.ts';
 import { parseIni, iniGet } from '../../out/loaders/src/formats/ini.ts';
 
@@ -54,8 +55,8 @@ const isOpened = (p: string) => opened.has(p) || openedLc.has(lc(p));
 // ---------------------------------------------------------------- бинарники
 const theo: Elf = parseElf(new Uint8Array(readFileSync(join(GAME, 'theocracy.real'))));
 const mvos: Elf = parseElf(new Uint8Array(readFileSync(join(GAME, 'libmvos.so'))));
-const theoStr = sectionStrings(theo, '.rodata');
-const mvosStr = sectionStrings(mvos, '.rodata');
+const theoStr = sectionStrings(theo, '.rodata', 4, ['data/']);
+const mvosStr = sectionStrings(mvos, '.rodata', 4, ['data/']);
 const strAddr = new Map<string, number[]>();          // строка (lc) → адреса в .rodata theocracy.real
 for (const [a, s] of theoStr) { const k = lc(s); const l = strAddr.get(k); if (l) l.push(a); else strAddr.set(k, [a]); }
 const mvosAddr = new Map<string, number>();
@@ -220,7 +221,7 @@ function mananimPartial(p: string): Partial | null {
 // ---------------------------------------------------------------- классификация
 const status = new Map<string, Verdict>();
 const executed = (f: number) => [...(funcPaths.get(f) ?? [])].some(isOpened);
-const excludedCtx = (f: number) => !executed(f) && [...(funcPaths.get(f) ?? [])].every(p => category(p) !== null);
+const excludedCtx = (f: number) => !executed(f) && (funcPaths.get(f)?.size ?? 0) > 0 && [...funcPaths.get(f)!].every(p => category(p) !== null);
 const isUsed = (p: string) => { const s = status.get(p); return !!s && s.status !== 'не используется'; };
 
 interface Ref { counts: boolean; src: string; text: string }
@@ -247,6 +248,20 @@ function refs(p: string): Ref[] {
   return out.filter(r => !seen.has(r.text) && !!seen.add(r.text));
 }
 
+// Для файла без ссылок: есть ли в коде «вариант» из того же каталога (тот же корень имени без префикса s,
+// цифр и суффикса -x/-cc) — признак, что файл заменён другим (переименован/устарел).
+const stemOf = (b: string) => lc(b).replace(/\.[^.]+$/, '').replace(/^s(?=\d|[a-z]{3})/, '').replace(/[-_](a|b|c|d|cc|c\d)$/, '').replace(/\d+$/, '').replace(/^\d+/, '');
+const refStems = new Map<string, Set<string>>();
+for (const [, p] of pathStrAddrs) {
+  const d = p.slice(0, p.lastIndexOf('/')), st = stemOf(p.slice(p.lastIndexOf('/') + 1));
+  (refStems.get(d + '|' + st) ?? refStems.set(d + '|' + st, new Set()).get(d + '|' + st)!).add(p.slice(p.lastIndexOf('/') + 1));
+}
+function siblingHint(p: string): string {
+  const d = p.slice(0, p.lastIndexOf('/')), b = p.slice(p.lastIndexOf('/') + 1);
+  const xs = [...(refStems.get(d + '|' + stemOf(b)) ?? [])].sort();
+  return xs.length ? `; в коде есть вариант того же имени: ${xs.slice(0, 4).join(', ')}${xs.length > 4 ? ', …' : ''} — вероятно, файл заменён ❓` : '';
+}
+
 function classify(p: string): Verdict {
   const rs = refs(p);
   const counting = rs.filter(r => r.counts);
@@ -269,7 +284,8 @@ function classify(p: string): Verdict {
   const base = lc(p.split('/').pop()!);
   const stem = base.replace(/\.[^.]+$/, '');
   const hint = allStrLc.has(base) ? ` (имя «${base}» есть в строках бинарника без каталога)` : allStrLc.has(stem) && stem.length > 3 ? ` (строка «${stem}» есть в бинарнике — проверить)` : '';
-  return { rule: 'no-refs', status: 'не используется', src: '❓', reason: 'ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком или по шаблону), ни в разобранных данных' + hint };
+  const sib = siblingHint(p);
+  return { rule: 'no-refs', status: 'не используется', src: '❓', reason: 'ссылок не найдено: пути нет ни в строках theocracy.real/libmvos.so (целиком, хвостом строки или по шаблону), ни в разобранных данных' + hint + sib };
 }
 
 for (let pass = 0; pass < 6; pass++) {
@@ -302,6 +318,36 @@ for (const p of allFiles) {
     if (drop.length) v.status = 'частично';
   } else if (v.status === 'используется') {
     v.partial = '';
+  }
+}
+
+// ---------------------------------------------------------------- обратная проверка: путь есть, файла нет
+interface Missing { path: string; from: string; prophecy: boolean }
+const missing: Missing[] = [];
+{
+  const exists = (q: string) => byLc.has(lc(q));
+  const PATHRE = /^data\/[^\s%]+\.[a-z0-9]{2,4}$/i;
+  const cand = new Map<number, string>();
+  for (const [a, t] of theoStr) if (PATHRE.test(t) && !exists(t)) cand.set(a, t);
+  const cref = findU32(theo, '.text', new Set(cand.keys()));
+  const dref = findU32(theo, '.data', new Set(cand.keys()));
+  for (const [a, t] of [...cand].sort((x, y) => x[0] - y[0])) {
+    const fs = [...new Set((cref.get(a) ?? []).map(x => enclosing(starts, x)))];
+    const tb = dref.get(a) ?? [];
+    if (!fs.length && !tb.length) continue;
+    const ctxOk = category(t) === null && (tb.length > 0 || fs.some(f => !excludedCtx(f)));
+    missing.push({ path: t, prophecy: ctxOk, from: `строка ${hex(a)}` + (fs.length ? `, код ${fs.map(fname).join(', ')}` : '') + (tb.length ? `, таблица .data ${tb.map(hex).join(', ')}` : '') });
+  }
+  for (const [suf, a] of mapSuffixAddr) for (const d of MAP_DIRS) if (!exists(d + suf))
+    missing.push({ path: d + suf, prophecy: category(d + suf) === null, from: `строки «${d}» + «${suf}» (${hex(a)})` });
+  const sdb = sdbs.get(`data/locale/${LANGUAGE}.sdb`);
+  for (const e of sdb?.entries ?? []) if (e.isFileName && !exists(e.text.trim()))
+    missing.push({ path: e.text.trim(), prophecy: !!sdbKeyInCode.get(e.key) && category(e.text.trim()) === null, from: `запись «${e.key}» в data/locale/${LANGUAGE}.sdb${sdbKeyInCode.get(e.key) ? '' : ' (ключа в коде нет)'}` });
+  for (const [ap, a] of anims) for (const e of a.entries) if (!exists(e.path))
+    missing.push({ path: e.path, prophecy: isUsed(ap) && !animDrop.has(animName(e.path)), from: `запись ${ap}` });
+  for (const p of dataFiles.filter(q => /^data\/locale\/help\/[^/]+\/tutorial\d+\.txt$/i.test(q))) {
+    const pl = parsePathList(new Uint8Array(readFileSync(diskPath(p))));
+    for (const q of pl.paths) if (!exists(q)) missing.push({ path: q, prophecy: isUsed(p) && category(q) === null, from: `список ${p}` });
   }
 }
 
@@ -352,7 +398,25 @@ function loadMarks(file: string): Map<string, string> | null {
   }
   return m;
 }
-const level2 = loadMarks('level2.json');
+// level2.json (кусок B): { summary: [...], rows: [{ format, file, way, fn, ok, bytes, note }] }; file может
+// иметь пометку « (живая игра)». Несколько строк на файл — объединяем способы.
+function loadLevel2(): Map<string, { ok: boolean; ways: string[] }> | null {
+  const f = join(OUT, 'level2.json');
+  if (!existsSync(f)) return null;
+  const j = JSON.parse(readFileSync(f, 'utf8')) as { rows?: { file?: string; path?: string; ok?: boolean; way?: string }[] };
+  const m = new Map<string, { ok: boolean; ways: string[] }>();
+  for (const r of j.rows ?? []) {
+    const p = (r.file ?? r.path ?? '').replace(/\s+\(.*\)$/, '').trim();
+    if (!p) continue;
+    const e = m.get(p) ?? { ok: true, ways: [] };
+    e.ok = e.ok && r.ok === true;
+    if (r.way && !e.ways.includes(r.way)) e.ways.push(r.way);
+    m.set(p, e);
+  }
+  return m;
+}
+const level2 = loadLevel2();
+const level2Summary = existsSync(join(OUT, 'level2.json')) ? (JSON.parse(readFileSync(join(OUT, 'level2.json'), 'utf8')).summary ?? []) as { format: string; way: string; fn: string; files: number; matched: number }[] : [];
 const marks = loadMarks('marks.json');
 
 // ---------------------------------------------------------------- строки отчёта
@@ -361,7 +425,8 @@ const rows: Row[] = [];
 for (const p of allFiles) {
   const v = status.get(p)!;
   const l1 = level1(p);
-  const l2 = level2?.get(p) ?? '—';
+  const l2e = level2?.get(p);
+  const l2 = !level2 ? '—' : l2e ? (l2e.ok ? 'совпало' : 'РАСХОЖДЕНИЕ') + ` (${l2e.ways.join('; ')})` : v.status === 'не используется' ? 'не применимо' : 'не сверялся';
   const l4 = marks?.get(p) ?? '—';
   const base = p.split('/').pop()!;
   const ext = base.includes('.') ? base.slice(base.lastIndexOf('.')).toLowerCase() : '(нет)';
@@ -370,7 +435,7 @@ for (const p of allFiles) {
   else if (l1.status !== 'ok') total = `ПРОБЛЕМА: ур.1 ${l1.status}`;
   else if (/расхожд|mismatch|fail|ошиб/i.test(l2)) total = 'ПРОБЛЕМА: ур.2';
   else if (/подозр|suspic|bad/i.test(l4)) total = 'ПРОБЛЕМА: ур.4';
-  else total = 'ок: ур.1' + (l2 !== '—' ? ',2' : '') + ',3' + (l4 !== '—' ? ',4' : '');
+  else total = 'ок: ур.1' + (l2.startsWith('совпало') ? ',2' : '') + ',3' + (l4 !== '—' ? ',4' : '');
   rows.push({ path: p, ext, format: l1.format, size: statSync(diskPath(p)).size, l1: l1.status, l1note: l1.note, l2, l3: v.status, oracle: isOpened(p), src: v.src, rule: v.rule, reason: v.reason, partial: v.partial ?? '', l4, total });
 }
 
@@ -397,7 +462,7 @@ md.push('Построчно (каждый файл: путь, формат, ур
 md.push('Пометки: ✅ — открыт в эталоне (`0-oracle/out/prophecy-files.txt`, короткий сценарий: меню → Prophecy → провинция → лесопилка → Realm → сохранение — это **нижняя граница**); 📖 — по коду/данным (статический разбор `theocracy.real`/`libmvos.so` и данных загрузчиками `out/loaders`); ❓ — предположение / ссылок не найдено.', '');
 md.push('Входы: `0-oracle/out/prophecy-files.txt`, бинарники и данные игры (выход этапа 0), загрузчики `out/loaders`. ' +
   (namesDir ? 'Имена функций в причинах — из чернового `1-code-map/out/names.tsv` (**черновой вход этапа 1**, только подписи; на статусы не влияют).' : 'Имена функций этапа 1 не найдены — в причинах только адреса.'));
-md.push(`Уровень 2: ${level2 ? `\`out/level2.json\` — ${level2.size} записей` : '`out/level2.json` ещё нет — колонка «—» (подхватится при повторном запуске)'}. Уровень 4: ${marks ? `\`out/marks.json\` — ${marks.size} пометок` : '`out/marks.json` нет — колонка «—»'}.`);
+md.push(`Уровень 2: ${level2 ? `\`out/level2.json\` — ${level2.size} файлов (колонка «ур2»: совпало / РАСХОЖДЕНИЕ / не сверялся / не применимо — для «не используется»; сводка — раздел «Уровень 2»)` : '`out/level2.json` ещё нет — колонка «—» (подхватится при повторном запуске)'}. Уровень 4: ${marks ? `\`out/marks.json\` — ${marks.size} пометок` : '`out/marks.json` нет — колонка «—»'}.`);
 md.push(`Уровень 1: ${noLevel1 ? 'НЕ прогонялся (--no-level1)' : 'прогон загрузчика из реестра по каждому файлу'}.`, '');
 
 md.push('## Итог', '');
@@ -448,14 +513,28 @@ for (const r of rows.filter(r => r.l3 === 'частично')) md.push(`- \`${r.
 const odd = rows.filter(r => r.partial.includes('не сходится'));
 if (odd.length) { md.push('', 'Спрайты mananim, где раскладка по направлениям не сходится (покадрово ❓):'); for (const r of odd) md.push(`- \`${r.path}\` — ${r.partial}`); }
 
+md.push('', '## Уровень 2', '');
+if (!level2) md.push('`out/level2.json` нет.');
+else {
+  md.push('Колонка «ур2»: «совпало (способ)» — файл сверен с родной загрузкой побайтно (`out/level2.json`, кусок B); «не сверялся» — нужен Prophecy, но в сверку не попал; «не применимо» — файл не используется.', '');
+  md.push('| формат | нужных Prophecy | сверено, совпало | расхождение | не сверялся | сверено среди «не используется» |', '|---|---:|---:|---:|---:|---:|');
+  for (const [k, xs] of group(r => r.format)) {
+    const need = xs.filter(r => r.l3 !== 'не используется');
+    md.push(`| \`${k}\` | ${need.length} | ${count(need, r => r.l2.startsWith('совпало'))} | ${count(xs, r => r.l2.startsWith('РАСХОЖ'))} | ${count(need, r => r.l2 === 'не сверялся')} | ${count(xs, r => r.l3 === 'не используется' && r.l2.startsWith('совпало'))} |`);
+  }
+  md.push('', 'Как сверял кусок B (из `level2.json`):', '', '| формат | способ | родная функция | файлов | совпало |', '|---|---|---|---:|---:|');
+  for (const x of level2Summary) md.push(`| ${x.format} | ${x.way} | ${x.fn} | ${x.files} | ${x.matched} |`);
+  md.push('', '«Не сверялся» — это в основном файлы, используемые только по коду (📖): в эталоне их не открывали, а харнесс сверял файлы из `prophecy-files.txt`. Сверенные «не используется» — файлы, которые B проверил шире набора Prophecy.');
+}
+
 md.push('', '## Addon', '');
 const addonRows = rows.filter(isAddon);
 md.push(`\`Addon/data\` на CD — ${addonRows.length} файлов. **Код его не читает** 📖: строки «addon» (без учёта регистра) нет ни в theocracy.real, ни в libmvos.so; путь к CD движок берёт из \`mvos.cfg\` (\`cdrom_mountpoint\`, по умолчанию \`/mnt/cdrom\`, строка в libmvos.so ${mvosAddr.has('/mnt/cdrom') ? hex(mvosAddr.get('/mnt/cdrom')!) : '—'}), а с CD открываются только \`cd.key\` и \`%s/movie/%s\` (ролики). В эталоне ни одного пути \`/mnt/cdrom/Addon\` не открыто ✅. Статус всех файлов — «не используется» (правило addon). Уровень 1 для них прогоняется загрузчиком того же формата, что у \`data/…\`.`);
 
 md.push('', '## Сомнительные случаи ❓', '');
 const doubt = rows.filter(r => r.src.includes('❓'));
-md.push(`Всего ${doubt.length} файлов с ❓ (фильтр по колонке «источник» в TSV). По группам:`, '');
-for (const [k, xs] of group(r => `${r.rule} · ${dirKey(r)}`, doubt)) {
+md.push(`Всего ${doubt.length} файлов с ❓ (фильтр по колонке «источник» в TSV); из них ${count(doubt, r => r.rule === 'no-refs')} без ссылок — отдельный раздел ниже. Остальные по группам:`, '');
+for (const [k, xs] of group(r => `${r.rule} · ${dirKey(r)}`, doubt.filter(r => r.rule !== 'no-refs'))) {
   const names = xs.map(r => r.path.split('/').pop()).slice(0, 12).join(', ');
   md.push(`- **${k}** — ${xs.length}: ${names}${xs.length > 12 ? ', …' : ''}. ${xs[0].reason.slice(0, 220)}`);
 }
@@ -464,7 +543,58 @@ md.push('- `data/help/` целиком — «не используется»: с
 md.push('- `data/rd/rd.txt` открыт в эталоне при старте (подписи демо-ролика меню, cRDFrameCounter) — по правилу oracle «используется», хотя к партии отношения не имеет ❓.');
 md.push('- `data/campaign/realm/provtribe.txt` — шаблон `%s/realm/provtribe.txt` есть, но при старте Prophecy файл не открыт (мир из `init.dat`) → «не используется» ❓.');
 md.push('- `data/descr/tribe/tribe0.dsc`, `data/descr/forms/tribe0.dsc` — по шаблону `tribe%d` «используется», но в эталоне открыты только tribe1–7 ❓.');
-md.push('- `data/8/*.sp0` (юниты старого формата), часть `data/builds/`, `data/bldanims/spn/`, `data/mananim/*_castN.idx` — ссылок нет (правило no-refs); у `*_castN.idx` есть общий `*_cast.idx`, который в коде есть.');
+md.push('- `data/dumpmap/` — «используется» по строкам в коде (функция 0x8073ae0), но в эталоне она не исполнялась; возможно, отладочный вывод карты ❓.');
+
+// --- остаток без ссылок и проверка «путь собирается из частей»
+md.push('', '## Остаток без ссылок (no-refs) и проверка сборки путей', '');
+const noRefs = rows.filter(r => r.rule === 'no-refs');
+const nrDirs = [...new Set(noRefs.map(r => r.path.slice(0, r.path.lastIndexOf('/'))))].sort();
+const EXTS = /\.(spn|sp0|sp1|idx|raw|wav|mft|pal|txt|cfg|dsc|man|map|anim|fli|mpg)$/i;
+const dirFrag = [...allStrLc].filter(t => nrDirs.some(d => t === lc(d) || t === lc(d) + '/' || (t.includes(lc(d) + '/') && !EXTS.test(t)))).sort();
+const tailRe = (t: string) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%[0-9]*[sd]/g, '.*') + '$', 'i');
+const extFrag = [...allStrLc].filter(t => EXTS.test(t) && !t.startsWith('data/') && !t.includes(' ') && t.length < 60)
+  .filter(t => { const re = tailRe(t); return noRefs.some(r => re.test(r.path)); }).sort();
+const pctFrag = [...allStrLc].filter(t => /%[0-9]*[sdc]/.test(t) && (EXTS.test(t) || /(^|\/)data\//.test(t))).sort();
+md.push('Как проверено, что эти пути не собираются в коде из частей (📖, автоматически при каждом запуске):');
+md.push(`- полные пути ищутся в \`.rodata\` theocracy.real и libmvos.so не только как отдельные строки, но и как «хвосты» строк (код может ссылаться внутрь строки: так нашёлся \`data/radar/back800.raw\` внутри «Cdata/radar/back800.raw»);`);
+md.push(`- строк-префиксов каталогов этих файлов (\`${nrDirs.slice(0, 6).join('/`, `')}/\`, …) и обрывков пути в них без расширения: **${dirFrag.length}**${dirFrag.length ? ' — ' + dirFrag.slice(0, 8).map(t => '`' + t + '`').join(', ') : ''};`);
+md.push(`- строк-окончаний (без каталога, с расширением, в т. ч. с \`%s\`/\`%d\`), которыми мог бы кончаться путь хоть одного из этих файлов (\`-c.spn\`, \`_cast%d.idx\`, \`%s.sp0\` …): **${extFrag.length}**${extFrag.length ? ' — ' + extFrag.slice(0, 8).map(t => '`' + t + '`').join(', ') : ''};`);
+md.push(`- шаблонов с \`%s\`/\`%d\` для путей: ${pctFrag.length} — ${pctFrag.map(t => '`' + t + '`').join(', ')}; все разобраны в правиле ref-tmpl, ни один не даёт эти каталоги;`);
+md.push('- путей к этим файлам нет и в данных: расшифрованные тексты RSA4096 (справка, меню, .man, .dsc, tdanim), `.anim`, `init.dat`, имена-файлы в `.sdb` (проверено поиском на этапе разбора, ❓ кроме сжатых спрайтов);');
+md.push('- у файлов из этих же каталогов, открытых в эталоне (`data/builds/boss-c.spn`, `s1falu-c.spn`, …), полный путь лежит в коде строкой целиком (правило ref-bin), т. е. игра пути построек/юнитов не собирает.');
+md.push('', 'Вывод: это файлы, на которые нет ссылок — по виду остатки разработки (старые/переименованные варианты). Статус «не используется ❓». По каталогам:', '');
+const NR_NOTE: Record<string, string> = {
+  'data/builds': 'старые/переименованные варианты построек: в коде есть 1gyar-*, 2tika/3tika, diszn-*, vampir-c, visko*-c, 1bbar-*, а файлы gyar-*, 2tica/3tica, diszno, vampir, vis05–10, vkor*, ranch-*, 1flu/2flu, ring, rstone-c, fanyuvo, favago без пары в коде',
+  'data/bldanims/spn': 'анимации построек без ссылок; используемые лежат строками в таблицах указателей .data',
+  'data/bldanims': '.sp0 с номерами — без ссылок; используемые — строки в таблицах .data',
+  'data/8': 'спрайты юнитов SPR\\0 с венгерскими именами (banyasz, epito, ijasz…) — прежний формат; в игре юниты — data/mananim/*.spn + .idx',
+  'data/mananim': '*_castN.idx (N=1..3): в коде только общий *_cast.idx (тот же формат, «склейка» трёх вариантов); slavefood_* — нет ни одной строки',
+  'data/pointer': 'указатели мыши без ссылок (используемые 8 открыты в эталоне)',
+  'data/req': 'окна-запросы (req) — ни одной строки с этим каталогом',
+  'data/mission/button': 'кнопки миссий — ни одной строки с этим каталогом',
+  'data/mission': 's2/s3/sp1 — нет строк (s1 используется)',
+  'data/menu': 'demo1/demo2 — фон демо, строк нет',
+  'data/teamh': 'thfont.mft/.pal — шрифт без ссылок',
+  'data/fonts': 'big_1pix.mft — шрифт без ссылок',
+};
+for (const [d, xs] of group(r => r.path.slice(0, r.path.lastIndexOf('/')), noRefs)) {
+  const sib = count(xs, r => r.reason.includes('вариант того же имени'));
+  md.push(`- \`${d}/\` — ${xs.length}: ${xs.map(r => r.path.slice(d.length + 1)).slice(0, 14).join(', ')}${xs.length > 14 ? ', …' : ''}.${NR_NOTE[d] ? ' ' + NR_NOTE[d] + '.' : ''}${sib ? ` У ${sib} есть в коде вариант того же корня имени (см. причину в TSV).` : ''}`);
+}
+
+md.push('', '## Обратная проверка: путь в коде/данных есть, файла нет', '');
+const mP = missing.filter(m => m.prophecy), mO = missing.filter(m => !m.prophecy);
+const allFromList = mP.length > 0 && mP.every(m => m.from.startsWith('список data/locale/help/'));
+md.push(`Путь формируется кодом или данными Prophecy, а файла в \`data/\` нет: **${mP.length}**${allFromList ? ' (все — из списков подсказок `data/locale/help/<язык>/tutorialN.txt`: сам список открыт в эталоне ✅, а файлов, на которые он указывает, нет ни в data/, ни в Addon; в эталоне их открытий не видно — попадают ли неудачные открытия в prophecy-files.txt, не проверял ❓)' : ''}; ещё ${mO.length} — в коде/данных вне Prophecy (Chronicles, обучение, мультиплеер, ключ .sdb не в коде, отбрасываемые записи).`, '');
+if (mP.length) {
+  md.push('| путь | откуда |', '|---|---|');
+  const gm = new Map<string, Missing[]>();
+  for (const m of mP) { const k = m.path.replace(/\/[^/]*$/, '/') + '|' + m.from; (gm.get(k) ?? gm.set(k, []).get(k)!).push(m); }
+  for (const ms of [...gm.values()]) md.push(`| ${ms.slice(0, 4).map(m => '`' + m.path + '`').join(', ')}${ms.length > 4 ? ` … (${ms.length})` : ''} | ${ms[0].from} |`);
+}
+if (mP.some(m => /\.fli$/i.test(m.path))) md.push('', '- `.fli` — ролики FLC (`PlayFLCFile` в libmvos), файлов на диске нет; по этапу 1 ❓ это интро/ролик стройки, без них игра идёт (в эталоне не открывались).');
+if (mP.some(m => m.from.startsWith('список data/locale/help/'))) md.push('- `data/locale/help/<язык>/tutorialN/helpK.txt` — пути из списков подсказок (сам список открыт в эталоне ✅); файлов нет ни в data/, ни в Addon. Попадают ли неудачные открытия в `prophecy-files.txt`, не проверял ❓. Бегущие подсказки в эталоне видны — их текст, видимо, берётся из .sdb ❓.');
+if (mO.length) md.push('', 'Вне Prophecy (кратко): ' + [...new Set(mO.map(m => m.path.replace(/\/[^/]*$/, '/')))].slice(0, 15).map(d => '`' + d + '`').join(', ') + '.');
 
 md.push('', '## Как запустить', '');
 md.push('```', 'cd stages/2-resources/out/loaders && npm run report      # ≈ 10 с, с уровнем 1 по всем файлам', 'node ../../src/usage/report.ts --no-level1               # быстро, без уровня 1', 'npx vitest run tests/report.test.ts                      # проверка: у каждого файла есть строка и статус', '```');

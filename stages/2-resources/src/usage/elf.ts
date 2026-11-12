@@ -41,7 +41,9 @@ export function section(elf: Elf, name: string): Section {
 }
 
 /** Печатные строки (≥ minLen, оканчиваются \0) секции: адрес → текст. */
-export function sectionStrings(elf: Elf, name: string, minLen = 4): Map<number, string> {
+// `tails`: ещё и «хвосты» строки, начинающиеся с этих подстрок не в начале (код может ссылаться внутрь
+// строки: «Cdata/radar/back800.raw» — ссылка на «data/radar/back800.raw» с адреса +1).
+export function sectionStrings(elf: Elf, name: string, minLen = 4, tails: string[] = []): Map<number, string> {
   const s = section(elf, name);
   const out = new Map<number, string>();
   const b = elf.bytes;
@@ -49,8 +51,12 @@ export function sectionStrings(elf: Elf, name: string, minLen = 4): Map<number, 
   for (let i = s.offset; i < s.offset + s.size; i++) {
     const c = b[i];
     if ((c >= 0x20 && c <= 0x7e) || c === 0x09 || c === 0x0a) { if (start < 0) start = i; continue; }
-    if (c === 0 && start >= 0 && i - start >= minLen)
-      out.set(s.addr + (start - s.offset), Buffer.from(b.subarray(start, i)).toString('latin1'));
+    if (c === 0 && start >= 0 && i - start >= minLen) {
+      const t = Buffer.from(b.subarray(start, i)).toString('latin1');
+      out.set(s.addr + (start - s.offset), t);
+      for (const tail of tails) for (let k = t.indexOf(tail, 1); k > 0; k = t.indexOf(tail, k + 1))
+        out.set(s.addr + (start - s.offset) + k, t.slice(k));
+    }
     start = -1;
   }
   return out;
