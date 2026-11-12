@@ -35,6 +35,7 @@ test('Realm: вход, правый клик по провинции, Save в с
   await clickAt(page, 364, 330); // Ok
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
   await clickAt(page, 94, 14); // Exit
+  await clickAt(page, 366, 332); // Yes окна выхода cVOExit (этап 14)
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu');
   await clickAt(page, 43, 291); // Load
   await expect(screen(page)).toHaveAttribute('data-screen', 'load');
