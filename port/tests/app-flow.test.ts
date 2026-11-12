@@ -58,14 +58,16 @@ describe('сквозной путь: старт → Prophecy → провинц�
 });
 
 describe('сохранения порта для эталона (критерий 12): tests/lib/port-saves.ts', () => {
-  it('три разных сохранения: новая партия, s2-days + 5 суток с набранным именем, ползунок/n', async () => {
+  it('четыре разных сохранения: новая партия, s2-days + 5 суток с набранным именем, s0-start с ползунком/n, s6-year', async () => {
     const ps = await buildPortSaves();
-    expect(ps.map(p => p.name)).toEqual(['new-province', 's2-days-run', 'slider']);
-    const [a, b, c] = ps.map(p => readSave(p.bytes));
+    expect(ps.map(p => p.name)).toEqual(['new-province', 's2-days-run', 's0-slider', 's6-year-enter']);
+    const [a, b, c, d] = ps.map(p => readSave(p.bytes));
+    expect(saveTitle(d)).toBe('Year Six');
     expect(saveTitle(a)).toBe('1419/07/04');
     expect(saveTitle(b)).toBe('PORT B 5');
     expect(c.game.realm.msPerDay).toBe(20);
     expect(a.game.realm.msPerDay).toBe(1000);
+    expect(a.game.scenarioFlag).toBe(1); // новая партия: старт кампании оригинала (С6) в порте не сделан
     // одно и то же при повторе (порт детерминирован) — записи для npm run check сверяются по sha256
     const again = await buildPortSaves();
     for (let i = 0; i < ps.length; i++) expect(Buffer.from(again[i].bytes).equals(Buffer.from(ps[i].bytes))).toBe(true);
