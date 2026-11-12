@@ -231,7 +231,7 @@ SETS['settings-s3-built'] = settings_change('s3-built')
 # ---------------------------------------------------------------- окна провинции, рамка, курсоры
 # Вход в провинцию: новая партия — Ok заставки (464,537); из сохранения — Load → Realm → правый клик по своей (421,352).
 PROV_PARK = (700, 590)
-PROV_EXIT_BTN = (253, 13)     # data/realm/5.raw (0xf2, 3) верхней полосы провинции — выход в Realm
+PROV_EXIT_BTN = (95, 13)      # upper/map.raw (0x53, 3), сообщение 0xbb — выход в Realm (5.raw (0xf2, 3) — это Province Info 0xb9!)
 FAR = (186, 13)
 SCOUT = (115, 182)           # разведчик новой партии (этап 6: SELECT_MAN)
 ALTC = ['sleep 0.2', 'keydown Alt_L', 'sleep 0.2', 'key c', 'sleep 0.2', 'keyup Alt_L', 'wait_log "Hide console" 5', 'sleep 1']  # «Hide console.» бывает не с начала строки
@@ -281,7 +281,7 @@ def provexit_btn(state, men='man spearman 1 10'):
             'click 432 331', 'sleep 0.5', P, *settle('provexit-confirm-emulate', 1.0),
         ]
         return e
-    f.__doc__ = f'Провинция ({state}): чужие люди, кнопка выхода 5.raw → окно cVOProvExit.'
+    f.__doc__ = f'Провинция ({state}): чужие люди, кнопка выхода map.raw (95,13) → окно cVOProvExit.'
     return f
 
 
