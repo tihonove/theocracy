@@ -1,0 +1,4 @@
+#!/bin/sh
+# Таблица параметров баланса: out/balance/params.tsv и часть «ключ конфига» в out/names/globals.tsv.
+# Нужны: objdump, node (расшифровка selap.txt загрузчиком этапа 2). Код возврата 1 при несовпадении счёта регистраций.
+exec python3 "$(dirname "$0")/../src/params.py" "$@"

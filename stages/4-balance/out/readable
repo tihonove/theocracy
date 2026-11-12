@@ -1,0 +1,4 @@
+#!/bin/sh
+# Читаемый псевдокод theocracy.real → ~/workspace/theocracy/work/4-balance/readable/ + out/manifest-readable.sha256.
+# Имена — из out/names/*.tsv. Код возврата 1, если остался DAT_ с адресом параметра баланса. --metrics — ещё и out/readability.md.
+exec python3 "$(dirname "$0")/../src/readable.py" "$@"

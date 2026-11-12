@@ -1,0 +1,7 @@
+# Функции theocracy.real: адрес → имя (+ комментарий 1–3 строки через « | », вставляется перед функцией).
+# this — класс param_1 (переопределяет index этапа 1; «-» — не метод); ret — класс возвращаемого указателя;
+# vars — классы переменных функции: «param_2=cMan;iVar3=cProvince». source — откуда имя: строка / ключ конфига / поле сейва / панель / эталон / код (📖) / догадка ❓.
+addr	name	this	ret	vars	source	comment
+080b3de0	Selap_ReadInt	-			код 📖: FindVariable(текущая секция, ключ) → strtol → *адрес	Читает целый параметр баланса из selap.txt: ищет ключ в текущей секции (глобальная 0x85a5890), | если нашёлся — strtol(значение) в *param_1; иначе остаётся значение из .data.
+080b3e30	Selap_ReadDouble	-			код 📖: FindVariable → strtod → *(double*)адрес	То же для double (strtod): LIGHT_INTENSITY, SHADOW_INTENSITY.
+080b3e70	Selap_Load	-			строка «data/selap.txt» (вызов из cApplication::Start 0x8144650) + код 📖	Загружает data/selap.txt (ProcIniFile) и раскладывает все параметры баланса по глобальным: | для каждой секции FindClass, затем Selap_ReadInt/Selap_ReadDouble(&глобальная, "КЛЮЧ"). | Список регистраций — out/balance/params.tsv.
