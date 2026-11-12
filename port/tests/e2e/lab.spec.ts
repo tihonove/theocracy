@@ -16,7 +16,9 @@ test('главная: список «вид × состояние», не мен
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   const n = Number(await page.locator('#count').textContent());
   expect(n).toBeGreaterThanOrEqual(10);
-  await expect(page.locator('#catalog a.cell')).toHaveCount(n);
+  const views = await page.locator('#catalog tr').first().locator('th').count() - 4; // столбцы видов (этап 6 добавил виды-кадры)
+  expect(views).toBeGreaterThanOrEqual(1);
+  await expect(page.locator('#catalog a.cell')).toHaveCount(n * views);
   await expect(page.locator('#catalog tr.missing')).toHaveCount(0);
   for (const o of ['стартовое', 'сохранение эталона', 'собрано кодом']) await expect(page.locator('#catalog')).toContainText(o);
   expect(errors).toEqual([]);
@@ -25,7 +27,7 @@ test('главная: список «вид × состояние», не мен
 test('каждая пара «вид × состояние» открывается без ошибок; шаг «сутки» меняет дату', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
-  const hrefs = await page.locator('#catalog a.cell').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).getAttribute('href')!));
+  const hrefs = await page.locator('#catalog a.cell[data-view="table"]').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).getAttribute('href')!));
   expect(hrefs.length).toBeGreaterThanOrEqual(10);
   for (const h of hrefs) {
     const errors = watchErrors(page);

@@ -27,7 +27,7 @@ describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mo
     }
     const files = walk(out);
     const rel = files.map(f => relative(out, f)).sort();
-    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'game.html', 'index.html']) // game.html — страница игры (этап 6);
+    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html', 'play.html']); // play.html — страница игры (этап 6)
     const game = new Set(parseManifest(readFileSync(manifestPath(), 'utf8')).map(e => e.sha256));
     const leaked: string[] = [];
     for (const f of files) if (game.has(await sha256Hex(new Uint8Array(readFileSync(f))))) leaked.push(relative(out, f));
