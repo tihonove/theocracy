@@ -228,7 +228,7 @@ export function putInBuilding(b: Building, m: Man): void {
 }
 
 /** Причины «нет места» (+0xfc): 0 родился, 1 из Realm, 2 вышел из здания (Fatal «cVoidPosReason») 📖. */
-export const VOID_REASON = { born: 0, fromBuilding: 2 } as const; // число: коды cVoidPosReason (structs.md)
+export const VOID_REASON = { born: 0, fromBuilding: 2, none: 3 } as const; // число: коды cVoidPosReason (structs.md); 3 — ✅ e7-build t3
 
 export { FOOD_MAX };
 
@@ -242,6 +242,7 @@ export { FOOD_MAX };
 export function cloneAsCaste(st: GameState, p: Province, old: Man, caste: number, ctx: SimContext): Man | null {
   if (!alive(old)) return null;
   const m = createMan(st, p, caste, old.tribe, VOID_REASON.born, ctx);
+  m.voidPosReason = VOID_REASON.none; // ✅ эталон e7-build t3: мечник из казармы — +0xfc = 3, x = y = 0xffff (сценарий Р-Э3)
   m.cur = old.cur.slice(); m.max = old.max.slice(); m.food = old.food;
   if (FIGHTER.has(caste)) m.xp = old.xp;
   m.items = old.items; old.items = [];

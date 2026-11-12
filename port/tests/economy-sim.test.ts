@@ -221,7 +221,7 @@ describe('обучение (education.md)', () => {
     const man = p.men[0].singles.find(m => m.index === idx)!;
     expect(p.men[0].singles.includes(slave)).toBe(false); // призрак убран ❓ (оригинал — когда нет ссылок)
     expect(man.caste).toBe(C.Swordsman);
-    expect([man.x, man.voidPosReason, man.unk100]).toEqual([0xffff, 0, 0]); // новый «в точке» (−1, −1): причина 0 (cMan::cMan)
+    expect([man.x, man.voidPosReason, man.unk100]).toEqual([0xffff, 3, 0]); // новый «в точке» (−1, −1): причина 3 ✅ e7-build t3 (Р-Э3)
     expect(b.assignedMen[C.Slave]).toBe(0);
     expect(ctx.events.some(e => e.type === 'educated')).toBe(true);
     expect(daysLeft(b, P)).toBe(-1);
