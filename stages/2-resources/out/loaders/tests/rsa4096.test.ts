@@ -121,7 +121,8 @@ describe('содержимое текстов Prophecy', () => {
 
   test('locale/help: список путей; misi000s.txt: текст', () => {
     const p = parsePathList(readGameFile('data/locale/help/english/tutorial1.txt'));
-    expect(p.paths).toHaveLength(18);
+    expect(p.paths).toHaveLength(17);   // уровень 2: последняя строка (help17.txt, без '\n') игрой не читается
+    expect(p.unread).toEqual(['data/locale/help/english/tutorial1/help17.txt']);
     expect(p.paths[0]).toBe('data/locale/help/english/tutorial1/help0.txt');
     const t = parseTextDoc(readGameFile('data/mission/text/english/misi000s.txt'));
     expect(t.lines.map(l => l.text).join(' ')).toContain('Welcome to Central America');

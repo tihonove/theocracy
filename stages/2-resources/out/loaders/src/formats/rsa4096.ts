@@ -5,7 +5,9 @@
 //   0x07  тело: N байт шифротекста      plain[i] = cipher[i] ^ K1[i % 13] ^ K2[i % 17], i — от начала тела
 //         K1 = "theocracy sux"     (cTextFile::Encode1 @ 0x9e27c, 13 байт)
 //         K2 = "mutant technology" (cTextFile::Encode2 @ 0x9e28a, 17 байт)
-// Без сигнатуры файл читается как есть (hero.cfg, mitem.cfg, mvos.cfg).
+// Без сигнатуры: cTextFile::OpenR печатает «Unknown textfile format!» и вызывает Fatal (✅ уровень 2: харнесс на hero.cfg,
+// mitem.cfg — игра падает). Открытый текст движок читает только через cFile (mvos.cfg — libmvos 0x94640); readTextFile
+// принимает открытый текст для удобства (hero.cfg, mitem.cfg, mvos.cfg), игра такой файл через cTextFile не прочтёт.
 //
 // Родной код (libmvos.so.0.9, gcc 2.95):
 //   cTextFile::OpenR(bool)         OpenR__9cTextFileb        0x54f70 — читает 7 байт, сравнивает с ID; флаг «шифр» (+0x20)
@@ -13,7 +15,8 @@
 //   cTextFile::Read(void*,ulong)   Read__9cTextFilePvUl      0x54eb0 — весь файл: OpenR + чтение + XOR; возвращает длину тела
 //   cTextFile::ReadChar(char&)     ReadChar__9cTextFileRc    0x54d90 — по байту (тот же XOR)
 //   cTextFile::ReadLine(char*,int) ReadLine__9cTextFilePci   0x55070 — строка до '\n'; все '\r' выбрасываются; буфер n-1 байт
-// Уровень 2: `TextFile.data` должен побайтно совпасть с буфером после cTextFile::Read (длина = возвращённое значение).
+// Уровень 2 ✅ (out/level2.md): `TextFile.data` побайтно = буфер cTextFile::Read у всех 186 зашифрованных файлов Prophecy
+// (+ 63 .man/.dsc форм); строки `gameLines` = CountLines + ReadLine игры.
 //
 // Наблюдения (❓): у части файлов help/texts/french, mission/text/{french,magyar} тело после расшифровки снова
 // начинается с «RSA4096» (двойное шифрование) — игра такие файлы расшифровывает один раз, т. е. показала бы мусор;
@@ -101,6 +104,20 @@ export function textLines(data: Uint8Array): TextLine[] {
     start = eol ? nl + 1 : nl;
   }
   return out;
+}
+
+/**
+ * Строки, которые видит игра при обычном чтении «n = CountLines; n раз ReadLine» (так читают tdanim, dsc, menu.cfg, rd.txt…).
+ * ✅ уровень 2 (харнесс, все текстовые файлы Prophecy): cTextFile::CountLines (libmvos 0x55110) читает по символу, пока
+ * не IsEnd, а IsEnd становится истиной только после неудачного чтения — неудачный ReadChar оставляет прежний символ.
+ * Поэтому: файл кончается '\n' → строк на одну больше (последняя — пустая, ReadLine на конце файла даёт ""),
+ * файл кончается не '\n' → последняя строка не считается и игрой не читается.
+ */
+export function gameLines(data: Uint8Array): string[] {
+  const lines = textLines(data).map(l => l.text);
+  const nl = data.reduce((s, b) => s + (b === 10 ? 1 : 0), 0);
+  if (!data.length) return [];  // пустой файл — 0 строк (✅ scenario/scn8/mancfg/misi000.man)
+  return data[data.length - 1] === 10 ? [...lines, ''] : lines.slice(0, nl);
 }
 
 /** Ошибка разбора содержимого с номером строки. */

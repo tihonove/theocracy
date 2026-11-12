@@ -47,4 +47,10 @@
 - 2026-11-11: до этапов: Ghidra 12.2 (JDK 25), оба бинарника проанализированы; псевдокод читаемый, имена gcc 2.x не раскодированы.
 
 ## Входящие
-—
+- 2026-11-12, от этапа 2 (сверено харнессом и живым прогоном эталона, см. `stages/2-resources/out/level2.md`; по черновику `code-map.md`/`formats.tsv` ветки `stage/1-code-map`):
+  - `menu.cfg`: указана FUN_0812e980; файл разбирает 0x812e750 (поиск кнопки по имени) ✅;
+  - `.map`: указан cProvince::vslot1 0x81c81d0; сетку клеток строит cMap::SetupMap 0x8077ad0 — в карте его нет ✅;
+  - `init.dat`: указаны ProcessCommand / 0x817ad60 (сборка пути); читает LoadGame 0x81a07f0, та же функция, что для `.tsg` ✅;
+  - `tutorial%d.txt` (`locale/help`): «Prophecy: нет», но в прогоне Prophecy оба файла читаются ✅ (кто зовёт `ReadLine` — ❓);
+  - `.man`: «Prophecy: да», но в сценарии Prophecy этапа 0 ни один `.man` не открывается (`prophecy-files.txt`);
+  - `hero.cfg` / `mitem.cfg` «через cTextFile»: так их не прочесть — открытый текст, `cTextFile` даёт Fatal «Unknown textfile format!» ✅.

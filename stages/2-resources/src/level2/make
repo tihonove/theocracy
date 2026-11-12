@@ -1,0 +1,49 @@
+#!/bin/sh
+# Пересоздать дампы уровня 2 в work/2-resources/level2/ одной командой:
+#   stages/2-resources/src/level2/make [--no-live]
+# 1) задания харнесса — из загрузчиков TS (npm run level2 -- --jobs);
+# 2) харнесс src/harness/h.c собирается gcc-2.95 внутри chroot эталона и гоняется в theocracy.real
+#    (LD_PRELOAD, своя main) под блокировкой этапа 0 → work/2-resources/level2/dump/;
+# 3) живой прогон игры (stages/0-oracle/out/run menu prophecy province) с той же библиотекой в режиме трассы
+#    → work/2-resources/level2/live/trace.txt (списки путей обучения, чтение init.dat);
+# 4) манифест дампов (пути + sha256) → stages/2-resources/out/manifest-level2.sha256.
+set -e
+HERE=$(dirname "$(realpath "$0")")
+STAGE=$(realpath "$HERE/../..")
+ORACLE=$(realpath "$STAGE/../0-oracle/out")
+ROOT=$HOME/workspace/theocracy
+W=$ROOT/work/2-resources/level2
+C=$ROOT/work/0-oracle/chroot
+stop() { [ -e "$ROOT/sprints/STOP" ] && { echo "make: стоп-файл $ROOT/sprints/STOP — останавливаюсь" >&2; exit 3; }; return 0; }
+
+stop
+mkdir -p "$W"
+rm -rf "$W/run" "$W/dump"
+mkdir -p "$W/run"
+cp "$STAGE/src/harness/h.c" "$W/run/"
+(cd "$STAGE/out/loaders" && node scripts/level2.ts --jobs) > "$W/run/jobs"
+echo "make: заданий $(wc -l < "$W/run/jobs")"
+
+stop
+"$HERE/inchroot" "$W/run" 'gcc -O1 -Wall -shared -fPIC -o /tmp/level2/h.so /tmp/level2/h.c -ldl &&
+  L2_HARNESS=1 L2_PRETRACE=1 LD_PRELOAD=/tmp/level2/h.so ./theocracy.real /tmp/level2/jobs /tmp/level2/dump \
+    > /tmp/level2/harness.log 2>&1 </dev/null'
+mv "$W/run/dump" "$W/dump"
+cp "$W/run/harness.log" "$W/dump/harness.log"
+echo "make: харнесс: $(grep -c ' 0$' "$W/dump/status.txt") из $(wc -l < "$W/dump/status.txt") заданий с кодом 0"
+
+if [ "$1" != "--no-live" ]; then
+  stop
+  # живой прогон: библиотеку кладём в chroot на время прогона (out/run сам берёт блокировку)
+  rm -rf "$W/live"; mkdir -p "$W/live"
+  mkdir -p "$C/tmp/level2" && cp "$W/run/h.so" "$C/tmp/level2/h.so"
+  RUN=$("$ORACLE/run" menu prophecy province march work grow realm --id level2-live-$(date +%m%d-%H%M%S) \
+        --env LD_PRELOAD=/usr/local/lib/dspshim.so:/tmp/level2/h.so \
+        --env L2_TRACE=/tmp/level2/trace.txt --env L2_READ_MATCH=init.dat) || echo "make: живой прогон завершился с ошибкой" >&2
+  cp "$C/tmp/level2/trace.txt" "$W/live/trace.txt" 2>/dev/null || echo "make: нет трассы живого прогона" >&2
+  [ -n "$RUN" ] && cp "$RUN/game.log" "$W/live/game.log" 2>/dev/null || true
+  rm -rf "$C/tmp/level2"
+fi
+
+(cd "$W" && find dump live -type f 2>/dev/null | LC_ALL=C sort | xargs sha256sum) > "$STAGE/out/manifest-level2.sha256"
+echo "make: манифест $(wc -l < "$STAGE/out/manifest-level2.sha256") файлов → out/manifest-level2.sha256"

@@ -10,7 +10,9 @@
     "level1": "node scripts/level1.ts",
     "level1:gfx": "node scripts/level1-gfx.ts",
     "level1:other": "node scripts/level1-other.ts",
+    "level2": "node scripts/level2.ts",
     "dump-png": "node scripts/dump-png.ts",
+    "report": "node ../../src/usage/report.ts",
     "dev": "vite"
   },
   "devDependencies": {

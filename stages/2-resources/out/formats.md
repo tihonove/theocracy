@@ -17,6 +17,13 @@
 - Все родные функции — `libmvos.so.0.9` (i386, gcc 2.95), найдены по экспортам `nm -D` и дизассемблированы `objdump`;
   `.anim` — `theocracy.real` (без символов). Черновой вход: сверить с `code-map.md` этапа 1.
 
+## `.mft` — шрифт MVOS
+
+Загрузчик [`loaders/src/formats/mft.ts`](loaders/src/formats/mft.ts) — `parseMft` (раскладка — в файле). Родной: `cData_Font::Load()`
+`Load__10cData_Font` libmvos 0x57640 (+ `MakeMultiPal__10cData_FontPv` 0x57b40 для v2): cAnimBitmap из 256 кадров, тип 2, буфер Σw·h,
+кадр i — смещение из таблицы и {0,0,w,h}; палитра — сразу после Σw·h байт пикселей (v1 — одна, v2 — u32 N и N палитр, N в +0x4c).
+**Уровень 2 ✅** (харнесс, `Lock` → `cData_Font::Load`, [level2.md](level2.md)): 9 из 9 `.mft` — смещения и размеры глифов, пиксели, размер буфера, все палитры.
+
 ## mhwanh — картинки `.raw`, `.pic`, `.pal`
 
 Загрузчик: [`loaders/src/formats/mhwanh.ts`](loaders/src/formats/mhwanh.ts) — `parseMhwanh`. Файлов: 1465 в `data/` (Prophecy: 244 `.raw`).
@@ -37,8 +44,8 @@
 Родные функции 📖: `cData_Bitmap::Load()` = `Load__12cData_Bitmap` 0x4d070 (картинка → cBitmap, строки дополняются нулями
 до шага битмапа; палитра → `cData_Palette`), а также `cData_AnimBitmap::Load()` 0x4e280 (картинка как cAnimBitmap из одного
 кадра, тип 2). Обе знают ещё `"MVOSPIC\0"` — в данных нет.
-**Уровень 2 — сравнивать:** пиксели (первые w байт каждой строки битмапа cData_Bitmap или буфер cAnimBitmap) с `pixels`;
-палитру `cData_Palette` (N×3) с `palette`; w/h.
+**Уровень 2 ✅** (харнесс, `cMemBlock_::Lock` → `cData_Bitmap::Load`, [level2.md](level2.md)): 244 из 244 `.raw` Prophecy совпали побайтно — w, h,
+буфер = w·h (строки без дополнения), пиксели = `pixels`, число цветов и палитра `cPalette` (+0x48) = `colors`/`palette`.
 Неизвестно: смысл hdpi/vdpi/гаммы/резерва (игре не нужны). Прозрачность у картинок не задана форматом — решает код, который рисует.
 
 ## Спрайты — `.spn`, `.sp0`, `.sp1` (cAnimBitmap)
@@ -81,7 +88,8 @@ SPR1/SPR3/TER1 — тип 8, SPR2 — тип 2.
   мы делаем так же (`borrowed`) ❓ — 8 SPN (в Prophecy — `teamh/people.spn`); у 2 файлов поток упирается в конец буфера (`exhausted`, остаток прозрачный; в игре там 4n незаполненных байт).
 - `8/musi.sp0` (не в Prophecy): кадр 82 без бита сжатия и хранится несжатым; игра рисовала бы его как C1. Распаковываем по флагу кадра (`ownFlagsDiffer`).
 
-**Уровень 2 — сравнивать:** `bmType` ↔ +0x34; `frames.length` ↔ +0x38; `frames[i].offset` ↔ +0x3c[i];
+**Уровень 2 ✅** (харнесс, `Lock` → `cData_AnimBitmap::Load`, [level2.md](level2.md)): 167 из 167 совпали — SPN 58 (Prophecy), SPR\0 98, SPR1 2, SPR2 1, SPR3 8
+(все в игре); палитры SPN — `+0x58[i]` (их число — длина массива `+0x48`), SPR3 — `+0x58[0]`. Сравнивается: `bmType` ↔ +0x34; `frames.length` ↔ +0x38; `frames[i].offset` ↔ +0x3c[i];
 `{x, y, width, height}` ↔ +0x40[i]; `data` ↔ первые `data.length` байт буфера (+0x0c), размер буфера ↔ `nativeDataSize`;
 `palettes[i]` ↔ палитры (+0x58[i] → cPalette, 256×3). Распакованные `pixels` сравнивать с выводом блиттера
 (например, `PutAnimBitmap` в 8-битный буфер) — отдельная проверка; формула C1 — по коду блиттера.
@@ -104,14 +112,15 @@ map-anim file…»), чтение записи — конструктор объ
 | u8 | старт: 0 — кадр 0, 1 — случайный кадр 📖 (→ +0x20) |
 | u32 | пауза ❓ (→ +0x29, переносится в счётчик +0x2d; 0..123) |
 
-**Уровень 2:** символов нет, вызывать неудобно → запасной путь: снять список объектов из памяти (gdb после загрузки карты)
-и сравнить path/x/y/u8/режим/паузу. Пути из списка исключений игры (0x84c9480: `mos1`, `mos2`, …) после чтения удаляются — это поведение, не формат.
+**Уровень 2 ✅** (харнесс: 0x814e3d0 на объекте с пустым списком, [level2.md](level2.md)): 37 из 37 `.anim` — список `cMapAnim` (путь +0x10, x/y +0x14/+0x18,
+u8 +0x1c, режим +0x20, пауза +0x29) = `entries` за вычетом исключённых. Пути из списка исключений игры (0x84c9480: `mos1`, `mos2`, …) после чтения удаляются — это поведение, не формат.
 
 ## `.ico` и `Green` (не нужны Prophecy)
 
 - `theocracy.ico` — значок окна Windows (ICONDIR + BMP 32×32, 24 бит, маска AND). Загрузчик [`ico.ts`](loaders/src/formats/ico.ts)
   для полноты; Linux-версия файл не открывает ❓ (строки «.ico» в бинарниках нет). Родной функции нет.
 - `anim/Green`, `8/anim/Green` — 5 байт ASCII «Green»; игра не открывает ❓. Загрузчик [`green.ts`](loaders/src/formats/green.ts) — текст.
+- **Уровень 2:** не применимо — родного загрузчика нет (Linux-версия эти файлы не открывает); проверены уровнем 1.
 
 <!-- ОСТАЛЬНОЕ: разделы реализатора A2 ниже этой строки -->
 
@@ -124,12 +133,15 @@ map-anim file…»), чтение записи — конструктор объ
 0x00  "RSA4096"   7 байт
 0x07  тело        plain[i] = cipher[i] ^ "theocracy sux"[i % 13] ^ "mutant technology"[i % 17]   (i — от начала тела)
 ```
-Без сигнатуры файл читается как есть (`hero.cfg`, `mitem.cfg`, `mvos.cfg`). Строки — как `cTextFile::ReadLine`: до `\n`, все `\r` выбрасываются.
+Без сигнатуры `cTextFile::OpenR` даёт `Fatal «Unknown textfile format!»` (✅ харнесс на `hero.cfg`, `mitem.cfg`); открытый `mvos.cfg` движок читает `cFile`.
+Строки — как `cTextFile::ReadLine`: до `\n`, все `\r` выбрасываются. Игра читает «n = CountLines; n раз ReadLine» — это `gameLines()`:
+файл кончается `\n` → лишняя пустая строка, не кончается → **последняя строка не читается** (✅ уровень 2).
 
 Родной код (`libmvos.so.0.9`): `cTextFile::OpenR(bool)` `OpenR__9cTextFileb` 0x54f70 (сигнатура `cTextFile::ID` 0x9e274, ключи
 `Encode1` 0x9e27c, `Encode2` 0x9e28a); `cTextFile::Read(void*, ulong)` `Read__9cTextFilePvUl` 0x54eb0 (весь файл, XOR);
 `ReadChar__9cTextFileRc` 0x54d90; `ReadLine__9cTextFilePci` 0x55070; `SeekB__9cTextFilel` 0x54e40.
-**Уровень 2:** `TextFile.data` == буфер после `cTextFile::Read` (длина — его результат).
+**Уровень 2 ✅** (харнесс, [level2.md](level2.md)): `TextFile.data` == буфер `cTextFile::Read`, строки `CountLines`+`ReadLine` == `gameLines()` — 186 из 186
+зашифрованных файлов Prophecy; контейнер `.man` (55) и `descr/forms` (8) — тоже.
 ❓ У части файлов `help/texts/french`, `mission/text/{french,magyar}` тело после расшифровки снова начинается с «RSA4096»
 (двойное шифрование, флаг `nested`) — игра расшифровывает один раз; в Prophecy такие файлы не открываются.
 
@@ -137,16 +149,16 @@ map-anim file…»), чтение записи — конструктор объ
 
 | файлы | формат реестра | загрузчик | структура | родной код (theocracy.real, 📖) |
 |---|---|---|---|---|
-| `mananim/*.idx` (Prophecy 169) | `idx` | [`idx.ts`](loaders/src/formats/idx.ts) | строки «кадр событие [звук]» до строки «-1 …»; хвост — пустые строки | 0x814ba70: ReadLine(100)+sscanf `%d` до −1, затем `%d %d %d` → три `int[count+1]` (объект +0xc/+0x10/+0x14, `[0]=count`); нет −1 → Fatal «Nincs -1». Ур. 2: `idxNativeArrays()` |
-| `tdanim/tablejoN.txt` (4) | `tdanim` | [`tdanim.ts`](loaders/src/formats/tdanim.ts) | «id [ from - to ]» | у 0x8078938: CountLines, ReadLine(250), sscanf `%d [ %d - %d ]` |
-| `descr/tribe/tribeN.dsc` (7) | `dsc-tribe` | [`dsc.ts`](loaders/src/formats/dsc.ts) | `#` — комментарии, 27 значений «-N» по порядку (`TRIBE_FIELDS`, имена по венгерским комментариям ❓) | у 0x805062b: sprintf `data/descr/tribe/tribe%d.dsc`, sscanf `-%d` |
-| `descr/forms/tribeN.dsc` | `dsc-forms` | `dsc.ts` | «>N», 11 строк × 11 символов (O/0–9), «<» | не разбирался (не Prophecy) |
-| `selap.txt`, `mvos.cfg` | `ini` | [`ini.ts`](loaders/src/formats/ini.ts) | `[группа]`, `имя=значение` (значение как есть, с хвостовыми пробелами) | `cEnvSystem::ProcIniFile` `ProcIniFile__10cEnvSystemPCcUl` libmvos 0x52dd0 (+ `cProcIniFile::ReadGroupName` 0x96c10, `AddVariable` 0x96af0); selap — theocracy.real 0x80b3ee4 (`cTextFile::Read` → ProcIniFile); mvos.cfg — libmvos ~0x94660 (`cFile`, затем `/etc/mvos.cfg`). Ур. 2: дерево `EnvSystem` |
-| `menu/menu.cfg` | `menucfg` | [`menucfg.ts`](loaders/src/formats/menucfg.ts) | «имя x y» | 0x812e750 (из 0x812ee44): strtok `" "`, strtol |
-| `rd/rd.txt` | `rolldemo` | [`rolldemo.ts`](loaders/src/formats/rolldemo.ts) | `start= end= x= y= width= height= "текст"` (`\n` — перевод строки) | у 0x80637a8: strtok `"="`; выделение текста в кавычках ❓ |
-| `locale/help/<яз>/tutorialN.txt` (2) | `pathlist` | [`textdoc.ts`](loaders/src/formats/textdoc.ts) | пути `data/…` по строке | формат `%s/tutorial%d.txt` (0x8340878) |
-| остальные `.txt`, `.drn`, `help/config/*.cfg` (в Prophecy — `mission/text/english/misi000s.txt`) | `text` | `textdoc.ts` | строки | путь к тексту миссии — из `.sdb` (флаг «имя файла»); функция ❓ |
-| `.man`, `hero.cfg`, `mitem.cfg` | `numtable` | [`numtable.ts`](loaders/src/formats/numtable.ts) | строки целых чисел; смысл столбцов ❓ | не разбирался (не Prophecy; `hero.cfg`/`mitem.cfg` в коде не упоминаются ❓) |
+| `mananim/*.idx` (Prophecy 169) | `idx` | [`idx.ts`](loaders/src/formats/idx.ts) | строки «кадр событие [звук]» до строки «-1 …»; хвост — пустые строки | 0x814ba70: ReadLine(100)+sscanf `%d` до −1, затем `%d %d %d` → три `int[count+1]` (объект +0xc/+0x10/+0x14, `[0]=count`); нет −1 → Fatal «Nincs -1». **Ур. 2 ✅** 169/169: три массива == `idxNativeArrays()` |
+| `tdanim/tablejoN.txt` (4) | `tdanim` | [`tdanim.ts`](loaders/src/formats/tdanim.ts) | «id [ from - to ]» | 0x80788d0 (глобальные 0x85a0760 — id → строка, 0x85a06e0 — строки `u16[4]`): CountLines, ReadLine(250), sscanf `%d [ %d - %d ]`; диапазоны берутся только из tablejo2. **Ур. 2 ✅** 4/4 |
+| `descr/tribe/tribeN.dsc` (7) | `dsc-tribe` | [`dsc.ts`](loaders/src/formats/dsc.ts) | `#` — комментарии, 27 значений «-N» по порядку (`TRIBE_FIELDS`, имена по венгерским комментариям ❓) | 0x8050610: sprintf `data/descr/tribe/tribe%d.dsc` (номер — `this[1]`), sscanf `-%d`. **Ур. 2 ✅** 7/7 (харнесс+трасса sscanf) |
+| `descr/forms/tribeN.dsc` | `dsc-forms` | `dsc.ts` | «>N», 11 строк × 11 символов (O/0–9), «<» | не разбирался (не Prophecy). Ур. 2: только контейнер ✅ 8/8 |
+| `selap.txt`, `mvos.cfg` | `ini` | [`ini.ts`](loaders/src/formats/ini.ts) | `[группа]`, `имя=значение` (значение как есть, с хвостовыми пробелами) | `cEnvSystem::ProcIniFile` `ProcIniFile__10cEnvSystemPCcUl` libmvos 0x52dd0 (+ `cProcIniFile::ReadGroupName` 0x96c10, `AddVariable` 0x96af0); selap — theocracy.real 0x80b3e70 (`cTextFile::Read(100000)` → ProcIniFile); mvos.cfg — libmvos 0x94640 (`cFile`, затем `/etc/mvos.cfg`). **Ур. 2 ✅** 2/2 (всего файлов 2): дерево `cEnvClass`/`cEnvVar`, значения режутся `strtok(",")` |
+| `menu/menu.cfg` | `menucfg` | [`menucfg.ts`](loaders/src/formats/menucfg.ts) | «имя x y» | 0x812e750 (из 0x812ee44): поиск кнопки по имени, strtok `" "`, strtol. **Ур. 2 ✅** 1/1 (файл один): x y всех кнопок |
+| `rd/rd.txt` | `rolldemo` | [`rolldemo.ts`](loaders/src/formats/rolldemo.ts) | `start= end= x= y= width= height= "текст"` (`\n` — перевод строки) | cRDFrameCounter 0x8063600 (глобальный конструктор, разбор у 0x80637a8): strtok `"="`, ключи также r/g/b; текст в кавычках ❓. **Ур. 2 ✅** 1/1: ключи и числа (трасса до main); текст не сверен |
+| `locale/help/<яз>/tutorialN.txt` (2) | `pathlist` | [`textdoc.ts`](loaders/src/formats/textdoc.ts) | пути `data/…` по строке | формат `%s/tutorial%d.txt` (0x8340878); читает «CountLines+ReadLine» (кто — ❓). **Ур. 2 ✅** 2/2 (живая игра): `paths` = что прочла игра; у tutorial1 последняя строка без `\n` (help17) не читается → `unread` |
+| остальные `.txt`, `.drn`, `help/config/*.cfg` (в Prophecy — `mission/text/english/misi000s.txt`) | `text` | `textdoc.ts` | строки | путь к тексту миссии — из `.sdb` (флаг «имя файла»); функция ❓. Ур. 2 ✅ — контейнер (в 186 выше) |
+| `.man`, `hero.cfg`, `mitem.cfg` | `numtable` | [`numtable.ts`](loaders/src/formats/numtable.ts) | строки целых чисел; смысл столбцов ❓ | не разбирался (не Prophecy; `hero.cfg`/`mitem.cfg` в коде не упоминаются ❓). Ур. 2: контейнер `.man` ✅ 55/55; `hero/mitem.cfg` через `cTextFile` — `Fatal` ✅ |
 
 ## `.sdb` — база строк локализации
 
@@ -159,7 +171,7 @@ map-anim file…»), чтение записи — конструктор объ
 ```
 Родной: `cLocaleDataBase::Load(const char*, bool)` `Load__15cLocaleDataBasePCcb` libmvos 0x5f720 → `cLocaleDataBase::Read(PTR)`
 `Read__15cLocaleDataBaseG3PTR` 0x5f8b0; `cLocaleEntry::IsFileName` = `flags & 1` (0x5fb20). Путь — theocracy.real `data/locale/%s.sdb`.
-**Уровень 2:** буфер `this+0x98` («ключ\0текст\0»…, хвостовые пробелы/табы текста → \0) == `sdbNativeBuffer()`;
+**Уровень 2 ✅** (харнесс, [level2.md](level2.md)): 6 из 6 `.sdb` — буфер `this+0x98` («ключ\0текст\0»…, хвостовые пробелы/табы текста → \0) == `sdbNativeBuffer()`;
 у `cLocaleEntry` с тем же ключом — указатель на текст (+0x10) и flags (+0x14). ❓ кодовая страница; запись `law_id` похожа на серийный ключ.
 
 ## `.wav` — RIFF WAVE PCM
@@ -168,7 +180,8 @@ map-anim file…»), чтение записи — конструктор объ
 8000–44100 Гц), `data`, `LIST` (`INFO`: ICRD/IENG/ISFT; `adtl`: labl/ltxt), `cue `; байт выравнивания нечётного чанка — 0. Размер RIFF сходится с длиной.
 Родной: `cData_Sample::Load()` `Load__12cData_Sample` libmvos 0x506d0 → `sWave::Filter()` `Filter__5sWave` 0x90540
 (жёстко: «WAVE» @8, «fmt » @12, «data» @36 — флаг `engineLayout`, у всех файлов игры выполнен) → `sWave::MakeSample(cSample&)` 0x905a0.
-LIST/cue движок не читает. **Уровень 2:** данные и формат `cSample` == `samples` / `fmt`.
+LIST/cue движок не читает. **Уровень 2 ✅** (харнесс, `Lock` → `cData_Sample::Load`, [level2.md](level2.md)): 31 из 31 — формат (+0x20: 1 — 8 бит, 4 — 16 бит),
+стерео (+0x21), частота (+0x22), отсчётов (+0x26) и байты `cSample` == `fmt` / `frames` / `samples`.
 
 ## `.map` — карта провинции «MP4»
 
@@ -187,7 +200,8 @@ offChains:  байт 4 — пусто; иначе группы по 10 байт:
 Родной (theocracy.real): `cMap::SetupMap` 0x8077ad0 (сетка → массив клеток по 15 байт `+0x40040`; движок берёт H строк по W=width−1
 (чётные) / W+1 (нечётные) клеток с колонки 6 — шахматная сетка ❓); `cProvince::LoadFull` 0x81d6a90 (объекты и цепочки; ветка «MP3» —
 0x81d7090, в данных нет). Путь: 0x81f5f89 sprintf `%s%s` (каталог + таблица 0x84ca380 `/map/realm/mapNN.map`).
-**Уровень 2:** массив `cMap+0x40040` == `mapEngineCells()`; объекты/цепочки провинции — с `objects`/`chains`.
+**Уровень 2 ✅** (харнесс: SetupMap на пустом объекте, [level2.md](level2.md)): 44 из 44 — W/H (+0x40044/+0x40048) и массив `cMap+0x40040` == `mapEngineCells()`;
+объекты/цепочки (`cProvince::LoadFull`) не сверены.
 ❓ Смысл `unknown3/8/9` клетки, блока extra, `param` объекта, типов объектов.
 
 ## `init.dat` — начальное состояние кампании (формат сохранения)
@@ -196,5 +210,56 @@ offChains:  байт 4 — пусто; иначе группы по 10 байт:
 Это сохранение того же формата, что `save/saveNN.tsg` (✅ сравнение с сохранением эталона): `title[64]` (у init.dat — мусор
 памяти), «theosg42», далее поток состояния мира. Родной: загрузка 0x81a07f0 («LoadGame(): header check failed»), запись 0x81a0a10,
 команда консоли `save` в режиме редактора пишет `%s/init.dat` (0x81f3886).
-**Не разобрано:** поток состояния (`stateStream`, ~550 КБ) — это сериализация всех объектов мира (Realm::Load: Other Data, Provinces,
-Units, Roads, Crosses, Missons, Spain Units), т. е. формат сохранений — отдельная задача. Уровень 1 здесь — только заголовок и границы.
+**Уровень 2 ✅** ([level2.md](level2.md)): харнесс — `LoadGame` читает 0x48 байт (title + «theosg42») и проходит проверку заголовка
+у 9 из 9 `init.dat`; живая игра — при старте Prophecy читает `campaign/init.dat` целиком (550 831 байт), «Loading OK».
+
+**Поток состояния разобран структурно** — [`savestate/`](loaders/src/formats/savestate/) (`game.ts` верхний уровень, `objects.ts`
+зарегистрированные объекты, `man.ts` люди, `building.ts` постройки). 📖 порядок и размеры — по декомпиляту theocracy.real
+(загрузка; черновой вход, сверить с code-map); ✅ разбор без остатка на 9 `init.dat` и 9 сохранениях эталона `.tsg`
+(`work/0-oracle/runs/*/save`, `work/0-oracle/saves`). Поток — подряд идущие Read() без длин секций и выравнивания: каждая граница
+выводится из счётчиков в данных; секции верхнего уровня идут встык, их сумма = длина файла, иначе FormatError.
+
+Секции верхнего уровня (размеры — `campaign/init.dat`, 550 831 байт):
+
+| Секция | Байт | Читатель | Содержимое |
+|---|---|---|---|
+| header | 72 | 0x81a07f0 | title[64], «theosg42» |
+| gameInfo | 5 | cGameInfo 0x817b610 | u32 scenarioId (0 кампания, 1..8 сценарии → класс сценария 0x817ad90), u8 |
+| players | 1122 | 0x8159b20 | 11 × 102: u8, u32, 11×(u8,u32) ❓отношения, 5×(u32,u8), 4×u32 ❓rect, u8 |
+| gameInfo.settings | 4 | 0x817b610 | u32 +0x51 |
+| scenario.flag | 1 | iScenario::Load 0x8225950 | u8 |
+| scenario.missionHandler | 149 | iMissionHandler::Load 0x820fcd0 (S4 0x822ed30, S6 0x8233210) | u32 время; таймеры (u32 + 3×u8, Spain 0x8213770 +u32, S5_0 +u8, S7_0 +2×u8); миссии cMission 0x820e570 (u32 + 5×u8, WallChecker +u8); S4/S6 +u16. **Число и типы таймеров/миссий в потоке не хранятся** — их задаёт конструктор обработчика по scenarioId (таблица `MISSION_HANDLERS`) |
+| realm.msgBar | 14 | 0x818cd00 | u8, u32, u8, 2 списка: u32 n × (u8 тип 0..5 + cMsg 0x818bc50 / cProvMsg / cUnitMsg / cLetterMsg / cWarningMsg / cNewLetterMsg) |
+| realm.spellStat | 2992 | cSpellStat 0x8159070 | **непрозрачно**: один Read 0xbb0 |
+| realm.globals | 33 | Realm 0x81fba80 | cMsgString (u32 len + len+1), u32, 3×u8, u32 время, u32 |
+| realm.provinces | 500 720 | cCollection 0x82db440 | u32 count (44), u32, count × зарег. объект «cProvince» |
+| realm.realmUnits | 8 | 0x82cc160 | u32 count, u32, count × «cRealmUnit» |
+| realm.roads | 36 458 | 0x82db500 | то же, «cRoad» (67) |
+| realm.crosses | 2208 | 0x82db5b0 | то же, «cCross» или «cTown» (44 cTown) |
+| realm.missionHandler | 149 | 0x820fcd0 | **повтор** того же обработчика миссий (Realm::Load грузит его второй раз) |
+| realm.tail | 4 | 0x81fba80 | u32 +0x838 |
+| playerTails | 6892 | 0x8159de0 | 11 × (u8 есть? + cPlayerAI ❓ 0x8050350: u8, cAIProvince 0x80537b0 22 байта × **число провинций** (в потоке не хранится), cManList, u8, u8 племя ❓, u32) |
+
+Записи внутри:
+- **Зарегистрированный объект** FUN_08073f50: u32 len (<100), метка-имя класса (len байт с \0), объект. Классы: cProvince, cRoad,
+  cRoadUnitItem, cCross, cTown, cRealmUnit, cUnitCMDLast/cUCMD* (9 байт, база 0x8129fe0), cMsg/cLetterMsg/cNewLetterMsg.
+- **cProvince** 0x81ebaa0: путь .map (u8 len + строка), работы (u8 n × cJob 0x80b86c0, 15 байт), u8, 42×u32, 0x3a байт в глобальный
+  массив, 11 × cManList (люди игроков), постройки (u8 n × постройка), 7×u32, u8 n × cEnterPosition 0x81c6230 (u32 x, u32 y, u8, cManList), 14 полей.
+- **cManList** 0x8147540: u32 n × (человек + u32 m × человек) — отряды с лидером; u32 k × человек — одиночки.
+- **Человек** 0x81bece0: u8 каста (0..41, таблица фабрик 0x84c9ee0; 9, 11, 12 нет), база cMan 0x8094730 — 196 байт + u16 n (≤2) ×
+  магический предмет (0x820dbb0, 4 байта) + по флагу 4 сетки W×H×u16 (0x81903c0) ❓локальная карта; добавка подкласса: cWorker +u16,
+  жрецы +u8, cFormationLeader +u8, герои/Comm1 +2×u8, cMitemObj u32 + u8 [+ предмет].
+- **Постройка** 0x81afef0: u8 тип (0..57, прототипы cBldReg_* по таблице 0x84c9de0), база cBuilding 0x81b5110 — 184 байта + u32 N × u16
+  (люди внутри ❓); добавка: cProdBuilding +4, шахты +8, Armourer +16, школы/казармы +12, Bossbld +13, Jaguarlair/Lamal +16, пирамиды +361.
+- **cRoad** 0x8129240: cCollection<cRoadUnitItem> (12 байт), cAsRay<tPoint> (u32 n, u32, n×8), 5×u32.
+  **cCross/cTown** 0x8128590: id отрядов (u32 n, u32, n×u32), cAsRay<long>, u32 провинция ❓, 2×u32.
+  **cRealmUnit** 0x812ac60: команды (cCollection<cUnitCMD> + u32), 28 байт, u32, u32 провинция+1, cManList, 75 байт полей.
+
+**Учёт байтов** (тест `tests/initdat.test.ts` печатает по каждому файлу): по 9 `init.dat` вместе — известный смысл 9,9 %,
+структурно разобрано без смысла (unknownN) 88,0 %, непрозрачно 2,1 % (только cSpellStat 0xbb0 — по 2992 байта в каждом файле;
+у `campaign/init.dat` 12,5 / 86,9 / 0,5 %). То есть структурно разобрано 97,9 % байт.
+
+**Не проверено на данных** (в образцах не встречается, разобрано только 📖 по коду): сообщения панели (списки пусты везде),
+cCross без cTown, cRealmUnit/cUnitCMD (по 1 шт. только в части `.tsg`; в init.dat отрядов нет), касты Stonewarrior, Agyus, Lovas, Musketas, Cortes,
+MainKnight, MainMusketeer, ChPriest, Dog, Governor (1), постройки RoadStone_*, Tent, Armourer мало (6). Хвосты игроков (cPlayerAI) есть в `campaign/init.dat` (7 из 11) и в `.tsg`, в сценариях — нет.
+❓ Смысл большинства полей (unknownN); внутренняя раскладка cSpellStat.

@@ -50,7 +50,7 @@ export const RULES: Rule[] = [
   { match: under('data/descr/tribe', 'dsc'), entry: loader('dsc-tribe', readDscTribe) },
   { match: under('data/descr/forms', 'dsc'), entry: loader('dsc-forms', readDscForms, 'в Prophecy не открывается') },
   { match: /^data\/(hero|mitem)\.cfg$/i, entry: loader('numtable', readNumTable, 'открытый текст; в Prophecy не открывается, строк с именем в theocracy.real нет') },
-  { match: /(^|\/)init\.dat$/i, entry: loader('savestate', readSaveState, 'формат сохранения: заголовок разобран, поток состояния — нет (отдельная задача)') },
+  { match: /(^|\/)init\.dat$/i, entry: loader('savestate', readSaveState, 'формат сохранения: поток разобран структурно по родному загрузчику (formats.md)') },
   // --- по расширению ---
   { match: ext('mft'), entry: loader('mft', readMft) },
   // A1 (графика): спрайты различаются по сигнатуре внутри readSprite (SPN / SPR\0 / SPR1 / SPR2 / SPR3)

@@ -11,10 +11,13 @@
 // Уровень 2: сравнивать `data` (весь расшифрованный буфер) с cTextFile::Read — этого достаточно, разбор строк тривиален.
 
 import { ByteReader, parseStrict } from '../reader.ts';
-import { lineError, readRsa4096, readTextFile, textLines, type TextFile, type TextLine } from './rsa4096.ts';
+import { gameLines, lineError, readRsa4096, readTextFile, textLines, type TextFile, type TextLine } from './rsa4096.ts';
 
 export interface TextDoc extends TextFile { lines: TextLine[] }
-export interface PathList extends TextFile { paths: string[] }
+export interface PathList extends TextFile {
+  paths: string[];   // пути, которые читает игра
+  unread: string[];  // строки файла, которые игра не читает (последняя строка без '\n' — см. gameLines) ✅ уровень 2
+}
 
 export function readTextDoc(r: ByteReader): TextDoc {
   const t = readTextFile(r);
@@ -28,15 +31,20 @@ export function readRsaTextDoc(r: ByteReader): TextDoc {
 export function parseTextDoc(bytes: Uint8Array): TextDoc { return parseStrict(bytes, readTextDoc, 'текст'); }
 
 const PATH = /^data\/[A-Za-z0-9_./-]+$/;
-/** Список путей к файлам (по строке). */
+/**
+ * Список путей к файлам (по строке). Игра читает его «CountLines + ReadLine» (✅ уровень 2, живой прогон Prophecy):
+ * последняя строка без '\n' не читается — у tutorial1.txt так теряется help17.txt (в `unread`).
+ */
 export function readPathList(r: ByteReader): PathList {
   const t = readRsa4096(r);
-  const paths: string[] = [];
-  for (const l of textLines(t.data)) {
+  const all = textLines(t.data);
+  const read = gameLines(t.data).length;
+  const paths: string[] = [], unread: string[] = [];
+  for (const [i, l] of all.entries()) {
     if (!l.text.trim()) continue;
     if (!PATH.test(l.text.trim())) throw lineError(l, 'ожидался путь data/…');
-    paths.push(l.text.trim());
+    (i < read ? paths : unread).push(l.text.trim());
   }
-  return { ...t, paths };
+  return { ...t, paths, unread };
 }
 export function parsePathList(bytes: Uint8Array): PathList { return parseStrict(bytes, readPathList, 'список путей'); }
