@@ -1,0 +1,26 @@
+# Этап 3, C2 (после menu, prophecy, province): консолью наполнить ману (mannaking 5000) и дать все заклинания (allspell),
+# попробовать выделить фигуру у святилища (жрец?) — кадр sp-select; затем Escape → Realm, кадр sp-realm (банки маны полные).
+console
+wait_log "Console: Show console for editing" 5
+type mannaking 5000
+key Return
+wait_log "^console\| Mana of soul sphere : 5000" 5
+type allspell
+key Return
+wait_log "^console\| End :\)" 5
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "^Hide console" 5
+sleep 1
+click 115 182
+sleep 1.5
+move 400 560
+sleep 1
+shot sp-select
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot sp-realm

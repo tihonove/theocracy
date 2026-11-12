@@ -1,0 +1,29 @@
+#!/bin/sh
+# Этап 3, ячейки C1 и C2 (Ресурсы ↔ Эталон). Последняя строка — PASS/FAIL.
+#   src/c-check c1 [--fresh]   — C1: открытые эталоном файлы → загрузчики этапа 2 (src/c-files.py)
+#   src/c-check c2 [--fresh]   — C2: опорные картинки и спрайты SPR против кадров эталона (src/c-refs.ts)
+#   src/c-check all --fresh    — свежие прогоны эталона (c-full, c-load, c-mana) и обе проверки
+# Без --fresh берутся последние прогоны work/0-oracle/runs/c-full-*, c-load-*, c-mana-*.
+# Эталон — только командами stages/0-oracle/out (свою блокировку они берут сами).
+set -u
+H=$(dirname "$(realpath "$0")")
+O="$H/../../0-oracle/out"
+STOP="$HOME/workspace/theocracy/sprints/STOP"
+what=${1:-all}; fresh=${2:-}
+[ "$what" = "--fresh" ] && { what=all; fresh=--fresh; }
+if [ "$fresh" = "--fresh" ] && [ "$what" != c1 ]; then
+  [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
+  if [ "$what" = all ]; then python3 -I "$H/c-files.py" --fresh || { echo FAIL; exit 1; }; fi
+  [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
+  "$O/run" menu prophecy province "$H/c-scen/c-mana.txt" --id c-mana || { echo FAIL; exit 1; }
+fi
+rc=0
+case "$what" in
+  c1) python3 -I "$H/c-files.py" $fresh || rc=1 ;;
+  c2) node "$H/c-refs.ts" || rc=1 ;;
+  all) [ "$fresh" = "--fresh" ] || python3 -I "$H/c-files.py" || rc=1
+       [ "$fresh" = "--fresh" ] && { python3 -I "$H/c-files.py" || rc=1; }
+       node "$H/c-refs.ts" || rc=1 ;;
+esac
+[ $rc = 0 ] && echo PASS || echo FAIL
+exit $rc
