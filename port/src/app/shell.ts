@@ -9,9 +9,9 @@
 //     → cScenarioCampaign::vslot1 0x82297b0 → заставка MissionInfo_Show 0x820e7f0;
 //   заставка: Ok → FUN_081fa470(realm, провинция №25) — сразу в провинцию; Back → флаг «игра идёт» = 0 → в меню;
 //     Pause/Replay — свиток (cVOMissionInfo::Notify 0x8211ca0).
-//   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер, Load, Help, Credits, Intro);
-//   Exit — тоже ничего (в оригинале окно «Are you sure…» и выход из программы; вкладку браузера скрипт не закрывает — допущение,
-//   stages/6-shell/out/assumptions.md).
+//   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер, Help, Credits, Intro); Load — экран загрузки;
+//   Exit — окно cConfirmVO «Are you sure…» (этап 14; Yes в оригинале — выход из программы, в браузере — закрыть окно:
+//   stages/14-panels/out/parts/assumptions-windows.md).
 
 import { buttonsFrame, buttonsIdle, buttonsInput, KEY_TABLE, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
 import {
@@ -25,9 +25,13 @@ import { infoCommands, panelCovers, panelFired, panelInputRegions, panelKey, pan
 import { cellUnder, mapWindow } from '../view/province/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
+import type { Resources } from '../view/index.ts';
+import { windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
 export const MENU_LOAD = 'load';
+/** Пункт меню Exit (id 7): окно cConfirmVO. */
+export const MENU_EXIT = 'exit';
 
 /** Провинция, куда ведёт Ok заставки: FUN_082cc6b0(realm+0x1468, 0x19) в cScenarioCampaign::vslot1 — элемент 25 коллекции. */
 export const PROPHECY_START_PROVINCE = 0x19; // число: индекс провинции из cScenarioCampaign::vslot1 0x82297b0
@@ -53,6 +57,8 @@ export interface ShellState {
   prov: ProvCam | null;
   /** Панели Realm (этап 14, кусок Б): режим карты, окна Settings/Storage/Diplomacy/Info — src/app/realm-panels.ts. */
   realmPanels?: RealmPanelsState;
+  /** Окна выхода меню и провинции (этап 14, кусок В) — src/app/panels/windows.ts. */
+  windows?: WindowsState;
 }
 
 /** Камера провинции в оболочке. Выделение оригинал хранит в объектах игры (cMan+0xf8 бит 7, у отряда — его +0xf8;
@@ -98,6 +104,7 @@ export function createShell(cursorFrames: number): ShellState {
 
 /** Кнопки текущего экрана (для ввода). */
 export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Region[] {
+  if (windowsOpen(s.windows)) return hit?.res ? windowRegions(s.windows, hit.res) : []; // модальное окно — только его кнопки
   if (s.screen === 'realm' && s.realmPanels && realmPanelOpen(s.realmPanels)) { const rc = hit?.realmPanels?.(); return rc ? realmPanelRegions(s.realmPanels, rc) ?? [] : []; }
   if (s.screen === 'realm') return lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 }));
   if (s.screen === 'load' || s.screen === 'save') {
@@ -141,12 +148,16 @@ export interface ShellHit {
   panels?(): { ctx: PanelCtx; panels: SidePanels } | null;
   /** Панели Realm (этап 14): состояние партии, ресурсы, провинция под точкой. */
   realmPanels?(): RealmPanelCtx | null;
+  /** Ресурсы (окна выхода: размеры кнопок). */
+  res?: Resources;
+  /** Открытая провинция: есть ли чужие (hostilesPresent) и выключена ли Emulate — окно выхода или выход сразу. */
+  provExit?(): { hostiles: boolean; emulateOff: boolean } | null;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
   // новый экран — новые кнопки (взвод сброшен), курсор заново (SetPointer → cSprClick::Init)
   // панели Realm (этап 14) — только пока на экране Realm
-  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined };
+  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined };
 }
 
 /** Событие ввода → новое состояние и действия. */
@@ -158,12 +169,21 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   const r = buttonsInput(s.buttons, e, regionsOf(s, lay, hit));
   st.buttons = r.state;
   const actions: Action[] = [];
+  // окно выхода меню/провинции открыто — модально: только его кнопки (провинция под ним живёт — shellFrame)
+  if (windowsOpen(s.windows)) {
+    const pc0 = st.screen === 'game' ? hit?.province?.() ?? null : null;
+    const w = windowsFired(s.windows!, r.fired, pc0 && st.province !== null ? { tribe: pc0.playerTribe, province: st.province } : null);
+    st.windows = w.state;
+    actions.push(...w.actions);
+    return { state: st, actions };
+  }
   // Realm: окна и режим карты (этап 14) — раньше карты и кнопок Realm: открытое окно съедает ввод
   const rpc = st.screen === 'realm' ? hit?.realmPanels?.() ?? null : null;
   if (rpc) {
     const rr = realmPanelsInput(st.realmPanels ?? realmPanelsIdle(), e, r.fired, rpc, s.buttons.focus);
     st.realmPanels = rr.state;
     actions.push(...rr.actions);
+    if (rr.actions.some(a => a.type === 'quitGame')) st = goto(st, 'menu', cursorFrames); // Yes окна выхода cVOExit
     if (rr.handled) return { state: st, actions };
   }
   // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::Notify), клик по ползунку — шкала
@@ -186,11 +206,18 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   }
   if (st.screen === 'realm' && e.kind === 'key' && REALM_SPEED_KEYS[e.code] !== undefined) actions.push({ type: 'speedKey', value: REALM_SPEED_KEYS[e.code] });
   const leave = () => { st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' }); return { state: st, actions }; };
-  if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE && !st.prov?.panels?.info) return leave();
+  // выход из провинции (FUN_081e72f0): чужие есть — окно cVOProvExit, нет — сразу в Realm
+  const provExit = () => {
+    const x = hit?.provExit?.() ?? null;
+    if (!x?.hostiles) return leave();
+    st.windows = { provExit: { confirm: null, emulateOff: x.emulateOff } };
+    return { state: st, actions };
+  };
+  if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE && !st.prov?.panels?.info) return provExit();
   // провинция: камера, вид, выделение — состояние оболочки (province-input.ts); кнопка «выход в Realm» — как Escape
   const pc = st.screen === 'game' && st.prov ? hit?.province?.() ?? null : null;
   if (pc && st.prov) {
-    if (r.fired.includes('prov-exit')) return leave();
+    if (r.fired.includes('prov-exit')) return provExit();
     const ph = hit?.panels?.() ?? null;
     let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
     const info = pn.info;
@@ -220,6 +247,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   for (const id of r.fired) {
     if (st.screen === 'menu') {
       if (id === MENU_PROPHECY) { st = goto(st, 'intro', cursorFrames); st.scroll = scrollStart(); actions.push({ type: 'startProphecy' }); }
+      else if (id === MENU_EXIT) st.windows = { menuExit: true }; // cConfirmVO «Are you sure…» (cApplication.c:4213)
       else if (id === MENU_LOAD) { st = goto(st, 'load', cursorFrames); st.slotsFrom = 'menu'; st.saveName = null; actions.push({ type: 'listSlots' }); }
     } else if (st.screen === 'intro') {
       if (id === 'ok') { st = goto(st, 'game', cursorFrames); st.province = PROPHECY_START_PROVINCE; actions.push({ type: 'enterProvince', province: PROPHECY_START_PROVINCE }); }

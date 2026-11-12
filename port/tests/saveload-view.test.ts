@@ -138,7 +138,7 @@ describe('Realm и слоты в сессии (ввод → команды яд�
     expect(app.shell.screen).toBe('realm');
     expect(app.render().px.length).toBe(480000);
   });
-  it('Pause (кнопка и BackSpace): resume/pause ядра; ползунок — timeScale; Exit — в меню, партия выброшена', async () => {
+  it('Pause (кнопка и BackSpace): resume/pause ядра; ползунок — timeScale; Exit → окно → Yes — в меню, партия выброшена', async () => {
     const app = await AppSession.open(diskFiles());
     await toRealm(app);
     const g = app.game!;
@@ -152,7 +152,9 @@ describe('Realm и слоты в сессии (ввод → команды яд�
     click(app, { x: SLIDER.x + 60, y: 10 }); // по дорожке ползунка
     expect(app.log.some(e => e.type === 'timeScale')).toBe(true);
     expect(g.state.save.game.realm.msPerDay).toBeLessThan(1000);
-    click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect));
+    click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect)); // окно cVOExit; Return — Yes
+    expect(app.shell.realmPanels?.exit).toBe(true);
+    key(app, ENTER);
     await app.settled();
     expect(app.shell.screen).toBe('menu');
     expect(app.game).toBeNull();
@@ -189,6 +191,7 @@ describe('Realm и слоты в сессии (ввод → команды яд�
     expect(saveGame(app.game!.state).length).toBe(bytes!.length);
     // в меню и загрузка
     click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect));
+    key(app, ENTER); // Yes окна выхода
     await app.settled();
     click(app, center(app.lay.menu.buttons.find(b => b.id === 'load')!.rect));
     await app.settled();

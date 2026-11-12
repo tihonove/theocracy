@@ -37,7 +37,8 @@ describe('сквозной путь: старт → Prophecy → провинц�
     const slot = (await app.saves.get(slotPath(3)))!;
     expect(Buffer.from(slot).equals(Buffer.from(before))).toBe(true);
     // Exit → меню → Load → слот 4 → Realm
-    click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect)); await app.settled();
+    click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect));
+    app.input({ kind: 'key', code: 0x48, qualifier: 0 }); await app.settled(); // число: Return — Yes окна выхода cVOExit
     expect(app.shell.screen).toBe('menu');
     expect(app.game).toBeNull();
     click(app, center(app.lay.menu.buttons.find(b => b.id === 'load')!.rect)); await app.settled();

@@ -24,6 +24,7 @@ import { PROPHECY_TRIBE } from '../view/province/index.ts';
 import { writeGameSettings } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
+import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels/windows.ts';
 
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
@@ -91,6 +92,8 @@ export class AppSession {
       province: () => this.provinceCtx(),
       panels: () => { const ctx = this.panelCtx(); return ctx ? { ctx, panels: this.panels } : null; },
       realmPanels: () => this.realmPanelCtx(),
+      res: this.res,
+      provExit: () => this.provExitInfo(),
     };
   }
 
@@ -103,6 +106,15 @@ export class AppSession {
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       onMap: (x, y) => y >= mapOrigin(this.res).y && y < this.frame.height - this.res.image(REALM_BOTTOM).height,
     };
+  }
+
+  /** Открытая провинция для окна выхода (FUN_081e72f0): чужие есть — окно, Emulate выключена (этап 14, кусок В). */
+  provExitInfo(): { hostiles: boolean; emulateOff: boolean } | null {
+    const i = this.shell.province;
+    if (!this.game || i === null) return null;
+    const p = this.game.state.save.game.realm.provinces.items[i];
+    const sc = screenFromState(this.game.state, i);
+    return { hostiles: hostilesPresent(p, sc.people?.playerTribe ?? 0), emulateOff: emulateOff(this.game.state, p) };
   }
 
   /** Контекст панелей открытой провинции (только чтение состояния партии). */
@@ -252,10 +264,11 @@ export class AppSession {
     const ps = this.shell.screen === 'game' ? this.provinceScreen() : null;
     const full = this.shell.screen === 'game' ? this.infoPainter() : null;
     const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
+    const w = this.shell.windows;
     const overlay = rp && rc ? {
       paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus) : undefined,
       pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
-    } : null;
+    } : windowsOpen(w) ? { paint: (f: Frame) => paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons)) } : null;
     renderShell(this.frame, this.res, this.lay, { ...shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
       ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null), overlay });
     return this.frame;
