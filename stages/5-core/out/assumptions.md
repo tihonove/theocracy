@@ -237,8 +237,6 @@
 - `port/src/core/state.ts` — `/** Партия идёт или кончилась (флаг «игра идёт» *(realm+0x140c)+0x4f4 и исход миссий ❓). */`
 - `port/src/core/state.ts` — `*  где именно ставится запирание при старте — ❓), экран Realm. */`
 - `port/src/core/step.ts` — `//        combat.provinceFrame, magic.provinceFrame, ai.provinceFrame (❓ порядок внутри cProvince::Do — этапы 8, 9, 11).`
-- `port/src/view/province/camera.ts` — `*  разобрано; здесь — по сетке клеток ❓ (assumptions.md). */`
-- `port/src/view/province/camera.ts` — `* (дальний вид эталона: y = 192 = 12·16 при расчётных 177 и 189). Размер мира — worldPx ❓.`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
 - `port/src/view/province/hit.ts` — `//   cProvince::Paint 0x81d93b0 📖); из нескольких — нарисованный позже (ниже на экране) ❓.`
@@ -250,11 +248,14 @@
 - `port/src/view/province/people.ts` — `// снаружи (по умолчанию 0, ❓ assumptions.md); тесты кадров ищут шаг каждого человека перебором (Д-39).`
 - `port/src/view/province/people.ts` — `/** Анимация человека: .spn и .idx для касты, варианта, действия (действия нет — стоит ❓). */`
 - `port/src/view/province/people.ts` — `/** Матрица людей: клетка (x, y) → человек; в клетке один человек (последний из списков ❓ — совпадений в образцах нет). */`
+- `port/src/view/province/radar.ts` — `//      (Man_IsVisibleToPlayer ≠ 2); племя 9 мигает (яркость ·2 в нечётных кадрах экрана — в порте не мигает ❓).`
+- `port/src/view/province/radar.ts` — `//     8 вызовов на клетку) — состояние ГСЧ при входе в провинцию в сохранении нет (assumptions.md ❓);`
+- `port/src/view/province/radar.ts` — `*  сколько вызовов было до входа в провинцию, оригинал не хранит (❓ порт берёт 0; кадры эталона: 1361 у новой партии,`
 - `port/src/view/province/scene.ts` — `//   4. объекты списка +0x40e08 (FUN_081da360: анимации карты, ❓ в порте нет);  5. люди FUN_08148720;`
 - `port/src/view/province/scene.ts` — `//   9. выделенный человек — красная рамка 0xff3030 (FUN_080991d0) — только пока тянут рамку (dragX = −1 — нет) ❓;`
 - `port/src/view/province/screen.ts` — `*  (значение редактора ❓), поэтому для кампании берём 0 всегда. */`
 - `port/src/view/province/screen.ts` — `// племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0`
-- `port/src/view/province/screen.ts` — `const viewId = (p.enterView === VIEW_FAR ? VIEW_FAR : 0) as ViewId; // карта провинции (2) при входе не открывается ❓`
+- `port/src/view/province/screen.ts` — `/** Земля радара строится один раз при входе (FUN_08124a80 → FUN_08125e80); ГСЧ-сдвиг — с зерна (❓ rngDither). */`
 - `port/src/view/province/terrain.ts` — `//   восстановлены: вода рисуется неподвижным тайлом (assumptions.md ❓, маска «вода» в тестах кадров).`
 - `port/src/view/realm/map.ts` — `//     44 (✅ кадры), поэтому рисуем все (❓ какой из флагов включён — assumptions.md).`
 - `port/src/view/realm/realm.ts` — `/** Ползунок из мс на сутки: обратное к msPerDay = ⌊1000/шкала⌋ (ядро, time.ts) ❓ (assumptions.md). */`
