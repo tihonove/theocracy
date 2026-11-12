@@ -20,6 +20,10 @@ export interface PanelValueMap {
   'bld.finishIn': true;
   /** Стройка: «Need N» — сколько ресурса ещё нужно (cVOBldConstr) — этап 7. */
   'bld.need': true;
+  /** Школа/дворец: дни до выпуска (School_DaysLeft; cVOGadgetNumber (0x12, 0x128) cVOBldPalace) — этап 7. */
+  'bld.daysLeft': true;
+  /** Драгоценности в казне провинции (FUN_081d45c0(провинция, 6, 1)) — доступность Governor/Upgrade дворца; этап 7. */
+  'province.jewels': true;
   /** Province Info: «Births per year» (cVOBirthPanel) — этап 7. */
   'info.birthsPerYear': true;
   /** Province Info: «Monthly» по ресурсу (cVOJobWindow, столбец) — этап 7; ключ ресурса — в PanelCtx не передаётся,
@@ -37,5 +41,5 @@ export const STUB_VALUES: PanelValues = {};
 
 /** Все объявленные места (для документа и теста «у каждого места есть элемент или запись в assumptions.md»). */
 export const VALUE_NAMES: readonly PanelValueName[] = [
-  'bld.monthlyProduction', 'bld.inStores', 'bld.buildPercent', 'bld.finishIn', 'bld.need', 'info.birthsPerYear', 'info.health.villagers', 'info.health.army',
+  'bld.monthlyProduction', 'bld.inStores', 'bld.buildPercent', 'bld.finishIn', 'bld.need', 'bld.daysLeft', 'province.jewels', 'info.birthsPerYear', 'info.health.villagers', 'info.health.army',
 ];

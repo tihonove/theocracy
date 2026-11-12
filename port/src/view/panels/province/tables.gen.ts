@@ -127,6 +127,59 @@ export const MAN_BG: readonly (string | null)[] = [
   'data/icon/bg/7.raw', // 7
 ];
 
+/** Значок касты (люди в постройке cVOBldMIB::vslot1 0x80e1020, портрет cVOBldManPic::vslot1 0x80e0740: DAT_085a9ae0 + каста·0x4c). */
+export const CASTE_ICONS: readonly (string | null)[] = [
+  'data/icon/pap4.raw', // 0
+  'data/icon/dardas.raw', // 1
+  'data/icon/jaguar.raw', // 2
+  'data/icon/shadow.raw', // 3
+  'data/icon/stone.raw', // 4
+  'data/icon/mitemobj.raw', // 5
+  'data/icon/ijasz.raw', // 6
+  'data/icon/boss.raw', // 7
+  'data/icon/epito.raw', // 8
+  'data/icon/kem.raw', // 9
+  'data/icon/szazad1.raw', // 10
+  'data/icon/szazad2.raw', // 11
+  'data/icon/szazad3.raw', // 12
+  'data/icon/cortes.raw', // 13
+  'data/icon/kezmuves.raw', // 14
+  'data/icon/farmer.raw', // 15
+  'data/icon/agyus.raw', // 16
+  'data/icon/lovas.raw', // 17
+  'data/icon/pusketas.raw', // 18
+  'data/icon/favago.raw', // 19
+  'data/icon/banyasz.raw', // 20
+  'data/icon/pap2.raw', // 21
+  'data/icon/pap3.raw', // 22
+  'data/icon/pap1.raw', // 23
+  'data/icon/polg.raw', // 24
+  'data/icon/slave.raw', // 25
+  'data/icon/kardos.raw', // 26
+  'data/icon/keresztpap.raw', // 27
+  'data/icon/lama.raw', // 28
+  'data/icon/szazad2.raw', // 29
+  'data/icon/kpap.raw', // 30
+  'data/icon/kem.raw', // 31
+  'data/icon/kereskedo.raw', // 32
+  'data/icon/hero/hero7.raw', // 33
+  'data/icon/hero/hero1.raw', // 34
+  'data/icon/hero/hero12.raw', // 35
+  'data/icon/lovas.raw', // 36
+  'data/icon/muskfk.raw', // 37
+  'data/icon/kem.raw', // 38
+  'data/icon/kem.raw', // 39
+  'data/icon/katik.raw', // 40
+  'data/icon/kem.raw', // 41
+];
+
+/** Фон портрета cVOBldManPic::vslot1 0x80e0740: DAT_085a99e0 + (каста % 3)·0x4c. */
+export const CASTE_ICON_BG: readonly (string | null)[] = [
+  'data/icon/00bg1.raw', // 0
+  'data/icon/00bg2.raw', // 1
+  'data/icon/00bg3.raw', // 2
+];
+
 /** Значок касты работников (cVOBuildingInfo::vslot1: DAT_085a72a0 + i·0x4c; i по касте 0x13→0, 0x14→1, 0xf→2, 0xe→3, 8→4, 0x1a→5, 1→6, 6→7). */
 export const WORKER_ICONS: readonly (string | null)[] = [
   'data/panel/bldstat/school/icons/logger.raw', // 0
@@ -327,3 +380,79 @@ export const HERO_ICONS: readonly (string | null)[] = ['data/icon/hero/hero1.raw
 export const HERO0: Readonly<Record<number, readonly [string, string]>> = { 0x21: ['manname_hero_swordsman', 'data/icon/hero/hero10.raw'], 0x22: ['manname_hero_spearman', 'data/icon/hero/hero5.raw'], 0x23: ['manname_hero_archer', 'data/icon/hero/hero12.raw'] };
 /** Предмет-человек cMitemObj (vslot44 0x8242a90 / vslot48 0x8242b20) без предмета: [имя, портрет]. */
 export const MITEM_EMPTY: readonly [string, string] = ['manname_magicitem', 'data/icon/mitemobj.raw'];
+
+/** Места значков каст cVOBldMIB (FUN_080e16f0 / vslot1: DAT_084c9000 + (n − 1)·0xc + k·4) — x при n видимых кастах. */
+export const MIB_SLOTS: readonly (readonly number[])[] = [[44], [15, 73], [0, 44, 88]];
+/** Каста мастера по ресурсу постройки (vtable+0x18): DAT_084c8f62[ресурс] — счётчик mester (cVOBuildingInfo::vslot2 0x80c34d0). */
+export const MASTER_BY_RESOURCE: readonly number[] = [15, 15, 19, 20, 20, 20, 14];
+/** Пределы полос человека (.data 0x84c861d: CAP_HP, CAP_ST, CAP_ATT, CAP_DEF, следующее слово) — balance/combat.md §2. */
+export const DATA_CAPS: readonly number[] = [300, 25000, 200, 90, 250];
+
+/** Постройка по типу — слоты vtable cBld_<Тип> (FUN_080f9120 выбирает подпанель): resource +0x18 (7 — нет; null —
+ *  поле объекта), mine +0x7c, farm +0x80 (null — по полю), hut +0x9c, animal +0xa0, processor +0xa4, store +0xa8,
+ *  school +0xac, barrack +0xb0, hosp +0xb4, pyramid +0xb8, hweap +0xc0, weap +0xc4, slaveWork +0x68, cc +0xcc;
+ *  у производящих resource — из …Building_SetProduction(this, ресурс, …); room — ключ selap мест (+0xaa). */
+export interface BldClassDef { resource: number | null; mine: number | null; farm: number | null; hut: number | null; animal: number | null; processor: number | null; store: number | null; school: number | null; barrack: number | null; hosp: number | null; pyramid: number | null; hweap: number | null; weap: number | null; slaveWork: number | null; cc: number | null; room: string | null }
+export const BLD_CLASSES: readonly (BldClassDef | null)[] = [
+  { resource: 0, mine: 0, farm: 1, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'FARM1_ROOM_FOR_PEOPLE' }, // 0 Farm1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 1, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'STORE1_ROOM_FOR_PEOPLE' }, // 1 Store1
+  null, // 2 RoadStone_N
+  { resource: 3, mine: 1, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'QUARRY_ROOM_FOR_PEOPLE' }, // 3 Quarry
+  { resource: 6, mine: 0, farm: 0, hut: 0, animal: 0, processor: 1, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'GOLDSMITH_ROOM_FOR_PEOPLE' }, // 4 Goldsmith1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 1, slaveWork: 0, cc: 5, room: 'BLACKSMITH_ROOM_FOR_PEOPLE' }, // 5 Blacksmith
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 1, weap: 0, slaveWork: 0, cc: 5, room: 'H_ARMOURER_ROOM_FOR_PEOPLE' }, // 6 Armourer
+  { resource: 1, mine: 0, farm: 1, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'BOATHOUSE_ROOM_FOR_PEOPLE' }, // 7 Boathouse
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 1, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'JLAIR_ROOM_FOR_PEOPLE' }, // 8 Jaguarlair
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 1, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'BARRACKA1_ROOM_FOR_PEOPLE' }, // 9 Barrack1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 1, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'HOSPITAL1_ROOM_FOR_PEOPLE' }, // 10 Hosp1
+  { resource: 1, mine: 0, farm: 1, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'RANCH_ROOM_FOR_PEOPLE' }, // 11 Ranch
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 1, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'LLAIR_ROOM_FOR_PEOPLE' }, // 12 Lamal
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 4, room: 'PYRAMIDA1_ROOM_FOR_PEOPLE' }, // 13 PyramidA1
+  { resource: 5, mine: 1, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'JADEMINE_ROOM_FOR_PEOPLE' }, // 14 JadeMine
+  { resource: 4, mine: 1, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'GOLDMINE_ROOM_FOR_PEOPLE' }, // 15 GoldMine
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 1, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'HOSPITAL2_ROOM_FOR_PEOPLE' }, // 16 Hosp2
+  { resource: 2, mine: 0, farm: 0, hut: 1, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'HUT_ROOM_FOR_PEOPLE' }, // 17 Hut
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 1, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'MSTORE_ROOM_FOR_PEOPLE' }, // 18 Mstore
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 1, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'SCHOOLA1_ROOM_FOR_PEOPLE' }, // 19 School1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 1, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'BARRACKA2_ROOM_FOR_PEOPLE' }, // 20 Barrackb2
+  { resource: 0, mine: 0, farm: 1, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'FARM2_ROOM_FOR_PEOPLE' }, // 21 Farm2
+  { resource: 0, mine: 0, farm: 1, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'FARM3_ROOM_FOR_PEOPLE' }, // 22 Farm3
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 1, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'SCHOOLA2_ROOM_FOR_PEOPLE' }, // 23 School2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 1, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'SCHOOLA3_ROOM_FOR_PEOPLE' }, // 24 School3
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 1, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'SCHOOLB1_ROOM_FOR_PEOPLE' }, // 25 Schoolb1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 1, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'SCHOOLB2_ROOM_FOR_PEOPLE' }, // 26 Schoolb2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 1, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'SCHOOLB3_ROOM_FOR_PEOPLE' }, // 27 Schoolb3
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 1, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'BARRACKA1_ROOM_FOR_PEOPLE' }, // 28 Barrackb1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 1, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'BARRACKA3_ROOM_FOR_PEOPLE' }, // 29 Barrackb3
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 1, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'BARRACKA3_ROOM_FOR_PEOPLE' }, // 30 Barracka1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 1, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'BARRACKA2_ROOM_FOR_PEOPLE' }, // 31 Barracka2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 1, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'STORE2_ROOM_FOR_PEOPLE' }, // 32 Store2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 1, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'STORE3_ROOM_FOR_PEOPLE' }, // 33 Store3
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 4, room: 'PYRAMIDA2_ROOM_FOR_PEOPLE' }, // 34 Pyrama2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 3, room: 'PYRAMIDB1_ROOM_FOR_PEOPLE' }, // 35 Pyramb1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 3, room: 'PYRAMIDB2_ROOM_FOR_PEOPLE' }, // 36 Pyramb2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 1, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'HOSPITAL3_ROOM_FOR_PEOPLE' }, // 37 Hosp3
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 1, cc: 5, room: 'PALACE_ROOM_FOR_PEOPLE' }, // 38 Bossbld
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 0, room: 'PYRAMIDC2_ROOM_FOR_PEOPLE' }, // 39 Pyramc2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 0, room: 'PYRAMIDC1_ROOM_FOR_PEOPLE' }, // 40 Pyramc1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 1, room: 'PYRAMIDD2_ROOM_FOR_PEOPLE' }, // 41 Pyramd2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 1, room: 'PYRAMIDD1_ROOM_FOR_PEOPLE' }, // 42 Pyramd1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 2, room: 'PYRAMIDE1_ROOM_FOR_PEOPLE' }, // 43 Pyrame1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 1, hweap: 0, weap: 0, slaveWork: 1, cc: 2, room: 'PYRAMIDE2_ROOM_FOR_PEOPLE' }, // 44 Pyrame2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'MONSTA_ROOM_FOR_PEOPLE' }, // 45 Monsta
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'SCROLLHOUSE_ROOM_FOR_PEOPLE' }, // 46 Scroll
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'MHUT1_ROOM_FOR_PEOPLE' }, // 47 Mhut1
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'MHUT2_ROOM_FOR_PEOPLE' }, // 48 Mhut2
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'MHUT3_ROOM_FOR_PEOPLE' }, // 49 Mhut3
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'MHUT4_ROOM_FOR_PEOPLE' }, // 50 Mhut4
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'VAMPIREHOUSE_ROOM_FOR_PEOPLE' }, // 51 Vampire
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: null }, // 52 Tent
+  null, // 53 RoadStone_S
+  null, // 54 RoadStone_W
+  null, // 55 RoadStone_E
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'ORACLE_ROOM_FOR_PEOPLE' }, // 56 Oracle
+  { resource: 7, mine: 0, farm: 0, hut: 0, animal: 0, processor: 0, store: 0, school: 0, barrack: 0, hosp: 0, pyramid: 0, hweap: 0, weap: 0, slaveWork: 0, cc: 5, room: 'RINGBLD_ROOM_FOR_PEOPLE' }, // 57 Ring
+];
+
+/** Имя обучаемой касты для «Next …» (FUN_080e3ab0: +0x364 + каста·4 = текст). */
+export const SCHOOL_CASTE_TEXT: readonly (string | null)[] = ['BLDTEXT_sun_priest', 'BLDTEXT_gspearmen', 'BLDTEXT_gjaguar', null, null, null, 'BLDTEXT_garcher', null, 'BLDTEXT_gbuilder', null, null, null, null, null, 'BLDTEXT_gcraftsman', 'BLDTEXT_gfarmer', null, null, null, 'BLDTEXT_glogger', 'BLDTEXT_gminer', 'BLDTEXT_moon_priest', 'BLDTEXT_star_priest', 'BLDTEXT_nature_priest', 'BLDTEXT_soul_priest', null, 'BLDTEXT_gswordsman', null, 'BLDTEXT_glama', 'BLDTEXT_jaguar_master', 'BLDTEXT_lama_driver', 'BLDTEXT_gspy', 'BLDTEXT_gtrader', null, null, null, null, null, null, null, null, null];

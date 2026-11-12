@@ -21,9 +21,13 @@
 //   szallito/max (таблица DAT_084c8f62, поле +0xf0), подпанели остальных классов.
 
 import { menOf, type Building, type Man, type Province } from '../../../core/index.ts';
+import { blit } from '../../frame.ts';
+import { putText } from '../../text.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { SIDE_RECT } from './side.ts';
-import { BLD_ICONS, BLD_NAME_KEYS } from './tables.gen.ts';
+import { BLD_CLASSES, BLD_ICONS, BLD_NAME_KEYS, MASTER_BY_RESOURCE } from './tables.gen.ts';
+import { BOSSBLD, hasGovernor, mibCastes, PALACE_ALL_FILES, palaceElements } from './palace.ts';
+import type { Params } from '../../../core/index.ts';
 
 const FONT = 'data/fonts/small_black.mft';
 export const EKER = 'data/panel/bldstat/eker1.raw';
@@ -52,7 +56,7 @@ export const PRODUCER_NUMBERS = [{ name: 'bld.monthlyProduction' as const, x: 0x
 const CENTER = 0x50; // число: середина панели 0xa0
 
 /** Все файлы панели постройки (для предзагрузки). */
-export const BLD_FILES: readonly string[] = [FONT, EKER, CONSTR_ICON, PRODUCER_BOX, ...COUNTER_ICONS, ...BASE_BUTTONS.flatMap(b => [b.img, b.pressedImg]),
+export const BLD_FILES: readonly string[] = [...PALACE_ALL_FILES, FONT, EKER, CONSTR_ICON, PRODUCER_BOX, ...COUNTER_ICONS, ...BASE_BUTTONS.flatMap(b => [b.img, b.pressedImg]),
   ...BLD_ICONS.filter((x): x is string => !!x)];
 
 export function selectedBuilding(c: PanelCtx): Building | null {
@@ -80,6 +84,48 @@ export function buildPercent(c: PanelCtx, b: Building): number | null {
 export function slavesInside(p: Province, b: Building): number {
   const men = menByIndex(p);
   return b.workers.filter(i => men.get(i)?.caste === SLAVE).length;
+}
+
+const baseButton = (d: typeof BASE_BUTTONS[number], b: Building): Element => ({ kind: 'button', id: d.id, x: d.x, y: d.y, img: d.img, pressedImg: d.pressedImg, msg: d.msg,
+  command: d.id === 'bld-demolish' ? x => ({ type: 'demolish', tribe: x.tribe, province: x.province, building: b.index }) : undefined });
+
+const NO_RESOURCE = 7, BUILDER = 8, SLAVE_WORK = 5; // число: vtable+0x18 = 7 — не производит; assignedMen[8] — строители; vtable+0xcc = 5
+/** Типы без счётчика «мест» (FUN_080c2ea0: switch по vtable+0x14). */
+const NO_ROOM_COUNTER = new Set([1, 5, 10, 0x10, 0x12, 0x20, 0x21, 0x25, 0x2d, 0x2e, 0x33, 0x38, 0x39]); // число: case-метки FUN_080c2ea0
+const COUNTER_H = 0xf, COUNTER_GAP = 2, MAX_AT_SHORT = 0x67; // число: cVOLittleManCounter (0x21×0xf), текст + 2 за значком; max в (0x67, 0x6e) без szallito
+/** Мест в постройке (+0xaa = <ТИП>_ROOM_FOR_PEOPLE из selap). */
+export function buildingRoom(params: Partial<Params> | undefined, type: number): number | null {
+  const key = BLD_CLASSES[type]?.room;
+  const v = key && params ? (params as Record<string, number>)[key] : undefined;
+  return typeof v === 'number' ? v : null;
+}
+/** Счётчики шапки cVOBuildingInfo: видимость — FUN_080c2ea0, числа — vslot2 0x80c34d0; значок AMask по центру высоты 0xf,
+ *  число «%d» small_black.mft в (ширина значка + 2, 0) — cVOLittleManCounter::vslot1 0x80c2330. */
+export function counterElements(c: PanelCtx, b: Building): Element[] {
+  const k = BLD_CLASSES[b.type];
+  const p = c.state.save.game.realm.provinces.items[c.province];
+  if (!k || !p) return [];
+  const demolish = !!b.unkB9, constr = !!b.underConstruction;
+  const res = k.resource ?? NO_RESOURCE;
+  const slaves = p ? slavesInside(p, b) : 0;
+  const room = buildingRoom(c.params, b.type);
+  const out: Element[] = [];
+  const counter = (i: number, x: number, value: number | null) => {
+    const img = COUNTER_ICONS[i];
+    out.push({ kind: 'custom', files: () => [img, FONT], paint: (f, x0, a) => {
+      const im = x0.res.image(img);
+      blit(f, im, a.x + x, a.y + COUNTER_Y + ((COUNTER_H - im.height) >> 1), im.pal, 'key');
+      if (value !== null) putText(f, x0.res.font(FONT), String(value), a.x + x + im.width + COUNTER_GAP, a.y + COUNTER_Y);
+    } });
+  };
+  const workersShown = !((res === NO_RESOURCE && !constr) || demolish);
+  if (workersShown) counter(0, COUNTER_X[0], (res === NO_RESOURCE || constr) ? (b.assignedMen[BUILDER] ?? 0) : (b.assignedMen[MASTER_BY_RESOURCE[res]!] ?? 0));
+  const slaveShown = !((res === NO_RESOURCE && k.cc === SLAVE_WORK && !constr && !k.slaveWork) || demolish);
+  if (slaveShown) counter(1, COUNTER_X[1], slaves);
+  if (workersShown) counter(2, COUNTER_X[2], (b.assignedMen[SLAVE] ?? 0) - slaves); // число: перевозчики = назначенные рабы (+0xf0) − рабы внутри ❓ счёт по коду неполон
+  const roomShown = !!room && !demolish && !constr && !NO_ROOM_COUNTER.has(b.type);
+  if (roomShown) counter(3, workersShown ? COUNTER_X[3] : MAX_AT_SHORT, room); // число: 3 — четвёртый счётчик (maxkapacitas)
+  return out;
 }
 
 const tribeRgb = (t: number): readonly [number, number, number] => (FAR_COLORS_SELECTED[t] as [number, number, number] | undefined) ?? [0, 0, 0];
@@ -111,11 +157,26 @@ export const BLD_PANEL: Panel = {
       const h = pct < INFO_BAR_LIMIT ? Math.round(pct * INFO_BAR_K) : INFO_BAR_MAX;
       if (h) out.push({ kind: 'fill', rect: { x: INFO_BAR.bx, y: INFO_BAR.bottom - h, w: INFO_BAR.bw, h }, rgb: tribeRgb(b.tribe) });
     }
-    COUNTER_ICONS.forEach((img, i) => out.push({ kind: 'image', x: COUNTER_X[i], y: COUNTER_Y, img, mode: 'key' }));
-    // подпанель: база — кнопки внизу; производство — надписи и места чисел
-    for (const d of BASE_BUTTONS) out.push({ kind: 'button', id: d.id, x: d.x, y: d.y, img: d.img, pressedImg: d.pressedImg, msg: d.msg,
-      command: d.id === 'bld-demolish' ? x => ({ type: 'demolish', tribe: x.tribe, province: x.province, building: b.index }) : undefined });
-    if (!b.underConstruction && p) {
+    out.push(...counterElements(c, b));
+    // подпанель класса (cVOBldPanel FUN_080f9120): стройка / производство / дворец; прочие классы ❓ (база + производство)
+    const k = BLD_CLASSES[b.type];
+    const producer = !!k && (!!k.mine || !!k.farm || !!k.hut);
+    if (!b.underConstruction && b.type === BOSSBLD && p) {
+      const men = menByIndex(p);
+      const castes = mibCastes(p, b, men)!;
+      const inside = (cs: number) => b.workers.filter(i => men.get(i)?.caste === cs).length;
+      const jv = c.values['province.jewels']?.(c);
+      out.push(...palaceElements(c, b, { castes, inside, governor: hasGovernor(p, b.tribe, men.values()), jewels: typeof jv === 'number' ? jv : null,
+        params: { governor: c.params?.EGY_DB_GOVERNOR_ARA ?? Infinity, ecenter: c.params?.JEWEL_TO_ECENTER ?? Infinity } }));
+      // база (cVOBldPalace::vslot6): tkhg — если внутри есть люди; dem — не шахта и не +0xc8 (провинция +0xb4 ❓ — нет)
+      for (const d of BASE_BUTTONS) {
+        if (d.id === 'bld-tkhg' && b.workers.length === 0) continue;
+        out.push(baseButton(d, b));
+      }
+      return out;
+    }
+    for (const d of BASE_BUTTONS) out.push(baseButton(d, b)); // ❓ видимость по классу не разобрана (кроме дворца)
+    if (!b.underConstruction && p && producer) {
       for (const t of PRODUCER_TEXT) out.push({ kind: 'text', x: CENTER, y: t.y, align: 'mid', font: FONT, text: x => x.res.str(t.key) });
       for (const n of PRODUCER_NUMBERS) {
         out.push({ kind: 'image', x: n.x, y: n.y, img: PRODUCER_BOX, mode: 'key' });

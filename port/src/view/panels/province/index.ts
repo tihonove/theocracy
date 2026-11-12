@@ -13,6 +13,7 @@ export * from './build.ts';
 export * from './building.ts';
 export * from './men.ts';
 export * from './man.ts';
+export * from './palace.ts';
 export * from './info.ts';
 export * from './tables.gen.ts';
 

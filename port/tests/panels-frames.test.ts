@@ -18,10 +18,8 @@ interface FrameCase { frame: string; side?: SideState; info?: boolean; ui: (t: T
 
 /** Маски — то, что панель порта ещё не рисует (❓, out/assumptions.md), координаты экрана. */
 const M = {
-  // панель постройки: подпанель класса (у храма — cVOBldPalace: работник, «Next Trader», кнопки Governor/Upgrade),
-  // числа счётчиков, видимость кнопок базы
-  bldSub: { x: 640, y: 30 + 0x8c, w: 160, h: 0x21c - 0x8c } as Rect, // число: ниже шапки cVOBuildingInfo (0x8c)
-  bldCounters: { x: 640, y: 30 + 0x6c, w: 160, h: 0x20 } as Rect, // число: строка счётчиков (0x6e, с рамкой — с 0x6c) — числа и видимость
+  // панель постройки (дворец): дни до выпуска — число правил School_DaysLeft (этап 7, место 'bld.daysLeft'; у эталона «----»)
+  bldDays: { x: 640 + 0x12, y: 30 + 0x128, w: 0x30, h: 0x14 } as Rect, // число: cVOGadgetNumber (0x12, 0x128), фон kk1.raw
   // группа: блок значков каст FUN_080cbc40 и кнопки GROUP, командная панель
   menIcons: { x: 640, y: 30 + 0x89, w: 160, h: 0xac } as Rect, // число: (0, 0x89) до подписи HP (0xae): блок значков и кнопки
   menBottom: { x: 640, y: 30 + 0x89 + 0x100, w: 160, h: 0x21c - 0x89 - 0x100 } as Rect, // число: ниже полос (0x100)
@@ -36,7 +34,7 @@ const M = {
 
 const CASES: FrameCase[] = [
   { frame: 'side', side: { open: true, child: 'men' }, ui: () => ({}), masks: [], why: 'пустая панель людей = фон fopanel2' },
-  { frame: 'bld', side: { open: true, child: 'bld' }, ui: t => ({ selectedBuilding: t.bld!.index }), masks: [M.bldSub, M.bldCounters], why: 'шапка cVOBuildingInfo; подпанель класса и числа счётчиков — маска' },
+  { frame: 'bld', side: { open: true, child: 'bld' }, ui: t => ({ selectedBuilding: t.bld!.index }), masks: [M.bldDays], why: 'шапка, счётчики, подпанель дворца cVOBldPalace; дни до выпуска — число правил (маска)' },
   { frame: 'men', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.group!.men }), masks: [M.menIcons, M.menBottom], why: 'подписи и полосы HP/ST/XP; блок значков, GROUP, командная панель — маска' },
   { frame: 'build-pyr', side: { open: true, child: 'build' }, ui: () => ({ buildPage: 1 }), masks: [], why: 'страница пирамид' },
   { frame: 'man', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'один человек cVOSelectedMan' },

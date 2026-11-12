@@ -229,6 +229,78 @@ def man_classes(loc, bm):
     return out
 
 
+BINARY = MAIN / 'raw/installers/linux/theocracy.real'
+
+
+def data_bytes(addr, n):
+    """Байты .data исполняемого файла по адресу (ELF: секции по заголовкам)."""
+    import struct
+    b = BINARY.read_bytes()
+    shoff, = struct.unpack_from('<I', b, 0x20)
+    shentsize, shnum = struct.unpack_from('<HH', b, 0x2e)
+    for i in range(shnum):
+        _, _, _, sa, so, ss = struct.unpack_from('<IIIIII', b, shoff + i * shentsize)
+        if sa <= addr < sa + ss:
+            return b[so + addr - sa: so + addr - sa + n]
+    raise SystemExit(f'адрес {addr:x} не в секциях')
+
+
+BLD_SLOTS = {'resource': 0x18, 'mine': 0x7c, 'farm': 0x80, 'hut': 0x9c, 'animal': 0xa0, 'processor': 0xa4, 'store': 0xa8,
+             'school': 0xac, 'barrack': 0xb0, 'hosp': 0xb4, 'pyramid': 0xb8, 'hweap': 0xc0, 'weap': 0xc4,
+             'slaveWork': 0x68, 'cc': 0xcc}
+
+
+def bld_classes():
+    """Постройка по типу: слоты vtable cBld_<Тип>, по которым cVOBldPanel (FUN_080f9120) выбирает подпанель; мест — ключ
+    selap из конструктора (cBuilding::cBuilding(this, поток, X_ROOM_FOR_PEOPLE))."""
+    out = []
+    for t in BUILDING_TYPES:
+        p = READABLE / f'cBld_{t}.c'
+        if not p.exists():
+            out.append(None)
+            continue
+        row = {}
+        for k, s in BLD_SLOTS.items():
+            _, body = vfunc(f'cBld_{t}', s)
+            r = re.findall(r'return ([^;]+);', body)
+            v = r[-1].strip() if r else ''
+            row[k] = int(v, 0) if re.fullmatch(r'0x[0-9a-f]+|\d+', v) else ('field' if v.startswith('this->') else 'code')
+        # vslot30 (+0x80) = vslot31 (+0x84) || vslot35 (+0x94) || vslot36 (+0x98) — cBuilding::vslot30 0x81be440
+        row['farm'] = int(any(vconst(f'cBld_{t}', q) == 1 for q in (0x84, 0x94, 0x98)))
+        room = None
+        for q in (p, READABLE / f'cBldReg_{t}.c'):
+            if q.exists() and not room:
+                m = re.search(r'Building\((?:this|[a-z]Var\d),param_\d,(\w+_ROOM_FOR_PEOPLE)\)', q.read_text(errors='replace'))
+                room = m.group(1) if m else None
+        row['room'] = room
+        if row['resource'] == 'field':  # cProdBuilding/cMineBuilding: this->resource из …_SetProduction(this, ресурс, …)
+            for q in (p, READABLE / f'cBldReg_{t}.c'):
+                m = q.exists() and re.search(r'(?:Prod|Mine)Building_SetProduction\((?:this|[a-z]Var\d),(\d+),', q.read_text(errors='replace'))
+                if m:
+                    row['resource'] = int(m.group(1))
+                    break
+        out.append(row)
+    return out
+
+
+def vconst(cls, slot):
+    _, body = vfunc(cls, slot)
+    r = re.findall(r'return ([^;]+);', body)
+    return int(r[-1], 0) if len(r) == 1 and re.fullmatch(r'0x[0-9a-f]+|\d+', r[-1].strip()) else None
+
+
+def school_caste_texts(loc):
+    """FUN_080e3ab0: *(param_1 + 0x364 + каста·4) = текст BLDTEXT_* — имя касты в «Next …» (cVOBldPalace::vslot1)."""
+    text = (READABLE / '_other/080e0000-080effff.c').read_text(errors='replace')
+    f = func(text, 0x080e3ab0)
+    out = [None] * 42
+    for m in re.finditer(r'\(param_1 \+ (0x[0-9a-f]+|\d+)\) = DAT_([0-9a-f]+);', f):
+        off = int(m.group(1), 0)
+        if 0x364 <= off < 0x364 + 42 * 4 and (off - 0x364) % 4 == 0:
+            out[(off - 0x364) // 4] = loc.get(int(m.group(2), 16) - 0x10)
+    return out
+
+
 def ts_val(v):
     if isinstance(v, list):
         return '[' + ', '.join(ts_val(x) for x in v) + ']'
@@ -242,6 +314,8 @@ def ts_val(v):
 ARRAYS = [
     ('BLD_ICONS', 0x085aa940, 0x3a, 'Картинка постройки по типу (cVOBuildingInfo::vslot1 0x80c3a00: DAT_085aa940 + тип·0x4c), 0x3a типов.'),
     ('MAN_BG', 0x085a9680, 8, 'Фон портрета человека по племени (cVOManPicOb::Paint 0x80d6a60: DAT_085a9680 + min(племя, 7)·0x4c; нажатый — DAT_085a9420).'),
+    ('CASTE_ICONS', 0x085a9ae0, 42, 'Значок касты (люди в постройке cVOBldMIB::vslot1 0x80e1020, портрет cVOBldManPic::vslot1 0x80e0740: DAT_085a9ae0 + каста·0x4c).'),
+    ('CASTE_ICON_BG', 0x085a99e0, 3, 'Фон портрета cVOBldManPic::vslot1 0x80e0740: DAT_085a99e0 + (каста % 3)·0x4c.'),
     ('WORKER_ICONS', 0x085a72a0, 8, 'Значок касты работников (cVOBuildingInfo::vslot1: DAT_085a72a0 + i·0x4c; i по касте 0x13→0, 0x14→1, 0xf→2, 0xe→3, 8→4, 0x1a→5, 1→6, 6→7).'),
 ]
 
@@ -324,6 +398,34 @@ def main():
         f'0x{k:x}: [{loc[n]!r}, {bm[p]!r}]' for k, (n, p) in hero0.items()) + ' };')
     lines.append('/** Предмет-человек cMitemObj (vslot44 0x8242a90 / vslot48 0x8242b20) без предмета: [имя, портрет]. */')
     lines.append(f"export const MITEM_EMPTY: readonly [string, string] = [{loc[0x08667224]!r}, {bm[0x086671c0]!r}];")
+    import struct
+    mib = struct.unpack('<9i', data_bytes(0x084c9000, 36))
+    lines.append('')
+    lines.append('/** Места значков каст cVOBldMIB (FUN_080e16f0 / vslot1: DAT_084c9000 + (n − 1)·0xc + k·4) — x при n видимых кастах. */')
+    lines.append('export const MIB_SLOTS: readonly (readonly number[])[] = [' + ', '.join('[' + ', '.join(str(x) for x in mib[i * 3:i * 3 + n]) + ']' for i, n in ((0, 1), (1, 2), (2, 3))) + '];')
+    rc = list(data_bytes(0x084c8f62, 7))
+    lines.append('/** Каста мастера по ресурсу постройки (vtable+0x18): DAT_084c8f62[ресурс] — счётчик mester (cVOBuildingInfo::vslot2 0x80c34d0). */')
+    lines.append('export const MASTER_BY_RESOURCE: readonly number[] = [' + ', '.join(str(x) for x in rc) + '];')
+    caps = struct.unpack('<5i', data_bytes(0x084c861d, 20))
+    lines.append('/** Пределы полос человека (.data 0x84c861d: CAP_HP, CAP_ST, CAP_ATT, CAP_DEF, следующее слово) — balance/combat.md §2. */')
+    lines.append('export const DATA_CAPS: readonly number[] = [' + ', '.join(str(x) for x in caps) + '];')
+    lines.append('')
+    lines.append('/** Постройка по типу — слоты vtable cBld_<Тип> (FUN_080f9120 выбирает подпанель): resource +0x18 (7 — нет; null —')
+    lines.append(' *  поле объекта), mine +0x7c, farm +0x80 (null — по полю), hut +0x9c, animal +0xa0, processor +0xa4, store +0xa8,')
+    lines.append(' *  school +0xac, barrack +0xb0, hosp +0xb4, pyramid +0xb8, hweap +0xc0, weap +0xc4, slaveWork +0x68, cc +0xcc;')
+    lines.append(' *  у производящих resource — из …Building_SetProduction(this, ресурс, …); room — ключ selap мест (+0xaa). */')
+    lines.append('export interface BldClassDef { ' + '; '.join(f'{k}: number | null' for k in BLD_SLOTS) + '; room: string | null }')
+    lines.append('export const BLD_CLASSES: readonly (BldClassDef | null)[] = [')
+    for i, r in enumerate(bld_classes()):
+        if r is None:
+            lines.append(f'  null, // {i} {BUILDING_TYPES[i]}')
+            continue
+        f = ', '.join(f"{k}: {r[k] if isinstance(r[k], int) else 'null'}" for k in BLD_SLOTS)
+        lines.append(f"  {{ {f}, room: {repr(r['room']) if r['room'] else 'null'} }}, // {i} {BUILDING_TYPES[i]}")
+    lines.append('];')
+    lines.append('')
+    lines.append('/** Имя обучаемой касты для «Next …» (FUN_080e3ab0: +0x364 + каста·4 = текст). */')
+    lines.append('export const SCHOOL_CASTE_TEXT: readonly (string | null)[] = [' + ', '.join(repr(x) if x else 'null' for x in school_caste_texts(loc)) + '];')
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text('\n'.join(lines) + '\n')
     missing = [o for p in pages for o, _ in p if o not in by]

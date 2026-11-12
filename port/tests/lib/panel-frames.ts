@@ -26,8 +26,8 @@ export function panelFrame(set: string, name: string): { width: number; height: 
 }
 
 export async function panelCtx(state: GameState, ui: Partial<PanelUi> = {}): Promise<PanelCtx> {
-  const { res } = await provRes();
-  const c: PanelCtx = { state, province: PROVINCE, tribe: 0, res, values: STUB_VALUES, ui: { ...panelUiIdle(), ...ui } };
+  const { res, params } = await provRes();
+  const c: PanelCtx = { state, province: PROVINCE, tribe: 0, res, values: STUB_VALUES, params: params ?? undefined, ui: { ...panelUiIdle(), ...ui } };
   await res.load([LOCALE_SDB, SIDE_PANEL, ...stripFiles(), ...provincePanelFiles(c), ...infoFiles()]);
   return c;
 }
