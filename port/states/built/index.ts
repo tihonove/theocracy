@@ -30,6 +30,10 @@ const CORN = 0;
 export const YEAR_EDGE = { year: 1419, month: 19, day: 5 }; // число: дата из календаря эталона (verified.md п. 4)
 /** Мана, как после консоли эталона `mannaking 300` (✅ состояние oracle/s4-console, Д-38). */
 export const MANA_CONSOLE = 300; // число: значение команды консоли в сценарии эталона s4-console
+/** Племён с цветом на карте Prophecy (0..7: владельцы в init.dat ✅) — для перестановки владельцев. */
+const TRIBES_SHOWN = 8; // число: племена 0..7 (provtribe.txt, init.dat)
+/** Потолок маны (selap.txt MAX_MANA = 70000 ✅ по умолчанию у ИИ-племён в .tsg). */
+const MANA_MAX_SHOWN = 70000; // число: MAX_MANA selap.txt (значение показа, не правило)
 
 export const BUILT_STATES: readonly BuiltState[] = [
   {
@@ -96,6 +100,65 @@ export const BUILT_STATES: readonly BuiltState[] = [
         for (const l of p.men) { l.groups = []; l.singles = []; }
         for (const b of p.buildings) { b.workers = []; b.menInside = 0; b.assignedMen = b.assignedMen.map(() => 0); }
       }
+      return s;
+    },
+  },
+  // ---------------------------------------------------------------- этап 6, кусок Б: Realm и слоты (вид)
+  {
+    id: 'realm-owners',
+    title: 'Realm: провинции сменили владельцев',
+    description: 'Province.owner (+0x40aae 📖) переставлен по кругу 0 → 1 → … → 7 → 0 у всех провинций, ничьих нет: карта ' +
+      'Realm перекрашена (цвет — таблица племён DAT_085a1fc0). Люди и постройки не тронуты ❓ (только для вида).',
+    build(s) {
+      for (const p of s.save.game.realm.provinces.items) p.owner = (p.owner + 1) % TRIBES_SHOWN; // число: см. TRIBES_SHOWN
+      return s;
+    },
+  },
+  {
+    id: 'realm-siege',
+    title: 'Realm: своя провинция в осаде',
+    description: 'Province.underAttack (+0x40a31 📖) = 1 у провинций игрока: cBigMap::vslot1 подсвечивает их сложением ' +
+      '(FUN_081d6140, состояние FUN_081d6300 = 2) 📖. Боя нет — только флаг ❓.',
+    build(s) {
+      for (const p of playerProvinces(s)) p.underAttack = 1;
+      return s;
+    },
+  },
+  {
+    id: 'realm-mana-full',
+    title: 'Realm: мана до потолка',
+    description: 'Tribe.mana[0..4] (+0x34 ✅ Д-38) племени игрока = MAX_MANA 70000 (selap.txt): кувшины полны (уровень 10 из 11, ' +
+      'FUN_0815a0a0 — отсечение) 📖.',
+    build(s) {
+      s.save.game.tribes[PLAYER_TRIBE].mana = s.save.game.tribes[PLAYER_TRIBE].mana.map(() => MANA_MAX_SHOWN);
+      return s;
+    },
+  },
+  {
+    id: 'realm-rich',
+    title: 'Realm: казна 123456, шкала времени 100',
+    description: 'Tribe.jewel (+0x1 📖) = 123456 — шесть цифр на верхней полосе; Realm.msPerDay (+0x1408 📖) = 10 — ползунок ' +
+      'шкалы времени у правого края (1000 / 100, команда timeScale ядра).',
+    build(s) {
+      s.save.game.tribes[PLAYER_TRIBE].jewel = 123456; // число: показ шести цифр (не баланс)
+      s.save.game.realm.msPerDay = 10; // число: 1000 мс / шкала 100 (ядро, time.ts msPerDayForScale)
+      return s;
+    },
+  },
+  {
+    id: 'realm-unit',
+    title: 'Realm: отряд игрока у своего города',
+    description: 'В коллекцию отрядов Realm (realmUnits, cRealmUnit 0x812ac60 📖) добавлен отряд — копия полей отряда ' +
+      'из сохранения эталона s4-console ❓ с племенем 0 (поле 4) и точкой (поля 10, 11) у города провинции игрока. ' +
+      'Людей в нём нет ❓ — только значок на карте.',
+    build(s) {
+      const r = s.save.game.realm, home = playerProvinces(s)[0], town = r.crosses.items[home.town];
+      const fields = [1, 0, 0, 0, PLAYER_TRIBE, 1, 4, 0, 78, 0, town.fields[0], town.fields[1], 1, 0]; // число: поля отряда s4-console (UNIT_FIELDS)
+      r.realmUnits.items.push({
+        cmds: { step: 10, items: [] }, currentCmd: 0, unkA4: new Array<number>(0x1c).fill(0), unkC4: 0, province: 0, // число: шаг коллекции и размер поля как у s4-console
+        men: { groups: [], singles: [] }, id: 0, fields, unk28: new Array<number>(6).fill(0), unk2e: new Array<number>(6).fill(0), // число: 6 байт (codec)
+        tail: [0, 0, 0, 0, 0],
+      });
       return s;
     },
   },
