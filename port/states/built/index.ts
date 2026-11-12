@@ -4,7 +4,12 @@
 // saveGame → loadGame без потерь (tests/lab-catalog.test.ts).
 // Модуль `states` — слой sim (src/modules.ts): знает только ядро; числа помечены «число: …» (сторож баланса).
 
-import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type Province } from '../../src/core/index.ts';
+import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type ModuleSet, type Params, type Province } from '../../src/core/index.ts';
+import { ECONOMY_STATES } from './economy.ts';
+
+/** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
+ *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
+export interface BuildEnv { params: Params; modules: ModuleSet }
 
 export interface BuiltState {
   /** Имя в каталоге: `built/<id>`. */
@@ -12,8 +17,8 @@ export interface BuiltState {
   title: string;
   /** Что изменено и по какому полю (с пометками). */
   description: string;
-  /** Собрать из стартового состояния (можно менять на месте и вернуть его же). */
-  build(start: GameState): GameState;
+  /** Собрать из стартового состояния (можно менять на месте и вернуть его же); env — для состояний, собранных командами. */
+  build(start: GameState, env?: BuildEnv): GameState;
 }
 
 /** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */
@@ -264,6 +269,8 @@ export const BUILT_STATES: readonly BuiltState[] = [
       return s;
     },
   },
+  // ---------------------------------------------------------------- этап 7: экономика (states/built/economy.ts)
+  ...ECONOMY_STATES,
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
