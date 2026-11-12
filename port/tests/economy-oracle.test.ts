@@ -9,7 +9,8 @@ import { BUILDING_TYPES, formatDay, loadGame, readSave, type Command, type GameS
 const typeIndex = (n: string): number => BUILDING_TYPES.indexOf(n);
 import { workFile } from './lib/data.ts';
 import {
-  applyCommands, compareEconomy, provinceMen, runDays, scenFile, scenMeta, scenSave, selapParams, showDiff, storedWithCargo,
+  applyCommands, compareEconomy, newbornsSeen, provinceMen, runDays, runDaysWithBirths, scenFile, scenMeta, scenSave, selapParams, showDiff,
+  storedWithCargo,
 } from './lib/economy-oracle.ts';
 
 const STAGE5 = ['s0-start', 's1-orders', 's2-days', 's3-built', 's4-console', 's5-days', 's6-year', 's7-days'];
@@ -59,12 +60,64 @@ describe('К: команды порта против действий мышью
     applyCommands(s, inProvince(...nb.map(b => cmd({ type: 'assignWorkers', building: b, caste: SLAVE, count: 8 }))));
     expect(showDiff(compareEconomy(s.save, after, WALK))).toBe('');
   });
-  it.fails('К3 buyGovernor: казна 450 → 300 ✅; наместник №280 (каста 7, HP 240, ST 12000, сытость 220) — порт не создаёт ' +
-    '(нет образца касты 7; характеристики касты — кусок В1) [Р-К3]', () => {
+  it('К3 buyGovernor: казна 450 → 300; наместник №280 (каста 7, HP 240, ST 12000; характеристики касты — castes.gen.ts)', () => {
     const s = loadGame(chain(2)), after = readSave(chain(3));
     applyCommands(s, inProvince(cmd({ type: 'buyGovernor', building: PALACE })));
     const d = compareEconomy(s.save, after, [...WALK, /\.m280\.(food|dir)$/]);
     expect(d['.jewel']).toBeUndefined();
     expect(showDiff(d)).toBe('');
+  });
+});
+
+// ------------------------------------------------------------------ время Realm (e7-*: Load «до» → вехи)
+interface Step { file: string; day: string; diff: Record<string, [unknown, unknown]>; births: number }
+/** Порт идёт от «до» по вехам эталона (t1, t2 …) посуточно (у эталона шкала партии 1000 мс/сутки — сутки за кадр);
+ *  на каждой — сравнение полей экономики. Новорождённым — направление и начальная сытость эталона (ГСЧ, runDaysWithBirths). */
+function timedRun(id: string, opts: { params?: Params; ignore?: RegExp[]; prepare?: (s: GameState) => void; before?: Uint8Array } = {}): Step[] {
+  const meta = scenMeta(id);
+  const s = loadGame(opts.before ?? scenFile(id, 'before.tsg'));
+  opts.prepare?.(s);
+  const afters = meta.saves.map(sv => scenSave(id, sv.file));
+  const seen = newbornsSeen(readSave(scenFile(id, 'before.tsg')), afters);
+  return afters.map((after, k) => {
+    const log: string[] = [];
+    const b = runDaysWithBirths(s, after.game.realm.day, seen, opts.params ?? selapParams(), log);
+    const diff = compareEconomy(s.save, after, opts.ignore ?? []);
+    for (const l of log) diff[`!${l}`] = ['', ''];
+    return { file: meta.saves[k].file, day: formatDay(after.game.realm.day), diff, births: b.length };
+  });
+}
+const report = (id: string, r: Step[]): string =>
+  r.map(o => `${id} ${o.file} ${o.day}: рождений ${o.births}, разница ${Object.keys(o.diff).length}` +
+    (Object.keys(o.diff).length ? '\n' + showDiff(o.diff, 12) : '')).join('\n');
+const clean = (r: Step[]): string[] => r.flatMap(o => Object.keys(o.diff).length ? [`${o.file}: ${showDiff(o.diff, 5)}`] : []);
+const lastDiff = (r: Step[]) => r[r.length - 1].diff;
+/** Поле здания/человека в сохранении эталона (для печати: что именно сверено). */
+const bld = (s: SaveData, index: number) => s.game.realm.provinces.items[HOME].buildings.find(b => b.index === index)!;
+
+describe('Э: время Realm в закрытой провинции (Province::Emulate, EatHealBirth) — вехи эталона', () => {
+  it('Э1 e7-food: новая партия без действий, 30/60/90/150 суток — склады, сытость каждого, HP, рождения (момент, номер, каста)', () => {
+    const r = timedRun('e7-food');
+    console.log(report('Э1', r));
+    expect(clean(r)).toEqual([]);
+    const t4 = scenSave('e7-food', 't4.tsg');
+    expect(provinceMen(t4.game.realm.provinces.items[HOME]).length).toBe(112); // число: 110 + 2 рождения у эталона
+  });
+  it('Э2 e7-work: лесопилка 8 рабов, ферма 4 раба (назначены мышью), 20/40/60 суток — выработка, progress, склады', () => {
+    const r = timedRun('e7-work');
+    console.log(report('Э2', r));
+    expect(clean(r)).toEqual([]);
+    const t3 = scenSave('e7-work', 't3.tsg'), b0 = readSave(scenFile('e7-work', 'before.tsg'));
+    console.log('Э2 эталон: лесопилка progress', bld(b0, HUT).progress, '→', bld(t3, HUT).progress, '; дерево (Stored)',
+      storedWithCargo(b0.game.realm.provinces.items[HOME])[2], '→', storedWithCargo(t3.game.realm.provinces.items[HOME])[2]);
+  });
+  it('К4 e7-work от «до» без назначений: порт назначает сам (assignWorkers) и идёт 60 суток — то же, что эталон', () => {
+    const r = timedRun('e7-work', {
+      before: chain(0), ignore: WALK,
+      prepare: s => { applyCommands(s, inProvince(cmd({ type: 'assignWorkers', building: HUT, caste: SLAVE, count: 8 }),
+        cmd({ type: 'assignWorkers', building: FARM, caste: SLAVE, count: 4 }))); },
+    });
+    console.log(report('К4', r));
+    expect(clean(r)).toEqual([]);
   });
 });

@@ -139,3 +139,78 @@ export function storedWithCargo(p: Province): number[] {
   for (const m of provinceMen(p)) for (let r = 0; r < 6; r++) s[r] += m.cargo[r]; // число: 6 строк Stored
   return s;
 }
+
+// ------------------------------------------------------------------ новорождённые: ГСЧ эталона
+/** Первое наблюдение человека в записях эталона: сытость, направление, дата сохранения. */
+export interface Seen { food: number; dir: number; day: number }
+
+/** Люди, которых нет в «до», — первое появление в сохранениях «после» (по порядку). */
+export function newbornsSeen(before: SaveData, afters: SaveData[]): Map<number, Seen> {
+  const known = new Set<number>();
+  for (const p of before.game.realm.provinces.items) for (const m of provinceMen(p)) known.add(m.index);
+  const out = new Map<number, Seen>();
+  for (const a of afters)
+    for (const pi of playerProvinces(a))
+      for (const m of provinceMen(a.game.realm.provinces.items[pi]))
+        if (!known.has(m.index) && !out.has(m.index)) out.set(m.index, { food: m.food, dir: m.dir, day: a.game.realm.day });
+  return out;
+}
+
+const FOOD_NEW_MIN = 130, FOOD_NEW_MAX = 251; // число: сытость нового человека round(Rnd·121 + 130) (cMan::cMan)
+const EAT_GAINS = [60, 120]; // число: CORNSTRENGTH, MEATSTRENGTH (selap) — для перебора начальной сытости
+
+/** Начальные сытости, совместимые с наблюдением: от food0 каждые сутки −1, ниже 130 — ест (+60 или +120). */
+export function food0Candidates(seen: Seen, birthDay: number): number[] {
+  const age = seen.day - birthDay;
+  const out: number[] = [];
+  for (let f0 = FOOD_NEW_MIN; f0 <= FOOD_NEW_MAX; f0++) {
+    let fs = new Set([f0]);
+    for (let d = 0; d < age; d++) {
+      const nx = new Set<number>();
+      for (const f of fs) { const g = f - 1; if (g < FOOD_NEW_MIN) for (const e of EAT_GAINS) nx.add(Math.min(250, g + e)); else nx.add(g); } // число: FOOD_MAX
+      fs = nx;
+    }
+    if (fs.has(seen.food)) out.push(f0);
+  }
+  return out;
+}
+
+/** runDays посуточно; новорождённому порта (номер есть в `seen`) ставятся направление и начальная сытость эталона:
+ *  ГСЧ RandomServer у эталона между загрузкой и рождением тратят кадры Realm и ИИ (не экономика) — номер вызова не
+ *  восстановить по сохранению (scenarios.md, ГСЧ). Начальная сытость — единственная совместимая с наблюдением; если их
+ *  несколько — та, при которой порт к дате наблюдения даёт ту же сытость этого человека. Возвращает рождения порта. */
+export function runDaysWithBirths(s: GameState, toDay: number, seen: Map<number, Seen>, params: Params = selapParams(),
+  log: string[] = []): { index: number; day: number; food0: number; candidates: number[] }[] {
+  const births: { index: number; day: number; food0: number; candidates: number[] }[] = [];
+  const known = new Set<number>();
+  for (const p of s.save.game.realm.provinces.items) for (const m of provinceMen(p)) known.add(m.index);
+  while (s.save.game.realm.day < toDay) {
+    runDays(s, s.save.game.realm.day + 1, params);
+    const day = s.save.game.realm.day;
+    for (const pi of playerProvinces(s.save))
+      for (const m of provinceMen(s.save.game.realm.provinces.items[pi])) {
+        if (known.has(m.index)) continue;
+        known.add(m.index);
+        const o = seen.get(m.index);
+        if (!o) { log.push(`порт родил №${m.index} ${day}: у эталона такого нет`); continue; }
+        m.dir = o.dir;
+        const cands = food0Candidates(o, day);
+        let best = cands[0] ?? m.food;
+        if (cands.length > 1) {
+          let bestErr = Infinity;
+          for (const f0 of cands) {
+            const t = structuredClone(s);
+            const mm = provinceMen(t.save.game.realm.provinces.items[pi]).find(x => x.index === m.index)!;
+            mm.food = f0;
+            runDays(t, o.day, params);
+            const got = provinceMen(t.save.game.realm.provinces.items[pi]).find(x => x.index === m.index)?.food ?? -1;
+            const err = Math.abs(got - o.food);
+            if (err < bestErr) { bestErr = err; best = f0; }
+          }
+        }
+        m.food = best;
+        births.push({ index: m.index, day, food0: best, candidates: cands });
+      }
+  }
+  return births;
+}

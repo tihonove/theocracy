@@ -484,7 +484,7 @@ TIMED = {
     'e7-build':   ('chain/2.tsg', [40, 100, 160, 250], None),
     'e7-gov':     ('chain/3.tsg', [10, 30, 90], None),
     'e7-births':  ('crowd/0.tsg', [60, 120, 180, 240, 300], None),
-    'e7-famine':  ('crowd/1.tsg', [60, 120, 180, 220, 260, 300, 340], None),
+    'e7-famine':  ('crowd/1.tsg', [100, 200, 300, 360, 400, 440, 480], None),
     'e7-selap':   ('selap/0.tsg', [30, 60, 120], SELAP_E),
     'e7-empty':   ('empty/0.tsg', [5, 12], None),
 }
