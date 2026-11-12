@@ -1,0 +1,95 @@
+#!/bin/sh
+# Пересоздать дампы уровня 2 в work/2-resources/level2/ одной командой:
+#   stages/2-resources/src/level2/make [--no-live]
+# 1) задания харнесса — из загрузчиков TS (npm run level2 -- --jobs);
+# 2) харнесс src/harness/h.c собирается gcc-2.95 внутри chroot эталона и гоняется в theocracy.real
+#    (LD_PRELOAD, своя main) под блокировкой этапа 0 → dump/;
+# 3) живые прогоны игры (stages/0-oracle/out/run) с той же библиотекой в режиме трассы → live/<id>/:
+#    prophecy — menu prophecy province march work grow realm (списки обучения, загрузка campaign/init.dat,
+#               обращения cProvince::LoadFull к буферам 44 .map — mapacc.bin), снимок памяти после LoadGame — raw/snap.bin
+#               (не в манифесте: адреса кучи и значения, пересчитанные игрой, от прогона к прогону разные),
+#    load-a/b/c — menu load --saves <каталог> (загрузка трёх разных сохранений .tsg);
+# 4) манифест (пути + sha256) сверяемых дампов → stages/2-resources/out/manifest-level2.sha256.
+# Всё пишется во временный каталог и подменяет старое только в конце, если прогон удался. Сырые трассы и журналы
+# (меняются от прогона к прогону) лежат в */raw/ и в манифест не входят.
+set -e
+HERE=$(dirname "$(realpath "$0")")
+STAGE=$(realpath "$HERE/../..")
+ORACLE=$(realpath "$STAGE/../0-oracle/out")
+ROOT=$HOME/workspace/theocracy
+W=$ROOT/work/2-resources/level2
+C=$ROOT/work/0-oracle/chroot
+T=$W/new.$$
+stop() { [ -e "$ROOT/sprints/STOP" ] && { echo "make: стоп-файл $ROOT/sprints/STOP — останавливаюсь" >&2; exit 3; }; return 0; }
+cleanup() { rm -rf "$T"; rm -rf "$C/tmp/level2"; }
+trap cleanup EXIT INT TERM
+
+stop
+mkdir -p "$W" "$T/run"
+cp "$STAGE/src/harness/h.c" "$T/run/"
+(cd "$STAGE/out/loaders" && node scripts/level2.ts --jobs) > "$T/run/jobs"
+echo "make: заданий $(wc -l < "$T/run/jobs")"
+
+# входные сохранения для живой загрузки: копии эталонных (берутся один раз, дальше — те же байты)
+copy_save() { # id источник
+  if [ ! -f "$W/saves-input/$1/save00.tsg" ]; then
+    mkdir -p "$W/saves-input/$1"; cp "$2/save00.tsg" "$W/saves-input/$1/save00.tsg"
+  fi
+}
+copy_save load-a "$ROOT/work/0-oracle/saves/prophecy-1419-07-08"
+copy_save load-b "$ROOT/work/0-oracle/runs/check-files-230814-1/save"
+copy_save load-c "$ROOT/work/0-oracle/runs/check-frames-231144/save"
+
+stop
+"$HERE/inchroot" "$T/run" 'gcc -O1 -Wall -shared -fPIC -o /tmp/level2/h.so /tmp/level2/h.c -ldl &&
+  L2_HARNESS=1 L2_PRETRACE=1 LD_PRELOAD=/tmp/level2/h.so ./theocracy.real /tmp/level2/jobs /tmp/level2/dump \
+    > /tmp/level2/harness.log 2>&1 </dev/null'
+mv "$T/run/dump" "$T/dump"
+mkdir -p "$T/dump/raw" && cp "$T/run/harness.log" "$T/dump/raw/harness.log"
+echo "make: харнесс: $(grep -c ' 0$' "$T/dump/status.txt") из $(wc -l < "$T/dump/status.txt") заданий с кодом 0"
+
+live() { # id файл-для-трассы-чтений [ключи out/run…]
+  id=$1; shift
+  stop
+  mkdir -p "$T/live/$id/raw" "$C/tmp/level2"
+  cp "$T/run/h.so" "$C/tmp/level2/h.so"
+  rm -f "$C/tmp/level2/trace.txt" "$C/tmp/level2/reads.bin" "$C/tmp/level2/snap.bin" "$C/tmp/level2/mapacc.bin"
+  RUN=$("$ORACLE/run" "$@" --id "level2-$id-$(date +%m%d-%H%M%S)" \
+        --env LD_PRELOAD=/usr/local/lib/dspshim.so:/tmp/level2/h.so \
+        --env L2_READS=/tmp/level2/reads.bin --env L2_READ_MATCH=init.dat,.tsg --env L2_SNAP=/tmp/level2/snap.bin $LIVE_ENV) \
+    || { echo "make: живой прогон $id не удался" >&2; exit 1; }
+  cp "$C/tmp/level2/reads.bin" "$T/live/$id/reads.bin"
+  cp "$C/tmp/level2/snap.bin" "$T/live/$id/raw/snap.bin"   # память после загрузки: адреса и значения меняются от прогона к прогону
+  [ -f "$C/tmp/level2/mapacc.bin" ] && cp "$C/tmp/level2/mapacc.bin" "$T/live/$id/mapacc.bin"
+  [ -f "$C/tmp/level2/trace.txt" ] && cp "$C/tmp/level2/trace.txt" "$T/live/$id/raw/trace.txt"
+  cp "$RUN/game.log" "$T/live/$id/raw/game.log"
+  grep -E '^(Loading Game|Loading OK|load: |level2: realm)' "$RUN/game.log" > "$T/live/$id/loading.txt" || true
+  rm -rf "$C/tmp/level2"
+}
+
+if [ "$1" != "--no-live" ]; then
+  LIVE_ENV="--env L2_TRACE=/tmp/level2/trace.txt --env L2_MAPACC=/tmp/level2/mapacc.bin"
+  live prophecy menu prophecy province march work grow realm
+  # из трассы — только то, что сверяется: чтение списков обучения (OPEN … и строки до следующего открытия)
+  awk '/^OPEN /{p = ($2 ~ /locale\/help\/.*\/tutorial[0-9]+\.txt$/)} p && /^(OPEN|LINE) /' \
+    "$T/live/prophecy/raw/trace.txt" > "$T/live/prophecy/tutorial.trace"
+  LIVE_ENV=
+  for id in load-a load-b load-c; do
+    live $id menu load --saves "$W/saves-input/$id"
+    cp "$W/saves-input/$id/save00.tsg" "$T/live/$id/save00.tsg"
+  done
+else
+  [ -d "$W/live" ] && cp -a "$W/live" "$T/live"
+fi
+
+# подмена: старые dump/ live/ → новые
+rm -rf "$T/run"
+rm -rf "$W/dump.old" "$W/live.old"
+[ -d "$W/dump" ] && mv "$W/dump" "$W/dump.old"
+[ -d "$W/live" ] && mv "$W/live" "$W/live.old"
+mv "$T/dump" "$W/dump"; [ -d "$T/live" ] && mv "$T/live" "$W/live"
+rm -rf "$W/dump.old" "$W/live.old" "$W/run"
+
+(cd "$W" && find dump live -type f -not -path '*/raw/*' 2>/dev/null | LC_ALL=C sort | xargs sha256sum) > "$T.manifest"
+mv "$T.manifest" "$STAGE/out/manifest-level2.sha256"
+echo "make: манифест $(wc -l < "$STAGE/out/manifest-level2.sha256") файлов → out/manifest-level2.sha256"

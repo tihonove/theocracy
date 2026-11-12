@@ -1,0 +1,5 @@
+# Кадры эталона для опорных картинок (work/2-resources/refs/), пересоздать: node stages/2-resources/src/refs/make.ts [--shoot]
+# sha256 файла, путь от work/2-resources/refs/, sha256 пикселей RGB888
+e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  frames/menu.png  пиксели 14481967f6cebde06c57a7a3285afde624703774cef9d5c458d1d37218899dad
+ea94cca8985fe2ee8761044a1e809a53b7b94800d8ecf8bb7b43391a303c92a3  frames/province.png  пиксели 95bb97487793513918792cc75152c661d22623110ceaa06b7f5742a16865e4f2
+8711cf02ed5fdadacf9e3da76fbf8e54e54fcb61174303974527ec9f5d31b1dd  frames/realm.png  пиксели 34a7083f2cb456ff0bc766532176da423cd90cc5808475a100b930920129755c

@@ -1,0 +1,30 @@
+{
+  "name": "theocracy-loaders",
+  "version": "0.1.0",
+  "description": "Загрузчики ресурсов Theocracy (этап 2): форматы → структуры данных, уровень 1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "level1": "node scripts/level1.ts",
+    "level1:gfx": "node scripts/level1-gfx.ts",
+    "level1:other": "node scripts/level1-other.ts",
+    "level2": "node scripts/level2.ts",
+    "dump-png": "node scripts/dump-png.ts",
+    "report": "node ../../src/usage/report.ts",
+    "dev": "vite",
+    "viewer": "vite --host 127.0.0.1 --port 5174",
+    "viewer:shots": "node scripts/viewer-shots.ts",
+    "refs": "node ../../src/refs/compare.ts --md",
+    "refs:make": "node ../../src/refs/make.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.6",
+    "sirv": "^3.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12"
+  }
+}

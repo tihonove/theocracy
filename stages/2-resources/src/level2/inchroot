@@ -1,0 +1,22 @@
+#!/bin/sh
+# Выполнить команду внутри chroot эталона (этап 0) под его блокировкой, без sudo:
+#   inchroot КАТАЛОГ 'команда sh'
+# КАТАЛОГ хоста копируется в chroot как /tmp/level2 (bind-mount в этой среде запрещён), команда выполняется
+# из каталога игры, затем /tmp/level2 копируется обратно в КАТАЛОГ и удаляется из chroot — чужой chroot не засоряется.
+set -e
+ROOT=$HOME/workspace/theocracy
+C=$ROOT/work/0-oracle/chroot
+D=$(realpath "$1")
+LOCK="$(dirname "$(realpath "$0")")/../../../0-oracle/out/lock"
+[ -d "$C/usr/games/theocracy_base" ] || { echo "inchroot: нет chroot эталона $C (сделать: stages/0-oracle/out/run menu)" >&2; exit 2; }
+[ -e "$ROOT/sprints/STOP" ] && { echo "inchroot: стоп-файл $ROOT/sprints/STOP" >&2; exit 3; }
+exec "$LOCK" sh -c '
+  C=$1; D=$2; CMD=$3
+  rm -rf "$C/tmp/level2"; cp -a "$D" "$C/tmp/level2"
+  rc=0
+  unshare -rpf chroot "$C" /usr/bin/env -i PATH=/usr/bin:/bin LD_LIBRARY_PATH=/usr/games/theocracy_base HOME=/tmp/level2 \
+      /bin/sh -c "cd /usr/games/theocracy_base && $CMD" || rc=$?
+  rm -rf "$D.new"; cp -a "$C/tmp/level2" "$D.new" && rm -rf "$D" && mv "$D.new" "$D"
+  rm -rf "$C/tmp/level2"
+  exit $rc
+' sh "$C" "$D" "$2"

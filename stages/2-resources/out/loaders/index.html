@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ресурсы Theocracy</title>
+<link rel="stylesheet" href="/viewer/style.css">
+</head>
+<body>
+<header>
+  <b>Ресурсы Theocracy</b>
+  <input id="q" type="search" placeholder="поиск по пути" size="28">
+  <select id="f-format"><option value="">формат: все</option></select>
+  <select id="f-status"><option value="">статус: все</option></select>
+  <select id="f-oracle"><option value="">в эталоне: все</option><option value="да">открыт в эталоне</option><option value="нет">не открыт</option></select>
+  <select id="f-mark"><option value="">пометка: все</option><option value="—">без пометки</option><option value="ок">ок</option><option value="подозрительно">подозрительно</option></select>
+  <label><input id="f-refs" type="checkbox"> только опорные</label>
+  <span id="count"></span>
+</header>
+<main>
+  <nav id="list"></nav>
+  <section id="view"><p class="hint">Выберите файл слева. Пометки «ок / подозрительно» ставит человек — они пишутся в <code>out/marks.json</code>.</p></section>
+  <aside id="oracle">
+    <h3>Кадр эталона</h3>
+    <select id="frame-select"></select>
+    <div id="ref-info"></div>
+    <div class="frame-wrap"><canvas id="frame"></canvas></div>
+  </aside>
+</main>
+<script type="module" src="/viewer/main.ts"></script>
+</body>
+</html>
