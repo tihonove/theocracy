@@ -1,0 +1,164 @@
+# Этап 3, часть D (после menu prophecy province, вид 1): три заклинания и их цена.
+# Мана — консолью (mannaking: nature 1444, moon 1555), жрецы — консолью (`man <каста> 0 1` ставит человека у указателя).
+# Выбор заклинания — горячие клавиши cVOSpellPanel (псевдокод этапа 1 cVOSpellPanel::Process + KeyTableConvert
+# libmvos_keyboard_x): Insert — заклинание 0, Delete — 1 (Home 2, End 3, PgUp 4, PgDn 5). Заклинание 1 у всех жрецов —
+# «на себя» (vslot32 = 1), применяется сразу при выборе (FUN_080a9060); заклинание 0 у жреца Природы — на точку (тип 4):
+# выбрать и правый клик по земле.
+# 1) Nature2 Ring of Love (20) жрецом Природы; 2) Nature1 Winged Eye (5) им же в точку (200,460); 3) Moon2 Shield of the
+# Sky (25) жрецом Луны. После каждого — maninfo (опыт жреца = ⌊33·цена/100⌋). В конце — Realm и сохранение (мана в .tsg).
+move 400 300
+sleep 0.3
+console
+wait_log "Console: Show console for editing" 5
+type mannaking 1444 nature
+key Return
+wait_log "^console\| Mana of nature sphere : 1444" 5
+type mannaking 1555 moon
+key Return
+wait_log "^console\| Mana of moon sphere : 1555" 5
+type man naturepriest 0 1
+key Return
+wait_log "^console\| 1 man created" 5
+sleep 0.5
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "^Hide console" 5
+sleep 0.5
+click 355 305
+sleep 0.8
+move 300 590
+sleep 0.6
+shot n2-0
+mark cast-nature2
+key 0xffff
+shot n2-1
+sleep 0.3
+shot n2-2
+sleep 0.3
+shot n2-3
+sleep 0.3
+shot n2-4
+sleep 0.3
+shot n2-5
+sleep 0.3
+shot n2-6
+sleep 0.3
+shot n2-7
+sleep 0.3
+shot n2-8
+sleep 0.3
+shot n2-9
+sleep 0.3
+shot n2-10
+sleep 3
+console
+wait_log "Console: Show console for editing" 5
+type maninfo
+key Return
+wait_log "^console\| XP:" 5
+type myspell
+key Return
+wait_log "^console\| End :\)" 5
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "^Hide console" 5
+sleep 0.5
+click 355 305
+sleep 0.8
+mark cast-nature1
+key 0xff63
+sleep 0.6
+move 200 460
+sleep 0.6
+shot n1-cursor
+rclick 200 460
+move 300 590
+shot n1-1
+sleep 0.3
+shot n1-2
+sleep 0.3
+shot n1-3
+sleep 0.3
+shot n1-4
+sleep 0.3
+shot n1-5
+sleep 0.3
+shot n1-6
+sleep 0.3
+shot n1-7
+sleep 0.3
+shot n1-8
+sleep 0.3
+shot n1-9
+sleep 0.3
+shot n1-10
+sleep 0.3
+shot n1-11
+sleep 0.3
+shot n1-12
+sleep 3
+console
+wait_log "Console: Show console for editing" 5
+type maninfo
+key Return
+wait_log "^console\| XP:" 5
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "^Hide console" 5
+sleep 0.5
+move 200 420
+sleep 0.3
+console
+wait_log "Console: Show console for editing" 5
+type man moonpriest 0 1
+key Return
+wait_log "^console\| 1 man created" 5
+sleep 0.5
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "^Hide console" 5
+sleep 0.5
+# жрец Луны встаёт у указателя (в прогонах — на 195,392); одиночный клик выделяет только его
+click 195 392
+sleep 0.8
+move 300 590
+sleep 0.6
+shot m2-0
+mark cast-moon2
+key 0xffff
+sleep 0.3
+shot m2-1
+sleep 0.6
+shot m2-2
+sleep 0.6
+shot m2-3
+sleep 3
+console
+wait_log "Console: Show console for editing" 5
+type maninfo
+key Return
+wait_log "^console\| XP:" 5
+type myspell
+key Return
+wait_log "^console\| End :\)" 5
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "^Hide console" 5
+sleep 0.5
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 156
+sleep 1
+click 364 330
+wait_log "^save: save/save00.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1
