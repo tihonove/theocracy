@@ -86,8 +86,8 @@ import {
 import { paintRealmPointer } from '../view/realm/realm.ts';
 import { PROPHECY_START_PROVINCE } from './shell.ts';
 
-export type ProvinceLabView = 'province' | 'panels';
-/** Параметры адреса вида провинции: prov — номер провинции (по умолчанию 25); v — 0 ближний / 1 дальний (нет — как в
+export type ProvinceLabView = 'province' | 'panels' | 'minimap';
+/** Параметры адреса вида провинции: prov — номер провинции (по умолчанию 25); v — 0 ближний / 1 дальний / 2 карта (нет — как в
  *  сохранении); x, y — камера (нет — из сохранения или пересчёт при смене вида); panel — 0/1 боковая панель;
  *  px, py — курсор (по умолчанию 700, 590 — как кадры эталона, frames.py PARK). */
 export interface ProvinceLabOpts { prov?: number; v?: number; x?: number; y?: number; panel?: number; px?: number; py?: number }
@@ -103,21 +103,22 @@ export async function provinceLabScreen(app: AppSession, state: GameState, o: Pr
   let sc = screenFromState(state, o.prov ?? PROPHECY_START_PROVINCE);
   await app.res.load([...screenFiles(sc.province), PROVINCE_POINTER]);
   if (o.panel !== undefined) sc = { ...sc, panel: o.panel !== 0 };
-  if (o.v === 0 || o.v === 1) sc = switchView(app.res, sc, o.v);
+  if (o.v === 0 || o.v === 1 || o.v === 2) sc = switchView(app.res, sc, o.v); // число: виды 0, 1, 2 (cProvince+0x40b30)
   if (o.x !== undefined || o.y !== undefined) sc = { ...sc, view: { x: o.x ?? sc.view.x, y: o.y ?? sc.view.y } };
   return sc;
 }
 
 /**
  * Кадр вида провинции (не меняет состояние): province — экран провинции целиком (карта, постройки, люди, полосы,
- * курсор); panels — только полосы (дата, драгоценности, кувшины маны, кнопки; нижняя полоса) на чёрном.
+ * курсор); minimap — карта провинции (вид 2: пергамент, радар, люди — view/province/radar.ts); panels — только полосы (дата, драгоценности, кувшины маны, кнопки; нижняя полоса) на чёрном.
  */
 export async function provinceLabFrame(files: FileSource, view: ProvinceLabView, state: GameState, o: ProvinceLabOpts = {}): Promise<Frame> {
   if (!apps.has(files)) apps.set(files, AppSession.open(files));
   const app = await apps.get(files)!;
-  const sc = await provinceLabScreen(app, state, o);
+  let sc = await provinceLabScreen(app, state, o);
   const f = newFrame();
-  if (view === 'province') paintProvinceScreen(f, app.res, sc, app.params);
+  if (view === 'minimap') sc = switchView(app.res, sc, 2); // число: вид 2 — карта провинции
+  if (view === 'province' || view === 'minimap') paintProvinceScreen(f, app.res, sc, app.params);
   else {
     await app.res.load(panelFiles());
     fillFrame(f, 0);

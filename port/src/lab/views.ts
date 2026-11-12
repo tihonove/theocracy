@@ -165,6 +165,7 @@ export const VIEWS: LabView[] = [
   stateFrameView('save', 'экран сохранения'),
   stateFrameView('load', 'экран загрузки'),
   provinceFrameView('province', 'провинция'),
+  provinceFrameView('minimap', 'карта провинции (вид 2, «мини-карта»)'),
   provinceFrameView('panels', 'полосы провинции: дата, драгоценности, мана'),
 ];
 
