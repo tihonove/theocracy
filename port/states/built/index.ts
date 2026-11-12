@@ -4,7 +4,7 @@
 // saveGame → loadGame без потерь (tests/lab-catalog.test.ts).
 // Модуль `states` — слой sim (src/modules.ts): знает только ядро; числа помечены «число: …» (сторож баланса).
 
-import { dateToDay, menOf, RESOURCES, type GameState, type Province } from '../../src/core/index.ts';
+import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type Province } from '../../src/core/index.ts';
 
 export interface BuiltState {
   /** Имя в каталоге: `built/<id>`. */
@@ -49,6 +49,14 @@ const WALK = 1; // число: действие «идёт» (cMan+0x11c)
 const FAR_VIEW = { x: 340, y: 192 }; // число: камера дальнего вида сохранений эталона («Coord1 340;192» ✅)
 
 export const BUILT_STATES: readonly BuiltState[] = [
+  {
+    id: 'new-game',
+    title: 'новая партия Prophecy',
+    description: 'Старт кампании как у оригинала (src/core/newgame.ts, этап 7): init.dat + playerTribe 7 → 0 (FUN_081457e0 📖), ' +
+      'scenarioFlag → 0 (iScenario::vslot2 📖), settings51 → 80 без .gamesettings (FUN_0817b410 📖), открытые провинции ' +
+      'unk40a30 (FUN_081f9ff0 📖). ✅ = новой партии эталона (С6) до входа в провинцию; состояние «init» — init.dat как есть.',
+    build: startNewGame,
+  },
   {
     id: 'stores-full',
     title: 'склады полны',
