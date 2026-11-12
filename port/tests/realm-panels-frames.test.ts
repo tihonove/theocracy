@@ -23,7 +23,7 @@ const TOWN_HOVER: Rect = { x: 404, y: 339, w: 69, h: 42 }; // число: пря
  *  число зависит от настоящего времени нажатия; поле cTextBox (2, 5, 0x2c, 0x14) от (361, 294). */
 const JEWEL_FIELD: Rect = { x: 361 + 2, y: 294 + 5, w: 0x2c, h: 0x14 }; // число: cViewedSlider FUN_0816f7f0
 
-type Expect = { masks?: Rect[]; note?: string } | 'skip';
+type Expect = { masks?: Rect[]; area?: Rect; note?: string } | 'skip';
 /** Что ждём от кадра (по умолчанию — 100 % без масок). 'skip' — кадр не этого куска / зависит от хода времени. */
 const EXPECT: Record<string, Expect> = {
   'info-mode': { masks: [TOWN_HOVER], note: 'подсветка провинции под курсором' },
@@ -32,7 +32,9 @@ const EXPECT: Record<string, Expect> = {
   'key-p': { masks: [TOWN_HOVER], note: 'то же' },
   'dip-jewel-3': { masks: [JEWEL_FIELD], note: 'сумма — от времени удержания' },
   // Province Info — построитель 0x807b7e0 (кусок А): сверка его раскладки — tests/panels-frames.test.ts; здесь — только вход
-  info: 'skip', 'info-limit': 'skip', 'info-after-limit': 'skip', 'key-i-info': 'skip',
+  info: 'skip', 'info-after-limit': 'skip', 'key-i-info': 'skip',
+  // Storage Limit поверх Province Info (кнопка Limit, FUN_081ac4b0(&{200,200}, …) → MoveToCenter): окно Storage — 100 %
+  'info-limit': { area: { x: 245, y: 119, w: 311, h: 362 }, masks: [{ x: 251, y: 465, w: 1, h: 1 }], note: 'только окно Storage; 1 прозрачный пиксель pricea.raw — под ним Info куска А' }, // число: STORAGE_AT, размер pricea.raw; пиксель расхождения
   // окно выхода (cVOExit) и список Save — не этот кусок; после них порт в меню
   quit: 'skip', 'quit-closed': 'skip', 'key-escape': 'skip', 'key-f5': 'skip', 'realm-end': 'skip',
   // время пущено: дата и отряды двигались по настоящим секундам (проверка запирания — ниже)
@@ -47,7 +49,7 @@ describe('сценарии съёмки на порте: кадр в кадр', 
       await replay(set, s => {
         const ex = EXPECT[s.name] ?? {};
         if (ex === 'skip') return;
-        const d = diffArea(s.frame, realmPanelFrame(set, s.name), AREA, ex.masks ?? []);
+        const d = diffArea(s.frame, realmPanelFrame(set, s.name), ex.area ?? AREA, ex.masks ?? []);
         expect(d.residual, `${set}/${s.name}: расхождение ${JSON.stringify(d.box)}`).toBe(0);
         got.push(s.name);
       }, settingsFrom);
