@@ -15,12 +15,12 @@ SUBSYSTEMS = {
     'game.buildings': ('Здания', 'да', 'cBld_* (здание) и cBldReg_* (регистрация типа здания)'),
     'game.magic':    ('Магия и магические предметы', 'да', '5 сфер (Moon/Nature/Soul/Stars/Sun) + cMI_*'),
     'game.combat':   ('Бой: снаряды, битвы', 'да', ''),
-    'game.ai':       ('ИИ', 'да', 'cAI*, враги'),
+    'game.ai':       ('ИИ', 'да', 'cAI*, cLookAroundInterface; основная логика — классы без RTTI (cEmpireAI, cBattleAI, cTribe), их функции в cApplication/cProvince/_other'),
     'game.diplomacy': ('Дипломатия, торговля, сообщения', 'да', ''),
-    'game.missions': ('Миссии и сценарии (Chronicles)', 'частично',
-                      'cMission_S*/cScenario_N/cMissionHandler_S* — кампания Chronicles (не нужна); '
-                      'базовые cMission/cMissionTimer/iScenario и несюжетные миссии могут '
-                      'использоваться в Prophecy (❓ разобрать в куске B)'),
+    'game.missions': ('Миссии: задания Prophecy и сценарии Chronicles', 'частично',
+                      'нужны: cMission, cMissionHandler, cMissionTimer(_Dragon*, _Spain*), iScenario, 12 несюжетных '
+                      'cMission_* (создаёт cMissionHandler @ 08215f00 из cScenarioCampaign), cMI_Ring*, cVOMission*; '
+                      'не нужны: cMission_S*/cMissionTimer_S*/cMissionHandler_S*/cScenario_N (Chronicles)'),
     'game.ui':       ('Интерфейс игры (панели, окна, кнопки)', 'да', 'наследники cVObject из движка'),
     'game.menu':     ('Главное меню, загрузка/сохранение, настройки', 'частично',
                       'нужны Prophecy/Load/сохранения; туториал, Chronicles, мультиплеер — нет'),
@@ -48,33 +48,59 @@ SUBSYSTEMS = {
     'runtime':       ('Рантайм C++ (libgcc: type_info, исключения)', 'нет', 'не переносится'),
 }
 
+# Пограничные классы, разобранные по коду вручную (кусок B2): имя -> (подсистема, почему). Важнее правил.
+GAME_EXPLICIT = {
+    'cTown': ('game.realm', 'база cCross: город на карте Realm'),
+    'cState': ('game.text', 'история переходов справки, создаётся только в cVOMainFrame'),
+    'cVOMainFrame': ('game.text', 'окно справки (data/help/config/)'),
+    'cScrollTextVO': ('game.text', 'прокручиваемый текст: заставка и тексты миссий Prophecy'),
+    'cGetError': ('game.net', 'база cNetGUICallbackObject, создаётся в cNetGame'),
+    'cEnterPosition': ('game.province', 'точки входа в провинцию (разбор .map, cTown)'),
+    'cLeavePosition': ('game.province', 'точки выхода, создаются кодом зданий'),
+    'cRocket': ('game.combat', 'снаряд cMan_Dragonkiller (база cMissile)'),
+    'cDragonBall': ('game.combat', 'атака cDragon'),
+    'cDragonSplash': ('game.combat', 'атака cDragon'),
+    'cAnimUFO': ('game.combat', 'анимированный снаряд cBullet'),
+    'cAIPricesPanel': ('game.province', 'панель цен провинции (UI), создаётся в cBigMap'),
+    'cStopper': ('game.demo', 'секундомер профайлера (команда prof)'),
+    'cStopperNode': ('game.demo', 'секундомер профайлера (команда prof)'),
+    'cCheckPoint': ('game.ai', 'точка маршрута ИИ (FUN_0805cb70, «AI route not found»)'),
+    'cSndNot': ('game.gfx', 'звуковая метка анимации cAnimPlayer'),
+    'cDipJewelBox': ('game.diplomacy', 'выкуп драгоценностями в дипломатии'),
+    'cVOJewel': ('game.ui', 'счётчик драгоценностей на экране'),
+    'cVOJewelAmount': ('game.ui', 'счётчик драгоценностей на экране'),
+    'cAsylum': ('game.units', 'узел списка людей'),
+    'cMagicPosition': ('game.missions', 'сценарий 6 Chronicles'),
+    'cManaSlider': ('game.net', 'настройка сетевой игры'),
+}
+
 # (regex по имени класса, подсистема) — для theocracy.real
 GAME_RULES = [
     (r'^(__\w+_type_info|type_info|bad_\w+|exception)$', 'runtime'),
     (r'^(tNode|tHNode|cCollection|cAsRay|tMemBlock|tList|taList|tPoint)<', 'game.containers'),
     (r'^(cNode|cHNode|cMemBlock_?|cDimension|tPoint)$', 'game.containers'),
-    (r'^(cScenarioCampaign|cGameCallbackObject|cState|cTask_?|cProvinceShell|cRealmShell|cWorldData_\w+)$',
+    (r'^(cScenarioCampaign|cGameCallbackObject|cTask_?|cProvinceShell|cRealmShell|cWorldData_\w+)$',
      'game.flow'),
     (r'^(cMission|cScenario_|iScenario|iMissionHandler|cMissionHandler|cMissionTimer|cBaseScenarioVO|'
      r'cVOMission|cVOScenarioLegend|cCheckPoint|cMI_RingPiece|cMI_RingTogether)', 'game.missions'),
     (r'^(cNet|cChat|cJoinedPlayers|cServerListItem|cTCPIPSelect|cVOConnSelect|cVOSetMultiGame|'
-     r'cVOGetName|cEnterPosition|cLeavePosition|cMapSelector)', 'game.net'),
+     r'cVOGetName|cMapSelector|cGetError$)', 'game.net'),
     (r'^(cSpell|cMI_|cMagicItem|cMagicPosition|cMitemObj|cManaSlider|cVOManaJug|cVOSpellPanel|'
      r'cVOMagicItem|cUFO|cAnimUFO|cLightningUFO|cDragonBall|cDragonSplash|cPaletteSpell|cVOJewel|'
-     r'cDipJewelBox|cRocket|cAsylum)', 'game.magic'),
-    (r'^(cBullet|cArrow|cSpear|cMissile|cHeroArrow|cHeroSpear|cVOBattle|cWallDestruct)', 'game.combat'),
+     r'cDipJewelBox|cAsylum)', 'game.magic'),
+    (r'^(cBullet|cArrow|cSpear|cMissile|cRocket|cHeroArrow|cHeroSpear|cVOBattle|cWallDestruct)', 'game.combat'),
     (r'^(cAI|cEnemy|cInferior|cStopper|cLookAroundInterface|cNeighbourNode)', 'game.ai'),
     (r'^(cDip|cVODiplomacy|cTrade|cLetter|cNewLetterMsg|cMsg|cProvMsg|cUnitMsg|cWarningMsg|'
      r'cVOMsgBar|cVOProvMsgBar|cMessageBar|cMessageHistory|cVOMessage|cSndNot|cUnitReq|cUnitCMDReq)',
      'game.diplomacy'),
-    (r'^(cBld|cBuilding|c\w+Building$|cRoadBld|cVOBld|cVOBuilding|cTown$|cTent)', 'game.buildings'),
+    (r'^(cBld|cBuilding|c\w+Building$|cRoadBld|cVOBld|cVOBuilding|cTent)', 'game.buildings'),
     (r'^(cMan|caSprMan|cSprMan|cNewMan|cWorker|cJob|cUnitCMD|cUCMD|cCreature|cHero$|cDragon$|cBird$|'
      r'cSelectedUnits|cVOMan|cVOSelected|cFormationLeader|cVOFormationPanel|cVOLittleManCounter|'
      r'cVOLamaDriverPanel|cVOLamaPanel|cVOEducation|cUnitMenu|cVOCommandPanel|cVOCharPanel|cVOHead$|'
      r'cVOTribeButton|cVOBirthPanel|cPunt)', 'game.units'),
-    (r'^(cRealm|cRoad|cCross|cProvince$|cI_Province|cVODate|cVOTime|cTomyTime|cDayTime|cVOProvince$|'
+    (r'^(cRealm|cRoad|cCross|cTown$|cProvince$|cI_Province|cVODate|cVOTime|cTomyTime|cDayTime|cVOProvince$|'
      r'cBigMap|cRealRadarVO)', 'game.realm'),
-    (r'^(cMap|cFullMap|cDistanceMap|cRouteSearch|cMarchPoint|cManMatrix|cRadarVO|cVOProvinceMap|'
+    (r'^(cEnterPosition|cLeavePosition|cMap|cFullMap|cDistanceMap|cRouteSearch|cMarchPoint|cManMatrix|cRadarVO|cVOProvinceMap|'
      r'cVOProvExit|cScrollDest|cScrollSource|cVOBitmapProvinf|cProvBitmap|cPaletteProv|cVOFood|cVOStore|'
      r'cVOStat|cPricesPanel|cVOResourceHelp|cVOJobWindow)', 'game.province'),
     (r'^(cCDPlayer|cCDTrackREF|cSample|cSoundServerChannel|cVOCDRequester|cCDOKButton|cData_Sample)$|'
@@ -82,8 +108,8 @@ GAME_RULES = [
     (r'^(cSaveObj|cGameSettings|cVOLoadSaveReq)$', 'game.saves'),
     (r'^(cVOPrimaryMenu|cOptionsPanel|cPausePanel|cVOExit|cVOResumeButt|cConfirmVO|cExitButton|cVOExitButton)',
      'game.menu'),
-    (r'^(cCreditBitmap|cRDFrameCounter|cRDTextWindow|cScrollTextVO|cProfiler|cGetError)$', 'game.demo'),
-    (r'^(cLocaleEntry|cTextLocaleEntry|cText|cVOText|cVOFullText|cTextWrapperLine|cEditRow|cVOInputString|'
+    (r'^(cCreditBitmap|cRDFrameCounter|cRDTextWindow|cProfiler)$', 'game.demo'),
+    (r'^(cLocaleEntry|cTextLocaleEntry|cText|cScrollTextVO$|cState$|cVOMainFrame$|cVOText|cVOFullText|cTextWrapperLine|cEditRow|cVOInputString|'
      r'cVOHelp|cVOTHHelpBar|cVOTopicFrame|cHighLightTextSwitchNode|cVOHighLightTextSwitch|cVOLink|cVOLabel)',
      'game.text'),
     (r'^(cSprite|cSpr|cBitmap|cAnimBitmap|cAnimPlayer|cPalette|cData_|cMapAnim|cMapBitmap|cMapCache|'
@@ -134,6 +160,8 @@ def classify(name, binary, bases_of):
         rules, default = ENGINE_RULES, None
     else:
         rules, default = GAME_RULES, None
+        if name in GAME_EXPLICIT:
+            return GAME_EXPLICIT[name][0], 'вручную'
     for rx, sub in rules:
         if re.search(rx, name):
             return sub, 'имя'

@@ -515,13 +515,13 @@ def main():
                     for va in info['vtables']:
                         v = next(x for x in b.facts['vtables'] if x['addr'] == va)
                         lines.append(f"// vtable {v['path']} @ {va} (смещение {v['off']}); "
-                                     f"слот: смещение в vptr -> функция")
+                                     f"слот [N]: вызов по vptr+0x(8+4N) -> функция")
                         for k, e in enumerate(v['entries']):
                             nm = entry_name(b, e)
                             if nm is None and not e.startswith('ext:'):
                                 ff = b.funcs.get(int(e, 16))
                                 nm = ff['dem'] if ff and ff['dem'] else None
-                            lines.append(f'//   [{k:2d}] +0x{4 * k:02x}  {e}  {nm or "?"}')
+                            lines.append(f'//   [{k:2d}] +0x{8 + 4 * k:02x}  {e}  {nm or "?"}')
                 lines.append('')
             else:
                 lines.append(f'// {b.name}: функции без класса, адреса {key[1]:08x}-{key[1] + CHUNK - 1:08x}')

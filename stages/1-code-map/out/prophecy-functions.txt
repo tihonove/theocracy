@@ -7,7 +7,7 @@
 #            по прямым вызовам (и через PLT в libmvos), указателям на функции и записи vptr
 #            (создаваемый класс -> все его виртуальные методы); это ВЕРХНЯЯ оценка с допущениями.
 #   Не заходим в: классы cMission_S\d, cMissionHandler_S\d, cMissionTimer_S\d, cScenario_\d, cBaseScenarioVO$, cVOScenarioLegend$; подсистемы engine.net, game.demo, game.net; имена ~ [Tt]utorial, RollingDemo, Multi(?:Game|play), NetGame.
-# Итого: функций 3410 (gmon 174, static 3236); по бинарникам: libmvos.so.0.9 564, libmvos_vvc_x.so.0.9 57, theocracy.real 2789; классов 469.
+# Итого: функций 3421 (gmon 174, static 3247); по бинарникам: libmvos.so.0.9 565, libmvos_vvc_x.so.0.9 57, theocracy.real 2799; классов 470.
 #
 # == Классы: класс | бинарник | подсистема | функций gmon | функций static | создаётся (vptr)
 C	DOUBLE	libmvos.so.0.9	engine.math	0	2	
@@ -24,7 +24,7 @@ C	cData_AnimBitmap	libmvos.so.0.9	engine.anim	0	6	vptr
 C	cData_Bitmap	libmvos.so.0.9	engine.gfx	0	5	vptr
 C	cData_Font	libmvos.so.0.9	engine.gfx	0	6	vptr
 C	cData_Sample	libmvos.so.0.9	engine.sound	0	5	vptr
-C	cDayTime	libmvos.so.0.9	engine.system	0	3	
+C	cDayTime	libmvos.so.0.9	engine.system	0	4	
 C	cDimension	libmvos.so.0.9	engine.math	0	1	
 C	cEditRow	libmvos.so.0.9	engine.gui	0	1	
 C	cEnvClass	libmvos.so.0.9	engine.files	0	1	
@@ -127,7 +127,7 @@ C	cArray<char *>	theocracy.real	engine.containers	0	2
 C	cAsRay<cManREF>	theocracy.real	game.containers	0	5	vptr
 C	cAsRay<long>	theocracy.real	game.containers	2	15	vptr
 C	cAsRay<tPoint<long> >	theocracy.real	game.containers	1	5	vptr
-C	cAsylum	theocracy.real	game.magic	0	1	vptr
+C	cAsylum	theocracy.real	game.units	0	1	vptr
 C	cBigMap	theocracy.real	game.realm	3	17	vptr
 C	cBird	theocracy.real	game.units	2	5	vptr
 C	cBitmap	theocracy.real	engine.gfx	0	1	vptr
@@ -142,7 +142,7 @@ C	cBuildingREF_Node	theocracy.real	game.buildings	0	2	vptr
 C	cCDOKButton	theocracy.real	game.sound	0	2	vptr
 C	cCDPlayer	theocracy.real	game.sound	1	1	
 C	cCMDCollection	theocracy.real	game.containers	0	2	vptr
-C	cCheckPoint	theocracy.real	game.missions	0	1	vptr
+C	cCheckPoint	theocracy.real	game.ai	0	1	vptr
 C	cCloseButton	theocracy.real	game.ui	0	2	vptr
 C	cCollection<cCross>	theocracy.real	game.containers	0	6	vptr
 C	cCollection<cMsg>	theocracy.real	game.containers	1	7	vptr
@@ -167,7 +167,7 @@ C	cDistanceMap	theocracy.real	game.province	0	1	vptr
 C	cDragon	theocracy.real	game.units	0	6	vptr
 C	cEditRow	theocracy.real	engine.gui	0	0	vptr
 C	cEnemyGroup	theocracy.real	game.ai	0	1	vptr
-C	cEnterPosition	theocracy.real	game.net	0	0	vptr
+C	cEnterPosition	theocracy.real	game.province	0	2	vptr
 C	cExitButton	theocracy.real	game.menu	0	2	vptr
 C	cFile	theocracy.real	engine.files	0	1	vptr
 C	cFullMap	theocracy.real	game.province	0	1	
@@ -294,10 +294,11 @@ C	cRouteSearch	theocracy.real	game.province	1	1	vptr
 C	cSaveObj	theocracy.real	game.saves	0	3	
 C	cScenarioCampaign	theocracy.real	game.flow	0	8	vptr
 C	cSchoolBuilding	theocracy.real	game.buildings	0	2	
+C	cScrollTextVO	theocracy.real	game.text	0	8	vptr
 C	cSelectedUnits	theocracy.real	game.units	0	0	vptr
 C	cSpell	theocracy.real	game.magic	0	5	
 C	cSpellStat	theocracy.real	game.magic	0	12	vptr
-C	cState	theocracy.real	game.flow	0	3	vptr
+C	cState	theocracy.real	game.text	0	3	vptr
 C	cStream	theocracy.real	engine.files	0	1	vptr
 C	cTextBox	theocracy.real	game.text	3	6	vptr
 C	cTextButton	theocracy.real	game.text	0	3	vptr
@@ -306,7 +307,7 @@ C	cTextFile	theocracy.real	engine.files	0	1	vptr
 C	cTextLine	theocracy.real	game.text	0	2	vptr
 C	cTextWord	theocracy.real	game.text	0	1	vptr
 C	cTomyTime	theocracy.real	game.realm	0	13	vptr
-C	cTown	theocracy.real	game.buildings	0	4	vptr
+C	cTown	theocracy.real	game.realm	0	4	vptr
 C	cTradeVOCore	theocracy.real	game.diplomacy	0	5	vptr
 C	cTradeVOCore::cClient	theocracy.real	game.diplomacy	0	4	vptr
 C	cTradeVOTharm0	theocracy.real	game.diplomacy	0	3	vptr
@@ -388,8 +389,8 @@ C	cVOInfWindowF	theocracy.real	game.ui	0	4	vptr
 C	cVOInfWndClient	theocracy.real	game.ui	0	4	vptr
 C	cVOInfWndFrame	theocracy.real	game.ui	0	3	vptr
 C	cVOInputString	theocracy.real	game.text	0	4	vptr
-C	cVOJewel	theocracy.real	game.magic	0	4	vptr
-C	cVOJewelAmount	theocracy.real	game.magic	1	3	vptr
+C	cVOJewel	theocracy.real	game.ui	0	4	vptr
+C	cVOJewelAmount	theocracy.real	game.ui	1	3	vptr
 C	cVOJobWindow	theocracy.real	game.province	0	9	vptr
 C	cVOLClub	theocracy.real	game.ui	0	4	vptr
 C	cVOLabel	theocracy.real	game.text	0	4	vptr
@@ -404,7 +405,7 @@ C	cVOLittleSlider	theocracy.real	game.ui	0	4	vptr
 C	cVOLoadSaveReq	theocracy.real	game.saves	1	6	vptr
 C	cVOMagicItemButton	theocracy.real	game.magic	0	3	vptr
 C	cVOMagicItemPanel	theocracy.real	game.magic	0	7	vptr
-C	cVOMainFrame	theocracy.real	game.ui	0	21	vptr
+C	cVOMainFrame	theocracy.real	game.text	0	21	vptr
 C	cVOManBar	theocracy.real	game.units	1	3	vptr
 C	cVOManIcon	theocracy.real	game.units	0	4	vptr
 C	cVOManInfo	theocracy.real	game.units	1	6	vptr
@@ -1012,6 +1013,7 @@ F	static	libmvos.so.0.9	00095190	0		Fatal(char *)	libmvos.so.0.9/_other/00090000
 F	static	libmvos.so.0.9	000952e0	0		VM_GetCDRomName(void)	libmvos.so.0.9/_other/00090000-0009ffff.c
 F	static	libmvos.so.0.9	000953c0	0	cDayTime	cDayTime::Set(long, long)	libmvos.so.0.9/cDayTime.c
 F	static	libmvos.so.0.9	00095420	0	cDayTime	cDayTime::SetBySys(void)	libmvos.so.0.9/cDayTime.c
+F	static	libmvos.so.0.9	00095450	0	cDayTime	cDayTime::operator-(cDayTime)	libmvos.so.0.9/cDayTime.c
 F	static	libmvos.so.0.9	000954e0	0	cDayTime	cDayTime::operator-=(cDayTime)	libmvos.so.0.9/cDayTime.c
 F	static	libmvos.so.0.9	00095b50	0	cSyncSystem	cSyncSystem::Sleep(unsigned long)	libmvos.so.0.9/cSyncSystem.c
 F	static	libmvos.so.0.9	00095c50	0	cSemaphore	cSemaphore::Lock(void)	libmvos.so.0.9/cSemaphore.c
@@ -2803,6 +2805,7 @@ F	static	theocracy.real	081c5500	0	cProvince	FUN_081c5500	theocracy.real/cProvin
 F	static	theocracy.real	081c5f50	0	cProvince	FUN_081c5f50	theocracy.real/cProvince.c
 F	static	theocracy.real	081c60a0	0	cProvince	FUN_081c60a0	theocracy.real/cProvince.c
 F	gmon	theocracy.real	081c61f0	3		FUN_081c61f0	theocracy.real/_other/081c0000-081cffff.c
+F	static	theocracy.real	081c6230	0	cEnterPosition	cEnterPosition::cEnterPosition(?)	theocracy.real/cEnterPosition.c
 F	static	theocracy.real	081c6360	0	cProvince	FUN_081c6360	theocracy.real/cProvince.c
 F	static	theocracy.real	081c63f0	0	cProvince	FUN_081c63f0	theocracy.real/cProvince.c
 F	static	theocracy.real	081c6470	0		FUN_081c6470	theocracy.real/_other/081c0000-081cffff.c
@@ -3028,6 +3031,7 @@ F	static	theocracy.real	081ee700	0	cProvince	cProvince::vslot3()	theocracy.real/
 F	static	theocracy.real	081ee710	0	cProvince	cProvince type_info function	theocracy.real/cProvince.c
 F	static	theocracy.real	081ee870	0	cMapCache	FUN_081ee870	theocracy.real/cMapCache.c
 F	static	theocracy.real	081ee880	0	cMapCache	FUN_081ee880	theocracy.real/cMapCache.c
+F	static	theocracy.real	081ee900	0	cEnterPosition	cEnterPosition::~cEnterPosition(void)	theocracy.real/cEnterPosition.c
 F	static	theocracy.real	081eed40	0	cProvinceShell	cProvinceShell::cProvinceShell(?)	theocracy.real/cProvinceShell.c
 F	static	theocracy.real	081eed70	0	cProvinceShell	cProvinceShell::~cProvinceShell(void)	theocracy.real/cProvinceShell.c
 F	static	theocracy.real	081eed90	0	cProvinceShell	cProvinceShell::ProcessCommand(int, char **)	theocracy.real/cProvinceShell.c
@@ -3036,6 +3040,14 @@ F	static	theocracy.real	081f33c0	0	cRealmShell	cRealmShell::cRealmShell(?)	theoc
 F	static	theocracy.real	081f33f0	0	cRealmShell	cRealmShell::~cRealmShell(void)	theocracy.real/cRealmShell.c
 F	static	theocracy.real	081f3410	0	cRealmShell	cRealmShell::ProcessCommand(int, char **)	theocracy.real/cRealmShell.c
 F	static	theocracy.real	081f3e00	0	cRealmShell	cRealmShell type_info function	theocracy.real/cRealmShell.c
+F	static	theocracy.real	081f4090	0	cScrollTextVO	cScrollTextVO::cScrollTextVO(?)	theocracy.real/cScrollTextVO.c
+F	static	theocracy.real	081f49f0	0	cScrollTextVO	cScrollTextVO::~cScrollTextVO(void)	theocracy.real/cScrollTextVO.c
+F	static	theocracy.real	081f4aa0	0	cScrollTextVO	FUN_081f4aa0	theocracy.real/cScrollTextVO.c
+F	static	theocracy.real	081f4ac0	0	cScrollTextVO	FUN_081f4ac0	theocracy.real/cScrollTextVO.c
+F	static	theocracy.real	081f4af0	0	cScrollTextVO	FUN_081f4af0	theocracy.real/cScrollTextVO.c
+F	static	theocracy.real	081f4b80	0	cScrollTextVO	cScrollTextVO::vslot1()	theocracy.real/cScrollTextVO.c
+F	static	theocracy.real	081f4ea0	0	cScrollTextVO	cScrollTextVO::vslot2()	theocracy.real/cScrollTextVO.c
+F	static	theocracy.real	081f5150	0	cScrollTextVO	cScrollTextVO::Notify(sVOMessage const &)	theocracy.real/cScrollTextVO.c
 F	static	theocracy.real	081f54e0	0		FUN_081f54e0	theocracy.real/_other/081f0000-081fffff.c
 F	gmon	theocracy.real	081f56c0	1		FUN_081f56c0	theocracy.real/_other/081f0000-081fffff.c
 F	static	theocracy.real	081f5760	0		FUN_081f5760	theocracy.real/_other/081f0000-081fffff.c
