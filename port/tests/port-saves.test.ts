@@ -11,6 +11,7 @@ describe('сохранения порта в эталоне — по запис�
   for (const p of ps) {
     it(`${p.name} (${p.note}): Loading OK, кадр Realm = порт, пересохранение эталона = порт`, async () => {
       const c = await checkPortSave(p);
+      console.log(`${p.name}: Loading OK ${c.loadingOk}, Saving OK ${c.savingOk}, заставка ${c.introShown}; кадр Realm ${c.frame.matched}/${c.frame.total}; пересохранение ${c.qDiff} байт из ${c.qLen} (без Д-1/Д-20: ${c.rawDiff})`);
       expect(c.loadingOk).toBe(true);
       if (c.intro) { expect(c.introShown).toBe(true); return; } // новая партия порта: заставка кампании (см. lib)
       expect(c.savingOk).toBe(true);
