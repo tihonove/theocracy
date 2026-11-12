@@ -11,7 +11,10 @@ import type { Frame } from '../../src/view/index.ts';
 import { workDir } from './data.ts';
 
 const SETTLE = 12; // число: кадров оболочки на «sleep» (cSprClick: шаг раз в 3 кадра, 5 кадров спрайта)
-const KEY_NAMES: Readonly<Record<string, string>> = { Escape: 'Escape', F5: 'F5', Return: 'Enter' };
+const KEY_NAMES: Readonly<Record<string, string>> = {
+  Escape: 'Escape', F5: 'F5', Return: 'Enter', Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown',
+  BackSpace: 'Backspace', space: ' ', Home: 'Home', End: 'End', Insert: 'Insert', Delete: 'Delete',
+};
 
 export interface Shot { name: string; frame: Frame; app: AppSession }
 
@@ -45,6 +48,16 @@ export async function replay(set: string, onShot: (s: Shot) => void, settingsFro
       const code = keyCodeOf(KEY_NAMES[a[0]] ?? a[0]);
       app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0);
       app.input({ kind: 'keyup', code }); app.tick(0);
+      await app.settled();
+    } else if (cmd === 'type') { // xdotool type: заглавная — с Shift (qualifier 1)
+      for (const ch of a.join(' ')) {
+        const code = keyCodeOf(ch === ' ' ? ' ' : ch.toLowerCase()), q = ch !== ch.toLowerCase() ? 1 : 0;
+        app.input({ kind: 'key', code, qualifier: q }); app.tick(0);
+        app.input({ kind: 'keyup', code }); app.tick(0);
+      }
+      await app.settled();
+    } else if (cmd === 'down' || cmd === 'up') { // кнопка мыши в текущей точке
+      app.input({ kind: cmd, x: app.shell.pointer.x, y: app.shell.pointer.y, button: 0 }); app.tick(0);
       await app.settled();
     } else if (cmd === 'sleep' || cmd === 'wait_log') { await app.settled(); settle(); }
     else if (cmd === 'shot') { settle(); onShot({ name: a[0], frame: app.render(), app }); }
