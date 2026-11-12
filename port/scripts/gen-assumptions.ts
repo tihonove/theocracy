@@ -33,6 +33,8 @@ function walk(d: string, out: string[]): void {
  *  их ❓ — в допущения этого этапа. */
 export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/core/newgame.ts': '7-economy', 'src/core/placemen.ts': '7-economy', 'src/app/terrain.ts': '7-economy',
+  'states/built/economy.ts': '7-economy', 'src/app/economy-lab.ts': '7-economy', 'src/app/economy-values.ts': '7-economy',
+  'src/lab/world.ts': '7-economy', 'src/lab/build-env.ts': '7-economy',
 };
 
 export function stageOf(rel: string): string {
