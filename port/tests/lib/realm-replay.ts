@@ -26,14 +26,21 @@ export const runOf = (set: string): { state: string; lines: string[] } => JSON.p
  * у наборов без смены настроек файл после прогона тот же, что до).
  */
 export async function replay(set: string, onShot: (s: Shot) => void, settingsFrom = set): Promise<AppSession> {
-  const run = runOf(set);
+  const run = runOf(set) as { state: string; lines: string[]; scenarios?: string[] };
+  const fresh = run.scenarios?.includes('prophecy'); // новая партия: эталон начинает с заставки Prophecy
   const st = /oracle\/(.+)@X/.exec(run.state)?.[1];
-  if (!st) throw new Error(`${set}: не знаю состояния ${run.state}`);
+  if (!st && !fresh) throw new Error(`${set}: не знаю состояния ${run.state}`);
   const saves = memoryStore();
   const gs = join(setDir(settingsFrom), 'gamesettings');
-  await saves.putMany([[slotPath(0), new Uint8Array(readFileSync(join(workDir(), '5-core/saves', st, 'X.tsg')))],
-    ...(existsSync(gs) ? [[GAMESETTINGS_PATH, new Uint8Array(readFileSync(gs))] as [string, Uint8Array]] : [])]);
+  if (st) await saves.putMany([[slotPath(0), new Uint8Array(readFileSync(join(workDir(), '5-core/saves', st, 'X.tsg')))]]);
+  if (existsSync(gs)) await saves.putMany([[GAMESETTINGS_PATH, new Uint8Array(readFileSync(gs))]]);
   const app = await AppSession.open(diskFiles(), {}, {}, saves);
+  if (fresh) { // сценарий prophecy этапа 0: меню → Prophecy (заставка)
+    const b = app.lay.menu.buttons.find(x => x.id === 'single')!.rect;
+    const p = { x: b.x + (b.w >> 1), y: b.y + (b.h >> 1) };
+    app.input({ kind: 'move', ...p }); app.tick(0); app.input({ kind: 'down', ...p, button: 0 }); app.tick(0); app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+    await app.settled();
+  }
   const settle = () => { for (let i = 0; i < SETTLE; i++) app.tick(0); };
   for (const line of run.lines) {
     const [cmd, ...a] = line.split(' ');

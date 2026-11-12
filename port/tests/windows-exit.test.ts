@@ -22,6 +22,7 @@ import { diffArea } from './lib/panel-frames.ts';
 import { realmPanelFrame } from './lib/realm-panel-frames.ts';
 import { setDir } from './lib/realm-replay.ts';
 import { workDir } from './lib/data.ts';
+import { withForeigners } from './lib/windows.ts';
 import { click, key, newGame } from './lib/port-saves.ts';
 
 const ESC = 1, ENTER = 0x48; // число: eKeyCode Escape, Return
@@ -69,15 +70,6 @@ describe('раскладка по коду (notes/windows-exit.md)', () => {
 });
 
 // ---------------------------------------------------------------- поведение
-/** Провинция с чужими: копии людей игрока, перекрашенные в племя t (как консоль эталона `man spearman 1 10`). */
-export function withForeigners(s: GameState, province: number, tribe: number, n: number): GameState {
-  const st = structuredClone(s);
-  const p = st.save.game.realm.provinces.items[province];
-  const own = menOf(p.men[0]).slice(0, n);
-  p.men[tribe].singles.push(...own.map((m): Man => ({ ...structuredClone(m), tribe })));
-  return st;
-}
-
 describe('Realm: кнопка Exit и Escape → cVOExit (timeLock); No — timeUnlock; Yes — меню', () => {
   it('кнопка: окно, время заперто ещё раз; No — снято; Escape: окно; Return (Yes) — меню, партии нет', async () => {
     const saves = memoryStore();
