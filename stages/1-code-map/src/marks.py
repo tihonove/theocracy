@@ -54,6 +54,15 @@ def main():
             s2 = re.sub(r'<!-- marks -->.*?<!-- /marks -->', '<!-- marks -->' + line + '<!-- /marks -->', s, flags=re.S)
             if s2 != s:
                 open(p, 'w', encoding='utf-8').write(s2)
+    # колонка «доля ❓» в оглавлении game/README.md
+    p = os.path.join(OUT, 'game', 'README.md')
+    if os.path.exists(p):
+        s = open(p, encoding='utf-8').read()
+        for f, c in rows:
+            name = os.path.basename(f)
+            s = re.sub(r'^(\| \[`' + re.escape(name) + r'`\]\(' + re.escape(name) + r'\) \| .*? \| )[^|]*( \|)$',
+                       lambda m: m.group(1) + share(c) + m.group(2), s, flags=re.M)
+        open(p, 'w', encoding='utf-8').write(s)
     print(line)
     for f, c in rows:
         print(f"  {f}: ✅ {c['✅']} 📖 {c['📖']} ❓ {c['❓']} ({share(c)})")

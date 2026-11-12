@@ -15,6 +15,9 @@
 | Классы (база, методы, подсистема) | `out/classes.tsv`; подсистемы — `out/subsystems.tsv` |
 | Форматы → загрузчики | `out/formats.tsv` (и таблица ниже) |
 | Что работает в Prophecy | `out/prophecy-functions.txt` |
+| Проверка покрытия (критерии 3–6, 9, 10): класс → подсистема, формат → загрузчик, разделы и касты, подсистема → описание | `out/coverage` (одна команда, PASS/FAIL) |
+| Доля пометок ✅/📖/❓ | `out/marks` → `out/marks.md` |
+| Механики, проверенные в эталоне | `out/verified.md`, перезапуск — `out/verify` |
 
 **Бинарники.** `theocracy.real` — игра (i386, egcs 1.1, символы удалены; 8392 функции; имена восстановлены по RTTI,
 vtable и записи vptr — см. `names-report.md`). `libmvos.so.0.9` — движок MVOS (символы на месте, 2027 функций).
@@ -368,7 +371,7 @@ vtable и записи vptr — см. `names-report.md`). `libmvos.so.0.9` — �
 - Стрипнутые виртуальные методы названы по слоту (`C::vslotN()`), если у базового класса из libmvos нет имени.
 - Функция `08100180` стабильно роняет декомпилятор Ghidra (в выгрузке — `DECOMPILE FAILED`).
 - Подсистемы — по правилам имён (`src/subsystems.py`), проверка «нет класса без подсистемы» — в `layout.py` (печатает
-  `without subsystem: 0`). Остальные классы отнесены по имени и могут быть неточны в мелочах.
+  `without subsystem: 0`) и в `out/coverage`. Остальные классы отнесены по имени и могут быть неточны в мелочах.
 - **Правки куска B2** (по коду, `GAME_EXPLICIT` в `src/subsystems.py`, у каждого — причина): `cTown` → realm (база `cCross`);
   `cState`, `cVOMainFrame` → text (справка); `cScrollTextVO` → text (тексты миссий и заставки Prophecy, не демо);
   `cGetError`, `cManaSlider` → net; `cEnterPosition`, `cLeavePosition` → province (были в net); `cRocket`, `cDragonBall`,
