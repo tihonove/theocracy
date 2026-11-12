@@ -15,7 +15,7 @@ if [ "$fresh" = "--fresh" ] && [ "$what" != c1 ]; then
   [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
   if [ "$what" = all ]; then python3 -I "$H/c-files.py" --fresh || { echo FAIL; exit 1; }; fi
   [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
-  "$O/run" menu prophecy province "$H/c-scen/c-mana.txt" --id c-mana || { echo FAIL; exit 1; }
+  "$O/run" menu prophecy province "$H/c-scen/c-mana.txt" --id "c-mana-$(date +%m%d%H%M%S)" || { echo FAIL; exit 1; }
 fi
 rc=0
 case "$what" in

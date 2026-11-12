@@ -18,7 +18,7 @@
 PASS: каждый прочитанный файл игры — ресурс с загрузчиком, разобран без ошибок и остатка, либо не-ресурс с причиной
 этапа 2; в отчёте этапа 2 есть строка у каждого пути data/; свой разбор strace = `out/profile files`.
 """
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -113,9 +113,11 @@ def main():
     if '--fresh' in argv:
         argv.remove('--fresh')
         print('Свежие прогоны эталона (под блокировкой этапа 0):')
-        full = oracle_run([*FULL, '--strace', '--id', 'c-full'])
+        # свои имена каждому свежему прогону: прогоны в манифесте (c-full, c-load) не перезаписываются (discrepancies.md#d-33)
+        tag = time.strftime('%m%d%H%M%S')
+        full = oracle_run([*FULL, '--strace', '--id', 'c-full-' + tag])
         if not full: print('FAIL'); return 1
-        load = oracle_run([*LOAD, '--strace', '--saves', str(full / 'save'), '--id', 'c-load'])
+        load = oracle_run([*LOAD, '--strace', '--saves', str(full / 'save'), '--id', 'c-load-' + tag])
         if not load: print('FAIL'); return 1
         runs = [full, load]
     elif argv:

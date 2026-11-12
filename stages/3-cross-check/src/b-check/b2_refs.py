@@ -181,7 +181,12 @@ def main():
     # (prophecy-files.txt этапа 0 — только удачные). Каждый путь данных должен покрываться ссылкой из кода/данных.
     rxs = [(r, re.compile('(^|/)' + to_regex(r.lstrip('/')) + '$')) for r in refs if len(r) >= 5]
     st_ok, st_fail, st_w = Counter(), Counter(), Counter()
-    for p in sorted((D.ROOT / 'work/0-oracle/runs').glob('*/strace/*')):
+    # --pinned: только strace из out/parts/b-manifest.sha256 (на них сдана часть B; новые прогоны итог не меняют, discrepancies.md#d-33)
+    if '--pinned' in sys.argv:
+        traces = sorted(D.ROOT / l.split('  ', 1)[1].strip() for l in open(D.OUT / 'b-manifest.sha256') if '/strace/' in l)
+    else:
+        traces = sorted((D.ROOT / 'work/0-oracle/runs').glob('*/strace/*'))
+    for p in traces:
         for m in re.finditer(r'^open\("([^"]+)", ([^)]*)\)\s*= (-?\d+)', p.read_text(errors='replace'), re.M):
             path, rc = m.group(1), int(m.group(3))
             if path.startswith(('/lib', '/usr', '/etc/ld', '/proc', '/dev', '/tmp')) or path.endswith('.so') or '.so.' in path or path == 'gmon.out': continue  # gmon.out — профиль gprof эталона
