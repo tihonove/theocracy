@@ -3,7 +3,8 @@
 // (видна только подсказка под курсором); 1 — панель одного cVOSelectedMan (FUN_080c7f40, +0x914); 2 и больше — панель
 // группы (FUN_080cdb10, +0x42d4). Обе — в (0, 0x89, 0xa0×0x1c2) панели людей.
 // Панель группы FUN_080cdb10 (📖; всё относительно (0, 0x89)):
-//   блок значков каст FUN_080cbc40 (0xf, 2, 0x84×0x77) — ❓ не сделан (кнопки epsj/epsb, очередь cVOManQueue);
+//   блок значков каст cVOManBar FUN_080cbc40 (0xf, 2, 0x84×0x77) — ❓ не сделан (ползунок eps.raw, кнопки epsj/epsb,
+//     очередь cVOManQueue);
 //   подписи cTextBox small_black.mft: BLDTEXT_gHP (10, 0xae), BLDTEXT_gST (10, 0xc9), BLDTEXT_gXP (10, 0xe4);
 //   полосы cVOSelectedSumLine (Paint 0x80d4e00) в (6, 0xbb), (6, 0xd6), (6, 0xf1): рамка data/panel/efker.raw
 //     (PutBitmap_I), три строки по 1 пикс. длиной round(доля·144) с (3, 3): цвет·LIGHT_INTENSITY, цвет,
@@ -11,8 +12,10 @@
 //     конструктора): HP и ST (0x78, 0xdc, 0x2d), XP (0xe7, 0xe7, 0xdb);
 //   доли (cVOSelectedMen::vslot2): HP — Σ текущих HP / Σ максимумов (FUN_081c3e60 / FUN_081c4190), ST — то же по ST
 //     (FUN_081c3f70 / FUN_081c42a0), XP — Σ опыта / FUN_081c43b0 ❓ (знаменатель не разобран — берём n·1000, предел
-//     опыта 0..1000 — structs.md); максимум — поле Man.max (Man_GetMaxStats с прибавками не разобран ❓);
-//   кнопки GROUP/UNGROUP (gug.raw, (0xd, 0x109)) и командная панель FUN_080c6dc0 (8, 0x172) — ❓ не сделаны.
+//     опыта 0..1000 — structs.md); максимум — поле Man.max (= FUN_08093c50, +0x70 ✅ код; у s6-year конец HP на 2 пикс.
+//     длиннее эталона — +0x70 в живом оригинале, видимо, пересчитан после загрузки ❓);
+//   cVOMotePanel (0, 0x85) и командная панель FUN_080c6dc0 (8, 0x172) — man.ts moteAndCommands ✅ кадры men;
+//   кнопка GROUP/UNGROUP (gug.raw, (0xd, 0x109)) — видимость по cProvince vtable+100/+0x68 не разобрана ❓ не рисуется.
 
 import { type Man } from '../../../core/index.ts';
 import { rgb565, type Frame } from '../../frame.ts';

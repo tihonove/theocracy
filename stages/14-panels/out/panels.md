@@ -22,16 +22,28 @@ extendPanel(panel, c => [...])         // новая панель = старая
 кнопка возвращает команду ядра (`Command`), её отправляет приложение (`Action { type: 'command' }` → `runner.send`), исполняет
 модуль аспекта в такте (заглушка отвечает событием `unhandled`).
 
-## 2. Панели провинции (кусок А)
+## 2. Панели провинции (куски А, А2)
 
 | Панель | Чем открывается (как в оригинале) | Источник раскладки | Тест | Кадр эталона |
 |---|---|---|---|---|
 | боковая панель (фон, выбор ребёнка) | кнопка sp (0x26f, 0; сообщение 0xc0) / **пробел**; при входе — `Province.panelToggle` | cVOSidePanel 0x80fcbb0, vslot2 0x80fd1e0; FUN_080bf160 | `panels-frames` «side» | ✅ 3 состояния, 100 % |
 | **постройки, сетка 3×7** + страница пирамид | кнопка build (0x168, 3; 0xb8) / **b** | BuildPanel_Create 0x80d6f20, FUN_080dcf10, cVOBuildings::Notify 0x80da9e0, cVOBuildingFrame::vslot1 0x80de6f0; таблицы — `src/panel_tables.py` | `panels-build`, `panels-frames` «build-pyr» | ✅ 6 + 3 состояния, 100 % |
-| выделенная постройка (cVOBldPanel) | щелчок по своей постройке (скрытая боковая открывается) | cVOBldPanel 0x80f85e0, cVOBuildingInfo 0x80c2650 / vslot1 0x80c3a00, FUN_080e3ab0 | `panels-frames` «bld» | ✅ шапка 3 состояния; подпанель класса — маска ❓ |
-| группа людей (2+ выделено) | рамка левой кнопкой | cVOManPanel 0x80cfde0 / vslot2 0x80c18a0, FUN_080cdb10, cVOSelectedSumLine::Paint 0x80d4e00 | `panels-frames` «men» | ✅ подписи и полосы HP/ST/XP; блок значков — маска ❓ |
-| один человек (cVOSelectedMan) | щелчок по своему | FUN_080c7f40 | `panels-frames` «side-after» | ❓ не сделана (маска) |
-| **Province Info** (экран 800×600) | кнопка **5.raw** (0xf2, 3; 0xb9) / **i**; закрыть — OK / Enter / Escape / i | FUN_0807b7e0, cVOHeader 0x8086a20, FUN_0808c640, cVOScrollArea::vslot1 0x808c3a0, cVOScrollItem::vslot1 0x808b850, FUN_0807f6c0 | `panels-frames` «info», «info-button» | ✅ фон, заголовок, кнопки, список построек; остаток 3429 (полоса прокрутки), окна ниже — маска ❓ |
+| выделенная постройка (cVOBldPanel): шапка, счётчики, подпанель класса | щелчок по своей постройке (скрытая боковая открывается) | cVOBldPanel 0x80f85e0, FUN_080f9120 (выбор подпанели — `BLD_CLASSES`), cVOBuildingInfo 0x80c2650 / vslot1 0x80c3a00 / vslot2 0x80c34d0, FUN_080c2ea0, cVOLittleManCounter::vslot1 0x80c2330, FUN_080e3ab0 | `panels-frames` «bld», `panels-building` | ✅ 3 состояния (храм), маска — число дней |
+| **дворец = панель обучения** (cVOBldPalace; учит разведчика/торговца) | то же, по дворцу (Bossbld) | cVOBldPalace 0x80ecb10 / vslot6 0x80ed640 / vslot1 0x80edb40 / Notify 0x80edee0, cVOBldMIB 0x80e0b00 / vslot1 0x80e1020 / FUN_080e16f0, cVOBldManPic 0x80e0740, cVOGadgetNumber::vslot1 0x81708b0, cVORadioB 0x82d0530 | `panels-frames` «bld», `panels-building` | ✅ 3 состояния |
+| группа людей (2+ выделено) | рамка левой кнопкой | cVOManPanel 0x80cfde0 / vslot2 0x80c18a0, FUN_080cdb10, cVOSelectedSumLine::Paint 0x80d4e00, cVOMotePanel 0x80c77f0, FUN_080c6dc0 | `panels-frames` «men» | ✅ подписи, полосы, повысить/понизить, команды; блок значков и GROUP — маска ❓ |
+| **один человек** (cVOSelectedMan) | щелчок по своему (или рамка вокруг одного) | FUN_080c7f40, vslot6 0x80c9050, cVOManInfo 0x80c5a10 / FUN_080c6080 / vslot1 0x80c6980, cVOManValue::Paint 0x80c47e0, cVOManPicOb::Paint 0x80d6a60, cVOMotePanel, FUN_080c6dc0; касты — `MAN_CLASSES` (vtable cMan_<Класс>) | `panels-frames` «man», «side-after», `panels-man` | ✅ 3 состояния, 100 % |
+| **Province Info** (экран 800×600) | кнопка **5.raw** (0xf2, 3; 0xb9) / **i**; закрыть — OK / Enter / Escape / i | FUN_0807b7e0, cVOHeader 0x8086a20, FUN_0808c640, FUN_0808c020, cVOScrollArea::vslot1 0x808c3a0, cVOScrollItem::vslot1 0x808b850, cVONumberWindow::vslot1 0x8080000, FUN_0807f6c0, FUN_0807f4a0, cVOSlider::vslot1 0x82cef60, cVODragBox::Paint, FUN_082cf1b0 | `panels-frames` «info», «info-button», `panels-info` | ✅ фон, заголовок, кнопки, списки построек и людей, прокрутка; остаток 3218; окна над/под списками — маска ❓ |
+
+**Люди / обучение** (критерий 7). В оригинале отдельной «панели обучения» нет: обучение — подпанель школьной постройки
+(cSchoolBuilding: дворец, школы School*/Schoolb*, казармы Barrack*; FUN_080f9120 по vtable+0xac/+0xb0 и типу 0x26). Сделан
+дворец (cVOBldPalace: «Next <каста>», дни, люди в постройке cVOBldMIB с −/+, портрет обучаемой касты, радио spy/trader,
+Governor/Upgrade) — открывается щелчком по дворцу. cVOBldSchool (школы и казармы) — ❓ не сделан (нет кадров). Работы
+(повысить/понизить касту одного или группы) — cVOMotePanel панели людей. Квоты обучения провинции (eduQuota) —
+cVOEducation в Province Info ❓ не сделан.
+
+**Таблицы из кода оригинала** — `src/panel_tables.py` → `province/tables.gen.ts` (руками не править): кнопки сетки, значки и
+имена построек, `MAN_CLASSES` (слоты vtable cMan_<Класс>), `BLD_CLASSES` (слоты vtable cBld_<Тип>, ресурс, ключ мест),
+`CASTE_ICONS`, `MIB_SLOTS`/`MASTER_BY_RESOURCE`/`DATA_CAPS` (байты .data исполняемого файла), `INFO_MAN_SLOT`, `SCHOOL_CASTE_TEXT`.
 
 **Исправлено у этапа 6** (`view/province/panel.ts`): кнопка 5.raw (0xf2) — Province Info (0xb9), map.raw (0x53) — выход в
 Realm (0xbb); было наоборот. Подтверждено: кадр `info-button` (щелчок 253,14) = кадр `info` (клавиша i) ✅.
@@ -45,11 +57,16 @@ Province Info для Realm (кнопка Info → клик по провинци
 | сетка построек | кнопка постройки (переключатель) + щелчок по карте (ближний вид) | `build { tribe, province, building: тип, x, y: клетка }` |
 | панель постройки | dem.raw (0x2f, 0x1f5; сообщение 0xc3) | `demolish { tribe, province, building: Building.index }` |
 | Province Info | открыть / закрыть | `openProvinceInfo { tribe, province }` / `closeProvinceInfo { tribe, province }` — объявлены в `app/panels.ts` (догон провинции FUN_0807b7e0 — правила этапа 7) ❓ имена |
+| один / группа | stop0 (8, 0x172; 0x10, клавиша 0x1e), holdpos0 (0x28; 0x11, 0x13), повысить promote0 (0x17, 0x85+6; 0xd), понизить demote0 (0x67; 0xe) | `menOrder { tribe, province, men, order: 'stop'\|'holdpos'\|'promote'\|'demote', code }` (код трубы cProvince 0x14/0x16/0x23/0x24) — `province/man.ts`; patrol0 — ui `man-patrol` (режим мыши) ❓ |
+| дворец | радио spy/trader (0xe0) | `setEducation { tribe, province, building, caste: 0x1f\|0x20 }` — `province/palace.ts` |
+| дворец | Governor (0xdf) / Upgrade (0xe7) | `buyGovernor` / `upgradePalace { tribe, province, building }` |
+| люди в постройке (cVOBldMIB) | −/+ касты (0xc6 + 2k / 0xc7 + 2k) | `assignMen { tribe, province, building, caste, add }` |
 
 ## 4. Как этапам 7–10 добавить на панель строку / число / кнопку и команду
 1. **Число, которого нет в состоянии** (выработка, «Finish in», рождаемость): на панели уже есть **место** — элемент
    `value` с именем (`PanelValueMap` в `view/panels/values.ts`: `bld.monthlyProduction`, `bld.inStores`, `bld.buildPercent`,
-   `bld.finishIn`, `bld.need`, `info.birthsPerYear`, `info.health.*`). Этап даёт **источник** — функцию от `PanelCtx`
+   `bld.finishIn`, `bld.need`, `bld.daysLeft`, `province.jewels`, `info.birthsPerYear`, `info.health.*`). Параметры selap
+   панели берут из `PanelCtx.params` (мест в постройке `<ТИП>_ROOM_FOR_PEOPLE`, цены дворца). Этап даёт **источник** — функцию от `PanelCtx`
    (читает `c.state`, `c.province`); правила остаются в модуле этапа, вид их не импортирует:
    ```ts
    // port/src/app/session.ts (или свой файл в app/, который подключает session):

@@ -9,16 +9,20 @@
 //   рамка data/panel/bldstat/eker1.raw (AMask) в (0, 0x15);
 //   картинка постройки BLD_ICONS[тип] (PutBitmap_I) в (0x16, 0x1f) — у стройки (+0xb8) своя; не стройка — по типу;
 //   значок касты работников WORKER_ICONS (cBuilding::vslot52) в (0x1e, 0x43) — у базового класса каст нет (0x2a) ❓;
-//   счётчики cVOLittleManCounter: mester (0xe, 0x6e), slave (0x2f, 0x6e), szallito (0x50, 0x6e), maxkapacitas (0x71, 0x6e);
+//   счётчики cVOLittleManCounter: mester (0xe, 0x6e), slave (0x2f, 0x6e), szallito (0x50, 0x6e), maxkapacitas (0x71, 0x6e)
+//     — видимость FUN_080c2ea0, числа vslot2 0x80c34d0 (counterElements ниже, ✅ кадры bld);
 //   полоса готовности: Fill чёрным (0xe, 0x1d, 5×0x4e), поверх цветом племени (DAT_085a1fc0) (0xf, 0x6c − h, 3×h),
 //     h = BuildPercent < 0x65 ? round(BuildPercent·0.78) : 0x4e (cBuilding::vslot21 0x81b6c70: у готовой — 100).
 // cVOBldPanel::vslot1: Fill чёрным (0xb, 0x15, 3×0x4b), поверх цветом племени (0xb, 0x60 − h, 3×h), h = (BuildPercent·3) >> 2.
 // База подпанели FUN_080e3ab0: кнопки tkhg.raw (7, 0x1f5; сообщение 0xdb), dem.raw (0x2f, 0x1f5; 0xc3),
-//   emp.raw (0x57, 0x1f5; 0xd9) — какие видны, решает подпанель (vslot6) ❓; в кадрах эталона у Lumberyard — tkhg и dem.
+//   emp.raw (0x57, 0x1f5; 0xd9) — какие видны, решает подпанель (vslot6): у дворца — palace.ts ✅; у остальных классов
+//   рисуются tkhg и dem ❓ (vslot6 прочих подпанелей не разобраны).
 // Подпанель производства cVOBldProducer (0x80e4570): надписи BLDTEXT_gMonthlyProduction (центр 0x50, 0x13d) и
 //   BLDTEXT_InProvince (центр 0x50, 0x18c); числа — места 'bld.monthlyProduction', 'bld.inStores' (правила этапа 7).
-// Не сделано (❓, out/assumptions.md): картинка «люди в постройке» cVOBldMIB с регуляторами, числа счётчиков mester/
-//   szallito/max (таблица DAT_084c8f62, поле +0xf0), подпанели остальных классов.
+// Подпанель выбирается по классу (BLD_CLASSES — слоты vtable cBld_<Тип>): производство (шахта / поле / хижина) — надписи
+//   и места чисел cVOBldProducer; дворец (тип 0x26) — palace.ts (cVOBldPalace + cVOBldMIB, обучение).
+// Не сделано (❓, out/assumptions.md): подпанели cVOBldConstr, …Processor, …Store, …School, …Hosp, …Pyramid, …HWeap, …Weap,
+//   …Animal, …Scroll/Monsta/Mission (cVOBldSuper); у производства — cVOBldMIB.
 
 import { menOf, type Building, type Man, type Province } from '../../../core/index.ts';
 import { blit } from '../../frame.ts';
