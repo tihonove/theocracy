@@ -19,10 +19,10 @@ import type { InputEvent, Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { blit } from '../../view/index.ts';
 import {
-  dialogCommand, dialogPanel, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
+  dialogCommand, dialogPanel, diplomacyPressed, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
   KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
   settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
-  storageFiles, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelStep,
+  storageFiles, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi,
 } from '../../view/panels/index.ts';
 
@@ -40,6 +40,9 @@ export interface RealmPanelsState {
   /** Province Info: показанная провинция. */
   info: number | null;
   storage: StorageUi | null;
+  /** Фокус, застывший под окном (окно сверху забирает ввод — кнопка под ним остаётся в фокусе и подсвечена ✅ кадры
+   *  settings, dip-sure): id окна ('realm' — верхняя полоса) → кнопка в фокусе в момент, когда поверх открылось окно. */
+  frozen?: Record<string, string | null>;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
 export const realmPanelOpen = (r: RealmPanelsState): boolean => !!(r.settings || r.diplomacy || r.info !== null || r.storage);
@@ -75,7 +78,7 @@ export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: 
   if (r.storage) out.push({ panel: storagePanel(r.storage), province: r.storage.province, pressed: [] });
   if (r.settings) out.push({ panel: settingsPanel(r.settings), province: 0, pressed: settingsPressed(r.settings) });
   if (r.diplomacy) {
-    out.push({ panel: diplomacyPanel(r.diplomacy), province: 0, pressed: r.diplomacy.sel > 0 ? [`dip-tribe-${r.diplomacy.sel}`] : [] });
+    out.push({ panel: diplomacyPanel(r.diplomacy), province: 0, pressed: diplomacyPressed(r.diplomacy) });
     const d = dialogPanel(r.diplomacy);
     if (d) out.push({ panel: d, province: 0, pressed: [] });
   }
@@ -89,9 +92,25 @@ export function realmPanelRegions(r: RealmPanelsState, c: RealmPanelCtx): Region
   return panelRegions(top.panel, realmPanelCtx(c, top.province, null, top.pressed));
 }
 
-/** Нарисовать окна поверх Realm. */
-export function paintRealmPanels(f: Frame, r: RealmPanelsState, c: RealmPanelCtx, down: string | null): void {
-  for (const p of realmPanelStack(r)) paintPanel(f, p.panel, realmPanelCtx(c, p.province, down, p.pressed));
+/** Нарисовать окна поверх Realm: верхнему — живой фокус, нижним — застывший. */
+export function paintRealmPanels(f: Frame, r: RealmPanelsState, c: RealmPanelCtx, down: string | null, focus: string | null = null): void {
+  const st = realmPanelStack(r);
+  st.forEach((p, i) => {
+    const pc = realmPanelCtx(c, p.province, down, p.pressed);
+    paintPanel(f, p.panel, { ...pc, ui: { ...pc.ui, focus: i === st.length - 1 ? focus : r.frozen?.[p.panel.id] ?? null } });
+  });
+}
+/** Фокус кнопок верхней полосы Realm: окно открыто — застывший при открытии, иначе живой. */
+export const realmBarFocus = (r: RealmPanelsState | undefined, focus: string | null): string | null =>
+  r && realmPanelOpen(r) ? r.frozen?.realm ?? null : focus;
+
+/** Окно открылось поверх: запомнить фокус под ним. */
+function freeze(before: RealmPanelsState, after: RealmPanelsState, focus: string | null): RealmPanelsState {
+  const a = realmPanelStack(before), b = realmPanelStack(after);
+  const ids = new Set(b.map(x => x.panel.id));
+  const frozen: Record<string, string | null> = Object.fromEntries(Object.entries(before.frozen ?? {}).filter(([k]) => k === 'realm' ? b.length > 0 : ids.has(k)));
+  if (b.length > a.length) frozen[a.at(-1)?.panel.id ?? 'realm'] = focus;
+  return { ...after, frozen };
 }
 
 /** Курсор режима карты (null — обычный move.spn): привязка (0, 0). */
@@ -149,7 +168,12 @@ function mapClick(r: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: Real
  * Событие ввода в Realm (fired — сработавшие кнопки текущих регионов). handled — событие съедено панелями (Realm его не видит).
  * Нажатая кнопка мыши (down) для перетаскивания бегунка и автоповтора — из события.
  */
-export function realmPanelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[], c: RealmPanelCtx): RealmPanelsResult {
+export function realmPanelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[], c: RealmPanelCtx, focus: string | null = null): RealmPanelsResult {
+  const res = panelsInput(r, e, fired, c);
+  return { ...res, state: freeze(r, res.state, focus) };
+}
+
+function panelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[], c: RealmPanelCtx): RealmPanelsResult {
   const top = realmPanelStack(r).at(-1);
   if (!top) {
     // окон нет: кнопки верхней полосы / горячие клавиши (fired — id кнопок Realm), режим карты
@@ -228,8 +252,6 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
       return { ...s, diplomacy: { ...s.diplomacy, dialog: null } };
     }
     case 'dip-cancel': return s.diplomacy ? { ...s, diplomacy: { ...s.diplomacy, dialog: null } } : s;
-    case 'dip-j-up': case 'dip-j-down':
-      return s.diplomacy ? { ...s, diplomacy: jewelStep(s.diplomacy, ui === 'dip-j-up' ? 1 : -1, treasury(c.state, c.tribe)) } : s;
   }
   return s;
 }
@@ -247,8 +269,10 @@ function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: 
 /** Горячие клавиши верхней полосы — id кнопки (ввод Realm берёт их из REALM_HOTKEYS; здесь — для лаборатории и тестов). */
 export const hotkeyButton = (code: number): string | null => HOTKEY_BUTTON[code] ?? null;
 
-/** Кадр (сообщение 0x40): автоповтор зажатой стрелки Storage (cVOValueBox vslot2 0x8080740). */
-export function realmPanelsFrame(r: RealmPanelsState, down: string | null): RealmPanelsState {
+/** Кадр (сообщение 0x40): автоповтор зажатой стрелки Storage (cVOValueBox vslot2 0x8080740); поле суммы JewelBox
+ *  (cViewedSlider::Process) — казна из состояния (c). */
+export function realmPanelsFrame(r: RealmPanelsState, down: string | null, c?: RealmPanelCtx | null): RealmPanelsState {
+  if (r.diplomacy?.dialog && c) r = { ...r, diplomacy: jewelTick(r.diplomacy, down === 'dip-j-up', down === 'dip-j-down', treasury(c.state, c.tribe)) };
   if (!r.storage) return r;
   const m = down ? /^sto-(up|down)-(\d)$/.exec(down) : null;
   if (!m) return r.storage.hold ? { ...r, storage: { ...r.storage, hold: null } } : r;

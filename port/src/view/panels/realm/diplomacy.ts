@@ -67,6 +67,11 @@ export const DIP_ACTIONS = {
 export type DipAction = keyof typeof DIP_ACTIONS;
 const ACTION_X = 168, ACTION_TEXT_DX = 35; // число: cDButton (168, y); текст (+35, (20 − высота шрифта)/2)
 
+/** Нажатые кнопки окна: переключатель выбранной державы. */
+export function diplomacyPressed(u: DiplomacyUi): string[] {
+  return u.sel > 0 ? [`dip-tribe-${u.sel}`] : [];
+}
+
 /** Видимые кнопки действий по отношению игрока к выбранной державе — FUN_0815f450 (📖, проверено по objdump). */
 export function visibleActions(rel: number | null): DipAction[] {
   switch (rel) {
@@ -80,7 +85,8 @@ export function visibleActions(rel: number | null): DipAction[] {
 }
 
 /** Диалог действия: SureBox (Yes/No) или JewelBox (сумма, OK/Cancel). */
-export interface DipDialog { action: DipAction; jewels: number }
+/** Диалог действия. JewelBox: сумма (cViewedSlider +0x2e8), разгон (+0x2f8) и задержка (+0x2f6) удержания ▲/▼. */
+export interface DipDialog { action: DipAction; jewels: number; speed: number; delay: number }
 export interface DiplomacyUi {
   /** Видимые державы — список строится один раз при открытии (конструктор). */
   tribes: number[];
@@ -102,7 +108,7 @@ export function diplomacyClick(u: DiplomacyUi, id: string): DiplomacyUi | null {
   const m = /^dip-tribe-(\d)$/.exec(id);
   if (m) { const t = Number(m[1]); return { ...u, sel: u.sel === t ? -1 : t }; }
   const a = /^dip-act-(\w+)$/.exec(id);
-  if (a && a[1] in DIP_ACTIONS) return { ...u, dialog: { action: a[1] as DipAction, jewels: 0 } };
+  if (a && a[1] in DIP_ACTIONS) return { ...u, dialog: { action: a[1] as DipAction, jewels: 0, speed: 0, delay: 0 } };
   return null;
 }
 
@@ -145,7 +151,7 @@ export function diplomacyPanel(u: DiplomacyUi): Panel {
       out.push(...button('dip-close', 208, 330, 'diplomacy_button_close', 0xf)); // число: cCloseButton (208, 330)
       out.push(textBox('diplomacy_main', { x: 40, y: 13, w: DIP_SIZE.w - 80, h: 30 }, BIG_BLACK, 0)); // число: cTextBox (40, 13, w − 80, 30)
       // кнопки действий (вставляются позже — по выбору)
-      if (!u.dialog) for (const a of visibleActions(u.sel < 0 ? null : relationTo(c.state, c.tribe, u.sel))) {
+      for (const a of visibleActions(u.sel < 0 ? null : relationTo(c.state, c.tribe, u.sel))) {
         const d = DIP_ACTIONS[a];
         out.push({ kind: 'button', id: `dip-act-${a}`, x: ACTION_X, y: d.y, img: KG[0], pressedImg: KG[1], msg: d.id, ui: 'dip-click' });
         out.push({ kind: 'custom', paint: (f, x, at) => {
@@ -174,11 +180,31 @@ const MINUS = ['data/provinfo/minus0.raw', 'data/provinfo/minus1.raw'] as const;
 /** Казна игрока (Tribe_GetJewels) — предел суммы JewelBox. */
 export const treasury = (s: GameState, tribe: number): number => s.save.game.tribes[tribe]?.jewel ?? 0;
 
-/** ▲/▼ поля суммы (cViewedSlider: кнопки plus/minus в (0x31, 4) / (0x31, 0xd); шаг 1 ❓ — Notify не разобран). */
-export function jewelStep(u: DiplomacyUi, dir: 1 | -1, max: number): DiplomacyUi {
-  if (!u.dialog) return u;
-  const v = Math.min(max, Math.max(0, u.dialog.jewels + dir));
-  return { ...u, dialog: { ...u.dialog, jewels: v } };
+/**
+ * Поле суммы cViewedSlider::Process 0x816fda0 — вызывается на каждое событие ввода, в порте — раз в кадр (❓), пока ▲/▼
+ * зажата (кнопка +0x12e / +0x21e нажата): ▲ — если сумма < макс и (задержка = 0 или разгон > 5): разгон = min(0x563,
+ * s + 1 + s/10), задержка 3, сумма += s/10 + 1 (не больше макс); ▼ — если сумма > мин и (задержка = 0 или разгон > 5):
+ * разгон + 1, задержка 3, сумма − 1 (− 2 при разгоне > 10; ещё − 6 при разгоне > 0x89), не меньше мин; обе отпущены —
+ * разгон 0; задержка − 1 за вызов. Мин — 0, макс — казна игрока (Tribe_GetJewels; cDipJewelBox).
+ */
+export function jewelTick(u: DiplomacyUi, up: boolean, down: boolean, max: number): DiplomacyUi {
+  const d0 = u.dialog;
+  if (!d0 || !DIP_ACTIONS[d0.action].jewels) return u;
+  const d = { ...d0 };
+  if (!up && !down) d.speed = 0;
+  if (up && d.jewels < max && (d.delay === 0 || d.speed > 5)) { // число: cViewedSlider::Process (порог разгона 5)
+    d.speed = Math.min(0x563, d.speed + 1 + Math.trunc(d.speed / 10)); // число: то же (предел 0x563, /10)
+    d.delay = 3; // число: то же
+    d.jewels = Math.min(max, d.jewels + Math.trunc(d.speed / 10) + 1); // число: то же
+  }
+  if (down && d.jewels > 0 && (d.delay === 0 || d.speed > 5)) { // число: то же
+    d.speed += 1; d.delay = 3; // число: то же
+    d.jewels -= d.speed > 10 ? 2 : 1; // число: то же
+    if (d.speed > 0x89) d.jewels -= 6; // число: то же
+    d.jewels = Math.max(0, d.jewels);
+  }
+  if (d.delay > 0) d.delay--;
+  return { ...u, dialog: d };
 }
 
 /** Окно диалога поверх панели (null — нет диалога). Вопрос — ключ diplomacy_<действие>_question_<id> (FUN_0815b3e0, sprintf без аргументов). */
@@ -194,12 +220,13 @@ export function dialogPanel(u: DiplomacyUi): Panel | null {
     source: jewel ? 'cDipJewelBox (0x6f4, msg 0x17); cViewedSlider FUN_0816f7f0' : 'cDipSureBox (0x3f8, msg 0x18)',
     elements: () => {
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: b.img, mode: 'key' }];
-      out.push(textBox(jewel ? 'diplomacy_jewelbox' : 'diplomacy_surebox', { x: 40, y: 13, w: w - 80, h: 30 }, BIG_BLACK, 0)); // число: заголовок (40, 13, w − 80, 30)
+      // заголовок (40, 13, w − 80, 30): у cDipSureBox создан (+0x78), но не вставлен в дерево — не виден ✅ кадр dip-sure
+      if (jewel) out.push(textBox('diplomacy_jewelbox', { x: 40, y: 13, w: w - 80, h: 30 }, BIG_BLACK, 0)); // число: заголовок cDipJewelBox
       out.push(textBox(q, jewel ? { x: 20, y: 70, w: 365, h: 200 } : { x: 20, y: 30, w: 226, h: 200 }, SMALL_BLACK, 0, c => { try { return c.res.str(q); } catch { return ''; } })); // число: вопрос (конструкторы диалогов)
       if (jewel) {
         out.push({ kind: 'image', x: FIELD.x, y: FIELD.y, img: FIELD.img, mode: 'key' });
-        out.push({ kind: 'button', id: 'dip-j-up', x: FIELD.x + 0x31, y: FIELD.y + 4, img: PLUS[0], pressedImg: PLUS[1], ui: 'dip-j-up' }); // число: FUN_0816f7f0 (0x31, 4)
-        out.push({ kind: 'button', id: 'dip-j-down', x: FIELD.x + 0x31, y: FIELD.y + 0xd, img: MINUS[0], pressedImg: MINUS[1], ui: 'dip-j-down' }); // число: (0x31, 0xd)
+        out.push({ kind: 'button', id: 'dip-j-up', x: FIELD.x + 0x31, y: FIELD.y + 4, img: PLUS[0], pressedImg: PLUS[1] }); // число: FUN_0816f7f0 (0x31, 4)
+        out.push({ kind: 'button', id: 'dip-j-down', x: FIELD.x + 0x31, y: FIELD.y + 0xd, img: MINUS[0], pressedImg: MINUS[1] }); // число: (0x31, 0xd)
         out.push(textBox('', { x: FIELD.x + 2, y: FIELD.y + 5, w: 0x2c, h: 0x14 }, SMALL_BLACK, 1, () => String(d.jewels))); // число: cTextBox (2, 5, 0x2c, 0x14), FUN_0816d6b0(…, 1)
         out.push(...button('dip-ok', 122, 226, 'diplomacy_button_ok', 0x11)); // число: OK (122, 226)
         out.push(...button('dip-cancel', 231, 226, 'diplomacy_button_cancel', 0x12)); // число: Cancel (231, 226)
