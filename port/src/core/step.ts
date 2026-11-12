@@ -1,0 +1,189 @@
+// Такт симуляции: step(состояние, {dt, команды}, модули, параметры) → {состояние, события}.
+// Чистая функция: вход не меняется (работает на structuredClone), настенных часов не читает — dt приходит снаружи
+// (шов Clock). Тот же вход → тот же результат (тест determinism.test.ts). stepInPlace — то же на месте (игровой цикл).
+//
+// Порядок — как в оригинале (time.md §3; decomp cApplication.c FUN_081f97e0 / FUN_081f94a0, _other FUN_081fa470):
+//   1. таймер Realm получает dt (если не заперт);
+//   2. команды по порядку: ядро (время, экран), иначе модули по очереди economy, combat, magic, realm, ai, missions;
+//   3. экран Realm — кадр Realm:
+//        n = min(прошло_мс / мс_на_сутки, 10);
+//        если n: realm.unitsAdvance(n); пока n и партия идёт: [missions.day; ai.think за племена 0…7 ≠ игрок;
+//                realm.day]; дата +1; n−1.  Событие days; сброс таймера (остаток теряется);
+//                economy.provincesPass; missions.afterDays;
+//        missions.check каждый кадр;
+//      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
+//        combat.provinceFrame, magic.provinceFrame, ai.provinceFrame (❓ порядок внутри cProvince::Do — этапы 8, 9, 11).
+
+import type { Command, GameEvent } from './command.ts';
+import type { Params } from './params/index.ts';
+import type { GameState } from './state.ts';
+import { SIM_ASPECTS, type ModuleSet, type SimContext } from './seams.ts';
+import {
+  PROVINCE_FRAME_US, clampTimeScale, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
+  timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
+} from './time.ts';
+import { addDays } from './calendar.ts';
+
+/** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
+export const AI_TRIBES = 8; // число: FUN_081f94a0, цикл bVar7 < 8
+
+export interface StepInput {
+  /** Настенное время с прошлого такта, мкс (от Clock; 0 — время не шло). */
+  dtUs: number;
+  commands?: readonly Command[];
+}
+
+export interface StepResult { state: GameState; events: GameEvent[] }
+
+/** Чистый такт: копия состояния + stepInPlace. */
+export function step(state: GameState, input: StepInput, mods: ModuleSet, params: Params): StepResult {
+  const s = structuredClone(state);
+  const events = stepInPlace(s, input, mods, params);
+  return { state: s, events };
+}
+
+/** Такт на месте: меняет `s`, возвращает события. */
+export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, params: Params): GameEvent[] {
+  const events: GameEvent[] = [];
+  const ctx: SimContext = {
+    params,
+    rng: s.rng.main,
+    emit: e => { events.push(e); },
+    dispatch: c => { applyCommand(s, c, mods, ctx); },
+  };
+  s.tick++;
+  timerAdvance(s.timer, Math.max(0, Math.trunc(input.dtUs)));
+  for (const c of input.commands ?? []) applyCommand(s, c, mods, ctx);
+  if (s.screen.kind === 'realm') realmFrame(s, mods, ctx);
+  else provinceTick(s, Math.max(0, Math.trunc(input.dtUs)), mods, ctx);
+  return events;
+}
+
+// ------------------------------------------------------------------ команды
+
+/** FUN_081f93f0: запереть; если был не заперт — сообщение «пауза». */
+function lockRealm(s: GameState, ctx: SimContext): void {
+  if (!timerLocked(s.timer)) ctx.emit({ type: 'paused' });
+  timerLock(s.timer);
+}
+
+/** FUN_081f9470: снять все запирания, сообщение «пошло». */
+function resumeRealm(s: GameState, ctx: SimContext): void {
+  timerForceUnlock(s.timer);
+  ctx.emit({ type: 'resumed' });
+}
+
+/** FUN_081f9430: снять одно; если отперт — «пошло». */
+function unlockRealm(s: GameState, ctx: SimContext): void {
+  if (!timerUnlock(s.timer)) ctx.emit({ type: 'warning', text: 'cGameTimer::Unlock() : object is not locked' });
+  if (!timerLocked(s.timer)) ctx.emit({ type: 'resumed' });
+}
+
+function setMsPerDay(s: GameState, msPerDay: number, ctx: SimContext): void {
+  s.save.game.realm.msPerDay = msPerDay;
+  ctx.emit({ type: 'timeScale', msPerDay });
+}
+
+function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext): void {
+  switch (c.type) {
+    case 'pause': lockRealm(s, ctx); return;
+    case 'resume':
+      if (s.screen.kind !== 'realm') return reject(c, 'в провинции время Realm заперто', ctx);
+      resumeRealm(s, ctx); return;
+    case 'timeLock': lockRealm(s, ctx); return;
+    case 'timeUnlock': unlockRealm(s, ctx); return;
+    case 'timeScale': setMsPerDay(s, msPerDayForScale(clampTimeScale(c.value)), ctx); return;
+    case 'speedKey': { // FUN_081f9390
+      const v = Math.trunc(c.value);
+      if (!timerLocked(s.timer)) {
+        if (v < 0) return;
+        if (v === 0) { lockRealm(s, ctx); return; }
+      } else {
+        if (v < 1) return;
+        resumeRealm(s, ctx);
+      }
+      setMsPerDay(s, msPerDayForScale(v), ctx);
+      return;
+    }
+    case 'enterProvince': {
+      if (s.screen.kind !== 'realm') return reject(c, 'уже в провинции', ctx);
+      const n = s.save.game.realm.provinces.items.length;
+      if (!(c.province >= 0 && c.province < n)) return reject(c, `нет провинции ${c.province}`, ctx);
+      lockRealm(s, ctx); // FUN_081fa470: FUN_081f93f0 до цикла провинции
+      s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0 };
+      ctx.emit({ type: 'enteredProvince', province: c.province });
+      return;
+    }
+    case 'leaveProvince': {
+      if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
+      const p = s.screen.province;
+      s.screen = { kind: 'realm' };
+      unlockRealm(s, ctx); // FUN_081f9430
+      if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
+      ctx.emit({ type: 'leftProvince', province: p });
+      checkOutcome(s, mods, ctx); // FUN_081fa4f0 в конце FUN_081fa470
+      return;
+    }
+  }
+  for (const a of SIM_ASPECTS) if (mods[a].command?.(s, c, ctx)) return;
+  reject(c, 'ни один модуль не исполнил', ctx);
+}
+
+function reject(c: Command, reason: string, ctx: SimContext): void {
+  ctx.emit({ type: 'unhandled', command: c, reason });
+}
+
+// ------------------------------------------------------------------ кадры
+
+/** FUN_081f97e0 — кадр Realm. */
+function realmFrame(s: GameState, mods: ModuleSet, ctx: SimContext): void {
+  const realm = s.save.game.realm;
+  let n = daysForFrame(timerElapsedMs(s.timer), realm.msPerDay);
+  if (n) {
+    mods.realm.unitsAdvance(s, n, ctx);
+    let passed = 0;
+    while (n && s.flow === 'playing') {
+      dailyTasks(s, mods, ctx);
+      realm.day = addDays(realm.day, 1); // cTomyTime(0,0,1) + FUN_081a2180
+      passed++;
+      n--;
+    }
+    ctx.emit({ type: 'days', count: passed, day: realm.day });
+    timerReset(s.timer); // FUN_081f5860
+    mods.economy.provincesPass(s, ctx); // FUN_081faba0
+    mods.missions.afterDays(s, ctx); // FUN_081fa6a0
+  }
+  checkOutcome(s, mods, ctx); // FUN_081fa4f0
+}
+
+/** FUN_081f94a0 — суточные дела. */
+function dailyTasks(s: GameState, mods: ModuleSet, ctx: SimContext): void {
+  mods.missions.day(s, ctx);
+  const player = s.save.game.playerTribe;
+  for (let t = 0; t < AI_TRIBES; t++) {
+    if (t === player) continue;
+    const cmds = mods.ai.think({ tribe: t, state: s, memory: s.save.game.empireAI[t] ?? null }, ctx);
+    for (const c of cmds) applyCommand(s, c, mods, ctx);
+  }
+  mods.realm.day(s, ctx);
+}
+
+function checkOutcome(s: GameState, mods: ModuleSet, ctx: SimContext): void {
+  if (s.flow !== 'playing') return;
+  const r = mods.missions.check(s, ctx);
+  if (r) { s.flow = r; ctx.emit({ type: 'outcome', result: r }); }
+}
+
+/** Кадр провинции раз в 83 333 мкс; за такт не больше одного, отставание не догоняется (как ограничитель cProvince::Do). */
+function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimContext): void {
+  const sc = s.screen;
+  if (sc.kind !== 'province') return;
+  sc.accUs += dtUs;
+  if (sc.accUs < PROVINCE_FRAME_US) return;
+  sc.accUs -= PROVINCE_FRAME_US;
+  if (sc.accUs >= PROVINCE_FRAME_US) sc.accUs = 0;
+  sc.frames++;
+  mods.combat.provinceFrame(s, sc.province, ctx);
+  mods.magic.provinceFrame(s, sc.province, ctx);
+  mods.ai.provinceFrame?.(s, sc.province, ctx);
+}

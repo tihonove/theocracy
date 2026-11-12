@@ -67,13 +67,21 @@ describe('границы импортов (src/modules.ts)', () => {
     expect(errors).toEqual([]);
   });
 
-  it('проверка ловит нарушения (на вымышленных модулях)', () => {
-    const mods: ModuleRule[] = [
-      ...MODULES,
-      { name: 'economy', dir: 'src/economy', layer: 'sim', deps: ['core'], stage: 't' },
-      { name: 'combat', dir: 'src/combat', layer: 'sim', deps: ['core'], stage: 't' },
-      { name: 'view', dir: 'src/view', layer: 'view', deps: ['core'], loaders: true, stage: 't' },
-    ];
+  it('заявлены модули всех швов и вид/ввод/звук; следующему этапу — только создать каталог', () => {
+    const by = Object.fromEntries(MODULES.map(m => [m.name, m]));
+    for (const n of ['economy', 'combat', 'magic', 'realm', 'ai', 'missions'])
+      expect(by[n], n).toMatchObject({ dir: `src/${n}`, layer: 'sim', deps: ['core'] });
+    expect(by.view).toMatchObject({ layer: 'view', deps: ['core'] });
+    expect(by.input).toMatchObject({ layer: 'input', deps: ['core'] });
+    expect(by.sound).toMatchObject({ layer: 'view', deps: ['core'] });
+    expect(violations('src/ai/original.ts', '../core/index.ts')).toEqual([]);
+    expect(violations('src/ai/original.ts', '../realm/x.ts').join()).toMatch(/нет в deps/);
+    expect(violations('src/input/keys.ts', '../ai/x.ts').join()).toMatch(/нет в deps/);
+    expect(violations('src/sound/a.ts', '../platform/files.ts').join()).toMatch(/нет в deps/);
+  });
+
+  it('проверка ловит нарушения', () => {
+    const mods: ModuleRule[] = MODULES;
     expect(violations('src/economy/a.ts', '../core/index.ts', mods)).toEqual([]);
     expect(violations('src/economy/a.ts', '../combat/x.ts', mods).join()).toMatch(/нет в deps/);
     expect(violations('src/view/a.ts', '../economy/x.ts', mods).join()).toMatch(/только через core/);

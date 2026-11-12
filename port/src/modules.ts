@@ -32,9 +32,18 @@ export const MODULES: ModuleRule[] = [
   { name: 'core', dir: 'src/core', layer: 'sim', deps: [], loaders: true, stage: '5-core' },
   { name: 'platform', dir: 'src/platform', layer: 'platform', deps: [], stage: '5-core' },
   { name: 'lab', dir: 'src/lab', layer: 'app', deps: ['*'], loaders: true, stage: '5-core' },
-  // Следующие этапы добавляют строки вида:
-  // { name: 'economy', dir: 'src/economy', layer: 'sim', deps: ['core'], stage: '6-…' },
-  // { name: 'view', dir: 'src/view', layer: 'view', deps: ['core'], loaders: true, stage: '…' },
+  // Заявленные модули: этап создаёт каталог и реализует шов ядра (src/core/seams.ts; stages/5-core/out/seams.md).
+  // Модули симуляции — только core; вид и ввод — core (типы, состояние, команды), не модули аспектов.
+  { name: 'economy', dir: 'src/economy', layer: 'sim', deps: ['core'], stage: '7-economy' },
+  { name: 'combat', dir: 'src/combat', layer: 'sim', deps: ['core'], stage: '8-combat' },
+  { name: 'magic', dir: 'src/magic', layer: 'sim', deps: ['core'], stage: '9-magic' },
+  { name: 'realm', dir: 'src/realm', layer: 'sim', deps: ['core'], stage: '10-realm' },
+  { name: 'ai', dir: 'src/ai', layer: 'sim', deps: ['core'], stage: '11-ai' },
+  { name: 'missions', dir: 'src/missions', layer: 'sim', deps: ['core'], stage: '12-missions' },
+  { name: 'view', dir: 'src/view', layer: 'view', deps: ['core'], loaders: true, stage: '6-shell' },
+  { name: 'input', dir: 'src/input', layer: 'input', deps: ['core'], stage: '6-shell' },
+  /** Звук: события такта → звуки (шов SoundModule); WebAudio — в platform. Слой «вид»: знает core, не правила. */
+  { name: 'sound', dir: 'src/sound', layer: 'view', deps: ['core'], loaders: true, stage: 'звук (поздний этап)' },
 ];
 
 /** Корневые файлы src/ (точки входа страниц) — слой app. */

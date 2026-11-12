@@ -1,7 +1,7 @@
 // Маленький лексер TS/JS для тестов-сторожей: импорты и числовые литералы с номерами строк; комментарии по строкам.
 // Строки, шаблоны, регулярные выражения и комментарии не дают ложных чисел. (TypeScript 7 не даёт JS API — свой разбор.)
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 export interface Tok { kind: 'id' | 'num' | 'str' | 'punct'; text: string; line: number }
@@ -104,7 +104,7 @@ export function tsFiles(dir: string, root: string): string[] {
       else if (p.endsWith('.ts')) out.push(relative(root, p).split(sep).join('/'));
     }
   };
-  walk(dir);
+  if (existsSync(dir)) walk(dir); // каталог заявленного, но ещё не начатого модуля — пусто
   return out.sort();
 }
 

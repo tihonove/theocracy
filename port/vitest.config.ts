@@ -2,10 +2,12 @@
 // Покрытие: модули симуляции из таблицы src/modules.ts — не ниже 90 % строк каждый.
 import { defineConfig } from 'vitest/config';
 import { loadersSrc } from './vite.config.ts';
+import { existsSync } from 'node:fs';
 import { MODULES } from './src/modules.ts';
 
 const full = !!process.env.THEO_FULL;
-const sim = MODULES.filter(m => m.layer === 'sim');
+// заявленные, но не начатые модули (каталога нет) порог не получают
+const sim = MODULES.filter(m => m.layer === 'sim' && existsSync(m.dir));
 
 export default defineConfig({
   resolve: { alias: { '@loaders': loadersSrc } },
