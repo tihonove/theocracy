@@ -45,27 +45,22 @@
 
 - «Trade» — это не обмен с другими племенами, а **перевозка ресурсов между провинциями**: панель «Transportation Panel»
   (`Trade_Title`), `cTradeVOCore` + страницы `cTradeVOTharm0..2`, команда юнита `cUCMDTrade` 📖.
-- Караван создаётся через постройку «Caravan Camp» (`building_tent`); люди в лагере становятся караваном
-  (подсказка `provmsg_6`) 📖; караван ест (строки `Corn Req`/`Meat Req` в `cUCMDTrade.c`), может умереть с голоду
-  (`message_unitdie`) 📖. Ресурсы: Corn, Meat, Wood, Stone, Gold, Jade, Jewels (`HTLE_TradeButton*`) 📖.
-- Торговец (`cMan_Trader`, `mandesc_trader`) делает перевозку повторяющейся без новых приказов 📖. Цен нет — ❓
-  (обмена «по цене» в коде не нашёл; `Trade_Price1/2` — это лимиты склада).
+- Караван — люди в «Caravan Camp» (`building_tent`, `provmsg_6`); ест в пути, может умереть с голоду (`message_unitdie`);
+  торговец (`cMan_Trader`) повторяет перевозку сам 📖. Цен нет ❓ (`Trade_Price1/2` — лимиты склада). Подробно — `economy.md`.
 
 ## 3. Сообщения
 
 - Виды: `cMsg` (0), `cProvMsg` (1, о провинции), `cUnitMsg` (2, о караване), `cLetterMsg` (3, дипломатическое
   письмо), `cWarningMsg` (4) — по загрузчику полосы сообщений `FUN_0818cd00`; сообщения сохраняются в сейв 📖.
-- Создание: `FUN_0806a170` (`_other/08060000-0806ffff.c`) по номеру типа берёт строку из таблицы `DAT_0859b900`
-  (шаг 0x44) и печатает `provMESSAGE:::[…]` ✅ (в журнале эталона: `[Halls of Freedom: Unemployed workers]`,
-  `[A Lumberyard has built in the Halls of Freedom]`).
+- Создание: `FUN_0806a170` берёт строку из таблицы `DAT_0859b900` (шаг 0x44) и печатает `provMESSAGE:::[…]` ✅
+  (журнал эталона: `[Halls of Freedom: Unemployed workers]`, `[A Lumberyard has built in the Halls of Freedom]`).
 - Типы (`message_name_*`): Attack, Building completed, Starving, Stores are full, Unemployed workers, No resources,
-  Shortage of resources, No slave to carry, No builder is working, Losing a province, Caravan arriving/starving/died,
-  Mine is empty 📖.
+  Shortage of resources, No slave to carry, No builder is working, Losing a province, Caravan …, Mine is empty 📖.
 - Что делает время: `FUN_08069f40` кладёт сообщение в полосу (`cVOMsgBar`) и вызывает `FUN_081f9390(realm, режим)`
   с режимом из таблицы; режимы — «время остановится / замедлится / не изменится» (`HTLE_OptionsMsgSet0..2`),
-  выбираются в Game Settings на каждый тип ✅ (prophecy.md, `settings.png`) / 📖 (код).
-- `cMessageHistory`, `cUnitReq`, `cUnitCMDReq` — окна интерфейса (cVObject); `cSndNot` — звуковое уведомление
-  анимации (создаёт `cAnimPlayer::vslot9`), к дипломатии не относится 📖.
+  выбираются в Game Settings на каждый тип ✅ (prophecy.md, `settings.png`); `Starving` по умолчанию ставит паузу ✅
+  (`../verified.md`, попутные наблюдения).
+- `cMessageHistory`, `cUnitReq`, `cUnitCMDReq` — окна интерфейса 📖.
 
 ## 4. Миссии
 
@@ -76,7 +71,7 @@
 
 | Класс | Режим | Кем создаётся | Миссия (`mission_name_NN`) | Как заводится (`cMissionHandler::vslot2` @ 08216480) |
 |---|---|---|---|---|
-| `cMission_MountainVillage` | Prophecy | 08215f00 | 01 Mystery of Nine Hills | старт + `MISSION_001_YEARLEFT`=5 лет ✅ (лог: 1419→1424/07/04) |
+| `cMission_MountainVillage` | Prophecy | 08215f00 | 01 Mystery of Nine Hills | старт + `MISSION_001_YEARLEFT`=5 лет ✅ (лог: 1419→1424/07/04; на этой дате `Initializing (Mystery of Nine Hills)` и брифинг ✅, `../verified.md`, п. 8) |
 | `cMission_VillageOfJaguar` | Prophecy | 08215f00 | 02 Gardens of Death | игрок владеет пров. 0x20/0x21/0x12, + `MISSION_002_YEARLEFT`=5 📖 |
 | `cMission_Scroll` | Prophecy | 08215f00 | 03 Hands of the Snake (`misi003.man`) | игрок владеет пров. 0x1c, + `MISSION_003_MONTHLEFT`=2 мес. 📖 |
 | `cMission_Scroll_lost` | Prophecy | 08215f00 | 04 The Unexpected Attack (`misi004.man`) | после провала Scroll (Complete=2), + `MISSION_004_YEARLEFT`=10 📖 |
@@ -89,7 +84,7 @@
 | `cMission_TheWall` | Prophecy | 08215f00 | 11 The Mountain Fortress (`misi011.man`) | ❓ |
 | `cMission_WallChecker` | Prophecy | 08215f00 | 12 `wall_checker` (служебная: разрушена ли стена) | 📖 |
 | `cMissionTimer_Dragon0/1` | Prophecy | 08215f00 (vptr пишется прямо в нём) | дракон: текст, затем «Destroying buildings… Killing people» | после успеха Scroll или захвата пров. 42 📖 |
-| `cMissionTimer_Spain0/1` (база `cMissionTimer_Spain`) | Prophecy | 08215f00 (так же) | высадка испанцев, ролик `spain.mpg` | `SPAIN_ENTER_YEAR`=1519, `SPAIN_UNITS_BY_PROV`=3 раза через `SPAIN_TIME_OFFSET_DAY`=90 дн. 📖 |
+| `cMissionTimer_Spain0/1` (база `cMissionTimer_Spain`) | Prophecy | 08215f00 (так же) | высадка испанцев, ролик `spain.mpg` | `SPAIN_ENTER_YEAR`=1519, `SPAIN_UNITS_BY_PROV`=3 раза через `SPAIN_TIME_OFFSET_DAY`=90 дн. 📖; `missionstat`: таймеры на 1519/04/08 и 1519/06/13 ✅ |
 | `cMI_RingPiece1/2` | Prophecy | `cMission_TwoRings::vslot3` @ 0821c5e0, фабрика предметов `FUN_0820d1f0` | половинки кольца | 📖 |
 | `cMI_RingTogether` | Prophecy | `cBld_Ring::vslot51` @ 08295d10, `FUN_0820d1f0` | Ring of Concordance (`DESC_MI_RPT`) | 📖 |
 | `cCheckPoint` | обе | `FUN_0805cb70` (`cProvince.c`), путь ИИ «AI route not found» | не миссия — точка маршрута | 📖 |
@@ -115,11 +110,8 @@
 - Окна: `cVOMissionInfo` @ 082110e0 — брифинг со скроллом (кнопки Ok/Back/Pause/Replay ✅ на заставке);
   `cVOMissionObjective` @ 082101b0 — «Mission Objectives» с галочками (`data/mission/objective/*.raw`) 📖.
 
-**Загрузчик текстов `data/mission/text/<язык>/*.txt`** (для карты форматов) 📖: путь берётся из `english.sdb`
-(`missionNN_text_s0/e0/f0`, `missionNN_info`, `gameover_N`) → `FUN_0820e7f0` (показать текст миссии) →
-`cVOMissionInfo::cVOMissionInfo` @ 082110e0 → `cScrollTextVO::cScrollTextVO` @ 081f4090: `cTextFile::OpenR`,
-`ReadLine` по 60 (0x3c) символов. Файлы зашифрованы (`RSA4096`, расшифровка в `cTextFile::ReadChar`, libmvos) 📖.
-Суффиксы: `s` — начало, `e` — успех, `f` — провал, `i`/`b` — доп. ❓ (по ключам `_e0`/`_f0` и `gameover_2`=`misi000f`).
+**Тексты миссий** — `data/mission/text/<язык>/misiNNN{s,e,f}.txt` (начало/успех/провал; путь — ключи `missionNN_text_*`
+в `english.sdb`), показывает `cVOMissionInfo` → `cScrollTextVO` (`cTextFile`, строки по 60 знаков); загрузчики — `code-map.md` 📖.
 
 **Вывод для порта Prophecy:** нужны `cMission`, `cMissionHandler` (+`iMissionHandler`, `iScenario`,
 `cScenarioCampaign`), `cMissionTimer` с `cMissionTimer_Dragon0/1`, `cMissionTimer_Spain`/`Spain0`/`Spain1`, все 12
@@ -130,15 +122,9 @@
 - Как часто и по какому правилу ИИ-племена сами предлагают союз/объявляют войну; что за N в цене предложения ❓.
 - Точные условия запуска HeavyArmory, Josda_Pre, TheWall, Josda (видны проверки владения провинциями, не расписаны) ❓.
 - Смысл полей `.man` и дополнительных текстов `misi009i`, `misi010b` ❓.
-- Значения `ALLIED_JOIN_YEARS`=10, `SPAIN_PROV_LIMIT`=6, `SPANISH_ATTACK_PLAYER_CHANCE`=1000 (`data/selap.txt`)
-  читаются, но где используются — не нашёл ❓.
+- Где используются `ALLIED_JOIN_YEARS`=10, `SPAIN_PROV_LIMIT`=6 (`data/selap.txt`) ❓.
 
 ## Что проверить в эталоне
-1. 📖 **Время миссий:** новая партия, пустить время до 1424/07/04. По коду: в журнале `Initializing [Mystery of Nine Hills]`,
-   миссия MountainVillage активна; вход в провинцию 0x13 показывает брифинг `misi001s.txt`.
-2. 📖 **Мир за драгоценности:** `allcheat` (или `resource`), Diplomacy (D) → Axocopan → Declare War, затем Request Peace
-   с 0 и с большой суммой. По коду: отношение 3→1, затем отказ при малой сумме и «accept» с переходом драгоценностей.
-3. 📖 **Остановка времени сообщением:** в Game Settings выставить «Building completed» на «stop», достроить лесопилку
-   в Realm. По коду: после `provMESSAGE:::[A Lumberyard has built…]` время встаёт на паузу.
-4. 📖 **Награда миссии Sons of Blood:** `teleport`/`man` войском в провинцию 0x17, убить Daemon King и захватить здания.
-   По коду: Complete=1, +500 драгоценностей (`SUV_VAMPIRE_JEWEL`) и предметы `cMI_Heavens_Blade` и др.
+Проверено ✅ (`../verified.md`, п. 8): срок и запуск миссии Mystery of Nine Hills; даты таймеров испанцев.
+Осталось: мир за драгоценности (Declare War → Request Peace с малой и большой суммой); пауза времени по сообщению
+«Building completed»; награда Sons of Blood (+500 драгоценностей, `cMI_Heavens_Blade`).

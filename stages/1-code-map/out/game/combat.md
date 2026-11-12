@@ -27,26 +27,23 @@
 | Ягуар `cMan_Jaguar` | 200 | 180→200 | 15000→20000 | 100→120 | 50→60 | — | — | `084c87ad` 📖 |
 | Драконоборец `cMan_Dragonkiller` | 50 | 300 | 20000 | 200→250 | 30 | 19 | `cRocket` | `084c8a0d` 📖 |
 
-📖 (дальность — в клетках ❓; читается `vslot12`, напр. `cMan_Archer::vslot12` → `DAT_084c89fd`; остальные касты — тем же
-способом, скрипт-чтение `.data` по адресам из `cMan_*.c`.)
+📖 Дальность — `vslot12` касты (напр. `cMan_Archer::vslot12` → `DAT_084c89fd`), в клетках ❓. Полный перечень каст — `units.md`.
 
-- 📖 Пересчёт (`FUN_080937f0`): `макс = (новичок·племя% + (ветеран−новичок)·опыт/1000)·командир%/100 + прибавка`.
+- 📖 Пересчёт (`FUN_080937f0`): `макс = (новичок·племя% + (ветеран−новичок)·опыт/1000)·командир%/100 + прибавка` —
+  ✅ в эталоне у мечника игрока (племя 0 — 100 %) при XP 28 и 56 все четыре максимума по формуле (`../verified.md`, п. 6);
+  у мечника племени 1 «племя%» = (HP 100, ST 120, ATT 110, DEF 100) ✅ (там же, попутные наблюдения).
   «племя%» — вектор державы `tribe+0x4c`, только в одиночной игре (`[*0x84c9610+0x2c]==0`); ❓ это «качество армии»
   из `tribe%d.dsc`. Опыт 0..1000 (`DAT_084c8639`). Потолки: HP 300, ST 25000, ATT 200, DEF 90 (`DAT_084c861d..29`).
 - 📖 Текущие ATT/DEF зависят от выносливости: `ATT = макс·(k + (100−k)·ST/STмакс)/100`, где k = `ST_ATTACK_PERCENT`
   (и `ST_DEFENSE_PERCENT`). В `data/selap.txt` [Man] оба = 100 → **усталость атаку и защиту не снижает**; она удлиняет
   перезарядку (ниже). Дефолты в `.data` = 0 — без `selap.txt` поведение было бы другим.
-- 📖 `data/selap.txt` (зашифрован, читает `FUN_080b3e70` из `cApplication::Start`, классы `cEnvSystem`) переопределяет
-  десятки глобалов по именам: [Man] `XP_PER_HIT_HP=1`, `XP_FOR_KILL=100`, `HIT_STAMINA=-33`, `ARROW_SHOOT_STAMINA=-8`,
-  `SPEAR_SHOOT_STAMINA=-12`, `BULLET_SHOOT_STAMINA=-10`, `WALK_STAMINA=-13`, `REST_STAMINA=47`,
-  `ATTACK_DELAY_PERCENT_NULLSTAMINA=400`, `ARROW_SPEED=140`, `SPEAR_SPEED=110`, `BULLET_SPEED=180`, `*_IN_FORMATION`.
-  Порт должен читать этот файл, а не брать значения из `.data`.
+- 📖 `data/selap.txt` [Man] (читает `FUN_080b3e70`) переопределяет значения из `.data`: `XP_PER_HIT_HP=1`, `XP_FOR_KILL=100`,
+  `HIT_STAMINA=-33`, `WALK_STAMINA=-13`, `REST_STAMINA=47`, `*_SHOOT_STAMINA`, `*_SPEED`, `*_IN_FORMATION`. Порт читает файл.
 
 ## Выбор цели
-- 📖 Восприятие: `cLookAroundInterface` (у каждого `cMan`, `+0x19c`) ставит запрос в общий `cLookAroundServer`
-  (`FUN_08065310`): центр — клетка человека, радиус `cMan+0xb0`×3, маска врагов — все племена 0..10, кроме своего,
-  племени с отношением 5 (❓ союз) и племени 9. Сервер раскладывает запросы по кадрам и ищет по сетке `cManMatrix`
-  (`FUN_08149990…`, «Too great radius»). Консоль `stat` печатает «LookAround statistics» ✅ (`0-oracle/out/console.md`).
+- 📖 Восприятие: `cLookAroundInterface` (`cMan+0x19c`) ставит запрос в `cLookAroundServer` (`FUN_08065310`): радиус
+  `cMan+0xb0`×3, враги — все племена 0..10, кроме своего, союзного (отношение 5) и 9; поиск по сетке `cManMatrix`,
+  запросы раскладываются по кадрам. `stat` печатает «LookAround statistics» ✅ (`0-oracle/out/console.md`).
 - 📖 Дальность выстрела = min(`vslot12` касты, `cMan+0xb0`×3) (`FUN_0809d180`).
 - 📖 Для отрядов цель выбирает командир (`cFormationLeader`, `FUN_080af3d0`) — см. `game/ai.md`.
 
@@ -62,7 +59,8 @@
   `урон = ATT_атакующего·(100 − DEF_жертвы)/100`, затем поправки по цепочке: предметы атакующего (до 2, `cMan+0xd0`),
   `vslot23` атакующего (у `cHero` — бонусы против каст, `HERO*_HIT_PERCENT`), командир атакующего `vslot25`,
   предметы жертвы, `vslot24` жертвы, командир жертвы `vslot26`; не меньше 0; × `(100 − cMan+0x92)/100`
-  (❓ защита заклинанием). HP −= урон. Случайности нет.
+  (❓ защита заклинанием). HP −= урон. Случайности нет — ✅ мечник-новичок против мечника бьёт ровно по 28, опыт растёт
+  на 28 за удар (`../verified.md`, п. 6).
 - 📖 Опыт: атакующий +урон·`XP_PER_HIT_HP`, за убийство +`XP_FOR_KILL` (`FUN_08098d70`, потолок 1000).
 - 📖 Ответный удар: при флаге `DAT_084c76e2` (консоль `guard on/off`; в `.data` = 1, т. е. включён) жертва, если не в
   отряде с командиром, поворачивается к обидчику (`FUN_0809d2b0`, `FUN_080a85d0`).
@@ -79,27 +77,20 @@
   попадания 100%, кольцо 1 — 50%, кольцо 2 — 25%, только врагов; взрыв `data/bullet/gunboom.spn`.
 
 ## Командиры и строй
-- 📖 Командир — `cFormationLeader` (наследники `cHero`, `cMan_Comm1`, `cMan_Cortes`, `cMan_MainKnight`,
-  `cMan_MainMusketeer`). Его вектор `+0x50` = (HP 100, ST `STAMINA_MUL_IN_FORMATION`=150, ATT `ATTACK_MUL_IN_FORMATION`=125,
-  DEF `DEFENSE_MUL_IN_FORMATION`=135) % (`cFormationLeader.c`, конструктор) — умножает максимумы подчинённых.
-  Итого в строю: ATT ×1.25, DEF ×1.35 (DEF всё равно ≤ 90).
+- 📖 Командир — `cFormationLeader` (`cHero`, `cMan_Comm1`, `cMan_Cortes`, `cMan_MainKnight`, `cMan_MainMusketeer`): вектор
+  `+0x50` = (HP 100, ST `STAMINA_MUL_IN_FORMATION`=150, ATT `ATTACK_MUL_IN_FORMATION`=125, DEF `DEFENSE_MUL_IN_FORMATION`=135) %
+  (конструктор, `cFormationLeader.c`) умножает максимумы подчинённых (DEF ≤ 90).
 - 📖 Герои (`cHero`, `data/hero.cfg`): свои поправки `HEROn_MOD_*`, регенерация (`cHero::vslot53`: `HERO5_REG_HP` и т. п.),
   бонусы урона против отдельных каст (`cHero::vslot23`).
 - 📖 Шаблоны строя `data/descr/forms/tribe%d.dsc`: 13 видов (0 мечники … 12 «Кортес, мушкетёры»), сетка 11×11:
   `0` — командир, `1..9` — места по приоритету, `O` — пусто. Читает `cBattleFormations` (`FUN_08054bb0`).
-- 📖 Функция @ 080610e0 — на деле **конструктор `cBattleAIInit`** (ИИ боя в провинции): берёт племя из `+5`,
-  грузит его `forms/tribe%d.dsc`, строит команды (`FUN_08061c30`). Имя `tMemBlock<cBattleItem>::tMemBlock` ложное;
-  08061330 — его деструктор («~cBattleAIInit»). `cBattleItem` — элемент списков людей/команд `cBattleAI` ❓.
+- 📖 @ 080610e0 — на деле конструктор `cBattleAIInit` (имя `tMemBlock<cBattleItem>::tMemBlock` ложное): грузит
+  `forms/tribe%d.dsc` племени, строит команды (`FUN_08061c30`); см. `ai.md`.
 - ❓ Строй игрока (`cVOFormationPanel`, F9–F12, ключи `HTLE_Formation1..4`) — те же шаблоны или свои, не разбирал.
 
 ## Смерть, лечение, голод
-- 📖 HP ≤ 0 → смерть; `cMan::EVENT_Die` (`FUN_08098980`) обнуляет HP и запускает анимацию `*_die.spn`;
-  `cMan::EVENT_Vaporize` (`FUN_080989c0`) — исчезновение без тела ❓.
-- 📖 Лечение в провинции (`FUN_081db7e0`, `cProvince`): за шаг по уровню больницы `NO_HOSPITAL_HEAL=1`,
-  `HOSPITAL1_Heals=2`, `HOSPITAL2/3_Heals=4` (`data/selap.txt` [Emulation]); ед. ❓ HP в день.
-- 📖 Голод в походе по Realm (`cRealmUnit`, `FUN_0812b410`): сытость `cMan+0x84`, без еды −`STARVINGHPPERDAY`=6 HP.
-- 📖 `cUCMDDie` — команда отряда Realm (`cUnitCMD`, `vslot2` → `FUN_0812d740`), к смерти человека в провинции не
-  относится ❓.
+- 📖 HP ≤ 0 → смерть: `cMan::EVENT_Die` (`FUN_08098980`), анимация `*_die.spn`; `EVENT_Vaporize` (`FUN_080989c0`) — без тела ❓.
+- 📖 Лечение и голод — `economy.md` (`FUN_081db7e0`; в походе по Realm — `FUN_0812b410`, −`STARVINGHPPERDAY`=6 HP).
 
 ## Бой без участия игрока
 - 📖 Нападение ИИ на ИИ — число армий (`cEmpireAI::AttackedProvince`, см. `game/ai.md`).
@@ -112,34 +103,23 @@
 - 📖 Бой в открытой провинции: `cProvince` (`FUN_081d7e40`) при врагах ставит флаг боя («Battle situation begin»);
   итог — окно `cVOBattleStat`: по видам (Hero, High Priest, Priest, Warrior, Worker, Slave, Special, Governor,
   People, Animals) «Before/After», «You Win»/«Enemy Wins», фоны `data/bstat/victory_back.raw`, `defeat_back.raw`
-  (`data/locale/english.sdb`, ключи `battlestat_*`). `cVOBattleButton` ждёт сообщение `battleonposition`.
+  (`data/locale/english.sdb`, ключи `battlestat_*`) ✅ «Defeat», Before/After (`../verified.md`, п. 9).
 
 ## Осада и захват
 - 📖 Урона по зданиям в коде боя нет: `FUN_08097860`/`FUN_08097c90` бьют только `cMan`. Здания «занимают»
   (цели миссий «Occupy…», флаг `missionflag capture`) ❓ механика.
-- 📖 `cWallDestruct` (`cUFO`) — эффект сюжетной стены, создаётся только `cMission_TheWall` и `cMission_WallChecker`;
-  к осаде не относится.
+- 📖 `cWallDestruct` — эффект сюжетной стены (`cMission_TheWall`, `cMission_WallChecker`), не осада.
 - 📖 Смена хозяина провинции при победе ИИ — `FUN_081d6570`; при победе игрока ❓.
 
-## Консоль для проверки (ответы из строк `theocracy.real`)
-- 📖 `man <type> <tribe 0-7> <1-255>` — ставит людей у указателя («%d men created.»).
-- 📖 `killtribe all|enemy|<tribe>` — убивает людей в провинции; `win` — «You win this battle.» /
-  «There is no battle on this province now.»; `guard on|off` — флаг ответного удара; `maninfo` — сведения о выбранном.
-- ✅ `maninfo` без выбора отвечает «Prints informations about focused or selected man.» (`0-oracle/out/console.md`).
+## Консоль для проверки
+- ✅ `man <каста> <племя> <N>` — люди у указателя («1 man created.»); `killtribe <племя>` убивает племя в провинции, `killtribe all` —
+  все племена, **кроме игрока** и 9 (`cProvinceShell.c`); `maninfo` — человек под указателем или единственный выделенный
+  (`XP, HP, ST, ATT, DEF` текущее/максимум) (`../verified.md`, п. 5, 6). `win`, `guard on|off` — 📖.
 
 ## Не разобрано
-- ❓ Единицы времени перезарядки и выносливости (кадры? шаги?), что такое `cMan+0x92/0x93/0xb0` (откуда берётся
-  радиус обзора), смысл `vslot42` = 6/7.
-- ❓ Когда используется какой автобой; как игрок захватывает провинцию; занятие зданий.
-- ❓ Строй игрока против шаблонов `forms/*.dsc`; как командир расставляет людей (`cFormation::FindEmptyPlace`).
-- ❓ Смысл массива `DAT_084c7740` (касты 10 и 13 без ссылки на командира).
+- ❓ Единицы перезарядки и выносливости (кадры?), поля `cMan+0x92/0x93/0xb0`, `vslot42` = 6/7, массив `DAT_084c7740`.
+- ❓ Когда какой автобой; как игрок захватывает провинцию; строй игрока против `forms/*.dsc` (`cFormation::FindEmptyPlace`).
 
 ## Что проверить в эталоне
-1. 📖 **Урон мечника.** В провинции: `man <swordsman> 1 1` и `man <swordsman> 2 1` рядом, `maninfo` на обоих до и после
-   первого удара. Ждём: HP жертвы падает на `40·(100−30)/100 = 28` (новички, без строя и предметов), без разброса.
-2. 📖 **Строй.** Тот же мечник под командиром (`cMan_Comm1`): `maninfo` должен показать ATT/DEF ×1.25/×1.35
-   (50 и 40 у новичка) и выносливость ×1.5.
-3. 📖 **Опыт.** После убийства `maninfo` у победителя: опыт = нанесённый урон + 100; характеристики выросли на
-   `(ветеран−новичок)·опыт/1000`.
-4. 📖 **Автобой и окно итогов.** Создать врагов (`man … <tribe> 50`), выиграть `win` или `killtribe enemy` — ждём окно
-   `cVOBattleStat` с «You Win» и столбцами Before/After.
+Проверено ✅ (`../verified.md`, п. 6, 9): урон без разброса, опыт = урон, рост максимумов от опыта, окно итогов боя.
+Осталось: строй под командиром (ATT/DEF ×1.25/×1.35), опыт за убийство (+100), автобой без входа в провинцию.
