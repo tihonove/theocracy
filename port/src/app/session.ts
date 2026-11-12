@@ -112,7 +112,7 @@ export class AppSession {
     const g = this.game.state.save.game;
     const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
     const pn = c.panels ?? panelsIdle(c.panel);
-    return { state: this.game.state, province: i, tribe, res: this.res, values: this.panelValues,
+    return { state: this.game.state, province: i, tribe, res: this.res, values: this.panelValues, params: this.params,
       ui: panelUi(pn, c, pressedOf(this.shell.buttons)) };
   }
 

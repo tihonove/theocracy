@@ -12,7 +12,7 @@
 // Режимы вывода — слоты cGD_LFB16 (libmvos): +0x18 PutBitmap_I → 'copy'; +0x30 PutBitmapAMask_I → 'key';
 // +0x20 Alfa, +0x24 Add, +0x28 Sub; +0x48 Fill_I → fill.
 
-import type { Command, GameState } from '../../core/index.ts';
+import type { Command, GameState, Params } from '../../core/index.ts';
 import { blit, fill, rgb565, type BlitMode, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { fontHeight, putText, textLength } from '../text.ts';
@@ -29,6 +29,8 @@ export interface PanelCtx {
   res: Resources;
   values: PanelValues;
   ui: PanelUi;
+  /** Параметры selap (мест в постройке, цены дворца…): нет — места/доступность не рисуются (заглушка). */
+  params?: Params;
 }
 
 /** Состояние интерфейса панелей провинции (часть состояния оболочки, сериализуемое; в .tsg не попадает). */

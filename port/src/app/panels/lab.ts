@@ -44,7 +44,7 @@ export function panelLabCtx(app: AppSession, state: GameState, view: PanelLabVie
   if (view === 'panel-men' && p) {
     ui.selectedMen = o.men ?? p.men.flatMap(menOf).filter(m => m.tribe === tribe && m.doing !== 10 && (m.cur[0] ?? 0) > 0).slice(0, MEN_DEFAULT).map(m => m.index); // число: 10 — призрак
   }
-  return { state, province, tribe, res: app.res, values: STUB_VALUES, ui };
+  return { state, province, tribe, res: app.res, values: STUB_VALUES, params: app.params, ui };
 }
 
 const apps = new WeakMap<FileSource, Promise<AppSession>>();
