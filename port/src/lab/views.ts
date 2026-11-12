@@ -7,7 +7,7 @@ import {
   type GameEvent, type GameState,
 } from '../core/index.ts';
 import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type ProvinceLabView, type ShellLabView, type StateLabView } from '../app/lab-views.ts';
-import { frameToRgba } from '../view/index.ts';
+import { frameToRgba, type Frame } from '../view/index.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -95,27 +95,37 @@ export const tableView: LabView = {
   render(el, s) { el.innerHTML = stateTablesHtml(s); },
 };
 
-/** Вид-кадр оболочки (этап 6): canvas 800×600, кадр — src/app/lab-views.ts (тот же код считает кадр в node). */
+/** Кадр вида в контейнер: canvas#frame 800×600 (создаётся при первом вызове) и строка состояния #frame-status. Кадр
+ *  считает `frame` (тот же код, что в node); ошибка — в строку состояния. Вызывается после каждого шага лаборатории. */
+export function renderFrameInto(el: HTMLElement, frame: () => Promise<{ f: Frame; status: string; screen: string }>): Promise<void> {
+  let canvas = el.querySelector<HTMLCanvasElement>('canvas#frame');
+  if (!canvas) {
+    el.innerHTML = '<canvas id="frame" width="800" height="600" style="image-rendering:pixelated"></canvas><p id="frame-status"></p>';
+    canvas = el.querySelector<HTMLCanvasElement>('canvas#frame')!;
+  }
+  const c = canvas, st = el.querySelector('#frame-status')!;
+  return frame().then(({ f, status, screen }) => {
+    const ctx = c.getContext('2d')!, img = ctx.createImageData(f.width, f.height);
+    frameToRgba(f, img.data);
+    ctx.putImageData(img, 0, 0);
+    st.textContent = status;
+    c.dataset.screen = screen;
+  }).catch(e => { st.textContent = String(e instanceof Error ? e.message : e); st.className = 'err'; });
+}
+
+const query = (): URLSearchParams => new URLSearchParams(globalThis.location?.search ?? '');
+
+/** Вид-кадр оболочки (этап 6): кадр — src/app/lab-views.ts (тот же код считает кадр в node). */
 function shellFrameView(id: ShellLabView, title: string): LabView {
   const runs = new WeakMap<Session, Promise<ShellLabRun>>();
   return {
     id, title,
     render(el, s) {
-      let canvas = el.querySelector<HTMLCanvasElement>('canvas#frame');
-      if (!canvas) {
-        el.innerHTML = '<canvas id="frame" width="800" height="600" style="image-rendering:pixelated"></canvas><p id="frame-status"></p>';
-        canvas = el.querySelector<HTMLCanvasElement>('canvas#frame')!;
-      }
-      const c = canvas, st = el.querySelector('#frame-status')!;
       if (!runs.has(s)) runs.set(s, ShellLabRun.open(s.files, id));
-      runs.get(s)!.then(run => {
-        const f = run.frameAt(s.ticks, s.address.dt);
-        const ctx = c.getContext('2d')!, img = ctx.createImageData(f.width, f.height);
-        frameToRgba(f, img.data);
-        ctx.putImageData(img, 0, 0);
-        st.textContent = `экран: ${run.app.shell.screen}; такт ${s.ticks}`;
-        c.dataset.screen = run.app.shell.screen;
-      }).catch(e => { st.textContent = String(e instanceof Error ? e.message : e); st.className = 'err'; });
+      void renderFrameInto(el, async () => {
+        const run = await runs.get(s)!;
+        return { f: run.frameAt(s.ticks, s.address.dt), status: `экран: ${run.app.shell.screen}; такт ${s.ticks}`, screen: run.app.shell.screen };
+      });
     },
   };
 }
@@ -126,20 +136,8 @@ function stateFrameView(id: StateLabView, title: string): LabView {
   return {
     id, title,
     render(el, s) {
-      let canvas = el.querySelector<HTMLCanvasElement>('canvas#frame');
-      if (!canvas) {
-        el.innerHTML = '<canvas id="frame" width="800" height="600" style="image-rendering:pixelated"></canvas><p id="frame-status"></p>';
-        canvas = el.querySelector<HTMLCanvasElement>('canvas#frame')!;
-      }
-      const c = canvas, st = el.querySelector('#frame-status')!;
-      const mode = new URLSearchParams(globalThis.location?.search ?? '').get('mode') ?? undefined;
-      stateLabFrame(s.files, id, s.state, mode).then(f => {
-        const ctx = c.getContext('2d')!, img = ctx.createImageData(f.width, f.height);
-        frameToRgba(f, img.data);
-        ctx.putImageData(img, 0, 0);
-        st.textContent = `экран: ${id}; такт ${s.state.tick}`;
-        c.dataset.screen = id;
-      }).catch(e => { st.textContent = String(e instanceof Error ? e.message : e); st.className = 'err'; });
+      const mode = query().get('mode') ?? undefined;
+      void renderFrameInto(el, async () => ({ f: await stateLabFrame(s.files, id, s.state, mode), status: `экран: ${id}; такт ${s.state.tick}`, screen: id }));
     },
   };
 }
@@ -150,20 +148,10 @@ function provinceFrameView(id: ProvinceLabView, title: string): LabView {
   return {
     id, title,
     render(el, s) {
-      let canvas = el.querySelector<HTMLCanvasElement>('canvas#frame');
-      if (!canvas) {
-        el.innerHTML = '<canvas id="frame" width="800" height="600" style="image-rendering:pixelated"></canvas><p id="frame-status"></p>';
-        canvas = el.querySelector<HTMLCanvasElement>('canvas#frame')!;
-      }
-      const c = canvas, st = el.querySelector('#frame-status')!;
-      const o = provinceLabOpts(new URLSearchParams(globalThis.location?.search ?? ''));
-      provinceLabFrame(s.files, id, s.state, o).then(f => {
-        const ctx = c.getContext('2d')!, img = ctx.createImageData(f.width, f.height);
-        frameToRgba(f, img.data);
-        ctx.putImageData(img, 0, 0);
-        st.textContent = `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`;
-        c.dataset.screen = id;
-      }).catch(e => { st.textContent = String(e instanceof Error ? e.message : e); st.className = 'err'; });
+      const o = provinceLabOpts(query());
+      void renderFrameInto(el, async () => ({
+        f: await provinceLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id,
+      }));
     },
   };
 }
