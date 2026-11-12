@@ -1,0 +1,17 @@
+// События ввода в координатах экрана игры (800×600): мышь и клавиши. Браузер их не знает — переводит приложение
+// (src/app/main.ts) через canvasPoint и keyCodeOf.
+
+export type InputEvent =
+  | { kind: 'move'; x: number; y: number }
+  | { kind: 'down'; x: number; y: number; button: number }
+  | { kind: 'up'; x: number; y: number; button: number }
+  | { kind: 'key'; code: number; qualifier: number };
+
+export interface Box { left: number; top: number; width: number; height: number }
+
+/** Точка окна браузера → точка экрана игры (canvas растянут: масштаб по размеру box), в пределах экрана. */
+export function canvasPoint(clientX: number, clientY: number, box: Box, w: number, h: number): { x: number; y: number } {
+  const x = Math.floor((clientX - box.left) * w / Math.max(1, box.width));
+  const y = Math.floor((clientY - box.top) * h / Math.max(1, box.height));
+  return { x: Math.min(w - 1, Math.max(0, x)), y: Math.min(h - 1, Math.max(0, y)) };
+}

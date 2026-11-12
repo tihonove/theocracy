@@ -1,0 +1,85 @@
+// Ресурсы игры для вида: картинки, спрайты, шрифты, строки .sdb, тексты — через шов файлов игры и загрузчики этапа 2.
+// Вид не знает, откуда файлы: только `read(path)` (структурно совпадает с GameFiles платформы).
+// Загрузка асинхронная (`load(paths)`), отрисовка — синхронная из кэша (`image/sprite/font/...` бросают, если не загружено).
+
+import { parseMhwanh, type Mhwanh } from '@loaders/formats/mhwanh.ts';
+import { parseMft } from '@loaders/formats/mft.ts';
+import { parseSdb, type Sdb } from '@loaders/formats/sdb.ts';
+import { parseSprite, type Sprite } from '@loaders/formats/sprite.ts';
+import { gameLines, parseTextFile } from '@loaders/formats/rsa4096.ts';
+import { palette565 } from './frame.ts';
+import type { Font } from './text.ts';
+
+export interface FileSource { read(path: string): Promise<Uint8Array> }
+
+export interface Image { img: Mhwanh; width: number; height: number; pixels: Uint8Array; pal: Uint16Array }
+export interface SpriteRes { sprite: Sprite; pal: Uint16Array[] }
+
+/** Язык строк: data/locale/<язык>.sdb (theocracy.real, FUN_08144be0: «english» по умолчанию 📖). */
+export const LOCALE_SDB = 'data/locale/english.sdb';
+
+type Kind = 'image' | 'sprite' | 'font' | 'sdb' | 'text';
+const kindOf = (p: string): Kind => {
+  if (p.endsWith('.sdb')) return 'sdb';
+  if (p.endsWith('.mft')) return 'font';
+  if (p.endsWith('.raw') || p.endsWith('.pic') || p.endsWith('.pal')) return 'image';
+  if (/\.(spn|sp0|sp1)$/.test(p)) return 'sprite';
+  return 'text';
+};
+
+export class Resources {
+  private readonly cache = new Map<string, unknown>();
+  readonly files: FileSource;
+  constructor(files: FileSource) { this.files = files; }
+
+  has(path: string): boolean { return this.cache.has(path); }
+
+  /** Загрузить (один раз) все пути; разбор — по расширению. */
+  async load(paths: readonly string[]): Promise<void> {
+    await Promise.all(paths.filter(p => !this.cache.has(p)).map(async p => {
+      const b = await this.files.read(p);
+      this.cache.set(p, decode(kindOf(p), b));
+    }));
+  }
+
+  private get<T>(path: string, kind: Kind): T {
+    if (!this.cache.has(path)) throw new Error(`ресурс не загружен: ${path}`);
+    if (kindOf(path) !== kind) throw new Error(`${path}: не ${kind}`);
+    return this.cache.get(path) as T;
+  }
+
+  image(path: string): Image { return this.get(path, 'image'); }
+  sprite(path: string): SpriteRes { return this.get(path, 'sprite'); }
+  font(path: string): Font { return this.get(path, 'font'); }
+  sdb(path = LOCALE_SDB): Sdb { return this.get(path, 'sdb'); }
+  /** Открытое содержимое текстового файла (RSA4096 расшифрован). */
+  text(path: string): Uint8Array { return this.get(path, 'text'); }
+
+  /** Строка .sdb, как cLocaleEntry::GetText (хвостовые пробелы/табы срезаны, этап 2); нет — ошибка. */
+  str(key: string): string {
+    const e = this.sdb().entries.find(x => x.key === key);
+    if (!e) throw new Error(`нет строки «${key}» в ${LOCALE_SDB}`);
+    return e.text.replace(/[ \t]+$/, '');
+  }
+  /** Строки текстового файла, как их читает игра «CountLines + ReadLine» (этап 2, gameLines). */
+  lines(path: string): string[] { return gameLines(this.text(path)); }
+}
+
+function decode(kind: Kind, b: Uint8Array): unknown {
+  switch (kind) {
+    case 'image': {
+      const img = parseMhwanh(b);
+      return { img, width: img.width, height: img.height, pixels: img.pixels, pal: palette565(img.palette) } satisfies Image;
+    }
+    case 'sprite': {
+      const sprite = parseSprite(b);
+      return { sprite, pal: sprite.palettes.map(palette565) } satisfies SpriteRes;
+    }
+    case 'font': {
+      const mft = parseMft(b);
+      return { mft, pal: mft.palettes.map(palette565) } satisfies Font;
+    }
+    case 'sdb': return parseSdb(b);
+    case 'text': return parseTextFile(b).data;
+  }
+}

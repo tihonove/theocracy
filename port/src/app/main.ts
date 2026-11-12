@@ -1,0 +1,55 @@
+/// <reference types="vite/client" />
+// Страница игры (game.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600.
+// Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, настенные часы → dt, кадр —
+// одним putImageData. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
+
+import { bootGameFiles } from '../lab/boot.ts';
+import { realClock } from '../platform/clock.ts';
+import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
+import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
+import { AppSession } from './session.ts';
+
+const MAX_DT_US = 250000; // число: предел dt кадра (вкладка в фоне не должна давать скачок; своё ❓)
+
+async function main(): Promise<void> {
+  const files = await bootGameFiles(document.getElementById('boot')!);
+  const app = await AppSession.open(files);
+  const canvas = document.getElementById('screen') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(SCREEN_W, SCREEN_H);
+  const state = document.getElementById('state')!;
+  (window as unknown as { theo: AppSession }).theo = app;
+
+  const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
+  const send = (e: InputEvent) => app.input(e);
+  canvas.addEventListener('mousemove', e => send({ kind: 'move', ...at(e) }));
+  canvas.addEventListener('mousedown', e => { e.preventDefault(); send({ kind: 'down', ...at(e), button: e.button }); });
+  window.addEventListener('mouseup', e => send({ kind: 'up', ...at(e), button: e.button }));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('keydown', e => {
+    const code = keyCodeOf(e.key, e.code);
+    if (!code) return;
+    e.preventDefault();
+    send({ kind: 'key', code, qualifier: qualifierOf(e) });
+  });
+
+  const clock = realClock();
+  let last = clock.nowUs();
+  const loop = () => {
+    const now = clock.nowUs();
+    app.tick(Math.min(MAX_DT_US, now - last));
+    last = now;
+    frameToRgba(app.render(), img.data);
+    ctx.putImageData(img, 0, 0);
+    const s = app.shell;
+    state.textContent = `экран: ${s.screen}${s.province !== null ? `, провинция ${s.province}` : ''}`;
+    state.dataset.screen = s.screen;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+main().catch(e => {
+  document.getElementById('boot')!.insertAdjacentHTML('beforeend', `<p id="error" class="err">${String(e instanceof Error ? e.message : e)}</p>`);
+  console.error(e);
+});

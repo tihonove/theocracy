@@ -44,6 +44,8 @@ export const MODULES: ModuleRule[] = [
   { name: 'missions', dir: 'src/missions', layer: 'sim', deps: ['core'], stage: '12-missions' },
   { name: 'view', dir: 'src/view', layer: 'view', deps: ['core'], loaders: true, stage: '6-shell' },
   { name: 'input', dir: 'src/input', layer: 'input', deps: ['core'], stage: '6-shell' },
+  /** Приложение (страница игры): автомат экранов, игровой цикл; собирает ядро, вид, ввод, платформу. */
+  { name: 'app', dir: 'src/app', layer: 'app', deps: ['*'], loaders: true, stage: '6-shell' },
   /** Звук: события такта → звуки (шов SoundModule); WebAudio — в platform. Слой «вид»: знает core, не правила. */
   { name: 'sound', dir: 'src/sound', layer: 'view', deps: ['core'], loaders: true, stage: 'звук (поздний этап)' },
 ];

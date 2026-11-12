@@ -6,6 +6,8 @@ import {
   allBuildingsByType, buildingName, buildingsByType, casteName, peopleByCaste, provinceSummary, RESOURCE_NAMES, summary, timerLocked,
   type GameEvent, type GameState,
 } from '../core/index.ts';
+import { ShellLabRun, type ShellLabView } from '../app/lab-views.ts';
+import { frameToRgba } from '../view/index.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -93,7 +95,36 @@ export const tableView: LabView = {
   render(el, s) { el.innerHTML = stateTablesHtml(s); },
 };
 
+/** Вид-кадр оболочки (этап 6): canvas 800×600, кадр — src/app/lab-views.ts (тот же код считает кадр в node). */
+function shellFrameView(id: ShellLabView, title: string): LabView {
+  const runs = new WeakMap<Session, Promise<ShellLabRun>>();
+  return {
+    id, title,
+    render(el, s) {
+      let canvas = el.querySelector<HTMLCanvasElement>('canvas#frame');
+      if (!canvas) {
+        el.innerHTML = '<canvas id="frame" width="800" height="600" style="image-rendering:pixelated"></canvas><p id="frame-status"></p>';
+        canvas = el.querySelector<HTMLCanvasElement>('canvas#frame')!;
+      }
+      const c = canvas, st = el.querySelector('#frame-status')!;
+      if (!runs.has(s)) runs.set(s, ShellLabRun.open(s.files, id));
+      runs.get(s)!.then(run => {
+        const f = run.frameAt(s.ticks, s.address.dt);
+        const ctx = c.getContext('2d')!, img = ctx.createImageData(f.width, f.height);
+        frameToRgba(f, img.data);
+        ctx.putImageData(img, 0, 0);
+        st.textContent = `экран: ${run.app.shell.screen}; такт ${s.ticks}`;
+        c.dataset.screen = run.app.shell.screen;
+      }).catch(e => { st.textContent = String(e instanceof Error ? e.message : e); st.className = 'err'; });
+    },
+  };
+}
+
 /** Реестр видов. Новый вид — строка здесь (модуль вида импортирует только ядро). */
-export const VIEWS: LabView[] = [tableView];
+export const VIEWS: LabView[] = [
+  tableView,
+  shellFrameView('menu', 'стартовый экран'),
+  shellFrameView('intro', 'заставка Prophecy'),
+];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }

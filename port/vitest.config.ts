@@ -10,9 +10,11 @@ import { MODULES } from './src/modules.ts';
 const full = !!process.env.THEO_FULL;
 // заявленные, но не начатые модули (каталога нет) порог не получают
 const sim = MODULES.filter(m => m.layer === 'sim' && existsSync(m.dir));
-const covered = [...sim.map(m => m.dir), 'src/platform', 'src/lab'];
-/** Только браузер — покрывает Playwright. */
-export const BROWSER_ONLY = ['src/platform/idb.ts', 'src/platform/pick.ts', 'src/lab/main.ts', 'src/lab/boot.ts'];
+// этап 6: вид, ввод, приложение (оболочка) — тоже порог 90 %
+const shell = MODULES.filter(m => m.stage === '6-shell' && existsSync(m.dir)).map(m => m.dir);
+const covered = [...sim.map(m => m.dir), 'src/platform', 'src/lab', ...shell];
+/** Только браузер — покрывает Playwright. src/app/main.ts — страница игры (DOM, canvas, requestAnimationFrame). */
+export const BROWSER_ONLY = ['src/platform/idb.ts', 'src/platform/pick.ts', 'src/lab/main.ts', 'src/lab/boot.ts', 'src/app/main.ts'];
 
 export default defineConfig({
   resolve: { alias: { '@loaders': loadersSrc } },

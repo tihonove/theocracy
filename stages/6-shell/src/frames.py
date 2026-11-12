@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Кадры эталона для этапа 6 (оболочка): наборы «сценарий → кадры», расширяемо.
+
+  python3 -I stages/6-shell/src/frames.py list                 # какие наборы есть
+  python3 -I stages/6-shell/src/frames.py shoot [набор…]       # снять (по умолчанию — все); эталон под блокировкой этапа 0
+  python3 -I stages/6-shell/src/frames.py manifest             # work/6-shell/frames → stages/6-shell/out/manifest-frames.sha256
+
+Эталон — только через stages/0-oracle/out/run (блокировку берёт сам), один прогон за раз.
+Кадры — ~/workspace/theocracy/work/6-shell/frames/<набор>/<кадр>.png (в git не кладутся), рядом run.json (каталог прогона,
+сценарий). В git — манифест (sha256 файла) и этот скрипт. После shoot манифест пишется сам.
+
+Набор — строка в SETS: сценарии этапа 0 (out/scenarios/*.txt) + свои строки на языке out/run (README этапа 0).
+Д-40: между нажатиями клавиш — паузы 0.2 с, после закрытия консоли — не меньше 1 с; сбой управления
+(не дождались строки журнала/кадра) — повтор прогона, всего не больше 3 попыток.
+Новые наборы (Realm, провинция, сохранение/загрузка из сохранений каталога) — добавить функцию-набор в SETS;
+положить сохранения в игру перед стартом — поле saves (каталог с save/saveNN.tsg, ключ --saves out/run).
+"""
+import argparse, hashlib, json, shutil, subprocess, sys, time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+MAIN = Path.home() / 'workspace/theocracy'          # общий каталог: work/
+ORACLE = REPO / 'stages/0-oracle/out'
+WORK = MAIN / 'work/6-shell'
+FRAMES = WORK / 'frames'
+RUNS = MAIN / 'work/0-oracle/runs'
+STOP = MAIN / 'sprints/STOP'
+MANIFEST = REPO / 'stages/6-shell/out/manifest-frames.sha256'
+CONTROL = ('wait_log', 'wait_frame', 'Shell Changed', 'Shell Restored', 'Hide console', 'Show console', 'timeout')
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def stop_check():
+    if STOP.exists():
+        txt = STOP.read_text().strip()
+        if not txt or '6-shell' in txt:
+            sys.exit('STOP: стоп-файл, выходим')
+
+
+# ---------------------------------------------------------------- помощники сценариев (Д-40)
+def keys(*names):
+    """Клавиши по одной, пауза 0.2 с между нажатиями (Д-40)."""
+    out = []
+    for n in names:
+        out += [f'key {n}', 'sleep 0.2']
+    return out
+
+
+def settle(name, sec=0.6):
+    """Игра перерисовывает экран с задержкой (README этапа 0): после ввода — пауза, затем кадр."""
+    return [f'sleep {sec}', f'shot {name}']
+
+
+# Кнопки заставки (cVOMissionInfo 0x082110e0: прямоугольники x, y, w, h) — центры для кликов.
+BACK, OK, PAUSE, REPLAY = (388, 537), (464, 537), (538, 537), (622, 537)
+
+
+# ---------------------------------------------------------------- наборы
+def set_menu():
+    """Главное меню: курсор в 0,0 (кадр menu), наведение, нажатие и отпускание вне кнопки (cVOAButton::Process)."""
+    return dict(scenarios=['menu'], lines=[
+        'shot menu0',
+        'move 60 261', *settle('hover'),
+        'down', *settle('pressed'),             # Prophecy нажата: текст сдвинут на 2,2
+        'move 400 300', *settle('left'),        # ушли с кнопки — отпущена (фокус потерян)
+        'up', *settle('up-outside'),            # отпустили вне кнопки — ничего не случилось, это меню
+        'move 59 200', *settle('hover-tutorial'),
+    ])
+
+
+def set_intro():
+    """Заставка Prophecy: сразу после клика, через 3 и 8 с, пауза (два кадра подряд — текст стоит), нажатая Ok,
+    повтор (текст с начала), Back → меню."""
+    return dict(scenarios=['menu', 'prophecy'], lines=[
+        'shot intro-0',
+        'sleep 3', 'shot intro-3s',
+        'sleep 5', 'shot intro-8s',
+        f'click {PAUSE[0]} {PAUSE[1]}', *settle('paused-a', 1.0),
+        'sleep 2', 'shot paused-b',
+        f'move {OK[0]} {OK[1]}', 'down', *settle('ok-pressed'),
+        'move 760 100', *settle('ok-left'), 'up', 'sleep 0.3',
+        f'click {REPLAY[0]} {REPLAY[1]}', *settle('replay', 0.5),
+        f'click {BACK[0]} {BACK[1]}', 'wait_log "^Inint menu buttons done" 30', *settle('back-menu', 1.0),
+    ])
+
+
+SETS = {'menu': set_menu, 'intro': set_intro}
+
+
+# ---------------------------------------------------------------- прогон
+def oracle_run(rid, lines, scenarios=(), saves=None, tries=3, timeout=600):
+    """out/run со сценариями этапа 0 и своим файлом; сбой управления → повтор. Возвращает каталог прогона."""
+    for t in range(tries):
+        stop_check()
+        rid_t = rid if t == 0 else f'{rid}-r{t}'
+        sc = WORK / 'scen' / f'{rid_t}.txt'
+        sc.parent.mkdir(parents=True, exist_ok=True)
+        sc.write_text('\n'.join(lines) + '\n')
+        cmd = [str(ORACLE / 'run'), *scenarios, str(sc), '--id', rid_t, '--mute', '--timeout', str(timeout)]
+        if saves:
+            cmd += ['--saves', str(saves)]
+        log('ПРОГОН', ' '.join(cmd))
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        d = RUNS / rid_t
+        res = json.loads((d / 'result.json').read_text()) if (d / 'result.json').exists() else {}
+        if p.returncode == 0 and res.get('ok'):
+            return d
+        err = str(res.get('error', p.stderr[-500:]))
+        log('  СБОЙ', err)
+        if res and not any(c in err for c in CONTROL):
+            raise SystemExit(f'прогон {rid_t}: содержательная ошибка: {err}')
+    raise SystemExit(f'прогон {rid}: {tries} сбоя подряд')
+
+
+def shots_of(lines):
+    return [l.split()[1] for l in lines if l.startswith('shot ')]
+
+
+def shoot(name, tag):
+    spec = SETS[name]()
+    rid = f's6-{name}-{tag}'
+    d = oracle_run(rid, spec['lines'], spec.get('scenarios', ()), spec.get('saves'))
+    dst = FRAMES / name
+    if dst.exists():
+        shutil.rmtree(dst)
+    dst.mkdir(parents=True)
+    # кадры сценариев этапа 0 (menu.txt снимает menu, prophecy.txt — prophecy) — тоже берём
+    got = []
+    for png in sorted(d.glob('*.png')):
+        if png.name.startswith('wait_frame-') or png.name == 'error.png':
+            continue
+        shutil.copyfile(png, dst / png.name)
+        got.append(png.stem)
+    missing = [s for s in shots_of(spec['lines']) if s not in got]
+    if missing:
+        raise SystemExit(f'набор {name}: нет кадров {missing} в {d}')
+    (dst / 'run.json').write_text(json.dumps({'run': str(d.relative_to(MAIN)), 'scenarios': spec.get('scenarios', []),
+                                              'lines': spec['lines'], 'frames': got}, ensure_ascii=False, indent=1) + '\n')
+    log(f'{name}: {len(got)} кадров → {dst}')
+
+
+def manifest():
+    rows = []
+    for p in sorted(FRAMES.rglob('*')):
+        if p.is_file() and p.suffix in ('.png', '.json'):
+            rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}')
+    MANIFEST.write_text('\n'.join(rows) + '\n')
+    log(f'{len(rows)} файлов → {MANIFEST}')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('task', choices=['list', 'shoot', 'manifest'])
+    ap.add_argument('sets', nargs='*')
+    ap.add_argument('--tag', default=time.strftime('%m%d-%H%M%S'))
+    a = ap.parse_args()
+    if a.task == 'list':
+        for k, f in SETS.items():
+            log(f'{k}: {(f.__doc__ or "").strip()}')
+        return
+    if a.task == 'shoot':
+        for s in a.sets or list(SETS):
+            if s not in SETS:
+                raise SystemExit(f'нет набора {s} (есть: {", ".join(SETS)})')
+            shoot(s, a.tag)
+    manifest()
+
+
+if __name__ == '__main__':
+    main()
