@@ -1,0 +1,68 @@
+// Виды лаборатории панелей провинции (этап 14): каждая панель — отдельный вид, на любом состоянии каталога, на
+// заглушках модулей (расчётные числа — пустые места). Кадр считается в node тем же кодом (tests/panels-lab.test.ts).
+//   panel-side  — боковая панель (пустая панель людей);   panel-build — сетка построек (page=1 — пирамиды);
+//   panel-bld   — выделенная постройка (bld=<Building.index>; нет — своя первая, храм — если есть);
+//   panel-men   — выделенные люди (men=<i,i,…>; нет — до 12 своих живых провинции);   panel-info — Province Info.
+// Адрес: как у вида провинции (prov, v, x, y, px, py) + bld, men, page.
+
+import { menOf, type GameState } from '../core/index.ts';
+import type { FileSource, Frame } from '../view/index.ts';
+import { createFrame } from '../view/index.ts';
+import {
+  INFO_PANEL, infoFiles, paintPanel, paintSide, panelUiIdle, provincePanelFiles, STUB_VALUES, type PanelCtx, type SideChild,
+} from '../view/panels/index.ts';
+import { paintProvinceScreen, PROPHECY_TRIBE } from '../view/province/index.ts';
+import { paintRealmPointer } from '../view/realm/realm.ts';
+import { AppSession } from './session.ts';
+import { PROVINCE_PARK, provinceLabScreen, type ProvinceLabOpts } from './lab-views.ts';
+import { PROPHECY_START_PROVINCE } from './shell.ts';
+
+export type PanelLabView = 'panel-side' | 'panel-build' | 'panel-bld' | 'panel-men' | 'panel-info';
+export const PANEL_LAB_VIEWS: readonly PanelLabView[] = ['panel-side', 'panel-build', 'panel-bld', 'panel-men', 'panel-info'];
+const CHILD: Record<Exclude<PanelLabView, 'panel-info'>, SideChild> = { 'panel-side': 'men', 'panel-build': 'build', 'panel-bld': 'bld', 'panel-men': 'men' };
+
+export interface PanelLabOpts extends ProvinceLabOpts { bld?: number; men?: number[]; page?: number }
+
+export function panelLabOpts(q: URLSearchParams, base: ProvinceLabOpts): PanelLabOpts {
+  const bld = q.get('bld'), men = q.get('men'), page = q.get('page');
+  return { ...base, bld: bld ? Number(bld) : undefined, men: men ? men.split(',').map(Number).filter(n => !Number.isNaN(n)) : undefined, page: page ? Number(page) : undefined };
+}
+
+const MEN_DEFAULT = 12; // число: сколько своих выделять по умолчанию (вид лаборатории ❓)
+const BOSSBLD = 38; // число: тип храма (BUILDING_TYPES: Bossbld)
+
+/** Контекст панелей для состояния каталога: выделение — из адреса или по умолчанию. */
+export function panelLabCtx(app: AppSession, state: GameState, view: PanelLabView, o: PanelLabOpts): PanelCtx {
+  const province = o.prov ?? PROPHECY_START_PROVINCE, g = state.save.game;
+  const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
+  const p = g.realm.provinces.items[province];
+  const ui = { ...panelUiIdle(), buildPage: o.page ? 1 : 0 };
+  if (view === 'panel-bld' && p) {
+    const own = p.buildings.filter(b => b.tribe === tribe);
+    ui.selectedBuilding = o.bld ?? (own.find(b => b.type === BOSSBLD) ?? own[0] ?? p.buildings[0])?.index ?? null;
+  }
+  if (view === 'panel-men' && p) {
+    ui.selectedMen = o.men ?? p.men.flatMap(menOf).filter(m => m.tribe === tribe && m.doing !== 10 && (m.cur[0] ?? 0) > 0).slice(0, MEN_DEFAULT).map(m => m.index); // число: 10 — призрак
+  }
+  return { state, province, tribe, res: app.res, values: STUB_VALUES, ui };
+}
+
+const apps = new WeakMap<FileSource, Promise<AppSession>>();
+
+/** Кадр вида панели (состояние не меняется). */
+export async function panelLabFrame(files: FileSource, view: PanelLabView, state: GameState, o: PanelLabOpts = {}): Promise<Frame> {
+  if (!apps.has(files)) apps.set(files, AppSession.open(files));
+  const app = await apps.get(files)!;
+  const sc = await provinceLabScreen(app, state, o);
+  const c = panelLabCtx(app, state, view, o);
+  await app.res.load([...infoFiles(), ...provincePanelFiles(c, app.panels)]);
+  const f = createFrame();
+  if (view === 'panel-info') paintPanel(f, INFO_PANEL, c);
+  else {
+    const side = { open: true, child: CHILD[view] };
+    paintProvinceScreen(f, app.res, { ...sc, panel: true, side: fr => paintSide(fr, c, side, app.panels),
+      people: { ...sc.people, selected: new Set(c.ui.selectedMen) }, top: { ...sc.top, pressed: new Set(view === 'panel-build' ? ['build'] : []) } }, app.params);
+  }
+  paintRealmPointer(f, app.res, o.px ?? PROVINCE_PARK.x, o.py ?? PROVINCE_PARK.y, 0);
+  return f;
+}
