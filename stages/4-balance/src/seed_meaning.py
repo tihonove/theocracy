@@ -99,7 +99,7 @@ def guess(cls, key):
 def main():
     path = os.path.join(OUT, 'balance/meaning.tsv')
     have = read_tsv(path)
-    keys = {(r['class'], r['key']) for r in have}
+    keys = {(r['class'], r['key']) for r in read_names('meaning', warn=False)}   # и meaning.<область>.tsv
     rows = list(have)
     n = 0
     for r in read_tsv(os.path.join(OUT, 'balance/params.tsv')):

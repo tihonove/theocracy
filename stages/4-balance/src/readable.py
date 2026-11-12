@@ -31,9 +31,10 @@ TYPE_SIZE = {'char': 1, 'byte': 1, 'undefined1': 1, 'bool': 1, 'uchar': 1, 'shor
 # ---------------------------------------------------------------- таблицы
 class Tables:
     def __init__(self, empty=False):
-        g = [] if empty else read_tsv(os.path.join(NAMES, 'globals.tsv'))
-        f = [] if empty else read_tsv(os.path.join(NAMES, 'functions.tsv'))
-        d = [] if empty else read_tsv(os.path.join(NAMES, 'fields.tsv'))
+        # основной файл + дополнительные «<вид>.<область>.tsv» (слияние — read_names в common.py)
+        g = [] if empty else read_names('globals')
+        f = [] if empty else read_names('functions')
+        d = [] if empty else read_names('fields')
         for name, rows in (('globals', g), ('functions', f), ('fields', d)):
             bad = [r for r in rows if not r.get('source')]
             if bad:
@@ -49,7 +50,7 @@ class Tables:
             if r['source'] == 'ключ конфига':
                 self.params.update(range(a, a + n))
         self.arrays = sorted(n for n, t in self.gtype.items() if t.endswith('*[]'))
-        self.funcs = {r['addr']: r for r in f}
+        self.funcs = {f"{int(r['addr'], 16):08x}": r for r in f}
         self.fields = collections.defaultdict(list)   # класс → [(off, size, elem, type, name)]
         for r in d:
             off = int(r['offset'], 0)

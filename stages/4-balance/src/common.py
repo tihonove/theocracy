@@ -1,5 +1,5 @@
 """Общее для скриптов этапа 4: пути, ELF, псевдокод этапа 1, список функций Prophecy."""
-import os, re, struct, subprocess, hashlib
+import os, re, sys, struct, subprocess, hashlib
 
 STAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))          # stages/4-balance
 REPO = os.path.dirname(os.path.dirname(STAGE))                                  # корень worktree
@@ -153,6 +153,69 @@ def read_tsv(path):
                 continue
             rows.append(dict(zip(hdr, p + [''] * (len(hdr) - len(p)))))
     return rows
+
+
+# Ключ строки по виду таблицы (строки с одинаковым ключом из разных файлов сливаются).
+MERGE_KEY = {
+    'globals': lambda r: f"{int(r['addr'], 16):08x}" if r.get('addr') else '',
+    'functions': lambda r: f"{int(r['addr'], 16):08x}" if r.get('addr') else '',
+    'fields': lambda r: (r.get('class', ''), int(r['offset'], 0)) if r.get('offset') else '',
+    'meaning': lambda r: (r.get('class', ''), r.get('key', '')),
+}
+MERGE_NAMECOL = {'globals': 'name', 'functions': 'name', 'fields': 'name', 'meaning': 'meaning'}
+
+
+def row_tier(kind, r):
+    """Приоритет строки при слиянии: 0 — уверенная, 1 — догадка (❓ в mark/source), 2 — заглушка (unk_…, FUN_…)."""
+    nm = r.get(MERGE_NAMECOL[kind], '')
+    if kind != 'meaning' and re.match(r'^(unk_|FUN_|field_)', nm):
+        return 2
+    if '❓' in r.get('mark', '') or '❓' in r.get('source', '') or (kind == 'meaning' and '❓' in nm):
+        return 1
+    return 0
+
+
+def read_names(kind, main_path=None, warn=True):
+    """Таблица имён вида kind (globals/functions/fields/meaning): основной файл + дополнительные «<вид>.<область>.tsv»
+    рядом с ним. Строки одного ключа (адрес / класс+смещение / класс+ключ) сливаются по непустым колонкам.
+    Порядок старшинства: сначала уровень (уверенная < догадка ❓ < заглушка unk_), затем основной файл,
+    затем дополнительные по алфавиту имён файлов. Разные непустые имена — предупреждение в stderr; побеждает старший.
+    Для meaning черновая строка ❓ (seed_meaning.py) уступает строке с 📖/✅ из любого файла."""
+    if main_path is None:
+        main_path = os.path.join(OUT, 'balance/meaning.tsv') if kind == 'meaning' else os.path.join(NAMES, f'{kind}.tsv')
+    d, base = os.path.dirname(main_path), os.path.basename(main_path)[:-len('.tsv')]
+    extra = sorted(f for f in os.listdir(d) if re.fullmatch(re.escape(base) + r'\.[\w-]+\.tsv', f)) if os.path.isdir(d) else []
+    files = [main_path] + [os.path.join(d, f) for f in extra]
+    keyf, ncol = MERGE_KEY[kind], MERGE_NAMECOL[kind]
+    groups, order = {}, []
+    for fi, path in enumerate(files):
+        for r in read_tsv(path):
+            k = keyf(r)
+            if k == '':
+                continue
+            r['_file'] = os.path.basename(path)
+            if k not in groups:
+                groups[k] = []
+                order.append(k)
+            groups[k].append((row_tier(kind, r), fi, len(groups[k]), r))
+    res = []
+    for k in order:
+        g = sorted(groups[k], key=lambda x: x[:3])
+        merged = {}
+        for _, _, _, r in g:
+            for c, v in r.items():
+                if v != '' and not merged.get(c):
+                    merged[c] = v
+        names = []
+        for t, _, _, r in g:   # заглушка unk_ уступает молча
+            if r.get(ncol) and r[ncol] not in [n for n, _ in names] and not (t == 2 and names):
+                names.append((r[ncol], r['_file']))
+        if warn and len(names) > 1:
+            print(f'предупреждение: {kind} {k}: разные имена ' +
+                  '; '.join(f'«{n}» ({f})' for n, f in names) + f' — взято «{names[0][0]}»', file=sys.stderr)
+        merged['_files'] = ','.join(sorted({r['_file'] for *_, r in g}))
+        res.append(merged)
+    return res
 
 
 def write_tsv(path, hdr, rows, comments=()):

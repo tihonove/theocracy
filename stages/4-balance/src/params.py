@@ -166,7 +166,7 @@ def main():
             ex = ', '.join(f'{by_addr[p][0]["key"]}@{f}' for p, f in sorted(miss)[:12])
             print(f'    нет в «{name}»: {len(miss)} (напр. {ex})')
 
-    meaning = {(r['class'], r['key']): r for r in read_tsv(os.path.join(OUT, 'balance/meaning.tsv'))}
+    meaning = {(r['class'], r['key']): r for r in read_names('meaning')}   # meaning.tsv + meaning.<область>.tsv
     rows, stats = [], collections.Counter()
     done = set()
     for r in regs:
