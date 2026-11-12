@@ -568,10 +568,13 @@ def open_province(sid, tag):
     log(f'OK {sid}')
 
 
-def govon(tag):
+GOV_SLIDER_ROWS = (290, 315, 348, 375, 492, 520)   # ползунки работ Province Info при включённом наместнике (кадр govon-1)
+
+
+def govon(tag, sliders=False):
     """Наместник включён: Load chain/3 (наместник куплен, выключен) → Province Info → значок наместника (71,262) →
     кадр → закрыть → сохранение t1 (0 суток) → 1 сутки → t2 → +10 суток → t3."""
-    sid = 'e7-govon'
+    sid = 'e7-govjobs' if sliders else 'e7-govon'
     D = (OUT or WORK) / sid
     shutil.rmtree(D, ignore_errors=True)
     tmp = WORK / '_in' / sid / 'save'
@@ -588,6 +591,10 @@ def govon(tag):
         s.shot('govon-0', park=(20, 300))
         s.live('click 71 262', 'sleep 1.5')
         s.shot('govon-1', park=(20, 300))
+        if sliders:   # ползунки — щелчок по середине дорожки (веса потом берутся из сохранения)
+            for y in GOV_SLIDER_ROWS:
+                s.live(f'move 70 {y}', 'sleep 0.3', 'down', 'sleep 0.2', 'up', 'sleep 0.6')
+            s.shot('govon-sliders', park=(20, 300))
         s.live('click 700 14', 'sleep 1', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
         put(s.save(1), D / 't1.tsg'); saves.append(dict(file='t1.tsg', mark=0))
         for k, m in ((2, 1), (3, 10)):
@@ -609,7 +616,7 @@ def govon(tag):
 
 
 SETUPS = {'setup-chain': setup_chain, 'setup-crowd': setup_crowd, 'setup-selap': setup_selap, 'setup-empty': setup_empty}
-ALL = [*SETUPS, *TIMED, 'e7-govon', *OPEN]
+ALL = [*SETUPS, *TIMED, 'e7-govon', 'e7-govjobs', *OPEN]
 
 
 def run_task(name, tag):
@@ -620,6 +627,8 @@ def run_task(name, tag):
         timed(name, tag)
     elif name == 'e7-govon':
         govon(tag)
+    elif name == 'e7-govjobs':
+        govon(tag, sliders=True)
     elif name in OPEN:
         open_province(name, tag)
     else:

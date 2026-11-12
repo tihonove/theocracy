@@ -194,7 +194,7 @@ describe('Э: время Realm в закрытой провинции (Province:
 // «Stored» = Σ stock всех построек + груз людей (Province_RecountResources) 📖; числа сняты с кадра Province Info перед
 // каждым сохранением (шрифт игры, точное совпадение пикселей). Груз в записях 0: по коду груз (cargo) носят только ламы.
 describe('П: Province Info эталона (Stored ×6) = Σ склада построек + груз людей — все вехи', () => {
-  const ids = ['e7-food', 'e7-work', 'e7-build', 'e7-gov', 'e7-births', 'e7-famine', 'e7-selap'];
+  const ids = ['e7-food', 'e7-work', 'e7-build', 'e7-gov', 'e7-births', 'e7-famine', 'e7-selap', 'open-work', 'open-build'];
   it.each(ids)('%s', id => {
     const meta = scenMeta(id);
     let n = 0;
