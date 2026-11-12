@@ -209,13 +209,14 @@ export const ECONOMY_STATES: readonly BuiltState[] = [
   },
   {
     id: 'econ-hunger',
-    title: 'экономика: склады пусты — голод, 5 суток',
-    description: 'Новая партия; запасы всех построек провинции обнулены — правка поля stock (+0x1a 📖; команды нет); 5 суток Realm: ' +
-      'еды нет, сытость падает, голодные теряют HP (STARVINGHPPERDAY), сообщение 3 «Starving» (Province_EatHealBirth 📖 ❓ не сверено).',
+    title: 'экономика: склады пусты — голод',
+    description: 'Новая партия; запасы всех построек провинции обнулены — правка поля stock (+0x1a 📖; команды нет); сутки Realm, ' +
+      'пока у кого-то сытость не дошла до 0 (−1 в сутки), и ещё 5: голодные теряют HP (STARVINGHPPERDAY в сутки), сообщение 3 ' +
+      '«Starving» (Province_EatHealBirth 📖).',
     build(start, env) {
       const sc = script(start, env);
       for (const b of sc.p.buildings) b.stock.fill(0);
-      return sc.days(D.short).s;
+      return sc.until(() => sc.men().some(m => m.food === 0)).days(D.short).s;
     },
   },
   {
