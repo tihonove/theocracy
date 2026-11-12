@@ -9,7 +9,7 @@ import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
-import { saveGame, withTitle } from '../core/index.ts';
+import { loadNormalize, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
@@ -31,6 +31,8 @@ async function main(): Promise<void> {
     screen: () => app.shell.screen,
     shell: () => JSON.parse(JSON.stringify(app.shell)) as unknown,
     save: (title?: string) => app.game ? toB64(saveGame(title === undefined ? app.game.state : { ...app.game.state, save: withTitle(app.game.state.save, title) })) : null,
+    // то же с обратным переворотом членов отрядов (Д-1: загрузка их переворачивает; loadNormalize — инволюция)
+    saveUnloaded: () => app.game ? toB64(writeSave(loadNormalize(readSave(saveGame(app.game.state))))) : null,
     slot: async (i: number) => { const b = await app.saves.get(slotPath(i)); return b ? toB64(b) : null; },
     settled: () => app.settled(),
     log: () => app.log.map(x => x.type),
