@@ -7,6 +7,7 @@ import type { Params } from './params/index.ts';
 import type { RngState } from './random.ts';
 import type { GameState } from './state.ts';
 import type { EmpireAI } from './save/index.ts';
+import type { ProvinceTerrain } from './placemen.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
 
 /** Что такт даёт модулю на вызов. */
@@ -18,6 +19,13 @@ export interface SimContext {
   emit(e: GameEvent): void;
   /** Исполнить команду тем же путём, что команду игрока (ИИ, миссии, скрипты). */
   dispatch(c: Command): void;
+  /** Статические данные карты провинции (клетки и флаги, placemen.ts); нет — правила, которым нужна карта, пропускаются. */
+  readonly terrain?: (province: number) => ProvinceTerrain | null;
+}
+
+/** Статические данные мира для такта (не состояние: из файлов игры). Даёт приложение (app/terrain.ts). */
+export interface World {
+  terrain(province: number): ProvinceTerrain | null;
 }
 
 /** Общее у модулей симуляции. Модуль меняет переданное состояние на месте (такт работает на копии — step()). */

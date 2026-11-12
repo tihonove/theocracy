@@ -1,0 +1,241 @@
+// Люди без места при входе в провинцию: FUN_081ca040 (зовёт cProvince::vslot1 0x81c81d0 после AIPlaceWorkers и маны ИИ)
+// и «поставить человека» FUN_081cd500 с поиском свободной клетки FUN_08151160 / FUN_08151490 (cRouteSearch).
+// Источник — псевдокод theocracy.real (stages/4-balance/out/readable/theocracy.real/cProvince.c, _other/08150000-0815ffff.c)
+// и машинный код там, где Ghidra не разобрала таблицу переходов (одиночки: jmp *0x8389274 — случай 0 по адресу 0x81cbaf7
+// проверен objdump: тот же код, что у лидеров отрядов). Пометки: ✅ эталон, 📖 код, ❓ предположение.
+//
+// Что делает оригинал (📖), по племенам 0…10, у каждого — 6 проходов k = 0…5 по кастам:
+//   k=0 рабы (0x19); k=1 касты 0, 21…24; k=2 — 1, 6, 10, 26, 33, 34, 35; k=3 — 31, 32, 40; k=4 — 8, 14, 15, 19, 20;
+//   k=5 — все прочие. Начальная клетка прохода — «особая клетка» карты (тайл 0x2aa, иначе 0x299; ищется в vslot1),
+//   у k=1…4 — сдвинутая по направлению 7, 1, 3, 5 (шаг по клетке людей, не меньше 3 шагов — до свободной клетки).
+//   Человек прохода без места (x = y = 0xffff), если причина ≠ 2 («из постройки») и клетка есть: место := клетка,
+//   подклетка (cMan+0xf8, младшие 4 бита) по таблице 0x865a360, причина := 3, +0x100 := 0. Затем FUN_081cd500 — каждому
+//   человеку прохода: если клетка занята человеком или туда нельзя встать — ближайшая свободная (поиск по клеткам людей,
+//   стоимость 1 у диагоналей 7, 5, 3, 1 и 2 у прямых 6, 4, 2, 0, до 45); Man_PlaceOnMap — человек занимает клетку.
+//
+// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):
+//   - матрица людей (cManDiamond, байт типа + номер человека) не разобрана: кто пишет её байт типа, не найдено (создаётся
+//     с типом 2 — FUN_081495c0). Порт берёт тип клетки людей = байт [0] клетки карты под ней (тип земли, 0xb под
+//     анимацией карты, флаги 0x40 постройка, 0x80 край мира). ✅ s3-built: двух рабов без места оригинал ставит на
+//     (110, 209) и (110, 211) — их место в кадре эталона province-s3-built и в сохранении s6-year (стоят там через год);
+//     порт с этой моделью даёт ровно это: особая клетка (112, 210) и всё кольцо 1 вокруг — под статуей (тип 0xb) →
+//     начало поиска сдвигается на кольцо 2 (110, 210) (FUN_081508e0) → первые свободные соседи — 7 (СЗ) и 5 (ЮЗ);
+//   - люди С местом считаются уже стоящими (занимают клетки до расстановки) и не двигаются; у оригинала они встают по
+//     очереди тем же FUN_081cd500 и при занятой клетке тоже ищут свободную;
+//   - причина 2 («из постройки», FUN_081ce810 — выход у постройки), выселение из построек (+0xe9) и вторые проходы
+//     (работники, Building_CanTakeWorker, FUN_081cdb20 — члены отрядов) не сделаны;
+//   - проходы k = 1…5 у одиночек — по коду лидеров (таблица переходов проверена только для k = 0).
+
+import type { Man, SaveData } from './save/index.ts';
+import { menOf } from './query.ts';
+
+/** Клетки карты провинции, нужные правилам (статические данные карты — шов SimContext.terrain). */
+export interface ProvinceTerrain {
+  /** Сетка движка: W клеток в чётной строке (W + 1 в нечётной), H строк (cMap::SetupMap). */
+  w: number; h: number;
+  /** Байт [0] клетки (тип + флаги: 0x40 постройка FUN_081b2c30, 0x80 край мира FUN_08077f70, 0xb анимация карты). */
+  flags: Uint8Array;
+  /** Номер тайла (u16 [2] & 0xfff). */
+  tiles: Uint16Array;
+}
+
+const VOID = 0xffff; // число: x = y = 0xffff — места нет (cMan +0xeb/+0xed, short −1)
+const SLAVE = 0x19; // число: каста раба (CASTES)
+const REASON_FROM_BUILDING = 2, REASON_PLACED = 3; // число: cMan +0xfc — 2 «из постройки», 3 «стоит»
+const TILE_SPECIAL = 0x2aa, TILE_SPECIAL_ALT = 0x299; // число: тайлы особой клетки (cProvince::vslot1)
+const MAN_X = 3, MAN_ROWS = 6, MAN_ROW_PAIR = 2; // число: клетка карты = 3 клетки людей по x, 2 строки карты = 6 строк людей
+const WALK_MIN = 3; // число: FUN_081ca040 — local_3f5 = 3 (шагов до проверки свободы)
+const SEARCH_MAX = 0x2d; // число: FUN_08151160 — предел стоимости поиска (param_1[2] < 0x2d)
+const DOING_DIE = 2, DOING_GHOST = 10; // число: cMan +0x11c — 2 умирает, 10 призрак (FUN_081cd500: живой — не они)
+const F8_LOW = 0xf0; // число: cMan +0xf8 — младшие 4 бита — подклетка
+const SUB_SHIFT = 2; // число: подклетка = (b << 2) | a (FUN_081ca040)
+
+/** Направления по клетке людей (DAT_085c1060, ставит _other/08140000 FUN_0814…: строка чётная / нечётная): dx, dy. */
+const DIRS: readonly (readonly [number, number])[][] = [ // число: таблица DAT_085c1060 (16 × {dx, dy})
+  [[0, -2], [1, -1], [1, 0], [1, 1], [0, 2], [0, 1], [-1, 0], [0, -1]], // число: чётная строка
+  [[0, -2], [0, -1], [1, 0], [0, 1], [0, 2], [-1, 1], [-1, 0], [-1, -1]], // число: нечётная строка
+];
+/** Клетка людей → клетка карты: (x/3 + dx, (y/6)·2 + dy), запись [x % 3 + (y % 6)·4] (DAT_0865a420, cProvince.c). */
+const MAN_TO_CELL: readonly (readonly [number, number])[] = [ // число: таблица DAT_0865a420
+  [0, 0], [0, 0], [0, 0], [0, 0], [0, 1], [0, 0], [0, 0], [0, 0], [0, 1], [0, 0], [1, 1], [0, 0], // число: DAT_0865a420
+  [0, 1], [0, 1], [1, 1], [0, 0], [0, 1], [0, 2], [1, 1], [0, 0], [0, 1], [0, 2], [0, 2], [0, 0], // число: DAT_0865a420
+];
+/** Подклетка (a, b) по [x % 3 + (y % 6)·4] (DAT_0865a360, статическая инициализация cProvince.c). */
+const SUBCELL: readonly (readonly [number, number])[] = [ // число: таблица DAT_0865a360
+  [0, 2], [1, 1], [2, 0], [0, 0], [0, 0], [1, 2], [2, 1], [0, 0], [1, 0], [2, 2], [0, 1], [0, 0], // число: DAT_0865a360
+  [1, 1], [2, 0], [0, 2], [0, 0], [2, 1], [0, 0], [1, 2], [0, 0], [2, 2], [0, 1], [1, 0], [0, 0], // число: DAT_0865a360
+];
+const ROW4 = 4; // число: шаг строки таблиц DAT_0865a420/0x865a360 (x % 3 + (y % 6)·4)
+/** «Можно встать» по байту [0] клетки (DAT_084c9320, .data): 1 у типов 1, 2, 3, 6…10, иначе 0 (флаги 0x40/0x80 — 0). */
+const STANDABLE = new Set([1, 2, 3, 6, 7, 8, 9, 10]); // число: ненулевые записи DAT_084c9320 (tables.gen.ts этапа 6)
+const BUILDING_FLAG = 0x40, EDGE_FLAG = 0x80; // число: байт [0] клетки — 0x40 постройка (FUN_081b2c30), 0x80 край мира
+const RING_DIRS = [1, 3, 5, 7]; // число: FUN_081508e0 — стороны кольца
+const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓
+
+/** Проходы k = 1…5: направление шага от особой клетки (k = 0 и 5 — без шага). */
+const PASS_DIR = [-1, 7, 1, 3, 5, -1]; // число: FUN_081ca040 switch(k): 1 → 7, 2 → 1, 3 → 3, 4 → 5
+/** Касты прохода k (FUN_081ca040, switch по касте +0xb3). */
+function inPass(k: number, c: number): boolean {
+  switch (k) {
+    case 0: return c === SLAVE;
+    case 1: return c === 0 || (c > 20 && c < 25); // число: касты 21…24
+    case 2: return [1, 6, 10, 26, 33, 34, 35].includes(c); // число: касты прохода 2
+    case 3: return (c > 30 && c < 33) || c === 40; // число: касты 31, 32, 40
+    case 4: return [8, 14, 15, 19, 20].includes(c); // число: касты прохода 4
+    default: return ![0, 1, 2, 3, 4].some(k => inPass(k, c)); // число: проходы 0…4 — остальные касты в проходе 5
+  }
+}
+
+export interface PlaceResult { placed: number; moved: number; notFound: number; special: { x: number; y: number } | null }
+
+/** Особая клетка (в клетках людей): последняя с тайлом 0x2aa, иначе первая с 0x299 (cProvince::vslot1) 📖. */
+export function specialCell(t: ProvinceTerrain): { x: number; y: number } | null {
+  let sp: { x: number; y: number } | null = null;
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w + (y & 1); x++) {
+    const tile = t.tiles[t.w * y + x + (y >> 1)];
+    const at = { x: x * MAN_X + (~y & 1), y: y * MAN_X };
+    if (tile === TILE_SPECIAL) sp = at;
+    else if (!sp && tile === TILE_SPECIAL_ALT) sp = at;
+  }
+  return sp;
+}
+
+/**
+ * FUN_081ca040 для провинции `province`: расставить людей без места (см. шапку). Меняет `save` на месте.
+ */
+export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrain): PlaceResult {
+  const p = save.game.realm.provinces.items[province];
+  const W3 = t.w * MAN_X, H3 = t.h * MAN_X; // FUN_081495c0(матрица, (W·3, H·3))
+  const res: PlaceResult = { placed: 0, moved: 0, notFound: 0, special: specialCell(t) };
+  const inDiamond = (x: number, y: number) => x >= 0 && x < W3 && y >= 0 && y < H3; // FUN_0814b3e0
+  const key = (x: number, y: number) => y * (W3 + 1) + x;
+  const occupied = new Set<number>();
+  const mapByte = (x: number, y: number): number | null => { // клетка карты под клеткой людей (null — вне карты)
+    const d = MAN_TO_CELL[(x % MAN_X) + (y % MAN_ROWS) * ROW4];
+    const cx = Math.trunc(x / MAN_X) + d[0], cy = Math.trunc(y / MAN_ROWS) * MAN_ROW_PAIR + d[1];
+    if (cx < 0 || cx >= t.w || cy < 0 || cy >= t.h) return null;
+    return t.flags[t.w * cy + cx + (cy >> 1)];
+  };
+  const mapCellOf = (x: number, y: number) => {
+    const d = MAN_TO_CELL[(x % MAN_X) + (y % MAN_ROWS) * ROW4];
+    return `${Math.trunc(x / MAN_X) + d[0]},${Math.trunc(y / MAN_ROWS) * MAN_ROW_PAIR + d[1]}`;
+  };
+  // тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней
+  const diamondByte = (x: number, y: number): number | null => mapByte(x, y);
+  const standable = (x: number, y: number) => { const b = diamondByte(x, y); return b !== null && STANDABLE.has(b); };
+  const free = (x: number, y: number) => !occupied.has(key(x, y)) && standable(x, y);
+  const step = (x: number, y: number, dir: number) => { const d = DIRS[y & 1][dir]; return { x: x + d[0], y: y + d[1] }; };
+  const alive = (m: Man) => m.cur[0] > 0 && m.doing !== DOING_DIE && m.doing !== DOING_GHOST;
+  const setSub = (m: Man, x: number, y: number) => {
+    const s = SUBCELL[(x % MAN_X) + (y % MAN_ROWS) * ROW4];
+    m.unkF8 = (m.unkF8 & F8_LOW) | ((s[1] << SUB_SHIFT) | s[0]);
+  };
+
+  // люди с местом стоят до расстановки (❓ упрощение: у оригинала встают по очереди)
+  for (const l of p.men) for (const m of menOf(l)) if (m.x !== VOID && alive(m) && inDiamond(m.x, m.y)) occupied.add(key(m.x, m.y));
+
+  /** FUN_08151160(поиск, клетка, нужно 1, режим 1, через постройки 1, 0): первая найденная свободная клетка. */
+  /** FUN_081508e0: начало поиска — сама клетка, если на неё можно встать (или постройка 0x40 без 0x80); иначе первая такая
+   *  на кольцах радиуса r = 1, 2, …: от (x − r, y) по 2r шагов в направлениях 1, 3, 5, 7 (проверка — до шага). */
+  const startOf = (sx: number, sy: number): { x: number; y: number } | null => {
+    const ok = (x: number, y: number) => {
+      if (!inDiamond(x, y)) return false;
+      const b = diamondByte(x, y);
+      return b !== null && (STANDABLE.has(b) || ((b & BUILDING_FLAG) !== 0 && (b & EDGE_FLAG) === 0));
+    };
+    if (ok(sx, sy)) return { x: sx, y: sy };
+    for (let r = 1; r < RING_MAX; r++) {
+      let x = sx - r, y = sy;
+      for (const dir of RING_DIRS) for (let i = 0; i < 2 * r; i++) { // число: 2r шагов на сторону кольца (FUN_081508e0)
+        if (ok(x, y)) return { x, y };
+        ({ x, y } = step(x, y, dir));
+      }
+    }
+    return null;
+  };
+
+  const search = (x0: number, y0: number): { x: number; y: number } | null => {
+    const st = startOf(x0, y0);
+    if (!st) return null; // у оригинала кольца не кончаются (в провинции такого не бывает) ❓
+    const sx = st.x, sy = st.y;
+    const dist = new Map<number, number>([[key(sx, sy), 0]]);
+    let open: { x: number; y: number }[] = [{ x: sx, y: sy }], plus1: typeof open = [], plus2: typeof open = [];
+    let d = 0;
+    while (d < SEARCH_MAX) {
+      let found: { x: number; y: number } | null = null;
+      while (open.length && !found) {
+        const c = open.pop()!; // список — стек: берётся последний (count − 1)
+        for (const [dirs, cost, into] of [[[7, 5, 3, 1], 1, plus1], [[6, 4, 2, 0], 2, plus2]] as const) { // число: FUN_08151160 — нечётные +1, чётные +2
+          for (const dir of dirs) { // FUN_08151490
+            const n = step(c.x, c.y, dir), k = key(n.x, n.y), nd = d + cost;
+            if (!inDiamond(n.x, n.y)) continue;
+            const was = dist.get(k);
+            if (was !== undefined && was <= nd) continue;
+            dist.set(k, nd);
+            const b = diamondByte(n.x, n.y);
+            const through = b !== null && (STANDABLE.has(b) || (b & BUILDING_FLAG) !== 0);
+            if (!through) { dist.set(k, -1); continue; }
+            (into as typeof open).push(n);
+            if (!found && free(n.x, n.y)) found = n;
+          }
+        }
+      }
+      if (found) return found;
+      if (!open.length && !plus1.length && !plus2.length) return null;
+      // FUN_082d2300: следующий уровень стоимости
+      open = plus1; plus1 = plus2; plus2 = [];
+      d++;
+    }
+    return null;
+  };
+
+  /** FUN_081cd500: поставить человека (для человека без места — FUN_081ce810, ❓ не сделано). */
+  const placeMan = (m: Man) => {
+    if (!alive(m)) return; // мёртвый: место поставлено, на карту не встаёт (Man_PlaceOnMap проверяет то же)
+    if (!inDiamond(m.x, m.y)) return; // оригинал: причина 1, место пусто — у людей с местом не бывает
+    if (!free(m.x, m.y)) {
+      const f = search(m.x, m.y);
+      if (!f) { res.notFound++; return; } // «cProvince::PlaceMan : Couldn't find place for man»
+      m.x = f.x; m.y = f.y;
+      setSub(m, f.x, f.y);
+      m.voidPosReason = REASON_PLACED;
+      m.unk100 = 0;
+      res.moved++;
+    }
+    occupied.add(key(m.x, m.y)); // Man_PlaceOnMap
+  };
+
+  for (let tribe = 0; tribe < p.men.length; tribe++) {
+    const list = p.men[tribe];
+    const order = [...list.groups.map(g => g.leader), ...list.singles]; // лидеры отрядов, затем одиночки
+    for (let k = 0; k < PASS_DIR.length; k++) {
+      let start = res.special;
+      if (start && PASS_DIR[k] >= 0) { // шаг от особой клетки
+        let cur = start, left = WALK_MIN;
+        for (;;) {
+          const n = step(cur.x, cur.y, PASS_DIR[k]);
+          if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓
+          const b = mapByte(n.x, n.y);
+          if (b === null) break;
+          if (!STANDABLE.has(b) && mapCellOf(n.x, n.y) !== mapCellOf(start.x, start.y)) break;
+          if (free(n.x, n.y) && left === 0) break;
+          if (left) left--;
+          cur = n;
+        }
+        start = cur;
+      }
+      for (const m of order) {
+        if (!inPass(k, m.casteField)) continue;
+        if (m.x === VOID && m.y === VOID && m.voidPosReason !== REASON_FROM_BUILDING && start) {
+          m.x = start.x; m.y = start.y;
+          setSub(m, start.x, start.y);
+          m.voidPosReason = REASON_PLACED;
+          m.unk100 = 0;
+          res.placed++;
+          placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)
+        }
+      }
+    }
+  }
+  return res;
+}
