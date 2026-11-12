@@ -39,7 +39,8 @@ export function offending(src: string): { line: number; text: string; hint: stri
 }
 
 describe('нет констант баланса в модулях симуляции', () => {
-  const sim = MODULES.filter(m => m.layer === 'sim');
+  // модули симуляции + модули этапа 6 (вид, ввод, приложение: числа там — раскладка экранов по коду оригинала)
+  const sim = MODULES.filter(m => m.layer === 'sim' || m.stage === '6-shell');
   const files = sim.flatMap(m => tsFiles(resolve(port, m.dir), port))
     .filter(f => !f.endsWith('.gen.ts') && !FORMAT_DIRS.some(d => f.startsWith(d)));
 
