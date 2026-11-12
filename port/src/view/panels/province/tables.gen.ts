@@ -127,6 +127,18 @@ export const MAN_BG: readonly (string | null)[] = [
   'data/icon/bg/7.raw', // 7
 ];
 
+/** Нажатый фон портрета по племени (cVOManPic::Paint 0x80d6450: DAT_085a9420 + min(племя, 7)·0x4c). */
+export const MAN_BG_DOWN: readonly (string | null)[] = [
+  'data/icon/bg/0b.raw', // 0
+  'data/icon/bg/1b.raw', // 1
+  'data/icon/bg/2b.raw', // 2
+  'data/icon/bg/3b.raw', // 3
+  'data/icon/bg/4b.raw', // 4
+  'data/icon/bg/5b.raw', // 5
+  'data/icon/bg/6b.raw', // 6
+  'data/icon/bg/7b.raw', // 7
+];
+
 /** Значок касты (люди в постройке cVOBldMIB::vslot1 0x80e1020, портрет cVOBldManPic::vslot1 0x80e0740: DAT_085a9ae0 + каста·0x4c). */
 export const CASTE_ICONS: readonly (string | null)[] = [
   'data/icon/pap4.raw', // 0

@@ -353,6 +353,7 @@ def ts_val(v):
 ARRAYS = [
     ('BLD_ICONS', 0x085aa940, 0x3a, 'Картинка постройки по типу (cVOBuildingInfo::vslot1 0x80c3a00: DAT_085aa940 + тип·0x4c), 0x3a типов.'),
     ('MAN_BG', 0x085a9680, 8, 'Фон портрета человека по племени (cVOManPicOb::Paint 0x80d6a60: DAT_085a9680 + min(племя, 7)·0x4c; нажатый — DAT_085a9420).'),
+    ('MAN_BG_DOWN', 0x085a9420, 8, 'Нажатый фон портрета по племени (cVOManPic::Paint 0x80d6450: DAT_085a9420 + min(племя, 7)·0x4c).'),
     ('CASTE_ICONS', 0x085a9ae0, 42, 'Значок касты (люди в постройке cVOBldMIB::vslot1 0x80e1020, портрет cVOBldManPic::vslot1 0x80e0740: DAT_085a9ae0 + каста·0x4c).'),
     ('CASTE_ICON_BG', 0x085a99e0, 3, 'Фон портрета cVOBldManPic::vslot1 0x80e0740: DAT_085a99e0 + (каста % 3)·0x4c.'),
     ('WORKER_ICONS', 0x085a72a0, 8, 'Значок касты работников (cVOBuildingInfo::vslot1: DAT_085a72a0 + i·0x4c; i по касте 0x13→0, 0x14→1, 0xf→2, 0xe→3, 8→4, 0x1a→5, 1→6, 6→7).'),
