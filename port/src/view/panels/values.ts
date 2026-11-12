@@ -30,6 +30,13 @@ export interface PanelValueMap {
    *  поэтому место на ресурс: 'info.monthly.<ресурс>' добавляет этап 7. */
   'info.health.villagers': true;
   'info.health.army': true;
+  /** Province Info, таблица работ cVOStatisticPanel: «Monthly» строки работы j (Province_RatePerPeriod — выработка за
+   *  месяц ресурса работы, FUN_08085480) — этап 7. Строки 0…6 (ресурсы 0…6); у стройки (7) и безработных (8) столбца нет. */
+  'info.monthly.0': true; 'info.monthly.1': true; 'info.monthly.2': true; 'info.monthly.3': true;
+  'info.monthly.4': true; 'info.monthly.5': true; 'info.monthly.6': true;
+  /** Province Info, окно еды cVOFoodWindow3: сытость за месяц на едока (FoodWindow_RecalcBalance 0x808a560: выработка
+   *  кукурузы/мяса · CORNSTRENGTH/MEATSTRENGTH против потребности) — люди, ламы, ягуары; 1.0 — хватает. Этап 7. */
+  'info.food.people': true; 'info.food.lama': true; 'info.food.jaguar': true;
 }
 
 export type PanelValueName = keyof PanelValueMap & string;
@@ -42,4 +49,6 @@ export const STUB_VALUES: PanelValues = {};
 /** Все объявленные места (для документа и теста «у каждого места есть элемент или запись в assumptions.md»). */
 export const VALUE_NAMES: readonly PanelValueName[] = [
   'bld.monthlyProduction', 'bld.inStores', 'bld.buildPercent', 'bld.finishIn', 'bld.need', 'bld.daysLeft', 'province.jewels', 'info.birthsPerYear', 'info.health.villagers', 'info.health.army',
+  'info.monthly.0', 'info.monthly.1', 'info.monthly.2', 'info.monthly.3', 'info.monthly.4', 'info.monthly.5', 'info.monthly.6',
+  'info.food.people', 'info.food.lama', 'info.food.jaguar',
 ];
