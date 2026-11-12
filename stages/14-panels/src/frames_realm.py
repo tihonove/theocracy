@@ -332,6 +332,26 @@ SETS['drag-new'] = drag_cursors('new')
 SETS['drag-s3-built'] = drag_cursors('s3-built')
 SETS['menu-exit'] = menu_exit
 
+# ---------------------------------------------------------------- торговля (Transportation Panel) — проба
+UNIT = (240, 112)            # отряд на карте Realm (кадры realm всех сохранений каталога: фигурка у 240,110)
+
+
+def trade_probe(state):
+    def f():
+        d = load_slot1(state)
+        P = park(REALM_PARK)
+        return dict(scenarios=['menu'], saves=d, state=f'oracle/{state}@X', lines=[
+            *LOAD, f'move {UNIT[0]} {UNIT[1]}', *settle('unit-hover', 1.0),
+            f'click {UNIT[0]} {UNIT[1]}', 'sleep 0.5', P, *settle('unit-click1', 1.0),
+            f'click {UNIT[0]} {UNIT[1]}', 'sleep 0.5', P, *settle('unit-click2', 1.5),
+            'key Escape', 'sleep 0.5', P, *settle('unit-esc', 1.0),
+        ])
+    f.__doc__ = f'Проба торговли из oracle/{state}@X: отряд на карте Realm — наведение, клик, второй клик (Transportation Panel?).'
+    return f
+
+
+SETS['trade-s4-console'] = trade_probe('s4-console')
+
 # ---------------------------------------------------------------- прогон
 def oracle_run(rid, lines, scenarios=(), saves=None, tries=3, timeout=600):
     for t in range(tries):
