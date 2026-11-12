@@ -6,7 +6,7 @@ import {
   allBuildingsByType, buildingName, buildingsByType, casteName, peopleByCaste, provinceSummary, RESOURCE_NAMES, summary, timerLocked,
   type GameEvent, type GameState,
 } from '../core/index.ts';
-import { ShellLabRun, stateLabFrame, type ShellLabView, type StateLabView } from '../app/lab-views.ts';
+import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type ProvinceLabView, type ShellLabView, type StateLabView } from '../app/lab-views.ts';
 import { frameToRgba } from '../view/index.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
@@ -144,6 +144,30 @@ function stateFrameView(id: StateLabView, title: string): LabView {
   };
 }
 
+/** Вид-кадр провинции (этап 6, кусок В): адрес prov, v (0 ближний / 1 дальний), x, y (камера), panel, px, py (курсор) —
+ *  src/app/lab-views.ts provinceLabOpts. Кадр — provinceLabFrame (тот же код в node). */
+function provinceFrameView(id: ProvinceLabView, title: string): LabView {
+  return {
+    id, title,
+    render(el, s) {
+      let canvas = el.querySelector<HTMLCanvasElement>('canvas#frame');
+      if (!canvas) {
+        el.innerHTML = '<canvas id="frame" width="800" height="600" style="image-rendering:pixelated"></canvas><p id="frame-status"></p>';
+        canvas = el.querySelector<HTMLCanvasElement>('canvas#frame')!;
+      }
+      const c = canvas, st = el.querySelector('#frame-status')!;
+      const o = provinceLabOpts(new URLSearchParams(globalThis.location?.search ?? ''));
+      provinceLabFrame(s.files, id, s.state, o).then(f => {
+        const ctx = c.getContext('2d')!, img = ctx.createImageData(f.width, f.height);
+        frameToRgba(f, img.data);
+        ctx.putImageData(img, 0, 0);
+        st.textContent = `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`;
+        c.dataset.screen = id;
+      }).catch(e => { st.textContent = String(e instanceof Error ? e.message : e); st.className = 'err'; });
+    },
+  };
+}
+
 /** Реестр видов. Новый вид — строка здесь (модуль вида импортирует только ядро). */
 export const VIEWS: LabView[] = [
   tableView,
@@ -152,6 +176,8 @@ export const VIEWS: LabView[] = [
   stateFrameView('realm', 'Realm'),
   stateFrameView('save', 'экран сохранения'),
   stateFrameView('load', 'экран загрузки'),
+  provinceFrameView('province', 'провинция'),
+  provinceFrameView('panels', 'полосы провинции: дата, драгоценности, мана'),
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
