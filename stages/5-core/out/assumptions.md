@@ -168,6 +168,10 @@
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/app/lab-views.ts` — `* состояние (подпись — имя позиции из заголовка, у init.dat — мусор ✅), остальные пусты ❓ (вид лаборатории).`
+- `port/src/app/province-input.ts` — `//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).`
+- `port/src/app/province-input.ts` — `//   оригинал спрашивает (окно cVOProvExit) — в порте выход сразу ❓.`
+- `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
+- `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
 - `port/src/app/shell.ts` — `/** Правка имени позиции клавишей: символ по KEY_TABLE (latin1), Shift — заглавная; BackSpace — стереть. ❓ раскладка cVOEditRow::Raw2Char не разобрана. */`
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
@@ -233,7 +237,6 @@
 - `port/src/core/state.ts` — `/** Партия идёт или кончилась (флаг «игра идёт» *(realm+0x140c)+0x4f4 и исход миссий ❓). */`
 - `port/src/core/state.ts` — `*  где именно ставится запирание при старте — ❓), экран Realm. */`
 - `port/src/core/step.ts` — `//        combat.provinceFrame, magic.provinceFrame, ai.provinceFrame (❓ порядок внутри cProvince::Do — этапы 8, 9, 11).`
-- `port/src/view/province/buildings.ts` — `//     порт считает видимой ❓), режим cGD vslot 0x34 (ключ 0);`
 - `port/src/view/province/camera.ts` — `*  разобрано; здесь — по сетке клеток ❓ (assumptions.md). */`
 - `port/src/view/province/camera.ts` — `* (дальний вид эталона: y = 192 = 12·16 при расчётных 177 и 189). Размер мира — worldPx ❓.`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
@@ -253,7 +256,6 @@
 - `port/src/view/province/screen.ts` — `// племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0`
 - `port/src/view/province/screen.ts` — `const viewId = (p.enterView === VIEW_FAR ? VIEW_FAR : 0) as ViewId; // карта провинции (2) при входе не открывается ❓`
 - `port/src/view/province/terrain.ts` — `//   восстановлены: вода рисуется неподвижным тайлом (assumptions.md ❓, маска «вода» в тестах кадров).`
-- `port/src/view/province/terrain.ts` — `// порт считает всю провинцию видимой (assumptions.md ❓; в кадрах эталона своей провинции тёмных клеток нет ✅).`
 - `port/src/view/realm/map.ts` — `//     44 (✅ кадры), поэтому рисуем все (❓ какой из флагов включён — assumptions.md).`
 - `port/src/view/realm/realm.ts` — `/** Ползунок из мс на сутки: обратное к msPerDay = ⌊1000/шкала⌋ (ядро, time.ts) ❓ (assumptions.md). */`
 - `port/src/view/realm/realm.ts` — `/** Точка отряда Realm (+0x52/+0x56 объекта) — поля 10 и 11 записи cRealmUnit ❓ (по кадру s4-console ✅). */`
