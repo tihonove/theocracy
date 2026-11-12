@@ -71,6 +71,10 @@ test('панели провинции открываются и закрываю
   await page.mouse.up(); await page.waitForTimeout(200);
   expect((await shell(page)).prov!.selectedMen.length).toBeGreaterThan(1);
   expect((await panels(page)).side.child).toBe('men');
+  // один человек (cVOSelectedMan): щелчок по разведчику
+  await clickAt(page, 115, 182);
+  expect((await shell(page)).prov!.selectedMen.length).toBe(1);
+  expect((await panels(page)).side.child).toBe('men');
 
   // Province Info: i — открыть, Escape — закрыть (провинция остаётся); кнопка 5.raw — открыть, OK — закрыть
   await page.keyboard.press('i');

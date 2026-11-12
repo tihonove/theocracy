@@ -2,14 +2,15 @@
 // заглушках модулей (расчётные числа — пустые места). Кадр считается в node тем же кодом (tests/panels-lab.test.ts).
 //   panel-side  — боковая панель (пустая панель людей);   panel-build — сетка построек (page=1 — пирамиды);
 //   panel-bld   — выделенная постройка (bld=<Building.index>; нет — своя первая, храм — если есть);
-//   panel-men   — выделенные люди (men=<i,i,…>; нет — до 12 своих живых провинции);   panel-info — Province Info.
+//   panel-men   — выделенные люди (men=<i,i,…>; нет — до 12 своих живых провинции);   panel-info — Province Info;
+//   panel-man   — один человек cVOSelectedMan (men=<i>; нет — первый свой живой боец, иначе первый свой живой).
 // Адрес: как у вида провинции (prov, v, x, y, px, py) + bld, men, page.
 
 import { menOf, type GameState } from '../../core/index.ts';
 import type { FileSource, Frame } from '../../view/index.ts';
 import { createFrame } from '../../view/index.ts';
 import {
-  INFO_PANEL, infoFiles, paintPanel, paintSide, panelUiIdle, provincePanelFiles, STUB_VALUES, type PanelCtx, type SideChild,
+  INFO_PANEL, infoFiles, manClass, paintPanel, paintSide, panelUiIdle, provincePanelFiles, STUB_VALUES, type PanelCtx, type SideChild,
 } from '../../view/panels/index.ts';
 import { paintProvinceScreen, PROPHECY_TRIBE } from '../../view/province/index.ts';
 import { paintRealmPointer } from '../../view/realm/realm.ts';
@@ -17,9 +18,9 @@ import { AppSession } from '../session.ts';
 import { PROVINCE_PARK, provinceLabScreen, type ProvinceLabOpts } from '../lab-views.ts';
 import { PROPHECY_START_PROVINCE } from '../shell.ts';
 
-export type PanelLabView = 'panel-side' | 'panel-build' | 'panel-bld' | 'panel-men' | 'panel-info';
-export const PANEL_LAB_VIEWS: readonly PanelLabView[] = ['panel-side', 'panel-build', 'panel-bld', 'panel-men', 'panel-info'];
-const CHILD: Record<Exclude<PanelLabView, 'panel-info'>, SideChild> = { 'panel-side': 'men', 'panel-build': 'build', 'panel-bld': 'bld', 'panel-men': 'men' };
+export type PanelLabView = 'panel-side' | 'panel-build' | 'panel-bld' | 'panel-men' | 'panel-man' | 'panel-info';
+export const PANEL_LAB_VIEWS: readonly PanelLabView[] = ['panel-side', 'panel-build', 'panel-bld', 'panel-men', 'panel-man', 'panel-info'];
+const CHILD: Record<Exclude<PanelLabView, 'panel-info'>, SideChild> = { 'panel-side': 'men', 'panel-build': 'build', 'panel-bld': 'bld', 'panel-men': 'men', 'panel-man': 'men' };
 
 export interface PanelLabOpts extends ProvinceLabOpts { bld?: number; men?: number[]; page?: number }
 
@@ -43,6 +44,11 @@ export function panelLabCtx(app: AppSession, state: GameState, view: PanelLabVie
   }
   if (view === 'panel-men' && p) {
     ui.selectedMen = o.men ?? p.men.flatMap(menOf).filter(m => m.tribe === tribe && m.doing !== 10 && (m.cur[0] ?? 0) > 0).slice(0, MEN_DEFAULT).map(m => m.index); // число: 10 — призрак
+  }
+  if (view === 'panel-man' && p) {
+    const own = p.men.flatMap(menOf).filter(m => m.tribe === tribe && m.doing !== 10 && (m.cur[0] ?? 0) > 0); // число: 10 — призрак
+    const one = o.men?.[0] ?? (own.find(m => manClass(m).soldier) ?? own[0])?.index;
+    ui.selectedMen = one === undefined ? [] : [one];
   }
   return { state, province, tribe, res: app.res, values: STUB_VALUES, params: app.params, ui };
 }
