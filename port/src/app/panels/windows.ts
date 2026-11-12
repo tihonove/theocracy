@@ -10,7 +10,8 @@
 //     (300, 315); Emulate → cConfirmVO «эмуляция»; Cancel (Escape) — закрыть. Yes подтверждения — команда ядра
 //     provinceEscape / provinceEmulate (исполнит модуль боя) и закрыть оба окна; No — закрыть подтверждение.
 
-import type { GameState, Man, ManList, Province } from '../../core/index.ts';
+import type { GameState, Province } from '../../core/index.ts';
+import { listEmpty } from '../../view/panels/province/hostiles.ts';
 import type { Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { paintPanel, panelRegions, panelUiIdle, STUB_VALUES, type Panel, type PanelCtx } from '../../view/panels/index.ts';
@@ -80,31 +81,10 @@ export function windowsFired(w: WindowsState, fired: readonly string[], who: Pro
 }
 
 // ---------------------------------------------------------------- провинция: окно или выход сразу
-const MAX_TRIBES = 11; // число: 11 списков людей провинции (cProvince +0x40b98, шаг 0x30)
-const SKIP_TRIBE = 9; // число: племя 9 пропускается (FUN_081d7e40 — «t ≠ 9»)
 const MISSION_TRIBE = 6; // число: племя 6 — Emulate выключена (FUN_08147e70(province+0x40cb8) = список 6)
 
-const listEmpty = (l: ManList | undefined): boolean => !l || (l.groups.length === 0 && l.singles.length === 0);
-const enteringTribes = (p: Province): Set<number> => {
-  const out = new Set<number>();
-  for (const e of p.enterPositions) for (const m of [...e.men.groups.flatMap(g => [g.leader, ...g.members]), ...e.men.singles] as Man[]) out.add(m.tribe);
-  return out;
-};
-
-/**
- * hostilesPresent (cProvince vslot43 = FUN_081d7e40) 📖: есть люди игрока (список его племени или входящие отряды) и есть
- * люди другого племени t ≠ 9 (списки 0…10 или входящие). Части про миссии (провинция типа 0x2b с невыполненной миссией,
- * MissionList_AnyKeepsBattle) — у модуля миссий; списка миссий провинции (+0x40aa4) в сохранении ядра нет ❓ — не считаются.
- */
-export function hostilesPresent(p: Province, player: number): boolean {
-  const entering = enteringTribes(p);
-  if (listEmpty(p.men[player]) && !entering.has(player)) return false;
-  for (let t = 0; t < MAX_TRIBES; t++) {
-    if (t === player || t === SKIP_TRIBE) continue;
-    if (!listEmpty(p.men[t]) || entering.has(t)) return true;
-  }
-  return false;
-}
+/** hostilesPresent (FUN_081d7e40) — в виде панелей (нужна и панели постройки). */
+export { hostilesPresent } from '../../view/panels/province/hostiles.ts';
 
 /** Emulate выключена (cVOProvExit, Disable) 📖: Prophecy (scenarioId 0) и есть люди племени 6 (❓ смысл; миссии — ❓ см. выше). */
 export const emulateOff = (s: GameState, p: Province): boolean => s.save.game.scenarioId === 0 && !listEmpty(p.men[MISSION_TRIBE]);
