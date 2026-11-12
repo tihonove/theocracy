@@ -69,12 +69,12 @@ export function paintPointer(f: Frame, res: Resources, x: number, y: number, fra
   blit(f, fr, x + fr.x, y + fr.y, s.pal[0], 'key');
 }
 
-/** Экран игры до кусков Realm/провинции: чёрный фон и надпись (❓ заглушка, в оригинале — провинция). */
+/** Экран игры до кусков Realm/провинции: чёрный фон и надпись (заглушка, допущение stages/6-shell/out/assumptions.md; в оригинале — провинция). */
 export function paintGameStub(f: Frame, res: Resources, g: NonNullable<ShellView['game']>): void {
   fill(f, 0);
   const font = res.font(STUB_FONT);
   const where = g.province === null ? 'Realm' : `Province ${g.province}`;
-  putText(f, font, `${where}   ${g.date}`, 40, 40); // число: место надписи заглушки (❓, своё)
+  putText(f, font, `${where}   ${g.date}`, 40, 40); // число: место надписи заглушки (своё, assumptions.md этапа 6)
 }
 
 export function renderShell(f: Frame, res: Resources, lay: ShellLayouts, ui: ShellView): void {

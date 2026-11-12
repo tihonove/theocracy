@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-// Страница игры (game.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600.
+// Страница игры (play.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600.
 // Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, настенные часы → dt, кадр —
 // одним putImageData. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
 
@@ -9,7 +9,7 @@ import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/i
 import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
 import { AppSession } from './session.ts';
 
-const MAX_DT_US = 250000; // число: предел dt кадра (вкладка в фоне не должна давать скачок; своё ❓)
+const MAX_DT_US = 250000; // число: предел dt кадра (вкладка в фоне не должна давать скачок; своё — assumptions.md этапа 6)
 
 async function main(): Promise<void> {
   const files = await bootGameFiles(document.getElementById('boot')!);

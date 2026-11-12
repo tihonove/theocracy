@@ -10,7 +10,7 @@
 //   заставка: Ok → FUN_081fa470(realm, провинция №25) — сразу в провинцию; Back → флаг «игра идёт» = 0 → в меню;
 //     Pause/Replay — свиток (cVOMissionInfo::Notify 0x8211ca0).
 //   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер, Load, Help, Credits, Intro);
-//   Exit — тоже ничего (в оригинале окно «Are you sure…» и выход из программы; вкладку браузера скрипт не закрывает ❓,
+//   Exit — тоже ничего (в оригинале окно «Are you sure…» и выход из программы; вкладку браузера скрипт не закрывает — допущение,
 //   stages/6-shell/out/assumptions.md).
 
 import { buttonsFrame, buttonsIdle, buttonsInput, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
