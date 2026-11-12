@@ -1,3 +1,20 @@
 # Поля объектов: класс, смещение (0x…), размер (байт; пусто — по типу), тип (int/short/byte/…; «cX*» — указатель на объект cX; «int[10]» — массив), имя, источник, комментарий.
-# Поля базового класса действуют и в наследниках (иерархия — classes.tsv этапа 1). Заполняет кусок B.
+# Поля базового класса действуют и в наследниках (иерархия — classes.tsv этапа 1). Имя unk_<смещение> — смысл не понят (в метрике не считается «по имени»).
 class	offset	size	type	name	source	comment
+cGameInfo	0x0		cTribe*[11]	tribes	код 📖 0x817af70: new(0x84) cTribe по номеру 0..10	племена по номеру
+cGameInfo	0x2c		byte	isMultiplayer	❓ код: game/combat.md этапа 1 — «только в одиночной игре [+0x2c]==0»	
+cGameInfo	0x2d		byte	playerTribe	код 📖 0x817af70 (=0) и везде tribes[playerTribe] для игрока	номер племени игрока
+cGameInfo	0x2e		byte[11]	tribeOrder	код 📖 0x817af70: [i]=i	❓ смысл
+cGameInfo	0x3c		int	tutorial	строка «Initializing tutorial to %d» 0x817b1c0	
+cGameInfo	0x40		int[2]	tutorialData	строка «bad tutorial index» 0x817b1f0	объекты туториала
+cGameInfo	0x48		int	scenario	строка «cGameInfo::cGameInfo (Scenario invalid)» 0x817af70	iScenario*
+cGameInfo	0x4c		int	scenarioId	строка «ScenarioID[%d]» 0x817af70	0 — кампания (Prophecy)
+cGameInfo	0x50		byte	flag50	код 📖 0x817af70 (аргумент конструктора); 0x8159c40: если ≠0 — обнулить tribe+0x56 при загрузке	❓
+cTribe	0x0		byte	id	код 📖 0x8159fc0 (=номер); Fatal «cTribe::IsKnown : It's me!!!» 0x815a1b0	номер племени
+cTribe	0x8		int[11]	relation	Fatal «cTribe::IsAllied : These tribes ain't known by each other» 0x815a1e0	отношение к племени i: 0 неизвестно, 5 союз, 1/3 ❓
+cTribe	0x34		int[5]	mana	код 📖 0x815a100/0x815a140 (прибавить/списать, потолок параметра); magic.md этапа 1	мана по 5 сферам
+cTribe	0x48		cEmpireAI*	empireAI	код 📖 0x8159d80 (сохраняет cEmpireAI 0x80504a0), ai.md этапа 1	ИИ державы (0 у игрока)
+cTribe	0x4c		int	quality	код 📖 0x8159a60 (аргумент конструктора: &0x8645240+16·i); combat.md этапа 1 «племя%»	указатель на 4 процента качества армии ❓
+cTribe	0x50		byte	ownsQuality	код 📖 0x8159aa0 (если ≠0 — delete +0x4c)	
+cTribe	0x51		byte[5]	manaFlag	код 📖 0x8159c40 (сохраняется рядом с mana[i])	❓ смысл
+cTribe	0x56		int[11]	modification	Fatal «cTribe::Modification : wrong tribe» 0x8159e60	❓ время последнего изменения отношений с племенем i (= время Realm)

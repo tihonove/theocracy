@@ -22,7 +22,7 @@ from common import *
 OUTDIR = os.path.join(WORK, 'readable')
 MANIFEST = os.path.join(OUT, 'manifest-readable.sha256')
 # Целевые классы критерия 3: семейство = корень и все наследники; племя и держава — классы без RTTI, их имена задаёт кусок B.
-TARGET_ROOTS = ['cMan', 'cBuilding', 'cProvince', 'cSpell', 'cTribe', 'cEmpire']
+TARGET_ROOTS = ['cMan', 'cBuilding', 'cProvince', 'cSpell', 'cTribe', 'cEmpireAI']
 TYPE_SIZE = {'char': 1, 'byte': 1, 'undefined1': 1, 'bool': 1, 'uchar': 1, 'short': 2, 'ushort': 2, 'undefined2': 2,
              'int': 4, 'uint': 4, 'undefined4': 4, 'float': 4, 'long': 4, 'ulong': 4, 'code': 4,
              'double': 8, 'undefined8': 8, 'longlong': 8, 'ulonglong': 8, 'longdouble': 10, 'undefined': 1}
@@ -121,6 +121,38 @@ def top_level_split_offset(inner):
     return base.strip(), int(m.group(1), 0)
 
 
+def is_placeholder(name):
+    """Имя поля, которое не считается «по имени»: заглушка unk_<смещение> или обращение внутрь поля «имя@+k»."""
+    return name.startswith('unk_') or '@+' in name
+
+
+def line_at(s, i):
+    a = s.rfind('\n', 0, i) + 1
+    b = s.find('\n', i)
+    return s[a:b if b >= 0 else len(s)].strip()[:200]
+
+
+def split_terms(inner):
+    """Слагаемые верхнего уровня «a + b + c» (по « + »); при « - » на верхнем уровне → None."""
+    terms, d, cur = [], 0, 0
+    for j, c in enumerate(inner):
+        if c in '([':
+            d += 1
+        elif c in ')]':
+            d -= 1
+        elif d == 0 and inner[j - 1:j + 2] in (' + ', ' - '):
+            if c == '-':
+                return None
+            terms.append(inner[cur:j].strip())
+            cur = j + 1
+    terms.append(inner[cur:].strip())
+    return terms
+
+
+NUM = re.compile(r'^(0x[0-9a-f]+|\d+)$')
+STRIDE = re.compile(r'^(.*\S)\s*\*\s*(0x[0-9a-f]+|\d+)$', re.S)
+
+
 def index_base(e):
     """«G[expr]» целиком (скобка после G закрывается последним символом) → «G», иначе None."""
     m = re.match(r'(\w+)\[', e)
@@ -155,6 +187,9 @@ class Func:
         self.eclass = {}       # переписанное выражение → класс
         self.named = collections.Counter()   # семейство → именованных обращений
         self.this_src = ''
+        self.raw_list = []     # (класс, смещение, тип, строка) сырых обращений целевых семейств — для --dump-raw
+        self.unk = collections.Counter()   # переписанные в заглушку unk_… / имя@+k (в метрике — сырые)
+        self.unk_list = []
         fi = idx.get(('theocracy.real', addr), {}) if addr else {}
         row = tables.funcs.get(addr, {}) if addr else {}
         self.parse_decls()
@@ -231,6 +266,47 @@ class Func:
                     return f'{name}@+{k}', ''
         return None, None
 
+    def count_named(self, fam, name, cls, off, t, new):
+        """Переписанное обращение. Заглушка unk_… и обращение внутрь поля «имя@+k» переписываются, но в метрике идут
+        как сырые (не «по имени»)."""
+        if is_placeholder(name):
+            self.unk[fam] += 1
+            self.unk_list.append((cls, off, t, new))
+        else:
+            self.named[fam] += 1
+
+    def indexed(self, inner, tables):
+        """«E + K + i*N» (слагаемые в любом порядке, ровно одно — объект известного класса, одно — индекс) →
+        (E, K, класс, i, N); иначе None. Указатель с масштабом (int *) не берётся."""
+        terms = split_terms(inner)
+        if not terms or len(terms) < 2:
+            return None
+        k, base, rest = 0, None, []
+        for t in terms:
+            if NUM.match(t):
+                k += int(t, 0)
+                continue
+            c, sc = self.class_of(t, tables)
+            if c and sc == 1 and base is None:
+                base = (t, c)
+            else:
+                rest.append(t)
+        if not base or len(rest) != 1:
+            return None
+        m = STRIDE.match(rest[0])
+        idx, stride = (m.group(1).strip(), int(m.group(2), 0)) if m else (rest[0], 1)
+        return base[0], k, base[1], idx, stride
+
+    def index_field(self, tables, classes, cls, off, idx, stride):
+        """Поле-массив с началом в off и шагом stride → («имя[i]», тип элемента); иначе (None, None)."""
+        for c in classes.chain(cls):
+            for (fo, size, elem, t, name) in tables.fields.get(c, ()):
+                if fo <= off < fo + size and elem == stride and (off - fo) % elem == 0:
+                    k = (off - fo) // elem
+                    i = strip_outer(idx)
+                    return f'{name}[{i}{" + " + str(k) if k else ""}]', t[:t.index('[')]
+        return None, None
+
     def rewrite_pass(self, tables, classes, count_raw=None):
         """Один проход справа налево по *(T *)(…). count_raw — Counter семейство → сырые обращения (итоговый подсчёт)."""
         s = self.text
@@ -244,19 +320,29 @@ class Func:
             cl = match_paren(s, op)
             if cl < 0:
                 continue
-            sp = top_level_split_offset(s[op + 1:cl])
+            inner = s[op + 1:cl]
+            sp = top_level_split_offset(inner)
+            ix = None
             if not sp:
-                continue
-            base, off = sp
-            cls, sc = self.class_of(base, tables)
+                ix = self.indexed(inner, tables)      # E + K + i*N (в любом порядке) → E->массив[i]
+                if not ix:
+                    continue
+                base, off, cls, idx, stride = ix
+                sc = 1
+            else:
+                base, off = sp
+                cls, sc = self.class_of(base, tables)
             if not cls:
                 continue
             fam = classes.family(cls)
             boff = off * sc
             name, ftype = self.field(tables, classes, cls, boff)
+            if ix and name:
+                name, ftype = self.index_field(tables, classes, cls, boff, idx, stride)
             if not name:
                 if count_raw is not None and fam:
                     count_raw[fam] += 1
+                    self.raw_list.append((cls, boff, m.group('t') + ('[i]' if ix else ''), line_at(s, st)))
                 continue
             b = strip_outer(base)
             mm = CAST.match(b)
@@ -269,7 +355,7 @@ class Func:
             if ftype and ftype.endswith('*') and not ftype.endswith('[]'):
                 self.eclass[new] = ftype[:-1].strip()
             if fam:
-                self.named[fam] += 1
+                self.count_named(fam, name, cls, boff, m.group('t'), new)
             changed = True
         # V[N] для объявленных указателей
         def idx(m):
@@ -284,11 +370,12 @@ class Func:
             if not name:
                 if count_raw is not None and fam:
                     count_raw[fam] += 1
+                    self.raw_list.append((cls, off, self.vtypes.get(v, ('?', 0))[0] + '[]', line_at(m.string, m.start())))
                 return m.group(0)
-            if fam:
-                self.named[fam] += 1
-            changed = True
             new = f'{v}->{name}'
+            if fam:
+                self.count_named(fam, name, cls, off, '[]', new)
+            changed = True
             if ftype and ftype.endswith('*'):
                 self.eclass[new] = ftype[:-1].strip()
             return new
@@ -321,7 +408,8 @@ class Func:
                 break
         raw = collections.Counter()
         self.rewrite_pass(tables, classes, count_raw=raw)
-        self.raw = raw
+        self.raw = raw + self.unk
+        self.raw_list += self.unk_list
         if self.this_src and self.vclass.get('param_1'):
             self.text = re.sub(r'\bparam_1\b', 'this', self.text)
         return self.text
@@ -360,7 +448,7 @@ def process(tables, write, idx, scope):
         return dict(fam_named=collections.Counter(), fam_raw=collections.Counter(), funcs=0, unnamed=0,
                     FUN_tokens=0, DAT_tokens=0, param_DAT_tokens=0, this_typed=0)
     # P — функции из prophecy-functions.txt; Pp — плюс методы классов подсистем Prophecy (Scope)
-    stats = dict(files=0, funcs=0, violations=[], P=sc_stats(), Pp=sc_stats())
+    stats = dict(files=0, funcs=0, violations=[], raw_list=[], P=sc_stats(), Pp=sc_stats())
     params_all = set()   # проверка — по таблице параметров, не по globals.tsv
     for r in read_tsv(os.path.join(OUT, 'balance/params.tsv')):
         a = int(r['addr'], 16)
@@ -399,6 +487,8 @@ def process(tables, write, idx, scope):
                     S['DAT_tokens'] += len(toks)
                     S['param_DAT_tokens'] += sum(1 for t in toks if int(t, 16) in params_all)
                     S['this_typed'] += bool(F.this_src)
+                if sc:
+                    stats['raw_list'].extend((fa, sc) + x for x in F.raw_list)
                 if row and row.get('comment'):
                     bl = body.split('\n')
                     k = next((i for i, l in enumerate(bl) if HDR.match(l)), 0)
@@ -429,6 +519,8 @@ def process(tables, write, idx, scope):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--metrics', action='store_true', help='посчитать метрики «до/после» и записать out/readability.md')
+    ap.add_argument('--dump-raw', metavar='TSV', help='выписать сырые (неназванные) обращения к полям целевых классов: функция, охват, класс, смещение, тип')
+    ap.add_argument('--outdir', metavar='DIR', help='писать читаемый псевдокод в DIR (без манифеста; для опытов, чтобы не мешать общему каталогу)')
     ap.add_argument('--no-write', action='store_true', help='не писать файлы (только проверка и метрики)')
     a = ap.parse_args()
     stop = os.path.join(MAIN, 'sprints/STOP')
@@ -437,12 +529,22 @@ def main():
     idx = load_functions_index()
     scope = Scope(idx)
     tables = Tables()
+    global OUTDIR
+    if a.outdir:
+        OUTDIR = os.path.abspath(a.outdir)
     if not a.no_write:
         if os.path.isdir(OUTDIR):
             import shutil
             shutil.rmtree(OUTDIR)
     st, manifest = process(tables, not a.no_write, idx, scope)
-    if not a.no_write:
+    if a.dump_raw:
+        with open(a.dump_raw, 'w') as f:
+            f.write('func\tscope\tclass\toffset\ttype\tline\n')
+            for fa, sc, c, o, t, ln in st['raw_list']:
+                f.write(f'{fa}\t{sc}\t{c}\t{o:#x}\t{t}\t{ln}\n')
+    if not a.no_write and a.outdir:
+        print(f'записано {len(manifest)} файлов в {OUTDIR} (без манифеста)')
+    elif not a.no_write:
         with open(MANIFEST, 'w') as f:
             f.write('# readable: псевдокод theocracy.real с именами; пути относительно ' + OUTDIR.replace(os.path.expanduser('~'), '~') + '\n')
             for rel, h in manifest:
