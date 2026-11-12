@@ -1,98 +1,114 @@
-# Как запустить оболочку (этап 6, кусок А)
+# Как запустить оболочку (этап 6: экраны и ввод)
 
-Всё — из `port/` (установка, файлы игры — как в `stages/5-core/out/how-to-run.md`).
+Всё — из `port/`. Установка и файлы игры — как в [`stages/5-core/out/how-to-run.md`](../../5-core/out/how-to-run.md)
+(`npm ci`; каталог игры эталона находится сам, иначе `THEO_GAME_DIR`). Кадры эталона для тестов — общий
+`~/workspace/theocracy/work/6-shell/` (иначе `THEO_WORK`).
 
-## Страница игры
+## 1. Запустить
 ```sh
-PORT=5185 npm run dev        # http://localhost:5185/play.html
+PORT=5185 npm run dev        # 5180 занят окном play менеджера спринта
 ```
-Стартовый экран оригинала (кадр совпадает с эталоном попиксельно). Работает только **Prophecy**: клик → заставка
-(текст «Welcome to Central America…» едет вверх, кнопки Back / Ok / Pause / Replay; клавиши Escape / Enter / BackSpace /
-пробел). **Back** — в меню, **Ok** — в игру: пока заглушка «Province 25 1419/07/04» (Realm и провинция — следующие куски).
-Остальные пункты меню, включая Exit, нарисованы и не реагируют. Под canvas — строка «экран: …».
-Ссылка «лаборатория» ведёт на `/`.
+- **Игра:** <http://localhost:5185/play.html> — экран 800×600 (масштабируется под окно), под ним строка «экран: …».
+- **Лаборатория:** <http://localhost:5185/> — таблица «вид × состояние»; ссылка ведёт на кадр.
 
-**Кусок Б (Realm, сохранение, загрузка).** На заглушке экрана игры (после Ok) **Escape** — в Realm: карта с провинциями
-по владельцам, города, верхняя полоса (дата, казна, кувшины маны, Pause, ползунок шкалы времени). **Правый клик** по
-провинции — вход в неё (пока заглушка «Province N»), **Pause** (или BackSpace) — пуск/пауза времени, клик по ползунку —
-шкала, **диск** (Save, F5) — «Save Game»: 10 слотов → слот → окно имени (по умолчанию дата) → Ok; **Exit** (Escape) —
-в главное меню. В меню **Load** → «Load Game» → слот → Realm (на паузе). Сохранения живут в IndexedDB браузера
-(`theocracy-saves`, пути `save/saveNN.tsg`).
+## 2. Что делать на странице игры
+Стартовый экран оригинала (попиксельно как эталон). Работают только **Prophecy** и **Load**; остальные пункты, включая
+**Exit**, нарисованы и на клик не реагируют (Exit в браузере ничего не делает — `assumptions.md`).
 
-## Лаборатория
-- `/?view=menu&state=init` — вид «стартовый экран» (кадр 800×600 на canvas; курсор в 0,0, как кадр `menu` эталона).
-- `/?view=intro&state=init&t=30&dt=100000` — вид «заставка Prophecy»: клик по Prophecy, затем t тактов по dt мкс
-  (здесь 3 с — свиток сдвинулся на 45 пикселей). Шаг/пуск лаборатории двигают время заставки.
-Состояние каталога этим видам не нужно (экраны до загрузки партии), но столбцы есть у каждого состояния.
-- `/?view=realm&state=oracle/s4-console` — вид «Realm» по состоянию каталога (кадр совпадает с эталоном целиком;
-  курсор в 760,300, как на кадрах); `&mode=run` — время пущено (кнопка Pause отжата). Свои состояния:
-  `built/realm-owners` (владельцы переставлены), `built/realm-siege` (подсветка осады), `built/realm-mana-full`
-  (кувшины полны), `built/realm-rich` (казна 123456, ползунок на 100), `built/realm-unit` (отряд у своего города).
-- `/?view=save&state=oracle/s0-start` — «Save Game» (в слоте 1 — это состояние); `&mode=name` — окно имени.
-- `/?view=load&state=init` — «Load Game».
-
-## Провинция (кусок В)
-На странице игры: Prophecy → Ok — провинция 25 (ближний вид, как в оригинале); из Realm — правый клик по своей провинции
-(вид и камера — из сохранения); Escape — в Realm. Управление — раздел «Управление на /play.html» ниже.
-Лаборатория (любое состояние каталога):
-- `/?view=province&state=init` — экран провинции 25: земля, постройки, люди, полосы (дата, драгоценности, мана), курсор.
-- Адрес: `prov=<номер>` (по умолчанию 25), `v=0|1` (ближний/дальний; нет — как в сохранении), `x=…&y=…` (камера),
-  `panel=0|1` (боковая панель), `px=…&py=…` (курсор). Пример: `/?view=province&state=oracle/s1-orders@X` — дальний вид
-  с панелью, как открывает эталон; `/?view=province&state=oracle/s1-orders@X&v=0` — ближний.
-- Туман войны (кусок В2) — в любом виде провинции: тёмные клетки вне обзора своих людей и построек, мягкий край; лучше
-  всего виден в дальнем: `/?view=province&state=oracle/s3-built@X&v=1`.
-- `/?view=minimap&state=oracle/s3-built@X` — **карта провинции** (вид 2, «мини-карта»): пергамент, радар (земля, туман,
-  постройки и люди цветом племени), точки людей; то же — `/?view=province&…&v=2` или кнопка w3 / F3 на странице игры.
-- `/?view=panels&state=oracle/s6-year@X` — только полосы (дата, драгоценности, кувшины маны, кнопки).
-- Состояния куска В: `built/prov-empty`, `built/prov-construction`, `built/prov-crowd`, `built/prov-tribes`,
-  `built/prov-walk`, `built/prov-far`.
-
-## Управление на /play.html (кусок Г)
 | Где | Что нажать | Что будет (команда ядра — если меняет партию) |
 |---|---|---|
 | меню | Prophecy; Load | заставка; список сохранений |
-| заставка | Ok / Enter; Back / Escape; Pause / BackSpace; Replay / пробел | провинция 25 (`enterProvince 25`); меню; свиток стоит; с начала |
-| провинция | стрелки (держать) | прокрутка: x ±⌊S·32/100⌋, y ±⌊S/5⌋ пикс за кадр (S — скорость прокрутки из сохранения: 80 у эталона, 50 у новой партии) |
-| провинция | курсор к краю окна (можно увести за canvas) | прокрутка ±⌊S/2⌋ за кадр |
-| провинция | F1 / F2 / F3; кнопки w1 / w2 / w3 полосы | ближний вид (с центром в курсоре) / дальний / карта; w1 из дальнего — «выбор точки», затем клик по карте |
+| заставка | Ok / Enter; Back / Escape; Pause / BackSpace; Replay / пробел | провинция 25, как в оригинале (`enterProvince 25`); меню; свиток стоит; с начала |
+| провинция | стрелки (держать); курсор к краю окна (можно увести за canvas) | прокрутка: x ±⌊S·32/100⌋, y ±⌊S/5⌋ пикс. за кадр; у края ±⌊S/2⌋ (S — скорость прокрутки сохранения: 80 у эталона, 50 у новой партии) |
+| провинция | F1 / F2 / F3; кнопки w1 / w2 / w3 полосы | ближний вид (с центром в курсоре) / дальний / карта провинции; w1 из дальнего — «выбор точки», затем клик по карте |
 | провинция | левый клик по своему человеку / постройке / пустому месту; Shift+клик | выделить его / её / снять; переключить человека |
-| провинция | протянуть рамку вправо-вниз (≥ 10×10, в дальнем ≥ 4×4); с Shift — добавить | выделить своих в рамке |
+| провинция | протянуть рамку вправо-вниз (≥ 10×10, в дальнем ≥ 4×4); с Shift — добавить | выделить своих в рамке (кольцо под ними) |
 | провинция | Escape или кнопка выхода (5.raw) | Realm (`leaveProvince`) |
 | Realm | правый клик по провинции | вход (`enterProvince`) |
-| Realm | Pause / BackSpace | пуск / пауза (`resume` / `pause`) |
-| Realm | клик по ползунку, перетащить бегунок | шкала времени (`timeScale` при каждой смене значения) |
-| Realm | b / n / m | скорость 1 / 50 / 100 и пуск (`speedKey`) |
-| Realm | диск (F5) → слот → имя (набрать, BackSpace) → Ok; Exit (Escape) | сохранение в слот (IndexedDB); главное меню |
+| Realm | Pause / BackSpace | пуск / пауза (`resume` / `pause`) — дата идёт |
+| Realm | клик по ползунку, перетащить бегунок; b / n / m | шкала времени (`timeScale`); скорость 1 / 50 / 100 и пуск (`speedKey`) |
+| Realm | диск (F5) → слот → имя (набрать, BackSpace) → Ok | сохранение в слот (IndexedDB `theocracy-saves`, `save/saveNN.tsg`) |
+| Realm | Exit (Escape) | главное меню (партия выброшена) |
+| меню Load | слот | Realm загруженной партии (на паузе) |
 
-Камера, вид и выделение — состояние оболочки, партию не меняют; всё, что меняет партию, — команда ядра (тест
-`tests/input-province.test.ts`, «вид не меняет состояние сам»). Для отладки в консоли страницы: `__theo.shell()`,
-`__theo.save()` (base64 байтов saveGame партии), `__theo.slot(i)`.
+Камера, вид и выделение — состояние оболочки, партию не меняют; всё, что меняет партию, — команда ядра. Правила ещё не
+считаются (заглушки модулей): время идёт, но люди не работают. Отладка в консоли страницы: `__theo.shell()`,
+`__theo.save()` (base64 байтов партии), `__theo.slot(i)`.
 
-## Проверки
+## 3. Лаборатория: адреса видов этапа 6
+Любой вид × любое состояние каталога (стартовое `init`, сохранения эталона `oracle/<имя>@X|Y|W`, собранные кодом
+`built/<имя>`); всё на заглушках модулей симуляции. Проверено тестами: каждое сочетание в node
+(`tests/shell-lab-matrix.test.ts`), адреса ниже — в браузере (`tests/e2e/shell-lab.spec.ts`).
+
+| Вид | Пример адреса | Что видно |
+|---|---|---|
+| стартовый экран | `/?view=menu&state=init` | меню, курсор в 0,0 (= кадр `menu` эталона) |
+| заставка Prophecy | `/?view=intro&state=init&t=30&dt=100000` | клик Prophecy, затем t тактов по dt мкс (3 с — свиток сдвинулся на 45 пикс.); шаг/пуск лаборатории двигают свиток |
+| Realm | `/?view=realm&state=oracle/s4-console@X`; `&mode=run` — время пущено | карта по владельцам, города, отряд, верхняя полоса (дата, казна, кувшины маны, Pause, ползунок) |
+| экран сохранения | `/?view=save&state=oracle/s0-start@X`; `&mode=name` — окно имени | «Save Game»: 10 слотов, в слоте 1 — это состояние |
+| экран загрузки | `/?view=load&state=init` | «Load Game» |
+| провинция | `/?view=province&state=init` | провинция 25: земля, постройки, люди, туман, полосы, курсор |
+| провинция, параметры | `&v=0` ближний / `&v=1` дальний / `&v=2` карта; `&prov=N`; `&x=…&y=…` камера; `&panel=0|1`; `&px=…&py=…` курсор | пример: `/?view=province&state=oracle/s1-orders@X` — дальний вид с панелью (как открывает эталон); `/?view=province&state=oracle/s3-built@X&v=1` — туман виден лучше всего |
+| карта провинции («мини-карта») | `/?view=minimap&state=oracle/s3-built@X` | пергамент, радар (земля, туман, постройки и люди цветом племени) |
+| панели ресурсов и даты | `/?view=panels&state=oracle/s6-year@X` | только полосы: дата, драгоценности, кувшины маны, кнопки, нижняя полоса |
+
+Свои состояния этапа (собраны кодом, описание с полями — в лаборатории и `port/states/built/index.ts`):
+`built/realm-owners` (владельцы переставлены), `built/realm-siege` (подсветка осады), `built/realm-mana-full` (кувшины
+полны), `built/realm-rich` (казна 123456, ползунок на 100), `built/realm-unit` (отряд у своего города) — смотреть в виде
+`realm`; `built/prov-empty`, `built/prov-construction`, `built/prov-crowd`, `built/prov-tribes`, `built/prov-walk`,
+`built/prov-far` — в виде `province` (и `minimap`).
+
+## 4. Что не сделано
+- Боковые панели провинции (постройки, люди, Province Info), панели Realm (Info, Storage, Diplomacy, Settings), окно
+  выхода, строка ввода имени `cVOEditRow` (рамка, курсор) — предложенный этап «панели оболочки» (`sprints/sprint-3.md`).
+- Анимации (вода, постройки, птицы и ящерицы, шаг людей), бегущие подсказки нижней полосы.
+- Старт кампании для новой партии (`playerTribe` 7 → 0 и др.): сохранение новой партии порта эталон грузит, но падает при
+  входе в провинцию; люди без места при входе не расставляются (`FUN_081ca040`) — швы ядра/экономики.
+- Правая кнопка в провинции (приказы), цифры (группы), прочие клавиши провинции. Звук, ролики. Подробно — `assumptions.md`.
+
+## 5. Проверки
 ```sh
-npm run check                                 # в т. ч. tests/view-*.test.ts, input, app-shell (кадры против эталона)
-E2E_PORT=5195 npm run e2e                     # в т. ч. tests/e2e/game.spec.ts, flow.spec.ts (сквозной путь: … → Save → Load — то же состояние)
+npm run check                  # типы, границы, юнит, сценарии по записям (без эталона), покрытие ≥ 90 % строк
+E2E_PORT=5195 npm run e2e      # браузер: три сервера на 5195…5197 (дев, сборка «с сервера», «принеси свои»)
+npm run check:full             # то же + живой эталон (tests/full/, ~5 мин; блокировку этапа 0 берут скрипты)
 ```
-Кадры эталона для тестов — `~/workspace/theocracy/work/6-shell/frames/` (манифест `out/manifest-frames.sha256`).
-Пересоздать (живой эталон, блокировку этапа 0 берёт сам, ~1 мин):
-```sh
-python3 -I stages/6-shell/src/frames.py shoot          # все наборы (menu, intro, realm-*, province-*); манифест пишется сам
-python3 -I stages/6-shell/src/province_tables.py       # таблицы построек и людей из кода оригинала → port/src/view/province/tables.gen.ts
-python3 -I stages/6-shell/src/frames.py list           # какие наборы есть
-cd port && THEO_FULL=1 npx vitest run tests/full/oracle-port-saves.test.ts   # .tsg порта в эталоне (~4 мин), см. scenarios.md
-python3 -I stages/6-shell/src/port_saves.py selbit     # бит выделения cMan +0xf8 в .tsg эталона (~1 мин)
-python3 -I stages/6-shell/src/frames.py shoot load-empty realm-s0-start realm-s2-days realm-s4-console realm-s6-year realm-s7-days  # кусок Б (~2 мин)
-```
-Нет кадра — тест падает с путём и этой командой.
+Этап 6 в них: кадры против эталона — `tests/view-*.test.ts`, `realm-view`, `saveload-view`, `province-view`,
+`province-radar`, `province-panel`; ввод — `input*.test.ts`, `app-shell`, `app-flow`; лаборатория — `shell-lab-matrix`,
+`lab-frame-views`, `realm-lab`; документы — `layout-doc` (таблица `layout.md`), `assumptions` (перечень ❓),
+`shell-manifests` (манифесты); e2e — `game`, `realm`, `province`, `flow`, `shell-lab`. Сводка «критерий → тест» —
+[README.md](README.md).
 
-## Код
+**Покрытие.** Порог 90 % строк — на каждом модуле этапа (`src/view`, `src/input`, `src/app`) и на каждом подкаталоге
+`src/view/*` (`province`, `realm`, `saveload`, `node`) — `port/vitest.config.ts`. Полностью покрытые файлы отчёт не
+печатает. Исключён из покрытия один файл этапа — `src/app/main.ts`: страница игры (DOM, canvas, requestAnimationFrame,
+IndexedDB) — в node не исполнима; её проходит Playwright (`tests/e2e/game.spec.ts`, `realm.spec.ts`, `flow.spec.ts`).
+Вся логика страницы — в `src/app/session.ts` / `shell.ts` (покрыты в node).
+
+**Сторож чисел баланса** (`tests/balance-constants.test.ts`) смотрит и модули этапа 6 (`view` с подкаталогами, `input`,
+`app`): число в коде без пометки «число: причина» роняет тест (проверено: подложенное `200` в `menu.ts`, `fog.ts`,
+`keys.ts`, `shell.ts` — 4 ошибки с подсказкой «то же значение у CORNSTRENGTH…»). Числа баланса вид берёт только из
+параметров (`MANA_GRADIENT`, `VRADIUS_PERCENT_IN_FOREST`, `INFO_SCROLL_PIXEL_PER_SEC` — `selap.txt`).
+
+## 6. Пересоздать записи эталона
+Живой эталон, только через блокировку этапа 0 (скрипты берут её сами, один прогон за раз):
+```sh
+python3 -I stages/6-shell/src/frames.py list            # наборы кадров (menu, intro, realm-*, load-empty, province-*)
+python3 -I stages/6-shell/src/frames.py shoot [набор…]  # снять (по умолчанию все); манифест out/manifest-frames.sha256 пишется сам
+python3 -I stages/6-shell/src/frames.py manifest        # пересчитать манифест кадров
+cd port && THEO_FULL=1 npx vitest run tests/full/oracle-port-saves.test.ts   # .tsg порта в эталоне (~4 мин), пишет work/6-shell/port-saves
+python3 -I stages/6-shell/src/port_saves.py selbit      # бит выделения в .tsg эталона (~1 мин)
+python3 -I stages/6-shell/src/port_saves.py manifest    # out/manifest-port-saves.sha256
+python3 -I stages/6-shell/src/province_tables.py        # таблицы построек, людей, тумана из кода оригинала → port/src/view/province/tables.gen.ts
+```
+Нет кадра или sha256 не тот — тест падает с путём и командой пересоздания. Манифесты и файлы `work/` сверяет
+`tests/shell-manifests.test.ts`.
+
+## 7. Код
 - `port/src/view/` — кадр 565 и режимы вывода (`frame.ts`), текст (`text.ts`), ресурсы через шов файлов (`resources.ts`),
   кнопка-надпись (`button.ts`), меню (`menu.ts`), заставка (`intro.ts`), экран оболочки и курсор (`shell.ts`); PNG — `node/png.ts`.
-- `port/src/input/` — события, клавиши → eKeyCode, кнопки cVOAButton.
+- `port/src/view/realm/` — карта Realm (`map.ts`) и экран Realm (`realm.ts`); `port/src/view/saveload/` — «Load/Save Game».
 - `port/src/view/province/` — экран провинции: земля, постройки, люди (`terrain.ts`, `buildings.ts`, `people.ts`), туман
-  войны (`fog.ts`: FUN_080759b0, FUN_08074e40, FUN_081b6310), карта провинции (`radar.ts`: cRadarVO 0x8126580,
-  cRealRadarVO 0x8124e10), полосы (`panel.ts`), камера, попадание; таблицы из кода — `tables.gen.ts`.
-- `port/src/view/realm/` — карта Realm (`map.ts`: маска провинций FUN_081fb170, цвета племён, сборка cMapBitmap) и
-  экран Realm (`realm.ts`: верхняя полоса, кувшины, ползунок, отряды, рамка); `port/src/view/saveload/` — «Load/Save Game».
-- `port/src/app/` — автомат экранов (`shell.ts`), сессия без браузера (`session.ts`), страница (`main.ts`), виды
-  лаборатории (`lab-views.ts`).
+  (`fog.ts`), карта провинции (`radar.ts`), полосы (`panel.ts`), камера, попадание; таблицы из кода — `tables.gen.ts`.
+- `port/src/input/` — события, клавиши → eKeyCode, кнопки cVOAButton.
+- `port/src/app/` — автомат экранов (`shell.ts`), ввод провинции (`province-input.ts`), сессия без браузера
+  (`session.ts`), страница (`main.ts`), виды лаборатории (`lab-views.ts`).
