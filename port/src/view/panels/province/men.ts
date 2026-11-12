@@ -23,6 +23,7 @@ import { SIDE_RECT } from './side.ts';
 
 const FONT = 'data/fonts/small_black.mft';
 export const SUM_FRAME = 'data/panel/efker.raw';
+export const MEN_FILES: readonly string[] = [FONT, SUM_FRAME];
 export const GROUP_AT = { x: 0, y: 0x89 }; // число: cVOManPanel ctor — FUN_080cdb10(this + 0x42d4, {0, 0x89, 0xa0, 0x1c2})
 export const SUM_LINES = [
   { key: 'BLDTEXT_gHP', tx: 10, ty: 0xae, x: 6, y: 0xbb, rgb: [0x78, 0xdc, 0x2d] }, // число: FUN_080cdb10 — подпись (10, 0xae), полоса (6, 0xbb), цвет FUN_080d4de0

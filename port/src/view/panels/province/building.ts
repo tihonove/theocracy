@@ -51,6 +51,10 @@ export const PRODUCER_BOX = 'data/panel/bldstat/newc/4all/kk1.raw';
 export const PRODUCER_NUMBERS = [{ name: 'bld.monthlyProduction' as const, x: 0x28, y: 0x15c }, { name: 'bld.inStores' as const, x: 0x3a, y: 0x1a4 }]; // число: cVOBldProducer ctor — cVOGadgetNumber (0x28, 0x15c), (0x3a, 0x1a4)
 const CENTER = 0x50; // число: середина панели 0xa0
 
+/** Все файлы панели постройки (для предзагрузки). */
+export const BLD_FILES: readonly string[] = [FONT, EKER, CONSTR_ICON, PRODUCER_BOX, ...COUNTER_ICONS, ...BASE_BUTTONS.flatMap(b => [b.img, b.pressedImg]),
+  ...BLD_ICONS.filter((x): x is string => !!x)];
+
 export function selectedBuilding(c: PanelCtx): Building | null {
   const id = c.ui.selectedBuilding;
   if (id === null) return null;

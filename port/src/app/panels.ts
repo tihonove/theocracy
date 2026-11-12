@@ -96,13 +96,11 @@ export function topBarFired(p: PanelsState, id: string): PanelsState {
   return p;
 }
 
-/** Горячие клавиши панелей (FUN_081e2330: i; кнопки: b, пробел). Province Info открыт — клавиши провинции молчат ❓. */
+/** Клавиша i (FUN_081e2330 case 0x14 → FUN_0807b7e0). Province Info открыт — клавиши провинции молчат ❓. */
 export function panelKey(p: PanelsState, code: number): PanelsState {
   if (p.info) return p;
   if (code === INFO_HOTKEY) return { ...p, info: true };
-  if (code === BUILD_HOTKEY) return { ...p, side: sideBuild(p.side), placing: null };
-  if (code === KEY_SPACE) return { ...p, side: sideToggle(p.side) };
-  return p;
+  return p; // b и пробел — горячие клавиши самих кнопок build / sp (cVOAButton +0xbc) → topBarFired
 }
 
 /** Выделение изменилось (FUN_081e0510): своя постройка — панель постройки; люди / снято — панель людей. */
