@@ -199,6 +199,7 @@ export const VIEWS: LabView[] = [
   realmPanelView('realm-settings', 'Realm: Game Settings'),
   realmPanelView('realm-storage', 'Realm: Storage Limit (mode=1 — выбор провинции)'),
   realmPanelView('realm-diplomacy', 'Realm: Diplomacy (sel=…, dialog=…)'),
+  realmPanelView('realm-trade', 'Realm: Transportation Panel (unit=…, dest=…)'),
   realmPanelView('realm-info', 'Realm: Info — выбор провинции (open=1 — Province Info, limit=1)'),
 ];
 

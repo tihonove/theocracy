@@ -99,7 +99,7 @@ export class AppSession {
     if (!this.game) return null;
     const state = this.game.state;
     return {
-      state, res: this.res, tribe: playerTribeOf(state), values: this.panelValues,
+      state, res: this.res, tribe: playerTribeOf(state), values: this.panelValues, params: this.params,
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       onMap: (x, y) => y >= mapOrigin(this.res).y && y < this.frame.height - this.res.image(REALM_BOTTOM).height,
     };
