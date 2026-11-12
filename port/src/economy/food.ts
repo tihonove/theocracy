@@ -75,9 +75,15 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
   const L = recount(g, p, params);
   const have = L.total.slice();
   let adults = 0, people = 0, processed = 0, hungry = 0, slaves = 0, slavesInside = 0;
+  const gone = new Set<Man>();
   for (const l of p.men)
     for (const { man, single } of menInOrder(l)) {
-      if (!alive(man) || man.casteField === C.MitemObj) continue; // призраки без ссылок оригинал удаляет — порт их оставляет ❓
+      if (!alive(man) || man.casteField === C.MitemObj) {
+        // призрак без ссылок (manRefs[номер] == 0) — vslot 8 (удалить) 📖 ✅ e7/s6-year W: умершие исчезают на следующие
+        // сутки. Ссылки (manRefs) — runtime, в закрытой провинции на мёртвых их нет ❓
+        if (man.doing === DOING.ghost) gone.add(man);
+        continue;
+      }
       if (single && man.casteField === C.Slave) { slaves++; if (man.building !== 0) slavesInside++; }
       if (man.casteField !== C.Lama && man.casteField !== C.Jaguar) adults++;
       people++;
@@ -99,6 +105,8 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
       addHp(e, man, delta);
     }
 
+  if (gone.size) removeMen(p, gone);
+
   if (people === 0) {
     p.emptyDays += Math.trunc(sec / SECONDS_PER_DAY);
     if (p.emptyDays > EMPTY_DAYS_LIMIT) {
@@ -117,6 +125,16 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
     r => e.ctx.emit({ type: 'warning', text: `cProvince::EatHealBirth : Negative resource amount (${r})` }));
   if (processed !== 0 && hungry !== 0 && p.owner === g.playerTribe) msg(e, MSG.starving);
   if (slaves !== 0 && p.owner === g.playerTribe && Math.trunc(slavesInside * PCT / slaves) < UNEMPLOYED_PCT) msg(e, MSG.unemployed);
+}
+
+/** Удалить людей из списков провинции (деструктор cMan: из cManList; номер освобождается) 📖. Лидер-призрак — только
+ *  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */
+function removeMen(p: Province, gone: Set<Man>): void {
+  for (const l of p.men) {
+    l.singles = l.singles.filter(m => !gone.has(m));
+    for (const g of l.groups) g.members = g.members.filter(m => !gone.has(m));
+    l.groups = l.groups.filter(g => !(gone.has(g.leader) && g.members.length === 0));
+  }
 }
 
 /** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓
