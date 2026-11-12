@@ -3,6 +3,7 @@
 показывает Realm и сам пересохраняет партию.
 
   python3 -I stages/6-shell/src/port_saves.py shoot [имя…]   # эталон под блокировкой этапа 0 (~1 мин на сохранение)
+  python3 -I stages/6-shell/src/port_saves.py selbit         # бит выделения cMan +0xf8 в .tsg эталона (~1 мин)
   python3 -I stages/6-shell/src/port_saves.py manifest       # → stages/6-shell/out/manifest-port-saves.sha256
 
 Входы: work/6-shell/port-saves/<имя>/P.tsg и P.json (слот, имя позиции) — их пишет порт тем же кодом, что страница игры:
@@ -79,9 +80,38 @@ def shoot(name, tag):
     F.log(f'{name}: Q.tsg, realm.png ← {run}')
 
 
+def selbit(tag):
+    """Бит выделения cMan +0xf8 (бит 7) в .tsg: oracle/s0-start@X → Load → своя провинция → рамка по всему окну карты
+    (выделены люди) → кадр → Escape → Realm → Save → Q (work/6-shell/selbit/Q.tsg). Сверку бита делает
+    port/tests/selbit.test.ts по записи."""
+    d = F.WORK / 'selbit'
+    saves = d / 'in' / 'save'
+    if saves.parent.exists():
+        shutil.rmtree(saves.parent)
+    saves.mkdir(parents=True)
+    shutil.copyfile(F.CATALOG_SAVES / 's0-start' / 'X.tsg', saves / 'save00.tsg')
+    lines = [
+        'click 43 291', 'wait_log "^Load Game" 5', 'sleep 1.5',
+        f'click 400 {F.SLOT_Y[0]}', 'wait_log "^Loading OK" 20', 'wait_log "Shell Changed to Realm Shell" 10', 'sleep 2',
+        f'rclick {F.PROV_RCLICK[0]} {F.PROV_RCLICK[1]}', 'wait_log "Shell Changed to Province Shell" 30', 'sleep 2',
+        f'click {F.NEAR[0]} {F.NEAR[1]}', 'sleep 1',
+        'move 5 40', 'sleep 0.3', 'down', 'sleep 0.3', 'move 300 300', 'sleep 0.3', 'move 630 560', 'sleep 0.5', 'up', 'sleep 1',
+        'move 700 590', *F.settle('selected', 1.0),
+        *F.keys('Escape'), 'wait_log "Shell Restored to Realm Shell" 30', 'sleep 2',
+        'click 120 13', 'wait_log "^Saving Game" 5', 'sleep 1',
+        f'click 400 {F.SLOT_Y[1]}', 'sleep 1',
+        'click 364 330', 'wait_log "^save: save/save01.tsg" 30', 'wait_log "^Saving OK" 30', 'sleep 1',
+    ]
+    run = F.oracle_run(f's6-selbit-{tag}', lines, ['menu'], saves)
+    shutil.copyfile(run / 'save' / 'save01.tsg', d / 'Q.tsg')
+    shutil.copyfile(run / 'selected.png', d / 'selected.png')
+    (d / 'run.json').write_text(json.dumps({'run': str(run.relative_to(F.MAIN)), 'lines': lines}, ensure_ascii=False, indent=1) + '\n')
+    F.log(f'selbit: Q.tsg ← {run}')
+
+
 def manifest():
     rows = []
-    for p in sorted(PS.rglob('*')):
+    for p in sorted([*PS.rglob('*'), *(F.WORK / 'selbit').rglob('*')]):
         if p.is_file() and '/in/' not in str(p):
             rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(F.MAIN / "work")}')
     MANIFEST.write_text('\n'.join(rows) + '\n')
@@ -91,7 +121,7 @@ def manifest():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('task', choices=['shoot', 'manifest'])
+    ap.add_argument('task', choices=['shoot', 'selbit', 'manifest'])
     ap.add_argument('names', nargs='*')
     ap.add_argument('--tag', default=time.strftime('%m%d-%H%M%S'))
     a = ap.parse_args()
@@ -102,6 +132,8 @@ def main():
         for n in names:
             F.stop_check()
             shoot(n, a.tag)
+    if a.task == 'selbit':
+        selbit(a.tag)
     manifest()
 
 
