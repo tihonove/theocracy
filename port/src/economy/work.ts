@@ -1,10 +1,340 @@
-// Задачи людей экономики в открытой провинции (Man_GoToWork 0x80a02b0 и др.) — заполняется в куске В1, п. 3.
-// В закрытой провинции режим/цель человека (+0x104, +0x16c…) в сохранение не идут — там вызовы ничего не меняют 📖.
+// Люди экономики в открытой провинции (realMode = 1) — покадрово 📖 (разбор: cMan::Process 0x80a0c60, cWorker::vslot52
+// 0x80b3000, cMan_Slave::vslot52 0x8250a90, Building_DispatchCarriers 0x81b6d70 / SendCarrier 0x81b6ff0 /
+// DispatchCarriersFor 0x81b7110 / FindNearestSources 0x81b7390, шаг FUN_0809c890, скорость Man_UpdateSpeed 0x80995f0).
+//
+// Главное (📖 код, ✅ time.md этапа 1): в открытой провинции время Realm заперто, Building_Emulate не зовётся — выработка,
+// стройка и обучение стоят; stock/needLeft/progress в кадре не меняются. Носильщики и походы работников — только то, что
+// видно: человек выходит, идёт к зданию-цели, «касается» его (не входит), меняет картинку груза (shape +0xb1 — unkB1
+// сохранения) и идёт обратно. Груза (cargo +0xb4) у рабов нет — его пишут только ламы (Man_DropResource 0x80aaee0).
+//
+// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):
+//   • путь — не поиск (cRouteSearch, этап 8), а жадный шаг к цели по 8 направлениям (шов `moveToward`); занятость клеток
+//     людьми и непроходимость не учитываются;
+//   • след здания — прямоугольник x, y, w, h в клетках карты (маска +0x5c не загружается); выход из здания — клетка людей
+//     под серединой нижнего края (FUN_081b4360 не разобран); вход — без проверки места (vslot7);
+//   • длина анимации ходьбы E (endFrame, из .idx касты) — 8 для всех (файлы игры симуляции недоступны);
+//   • состояние команды раба (+0x210…+0x21c), шаг (+0x120, +0x168), источники/склад здания (+0x114, +0x130, +0x134) —
+//     живые поля оригинала, в .tsg их нет: в порте — поле `work` у человека и здания (не пишется в сохранение).
 
-import type { GameState, Man } from '../core/index.ts';
+import { CASTE_PROPS, type Building, type GameState, type Man, type Province, type SimContext } from '../core/index.ts';
+import { C, R } from './ids.ts';
+import { consumes, isDemolished, masterCasteOf, produces, specOf, isStoreType } from './buildings.ts';
+import { alive, buildingByIndex, isWorker } from './men.ts';
 
-/** Man_GoToWork 0x80a02b0: идти к назначенному зданию. */
-export function goToWork(_st: GameState, _province: number, _m: Man): void { /* п. 3 */ }
+/** Живое состояние человека в открытой провинции (в .tsg нет). */
+export interface ManWork {
+  /** Команда раба-носильщика (+0x210 цель, +0x214 res1 «несёт туда», +0x218 res2 «несёт обратно», +0x21c stage). */
+  cmd: { target: number; res1: number; res2: number; stage: number } | null;
+  /** Куда идёт: здание (хэндл) или клетка людей; null — стоит. */
+  goal: { building: number } | { x: number; y: number } | null;
+  /** Шаг: накопитель +0x168 и кадр анимации +0x120 (шаг кончается при frame ≥ E). */
+  stepAcc: number; frame: number;
+  /** Скорость шага (+0x166), считается перед шагом (Man_UpdateSpeed). */
+  speed: number;
+  /** «Выйти из здания» (userCmd 5). */
+  leave: boolean;
+}
+/** Живое состояние здания: источники ресурсов (+0x114), склад (+0x130), курсор переноски (+0x134). */
+export interface BuildingWork { sources: number[]; store: number; cursor: number }
 
-/** Идти к клетке (FUN_080a85d0) — «скучающие» наместника. */
-export function sendToCell(_st: GameState, _province: number, _m: Man, _cell: { x: number; y: number }): void { /* п. 3 */ }
+declare module '../core/save/types.ts' {
+  interface Man { work?: ManWork }
+  interface Building { work?: BuildingWork }
+}
+
+const RES_NONE = R.none;
+const E = 8; // число: длина анимации ходьбы (endFrame) ❓ — у оригинала из .idx касты (FUN_0809bef0)
+const STEP_FULL = 100, STEP_START = 50; // число: накопитель шага — кадр анимации на 100, старт шага 50 (FUN_0809c890)
+const STEP_SHIFT = 3; // число: (E·k·speed) >> 3 (cMan::Process)
+const NO_POS = 0xffff; // число: «нет места» x = y = 0xffff
+const PERCENT = 100; // число: проценты
+const TRIES = 8; // число: попыток SendCarrier (курсор ресурса по кругу)
+const DOING_WALK = 1; // число: cMan.doing — 1 идёт
+
+/** Соседи клетки людей (DAT_085c1060/64, по чётности строки): dx, dy по направлению 0…7 📖. */
+const DIRS: readonly (readonly [number, number])[][] = [ // число: таблица DAT_085c1060 (16 × {dx, dy})
+  [[0, -2], [1, -1], [1, 0], [1, 1], [0, 2], [0, 1], [-1, 0], [0, -1]], // число: чётная строка
+  [[0, -2], [0, -1], [1, 0], [0, 1], [0, 2], [-1, 1], [-1, 0], [-1, -1]], // число: нечётная строка
+];
+/** Клетка людей → клетка карты: (x/3 + dx, (y/6)·2 + dy) по [x % 3 + (y % 6)·4] (DAT_0865a420) 📖. */
+const MAN_TO_CELL: readonly (readonly [number, number])[] = [ // число: таблица DAT_0865a420
+  [0, 0], [0, 0], [0, 0], [0, 0], [0, 1], [0, 0], [0, 0], [0, 0], [0, 1], [0, 0], [1, 1], [0, 0], // число: DAT_0865a420
+  [0, 1], [0, 1], [1, 1], [0, 0], [0, 1], [0, 2], [1, 1], [0, 0], [0, 1], [0, 2], [0, 2], [0, 0], // число: DAT_0865a420
+];
+const MX = 3, MROWS = 6, ROW4 = 4, PAIR = 2; // число: 3 клетки людей по x, 6 строк людей на 2 строки карты, шаг таблицы 4
+const PX_W = 32, PX_HALF = 16, PX_H = 10; // число: клетка людей 32×20, центр (32·x − (y нечётн. ? 16 : 0) + 16, 10·y)
+const ODD_STEP = 2; // число: k = 2 у нечётного направления (диагональ) в cMan::Process
+/** Картинка груза по ресурсу (FUN_082509d0): кукуруза 3, мясо 4, дерево 1, камень 2, золото 5, нефрит 7, нет — 0 📖
+ *  (рыба 6 — по флагу здания ❓ не сделано; драгоценности — нет в таблице ❓ 0). */
+const SHAPE: readonly number[] = [3, 4, 1, 2, 5, 7, 0, 0]; // число: таблица FUN_082509d0 по ресурсу 0…7
+/** Тип клетки карты → скорость, % (Man_GetTerrainSpeed 0x8099400): 3 лес, 6 болото, 7 пустыня 📖. */
+const TERRAIN_FOREST = 3, TERRAIN_SWAMP = 6, TERRAIN_DESERT = 7; // число: типы клетки (байт [0] карты)
+
+export const manToMapCell = (x: number, y: number): { x: number; y: number } => {
+  const [a, b] = MAN_TO_CELL[(x % MX) + (y % MROWS) * ROW4];
+  return { x: Math.trunc(x / MX) + a, y: Math.trunc(y / MROWS) * PAIR + b };
+};
+/** Клетка людей в центре клетки карты (X, Y): (3X + (~Y & 1), 3Y) 📖 (cProvince::vslot1, placemen). */
+export const mapCellCenter = (X: number, Y: number): { x: number; y: number } => ({ x: X * MX + (~Y & 1), y: Y * MX });
+const px = (x: number, y: number) => ({ x: PX_W * x - ((y & 1) ? PX_HALF : 0) + PX_HALF, y: PX_H * y });
+
+const inFootprint = (b: Building, x: number, y: number): boolean => {
+  const c = manToMapCell(x, y);
+  return c.x >= b.x && c.x < b.x + b.w && c.y >= b.y && c.y < b.y + b.h;
+};
+/** Середина здания и выход (❓ см. шапку). */
+const centerOf = (b: Building) => mapCellCenter(b.x + (b.w >> 1), b.y + (b.h >> 1));
+const exitOf = (b: Building) => mapCellCenter(b.x + (b.w >> 1), b.y + b.h);
+
+/** Шов «куда шагнуть»: направление 0…7 к клетке цели или −1 (дошёл / ближе некуда). Порт: жадно по расстоянию на экране
+ *  ❓ (поиск пути cRouteSearch, обход препятствий — этап 8 подставит свою функцию). */
+export type MoveToward = (from: { x: number; y: number }, to: { x: number; y: number }) => number;
+export const greedyToward: MoveToward = (from, to) => {
+  const t = px(to.x, to.y);
+  const d2 = (x: number, y: number) => { const p = px(x, y); return (p.x - t.x) ** 2 + (p.y - t.y) ** 2; }; // число: квадраты расстояния (Dist2)
+  let best = -1, bestD = d2(from.x, from.y);
+  DIRS[from.y & 1].forEach(([dx, dy], dir) => {
+    const d = d2(from.x + dx, from.y + dy);
+    if (d < bestD) { best = dir; bestD = d; }
+  });
+  return best;
+};
+let moveToward: MoveToward = greedyToward;
+/** Подставить свой поиск пути (этап 8). */
+export function setMoveToward(f: MoveToward): void { moveToward = f; }
+
+const workOf = (m: Man): ManWork => (m.work ??= { cmd: null, goal: null, stepAcc: 0, frame: E, speed: 0, leave: false });
+
+/** Скорость: байт касты +0x34 × местность (SPEED_PERCENT_IN_FOREST/SWAMP/DESERT) / 100 (Man_GetTerrainSpeed 0x8099400,
+ *  у работников бонуса бега нет) 📖. Нет карты — по касте. */
+export function speedOf(m: Man, province: number, ctx: SimContext): number {
+  const base = CASTE_PROPS[m.caste]?.speed ?? 0;
+  const t = ctx.terrain?.(province);
+  if (!t) return base;
+  const c = manToMapCell(m.x, m.y);
+  const type = t.flags[t.w * c.y + c.x + (c.y >> 1)];
+  const pct = type === TERRAIN_FOREST ? ctx.params.SPEED_PERCENT_IN_FOREST : type === TERRAIN_SWAMP ? ctx.params.SPEED_PERCENT_IN_SWAMP
+    : type === TERRAIN_DESERT ? ctx.params.SPEED_PERCENT_IN_DESERT : PERCENT;
+  return Math.trunc((base * pct) / PERCENT);
+}
+
+/** Кадров на шаг: ⌈(100·E − 50) / ((E·k·speed) >> 3)⌉, k = 2 у нечётного направления (cMan::Process) 📖. */
+export function framesPerStep(speed: number, dir: number): number {
+  const inc = (E * ((dir & 1) ? ODD_STEP : 1) * speed) >> STEP_SHIFT;
+  return inc <= 0 ? Infinity : Math.ceil((STEP_FULL * E - STEP_START) / inc);
+}
+
+// ------------------------------------------------------------------ здания: носильщики
+
+/** *_TRANSPORT_PERCENT (+0xbd) по производимому ресурсу (<Тип>_InitCommon) 📖; у прочих — 0 ❓ (Hall of Wonders и др.). */
+function transportPercent(b: Building, ctx: SimContext): number {
+  const P = ctx.params;
+  if (b.underConstruction) return P.BUILD_TRANSPORT_PERCENT;
+  const s = specOf(b.type);
+  if (s.kind === 'jewelry') return P.JEWELRY_TRANSPORT_PERCENT;
+  switch (s.prod?.resource) {
+    case R.corn: return P.CORN_TRANSPORT_PERCENT;
+    case R.meat: return P.MEAT_TRANSPORT_PERCENT;
+    case R.wood: return P.WOOD_TRANSPORT_PERCENT;
+    case R.stone: return P.STONE_TRANSPORT_PERCENT;
+    case R.gold: return P.GOLD_TRANSPORT_PERCENT;
+    case R.jade: return P.JADE_TRANSPORT_PERCENT;
+    default: return 0;
+  }
+}
+
+/** Сколько назначенных рабов остаются внутри: q = min(⌊base·pct/100⌋, рабов), base = рабы + строители (стройка) +
+ *  мастера (Building_DispatchCarriers) 📖. Числа — назначенные (+0xbe) ❓. */
+function stayQuota(b: Building, ctx: SimContext): number {
+  const n = b.assignedMen[C.Slave];
+  const master = masterCasteOf(b);
+  const base = n + (b.underConstruction ? b.assignedMen[C.Builder] : 0) + (master !== C.none ? b.assignedMen[master] : 0);
+  return Math.min(Math.trunc((base * transportPercent(b, ctx)) / PERCENT), n);
+}
+
+/** Building_FindNearestSources 0x81b7390: ближайший склад с местом (+0x130) и ближайший источник каждого ресурса (+0x114):
+ *  d = (Δx)² + (Δ(y + h/2))² >> 2 📖. В порте — при входе в провинцию и по требованию (у оригинала — при Place и сносе) ❓. */
+export function findNearestSources(p: Province, b: Building): BuildingWork {
+  const dist = (t: Building) => ((b.x - t.x) ** 2 + ((b.y + (b.h >>> 1)) - (t.y + (t.h >>> 1))) ** 2) >> 2; // число: >> 2 — деление на 4 (код)
+  const ok = (t: Building) => t !== b && !t.underConstruction && !isDemolished(t);
+  let store = 0, sd = Infinity;
+  for (const t of p.buildings) {
+    if (!ok(t) || !isStoreType(t) || t.stock.slice(0, R.jewel).reduce((s, x) => s + x, 0) === t.capacity) continue;
+    const d = dist(t);
+    if (d < sd) { sd = d; store = t.index; }
+  }
+  const sources = new Array<number>(R.count).fill(0);
+  for (let r = 0; r < R.count; r++) {
+    let bd = Infinity;
+    for (const t of p.buildings) {
+      if (!ok(t) || consumes(t, r) || !(t.stock[r] !== 0 || produces(t, r))) continue; // темп выработки > 0 ❓ — «производит»
+      const d = dist(t);
+      if (d < bd) { bd = d; sources[r] = t.index; }
+    }
+  }
+  return { sources, store, cursor: 0 };
+}
+const bwork = (p: Province, b: Building): BuildingWork => (b.work ??= findNearestSources(p, b));
+
+/** Building_SendCarrier 0x81b6ff0: до 8 попыток по курсору ресурса — нужное сырьё (у источника) или своя продукция (на склад);
+ *  стройка — недостающий материал. Есть команда — раб выходит с картинкой res1 📖. */
+function sendCarrier(p: Province, b: Building, m: Man): boolean {
+  const w = bwork(p, b);
+  for (let k = 0; k < TRIES; k++) {
+    const r = w.cursor;
+    w.cursor = (w.cursor + 1) % R.count;
+    let cmd: ManWork['cmd'] = null;
+    if (b.underConstruction) {
+      if (b.needLeft[r] !== 0 && b.stock[r] === 0 && w.sources[r]) cmd = { target: w.sources[r], res1: RES_NONE, res2: r, stage: 0 };
+    } else if (consumes(b, r) && b.stock[r] === 0) {
+      if (w.sources[r]) cmd = { target: w.sources[r], res1: RES_NONE, res2: r, stage: 0 };
+    } else if (produces(b, r) && w.store) cmd = { target: w.store, res1: r, res2: RES_NONE, stage: 0 };
+    if (!cmd) continue;
+    const mw = workOf(m);
+    mw.cmd = cmd;
+    m.unkB1 = SHAPE[cmd.res1];
+    mw.leave = true;
+    return true;
+  }
+  return false;
+}
+
+/** Building_DispatchCarriers 0x81b6d70 (кадр здания): внутри остаются первые (рабов − q) назначенных рабов, остальные
+ *  идут носить 📖. */
+function dispatchCarriers(p: Province, b: Building, ctx: SimContext): void {
+  if (isDemolished(b)) return;
+  const n = b.assignedMen[C.Slave];
+  let q = stayQuota(b, ctx);
+  for (const idx of [...b.workers]) {
+    const m = menOfProvince(p).get(idx);
+    if (!m || m.caste !== C.Slave || m.workBuilding !== b.index || workOf(m).cmd || workOf(m).leave) continue;
+    if (q < n) { q++; continue; }
+    sendCarrier(p, b, m);
+  }
+}
+
+// ------------------------------------------------------------------ люди
+
+function menOfProvince(p: Province): Map<number, Man> {
+  const all = new Map<number, Man>();
+  for (const l of p.men) {
+    for (const g of l.groups) { for (const m of g.members) all.set(m.index, m); all.set(g.leader.index, g.leader); }
+    for (const m of l.singles) all.set(m.index, m);
+  }
+  return all;
+}
+
+/** Выйти из здания (cProvince::LeaveBuilding в открытой провинции): встать на клетку выхода ❓, +0xfc = 3 «стоит». */
+function leaveBuilding(p: Province, m: Man): void {
+  const b = buildingByIndex(p, m.building);
+  workOf(m).leave = false;
+  if (!b) { m.building = 0; return; }
+  const i = b.workers.indexOf(m.index);
+  if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
+  const e = exitOf(b);
+  m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED;
+}
+const VOID_PLACED = 3; // число: +0xfc — 3 «стоит на карте»
+
+/** cProvince::EnterBuilding (vslot35 0x81d2b70): убрать с карты, +0xe9 = здание (x, y не обнуляются) 📖. */
+function enterBuilding(b: Building, m: Man): void {
+  m.building = b.index;
+  if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+  workOf(m).goal = null;
+}
+
+/** Дошёл до здания-цели (FUN_0809c890: следующая клетка — в следе здания) 📖. */
+function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
+  const w = workOf(m);
+  w.goal = null;
+  if (m.caste === C.Slave && w.cmd && w.cmd.stage === 0 && b.index === w.cmd.target) {
+    w.cmd.stage = 1; m.unkB1 = SHAPE[w.cmd.res2]; // FUN_08250cd0: не входит, обратно
+    w.goal = { building: m.workBuilding ?? 0 };
+    return;
+  }
+  if (m.caste === C.Slave && b.index === m.workBuilding) { // FUN_08250d40 → Building_DispatchCarriersFor 0x81b7110
+    w.cmd = null; m.unkB1 = SHAPE[RES_NONE];
+    let q = stayQuota(b, ctx);
+    for (const idx of b.workers) {
+      const x = menOfProvince(p).get(idx);
+      if (x && x.caste === C.Slave && x.workBuilding === b.index && q < b.assignedMen[C.Slave]) q++;
+    }
+    if (b.assignedMen[C.Slave] <= q && sendCarrier(p, b, m)) { w.leave = false; w.goal = { building: w.cmd!.target }; return; }
+  }
+  enterBuilding(b, m);
+}
+
+/** Логика простоя работника (cWorker::vslot52 0x80b3000 / cMan_Slave::vslot52 0x8250a90): выйти, идти к цели команды или
+ *  к своему зданию 📖. */
+function think(p: Province, m: Man): void {
+  const w = workOf(m);
+  if (w.leave && m.building !== 0) { leaveBuilding(p, m); }
+  if (m.building !== 0) {
+    if (m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuilding(p, m);
+    else return;
+  }
+  if (w.goal) return;
+  if (w.cmd) w.goal = { building: w.cmd.stage === 0 ? w.cmd.target : m.workBuilding ?? 0 };
+  else if (m.workBuilding) w.goal = { building: m.workBuilding };
+}
+
+/** Один кадр человека (cMan::Process 0x80a0c60, часть экономики): шаг анимации, затем, когда шаг кончился, — логика и
+ *  следующий шаг к цели 📖 (путь — шов moveToward ❓). */
+function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
+  const w = workOf(m);
+  if (m.doing === DOING_WALK) {
+    w.stepAcc += (E * ((m.dir & 1) ? ODD_STEP : 1) * w.speed) >> STEP_SHIFT;
+    while (w.stepAcc >= STEP_FULL) { w.stepAcc -= STEP_FULL; w.frame++; }
+    if (w.frame < E) return;
+    m.doing = 0;
+  }
+  think(p, m);
+  if (!w.goal || m.building !== 0 || m.x === NO_POS) return;
+  const g = w.goal;
+  const b = 'building' in g ? buildingByIndex(p, g.building) : null;
+  if ('building' in g && (!b || isDemolished(b))) { w.goal = null; return; }
+  const to = b ? centerOf(b) : (g as { x: number; y: number });
+  const dir = moveToward({ x: m.x, y: m.y }, to);
+  if (dir < 0) { if (b) arrive(p, m, b, ctx); else w.goal = null; return; }
+  const [dx, dy] = DIRS[m.y & 1][dir];
+  if (b && inFootprint(b, m.x + dx, m.y + dy)) { m.dir = dir; arrive(p, m, b, ctx); return; }
+  w.speed = speedOf(m, province, ctx);
+  if (w.speed <= 0) { w.goal = null; return; }
+  m.x += dx; m.y += dy; m.dir = dir; m.doing = DOING_WALK;
+  w.stepAcc = STEP_START; w.frame = 0;
+}
+
+/** Man_GoToWork 0x80a02b0 — у оригинала «встать в простой» (mode 6, status 0xd); дальше простой работника сам ведёт его к
+ *  workBuilding. В порте: сбросить цель — следующий кадр простоя выберет её заново 📖. */
+export function goToWork(_st: GameState, _province: number, m: Man): void {
+  if (m.work) { m.work.goal = null; }
+}
+
+/** Идти к клетке (FUN_080a85d0; «скучающие» наместника) — к самой клетке ❓ (поиск свободного места FUN_08151160 — этап 8). */
+export function sendToCell(_st: GameState, _province: number, m: Man, cell: { x: number; y: number }): void {
+  const w = workOf(m);
+  if (m.building !== 0) w.leave = true;
+  w.goal = { x: cell.x, y: cell.y };
+}
+
+/** Кадр людей экономики открытой провинции: работники (cWorker) всех племён, живые и на карте или в здании 📖. */
+export function workersFrame(st: GameState, province: number, ctx: SimContext): void {
+  const p = st.save.game.realm.provinces.items[province];
+  for (const l of p.men) for (const m of l.singles) {
+    if (!alive(m) || !isWorker(m) || (m.x === NO_POS && m.building === 0)) continue;
+    manFrame(st, province, p, m, ctx);
+  }
+}
+
+/** Кадр зданий (FUN_0813c1b0 → FUN_081b5ba0): носильщики (стадия шахты — frame.ts) 📖. */
+export function buildingsCarriersFrame(st: GameState, province: number, ctx: SimContext): void {
+  const p = st.save.game.realm.provinces.items[province];
+  for (const b of p.buildings) dispatchCarriers(p, b, ctx);
+}
+
+/** Вход в провинцию: живые поля людей и зданий — заново (у оригинала конструктор/ChangeToEmuMode сбрасывает команды рабов,
+ *  источники ищет Place) 📖. */
+export function resetWork(p: Province): void {
+  for (const l of p.men) for (const m of l.singles) delete m.work;
+  for (const b of p.buildings) b.work = findNearestSources(p, b);
+}
