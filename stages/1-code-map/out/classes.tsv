@@ -794,15 +794,15 @@ cTradeVOCore::cClient	theocracy.real	rtti	cVObject	0	5	1	game.diplomacy	имя	t
 cTradeVOTharm0	theocracy.real	rtti	cVOBitmap	2	4	1	game.diplomacy	имя	theocracy.real/cTradeVOTharm0.c
 cTradeVOTharm1	theocracy.real	rtti	cTradeVOTharm0	0	5	1	game.diplomacy	имя	theocracy.real/cTradeVOTharm1.c
 cTradeVOTharm2	theocracy.real	rtti	cTradeVOTharm0	0	5	1	game.diplomacy	имя	theocracy.real/cTradeVOTharm2.c
-cUCMDDie	theocracy.real	rtti	cUnitCMD	0	6	1	game.units	имя	theocracy.real/cUCMDDie.c
-cUCMDEnter	theocracy.real	rtti	cUnitCMD	0	13	1	game.units	имя	theocracy.real/cUCMDEnter.c
-cUCMDGoTown	theocracy.real	rtti	cUnitCMD	0	6	1	game.units	имя	theocracy.real/cUCMDGoTown.c
-cUCMDTenting	theocracy.real	rtti	cUnitCMD	0	6	1	game.units	имя	theocracy.real/cUCMDTenting.c
-cUCMDTrade	theocracy.real	rtti	cUnitCMD	0	12	1	game.units	имя	theocracy.real/cUCMDTrade.c
-cUCMDWait	theocracy.real	rtti	cUnitCMD	0	8	1	game.units	имя	theocracy.real/cUCMDWait.c
+cUCMDDie	theocracy.real	rtti	cUnitCMD	0	6	1	game.realm	имя	theocracy.real/cUCMDDie.c
+cUCMDEnter	theocracy.real	rtti	cUnitCMD	0	13	1	game.realm	имя	theocracy.real/cUCMDEnter.c
+cUCMDGoTown	theocracy.real	rtti	cUnitCMD	0	6	1	game.realm	имя	theocracy.real/cUCMDGoTown.c
+cUCMDTenting	theocracy.real	rtti	cUnitCMD	0	6	1	game.realm	имя	theocracy.real/cUCMDTenting.c
+cUCMDTrade	theocracy.real	rtti	cUnitCMD	0	12	1	game.realm	имя	theocracy.real/cUCMDTrade.c
+cUCMDWait	theocracy.real	rtti	cUnitCMD	0	8	1	game.realm	имя	theocracy.real/cUCMDWait.c
 cUFO	theocracy.real	rtti	tNode<cUFO>	10	5	1	game.magic	имя	theocracy.real/cUFO.c
-cUnitCMD	theocracy.real	rtti	cSaveObj	7	16	1	game.units	имя	theocracy.real/cUnitCMD.c
-cUnitCMDLast	theocracy.real	rtti	cUnitCMD	0	7	1	game.units	имя	theocracy.real/cUnitCMDLast.c
+cUnitCMD	theocracy.real	rtti	cSaveObj	7	16	1	game.realm	имя	theocracy.real/cUnitCMD.c
+cUnitCMDLast	theocracy.real	rtti	cUnitCMD	0	7	1	game.realm	имя	theocracy.real/cUnitCMDLast.c
 cUnitCMDReq	theocracy.real	rtti	cVOBitmap	0	5	1	game.diplomacy	имя	theocracy.real/cUnitCMDReq.c
 cUnitMenu	theocracy.real	rtti	cVOBitmap	0	9	1	game.units	имя	theocracy.real/cUnitMenu.c
 cUnitMenu::cClient	theocracy.real	rtti	cVObject	0	11	1	game.units	имя	theocracy.real/cUnitMenu_cClient.c
@@ -966,7 +966,7 @@ cVOTribeButton	theocracy.real	rtti	cVOBitmap	0	4	1	game.units	имя	theocracy.r
 cVOValueBox	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOValueBox.c
 cVObject	theocracy.real	vtable		147	1	1	engine.gui	имя	theocracy.real/cVObject.c
 cViewedSlider	theocracy.real	rtti	cVOBitmap	0	4	1	game.ui	имя	theocracy.real/cViewedSlider.c
-cWallDestruct	theocracy.real	rtti	cUFO	0	6	1	game.combat	имя	theocracy.real/cWallDestruct.c
+cWallDestruct	theocracy.real	rtti	cUFO	0	6	1	game.missions	вручную	theocracy.real/cWallDestruct.c
 cWarningMsg	theocracy.real	rtti	cMsg	0	5	1	game.diplomacy	имя	theocracy.real/cWarningMsg.c
 cWorker	theocracy.real	rtti	cMan	13	11	1	game.units	имя	theocracy.real/cWorker.c
 cWorldData_Bitmap	theocracy.real	rtti	cData_Bitmap	0	3	2	game.flow	имя	theocracy.real/cWorldData_Bitmap.c

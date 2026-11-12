@@ -1,14 +1,14 @@
 id	name	prophecy	note	classes
 game.flow	Ход игры, режимы, оболочки (shell)	да	главный цикл игры, Realm/Province shell, кампания Prophecy (cScenarioCampaign)	5
-game.realm	Королевство (Realm): провинции, дороги, время	да	стратегическая карта	17
+game.realm	Королевство (Realm): провинции, дороги, время, отряды	да	стратегическая карта; команды отрядов Realm cUnitCMD/cUCMD*	25
 game.province	Провинция: карта, поиск пути, тактика	да	экран провинции в реальном времени	35
-game.units	Юниты и их команды	да	cMan_*, команды cUCMD*, работа cJob	91
+game.units	Юниты (люди в провинции)	да	cMan_*, работа cJob, строй cFormationLeader	83
 game.buildings	Здания	да	cBld_* (здание) и cBldReg_* (регистрация типа здания)	161
 game.magic	Магия и магические предметы	да	5 сфер (Moon/Nature/Soul/Stars/Sun) + cMI_*	92
-game.combat	Бой: снаряды, битвы	да		13
+game.combat	Бой: снаряды, битвы	да		12
 game.ai	ИИ	да	cAI*, cLookAroundInterface; основная логика — классы без RTTI (cEmpireAI, cBattleAI, cTribe), их функции в cApplication/cProvince/_other	10
 game.diplomacy	Дипломатия, торговля, сообщения	да		28
-game.missions	Миссии: задания Prophecy и сценарии Chronicles	частично	нужны: cMission, cMissionHandler, cMissionTimer(_Dragon*, _Spain*), iScenario, 12 несюжетных cMission_* (создаёт cMissionHandler @ 08215f00 из cScenarioCampaign), cMI_Ring*, cVOMission*; не нужны: cMission_S*/cMissionTimer_S*/cMissionHandler_S*/cScenario_N (Chronicles)	69
+game.missions	Миссии: задания Prophecy и сценарии Chronicles	частично	нужны: cMission, cMissionHandler, cMissionTimer(_Dragon*, _Spain*), iScenario, 12 несюжетных cMission_* (создаёт cMissionHandler @ 08215f00 из cScenarioCampaign), cMI_Ring*, cVOMission*; не нужны: cMission_S*/cMissionTimer_S*/cMissionHandler_S*/cScenario_N (Chronicles)	70
 game.ui	Интерфейс игры (панели, окна, кнопки)	да	наследники cVObject из движка	46
 game.menu	Главное меню, загрузка/сохранение, настройки	частично	нужны Prophecy/Load/сохранения; туториал, Chronicles, мультиплеер — нет	8
 game.saves	Сохранения и настройки	да	.tsg, .gamesettings	3

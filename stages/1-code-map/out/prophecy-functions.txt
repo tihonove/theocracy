@@ -313,15 +313,15 @@ C	cTradeVOCore::cClient	theocracy.real	game.diplomacy	0	4	vptr
 C	cTradeVOTharm0	theocracy.real	game.diplomacy	0	3	vptr
 C	cTradeVOTharm1	theocracy.real	game.diplomacy	0	4	vptr
 C	cTradeVOTharm2	theocracy.real	game.diplomacy	0	4	vptr
-C	cUCMDDie	theocracy.real	game.units	0	4	vptr
-C	cUCMDEnter	theocracy.real	game.units	0	12	vptr
-C	cUCMDGoTown	theocracy.real	game.units	0	5	vptr
-C	cUCMDTenting	theocracy.real	game.units	0	5	vptr
-C	cUCMDTrade	theocracy.real	game.units	0	11	vptr
-C	cUCMDWait	theocracy.real	game.units	0	7	vptr
+C	cUCMDDie	theocracy.real	game.realm	0	4	vptr
+C	cUCMDEnter	theocracy.real	game.realm	0	12	vptr
+C	cUCMDGoTown	theocracy.real	game.realm	0	5	vptr
+C	cUCMDTenting	theocracy.real	game.realm	0	5	vptr
+C	cUCMDTrade	theocracy.real	game.realm	0	11	vptr
+C	cUCMDWait	theocracy.real	game.realm	0	7	vptr
 C	cUFO	theocracy.real	game.magic	0	3	
-C	cUnitCMD	theocracy.real	game.units	0	14	vptr
-C	cUnitCMDLast	theocracy.real	game.units	0	6	vptr
+C	cUnitCMD	theocracy.real	game.realm	0	14	vptr
+C	cUnitCMDLast	theocracy.real	game.realm	0	6	vptr
 C	cUnitCMDReq	theocracy.real	game.diplomacy	0	4	vptr
 C	cUnitMsg	theocracy.real	game.diplomacy	0	7	vptr
 C	cUnitReq	theocracy.real	game.diplomacy	0	6	vptr
@@ -462,7 +462,7 @@ C	cVOTopicFrame	theocracy.real	game.text	0	6	vptr
 C	cVOTribeButton	theocracy.real	game.units	0	3	vptr
 C	cVOValueBox	theocracy.real	game.ui	0	4	vptr
 C	cVObject	theocracy.real	engine.gui	0	0	vptr
-C	cWallDestruct	theocracy.real	game.combat	0	5	vptr
+C	cWallDestruct	theocracy.real	game.missions	0	5	vptr
 C	cWarningMsg	theocracy.real	game.diplomacy	0	4	vptr
 C	cYesButton	theocracy.real	game.ui	0	2	vptr
 C	exception	theocracy.real	runtime	0	2	vptr

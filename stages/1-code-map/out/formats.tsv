@@ -37,8 +37,9 @@ ext	files_in_data	role	function	addr	bin	file	prophecy	note
 .drn	60	вызов	FUN_082bcb30	082bcb30	theocracy.real	theocracy.real/_other/082b0000-082bffff.c	нет	data/map/netgame/<язык>/N.drn — описание сетевой карты (мультиплеер)
 .drn	60	вызов	cMapSelectorItem::cMapSelectorItem(?)	082c10a0	theocracy.real	theocracy.real/cMapSelectorItem.c	нет	cMapSelectorItem (выбор карты сетевой игры)
 .pic	10	вызов	FUN_082bcb30	082bcb30	theocracy.real	theocracy.real/_other/082b0000-082bffff.c	нет	data/map/netgame/N.pic — превью сетевой карты: имя .map с заменой расширения на «pic», читается cData_Bitmap (формат mhwanh)
-.dsc	16	вызов: data/descr/tribe/tribe%d.dsc	FUN_08050610	08050610	theocracy.real	theocracy.real/_other/08050000-0805ffff.c	да	описание племени (открыты в Prophecy)
-.dsc	16	вызов: data/descr/forms/tribe%d.dsc	tMemBlock<cBattleItem>::tMemBlock(?)	080610e0	theocracy.real	theocracy.real/tMemBlock_cBattleItem.c	да	формы/строи племени
+.dsc	16	разбор: data/descr/tribe/tribe%d.dsc	FUN_08050610	08050610	theocracy.real	theocracy.real/_other/08050000-0805ffff.c	да	параметры ИИ державы: 27 чисел (cEmpireAI::Load по строке Fatal; cCasteCounter)
+.dsc	16	вызов: data/descr/forms/tribe%d.dsc	tMemBlock<cBattleItem>::tMemBlock(?)	080610e0	theocracy.real	theocracy.real/tMemBlock_cBattleItem.c	да	вызов: на деле конструктор cBattleAIInit (имя tMemBlock<cBattleItem>::tMemBlock ложное), sprintf пути → FUN_08054bb0
+.dsc	16	разбор: data/descr/forms/tribe%d.dsc	FUN_08054bb0	08054bb0	theocracy.real	theocracy.real/tMemBlock_cBattleItem.c	да	cBattleFormations::cBattleFormations (по строкам Fatal): блоки «>номер» формаций, cTextFile
 .man	55	вызов: data/mission/mancfg/misiNNN.man	cMission_Scroll::vslot5()	08219100	theocracy.real	theocracy.real/cMission_Scroll.c	да	cMission_Scroll (миссия Prophecy) читает отряд из .man через cTextFile; так же cMission_Vampire, cMission_TwoRings, cMission_TheWall, cMission_Josda
 .man	55	разбор	FUN_08214ac0	08214ac0	theocracy.real	theocracy.real/_other/08210000-0821ffff.c	да	FUN_08214ac0 «Reading mission config file»: строки по 5 чисел через strtok; расстановка — FUN_082144c0 («Add man[ TYPE:%d TRIBE:%d ]»)
 .man	55	вызов: data/scenario/scnN/mancfg/*.man	cMission_S1_0::vslot3()	0822a0f0	theocracy.real	theocracy.real/cMission_S1_0.c	нет	cMission_S1_0 и др. (Chronicles)

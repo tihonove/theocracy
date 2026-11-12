@@ -38,8 +38,9 @@
 .drn	вызов	theocracy.real	082bcb30	нет	data/map/netgame/<язык>/N.drn — описание сетевой карты (мультиплеер)
 .drn	вызов	theocracy.real	082c10a0	нет	cMapSelectorItem (выбор карты сетевой игры)
 .pic	вызов	theocracy.real	082bcb30	нет	data/map/netgame/N.pic — превью сетевой карты: имя .map с заменой расширения на «pic», читается cData_Bitmap (формат mhwanh)
-.dsc	вызов: data/descr/tribe/tribe%d.dsc	theocracy.real	08050610	да	описание племени (открыты в Prophecy)
-.dsc	вызов: data/descr/forms/tribe%d.dsc	theocracy.real	080610e0	да	формы/строи племени
+.dsc	разбор: data/descr/tribe/tribe%d.dsc	theocracy.real	08050610	да	параметры ИИ державы: 27 чисел (cEmpireAI::Load по строке Fatal; cCasteCounter)
+.dsc	вызов: data/descr/forms/tribe%d.dsc	theocracy.real	080610e0	да	вызов: на деле конструктор cBattleAIInit (имя tMemBlock<cBattleItem>::tMemBlock ложное), sprintf пути → FUN_08054bb0
+.dsc	разбор: data/descr/forms/tribe%d.dsc	theocracy.real	08054bb0	да	cBattleFormations::cBattleFormations (по строкам Fatal): блоки «>номер» формаций, cTextFile
 .man	вызов: data/mission/mancfg/misiNNN.man	theocracy.real	08219100	да	cMission_Scroll (миссия Prophecy) читает отряд из .man через cTextFile; так же cMission_Vampire, cMission_TwoRings, cMission_TheWall, cMission_Josda
 .man	разбор	theocracy.real	08214ac0	да	FUN_08214ac0 «Reading mission config file»: строки по 5 чисел через strtok; расстановка — FUN_082144c0 («Add man[ TYPE:%d TRIBE:%d ]»)
 .man	вызов: data/scenario/scnN/mancfg/*.man	theocracy.real	0822a0f0	нет	cMission_S1_0 и др. (Chronicles)

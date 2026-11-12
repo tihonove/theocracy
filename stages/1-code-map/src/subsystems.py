@@ -9,9 +9,9 @@ import re
 SUBSYSTEMS = {
     'game.flow':     ('Ход игры, режимы, оболочки (shell)', 'да',
                       'главный цикл игры, Realm/Province shell, кампания Prophecy (cScenarioCampaign)'),
-    'game.realm':    ('Королевство (Realm): провинции, дороги, время', 'да', 'стратегическая карта'),
+    'game.realm':    ('Королевство (Realm): провинции, дороги, время, отряды', 'да', 'стратегическая карта; команды отрядов Realm cUnitCMD/cUCMD*'),
     'game.province': ('Провинция: карта, поиск пути, тактика', 'да', 'экран провинции в реальном времени'),
-    'game.units':    ('Юниты и их команды', 'да', 'cMan_*, команды cUCMD*, работа cJob'),
+    'game.units':    ('Юниты (люди в провинции)', 'да', 'cMan_*, работа cJob, строй cFormationLeader'),
     'game.buildings': ('Здания', 'да', 'cBld_* (здание) и cBldReg_* (регистрация типа здания)'),
     'game.magic':    ('Магия и магические предметы', 'да', '5 сфер (Moon/Nature/Soul/Stars/Sun) + cMI_*'),
     'game.combat':   ('Бой: снаряды, битвы', 'да', ''),
@@ -71,6 +71,7 @@ GAME_EXPLICIT = {
     'cVOJewelAmount': ('game.ui', 'счётчик драгоценностей на экране'),
     'cAsylum': ('game.units', 'узел списка людей'),
     'cMagicPosition': ('game.missions', 'сценарий 6 Chronicles'),
+    'cWallDestruct': ('game.missions', 'разрушение сюжетной стены: cMission_TheWall, cMission_WallChecker'),
     'cManaSlider': ('game.net', 'настройка сетевой игры'),
 }
 
@@ -88,17 +89,17 @@ GAME_RULES = [
     (r'^(cSpell|cMI_|cMagicItem|cMagicPosition|cMitemObj|cManaSlider|cVOManaJug|cVOSpellPanel|'
      r'cVOMagicItem|cUFO|cAnimUFO|cLightningUFO|cDragonBall|cDragonSplash|cPaletteSpell|cVOJewel|'
      r'cDipJewelBox|cAsylum)', 'game.magic'),
-    (r'^(cBullet|cArrow|cSpear|cMissile|cRocket|cHeroArrow|cHeroSpear|cVOBattle|cWallDestruct)', 'game.combat'),
+    (r'^(cBullet|cArrow|cSpear|cMissile|cRocket|cHeroArrow|cHeroSpear|cVOBattle)', 'game.combat'),
     (r'^(cAI|cEnemy|cInferior|cStopper|cLookAroundInterface|cNeighbourNode)', 'game.ai'),
     (r'^(cDip|cVODiplomacy|cTrade|cLetter|cNewLetterMsg|cMsg|cProvMsg|cUnitMsg|cWarningMsg|'
      r'cVOMsgBar|cVOProvMsgBar|cMessageBar|cMessageHistory|cVOMessage|cSndNot|cUnitReq|cUnitCMDReq)',
      'game.diplomacy'),
     (r'^(cBld|cBuilding|c\w+Building$|cRoadBld|cVOBld|cVOBuilding|cTent)', 'game.buildings'),
-    (r'^(cMan|caSprMan|cSprMan|cNewMan|cWorker|cJob|cUnitCMD|cUCMD|cCreature|cHero$|cDragon$|cBird$|'
+    (r'^(cMan|caSprMan|cSprMan|cNewMan|cWorker|cJob|cCreature|cHero$|cDragon$|cBird$|'
      r'cSelectedUnits|cVOMan|cVOSelected|cFormationLeader|cVOFormationPanel|cVOLittleManCounter|'
      r'cVOLamaDriverPanel|cVOLamaPanel|cVOEducation|cUnitMenu|cVOCommandPanel|cVOCharPanel|cVOHead$|'
      r'cVOTribeButton|cVOBirthPanel|cPunt)', 'game.units'),
-    (r'^(cRealm|cRoad|cCross|cTown$|cProvince$|cI_Province|cVODate|cVOTime|cTomyTime|cDayTime|cVOProvince$|'
+    (r'^(cRealm|cRoad|cCross|cTown$|cUnitCMD|cUCMD|cProvince$|cI_Province|cVODate|cVOTime|cTomyTime|cDayTime|cVOProvince$|'
      r'cBigMap|cRealRadarVO)', 'game.realm'),
     (r'^(cEnterPosition|cLeavePosition|cMap|cFullMap|cDistanceMap|cRouteSearch|cMarchPoint|cManMatrix|cRadarVO|cVOProvinceMap|'
      r'cVOProvExit|cScrollDest|cScrollSource|cVOBitmapProvinf|cProvBitmap|cPaletteProv|cVOFood|cVOStore|'
