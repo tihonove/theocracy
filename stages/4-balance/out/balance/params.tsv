@@ -1,6 +1,6 @@
 # Сгенерировано src/params.py — не править руками; смысл — в balance/meaning.tsv.
 # n — порядок первой регистрации в загрузчике 0x80b3e70; cls — секция selap.txt (FindClass); addr — глобальная в theocracy.real;
-# default — значение в .data бинарника (до чтения selap); selap — строка из selap.txt как есть; effective — strtol/strtod(selap), иначе default;
+# default — значение в .data бинарника (до чтения selap); selap — строка из selap.txt как есть («нет в selap» — ключа в файле нет); effective — strtol/strtod(selap), иначе default;
 # funcs — «адрес имя [виды] P|p»: P — функция есть в prophecy-functions.txt; p — нет в списке, но класс из подсистемы Prophecy
 #   и не Chronicles/сеть/туториал (см. Scope в src/common.py); загрузчик 0x80b3e70 исключён.
 #   виды (машинный код): r чтение, w запись (операнд-приёмник, inc/dec), a взят адрес (push/lea/mov $адрес), x индексное [адрес+рег];
@@ -73,11 +73,11 @@ n	key	cls	addr	type	size	default	default_src	selap	effective	status	n_funcs	func
 63	SCN_5T03_VAMPIRESTRIKE_DAY	Scenario	084c7cb8	int	4	30	.data	1	1	вне Prophecy	1	08230aa0 cMissionHandler_S5::DailyTick [r]			вне Prophecy: вне Prophecy: сценарий Chronicles S5 📖; читают только cMissionHandler_S5 — Chronicles (сценарий)
 64	SCN_5_PYRAMID_PERCENT	Scenario	084c7cbc	int	4	15	.data	20	20	вне Prophecy	1	08230aa0 cMissionHandler_S5::DailyTick [r]			вне Prophecy: вне Prophecy: сценарий Chronicles S5 📖; читают только cMissionHandler_S5 — Chronicles (сценарий)
 65	SCN_6M0_FRAMES_TO_SPEECH	Scenario	084c7cc0	int	4	20	.data	20	20	вне Prophecy	1	082334b0 cMission_S6_0::Check [r]			вне Prophecy: вне Prophecy: сценарий Chronicles S6 📖; читают только cMission_S6_0 — Chronicles (сценарий)
-66	SCN_6M1_MAGIC01_MMX	Scenario	084c7cc4	int	4	76	.data		76	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
-67	SCN_6M1_MAGIC01_MMY	Scenario	084c7cc8	int	4	150	.data		150	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
-68	SCN_6M1_MAGIC01_SPHERE	Scenario	084c7ccc	int	4	1	.data		1	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
-69	SCN_6M1_MAGIC01_SPELL	Scenario	084c7cd0	int	4	1	.data		1	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
-70	SCN_6M1_MAGIC01_DELAY	Scenario	084c7cd4	int	4	50	.data		50	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
+66	SCN_6M1_MAGIC01_MMX	Scenario	084c7cc4	int	4	76	.data	нет в selap	76	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
+67	SCN_6M1_MAGIC01_MMY	Scenario	084c7cc8	int	4	150	.data	нет в selap	150	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
+68	SCN_6M1_MAGIC01_SPHERE	Scenario	084c7ccc	int	4	1	.data	нет в selap	1	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
+69	SCN_6M1_MAGIC01_SPELL	Scenario	084c7cd0	int	4	1	.data	нет в selap	1	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
+70	SCN_6M1_MAGIC01_DELAY	Scenario	084c7cd4	int	4	50	.data	нет в selap	50	не читается	0				не читается (не читается: ни одна функция не обращается (сценарий Chronicles) 📖)
 71	SCN_6M1_MAGIC02_MMX	Scenario	084c7cd8	int	4	271	.data	292	292	вне Prophecy	1	08233a90 cMission_S6_1::Start [r]			вне Prophecy: вне Prophecy: сценарий Chronicles S6 📖; читают только cMission_S6_1 — Chronicles (сценарий)
 72	SCN_6M1_MAGIC02_MMY	Scenario	084c7cdc	int	4	282	.data	441	441	вне Prophecy	1	08233a90 cMission_S6_1::Start [r]			вне Prophecy: вне Prophecy: сценарий Chronicles S6 📖; читают только cMission_S6_1 — Chronicles (сценарий)
 73	SCN_6M1_MAGIC02_SPHERE	Scenario	084c7ce0	int	4	1	.data	3 	3	вне Prophecy	1	08233a90 cMission_S6_1::Start [r]			вне Prophecy: вне Prophecy: сценарий Chronicles S6 📖; читают только cMission_S6_1 — Chronicles (сценарий)
@@ -736,7 +736,7 @@ n	key	cls	addr	type	size	default	default_src	selap	effective	status	n_funcs	func
 730	Nature6_Beasts	Spell_Others	084c7ad4	int	4	16	.data	12	12	Prophecy (по классу)	3	08270fd0 cSpell_Nature6::cSpell_Nature6 [r] p; 08271750 cSpell_Nature6::Process [r] p; 08271c80 cSpell_Nature6::~cSpell_Nature6 [r] p			Yellow Death: число призванных ягуаров (каста 2) 📖
 731	Nature6_ModifyAttack	Spell_Others	084c7ad8	int	4	0	.data	20	20	Prophecy (по классу)	1	08271750 cSpell_Nature6::Process [r] p			Yellow Death: прибавка ATT ягуарам 📖
 732	Nature6_ModifyHP	Spell_Others	084c7adc	int	4	0	.data	120	120	Prophecy (по классу)	1	08271750 cSpell_Nature6::Process [r] p			Yellow Death: прибавка HP ягуарам 📖
-733	Soul1_WoundFrame	Spell_Others	084c7ae0	int	4	5	.data		5	Prophecy (по классу)	1	08273530 cSpell_Soul1::Process [r] p			Daemon of Blood: период урона, кадры 📖
+733	Soul1_WoundFrame	Spell_Others	084c7ae0	int	4	5	.data	нет в selap	5	Prophecy (по классу)	1	08273530 cSpell_Soul1::Process [r] p			Daemon of Blood: период урона, кадры 📖
 734	Soul1_Wound	Spell_Others	084c7ae4	int	4	2500	.data	30	30	Prophecy (по классу)	1	08273530 cSpell_Soul1::Process [r] p			Daemon of Blood: урон за удар до сопротивления сфере 📖
 735	Soul1_EndTime	Spell_Others	084c7ae8	int	4	23	.data	23	23	Prophecy (по классу)	2	08272340 cSpell_Soul1::Draw [r] p; 08273530 cSpell_Soul1::Process [r] p			Daemon of Blood: длительность удара демона, кадры 📖
 736	Soul2_MissileResistancePercent	Spell_Others	084c7aec	int	4	100	.data	80	80	Prophecy (по классу)	1	08273f80 cSpell_Soul2::Process [r] p			Protecting Veil: прибавка к missileRes жреца, % 📖

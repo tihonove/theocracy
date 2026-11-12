@@ -214,7 +214,7 @@ def main():
         rows.append(dict(
             n=r['order'], key=r['key'], cls=r['cls'], addr=f"{p:08x}", type=r['type'], size=r['size'],
             default=fmt(dflt), default_src=elf.section_of(p),
-            selap='' if sval is None else sval.replace('\t', '\\t'), effective=fmt(eff),
+            selap='нет в selap' if sval is None else sval.replace('\t', '\\t'), effective=fmt(eff),
             status=status, n_funcs=len(funcs), funcs='; '.join(fl), writers=','.join(writers),
             note=(f'зарегистрирован {nreg} раза подряд' if nreg > 1 else ''), meaning=mean))
     hdr = ['n', 'key', 'cls', 'addr', 'type', 'size', 'default', 'default_src', 'selap', 'effective',
@@ -222,7 +222,7 @@ def main():
     write_tsv(os.path.join(OUT, 'balance/params.tsv'), hdr, rows, comments=[
         'Сгенерировано src/params.py — не править руками; смысл — в balance/meaning.tsv.',
         'n — порядок первой регистрации в загрузчике 0x80b3e70; cls — секция selap.txt (FindClass); addr — глобальная в theocracy.real;',
-        'default — значение в .data бинарника (до чтения selap); selap — строка из selap.txt как есть; effective — strtol/strtod(selap), иначе default;',
+        'default — значение в .data бинарника (до чтения selap); selap — строка из selap.txt как есть («нет в selap» — ключа в файле нет); effective — strtol/strtod(selap), иначе default;',
         'funcs — «адрес имя [виды] P|p»: P — функция есть в prophecy-functions.txt; p — нет в списке, но класс из подсистемы Prophecy',
         '  и не Chronicles/сеть/туториал (см. Scope в src/common.py); загрузчик 0x80b3e70 исключён.',
         '  виды (машинный код): r чтение, w запись (операнд-приёмник, inc/dec), a взят адрес (push/lea/mov $адрес), x индексное [адрес+рег];',

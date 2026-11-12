@@ -50,17 +50,17 @@ addr	name	this	ret	vars	source	comment
 08240cf0	cMan_Lama::Capacity	cMan_Lama			ключ LAMA_LOAD; код 📖	Грузоподъёмность ламы = LAMA_LOAD.
 08240d00	cMan_Lama::FreeCapacity	cMan_Lama			ключ LAMA_LOAD; код 📖	Свободное место у ламы = LAMA_LOAD − Σ груза (+0xb4[7]).
 081b9470	AnimalBuilding_AssignToMaster	cAnimalBuilding			ключи *_INFERIORS; код 📖	Логово: новорождённое животное отдаётся хозяину, у которого меньше LAMADRIVER_INFERIORS лам / MOJAGUAR_INFERIORS ягуаров.
-082575a0	cArrow::cArrow	cArrow			ключ ARROW_SPEED	Стрела, скорость ARROW_SPEED.
+082575a0	cArrow::cArrow	cArrow			ключ ARROW_SPEED	Конструктор стрелы: cMissile(стрелок, цель, кадры по направлению стрелка +0xf7, скорость ARROW_SPEED).
 082575e0	cArrow::cArrow2	cArrow			ключ ARROW_SPEED	Вторая копия конструктора cArrow (GCC 2.95 выпускает полный и базовый конструктор): | cMissile(стрелок, цель, кадры по направлению стрелка +0xf7, скорость ARROW_SPEED).
-08257a60	cHeroArrow::cHeroArrow	cHeroArrow			ключ ARROW_SPEED	Стрела героя, ARROW_SPEED.
+08257a60	cHeroArrow::cHeroArrow	cHeroArrow			ключ ARROW_SPEED	Конструктор стрелы героя: cMissile(…, свои кадры, скорость ARROW_SPEED).
 08257aa0	cHeroArrow::cHeroArrow2	cHeroArrow			ключ ARROW_SPEED	Вторая копия конструктора cHeroArrow (GCC: полный/базовый): cMissile(…, скорость ARROW_SPEED), свои кадры стрелы героя.
-08257f20	cBullet::cBullet	cBullet			ключ BULLET_SPEED	Пуля/ядро, BULLET_SPEED.
+08257f20	cBullet::cBullet	cBullet			ключ BULLET_SPEED	Конструктор пули/ядра: cMissile(стрелок, цель, кадры по направлению, скорость BULLET_SPEED).
 08257f70	cBullet::cBullet2	cBullet			ключ BULLET_SPEED	Вторая копия конструктора cBullet (GCC: полный/базовый): cMissile(…, скорость BULLET_SPEED).
-08259aa0	cSpear::cSpear	cSpear			ключ SPEAR_SPEED	Копьё, SPEAR_SPEED.
+08259aa0	cSpear::cSpear	cSpear			ключ SPEAR_SPEED	Конструктор копья: cMissile(стрелок, цель, кадры по направлению, скорость SPEAR_SPEED).
 08259ae0	cSpear::cSpear2	cSpear			ключ SPEAR_SPEED	Вторая копия конструктора cSpear (GCC: полный/базовый): cMissile(…, скорость SPEAR_SPEED).
-08259f60	cHeroSpear::cHeroSpear	cHeroSpear			ключ SPEAR_SPEED	Копьё героя, SPEAR_SPEED.
+08259f60	cHeroSpear::cHeroSpear	cHeroSpear			ключ SPEAR_SPEED	Конструктор копья героя: cMissile(…, свои кадры, скорость SPEAR_SPEED).
 08259fa0	cHeroSpear::cHeroSpear2	cHeroSpear			ключ SPEAR_SPEED	Вторая копия конструктора cHeroSpear (GCC: полный/базовый): cMissile(…, скорость SPEAR_SPEED).
-0825a420	cRocket::cRocket	cRocket			ключ ROCKET_SPEED	Ракета Wonderbow, ROCKET_SPEED.
+0825a420	cRocket::cRocket	cRocket			ключ ROCKET_SPEED	Конструктор ракеты Wonderbow: cMissile(…, скорость ROCKET_SPEED).
 0825a460	cRocket::cRocket2	cRocket			ключ ROCKET_SPEED	Вторая копия конструктора cRocket (GCC: полный/базовый): ракета Wonderbow, cMissile(…, скорость ROCKET_SPEED).
 081fd400	cMI_Mask_of_Hypnosis::Tick	cMI_Mask_of_Hypnosis			ключи MH_RANGE, MH_TIME_MAX, MH_TIME_MIN; sdb MI_MH «Mask of the Snake»; слот vtable 3 (код 📖 Man_TakeMeleeHit)	Mask of the Snake (MH). Каждый кадр: раз в 10 кадров оглушает всех не игрока в радиусе MH_RANGE на MH_TIME_MIN…MAX
 081fd5e0	cMI_Mask_of_Death::Tick	cMI_Mask_of_Death			ключи MD_HP; sdb MI_MD «Mask of Death»; слот vtable 3 (код 📖 Man_TakeMeleeHit)	Mask of Death (MD). Каждый кадр: врагу в клетке перед владельцем −MD_HP HP
