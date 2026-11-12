@@ -54,6 +54,8 @@ export interface Verdict {
   total: number; matched: number;
   masked: Record<string, number>;
   residual: number;
+  /** Из остатка — пиксели интерфейса (полосы, украшения рамки, боковая панель, курсор): должно быть 0. */
+  ui: number;
   /** Из остатка — пиксели, где эталон = та же картинка с «тёмной» палитрой (клетка/постройка вне видимости, туман). */
   fog: number;
   /** Прямоугольник, накрывающий остаток (для сообщения). */
@@ -134,18 +136,19 @@ export async function verdict(s: ProvinceScreen, set: string, frameName: string)
     }
   }
   compose(full);
-  let total = 0, matched = 0, residual = 0, fog = 0, x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  let total = 0, matched = 0, residual = 0, fog = 0, uiRes = 0, x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
   for (let i = 0; i < f.px.length; i++) {
     if (mask[i]) continue;
     total++;
     if (f.px[i] === ref[i]) { matched++; continue; }
     residual++;
+    if (ui.on[i]) uiRes++;
     if (!ui.on[i] && dark.px[i] === ref[i]) { fog++; continue; }
     const x = i % f.width, y = (i / f.width) | 0;
     x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
   }
   return {
-    v: { total, matched, masked: kinds, residual, fog, residualBox: residual ? { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } : null, poses: poses.size, men: onScreen.length },
+    v: { total, matched, masked: kinds, residual, ui: uiRes, fog, residualBox: residual ? { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } : null, poses: poses.size, men: onScreen.length },
     frame: f,
   };
 }

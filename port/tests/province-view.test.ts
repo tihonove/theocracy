@@ -14,8 +14,11 @@ describe('экран провинции против кадров эталона
   for (const c of cases) {
     it(`${c.set}/${c.frame}`, async () => {
       const { v } = await verdict(await c.screen(), c.set, c.frame);
-      console.log(`${c.set}/${c.frame}: совпало ${v.matched}/${v.total} (${(100 * v.matched / v.total).toFixed(3)}%), маски ${JSON.stringify(v.masked)}, остаток ${v.residual} (туман ${v.fog}) ${JSON.stringify(v.residualBox)}, людей ${v.men}`);
-      expect(v.residual).toBeLessThanOrEqual(c.budget);
+      console.log(`${c.set}/${c.frame}: совпало ${v.matched}/${v.total} (${(100 * v.matched / v.total).toFixed(3)}%), маски ${JSON.stringify(v.masked)}, остаток ${v.residual} (туман ${v.fog}, интерфейс ${v.ui}) ${JSON.stringify(v.residualBox)}, людей ${v.men} — ${c.why}`);
+      // остаток — ровно записанное и объяснённое число (scenarios.md), не «не больше порога»
+      expect(v.residual, c.why).toBe(c.residual);
+      // полосы, украшения рамки, боковая панель, курсор — 100 % (вне маски бегущей строки)
+      expect(v.ui).toBe(0);
       if (c.frame.startsWith('near')) expect(v.fog).toBeLessThanOrEqual(UFO);
     }, 120_000); // число: подбор поз людей — до минуты на кадр
   }

@@ -22,26 +22,46 @@ async function enter(s: GameState): Promise<{ res: Resources; sc: ProvinceScreen
   return { res, sc };
 }
 
-/** Остаток вне масок, допустимый в кадре, и почему (по просмотру склеек «порт | эталон»). Туман войны порт считает
- *  (fog.ts), поэтому остаток — весь, вместе с «туманом» (пикселями, где эталон = картинка с тёмной палитрой). */
-export interface Case { set: string; frame: string; screen: () => Promise<ProvinceScreen>; budget: number; why: string }
-export const UFO = 400; // число: «НЛО» — ящерицы/змеи бродят по настоящему времени (FUN_081da310), одна-две по 60–200 пикс.
-const NEWBORN = 260; // число: человек, появившийся при входе (спрайт раба с тенью ≈ 250 пикс.)
-/** Дальний вид: идущие люди (Man.doing = 1) за 2–10 с между загрузкой и кадром сдвигаются — их точки (16 пикс. с
- *  кольцом) и их обзор (клетки тумана у края их круга); у s4/s6 — ещё люди без места, которых FUN_081ca040 ставит при
- *  входе (обзор и точки у площади и у моста). Остаток каждого кадра просмотрен по склейке (assumptions.md, «Кусок В2»). */
-const FAR_WALK = 2000; // число: остаток дальнего вида s1–s3 и новой партии — 974…1846 пикс.
-const FAR_VOID = 3500; // число: то же у s4-console (2120) и s6-year (3275: +7 рабов без места)
+/** Остаток вне масок — **точное** число пикселей, записанное по прогону и объяснённое по склейке «порт | эталон»
+ *  (stages/6-shell/out/scenarios.md, «Провинция»): тест требует равенства, а не «не больше порога» — любое изменение вида
+ *  или кадра эталона ловится и требует нового объяснения. Туман войны порт считает (fog.ts), поэтому остаток — весь,
+ *  вместе с «туманом» (пикселями, где эталон = картинка с тёмной палитрой). Причины остатка (why):
+ *   UFO     — «НЛО» ближнего вида: ящерицы/змеи бродят по настоящему времени (ufoList, FUN_081da310), в сохранении их нет;
+ *             одна-две по 60–200 пикс. — остаток ближних кадров без других причин 62…364;
+ *   BORN    — люди без места (voidPosReason 0, x = y = 0xffff): их ставит при входе FUN_081ca040 (правило ядра, не вида),
+ *             спрайт раба с тенью ≈ 250 пикс. (s3-built — 1 в кадре, s6-year — 7);
+ *   WALK    — дальний вид: идущие люди (Man.doing = 1) за 2–10 с между загрузкой и кадром сдвигаются — их точки (16 пикс.
+ *             с кольцом) и их обзор (клетки тумана у края их круга); у s4/s6 — ещё обзор людей без места (BORN). */
+export interface Case { set: string; frame: string; screen: () => Promise<ProvinceScreen>; residual: number; why: string }
+/** Предел «тумана» в остатке ближних кадров: в них тумана нет (камера в обжитой части) — всё, что тёмное, — НЛО. */
+export const UFO = 400; // число: «НЛО» — одна-две ящерицы/змеи по 60–200 пикс.
+const UFO_WHY = 'НЛО: ящерицы/змеи (ufoList, FUN_081da310)';
+const WALK_WHY = 'идущие люди и их обзор (Man.doing = 1)';
+/** Остаток каждого кадра (пикс.) — прогон 2026-11-12, кадры work/6-shell/frames (manifest-frames.sha256). */
+export const RESIDUAL: Readonly<Record<string, number>> = { // число: записанные остатки кадров (scenarios.md)
+  'province-new/near-a': 200, 'province-new/near-b': 236, 'province-new/far': 974, 'province-new/near-c': 364,
+  'province-select/near': 236, 'province-select/select': 236, 'province-select/select-far': 974,
+  'province-s1-orders/enter': 1815, 'province-s1-orders/near-a': 64, 'province-s1-orders/far': 1807,
+  'province-s2-days/enter': 1815, 'province-s2-days/near-a': 62, 'province-s2-days/far': 1807,
+  'province-s3-built/enter': 1846, 'province-s3-built/near-a': 487, 'province-s3-built/far': 1839,
+  'province-s4-console/enter': 2120, 'province-s4-console/near-a': 62, 'province-s4-console/far': 2115,
+  'province-s6-year/enter': 3275, 'province-s6-year/near-a': 1643, 'province-s6-year/far': 3275,
+};
+const r = (set: string, frame: string): number => {
+  const v = RESIDUAL[`${set}/${frame}`];
+  if (v === undefined) throw new Error(`нет записанного остатка ${set}/${frame}`);
+  return v;
+};
 
 export const cases: Case[] = [];
 {
   const s = () => loadGame(gameFile('data/campaign/init.dat'));
   const far = async () => { const { res, sc } = await enter(s()); return { res, sc: switchView(res, sc, VIEW_FAR) }; };
   cases.push(
-    { set: 'province-new', frame: 'near-a', screen: async () => (await enter(s())).sc, budget: UFO, why: 'ящерицы/змеи (НЛО)' },
-    { set: 'province-new', frame: 'near-b', screen: async () => (await enter(s())).sc, budget: UFO, why: 'ящерицы/змеи (НЛО)' },
-    { set: 'province-new', frame: 'far', screen: async () => (await far()).sc, budget: FAR_WALK, why: 'идущие люди и их обзор' },
-    { set: 'province-new', frame: 'near-c', screen: async () => { const { res, sc } = await far(); return switchView(res, sc, VIEW_NEAR, ZOOM); }, budget: UFO, why: 'НЛО' },
+    { set: 'province-new', frame: 'near-a', screen: async () => (await enter(s())).sc, residual: r('province-new', 'near-a'), why: UFO_WHY },
+    { set: 'province-new', frame: 'near-b', screen: async () => (await enter(s())).sc, residual: r('province-new', 'near-b'), why: UFO_WHY },
+    { set: 'province-new', frame: 'far', screen: async () => (await far()).sc, residual: r('province-new', 'far'), why: WALK_WHY },
+    { set: 'province-new', frame: 'near-c', screen: async () => { const { res, sc } = await far(); return switchView(res, sc, VIEW_NEAR, ZOOM); }, residual: r('province-new', 'near-c'), why: UFO_WHY },
   );
 }
 /** Выделение (кусок В2): набор province-select — новая партия, левый клик по разведчику (Man.index 1638, frames.py
@@ -52,9 +72,9 @@ export const SELECTED_MAN = 1638; // число: Man.index разведчика 
   const s = () => loadGame(gameFile('data/campaign/init.dat'));
   const sel = async () => { const { sc } = await enter(s()); return { ...sc, people: { ...sc.people, selected: new Set([SELECTED_MAN]) } }; };
   cases.push(
-    { set: 'province-select', frame: 'near', screen: async () => (await enter(s())).sc, budget: UFO, why: 'НЛО' },
-    { set: 'province-select', frame: 'select', screen: sel, budget: UFO, why: 'НЛО' },
-    { set: 'province-select', frame: 'select-far', screen: async () => { const { res } = await provRes(); return switchView(res, await sel(), VIEW_FAR); }, budget: FAR_WALK, why: 'идущие люди и их обзор' },
+    { set: 'province-select', frame: 'near', screen: async () => (await enter(s())).sc, residual: r('province-select', 'near'), why: UFO_WHY },
+    { set: 'province-select', frame: 'select', screen: sel, residual: r('province-select', 'select'), why: UFO_WHY },
+    { set: 'province-select', frame: 'select-far', screen: async () => { const { res } = await provRes(); return switchView(res, await sel(), VIEW_FAR); }, residual: r('province-select', 'select-far'), why: WALK_WHY },
   );
 }
 /** Люди без места (voidPosReason = 0 «родился», x = y = 0xffff): в сохранении есть, на карте их ставит при входе в
@@ -66,9 +86,9 @@ for (const st of ['s1-orders', 's2-days', 's3-built', 's4-console', 's6-year']) 
   const s = () => loadSave(`5-core/saves/${st}/X.tsg`);
   const near = async () => { const { res, sc } = await enter(s()); return { res, sc: switchView(res, sc, VIEW_NEAR, ZOOM) }; };
   cases.push(
-    { set: `province-${st}`, frame: 'enter', screen: async () => (await enter(s())).sc, budget: VOID_FAR.has(st) ? FAR_VOID : FAR_WALK, why: 'дальний вид (как открыл оригинал): идущие люди и их обзор' },
-    { set: `province-${st}`, frame: 'near-a', screen: async () => (await near()).sc, budget: UFO + NEWBORN * (BORN[st] ?? 0), why: `НЛО; родились при входе: ${BORN[st] ?? 0}` },
-    { set: `province-${st}`, frame: 'far', screen: async () => { const { res, sc } = await near(); return switchView(res, sc, VIEW_FAR); }, budget: VOID_FAR.has(st) ? FAR_VOID : FAR_WALK, why: 'идущие люди и их обзор' },
+    { set: `province-${st}`, frame: 'enter', screen: async () => (await enter(s())).sc, residual: r(`province-${st}`, 'enter'), why: `дальний вид (как открыл оригинал): ${WALK_WHY}${VOID_FAR.has(st) ? '; обзор людей без места' : ''}` },
+    { set: `province-${st}`, frame: 'near-a', screen: async () => (await near()).sc, residual: r(`province-${st}`, 'near-a'), why: `${UFO_WHY}; люди без места в кадре: ${BORN[st] ?? 0}` },
+    { set: `province-${st}`, frame: 'far', screen: async () => { const { res, sc } = await near(); return switchView(res, sc, VIEW_FAR); }, residual: r(`province-${st}`, 'far'), why: `${WALK_WHY}${VOID_FAR.has(st) ? '; обзор людей без места' : ''}` },
   );
 }
 

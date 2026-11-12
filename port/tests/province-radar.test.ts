@@ -29,13 +29,16 @@ const PROBE = 96; // число: различимых ГСЧ-пикселей д
 const to565 = (rgba: Uint8Array, i: number) =>
   (Math.round(rgba[i * 4] * 31 / 255) << 11) | (Math.round(rgba[i * 4 + 1] * 63 / 255) << 5) | Math.round(rgba[i * 4 + 2] * 31 / 255); // число: RGB888 → 565
 
-interface MapCase { st: string; state: () => GameState; skip: number; budget: number; why: string }
+/** residual — точное число пикселей остатка (прогон 2026-11-12; объяснение — stages/6-shell/out/scenarios.md, «Карта
+ *  провинции»): тест требует равенства — любое изменение вида или кадра эталона ловится и требует нового объяснения. */
+interface MapCase { st: string; state: () => GameState; skip: number; residual: number; why: string }
+const WALK = 'точки идущих людей и край тумана у них (за секунды между загрузкой и кадром люди сдвигаются на клетку-две, круг обзора — с ними)';
 const cases: MapCase[] = [
-  { st: 'new', state: () => loadGame(gameFile('data/campaign/init.dat')), skip: 1361, budget: 120, why: 'идущие люди и их обзор' },
-  ...['s1-orders', 's2-days', 's3-built', 's4-console'].map(st => ({ st, state: () => loadSave(`5-core/saves/${st}/X.tsg`), skip: 1509, budget: 160, why: 'идущие люди и их обзор' })),
-  { st: 's6-year', state: () => loadSave('5-core/saves/s6-year/X.tsg'), skip: 1449, budget: 230, why: 'идущие люди, их обзор и 7 рабов без места (FUN_081ca040)' },
-]; // число: сдвиги ГСЧ и допуски — найденные/просмотренные по кадрам эталона (остаток 108…206: точки идущих людей и край
-//    тумана у них — за секунды между загрузкой и кадром люди сдвигаются на клетку-две, круг обзора — с ними)
+  { st: 'new', state: () => loadGame(gameFile('data/campaign/init.dat')), skip: 1361, residual: 108, why: WALK },
+  ...([['s1-orders', 130], ['s2-days', 130], ['s3-built', 134], ['s4-console', 145]] as const).map(([st, residual]) =>
+    ({ st, state: () => loadSave(`5-core/saves/${st}/X.tsg`), skip: 1509, residual, why: WALK })),
+  { st: 's6-year', state: () => loadSave('5-core/saves/s6-year/X.tsg'), skip: 1449, residual: 206, why: `${WALK}; 7 рабов без места (FUN_081ca040)` },
+]; // число: сдвиги ГСЧ — найденные по кадрам эталона; остатки — записанные числа (108…206)
 
 /** Подбор сдвига ГСЧ земли радара по кадру: первые PROBE различимых пикселей. */
 function findSkip(map: ProvinceMap, ref: Uint8Array, pal: Uint16Array, show: (t: ReturnType<typeof radarTerrain>) => Uint8Array): number {
@@ -94,7 +97,7 @@ describe('карта провинции (вид 2) против кадров э�
       }
       console.log(`province-${c.st}/map: ГСЧ +${skip}; совпало ${same}/${total} (${(100 * same / total).toFixed(3)}%), остаток ${total - same} (вне радара ${radarOff}, вдали от людей ${farFromMen})`);
       expect(radarOff).toBe(0); // пергамент, полосы, украшения, кнопки — целиком
-      expect(total - same).toBeLessThanOrEqual(c.budget);
+      expect(total - same, c.why).toBe(c.residual);
     }, 60_000);
   }
 });

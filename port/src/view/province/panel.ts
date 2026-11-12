@@ -9,7 +9,7 @@
 //   драгоценности cVOJewel (525, 5): PutText(small_black.mft, "%d", казна) в (x + 0x19, y + 2) (cVOJewel::vslot1 0x80beb10);
 //   кувшины маны cVOManaJug (666 + 24·сфера, 3, 25×24) — cVOManaJug::vslot1 0x81a1380: data/panel/manajug/uveg.raw
 //   (ключ 0), поверх — кадр (10 − уровень) спрайта сферы (p, k, s, z, l .sp0) в (x + 1 + {x}, y + 0x12 − уровень + {y}),
-//   уровень = round((1 − MANA_GRADIENT / (MANA_GRADIENT + мана))·11) (FUN_0815a0a0, параметр selap [Man]).
+//   уровень = ⌊(1 − MANA_GRADIENT / (MANA_GRADIENT + мана))·11⌋ — с отсечением (FUN_0815a0a0, параметр selap [Man]; jugLevel).
 // Нижняя полоса — cVOProvMsgBar FUN_0818c8f0: data/panel/fopanel3.raw в (0, 576), по ней бегут подсказки (по настоящему
 //   времени — в порте не рисуются, место — маска тестов BAR_TEXT).
 // Украшения рамки (cVOProvinceMap::vslot1 0x80bf8b0, после карты): f1.raw (0, 30), dd2.raw (0, 571), d1.raw (0, 521),
