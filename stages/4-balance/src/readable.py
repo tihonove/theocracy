@@ -37,10 +37,17 @@ class Tables:
         g = [] if empty else read_names('globals')
         f = [] if empty else read_names('functions')
         d = [] if empty else read_names('fields')
-        for name, rows in (('globals', g), ('functions', f), ('fields', d)):
+        def check(name, rows):
+            # строка без source: в основном файле — ошибка; в файле области (идёт работа) — пропуск с предупреждением
             bad = [r for r in rows if not r.get('source')]
-            if bad:
-                raise SystemExit(f'{name}.tsv: строки без source: {[r.get("name") for r in bad[:5]]}')
+            main = [r for r in bad if f'{name}.tsv' in r.get('_files', '').split(',')]
+            if main:
+                raise SystemExit(f'{name}.tsv: строки без source: {[r.get("name") or r.get("addr") for r in main[:5]]}')
+            for r in bad:
+                print(f'предупреждение: {r.get("_files")}: строка без source пропущена: '
+                      f'{r.get("addr") or (r.get("class"), r.get("offset"))}', file=sys.stderr)
+            return [r for r in rows if r.get('source')]
+        g, f, d = check('globals', g), check('functions', f), check('fields', d)
         self.gspan = {}            # адрес байта → (база, имя)
         self.gtype = {}            # имя → тип
         self.params = set()        # адреса-базы параметров selap (для проверки)
