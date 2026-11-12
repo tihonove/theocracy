@@ -6,11 +6,12 @@
 import type { EconomyModule } from '../core/index.ts';
 import { provincesPass } from './pass.ts';
 import { economyCommand } from './commands.ts';
+import { enterProvinceEconomy, provinceFrame } from './frame.ts';
 import './events.ts';
 
 /** Экономика оригинала. */
 export function originalEconomy(): EconomyModule {
-  return { impl: 'original', provincesPass, command: economyCommand };
+  return { impl: 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceFrame };
 }
 
 export * from './formulas.ts';

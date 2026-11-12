@@ -126,4 +126,15 @@ describe('сутки через такт ядра и открытая прови
     provinceFrame(s, i, ctx);
     expect(q.stage).toBe(1);
   });
+  it('шов ядра: enterProvince зовёт economy.provinceEnter (наместник раздаёт), кадры провинции — economy.provinceFrame (люди идут)', () => {
+    const s = start(), i = hallIndex(s), p = hall(s);
+    run(s, { type: 'buyGovernor', tribe: 0, province: i, building: first(p, 'Bossbld').index });
+    p.governorOn = 1; // веса старта по 20 % (Enable взял бы раскладку: все рабы свободны — 100 % rest)
+    run(s, { type: 'enterProvince', province: i });
+    expect(first(p, 'Hut').assignedMen[C.Slave]).toBeGreaterThan(0); // Governor_Run на входе
+    const sl = p.men[0].singles.find(m => m.caste === C.Slave && m.workBuilding)!;
+    const at = [sl.x, sl.y];
+    for (let k = 0; k < 20; k++) stepInPlace(s, { dtUs: 83334 }, mods(), selap());
+    expect([sl.x, sl.y]).not.toEqual(at);
+  });
 });
