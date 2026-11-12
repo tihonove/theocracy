@@ -1,0 +1,3 @@
+# Глобальные семейства cMan (тег Bman).
+addr	size	type	name	source	comment
+08601108	262120	int[]	manRefs	строка консоли «this : %x    Index : %d   References : %d» (0x80ab070: manRefs[index])	счётчики ссылок cManREF на человека по индексу (0xfffa мест, int). Внимание: manByIndex в globals.tsv объявлен размером 262144, а на деле это 0xfffa·4 = 262120, и он перекрывает этот массив
