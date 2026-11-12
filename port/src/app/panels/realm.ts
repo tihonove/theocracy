@@ -1,0 +1,259 @@
+// Ввод панелей Realm (этап 14, кусок Б): кнопки верхней полосы и горячие клавиши → окна Settings, Storage Limit,
+// Diplomacy, Province Info (режим выбора провинции); кнопки окон → состояние окна и команды ядра. Чистый код.
+// Источники — view/panels/realm/*.ts и stages/14-panels/src/notes/realm-*.md.
+//
+//   Settings (3.raw, o):  открыть — timeLock; OK / o / Escape / Return — записать настройки (действие settings) и timeUnlock.
+//   Storage (4.raw, p):   режим карты 1 (курсор data/8/priceinf.raw) → левый клик по СВОЕЙ провинции → окно, timeLock;
+//                         Ok / p / Escape / Return — команда setStoreLimit и timeUnlock; Cancel недостижим (за краем окна ❓).
+//   Info (5.raw, i):      режим карты 2 (курсор data/8/provinf.raw) → левый клик по провинции: timeLock (и по чужой — 📖);
+//                         своя — Province Info (тот же построитель FUN_0807b7e0, что в провинции) и openProvinceInfo;
+//                         OK / Enter / Escape / i — closeProvinceInfo; timeUnlock нет (📖 — Realm остаётся запертым).
+//                         Limit — Storage Limit поверх Info.
+//   Diplomacy (1.raw, d): открыть — timeLock (отпирания в коде нет 📖); Close / d — закрыть.
+//   Правый клик в режиме карты — режим 0; любой левый клик по карте — режим 0 (cBigMap::vslot2 0x81a96f0).
+// Пока открыто окно, работают только его кнопки и клавиши (❓ в оригинале Settings и Storage не модальны —
+// stages/14-panels/out/parts/assumptions-realm.md).
+
+import type { Command, GameSettings, GameState } from '../../core/index.ts';
+import type { InputEvent, Region } from '../../input/index.ts';
+import type { Frame, Resources } from '../../view/index.ts';
+import { blit } from '../../view/index.ts';
+import {
+  dialogCommand, dialogPanel, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
+  KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
+  settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
+  storageFiles, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelStep,
+  type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi,
+} from '../../view/panels/index.ts';
+
+/** Режим карты cBigMap +0x70 (FUN_081a7ec0): 0 eUSelect, 1 ePricePanel (Storage), 2 eProvInfo. */
+export type MapMode = 0 | 1 | 2; // число: режимы FUN_081a7e70
+export const MODE_STORAGE = 1, MODE_INFO = 2; // число: то же
+/** Курсор режима — таблица 0x84c9d90: [1] data/8/priceinf.raw, [2] data/8/provinf.raw (cSprBitmap, привязка (0, 0)) ✅ кадры. */
+export const MODE_POINTER: Readonly<Record<number, string>> = { 1: 'data/8/priceinf.raw', 2: 'data/8/provinf.raw' }; // число: индексы таблицы
+
+/** Состояние панелей Realm в оболочке (сериализуемое; в .tsg не попадает). */
+export interface RealmPanelsState {
+  mode: MapMode;
+  settings: SettingsUi | null;
+  diplomacy: DiplomacyUi | null;
+  /** Province Info: показанная провинция. */
+  info: number | null;
+  storage: StorageUi | null;
+}
+export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
+export const realmPanelOpen = (r: RealmPanelsState): boolean => !!(r.settings || r.diplomacy || r.info !== null || r.storage);
+
+/** Что панелям нужно от приложения: состояние партии (только чтение), ресурсы, провинция под точкой карты. */
+export interface RealmPanelCtx {
+  state: GameState;
+  res: Resources;
+  tribe: number;
+  values?: PanelValues;
+  /** Провинция под точкой (null — вне карты или не провинция). */
+  provinceAt(x: number, y: number): number | null;
+  /** Точка — на карте (cBigMap: между верхней и нижней полосами). */
+  onMap(x: number, y: number): boolean;
+}
+
+export interface RealmPanelsResult { state: RealmPanelsState; actions: RealmAction[]; handled: boolean }
+/** Что делает приложение: команда ядра (в такт) или запись настроек (Settings — не правила игры: .gamesettings, Д-20). */
+export type RealmAction = { type: 'command'; command: Command } | { type: 'settings'; settings: GameSettings; write: boolean };
+
+const cmd = (command: Command): RealmAction => ({ type: 'command', command });
+const LOCK = cmd({ type: 'timeLock' }), UNLOCK = cmd({ type: 'timeUnlock' });
+
+/** Контекст вида панели (PanelCtx): провинция окна, нажатая кнопка. */
+export function realmPanelCtx(c: RealmPanelCtx, province: number, down: string | null, pressed: string[] = []): PanelCtx {
+  return { state: c.state, province, tribe: c.tribe, res: c.res, values: c.values ?? STUB_VALUES, ui: { ...panelUiIdle(), down, pressed } };
+}
+
+/** Окна в порядке отрисовки (последнее — верхнее, ему идёт ввод): Info, Storage, Settings, Diplomacy, диалог Diplomacy. */
+export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: number; pressed: string[] }[] {
+  const out: { panel: Panel; province: number; pressed: string[] }[] = [];
+  if (r.info !== null) out.push({ panel: INFO_PANEL, province: r.info, pressed: [] });
+  if (r.storage) out.push({ panel: storagePanel(r.storage), province: r.storage.province, pressed: [] });
+  if (r.settings) out.push({ panel: settingsPanel(r.settings), province: 0, pressed: settingsPressed(r.settings) });
+  if (r.diplomacy) {
+    out.push({ panel: diplomacyPanel(r.diplomacy), province: 0, pressed: r.diplomacy.sel > 0 ? [`dip-tribe-${r.diplomacy.sel}`] : [] });
+    const d = dialogPanel(r.diplomacy);
+    if (d) out.push({ panel: d, province: 0, pressed: [] });
+  }
+  return out;
+}
+
+/** Кнопки для ввода: только верхнего окна (null — окон нет: работают кнопки Realm). */
+export function realmPanelRegions(r: RealmPanelsState, c: RealmPanelCtx): Region[] | null {
+  const top = realmPanelStack(r).at(-1);
+  if (!top) return null;
+  return panelRegions(top.panel, realmPanelCtx(c, top.province, null, top.pressed));
+}
+
+/** Нарисовать окна поверх Realm. */
+export function paintRealmPanels(f: Frame, r: RealmPanelsState, c: RealmPanelCtx, down: string | null): void {
+  for (const p of realmPanelStack(r)) paintPanel(f, p.panel, realmPanelCtx(c, p.province, down, p.pressed));
+}
+
+/** Курсор режима карты (null — обычный move.spn): привязка (0, 0). */
+export function paintModePointer(f: Frame, res: Resources, r: RealmPanelsState, x: number, y: number): boolean {
+  const img = !realmPanelOpen(r) ? MODE_POINTER[r.mode] : undefined;
+  if (!img) return false;
+  const i = res.image(img);
+  blit(f, i, x, y, i.pal, 'key');
+  return true;
+}
+
+/** Все файлы панелей Realm (предзагрузка при старте). */
+export function realmPanelFiles(): string[] {
+  return [...new Set([...storageFiles(), ...diplomacyFiles(), ...infoFiles(), ...Object.values(MODE_POINTER),
+    'data/realm/panel/options.raw', 'data/realm/trade/csik.raw', 'data/panel/opt/gomboc.raw', 'data/realm/panel/gombpi.raw',
+    'data/realm/panel/gomb6b.raw', 'data/realm/panel/gomb6k.raw'])];
+}
+/** Файлы конкретного окна по состоянию (проверка полноты realmPanelFiles в тестах). */
+export const realmStackFiles = (r: RealmPanelsState, c: RealmPanelCtx): string[] =>
+  realmPanelStack(r).flatMap(p => panelFiles(p.panel, realmPanelCtx(c, p.province, null, p.pressed)));
+
+// ---------------------------------------------------------------- открытие окон кнопками верхней полосы
+/** Кнопка верхней полосы Realm (id из REALM_BUTTONS) — окна и режимы; остальные кнопки — не наши (handled = false). */
+export function realmTopButton(r: RealmPanelsState, id: string, c: RealmPanelCtx): RealmPanelsState | RealmPanelsResult {
+  switch (id) {
+    case 'settings': // cRealmMenu::Notify case 0xb: режим 0, окно, timeLock
+      return { state: { ...r, mode: 0, settings: settingsUiOf(c.state) }, actions: [LOCK], handled: true };
+    case 'diplomacy': // FUN_08162220: окно, timeLock (без пары)
+      return { state: { ...r, mode: 0, diplomacy: diplomacyUiOf(c.state, c.tribe) }, actions: [LOCK], handled: true };
+    case 'storage': return { state: { ...r, mode: MODE_STORAGE }, actions: [], handled: true }; // cBigMap::Notify 0xa5b4
+    case 'info': return { state: { ...r, mode: MODE_INFO }, actions: [], handled: true }; // cBigMap::Notify 0xa43a
+  }
+  return r;
+}
+const HOTKEY_BUTTON: Readonly<Record<number, string>> = { [SETTINGS_HOTKEY]: 'settings', [DIP_HOTKEY]: 'diplomacy', [STORAGE_HOTKEY]: 'storage', [INFO_HOTKEY]: 'info' };
+
+/** Клик по карте в режиме 1/2 (cBigMap::vslot2, FUN_081a9500). */
+function mapClick(r: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: RealmPanelCtx): RealmPanelsResult {
+  if (e.button !== 0) return { state: { ...r, mode: 0 }, actions: [], handled: true }; // правая — отмена режима
+  const p = c.provinceAt(e.x, e.y), mode = r.mode;
+  const s = { ...r, mode: 0 as MapMode };
+  if (p === null) return { state: s, actions: [], handled: true };
+  const own = c.state.save.game.realm.provinces.items[p]?.owner === c.tribe;
+  if (mode === MODE_STORAGE) {
+    if (!own) return { state: s, actions: [], handled: true }; // чужая — ничего (FUN_081a9500, режим 1)
+    return { state: { ...s, storage: storageUiOf(c.state, p) }, actions: [LOCK], handled: true };
+  }
+  // режим 2: построитель FUN_0807b7e0 — timeLock до проверки владельца; чужая — «No information…» в полосу (❓ не рисуем)
+  if (!own) return { state: s, actions: [LOCK], handled: true };
+  return { state: { ...s, info: p }, actions: [LOCK, cmd({ type: 'openProvinceInfo', tribe: c.tribe, province: p })], handled: true };
+}
+
+// ---------------------------------------------------------------- ввод
+/**
+ * Событие ввода в Realm (fired — сработавшие кнопки текущих регионов). handled — событие съедено панелями (Realm его не видит).
+ * Нажатая кнопка мыши (down) для перетаскивания бегунка и автоповтора — из события.
+ */
+export function realmPanelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[], c: RealmPanelCtx): RealmPanelsResult {
+  const top = realmPanelStack(r).at(-1);
+  if (!top) {
+    // окон нет: кнопки верхней полосы / горячие клавиши (fired — id кнопок Realm), режим карты
+    for (const id of fired) {
+      const o = realmTopButton(r, id, c);
+      if ('handled' in o) return o;
+    }
+    if (r.mode !== 0 && e.kind === 'down' && c.onMap(e.x, e.y)) return mapClick(r, e, c);
+    return { state: r, actions: [], handled: false };
+  }
+  const actions: RealmAction[] = [];
+  let s = r;
+  const pc = realmPanelCtx(c, top.province, null, top.pressed);
+  for (const id of fired) {
+    const a = panelAction(top.panel, pc, id);
+    if (!a) continue;
+    if (a.command) actions.push(cmd(a.command));
+    s = firedUi(s, a.ui, id, c, actions);
+  }
+  if (e.kind === 'key' && !fired.length) s = panelKey(s, e.code, c, actions);
+  // Settings: перетаскивание бегунка (cVODragBox)
+  if (s.settings && top.panel.id === 'settings') {
+    const st = s.settings;
+    if (e.kind === 'down' && e.button === 0) { const k = settingsKnobAt(pc, st, e.x, e.y); if (k) s = { ...s, settings: { ...st, drag: k } }; }
+    else if ((e.kind === 'move' || e.kind === 'up') && st.drag) {
+      const v = settingsDragValue(pc, st.drag, e.x);
+      let ns = settingsSlide(st, st.drag.slider, v);
+      if (e.kind === 'up') ns = { ...ns, drag: null };
+      if (ns.settings !== st.settings) actions.push({ type: 'settings', settings: ns.settings, write: false });
+      s = { ...s, settings: ns };
+    }
+  }
+  return { state: s, actions, handled: true };
+}
+
+function closeSettings(s: RealmPanelsState, actions: RealmAction[]): RealmPanelsState {
+  if (!s.settings) return s;
+  actions.push({ type: 'settings', settings: settingsCommit(s.settings), write: true }, UNLOCK); // OK: gameInfo+0x51, FUN_0817b230; деструктор — timeUnlock
+  return { ...s, settings: null };
+}
+function closeStorage(s: RealmPanelsState, c: RealmPanelCtx, actions: RealmAction[], write: boolean): RealmPanelsState {
+  if (!s.storage) return s;
+  if (write) actions.push(cmd(storageCommand(s.storage, c.tribe)));
+  actions.push(UNLOCK); // ~cPricesPanel 0x82d8590
+  return { ...s, storage: null };
+}
+function closeInfo(s: RealmPanelsState, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+  if (s.info === null) return s;
+  actions.push(cmd({ type: 'closeProvinceInfo', tribe: c.tribe, province: s.info })); // timeUnlock нет (📖)
+  return { ...s, info: null };
+}
+
+/** Действие оболочки кнопки окна (ui из элемента панели). */
+function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+  switch (ui) {
+    case 'settings-ok': return closeSettings(s, actions);
+    case 'settings-click': {
+      const n = s.settings ? settingsClick(s.settings, id) : null;
+      if (!n) return s;
+      actions.push({ type: 'settings', settings: n.settings, write: false }); // флажки и скорости — сразу (Notify 0x816a990)
+      return { ...s, settings: n };
+    }
+    case 'storage-click': { const n = s.storage ? storageClick(s.storage, id) : null; return n ? { ...s, storage: n } : s; }
+    case 'storage-ok': return closeStorage(s, c, actions, true);
+    case 'info-close': return closeInfo(s, c, actions);
+    case 'info-limit': // кнопка Limit (0x801): FUN_081ac4b0(&{200,200}, shownProvince, 0) — timeLock
+      if (s.info === null) return s;
+      actions.push(LOCK);
+      return { ...s, storage: storageUiOf(c.state, s.info) };
+    case 'dip-click': { const n = s.diplomacy ? diplomacyClick(s.diplomacy, id) : null; return n ? { ...s, diplomacy: n } : s; }
+    case 'dip-close': return { ...s, diplomacy: null };
+    case 'dip-ok': {
+      if (!s.diplomacy) return s;
+      const k = dialogCommand(s.diplomacy, c.tribe);
+      if (k) actions.push(cmd(k));
+      return { ...s, diplomacy: { ...s.diplomacy, dialog: null } };
+    }
+    case 'dip-cancel': return s.diplomacy ? { ...s, diplomacy: { ...s.diplomacy, dialog: null } } : s;
+    case 'dip-j-up': case 'dip-j-down':
+      return s.diplomacy ? { ...s, diplomacy: jewelStep(s.diplomacy, ui === 'dip-j-up' ? 1 : -1, treasury(c.state, c.tribe)) } : s;
+  }
+  return s;
+}
+
+/** Клавиши открытого окна (Process окон): Settings — o / Escape / Return = OK; Storage — p / Escape / Return = Ok;
+ *  Diplomacy — d = Close (Process 0x815d750); Info — кнопка OK с клавишами (province/info.ts). */
+function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+  const top = realmPanelStack(s).at(-1)?.panel.id;
+  if (top === 'settings' && (code === SETTINGS_HOTKEY || code === KEY_ESCAPE || code === KEY_RETURN)) return closeSettings(s, actions);
+  if (top === 'storage' && (code === STORAGE_HOTKEY || code === KEY_ESCAPE || code === KEY_RETURN)) return closeStorage(s, c, actions, true);
+  if (top === 'diplomacy' && code === DIP_HOTKEY) return { ...s, diplomacy: null };
+  return s;
+}
+
+/** Горячие клавиши верхней полосы — id кнопки (ввод Realm берёт их из REALM_HOTKEYS; здесь — для лаборатории и тестов). */
+export const hotkeyButton = (code: number): string | null => HOTKEY_BUTTON[code] ?? null;
+
+/** Кадр (сообщение 0x40): автоповтор зажатой стрелки Storage (cVOValueBox vslot2 0x8080740). */
+export function realmPanelsFrame(r: RealmPanelsState, down: string | null): RealmPanelsState {
+  if (!r.storage) return r;
+  const m = down ? /^sto-(up|down)-(\d)$/.exec(down) : null;
+  if (!m) return r.storage.hold ? { ...r, storage: { ...r.storage, hold: null } } : r;
+  const row = Number(m[2]), dir = m[1] === 'up' ? 1 : -1;
+  const h = r.storage.hold;
+  if (!h || h.row !== row || h.dir !== dir) return { ...r, storage: storageHoldStart(r.storage, row, dir) };
+  return { ...r, storage: storageHoldTick(r.storage) };
+}
