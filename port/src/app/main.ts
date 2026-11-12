@@ -9,7 +9,10 @@ import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
-import { AppSession } from './session.ts';
+import { saveGame, withTitle } from '../core/index.ts';
+import { AppSession, slotPath } from './session.ts';
+
+const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
 const MAX_DT_US = 250000; // число: предел dt кадра (вкладка в фоне не должна давать скачок; своё — assumptions.md этапа 6)
 
@@ -23,18 +26,33 @@ async function main(): Promise<void> {
   const img = ctx.createImageData(SCREEN_W, SCREEN_H);
   const state = document.getElementById('state')!;
   (window as unknown as { theo: AppSession }).theo = app;
+  // отладочный крючок для Playwright (tests/e2e/flow.spec.ts): только чтение — байты saveGame текущей партии и слотов
+  (window as unknown as { __theo: unknown }).__theo = {
+    screen: () => app.shell.screen,
+    shell: () => JSON.parse(JSON.stringify(app.shell)) as unknown,
+    save: (title?: string) => app.game ? toB64(saveGame(title === undefined ? app.game.state : { ...app.game.state, save: withTitle(app.game.state.save, title) })) : null,
+    slot: async (i: number) => { const b = await app.saves.get(slotPath(i)); return b ? toB64(b) : null; },
+    settled: () => app.settled(),
+    log: () => app.log.map(x => x.type),
+  };
 
   const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
   const send = (e: InputEvent) => app.input(e);
-  canvas.addEventListener('mousemove', e => send({ kind: 'move', ...at(e) }));
-  canvas.addEventListener('mousedown', e => { e.preventDefault(); send({ kind: 'down', ...at(e), button: e.button }); });
-  window.addEventListener('mouseup', e => send({ kind: 'up', ...at(e), button: e.button }));
+  // движение — по всему окну: точка прижата к краю экрана игры, так курсор «упирается в край» и провинция прокручивается
+  // (в оригинале — край экрана X; assumptions.md, кусок Г)
+  window.addEventListener('mousemove', e => send({ kind: 'move', ...at(e) }));
+  canvas.addEventListener('mousedown', e => { e.preventDefault(); send({ kind: 'down', ...at(e), button: e.button, qualifier: qualifierOf(e) }); });
+  window.addEventListener('mouseup', e => send({ kind: 'up', ...at(e), button: e.button, qualifier: qualifierOf(e) }));
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('keydown', e => {
     const code = keyCodeOf(e.key, e.code);
     if (!code) return;
     e.preventDefault();
     send({ kind: 'key', code, qualifier: qualifierOf(e) });
+  });
+  window.addEventListener('keyup', e => {
+    const code = keyCodeOf(e.key, e.code);
+    if (code) send({ kind: 'keyup', code });
   });
 
   const clock = realClock();

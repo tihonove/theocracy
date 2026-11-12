@@ -9,11 +9,12 @@ import {
 import type { InputEvent } from '../input/index.ts';
 import {
   createFrame, cursorFrames, loadShellResources, realmProvinceAt, realmSliderAt, realmViewOf, renderShell, Resources, SAVE_SLOTS,
-  scrollPeriodUs, shellLayouts, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
+  scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, shellFrame, shellInput, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
-import { screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
+import { sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
+import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -62,12 +63,25 @@ export class AppSession {
   }
 
   private hit(): ShellHit {
-    const v = this.realmView();
     return {
-      provinceAt: (x, y) => (v ? realmProvinceAt(this.res, v, x, y) : null),
+      provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       scaleAt: (x, y) => realmSliderAt(this.res, x, y),
+      scaleAtX: x => {
+        const w = this.res.image(SLIDER.img).width;
+        return realmSliderAt(this.res, Math.min(SLIDER.x + w - 1, Math.max(SLIDER.x, x)), SLIDER.y);
+      },
       date: this.game ? formatDay(this.game.state.save.game.realm.day) : '',
+      province: () => this.provinceCtx(),
     };
+  }
+
+  /** Мир открытой провинции для ввода (только чтение состояния игры). */
+  provinceCtx(): ProvinceCtx | null {
+    const i = this.shell.province;
+    if (!this.game || i === null || !this.shell.prov) return null;
+    const sc = screenFromState(this.game.state, i);
+    return { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid, playerTribe: sc.people?.playerTribe ?? 0,
+      speed: this.game.state.save.game.settings51 };
   }
 
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
@@ -110,7 +124,8 @@ export class AppSession {
           // экран провинции: файлы карты, построек, людей; камера, вид и панель — из сохранения провинции (кусок В)
           const sc = screenFromState(this.game.state, a.province);
           await this.res.load(screenFiles(sc.province));
-          const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null };
+          this.lay.provinceBar = provinceBarRegions(this.res);
+          const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle() };
           if (this.shell.screen === 'game' && this.shell.province === a.province) this.shell = { ...this.shell, prov };
         });
         break;
@@ -126,6 +141,9 @@ export class AppSession {
         break;
       case 'timeScale':
         this.game?.runner.send({ type: 'timeScale', value: a.value });
+        break;
+      case 'speedKey':
+        this.game?.runner.send({ type: 'speedKey', value: a.value });
         break;
       case 'listSlots':
         this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });
@@ -150,7 +168,7 @@ export class AppSession {
 
   /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра). */
   tick(dtUs: number): void {
-    this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC));
+    this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm')) this.game.runner.stepBy(dtUs);
   }
 

@@ -18,6 +18,7 @@ import {
   cursorInit, cursorProcess, MENU_PROPHECY, SAVE_SLOTS, scrollPause, scrollReplay, scrollStart, scrollTick,
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
+import { KEY_ESCAPE as PROV_ESCAPE, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provTick, type ProvInput, type ProvinceCtx } from './province-input.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
 export const MENU_LOAD = 'load';
@@ -39,6 +40,8 @@ export interface ShellState {
   saveSlot: number | null;
   saveName: string | null;
   slotsFrom: 'menu' | 'realm';
+  /** Realm: бегунок ползунка шкалы тянут (cVODragBox) — последнее отправленное значение; null — не тянут. */
+  sliderDrag?: number | null;
   /** Экран провинции (кусок В): камера, вид, боковая панель, выделение. Ставит сессия при входе (из сохранения провинции:
    *  viewX/viewY, enterView, panelToggle — как оригинал, «Coord1» ✅); ввод (кусок Г) меняет камеру и выделение. */
   prov: ProvCam | null;
@@ -53,6 +56,8 @@ export interface ProvCam {
   panel: boolean;
   selectedMen: number[];
   selectedBuilding: number | null;
+  /** Ввод провинции (кусок Г): скорости прокрутки, стрелки, рамка, режим выбора точки — src/app/province-input.ts. */
+  input?: ProvInput;
 }
 
 export type Action =
@@ -62,6 +67,7 @@ export type Action =
   // --- Realm, сохранение, загрузка (кусок Б) ---
   | { type: 'togglePause' }     // кнопка Pause cVOTime (BackSpace): пуск/пауза времени Realm — команды ядра pause/resume
   | { type: 'timeScale'; value: number } // ползунок шкалы времени 1..100 — команда ядра timeScale
+  | { type: 'speedKey'; value: number }  // клавиши b/n/m в Realm — команда ядра speedKey (FUN_081f9390)
   | { type: 'listSlots' }       // прочитать подписи 10 слотов из хранилища (FUN_0819ea00)
   | { type: 'saveSlot'; slot: number; name: string } // записать партию в слот с именем позиции
   | { type: 'loadSlot'; slot: number }  // загрузить слот → Realm
@@ -84,6 +90,7 @@ export function regionsOf(s: ShellState, lay: ShellLayouts): Region[] {
     if (s.saveName !== null) return [{ id: 'name-ok', rect: sl.nameOk, hotkey: KEY_ENTER }, { id: 'name-cancel', rect: sl.nameCancel, hotkey: KEY_ESCAPE }];
     return [...sl.slots.map((r, i) => ({ id: `slot${i}`, rect: r })), { id: 'cancel', rect: sl.cancel, hotkey: KEY_ESCAPE }];
   }
+  if (s.screen === 'game' && s.prov) return lay.provinceBar ?? [];
   const btns = s.screen === 'menu' ? lay.menu.buttons : s.screen === 'intro' ? lay.intro.buttons : [];
   return btns.map(b => ({ id: b.id, rect: b.rect, hotkey: b.hotkey, hotkeyQualifier: b.hotkeyQualifier }));
 }
@@ -93,7 +100,10 @@ export function regionsOf(s: ShellState, lay: ShellLayouts): Region[] {
 export const REALM_HOTKEYS: Readonly<Record<string, number>> = {
   exit: 1, save: 0x2a, info: 0x14, storage: 0x1b, diplomacy: 0xf, settings: 0x1a, pause: 0x36, // число: eKeyCode кнопок Realm
 };
-const KEY_ESCAPE = 1; // число: eKeyCode Escape (KeyTableConvert)
+const KEY_ESCAPE = PROV_ESCAPE;
+/** Клавиши скорости Realm (cBigMap::Notify 0x81a9780, таблица переходов 0x8380060): b (eKeyCode 0xd) → FUN_081f9390(1),
+ *  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */
+export const REALM_SPEED_KEYS: Readonly<Record<number, number>> = { 0xd: 1, 0x19: 0x32, 0x18: 0x64 }; // число: eKeyCode → значение (push 1 / 0x32 / 0x64)
 const KEY_ENTER = 0x48; // число: eKeyCode Return (KeyTableConvert)
 const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.button)
 
@@ -104,6 +114,10 @@ export interface ShellHit {
   scaleAt?(x: number, y: number): number | null;
   /** Дата партии — имя позиции по умолчанию (✅ кадр save-name). */
   date?: string;
+  /** Значение шкалы по x (бегунок тянут: строка ползунка не важна). */
+  scaleAtX?(x: number): number | null;
+  /** Мир открытой провинции для ввода (null — провинция не открыта или не загружена). */
+  province?(): ProvinceCtx | null;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
@@ -114,7 +128,7 @@ function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState
 /** Событие ввода → новое состояние и действия. */
 export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, cursorFrames: number, hit?: ShellHit): { state: ShellState; actions: Action[] } {
   let st: ShellState = { ...s };
-  if (e.kind !== 'key') st.pointer = { x: e.x, y: e.y };
+  if (e.kind !== 'key' && e.kind !== 'keyup') st.pointer = { x: e.x, y: e.y };
   if (e.kind === 'down') st.mouseDown = true;
   if (e.kind === 'up') st.mouseDown = false;
   const r = buttonsInput(s.buttons, e, regionsOf(s, lay));
@@ -127,12 +141,29 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (p !== null) { st = goto(st, 'game', cursorFrames); st.province = p; actions.push({ type: 'enterProvince', province: p }); return { state: st, actions }; }
     } else if (e.button === 0) {
       const v = hit.scaleAt?.(e.x, e.y) ?? null;
-      if (v !== null) actions.push({ type: 'timeScale', value: v });
+      if (v !== null) { actions.push({ type: 'timeScale', value: v }); st.sliderDrag = v; }
     }
   }
-  if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE) {
-    st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' });
-    return { state: st, actions };
+  // Realm: бегунок тянут (cVODragBox) — значение по x, команда при смене; отпустили — конец
+  if (st.screen === 'realm' && st.sliderDrag != null && hit?.scaleAtX) {
+    if (e.kind === 'move' || e.kind === 'up') {
+      const v = hit.scaleAtX(e.x);
+      if (v !== null && v !== st.sliderDrag) { actions.push({ type: 'timeScale', value: v }); st.sliderDrag = v; }
+    }
+    if (e.kind === 'up') st.sliderDrag = null;
+  }
+  if (st.screen === 'realm' && e.kind === 'key' && REALM_SPEED_KEYS[e.code] !== undefined) actions.push({ type: 'speedKey', value: REALM_SPEED_KEYS[e.code] });
+  const leave = () => { st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' }); return { state: st, actions }; };
+  if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE) return leave();
+  // провинция: камера, вид, выделение — состояние оболочки (province-input.ts); кнопка «выход в Realm» — как Escape
+  const pc = st.screen === 'game' && st.prov ? hit?.province?.() ?? null : null;
+  if (pc && st.prov) {
+    if (r.fired.includes('prov-realm')) return leave();
+    for (const id of r.fired) st.prov = provButton(st.prov, id, pc);
+    if (e.kind === 'key') st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc);
+    else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
+    else if (e.kind === 'down' && !s.buttons.focus) st.prov = provMouseDown(st.prov, e, e.button, pc);
+    else if (e.kind === 'up' && !r.fired.length) st.prov = provMouseUp(st.prov, e, e.button, e.qualifier ?? 0, pc);
   }
   for (const id of r.fired) {
     if (st.screen === 'menu') {
@@ -178,9 +209,12 @@ export function editName(name: string, code: number, qualifier: number): string 
 }
 
 /** Кадр экрана: курсор (cSprClick::Process), свиток заставки (cScrollTextVO::vslot2). */
-export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, cursorFrames: number, scrollPeriodUs: number): ShellState {
+export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, cursorFrames: number, scrollPeriodUs: number, hit?: ShellHit): ShellState {
   const st = { ...s, cursor: cursorProcess(s.cursor, s.mouseDown, cursorFrames), buttons: buttonsFrame(s.buttons, s.pointer.x, s.pointer.y, regionsOf(s, lay)) };
   if (s.screen === 'intro') st.scroll = scrollTick(s.scroll, dtUs, scrollPeriodUs, lay.intro.scrollEnd);
+  // провинция: кадр прокрутки (раз в кадр провинции)
+  const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
+  if (pc && s.prov) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
   return st;
 }
 

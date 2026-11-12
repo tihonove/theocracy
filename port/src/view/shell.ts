@@ -48,6 +48,8 @@ export interface ShellLayouts {
   /** Кнопки верхней полосы Realm (прямоугольник — по картинке). */
   realm: { id: string; rect: { x: number; y: number; w: number; h: number } }[];
   saveLoad: SaveLoadLayout;
+  /** Кнопки верхней полосы провинции (ставит приложение, когда картинки полосы загружены — при входе в провинцию). */
+  provinceBar?: { id: string; rect: { x: number; y: number; w: number; h: number } }[];
 }
 
 export function shellLayouts(res: Resources): ShellLayouts {

@@ -1,11 +1,14 @@
-// События ввода в координатах экрана игры (800×600): мышь и клавиши. Браузер их не знает — переводит приложение
+// События ввода в координатах экрана игры (800×600): мышь и клавиши (у мыши — модификаторы, как cIntuition +0xb0:
+// Shift 1 — добавить к выделению). Браузер их не знает — переводит приложение
 // (src/app/main.ts) через canvasPoint и keyCodeOf.
 
 export type InputEvent =
   | { kind: 'move'; x: number; y: number }
-  | { kind: 'down'; x: number; y: number; button: number }
-  | { kind: 'up'; x: number; y: number; button: number }
-  | { kind: 'key'; code: number; qualifier: number };
+  | { kind: 'down'; x: number; y: number; button: number; qualifier?: number }
+  | { kind: 'up'; x: number; y: number; button: number; qualifier?: number }
+  | { kind: 'key'; code: number; qualifier: number }
+  /** Клавиша отпущена — для клавиш, которые держат (стрелки прокрутки: матрица клавиш cIntuition +0x3c + eKeyCode). */
+  | { kind: 'keyup'; code: number };
 
 export interface Box { left: number; top: number; width: number; height: number }
 

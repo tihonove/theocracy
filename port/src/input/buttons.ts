@@ -41,7 +41,7 @@ export function buttonsFrame(s: ButtonsState, x: number, y: number, regions: rea
 
 export function buttonsInput(s: ButtonsState, e: InputEvent, regions: readonly Region[]): { state: ButtonsState; fired: string[] } {
   switch (e.kind) {
-    case 'move': return { state: s, fired: [] };
+    case 'move': case 'keyup': return { state: s, fired: [] };
     case 'down':
       return { state: { ...s, armed: e.button === LEFT && s.focus !== null ? s.focus : s.armed }, fired: [] };
     case 'up': {
