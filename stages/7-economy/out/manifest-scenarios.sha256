@@ -1,0 +1,12 @@
+# пересоздать: python3 -I stages/7-economy/src/economy_oracle.py all  (живой эталон, ~40 мин)
+# game.log — только наличие (номер дисплея, адреса)
+3a4db4d8a45eaf963f5700b8705e0944a4ea12966ec357b83c8fa5b816d81a0f  7-economy/scenarios/_setup/chain/0.tsg
+4ba6b4709f4492fc8dc8f99eb83fd4c236bbf03b05d85a1d0fc44ba5dd33c3ee  7-economy/scenarios/_setup/chain/1.tsg
+830ff29bbb9b96541f4fab39c2433f5c523e42d6a8e73ded16ea4a60bfe761e8  7-economy/scenarios/_setup/chain/2.tsg
+63c5a5c085da6c3014c7363e57d1122b7604af6ffd2beda1aa5a8fef80611886  7-economy/scenarios/_setup/chain/3.tsg
+7f4fe4086a10476e56695aebedc2970fd1ac591807f81527ff8161be65436786  7-economy/scenarios/_setup/chain/info-0.png
+46448aecf8be692c1f32a29b666b3001d376503622cf0fe8e04641aaab3574d5  7-economy/scenarios/_setup/chain/info-1.png
+70efcc18111f8619258ff0a5c5f647ebc569eb01d6e25a518eb151407691ab95  7-economy/scenarios/_setup/chain/info-2.png
+853c0aa10f297b8ed3f70c4218c6e49f5d62da8d88de8bd9d65d0265070a335d  7-economy/scenarios/_setup/chain/info-3.png
+130bd3a8ab81818f3198217ee24d3ec0e0768b74d02b10b85bbdf820378ffa02  7-economy/scenarios/_setup/chain/meta.json
+fb1e42a318f08a56542d9d8c609703c659c38c55870e39fa865f29a2c4433523  7-economy/scenarios/_setup/crowd/0.tsg
