@@ -170,7 +170,8 @@ CASTES = [
 #   +0x98 vslot36 — ведёт строй (панель строя FUN_080de8d0);
 #   +0xb8 vslot44 — имя (строка english.sdb); +0xc8 vslot48 — портрет (cVOManPicOb::Paint);
 #   +0xe0 vslot54 — в кого понизить, +0xe4 vslot55 — в кого повысить (0x2a — нельзя: кнопка недоступна, FUN_080c7e90).
-MAN_SLOTS = {'soldier': 0x10, 'leads': 0x98, 'name': 0xb8, 'icon': 0xc8, 'demote': 0xe0, 'promote': 0xe4, 'infoFrame': 0xac}
+#   +0xbc vslot45 — мирный (1) / войско (0): полосы здоровья Villagers/Army Province Info (FUN_0807b7e0, vtable[0x2f]).
+MAN_SLOTS = {'soldier': 0x10, 'leads': 0x98, 'name': 0xb8, 'icon': 0xc8, 'demote': 0xe0, 'promote': 0xe4, 'infoFrame': 0xac, 'civil': 0xbc}
 
 
 def vfunc(cls, slot):
@@ -397,7 +398,8 @@ def main():
     lines.append(' *  cMitemObj предмет) — разбирает province/man.ts. */')
     lines.append('export interface ManClassDef { soldier: number | null; leads: number | null; name: string | readonly string[] | null;')
     lines.append('  icon: string | readonly string[] | null; demote: number | readonly number[] | null; promote: number | readonly number[] | null;')
-    lines.append('  /** +0xac (vslot41): кадр data/teamh/people.spn в списке людей Province Info (FUN_0807b7e0). */ infoFrame: number | readonly number[] | null }')
+    lines.append('  /** +0xac (vslot41): кадр data/teamh/people.spn в списке людей Province Info (FUN_0807b7e0). */ infoFrame: number | readonly number[] | null;')
+    lines.append('  /** +0xbc (vslot45): 1 — мирный (полоса Villagers), 0 — войско (Army) — здоровье Province Info (FUN_0807b7e0). */ civil: number | readonly number[] | null }')
     lines.append('export const MAN_CLASSES: readonly (ManClassDef | null)[] = [')
     for i, r in enumerate(man_classes(loc, bm)):
         if r is None:
