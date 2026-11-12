@@ -352,6 +352,94 @@ def trade_probe(state):
 
 SETS['trade-s4-console'] = trade_probe('s4-console')
 
+# ---------------------------------------------------------------- Diplomacy: выбор державы, кнопки действий, диалоги; время после окон
+# Окно Diplomacy (0xa4, 0x77) (конструктор 0x815bf30): переключатель строки i — (0xa4+0x76+6, 0x77+0x38+40i+6) 16×14;
+# кнопки действий cDButton (0xa4+0xa8, 0x77+y) 21×20; cDipSureBox (+105, +120): Yes (72,78), No (139,78) 55×25;
+# cDipJewelBox (+32, +50): поле суммы (165,125) — ▲ (+0x31, +4) 11×9; OK (122,226), Cancel (231,226).
+DIP = (0xa4, 0x77)
+def dip_switch(row):
+    return (DIP[0] + 0x76 + 6 + 7, DIP[1] + 0x38 + 40 * row + 6 + 6)
+DIP_WAR = (DIP[0] + 168 + 10, DIP[1] + 290 + 9)
+DIP_ALLY = (DIP[0] + 168 + 10, DIP[1] + 270 + 9)
+SURE_NO = (DIP[0] + 105 + 139 + 27, DIP[1] + 120 + 78 + 12)
+JEWEL_UP = (DIP[0] + 32 + 165 + 0x31 + 5, DIP[1] + 50 + 125 + 4 + 4)
+JEWEL_CANCEL = (DIP[0] + 32 + 231 + 27, DIP[1] + 50 + 226 + 12)
+
+
+def dip_actions(state):
+    def f():
+        d = load_slot1(state)
+        P = park(REALM_PARK)
+        sw = dip_switch(0)
+        return dict(scenarios=['menu'], saves=d, state=f'oracle/{state}@X', lines=[
+            *LOAD, P, *settle('realm', 1.0),
+            f'click {DIPLO[0]} {DIPLO[1]}', 'sleep 1', P, *settle('dip', 1.0),
+            f'click {sw[0]} {sw[1]}', 'sleep 0.5', P, *settle('dip-sel', 1.0),
+            f'click {DIP_WAR[0]} {DIP_WAR[1]}', 'sleep 0.5', P, *settle('dip-sure', 1.0),
+            f'click {SURE_NO[0]} {SURE_NO[1]}', 'sleep 0.5', P, *settle('dip-sure-no', 1.0),
+            f'click {DIP_ALLY[0]} {DIP_ALLY[1]}', 'sleep 0.5', P, *settle('dip-jewel', 1.0),
+            *[l for _ in range(3) for l in (f'click {JEWEL_UP[0]} {JEWEL_UP[1]}', 'sleep 0.3')], P, *settle('dip-jewel-3', 1.0),
+            f'click {JEWEL_CANCEL[0]} {JEWEL_CANCEL[1]}', 'sleep 0.5', P, *settle('dip-jewel-cancel', 1.0),
+            f'click {sw[0]} {sw[1]}', 'sleep 0.5', P, *settle('dip-unsel', 1.0),
+            f'click {DIPLO_CLOSE[0]} {DIPLO_CLOSE[1]}', 'sleep 1', P, *settle('dip-closed', 0.8),
+            # время: пустить (Pause), открыть и закрыть Diplomacy — идёт ли дата дальше (timeUnlock в коде нет 📖)
+            f'click {PAUSE[0]} {PAUSE[1]}', 'sleep 0.5', P, *settle('run-0', 0.3), *settle('run-2', 2.0),
+            'key d', 'sleep 0.5', f'click {DIPLO_CLOSE[0]} {DIPLO_CLOSE[1]}', 'sleep 0.3', P, *settle('after-dip-0', 0.3),
+            *settle('after-dip-3', 3.0),
+        ])
+    f.__doc__ = f'Diplomacy из oracle/{state}@X: выбор Axocopan, Declare War → SureBox (No), Offer Alliance → JewelBox (▲×3, Cancel); время после Diplomacy.'
+    return f
+
+
+def realm_console(cmd):
+    """Консоль разработчика в Realm (команды cRealmShell: tribe, owner, jewel, date…; обход этапа 0)."""
+    return ['console', 'wait_log "Console: Show console for editing" 5', 'sleep 0.3', f'type {cmd}', 'sleep 0.2', 'key Return', 'sleep 0.5', *ALTC]
+
+
+SURE_YES = (DIP[0] + 105 + 72 + 27, DIP[1] + 120 + 78 + 12)
+ANSWER_OK = (DIP[0] + 32 + 181 + 27, DIP[1] + 50 + 225 + 12)   # cDipTextBox (32, 50): OK (181, 225)
+SAVE_SLOT2 = (400, SLOT_Y[2])
+
+
+def dip_war(state):
+    """Отношение меняется в самой игре: Declare War → Yes (без согласия, cTribe::DeclareWar) — ответ cDipTextBox, строка
+    «Wary», кнопка Request Peace → JewelBox; сохранение (save02.tsg — состояние с войной для порта). Затем время после Info и
+    консолью tribe 5 (отряд на карте — его) — проба торговли (Transportation Panel)."""
+    def f():
+        d = load_slot1(state)
+        P = park(REALM_PARK)
+        sw = dip_switch(0)
+        return dict(scenarios=['menu'], saves=d, state=f'oracle/{state}@X → Declare War Axocopan (save/save02.tsg)', lines=[
+            *LOAD, P, *settle('realm', 1.0),
+            f'click {DIPLO[0]} {DIPLO[1]}', 'sleep 1', f'click {sw[0]} {sw[1]}', 'sleep 0.5',
+            f'click {DIP_WAR[0]} {DIP_WAR[1]}', 'sleep 0.5', f'click {SURE_YES[0]} {SURE_YES[1]}', 'sleep 0.5', P, *settle('dip-answer', 1.0),
+            f'click {ANSWER_OK[0]} {ANSWER_OK[1]}', 'sleep 0.5', P, *settle('dip-war', 1.0),
+            f'click {DIP_ALLY[0]} {DIP_ALLY[1]}', 'sleep 0.5', P, *settle('dip-peace', 1.0),
+            f'click {JEWEL_CANCEL[0]} {JEWEL_CANCEL[1]}', 'sleep 0.5',
+            f'click {DIPLO_CLOSE[0]} {DIPLO_CLOSE[1]}', 'sleep 1',
+            f'click {DIPLO[0]} {DIPLO[1]}', 'sleep 1', P, *settle('dip-war-reopen', 1.0),
+            f'click {DIPLO_CLOSE[0]} {DIPLO_CLOSE[1]}', 'sleep 1',
+            # сохранить (слот 2, имя по умолчанию)
+            f'click {SAVE[0]} {SAVE[1]}', 'wait_log "^Saving Game" 5', 'sleep 1', f'click {SAVE_SLOT2[0]} {SAVE_SLOT2[1]}', 'sleep 1',
+            f'click {NAME_OK[0]} {NAME_OK[1]}', 'wait_log "^save: save/save02.tsg" 30', 'wait_log "^Saving OK" 30', 'sleep 1', P,
+            # время после Province Info (timeUnlock в построителе нет 📖)
+            f'click {PAUSE[0]} {PAUSE[1]}', 'sleep 0.5', P, *settle('run-0', 0.3), *settle('run-2', 2.0),
+            f'click {INFO[0]} {INFO[1]}', 'sleep 0.5', f'click {OWN[0]} {OWN[1]}', 'sleep 1.0',
+            f'click {INFO_OK[0]} {INFO_OK[1]}', 'sleep 0.3', P, *settle('after-info-0', 0.3), *settle('after-info-3', 3.0),
+            # игрок — Teotitlan (5): отряд на карте — его (торговля); Diplomacy не открываем (игрок 1…5 — Fatal «It's me»)
+            *realm_console('tribe 5'), P, *settle('tribe5', 1.0),
+            f'move {UNIT[0]} {UNIT[1]}', *settle('unit-hover', 1.0),
+            f'click {UNIT[0]} {UNIT[1]}', 'sleep 0.5', P, *settle('unit-click1', 1.0),
+            f'click {UNIT[0]} {UNIT[1]}', 'sleep 0.5', P, *settle('unit-click2', 1.5),
+            f'move {UNIT[0]} {UNIT[1]}', 'sleep 0.3', f'click {UNIT[0]} {UNIT[1]}', 'sleep 0.5', P, *settle('unit-click3', 1.5),
+        ])
+    f.__doc__ = f'Diplomacy из oracle/{state}@X: Declare War → ответ, Wary, Request Peace; сохранение; время после Info; tribe 5 — отряд (торговля?).'
+    return f
+
+
+SETS['dip-s3-built'] = dip_actions('s3-built')
+SETS['dipwar-s3-built'] = dip_war('s3-built')
+
 # ---------------------------------------------------------------- прогон
 def oracle_run(rid, lines, scenarios=(), saves=None, tries=3, timeout=600):
     for t in range(tries):
@@ -422,6 +510,8 @@ def shoot(name, tag):
 def manifest():
     rows = []
     for p in sorted(FRAMES.rglob('*')):
+        if p.relative_to(FRAMES).parts[0] not in SETS:   # наборы соседа (frames_province.py) — в его манифесте
+            continue
         if p.is_file() and (p.suffix in ('.png', '.tsg') or p.name == 'gamesettings'):
             rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}')
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
