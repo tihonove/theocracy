@@ -292,6 +292,65 @@ def provinfo_vals(nums):
                 slaves=at(nums, 480, 500, 112, 120))
 
 
+MANINFO = r'XP: (\d+)  HP: (\d+)/(\d+)  ST: (\d+)/(\d+)  ATT: (\d+)/(\d+)  DEF: (\d+)/(\d+)'
+
+
+def box_select(s, x, y):
+    """Рамка левой кнопкой вокруг точки (x, y), где стоит созданный консолью человек (как в verify этапа 1)."""
+    s.live(f'move {x - 50} {y - 80}', 'sleep 0.2', 'down', 'sleep 0.2', f'move {x} {y - 40}', 'sleep 0.2',
+           f'move {x + 45} {y + 15}', 'sleep 0.3', 'up', 'sleep 0.5')
+
+
+def maninfo(s):
+    t = s.console('maninfo', 'XP: ', at=(700, 560))
+    m = re.findall(MANINFO, t)
+    return tuple(map(int, m[-1])) if m else None
+
+
+def items_check(s, tag, mdl_def, an_att, an_hp):
+    """Свой мечник (view 1, пустое место у (300,480)) подбирает Desert Lion Mask (mitem 5) и Axe of Nature (mitem 15).
+    Предмет появляется у указателя со сдвигом (−15, −18); правый клик по нему — подойти и поднять (до 2 предметов)."""
+    s.console('man swordsman 0 1', 'created', at=(300, 480))
+    box_select(s, 300, 480)
+    base = maninfo(s)
+    s.console('mitem 5', 'added', at=(400, 480))
+    s.console('mitem 15', 'added', at=(470, 500))
+    s.live('move 385 462', 'sleep 0.3', 'rclick 385 462', 'sleep 5', 'move 455 482', 'sleep 0.3', 'rclick 455 482',
+           'sleep 5')
+    got = maninfo(s)
+    exp = (120 + an_hp, 40 + an_att, 30 + mdl_def)
+    obs = (got[2], got[6], got[8]) if got else None
+    res(f'{tag}1', f'мечник + Desert Lion Mask (MDL_DEF={mdl_def}) + Axe of Nature (AN_ATT={an_att}, AN_HP={an_hp}): '
+        'максимумы HP/ATT/DEF = новичок + прибавки (Man_AddBonus*, heroes-items.md)',
+        '/'.join(map(str, exp)), '/'.join(map(str, obs)) if obs else None,
+        f'maninfo до: {base}; после: {got}')
+
+
+def run_c(tag):
+    s = Session(f's4-C-{tag}')
+    try:
+        items_check(s, 'I', 15, 20, 50)
+        # лучник против вражеского мечника: первый выстрел 25·(100−30)/100 = 17,5 → 17; опыт = урон.
+        # Сначала убрать своих (killtribe 0): при войске игрока одиночный враг сразу сдаётся («Enemy surrenders»)
+        s.console('killtribe 0', at=(650, 470))
+        s.live('sleep 3')
+        s.console('man archer 0 1', 'created', at=(650, 470))
+        box_select(s, 650, 470)
+        s.console('man swordsman 1 1', 'created', at=(720, 520))
+        xps = set()
+        for _ in range(12):
+            g = maninfo(s)
+            if g:
+                xps.add(g[0])
+            if any(x > 0 for x in xps):
+                break
+        pos = sorted(x for x in xps if x > 0)
+        res('K1', 'лучник по мечнику (DEF 30): урон снаряда ATT·(100−DEF)/100 = 25·70/100 → 17 (Man_TakeMissileHit), '
+            'опыт = урон → первый XP лучника', 17, pos[0] if pos else None, f'XP по maninfo: {sorted(xps)}')
+    finally:
+        s.quit()
+
+
 # ================= прогон A =================
 def run_a(tag):
     s = Session(f's4-A-{tag}')
@@ -313,7 +372,7 @@ def run_a(tag):
         # --- 2. рождаемость 200 взрослых (population.md): 110 + 90 рабов ---
         s.to_province()
         s.view2()
-        s.console('man slave 0 90', 'men created')
+        s.console('man slave 0 90', 'created')
         s.to_realm()
         nums, f = s.provinfo('A-provinfo-200')
         v = provinfo_vals(nums)
@@ -337,7 +396,7 @@ def run_a(tag):
                 f'назначено {got}; кадр {f}')
         got = s.set_assigned('prod', 's', 9)
         res('L9', 'лесопилка: больше HUT_ROOM_FOR_PEOPLE=8 не назначить', 8, got)
-        s.console('man lumberjack 0 2', 'men created')
+        s.console('man lumberjack 0 2', 'created')
         s.select('hut')
         gm = s.set_assigned('prod', 'm', 2)
         nums, f = s.numbers(name='A-hut-8s2m')
@@ -353,7 +412,7 @@ def run_a(tag):
         s.set_assigned('prod', 's', 4)
         nums, f = s.numbers(name='A-farm-4')
         res('F1', 'ферма, 4 раба: floor(480·4/480) (SLAVE_CORN_HOURS=480)', 4, monthly(nums), f'кадр {f}')
-        s.console('man farmer 0 2', 'men created')
+        s.console('man farmer 0 2', 'created')
         s.select('farm')
         s.set_assigned('prod', 'm', 2)
         s.set_assigned('prod', 's', 2)
@@ -384,7 +443,7 @@ def run_a(tag):
         nums, f = s.numbers(name='A-newhut-4')
         res('C2', 'стройка лесопилки, 4 раба: T=1620/4=405, 405·100/144 (этапом 3 уже ✅, не в зачёт)', 281,
             finish_in(nums), f'кадр {f}')
-        s.console('man builder 0 1', 'men created')
+        s.console('man builder 0 1', 'created')
         s.select('newhut', -4)
         s.set_assigned('constr', 'm', 1)
         nums, f = s.numbers(name='A-newhut-4s1b')
@@ -431,12 +490,14 @@ def run_a(tag):
             s.live('click 277 13', 'sleep 0.5')
         s.live('click 700 14', 'sleep 1', 'move 310 14', 'down', 'sleep 0.2', 'move 350 14', 'sleep 0.2',
                'move 395 14', 'sleep 0.2', 'up', 'sleep 0.5')
-        for _ in range(30):
+        for _ in range(40):      # шкала времени на максимуме (~40 суток/с), ждём «A Small Store has built»
             if 'A Small Store has built' in s.log():
                 break
-            s.live('click 277 13')
-            s.live('wait_log "has built|Small Store" 20')
-            s.live('click 277 13', 'sleep 0.3')
+            if date_now(s)[0] == date_now(s)[0]:
+                s.live('click 277 13')
+            s.live('wait_log "A Small Store has built" 8')
+        if date_now(s)[0] != date_now(s)[0]:
+            s.live('click 277 13', 'sleep 0.5')
         s.live('move 395 14', 'down', 'sleep 0.2', 'move 350 14', 'sleep 0.2', 'move 305 14', 'sleep 0.2', 'up',
                'sleep 0.5')
         nums, f = s.provinfo('A-provinfo-built')
@@ -450,7 +511,8 @@ def run_a(tag):
 
 # ================= прогон B: подменённый selap.txt =================
 SELAP_B = dict(SUV_START_WOOD=5000, STORE1_STORING_CAPACITY=2400, SLAVE_WOOD_HOURS=540, BUILDINTIME_SLAVE_WOOD=135,
-               KARDOS_LEARN_IN_DAYS_IN_SMALL=60, EGY_DB_GOVERNOR_ARA=100, FUCK_PER_BIRTH=3560, STORE1_WOOD=300)
+               KARDOS_LEARN_IN_DAYS_IN_SMALL=60, EGY_DB_GOVERNOR_ARA=100, FUCK_PER_BIRTH=3560, STORE1_WOOD=300,
+               MDL_DEF=25, AN_ATT=30, AN_HP=60)
 
 
 def run_b(tag):
@@ -470,6 +532,7 @@ def run_b(tag):
             '1950/3300', v['store'], f'кадр {f}')
         res('B3', 'FUCK_PER_BIRTH=3560, 110 взрослых → (1780 + 365·110)/3560 = 11,8', 11, v['births'], f'кадр {f}')
         s.to_province()
+        items_check(s, 'BI', 25, 30, 60)
         s.view2()
         s.select('hut')
         for n, exp in ((4, 3), (8, 7)):
@@ -499,13 +562,18 @@ def run_b(tag):
 
 CHECKS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'P1', 'S8', 'S9', 'L4', 'L6', 'L8', 'L9', 'L10', 'L12', 'L11', 'F1', 'F2',
           'E1', 'E2', 'E3', 'G1', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7',
-          'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9']
+          'I1', 'K1',
+          'B1', 'B2', 'B3', 'BI1', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9']
+
+CHECKS_C = ['I1', 'K1']
+CHECKS_B = [c for c in CHECKS if c.startswith('B')]
+CHECKS_A = [c for c in CHECKS if c not in CHECKS_B and c not in CHECKS_C]
 
 
 def main():
     global ONLY
     ap = argparse.ArgumentParser()
-    ap.add_argument('--only', choices=['A', 'B'])
+    ap.add_argument('--only', choices=['A', 'B', 'C'])
     ap.add_argument('--check')
     ap.add_argument('--tag', default=time.strftime('%m%d-%H%M%S'))
     ap.add_argument('--list', action='store_true')
@@ -522,9 +590,10 @@ def main():
     if a.check:
         ONLY = set(a.check.split(','))
     t0 = time.time()
-    need_a = a.only in (None, 'A') and (not ONLY or ONLY & {c for c in CHECKS if not c.startswith('B')})
-    need_b = a.only in (None, 'B') and (not ONLY or ONLY & {c for c in CHECKS if c.startswith('B')})
-    for name, fn, need in (('A', run_a, need_a), ('B', run_b, need_b)):
+    need_a = a.only in (None, 'A') and (not ONLY or ONLY & set(CHECKS_A))
+    need_b = a.only in (None, 'B') and (not ONLY or ONLY & set(CHECKS_B))
+    need_c = a.only in (None, 'C') and (not ONLY or ONLY & set(CHECKS_C))
+    for name, fn, need in (('A', run_a, need_a), ('C', run_c, need_c), ('B', run_b, need_b)):
         if not need:
             continue
         if os.path.exists(STOP):
@@ -544,7 +613,7 @@ def main():
     else:
         done = {r[0] for r in rs}
         for c in CHECKS:
-            if c not in done and ((c.startswith('B') and need_b) or (not c.startswith('B') and need_a)):
+            if c not in done and ((c in CHECKS_B and need_b) or (c in CHECKS_A and need_a) or (c in CHECKS_C and need_c)):
                 rs.append((c, 'FAIL', 'проверка не выполнена', '', '', ''))
     print('\n| id | вердикт | что | ожидали | получили |\n|---|---|---|---|---|')
     for cid, v, what, exp, got, _n in rs:
