@@ -307,6 +307,8 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
 /** Man_GoToWork 0x80a02b0 — у оригинала «встать в простой» (mode 6, status 0xd); дальше простой работника сам ведёт его к
  *  workBuilding. В порте: сбросить цель — следующий кадр простоя выберет её заново 📖. */
 export function goToWork(_st: GameState, _province: number, m: Man): void {
+  if (!alive(m)) return;
+  m.doing = 0; // FUN_0809bf60(this, 0): doing = 0 📖 ✅ e7-govon (12 шедших к работе — 1 → 0)
   if (m.work) { m.work.goal = null; }
 }
 
