@@ -275,3 +275,43 @@ e2e `tests/e2e/flow.spec.ts`; эталон — `stages/6-shell/src/port_saves.py
 ### Окно имени сохранения (cVOEditRow) — не разобрано
 Строка ввода (рамка, курсор) и подсветка ленты слота в кадре `save-name` по-прежнему под маской теста (кусок Б): в
 кусок Г не уложилось.
+
+## ❓ в коде
+<!-- ❓ в коде: начало (npm run gen:assumptions) -->
+- `port/src/app/lab-views.ts` — `* состояние (подпись — имя позиции из заголовка, у init.dat — мусор ✅), остальные пусты ❓ (вид лаборатории).`
+- `port/src/app/province-input.ts` — `//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).`
+- `port/src/app/province-input.ts` — `//   оригинал спрашивает (окно cVOProvExit) — в порте выход сразу ❓.`
+- `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
+- `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
+- `port/src/app/shell.ts` — `/** Правка имени позиции клавишей: символ по KEY_TABLE (latin1), Shift — заглавная; BackSpace — стереть. ❓ раскладка cVOEditRow::Raw2Char не разобрана. */`
+- `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
+- `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
+- `port/src/view/province/hit.ts` — `//   cProvince::Paint 0x81d93b0 📖); из нескольких — нарисованный позже (ниже на экране) ❓.`
+- `port/src/view/province/hit.ts` — `//   Постройка — непрозрачный пиксель её картинки (кадр 0) под точкой; из нескольких — нарисованная позже ❓`
+- `port/src/view/province/hit.ts` — `//   Клетка — ромб, содержащий точку (geometry.cellAt, ❓ своё обращение проекции, проверено тестом как обратная).`
+- `port/src/view/province/panel.ts` — `export const BAR_TEXT: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: внутренность полосы между украшениями (по кадру fopanel3.raw) ❓`
+- `port/src/view/province/panel.ts` — `*  если у обработчика миссий есть что показать, FUN_0820f1f0 — ❓ в порте не считается; ✅ в кадрах — недоступна). */`
+- `port/src/view/province/people.ts` — `// карте (так строит матрицу ❓ — проверено кадрами: люди в постройках не видны); призрак (doing = 10) — не рисуется.`
+- `port/src/view/province/people.ts` — `// снаружи (по умолчанию 0, ❓ assumptions.md); тесты кадров ищут шаг каждого человека перебором (Д-39).`
+- `port/src/view/province/people.ts` — `/** Анимация человека: .spn и .idx для касты, варианта, действия (действия нет — стоит ❓). */`
+- `port/src/view/province/people.ts` — `/** Матрица людей: клетка (x, y) → человек; в клетке один человек (последний из списков ❓ — совпадений в образцах нет). */`
+- `port/src/view/province/radar.ts` — `//      (Man_IsVisibleToPlayer ≠ 2); племя 9 мигает (яркость ·2 в нечётных кадрах экрана — в порте не мигает ❓).`
+- `port/src/view/province/radar.ts` — `//     8 вызовов на клетку) — состояние ГСЧ при входе в провинцию в сохранении нет (assumptions.md ❓);`
+- `port/src/view/province/radar.ts` — `*  сколько вызовов было до входа в провинцию, оригинал не хранит (❓ порт берёт 0; кадры эталона: 1361 у новой партии,`
+- `port/src/view/province/scene.ts` — `//   4. объекты списка +0x40e08 (FUN_081da360: анимации карты, ❓ в порте нет);  5. люди FUN_08148720;`
+- `port/src/view/province/scene.ts` — `//   9. выделенный человек — красная рамка 0xff3030 (FUN_080991d0) — только пока тянут рамку (dragX = −1 — нет) ❓;`
+- `port/src/view/province/screen.ts` — `*  (значение редактора ❓), поэтому для кампании берём 0 всегда. */`
+- `port/src/view/province/screen.ts` — `// племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0`
+- `port/src/view/province/screen.ts` — `/** Земля радара строится один раз при входе (FUN_08124a80 → FUN_08125e80); ГСЧ-сдвиг — с зерна (❓ rngDither). */`
+- `port/src/view/province/terrain.ts` — `//   восстановлены: вода рисуется неподвижным тайлом (assumptions.md ❓, маска «вода» в тестах кадров).`
+- `port/src/view/realm/map.ts` — `//     44 (✅ кадры), поэтому рисуем все (❓ какой из флагов включён — assumptions.md).`
+- `port/src/view/realm/realm.ts` — `/** Ползунок из мс на сутки: обратное к msPerDay = ⌊1000/шкала⌋ (ядро, time.ts) ❓ (assumptions.md). */`
+- `port/src/view/realm/realm.ts` — `/** Точка отряда Realm (+0x52/+0x56 объекта) — поля 10 и 11 записи cRealmUnit ❓ (по кадру s4-console ✅). */`
+- `port/src/view/realm/realm.ts` — `/** Племя отряда — поле 4 (u8) ❓; палитра спрайта = племя ✅ (s4-console: отряд племени 5 — палитра 5). Рисуются все`
+- `port/src/view/realm/realm.ts` — `*  отряды (в оригинале — свои и видимые, флаг +0x48 ❓). */`
+- `port/src/view/realm/realm.ts` — `* у племени 0); в init.dat поле = 7 (значение редактора ❓), где оригинал ставит 0 при старте кампании — не найдено ❓.`
+- `port/src/view/realm/realm.ts` — `highlight: p.underAttack !== 0 || p.unk40aa8 !== 0, // FUN_081d6300 (+0x40aac в сохранении нет ❓)`
+- `port/src/view/realm/realm.ts` — `* встаёт в точку ❓ (перетаскивание cVODragBox не разобрано — assumptions.md).`
+- `port/src/view/saveload/saveload.ts` — `//     (0x16, 0x2c) 0x126 × 0x16 шрифтом small_black.mft (cVOEditRow libmvos: рамка и курсор — не разобраны ❓);`
+- `port/src/view/saveload/saveload.ts` — `/** Текст строки ввода: сдвиг (1, 2) — подобран по кадру save-name ❓ (cVOEditRow::Paint не разобран). */`
+<!-- ❓ в коде: конец -->
