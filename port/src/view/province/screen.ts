@@ -34,6 +34,8 @@ export interface ProvinceScreen {
   fog?: FogContext;
   /** Содержимое боковой панели поверх её фона (панели этапа 14: view/panels/province) — до украшений рамки. */
   side?: (f: Frame) => void;
+  /** Поверх карты, до боковой панели и украшений рамки (этап 14: рамка выделения — конец cProvince::Paint 0x81d93b0). */
+  over?: (f: Frame) => void;
 }
 
 export interface FogContext { tribes: readonly Tribe[]; playerTribe: number; forestPercent: number }
@@ -85,6 +87,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
   }
   const win = mapWindow(s.panel);
   paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s) });
+  s.over?.(f);
   if (s.panel) { paintSidePanel(f, res); s.side?.(f); }
   paintCorners(f, res);
   paintTopBar(f, res, s.top, params);

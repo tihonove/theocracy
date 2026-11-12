@@ -25,7 +25,10 @@ import { writeGameSettings } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
 import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels/windows.ts';
-import { editRowOf, paintEditRow } from '../view/panels/windows/index.ts';
+import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
+import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
+import { selRect } from './province-input.ts';
+import { mapWindow } from '../view/province/index.ts';
 
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
@@ -72,7 +75,7 @@ export class AppSession {
     const res = new Resources(files);
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
-    await res.load(realmPanelFiles()); // окна Realm (этап 14)
+    await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
     return new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves);
   }
 
@@ -95,6 +98,7 @@ export class AppSession {
       realmPanels: () => this.realmPanelCtx(),
       res: this.res,
       provExit: () => this.provExitInfo(),
+      provPointer: s => this.provPointerOf(s),
     };
   }
 
@@ -107,6 +111,15 @@ export class AppSession {
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       onMap: (x, y) => y >= mapOrigin(this.res).y && y < this.frame.height - this.res.image(REALM_BOTTOM).height,
     };
+  }
+
+  /** Указатель провинции по ситуации (этап 14; null — оставить прежний). */
+  provPointerOf(s: ShellState): ProvPointer | null {
+    const c = s.prov, i = s.province;
+    if (!this.game || !c || i === null) return null;
+    const sc = { ...screenFromState(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel };
+    return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: c.selectedMen, mouse: c.input?.mouse ?? 0,
+      drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state });
   }
 
   /** Открытая провинция для окна выхода (FUN_081e72f0): чужие есть — окно, Emulate выключена (этап 14, кусок В). */
@@ -248,8 +261,12 @@ export class AppSession {
     const sc = screenFromState(this.game.state, i);
     const pc = this.panelCtx(), pn = c.panels ?? panelsIdle(c.panel);
     const pressed = new Set<string>(pn.side.child === 'build' && pn.side.open ? ['build'] : []); // кнопка build нажата, пока открыта сетка (FUN_080fd5d0)
+    // рамка выделения (этап 14): пока левая кнопка нажата — selRect в экран, отсечение окном карты, цвет SELECTBOX_*
+    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = mapWindow(c.panel), P = this.params;
+    const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
+      [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed },
-      people: { ...sc.people, selected: new Set(c.selectedMen) }, side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined };
+      people: { ...sc.people, selected: new Set(c.selectedMen) }, side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
   }
 
   /** Province Info открыт — рисовать его вместо провинции (FUN_0807b7e0 — отдельный экран). */
@@ -269,7 +286,13 @@ export class AppSession {
     const overlay = rp && rc ? {
       paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus) : undefined,
       pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
-    } : windowsOpen(w) ? { paint: (f: Frame) => paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons)) } : null;
+    } : windowsOpen(w) || (this.shell.screen === 'game' && ps) ? {
+      paint: windowsOpen(w) ? (f: Frame) => paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons)) : undefined,
+      // указатель провинции по ситуации (move.spn — тот же, что по умолчанию; особые — этап 14)
+      pointer: this.shell.screen === 'game' && ps && !full ? (f: Frame, x: number, y: number) => {
+        paintProvincePointer(f, this.res, this.shell.provPointer ?? 'move', x, y, this.shell.cursor.frame); return true;
+      } : undefined,
+    } : null;
     const view = shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
       ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null);
     const sh = this.shell;

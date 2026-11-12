@@ -27,6 +27,7 @@ import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, rea
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import { windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
+import type { ProvPointer } from './panels/cursors.ts';
 import { EDIT_FONT, editRowClick, editRowKey, editRowLayout, editRowOf, pulseNext, type EditRow } from '../view/panels/windows/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
@@ -63,6 +64,8 @@ export interface ShellState {
   realmPanels?: RealmPanelsState;
   /** Окна выхода меню и провинции (этап 14, кусок В) — src/app/panels/windows.ts. */
   windows?: WindowsState;
+  /** Указатель провинции по ситуации (этап 14, FUN_081e76e0) — src/app/panels/cursors.ts. */
+  provPointer?: ProvPointer;
 }
 
 /** Камера провинции в оболочке. Выделение оригинал хранит в объектах игры (cMan+0xf8 бит 7, у отряда — его +0xf8;
@@ -156,12 +159,14 @@ export interface ShellHit {
   res?: Resources;
   /** Открытая провинция: есть ли чужие (hostilesPresent) и выключена ли Emulate — окно выхода или выход сразу. */
   provExit?(): { hostiles: boolean; emulateOff: boolean } | null;
+  /** Указатель провинции по ситуации (null — не трогать). */
+  provPointer?(s: ShellState): ProvPointer | null;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
   // новый экран — новые кнопки (взвод сброшен), курсор заново (SetPointer → cSprClick::Init)
   // панели Realm (этап 14) — только пока на экране Realm
-  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined };
+  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined, provPointer: undefined };
 }
 
 /** Событие ввода → новое состояние и действия. */
@@ -310,6 +315,11 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
   // провинция: кадр прокрутки (раз в кадр провинции)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   if (pc && s.prov) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
+  // указатель провинции (FUN_081e76e0; окно поверх — move, FUN_081e72f0): смена — SetPointer → Init анимации нажатия
+  if (pc && s.prov && hit?.provPointer) {
+    const k = windowsOpen(s.windows) ? 'move' : hit.provPointer(st);
+    if (k && k !== (s.provPointer ?? 'move')) { st.provPointer = k; st.cursor = cursorInit(s.mouseDown, cursorFrames); }
+  }
   if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons), hit?.realmPanels?.());
   return st;
 }
