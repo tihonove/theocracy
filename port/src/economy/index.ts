@@ -23,5 +23,6 @@ export * from './school.ts';
 export * from './governor.ts';
 export * from './commands.ts';
 export * from './pass.ts';
+export * from './frame.ts';
 export * from './events.ts';
 export { C, R, DOING, STORED_RESOURCES } from './ids.ts';

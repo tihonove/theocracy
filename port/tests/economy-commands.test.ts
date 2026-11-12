@@ -1,0 +1,115 @@
+// Команды экономики через такт ядра (stepInPlace): модуль economy=original из реестра (src/registry.ts) исполняет
+// build/demolish/setJob/train (команды ядра) и свои assignWorkers/educate/buyGovernor; чужое — unhandled.
+import { describe, expect, it } from 'vitest';
+import { describeModules, resolveModules, stepInPlace, type Command, type GameEvent, type GameState } from '../src/core/index.ts';
+import { C, R, enterProvinceEconomy, provinceFrame, originalEconomy } from '../src/economy/index.ts';
+import { REGISTRY } from '../src/registry.ts';
+import { ctxOf, first, hall, hallIndex, selap, start, typeId } from './lib/economy.ts';
+
+const mods = () => resolveModules('economy=original', REGISTRY);
+function run(s: GameState, ...commands: Command[]): GameEvent[] { return stepInPlace(s, { dtUs: 0, commands }, mods(), selap()); }
+const unhandled = (ev: GameEvent[]) => ev.filter(e => e.type === 'unhandled');
+
+describe('реестр и набор модулей', () => {
+  it('economy=original — настоящая экономика; остальное — заглушки', () => {
+    expect(describeModules(mods()).economy).toBe('original');
+    expect(originalEconomy().impl).toBe('original');
+  });
+});
+
+describe('команды экономики', () => {
+  it('build: фундамент лесопилки (Need 100, стройка); не своя провинция и не строящийся тип — отказ', () => {
+    const s = start(), i = hallIndex(s), n = hall(s).buildings.length;
+    expect(unhandled(run(s, { type: 'build', tribe: 0, province: i, building: typeId('Hut'), x: 10, y: 20 }))).toEqual([]);
+    const b = hall(s).buildings[n];
+    expect([b.type, b.underConstruction, b.needLeft[R.wood], b.x, b.y, b.w, b.h]).toEqual([typeId('Hut'), 1, 100, 10, 20, 2, 2]);
+    expect(new Set(s.save.game.realm.provinces.items.flatMap(p => p.buildings.map(x => x.index))).size)
+      .toBe(s.save.game.realm.provinces.items.reduce((a, p) => a + p.buildings.length, 0));
+    expect(unhandled(run(s, { type: 'build', tribe: 1, province: i, building: typeId('Hut'), x: 1, y: 1 }))).toHaveLength(1);
+    expect(unhandled(run(s, { type: 'build', tribe: 0, province: i, building: typeId('Quarry'), x: 1, y: 1 }))).toHaveLength(1);
+  });
+  it('build: школа (учит земледельца), казарма (мечника), логово, пирамида, шахта нельзя', () => {
+    const s = start(), i = hallIndex(s), p = hall(s);
+    for (const t of ['School1', 'Barracka2', 'Jaguarlair', 'PyramidA1', 'Goldsmith1', 'Armourer'])
+      expect(unhandled(run(s, { type: 'build', tribe: 0, province: i, building: typeId(t), x: 1, y: 1 })), t).toEqual([]);
+    const by = (t: string) => p.buildings.filter(b => b.type === typeId(t)).at(-1)!;
+    expect(by('School1').school!.educatedCaste).toBe(C.Farmer);
+    expect(by('Barracka2').school!.educatedCaste).toBe(C.Swordsman);
+    expect(by('Jaguarlair').school!.educatedCaste).toBe(C.MoJaguar);
+    expect(by('Jaguarlair').birthTimer).toBe(180 * 86400);
+    expect(by('PyramidA1').pyramid!.victimsLeft).toHaveLength(42);
+    expect(by('Goldsmith1').progress).toBe(0);
+    expect(by('Armourer').armoury).toHaveLength(4);
+  });
+  it('demolish: снос склада; шахта не сносится; чужое здание — отказ', () => {
+    const s = start(), i = hallIndex(s), p = hall(s);
+    expect(unhandled(run(s, { type: 'demolish', tribe: 0, province: i, building: first(p, 'Store1').index }))).toEqual([]);
+    expect(first(p, 'Store1').unkB9).toBe(1);
+    expect(unhandled(run(s, { type: 'demolish', tribe: 0, province: i, building: first(p, 'Quarry').index }))).toHaveLength(1);
+    expect(unhandled(run(s, { type: 'demolish', tribe: 0, province: i, building: 9999 }))).toHaveLength(1);
+  });
+  it('assignWorkers: стрелки панели — 8 рабов лесопилке, потом 3', () => {
+    const s = start(), i = hallIndex(s), b = first(hall(s), 'Hut');
+    run(s, { type: 'assignWorkers', tribe: 0, province: i, building: b.index, caste: C.Slave, count: 8 });
+    expect(b.assignedMen[C.Slave]).toBe(8);
+    run(s, { type: 'assignWorkers', tribe: 0, province: i, building: b.index, caste: C.Slave, count: 3 });
+    expect(b.assignedMen[C.Slave]).toBe(3);
+    expect(hall(s).men[0].singles.filter(m => m.workBuilding === b.index)).toHaveLength(3);
+    expect(unhandled(run(s, { type: 'assignWorkers', tribe: 0, province: i, building: 4242, caste: C.Slave, count: 1 }))).toHaveLength(1);
+  });
+  it('educate: дворец — разведчик; казарма — земледельца не учит (отказ); не школа — отказ', () => {
+    const s = start(), i = hallIndex(s), p = hall(s);
+    run(s, { type: 'educate', tribe: 0, province: i, building: first(p, 'Bossbld').index, caste: C.Spy, count: 3 });
+    expect(first(p, 'Bossbld').school!.educatedCaste).toBe(C.Spy);
+    expect(unhandled(run(s, { type: 'educate', tribe: 0, province: i, building: first(p, 'Barrack1').index, caste: C.Farmer, count: 1 }))).toHaveLength(1);
+    expect(unhandled(run(s, { type: 'educate', tribe: 0, province: i, building: first(p, 'Hut').index, caste: C.Farmer, count: 1 }))).toHaveLength(1);
+  });
+  it('educate у пирамиды: счётчик не больше назначенных рабов', () => {
+    const s = start(), i = hallIndex(s), p = hall(s);
+    run(s, { type: 'build', tribe: 0, province: i, building: typeId('Pyramc1'), x: 1, y: 1 });
+    const pyr = p.buildings.at(-1)!;
+    pyr.underConstruction = 0;
+    run(s, { type: 'assignWorkers', tribe: 0, province: i, building: pyr.index, caste: C.Slave, count: 2 },
+      { type: 'educate', tribe: 0, province: i, building: pyr.index, caste: C.JudasPriest, count: 5 });
+    expect(pyr.school!.educateCount).toBe(2);
+  });
+  it('buyGovernor: казна 450 → 300 ✅ G1; второй раз нельзя (нет образца касты — человека нет, но казна списана ❓)', () => {
+    const s = start(), i = hallIndex(s), boss = first(hall(s), 'Bossbld').index;
+    const ev = run(s, { type: 'buyGovernor', tribe: 0, province: i, building: boss });
+    expect(s.save.game.tribes[0].jewel).toBe(300);
+    expect(ev.some(e => e.type === 'warning')).toBe(true);
+    expect(unhandled(run(s, { type: 'buyGovernor', tribe: 3, province: i, building: boss }))).toHaveLength(1);
+  });
+  it('setJob (вес работы наместника) и train (квота обучения)', () => {
+    const s = start(), i = hallIndex(s), p = hall(s);
+    run(s, { type: 'setJob', tribe: 0, province: i, job: 2, value: 4000 }, { type: 'train', tribe: 0, province: i, caste: C.Farmer, count: 3 });
+    expect([p.jobs.find(j => j.type === 2)!.value, p.eduQuota[C.Farmer]]).toEqual([4000, 3]);
+    expect(unhandled(run(s, { type: 'setJob', tribe: 0, province: i, job: 2, value: 20000 }))).toHaveLength(1);
+    expect(unhandled(run(s, { type: 'train', tribe: 0, province: i, caste: 99, count: 1 }))).toHaveLength(1);
+  });
+  it('чужие команды экономика не берёт (march — unhandled у заглушек)', () => {
+    const s = start();
+    expect(unhandled(run(s, { type: 'march', tribe: 0, from: 1, to: 2, count: 1 }))).toHaveLength(1);
+  });
+});
+
+describe('сутки через такт ядра и открытая провинция', () => {
+  it('такт Realm с днями зовёт provincesPass: лесопилка с рабами даёт дерево', () => {
+    const s = start(), i = hallIndex(s), b = first(hall(s), 'Hut');
+    run(s, { type: 'assignWorkers', tribe: 0, province: i, building: b.index, caste: C.Slave, count: 8 }, { type: 'resume' }, { type: 'timeScale', value: 100 });
+    for (let k = 0; k < 40; k++) stepInPlace(s, { dtUs: 100000 }, mods(), selap());
+    expect(b.progress).toBeGreaterThan(0);
+  });
+  it('вход в провинцию: Emulate/EatHealBirth за 0 суток ничего не меняют; кадр — стадия шахты по тем, кто внутри', () => {
+    const s = start(), i = hallIndex(s), p = hall(s), ctx = ctxOf(s);
+    const before = JSON.stringify(p.buildings);
+    enterProvinceEconomy(s, i, ctx);
+    expect(JSON.stringify(p.buildings)).toBe(before);
+    const q = first(p, 'Quarry');
+    provinceFrame(s, i, ctx);
+    expect(q.stage).toBe(0);
+    const m = p.men[0].singles.find(x => x.caste === C.Slave)!; m.building = q.index;
+    provinceFrame(s, i, ctx);
+    expect(q.stage).toBe(1);
+  });
+});
