@@ -15,3 +15,4 @@ export * from './step.ts';
 export * from './runner.ts';
 export * from './newgame.ts';
 export * from './placemen.ts';
+export * from './castes.gen.ts';

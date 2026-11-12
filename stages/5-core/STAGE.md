@@ -160,3 +160,11 @@
   необязательный последний аргумент `world`; `enterProvince` в `step.ts` зовёт `placeVoidMen`, если карта дана (без неё —
   как раньше). Карту собирает приложение (`port/src/app/terrain.ts` из разбора вида). ✅ s3-built: места двух рабов = оригиналу.
   `scripts/gen-assumptions.ts`: таблица `FILE_STAGE` — ❓ файлов этапа 7 в ядре/приложении идут в допущения этапа 7.
+- 2026-11-12, от этапа 7 (кусок В1): в ядро добавлены (отдельный коммит) `port/src/core/castes.gen.ts` — свойства каст
+  cCasteProperties (новичок/ветеран HP·ST·ATT·DEF, сфера, мана, обзор, скорость, сопротивления), предел максимумов STAT_CAP,
+  MAX_XP, IS_LEADER_CASTE — сгенерировано `stages/7-economy/src/gen_castes.py` из бинарника (не selap, 📖); и
+  `manExtraOf(caste)` из `save/codec.ts` (какая добавка подкласса у касты). Нужно этапу 8 (Man_RecalcStats, скорость).
+  Поле `Tribe.unkRect` — это cTribe.quality (int[4] HP, ST, ATT, DEF; множитель новичка, Man_RecalcStats 0x80937f0) 📖 ✅
+  (сошлось со всеми пересчитанными людьми в сохранениях эталона); `Man.unkB1` — shape (картинка груза +0xb1), `unk87` —
+  regen, `unk1a0` — маска племени 1<<t + флаги (0x10000 — hp > 0 после пересчёта). Переименовать — на усмотрение этапа 5.
+  Ещё: модуль экономики расширяет `Man`/`Building` живым полем `work?` (declare module, в .tsg не пишется).
