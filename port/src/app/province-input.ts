@@ -27,7 +27,7 @@
 //     переключить), иначе своя постройка в клетке — выделить постройку (FUN_080bb1c0) и снять выделение людей (0xf),
 //     иначе — снять выделение (0xf). Выделяются живые: HP > 0, действие ≠ 2 и ≠ 10 (призрак) 📖.
 // Escape (eKeyCode 1, FUN_081e72f0): без врагов в провинции (vslot43 = hostilesPresent = 0) — выход в Realm; с врагами
-//   оригинал спрашивает (окно cVOProvExit) — в порте выход сразу ❓.
+//   оригинал спрашивает (окно cVOProvExit) — этап 14: src/app/panels/windows.ts, решает оболочка (shell.ts).
 
 import { PROVINCE_FRAME_US, type Building, type Man, type Province } from '../core/index.ts';
 import type { Region } from '../input/index.ts';
