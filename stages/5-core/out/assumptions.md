@@ -167,6 +167,8 @@
 и разделы выше). Блок пересоздаёт `npm run gen:assumptions`; отстал от кода — падает `npm run check`.
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
+- `port/src/app/lab-views.ts` — `* состояние (подпись — имя позиции из заголовка, у init.dat — мусор ✅), остальные пусты ❓ (вид лаборатории).`
+- `port/src/app/shell.ts` — `/** Правка имени позиции клавишей: символ по KEY_TABLE (latin1), Shift — заглавная; BackSpace — стереть. ❓ раскладка cVOEditRow::Raw2Char не разобрана. */`
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
 - `port/src/core/save/gamesettings.ts` — `mouse: number;        // u8 ❓ настройка мыши`
@@ -231,8 +233,43 @@
 - `port/src/core/state.ts` — `/** Партия идёт или кончилась (флаг «игра идёт» *(realm+0x140c)+0x4f4 и исход миссий ❓). */`
 - `port/src/core/state.ts` — `*  где именно ставится запирание при старте — ❓), экран Realm. */`
 - `port/src/core/step.ts` — `//        combat.provinceFrame, magic.provinceFrame, ai.provinceFrame (❓ порядок внутри cProvince::Do — этапы 8, 9, 11).`
+- `port/src/view/province/buildings.ts` — `//     порт считает видимой ❓), режим cGD vslot 0x34 (ключ 0);`
+- `port/src/view/province/camera.ts` — `*  разобрано; здесь — по сетке клеток ❓ (assumptions.md). */`
+- `port/src/view/province/camera.ts` — `* (дальний вид эталона: y = 192 = 12·16 при расчётных 177 и 189). Размер мира — worldPx ❓.`
+- `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
+- `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
+- `port/src/view/province/hit.ts` — `//   cProvince::Paint 0x81d93b0 📖); из нескольких — нарисованный позже (ниже на экране) ❓.`
+- `port/src/view/province/hit.ts` — `//   Постройка — непрозрачный пиксель её картинки (кадр 0) под точкой; из нескольких — нарисованная позже ❓`
+- `port/src/view/province/hit.ts` — `//   Клетка — ромб, содержащий точку (geometry.cellAt, ❓ своё обращение проекции, проверено тестом как обратная).`
+- `port/src/view/province/panel.ts` — `export const BAR_TEXT: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: внутренность полосы между украшениями (по кадру fopanel3.raw) ❓`
+- `port/src/view/province/panel.ts` — `*  если у обработчика миссий есть что показать, FUN_0820f1f0 — ❓ в порте не считается; ✅ в кадрах — недоступна). */`
+- `port/src/view/province/people.ts` — `// карте (так строит матрицу ❓ — проверено кадрами: люди в постройках не видны); призрак (doing = 10) — не рисуется.`
+- `port/src/view/province/people.ts` — `// снаружи (по умолчанию 0, ❓ assumptions.md); тесты кадров ищут шаг каждого человека перебором (Д-39).`
+- `port/src/view/province/people.ts` — `/** Анимация человека: .spn и .idx для касты, варианта, действия (действия нет — стоит ❓). */`
+- `port/src/view/province/people.ts` — `/** Матрица людей: клетка (x, y) → человек; в клетке один человек (последний из списков ❓ — совпадений в образцах нет). */`
+- `port/src/view/province/scene.ts` — `//   4. объекты списка +0x40e08 (FUN_081da360: анимации карты, ❓ в порте нет);  5. люди FUN_08148720;`
+- `port/src/view/province/scene.ts` — `//   9. выделенный человек — красная рамка 0xff3030 (FUN_080991d0) — только пока тянут рамку (dragX = −1 — нет) ❓;`
+- `port/src/view/province/screen.ts` — `*  (значение редактора ❓), поэтому для кампании берём 0 всегда. */`
+- `port/src/view/province/screen.ts` — `// племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0`
+- `port/src/view/province/screen.ts` — `const viewId = (p.enterView === VIEW_FAR ? VIEW_FAR : 0) as ViewId; // карта провинции (2) при входе не открывается ❓`
+- `port/src/view/province/terrain.ts` — `//   восстановлены: вода рисуется неподвижным тайлом (assumptions.md ❓, маска «вода» в тестах кадров).`
+- `port/src/view/province/terrain.ts` — `// порт считает всю провинцию видимой (assumptions.md ❓; в кадрах эталона своей провинции тёмных клеток нет ✅).`
+- `port/src/view/realm/map.ts` — `//     44 (✅ кадры), поэтому рисуем все (❓ какой из флагов включён — assumptions.md).`
+- `port/src/view/realm/realm.ts` — `/** Ползунок из мс на сутки: обратное к msPerDay = ⌊1000/шкала⌋ (ядро, time.ts) ❓ (assumptions.md). */`
+- `port/src/view/realm/realm.ts` — `/** Точка отряда Realm (+0x52/+0x56 объекта) — поля 10 и 11 записи cRealmUnit ❓ (по кадру s4-console ✅). */`
+- `port/src/view/realm/realm.ts` — `/** Племя отряда — поле 4 (u8) ❓; палитра спрайта = племя ✅ (s4-console: отряд племени 5 — палитра 5). Рисуются все`
+- `port/src/view/realm/realm.ts` — `*  отряды (в оригинале — свои и видимые, флаг +0x48 ❓). */`
+- `port/src/view/realm/realm.ts` — `* у племени 0); в init.dat поле = 7 (значение редактора ❓), где оригинал ставит 0 при старте кампании — не найдено ❓.`
+- `port/src/view/realm/realm.ts` — `highlight: p.underAttack !== 0 || p.unk40aa8 !== 0, // FUN_081d6300 (+0x40aac в сохранении нет ❓)`
+- `port/src/view/realm/realm.ts` — `* встаёт в точку ❓ (перетаскивание cVODragBox не разобрано — assumptions.md).`
+- `port/src/view/saveload/saveload.ts` — `//     (0x16, 0x2c) 0x126 × 0x16 шрифтом small_black.mft (cVOEditRow libmvos: рамка и курсор — не разобраны ❓);`
+- `port/src/view/saveload/saveload.ts` — `/** Текст строки ввода: сдвиг (1, 2) — подобран по кадру save-name ❓ (cVOEditRow::Paint не разобран). */`
 - `port/states/built/index.ts` — `// и комментарии src/core/save/types.ts; пометки ✅ эталон / 📖 код / ❓ предположение). Каждое состояние проходит`
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
 - `port/states/built/index.ts` — `'(iMissionHandler, 📖 = день Realm − 1 по образцам ❓) сдвинута на столько же. Прочие даты (события, отношения) не тронуты ❓.',`
 - `port/states/built/index.ts` — `'(workers, menInside 📖) и назначенные (assignedMen 📖). Другие ссылки на людей (отряды Realm, manByIndex) не тронуты ❓.',`
+- `port/states/built/index.ts` — `'Realm перекрашена (цвет — таблица племён DAT_085a1fc0). Люди и постройки не тронуты ❓ (только для вида).',`
+- `port/states/built/index.ts` — `'(FUN_081d6140, состояние FUN_081d6300 = 2) 📖. Боя нет — только флаг ❓.',`
+- `port/states/built/index.ts` — `'из сохранения эталона s4-console ❓ с племенем 0 (поле 4) и точкой (поля 10, 11) у города провинции игрока. ' +`
+- `port/states/built/index.ts` — `'Людей в нём нет ❓ — только значок на карте.',`
 <!-- ❓ в коде: конец -->
