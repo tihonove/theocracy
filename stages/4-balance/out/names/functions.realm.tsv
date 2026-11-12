@@ -1,0 +1,241 @@
+# Функции области realm (ИИ, дипломатия, миссии, караваны, наместник). Формат — как names/functions.tsv.
+# Пустое имя — имя дано в другом файле (Bprov и др.), здесь только комментарий.
+addr	name	this	ret	vars	source	comment
+08050de0	cEmpireAI::InitProvinces				код 📖 (строка «Can't find route to province from capital»)	Шаг 0 ИИ: дни пути от столицы до каждой провинции (Realm_RouteDays, режим 2), потолок из capitalArmy/fadeDays, | стартовая армия = потолок·80/100.
+08050f20	cEmpireAI::Grow				код 📖	Рост армий раз в 5 суток: для своих провинций AIProvince_Grow(Δt = сутки с lastGrowthTime, growth), | излишек сверх потолка переносится в следующую; чужие провинции — army=0.
+08051000	cEmpireAI::PlaceWorkers				код 📖	Ставит рабочих и рабов ИИ в готовые здания провинции: f=min(100, люди·100/(cap+1)) %, | ROOM_FOR_PEOPLE·f/100·workerPercent/100 рабочих и так же рабов (кроме испанцев).
+080519f0	cEmpireAI::ArmyToMen				код 📖 (строки «cCasteCounter::GetCasteAmount», «Hero is arrived…»)	Создаёт n людей по весам каст (жадно, ровно по пропорции), опыт +0x80 = trunc(Rnd·(MAX_XP/3+1)); | с шансом p=n·100/Σarmy % — верховный жрец сферы и сохранённые герои.
+08051e70	cEmpireAI::SpawnArmy				код 📖	Вход игрока в провинцию ИИ: n=min(army,1500) из армии-числа становятся людьми в провинции.
+08051fb0	cEmpireAI::ArmyToUnit				код 📖	Отряд ИИ ≥2, вошедший в провинцию игрока с людьми: число отряда → люди по весам каст в отряде.
+080520c0	cEmpireAI::MenToArmy				код 📖	Выход игрока из провинции ИИ: каждый живой человек ИИ = +1 к army, исчезает; героев — в запас +0x50.
+08052200	cEmpireAI::StoreHeroes				код 📖 ❓	Героев ИИ (vslot 0xb0 = 8) из провинции переносит в список +0x50 (вернутся при следующем входе игрока).
+08052440	cEmpireAI::Attack				код 📖	Поход раз в 5 суток с шансом 1/16, если все армии на потолке: цель — соседняя чужая провинция с мин. баллом | [0.8d;1.2d] (испанцы: rnd 0..100 + SPANISH_ATTACK_PLAYER_CHANCE−100 к игроку); отряд min(500,1.5·cap), у испанцев SPANISH_ATTACKER_ARMY.
+08052a20	cEmpireAI::AcceptAlliance				код 📖	Согласие ИИ на союз: плата ≥ число своих провинций · alliancePrice (Yaxuna→Huatepec — всегда).
+08052a80	cEmpireAI::AcceptPeace				код 📖	Согласие ИИ на мир: плата ≥ число своих провинций · peacePrice (Yaxuna→Huatepec — всегда).
+08052ae0						Раз в 5 суток: тип 0 — войну каждому соседу, тип 2 — одному случайному, если ни с кем не воюет; | только знакомым, не в войне, спустя >4 лет с modification. Тип 1 — ничего.
+08052da0	cEmpireAI::FindNeighbourTribes				код 📖	Флаги племён, чьи провинции (не миссионные) примыкают к своим.
+08052e30	cEmpireAI::CheckJewelDemand				код 📖 ❓ имя	Сравнивает пров_ИИ·30·казна_игрока/(пров_ИИ+пров_игрока)/100 с аргументом; вызовов нет (мёртвый код).
+08052f90	cEmpireAI::SendScouts				код 📖	Переброски: из своей провинции с истёкшим таймером — отряд из 1 в случайную соседнюю свою; | армию не уменьшает, при входе ничего не делает (декорация).
+08053b10	AIProvince_CountOwnNeighbours	cAIProvince			код 📖	Число соседних провинций того же владельца.
+08053b70	AIProvince_IsMissionLocked	cAIProvince			код 📖	Провинция занята миссией (missionObj) или это миссионная провинция {2,5,11,19,23,25,26,28,38,43} не игрока — ИИ её пропускает.
+08053cd0	AIProvince_Grow	cAIProvince			код 📖	rem += army·Δt; army += rem/growth (+перенос); сверх потолка — вернуть излишек.
+08053d40	AIProvince_ArmyCap	cAIProvince			код 📖 + эталон ✅ (aiprov)	Потолок армии: capitalArmy при days=0, иначе max(50, capitalArmy·(fadeDays−days)/fadeDays).
+08053da0	AIProvince_TransferTimerTick	cAIProvince			код 📖	Таймер переброски −N; занят, пока жив отряд realmUnit.
+08053e00	AIProvince_SetTransferUnit	cAIProvince			код 📖	Запомнить отряд переброски, таймер = trunc(2001·Rnd).
+0815af50	cTribe::ProcessEmpireAI	cTribe			код 📖	Шаг ИИ племени (только сценарий 0): cEmpireAI::Process.
+0815af70	cTribe::DeleteEmpireAI	cTribe			код 📖	Удаляет ИИ племени (не Prophecy: сценарии/игрок).
+0815afd0	cTribe::AIPlaceWorkers	cTribe			код 📖	Обёртка cEmpireAI::PlaceWorkers.
+0815b000	cTribe::AISpawnArmy	cTribe			код 📖	Обёртка cEmpireAI::SpawnArmy.
+0815b030	cTribe::AIArmyToUnit	cTribe			код 📖	Обёртка cEmpireAI::ArmyToUnit.
+0815b060	cTribe::AIMenToArmy	cTribe			код 📖	Обёртка cEmpireAI::MenToArmy.
+0815b090	cTribe::GetArmyQuality	cTribe			код 📖	Качество армии ИИ (quality из .dsc); игрок/без ИИ — 100.
+0815b0c0	cTribe::AIAttackedProvince	cTribe			код 📖	Обёртка cEmpireAI::AttackedProvince.
+0815b100	cTribe::AIAddForce	cTribe			код 📖	Обёртка cEmpireAI::AddForce.
+0815a220	cTribe::IsSelfOrAllied	cTribe			код 📖	Сам или союзник (relation 5) — город проходим для маршрута.
+0815a260	cTribe::IsFriendly	cTribe			строка «cTribe::IsFriendly»	relation 4…5 (торговля или союз).
+0815a2a0	cTribe::IsSelfOrFriendly	cTribe			код 📖	Сам или relation 4…5.
+0815a2e0	cTribe::HasTradeTreaty	cTribe			код 📖	relation == 4.
+0815a320	cTribe::IsNotAllied	cTribe			код 📖 ❓ имя	relation 1…4 (знакомы, не союз).
+0815a360	cTribe::IsNeutral	cTribe			строка «cTribe::IsNeutral»	relation 3…5 (не враги): отряд ИИ не нападает, а возвращается домой.
+0815a460	cTribe::IsNotAtWar	cTribe			код 📖 ❓ имя	relation 2…5.
+0815a4a0	cTribe::BordersClosed	cTribe			код 📖	relation == 2 (Hostile, закрытые границы).
+0815a4e0	cTribe::IsUnknownOrClosed	cTribe			код 📖	Незнакомы или relation == 2.
+0815a510	cTribe::IsHostileOrWar	cTribe			строка «cTribe::IsHostile»	relation 1…2.
+0815a550	cTribe::IsAtWar	cTribe			код 📖 (строка «cTribe::IsHostile»)	relation == 1 (война).
+0815a590	cTribe::IsSameSide	cTribe			код 📖 ❓ имя	Сам или союзник; с племенами 9/10 — нет.
+0815a600	cTribe::RelationName	cTribe			строки «Unknown/Hostile/Friendly»	Название отношения: 0 Unknown, 1 War, 2 Hostile, 3 Neutral, 4 Friendly, 5 Allied.
+0815ac70	cTribe::DeclareWar	cTribe			код 📖	relation=1 у обоих, modification=сегодня; если объявили игроку — письмо diplomacy_declarewar_request.
+0815a800						Получатель (ИИ) решает AcceptAlliance; согласие: получатель +J, отношение 5 у обоих, плательщик −J.
+0815ad30						Получатель (ИИ) решает AcceptPeace; согласие: получатель +J, отношение 3 у обоих, плательщик −J.
+0815a9c0						Торговый договор (4): ИИ-получатель всегда отказывает (решает только игрок-получатель); Axocopan — сразу отказ.
+0815ab80						Открыть границы (→3): ИИ-получатель всегда отказывает.
+0815ae30						Просьба о помощи (перевод J): ИИ-получатель всегда отказывает.
+0815a740						Разрыв союза 5→3 у обоих, без согласия.
+0815aac0						Закрыть границы 3→2 у обоих, без согласия.
+0815a900						Расторгнуть торговлю 4→3 у обоих, без согласия.
+081d6570	Province_ChangeOwner	cProvince			код 📖	Смена владельца провинции: захватчику (<6) доля казны побеждённого jewel/число_его_провинций; | здания и люди меняют племя; к испанцам — снятие миссий; проверка конца игры.
+081d69a0	Province_Annex	cProvince			код 📖	Мирная передача провинции (союзник через ALLIED_JOIN_YEARS): армия ИИ → люди, рабочие, владелец = новый.
+081f94a0	Realm_DailyTick	-			код 📖	Сутки Realm: суточный слот обработчика миссий, шаг ИИ всех племён, города и дороги (движение отрядов), | союзники ≥ ALLIED_JOIN_YEARS лет отдают игроку провинцию каждые 7 суток.
+081f97e0	Realm_AdvanceTime	-			код 📖	Кадр Realm: сутки = прошло_мс/мс_на_сутки (≤10), кормёжка отрядов, Realm_DailyTick и дата +1 за сутки, | проходы провинций, Spain_CheckEarlyArrival; каждый кадр — Realm_CheckGameEnd.
+081fa4f0	Realm_CheckGameEnd	-			строки «GAME OVER (AZTEC/SPAIN)», «YOU WIN»	Нет провинций, отрядов и флагов +0x40a31 у игрока → поражение (SPAIN, если есть испанские провинции); | счётчик высадок realm+0x838 == 2·SPAIN_UNITS_BY_PROV и у испанцев 0 провинций → победа.
+081fa6a0	Spain_CheckEarlyArrival	-			код 📖	Если испанцы ещё не перенесены/не пришли и не у игрока ≤ SPAIN_PROV_LIMIT провинций — | дата высадки = сегодня + trunc(Rnd·(SPAIN_RND_YEAR·365+1)) суток.
+081fa770	Realm_EnterOwnProvince	-			код 📖	Отряд входит в провинцию своего племени (с игроком): сообщение, люди входят через временную стоянку.
+081fa820	Realm_AttackPlayerProvince	-			код 📖	Отряд чужого племени входит в провинцию игрока (или игрок — в чужую): число ИИ → люди, бой в провинции.
+081fab70	Realm_SendTribeMsg	-			код 📖 ❓	Сообщение «племя A ↔ B» в cMsgSender realm+0x5b8.
+0812a660	cUCMDEnter::Execute	cUCMDEnter			код 📖	Вход отряда в провинцию: пустая провинция игрока сразу захвачена; игрок к знакомому — война; | ИИ к нейтральному/союзнику — домой; с игроком — Realm_Enter*/AttackPlayerProvince, иначе UCMDEnter_Enter (автобой).
+08128b00	Town_UnitArrives	-			код 📖	Отряд пришёл в город: если город не свой/союзный — команды заменяются на cUCMDEnter.
+08129720	Road_SetUnitPos	-			код 📖	Позиция отряда на дороге (точка); отряд игрока на середине дороги отмечает город.
+08129870	Road_MoveUnits	-			код 📖	Сутки: каждый отряд на дороге += скорость (+0x3f, =1) точек; дошёл до конца — в город.
+0812bcb0	RealmUnit_FeedDays	cRealmUnit			код 📖	Кормит людей отряда за N суток; все умерли — сообщение 15 и cUCMDDie.
+082137a0	Spain_ChooseLandingProvince	-			код 📖	Высадка: из провинций {15,25,32,5} — случайная испанская, иначе случайная игрока, иначе любая из 4.
+08214210	cMissionTimer_Spain::HasLanded	cMissionTimer_Spain			код 📖	Счётчик +0x1c < SPAIN_UNITS_BY_PROV (уже была хоть одна высадка).
+08214230	cMissionTimer_Spain::Rearm	cMissionTimer_Spain			строка «Incrasing spain units on realm»	Если счётчик ≠ 0: дата += SPAIN_TIME_OFFSET_DAY, счётчик−1, realm+0x838 +1.
+08214130	cMissionTimer_Spain1::cMissionTimer_Spain1	cMissionTimer_Spain1			vptr	Таймер второй волны испанцев; счётчик перевзводов = SPAIN_UNITS_BY_PROV.
+082141a0	cMissionTimer_Spain0::cMissionTimer_Spain0	cMissionTimer_Spain0			vptr	Таймер первой волны испанцев; счётчик перевзводов = SPAIN_UNITS_BY_PROV.
+082142c0	cMissionTimer_Spain::cMissionTimer_Spain	cMissionTimer_Spain			vptr	База таймеров испанцев; счётчик перевзводов = SPAIN_UNITS_BY_PROV.
+08214290	cMissionTimer_Spain::~cMissionTimer_Spain	cMissionTimer_Spain			vtable (слот ~)	Сброс таймера: дата 0, флаги, счётчик = SPAIN_UNITS_BY_PROV.
+082138d0	cMissionTimer_Spain0::Fire	cMissionTimer_Spain0			строки «A 10-es mission-t …», spain.mpg	Высадка: отряд испанцев SPAIN_UNIT1_FORCE в город провинции высадки + cUCMDEnter; при первой — ролик | и текст по итогу миссии 10; затем Rearm (+SPAIN_TIME_OFFSET_DAY).
+08213ad0	cMissionTimer_Spain1::Fire	cMissionTimer_Spain1			код 📖	Высадка: отряд испанцев SPAIN_UNIT2_FORCE + cUCMDEnter; затем Rearm (+SPAIN_TIME_OFFSET_DAY).
+08217dd0	MissionHandler_SpainPending	-			код 📖	Испанцы ещё не перенесены и не высаживались: дата Spain0 = (SPAIN_ENTER_YEAR,3,7) и счётчик ≥ SPAIN_UNITS_BY_PROV → 0.
+08217e20	MissionHandler_ResetSpainDate	-			строка «Spanish date is reset to %d days»	Spain0 = сегодня + d, Spain1 = сегодня + d + SPAIN_TIME_OFFSET_DAY/2.
+0820ff10	iMissionHandler::GetMissionStatus	iMissionHandler			код 📖	Complete (+0x2c) миссии i: 0 нет, 1 успех, 2 провал; вне диапазона — 3.
+08215f00	cMissionHandler::cMissionHandler	cMissionHandler			vptr	Создаёт 12 миссий Prophecy (+4…+0x30) и таймеры Dragon0/1, Spain0/1 (счётчик = SPAIN_UNITS_BY_PROV).
+08216480	cMissionHandler::DailyTick	cMissionHandler			код 📖 (строки «Activating time condition…»)	Каждые сутки: Spain0 = (SPAIN_ENTER_YEAR,3,7), Spain1 = +SPAIN_TIME_OFFSET_DAY/2; условия и сроки миссий | (MISSION_0NN_*), таймеры дракона; срабатывание таймеров в свой день.
+081a2000	cTomyTime::SetDays	cTomyTime			код 📖	Из номера суток: год = d/365, месяц = остаток/20, день = остаток%20.
+081a2060	cTomyTime::ToDays	cTomyTime			код 📖	Номер суток = год·365 + месяц·20 + день.
+081a20d0	cTomyTime::Add	cTomyTime			код 📖	this = a + b (в сутках).
+081a2110	cTomyTime::Sub	cTomyTime			код 📖	this = a − b.
+081a2150	cTomyTime::SubAssign	cTomyTime			код 📖	this −= b.
+081a2180	cTomyTime::AddAssign	cTomyTime			код 📖	this += b.
+081a21b0	cTomyTime::Assign	cTomyTime			код 📖	Копия даты.
+081a21d0	cTomyTime::AddYMD	cTomyTime			код 📖	this += (годы, месяцы, дни).
+081a2230	cTomyTime::SubYMD	cTomyTime			код 📖	this −= (годы, месяцы, дни).
+081a2290	cTomyTime::Format	cTomyTime			строка «%04d/%02d/%02d»	Строка даты (месяц и день +1).
+081a22c0	cTomyTime::Equals	cTomyTime			код 📖	Даты равны.
+081a22f0	cTomyTime::GreaterOrEqual	cTomyTime			код 📖	this ≥ b.
+080ba970	Governor_Run	-			код 📖	Раздача работы наместником (cJobHandler, cProvince+0x40e84): снять всех, обучение, квоты по весам, | раздать по зданиям поровну с переносом остатка.
+080ba300	Governor_Enable	-			код 📖	Включить наместника: веса работ = текущая раскладка рабов, затем Governor_Run.
+081d8610	Province_HasGovernor	cProvince			код 📖	В провинции живой человек касты 7 и здание типа 0x26 (дворец).
+080b9230	Governor_UnassignAll	-			код 📖	Снять рабов (UnassignSlaves), затем мастеров (UnassignMasters).
+080b9250	Governor_UnassignSlaves	-			код 📖	Снять рабов, кроме школ (по потребности), казарм (квоты), Hall of Wonders и логовищ.
+080b9470	Governor_UnassignMasters	-			код 📖	Снять всех мастеров каст 8/14/15/19/20.
+080ba5d0	Governor_SendToSchools	-			код 📖	С Education Centre: по 1 рабу в пустые школы до квоты касты, сначала большие.
+080b9510	cJobHandler::UpdateEnabled	-			код 📖	Работа включена, если есть подходящее здание; работа 8 (rest) — всегда.
+080b8d20	cJobHandler::Normalize	-			код 📖	Выключенным вес 0; незапертые масштабируются до 10000 − Σзапертых.
+080b8de0	cJobHandler::SetJob	-			строка 📖	Задать вес работы (≤10000).
+080b8e50	cJobHandler::SetJobKeepSum	-			код 📖	Ползунок: вес = %·100, остальные незапертые пересчитать до суммы 10000.
+080b9060	cJobHandler::UnlockAll	-			код 📖	Снять замки всех ползунков (при выключении наместника).
+080b9080	cJobHandler::IsFreeWorker	-			код 📖	Жив, рабочая каста, не жрец, не в Tent/RoadStone; при param3=0 — ещё и не назначен.
+080b9180	cJobHandler::CountFreeMen	-			строка 📖	Свободные люди по кастам (cManCounter); истина, если есть хоть один.
+080b9590	cJobHandler::CalcJobQuotas	-			код 📖	Цели мастеров/рабов по работам пропорционально весам, остаток — по дефициту.
+080b9840	cJobHandler::SendMen2Buildings	-			строка «cJobHandler::SendMen2Buildings»	Раздать цели работы по её зданиям поровну с переносом остатка; неназначенных — к сборной клетке.
+080ba400	cJobHandler::AssignMasters	-			код 📖	Назначить до k мастеров (каста по ресурсу или строитель на стройке), по порядку списка.
+080ba510	cJobHandler::AssignSlaves	-			код 📖	Назначить до k рабов из общего курсора списка людей.
+080ba2d0	Dist2	-			код 📖	Квадрат расстояния между двумя точками.
+080bae30	cManCounter::Clear	-			код 📖	Обнулить 42 счётчика каст.
+080b8830	cJob::GetResource	-			строка 📖	Ресурс работы (0–6; 7 — стройка/нет).
+080b88a0	cJob::GetWorker	-			строка 📖	Каста мастера работы (0x2a — нет): [15,15,19,20,20,20,14], стройка — 8.
+080b8900	cJob::IsBuildingForJob	-			код 📖	Здание подходит работе: не снесено; стройка для 7; иначе ресурс совпадает и у шахты запас ≠ 0.
+081b9420	School_SlavesNeeded	-			код 📖	Сколько рабов нужно школе: min(осталось выучить, назначено) или 1 при «без конца».
+081b8800	Building_Demolish	cBuilding			код 📖 (кнопка HTLE_GT_Bld_DemB)	cBuilding::vslot60: снос — +0xb9=1, запас stock обнуляется без возврата, люди выселяются.
+081b8a00	Building_EvictMen	cBuilding			догадка ❓	Выселить людей из здания перед удалением (выход из провинции).
+080a02b0	Man_GoToWork	cMan			догадка ❓	Отправить человека к назначенному зданию / начать работу.
+0820e440	cMission::cMission	cMission			код 📖	имя (cLocaleEntry) в +0x28, +0x38=1, FirstTime=1
+0820e4b0	cMission::PrintStatus	cMission			код 📖	печать Complete/Active/Initialized/TimeIsActive/TimeCond/FirstTime
+0820e570	cMission::Load	cMission			код 📖	vslot1: время (сутки) и 5 флагов из сейва
+0820e610	cMission::Save	cMission			код 📖	vslot2: время и флаги в сейв
+0820e690	cMission::Start	cMission			код 📖	vslot3 (база): FirstTime=0, +0x38 (развязка не выполнена)=0
+0820e6b0	cMission::Reset	cMission			код 📖	vslot6: флаги=0, провинция=0, отсчёт +0x34 = MISSION_END_SHOW_DELAY (проверок между исходом и развязкой), время очищено
+0820e6f0	cMission::GetResult	cMission			код 📖	Complete, если ≠0, иначе vslot4 (проверка цели)
+0820e720	cMission::Check	cMission			код 📖	vslot4 (база) → 1
+0820e730	cMission::TickEndDelay	cMission			код 📖	уменьшает отсчёт +0x34 («Waiting for mission info»); 1 — пора развязка
+0820e7a0	cMission::GetObjectiveText	cMission			код 📖	vslot7 (база) → NULL
+0820e7b0	cMission::IsObjectiveDone	cMission			код 📖	vslot8 (база) → 0
+0820e7c0	cMission::Finish	cMission			код 📖	vslot9 (база): +0x38=1 (развязка выполнена)
+0820e7f0	MissionInfo_Show	-			код 📖	модальное окно cVOMissionInfo со скроллом текста миссии
+0820f300	MissionList_TickResults	-			код 📖	миссиям провинции: исход → отсчёт MISSION_END_SHOW_DELAY → Finish
+0820f370	MissionList_Start	-			код 📖	всем миссиям провинции vslot3 (старт при входе игрока)
+0820f2c0	MissionList_OnLeaveProvince	-			код 📖	всем миссиям vslot10 при выходе игрока из провинции
+0820f0c0	MissionList_FinishDecided	-			код 📖	активным с Complete≠0 — vslot9
+0820f080	MissionList_FailAll	-			код 📖	активным Complete=2 и vslot9 (кнопка 0x7c0 окна выхода)
+0820f100	MissionList_AllowAutoBattle	-			догадка ❓	AND vslot13 миссий; ложь запрещает сдачу/авторасчёт боя
+0820f150	MissionList_AllSlot14	-			догадка ❓	AND vslot14 миссий (проверка «игрок сдаётся»)
+0820f1a0	MissionList_AnyKeepsBattle	-			код 📖	OR vslot15 → «в провинции бой» (+0x40e7c)
+0820f3b0	MissionList_CreateObjectiveVO	-			код 📖	окно cVOMissionObjective по первой миссии
+0820fcb0	iMissionHandler::GetMission				код 📖	миссия по номеру (< 13)
+08211e10	Province_FindMissionMan	-			код 📖	(prov, маска man+0x28, племя|-1, каста|-1) → ссылка на человека
+08214ac0	ManCfg_Load	-			код 📖	разбор .man: каста, племя, x, y, количество
+082144c0	ManCfg_PlaceMen	-			код 📖	расставить людей из .man в провинцию; вернуть число («Failed to place man»)
+08214950	ManCfg_PlaceMenIntoArmy	-			догадка ❓	то же, но в армию-отряд с cUCMDWait (Scroll_lost)
+081d4a10	Province_AddStock	-			код 📖	(prov, ресурс, кол-во, флаг); ресурс 6 = драгоценности владельцу
+081d7e10	Province_ResetBattle	-			код 📖	сброс +0x40a4c/+0x40a9c/+0x40e7c
+081480b0	ManList_KillAll	-			код 📖	убить всех в списке отрядов
+08294110	cBld_Monsta::IsRingInside	cBld_Monsta			догадка ❓	+0x178 (кольцо в пещере дракона)
+08295dd0	cBld_Ring::IsComplete	cBld_Ring			догадка ❓	+0x178 (обе половины в доме колец)
+08213440	cMissionTimer_Dragon0::Fire	cMissionTimer_Dragon0			код 📖	показать mission06_info
+082134e0	cMissionTimer_Dragon1::Fire	cMissionTimer_Dragon1			код 📖	пров. 43: снести все здания, убить всех, отдать племени 7
+08217f90	cMission_MountainVillage::Initialize	cMission_MountainVillage			код 📖	Active=Initialized=1, брифинг mission01_info
+08217fe0	cMission_MountainVillage::Start	cMission_MountainVillage			код 📖	текст s0/s1, список зданий-целей (флаг 2)
+08218170	cMission_MountainVillage::Check	cMission_MountainVillage			код 📖	нет людей → 2; все здания-цели захвачены → 1
+08218270	cMission_MountainVillage::Reset	cMission_MountainVillage			код 📖	очистка списка зданий, 1 цель
+08218350	cMission_MountainVillage::Finish	cMission_MountainVillage			код 📖	успех: провинция игроку, текст, открыта Llama Lair; провал — текст f
+082184d0	cMission_MountainVillage::OnLeaveProvince	cMission_MountainVillage			код 📖	Complete 0→2 и развязка
+08218500	cMission_MountainVillage::CheatComplete	cMission_MountainVillage			код 📖	здания-цели игроку
+08218580	cMission_MountainVillage::CheatFail	cMission_MountainVillage			код 📖	убить своих людей
+08218780	cMission_VillageOfJaguar::Initialize	cMission_VillageOfJaguar			код 📖	брифинг mission02_info
+082187d0	cMission_VillageOfJaguar::Start	cMission_VillageOfJaguar			код 📖	текст, здания-цели
+08218960	cMission_VillageOfJaguar::Check	cMission_VillageOfJaguar			код 📖	нет людей → 2; здания-цели захвачены → 1
+08218b40	cMission_VillageOfJaguar::Finish	cMission_VillageOfJaguar			код 📖	провинция, гибель ягуаров, герой Garkuna + Axe of Nature, Jaguar Killer, открыт Jaguar Lair
+08218e90	cMission_VillageOfJaguar::OnLeaveProvince	cMission_VillageOfJaguar			код 📖	Complete 0→2
+08219100	cMission_Scroll::Initialize	cMission_Scroll			код 📖	misi003.man в пров. 28 (38 воинов Teotitlan), текст s0
+08219240	cMission_Scroll::Start	cMission_Scroll			код 📖	вор (каста 31, племя 5) в первой точке пути
+08219320	cMission_Scroll::Check	cMission_Scroll			код 📖	вор мёртв → 1; дошёл до 33-й точки → 2; ведёт вора по точкам
+08219500	cMission_Scroll::Reset	cMission_Scroll			код 📖	сброс
+082195c0	cMission_Scroll::Finish	cMission_Scroll			код 📖	успех: гибнут видимые враги, герой Toomoo + Dragon Ring + Shield of Fire, +SUV_SCROLL_JEWEL драгоценностей
+082199c0	cMission_Scroll::OnLeaveProvince	cMission_Scroll			код 📖	Complete 0→2
+082199f0	cMission_Scroll::CheatComplete	cMission_Scroll			догадка ❓	убить чужих
+08219db0	cMission_Scroll_lost::Initialize	cMission_Scroll_lost			код 📖	нападение misi004.man, если 28 игрока; иначе миссия гаснет
+08219f60	cMission_Scroll_lost::Start	cMission_Scroll_lost			код 📖	запомнить провинцию
+08219f90	cMission_Scroll_lost::Check	cMission_Scroll_lost			код 📖	нет своих → 2; нет чужих → 1
+0821a0b0	cMission_Scroll_lost::IsObjectiveDone	cMission_Scroll_lost			код 📖	чужих 0
+0821a110	cMission_Scroll_lost::Finish	cMission_Scroll_lost			код 📖	герой-лучник + Mask of Death
+0821a6a0	cMission_Vampire::Initialize	cMission_Vampire			код 📖	флаги (стартует сразу)
+0821a6c0	cMission_Vampire::Start	cMission_Vampire			код 📖	здания-цели, «король» (флаг man+0x28 &3), misi005.man
+0821a910	cMission_Vampire::Check	cMission_Vampire			код 📖	здания захвачены и король мёртв → 1
+0821abc0	cMission_Vampire::IsObjectiveDone	cMission_Vampire			догадка ❓	цель 0: +0x70==0 (❓ не уменьшается), цель 1: здания
+0821ac10	cMission_Vampire::Finish	cMission_Vampire			код 📖	гибнут чужие, провинция, 3 предмета, +SUV_VAMPIRE_JEWEL драгоценностей
+0821b050	cMission_Vampire::OnLeaveProvince	cMission_Vampire			код 📖	Complete 0→2
+0821b340	cMission_Dragon::Initialize	cMission_Dragon			код 📖	текст s0
+0821b390	cMission_Dragon::Start	cMission_Dragon			код 📖	найти пещеру (здание-цель), создать cDragon в (35,35)
+0821b490	cMission_Dragon::Check	cMission_Dragon			код 📖	кольцо в пещере → дракон улетает в пещеру, затем 1
+0821b840	cMission_Dragon::Finish	cMission_Dragon			код 📖	успех: 5 предметов, провинция; провал: Complete=0 и отсчёт MISSION_END_SHOW_DELAY заново — миссия продолжается
+0821bb80	cMission_Dragon::CheatComplete	cMission_Dragon			код 📖	дракон сразу в пещеру
+0821bc10	cMission_Dragon::CheatFail	cMission_Dragon			код 📖	убить своих
+0821be10	cMission_HeavyArmory::Initialize	cMission_HeavyArmory			код 📖	брифинг mission07_info
+0821be60	cMission_HeavyArmory::Start	cMission_HeavyArmory			код 📖	текст s0/s1, здания-цели
+0821bfc0	cMission_HeavyArmory::Check	cMission_HeavyArmory			код 📖	здания захвачены → 1
+0821c190	cMission_HeavyArmory::Finish	cMission_HeavyArmory			код 📖	провинция, armory.mpg, открыта Armoury
+0821c350	cMission_HeavyArmory::OnLeaveProvince	cMission_HeavyArmory			код 📖	Complete 0→2
+0821c5c0	cMission_TwoRings::Initialize	cMission_TwoRings			код 📖	флаги (стартует сразу)
+0821c5e0	cMission_TwoRings::Start	cMission_TwoRings			код 📖	дом колец, misi008.man (41 нейтрал), две половины кольца
+0821c7d0	cMission_TwoRings::Check	cMission_TwoRings			код 📖	cBld_Ring+0x178 → 1
+0821c920	cMission_TwoRings::Finish	cMission_TwoRings			код 📖	провинция, tworings.mpg, герой Kukurbuki и 4 предмета, гибель отрядов испанцев
+0821ce10	cMission_Josda_Pre::Initialize	cMission_Josda_Pre			код 📖	текст i0 (Акриси просит помощи)
+0821ce60	cMission_Josda_Pre::Start	cMission_Josda_Pre			код 📖	провинция 38 игроку, Complete=1
+0821cee0	cMission_Josda_Pre::Check	cMission_Josda_Pre			код 📖	→ Complete
+0821cf30	cMission_Josda_Pre::Finish	cMission_Josda_Pre			код 📖	сообщение mission09_msg_epites
+0821cfe0	cMission_Josda_Pre::CheatFail	cMission_Josda_Pre			код 📖	Complete=2
+0821d050	cMission_Josda::Initialize	cMission_Josda			код 📖	нападение Iztahuacan misi010.man, если 38 игрока; иначе провинция племени 4 и провал
+0821d1a0	cMission_Josda::Start	cMission_Josda			код 📖	текст s0
+0821d200	cMission_Josda::Check	cMission_Josda			код 📖	чужих 0 → 1
+0821d480	cMission_Josda::Finish	cMission_Josda			код 📖	успех: герой Akrisi + Flame Spears + Ghost Shield, +SUV_JOSDA_MANA маны; провал: провинция Iztahuacan
+0821da50	cMission_TheWall::Activate	cMission_TheWall			код 📖	Active=Initialized=1; брифинг, если аргумент≠0
+0821daa0	cMission_TheWall::Initialize	cMission_TheWall			код 📖	Activate(1)
+0821dac0	cMission_TheWall::Start	cMission_TheWall			код 📖	misi011.man (подкрепление игроку), герой Skalaki + Snake Bow, здания-цели, жрецы
+0821e130	cMission_TheWall::Check	cMission_TheWall			догадка ❓	стена рушится ключом (предмет 0x2f); жрецы мертвы и пирамида захвачена → 1
+0821e6e0	cMission_TheWall::IsObjectiveDone	cMission_TheWall			код 📖	0 стена, 1 жрецы, 2 здания
+0821e730	cMission_TheWall::Finish	cMission_TheWall			код 📖	провинция, Axe of Flame
+0821e950	cMission_TheWall::OnLeaveProvince	cMission_TheWall			код 📖	Complete 0→2
+0821e980	cMission_TheWall::CheatComplete	cMission_TheWall			код 📖	разрушить стену, убить жрецов, здания игроку
+0821ec60	cMission_WallChecker::Load	cMission_WallChecker			код 📖	+ байт +0x3c (стена разрушена)
+0821ec90	cMission_WallChecker::Save	cMission_WallChecker			код 📖	+ байт +0x3c
+0821ecc0	cMission_WallChecker::Initialize	cMission_WallChecker			код 📖	Complete=0, Active=1 (каждый день после Complete)
+0821ece0	cMission_WallChecker::Start	cMission_WallChecker			код 📖	снова наложить cWallDestruct, если стена разрушена
+0821ed80	cMission_WallChecker::Check	cMission_WallChecker			код 📖	тайл (0x58,0x60)==0x19e → +0x3c=1, Complete=1
+0821ee50	cMission_WallChecker::Finish	cMission_WallChecker			код 📖	Active=0
+081f4090	cScrollTextVO::cScrollTextVO	cScrollTextVO			vptr	Окно прокрутки текста брифинга: период сдвига = 1e6/INFO_SCROLL_PIXEL_PER_SEC мкс (15 пикс/с).
+080c47e0	cVOManValue::Paint	cVOManValue			код 📖	Рисует полоску значения человека (HP и т. п.): светлая кромка = цвет·LIGHT_INTENSITY, тёмная = цвет·SHADOW_INTENSITY (≤255).
+080d4e00	cVOSelectedSumLine::Paint	cVOSelectedSumLine			код 📖	Полоска суммарного значения выбранных: кромки цвет·LIGHT_INTENSITY / ·SHADOW_INTENSITY.
+080d5680	cVOSelectedShortSumLine::Paint	cVOSelectedShortSumLine			код 📖	Короткая полоска суммы выбранных: кромки цвет·LIGHT_INTENSITY / ·SHADOW_INTENSITY.
+08172840	cVOGadgetValueLine::Paint	cVOGadgetValueLine			код 📖	Полоска значения в окне: кромки цвет·LIGHT_INTENSITY / ·SHADOW_INTENSITY.
+081d93b0	ProvinceRadar_DrawBoxes	cProvince			код 📖 ❓ имя	Радар провинции: рамка выделения (SELECTBOX_R/G/B) и рамка видимой области (VIEWBOX_R/G/B).
+0822a260	cMission_S1_0::Check	cMission_S1_0			vtable	Вне Prophecy (Chronicles S1): сценарные кадры камеры/бегства по SCN_1M0_*.
+0822bcb0	cMission_S2_0::Check	cMission_S2_0			vtable	Вне Prophecy (Chronicles S2): кадры камеры шпиона и включения боевого ИИ (SCN_2M0_*).
+0822cd20	cMissionHandler_S3::DailyTick	cMissionHandler_S3			vtable	Вне Prophecy (Chronicles S3): сроки и удары по SCN_3T*, порог маны SCN_3_ENOUGH_MANA.
+0822e670	cMissionHandler_S4::DailyTick	cMissionHandler_S4			vtable	Вне Prophecy (Chronicles S4): сроки успеха/провала, подкреплений и атак SCN_4T*.
+08230aa0	cMissionHandler_S5::DailyTick	cMissionHandler_S5			vtable	Вне Prophecy (Chronicles S5): удары и тайм-аут SCN_5T*, доля пирамид SCN_5_PYRAMID_PERCENT.
+082334b0	cMission_S6_0::Check	cMission_S6_0			vtable	Вне Prophecy (Chronicles S6): задержка речи SCN_6M0_FRAMES_TO_SPEECH.
+08233a90	cMission_S6_1::Start	cMission_S6_1			vtable	Вне Prophecy (Chronicles S6): 28 сценарных заклинаний SCN_6M1_MAGICnn_* (задержка, точка, заклинание, сфера).
+08235d40	Mission_S6_1_Teleport	-			код 📖 ❓ имя	Вне Prophecy (Chronicles S6): телепорт в точку SCN_6M1_TELEPORTX/Y.
+082378b0	cMissionHandler_S7::DailyTick	cMissionHandler_S7			vtable	Вне Prophecy (Chronicles S7): срок SCN_7T02_YEAR.
+08237b60	MissionHandler_S7_SpawnUnits	-			код 📖 ❓ имя	Вне Prophecy (Chronicles S7): 17 отрядов по дате SCN_7_UNITnn_YEAR/MONTH/DAY, откуда (FROM) и какой (UNITINDEX).

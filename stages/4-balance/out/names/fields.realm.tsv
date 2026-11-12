@@ -1,0 +1,21 @@
+# Поля области realm (ИИ, отряды Realm, миссии). Формат — как names/fields.tsv.
+class	offset	size	type	name	source	comment
+cEmpireAI	0x50		int	heroes	код 📖 0x8052200 StoreHeroes	список героев ИИ, ушедших из провинции (вернутся с шансом p %)
+cRealmUnit	0x4		int	armyCount	код 📖 0x8052440, 0x81fa910	численность отряда-числа (армия ИИ, испанцы, переброски = 1)
+cRealmUnit	0x3f	2	ushort	speed	код 📖 0x8129870 Road_MoveUnits	точек дороги в сутки; конструктор ставит 1
+cRealmUnit	0x5c		int	leaders	код 📖 0x812bcb0	список вожаков (люди отряда)
+cRealmUnit	0x74		int	singles	код 📖 0x812bcb0 ❓ имя	список людей без вожака
+cMission	0xc		cTomyTime	time	код 📖 0x8216480	дата начала миссии (условие по времени)
+cMission	0x28		int	name	строка cMission::PrintStatus	имя (cLocaleEntry*)
+cMission	0x2c		byte	complete	строка «Complete» 0x820e4b0	0 нет, 1 успех, 2 провал
+cMission	0x2d		byte	active	строка «Active»	миссия идёт
+cMission	0x2e		byte	initialized	строка «Initialized»	брифинг показан
+cMission	0x2f		byte	timeIsActive	строка «TimeIsActive»	дата начала назначена
+cMission	0x34		int	endDelay	код 📖 0x820e6b0	отсчёт проверок до развязки (= MISSION_END_SHOW_DELAY)
+cMission	0x38		byte	finished	код 📖 0x820e7c0	развязка выполнена
+cMission	0x39		byte	firstTime	строка «FirstTime»	ещё не стартовала
+cMissionTimer	0x18		byte	missionNo	код 📖 0x8216480	номер миссии таймера (6 — дракон, 0xff — нет)
+cMissionTimer	0x19		byte	fired	код 📖 0x8216480	уже сработал
+cMissionTimer	0x1a		byte	armed	код 📖 0x8216480	дата назначена
+cMissionTimer_Spain	0x1c		int	landingsLeft	код 📖 0x8214230	осталось перевзводов (старт SPAIN_UNITS_BY_PROV)
+cBuilding	0xb9		byte	demolished	код 📖 0x81b8800 Building_Demolish	здание снесено (кнопка Demolish)

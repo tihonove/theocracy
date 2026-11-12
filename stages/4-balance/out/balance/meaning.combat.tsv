@@ -1,0 +1,350 @@
+# Смысл параметров области combat (бой, герои, предметы, мана, заклинания). Формат — как meaning.tsv.
+class	key	meaning	mark	source
+Man	TIRE_SPEED	выносливость пересчитывается раз в TIRE_SPEED+1 кадров (=2)	📖	код 0x80a0c60 (objdump 0x80a1051, счётчик cMan+0x16a)
+Man	WALK_STAMINA	изменение ST за шаг пересчёта при ходьбе: WALK·(ST−T)/(STmax−T), T = STmax·MIN_WALK_STAMINA_PERCENT/100	📖	код 0x80a0c60 (objdump)
+Man	HIT_STAMINA	изменение ST за шаг при ударе (пока ST > MIN_HIT_STAMINA_PERCENT)	📖	код 0x80a0c60 (objdump)
+Man	ARROW_SHOOT_STAMINA	изменение ST за шаг при выстреле стрелой	📖	код 0x80a0c60 (objdump, vslot10=0)
+Man	SPEAR_SHOOT_STAMINA	изменение ST за шаг при броске копья	📖	код 0x80a0c60 (objdump, vslot10=1)
+Man	BULLET_SHOOT_STAMINA	изменение ST за шаг при выстреле пулей	📖	код 0x80a0c60 (objdump, vslot10=2)
+Man	GUNBALL_SHOOT_STAMINA	изменение ST за шаг при выстреле ядром	📖	код 0x80a0c60 (objdump, vslot10=3)
+Man	CAST_STAMINA	изменение ST за шаг при заклинании (пока ST > MIN_CAST_STAMINA_PERCENT)	📖	код 0x80a0c60 (objdump)
+Man	REST_STAMINA	прибавка ST за шаг в покое	📖	код 0x80a0c60 (objdump)
+Man	RUN_STAMINA_PERCENT	бег в атаку (+50 % скорости) только при ST ≥ этого % от максимума	📖	код 0x80995f0
+Man	SPEED_PERCENT_IN_FOREST	скорость в лесу, % (клетка 3)	📖	код 0x8099400
+Man	SPEED_PERCENT_IN_SWAMP	скорость на болоте, % (клетка 6)	📖	код 0x8099400
+Man	SPEED_PERCENT_IN_DESERT	скорость в пустыне, % (клетка 7)	📖	код 0x8099400
+Man	VRADIUS_PERCENT_IN_FOREST	обзор в лесу, % (не меньше 1 клетки)	📖	код 0x8093cd0
+Man	XP_PER_HIT_HP	опыт атакующему за 1 HP урона (удар и снаряд)	✅	код 0x8097860, 0x8097c90; эталон этап 1 п.6
+Man	XP_FOR_KILL	опыт за убийство	📖	код 0x8097860, 0x8097c90
+Man	MIN_WALK_STAMINA_PERCENT	ходьба не опускает ST ниже этого % максимума; при выходе на карту ST := этот % ❓	📖	код 0x80a0c60 (objdump), 0x8095860
+Man	MIN_HIT_STAMINA_PERCENT	удары не опускают ST ниже этого %	📖	код 0x80a0c60 (objdump)
+Man	MIN_SHOOT_STAMINA_PERCENT	выстрелы не опускают ST ниже этого %	📖	код 0x80a0c60 (objdump)
+Man	MIN_CAST_STAMINA_PERCENT	заклинания не опускают ST ниже этого %	📖	код 0x80a0c60 (objdump)
+Man	ATTACK_DELAY_PERCENT_NULLSTAMINA	перезарядка при ST=0, % от базовой: cd += (P−100)·(100−ST%)·cd/10000	📖	код 0x809dd30, 0x809d3b0, 0x80a04b0
+Man	ST_ATTACK_PERCENT	доля ATT, не зависящая от ST: ATT = max·(k+(100−k)·ST/STmax)/100 (100 — усталость не влияет)	📖	код 0x80937f0
+Man	ST_DEFENSE_PERCENT	то же для DEF	📖	код 0x80937f0
+Man	CRITICAL_HP_PERCENT	порог «критично» HP на панели человека, %	❓	код 0x80c5770 (cVOManInfo), имя ключа
+Man	CRITICAL_STAMINA_PERCENT	порог «критично» ST на панели, %	❓	код 0x80c5770, имя ключа
+Man	CRITICAL_ATTACK_PERCENT	порог «критично» ATT на панели, %	❓	код 0x80c5770, имя ключа
+Man	CRITICAL_DEFENSE_PERCENT	порог «критично» DEF на панели, %	❓	код 0x80c5770, имя ключа
+Man	ATTACK_MUL_IN_FORMATION	ATT подчинённого в отряде командира, % (множит максимум)	📖	код 0x80ae850, 0x80937f0
+Man	DEFENSE_MUL_IN_FORMATION	DEF подчинённого в отряде, % (потолок 90)	📖	код 0x80ae850, 0x80937f0
+Man	STAMINA_MUL_IN_FORMATION	ST подчинённого в отряде, %	📖	код 0x80ae850, 0x80937f0
+Man	POISONDAMAGE	урон яда каждые 10 кадров	📖	код 0x80a0c60 (objdump 0x80a1199)
+Man	SPEAR_SPEED	скорость полёта копья (cSpear, cHeroSpear)	📖	код 0x8259aa0
+Man	ARROW_SPEED	скорость полёта стрелы (cArrow, cHeroArrow)	📖	код 0x82575a0
+Man	BULLET_SPEED	скорость пули/ядра (cBullet)	📖	код 0x8257f20
+Man	ROCKET_SPEED	скорость ракеты Wonderbow (cRocket)	📖	код 0x825a420
+Man	JAGUARMAXDISTANCE	ягуар держится не дальше этого (клетки) от хозяина	📖	код 0x823f5c0
+Man	LAMAMAXDISTANCE	не читается: дистанция ламы от погонщика (не используется кодом)	📖	params.tsv (ссылок нет)
+Man	REATTACK_PERCENT	не читается (ссылок в коде нет)	📖	params.tsv
+Man	LAMA_LOAD	груз ламы, единиц ресурса	📖	код 0x8240cf0
+Man	LAMADRIVER_INFERIORS	погонщик ведёт не больше стольких лам	📖	код 0x80acf90
+Man	MOJAGUAR_INFERIORS	хозяин ягуаров ведёт не больше стольких ягуаров	📖	код 0x80acf90
+Mitem	MH_TIME_MIN	Mask of the Snake: мин. длительность оглушения, кадры	📖	код 081fd400
+Mitem	MH_TIME_MAX	Mask of the Snake: макс. длительность оглушения, кадры	📖	код 081fd400
+Mitem	MH_RANGE	Mask of the Snake: радиус оглушения (раз в 10 кадров), клетки	📖	код 081fd400
+Mitem	ME_VRAD	Mask of Eagle: прибавка к обзору	📖	код 081fd730
+Mitem	MDL_DEF	Desert Lion Mask: прибавка к DEF при ношении	📖	код 081fd7f0
+Mitem	MD_HP	Mask of Death: −HP за кадр врагу в клетке перед владельцем	📖	код 081fd5e0
+Mitem	SI_HP	Immortal Shield: прибавка к HP	📖	код 081fd9d0
+Mitem	SF_HP_PERCENT	Shield of Reflection: атакующий в ближнем бою теряет столько % своего урона (отражение)	📖	код 081fdae0
+Mitem	SLS_DEF	Shield of Lonely Star: прибавка к DEF при ношении	📖	код 081fdb80
+Mitem	GS_DEF	Ghost Shield: прибавка к DEF при ношении	📖	код 081fdc60
+Mitem	GS_ATT	Ghost Shield: прибавка к ATT при ношении	📖	код 081fdc60
+Mitem	DR_ATT	Dragon Ring: прибавка к ATT при ношении	📖	код 081fdd50
+Mitem	RR_ATT	Lizard Ring: прибавка к ATT при ношении	📖	код 081fde00
+Mitem	RR_HP	Lizard Ring: +HP владельцу за кадр	📖	код 081fde40
+Mitem	RT_DEF	Ring of Concordance: прибавка к DEF при ношении (в selap 0 — эффекта нет)	📖	код 081fe040
+Mitem	AF_ATT	Axe of Flame: прибавка к ATT при ношении	📖	код 081fe0f0
+Mitem	AN_ATT	Axe of Nature: прибавка к ATT при ношении	📖	код 081fe1a0
+Mitem	AN_HP	Axe of Nature: прибавка к HP при ношении	📖	код 081fe1a0
+Mitem	AS_ATT	Shark Axe: прибавка к ATT при ношении	📖	код 081fe290
+Mitem	AS_DEF	Shark Axe: прибавка к DEF при ношении	📖	код 081fe290
+Mitem	AD_ATT	Ray Axe: прибавка к ATT при ношении	📖	код 081fe380
+Mitem	AD_DEF	Ray Axe: прибавка к DEF при ношении	📖	код 081fe380
+Mitem	AW_ATT	Warrior's Axe: прибавка к ATT при ношении	📖	код 081fe470
+Mitem	AHC_ATT	Headcutter's Axe: прибавка к ATT при ношении	📖	код 081fe520
+Mitem	AHC_DEF	Headcutter's Axe: прибавка к DEF при ношении	📖	код 081fe520
+Mitem	ASM_TIME_MIN	Stinning Mace: мин. оглушение цели при ударе, кадры	📖	код 081fe610
+Mitem	ASM_TIME_MAX	Stinning Mace: макс. оглушение цели при ударе, кадры	📖	код 081fe610
+Mitem	SL_ATT	Spears of Lightning: прибавка к ATT при ношении	📖	код 081fe6c0
+Mitem	SP_ATT	Spears of Thunder: прибавка к ATT при ношении	📖	код 081fe800
+Mitem	SM_TIME	Moonstone Spears: оглушение цели при ударе, кадры	📖	код 081fe8b0
+Mitem	SJK_ATT	Jaguar Killer: прибавка к ATT при ношении	📖	код 081fe910
+Mitem	SF_ATT	Flame Spears: прибавка к ATT при ношении	📖	код 081fe9c0
+Mitem	SG_ATT	Grappling Spears: прибавка к ATT при ношении	📖	код 081fea70
+Mitem	SG_DEF	Grappling Spears: прибавка к DEF при ношении	📖	код 081fea70
+Mitem	BJ_ATT	Jade Bow: прибавка к ATT при ношении	📖	код 081feb60
+Mitem	BJ_JAGUAR_PERCENT	Jade Bow: урон снарядом по ягуару, %	📖	код 081febd0
+Mitem	BJ_NATUREPRIEST_PERCENT	Jade Bow: урон снарядом по жрецу Природы, %	📖	код 081febd0
+Mitem	BS_POISON	Snake Bow: отравление при попадании (≠0 — флаг)	📖	код 081fec70
+Mitem	BA_ATT	Vulture Bow: прибавка к ATT при ношении	📖	код 081fecd0
+Mitem	SWM_ATT	Sword of Might: прибавка к ATT при ношении	📖	код 081fed80
+Mitem	SWAB_POISON	Axitars Blade: отравление при ударе (≠0 — флаг)	📖	код 081feed0
+Mitem	SWMB_ATT	Stark Blade: прибавка к ATT при ношении	📖	код 081fef30
+Mitem	SWMB_DEF	Stark Blade: прибавка к DEF при ношении	📖	код 081fef30
+Mitem	SWFB_VRAD	Falcon Blade: прибавка к обзору	📖	код 081ff020
+Mitem	SWNB_ATT	Night Blade: прибавка к ATT при ношении	📖	код 081ff0e0
+Mitem	SWDB_ATT	Blade of Death: прибавка к ATT при ношении	📖	код 081ff1c0
+Mitem	SWDB_DEF	Blade of Death: прибавка к DEF при ношении	📖	код 081ff1c0
+Mitem	SWHB_HIT_PERCENT	Daemon Blade: владелец лечится на этот % своего урона	📖	код 081fee30
+Mitem	ERL_HP	Earring of Life: +HP владельцу за кадр	📖	код 081ff2b0
+Mitem	ERS_DEF	Earring of Shielding: прибавка к DEF при ношении	📖	код 081ff390
+Mitem	ERS_ATT	Earring of Shielding: прибавка к ATT при ношении	📖	код 081ff390
+Mitem	MSYP_DEF	Symbol of Power: прибавка к DEF при ношении	📖	код 081ff530
+Mitem	MPI_ATT	Polearm of Ice: прибавка к ATT при ношении	📖	код 081ff660
+Mitem	MBH_RANGE	Bone Horn: радиус действия (клетки)	📖	код 081ff710
+Mitem	MBH_TIME	Bone Horn: таймер +0xcc врагам (кадры); период min(MBH_TIME,10) кадров	📖	код 081ff710
+Man	HERO1_MOD_HP	герой 1 Shibiri: прибавка к HP	📖	код 080b23d0
+Man	HERO1_MOD_ST	герой 1 Shibiri: прибавка к ST	📖	код 080b23d0
+Man	HERO1_MOD_ATT	герой 1 Shibiri: прибавка к ATT	📖	код 080b23d0
+Man	HERO1_MOD_DEF	герой 1 Shibiri: прибавка к DEF	📖	код 080b23d0
+Man	HERO2_MOD_HP	герой 2 Kathapi: прибавка к HP	📖	код 080b23d0
+Man	HERO2_MOD_ST	герой 2 Kathapi: прибавка к ST	📖	код 080b23d0
+Man	HERO2_MOD_ATT	герой 2 Kathapi: прибавка к ATT	📖	код 080b23d0
+Man	HERO2_MOD_DEF	герой 2 Kathapi: прибавка к DEF	📖	код 080b23d0
+Man	HERO3_MOD_HP	герой 3 Toomoo: прибавка к HP	📖	код 080b23d0
+Man	HERO3_MOD_ST	герой 3 Toomoo: прибавка к ST	📖	код 080b23d0
+Man	HERO3_MOD_ATT	герой 3 Toomoo: прибавка к ATT	📖	код 080b23d0
+Man	HERO3_MOD_DEF	герой 3 Toomoo: прибавка к DEF	📖	код 080b23d0
+Man	HERO4_MOD_HP	герой 4 Shaloc: прибавка к HP	📖	код 080b23d0
+Man	HERO4_MOD_ST	герой 4 Shaloc: прибавка к ST	📖	код 080b23d0
+Man	HERO4_MOD_ATT	герой 4 Shaloc: прибавка к ATT	📖	код 080b23d0
+Man	HERO4_MOD_DEF	герой 4 Shaloc: прибавка к DEF	📖	код 080b23d0
+Man	HERO5_MOD_HP	герой 5 Kukurbuki: прибавка к HP	📖	код 080b23d0
+Man	HERO5_MOD_ST	герой 5 Kukurbuki: прибавка к ST	📖	код 080b23d0
+Man	HERO5_MOD_ATT	герой 5 Kukurbuki: прибавка к ATT	📖	код 080b23d0
+Man	HERO5_MOD_DEF	герой 5 Kukurbuki: прибавка к DEF	📖	код 080b23d0
+Man	HERO6_MOD_HP	герой 6 Chimoki: прибавка к HP	📖	код 080b23d0
+Man	HERO6_MOD_ST	герой 6 Chimoki: прибавка к ST	📖	код 080b23d0
+Man	HERO6_MOD_ATT	герой 6 Chimoki: прибавка к ATT	📖	код 080b23d0
+Man	HERO6_MOD_DEF	герой 6 Chimoki: прибавка к DEF	📖	код 080b23d0
+Man	HERO7_MOD_HP	герой 7 Koloth: прибавка к HP	📖	код 080b23d0
+Man	HERO7_MOD_ST	герой 7 Koloth: прибавка к ST	📖	код 080b23d0
+Man	HERO7_MOD_ATT	герой 7 Koloth: прибавка к ATT	📖	код 080b23d0
+Man	HERO7_MOD_DEF	герой 7 Koloth: прибавка к DEF	📖	код 080b23d0
+Man	HERO8_MOD_HP	герой 8 Akrisi: прибавка к HP	📖	код 080b23d0
+Man	HERO8_MOD_ST	герой 8 Akrisi: прибавка к ST	📖	код 080b23d0
+Man	HERO8_MOD_ATT	герой 8 Akrisi: прибавка к ATT	📖	код 080b23d0
+Man	HERO8_MOD_DEF	герой 8 Akrisi: прибавка к DEF	📖	код 080b23d0
+Man	HERO9_MOD_HP	герой 9 Umochi: прибавка к HP	📖	код 080b23d0
+Man	HERO9_MOD_ST	герой 9 Umochi: прибавка к ST	📖	код 080b23d0
+Man	HERO9_MOD_ATT	герой 9 Umochi: прибавка к ATT	📖	код 080b23d0
+Man	HERO9_MOD_DEF	герой 9 Umochi: прибавка к DEF	📖	код 080b23d0
+Man	HERO10_MOD_HP	герой 10 Garkuna: прибавка к HP	📖	код 080b23d0
+Man	HERO10_MOD_ST	герой 10 Garkuna: прибавка к ST	📖	код 080b23d0
+Man	HERO10_MOD_ATT	герой 10 Garkuna: прибавка к ATT	📖	код 080b23d0
+Man	HERO10_MOD_DEF	герой 10 Garkuna: прибавка к DEF	📖	код 080b23d0
+Man	HERO11_MOD_HP	герой 11 Jarakhi: прибавка к HP	📖	код 080b23d0
+Man	HERO11_MOD_ST	герой 11 Jarakhi: прибавка к ST	📖	код 080b23d0
+Man	HERO11_MOD_ATT	герой 11 Jarakhi: прибавка к ATT	📖	код 080b23d0
+Man	HERO11_MOD_DEF	герой 11 Jarakhi: прибавка к DEF	📖	код 080b23d0
+Man	HERO12_MOD_HP	герой 12 Turmoth: прибавка к HP	📖	код 080b23d0
+Man	HERO12_MOD_ST	герой 12 Turmoth: прибавка к ST	📖	код 080b23d0
+Man	HERO12_MOD_ATT	герой 12 Turmoth: прибавка к ATT	📖	код 080b23d0
+Man	HERO12_MOD_DEF	герой 12 Turmoth: прибавка к DEF	📖	код 080b23d0
+Man	HERO13_MOD_HP	герой 13 Vatlar: прибавка к HP	📖	код 080b23d0
+Man	HERO13_MOD_ST	герой 13 Vatlar: прибавка к ST	📖	код 080b23d0
+Man	HERO13_MOD_ATT	герой 13 Vatlar: прибавка к ATT	📖	код 080b23d0
+Man	HERO13_MOD_DEF	герой 13 Vatlar: прибавка к DEF	📖	код 080b23d0
+Man	HERO14_MOD_HP	герой 14 Pocotli: прибавка к HP	📖	код 080b23d0
+Man	HERO14_MOD_ST	герой 14 Pocotli: прибавка к ST	📖	код 080b23d0
+Man	HERO14_MOD_ATT	герой 14 Pocotli: прибавка к ATT	📖	код 080b23d0
+Man	HERO14_MOD_DEF	герой 14 Pocotli: прибавка к DEF	📖	код 080b23d0
+Man	HERO15_MOD_HP	герой 15 Fakhuma: прибавка к HP	📖	код 080b23d0
+Man	HERO15_MOD_ST	герой 15 Fakhuma: прибавка к ST	📖	код 080b23d0
+Man	HERO15_MOD_ATT	герой 15 Fakhuma: прибавка к ATT	📖	код 080b23d0
+Man	HERO15_MOD_DEF	герой 15 Fakhuma: прибавка к DEF	📖	код 080b23d0
+Man	HERO16_MOD_HP	герой 16 HuorMuah: прибавка к HP	📖	код 080b23d0
+Man	HERO16_MOD_ST	герой 16 HuorMuah: прибавка к ST	📖	код 080b23d0
+Man	HERO16_MOD_ATT	герой 16 HuorMuah: прибавка к ATT	📖	код 080b23d0
+Man	HERO16_MOD_DEF	герой 16 HuorMuah: прибавка к DEF	📖	код 080b23d0
+Man	HERO17_MOD_HP	герой 17 Skalaki: прибавка к HP	📖	код 080b23d0
+Man	HERO17_MOD_ST	герой 17 Skalaki: прибавка к ST	📖	код 080b23d0
+Man	HERO17_MOD_ATT	герой 17 Skalaki: прибавка к ATT	📖	код 080b23d0
+Man	HERO17_MOD_DEF	герой 17 Skalaki: прибавка к DEF	📖	код 080b23d0
+Man	HERO18_MOD_HP	герой 18 Morhamum: прибавка к HP	📖	код 080b23d0
+Man	HERO18_MOD_ST	герой 18 Morhamum: прибавка к ST	📖	код 080b23d0
+Man	HERO18_MOD_ATT	герой 18 Morhamum: прибавка к ATT	📖	код 080b23d0
+Man	HERO18_MOD_DEF	герой 18 Morhamum: прибавка к DEF	📖	код 080b23d0
+Man	HERO19_MOD_HP	герой 19 Tlechlal: прибавка к HP	📖	код 080b23d0
+Man	HERO19_MOD_ST	герой 19 Tlechlal: прибавка к ST	📖	код 080b23d0
+Man	HERO19_MOD_ATT	герой 19 Tlechlal: прибавка к ATT	📖	код 080b23d0
+Man	HERO19_MOD_DEF	герой 19 Tlechlal: прибавка к DEF	📖	код 080b23d0
+Man	HERO1_TEAMREG_FRAME	герой 1 Shibiri: период лечения подчинённых, кадры	📖	код 080b2970
+Man	HERO1_TEAMREG_HP	герой 1 Shibiri: +HP каждому подчинённому за период	📖	код 080b2970
+Man	HERO2_JARAKHI_HIT_PERCENT	герой 2 Kathapi: урон по Jarakhi (№11), % (также у №1)	📖	код 080b27d0
+Man	HERO3_STONEW_HIT_PERCENT	герой 3 Toomoo: урон по каменным воинам, %	📖	код 080b27d0
+Man	HERO3_DRAGONK_HIT_PERCENT	герой 3 Toomoo: урон по Wonderbow (каста 40), %	📖	код 080b27d0
+Man	HERO3_MOONPRIEST_HIT_PERCENT	герой 3 Toomoo: урон по жрецам Луны, %	📖	код 080b27d0
+Man	HERO5_REG_FRAME	герой 5 Kukurbuki: период регенерации, кадры	📖	код 080b2970
+Man	HERO5_REG_HP	герой 5 Kukurbuki: +HP себе за период	📖	код 080b2970
+Man	HERO6_MAGICRESISTANCE	герой 6 Chimoki: сопротивление всем сферам, %	📖	код 080b23d0
+Man	HERO7_REG_FRAME	герой 7 Koloth: период регенерации, кадры	📖	код 080b2970
+Man	HERO7_REG_HP	герой 7 Koloth: +HP себе за период	📖	код 080b2970
+Man	HERO11_KATHAPI_HIT_PERCENT	герой 11 Jarakhi: урон по Kathapi (№2), %	📖	код 080b27d0
+Man	HERO12_VIS_MOD	герой 12 Turmoth: прибавка к обзору	📖	код 080b23d0
+Man	HERO12_RANGE_MOD	герой 12 Turmoth: прибавка к дальности выстрела	📖	код 08255900
+Man	HERO14_JAGUAR_HIT_PERCENT	герой 14 Pocotli: урон по ягуарам, %	📖	код 080b27d0
+Man	HERO14_NATUREPRIEST_HIT_PERCENT	герой 14 Pocotli: урон по жрецам Природы, %	📖	код 080b27d0
+Man	HERO15_REG_FRAME	герой 15 Fakhuma: период регенерации, кадры	📖	код 080b2970
+Man	HERO15_REG_ST	герой 15 Fakhuma: +ST себе за период	📖	код 080b2970
+Man	HERO15_SWORDSMAN_ATT_PERCENT	герой 15 Fakhuma: урон по мечникам, %	📖	код 080b27d0
+Man	HERO17_SPEEDPERCENT_IN_FOREST	герой 17 Skalaki: скорость в лесу, % (вместо SPEED_PERCENT_IN_FOREST)	📖	код 080b2ad0
+Man	HERO18_PRIEST_HIT_PERCENT	герой 18 Morhamum: урон по любым жрецам (сфера ≠ 5), %	📖	код 080b27d0
+Man	START_MANA	стартовая мана каждой сферы при создании племени (в т. ч. в Prophecy — Tribes_Create из cApplication)	📖	код 08159fc0 (Tribe_Init ← 0817af70 ← cApplication 08145550)
+Man	MAX_MANA	потолок маны каждой сферы племени (и для mannaking)	📖	код 0815a100, 0815a180
+Man	MANA_GRADIENT	«полкувшина» маны: заполнение = 1 − G/(G+мана)	📖	код 0815a0a0
+Emulation	SMALLPYRAMID_DAYS_TO_ONE_MANA	малая пирамида даёт +1 ману своей сферы раз в столько игровых суток (жрецы не нужны)	📖	код 081b9ba0, 082ddef0
+Emulation	BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid даёт +1 ману раз в столько суток	📖	код 081b9ba0, 082e5440
+Emulation	SACRIFICE_MINUTES	жертвоприношение выдаёт ману одной жертвы раз в столько игровых минут	📖	код 081b9ab0, 081b9ba0
+Emulation	HIGHPRIEST_MINXP	опыт жреца, нужный для церемонии верховного жреца	📖	код 081ba150
+Emulation	EGY_DB_FOPAP_ARA	цена церемонии верховного жреца в драгоценностях (из склада провинции)	📖	код 081ba0d0, 081ba2f0
+Spell_Cost_And_ConcTime	MANA_TO_EXPERIENCE_PERCENT	опыт жрецу = ⌊manaCost × процент / 100⌋ по окончании концентрации (Spell_Finish 0x8157ce0)	📖	код 08157ce0
+Spell_Cost_And_ConcTime	SPELLHIT_TO_EXPERIENCE_PERCENT	опыт заклинателю, % от урона заклинанием (0 — не даёт)	📖	код 08098180
+Network	ONE_JEWEL_EQUALS_HOW_MANY_MANAS	вне Prophecy: сетевая игра, 1 драгоценность = N маны при покупке стартовой маны	📖	код 082b1130 (cVOSetMultiGame)
+Spell_Cost_And_ConcTime	Sun1_MannaCost	Sacred Fire: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun2_MannaCost	Arms of the Father: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun3_MannaCost	Daemon Ball: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun4_MannaCost	Cloud of the Dragon: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun5_MannaCost	Flash of Sun: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun6_MannaCost	Ring of Flame: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon1_MannaCost	Anger of the Moon: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon2_MannaCost	Shield of the Sky: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon3_MannaCost	White Wind: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon4_MannaCost	Skin of Stone: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon5_MannaCost	Shroud of the Moon: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon6_MannaCost	Grey Death: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star1_MannaCost	Charge of the Stars: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star2_MannaCost	Cloud of Sparks: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star3_MannaCost	Night Vortex: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star4_MannaCost	Dark Flower: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star5_MannaCost	Eyes of the Snake: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star6_MannaCost	Black Death: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature1_MannaCost	Winged Eye: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature2_MannaCost	Ring of Love: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature3_MannaCost	Sprouting of Roots: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature4_MannaCost	White Collar: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature5_MannaCost	Help from Nature: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature6_MannaCost	Yellow Death: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul1_MannaCost	Daemon of Blood: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul2_MannaCost	Protecting Veil: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul3_MannaCost	Charge of Souls: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul4_MannaCost	Spirit of Braveness: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul5_MannaCost	Mouth of the Void: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul6_MannaCost	Souls of Betrayal: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Vampire1_MannaCost	Daemon Touch: цена в мане (списывается в конце концентрации) — у вампиров не списывается (сфера 5)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Vampire2_MannaCost	Advanced Daemon Touch: цена в мане (списывается в конце концентрации) — у вампиров не списывается (сфера 5)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun1_Range	Sacred Fire: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 080a6d20
+Spell_Cost_And_ConcTime	Sun2_Range	Arms of the Father: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0825e6b0
+Spell_Cost_And_ConcTime	Sun3_Range	Daemon Ball: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0825f260
+Spell_Cost_And_ConcTime	Sun4_Range	Cloud of the Dragon: дальность приказа (клетки; 18000 — вся провинция)	📖	код 082602e0
+Spell_Cost_And_ConcTime	Sun5_Range	Flash of Sun: дальность приказа (клетки; 18000 — вся провинция)	📖	код 082611e0
+Spell_Cost_And_ConcTime	Sun6_Range	Ring of Flame: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08262020
+Spell_Cost_And_ConcTime	Moon1_Range	Anger of the Moon: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 080a6d20
+Spell_Cost_And_ConcTime	Moon2_Range	Shield of the Sky: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08263ab0
+Spell_Cost_And_ConcTime	Moon3_Range	White Wind: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08264ec0
+Spell_Cost_And_ConcTime	Moon4_Range	Skin of Stone: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08265eb0
+Spell_Cost_And_ConcTime	Moon5_Range	Shroud of the Moon: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08266640
+Spell_Cost_And_ConcTime	Moon6_Range	Grey Death: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08266e60
+Spell_Cost_And_ConcTime	Star1_Range	Charge of the Stars: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 080a6d20
+Spell_Cost_And_ConcTime	Star2_Range	Cloud of Sparks: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08268bf0
+Spell_Cost_And_ConcTime	Star3_Range	Night Vortex: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826a1f0
+Spell_Cost_And_ConcTime	Star4_Range	Dark Flower: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826b1a0
+Spell_Cost_And_ConcTime	Star5_Range	Eyes of the Snake: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826c0b0
+Spell_Cost_And_ConcTime	Star6_Range	Black Death: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826c820
+Spell_Cost_And_ConcTime	Nature1_Range	Winged Eye: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 0826d250
+Spell_Cost_And_ConcTime	Nature2_Range	Ring of Love: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826dc80
+Spell_Cost_And_ConcTime	Nature3_Range	Sprouting of Roots: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826ed90
+Spell_Cost_And_ConcTime	Nature4_Range	White Collar: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826fe90
+Spell_Cost_And_ConcTime	Nature5_Range	Help from Nature: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08270f80
+Spell_Cost_And_ConcTime	Nature6_Range	Yellow Death: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08271fa0
+Spell_Cost_And_ConcTime	Soul1_Range	Daemon of Blood: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 080a6d20
+Spell_Cost_And_ConcTime	Soul2_Range	Protecting Veil: дальность приказа (клетки; 18000 — вся провинция)	📖	код 082749c0
+Spell_Cost_And_ConcTime	Soul3_Range	Charge of Souls: дальность приказа (клетки; 18000 — вся провинция)	📖	код 082765d0
+Spell_Cost_And_ConcTime	Soul4_Range	Spirit of Braveness: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08277cb0
+Spell_Cost_And_ConcTime	Soul5_Range	Mouth of the Void: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08278f90
+Spell_Cost_And_ConcTime	Soul6_Range	Souls of Betrayal: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08279fc0
+Spell_Cost_And_ConcTime	PRIEST_GUARD_DELAY	перезарядка жрецов (касты 0, 21–24) после заклинания, кадры	📖	код 0809dd30
+Spell_Cost_And_ConcTime	VAMPIRE_GUARD_DELAY	перезарядка демона (38) после заклинания, кадры	📖	код 0809dd30
+Spell_Cost_And_ConcTime	VAMPIREKING_GUARD_DELAY	перезарядка короля демонов (39) после заклинания, кадры	📖	код 0809dd30
+Spell_Others	Sun1_Wound	Sacred Fire: урон за удар до сопротивления сфере	📖	код 0825c9d0
+Spell_Others	Sun2_FlyTime	Arms of the Father: сколько кадров огни летают вокруг жреца	📖	код 0825e120
+Spell_Others	Sun2_Wound	Arms of the Father: урон за удар до сопротивления сфере	📖	код 0825dc40
+Spell_Others	Sun3_Dist	Daemon Ball: шар летит ровно столько клеток от жреца в сторону цели	📖	код 0825e700
+Spell_Others	Sun3_Wound	Daemon Ball: урон за удар до сопротивления сфере	📖	код 0825eba0
+Spell_Others	Sun4_EndTime	Cloud of the Dragon: длительность, кадры	📖	код 0825f430
+Spell_Others	Sun4_ModifyAttack	Cloud of the Dragon: прибавка ATT отряду цели на время	📖	код 0825f660
+Spell_Others	Sun5_Radius	Flash of Sun: разброс вспышек ±R от точки (px ❓)	📖	код 08260330
+Spell_Others	Sun5_StarCount	Flash of Sun: число вспышек	📖	код 08260330
+Spell_Others	Sun5_BlindTime	Flash of Sun: ослепление (+0xca), кадры	📖	код 08260ae0
+Spell_Others	Sun6_Wound	Ring of Flame: урон за удар до сопротивления сфере	📖	код 08261790
+Spell_Others	Moon1_Wound	Anger of the Moon: урон за удар до сопротивления сфере	📖	код 08262640
+Spell_Others	Moon2_AliveTime	Shield of the Sky: длительность щита, кадры	📖	код 08262de0
+Spell_Others	Moon2_ShieldPercent	Shield of the Sky: прибавка к meleeRes жреца, %	📖	код 08262de0
+Spell_Others	Moon3_Wound	White Wind: урон за удар до сопротивления сфере	📖	код 082640d0
+Spell_Others	Moon3_WoundFrame	White Wind: период урона, кадры	📖	код 082640d0
+Spell_Others	Moon4_ModifyDef	Skin of Stone: прибавка DEF отряду цели на время	📖	код 082652c0
+Spell_Others	Moon4_EndTime	Skin of Stone: длительность, кадры	📖	код 08265090
+Spell_Others	Moon5_EndTime	Shroud of the Moon: кадров невидимости (hideTime +=)	📖	код 08266080
+Spell_Others	Moon6_Warriors	Grey Death: число призванных каменных воинов (каста 4)	📖	код 082668d0
+Spell_Others	Moon6_EndTime	Grey Death: длительность, кадры	📖	код 082668d0
+Spell_Others	Star1_Wound	Charge of the Stars: урон за удар до сопротивления сфере	📖	код 082674d0
+Spell_Others	Star1_WoundFrame	Charge of the Stars: период урона звезды, кадры	📖	код 082674d0
+Spell_Others	Star2_Wound	Cloud of Sparks: урон за удар до сопротивления сфере	📖	код 08268660
+Spell_Others	Star2_EndTime	Cloud of Sparks: длительность, кадры	📖	код 08268660
+Spell_Others	Star3_Wound	Night Vortex: урон за удар до сопротивления сфере	📖	код 082694b0
+Spell_Others	Star3_WoundFrame	Night Vortex: период урона, кадры	📖	код 082694b0
+Spell_Others	Star3_EndTime	Night Vortex: длительность, кадры	📖	код 082694b0
+Spell_Others	Star4_ModifyDef	Dark Flower: прибавка DEF отряду цели на время	📖	код 0826a570
+Spell_Others	Star4_ModifyAtt	Dark Flower: прибавка ATT отряду цели на время	📖	код 0826a570
+Spell_Others	Star4_EndTime	Dark Flower: длительность, кадры	📖	код 0826a3c0
+Spell_Others	Star5_EndTime	Eyes of the Snake: длительность поля паралича, кадры	📖	код 0826b9c0
+Spell_Others	Star6_Heal	Black Death: HP тени за период (−1: тень угасает)	📖	код 08240f00
+Spell_Others	Star6_HealFrame	Black Death: период изменения HP тени, кадры	📖	код 08240f00
+Spell_Others	Star6_HitHealPercent	Black Death: тень лечится на этот % нанесённого урона	📖	код 08240f60
+Spell_Others	Star6_Beasts	Black Death: число призванных теней (каста 3)	📖	код 0826c330
+Spell_Others	Nature1_VRADIUS	Winged Eye: радиус открытия тумана войны	📖	код 0826cd10
+Spell_Others	Nature1_EndTime	Winged Eye: длительность, кадры	📖	код 0826ce40
+Spell_Others	Nature2_Heal	Ring of Love: +HP жрецу каждые 10 кадров	📖	код 0826d300
+Spell_Others	Nature2_EndTime	Ring of Love: длительность, кадры	📖	код 0826d300
+Spell_Others	Nature2_MagicResPercent	Ring of Love: сопротивление всем сферам := значение (по окончании := −значение)	📖	код 0826d300
+Spell_Others	Nature3_Radius	Sprouting of Roots: радиус корней от точки	📖	код 0826e4d0
+Spell_Others	Nature3_Wound	Sprouting of Roots: урон за удар до сопротивления сфере	📖	код 0826e4d0
+Spell_Others	Nature3_EndTime	Sprouting of Roots: длительность, кадры	📖	код 0826e4d0
+Spell_Others	Nature4_Percent	White Collar: шанс врага стать ламой, % (затем проверка сопротивления Nature)	📖	код 0826f170
+Spell_Others	Nature4_EndTime	White Collar: конец заклинания (анимация), кадры	📖	код 0826f5c0
+Spell_Others	Nature5_Heal	Help from Nature: +HP каждому в отряде за период	📖	код 08270060
+Spell_Others	Nature5_HealFrame	Help from Nature: период лечения, кадры	📖	код 08270060
+Spell_Others	Nature5_EndTime	Help from Nature: длительность, кадры	📖	код 08270060
+Spell_Others	Nature6_EndTime	Yellow Death: длительность, кадры	📖	код 08271750
+Spell_Others	Nature6_Beasts	Yellow Death: число призванных ягуаров (каста 2)	📖	код 08270fd0
+Spell_Others	Nature6_ModifyAttack	Yellow Death: прибавка ATT ягуарам	📖	код 08271750
+Spell_Others	Nature6_ModifyHP	Yellow Death: прибавка HP ягуарам	📖	код 08271750
+Spell_Others	Soul1_WoundFrame	Daemon of Blood: период урона, кадры	📖	код 08273530
+Spell_Others	Soul1_Wound	Daemon of Blood: урон за удар до сопротивления сфере	📖	код 08273530
+Spell_Others	Soul1_EndTime	Daemon of Blood: длительность удара демона, кадры	📖	код 08272340
+Spell_Others	Soul2_MissileResistancePercent	Protecting Veil: прибавка к missileRes жреца, %	📖	код 08273f80
+Spell_Others	Soul2_MagicResistancePercent	Protecting Veil: сопротивление всем сферам := значение (по окончании := −значение)	📖	код 08273f80
+Spell_Others	Soul2_EndTime	Protecting Veil: длительность, кадры	📖	код 08273f80
+Spell_Others	Soul3_Wound	Charge of Souls: урон за удар до сопротивления сфере	📖	код 08275630
+Spell_Others	Soul3_WoundFrame	Charge of Souls: период урона души, кадры	📖	код 08275630
+Spell_Others	Soul4_ModifyAttack	Spirit of Braveness: прибавка ATT отряду цели на время	📖	код 082768f0
+Spell_Others	Soul4_ModifyDefense	Spirit of Braveness: прибавка DEF отряду цели на время	📖	код 082768f0
+Spell_Others	Soul4_EndTime	Spirit of Braveness: длительность, кадры	📖	код 082768f0
+Spell_Others	Soul5_EndTime	Mouth of the Void: длительность; перенос на кадре EndTime/2	📖	код 08277ec0
+Spell_Others	Soul6_Percent	Souls of Betrayal: шанс врага перейти к игроку, % (затем проверка сопротивления Soul)	📖	код 08279340
+Spell_Others	Soul6_EndTime	Souls of Betrayal: конец заклинания, кадры	📖	код 082797b0
+Spell_Others	Vampire1_Wound	Daemon Touch: урон за удар до сопротивления сфере	📖	код 0825aff0
+Spell_Others	Vampire1_WoundFrame	Daemon Touch: период урона, кадры	📖	код 0825aff0
+Spell_Others	Vampire2_Wound	Advanced Daemon Touch: урон за удар до сопротивления сфере	📖	код 0825bcd0
+Spell_Others	Vampire2_WoundFrame	Advanced Daemon Touch: период урона, кадры	📖	код 0825bcd0
+Spell_Others	TRIBE0_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 0 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE1_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 1 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE2_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 2 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE3_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 3 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE4_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 4 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE5_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 5 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE6_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 6 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE7_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 7 — rnd[T/2, T] кадров	📖	код 080584f0

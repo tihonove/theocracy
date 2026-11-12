@@ -1,0 +1,3 @@
+#!/bin/sh
+# Счёт пометок ✅ / 📖 / ❓ по out/**/*.md и колонкам source/mark таблиц → out/marks.md (доля ❓).
+exec python3 "$(dirname "$0")/../src/marks.py" "$@"

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Метрики «до / после» по функциям Prophecy → раздел метрик в out/readability.md (заодно пересобирает readable).
+exec python3 "$(dirname "$0")/../src/readable.py" --metrics "$@"

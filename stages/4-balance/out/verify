@@ -1,0 +1,5 @@
+#!/bin/sh
+# Сверка формул баланса с эталоном (критерий 6): прогоны A (selap.txt как есть) и B (подменённый selap.txt, только на
+# время старта игры), под блокировкой эталона этапа 0. Таблица PASS/EXPLAINED/FAIL, последняя строка PASS/FAIL.
+# Ключи: --only A|B, --check ID[,ID…], --list, --tag T. Подробно — out/verified.md. Логика — src/verify/verify.py.
+exec python3 "$(dirname "$(realpath "$0")")/../src/verify/verify.py" "$@"
