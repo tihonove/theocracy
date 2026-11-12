@@ -42,6 +42,8 @@ export interface PanelUi {
   down: string | null;
   /** Страница панели построек: 0 — постройки, 1 — пирамиды (BuildPanel +0x70). */
   buildPage: number;
+  /** Кнопка в фокусе (под курсором; IsInFocus): светлее — Add палитры BPal (+0x98…+0x9a = 8, 8, 8) ✅ кадры Realm. Нет — без подсветки. */
+  focus?: string | null;
 }
 
 export const panelUiIdle = (): PanelUi => ({ selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 });
@@ -115,6 +117,8 @@ export function panelFiles(p: Panel, c: PanelCtx): string[] {
 
 /** Цвет недоступной кнопки (cVOAButton +0x9b…+0x9d = 0x60): вычитается поверх картинки (то же в view/province/panel.ts). */
 const DISABLED_RGB = 0x60; // число: cVOAButton +0x9b…+0x9d (конструктор, libmvos)
+const FOCUS_RGB = 8; // число: cVOAButton +0x98…+0x9a (BPal, подсветка фокуса) ✅ кадр dip-sure: kg.raw + Add (8, 8, 8) — 100 %
+const FPAL = (() => { const p = new Uint16Array(256); p.fill(rgb565(FOCUS_RGB, FOCUS_RGB, FOCUS_RGB)); p[0] = 0; return p; })(); // число: 256 цветов палитры
 const DPAL = (() => { const p = new Uint16Array(256); p.fill(rgb565(DISABLED_RGB, DISABLED_RGB, DISABLED_RGB)); p[0] = 0; return p; })(); // число: 256 цветов палитры
 
 export const isPressed = (b: ButtonElement, c: PanelCtx): boolean => c.ui.down === b.id || (!!b.toggle && c.ui.pressed.includes(b.id));
@@ -157,6 +161,7 @@ export function paintPanel(f: Frame, p: Panel, c: PanelCtx): void {
         const img = c.res.image(isPressed(e, c) ? e.pressedImg : e.img);
         blit(f, img, X + e.x, Y + e.y, img.pal, e.mode ?? 'copy');
         if (e.disabled?.(c)) { const n = c.res.image(e.img); blit(f, n, X + e.x, Y + e.y, DPAL, 'sub'); }
+        else if (c.ui.focus === e.id) blit(f, img, X + e.x, Y + e.y, FPAL, 'add');
         if (e.label) {
           const font = c.res.font(e.label.font), s = e.label.text(c);
           const w = img.width, h = img.height, fh = fontHeight(font);
