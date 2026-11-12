@@ -306,3 +306,4 @@ addr	name	this	ret	vars	source	comment
 081ea290	Province_BattleTurn	cProvince			строки «Battle turn started…», «Before… Player : %d Enemy : %d»	Один ход автобоя Prophecy: сумма ATT (жрецы 120/300 за ману) × (100 − средн. DEF врага)/100 × p/100, | удары по 1…200 случайным врагам; сначала игрок, потом враг (×0x84c81fc %).
 081e90b0	cProvince::BattleEmulation	cProvince			строка «cProvince::BattleEmulation : More than one attacker in same time»	Автобой сценариев (не Prophecy): раунды «сумма ATT → удары rnd(1..max(сила,300)) насмерть»; | счётчик силы беззнаковый — после переруба заходит в минус и бьёт всех ❓.
 081fa910	UCMDEnter_Enter	-			код 📖 ❓ имя	Отряд Realm входит в провинцию: в Prophecy (scenarioId=0) войска становятся «армиями» ИИ; иначе люди входят и BattleEmulation.
+081eafa0	Province_StrongestEnemyTribe	cProvince			код 📖	Племя (не игрок, не 9) с наибольшим числом живых бойцов в провинции; нет — 11.

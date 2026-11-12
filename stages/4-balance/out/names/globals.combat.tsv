@@ -1,0 +1,21 @@
+# Глобальные области combat. Формат — как globals.tsv.
+addr	size	type	name	source	comment
+084c7740	42	byte[42]	IS_LEADER_CASTE	код 📖 0x80937f0 (1 у каст 10,13,29,30,33–37,39)	каста — лидер: не получает % командира
+084c76e2	1	byte	guardEnabled	консоль guard on/off (этап 1); код 📖 0x8097860	ответный удар жертвы
+084c861d	4	int	CAP_HP	код 📖 0x80937f0 (=300)	потолок HP
+084c8621	4	int	CAP_ST	код 📖 0x80937f0 (=25000)	потолок ST
+084c8625	4	int	CAP_ATT	код 📖 0x80937f0 (=200); автобой сценариев: жрец 2·, верховный 4·	потолок ATT
+084c8629	4	int	CAP_DEF	код 📖 0x80937f0 (=90)	потолок DEF
+084c8631	4	int	CAP_VISION	код 📖 0x8093cd0 (=20)	потолок обзора
+084c8639	4	int	MAX_XP	код 📖 0x8098d70 (=1000)	потолок опыта, знаменатель роста
+084c81fc	4	int	AUTOBATTLE_ENEMY_PERCENT	код 📖 0x81ea290 (=100) ❓ имя	сила врага в автобое Prophecy, %
+084c8200	4	int	AUTOBATTLE_ESCAPE_PERCENT	код 📖 0x81eb0f0 (=100) ❓ имя	сила сторон в ходе «Escape», %
+084c8204	4	int	AUTOBATTLE_EMULATE_PERCENT	код 📖 0x81eb450 (=100) ❓ имя	сила сторон в ходе «Emulate», %
+084c8208	4	int	AUTOBATTLE_MAX_HIT	код 📖 0x81ea290 (=200)	удар автобоя: rnd(1..200), не больше остатка силы
+084c820c	4	int	AUTOBATTLE_PRIEST_MANA	код 📖 0x81ea290 (=20)	мана, которую тратит жрец игрока за ход
+084c8210	4	int	AUTOBATTLE_PRIEST_POWER	код 📖 0x81ea290 (=120)	сила жреца в ходе
+084c8214	4	int	AUTOBATTLE_HIGHPRIEST_MANA	код 📖 0x81ea290 (=40)	мана верховного жреца за ход
+084c8218	4	int	AUTOBATTLE_HIGHPRIEST_POWER	код 📖 0x81ea290 (=300)	сила верховного жреца в ходе
+085a5884	4	int	DAY_SECONDS	код 📖 0x80b7b00 (=86400·k)	игровых секунд в сутках
+085a5888	4	int	HOUR_SECONDS	код 📖 0x80b7b00 (=3600·k)	игровых секунд в часе
+085a588c	4	int	MINUTE_SECONDS	код 📖 0x80b7b00 (=60·k)	игровых секунд в минуте
