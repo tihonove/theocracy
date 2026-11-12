@@ -20,7 +20,8 @@ import { blit, fill } from '../../frame.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { menByIndex } from './building.ts';
 import { SIDE_RECT } from './side.ts';
-import { manElements, type ManParams } from './man.ts';
+import { manClass, manElements, moteAndCommands, type ManParams } from './man.ts';
+const NO_DEMOTE = 0x2a; // число: '*' — нельзя (vtable+0xe0)
 
 const FONT = 'data/fonts/small_black.mft';
 export const SUM_FRAME = 'data/panel/efker.raw';
@@ -80,7 +81,9 @@ export function menPanel(params: SumLineParams): Panel {
       if (men.length === 1) return manElements(men[0], params); // cVOSelectedMan (man.ts)
       if (men.length < 2) return []; // число: 2 и больше — группа (cVOManPanel::vslot2); 0 — пусто
       const fr = groupFractions(men);
-      const out: Element[] = [];
+      // повысить — недоступна всегда (как после конструктора cVOMotePanel; FUN_080cfd60 трогает только «понизить»);
+      // понизить — недоступна, если ни у кого нельзя (FUN_081c4e50: vtable+0xe0 ≠ '*' хоть у одного)
+      const out: Element[] = [...moteAndCommands(men.map(m => m.index), true, men.every(m => manClass(m).demote === NO_DEMOTE), true)];
       SUM_LINES.forEach((s, i) => {
         out.push({ kind: 'text', x: GROUP_AT.x + s.tx + TEXTBOX_IN, y: GROUP_AT.y + s.ty, font: FONT, text: x => x.res.str(s.key) });
         out.push({ kind: 'custom', files: () => [SUM_FRAME], paint: (f, x, at) => paintSumLine(f, x, at.x + GROUP_AT.x + s.x, at.y + GROUP_AT.y + s.y, fr[i], s.rgb, params.LIGHT_INTENSITY, params.SHADOW_INTENSITY) });

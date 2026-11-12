@@ -21,8 +21,11 @@ const M = {
   // панель постройки (дворец): дни до выпуска — число правил School_DaysLeft (этап 7, место 'bld.daysLeft'; у эталона «----»)
   bldDays: { x: 640 + 0x12, y: 30 + 0x128, w: 0x30, h: 0x14 } as Rect, // число: cVOGadgetNumber (0x12, 0x128), фон kk1.raw
   // группа: блок значков каст FUN_080cbc40 и кнопки GROUP, командная панель
-  menIcons: { x: 640, y: 30 + 0x89, w: 160, h: 0xac } as Rect, // число: (0, 0x89) до подписи HP (0xae): блок значков и кнопки
-  menBottom: { x: 640, y: 30 + 0x89 + 0x100, w: 160, h: 0x21c - 0x89 - 0x100 } as Rect, // число: ниже полос (0x100)
+  // группа: блок значков каст cVOManBar FUN_080cbc40 (0xf, 2, 0x84×0x77; фон и бегунок шире прямоугольника) — не сделан (❓):
+  // всё от верха группы до cVOMotePanel (0x85)
+  menIcons: { x: 640, y: 30 + 0x89, w: 0xa0, h: 0x85 } as Rect, // число: (0, 0x89) … (0, 0x89 + 0x85)
+  // кнопка GROUP/UNGROUP (0xd, 0x109; gug.raw) — видимость по cProvince vtable+100/+0x68 (можно ли строить отряд) не разобрана ❓
+  menGroup: { x: 640 + 0xd, y: 30 + 0x89 + 0x109, w: 0x88, h: 0x1e } as Rect, // число: FUN_080cdb10 (0xd, 0x109); размер gug.raw с запасом
   // Province Info: всё ниже заголовка, кроме списка построек (0x3c, 0x68, 3 столбца × 0x26) — окна не сделаны
   infoTop: { x: 0, y: 0x2d, w: 800, h: 0x68 - 0x2d } as Rect, // число: от заголовка до списка
   infoRight: { x: 0x3c + 0x150, y: 0x68, w: 800 - 0x3c - 0x150, h: 0x87 } as Rect, // число: справа от списка (ширина списка ≈ hatter 0x150 ❓)
@@ -35,7 +38,7 @@ const M = {
 const CASES: FrameCase[] = [
   { frame: 'side', side: { open: true, child: 'men' }, ui: () => ({}), masks: [], why: 'пустая панель людей = фон fopanel2' },
   { frame: 'bld', side: { open: true, child: 'bld' }, ui: t => ({ selectedBuilding: t.bld!.index }), masks: [M.bldDays], why: 'шапка, счётчики, подпанель дворца cVOBldPalace; дни до выпуска — число правил (маска)' },
-  { frame: 'men', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.group!.men }), masks: [M.menIcons, M.menBottom], why: 'подписи и полосы HP/ST/XP; блок значков, GROUP, командная панель — маска' },
+  { frame: 'men', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.group!.men }), masks: [M.menIcons, M.menGroup], why: 'подписи, полосы HP/ST/XP, повысить/понизить, командная панель; блок значков каст — маска' },
   { frame: 'build-pyr', side: { open: true, child: 'build' }, ui: () => ({ buildPage: 1 }), masks: [], why: 'страница пирамид' },
   { frame: 'man', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'один человек cVOSelectedMan' },
   { frame: 'side-after', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'после сетки — панель людей с одиночкой (cVOSelectedMan)' },
@@ -61,7 +64,7 @@ export const RESIDUAL: Readonly<Record<string, number>> = { // число: за�
   'panels-s3-built/info-button': 3429,
   'panels-s6-year/side': 0,
   'panels-s6-year/bld': 0,
-  'panels-s6-year/men': 6, // конец полосы HP: максимум — поле Man.max, у оригинала Man_GetMaxStats (с прибавками) ❓
+  'panels-s6-year/men': 6, // конец полосы HP у порта на 2 пикс. длиннее: знаменатель FUN_081c4190 = Σ +0x70 (Man.max), но в живом оригинале +0x70 после загрузки, видимо, пересчитан (balance/combat.md §2 — правило этапа 8) ❓
   'panels-s6-year/build-pyr': 0,
   'panels-s6-year/man': 0,
   'panels-s6-year/side-after': 0,
