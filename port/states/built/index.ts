@@ -5,6 +5,7 @@
 // Модуль `states` — слой sim (src/modules.ts): знает только ядро; числа помечены «число: …» (сторож баланса).
 
 import { dateToDay, menOf, RESOURCES, type GameState, type Province } from '../../src/core/index.ts';
+import { PANEL_STATES } from './panels.ts';
 
 export interface BuiltState {
   /** Имя в каталоге: `built/<id>`. */
@@ -256,6 +257,8 @@ export const BUILT_STATES: readonly BuiltState[] = [
       return s;
     },
   },
+  // этап 14: панели провинции (states/built/panels.ts)
+  ...PANEL_STATES,
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

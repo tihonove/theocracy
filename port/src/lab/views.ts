@@ -8,6 +8,7 @@ import {
 } from '../core/index.ts';
 import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type ProvinceLabView, type ShellLabView, type StateLabView } from '../app/lab-views.ts';
 import { frameToRgba, type Frame } from '../view/index.ts';
+import { panelLabFrame, panelLabOpts, type PanelLabView } from '../app/panel-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -156,6 +157,17 @@ function provinceFrameView(id: ProvinceLabView, title: string): LabView {
   };
 }
 
+/** Вид панели провинции (этап 14): адрес — как у вида провинции + bld, men, page (src/app/panel-lab.ts). */
+function panelFrameView(id: PanelLabView, title: string): LabView {
+  return {
+    id, title,
+    render(el, s) {
+      const q = query(), o = panelLabOpts(q, provinceLabOpts(q));
+      void renderFrameInto(el, async () => ({ f: await panelLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id }));
+    },
+  };
+}
+
 /** Реестр видов. Новый вид — строка здесь (модуль вида импортирует только ядро). */
 export const VIEWS: LabView[] = [
   tableView,
@@ -167,6 +179,11 @@ export const VIEWS: LabView[] = [
   provinceFrameView('province', 'провинция'),
   provinceFrameView('minimap', 'карта провинции (вид 2, «мини-карта»)'),
   provinceFrameView('panels', 'полосы провинции: дата, драгоценности, мана'),
+  panelFrameView('panel-side', 'боковая панель провинции (пустая)'),
+  panelFrameView('panel-build', 'панель построек 3×7 (page=1 — пирамиды)'),
+  panelFrameView('panel-bld', 'панель выделенной постройки (bld=…)'),
+  panelFrameView('panel-men', 'панель выделенных людей (men=…)'),
+  panelFrameView('panel-info', 'Province Info'),
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
