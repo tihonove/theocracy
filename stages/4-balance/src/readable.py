@@ -60,6 +60,8 @@ class Tables:
             m = re.match(r'^(.*)\[(\d+)\]$', t)
             elem = TYPE_SIZE.get(m.group(1).strip(), 4) if m else None
             size = int(r['size'], 0) if r.get('size') else (elem * int(m.group(2)) if m else TYPE_SIZE.get(t, 4))
+            if m and r.get('size') and size % int(m.group(2)) == 0:
+                elem = size // int(m.group(2))     # массив структур: «cManList[11]» размером 0x210 → шаг 0x30
             self.fields[r['class']].append((off, size, elem, t, r['name']))
         for c in self.fields:
             self.fields[c].sort()
@@ -195,6 +197,7 @@ class Func:
         fi = idx.get(('theocracy.real', addr), {}) if addr else {}
         row = tables.funcs.get(addr, {}) if addr else {}
         self.parse_decls()
+        self.int_ptr_globals = set(re.findall(r'\(int\)(\w+)\b(?!\s*\()', self.text))
         cls = row.get('this') or fi.get('class', '')
         if cls == '-':
             cls = ''
@@ -243,7 +246,8 @@ class Func:
                 return self.vclass[e], self.scale(e, casted)
             t = tables.gtype.get(e, '')
             if t.endswith('*') and not t.endswith('[]'):
-                return t[:-1].strip(), 1
+                # Ghidra считает глобальную «int *», если в функции есть «(int)G»: тогда «G + N» без приведения — N*4 байт
+                return t[:-1].strip(), (4 if not casted and e in self.int_ptr_globals else 1)
             return None, 1
         if e in self.eclass:
             return self.eclass[e], 1
@@ -258,10 +262,12 @@ class Func:
         return None, 1
 
     def field(self, tables, classes, cls, off):
-        for c in classes.chain(cls):
+        for c in classes.chain(cls):          # точное совпадение начала поля по всей цепочке — раньше попадания внутрь
             for (fo, size, elem, t, name) in tables.fields.get(c, ()):
                 if fo == off:
                     return name, t
+        for c in classes.chain(cls):
+            for (fo, size, elem, t, name) in tables.fields.get(c, ()):
                 if fo < off < fo + size:
                     k = off - fo
                     if elem and k % elem == 0:
@@ -397,6 +403,9 @@ class Func:
                 continue
             c, _ = self.class_of(rhs, tables)
             got[v].add(c)
+        # присваивание внутри выражения («if ((v = f(x)) != 0)») — класс неизвестен: такую переменную не типизируем
+        for m in re.finditer(r'\((\w+) = ', self.text):
+            got[m.group(1)].add(None)
         added = False
         for v, cs in got.items():
             if len(cs) == 1 and None not in cs and v not in self.vclass and v in self.vtypes:
