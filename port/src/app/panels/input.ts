@@ -11,17 +11,17 @@
 //   заготовка ядра: tribe, province, building = тип, x, y = клетка; уточнит этап 7). Кнопка dem.raw панели постройки —
 //   команда demolish. Команды панель не исполняет — их получает ядро в такте (модуль-заглушка отвечает unhandled).
 
-import type { Command } from '../core/index.ts';
-import type { Region } from '../input/index.ts';
+import type { Command } from '../../core/index.ts';
+import type { Region } from '../../input/index.ts';
 import {
   BUILD_HOTKEY, buildTypeName, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
   sidePanelOf, sideToggle, type PanelCtx, type PanelUi, type SidePanels, type SideState,
-} from '../view/panels/index.ts';
+} from '../../view/panels/index.ts';
 
 // Province Info при открытии догоняет провинцию (FUN_0807b7e0: Province_Emulate, EatHealBirth, UpdateBirthRate,
 // RecountResources, Governor_Run — stages/14-panels/src/notes/realm-info.md 📖), при закрытии с наместником пишет квоты
 // обучения — это правила (этап 7), поэтому открытие и закрытие — команды-заготовки ядра (поля уточнит этап 7) ❓ имена.
-declare module '../core/command.ts' {
+declare module '../../core/command.ts' {
   interface CommandMap {
     /** Открыт Province Info: догон провинции до текущего дня (FUN_0807b7e0, стр. 2987–2998). */
     openProvinceInfo: { tribe: number; province: number };

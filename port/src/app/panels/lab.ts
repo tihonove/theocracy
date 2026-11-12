@@ -5,17 +5,17 @@
 //   panel-men   — выделенные люди (men=<i,i,…>; нет — до 12 своих живых провинции);   panel-info — Province Info.
 // Адрес: как у вида провинции (prov, v, x, y, px, py) + bld, men, page.
 
-import { menOf, type GameState } from '../core/index.ts';
-import type { FileSource, Frame } from '../view/index.ts';
-import { createFrame } from '../view/index.ts';
+import { menOf, type GameState } from '../../core/index.ts';
+import type { FileSource, Frame } from '../../view/index.ts';
+import { createFrame } from '../../view/index.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, panelUiIdle, provincePanelFiles, STUB_VALUES, type PanelCtx, type SideChild,
-} from '../view/panels/index.ts';
-import { paintProvinceScreen, PROPHECY_TRIBE } from '../view/province/index.ts';
-import { paintRealmPointer } from '../view/realm/realm.ts';
-import { AppSession } from './session.ts';
-import { PROVINCE_PARK, provinceLabScreen, type ProvinceLabOpts } from './lab-views.ts';
-import { PROPHECY_START_PROVINCE } from './shell.ts';
+} from '../../view/panels/index.ts';
+import { paintProvinceScreen, PROPHECY_TRIBE } from '../../view/province/index.ts';
+import { paintRealmPointer } from '../../view/realm/realm.ts';
+import { AppSession } from '../session.ts';
+import { PROVINCE_PARK, provinceLabScreen, type ProvinceLabOpts } from '../lab-views.ts';
+import { PROPHECY_START_PROVINCE } from '../shell.ts';
 
 export type PanelLabView = 'panel-side' | 'panel-build' | 'panel-bld' | 'panel-men' | 'panel-info';
 export const PANEL_LAB_VIEWS: readonly PanelLabView[] = ['panel-side', 'panel-build', 'panel-bld', 'panel-men', 'panel-info'];
