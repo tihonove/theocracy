@@ -2,6 +2,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { gameFilesPlugin } from './src/platform/node/vite-plugin.ts';
+import { workPlugin } from './src/lab/node/work-plugin.ts';
 
 const repo = resolve(import.meta.dirname, '..');
 export const loadersSrc = resolve(repo, 'stages/2-resources/out/loaders/src');
@@ -15,5 +16,5 @@ export default defineConfig({
   },
   preview: { host: true, port: Number(process.env.PORT ?? 4173) },
   build: { target: 'es2022' },
-  plugins: [gameFilesPlugin()],
+  plugins: [gameFilesPlugin(), workPlugin()], // workPlugin — сохранения эталона из work/ для каталога лаборатории
 });

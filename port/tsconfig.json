@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "paths": { "@loaders/*": ["../stages/2-resources/out/loaders/src/*"] }
   },
-  "include": ["src", "tests", "scripts", "*.ts"]
+  "include": ["src", "tests", "scripts", "states", "*.ts"]
 }

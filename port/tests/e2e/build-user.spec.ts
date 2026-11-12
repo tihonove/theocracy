@@ -9,6 +9,8 @@ import { makeZip } from '../lib/zip-write.ts';
 
 const REQUIRED = [...requiredPaths()].sort();
 const N = REQUIRED.length;
+/** Вид «состояние таблицами» стартового состояния (главная лаборатории — список «вид × состояние»). */
+const START = '/?view=table&state=init';
 
 async function startState(page: Page) {
   await expect(page.locator('#date')).toHaveText('1419/07/04', { timeout: 30_000 });
@@ -32,7 +34,7 @@ test.describe('сборка «принеси свои»', () => {
     mkdirSync(join(tmp, 'Мои игры', 'other'), { recursive: true });
     copyFileSync(join(gameDir(), 'data/selap.txt'), join(tmp, 'Мои игры', 'THEOCRACY', 'notes.txt'));
 
-    await page.goto('/');
+    await page.goto(START);
     await expect(page.locator('#uploader')).toBeVisible();
     await expect(page.locator('#report-required')).toContainText(`0 из ${N} совпали, не хватает ${N}`);
     await expect(page.locator('#continue')).toBeDisabled();
@@ -66,7 +68,7 @@ test.describe('сборка «принеси свои»', () => {
       { path: 'theocracy_base/data/8/bird1.sp1', data: new TextEncoder().encode('подмена'), method: 8 },
       { path: 'theocracy_base/ReadME.txt', data: new TextEncoder().encode('readme'), method: 8 },
     ]);
-    await page.goto('/');
+    await page.goto(START);
     await page.locator('#pick-zip').setInputFiles({ name: 'Theocracy.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
     await expect(page.locator('#progress')).toContainText('готово', { timeout: 30_000 });
     await expect(page.locator('#report-required')).toHaveText(`обязательные для Prophecy: 3 из ${N} совпали, не хватает ${N - 4}, отличаются 1`);
@@ -86,7 +88,7 @@ test.describe('сборка «принеси свои»', () => {
 
   test('перетаскивание zip на страницу → отчёт', async ({ page }) => {
     const zip = makeZip([{ path: 'g/data/selap.txt', data: new Uint8Array(readFileSync(join(gameDir(), 'data/selap.txt'))) }]);
-    await page.goto('/');
+    await page.goto(START);
     const dt = await page.evaluateHandle(bytes => {
       const d = new DataTransfer();
       d.items.add(new File([new Uint8Array(bytes)], 'g.zip', { type: 'application/zip' }));
@@ -99,7 +101,7 @@ test.describe('сборка «принеси свои»', () => {
   });
 
   test('битый zip — понятная ошибка, загрузчик остаётся', async ({ page }) => {
-    await page.goto('/');
+    await page.goto(START);
     await page.locator('#pick-zip').setInputFiles({ name: 'broken.zip', mimeType: 'application/zip', buffer: Buffer.from('это не zip, а просто текст длиннее двадцати двух байт') });
     await expect(page.locator('#progress .err')).toContainText('не zip');
     await expect(page.locator('#uploader')).toBeVisible();

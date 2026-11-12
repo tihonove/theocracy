@@ -32,6 +32,8 @@ export const MODULES: ModuleRule[] = [
   { name: 'core', dir: 'src/core', layer: 'sim', deps: [], loaders: true, stage: '5-core' },
   { name: 'platform', dir: 'src/platform', layer: 'platform', deps: [], stage: '5-core' },
   { name: 'lab', dir: 'src/lab', layer: 'app', deps: ['*'], loaders: true, stage: '5-core' },
+  /** Каталог состояний, собранных кодом (port/states/built): правки полей стартового состояния — только ядро. */
+  { name: 'states', dir: 'states', layer: 'sim', deps: ['core'], stage: '5-core' },
   // Заявленные модули: этап создаёт каталог и реализует шов ядра (src/core/seams.ts; stages/5-core/out/seams.md).
   // Модули симуляции — только core; вид и ввод — core (типы, состояние, команды), не модули аспектов.
   { name: 'economy', dir: 'src/economy', layer: 'sim', deps: ['core'], stage: '7-economy' },
