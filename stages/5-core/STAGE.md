@@ -143,3 +143,4 @@
 - 2026-11-12, от этапа 6. Сохранение **новой партии** порта эталон загружает, но падает при входе в провинцию
   (`Fatal: cAITeam::SetupFormation … tribe : 0`): нет старта кампании (`playerTribe` 7 → 0, удаление ИИ игрока
   `FUN_081f9bb0`, мана ИИ; ваш С6) — `stages/6-shell/out/scenarios.md`, Ш12.
+- 2026-11-12, от этапа 14: комментарий `port/src/core/save/gamesettings.ts` путает функции — FUN_0817b230 **пишет** `.gamesettings`, FUN_0817b410 **читает** 📖; имена полей по кадрам эталона ✅: `mouse` = Trap Mouse, `value51` = Scroll Speed, `volume` = Soundfx, `unk2` = Ambient, `slots[k]` = скорость сообщения k+1, `unkLast` = CD Tracks (`stages/14-panels/src/notes/realm-settings.md`).
