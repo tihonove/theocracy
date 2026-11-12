@@ -248,3 +248,26 @@ describe('открытие, закрытие, команды (AppSession, заг
     expect(app.log.some(a => 'type' in a && a.type === 'speedKey')).toBe(false);
   });
 });
+
+describe('отряд Realm: выделение и Transportation Panel (cBigMap 0x1143)', () => {
+  it('первый левый клик по своему отряду — выделить, второй — окно торговли (timeLock); клик мимо — снять выделение', async () => {
+    const { REALM_PANEL_STATES } = await import('../states/built/realm-panels.ts');
+    const { loadGame: load } = await import('../src/core/index.ts');
+    const { gameFile } = await import('./lib/data.ts');
+    const st = REALM_PANEL_STATES.find(b => b.id === 'realm-caravan')!.build(load(gameFile('data/campaign/init.dat')));
+    const app = await AppSession.open(files);
+    app.startGame(saveGame(st));
+    app.shell = { ...app.shell, screen: 'realm' };
+    app.tick(0);
+    const u = app.game!.state.save.game.realm.realmUnits.items[0].fields;
+    const at = { x: u[10], y: u[11] + 30 - 10 }; // точка отряда + начало карты (высота ff.raw 30), чуть выше — на фигурке
+    const l0 = locks(app);
+    click(app, at);
+    expect(rp(app).unit).toBe(0);
+    click(app, { x: 600, y: 450 }); // мимо — снять
+    expect(rp(app).unit).toBeNull();
+    click(app, at); click(app, at);
+    expect(rp(app).trade).toMatchObject({ unit: 0 });
+    expect(locks(app)).toBe(l0 + 1);
+  });
+});

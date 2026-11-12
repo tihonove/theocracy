@@ -17,7 +17,10 @@
 import type { Command, GameSettings, GameState } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
-import { blit } from '../../view/index.ts';
+import { blit, mapOrigin, UNIT_SPRITE } from '../../view/index.ts';
+// ВРЕМЕННО (до вида торговли trade.ts): состояние окна — отряд и провинция
+type TradeUi = { unit: number; province: number | null };
+const tradeUiOf = (_s: GameState, unit: number, province: number | null): TradeUi => ({ unit, province });
 import {
   answerKey, dialogCommand, dialogPanel, diplomacyPressed, relationTo, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
   KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
@@ -43,6 +46,10 @@ export interface RealmPanelsState {
   /** Фокус, застывший под окном (окно сверху забирает ввод — кнопка под ним остаётся в фокусе и подсвечена ✅ кадры
    *  settings, dip-sure): id окна ('realm' — верхняя полоса) → кнопка в фокусе в момент, когда поверх открылось окно. */
   frozen?: Record<string, string | null>;
+  /** Выделенный свой отряд Realm (индекс в realm.realmUnits; cRealmUnit +0x4d, набор DAT_085becd8 — один отряд ❓). */
+  unit?: number | null;
+  /** Transportation Panel открыта: отряд (индекс) — FUN_08196c70(pos, unit, 0). */
+  trade?: TradeUi | null;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
 export const realmPanelOpen = (r: RealmPanelsState): boolean => !!(r.settings || r.diplomacy || r.info !== null || r.storage);
@@ -147,6 +154,30 @@ export function realmTopButton(r: RealmPanelsState, id: string, c: RealmPanelCtx
 }
 const HOTKEY_BUTTON: Readonly<Record<number, string>> = { [SETTINGS_HOTKEY]: 'settings', [DIP_HOTKEY]: 'diplomacy', [STORAGE_HOTKEY]: 'storage', [INFO_HOTKEY]: 'info' };
 
+/** Свой отряд под точкой (cBigMap 0x1143…): точка отряда (+0x52, +0x56) = поля 10, 11 записи + начало карты; попадание —
+ *  x ∈ [x − 10, x − 10 + w + 10), y ∈ [y − 20, y − 20 + h + 12), w × h — кадр спрайта отряда (nepeseg.spn) 📖; племя (+0x20,
+ *  поле 4) = игрок. Последний в списке — сверху ❓. */
+export function unitAt(c: RealmPanelCtx, x: number, y: number): number | null {
+  const o = mapOrigin(c.res), fr = c.res.sprite(UNIT_SPRITE).sprite.frames[0];
+  const w = fr?.width ?? 0, h = fr?.height ?? 0;
+  const us = c.state.save.game.realm.realmUnits.items;
+  for (let i = us.length - 1; i >= 0; i--) {
+    const f = us[i].fields;
+    if (f[UNIT_F.tribe] !== c.tribe) continue;
+    const ux = o.x + f[UNIT_F.x], uy = o.y + f[UNIT_F.y];
+    if (x >= ux - HIT.x && x < ux - HIT.x + w + HIT.x && y >= uy - HIT.y && y < uy - HIT.y + h + HIT.h) return i;
+  }
+  return null;
+}
+const UNIT_F = { tribe: 4, x: 10, y: 11 }; // число: номера полей записи cRealmUnit (view/realm/realm.ts: UNIT_TRIBE, UNIT_X, UNIT_Y)
+const HIT = { x: 10, y: 20, h: 12 }; // число: прямоугольник попадания по отряду (cBigMap, notes/realm-trade.md)
+
+/** Левый клик по своему отряду (окон нет, режим 0): первый — выделить, по выделенному — Transportation Panel (timeLock). */
+function unitClick(r: RealmPanelsState, i: number, c: RealmPanelCtx): RealmPanelsResult {
+  if (r.unit === i) return { state: { ...r, trade: tradeUiOf(c.state, i, null) }, actions: [LOCK], handled: true };
+  return { state: { ...r, unit: i }, actions: [], handled: true };
+}
+
 /** Клик по карте в режиме 1/2 (cBigMap::vslot2, FUN_081a9500). */
 function mapClick(r: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: RealmPanelCtx): RealmPanelsResult {
   if (e.button !== 0) return { state: { ...r, mode: 0 }, actions: [], handled: true }; // правая — отмена режима
@@ -182,6 +213,12 @@ function panelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[
       if ('handled' in o) return o;
     }
     if (r.mode !== 0 && e.kind === 'down' && c.onMap(e.x, e.y)) return mapClick(r, e, c);
+    if (e.kind === 'down' && c.onMap(e.x, e.y)) {
+      const u = e.button === 0 ? unitAt(c, e.x, e.y) : null;
+      if (u !== null) return unitClick(r, u, c);
+      // клик мимо отряда при выделенном: в оригинале — Caravan Command Panel по провинции (FUN_081ab710) ❓ не сделано; снять выделение
+      if (r.unit != null) return { state: { ...r, unit: null }, actions: [], handled: e.button === 0 };
+    }
     return { state: r, actions: [], handled: false };
   }
   const actions: RealmAction[] = [];
