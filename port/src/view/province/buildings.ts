@@ -1,0 +1,117 @@
+// Постройки провинции (ближний вид). Источник — код theocracy.real 📖, место картинки ✅ (храм кадра province-new):
+//   FUN_081b0a10 — прямоугольник постройки в мире по клетке (x, y) и размеру (w, h) (поля +0x98…+0xa4 = Building.x,y,w,h):
+//     left = CELL_W/2 + x·CELL_W − (y нечётная ? CELL_W/2 : 0) − h·CELL_W/2, top = y·CELL_H/2 − CELL_H/2,
+//     ширина = CELL_W·(w + h)/2, высота = CELL_H·(w + h)/2;
+//   FUN_081b0bf0 — проход 1 (рисует саму постройку): сдвиг картинки от левого верхнего угла прямоугольника по маске
+//     занятых клеток (+0x5c, w×h): l1 — номер первой диагонали снизу-слева с занятой клеткой (+1), l2 — первой
+//     диагонали сверху; dx = l1·0x30 − 0x60, dy = (h − l2)·0x1e − 0x1e (сохраняются в +0x85/+0x89 для анимаций);
+//     картинка — кадр 0 набора +0x6c[стадия·2] (стадия +0xa8 = Building.stage), палитра GetPalette(картинка,
+//     2·племя + (видима ? 0 : 1)) (племя +0x3c = Building.tribe; «видима» +0x15 — состояние видимости, в сохранении нет:
+//     порт считает видимой ❓), режим cGD vslot 0x34 (ключ 0);
+//   FUN_081b20f0 — проход 2: анимации постройки (bldanims) поверх, кадр — счётчик кадров экрана, по настоящему
+//     времени (Д-39); в порте не рисуются, их места — маска анимаций тестов (animRects).
+// Порядок: все постройки списка провинции (+0x40b34 — порядок списка сохранения) проходом 1, потом проходом 2
+// (cProvince::Paint 0x81d93b0: FUN_0813c200, затем FUN_0813be20); люди — после построек.
+
+import type { Building } from '../../core/index.ts';
+import { blit, type Frame } from '../frame.ts';
+import type { Resources } from '../resources.ts';
+import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
+import { BUILDING_GFX, type BuildingGfx } from './tables.gen.ts';
+
+/** Сдвиг картинки по маске: ближний вид FUN_081b0bf0 (0x30, 0x60, 0x1e), дальний FUN_081b16c0 (9, 0x13, 6). */
+const DIAG = {
+  near: { sx: 0x30, bx: 0x60, sy: 0x1e }, // число: FUN_081b0bf0 — l1·0x30 − 0x60, (h − l2)·0x1e − 0x1e
+  far: { sx: 9, bx: 0x13, sy: 6 }, // число: FUN_081b16c0 — l1·9 − 0x13, (h − l2)·6 − 6
+};
+const BOSS_TYPE = 38; // число: тип Bossbld (BUILDING_TYPES) — набор картинок зависит от «улучшен» (+0x230)
+
+export const gfxOf = (type: number): BuildingGfx | undefined => BUILDING_GFX[type];
+
+/** FUN_081b0a10 (ближний вид), FUN_081b0b00 (дальний): прямоугольник постройки в мире. */
+export function buildingRect(b: Pick<Building, 'x' | 'y' | 'w' | 'h'>, s: Scale = NEAR): Rect {
+  let left = b.x * s.cw;
+  if (b.y & 1) left -= s.cw >> 1;
+  return {
+    x: (s.cw >> 1) + left - ((b.h * s.cw) >> 1),
+    y: (s.ch >> 1) * b.y - (s.ch >> 1),
+    w: (s.cw * (b.w + b.h)) >> 1,
+    h: ((b.w + b.h) * s.ch) >> 1,
+  };
+}
+
+/** FUN_081b0bf0: сдвиг картинки по маске занятых клеток (маска — w×h по строкам, размеры — у постройки). */
+export function maskOffset(mask: readonly number[], w: number, h: number, s: Scale = NEAR): Pt {
+  const d = DIAG[s.id];
+  const at = (row: number, col: number) => mask[row * w + col] ?? 0; // плоский индекс, как в коде: row·w + col
+  let found = false, l1 = 1;
+  if (h !== 0) {
+    do {
+      for (let k = 0; k < l1 && !found; k++) found = at(h - l1 + k, k) !== 0;
+      l1++;
+    } while (l1 <= h && !found);
+  }
+  found = false;
+  let l2 = h;
+  if (h > 0) {
+    do {
+      for (let k = 0; !found; k++) {
+        found = at(h - l2 - k, k) !== 0;
+        if (k + 1 > h - l2) break;
+      }
+      l2--;
+    } while (l2 > 0 && !found);
+  }
+  return { x: l1 * d.sx - d.bx, y: (h - l2) * d.sy - d.sy };
+}
+
+/** Файл картинки постройки для стадии (ближний вид — [стадия·2]). */
+export function buildingFile(b: Building, far = false): string | null {
+  const g = gfxOf(b.type);
+  if (!g) return null;
+  const set = b.type === BOSS_TYPE && b.upgraded ? g.sets[1] ?? g.sets[0] : g.sets[0];
+  return set[b.stage * 2 + (far ? 1 : 0)] ?? null;
+}
+
+export function buildingFiles(bs: readonly Building[]): string[] {
+  return [...new Set(bs.flatMap(b => [buildingFile(b), buildingFile(b, true)]).filter((x): x is string => !!x))];
+}
+
+/** Левый верхний угол картинки постройки в мире (без {x, y} кадра). */
+export function buildingImagePos(b: Building, s: Scale = NEAR): Pt {
+  const r = buildingRect(b, s), g = gfxOf(b.type);
+  const o = g ? maskOffset(g.mask, b.w, b.h, s) : { x: 0, y: 0 };
+  return { x: r.x + o.x, y: r.y + o.y };
+}
+
+/** Проход 1 по всем постройкам (FUN_0813c200 → FUN_081b0bf0; дальний вид FUN_0813c250 → FUN_081b16c0 — картинка
+ *  набора [стадия·2 + 1]). */
+export function paintBuildings(f: Frame, res: Resources, bs: readonly Building[], view: Pt, win: Rect, s: Scale = NEAR): void {
+  for (const b of bs) {
+    const file = buildingFile(b, s.id === 'far');
+    if (!file || !res.has(file)) continue;
+    const sp = res.sprite(file), fr = sp.sprite.frames[0];
+    const p = buildingImagePos(b, s);
+    const pal = sp.pal[2 * b.tribe] ?? sp.pal[0]; // число: GetPalette(картинка, 2·племя) — палитра видимой постройки
+    blit(f, fr, win.x + p.x - view.x + fr.x, win.y + p.y - view.y + fr.y, pal, 'key', win);
+  }
+}
+
+/** Где рисуются анимации постройки (проход 2): прямоугольники на экране по всем кадрам каждой анимации (для маски). */
+export function animRects(res: Resources, b: Building, view: Pt, win: Rect): Rect[] {
+  const g = gfxOf(b.type);
+  if (!g) return [];
+  const p = buildingImagePos(b), out: Rect[] = [];
+  const r = buildingRect(b);
+  for (const a of g.anims) {
+    if (!a.file || !res.has(a.file)) continue;
+    // FUN_081b20f0: прямоугольник постройки − камера + место анимации (+0xb, +0xf) + сдвиг маски (+0x85, +0x89)
+    const ox = win.x + r.x - view.x + (a.x ?? 0) + (p.x - r.x), oy = win.y + r.y - view.y + (a.y ?? 0) + (p.y - r.y);
+    for (const fr of res.sprite(a.file).sprite.frames) if (fr.width) out.push({ x: ox + fr.x, y: oy + fr.y, w: fr.width, h: fr.height });
+  }
+  return out;
+}
+
+export function animFiles(bs: readonly Building[]): string[] {
+  return [...new Set(bs.flatMap(b => gfxOf(b.type)?.anims.map(a => a.file) ?? []).filter((x): x is string => !!x))];
+}

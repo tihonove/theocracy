@@ -7,6 +7,8 @@ import { parseMft } from '@loaders/formats/mft.ts';
 import { parseSdb, type Sdb } from '@loaders/formats/sdb.ts';
 import { parseSprite, type Sprite } from '@loaders/formats/sprite.ts';
 import { gameLines, parseTextFile } from '@loaders/formats/rsa4096.ts';
+import { parseMap, type GameMap } from '@loaders/formats/map.ts';
+import { parseIdx, type Idx } from '@loaders/formats/idx.ts';
 import { palette565 } from './frame.ts';
 import type { Font } from './text.ts';
 
@@ -18,10 +20,12 @@ export interface SpriteRes { sprite: Sprite; pal: Uint16Array[] }
 /** Язык строк: data/locale/<язык>.sdb (theocracy.real, FUN_08144be0: «english» по умолчанию 📖). */
 export const LOCALE_SDB = 'data/locale/english.sdb';
 
-type Kind = 'image' | 'sprite' | 'font' | 'sdb' | 'text';
+type Kind = 'image' | 'sprite' | 'font' | 'sdb' | 'text' | 'map' | 'idx';
 const kindOf = (p: string): Kind => {
   if (p.endsWith('.sdb')) return 'sdb';
   if (p.endsWith('.mft')) return 'font';
+  if (p.endsWith('.map')) return 'map';
+  if (p.endsWith('.idx')) return 'idx';
   if (p.endsWith('.raw') || p.endsWith('.pic') || p.endsWith('.pal')) return 'image';
   if (/\.(spn|sp0|sp1)$/.test(p)) return 'sprite';
   return 'text';
@@ -52,6 +56,10 @@ export class Resources {
   sprite(path: string): SpriteRes { return this.get(path, 'sprite'); }
   font(path: string): Font { return this.get(path, 'font'); }
   sdb(path = LOCALE_SDB): Sdb { return this.get(path, 'sdb'); }
+  /** Карта провинции .map (MP4). */
+  map(path: string): GameMap { return this.get(path, 'map'); }
+  /** Кадры анимации человечка .idx. */
+  idx(path: string): Idx { return this.get(path, 'idx'); }
   /** Открытое содержимое текстового файла (RSA4096 расшифрован). */
   text(path: string): Uint8Array { return this.get(path, 'text'); }
 
@@ -81,5 +89,7 @@ function decode(kind: Kind, b: Uint8Array): unknown {
     }
     case 'sdb': return parseSdb(b);
     case 'text': return parseTextFile(b).data;
+    case 'map': return parseMap(b);
+    case 'idx': return parseIdx(b);
   }
 }

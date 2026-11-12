@@ -91,6 +91,70 @@ def set_intro():
 SETS = {'menu': set_menu, 'intro': set_intro}
 
 
+# ---------------------------------------------------------------- провинция (кусок В)
+# Вход в свою провинцию из Realm — правый клик по Halls of Freedom (сценарий play этапа 0: rclick 421 352).
+# Курсор после входа уводим на нижнюю полосу (PARK): там он не закрывает карту; в кадре он есть (move.spn).
+# Два кадра подряд через 1 с (a, b) — что меняется между ними, то анимировано по настоящему времени (Д-39).
+# Кнопки видов на верхней полосе (prophecy.md этапа 0): 160 — ближний, 186 — дальний, 212 — карта провинции; 371 — постройки.
+PROV_RCLICK = (421, 352)
+PARK = (700, 590)
+NEAR, FAR, MAP, BUILD = (160, 13), (186, 13), (212, 13), (371, 13)
+ZOOM = (320, 300)  # точка карты дальнего вида, куда приближаем (середина окна 640×546 с боковой панелью)
+SAVES = MAIN / 'work/5-core/saves'
+# состояния каталога (oracle/<имя>@X), чьи провинции снимаем; s7-days — провинцию берут Ацтеки (GAME OVER), не берём
+PROV_STATES = ['s0-start', 's1-orders', 's2-days', 's3-built', 's4-console', 's6-year']
+
+
+def province_shots(from_far=False):
+    """После входа: кадр «как открыл оригинал» (enter; вид из сохранения — у партий после приказов дальний), затем
+    ближний вид — два кадра через 1 с, дальний, снова ближний с панелью построек, карта провинции.
+    Из дальнего вида кнопка «ближний» (0xbc, cVOProvince::Notify 0x80c0460) включает выбор точки: следующий левый клик
+    по карте (ZOOM) — FUN_081d8970 «Change View to 1 from 2» с этой точкой в центре."""
+    park = f'move {PARK[0]} {PARK[1]}'
+    zoom = [f'click {NEAR[0]} {NEAR[1]}', 'sleep 0.5', f'move {ZOOM[0]} {ZOOM[1]}', 'sleep 0.5', f'click {ZOOM[0]} {ZOOM[1]}']
+    return [
+        park, *settle('enter', 1.5),
+        *(zoom if from_far else [f'click {NEAR[0]} {NEAR[1]}']), park, *settle('near-a', 1.5), 'sleep 1', 'shot near-b',
+        f'click {FAR[0]} {FAR[1]}', park, *settle('far', 1.5),
+        *zoom, park, *settle('near-c', 1.5),
+        f'click {BUILD[0]} {BUILD[1]}', park, *settle('build', 1.5),
+        f'click {MAP[0]} {MAP[1]}', park, *settle('map', 1.5),
+    ]
+
+
+def set_province_new():
+    """Новая партия: Ok заставки → провинция 25 (ближний вид, как открывает оригинал), затем дальний вид, карта,
+    снова ближний, панель построек."""
+    return dict(scenarios=['menu', 'prophecy'], lines=[
+        f'click {OK[0]} {OK[1]}', 'wait_log "Shell Changed to Province Shell" 30', *province_shots(),
+    ])
+
+
+def province_from_save(state):
+    def f():
+        src = SAVES / state / 'X.tsg'
+        if not src.exists():
+            raise SystemExit(f'нет сохранения {src} (каталог состояний этапа 5)')
+        d = WORK / 'saves' / state / 'save'
+        d.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, d / 'save00.tsg')
+        # load.txt этапа 0: Load → слот 1 → Realm; затем правый клик по своей провинции
+        return dict(scenarios=['menu'], saves=d, lines=[
+            'click 43 291', 'wait_log "^Load Game" 5', 'sleep 1.5',
+            'click 400 156', 'wait_log "^load: save/save00.tsg" 10', 'wait_log "^Loading OK" 20',
+            'wait_log "Shell Changed to Realm Shell" 10', 'sleep 2',
+            f'rclick {PROV_RCLICK[0]} {PROV_RCLICK[1]}', 'wait_log "Shell Changed to Province Shell" 30',
+            *province_shots(from_far=True),
+        ])
+    f.__doc__ = f'Сохранение каталога oracle/{state}@X (work/5-core/saves/{state}/X.tsg): Load → Realm → правый клик по своей провинции.'
+    return f
+
+
+SETS['province-new'] = set_province_new
+for _s in PROV_STATES:
+    SETS[f'province-{_s}'] = province_from_save(_s)
+
+
 # ---------------------------------------------------------------- Realm, сохранение и загрузка (кусок Б)
 # Слоты экрана «Load/Save Game»: строки через 31 пикс. от y=156 (кадр load-list этапа 0), Cancel — 400,481.
 # Кнопки Realm (cRealmMenu 0x8190620, cVOTime 0x81ae4d0): Save — 108,3 (23×23), Pause — 277,3.
