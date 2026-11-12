@@ -5,7 +5,7 @@ import { addDays, menOf, type GameState, type Params } from '../src/core/index.t
 import {
   addToStores, assignWorkers, C, createMan, cloneAsCaste, daysLeft, demolish, emulateProvince, finishInOf, insideOf, limitOf,
   monthlyOf, newBuilding, provinceRate, provincesPass, R, recount, schoolLevel, setEducatedType, storeFreeSpace, subFromStores,
-  subResource, workersPanel, casteTemplate, depositMaxOf, hasGovernor, buyGovernor, setJobWeight, MSG, dietOf, teachesForever,
+  subResource, workersPanel, depositMaxOf, hasGovernor, buyGovernor, setJobWeight, MSG, dietOf, teachesForever,
 } from '../src/economy/index.ts';
 import { consoleMan, ctxOf, first, hall, hallIndex, selap, start, typeId, withParams, type TestCtx } from './lib/economy.ts';
 
@@ -214,13 +214,14 @@ describe('обучение (education.md)', () => {
     expect(teachesForever(b)).toBe(true);
     daysLeft(b, P);
     assignWorkers(p, b, C.Slave, 1, P);
-    const slave = p.men[0].singles.find(m => m.workBuilding === b.index)!;
+    const slave = p.men[0].singles.find(m => m.workBuilding === b.index)!, idx = slave.index;
     days(s, 60, ctx);
     expect([daysLeft(b, P), schoolLevel(b, P)]).toEqual([60, 50]);
     days(s, 60, ctx);
-    const man = p.men[0].singles.find(m => m.index === slave.index)!;
+    const man = p.men[0].singles.find(m => m.index === idx)!;
+    expect(p.men[0].singles.includes(slave)).toBe(false); // призрак убран ❓ (оригинал — когда нет ссылок)
     expect(man.caste).toBe(C.Swordsman);
-    expect([man.x, man.voidPosReason, man.unk100]).toEqual([0xffff, 2, b.index]);
+    expect([man.x, man.voidPosReason, man.unk100]).toEqual([0xffff, 0, 0]); // новый «в точке» (−1, −1): причина 0 (cMan::cMan)
     expect(b.assignedMen[C.Slave]).toBe(0);
     expect(ctx.events.some(e => e.type === 'educated')).toBe(true);
     expect(daysLeft(b, P)).toBe(-1);
@@ -245,9 +246,11 @@ describe('обучение (education.md)', () => {
     const g = p.men[0].groups[0];
     g.members.push(p.men[0].singles.pop()!);
     const mem = g.members[0];
-    const clone = cloneAsCaste(s, p, mem, C.Slave, 2, 0, ctx)!;
-    expect(g.members[0]).toBe(clone);
-    expect(clone.index).toBe(mem.index);
+    const idx = mem.index;
+    const clone = cloneAsCaste(s, p, mem, C.Slave, ctx)!;
+    expect(g.members.includes(mem)).toBe(false); // Man_Die: из отряда
+    expect(p.men[0].singles.at(-1)).toBe(clone); // FUN_081d7c50: в конец одиночек
+    expect([clone.index, mem.doing]).toEqual([idx, 10]);
   });
   it('логово лам: погонщик и кукуруза — лама через 100 суток к погонщику; без хозяина таймер полный', () => {
     const s = start(), p = hall(s), lair = built(s, 'Lamal'), ctx = ctxOf(s);
@@ -291,13 +294,6 @@ describe('склад провинции (stock.ts) и люди (men.ts)', () => 
     expect(insideOf(p, b, C.Woodc)).toBe(0);
     assignWorkers(p, b, C.Slave, 1, P);
     expect(b.assignedMen[C.Slave]).toBe(1);
-  });
-  it('образец касты: своего племени, иначе любого; нет — человек не создаётся (warning)', () => {
-    const s = start(), p = hall(s), ctx = ctxOf(s);
-    expect(casteTemplate(s.save, C.Slave, 0)?.tribe).toBe(0);
-    expect(casteTemplate(s.save, C.Farmer, 0)?.tribe).not.toBe(0);
-    expect(createMan(s, p, C.Builder, 0, 0, ctx)).toBeNull();
-    expect(ctx.events.some(e => e.type === 'warning')).toBe(true);
   });
 });
 

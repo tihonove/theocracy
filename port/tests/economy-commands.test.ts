@@ -73,11 +73,13 @@ describe('команды экономики', () => {
       { type: 'educate', tribe: 0, province: i, building: pyr.index, caste: C.JudasPriest, count: 5 });
     expect(pyr.school!.educateCount).toBe(2);
   });
-  it('buyGovernor: казна 450 → 300 ✅ G1; второй раз нельзя (нет образца касты — человека нет, но казна списана ❓)', () => {
+  it('buyGovernor: казна 450 → 300 ✅ G1; наместник в дворце (HP 240, ST 12000 ✅ К3); второй раз нельзя', () => {
     const s = start(), i = hallIndex(s), boss = first(hall(s), 'Bossbld').index;
-    const ev = run(s, { type: 'buyGovernor', tribe: 0, province: i, building: boss });
+    run(s, { type: 'buyGovernor', tribe: 0, province: i, building: boss });
     expect(s.save.game.tribes[0].jewel).toBe(300);
-    expect(ev.some(e => e.type === 'warning')).toBe(true);
+    const g = hall(s).men[0].singles.at(-1)!;
+    expect([g.caste, g.building, g.max[0], g.max[1]]).toEqual([C.Governor, boss, 240, 12000]);
+    expect(unhandled(run(s, { type: 'buyGovernor', tribe: 0, province: i, building: boss }))).toHaveLength(1);
     expect(unhandled(run(s, { type: 'buyGovernor', tribe: 3, province: i, building: boss }))).toHaveLength(1);
   });
   it('setJob (вес работы наместника) и train (квота обучения)', () => {
@@ -113,9 +115,10 @@ describe('сутки через такт ядра и открытая прови
   });
   it('вход в провинцию: Emulate/EatHealBirth за 0 суток ничего не меняют; кадр — стадия шахты по тем, кто внутри', () => {
     const s = start(), i = hallIndex(s), p = hall(s), ctx = ctxOf(s);
-    const before = JSON.stringify(p.buildings);
+    const noWork = (k: string, v: unknown) => (k === 'work' ? undefined : v); // живое поле кадра (work.ts)
+    const before = JSON.stringify(p.buildings, noWork);
     enterProvinceEconomy(s, i, ctx);
-    expect(JSON.stringify(p.buildings)).toBe(before);
+    expect(JSON.stringify(p.buildings, noWork)).toBe(before);
     const q = first(p, 'Quarry');
     provinceFrame(s, i, ctx);
     expect(q.stage).toBe(0);

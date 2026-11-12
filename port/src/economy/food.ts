@@ -118,7 +118,7 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
   const b = birthStep(p.birthAccumulator, adults, sec, hosp, params);
   p.birthAccumulator = b.acc;
   let born = 0;
-  for (let i = 0; i < b.births; i++) if (createMan(st, p, C.Slave, p.owner, VOID_REASON.born, e.ctx)) born++;
+  for (let i = 0; i < b.births; i++) { createMan(st, p, C.Slave, p.owner, VOID_REASON.born, e.ctx); born++; }
   if (born) e.ctx.emit({ type: 'born', province: e.index, count: born });
 
   applyCache(g, p, L, { have, added: new Array<number>(R.count).fill(0) }, params,

@@ -11,7 +11,7 @@ import type { Building, GameState, Job, Man, Params, Province, SimContext } from
 import { specialCell } from '../core/index.ts';
 import { C, R } from './ids.ts';
 import { T, isDemolished, producedOf, roomOf, specOf, typeOf } from './buildings.ts';
-import { alive, assign, buildingByIndex, createMan, isWorker, leaveBuildingClosed, unassign, workBuildingOf, VOID_REASON } from './men.ts';
+import { alive, assign, buildingByIndex, createMan, putInBuilding, isWorker, leaveBuildingClosed, unassign, workBuildingOf, VOID_REASON } from './men.ts';
 import { governorJewelsMissing, schoolSlavesNeeded } from './formulas.ts';
 import { subResource, recount } from './stock.ts';
 import { educatedCaste, teachesForever } from './school.ts';
@@ -28,7 +28,8 @@ const palaceHasGovernor = (p: Province, tribe: number): boolean =>
   (p.men[tribe]?.singles ?? []).some(m => m.casteField === C.Governor && alive(m));
 
 /** Palace_BuyGovernor 0x828f7a0: наместника ещё нет и драгоценностей хватает (Palace_GovernorJewelsMissing = 0) — создать
- *  человека касты 7 у дворца (cProvince::CreateMan vslot56) и списать EGY_DB_GOVERNOR_ARA из казны (FUN_081d4770(prov, 6,
+ *  человека касты 7 в дворце (cProvince::CreateMan vslot56 → Man_InitInBuilding; затем userCmd 5 «выйти» — живое поле,
+ *  в закрытой провинции не исполняется) и списать EGY_DB_GOVERNOR_ARA из казны (FUN_081d4770(prov, 6,
  *  цена)) 📖 ✅ G1, B7. */
 export function buyGovernor(st: GameState, index: number, building: number, ctx: SimContext): boolean {
   const p = st.save.game.realm.provinces.items[index];
@@ -36,8 +37,7 @@ export function buyGovernor(st: GameState, index: number, building: number, ctx:
   if (!b || palaceHasGovernor(p, b.tribe)) return false;
   const treasury = st.save.game.tribes[p.owner].jewel;
   if (governorJewelsMissing(treasury, ctx.params) !== 0) return false;
-  const m = createMan(st, p, C.Governor, b.tribe, VOID_REASON.fromBuilding, ctx);
-  if (m) m.unk100 = b.index;
+  putInBuilding(b, createMan(st, p, C.Governor, b.tribe, VOID_REASON.born, ctx));
   subResource(st.save.game, p, recount(st.save.game, p, ctx.params), R.jewel, ctx.params.EGY_DB_GOVERNOR_ARA);
   return true;
 }

@@ -7,7 +7,7 @@ import { SECONDS_PER_DAY, type Building, type Man, type Params, type Province } 
 import type { EmuCtx } from './emulate.ts';
 import { learnTimeOf, specOf, roomOf } from './buildings.ts';
 import { C } from './ids.ts';
-import { alive, assign, assignedTo, cloneAsCaste, createMan, VOID_REASON } from './men.ts';
+import { alive, assign, assignedTo, cloneAsCaste, createMan, leaveBuildingClosed, putInBuilding, VOID_REASON } from './men.ts';
 import { schoolDaysLeft, educationLevel } from './formulas.ts';
 
 /** «Учить без конца» (+0x22c) в сохранении нет — его ставит конструктор класса: школы, казармы, дворец, логова — 1,
@@ -76,9 +76,10 @@ export function educationEmulation(e: EmuCtx, b: Building, sec: number): void {
     if (!forever) sc.educateCount--;
     const slave = pickStudent(e.p, b);
     if (!slave) return;
-    slave.building = 0;
+    leaveBuildingClosed(e.p, slave); // LeaveBuilding (vslot38 0x98), +0xfc = 2, +0x100 = школа, места нет 📖
+    slave.voidPosReason = VOID_REASON.fromBuilding; slave.unk100 = b.index;
     const caste = educatedCaste(b);
-    const man = cloneAsCaste(e.st, e.p, slave, caste, VOID_REASON.fromBuilding, b.index, e.ctx);
+    const man = cloneAsCaste(e.st, e.p, slave, caste, e.ctx);
     if (!man) return;
     if (e.p.eduQuota[caste] !== 0) e.p.eduQuota[caste]--;
     assign(e.p, man, b, e.params);
@@ -130,10 +131,8 @@ export function animalEmulation(e: EmuCtx, b: Building, sec: number): void {
     }
     const inside = b.menInside < roomOf(b.type, e.params) && master.building !== 0;
     const animal = createMan(e.st, e.p, spec.animal, b.tribe, inside ? VOID_REASON.born : VOID_REASON.fromBuilding, e.ctx);
-    if (animal) {
-      if (inside) animal.building = b.index; else animal.unk100 = b.index;
-      addInferior(e.p, b.tribe, master, animal);
-    }
+    if (inside) putInBuilding(b, animal); else animal.unk100 = b.index;
+    addInferior(e.p, b.tribe, master, animal);
     b.birthTimer = period;
   }
 }

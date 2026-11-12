@@ -3,7 +3,7 @@
 // Здание человек знает по хэндлу (Man.workBuilding = Building.index, cWorker +0x20c) 📖 structs.md.
 
 import { menOf, type Building, type GameState, type Man, type ManList, type Province, type SaveData, type SimContext,
-  rnd, extAdd, extFromInt, extMul, extSub, extTrunc, type Ext } from '../core/index.ts';
+  rnd, extAdd, extFromInt, extMul, extTrunc, CASTE_PROPS, STAT_CAP, MAX_XP, IS_LEADER_CASTE, manExtraOf, SPHERES } from '../core/index.ts';
 import { C, DOING, R } from './ids.ts';
 import { isDemolished, masterCasteOf, specOf, roomOf } from './buildings.ts';
 import { FOOD_MAX } from './formulas.ts';
@@ -128,81 +128,131 @@ export function freeManIndex(s: SaveData): number {
   return i;
 }
 
-/** Образец касты: характеристики новичка касты (свойства касты 0x84c9ee0 и «качество» племени, Man_RecalcStats) в порте
- *  не извлечены ❓ — берётся живой человек той же касты и племени из сохранения (первый по порядку провинций), нет такого —
- *  той же касты любого племени ❓ (характеристики племён различаются: «качество» племени). */
-export function casteTemplate(s: SaveData, caste: number, tribe: number): Man | null {
-  let any: Man | null = null;
-  for (const p of s.game.realm.provinces.items)
-    for (const l of p.men)
-      for (const m of menOf(l)) {
-        if (m.caste !== caste || m.doing === DOING.ghost) continue;
-        if (m.tribe === tribe) return m;
-        any ??= m;
-      }
-  return any;
-}
+/** Касты-«бойцы» (cMan vslot2 = 1): 0–4, 6, 10, 13, 16–18, 21–24, 26, 27, 29, 31, 33–40 📖 (по классам cMan_*). Боец при
+ *  обучении берёт опыт старого (FUN_0809c410). */
+export const FIGHTER: ReadonlySet<number> = new Set([
+  0, 1, 2, 3, 4, 6, 10, 13, 16, 17, 18, 21, 22, 23, 24, 26, 27, 29, 31, 33, 34, 35, 36, 37, 38, 39, 40, // число: касты (vslot2 cMan_*)
+]);
+/** Неуязвимы к яду (конструкторы классов: poisonImmune = 1) 📖. */
+const POISON_IMMUNE: ReadonlySet<number> = new Set([3, 4, 13, 16, 31, 33, 34, 35, 38, 39, 40]); // число: касты
+/** Shadow, Stonewarrior: направление 4 после конструктора (Rnd направления всё равно съеден) 📖. */
+const FIXED_DIR: ReadonlySet<number> = new Set([3, 4]); // число: касты
+const FIXED_DIR_VALUE = 4; // число: dir := 4 (конструкторы cMan_Shadow/cMan_Stonewarrior)
+const STATS = 4; // число: HP, ST, ATT, DEF
+const HP = 0, ST = 1, ATT = 2, DEF = 3; // число: индексы характеристик
+const PCT = 100; // число: проценты
+const HP_ALIVE_FLAG = 0x10000; // число: +0x1a0 бит «hp > 0 после пересчёта» (0x8093c30)
+const PATROL_BYTES = 18; // число: поле patrol в сейве (u8, u8, 16 байт)
+const TROOP_CASTE_COMM1 = 0x1a; // число: cMan_Comm1 troopCaste по умолчанию — мечник (0x1a)
 
-/** Округление x87 к ближайшему чётному (ROUND/fistp в режиме по умолчанию) ❓ — режим FPU при вызове не проверен. */
-function roundEven(x: Ext): number {
-  const t = extTrunc(x), n = Number(t);
-  const d = extSub(extMul(extSub(x, extFromInt(t)), extFromInt(2)), extFromInt(1)); // число: 2·дробь − 1 — сравнение с 1/2
-  if (d.neg && d.m !== 0n) return n;
-  if (d.m !== 0n) return n + 1;
-  return n % 2 === 0 ? n : n + 1; // число: чётность (ровно 1/2 — к чётному)
+/** Man_RecalcStats 0x80937f0 📖 ✅ (сверка этапа 7 со всеми пересчитанными людьми сохранений эталона):
+ *  A = nov·q/100 + (vet − nov)·xp/MAX_XP; max = min(A·lp/100 + bonus, CAP); hp, st — доля от старых (old·new/oldMax);
+ *  att = maxAtt·k/100 + ((100 − k)·maxAtt·st/maxSt)/100 (k = ST_ATTACK_PERCENT, у def — ST_DEFENSE_PERCENT).
+ *  q — качество племени (cTribe+0x4c, в сохранении Tribe.unkRect; только в одиночной игре), lp — проценты командира
+ *  (нет командира — 100). Деления целые (как в коде). hp ≤ 0 — смерть (Man_Die): здесь не случается (у нового max ≥ 1). */
+export function recalcStats(m: Man, quality: readonly number[], params: Params, leadPct: readonly number[] = [PCT, PCT, PCT, PCT]): void {
+  const props = CASTE_PROPS[m.casteField];
+  if (!props) return;
+  const old = { cur: m.cur.slice(), max: m.max.slice() };
+  for (let i = 0; i < STATS; i++) {
+    const a = Math.trunc((props.novice[i] * quality[i]) / PCT) + Math.trunc(((props.veteran[i] - props.novice[i]) * m.xp) / MAX_XP);
+    m.max[i] = Math.min(Math.trunc((a * leadPct[i]) / PCT) + toInt32(m.bonus[i]), STAT_CAP[i]);
+  }
+  for (const i of [HP, ST]) {
+    const v = old.max[i] ? Math.trunc((m.max[i] * old.cur[i]) / old.max[i]) : m.max[i];
+    m.cur[i] = Math.max(0, Math.min(v, m.max[i]));
+  }
+  const byStamina = (mx: number, k: number) => (m.max[ST] === 0 ? mx
+    : Math.trunc((mx * k) / PCT) + Math.trunc(Math.trunc(((PCT - k) * mx * m.cur[ST]) / m.max[ST]) / PCT));
+  m.cur[ATT] = byStamina(m.max[ATT], params.ST_ATTACK_PERCENT);
+  m.cur[DEF] = byStamina(m.max[DEF], params.ST_DEFENSE_PERCENT);
 }
+const toInt32 = (x: number): number => x | 0;
 
-/** Новый человек (cMan::cMan 0x8093df0 + cProvince::CreateMan vslot55): каста, племя, без места (x = y = 0xffff,
- *  причина +0xfc), направление round(8·Rnd), сытость round(Rnd·(FOOD_MAX−S+1) + S), S = FOOD_MAX − max(C, M) 📖
- *  (порядок вызовов Rnd — как в конструкторе: сначала направление). Характеристики — по образцу касты ❓ (casteTemplate).
- *  Кладётся в конец одиночек племени ❓ (FUN_081d7c50 не разобран). Нет образца — null и предупреждение. */
-export function createMan(st: GameState, p: Province, caste: number, tribe: number, reason: number, ctx: SimContext): Man | null {
-  const t = casteTemplate(st.save, caste, tribe);
-  if (!t) { ctx.emit({ type: 'warning', text: `экономика: нет образца касты ${caste} племени ${tribe} — человек не создан` }); return null; }
-  const dir = roundEven(extMul(rnd(ctx.rng), extFromInt(DIRS)));
+/** Направление и сытость нового человека: dir = ⌊8·Rnd⌋, сытость = ⌊Rnd·(FOOD_MAX − S + 1) + S⌋, S = FOOD_MAX − max(C, M)
+ *  (cMan::cMan 0x8093df0: fldcw с усечением; два Rnd по порядку; в Prophecy — одиночная игра) 📖 ✅ диапазоны в
+ *  сохранениях эталона (s0: 131…250). */
+function dirAndFood(ctx: SimContext): { dir: number; food: number } {
+  const dir = Number(extTrunc(extMul(rnd(ctx.rng), extFromInt(DIRS))));
   const low = FOOD_MAX - Math.max(ctx.params.CORNSTRENGTH, ctx.params.MEATSTRENGTH);
-  const food = roundEven(extAdd(extMul(rnd(ctx.rng), extFromInt(FOOD_MAX - low + 1)), extFromInt(low)));
+  const food = Number(extTrunc(extAdd(extMul(rnd(ctx.rng), extFromInt(FOOD_MAX - low + 1)), extFromInt(low))));
+  return { dir, food };
+}
+
+/** Новый человек касты `caste` племени `tribe` (cMan::cMan 0x8093df0 + конструктор класса + Man_RecalcStats 0x80937f0) 📖:
+ *  свойства касты (castes.gen.ts — таблица 0x84c9ee0 из бинарника), качество племени (Tribe.unkRect), cur = max; без места
+ *  (x = y = 0xffff, причина `reason`); первый свободный номер с 1 (поиск manByIndex[i] == 0); в конец одиночек племени
+ *  (FUN_081d7c50 → FUN_08147b60: не лидер — в одиночки; лидерская каста — в отряды, IS_LEADER_CASTE) 📖 ✅ рабы s3–s7.
+ *  Поля, которых конструктор не пишет (patrolIdx +0x18a; x, y у созданного в здании), — 0 / 0xffff ❓. У наследников
+ *  cFormationLeader: leadPct = (100, STAMINA/ATTACK/DEFENSE_MUL_IN_FORMATION), сетки (+0x1e0, unk1be = 5) — не строятся ❓. */
+export function createMan(st: GameState, p: Province, caste: number, tribe: number, reason: number, ctx: SimContext): Man {
+  const props = CASTE_PROPS[caste];
+  if (!props) throw new Error(`экономика: касты ${caste} нет (CreateMan : Unknown caste)`);
+  const { dir, food } = dirAndFood(ctx);
+  const extra = manExtraOf(caste);
+  const leader = extra === 'leader' || extra === 'hero';
+  const P = ctx.params;
   const m: Man = {
-    ...structuredClone(t),
-    voidPosReason: reason, unk100: 0, index: freeManIndex(st.save),
-    bonus: [0, 0, 0, 0], leadPct: t.leadPct.slice(), cur: t.max.slice(), max: t.max.slice(), xp: 0, food,
-    tribe, casteField: caste, dir, doing: 0, cargo: new Array<number>(R.count).fill(0), items: [], unkDa: 1, unkDc: 1,
-    poisoned: 0, poisonImmune: 0, building: 0, x: NO_POS, y: NO_POS, unkF8: 0, unkFa: 0, unk28: 0,
-    unk1fe: new Array<number>(UNK1FE_BYTES).fill(BYTE_FF), grids: null,
+    caste, voidPosReason: reason, unk100: 0, patrol: new Array<number>(PATROL_BYTES).fill(0), index: freeManIndex(st.save),
+    sphere: props.sphere, bonus: [0, 0, 0, 0], leadPct: leader ? [PCT, P.STAMINA_MUL_IN_FORMATION, P.ATTACK_MUL_IN_FORMATION,
+      P.DEFENSE_MUL_IN_FORMATION] : [PCT, PCT, PCT, PCT],
+    cur: [1, 1, 1, 1], max: [1, 1, 1, 1], xp: 0, food, visionBase: props.vision, unk87: 0,
+    magicRes: new Array<number>(SPHERES).fill(props.resist), meleeRes: 0, missileRes: 0, tribe, unk1a0: 1 << tribe,
+    casteField: caste, unkB1: 0, dir: FIXED_DIR.has(caste) ? FIXED_DIR_VALUE : dir, doing: 0,
+    cargo: new Array<number>(R.count).fill(0), items: [], unkDa: 1, unkDc: 1, poisoned: 0,
+    poisonImmune: POISON_IMMUNE.has(caste) ? 1 : 0, building: 0, x: NO_POS, y: NO_POS, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0,
+    unk1be: new Array<number>(UNK1BE).fill(0), unk28: 0, unk1fe: new Array<number>(UNK1FE_BYTES).fill(BYTE_FF), grids: null,
   };
-  if (isWorker(t)) m.workBuilding = 0;
-  (p.men[tribe] ??= { groups: [], singles: [] }).singles.push(m);
+  if (extra === 'worker') m.workBuilding = 0;
+  if (extra === 'priest') m.isHighPriest = 0;
+  if (leader) m.formationLeading = 1;
+  if (extra === 'hero') m.heroId = caste === C.Comm1 ? TROOP_CASTE_COMM1 : 0;
+  if (extra === 'mitem') m.mitem = { unk: 0, item: null };
+  recalcStats(m, st.save.game.tribes[tribe]?.unkRect ?? [PCT, PCT, PCT, PCT], P);
+  if (m.cur[HP] > 0) m.unk1a0 |= HP_ALIVE_FLAG;
+  const l = (p.men[tribe] ??= { groups: [], singles: [] });
+  if (IS_LEADER_CASTE[caste]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
   return m;
 }
 const DIRS = 8; // число: направлений (cMan+0xf7), «8.0·Rnd» в cMan::cMan
 const NO_POS = 0xffff; // число: «нет места» x = y = 0xffff (Man_SetPos(-1,-1), stage 6 «Входящие»)
 const UNK1FE_BYTES = 8; // число: размер поля +0x1fe в сейве (8 байт)
+const UNK1BE = 8; // число: 8 × u32 +0x1be (конструктор обнуляет)
 const BYTE_FF = 0xff; // число: cMan::cMan пишет +0x1fe/+0x202 = 0xffffffff
+
+/** Man_InitInBuilding 0x80957e0 (создание «в здании», cProvince::CreateMan vslot56): войти в здание (vslot7 — в людей
+ *  здания), +0xe9 = хэндл 📖. */
+export function putInBuilding(b: Building, m: Man): void {
+  m.building = b.index;
+  if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+}
 
 /** Причины «нет места» (+0xfc): 0 родился, 1 из Realm, 2 вышел из здания (Fatal «cVoidPosReason») 📖. */
 export const VOID_REASON = { born: 0, fromBuilding: 2 } as const; // число: коды cVoidPosReason (structs.md)
 
 export { FOOD_MAX };
 
-/** Man_CloneAsCaste 0x81bed40 (обучение): новый человек другой касты на месте старого — тот же номер (индексы меняются
- *  местами), племя; старый умирает и исчезает 📖. Старый снимается с работы ❓ (в оригинале — через смерть cWorker);
- *  что копирует vslot 0xe8 нового со старого (опыт? HP?) — не разобрано ❓: новый — по образцу касты. */
-export function cloneAsCaste(st: GameState, p: Province, old: Man, caste: number, reason: number, from: number, ctx: SimContext): Man | null {
+/** Man_CloneAsCaste 0x81bed40 (обучение) 📖: новый человек касты `caste` создаётся там, где старый (школа сначала выводит
+ *  ученика: +0xfc = 2, +0x100 = школа, места нет — значит новый «в точке» (−1, −1): причина 0, +0x100 = 0); FUN_0809c410
+ *  переносит cur/max, сытость, опыт (только если новая каста — боец), предметы (у старого — нет), направление, яд; затем
+ *  Man_RecalcStats (HP и ST — та же доля). Не переносятся: bonus, leadPct, обзор, сопротивления, командир. Старый умирает
+ *  (Man_Die, Man_Vaporize: призрак doing = 10) и снят с работы; номера меняются местами — новый получает номер старого.
+ *  Новый — в конце одиночек (FUN_081d7c50). Призрак оригинал убирает из списка в Province_EatHealBirth, когда на него нет
+ *  ссылок; порт убирает сразу ❓ (ссылки manRefs не ведутся). Rnd звука кадра в Man_GoToWork (FUN_0809fec0) — не берётся ❓. */
+export function cloneAsCaste(st: GameState, p: Province, old: Man, caste: number, ctx: SimContext): Man | null {
   if (!alive(old)) return null;
-  const m = createMan(st, p, caste, old.tribe, reason, ctx);
-  if (!m) return null;
+  const m = createMan(st, p, caste, old.tribe, VOID_REASON.born, ctx);
+  m.cur = old.cur.slice(); m.max = old.max.slice(); m.food = old.food;
+  if (FIGHTER.has(caste)) m.xp = old.xp;
+  m.items = old.items; old.items = [];
+  m.dir = old.dir; m.poisoned = old.poisoned;
+  recalcStats(m, st.save.game.tribes[old.tribe]?.unkRect ?? [PCT, PCT, PCT, PCT], ctx.params);
   unassign(p, old);
+  old.doing = DOING.ghost;
+  const newIndex = m.index;
+  m.index = old.index; old.index = newIndex;
   const l = p.men[old.tribe];
-  l.singles = l.singles.filter(x => x !== m);
-  m.index = old.index; m.unk100 = from; m.x = NO_POS; m.y = NO_POS;
-  const i = l.singles.indexOf(old);
-  if (i >= 0) l.singles[i] = m;
-  else {
-    for (const g of l.groups) {
-      const j = g.members.indexOf(old);
-      if (j >= 0) g.members[j] = m;
-      if (g.leader === old) g.leader = m;
-    }
-  }
+  l.singles = l.singles.filter(x => x !== old);
+  for (const g of l.groups) g.members = g.members.filter(x => x !== old);
   return m;
 }

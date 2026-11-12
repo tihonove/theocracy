@@ -16,7 +16,7 @@ export const C = {
   Farmer: caste('Farmer'), Woodc: caste('Woodc'), Miner: caste('Miner'), JudasPriest2: caste('JudasPriest2'),
   JudasPriest3: caste('JudasPriest3'), JudasPriest4: caste('JudasPriest4'), JudasPriest5: caste('JudasPriest5'),
   Slave: caste('Slave'), Swordsman: caste('Swordsman'), Lama: caste('Lama'), MoJaguar: caste('MoJaguar'),
-  LamaDriver: caste('LamaDriver'), Spy: caste('Spy'), Trader: caste('Trader'),
+  LamaDriver: caste('LamaDriver'), Spy: caste('Spy'), Trader: caste('Trader'), Comm1: caste('Comm1'),
   none: CASTES.length,
 } as const;
 
