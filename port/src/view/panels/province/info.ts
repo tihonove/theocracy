@@ -15,6 +15,7 @@
 
 import { buildingsByType } from '../../../core/index.ts';
 import { blit, type Frame } from '../../frame.ts';
+import { BOTTOM_AT, BOTTOM_BAR } from '../../province/panel.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { INFO_BLD_ICONS, INFO_BLD_SLOT } from './tables.gen.ts';
 
@@ -24,8 +25,12 @@ export const INFO_ITEM_BG = 'data/provinfo/hatter.raw';
 export const INFO_HOTKEY = 0x14; // число: eKeyCode i (FUN_081e2330 case 0x14 → FUN_0807b7e0)
 const HEADER = { x: 0x62, y: 8 }; // число: cVOHeader (0x62, 8, 200, 0x2d) в FUN_0807b7e0
 const BLD_LIST = { x: 0x29 + 0x13, y: 100 + 4 }; // число: FUN_0808c640(…, 0x29, 100) и его область (+0x13, +4)
+const MEN_LIST = { x: 0x1a1 + 0x13, y: 100 + 4 }; // число: FUN_0808c640(…, 0x1a1, 100) — список людей
+const SCROLL_DX = 0xf; // число: дорожка прокрутки левее области на 0xf (0x29 + 4) — по кадру info ❓
+export const INFO_SCROLL = 'data/provinfo/scroll2.raw';
+const LIST_H = 0x87; // число: FUN_0808c640 — высота области (+0xa4 = 0x87)
 const ITEM_H = 0x26, ICON_DX = 10, COLS = 3; // число: cVOScrollItem — высота 0x26; значок + 10; FUN_0808c020 — 3 в ряд
-const COUNT_DX = 0x3c, COUNT_DY = 0xe; // число: место числа в элементе — по кадру grow-info эталона ❓
+const COUNT_DX = 0x42, COUNT_DY = 0xc; // число: место числа в элементе — подобрано по кадрам info эталона ❓ (дочерний cTextBox элемента не разобран)
 const NO_SLOT = 0x3a; // число: FUN_0807f6c0 — default 0x3a (не показывать)
 
 export const INFO_BUTTONS = [
@@ -53,12 +58,21 @@ export const INFO_PANEL: Panel = {
   source: 'FUN_0807b7e0, cVOHeader::vslot1 0x8086a20, FUN_0808c640, FUN_0808c020, cVOScrollItem::vslot1 0x808b850, FUN_0807f6c0',
   elements: c => {
     const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: INFO_BG, mode: 'copy' }];
+    // полоса сообщений внизу (FUN_0818c8f0 в FUN_0807b7e0 — та же cVOProvMsgBar, что у провинции): fopanel3.raw (0, 0x240)
+    out.push({ kind: 'image', x: BOTTOM_AT.x, y: BOTTOM_AT.y, img: BOTTOM_BAR, mode: 'copy' });
     out.push({ kind: 'text', x: HEADER.x, y: HEADER.y, font: INFO_FONT, text: x => { try { return x.res.str(`provincename_${x.province}`); } catch { return null; } } });
     for (const b of INFO_BUTTONS) {
       out.push({ kind: 'button', id: b.id, x: b.x, y: b.y, img: b.img, pressedImg: b.pressedImg, ui: b.ui, hotkey: b.hotkeys[0], extraHotkeys: b.hotkeys.slice(1),
         label: { font: INFO_FONT, text: x => x.res.str(b.key) } });
     }
-    const colW = Math.trunc(c.res.image(INFO_ITEM_BG).width / COLS);
+    // фон области списка — hatter.raw (cVOScrollArea::vslot1 0x808c3a0: PutBitmapAMask_I в (x, y + k·высота − 5), пока
+    // k·высота < 2·высота + высота области), отсечение областью 0x87 (FUN_0808c640)
+    const bg = c.res.image(INFO_ITEM_BG);
+    for (const l of [BLD_LIST, MEN_LIST]) for (let k = 0; k * bg.height < 2 * bg.height + LIST_H; k++) // число: условие цикла vslot1
+      out.push({ kind: 'image', x: l.x, y: l.y + k * bg.height - 5, img: INFO_ITEM_BG, mode: 'key', clip: { x: l.x, y: l.y, w: bg.width, h: LIST_H } }); // число: − 5 (vslot1: local_30 − 5)
+    // полоса прокрутки списка (FUN_0808c640: cVODragBox по дорожке DAT_085a1c80 = scroll2.raw) — место подобрано по кадру ❓
+    for (const l of [BLD_LIST, MEN_LIST]) out.push({ kind: 'image', x: l.x - SCROLL_DX, y: l.y, img: INFO_SCROLL, mode: 'key' });
+    const colW = Math.trunc(bg.width / COLS);
     infoBuildings(c).forEach((it, i) => {
       const ix = BLD_LIST.x + (i % COLS) * colW, iy = BLD_LIST.y + Math.trunc(i / COLS) * ITEM_H;
       const icon = INFO_BLD_ICONS[it.type]!;
@@ -76,5 +90,5 @@ function blitKey(f: Frame, c: PanelCtx, img: string, x: number, y: number): void
 
 /** Файлы экрана (для предзагрузки): фон, кнопки, все значки построек. */
 export function infoFiles(): string[] {
-  return [INFO_BG, INFO_FONT, INFO_ITEM_BG, ...INFO_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...INFO_BLD_ICONS.filter((x): x is string => !!x)];
+  return [INFO_BG, BOTTOM_BAR, INFO_SCROLL, INFO_FONT, INFO_ITEM_BG, ...INFO_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...INFO_BLD_ICONS.filter((x): x is string => !!x)];
 }

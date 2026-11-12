@@ -34,8 +34,15 @@ export const PANEL_FONT = 'data/fonts/small_black.mft';
 const FONT = PANEL_FONT;
 export const BUILD_HOTKEY = 0xd; // число: eKeyCode b — DAT_085a75fc (кнопка build, FUN_080bc060)
 
-/** Рамка i → место в панели. */
-export const framePos = (i: number) => ({ x: (i % FRAME_COLS) * FRAME_W, y: Math.trunc(i / FRAME_COLS) * FRAME_H });
+/** Страница пирамид (cVOBuildings::Notify 0x80da9e0, сообщение 0x99): рамки создаются заново — 10 шт., после x > 0x32 —
+ *  новая строка (2 столбца) ✅ кадры build-pyr. */
+export const PYR_FRAMES = 10, PYR_COLS = 2; // число: cVOBuildings::Notify — local_49 < 10; x > 0x32 → новая строка
+
+/** Рамка i → место в панели (страница 0 — 3 столбца, 1 — 2). */
+export const framePos = (i: number, page = 0) => {
+  const cols = page ? PYR_COLS : FRAME_COLS;
+  return { x: (i % cols) * FRAME_W, y: Math.trunc(i / cols) * FRAME_H };
+};
 
 /** Разрешена ли постройка типа t (DAT_0865a760[t] ≠ 0; таблица — Province.globalTable открытой провинции). */
 export function buildingEnabled(c: PanelCtx, type: number): boolean {
@@ -52,11 +59,12 @@ export const BUILD_PANEL: Panel = {
   source: 'BuildPanel_Create 0x80d6f20, FUN_080dcf10, cVOBuildingFrame::vslot1 0x80de6f0',
   elements: c => {
     const out: Element[] = [];
-    for (let i = 0; i < FRAMES; i++) { const p = framePos(i); out.push({ kind: 'image', x: p.x, y: p.y, img: FRAME_IMG, mode: 'key', clip: { x: p.x, y: p.y, w: FRAME_W, h: FRAME_H } }); }
+    const pg = c.ui.buildPage ? 1 : 0;
+    for (let i = 0; i < (pg ? PYR_FRAMES : FRAMES); i++) { const p = framePos(i, pg); out.push({ kind: 'image', x: p.x, y: p.y, img: FRAME_IMG, mode: 'key', clip: { x: p.x, y: p.y, w: FRAME_W, h: FRAME_H } }); }
     const page = BUILD_PAGES[c.ui.buildPage] ?? BUILD_PAGES[0];
     for (const [off, slot] of page) {
       const d = BUILD_BUTTONS.find(b => b.off === off)!;
-      const p = framePos(slot);
+      const p = framePos(slot, pg);
       const b: ButtonElement = {
         kind: 'button', id: buildButtonId(d.type), x: p.x + BUTTON_IN_FRAME, y: p.y + BUTTON_IN_FRAME, img: d.img, pressedImg: d.pressedImg,
         msg: d.msg, toggle: true, ui: `place:${d.type}`, when: x => buildingEnabled(x, d.type),

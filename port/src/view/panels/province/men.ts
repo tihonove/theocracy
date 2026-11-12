@@ -29,6 +29,7 @@ export const SUM_LINES = [
   { key: 'BLDTEXT_gST', tx: 10, ty: 0xc9, x: 6, y: 0xd6, rgb: [0x78, 0xdc, 0x2d] }, // число: то же (10, 0xc9), (6, 0xd6)
   { key: 'BLDTEXT_gXP', tx: 10, ty: 0xe4, x: 6, y: 0xf1, rgb: [0xe7, 0xe7, 0xdb] }, // число: то же (10, 0xe4), (6, 0xf1)
 ] as const;
+const TEXTBOX_IN = 1; // число: cTextBox::vslot1 — текст на 1 пикс. правее левого края (как у cVODate этапа 6: … + 1) ✅ кадры men
 const SUM_LEN = 144, SUM_IN = 3; // число: FUN_080d4d90 — round(доля · 144); Paint — строки с (x + 3, y + 3…5)
 const XP_MAX = 1000; // число: предел опыта Man.xp 0..1000 (stages/4-balance/out/structs.md) — знаменатель XP ❓
 const HP = 0, ST = 1; // число: Man.cur / Man.max — индексы HP, ST
@@ -78,7 +79,7 @@ export function menPanel(params: SumLineParams): Panel {
       const fr = groupFractions(men);
       const out: Element[] = [];
       SUM_LINES.forEach((s, i) => {
-        out.push({ kind: 'text', x: GROUP_AT.x + s.tx, y: GROUP_AT.y + s.ty, font: FONT, text: x => x.res.str(s.key) });
+        out.push({ kind: 'text', x: GROUP_AT.x + s.tx + TEXTBOX_IN, y: GROUP_AT.y + s.ty, font: FONT, text: x => x.res.str(s.key) });
         out.push({ kind: 'custom', files: () => [SUM_FRAME], paint: (f, x, at) => paintSumLine(f, x, at.x + GROUP_AT.x + s.x, at.y + GROUP_AT.y + s.y, fr[i], s.rgb, params.LIGHT_INTENSITY, params.SHADOW_INTENSITY) });
       });
       return out;
