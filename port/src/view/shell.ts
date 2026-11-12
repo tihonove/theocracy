@@ -9,6 +9,7 @@ import { LOCALE_SDB, type Resources } from './resources.ts';
 import { putText } from './text.ts';
 import { paintRealm, paintRealmPointer, realmButtonRects, realmResources, type RealmView } from './realm/realm.ts';
 import { paintSaveLoad, saveLoadLayout, saveLoadResources, type SaveLoadLayout, type SaveLoadView } from './saveload/saveload.ts';
+import { paintProvinceScreen, type ProvinceScreen } from './province/screen.ts';
 
 export const POINTER_ARROW = 'data/pointer/arrow.spn';
 export const STUB_FONT = 'data/fonts/play.mft';
@@ -31,6 +32,8 @@ export interface ShellView {
   realm?: RealmView | null;
   /** Экраны сохранения и загрузки. */
   saveLoad?: SaveLoadView | null;
+  /** Экран провинции (кусок В): что рисовать и MANA_GRADIENT для кувшинов маны. Нет — заглушка экрана игры. */
+  province?: { screen: ProvinceScreen; manaGradient: number } | null;
 }
 
 /** Все ресурсы оболочки (для предзагрузки). Строки нужны раньше — путь текста заставки берётся из .sdb. */
@@ -94,11 +97,14 @@ export function renderShell(f: Frame, res: Resources, lay: ShellLayouts, ui: She
   switch (ui.screen) {
     case 'menu': paintMenu(f, res, lay.menu, ui.pressed); break;
     case 'intro': paintIntro(f, res, lay.intro, ui.scroll, ui.pressed); break;
-    case 'game': paintGameStub(f, res, ui.game ?? { province: null, date: '' }); break;
+    case 'game':
+      if (ui.province) paintProvinceScreen(f, res, ui.province.screen, { MANA_GRADIENT: ui.province.manaGradient });
+      else paintGameStub(f, res, ui.game ?? { province: null, date: '' });
+      break;
     case 'realm': if (ui.realm) paintRealm(f, res, ui.realm); else fill(f, 0); break;
     case 'load': case 'save': if (ui.saveLoad) paintSaveLoad(f, res, lay.saveLoad, ui.saveLoad); else fill(f, 0); break;
   }
   // курсор: в Realm и на экранах сохранения — move.spn (cSprClick DAT_086456a0 ✅ кадры), в меню/заставке — стрелка
-  if (ui.screen === 'realm' || ui.screen === 'load' || ui.screen === 'save') paintRealmPointer(f, res, ui.pointer.x, ui.pointer.y, ui.cursor.frame);
+  if (ui.screen === 'realm' || ui.screen === 'load' || ui.screen === 'save' || (ui.screen === 'game' && ui.province)) paintRealmPointer(f, res, ui.pointer.x, ui.pointer.y, ui.cursor.frame);
   else paintPointer(f, res, ui.pointer.x, ui.pointer.y, ui.cursor.frame);
 }

@@ -39,6 +39,20 @@ export interface ShellState {
   saveSlot: number | null;
   saveName: string | null;
   slotsFrom: 'menu' | 'realm';
+  /** Экран провинции (кусок В): камера, вид, боковая панель, выделение. Ставит сессия при входе (из сохранения провинции:
+   *  viewX/viewY, enterView, panelToggle — как оригинал, «Coord1» ✅); ввод (кусок Г) меняет камеру и выделение. */
+  prov: ProvCam | null;
+}
+
+/** Камера провинции в оболочке. Выделение оригинал хранит в объектах игры (cMan+0xf8 бит 7, у отряда — его +0xf8;
+ *  постройка — поле выделенной постройки провинции); порт держит его здесь (индексы Man.index / Building.index). */
+export interface ProvCam {
+  view: { x: number; y: number };
+  /** 0 ближний, 1 дальний, 2 карта провинции (cProvince+0x40b30). */
+  viewId: 0 | 1 | 2; // число: виды 0/1/2 (cProvince+0x40b30)
+  panel: boolean;
+  selectedMen: number[];
+  selectedBuilding: number | null;
 }
 
 export type Action =
@@ -58,6 +72,7 @@ export function createShell(cursorFrames: number): ShellState {
     screen: 'menu', pointer: { x: 0, y: 0 }, mouseDown: false, cursor: cursorInit(false, cursorFrames),
     buttons: buttonsIdle(), scroll: scrollStart(), province: null,
     slots: new Array<string | null>(SAVE_SLOTS).fill(null), saveSlot: null, saveName: null, slotsFrom: 'menu',
+    prov: null,
   };
 }
 
@@ -116,7 +131,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
   }
   if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE) {
-    st = goto(st, 'realm', cursorFrames); st.province = null; actions.push({ type: 'leaveProvince' });
+    st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' });
     return { state: st, actions };
   }
   for (const id of r.fired) {
@@ -170,12 +185,13 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
 }
 
 /** Что рисует вид. */
-export function shellView(s: ShellState, date: string, realm: RealmView | null = null): ShellView {
+export function shellView(s: ShellState, date: string, realm: RealmView | null = null, province: ShellView['province'] = null): ShellView {
   const pressed = pressedOf(s.buttons);
   return {
     screen: s.screen, pointer: s.pointer, cursor: s.cursor, pressed, scroll: s.scroll,
     game: s.screen === 'game' ? { province: s.province, date } : null,
     realm: s.screen === 'realm' && realm ? { ...realm, pressed } : null,
     saveLoad: s.screen === 'load' || s.screen === 'save' ? { mode: s.screen, slots: s.slots, pressed, name: s.saveName } : null,
+    province: s.screen === 'game' ? province : null,
   };
 }

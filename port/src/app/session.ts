@@ -12,7 +12,8 @@ import {
   scrollPeriodUs, shellLayouts, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, shellFrame, shellInput, shellView, type Action, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, shellFrame, shellInput, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -103,7 +104,15 @@ export class AppSession {
         });
         break;
       case 'enterProvince':
-        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'enterProvince', province: a.province }); });
+        this.pending = this.pending.then(async () => {
+          if (!this.game) return;
+          this.game.runner.send({ type: 'enterProvince', province: a.province });
+          // экран провинции: файлы карты, построек, людей; камера, вид и панель — из сохранения провинции (кусок В)
+          const sc = screenFromState(this.game.state, a.province);
+          await this.res.load(screenFiles(sc.province));
+          const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null };
+          if (this.shell.screen === 'game' && this.shell.province === a.province) this.shell = { ...this.shell, prov };
+        });
         break;
       case 'quitGame':
         this.pending = this.pending.then(() => { this.game = null; });
@@ -145,10 +154,20 @@ export class AppSession {
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm')) this.game.runner.stepBy(dtUs);
   }
 
+  /** Экран провинции для вида (null — провинция не открыта или её файлы ещё грузятся). */
+  provinceScreen(): ProvinceScreen | null {
+    const c = this.shell.prov, i = this.shell.province;
+    if (!this.game || !c || i === null) return null;
+    const sc = screenFromState(this.game.state, i);
+    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId }, people: { ...sc.people, selected: new Set(c.selectedMen) } };
+  }
+
   /** Нарисовать текущий кадр в this.frame. */
   render(): Frame {
     const date = this.game ? formatDay(this.game.state.save.game.realm.day) : '';
-    renderShell(this.frame, this.res, this.lay, shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null));
+    const ps = this.shell.screen === 'game' ? this.provinceScreen() : null;
+    renderShell(this.frame, this.res, this.lay, shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
+      ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT } : null));
     return this.frame;
   }
 }
