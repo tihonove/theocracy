@@ -7,6 +7,8 @@ const PROV_25 = 0x19; // число: провинция 25 (Halls of Freedom)
 const TRIBE = 0; // число: племя игрока Prophecy
 /** Отношения (Tribe.relation, cTribe::RelationName 0x815a600): 0 неизвестно, 1 война, 2 границы закрыты, 3 нейтралитет, 4 договор, 5 союз. */
 const WAR = 1, HOSTILE = 2, NEUTRAL = 3, FRIENDLY = 4, ALLIED = 5; // число: значения relation
+const UNIT_DX = 30; // число: сдвиг отряда от города (своё, чтобы не перекрывать город)
+const UNKA4 = 0x1c; // число: RealmUnit.unkA4 — 0x1c байт (types.ts)
 const SLOTS = 17; // число: слотов скоростей .gamesettings (core/save/gamesettings.ts)
 const DIP_IDS = [1, 2, 3, 4, 5]; // число: державы списка Diplomacy (TribeName_1…5)
 
@@ -48,6 +50,22 @@ export const REALM_PANEL_STATES: readonly BuiltState[] = [
     title: 'Realm: ни одной известной державы',
     description: 'Tribe.relation игрока ко всем державам 1…5 = 0 (Tribe_IsKnown 📖): в Diplomacy текст diplomacy_no_tribes «You have no contact with other tribes».',
     build(s) { for (const id of DIP_IDS) relate(s, TRIBE, id, 0); return s; },
+  },
+  {
+    id: 'realm-caravan',
+    title: 'Realm: свой отряд (караван) у Halls of Freedom',
+    description: 'В realm.realmUnits добавлен отряд игрока (cRealmUnit 📖; поля — как у отряда сохранения эталона oracle/s3-built ✅, ' +
+      'племя fields[4] = 0, точка fields[10..11] — у города провинции 25, домашняя провинция province = 25 + 1 ❓, людей нет): ' +
+      'два левых клика по нему — Transportation Panel (режим Tharm0 — без лам).',
+    build(s) {
+      const r = s.save.game.realm, p = r.provinces.items[PROV_25], c = r.crosses.items[p.town]?.fields ?? [0, 0];
+      const fields = [1, 0, 0, 0, TRIBE, 1, 4, 0, 78, 0, c[0] + UNIT_DX, c[1], 1, 0]; // число: поля отряда oracle/s3-built (UNIT_FIELDS ❓), сдвиг от города
+      r.realmUnits.items.push({
+        cmds: { step: 3, items: [] }, currentCmd: 0, unkA4: new Array<number>(UNKA4).fill(0), unkC4: 0, province: PROV_25 + 1, // число: шаг коллекции как у эталона; +1 — номер провинции в .tsg
+        men: { groups: [], singles: [] }, id: 0, fields, unk28: [0, 0, 0, 0, 0, 0], unk2e: [0, 0, 0, 0, 0, 0], tail: [0, 0, 0, 0, 0],
+      });
+      return s;
+    },
   },
   {
     id: 'realm-settings',
