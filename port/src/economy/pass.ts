@@ -56,3 +56,9 @@ export function provincesPass(st: GameState, ctx: SimContext): void {
     if (p.owner === st.save.game.playerTribe && hasGovernor(p)) governorRun(st, i, ctx);
   }
 }
+
+/** После загрузки (шов EconomyModule.loaded): вместимость зданий из selap, как конструктор-из-потока оригинала (✅ B2) —
+ *  Province Info «Storage capacity» верна сразу, а не после первых суток. */
+export function afterLoad(st: GameState, params: SimContext['params']): void {
+  for (const p of st.save.game.realm.provinces.items) refreshCapacity(p, params);
+}

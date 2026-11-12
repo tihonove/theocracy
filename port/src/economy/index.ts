@@ -4,14 +4,14 @@
 // Документы: stages/4-balance/out/balance/{production,food,population,education,construction,repair,governor*,start}.md.
 
 import type { EconomyModule } from '../core/index.ts';
-import { provincesPass } from './pass.ts';
+import { afterLoad, provincesPass } from './pass.ts';
 import { economyCommand } from './commands.ts';
 import { enterProvinceEconomy, provinceFrame } from './frame.ts';
 import './events.ts';
 
 /** Экономика оригинала. */
 export function originalEconomy(): EconomyModule {
-  return { impl: 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceFrame };
+  return { impl: 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceFrame, loaded: afterLoad };
 }
 
 export * from './formulas.ts';
