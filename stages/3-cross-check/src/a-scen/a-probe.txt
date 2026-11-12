@@ -1,0 +1,45 @@
+# E2 зонд состояния (в Realm, время стоит): дата обработчика миссий, силы ИИ, кадр Realm; повторное сохранение в слот 1; вход в свою провинцию, кадр.
+move 760 300
+sleep 1.5
+shot probe-realm
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "Hide console" 5
+sleep 0.5
+move 421 352
+sleep 0.5
+console
+wait_log "Console: Show console for editing" 5
+type aiprov
+key Return
+wait_log "Key\[ENTER\] str\[aiprov\]" 5
+sleep 0.7
+keydown Alt_L
+key c
+keyup Alt_L
+wait_log "Hide console" 5
+sleep 0.5
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 156
+sleep 1
+shot probe-slot
+click 364 330
+sleep 1
+shot probe-after-ok
+wait_log "^Saving OK" 30
+sleep 1
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+move 400 560
+sleep 1
+shot probe-prov

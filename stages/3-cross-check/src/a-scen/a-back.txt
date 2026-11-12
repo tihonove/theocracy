@@ -1,0 +1,5 @@
+# A3/E1: на заставке Prophecy (после menu, prophecy) — кнопка Back → обратно в главное меню (flow.md п. 1.6).
+click 382 537
+wait_log "^Inint menu buttons done" 15
+sleep 1
+shot back-menu
