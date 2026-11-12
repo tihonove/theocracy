@@ -228,6 +228,110 @@ SETS['hotkeys-s2-days'] = realm_hotkeys('s2-days')
 SETS['settings-s3-built'] = settings_change('s3-built')
 
 
+# ---------------------------------------------------------------- окна провинции, рамка, курсоры
+# Вход в провинцию: новая партия — Ok заставки (464,537); из сохранения — Load → Realm → правый клик по своей (421,352).
+PROV_PARK = (700, 590)
+PROV_EXIT_BTN = (253, 13)     # data/realm/5.raw (0xf2, 3) верхней полосы провинции — выход в Realm
+FAR = (186, 13)
+SCOUT = (115, 182)           # разведчик новой партии (этап 6: SELECT_MAN)
+ALTC = ['sleep 0.2', 'keydown Alt_L', 'sleep 0.2', 'key c', 'sleep 0.2', 'keyup Alt_L', 'wait_log "Hide console" 5', 'sleep 1']  # «Hide console.» бывает не с начала строки
+
+
+def enter_province(state):
+    if state == 'new':
+        return dict(scenarios=['menu', 'prophecy'], saves=None, state='новая партия (init.dat → старт Prophecy; ≈ oracle/s0-start@X до сохранения)',
+                    lines=['click 464 537', 'wait_log "Shell Changed to Province Shell" 30', 'sleep 2'])
+    d = load_slot1(state)
+    return dict(scenarios=['menu'], saves=d, state=f'oracle/{state}@X (вход в свою провинцию)',
+                lines=[*LOAD, f'rclick {OWN[0]} {OWN[1]}', 'wait_log "Shell Changed to Province Shell" 30', 'sleep 2'])
+
+
+def console_men(spec):
+    """Консоль разработчика (обход этапа 0): man <каста> <племя> <число> — чужие люди в провинции (hostilesPresent)."""
+    return ['console', 'wait_log "Console: Show console for editing" 5', 'sleep 0.3',
+            f'type {spec}', 'sleep 0.2', 'key Return', 'wait_log "men? created|No man created" 5', *ALTC]
+
+
+def provexit(state, men='man spearman 1 10'):
+    def f():
+        e = enter_province(state)
+        P = park(PROV_PARK)
+        e['lines'] = [
+            *e['lines'], P, *settle('province', 1.0),
+            # чужие копейщики племени 1 (рабы племени 1 сразу сдаются — «Enemy surrenders», врагов не остаётся)
+            *console_men(men), P, *settle('province-hostiles', 1.0),
+            'key Escape', 'sleep 0.5', P, *settle('provexit-escape', 1.0),
+            f'move 400 300', *settle('provexit-hover', 0.8),
+            # кнопки окна (кадр provexit-escape): Escape (365,331), Emulate (432,331), Cancel (499,331)
+            'click 499 331', 'sleep 0.5', P, *settle('provexit-cancelled', 1.0),
+            'key Escape', 'sleep 0.5', 'click 365 331', 'sleep 0.5', P, *settle('provexit-confirm-escape', 1.0),
+        ]
+        return e
+    f.__doc__ = f'Провинция ({state}): консолью «{men}» — чужие люди; Escape → окно cVOProvExit.'
+    return f
+
+
+def provexit_btn(state, men='man spearman 1 10'):
+    def f():
+        e = enter_province(state)
+        P = park(PROV_PARK)
+        e['lines'] = [
+            *e['lines'], *console_men(men), P,
+            f'click {PROV_EXIT_BTN[0]} {PROV_EXIT_BTN[1]}', 'sleep 0.5', P, *settle('provexit-button', 1.0),
+            'click 432 331', 'sleep 0.5', P, *settle('provexit-confirm-emulate', 1.0),
+        ]
+        return e
+    f.__doc__ = f'Провинция ({state}): чужие люди, кнопка выхода 5.raw → окно cVOProvExit.'
+    return f
+
+
+def drag_cursors(state):
+    """Рамка выделения во время протяжки (ближний и дальний вид) и курсоры: над своим, над постройкой, над землёй,
+    с выделенными (приказ), у краёв экрана (прокрутка)."""
+    def f():
+        e = enter_province(state)
+        P = park(PROV_PARK)
+        e['lines'] = [
+            *e['lines'], P, *settle('province', 1.0),
+            f'move {SCOUT[0]} {SCOUT[1]}', *settle('cur-own-man', 0.8),
+            'move 470 200', *settle('cur-building', 0.8),
+            'move 330 470', *settle('cur-ground', 0.8),
+            # рамка: нажать, тянуть с паузами (Д-40), кадры во время протяжки
+            'move 300 380', 'sleep 0.3', 'down', 'sleep 0.2', 'move 330 410', 'sleep 0.2', 'move 380 450', *settle('drag-a', 0.6),
+            'move 450 520', *settle('drag-b', 0.6),
+            'move 310 390', *settle('drag-small', 0.6),          # меньше 10×10 — щелчок, рамки нет?
+            'move 200 300', *settle('drag-back', 0.6),           # протяжка влево-вверх
+            'up', 'sleep 0.5', P, *settle('drag-released', 0.8),
+            # выделенный разведчик → курсор над землёй/своей постройкой
+            f'click {SCOUT[0]} {SCOUT[1]}', 'sleep 0.5', 'move 330 470', *settle('cur-selected-ground', 0.8),
+            'move 470 200', *settle('cur-selected-building', 0.8),
+            # края экрана (прокрутка)
+            'move 0 300', *settle('edge-left', 0.5), 'move 799 300', *settle('edge-right', 0.5),
+            'move 400 0', *settle('edge-top', 0.5), 'move 400 599', *settle('edge-bottom', 0.5),
+            'move 0 0', *settle('edge-corner', 0.5),
+            P, f'click {FAR[0]} {FAR[1]}', P, *settle('far', 1.2),
+            'move 200 200', 'sleep 0.3', 'down', 'sleep 0.2', 'move 240 230', 'sleep 0.2', 'move 300 280', *settle('far-drag', 0.6),
+            'up', 'sleep 0.5', P, *settle('far-released', 0.8),
+        ]
+        return e
+    f.__doc__ = f'Провинция ({state}): рамка выделения при протяжке (ближний, дальний), курсоры над своим/постройкой/землёй/краем.'
+    return f
+
+
+def menu_exit():
+    return dict(scenarios=['menu'], state='главное меню', lines=[
+        'move 40 560', 'sleep 0.3', 'click 40 560', 'sleep 0.5', 'move 760 560', *settle('menu-exit', 1.0)])
+
+
+menu_exit.__doc__ = 'Главное меню: Exit → cConfirmVO («Are you sure you want to quit?»); не отвечаем.'
+
+SETS['provexit-new'] = provexit('new')
+SETS['provexit-s3-built'] = provexit('s3-built')
+SETS['provexit-btn-new'] = provexit_btn('new')
+SETS['drag-new'] = drag_cursors('new')
+SETS['drag-s3-built'] = drag_cursors('s3-built')
+SETS['menu-exit'] = menu_exit
+
 # ---------------------------------------------------------------- прогон
 def oracle_run(rid, lines, scenarios=(), saves=None, tries=3, timeout=600):
     for t in range(tries):
