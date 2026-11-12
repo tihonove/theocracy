@@ -262,7 +262,7 @@ cMan	0x1a2		byte	stateFlags	код 📖 FUN_080937f0 (бит 0 — жив), Proc
 cMan	0x1a4		short	findRouteCounter	строка консоли «FindRouteCounter : %d   JoinRetryCounter : %d»	
 cMan	0x1a6		short	unk_1a6	код 📖 0x809ec90 (счётчик), 0x80a9960 (=0)	
 cMan	0x1a8		short	cooldown	код 📖 Process 0x80a0c60 (−1 за кадр), BloodThirst (≠0 — ждёт); combat.md «перезарядка»	перезарядка атаки
-cMan	0x1ac		cSpell*	currentSpell	код 📖 cMan::vslot13 0x809d910 (= vslot 0x7c; +0x350 вид, +0x39c цена маны по 5 сферам)	заклинание, которое готовит жрец | имя согласовано с областью (было spell)
+cMan	0x1ac		cSpell*	currentSpell	код 📖 cMan::vslot13 0x809d910 (= vslot 0x7c; +0x350 вид, +0x39c..+0x3ac cost[5] — сумма = manaCost, сравнивается с маной сферы жреца)	заклинание, которое готовит жрец | имя согласовано с областью (было spell)
 cMan	0x1b0		cSpell*	effectSpell	код 📖 cSpell_Moon2 (ставит себя), cSpell_Moon4; рисование 0x8099c00 (vslot 0x40)	заклинание, действующее на человека (рисуется на нём)
 cMan	0x1b4		char	spellNo	код 📖 0x80a9060 (сеттер), 0x80a9e60 (−1 — нет)	номер выбранного заклинания
 cMan	0x1b8		int	sphere	поле сейва 0x8094730; поле касты +0x24; 0x809d910 (мана племени этой сферы, FUN_0815a080)	сфера магии жреца 0..4, 5 — нет
@@ -394,10 +394,10 @@ cSpell	0x365		int	targetY	код 📖 0x8156080, 0x825c9d0
 cSpell	0x369		int	dirX	код 📖 0x8157530 (нормируется на длину, target = start + dir)	вектор направления
 cSpell	0x36d		int	dirY	код 📖 0x8157530	
 cSpell	0x398		int	unk_398	код 📖 0x8156080 (=2), 0x8159900 (геттер)	
-cSpell	0x39c		int	unk_39c	код 📖 0x8157320 (=0), 0x81599a0 (сумма 5 int с +0x39c, в т.ч. manaCost)	
-cSpell	0x3a4		int	unk_3a4	код 📖 0x8157320 (=0); 0x81599a0	
-cSpell	0x3a8		int	unk_3a8	код 📖 0x8157320 (=0); 0x81599a0	
-cSpell	0x3ac		int	unk_3ac	код 📖 0x8157320 (=0); 0x81599a0	
+cSpell	0x39c		int	costPad0	код 📖 0x8157320 (=0); других записей в машинном коде нет (objdump: только movl $0 в 0x81573cf..f7)	слот цены (cost[5] = +0x39c..+0x3ac, manaCost = cost[1]); всегда 0 — суммируется вместе с manaCost (cSpell::TotalCost 0x81599a0, cMan 0x809db3d и др.), на игру не влияет
+cSpell	0x3a4		int	costPad2	код 📖 0x8157320 (=0); других записей в машинном коде нет (objdump: только movl $0 в 0x81573cf..f7)	слот цены (cost[5] = +0x39c..+0x3ac, manaCost = cost[1]); всегда 0 — суммируется вместе с manaCost (cSpell::TotalCost 0x81599a0, cMan 0x809db3d и др.), на игру не влияет
+cSpell	0x3a8		int	costPad3	код 📖 0x8157320 (=0); других записей в машинном коде нет (objdump: только movl $0 в 0x81573cf..f7)	слот цены (cost[5] = +0x39c..+0x3ac, manaCost = cost[1]); всегда 0 — суммируется вместе с manaCost (cSpell::TotalCost 0x81599a0, cMan 0x809db3d и др.), на игру не влияет
+cSpell	0x3ac		int	costPad4	код 📖 0x8157320 (=0); других записей в машинном коде нет (objdump: только movl $0 в 0x81573cf..f7)	слот цены (cost[5] = +0x39c..+0x3ac, manaCost = cost[1]); всегда 0 — суммируется вместе с manaCost (cSpell::TotalCost 0x81599a0, cMan 0x809db3d и др.), на игру не влияет
 cSpell	0x3b0		byte	cancelled	строка «Cancelled:%d» 0x8157480	заклинание отменено
 cSpell	0x3b1		int	posX	строка «Position.X:%d» 0x8157480	текущее положение, пиксели мира
 cSpell	0x3b5		int	posY	строка «Position.Y:%d» 0x8157480	

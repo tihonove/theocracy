@@ -1,11 +1,11 @@
 # Обучение
 
-Пометки: ✅ эталон / 📖 по коду / ❓ догадка. Код — `cSchoolBuilding.c` (`School_EducationEmulation` = `cSchoolBuilding::vslot13`
+Пометки: ✅ эталон / 📖 по коду / ❓ догадка. Код — `cSchoolBuilding.c` (`School_EducationEmulation` = `School_EducationEmulation`
 0x81b8c60, строка «cSchoolBuilding::EducationEmulation()»), `cAnimalBuilding.c`, инициализаторы школ `cBld_School*.c` и т. п.
 
 ## Как учат
 - У школы таблица `learnTime[каста]` (+0x178, 42×int, секунды) — заполняет `<Школа>_InitCommon`: `*_LEARN_IN_DAYS_* · 86400` 📖.
-  Выбранная каста — +0x224 (`School_SetEducatedType` = `cSchoolBuilding::vslot53` 0x81b9230); сколько ещё выучить — +0x228,
+  Выбранная каста — +0x224 (`School_SetEducatedType` = `School_SetEducatedType` 0x81b9230); сколько ещё выучить — +0x228,
   «учить без конца» — +0x22c 📖.
 - Таймер +0x220 идёт, только пока зданию **назначен хотя бы один раб**; иначе сбрасывается на полный срок 📖.
   Когда таймер дошёл до 0 — один раб (из назначенных; если внутри нет — провинция ищет свободного раба) **превращается**
@@ -48,7 +48,7 @@
   если в логове назначен хозяин (хозяин ягуаров / погонщик) и в провинции есть еда животного (мясо / кукуруза);
   без хозяина таймер сбрасывается 📖 (`AnimalBuilding_Emulate` = `cAnimalBuilding::vslot13`).
 - Новое животное идёт к хозяину, у которого меньше `MOJAGUAR_INFERIORS=5` ягуаров / `LAMADRIVER_INFERIORS=10` лам
-  (`AnimalBuilding_AssignToMaster` = `cAnimalBuilding::vslot15` 0x81b9470) 📖.
+  (`AnimalBuilding_AssignToMaster` = `AnimalBuilding_AssignToMaster` 0x81b9470) 📖.
 
 ## Что проверить в эталоне
 1. Малая школа, 3 раба, учить лесоруба: первый выходит через **140** суток, второй — ещё через 140 (не быстрее при 3 рабах).

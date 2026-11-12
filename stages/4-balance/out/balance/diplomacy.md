@@ -9,8 +9,8 @@
 - Шкала `relation`: 0 Unknown, 1 War, 2 Hostile (закрытые границы), 3 Neutral, 4 Friendly (торговый договор), 5 Allied
   (`cTribe::RelationName` 0x815a600) 📖. В панели подписи Wary/Neutral/Allied и **4 кнопки**: Offer Alliance, Declare War,
   Request Peace, Break Alliance (`english.sdb`: `dip_action_*`) 📖; эталон: Axocopan — Neutral ✅.
-- Начальные отношения (`cTribe::Setup` 0x8159fc0): к испанцам — 1 (война), между ≥6 — 3, остальные — 0 (незнакомы) 📖. Знакомство —
-  `cTribe::Init` 0x815a6e0 → 3 (нейтралитет) 📖.
+- Начальные отношения (`Tribe_Setup` 0x8159fc0): к испанцам — 1 (война), между ≥6 — 3, остальные — 0 (незнакомы) 📖. Знакомство —
+  `Tribe_Init` 0x815a6e0 → 3 (нейтралитет) 📖.
 - Предикаты: `IsAtWar` (=1) 0x815a550, `IsHostileOrWar` (1…2) 0x815a510, `BordersClosed` (=2) 0x815a4a0, `IsNeutral` (3…5) 0x815a360,
   `IsFriendly` (4…5) 0x815a260, `HasTradeTreaty` (=4) 0x815a2e0, `IsAllied` (=5) 0x815a1e0 📖.
 
@@ -20,8 +20,8 @@
 
 | Действие | Новое отношение | ИИ соглашается, если | Функция |
 |---|---|---|---|
-| Request Peace | 3 | `J ≥ P·цена_мира` | `cTribe::RequestPeace` 0x815ad30 → `cEmpireAI::AcceptPeace` 0x8052a80 |
-| Offer Alliance | 5 | `J ≥ P·цена_союза` | `cTribe::OfferAlliance` 0x815a800 → `cEmpireAI::AcceptAlliance` 0x8052a20 |
+| Request Peace | 3 | `J ≥ P·цена_мира` | `Tribe_RequestPeace` 0x815ad30 → `cEmpireAI::AcceptPeace` 0x8052a80 |
+| Offer Alliance | 5 | `J ≥ P·цена_союза` | `Tribe_OfferAlliance` 0x815a800 → `cEmpireAI::AcceptAlliance` 0x8052a20 |
 | Offer Trade Treaty | 4 | **никогда** (решает только игрок-получатель; у Axocopan — сразу отказ) | 0x815a9c0 |
 | Open Borders | 3 | **никогда** | 0x815ab80 |
 | Request Aid | — | **никогда** | 0x815ae30 |
@@ -41,7 +41,7 @@
 Исключение: Yaxuna (2) всегда соглашается с Huatepec (3) бесплатно 📖. Проверки, хватает ли у игрока драгоценностей, в
 `cTribe` нет — её делает окно `cDipJewelBox` ❓ (не читал).
 
-## 3. Что делает ИИ сам (`cEmpireAI::CalculateDiplomacy` 0x8052ae0, раз в 5 суток)
+## 3. Что делает ИИ сам (`EmpireAI_CalculateDiplomacy` 0x8052ae0, раз в 5 суток)
 - «Соседи» — племена, чьи провинции примыкают к своим (кроме миссионных; `cEmpireAI::FindNeighbourTribes` 0x8052da0) 📖.
 - Объявить войну соседу можно, только если знакомы, ещё не в войне и с прошлой смены отношения прошло **> 4 лет**
   (`сегодня − modification > 4·365` суток) 📖.

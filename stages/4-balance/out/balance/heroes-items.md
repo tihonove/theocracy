@@ -6,7 +6,7 @@
 
 ## Коротко
 - Герой = один из трёх классов (`cMan_Swordsman_Hero` 33, `cMan_Spearman_Hero` 34, `cMan_Archer_Hero` 35) + номер героя
-  1…19 (`cHero+0x27c`). Номер задаёт **прибавки** `HERO<N>_MOD_HP/ST/ATT/DEF` (в вектор `bonus`, к максимуму), иммунитет к
+  1…19 (`cHero+0x27c`). Номер задаёт **прибавки** `HERO<N>_MOD_HP/ST/ATT/DEF` (в `bonusHp/St/Att/Def`, к максимуму), иммунитет к
   одной сфере и особое свойство (`cHero::SetHeroId` 0x80b23d0) 📖.
 - Предмет — до 2 на человека. 5 «крючков» предмета 📖: `Equip`/`Unequip` (прибавки к характеристикам), `Tick` (каждый кадр
   в `cMan::Process`), `ModifyDamageDealt(цель, вид, d)` (свой удар), `ModifyDamageTaken(атакующий, вид, d)` (по владельцу);
@@ -47,7 +47,7 @@
 
 ## 2. Магические предметы (`cMagicItem`, id 1…50)
 Классы: `Equip` = vslot1, `Unequip` = vslot2, `Tick` = vslot3, `ModifyDamageDealt` = vslot4, `ModifyDamageTaken` = vslot5 📖.
-Прибавки идут в `bonus` (`Man_AddBonusHP/ATT/DEF`) или в обзор (`Man_AddVisionBonus`). Длительности — кадры.
+Прибавки идут в `bonusHp/St/Att/Def` (`Man_AddBonusHP/ATT/DEF`) или в обзор (`Man_AddVisionBonus`). Длительности — кадры.
 
 | id | код | имя (sdb) | класс | параметры (`selap`) | эффект (📖, если не сказано иное) |
 |---|---|---|---|---|---|

@@ -47,10 +47,9 @@ addr	name	this	ret	vars	source	comment
 080ae850	cFormationLeader::cFormationLeader	cFormationLeader			ключи *_MUL_IN_FORMATION	Конструктор командира: проценты для подчинённых ST 150, ATT 125, DEF 135.
 080c5770	cVOManInfo::cVOManInfo	cVOManInfo			ключи CRITICAL_*_PERCENT	Панель характеристик человека; порог «критично» 25 % для HP/ST/ATT/DEF ❓ (цвет).
 0823f5c0	cMan_Jaguar::FollowMaster	cMan_Jaguar			код 📖 (JAGUARMAXDISTANCE)	Ягуар держится в JAGUARMAXDISTANCE от хозяина (+0x20c); без хозяина или в другой провинции дичает (племя 8).
-08240cf0	cMan_Lama::GetLoad	cMan_Lama			ключ LAMA_LOAD ❓ имя	Грузоподъёмность ламы LAMA_LOAD.
-08240d00	cMan_Lama::GetLoad2	cMan_Lama			ключ LAMA_LOAD ❓ имя	То же (второй слот, LAMA_LOAD).
-081b9470	cAnimalBuilding::CanAddAnimal	cAnimalBuilding			ключи *_INFERIORS ❓ имя	Логово: можно ли приписать животное хозяину (предел LAMADRIVER/MOJAGUAR_INFERIORS).
-081c4930	AnimalBuilding_AssignAnimals	-			ключи *_INFERIORS ❓ имя	Раздаёт животных хозяевам до предела LAMADRIVER/MOJAGUAR_INFERIORS.
+08240cf0	cMan_Lama::Capacity	cMan_Lama			ключ LAMA_LOAD; код 📖	Грузоподъёмность ламы = LAMA_LOAD.
+08240d00	cMan_Lama::FreeCapacity	cMan_Lama			ключ LAMA_LOAD; код 📖	Свободное место у ламы = LAMA_LOAD − Σ груза (+0xb4[7]).
+081b9470	AnimalBuilding_AssignToMaster	cAnimalBuilding			ключи *_INFERIORS; код 📖	Логово: новорождённое животное отдаётся хозяину, у которого меньше LAMADRIVER_INFERIORS лам / MOJAGUAR_INFERIORS ягуаров.
 082575a0	cArrow::cArrow	cArrow			ключ ARROW_SPEED	Стрела, скорость ARROW_SPEED.
 082575e0	cArrow::cArrow2	cArrow			ключ ARROW_SPEED	Стрела (второй конструктор), скорость ARROW_SPEED.
 08257a60	cHeroArrow::cHeroArrow	cHeroArrow			ключ ARROW_SPEED	Стрела героя, ARROW_SPEED.
@@ -145,7 +144,7 @@ addr	name	this	ret	vars	source	comment
 080b2970	cHero::Regenerate	cHero			ключи HERO*_REG_*, HERO1_TEAMREG_*	Регенерация героя по кадрам: №5, №7 +HP, №15 +ST, №1 лечит подчинённых (HERO1_TEAMREG_HP раз в HERO1_TEAMREG_FRAME).
 080b2ad0	cHero::GetTerrainSpeed	cHero			ключ HERO17_SPEEDPERCENT_IN_FOREST	Скорость героя в лесу: у Skalaki (№17) 250 % вместо обычной.
 08255900	cMan_Archer_Hero::GetRange	cMan_Archer_Hero			ключ HERO12_RANGE_MOD	Дальность выстрела героя-лучника; у Turmoth (№12) +HERO12_RANGE_MOD.
-08159fc0	Tribe_Init	cTribe			ключ START_MANA; Fatal-строки cTribe рядом (0x815a1b0)	Инициализация племени: номер, mana[0..4] := START_MANA, отношения к 11 племенам по умолчанию.
+08159fc0	Tribe_Setup	cTribe			ключ START_MANA; Fatal-строки cTribe рядом (0x815a1b0)	Инициализация племени: номер, mana[0..4] := START_MANA, отношения к 11 племенам по умолчанию.
 0815a080	Tribe_GetMana	cTribe			код 📖 (+0x34[s])	Мана сферы s у племени.
 0815a0a0	Tribe_ManaJugFill	cTribe			ключ MANA_GRADIENT	Заполнение кувшина маны: round((1 − G/(G+mana))·высота), G = MANA_GRADIENT.
 0815a100	Tribe_AddMana	cTribe			ключ MAX_MANA	Прибавить ману сферы с потолком MAX_MANA.

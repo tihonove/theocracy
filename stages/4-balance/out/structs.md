@@ -168,7 +168,7 @@ Spearman, Lovas, Musketas, Agyus, Governor, Trader, Spy, Vampire, BigVampire, Dr
 | +0x359 / +0x35d | int | startX / startY | точка вылета | 0x8156080 | 📖 |
 | +0x361 / +0x365 | int | targetX / targetY | точка цели | 0x8156080, Sun1 vslot8 | 📖 |
 | +0x369 / +0x36d | int | dirX / dirY | направление (нормируется на дальность) | 0x8157530 | 📖 |
-| +0x3a0 | int | manaCost | `<Spell>_MannaCost` | (область combat) | 📖 |
+| +0x39c..+0x3ac | int[5] | costPad0, **manaCost** (+0x3a0), costPad2..4 | «цена по 5 сферам» по раскладке, но пишется только `manaCost` = `<Spell>_MannaCost`; остальные 4 слота обнуляются в 0x8157320 и больше нигде не пишутся (objdump). Проверка «хватает маны» (`cSpell::TotalCost` 0x81599a0 и встроенные копии в `cMan` 0x809db3d, 0x80a4e28, 0x80a9f4a…) суммирует все 5 = `manaCost` и сравнивает с маной **сферы жреца** (`Tribe_GetMana(tribe, man.sphere)`) | 0x8157320, 0x81599a0 | 📖 |
 | +0x3b0 | byte | cancelled | | «Cancelled:%d» 0x8157480 | ✅ строка |
 | +0x3b1 / +0x3b5 | int | posX / posY | текущее положение | «Position.X/Y:%d» 0x8157480 | 📖 |
 | +0x3b9 / +0x3bd | int | flightFromX / Y | начало отрезка полёта | 0x8158260 | 📖 |

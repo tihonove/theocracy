@@ -23,10 +23,10 @@ Ghidra обрезала — эта часть прочитана по objdump (`
 ## 1. Характеристики человека (`cMan`)
 | поле | смысл | источник |
 |---|---|---|
-| `+0x40` int[4] `bonus` | прибавка HP, ST, ATT, DEF (предметы, герой, заклинания) | `Man_AddBonusHP/ATT/DEF` 0x8098dc0/e40/e80 📖 |
-| `+0x50` int[4] `leaderPct` | у командира: % для подчинённых (HP 100, ST 150, ATT 125, DEF 135) | `cFormationLeader` ctor 0x80ae850 📖 |
-| `+0x60` int[4] `cur` | текущие HP, ST, ATT, DEF | `Man_RecalcStats` 0x80937f0 📖, `maninfo` ✅ |
-| `+0x70` int[4] `max` | максимумы HP, ST, ATT, DEF | там же |
+| `+0x40..+0x4c` int×4 `bonusHp`, `bonusSt`, `bonusAtt`, `bonusDef` | прибавка к максимумам HP, ST, ATT, DEF (предметы, герой, заклинания) | `Man_AddBonusHP/ATT/DEF` 0x8098dc0/e40/e80 📖 |
+| `+0x50..+0x5c` int×4 `leadPctHp`, `leadPctSt`, `leadPctAtt`, `leadPctDef` | у командира: % для подчинённых (HP 100, ST 150, ATT 125, DEF 135) | `cFormationLeader` ctor 0x80ae850 📖 |
+| `+0x60..+0x6c` int×4 `hp`, `st`, `att`, `def` | текущие HP, ST, ATT, DEF | `Man_RecalcStats` 0x80937f0 📖, `maninfo` ✅ |
+| `+0x70..+0x7c` int×4 `maxHp`, `maxSt`, `maxAtt`, `maxDef` | максимумы HP, ST, ATT, DEF | там же |
 | `+0x80` int `xp` | опыт 0…1000 | `Man_AddXP` 0x8098d70 📖, `maninfo` ✅ |
 | `+0x86` byte `visionBase` | обзор касты (+ герой 12, предметы) | `Man_UpdateVision` 0x8093cd0 📖 |
 | `+0x88` short[5] `magicRes` | сопротивление сферам Sun, Moon, Stars, Nature, Soul, % | `Man_TakeSpellHit` 0x8098180 📖 |
@@ -39,8 +39,9 @@ Ghidra обрезала — эта часть прочитана по objdump (`
 | `+0xd0` ptr[2], `+0xd8` short | магические предметы (до 2), их число | `Man_TakeMeleeHit` 📖 |
 | `+0xde` byte `poisoned`, `+0xdf` byte `poisonImmune` | яд | `Man_SetPoison` 0x8098c80 📖 |
 | `+0xe0` int `hideTime`, `+0xe4` int `revealTime` | невидимость (Moon5, лес) и «засвет» после атаки (20 кадров) | `Man_IsHidden` 0x80adba0 📖 |
-| `+0x108` int `state` | состояние ИИ человека (0x12…0x18 — атака) | `cMan::BloodThirst` 0x809dd30 📖 |
-| `+0x11c` int `mode` | режим (2, 10 = мёртв; 9 — у призванных ❓) | везде «жив = HP>0 && mode∉{2,10}» 📖 |
+| `+0x104` int `mode` | режим (приказ): 0 Move, 1 MoveToBuilding, 3 PickUpMagicItem, 4 AttackPerson, 6 Rest, 7 Guard, 8 Patrol, 10 Follow, 11 Cast | отладочная печать «Mode», Fatal `cMan::Process` 📖 |
+| `+0x108` int `status` | подсостояние режима (0xd стоит, 0x11…0x18 — атака BloodThirst) | «Status», `cMan::BloodThirst` 0x809dd30 📖 |
+| `+0x11c` int `doing` | действие/анимация (1 идёт, 2 умирает, 10 призрак = мёртв; 9 — у призванных ❓) | «Doing»; везде «жив = hp>0 && doing∉{2,10}» 📖 |
 | `+0x16a` byte | счётчик кадров до пересчёта ST (`TIRE_SPEED`) | objdump 0x80a1051 📖 |
 | `+0x16b` byte `runBonus` | +50 % скорости при беге в атаку | `Man_UpdateSpeed` 0x80995f0 📖 |
 | `+0x1a8` short `cooldown` | перезарядка атаки/заклинания (кадры) | 0x809dd30 📖 |
@@ -54,15 +55,16 @@ Ghidra обрезала — эта часть прочитана по objdump (`
 ## 2. Максимумы и рост от опыта — `Man_RecalcStats` 0x80937f0
 Для каждой из 4 характеристик `i` (HP, ST, ATT, DEF) 📖 (✅ этап 1, п. 6):
 ```
-max[i] = (novice[i]·tribeQuality[i]/100 + (veteran[i]−novice[i])·xp/1000) · leaderPct[i]/100 + bonus[i]
-max[i] = min(max[i], cap[i]),   cap = (HP 300, ST 25000, ATT 200, DEF 90)   (.data 0x84c861d…29)
+maxX = (novice[X]·tribe.quality[X]/100 + (veteran[X]−novice[X])·xp/MAX_XP) · leader.leadPctX/100 + bonusX
+maxX = min(maxX, CAP_X),   CAP_HP 300, CAP_ST 25000, CAP_ATT 200, CAP_DEF 90   (.data 0x84c861d…29)
+        X ∈ {Hp, St, Att, Def};  novice/veteran — векторы свойств касты (+1 / +0x11), MAX_XP = 1000
 ```
-- `tribeQuality` — вектор державы `cTribe+0x4c`, только если `gameInfo+0x2c == 0` (одиночная игра); у игрока 100 % ✅.
-- `leaderPct` — `+0x50` командира (если человек в отряде и его каста не «лидер», `IS_LEADER_CASTE[caste]` 0x84c7740:
+- `tribe.quality` — вектор державы `cTribe+0x4c`, только если `gameInfo->isMultiplayer == 0` (одиночная игра); у игрока 100 % ✅.
+- `leader.leadPctX` — `+0x50..+0x5c` командира (`Man_GetLeaderPct`; без командира — 100) (если человек в отряде и его каста не «лидер», `IS_LEADER_CASTE[caste]` 0x84c7740:
   лидеры — касты 10, 13, 29, 30, 33–37, 39) 📖.
 - Текущие HP и ST при пересчёте сохраняют долю: `HP = HP_старое·max_новый/max_старый` (то же для ST) 📖.
-- Текущие ATT/DEF: `ATT = max·(100−ST_ATTACK_PERCENT)·ST/STmax/100 + ST_ATTACK_PERCENT·max/100` (DEF так же с
-  `ST_DEFENSE_PERCENT`); при `selap` 100/100 → `ATT = maxATT`, `DEF = maxDEF` 📖. Значение по умолчанию в `.data` — 0
+- Текущие ATT/DEF: `att = maxAtt·(100−ST_ATTACK_PERCENT)·st/maxSt/100 + ST_ATTACK_PERCENT·maxAtt/100` (DEF так же с
+  `ST_DEFENSE_PERCENT`); при `selap` 100/100 → `att = maxAtt`, `def = maxDef` 📖. Значение по умолчанию в `.data` — 0
   (без `selap.txt` ATT падал бы до 0 при ST=0).
 - HP ≤ 0 → `Man_Die` (кроме касты 5 — заглушка: ей HP возвращается до максимума) 📖.
 
@@ -106,7 +108,7 @@ d = max(d,0) · (100 − meleeRes)/100;   HP −= d
 - После заклинания перезарядка = `PRIEST_GUARD_DELAY=24` (жрецы, касты 0, 21–24), `VAMPIRE_GUARD_DELAY=40` (38),
   `VAMPIREKING_GUARD_DELAY=36` (39) (0x809dd30, 0x80a0c60) 📖.
 - **Выносливость** (`cMan::Process` 0x80a0c60, разбор по objdump) — меняется раз в `TIRE_SPEED+1 = 2` кадра, только у бойцов
-  (vslot2 «боец») и при флаге 0x84c76e3 📖. По состоянию `+0x108` (таблица переходов 0x8317100):
+  (vslot2 «боец») и при флаге 0x84c76e3 📖. По `status` (`+0x108`, таблица переходов 0x8317100):
 
 | состояние | изменение ST за шаг | нижняя граница |
 |---|---|---|
@@ -120,7 +122,7 @@ d = max(d,0) · (100 − meleeRes)/100;   HP −= d
   Значит, ходьбой ST не опускается ниже 80 %, ударами — ниже 50 %, заклинаниями — ниже 25 %; перезарядка при
   этом максимум ×(1 + 3·0,5) = ×2,5 у бойца, ×3,25 у жреца 📖. При выходе из здания/каравана ST ставится в 80 %
   (`Man_PlaceOnMap` 0x8095860) ❓.
-- Бег: в атаку (`+0x104 = 4`, `+0x108 = 4`), если цель жива, ближе 11 клеток и `ST ≥ RUN_STAMINA_PERCENT(70)%` — скорость
+- Бег: в атаку (`mode` +0x104 = 4 AttackPerson, `status` +0x108 = 4), если цель жива, ближе 11 клеток и `ST ≥ RUN_STAMINA_PERCENT(70)%` — скорость
   +50 % (`Man_UpdateSpeed` 0x80995f0) 📖.
 
 ## 5. Опыт и рост
@@ -132,7 +134,7 @@ d = max(d,0) · (100 − meleeRes)/100;   HP −= d
 
 ## 6. Командир и строй
 - Командир (`cFormationLeader`: `cMan_Comm1`, `cMan_Cortes`, `cMan_MainKnight`, `cMan_MainMusketeer`, `cHero`) пишет в
-  `+0x50…0x5c` проценты (100, `STAMINA_MUL_IN_FORMATION=150`, `ATTACK_MUL_IN_FORMATION=125`, `DEFENSE_MUL_IN_FORMATION=135`) 📖.
+  `leadPctHp/St/Att/Def` (+0x50…0x5c) проценты (100, `STAMINA_MUL_IN_FORMATION=150`, `ATTACK_MUL_IN_FORMATION=125`, `DEFENSE_MUL_IN_FORMATION=135`) 📖.
   У подчинённого (не лидера) `max = (…)·%/100`, затем потолки (DEF ≤ 90) 📖.
 - Мечник-новичок в отряде: HP 120, ST 18000, ATT 50, DEF 40 (40,5 → 40) 📖.
 
@@ -149,7 +151,7 @@ d = max(d,0) · (100 − meleeRes)/100;   HP −= d
 - Яд (`poisoned`, Snake Bow / Axitars Blade): каждые 10 кадров (по счётчику кадров) `HP −= POISONDAMAGE(10)`; лечит
   Nature5 📖. `poisonImmune` (+0xdf) снимает яд сразу — у героев/верховных жрецов/демонов ❓ (по описанию предметов).
 - Оглушение (`stunTimer`): Stunning Mace `ASM_TIME_MIN…MAX = 100…150`, Moonstone Spears `SM_TIME=500`, Mask of
-  Hypnosis 100…150, Stars5 — 15 кадров (повторно); человек останавливается (`Man_StopAction` 0x80a8dd0) 📖.
+  Hypnosis 100…150, Stars5 — 15 кадров (повторно); человек останавливается (`Man_CmdStop` 0x80a8dd0) 📖.
 - Ослепление (`blindTimer`): Sun5 `Sun5_BlindTime=240` 📖, что именно запрещает ❓.
 
 ## 9. Лечение в бою

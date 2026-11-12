@@ -7,7 +7,7 @@
   `Building_Emulate` 0x81b6590 знает только стройку, работу и флаг «снесено» 📖. Вывод: здания неуязвимы, исчезают только сносом
   (и по сюжету: дракон «Destroying buildings…» — `missions.md`) 📖.
 
-## Снос (`Building_Demolish` = `cBuilding::vslot60` 0x81b8800)
+## Снос (`Building_Demolish` = `Building_Demolish` 0x81b8800)
 - Кнопка `HTLE_GT_Bld_DemB` → подтверждение `BLDTEXT_DemConfirm` (`cVOBldPanel`, ответ 0x29a) 📖.
 - Действие: готовое здание → `stage = 3` (развалины); `underConstruction = 0`; `+0xb9 = 1` (снесено); **запас здания `stock[7]`
   (`+0x1a`) обнуляется** — возврата ресурсов (ни материалов стройки, ни запаса) нет; люди выходят, назначенные снимаются;

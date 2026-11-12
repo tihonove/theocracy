@@ -2,9 +2,9 @@
 addr	name	this	ret	vars	source	comment
 08088ad0	FoodWindow_Recalc	-			код 📖	Окно планирования еды провинции: считает людей, лам (едят кукурузу) и ягуаров (мясо), | месячный расход n·20/CORNSTRENGTH и n·20/MEATSTRENGTH против запаса + месячной выработки.
 0808a560	FoodWindow_RecalcBalance	-			код 📖 ❓	Окно еды (вариант): запас + выработка за месяц в «сытости» (кукуруза·CORNSTRENGTH, мясо·MEATSTRENGTH) | против потребности людей за месяц.
-08093df0	cMan::ctorLoad	cMan			vptr + код 📖	Конструктор человека из потока сейва; в одиночной игре сытость (+0x84) ставится случайно | в [FOOD_MAX − max(CORNSTRENGTH,MEATSTRENGTH), FOOD_MAX] = [130, 250].
+08093df0	cMan::ctorNew	cMan			vptr + код 📖 (аргументы: свойства касты, племя, звуки; загрузка из сейва — 08094730)	Конструктор нового человека: каста, племя, сопротивления, обзор из свойств касты; в одиночной игре сытость (+0x84) ставится случайно | в [FOOD_MAX − max(CORNSTRENGTH,MEATSTRENGTH), FOOD_MAX] = [130, 250].
 080951e0	cMan::InitNewbornFood	cMan			код 📖 ❓	Виртуальный метод 37 cMan: при флаге gameInfo+0x50 ставит случайную сытость в [130, 250] | и копирует параметры касты.
-080988c0	Man_AddHp	cMan			код 📖 ❓	Изменить HP на n (лечение/голод).
+080988c0	Man_AddHP	cMan			код 📖	Изменить HP на n (лечение/голод).
 08098ec0	Man_AddFood	cMan			код 📖 ❓	Изменить сытость (+0x84) на n с ограничением [0, FOOD_MAX].
 080a7470	Man_AddInferior	cMan			строка «AddInferior: ldr is not leader»	Добавляет подчинённого к лидеру; лимит подчинённых: погонщик лам LAMADRIVER_INFERIORS, | хозяин ягуаров MOJAGUAR_INFERIORS, остальные — общий лимит.
 080ac310	Man_DailyHpDelta	cMan			код 📖	Суточная сытость/голод человека: при food=0 возвращает −STARVINGHPPERDAY·сутки (урон HP), | иначе food −= сутки и возвращает 0.
@@ -56,7 +56,6 @@ addr	name	this	ret	vars	source	comment
 081bd8e0	MineBuilding_SetProduction	cMineBuilding			код 📖	То же для шахты + запас месторождения (+0x184 = *_STARTRESOURCE).
 081bde70	ProdBuilding_SetProduction	cProdBuilding			код 📖	Задаёт добывающему зданию ресурс (+0x178), касту мастера (+0x17c) и время единицы: | раб +0x17d = SLAVE_*_HOURS·3600, мастер +0x181 = *_HOURS·3600.
 081bed40	Man_CloneAsCaste	-			строка «nem sikerult a klonozas» (в вызывающем) ❓	Создаёт человека новой касты на месте старого (выпуск из школы).
-081c4930	Province_FindLeaderFor	cProvince			строка «CanLead: not leader»	Ищет в провинции лидера, который может взять человека; лимит подчинённых — *_INFERIORS.
 081d2f50	Province_RecountResources	cProvince			код 📖	Пересчёт запасов: total = склады + прочие здания + груз людей; inStores — только склады; | свободное место складов; драгоценности — из казны племени.
 081d3300	Province_GetInStores	cProvince			код 📖	Запас ресурса только в складах (+0x409b8[r]).
 081d3320	Province_GetResource	cProvince			код 📖	Весь запас ресурса провинции (+0x4099c[r]).

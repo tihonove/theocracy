@@ -1,9 +1,5 @@
 # Поля области combat. Формат — как fields.tsv.
 class	offset	size	type	name	source	comment
-cMan	0x40		int[4]	bonus	код 📖 0x8098dc0/0x8098e40/0x8098e80	прибавка HP, ST, ATT, DEF (предметы, герои, заклинания)
-cMan	0x50		int[4]	leaderPct	код 📖 0x80ae850, 0x80937f0	у командира: % HP/ST/ATT/DEF для подчинённых
-cMan	0x60		int[4]	cur	код 📖 0x80937f0; maninfo ✅	текущие HP, ST, ATT, DEF
-cMan	0x70		int[4]	max	код 📖 0x80937f0; maninfo ✅	максимумы HP, ST, ATT, DEF
 cMan	0x80		int	xp	код 📖 0x8098d70; maninfo ✅	опыт 0..1000
 cMan	0x86		byte	visionBase	код 📖 0x8093cd0, 0x8098e00	обзор касты с прибавками
 cMan	0x88		short[5]	magicRes	код 📖 0x8098180	сопротивление сферам Sun, Moon, Stars, Nature, Soul, %
@@ -22,15 +18,11 @@ cMan	0xde		byte	poisoned	код 📖 0x8098c80, 0x80a0c60	отравлен (−P
 cMan	0xdf		byte	poisonImmune	код 📖 0x8098c80 ❓	иммунитет к яду
 cMan	0xe0		int	hideTime	код 📖 0x8099140, 0x80adba0	невидимость, кадры
 cMan	0xe4		int	revealTime	код 📖 0x809ce60 (=20)	«засвет» после атаки, кадры
-cMan	0x104		int	order	код 📖 0x80995f0 ❓	текущий приказ (4 — атака)
-cMan	0x108		int	state	строка «cMan::BloodThirst : Illegal status»	состояние ИИ человека
-cMan	0x11c		int	mode	код 📖 (10 = мёртв)	режим человека
 cMan	0x16a		byte	tireCounter	objdump 0x80a1051 (TIRE_SPEED)	кадров до пересчёта ST
 cMan	0x16b		byte	runBonus	код 📖 0x80995f0	+% скорости при беге (50)
 cMan	0x166		short	speed	код 📖 0x80995f0	итоговая скорость
 cMan	0x1a8		short	cooldown	код 📖 0x809dd30	перезарядка, кадры
 cMan	0x1b8		byte	sphere	код 📖 0x80d14c0, 0x81ea290	сфера жреца (5 — не жрец)
-cMan	0x20c		short	masterIdx	код 📖 0x823f5c0, 0x8271750	номер хозяина животного
 cMan_JudasPriest	0x210		byte	isHighPriest	код 📖 0x823df20 (vslot42 6/7)	верховный жрец
 cHero	0x27c		byte	heroId	строка «cHero::SetHeroId : Wrong id!»	номер героя 1..19 (manname_hero<N>)
 cHero	0x27d		byte	regenCounter	код 📖 0x80b2970	счётчик кадров регенерации

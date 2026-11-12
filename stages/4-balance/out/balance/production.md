@@ -38,7 +38,7 @@
 - пока `progress ≥ T`: `progress −= T`, выпустить 1 единицу. Остаток копится (сохраняется в сейве, `cProdBuilding` +4 байта).
 - В единицах месяца: `за месяц ≈ 480·(nS/SLAVE_*_HOURS + nM/<мастер>_*_HOURS)`.
 - `AssignedMen[каста]` — сколько людей **назначено** зданию (строка `cBuilding::UnassignMan: … AssignedMen[%d]`), меняется
-  только назначением/снятием (`cBuilding::vslot9` 0x81b5ca0 — «назначить», `Building_UnassignMan` 0x81b5fc0) 📖. Больше `*_ROOM_FOR_PEOPLE` не назначить;
+  только назначением/снятием (`cBuilding::AssignMan` 0x81b5ca0 — «назначить», `cBuilding::UnassignMan` 0x81b5fc0) 📖. Больше `*_ROOM_FOR_PEOPLE` не назначить;
   мастер вытесняет раба, если мест нет 📖.
 
 **Шахты** (`cMineBuilding`) — то же, но запас месторождения конечен: `deposit (+0x188)` начинается с `QUARRY_STARTRESOURCE=12000`,

@@ -47,7 +47,7 @@
   сегодня + `trunc(Rnd·(SPAIN_RND_YEAR·365 + 1))` = 0…1825 суток (`MissionHandler_ResetSpainDate` 0x8217e20, «Spanish date is reset») 📖.
   Т. е. почти всё завоевал — испанцы придут в течение 5 лет (может оказаться и позже 1519) 📖.
 - **Сколько.** У каждого таймера счётчик = `SPAIN_UNITS_BY_PROV` = 3. Срабатывание (`cMissionTimer_Spain0::Fire` 0x82138d0,
-  `Spain1::Fire` 0x8213ad0): отряд Realm племени 6 численностью `SPAIN_UNIT1_FORCE` = 80 (Spain0) или `SPAIN_UNIT2_FORCE` = 100 (Spain1)
+  `cMissionTimer_Spain1::Fire` 0x8213ad0): отряд Realm племени 6 численностью `SPAIN_UNIT1_FORCE` = 80 (Spain0) или `SPAIN_UNIT2_FORCE` = 100 (Spain1)
   в городе провинции высадки, команда `cUCMDEnter`; затем, если счётчик ≠ 0, — дата += `SPAIN_TIME_OFFSET_DAY` = 90 суток, счётчик −1,
   `realm+0x838` +1 (`cMissionTimer_Spain::Rearm` 0x8214230) 📖. Итого **по 4 высадки** на таймер: сутки D, D+90, D+180, D+270
   (80 чел.) и D+45, D+135, D+225, D+315 (100 чел.) — **8 отрядов, 720 испанцев** 📖. При D = 1519/04/08: 04/08, 06/13, 08/18, 11/03,

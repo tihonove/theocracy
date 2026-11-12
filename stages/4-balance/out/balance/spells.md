@@ -32,7 +32,7 @@
 | 1 | `cSpell_Sun1` | Sacred Fire | Е | 30 | 20 | огонь по цели: d=`Sun1_Wound=7` цели и по 7 врагам в 8 соседних клетках 📖 | анимация |
 | 2 | `cSpell_Sun2` | Arms of the Father | С | 30 | 1 | огни летают вокруг жреца `Sun2_FlyTime=30` кадров, врагу при касании d=`Sun2_Wound=20` (`Sun2_HitAround` 0x825dc40) 📖 | 30 + анимация |
 | 3 | `cSpell_Sun3` | Daemon Ball | О | 300 | 12 | шар летит от жреца в сторону цели ровно на `Sun3_Dist=10` клеток (`Spell_SetFlightDistance` 0x8157530), в конце d=`Sun3_Wound=12` по врагам вокруг ❓ радиус | полёт |
-| 4 | `cSpell_Sun4` | Cloud of the Dragon | Св | 300 | 2 | отряду цели ATT +`Sun4_ModifyAttack=25` (bonus) 📖 | `Sun4_EndTime=360` |
+| 4 | `cSpell_Sun4` | Cloud of the Dragon | Св | 300 | 2 | отряду цели ATT +`Sun4_ModifyAttack=25` (`bonusAtt`) 📖 | `Sun4_EndTime=360` |
 | 5 | `cSpell_Sun5` | Flash of Sun | О | 160 | 20 | `Sun5_StarCount=15` вспышек в квадрате ±`Sun5_Radius=100` px ❓ от точки; ослепление `Sun5_BlindTime=240` кадров (`Man_Blind`) 📖 | анимация |
 | 6 | `cSpell_Sun6` | Ring of Flame | О | 500 | 16 | кольцо огня: d=`Sun6_Wound=36` врагам в кольце (один раз за проход ❓) 📖 | анимация |
 | 7 | `cSpell_Moon1` | Anger of the Moon | Е | 25 | 16 | d=`Moon1_Wound=90` цели 📖 | анимация |

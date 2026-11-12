@@ -8,7 +8,6 @@ cBuilding	0x94		cMan**	workers	код 📖 cBuilding::cBuilding	люди вну�
 cBuilding	0xa8		short	stage	код 📖 0x81b65f0	стадия картинки: 1 — стройка >50 %, 2 — готово / шахта истощена
 cBuilding	0xaa		short	room	код 📖 0x81b5000 (параметр конструктора *_ROOM_FOR_PEOPLE)	сколько людей можно назначить
 cBuilding	0xae		int	capacity	код 📖 *_InitCommon (*_STORING_CAPACITY)	вместимость склада здания (6 ресурсов)
-cBuilding	0xb4		char*	typeName	код 📖 0x81b5000 («Building»)	имя типа для журнала
 cBuilding	0xb8		byte	underConstruction	код 📖 0x81b6590 Building_Emulate	здание строится
 cBuilding	0xbd		byte	transportPercent	код 📖 *_InitCommon (*_TRANSPORT_PERCENT)	% работников-носильщиков
 cBuilding	0xbe		short[42]	assignedMen	строка «cBuilding::UnassignMan: … AssignedMen[%d]»	назначено людей по касте; +0xf0 = рабы (25), +0xce = строители (8)
@@ -47,7 +46,6 @@ cProvince	0x409d8		int	freeStoreSpace	код 📖 0x81d3990 Province_FreeStoreSp
 cProvince	0x40a4d		int	emptyDays	код 📖 0x81db7e0	суток без живых людей (≥10 → событие 7)
 cProvince	0x40aae		byte	owner	код 📖 (сравнение с племенем игрока)	племя-владелец провинции
 cProvince	0x40b34		cBuilding**	buildingList	код 📖 0x81d2f50	список зданий (голова)
-cProvince	0x40f49		byte	governorOff	код 📖 0x81b5ca0 ❓	при 0 и наличии наместника — предупреждения при ручном назначении
 cProvince	0x40f74		int	birthsPerYear	код 📖 Province_UpdateBirthRate 0x81db530	рождаемость в год (панель)
 cProvince	0x40f68		int	lastEmulateDay	код 📖 Province_Emulate 0x81db390 (this[0x103da])	сутки последнего хода выработки
 cProvince	0x40f6c		int	lastEatDay	код 📖 Province_EatHealBirth 0x81db7e0 (this[0x103db])	сутки последнего расчёта еды/рождения

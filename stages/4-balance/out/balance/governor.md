@@ -4,8 +4,8 @@
 
 ## Что понятно
 - Наместник (`cMan_Governor`, каста 7) покупается во дворце за `EGY_DB_GOVERNOR_ARA=150` драгоценностей из казны племени
-  (`Palace_BuyGovernor` = `cBld_Bossbld::vslot65` 0x828f7a0: создаёт человека касты 7 у дворца и списывает 150) 📖.
-  Кнопка/подсказка «не хватает N» — `Palace_GovernorJewelsMissing` 0x82909b0, панель — `cVOBldPalace::vslot6` 0x80ed640 📖.
+  (`Palace_BuyGovernor` = `Palace_BuyGovernor` 0x828f7a0: создаёт человека касты 7 у дворца и списывает 150) 📖.
+  Кнопка/подсказка «не хватает N» — `Palace_GovernorJewelsMissing` 0x82909b0, панель — `cVOBldPalace::Update` 0x80ed640 📖.
 - Строки в провинции: «Governor is installed to this province», «Can't install governor here!!!», «Governor is removed from province» 📖.
 - Предупреждения `warning_governor1/2` (`Province_GovernorWarning` 0x81d86d0) — при назначении/снятии работника вручную, если в
   провинции есть живой наместник: проверяет дворец (тип 0x26) и выдаёт одно из двух предупреждений не чаще раза в 100 кадров ❓
