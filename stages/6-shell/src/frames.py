@@ -7,7 +7,8 @@
 
 Эталон — только через stages/0-oracle/out/run (блокировку берёт сам), один прогон за раз.
 Кадры — ~/workspace/theocracy/work/6-shell/frames/<набор>/<кадр>.png (в git не кладутся), рядом run.json (каталог прогона,
-сценарий). В git — манифест (sha256 файла) и этот скрипт. После shoot манифест пишется сам.
+сценарий). В git — манифест (sha256 каждого PNG; run.json — происхождение, меняется от прогона к прогону, в манифест
+не входит, тест проверяет только его наличие) и этот скрипт. После shoot манифест пишется сам.
 
 Набор — строка в SETS: сценарии этапа 0 (out/scenarios/*.txt) + свои строки на языке out/run (README этапа 0).
 Д-40: между нажатиями клавиш — паузы 0.2 с, после закрытия консоли — не меньше 1 с; сбой управления
@@ -282,7 +283,8 @@ def shoot(name, tag):
 def manifest():
     rows = []
     for p in sorted(FRAMES.rglob('*')):
-        if p.is_file() and p.suffix in ('.png', '.json'):
+        # только кадры: run.json (каталог прогона, время) от пересъёмки к пересъёмке другой — сверяется по наличию
+        if p.is_file() and p.suffix == '.png':
             rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}')
     MANIFEST.write_text('\n'.join(rows) + '\n')
     log(f'{len(rows)} файлов → {MANIFEST}')

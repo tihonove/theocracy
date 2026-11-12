@@ -2,8 +2,10 @@
 
 Каждый сценарий: состояние каталога (или новая партия) + ввод → кадр или байты эталона → сверка тестом. Записи эталона
 лежат в `~/workspace/theocracy/work/6-shell/` (в git — только манифесты [`manifest-frames.sha256`](manifest-frames.sha256),
-150 кадров, и [`manifest-port-saves.sha256`](manifest-port-saves.sha256), 26 файлов; сходятся — тест
-`port/tests/shell-manifests.test.ts`). Пометки: ✅ сверено с эталоном / 📖 только код / ❓ предположение.
+130 кадров PNG, [`manifest-port-saves.sha256`](manifest-port-saves.sha256), 13 файлов, и
+[`manifest-port-saves-body.sha256`](manifest-port-saves-body.sha256) — 4 пересохранения эталона по байтам с 0x40;
+`run.json` и `game.log` от прогона к прогону другие — только наличие; сходятся — тест
+`port/tests/shell-manifests.test.ts`; что под манифестом и почему — [how-to-run.md](how-to-run.md), раздел 6). Пометки: ✅ сверено с эталоном / 📖 только код / ❓ предположение.
 
 **Итог: 12 сценариев (Ш1–Ш12), все сошлись; где не 100 % — остаток записан числом и объяснён; тесты требуют ровно это
 число (не «не больше порога»).** Сценарии Ш1–Ш11 — в `npm run check` (по записям, без эталона), Ш12 — ещё и с живым
@@ -134,7 +136,9 @@ calculate formation 2 tribe : 0` (племя 0 при `playerTribe` = 7 счит
 партии — дело ядра/миссий (этапы 5/12), записано в `assumptions.md`. Сверяется: Loading OK и заставка.
 
 Записи: `work/6-shell/port-saves/<имя>/` (P.tsg, P.json, Q.tsg, game.log, gamesettings, run.json; `in/save/saveNN.tsg` —
-копия P, подложенная эталону) — манифест [`manifest-port-saves.sha256`](manifest-port-saves.sha256); кадры
+копия P, подложенная эталону) — манифест [`manifest-port-saves.sha256`](manifest-port-saves.sha256) (P.tsg, P.json,
+gamesettings), Q.tsg — [`manifest-port-saves-body.sha256`](manifest-port-saves-body.sha256) (с 0x40), game.log и run.json —
+только наличие; кадры
 `work/6-shell/frames/port-save-<имя>/` — в [`manifest-frames.sha256`](manifest-frames.sha256). Без эталона по записям
 сверяет `port/tests/port-saves.test.ts` (в `npm run check`): P пересобирается портом и должен совпасть с записанным по sha256.
 

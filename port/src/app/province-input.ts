@@ -158,12 +158,12 @@ const ALIVE = (m: Man) => (m.cur[0] ?? 0) > 0 && m.doing !== DOING_DYING && m.do
 
 /** Человек под точкой мира ближнего вида (рамка касты — view/province/hit.ts). */
 function manAtWorld(prov: Province, w: Pt): Man | null {
-  const R = 0x100; // число: окно поиска вокруг точки (своё; рамки людей меньше)
+  const R = 0x100; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, рамки людей меньше)
   const win = { x: w.x - R, y: w.y - R, w: R + R, h: R + R };
   return manAt(w, prov, { x: win.x, y: win.y }, win);
 }
 function buildingAtWorld(res: Resources, prov: Province, w: Pt): Building | null {
-  const R = 0x200; // число: окно поиска вокруг точки (своё; картинки построек меньше)
+  const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)
   const win = { x: w.x - R, y: w.y - R, w: R + R, h: R + R };
   return buildingAt(w, res, prov, { x: win.x, y: win.y }, win);
 }

@@ -14,6 +14,8 @@ PORT=5185 npm run dev        # 5180 занят окном play менеджер�
 ## 2. Что делать на странице игры
 Стартовый экран оригинала (попиксельно как эталон). Работают только **Prophecy** и **Load**; остальные пункты, включая
 **Exit**, нарисованы и на клик не реагируют (Exit в браузере ничего не делает — `assumptions.md`).
+**Решено без человека:** кроме Prophecy работает Load — в оригинале загрузка есть только в главном меню (в Realm только
+Save), без него не выполнить критерий 12; Tutorials, Chronicles, Multiplay, Help, Credits, Intro, Exit не реагируют.
 
 | Где | Что нажать | Что будет (команда ядра — если меняет партию) |
 |---|---|---|
@@ -49,7 +51,7 @@ PORT=5185 npm run dev        # 5180 занят окном play менеджер�
 | экран загрузки | `/?view=load&state=init` | «Load Game» |
 | провинция | `/?view=province&state=init` | провинция 25: земля, постройки, люди, туман, полосы, курсор |
 | провинция, параметры | `&v=0` ближний / `&v=1` дальний / `&v=2` карта; `&prov=N`; `&x=…&y=…` камера; `&panel=0|1`; `&px=…&py=…` курсор | пример: `/?view=province&state=oracle/s1-orders@X` — дальний вид с панелью (как открывает эталон); `/?view=province&state=oracle/s3-built@X&v=1` — туман виден лучше всего |
-| карта провинции («мини-карта») | `/?view=minimap&state=oracle/s3-built@X` | пергамент, радар (земля, туман, постройки и люди цветом племени) |
+| карта провинции («мини-карта») | `/?view=minimap&state=oracle/s3-built@X` | пергамент, радар (земля, туман, постройки и люди цветом племени). **С кадром эталона `province-*/map` попиксельно не совпадает, и это нормально:** зерно земли радара (типы 2, 3, 6) в лаборатории — сдвиг ГСЧ 0 (`rngDither()`), а в эталоне — столько вызовов RandomServer, сколько было с загрузки до входа (1361 / 1509 / 1449; в сохранении его нет, тест `province-radar` подбирает по кадру); кнопки верхней полосы — по правилу вида 2 (`sp` нажата и недоступна, `build` недоступна), а сценарий эталона перед картой нажимал «build» (371, 13), и тест рисует её нажатой. Цвета и места клеток, пергамент, полосы — те же |
 | панели ресурсов и даты | `/?view=panels&state=oracle/s6-year@X` | только полосы: дата, драгоценности, кувшины маны, кнопки, нижняя полоса |
 
 Свои состояния этапа (собраны кодом, описание с полями — в лаборатории и `port/states/built/index.ts`):
@@ -97,11 +99,19 @@ python3 -I stages/6-shell/src/frames.py shoot [набор…]  # снять (п�
 python3 -I stages/6-shell/src/frames.py manifest        # пересчитать манифест кадров
 cd port && THEO_FULL=1 npx vitest run tests/full/oracle-port-saves.test.ts   # .tsg порта в эталоне (~4 мин), пишет work/6-shell/port-saves
 python3 -I stages/6-shell/src/port_saves.py selbit      # бит выделения в .tsg эталона (~1 мин)
-python3 -I stages/6-shell/src/port_saves.py manifest    # out/manifest-port-saves.sha256
+python3 -I stages/6-shell/src/port_saves.py manifest    # out/manifest-port-saves.sha256 и manifest-port-saves-body.sha256
 python3 -I stages/6-shell/src/province_tables.py        # таблицы построек, людей, тумана из кода оригинала → port/src/view/province/tables.gen.ts
 ```
 Нет кадра или sha256 не тот — тест падает с путём и командой пересоздания. Манифесты и файлы `work/` сверяет
-`tests/shell-manifests.test.ts`.
+`tests/shell-manifests.test.ts`. Под манифестами — только то, что пересъёмка не меняет (`check:full` переснимает
+`port-saves` и кадры `port-save-*`, манифесты после него те же):
+- `manifest-frames.sha256` — sha256 каждого PNG кадров эталона;
+- `manifest-port-saves.sha256` — `P.tsg`, `P.json` (сохранения порта), `gamesettings`, `selbit/selected.png` целиком;
+- `manifest-port-saves-body.sha256` — пересохранения эталона `Q.tsg` (и `selbit/Q.tsg`): sha256 байт **с 0x40** —
+  первые 0x40 байт `.tsg` оригинала — имя позиции и мусор памяти (этап 5, «Заголовок»), от прогона к прогону другие;
+- не под sha256, только наличие: `run.json` (каталог прогона и время) у каждого набора кадров и записи, `game.log`
+  (журнал оригинала: номер дисплея, адреса) у каждой записи — его смысл (Loading OK, Saving OK, заставка) сверяет
+  `tests/port-saves.test.ts`; копии `in/save/*.tsg`, подложенные эталону, — тест сверяет, что это `P.tsg`.
 
 ## 7. Код
 - `port/src/view/` — кадр 565 и режимы вывода (`frame.ts`), текст (`text.ts`), ресурсы через шов файлов (`resources.ts`),

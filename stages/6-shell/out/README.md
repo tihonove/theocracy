@@ -2,7 +2,10 @@
 
 Запуск и адреса — [how-to-run.md](how-to-run.md); сценарии против эталона с числами — [scenarios.md](scenarios.md);
 раскладка экранов → источник → тест — [layout.md](layout.md); допущения — [assumptions.md](assumptions.md); манифесты
-записей эталона — [manifest-frames.sha256](manifest-frames.sha256), [manifest-port-saves.sha256](manifest-port-saves.sha256).
+записей эталона — [manifest-frames.sha256](manifest-frames.sha256) (PNG), [manifest-port-saves.sha256](manifest-port-saves.sha256)
+(P.tsg, P.json, gamesettings), [manifest-port-saves-body.sha256](manifest-port-saves-body.sha256) (Q.tsg эталона — байты с 0x40);
+`run.json` и `game.log` от прогона к прогону другие — сверяются только по наличию ([how-to-run.md](how-to-run.md), раздел 6),
+поэтому `check:full` манифестов не меняет.
 Все команды — из `port/`.
 
 ## Последний полный прогон (2026-11-12, ветка `stage/6-shell`)
@@ -21,7 +24,7 @@
 | 4 | Лаборатория: все экраны этапа, ≥ 10 своих состояний, на заглушках | `tests/shell-lab-matrix.test.ts` (8 видов × все 28 состояний каталога в node; 11 своих состояний с описанием и происхождением); браузер — `E2E_PORT=5195 npm run e2e` → `tests/e2e/shell-lab.spec.ts` (13 адресов × 3 состояния + 12 своих), `lab.spec.ts` | каждое сочетание — кадр 800×600, не пустой, без ошибки; модули — заглушки |
 | 5 | `npm run check` зелёный, покрытие ≥ 90 % | `npm run check`; пороги — `port/vitest.config.ts` (модули `src/view`, `src/input`, `src/app` и подкаталоги `src/view/*`) | см. «Последний полный прогон»; исключение `src/app/main.ts` (страница: DOM, canvas) обосновано в [how-to-run.md](how-to-run.md), его проходит e2e |
 | 6 | `assumptions.md` полон | [assumptions.md](assumptions.md): сводка «главное» + разделы по кускам (✅ / 📖 / ❓) + перечень строк кода с ❓ (36); сторож `tests/assumptions.test.ts` (`npm run gen:assumptions`) | перечень ❓ модулей этапа 6 совпадает с кодом; отстанет — тест падает |
-| 7 | Стартовый экран попиксельно; работает только Prophecy; Exit | `tests/view-menu.test.ts` «против кадров эталона — попиксельно» (7 кадров, 480 000 / 480 000); `tests/app-shell.test.ts` «меню: работают Prophecy и Load»; e2e `tests/e2e/game.spec.ts` «только Prophecy работает» (sha256 canvas = кадр `menu` этапа 0) | остальные пункты, включая Exit, на клик и горячие клавиши не реагируют (журнал команд пуст); Exit — решение в `assumptions.md`. Load работает (нужен для критерия 10/12) |
+| 7 | Стартовый экран попиксельно; работает только Prophecy; Exit. **Решено без человека:** кроме Prophecy работает Load (в оригинале загрузка — только в главном меню, без него не выполнить критерий 12); Tutorials, Chronicles, Multiplay, Help, Credits, Intro, Exit не реагируют ([assumptions.md](assumptions.md), «Главное») | `tests/view-menu.test.ts` «против кадров эталона — попиксельно» (7 кадров, 480 000 / 480 000); `tests/app-shell.test.ts` «меню: работают Prophecy и Load»; e2e `tests/e2e/game.spec.ts` «только Prophecy работает» (sha256 canvas = кадр `menu` этапа 0) | остальные пункты, включая Exit, на клик и горячие клавиши не реагируют (журнал команд пуст); Exit — решение в `assumptions.md`. Load работает (нужен для критерия 10/12) |
 | 8 | Realm ≥ 3 состояний, статичные области 100 % | `tests/realm-view.test.ts` «Realm против кадров эталона» | 5 состояний (s0, s2, s4, s6, s7) — 480 000 / 480 000 целиком, без масок; + пуск/возврат 100 %; пауза после хода — всё, кроме даты |
 | 9 | Провинция: карта, здания, люди на местах; ≥ 5 состояний 100 % или объяснено | `tests/province-view.test.ts` (25 кадров, 7 состояний: ближний и дальний), `tests/province-radar.test.ts` (6 кадров карты), `tests/province-panel.test.ts` (полосы 100 %) | остаток каждого кадра равен записанному числу (62…3 275 пикс., province-s0-start/far — 0), объяснения — [scenarios.md](scenarios.md) «Провинция: кадр за кадром»; интерфейс в остатке — 0 у всех |
 | 10 | Переходы в браузере дают то же состояние | `E2E_PORT=5195 npm run e2e` → `tests/e2e/flow.spec.ts`; в node — `tests/app-flow.test.ts` | старт → Prophecy → провинция 25 → Realm → провинция → выход → Save → меню → Load: байты слота = партия, после загрузки = слот (с точностью до Д-1), кадр Realm до/после попиксельно |

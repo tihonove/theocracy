@@ -4,7 +4,7 @@
 
   python3 -I stages/6-shell/src/port_saves.py shoot [имя…]   # эталон под блокировкой этапа 0 (~1 мин на сохранение)
   python3 -I stages/6-shell/src/port_saves.py selbit         # бит выделения cMan +0xf8 в .tsg эталона (~1 мин)
-  python3 -I stages/6-shell/src/port_saves.py manifest       # → stages/6-shell/out/manifest-port-saves.sha256
+  python3 -I stages/6-shell/src/port_saves.py manifest       # → stages/6-shell/out/manifest-port-saves.sha256 (+ -body)
 
 Входы: work/6-shell/port-saves/<имя>/P.tsg и P.json (слот, имя позиции) — их пишет порт тем же кодом, что страница игры:
 `cd port && THEO_FULL=1 npx vitest run tests/full/oracle-port-saves.test.ts` (сам зовёт этот скрипт и сверяет итог).
@@ -23,6 +23,7 @@ import frames as F  # noqa: E402  (свой скрипт этапа: прого�
 
 PS = F.WORK / 'port-saves'
 MANIFEST = F.REPO / 'stages/6-shell/out/manifest-port-saves.sha256'
+MANIFEST_BODY = F.REPO / 'stages/6-shell/out/manifest-port-saves-body.sha256'
 RESAVE_SLOT = 9
 
 
@@ -109,13 +110,29 @@ def selbit(tag):
     F.log(f'selbit: Q.tsg ← {run}')
 
 
+# Что от пересъёмки к пересъёмке другое (проверено: check:full дважды), в sha256 целого файла не входит:
+#  run.json — каталог прогона и время; game.log — журнал оригинала (номер дисплея X, адреса библиотек); его смысл
+#  (Loading OK / Saving OK / заставка) сверяет tests/port-saves.test.ts; оба файла тест манифестов требует по наличию;
+#  Q.tsg — пересохранение эталона: первые 0x40 байт — имя позиции и мусор памяти оригинала (этап 5, scenarios.md
+#  «Заголовок»), поэтому под манифестом тела — sha256 байт с 0x40.
+VOLATILE = ('run.json', 'game.log')
+HEADER = 0x40
+
+
 def manifest():
-    rows = []
+    rows, body = [], []
     for p in sorted([*PS.rglob('*'), *(F.WORK / 'selbit').rglob('*')]):
-        if p.is_file() and '/in/' not in str(p):
-            rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(F.MAIN / "work")}')
+        if not p.is_file() or '/in/' in str(p) or p.name in VOLATILE:
+            continue
+        rel = p.relative_to(F.MAIN / 'work')
+        if p.name == 'Q.tsg':
+            body.append(f'{hashlib.sha256(p.read_bytes()[HEADER:]).hexdigest()}  {rel}')
+        else:
+            rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {rel}')
     MANIFEST.write_text('\n'.join(rows) + '\n')
-    F.log(f'{len(rows)} файлов → {MANIFEST}')
+    MANIFEST_BODY.write_text('# sha256 тела .tsg эталона: байты с 0x40 (заголовок — имя позиции и мусор памяти оригинала)\n'
+                             + '\n'.join(body) + '\n')
+    F.log(f'{len(rows)} файлов → {MANIFEST}; {len(body)} тел .tsg → {MANIFEST_BODY}')
     F.manifest()  # кадры port-save-* — в общем манифесте кадров этапа
 
 
