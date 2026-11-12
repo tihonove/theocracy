@@ -7,6 +7,7 @@
 import { dateToDay, menOf, RESOURCES, type GameState, type Province } from '../../src/core/index.ts';
 import { PANEL_STATES } from './panels.ts';
 import { REALM_PANEL_STATES } from './realm-panels.ts';
+import { WINDOW_STATES } from './windows.ts';
 
 export interface BuiltState {
   /** Имя в каталоге: `built/<id>`. */
@@ -261,6 +262,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   // этап 14: панели провинции (states/built/panels.ts)
   ...PANEL_STATES,
   ...REALM_PANEL_STATES,
+  ...WINDOW_STATES,
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

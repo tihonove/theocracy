@@ -10,6 +10,7 @@ import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type Pro
 import { frameToRgba, type Frame } from '../view/index.ts';
 import { panelLabFrame, panelLabOpts, type PanelLabView } from '../app/panel-lab.ts';
 import { realmPanelLabFrame, realmPanelLabOpts, type RealmPanelLabView } from '../app/panels/realm-lab.ts';
+import { windowLabFrame, windowLabOpts, type WindowLabView } from '../app/panels/windows-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -180,6 +181,17 @@ function realmPanelView(id: RealmPanelLabView, title: string): LabView {
   };
 }
 
+/** Вид окна (этап 14, кусок В): адрес prov, confirm, off, text, pos, first, ins, pulse, sel, mouse, px, py (src/app/panels/windows-lab.ts). */
+function windowView(id: WindowLabView, title: string): LabView {
+  return {
+    id, title,
+    render(el, s) {
+      const o = windowLabOpts(query());
+      void renderFrameInto(el, async () => ({ f: await windowLabFrame(s.files, id, s.state, o), status: `экран: ${id}; такт ${s.state.tick}`, screen: id }));
+    },
+  };
+}
+
 /** Реестр видов. Новый вид — строка здесь (модуль вида импортирует только ядро). */
 export const VIEWS: LabView[] = [
   tableView,
@@ -202,6 +214,11 @@ export const VIEWS: LabView[] = [
   realmPanelView('realm-diplomacy', 'Realm: Diplomacy (sel=…, dialog=…)'),
   realmPanelView('realm-trade', 'Realm: Transportation Panel (unit=…, dest=…)'),
   realmPanelView('realm-info', 'Realm: Info — выбор провинции (open=1 — Province Info, limit=1)'),
+  windowView('win-exit-realm', 'окно выхода Realm (cVOExit)'),
+  windowView('win-exit-prov', 'окно выхода провинции (cVOProvExit; confirm=escape|emulate, off=1)'),
+  windowView('win-exit-menu', 'окно выхода главного меню (cConfirmVO)'),
+  windowView('win-editrow', 'окно имени сохранения: строка cVOEditRow (text, pos, first, ins=0, pulse)'),
+  windowView('win-cursor', 'курсор провинции по ситуации (sel=…, px, py, mouse=2)'),
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
