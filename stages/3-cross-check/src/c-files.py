@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Этап 3, ячейка C1: всё, что эталон открывает в Prophecy, покрыто загрузчиками этапа 2 и читается.
 
-  src/c-files [--fresh] [КАТАЛОГ_ПРОГОНА …]
+  src/c-files [--fresh] [--out КАТАЛОГ] [КАТАЛОГ_ПРОГОНА …]
 
 --fresh — сначала два свежих прогона эталона со strace (командами stages/0-oracle/out/run, под его блокировкой):
   c-full: menu prophecy intro province march work grow realm panels save play console
@@ -14,7 +14,8 @@
   3. каждый открытый на чтение путь → правило реестра этапа 2 → загрузчик → measure (без ошибок, 0 неучтённых байт);
      save/*.tsg — загрузчиком savestate (тем же, что init.dat) по байтам из save/ прогона;
   4. строка отчёта этапа 2 (resources-report.tsv): статус уровня 3 и «открыт в эталоне».
-Пишет stages/3-cross-check/out/parts/c-files.tsv и c-files.json. Последняя строка — PASS/FAIL (код 0/1).
+Пишет stages/3-cross-check/out/parts/c-files.tsv и c-files.json (с --out — в указанный каталог: так делает c-check --fresh,
+чтобы свежие прогоны не переписывали таблицы в репозитории). Последняя строка — PASS/FAIL (код 0/1).
 PASS: каждый прочитанный файл игры — ресурс с загрузчиком, разобран без ошибок и остатка, либо не-ресурс с причиной
 этапа 2; в отчёте этапа 2 есть строка у каждого пути data/; свой разбор strace = `out/profile files`.
 """
@@ -107,7 +108,10 @@ def report_rows():
 
 
 def main():
+    global OUT
     argv = sys.argv[1:]
+    if '--out' in argv:
+        i = argv.index('--out'); OUT = Path(argv[i + 1]); del argv[i:i + 2]
     WORK.mkdir(parents=True, exist_ok=True)
     runs = []
     if '--fresh' in argv:

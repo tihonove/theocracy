@@ -1,29 +1,40 @@
 #!/bin/sh
 # Этап 3, ячейки C1 и C2 (Ресурсы ↔ Эталон). Последняя строка — PASS/FAIL.
-#   src/c-check c1 [--fresh]   — C1: открытые эталоном файлы → загрузчики этапа 2 (src/c-files.py)
-#   src/c-check c2 [--fresh]   — C2: опорные картинки и спрайты SPR против кадров эталона (src/c-refs.ts)
-#   src/c-check all --fresh    — свежие прогоны эталона (c-full, c-load, c-mana) и обе проверки
-# Без --fresh берутся последние прогоны work/0-oracle/runs/c-full-*, c-load-*, c-mana-*.
+#   src/c-check c1             — C1 на последних прогонах: открытые эталоном файлы → загрузчики этапа 2 (src/c-files.py)
+#   src/c-check c2             — C2 на последних прогонах: опорные картинки и спрайты SPR против кадров эталона (src/c-refs.ts)
+#   src/c-check all            — обе
+#   src/c-check all --fresh    — свежие прогоны эталона (c-full-<время>, c-load-<время>, c-mana-<время>) и обе проверки на них;
+#                                таблицы и склейки — в work/3-cross-check/c/fresh-<время>/ (out/parts в репозитории не трогаются)
+# Без --fresh таблицы пишутся в out/parts (так их пересоздаёт src/check на прогонах манифеста — указывает каталоги явно).
 # Эталон — только командами stages/0-oracle/out (свою блокировку они берут сами).
 set -u
 H=$(dirname "$(realpath "$0")")
 O="$H/../../0-oracle/out"
-STOP="$HOME/workspace/theocracy/sprints/STOP"
+MAIN="$HOME/workspace/theocracy"
+RUNS="$MAIN/work/0-oracle/runs"
+STOP="$MAIN/sprints/STOP"
 what=${1:-all}; fresh=${2:-}
 [ "$what" = "--fresh" ] && { what=all; fresh=--fresh; }
-if [ "$fresh" = "--fresh" ] && [ "$what" != c1 ]; then
-  [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
-  if [ "$what" = all ]; then python3 -I "$H/c-files.py" --fresh || { echo FAIL; exit 1; }; fi
-  [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
-  "$O/run" menu prophecy province "$H/c-scen/c-mana.txt" --id "c-mana-$(date +%m%d%H%M%S)" || { echo FAIL; exit 1; }
-fi
 rc=0
-case "$what" in
-  c1) python3 -I "$H/c-files.py" $fresh || rc=1 ;;
-  c2) node "$H/c-refs.ts" || rc=1 ;;
-  all) [ "$fresh" = "--fresh" ] || python3 -I "$H/c-files.py" || rc=1
-       [ "$fresh" = "--fresh" ] && { python3 -I "$H/c-files.py" || rc=1; }
-       node "$H/c-refs.ts" || rc=1 ;;
-esac
+if [ "$fresh" = "--fresh" ]; then
+  tag=$(date +%m%d%H%M%S)
+  OUTD="$MAIN/work/3-cross-check/c/fresh-$tag"; mkdir -p "$OUTD"
+  echo "Свежие таблицы и склейки: $OUTD"
+  [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
+  # c-full-<время>, c-load-<время> + C1 по ним
+  python3 -I "$H/c-files.py" --fresh --out "$OUTD" || rc=1
+  full=$(ls -dt "$RUNS"/c-full-*/ | head -1); load=$(ls -dt "$RUNS"/c-load-*/ | head -1)
+  if [ "$what" != c1 ]; then
+    [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
+    "$O/run" menu prophecy province "$H/c-scen/c-mana.txt" --id "c-mana-$tag" || { echo FAIL; exit 1; }
+    node "$H/c-refs.ts" --out "$OUTD" "${full%/}" "${load%/}" "$RUNS/c-mana-$tag" || rc=1
+  fi
+else
+  case "$what" in
+    c1) python3 -I "$H/c-files.py" || rc=1 ;;
+    c2) node "$H/c-refs.ts" || rc=1 ;;
+    all) python3 -I "$H/c-files.py" || rc=1; node "$H/c-refs.ts" || rc=1 ;;
+  esac
+fi
 [ $rc = 0 ] && echo PASS || echo FAIL
 exit $rc

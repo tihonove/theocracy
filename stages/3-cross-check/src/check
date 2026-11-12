@@ -2,7 +2,7 @@
 # Этап 3 — одна команда для валидатора. Последняя строка — PASS/FAIL, код 0/1.
 #   stages/3-cross-check/src/check quick   — без эталона (~1.5 мин): проверки частей A, B, C, D на снятых прогонах,
 #                                            манифесты жирного, воспроизводимость таблиц out/parts, структура report.md и discrepancies.md
-#   stages/3-cross-check/src/check full    — сначала свежие прогоны эталона (~35 мин, по одному под блокировкой этапа 0):
+#   stages/3-cross-check/src/check full    — сначала свежие прогоны эталона (~25 мин, по одному под блокировкой этапа 0):
 #                                            a-e1, a-e2, a-a1 (с verify этапа 1), c-check all --fresh, d-check; затем всё из quick
 # Повторяемость (quick и full в любом порядке и сколько угодно раз):
 #  - статические сверки идут на прогонах, на которых сданы части: A2/A3 — src/check-a-runs.txt (= прогоны a-manifest),
@@ -50,11 +50,29 @@ reuse_step() {  # reuse_step <имя> "<префиксы>" <команда…>
 
 stop_check
 # --- снимки до любых прогонов: таблицы частей и каталог копий сейвов E2 ---
-SNAP="$(mktemp -d)"; trap 'rm -rf "$SNAP"' EXIT
+# Свежие прогоны пишут свои таблицы в work/ (c-check --fresh → work/3-cross-check/c/fresh-<время>/); out/parts переписывают
+# только проверки на прогонах манифеста (теми же байтами). При любом выходе (успех, FAIL, Ctrl-C, ошибка посередине) trap
+# возвращает таблицы out/parts и каталог копий сейвов E2 к снимку — рабочая копия остаётся чистой; изменившиеся таблицы
+# перед возвратом копируются в work/3-cross-check/check-changed-<время>/ для разбора.
+SNAP="$(mktemp -d)"
 tables=$(cd out/parts && ls -- *.tsv *.json 2>/dev/null | grep -v -E '^d(\.|-)')
 for t in $tables; do cp "out/parts/$t" "$SNAP/$t"; done
 [ -d "$E2DIR" ] && cp -a "$E2DIR" "$SNAP/e2"
 restore_e2() { [ -d "$SNAP/e2" ] && { rm -rf "$E2DIR"; cp -a "$SNAP/e2" "$E2DIR"; echo "(work/3-cross-check/a/e2 возвращён к снимку)"; }; }
+restore_all() {
+  local t keep=""
+  for t in $tables; do
+    if [ -f "$SNAP/$t" ] && ! cmp -s "out/parts/$t" "$SNAP/$t"; then
+      [ -n "$keep" ] || { keep="$MAIN/work/3-cross-check/check-changed-$(date +%m%d%H%M%S)"; mkdir -p "$keep"; }
+      cp "out/parts/$t" "$keep/$t" 2>/dev/null; cp "$SNAP/$t" "out/parts/$t"
+      echo "(out/parts/$t возвращена к снимку; изменённая — $keep/$t)"
+    fi
+  done
+  restore_e2 >/dev/null
+  rm -rf "$SNAP"
+}
+trap restore_all EXIT
+trap 'echo "прервано"; echo FAIL; exit 1' INT TERM
 
 # --- full: свежие прогоны эталона (каждый скрипт берёт блокировку этапа 0 сам) ---
 if [ "$mode" = full ]; then
