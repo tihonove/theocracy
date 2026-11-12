@@ -46,6 +46,11 @@ describe('нет констант баланса в модулях симуля�
 
   it('проверяемые файлы есть', () => { expect(files.length).toBeGreaterThan(0); });
 
+  it('смотрит модули этапа 6: вид (с подкаталогами), ввод, приложение', () => {
+    for (const d of ['src/view/', 'src/view/province/', 'src/view/realm/', 'src/view/saveload/', 'src/input/', 'src/app/'])
+      expect(files.some(f => f.startsWith(d)), d).toBe(true);
+  });
+
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {
     const errors = files.flatMap(f => offending(readText(resolve(port, f))).map(o => `${f}:${o.line} ${o.text} ${o.hint}`));
     expect(errors).toEqual([]);
