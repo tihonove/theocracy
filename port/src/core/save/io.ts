@@ -1,0 +1,149 @@
+// Двусторонний поток для кодека сохранения: одно описание раскладки служит и чтению, и записи.
+// Правило записи кодека: `io.u32(v?.поле)` — при чтении аргумент не нужен (undefined) и значение берётся из потока,
+// при записи значение пишется и возвращается. Порядок вычисления свойств объектного литерала в JS — порядок в тексте,
+// поэтому литерал `{ a: io.u8(v?.a), b: io.u32(v?.b) }` читает и пишет поля ровно в этом порядке.
+//
+// Учёт байтов (только при чтении): named — поле с именем по коду/эталону; struct — служебное (счётчик, метка класса,
+// флаг «есть», \0, сигнатура); unknown — разобрано структурно, смысла нет
+// (unk*); opaque — блок без внутренней раскладки. Чистый код: без fs/DOM.
+
+export type ByteKind = 'named' | 'struct' | 'unknown' | 'opaque';
+export interface ByteStats { named: number; struct: number; unknown: number; opaque: number }
+
+export class SaveFormatError extends Error {
+  readonly offset: number;
+  constructor(message: string, offset: number) {
+    super(`${message} (смещение 0x${offset.toString(16)})`);
+    this.name = 'SaveFormatError';
+    this.offset = offset;
+  }
+}
+
+export interface Io {
+  readonly reading: boolean;
+  readonly pos: number;
+  readonly stats: ByteStats;
+  u8(v: number | undefined, k?: ByteKind): number;
+  u16(v: number | undefined, k?: ByteKind): number;
+  u32(v: number | undefined, k?: ByteKind): number;
+  i32(v: number | undefined, k?: ByteKind): number;
+  /** n байт как массив чисел 0..255. */
+  bytes(n: number, v: readonly number[] | undefined, k?: ByteKind): number[];
+  /** Строка latin1 ровно из n байт (без обрезки по \0 — без потерь). */
+  latin1(n: number, v: string | undefined, k?: ByteKind): string;
+  /** Проверка инварианта из кода: при чтении — ошибка формата, при записи — ошибка состояния. */
+  check(cond: boolean, what: string): void;
+}
+
+const u8s = (n: number) => new Array<number>(n);
+
+export class ReadIo implements Io {
+  readonly reading = true;
+  readonly stats: ByteStats = { named: 0, struct: 0, unknown: 0, opaque: 0 };
+  private p = 0;
+  private readonly dv: DataView;
+  private readonly buf: Uint8Array;
+  constructor(buf: Uint8Array) { this.buf = buf; this.dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength); }
+  get pos(): number { return this.p; }
+  get remaining(): number { return this.buf.byteLength - this.p; }
+  private adv(n: number, k: ByteKind): number {
+    const at = this.p;
+    if (at + n > this.buf.byteLength) throw new SaveFormatError(`чтение ${n} байт за концом файла (${this.buf.byteLength})`, at);
+    this.p += n;
+    this.stats[k] += n;
+    return at;
+  }
+  u8(_v: number | undefined, k: ByteKind = 'named'): number { return this.dv.getUint8(this.adv(1, k)); }
+  u16(_v: number | undefined, k: ByteKind = 'named'): number { return this.dv.getUint16(this.adv(2, k), true); }
+  u32(_v: number | undefined, k: ByteKind = 'named'): number { return this.dv.getUint32(this.adv(4, k), true); }
+  i32(_v: number | undefined, k: ByteKind = 'named'): number { return this.dv.getInt32(this.adv(4, k), true); }
+  bytes(n: number, _v: readonly number[] | undefined, k: ByteKind = 'named'): number[] {
+    const at = this.adv(n, k);
+    const a = u8s(n);
+    for (let i = 0; i < n; i++) a[i] = this.buf[at + i];
+    return a;
+  }
+  latin1(n: number, _v: string | undefined, k: ByteKind = 'named'): string {
+    const at = this.adv(n, k);
+    let s = '';
+    for (let i = 0; i < n; i++) s += String.fromCharCode(this.buf[at + i]);
+    return s;
+  }
+  check(cond: boolean, what: string): void { if (!cond) throw new SaveFormatError(`сохранение: ${what}`, this.p); }
+}
+
+export class WriteIo implements Io {
+  readonly reading = false;
+  readonly stats: ByteStats = { named: 0, struct: 0, unknown: 0, opaque: 0 };
+  private buf = new Uint8Array(1 << 20);
+  private dv = new DataView(this.buf.buffer);
+  private p = 0;
+  get pos(): number { return this.p; }
+  private room(n: number): number {
+    if (this.p + n > this.buf.length) {
+      let size = this.buf.length * 2;
+      while (size < this.p + n) size *= 2;
+      const b = new Uint8Array(size);
+      b.set(this.buf.subarray(0, this.p));
+      this.buf = b;
+      this.dv = new DataView(b.buffer);
+    }
+    const at = this.p;
+    this.p += n;
+    return at;
+  }
+  private need<T>(v: T | undefined): T {
+    if (v === undefined) throw new SaveFormatError('запись: нет значения поля', this.p);
+    return v;
+  }
+  private int(v: number | undefined, lo: number, hi: number): number {
+    const x = this.need(v);
+    if (!Number.isInteger(x) || x < lo || x > hi) throw new SaveFormatError(`запись: значение ${x} вне [${lo}, ${hi}]`, this.p);
+    return x;
+  }
+  u8(v: number | undefined): number { const x = this.int(v, 0, 0xff); this.dv.setUint8(this.room(1), x); return x; }
+  u16(v: number | undefined): number { const x = this.int(v, 0, 0xffff); this.dv.setUint16(this.room(2), x, true); return x; }
+  u32(v: number | undefined): number { const x = this.int(v, 0, 0xffffffff); this.dv.setUint32(this.room(4), x, true); return x; }
+  i32(v: number | undefined): number { const x = this.int(v, -0x80000000, 0x7fffffff); this.dv.setInt32(this.room(4), x, true); return x; }
+  bytes(n: number, v: readonly number[] | undefined): number[] {
+    const a = this.need(v);
+    if (a.length !== n) throw new SaveFormatError(`запись: ожидалось ${n} байт, есть ${a.length}`, this.p);
+    const at = this.room(n);
+    for (let i = 0; i < n; i++) {
+      const x = a[i];
+      if (!Number.isInteger(x) || x < 0 || x > 0xff) throw new SaveFormatError(`запись: байт ${x}`, at + i);
+      this.buf[at + i] = x;
+    }
+    return a as number[];
+  }
+  latin1(n: number, v: string | undefined): string {
+    const s = this.need(v);
+    if (s.length !== n) throw new SaveFormatError(`запись: строка длины ${s.length}, ожидалось ${n}`, this.p);
+    const at = this.room(n);
+    for (let i = 0; i < n; i++) {
+      const c = s.charCodeAt(i);
+      if (c > 0xff) throw new SaveFormatError(`запись: символ вне latin1 (${c})`, at + i);
+      this.buf[at + i] = c;
+    }
+    return s;
+  }
+  check(cond: boolean, what: string): void { if (!cond) throw new SaveFormatError(`состояние: ${what}`, this.p); }
+  result(): Uint8Array { return this.buf.slice(0, this.p); }
+}
+
+/** Массив из n записей: при записи n = длина массива в состоянии. */
+export function list<T>(io: Io, n: number, v: readonly T[] | undefined, item: (x: T | undefined, i: number) => T): T[] {
+  const a: T[] = [];
+  for (let i = 0; i < n; i++) a.push(item(v?.[i], i));
+  return a;
+}
+
+/** n однотипных полей. */
+export function nums(io: Io, n: number, v: readonly number[] | undefined, f: (io: Io, x: number | undefined) => number): number[] {
+  if (!io.reading && v?.length !== n) io.check(false, `ожидалось ${n} чисел, есть ${v?.length}`);
+  return list(io, n, v, x => f(io, x));
+}
+
+export const u8 = (k: ByteKind = 'named') => (io: Io, x: number | undefined) => io.u8(x, k);
+export const u16 = (k: ByteKind = 'named') => (io: Io, x: number | undefined) => io.u16(x, k);
+export const u32 = (k: ByteKind = 'named') => (io: Io, x: number | undefined) => io.u32(x, k);

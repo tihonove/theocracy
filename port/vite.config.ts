@@ -1,14 +1,19 @@
+// Дев-сервер и сборка порта. Порт: `npm run dev -- --port 5180` или PORT=5180; слушает все адреса (открывается с хоста).
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
-import sirv from 'sirv';
+import { gameFilesPlugin } from './src/platform/node/vite-plugin.ts';
 
-// Данные игры (распакованные из setup.EXE) лежат вне репозитория; путь — GAME_DATA.
-const gameData = process.env.GAME_DATA ?? resolve(__dirname, '../install/data');
+const repo = resolve(import.meta.dirname, '..');
+export const loadersSrc = resolve(repo, 'stages/2-resources/out/loaders/src');
 
 export default defineConfig({
+  resolve: { alias: { '@loaders': loadersSrc } },
+  server: {
+    host: true,
+    port: Number(process.env.PORT ?? 5173),
+    fs: { allow: [repo] }, // загрузчики этапа 2 лежат вне port/
+  },
+  preview: { host: true, port: Number(process.env.PORT ?? 4173) },
   build: { target: 'es2022' },
-  plugins: [{
-    name: 'game-data',
-    configureServer(s) { s.middlewares.use('/game', sirv(gameData, { dev: true })); },
-  }],
+  plugins: [gameFilesPlugin()],
 });

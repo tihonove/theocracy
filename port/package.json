@@ -1,28 +1,28 @@
 {
   "name": "theocracy-web",
-  "version": "1.0.0",
-  "description": "",
-  "directories": {
-    "test": "tests"
-  },
+  "version": "0.1.0",
+  "description": "Порт Theocracy (2000) в веб",
+  "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "preview": "vite preview",
     "typecheck": "tsc",
+    "gen:params": "node scripts/gen-params.ts",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "test:full": "THEO_FULL=1 vitest run",
+    "e2e": "playwright test",
+    "check": "tsc && vitest run --coverage",
+    "check:full": "tsc && THEO_FULL=1 vitest run --coverage"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.0",
     "sirv": "^3.0.2",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^4.1.12"
-  },
-  "private": true
+    "vitest": "^5.1.0"
+  }
 }
