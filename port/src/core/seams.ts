@@ -40,6 +40,12 @@ export interface SimModule {
  *  (производство за игровые секунды), EatHealBirth (FUN_081db7e0), третий проход ❓. */
 export interface EconomyModule extends SimModule {
   provincesPass(s: GameState, ctx: SimContext): void;
+  /** Вход в провинцию (часть cProvince::vslot1 0x81c81d0 до realMode = 1): наместник, Emulate и EatHealBirth за сегодня —
+   *  раньше маны ИИ и расстановки людей (FUN_081ca040). Нет — ничего. */
+  provinceEnter?(s: GameState, province: number, ctx: SimContext): void;
+  /** Кадр открытой провинции: здания (FUN_0813c1b0 — стадия шахты, носильщики) и походы работников; первым в cProvince::Do
+   *  (здания — до людей FUN_08147c40). Нет — ничего. */
+  provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
 }
 
 /** Realm (этап 10): отряды на дорогах, города, дороги, отношения племён. */

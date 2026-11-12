@@ -12,7 +12,9 @@
 //                economy.provincesPass; missions.afterDays;
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
-//        combat.provinceFrame, magic.provinceFrame, ai.provinceFrame (❓ порядок внутри cProvince::Do — этапы 8, 9, 11).
+//        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
+//        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
+//   Вход в провинцию: economy.provinceEnter? → мана ИИ → люди без места (cProvince::vslot1 0x81c81d0).
 
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
@@ -113,7 +115,8 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const n = s.save.game.realm.provinces.items.length;
       if (!(c.province >= 0 && c.province < n)) return reject(c, `нет провинции ${c.province}`, ctx);
       lockRealm(s, ctx); // FUN_081fa470: FUN_081f93f0 до цикла провинции
-      // cProvince::vslot1 0x81c81d0 (вход): мана ИИ (newgame.ts); экономика входа (Governor_Run, Emulate, EatHealBirth) — за швом
+      // cProvince::vslot1 0x81c81d0 (вход): экономика входа (Governor_Run, Emulate, EatHealBirth) — шов economy, затем мана ИИ
+      mods.economy.provinceEnter?.(s, c.province, ctx);
       aiManaOnProvinceEnter(s.save, ctx.params);
       // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
       const terrain = ctx.terrain?.(c.province);
@@ -191,6 +194,7 @@ function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimConte
   sc.accUs -= PROVINCE_FRAME_US;
   if (sc.accUs >= PROVINCE_FRAME_US) sc.accUs = 0;
   sc.frames++;
+  mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) — до людей
   mods.combat.provinceFrame(s, sc.province, ctx);
   mods.magic.provinceFrame(s, sc.province, ctx);
   mods.ai.provinceFrame?.(s, sc.province, ctx);
