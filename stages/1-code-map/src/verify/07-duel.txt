@@ -1,0 +1,33 @@
+# Бой и поражение (combat.md, flow.md п. 4). В своей провинции убрать своих (`killtribe 0`), поставить своего мечника,
+# выделить его рамкой, поставить двух вражеских мечников (племя 1) рядом — свой проигрывает наверняка. HP/XP своего verify.py читает командами maninfo
+# по одной, пока в журнале не будет исхода боя. Затем окно итогов боя (Ok — 400,424) и выход в Realm.
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+move 300 480
+console
+type killtribe 0
+key Return
+sleep 3
+type man swordsman 0 1
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.3
+move 250 400
+sleep 0.2
+down
+sleep 0.2
+move 300 440
+sleep 0.2
+move 345 495
+sleep 0.3
+up
+sleep 0.3
+move 345 480
+console
+type man swordsman 1 2
+key Return
+move 150 520

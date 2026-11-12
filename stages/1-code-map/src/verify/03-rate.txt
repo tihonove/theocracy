@@ -1,0 +1,15 @@
+# Сутки Realm (time.md, п. 3): пустить время кнопкой Pause (277,13) на 10 с при шкале по умолчанию, остановить,
+# прочитать дату. При открытой консоли время Realm не идёт — поэтому консоль только при паузе.
+click 277 13
+sleep 10
+click 277 13
+sleep 0.3
+console
+sleep 0.3
+type missionstat
+key Return
+wait_log "CurrentTime" 5
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.3

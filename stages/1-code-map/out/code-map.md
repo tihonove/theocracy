@@ -298,7 +298,7 @@ vtable и записи vptr — см. `names-report.md`). `libmvos.so.0.9` — �
 |---|---|
 | `game.flow` | `game/flow.md` |
 | `game.realm` | `game/flow.md`, `game/time.md`, `game/economy.md` |
-| `game.province` | `game/flow.md`, `game/units.md` |
+| `game.province` | `game/flow.md`, `game/time.md`, `game/economy.md` |
 | `game.units` | `game/units.md` |
 | `game.buildings` | `game/buildings.md` |
 | `game.magic` | `game/magic.md` |

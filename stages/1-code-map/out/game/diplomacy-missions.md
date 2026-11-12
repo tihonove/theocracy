@@ -1,5 +1,7 @@
 # Дипломатия, сообщения, миссии (Prophecy)
 
+Подсистемы `game.diplomacy`, `game.missions`.
+
 Пометки: ✅ видно в эталоне (`stages/0-oracle/out/prophecy.md`), 📖 только по коду, ❓ предположение.
 Код — `work/1-code-map/decomp/theocracy.real/`. Тексты — `data/locale/english.sdb` (ключи). Числа миссий — из
 `data/selap.txt`, раздел `[Mission]` (читает `FUN_080b3e70` из `cApplication::Start`, `cApplication.c`).

@@ -1,0 +1,12 @@
+# Миссия по времени (diplomacy-missions.md: Mystery of Nine Hills = старт + MISSION_001_YEARLEFT=5 лет = 1424/07/04):
+# поставить 1424/07/02 и пустить время. Пуск/пауза — кнопка 277,13; сообщения («Starving» после прыжка даты) сами
+# ставят паузу, поэтому verify.py жмёт кнопку и ждёт «Initializing (Mystery of Nine Hills)» по 4 с, до 8 раз.
+console
+sleep 0.3
+type date 1424 7 2
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.5
