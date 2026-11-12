@@ -19,6 +19,7 @@ def files():
     runs = os.path.join(MAIN, "work", "0-oracle", "runs")
     for p in PREFIXES:
         c = sorted(glob.glob(os.path.join(runs, p + "-*", "result.json")), key=os.path.getmtime)
+        c = [f for f in c if __import__("json").load(open(f)).get("ok")]  # только успешные прогоны
         if c:
             d = os.path.dirname(c[-1])
             out += [f for f in glob.glob(os.path.join(d, "*")) if f.endswith((".png", ".log", ".json", "gmon.out"))]

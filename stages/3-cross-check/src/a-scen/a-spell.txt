@@ -6,22 +6,28 @@ type killtribe 0
 key Return
 wait_log "Key\[ENTER\] str\[killtribe 0\]" 5
 sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 console
 wait_log "Console: Show console for editing" 5
 type mannaking 100
 key Return
 wait_log "Key\[ENTER\] str\[mannaking 100\]" 5
 sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 move 300 480
 sleep 0.3
 console
@@ -30,11 +36,14 @@ type man moonpriest 0 1
 key Return
 wait_log "Key\[ENTER\] str\[man moonpriest 0 1\]" 5
 sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 move 250 400
 sleep 0.2
 down
@@ -56,11 +65,14 @@ type man swordsman 1 2
 key Return
 wait_log "Key\[ENTER\] str\[man swordsman 1 2\]" 5
 sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 rclick 440 470
 sleep 1.5
 shot spell-cast
@@ -71,9 +83,12 @@ type myspell
 key Return
 wait_log "Key\[ENTER\] str\[myspell\]" 5
 sleep 1
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 shot spell-after

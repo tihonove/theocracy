@@ -20,11 +20,14 @@ type man naturepriest 0 1
 key Return
 wait_log "^console\| 1 man created" 5
 sleep 0.5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "^Hide console" 5
-sleep 0.5
+wait_log "^Hide console" 10
+sleep 1
 click 355 305
 sleep 0.8
 move 300 590
@@ -60,11 +63,14 @@ wait_log "^console\| XP:" 5
 type myspell
 key Return
 wait_log "^console\| End :\)" 5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "^Hide console" 5
-sleep 0.5
+wait_log "^Hide console" 10
+sleep 1
 click 355 305
 sleep 0.8
 mark cast-nature1
@@ -104,11 +110,14 @@ wait_log "Console: Show console for editing" 5
 type maninfo
 key Return
 wait_log "^console\| XP:" 5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "^Hide console" 5
-sleep 0.5
+wait_log "^Hide console" 10
+sleep 1
 move 200 420
 sleep 0.3
 console
@@ -117,11 +126,14 @@ type man moonpriest 0 1
 key Return
 wait_log "^console\| 1 man created" 5
 sleep 0.5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "^Hide console" 5
-sleep 0.5
+wait_log "^Hide console" 10
+sleep 1
 # жрец Луны встаёт у указателя (в прогонах — на 195,392); одиночный клик выделяет только его
 click 195 392
 sleep 0.8
@@ -145,11 +157,14 @@ wait_log "^console\| XP:" 5
 type myspell
 key Return
 wait_log "^console\| End :\)" 5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "^Hide console" 5
-sleep 0.5
+wait_log "^Hide console" 10
+sleep 1
 key Escape
 wait_log "Shell Restored to Realm Shell" 10
 sleep 2

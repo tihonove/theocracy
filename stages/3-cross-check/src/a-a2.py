@@ -166,8 +166,8 @@ def main():
     # (в) ключевые
     for a, what in sorted(KEY.items()):
         g = seen_g.get(a, 0); lg = by_log.get(a); gr = by_graph.get(a)
-        st = "OK" if (g or lg or gr) else "НЕТ"
-        if st != "OK":
+        st = ("OK" if (g or lg) else "OK (только граф)") if (g or lg or gr) else "НЕТ"  # «только граф» — не наблюдение, а вывод
+        if st == "НЕТ":
             ok = False
         print("  %s 0x%08x %-55s gmon %3d  журнал: %s%s" % (st, a, what, g, (lg[0] if lg else "—"),
                                                           ("  граф: единственный (вне cNet*) вызывающий наблюдавшейся 0x%08x" % gr) if gr else ""))

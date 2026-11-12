@@ -142,7 +142,8 @@ def main():
                     for kind, v in zip(kinds, vals):
                         k = f'{pref}_{kind}'
                         if v in ('–', '—'):
-                            ok = k not in flat or num(flat[k][1]) == 0
+                            # прочерк — не число: «ключа нет (или 0)» считаем отдельной категорией, не «совпало»
+                            ok = 'dash' if (k not in flat or num(flat[k][1]) == 0) else False
                             add('E2', 'buildings.md', k, '–', flat.get(k, ('', 'нет ключа'))[1], 'selap.txt [Buildings] (ini.ts)', ok, 'прочерк = ключа нет')
                         else:
                             add('E2', 'buildings.md', k, v, flat.get(k, ('', 'нет ключа'))[1], 'selap.txt [Buildings] (ini.ts)', k in flat and num(flat[k][1]) == num(v))
@@ -234,12 +235,16 @@ def main():
     with open(D.OUT / 'd1-numbers.tsv', 'w') as f:
         f.write('правило\tфайл описания\tчто\tв описании\tв данных\tисточник\tитог\tпримечание\n')
         for r in rows:
-            st = {True: 'совпало', False: 'НЕТ', None: 'без источника в данных', 'known': '⚠️ известно', 'устарело': 'УСТАРЕЛО'}[r['ok']]
+            st = {True: 'совпало', False: 'НЕТ', None: 'без источника в данных', 'known': '⚠️ известно', 'устарело': 'УСТАРЕЛО',
+                  'dash': 'прочерк ↔ ключа нет'}[r['ok']]
             f.write('\t'.join([r['rule'], r['file'], r['what'], r['desc'], r['data'], r['src'], st, r['note']]) + '\n')
     from collections import Counter
-    c = Counter((r['rule'], {True: 'совпало', False: 'НЕТ', None: 'без источника', 'known': 'известно', 'устарело': 'устарело'}[r['ok']]) for r in rows)
+    c = Counter((r['rule'], {True: 'совпало', False: 'НЕТ', None: 'без источника', 'known': 'известно', 'устарело': 'устарело',
+                             'dash': 'прочерк ↔ ключа нет'}[r['ok']]) for r in rows)
     for k in sorted(c): print(k[0], k[1], c[k])
-    print(f'всего чисел: {len(rows)}; сошлось: {sum(1 for r in rows if r["ok"] is True)}; известных расхождений: '
+    nd = sum(1 for r in rows if r['ok'] == 'dash')
+    print(f'всего строк: {len(rows)}, из них прочерков «ключа нет» (не числа): {nd}; чисел: {len(rows) - nd}; '
+          f'сошлось: {sum(1 for r in rows if r["ok"] is True)}; известных расхождений: '
           f'{sum(1 for r in rows if r["ok"] == "known")}; без источника в данных: {sum(1 for r in rows if r["ok"] is None)}; НЕ сошлось: {len(fails)}')
     for r in fails + stale: print('FAIL:', r['rule'], r['file'], r['what'], 'описание', r['desc'], 'данные', r['data'], r['note'])
     print('PASS' if not fails and not stale else 'FAIL')

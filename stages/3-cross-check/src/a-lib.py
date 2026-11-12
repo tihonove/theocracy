@@ -32,31 +32,25 @@ def stop_requested():
 TAG = os.environ.get("A3_TAG") or __import__("time").strftime("%m%d-%H%M%S")
 
 
+import importlib.util as _iu
+_rs = _iu.spec_from_file_location("oracle_retry", os.path.join(HERE, "oracle_retry.py"))
+R = _iu.module_from_spec(_rs); _rs.loader.exec_module(R)
+
+
 def latest(rid):
-    """Последний прогон с префиксом rid (rid-<метка>), для --reuse."""
-    import glob
-    c = sorted(glob.glob(os.path.join(RUNS, rid + "-*", "result.json")), key=os.path.getmtime)
-    if not c:
-        raise SystemExit("нет прогона %s-*" % rid)
-    d = os.path.dirname(c[-1])
-    return d, json.load(open(c[-1]))
+    """Последний УСПЕШНЫЙ (result.json ok=true) прогон с префиксом rid (rid-<метка>), для --reuse; упавшие пропускаются."""
+    d, res = R.latest_ok(rid)
+    if not d:
+        raise SystemExit("нет успешного прогона %s-*" % rid)
+    return d, res
 
 
 def run_oracle(args, rid, timeout=900):
-    """out/run <args> --id rid-<метка>; вернуть (каталог прогона, result.json). Блокировку берёт сам out/run."""
-    rid = rid + "-" + TAG
+    """out/run <args> --id rid-<метка> с повтором при сбое управления (src/oracle_retry.py, не больше 2 раз);
+    вернуть (каталог прогона, result.json) последней попытки. Блокировку берёт сам out/run."""
     if stop_requested():
         raise SystemExit("стоп-файл: новых прогонов не запускаю")
-    cmd = [os.path.join(ORACLE, "out", "run")] + list(args) + ["--id", rid]
-    print("  $ out/run " + " ".join(list(args) + ["--id", rid]), flush=True)
-    p = subprocess.run(cmd, cwd=ORACLE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout)
-    d = os.path.join(RUNS, rid)
-    res = {}
-    try:
-        res = json.load(open(os.path.join(d, "result.json")))
-    except Exception as e:  # noqa
-        res = {"ok": False, "error": "нет result.json: %s; stderr: %s" % (e, p.stderr[-500:])}
-    return d, res
+    return R.run(args, rid + "-" + TAG, timeout=timeout)
 
 
 def scen(name):

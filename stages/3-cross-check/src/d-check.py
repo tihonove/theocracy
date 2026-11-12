@@ -31,6 +31,9 @@ RUNS = os.path.join(MAIN, 'work/0-oracle/runs')
 STOP = os.path.join(MAIN, 'sprints/STOP')
 MAGIC = os.path.join(STAGE, '..', '1-code-map', 'out', 'game', 'magic.md')
 SPHERES = ['sun', 'moon', 'stars', 'nature', 'soul']
+import importlib.util as _iu  # noqa: E402
+_rs = _iu.spec_from_file_location('oracle_retry', os.path.join(H, 'oracle_retry.py'))
+R = _iu.module_from_spec(_rs); _rs.loader.exec_module(R)
 
 
 def cost_from_magic(cls):
@@ -54,20 +57,17 @@ def main():
     if '--run' in a:
         run = a[a.index('--run') + 1]
     elif '--reuse' in a:
-        c = sorted(glob.glob(os.path.join(RUNS, 'd-spell-*')), key=os.path.getmtime)
-        if not c:
-            print('нет прогона d-spell-*'); print('FAIL'); return 1
-        run = c[-1]
+        run, _ = R.latest_ok('d-spell')   # последний УСПЕШНЫЙ прогон (ok=true)
+        if not run:
+            print('нет успешного прогона d-spell-*'); print('FAIL'); return 1
     else:
         if os.path.exists(STOP):
             print('STOP-файл'); print('FAIL'); return 1
         rid = 'd-spell-' + time.strftime('%m%d%H%M%S')
-        r = subprocess.run([os.path.join(O, 'run'), 'menu', 'prophecy', 'province', os.path.join(H, 'd-scen', 'd-spell.txt'),
-                            '--id', rid], capture_output=True, text=True)
-        print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else '', r.stderr.strip().splitlines()[-1:] if r.returncode else '')
-        run = os.path.join(RUNS, rid)
-        if r.returncode != 0:
-            print('прогон не прошёл:', run); print('FAIL'); return 1
+        # повтор при сбое управления (src/oracle_retry.py); содержательный сбой сценария (нет «XP:» и т. п.) не повторяется
+        run, res = R.run(['menu', 'prophecy', 'province', os.path.join(H, 'd-scen', 'd-spell.txt')], rid)
+        if not res.get('ok'):
+            print('прогон не прошёл:', run, res.get('error')); print('FAIL'); return 1
     print('Прогон:', run)
     fails = []
     log = open(os.path.join(run, 'game.log'), encoding='latin-1').read()

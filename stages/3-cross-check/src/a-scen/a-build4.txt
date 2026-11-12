@@ -38,9 +38,12 @@ type missionstat
 key Return
 wait_log "Key\[ENTER\] str\[missionstat\]" 5
 sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 shot build4-realm

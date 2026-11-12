@@ -34,6 +34,30 @@ def births_formula(n):
     return (7120 // 2 + 365 * min(n, 400)) // 7120
 
 
+def verify_sampling_failure(out):
+    """Причина, если verify этапа 1 упал ТОЛЬКО потому, что сценарий не снял замер (не содержательно), иначе None.
+    Единственный такой случай (discrepancies.md#d-41): «бой мечников» — второй `maninfo` не напечатался (бой кончился раньше),
+    а снятый замер сходится с формулами (XP кратен 28; максимумы HP/ST/ATT/DEF = новичок + (ветеран−новичок)·XP/1000).
+    Любое расхождение чисел или другой упавший пункт — содержательный FAIL, без повтора."""
+    fails = re.findall(r"^FAIL\s+(.+)$", out, re.M)
+    if fails != ["A: бой мечников: урон и рост от опыта"]:
+        return None
+    m = re.search(r"бой мечников.*?\n.*?\n\s*эталон: maninfo своего мечника \(XP HP ST ATT DEF\): (.+)", out)
+    if not m:
+        return None
+    samples = [t.strip() for t in m.group(1).split(";") if t.strip()]
+    if len(samples) >= 2:
+        return None  # оба замера сняты, значит расхождение содержательное
+    for t in samples:
+        q = re.match(r"^(\d+) \d+/(\d+) \d+/(\d+) (\d+)/(\d+) (\d+)/(\d+)$", t)
+        if not q:
+            return None
+        xp, hp, st, att, _, dfn, _ = map(int, q.groups())
+        if xp % 28 or hp != 120 + 70 * xp // 1000 or st != 12000 + 7000 * xp // 1000 or att != 40 + 30 * xp // 1000 or dfn != 30 + 20 * xp // 1000:
+            return None
+    return "«бой мечников»: снято замеров %d из 2 (бой кончился раньше второго maninfo), снятые сходятся с формулами" % len(samples)
+
+
 def learn(args):
     """--learn <png> <box-имя> <строка>: глифы кадра → цифры (по одной на глиф; если глифов меньше — склеенные)."""
     png, boxname, text = args
@@ -82,14 +106,25 @@ def main():
     if "--no-verify" not in a:
         if L.stop_requested():
             raise SystemExit("стоп-файл")
-        tag = "a3" + L.TAG.replace("-", "")
-        p = subprocess.run([os.path.join(L.S1, "verify"), "--tag", tag], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        lines = [x for x in p.stdout.splitlines() if x.strip()]
-        n_pass = sum(1 for x in lines[:-1] if re.search(r"\bPASS\b", x))
-        n_fail = sum(1 for x in lines[:-1] if re.search(r"\bFAIL\b", x))
-        open(os.path.join(L.WORK, "a1-verify-%s.log" % tag), "w").write(p.stdout)
-        chk(lines and lines[-1].strip() == "PASS" and n_fail == 0,
-            "1-code-map/out/verify --tag %s: PASS-строк %d, FAIL-строк %d (журнал work/3-cross-check/a/a1-verify-%s.log)" % (tag, n_pass, n_fail, tag))
+        base = "a3" + L.TAG.replace("-", "")
+        for k in range(L.R.RETRIES + 1):
+            tag = base if k == 0 else "%sr%d" % (base, k)
+            p = subprocess.run([os.path.join(L.S1, "verify"), "--tag", tag], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            lines = [x for x in p.stdout.splitlines() if x.strip()]
+            n_pass = sum(1 for x in lines[:-1] if re.search(r"\bPASS\b", x))
+            n_fail = sum(1 for x in lines[:-1] if re.search(r"\bFAIL\b", x))
+            open(os.path.join(L.WORK, "a1-verify-%s.log" % tag), "w").write(p.stdout)
+            good = bool(lines) and lines[-1].strip() == "PASS" and n_fail == 0
+            why = None if good else verify_sampling_failure(p.stdout)
+            if good or not why or L.stop_requested():
+                break
+            act = "повтор %d из %d" % (k + 1, L.R.RETRIES) if k < L.R.RETRIES else "повторы исчерпаны — FAIL"
+            print("  СБОЙ УПРАВЛЕНИЯ: verify этапа 1 --tag %s: %s (%s)" % (tag, why, act), flush=True)
+            L.R._log("control-failures.tsv", [__import__("time").strftime("%Y-%m-%d %H:%M:%S"), "verify " + tag, why, act])
+        for x in lines[:-1]:
+            if re.match(r"FAIL\b", x):
+                print("     verify:", x.strip())
+        chk(good, "1-code-map/out/verify --tag %s: PASS-строк %d, FAIL-строк %d (журнал work/3-cross-check/a/a1-verify-%s.log)" % (tag, n_pass, n_fail, tag))
 
     # 2. рождаемость
     d, res = run(["menu", "prophecy", "province", L.scen("a-birth.txt")], "a3-a1-birth")

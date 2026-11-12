@@ -115,14 +115,14 @@ E1	units.md	LAMAMAXDISTANCE	10	10	selap.txt [Man] (ini.ts)	совпало
 E1	units.md	MOJAGUAR_INFERIORS	5	5	selap.txt [Man] (ini.ts)	совпало	
 E1	units.md	JAGUARMAXDISTANCE	15	15	selap.txt [Man] (ini.ts)	совпало	
 E2	buildings.md	FARM1_WOOD	120	120	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	FARM1_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	FARM1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	FARM1_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	FARM2_WOOD	220	220	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	FARM2_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	FARM2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	FARM2_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	FARM3_WOOD	220	220	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	FARM3_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	FARM3_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	FARM3_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM3_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	FARM1_ROOM_FOR_PEOPLE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	FARM2_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	FARM3_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
@@ -130,29 +130,29 @@ E2	buildings.md	FARM1_STORING_CAPACITY	30	30	selap.txt [Buildings] (ini.ts)	со
 E2	buildings.md	FARM2_STORING_CAPACITY	60	60	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	FARM3_STORING_CAPACITY	60	60	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	RANCH_WOOD	130	130	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	RANCH_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	RANCH_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	RANCH_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RANCH_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	BOATHOUSE_WOOD	210	210	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	BOATHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BOATHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	BOATHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BOATHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	RANCH_ROOM_FOR_PEOPLE	4	4	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BOATHOUSE_ROOM_FOR_PEOPLE	7	7	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	RANCH_STORING_CAPACITY	20	20	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BOATHOUSE_STORING_CAPACITY	20	20	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HUT_WOOD	100	100	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	HUT_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	HUT_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	HUT_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HUT_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	HUT_ROOM_FOR_PEOPLE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HUT_STORING_CAPACITY	100	100	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	QUARRY_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	QUARRY_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	QUARRY_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	GOLDMINE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	GOLDMINE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	GOLDMINE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	JADEMINE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	JADEMINE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	JADEMINE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	QUARRY_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	QUARRY_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	QUARRY_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	GOLDMINE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	GOLDMINE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	GOLDMINE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	JADEMINE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	JADEMINE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	JADEMINE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	QUARRY_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	GOLDMINE_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	JADEMINE_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
@@ -161,7 +161,7 @@ E2	buildings.md	GOLDMINE_STORING_CAPACITY	30	30	selap.txt [Buildings] (ini.ts)	�
 E2	buildings.md	JADEMINE_STORING_CAPACITY	30	30	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	GOLDSMITH_WOOD	160	160	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	GOLDSMITH_STONE	220	220	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	GOLDSMITH_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	GOLDSMITH_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	GOLDSMITH_ROOM_FOR_PEOPLE	6	6	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	GOLDSMITH_STORING_CAPACITY	20	20	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BLACKSMITH_WOOD	290	290	selap.txt [Buildings] (ini.ts)	совпало	
@@ -176,10 +176,10 @@ E2	buildings.md	H_ARMOURER_ROOM_FOR_PEOPLE	10	10	selap.txt [Buildings] (ini.ts)	
 E2	buildings.md	H_ARMOURER_STORING_CAPACITY	100	100	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	STORE1_WOOD	280	280	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	STORE1_STONE	40	40	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	STORE1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	STORE1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	STORE2_WOOD	350	350	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	STORE2_STONE	300	300	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	STORE2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	STORE2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	STORE3_WOOD	400	400	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	STORE3_STONE	400	400	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	STORE3_JEWEL	80	80	selap.txt [Buildings] (ini.ts)	совпало	
@@ -190,40 +190,40 @@ E2	buildings.md	STORE1_STORING_CAPACITY	1400	1400	selap.txt [Buildings] (ini.ts)
 E2	buildings.md	STORE2_STORING_CAPACITY	4500	4500	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	STORE3_STORING_CAPACITY	15000	15000	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	MSTORE_WOOD	150	150	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	MSTORE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MSTORE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	MSTORE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MSTORE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	MSTORE_ROOM_FOR_PEOPLE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	MSTORE_STORING_CAPACITY	300	300	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HOSPITAL1_WOOD	100	100	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HOSPITAL1_STONE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	HOSPITAL1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	HOSPITAL1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	HOSPITAL2_WOOD	180	180	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HOSPITAL2_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	HOSPITAL2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	HOSPITAL2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	HOSPITAL3_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HOSPITAL3_STONE	240	240	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HOSPITAL3_JEWEL	90	90	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HOSPITAL1_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HOSPITAL2_ROOM_FOR_PEOPLE	30	30	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	HOSPITAL3_ROOM_FOR_PEOPLE	60	60	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	HOSPITAL1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	HOSPITAL2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	HOSPITAL3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	HOSPITAL1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HOSPITAL2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HOSPITAL3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	SCHOOLA1_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLA1_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	SCHOOLA1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	SCHOOLA1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	SCHOOLA2_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLA2_STONE	240	240	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	SCHOOLA2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	SCHOOLA2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	SCHOOLA3_WOOD	380	380	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLA3_STONE	360	360	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLA3_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLB1_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLB1_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	SCHOOLB1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	SCHOOLB1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	SCHOOLB2_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLB2_STONE	240	240	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	SCHOOLB2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	SCHOOLB2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	SCHOOLB3_WOOD	380	380	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLB3_STONE	360	360	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLB3_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
@@ -233,42 +233,42 @@ E2	buildings.md	SCHOOLA3_ROOM_FOR_PEOPLE	50	50	selap.txt [Buildings] (ini.ts)	с
 E2	buildings.md	SCHOOLB1_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLB2_ROOM_FOR_PEOPLE	40	40	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	SCHOOLB3_ROOM_FOR_PEOPLE	60	60	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	SCHOOLA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	SCHOOLA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	SCHOOLA3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	SCHOOLB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	SCHOOLB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	SCHOOLB3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	SCHOOLA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLA3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLB3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	BARRACKA1_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKA1_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	BARRACKA1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	BARRACKA1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	BARRACKA2_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKA2_STONE	190	190	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	BARRACKA2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	BARRACKA2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	BARRACKA3_WOOD	380	380	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKA3_STONE	280	280	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKA3_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKB1_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKB1_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	BARRACKB1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	BARRACKB1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	BARRACKB2_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKB2_STONE	180	180	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	BARRACKB2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	BARRACKB2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	BARRACKB3_WOOD	380	380	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKB3_STONE	280	280	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKB3_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKA1_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKA2_ROOM_FOR_PEOPLE	30	30	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	BARRACKA3_ROOM_FOR_PEOPLE	50	50	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	BARRACKB1_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BARRACKB2_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BARRACKB3_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BARRACKA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BARRACKA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BARRACKA3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BARRACKB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BARRACKB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	BARRACKB3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	BARRACKB1_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB2_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB3_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	PYRAMIDA1_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	PYRAMIDA1_STONE	720	720	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	PYRAMIDA1_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
@@ -309,16 +309,16 @@ E2	buildings.md	PYRAMIDD1_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	�
 E2	buildings.md	PYRAMIDD2_ROOM_FOR_PEOPLE	95	95	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	PYRAMIDE1_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	PYRAMIDE2_ROOM_FOR_PEOPLE	95	95	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	PYRAMIDA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDC1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDC2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDD1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDD2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDE1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	PYRAMIDE2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	PYRAMIDA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDC1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDC2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDD1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDD2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDE1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDE2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	JLAIR_WOOD	30	30	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	JLAIR_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	JLAIR_JEWEL	120	120	selap.txt [Buildings] (ini.ts)	совпало	
@@ -327,58 +327,58 @@ E2	buildings.md	LLAIR_STONE	140	140	selap.txt [Buildings] (ini.ts)	совпал�
 E2	buildings.md	LLAIR_JEWEL	0	0	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	JLAIR_ROOM_FOR_PEOPLE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	LLAIR_ROOM_FOR_PEOPLE	10	10	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	JLAIR_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	LLAIR_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	JLAIR_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	LLAIR_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	PALACE_WOOD	760	760	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	PALACE_STONE	560	560	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	PALACE_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	PALACE_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	PALACE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT1_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT1_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT2_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT2_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT3_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT3_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT3_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT4_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT4_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT4_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	PALACE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT1_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT1_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT2_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT2_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT3_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT3_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT3_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT4_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT4_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT4_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	MHUT1_ROOM_FOR_PEOPLE	10	10	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	MHUT2_ROOM_FOR_PEOPLE	5	5	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	MHUT3_ROOM_FOR_PEOPLE	10	10	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	MHUT4_ROOM_FOR_PEOPLE	5	5	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	MHUT1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MHUT4_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	SCROLLHOUSE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	SCROLLHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	SCROLLHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	ORACLE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	ORACLE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	ORACLE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	RINGBLD_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	RINGBLD_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	RINGBLD_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	VAMPIREHOUSE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	VAMPIREHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	VAMPIREHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MONSTA_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MONSTA_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MONSTA_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	MHUT1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT4_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCROLLHOUSE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCROLLHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCROLLHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	ORACLE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	ORACLE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	ORACLE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RINGBLD_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RINGBLD_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RINGBLD_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	VAMPIREHOUSE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	VAMPIREHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	VAMPIREHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MONSTA_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MONSTA_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MONSTA_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E2	buildings.md	SCROLLHOUSE_ROOM_FOR_PEOPLE	1	1	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	ORACLE_ROOM_FOR_PEOPLE	1	1	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	RINGBLD_ROOM_FOR_PEOPLE	2	2	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	VAMPIREHOUSE_ROOM_FOR_PEOPLE	1	1	selap.txt [Buildings] (ini.ts)	совпало	
 E2	buildings.md	MONSTA_ROOM_FOR_PEOPLE	1	1	selap.txt [Buildings] (ini.ts)	совпало	
-E2	buildings.md	SCROLLHOUSE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	ORACLE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	RINGBLD_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	VAMPIREHOUSE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
-E2	buildings.md	MONSTA_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	совпало	прочерк = ключа нет
+E2	buildings.md	SCROLLHOUSE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	ORACLE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RINGBLD_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	VAMPIREHOUSE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MONSTA_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
 E3	magic.md	Sun1_MannaCost	30	30	selap.txt [Spell_Cost_And_ConcTime]	совпало	
 E3	magic.md	Sun2_MannaCost	30	30	selap.txt [Spell_Cost_And_ConcTime]	совпало	
 E3	magic.md	Sun3_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	

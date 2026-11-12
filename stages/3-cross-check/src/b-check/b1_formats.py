@@ -211,8 +211,10 @@ def main():
     with open(D.OUT / 'b1-functions.tsv', 'w') as f:
         f.write('формат\tэтап 1 (formats.tsv)\tэтап 2 (level2.json)\tобщие\tlevel2 совпало/файлов\tвердикт\tпояснение\n')
         for r in frows: f.write('\t'.join(r) + '\n')
-    nf = len(rows); ok = sum(1 for r in rows if r[4] in ('совпало', 'по коду'))
-    print(f'факты раскладки: {ok}/{nf} совпало; форматов с функциями: {len(S1MAP)}; level2 по форматам: '
+    # честный счёт: «совпало» — код ↔ TS; «по коду» — загрузчика TS нет (.gamesettings), сверять не с чем — отдельно
+    n_ts = sum(1 for r in rows if r[4] != 'по коду'); ok = sum(1 for r in rows if r[4] == 'совпало')
+    n_code = sum(1 for r in rows if r[4] == 'по коду')
+    print(f'факты раскладки: код ↔ TS {ok}/{n_ts} совпало; только по коду (загрузчика нет) {n_code}; форматов с функциями: {len(S1MAP)}; level2 по форматам: '
           f'{sum(1 for r in frows if "/" in r[4] and r[4].split("/")[0] == r[4].split("/")[1])}/{len(S1MAP)}')
     for w in warns: print('⚠️', w)
     for x in fails: print('FAIL:', x)

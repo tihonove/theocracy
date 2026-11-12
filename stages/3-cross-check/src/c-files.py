@@ -45,14 +45,17 @@ def stop():
         print('STOP-файл: новых прогонов не запускаю'); print('FAIL'); sys.exit(1)
 
 
-def oracle_run(args):
+import importlib.util as _iu
+_rs = _iu.spec_from_file_location('oracle_retry', str(HERE / 'oracle_retry.py'))
+R = _iu.module_from_spec(_rs); _rs.loader.exec_module(R)
+
+
+def oracle_run(args, rid):
+    """out/run с повтором при сбое управления (src/oracle_retry.py); каталог успешного прогона или None."""
     stop()
-    p = subprocess.run([str(ORACLE / 'run'), *args], capture_output=True, text=True, timeout=1800)
-    d = [l for l in p.stdout.splitlines() if l.strip().startswith('/')]
-    print(f'  out/run {" ".join(args)} → код {p.returncode}, {d[-1] if d else "?"}')
-    if p.returncode != 0 or not d:
-        print(p.stdout[-2000:], p.stderr[-2000:]); return None
-    return Path(d[-1].strip())
+    d, res = R.run(args, rid)
+    print(f'  out/run {" ".join(args)} --id {rid} → {"ok" if res.get("ok") else "FAIL: " + str(res.get("error"))}, {d}')
+    return Path(d) if res.get('ok') else None
 
 
 def game_traces(sdir):
@@ -119,17 +122,17 @@ def main():
         print('Свежие прогоны эталона (под блокировкой этапа 0):')
         # свои имена каждому свежему прогону: прогоны в манифесте (c-full, c-load) не перезаписываются (discrepancies.md#d-33)
         tag = time.strftime('%m%d%H%M%S')
-        full = oracle_run([*FULL, '--strace', '--id', 'c-full-' + tag])
+        full = oracle_run([*FULL, '--strace'], 'c-full-' + tag)
         if not full: print('FAIL'); return 1
-        load = oracle_run([*LOAD, '--strace', '--saves', str(full / 'save'), '--id', 'c-load-' + tag])
+        load = oracle_run([*LOAD, '--strace', '--saves', str(full / 'save')], 'c-load-' + tag)
         if not load: print('FAIL'); return 1
         runs = [full, load]
     elif argv:
         runs = [Path(a) for a in argv]
     else:
-        for pre in ('c-full', 'c-load'):
-            c = sorted(RUNS.glob(pre + '*'), key=lambda p: p.stat().st_mtime)
-            if c: runs.append(c[-1])
+        for pre in ('c-full', 'c-load'):   # последние УСПЕШНЫЕ прогоны (ok=true)
+            d, _ = R.latest_ok(pre)
+            if d: runs.append(Path(d))
     if not runs: print('нет прогонов'); print('FAIL'); return 1
 
     accepted = {l.strip() for l in open(ORACLE / 'prophecy-files.txt') if l.strip()}

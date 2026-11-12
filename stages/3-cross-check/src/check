@@ -36,10 +36,11 @@ step() {
   if [ $rc -eq 0 ] && [[ "$last" == PASS || "$last" == *": PASS" ]]; then echo "--> $name: PASS ($(( $(date +%s) - t )) с)"
   else echo "--> $name: FAIL (код $rc)"; fails+=("$name"); fi
 }
-latest() { ls -dt "$RUNS/$1"-*/ 2>/dev/null | while read -r d; do [ -f "$d/result.json" ] && { echo "${d%/}"; break; }; done; }
-need_runs() {   # есть ли завершённые прогоны с этими префиксами (иначе --reuse запустил бы эталон)
+# последний УСПЕШНЫЙ прогон (result.json ok=true): упавший свежий прогон (сбой управления) не ломает следующий quick
+latest() { python3 -I "$H/oracle_retry.py" --latest-ok "$1"; }
+need_runs() {   # есть ли успешные прогоны с этими префиксами (иначе --reuse запустил бы эталон)
   local p miss=0
-  for p in "$@"; do [ -n "$(latest "$p")" ] || { echo "нет прогона $p-*"; miss=1; }; done
+  for p in "$@"; do [ -n "$(latest "$p")" ] || { echo "нет успешного прогона $p-*"; miss=1; }; done
   [ $miss = 0 ] && echo PASS || echo FAIL
 }
 reuse_step() {  # reuse_step <имя> "<префиксы>" <команда…>
@@ -49,6 +50,9 @@ reuse_step() {  # reuse_step <имя> "<префиксы>" <команда…>
 }
 
 stop_check
+# журналы прогонов эталона (пишет src/oracle_retry.py): запомнить длину, в конце — сводка за этот запуск
+RLOG="$MAIN/work/3-cross-check/oracle-runs.tsv"; FLOG="$MAIN/work/3-cross-check/control-failures.tsv"
+r0=$(cat "$RLOG" 2>/dev/null | wc -l); f0=$(cat "$FLOG" 2>/dev/null | wc -l)
 # --- снимки до любых прогонов: таблицы частей и каталог копий сейвов E2 ---
 # Свежие прогоны пишут свои таблицы в work/ (c-check --fresh → work/3-cross-check/c/fresh-<время>/); out/parts переписывают
 # только проверки на прогонах манифеста (теми же байтами). При любом выходе (успех, FAIL, Ctrl-C, ошибка посередине) trap
@@ -95,6 +99,8 @@ step "D1" bash -c "cd '$H/b-check' && python3 d1_numbers.py"
 read -r CF CL CM _ <<<"$(sed -n 's/^# Прогоны: //p' out/parts/c-manifest.sha256)"
 step "C1 ($CF, $CL)" python3 -I src/c-files.py "$RUNS/$CF" "$RUNS/$CL"
 step "C2 ($CF, $CL, $CM)" node src/c-refs.ts "$RUNS/$CF" "$RUNS/$CL" "$RUNS/$CM"
+# отрицательная проверка C2: на копии кадра без раба (в окрестности места записи) / без птиц сверка должна упасть (src/c-neg.ts)
+step "C2 отрицательная (c-neg)" node src/c-neg.ts "$RUNS/c-full-1112043818"
 
 # --- A ---
 ARUNS="$(grep -v -E '^\s*(#|$)' src/check-a-runs.txt | paste -sd,)"
@@ -132,6 +138,10 @@ else echo "--> таблицы: FAIL"; fails+=("таблицы out/parts"); fi
 # --- структура выходов ---
 step "report.md и discrepancies.md" python3 src/check-docs.py
 
+# --- сводка прогонов эталона этого запуска ---
+rn=$(( $(cat "$RLOG" 2>/dev/null | wc -l) - r0 )); fn=$(( $(cat "$FLOG" 2>/dev/null | wc -l) - f0 ))
+echo; echo "прогонов эталона: $rn, из них сбоев управления (повторено или повторы исчерпаны): $fn"
+[ "$fn" -gt 0 ] && tail -n "$fn" "$FLOG" | sed 's/^/  СБОЙ УПРАВЛЕНИЯ: /'
 echo
 echo "время: $(( ($(date +%s) - T0) / 60 )) мин $(( ($(date +%s) - T0) % 60 )) с"
 if [ ${#fails[@]} -eq 0 ]; then echo "ИТОГ ($mode): всё прошло"; echo PASS; exit 0

@@ -23,11 +23,15 @@ if [ "$fresh" = "--fresh" ]; then
   [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
   # c-full-<время>, c-load-<время> + C1 по ним
   python3 -I "$H/c-files.py" --fresh --out "$OUTD" || rc=1
-  full=$(ls -dt "$RUNS"/c-full-*/ | head -1); load=$(ls -dt "$RUNS"/c-load-*/ | head -1)
+  # последние успешные (ok=true) c-full-*, c-load-* — их только что сделал c-files.py (упал — rc=1 выше)
+  full=$(python3 -I "$H/oracle_retry.py" --latest-ok c-full); load=$(python3 -I "$H/oracle_retry.py" --latest-ok c-load)
   if [ "$what" != c1 ]; then
     [ -e "$STOP" ] && { echo "STOP-файл"; echo FAIL; exit 1; }
-    "$O/run" menu prophecy province "$H/c-scen/c-mana.txt" --id "c-mana-$tag" || { echo FAIL; exit 1; }
-    node "$H/c-refs.ts" --out "$OUTD" "${full%/}" "${load%/}" "$RUNS/c-mana-$tag" || rc=1
+    # c-mana с повтором при сбое управления (src/oracle_retry.py)
+    out=$(python3 -I "$H/oracle_retry.py" menu prophecy province "$H/c-scen/c-mana.txt" --id "c-mana-$tag"); r=$?
+    printf '%s\n' "$out"; mana=$(printf '%s\n' "$out" | tail -n 1)
+    [ $r = 0 ] || { echo FAIL; exit 1; }
+    node "$H/c-refs.ts" --out "$OUTD" "$full" "$load" "$mana" || rc=1
   fi
 else
   case "$what" in

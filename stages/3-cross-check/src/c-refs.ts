@@ -11,14 +11,15 @@
 // Часть A: 26 записей refs.md этапа 2 на тех же местах (места взяты из refs.ts этапа 2 как данные), доля точно совпавших пикселей.
 //   Анимированные объекты (ANIMATED: раб, птица) на месте записи совпадают, только если снимок попал в ту же фазу анимации
 //   (discrepancies.md#d-39). Для них: сначала место и кадр записи; не совпало — поиск ВСЕХ кадров анимации спрайта (той же палитрой)
-//   по ВСЕМУ кадру эталона, затем по остальным кадрам прогона; засчитывается только 100 % пикселей кадра анимации
-//   (≥ MIN_STRONG непрозрачных). Не найден ни в одной фазе ни на одном кадре — FAIL. Статичные записи — как раньше, 100 % на месте.
+//   на ТОМ ЖЕ кадре эталона: раб (стоит) — в окрестности ±12 пикс. места записи, птица (летает) — по всему кадру; засчитывается
+//   только 100 % пикселей кадра анимации (≥ MIN_STRONG непрозрачных). Не найден — FAIL. Что это доказывает: формат и палитра
+//   спрайта верны и объект нарисован (раб — у места записи); положение птицы не проверяется. Статичные записи — 100 % на месте.
 // Часть B: SPR3 (банки маны), SPR\0 (заклинание nature1), SPR2 (apointer) — свой поиск места на всех кадрах прогона.
 // Пишет out/parts/c-refs.tsv и work/3-cross-check/c/refs/*.png (склейки). Последняя строка — PASS/FAIL.
 // PASS: все 26 записей A — 100 % (с объяснёнными масками; анимированные — в какой-то фазе, см. выше), A2 — 100 %, SPR3 — найдено хоть одно место 100 %.
 // SPR\0 здесь только справочно (заклинание в c-full не произносится); на кадре он сверен src/d-check.py (parts/d.md).
 
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 const L = '../../2-resources/out/loaders/src/';
@@ -42,17 +43,22 @@ const WORK = outDir ? join(outDir, 'refs') : join(MAIN, 'work/3-cross-check/c/re
 const OUT = outDir || new URL('../out/parts/', import.meta.url).pathname;
 mkdirSync(WORK, { recursive: true });
 // анимированные записи refs.md: объект меняет кадр анимации и/или место со временем (причина — в примечании таблицы)
-const ANIMATED: Record<string, string> = {
-  slave: 'раб стоит, но фаза slave_stand меняется со временем',
-  bird: 'птица летает: кадр и место зависят от момента снимка',
+// radius — где искать на ТОМ ЖЕ кадре: число — окрестность ±radius пикс. от места записи (объект стоит на месте, меняется
+// только фаза); null — весь кадр (объект перемещается). На других кадрах прогона не ищем.
+const ANIMATED: Record<string, { why: string; radius: number | null }> = {
+  slave: { why: 'раб стоит, но фаза slave_stand меняется со временем', radius: 12 },
+  bird: { why: 'птица летает: фаза и место зависят от момента снимка', radius: null },
 };
 const MIN_STRONG = 50; // опознание поиском засчитывается, только если в кадре спрайта ≥ 50 непрозрачных пикселей
 
-let run = args[0];
-if (!run) {
-  const c = readdirSync(RUNS).filter(d => d.startsWith('c-full')).map(d => join(RUNS, d)).sort((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs);
-  run = c[c.length - 1];
+// последний УСПЕШНЫЙ прогон с префиксом (result.json ok=true; упавшие пропускаются)
+function latestOk(prefix: string): string | undefined {
+  const c = readdirSync(RUNS).filter(d => d.startsWith(prefix + '-')).map(d => join(RUNS, d))
+    .filter(d => { try { return JSON.parse(readFileSync(join(d, 'result.json'), 'utf8')).ok === true; } catch { return false; } })
+    .sort((a, b) => statSync(join(a, 'result.json')).mtimeMs - statSync(join(b, 'result.json')).mtimeMs);
+  return c[c.length - 1];
 }
+let run = args[0] || latestOk('c-full');
 if (!run || !existsSync(join(run, 'menu.png'))) { console.log('нет прогона c-full (сделать: src/c-files --fresh)'); console.log('FAIL'); process.exit(1); }
 console.log('Прогон:', run);
 
@@ -132,12 +138,14 @@ function diffPng(fr: Img, img: Img, X: number, Y: number, path: string) {
 }
 
 // все места, где картинка совпадает на 100 % (каждый непрозрачный пиксель внутри кадра и равен)
-function search100(fr: Img, img: Img) {
+function search100(fr: Img, img: Img, box: { x0: number; y0: number; x1: number; y1: number } | null = null) {
   const opaque: number[] = [];
   for (let i = 0; i < img.width * img.height; i++) if (img.rgba[i * 4 + 3]) opaque.push(i);
   const hits: [number, number][] = [];
   if (!opaque.length) return { hits, total: 0 };
-  for (let Y = 0; Y + img.height <= fr.height; Y++) for (let X = 0; X + img.width <= fr.width; X++) {
+  const X0 = box ? Math.max(0, box.x0) : 0, Y0 = box ? Math.max(0, box.y0) : 0;
+  const X1 = box ? Math.min(fr.width - img.width, box.x1) : fr.width - img.width, Y1 = box ? Math.min(fr.height - img.height, box.y1) : fr.height - img.height;
+  for (let Y = Y0; Y <= Y1; Y++) for (let X = X0; X <= X1; X++) {
     let ok = true;
     for (const i of opaque) {
       const d = ((Y + ((i / img.width) | 0)) * fr.width + X + i % img.width) * 4, s = i * 4;
@@ -154,42 +162,42 @@ function spriteFrames(s: any): Img[] {
 }
 let animFail = 0;
 function animatedRow(s: any, fname: string, fr: Img, img: Img, skip: (fx: number, fy: number) => boolean) {
+  const A = ANIMATED[s.id];
   const at = compare(fr, img, s.x, s.y, skip);
   const base = ['A', s.id, s.file, s.subtype];
   const pct = (m: number, t: number) => (100 * m / Math.max(1, t)).toFixed(2) + '%';
+  const where = A.radius === null ? 'по всему кадру' : `в окрестности ±${A.radius} пикс. места записи`;
   if (at.total > 0 && at.matched === at.total) {
     rows.push([...base, fname, `${s.x},${s.y} ${img.width}×${img.height}`, String(at.matched), String(at.total), pct(at.matched, at.total),
-      String(at.skipped + at.outside), `анимирован: ${ANIMATED[s.id]}; на месте и в фазе записи (${s.spriteFrame ?? 0})`]);
+      String(at.skipped + at.outside), `анимирован: ${A.why}; на месте и в фазе записи (${s.spriteFrame ?? 0})`]);
     return;
   }
+  // все фазы спрайта на ТОМ ЖЕ кадре: окрестность места записи (radius) или весь кадр (null); берём ближайшее к месту записи
   const frames = spriteFrames(s);
-  const order = [fname, ...shots.filter(n => n !== fname)];
-  for (const fn of order) {
-    const F = frame(fn);
-    // все фазы на этом кадре; берём место, ближайшее к месту записи (тот же объект в другой фазе, если он там)
-    let best: { fi: number; x: number; y: number; d: number; total: number; n: number } | null = null;
-    for (let fi = 0; fi < frames.length; fi++) {
-      const r = search100(F, frames[fi]);
-      if (r.total < MIN_STRONG) continue;
-      for (const [x, y] of r.hits) {
-        const d = Math.hypot(x - s.x, y - s.y);
-        if (!best || d < best.d) best = { fi, x, y, d, total: r.total, n: 0 };
-      }
-      if (best && best.fi === fi) best.n = r.hits.length;
+  const box = A.radius === null ? null : { x0: s.x - A.radius, y0: s.y - A.radius, x1: s.x + A.radius, y1: s.y + A.radius };
+  let best: { fi: number; x: number; y: number; d: number; total: number } | null = null;
+  for (let fi = 0; fi < frames.length; fi++) {
+    const r = search100(fr, frames[fi], box);
+    if (r.total < MIN_STRONG) continue;
+    for (const [x, y] of r.hits) {
+      const d = Math.hypot(x - s.x, y - s.y);
+      if (!best || d < best.d) best = { fi, x, y, d, total: r.total };
     }
-    if (!best) continue;
+  }
+  if (best) {
     const { fi, x, y, d } = best;
-    diffPng(F, frames[fi], x, y, join(WORK, `A-${s.id}-found.png`));
-    rows.push([...base, fn, `${x},${y} кадр ${fi} ${frames[fi].width}×${frames[fi].height}`, String(best.total), String(best.total), '100.00%', '0',
-      `анимирован: ${ANIMATED[s.id]}; на месте записи (кадр ${s.spriteFrame ?? 0}) ${at.matched}/${at.total}; найден поиском всех ${frames.length} фаз по ` +
-      `${fn === fname ? 'всему кадру' : 'другому кадру прогона'}: фаза ${fi}, ${Math.round(d)} пикс. от места записи`]);
-    console.log(`  ${s.id}: на месте ${at.matched}/${at.total}; фаза ${fi} найдена на ${fn} @${x},${y} (100 %, ${best.total} пикс., ${Math.round(d)} пикс. от места записи)`);
+    diffPng(fr, frames[fi], x, y, join(WORK, `A-${s.id}-found.png`));
+    rows.push([...base, fname, `${x},${y} кадр ${fi} ${frames[fi].width}×${frames[fi].height}`, String(best.total), String(best.total), '100.00%', '0',
+      `анимирован: ${A.why}; на месте записи (фаза ${s.spriteFrame ?? 0}) ${at.matched}/${at.total}; найден поиском всех ${frames.length} фаз ${where}: ` +
+      `фаза ${fi}, ${Math.round(d)} пикс. от места записи`]);
+    console.log(`  ${s.id}: на месте ${at.matched}/${at.total}; фаза ${fi} найдена ${where} @${x},${y} (100 %, ${best.total} пикс., ${Math.round(d)} пикс. от места записи)`);
     return;
   }
   animFail++;
   diffPng(fr, img, s.x, s.y, join(WORK, `A-${s.id}.png`));
   rows.push([...base, fname, `${s.x},${s.y} ${img.width}×${img.height}`, String(at.matched), String(at.total), pct(at.matched, at.total),
-    String(at.skipped + at.outside), `анимирован: ${ANIMATED[s.id]}; НЕ найден ни в одной из ${frames.length} фаз ни на одном из ${order.length} кадров прогона`]);
+    String(at.skipped + at.outside), `анимирован: ${A.why}; НЕ найден ни в одной из ${frames.length} фаз ${where} кадра ${fname}`]);
+  console.log(`  ${s.id}: на месте ${at.matched}/${at.total}; НЕ найден ни в одной из ${frames.length} фаз ${where} кадра ${fname}`);
 }
 
 const shots = readdirSync(run).filter(f => f.endsWith('.png') && !f.startsWith('wait_frame') && f !== 'error.png').map(f => f.slice(0, -4)).sort();
@@ -232,11 +240,7 @@ for (const [fname, specs] of byFrame) {
 // --- часть A2: те же записи «realm» на ДРУГИХ кадрах Realm (другая дата, после стройки, после загрузки сохранения) ---
 // Курсор (760,300) и рамка неподвижны; карта перекрашивается только на суше (маска). Ожидаем 100 %.
 {
-  let loadRun = args[1];
-  if (!loadRun) {
-    const c = readdirSync(RUNS).filter(d => d.startsWith('c-load')).map(d => join(RUNS, d)).sort((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs);
-    loadRun = c[c.length - 1];
-  }
+  const loadRun = args[1] || latestOk('c-load');
   const others: [string, string][] = [[run, 'grow-realm'], [run, 'saved'], [run, 'realm-paused']];
   if (loadRun) others.push([loadRun, 'loaded']);
   const specs = REFS.filter((s: any) => s.frame === 'realm');
@@ -283,11 +287,7 @@ function search(fr: Img, img: Img, minRatio: number) {
   return best && { ...best, total: opaque.length };
 }
 // прогон с наполненной маной: 0-oracle/out/run menu prophecy province src/c-scen/c-mana.txt --id c-mana (делает src/c-check --fresh)
-let manaRun = args[2];
-if (!manaRun) {
-  const c = readdirSync(RUNS).filter(d => d.startsWith('c-mana')).map(d => join(RUNS, d)).sort((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs);
-  manaRun = c[c.length - 1] ?? '';
-}
+const manaRun = args[2] || latestOk('c-mana') || '';
 console.log('Прогон с маной:', manaRun || 'нет');
 const pointerPal = parseMhwanh(readGameFile('data/8/pointer.raw')).palette;
 type Cand = { file: string; kind: string; pals: [string, Uint8Array][]; frames?: number[]; min: number; must: boolean; frameNames?: string[] };

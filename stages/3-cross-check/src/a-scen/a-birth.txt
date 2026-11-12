@@ -17,11 +17,14 @@ type missionstat
 key Return
 wait_log "Key\[ENTER\] str\[missionstat\]" 5
 sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 # шкала времени до упора, пустить время ~9 с, остановить
 move 310 14
 down
@@ -51,11 +54,14 @@ type missionstat
 key Return
 wait_log "Key\[ENTER\] str\[missionstat\]" 5
 sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 click 185 13
 sleep 0.5
 click 420 355
@@ -76,11 +82,14 @@ type man slave 0 255
 key Return
 wait_log "Key\[ENTER\] str\[man slave 0 255\]" 5
 sleep 1.5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 key Escape
 wait_log "Shell Restored to Realm Shell" 10
 sleep 2
@@ -104,11 +113,14 @@ type man slave 0 100
 key Return
 wait_log "Key\[ENTER\] str\[man slave 0 100\]" 5
 sleep 1.5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 key Escape
 wait_log "Shell Restored to Realm Shell" 10
 sleep 2
@@ -132,11 +144,14 @@ type man slave 0 100
 key Return
 wait_log "Key\[ENTER\] str\[man slave 0 100\]" 5
 sleep 1.5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
 keydown Alt_L
+sleep 0.2
 key c
+sleep 0.2
 keyup Alt_L
-wait_log "Hide console" 5
-sleep 0.5
+wait_log "Hide console" 10
+sleep 1
 key Escape
 wait_log "Shell Restored to Realm Shell" 10
 sleep 2
