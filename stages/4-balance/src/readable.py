@@ -176,7 +176,7 @@ def strip_outer(e):
 
 
 CAST = re.compile(r'^\((?:int|uint|undefined4|char \*|byte \*|undefined1 \*|undefined \*|void \*|int \*|undefined4 \*)\)\s*')
-DEREF = re.compile(r'\*\((?P<t>[A-Za-z_][\w ]*?) \*\)\(')
+DEREF = re.compile(r'\*\((?P<t>[A-Za-z_][\w ]*?) \*+\)\(')   # *(T *)(…) и *(T **)(…) (поле-указатель)
 DECL = re.compile(r'^\s+([A-Za-z_][\w ]*?)\s*(\*+)?\s*([A-Za-z_]\w*)(?:\s*\[[^\]]*\])?;\s*$')
 
 
@@ -219,7 +219,8 @@ class Func:
                 continue
             if sig_done:
                 m = DECL.match(l)
-                if m:
+                # «return x;», «goto L;» похожи на объявление — не путать (иначе param_1 теряет тип и масштаб)
+                if m and m.group(1).strip() not in ('return', 'goto', 'else', 'do', 'case') and m.group(3) not in self.vtypes:
                     self.vtypes[m.group(3)] = (m.group(1).strip(), len(m.group(2) or ''))
 
     def scale(self, v, casted):
