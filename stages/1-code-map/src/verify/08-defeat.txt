@@ -1,0 +1,14 @@
+# После боя (свой мечник убит): окно итогов боя `cVOBattleStat` (Ok — 400,424) → Realm. По коду (FUN_081fa4f0 при выходе
+# из провинции): у игрока нет ни провинций, ни отрядов → «--- GAME OVER (AZTEC)---» и экран Defeat.
+# Если окно итогов уже закрыто (Return из последней команды maninfo), клик Ok попадает в пустое место экрана Defeat/Realm.
+wait_log "Battle situation end" 30
+sleep 1
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 1
+shot battlestat
+click 400 424
+wait_log "GAME OVER" 20
+sleep 2
+shot defeat

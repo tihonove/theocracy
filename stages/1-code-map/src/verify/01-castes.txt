@@ -1,0 +1,119 @@
+# Касты (units.md, таблица каст): в провинции создать по одному человеку четырёх каст своего племени (0)
+# консолью `man <каста> 0 1` (человек появляется у указателя), выделить его рамкой и прочитать `maninfo`
+# («Informations about selected man»: XP, HP, ST, ATT, DEF — текущее/максимум).
+move 300 480
+sleep 0.3
+console
+type man swordsman 0 1
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.5
+move 250 400
+sleep 0.2
+down
+sleep 0.2
+move 290 440
+sleep 0.2
+move 340 495
+sleep 0.3
+up
+sleep 0.3
+move 230 500
+sleep 0.5
+console
+type maninfo
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+move 380 480
+sleep 0.3
+console
+type man archer 0 1
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.5
+move 330 400
+sleep 0.2
+down
+sleep 0.2
+move 370 440
+sleep 0.2
+move 420 495
+sleep 0.3
+up
+sleep 0.3
+move 230 500
+sleep 0.5
+console
+type maninfo
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+move 460 480
+sleep 0.3
+console
+type man spearman 0 1
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.5
+move 410 400
+sleep 0.2
+down
+sleep 0.2
+move 450 440
+sleep 0.2
+move 500 495
+sleep 0.3
+up
+sleep 0.3
+move 230 500
+sleep 0.5
+console
+type maninfo
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+move 540 480
+sleep 0.3
+console
+type man moonpriest 0 1
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.5
+move 490 400
+sleep 0.2
+down
+sleep 0.2
+move 530 440
+sleep 0.2
+move 580 495
+sleep 0.3
+up
+sleep 0.3
+move 230 500
+sleep 0.5
+console
+type maninfo
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L

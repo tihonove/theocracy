@@ -1,0 +1,19 @@
+# Из провинции в Realm; после выхода время стоит (flow.md, п. 3). Пустить время на 1 с (заводятся миссии и часы
+# обработчика миссий), остановить и прочитать дату: консоль Realm, `missionstat` печатает «CurrentTime» в журнал.
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+click 277 13
+sleep 1
+click 277 13
+sleep 0.5
+console
+sleep 0.3
+type missionstat
+key Return
+wait_log "CurrentTime" 5
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.3
