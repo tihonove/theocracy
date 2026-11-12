@@ -1,0 +1,66 @@
+// Сторож критерия 2 «в коде модуля нет констант баланса — только через модуль параметров».
+//
+// Механика. В файлах модулей симуляции (слой sim в src/modules.ts) каждый числовой литерал, кроме 0, 1 и индекса
+// элемента (`a[2]` — номер поля, не величина), запрещён,
+// если на его строке нет пометки-комментария «число: <почему это не баланс>» (например, «// число: календарь
+// FUN_080b7b00» или «// число: размер поля формата»). Число баланса берётся только как `params.ИМЯ`.
+// Так любое число в логике видно на ревью вместе с причиной; без причины тест падает и подсказывает параметры
+// selap.txt с тем же значением (вероятно, его и надо взять из модуля параметров).
+// Не проверяются (с причиной):
+//  - *.gen.ts — сгенерированные таблицы (таблица параметров и есть модуль параметров);
+//  - FORMAT_DIRS — кодеки родных форматов: числа там — раскладка файла (размеры, смещения, пределы проверок), не баланс.
+import { describe, expect, it } from 'vitest';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MODULES } from '../src/modules.ts';
+import { PARAM_DEFS } from '../src/core/params/index.ts';
+import { numValue, readText, scan, tsFiles } from './lib/scan.ts';
+
+const port = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+export const FORMAT_DIRS = ['src/core/save/'];
+const MARK = /число:/;
+const FREE = new Set([0, 1]);
+
+/** Нарушения в тексте файла: числа без пометки. */
+export function offending(src: string): { line: number; text: string; hint: string }[] {
+  const s = scan(src);
+  const out: { line: number; text: string; hint: string }[] = [];
+  s.tokens.forEach((t, k) => {
+    if (t.kind !== 'num') return;
+    const v = numValue(t.text);
+    if (FREE.has(v) || MARK.test(s.comments.get(t.line) ?? '')) return;
+    const p = s.tokens[k - 1], pp = s.tokens[k - 2], n = s.tokens[k + 1];
+    if (p?.text === '[' && n?.text === ']' && (pp?.kind === 'id' || pp?.text === ')' || pp?.text === ']')) return; // индекс a[2]
+    const same = PARAM_DEFS.filter(d => d[3] === v).slice(0, 3).map(d => d[0]);
+    out.push({ line: t.line, text: t.text, hint: same.length ? `то же значение у ${same.join(', ')}…` : '' });
+  });
+  return out;
+}
+
+describe('нет констант баланса в модулях симуляции', () => {
+  const sim = MODULES.filter(m => m.layer === 'sim');
+  const files = sim.flatMap(m => tsFiles(resolve(port, m.dir), port))
+    .filter(f => !f.endsWith('.gen.ts') && !FORMAT_DIRS.some(d => f.startsWith(d)));
+
+  it('проверяемые файлы есть', () => { expect(files.length).toBeGreaterThan(0); });
+
+  it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {
+    const errors = files.flatMap(f => offending(readText(resolve(port, f))).map(o => `${f}:${o.line} ${o.text} ${o.hint}`));
+    expect(errors).toEqual([]);
+  });
+
+  it('механика: ловит число без пометки, пропускает пометку, строки, комментарии и регулярные выражения', () => {
+    const src = [
+      'const a = 200;',                                  // 2: ловится, CORNSTRENGTH по умолчанию 200
+      'const b = 365; // число: календарь',              // 3: помечено
+      "const c = '250', d = /x{2}/, e = `t${0}`;",       // 4: строка, регэксп, 0 в шаблоне
+      '/* 120 */ const f = 1, g = 0x10;',               // 5: 0x10 ловится
+      'const h = `a${ 7 }b`;',                          // 6: число в ${} ловится
+      'const i = m[2], j = [5];',                       // 7: индекс пропущен, литерал массива [5] ловится
+    ].join('\n');
+    const o = offending('\n' + src);
+    expect(o.map(x => [x.line, x.text])).toEqual([[2, '200'], [5, '0x10'], [6, '7'], [7, '5']]);
+    expect(o[0].hint).toMatch(/то же значение/);
+  });
+});

@@ -1,0 +1,46 @@
+// Состояние игры для порта: сохранение (init.dat / .tsg) + настройки (.gamesettings, Д-20).
+// Простые данные: сериализуется structuredClone / JSON, без методов.
+
+import { loadNormalize, readSave, writeSave, type SaveData } from './save/index.ts';
+import { applyGameSettings, readGameSettings, type GameSettings } from './save/gamesettings.ts';
+import { newGameRng, type GameRng } from './random.ts';
+import { newTimer, type GameTimer } from './time.ts';
+import type { Outcome } from './command.ts';
+
+export interface GameState {
+  save: SaveData;
+  /** Настройки игрока; null — файла нет (игра берёт свои умолчания ❓). */
+  settings: GameSettings | null;
+  // --- Живое состояние партии, которого нет в .tsg (📖: оригинал сбрасывает его при загрузке) ---
+  /** ГСЧ: RandomServer и звуковой поток (random.ts). После загрузки — зерно 0x2a. */
+  rng: GameRng;
+  /** Таймер Realm cGameTimer (time.ts). */
+  timer: GameTimer;
+  /** Экран: Realm или провинция (кадр 83 333 мкс). */
+  screen: Screen;
+  /** Партия идёт или кончилась (флаг «игра идёт» *(realm+0x140c)+0x4f4 и исход миссий ❓). */
+  flow: 'playing' | Outcome;
+  /** Тактов step() с загрузки (для лаборатории и журнала). */
+  tick: number;
+}
+
+export type Screen =
+  | { kind: 'realm' }
+  /** accUs — накоплено к следующему кадру провинции; frames — кадров с входа. */
+  | { kind: 'province'; province: number; accUs: number; frames: number };
+
+/** Живое состояние сразу после загрузки: ГСЧ с зерна, таймер сброшен и заперт (время в Realm стоит ✅ эталон п. 7;
+ *  где именно ставится запирание при старте — ❓), экран Realm. */
+export function freshRuntime(): Omit<GameState, 'save' | 'settings'> {
+  return { rng: newGameRng(), timer: newTimer(1), screen: { kind: 'realm' }, flow: 'playing', tick: 0 };
+}
+
+/** Загрузка партии как в игре: разбор сохранения, шаг загрузки оригинала (Д-1: члены отрядов в обратном порядке —
+ *  save/normalize.ts, ✅ байты = оригиналу), затем поле +0x51 из настроек (✅ Д-20). */
+export function loadGame(saveBytes: Uint8Array, settingsBytes?: Uint8Array | null): GameState {
+  const settings = settingsBytes ? readGameSettings(settingsBytes) : null;
+  return { save: applyGameSettings(loadNormalize(readSave(saveBytes)), settings), settings, ...freshRuntime() };
+}
+
+/** Запись партии в родной формат .tsg. */
+export function saveGame(s: GameState): Uint8Array { return writeSave(s.save); }

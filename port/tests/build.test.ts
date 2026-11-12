@@ -1,0 +1,40 @@
+// Две сборки одной настройкой (VITE_GAME_FILES=server|user): обе собираются; файлов игры в выходе нет
+// (ни один файл сборки не совпадает по sha256 с файлом из манифеста установки); манифест «принеси свои» на месте.
+import { afterAll, describe, expect, it } from 'vitest';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { build } from 'vite';
+import { parseManifest, sha256Hex } from '../src/platform/files.ts';
+import { manifestPath } from '../src/platform/node/gamedir.ts';
+import { GAME_MANIFEST_FILE, parseGameManifest } from '../src/platform/upload.ts';
+
+const tmp = mkdtempSync(join(tmpdir(), 'theo-build-'));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true })
+  .flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
+
+describe.each(['server', 'user'] as const)('сборка VITE_GAME_FILES=%s', mode => {
+  it('собирается; файлов игры нет; режим вшит; game-manifest.json разбирается', async () => {
+    const out = join(tmp, mode);
+    const prev = process.env.VITE_GAME_FILES;
+    process.env.VITE_GAME_FILES = mode;
+    try {
+      await build({ configFile: new URL('../vite.config.ts', import.meta.url).pathname, logLevel: 'silent', build: { outDir: out, emptyOutDir: true } });
+    } finally {
+      if (prev === undefined) delete process.env.VITE_GAME_FILES; else process.env.VITE_GAME_FILES = prev;
+    }
+    const files = walk(out);
+    const rel = files.map(f => relative(out, f)).sort();
+    expect(rel.filter(f => !/^assets\/[\w-]+\.(js|css)$/.test(f))).toEqual([GAME_MANIFEST_FILE, 'index.html']);
+    const game = new Set(parseManifest(readFileSync(manifestPath(), 'utf8')).map(e => e.sha256));
+    const leaked: string[] = [];
+    for (const f of files) if (game.has(await sha256Hex(new Uint8Array(readFileSync(f))))) leaked.push(relative(out, f));
+    expect(leaked).toEqual([]);
+    const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
+    expect(js).toContain(`VITE_GAME_FILES:\`${mode}\``);
+    const m = await parseGameManifest(readFileSync(join(out, GAME_MANIFEST_FILE), 'utf8'));
+    expect(m.required.size).toBeGreaterThan(550);
+  });
+});

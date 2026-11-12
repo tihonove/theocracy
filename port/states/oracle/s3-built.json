@@ -1,0 +1,161 @@
+{
+ "name": "oracle/s3-built",
+ "description": "Шкала времени на максимум до «A Lumberyard has built» (~160 суток)",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load && python3 -I stages/5-core/src/oracle.py settings && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest",
+ "files": {
+  "X": {
+   "file": "5-core/saves/s3-built/X.tsg",
+   "sha256": "afa5ad687f733fe0358d703225fcdfef8c6988de54e55ad7e1e506389ede81df"
+  },
+  "Y": {
+   "file": "5-core/saves/s3-built/Y.tsg",
+   "sha256": "48de89421e69e8b6995095be9dd72154366471cc6dd7049b30dc3aaf57c5edac"
+  },
+  "Z": {
+   "file": "5-core/saves/s3-built/Z.tsg",
+   "sha256": "4f470c30010a9b4cb47a91a62541e7127d8c14598c67bde90c548168920e1f9f"
+  },
+  "W": {
+   "file": "5-core/saves/s3-built/W.tsg",
+   "sha256": "bc46c31696ab27918fcec87b5081102f5deb7732a688e5143b24a9096250dd0b"
+  }
+ },
+ "runs": {
+  "X": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-play-a5",
+  "X_slot": 3,
+  "Y": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-load-s3-built-a5",
+  "Z": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-reload-s3-built-a5"
+ },
+ "shown": {
+  "X": {
+   "frames": {
+    "realm": "5-core/saves/s3-built/X-realm.png",
+    "info": "5-core/saves/s3-built/X-info.png",
+    "saved": "5-core/saves/s3-built/X-saved.png"
+   },
+   "date": "1419/14/15",
+   "dateBefore": "1419/14/15",
+   "treasury": 450,
+   "stored": [
+    211,
+    105,
+    681,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1677,
+    "total": 2300
+   },
+   "people": [
+    65,
+    2,
+    12,
+    18,
+    12,
+    2,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 6
+  },
+  "Y": {
+   "frames": {
+    "realm": "5-core/saves/s3-built/Y-realm.png",
+    "info": "5-core/saves/s3-built/Y-info.png",
+    "saved": "5-core/saves/s3-built/Y-saved.png"
+   },
+   "date": "1419/14/15",
+   "dateBefore": "1419/14/15",
+   "treasury": 450,
+   "stored": [
+    211,
+    105,
+    681,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1677,
+    "total": 2300
+   },
+   "people": [
+    65,
+    2,
+    12,
+    18,
+    12,
+    2,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 6
+  },
+  "W": {
+   "frames": {
+    "realm": "5-core/saves/s3-built/W-realm.png",
+    "info": "5-core/saves/s3-built/W-info.png",
+    "saved": "5-core/saves/s3-built/W-saved.png"
+   },
+   "date": "1419/14/18",
+   "dateBefore": "1419/14/18",
+   "treasury": 450,
+   "stored": [
+    208,
+    104,
+    682,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1674,
+    "total": 2300
+   },
+   "people": [
+    65,
+    2,
+    12,
+    18,
+    12,
+    2,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 6
+  }
+ }
+}

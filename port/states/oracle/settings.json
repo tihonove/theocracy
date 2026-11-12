@@ -1,0 +1,28 @@
+{
+ "name": "oracle/settings",
+ "description": "Д-20: загрузка s3-built, панель настроек (Scroll Speed до упора) → Ok → сохранение Y; выход в меню, снова загрузка X → сохранение Y2",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/5-core/src/oracle.py settings && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest",
+ "files": {
+  "X": {
+   "file": "5-core/saves/settings/X.tsg",
+   "sha256": "afa5ad687f733fe0358d703225fcdfef8c6988de54e55ad7e1e506389ede81df"
+  },
+  "Y": {
+   "file": "5-core/saves/settings/Y.tsg",
+   "sha256": "726c07855373b89718c07522ddfdb6f832f724f24ec154e9d89203b00b4331da"
+  },
+  "Y2": {
+   "file": "5-core/saves/settings/Y2.tsg",
+   "sha256": "7b23c964c575a0d9a12aaea41ebc14e8e7a88b92373a75540de4c6a2f905c26d"
+  },
+  "gamesettings": {
+   "file": "5-core/saves/settings/gamesettings",
+   "sha256": "77b8c854a0f5f4616a69d2cb6f6cb44f28f65e00641cb5ec75fa9a7186675307"
+  }
+ },
+ "runs": {
+  "Y": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-settings-a6"
+ },
+ "shown": {}
+}

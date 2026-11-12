@@ -1,3 +1,18 @@
-{ "compilerOptions": { "target": "es2022", "module": "esnext", "moduleResolution": "bundler", "strict": true,
-  "lib": ["es2022", "dom"], "types": ["node"], "noEmit": true, "skipLibCheck": true },
-  "include": ["src", "tests", "*.ts"] }
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": false,
+    "noFallthroughCasesInSwitch": true,
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true,
+    "paths": { "@loaders/*": ["../stages/2-resources/out/loaders/src/*"] }
+  },
+  "include": ["src", "tests", "scripts", "states", "*.ts"]
+}
