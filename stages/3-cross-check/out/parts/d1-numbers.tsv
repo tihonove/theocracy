@@ -462,7 +462,7 @@ E3	magic.md	Soul5_MannaCost	180	180	selap.txt [Spell_Cost_And_ConcTime]	совп
 E3	magic.md	Soul6_MannaCost	600	600	selap.txt [Spell_Cost_And_ConcTime]	совпало	
 E3	magic.md	Soul6: «33» в «на каждого врага шанс 33 %, на 200 ❓ (ве»	33	Soul6_Percent=33	selap.txt [Spell_*] (ini.ts)	совпало	
 E3	magic.md	Soul6: «200» в «на каждого врага шанс 33 %, на 200 ❓ (ве»	200	Soul6_EndTime=200	selap.txt [Spell_*] (ini.ts)	совпало	
-E3	magic.md	Vampire1_MannaCost	0	10	selap.txt [Spell_Cost_And_ConcTime]	⚠️ известно	в selap 10, в описании «0»: описание утверждает «сфера 5 — маны не тратят» (magic.md) 📖 — то есть код ключ не использует; в описании нужно писать «0 (в selap 10, не используется ❓)»
+E3	magic.md	Vampire1_MannaCost	0	10	selap.txt [Spell_Cost_And_ConcTime]	⚠️ известно	в selap 10, в описании «0»: описание утверждает «сфера 5 — маны не тратят» (magic.md) 📖 — но ключ читается в таблицу цен (cApplication.c:2750); тратится ли цена у сферы 5 — ❓; в описании указать оба числа (discrepancies.md#d-7)
 E3	magic.md	Vampire1: «30» в «урон 30 / 10 кадров; конц. 48 📖»	30	Vampire1_Wound=30	selap.txt [Spell_*] (ini.ts)	совпало	
 E3	magic.md	Vampire1: «10» в «урон 30 / 10 кадров; конц. 48 📖»	10	Vampire1_WoundFrame=10	selap.txt [Spell_*] (ini.ts)	совпало	
 E3	magic.md	Vampire1: «48» в «урон 30 / 10 кадров; конц. 48 📖»	48	Vampire1_ConcTime=48	selap.txt [Spell_*] (ini.ts)	совпало	
