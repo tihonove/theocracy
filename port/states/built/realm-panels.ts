@@ -46,13 +46,13 @@ export const REALM_PANEL_STATES: readonly BuiltState[] = [
   {
     id: 'realm-no-contact',
     title: 'Realm: ни одной известной державы',
-    description: 'Tribe.relation игрока ко всем державам 1…5 = 0: в Diplomacy текст diplomacy_no_tribes «You have no contact with other tribes».',
+    description: 'Tribe.relation игрока ко всем державам 1…5 = 0 (Tribe_IsKnown 📖): в Diplomacy текст diplomacy_no_tribes «You have no contact with other tribes».',
     build(s) { for (const id of DIP_IDS) relate(s, TRIBE, id, 0); return s; },
   },
   {
     id: 'realm-settings',
     title: 'Realm: свои настройки игрока',
-    description: 'GameState.settings (.gamesettings, Д-20; в .tsg не пишется — кроме scroll = settings51 +0x51): Trap Mouse 1, scroll 150, ' +
+    description: 'GameState.settings (.gamesettings, Д-20 ✅ поля — набор settings-s3-built; в .tsg не пишется — кроме scroll = settings51 +0x51): Trap Mouse 1, scroll 150, ' +
       'громкость 200, ambient 300, CD Tracks выкл., скорости сообщений 0/1/−1 по кругу — ползунки и кружки окна Settings.',
     build(s) {
       const slots = Array.from({ length: SLOTS }, (_, i) => [0, 1, 0xffffffff][i % 3]); // число: скорости 0 / 1 / −1 (u32) по кругу
