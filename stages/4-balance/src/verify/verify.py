@@ -47,8 +47,8 @@ results = []   # (id, вердикт, что, ожидали, получили, 
 ONLY = None
 
 
-def res(cid, what, exp, got, note='', explained=None):
-    ok = str(exp) == str(got)
+def res(cid, what, exp, got, note='', explained=None, ok=None):
+    ok = str(exp) == str(got) if ok is None else ok
     v = 'PASS' if ok else ('EXPLAINED' if explained else 'FAIL')
     results.append((cid, v, what, exp, got, explained or note))
     if ONLY and cid not in ONLY:
@@ -481,9 +481,9 @@ def run_a(tag):
             got = dnum(d1) - dnum(d0)
         else:
             got = f'{d0}→{d1} (готово: {okh})'
-        res('C6', 'лесопилка (4 раба + 1 строитель) достроена за Finish in 160 суток (допуск +0…+6: ходьба к стройке)',
-            'True', str(isinstance(got, int) and 158 <= got <= 166),
-            f'{d0} → {d1} = {got} суток (кадры {f0}, {f1})')
+        res('C6', 'лесопилка (4 раба + 1 строитель) достроена за Finish in 160 суток (допуск −2…+6: ходьба к стройке, шаг эмуляции)',
+            '158…166', got, f'{d0} → {d1} = {got} суток (кадры {f0}, {f1})',
+            ok=isinstance(got, int) and 158 <= got <= 166)
         s.live('click 277 13', 'sleep 0.5')
         d2, _f = date_now(s)
         if d2 != date_now(s)[0]:      # время идёт — остановить
