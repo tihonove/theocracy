@@ -70,6 +70,8 @@ export interface ButtonElement {
   id: string;
   x: number; y: number;
   img: string; pressedImg: string;
+  /** Режим вывода картинки (по умолчанию copy = PutBitmap_I); key — PutBitmapAMask_I (кнопки-кружки cVORadioB, флажки). */
+  mode?: BlitMode;
   /** Сообщение кнопки в оригинале (последний аргумент конструктора cVOAButton) — для ссылок и тестов. */
   msg?: number;
   /** Горячая клавиша (eKeyCode, cVOAButton +0xbc) и модификатор (+0xc0). */
@@ -153,7 +155,7 @@ export function paintPanel(f: Frame, p: Panel, c: PanelCtx): void {
       }
       case 'button': {
         const img = c.res.image(isPressed(e, c) ? e.pressedImg : e.img);
-        blit(f, img, X + e.x, Y + e.y, img.pal, 'copy');
+        blit(f, img, X + e.x, Y + e.y, img.pal, e.mode ?? 'copy');
         if (e.disabled?.(c)) { const n = c.res.image(e.img); blit(f, n, X + e.x, Y + e.y, DPAL, 'sub'); }
         if (e.label) {
           const font = c.res.font(e.label.font), s = e.label.text(c);
