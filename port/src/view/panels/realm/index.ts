@@ -3,3 +3,4 @@ export * from './common.ts';
 export * from './settings.ts';
 export * from './storage.ts';
 export * from './diplomacy.ts';
+export * from './trade.ts';

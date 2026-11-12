@@ -43,7 +43,7 @@ export const REALM_PANEL_STATES: readonly BuiltState[] = [
     id: 'realm-war',
     title: 'Realm: война с Axocopan и Huatepec',
     description: 'Tribe.relation 0 ↔ 1 = 1 (война), 0 ↔ 3 = 1: две строки «Wary», у выбранной — только Request Peace (FUN_0815f450 📖).',
-    build(s) { relate(s, TRIBE, 1, WAR); relate(s, TRIBE, 3, WAR); return s; },
+    build(s) { relate(s, TRIBE, 1, WAR); relate(s, TRIBE, 3, WAR); return s; }, // число: держава 3 — Huatepec (TribeName_3)
   },
   {
     id: 'realm-no-contact',
@@ -55,13 +55,13 @@ export const REALM_PANEL_STATES: readonly BuiltState[] = [
     id: 'realm-caravan',
     title: 'Realm: свой отряд (караван) у Halls of Freedom',
     description: 'В realm.realmUnits добавлен отряд игрока (cRealmUnit 📖; поля — как у отряда сохранения эталона oracle/s3-built ✅, ' +
-      'племя fields[4] = 0, точка fields[10..11] — у города провинции 25, домашняя провинция province = 25 + 1 ❓, людей нет): ' +
+      'племя fields[4] = 0, точка fields[10..11] — у города провинции 25, subject fields[0] = 25 + 1 (+0x24, номер + 1 ✅ кадр торговли), людей нет): ' +
       'два левых клика по нему — Transportation Panel (режим Tharm0 — без лам).',
     build(s) {
       const r = s.save.game.realm, p = r.provinces.items[PROV_25], c = r.crosses.items[p.town]?.fields ?? [0, 0];
-      const fields = [1, 0, 0, 0, TRIBE, 1, 4, 0, 78, 0, c[0] + UNIT_DX, c[1], 1, 0]; // число: поля отряда oracle/s3-built (UNIT_FIELDS ❓), сдвиг от города
+      const fields = [PROV_25 + 1, 0, 0, 0, TRIBE, 1, 4, 0, 78, 0, c[0] + UNIT_DX, c[1], 1, 0]; // число: поля отряда oracle/s3-built (UNIT_FIELDS ❓), сдвиг от города
       r.realmUnits.items.push({
-        cmds: { step: 3, items: [] }, currentCmd: 0, unkA4: new Array<number>(UNKA4).fill(0), unkC4: 0, province: PROV_25 + 1, // число: шаг коллекции как у эталона; +1 — номер провинции в .tsg
+        cmds: { step: 3, items: [] }, currentCmd: 0, unkA4: new Array<number>(UNKA4).fill(0), unkC4: 0, province: 0, // число: шаг коллекции как у эталона
         men: { groups: [], singles: [] }, id: 0, fields, unk28: [0, 0, 0, 0, 0, 0], unk2e: [0, 0, 0, 0, 0, 0], tail: [0, 0, 0, 0, 0],
       });
       return s;

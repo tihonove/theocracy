@@ -11,7 +11,7 @@ import { createFrame, frameToRgba, Resources, LOCALE_SDB, putText } from '../src
 import {
   boxTextLength, centered, colToSpeed, defaultSettings, DIP_AT, knownTribes, MSG_ROWS, paintNumber, paintTextBox, SETTINGS_AT, SLIDERS,
   sliderKnobDx, sliderValueAt, speedToCol, stepLimit, storageHoldStart, storageHoldTick, STORAGE_AT, storedOf, storageUiOf, visibleActions, LIMIT_MAX,
-  BIG_BLACK, SMALL_BLACK,
+  BIG_BLACK, SMALL_BLACK, TRADE_AT, TRADE_EXIT,
 } from '../src/view/panels/index.ts';
 import { catalogState } from './lib/realm-data.ts';
 import { workFile } from './lib/data.ts';
@@ -269,5 +269,11 @@ describe('отряд Realm: выделение и Transportation Panel (cBigMap 
     click(app, at); click(app, at);
     expect(rp(app).trade).toMatchObject({ unit: 0 });
     expect(locks(app)).toBe(l0 + 1);
+    expect(rp(app).trade).toMatchObject({ mode: 0, subject: 25 }); // без лам — Tharm0; subject = провинция отряда
+    const f = app.render();
+    expect(f.px.some((v, i) => v !== 0 && i > 0)).toBe(true);
+    click(app, { x: TRADE_AT.x + TRADE_EXIT.x + 27, y: TRADE_AT.y + TRADE_EXIT.y + 12 }); // Exit
+    expect(rp(app).trade).toBeNull();
+    expect(locks(app)).toBe(l0); // ~cTradeVOCore — timeUnlock
   });
 });

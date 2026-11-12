@@ -18,14 +18,12 @@ import type { Command, GameSettings, GameState } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { blit, mapOrigin, UNIT_SPRITE } from '../../view/index.ts';
-// ВРЕМЕННО (до вида торговли trade.ts): состояние окна — отряд и провинция
-type TradeUi = { unit: number; province: number | null };
-const tradeUiOf = (_s: GameState, unit: number, province: number | null): TradeUi => ({ unit, province });
 import {
   answerKey, dialogCommand, dialogPanel, diplomacyPressed, relationTo, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
   KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
   settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
   storageFiles, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
+  tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi,
 } from '../../view/panels/index.ts';
 
@@ -52,7 +50,7 @@ export interface RealmPanelsState {
   trade?: TradeUi | null;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
-export const realmPanelOpen = (r: RealmPanelsState): boolean => !!(r.settings || r.diplomacy || r.info !== null || r.storage);
+export const realmPanelOpen = (r: RealmPanelsState): boolean => !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade);
 
 /** Что панелям нужно от приложения: состояние партии (только чтение), ресурсы, провинция под точкой карты. */
 export interface RealmPanelCtx {
@@ -60,6 +58,8 @@ export interface RealmPanelCtx {
   res: Resources;
   tribe: number;
   values?: PanelValues;
+  /** Параметры selap.txt, нужные окнам (торговля: CORNSTRENGTH, MEATSTRENGTH — дни корма); нет — 1 ❓ (лаборатория). */
+  params?: { CORNSTRENGTH: number; MEATSTRENGTH: number };
   /** Провинция под точкой (null — вне карты или не провинция). */
   provinceAt(x: number, y: number): number | null;
   /** Точка — на карте (cBigMap: между верхней и нижней полосами). */
@@ -89,6 +89,7 @@ export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: 
     const d = dialogPanel(r.diplomacy);
     if (d) out.push({ panel: d, province: 0, pressed: [] });
   }
+  if (r.trade) out.push({ panel: tradePanel(r.trade), province: 0, pressed: tradePressed(r.trade) });
   return out;
 }
 
@@ -131,7 +132,7 @@ export function paintModePointer(f: Frame, res: Resources, r: RealmPanelsState, 
 
 /** Все файлы панелей Realm (предзагрузка при старте). */
 export function realmPanelFiles(): string[] {
-  return [...new Set([...storageFiles(), ...diplomacyFiles(), ...infoFiles(), ...Object.values(MODE_POINTER),
+  return [...new Set([...storageFiles(), ...diplomacyFiles(), ...tradeFiles(), ...infoFiles(), ...Object.values(MODE_POINTER),
     'data/realm/panel/options.raw', 'data/realm/trade/csik.raw', 'data/panel/opt/gomboc.raw', 'data/realm/panel/gombpi.raw',
     'data/realm/panel/gomb6b.raw', 'data/realm/panel/gomb6k.raw'])];
 }
@@ -169,12 +170,13 @@ export function unitAt(c: RealmPanelCtx, x: number, y: number): number | null {
   }
   return null;
 }
+const NO_PARAMS = { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }; // ❓ лаборатория без параметров
 const UNIT_F = { tribe: 4, x: 10, y: 11 }; // число: номера полей записи cRealmUnit (view/realm/realm.ts: UNIT_TRIBE, UNIT_X, UNIT_Y)
 const HIT = { x: 10, y: 20, h: 12 }; // число: прямоугольник попадания по отряду (cBigMap, notes/realm-trade.md)
 
 /** Левый клик по своему отряду (окон нет, режим 0): первый — выделить, по выделенному — Transportation Panel (timeLock). */
 function unitClick(r: RealmPanelsState, i: number, c: RealmPanelCtx): RealmPanelsResult {
-  if (r.unit === i) return { state: { ...r, trade: tradeUiOf(c.state, i, null) }, actions: [LOCK], handled: true };
+  if (r.unit === i) return { state: { ...r, trade: tradeUiOf(c.state, i, c.params ?? NO_PARAMS) }, actions: [LOCK], handled: true };
   return { state: { ...r, unit: i }, actions: [], handled: true };
 }
 
@@ -282,6 +284,11 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
       return { ...s, storage: storageUiOf(c.state, s.info) };
     case 'dip-click': { const n = s.diplomacy ? diplomacyClick(s.diplomacy, id) : null; return n ? { ...s, diplomacy: n } : s; }
     case 'dip-close': return { ...s, diplomacy: null };
+    case 'trade-click': { const n = s.trade ? tradeClick(s.trade, id) : null; return n ? { ...s, trade: n } : s; }
+    case 'trade-exit': // Exit (сообщение 1, cTradeVOCore::Notify 0x82d4a80); команда маршрута — у кнопки; ~cTradeVOCore — timeUnlock
+      if (!s.trade) return s;
+      actions.push(UNLOCK);
+      return { ...s, trade: null, unit: null };
     case 'dip-ok': {
       if (!s.diplomacy) return s;
       const k = dialogCommand(s.diplomacy, c.tribe);
