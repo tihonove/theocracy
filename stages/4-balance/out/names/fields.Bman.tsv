@@ -1,0 +1,176 @@
+# Поля семейства cMan (тег Bman): база cMan (размер 0x20c — __builtin_new(0x20c) у cMan_Swordsman и др.) и касты.
+# Формат — как fields.tsv. Режим/статус/«Doing» — по отладочной печати cMan (0x80aaa50, 0x80aab30, консоль 0x80aaf?? «Mode : %d  Status : %d»).
+class	offset	size	type	name	source	comment
+cMan	0x0		int	nodeNext	код 📖 tHNode<cMan>::tHNode 0x82cfda0 (cNode: next, prev, vptr)	узел списка (cHNode)
+cMan	0x4		int	nodePrev	код 📖 tHNode<cMan>::tHNode 0x82cfda0
+cMan	0x8		int	vtbl	код 📖 cMan::cMan 0x8093df0: *(this+8) = vtable_cMan	указатель на vtable (вызов слота N — vtbl + 8 + 4N)
+cMan	0xc		cMan*	leader	код 📖 tHNode: родитель узла; FUN_080937f0 берёт проценты командира с *(this+0xc)+0x50; Fatal «GetNextInferior» 0x80a89b0	командир (родитель в дереве отрядов), 0 — нет
+cMan	0x10		cMan*	firstInferior	код 📖 tHNode: начало списка детей (cList); обход «GetNextInferior» 0x80a89b0	первый подчинённый
+cMan	0x20		int	lastInferior	код 📖 tHNode<cMan>::tHNode 0x82cfda0 (хвост cList детей)
+cMan	0x28		int	unk_28	поле сейва cMan::cMan(stream) 0x8094730 (u32)	флаги ❓ (бит 4 — «уже отослан», Fatal « Engem mar elkuldtek Yol!» 0x809c070)
+cMan	0x2c		int	aoSample	код 📖 cAO (libmvos: Stop/IsActive/SetVolume): +0 sample	звук человека — встроенный cAO
+cMan	0x30		int	aoChannel	код 📖 cAO::Stop/IsActive (+4 канал)	≠0 — звук играет
+cMan	0x34		int	aoVolume	код 📖 cAO::SetVolume (+8)
+cMan	0x38		short	aoPriority	код 📖 cAO::SetPriority (+0xc); cMan::cMan ставит 500
+cMan	0x3c		int	sounds	код 📖 cMan::cMan 0x8093df0 (массив звуков из аргумента)	cManSound ❓
+cMan	0x40		int	bonusHp	ключ конфига HERO*_MOD_HP (cHero 0x80b23d0); FUN_080937f0 «+ прибавка»	прибавка к максимумам (предметы, герой); combat.md
+cMan	0x44		int	bonusSt	ключ конфига HERO*_MOD_ST (cHero 0x80b23d0)
+cMan	0x48		int	bonusAtt	ключ конфига HERO*_MOD_ATT (cHero 0x80b23d0)
+cMan	0x4c		int	bonusDef	ключ конфига HERO*_MOD_DEF (cHero 0x80b23d0)
+cMan	0x50		int	leadPctHp	код 📖 FUN_080937f0 (проценты командира для подчинённых), cMan::cMan ставит 100	combat.md «+0x50 проценты от командира»
+cMan	0x54		int	leadPctSt	код 📖 FUN_080937f0
+cMan	0x58		int	leadPctAtt	код 📖 FUN_080937f0
+cMan	0x5c		int	leadPctDef	код 📖 FUN_080937f0
+cMan	0x60		int	hp	строка «Act.Hp: %d» 0x80aaa50; консоль «HP: %d/%d»	текущее здоровье
+cMan	0x64		int	st	строка «Act.St: %d» 0x80aaa50; консоль «ST: %d/%d»	текущая выносливость
+cMan	0x68		int	att	строка консоли «ATT: %d/%d» (0x80ab070)	текущая атака (зависит от ST, ST_ATTACK_PERCENT)
+cMan	0x6c		int	def	строка консоли «DEF: %d/%d» (0x80ab070)	текущая защита %
+cMan	0x70		int	maxHp	строка консоли «HP: %d/%d» (0x80ab070)	максимум (FUN_080937f0, потолок 300)
+cMan	0x74		int	maxSt	строка консоли «ST: %d/%d»
+cMan	0x78		int	maxAtt	строка консоли «ATT: %d/%d»
+cMan	0x7c		int	maxDef	строка консоли «DEF: %d/%d»
+cMan	0x80		int	xp	строка консоли «XP: %d» (0x80ab070)	опыт 0..1000
+cMan	0x84		short	food	Fatal «cMan::Eat : I'm not alive» 0x80ac390 (прибавляет CORNSTRENGTH/MEATSTRENGTH)	сытость; потолок DAT_084c862d
+cMan	0x86		char	visionBase	ключ конфига HERO*_VIS_MOD (cHero 0x80b23d0); поле касты +0x30 («обзор», units.md)	обзор (у разведчика 18)
+cMan	0x87		char	regen	код 📖 0x8098f30 (потолок DAT_084c8635) и Process 0x80a0c60 (hp += regen)	❓ восстановление здоровья
+cMan	0x88		short[5]	magicRes	код 📖 cMan::cMan 0x8093df0 (из поля касты +0x35), 0x8098fa0 (Medalion of Antimagic: все 5)	сопротивление магии по 5 сферам; combat.md
+cMan	0x92		char	meleeRes	код 📖 0x8097860 (урон ×(100−x)/100), 0x8099000 (cSpell_Moon2)	защита от ближнего боя, %
+cMan	0x93		char	missileRes	код 📖 0x8097c90 (урон снарядом ×(100−x)/100), 0x8099060 (cSpell_Soul2)	защита от стрел, %
+cMan	0x94		byte	realMode	строка «cMan::Process : Man is in emu mode» 0x80a0c60 (при 0)	1 — тактический (настоящий) режим, 0 — «emu»
+cMan	0x95		byte	appeared	строка «cMan::~cMan : man is appeared yet» 0x8097280; «cMan : appeared after death»	стоит на карте провинции
+cMan	0x96		ushort	index	поле сейва 0x8094730; строка «Index: %d» 0x80aaa50; Fatal «cManIndexArray::Alloc2Index»	номер в manByIndex
+cMan	0x98		int	userCmd	код 📖 0x80a9260 (switch, исполнение), строка «cMan::ProcessUserCommand: Unknown command»	отложенная команда: 1 идти, 2 в здание, 3 на человека, 4 точка, 5 …, 7, 0xd стоп ❓
+cMan	0x9c		ushort	userCmdMan	код 📖 0x80a8a80 (команда 3/7: cManREF)	индекс человека-цели команды
+cMan	0x9e		ushort	userCmdBuilding	код 📖 0x80a89b0 (команда 2: хэндл здания)	хэндл здания команды
+cMan	0xa0		short	userCmdX	код 📖 0x80a8b20 (команда 4: точка)
+cMan	0xa2		short	userCmdY	код 📖 0x80a8b20
+cMan	0xa4		short	userCmdX2	код 📖 0x80a8fe0 (вторая точка)
+cMan	0xa6		short	userCmdY2	код 📖 0x80a8fe0
+cMan	0xa8		int	userCmdArg	код 📖 0x80a91a0
+cMan	0xad		byte	userCmdFlag	код 📖 0x80a89b0/0x80a8a80/0x80a8b60 (аргумент команды)
+cMan	0xb0		byte	vision	код 📖 0x809d180, 0x80a6f00 (радиус осмотра = sight×3); combat.md
+cMan	0xb1		byte	shape	строка консоли «Shape : %d» (0x80ab070)	набор анимаций (у раба — что несёт)
+cMan	0xb2		byte	tribe	поле сейва 0x8094730; cMan::cMan 0x8093df0 (аргумент, маска 1<<tribe в +0x1a0)	племя
+cMan	0xb3		byte	caste	строка «Caste:%d» 0x80aab30; cMan::cMan: = байт 0 свойств касты	каста 0..41 (units.md)
+cMan	0xb4		ushort[7]	cargo	Fatal «cMan::AddResource / SubResource / TakeResource» 0x80aad50..0x80aae20	что несёт: 7 ресурсов (6 — драгоценность)
+cMan	0xc4		cProvince*	prov	код 📖 0x80957e0 (= здание+0x38), 0x8095860 (prov+4 — cFullMap, размеры +0x4009c)	провинция, где человек
+cMan	0xc8		short	stunTimer	код 📖 сеттер 0x8098bf0 зовут cMI_Stunning_Mace, cMI_Moonstone_Spears, cSpell_Stars5	❓ оглушение (кадры)
+cMan	0xca		short	blindTimer	код 📖 сеттер 0x8098b70 зовёт cSpell_Sun5 (Flash of Sun, «ослепление», magic.md); Process — блуждание 0x80a7fa0	ослепление (кадры)
+cMan	0xcc		short	fearTimer	код 📖 0x8098d30 (ставится, если 0)
+cMan	0xd0		int[2]	items	поле сейва 0x8094730 (FUN_0820dbb0 — cMagicItem); ~cMan удаляет	магические предметы (cMagicItem*), до 2
+cMan	0xd8		ushort	itemCount	поле сейва 0x8094730	число предметов
+cMan	0xda		short	unk_da	поле сейва 0x8094730 (=1 в cMan::cMan; сумматор 0x8099100)
+cMan	0xdc		short	unk_dc	поле сейва 0x8094730 (=1; сумматор 0x80990c0)
+cMan	0xde		byte	poisoned	ключ конфига POISONDAMAGE: Process 0x80a0c60 раз в 10 кадров hp −= POISONDAMAGE, пока ≠0; ставят cMI_Snake_Bow, cMI_Axitars_Blade	отравлен
+cMan	0xdf		byte	poisonImmune	код 📖 0x8098c80 (если ≠0 — отравление сбрасывается), 0x8098cd0/0x8098d00	невосприимчив к яду
+cMan	0xe0		int	hideTime	код 📖 0x8099140 зовёт cSpell_Moon5 (Shroud of the Moon); Process уменьшает каждый кадр; 0x8099a30 (видимость)	невидимость, кадров (Moon5_EndTime)
+cMan	0xe4		int	revealTime	код 📖 0x809ce60, 0x80adbc0 (=0x14)
+cMan	0xe8		byte	unk_e8	код 📖 0x80adb60
+cMan	0xe9		ushort	building	Fatal «cMan::TakeResource : Not in a building» 0x80aae20; «cMan::Init : Can not enter building» 0x80957e0	хэндл здания, где человек (таблица 0x864a120); 0 — снаружи
+cMan	0xeb		short	x	строка «X: %d» 0x80aaa50	клетка карты провинции
+cMan	0xed		short	y	строка «Y: %d» 0x80aaa50
+cMan	0xef		int	unk_ef	код 📖 сеттер 0x80adac0 (пара с +0xf3; −1 в Init)	❓ точка
+cMan	0xf3		int	unk_f3	код 📖 сеттер 0x80adac0
+cMan	0xf7		byte	dir	строка «Direction: %d» 0x80aaa50	направление 0..7
+cMan	0xf8		ushort	posFlags	поле сейва 0x8094730; код 📖 0x80ad410 (младшие 4 бита — место в клетке)	бит 0x80 — ❓
+cMan	0xfa		ushort	unk_fa	поле сейва 0x8094730; код 📖 0x8095860 (9 бит → вызовы провинции)
+cMan	0xfc		int	voidPosReason	Fatal «cMan::cVoidPosReason::GetLeaveBuilding» 0x80ad870; IsVoidPos_BornHere/FromRealm 0x80ad7c0/0x80ad710	почему без позиции: 0 родился, 1 из Realm, 2 вышел из здания, 3 нет
+cMan	0x100		ushort	voidPosBuilding	код 📖 0x80ad870 (хэндл здания для причины 2)
+cMan	0x104		int	mode	строка «Mode: %d» 0x80aaa50; «cMan::Process : Illegal man status in mode …» 0x80a0c60	0 Move, 1 MoveToBuilding, 3 PickUpMagicItem, 4 AttackPerson, 6 Rest, 7 Guard, 8 Patrol, 9 ❓телепорт, 10 Follow, 11 Cast
+cMan	0x108		int	status	строка «Status: %d» 0x80aaa50	подсостояние режима (0xd — стоит; 0x12..0x18 — BloodThirst)
+cMan	0x10c		byte	cmdFlag	код 📖 0x80a9ce0 (аргумент команд AttackPerson/Move…)
+cMan	0x10d		ushort	target	код 📖 cMan::vslot14 BloodThirst 0x809dd30, vslot13 0x809d910 (враг из осмотра); combat.md	индекс врага-цели (cManREF)
+cMan	0x10f		ushort	attackTarget	код 📖 0x80a9ce0 (команда AttackPerson: mode=4), cMan_Archer::vslot11 (стреляет по нему)	индекс цели атаки/заклинания (cManREF)
+cMan	0x111		int	targetX	код 📖 0x80a9ce0, cMan_Archer::vslot11 (выстрел в точку +0x111)	точка цели
+cMan	0x115		int	targetY	код 📖 0x80a9ce0
+cMan	0x11c		int	doing	строка «Doing: %d» 0x80aaa50; «GHOST» при 10 (0x80aab30)	действие/анимация: 1 идёт, 2 умирает, 10 призрак (мёртв) ❓ остальные
+cMan	0x120		byte	frame	строка консоли «Frame : %d  EndFrame : %d»	кадр анимации
+cMan	0x121		byte	endFrame	строка консоли «EndFrame : %d»
+cMan	0x122		byte	unk_122	код 📖 Process 0x80a0c60 (=0x14 при ходьбе, убывает)
+cMan	0x123		uint	unk_123	код 📖 0x80a04b0 (флаги кадра анимации: биты 2, 8)
+cMan	0x128		int	rsNext	код 📖 cRouteSearchInterface 0x8154000 (cNode: next)	встроенный запрос поиска пути (+0x128..+0x153)
+cMan	0x12c		int	rsPrev	код 📖 cRouteSearchInterface 0x8154000
+cMan	0x134		int	rsResult	код 📖 0x8095130 (= &this->route)	куда класть путь
+cMan	0x138		int	rsFromX	код 📖 0x80ad410, 0x809c660 (= x человека)
+cMan	0x13c		int	rsFromY	код 📖 0x80ad410
+cMan	0x140		int	rsToX	код 📖 0x809c660 (аргумент — точка назначения)
+cMan	0x144		int	rsToY	код 📖 0x809c660
+cMan	0x148		int	unk_148	код 📖 0x809c7b0
+cMan	0x14c		int	rsState	код 📖 FUN_08153f70, 0x80a0ae0 (=3), 0x809c660 (==4)	❓ состояние поиска
+cMan	0x150		byte	rsDir	код 📖 0x809c890 (направление ±1 от dir), 8 — нет
+cMan	0x151		byte	unk_151	код 📖 0x809c890
+cMan	0x152		byte	rsFound	код 📖 0x80ad5b0 (==1)	❓ путь найден
+cMan	0x158		int	route	код 📖 ~cMan 0x8097280 (__builtin_delete), 0x809c890	буфер точек пути
+cMan	0x15c		uint	routePos	код 📖 0x809c890 (шаг пути, < routeLen)
+cMan	0x160		uint	routeLen	код 📖 0x809c890
+cMan	0x164		short	unk_164	код 📖 0x809f280 (счётчик), 0x8095130 (=1)
+cMan	0x166		ushort	speed	строка консоли «Speed : %d» (0x80ab070); 0x80995f0	скорость, ед./кадр ×(100+speedBonus)/100
+cMan	0x168		ushort	stepAcc	код 📖 Process 0x80a0c60: += endFrame·speed/8, ≥100 — следующий кадр	накопитель шага
+cMan	0x16a		char	tireCounter	ключ конфига TIRE_SPEED: Process 0x80a0c60 (= TIRE_SPEED, раз в TIRE_SPEED кадров — пересчёт ST)
+cMan	0x16b		byte	runBonus	код 📖 0x80995f0 (50 — погоня в AttackPerson), Process (×(100+x)/100 к WALK_STAMINA)	% к скорости
+cMan	0x16c		int	destX	код 📖 0x809c070, 0x809f280 (сравнение с x)	точка назначения ходьбы
+cMan	0x170		int	destY	код 📖 0x809c070, 0x809f280
+cMan	0x174		ushort	unk_174	код 📖 cMan::cMan (хэндл, FUN_080bb050)	хэндл здания ❓
+cMan	0x176		byte	guardFlag	код 📖 0x80aa530 (Guard, =1), 0x80aa450 (=0), 0x80a6d20
+cMan	0x177		int	guardX	код 📖 0x80aa530/0x80aa450 (mode=7 Guard, позиция = x,y)	охраняемая точка
+cMan	0x17b		int	guardY	код 📖 0x80aa530
+cMan	0x17f		int	unk_17f	код 📖 Process (таймер: 0x14/0x32, −1 за кадр)
+cMan	0x183		int	attackers	код 📖 0x80a6f00 (+1 при нападении), 0x80974d0 (−1 у цели при смерти), Process (−1 раз в 100 кадров)	❓ сколько на него нападает
+cMan	0x187		ushort	shooter	код 📖 0x8097c90 (попадание снаряда: индекс стрелка), combat.md «SetRangeAttacker»	кто стрелял последним
+cMan	0x189		byte	patrol	строка «Start patrolling between : mm(%d,%d) - mm(%d,%d)» 0x80aa710	1 — патрулирует
+cMan	0x18a		byte	patrolIdx	строка «Start patrolling between» 0x80aa710	к какой точке идёт (0/1)
+cMan	0x18b		int[4]	patrolPts	строка «Start patrolling between» 0x80aa710; поле сейва (2×8 байт)	две точки патруля (x,y)
+cMan	0x19c		int	lookAround	код 📖 0x8095860 (new cLookAroundInterface); combat.md / ai.md	cLookAroundInterface*
+cMan	0x1a0	2	int	tribeMask	код 📖 cMan::cMan 0x8093df0 (=1<<tribe); 0x80adde0	младшие 16 бит; старшие — флаги (см. +0x1a2)
+cMan	0x1a2		byte	stateFlags	код 📖 FUN_080937f0 (бит 0 — жив), Process (бит 3 — не отравлен), 0x8095860 (бит 1)	байт 2 слова +0x1a0
+cMan	0x1a4		short	findRouteCounter	строка консоли «FindRouteCounter : %d   JoinRetryCounter : %d»
+cMan	0x1a6		short	unk_1a6	код 📖 0x809ec90 (счётчик), 0x80a9960 (=0)
+cMan	0x1a8		short	cooldown	код 📖 Process 0x80a0c60 (−1 за кадр), BloodThirst (≠0 — ждёт); combat.md «перезарядка»	перезарядка атаки
+cMan	0x1ac		cSpell*	spell	код 📖 cMan::vslot13 0x809d910 (= vslot 0x7c; +0x350 вид, +0x39c цена маны по 5 сферам)	заклинание, которое готовит жрец
+cMan	0x1b0		cSpell*	effectSpell	код 📖 cSpell_Moon2 (ставит себя), cSpell_Moon4; рисование 0x8099c00 (vslot 0x40)	заклинание, действующее на человека (рисуется на нём)
+cMan	0x1b4		char	spellNo	код 📖 0x80a9060 (сеттер), 0x80a9e60 (−1 — нет)	номер выбранного заклинания
+cMan	0x1b8		int	sphere	поле сейва 0x8094730; поле касты +0x24; 0x809d910 (мана племени этой сферы, FUN_0815a080)	сфера магии жреца 0..4, 5 — нет
+cMan	0x1bc		byte	gridNo	поле сейва 0x8094730; код 📖 0x80acbf0 (grids[gridNo])
+cMan	0x1bd		char	unk_1bd	поле сейва 0x8094730; код 📖 0x80acda0/0x80acdd0 (±1)	❓ счётчик
+cMan	0x1be		int[8]	unk_1be	поле сейва 0x8094730 (4×(u32,u32)); код 📖 0x80a7cf0	4 пары
+cMan	0x1e0		int	gridW	поле сейва FUN_081903c0 (W); cMan::cMan =0xb	❓ локальная сетка
+cMan	0x1e4		int	gridH	поле сейва FUN_081903c0 (H); =0xb
+cMan	0x1e8		int[4]	grids	поле сейва FUN_081903c0 (4 сетки W×H u16); ~cMan удаляет
+cMan	0x1f8		int	unk_1f8	код 📖 0x80aca10 (≠0), 0x80a7870
+cMan	0x1fc		short	joinRetryCounter	строка консоли «FindRouteCounter : %d   JoinRetryCounter : %d»
+cMan	0x1fe		int	unk_1fe	поле сейва 0x8094730 (8 байт +0x1fe)
+cMan	0x202		int	unk_202	поле сейва 0x8094730
+cWorker	0x20c		ushort	workBuilding	Fatal «cMan::Worker_GetBuilding / Worker_SetBuilding : This man is not a worker!!!» (базовые слоты); cWorker 0x80b2ec0 (поле сейва u16)	хэндл здания-места работы (cWorker, размер 0x210)
+cMan_JudasPriest	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); код 📖 0x823df20 (vslot42 6/7)	верховный жрец (имя — как в fields.combat.tsv)
+cMan_JudasPriest2	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); аналог cMan_JudasPriest	верховный жрец
+cMan_JudasPriest3	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); аналог cMan_JudasPriest	верховный жрец
+cMan_JudasPriest4	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); аналог cMan_JudasPriest	верховный жрец
+cMan_JudasPriest5	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); аналог cMan_JudasPriest	верховный жрец
+cMan_Slave	0x210		ushort	slaveBuilding	Fatal «cMan::SetSlaveCommand : This man is not a slave!!!» (базовый vslot60); cMan_Slave::vslot60 0x8251e70	хэндл здания команды раба (размер cMan_Slave 0x220)
+cMan_Slave	0x214		int	slaveRes1	cMan_Slave::vslot60 0x8251e70 (SetSlaveCommand), vslot61 (=7 — нет)	ресурс 1 (0..6, 7 — нет) ❓ что взять
+cMan_Slave	0x218		int	slaveRes2	cMan_Slave::vslot60 0x8251e70	ресурс 2 ❓ что отнести
+cMan_Slave	0x21c		byte	slaveStage	cMan_Slave::vslot60 0x8251e70 (аргумент), код 📖 (0 — по res1, 1 — по res2)	❓ этап команды
+cMan_Jaguar	0x20c		ushort	masterIdx	код 📖 0x823f5c0, 0x8271750 (держится в JAGUARMAXDISTANCE от хозяина)	индекс хозяина (cManREF); имя — как в fields.combat.tsv
+cMan_Shadow	0x20c		short	healTimer	ключ конфига Star6_HealFrame (cMan_Shadow::vslot53 0x8240f00: раз в HealFrame кадров hp += DAT_084c7a8c)	
+cMan_Shadow	0x20e		byte	healOn	код 📖 cMan_Shadow::vslot53 0x8240f00 (=1 в конструкторе)	
+cMan_ChPriest	0x20c		short	convertTimer	код 📖 cMan_ChPriest (= DAT_084c8b4d, −1 за кадр, готов при 0)	❓ перезарядка иезуита
+cMan_ChPriest	0x210	0x39	int	look	код 📖 cMan_ChPriest::cMan_ChPriest (встроенный cLookAroundInterface 0x8064fe0)	
+cMan_ChPriest	0x249		ushort	lookFound	код 📖 cLookAroundInterface +0x39 (cManREF найденного)	
+cMitemObj	0x20c		int	item	поле сейва cMitemObj 0x82420b0 (FUN_0820db80/cMagicItem), ~cMitemObj удаляет	лежащий магический предмет (cMagicItem*)
+cMitemObj	0x210		int	animCounter	поле сейва cMitemObj 0x82420b0 (u32); код 📖 (%0x14 — кадр картинки)	
+cFormationLeader	0x20c		byte	formationLeading	Fatal «cMan::SetFormationLeading : You can't do this» (cMan::vslot35); cFormationLeader::vslot35/36 — сеттер/геттер; поле сейва 0x80aeb10	ведёт строй (размер cFormationLeader 0x27c)
+cFormationLeader	0x211		byte	unk_211	код 📖 cFormationLeader::vslot17 0x80aef30 (результат)	
+cFormationLeader	0x212		byte	unk_212	код 📖 cFormationLeader::vslot16 0x80aeef0 (=1)	
+cFormationLeader	0x213		ushort	rangeAttacker	Fatal «cMan::SetRangeAttacker : This man is not a formation leader» (cMan::vslot15); cFormationLeader::vslot15 0x80aee50	кто стреляет в отряд (cManREF)
+cFormationLeader	0x218		uint	manArrCap	код 📖 cFormationLeader 0x80ae850 (=0x400)	ёмкость массива людей
+cFormationLeader	0x21c		int	manArr	код 📖 cFormationLeader 0x80ae850 (vec_new 0x1000); строка «cFormationLeader::ClearManArrays»	cMan*[0x400]
+cFormationLeader	0x220		uint	manArrCount	код 📖 0x80af3d0, 0x80b2000; «cFormationLeader::CalculateManLists : too many inferiors»	
+cFormationLeader	0x224		int	unk_224	код 📖 0x80af3d0 (−1 — нет)	
+cFormationLeader	0x228		int	manArrPos	код 📖 0x80af3d0 (индекс в manArr, убывает)	
+cFormationLeader	0x22c	0x39	int	look	код 📖 cFormationLeader 0x80ae850 (встроенный cLookAroundInterface 0x8064fe0)	осмотр отряда
+cFormationLeader	0x265		ushort	lookFound	код 📖 cLookAroundInterface +0x39 (cManREF найденного), ~cFormationLeader	
+cFormationLeader	0x270		byte	unk_270	код 📖 cFormationLeader::vslot16 (=0), 0x80b1570 (=1)	
+cFormationLeader	0x274		int	attackState	код 📖 0x80b1570 (switch 0..5); «cFormationLeader::FormationAttack : Illegal man mode»	❓ этап атаки строем
+cMan_Comm1	0x27c		byte	troopCaste	поле сейва cMan_Comm1 (u8); код 📖 (=0x1a мечник; = каста человека-образца)	каста подчинённых командира ❓
+cHero	0x27c		byte	heroId	строка «cHero::SetHeroId : Wrong id!»; поле сейва cHero 0x80b22c0	номер героя 1..19 (имя — как в fields.combat.tsv)
+cHero	0x27d		byte	regenCounter	код 📖 0x80b2970	счётчик кадров регенерации (как в fields.combat.tsv)
