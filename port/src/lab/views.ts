@@ -6,6 +6,8 @@ import {
   allBuildingsByType, buildingName, buildingsByType, casteName, peopleByCaste, provinceSummary, RESOURCE_NAMES, summary, timerLocked,
   type GameEvent, type GameState,
 } from '../core/index.ts';
+import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type ProvinceLabView, type ShellLabView, type StateLabView } from '../app/lab-views.ts';
+import { frameToRgba, type Frame } from '../view/index.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -93,7 +95,78 @@ export const tableView: LabView = {
   render(el, s) { el.innerHTML = stateTablesHtml(s); },
 };
 
+/** Кадр вида в контейнер: canvas#frame 800×600 (создаётся при первом вызове) и строка состояния #frame-status. Кадр
+ *  считает `frame` (тот же код, что в node); ошибка — в строку состояния. Вызывается после каждого шага лаборатории. */
+export function renderFrameInto(el: HTMLElement, frame: () => Promise<{ f: Frame; status: string; screen: string }>): Promise<void> {
+  let canvas = el.querySelector<HTMLCanvasElement>('canvas#frame');
+  if (!canvas) {
+    el.innerHTML = '<canvas id="frame" width="800" height="600" style="image-rendering:pixelated"></canvas><p id="frame-status"></p>';
+    canvas = el.querySelector<HTMLCanvasElement>('canvas#frame')!;
+  }
+  const c = canvas, st = el.querySelector('#frame-status')!;
+  return frame().then(({ f, status, screen }) => {
+    const ctx = c.getContext('2d')!, img = ctx.createImageData(f.width, f.height);
+    frameToRgba(f, img.data);
+    ctx.putImageData(img, 0, 0);
+    st.textContent = status;
+    c.dataset.screen = screen;
+  }).catch(e => { st.textContent = String(e instanceof Error ? e.message : e); st.className = 'err'; });
+}
+
+const query = (): URLSearchParams => new URLSearchParams(globalThis.location?.search ?? '');
+
+/** Вид-кадр оболочки (этап 6): кадр — src/app/lab-views.ts (тот же код считает кадр в node). */
+function shellFrameView(id: ShellLabView, title: string): LabView {
+  const runs = new WeakMap<Session, Promise<ShellLabRun>>();
+  return {
+    id, title,
+    render(el, s) {
+      if (!runs.has(s)) runs.set(s, ShellLabRun.open(s.files, id));
+      void renderFrameInto(el, async () => {
+        const run = await runs.get(s)!;
+        return { f: run.frameAt(s.ticks, s.address.dt), status: `экран: ${run.app.shell.screen}; такт ${s.ticks}`, screen: run.app.shell.screen };
+      });
+    },
+  };
+}
+
+/** Вид-кадр по состоянию каталога (этап 6, кусок Б): Realm, «Save Game», «Load Game». Адрес `mode=run` — у Realm
+ *  время пущено (кнопка Pause отжата), у Save — `mode=name` (окно имени). Кадр — stateLabFrame (тот же код в node). */
+function stateFrameView(id: StateLabView, title: string): LabView {
+  return {
+    id, title,
+    render(el, s) {
+      const mode = query().get('mode') ?? undefined;
+      void renderFrameInto(el, async () => ({ f: await stateLabFrame(s.files, id, s.state, mode), status: `экран: ${id}; такт ${s.state.tick}`, screen: id }));
+    },
+  };
+}
+
+/** Вид-кадр провинции (этап 6, кусок В): адрес prov, v (0 ближний / 1 дальний), x, y (камера), panel, px, py (курсор) —
+ *  src/app/lab-views.ts provinceLabOpts. Кадр — provinceLabFrame (тот же код в node). */
+function provinceFrameView(id: ProvinceLabView, title: string): LabView {
+  return {
+    id, title,
+    render(el, s) {
+      const o = provinceLabOpts(query());
+      void renderFrameInto(el, async () => ({
+        f: await provinceLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id,
+      }));
+    },
+  };
+}
+
 /** Реестр видов. Новый вид — строка здесь (модуль вида импортирует только ядро). */
-export const VIEWS: LabView[] = [tableView];
+export const VIEWS: LabView[] = [
+  tableView,
+  shellFrameView('menu', 'стартовый экран'),
+  shellFrameView('intro', 'заставка Prophecy'),
+  stateFrameView('realm', 'Realm'),
+  stateFrameView('save', 'экран сохранения'),
+  stateFrameView('load', 'экран загрузки'),
+  provinceFrameView('province', 'провинция'),
+  provinceFrameView('minimap', 'карта провинции (вид 2, «мини-карта»)'),
+  provinceFrameView('panels', 'полосы провинции: дата, драгоценности, мана'),
+];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }

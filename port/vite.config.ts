@@ -15,6 +15,7 @@ export default defineConfig({
     fs: { allow: [repo] }, // загрузчики этапа 2 лежат вне port/
   },
   preview: { host: true, port: Number(process.env.PORT ?? 4173) },
-  build: { target: 'es2022' },
+  // две страницы: лаборатория (index.html) и игра (play.html, этап 6)
+  build: { target: 'es2022', rolldownOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), play: resolve(import.meta.dirname, 'play.html') } } },
   plugins: [gameFilesPlugin(), workPlugin()], // workPlugin — сохранения эталона из work/ для каталога лаборатории
 });

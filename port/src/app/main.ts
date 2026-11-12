@@ -1,0 +1,79 @@
+/// <reference types="vite/client" />
+// Страница игры (play.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600.
+// Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, настенные часы → dt, кадр —
+// одним putImageData. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
+
+import { bootGameFiles } from '../lab/boot.ts';
+import { realClock } from '../platform/clock.ts';
+import { idbStore } from '../platform/idb.ts';
+import { memoryStore } from '../platform/store.ts';
+import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
+import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
+import { loadNormalize, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
+import { AppSession, slotPath } from './session.ts';
+
+const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
+
+const MAX_DT_US = 250000; // число: предел dt кадра (вкладка в фоне не должна давать скачок; своё — assumptions.md этапа 6)
+
+async function main(): Promise<void> {
+  const files = await bootGameFiles(document.getElementById('boot')!);
+  // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
+  const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
+  const app = await AppSession.open(files, {}, {}, saves);
+  const canvas = document.getElementById('screen') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(SCREEN_W, SCREEN_H);
+  const state = document.getElementById('state')!;
+  (window as unknown as { theo: AppSession }).theo = app;
+  // отладочный крючок для Playwright (tests/e2e/flow.spec.ts): только чтение — байты saveGame текущей партии и слотов
+  (window as unknown as { __theo: unknown }).__theo = {
+    screen: () => app.shell.screen,
+    shell: () => JSON.parse(JSON.stringify(app.shell)) as unknown,
+    save: (title?: string) => app.game ? toB64(saveGame(title === undefined ? app.game.state : { ...app.game.state, save: withTitle(app.game.state.save, title) })) : null,
+    // то же с обратным переворотом членов отрядов (Д-1: загрузка их переворачивает; loadNormalize — инволюция)
+    saveUnloaded: () => app.game ? toB64(writeSave(loadNormalize(readSave(saveGame(app.game.state))))) : null,
+    slot: async (i: number) => { const b = await app.saves.get(slotPath(i)); return b ? toB64(b) : null; },
+    settled: () => app.settled(),
+    log: () => app.log.map(x => x.type),
+  };
+
+  const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
+  const send = (e: InputEvent) => app.input(e);
+  // движение — по всему окну: точка прижата к краю экрана игры, так курсор «упирается в край» и провинция прокручивается
+  // (в оригинале — край экрана X; assumptions.md, кусок Г)
+  window.addEventListener('mousemove', e => send({ kind: 'move', ...at(e) }));
+  canvas.addEventListener('mousedown', e => { e.preventDefault(); send({ kind: 'down', ...at(e), button: e.button, qualifier: qualifierOf(e) }); });
+  window.addEventListener('mouseup', e => send({ kind: 'up', ...at(e), button: e.button, qualifier: qualifierOf(e) }));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('keydown', e => {
+    const code = keyCodeOf(e.key, e.code);
+    if (!code) return;
+    e.preventDefault();
+    send({ kind: 'key', code, qualifier: qualifierOf(e) });
+  });
+  window.addEventListener('keyup', e => {
+    const code = keyCodeOf(e.key, e.code);
+    if (code) send({ kind: 'keyup', code });
+  });
+
+  const clock = realClock();
+  let last = clock.nowUs();
+  const loop = () => {
+    const now = clock.nowUs();
+    app.tick(Math.min(MAX_DT_US, now - last));
+    last = now;
+    frameToRgba(app.render(), img.data);
+    ctx.putImageData(img, 0, 0);
+    const s = app.shell;
+    state.textContent = `экран: ${s.screen}${s.province !== null ? `, провинция ${s.province}` : ''}`;
+    state.dataset.screen = s.screen;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+main().catch(e => {
+  document.getElementById('boot')!.insertAdjacentHTML('beforeend', `<p id="error" class="err">${String(e instanceof Error ? e.message : e)}</p>`);
+  console.error(e);
+});

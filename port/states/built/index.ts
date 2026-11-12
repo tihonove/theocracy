@@ -30,6 +30,23 @@ const CORN = 0;
 export const YEAR_EDGE = { year: 1419, month: 19, day: 5 }; // число: дата из календаря эталона (verified.md п. 4)
 /** Мана, как после консоли эталона `mannaking 300` (✅ состояние oracle/s4-console, Д-38). */
 export const MANA_CONSOLE = 300; // число: значение команды консоли в сценарии эталона s4-console
+/** Племён с цветом на карте Prophecy (0..7: владельцы в init.dat ✅) — для перестановки владельцев. */
+const TRIBES_SHOWN = 8; // число: племена 0..7 (provtribe.txt, init.dat)
+/** Потолок маны (selap.txt MAX_MANA = 70000 ✅ по умолчанию у ИИ-племён в .tsg). */
+const MANA_MAX_SHOWN = 70000; // число: MAX_MANA selap.txt (значение показа, не правило)
+
+/** Провинция 25 — Ok заставки (cScenarioCampaign::vslot1 0x82297b0) и Halls of Freedom. */
+const PROV_25 = 0x19; // число: индекс провинции (cScenarioCampaign::vslot1)
+const BOSS_TYPE = 38; // число: тип Bossbld (BUILDING_TYPES)
+const STAGES = 3; // число: стадии картинки постройки 0/1/2 (Building.stage)
+const SLAVE = 25; // число: каста Slave (CASTES)
+const CROWD = 200; // число: людей в состоянии «толпа» (своё, не баланс)
+const CROWD_ROW = 20; // число: людей в ряду толпы (своё)
+const KEY = 0x10000; // число: ключ клетки y·65536 + x
+const DIRS = 8; // число: направлений человека (cMan+0xf7)
+const TRIBE_COLORS = 8; // число: палитр племён у спрайтов людей (cMan::vslot46: племя ≤ 7)
+const WALK = 1; // число: действие «идёт» (cMan+0x11c)
+const FAR_VIEW = { x: 340, y: 192 }; // число: камера дальнего вида сохранений эталона («Coord1 340;192» ✅)
 
 export const BUILT_STATES: readonly BuiltState[] = [
   {
@@ -96,6 +113,146 @@ export const BUILT_STATES: readonly BuiltState[] = [
         for (const l of p.men) { l.groups = []; l.singles = []; }
         for (const b of p.buildings) { b.workers = []; b.menInside = 0; b.assignedMen = b.assignedMen.map(() => 0); }
       }
+      return s;
+    },
+  },
+  // ---------------------------------------------------------------- этап 6, кусок Б: Realm и слоты (вид)
+  {
+    id: 'realm-owners',
+    title: 'Realm: провинции сменили владельцев',
+    description: 'Province.owner (+0x40aae 📖) переставлен по кругу 0 → 1 → … → 7 → 0 у всех провинций, ничьих нет: карта ' +
+      'Realm перекрашена (цвет — таблица племён DAT_085a1fc0). Люди и постройки не тронуты ❓ (только для вида).',
+    build(s) {
+      for (const p of s.save.game.realm.provinces.items) p.owner = (p.owner + 1) % TRIBES_SHOWN; // число: см. TRIBES_SHOWN
+      return s;
+    },
+  },
+  {
+    id: 'realm-siege',
+    title: 'Realm: своя провинция в осаде',
+    description: 'Province.underAttack (+0x40a31 📖) = 1 у провинций игрока: cBigMap::vslot1 подсвечивает их сложением ' +
+      '(FUN_081d6140, состояние FUN_081d6300 = 2) 📖. Боя нет — только флаг ❓.',
+    build(s) {
+      for (const p of playerProvinces(s)) p.underAttack = 1;
+      return s;
+    },
+  },
+  {
+    id: 'realm-mana-full',
+    title: 'Realm: мана до потолка',
+    description: 'Tribe.mana[0..4] (+0x34 ✅ Д-38) племени игрока = MAX_MANA 70000 (selap.txt): кувшины полны (уровень 10 из 11, ' +
+      'FUN_0815a0a0 — отсечение) 📖.',
+    build(s) {
+      s.save.game.tribes[PLAYER_TRIBE].mana = s.save.game.tribes[PLAYER_TRIBE].mana.map(() => MANA_MAX_SHOWN);
+      return s;
+    },
+  },
+  {
+    id: 'realm-rich',
+    title: 'Realm: казна 123456, шкала времени 100',
+    description: 'Tribe.jewel (+0x1 📖) = 123456 — шесть цифр на верхней полосе; Realm.msPerDay (+0x1408 📖) = 10 — ползунок ' +
+      'шкалы времени у правого края (1000 / 100, команда timeScale ядра).',
+    build(s) {
+      s.save.game.tribes[PLAYER_TRIBE].jewel = 123456; // число: показ шести цифр (не баланс)
+      s.save.game.realm.msPerDay = 10; // число: 1000 мс / шкала 100 (ядро, time.ts msPerDayForScale)
+      return s;
+    },
+  },
+  {
+    id: 'realm-unit',
+    title: 'Realm: отряд игрока у своего города',
+    description: 'В коллекцию отрядов Realm (realmUnits, cRealmUnit 0x812ac60 📖) добавлен отряд — копия полей отряда ' +
+      'из сохранения эталона s4-console ❓ с племенем 0 (поле 4) и точкой (поля 10, 11) у города провинции игрока. ' +
+      'Людей в нём нет ❓ — только значок на карте.',
+    build(s) {
+      const r = s.save.game.realm, home = playerProvinces(s)[0], town = r.crosses.items[home.town];
+      const fields = [1, 0, 0, 0, PLAYER_TRIBE, 1, 4, 0, 78, 0, town.fields[0], town.fields[1], 1, 0]; // число: поля отряда s4-console (UNIT_FIELDS)
+      r.realmUnits.items.push({
+        cmds: { step: 10, items: [] }, currentCmd: 0, unkA4: new Array<number>(0x1c).fill(0), unkC4: 0, province: 0, // число: шаг коллекции и размер поля как у s4-console
+        men: { groups: [], singles: [] }, id: 0, fields, unk28: new Array<number>(6).fill(0), unk2e: new Array<number>(6).fill(0), // число: 6 байт (codec)
+        tail: [0, 0, 0, 0, 0],
+      });
+      return s;
+    },
+  },
+  // ---------------------------------------------------------------- кусок В этапа 6: провинция 25 (Ok заставки)
+  {
+    id: 'prov-empty',
+    title: 'провинция: пусто (только храм)',
+    description: 'В провинции 25 (Ok заставки, cScenarioCampaign::vslot1 📖) убраны все люди всех племён (списки +0x40b98 📖) ' +
+      'и все постройки, кроме храма Bossbld (тип 38). Вид провинции — земля и храм.',
+    build(s) {
+      const p = s.save.game.realm.provinces.items[PROV_25];
+      p.men = p.men.map(() => ({ groups: [], singles: [] }));
+      p.buildings = p.buildings.filter(b => b.type === BOSS_TYPE);
+      return s;
+    },
+  },
+  {
+    id: 'prov-construction',
+    title: 'провинция: стройка в разных стадиях',
+    description: 'Постройкам провинции 25 по очереди выставлена стадия картинки 0/1/2 (Building.stage +0xa8 📖: набор +0x6c, ' +
+      'файлы -a/-b/-c) и признак стройки (underConstruction +0xb8 📖) у стадий 0 и 1. Вид рисует три стадии рядом.',
+    build(s) {
+      s.save.game.realm.provinces.items[PROV_25].buildings.forEach((b, i) => {
+        b.stage = i % STAGES; b.underConstruction = b.stage < STAGES - 1 ? 1 : 0;
+      });
+      return s;
+    },
+  },
+  {
+    id: 'prov-crowd',
+    title: 'провинция: толпа (много людей)',
+    description: 'К людям провинции 25 добавлены копии рабов (Man, каста 25 📖) на свободные клетки матрицы людей ' +
+      '(Man.x/y +0xeb/+0xed 📖) вокруг храма: всего ' + CROWD + ' человек; номера Man.index — новые. Порядок рисования — по клеткам.',
+    build(s) {
+      const p = s.save.game.realm.provinces.items[PROV_25], own = p.men[PLAYER_TRIBE];
+      const all = p.men.flatMap(menOf);
+      const busy = new Set(all.map(m => m.y * KEY + m.x));
+      const proto = own.singles.find(m => m.caste === SLAVE) ?? all[0];
+      let next = Math.max(...all.map(m => m.index)) + 1, k = 0;
+      for (let dy = 0; k < CROWD - all.length && dy < CROWD; dy++) for (let dx = 0; dx < CROWD_ROW && k < CROWD - all.length; dx++) {
+        const x = proto.x - CROWD_ROW + dx * 2, y = proto.y + 2 + dy * 2; // число: шаг 2 клетки — люди не налезают
+        if (busy.has(y * KEY + x)) continue;
+        busy.add(y * KEY + x);
+        own.singles.push({ ...structuredClone(proto), x, y, index: next++, dir: (dx + dy) % DIRS });
+        k++;
+      }
+      return s;
+    },
+  },
+  {
+    id: 'prov-tribes',
+    title: 'провинция: люди и постройки разных племён',
+    description: 'Люди провинции 25 переложены по спискам племён 0…7 (по кругу; Man.tribe +0xb2 📖 — палитра спрайта) ' +
+      'и постройки — тем же племенам (Building.tribe +0x3c 📖 — палитра 2·племя). Виден цвет каждого племени.',
+    build(s) {
+      const p = s.save.game.realm.provinces.items[PROV_25];
+      const men = p.men.flatMap(menOf);
+      p.men = p.men.map(() => ({ groups: [], singles: [] }));
+      men.forEach((m, i) => { m.tribe = i % TRIBE_COLORS; m.casteField = m.caste; p.men[m.tribe].singles.push(m); });
+      p.buildings.forEach((b, i) => { b.tribe = i % TRIBE_COLORS; });
+      return s;
+    },
+  },
+  {
+    id: 'prov-walk',
+    title: 'провинция: люди идут (кадры ходьбы, все направления)',
+    description: 'Людям провинции 25 выставлено действие «идёт» (Man.doing +0x11c = 1 📖 — набор _walk.spn) и направления ' +
+      '0…7 по кругу (Man.dir +0xf7 📖). Сдвиг между клетками (FUN_080997e0) — от шага анимации, в сохранении его нет: 0.',
+    build(s) {
+      s.save.game.realm.provinces.items[PROV_25].men.flatMap(menOf).forEach((m, i) => { m.doing = WALK; m.dir = i % DIRS; });
+      return s;
+    },
+  },
+  {
+    id: 'prov-far',
+    title: 'провинция открывается дальним видом с панелью',
+    description: 'Провинции 25 выставлен вид при входе «дальний» (enterView +0x40dd0 = 1 📖), открытая боковая панель ' +
+      '(panelToggle +0x400f9 = 1 📖) и камера дальнего вида (340, 192) — как в сохранениях эталона после приказов ✅ (oracle/s1-orders).',
+    build(s) {
+      const p = s.save.game.realm.provinces.items[PROV_25];
+      p.enterView = 1; p.panelToggle = 1; p.viewX = FAR_VIEW.x; p.viewY = FAR_VIEW.y;
       return s;
     },
   },

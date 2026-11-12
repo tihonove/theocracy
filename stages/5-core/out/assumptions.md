@@ -164,7 +164,9 @@
 
 ## ❓ в коде
 Каждая строка `port/src/**/*.ts`, `port/states/**/*.ts` с ❓ (это поля и решения без источника; объяснение — сам комментарий
-и разделы выше). Блок пересоздаёт `npm run gen:assumptions`; отстал от кода — падает `npm run check`.
+и разделы выше) — из модулей этапа 5 (ядро, платформа, лаборатория, состояния, корневые файлы `src/`). ❓ модулей других
+этапов (`src/modules.ts`, поле `stage`) — в `out/assumptions.md` своего этапа (вид, ввод, приложение — `stages/6-shell`).
+Блок пересоздаёт `npm run gen:assumptions`; отстал от кода — падает `npm run check`.
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
@@ -235,4 +237,8 @@
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
 - `port/states/built/index.ts` — `'(iMissionHandler, 📖 = день Realm − 1 по образцам ❓) сдвинута на столько же. Прочие даты (события, отношения) не тронуты ❓.',`
 - `port/states/built/index.ts` — `'(workers, menInside 📖) и назначенные (assignedMen 📖). Другие ссылки на людей (отряды Realm, manByIndex) не тронуты ❓.',`
+- `port/states/built/index.ts` — `'Realm перекрашена (цвет — таблица племён DAT_085a1fc0). Люди и постройки не тронуты ❓ (только для вида).',`
+- `port/states/built/index.ts` — `'(FUN_081d6140, состояние FUN_081d6300 = 2) 📖. Боя нет — только флаг ❓.',`
+- `port/states/built/index.ts` — `'из сохранения эталона s4-console ❓ с племенем 0 (поле 4) и точкой (поля 10, 11) у города провинции игрока. ' +`
+- `port/states/built/index.ts` — `'Людей в нём нет ❓ — только значок на карте.',`
 <!-- ❓ в коде: конец -->

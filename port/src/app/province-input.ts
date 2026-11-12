@@ -1,0 +1,226 @@
+// Ввод на экране провинции → камера, вид, выделение (состояние оболочки ShellState.prov) и команды ядра. Чистый код.
+// Источник — theocracy.real 📖 (адреса в комментариях); числа скорости — поле сохранения settings51 (cGameInfo+0x51,
+// «скорость прокрутки», из .gamesettings; 80 в эталоне ✅) — констант баланса здесь нет.
+//
+// Прокрутка — обработчик карты провинции FUN_081e76e0 (сообщения 2 «упор в край» и 0x40 «кадр») + FUN_081e75b0 (клавиши):
+//   скорость мыши mv (DAT_084c9fe7/feb) и клавиш kv (DAT_084c9fef/ff3) — пикселей за кадр провинции;
+//   кадр: стрелки (матрица клавиш cIntuition +0x6e вверх, +0x6f вправо, +0x70 вниз, +0x71 влево = +0x3c + eKeyCode 0x32…0x35)
+//     kv.x ∓= (S·32)/100, kv.y ∓= S/5 (S = settings51); режим прокрутки 1 (ставится при входе в провинцию, RealMode
+//     cProvince.c ~18834: DAT_0865a974 = 1): курсор в столбце 0 / 799 → mv.x = ∓S/2, в строке 0 / 599 → mv.y = ∓S/2;
+//     камера += kv + mv, границы BoundCoord (FUN_081d90a0 / FUN_081d9190); затем все четыре скорости делятся на 2
+//     (деление C — к нулю). Сообщение 2 (упор мыши в край — перебег за край экрана, cIntuition::RefreshPointerPos
+//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).
+//   Кадр «сообщения 0x40» на экране провинции — кадр её цикла (FUN_080bb590 → cProvince::Do, раз в 83 333 мкс, time.md) —
+//     поэтому шаг прокрутки — PROVINCE_FRAME_US ядра, не кадр браузера.
+// Вид (FUN_081e2330 — клавиши провинции; FUN_080bc060 — кнопки верхней полосы, обработчик 0x80c10a6…):
+//   F1 (eKeyCode 0x26) — FUN_081d8970(точка курсора): из дальнего — ближний с центром в точке; с Shift — справка (нет);
+//   F2 (0x27) — FUN_081d8c30: ближний → дальний; F3 (0x28) — FUN_081d8ed0: карта провинции (вид 2, камера та же);
+//   кнопка w1 «ближний»: в дальнем/карте — режим «выбор точки» (mouseState 2), следующий клик по карте — FUN_081d8970(точка);
+//   кнопка w2 «дальний»: на карте — режим выбора точки (3), иначе FUN_081d8c30; кнопка w3 — карта; 5.raw — выход в Realm.
+// Выделение (FUN_081e0510 — кнопки мыши на карте; команды «трубы» cProvince::vslot14/15/18 → обработчик ~0x81de7c1):
+//   левая вниз (mouseState 0, не карта) — начало рамки dragX/dragY = точка + камера; режим выбора точки — смена вида;
+//   рамка (кадр, FUN_081e76e0): x = dragX, w = max(курсор, dragX) − dragX; y = min(dragY, курсор), h = курсор − y
+//     (≥ 0) — точка курсора прижата к окну карты;
+//   левая вверх: рамка не меньше 10×10 (ближний) / 4×4 (дальний) — выделить своих в рамке (команда 0xb; с Shift — 0xd,
+//     добавить); иначе щелчок: человек под курсором своего племени — выделить только его (0xf + 8; с Shift — 10,
+//     переключить), иначе своя постройка в клетке — выделить постройку (FUN_080bb1c0) и снять выделение людей (0xf),
+//     иначе — снять выделение (0xf). Выделяются живые: HP > 0, действие ≠ 2 и ≠ 10 (призрак) 📖.
+// Escape (eKeyCode 1, FUN_081e72f0): без врагов в провинции (vslot43 = hostilesPresent = 0) — выход в Realm; с врагами
+//   оригинал спрашивает (окно cVOProvExit) — в порте выход сразу ❓.
+
+import { PROVINCE_FRAME_US, type Building, type Man, type Province } from '../core/index.ts';
+import type { Region } from '../input/index.ts';
+import type { Resources } from '../view/resources.ts';
+import {
+  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAt, mapWindow, menInRect, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
+  VIEW_NEAR, worldPx, type Grid, type Pt, type Rect, type ViewId,
+} from '../view/province/index.ts';
+import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
+
+/** Что вводу провинции нужно знать о мире (даёт приложение). */
+export interface ProvinceCtx {
+  res: Resources;
+  province: Province;
+  grid: Grid;
+  playerTribe: number;
+  /** Скорость прокрутки — cGameInfo+0x51 (save.game.settings51). */
+  speed: number;
+}
+
+/** Состояние ввода провинции (в оболочке; в .tsg не попадает). */
+export interface ProvInput {
+  /** Скорость прокрутки мышью / клавишами, пикс за кадр (DAT_084c9fe7/feb, DAT_084c9fef/ff3). */
+  mv: Pt; kv: Pt;
+  /** Стрелки нажаты: вверх, вправо, вниз, влево (матрица клавиш +0x6e…+0x71). */
+  arrows: [boolean, boolean, boolean, boolean];
+  /** Накопленное время до кадра провинции, мкс. */
+  accUs: number;
+  /** Начало рамки — точка мира текущего вида (dragX/dragY; null = −1). */
+  drag: Pt | null;
+  /** cProvince.mouseState: 0 обычный, 2 — выбрать точку для ближнего вида, 3 — для дальнего. */
+  mouse: 0 | 2 | 3; // число: mouseState 0/2/3 (FUN_081e0510)
+}
+
+export const provInputIdle = (): ProvInput => ({ mv: { x: 0, y: 0 }, kv: { x: 0, y: 0 }, arrows: [false, false, false, false], accUs: 0, drag: null, mouse: 0 });
+
+/** Камера, вид, выделение экрана провинции (поля ShellState.prov). */
+export interface ProvCamLike {
+  view: Pt; viewId: ViewId; panel: boolean; selectedMen: number[]; selectedBuilding: number | null; input?: ProvInput;
+}
+
+export const KEY_ESCAPE = 1; // число: eKeyCode Escape (KeyTableConvert)
+export const KEY_F1 = 0x26, KEY_F2 = 0x27, KEY_F3 = 0x28; // число: eKeyCode F1…F3 (FUN_081e2330, case 0x26…0x28)
+const ARROW0 = 0x32, ARROWS = 4; // число: eKeyCode стрелки «вверх»; 0x33 вправо, 0x34 вниз, 0x35 влево (KeyTableConvert)
+const PICK_NEAR = 2, PICK_FAR = 3; // число: cProvince.mouseState «выбор точки» для ближнего / дальнего (0x80c1127, 0x80c11e0)
+const SHIFT = 1; // число: бит Shift квалификатора (cIntuition::SetQualifierState)
+const LEFT = 0; // число: левая кнопка мыши
+const DRAG_MIN_NEAR = 10, DRAG_MIN_FAR = 4; // число: FUN_081e0510 — порог рамки (uVar12 = 10 ближний, 4 дальний)
+const KEY_X_MUL = 32, KEY_X_DIV = 100, KEY_Y_DIV = 5; // число: FUN_081e75b0 — (S << 5) / 100 и S / 5
+const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — пропуск при выделении (обработчик команд 8/10, ~0x81de7c1)
+
+const half = (v: number) => Math.trunc(v / 2); // число: деление C на 2 (к нулю)
+
+/** Прямоугольники кнопок верхней полосы провинции (картинки загружены). */
+export function provinceBarRegions(res: Resources): Region[] {
+  return TOP_BUTTONS.filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height } }; });
+}
+
+const winOf = (c: ProvCamLike): Rect => mapWindow(c.panel);
+const inWin = (p: Pt, w: Rect) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w && p.y < w.y + w.h;
+const bound = (c: ProvCamLike, v: Pt, ctx: ProvinceCtx, viewId = c.viewId): Pt =>
+  viewId === VIEW_MAP ? v : boundView(v, winOf(c), worldPx(ctx.grid, viewId === VIEW_FAR), viewId === VIEW_FAR);
+
+function withInput<T extends ProvCamLike>(c: T, f: (i: ProvInput) => ProvInput): T { return { ...c, input: f(c.input ?? provInputIdle()) }; }
+
+/** Смена вида: FUN_081d8970 (ближний; p — точка окна карты), FUN_081d8c30 (дальний), FUN_081d8ed0 (карта); рамка сброшена. */
+export function setView<T extends ProvCamLike>(c: T, to: ViewId, ctx: ProvinceCtx, p?: Pt): T {
+  const win = winOf(c);
+  let view = c.view;
+  if (to === VIEW_NEAR && c.viewId === VIEW_FAR) view = bound(c, farToNear(c.view, p ?? { x: win.w >> 1, y: win.h >> 1 }, win), ctx, VIEW_NEAR);
+  else if (to === VIEW_FAR && c.viewId === VIEW_NEAR) view = bound(c, nearToFar(c.view, win), ctx, VIEW_FAR);
+  else if (to === c.viewId) return c;
+  // с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же
+  return withInput({ ...c, viewId: to, view }, i => ({ ...i, drag: null, mouse: 0 }));
+}
+
+/** Клавиша на экране провинции (кроме Escape — его обрабатывает оболочка). */
+export function provKey<T extends ProvCamLike>(c: T, code: number, qualifier: number, pointer: Pt, ctx: ProvinceCtx): T {
+  if (code >= ARROW0 && code < ARROW0 + ARROWS) return withInput(c, i => { const a = [...i.arrows] as ProvInput['arrows']; a[code - ARROW0] = true; return { ...i, arrows: a }; });
+  const win = winOf(c), p = { x: pointer.x - win.x, y: pointer.y - win.y };
+  if (code === KEY_F1 && !(qualifier & SHIFT)) return setView(c, VIEW_NEAR, ctx, p);
+  if (code === KEY_F2) return setView(c, VIEW_FAR, ctx, p);
+  if (code === KEY_F3) return setView(c, VIEW_MAP, ctx);
+  return c;
+}
+
+export function provKeyUp<T extends ProvCamLike>(c: T, code: number): T {
+  if (code < ARROW0 || code >= ARROW0 + ARROWS) return c;
+  return withInput(c, i => { const a = [...i.arrows] as ProvInput['arrows']; a[code - ARROW0] = false; return { ...i, arrows: a }; });
+}
+
+/** Сработала кнопка верхней полосы (id prov-…): переключатели вида. Выход в Realm — у оболочки. */
+export function provButton<T extends ProvCamLike>(c: T, id: string, ctx: ProvinceCtx): T {
+  if (id === 'prov-near') return c.viewId === VIEW_NEAR ? c : withInput(c, i => ({ ...i, mouse: PICK_NEAR }));
+  if (id === 'prov-far') return c.viewId === VIEW_MAP ? withInput(c, i => ({ ...i, mouse: PICK_FAR })) : setView(c, VIEW_FAR, ctx);
+  if (id === 'prov-provmap') return setView(c, VIEW_MAP, ctx);
+  return c;
+}
+
+/** Нажатие мыши над картой провинции (FUN_081e0510, событие 0). */
+export function provMouseDown<T extends ProvCamLike>(c: T, p: Pt, button: number, ctx: ProvinceCtx): T {
+  if (button !== LEFT) return c; // правая — приказы людям (бой, экономика: этапы 7, 8) — в порте нет
+  const win = winOf(c);
+  if (!inWin(p, win)) return c;
+  const i = c.input ?? provInputIdle(), wp = { x: p.x - win.x, y: p.y - win.y };
+  if (i.mouse === PICK_NEAR) return setView(c, VIEW_NEAR, ctx, wp);
+  if (i.mouse === PICK_FAR) return setView(c, VIEW_FAR, ctx, wp);
+  if (c.viewId === VIEW_MAP) return c;
+  return withInput(c, x => ({ ...x, drag: { x: wp.x + c.view.x, y: wp.y + c.view.y } }));
+}
+
+/** Рамка выделения в мире текущего вида по началу и курсору (FUN_081e76e0, mouseState 0). */
+export function selRect(c: ProvCamLike, pointer: Pt): Rect | null {
+  const d = c.input?.drag;
+  if (!d) return null;
+  const win = winOf(c);
+  const px = Math.min(win.w - 1, Math.max(0, pointer.x - win.x)), py = Math.min(win.h - 1, Math.max(0, pointer.y - win.y));
+  const cx = Math.max(px + c.view.x, d.x), cy = py + c.view.y;
+  const top = Math.min(d.y, cy);
+  return { x: d.x, y: top, w: cx - d.x, h: cy - top };
+}
+
+/** Мир текущего вида → мир ближнего (FUN_081e0510: x·cellW1/cellW2, y·cellH1/cellH2 — целочисленно). */
+function toNear(c: ProvCamLike, p: Pt): Pt {
+  return c.viewId === VIEW_FAR ? { x: Math.trunc((p.x * CELL_W) / FAR.cw), y: Math.trunc((p.y * CELL_H) / FAR.ch) } : p;
+}
+
+const ALIVE = (m: Man) => (m.cur[0] ?? 0) > 0 && m.doing !== DOING_DYING && m.doing !== DOING_GHOST;
+
+/** Человек под точкой мира ближнего вида (рамка касты — view/province/hit.ts). */
+function manAtWorld(prov: Province, w: Pt): Man | null {
+  const R = 0x100; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, рамки людей меньше)
+  const win = { x: w.x - R, y: w.y - R, w: R + R, h: R + R };
+  return manAt(w, prov, { x: win.x, y: win.y }, win);
+}
+function buildingAtWorld(res: Resources, prov: Province, w: Pt): Building | null {
+  const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)
+  const win = { x: w.x - R, y: w.y - R, w: R + R, h: R + R };
+  return buildingAt(w, res, prov, { x: win.x, y: win.y }, win);
+}
+
+/** Отпускание мыши (FUN_081e0510, событие 1): рамка или щелчок → выделение. */
+export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, qualifier: number, ctx: ProvinceCtx): T {
+  if (button !== LEFT) return c;
+  const i = c.input ?? provInputIdle();
+  if (c.viewId === VIEW_MAP || i.mouse !== 0 || !i.drag) return withInput(c, x => ({ ...x, drag: null }));
+  const r = selRect(c, p)!, thr = c.viewId === VIEW_FAR ? DRAG_MIN_FAR : DRAG_MIN_NEAR;
+  const add = (qualifier & SHIFT) !== 0, own = (m: Man) => m.tribe === ctx.playerTribe && ALIVE(m);
+  let men = c.selectedMen, bld = c.selectedBuilding;
+  if (r.w >= thr && r.h >= thr) {
+    const a = toNear(c, { x: r.x, y: r.y }), b = toNear(c, { x: r.x + r.w, y: r.y + r.h });
+    const nr = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+    const got = menInRect(nr, ctx.province, { x: nr.x, y: nr.y }, nr).filter(own).map(m => m.index);
+    men = add ? [...new Set([...men, ...got])] : got;
+  } else {
+    const win = winOf(c), w = toNear(c, { x: p.x - win.x + c.view.x, y: p.y - win.y + c.view.y });
+    const m = manAtWorld(ctx.province, w);
+    if (m && m.tribe === ctx.playerTribe) {
+      if (ALIVE(m)) men = add ? (men.includes(m.index) ? men.filter(x => x !== m.index) : [...men, m.index]) : [m.index];
+      else if (!add) men = [];
+    } else {
+      const bd = buildingAtWorld(ctx.res, ctx.province, w);
+      men = [];
+      bld = bd && bd.tribe === ctx.playerTribe ? bd.index : null;
+    }
+  }
+  return withInput({ ...c, selectedMen: men, selectedBuilding: bld }, x => ({ ...x, drag: null }));
+}
+
+/** Время идёт: кадр провинции раз в PROVINCE_FRAME_US (не догоняется — как такт ядра) — прокрутка. */
+export function provTick<T extends ProvCamLike>(c: T, dtUs: number, pointer: Pt, ctx: ProvinceCtx): T {
+  const i = c.input ?? provInputIdle();
+  let acc = i.accUs + Math.max(0, Math.trunc(dtUs));
+  if (acc < PROVINCE_FRAME_US) return { ...c, input: { ...i, accUs: acc } };
+  acc -= PROVINCE_FRAME_US;
+  if (acc >= PROVINCE_FRAME_US) acc = 0;
+  return provScrollFrame({ ...c, input: { ...i, accUs: acc } }, pointer, ctx);
+}
+
+/** Один кадр прокрутки (FUN_081e75b0 + FUN_081e76e0 при сообщении 0x40, режим 1). */
+export function provScrollFrame<T extends ProvCamLike>(c: T, pointer: Pt, ctx: ProvinceCtx): T {
+  const i = c.input ?? provInputIdle(), S = ctx.speed;
+  const kv = { ...i.kv }, mv = { ...i.mv };
+  const [up, right, down, left] = i.arrows;
+  if (left) kv.x -= Math.trunc((S * KEY_X_MUL) / KEY_X_DIV);
+  if (right) kv.x += Math.trunc((S * KEY_X_MUL) / KEY_X_DIV);
+  if (up) kv.y -= Math.trunc(S / KEY_Y_DIV);
+  if (down) kv.y += Math.trunc(S / KEY_Y_DIV);
+  let view = c.view;
+  if ((up || right || down || left) && c.viewId !== VIEW_MAP) view = bound(c, view, ctx);
+  if (pointer.x === 0) mv.x = -half(S);
+  if (pointer.y === 0) mv.y = -half(S);
+  if (pointer.x === SCREEN_W - 1) mv.x = half(S);
+  if (pointer.y === SCREEN_H - 1) mv.y = half(S);
+  if (c.viewId !== VIEW_MAP) view = bound(c, { x: view.x + kv.x + mv.x, y: view.y + kv.y + mv.y }, ctx);
+  return { ...c, view, input: { ...i, kv: { x: half(kv.x), y: half(kv.y) }, mv: { x: half(mv.x), y: half(mv.y) } } };
+}

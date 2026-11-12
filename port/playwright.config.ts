@@ -1,5 +1,5 @@
 // Браузерные прогоны: `npm run e2e` (серверы поднимает сам). Порты: E2E_PORT (по умолчанию 5199) и два следующих.
-//   dev          — дев-сервер (файлы с сервера): smoke.spec.ts, lab.spec.ts (лаборатория);
+//   dev          — дев-сервер (файлы с сервера): smoke.spec.ts, lab.spec.ts (лаборатория), game.spec.ts (страница игры, этап 6);
 //   build-server — сборка «файлы с сервера» (dist/) + vite preview: build-server.spec.ts;
 //   build-user   — сборка «принеси свои» (VITE_GAME_FILES=user, dist-user/) + vite preview: build-user.spec.ts.
 import { defineConfig } from '@playwright/test';
@@ -11,7 +11,7 @@ export default defineConfig({
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 } },
   projects: [
-    { name: 'dev', testMatch: /(smoke|lab)\.spec\.ts/, use: { baseURL: url(port) } },
+    { name: 'dev', testMatch: /(smoke|lab|game|realm|province|flow)\.spec\.ts/, use: { baseURL: url(port) } },
     { name: 'build-server', testMatch: /build-server\.spec\.ts/, use: { baseURL: url(port + 1) } },
     { name: 'build-user', testMatch: /build-user\.spec\.ts/, use: { baseURL: url(port + 2) } },
   ],

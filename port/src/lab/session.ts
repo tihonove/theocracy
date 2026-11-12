@@ -21,6 +21,8 @@ export interface Session {
   state: GameState;
   modules: ModuleSet;
   params: Params;
+  /** Файлы игры (ресурсы видов-кадров: картинки, шрифты — этап 6). */
+  files: StateSource['files'];
   runner: Runner;
   /** Журнал: такты, в которых были события (последние LOG_LIMIT). */
   log: LogRecord[];
@@ -68,7 +70,7 @@ export async function openSession(
   const runner = createRunner(state, modules, params);
   runner.halted = true;
   const s: Session = {
-    entry, variant, address: a, state, modules, params, runner, log: [], last: [], ticks: 0,
+    entry, variant, address: a, state, modules, params, files: src.files, runner, log: [], last: [], ticks: 0,
     step() {
       if (s.ticks === 0) for (const c of startCommands(a)) runner.send(c);
       const ev = runner.stepBy(a.dt);

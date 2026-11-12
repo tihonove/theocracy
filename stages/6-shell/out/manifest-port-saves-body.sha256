@@ -1,0 +1,5 @@
+# sha256 тела .tsg эталона: байты с 0x40 (заголовок — имя позиции и мусор памяти оригинала)
+f87d7d8f2478c87b1b1fd8d2cef77c228058157c1fc09f5776cfeaa96aec7a64  6-shell/port-saves/s0-slider/Q.tsg
+a6423cedae845e64cbeccfd200beac96521c0cc3f7bdd8cab13e4327068e3319  6-shell/port-saves/s2-days-run/Q.tsg
+97510d2d7be8f5b28edeaad2de50762cf291ae6cfa3515d56108405310c9d385  6-shell/port-saves/s6-year-enter/Q.tsg
+0d2f669848f22f37f64d02a21e496e0efd5227ba043d4c6113e0c0918b892212  6-shell/selbit/Q.tsg

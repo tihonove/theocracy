@@ -1,0 +1,254 @@
+// Экран Realm — цикл Realm FUN_081a67a0 (theocracy.real): что на экране и в каком порядке. Чистый код.
+//
+// Раскладка (точки — экранные, экран 800×600):
+//  • верхняя полоса cRealmMenu (конструктор 0x8190620) — картинка data/realm/ff.raw в (0,0) (DAT_085bf860, PutBitmap_I)
+//    и её дети (cVObject, не пересекаются):
+//      cVOTime (FUN_081ae4d0, создаёт cRealm 0x81fb920 в +0x62c: (0x10a, 0), 0xe6 × высота ff.raw; cRealmMenu
+//        ставит его в (0x100, 0)):
+//        кнопка паузы cVOAButton (11, 3): data/realm/6.raw / 6b.raw (нажата);
+//        ползунок шкалы времени cVOSlider (0x2a, 0): data/realm/slider.raw, бегунок cVODragBox data/realm/sliderhez.raw,
+//          пределы 1..100 (FUN_082cf1b0);
+//        дата cVOTime::vslot1 0x81af530: «%04d/%02d/%02d» (FUN_081a2290) шрифтом small_black.mft (DAT_085bebe0)
+//          в (x+0x96, y+10);
+//      5 кувшинов маны cVOManaJug (0x29a + 0x18·i, 3), 25 × 24 — см. paintManaJug;
+//      казна cVOJewelAmount (0x208, 0): «%d» драгоценностей племени игрока (FUN_0815b150 → Tribe+1) шрифтом
+//        small_black.mft (DAT_085bfb60) в (x+0x1c, y+7) — cVOJewelAmount::vslot1 0x81afbc0;
+//      кнопки-картинки cVOAButton: (0x53,3) exit.raw/exitb.raw — выход; (0x6c,3) 2.raw/2b.raw — Save;
+//        (0x85,3) 3.raw/3b.raw; (0xaf,3) 5.raw/5b.raw; (0xc8,3) 4.raw/4b.raw; (0xe1,3) 1.raw/1b.raw
+//        (data/realm/, загрузка FUN_08192f00 в cRealmMenu.c).
+//  • карта cBigMap (0, высота ff.raw, 800, 600 − ff.raw − fopanel3.raw) — cBigMap::vslot1 0x81a8000:
+//      битовая карта cMapBitmap (map.ts) PutBitmap_I со сдвигом прокрутки (+0x4f5/+0x4f9; в Prophecy 0 — карта
+//      ровно с экран); подсветка провинций (FUN_081d6140, Add); отряды Realm (FUN_0812cc80); рамка поверх
+//      PutBitmapAMask_I: data/panel/f1.raw (0, 0x1e), dd2.raw (0, 0x23b), d1.raw (0, 0x209), d2.raw (0x300, 0x209).
+//  • нижняя полоса data/panel/fopanel3.raw в (0, 600 − её высота) (cMessageBar 0x..., cVOHelpBar) — подсказки пусты.
+//  • курсор data/pointer/move.spn (в Realm, ✅ этап 2 refs.md).
+// Вид ничего не меняет: всё берёт из RealmView (realmViewOf — из состояния ядра).
+
+import { formatDay, timerLocked, type GameState } from '../../core/index.ts';
+import { blit, type Frame, type Rect } from '../frame.ts';
+import type { Resources } from '../resources.ts';
+import { putText } from '../text.ts';
+import { buildProvinceMask, composeMap, paintHighlight, REALM_MAP, REALM_MASK, TOWN_IMAGE, type MapProvince, type ProvinceMask } from './map.ts';
+
+export const REALM_TOPBAR = 'data/realm/ff.raw';
+export const REALM_BOTTOM = 'data/panel/fopanel3.raw';
+export const REALM_FONT = 'data/fonts/small_black.mft';
+export const REALM_POINTER = 'data/pointer/move.spn';
+export const SCREEN_PALETTE = 'data/8/pointer.raw'; // палитра экрана — беспалитровые спрайты (этап 2, formats.md «Экран»)
+
+/** Кнопки верхней полосы: id, точка, картинки (обычная, нажатая) — cRealmMenu 0x8190620. */
+export const REALM_BUTTONS: readonly { id: string; x: number; y: number; img: string; down: string }[] = [
+  { id: 'exit', x: 0x53, y: 3, img: 'data/realm/exit.raw', down: 'data/realm/exitb.raw' }, // число: cRealmMenu 0x8190620
+  { id: 'save', x: 0x6c, y: 3, img: 'data/realm/2.raw', down: 'data/realm/2b.raw' }, // число: то же
+  { id: 'settings', x: 0x85, y: 3, img: 'data/realm/3.raw', down: 'data/realm/3b.raw' }, // число: то же
+  { id: 'info', x: 0xaf, y: 3, img: 'data/realm/5.raw', down: 'data/realm/5b.raw' }, // число: то же
+  { id: 'storage', x: 0xc8, y: 3, img: 'data/realm/4.raw', down: 'data/realm/4b.raw' }, // число: то же
+  { id: 'diplomacy', x: 0xe1, y: 3, img: 'data/realm/1.raw', down: 'data/realm/1b.raw' }, // число: то же
+];
+
+/** cVOTime: создаётся в (0x10a, 0) (cRealm 0x81fb920), но конструктор cRealmMenu 0x8190620 переставляет его в
+ *  (0x100, 0) (запись в Realm+0x654 = +0x62c+0x28, «if (pos != {0x100, 0}) pos = {0x100, 0}») ✅ кадры. */
+export const TIME_AT = { x: 0x100, y: 0 }; // число: cRealm 0x81fb920 (local_14)
+export const PAUSE_BUTTON = { id: 'pause', x: TIME_AT.x + 0xb, y: TIME_AT.y + 3, img: 'data/realm/6.raw', down: 'data/realm/6b.raw' }; // число: FUN_081ae4d0
+export const SLIDER = { x: TIME_AT.x + 0x2a, y: TIME_AT.y, img: 'data/realm/slider.raw', knob: 'data/realm/sliderhez.raw', min: 1, max: 100 }; // число: FUN_081ae4d0, FUN_082cf1b0(1, 100)
+export const DATE_AT = { x: TIME_AT.x + 0x96, y: TIME_AT.y + 10 }; // число: cVOTime::vslot1 0x81af530
+export const JEWEL_AT = { x: 0x208 + 0x1c, y: 7 }; // число: cRealmMenu (0x208, 0) + cVOJewelAmount::vslot1 (+0x1c, +7)
+
+/** Кувшины маны: (0x29a + 0x18·i, 3), 25×24; сферы Sun, Moon, Stars, Nature, Soul — p/k/s/z/l.sp0. */
+export const MANA_JUG = { x: 0x29a, y: 3, step: 0x18, glass: 'data/panel/manajug/uveg.raw' }; // число: cRealmMenu 0x8190620
+export const MANA_SPRITES = ['p', 'k', 's', 'z', 'l'].map(s => `data/panel/manajug/${s}.sp0`); // FUN_081a1c70
+/** Уровней заполнения: FUN_0815a0a0(…, 0xb) — 0..11, кадр 10 − n в (x+1, y + 0x12 − n) (cVOManaJug::vslot1 0x81a1380). */
+export const JUG_LEVELS = 0xb; // число: cVOManaJug::vslot1 0x81a1380
+const JUG_TOP_FRAME = 10; // число: то же («10 − n»)
+const JUG_BOTTOM = 0x12; // число: то же («0x12 − n»)
+
+/** Рамка карты поверх (cBigMap::vslot1): картинка и точка (PutBitmapAMask_I). */
+export const MAP_FRAME: readonly { img: string; x: number; y: number }[] = [
+  { img: 'data/panel/f1.raw', x: 0, y: 0x1e }, // число: cBigMap::vslot1 0x81a8000
+  { img: 'data/panel/dd2.raw', x: 0, y: 0x23b }, // число: то же
+  { img: 'data/panel/d1.raw', x: 0, y: 0x209 }, // число: то же
+  { img: 'data/panel/d2.raw', x: 0x300, y: 0x209 }, // число: то же
+];
+
+export function realmResources(): string[] {
+  return [REALM_TOPBAR, REALM_BOTTOM, REALM_FONT, REALM_POINTER, SCREEN_PALETTE, REALM_MASK, REALM_MAP, TOWN_IMAGE,
+    ...REALM_BUTTONS.flatMap(b => [b.img, b.down]), PAUSE_BUTTON.img, PAUSE_BUTTON.down, SLIDER.img, SLIDER.knob,
+    MANA_JUG.glass, ...MANA_SPRITES, UNIT_SPRITE, ...MAP_FRAME.map(m => m.img)];
+}
+
+/** Что рисует Realm (из состояния ядра — realmViewOf). */
+export interface RealmView {
+  provinces: (MapProvince & { highlight: boolean })[];
+  /** Отряды Realm на карте (точка на карте; племя — палитра). */
+  units: { x: number; y: number; tribe: number }[];
+  crosses: { x: number; y: number }[];
+  date: string;
+  jewels: number;
+  /** Заполнение кувшинов 0..11 (FUN_0815a0a0). */
+  jugs: number[];
+  paused: boolean;
+  /** Положение ползунка шкалы времени 1..100. */
+  scale: number;
+  /** Нажатая кнопка (id). */
+  pressed: string | null;
+}
+
+/**
+ * Заполнение кувшина: (1 − G/(G + мана))·11 с отбрасыванием дробной части, G = MANA_GRADIENT (FUN_0815a0a0
+ * «Tribe_ManaJugFill»: ROUND = fistp; режим FPU игры — отсечение) ✅ кадры: мана 300 → 2 (не 3, как дало бы округление).
+ */
+export function jugLevel(mana: number, gradient: number): number {
+  return Math.trunc((1 - gradient / (gradient + mana)) * JUG_LEVELS);
+}
+
+/** Ползунок из мс на сутки: обратное к msPerDay = ⌊1000/шкала⌋ (ядро, time.ts) ❓ (assumptions.md). */
+export function scaleOf(msPerDay: number, msAtScale1: number): number {
+  const v = Math.round(msAtScale1 / Math.max(1, msPerDay));
+  return Math.min(SLIDER.max, Math.max(SLIDER.min, v));
+}
+
+/** Точка отряда Realm (+0x52/+0x56 объекта) — поля 10 и 11 записи cRealmUnit ❓ (по кадру s4-console ✅). */
+const UNIT_X = 10, UNIT_Y = 11; // число: номера полей записи cRealmUnit (src/core/save, UNIT_FIELDS)
+/** Племя отряда — поле 4 (u8) ❓; палитра спрайта = племя ✅ (s4-console: отряд племени 5 — палитра 5). Рисуются все
+ *  отряды (в оригинале — свои и видимые, флаг +0x48 ❓). */
+const UNIT_TRIBE = 4; // число: номер поля записи cRealmUnit
+/** Отряд: data/realm/caravanbabu/nepeseg.spn, привязка (9, 0x11) — FUN_0812e010. */
+export const UNIT_SPRITE = 'data/realm/caravanbabu/nepeseg.spn';
+export const UNIT_HOTSPOT = { x: 9, y: 0x11 }; // число: FUN_0812e010 (DAT_085bd37c, DAT_085bd380)
+
+export interface RealmViewOpts { manaGradient: number; msAtScale1: number; pressed?: string | null }
+
+/**
+ * Племя игрока для верхней полосы: в Prophecy (scenarioId 0) — 0 (✅ .tsg эталона: +0x2d = 0, казна 450 на старте —
+ * у племени 0); в init.dat поле = 7 (значение редактора ❓), где оригинал ставит 0 при старте кампании — не найдено ❓.
+ */
+export function playerTribeOf(s: GameState): number {
+  return s.save.game.scenarioId === 0 ? 0 : s.save.game.playerTribe;
+}
+
+export function realmViewOf(s: GameState, o: RealmViewOpts): RealmView {
+  const g = s.save.game, r = g.realm, tribe = g.tribes[playerTribeOf(s)];
+  const crosses = r.crosses.items.map(c => ({ x: c.fields[0], y: c.fields[1] }));
+  return {
+    provinces: r.provinces.items.map(p => ({
+      owner: p.owner, town: crosses[p.town] ?? null,
+      highlight: p.underAttack !== 0 || p.unk40aa8 !== 0, // FUN_081d6300 (+0x40aac в сохранении нет ❓)
+    })),
+    units: r.realmUnits.items.map(u => ({ x: u.fields[UNIT_X], y: u.fields[UNIT_Y], tribe: u.fields[UNIT_TRIBE] })),
+    crosses, date: formatDay(r.day), jewels: tribe.jewel,
+    jugs: tribe.mana.map(m => jugLevel(m, o.manaGradient)),
+    paused: timerLocked(s.timer), scale: scaleOf(r.msPerDay, o.msAtScale1), pressed: o.pressed ?? null,
+  };
+}
+
+// ---------------------------------------------------------------- кэш карты (маска и сборка — дорогие)
+interface MapCache { key: string; mask: ProvinceMask; mapKey: string; map: Frame }
+const caches = new WeakMap<Resources, MapCache>();
+
+function realmMap(res: Resources, v: RealmView): { mask: ProvinceMask; map: Frame } {
+  const key = JSON.stringify(v.crosses) + v.provinces.length;
+  let c = caches.get(res);
+  if (!c || c.key !== key) {
+    const mask = buildProvinceMask(res.image(REALM_MASK), v.crosses, v.provinces.length);
+    c = { key, mask, mapKey: '', map: undefined as unknown as Frame };
+    caches.set(res, c);
+  }
+  const mapKey = JSON.stringify(v.provinces.map(p => [p.owner, p.town]));
+  if (c.mapKey !== mapKey) { c.map = composeMap(res, c.mask, v.provinces); c.mapKey = mapKey; }
+  return c;
+}
+
+/** Где карта на экране: (0, высота ff.raw) — FUN_081a67a0. */
+export function mapOrigin(res: Resources): { x: number; y: number } {
+  return { x: 0, y: res.image(REALM_TOPBAR).height };
+}
+
+/** Провинция под точкой экрана (правый клик → вход) — по маске карты; вне карты — null. */
+export function realmProvinceAt(res: Resources, v: RealmView, x: number, y: number): number | null {
+  const o = mapOrigin(res), m = realmMap(res, v);
+  const bottom = res.image(REALM_BOTTOM).height;
+  if (y < o.y || y >= 600 - bottom) return null; // число: высота экрана
+  const px = x - o.x, py = y - o.y;
+  if (px < 0 || py < 0 || px >= m.mask.width || py >= m.mask.height) return null;
+  const p = m.mask.prov[py * m.mask.width + px];
+  return p < v.provinces.length ? p : null;
+}
+
+/** Прямоугольники кнопок Realm (для ввода): размер — по картинке. */
+export function realmButtonRects(res: Resources): { id: string; rect: Rect }[] {
+  return [...REALM_BUTTONS, PAUSE_BUTTON].map(b => {
+    const im = res.image(b.img);
+    return { id: b.id, rect: { x: b.x, y: b.y, w: im.width, h: im.height } };
+  });
+}
+
+/** Бегунок: x = мин + (значение − мин)·0xffff/(макс − мин) & 0xffff · (ширина − бегунок)/0xffff (cVOTime / cVOSlider). */
+export function knobX(res: Resources, value: number): number {
+  const track = res.image(SLIDER.img), knob = res.image(SLIDER.knob);
+  const t = Math.floor(((value - SLIDER.min) * 0xffff) / (SLIDER.max - SLIDER.min)) & 0xffff; // число: 16-битная доля (FUN_081ae4d0)
+  return SLIDER.x + Math.floor((t * (track.width - knob.width)) / 0xffff); // число: то же
+}
+
+function paintImageButton(f: Frame, res: Resources, b: { x: number; y: number; img: string; down: string }, pressed: boolean): void {
+  const im = res.image(pressed ? b.down : b.img);
+  blit(f, im, b.x, b.y, im.pal, 'copy');
+}
+
+/** Кувшин маны — cVOManaJug::vslot1 0x81a1380: стекло uveg.raw (AMask) в точке; заполнение — кадр 10 − n спрайта
+ *  сферы (своей палитры нет — палитра экрана) в (x + 1, y + 0x12 − n) + смещение кадра. */
+function paintManaJug(f: Frame, res: Resources, i: number, level: number): void {
+  const x = MANA_JUG.x + MANA_JUG.step * i, y = MANA_JUG.y;
+  const glass = res.image(MANA_JUG.glass);
+  blit(f, glass, x, y, glass.pal, 'key');
+  const s = res.sprite(MANA_SPRITES[i]), fr = s.sprite.frames[JUG_TOP_FRAME - level];
+  if (!fr) return;
+  const pal = s.pal[0] ?? res.image(SCREEN_PALETTE).pal;
+  blit(f, fr, x + 1 + fr.x, y + JUG_BOTTOM - level + fr.y, pal, 'key');
+}
+
+export function paintRealm(f: Frame, res: Resources, v: RealmView): void {
+  // верхняя полоса
+  const top = res.image(REALM_TOPBAR);
+  blit(f, top, 0, 0, top.pal, 'copy');
+  paintImageButton(f, res, PAUSE_BUTTON, v.paused || v.pressed === PAUSE_BUTTON.id);
+  const track = res.image(SLIDER.img), knob = res.image(SLIDER.knob);
+  blit(f, track, SLIDER.x, SLIDER.y, track.pal, 'key');
+  blit(f, knob, knobX(res, v.scale), SLIDER.y, knob.pal, 'key');
+  const font = res.font(REALM_FONT);
+  putText(f, font, v.date, DATE_AT.x, DATE_AT.y);
+  v.jugs.forEach((n, i) => paintManaJug(f, res, i, n));
+  putText(f, font, String(v.jewels), JEWEL_AT.x, JEWEL_AT.y);
+  for (const b of REALM_BUTTONS) paintImageButton(f, res, b, v.pressed === b.id);
+  // карта
+  const o = mapOrigin(res), m = realmMap(res, v);
+  f.px.set(m.map.px.subarray(0, Math.min(m.map.px.length, (f.height - o.y) * f.width)), o.y * f.width);
+  v.provinces.forEach((p, i) => { if (p.highlight) paintHighlight(f, m.mask, i, p.owner, o.x, o.y); });
+  // отряды — FUN_0812cc80: кадр 0 спрайта отряда (PutAnimBitmap_I) в точке − привязка
+  const us = res.sprite(UNIT_SPRITE);
+  for (const u of v.units) {
+    const fr = us.sprite.frames[0];
+    blit(f, fr, o.x + u.x - UNIT_HOTSPOT.x + fr.x, o.y + u.y - UNIT_HOTSPOT.y + fr.y, us.pal[u.tribe] ?? us.pal[0], 'key');
+  }
+  for (const d of MAP_FRAME) { const im = res.image(d.img); blit(f, im, d.x, d.y, im.pal, 'key'); }
+  // нижняя полоса
+  const bottom = res.image(REALM_BOTTOM);
+  blit(f, bottom, 0, f.height - bottom.height, bottom.pal, 'copy');
+}
+
+/** Курсор Realm: move.spn, кадр по cSprClick (как стрелка меню). */
+export function paintRealmPointer(f: Frame, res: Resources, x: number, y: number, frame = 0): void {
+  const s = res.sprite(REALM_POINTER), fr = s.sprite.frames[frame] ?? s.sprite.frames[0];
+  blit(f, fr, x + fr.x, y + fr.y, s.pal[0], 'key');
+}
+
+/**
+ * Значение шкалы под точкой ползунка (клик по дорожке) или null — вне ползунка. Обратное к knobX: середина бегунка
+ * встаёт в точку ❓ (перетаскивание cVODragBox не разобрано — assumptions.md).
+ */
+export function realmSliderAt(res: Resources, x: number, y: number): number | null {
+  const track = res.image(SLIDER.img), knob = res.image(SLIDER.knob);
+  if (x < SLIDER.x || y < SLIDER.y || x >= SLIDER.x + track.width || y >= SLIDER.y + track.height) return null;
+  const span = track.width - knob.width;
+  const v = SLIDER.min + Math.round(((x - SLIDER.x - (knob.width >> 1)) * (SLIDER.max - SLIDER.min)) / span);
+  return Math.min(SLIDER.max, Math.max(SLIDER.min, v));
+}

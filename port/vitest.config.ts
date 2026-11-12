@@ -4,15 +4,20 @@
 // stages/5-core/out/how-to-run.md, «Покрытие».
 import { defineConfig } from 'vitest/config';
 import { loadersSrc } from './vite.config.ts';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { MODULES } from './src/modules.ts';
 
 const full = !!process.env.THEO_FULL;
 // заявленные, но не начатые модули (каталога нет) порог не получают
 const sim = MODULES.filter(m => m.layer === 'sim' && existsSync(m.dir));
-const covered = [...sim.map(m => m.dir), 'src/platform', 'src/lab'];
-/** Только браузер — покрывает Playwright. */
-export const BROWSER_ONLY = ['src/platform/idb.ts', 'src/platform/pick.ts', 'src/lab/main.ts', 'src/lab/boot.ts'];
+// этап 6: вид, ввод, приложение (оболочка) — тоже порог 90 %
+const shell = MODULES.filter(m => m.stage === '6-shell' && existsSync(m.dir)).map(m => m.dir);
+const covered = [...sim.map(m => m.dir), 'src/platform', 'src/lab', ...shell];
+// порог по шаблону «каталог/**» считается по всем файлам каталога вместе с подкаталогами; у модулей этапа 6 порог ещё и
+// на каждом подкаталоге (view/province, view/realm, view/saveload, view/node), чтобы большой подкаталог не прятал малый
+const subdirs = shell.flatMap(d => readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => `${d}/${e.name}`));
+/** Только браузер — покрывает Playwright. src/app/main.ts — страница игры (DOM, canvas, requestAnimationFrame). */
+export const BROWSER_ONLY = ['src/platform/idb.ts', 'src/platform/pick.ts', 'src/lab/main.ts', 'src/lab/boot.ts', 'src/app/main.ts'];
 
 export default defineConfig({
   resolve: { alias: { '@loaders': loadersSrc } },
@@ -26,7 +31,7 @@ export default defineConfig({
       exclude: BROWSER_ONLY,
       reporter: ['text-summary', 'text'],
       reportsDirectory: 'coverage',
-      thresholds: Object.fromEntries(covered.map(d => [`${d}/**/*.ts`, { lines: 90 }])),
+      thresholds: Object.fromEntries([...covered, ...subdirs].map(d => [`${d}/**/*.ts`, { lines: 90 }])),
     },
   },
 });
