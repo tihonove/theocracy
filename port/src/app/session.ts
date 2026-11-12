@@ -253,7 +253,7 @@ export class AppSession {
     const full = this.shell.screen === 'game' ? this.infoPainter() : null;
     const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
     const overlay = rp && rc ? {
-      paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons)) : undefined,
+      paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus) : undefined,
       pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
     } : null;
     renderShell(this.frame, this.res, this.lay, { ...shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,

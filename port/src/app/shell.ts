@@ -23,7 +23,7 @@ import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { cellUnder, mapWindow } from '../view/province/index.ts';
-import { realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
+import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
@@ -161,7 +161,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   // Realm: окна и режим карты (этап 14) — раньше карты и кнопок Realm: открытое окно съедает ввод
   const rpc = st.screen === 'realm' ? hit?.realmPanels?.() ?? null : null;
   if (rpc) {
-    const rr = realmPanelsInput(st.realmPanels ?? realmPanelsIdle(), e, r.fired, rpc);
+    const rr = realmPanelsInput(st.realmPanels ?? realmPanelsIdle(), e, r.fired, rpc, s.buttons.focus);
     st.realmPanels = rr.state;
     actions.push(...rr.actions);
     if (rr.handled) return { state: st, actions };
@@ -267,7 +267,7 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
   // провинция: кадр прокрутки (раз в кадр провинции)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   if (pc && s.prov) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
-  if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons));
+  if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons), hit?.realmPanels?.());
   return st;
 }
 
@@ -277,7 +277,7 @@ export function shellView(s: ShellState, date: string, realm: RealmView | null =
   return {
     screen: s.screen, pointer: s.pointer, cursor: s.cursor, pressed, scroll: s.scroll,
     game: s.screen === 'game' ? { province: s.province, date } : null,
-    realm: s.screen === 'realm' && realm ? { ...realm, pressed } : null,
+    realm: s.screen === 'realm' && realm ? { ...realm, pressed, focus: realmBarFocus(s.realmPanels, s.buttons.focus) } : null,
     saveLoad: s.screen === 'load' || s.screen === 'save' ? { mode: s.screen, slots: s.slots, pressed, name: s.saveName } : null,
     province: s.screen === 'game' ? province : null,
   };
