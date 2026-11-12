@@ -66,8 +66,10 @@ npm run dev:user             # то же в режиме «принеси сво
   (`THEO_WORK` — другой каталог work/), манифест — `stages/5-core/out/manifest-saves.sha256`. Дев-сервер раздаёт их по
   `/lab-work/files/<путь от work/>` (только перечисленные в описаниях и только при совпавшем sha256; `/lab-work/index.json` —
   что на месте). В сборку они не попадают; в собранной лаборатории эти состояния помечены «нет файла».
-  Пересоздать (нужен эталон, через его блокировку): команда из поля `recreate`, например
-  `python3 -I stages/5-core/src/oracle.py init`; подробности — в `stages/5-core/src/oracle.py` и `out/scenarios.md`;
+  Пересоздать (из корня репозитория; нужен эталон, блокировку берёт сам скрипт): команда из поля `recreate`, например
+  `python3 -I stages/5-core/src/oracle.py init && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest`
+  (снять с эталона → числа с кадров в `port/states/oracle/*.json` → манифест). `s0…s7` — одна партия, пересоздаются вместе
+  (~17 мин); подробности — `stages/5-core/src/oracle.py`, `out/scenarios.md`;
 - `built/*` (6) — собраны кодом из `init` (`port/states/built/index.ts`, в git): `stores-full`, `stores-empty`,
   `treasury-0`, `mana-300`, `year-edge`, `no-people`;
 - `human/<файл>` — свой `.tsg`, открытый на главной.

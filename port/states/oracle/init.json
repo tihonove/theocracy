@@ -2,7 +2,7 @@
  "name": "oracle/init",
  "description": "Новая партия Prophecy (init.dat), сразу сохранена в Realm без хода времени — 1419/07/04",
  "origin": "oracle",
- "recreate": "python3 -I stages/5-core/src/oracle.py init",
+ "recreate": "python3 -I stages/5-core/src/oracle.py init && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest",
  "files": {
   "X": {
    "file": "5-core/saves/init/X.dat",

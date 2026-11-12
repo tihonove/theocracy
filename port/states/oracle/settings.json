@@ -2,7 +2,7 @@
  "name": "oracle/settings",
  "description": "Д-20: загрузка s3-built, панель настроек (Scroll Speed до упора) → Ok → сохранение Y; выход в меню, снова загрузка X → сохранение Y2",
  "origin": "oracle",
- "recreate": "python3 -I stages/5-core/src/oracle.py settings",
+ "recreate": "python3 -I stages/5-core/src/oracle.py settings && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest",
  "files": {
   "X": {
    "file": "5-core/saves/settings/X.tsg",

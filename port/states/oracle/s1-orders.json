@@ -2,7 +2,7 @@
  "name": "oracle/s1-orders",
  "description": "После приказов в провинции: отряд воинов перешёл, поставлена лесопилка у леса, рабы посланы на неё (время Realm не шло)",
  "origin": "oracle",
- "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load s1-orders",
+ "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load && python3 -I stages/5-core/src/oracle.py settings && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest",
  "files": {
   "X": {
    "file": "5-core/saves/s1-orders/X.tsg",

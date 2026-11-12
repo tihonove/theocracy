@@ -2,7 +2,7 @@
  "name": "oracle/s7-days",
  "description": "Обычная шкала, ещё 4 с времени (дальше Ацтеки берут провинцию — GAME OVER)",
  "origin": "oracle",
- "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load s7-days",
+ "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load && python3 -I stages/5-core/src/oracle.py settings && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest",
  "files": {
   "X": {
    "file": "5-core/saves/s7-days/X.tsg",

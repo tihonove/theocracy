@@ -14,6 +14,7 @@ const WORK = join(MAIN, 'work');
 const SAVES = join(WORK, '5-core/saves');
 const REPO = resolve(import.meta.dirname, '../../..');
 const OUT = join(REPO, 'port/states/oracle');
+const PY = 'python3 -I stages/5-core/src/oracle.py';
 const glyphs = loadGlyphs(join(WORK, '0-oracle/install/data/fonts'));
 
 const DESC: Record<string, string> = {
@@ -82,9 +83,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       name: `oracle/${name}`,
       description: DESC[name] ?? name,
       origin: 'oracle',
-      recreate: name === 'init' ? 'python3 -I stages/5-core/src/oracle.py init'
-        : name === 'settings' ? 'python3 -I stages/5-core/src/oracle.py settings'
-        : `python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load ${name}`,
+      // из корня репозитория; эталон — живой (блокировку берёт oracle.py). s0…s7 — одна партия: пересоздаются вместе
+      // (и settings — он грузит s3-built/X); после — числа с кадров (этот скрипт) и манифест.
+      recreate: `${name === 'init' ? `${PY} init` : name === 'settings' ? `${PY} settings` : `${PY} play && ${PY} load && ${PY} settings`}` +
+        ` && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && ${PY} manifest`,
       files,
       runs: run,
       shown: { X: fr('X'), Y: fr('Y'), W: fr('W') },

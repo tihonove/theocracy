@@ -2,7 +2,7 @@
  "name": "oracle/s4-console",
  "description": "Консоль в провинции: `man slave 0 20` (+20 рабов), `mannaking 300` (мана 300 по сферам)",
  "origin": "oracle",
- "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load s4-console",
+ "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load && python3 -I stages/5-core/src/oracle.py settings && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest",
  "files": {
   "X": {
    "file": "5-core/saves/s4-console/X.tsg",

@@ -2,7 +2,7 @@
  "name": "oracle/s0-start",
  "description": "Начало Prophecy: провинция → Realm, сохранение без хода времени",
  "origin": "oracle",
- "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load s0-start",
+ "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load && python3 -I stages/5-core/src/oracle.py settings && (cd stages/5-core/src && node --import ./register.mjs catalog.ts) && python3 -I stages/5-core/src/oracle.py manifest",
  "files": {
   "X": {
    "file": "5-core/saves/s0-start/X.tsg",
