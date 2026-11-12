@@ -204,3 +204,147 @@ Emulation	EGY_DB_FOPAP_ARA	цена церемонии верховного жр
 Spell_Cost_And_ConcTime	MANA_TO_EXPERIENCE_PERCENT	опыт жрецу, % от цены заклинания (по окончании концентрации)	📖	код 08157ce0
 Spell_Cost_And_ConcTime	SPELLHIT_TO_EXPERIENCE_PERCENT	опыт заклинателю, % от урона заклинанием (0 — не даёт)	📖	код 08098180
 Network	ONE_JEWEL_EQUALS_HOW_MANY_MANAS	вне Prophecy: сетевая игра, 1 драгоценность = N маны при покупке стартовой маны	📖	код 082b1130 (cVOSetMultiGame)
+Spell_Cost_And_ConcTime	Sun1_MannaCost	Sacred Fire: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun2_MannaCost	Arms of the Father: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun3_MannaCost	Daemon Ball: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun4_MannaCost	Cloud of the Dragon: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun5_MannaCost	Flash of Sun: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun6_MannaCost	Ring of Flame: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon1_MannaCost	Anger of the Moon: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon2_MannaCost	Shield of the Sky: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon3_MannaCost	White Wind: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon4_MannaCost	Skin of Stone: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon5_MannaCost	Shroud of the Moon: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Moon6_MannaCost	Grey Death: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star1_MannaCost	Charge of the Stars: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star2_MannaCost	Cloud of Sparks: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star3_MannaCost	Night Vortex: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star4_MannaCost	Dark Flower: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star5_MannaCost	Eyes of the Snake: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Star6_MannaCost	Black Death: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature1_MannaCost	Winged Eye: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature2_MannaCost	Ring of Love: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature3_MannaCost	Sprouting of Roots: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature4_MannaCost	White Collar: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature5_MannaCost	Help from Nature: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Nature6_MannaCost	Yellow Death: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul1_MannaCost	Daemon of Blood: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul2_MannaCost	Protecting Veil: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul3_MannaCost	Charge of Souls: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul4_MannaCost	Spirit of Braveness: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul5_MannaCost	Mouth of the Void: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Soul6_MannaCost	Souls of Betrayal: цена в мане (списывается в конце концентрации)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Vampire1_MannaCost	Daemon Touch: цена в мане (списывается в конце концентрации) — у вампиров не списывается (сфера 5)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Vampire2_MannaCost	Advanced Daemon Touch: цена в мане (списывается в конце концентрации) — у вампиров не списывается (сфера 5)	📖	код 080d14c0
+Spell_Cost_And_ConcTime	Sun1_Range	Sacred Fire: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 080a6d20
+Spell_Cost_And_ConcTime	Sun2_Range	Arms of the Father: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0825e6b0
+Spell_Cost_And_ConcTime	Sun3_Range	Daemon Ball: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0825f260
+Spell_Cost_And_ConcTime	Sun4_Range	Cloud of the Dragon: дальность приказа (клетки; 18000 — вся провинция)	📖	код 082602e0
+Spell_Cost_And_ConcTime	Sun5_Range	Flash of Sun: дальность приказа (клетки; 18000 — вся провинция)	📖	код 082611e0
+Spell_Cost_And_ConcTime	Sun6_Range	Ring of Flame: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08262020
+Spell_Cost_And_ConcTime	Moon1_Range	Anger of the Moon: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 080a6d20
+Spell_Cost_And_ConcTime	Moon2_Range	Shield of the Sky: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08263ab0
+Spell_Cost_And_ConcTime	Moon3_Range	White Wind: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08264ec0
+Spell_Cost_And_ConcTime	Moon4_Range	Skin of Stone: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08265eb0
+Spell_Cost_And_ConcTime	Moon5_Range	Shroud of the Moon: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08266640
+Spell_Cost_And_ConcTime	Moon6_Range	Grey Death: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08266e60
+Spell_Cost_And_ConcTime	Star1_Range	Charge of the Stars: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 080a6d20
+Spell_Cost_And_ConcTime	Star2_Range	Cloud of Sparks: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08268bf0
+Spell_Cost_And_ConcTime	Star3_Range	Night Vortex: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826a1f0
+Spell_Cost_And_ConcTime	Star4_Range	Dark Flower: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826b1a0
+Spell_Cost_And_ConcTime	Star5_Range	Eyes of the Snake: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826c0b0
+Spell_Cost_And_ConcTime	Star6_Range	Black Death: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826c820
+Spell_Cost_And_ConcTime	Nature1_Range	Winged Eye: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 0826d250
+Spell_Cost_And_ConcTime	Nature2_Range	Ring of Love: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826dc80
+Spell_Cost_And_ConcTime	Nature3_Range	Sprouting of Roots: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826ed90
+Spell_Cost_And_ConcTime	Nature4_Range	White Collar: дальность приказа (клетки; 18000 — вся провинция)	📖	код 0826fe90
+Spell_Cost_And_ConcTime	Nature5_Range	Help from Nature: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08270f80
+Spell_Cost_And_ConcTime	Nature6_Range	Yellow Death: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08271fa0
+Spell_Cost_And_ConcTime	Soul1_Range	Daemon of Blood: дальность приказа (клетки; 18000 — вся провинция); также дальность «охраны» жреца	📖	код 080a6d20
+Spell_Cost_And_ConcTime	Soul2_Range	Protecting Veil: дальность приказа (клетки; 18000 — вся провинция)	📖	код 082749c0
+Spell_Cost_And_ConcTime	Soul3_Range	Charge of Souls: дальность приказа (клетки; 18000 — вся провинция)	📖	код 082765d0
+Spell_Cost_And_ConcTime	Soul4_Range	Spirit of Braveness: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08277cb0
+Spell_Cost_And_ConcTime	Soul5_Range	Mouth of the Void: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08278f90
+Spell_Cost_And_ConcTime	Soul6_Range	Souls of Betrayal: дальность приказа (клетки; 18000 — вся провинция)	📖	код 08279fc0
+Spell_Cost_And_ConcTime	PRIEST_GUARD_DELAY	перезарядка жрецов (касты 0, 21–24) после заклинания, кадры	📖	код 0809dd30
+Spell_Cost_And_ConcTime	VAMPIRE_GUARD_DELAY	перезарядка демона (38) после заклинания, кадры	📖	код 0809dd30
+Spell_Cost_And_ConcTime	VAMPIREKING_GUARD_DELAY	перезарядка короля демонов (39) после заклинания, кадры	📖	код 0809dd30
+Spell_Others	Sun1_Wound	Sacred Fire: урон за удар до сопротивления сфере	📖	код 0825c9d0
+Spell_Others	Sun2_FlyTime	Arms of the Father: сколько кадров огни летают вокруг жреца	📖	код 0825e120
+Spell_Others	Sun2_Wound	Arms of the Father: урон за удар до сопротивления сфере	📖	код 0825dc40
+Spell_Others	Sun3_Dist	Daemon Ball: шар летит ровно столько клеток от жреца в сторону цели	📖	код 0825e700
+Spell_Others	Sun3_Wound	Daemon Ball: урон за удар до сопротивления сфере	📖	код 0825eba0
+Spell_Others	Sun4_EndTime	Cloud of the Dragon: длительность, кадры	📖	код 0825f430
+Spell_Others	Sun4_ModifyAttack	Cloud of the Dragon: прибавка ATT отряду цели на время	📖	код 0825f660
+Spell_Others	Sun5_Radius	Flash of Sun: разброс вспышек ±R от точки (px ❓)	📖	код 08260330
+Spell_Others	Sun5_StarCount	Flash of Sun: число вспышек	📖	код 08260330
+Spell_Others	Sun5_BlindTime	Flash of Sun: ослепление (+0xca), кадры	📖	код 08260ae0
+Spell_Others	Sun6_Wound	Ring of Flame: урон за удар до сопротивления сфере	📖	код 08261790
+Spell_Others	Moon1_Wound	Anger of the Moon: урон за удар до сопротивления сфере	📖	код 08262640
+Spell_Others	Moon2_AliveTime	Shield of the Sky: длительность щита, кадры	📖	код 08262de0
+Spell_Others	Moon2_ShieldPercent	Shield of the Sky: прибавка к meleeRes жреца, %	📖	код 08262de0
+Spell_Others	Moon3_Wound	White Wind: урон за удар до сопротивления сфере	📖	код 082640d0
+Spell_Others	Moon3_WoundFrame	White Wind: период урона, кадры	📖	код 082640d0
+Spell_Others	Moon4_ModifyDef	Skin of Stone: прибавка DEF отряду цели на время	📖	код 082652c0
+Spell_Others	Moon4_EndTime	Skin of Stone: длительность, кадры	📖	код 08265090
+Spell_Others	Moon5_EndTime	Shroud of the Moon: кадров невидимости (hideTime +=)	📖	код 08266080
+Spell_Others	Moon6_Warriors	Grey Death: число призванных каменных воинов (каста 4)	📖	код 082668d0
+Spell_Others	Moon6_EndTime	Grey Death: длительность, кадры	📖	код 082668d0
+Spell_Others	Star1_Wound	Charge of the Stars: урон за удар до сопротивления сфере	📖	код 082674d0
+Spell_Others	Star1_WoundFrame	Charge of the Stars: период урона звезды, кадры	📖	код 082674d0
+Spell_Others	Star2_Wound	Cloud of Sparks: урон за удар до сопротивления сфере	📖	код 08268660
+Spell_Others	Star2_EndTime	Cloud of Sparks: длительность, кадры	📖	код 08268660
+Spell_Others	Star3_Wound	Night Vortex: урон за удар до сопротивления сфере	📖	код 082694b0
+Spell_Others	Star3_WoundFrame	Night Vortex: период урона, кадры	📖	код 082694b0
+Spell_Others	Star3_EndTime	Night Vortex: длительность, кадры	📖	код 082694b0
+Spell_Others	Star4_ModifyDef	Dark Flower: прибавка DEF отряду цели на время	📖	код 0826a570
+Spell_Others	Star4_ModifyAtt	Dark Flower: прибавка ATT отряду цели на время	📖	код 0826a570
+Spell_Others	Star4_EndTime	Dark Flower: длительность, кадры	📖	код 0826a3c0
+Spell_Others	Star5_EndTime	Eyes of the Snake: длительность поля паралича, кадры	📖	код 0826b9c0
+Spell_Others	Star6_Heal	Black Death: HP тени за период (−1: тень угасает)	📖	код 08240f00
+Spell_Others	Star6_HealFrame	Black Death: период изменения HP тени, кадры	📖	код 08240f00
+Spell_Others	Star6_HitHealPercent	Black Death: тень лечится на этот % нанесённого урона	📖	код 08240f60
+Spell_Others	Star6_Beasts	Black Death: число призванных теней (каста 3)	📖	код 0826c330
+Spell_Others	Nature1_VRADIUS	Winged Eye: радиус открытия тумана войны	📖	код 0826cd10
+Spell_Others	Nature1_EndTime	Winged Eye: длительность, кадры	📖	код 0826ce40
+Spell_Others	Nature2_Heal	Ring of Love: +HP жрецу каждые 10 кадров	📖	код 0826d300
+Spell_Others	Nature2_EndTime	Ring of Love: длительность, кадры	📖	код 0826d300
+Spell_Others	Nature2_MagicResPercent	Ring of Love: сопротивление всем сферам := значение (по окончании := −значение)	📖	код 0826d300
+Spell_Others	Nature3_Radius	Sprouting of Roots: радиус корней от точки	📖	код 0826e4d0
+Spell_Others	Nature3_Wound	Sprouting of Roots: урон за удар до сопротивления сфере	📖	код 0826e4d0
+Spell_Others	Nature3_EndTime	Sprouting of Roots: длительность, кадры	📖	код 0826e4d0
+Spell_Others	Nature4_Percent	White Collar: шанс врага стать ламой, % (затем проверка сопротивления Nature)	📖	код 0826f170
+Spell_Others	Nature4_EndTime	White Collar: конец заклинания (анимация), кадры	📖	код 0826f5c0
+Spell_Others	Nature5_Heal	Help from Nature: +HP каждому в отряде за период	📖	код 08270060
+Spell_Others	Nature5_HealFrame	Help from Nature: период лечения, кадры	📖	код 08270060
+Spell_Others	Nature5_EndTime	Help from Nature: длительность, кадры	📖	код 08270060
+Spell_Others	Nature6_EndTime	Yellow Death: длительность, кадры	📖	код 08271750
+Spell_Others	Nature6_Beasts	Yellow Death: число призванных ягуаров (каста 2)	📖	код 08270fd0
+Spell_Others	Nature6_ModifyAttack	Yellow Death: прибавка ATT ягуарам	📖	код 08271750
+Spell_Others	Nature6_ModifyHP	Yellow Death: прибавка HP ягуарам	📖	код 08271750
+Spell_Others	Soul1_WoundFrame	Daemon of Blood: период урона, кадры	📖	код 08273530
+Spell_Others	Soul1_Wound	Daemon of Blood: урон за удар до сопротивления сфере	📖	код 08273530
+Spell_Others	Soul1_EndTime	Daemon of Blood: длительность удара демона, кадры	📖	код 08272340
+Spell_Others	Soul2_MissileResistancePercent	Protecting Veil: прибавка к missileRes жреца, %	📖	код 08273f80
+Spell_Others	Soul2_MagicResistancePercent	Protecting Veil: сопротивление всем сферам := значение (по окончании := −значение)	📖	код 08273f80
+Spell_Others	Soul2_EndTime	Protecting Veil: длительность, кадры	📖	код 08273f80
+Spell_Others	Soul3_Wound	Charge of Souls: урон за удар до сопротивления сфере	📖	код 08275630
+Spell_Others	Soul3_WoundFrame	Charge of Souls: период урона души, кадры	📖	код 08275630
+Spell_Others	Soul4_ModifyAttack	Spirit of Braveness: прибавка ATT отряду цели на время	📖	код 082768f0
+Spell_Others	Soul4_ModifyDefense	Spirit of Braveness: прибавка DEF отряду цели на время	📖	код 082768f0
+Spell_Others	Soul4_EndTime	Spirit of Braveness: длительность, кадры	📖	код 082768f0
+Spell_Others	Soul5_EndTime	Mouth of the Void: длительность; перенос на кадре EndTime/2	📖	код 08277ec0
+Spell_Others	Soul6_Percent	Souls of Betrayal: шанс врага перейти к игроку, % (затем проверка сопротивления Soul)	📖	код 08279340
+Spell_Others	Soul6_EndTime	Souls of Betrayal: конец заклинания, кадры	📖	код 082797b0
+Spell_Others	Vampire1_Wound	Daemon Touch: урон за удар до сопротивления сфере	📖	код 0825aff0
+Spell_Others	Vampire1_WoundFrame	Daemon Touch: период урона, кадры	📖	код 0825aff0
+Spell_Others	Vampire2_Wound	Advanced Daemon Touch: урон за удар до сопротивления сфере	📖	код 0825bcd0
+Spell_Others	Vampire2_WoundFrame	Advanced Daemon Touch: период урона, кадры	📖	код 0825bcd0
+Spell_Others	TRIBE0_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 0 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE1_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 1 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE2_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 2 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE3_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 3 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE4_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 4 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE5_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 5 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE6_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 6 — rnd[T/2, T] кадров	📖	код 080584f0
+Spell_Others	TRIBE7_CAST_TIME	ИИ: перерыв между заклинаниями жреца племени 7 — rnd[T/2, T] кадров	📖	код 080584f0

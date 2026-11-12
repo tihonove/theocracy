@@ -177,3 +177,132 @@ addr	name	this	ret	vars	source	comment
 082e69e0	cBld_Pyramd2::GetManaPeriod	cBld_Pyramd2			ключ BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid Moon: период +1 маны.
 082e76e0	cBld_Pyrame2::GetManaPeriod	cBld_Pyrame2			ключ BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid Stars: период +1 маны.
 08157ce0	Spell_Finish	cSpell			ключ MANA_TO_EXPERIENCE_PERCENT; ✅ этап 1 (warning_castmana)	Конец концентрации: списать цену у племени заклинателя (нет — отмена); жрецу опыт MANA_TO_EXPERIENCE_PERCENT·цена/100.
+080584f0	AI_PriestCastSpells	-			ключи TRIBE0_CAST_TIME, TRIBE1_CAST_TIME, TRIBE2_CAST_TIME, TRIBE3_CAST_TIME, TRIBE4_CAST_TIME, TRIBE5_CAST_TIME, TRIBE6_CAST_TIME, TRIBE7_CAST_TIME; код 📖	ИИ жреца в бою: выбирает и применяет заклинания; после каждого перерыв rnd[T/2,T] кадров, T = TRIBE<N>_CAST_TIME. | Строка «Az AI tenyleg vedospell-t lo…» (Fatal).
+080d14c0	SpellPanel_Build	cVOSelectedMan			ключи Moon1_MannaCost, Moon2_MannaCost, Moon3_MannaCost, Moon4_MannaCost, Moon5_MannaCost, Moon6_MannaCost, Nature1_MannaCost, Nature2_MannaCost, Nature3_MannaCost, Nature4_MannaCost, Nature5_MannaCost, Nature6_MannaCost, Soul1_MannaCost, Soul2_MannaCost, Soul3_MannaCost, Soul4_MannaCost, Soul5_MannaCost, Soul6_MannaCost, Star1_MannaCost, Star2_MannaCost, Star3_MannaCost, Star4_MannaCost, Star5_MannaCost, Star6_MannaCost, Sun1_MannaCost, Sun2_MannaCost, Sun3_MannaCost, Sun4_MannaCost, Sun5_MannaCost, Sun6_MannaCost, Vampire1_MannaCost, Vampire2_MannaCost; код 📖	Панель выбранного жреца: кнопки заклинаний его сферы (1–4, верховному 1–6) с ценой *_MannaCost в подсказке.
+08118910	Locale_InitStaticTexts	-			ключи Moon1_MannaCost, Moon2_MannaCost, Moon3_MannaCost, Moon4_MannaCost, Moon5_MannaCost, Moon6_MannaCost, Nature1_MannaCost, Nature2_MannaCost, Nature3_MannaCost, Nature4_MannaCost, Nature5_MannaCost, Nature6_MannaCost, Soul1_MannaCost, Soul2_MannaCost, Soul3_MannaCost, Soul4_MannaCost, Soul5_MannaCost, Soul6_MannaCost, Star1_MannaCost, Star2_MannaCost, Star3_MannaCost, Star4_MannaCost, Star5_MannaCost, Star6_MannaCost, Sun1_MannaCost, Sun2_MannaCost, Sun3_MannaCost, Sun4_MannaCost, Sun5_MannaCost, Sun6_MannaCost, Vampire1_MannaCost, Vampire2_MannaCost; код 📖	Статическая инициализация текстов интерфейса (здания, заклинания); цены *_MannaCost вставляются в подсказки.
+08240f00	cMan_Shadow::Regenerate	cMan_Shadow			ключи Star6_Heal, Star6_HealFrame; код 📖	Тень Black Death: Star6_Heal (−1) HP раз в Star6_HealFrame кадров — постепенно умирает.
+08240f60	cMan_Shadow::OnDamageDealt	cMan_Shadow			ключи Star6_HitHealPercent; код 📖	Тень: лечится на Star6_HitHealPercent % нанесённого урона.
+0825aff0	cSpell_Vampire1::Process	cSpell_Vampire1			ключи Vampire1_Wound, Vampire1_WoundFrame; sdb «Daemon Touch»; слот vtable cSpell	Daemon Touch: кадр заклинания по фазам — Vampire1_Wound раз в Vampire1_WoundFrame кадров.
+0825bcd0	cSpell_Vampire2::Process	cSpell_Vampire2			ключи Vampire2_Wound, Vampire2_WoundFrame; sdb «Advanced Daemon Touch»; слот vtable cSpell	Advanced Daemon Touch: кадр заклинания по фазам — Vampire2_Wound раз в Vampire2_WoundFrame кадров.
+0825c500	cSpell_Sun1::cSpell_Sun1	cSpell_Sun1			ключи Sun1_MannaCost; sdb «Sacred Fire»; слот vtable cSpell	Sacred Fire: конструктор, цена Sun1_MannaCost и параметры.
+0825c9d0	cSpell_Sun1::Process	cSpell_Sun1			ключи Sun1_Wound; sdb «Sacred Fire»; слот vtable cSpell	Sacred Fire: кадр заклинания по фазам — d=Sun1_Wound цели и врагам в 8 соседних клетках.
+0825d320	cSpell_Sun1::GetRange	cSpell_Sun1			ключи Sun1_Range; sdb «Sacred Fire»; слот vtable cSpell	Sacred Fire: дальность приказа Sun1_Range.
+0825d370	cSpell_Sun2::cSpell_Sun2	cSpell_Sun2			ключи Sun2_MannaCost; sdb «Arms of the Father»; слот vtable cSpell	Arms of the Father: конструктор, цена Sun2_MannaCost и параметры.
+0825dc40	Sun2_HitAround	cSpell_Sun2			ключи Sun2_Wound; код 📖	Arms of the Father: врагу в клетке огня d=Sun2_Wound.
+0825e120	cSpell_Sun2::Process	cSpell_Sun2			ключи Sun2_FlyTime; sdb «Arms of the Father»; слот vtable cSpell	Arms of the Father: кадр заклинания по фазам — огни вокруг жреца Sun2_FlyTime кадров, касание — Sun2_Wound.
+0825e6b0	cSpell_Sun2::GetRange	cSpell_Sun2			ключи Sun2_Range; sdb «Arms of the Father»; слот vtable cSpell	Arms of the Father: дальность приказа Sun2_Range.
+0825e700	cSpell_Sun3::cSpell_Sun3	cSpell_Sun3			ключи Sun3_Dist, Sun3_MannaCost; sdb «Daemon Ball»; слот vtable cSpell	Daemon Ball: конструктор, цена Sun3_Dist и параметры.
+0825eba0	cSpell_Sun3::Process	cSpell_Sun3			ключи Sun3_Wound; sdb «Daemon Ball»; слот vtable cSpell	Daemon Ball: кадр заклинания по фазам — шар летит Sun3_Dist клеток, взрыв Sun3_Wound.
+0825f260	cSpell_Sun3::GetRange	cSpell_Sun3			ключи Sun3_Range; sdb «Daemon Ball»; слот vtable cSpell	Daemon Ball: дальность приказа Sun3_Range.
+0825f2b0	cSpell_Sun4::cSpell_Sun4	cSpell_Sun4			ключи Sun4_MannaCost; sdb «Cloud of the Dragon»; слот vtable cSpell	Cloud of the Dragon: конструктор, цена Sun4_MannaCost и параметры.
+0825f430	cSpell_Sun4::Process	cSpell_Sun4			ключи Sun4_EndTime; sdb «Cloud of the Dragon»; слот vtable cSpell	Cloud of the Dragon: кадр заклинания по фазам — отряду ATT +Sun4_ModifyAttack на Sun4_EndTime.
+0825f660	cSpell_Sun4::RemoveFromTarget	cSpell_Sun4			ключи Sun4_ModifyAttack; sdb «Cloud of the Dragon»; слот vtable cSpell	Cloud of the Dragon: снять с одного из отряда (Sun4_ModifyAttack).
+0825f900	cSpell_Sun4::ApplyToTarget	cSpell_Sun4			ключи Sun4_ModifyAttack; sdb «Cloud of the Dragon»; слот vtable cSpell	Cloud of the Dragon: наложить на одного из отряда (Sun4_ModifyAttack).
+082602e0	cSpell_Sun4::GetRange	cSpell_Sun4			ключи Sun4_Range; sdb «Cloud of the Dragon»; слот vtable cSpell	Cloud of the Dragon: дальность приказа Sun4_Range.
+08260330	cSpell_Sun5::cSpell_Sun5	cSpell_Sun5			ключи Sun5_MannaCost, Sun5_Radius, Sun5_StarCount; sdb «Flash of Sun»; слот vtable cSpell	Flash of Sun: конструктор, цена Sun5_MannaCost и параметры.
+08260560	cSpell_Sun5::Draw	cSpell_Sun5			ключи Sun5_StarCount; sdb «Flash of Sun»; слот vtable cSpell	Flash of Sun: рисование (Sun5_StarCount).
+08260ae0	cSpell_Sun5::Process	cSpell_Sun5			ключи Sun5_BlindTime, Sun5_Radius, Sun5_StarCount; sdb «Flash of Sun»; слот vtable cSpell	Flash of Sun: кадр заклинания по фазам — Sun5_StarCount вспышек в ±Sun5_Radius, ослепление Sun5_BlindTime.
+082611e0	cSpell_Sun5::GetRange	cSpell_Sun5			ключи Sun5_Range; sdb «Flash of Sun»; слот vtable cSpell	Flash of Sun: дальность приказа Sun5_Range.
+08261230	cSpell_Sun6::cSpell_Sun6	cSpell_Sun6			ключи Sun6_MannaCost; sdb «Ring of Flame»; слот vtable cSpell	Ring of Flame: конструктор, цена Sun6_MannaCost и параметры.
+08261790	cSpell_Sun6::Process	cSpell_Sun6			ключи Sun6_Wound; sdb «Ring of Flame»; слот vtable cSpell	Ring of Flame: кадр заклинания по фазам — кольцо огня, Sun6_Wound врагам в кольце.
+08262020	cSpell_Sun6::GetRange	cSpell_Sun6			ключи Sun6_Range; sdb «Ring of Flame»; слот vtable cSpell	Ring of Flame: дальность приказа Sun6_Range.
+08262070	cSpell_Moon1::cSpell_Moon1	cSpell_Moon1			ключи Moon1_MannaCost; sdb «Anger of the Moon»; слот vtable cSpell	Anger of the Moon: конструктор, цена Moon1_MannaCost и параметры.
+08262640	cSpell_Moon1::Process	cSpell_Moon1			ключи Moon1_Wound; sdb «Anger of the Moon»; слот vtable cSpell	Anger of the Moon: кадр заклинания по фазам — d=Moon1_Wound цели.
+08262d40	cSpell_Moon1::GetRange	cSpell_Moon1			ключи Moon1_Range; sdb «Anger of the Moon»; слот vtable cSpell	Anger of the Moon: дальность приказа Moon1_Range.
+08262d90	cSpell_Moon2::cSpell_Moon2	cSpell_Moon2			ключи Moon2_MannaCost; sdb «Shield of the Sky»; слот vtable cSpell	Shield of the Sky: конструктор, цена Moon2_MannaCost и параметры.
+08262de0	cSpell_Moon2::Process	cSpell_Moon2			ключи Moon2_AliveTime, Moon2_ShieldPercent; sdb «Shield of the Sky»; слот vtable cSpell	Shield of the Sky: кадр заклинания по фазам — meleeRes жреца +Moon2_ShieldPercent на Moon2_AliveTime кадров.
+08263880	cSpell_Moon2::~cSpell_Moon2	cSpell_Moon2			ключи Moon2_ShieldPercent; sdb «Shield of the Sky»; слот vtable cSpell	Shield of the Sky: деструктор — снимает эффект/убивает призванных (Moon2_ShieldPercent).
+08263ab0	cSpell_Moon2::GetRange	cSpell_Moon2			ключи Moon2_Range; sdb «Shield of the Sky»; слот vtable cSpell	Shield of the Sky: дальность приказа Moon2_Range.
+08263b00	cSpell_Moon3::cSpell_Moon3	cSpell_Moon3			ключи Moon3_MannaCost; sdb «White Wind»; слот vtable cSpell	White Wind: конструктор, цена Moon3_MannaCost и параметры.
+082640d0	cSpell_Moon3::Process	cSpell_Moon3			ключи Moon3_Wound, Moon3_WoundFrame; sdb «White Wind»; слот vtable cSpell	White Wind: кадр заклинания по фазам — Moon3_Wound каждые Moon3_WoundFrame кадров в области, 80 кадров.
+08264ec0	cSpell_Moon3::GetRange	cSpell_Moon3			ключи Moon3_Range; sdb «White Wind»; слот vtable cSpell	White Wind: дальность приказа Moon3_Range.
+08264f10	cSpell_Moon4::cSpell_Moon4	cSpell_Moon4			ключи Moon4_MannaCost; sdb «Skin of Stone»; слот vtable cSpell	Skin of Stone: конструктор, цена Moon4_MannaCost и параметры.
+08265090	cSpell_Moon4::Process	cSpell_Moon4			ключи Moon4_EndTime; sdb «Skin of Stone»; слот vtable cSpell	Skin of Stone: кадр заклинания по фазам — отряду DEF +Moon4_ModifyDef на Moon4_EndTime.
+082652c0	cSpell_Moon4::RemoveFromTarget	cSpell_Moon4			ключи Moon4_ModifyDef; sdb «Skin of Stone»; слот vtable cSpell	Skin of Stone: снять с одного из отряда (Moon4_ModifyDef).
+08265560	cSpell_Moon4::ApplyToTarget	cSpell_Moon4			ключи Moon4_ModifyDef; sdb «Skin of Stone»; слот vtable cSpell	Skin of Stone: наложить на одного из отряда (Moon4_ModifyDef).
+08265eb0	cSpell_Moon4::GetRange	cSpell_Moon4			ключи Moon4_Range; sdb «Skin of Stone»; слот vtable cSpell	Skin of Stone: дальность приказа Moon4_Range.
+08265f00	cSpell_Moon5::cSpell_Moon5	cSpell_Moon5			ключи Moon5_MannaCost; sdb «Shroud of the Moon»; слот vtable cSpell	Shroud of the Moon: конструктор, цена Moon5_MannaCost и параметры.
+08266080	cSpell_Moon5::Process	cSpell_Moon5			ключи Moon5_EndTime; sdb «Shroud of the Moon»; слот vtable cSpell	Shroud of the Moon: кадр заклинания по фазам — отряду невидимость Moon5_EndTime кадров.
+08266500	cSpell_Moon5::ApplyToTarget	cSpell_Moon5			ключи Moon5_EndTime; sdb «Shroud of the Moon»; слот vtable cSpell	Shroud of the Moon: наложить на одного из отряда (Moon5_EndTime).
+08266640	cSpell_Moon5::GetRange	cSpell_Moon5			ключи Moon5_Range; sdb «Shroud of the Moon»; слот vtable cSpell	Shroud of the Moon: дальность приказа Moon5_Range.
+08266690	cSpell_Moon6::cSpell_Moon6	cSpell_Moon6			ключи Moon6_MannaCost; sdb «Grey Death»; слот vtable cSpell	Grey Death: конструктор, цена Moon6_MannaCost и параметры.
+082668d0	cSpell_Moon6::Process	cSpell_Moon6			ключи Moon6_EndTime, Moon6_Warriors; sdb «Grey Death»; слот vtable cSpell	Grey Death: кадр заклинания по фазам — призыв Moon6_Warriors каменных воинов на Moon6_EndTime кадров.
+08266b60	cSpell_Moon6::~cSpell_Moon6	cSpell_Moon6			ключи Moon6_Warriors; sdb «Grey Death»; слот vtable cSpell	Grey Death: деструктор — снимает эффект/убивает призванных (Moon6_Warriors).
+08266e60	cSpell_Moon6::GetRange	cSpell_Moon6			ключи Moon6_Range; sdb «Grey Death»; слот vtable cSpell	Grey Death: дальность приказа Moon6_Range.
+08266ea0	cSpell_Stars1::cSpell_Stars1	cSpell_Stars1			ключи Star1_MannaCost; sdb «Charge of the Stars»; слот vtable cSpell	Charge of the Stars: конструктор, цена Star1_MannaCost и параметры.
+082674d0	cSpell_Stars1::Process	cSpell_Stars1			ключи Star1_Wound, Star1_WoundFrame; sdb «Charge of the Stars»; слот vtable cSpell	Charge of the Stars: кадр заклинания по фазам — Star1_Wound раз в Star1_WoundFrame кадров на звезду.
+08267ed0	cSpell_Stars1::GetRange	cSpell_Stars1			ключи Star1_Range; sdb «Charge of the Stars»; слот vtable cSpell	Charge of the Stars: дальность приказа Star1_Range.
+08267f20	cSpell_Stars2::cSpell_Stars2	cSpell_Stars2			ключи Star2_MannaCost; sdb «Cloud of Sparks»; слот vtable cSpell	Cloud of Sparks: конструктор, цена Star2_MannaCost и параметры.
+08268660	cSpell_Stars2::Process	cSpell_Stars2			ключи Star2_EndTime, Star2_Wound; sdb «Cloud of Sparks»; слот vtable cSpell	Cloud of Sparks: кадр заклинания по фазам — искры вокруг жреца, Star2_Wound раз в 6 кадров, Star2_EndTime.
+08268bf0	cSpell_Stars2::GetRange	cSpell_Stars2			ключи Star2_Range; sdb «Cloud of Sparks»; слот vtable cSpell	Cloud of Sparks: дальность приказа Star2_Range.
+08268c40	cSpell_Stars3::cSpell_Stars3	cSpell_Stars3			ключи Star3_MannaCost; sdb «Night Vortex»; слот vtable cSpell	Night Vortex: конструктор, цена Star3_MannaCost и параметры.
+082694b0	cSpell_Stars3::Process	cSpell_Stars3			ключи Star3_EndTime, Star3_Wound, Star3_WoundFrame; sdb «Night Vortex»; слот vtable cSpell	Night Vortex: кадр заклинания по фазам — вихрь, Star3_Wound каждые Star3_WoundFrame кадров, Star3_EndTime.
+0826a1f0	cSpell_Stars3::GetRange	cSpell_Stars3			ключи Star3_Range; sdb «Night Vortex»; слот vtable cSpell	Night Vortex: дальность приказа Star3_Range.
+0826a240	cSpell_Stars4::cSpell_Stars4	cSpell_Stars4			ключи Star4_MannaCost; sdb «Dark Flower»; слот vtable cSpell	Dark Flower: конструктор, цена Star4_MannaCost и параметры.
+0826a3c0	cSpell_Stars4::Process	cSpell_Stars4			ключи Star4_EndTime; sdb «Dark Flower»; слот vtable cSpell	Dark Flower: кадр заклинания по фазам — отряду врага ATT/DEF +Star4_ModifyAtt/Def (−10) на Star4_EndTime.
+0826a570	cSpell_Stars4::RemoveFromTarget	cSpell_Stars4			ключи Star4_ModifyAtt, Star4_ModifyDef; sdb «Dark Flower»; слот vtable cSpell	Dark Flower: снять с одного из отряда (Star4_ModifyAtt, Star4_ModifyDef).
+0826a830	cSpell_Stars4::ApplyToTarget	cSpell_Stars4			ключи Star4_ModifyAtt, Star4_ModifyDef; sdb «Dark Flower»; слот vtable cSpell	Dark Flower: наложить на одного из отряда (Star4_ModifyAtt, Star4_ModifyDef).
+0826b1a0	cSpell_Stars4::GetRange	cSpell_Stars4			ключи Star4_Range; sdb «Dark Flower»; слот vtable cSpell	Dark Flower: дальность приказа Star4_Range.
+0826b1f0	cSpell_Stars5::cSpell_Stars5	cSpell_Stars5			ключи Star5_MannaCost; sdb «Eyes of the Snake»; слот vtable cSpell	Eyes of the Snake: конструктор, цена Star5_MannaCost и параметры.
+0826b9c0	cSpell_Stars5::Process	cSpell_Stars5			ключи Star5_EndTime; sdb «Eyes of the Snake»; слот vtable cSpell	Eyes of the Snake: кадр заклинания по фазам — поле паралича Star5_EndTime кадров (оглушение 15 кадров раз в 11).
+0826c0b0	cSpell_Stars5::GetRange	cSpell_Stars5			ключи Star5_Range; sdb «Eyes of the Snake»; слот vtable cSpell	Eyes of the Snake: дальность приказа Star5_Range.
+0826c0f0	cSpell_Stars6::cSpell_Stars6	cSpell_Stars6			ключи Star6_MannaCost; sdb «Black Death»; слот vtable cSpell	Black Death: конструктор, цена Star6_MannaCost и параметры.
+0826c330	cSpell_Stars6::Process	cSpell_Stars6			ключи Star6_Beasts; sdb «Black Death»; слот vtable cSpell	Black Death: кадр заклинания по фазам — призыв Star6_Beasts теней (каста 3).
+0826c590	cSpell_Stars6::~cSpell_Stars6	cSpell_Stars6			ключи Star6_Beasts; sdb «Black Death»; слот vtable cSpell	Black Death: деструктор — снимает эффект/убивает призванных (Star6_Beasts).
+0826c820	cSpell_Stars6::GetRange	cSpell_Stars6			ключи Star6_Range; sdb «Black Death»; слот vtable cSpell	Black Death: дальность приказа Star6_Range.
+0826c860	cSpell_Nature1::cSpell_Nature1	cSpell_Nature1			ключи Nature1_MannaCost; sdb «Winged Eye»; слот vtable cSpell	Winged Eye: конструктор, цена Nature1_MannaCost и параметры.
+0826cd10	Nature1_RevealFog	cSpell_Nature1			ключи Nature1_VRADIUS; код 📖	Winged Eye: открывает туман войны в точке радиусом Nature1_VRADIUS.
+0826ce40	cSpell_Nature1::Process	cSpell_Nature1			ключи Nature1_EndTime; sdb «Winged Eye»; слот vtable cSpell	Winged Eye: кадр заклинания по фазам — «глаз» открывает туман радиусом Nature1_VRADIUS на Nature1_EndTime.
+0826d250	cSpell_Nature1::GetRange	cSpell_Nature1			ключи Nature1_Range; sdb «Winged Eye»; слот vtable cSpell	Winged Eye: дальность приказа Nature1_Range.
+0826d2b0	cSpell_Nature2::cSpell_Nature2	cSpell_Nature2			ключи Nature2_MannaCost; sdb «Ring of Love»; слот vtable cSpell	Ring of Love: конструктор, цена Nature2_MannaCost и параметры.
+0826d300	cSpell_Nature2::Process	cSpell_Nature2			ключи Nature2_EndTime, Nature2_Heal, Nature2_MagicResPercent; sdb «Ring of Love»; слот vtable cSpell	Ring of Love: кадр заклинания по фазам — Nature2_Heal HP раз в 10 кадров, magicRes := Nature2_MagicResPercent на Nature2_EndTime.
+0826da50	cSpell_Nature2::~cSpell_Nature2	cSpell_Nature2			ключи Nature2_MagicResPercent; sdb «Ring of Love»; слот vtable cSpell	Ring of Love: деструктор — снимает эффект/убивает призванных (Nature2_MagicResPercent).
+0826dc80	cSpell_Nature2::GetRange	cSpell_Nature2			ключи Nature2_Range; sdb «Ring of Love»; слот vtable cSpell	Ring of Love: дальность приказа Nature2_Range.
+0826dcd0	cSpell_Nature3::cSpell_Nature3	cSpell_Nature3			ключи Nature3_MannaCost; sdb «Sprouting of Roots»; слот vtable cSpell	Sprouting of Roots: конструктор, цена Nature3_MannaCost и параметры.
+0826e4d0	cSpell_Nature3::Process	cSpell_Nature3			ключи Nature3_EndTime, Nature3_Radius, Nature3_Wound; sdb «Sprouting of Roots»; слот vtable cSpell	Sprouting of Roots: кадр заклинания по фазам — корни: Nature3_Wound в радиусе Nature3_Radius, Nature3_EndTime.
+0826ed90	cSpell_Nature3::GetRange	cSpell_Nature3			ключи Nature3_Range; sdb «Sprouting of Roots»; слот vtable cSpell	Sprouting of Roots: дальность приказа Nature3_Range.
+0826ede0	cSpell_Nature4::cSpell_Nature4	cSpell_Nature4			ключи Nature4_MannaCost; sdb «White Collar»; слот vtable cSpell	White Collar: конструктор, цена Nature4_MannaCost и параметры.
+0826f170	Nature4_SelectVictim	-			ключи Nature4_Percent; код 📖	White Collar, обратный вызов осмотра: враг выбран с шансом Nature4_Percent, затем проверка сопротивления Nature.
+0826f5c0	cSpell_Nature4::Process	cSpell_Nature4			ключи Nature4_EndTime; sdb «White Collar»; слот vtable cSpell	White Collar: кадр заклинания по фазам — выбранные враги (Nature4_Percent, сопр. Nature) → ламы игрока.
+0826fe90	cSpell_Nature4::GetRange	cSpell_Nature4			ключи Nature4_Range; sdb «White Collar»; слот vtable cSpell	White Collar: дальность приказа Nature4_Range.
+0826fed0	cSpell_Nature5::cSpell_Nature5	cSpell_Nature5			ключи Nature5_MannaCost; sdb «Help from Nature»; слот vtable cSpell	Help from Nature: конструктор, цена Nature5_MannaCost и параметры.
+08270060	cSpell_Nature5::Process	cSpell_Nature5			ключи Nature5_EndTime, Nature5_Heal, Nature5_HealFrame; sdb «Help from Nature»; слот vtable cSpell	Help from Nature: кадр заклинания по фазам — отряду Nature5_Heal HP раз в Nature5_HealFrame кадров и снятие яда, Nature5_EndTime.
+08270f80	cSpell_Nature5::GetRange	cSpell_Nature5			ключи Nature5_Range; sdb «Help from Nature»; слот vtable cSpell	Help from Nature: дальность приказа Nature5_Range.
+08270fd0	cSpell_Nature6::cSpell_Nature6	cSpell_Nature6			ключи Nature6_Beasts, Nature6_MannaCost; sdb «Yellow Death»; слот vtable cSpell	Yellow Death: конструктор, цена Nature6_Beasts и параметры.
+08271750	cSpell_Nature6::Process	cSpell_Nature6			ключи Nature6_Beasts, Nature6_EndTime, Nature6_ModifyAttack, Nature6_ModifyHP; sdb «Yellow Death»; слот vtable cSpell	Yellow Death: кадр заклинания по фазам — призыв Nature6_Beasts ягуаров (+Nature6_ModifyAttack ATT, +Nature6_ModifyHP HP) на Nature6_EndTime.
+08271c80	cSpell_Nature6::~cSpell_Nature6	cSpell_Nature6			ключи Nature6_Beasts; sdb «Yellow Death»; слот vtable cSpell	Yellow Death: деструктор — снимает эффект/убивает призванных (Nature6_Beasts).
+08271fa0	cSpell_Nature6::GetRange	cSpell_Nature6			ключи Nature6_Range; sdb «Yellow Death»; слот vtable cSpell	Yellow Death: дальность приказа Nature6_Range.
+08271fe0	cSpell_Soul1::cSpell_Soul1	cSpell_Soul1			ключи Soul1_MannaCost; sdb «Daemon of Blood»; слот vtable cSpell	Daemon of Blood: конструктор, цена Soul1_MannaCost и параметры.
+08272340	cSpell_Soul1::Draw	cSpell_Soul1			ключи Soul1_EndTime; sdb «Daemon of Blood»; слот vtable cSpell	Daemon of Blood: рисование (Soul1_EndTime).
+08273530	cSpell_Soul1::Process	cSpell_Soul1			ключи Soul1_EndTime, Soul1_Wound, Soul1_WoundFrame; sdb «Daemon of Blood»; слот vtable cSpell	Daemon of Blood: кадр заклинания по фазам — Soul1_Wound раз в Soul1_WoundFrame кадров, жрец лечится на отнятое, Soul1_EndTime.
+08273ee0	cSpell_Soul1::GetRange	cSpell_Soul1			ключи Soul1_Range; sdb «Daemon of Blood»; слот vtable cSpell	Daemon of Blood: дальность приказа Soul1_Range.
+08273f30	cSpell_Soul2::cSpell_Soul2	cSpell_Soul2			ключи Soul2_MannaCost; sdb «Protecting Veil»; слот vtable cSpell	Protecting Veil: конструктор, цена Soul2_MannaCost и параметры.
+08273f80	cSpell_Soul2::Process	cSpell_Soul2			ключи Soul2_EndTime, Soul2_MagicResistancePercent, Soul2_MissileResistancePercent; sdb «Protecting Veil»; слот vtable cSpell	Protecting Veil: кадр заклинания по фазам — missileRes +Soul2_MissileResistancePercent, magicRes := Soul2_MagicResistancePercent на Soul2_EndTime.
+082749c0	cSpell_Soul2::GetRange	cSpell_Soul2			ключи Soul2_Range; sdb «Protecting Veil»; слот vtable cSpell	Protecting Veil: дальность приказа Soul2_Range.
+08274a10	cSpell_Soul3::cSpell_Soul3	cSpell_Soul3			ключи Soul3_MannaCost; sdb «Charge of Souls»; слот vtable cSpell	Charge of Souls: конструктор, цена Soul3_MannaCost и параметры.
+08275630	cSpell_Soul3::Process	cSpell_Soul3			ключи Soul3_Wound, Soul3_WoundFrame; sdb «Charge of Souls»; слот vtable cSpell	Charge of Souls: кадр заклинания по фазам — Soul3_Wound раз в Soul3_WoundFrame кадров в области.
+082765d0	cSpell_Soul3::GetRange	cSpell_Soul3			ключи Soul3_Range; sdb «Charge of Souls»; слот vtable cSpell	Charge of Souls: дальность приказа Soul3_Range.
+08276620	cSpell_Soul4::cSpell_Soul4	cSpell_Soul4			ключи Soul4_MannaCost; код 📖	Spirit of Braveness (конструктор): цена Soul4_MannaCost, номер 0x1c.
+082768f0	cSpell_Soul4::Process	cSpell_Soul4			ключи Soul4_EndTime, Soul4_ModifyAttack, Soul4_ModifyDefense; sdb «Spirit of Braveness»; слот vtable cSpell	Spirit of Braveness: кадр заклинания по фазам — отряду ATT/DEF +Soul4_Modify* на Soul4_EndTime.
+082774c0	Soul4_Draw	cSpell_Soul4			ключи Soul4_EndTime; код 📖	Spirit of Braveness: рисование эффекта над отрядом (читает Soul4_EndTime).
+08277cb0	cSpell_Soul4::GetRange	cSpell_Soul4			ключи Soul4_Range; sdb «Spirit of Braveness»; слот vtable cSpell	Spirit of Braveness: дальность приказа Soul4_Range.
+08277d00	cSpell_Soul5::cSpell_Soul5	cSpell_Soul5			ключи Soul5_MannaCost; код 📖	Mouth of the Void (конструктор): цена Soul5_MannaCost.
+08277ec0	cSpell_Soul5::Process	cSpell_Soul5			ключи Soul5_EndTime; sdb «Mouth of the Void»; слот vtable cSpell	Mouth of the Void: кадр заклинания по фазам — телепорт отряда в точку на кадре Soul5_EndTime/2.
+08278f90	cSpell_Soul5::GetRange	cSpell_Soul5			ключи Soul5_Range; sdb «Mouth of the Void»; слот vtable cSpell	Mouth of the Void: дальность приказа Soul5_Range.
+08278fe0	cSpell_Soul6::cSpell_Soul6	cSpell_Soul6			ключи Soul6_MannaCost; sdb «Souls of Betrayal»; слот vtable cSpell	Souls of Betrayal: конструктор, цена Soul6_MannaCost и параметры.
+08279340	Soul6_SelectVictim	-			ключи Soul6_Percent; код 📖	Souls of Betrayal, обратный вызов осмотра: враг выбран с шансом Soul6_Percent, затем проверка сопротивления Soul.
+082797b0	cSpell_Soul6::Process	cSpell_Soul6			ключи Soul6_EndTime; sdb «Souls of Betrayal»; слот vtable cSpell	Souls of Betrayal: кадр заклинания по фазам — выбранные враги (Soul6_Percent, сопр. Soul) переходят к игроку.
+08279fc0	cSpell_Soul6::GetRange	cSpell_Soul6			ключи Soul6_Range; sdb «Souls of Betrayal»; слот vtable cSpell	Souls of Betrayal: дальность приказа Soul6_Range.
+08158260	cSpell::Process	cSpell			код 📖 (каждый кадр, вызывает vslot8)	Кадр заклинания: проверка заклинателя, полёт, позиция, frame++ и vslot8 класса.
+08157530	Spell_SetFlightDistance	cSpell			код 📖 (Sun3_Dist)	Ставит точку назначения снаряда заклинания на заданное число клеток (×32 px) в направлении цели.
+08157160	Spell_FindFreeCell	cSpell			код 📖 ❓ имя	Свободная клетка рядом с заклинателем для призыва.
+08157a00	Spell_CheckCasterHurt	cSpell			этап 1 magic.md ❓	Отмена заклинания, если заклинатель сильно ранен/убит.
+0826b250	Stars5_ParalyzeVictim	-		param_1=cMan	код 📖	Eyes of the Snake: врагу в области с шансом (100 − сопр. Stars)/101 — оглушение 15 кадров.
+0826b430	Stars5_Release	-		param_1=cMan	код 📖	Eyes of the Snake по окончании: снимает оглушение со всех не своих в области.
+081bed40	Man_CloneAsCaste	cMan			строка «Can't clone man»	Заменяет человека новым той же позиции и племени, но другой касты (Nature4 → лама); старого убирает.
+080a8b20	Man_Teleport	cMan			код 📖 ❓ имя	Переносит человека в клетку (Soul5).
+081eb0f0	Province_EmulatedEscape	cProvince			строка «Emulated escape from province(%x)»	Кнопка Escape: один ход автобоя (DAT_084c8200 %), если у игрока не только разведчики; войска уходят в соседний город.
+081eb450	Province_EmulatedBattle	cProvince			строка «Emulated battle province(%x)»	Кнопка Emulate: ходы автобоя Prophecy до исчезновения бойцов одной стороны; победитель забирает провинцию.
+081ea290	Province_BattleTurn	cProvince			строки «Battle turn started…», «Before… Player : %d Enemy : %d»	Один ход автобоя Prophecy: сумма ATT (жрецы 120/300 за ману) × (100 − средн. DEF врага)/100 × p/100, | удары по 1…200 случайным врагам; сначала игрок, потом враг (×0x84c81fc %).
+081e90b0	cProvince::BattleEmulation	cProvince			строка «cProvince::BattleEmulation : More than one attacker in same time»	Автобой сценариев (не Prophecy): раунды «сумма ATT → удары rnd(1..max(сила,300)) насмерть»; | счётчик силы беззнаковый — после переруба заходит в минус и бьёт всех ❓.
+081fa910	UCMDEnter_Enter	-			код 📖 ❓ имя	Отряд Realm входит в провинцию: в Prophecy (scenarioId=0) войска становятся «армиями» ИИ; иначе люди входят и BattleEmulation.

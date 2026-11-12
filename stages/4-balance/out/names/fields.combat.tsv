@@ -53,3 +53,5 @@ cPyramidBuilding	0x381		int	sacrificeClock	код 📖 0x81b9ba0	игровые 
 cPyramidBuilding	0x385		int	sacrificeCaste	код 📖 0x81b9ba0	текущая каста жертвы (42 — нет)
 cPyramidBuilding	0x389		int	manaClock	код 📖 0x81b9ba0	игровые секунды до +1 маны
 cPyramidBuilding	0x38d		int	sacrificePeriod	код 📖 0x81b9ab0 (SACRIFICE_MINUTES·60)	период жертвы, с
+cMan	0x1ac		cSpell*	currentSpell	код 📖 0x825a980 (иезуит снимает), 0x809dd30	заклинание, которое человек сейчас колдует
+cSpell	0x3d4		int	animFrames	код 📖 (длительности «анимация»)	число кадров анимации
