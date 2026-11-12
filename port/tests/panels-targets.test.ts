@@ -2,9 +2,10 @@
 // одиночный человек и рамка вокруг группы своих — по камере кадра (как в тестах этапа 6: вход из сохранения, ближний
 // вид — новая партия при входе, сохранения — после «ближний» + щелчок ZOOM). Точки считаются кодом порта (попадание —
 // view/province/hit.ts) и проверяются здесь же: щелчок порта по точке выделяет ровно то, что ждёт сценарий.
-// THEO_WRITE_TARGETS=1 — записать work/14-panels/targets.json (вход скрипта съёмки).
+// THEO_WRITE_TARGETS=1 — записать work/14-panels/targets.json (вход скрипта съёмки). Без переменной файл не трогается
+// (его читают другие тесты — параллельные прогоны не должны его перезаписывать): точки сверяются с лежащим файлом.
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Building, Man } from '../src/core/index.ts';
 import { buildingAt, manAt, menInRect, peopleOnScreen, WIN_PANEL, type Rect } from '../src/view/province/index.ts';
@@ -57,10 +58,15 @@ describe('точки щелчков для кадров панелей', () => {
       expect(group, 'группа своих').not.toBeNull();
     });
   }
-  it('записать targets.json (THEO_WRITE_TARGETS)', () => {
-    if (!process.env.THEO_WRITE_TARGETS) return;
-    const d = join(workDir(), '14-panels');
+  it('записать targets.json (THEO_WRITE_TARGETS) или сверить с лежащим', () => {
+    const d = join(workDir(), '14-panels'), f = join(d, 'targets.json');
+    if (!process.env.THEO_WRITE_TARGETS) {
+      if (!existsSync(f)) return;
+      const onDisk = JSON.parse(readFileSync(f, 'utf8')) as Record<string, Targets>;
+      for (const id of Object.keys(all)) if (onDisk[id]) expect(all[id], `${id}: точки порта = targets.json (кадры сняты по нему)`).toEqual(onDisk[id]);
+      return;
+    }
     mkdirSync(d, { recursive: true });
-    writeFileSync(join(d, 'targets.json'), JSON.stringify(all, null, 1) + '\n');
+    writeFileSync(f, JSON.stringify(all, null, 1) + '\n');
   });
 });
