@@ -157,8 +157,91 @@ def switch_table(addr, n, default):
     return out
 
 
+CASTES = [
+    'JudasPriest', 'Spearman', 'Jaguar', 'Shadow', 'Stonewarrior', 'MitemObj', 'Archer', 'Governor', 'Builder', None,
+    'Comm1', None, None, 'Cortes', 'Kezmuves', 'Farmer', 'Agyus', 'Lovas', 'Musketas', 'Woodc',
+    'Miner', 'JudasPriest2', 'JudasPriest3', 'JudasPriest4', 'JudasPriest5', 'Slave', 'Swordsman', 'ChPriest', 'Lama', 'MoJaguar',
+    'LamaDriver', 'Spy', 'Trader', 'Swordsman_Hero', 'Spearman_Hero', 'Archer_Hero', 'MainKnight', 'MainMusketeer', 'Vampire', 'BigVampire',
+    'Dragonkiller', 'Dog',
+]  # = CASTES загрузчика этапа 2 (savestate/man.ts; тест сверяет)
+
+# Слоты vtable человека, нужные панели одного (cVOSelectedMan, FUN_080c7f40 / vslot6 0x80c9050; cVOManInfo):
+#   +0x10 vslot2 — боец: полосы XP/ST/ATT/DEF (FUN_080c6080), кнопки holdpos/patrol (FUN_080c74b0);
+#   +0x98 vslot36 — ведёт строй (панель строя FUN_080de8d0);
+#   +0xb8 vslot44 — имя (строка english.sdb); +0xc8 vslot48 — портрет (cVOManPicOb::Paint);
+#   +0xe0 vslot54 — в кого понизить, +0xe4 vslot55 — в кого повысить (0x2a — нельзя: кнопка недоступна, FUN_080c7e90).
+MAN_SLOTS = {'soldier': 0x10, 'leads': 0x98, 'name': 0xb8, 'icon': 0xc8, 'demote': 0xe0, 'promote': 0xe4}
+
+
+def vfunc(cls, slot):
+    t = (READABLE / f'{cls}.c').read_text(errors='replace')
+    m = re.search(r'//\s+\[\s*\d+\]\s+\+0x%x\s+([0-9a-f]{8})\s' % slot, t)
+    addr = int(m.group(1), 16)
+    for p in all_c():
+        tt = p.read_text(errors='replace')
+        if f'// @ {addr:08x}' in tt:
+            return addr, func(tt, addr)
+    raise SystemExit(f'нет функции {addr:x}')
+
+
+def vvalue(body, loc, bm):
+    """Значение слота: число / строка (ключ) / картинка; у жрецов — [обычный, верховный] (isHighPriest / vtable+0x8c);
+    поле объекта — ('field', имя)."""
+    def atom(s):
+        s = s.strip()
+        m = re.fullmatch(r'&?DAT_([0-9a-f]+)', s)
+        if m:
+            a = int(m.group(1), 16)
+            if a in bm:
+                return bm[a]
+            if a - 0x10 in loc:
+                return loc[a - 0x10]
+        if re.fullmatch(r'0x[0-9a-f]+|\d+', s):
+            return int(s, 0)
+        m = re.fullmatch(r'this->(\w+)', s)
+        if m:
+            return ('field', m.group(1))
+        return None
+    rets = re.findall(r'return ([^;]+);', body)
+    if len(rets) == 1 and atom(rets[0]) is not None:
+        return atom(rets[0])
+    # жрецы: if (this->isHighPriest == '\0') { x = A } else { x = B } / x = A; if (vtable+0x8c) x = B
+    assigns = [atom(a) for a in re.findall(r'uVar\d = ([^;]+);|puVar\d = ([^;]+);', body) for a in a if a]
+    assigns = [a for a in assigns if a is not None]
+    if ('isHighPriest' in body or '+ 0x8c' in body) and len(assigns) == 2:
+        return list(assigns)
+    return ('code', None)
+
+
+def man_classes(loc, bm):
+    out = []
+    for i, c in enumerate(CASTES):
+        if not c:
+            out.append(None)
+            continue
+        cls = 'cMitemObj' if c == 'MitemObj' else f'cMan_{c}'
+        row = {}
+        for k, s in MAN_SLOTS.items():
+            addr, body = vfunc(cls, s)
+            row[k] = vvalue(body, loc, bm)
+            row[k + '@'] = addr
+        out.append(row)
+    return out
+
+
+def ts_val(v):
+    if isinstance(v, list):
+        return '[' + ', '.join(ts_val(x) for x in v) + ']'
+    if isinstance(v, tuple):
+        return 'null'  # поле объекта / код: разбирает man.ts (герои cHero, Comm1, предмет)
+    if isinstance(v, str):
+        return repr(v)
+    return str(v)
+
+
 ARRAYS = [
     ('BLD_ICONS', 0x085aa940, 0x3a, 'Картинка постройки по типу (cVOBuildingInfo::vslot1 0x80c3a00: DAT_085aa940 + тип·0x4c), 0x3a типов.'),
+    ('MAN_BG', 0x085a9680, 8, 'Фон портрета человека по племени (cVOManPicOb::Paint 0x80d6a60: DAT_085a9680 + min(племя, 7)·0x4c; нажатый — DAT_085a9420).'),
     ('WORKER_ICONS', 0x085a72a0, 8, 'Значок касты работников (cVOBuildingInfo::vslot1: DAT_085a72a0 + i·0x4c; i по касте 0x13→0, 0x14→1, 0xf→2, 0xe→3, 8→4, 0x1a→5, 1→6, 6→7).'),
 ]
 
@@ -211,6 +294,36 @@ def main():
     lines.append('')
     lines.append('/** Место постройки в списке Province Info по типу (FUN_0807f6c0; 0x3a — не показывается). */')
     lines.append('export const INFO_BLD_SLOT: readonly number[] = [' + ', '.join(str(x) for x in slots) + '];')
+    # люди: слоты vtable по касте (панель одного cVOSelectedMan)
+    loc = locale_keys()
+    lines.append('')
+    lines.append('/** Человек по касте — слоты vtable класса (cMan_<Класс>), нужные панели одного (cVOSelectedMan FUN_080c7f40,')
+    lines.append(' *  vslot6 0x80c9050; cVOManInfo FUN_080c6080, vslot1 0x80c6980; cVOManPicOb::Paint 0x80d6a60; FUN_080c7e90):')
+    lines.append(' *  soldier +0x10 (боец: XP/ST/ATT/DEF, holdpos/patrol), leads +0x98 (ведёт строй), name +0xb8 (ключ english.sdb),')
+    lines.append(' *  icon +0xc8 (портрет), demote +0xe0 / promote +0xe4 (каста; 0x2a — нельзя). Массив [обычный, верховный] —')
+    lines.append(' *  жрецы (isHighPriest); null — значение из поля объекта (Comm1 troopCaste, cFormationLeader, cHero heroId,')
+    lines.append(' *  cMitemObj предмет) — разбирает province/man.ts. */')
+    lines.append('export interface ManClassDef { soldier: number | null; leads: number | null; name: string | readonly string[] | null;')
+    lines.append('  icon: string | readonly string[] | null; demote: number | readonly number[] | null; promote: number | readonly number[] | null }')
+    lines.append('export const MAN_CLASSES: readonly (ManClassDef | null)[] = [')
+    for i, r in enumerate(man_classes(loc, bm)):
+        if r is None:
+            lines.append(f'  null, // {i}')
+            continue
+        f = ', '.join(f'{k}: {ts_val(r[k])}' for k in MAN_SLOTS)
+        lines.append(f'  {{ {f} }}, // {i} {CASTES[i]} (+0xb8 0x{r["name@"]:x}, +0xc8 0x{r["icon@"]:x})')
+    lines.append('];')
+    lines.append('')
+    lines.append('/** Герои cHero (vslot44 0x80b2b00 / vslot48 0x80b2d00): heroId 1…16 — имя DAT_085a41e0 + (id − 1)·0x18,')
+    lines.append(' *  портрет DAT_085a3a00 + (id − 1)·0x4c. */')
+    lines.append('export const HERO_NAMES: readonly (string | null)[] = [' + ', '.join(repr(loc.get(0x085a41e0 + i * 0x18)) if loc.get(0x085a41e0 + i * 0x18) else 'null' for i in range(16)) + '];')
+    lines.append('export const HERO_ICONS: readonly (string | null)[] = [' + ', '.join(repr(bm.get(0x085a3a00 + i * 0x4c)) if bm.get(0x085a3a00 + i * 0x4c) else 'null' for i in range(16)) + '];')
+    lines.append('/** Герой без heroId — по касте (0x21 Swordsman_Hero, 0x22 Spearman_Hero, 0x23 Archer_Hero): [имя, портрет]. */')
+    hero0 = {0x21: (0x085a43d8, 0x085a3cac), 0x22: (0x085a43c0, 0x085a3b30), 0x23: (0x085a43a8, 0x085a3d44)}
+    lines.append('export const HERO0: Readonly<Record<number, readonly [string, string]>> = { ' + ', '.join(
+        f'0x{k:x}: [{loc[n]!r}, {bm[p]!r}]' for k, (n, p) in hero0.items()) + ' };')
+    lines.append('/** Предмет-человек cMitemObj (vslot44 0x8242a90 / vslot48 0x8242b20) без предмета: [имя, портрет]. */')
+    lines.append(f"export const MITEM_EMPTY: readonly [string, string] = [{loc[0x08667224]!r}, {bm[0x086671c0]!r}];")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text('\n'.join(lines) + '\n')
     missing = [o for p in pages for o, _ in p if o not in by]

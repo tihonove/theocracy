@@ -4,6 +4,7 @@ import type { Frame } from '../../frame.ts';
 import { defaultParams } from '../../../core/index.ts';
 import { BUILD_FILES, BUILD_PANEL } from './build.ts';
 import { BLD_FILES, BLD_PANEL } from './building.ts';
+import { MAN_FILES, MAN_ICONS } from './man.ts';
 import { MEN_FILES, menPanel, type SumLineParams } from './men.ts';
 import type { SideChild, SideState } from './side.ts';
 
@@ -11,6 +12,7 @@ export * from './side.ts';
 export * from './build.ts';
 export * from './building.ts';
 export * from './men.ts';
+export * from './man.ts';
 export * from './info.ts';
 export * from './tables.gen.ts';
 
@@ -30,5 +32,5 @@ export function paintSide(f: Frame, c: PanelCtx, s: SideState, panels: SidePanel
 
 /** Все файлы панелей провинции для предзагрузки при входе. */
 export function provincePanelFiles(c: PanelCtx, panels: SidePanels = SIDE_PANELS): string[] {
-  return [...new Set([...Object.values(panels).flatMap(p => panelFiles(p, c)), ...BUILD_FILES, ...BLD_FILES, ...MEN_FILES])];
+  return [...new Set([...Object.values(panels).flatMap(p => panelFiles(p, c)), ...BUILD_FILES, ...BLD_FILES, ...MEN_FILES, ...MAN_FILES, ...MAN_ICONS])];
 }

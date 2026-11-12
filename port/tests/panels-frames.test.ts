@@ -25,7 +25,6 @@ const M = {
   // группа: блок значков каст FUN_080cbc40 и кнопки GROUP, командная панель
   menIcons: { x: 640, y: 30 + 0x89, w: 160, h: 0xac } as Rect, // число: (0, 0x89) до подписи HP (0xae): блок значков и кнопки
   menBottom: { x: 640, y: 30 + 0x89 + 0x100, w: 160, h: 0x21c - 0x89 - 0x100 } as Rect, // число: ниже полос (0x100)
-  manAll: { x: 640, y: 30, w: 160, h: 0x21c } as Rect, // число: панель одного (cVOSelectedMan) не сделана
   // Province Info: всё ниже заголовка, кроме списка построек (0x3c, 0x68, 3 столбца × 0x26) — окна не сделаны
   infoTop: { x: 0, y: 0x2d, w: 800, h: 0x68 - 0x2d } as Rect, // число: от заголовка до списка
   infoRight: { x: 0x3c + 0x150, y: 0x68, w: 800 - 0x3c - 0x150, h: 0x87 } as Rect, // число: справа от списка (ширина списка ≈ hatter 0x150 ❓)
@@ -40,7 +39,8 @@ const CASES: FrameCase[] = [
   { frame: 'bld', side: { open: true, child: 'bld' }, ui: t => ({ selectedBuilding: t.bld!.index }), masks: [M.bldSub, M.bldCounters], why: 'шапка cVOBuildingInfo; подпанель класса и числа счётчиков — маска' },
   { frame: 'men', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.group!.men }), masks: [M.menIcons, M.menBottom], why: 'подписи и полосы HP/ST/XP; блок значков, GROUP, командная панель — маска' },
   { frame: 'build-pyr', side: { open: true, child: 'build' }, ui: () => ({ buildPage: 1 }), masks: [], why: 'страница пирамид' },
-  { frame: 'side-after', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [M.manAll], why: 'после сетки — панель людей с одиночкой (cVOSelectedMan не сделан — маска)' },
+  { frame: 'man', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'один человек cVOSelectedMan' },
+  { frame: 'side-after', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'после сетки — панель людей с одиночкой (cVOSelectedMan)' },
 ];
 
 /** Остатки (пикс.) — прогон 2026-11-12, кадры work/14-panels/frames (manifest-frames-province.sha256). */
@@ -49,6 +49,7 @@ export const RESIDUAL: Readonly<Record<string, number>> = { // число: за�
   'panels-new/bld': 0,
   'panels-new/men': 0,
   'panels-new/build-pyr': 0,
+  'panels-new/man': 0,
   'panels-new/side-after': 0,
   'panels-new/info': 3429,
   'panels-new/info-button': 3429,
@@ -56,6 +57,7 @@ export const RESIDUAL: Readonly<Record<string, number>> = { // число: за�
   'panels-s3-built/bld': 0,
   'panels-s3-built/men': 0,
   'panels-s3-built/build-pyr': 0,
+  'panels-s3-built/man': 0,
   'panels-s3-built/side-after': 0,
   'panels-s3-built/info': 3429,
   'panels-s3-built/info-button': 3429,
@@ -63,6 +65,7 @@ export const RESIDUAL: Readonly<Record<string, number>> = { // число: за�
   'panels-s6-year/bld': 0,
   'panels-s6-year/men': 6, // конец полосы HP: максимум — поле Man.max, у оригинала Man_GetMaxStats (с прибавками) ❓
   'panels-s6-year/build-pyr': 0,
+  'panels-s6-year/man': 0,
   'panels-s6-year/side-after': 0,
   'panels-s6-year/info': 3429,
   'panels-s6-year/info-button': 3429,

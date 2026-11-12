@@ -20,6 +20,7 @@ import { blit, fill } from '../../frame.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { menByIndex } from './building.ts';
 import { SIDE_RECT } from './side.ts';
+import { manElements, type ManParams } from './man.ts';
 
 const FONT = 'data/fonts/small_black.mft';
 export const SUM_FRAME = 'data/panel/efker.raw';
@@ -67,7 +68,7 @@ export function paintSumLine(f: Frame, c: PanelCtx, x: number, y: number, frac: 
 }
 
 /** Параметры полос (selap [OtherValues]); вид получает их через PanelCtx.values (имена 'param.*') ❓ — по умолчанию из selap. */
-export interface SumLineParams { LIGHT_INTENSITY: number; SHADOW_INTENSITY: number }
+export type SumLineParams = ManParams;
 
 export function menPanel(params: SumLineParams): Panel {
   return {
@@ -76,7 +77,8 @@ export function menPanel(params: SumLineParams): Panel {
     source: 'cVOManPanel 0x80cfde0 (vslot2 0x80c18a0), FUN_080cdb10, cVOSelectedSumLine::Paint 0x80d4e00, cVOSelectedMen::vslot2',
     elements: c => {
       const men = selectedMen(c);
-      if (men.length < 2) return []; // число: 2 и больше — группа (cVOManPanel::vslot2); 0 — пусто; 1 — cVOSelectedMan (❓ не сделан, out/assumptions.md)
+      if (men.length === 1) return manElements(men[0], params); // cVOSelectedMan (man.ts)
+      if (men.length < 2) return []; // число: 2 и больше — группа (cVOManPanel::vslot2); 0 — пусто
       const fr = groupFractions(men);
       const out: Element[] = [];
       SUM_LINES.forEach((s, i) => {

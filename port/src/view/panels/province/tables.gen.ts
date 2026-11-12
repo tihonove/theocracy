@@ -115,6 +115,18 @@ export const BLD_ICONS: readonly (string | null)[] = [
   'data/panel/bldstat/bldicons/gyurus.raw', // 57
 ];
 
+/** Фон портрета человека по племени (cVOManPicOb::Paint 0x80d6a60: DAT_085a9680 + min(племя, 7)·0x4c; нажатый — DAT_085a9420). */
+export const MAN_BG: readonly (string | null)[] = [
+  'data/icon/bg/0.raw', // 0
+  'data/icon/bg/1.raw', // 1
+  'data/icon/bg/2.raw', // 2
+  'data/icon/bg/3.raw', // 3
+  'data/icon/bg/4.raw', // 4
+  'data/icon/bg/5.raw', // 5
+  'data/icon/bg/6.raw', // 6
+  'data/icon/bg/7.raw', // 7
+];
+
 /** Значок касты работников (cVOBuildingInfo::vslot1: DAT_085a72a0 + i·0x4c; i по касте 0x13→0, 0x14→1, 0xf→2, 0xe→3, 8→4, 0x1a→5, 1→6, 6→7). */
 export const WORKER_ICONS: readonly (string | null)[] = [
   'data/panel/bldstat/school/icons/logger.raw', // 0
@@ -253,3 +265,65 @@ export const INFO_BLD_ICONS: readonly (string | null)[] = [
 
 /** Место постройки в списке Province Info по типу (FUN_0807f6c0; 0x3a — не показывается). */
 export const INFO_BLD_SLOT: readonly number[] = [4, 9, 58, 0, 20, 24, 25, 6, 19, 14, 21, 7, 18, 29, 2, 1, 22, 3, 8, 15, 13, 5, 4, 16, 17, 15, 16, 17, 12, 14, 12, 13, 10, 11, 34, 27, 32, 23, 26, 36, 31, 33, 28, 30, 35, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58, 58];
+
+/** Человек по касте — слоты vtable класса (cMan_<Класс>), нужные панели одного (cVOSelectedMan FUN_080c7f40,
+ *  vslot6 0x80c9050; cVOManInfo FUN_080c6080, vslot1 0x80c6980; cVOManPicOb::Paint 0x80d6a60; FUN_080c7e90):
+ *  soldier +0x10 (боец: XP/ST/ATT/DEF, holdpos/patrol), leads +0x98 (ведёт строй), name +0xb8 (ключ english.sdb),
+ *  icon +0xc8 (портрет), demote +0xe0 / promote +0xe4 (каста; 0x2a — нельзя). Массив [обычный, верховный] —
+ *  жрецы (isHighPriest); null — значение из поля объекта (Comm1 troopCaste, cFormationLeader, cHero heroId,
+ *  cMitemObj предмет) — разбирает province/man.ts. */
+export interface ManClassDef { soldier: number | null; leads: number | null; name: string | readonly string[] | null;
+  icon: string | readonly string[] | null; demote: number | readonly number[] | null; promote: number | readonly number[] | null }
+export const MAN_CLASSES: readonly (ManClassDef | null)[] = [
+  { soldier: 1, leads: 0, name: ['manname_sunpriest', 'HTLE_GS_N_HighSunPriest'], icon: ['data/icon/pap4.raw', 'data/icon/fopap4.raw'], demote: [25, 0], promote: 42 }, // 0 JudasPriest (+0xb8 0x823df40, +0xc8 0x823dfd0)
+  { soldier: 1, leads: 0, name: 'manname_spearman', icon: 'data/icon/dardas.raw', demote: 25, promote: 10 }, // 1 Spearman (+0xb8 0x823ec00, +0xc8 0x823ec60)
+  { soldier: 1, leads: 0, name: 'manname_jaguar', icon: 'data/icon/jaguar.raw', demote: 42, promote: 42 }, // 2 Jaguar (+0xb8 0x823f970, +0xc8 0x823f9d0)
+  { soldier: 1, leads: 0, name: 'manname_shadow', icon: 'data/icon/shadow.raw', demote: 42, promote: 42 }, // 3 Shadow (+0xb8 0x8240fc0, +0xc8 0x8241020)
+  { soldier: 1, leads: 0, name: 'manname_stone', icon: 'data/icon/stone.raw', demote: 42, promote: 42 }, // 4 Stonewarrior (+0xb8 0x8241870, +0xc8 0x82418d0)
+  { soldier: 0, leads: 0, name: null, icon: null, demote: 42, promote: 42 }, // 5 MitemObj (+0xb8 0x8242a90, +0xc8 0x8242b20)
+  { soldier: 1, leads: 0, name: 'manname_archer', icon: 'data/icon/ijasz.raw', demote: 25, promote: 10 }, // 6 Archer (+0xb8 0x82436a0, +0xc8 0x8243700)
+  { soldier: 0, leads: 0, name: 'manname_governor', icon: 'data/icon/boss.raw', demote: 25, promote: 42 }, // 7 Governor (+0xb8 0x8243f30, +0xc8 0x8243f90)
+  { soldier: 0, leads: 0, name: 'manname_builder', icon: 'data/icon/epito.raw', demote: 25, promote: 42 }, // 8 Builder (+0xb8 0x8244730, +0xc8 0x8244790)
+  null, // 9
+  { soldier: 1, leads: null, name: 'manname_commander', icon: 'data/icon/szazad1.raw', demote: null, promote: 42 }, // 10 Comm1 (+0xb8 0x8245aa0, +0xc8 0x8245b00)
+  null, // 11
+  null, // 12
+  { soldier: 1, leads: null, name: 'manname_cortes', icon: 'data/icon/cortes.raw', demote: 42, promote: 42 }, // 13 Cortes (+0xb8 0x82463c0, +0xc8 0x8246420)
+  { soldier: 0, leads: 0, name: 'manname_craftsman', icon: 'data/icon/kezmuves.raw', demote: 25, promote: 42 }, // 14 Kezmuves (+0xb8 0x8246c90, +0xc8 0x8246cf0)
+  { soldier: 0, leads: 0, name: 'manname_farmer', icon: 'data/icon/farmer.raw', demote: 25, promote: 42 }, // 15 Farmer (+0xb8 0x8247c90, +0xc8 0x8247cf0)
+  { soldier: 1, leads: 0, name: 'manname_gun', icon: 'data/icon/agyus.raw', demote: 42, promote: 42 }, // 16 Agyus (+0xb8 0x8248570, +0xc8 0x82485d0)
+  { soldier: 1, leads: 0, name: 'manname_knight', icon: 'data/icon/lovas.raw', demote: 42, promote: 36 }, // 17 Lovas (+0xb8 0x8248df0, +0xc8 0x8248e50)
+  { soldier: 1, leads: 0, name: 'manname_musketeer', icon: 'data/icon/pusketas.raw', demote: 42, promote: 37 }, // 18 Musketas (+0xb8 0x8249fe0, +0xc8 0x824a040)
+  { soldier: 0, leads: 0, name: 'manname_lumberjack', icon: 'data/icon/favago.raw', demote: 25, promote: 42 }, // 19 Woodc (+0xb8 0x824b220, +0xc8 0x824b280)
+  { soldier: 0, leads: 0, name: 'manname_miner', icon: 'data/icon/banyasz.raw', demote: 25, promote: 42 }, // 20 Miner (+0xb8 0x824ba40, +0xc8 0x824baa0)
+  { soldier: 1, leads: 0, name: ['manname_moonpriest', 'HTLE_GS_N_HighMoonPriest'], icon: ['data/icon/pap2.raw', 'data/icon/fopap2.raw'], demote: [25, 21], promote: 42 }, // 21 JudasPriest2 (+0xb8 0x824ce90, +0xc8 0x824cf20)
+  { soldier: 1, leads: 0, name: ['manname_starspriest', 'HTLE_GS_N_HighStarPriest'], icon: ['data/icon/pap3.raw', 'data/icon/fopap3.raw'], demote: [25, 22], promote: 42 }, // 22 JudasPriest3 (+0xb8 0x824de20, +0xc8 0x824deb0)
+  { soldier: 1, leads: 0, name: ['manname_naturepriest', 'HTLE_GS_N_HighNaturePriest'], icon: ['data/icon/pap1.raw', 'data/icon/fopap1.raw'], demote: [25, 23], promote: 42 }, // 23 JudasPriest4 (+0xb8 0x824ed80, +0xc8 0x824ee10)
+  { soldier: 1, leads: 0, name: ['manname_soulpriest', 'HTLE_GS_N_HighSoulPriest'], icon: ['data/icon/polg.raw', 'data/icon/fopolg.raw'], demote: [25, 24], promote: 42 }, // 24 JudasPriest5 (+0xb8 0x824fd20, +0xc8 0x824fdb0)
+  { soldier: 0, leads: 0, name: 'manname_slave', icon: 'data/icon/slave.raw', demote: 42, promote: 42 }, // 25 Slave (+0xb8 0x8250df0, +0xc8 0x8250e50)
+  { soldier: 1, leads: 0, name: 'manname_swordsman', icon: 'data/icon/kardos.raw', demote: 25, promote: 10 }, // 26 Swordsman (+0xb8 0x8253c30, +0xc8 0x8253c90)
+  { soldier: 1, leads: 0, name: 'manname_chpriest', icon: 'data/icon/keresztpap.raw', demote: 42, promote: 42 }, // 27 ChPriest (+0xb8 0x82450f0, +0xc8 0x8245150)
+  { soldier: 0, leads: 0, name: 'manname_lama', icon: 'data/icon/lama.raw', demote: 42, promote: 42 }, // 28 Lama (+0xb8 0x8240460, +0xc8 0x8240530)
+  { soldier: 1, leads: 0, name: 'manname_mojaguar', icon: 'data/icon/szazad2.raw', demote: 25, promote: 42 }, // 29 MoJaguar (+0xb8 0x824c260, +0xc8 0x824c2c0)
+  { soldier: 0, leads: 0, name: 'manname_lamadriver', icon: 'data/icon/kpap.raw', demote: 25, promote: 42 }, // 30 LamaDriver (+0xb8 0x8247490, +0xc8 0x82474f0)
+  { soldier: 1, leads: 0, name: 'manname_spy', icon: 'data/icon/kem.raw', demote: 25, promote: 42 }, // 31 Spy (+0xb8 0x82523a0, +0xc8 0x8252400)
+  { soldier: 0, leads: 0, name: 'manname_trader', icon: 'data/icon/kereskedo.raw', demote: 25, promote: 42 }, // 32 Trader (+0xb8 0x8253450, +0xc8 0x82534b0)
+  { soldier: 1, leads: null, name: null, icon: null, demote: 42, promote: 42 }, // 33 Swordsman_Hero (+0xb8 0x80b2b00, +0xc8 0x80b2d00)
+  { soldier: 1, leads: null, name: null, icon: null, demote: 42, promote: 42 }, // 34 Spearman_Hero (+0xb8 0x80b2b00, +0xc8 0x80b2d00)
+  { soldier: 1, leads: null, name: null, icon: null, demote: 42, promote: 42 }, // 35 Archer_Hero (+0xb8 0x80b2b00, +0xc8 0x80b2d00)
+  { soldier: 1, leads: null, name: 'manname_bigknight', icon: 'data/icon/lovas.raw', demote: 17, promote: 42 }, // 36 MainKnight (+0xb8 0x8249660, +0xc8 0x82496c0)
+  { soldier: 1, leads: null, name: 'manname_bigmusketeer', icon: 'data/icon/muskfk.raw', demote: 18, promote: 42 }, // 37 MainMusketeer (+0xb8 0x824a930, +0xc8 0x824a990)
+  { soldier: 1, leads: 0, name: 'manname_littlevampire', icon: 'data/icon/lvampir.raw', demote: 42, promote: 42 }, // 38 Vampire (+0xb8 0x8255bc0, +0xc8 0x8255c20)
+  { soldier: 1, leads: 0, name: 'manname_vampireking', icon: 'data/icon/hero/hero9.raw', demote: 42, promote: 42 }, // 39 BigVampire (+0xb8 0x82564c0, +0xc8 0x8256520)
+  { soldier: 1, leads: 0, name: 'manname_dragonkiller', icon: 'data/icon/katik.raw', demote: 42, promote: 42 }, // 40 Dragonkiller (+0xb8 0x8256e50, +0xc8 0x8256eb0)
+  { soldier: 0, leads: 0, name: 'manname_dog', icon: 'data/icon/eb.raw', demote: 25, promote: 42 }, // 41 Dog (+0xb8 0x8252c20, +0xc8 0x8252c80)
+];
+
+/** Герои cHero (vslot44 0x80b2b00 / vslot48 0x80b2d00): heroId 1…16 — имя DAT_085a41e0 + (id − 1)·0x18,
+ *  портрет DAT_085a3a00 + (id − 1)·0x4c. */
+export const HERO_NAMES: readonly (string | null)[] = ['manname_hero1', 'manname_hero2', 'manname_hero3', 'manname_hero4', 'manname_hero5', 'manname_hero6', 'manname_hero7', 'manname_hero8', 'manname_hero9', 'manname_hero10', 'manname_hero11', 'manname_hero12', 'manname_hero13', 'manname_hero14', 'manname_hero15', 'manname_hero16'];
+export const HERO_ICONS: readonly (string | null)[] = ['data/icon/hero/hero1.raw', 'data/icon/hero/hero2.raw', 'data/icon/hero/hero3.raw', 'data/icon/hero/hero4.raw', 'data/icon/hero/hero5.raw', 'data/icon/hero/hero6.raw', 'data/icon/hero/hero7.raw', 'data/icon/hero/hero8.raw', 'data/icon/hero/hero9.raw', 'data/icon/hero/hero10.raw', 'data/icon/hero/hero11.raw', 'data/icon/hero/hero12.raw', 'data/icon/hero/hero13.raw', 'data/icon/hero/hero14.raw', 'data/icon/hero/hero15.raw', 'data/icon/hero/hero16.raw'];
+/** Герой без heroId — по касте (0x21 Swordsman_Hero, 0x22 Spearman_Hero, 0x23 Archer_Hero): [имя, портрет]. */
+export const HERO0: Readonly<Record<number, readonly [string, string]>> = { 0x21: ['manname_hero_swordsman', 'data/icon/hero/hero10.raw'], 0x22: ['manname_hero_spearman', 'data/icon/hero/hero5.raw'], 0x23: ['manname_hero_archer', 'data/icon/hero/hero12.raw'] };
+/** Предмет-человек cMitemObj (vslot44 0x8242a90 / vslot48 0x8242b20) без предмета: [имя, портрет]. */
+export const MITEM_EMPTY: readonly [string, string] = ['manname_magicitem', 'data/icon/mitemobj.raw'];
