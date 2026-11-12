@@ -144,7 +144,7 @@ def split_terms(inner):
             d += 1
         elif c in ')]':
             d -= 1
-        elif d == 0 and inner[j - 1:j + 2] in (' + ', ' - '):
+        elif d == 0 and c in '+-' and 0 < j < len(inner) - 1 and inner[j - 1].isspace() and inner[j + 1].isspace():
             if c == '-':
                 return None
             terms.append(inner[cur:j].strip())
@@ -178,7 +178,7 @@ def strip_outer(e):
 
 
 CAST = re.compile(r'^\((?:int|uint|undefined4|char \*|byte \*|undefined1 \*|undefined \*|void \*|int \*|undefined4 \*)\)\s*')
-DEREF = re.compile(r'\*\((?P<t>[A-Za-z_][\w ]*?) \*+\)\(')   # *(T *)(…) и *(T **)(…) (поле-указатель)
+DEREF = re.compile(r'\*\((?P<t>[A-Za-z_][\w ]*?) \*+\)\s*\(')   # *(T *)(…) и *(T **)(…) (поле-указатель)
 DECL = re.compile(r'^\s+([A-Za-z_][\w ]*?)\s*(\*+)?\s*([A-Za-z_]\w*)(?:\s*\[[^\]]*\])?;\s*$')
 
 
