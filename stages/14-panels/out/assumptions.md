@@ -49,9 +49,15 @@
 - `port/src/app/panels/input.ts` — `// обучения — это правила (этап 7), поэтому открытие и закрытие — команды-заготовки ядра (поля уточнит этап 7) ❓ имена.`
 - `port/src/app/panels/input.ts` — `/** Клавиша i (FUN_081e2330 case 0x14 → FUN_0807b7e0). Province Info открыт — клавиши провинции молчат ❓. */`
 - `port/src/app/panels/lab.ts` — `const MEN_DEFAULT = 12; // число: сколько своих выделять по умолчанию (вид лаборатории ❓)`
+- `port/src/app/panels/realm-lab.ts` — `return { ...r, trade: tradeUiOf(state, i, params ?? { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }, o.dest ?? -1) }; // число: без параметров ❓`
 - `port/src/app/panels/realm.ts` — `//                         Ok / p / Escape / Return — команда setStoreLimit и timeUnlock; Cancel недостижим (за краем окна ❓).`
 - `port/src/app/panels/realm.ts` — `// Пока открыто окно, работают только его кнопки и клавиши (❓ в оригинале Settings и Storage не модальны —`
+- `port/src/app/panels/realm.ts` — `/** Выделенный свой отряд Realm (индекс в realm.realmUnits; cRealmUnit +0x4d, набор DAT_085becd8 — один отряд ❓). */`
+- `port/src/app/panels/realm.ts` — `/** Параметры selap.txt, нужные окнам (торговля: CORNSTRENGTH, MEATSTRENGTH — дни корма); нет — 1 ❓ (лаборатория). */`
+- `port/src/app/panels/realm.ts` — `*  поле 4) = игрок. Последний в списке — сверху ❓. */`
+- `port/src/app/panels/realm.ts` — `const NO_PARAMS = { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }; // ❓ лаборатория без параметров`
 - `port/src/app/panels/realm.ts` — `// режим 2: построитель FUN_0807b7e0 — timeLock до проверки владельца; чужая — «No information…» в полосу (❓ не рисуем)`
+- `port/src/app/panels/realm.ts` — `// клик мимо отряда при выделенном: в оригинале — Caravan Command Panel по провинции (FUN_081ab710) ❓ не сделано; снять выделение`
 - `port/src/view/panels/province/building.ts` — `//   значок касты работников WORKER_ICONS (cBuilding::vslot52) в (0x1e, 0x43) — у базового класса каст нет (0x2a) ❓;`
 - `port/src/view/panels/province/building.ts` — `//   emp.raw (0x57, 0x1f5; 0xd9) — какие видны, решает подпанель (vslot6) ❓; в кадрах эталона у Lumberyard — tkhg и dem.`
 - `port/src/view/panels/province/building.ts` — `// Не сделано (❓, out/assumptions.md): картинка «люди в постройке» cVOBldMIB с регуляторами, числа счётчиков mester/`
@@ -63,20 +69,36 @@
 - `port/src/view/panels/province/info.ts` — `const SCROLL_DX = 0xf; // число: дорожка прокрутки левее области на 0xf (0x29 + 4) — по кадру info ❓`
 - `port/src/view/panels/province/info.ts` — `const COUNT_DX = 0x42, COUNT_DY = 0xc; // число: место числа в элементе — подобрано по кадрам info эталона ❓ (дочерний cTextBox элемента не разобран)`
 - `port/src/view/panels/province/info.ts` — `// полоса прокрутки списка (FUN_0808c640: cVODragBox по дорожке DAT_085a1c80 = scroll2.raw) — место подобрано по кадру ❓`
+- `port/src/view/panels/province/man.ts` — `//       кадр недетерминирован; порт рисует фазу 0 = исходный цвет ❓).`
+- `port/src/view/panels/province/man.ts` — `//   cVOMagicItemPanel FUN_080d2430 (0x16, 0xcf): рамки mibor.raw появляются только с предметами (vslot2 0x80d2a20) ❓ не сделано.`
+- `port/src/view/panels/province/man.ts` — `//   Не сделано (❓, out/assumptions.md): кнопка GROUP/UNGROUP (0xd, 0xad; членство в отряде — не в состоянии ядра), панель`
+- `port/src/view/panels/province/man.ts` — `if (d.name === null && m.caste === MITEM && !m.mitem?.item) [name, icon] = MITEM_EMPTY; // с предметом — картинка предмета ❓`
+- `port/src/view/panels/province/man.ts` — `*  без отсечения — 608 пикс.): дети cVObject отсекаются прямоугольниками соседей поверх ❓ (механизм отсечения не разобран). */`
+- `port/src/view/panels/province/man.ts` — `disabled: () => k.demote === NO_CASTE, command: order('demote') }); // окно подтверждения BLDTEXT_DemoteConfirm (cConfirmVO) — не рисуется ❓`
 - `port/src/view/panels/province/men.ts` — `//   блок значков каст FUN_080cbc40 (0xf, 2, 0x84×0x77) — ❓ не сделан (кнопки epsj/epsb, очередь cVOManQueue);`
 - `port/src/view/panels/province/men.ts` — `//     (FUN_081c3f70 / FUN_081c42a0), XP — Σ опыта / FUN_081c43b0 ❓ (знаменатель не разобран — берём n·1000, предел`
 - `port/src/view/panels/province/men.ts` — `//     опыта 0..1000 — structs.md); максимум — поле Man.max (Man_GetMaxStats с прибавками не разобран ❓);`
 - `port/src/view/panels/province/men.ts` — `//   кнопки GROUP/UNGROUP (gug.raw, (0xd, 0x109)) и командная панель FUN_080c6dc0 (8, 0x172) — ❓ не сделаны.`
 - `port/src/view/panels/province/men.ts` — `const XP_MAX = 1000; // число: предел опыта Man.xp 0..1000 (stages/4-balance/out/structs.md) — знаменатель XP ❓`
 - `port/src/view/panels/province/men.ts` — `/** Параметры полос (selap [OtherValues]); вид получает их через PanelCtx.values (имена 'param.*') ❓ — по умолчанию из selap. */`
-- `port/src/view/panels/province/men.ts` — `if (men.length < 2) return []; // число: 2 и больше — группа (cVOManPanel::vslot2); 0 — пусто; 1 — cVOSelectedMan (❓ не сделан, out/assumptions.md)`
 - `port/src/view/panels/province/side.ts` — `// Выезд панели (FUN_080fd0e0 / FUN_080fcfd0, vslot2: по 0xf пикс. за кадр) порт не рисует — сразу конечное место ❓.`
 - `port/src/view/panels/realm/common.ts` — `*  PutText в (+0x122, +0x126); у нажатой — ещё сдвиг +0x118/+0x11c (аргумент конструктора ❓ не разобран — не рисуем). */`
 - `port/src/view/panels/realm/diplomacy.ts` — `// ядра 'diplomacy' / 'diplomacyOffer' (исполнит этап 10/11; ответ ИИ — окно cDipTextBox — по событию, ❓ не сделано).`
 - `port/src/view/panels/realm/diplomacy.ts` — `*  Offer Alliance, Request Aid) — заготовка ❓ имя; 'diplomacy' ядра — без суммы (cDipSureBox). Исполнит этап 10/11. */`
 - `port/src/view/panels/realm/diplomacy.ts` — `* Поле суммы cViewedSlider::Process 0x816fda0 — вызывается на каждое событие ввода, в порте — раз в кадр (❓), пока ▲/▼`
+- `port/src/view/panels/realm/diplomacy.ts` — `*  У действий JewelBox ответ — accept/reject по решению ИИ (cEmpireAI) — в порте ждёт события исполнителя (❓ не сделано). */`
 - `port/src/view/panels/realm/settings.ts` — `* Настройки без файла .gamesettings (FUN_0817b410 «Using Default» ❓): scroll — поле сохранения +0x51; громкости 0`
 - `port/src/view/panels/realm/storage.ts` — `/** Лимиты складов провинции (cPricesPanel Ok: prov+0x40f4c[i] = значение, i = 0..5) — заготовка ❓ имя; исполнит этап 7/10. */`
 - `port/src/view/panels/realm/storage.ts` — `/** «Stored» строки i: FUN_081d45c0(prov, i, 1) — Σ stock складов (vslot 0xa8; Store1/2/3, Mstore ❓), готовых (+0xb8 = 0) и +0xb9 = 0.`
 - `port/src/view/panels/realm/storage.ts` — `// Cancel (0x125, 0x14a) выходит за окно (293 + 55 > 311): отсечён окном ❓ — на кадре полоска 18 пикс. — резьба рамки (не рисуем)`
+- `port/src/view/panels/realm/trade.ts` — `*  разницу между отрядом и провинцией) — заготовка ❓ имя; исполнит этап 7/10. */`
+- `port/src/view/panels/realm/trade.ts` — `/** Выбросить груз ресурса (cTradeVOTharm1::Notify 0x82d61e0, кнопка 0x6f + i) — заготовка ❓ имя. */`
+- `port/src/view/panels/realm/trade.ts` — `*  команды cUCMDTrade(subject), cUCMDTrade(destination), cUnitCMDLast) — заготовка ❓ имя; исполнит этап 10. */`
+- `port/src/view/panels/realm/trade.ts` — `const ptr = (v: number) => v - 1; // указатель на провинцию в .tsg — номер + 1, 0 — нет ❓ (✅ кадр unit-click2: 1 → provincename_0)`
+- `port/src/view/panels/realm/trade.ts` — `if (!p) return; // ❓ числа Tharm1/2 (FUN_080b8150, FUN_081d4510) не разобраны — не рисуем`
+- `port/src/view/panels/realm/trade.ts` — `out.push(number2({ x: X + T1.sum[0].x, y: Y + T1.sum[0].y, w: T1.sumW, h: T1.sumH }, () => null)); // TradeTharm1Sum1 ❓`
+- `port/src/view/panels/realm/trade.ts` — `out.push(number2({ x: X + T1.sum[1].x, y: Y + T1.sum[1].y, w: T1.sumW, h: T1.sumH }, () => null)); // TradeTharm1Sum2 ❓`
+- `port/src/view/panels/realm/trade.ts` — `out.push(number2({ x: X + T2.sum.x, y: Y + T2.sum.y, w: T1.sumW, h: T1.sumH }, () => null)); // TradeTharm2Sum1 ❓`
+- `port/src/view/panels/realm/trade.ts` — `command: c => ({ type: 'caravanDump', tribe: tribe(c), unit: u.unit, resource: i }) }); // ❓ у Tharm2::Notify обработки 0x6f + i нет`
+- `port/src/view/panels/realm/trade.ts` — `const k = { x: r.x + KNOB.x, y: r.y + KNOB.y, w: kw, h: kh }; // ❓ положение бегунка при прокрутке ≠ 0 не разобрано (cVOSlider::Notify)`
 <!-- ❓ в коде: конец -->
