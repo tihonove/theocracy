@@ -1,0 +1,289 @@
+# Смысл параметров экономики (кусок D1, econ). Формат — как balance/meaning.tsv.
+class	key	meaning	mark	source
+Food	CORNSTRENGTH	сытость от 1 кукурузы (+60 к food, максимум 250); человек ест при food < 250−max(60,120)=130; «2 кукурузы = 1 мясо»	📖	код: FoodWindow_Recalc 0x8088ad0, FoodWindow_RecalcBalance 0x808a560, cMan::ctorLoad 0x8093df0
+Food	MEATSTRENGTH	сытость от 1 мяса (+120 к food); ягуары едят только мясо, люди — по большей «сытости» запаса	📖	код: FoodWindow_Recalc 0x8088ad0, FoodWindow_RecalcBalance 0x808a560, cMan::ctorLoad 0x8093df0
+Food	STARVINGHPPERDAY	урон HP в сутки при пустом желудке (food=0) вместо лечения	📖	код: Man_DailyHpDelta 0x80ac310, RealmUnit_FeedMan 0x812b410, RealmUnit_FeedLeaderGroup 0x812b870
+Mission	SUV_START_JEWEL	НЕ ЧИТАЕТСЯ: стартовые запасы Prophecy берутся из init.dat (склады провинции), см. start.md	📖	регистрация 0x80b3e70 — других ссылок нет
+Mission	SUV_START_WOOD	НЕ ЧИТАЕТСЯ: стартовые запасы Prophecy берутся из init.dat (склады провинции), см. start.md	📖	регистрация 0x80b3e70 — других ссылок нет
+Mission	SUV_START_STONE	НЕ ЧИТАЕТСЯ: стартовые запасы Prophecy берутся из init.dat (склады провинции), см. start.md	📖	регистрация 0x80b3e70 — других ссылок нет
+Mission	SUV_START_MEAT	НЕ ЧИТАЕТСЯ: стартовые запасы Prophecy берутся из init.dat (склады провинции), см. start.md	📖	регистрация 0x80b3e70 — других ссылок нет
+Mission	SUV_START_CORN	НЕ ЧИТАЕТСЯ: стартовые запасы Prophecy берутся из init.dat (склады провинции), см. start.md	📖	регистрация 0x80b3e70 — других ссылок нет
+Education	MOJAGUAR_LEARN_IN_DAYS	суток обучения хозяина ягуаров в логове	📖	код: Jaguarlair_InitCommon 0x8281470
+Education	LAMADRIVER_LEARN_IN_DAYS	суток обучения погонщика лам в логове	📖	код: Lamal_InitCommon 0x8283a70
+Education	SPY_LEARN_IN_DAYS	суток обучения разведчика во дворце	📖	код: Bossbld_InitCommon 0x8290ab0
+Education	TRADER_LEARN_IN_DAYS	суток обучения торговца во дворце	📖	код: Bossbld_InitCommon 0x8290ab0
+Education	FAVAGO_LEARN_IN_DAYS_IN_SMALL	суток обучения: лесоруб (19) в малой школе	📖	код: School1_InitCommon 0x82df250, Schoolb1_InitCommon 0x82e2370
+Education	FAVAGO_LEARN_IN_DAYS_IN_MIDDLE	суток обучения: лесоруб (19) в средней школе	📖	код: School2_InitCommon 0x82e0d50, Schoolb2_InitCommon 0x82e2650
+Education	FAVAGO_LEARN_IN_DAYS_IN_BIG	суток обучения: лесоруб (19) в большой школе	📖	код: School3_InitCommon 0x82e2050, Schoolb3_InitCommon 0x82e2930
+Education	BANYASZ_LEARN_IN_DAYS_IN_SMALL	суток обучения: шахтёр (20) в малой школе	📖	код: School1_InitCommon 0x82df250, Schoolb1_InitCommon 0x82e2370
+Education	BANYASZ_LEARN_IN_DAYS_IN_MIDDLE	суток обучения: шахтёр (20) в средней школе	📖	код: School2_InitCommon 0x82e0d50, Schoolb2_InitCommon 0x82e2650
+Education	BANYASZ_LEARN_IN_DAYS_IN_BIG	суток обучения: шахтёр (20) в большой школе	📖	код: School3_InitCommon 0x82e2050, Schoolb3_InitCommon 0x82e2930
+Education	KEZMUVES_LEARN_IN_DAYS_IN_SMALL	суток обучения: ювелир (14) в малой школе	📖	код: School1_InitCommon 0x82df250, Schoolb1_InitCommon 0x82e2370
+Education	KEZMUVES_LEARN_IN_DAYS_IN_MIDDLE	суток обучения: ювелир (14) в средней школе	📖	код: School2_InitCommon 0x82e0d50, Schoolb2_InitCommon 0x82e2650
+Education	KEZMUVES_LEARN_IN_DAYS_IN_BIG	суток обучения: ювелир (14) в большой школе	📖	код: School3_InitCommon 0x82e2050, Schoolb3_InitCommon 0x82e2930
+Education	FARMER_LEARN_IN_DAYS_IN_SMALL	суток обучения: крестьянин (15) в малой школе	📖	код: School1_InitCommon 0x82df250, Schoolb1_InitCommon 0x82e2370
+Education	FARMER_LEARN_IN_DAYS_IN_MIDDLE	суток обучения: крестьянин (15) в средней школе	📖	код: School2_InitCommon 0x82e0d50, Schoolb2_InitCommon 0x82e2650
+Education	FARMER_LEARN_IN_DAYS_IN_BIG	суток обучения: крестьянин (15) в большой школе	📖	код: School3_InitCommon 0x82e2050, Schoolb3_InitCommon 0x82e2930
+Education	EPITO_LEARN_IN_DAYS_IN_SMALL	суток обучения: строитель (8) в малой школе	📖	код: School1_InitCommon 0x82df250, Schoolb1_InitCommon 0x82e2370
+Education	EPITO_LEARN_IN_DAYS_IN_MIDDLE	суток обучения: строитель (8) в средней школе	📖	код: School2_InitCommon 0x82e0d50, Schoolb2_InitCommon 0x82e2650
+Education	EPITO_LEARN_IN_DAYS_IN_BIG	суток обучения: строитель (8) в большой школе	📖	код: School3_InitCommon 0x82e2050, Schoolb3_InitCommon 0x82e2930
+Education	KARDOS_LEARN_IN_DAYS_IN_SMALL	суток обучения: мечник (26) в малой казарме	📖	код: Barrack1_InitCommon 0x82dd670, Barrackb1_InitCommon 0x82e2c20
+Education	KARDOS_LEARN_IN_DAYS_IN_MIDDLE	суток обучения: мечник (26) в средней казарме	📖	код: Barrackb2_InitCommon 0x82df550, Barracka2_InitCommon 0x82e4d10
+Education	KARDOS_LEARN_IN_DAYS_IN_BIG	суток обучения: мечник (26) в большой казарме	📖	код: Barrackb3_InitCommon 0x82e2f10, Barracka1_InitCommon 0x82e3e00
+Education	DARDAS_LEARN_IN_DAYS_IN_SMALL	суток обучения: копейщик (1) в малой казарме	📖	код: Barrack1_InitCommon 0x82dd670, Barrackb1_InitCommon 0x82e2c20
+Education	DARDAS_LEARN_IN_DAYS_IN_MIDDLE	суток обучения: копейщик (1) в средней казарме	📖	код: Barrackb2_InitCommon 0x82df550, Barracka2_InitCommon 0x82e4d10
+Education	DARDAS_LEARN_IN_DAYS_IN_BIG	суток обучения: копейщик (1) в большой казарме	📖	код: Barrackb3_InitCommon 0x82e2f10, Barracka1_InitCommon 0x82e3e00
+Education	IJASZ_LEARN_IN_DAYS_IN_SMALL	суток обучения: лучник (6) в малой казарме	📖	код: Barrack1_InitCommon 0x82dd670, Barrackb1_InitCommon 0x82e2c20
+Education	IJASZ_LEARN_IN_DAYS_IN_MIDDLE	суток обучения: лучник (6) в средней казарме	📖	код: Barrackb2_InitCommon 0x82df550, Barracka2_InitCommon 0x82e4d10
+Education	IJASZ_LEARN_IN_DAYS_IN_BIG	суток обучения: лучник (6) в большой казарме	📖	код: Barrackb3_InitCommon 0x82e2f10, Barracka1_InitCommon 0x82e3e00
+Education	PAP1_LEARN_IN_DAYS_IN_SMALL	суток обучения жреца Солнца (0), Pyramc в малой пирамиде	📖	код: Pyramc1_InitCommon 0x82e6770
+Education	PAP1_LEARN_IN_DAYS_IN_BIG	суток обучения жреца Солнца (0), Pyramc в большой пирамиде	📖	код: Pyramc2_InitCommon 0x82e6320
+Education	PAP2_LEARN_IN_DAYS_IN_SMALL	суток обучения жреца Луны (21), Pyramd в малой пирамиде	📖	код: Pyramd1_InitCommon 0x82e7020
+Education	PAP2_LEARN_IN_DAYS_IN_BIG	суток обучения жреца Луны (21), Pyramd в большой пирамиде	📖	код: Pyramd2_InitCommon 0x82e6bd0
+Education	PAP3_LEARN_IN_DAYS_IN_SMALL	суток обучения жреца Звёзд (22), Pyrame в малой пирамиде; НЕ ЧИТАЕТСЯ — малая пирамида Звёзд берёт PAP5_…_SMALL (ошибка игры)	📖	регистрация 0x80b3e70 — других ссылок нет
+Education	PAP3_LEARN_IN_DAYS_IN_BIG	суток обучения жреца Звёзд (22), Pyrame в большой пирамиде	📖	код: Pyrame2_InitCommon 0x82e78d0
+Education	PAP4_LEARN_IN_DAYS_IN_SMALL	суток обучения жреца Природы (23), Pyramb в малой пирамиде	📖	код: Pyramb1_InitCommon 0x82e5a80
+Education	PAP4_LEARN_IN_DAYS_IN_BIG	суток обучения жреца Природы (23), Pyramb в большой пирамиде	📖	код: Pyramb2_InitCommon 0x82e5ed0
+Education	PAP5_LEARN_IN_DAYS_IN_SMALL	суток обучения жреца Душ (24), PyramidA1/Pyrama2 в малой пирамиде	📖	код: PyramidA1_InitCommon 0x82de0d0, Pyrame1_InitCommon 0x82e7470
+Education	PAP5_LEARN_IN_DAYS_IN_BIG	суток обучения жреца Душ (24), PyramidA1/Pyrama2 в большой пирамиде	📖	код: Pyrama2_InitCommon 0x82e5630
+Buildings	QUARRY_STORING_CAPACITY	вместимость склада здания QUARRY (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Quarry_InitCommon 0x827cdf0
+Buildings	QUARRY_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию QUARRY (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Quarry::ctorAt 0x827cc30, cBld_Quarry::ctorLoad 0x827cd20
+Buildings	QUARRY_STARTRESOURCE	запас месторождения QUARRY (ед.), убывает на 1 за единицу добычи	📖	код: cBld_Quarry::ctorAt 0x827cc30, cBld_Quarry::ctorLoad 0x827cd20
+Buildings	FARM1_STORING_CAPACITY	вместимость склада здания FARM1 (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Farm1_InitCommon 0x827a1a0
+Buildings	FARM1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию FARM1 (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Farm1::ctorAt 0x827a000, cBld_Farm1::ctorLoad 0x827a0f0
+Buildings	FARM1_WOOD	цена постройки FARM1: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Farm1::ctorAt 0x827a000, Farm1_InitCommon 0x827a1a0
+Buildings	FARM2_STORING_CAPACITY	вместимость склада здания FARM2 (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Farm2_InitCommon 0x82df820
+Buildings	FARM2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию FARM2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Farm2::CreateAt 0x8288670, cBldReg_Farm2::LoadFromStream 0x82887c0
+Buildings	FARM2_WOOD	цена постройки FARM2: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Farm2::CreateAt 0x8288670, Farm2_InitCommon 0x82df820
+Buildings	FARM3_STORING_CAPACITY	вместимость склада здания FARM3 (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Farm3_InitCommon 0x82dfab0
+Buildings	FARM3_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию FARM3 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Farm3::CreateAt 0x8288d10, cBldReg_Farm3::LoadFromStream 0x8288e60
+Buildings	FARM3_WOOD	цена постройки FARM3: «дерево» (пишется в needLeft/cost здания)	📖	код: cBldReg_Farm3::CreateAt 0x8288d10, Farm3_InitCommon 0x82dfab0
+Buildings	RANCH_STORING_CAPACITY	вместимость склада здания RANCH (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Ranch_InitCommon 0x82809b0
+Buildings	RANCH_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию RANCH (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Ranch::ctorAt 0x8280810, cBld_Ranch::ctorLoad 0x8280900
+Buildings	RANCH_WOOD	цена постройки RANCH: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Ranch::ctorAt 0x8280810, Ranch_InitCommon 0x82809b0
+Buildings	BOATHOUSE_STORING_CAPACITY	вместимость склада здания BOATHOUSE (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Boathouse_InitCommon 0x827fb20
+Buildings	BOATHOUSE_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию BOATHOUSE (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Boathouse::ctorAt 0x827f980, cBld_Boathouse::ctorLoad 0x827fa70
+Buildings	BOATHOUSE_MIN_DISTANCE	минимальное расстояние между рыбацкими хижинами	📖	код: cBld_Boathouse::CanPlace 0x82802c0
+Buildings	BOATHOUSE_WOOD	цена постройки BOATHOUSE: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Boathouse::ctorAt 0x827f980, Boathouse_InitCommon 0x827fb20
+Buildings	GOLDMINE_STORING_CAPACITY	вместимость склада здания GOLDMINE (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: GoldMine_InitCommon 0x8285960
+Buildings	GOLDMINE_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию GOLDMINE (поле +0xaa); на рождаемость не влияет	📖	код: cBld_GoldMine::ctorAt 0x82857a0, cBld_GoldMine::ctorLoad 0x8285890
+Buildings	GOLDMINE_STARTRESOURCE	запас месторождения GOLDMINE (ед.), убывает на 1 за единицу добычи	📖	код: cBld_GoldMine::ctorAt 0x82857a0, cBld_GoldMine::ctorLoad 0x8285890
+Buildings	JADEMINE_STORING_CAPACITY	вместимость склада здания JADEMINE (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: JadeMine_InitCommon 0x8284c00
+Buildings	JADEMINE_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию JADEMINE (поле +0xaa); на рождаемость не влияет	📖	код: cBld_JadeMine::ctorAt 0x8284a40, cBld_JadeMine::ctorLoad 0x8284b30
+Buildings	JADEMINE_STARTRESOURCE	запас месторождения JADEMINE (ед.), убывает на 1 за единицу добычи	📖	код: cBld_JadeMine::ctorAt 0x8284a40, cBld_JadeMine::ctorLoad 0x8284b30
+Buildings	HUT_STORING_CAPACITY	вместимость склада здания HUT (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Hut_InitCommon 0x8286660
+Buildings	HUT_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию HUT (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Hut::ctorAt 0x82864c0, cBld_Hut::ctorLoad 0x82865b0
+Buildings	HUT_MIN_DISTANCE	минимальное расстояние между лесопилками (клеток)	📖	код: cBld_Hut::CanPlace 0x8286d90
+Buildings	HUT_WOOD	цена постройки HUT: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Hut::ctorAt 0x82864c0, Hut_InitCommon 0x8286660
+Buildings	JLAIR_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию JLAIR (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Jaguarlair::ctorAt 0x8281190, cBld_Jaguarlair::ctorLoad 0x8281320
+Buildings	JLAIR_JAGUAR_BIRTH	период рождения ягуара в логове, суток (при хозяине и мясе)	📖	код: cBld_Jaguarlair::ctorAt 0x8281190, cBld_Jaguarlair::ctorLoad 0x8281320
+Buildings	JLAIR_WOOD	цена постройки JLAIR: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Jaguarlair::ctorAt 0x8281190, Jaguarlair_InitCommon 0x8281470
+Buildings	JLAIR_STONE	цена постройки JLAIR: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Jaguarlair::ctorAt 0x8281190, Jaguarlair_InitCommon 0x8281470
+Buildings	JLAIR_JEWEL	цена постройки JLAIR: «драгоценности» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Jaguarlair::ctorAt 0x8281190, Jaguarlair_InitCommon 0x8281470
+Buildings	LLAIR_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию LLAIR (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Lamal::ctorAt 0x82837f0, cBld_Lamal::ctorLoad 0x8283950
+Buildings	LLAIR_LAMA_BIRTH	период рождения ламы, суток (при погонщике и кукурузе)	📖	код: cBld_Lamal::ctorAt 0x82837f0, cBld_Lamal::ctorLoad 0x8283950
+Buildings	LLAIR_WOOD	цена постройки LLAIR: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Lamal::ctorAt 0x82837f0, Lamal_InitCommon 0x8283a70
+Buildings	LLAIR_STONE	цена постройки LLAIR: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Lamal::ctorAt 0x82837f0, Lamal_InitCommon 0x8283a70
+Buildings	LLAIR_JEWEL	цена постройки LLAIR: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cBld_Lamal::ctorAt 0x82837f0, Lamal_InitCommon 0x8283a70
+Buildings	GOLDSMITH_STORING_CAPACITY	вместимость склада здания GOLDSMITH (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Goldsmith1_InitCommon 0x827dae0
+Buildings	GOLDSMITH_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию GOLDSMITH (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Goldsmith1::ctorAt 0x827d8e0, cBld_Goldsmith1::ctorLoad 0x827da00
+Buildings	GOLDSMITH_WOOD	цена постройки GOLDSMITH: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Goldsmith1::ctorAt 0x827d8e0, Goldsmith1_InitCommon 0x827dae0
+Buildings	GOLDSMITH_STONE	цена постройки GOLDSMITH: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Goldsmith1::ctorAt 0x827d8e0, Goldsmith1_InitCommon 0x827dae0
+Buildings	H_ARMOURER_STORING_CAPACITY	вместимость склада здания H_ARMOURER (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Armourer_InitCommon 0x827e9c0
+Buildings	H_ARMOURER_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию H_ARMOURER (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Armourer::ctorAt 0x827e790, cBld_Armourer::ctorLoad 0x827e8c0
+Buildings	H_ARMOURER_WOOD	цена постройки H_ARMOURER: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Armourer::ctorAt 0x827e790, Armourer_InitCommon 0x827e9c0
+Buildings	H_ARMOURER_STONE	цена постройки H_ARMOURER: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Armourer::ctorAt 0x827e790, Armourer_InitCommon 0x827e9c0
+Buildings	H_ARMOURER_JEWEL	цена постройки H_ARMOURER: «драгоценности» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBld_Armourer::ctorAt 0x827e790, Armourer_InitCommon 0x827e9c0
+Buildings	H_ARMOURER_WoodToCatapult	дерева на один Wonderbow в Hall of Wonders	📖	код: cBld_Armourer::ctorAt 0x827e790, cBld_Armourer::ctorLoad 0x827e8c0
+Buildings	H_ARMOURER_SLAVE_IN_CATAPULT	рабов на один Wonderbow	📖	код: cBld_Armourer::ctorAt 0x827e790, cBld_Armourer::ctorLoad 0x827e8c0
+Buildings	H_ARMOURER_SLAVE_CATAPULT_IN_HOURS	часов на изготовление Wonderbow	📖	код: cBld_Armourer::ctorAt 0x827e790, cBld_Armourer::ctorLoad 0x827e8c0
+Buildings	BLACKSMITH_STORING_CAPACITY	вместимость склада здания BLACKSMITH (поле +0xae, 6 ресурсов без драгоценностей); не читается никем	📖	регистрация 0x80b3e70 — других ссылок нет
+Buildings	BLACKSMITH_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию BLACKSMITH (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Blacksmith::CreateAt 0x827e200, cBldReg_Blacksmith::LoadFromStream 0x827e310
+Buildings	BLACKSMITH_WOOD	цена постройки BLACKSMITH: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Blacksmith::CreateAt 0x827e200, Blacksmith_InitCommon 0x82dc760
+Buildings	BLACKSMITH_STONE	цена постройки BLACKSMITH: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Blacksmith::CreateAt 0x827e200, Blacksmith_InitCommon 0x82dc760
+Buildings	BLACKSMITH_JEWEL	цена постройки BLACKSMITH: «драгоценности» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Blacksmith::CreateAt 0x827e200, Blacksmith_InitCommon 0x82dc760
+Buildings	STORE1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию STORE1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Store1::CreateAt 0x827a950, cBldReg_Store1::LoadFromStream 0x827aa90
+Buildings	STORE1_STORING_CAPACITY	вместимость склада здания STORE1 (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Store1_InitCommon 0x82dc480
+Buildings	STORE1_WOOD	цена постройки STORE1: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Store1::CreateAt 0x827a950, Store1_InitCommon 0x82dc480
+Buildings	STORE1_STONE	цена постройки STORE1: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Store1::CreateAt 0x827a950, Store1_InitCommon 0x82dc480
+Buildings	STORE2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию STORE2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Store2::CreateAt 0x828d300, cBldReg_Store2::LoadFromStream 0x828d440
+Buildings	STORE2_STORING_CAPACITY	вместимость склада здания STORE2 (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Store2_InitCommon 0x82e4fe0
+Buildings	STORE2_WOOD	цена постройки STORE2: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Store2::CreateAt 0x828d300, Store2_InitCommon 0x82e4fe0
+Buildings	STORE2_STONE	цена постройки STORE2: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Store2::CreateAt 0x828d300, Store2_InitCommon 0x82e4fe0
+Buildings	STORE3_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию STORE3 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Store3::CreateAt 0x828d970, cBldReg_Store3::LoadFromStream 0x828dab0
+Buildings	STORE3_STORING_CAPACITY	вместимость склада здания STORE3 (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Store3_InitCommon 0x82e5250
+Buildings	STORE3_WOOD	цена постройки STORE3: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Store3::CreateAt 0x828d970, Store3_InitCommon 0x82e5250
+Buildings	STORE3_STONE	цена постройки STORE3: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Store3::CreateAt 0x828d970, Store3_InitCommon 0x82e5250
+Buildings	STORE3_JEWEL	цена постройки STORE3: «драгоценности» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Store3::CreateAt 0x828d970, Store3_InitCommon 0x82e5250
+Buildings	MSTORE_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию MSTORE (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Mstore::CreateAt 0x82872c0, cBldReg_Mstore::LoadFromStream 0x82873f0
+Buildings	MSTORE_STORING_CAPACITY	вместимость склада здания MSTORE (поле +0xae, 6 ресурсов без драгоценностей)	📖	код: Mstore_InitCommon 0x82de3c0
+Buildings	MSTORE_WOOD	цена постройки MSTORE: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Mstore::CreateAt 0x82872c0, Mstore_InitCommon 0x82de3c0
+Buildings	PYRAMIDA1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDA1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_PyramidA1::CreateAt 0x8284280, cBldReg_PyramidA1::LoadFromStream 0x8284390
+Buildings	PYRAMIDA1_WOOD	цена постройки PYRAMIDA1: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_PyramidA1::CreateAt 0x8284280, PyramidA1_InitCommon 0x82de0d0
+Buildings	PYRAMIDA1_STONE	цена постройки PYRAMIDA1: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_PyramidA1::CreateAt 0x8284280, PyramidA1_InitCommon 0x82de0d0
+Buildings	PYRAMIDA1_JEWEL	цена постройки PYRAMIDA1: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_PyramidA1::CreateAt 0x8284280, PyramidA1_InitCommon 0x82de0d0
+Buildings	PYRAMIDA2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDA2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyrama2::CreateAt 0x828e000, cBldReg_Pyrama2::LoadFromStream 0x828e110
+Buildings	PYRAMIDA2_WOOD	цена постройки PYRAMIDA2: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrama2::CreateAt 0x828e000, Pyrama2_InitCommon 0x82e5630
+Buildings	PYRAMIDA2_STONE	цена постройки PYRAMIDA2: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrama2::CreateAt 0x828e000, Pyrama2_InitCommon 0x82e5630
+Buildings	PYRAMIDA2_JEWEL	цена постройки PYRAMIDA2: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrama2::CreateAt 0x828e000, Pyrama2_InitCommon 0x82e5630
+Buildings	PYRAMIDB1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDB1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyramb1::CreateAt 0x828e810, cBldReg_Pyramb1::LoadFromStream 0x828e920
+Buildings	PYRAMIDB1_WOOD	цена постройки PYRAMIDB1: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramb1::CreateAt 0x828e810, Pyramb1_InitCommon 0x82e5a80
+Buildings	PYRAMIDB1_STONE	цена постройки PYRAMIDB1: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramb1::CreateAt 0x828e810, Pyramb1_InitCommon 0x82e5a80
+Buildings	PYRAMIDB1_JEWEL	цена постройки PYRAMIDB1: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramb1::CreateAt 0x828e810, Pyramb1_InitCommon 0x82e5a80
+Buildings	PYRAMIDB2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDB2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyramb2::CreateAt 0x828ef90, cBldReg_Pyramb2::LoadFromStream 0x828f0a0
+Buildings	PYRAMIDB2_WOOD	цена постройки PYRAMIDB2: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramb2::CreateAt 0x828ef90, Pyramb2_InitCommon 0x82e5ed0
+Buildings	PYRAMIDB2_STONE	цена постройки PYRAMIDB2: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramb2::CreateAt 0x828ef90, Pyramb2_InitCommon 0x82e5ed0
+Buildings	PYRAMIDB2_JEWEL	цена постройки PYRAMIDB2: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramb2::CreateAt 0x828ef90, Pyramb2_InitCommon 0x82e5ed0
+Buildings	PYRAMIDC1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDC1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyramc1::CreateAt 0x82917c0, cBldReg_Pyramc1::LoadFromStream 0x82918d0
+Buildings	PYRAMIDC1_WOOD	цена постройки PYRAMIDC1: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramc1::CreateAt 0x82917c0, Pyramc1_InitCommon 0x82e6770
+Buildings	PYRAMIDC1_STONE	цена постройки PYRAMIDC1: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramc1::CreateAt 0x82917c0, Pyramc1_InitCommon 0x82e6770
+Buildings	PYRAMIDC1_JEWEL	цена постройки PYRAMIDC1: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramc1::CreateAt 0x82917c0, Pyramc1_InitCommon 0x82e6770
+Buildings	PYRAMIDC2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDC2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyramc2::CreateAt 0x8290f70, cBldReg_Pyramc2::LoadFromStream 0x8291080
+Buildings	PYRAMIDC2_WOOD	цена постройки PYRAMIDC2: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramc2::CreateAt 0x8290f70, Pyramc2_InitCommon 0x82e6320
+Buildings	PYRAMIDC2_STONE	цена постройки PYRAMIDC2: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramc2::CreateAt 0x8290f70, Pyramc2_InitCommon 0x82e6320
+Buildings	PYRAMIDC2_JEWEL	цена постройки PYRAMIDC2: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramc2::CreateAt 0x8290f70, Pyramc2_InitCommon 0x82e6320
+Buildings	PYRAMIDD1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDD1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyramd1::CreateAt 0x82927d0, cBldReg_Pyramd1::LoadFromStream 0x82928e0
+Buildings	PYRAMIDD1_WOOD	цена постройки PYRAMIDD1: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramd1::CreateAt 0x82927d0, Pyramd1_InitCommon 0x82e7020
+Buildings	PYRAMIDD1_STONE	цена постройки PYRAMIDD1: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramd1::CreateAt 0x82927d0, Pyramd1_InitCommon 0x82e7020
+Buildings	PYRAMIDD1_JEWEL	цена постройки PYRAMIDD1: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramd1::CreateAt 0x82927d0, Pyramd1_InitCommon 0x82e7020
+Buildings	PYRAMIDD2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDD2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyramd2::CreateAt 0x8291fa0, cBldReg_Pyramd2::LoadFromStream 0x82920b0
+Buildings	PYRAMIDD2_WOOD	цена постройки PYRAMIDD2: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramd2::CreateAt 0x8291fa0, Pyramd2_InitCommon 0x82e6bd0
+Buildings	PYRAMIDD2_STONE	цена постройки PYRAMIDD2: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramd2::CreateAt 0x8291fa0, Pyramd2_InitCommon 0x82e6bd0
+Buildings	PYRAMIDD2_JEWEL	цена постройки PYRAMIDD2: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyramd2::CreateAt 0x8291fa0, Pyramd2_InitCommon 0x82e6bd0
+Buildings	PYRAMIDE1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDE1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyrame1::CreateAt 0x8292fa0, cBldReg_Pyrame1::LoadFromStream 0x82930b0
+Buildings	PYRAMIDE1_WOOD	цена постройки PYRAMIDE1: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrame1::CreateAt 0x8292fa0, Pyrame1_InitCommon 0x82e7470
+Buildings	PYRAMIDE1_STONE	цена постройки PYRAMIDE1: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrame1::CreateAt 0x8292fa0, Pyrame1_InitCommon 0x82e7470
+Buildings	PYRAMIDE1_JEWEL	цена постройки PYRAMIDE1: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrame1::CreateAt 0x8292fa0, Pyrame1_InitCommon 0x82e7470
+Buildings	PYRAMIDE2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PYRAMIDE2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Pyrame2::CreateAt 0x8293760, cBldReg_Pyrame2::LoadFromStream 0x8293870
+Buildings	PYRAMIDE2_WOOD	цена постройки PYRAMIDE2: «дерево» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrame2::CreateAt 0x8293760, Pyrame2_InitCommon 0x82e78d0
+Buildings	PYRAMIDE2_STONE	цена постройки PYRAMIDE2: «камень» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrame2::CreateAt 0x8293760, Pyrame2_InitCommon 0x82e78d0
+Buildings	PYRAMIDE2_JEWEL	цена постройки PYRAMIDE2: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cVOBuildings::Notify 0x80da9e0, cBldReg_Pyrame2::CreateAt 0x8293760, Pyrame2_InitCommon 0x82e78d0
+Buildings	SCHOOLA1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию SCHOOLA1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_School1::CreateAt 0x82878b0, cBldReg_School1::LoadFromStream 0x8287a20
+Buildings	SCHOOLA1_WOOD	цена постройки SCHOOLA1: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_School1::CreateAt 0x82878b0, School1_InitCommon 0x82df250
+Buildings	SCHOOLA1_STONE	цена постройки SCHOOLA1: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_School1::CreateAt 0x82878b0, School1_InitCommon 0x82df250
+Buildings	SCHOOLA2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию SCHOOLA2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_School2::CreateAt 0x8289300, cBldReg_School2::LoadFromStream 0x8289470
+Buildings	SCHOOLA2_WOOD	цена постройки SCHOOLA2: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_School2::CreateAt 0x8289300, School2_InitCommon 0x82e0d50
+Buildings	SCHOOLA2_STONE	цена постройки SCHOOLA2: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_School2::CreateAt 0x8289300, School2_InitCommon 0x82e0d50
+Buildings	SCHOOLA3_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию SCHOOLA3 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_School3::CreateAt 0x82899e0, cBldReg_School3::LoadFromStream 0x8289b60
+Buildings	SCHOOLA3_WOOD	цена постройки SCHOOLA3: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_School3::CreateAt 0x82899e0, School3_InitCommon 0x82e2050
+Buildings	SCHOOLA3_STONE	цена постройки SCHOOLA3: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_School3::CreateAt 0x82899e0, School3_InitCommon 0x82e2050
+Buildings	SCHOOLA3_JEWEL	цена постройки SCHOOLA3: «драгоценности» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_School3::CreateAt 0x82899e0, School3_InitCommon 0x82e2050
+Buildings	SCHOOLB1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию SCHOOLB1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Schoolb1::CreateAt 0x828a0f0, cBldReg_Schoolb1::LoadFromStream 0x828a260
+Buildings	SCHOOLB1_WOOD	цена постройки SCHOOLB1: «дерево» (пишется в needLeft/cost здания)	📖	код: cBldReg_Schoolb1::CreateAt 0x828a0f0, Schoolb1_InitCommon 0x82e2370
+Buildings	SCHOOLB1_STONE	цена постройки SCHOOLB1: «камень» (пишется в needLeft/cost здания)	📖	код: cBldReg_Schoolb1::CreateAt 0x828a0f0, Schoolb1_InitCommon 0x82e2370
+Buildings	SCHOOLB2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию SCHOOLB2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Schoolb2::CreateAt 0x828a740, cBldReg_Schoolb2::LoadFromStream 0x828a8b0
+Buildings	SCHOOLB2_WOOD	цена постройки SCHOOLB2: «дерево» (пишется в needLeft/cost здания)	📖	код: cBldReg_Schoolb2::CreateAt 0x828a740, Schoolb2_InitCommon 0x82e2650
+Buildings	SCHOOLB2_STONE	цена постройки SCHOOLB2: «камень» (пишется в needLeft/cost здания)	📖	код: cBldReg_Schoolb2::CreateAt 0x828a740, Schoolb2_InitCommon 0x82e2650
+Buildings	SCHOOLB3_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию SCHOOLB3 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Schoolb3::CreateAt 0x828ade0, cBldReg_Schoolb3::LoadFromStream 0x828af60
+Buildings	SCHOOLB3_WOOD	цена постройки SCHOOLB3: «дерево» (пишется в needLeft/cost здания)	📖	код: cBldReg_Schoolb3::CreateAt 0x828ade0, Schoolb3_InitCommon 0x82e2930
+Buildings	SCHOOLB3_STONE	цена постройки SCHOOLB3: «камень» (пишется в needLeft/cost здания)	📖	код: cBldReg_Schoolb3::CreateAt 0x828ade0, Schoolb3_InitCommon 0x82e2930
+Buildings	SCHOOLB3_JEWEL	цена постройки SCHOOLB3: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cBldReg_Schoolb3::CreateAt 0x828ade0, Schoolb3_InitCommon 0x82e2930
+Buildings	BARRACKA1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию BARRACKA1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Barrack1::CreateAt 0x8281e40, cBldReg_Barrack1::LoadFromStream 0x8281fb0, cBldReg_Barrackb1::CreateAt 0x828b4a0
+Buildings	BARRACKA1_WOOD	цена постройки BARRACKA1: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Barrack1::CreateAt 0x8281e40, Barrack1_InitCommon 0x82dd670
+Buildings	BARRACKA1_STONE	цена постройки BARRACKA1: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Barrack1::CreateAt 0x8281e40, Barrack1_InitCommon 0x82dd670
+Buildings	BARRACKA2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию BARRACKA2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Barrackb2::CreateAt 0x8287f40, cBldReg_Barrackb2::LoadFromStream 0x82880b0, cBldReg_Barracka2::CreateAt 0x828caf0
+Buildings	BARRACKA2_WOOD	цена постройки BARRACKA2: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Barracka2::CreateAt 0x828caf0, Barracka2_InitCommon 0x82e4d10
+Buildings	BARRACKA2_STONE	цена постройки BARRACKA2: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Barracka2::CreateAt 0x828caf0, Barracka2_InitCommon 0x82e4d10
+Buildings	BARRACKA3_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию BARRACKA3 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Barrackb3::CreateAt 0x828bb90, cBldReg_Barrackb3::LoadFromStream 0x828bd10, cBldReg_Barracka1::CreateAt 0x828c2c0
+Buildings	BARRACKA3_WOOD	цена постройки BARRACKA3: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Barracka1::CreateAt 0x828c2c0, Barracka1_InitCommon 0x82e3e00
+Buildings	BARRACKA3_STONE	цена постройки BARRACKA3: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Barracka1::CreateAt 0x828c2c0, Barracka1_InitCommon 0x82e3e00
+Buildings	BARRACKA3_JEWEL	цена постройки BARRACKA3: «драгоценности» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Barracka1::CreateAt 0x828c2c0, Barracka1_InitCommon 0x82e3e00
+Buildings	BARRACKB1_WOOD	цена постройки BARRACKB1: «дерево» (пишется в needLeft/cost здания)	📖	код: cBldReg_Barrackb1::CreateAt 0x828b4a0, Barrackb1_InitCommon 0x82e2c20
+Buildings	BARRACKB1_STONE	цена постройки BARRACKB1: «камень» (пишется в needLeft/cost здания)	📖	код: cBldReg_Barrackb1::CreateAt 0x828b4a0, Barrackb1_InitCommon 0x82e2c20
+Buildings	BARRACKB2_WOOD	цена постройки BARRACKB2: «дерево» (пишется в needLeft/cost здания)	📖	код: cBldReg_Barrackb2::CreateAt 0x8287f40, Barrackb2_InitCommon 0x82df550
+Buildings	BARRACKB2_STONE	цена постройки BARRACKB2: «камень» (пишется в needLeft/cost здания)	📖	код: cBldReg_Barrackb2::CreateAt 0x8287f40, Barrackb2_InitCommon 0x82df550
+Buildings	BARRACKB3_WOOD	цена постройки BARRACKB3: «дерево» (пишется в needLeft/cost здания)	📖	код: cBldReg_Barrackb3::CreateAt 0x828bb90, Barrackb3_InitCommon 0x82e2f10
+Buildings	BARRACKB3_STONE	цена постройки BARRACKB3: «камень» (пишется в needLeft/cost здания)	📖	код: cBldReg_Barrackb3::CreateAt 0x828bb90, Barrackb3_InitCommon 0x82e2f10
+Buildings	BARRACKB3_JEWEL	цена постройки BARRACKB3: «драгоценности» (пишется в needLeft/cost здания)	📖	код: cBldReg_Barrackb3::CreateAt 0x828bb90, Barrackb3_InitCommon 0x82e2f10
+Buildings	HOSPITAL1_WOOD	цена постройки HOSPITAL1: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Hosp1::CreateAt 0x82825a0, Hosp1_InitCommon 0x82dd8f0
+Buildings	HOSPITAL1_STONE	цена постройки HOSPITAL1: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Hosp1::CreateAt 0x82825a0, Hosp1_InitCommon 0x82dd8f0
+Buildings	HOSPITAL2_WOOD	цена постройки HOSPITAL2: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Hosp2::CreateAt 0x8282bb0, Hosp2_InitCommon 0x82ddb00
+Buildings	HOSPITAL2_STONE	цена постройки HOSPITAL2: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Hosp2::CreateAt 0x8282bb0, Hosp2_InitCommon 0x82ddb00
+Buildings	HOSPITAL3_WOOD	цена постройки HOSPITAL3: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Hosp3::CreateAt 0x82831d0, Hosp3_InitCommon 0x82ddd10
+Buildings	HOSPITAL3_STONE	цена постройки HOSPITAL3: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Hosp3::CreateAt 0x82831d0, Hosp3_InitCommon 0x82ddd10
+Buildings	HOSPITAL3_JEWEL	цена постройки HOSPITAL3: «драгоценности» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Hosp3::CreateAt 0x82831d0, Hosp3_InitCommon 0x82ddd10
+Buildings	PALACE_WOOD	цена постройки PALACE: «дерево» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Bossbld::CreateAt 0x828f830, Bossbld_InitCommon 0x8290ab0
+Buildings	PALACE_STONE	цена постройки PALACE: «камень» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Bossbld::CreateAt 0x828f830, Bossbld_InitCommon 0x8290ab0
+Buildings	PALACE_JEWEL	цена постройки PALACE: «драгоценности» (пишется в needLeft/cost здания)	📖	код: BuildPanel_Create 0x80d6f20, cBldReg_Bossbld::CreateAt 0x828f830, Bossbld_InitCommon 0x8290ab0
+Buildings	JEWEL_TO_ECENTER	цена улучшения дворца до Education Centre, драгоценностей	📖	код: cVOBldPalace::ctor 0x80ecb10, Palace_UpgradeToECenter 0x8290900, Palace_CanUpgradeToECenter 0x8290970
+Buildings	VAMPIREHOUSE_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию VAMPIREHOUSE (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Vampire::CreateAt 0x82954c0, cBldReg_Vampire::LoadFromStream 0x82955b0
+Buildings	PALACE_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию PALACE (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Bossbld::CreateAt 0x828f830, cBldReg_Bossbld::LoadFromStream 0x828f9b0, cBld_Bossbld::ctorLoad 0x8290cb0
+Buildings	HOSPITAL1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию HOSPITAL1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Hosp1::CreateAt 0x82825a0, cBldReg_Hosp1::LoadFromStream 0x82826e0
+Buildings	HOSPITAL2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию HOSPITAL2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Hosp2::CreateAt 0x8282bb0, cBldReg_Hosp2::LoadFromStream 0x8282cf0
+Buildings	HOSPITAL3_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию HOSPITAL3 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Hosp3::CreateAt 0x82831d0, cBldReg_Hosp3::LoadFromStream 0x8283310
+Buildings	MHUT1_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию MHUT1 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Mhut1::CreateAt 0x8294800, cBldReg_Mhut1::LoadFromStream 0x82948f0
+Buildings	MHUT2_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию MHUT2 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Mhut2::CreateAt 0x8294b30, cBldReg_Mhut2::LoadFromStream 0x8294c20
+Buildings	MHUT3_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию MHUT3 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Mhut3::CreateAt 0x8294e60, cBldReg_Mhut3::LoadFromStream 0x8294f50
+Buildings	MHUT4_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию MHUT4 (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Mhut4::CreateAt 0x8295190, cBldReg_Mhut4::LoadFromStream 0x8295280
+Buildings	MONSTA_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию MONSTA (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Monsta::ctorAt 0x8293f50, cBld_Monsta::ctorLoad 0x8293ff0
+Buildings	ORACLE_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию ORACLE (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Oracle::ctorAt 0x8295830, cBld_Oracle::ctorLoad 0x82958d0
+Buildings	RINGBLD_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию RINGBLD (поле +0xaa); на рождаемость не влияет	📖	код: cBld_Ring::ctorAt 0x8295de0, cBld_Ring::ctorLoad 0x8295e80
+Buildings	SCROLLHOUSE_ROOM_FOR_PEOPLE	сколько людей можно назначить зданию SCROLLHOUSE (поле +0xaa); на рождаемость не влияет	📖	код: cBldReg_Scroll::CreateAt 0x82944c0, cBldReg_Scroll::LoadFromStream 0x82945b0
+Emulation	NO_HOSPITAL_HEAL	лечение HP в сутки без больницы (если не голоден)	📖	код: Province_EatHealBirth 0x81db7e0
+Emulation	HOSPITAL1_Heals	лечение HP в сутки при лучшей больнице Hosp1	📖	код: Province_EatHealBirth 0x81db7e0
+Emulation	HOSPITAL2_Heals	лечение HP в сутки при Hosp2	📖	код: Province_EatHealBirth 0x81db7e0
+Emulation	HOSPITAL3_Heals	лечение HP в сутки при Hosp3	📖	код: Province_EatHealBirth 0x81db7e0
+Emulation	SLAVE_CORN_HOURS	игровых часов работы одного раба на 1 ед. «кукуруза» (скорости работников складываются; ×6 тиков)	📖	код: cBld_Farm1::ctorAt 0x827a000, cBld_Farm1::ctorLoad 0x827a0f0, cBldReg_Farm2::CreateAt 0x8288670
+Emulation	FARMER_CORN_HOURS	игровых часов работы одного крестьянина на 1 ед. «кукуруза» (скорости работников складываются; ×6 тиков)	📖	код: cBld_Farm1::ctorAt 0x827a000, cBld_Farm1::ctorLoad 0x827a0f0, cBldReg_Farm2::CreateAt 0x8288670
+Emulation	SLAVE_MEAT_HOURS	игровых часов работы одного раба на 1 ед. «мясо» (скорости работников складываются; ×6 тиков)	📖	код: cBld_Boathouse::ctorAt 0x827f980, cBld_Boathouse::ctorLoad 0x827fa70, cBld_Ranch::ctorAt 0x8280810
+Emulation	FARMER_MEAT_HOURS	игровых часов работы одного крестьянина на 1 ед. «мясо» (скорости работников складываются; ×6 тиков)	📖	код: cBld_Boathouse::ctorAt 0x827f980, cBld_Boathouse::ctorLoad 0x827fa70, cBld_Ranch::ctorAt 0x8280810
+Emulation	SLAVE_WOOD_HOURS	игровых часов работы одного раба на 1 ед. «дерево» (скорости работников складываются; ×6 тиков)	📖	код: cBld_Hut::ctorAt 0x82864c0, cBld_Hut::ctorLoad 0x82865b0
+Emulation	LAMBERJACK_WOOD_HOURS	игровых часов работы одного лесоруба на 1 ед. «дерево» (скорости работников складываются; ×6 тиков)	📖	код: cBld_Hut::ctorAt 0x82864c0, cBld_Hut::ctorLoad 0x82865b0
+Emulation	SLAVE_GOLD_HOURS	игровых часов работы одного раба на 1 ед. «золото» (скорости работников складываются; ×6 тиков)	📖	код: cBld_GoldMine::ctorAt 0x82857a0, cBld_GoldMine::ctorLoad 0x8285890
+Emulation	MINER_GOLD_HOURS	игровых часов работы одного шахтёра на 1 ед. «золото» (скорости работников складываются; ×6 тиков)	📖	код: cBld_GoldMine::ctorAt 0x82857a0, cBld_GoldMine::ctorLoad 0x8285890
+Emulation	SLAVE_JADE_HOURS	игровых часов работы одного раба на 1 ед. «нефрит» (скорости работников складываются; ×6 тиков)	📖	код: cBld_JadeMine::ctorAt 0x8284a40, cBld_JadeMine::ctorLoad 0x8284b30
+Emulation	MINER_JADE_HOURS	игровых часов работы одного шахтёра на 1 ед. «нефрит» (скорости работников складываются; ×6 тиков)	📖	код: cBld_JadeMine::ctorAt 0x8284a40, cBld_JadeMine::ctorLoad 0x8284b30
+Emulation	SLAVE_STONE_HOURS	игровых часов работы одного раба на 1 ед. «камень» (скорости работников складываются; ×6 тиков)	📖	код: cBld_Quarry::ctorAt 0x827cc30, cBld_Quarry::ctorLoad 0x827cd20
+Emulation	MINER_STONE_HOURS	игровых часов работы одного шахтёра на 1 ед. «камень» (скорости работников складываются; ×6 тиков)	📖	код: cBld_Quarry::ctorAt 0x827cc30, cBld_Quarry::ctorLoad 0x827cd20
+Emulation	SLAVE_JEWEL_HOURS	игровых часов работы одного раба на 1 ед. «драгоценности» (скорости работников складываются; ×6 тиков) — цикл ювелирки	📖	код: cBld_Goldsmith1::ctorAt 0x827d8e0, cBld_Goldsmith1::ctorLoad 0x827da00
+Emulation	CRAFTSMAN_JEWEL_HOURS	игровых часов работы одного ювелира на 1 ед. «драгоценности» (скорости работников складываются; ×6 тиков) — цикл ювелирки	📖	код: cBld_Goldsmith1::ctorAt 0x827d8e0, cBld_Goldsmith1::ctorLoad 0x827da00
+Emulation	BUILD_TRANSPORT_PERCENT	% работников стройки, которые ходят носильщиками (только из рабов)	📖	код: Building_DispatchCarriers 0x81b6d70, Building_DispatchCarriersFor 0x81b7110, Building_CanTakeWorker 0x81b7930
+Emulation	WOOD_TRANSPORT_PERCENT	% работников здания (дерево), которые ходят носильщиками (из рабов)	📖	код: Armourer_InitCommon 0x827e9c0, Hut_InitCommon 0x8286660
+Emulation	STONE_TRANSPORT_PERCENT	% работников здания (камень), которые ходят носильщиками (из рабов)	📖	код: Quarry_InitCommon 0x827cdf0
+Emulation	GOLD_TRANSPORT_PERCENT	% работников здания (золото), которые ходят носильщиками (из рабов)	📖	код: GoldMine_InitCommon 0x8285960
+Emulation	JADE_TRANSPORT_PERCENT	% работников здания (нефрит), которые ходят носильщиками (из рабов)	📖	код: JadeMine_InitCommon 0x8284c00
+Emulation	MEAT_TRANSPORT_PERCENT	% работников здания (мясо), которые ходят носильщиками (из рабов)	📖	код: Boathouse_InitCommon 0x827fb20, Ranch_InitCommon 0x82809b0
+Emulation	CORN_TRANSPORT_PERCENT	% работников здания (кукуруза), которые ходят носильщиками (из рабов)	📖	код: Farm1_InitCommon 0x827a1a0, Farm2_InitCommon 0x82df820, Farm3_InitCommon 0x82dfab0
+Emulation	JEWELRY_TRANSPORT_PERCENT	% работников здания (драгоценности), которые ходят носильщиками (из рабов)	📖	код: Goldsmith1_InitCommon 0x827dae0
+Emulation	BUILDINTIME_SLAVE_WOOD	игровых часов на встраивание 1 ед. «дерево» в стройку одним рабом	📖	код: Building_ConstructStep 0x81b65f0, Building_FinishInDays 0x81b6ad0
+Emulation	BUILDINTIME_BUILDER_WOOD	игровых часов на встраивание 1 ед. «дерево» в стройку одним строителем	📖	код: Building_ConstructStep 0x81b65f0, Building_FinishInDays 0x81b6ad0
+Emulation	BUILDINTIME_SLAVE_STONE	игровых часов на встраивание 1 ед. «камень» в стройку одним рабом	📖	код: Building_ConstructStep 0x81b65f0, Building_FinishInDays 0x81b6ad0
+Emulation	BUILDINTIME_BUILDER_STONE	игровых часов на встраивание 1 ед. «камень» в стройку одним строителем	📖	код: Building_ConstructStep 0x81b65f0, Building_FinishInDays 0x81b6ad0
+Emulation	BUILDINTIME_SLAVE_JEWEL	игровых часов на встраивание 1 ед. «драгоценности» в стройку одним рабом	📖	код: Building_ConstructStep 0x81b65f0, Building_FinishInDays 0x81b6ad0
+Emulation	BUILDINTIME_BUILDER_JEWEL	игровых часов на встраивание 1 ед. «драгоценности» в стройку одним строителем	📖	код: Building_ConstructStep 0x81b65f0, Building_FinishInDays 0x81b6ad0
+Emulation	JADETOJEWEL	нефрита за цикл ювелирки по рецепту «нефрит+золото»	📖	код: JewelryBuilding_Produce 0x81bb0a0, JewelryBuilding_RatePerPeriod 0x81bb3b0, JewelRecipe 0x81bb5b0
+Emulation	GOLDTOJEWEL	золота за цикл по рецепту «нефрит+золото»	📖	код: JewelryBuilding_Produce 0x81bb0a0, JewelryBuilding_RatePerPeriod 0x81bb3b0, JewelRecipe 0x81bb5b0
+Emulation	JEWEL_FROM_JADEANDGOLD	драгоценностей за цикл из 2 нефрита + 2 золота	📖	код: JewelryBuilding_Produce 0x81bb0a0, JewelryBuilding_RatePerPeriod 0x81bb3b0, JewelRecipe 0x81bb5b0
+Emulation	ONLYJADETOJEWEL	нефрита за цикл, если золота мало	📖	код: JewelryBuilding_Produce 0x81bb0a0, JewelryBuilding_RatePerPeriod 0x81bb3b0, JewelRecipe 0x81bb5b0
+Emulation	JEWEL_FROM_ONLYJADE	драгоценностей за цикл из одного нефрита	📖	код: JewelryBuilding_Produce 0x81bb0a0, JewelryBuilding_RatePerPeriod 0x81bb3b0, JewelRecipe 0x81bb5b0
+Emulation	ONLYGOLDTOJEWEL	золота за цикл, если нефрита нет	📖	код: JewelryBuilding_Produce 0x81bb0a0, JewelryBuilding_RatePerPeriod 0x81bb3b0, JewelRecipe 0x81bb5b0
+Emulation	JEWEL_FROM_ONLYGOLD	драгоценностей за цикл из одного золота	📖	код: JewelryBuilding_Produce 0x81bb0a0, JewelryBuilding_RatePerPeriod 0x81bb3b0, JewelRecipe 0x81bb5b0
+Emulation	FUCK_PER_BIRTH	человеко-суток взрослых на рождение 1 раба (накопитель провинции); рождаемость в год = (P/2+365·N)/P	📖	код: Province_UpdateBirthRate 0x81db530, Province_EatHealBirth 0x81db7e0
+Emulation	FUCK_PER_BIRTH_HOSP2	то же, если в провинции есть Hosp2 или Hosp3	📖	код: Province_UpdateBirthRate 0x81db530, Province_EatHealBirth 0x81db7e0
+Emulation	MAX_FUCKER	если взрослых больше — рождаемость 0	📖	код: Province_UpdateBirthRate 0x81db530, Province_EatHealBirth 0x81db7e0
+Emulation	MAX_EFFECTIVE_FUCKER	в расчёт рождаемости идёт не больше стольких взрослых	📖	код: Province_UpdateBirthRate 0x81db530, Province_EatHealBirth 0x81db7e0
+Emulation	EGY_DB_GOVERNOR_ARA	цена наместника во дворце, драгоценностей из казны («egy db … ára» — цена одной штуки)	📖	код: cVOBldPalace::Update 0x80ed640, Palace_BuyGovernor 0x828f7a0, Palace_GovernorJewelsMissing 0x82909b0
+Network	SWORDMASTER_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	SPEARMASTER_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	BOWMASTER_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	DRAGONKILLER_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	SUNPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	HIGHSUNPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	MOONPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	HIGHMOONPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	STARPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	HIGHSTARPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	NATUREPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	HIGHNATUREPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	SOULPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	HIGHSOULPRIEST_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	MASTEROFJAGUAR_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	JAGUAR_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	CAPTAIN_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	SWORDSMAN_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	SPEARMAN_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	BOWMAN_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Network	SCOUT_PRICE	цена юнита на экране выбора армии (cManSelect) — сетевая/сценарная игра, в Prophecy не вызывается ❓	❓	код: ManSelect_FillUnitList 0x82b5790
+Man	LAMA_LOAD	грузоподъёмность ламы (единиц всех ресурсов)	📖	код: cMan_Lama::Capacity 0x8240cf0, cMan_Lama::FreeCapacity 0x8240d00
+Man	LAMADRIVER_INFERIORS	сколько лам ведёт один погонщик	📖	код: Man_AddInferior 0x80a7470, Man_MaxInferiors 0x80acf90, AnimalBuilding_AssignToMaster 0x81b9470
+Man	MOJAGUAR_INFERIORS	сколько ягуаров ведёт один хозяин	📖	код: Man_AddInferior 0x80a7470, Man_MaxInferiors 0x80acf90, AnimalBuilding_AssignToMaster 0x81b9470

@@ -1,0 +1,54 @@
+# Поля объектов, понятые в экономике (кусок D1, econ). Формат — как names/fields.tsv.
+class	offset	size	type	name	source	comment
+cBuilding	0x1a		int[7]	stock	код 📖 0x81b4830 Building_PutStock	запас ресурсов в здании (склад здания; на стройке — привезённые материалы)
+cBuilding	0x38		cProvince*	province	код 📖 0x81b6d70 (vptr+0xf8 провинции)	провинция здания
+cBuilding	0x3c		short	tribe	код 📖 0x81b65f0 (индекс списка людей провинции ·0x30)	племя-владелец
+cBuilding	0x90		int	workerSlots	код 📖 cBuilding::cBuilding (= room+1)	размер массива workers
+cBuilding	0x94		cMan**	workers	код 📖 cBuilding::cBuilding	люди внутри / назначенные (массив указателей)
+cBuilding	0xa8		short	stage	код 📖 0x81b65f0	стадия картинки: 1 — стройка >50 %, 2 — готово / шахта истощена
+cBuilding	0xaa		short	room	код 📖 0x81b5000 (параметр конструктора *_ROOM_FOR_PEOPLE)	сколько людей можно назначить
+cBuilding	0xae		int	capacity	код 📖 *_InitCommon (*_STORING_CAPACITY)	вместимость склада здания (6 ресурсов)
+cBuilding	0xb4		char*	typeName	код 📖 0x81b5000 («Building»)	имя типа для журнала
+cBuilding	0xb8		byte	underConstruction	код 📖 0x81b6590 Building_Emulate	здание строится
+cBuilding	0xbd		byte	transportPercent	код 📖 *_InitCommon (*_TRANSPORT_PERCENT)	% работников-носильщиков
+cBuilding	0xbe		short[42]	assignedMen	строка «cBuilding::UnassignMan: … AssignedMen[%d]»	назначено людей по касте; +0xf0 = рабы (25), +0xce = строители (8)
+cBuilding	0x114		cBuilding*[7]	sourceBuilding	код 📖 0x81b7390 Building_FindNearestSources	ближайшее здание, где есть ресурс r (откуда носить)
+cBuilding	0x130		cBuilding*	targetStore	код 📖 0x81b7390	ближайший склад со свободным местом (куда носить продукт)
+cBuilding	0x134		int	carryCursor	код 📖 0x81b6ff0	ресурс, с которого начинать поиск работы носильщику (0..6, 7 — нет)
+cBuilding	0x138		int	constructTicksLeft	код 📖 0x81b65f0	тиков (по 10 мин) до встраивания текущей единицы
+cBuilding	0x13c		int	constructResource	код 📖 0x81b65f0	ресурс, который сейчас встраивается (7 — никакой)
+cBuilding	0x140		int[7]	needLeft	код 📖 cBldReg_*::CreateAt (*_WOOD/_STONE/_JEWEL)	ещё нужно ресурса до конца стройки
+cBuilding	0x15c		int[7]	cost	код 📖 *_InitCommon (*_WOOD/_STONE/_JEWEL)	полная цена постройки; +0x174 = cost[6] (драгоценности)
+cProdBuilding	0x178		int	resource	код 📖 0x81bde70 ProdBuilding_SetProduction	производимый ресурс 0..6
+cProdBuilding	0x17c		byte	masterCaste	код 📖 0x81bde70	каста мастера (15 крестьянин, 19 лесоруб, 14 ювелир)
+cProdBuilding	0x17d		int	slaveTime	код 📖 0x81bde70 (SLAVE_*_HOURS·3600)	секунд работы раба на единицу
+cProdBuilding	0x181		int	masterTime	код 📖 0x81bde70 (*_HOURS·3600)	секунд работы мастера на единицу
+cProdBuilding	0x185		int	progress	код 📖 0x81ba390 ProdBuilding_Produce	накопленные тики (10 мин) к следующей единице; в сейве
+cMineBuilding	0x178		int	resource	код 📖 0x81bd8e0 MineBuilding_SetProduction	3 камень, 4 золото, 5 нефрит
+cMineBuilding	0x17c		int	slaveTime	код 📖 0x81bd8e0	секунд работы раба на единицу
+cMineBuilding	0x180		int	masterTime	код 📖 0x81bd8e0	секунд работы шахтёра на единицу
+cMineBuilding	0x184		int	depositMax	код 📖 0x81bd8e0 (*_STARTRESOURCE)	начальный запас месторождения
+cMineBuilding	0x188		int	deposit	код 📖 0x81ba700 MineBuilding_Produce	остаток месторождения; в сейве
+cMineBuilding	0x18c		int	progress	код 📖 0x81ba700	накопленные тики к следующей единице
+cSchoolBuilding	0x178		int[42]	learnTime	код 📖 School1_InitCommon 0x82df250 (*_LEARN_IN_DAYS·86400)	срок обучения по касте, секунд
+cSchoolBuilding	0x220		int	learnTimer	строка «cSchoolBuilding::GetDaysLeft()» 0x81b90d0	осталось секунд до выпуска текущего ученика
+cSchoolBuilding	0x224		int	educatedCaste	строка «cSchoolBuilding::SetEducatedType()» 0x81b9230	какую касту учат (0x2a — никакую)
+cSchoolBuilding	0x228		int	educateCount	код 📖 0x81b8c60	сколько ещё выучить
+cSchoolBuilding	0x22c		byte	educateForever	код 📖 0x81b8c60	учить без конца (у логов = 1)
+cAnimalBuilding	0x230		int	birthTimer	код 📖 cAnimalBuilding::vslot13	секунд до рождения животного
+cAnimalBuilding	0x234		int	birthPeriod	код 📖 cAnimalBuilding ctor (*_BIRTH·86400)	период рождения
+cMan	0x84		short	food	строка «cMan::Eat» + код 📖 0x81db7e0	сытость 0..250, −1 в сутки
+cMan	0xb3		byte	caste	код 📖 (сравнения 0x19 — раб, 0x1c — лама)	каста (номер консоли man)
+cMan	0xb4		short[7]	cargo	код 📖 cMan_Lama::FreeCapacity 0x8240d00, Province_RecountResources	груз по ресурсам
+cProvince	0x4099c		int[7]	resTotal	код 📖 Province_RecountResources 0x81d2f50	все запасы (склады + здания + груз людей)
+cProvince	0x409b8		int[7]	resInStores	код 📖 0x81d2f50	запасы только в складах
+cProvince	0x409d4		int	freeSpace	код 📖 0x81d2f50	свободное место складов
+cProvince	0x409d8		int	freeStoreSpace	код 📖 0x81d3990 Province_FreeStoreSpace	свободное место складов (для шахт)
+cProvince	0x40a4d		int	emptyDays	код 📖 0x81db7e0	суток без живых людей (≥10 → событие 7)
+cProvince	0x40aae		byte	owner	код 📖 (сравнение с племенем игрока)	племя-владелец провинции
+cProvince	0x40b34		cBuilding**	buildingList	код 📖 0x81d2f50	список зданий (голова)
+cProvince	0x40f49		byte	governorOff	код 📖 0x81b5ca0 ❓	при 0 и наличии наместника — предупреждения при ручном назначении
+cProvince	0x40f74		int	birthsPerYear	код 📖 Province_UpdateBirthRate 0x81db530	рождаемость в год (панель)
+cProvince	0x40f68		int	lastEmulateDay	код 📖 Province_Emulate 0x81db390 (this[0x103da])	сутки последнего хода выработки
+cProvince	0x40f6c		int	lastEatDay	код 📖 Province_EatHealBirth 0x81db7e0 (this[0x103db])	сутки последнего расчёта еды/рождения
+cProvince	0x40f70		int	birthAccumulator	код 📖 0x81db7e0 (this[0x103dc])	накопитель «взрослые × секунды» до рождения
