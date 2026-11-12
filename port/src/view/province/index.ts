@@ -8,4 +8,5 @@ export * from './panel.ts';
 export * from './camera.ts';
 export * from './screen.ts';
 export * from './hit.ts';
+export * from './fog.ts';
 export * from './tables.gen.ts';

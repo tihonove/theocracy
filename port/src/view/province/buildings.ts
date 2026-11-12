@@ -7,7 +7,7 @@
 //     диагонали сверху; dx = l1·0x30 − 0x60, dy = (h − l2)·0x1e − 0x1e (сохраняются в +0x85/+0x89 для анимаций);
 //     картинка — кадр 0 набора +0x6c[стадия·2] (стадия +0xa8 = Building.stage), палитра GetPalette(картинка,
 //     2·племя + (видима ? 0 : 1)) (племя +0x3c = Building.tribe; «видима» +0x15 — состояние видимости, в сохранении нет:
-//     порт считает видимой ❓), режим cGD vslot 0x34 (ключ 0);
+//     порт пересчитывает его — fog.ts, litBuilding ✅ дальний вид), режим cGD vslot 0x34 (ключ 0);
 //   FUN_081b20f0 — проход 2: анимации постройки (bldanims) поверх, кадр — счётчик кадров экрана, по настоящему
 //     времени (Д-39); в порте не рисуются, их места — маска анимаций тестов (animRects).
 // Порядок: все постройки списка провинции (+0x40b34 — порядок списка сохранения) проходом 1, потом проходом 2
@@ -86,13 +86,13 @@ export function buildingImagePos(b: Building, s: Scale = NEAR): Pt {
 
 /** Проход 1 по всем постройкам (FUN_0813c200 → FUN_081b0bf0; дальний вид FUN_0813c250 → FUN_081b16c0 — картинка
  *  набора [стадия·2 + 1]). */
-export function paintBuildings(f: Frame, res: Resources, bs: readonly Building[], view: Pt, win: Rect, s: Scale = NEAR, dark = false): void {
-  for (const b of bs) {
+export function paintBuildings(f: Frame, res: Resources, bs: readonly Building[], view: Pt, win: Rect, s: Scale = NEAR, dark = false, lit?: Uint8Array): void {
+  for (const [k, b] of bs.entries()) {
     const file = buildingFile(b, s.id === 'far');
     if (!file || !res.has(file)) continue;
     const sp = res.sprite(file), fr = sp.sprite.frames[0];
     const p = buildingImagePos(b, s);
-    const pal = sp.pal[2 * b.tribe + (dark ? 1 : 0)] ?? sp.pal[0]; // число: GetPalette(картинка, 2·племя) — палитра видимой постройки
+    const pal = sp.pal[2 * b.tribe + (dark || (lit && !lit[k]) ? 1 : 0)] ?? sp.pal[0]; // число: GetPalette(картинка, 2·племя + (+0x15 ? 0 : 1))
     blit(f, fr, win.x + p.x - view.x + fr.x, win.y + p.y - view.y + fr.y, pal, 'key', win);
   }
 }

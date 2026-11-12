@@ -15,6 +15,7 @@ import type { Resources } from '../resources.ts';
 import { animFiles, buildingFiles, paintBuildings } from './buildings.ts';
 import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { paintPeople, paintPeopleFar, peopleFiles, type PeopleOptions } from './people.ts';
+import { fogFiles, type Visibility } from './fog.ts';
 import { paintTerrain, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
 
 /** Окно карты ближнего вида: под верхней полосой (30) до нижней (576) ✅ кадры провинции. */
@@ -28,6 +29,8 @@ export interface ProvinceScene {
   /** Ближний (вид 0) или дальний (вид 1) — cProvince+0x40b30 (Province.enterView в сохранении). */
   scale?: Scale;
   people?: PeopleOptions;
+  /** Туман войны (fog.ts); нет — всё видно. */
+  vis?: Visibility;
 }
 
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
@@ -35,7 +38,7 @@ export const mapPath = (p: Province): string => p.mapFile.replace(/[\s\0]+$/, ''
 
 /** Все файлы, нужные для рисования провинции. */
 export function provinceFiles(p: Province): string[] {
-  return [mapPath(p), TERRAIN_NEAR, TERRAIN_FAR, ...buildingFiles(p.buildings), ...animFiles(p.buildings), ...peopleFiles(p)];
+  return [mapPath(p), TERRAIN_NEAR, TERRAIN_FAR, ...buildingFiles(p.buildings), ...animFiles(p.buildings), ...peopleFiles(p), ...fogFiles()];
 }
 
 const maps = new WeakMap<object, ProvinceMap>();
@@ -48,8 +51,8 @@ export function sceneMap(res: Resources, p: Province): ProvinceMap {
 
 export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void {
   const win = s.win ?? MAP_WINDOW, scale = s.scale ?? NEAR;
-  paintTerrain(f, res, sceneMap(res, s.province), s.view, win, scale);
-  paintBuildings(f, res, s.province.buildings, s.view, win, scale);
+  paintTerrain(f, res, sceneMap(res, s.province), s.view, win, scale, false, s.vis);
+  paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);
   if (scale.id === 'near') paintPeople(f, res, s.province, s.view, win, s.people);
   else paintPeopleFar(f, s.province, s.view, win, s.people);
 }

@@ -16,6 +16,14 @@
 Люди (cMan::Paint 0x8099c00, FUN_08099990): PTR_DAT_084c9ee0[каста] → объект свойств касты; его +4 — массив
   вариантов (шаг 0xb4: «чем нагружен», cMan+0xb1); вариант +0 — список записей по 0x1c байт
   {u32 действие, char* .spn, …} до действия 0xb (FUN_0814ba70(&запись, spn, idx) — загрузка .idx).
+Туман войны (кусок В2):
+  - маски мягкого края FUN_0807ae20: cData_Bitmap(&DAT_адрес, "data/8/visible/(s)vvNNN.raw") и таблицы
+    «стороны тьмы → маска» по 256 указателей: ближний вид DAT_0859f860 (vv…), дальний DAT_0859f460 (svv…)
+    (FUN_08075f40 / FUN_08076d50: *(DAT_0859f860 + стороны·4)); пустые — 0 (без маски);
+  - клетка человека → клетка карты: таблица DAT_0865a420 {dx, dy} по (x % 3 + (y % 6)·4) (статическая инициализация
+    cProvince.c; FUN_080759b0, Man_IsVisibleToPlayer 0x8099a30);
+  - потолок обзора CAP_VISION — int в .data по адресу 0x84c8631 (Man_UpdateVision 0x8093cd0);
+  - обзор постройки — байт +0x72, ставится в FUN_081b5000 (конструктор cBuilding) и нигде больше не меняется.
 """
 import json, re, struct, sys
 from pathlib import Path
@@ -176,12 +184,44 @@ def man_rects(val):
     return out
 
 
+FOG_NEAR, FOG_FAR = 0x859f860, 0x859f460  # таблицы масок края (FUN_08075f40 / FUN_08076d50)
+MAN_TO_CELL = 0x865a420                   # {dx, dy} × 24 (FUN_080759b0)
+CAP_VISION_VA = 0x84c8631                 # int CAP_VISION (Man_UpdateVision 0x8093cd0)
+
+
+def fog(text, val, elf):
+    src = text['08070000-0807ffff.c']
+    body = src[src.index('// FUN_0807ae20'):]
+    body = body[:body.index('// =====', 10)]
+    files = {int(a, 16): f for a, f in re.findall(r'cData_Bitmap::cData_Bitmap\(&_?DAT_([0-9a-f]{8}),"(data/8/visible/[^"]+)"', body)}
+    near, far = {}, {}
+    for a, b in re.findall(r'_DAT_([0-9a-f]{8}) = &_?DAT_([0-9a-f]{8});', body):
+        a, f = int(a, 16), files.get(int(b, 16))
+        if f is None:
+            continue
+        for base, tab in ((FOG_NEAR, near), (FOG_FAR, far)):
+            if base <= a < base + 0x400:
+                tab[(a - base) // 4] = f  # позже в коде — поверх
+    if not near or not far or any('/svv' in f for f in near.values()) or any('/vv' in f for f in far.values()):
+        raise SystemExit('таблицы масок тумана не разобраны')
+    cells = []
+    for k in range(24):
+        dx, dy = val.get(MAN_TO_CELL + 8 * k), val.get(MAN_TO_CELL + 8 * k + 4)
+        cells.append([dx or 0, dy or 0])
+    cap = struct.unpack('<i', elf.read(CAP_VISION_VA, 4))[0]
+    m = re.search(r'\(param_1 \+ 0x72\) = (0x[0-9a-f]+|\d+);', text['cBuilding.c'])
+    if not m:
+        raise SystemExit('обзор постройки (+0x72) не найден')
+    return {'near': near, 'far': far}, cells, cap, num(m.group(1))
+
+
 def main():
     elf = Elf(BINARY)
     text, ptr, val, bmp, rec, dims = load_decomp()
     b = buildings(elf, text, val, bmp, dims)
     c = castes(elf, ptr, val, rec)
     mr = man_rects(val)
+    fm, mcell, cap, bvis = fog(text, val, elf)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     head = ('// СГЕНЕРИРОВАНО stages/6-shell/src/province_tables.py из кода оригинала (декомпилят этапа 1 + .data theocracy.real).\n'
             '// Не править руками. Что откуда — в docstring скрипта.\n\n')
@@ -196,7 +236,16 @@ def main():
             '/** По касте (CASTES): варианты (cMan+0xb1) → действие (cMan+0x11c) → .spn; .idx — то же имя. null — касты нет. */\n'
             f'export const CASTE_ANIMS: (Record<number, string>[] | null)[] = {json.dumps(c, ensure_ascii=False)};\n\n'
             '/** Рамка человека по касте {x, y, w, h} (0x85a2000 + каста·0x10; FUN_080991d0: left = центр.x − w/2 + x, top = центр.y − h + y; −3/+3 — у FUN_080992d0 дальнего вида). */\n'
-            f'export const MAN_RECTS: (number[] | null)[] = {json.dumps(mr)};\n')
+            f'export const MAN_RECTS: (number[] | null)[] = {json.dumps(mr)};\n\n'
+            '/** Маски мягкого края тумана по «сторонам тьмы» клетки (байт +0xe): ближний вид (DAT_0859f860, vv…) и дальний\n'
+            ' *  (DAT_0859f460, svv…), FUN_0807ae20; нет записи — без маски. */\n'
+            f'export const FOG_MASKS: {{ near: Record<number, string>; far: Record<number, string> }} = {json.dumps(fm)};\n\n'
+            '/** Клетка человека (x, y) → клетка карты: (x/3 + dx, (y/6)·2 + dy), запись [x % 3 + (y % 6)·4] (DAT_0865a420). */\n'
+            f'export const MAN_TO_CELL: number[][] = {json.dumps(mcell)};\n\n'
+            '/** Потолок обзора человека CAP_VISION (.data 0x84c8631; Man_UpdateVision 0x8093cd0). */\n'
+            f'export const CAP_VISION = {cap};\n\n'
+            '/** Обзор постройки, байт +0x72 (FUN_081b5000; радиус = он + max(w, h)/2, FUN_081b0880). */\n'
+            f'export const BUILDING_VISION = {bvis};\n')
     OUT.write_text(head + body)
     print(f'{OUT}: построек {len(b)}, каст {sum(1 for x in c if x)}')
 

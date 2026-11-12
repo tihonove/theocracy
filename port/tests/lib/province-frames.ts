@@ -17,7 +17,7 @@ import { diskFiles } from '../../src/platform/node/disk.ts';
 import { createFrame, intersect, Resources, type Frame, type Rect } from '../../src/view/index.ts';
 import {
   animRects, BAR_TEXT, FAR, manAnim, mapWindow, NEAR, paintBottomBar, paintBuildings, paintCorners, paintPeople,
-  paintPeopleFar, paintSidePanel, PROVINCE_POINTER, paintTerrain, paintTopBar, peopleOnScreen, sceneMap, screenFiles, SPHERE_GLYPHS,
+  paintPeopleFar, paintSidePanel, PROVINCE_POINTER, paintTerrain, paintTopBar, peopleOnScreen, sceneMap, screenFiles, screenVisibility, SPHERE_GLYPHS,
   type ProvinceScreen,
 } from '../../src/view/province/index.ts';
 import { oracleFrame } from './shell-frames.ts';
@@ -86,9 +86,9 @@ export async function verdict(s: ProvinceScreen, set: string, frameName: string)
   const ref = to565(oracleFrame(set, frameName));
   const win = mapWindow(s.panel), far = s.viewId === 1;
   const scale = far ? FAR : NEAR;
-  const base = createFrame();
-  paintTerrain(base, res, sceneMap(res, s.province), s.view, win, scale);
-  paintBuildings(base, res, s.province.buildings, s.view, win, scale);
+  const base = createFrame(), vis = screenVisibility(res, s);
+  paintTerrain(base, res, sceneMap(res, s.province), s.view, win, scale, false, vis);
+  paintBuildings(base, res, s.province.buildings, s.view, win, scale, false, vis?.litBuilding);
   const dark = createFrame();
   paintTerrain(dark, res, sceneMap(res, s.province), s.view, win, scale, true);
   paintBuildings(dark, res, s.province.buildings, s.view, win, scale, true);

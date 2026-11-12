@@ -3,10 +3,11 @@
 // +0x400f9 ≠ 0, FUN_080bb590 → FUN_080bf130), украшения рамки, верхняя и нижняя полосы. Курсор рисует оболочка.
 // Чистый код: состояние → кадр. Камера, вид и выделение приходят снаружи (из состояния оболочки).
 
-import type { GameState, Params, Province } from '../../core/index.ts';
+import { defaultParams, type GameState, type Params, type Province, type Tribe } from '../../core/index.ts';
 import { blit, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_NEAR, WIN_FULL, WIN_PANEL, worldPx, type ViewId } from './camera.ts';
+import { computeVisibility, type Visibility } from './fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
 import type { PeopleOptions } from './people.ts';
@@ -27,7 +28,11 @@ export interface ProvinceScreen {
   panel: boolean;
   top: TopBarData;
   people?: PeopleOptions;
+  /** Чей туман войны: племена (отношения) и племя игрока, VRADIUS_PERCENT_IN_FOREST. Нет — всё видно. */
+  fog?: FogContext;
 }
+
+export interface FogContext { tribes: readonly Tribe[]; playerTribe: number; forestPercent: number }
 
 /** Племя игрока Prophecy (кампания, scenarioId = 0): 0 — в .tsg эталона playerTribe = 0 ✅; в init.dat поле = 7
  *  (значение редактора ❓), поэтому для кампании берём 0 всегда. */
@@ -49,7 +54,8 @@ export function screenFiles(p: Province): string[] { return [...provinceFiles(p)
 export const mapWindow = (panel: boolean): Rect => panel ? WIN_PANEL : WIN_FULL;
 
 /** Экран провинции из состояния игры: камера и вид — из сохранения провинции (как при входе, «Coord1» ✅). */
-export function screenFromState(s: GameState, index: number, over: Partial<ProvinceScreen> = {}): ProvinceScreen {
+export function screenFromState(s: GameState, index: number, over: Partial<ProvinceScreen> = {},
+  params: Pick<Params, 'VRADIUS_PERCENT_IN_FOREST'> = defaultParams()): ProvinceScreen {
   const g = s.save.game, p = g.realm.provinces.items[index];
   // племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0
   const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
@@ -58,6 +64,7 @@ export function screenFromState(s: GameState, index: number, over: Partial<Provi
   return {
     province: p, index, view: { x: p.viewX, y: p.viewY }, viewId, panel: p.panelToggle !== 0,
     top: { day: g.realm.day, jewel: t.jewel, mana: t.mana, view: viewId }, people: { playerTribe: tribe },
+    fog: { tribes: g.tribes, playerTribe: tribe, forestPercent: params.VRADIUS_PERCENT_IN_FOREST },
     ...over,
   };
 }
@@ -65,11 +72,24 @@ export function screenFromState(s: GameState, index: number, over: Partial<Provi
 /** Только окно карты (земля, постройки, люди) с полосами — без курсора. */
 export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen, params: Pick<Params, 'MANA_GRADIENT'>): void {
   const win = mapWindow(s.panel);
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people });
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s) });
   if (s.panel) paintSidePanel(f, res);
   paintCorners(f, res);
   paintTopBar(f, res, s.top, params);
   paintBottomBar(f, res);
+}
+
+const visCache = new WeakMap<object, { ctx: FogContext; vis: Visibility }>();
+/** Видимость экрана (fog.ts): считается при первом рисовании провинции и кэшируется по объекту провинции. */
+export function screenVisibility(res: Resources, s: ProvinceScreen): Visibility | undefined {
+  if (!s.fog) return undefined;
+  const c = visCache.get(s.province);
+  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.playerTribe === s.fog.playerTribe && c.ctx.forestPercent === s.fog.forestPercent) return c.vis;
+  const m = sceneMap(res, s.province);
+  const vis = computeVisibility({ province: s.province, terrain: m.flags, grid: m.grid, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe,
+    params: { VRADIUS_PERCENT_IN_FOREST: s.fog.forestPercent } });
+  visCache.set(s.province, { ctx: s.fog, vis });
+  return vis;
 }
 
 export function paintSidePanel(f: Frame, res: Resources): void {
