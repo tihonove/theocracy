@@ -18,7 +18,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: [...sim.map(m => `${m.dir}/**/*.ts`), 'src/platform/**/*.ts'],
-      exclude: ['src/platform/node/vite-plugin.ts'],
+      // только браузер (IndexedDB, перетаскивание, File System Access) — покрывает Playwright (tests/e2e/files.spec.ts)
+      exclude: ['src/platform/node/vite-plugin.ts', 'src/platform/idb.ts', 'src/platform/pick.ts'],
       reporter: ['text-summary', 'text'],
       reportsDirectory: 'coverage',
       thresholds: Object.fromEntries(sim.map(m => [`${m.dir}/**/*.ts`, { lines: 90 }])),

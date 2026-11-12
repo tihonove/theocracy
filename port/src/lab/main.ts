@@ -1,14 +1,14 @@
-// Лаборатория — заготовка: файлы игры с сервера → init.dat → сводка состояния таблицей.
+// Лаборатория — заготовка: файлы игры (по настройке сборки, boot.ts) → init.dat → сводка состояния таблицей.
 // Список «вид × состояние», адрес, пауза/шаг/скорость — следующим куском этапа 5.
 
 import { paramsFromSelap, readSave, SELAP_PATH, summary, RESOURCE_NAMES } from '../core/index.ts';
-import { serverFiles } from '../platform/files.ts';
+import { bootGameFiles } from './boot.ts';
 
 const out = document.getElementById('out')!;
 const esc = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 
 async function main(): Promise<void> {
-  const files = await serverFiles({ base: '/game/' });
+  const files = await bootGameFiles(document.getElementById('boot')!);
   const params = paramsFromSelap(await files.read(SELAP_PATH));
   const save = readSave(await files.read('data/campaign/init.dat'));
   const s = summary(save, 0);
