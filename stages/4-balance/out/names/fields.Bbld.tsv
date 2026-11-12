@@ -94,3 +94,31 @@ cBld_Barracka1	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_Barracka1: п
 cBld_Barracka2	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_Barracka2: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
 cBld_School2	0x230		ushort[5]	extraAnimGroupLen	код 📖 cBld_School2 (0x230..0x238 = 1 в конструкторе; группы слоёв подряд после animGroupLen)	длины доп. групп слоёв анимации
 cBld_School3	0x230		ushort[5]	extraAnimGroupLen	код 📖 cBld_School3 (0x230..0x238 = 1 в конструкторе; группы слоёв подряд после animGroupLen)	длины доп. групп слоёв анимации
+cSpell	0x8		int	vtable	код 📖 конструктор 0x8156080 пишет vtable_cSpell в +8	таблица виртуальных методов (база cUFO/cNode — +0/+4)
+cSpell	0xc		int	flightMode	код 📖 0x8158260 (фаза 2 и +0xc == 1 — полёт от flightFrom к target), 0x8157320 (=0)	❓ 1 — летит по прямой
+cSpell	0x14		int	flightSteps	код 📖 0x8158260 (+1 за кадр полёта)	
+cSpell	0x18		int	flightAccel	код 📖 0x8158260 (speed += accel)	
+cSpell	0x1c		int	flightSpeed	код 📖 0x8158260	
+cSpell	0x20		int	flightProgress	код 📖 0x8158260 (pos = from + (target−from)·progress/50000)	доля пути ·50000
+cSpell	0x24		byte	tribe	код 📖 0x8157320 (= племя жреца), 0x8158ee0 (статистика cSpellStat по племени)	племя заклинателя
+cSpell	0x328		byte	concSparks	строка «StartConc» 0x81575f0 (+0x328 = аргумент, цикл по искрам), 0x8159910 (сеттер), 0x8157a00	число искр концентрации; ≠0 — идёт концентрация ❓
+cSpell	0x329		byte	unk_329	код 📖 0x81575f0 (=0), 0x8157db0 (=1), 0x8157a00	
+cSpell	0x356		byte	unk_356	код 📖 0x8157320 (=0), 0x8158ee0	
+cSpell	0x359		int	startX	код 📖 0x8156080 (= позиция жреца + сдвиг), 0x8157530 (target = start + dir)	точка вылета, пиксели мира
+cSpell	0x35d		int	startY	код 📖 0x8156080, 0x8157530	
+cSpell	0x361		int	targetX	код 📖 0x8156080 (= позиция человека-цели), 0x825c9d0 Sun1 (летит к +0x361/+0x365)	точка цели
+cSpell	0x365		int	targetY	код 📖 0x8156080, 0x825c9d0	
+cSpell	0x369		int	dirX	код 📖 0x8157530 (нормируется на длину, target = start + dir)	вектор направления
+cSpell	0x36d		int	dirY	код 📖 0x8157530	
+cSpell	0x39c		int	unk_39c	код 📖 0x8157320 (=0), 0x81599a0 (сумма 5 int с +0x39c, в т.ч. manaCost)	
+cSpell	0x3a4		int	unk_3a4	код 📖 0x8157320 (=0); 0x81599a0	
+cSpell	0x3a8		int	unk_3a8	код 📖 0x8157320 (=0); 0x81599a0	
+cSpell	0x3ac		int	unk_3ac	код 📖 0x8157320 (=0); 0x81599a0	
+cSpell	0x398		int	unk_398	код 📖 0x8156080 (=2), 0x8159900 (геттер)	
+cSpell	0x3b0		byte	cancelled	строка «Cancelled:%d» 0x8157480	заклинание отменено
+cSpell	0x3b1		int	posX	строка «Position.X:%d» 0x8157480	текущее положение, пиксели мира
+cSpell	0x3b5		int	posY	строка «Position.Y:%d» 0x8157480	
+cSpell	0x3b9		int	flightFromX	код 📖 0x8158260 (начало отрезка полёта)	
+cSpell	0x3bd		int	flightFromY	код 📖 0x8158260	
+cSpell	0x3c8		int	prevPhase	код 📖 0x8158260 (= phase при смене), 0x8157320 (=4)	фаза прошлого кадра
+cSpell	0x3d4		int	animFrames	код 📖 0x8157320 (= +0x38 ресурса анимации), 0x825c9d0 Sun1 (конец при frame == +0x3d4)	кадров в анимации заклинания
