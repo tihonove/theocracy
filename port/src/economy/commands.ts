@@ -7,7 +7,7 @@ import { canDemolish, capacityOf, costOf, sizeOf, specOf, isDemolished, learnTim
 import { C, R } from './ids.ts';
 import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
 import { animalPeriod, setEducatedType, teachesForever } from './school.ts';
-import { buyGovernor, setJobWeight } from './governor.ts';
+import { buyGovernor, governorDisable, governorEnable, setJobKeepSum, setJobWeight } from './governor.ts';
 import { SECONDS_PER_DAY } from '../core/index.ts';
 
 declare module '../core/command.ts' {
@@ -18,6 +18,10 @@ declare module '../core/command.ts' {
     educate: { tribe: number; province: number; building: number; caste: number; count: number };
     /** Кнопка дворца «Governor» (Palace_BuyGovernor 0x828f7a0). */
     buyGovernor: { tribe: number; province: number; building: number };
+    /** Province Info «Enable/Disable governor» (Governor_Enable 0x80ba300 / +0x1c = 0, UnlockAll 0x80b9060). */
+    governor: { tribe: number; province: number; on: boolean };
+    /** Ползунок работы Province Info (cJobHandler::SetJobKeepSum 0x80b8e50): вес в сотых долях процента. */
+    jobSlider: { tribe: number; province: number; job: number; value: number };
   }
 }
 
@@ -149,6 +153,17 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   if (isCommand(c, 'setJob')) {
     const p = provinceOf(s, c.tribe, c.province);
     if (!p || !setJobWeight(p, c.job, c.value)) return reject('нет такой работы или вес > 10000');
+    return true;
+  }
+  if (isCommand(c, 'governor')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (c.on) governorEnable(s, c.province, ctx); else governorDisable(p);
+    return true;
+  }
+  if (isCommand(c, 'jobSlider')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p || !setJobKeepSum(p, c.job, c.value)) return reject('ползунок не двигается');
     return true;
   }
   if (isCommand(c, 'train')) {

@@ -87,6 +87,17 @@ describe('команды экономики', () => {
     expect(unhandled(run(s, { type: 'setJob', tribe: 0, province: i, job: 2, value: 20000 }))).toHaveLength(1);
     expect(unhandled(run(s, { type: 'train', tribe: 0, province: i, caste: 99, count: 1 }))).toHaveLength(1);
   });
+  it('governor (Enable/Disable) и jobSlider (SetJobKeepSum): наместник раздаёт рабов сразу', () => {
+    const s = start(), i = hallIndex(s), p = hall(s);
+    run(s, { type: 'jobSlider', tribe: 0, province: i, job: R.corn, value: 4000 });
+    expect(p.jobs.map(j => j.value)).toEqual([4000, 1500, 1500, 1500, 0, 0, 0, 0, 1500]);
+    expect(unhandled(run(s, { type: 'jobSlider', tribe: 0, province: i, job: 42, value: 1 }))).toHaveLength(1);
+    run(s, { type: 'governor', tribe: 0, province: i, on: true });
+    expect(p.governorOn).toBe(1);
+    run(s, { type: 'governor', tribe: 0, province: i, on: false });
+    expect(p.governorOn).toBe(0);
+    expect(unhandled(run(s, { type: 'governor', tribe: 3, province: i, on: true }))).toHaveLength(1);
+  });
   it('чужие команды экономика не берёт (march — unhandled у заглушек)', () => {
     const s = start();
     expect(unhandled(run(s, { type: 'march', tribe: 0, from: 1, to: 2, count: 1 }))).toHaveLength(1);
