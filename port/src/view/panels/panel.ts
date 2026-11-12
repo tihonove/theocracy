@@ -161,13 +161,14 @@ export function paintPanel(f: Frame, p: Panel, c: PanelCtx): void {
         const img = c.res.image(isPressed(e, c) ? e.pressedImg : e.img);
         blit(f, img, X + e.x, Y + e.y, img.pal, e.mode ?? 'copy');
         if (e.disabled?.(c)) { const n = c.res.image(e.img); blit(f, n, X + e.x, Y + e.y, DPAL, 'sub'); }
-        else if (c.ui.focus === e.id) blit(f, img, X + e.x, Y + e.y, FPAL, 'add');
         if (e.label) {
           const font = c.res.font(e.label.font), s = e.label.text(c);
           const w = img.width, h = img.height, fh = fontHeight(font);
           const tx = Math.max(2, Math.trunc((w - textLength(font, s)) / 2)), ty = Math.trunc((h - fh) / 2); // число: PaintText 0x465d0 — x ≥ 2, деление на 2 (view/button.ts)
           putText(f, font, s, X + e.x + tx, Y + e.y + ty, { x: X + e.x, y: Y + e.y, w, h });
         }
+        // фокус — Add поверх картинки и надписи ✅ кадр settings-hover-ok (OK)
+        if (!e.disabled?.(c) && c.ui.focus === e.id) blit(f, img, X + e.x, Y + e.y, FPAL, 'add');
         break;
       }
       case 'custom': e.paint(f, c, { x: X, y: Y }); break;
