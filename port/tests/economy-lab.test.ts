@@ -236,7 +236,7 @@ describe('действия вида (критерий 8): команда ядр�
   it('построить и снести: строка стройки (Need, готово %, Finish in); снесённый склад — вместимость меньше', async () => {
     const s = await real('econ-hut-slaves');
     const n = home(s).buildings.length;
-    const r = await runAction(s, 'build', { type: String(typeIdOf('Hut')), x: '60', y: '44' });
+    const r = await runAction(s, 'build', { type: String(typeIdOf('Hut')), x: '50', y: '47' });
     expect(r.events.filter(e => e.type === 'unhandled')).toEqual([]);
     const b = home(s).buildings[n];
     let h = economyTablesHtml(s);
@@ -327,7 +327,7 @@ describe('адрес cmd= — сценарий воспроизводим ссы
     const s = await real('econ-hut-slaves');
     await runAction(s, 'workers', { building: '462', caste: String(C.Slave), delta: '-2' });
     s.step(); s.step();
-    await runAction(s, 'build', { type: String(typeIdOf('Hut')), x: '60', y: '44' });
+    await runAction(s, 'build', { type: String(typeIdOf('Hut')), x: '50', y: '47' });
     await runAction(s, 'demolish', { building: '468' });
     const addr = formatAddress({ ...s.address, t: s.ticks, cmds: s.cmds });
     const again = await openSession(cat, src, parseAddress(addr));

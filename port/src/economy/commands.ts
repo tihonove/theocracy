@@ -9,6 +9,7 @@ import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
 import { animalPeriod, setEducatedType, teachesForever } from './school.ts';
 import { buyGovernor, governorDisable, governorEnable, setJobKeepSum, setJobWeight } from './governor.ts';
 import { SECONDS_PER_DAY } from '../core/index.ts';
+import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
 declare module '../core/command.ts' {
   interface CommandMap {
@@ -35,16 +36,6 @@ function provinceOf(s: GameState, tribe: number, province: number): Province | n
 
 const bld = (p: Province, index: number): Building | undefined => p.buildings.find(b => b.index === index);
 
-/** Первый свободный хэндл здания (buildingByIndex 0x864a120, «Out of Building Array» 0x81b4db0) — по всем провинциям ❓
- *  (с какого номера ищет оригинал — не проверено; берём первый свободный с 1). */
-function freeBuildingIndex(s: GameState): number {
-  const used = new Set<number>();
-  for (const p of s.save.game.realm.provinces.items) for (const b of p.buildings) used.add(b.index);
-  let i = 1;
-  while (used.has(i)) i++;
-  return i;
-}
-
 /** Изучаемая каста новой школы: школы — земледелец, казармы — мечник (cBldReg_School1/Barrack1: SetEducatedType(0xf / 0x1a)),
  *  дворец — торговец (cBld_Bossbld: SetEducatedType(0x20)) 📖; логова и пирамиды — их единственная каста ❓. */
 function defaultCaste(type: number, params: Params): number {
@@ -54,15 +45,17 @@ function defaultCaste(type: number, params: Params): number {
   return keys.length ? keys[0] : C.none;
 }
 
-/** Новый фундамент (cBldReg_<тип>::CreateAt + cBuilding::Place): needLeft = цена, стройка, стадия 0, мест/вместимость из selap.
- *  Правила места (лес у лесопилки, вода у рыбацкой хижины, расстояния, свободные клетки) — карта провинции, не проверяются ❓. */
+/** Новый фундамент (cBldReg_<тип>::CreateAt + cBuilding::vslot10 0x81b5be0): хэндл — первый свободный (place.ts), needLeft =
+ *  цена (ничего не списывается), стройка, стадия 0, мест/вместимость из selap. Место проверяет команда build (place.ts).
+ *  null — тип не строится или хэндлов нет («Out of Building Array»). */
 export function newBuilding(s: GameState, type: number, tribe: number, x: number, y: number, params: Params): Building | null {
   const size = sizeOf(type);
-  if (!size) return null;
+  const index = freeBuildingIndex(s);
+  if (!size || !index) return null;
   const spec = specOf(type);
   const cost = costOf(type, params);
   const b: Building = {
-    type, index: freeBuildingIndex(s), tribe, x, y, w: size[0], h: size[1], stage: 0, unkC: 0, unk19: 0,
+    type, index, tribe, x, y, w: size[0], h: size[1], stage: 0, unkC: 0, unk19: 0,
     stock: new Array<number>(R.count).fill(0), needLeft: cost.slice(), assignedMen: new Array<number>(CASTE_COUNT).fill(0),
     capacity: capacityOf(type, params), constructTicksLeft: 0, constructResource: NO_CONSTRUCTION, menInside: 0, workers: [],
     underConstruction: 1, unkB9: 0,
@@ -118,9 +111,20 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   if (isCommand(c, 'build')) {
     const p = provinceOf(s, c.tribe, c.province);
     if (!p) return reject('не своя провинция');
+    if (!sizeOf(c.building)) return reject(`тип ${c.building} не строится`);
+    // проверка места (cBuilding::vslot5 и Hut/Boathouse) — по карте провинции; карты нет — без проверки ❓
+    const t = ctx.terrain?.(c.province);
+    if (t) {
+      const code = placeError(s, p, { type: c.building, x: c.x, y: c.y, tribe: c.tribe }, t, mapFlags(t, p), params);
+      if (code) {
+        ctx.emit({ type: 'buildRefused', province: c.province, building: c.building, x: c.x, y: c.y, code, warning: PLACE_WARNING[code].key });
+        return true;
+      }
+    }
     const b = newBuilding(s, c.building, c.tribe, c.x, c.y, params);
-    if (!b) return reject(`тип ${c.building} не строится`);
-    p.buildings.push(b);
+    if (!b) return reject('Out of Building Array');
+    p.buildings.push(b); // FUN_0813bbf0: в конец списка построек провинции
+    mixLeaveOrder(leaveOrder(s, b.type), ctx.rng); // Place FUN_081b3850 → FUN_081b0410 (RandomServer)
     return true;
   }
   if (isCommand(c, 'demolish')) {

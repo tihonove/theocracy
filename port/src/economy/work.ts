@@ -10,8 +10,9 @@
 // Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):
 //   • путь — не поиск (cRouteSearch, этап 8), а жадный шаг к цели по 8 направлениям (шов `moveToward`); занятость клеток
 //     людьми и непроходимость не учитываются;
-//   • след здания — прямоугольник x, y, w, h в клетках карты (маска +0x5c не загружается); выход из здания — клетка людей
-//     под серединой нижнего края (FUN_081b4360 не разобран); вход — без проверки места (vslot7);
+//   • выход из здания — FUN_081b4360 (place.ts): порядок мест выхода типа у оригинала перемешан с начала процесса — в порте
+//     начальный порядок — порядок построения ❓; человека на занятом месте оригинал отталкивает (FUN_0809c070) — нет ❓;
+//     вход — без проверки мест (vslot7: menInside < room) ❓;
 //   • длина анимации ходьбы E (endFrame, из .idx касты) — 8 для всех (файлы игры симуляции недоступны);
 //   • состояние команды раба (+0x210…+0x21c), шаг (+0x120, +0x168), источники/склад здания (+0x114, +0x130, +0x134) —
 //     живые поля оригинала, в .tsg их нет: в порте — поле `work` у человека и здания (не пишется в сохранение).
@@ -20,6 +21,8 @@ import { CASTE_PROPS, type Building, type GameState, type Man, type Province, ty
 import { C, R } from './ids.ts';
 import { consumes, isDemolished, masterCasteOf, produces, specOf, isStoreType } from './buildings.ts';
 import { alive, buildingByIndex, isWorker } from './men.ts';
+import { footprintCells, leavingPos, mapFlags, menCells } from './place.ts';
+import { STANDABLE } from './footprints.gen.ts';
 
 /** Живое состояние человека в открытой провинции (в .tsg нет). */
 export interface ManWork {
@@ -78,13 +81,13 @@ export const manToMapCell = (x: number, y: number): { x: number; y: number } => 
 export const mapCellCenter = (X: number, Y: number): { x: number; y: number } => ({ x: X * MX + (~Y & 1), y: Y * MX });
 const px = (x: number, y: number) => ({ x: PX_W * x - ((y & 1) ? PX_HALF : 0) + PX_HALF, y: PX_H * y });
 
+/** Клетка людей (x, y) — в следе здания: её клетка карты — под маской +0x5c (FUN_081b2c30) 📖. */
 const inFootprint = (b: Building, x: number, y: number): boolean => {
   const c = manToMapCell(x, y);
-  return c.x >= b.x && c.x < b.x + b.w && c.y >= b.y && c.y < b.y + b.h;
+  return footprintCells(b.type, b.x, b.y).some(q => q.x === c.x && q.y === c.y);
 };
-/** Середина здания и выход (❓ см. шапку). */
+/** Середина здания — цель похода (клетка людей в центре клетки (x + w/2, y + h/2)) ❓. */
 const centerOf = (b: Building) => mapCellCenter(b.x + (b.w >> 1), b.y + (b.h >> 1));
-const exitOf = (b: Building) => mapCellCenter(b.x + (b.w >> 1), b.y + b.h);
 
 /** Шов «куда шагнуть»: направление 0…7 к клетке цели или −1 (дошёл / ближе некуда). Порт: жадно по расстоянию на экране
  *  ❓ (поиск пути cRouteSearch, обход препятствий — этап 8 подставит свою функцию). */
@@ -224,17 +227,37 @@ function menOfProvince(p: Province): Map<number, Man> {
   return all;
 }
 
-/** Выйти из здания (cProvince::LeaveBuilding в открытой провинции): встать на клетку выхода ❓, +0xfc = 3 «стоит». */
-function leaveBuilding(p: Province, m: Man): void {
+/** Выйти из здания (cProvince::LeaveBuilding vslot36 0x81d2ca0 в открытой провинции): место — FUN_081b4360 (предпочтение —
+ *  клетка до входа: EnterBuilding пишет +0xef/+0xf3 = x, y, а x, y в здании не обнуляются); подклетка по DAT_0865a360,
+ *  +0xfc = 3 «стоит», +0x100 = 0 📖. Места нет — остаётся внутри (оригинал: return 0). Нет карты — «можно встать» везде ❓. */
+function leaveBuilding(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
   const b = buildingByIndex(p, m.building);
+  if (!b) { workOf(m).leave = false; m.building = 0; return; }
+  const t = ctx.terrain?.(province) ?? null;
+  const W = t ? t.w : NO_MAP, H = t ? t.h : NO_MAP, w3 = W * MX, h3 = H * MX;
+  const flags = t ? mapFlags(t, p) : null;
+  const standable = (c: { x: number; y: number }) => {
+    if (!flags) return true;
+    const q = manToMapCell(c.x, c.y); // тип клетки людей = байт клетки карты под ней ❓ (как core/placemen.ts)
+    return q.x >= 0 && q.y >= 0 && q.y < H && q.x < W && STANDABLE[flags[W * q.y + q.x + (q.y >> 1)]] !== 0;
+  };
+  const e = leavingPos(st, b.type, b.x, b.y, { x: m.x, y: m.y }, w3, h3, standable, menCells(p, w3));
+  if (!e) return; // места нет — остаётся внутри, «выйти» — в следующий раз
   workOf(m).leave = false;
-  if (!b) { m.building = 0; return; }
   const i = b.workers.indexOf(m.index);
   if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
-  const e = exitOf(b);
-  m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED;
+  const s = SUBCELL[(e.x % MX) + (e.y % MROWS) * ROW4];
+  m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED; m.unk100 = 0;
+  m.unkF8 = (m.unkF8 & F8_HIGH) | ((s[1] << SUB_SHIFT) | s[0]);
 }
 const VOID_PLACED = 3; // число: +0xfc — 3 «стоит на карте»
+const NO_MAP = 0x10000; // число: без карты — матрица людей «без границ» (u16 координат)
+const F8_HIGH = 0xf0, SUB_SHIFT = 2; // число: cMan +0xf8 — младшие 4 бита — подклетка (b << 2 | a) (vslot36)
+/** Подклетка (a, b) по [x % 3 + (y % 6)·4] (DAT_0865a360/64, статическая инициализация cProvince.c) 📖. */
+const SUBCELL: readonly (readonly [number, number])[] = [ // число: таблица DAT_0865a360
+  [0, 2], [1, 1], [2, 0], [0, 0], [0, 0], [1, 2], [2, 1], [0, 0], [1, 0], [2, 2], [0, 1], [0, 0], // число: DAT_0865a360
+  [1, 1], [2, 0], [0, 2], [0, 0], [2, 1], [0, 0], [1, 2], [0, 0], [2, 2], [0, 1], [1, 0], [0, 0], // число: DAT_0865a360
+];
 
 /** cProvince::EnterBuilding (vslot35 0x81d2b70): убрать с карты, +0xe9 = здание (x, y не обнуляются) 📖. */
 function enterBuilding(b: Building, m: Man): void {
@@ -266,12 +289,12 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
 
 /** Логика простоя работника (cWorker::vslot52 0x80b3000 / cMan_Slave::vslot52 0x8250a90): выйти, идти к цели команды или
  *  к своему зданию 📖. */
-function think(p: Province, m: Man): void {
+function think(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
   const w = workOf(m);
-  if (w.leave && m.building !== 0) { leaveBuilding(p, m); }
+  if (w.leave && m.building !== 0) { leaveBuilding(st, province, p, m, ctx); }
   if (m.building !== 0) {
-    if (m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuilding(p, m);
-    else return;
+    if (m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuilding(st, province, p, m, ctx);
+    if (m.building !== 0) return;
   }
   if (w.goal) return;
   if (w.cmd) w.goal = { building: w.cmd.stage === 0 ? w.cmd.target : m.workBuilding ?? 0 };
@@ -288,7 +311,7 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
     if (w.frame < E) return;
     m.doing = 0;
   }
-  think(p, m);
+  think(st, province, p, m, ctx);
   if (!w.goal || m.building !== 0 || m.x === NO_POS) return;
   const g = w.goal;
   const b = 'building' in g ? buildingByIndex(p, g.building) : null;

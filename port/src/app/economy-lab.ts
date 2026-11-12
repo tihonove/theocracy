@@ -137,7 +137,7 @@ export function economyControlsHtml(s: Session, prov?: number): string {
   return `<div id="econ-controls">
 <form data-act="assign">назначить: здание <select name="building">${blds}</select> каста <select name="caste">${workers.map(c => opt(c, casteLabel(c))).join('')}</select>
  сколько <input name="count" type="number" min="0" value="8" size="3"> <button>assignWorkers</button></form>
-<form data-act="build">построить: <select name="type">${BUILDABLE.map(t => opt(t, typeLabel(t))).join('')}</select> x <input name="x" type="number" value="60" size="3"> y <input name="y" type="number" value="44" size="3"> <button>build</button></form>
+<form data-act="build">построить: <select name="type">${BUILDABLE.map(t => opt(t, typeLabel(t))).join('')}</select> x <input name="x" type="number" value="50" size="3"> y <input name="y" type="number" value="47" size="3"> <button>build</button></form>
 <form data-act="demolish">снести: <select name="building">${blds}</select> <button>demolish</button></form>
 <form data-act="educate">учить: школа <select name="building">${schools}</select> каста <select name="caste">${castes.map(c => opt(c, casteLabel(c))).join('')}</select>
  сколько (пирамиды) <input name="count" type="number" min="0" value="1" size="3"> <button>educate</button></form>
