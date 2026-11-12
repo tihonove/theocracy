@@ -6,7 +6,8 @@ import {
   createRunner, describeModules, paramsFromSelap, resolveModules, SELAP_PATH,
   type Command, type GameEvent, type GameState, type ModuleRegistry, type ModuleSet, type Params, type Runner,
 } from '../core/index.ts';
-import type { LabAddress } from './address.ts';
+import type { LabAddress, TimedCommand } from './address.ts';
+import { enteredProvinces, labWorld, type LabWorld } from './world.ts';
 import { findEntry, type CatalogEntry, type StateSource } from './catalog.ts';
 import { REGISTRY } from '../registry.ts';
 
@@ -31,6 +32,12 @@ export interface Session {
   last: GameEvent[];
   /** Сделано тактов (= адресное t после открытия). */
   ticks: number;
+  /** Команды по тактам: из адреса (`cmd=`) и посланные из вида (send) — пишутся в адрес. */
+  cmds: TimedCommand[];
+  /** Карта провинций для правил входа (шов World, как в приложении). */
+  world: LabWorld;
+  /** Послать команду ядра перед следующим тактом (запоминается в cmds — адрес воспроизводит её). */
+  send(c: Command): Promise<void>;
   /** Один такт. */
   step(): GameEvent[];
   /** Такты до события `days` (не больше `limit`); вернёт число сделанных тактов. */
@@ -68,12 +75,20 @@ export async function openSession(
   const state = await entry.load(src, variant);
   const modules = resolveModules(a.modules, registry);
   const params = await loadParams(src);
-  const runner = createRunner(state, modules, params);
+  const world = labWorld(src.files, state);
+  const cmds = [...a.cmds ?? []];
+  for (const i of enteredProvinces(cmds.map(c => c.cmd))) await world.prepare(i);
+  const runner = createRunner(state, modules, params, undefined, world);
   runner.halted = true;
   const s: Session = {
-    entry, variant, address: a, state, modules, params, files: src.files, runner, log: [], last: [], ticks: 0,
+    entry, variant, address: a, state, modules, params, files: src.files, runner, log: [], last: [], ticks: 0, cmds, world,
+    async send(c) {
+      for (const i of enteredProvinces([c])) await world.prepare(i);
+      s.cmds.push({ tick: s.ticks, cmd: c });
+    },
     step() {
       if (s.ticks === 0) for (const c of startCommands(a)) runner.send(c);
+      for (const c of s.cmds) if (c.tick === s.ticks) runner.send(c.cmd);
       const ev = runner.stepBy(a.dt);
       s.ticks++;
       s.last = ev;
