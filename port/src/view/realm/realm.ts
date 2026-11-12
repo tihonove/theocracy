@@ -118,8 +118,16 @@ export const UNIT_HOTSPOT = { x: 9, y: 0x11 }; // число: FUN_0812e010 (DAT_
 
 export interface RealmViewOpts { manaGradient: number; msAtScale1: number; pressed?: string | null }
 
+/**
+ * Племя игрока для верхней полосы: в Prophecy (scenarioId 0) — 0 (✅ .tsg эталона: +0x2d = 0, казна 450 на старте —
+ * у племени 0); в init.dat поле = 7 (значение редактора ❓), где оригинал ставит 0 при старте кампании — не найдено ❓.
+ */
+export function playerTribeOf(s: GameState): number {
+  return s.save.game.scenarioId === 0 ? 0 : s.save.game.playerTribe;
+}
+
 export function realmViewOf(s: GameState, o: RealmViewOpts): RealmView {
-  const g = s.save.game, r = g.realm, tribe = g.tribes[g.playerTribe];
+  const g = s.save.game, r = g.realm, tribe = g.tribes[playerTribeOf(s)];
   const crosses = r.crosses.items.map(c => ({ x: c.fields[0], y: c.fields[1] }));
   return {
     provinces: r.provinces.items.map(p => ({

@@ -2,27 +2,20 @@
 // cVOManaJug::vslot1 0x81a1380, cVOJewelAmount::vslot1 0x81afbc0, cBigMap::vslot1 0x81a8000, cMapBitmap FUN_081a7720,
 // маска провинций FUN_081fb170) против кадров эталона: stages/6-shell/src/frames.py, наборы realm-<состояние>
 // (сохранение каталога oracle/<состояние>@X → Load → Realm на паузе, курсор в 760,300).
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadGame, MS_PER_DAY_AT_SCALE_1, paramsFromSelap, SELAP_PATH, type GameState } from '../src/core/index.ts';
+import { MS_PER_DAY_AT_SCALE_1, paramsFromSelap, SELAP_PATH, type GameState } from '../src/core/index.ts';
 import {
   buildProvinceMask, compareRgba, createFrame, jugLevel, knobX, ownerColor, paintRealm, paintRealmPointer, provinceAtMap,
   realmButtonRects, realmProvinceAt, realmSliderAt, realmViewOf, renderShell, scaleOf, scrollStart, SLIDER, TIME_AT,
   TRIBE_RGB, type RealmView,
 } from '../src/view/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
-import { workDir } from './lib/data.ts';
+import { catalogState } from './lib/realm-data.ts';
 import { oracleFrame, shellRes } from './lib/shell-frames.ts';
 
 const STATES = ['s0-start', 's2-days', 's4-console', 's6-year', 's7-days'];
 const POINTER = { x: 760, y: 300 }; // курсор кадров realm (frames.py REALM_PARK)
 
-export function catalogState(st: string): GameState {
-  const p = join(workDir(), '5-core/saves', st, 'X.tsg');
-  try { return loadGame(new Uint8Array(readFileSync(p))); }
-  catch (e) { throw new Error(`Нет сохранения каталога ${p} (этап 5: stages/5-core/out/how-to-run.md, «Каталог состояний»): ${String(e)}`); }
-}
 let gradient: number | undefined;
 async function view(s: GameState): Promise<RealmView> {
   gradient ??= paramsFromSelap(await diskFiles().read(SELAP_PATH)).MANA_GRADIENT;
