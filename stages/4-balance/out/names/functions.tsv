@@ -309,6 +309,7 @@ addr	name	this	ret	vars	source	comment
 081d3be0				param_2=cMan	код 📖 (+0x11c, +0xe9, +0x1a0, +0xb3 человека)	
 081d4ea0		-		param_2=cProvince	код 📖: param_1 — буфер возвращаемой структуры, провинция — param_2 (vptr-слот)	
 081d52d0		-		param_2=cProvince	код 📖: param_1 — буфер возвращаемой структуры, провинция — param_2 (vptr-слот/геттер)	
+081d6570	Province_ChangeOwner	cProvince			код 📖 (область realm; econ звала Province_Event)	Смена владельца провинции (захват).
 081d7c50				param_2=cMan	код 📖 (+0xc4, +0xb3, +0xb2 человека)	
 081e8b00		-			код 📖: param_1 — не провинция (очередь Pipe 0x8645360 / локальный счётчик клеток); провинция — через curProvince	
 081e8db0		-			код 📖: param_1 — не провинция (очередь Pipe 0x8645360 / локальный счётчик клеток); провинция — через curProvince	

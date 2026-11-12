@@ -359,8 +359,9 @@ cProvince	0x40e78		byte	showPlacing	код 📖 0x81d93b0 (рисовать plac
 cProvince	0x40e7c		byte	hostilesPresent	код 📖 0x81d7e40 (= есть люди игрока и чужие/миссия), 0x81d7d30	
 cProvince	0x40e80		int	edgeMargin	код 📖 0x81c81d0 (1/0), 0x81d9190/0x81d92e0 (поля края при ограничении viewX/viewY) ❓	
 cProvince	0x40e84		int	jobList	код 📖 0x80b8980 (cJobHandler с +0x40e84: cNode + 9 × cJob 0x20)	голова списка работ cJob
-cProvince	0x40ea0		byte	jobSliderOn	панель Province Info 0x807b7e0 (разрешает ползунки) ❓	cJobHandler с +0x40e84, поле +0x1c
-cProvince	0x40ea1		int[42]	jobSlider	панель Province Info 0x807b7e0 (FUN_080816b0 — значение ползунка по типу постройки → поле); 0x80b8980 (обнуление 0x2a шт.)	cJobHandler+0x1d
+cProvince	0x40ea0		byte	governorOn	код 📖 0x807b7e0 (панель Province Info), cJobHandler+0x1c; область realm (governor-jobs.md)	наместник включён (cJobHandler с +0x40e84, поле +0x1c) | было jobSliderOn
+cProvince	0x40ea1		int[42]	eduQuota	код 📖 0x807b7e0 (ползунки Province Info), 0x80b8980 (обнуление 42 шт.); область realm (governor-jobs.md)	квота обучения по касте (cJobHandler+0x1d) | было jobSlider
+cProvince	0x40f49		byte	governorAssigning	код 📖 0x81b5ca0; cJobHandler+0xc5 (область realm, governor-jobs.md: =1 в начале раздачи работ, =0 в конце)	наместник сейчас раздаёт работу (ручное назначение без предупреждений) | econ: governorOff
 cProvince	0x40f4c		int[7]	unk_40f4c	поле сейва 0x81ebaa0 (7×u32); cProvince::vslot75/76 (get/set по индексу)	7 значений — по ресурсам? ❓
 cProvince	0x40f78		int	specialCellX	код 📖 0x81c81d0 (клетка с кодом 0x2aa/0x299 на карте), 0x81ca040 ❓	
 cProvince	0x40f7c		int	specialCellY	❓ то же	

@@ -258,7 +258,8 @@ cCasteCounter (+0x28) и cProvinceList (+0x30, список `cAIProvince` по �
 | +0x40de0 | byte | actingTribe | племя выполняемой команды | 0x817c030, 0x81de5d0 | ❓ |
 | +0x40e44 | ushort | selMan | индекс человека (manByIndex) | 0x81dd510 | ❓ |
 | +0x40e7c | byte | hostilesPresent | в провинции есть игрок и чужие | 0x81d7e40 | 📖 |
-| +0x40ea1 | int[42] | jobSlider | ползунки работ по типу постройки (панель Province Info) | 0x807b7e0 | 📖 |
+| +0x40ea0 / +0x40ea1 | byte / int[42] | governorOn / eduQuota | наместник включён / квота обучения по касте (cJobHandler +0x1c/+0x1d; ползунки панели Province Info) | 0x807b7e0, область realm | 📖 |
+| +0x40f49 | byte | governorAssigning | наместник сейчас раздаёт работу (cJobHandler+0xc5) | 0x81b5ca0, область realm | 📖 |
 | +0x40f68…+0x40f74 | int | lastEmulateDay, lastEatDay, birthAccumulator, birthsPerYear | кусок econ | | 📖 |
 
 Не разобрано (unk_ или без имени): +0x40aad (флаг: ставится по концу боя и в эмуляции, 12 обращений), +0x40080/84/88 (шаги по клеткам),
