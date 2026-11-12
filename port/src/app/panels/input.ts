@@ -14,7 +14,7 @@
 import type { Command } from '../../core/index.ts';
 import type { Region } from '../../input/index.ts';
 import {
-  BUILD_HOTKEY, buildTypeName, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
+  BUILD_HOTKEY, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
   sidePanelOf, sideToggle, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
 
@@ -71,7 +71,9 @@ export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: nu
   return !!sp && inPanel(sp, x, y);
 }
 
-export interface PanelResult { state: PanelsState; commands: Command[] }
+/** selection — новое выделение людей (блок значков каст группы: cVOManPic 0x14 + каста — оставить касту, «−» 0x45 + каста —
+ *  убрать; в оригинале — сообщение 0x10 трубы провинции, у порта выделение — состояние оболочки). */
+export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[] }
 
 /** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. */
 export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: string): PanelResult {
@@ -85,7 +87,13 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
     const t = Number(a.ui.slice('place:'.length));
     s = { ...s, placing: s.placing === t ? null : t };
   }
-  return { state: s, commands: a.command ? [a.command] : [] };
+  let selection: number[] | undefined;
+  const sel = /^men-(only|drop):(\d+)$/.exec(a.ui ?? '');
+  if (sel) {
+    const caste = Number(sel[2]), men = selectedMen(c);
+    selection = men.filter(m => (m.caste === caste) === (sel[1] === 'only')).map(m => m.index);
+  }
+  return { state: s, commands: a.command ? [a.command] : [], selection };
 }
 
 /** Кнопки верхней полосы, относящиеся к панелям (id prov-…). */
