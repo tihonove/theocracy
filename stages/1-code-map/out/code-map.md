@@ -303,9 +303,21 @@ vtable и записи vptr — см. `names-report.md`). `libmvos.so.0.9` — �
 | `game.ai` | `game/ai.md` |
 | `game.diplomacy` | `game/diplomacy-missions.md` |
 | `game.missions` | `game/diplomacy-missions.md` |
-| `game.ui`, `game.menu`, `game.saves`, `game.gfx`, `game.sound`, `game.text` | `game/flow.md` (оболочки, меню, сохранения) и этот файл (форматы) |
+| `game.menu`, `game.saves` | `game/flow.md` (меню → старт, сохранение и загрузка); форматы `.tsg`, `.gamesettings` — выше |
+| `game.ui`, `game.gfx`, `game.sound`, `game.text` | ниже (коротко) |
 | `engine.system` | `game/time.md` (таймер, главный цикл); ниже |
 | `game.containers`, `engine.*`, `game.net`, `game.demo`, `runtime` | ниже |
+
+- `game.ui` 📖 — общие элементы интерфейса игры поверх `engine.gui` (наследники `cVObject`): боковая панель (`cVOSidePanel`),
+  числа и ползунки (`cVOGadgetNumber`, `cVOSlider`), окна с прокруткой, кнопки Ok/Cancel/Yes/No, счётчики драгоценностей. Переносится по классам вместе с
+  панелями подсистем (панели юнитов, зданий, дипломатии лежат в своих подсистемах).
+- `game.gfx` 📖 — отрисовка игры: спрайты людей с перекраской по племени (`cChangeColor`, `cSprMan`), анимации (`cAnimPlayer`,
+  звуковые метки `cSndNot`), палитры-эффекты (`cPaletteShade`, `cPaletteShiftRGB`), облачка реплик (`cDialogCloud`). Опирается на `engine.gfx`.
+- `game.sound` 📖 — музыка с CD (`cCDPlayer`: дорожка меню 3, Realm 8, провинции 2/5 ✅ по журналу эталона, `0-oracle/out/prophecy.md`),
+  запрос диска (`cVOCDRequester*`). В порте — файлы музыки вместо CD-дорожек.
+- `game.text` 📖 — локализация (`cLocaleEntry` → ключи `.sdb`, в том числе пути к файлам), обёртка и вывод текста (`cVOTextWrapper`,
+  `cTextBox`), прокручиваемые тексты миссий и заставки (`cScrollTextVO`), справка (`cVOMainFrame`, `cVOTopicFrame`, `cState`;
+  `data/help/`), бегущие подсказки (`cVOHelpBar`).
 
 - `game.containers`, `engine.containers` 📖 — экземпляры шаблонов `tNode<T>`, `tList<T>`, `cCollection<T>`, `cAsRay<T>`, `tMemBlock<T>`:
   интрузивные списки и массивы движка. В порт не переносятся как код — заменяются массивами/`Map` TS; важны только там, где
