@@ -193,3 +193,14 @@ Man	HERO15_REG_ST	герой 15 Fakhuma: +ST себе за период	📖	к�
 Man	HERO15_SWORDSMAN_ATT_PERCENT	герой 15 Fakhuma: урон по мечникам, %	📖	код 080b27d0
 Man	HERO17_SPEEDPERCENT_IN_FOREST	герой 17 Skalaki: скорость в лесу, % (вместо SPEED_PERCENT_IN_FOREST)	📖	код 080b2ad0
 Man	HERO18_PRIEST_HIT_PERCENT	герой 18 Morhamum: урон по любым жрецам (сфера ≠ 5), %	📖	код 080b27d0
+Man	START_MANA	стартовая мана каждой сферы при создании племени (в т. ч. в Prophecy — Tribes_Create из cApplication)	📖	код 08159fc0 (Tribe_Init ← 0817af70 ← cApplication 08145550)
+Man	MAX_MANA	потолок маны каждой сферы племени (и для mannaking)	📖	код 0815a100, 0815a180
+Man	MANA_GRADIENT	«полкувшина» маны: заполнение = 1 − G/(G+мана)	📖	код 0815a0a0
+Emulation	SMALLPYRAMID_DAYS_TO_ONE_MANA	малая пирамида даёт +1 ману своей сферы раз в столько игровых суток (жрецы не нужны)	📖	код 081b9ba0, 082ddef0
+Emulation	BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid даёт +1 ману раз в столько суток	📖	код 081b9ba0, 082e5440
+Emulation	SACRIFICE_MINUTES	жертвоприношение выдаёт ману одной жертвы раз в столько игровых минут	📖	код 081b9ab0, 081b9ba0
+Emulation	HIGHPRIEST_MINXP	опыт жреца, нужный для церемонии верховного жреца	📖	код 081ba150
+Emulation	EGY_DB_FOPAP_ARA	цена церемонии верховного жреца в драгоценностях (из склада провинции)	📖	код 081ba0d0, 081ba2f0
+Spell_Cost_And_ConcTime	MANA_TO_EXPERIENCE_PERCENT	опыт жрецу, % от цены заклинания (по окончании концентрации)	📖	код 08157ce0
+Spell_Cost_And_ConcTime	SPELLHIT_TO_EXPERIENCE_PERCENT	опыт заклинателю, % от урона заклинанием (0 — не даёт)	📖	код 08098180
+Network	ONE_JEWEL_EQUALS_HOW_MANY_MANAS	вне Prophecy: сетевая игра, 1 драгоценность = N маны при покупке стартовой маны	📖	код 082b1130 (cVOSetMultiGame)

@@ -145,3 +145,35 @@ addr	name	this	ret	vars	source	comment
 080b2970	cHero::Regenerate	cHero			ключи HERO*_REG_*, HERO1_TEAMREG_*	Регенерация героя по кадрам: №5, №7 +HP, №15 +ST, №1 лечит подчинённых (HERO1_TEAMREG_HP раз в HERO1_TEAMREG_FRAME).
 080b2ad0	cHero::GetTerrainSpeed	cHero			ключ HERO17_SPEEDPERCENT_IN_FOREST	Скорость героя в лесу: у Skalaki (№17) 250 % вместо обычной.
 08255900	cMan_Archer_Hero::GetRange	cMan_Archer_Hero			ключ HERO12_RANGE_MOD	Дальность выстрела героя-лучника; у Turmoth (№12) +HERO12_RANGE_MOD.
+08159fc0	Tribe_Init	cTribe			ключ START_MANA; Fatal-строки cTribe рядом (0x815a1b0)	Инициализация племени: номер, mana[0..4] := START_MANA, отношения к 11 племенам по умолчанию.
+0815a080	Tribe_GetMana	cTribe			код 📖 (+0x34[s])	Мана сферы s у племени.
+0815a0a0	Tribe_ManaJugFill	cTribe			ключ MANA_GRADIENT	Заполнение кувшина маны: round((1 − G/(G+mana))·высота), G = MANA_GRADIENT.
+0815a100	Tribe_AddMana	cTribe			ключ MAX_MANA	Прибавить ману сферы с потолком MAX_MANA.
+0815a140	Tribe_SpendMana	cTribe			код 📖	Списать ману, если хватает (иначе ложь); сфера ≥5 — всегда успех без списания.
+0815a180	Tribe_SetMana	cTribe			ключ MAX_MANA; консоль mannaking ✅	Установить ману сферы (не больше MAX_MANA).
+081eed90	cProvinceShell::ProcessCommand	cProvinceShell			строки консоли (mannaking и др.)	Команды консоли разработчика в провинции; mannaking обрезает по MAX_MANA.
+081f3410	cRealmShell::ProcessCommand	cRealmShell			строки консоли	Команды консоли разработчика в Realm; mannaking обрезает по MAX_MANA.
+082b8d50	cManSelect::DrawManaJug	cManSelect			ключ MANA_GRADIENT ❓ имя	Сетевая игра: кувшин маны на экране выбора (MANA_GRADIENT).
+082b1130	MultiGame_BuyManaWithJewels	-			ключ ONE_JEWEL_EQUALS_HOW_MANY_MANAS; вызовы из cVOSetMultiGame	Сетевая игра (не Prophecy): ползунок стартовой маны, 1 драгоценность = ONE_JEWEL_EQUALS_HOW_MANY_MANAS маны.
+081b6590	Building_Emulate	cBuilding			код 📖 (+0xb8 стройка → Building_Construct)	Проход эмуляции здания за Δt игровых секунд: строится — стройка, иначе vslot12..15 (выработка, пирамида и т. п.).
+081b9ab0	cPyramidBuilding::cPyramidBuilding	cPyramidBuilding			ключ SACRIFICE_MINUTES	Конструктор пирамиды: период жертвы SACRIFICE_MINUTES·60 с, счётчики маны и жертв.
+081b9ba0	cPyramidBuilding::Tick	cPyramidBuilding			ключи *_DAYS_TO_ONE_MANA (через vslot67), SACRIFICE_MINUTES	+1 мана сферы пирамиды раз в DAYS_TO_ONE_MANA суток (жрецы не нужны), игроку; | при жертвоприношении — по одной жертве раз в период.
+081b9e40	Pyramid_StartSacrifice	cPyramidBuilding			sdb HTLE_GT_Bld_Kill «Begin sacrifice»; код 📖	Убивает всех рабов в пирамиде, считает ману за каждого (35 + xp·k/1000) и запускает выдачу по одной жертве.
+081bc780	Pyramid_ResetSacrificePeriod	cPyramidBuilding			ключ SACRIFICE_MINUTES	Период жертвы := SACRIFICE_MINUTES·60 игровых секунд.
+081ba150	Pyramid_FindHighPriestCandidate	cPyramidBuilding			ключ HIGHPRIEST_MINXP	Ищет в пирамиде жреца её сферы (vslot42 = 6) с опытом ≥ HIGHPRIEST_MINXP.
+081bc5d0	Pyramid_HighPriestMinXP	cPyramidBuilding			ключ HIGHPRIEST_MINXP ❓ (тело не разобрано Ghidra)	Читает HIGHPRIEST_MINXP (вероятно, для подсказки панели) ❓.
+081ba0d0	Pyramid_CanCeremony	cPyramidBuilding			ключ EGY_DB_FOPAP_ARA	Можно ли церемонию: High-пирамида, в сфере нет верховного жреца, драгоценностей ≥ EGY_DB_FOPAP_ARA, есть кандидат.
+081ba2c0	cPyramidBuilding::JewelsMissing	cPyramidBuilding			ключ EGY_DB_FOPAP_ARA	Сколько драгоценностей не хватает до церемонии.
+081ba2f0	Pyramid_DoCeremony	cPyramidBuilding			ключ EGY_DB_FOPAP_ARA; sdb HTLE_GT_Bld_CeremonyB	Церемония: −EGY_DB_FOPAP_ARA драгоценностей, жрец становится верховным, флаг сферы в cTribe+0x51.
+080f0660	cVOBldPyramid::Update	cVOBldPyramid			ключ EGY_DB_FOPAP_ARA ❓ имя	Панель пирамиды: цена церемонии в драгоценностях.
+082ddef0	cBld_PyramidA1::GetManaPeriod	cBld_PyramidA1			ключ SMALLPYRAMID_DAYS_TO_ONE_MANA	Период +1 маны малой пирамиды Soul: SMALLPYRAMID_DAYS_TO_ONE_MANA·86400 с.
+082e58a0	cBld_Pyramb1::GetManaPeriod	cBld_Pyramb1			ключ SMALLPYRAMID_DAYS_TO_ONE_MANA	Малая пирамида Nature: период +1 маны.
+082e6590	cBld_Pyramc1::GetManaPeriod	cBld_Pyramc1			ключ SMALLPYRAMID_DAYS_TO_ONE_MANA	Малая пирамида Sun: период +1 маны.
+082e6e40	cBld_Pyramd1::GetManaPeriod	cBld_Pyramd1			ключ SMALLPYRAMID_DAYS_TO_ONE_MANA	Малая пирамида Moon: период +1 маны.
+082e7290	cBld_Pyrame1::GetManaPeriod	cBld_Pyrame1			ключ SMALLPYRAMID_DAYS_TO_ONE_MANA	Малая пирамида Stars: период +1 маны.
+082e5440	cBld_Pyrama2::GetManaPeriod	cBld_Pyrama2			ключ BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid Soul: период +1 маны BIGPYRAMID_DAYS_TO_ONE_MANA·86400 с.
+082e5ce0	cBld_Pyramb2::GetManaPeriod	cBld_Pyramb2			ключ BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid Nature: период +1 маны.
+082e6130	cBld_Pyramc2::GetManaPeriod	cBld_Pyramc2			ключ BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid Sun: период +1 маны.
+082e69e0	cBld_Pyramd2::GetManaPeriod	cBld_Pyramd2			ключ BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid Moon: период +1 маны.
+082e76e0	cBld_Pyrame2::GetManaPeriod	cBld_Pyrame2			ключ BIGPYRAMID_DAYS_TO_ONE_MANA	High Pyramid Stars: период +1 маны.
+08157ce0	Spell_Finish	cSpell			ключ MANA_TO_EXPERIENCE_PERCENT; ✅ этап 1 (warning_castmana)	Конец концентрации: списать цену у племени заклинателя (нет — отмена); жрецу опыт MANA_TO_EXPERIENCE_PERCENT·цена/100.
