@@ -14,7 +14,8 @@
 ## 1. Меню → старт
 1. Главное меню (`cVOPrimaryMenu`, `game.menu`): пункт Prophecy ✅ (эталон, п. 1).
 2. `FUN_081457e0(2)` @081457e0 (`cApplication.c`, вызов из меню в `cApplication.c:4411/4478`): путь `FUN_0817ad60(0)` = `"data/campaign" + "/init.dat"`, режим 2 «normal» → `FUN_081a07f0(path, 0)` (загрузка с флагом «не редактор») 📖.
-   Режимы 0 «init» (`FUN_0817af70` — собрать мир заново из `realm.raw`/`terkep.raw`, `hero.cfg`, `mitem.cfg`; `FUN_081fb5b0`) и 1 «edit» — для редактора, в Prophecy не используются 📖/❓.
+   Режимы 0 «init» (`FUN_0817af70` — собрать мир заново: `FUN_081f99b0` → `FUN_081fb5b0` читает `realm.raw`/`terkep.raw`, `hero.cfg`, `mitem.cfg`) и 1 «edit» — для редактора 📖.
+   При загрузке `FUN_081f99b0` тоже вызывается (из `FUN_0817b610`), но по флагу realm+0x5b4 идёт в ветку `FUN_081fb170` (перечитать `realm.raw`, связать дороги, разобрать `.map` провинций) — герои и предметы берутся из `init.dat` 📖; ✅ strace эталона: в Prophecy `realm.raw`/`terkep.raw` открываются, `hero.cfg`/`mitem.cfg` — нет (`0-oracle/out/prophecy-files.txt`).
 3. Загрузка `FUN_081a07f0` @081a07f0: печатает `Loading Game`, читает заголовок 0x48 байт (имя 64 байта + `theosg42`), сверяет маркер, проверяет, что пусты `ManIndexArray`/`BuildingIndexArray`, создаёт `cGameInfo` (`FUN_0817b610`), печатает `Loading OK` ✅ (строки в журнале — эталон, п. 2) 📖.
 4. `cGameInfo` (`DAT_084c9610`, имя из `Fatal("cGameInfo::cGameInfo …")`): номер сценария (+0x4c), племя игрока (+0x2d), 11 объектов племён (по 0x84 байта, `FUN_08159b20`) и объект сценария (+0x48) 📖.
 5. Сценарий грузит себя: `iScenario::vslot3` @08225950 печатает `*** Scenario Load ***`, читает флаг «нужна инициализация» (+0xc), состояние `cMissionHandler`, затем создаёт объект Realm (`DAT_085c0b74`, 0x1f3b4 байт, загрузчик `FUN_081fba80`) ✅ (строка в журнале) 📖.
@@ -24,7 +25,7 @@
 7. Стартовые запасы Prophecy заданы в `data/selap.txt` `[Mission]`: `SUV_START_JEWEL=450` (✅ 450 драгоценностей на экране, эталон, п. 3), `SUV_START_WOOD=800`, `SUV_START_STONE=700`, `SUV_START_MEAT=250`, `SUV_START_CORN=500` 📖; где они применяются, не нашёл ❓.
 
 ## 2. Realm
-- Объект Realm хранит: дату `cTomyTime` (+0x83c), мс на игровой день (+0x1408), таймер партии `cGameTimer` (+0x1410), провинции `cCollection<cProvince>` (+0x1468), дороги `cCollection<cRoad>` (+0x147c), перекрёстки/города `cCollection<cCross>` (+0x1490, `cTown` — наследник `cCross`), отряды на дорогах `cCollection<cRealmUnit>` (+0x1f398) 📖 (порядок записи в `FUN_081fb920` @081fb920, `iScenario.c`).
+- Объект Realm — класс `cRealm` (vptr `08396ad8` по +0x1f3b0, конструктор `FUN_081fc4b0`; функции — `cRealm.c`) 📖. Он хранит: дату `cTomyTime` (+0x83c), мс на игровой день (+0x1408), таймер партии `cGameTimer` (+0x1410), провинции `cCollection<cProvince>` (+0x1468), дороги `cCollection<cRoad>` (+0x147c), перекрёстки/города `cCollection<cCross>` (+0x1490, `cTown` — наследник `cCross`), отряды на дорогах `cCollection<cRealmUnit>` (+0x1f398) 📖 (порядок записи в `FUN_081fb920` @081fb920, загрузка `FUN_081fba80`; `cRealm.c`).
 - Провинций 44, у каждой своя карта `data/campaign/map/realm/mapNN.map` (+ `.anim` у части), загрузка — `cProvince::vslot1` @081c81d0 📖 (данные; `formats.tsv`).
 - Каждый кадр Realm (`FUN_081a67a0`): ввод, `FUN_081f97e0` @081f97e0 — ход времени (сутки, см. `time.md`), отрисовка карты `cBigMap`, радар `cRealRadarVO`, дата `cVODate`/`cVOTime` 📖.
 - Клик по провинции на `cBigMap` (`FUN_081a9500` …, `cBigMap.c:1249`): правый клик по **своей** провинции (племя == игрока, нет флага +0x400fa) → вход в Province; в режимах панелей — Province Info (`FUN_0807b7e0`), Storage Limit (`FUN_081ac4b0`), приказ отряду (`FUN_081ab710`) 📖; вход правым кликом ✅ (эталон, п. 10).

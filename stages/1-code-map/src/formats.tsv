@@ -29,7 +29,7 @@
 .cfg	вызов: data/menu/menu.cfg	theocracy.real	0812e980	да	меню (cTextFile)
 .cfg	вызов: data/help/config/pmenu.cfg	theocracy.real	08134240	частично	справка главного меню
 .cfg	вызов: data/help/config/*.cfg	theocracy.real	081331e0	частично	справка (cVOMainFrame)
-.cfg	вызов: data/hero.cfg, data/mitem.cfg	theocracy.real	081fb5b0	да	герои и магические предметы (cTextFile)
+.cfg	вызов: data/hero.cfg, data/mitem.cfg	theocracy.real	081fb5b0	нет	герои и магические предметы (cTextFile, файлы открытые, без RSA4096); FUN_081fb5b0 — сборка пустого мира, вызывается из FUN_081f99b0 только при флаге realm+0x5b4 = 0; при загрузке init.dat/.tsg идёт ветка FUN_081fb170 — в Prophecy герои и предметы уже в init.dat. ✅ strace эталона: hero.cfg и mitem.cfg в Prophecy не открываются (0-oracle/out/prophecy-files.txt), realm.raw — открывается
 .map	вызов: карта провинции	theocracy.real	081c81d0	да	cProvince::vslot1 (переход в «real mode») вызывает разбор .map (FUN_08077ad0) и .anim (FUN_0814e3d0); путь — поле провинции
 .map	разбор: заголовок и объекты	theocracy.real	081d6a90	да	FUN_081d6a90 (строки «cProvince::LoadFull»): сигнатура «MP3»/«MP4»; таблица объектов по смещению из +0x10 (записи 0x11 байт), люди по смещению из +0x0c (записи 10 байт)
 .map	разбор: сетка карты	theocracy.real	08077ad0	да	FUN_08077ad0 (строки «cMap::SetupMap»): та же сигнатура MP<версия>, поддержаны 0.3–0.4

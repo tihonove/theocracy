@@ -16,6 +16,12 @@ from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXTRA = ['.tsg', '.gamesettings', '.cfg']   # сохранения, настройки, mvos.cfg (вне data/)
+# Шифр файлов по расширению (проверено по всем файлам install/data/: заголовок RSA4096 у 4473 из 4475
+# текстовых; без заголовка только data/hero.cfg, data/mitem.cfg и вне data/ mvos.cfg — читаются как есть).
+_TXT = ('RSA4096: 7 байт заголовка, затем байт i XOR "theocracy sux"[i%13] XOR "mutant technology"[i%17] '
+        '(cTextFile::ReadChar @00054d90); без заголовка — открытый текст')
+CIPHER = {'.txt': _TXT, '.cfg': _TXT, '.man': _TXT, '.dsc': _TXT, '.idx': _TXT, '.drn': _TXT,
+          '.sdb': 'ключ и текст XOR 0x2a (cLocaleDataBase::Read @0005f8b0)'}
 
 
 def main():
@@ -48,9 +54,9 @@ def main():
     if missing:
         sys.exit(f'formats: нет загрузчика для {missing}')
     with open(os.path.join(out, 'formats.tsv'), 'w', encoding='utf-8') as fo:
-        fo.write('ext\tfiles_in_data\trole\tfunction\taddr\tbin\tfile\tprophecy\tnote\n')
+        fo.write('ext\tfiles_in_data\trole\tfunction\taddr\tbin\tfile\tprophecy\tnote\tcipher\n')
         for r in rows:
-            fo.write('\t'.join([r[0], str(cnt.get(r[0], 0))] + list(r[1:])) + '\n')
+            fo.write('\t'.join([r[0], str(cnt.get(r[0], 0))] + list(r[1:]) + [CIPHER.get(r[0], '—')]) + '\n')
     # таблица для code-map.md
     by = defaultdict(list)
     for r in rows:
@@ -59,11 +65,15 @@ def main():
     md = [f'Расширений в `install/data/`: **{len(cnt)}** ({sum(cnt.values())} файлов): '
           + ', '.join(f'`{e}` {cnt[e]}' for e in sorted(cnt, key=lambda e: (-cnt[e], e)))
           + '. Плюс вне data/: `.tsg` (сохранения), `.gamesettings`, `mvos.cfg`.', '',
-          '| формат | файлов | роль | функция (раскодированное имя) | адрес | бинарник | файл в выгрузке | Prophecy | примечание |',
-          '|---|---|---|---|---|---|---|---|---|']
+          '**Шифр.** ' + ', '.join(f'`{e}`' for e in CIPHER if CIPHER[e] == _TXT) + ' — ' + _TXT
+          + ' (у 4473 из 4475 таких файлов в data/; открытые — `data/hero.cfg`, `data/mitem.cfg`, а также `mvos.cfg`). '
+          '`.sdb` — ' + CIPHER['.sdb'] + '. Колонка «шифр»: T — текстовый шифр RSA4096, X — XOR 0x2a, — нет.', '',
+          '| формат | файлов | шифр | роль | функция (раскодированное имя) | адрес | бинарник | файл в выгрузке | Prophecy | примечание |',
+          '|---|---|---|---|---|---|---|---|---|---|']
     for e in order:
         for r in by[e]:
-            md.append(f'| `{e}` | {cnt.get(e, 0)} | {r[1]} | `{r[2]}` | {r[3]} | {r[4]} | '
+            ci = {_TXT: 'T'}.get(CIPHER.get(e), 'X' if e in CIPHER else '—')
+            md.append(f'| `{e}` | {cnt.get(e, 0)} | {ci} | {r[1]} | `{r[2]}` | {r[3]} | {r[4]} | '
                       f'{"`" + r[5] + "`" if r[5] != "—" else "—"} | {r[6]} | {r[7]} |')
     # подсистемы -> классы
     sys.path.insert(0, HERE)

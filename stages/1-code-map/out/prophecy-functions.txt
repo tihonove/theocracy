@@ -7,7 +7,7 @@
 #            по прямым вызовам (и через PLT в libmvos), указателям на функции и записи vptr
 #            (создаваемый класс -> все его виртуальные методы); это ВЕРХНЯЯ оценка с допущениями.
 #   Не заходим в: классы cMission_S\d, cMissionHandler_S\d, cMissionTimer_S\d, cScenario_\d, cBaseScenarioVO$, cVOScenarioLegend$; подсистемы engine.net, game.demo, game.net; имена ~ [Tt]utorial, RollingDemo, Multi(?:Game|play), NetGame.
-# Итого: функций 3421 (gmon 174, static 3247); по бинарникам: libmvos.so.0.9 565, libmvos_vvc_x.so.0.9 57, theocracy.real 2799; классов 470.
+# Итого: функций 3423 (gmon 174, static 3249); по бинарникам: libmvos.so.0.9 565, libmvos_vvc_x.so.0.9 57, theocracy.real 2801; классов 470.
 #
 # == Классы: класс | бинарник | подсистема | функций gmon | функций static | создаётся (vptr)
 C	DOUBLE	libmvos.so.0.9	engine.math	0	2	
@@ -281,7 +281,7 @@ C	cPunt	theocracy.real	game.units	0	5	vptr
 C	cPyramidBuilding	theocracy.real	game.buildings	0	4	
 C	cRadarVO	theocracy.real	game.province	0	4	vptr
 C	cRealRadarVO	theocracy.real	game.realm	1	13	vptr
-C	cRealm	theocracy.real	game.realm	0	4	vptr
+C	cRealm	theocracy.real	game.realm	0	11	vptr
 C	cRealmMenu	theocracy.real	game.realm	0	9	vptr
 C	cRealmShell	theocracy.real	game.flow	0	6	vptr
 C	cRealmUnit	theocracy.real	game.realm	1	15	vptr
@@ -457,7 +457,7 @@ C	cVOTextBitmap	theocracy.real	game.text	0	2	vptr
 C	cVOTextField	theocracy.real	game.text	0	4	vptr
 C	cVOTextedButton	theocracy.real	game.text	0	2	vptr
 C	cVOTextedButtonHelp	theocracy.real	game.text	0	3	vptr
-C	cVOTime	theocracy.real	game.realm	1	5	vptr
+C	cVOTime	theocracy.real	game.realm	1	6	vptr
 C	cVOTopicFrame	theocracy.real	game.text	0	6	vptr
 C	cVOTribeButton	theocracy.real	game.units	0	3	vptr
 C	cVOValueBox	theocracy.real	game.ui	0	4	vptr
@@ -466,8 +466,8 @@ C	cWallDestruct	theocracy.real	game.missions	0	5	vptr
 C	cWarningMsg	theocracy.real	game.diplomacy	0	4	vptr
 C	cYesButton	theocracy.real	game.ui	0	2	vptr
 C	exception	theocracy.real	runtime	0	2	vptr
-C	iMissionHandler	theocracy.real	game.missions	0	8	vptr
-C	iScenario	theocracy.real	game.missions	0	13	vptr
+C	iMissionHandler	theocracy.real	game.missions	0	9	vptr
+C	iScenario	theocracy.real	game.missions	0	6	vptr
 C	tHNode<cVObject>	theocracy.real	engine.containers	0	2	vptr
 C	tMemBlock<cBattleItem>	theocracy.real	game.containers	0	8	vptr
 C	tMemBlock<cColor>	theocracy.real	engine.containers	0	1	vptr
@@ -2071,7 +2071,7 @@ F	static	theocracy.real	0812db60	0	cBigMap	FUN_0812db60	theocracy.real/cBigMap.c
 F	static	theocracy.real	0812dbe0	0	cBigMap	FUN_0812dbe0	theocracy.real/cBigMap.c
 F	static	theocracy.real	0812dc50	0	cBigMap	FUN_0812dc50	theocracy.real/cBigMap.c
 F	static	theocracy.real	0812dca0	0	cBigMap	FUN_0812dca0	theocracy.real/cBigMap.c
-F	static	theocracy.real	0812dd10	0	iScenario	FUN_0812dd10	theocracy.real/iScenario.c
+F	static	theocracy.real	0812dd10	0	cRealm	FUN_0812dd10	theocracy.real/cRealm.c
 F	static	theocracy.real	0812dd40	0	cBigMap	FUN_0812dd40	theocracy.real/cBigMap.c
 F	static	theocracy.real	0812dd60	0		FUN_0812dd60	theocracy.real/_other/08120000-0812ffff.c
 F	static	theocracy.real	0812dda0	0		FUN_0812dda0	theocracy.real/_other/08120000-0812ffff.c
@@ -2667,7 +2667,7 @@ F	static	theocracy.real	081aa540	0	cBigMap	FUN_081aa540	theocracy.real/cBigMap.c
 F	static	theocracy.real	081ab710	0	cBigMap	FUN_081ab710	theocracy.real/cBigMap.c
 F	static	theocracy.real	081ac4b0	0	cBigMap	FUN_081ac4b0	theocracy.real/cBigMap.c
 F	static	theocracy.real	081ae3e0	0	cBigMap	FUN_081ae3e0	theocracy.real/cBigMap.c
-F	static	theocracy.real	081ae4d0	0	iScenario	FUN_081ae4d0	theocracy.real/iScenario.c
+F	static	theocracy.real	081ae4d0	0	cVOTime	FUN_081ae4d0	theocracy.real/cVOTime.c
 F	static	theocracy.real	081af410	0	cVOTime	FUN_081af410	theocracy.real/cVOTime.c
 F	static	theocracy.real	081af530	0	cVOTime	cVOTime::vslot1()	theocracy.real/cVOTime.c
 F	static	theocracy.real	081af5a0	0	cVOTime	cVOTime::Notify(sVOMessage const &)	theocracy.real/cVOTime.c
@@ -3053,8 +3053,8 @@ F	gmon	theocracy.real	081f56c0	1		FUN_081f56c0	theocracy.real/_other/081f0000-08
 F	static	theocracy.real	081f5760	0		FUN_081f5760	theocracy.real/_other/081f0000-081fffff.c
 F	static	theocracy.real	081f57b0	0		FUN_081f57b0	theocracy.real/_other/081f0000-081fffff.c
 F	static	theocracy.real	081f57d0	0		FUN_081f57d0	theocracy.real/_other/081f0000-081fffff.c
-F	static	theocracy.real	081f5800	0	iScenario	FUN_081f5800	theocracy.real/iScenario.c
-F	static	theocracy.real	081f5810	0	iScenario	FUN_081f5810	theocracy.real/iScenario.c
+F	static	theocracy.real	081f5800	0	cRealm	FUN_081f5800	theocracy.real/cRealm.c
+F	static	theocracy.real	081f5810	0	cRealm	FUN_081f5810	theocracy.real/cRealm.c
 F	gmon	theocracy.real	081f5830	1		FUN_081f5830	theocracy.real/_other/081f0000-081fffff.c
 F	static	theocracy.real	081f5860	0		FUN_081f5860	theocracy.real/_other/081f0000-081fffff.c
 F	static	theocracy.real	081f5890	0		FUN_081f5890	theocracy.real/_other/081f0000-081fffff.c
@@ -3092,10 +3092,11 @@ F	static	theocracy.real	081fa820	0		FUN_081fa820	theocracy.real/_other/081f0000-
 F	static	theocracy.real	081fa910	0	cUCMDEnter	FUN_081fa910	theocracy.real/cUCMDEnter.c
 F	static	theocracy.real	081fab70	0	cUCMDEnter	FUN_081fab70	theocracy.real/cUCMDEnter.c
 F	static	theocracy.real	081faba0	0	cApplication	FUN_081faba0	theocracy.real/cApplication.c
-F	static	theocracy.real	081fb920	0	iScenario	FUN_081fb920	theocracy.real/iScenario.c
-F	static	theocracy.real	081fba80	0	iScenario	FUN_081fba80	theocracy.real/iScenario.c
-F	static	theocracy.real	081fc270	0	iScenario	FUN_081fc270	theocracy.real/iScenario.c
+F	static	theocracy.real	081fb920	0	cRealm	FUN_081fb920	theocracy.real/cRealm.c
+F	static	theocracy.real	081fba80	0	cRealm	FUN_081fba80	theocracy.real/cRealm.c
+F	static	theocracy.real	081fc270	0	cRealm	FUN_081fc270	theocracy.real/cRealm.c
 F	static	theocracy.real	081fc350	0	cMapBitmap	FUN_081fc350	theocracy.real/cMapBitmap.c
+F	static	theocracy.real	081fc4b0	0	cRealm	FUN_081fc4b0	theocracy.real/cRealm.c
 F	static	theocracy.real	081fcb00	0	cProvince	FUN_081fcb00	theocracy.real/cProvince.c
 F	static	theocracy.real	081fcb20	0	cProvince	FUN_081fcb20	theocracy.real/cProvince.c
 F	gmon	theocracy.real	081fcb40	1		FUN_081fcb40	theocracy.real/_other/081f0000-081fffff.c
@@ -3346,6 +3347,7 @@ F	static	theocracy.real	0820fcd0	0	iMissionHandler	iMissionHandler::vslot7()	the
 F	static	theocracy.real	0820fd60	0	iMissionHandler	iMissionHandler::vslot8()	theocracy.real/iMissionHandler.c
 F	static	theocracy.real	0820fdf0	0	iMissionHandler	FUN_0820fdf0	theocracy.real/iMissionHandler.c
 F	static	theocracy.real	0820ff10	0	iMissionHandler	FUN_0820ff10	theocracy.real/iMissionHandler.c
+F	static	theocracy.real	0820ff40	0	iMissionHandler	FUN_0820ff40	theocracy.real/iMissionHandler.c
 F	static	theocracy.real	0820fff0	0	cMission	cMission::vslot17()	theocracy.real/cMission.c
 F	static	theocracy.real	08210010	0	cMission	cMission::vslot16()	theocracy.real/cMission.c
 F	static	theocracy.real	08210020	0	cMission	cMission::vslot15()	theocracy.real/cMission.c

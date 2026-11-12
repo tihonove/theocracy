@@ -27,6 +27,17 @@ BUILTIN_TYPES = {'bool', 'char', 'signed char', 'unsigned char', 'short', 'unsig
                  'unsigned int', 'long', 'unsigned long', 'long long', 'unsigned long long', 'float',
                  'double', 'long double', 'void', 'wchar_t'}
 CHUNK = 0x10000
+# Точечные поправки привязки функция -> класс (эвристика «вызовы» отнесла их к вызывающему классу).
+CLASS_OVERRIDE = {
+    ('theocracy.real', 0x081ae4d0): ('cVOTime', 'конструктор ползунка времени (пределы 1..100, пишет поля cVOTime); '
+                                                'вызывается из загрузки Realm'),
+    ('theocracy.real', 0x081fba80): ('cRealm', 'загрузка объекта Realm (поля +0x1408, +0x1468, +0x1f394; '
+                                               'вызов из iScenario::vslot3)'),
+    ('theocracy.real', 0x081fb920): ('cRealm', 'сохранение объекта Realm (пишет те же поля в поток; '
+                                               'вызов из iScenario::vslot2)'),
+    ('theocracy.real', 0x081fc270): ('cRealm', 'после загрузки Realm: связывает перекрёстки, дороги, провинции (+0x1490, +0x147c, +0x1468)'),
+    ('theocracy.real', 0x081fc4b0): ('cRealm', 'конструктор объекта Realm: пишет vptr cRealm (08396ad8) в +0x1f3b0, создаёт cRealmShell, коллекции'),
+}
 
 
 def split_top(s, sep='::'):
@@ -376,6 +387,15 @@ def main():
                 if prev is not None and prev == nxt:
                     f['cls'] = prev
                     f['csrc'] = 'соседи'
+    # вручную: точечные поправки, где эвристика «вызовы» ошибается (до неё, чтобы не тянуть за собой
+    # вызываемые функции в чужой класс). Причины — в комментариях.
+    for (bn, a), (c, why) in CLASS_OVERRIDE.items():
+        if bn in byname and a in byname[bn].funcs:
+            f = byname[bn].funcs[a]
+            if f['csrc'] in (None, 'соседи', 'вызовы'):
+                f['cls'] = c
+                f['csrc'] = 'вручную'
+                f['note'] = (f['note'] + '; ' if f['note'] else '') + 'класс задан вручную: ' + why
     # вызовы: все вызывающие — методы одного класса
     for b in bins:
         changed = True

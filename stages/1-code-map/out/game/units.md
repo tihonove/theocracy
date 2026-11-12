@@ -14,9 +14,9 @@ XOR с `"theocracy sux"[i%13]` и `"mutant technology"[i%17]` после 7 ба�
 
 ## 1. Иерархия классов
 - `cMan` (база `tHNode<cMan>`, 397 методов) — всё общее: ходьба, бой, еда, опыт, анимации (`data/mananim/<имя>_{stand,walk,die,hit…}.spn/.idx`, загрузчик `FUN_0814ba70`) 📖.
-- `cWorker : cMan` — 13 наследников: рабочие (`cMan_Woodc`, `cMan_Miner`, `cMan_Farmer`, `cMan_Kezmuves`, `cMan_Builder`), `cMan_Slave`, `cMan_LamaDriver`, `cMan_MoJaguar` и пять жрецов `cMan_JudasPriest…5` 📖 (жрецы — «рабочие» пирамид: живут и копят ману в здании, см. `magic.md`) ❓.
+- `cWorker : cMan` (`game.units`) — 13 наследников, в том числе **база всех жрецов** `cMan_JudasPriest*`: рабочие (`cMan_Woodc`, `cMan_Miner`, `cMan_Farmer`, `cMan_Kezmuves`, `cMan_Builder`), `cMan_Slave`, `cMan_LamaDriver`, `cMan_MoJaguar` и пять жрецов `cMan_JudasPriest…5` 📖 (жрецы — «рабочие» пирамид: живут и копят ману в здании, см. `magic.md`) ❓.
 - `cFormationLeader : cMan` — командир строя: `cMan_Comm1`, `cMan_Cortes`, `cMan_MainKnight`, `cMan_MainMusketeer` и `cHero` 📖; строи — `data/descr/forms/tribe%d.dsc` (см. `combat.md`, B2).
-- `cHero : cFormationLeader` — `cMan_Swordsman_Hero`, `cMan_Spearman_Hero`, `cMan_Archer_Hero` 📖. 19 именных героев (`manname_hero1…19`: Shibiri, Kathapi, …) — это три класса + модификаторы `HERO<N>_MOD_ATT/DEF/HP/ST` и особые свойства в selap `[Man]` 📖; расстановка — `data/hero.cfg` (11 строк: каста 33/34/35, номер героя, …), читается только при сборке мира (`FUN_081fb5b0`), в Prophecy герои уже в `init.dat` 📖.
+- `cHero : cFormationLeader` — `cMan_Swordsman_Hero`, `cMan_Spearman_Hero`, `cMan_Archer_Hero` 📖. 19 именных героев (`manname_hero1…19`: Shibiri, Kathapi, …) — это три класса + модификаторы `HERO<N>_MOD_ATT/DEF/HP/ST` и особые свойства в selap `[Man]` 📖; расстановка — `data/hero.cfg` (11 строк: каста 33/34/35, номер героя, …), читается только при сборке мира (`FUN_081fb5b0`), в Prophecy герои уже в `init.dat` 📖 (✅ strace эталона: `hero.cfg` в Prophecy не открывается, `0-oracle/out/prophecy-files.txt`).
 - Не-`cMan` «существа»: `cDragon` (дракон, база `cUFO` — летающий объект), `cBird : cCreature` (птицы-декорации ❓), `cPunt : cUFO` (консольная команда `punt` ❓) 📖.
 - Полный список классов с `game.units` — `classes.tsv`; панели (`cVOManPanel`, `cVOSelectedMan`, `cVOEducation`…) — интерфейс, здесь не разбираются (`game.ui`).
 

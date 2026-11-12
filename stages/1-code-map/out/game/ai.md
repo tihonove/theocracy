@@ -29,8 +29,8 @@
 | `cAIPricesPanel` | **Не ИИ, а UI.** Наследует `cVOBitmap`, создаётся в `cBigMap` (`FUN_081ad8e0`). Рисует 6 цен провинции (`+0x40f4c`) и записывает их (`Notify`); родственник `cPricesPanel` | 📖 |
 
 ## Realm: ИИ державы (`cEmpireAI`)
-- 📖 **Кто играет.** При загрузке `cTribe::SetupEmpireAI` (`FUN_0815aed0`) заводит ИИ для всех 8 племён, кроме игрока
-  (`FUN_081fb5b0`). Если флаг `DAT_084c9610+0x4c` поднят, ИИ не заводится (❓ сетевая игра).
+- 📖 **Кто играет.** При сборке мира `cTribe::SetupEmpireAI` (`FUN_0815aed0`) заводит ИИ для всех 8 племён, кроме игрока
+  (`FUN_081fb5b0`); в Prophecy ИИ приходит готовым из `init.dat` (записи `cAIProvince` пишутся в сохранение). Если флаг `DAT_084c9610+0x4c` поднят, ИИ не заводится (❓ сетевая игра).
 - 📖 Номера племён: `data/locale/english.sdb`, ключи `TribeName_0..7`: Atlan, Axocopan, Yaxuna, Huatepec, Iztahuacan,
   Teotitlan, Spanish, Neutral. 6 — испанцы, 7 — нейтралы; в коде у них особые ветки.
 - ❓ Игрок, видимо, играет за Atlan (0): в `tribe0.dsc` нет ни столицы, ни армии. ✅ Держава Axocopan в партии есть

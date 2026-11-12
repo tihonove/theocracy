@@ -692,7 +692,7 @@ cRDFrameCounter	theocracy.real	rtti	cTextBox	0	8	1	game.demo	имя	theocracy.re
 cRDTextWindow	theocracy.real	rtti	cTextBox	0	5	1	game.demo	имя	theocracy.real/cRDTextWindow.c
 cRadarVO	theocracy.real	rtti	cVObject	0	15	1	game.province	имя	theocracy.real/cRadarVO.c
 cRealRadarVO	theocracy.real	rtti	cVObject	0	15	1	game.realm	имя	theocracy.real/cRealRadarVO.c
-cRealm	theocracy.real	rtti		0	4	1	game.realm	имя	theocracy.real/cRealm.c
+cRealm	theocracy.real	rtti		0	11	1	game.realm	имя	theocracy.real/cRealm.c
 cRealmMenu	theocracy.real	rtti	cVOBitmap, cMsgReceiver@+120	0	13	2	game.realm	имя	theocracy.real/cRealmMenu.c
 cRealmShell	theocracy.real	rtti	cShell	0	6	1	game.flow	имя	theocracy.real/cRealmShell.c
 cRealmUnit	theocracy.real	rtti	cSaveObj	0	24	1	game.realm	имя	theocracy.real/cRealmUnit.c
@@ -960,7 +960,7 @@ cVOTextField	theocracy.real	rtti	cVObject	0	5	1	game.text	имя	theocracy.real/
 cVOTextWrapper	theocracy.real	rtti	cVObject	0	6	1	game.text	имя	theocracy.real/cVOTextWrapper.c
 cVOTextedButton	theocracy.real	rtti	cVOButton	1	4	1	game.text	имя	theocracy.real/cVOTextedButton.c
 cVOTextedButtonHelp	theocracy.real	rtti	cVOButton	0	4	1	game.text	имя	theocracy.real/cVOTextedButtonHelp.c
-cVOTime	theocracy.real	rtti	cVObject, cMsgReceiver@+112	0	7	2	game.realm	имя	theocracy.real/cVOTime.c
+cVOTime	theocracy.real	rtti	cVObject, cMsgReceiver@+112	0	8	2	game.realm	имя	theocracy.real/cVOTime.c
 cVOTopicFrame	theocracy.real	rtti	cVObject	0	7	1	game.text	имя	theocracy.real/cVOTopicFrame.c
 cVOTribeButton	theocracy.real	rtti	cVOBitmap	0	4	1	game.units	имя	theocracy.real/cVOTribeButton.c
 cVOValueBox	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOValueBox.c
@@ -974,7 +974,7 @@ cYesButton	theocracy.real	rtti	cTextButton	0	3	1	game.ui	имя	theocracy.real/c
 caSprMan	theocracy.real	rtti	cSprite	0	7	1	game.units	имя	theocracy.real/caSprMan.c
 exception	theocracy.real	vtable		0	4	1	runtime	имя	theocracy.real/exception.c
 iMissionHandler	theocracy.real	rtti		9	10	1	game.missions	имя	theocracy.real/iMissionHandler.c
-iScenario	theocracy.real	rtti		9	21	1	game.missions	имя	theocracy.real/iScenario.c
+iScenario	theocracy.real	rtti		9	13	1	game.missions	имя	theocracy.real/iScenario.c
 tHNode<cMan>	theocracy.real	rtti	cHNode	1	3	1	game.containers	имя	theocracy.real/tHNode_cMan.c
 tHNode<cVObject>	theocracy.real	rtti	cHNode	1	3	1	engine.containers	имя	theocracy.real/tHNode_cVObject.c
 tList<cDirent>	theocracy.real	имена		0	1	0	engine.containers	имя	theocracy.real/tList_cDirent.c
