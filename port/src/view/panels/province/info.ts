@@ -9,11 +9,23 @@
 //   список построек FUN_0808c640 (0x29, 100) → область cVOScrollArea (+0x13, +4; высота 0x87): готовые постройки
 //     (+0xb8 = 0, +0xb9 = 0, есть значок +0x68) по местам FUN_0807f6c0 (INFO_BLD_SLOT); элемент cVOScrollItem 0x26 в
 //     высоту, 3 в ряд с шагом ширина(hatter.raw)/3 (FUN_0808c020); значок INFO_BLD_ICONS[тип] (AMask) по центру квадрата
-//     0x26: (((0x26 − w) >> 1) + 10, (0x26 − h) >> 1) (cVOScrollItem::vslot1 0x808b850); число — ❓ (место — по кадру).
-// Не сделано (❓, out/assumptions.md): список людей (0x1a1, 100; значки data/teamh/people.spn), здоровье (FUN_08086cc0),
-//   cVOJobWindow, cVOStatisticPanel, cVOEducation, cVOFoodWindow3, cVOStorePanel, cVOBirthPanel, кнопка губернатора.
+//     0x26: (((0x26 − w) >> 1) + 10, (0x26 − h) >> 1) (cVOScrollItem::vslot1 0x808b850); место элемента в области —
+//     ((столбец · ширина(hatter)) / 3, ряд · 0x26) (FUN_0808c020); число — cVONumberWindow (0x26, 0xc; 5 цифр по 7 пикс.,
+//     справа налево: цифра i в (4 − i)·7) — vslot1 0x8080000;
+//   список людей FUN_0808c640 (0x1a1, 100): живые люди владельца (HP > 0, действие ≠ 2, 10) по местам FUN_0807f4a0
+//     (INFO_MAN_SLOT); кадр data/teamh/people.spn = vtable+0xac человека (MAN_CLASSES.infoFrame), у верховного жреца —
+//     data/teamh/highpriests.spn (INFO_HIGHPRIEST_FRAME); кадр в (0x1d + fx, ((h + 0x26) >> 1) + fy) (vslot1, путь .spn);
+//   полоса прокрутки (FUN_0808c640): cVOSlider (+2, +2; ширина scroll2 + 5, высота 0x8c) — cGD::Box плиткой scroll.raw с
+//     кольцом FrameAlpha 1 (0x40), внутри обратное кольцо (cVOSlider::vslot1 0x82cef60); бегунок cVODragBox (2, 2;
+//     квадрат ширина − 4) — Box плиткой scroll2.raw с кольцом 2 (Paint, +0x84 = 2); список вверху — бегунок вверху.
+// Не сделано (❓, out/assumptions.md): здоровье (FUN_08086cc0), cVOJobWindow, cVOStatisticPanel, cVOEducation,
+//   cVOFoodWindow3, cVOStorePanel, cVOBirthPanel, кнопка губернатора.
 
-import { buildingsByType } from '../../../core/index.ts';
+import { buildingsByType, menOf, type Man } from '../../../core/index.ts';
+import { frameAlpha } from '../realm/trade.ts';
+import type { Rect } from '../../frame.ts';
+import { putText } from '../../text.ts';
+import { INFO_HIGHPRIEST_FRAME, INFO_MAN_SLOT, MAN_CLASSES } from './tables.gen.ts';
 import { blit, type Frame } from '../../frame.ts';
 import { BOTTOM_AT, BOTTOM_BAR } from '../../province/panel.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
@@ -26,11 +38,16 @@ export const INFO_HOTKEY = 0x14; // число: eKeyCode i (FUN_081e2330 case 0x
 const HEADER = { x: 0x62, y: 8 }; // число: cVOHeader (0x62, 8, 200, 0x2d) в FUN_0807b7e0
 const BLD_LIST = { x: 0x29 + 0x13, y: 100 + 4 }; // число: FUN_0808c640(…, 0x29, 100) и его область (+0x13, +4)
 const MEN_LIST = { x: 0x1a1 + 0x13, y: 100 + 4 }; // число: FUN_0808c640(…, 0x1a1, 100) — список людей
-const SCROLL_DX = 0xf; // число: дорожка прокрутки левее области на 0xf (0x29 + 4) — по кадру info ❓
-export const INFO_SCROLL = 'data/provinfo/scroll2.raw';
+export const INFO_SCROLL = 'data/provinfo/scroll2.raw', INFO_TRACK = 'data/provinfo/scroll.raw';
+export const INFO_PEOPLE = 'data/teamh/people.spn', INFO_HIGHPRIESTS = 'data/teamh/highpriests.spn';
+const LISTS = [{ x: 0x29, y: 100 }, { x: 0x1a1, y: 100 }]; // число: FUN_0808c640(…, 0x29, 100) / (…, 0x1a1, 100)
+const AREA = { dx: 0x13, dy: 4 }, SLIDER = { dx: 2, dy: 2, extraW: 5, h: 0x8c }, KNOB = 2, BEVEL = 0x40; // число: FUN_0808c640 — область (0x13, 4), cVOSlider (2, 2, scroll2 + 5, 0x8c), cVODragBox (2, 2), цвет 0x40
+const AREA_PAD = 10; // число: FUN_0808c020 — высота области = ряды · 0x26 + 10
+const MAN_ICON = { dx: 0x1d }; // число: cVOScrollItem::vslot1 — кадр .spn в (x + 0x1d, …)
+const NUM = { dx: 0x26, dy: 0xc, cw: 7, digits: 5 }; // число: cVONumberWindow(0x26, 0xc, 7, 0xc, 5)
+const GHOST = 10, DYING = 2, NO_MAN_SLOT = 0x2a; // число: Man.doing 10/2 не считаются; FUN_0807f4a0 default 0x2a
 const LIST_H = 0x87; // число: FUN_0808c640 — высота области (+0xa4 = 0x87)
 const ITEM_H = 0x26, ICON_DX = 10, COLS = 3; // число: cVOScrollItem — высота 0x26; значок + 10; FUN_0808c020 — 3 в ряд
-const COUNT_DX = 0x42, COUNT_DY = 0xc; // число: место числа в элементе — подобрано по кадрам info эталона ❓ (дочерний cTextBox элемента не разобран)
 const NO_SLOT = 0x3a; // число: FUN_0807f6c0 — default 0x3a (не показывать)
 
 export const INFO_BUTTONS = [
@@ -67,28 +84,95 @@ export const INFO_PANEL: Panel = {
     }
     // фон области списка — hatter.raw (cVOScrollArea::vslot1 0x808c3a0: PutBitmapAMask_I в (x, y + k·высота − 5), пока
     // k·высота < 2·высота + высота области), отсечение областью 0x87 (FUN_0808c640)
+    // высота области — ряды · 0x26 + 10 (FUN_0808c020): по ней — сколько плиток; отсечение — окном 0x87
     const bg = c.res.image(INFO_ITEM_BG);
-    for (const l of [BLD_LIST, MEN_LIST]) for (let k = 0; k * bg.height < 2 * bg.height + LIST_H; k++) // число: условие цикла vslot1
-      out.push({ kind: 'image', x: l.x, y: l.y + k * bg.height - 5, img: INFO_ITEM_BG, mode: 'key', clip: { x: l.x, y: l.y, w: bg.width, h: LIST_H } }); // число: − 5 (vslot1: local_30 − 5)
-    // полоса прокрутки списка (FUN_0808c640: cVODragBox по дорожке DAT_085a1c80 = scroll2.raw) — место подобрано по кадру ❓
-    for (const l of [BLD_LIST, MEN_LIST]) out.push({ kind: 'image', x: l.x - SCROLL_DX, y: l.y, img: INFO_SCROLL, mode: 'key' });
-    const colW = Math.trunc(bg.width / COLS);
+    const lists = [{ l: BLD_LIST, n: infoBuildings(c).length }, { l: MEN_LIST, n: infoMen(c).length }];
+    for (const { l, n } of lists) {
+      const h = areaHeight(n);
+      for (let k = 0; k * bg.height < 2 * bg.height + h; k++) // число: условие цикла vslot1
+        out.push({ kind: 'image', x: l.x, y: l.y + k * bg.height - 5, img: INFO_ITEM_BG, mode: 'key', clip: { x: l.x, y: l.y, w: bg.width, h: LIST_H } }); // число: − 5 (vslot1: local_30 − 5)
+    }
+    const colX = (i: number) => Math.trunc(((i % COLS) * bg.width) / COLS); // число: FUN_0808c020 — (столбец · ширина) / 3
+    const counts = [infoBuildings(c).length, infoMen(c).length];
+    LISTS.forEach((l, i) => out.push({ kind: 'custom', files: () => [INFO_TRACK, INFO_SCROLL], paint: (f, x, a) => paintScroll(f, x, a.x + l.x, a.y + l.y, counts[i]!) }));
     infoBuildings(c).forEach((it, i) => {
-      const ix = BLD_LIST.x + (i % COLS) * colW, iy = BLD_LIST.y + Math.trunc(i / COLS) * ITEM_H;
+      const ix = BLD_LIST.x + colX(i), iy = BLD_LIST.y + Math.trunc(i / COLS) * ITEM_H;
       const icon = INFO_BLD_ICONS[it.type]!;
       out.push({ kind: 'custom', files: () => [icon], paint: (f, x) => {
         const im = x.res.image(icon);
         blitKey(f, x, icon, ix + ((ITEM_H - im.width) >> 1) + ICON_DX, iy + ((ITEM_H - im.height) >> 1));
       } });
-      out.push({ kind: 'text', x: ix + COUNT_DX, y: iy + COUNT_DY, font: INFO_FONT, text: () => String(it.count) });
+      out.push(numberWindow(ix, iy, it.count));
+    });
+    infoMen(c).forEach((it, i) => {
+      const ix = MEN_LIST.x + colX(i), iy = MEN_LIST.y + Math.trunc(i / COLS) * ITEM_H;
+      out.push({ kind: 'custom', files: () => [it.sprite], paint: (f, x) => {
+        const s = x.res.sprite(it.sprite), fr = s.sprite.frames[it.frame];
+        if (fr) blit(f, fr, ix + MAN_ICON.dx + fr.x, iy + ((fr.height + ITEM_H) >> 1) + fr.y, s.pal[0], 'key');
+      } });
+      out.push(numberWindow(ix, iy, it.count));
     });
     return out;
   },
 };
 
+/** cVONumberWindow::vslot1 0x8080000: цифры справа налево, цифра i в x + (5 − 1 − i)·7, y. */
+function numberWindow(ix: number, iy: number, n: number): Element {
+  return { kind: 'custom', files: () => [INFO_FONT], paint: (f, c) => {
+    const font = c.res.font(INFO_FONT);
+    let v = Math.max(0, n), i = 0;
+    do { putText(f, font, String(v % 10), ix + NUM.dx + (NUM.digits - 1 - i) * NUM.cw, iy + NUM.dy); v = Math.trunc(v / 10); i++; } // число: основание 10
+    while (v !== 0 && i < NUM.digits);
+  } };
+}
+
+/** Высота области списка (FUN_0808c020): ряды · 0x26 + 10. */
+const areaHeight = (items: number): number => Math.ceil(items / COLS) * ITEM_H + AREA_PAD;
+
+/** Плитка картинкой с угла прямоугольника (cGD::Box 0x86740 → Tile), отсечение прямоугольником. */
+function tile(f: Frame, c: PanelCtx, img: string, r: Rect): void {
+  const i = c.res.image(img);
+  for (let y = r.y; y < r.y + r.h; y += i.height) for (let x = r.x; x < r.x + r.w; x += i.width) blit(f, i, x, y, i.pal, 'copy', r);
+}
+const SCREEN: Rect = { x: 0, y: 0, w: 800, h: 600 }; // число: экран (отсечение FrameAlpha)
+/** Полоса прокрутки списка (cVOSlider::vslot1 0x82cef60 + cVODragBox::Paint): дорожка и бегунок вверху. */
+function paintScroll(f: Frame, c: PanelCtx, x: number, y: number, items: number): void {
+  const w = c.res.image(INFO_SCROLL).width + SLIDER.extraW;
+  const r: Rect = { x: x + SLIDER.dx, y: y + SLIDER.dy, w, h: SLIDER.h };
+  tile(f, c, INFO_TRACK, r); frameAlpha(f, r, 1, BEVEL, false, SCREEN);
+  frameAlpha(f, { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, 1, BEVEL, true, SCREEN); // число: внутреннее кольцо (x + 1, w − 2)
+  // высота бегунка (FUN_082cf1b0, вертикальный): границы·видимое / (диапазон + 1), не меньше ширины и не больше границ;
+  // диапазон — высота области − 1, высота области = ряды·0x26 + 10 (FUN_0808c020)
+  const kw = w - 2 * KNOB, bounds = SLIDER.h - 2 * KNOB, area = areaHeight(items); // число: 2 — кольца с обеих сторон
+  const kh = Math.min(bounds, Math.max(kw, Math.trunc((bounds * LIST_H) / area)));
+  const k: Rect = { x: r.x + KNOB, y: r.y + KNOB, w: kw, h: kh };
+  tile(f, c, INFO_SCROLL, k); frameAlpha(f, k, KNOB, BEVEL, false, SCREEN);
+}
+
+/** Люди списка: место FUN_0807f4a0 → [кадр, число] (живые люди владельца провинции). */
+export function infoMen(c: PanelCtx): { slot: number; sprite: string; frame: number; count: number }[] {
+  const p = c.state.save.game.realm.provinces.items[c.province];
+  if (!p) return [];
+  const list = p.men[p.owner];
+  const out: { slot: number; sprite: string; frame: number; count: number }[] = [];
+  for (const m of list ? menOf(list) : [] as Man[]) {
+    if (!((m.cur[0] ?? 0) > 0 && m.doing !== DYING && m.doing !== GHOST)) continue;
+    const s = INFO_MAN_SLOT[m.caste] ?? NO_MAN_SLOT, high = !!m.isHighPriest;
+    const slot = typeof s === 'number' ? s : s[high ? 1 : 0]!;
+    if (slot >= NO_MAN_SLOT) continue;
+    const have = out.find(x => x.slot === slot);
+    if (have) { have.count++; continue; }
+    const fr = MAN_CLASSES[m.caste]?.infoFrame;
+    const highFrame = INFO_HIGHPRIEST_FRAME[m.caste];
+    out.push(high && highFrame !== undefined ? { slot, sprite: INFO_HIGHPRIESTS, frame: highFrame, count: 1 }
+      : { slot, sprite: INFO_PEOPLE, frame: typeof fr === 'number' ? fr : (fr?.[0] ?? 0), count: 1 });
+  }
+  return out.sort((a, b) => a.slot - b.slot);
+}
+
 function blitKey(f: Frame, c: PanelCtx, img: string, x: number, y: number): void { const i = c.res.image(img); blit(f, i, x, y, i.pal, 'key'); }
 
 /** Файлы экрана (для предзагрузки): фон, кнопки, все значки построек. */
 export function infoFiles(): string[] {
-  return [INFO_BG, BOTTOM_BAR, INFO_SCROLL, INFO_FONT, INFO_ITEM_BG, ...INFO_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...INFO_BLD_ICONS.filter((x): x is string => !!x)];
+  return [INFO_BG, BOTTOM_BAR, INFO_SCROLL, INFO_TRACK, INFO_PEOPLE, INFO_HIGHPRIESTS, INFO_FONT, INFO_ITEM_BG, ...INFO_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...INFO_BLD_ICONS.filter((x): x is string => !!x)];
 }

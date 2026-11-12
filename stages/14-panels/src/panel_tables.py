@@ -170,7 +170,7 @@ CASTES = [
 #   +0x98 vslot36 — ведёт строй (панель строя FUN_080de8d0);
 #   +0xb8 vslot44 — имя (строка english.sdb); +0xc8 vslot48 — портрет (cVOManPicOb::Paint);
 #   +0xe0 vslot54 — в кого понизить, +0xe4 vslot55 — в кого повысить (0x2a — нельзя: кнопка недоступна, FUN_080c7e90).
-MAN_SLOTS = {'soldier': 0x10, 'leads': 0x98, 'name': 0xb8, 'icon': 0xc8, 'demote': 0xe0, 'promote': 0xe4}
+MAN_SLOTS = {'soldier': 0x10, 'leads': 0x98, 'name': 0xb8, 'icon': 0xc8, 'demote': 0xe0, 'promote': 0xe4, 'infoFrame': 0xac}
 
 
 def vfunc(cls, slot):
@@ -289,6 +289,24 @@ def vconst(cls, slot):
     return int(r[-1], 0) if len(r) == 1 and re.fullmatch(r'0x[0-9a-f]+|\d+', r[-1].strip()) else None
 
 
+def info_man_slots():
+    """FUN_0807f4a0: место человека в списке Province Info по касте; у жрецов [обычный, верховный] (vtable+0x8c);
+    0x2a — не показывать."""
+    text = (READABLE / '_other/08070000-0807ffff.c').read_text(errors='replace')
+    f = func(text, 0x0807f4a0)
+    out = [0x2a] * 42
+    blocks = re.split(r'\n\s*(?=case |default:)', f)
+    for b in blocks:
+        m = re.match(r'case (0x[0-9a-f]+|\d+):', b.strip())
+        if not m:
+            continue
+        vals = [int(v, 0) for v in re.findall(r'uVar2 = (0x[0-9a-f]+|\d+);', b)]
+        c = int(m.group(1), 0)
+        if c < 42 and vals:
+            out[c] = vals[0] if len(vals) == 1 else vals[:2]
+    return out
+
+
 def school_caste_texts(loc):
     """FUN_080e3ab0: *(param_1 + 0x364 + каста·4) = текст BLDTEXT_* — имя касты в «Next …» (cVOBldPalace::vslot1)."""
     text = (READABLE / '_other/080e0000-080effff.c').read_text(errors='replace')
@@ -378,7 +396,8 @@ def main():
     lines.append(' *  жрецы (isHighPriest); null — значение из поля объекта (Comm1 troopCaste, cFormationLeader, cHero heroId,')
     lines.append(' *  cMitemObj предмет) — разбирает province/man.ts. */')
     lines.append('export interface ManClassDef { soldier: number | null; leads: number | null; name: string | readonly string[] | null;')
-    lines.append('  icon: string | readonly string[] | null; demote: number | readonly number[] | null; promote: number | readonly number[] | null }')
+    lines.append('  icon: string | readonly string[] | null; demote: number | readonly number[] | null; promote: number | readonly number[] | null;')
+    lines.append('  /** +0xac (vslot41): кадр data/teamh/people.spn в списке людей Province Info (FUN_0807b7e0). */ infoFrame: number | readonly number[] | null }')
     lines.append('export const MAN_CLASSES: readonly (ManClassDef | null)[] = [')
     for i, r in enumerate(man_classes(loc, bm)):
         if r is None:
@@ -424,6 +443,10 @@ def main():
         lines.append(f"  {{ {f}, room: {repr(r['room']) if r['room'] else 'null'} }}, // {i} {BUILDING_TYPES[i]}")
     lines.append('];')
     lines.append('')
+    lines.append('/** Место человека в списке людей Province Info по касте (FUN_0807f4a0; [обычный, верховный] — жрецы; 0x2a — нет). */')
+    lines.append('export const INFO_MAN_SLOT: readonly (number | readonly number[])[] = [' + ', '.join(str(x) if isinstance(x, int) else '[' + ', '.join(map(str, x)) + ']' for x in info_man_slots()) + '];')
+    lines.append('/** Кадр data/teamh/highpriests.spn верховного жреца по касте (FUN_0807b7e0: local_134c[0, 0x15…0x18] = 0, 1…4). */')
+    lines.append('export const INFO_HIGHPRIEST_FRAME: Readonly<Record<number, number>> = { 0: 0, 0x15: 1, 0x16: 2, 0x17: 3, 0x18: 4 };')
     lines.append('/** Имя обучаемой касты для «Next …» (FUN_080e3ab0: +0x364 + каста·4 = текст). */')
     lines.append('export const SCHOOL_CASTE_TEXT: readonly (string | null)[] = [' + ', '.join(repr(x) if x else 'null' for x in school_caste_texts(loc)) + '];')
     OUT.parent.mkdir(parents=True, exist_ok=True)
