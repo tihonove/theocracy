@@ -35,8 +35,8 @@ const EXPECT: Record<string, Expect> = {
   info: 'skip', 'info-after-limit': 'skip', 'key-i-info': 'skip',
   // Storage Limit поверх Province Info (кнопка Limit, FUN_081ac4b0(&{200,200}, …) → MoveToCenter): окно Storage — 100 %
   'info-limit': { area: { x: 245, y: 119, w: 311, h: 362 }, masks: [{ x: 251, y: 465, w: 1, h: 1 }], note: 'только окно Storage; 1 прозрачный пиксель pricea.raw — под ним Info куска А' }, // число: STORAGE_AT, размер pricea.raw; пиксель расхождения
-  // окно выхода (cVOExit) и список Save — не этот кусок; после них порт в меню
-  quit: 'skip', 'quit-closed': 'skip', 'key-escape': 'skip', 'key-f5': 'skip', 'realm-end': 'skip',
+  // окно выхода cVOExit (кусок В) — сверяется целиком; список Save (key-f5) — экран этапа 6 (saveload-view.test.ts)
+  'key-f5': 'skip',
   // время пущено: дата и отряды двигались по настоящим секундам (проверка запирания — ниже)
   'run-0': 'skip', 'run-2': 'skip', 'after-dip-0': 'skip', 'after-dip-3': 'skip',
 };
@@ -54,6 +54,7 @@ describe('сценарии съёмки на порте: кадр в кадр', 
         got.push(s.name);
       }, settingsFrom);
       expect(got.length).toBeGreaterThanOrEqual(3);
+      if (process.env.THEO_LIST_SHOTS) console.log(set, got.join(" "));
     }, 60000);
   }
 

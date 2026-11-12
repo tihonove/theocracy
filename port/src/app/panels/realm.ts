@@ -26,6 +26,7 @@ import {
   tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi,
 } from '../../view/panels/index.ts';
+import { exitFiles, realmExitPanel } from '../../view/panels/windows/index.ts';
 
 /** Режим карты cBigMap +0x70 (FUN_081a7ec0): 0 eUSelect, 1 ePricePanel (Storage), 2 eProvInfo. */
 export type MapMode = 0 | 1 | 2; // число: режимы FUN_081a7e70
@@ -48,9 +49,11 @@ export interface RealmPanelsState {
   unit?: number | null;
   /** Transportation Panel открыта: отряд (индекс) — FUN_08196c70(pos, unit, 0). */
   trade?: TradeUi | null;
+  /** Окно выхода cVOExit открыто (кнопка Exit / Escape; этап 14, кусок В). */
+  exit?: boolean;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
-export const realmPanelOpen = (r: RealmPanelsState): boolean => !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade);
+export const realmPanelOpen = (r: RealmPanelsState): boolean => !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade || r.exit);
 
 /** Что панелям нужно от приложения: состояние партии (только чтение), ресурсы, провинция под точкой карты. */
 export interface RealmPanelCtx {
@@ -68,7 +71,9 @@ export interface RealmPanelCtx {
 
 export interface RealmPanelsResult { state: RealmPanelsState; actions: RealmAction[]; handled: boolean }
 /** Что делает приложение: команда ядра (в такт) или запись настроек (Settings — не правила игры: .gamesettings, Д-20). */
-export type RealmAction = { type: 'command'; command: Command } | { type: 'settings'; settings: GameSettings; write: boolean };
+export type RealmAction = { type: 'command'; command: Command } | { type: 'settings'; settings: GameSettings; write: boolean }
+  /** Yes окна выхода: флаг «игра идёт» = 0 (bigmap+0x4f4) → главное меню — действие оболочки, не команда правил. */
+  | { type: 'quitGame' };
 
 const cmd = (command: Command): RealmAction => ({ type: 'command', command });
 const LOCK = cmd({ type: 'timeLock' }), UNLOCK = cmd({ type: 'timeUnlock' });
@@ -90,6 +95,7 @@ export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: 
     if (d) out.push({ panel: d, province: 0, pressed: [] });
   }
   if (r.trade) out.push({ panel: tradePanel(r.trade), province: 0, pressed: tradePressed(r.trade) });
+  if (r.exit) out.push({ panel: realmExitPanel(), province: 0, pressed: [] });
   return out;
 }
 
@@ -132,7 +138,7 @@ export function paintModePointer(f: Frame, res: Resources, r: RealmPanelsState, 
 
 /** Все файлы панелей Realm (предзагрузка при старте). */
 export function realmPanelFiles(): string[] {
-  return [...new Set([...storageFiles(), ...diplomacyFiles(), ...tradeFiles(), ...infoFiles(), ...Object.values(MODE_POINTER),
+  return [...new Set([...exitFiles(), ...storageFiles(), ...diplomacyFiles(), ...tradeFiles(), ...infoFiles(), ...Object.values(MODE_POINTER),
     'data/realm/panel/options.raw', 'data/realm/trade/csik.raw', 'data/panel/opt/gomboc.raw', 'data/realm/panel/gombpi.raw',
     'data/realm/panel/gomb6b.raw', 'data/realm/panel/gomb6k.raw'])];
 }
@@ -150,6 +156,8 @@ export function realmTopButton(r: RealmPanelsState, id: string, c: RealmPanelCtx
       return { state: { ...r, mode: 0, diplomacy: diplomacyUiOf(c.state, c.tribe) }, actions: [LOCK], handled: true };
     case 'storage': return { state: { ...r, mode: MODE_STORAGE }, actions: [], handled: true }; // cBigMap::Notify 0xa5b4
     case 'info': return { state: { ...r, mode: MODE_INFO }, actions: [], handled: true }; // cBigMap::Notify 0xa43a
+    case 'exit': // cRealmMenu::Notify 0x458: FUN_081a7ec0(bigmap, 0) — режим 0; cVOExit — timeLock (конструктор)
+      return { state: { ...r, mode: 0, exit: true }, actions: [LOCK], handled: true };
   }
   return r;
 }
@@ -284,6 +292,9 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
       return { ...s, storage: storageUiOf(c.state, s.info) };
     case 'dip-click': { const n = s.diplomacy ? diplomacyClick(s.diplomacy, id) : null; return n ? { ...s, diplomacy: n } : s; }
     case 'dip-close': return { ...s, diplomacy: null };
+    // cVOExit::Notify 0x823b400: Yes — флаг «игра идёт» = 0 (в меню), обе — timeUnlock и закрыть
+    case 'exit-yes': actions.push(UNLOCK, { type: 'quitGame' }); return { ...s, exit: false };
+    case 'exit-no': actions.push(UNLOCK); return { ...s, exit: false };
     case 'trade-click': { const n = s.trade ? tradeClick(s.trade, id) : null; return n ? { ...s, trade: n } : s; }
     case 'trade-exit': // Exit (сообщение 1, cTradeVOCore::Notify 0x82d4a80); команда маршрута — у кнопки; ~cTradeVOCore — timeUnlock
       if (!s.trade) return s;
