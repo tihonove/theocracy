@@ -21,10 +21,10 @@ function click(app: AppSession, p: { x: number; y: number }) {
 const btn = (app: AppSession, screen: 'menu' | 'intro', id: string) => (screen === 'menu' ? app.lay.menu : app.lay.intro).buttons.find(b => b.id === id)!;
 
 describe('автомат экранов', () => {
-  it('меню: работает только Prophecy; остальные пункты (в т. ч. Exit) нарисованы и на клик не реагируют', async () => {
+  it('меню: работают Prophecy и Load (кусок Б); остальные пункты (в т. ч. Exit) нарисованы и на клик не реагируют', async () => {
     const app = await AppSession.open(files);
     expect(app.shell.screen).toBe('menu');
-    for (const id of ['tutorial', 'scenario', 'load', 'multi', 'help', 'credits', 'intro', 'exit']) {
+    for (const id of ['tutorial', 'scenario', 'multi', 'help', 'credits', 'intro', 'exit']) {
       click(app, center(btn(app, 'menu', id)));
       expect(app.shell.screen, id).toBe('menu');
     }

@@ -7,11 +7,14 @@ import { introLayout, introResources, INTRO_TEXT_KEY, paintIntro, type IntroLayo
 import { menuLayout, menuResources, paintMenu, type MenuLayout } from './menu.ts';
 import { LOCALE_SDB, type Resources } from './resources.ts';
 import { putText } from './text.ts';
+import { paintRealm, paintRealmPointer, realmButtonRects, realmResources, type RealmView } from './realm/realm.ts';
+import { paintSaveLoad, saveLoadLayout, saveLoadResources, type SaveLoadLayout, type SaveLoadView } from './saveload/saveload.ts';
 
 export const POINTER_ARROW = 'data/pointer/arrow.spn';
 export const STUB_FONT = 'data/fonts/play.mft';
 
-export type ScreenId = 'menu' | 'intro' | 'game';
+/** realm — экран Realm; load / save — экраны «Load Game» / «Save Game» (кусок Б). */
+export type ScreenId = 'menu' | 'intro' | 'game' | 'realm' | 'load' | 'save';
 
 export interface ShellView {
   screen: ScreenId;
@@ -24,18 +27,28 @@ export interface ShellView {
   scroll: ScrollState;
   /** Экран игры (заглушка до кусков Realm/провинция): какая провинция открыта. */
   game: { province: number | null; date: string } | null;
+  /** Экран Realm (из состояния ядра — realmViewOf). */
+  realm?: RealmView | null;
+  /** Экраны сохранения и загрузки. */
+  saveLoad?: SaveLoadView | null;
 }
 
 /** Все ресурсы оболочки (для предзагрузки). Строки нужны раньше — путь текста заставки берётся из .sdb. */
 export async function loadShellResources(res: Resources): Promise<void> {
   await res.load([LOCALE_SDB, POINTER_ARROW, STUB_FONT, ...menuResources()]);
   await res.load(introResources(res.str(INTRO_TEXT_KEY)));
+  await res.load([...realmResources(), ...saveLoadResources()]);
 }
 
-export interface ShellLayouts { menu: MenuLayout; intro: IntroLayout }
+export interface ShellLayouts {
+  menu: MenuLayout; intro: IntroLayout;
+  /** Кнопки верхней полосы Realm (прямоугольник — по картинке). */
+  realm: { id: string; rect: { x: number; y: number; w: number; h: number } }[];
+  saveLoad: SaveLoadLayout;
+}
 
 export function shellLayouts(res: Resources): ShellLayouts {
-  return { menu: menuLayout(res), intro: introLayout(res) };
+  return { menu: menuLayout(res), intro: introLayout(res), realm: realmButtonRects(res), saveLoad: saveLoadLayout(res) };
 }
 
 // Курсор меню и заставки — cScreen::SetPointer(DAT_086455e0): объект cSprClick (libmvos) над data/pointer/arrow.spn
@@ -82,6 +95,10 @@ export function renderShell(f: Frame, res: Resources, lay: ShellLayouts, ui: She
     case 'menu': paintMenu(f, res, lay.menu, ui.pressed); break;
     case 'intro': paintIntro(f, res, lay.intro, ui.scroll, ui.pressed); break;
     case 'game': paintGameStub(f, res, ui.game ?? { province: null, date: '' }); break;
+    case 'realm': if (ui.realm) paintRealm(f, res, ui.realm); else fill(f, 0); break;
+    case 'load': case 'save': if (ui.saveLoad) paintSaveLoad(f, res, lay.saveLoad, ui.saveLoad); else fill(f, 0); break;
   }
-  paintPointer(f, res, ui.pointer.x, ui.pointer.y, ui.cursor.frame);
+  // курсор: в Realm и на экранах сохранения — move.spn (cSprClick DAT_086456a0 ✅ кадры), в меню/заставке — стрелка
+  if (ui.screen === 'realm' || ui.screen === 'load' || ui.screen === 'save') paintRealmPointer(f, res, ui.pointer.x, ui.pointer.y, ui.cursor.frame);
+  else paintPointer(f, res, ui.pointer.x, ui.pointer.y, ui.cursor.frame);
 }

@@ -3,15 +3,19 @@
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
 import {
-  createRunner, formatDay, loadGame, paramsFromSelap, resolveModules, SELAP_PATH,
+  createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
   type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
 import {
-  createFrame, cursorFrames, loadShellResources, renderShell, Resources, scrollPeriodUs, shellLayouts,
-  type FileSource, type Frame, type ShellLayouts,
+  createFrame, cursorFrames, loadShellResources, realmProvinceAt, realmSliderAt, realmViewOf, renderShell, Resources, SAVE_SLOTS,
+  scrollPeriodUs, shellLayouts, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
-import { createShell, shellFrame, shellInput, shellView, type Action, type ShellState } from './shell.ts';
+import { memoryStore, type FileStore } from '../platform/store.ts';
+import { createShell, shellFrame, shellInput, shellView, type Action, type ShellHit, type ShellState } from './shell.ts';
+
+/** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
+export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
 
 export const INIT_DAT = 'data/campaign/init.dat';
 
@@ -33,24 +37,55 @@ export class AppSession {
   readonly frames: number;
   readonly modules: ModuleSpec | string;
   readonly registry: ModuleRegistry;
+  /** Хранилище сохранений (браузер — IndexedDB, тесты — память): байты saveGame ядра по пути save/saveNN.tsg. */
+  readonly saves: FileStore;
 
   private constructor(files: FileSource, res: Resources, lay: ShellLayouts, params: Params, frames: number,
-    modules: ModuleSpec | string, registry: ModuleRegistry) {
+    modules: ModuleSpec | string, registry: ModuleRegistry, saves: FileStore) {
     this.files = files; this.res = res; this.lay = lay; this.params = params; this.frames = frames;
-    this.modules = modules; this.registry = registry;
+    this.modules = modules; this.registry = registry; this.saves = saves;
     this.shell = createShell(frames);
   }
 
-  static async open(files: FileSource, modules: ModuleSpec | string = {}, registry: ModuleRegistry = {}): Promise<AppSession> {
+  static async open(files: FileSource, modules: ModuleSpec | string = {}, registry: ModuleRegistry = {},
+    saves: FileStore = memoryStore()): Promise<AppSession> {
     const res = new Resources(files);
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
-    return new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry);
+    return new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves);
+  }
+
+  /** Вид Realm текущей партии (null — партии нет). */
+  realmView(): RealmView | null {
+    return this.game ? realmViewOf(this.game.state, { manaGradient: this.params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1 }) : null;
+  }
+
+  private hit(): ShellHit {
+    const v = this.realmView();
+    return {
+      provinceAt: (x, y) => (v ? realmProvinceAt(this.res, v, x, y) : null),
+      scaleAt: (x, y) => realmSliderAt(this.res, x, y),
+      date: this.game ? formatDay(this.game.state.save.game.realm.day) : '',
+    };
+  }
+
+  /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
+  startGame(bytes: Uint8Array): void {
+    const state = loadGame(bytes);
+    const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev));
+    this.game = { state, runner };
+  }
+
+  /** Подписи 10 слотов: имя позиции из первых 64 байт файла или null (FUN_0819ea00). */
+  async listSlots(): Promise<(string | null)[]> {
+    const out: (string | null)[] = [];
+    for (let i = 0; i < SAVE_SLOTS; i++) out.push(slotTitle((await this.saves.get(slotPath(i))) ?? null));
+    return out;
   }
 
   /** Событие ввода. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
   input(e: InputEvent): void {
-    const r = shellInput(this.shell, e, this.lay, this.frames);
+    const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
     this.shell = r.state;
     for (const a of r.actions) this.act(a);
   }
@@ -73,19 +108,47 @@ export class AppSession {
       case 'quitGame':
         this.pending = this.pending.then(() => { this.game = null; });
         break;
+      case 'leaveProvince':
+        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince' }); });
+        break;
+      case 'togglePause':
+        // кнопка Pause (cVOTime::Notify): время заперто — пуск, иначе пауза 📖 (этап 0: «повторный клик — снова пауза» ✅)
+        if (this.game) this.game.runner.send({ type: timerLocked(this.game.state.timer) ? 'resume' : 'pause' });
+        break;
+      case 'timeScale':
+        this.game?.runner.send({ type: 'timeScale', value: a.value });
+        break;
+      case 'listSlots':
+        this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });
+        break;
+      case 'saveSlot':
+        this.pending = this.pending.then(async () => {
+          if (!this.game) return;
+          const g = this.game.state;
+          // имя позиции — в заголовок (withTitle ядра), остальное — saveGame ядра как есть
+          const bytes = saveGame({ ...g, save: withTitle(g.save, a.name) });
+          await this.saves.putMany([[slotPath(a.slot), bytes]]);
+        });
+        break;
+      case 'loadSlot':
+        this.pending = this.pending.then(async () => {
+          const b = await this.saves.get(slotPath(a.slot));
+          if (b) this.startGame(b);
+        });
+        break;
     }
   }
 
   /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра). */
   tick(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC));
-    if (this.game && this.shell.screen === 'game') this.game.runner.stepBy(dtUs);
+    if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm')) this.game.runner.stepBy(dtUs);
   }
 
   /** Нарисовать текущий кадр в this.frame. */
   render(): Frame {
     const date = this.game ? formatDay(this.game.state.save.game.realm.day) : '';
-    renderShell(this.frame, this.res, this.lay, shellView(this.shell, date));
+    renderShell(this.frame, this.res, this.lay, shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null));
     return this.frame;
   }
 }

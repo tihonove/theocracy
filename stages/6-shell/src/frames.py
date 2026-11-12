@@ -91,6 +91,62 @@ def set_intro():
 SETS = {'menu': set_menu, 'intro': set_intro}
 
 
+# ---------------------------------------------------------------- Realm, сохранение и загрузка (кусок Б)
+# Слоты экрана «Load/Save Game»: строки через 31 пикс. от y=156 (кадр load-list этапа 0), Cancel — 400,481.
+# Кнопки Realm (cRealmMenu 0x8190620, cVOTime 0x81ae4d0): Save — 108,3 (23×23), Pause — 277,3.
+SLOT_Y = [156 + 31 * i for i in range(10)]
+REALM_PARK = (760, 300)      # курсор над камнем справа от карты (как кадры realm/loaded этапа 0)
+LIST_PARK = (60, 560)        # курсор на экране списка — слева внизу, вне рамки
+CATALOG_SAVES = MAIN / 'work/5-core/saves'  # сохранения каталога этапа 5 (oracle/<состояние>@X)
+REALM_STATES = ['s0-start', 's2-days', 's4-console', 's6-year', 's7-days']
+REALM_SECOND = 's1-orders'   # второе сохранение в слоте 5 — подпись из другой даты
+
+
+def realm_from_save(state):
+    def f():
+        d = WORK / 'saves-realm' / state / 'save'
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+        for slot, st in ((0, state), (4, REALM_SECOND)):
+            src = CATALOG_SAVES / st / 'X.tsg'
+            if not src.exists():
+                raise SystemExit(f'нет сохранения {src} (каталог состояний этапа 5)')
+            shutil.copyfile(src, d / f'save{slot:02d}.tsg')
+        return dict(scenarios=['menu'], saves=d, lines=[
+            'click 43 291', 'wait_log "^Load Game" 5', f'move {LIST_PARK[0]} {LIST_PARK[1]}', *settle('load-list', 1.5),
+            f'click 400 {SLOT_Y[0]}', 'wait_log "^load: save/save00.tsg" 10', 'wait_log "^Loading OK" 20',
+            'wait_log "Shell Changed to Realm Shell" 10', 'sleep 2',
+            f'move {REALM_PARK[0]} {REALM_PARK[1]}', *settle('realm', 1.5),
+            'click 120 13', 'wait_log "^Saving Game" 5', f'move {LIST_PARK[0]} {LIST_PARK[1]}', *settle('save-list', 1.5),
+            f'click 400 {SLOT_Y[1]}', f'move {LIST_PARK[0]} {LIST_PARK[1]}', *settle('save-name', 1.5),
+            'click 430 330', 'sleep 1', 'click 400 481', 'sleep 1',
+            f'move {REALM_PARK[0]} {REALM_PARK[1]}', *settle('realm-back', 1.5),
+            'click 277 13', f'move {REALM_PARK[0]} {REALM_PARK[1]}', *settle('realm-run', 1.0),
+            'click 277 13', f'move {REALM_PARK[0]} {REALM_PARK[1]}', *settle('realm-paused', 1.0),
+        ])
+    f.__doc__ = (f'Realm из сохранения oracle/{state}@X (слот 1; в слоте 5 — {REALM_SECOND}@X): список Load, Realm, '
+                 'список Save, окно имени, снова Realm, пуск и пауза времени.')
+    return f
+
+
+def set_load_empty():
+    """Load в главном меню без сохранений: 10 пустых слотов; Cancel — назад в меню."""
+    d = WORK / 'saves-realm' / 'empty' / 'save'
+    if d.exists():
+        shutil.rmtree(d)
+    d.mkdir(parents=True)
+    return dict(scenarios=['menu'], saves=d, lines=[
+        'click 43 291', 'wait_log "^Load Game" 5', f'move {LIST_PARK[0]} {LIST_PARK[1]}', *settle('load-empty', 1.5),
+        'click 400 481', 'sleep 1', 'move 0 0', *settle('menu-back', 1.0),
+    ])
+
+
+SETS['load-empty'] = set_load_empty
+for _s in REALM_STATES:
+    SETS[f'realm-{_s}'] = realm_from_save(_s)
+
+
 # ---------------------------------------------------------------- прогон
 def oracle_run(rid, lines, scenarios=(), saves=None, tries=3, timeout=600):
     """out/run со сценариями этапа 0 и своим файлом; сбой управления → повтор. Возвращает каталог прогона."""
