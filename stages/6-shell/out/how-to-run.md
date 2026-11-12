@@ -31,6 +31,18 @@ PORT=5185 npm run dev        # http://localhost:5185/play.html
 - `/?view=save&state=oracle/s0-start` — «Save Game» (в слоте 1 — это состояние); `&mode=name` — окно имени.
 - `/?view=load&state=init` — «Load Game».
 
+## Провинция (кусок В)
+На странице игры: Prophecy → Ok — провинция 25 (ближний вид, как в оригинале); из Realm — правый клик по своей провинции
+(вид и камера — из сохранения); Escape — в Realm. Ввода в провинции (прокрутка, выделение) пока нет — следующий кусок.
+Лаборатория (любое состояние каталога):
+- `/?view=province&state=init` — экран провинции 25: земля, постройки, люди, полосы (дата, драгоценности, мана), курсор.
+- Адрес: `prov=<номер>` (по умолчанию 25), `v=0|1` (ближний/дальний; нет — как в сохранении), `x=…&y=…` (камера),
+  `panel=0|1` (боковая панель), `px=…&py=…` (курсор). Пример: `/?view=province&state=oracle/s1-orders@X` — дальний вид
+  с панелью, как открывает эталон; `/?view=province&state=oracle/s1-orders@X&v=0` — ближний.
+- `/?view=panels&state=oracle/s6-year@X` — только полосы (дата, драгоценности, кувшины маны, кнопки).
+- Состояния куска В: `built/prov-empty`, `built/prov-construction`, `built/prov-crowd`, `built/prov-tribes`,
+  `built/prov-walk`, `built/prov-far`.
+
 ## Проверки
 ```sh
 npm run check                                 # в т. ч. tests/view-*.test.ts, input, app-shell (кадры против эталона)
@@ -39,7 +51,8 @@ E2E_PORT=5195 npm run e2e                     # в т. ч. tests/e2e/game.spec.t
 Кадры эталона для тестов — `~/workspace/theocracy/work/6-shell/frames/` (манифест `out/manifest-frames.sha256`).
 Пересоздать (живой эталон, блокировку этапа 0 берёт сам, ~1 мин):
 ```sh
-python3 -I stages/6-shell/src/frames.py shoot          # все наборы (menu, intro); манифест пишется сам
+python3 -I stages/6-shell/src/frames.py shoot          # все наборы (menu, intro, realm-*, province-*); манифест пишется сам
+python3 -I stages/6-shell/src/province_tables.py       # таблицы построек и людей из кода оригинала → port/src/view/province/tables.gen.ts
 python3 -I stages/6-shell/src/frames.py list           # какие наборы есть
 python3 -I stages/6-shell/src/frames.py shoot load-empty realm-s0-start realm-s2-days realm-s4-console realm-s6-year realm-s7-days  # кусок Б (~2 мин)
 ```
