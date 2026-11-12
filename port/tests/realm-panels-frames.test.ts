@@ -94,7 +94,7 @@ describe('Diplomacy: второе состояние — война с Axocopan 
     const gradient = paramsFromSelap(await diskFiles().read(SELAP_PATH)).MANA_GRADIENT;
     const frame = (u: DiplomacyUi) => {
       const f = createFrame();
-      paintRealm(f, res, realmViewOf(st, { manaGradient: gradient, msAtScale1: MS_PER_DAY_AT_SCALE_1 }));
+      paintRealm(f, res, { ...realmViewOf(st, { manaGradient: gradient, msAtScale1: MS_PER_DAY_AT_SCALE_1 }), focus: 'diplomacy' }); // окно открыто кнопкой — она в фокусе под окном
       const c: PanelCtx = { state: st, province: 25, tribe: 0, res, values: STUB_VALUES, ui: { ...panelUiIdle(), pressed: diplomacyPressed(u) } };
       paintPanel(f, diplomacyPanel(u), c);
       const d = dialogPanel(u);
