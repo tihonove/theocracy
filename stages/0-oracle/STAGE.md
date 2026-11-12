@@ -104,3 +104,4 @@
   → Load) **не равна** свежей: оригинал удваивает точки входа провинций (`enterPositions` 4 → 8, прогон `s5-settings-a6`,
   `stages/5-core/out/scenarios.md` С5) — для `check saves` и любых сверок сохранений грузить в новом процессе.
   (3) Без действий игрока Prophecy кончается GAME OVER (Ацтеки берут Halls of Freedom) около 1420/14/10 (прогоны `s5-play-a1`, `-a3`).
+- 2026-11-12, от этапа 6: `out/prophecy.md` п. 2 — текст заставки «выезжает построчно справа»: неточно, свиток `cScrollTextVO` едет **вертикально** (снизу вверх, 1 пикс. за 1e6/INFO_SCROLL_PIXEL_PER_SEC мкс; `cScrollTextVO::vslot1` 0x81f4b80 рисует картинку в (x, y − scroll)). ✅ кадры `work/6-shell/frames/intro/` (intro-0, intro-3s, intro-8s: текст сдвинут вверх на 75…85 пикс.), сверка — `port/tests/view-intro.test.ts`. Предложение: поправить фразу.
