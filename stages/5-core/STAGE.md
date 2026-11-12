@@ -153,3 +153,10 @@
   **Замечания:** (1) `loadGame` без `.gamesettings` оставляет `settings51` файла, а оригинал (FUN_0817b410) ставит 0x50 при
   любой загрузке — в `newGame` сделано, `loadGame` не трогали (`tests/state.test.ts` ждёт 50); (2) «удаление ИИ игрока
   `FUN_081f9bb0`» — это разрушение Realm при выходе в меню, к старту партии не относится (ИИ племён 1…7 в Y.tsg = init.dat).
+- 2026-11-12, от этапа 7 (кусок А, критерий 11). **Правка ядра** (коммит `c2e4bca` ветки `stage/7-economy`):
+  новый `port/src/core/placemen.ts` — `placeVoidMen` (FUN_081ca040 + FUN_081cd500 + FUN_081508e0 + FUN_08151160: люди без
+  места при входе в провинцию), `specialCell`, тип `ProvinceTerrain`; **новый шов `World`** (`seams.ts`: `World.terrain(i)`,
+  `SimContext.terrain`) — статические данные карты провинции из файлов игры; `step`/`stepInPlace`/`createRunner` получили
+  необязательный последний аргумент `world`; `enterProvince` в `step.ts` зовёт `placeVoidMen`, если карта дана (без неё —
+  как раньше). Карту собирает приложение (`port/src/app/terrain.ts` из разбора вида). ✅ s3-built: места двух рабов = оригиналу.
+  `scripts/gen-assumptions.ts`: таблица `FILE_STAGE` — ❓ файлов этапа 7 в ядре/приложении идут в допущения этапа 7.

@@ -29,7 +29,14 @@ function walk(d: string, out: string[]): void {
 }
 
 /** Этап-владелец файла (путь от port/): модуль с самым длинным совпавшим каталогом; вне модулей — этап 5. */
+/** Файлы внутри чужого модуля, которые написал другой этап (правка ядра/приложения по правилам «Этапы реализации»):
+ *  их ❓ — в допущения этого этапа. */
+export const FILE_STAGE: Readonly<Record<string, string>> = {
+  'src/core/newgame.ts': '7-economy', 'src/core/placemen.ts': '7-economy', 'src/app/terrain.ts': '7-economy',
+};
+
 export function stageOf(rel: string): string {
+  if (FILE_STAGE[rel]) return FILE_STAGE[rel];
   const m = MODULES.filter(x => rel.startsWith(x.dir + '/')).sort((a, b) => b.dir.length - a.dir.length)[0];
   return m && /^\d/.test(m.stage) ? m.stage : DEFAULT_STAGE;
 }
