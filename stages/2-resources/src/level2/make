@@ -5,7 +5,9 @@
 # 2) харнесс src/harness/h.c собирается gcc-2.95 внутри chroot эталона и гоняется в theocracy.real
 #    (LD_PRELOAD, своя main) под блокировкой этапа 0 → dump/;
 # 3) живые прогоны игры (stages/0-oracle/out/run) с той же библиотекой в режиме трассы → live/<id>/:
-#    prophecy — menu prophecy province march work grow realm (списки обучения, загрузка campaign/init.dat),
+#    prophecy — menu prophecy province march work grow realm (списки обучения, загрузка campaign/init.dat,
+#               обращения cProvince::LoadFull к буферам 44 .map — mapacc.bin), снимок памяти после LoadGame — raw/snap.bin
+#               (не в манифесте: адреса кучи и значения, пересчитанные игрой, от прогона к прогону разные),
 #    load-a/b/c — menu load --saves <каталог> (загрузка трёх разных сохранений .tsg);
 # 4) манифест (пути + sha256) сверяемых дампов → stages/2-resources/out/manifest-level2.sha256.
 # Всё пишется во временный каталог и подменяет старое только в конце, если прогон удался. Сырые трассы и журналы
@@ -51,20 +53,22 @@ live() { # id файл-для-трассы-чтений [ключи out/run…]
   stop
   mkdir -p "$T/live/$id/raw" "$C/tmp/level2"
   cp "$T/run/h.so" "$C/tmp/level2/h.so"
-  rm -f "$C/tmp/level2/trace.txt" "$C/tmp/level2/reads.bin"
+  rm -f "$C/tmp/level2/trace.txt" "$C/tmp/level2/reads.bin" "$C/tmp/level2/snap.bin" "$C/tmp/level2/mapacc.bin"
   RUN=$("$ORACLE/run" "$@" --id "level2-$id-$(date +%m%d-%H%M%S)" \
         --env LD_PRELOAD=/usr/local/lib/dspshim.so:/tmp/level2/h.so \
-        --env L2_READS=/tmp/level2/reads.bin --env L2_READ_MATCH=init.dat,.tsg $LIVE_ENV) \
+        --env L2_READS=/tmp/level2/reads.bin --env L2_READ_MATCH=init.dat,.tsg --env L2_SNAP=/tmp/level2/snap.bin $LIVE_ENV) \
     || { echo "make: живой прогон $id не удался" >&2; exit 1; }
   cp "$C/tmp/level2/reads.bin" "$T/live/$id/reads.bin"
+  cp "$C/tmp/level2/snap.bin" "$T/live/$id/raw/snap.bin"   # память после загрузки: адреса и значения меняются от прогона к прогону
+  [ -f "$C/tmp/level2/mapacc.bin" ] && cp "$C/tmp/level2/mapacc.bin" "$T/live/$id/mapacc.bin"
   [ -f "$C/tmp/level2/trace.txt" ] && cp "$C/tmp/level2/trace.txt" "$T/live/$id/raw/trace.txt"
   cp "$RUN/game.log" "$T/live/$id/raw/game.log"
-  grep -E '^(Loading Game|Loading OK|load: )' "$RUN/game.log" > "$T/live/$id/loading.txt" || true
+  grep -E '^(Loading Game|Loading OK|load: |level2: realm)' "$RUN/game.log" > "$T/live/$id/loading.txt" || true
   rm -rf "$C/tmp/level2"
 }
 
 if [ "$1" != "--no-live" ]; then
-  LIVE_ENV="--env L2_TRACE=/tmp/level2/trace.txt"
+  LIVE_ENV="--env L2_TRACE=/tmp/level2/trace.txt --env L2_MAPACC=/tmp/level2/mapacc.bin"
   live prophecy menu prophecy province march work grow realm
   # из трассы — только то, что сверяется: чтение списков обучения (OPEN … и строки до следующего открытия)
   awk '/^OPEN /{p = ($2 ~ /locale\/help\/.*\/tutorial[0-9]+\.txt$/)} p && /^(OPEN|LINE) /' \

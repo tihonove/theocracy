@@ -5,19 +5,19 @@
 
 Пометки: ✅ — открыт в эталоне (`0-oracle/out/prophecy-files.txt`, короткий сценарий: меню → Prophecy → провинция → лесопилка → Realm → сохранение — это **нижняя граница**); 📖 — по коду/данным (статический разбор `theocracy.real`/`libmvos.so` и данных загрузчиками `out/loaders`); ❓ — предположение / ссылок не найдено.
 
-Входы: `0-oracle/out/prophecy-files.txt`, бинарники и данные игры (выход этапа 0), загрузчики `out/loaders`. Имена функций в причинах — из чернового `1-code-map/out/names.tsv` (**черновой вход этапа 1**, только подписи; на статусы не влияют).
-Уровень 2: `out/level2.json` — 2486 файлов (колонка «ур2»: совпало / РАСХОЖДЕНИЕ / не сверялся / не применимо — для «не используется»; сводка — раздел «Уровень 2»). Уровень 4: `out/marks.json` — 0 пометок.
+Входы: `0-oracle/out/prophecy-files.txt`, бинарники и данные игры (выход этапа 0), загрузчики `out/loaders`. Имена функций в причинах — из `1-code-map/out/names.tsv` (принятый вход этапа 1, тег s1-1-code-map; только подписи, на статусы не влияют).
+Уровень 2: `out/level2.json` — 2484 файлов (колонка «ур2»: совпало / РАСХОЖДЕНИЕ / не сверялся / не применимо — для «не используется»; сводка — раздел «Уровень 2»). Уровень 4: `out/marks.json` — 0 пометок.
 Уровень 1: прогон загрузчика из реестра по каждому файлу.
 
 ## Итог
 
 | набор | файлов | используется | частично | не используется | открыт в эталоне ✅ | используется только по коду/данным 📖 | ур.1 ok | ур.1 не ok |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `data/` + mvos.cfg | 7194 | 2335 | 21 | 4838 | 580 | 1782 | 7194 | 0 |
+| `data/` + mvos.cfg | 7194 | 2333 | 21 | 4840 | 580 | 1780 | 7194 | 0 |
 | `Addon/data` (CD) | 695 | 0 | 0 | 695 | 0 | 0 | 695 | 0 |
-| всего | 7889 | 2335 | 21 | 5533 | 580 | 1782 | 7889 | 0 |
+| всего | 7889 | 2333 | 21 | 5535 | 580 | 1780 | 7889 | 0 |
 
-Нужных Prophecy файлов (используется + частично): **2356**; из них с проблемой уровня 1/2/4: **0**.
+Нужных Prophecy файлов (используется + частично): **2354**; из них с проблемой уровня 1/2/4: **0**.
 
 ## По форматам (реестр загрузчиков)
 
@@ -34,7 +34,7 @@
 | `menucfg` | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 0 |
 | `mft` | 11 | 7 | 0 | 4 | 5 | 2 | 11 | 0 |
 | `mhwanh` | 1465 | 1125 | 0 | 340 | 244 | 881 | 1465 | 0 |
-| `numtable` | 57 | 8 | 0 | 49 | 0 | 8 | 57 | 0 |
+| `numtable` | 57 | 6 | 0 | 51 | 0 | 6 | 57 | 0 |
 | `pathlist` | 2 | 2 | 0 | 0 | 2 | 0 | 2 | 0 |
 | `rolldemo` | 2 | 1 | 0 | 1 | 1 | 0 | 2 | 0 |
 | `savestate` | 9 | 1 | 0 | 8 | 1 | 0 | 9 | 0 |
@@ -56,7 +56,7 @@
 | `Addon/data/rd` | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | addon 1 |
 | `Addon/data/scenario` | 47 | 0 | 0 | 47 | 0 | 0 | 47 | 0 | addon 47 |
 | `Addon/data/tutorial` | 14 | 0 | 0 | 14 | 0 | 0 | 14 | 0 | addon 14 |
-| `data/` | 6 | 5 | 0 | 1 | 1 | 4 | 6 | 0 | ref-bin 4, oracle 1, windows 1 |
+| `data/` | 6 | 3 | 0 | 3 | 1 | 2 | 6 | 0 | ref-bin 2, unreadable 2, oracle 1, windows 1 |
 | `data/8` | 50 | 22 | 0 | 28 | 9 | 13 | 50 | 0 | no-refs 28, ref-bin 13, oracle 9 |
 | `data/8/anim` | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | no-refs 1 |
 | `data/8/bullet` | 1 | 1 | 0 | 0 | 0 | 1 | 1 | 0 | ref-bin 1 |
@@ -163,8 +163,8 @@
 
 1. **oracle** (574) — ✅ путь есть в `prophecy-files.txt` → «используется». Исключение — правило anim-drop.
 2. **anim-drop** (6) — ✅📖 спрайт `data/mapanim/X.spn` открывается загрузчиком `.anim`, но имя X есть в таблице исключений 0x84c9480 (cshalasz1, cshalasz2, halasz1, halasz2, halasz3, halasz4, malom, mos1, mos2, nyuz1): код 0x814e58f, 0x814e595 сравнивает имя (strcmp) и вызывает виртуальный деструктор — объект на карту не попадает. Если на файл есть и другая ссылка (как у mos1/mos2 — строки в коде), он «используется». → «не используется», хотя открыт.
-3. **Категории по пути** — «не используется»: **chronicles** (464) `data/scenario/` (cScenario_N, cMission_S*, cMissionHandler_S* — черновой вход этапа 1); **tutorial** (92) `data/tutorial/` (iScenario «Playing Tutorial»); **multiplayer** (147) `data/map/netgame/`, `data/svrgfx/` (cVOSetMultiGame, cMapSelector, cNet*; функции с этими строками ссылаются только на такие же файлы); **help** (3578) `data/help/` — справка главного меню (строки `data/help/config/` 0x8337b2d, `data/help/config/pmenu.cfg` 0x8337bcd; из партии не вызывается ❓); **credits** (9) `data/credits/` — титры; **language** (286) — каталоги/файлы french, german, italian, magyar, spanish (язык из `mvos.cfg`: english); **windows** (1) `theocracy.ico`; **addon** (695) — весь `Addon/data` (см. раздел Addon).
-4. **ref-bin** (1707) — 📖 полный путь файла есть строкой в `.rodata` theocracy.real и на неё ссылается код (4-байтовый адрес строки в `.text`: push/mov $imm) или таблица указателей в `.data`; либо строка в libmvos.so. Ссылка **не засчитывается**, если функция (начало — пролог `55 89 e5`) ссылается только на файлы категорий из п.3 и не исполнялась в эталоне. «Исполнялась в эталоне» — функция ссылается и на открытые в эталоне файлы.
+3. **Категории по пути** — «не используется»: **chronicles** (464) `data/scenario/` (cScenario_N, cMission_S*, cMissionHandler_S* — сверено с принятой `code-map.md`, тег s1-1-code-map); **tutorial** (92) `data/tutorial/` (iScenario «Playing Tutorial»); **multiplayer** (147) `data/map/netgame/`, `data/svrgfx/` (cVOSetMultiGame, cMapSelector, cNet*; функции с этими строками ссылаются только на такие же файлы); **help** (3578) `data/help/` — справка главного меню (строки `data/help/config/` 0x8337b2d, `data/help/config/pmenu.cfg` 0x8337bcd; из партии не вызывается ❓); **credits** (9) `data/credits/` — титры; **language** (286) — каталоги/файлы french, german, italian, magyar, spanish (язык из `mvos.cfg`: english); **windows** (1) `theocracy.ico`; **addon** (695) — весь `Addon/data` (см. раздел Addon).
+4. **ref-bin** (1705) — 📖 полный путь файла есть строкой в `.rodata` theocracy.real и на неё ссылается код (4-байтовый адрес строки в `.text`: push/mov $imm) или таблица указателей в `.data`; либо строка в libmvos.so. Ссылка **не засчитывается**, если функция (начало — пролог `55 89 e5`) ссылается только на файлы категорий из п.3 и не исполнялась в эталоне. «Исполнялась в эталоне» — функция ссылается и на открытые в эталоне файлы.
 5. **ref-tmpl** (9) — 📖 путь собирается по шаблону-строке:
    - `data/descr/tribe/tribe%d.dsc` (0x82eac88; код 0x805062c) — засчитывается: описание племени по номеру племени (sprintf, номер — байт объекта племени)
    - `data/descr/forms/tribe%d.dsc` (0x82ff34d; код 0x80611b7) — засчитывается: строи племени в бою (конструктор списка боя, номер племени)
@@ -178,6 +178,7 @@
    - каталог (`data/campaign`, `data/scenario/scn1`, `data/scenario/scn2`, `data/scenario/scn3`, `data/scenario/scn4`, `data/scenario/scn5`, `data/scenario/scn6`, `data/scenario/scn7`, `data/scenario/scn8`) + `/map/realm/mapNN.map` (44 строки с 0x8395382) — карты провинций.
 6. **ref-data** (66) — 📖 путь из данных, которые сами используются: записи-имена файлов (`flags&1`) в `data/locale/english.sdb`, если ключ записи есть строкой в theocracy.real (иначе ❓, не засчитывается); пути спрайтов в `.anim`; `.anim` рядом с используемой `.map` (загрузчик .anim 0x814e3d0 вызывается из загрузчика провинции).
 7. **ref-ignored** (21) — ссылки есть, но ни одна не засчитана (шаблон консольной команды, ключ .sdb не в коде, источник сам не используется) → «не используется».
+8a. **unreadable** (2) — ✅ ссылка в коде есть, но родной разбор файла невозможен: уровень 2 (харнесс) показал, что код открывает файл через cTextFile и падает с Fatal «Unknown textfile format!» (открытый текст) — игра его не читает (`out/level2.json` → exceptions) → «не используется».
 8. **no-refs** (234) — ❓ ссылок не найдено → «не используется». Это файлы, на которые нет пути ни строкой, ни шаблоном, ни из данных; вероятно — остатки разработки, но путь может собираться в коде по частям, которые мы не нашли.
 
 Статус «частично» (поверх «используется»):
@@ -227,7 +228,7 @@
 | `menucfg` | 1 | 1 | 0 | 0 | 0 |
 | `mft` | 7 | 7 | 0 | 0 | 2 |
 | `mhwanh` | 1125 | 1125 | 0 | 0 | 0 |
-| `numtable` | 8 | 8 | 0 | 0 | 49 |
+| `numtable` | 6 | 6 | 0 | 0 | 49 |
 | `pathlist` | 2 | 2 | 0 | 0 | 0 |
 | `rolldemo` | 1 | 1 | 0 | 0 | 0 |
 | `savestate` | 1 | 1 | 0 | 0 | 8 |
@@ -244,13 +245,13 @@
 | text | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 239 | 239 |
 | dsc-forms (контейнер) | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 8 | 8 |
 | numtable (контейнер) | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 55 | 55 |
-| numtable | харнесс + харнесс+трасса (родной разбор — Fatal) | theocracy.real 0x82143f0 + 0x8214ac0 (CountLines, ReadLine, strtok « » + strtol ×5); theocracy.real 0x8215130+0x8215300 (hero.cfg), 0x8214d60+0x8214ef0 (mitem.cfg) через cTextFile | 57 | 57 |
+| numtable | харнесс | theocracy.real 0x82143f0 + 0x8214ac0 (CountLines, ReadLine, strtok « » + strtol ×5) | 55 | 55 |
 | dsc-forms | харнесс | theocracy.real cBattleFormations 0x8054bb0 (ReadLine, sscanf «>%d», 11×11 символов) | 8 | 8 |
 | mhwanh | харнесс | cData_Bitmap::Load (libmvos 0x4d070) через Lock→_Validate | 1125 | 1125 |
 | sprite | харнесс | cData_AnimBitmap::Load (libmvos 0x4e280) через Lock→_Validate | 809 | 809 |
 | mft | харнесс | cData_Font::Load (libmvos 0x57640) через Lock→_Validate | 9 | 9 |
 | wav | харнесс | cData_Sample::Load → sWave::MakeSample (libmvos 0x506d0, 0x905a0) через Lock→_Validate | 140 | 140 |
-| sdb | харнесс | cLocaleDataBase::Load / Read (libmvos 0x5f720 / 0x5f8b0) | 6 | 6 |
+| sdb | харнесс | cLocaleDataBase::Load / Read (libmvos 0x5f720 / 0x5f8b0); записи cLocaleEntry глобальной базы (+0x10 текст, +0x14 флаги) | 6 | 6 |
 | ini | харнесс | cEnvSystem::ProcIniFile (libmvos 0x52dd0) → дерево cEnvClass/cEnvVar | 2 | 2 |
 | idx | харнесс | theocracy.real 0x814ba70 (ReadLine + sscanf «%d», «%d %d %d») | 169 | 169 |
 | tdanim | харнесс | theocracy.real 0x80788d0 (tablejo2..5, sscanf «%d [ %d - %d ]») | 4 | 4 |
@@ -258,7 +259,7 @@
 | menucfg | харнесс | theocracy.real 0x812e750 (поиск кнопки: strtok + strtol) | 1 | 1 |
 | rolldemo | харнесс+трасса | theocracy.real cRDFrameCounter 0x8063600 (глобальный конструктор до main, разбор у 0x80637a8; strtok + strtol) | 1 | 1 |
 | mapanim | харнесс | theocracy.real 0x814e3d0 → cMapAnim 0x814d2d0 (cFile::Read) | 37 | 37 |
-| map | харнесс | theocracy.real cMap::SetupMap 0x8077ad0 (сетка клеток) | 44 | 44 |
+| map | харнесс + живая игра (трасса) | theocracy.real cMap::SetupMap 0x8077ad0 (сетка клеток); theocracy.real cProvince::LoadFull 0x81d6a90 (буфер cFile::Load; обращения — по защите страниц) | 88 | 88 |
 | savestate | харнесс+трасса + живая игра (трасса) | theocracy.real LoadGame 0x81a07f0 (заголовок 0x48 байт, «theosg42»); theocracy.real LoadGame 0x81a07f0 → cGameInfo 0x817b610 (поток) | 13 | 13 |
 | pathlist | живая игра (трасса) | cTextFile::OpenR/ReadLine в живой игре (кто читает — ❓, вызывается из обучения Prophecy) | 2 | 2 |
 

@@ -14,7 +14,7 @@
 //                  N=0 — ширина×высота×3 байт RGB (в data/ таких нет)               📖
 // Размер файла обязан быть ровно 32 + 3N + пиксели (иначе FormatError).
 //
-// Родные загрузчики (libmvos.so.0.9, черновой вход, сверить с code-map):
+// Родные загрузчики (libmvos.so.0.9; сверено с принятой `code-map.md` (тег s1-1-code-map)):
 //   - cData_Bitmap::Load()       `Load__12cData_Bitmap`      0x4d070 — картинка в cBitmap (строки дополняются нулями
 //     до шага строки битмапа), палитра N×3 байт — в cData_Palette (поле 0x48);
 //   - cData_AnimBitmap::Load()   `Load__16cData_AnimBitmap`  0x4e280 — та же картинка как cAnimBitmap из одного кадра

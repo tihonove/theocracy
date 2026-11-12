@@ -25,10 +25,10 @@ import { parseDsc, TRIBE_FIELDS } from '../formats/dsc.ts';
 import { parseMenuCfg } from '../formats/menucfg.ts';
 import { parseRollDemo } from '../formats/rolldemo.ts';
 import { parseMapAnim } from '../formats/mapanim.ts';
-import { mapEngineCells, parseMap } from '../formats/map.ts';
+import { mapEngineCells, parseMap, readMap } from '../formats/map.ts';
 import { parsePathList } from '../formats/textdoc.ts';
 import { parseNumTable } from '../formats/numtable.ts';
-import { readSaveState } from '../formats/initdat.ts';
+import { parseSaveState, readSaveState } from '../formats/initdat.ts';
 import type { Section } from '../formats/savestate/sreader.ts';
 
 export const level2Dir = (): string => process.env.THEO_LEVEL2_DIR ?? join(homedir(), 'workspace/theocracy/work/2-resources/level2');
@@ -209,6 +209,20 @@ function buildChecks(): Record<string, { fn: string; way: Way; check: Checker }>
       c.bin('буфер кадров (заполненная часть)', d.get('data')?.subarray(0, s.data.length), s.data);
       c.eq('палитр', u32(d.get('palettes')), s.palettes.length);
       s.palettes.forEach((p, i) => c.bin(`палитра ${i}`, d.get(`palette.${i}`), p));
+      // сжатые кадры: вывод родного блиттера LFB16_PutBitmap8C1_AMask (тождественная палитра, прозрачное = 0) ↔ pixels
+      if (s.bmType === 8) {
+        // не сравниваются (записано в примечании): кадр 'exhausted' — блиттер дочитывает неинициализированный запас буфера
+        // (в игре там мусор кучи, TS — прозрачно); кадр с ownFlagsDiffer (8/musi.sp0 №82) — игра рисует его как C1, TS — как есть
+        const nat = d.get('blit') ?? new Uint8Array(); let p = 0, skipped = 0, cmp = 0;
+        s.frames.forEach((fr, i) => {
+          const n = fr.width * fr.height;
+          if (fr.exhausted || fr.ownFlagsDiffer) { skipped++; c.notes.push(`кадр ${i}: ${fr.exhausted ? 'exhausted — блиттер читает неинициализированный запас' : 'ownFlagsDiffer — игра рисует его как C1'}, вывод блиттера не сравнивался`); }
+          else { const dd = firstDiff(nat.subarray(p, p + n), fr.pixels); if (dd) c.errs.push(`кадр ${i}, вывод блиттера C1: ${dd}`); else cmp += n; }
+          p += n;
+        });
+        c.eq('пикселей в выводе блиттера', nat.length, p);
+        if (!c.errs.length) c.bytes += cmp;
+      }
     } },
     mft: { fn: 'cData_Font::Load (libmvos 0x57640) через Lock→_Validate', way: 'харнесс', check(f, d, c) {
       const m = parseMft(readGameFile(f));
@@ -234,9 +248,25 @@ function buildChecks(): Record<string, { fn: string; way: Way; check: Checker }>
       c.eq('отсчётов на канал', u32(d.get('frames')), w.frames);
       c.bin('отсчёты', d.get('data'), w.samples);
     } },
-    sdb: { fn: 'cLocaleDataBase::Load / Read (libmvos 0x5f720 / 0x5f8b0)', way: 'харнесс', check(f, d, c) {
+    sdb: { fn: 'cLocaleDataBase::Load / Read (libmvos 0x5f720 / 0x5f8b0); записи cLocaleEntry глобальной базы (+0x10 текст, +0x14 флаги)', way: 'харнесс', check(f, d, c) {
       c.eq('код Load', u32(d.get('rc')), 0);
       c.bin('буфер this+0x98', d.get('buffer'), sdbNativeBuffer(parseSdb(readGameFile(f))));
+      // записи: глобальная база игры (VM_GetLocaleDataBase) после Load — у каждого ключа, который использует код, текст и флаги
+      const sdb = parseSdb(readGameFile(f));
+      const byKey = new Map(sdb.entries.map(e => [e.key, e]));
+      const b = d.get('list') ?? new Uint8Array(); const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+      let i = 0, n = 0, withText = 0;
+      while (i < b.length) {
+        const kl = dv.getUint32(i, true); const key = latin1(b.subarray(i + 4, i + 4 + kl)); i += 4 + kl;
+        const flags = dv.getUint32(i, true), has = dv.getUint32(i + 4, true), tl = dv.getUint32(i + 8, true); i += 12;
+        const txt = latin1(b.subarray(i, i + tl)); i += tl; n++;
+        const e = byKey.get(key);
+        c.eq(`ключ ${key}: есть в файле`, has === 1, e !== undefined);
+        if (has && e) { withText++; c.eq(`ключ ${key}: флаги`, flags, e.flags); c.eq(`ключ ${key}: текст`, txt, e.text.replace(/[ \t]+$/, '')); }
+      }
+      c.eq('записей в списке', n, u32(d.get('entries')));
+      c.notes.push(`ключей кода ${n}, из них в файле ${withText}: флаги и текст совпали`);
+      if (!c.errs.length) c.bytes += b.length;
     } },
     ini: { fn: 'cEnvSystem::ProcIniFile (libmvos 0x52dd0) → дерево cEnvClass/cEnvVar', way: 'харнесс', check(f, d, c) {
       const ini = parseIni(readGameFile(f));
@@ -383,7 +413,7 @@ const readTraceOf = (fmt: string, f: string) => { const p = join(dumpDir(), fmt,
 const readTrace = (f: string) => readTraceOf('savestate', f);
 
 /** Двоичная трасса cFile::Read (харнесс h.c): имя, позиция до чтения, запрошено, прочитано, адрес возврата, байты. */
-export interface NativeRead { name: string; off: number; req: number; ret: number; caller: number; bytes: Uint8Array }
+export interface NativeRead { name: string; off: number; req: number; ret: number; caller: number; dst: number; bytes: Uint8Array }
 export function readReads(p: string): NativeRead[] {
   if (!existsSync(p)) return [];
   const b = readFileSync(p); const d = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
@@ -392,9 +422,9 @@ export function readReads(p: string): NativeRead[] {
   while (i + 4 <= d.length) {
     const l = dv.getUint32(i, true); i += 4;
     const name = latin1(d.subarray(i, i + l)); i += l;
-    const off = dv.getUint32(i, true), req = dv.getUint32(i + 4, true), ret = dv.getUint32(i + 8, true), caller = dv.getUint32(i + 12, true); i += 16;
+    const off = dv.getUint32(i, true), req = dv.getUint32(i + 4, true), ret = dv.getUint32(i + 8, true), caller = dv.getUint32(i + 12, true), dst = dv.getUint32(i + 16, true); i += 20;
     const n = ret === 0xffffffff ? 0 : ret;
-    out.push({ name, off, req, ret, caller, bytes: d.subarray(i, i + n) }); i += n;
+    out.push({ name, off, req, ret, caller, dst, bytes: d.subarray(i, i + n) }); i += n;
   }
   return out;
 }
@@ -470,11 +500,63 @@ export const LIVE_LOADS: { id: string; file: string; source: string }[] = [
   { id: 'load-b', file: 'save/save00.tsg', source: '0-oracle runs/check-files-230814-1' },
   { id: 'load-c', file: 'save/save00.tsg', source: '0-oracle runs/check-frames-231144' },
 ];
+/** Снимок памяти после LoadGame (h.c, puts «Loading OK»): по адресу назначения каждого чтения — n байт или «не читается». */
+export interface Snap { dst: number; n: number; bytes?: Uint8Array }
+export function readSnaps(p: string): Snap[] {
+  if (!existsSync(p)) return [];
+  const b = readFileSync(p); const d = new Uint8Array(b.buffer, b.byteOffset, b.byteLength); const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  const out: Snap[] = []; let i = 0;
+  while (i + 12 <= d.length) {
+    const dst = dv.getUint32(i, true), n = dv.getUint32(i + 4, true), ok = dv.getUint32(i + 8, true); i += 12;
+    out.push({ dst, n, bytes: ok ? d.subarray(i, i + n) : undefined }); if (ok) i += n;
+  }
+  return out;
+}
+
+export interface SnapStats { bytes: number; equal: number; bySection: Map<string, [number, number]>; byCaller: Map<number, [number, string]>; counted: number; countFound: number; countInMemory: number; keyCounts: string[] }
+/**
+ * Значения в памяти после загрузки: родной Read положил байты поля TS по адресу dst; после LoadGame там должно лежать
+ * то же значение, если игра его не пересчитала/не перезаписала (временные буферы на стеке — перезаписываются).
+ * Счётчики записей: для каждой секции TS со счётчиком — значение в памяти по адресу родного чтения счётчика.
+ */
+export function compareSnapshot(bytes: Uint8Array, reads: NativeRead[], snaps: (Snap | undefined)[]): SnapStats {
+  const r = new ByteReader(bytes); const st = readSaveState(r);
+  const secs = flatSections(st.sections);
+  const top = (o: number) => { const x = secs.filter(s => s.offset <= o && o < s.offset + s.length); return (x.at(-1)?.name ?? '?').split('/').slice(0, 2).join('/'); };
+  const res: SnapStats = { bytes: 0, equal: 0, bySection: new Map(), byCaller: new Map(), counted: 0, countFound: 0, countInMemory: 0, keyCounts: [] };
+  const byOff = new Map<number, number>(); reads.forEach((x, i) => byOff.set(x.off, i));
+  reads.forEach((x, i) => {
+    const sn = snaps[i]; if (!x.ret || x.ret === 0xffffffff) return;
+    let eq = 0;
+    if (sn?.bytes) for (let k = 0; k < x.ret; k++) if (sn.bytes[k] === x.bytes[k]) eq++;
+    res.bytes += x.ret; res.equal += eq;
+    const t = top(x.off); const a = res.bySection.get(t) ?? [0, 0]; a[0] += x.ret; a[1] += eq; res.bySection.set(t, a);
+    if (eq < x.ret) { const b = res.byCaller.get(x.caller) ?? [0, t]; b[0] += x.ret - eq; res.byCaller.set(x.caller, b); }
+  });
+  const val = (b: Uint8Array) => b.reduce((v, x, k) => v + x * 2 ** (8 * k), 0);
+  for (const s of secs) {
+    if (s.count === undefined) continue;
+    res.counted++;
+    // поле-счётчик: чтение ≤4 байт прямо перед секцией или первым в ней, со значением = count
+    let i = -1;
+    for (const cand of [byOff.get(s.offset), ...reads.map((x, j) => (x.off + x.ret === s.offset ? j : -1)).filter(j => j >= 0).slice(0, 1)])
+      if (cand !== undefined && cand >= 0 && reads[cand].ret <= 4 && val(reads[cand].bytes) === s.count) { i = cand; break; }
+    if (i < 0) continue;
+    res.countFound++;
+    const sn = snaps[i];
+    const mem = sn?.bytes ? val(sn.bytes) : NaN;
+    if (mem === s.count) res.countInMemory++;
+    if (/^realm\.(provinces|realmUnits|roads|crosses)$/.test(s.name)) res.keyCounts.push(`${s.name.slice(6)} ${s.count} (в памяти ${Number.isNaN(mem) ? '—' : mem})`);
+  }
+  return res;
+}
+
 function liveSavestate(): Level2Row[] {
   return LIVE_LOADS.map(L => {
     const row: Level2Row = { format: 'savestate', file: `${L.file} (живая игра: ${L.source})`, way: 'живая игра (трасса)', fn: 'theocracy.real LoadGame 0x81a07f0 → cGameInfo 0x817b610 (поток)', ok: false, bytes: 0, note: '' };
     const dir = join(liveDir(), L.id);
-    const all = readReads(join(dir, 'reads.bin')).filter(x => x.name === L.file);
+    const raw = readReads(join(dir, 'reads.bin'));
+    const all = raw.filter(x => x.name === L.file);
     // до загрузки окно выбора слота читает из файла только title (64 байта); сама загрузка — последний сеанс с чтения 0x48 байт с 0
     let k = all.length - 1; while (k >= 0 && !(all[k].off === 0 && all[k].ret === 72)) k--;
     const reads = k >= 0 ? all.slice(k) : all;
@@ -485,11 +567,119 @@ function liveSavestate(): Level2Row[] {
     const c = new Check();
     let summary = '';
     try { summary = compareSaveStream(bytes, reads, c); } catch (e) { c.errs.push(`разбор TS: ${e instanceof Error ? e.message : String(e)}`); }
+    // значения в памяти после загрузки
+    const allNamed = raw.filter(x => x.ret && x.ret !== 0xffffffff);
+    const snapsAll = readSnaps(join(dir, 'raw', 'snap.bin'));
+    if (snapsAll.length && snapsAll.length === allNamed.length) {
+      const idx = new Map(allNamed.map((x, j) => [x, j]));
+      const sn = reads.map(x => { const j = idx.get(x); return j === undefined ? undefined : snapsAll[j]; });
+      const st = compareSnapshot(bytes, reads, sn);
+      SNAPS.set(L.id, st);
+      summary += `; память по адресам родных чтений после загрузки: ${st.equal} из ${st.bytes} байт = байтам полей TS (${(100 * st.equal / st.bytes).toFixed(1)} %)`;
+    } else c.errs.push(`снимок памяти: ${snapsAll.length} записей при ${allNamed.length} чтениях`);
     const log = existsSync(join(dir, 'loading.txt')) ? readFileSync(join(dir, 'loading.txt'), 'utf8') : '';
     c.eq('в журнале игры «Loading OK»', /Loading OK/.test(log), true);
+    // мир в памяти после загрузки: число элементов коллекций Realm (h.c, puts «Loading OK») ↔ count коллекций TS
+    const m = /level2: realm ok provinces=(\d+) realmUnits=(\d+) roads=(\d+) crosses=(\d+)/.exec(log);
+    if (!m) c.errs.push('нет строки «level2: realm ok …» (коллекции мира после загрузки)');
+    else {
+      const g = parseSaveState(bytes).game.realm;
+      const ts = [g.provinces.count, g.realmUnits.count, g.roads.count, g.crosses.count];
+      ['провинций', 'отрядов на карте', 'дорог', 'перекрёстков/городов'].forEach((n, k) => c.eq(`${n} в памяти мира`, Number(m[k + 1]), ts[k]));
+      summary += `; в памяти мира после загрузки: провинций ${m[1]}, отрядов ${m[2]}, дорог ${m[3]}, перекрёстков/городов ${m[4]} — как count TS`;
+    }
     return { ...row, ok: !c.errs.length, bytes: c.bytes, note: (c.errs.slice(0, 6).join('; ') || summary) + before };
   });
 }
+
+/** Трасса обращений родного кода к буферу .map (h.c, L2_MAPACC): по загрузке — имя, размер, [смещение, EIP]… */
+export interface MapLoad { size: number; caller: number; acc: [number, number][] }
+export function readMapAcc(p: string): Map<string, MapLoad[]> {
+  const m = new Map<string, MapLoad[]>();
+  if (!existsSync(p)) return m;
+  const b = readFileSync(p); const d = new Uint8Array(b.buffer, b.byteOffset, b.byteLength); const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  let i = 0; let cur: MapLoad | undefined;
+  while (i + 4 <= d.length) {
+    const a = dv.getUint32(i, true); i += 4;
+    if (a === 0xffffffff) {
+      const l = dv.getUint32(i, true); const name = latin1(d.subarray(i + 4, i + 4 + l)); i += 4 + l;
+      const size = dv.getUint32(i, true), caller = dv.getUint32(i + 4, true); i += 8;
+      cur = { size, caller, acc: [] }; m.set(name, [...(m.get(name) ?? []), cur]);
+    } else { const e = dv.getUint32(i, true); i += 4; cur?.acc.push([a, e]); }
+  }
+  return m;
+}
+
+/** Метки листовых полей .map после сетки (по раскладке readMap). */
+function mapFieldLabels(bytes: Uint8Array, m: ReturnType<typeof parseMap>): Map<number, string> {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const offExtra = dv.getUint32(8, true), offChains = dv.getUint32(12, true), offObjects = dv.getUint32(16, true);
+  const L = new Map<number, string>();
+  L.set(offExtra, 'extra');
+  L.set(offObjects, 'objects.count');
+  const OBJ: [number, string][] = [[0, 'type'], [2, 'unknown2'], [3, 'x'], [7, 'y'], [11, 'flagB'], [12, 'unknown12'], [13, 'flagD'], [14, 'unknown14'], [15, 'param']];
+  m.objects.forEach((_, i) => { for (const [o, n] of OBJ) L.set(offObjects + 4 + 17 * i + o, `object.${n}`); });
+  const LINK: [number, string][] = [[0, 'flags'], [1, 'type'], [2, 'unknown2'], [3, 'x'], [5, 'y'], [7, 'f7'], [8, 'f8'], [9, 'f9']];
+  let p = offChains;
+  if (!m.chains.length) L.set(p, 'chains.empty');
+  for (const ch of m.chains) for (const [k, l] of [ch.head, ...ch.links].entries()) { void l; for (const [o, n] of LINK) L.set(p + o, `${k ? 'link' : 'head'}.${n}`); p += 10; }
+  L.set(bytes.length - 4, 'tail');
+  return L;
+}
+
+/** .map в живой игре: обращения cProvince::LoadFull к блокам после сетки ↔ поля TS. */
+function liveMapAccess(): Level2Row[] {
+  const files = prophecyFiles().filter(f => lookup(f)?.format === 'map');
+  const acc = readMapAcc(join(liveDir(), 'prophecy', 'mapacc.bin'));
+  const fn = 'theocracy.real cProvince::LoadFull 0x81d6a90 (буфер cFile::Load; обращения — по защите страниц)';
+  const total = new Map<string, [number, number]>();
+  const rows = files.map(file => {
+    const row: Level2Row = { format: 'map', file: `${file} (живая игра: объекты и цепочки)`, way: 'живая игра (трасса)', fn, ok: false, bytes: 0, note: '' };
+    const loads = acc.get(file); if (!loads?.length) return { ...row, note: 'нет трассы обращений' };
+    const bytes = readGameFile(file); const c = new Check();
+    for (const l of loads) c.eq('размер файла', l.size, bytes.length);
+    const a = { acc: loads.flatMap(l => l.acc) };   // все загрузки файла (LoadFull, SetupMap, …) вместе
+    const callers = [...new Set(loads.map(l => '0x' + l.caller.toString(16)))].join(',');
+    const r = new ByteReader(bytes); r.log = []; const m = readMap(r);
+    const offExtra = new DataView(bytes.buffer, bytes.byteOffset).getUint32(8, true);
+    const starts = new Set<number>(); for (let i = 0; i < r.log.length; i += 2) if (r.log[i] >= offExtra) starts.add(r.log[i]);
+    const labels = mapFieldLabels(bytes, m);
+    const seen = new Set<number>(); let bad = 0;
+    for (const [o] of a.acc) {
+      if (o < offExtra) continue;
+      if (!starts.has(o)) { if (bad++ < 3) c.errs.push(`обращение к 0x${o.toString(16)} внутри поля TS`); continue; }
+      seen.add(o);
+    }
+    const per = new Map<string, [number, number]>();
+    for (const o of starts) { const l = labels.get(o) ?? '?'; const x = per.get(l) ?? [0, 0]; x[0]++; if (seen.has(o)) x[1]++; per.set(l, x); }
+    for (const [l, x] of per) { const t = total.get(l) ?? [0, 0]; t[0] += x[0]; t[1] += x[1]; total.set(l, t); }
+    const typesRead = per.get('object.type')?.[1] ?? 0;
+    c.eq('объектов, у которых игра прочла тип (= count TS)', typesRead, m.objects.length);
+    if (!c.errs.length) c.bytes += [...seen].length;
+    const readL = [...per].filter(([, x]) => x[1]).map(([l, x]) => `${l} ${x[1]}/${x[0]}`).join(', ');
+    return { ...row, ok: !c.errs.length, bytes: c.bytes, note: c.errs.join('; ') || `загрузок ${loads.length} (возврат ${callers}); объектов ${m.objects.length}, цепочек ${m.chains.length}; читает: ${readL || '—'}` };
+  });
+  MAPACC_TOTAL.clear(); for (const [k, v] of total) MAPACC_TOTAL.set(k, v);
+  return rows;
+}
+/** Сводка по меткам полей .map: [полей TS, прочитано игрой] — для level2.md. */
+export const MAPACC_TOTAL = new Map<string, [number, number]>();
+
+/** Форматы, сверенные частично (подробно — level2.md, «Сверено частично»). */
+export const PARTIAL: Record<string, string> = {
+  map: 'частично: после сетки игра в Prophecy читает только count, тип и x/y ворот; extra, прочие поля объектов, цепочки, хвост не читает',
+  savestate: 'частично: поток — границы и байты целиком, память после загрузки — 95 %; смысл 87 % полей неизвестен',
+  sdb: 'частично: флаги записей, ключей которых нет в коде, не сверены (игра их не запрашивает)',
+  tdanim: 'частично: диапазоны tablejo3..5 игра не использует',
+  'dsc-tribe': 'частично: значения, но не их места в объекте племени',
+  sprite: 'почти полностью: 3 кадра (exhausted ×2, ownFlagsDiffer ×1) — вывод блиттера не сравнивался',
+};
+
+/** Файлы, у которых родной разбор не даёт результата для сверки (исключения): подтверждено харнессом. */
+export const EXCEPTIONS: { file: string; format: string; confirmed: boolean; reason: string }[] = [];
+
+/** Статистика снимков памяти по живым загрузкам (для level2.md). */
+export const SNAPS = new Map<string, SnapStats>();
 
 export function hasDumps(): boolean { return existsSync(join(dumpDir(), 'status.txt')); }
 
@@ -499,10 +689,11 @@ export function level2All(): Level2Row[] {
   const status = new Map<string, string>();
   for (const l of readFileSync(join(dumpDir(), 'status.txt'), 'utf8').split('\n').filter(Boolean)) { const [fm, fl, code] = l.split(' '); status.set(`${fm} ${fl}`, code); }
   const rows: Level2Row[] = [];
+  EXCEPTIONS.length = 0;
   for (const j of level2Jobs()) {
     const ch = checks[j.format];
     const reg = lookup(j.file)?.format;
-    const fmtName = j.format === 'text' && (reg === 'numtable' || reg === 'dsc-forms') ? `${reg} (контейнер)` : j.format === 'numtable-cfg' ? 'numtable' : j.format;
+    const fmtName = j.format === 'text' && (reg === 'numtable' || reg === 'dsc-forms') ? `${reg} (контейнер)` : j.format === 'numtable-cfg' ? 'numtable-cfg' : j.format;
     const row: Level2Row = { format: fmtName, file: j.file, way: ch.way, fn: ch.fn, ok: false, bytes: 0, note: '' };
     const code = status.get(`${j.format} ${j.file}`);
     const p = join(dumpDir(), j.format, `${j.file}.bin`);
@@ -515,10 +706,11 @@ export function level2All(): Level2Row[] {
       row.note = [...c.errs.slice(0, 3), ...(c.errs.length > 3 ? [`(+${c.errs.length - 3})`] : []), ...c.notes].join('; ');
       if (j.format === 'savestate' && code !== '0') row.note = (row.note ? row.note + '; ' : '') + `после заголовка харнесс падает в загрузке мира (код ${code}) — ожидаемо`;
     } catch (e) { row.note = `ошибка сверки: ${e instanceof Error ? e.message : String(e)}`; }
+    if (j.format === 'numtable-cfg') { EXCEPTIONS.push({ file: j.file, format: 'numtable', confirmed: row.ok, reason: 'родной разбор открывает файл через cTextFile и падает с Fatal «Unknown textfile format!» (открытый текст) — игра файл не читает' }); continue; }
     rows.push(row);
     if (j.format === 'tdanim')   // один родной вызов грузит все четыре файла: tablejo2 (id и диапазоны), tablejo3..5 (id)
       for (const k of [3, 4, 5]) rows.push({ ...row, file: `data/tdanim/tablejo${k}.txt`, bytes: 0, note: (row.ok ? 'id строк совпали; ' : '') + 'в том же вызове, что tablejo2; диапазоны [from - to] tablejo3..5 игра читает, но не использует' });
   }
-  rows.push(...livePathlist(), ...liveSavestate());
+  rows.push(...livePathlist(), ...liveSavestate(), ...liveMapAccess());
   return rows;
 }

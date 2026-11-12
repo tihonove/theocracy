@@ -281,7 +281,7 @@
        "example": "selap.txt"
       }
      ],
-     "loader": null,
+     "loader": "text",
      "guess": "❓ RSA4096-контейнер (все .txt!) — тексты справки, миссий, сценариев, скрипты; шифр/обфускация (XOR с ключом по позиции ❓)",
      "examples": [
       "campaign/realm/provtribe.txt",
@@ -598,7 +598,7 @@
        "example": "dumpmap/dmnd.raw"
       }
      ],
-     "loader": null,
+     "loader": "mhwanh",
      "guess": "❓ картинка mhwanh (формат RAW Image Alchemy: заголовок 32 байта BE, палитра RGB, пиксели 8 бит) — интерфейс, иконки, панели",
      "examples": [
       "8/bullet/bullet.raw",
@@ -703,7 +703,7 @@
        "example": "8/dlgcloud.spn"
       }
      ],
-     "loader": null,
+     "loader": "sprite",
      "guess": "❓ «SPN\\xb0» — спрайты/анимации (постройки, юниты, карта), вероятно сжатые",
      "examples": [
       "8/dlgcloud.spn",
@@ -740,7 +740,7 @@
        "example": "mananim/archer_die.idx"
       }
      ],
-     "loader": null,
+     "loader": "idx",
      "guess": "❓ RSA4096-контейнер, mananim/ — индекс кадров анимаций юнитов к .spn",
      "examples": [
       "mananim/archer_die.idx",
@@ -853,7 +853,7 @@
        "example": "sounds/spells/so1/so1aliv.wav"
       }
      ],
-     "loader": null,
+     "loader": "wav",
      "guess": "звук RIFF WAVE (PCM)",
      "examples": [
       "sounds/ambient/erdo.wav",
@@ -930,7 +930,7 @@
        "example": "8/walldestruct.sp0"
       }
      ],
-     "loader": null,
+     "loader": "sprite",
      "guess": "❓ спрайты «SPR\\0» и «SPR3» — юниты, анимации построек, заклинания",
      "examples": [
       "8/agyus.sp0",
@@ -1003,7 +1003,7 @@
        "example": "campaign/map/realm/map00.map"
       }
      ],
-     "loader": null,
+     "loader": "map",
      "guess": "❓ «MP4\\0» — карта провинции (рельеф, объекты); campaign/map, scenario, map/netgame",
      "examples": [
       "campaign/map/realm/map00.map",
@@ -1056,7 +1056,7 @@
        "example": "map/netgame/english/1.drn"
       }
      ],
-     "loader": null,
+     "loader": "text",
      "guess": "❓ RSA4096-контейнер (текст?), map/netgame — описания сетевых карт (мультиплеер)",
      "examples": [
       "map/netgame/english/1.drn",
@@ -1193,7 +1193,7 @@
        "example": "scenario/scn6/mancfg/command_unit.man"
       }
      ],
-     "loader": null,
+     "loader": "numtable",
      "guess": "❓ RSA4096-контейнер, mancfg/ сценариев и миссий — расстановка/конфиг людей",
      "examples": [
       "mission/mancfg/misi003.man",
@@ -1270,7 +1270,7 @@
        "example": "menu/menu.cfg"
       }
      ],
-     "loader": null,
+     "loader": "text",
      "guess": "❓ две разновидности: открытый текст с числами (hero.cfg, mitem.cfg) и RSA4096-контейнер (help/*, menu/*)",
      "examples": [
       "help/config/buildings/buildings.cfg",
@@ -1355,7 +1355,7 @@
        "example": "campaign/map/realm/map01.anim"
       }
      ],
-     "loader": null,
+     "loader": "mapanim",
      "guess": "❓ анимации на карте Realm (`map/realm/mapNN.anim` в кампании/сценариях); начинается с нулей, двоичный",
      "examples": [
       "campaign/map/realm/map01.anim",
@@ -1404,7 +1404,7 @@
        "example": "descr/tribe/tribe0.dsc"
       }
      ],
-     "loader": null,
+     "loader": "dsc-forms",
      "guess": "❓ RSA4096-контейнер, descr/ — описания (племена, постройки…)",
      "examples": [
       "descr/forms/tribe0.dsc",
@@ -1441,7 +1441,7 @@
        "example": "map/netgame/1.pic"
       }
      ],
-     "loader": null,
+     "loader": "mhwanh",
      "guess": "❓ mhwanh-картинка, map/netgame — превью сетевых карт",
      "examples": [
       "map/netgame/1.pic",
@@ -1522,7 +1522,7 @@
        "example": "bldanims/new/x.sp1"
       }
      ],
-     "loader": null,
+     "loader": "sprite",
      "guess": "❓ спрайты: «SPR1»/«SPR2»/«SPR3» или «SPN» — указатели, свечения",
      "examples": [
       "8/apointer.sp1",
@@ -1667,7 +1667,7 @@
        "example": "scenario/scn8/init.dat"
       }
      ],
-     "loader": null,
+     "loader": "savestate",
      "guess": "❓ `init.dat` — начальное состояние кампании/сценария; в начале похожие на указатели 0x08xxxxxx — вероятно, дамп структур памяти",
      "examples": [
       "campaign/init.dat",
@@ -1765,7 +1765,7 @@
        "example": "locale/french.sdb"
       }
      ],
-     "loader": null,
+     "loader": "sdb",
      "guess": "❓ база строк локализации (locale/<язык>.sdb), начинается с u32 (0x699/0x69e — число строк?)",
      "examples": [
       "locale/english.sdb",
@@ -1806,7 +1806,7 @@
        "example": "8/anim/Green"
       }
      ],
-     "loader": null,
+     "loader": "green",
      "guess": "❓ 5 байт «Green» (anim/Green, 8/anim/Green) — имя набора/цвета для анимаций; возможно, мусор установки",
      "examples": [
       "8/anim/Green",
@@ -1842,7 +1842,7 @@
        "example": "teamh/thfont.pal"
       }
      ],
-     "loader": null,
+     "loader": "mhwanh",
      "guess": "❓ mhwanh-картинка (teamh/thfont.pal) — палитра/картинка шрифта teamh",
      "examples": [
       "teamh/thfont.pal"
@@ -1877,7 +1877,7 @@
        "example": "theocracy.ico"
       }
      ],
-     "loader": null,
+     "loader": "ico",
      "guess": "иконка Windows (ICO) — окно игры; в Linux-версии не открывается",
      "examples": [
       "theocracy.ico"
@@ -2018,7 +2018,7 @@
        "example": "rd/rd.txt"
       }
      ],
-     "loader": null,
+     "loader": "text",
      "guess": "❓ RSA4096-контейнер (все .txt!) — тексты справки, миссий, сценариев, скрипты; шифр/обфускация (XOR с ключом по позиции ❓)",
      "examples": [
       "help/texts/english/buildings/buildings/barracks.txt",
@@ -2071,7 +2071,7 @@
        "example": "map/netgame/english/1.drn"
       }
      ],
-     "loader": null,
+     "loader": "text",
      "guess": "❓ RSA4096-контейнер (текст?), map/netgame — описания сетевых карт (мультиплеер)",
      "examples": [
       "map/netgame/english/1.drn",
@@ -2144,7 +2144,7 @@
        "example": "locale/english.sdb"
       }
      ],
-     "loader": null,
+     "loader": "sdb",
      "guess": "❓ база строк локализации (locale/<язык>.sdb), начинается с u32 (0x699/0x69e — число строк?)",
      "examples": [
       "locale/english.sdb"

@@ -133,3 +133,9 @@
   - `tutorial%d.txt` (`locale/help`): «Prophecy: нет», но в прогоне Prophecy оба файла читаются ✅ (кто зовёт `ReadLine` — ❓);
   - `.man`: «Prophecy: да», но в сценарии Prophecy этапа 0 ни один `.man` не открывается (`prophecy-files.txt`);
   - `hero.cfg` / `mitem.cfg` «через cTextFile»: так их не прочесть — открытый текст, `cTextFile` даёт Fatal «Unknown textfile format!» ✅.
+- 2026-11-12, от этапа 2, после сверки с ПРИНЯТОЙ версией (тег `s1-1-code-map`; пункты выше про `.map`, `init.dat`, `hero.cfg` в ней уже учтены). Остаётся:
+  - `tutorial%d.txt` (FUN_08145710): «Prophecy: нет», но в Prophecy оба файла читаются (`OpenR` + `ReadLine`, есть в `prophecy-files.txt`) ✅;
+  - `data/rd/rd.txt` (cRDFrameCounter 0x8063600): «Prophecy: нет», но файл читается при каждом запуске глобальным конструктором до `main` ✅;
+  - `menu/menu.cfg`: в `formats.tsv` только вызов FUN_0812e980; сам разбор — 0x812e750, его в списке нет ✅;
+  - `.map`, 0x81d6a90: в Prophecy зовётся с флагом 0; цепочки читает только при создании мира (0x81fb038) и в сетевой игре (0x829c7c5) ✅;
+  - `.raw`, «разбор (палитра)» `cData_Palette::Load` 0x4d810: у сверенных картинок палитру кладёт `cData_Bitmap::Load`; сам `cData_Palette::Load` не проверялся ❓.

@@ -108,7 +108,7 @@ for (const [a, p] of pathStrAddrs) {
   for (const at of dataRefs.get(a) ?? []) (pathTables.get(p) ?? pathTables.set(p, []).get(p)!).push(at);
 }
 
-// Имена функций — из чернового входа этапа 1 (names.tsv), только для читаемости отчёта; на статусы не влияет.
+// Имена функций — из принятого входа этапа 1 (names.tsv, тег s1-1-code-map), только для читаемости отчёта; на статусы не влияет.
 const NAMES_CANDIDATES = [
   process.env.THEO_CODEMAP_OUT, resolve(STAGE, '../1-code-map/out'),
   join(process.env.HOME ?? '', 'workspace/theocracy-worktrees/1-code-map/stages/1-code-map/out'),
@@ -262,7 +262,21 @@ function siblingHint(p: string): string {
   return xs.length ? `; в коде есть вариант того же имени: ${xs.slice(0, 4).join(', ')}${xs.length > 4 ? ', …' : ''} — вероятно, файл заменён ❓` : '';
 }
 
+/** Исключения уровня 2 (out/level2.json → exceptions): родной разбор файла невозможен (Fatal), подтверждено харнессом. */
+// eslint-disable-next-line no-var
+var unreadableCache: Map<string, string> | undefined;   // var — classify() зовётся раньше этой строки
+function unreadable(): Map<string, string> {
+  if (unreadableCache) return unreadableCache;
+  const f = join(OUT, 'level2.json');
+  const m = new Map<string, string>(); unreadableCache = m;
+  if (!existsSync(f)) return m;
+  for (const e of (JSON.parse(readFileSync(f, 'utf8')).exceptions ?? []) as { file: string; confirmed: boolean; reason: string }[]) if (e.confirmed) m.set(e.file, e.reason);
+  return m;
+}
+
 function classify(p: string): Verdict {
+  const unr = unreadable().get(p);
+  if (unr && !isOpened(p)) return { rule: 'unreadable', status: 'не используется', src: '✅', reason: `ссылка в коде есть, но чтение невозможно: ${unr} (уровень 2, харнесс)` };
   const rs = refs(p);
   const counting = rs.filter(r => r.counts);
   const brief = (xs: Ref[]) => xs.slice(0, 2).map(r => r.text).join('; ') + (xs.length > 2 ? `; …ещё ${xs.length - 2}` : '');
@@ -426,7 +440,7 @@ for (const p of allFiles) {
   const v = status.get(p)!;
   const l1 = level1(p);
   const l2e = level2?.get(p);
-  const l2 = !level2 ? '—' : l2e ? (l2e.ok ? 'совпало' : 'РАСХОЖДЕНИЕ') + ` (${l2e.ways.join('; ')})` : v.status === 'не используется' ? 'не применимо' : 'не сверялся';
+  const l2 = !level2 ? '—' : unreadable().has(p) ? 'исключение: родной разбор — Fatal (харнесс)' : l2e ? (l2e.ok ? 'совпало' : 'РАСХОЖДЕНИЕ') + ` (${l2e.ways.join('; ')})` : v.status === 'не используется' ? 'не применимо' : 'не сверялся';
   const l4 = marks?.get(p) ?? '—';
   const base = p.split('/').pop()!;
   const ext = base.includes('.') ? base.slice(base.lastIndexOf('.')).toLowerCase() : '(нет)';
@@ -461,7 +475,7 @@ md.push('Сгенерировано `node stages/2-resources/src/usage/report.ts
 md.push('Построчно (каждый файл: путь, формат, ур.1, ур.2, ур.3, источник, правило, причина, что используется, ур.4, итог) — [`resources-report.tsv`](resources-report.tsv).', '');
 md.push('Пометки: ✅ — открыт в эталоне (`0-oracle/out/prophecy-files.txt`, короткий сценарий: меню → Prophecy → провинция → лесопилка → Realm → сохранение — это **нижняя граница**); 📖 — по коду/данным (статический разбор `theocracy.real`/`libmvos.so` и данных загрузчиками `out/loaders`); ❓ — предположение / ссылок не найдено.', '');
 md.push('Входы: `0-oracle/out/prophecy-files.txt`, бинарники и данные игры (выход этапа 0), загрузчики `out/loaders`. ' +
-  (namesDir ? 'Имена функций в причинах — из чернового `1-code-map/out/names.tsv` (**черновой вход этапа 1**, только подписи; на статусы не влияют).' : 'Имена функций этапа 1 не найдены — в причинах только адреса.'));
+  (namesDir ? 'Имена функций в причинах — из `1-code-map/out/names.tsv` (принятый вход этапа 1, тег s1-1-code-map; только подписи, на статусы не влияют).' : 'Имена функций этапа 1 не найдены — в причинах только адреса.'));
 md.push(`Уровень 2: ${level2 ? `\`out/level2.json\` — ${level2.size} файлов (колонка «ур2»: совпало / РАСХОЖДЕНИЕ / не сверялся / не применимо — для «не используется»; сводка — раздел «Уровень 2»)` : '`out/level2.json` ещё нет — колонка «—» (подхватится при повторном запуске)'}. Уровень 4: ${marks ? `\`out/marks.json\` — ${marks.size} пометок` : '`out/marks.json` нет — колонка «—»'}.`);
 md.push(`Уровень 1: ${noLevel1 ? 'НЕ прогонялся (--no-level1)' : 'прогон загрузчика из реестра по каждому файлу'}.`, '');
 
@@ -494,13 +508,14 @@ const ruleCount = (r: string) => count(rows, x => x.rule === r);
 const strHex = (s: string) => { const a = strAddr.get(lc(s)); return a ? hex(a[0]) : '—'; };
 md.push(`1. **oracle** (${ruleCount('oracle')}) — ✅ путь есть в \`prophecy-files.txt\` → «используется». Исключение — правило anim-drop.`);
 md.push(`2. **anim-drop** (${ruleCount('anim-drop')}) — ✅📖 спрайт \`data/mapanim/X.spn\` открывается загрузчиком \`.anim\`, но имя X есть в таблице исключений ${hex(ANIM_DROP_TABLE)} (${[...animDrop].join(', ')}): код ${animDropCode.join(', ')} сравнивает имя (strcmp) и вызывает виртуальный деструктор — объект на карту не попадает. Если на файл есть и другая ссылка (как у mos1/mos2 — строки в коде), он «используется». → «не используется», хотя открыт.`);
-md.push(`3. **Категории по пути** — «не используется»: **chronicles** (${ruleCount('chronicles')}) \`data/scenario/\` (cScenario_N, cMission_S*, cMissionHandler_S* — черновой вход этапа 1); **tutorial** (${ruleCount('tutorial')}) \`data/tutorial/\` (iScenario «Playing Tutorial»); **multiplayer** (${ruleCount('multiplayer')}) \`data/map/netgame/\`, \`data/svrgfx/\` (cVOSetMultiGame, cMapSelector, cNet*; функции с этими строками ссылаются только на такие же файлы); **help** (${ruleCount('help')}) \`data/help/\` — справка главного меню (строки \`data/help/config/\` ${strHex('data/help/config/')}, \`data/help/config/pmenu.cfg\` ${strHex('data/help/config/pmenu.cfg')}; из партии не вызывается ❓); **credits** (${ruleCount('credits')}) \`data/credits/\` — титры; **language** (${ruleCount('language')}) — каталоги/файлы ${LANGS.join(', ')} (язык из \`mvos.cfg\`: ${LANGUAGE}); **windows** (${ruleCount('windows')}) \`theocracy.ico\`; **addon** (${ruleCount('addon')}) — весь \`Addon/data\` (см. раздел Addon).`);
+md.push(`3. **Категории по пути** — «не используется»: **chronicles** (${ruleCount('chronicles')}) \`data/scenario/\` (cScenario_N, cMission_S*, cMissionHandler_S* — сверено с принятой \`code-map.md\`, тег s1-1-code-map); **tutorial** (${ruleCount('tutorial')}) \`data/tutorial/\` (iScenario «Playing Tutorial»); **multiplayer** (${ruleCount('multiplayer')}) \`data/map/netgame/\`, \`data/svrgfx/\` (cVOSetMultiGame, cMapSelector, cNet*; функции с этими строками ссылаются только на такие же файлы); **help** (${ruleCount('help')}) \`data/help/\` — справка главного меню (строки \`data/help/config/\` ${strHex('data/help/config/')}, \`data/help/config/pmenu.cfg\` ${strHex('data/help/config/pmenu.cfg')}; из партии не вызывается ❓); **credits** (${ruleCount('credits')}) \`data/credits/\` — титры; **language** (${ruleCount('language')}) — каталоги/файлы ${LANGS.join(', ')} (язык из \`mvos.cfg\`: ${LANGUAGE}); **windows** (${ruleCount('windows')}) \`theocracy.ico\`; **addon** (${ruleCount('addon')}) — весь \`Addon/data\` (см. раздел Addon).`);
 md.push(`4. **ref-bin** (${ruleCount('ref-bin')}) — 📖 полный путь файла есть строкой в \`.rodata\` theocracy.real и на неё ссылается код (4-байтовый адрес строки в \`.text\`: push/mov $imm) или таблица указателей в \`.data\`; либо строка в libmvos.so. Ссылка **не засчитывается**, если функция (начало — пролог \`55 89 e5\`) ссылается только на файлы категорий из п.3 и не исполнялась в эталоне. «Исполнялась в эталоне» — функция ссылается и на открытые в эталоне файлы.`);
 md.push(`5. **ref-tmpl** (${ruleCount('ref-tmpl')}) — 📖 путь собирается по шаблону-строке:`);
 for (const t of TEMPLATES) md.push(`   - \`${t.str}\` (${(tmplAddr.get(t.str) ?? []).map(hex).join(', ') || 'нет в бинарнике'}; код ${(tmplAddr.get(t.str) ?? []).flatMap(a => codeRefs.get(a) ?? []).map(hex).join(', ') || '—'}) — ${t.counts ? 'засчитывается' : '**не засчитывается**'}: ${t.why}`);
 md.push(`   - каталог (\`${MAP_DIRS.join('`, `')}\`) + \`/map/realm/mapNN.map\` (44 строки с ${hex(Math.min(...mapSuffixAddr.values()))}) — карты провинций.`);
 md.push(`6. **ref-data** (${ruleCount('ref-data')}) — 📖 путь из данных, которые сами используются: записи-имена файлов (\`flags&1\`) в \`data/locale/${LANGUAGE}.sdb\`, если ключ записи есть строкой в theocracy.real (иначе ❓, не засчитывается); пути спрайтов в \`.anim\`; \`.anim\` рядом с используемой \`.map\` (загрузчик .anim ${animLoader.map(hex).join(', ')} вызывается из загрузчика провинции).`);
 md.push(`7. **ref-ignored** (${ruleCount('ref-ignored')}) — ссылки есть, но ни одна не засчитана (шаблон консольной команды, ключ .sdb не в коде, источник сам не используется) → «не используется».`);
+md.push(`8a. **unreadable** (${ruleCount('unreadable')}) — ✅ ссылка в коде есть, но родной разбор файла невозможен: уровень 2 (харнесс) показал, что код открывает файл через cTextFile и падает с Fatal «Unknown textfile format!» (открытый текст) — игра его не читает (\`out/level2.json\` → exceptions) → «не используется».`);
 md.push(`8. **no-refs** (${ruleCount('no-refs')}) — ❓ ссылок не найдено → «не используется». Это файлы, на которые нет пути ни строкой, ни шаблоном, ни из данных; вероятно — остатки разработки, но путь может собираться в коде по частям, которые мы не нашли.`);
 md.push('', 'Статус «частично» (поверх «используется»):');
 md.push(`- \`data/mananim/*.spn\` — кадры по \`.idx\` с тем же именем: спрайт = 8 направлений × n/8 кадров, \`.idx\` перечисляет номера кадров внутри направления (раскладка по данным: у ${count(rows, r => /^data\/mananim\/.*\.spn$/.test(r.path) && r.partial.startsWith('все'))} спрайтов совпадает ровно ❓ — чтение направлений в коде не разбиралось). Использовано меньше n → «частично».`);

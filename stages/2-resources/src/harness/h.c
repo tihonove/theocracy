@@ -28,6 +28,8 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <ucontext.h>
+#include <setjmp.h>
+#include <sys/mman.h>
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -53,6 +55,8 @@ extern int Load__15cLocaleDataBasePCcb(void *, const char *, int);
 extern void *__t5tList1Z9cEnvClass(void *);
 extern void ProcIniFile__10cEnvSystemPCcUl(void *, const char *, u32);
 extern void Lock__10cMemBlock_(void *);
+extern void LFB16_PutBitmap8C1_AMask(const void *src, void *dst, u32 skip, const u16 *pal, u32 w, u32 h, u32 rowskip, u32 dstpad);
+extern void *VM_GetLocaleDataBase__Fv(void);
 
 /* ---------- theocracy.real (по адресам; см. out/level2.md) ---------- */
 typedef void (*fn_idx_t)(void *self, const char *name, const char *path);           /* 0x814ba70 */
@@ -194,10 +198,14 @@ static int read_matches(const char *name)
   free(m);
   return ok;
 }
+/* снимок памяти после загрузки (L2_SNAP): адреса назначения всех трассированных чтений */
+struct snaprec { void *dst; u32 n; };
+static struct snaprec *snaps; static u32 nsnap, capsnap; static int snap_fd = -1;
+
 u32 Read__5cFilePvUl(void *self, void *buf, u32 n)
 {
   static u32 (*real)(void *, void *, u32);
-  u32 r, pos = 0, hdr[4], l; const char *name; int hit;
+  u32 r, pos = 0, hdr[5], l; const char *name; int hit;
   if (!real) real = (u32 (*)(void *, void *, u32))dlsym(RTLD_NEXT, "Read__5cFilePvUl");
   name = AT(self, 0x14, const char *);
   hit = reads_fd >= 0 && read_matches(name);
@@ -205,10 +213,125 @@ u32 Read__5cFilePvUl(void *self, void *buf, u32 n)
   r = real(self, buf, n);
   if (hit) {
     l = strlen(name); write(reads_fd, &l, 4); write(reads_fd, name, l);
-    hdr[0] = pos; hdr[1] = n; hdr[2] = r; hdr[3] = (u32)__builtin_return_address(0);
-    write(reads_fd, hdr, 16); if (r && r != (u32)-1) write(reads_fd, buf, r);
+    hdr[0] = pos; hdr[1] = n; hdr[2] = r; hdr[3] = (u32)__builtin_return_address(0); hdr[4] = 0;   /* адрес назначения — только в снимке (snap.bin): он меняется от прогона к прогону */
+    write(reads_fd, hdr, 20); if (r && r != (u32)-1) write(reads_fd, buf, r);
+    if (snap_fd >= 0 && r && r != (u32)-1) {
+      if (nsnap == capsnap) { capsnap = capsnap ? capsnap * 2 : 65536; snaps = (struct snaprec *)realloc(snaps, capsnap * sizeof *snaps); }
+      snaps[nsnap].dst = buf; snaps[nsnap].n = r; nsnap++;
+    }
   }
   return r;
+}
+
+/* ---------- безопасное чтение памяти и слежение за буфером карты (единый обработчик SIGSEGV/SIGTRAP) ---------- */
+static sigjmp_buf safe_jmp; static volatile int in_safe;
+struct watch { char *buf, *lo, *hi; u32 size; };          /* lo..hi — защищённые страницы, buf..buf+size — сам файл */
+static struct watch watches[4]; static int nwatch, acc_fd = -1, stepping;
+static struct sigaction old_segv;
+static void protect_all(int prot) { int i; for (i = 0; i < nwatch; i++) mprotect(watches[i].lo, watches[i].hi - watches[i].lo, prot); }
+static void on_segv(int sig, siginfo_t *si, void *ctx)
+{
+  ucontext_t *uc = (ucontext_t *)ctx; char *a = (char *)si->si_addr; int i, ours = 0;
+  if (in_safe) siglongjmp(safe_jmp, 1);
+  for (i = 0; i < nwatch; i++) if (a >= watches[i].lo && a < watches[i].hi) {
+    ours = 1;
+    if (a >= watches[i].buf && a < watches[i].buf + watches[i].size && acc_fd >= 0) {
+      u32 rec[2]; rec[0] = a - watches[i].buf; rec[1] = (u32)uc->uc_mcontext.gregs[REG_EIP]; write(acc_fd, rec, 8);
+    }
+  }
+  if (!ours) {                                              /* не наше — прежний обработчик (dspshim) */
+    sigaction(SIGSEGV, &old_segv, 0); return;
+  }
+  protect_all(PROT_READ | PROT_WRITE);
+  uc->uc_mcontext.gregs[REG_EFL] |= 0x100; stepping = 1;    /* один шаг — и снова закрыть */
+}
+static void on_trap(int sig, siginfo_t *si, void *ctx)
+{
+  ucontext_t *uc = (ucontext_t *)ctx;
+  uc->uc_mcontext.gregs[REG_EFL] &= ~0x100; stepping = 0;
+  protect_all(PROT_NONE);
+}
+static void install_handlers(void)
+{
+  static int done; struct sigaction sa;
+  if (done) return; done = 1;
+  memset(&sa, 0, sizeof sa); sa.sa_sigaction = on_segv; sa.sa_flags = SA_SIGINFO | SA_NODEFER; sigaction(SIGSEGV, &sa, &old_segv);
+  memset(&sa, 0, sizeof sa); sa.sa_sigaction = on_trap; sa.sa_flags = SA_SIGINFO; sigaction(SIGTRAP, &sa, 0);
+}
+static int safe_copy(void *dst, const void *src, u32 n)
+{
+  volatile int ok = 1;
+  install_handlers();
+  in_safe = 1;
+  if (sigsetjmp(safe_jmp, 1) == 0) memcpy(dst, src, n); else ok = 0;
+  in_safe = 0;
+  return ok;
+}
+
+/* puts("Loading OK") — конец LoadGame: снять память по адресам назначения всех чтений сохранения */
+int puts(const char *str)
+{
+  static int (*real)(const char *);
+  if (!real) real = (int (*)(const char *))dlsym(RTLD_NEXT, "puts");
+  if (reads_fd >= 0 && str && strcmp(str, "Loading OK") == 0) {
+    /* мир после загрузки: Realm — глобальный указатель 0x85c0b74; коллекции cArray, число элементов — +8:
+       провинции +0x1468, отряды на карте +0x1f398, дороги +0x147c, перекрёстки/города +0x1490 (Realm::Load 0x81fbf8e…) */
+    char *realm = 0; u32 c[4] = { 0, 0, 0, 0 }; int ok;
+    ok = safe_copy(&realm, (void *)0x85c0b74, 4) && realm
+      && safe_copy(&c[0], realm + 0x1470, 4) && safe_copy(&c[1], realm + 0x1f3a0, 4)
+      && safe_copy(&c[2], realm + 0x1484, 4) && safe_copy(&c[3], realm + 0x1498, 4);
+    fprintf(stderr, "level2: realm %s provinces=%u realmUnits=%u roads=%u crosses=%u\n", ok ? "ok" : "unreadable", c[0], c[1], c[2], c[3]);
+  }
+  if (snap_fd >= 0 && str && strcmp(str, "Loading OK") == 0) {
+    u32 i; char *tmp = (char *)malloc(1 << 16);
+    for (i = 0; i < nsnap; i++) {
+      u32 h[3]; char *b = snaps[i].n <= (1 << 16) ? tmp : (char *)malloc(snaps[i].n);
+      h[0] = (u32)snaps[i].dst; h[1] = snaps[i].n; h[2] = safe_copy(b, snaps[i].dst, snaps[i].n);
+      write(snap_fd, h, 12); if (h[2]) write(snap_fd, b, snaps[i].n);
+      if (b != tmp) free(b);
+    }
+    free(tmp);
+    close(snap_fd); snap_fd = -1;
+  }
+  return real(str);
+}
+
+/* cFile::Load — для каждого .map (адрес возврата пишется: 0x81d6aee — cProvince::LoadFull, 0x8077b2b — cMap::SetupMap): закрыть страницы от offExtra до конца
+   и писать каждое обращение родного кода к буферу (смещение в файле, EIP) — L2_MAPACC */
+typedef struct { void *p; } PTR_t;
+PTR_t Load__5cFileb(void *file, int b)
+{
+  static PTR_t (*real)(void *, int);
+  PTR_t r; const char *name; u32 ra = (u32)__builtin_return_address(0);
+  if (!real) real = (PTR_t (*)(void *, int))dlsym(RTLD_NEXT, "Load__5cFileb");
+  r = real(file, b);
+  name = AT(file, 0x14, const char *);
+  if (acc_fd >= 0 && r.p && name && strstr(name, ".map") && nwatch < 4) {
+    struct stat st; u32 l, m = 0xffffffff, ps = getpagesize();
+    if (stat(name, &st) == 0 && st.st_size > 0x14) {
+      struct watch *w = &watches[nwatch];
+      w->buf = (char *)r.p; w->size = st.st_size;
+      w->lo = (char *)(((u32)(w->buf + AT(w->buf, 8, u32))) & ~(ps - 1));
+      w->hi = (char *)(((u32)(w->buf + w->size) + ps - 1) & ~(ps - 1));
+      l = strlen(name); write(acc_fd, &m, 4); write(acc_fd, &l, 4); write(acc_fd, name, l); write(acc_fd, &w->size, 4); write(acc_fd, &ra, 4);
+      install_handlers();
+      nwatch++;
+      mprotect(w->lo, w->hi - w->lo, PROT_NONE);
+    }
+  }
+  return r;
+}
+
+void free(void *p)
+{
+  extern void __libc_free(void *);
+  int i;
+  for (i = 0; i < nwatch; i++) if ((char *)p == watches[i].buf) {
+    mprotect(watches[i].lo, watches[i].hi - watches[i].lo, PROT_READ | PROT_WRITE);
+    watches[i] = watches[--nwatch];
+    break;
+  }
+  __libc_free(p);
 }
 
 void Fatal__FPc(char *msg)
@@ -307,6 +430,22 @@ static void h_sprite(char *path, char **a)
   __16cData_AnimBitmapPCcb(obj, path, 1);
   Lock__10cMemBlock_(obj + 0xc);   /* как в игре: Lock → _Validate → Load__16cData_AnimBitmap */
   rec_anim(obj);
+  /* сжатые кадры (C1): родной блиттер LFB16_PutBitmap8C1_AMask в буфер памяти; палитра — тождественная (u16 = индекс),
+     прозрачные пиксели блиттер не пишет — остаются 0; результат — по байту индекса на пиксель, кадры подряд */
+  if (AT(obj, 0x34, u32) == 8) {
+    u32 i, n = AT(obj, 0x38, u32), tot = 0; u16 pal[256]; u8 *outp; u32 *offs = AT(obj, 0x3c, u32 *); int *rc = AT(obj, 0x40, int *);
+    for (i = 0; i < 256; i++) pal[i] = (u16)i;
+    for (i = 0; i < n; i++) tot += (u32)rc[4 * i + 2] * (u32)rc[4 * i + 3];
+    outp = (u8 *)malloc(tot + 1);
+    tot = 0;
+    for (i = 0; i < n; i++) {
+      u32 w = rc[4 * i + 2], h = rc[4 * i + 3], k; u16 *dst = (u16 *)calloc(w * h + 1, 2);
+      if (w && h) LFB16_PutBitmap8C1_AMask(AT(obj, 0xc, u8 *) + offs[i], dst, 0, pal, w, h, 0, 0);
+      for (k = 0; k < w * h; k++) outp[tot + k] = (u8)dst[k];
+      tot += w * h; free(dst);
+    }
+    rec("blit", outp, tot);
+  }
   pals = AT(obj, 0x58, void **);
   if (pals && AT(obj, 0x48, u32 *)) np = AT(obj, 0x48, u32 *)[-1];   /* SPN: P палитр (длина массива +0x48) */
   else if (pals) np = 1;                                              /* SPR3: одна палитра (MakePalette в +0x58[0]) */
@@ -340,6 +479,7 @@ static void h_wav(char *path, char **a)
   rec_memblock("data", obj + 0xc);
 }
 
+static void h_sdb_entries(char *path, char **a);
 static void h_sdb(char *path, char **a)
 {
   char obj[0x200]; int rc;
@@ -351,6 +491,24 @@ static void h_sdb(char *path, char **a)
   rec32("rc", rc);
   /* буфер «ключ\0текст\0…» — последнее выделение в Read (__builtin_vec_new → malloc) */
   rec("buffer", AT(obj, 0x98, void *), malloc_last);
+  h_sdb_entries(path, a);
+}
+
+/* .sdb по записям: глобальная база строк игры (VM_GetLocaleDataBase) — её список cLocaleEntry (ключи, которые
+   использует код) после Load: +0xc ключ, +0x10 текст (или 0), +0x14 флаги. Запись: [u32 len][ключ][u32 флаги][u32 есть текст][u32 len][текст] */
+static void h_sdb_entries(char *path, char **a)
+{
+  void *db = VM_GetLocaleDataBase__Fv(), *e; int rc; char *t = (char *)malloc(1 << 22); u32 n = 0, l, cnt = 0;
+  rc = Load__15cLocaleDataBasePCcb(db, path, 0);
+  rec32("entries.rc", rc);
+  for (e = AT(db, 0, void *); e && AT(e, 0, void *); e = AT(e, 0, void *)) {
+    const char *k = AT(e, 0xc, const char *), *x = AT(e, 0x10, const char *); u32 f = AT(e, 0x14, u8), has = x != 0;
+    l = k ? strlen(k) : 0; memcpy(t + n, &l, 4); n += 4; memcpy(t + n, k, l); n += l;
+    memcpy(t + n, &f, 4); n += 4; memcpy(t + n, &has, 4); n += 4;
+    l = has ? strlen(x) : 0; memcpy(t + n, &l, 4); n += 4; memcpy(t + n, x, l); n += l; cnt++;
+  }
+  rec32("entries", cnt);
+  rec("list", t, n);
 }
 
 static void dump_env(void *list)
@@ -562,6 +720,8 @@ static void __attribute__((constructor)) pre(void)
     reads_fd = open(getenv("L2_READS"), O_WRONLY | O_CREAT | O_TRUNC, 0644);
     read_match = getenv("L2_READ_MATCH");
   }
+  if (getenv("L2_SNAP")) snap_fd = open(getenv("L2_SNAP"), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (getenv("L2_MAPACC")) acc_fd = open(getenv("L2_MAPACC"), O_WRONLY | O_CREAT | O_TRUNC, 0644);
 }
 
 static void mkdirs(char *p)

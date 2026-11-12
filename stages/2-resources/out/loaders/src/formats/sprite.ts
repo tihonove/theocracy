@@ -1,7 +1,7 @@
 // Спрайты (cAnimBitmap): `.spn`, `.sp0`, `.sp1`. Формат определяется по СИГНАТУРЕ, а не по расширению
 // (в `.sp1` встречаются и SPN, и SPR1/SPR2/SPR3). Все числа — little-endian. 📖 = по коду libmvos.so.0.9.
 //
-// Родной загрузчик (черновой вход, сверить с code-map): cData_AnimBitmap::Load() — `Load__16cData_AnimBitmap`,
+// Родной загрузчик (сверено с принятой `code-map.md` (тег s1-1-code-map)): cData_AnimBitmap::Load() — `Load__16cData_AnimBitmap`,
 // libmvos.so.0.9 0x4e280. Порядок проверок: "MVOSANIM" (в data/ нет) → "mhwanh" (см. mhwanh.ts) →
 // "SPR\0" (LastChance_SPR0::MakeAnimBitmap 0x4d9d0) → "SPR1" (sSPR1::MakeAnimBitmap 0x4dc90) →
 // "SPR2" (sSPR1::MakeAnimBitmap2 0x4dd90) → "TER1" (sTER1::MakeAnimBitmap 0x4e140, в data/ нет) →

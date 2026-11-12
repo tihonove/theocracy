@@ -1,5 +1,5 @@
 // Анимации на карте Realm: `map/realm/mapNN.anim` (кампания, сценарии). Little-endian. 📖 по theocracy.real
-// (бинарник без символов, адреса — черновой вход, сверить с code-map):
+// (бинарник без символов, адреса сверено с принятой `code-map.md` (тег s1-1-code-map)):
 //   загрузчик списка 0x814e3d0 (печатает "Couldn't open map-anim file…"), запись — конструктор объекта
 //   «cMapAnim» (класс по RTTI-строке "8cMapAnim") 0x814d2d0, читает поля через cFile::Read.
 //
