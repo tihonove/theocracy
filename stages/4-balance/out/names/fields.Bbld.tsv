@@ -1,0 +1,57 @@
+# Поля зданий (cBuilding и наследники) и заклинаний (cSpell, база cUFO) — область Bbld (кусок B этапа 4).
+# Формат — как fields.tsv. Ресурсы (индекс массивов [7]): 0 кукуруза, 1 мясо, 2 дерево, 3 камень, 6 драгоценности (buildings.md этапа 1; «Csak fat, kovet es jewelt» 0x81b65f0).
+# Каста человека — cMan+0xb3 (0x19 раб, 8 строитель, 0xf крестьянин; 0x2a «*» — нет).
+class	offset	size	type	name	source	comment
+cBuilding	0x0		cBuilding*	next	код 📖 0x81b7390: обход списка зданий провинции p = *p	tNode<cBuilding>: следующее в списке
+cBuilding	0x8		int	vtable	код 📖 конструктор 0x81b5110 пишет vtable_cBuilding в +8	таблица виртуальных методов (база cNode — +0/+4)
+cBuilding	0xc		int	unk_c	поле сейва 0x81b5110 (u32)
+cBuilding	0x10		byte	unk_10	код 📖 0x81b5be0: ≠0 — здание ставится сразу готовым	❓ «построено заранее»
+cBuilding	0x11		int	unk_11	код 📖 0x81b6100/0x81b6540: счётчик по клеткам карты вокруг здания
+cBuilding	0x15		byte	unk_15	код 📖 0x81b6310
+cBuilding	0x16		byte	placed	код 📖 0x81b3850 (Place: 1 после установки на карту), 0x81b6310	поставлено на карту
+cBuilding	0x17		ushort	index	поле сейва 0x81b5110; код 📖 0x81b4db0 (свободный номер в buildingByIndex, Fatal «Out of Building Array»)	номер здания в buildingByIndex
+cBuilding	0x19		byte	unk_19	поле сейва 0x81b5110 (bool)	❓ (0x81b5ba0: удалить можно при 0 и без ссылок)
+cBuilding	0x1a		int[7]	stock	код 📖 0x81b65f0 (стройка берёт ресурс отсюда, иначе со склада провинции), 0x81ba390 (сумма[0..5] ≤ storeCapacity); поле сейва 0x81b5110	запас ресурсов в самом здании по ресурсам
+cBuilding	0x38		cProvince*	province	строка «cBuilding::Place : There isn't actual province!» 0x81b3850 (+0x38)+4 == curMap	провинция здания
+cBuilding	0x3c		ushort	tribe	код 📖 0x81b3850 (cTribe 0x815a590 IsAllied(игрок, +0x3c)), 0x81b4140 (== племя человека +0xb2); поле сейва 0x81b5110	номер племени-владельца
+cBuilding	0x44		int	workSound	код 📖 0x81b4980/0x81b54e0 (cAO::SetVolume/Stop/delete)	cAO* — звук работы (петля), может быть 0
+cBuilding	0x48		int	buildSound	код 📖 0x81b4950/0x81b4980: cAO::Stop(this+0x48) пока идёт стройка	встроенный cAO (0x48..0x5b) — звук стройки
+cBuilding	0x4c		int	buildSoundPlaying	код 📖 0x81b4980 (≠0 — играет; = cAO+4)
+cBuilding	0x58		ushort	soundVolL	код 📖 0x81b4980: cAO::SetVolume(…, this+0x58), громкость по положению на экране (FUN_081a2900)	пара ushort L/R (иногда читается одним int)
+cBuilding	0x5a		ushort	soundVolR	код 📖 0x81b4980
+cBuilding	0x5c		int	footprint	код 📖 0x81b2c30: char[w·h], ≠0 — клетка занята зданием	маска занятых клеток (статические данные типа)
+cBuilding	0x60		int	unk_60	код 📖 0x81b6100: **(+0x60) — маска (w+2)×(h+2) с битами 1/2	статические данные типа
+cBuilding	0x64		int	unk_64	код 📖 0x81b3850, 0x81b4360	статические данные типа (список)
+cBuilding	0x68		int	unk_68	код 📖 0x827a1a0 (статические данные типа)
+cBuilding	0x6c		int	unk_6c	код 📖 0x827a1a0 (статические данные типа)
+cBuilding	0x70		ushort	unk_70	код 📖 0x81b5000 (=0), 0x827a1a0 (=8)
+cBuilding	0x72		byte	unk_72	код 📖 0x81b5000 (=0xb)
+cBuilding	0x74		int	animLayers	код 📖 0x827a1a0 (new[N] объектов 0x18 с cSharedData_AnimBitmap в +0x14), 0x81b54e0 (удаление)	массив указателей на слои анимации (N = animLayerCount)
+cBuilding	0x78		ushort	animLayerCount	код 📖 0x827a1a0, 0x81b54e0 (цикл удаления до +0x78)	число слоёв анимации
+cBuilding	0x7a		ushort[5]	animGroupLen	код 📖 0x81b2f20 (слои идут группами подряд: [0,g0), [g0,g0+g1) …), 0x827a1a0 (сумма = animLayerCount)	длины 5 групп слоёв анимации
+cBuilding	0x84		byte	unk_84	код 📖 0x81b5000 (=0), 0x827fb20 Boathouse (=1)
+cBuilding	0x85		int	unk_85	код 📖 0x81b5000 (=0)
+cBuilding	0x89		int	unk_89	код 📖 0x81b5000 (=0)
+cBuilding	0x90		uint	storageSize	код 📖 0x81b4db0 (= ROOM_FOR_PEOPLE+1, new[·]), 0x81b40d0 (Fatal «tIterator_Storage::Add(): Storage Full»)	ёмкость массива людей внутри
+cBuilding	0x94		int	storage	код 📖 0x81b40d0 (добавить), 0x81b4250 (Fatal «cBuilding::RemoveFromStorage:Unable to find man»); поле сейва 0x81b5110 (люди по manByIndex)	cMan*[storageSize] — люди внутри здания (0 — пусто)
+cBuilding	0x98		int	x	поле сейва 0x81b5110; код 📖 0x827a000 (= точка конструктора), 0x81b2c30 (клетка карты x)	левый верхний угол, клетки
+cBuilding	0x9c		int	y	поле сейва 0x81b5110; код 📖 0x81b2c30
+cBuilding	0xa0		int	w	поле сейва 0x81b5110; код 📖 0x81b2c30 (ширина маски footprint), 0x827a000 Farm1 (=4)	ширина, клетки
+cBuilding	0xa4		int	h	поле сейва 0x81b5110; код 📖 0x81b2c30, 0x827a000 Farm1 (=3)	высота, клетки
+cBuilding	0xa8		ushort	stage	поле сейва 0x81b5110; код 📖 0x81b65f0 (прогресс > 50 % → 1, 100 % → 2), 0x81b5be0 (0 при закладке, 2 — готово сразу)	стадия картинки: 0 фундамент, 1 > 50 %, 2 готово
+cBuilding	0xaa		ushort	room	код 📖 0x81b5000 (= ROOM_FOR_PEOPLE), 0x81b40d0 (войти, если menInside < room)	мест для людей
+cBuilding	0xac		ushort	menInside	поле сейва 0x81b5110; код 📖 0x81b40d0 (+1), 0x81b4220 (−1)	людей внутри (в storage)
+cBuilding	0xae		int	storeCapacity	ключ конфига FARM1_STORING_CAPACITY (0x827a1a0); код 📖 0x81ba390 (сравнение с суммой stock)	вместимость склада здания (*_STORING_CAPACITY)
+cBuilding	0xb4		char*	name	код 📖 0x81b5000 (= «Building»), 0x81be870 (возвращает; %s в Fatal «cBuilding::UnassignMan: building: %s» 0x81b5fc0)	имя типа (текст локали)
+cBuilding	0xb8		byte	underConstruction	строка «Underconstruction»/«Production» 0x81b5fc0; Fatal «GetBuildFinishInTime : Building is not under construction» 0x81b6ad0; поле сейва 0x81b5110	идёт стройка
+cBuilding	0xb9		byte	unk_b9	поле сейва 0x81b5110; код 📖 0x81b6590 (≠0 — не работает), 0x81b4980	❓ «остановлено/разрушается»
+cBuilding	0xba		byte[3]	workerCastes	код 📖 0x81b5000 (=0x2a «нет»), 0x827a1a0, панель cVOBldMIB (+0x70 = здание+0xba, каста '*'/0x19)	касты работников здания
+cBuilding	0xbd		byte	transportPercent	ключ конфига CORN_TRANSPORT_PERCENT (0x827a1a0); код 📖 0x81b6d70 (при стройке — BUILD_TRANSPORT_PERCENT)	% работников-носильщиков ❓
+cBuilding	0xbe		ushort[42]	assignedMen	строка «cBuilding::UnassignMan: building: %s, AssignedMen[%d] mar 0» 0x81b5fc0 (индекс — каста cMan+0xb3); поле сейва 0x81b5110	назначено работников по кастам ([8] строители, [25] рабы)
+cBuilding	0x114		cBuilding*[7]	resSource	код 📖 0x81b7390 (ближайшее здание с запасом ресурса i), 0x81b6ff0 (оттуда носят ресурс)	откуда брать ресурс i
+cBuilding	0x130		cBuilding*	nearestStore	код 📖 0x81b7390 (ближайшее здание со свободным местом, vslot +0xa8), 0x81b6ff0	куда относить продукцию ❓ склад
+cBuilding	0x134		int	transportRes	код 📖 0x81b6ff0 (перебор ресурса 0..6 по кругу), 0x81b7930	текущий ресурс для переноски; 7 — нет
+cBuilding	0x138		int	unitTimeLeft	поле сейва 0x81b5110; код 📖 0x81b65f0 (время на текущую единицу ресурса стройки)	игровые единицы времени
+cBuilding	0x13c		int	unitRes	поле сейва 0x81b5110 (u8); код 📖 0x81b65f0 (ресурс текущей единицы; 7 — нет)
+cBuilding	0x140		int[7]	resNeeded	код 📖 0x81b6c70 (прогресс = (Σcost − Σneeded)·100/Σcost), 0x81b6ad0 GetBuildFinishInTime; поле сейва 0x81b5110	сколько ресурса ещё нужно на стройку
+cBuilding	0x15c		int[7]	resCost	код 📖 0x81b6c70, 0x81b6d00 (needed = (100−%)·cost/100); ключ конфига FARM1_WOOD (0x827a1a0 → +0x164)	стоимость стройки по ресурсам

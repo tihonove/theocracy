@@ -1,0 +1,3 @@
+# Глобальные — область Bbld.
+addr	size	type	name	source	comment
+0864a120	32768	cBuilding*[]	buildingByIndex	строка «Out of Building Array» 0x81b4db0 (0x2000 мест, индекс — cBuilding+0x17)	все здания по номеру
