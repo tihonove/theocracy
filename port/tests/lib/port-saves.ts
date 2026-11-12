@@ -9,7 +9,7 @@
 //                  клавиша n (speedKey 50) → пауза → Save, слот 5;
 //   s6-year-enter — oracle/s6-year@X → Load → провинция → Realm → Save, слот 9, имя «Year Six».
 // new-province — новая партия порта: старт кампании оригинала (С6 этапа 5) сделан с этапа 7 (core/newgame.ts) — эталон
-// её загружает без заставки, пересохраняет и входит в провинцию (записи — work/7-economy/newgame, newgame_oracle.py).
+// её загружает без заставки, пересохраняет и входит в провинцию (записи — work/7-economy/port-saves, province_oracle.py).
 // Сверка с эталоном — stages/6-shell/src/port_saves.py (загрузка, кадр Realm, пересохранение), записи —
 // work/6-shell/port-saves/, манифест stages/6-shell/out/manifest-port-saves.sha256.
 import { AppSession, slotPath } from '../../src/app/session.ts';
@@ -173,10 +173,12 @@ export interface PortSaveCheck {
 }
 
 /** Сверить запись эталона для сохранения порта p (файлы — в work/6-shell/port-saves/<имя>/). */
-/** new-province — новая партия: с этапа 7 (старт кампании, core/newgame.ts) её записи эталона снимает
- *  stages/7-economy/src/newgame_oracle.py в work/7-economy/newgame/ (там же кадр realm.png), сверка — tests/newgame-oracle.test.ts. */
-const recordDir = (name: string): string => name === 'new-province' ? join(workDir(), '7-economy/newgame') : join(PORT_SAVES_DIR(), name);
-const frameSet = (name: string): string => name === 'new-province' ? '../../7-economy/newgame' : `port-save-${name}`;
+/** new-province и s6-year-enter: с этапа 7 (старт кампании core/newgame.ts; расстановка людей без места при входе
+ *  core/placemen.ts — меняет P у s6-year-enter) их записи эталона снимает stages/7-economy/src/province_oracle.py в
+ *  work/7-economy/port-saves/<имя>/ (там же кадр realm.png); сверка с входом в провинцию — tests/newgame-oracle.test.ts. */
+const STAGE7 = ['new-province', 's6-year-enter'];
+const recordDir = (name: string): string => STAGE7.includes(name) ? join(workDir(), '7-economy/port-saves', name) : join(PORT_SAVES_DIR(), name);
+const frameSet = (name: string): string => STAGE7.includes(name) ? `../../7-economy/port-saves/${name}` : `port-save-${name}`;
 
 export async function checkPortSave(p: PortSave): Promise<PortSaveCheck> {
   const d = recordDir(p.name);

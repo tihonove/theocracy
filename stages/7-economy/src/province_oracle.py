@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Новая партия ПОРТА в эталоне (этап 7, критерий 10): эталон загружает .tsg новой партии, сделанный портом через
-интерфейс (Prophecy → Ok → провинция 25 → Realm → Save; port/tests/lib/port-saves.ts, «new-province»), показывает Realm,
-пересохраняет его (Q), ВХОДИТ в провинцию 25 (правый клик по Halls of Freedom), снимает кадры провинции, выходит в Realm
-и сохраняет ещё раз (R). Раньше (до старта новой партии в порте) эталон на входе падал:
-«Fatal: cAITeam::SetupFormation … tribe : 0» (stages/6-shell/out/assumptions.md).
+"""Сохранения в эталоне с ВХОДОМ в провинцию (этап 7, критерии 10 и 11): эталон загружает .tsg P, показывает Realm,
+пересохраняет его (Q), входит в провинцию 25 (правый клик по Halls of Freedom), снимает кадры провинции, выходит в Realm
+и сохраняет ещё раз (R).
+  new-province   — новая партия ПОРТА (port/tests/lib/port-saves.ts: Prophecy → Ok → провинция 25 → Realm → Save).
+                   До старта новой партии в порте эталон на входе падал: «Fatal: cAITeam::SetupFormation … tribe : 0»;
+  s6-year-enter  — сохранение порта oracle/s6-year@X → провинция → Realm → Save (люди без места уже расставлены портом);
+  place-s3-built, place-s6-year — сохранения каталога этапа 5 (X.tsg) как есть: где ОРИГИНАЛ ставит людей без места
+                   при входе (R — сразу после входа и выхода).
 
-  python3 -I stages/7-economy/src/newgame_oracle.py shoot      # эталон под блокировкой этапа 0 (~1.5 мин)
-  python3 -I stages/7-economy/src/newgame_oracle.py manifest   # → stages/7-economy/out/manifest-newgame.sha256
+  python3 -I stages/7-economy/src/province_oracle.py shoot [имя…]   # эталон под блокировкой этапа 0 (~1 мин на имя)
+  python3 -I stages/7-economy/src/province_oracle.py manifest       # → stages/7-economy/out/manifest-port-saves.sha256
 
-Вход: work/7-economy/newgame/P.tsg и P.json (слот) — пишет порт: `cd port && THEO_FULL=1 npx vitest run
-tests/full/oracle-newgame.test.ts` (сам зовёт этот скрипт и сверяет итог). Итог в work/7-economy/newgame/:
-Q.tsg (пересохранение сразу после загрузки), R.tsg (после входа в провинцию и выхода), game.log, gamesettings,
-realm.png, province.png, province-b.png (через 2 с), run.json. Сверка по записям — port/tests/newgame-oracle.test.ts.
+Вход: work/7-economy/port-saves/<имя>/P.tsg и P.json (слот) — пишет `cd port && THEO_FULL=1 npx vitest run
+tests/full/oracle-newgame.test.ts` (сам зовёт этот скрипт и сверяет итог). Итог там же: Q.tsg (пересохранение сразу
+после загрузки), R.tsg (после входа в провинцию и выхода), game.log, gamesettings, realm.png, province.png,
+province-b.png (через 2 с), run.json. Сверка по записям — port/tests/newgame-oracle.test.ts, port/tests/placemen.test.ts.
 Д-40 этапа 6: паузы между действиями, сбой управления (не дождались строки журнала) — повтор прогона, до 3 попыток.
 Помощники прогона скопированы из stages/6-shell/src/frames.py (oracle_run), чужой src не импортируем.
 """
@@ -23,10 +26,10 @@ REPO = HERE.parents[2]
 MAIN = Path.home() / 'workspace/theocracy'
 ORACLE = REPO / 'stages/0-oracle/out'
 WORK = MAIN / 'work/7-economy'
-D = WORK / 'newgame'
+PS = WORK / 'port-saves'
 RUNS = MAIN / 'work/0-oracle/runs'
 STOP = MAIN / 'sprints/STOP'
-MANIFEST = REPO / 'stages/7-economy/out/manifest-newgame.sha256'
+MANIFEST = REPO / 'stages/7-economy/out/manifest-port-saves.sha256'
 CONTROL = ('wait_log', 'wait_frame', 'Shell Changed', 'Shell Restored', 'timeout')
 
 SLOT_Y = [156 + 31 * i for i in range(10)]   # строки слотов окна Load/Save (frames.py этапа 6)
@@ -67,7 +70,7 @@ def scenario(slot):
     ]
 
 
-def oracle_run(rid, lines, saves, tries=3, timeout=600):
+def oracle_run(rid, lines, saves, D, tries=3, timeout=600):
     """out/run (меню этапа 0 + свой сценарий); сбой управления → повтор. Возвращает каталог прогона."""
     for t in range(tries):
         stop_check()
@@ -93,7 +96,8 @@ def oracle_run(rid, lines, saves, tries=3, timeout=600):
     raise SystemExit(f'прогон {rid}: {tries} сбоя подряд')
 
 
-def shoot(tag):
+def shoot(name, tag):
+    D = PS / name
     meta = json.loads((D / 'P.json').read_text())
     slot = int(meta['slot'])
     saves = D / 'in' / 'save'
@@ -105,7 +109,7 @@ def shoot(tag):
                 'failed-game.log', 'failed-error.png'):
         (D / old).unlink(missing_ok=True)
     lines = scenario(slot)
-    run = oracle_run(f's7-newgame-{tag}', lines, saves)
+    run = oracle_run(f's7-{name}-{tag}', lines, saves, D)
     for src, dst in ((f'save/save{Q_SLOT:02d}.tsg', 'Q.tsg'), (f'save/save{R_SLOT:02d}.tsg', 'R.tsg'), ('game.log', 'game.log'),
                      ('.gamesettings', 'gamesettings'), ('realm.png', 'realm.png'), ('province.png', 'province.png'),
                      ('province-b.png', 'province-b.png')):
@@ -114,7 +118,7 @@ def shoot(tag):
         shutil.copyfile(run / src, D / dst)
     (D / 'run.json').write_text(json.dumps({'run': str(run.relative_to(MAIN)), 'P': meta, 'lines': lines},
                                            ensure_ascii=False, indent=1) + '\n')
-    log(f'newgame: Q.tsg, R.tsg, кадры ← {run}')
+    log(f'{name}: Q.tsg, R.tsg, кадры ← {run}')
 
 
 VOLATILE = ('run.json', 'game.log')   # каталог прогона/время; журнал (номер дисплея, адреса) — смысл сверяет тест
@@ -123,8 +127,8 @@ HEADER = 0x40                          # .tsg эталона: заголовок
 
 def manifest():
     rows = []
-    for p in sorted(D.iterdir()):
-        if not p.is_file() or p.name in VOLATILE or p.name.startswith('failed-'):
+    for p in sorted(PS.rglob('*')):
+        if not p.is_file() or p.name in VOLATILE or p.name.startswith('failed-') or '/in/' in str(p):
             continue
         rel = p.relative_to(MAIN / 'work')
         b = p.read_bytes()
@@ -140,11 +144,14 @@ def manifest():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('task', choices=['shoot', 'manifest'])
+    ap.add_argument('names', nargs='*')
     ap.add_argument('--tag', default=time.strftime('%m%d-%H%M%S'))
     a = ap.parse_args()
     if a.task == 'shoot':
-        stop_check()
-        shoot(a.tag)
+        names = a.names or sorted(p.name for p in PS.iterdir() if (p / 'P.tsg').exists())
+        for n in names:
+            stop_check()
+            shoot(n, a.tag)
     manifest()
 
 
