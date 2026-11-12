@@ -437,6 +437,24 @@ def dip_war(state):
     return f
 
 
+def trade_tribe5(state, unit):
+    """Второе состояние Transportation Panel (кусок В): сохранение каталога, консоль tribe 5 (отряд на карте — игрока),
+    два клика по отряду. Realm после Load на паузе — состояние окна = X.tsg каталога."""
+    def f():
+        d = load_slot1(state)
+        P = park(REALM_PARK)
+        return dict(scenarios=['menu'], saves=d, state=f'oracle/{state}@X', lines=[
+            *LOAD, P, *settle('realm', 1.0),
+            *realm_console('tribe 5'), P, *settle('tribe5', 1.0),
+            f'move {unit[0]} {unit[1]}', *settle('unit-hover', 1.0),
+            f'click {unit[0]} {unit[1]}', 'sleep 0.5', P, *settle('unit-click1', 1.0),
+            f'click {unit[0]} {unit[1]}', 'sleep 0.5', P, *settle('unit-click2', 1.5),
+        ])
+    f.__doc__ = f'Transportation Panel из oracle/{state}@X: tribe 5, два клика по отряду {unit}.'
+    return f
+
+
+SETS['trade-s5-days'] = trade_tribe5('s5-days', (243, 110))   # отряд s5-days: поля (243, 87) + начало карты (0, 23)
 SETS['dip-s3-built'] = dip_actions('s3-built')
 SETS['dipwar-s3-built'] = dip_war('s3-built')
 

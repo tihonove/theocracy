@@ -14,6 +14,7 @@ import { diffArea } from './lib/panel-frames.ts';
 import { dumpCrop, dumpRealm, realmPanelFrame } from './lib/realm-panel-frames.ts';
 import { setDir } from './lib/realm-replay.ts';
 import { shellRes } from './lib/shell-frames.ts';
+import { workDir } from './lib/data.ts';
 
 const SET = 'dipwar-s3-built';
 const SAVE = () => join(setDir(SET), 'save/save02.tsg');
@@ -67,6 +68,27 @@ describe('Transportation Panel против кадра эталона (dipwar-s3
       if (d.box) dumpCrop(`trade-${name}-diff`, f, ref, d.box.x, d.box.y, Math.min(d.box.w, 200), Math.min(d.box.h, 100)); // число: размер вырезки отладки
       expect(d.residual, `${name}: ${JSON.stringify(d.box)}`).toBe(0);
     }
+  });
+});
+
+// Второе состояние (кусок В): oracle/s5-days@X — другая дата (1419/14/18), отряд сдвинут (поля 243, 87), другое значение поля 8;
+// эталон: Load → консоль `tribe 5` → два клика по отряду (243, 110) — набор trade-s5-days (frames_realm.py). Realm после Load
+// на паузе — состояние окна = X.tsg каталога.
+describe('Transportation Panel против кадра эталона (trade-s5-days, unit-click2) — второе состояние', () => {
+  const SET2 = 'trade-s5-days';
+  const SAVE2 = join(workDir(), '5-core/saves/s5-days/X.tsg');
+  it.skipIf(!existsSync(join(setDir(SET2), 'unit-click2.png')) || !existsSync(SAVE2))('Tharm0: окно 656×509 — 100 % пикселей', async () => {
+    const st = loadGame(new Uint8Array(readFileSync(SAVE2)));
+    const { res } = await shellRes();
+    const params = paramsFromSelap(await diskFiles().read(SELAP_PATH));
+    const u = tradeUiOf(st, 0, params);
+    expect(u).toMatchObject({ mode: 0, tribe: 5, clients: [] }); // число: племя отряда — 5
+    await res.load([LOCALE_SDB, ...tradeFiles(u)]);
+    const f = createFrame();
+    paintRealm(f, res, realmViewOf(st, { manaGradient: params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1 }));
+    paintPanel(f, tradePanel(u), ctx(st, res, u));
+    const d = diffArea(f, realmPanelFrame(SET2, 'unit-click2'), { ...TRADE_AT, ...TRADE_SIZE });
+    expect(d.residual, JSON.stringify(d.box)).toBe(0);
   });
 });
 
