@@ -34,6 +34,12 @@ const slotsOf = (st: string) => {
   return s;
 };
 
+/** Пересечение двух прямоугольников масок (каждый расширен на 1 пикс.), пикс. */
+function overlap(a: Rect, b: Rect): number {
+  const x0 = Math.max(a.x - 1, b.x - 1), y0 = Math.max(a.y - 1, b.y - 1), x1 = Math.min(a.x + a.w, b.x + b.w), y1 = Math.min(a.y + a.h, b.y + b.h);
+  return x1 >= x0 && y1 >= y0 ? (x1 - x0 + 1) * (y1 - y0 + 1) : 0;
+}
+
 describe('экраны сохранения и загрузки против кадров эталона — 480 000 пикселей', () => {
   it('Load без сохранений: 10 слотов «Empty slot.»', async () => {
     const r = compareRgba(await frameOf({ mode: 'load', slots: new Array(SAVE_SLOTS).fill(null), pressed: null, name: null }), oracleFrame('load-empty', 'load-empty'));
@@ -54,8 +60,9 @@ describe('экраны сохранения и загрузки против к�
     const r = compareRgba(await frameOf({ mode: 'save', slots: slotsOf('s0-start'), pressed: null, name: '1419/07/04' }),
       oracleFrame('realm-s0-start', 'save-name'), undefined,
       (x, y) => masks.some(m => x >= m.x - 1 && y >= m.y - 1 && x <= m.x + m.w && y <= m.y + m.h));
+    console.log(`save-name: совпало ${r.matched}/${r.total}, маска ${480000 - r.total} (строка ввода и лента слота 2)`);
     expect(r.matched, JSON.stringify(r.firstDiff)).toBe(r.total);
-    expect(r.total).toBeGreaterThan(465000);
+    expect(480000 - r.total).toBe((lay.nameRow.w + 2) * (lay.nameRow.h + 2) + (lay.slots[1].w + 2) * (lay.slots[1].h + 2) - overlap(lay.nameRow, lay.slots[1])); // число: маска — ровно два прямоугольника (с рамкой в 1 пикс.)
   });
 });
 

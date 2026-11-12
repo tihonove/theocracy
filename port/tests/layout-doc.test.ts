@@ -28,7 +28,7 @@ function rows(): Row[] {
 describe('layout.md: раскладка и порядок отрисовки → источник → код → тест (критерий 1)', () => {
   const rs = rows();
   it('строк не меньше 50, все экраны представлены', () => {
-    expect(rs.length).toBeGreaterThanOrEqual(50); // число: строк таблицы на день куска Д — 60
+    expect(rs.length).toBeGreaterThanOrEqual(50); // число: строк таблицы на день куска Д — 56
     const screens = new Set(rs.map(r => r.screen));
     for (const s of SCREENS) expect(screens, s).toContain(s);
   });
