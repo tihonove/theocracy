@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Этап 3 — одна команда для валидатора. Последняя строка — PASS/FAIL, код 0/1.
+#   stages/3-cross-check/src/check quick   — без эталона (~1 мин): проверки частей на снятых прогонах, манифесты жирного,
+#                                            воспроизводимость таблиц out/parts, структура report.md и discrepancies.md
+#   stages/3-cross-check/src/check full    — то же + свежие прогоны эталона (~30 мин, под блокировкой этапа 0):
+#                                            a-e1, a-e2, a-a1 (с verify этапа 1), c-check all --fresh; манифесты A и C пересоздаются
+# quick гоняет A2/A3 на прогонах из src/check-a-runs.txt (на них сдана часть A), чтобы новые прогоны a3-* не меняли
+# итог; A1/E1/E2 с --reuse берут последние прогоны и эталон не запускают (без нужного прогона — FAIL, а не запуск).
+# Скрипты частей (src/a-*, src/b-check, src/c-*) не меняются; часть D (out/parts/d*) сюда не входит.
+set -u
+H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"      # stages/3-cross-check/src
+S="$(dirname "$H")"
+MAIN="${THEO_ROOT:-$HOME/workspace/theocracy}"
+RUNS="$MAIN/work/0-oracle/runs"
+STOP="$MAIN/sprints/STOP"
+mode="${1:-}"
+[ "$mode" = quick ] || [ "$mode" = full ] || { echo "использование: $0 quick|full"; echo FAIL; exit 1; }
+cd "$S" || exit 1
+
+fails=()
+stop_check() { if [ -e "$STOP" ]; then echo "STOP-файл $STOP — остановлено"; echo FAIL; exit 1; fi; }
+# step <имя> <команда…>: успех = код 0 и последняя непустая строка вывода PASS (или «ИТОГ: PASS»)
+step() {
+  local name="$1"; shift
+  echo; echo "=== $name: $*"
+  local out rc last
+  out="$("$@" 2>&1)"; rc=$?
+  printf '%s\n' "$out" | tail -n 12
+  last="$(printf '%s\n' "$out" | grep -v '^\s*$' | tail -n 1)"
+  if [ $rc -eq 0 ] && [[ "$last" == PASS || "$last" == *": PASS" ]]; then echo "--> $name: PASS"
+  else echo "--> $name: FAIL (код $rc)"; fails+=("$name"); fi
+}
+latest() { ls -dt "$RUNS/$1"-*/ 2>/dev/null | while read -r d; do [ -f "$d/result.json" ] && { echo "${d%/}"; break; }; done; }
+need_runs() {   # есть ли завершённые прогоны с этими префиксами (иначе --reuse запустил бы эталон)
+  local p miss=0
+  for p in "$@"; do [ -n "$(latest "$p")" ] || { echo "нет прогона $p-*"; miss=1; }; done
+  [ $miss = 0 ] && echo PASS || echo FAIL
+}
+reuse_step() {  # reuse_step <имя> "<префиксы>" <команда…>
+  local name="$1" pre="$2"; shift 2
+  if [ "$(need_runs $pre | tail -n 1)" = PASS ]; then step "$name" "$@"
+  else echo; echo "=== $name"; need_runs $pre; echo "--> $name: FAIL (нет прогонов, эталон в quick не запускаем)"; fails+=("$name"); fi
+}
+
+stop_check
+# --- full: свежие прогоны эталона (каждый скрипт берёт блокировку этапа 0 сам) ---
+if [ "$mode" = full ]; then
+  stop_check; step "E1 (эталон)" python3 src/a-e1.py
+  stop_check; step "E2 (эталон)" python3 src/a-e2.py
+  stop_check; step "A1 (эталон + verify этапа 1)" python3 src/a-a1.py
+  stop_check; step "C1+C2 (эталон)" src/c-check all --fresh
+  stop_check
+  step "A2 (все прогоны a3-*)" python3 src/a-a2.py
+  step "A3 (все прогоны a3-*)" python3 src/a-a3.py
+  echo; echo "=== манифесты жирного A и C пересоздаются по новым прогонам"
+  python3 src/a-manifest.py
+  lc() { ls -dt "$RUNS/$1"*/ | head -n 1 | sed 's:/$::'; }   # как c-check: последний c-full* / c-load* / c-mana*
+  python3 src/c-manifest.py "$(lc c-full)" "$(lc c-load)" "$(lc c-mana)" "$RUNS/c-movies-1" "$RUNS/c-movies-2"
+fi
+
+# --- снимок таблиц частей: проверки их перезаписывают, итог должен совпасть ---
+SNAP="$(mktemp -d)"; trap 'rm -rf "$SNAP"' EXIT
+tables=$(cd out/parts && ls -- *.tsv *.json 2>/dev/null | grep -v -E '^d(\.|-)')
+for t in $tables; do cp "out/parts/$t" "$SNAP/$t"; done
+
+# --- B: без эталона (копия загрузчиков этапа 2 в work/, один раз) ---
+WB="$MAIN/work/3-cross-check/b/stages/2-resources/out/loaders"
+[ -d "$WB/node_modules" ] || { echo "=== подготовка B: src/b-check/setup.sh"; src/b-check/setup.sh || fails+=("B setup"); }
+step "B1" bash -c "cd '$H/b-check' && python3 b1_formats.py --rerun"
+step "B2" bash -c "cd '$H/b-check' && python3 b2_refs.py"
+step "D1" bash -c "cd '$H/b-check' && python3 d1_numbers.py"
+step "манифест B" bash -c "cd '$MAIN' && sha256sum -c --quiet '$S/out/parts/b-manifest.sha256' && echo PASS"
+
+# --- C: на снятых прогонах ---
+step "C1" src/c-check c1
+step "C2" src/c-check c2
+step "манифест C" python3 src/c-manifest.py --check
+
+# --- A ---
+if [ "$mode" = quick ]; then
+  ARUNS="$(grep -v -E '^\s*(#|$)' src/check-a-runs.txt | paste -sd,)"
+  step "A2 (прогоны check-a-runs.txt)" python3 src/a-a2.py --runs "$ARUNS"
+  step "A3 (прогоны check-a-runs.txt)" python3 src/a-a3.py --runs "$ARUNS"
+  step "манифест A" python3 src/a-manifest.py --check
+  reuse_step "A1 (--reuse --no-verify)" "a3-a1-birth a3-a1-build8 a3-a1-build8max a3-a1-build4 a3-a1-spain" \
+    python3 src/a-a1.py --reuse --no-verify
+  reuse_step "E1 (--reuse)" "a3-e1-full-1 a3-e1-full-2 a3-e1-buildings a3-e1-console a3-e1-back" python3 src/a-e1.py --reuse
+  reuse_step "E2 (--reuse)" "a3-e2-F a3-e2-A a3-e2-B a3-e2-LA a3-e2-LB a3-e2-LLA" python3 src/a-e2.py --reuse
+else
+  step "манифест A" python3 src/a-manifest.py --check
+fi
+
+# --- воспроизводимость таблиц out/parts ---
+echo; echo "=== таблицы out/parts после перезапуска проверок"
+changed=0
+for t in $tables; do
+  if ! cmp -s "out/parts/$t" "$SNAP/$t"; then echo "изменилась: out/parts/$t"; changed=1; fi
+done
+if [ $changed = 0 ]; then echo "--> таблицы: PASS (перезаписаны теми же байтами: $(echo $tables | wc -w) файлов)"
+elif [ "$mode" = full ]; then echo "--> таблицы: изменились после свежих прогонов (ожидаемо в full; сверить числа с report.md)"
+else echo "--> таблицы: FAIL"; fails+=("таблицы out/parts"); fi
+
+# --- структура выходов ---
+step "report.md и discrepancies.md" python3 src/check-docs.py
+
+echo
+if [ ${#fails[@]} -eq 0 ]; then echo "ИТОГ ($mode): всё прошло"; echo PASS; exit 0
+else echo "ИТОГ ($mode): не прошло — ${fails[*]}"; echo FAIL; exit 1; fi

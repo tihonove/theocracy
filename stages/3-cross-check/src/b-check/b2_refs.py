@@ -112,7 +112,10 @@ def main():
     for root, _, fs in os.walk(game):
         for f in fs:
             rel = os.path.relpath(os.path.join(root, f), game)
-            if rel.startswith(('data/', 'save/')) or '/' not in rel: gfiles.append(rel)
+            # файлы, которые пишет сама игра во время прогона эталона (save/, настройки, журналы), — не поставка:
+            # без этого итог зависел от того, идёт ли в этот момент живой сеанс (сборщик этапа 3, discrepancies.md#d-33)
+            if rel.startswith('save/') or rel in ('.gamesettings', 'mvos.log', 'spell.log', 'gmon.out'): continue
+            if rel.startswith('data/') or '/' not in rel: gfiles.append(rel)
     cdfiles = ['cd:' + l.split('  ', 1)[1].strip() for l in open(D.S0 / 'manifest-disc2.sha256')]
     allfiles = gfiles + cdfiles
     low = defaultdict(list)
