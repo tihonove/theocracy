@@ -310,9 +310,14 @@ class Func:
         """Поле-массив с началом в off и шагом stride → («имя[i]», тип элемента); иначе (None, None)."""
         for c in classes.chain(cls):
             for (fo, size, elem, t, name) in tables.fields.get(c, ()):
-                if fo <= off < fo + size and elem == stride and (off - fo) % elem == 0:
+                if fo <= off < fo + size and elem and (off - fo) % elem == 0 and \
+                        (elem == stride or (stride == 1 and elem > 1 and re.fullmatch(r'\w+', idx))):
                     k = (off - fo) // elem
                     i = strip_outer(idx)
+                    if elem != stride:
+                        # индекс уже умножен на размер элемента: «iVar3 + K + this» → имя[iVar3 / 4]
+                        # (подставлять исходную переменную нельзя: Ghidra часто меняет её между умножением и обращением)
+                        i = f'{i} / {elem}'
                     return f'{name}[{i}{" + " + str(k) if k else ""}]', t[:t.index('[')]
         return None, None
 
