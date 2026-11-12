@@ -3,8 +3,8 @@
 
 Тексты: все out/**/*.md (кроме самого marks.md), число знаков; строки легенды («✅ эталон / 📖 по коду / ❓ догадка»)
 не считаются. Таблицы: колонки source и mark в out/names/*.tsv и out/balance/meaning*.tsv (строки-комментарии «#» не считаются).
-Обновляет строку доли в out/summary.md и out/verdict.md между метками <!-- marks --> … <!-- /marks -->
-(сама эта строка не считается, поэтому один прогон даёт итоговые числа).
+Обновляет блок доли (2 строки) в out/summary.md и out/verdict.md между метками <!-- marks --> … <!-- /marks -->
+(сам этот блок не считается, поэтому один прогон даёт итоговые числа).
 """
 import os, re, sys, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,10 +18,15 @@ LEGEND = re.compile(r'✅[^\n]*📖[^\n]*❓')       # все три знака 
 
 def count_md(path):
     c = [0, 0, 0]
+    inblk = False
     for l in open(path, encoding='utf-8'):
         if LEGEND.search(l) and re.search(r'(эталон|подтвержд)', l) and re.search(r'(догадк|предполож)', l):
             continue
-        if MARKS_BLOCK in l:          # строка доли, которую пишет этот скрипт
+        if MARKS_BLOCK in l:          # блок доли, который пишет этот скрипт (может занимать несколько строк)
+            inblk = '<!-- /marks -->' not in l
+            continue
+        if inblk:
+            inblk = '<!-- /marks -->' not in l
             continue
         for i, s in enumerate(SYM):
             c[i] += l.count(s)
@@ -65,8 +70,8 @@ def main():
     L += [line(f'`{n}`', c) for n, c in rows_tsv if sum(c)]
     L += [line('**всего таблицы**', tt, True), '', f'**Всё вместе:** {sum(ta)} пометок, доля ❓ **{pct(ta)}**.', '']
     open(os.path.join(OUT, 'marks.md'), 'w', encoding='utf-8').write('\n'.join(L))
-    share = (f'Пометок всего {sum(ta)}: ✅ {ta[0]}, 📖 {ta[1]}, ❓ {ta[2]} — **доля ❓ {pct(ta)}** '
-             f'(в текстах {pct(tm)}, в таблицах имён и смыслов {pct(tt)}; считает `out/marks`, по файлам — `out/marks.md`).')
+    share = (f'Пометок всего {sum(ta)}: ✅ {ta[0]}, 📖 {ta[1]}, ❓ {ta[2]} — **доля ❓ {pct(ta)}**\n'
+             f'(в текстах {pct(tm)}, в таблицах имён и смыслов {pct(tt)}; считает `out/marks`, по файлам — `marks.md`).')
     for d in DOCS:
         p = os.path.join(OUT, d)
         if not os.path.exists(p):

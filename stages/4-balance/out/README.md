@@ -4,14 +4,17 @@
 |---|---|---|
 | Все параметры баланса (selap.txt) | `balance/params.tsv` | `out/params` |
 | Смысл параметров (ручная таблица) | `balance/meaning.tsv` | правится руками; черновик по имени ключа — `src/seed_meaning.py` |
-| Имена глобальных / функций / полей | `names/globals.tsv`, `names/functions.tsv`, `names/fields.tsv` | руками (часть globals — `out/params`) |
+| Имена глобальных / функций / полей (с источником) | `names/{globals,functions,fields}.tsv` + по областям `names/*.<область>.tsv` | руками (часть globals — `out/params`) |
 | Читаемый псевдокод | `~/workspace/theocracy/work/4-balance/readable/theocracy.real/` (не в git) + `manifest-readable.sha256` | `out/readable` |
-| Метрики «до / после» | `readability.md` (раздел между `metrics:begin/end`) | `out/metrics` |
+| Метрики «до / после» и 5 функций «было / стало» | `readability.md` (метрики — между `metrics:begin/end`) | `out/metrics` (примеры — руками) |
 | Формулы баланса по разделам + оглавление и закрытие «Чего я не понял» этапа 1 | `balance/*.md`, **`balance/README.md`** | руками |
 | Структуры классов (поля, сейв `cProvince`) | `structs.md` | руками (имена — `names/fields*.tsv`) |
 | Самопроверка критериев 1–4 (без эталона) | вывод в терминал | `out/check` (~20 с, код 0 — всё сходится) |
 | Счёт пометок ✅ / 📖 / ❓ | `marks.md` | `out/marks` |
-| Сверка формул с эталоном | `verified.md` | `out/verify` (запускает эталон через блокировку этапа 0) |
+| Сверка формул с эталоном | `verified.md` + `manifest-verify.sha256` (кадры прогона, не в git) | `out/verify` (запускает эталон через блокировку этапа 0) |
+| Сроки стройки в таблице `construction.md` | `balance/construction.md` (два столбца) | `python3 src/build_times.py` (из `params.tsv`) |
+| Ответ человеку (≤ 2 стр.) | `verdict.md` | руками; строку доли ❓ (`<!-- marks -->`) пишет `out/marks`, блок `<!-- verify -->` — руками по `verified.md` |
+| Выжимка с числами (≤ 5 стр., в конце «Чего я не понял») | `summary.md` | руками; доля ❓ — `out/marks` |
 
 Полный прогон: `out/params && out/readable && out/metrics && out/check && out/marks` (`out/verify` — отдельно, долгий, с эталоном).
 

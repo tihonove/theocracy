@@ -47,7 +47,8 @@
 
 ## 2. Магические предметы (`cMagicItem`, id 1…50)
 Классы: `Equip` = vslot1, `Unequip` = vslot2, `Tick` = vslot3, `ModifyDamageDealt` = vslot4, `ModifyDamageTaken` = vslot5 📖.
-Прибавки идут в `bonusHp/St/Att/Def` (`Man_AddBonusHP/ATT/DEF`) или в обзор (`Man_AddVisionBonus`). Длительности — кадры.
+Прибавки идут в `bonusHp/St/Att/Def` (`Man_AddBonusHP/ATT/DEF`) или в обзор (`Man_AddVisionBonus`); ✅ `verified.md` I1, BI1
+(Desert Lion Mask + Axe of Nature: HP/ATT/DEF мечника 170/60/45, с изменёнными ключами — 180/70/55). Длительности — кадры.
 
 | id | код | имя (sdb) | класс | параметры (`selap`) | эффект (📖, если не сказано иное) |
 |---|---|---|---|---|---|

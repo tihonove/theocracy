@@ -4,40 +4,40 @@
 Тексты — число знаков во всех `out/**/*.md` (строки легенды не считаются); таблицы — колонки `source`/`mark`
 в `names/*.tsv` и `balance/meaning*.tsv` (у имени/смысла без знака пометки нет: источник — ключ конфига, строка, поле сейва).
 
-Пометок всего 3264: ✅ 156, 📖 2899, ❓ 209 — **доля ❓ 6.4 %**; в текстах 13.1 %, в таблицах 3.5 %.
+Пометок всего 3305: ✅ 190, 📖 2909, ❓ 206 — **доля ❓ 6.2 %**; в текстах 12.3 %, в таблицах 3.5 %.
 
 ## Тексты (`.md`)
 
 | файл | ✅ | 📖 | ❓ | всего | доля ❓ |
 |---|---|---|---|---|---|
-| `README.md` | 2 | 4 | 7 | 13 | 53.8 % |
-| `balance/README.md` | 8 | 26 | 5 | 39 | 12.8 % |
+| `README.md` | 1 | 1 | 1 | 3 | 33.3 % |
+| `balance/README.md` | 12 | 28 | 6 | 46 | 13.0 % |
 | `balance/_notes-B.md` | 0 | 1 | 2 | 3 | 66.7 % |
 | `balance/ai.md` | 3 | 39 | 8 | 50 | 16.0 % |
-| `balance/autobattle.md` | 0 | 15 | 2 | 17 | 11.8 % |
+| `balance/autobattle.md` | 0 | 18 | 4 | 22 | 18.2 % |
 | `balance/caravans.md` | 0 | 13 | 3 | 16 | 18.8 % |
-| `balance/combat.md` | 7 | 72 | 9 | 88 | 10.2 % |
-| `balance/construction.md` | 6 | 19 | 3 | 28 | 10.7 % |
+| `balance/combat.md` | 8 | 72 | 9 | 89 | 10.1 % |
+| `balance/construction.md` | 15 | 21 | 4 | 40 | 10.0 % |
 | `balance/diplomacy.md` | 1 | 20 | 2 | 23 | 8.7 % |
-| `balance/education.md` | 0 | 16 | 1 | 17 | 5.9 % |
+| `balance/education.md` | 1 | 16 | 1 | 18 | 5.6 % |
 | `balance/food.md` | 2 | 20 | 1 | 23 | 4.3 % |
 | `balance/governor-jobs.md` | 0 | 18 | 2 | 20 | 10.0 % |
-| `balance/governor.md` | 0 | 5 | 2 | 7 | 28.6 % |
-| `balance/heroes-items.md` | 0 | 10 | 5 | 15 | 33.3 % |
-| `balance/mana.md` | 6 | 35 | 5 | 46 | 10.9 % |
+| `balance/governor.md` | 1 | 5 | 2 | 8 | 25.0 % |
+| `balance/heroes-items.md` | 1 | 10 | 5 | 16 | 31.2 % |
+| `balance/mana.md` | 6 | 37 | 3 | 46 | 6.5 % |
 | `balance/missions.md` | 5 | 25 | 8 | 38 | 21.1 % |
-| `balance/population.md` | 2 | 11 | 2 | 15 | 13.3 % |
-| `balance/production.md` | 3 | 29 | 3 | 35 | 8.6 % |
+| `balance/population.md` | 4 | 11 | 2 | 17 | 11.8 % |
+| `balance/production.md` | 13 | 31 | 3 | 47 | 6.4 % |
 | `balance/repair.md` | 0 | 6 | 2 | 8 | 25.0 % |
 | `balance/spells.md` | 1 | 53 | 14 | 68 | 20.6 % |
-| `balance/start.md` | 10 | 5 | 5 | 20 | 25.0 % |
+| `balance/start.md` | 16 | 5 | 5 | 26 | 19.2 % |
 | `balance/trade.md` | 0 | 11 | 1 | 12 | 8.3 % |
 | `readability.md` | 0 | 0 | 1 | 1 | 100.0 % |
 | `structs.md` | 6 | 155 | 19 | 180 | 10.6 % |
-| `summary.md` | 37 | 95 | 14 | 146 | 9.6 % |
-| `verdict.md` | 1 | 6 | 2 | 9 | 22.2 % |
-| `verified.md` | 46 | 0 | 1 | 47 | 2.1 % |
-| **всего тексты** | 146 | 709 | 129 | 984 | **13.1 %** |
+| `summary.md` | 37 | 97 | 15 | 149 | 10.1 % |
+| `verdict.md` | 1 | 5 | 3 | 9 | 33.3 % |
+| `verified.md` | 46 | 1 | 0 | 47 | 0.0 % |
+| **всего тексты** | 180 | 719 | 126 | 1025 | **12.3 %** |
 
 ## Таблицы (колонки source / mark)
 
@@ -58,4 +58,4 @@
 | `names/globals.tsv` | 0 | 6 | 0 | 6 | 0.0 % |
 | **всего таблицы** | 10 | 2190 | 80 | 2280 | **3.5 %** |
 
-**Всё вместе:** 3264 пометок, доля ❓ **6.4 %**.
+**Всё вместе:** 3305 пометок, доля ❓ **6.2 %**.
