@@ -1,0 +1,43 @@
+# Смысл параметров области combat (бой, герои, предметы, мана, заклинания). Формат — как meaning.tsv.
+class	key	meaning	mark	source
+Man	TIRE_SPEED	выносливость пересчитывается раз в TIRE_SPEED+1 кадров (=2)	📖	код 0x80a0c60 (objdump 0x80a1051, счётчик cMan+0x16a)
+Man	WALK_STAMINA	изменение ST за шаг пересчёта при ходьбе: WALK·(ST−T)/(STmax−T), T = STmax·MIN_WALK_STAMINA_PERCENT/100	📖	код 0x80a0c60 (objdump)
+Man	HIT_STAMINA	изменение ST за шаг при ударе (пока ST > MIN_HIT_STAMINA_PERCENT)	📖	код 0x80a0c60 (objdump)
+Man	ARROW_SHOOT_STAMINA	изменение ST за шаг при выстреле стрелой	📖	код 0x80a0c60 (objdump, vslot10=0)
+Man	SPEAR_SHOOT_STAMINA	изменение ST за шаг при броске копья	📖	код 0x80a0c60 (objdump, vslot10=1)
+Man	BULLET_SHOOT_STAMINA	изменение ST за шаг при выстреле пулей	📖	код 0x80a0c60 (objdump, vslot10=2)
+Man	GUNBALL_SHOOT_STAMINA	изменение ST за шаг при выстреле ядром	📖	код 0x80a0c60 (objdump, vslot10=3)
+Man	CAST_STAMINA	изменение ST за шаг при заклинании (пока ST > MIN_CAST_STAMINA_PERCENT)	📖	код 0x80a0c60 (objdump)
+Man	REST_STAMINA	прибавка ST за шаг в покое	📖	код 0x80a0c60 (objdump)
+Man	RUN_STAMINA_PERCENT	бег в атаку (+50 % скорости) только при ST ≥ этого % от максимума	📖	код 0x80995f0
+Man	SPEED_PERCENT_IN_FOREST	скорость в лесу, % (клетка 3)	📖	код 0x8099400
+Man	SPEED_PERCENT_IN_SWAMP	скорость на болоте, % (клетка 6)	📖	код 0x8099400
+Man	SPEED_PERCENT_IN_DESERT	скорость в пустыне, % (клетка 7)	📖	код 0x8099400
+Man	VRADIUS_PERCENT_IN_FOREST	обзор в лесу, % (не меньше 1 клетки)	📖	код 0x8093cd0
+Man	XP_PER_HIT_HP	опыт атакующему за 1 HP урона (удар и снаряд)	✅	код 0x8097860, 0x8097c90; эталон этап 1 п.6
+Man	XP_FOR_KILL	опыт за убийство	📖	код 0x8097860, 0x8097c90
+Man	MIN_WALK_STAMINA_PERCENT	ходьба не опускает ST ниже этого % максимума; при выходе на карту ST := этот % ❓	📖	код 0x80a0c60 (objdump), 0x8095860
+Man	MIN_HIT_STAMINA_PERCENT	удары не опускают ST ниже этого %	📖	код 0x80a0c60 (objdump)
+Man	MIN_SHOOT_STAMINA_PERCENT	выстрелы не опускают ST ниже этого %	📖	код 0x80a0c60 (objdump)
+Man	MIN_CAST_STAMINA_PERCENT	заклинания не опускают ST ниже этого %	📖	код 0x80a0c60 (objdump)
+Man	ATTACK_DELAY_PERCENT_NULLSTAMINA	перезарядка при ST=0, % от базовой: cd += (P−100)·(100−ST%)·cd/10000	📖	код 0x809dd30, 0x809d3b0, 0x80a04b0
+Man	ST_ATTACK_PERCENT	доля ATT, не зависящая от ST: ATT = max·(k+(100−k)·ST/STmax)/100 (100 — усталость не влияет)	📖	код 0x80937f0
+Man	ST_DEFENSE_PERCENT	то же для DEF	📖	код 0x80937f0
+Man	CRITICAL_HP_PERCENT	порог «критично» HP на панели человека, %	❓	код 0x80c5770 (cVOManInfo), имя ключа
+Man	CRITICAL_STAMINA_PERCENT	порог «критично» ST на панели, %	❓	код 0x80c5770, имя ключа
+Man	CRITICAL_ATTACK_PERCENT	порог «критично» ATT на панели, %	❓	код 0x80c5770, имя ключа
+Man	CRITICAL_DEFENSE_PERCENT	порог «критично» DEF на панели, %	❓	код 0x80c5770, имя ключа
+Man	ATTACK_MUL_IN_FORMATION	ATT подчинённого в отряде командира, % (множит максимум)	📖	код 0x80ae850, 0x80937f0
+Man	DEFENSE_MUL_IN_FORMATION	DEF подчинённого в отряде, % (потолок 90)	📖	код 0x80ae850, 0x80937f0
+Man	STAMINA_MUL_IN_FORMATION	ST подчинённого в отряде, %	📖	код 0x80ae850, 0x80937f0
+Man	POISONDAMAGE	урон яда каждые 10 кадров	📖	код 0x80a0c60 (objdump 0x80a1199)
+Man	SPEAR_SPEED	скорость полёта копья (cSpear, cHeroSpear)	📖	код 0x8259aa0
+Man	ARROW_SPEED	скорость полёта стрелы (cArrow, cHeroArrow)	📖	код 0x82575a0
+Man	BULLET_SPEED	скорость пули/ядра (cBullet)	📖	код 0x8257f20
+Man	ROCKET_SPEED	скорость ракеты Wonderbow (cRocket)	📖	код 0x825a420
+Man	JAGUARMAXDISTANCE	ягуар держится не дальше этого (клетки) от хозяина	📖	код 0x823f5c0
+Man	LAMAMAXDISTANCE	не читается: дистанция ламы от погонщика (не используется кодом)	📖	params.tsv (ссылок нет)
+Man	REATTACK_PERCENT	не читается (ссылок в коде нет)	📖	params.tsv
+Man	LAMA_LOAD	груз ламы, единиц ресурса	📖	код 0x8240cf0
+Man	LAMADRIVER_INFERIORS	погонщик ведёт не больше стольких лам	📖	код 0x80acf90
+Man	MOJAGUAR_INFERIORS	хозяин ягуаров ведёт не больше стольких ягуаров	📖	код 0x80acf90

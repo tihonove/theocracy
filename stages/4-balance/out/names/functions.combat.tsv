@@ -1,0 +1,65 @@
+# Функции области combat (бой, герои и предметы, мана, заклинания, автобой). Формат — как functions.tsv.
+addr	name	this	ret	vars	source	comment
+080937f0	Man_RecalcStats	cMan			код 📖 (ST_ATTACK_PERCENT, потолки 0x84c861d), ✅ этап 1 п.6	Пересчитывает максимумы HP/ST/ATT/DEF: (новичок·племя% + (ветеран−новичок)·xp/1000)·%командира/100 + бонус, с потолками 300/25000/200/90. | Текущие HP и ST сохраняют долю, ATT/DEF = max·(k+(100−k)·ST/STmax)/100 (k = ST_*_PERCENT = 100).
+08093c60	Man_GetCurStats	cMan			код 📖 (возвращает this+0x60)	Указатель на текущие (HP, ST, ATT, DEF).
+08093c70	Man_GetLeaderPct	cMan			код 📖 (this+0x50)	Указатель на проценты командира для подчинённых.
+08093c80	Man_GetXP	cMan			код 📖 (this+0x80)	Указатель на опыт.
+08093c90	Man_GetSacrificeMana	cMan			код 📖 (каста +0x28)	Мана за принесение этого человека в жертву (база из записи касты).
+08093cb0	Man_GetSacrificeManaPerXP	cMan			код 📖 (каста +0x2c)	Мана за жертву на 1000 опыта (из записи касты).
+08093cd0	Man_UpdateVision	cMan			код 📖 (VRADIUS_PERCENT_IN_FOREST)	Обзор = min(обзор касты, 20); в лесу × VRADIUS_PERCENT_IN_FOREST/100 (не меньше 1); обновляет туман войны.
+08095860	Man_PlaceOnMap	cMan			код 📖 (строка «Man %s(tribe:%d) on wrong position») ❓	Ставит человека на карту провинции (выход из здания/каравана); ST := STmax·MIN_WALK_STAMINA_PERCENT/100 ❓.
+08097860	Man_TakeMeleeHit	cMan		param_2=cMan	код 📖 (XP_PER_HIT_HP, XP_FOR_KILL), ✅ этап 1 урон 28	Ближний удар param_2 по this: d = ATT·(100−DEF)/100, поправки предметов, героя, командиров, × (100−meleeRes)/100. | Ответный удар (guard), опыт атакующему d·XP_PER_HIT_HP и +XP_FOR_KILL при убийстве.
+08097c90	Man_TakeMissileHit	cMan			код 📖 (XP_PER_HIT_HP, XP_FOR_KILL)	Попадание снаряда param_2 с процентом param_3: d = ATT·(100−DEF)·%/10000, поправки, × (100−missileRes)/100. | Отряд жертвы реагирует на стрелка; опыт стрелку как в ближнем бою.
+08098180	Man_TakeSpellHit	cMan		param_2=cSpell	код 📖 (SPELLHIT_TO_EXPERIENCE_PERCENT)	Урон заклинанием param_2 только врагам заклинателя: d·(100−magicRes[сфера])/100, поправки предметов и героев. | Опыт заклинателю round(d·SPELLHIT_TO_EXPERIENCE_PERCENT/100) (=0).
+080988c0	Man_AddHP	cMan			код 📖	HP += n с обрезкой [0, maxHP], затем пересчёт (смерть при 0).
+08098920	Man_AddStamina	cMan			код 📖	ST += n с обрезкой [0, maxST]; при изменении — пересчёт.
+08098980	Man_Die	cMan			строка «cMan::EVENT_Die: But you're already dead!»	HP := 0 и смерть человека.
+08098b00	Man_SetTribe	cMan			код 📖 (вызов провинции +0xbc с новым племенем)	Переводит человека в другое племя (Soul6, Nature4, одичавший ягуар).
+08098b70	Man_Blind	cMan			код 📖 (Sun5_BlindTime)	Останавливает человека и ставит таймер ослепления +0xca.
+08098bf0	Man_Stun	cMan			код 📖 (ASM_TIME, SM_TIME)	Останавливает человека и ставит таймер оглушения +0xc8.
+08098c40	Man_ClearStun	cMan			код 📖	Снимает оглушение (Stars5 по окончании).
+08098c80	Man_SetPoison	cMan			код 📖 (BS_POISON, SWAB_POISON)	Ставит/снимает флаг яда +0xde; при иммунитете +0xdf яд не держится.
+08098d30	Man_SetFear	cMan			код 📖 (MBH_TIME) ❓ смысл	Ставит таймер +0xcc, если он пуст (Bone Horn) — «страх» ❓.
+08098d70	Man_AddXP	cMan			код 📖 (потолок 0x84c8639=1000)	Опыт += n (не больше 1000), пересчёт характеристик.
+08098dc0	Man_AddBonusHP	cMan			код 📖	Прибавка к максимуму HP (+0x40) и пересчёт.
+08098e00	Man_AddVisionBonus	cMan			код 📖 (ME_VRAD, SWFB_VRAD)	Прибавка к обзору касты +0x86.
+08098e40	Man_AddBonusATT	cMan			код 📖	Прибавка к ATT (+0x48) и пересчёт.
+08098e80	Man_AddBonusDEF	cMan			код 📖	Прибавка к DEF (+0x4c) и пересчёт.
+08098fa0	Man_SetMagicRes	cMan			код 📖 (Nature2_MagicResPercent, Soul2_MagicResistancePercent)	ПРИСВАИВАЕТ сопротивление сфере (5 — всем сферам) значение n; не прибавляет.
+08099000	Man_AddMeleeRes	cMan			код 📖 (Moon2_ShieldPercent)	meleeRes (+0x92) += n, не больше 100.
+08099060	Man_AddMissileRes	cMan			код 📖 (Soul2_MissileResistancePercent)	missileRes (+0x93) += n, не больше 100.
+08099140	Man_AddHideTime	cMan			код 📖 (Moon5_EndTime)	Невидимость: hideTime (+0xe0) += n кадров.
+08099400	Man_GetTerrainSpeed	cMan			код 📖 (SPEED_PERCENT_IN_FOREST/SWAMP/DESERT)	Скорость касты с поправкой местности: лес 60 %, болото 40 %, пустыня 75 %; у героя — его vslot28.
+080995f0	Man_UpdateSpeed	cMan			код 📖 (RUN_STAMINA_PERCENT)	Бег в атаку: цель жива, ближе 11 клеток и ST ≥ 70 % → +50 % скорости (+0x16b); пишет итоговую скорость +0x166.
+08099a30	Man_IsVisibleToPlayer	cMan			код 📖 ❓	Видимость человека для игрока: невидимость (+0xe0/+0xe4), союз, обзор; 2 — не виден ❓.
+0809d2b0	Man_CanRetaliate	cMan			код 📖 ❓	Может ли жертва ответить обидчику (флаг guard).
+0809d3b0	Man_Defend	cMan			код 📖 (ATTACK_DELAY_PERCENT_NULLSTAMINA)	Стоящий человек бьёт врага в 8 соседних клетках; перезарядка растёт при низкой ST.
+0809ce60	Man_StartAttack	cMan			код 📖	Начало атаки: «засвет» revealTime := 20 кадров.
+0809dd30	cMan::BloodThirst	cMan			строка «cMan::BloodThirst : Illegal status»	Цикл нападения (состояния 0x12…0x18): подход, удар/выстрел/заклинание, перезарядка. | После заклинания перезарядка PRIEST/VAMPIRE/VAMPIREKING_GUARD_DELAY.
+080a04b0	Man_AttackStep	cMan			код 📖 (ATTACK_DELAY_PERCENT_NULLSTAMINA) ❓ имя	Шаг атаки по приказу; перезарядка × (1 + (ADP−100)·(100−ST%)/10000).
+080a0c60	cMan::Process	cMan			строка «cMan::Process : Man is in emu mode»; objdump	Кадр человека: выносливость по состоянию (*_STAMINA, MIN_*_STAMINA_PERCENT, раз в TIRE_SPEED+1 кадра), | невидимость, яд (POISONDAMAGE каждые 10 кадров), предметы (Tick), таймеры, ИИ (перезарядка, GUARD_DELAY).
+080a6d20	Man_GetAttackRange	cMan			код 📖 (Sun1/Moon1/Star1/Soul1_Range)	Дальность атаки: min(своя, 3·обзор); у жрецов — дальность заклинания 1 сферы (Nature — 0), у иезуита/демонов 1000.
+080a7470	Man_AddInferior	cMan			код 📖 (LAMADRIVER_INFERIORS, MOJAGUAR_INFERIORS) ❓ имя	Добавляет подчинённого, если их меньше предела (погонщик 10 лам, хозяин 5 ягуаров, остальные 120).
+080acf90	Man_MaxInferiors	cMan			код 📖 (LAMADRIVER_INFERIORS, MOJAGUAR_INFERIORS)	Предел подчинённых: погонщик лам 10, хозяин ягуаров 5, остальные 120.
+080adba0	Man_IsHidden	cMan			код 📖	Невидим: hideTime ≠ 0 и revealTime = 0.
+080b1570	Man_AttackInFormation	cMan			код 📖 (ATTACK_DELAY_PERCENT_NULLSTAMINA) ❓ имя	Атака в составе отряда; та же формула перезарядки от ST.
+080ae470	CasteProperties_Init	-			строка «cMan::cCasteProperties : man speed shouldn't be greater than 250»	Заполняет запись касты: новичок, ветеран, мана жертвы (+0x28/+0x2c), обзор, скорость ≤250, сопротивление магии.
+080ae850	cFormationLeader::cFormationLeader	cFormationLeader			ключи *_MUL_IN_FORMATION	Конструктор командира: проценты для подчинённых ST 150, ATT 125, DEF 135.
+080c5770	cVOManInfo::cVOManInfo	cVOManInfo			ключи CRITICAL_*_PERCENT	Панель характеристик человека; порог «критично» 25 % для HP/ST/ATT/DEF ❓ (цвет).
+0823f5c0	cMan_Jaguar::FollowMaster	cMan_Jaguar			код 📖 (JAGUARMAXDISTANCE)	Ягуар держится в JAGUARMAXDISTANCE от хозяина (+0x20c); без хозяина или в другой провинции дичает (племя 8).
+08240cf0	cMan_Lama::GetLoad	cMan_Lama			ключ LAMA_LOAD ❓ имя	Грузоподъёмность ламы LAMA_LOAD.
+08240d00	cMan_Lama::GetLoad2	cMan_Lama			ключ LAMA_LOAD ❓ имя	То же (второй слот, LAMA_LOAD).
+081b9470	cAnimalBuilding::CanAddAnimal	cAnimalBuilding			ключи *_INFERIORS ❓ имя	Логово: можно ли приписать животное хозяину (предел LAMADRIVER/MOJAGUAR_INFERIORS).
+081c4930	AnimalBuilding_AssignAnimals	-			ключи *_INFERIORS ❓ имя	Раздаёт животных хозяевам до предела LAMADRIVER/MOJAGUAR_INFERIORS.
+082575a0	cArrow::cArrow	cArrow			ключ ARROW_SPEED	Стрела, скорость ARROW_SPEED.
+082575e0	cArrow::cArrow2	cArrow			ключ ARROW_SPEED	Стрела (второй конструктор), скорость ARROW_SPEED.
+08257a60	cHeroArrow::cHeroArrow	cHeroArrow			ключ ARROW_SPEED	Стрела героя, ARROW_SPEED.
+08257aa0	cHeroArrow::cHeroArrow2	cHeroArrow			ключ ARROW_SPEED	Стрела героя (второй конструктор).
+08257f20	cBullet::cBullet	cBullet			ключ BULLET_SPEED	Пуля/ядро, BULLET_SPEED.
+08257f70	cBullet::cBullet2	cBullet			ключ BULLET_SPEED	Пуля/ядро (второй конструктор).
+08259aa0	cSpear::cSpear	cSpear			ключ SPEAR_SPEED	Копьё, SPEAR_SPEED.
+08259ae0	cSpear::cSpear2	cSpear			ключ SPEAR_SPEED	Копьё (второй конструктор).
+08259f60	cHeroSpear::cHeroSpear	cHeroSpear			ключ SPEAR_SPEED	Копьё героя, SPEAR_SPEED.
+08259fa0	cHeroSpear::cHeroSpear2	cHeroSpear			ключ SPEAR_SPEED	Копьё героя (второй конструктор).
+0825a420	cRocket::cRocket	cRocket			ключ ROCKET_SPEED	Ракета Wonderbow, ROCKET_SPEED.
+0825a460	cRocket::cRocket2	cRocket			ключ ROCKET_SPEED	Ракета (второй конструктор).
