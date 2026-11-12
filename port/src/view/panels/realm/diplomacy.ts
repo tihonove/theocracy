@@ -93,6 +93,8 @@ export interface DiplomacyUi {
   /** Выбранная держава (+0xd3c; −1 — нет). */
   sel: number;
   dialog: DipDialog | null;
+  /** Ответ — окно cDipTextBox (ключ текста локали); null — нет. */
+  answer?: string | null;
 }
 
 /** Видна ли держава: Tribe_IsKnown(игрок, id) (relation ≠ 0) и у неё есть провинция (FUN_08159f00). */
@@ -209,6 +211,7 @@ export function jewelTick(u: DiplomacyUi, up: boolean, down: boolean, max: numbe
 
 /** Окно диалога поверх панели (null — нет диалога). Вопрос — ключ diplomacy_<действие>_question_<id> (FUN_0815b3e0, sprintf без аргументов). */
 export function dialogPanel(u: DiplomacyUi): Panel | null {
+  if (u.answer) return answerPanel(u.answer);
   const d = u.dialog;
   if (!d) return null;
   const jewel = DIP_ACTIONS[d.action].jewels, b = jewel ? JEWEL : SURE;
@@ -249,4 +252,36 @@ const QUESTION: Record<DipAction, string> = {
   offerTradeTreaty: 'offertradetreaty', closeBorders: 'closeborders', openBorders: 'openborder', requestPeace: 'requestpeace', declareWar: 'declarewar',
 };
 
-export const diplomacyFiles = (): string[] => [DIP_BG, TRIBE_BTN, SW, SWB, HEAD, ...BUTT, ...KG, ...FLAGS, SURE.img, JEWEL.img, FIELD.img, ...PLUS, ...MINUS, BIG_BLACK, SMALL_BLACK];
+export const diplomacyFiles = (): string[] => [DIP_BG, `${DIR}box1.raw`, TRIBE_BTN, SW, SWB, HEAD, ...BUTT, ...KG, ...FLAGS, SURE.img, JEWEL.img, FIELD.img, ...PLUS, ...MINUS, BIG_BLACK, SMALL_BLACK];
+
+// ---------------------------------------------------------------- ответ (cDipTextBox)
+const ANSWER = { img: `${DIR}box1.raw`, x: 32, y: 50 }; // число: cDipTextBox (32, 50) от панели
+/** Действия cDipSureBox без согласия другой стороны — ответ известен сразу (ключ по действию; у Declare War — ещё и по
+ *  отношению ДО объявления: allied, friendly, neutral, hostile) 📖 notes/realm-diplomacy.md; ✅ кадр dip-answer (neutral).
+ *  У действий JewelBox ответ — accept/reject по решению ИИ (cEmpireAI) — в порте ждёт события исполнителя (❓ не сделано). */
+export function answerKey(action: DipAction, relBefore: number, other: number): string | null {
+  const rel: Readonly<Record<number, string>> = { [REL.allied]: 'allied', [REL.friendly]: 'friendly', [REL.neutral]: 'neutral', [REL.hostile]: 'hostile' };
+  switch (action) {
+    case 'declareWar': return rel[relBefore] ? `diplomacy_declarewar_answer_${rel[relBefore]}_${other}` : null;
+    case 'breakAlliance': return `diplomacy_breakalliance_answer_${other}`;
+    case 'terminateTradeTreaty': return `diplomacy_terminatetradetreaty_answer_${other}`;
+    case 'closeBorders': return `diplomacy_closeborders_answer_${other}`;
+    default: return null;
+  }
+}
+
+/** Окно ответа: box1.raw, заголовок diplomacy_messagebox (40, 13, 325×30) big по центру; текст (40, 50, 325×200) small по центру
+ *  (✅ кадр — строки по центру); OK (181, 225) — id 0x11. */
+function answerPanel(key: string): Panel {
+  return {
+    id: 'dip-answer',
+    rect: { x: DIP_AT.x + ANSWER.x, y: DIP_AT.y + ANSWER.y, w: 405, h: 258 }, // число: размер box1.raw
+    source: 'cDipTextBox (0x2c0, msg 0x19)',
+    elements: () => [
+      { kind: 'image', x: 0, y: 0, img: ANSWER.img, mode: 'key' },
+      textBox('diplomacy_messagebox', { x: 40, y: 13, w: 325, h: 30 }, BIG_BLACK, 0), // число: cDipTextBox — заголовок
+      textBox(key, { x: 40, y: 50, w: 325, h: 200 }, SMALL_BLACK, 0, c => { try { return c.res.str(key); } catch { return ''; } }), // число: текст
+      ...button('dip-answer-ok', 181, 225, 'diplomacy_button_ok', 0x11), // число: OK (181, 225)
+    ],
+  };
+}

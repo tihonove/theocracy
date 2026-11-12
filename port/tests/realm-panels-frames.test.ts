@@ -8,10 +8,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGame, MS_PER_DAY_AT_SCALE_1, paramsFromSelap, SELAP_PATH } from '../src/core/index.ts';
 import { compareRgba, createFrame, LOCALE_SDB, paintRealm, paintRealmPointer, realmViewOf, type Rect } from '../src/view/index.ts';
-import { diplomacyPanel, dialogPanel, diplomacyFiles, diplomacyPressed, knownTribes, paintPanel, panelUiIdle, relationTo, STUB_VALUES, type DiplomacyUi, type PanelCtx } from '../src/view/panels/index.ts';
+import { answerKey, diplomacyPanel, dialogPanel, diplomacyFiles, diplomacyPressed, knownTribes, paintPanel, panelUiIdle, relationTo, STUB_VALUES, type DiplomacyUi, type PanelCtx } from '../src/view/panels/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { diffArea } from './lib/panel-frames.ts';
-import { realmPanelFrame } from './lib/realm-panel-frames.ts';
+import { realmPanelFrame, setState } from './lib/realm-panel-frames.ts';
 import { replay, setDir } from './lib/realm-replay.ts';
 import { shellRes } from './lib/shell-frames.ts';
 
@@ -93,9 +93,9 @@ describe('Diplomacy: второе состояние — война с Axocopan 
     await res.load([LOCALE_SDB, ...diplomacyFiles()]);
     const gradient = paramsFromSelap(await diskFiles().read(SELAP_PATH)).MANA_GRADIENT;
     const frame = (u: DiplomacyUi) => {
-      const f = createFrame();
-      paintRealm(f, res, { ...realmViewOf(st, { manaGradient: gradient, msAtScale1: MS_PER_DAY_AT_SCALE_1 }), focus: 'diplomacy' }); // окно открыто кнопкой — она в фокусе под окном
-      const c: PanelCtx = { state: st, province: 25, tribe: 0, res, values: STUB_VALUES, ui: { ...panelUiIdle(), pressed: diplomacyPressed(u) } };
+      const f = createFrame(), sx = st;
+      paintRealm(f, res, { ...realmViewOf(sx, { manaGradient: gradient, msAtScale1: MS_PER_DAY_AT_SCALE_1 }), focus: 'diplomacy' }); // окно открыто кнопкой — она в фокусе под окном
+      const c: PanelCtx = { state: sx, province: 25, tribe: 0, res, values: STUB_VALUES, ui: { ...panelUiIdle(), pressed: diplomacyPressed(u) } };
       paintPanel(f, diplomacyPanel(u), c);
       const d = dialogPanel(u);
       if (d) paintPanel(f, d, c);
@@ -112,6 +112,12 @@ describe('Diplomacy: второе состояние — война с Axocopan 
       const d = diffArea(frame(u), realmPanelFrame('dipwar-s3-built', name), AREA);
       expect(d.residual, `${name}: ${JSON.stringify(d.box)}`).toBe(0);
     }
+    // ответ на Declare War (cDipTextBox) — ключ по отношению ДО объявления (нейтралитет: oracle/s3-built); под ним окно уже
+    // с войной (эталон исполнил DeclareWar до показа ответа и перестроил кнопки FUN_0815f450) — состояние save02.tsg
+    const ans = answerKey('declareWar', relationTo(setState('realm-s3-built'), 0, 1), 1);
+    expect(ans).toBe('diplomacy_declarewar_answer_neutral_1');
+    const d = diffArea(frame({ tribes: [1], sel: 1, dialog: null, answer: ans }), realmPanelFrame('dipwar-s3-built', 'dip-answer'), AREA);
+    expect(d.residual, `dip-answer: ${JSON.stringify(d.box)}`).toBe(0);
   });
 });
 

@@ -220,6 +220,9 @@ describe('открытие, закрытие, команды (AppSession, заг
     expect(rp(app).diplomacy!.dialog).toMatchObject({ action: 'declareWar', jewels: 0 });
     click(app, { x: DIP_AT.x + 105 + 72 + 27, y: DIP_AT.y + 120 + 78 + 12 }); step(app); // Yes
     expect(cmds(app)).toContainEqual({ type: 'diplomacy', tribe: 0, other: 1, action: 'declareWar' });
+    expect(rp(app).diplomacy!.answer).toBe('diplomacy_declarewar_answer_neutral_1'); // ответ cDipTextBox — по отношению до объявления
+    click(app, { x: DIP_AT.x + 32 + 181 + 27, y: DIP_AT.y + 50 + 225 + 12 }); // OK ответа
+    expect(rp(app).diplomacy!.answer).toBeNull();
     click(app, { x: DIP_AT.x + 178, y: DIP_AT.y + 279 }); // Offer Alliance (168, 270)
     const up = { x: DIP_AT.x + 32 + 165 + 0x31 + 5, y: DIP_AT.y + 50 + 125 + 4 + 4 };
     click(app, up); click(app, up);

@@ -19,7 +19,7 @@ import type { InputEvent, Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { blit } from '../../view/index.ts';
 import {
-  dialogCommand, dialogPanel, diplomacyPressed, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
+  answerKey, dialogCommand, dialogPanel, diplomacyPressed, relationTo, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
   KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
   settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
   storageFiles, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
@@ -249,8 +249,11 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
       if (!s.diplomacy) return s;
       const k = dialogCommand(s.diplomacy, c.tribe);
       if (k) actions.push(cmd(k));
-      return { ...s, diplomacy: { ...s.diplomacy, dialog: null } };
+      // ответ без согласия другой стороны — сразу (cDipTextBox); отношение — ДО исполнения команды
+      const ans = s.diplomacy.dialog ? answerKey(s.diplomacy.dialog.action, relationTo(c.state, c.tribe, s.diplomacy.sel), s.diplomacy.sel) : null;
+      return { ...s, diplomacy: { ...s.diplomacy, dialog: null, answer: ans } };
     }
+    case 'dip-answer-ok': return s.diplomacy ? { ...s, diplomacy: { ...s.diplomacy, answer: null } } : s;
     case 'dip-cancel': return s.diplomacy ? { ...s, diplomacy: { ...s.diplomacy, dialog: null } } : s;
   }
   return s;
