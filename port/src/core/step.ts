@@ -23,6 +23,7 @@ import {
   timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
 } from './time.ts';
 import { addDays } from './calendar.ts';
+import { aiManaOnProvinceEnter } from './newgame.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
 export const AI_TRIBES = 8; // число: FUN_081f94a0, цикл bVar7 < 8
@@ -110,6 +111,8 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const n = s.save.game.realm.provinces.items.length;
       if (!(c.province >= 0 && c.province < n)) return reject(c, `нет провинции ${c.province}`, ctx);
       lockRealm(s, ctx); // FUN_081fa470: FUN_081f93f0 до цикла провинции
+      // cProvince::vslot1 0x81c81d0 (вход): мана ИИ (newgame.ts); экономика входа (Governor_Run, Emulate, EatHealBirth) — за швом
+      aiManaOnProvinceEnter(s.save, ctx.params);
       s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0 };
       ctx.emit({ type: 'enteredProvince', province: c.province });
       return;
