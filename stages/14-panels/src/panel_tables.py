@@ -248,7 +248,7 @@ def data_bytes(addr, n):
 
 BLD_SLOTS = {'resource': 0x18, 'mine': 0x7c, 'farm': 0x80, 'hut': 0x9c, 'animal': 0xa0, 'processor': 0xa4, 'store': 0xa8,
              'school': 0xac, 'barrack': 0xb0, 'hosp': 0xb4, 'pyramid': 0xb8, 'hweap': 0xc0, 'weap': 0xc4,
-             'slaveWork': 0x68, 'cc': 0xcc}
+             'slaveWork': 0x68, 'cc': 0xcc, 'super': 0xc8}
 
 
 def bld_classes():
@@ -274,6 +274,19 @@ def bld_classes():
                 m = re.search(r'Building\((?:this|[a-z]Var\d),param_\d,(\w+_ROOM_FOR_PEOPLE)\)', q.read_text(errors='replace'))
                 room = m.group(1) if m else None
         row['room'] = room
+        # +0xba: касты «людей в постройке» (cVOBldMIB FUN_080e16f0) — 3 байта .data из конструктора типа
+        m = re.search(r'this \+ 0xba\) = \(&DAT_([0-9a-f]+)\)\[', p.read_text(errors='replace'))
+        row['castes'] = list(data_bytes(int(m.group(1), 16), 3)) if m else None
+        # цена стройки (cost[k] = КЛЮЧ selap) — cVOBldConstr (FUN_081be530 / +0x15c)
+        txt = p.read_text(errors='replace')
+        row['cost'] = {}
+        for m in re.finditer(r'this->cost\[(\d)\] = (\w+);', txt):
+            v = m.group(2)
+            if re.fullmatch(r'[a-z]Var\d+', v):  # uVarN = КЛЮЧ; выше в той же функции
+                prev = re.findall(re.escape(v) + r' = ([A-Z][A-Z0-9_]+);', txt[txt.rfind('\n// @ ', 0, m.start()):m.start()])
+                v = prev[-1] if prev else None
+            if v:
+                row['cost'][int(m.group(1))] = v
         if row['resource'] == 'field':  # cProdBuilding/cMineBuilding: this->resource из …_SetProduction(this, ресурс, …)
             for q in (p, READABLE / f'cBldReg_{t}.c'):
                 m = q.exists() and re.search(r'(?:Prod|Mine)Building_SetProduction\((?:this|[a-z]Var\d),(\d+),', q.read_text(errors='replace'))
@@ -356,6 +369,7 @@ ARRAYS = [
     ('MAN_BG_DOWN', 0x085a9420, 8, 'Нажатый фон портрета по племени (cVOManPic::Paint 0x80d6450: DAT_085a9420 + min(племя, 7)·0x4c).'),
     ('CASTE_ICONS', 0x085a9ae0, 42, 'Значок касты (люди в постройке cVOBldMIB::vslot1 0x80e1020, портрет cVOBldManPic::vslot1 0x80e0740: DAT_085a9ae0 + каста·0x4c).'),
     ('CASTE_ICON_BG', 0x085a99e0, 3, 'Фон портрета cVOBldManPic::vslot1 0x80e0740: DAT_085a99e0 + (каста % 3)·0x4c.'),
+    ('RES_ICONS', 0x085a79a0, 7, 'Значок ресурса (cVOGadgetNumber со значком: food.raw + ресурс·0x4c — cVOBldProducer::vslot2 0x80e4df0, cVOBldStore 0x80e66f0).'),
     ('WORKER_ICONS', 0x085a72a0, 8, 'Значок касты работников (cVOBuildingInfo::vslot1: DAT_085a72a0 + i·0x4c; i по касте 0x13→0, 0x14→1, 0xf→2, 0xe→3, 8→4, 0x1a→5, 1→6, 6→7).'),
 ]
 
@@ -455,15 +469,19 @@ def main():
     lines.append('/** Постройка по типу — слоты vtable cBld_<Тип> (FUN_080f9120 выбирает подпанель): resource +0x18 (7 — нет; null —')
     lines.append(' *  поле объекта), mine +0x7c, farm +0x80 (null — по полю), hut +0x9c, animal +0xa0, processor +0xa4, store +0xa8,')
     lines.append(' *  school +0xac, barrack +0xb0, hosp +0xb4, pyramid +0xb8, hweap +0xc0, weap +0xc4, slaveWork +0x68, cc +0xcc;')
-    lines.append(' *  у производящих resource — из …Building_SetProduction(this, ресурс, …); room — ключ selap мест (+0xaa). */')
-    lines.append('export interface BldClassDef { ' + '; '.join(f'{k}: number | null' for k in BLD_SLOTS) + '; room: string | null }')
+    lines.append(' *  у производящих resource — из …Building_SetProduction(this, ресурс, …); room — ключ selap мест (+0xaa);')
+    lines.append(' *  super +0xc8 (особая постройка: без сноса, cVOBldSuper); castes — +0xba (касты cVOBldMIB, .data конструктора);')
+    lines.append(' *  cost — ключи selap цены стройки по ресурсу (cost[k], cVOBldConstr). */')
+    lines.append('export interface BldClassDef { ' + '; '.join(f'{k}: number | null' for k in BLD_SLOTS) + '; room: string | null; castes: readonly number[] | null; cost: Readonly<Record<number, string>> }')
     lines.append('export const BLD_CLASSES: readonly (BldClassDef | null)[] = [')
     for i, r in enumerate(bld_classes()):
         if r is None:
             lines.append(f'  null, // {i} {BUILDING_TYPES[i]}')
             continue
         f = ', '.join(f"{k}: {r[k] if isinstance(r[k], int) else 'null'}" for k in BLD_SLOTS)
-        lines.append(f"  {{ {f}, room: {repr(r['room']) if r['room'] else 'null'} }}, // {i} {BUILDING_TYPES[i]}")
+        cs = '[' + ', '.join(map(str, r['castes'])) + ']' if r['castes'] else 'null'
+        cost = '{ ' + ', '.join(f"{k}: '{v}'" for k, v in sorted(r['cost'].items())) + ' }' if r['cost'] else '{}'
+        lines.append(f"  {{ {f}, room: {repr(r['room']) if r['room'] else 'null'}, castes: {cs}, cost: {cost} }}, // {i} {BUILDING_TYPES[i]}")
     lines.append('];')
     lines.append('')
     lines.append('/** Место человека в списке людей Province Info по касте (FUN_0807f4a0; [обычный, верховный] — жрецы; 0x2a — нет). */')
