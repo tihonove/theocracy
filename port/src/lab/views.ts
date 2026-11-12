@@ -195,6 +195,7 @@ export const VIEWS: LabView[] = [
   panelFrameView('panel-build', 'панель построек 3×7 (page=1 — пирамиды)'),
   panelFrameView('panel-bld', 'панель выделенной постройки (bld=…)'),
   panelFrameView('panel-men', 'панель выделенных людей (men=…)'),
+  panelFrameView('panel-man', 'панель одного человека cVOSelectedMan (men=…)'),
   panelFrameView('panel-info', 'Province Info'),
   realmPanelView('realm-settings', 'Realm: Game Settings'),
   realmPanelView('realm-storage', 'Realm: Storage Limit (mode=1 — выбор провинции)'),
