@@ -1,7 +1,7 @@
 // Состояние игры для порта: сохранение (init.dat / .tsg) + настройки (.gamesettings, Д-20).
 // Простые данные: сериализуется structuredClone / JSON, без методов.
 
-import { readSave, writeSave, type SaveData } from './save/index.ts';
+import { loadNormalize, readSave, writeSave, type SaveData } from './save/index.ts';
 import { applyGameSettings, readGameSettings, type GameSettings } from './save/gamesettings.ts';
 import { newGameRng, type GameRng } from './random.ts';
 import { newTimer, type GameTimer } from './time.ts';
@@ -35,11 +35,11 @@ export function freshRuntime(): Omit<GameState, 'save' | 'settings'> {
   return { rng: newGameRng(), timer: newTimer(1), screen: { kind: 'realm' }, flow: 'playing', tick: 0 };
 }
 
-/** Загрузка партии как в игре: разбор сохранения, затем поле +0x51 из настроек (📖 Д-20).
- *  Шаг «загрузка меняет 4266 байт» (Д-1) сюда добавится отдельной функцией после сверки с эталоном. */
+/** Загрузка партии как в игре: разбор сохранения, шаг загрузки оригинала (Д-1: члены отрядов в обратном порядке —
+ *  save/normalize.ts, ✅ байты = оригиналу), затем поле +0x51 из настроек (✅ Д-20). */
 export function loadGame(saveBytes: Uint8Array, settingsBytes?: Uint8Array | null): GameState {
   const settings = settingsBytes ? readGameSettings(settingsBytes) : null;
-  return { save: applyGameSettings(readSave(saveBytes), settings), settings, ...freshRuntime() };
+  return { save: applyGameSettings(loadNormalize(readSave(saveBytes)), settings), settings, ...freshRuntime() };
 }
 
 /** Запись партии в родной формат .tsg. */

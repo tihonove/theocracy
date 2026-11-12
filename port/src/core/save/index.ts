@@ -1,6 +1,6 @@
 // Чтение и запись сохранения (init.dat и .tsg) без потерь: writeSave(readSave(b)) ≡ b побайтно (тест на всех образцах).
-// Нормализация «загрузка → сохранение меняет 4266 байт» (Д-1) — НЕ здесь: это отдельный шаг поверх модели
-// (будет функцией SaveData → SaveData, применяемой после readSave), кодек остаётся тождественным.
+// Нормализация «загрузка → сохранение меняет 4266 байт» (Д-1) — НЕ в кодеке: отдельный шаг поверх модели
+// loadNormalize (normalize.ts: члены отрядов в обратном порядке, как cManList::Load), кодек остаётся тождественным.
 
 import { ReadIo, SaveFormatError, WriteIo, type ByteStats } from './io.ts';
 import { saveData } from './codec.ts';
@@ -9,6 +9,7 @@ import type { SaveData } from './types.ts';
 export { SaveFormatError, type ByteStats } from './io.ts';
 export { SAVE_MAGIC, TITLE_SIZE, TRIBES, CASTE_COUNT, RESOURCES, SPHERES } from './codec.ts';
 export * from './types.ts';
+export { loadNormalize, withTitle } from './normalize.ts';
 
 /** Разобрать сохранение; лишние байты в конце — ошибка. */
 export function readSave(bytes: Uint8Array): SaveData { return readSaveWithStats(bytes).data; }

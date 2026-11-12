@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyGameSettings, loadGame, readGameSettings, readSave, saveGame, summary, writeGameSettings, GAMESETTINGS_SIZE } from '../src/core/index.ts';
+import { applyGameSettings, loadGame, loadNormalize, readGameSettings, readSave, saveGame, summary, writeGameSettings, writeSave, GAMESETTINGS_SIZE } from '../src/core/index.ts';
 import { gameFile, readAbs, workDir } from './lib/data.ts';
 
 function settingsFile(): Uint8Array {
@@ -32,7 +32,9 @@ describe('.gamesettings (Д-20)', () => {
     expect(loadGame(init).save.game.settings51).toBe(50);
     const bytes = saveGame(g);
     expect(bytes.length).toBe(init.length);
-    expect([...bytes].filter((x, i) => x !== init[i]).length).toBe(1); // только младший байт u32 +0x51
+    // относительно init.dat после шага загрузки Д-1 (члены отрядов в обратном порядке) — только младший байт u32 +0x51
+    const norm = writeSave(loadNormalize(readSave(init)));
+    expect([...bytes].filter((x, i) => x !== norm[i]).length).toBe(1);
     const s = readSave(init);
     expect(applyGameSettings(s, null)).toBe(s);
     expect(applyGameSettings(s, { ...readGameSettings(b), value51: 50 })).toBe(s);

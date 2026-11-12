@@ -1,0 +1,161 @@
+{
+ "name": "oracle/s7-days",
+ "description": "Обычная шкала, ещё 4 с времени (дальше Ацтеки берут провинцию — GAME OVER)",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load s7-days",
+ "files": {
+  "X": {
+   "file": "5-core/saves/s7-days/X.tsg",
+   "sha256": "a11e53cab62d50e648307fe6cfc71ac94441bbe0f42c3766f382fe62f63c55b0"
+  },
+  "Y": {
+   "file": "5-core/saves/s7-days/Y.tsg",
+   "sha256": "b374da611040485f0d2249f7edff47db1d1f899ece968166a37e9f6137fef6a9"
+  },
+  "Z": {
+   "file": "5-core/saves/s7-days/Z.tsg",
+   "sha256": "e66401d3eb7c3d45fbdb8ba2f5224286a2c171d3b553999f9efcf0888a574a9a"
+  },
+  "W": {
+   "file": "5-core/saves/s7-days/W.tsg",
+   "sha256": "ec36b4477707cf27767d852b18175b4413eb4f99fbbc9348de60cc04ec1e5004"
+  }
+ },
+ "runs": {
+  "X": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-play-a5",
+  "X_slot": 7,
+  "Y": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-load-s7-days-a5",
+  "Z": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-reload-s7-days-a5"
+ },
+ "shown": {
+  "X": {
+   "frames": {
+    "realm": "5-core/saves/s7-days/X-realm.png",
+    "info": "5-core/saves/s7-days/X-info.png",
+    "saved": "5-core/saves/s7-days/X-saved.png"
+   },
+   "date": "1420/14/08",
+   "dateBefore": "1420/14/08",
+   "treasury": 450,
+   "stored": [
+    0,
+    0,
+    744,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1424,
+    "total": 2300
+   },
+   "people": [
+    61,
+    1,
+    10,
+    12,
+    7,
+    2,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 5
+  },
+  "Y": {
+   "frames": {
+    "realm": "5-core/saves/s7-days/Y-realm.png",
+    "info": "5-core/saves/s7-days/Y-info.png",
+    "saved": "5-core/saves/s7-days/Y-saved.png"
+   },
+   "date": "1420/14/08",
+   "dateBefore": "1420/14/08",
+   "treasury": 450,
+   "stored": [
+    0,
+    0,
+    744,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1424,
+    "total": 2300
+   },
+   "people": [
+    61,
+    1,
+    10,
+    12,
+    7,
+    2,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 5
+  },
+  "W": {
+   "frames": {
+    "realm": "5-core/saves/s7-days/W-realm.png",
+    "info": "5-core/saves/s7-days/W-info.png",
+    "saved": "5-core/saves/s7-days/W-saved.png"
+   },
+   "date": "1420/14/12",
+   "dateBefore": "1420/14/11",
+   "treasury": 450,
+   "stored": [
+    0,
+    0,
+    744,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1424,
+    "total": 2300
+   },
+   "people": [
+    58,
+    1,
+    10,
+    11,
+    7,
+    1,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 5
+  }
+ }
+}

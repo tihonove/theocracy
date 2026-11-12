@@ -1,0 +1,161 @@
+{
+ "name": "oracle/s4-console",
+ "description": "Консоль в провинции: `man slave 0 20` (+20 рабов), `mannaking 300` (мана 300 по сферам)",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/5-core/src/oracle.py play && python3 -I stages/5-core/src/oracle.py load s4-console",
+ "files": {
+  "X": {
+   "file": "5-core/saves/s4-console/X.tsg",
+   "sha256": "afe2646a1e60e205e0e7d3e5c5c7fd5e698d4861adf31ac638770b510158ef3d"
+  },
+  "Y": {
+   "file": "5-core/saves/s4-console/Y.tsg",
+   "sha256": "b401a6584d1949ac16098ead888181bc37285c245f187a73c413ac8c5c9b46cc"
+  },
+  "Z": {
+   "file": "5-core/saves/s4-console/Z.tsg",
+   "sha256": "6c9eb0e2113f9df98984a6396c4183a328efeda4fdd83cf72ef70e27332187b6"
+  },
+  "W": {
+   "file": "5-core/saves/s4-console/W.tsg",
+   "sha256": "15a501a4f3fa48a6eb2556e609a201f433981ffdac1f234a7877f99a469f4821"
+  }
+ },
+ "runs": {
+  "X": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-play-a5",
+  "X_slot": 4,
+  "Y": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-load-s4-console-a5",
+  "Z": "/home/vscode/workspace/theocracy/work/0-oracle/runs/s5-reload-s4-console-a5"
+ },
+ "shown": {
+  "X": {
+   "frames": {
+    "realm": "5-core/saves/s4-console/X-realm.png",
+    "info": "5-core/saves/s4-console/X-info.png",
+    "saved": "5-core/saves/s4-console/X-saved.png"
+   },
+   "date": "1419/14/15",
+   "dateBefore": "1419/14/15",
+   "treasury": 450,
+   "stored": [
+    211,
+    105,
+    681,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1677,
+    "total": 2300
+   },
+   "people": [
+    85,
+    2,
+    12,
+    18,
+    12,
+    2,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 7
+  },
+  "Y": {
+   "frames": {
+    "realm": "5-core/saves/s4-console/Y-realm.png",
+    "info": "5-core/saves/s4-console/Y-info.png",
+    "saved": "5-core/saves/s4-console/Y-saved.png"
+   },
+   "date": "1419/14/15",
+   "dateBefore": "1419/14/15",
+   "treasury": 450,
+   "stored": [
+    211,
+    105,
+    681,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1677,
+    "total": 2300
+   },
+   "people": [
+    85,
+    2,
+    12,
+    18,
+    12,
+    2,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 7
+  },
+  "W": {
+   "frames": {
+    "realm": "5-core/saves/s4-console/W-realm.png",
+    "info": "5-core/saves/s4-console/W-info.png",
+    "saved": "5-core/saves/s4-console/W-saved.png"
+   },
+   "date": "1419/14/18",
+   "dateBefore": "1419/14/18",
+   "treasury": 450,
+   "stored": [
+    208,
+    104,
+    682,
+    680,
+    0,
+    0
+   ],
+   "storage": {
+    "used": 1674,
+    "total": 2300
+   },
+   "people": [
+    85,
+    2,
+    12,
+    18,
+    12,
+    2,
+    1
+   ],
+   "buildings": [
+    1,
+    6,
+    5,
+    2,
+    1,
+    3,
+    1,
+    1,
+    1
+   ],
+   "births": 7
+  }
+ }
+}
