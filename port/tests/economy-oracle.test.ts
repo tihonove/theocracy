@@ -46,7 +46,7 @@ describe('Э0: пары X→W этапа 5 (3 с времени Realm, шкал�
 // Эталон: новая партия, мышью в провинции (вид 2) — стрелки панелей, постройка, кнопка дворца; выход в Realm; сохранение.
 // Порт: то же командами ядра/экономики из предыдущего сохранения. Поля ходьбы (dir, doing, unk100 — здание, откуда вышел,
 // voidPosReason) — открытая провинция (люди шли к работе ~10–30 с), модуль людей (этап 8): не сравниваются.
-const WALK: RegExp[] = [/\.(dir|doing|unk100|reason)$/];
+const WALK: RegExp[] = [/\.(dir|doing|unk100|reason|inside)$/];
 const chain = (k: number) => scenFile('_setup/chain', `${k}.tsg`);
 const cmd = (x: Record<string, unknown>) => ({ tribe: 0, province: HOME, ...x }) as unknown as Command;
 const inProvince = (...cs: Command[]): Command[] => [{ type: 'enterProvince', province: HOME }, ...cs, { type: 'leaveProvince' }];
@@ -187,6 +187,27 @@ describe('Э: время Realm в закрытой провинции (Province:
     });
     console.log(report('К4', r));
     expect(clean(r)).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ Province Info эталона против полей
+// «Stored» = Σ stock всех построек + груз людей (Province_RecountResources) 📖; числа сняты с кадра Province Info перед
+// каждым сохранением (шрифт игры, точное совпадение пикселей). Груз в записях 0: по коду груз (cargo) носят только ламы.
+describe('П: Province Info эталона (Stored ×6) = Σ склада построек + груз людей — все вехи', () => {
+  const ids = ['e7-food', 'e7-work', 'e7-build', 'e7-gov', 'e7-births', 'e7-famine', 'e7-selap'];
+  it.each(ids)('%s', id => {
+    const meta = scenMeta(id);
+    let n = 0;
+    for (const sv of meta.saves) {
+      const key = sv.file.replace('.tsg', '');
+      const shown = meta.info?.[key];
+      if (!shown || shown.stored.some(v => v === null)) continue;
+      const s = scenSave(id, sv.file);
+      expect(storedWithCargo(s.game.realm.provinces.items[HOME]), `${id} ${sv.file}`).toEqual(shown.stored);
+      n++;
+    }
+    console.log(`П ${id}: вех с числами ${n} из ${meta.saves.length}`);
+    expect(n).toBeGreaterThan(0);
   });
 });
 

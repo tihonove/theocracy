@@ -97,7 +97,7 @@ export function economyView(s: SaveData, pi: number): Record<string, unknown> {
   for (const m of provinceMen(p)) {
     out[`m${m.index}`] = {
       caste: m.caste, tribe: m.tribe, food: m.food, hp: m.cur[0], cur: m.cur, max: m.max, xp: m.xp, doing: m.doing,
-      cargo: m.cargo, work: m.workBuilding, dir: m.dir, unk100: m.unk100, reason: m.voidPosReason,
+      cargo: m.cargo, work: m.workBuilding, dir: m.dir, unk100: m.unk100, reason: m.voidPosReason, inside: m.building,
     };
   }
   return out;
