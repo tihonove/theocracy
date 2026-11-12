@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Выгрузка: бинарники Linux-порта -> псевдокод по классам + таблицы + манифест. Одна команда.
+#
+#   out/dump            # всё: факты ELF, Ghidra (импорт+анализ, если проекта/программы нет), раскладка
+#   out/dump --verify   # без пересоздания: сверить файлы в work/ с out/manifest-dump.sha256
+#
+# Вход:  <корень>/work/0-oracle/disc2/linux/{theocracy.real,libmvos.so.0.9,libmvos_*_x.so.0.9}
+#        (распакованный диск этапа 0; корень — основной каталог проекта, по git)
+# Жирное: <корень>/work/1-code-map/{facts,ghidra,ghidra-out,decomp,index}
+# Выходы в out/: manifest-dump.sha256, names.tsv, names-report.md, classes.tsv, subsystems.tsv,
+#        prophecy-functions.txt, formats.tsv; генерируемые таблицы в code-map.md
+# Нужно: python3, Java 21+, Ghidra 12.2 (GHIDRA=~/tools/ghidra_12.2_PUBLIC по умолчанию).
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STAGE="$(dirname "$HERE")"
+SRC="$STAGE/src"
+ROOT="$(dirname "$(cd "$STAGE" && git rev-parse --path-format=absolute --git-common-dir)")"
+GHIDRA="${GHIDRA:-$HOME/tools/ghidra_12.2_PUBLIC}"
+IN="$ROOT/work/0-oracle/disc2/linux"
+W="$ROOT/work/1-code-map"
+BINS=(theocracy.real libmvos.so.0.9 libmvos_vvc_x.so.0.9 libmvos_keyboard_x.so.0.9
+      libmvos_mouse_x.so.0.9 libmvos_pointer_x.so.0.9)
+THREADS="${DUMP_THREADS:-2}"     # потоков декомпилятора
+TIMEOUT="${DUMP_TIMEOUT:-900}"   # секунд на функцию (большой, чтобы таймауты не давали недетерминизм)
+export GHIDRA_HEADLESS_MAXMEM="${GHIDRA_HEADLESS_MAXMEM:-2G}"
+MANIFEST="$HERE/manifest-dump.sha256"
+
+manifest() {  # пути относительно work/1-code-map, сортировка C-локалью
+  (cd "$W" && LC_ALL=C find ghidra-out decomp index -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum)
+}
+
+if [[ "${1:-}" == "--verify" ]]; then
+  if diff <(manifest) "$MANIFEST" >/dev/null; then
+    echo "манифест совпал: $(wc -l < "$MANIFEST") файлов"; echo PASS; exit 0
+  else
+    diff <(manifest) "$MANIFEST" | head -20; echo FAIL; exit 1
+  fi
+fi
+
+for b in "${BINS[@]}"; do [[ -f "$IN/$b" ]] || { echo "нет входа: $IN/$b (сначала stages/0-oracle/out/extract)"; exit 1; }; done
+mkdir -p "$W"/{facts,ghidra,ensure}
+echo "== 1. факты ELF (RTTI, vtable, символы)"
+for b in "${BINS[@]}"; do
+  python3 "$SRC/elffacts.py" "$IN/$b" "$W/facts/$b.json"
+  python3 -c '
+import json,sys
+f=json.load(open(sys.argv[1])); base=f["ghidra_base"]
+open(sys.argv[2],"w").write("".join("%08x\n" % (int(a,16)+base) for a in f["ensure"]))' \
+    "$W/facts/$b.json" "$W/ensure/$b.ensure"
+done
+
+echo "== 2. Ghidra: проект $W/ghidra/theocracy"
+HL=(nice -n 10 "$GHIDRA/support/analyzeHeadless" "$W/ghidra" theocracy)
+missing=()
+for b in "${BINS[@]}"; do
+  if ! grep -qs ":$b:" "$W/ghidra/theocracy.rep/idata/~index.dat"; then missing+=("$IN/$b"); fi
+done
+if (( ${#missing[@]} )); then
+  echo "   импорт и анализ: ${missing[*]##*/}"
+  "${HL[@]}" -import "${missing[@]}" -max-cpu 2 > "$W/ghidra/import.log" 2>&1 \
+    || { tail -20 "$W/ghidra/import.log"; exit 1; }
+fi
+rm -rf "$W/ghidra-out"; mkdir -p "$W/ghidra-out"
+echo "   выгрузка (потоков $THREADS, таймаут $TIMEOUT с)"
+"${HL[@]}" -process -noanalysis -readOnly -max-cpu 2 -scriptPath "$SRC/ghidra" \
+  -postScript DumpAll.java "$W/ensure" "$W/ghidra-out" "$THREADS" "$TIMEOUT" > "$W/ghidra/dump.log" 2>&1 \
+  || { tail -20 "$W/ghidra/dump.log"; exit 1; }
+grep -E 'DumpAll.java> (created|functions)' "$W/ghidra/dump.log" | sed 's/^/   /'
+for b in "${BINS[@]}"; do [[ -s "$W/ghidra-out/$b/decomp.c" ]] || { echo "нет выгрузки $b"; exit 1; }; done
+if grep -q 'DECOMPILE FAILED' "$W"/ghidra-out/*/decomp.c; then
+  echo "   ВНИМАНИЕ: есть функции, не декомпилированные (см. decomp.c: DECOMPILE FAILED)"
+fi
+
+echo "== 3. раскладка по классам, имена, классы"
+rm -rf "$W/decomp" "$W/index"
+python3 "$SRC/layout.py" "$W" "$HERE"
+python3 "$SRC/prophecy.py" "$W" "$STAGE/../0-oracle/out" "$HERE"
+python3 "$SRC/codemap.py" "$W" "$ROOT/work/0-oracle/install" "$HERE"
+
+echo "== 4. манифест"
+manifest > "$MANIFEST"
+echo "   $(wc -l < "$MANIFEST") файлов, sha256 манифеста: $(sha256sum < "$MANIFEST" | cut -c1-16)"
+echo OK

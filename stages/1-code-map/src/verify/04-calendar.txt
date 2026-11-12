@@ -1,0 +1,40 @@
+# Календарь (time.md, п. 4): редакторская команда Realm `date Y M D` ставит дату. С 1419/18/20 пускаем время на 3 с —
+# по коду должен идти 19-й месяц (5 дней); с 1419/19/05 — сразу 1420/01/xx.
+console
+sleep 0.3
+type date 1419 18 20
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.3
+click 277 13
+sleep 3
+click 277 13
+sleep 0.3
+console
+sleep 0.3
+type missionstat
+key Return
+wait_log "CurrentTime" 5
+type date 1419 19 5
+key Return
+sleep 0.3
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.3
+click 277 13
+sleep 2
+click 277 13
+sleep 0.3
+console
+sleep 0.3
+type missionstat
+key Return
+wait_log "CurrentTime" 5
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.3

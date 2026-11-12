@@ -1,0 +1,1027 @@
+class	bin	source	bases	derived	methods	vtables	subsystem	subsystem_by	file
+CHARCONVERT	libmvos.so.0.9	имена		0	2	0	engine.files	имя	libmvos.so.0.9/CHARCONVERT.c
+CHARFILTER	libmvos.so.0.9	имена		0	5	0	engine.files	имя	libmvos.so.0.9/CHARFILTER.c
+DEC	libmvos.so.0.9	имена		0	2	0	engine.files	имя	libmvos.so.0.9/DEC.c
+DOUBLE	libmvos.so.0.9	имена		0	21	0	engine.math	имя	libmvos.so.0.9/DOUBLE.c
+HEX	libmvos.so.0.9	имена		0	2	0	engine.files	имя	libmvos.so.0.9/HEX.c
+LastChance_SPR0	libmvos.so.0.9	имена		0	2	0	engine.gfx	имя	libmvos.so.0.9/LastChance_SPR0.c
+LastChance_TER0	libmvos.so.0.9	имена		0	1	0	engine.gfx	имя	libmvos.so.0.9/LastChance_TER0.c
+Log	libmvos.so.0.9	rtti		3	2	1	engine.system	имя	libmvos.so.0.9/Log.c
+Log_File	libmvos.so.0.9	rtti	Log	0	4	1	engine.system	имя	libmvos.so.0.9/Log_File.c
+Log_SafeFile	libmvos.so.0.9	rtti	Log	0	8	1	engine.system	имя	libmvos.so.0.9/Log_SafeFile.c
+Log_Stdout	libmvos.so.0.9	rtti	Log	0	2	1	engine.system	имя	libmvos.so.0.9/Log_Stdout.c
+cAO	libmvos.so.0.9	имена		0	10	0	engine.sound	имя	libmvos.so.0.9/cAO.c
+cAnimBitmap	libmvos.so.0.9	rtti	tMemBlock<unsigned char>, cPaletteFull@+32	2	20	2	engine.anim	имя	libmvos.so.0.9/cAnimBitmap.c
+cAnimSkeleton	libmvos.so.0.9	rtti	cFile, tMemBlock<unsigned char>@+24, cVTimer@+56	2	13	4	engine.anim	имя	libmvos.so.0.9/cAnimSkeleton.c
+cAnimTextReader	libmvos.so.0.9	имена		0	5	0	engine.anim	имя	libmvos.so.0.9/cAnimTextReader.c
+cApplication	libmvos.so.0.9	rtti		0	19	1	engine.system	имя	libmvos.so.0.9/cApplication.c
+cArray<char *>	libmvos.so.0.9	имена		0	8	0	engine.containers	имя	libmvos.so.0.9/cArray_char.c
+cBitmap	libmvos.so.0.9	rtti	tMemBlock<unsigned char>, cDimension@+32, cPaletteFull@+40	4	7	2	engine.gfx	имя	libmvos.so.0.9/cBitmap.c
+cCD_Linux	libmvos.so.0.9	rtti	cVCD	0	11	1	engine.sound	имя	libmvos.so.0.9/cCD_Linux.c
+cColor	libmvos.so.0.9	имена		0	16	0	engine.gfx	имя	libmvos.so.0.9/cColor.c
+cCompatibilityFileSystem	libmvos.so.0.9	rtti	cFileSystem	0	11	1	engine.files	имя	libmvos.so.0.9/cCompatibilityFileSystem.c
+cConsole	libmvos.so.0.9	rtti		1	21	1	engine.console	имя	libmvos.so.0.9/cConsole.c
+cConsoleVO	libmvos.so.0.9	rtti	cVObject	0	7	1	engine.console	имя	libmvos.so.0.9/cConsoleVO.c
+cConvert	libmvos.so.0.9	имена		0	3	0	engine.files	имя	libmvos.so.0.9/cConvert.c
+cData_AnimBitmap	libmvos.so.0.9	rtti	cAnimBitmap	1	11	2	engine.anim	имя	libmvos.so.0.9/cData_AnimBitmap.c
+cData_Bitmap	libmvos.so.0.9	rtti	cBitmap	1	7	2	engine.gfx	имя	libmvos.so.0.9/cData_Bitmap.c
+cData_Font	libmvos.so.0.9	rtti	cFont	0	7	2	engine.gfx	имя	libmvos.so.0.9/cData_Font.c
+cData_MapItem	libmvos.so.0.9	rtti	cData_AnimBitmap	0	4	2	engine.files	имя	libmvos.so.0.9/cData_MapItem.c
+cData_Palette	libmvos.so.0.9	rtti	cPalette	0	6	2	engine.gfx	имя	libmvos.so.0.9/cData_Palette.c
+cData_Sample	libmvos.so.0.9	rtti	cSample	0	6	2	engine.sound	имя	libmvos.so.0.9/cData_Sample.c
+cDayTime	libmvos.so.0.9	имена		1	10	0	engine.system	имя	libmvos.so.0.9/cDayTime.c
+cDimension	libmvos.so.0.9	rtti		3	2	0	engine.math	имя	libmvos.so.0.9/cDimension.c
+cDirectory	libmvos.so.0.9	rtti	cDirent	0	6	1	engine.files	имя	libmvos.so.0.9/cDirectory.c
+cDirent	libmvos.so.0.9	rtti	tNode<cDirent>	1	11	1	engine.files	имя	libmvos.so.0.9/cDirent.c
+cDirentname	libmvos.so.0.9	имена		0	5	0	engine.files	имя	libmvos.so.0.9/cDirentname.c
+cEditRow	libmvos.so.0.9	rtti		1	11	1	engine.gui	имя	libmvos.so.0.9/cEditRow.c
+cEnvClass	libmvos.so.0.9	rtti	tNode<cEnvClass>	0	6	1	engine.files	имя	libmvos.so.0.9/cEnvClass.c
+cEnvSystem	libmvos.so.0.9	имена		0	7	0	engine.files	имя	libmvos.so.0.9/cEnvSystem.c
+cEnvVar	libmvos.so.0.9	rtti	tNode<cEnvVar>	0	9	1	engine.files	имя	libmvos.so.0.9/cEnvVar.c
+cEvent	libmvos.so.0.9	rtti		1	1	1	engine.system	имя	libmvos.so.0.9/cEvent.c
+cEventManager	libmvos.so.0.9	rtti		1	1	0	engine.system	имя	libmvos.so.0.9/cEventManager.c
+cEventManager_Linux	libmvos.so.0.9	rtti	cEventManager	0	7	1	engine.system	имя	libmvos.so.0.9/cEventManager_Linux.c
+cEventMulti	libmvos.so.0.9	rtti		0	1	1	engine.system	имя	libmvos.so.0.9/cEventMulti.c
+cEvent_Forwarder	libmvos.so.0.9	rtti	cEvent	0	3	1	engine.system	имя	libmvos.so.0.9/cEvent_Forwarder.c
+cFFHidden	libmvos.so.0.9	rtti	cFFilter	0	4	1	engine.files	база cFFilter	libmvos.so.0.9/cFFHidden.c
+cFFilter	libmvos.so.0.9	rtti	tNode<cFFilter>	1	2	1	engine.files	имя	libmvos.so.0.9/cFFilter.c
+cFLCAnimPlayer	libmvos.so.0.9	rtti	cAnimSkeleton	0	10	4	engine.anim	имя	libmvos.so.0.9/cFLCAnimPlayer.c
+cFile	libmvos.so.0.9	rtti	cStream	2	26	1	engine.files	имя	libmvos.so.0.9/cFile.c
+cFileSystem	libmvos.so.0.9	rtti		1	1	1	engine.files	имя	libmvos.so.0.9/cFileSystem.c
+cFont	libmvos.so.0.9	rtti	cAnimBitmap	1	4	2	engine.gfx	имя	libmvos.so.0.9/cFont.c
+cGD	libmvos.so.0.9	rtti	cDimension	8	49	1	engine.gfx	имя	libmvos.so.0.9/cGD.c
+cGD_LFB15	libmvos.so.0.9	rtti	cGD	1	50	1	engine.gfx	имя	libmvos.so.0.9/cGD_LFB15.c
+cGD_LFB16	libmvos.so.0.9	rtti	cGD	1	50	1	engine.gfx	имя	libmvos.so.0.9/cGD_LFB16.c
+cGD_LFB24	libmvos.so.0.9	rtti	cGD	0	54	1	engine.gfx	имя	libmvos.so.0.9/cGD_LFB24.c
+cGD_LFB32	libmvos.so.0.9	rtti	cGD	1	55	1	engine.gfx	имя	libmvos.so.0.9/cGD_LFB32.c
+cGD_LFB8	libmvos.so.0.9	rtti	cGD	1	40	1	engine.gfx	имя	libmvos.so.0.9/cGD_LFB8.c
+cGD_Minimal	libmvos.so.0.9	rtti	cGD	0	25	1	engine.gfx	имя	libmvos.so.0.9/cGD_Minimal.c
+cGD_SFB16	libmvos.so.0.9	rtti	cGD	0	36	1	engine.gfx	имя	libmvos.so.0.9/cGD_SFB16.c
+cGD_SFB8	libmvos.so.0.9	rtti	cGD	0	38	1	engine.gfx	имя	libmvos.so.0.9/cGD_SFB8.c
+cHList	libmvos.so.0.9	имена		0	7	0	engine.containers	имя	libmvos.so.0.9/cHList.c
+cHNode	libmvos.so.0.9	rtti	cNode	2	15	1	engine.containers	имя	libmvos.so.0.9/cHNode.c
+cHeap	libmvos.so.0.9	rtti		1	1	0	engine.containers	имя	libmvos.so.0.9/cHeap.c
+cHeapBlock	libmvos.so.0.9	имена		0	2	0	engine.containers	имя	libmvos.so.0.9/cHeapBlock.c
+cHeap_Compatibility	libmvos.so.0.9	rtti	cHeap	0	10	1	engine.containers	база cHeap	libmvos.so.0.9/cHeap_Compatibility.c
+cIPCBrowser	libmvos.so.0.9	rtti		2	2	1	engine.net	имя	libmvos.so.0.9/cIPCBrowser.c
+cIPCBrowser_IPX	libmvos.so.0.9	rtti	cIPCBrowser	0	7	1	engine.net	имя	libmvos.so.0.9/cIPCBrowser_IPX.c
+cIPCBrowser_TCPIP	libmvos.so.0.9	rtti	cIPCBrowser	0	5	1	engine.net	имя	libmvos.so.0.9/cIPCBrowser_TCPIP.c
+cIPCO	libmvos.so.0.9	rtti	cStream	3	7	1	engine.net	имя	libmvos.so.0.9/cIPCO.c
+cIPCOStream2Block	libmvos.so.0.9	rtti	cIPCO	0	16	1	engine.net	имя	libmvos.so.0.9/cIPCOStream2Block.c
+cIPCO_IPX	libmvos.so.0.9	rtti	cIPCO	0	15	1	engine.net	имя	libmvos.so.0.9/cIPCO_IPX.c
+cIPCO_TCPIP	libmvos.so.0.9	rtti	cIPCO	0	15	1	engine.net	имя	libmvos.so.0.9/cIPCO_TCPIP.c
+cIPCServer	libmvos.so.0.9	rtti		2	3	1	engine.net	имя	libmvos.so.0.9/cIPCServer.c
+cIPCServer_IPX	libmvos.so.0.9	rtti	cIPCServer	0	9	1	engine.net	имя	libmvos.so.0.9/cIPCServer_IPX.c
+cIPCServer_IPX::cClientInfo	libmvos.so.0.9	имена		0	1	0	engine.net	имя	libmvos.so.0.9/cIPCServer_IPX_cClientInfo.c
+cIPCServer_TCPIP	libmvos.so.0.9	rtti	cIPCServer	0	8	1	engine.net	имя	libmvos.so.0.9/cIPCServer_TCPIP.c
+cIPCSession	libmvos.so.0.9	rtti		2	3	1	engine.net	имя	libmvos.so.0.9/cIPCSession.c
+cIPCSession_IPX	libmvos.so.0.9	rtti	tNode<cIPCSession_IPX>, cIPCSession@+12	0	9	2	engine.net	имя	libmvos.so.0.9/cIPCSession_IPX.c
+cIPCSession_TCPIP	libmvos.so.0.9	rtti	cIPCSession	0	4	1	engine.net	имя	libmvos.so.0.9/cIPCSession_TCPIP.c
+cIPCSystem	libmvos.so.0.9	rtti		1	7	1	engine.net	имя	libmvos.so.0.9/cIPCSystem.c
+cIPCSystem_Linux	libmvos.so.0.9	rtti	cIPCSystem	0	14	1	engine.net	имя	libmvos.so.0.9/cIPCSystem_Linux.c
+cIPXPacketHeader	libmvos.so.0.9	имена		0	1	0	engine.net	имя	libmvos.so.0.9/cIPXPacketHeader.c
+cIPXSocket	libmvos.so.0.9	rtti		1	2	1	engine.net	имя	libmvos.so.0.9/cIPXSocket.c
+cIPXSocket_Linux	libmvos.so.0.9	rtti	cIPXSocket	0	11	1	engine.net	имя	libmvos.so.0.9/cIPXSocket_Linux.c
+cIntuition	libmvos.so.0.9	rtti	cVTimer	0	30	1	engine.gui	имя	libmvos.so.0.9/cIntuition.c
+cKeySequence	libmvos.so.0.9	имена		0	9	0	engine.input	имя	libmvos.so.0.9/cKeySequence.c
+cKeyboard	libmvos.so.0.9	rtti		1	10	1	engine.input	имя	libmvos.so.0.9/cKeyboard.c
+cLibKeyboard	libmvos.so.0.9	rtti	cLibrary	0	3	1	engine.system	имя	libmvos.so.0.9/cLibKeyboard.c
+cLibMouse	libmvos.so.0.9	rtti	cLibrary	0	3	1	engine.system	имя	libmvos.so.0.9/cLibMouse.c
+cLibPointer	libmvos.so.0.9	rtti	cLibrary	0	3	1	engine.system	имя	libmvos.so.0.9/cLibPointer.c
+cLibVVC	libmvos.so.0.9	rtti	cLibrary	0	3	1	engine.system	имя	libmvos.so.0.9/cLibVVC.c
+cLibrary	libmvos.so.0.9	rtti		4	2	1	engine.system	имя	libmvos.so.0.9/cLibrary.c
+cLineEditor	libmvos.so.0.9	имена		0	27	0	engine.gui	имя	libmvos.so.0.9/cLineEditor.c
+cLinuxTimer	libmvos.so.0.9	имена		0	4	0	engine.system	имя	libmvos.so.0.9/cLinuxTimer.c
+cList	libmvos.so.0.9	имена		0	9	0	engine.containers	имя	libmvos.so.0.9/cList.c
+cLocaleDataBase	libmvos.so.0.9	имена		0	8	0	engine.files	имя	libmvos.so.0.9/cLocaleDataBase.c
+cLocaleEntry	libmvos.so.0.9	rtti	tNode<cLocaleEntry>	1	10	1	engine.files	имя	libmvos.so.0.9/cLocaleEntry.c
+cMasterVO	libmvos.so.0.9	rtti	cVObject	0	7	1	engine.gui	имя	libmvos.so.0.9/cMasterVO.c
+cMemBlock	libmvos.so.0.9	rtti	tNode<cMemBlock>, cMemBlock_@+12	5	10	2	engine.containers	имя	libmvos.so.0.9/cMemBlock.c
+cMemBlockPTR	libmvos.so.0.9	имена		0	6	0	engine.containers	имя	libmvos.so.0.9/cMemBlockPTR.c
+cMemBlock_	libmvos.so.0.9	rtti		1	14	1	engine.containers	имя	libmvos.so.0.9/cMemBlock_2.c
+cMemoryPipe	libmvos.so.0.9	имена		0	16	0	engine.system	имя	libmvos.so.0.9/cMemoryPipe.c
+cMixer	libmvos.so.0.9	имена		0	20	0	engine.sound	имя	libmvos.so.0.9/cMixer.c
+cMouse	libmvos.so.0.9	rtti		1	9	1	engine.input	имя	libmvos.so.0.9/cMouse.c
+cMsgCenter	libmvos.so.0.9	имена		0	9	0	engine.system	имя	libmvos.so.0.9/cMsgCenter.c
+cMsgRecNode	libmvos.so.0.9	rtti	tNode<cMsgRecNode>	0	6	1	engine.containers	база tNode<cMsgRecNode>	libmvos.so.0.9/cMsgRecNode.c
+cMsgReceiver	libmvos.so.0.9	rtti		7	6	1	engine.system	имя	libmvos.so.0.9/cMsgReceiver.c
+cMsgSender	libmvos.so.0.9	имена		1	2	0	engine.system	имя	libmvos.so.0.9/cMsgSender.c
+cMsgTypeNode	libmvos.so.0.9	rtti	tNode<cMsgTypeNode>	0	10	1	engine.containers	база tNode<cMsgTypeNode>	libmvos.so.0.9/cMsgTypeNode.c
+cNode	libmvos.so.0.9	rtti		53	11	1	engine.containers	имя	libmvos.so.0.9/cNode.c
+cOldString	libmvos.so.0.9	имена		0	12	0	engine.files	имя	libmvos.so.0.9/cOldString.c
+cPalette	libmvos.so.0.9	rtti	tMemBlock<cColor>	5	17	2	engine.gfx	имя	libmvos.so.0.9/cPalette.c
+cPalette15	libmvos.so.0.9	имена		0	4	0	engine.gfx	имя	libmvos.so.0.9/cPalette15.c
+cPalette16	libmvos.so.0.9	имена		0	4	0	engine.gfx	имя	libmvos.so.0.9/cPalette16.c
+cPalette32	libmvos.so.0.9	имена		0	4	0	engine.gfx	имя	libmvos.so.0.9/cPalette32.c
+cPaletteFull	libmvos.so.0.9	rtti		2	10	0	engine.gfx	имя	libmvos.so.0.9/cPaletteFull.c
+cPipe	libmvos.so.0.9	rtti	cStream	0	11	1	engine.net	имя	libmvos.so.0.9/cPipe.c
+cPointer	libmvos.so.0.9	rtti		1	6	1	engine.input	имя	libmvos.so.0.9/cPointer.c
+cProcIniFile	libmvos.so.0.9	имена		0	3	0	engine.files	имя	libmvos.so.0.9/cProcIniFile.c
+cProcess	libmvos.so.0.9	rtti	cStream	2	5	0	engine.system	имя	libmvos.so.0.9/cProcess.c
+cRandom	libmvos.so.0.9	имена		0	11	0	engine.math	имя	libmvos.so.0.9/cRandom.c
+cRectangle	libmvos.so.0.9	rtti	tPoint<long>, cDimension@+8	1	1	0	engine.math	имя	libmvos.so.0.9/cRectangle.c
+cSample	libmvos.so.0.9	rtti	tMemBlock<unsigned char>	1	9	2	engine.sound	имя	libmvos.so.0.9/cSample.c
+cScreen	libmvos.so.0.9	имена		0	18	0	engine.gui	имя	libmvos.so.0.9/cScreen.c
+cSemaphore	libmvos.so.0.9	rtti		0	7	1	engine.system	имя	libmvos.so.0.9/cSemaphore.c
+cSharedData_AnimBitmap	libmvos.so.0.9	rtti	tNode<cSharedData_AnimBitmap>	0	10	1	engine.anim	имя	libmvos.so.0.9/cSharedData_AnimBitmap.c
+cSharedData_Bitmap	libmvos.so.0.9	rtti	tNode<cSharedData_Bitmap>	0	10	1	engine.gfx	имя	libmvos.so.0.9/cSharedData_Bitmap.c
+cShell	libmvos.so.0.9	rtti		3	10	1	engine.gui	имя	libmvos.so.0.9/cShell.c
+cSoundCard	libmvos.so.0.9	rtti		2	2	1	engine.sound	имя	libmvos.so.0.9/cSoundCard.c
+cSoundCard_Dummy	libmvos.so.0.9	rtti	cSoundCard	0	12	1	engine.sound	имя	libmvos.so.0.9/cSoundCard_Dummy.c
+cSoundCard_Linux	libmvos.so.0.9	rtti	cSoundCard_SoftwareMix	0	15	2	engine.sound	имя	libmvos.so.0.9/cSoundCard_Linux.c
+cSoundCard_SoftwareMix	libmvos.so.0.9	rtti	cSoundCard, cThread@+4	1	9	2	engine.sound	имя	libmvos.so.0.9/cSoundCard_SoftwareMix.c
+cSoundChannel	libmvos.so.0.9	rtti		1	7	1	engine.sound	имя	libmvos.so.0.9/cSoundChannel.c
+cSoundChannel_SoftwareMix	libmvos.so.0.9	rtti	tNode<cSoundChannel_SoftwareMix>, cSoundChannel@+12	0	35	2	engine.sound	имя	libmvos.so.0.9/cSoundChannel_SoftwareMix.c
+cSoundConvert	libmvos.so.0.9	имена		0	9	0	engine.sound	имя	libmvos.so.0.9/cSoundConvert.c
+cSoundFormat	libmvos.so.0.9	имена		0	5	0	engine.sound	имя	libmvos.so.0.9/cSoundFormat.c
+cSoundNotify	libmvos.so.0.9	rtti		3	1	1	engine.sound	имя	libmvos.so.0.9/cSoundNotify.c
+cSoundPlay	libmvos.so.0.9	rtti	cSoundNotify	0	2	1	engine.sound	имя	libmvos.so.0.9/cSoundPlay.c
+cSoundRecorderBuffer	libmvos.so.0.9	имена		0	14	0	engine.sound	имя	libmvos.so.0.9/cSoundRecorderBuffer.c
+cSoundRecorderThread	libmvos.so.0.9	rtti	cThread	0	4	1	engine.sound	имя	libmvos.so.0.9/cSoundRecorderThread.c
+cSoundServer	libmvos.so.0.9	имена		0	6	0	engine.sound	имя	libmvos.so.0.9/cSoundServer.c
+cSoundServerChannel	libmvos.so.0.9	rtti	cSoundNotify	0	9	1	engine.sound	имя	libmvos.so.0.9/cSoundServerChannel.c
+cSprABitmapAdd	libmvos.so.0.9	rtti	cSprite	0	7	1	engine.gfx	имя	libmvos.so.0.9/cSprABitmapAdd.c
+cSprClick	libmvos.so.0.9	rtti	cSprite	0	8	1	engine.gfx	имя	libmvos.so.0.9/cSprClick.c
+cSprite	libmvos.so.0.9	rtti	tNode<cSprite>	6	13	1	engine.gfx	имя	libmvos.so.0.9/cSprite.c
+cStdConv	libmvos.so.0.9	имена		0	2	0	engine.files	имя	libmvos.so.0.9/cStdConv.c
+cStream	libmvos.so.0.9	rtti		4	2	1	engine.files	имя	libmvos.so.0.9/cStream.c
+cString	libmvos.so.0.9	rtti	tMemBlock<char>	0	14	2	engine.files	имя	libmvos.so.0.9/cString.c
+cSyncSystem	libmvos.so.0.9	имена		0	2	0	engine.system	имя	libmvos.so.0.9/cSyncSystem.c
+cSystemMemory	libmvos.so.0.9	имена		0	7	0	engine.containers	имя	libmvos.so.0.9/cSystemMemory.c
+cTask	libmvos.so.0.9	rtti	cTask_	0	6	1	engine.system	имя	libmvos.so.0.9/cTask.c
+cTask_	libmvos.so.0.9	rtti	cProcess	1	1	1	engine.system	имя	libmvos.so.0.9/cTask_2.c
+cTextFile	libmvos.so.0.9	rtti	cFile	0	13	1	engine.files	имя	libmvos.so.0.9/cTextFile.c
+cThread	libmvos.so.0.9	rtti	cThread_	3	8	1	engine.system	имя	libmvos.so.0.9/cThread.c
+cThread_	libmvos.so.0.9	rtti	cProcess	1	1	0	engine.system	имя	libmvos.so.0.9/cThread_2.c
+cTimerSystem	libmvos.so.0.9	rtti		1	2	1	engine.system	имя	libmvos.so.0.9/cTimerSystem.c
+cTimerSystem_Linux	libmvos.so.0.9	rtti	cTimerSystem	0	6	1	engine.system	имя	libmvos.so.0.9/cTimerSystem_Linux.c
+cVCD	libmvos.so.0.9	rtti		1	8	1	engine.sound	имя	libmvos.so.0.9/cVCD.c
+cVMode	libmvos.so.0.9	имена		0	4	0	engine.gfx	имя	libmvos.so.0.9/cVMode.c
+cVModeRequest	libmvos.so.0.9	имена		0	4	0	engine.gfx	имя	libmvos.so.0.9/cVModeRequest.c
+cVOAButton	libmvos.so.0.9	rtti	cVObject	9	31	1	engine.gui	имя	libmvos.so.0.9/cVOAButton.c
+cVOBitmap	libmvos.so.0.9	rtti	cVObject	31	5	1	engine.gui	имя	libmvos.so.0.9/cVOBitmap.c
+cVOButton	libmvos.so.0.9	rtti	cVOAButton	7	2	1	engine.gui	имя	libmvos.so.0.9/cVOButton.c
+cVOConsole	libmvos.so.0.9	rtti	cConsole	1	10	1	engine.console	имя	libmvos.so.0.9/cVOConsole.c
+cVODragBox	libmvos.so.0.9	rtti	cVObject	1	8	1	engine.gui	имя	libmvos.so.0.9/cVODragBox.c
+cVOEditRow	libmvos.so.0.9	rtti	cVObject, cEditRow@+112	0	26	2	engine.gui	имя	libmvos.so.0.9/cVOEditRow.c
+cVOFGraphs	libmvos.so.0.9	имена		0	1	0	engine.gui	имя	libmvos.so.0.9/cVOFGraphs.c
+cVOFiler	libmvos.so.0.9	rtti	cVObject	0	15	1	engine.gui	имя	libmvos.so.0.9/cVOFiler.c
+cVOListReq	libmvos.so.0.9	rtti	cVObject	0	18	1	engine.gui	имя	libmvos.so.0.9/cVOListReq.c
+cVOMsgBox	libmvos.so.0.9	rtti	cVObject	0	7	1	engine.gui	имя	libmvos.so.0.9/cVOMsgBox.c
+cVOMultiLine	libmvos.so.0.9	rtti	cVObject	0	22	1	engine.gui	имя	libmvos.so.0.9/cVOMultiLine.c
+cVOPulldown	libmvos.so.0.9	rtti	cVObject	0	13	1	engine.gui	имя	libmvos.so.0.9/cVOPulldown.c
+cVOSliderV	libmvos.so.0.9	rtti	cVObject	0	6	1	engine.gui	имя	libmvos.so.0.9/cVOSliderV.c
+cVOTextBox	libmvos.so.0.9	rtti	cVObject	0	7	1	engine.gui	имя	libmvos.so.0.9/cVOTextBox.c
+cVOWindow	libmvos.so.0.9	rtti	cVObject	0	5	1	engine.gui	имя	libmvos.so.0.9/cVOWindow.c
+cVObject	libmvos.so.0.9	rtti	tHNode<cVObject>, cRectangle@+40	147	39	1	engine.gui	имя	libmvos.so.0.9/cVObject.c
+cVTimer	libmvos.so.0.9	rtti	tNode<cVTimer>	2	3	1	engine.system	имя	libmvos.so.0.9/cVTimer.c
+cVVC	libmvos.so.0.9	rtti		1	23	1	engine.gfx	имя	libmvos.so.0.9/cVVC.c
+cVolume	libmvos.so.0.9	имена		0	9	0	engine.sound	имя	libmvos.so.0.9/cVolume.c
+cVolumeHP	libmvos.so.0.9	имена		0	1	0	engine.sound	имя	libmvos.so.0.9/cVolumeHP.c
+sBMPHeader::sBMPInfoHeader	libmvos.so.0.9	имена		0	2	0	engine.gfx	имя	libmvos.so.0.9/sBMPHeader_sBMPInfoHeader.c
+sFLC_Chunk	libmvos.so.0.9	имена		0	2	0	engine.anim	имя	libmvos.so.0.9/sFLC_Chunk.c
+sFLC_Frame	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_Frame.c
+sFLC_FrameBlack	libmvos.so.0.9	имена		0	1	0	engine.anim	имя	libmvos.so.0.9/sFLC_FrameBlack.c
+sFLC_FrameByteRun	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_FrameByteRun.c
+sFLC_FrameColor	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_FrameColor.c
+sFLC_FrameColor256	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_FrameColor256.c
+sFLC_FrameLC	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_FrameLC.c
+sFLC_FrameSS2	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_FrameSS2.c
+sFLC_FrameSound	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_FrameSound.c
+sFLC_FrameUncompressed	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_FrameUncompressed.c
+sFLC_Header	libmvos.so.0.9	имена		0	8	0	engine.anim	имя	libmvos.so.0.9/sFLC_Header.c
+sFLC_Prefix	libmvos.so.0.9	имена		0	3	0	engine.anim	имя	libmvos.so.0.9/sFLC_Prefix.c
+sFLC_SubChunk	libmvos.so.0.9	имена		0	5	0	engine.anim	имя	libmvos.so.0.9/sFLC_SubChunk.c
+sInput	libmvos.so.0.9	имена		0	5	0	engine.input	имя	libmvos.so.0.9/sInput.c
+sMCoord	libmvos.so.0.9	имена		0	1	0	engine.gfx	имя	libmvos.so.0.9/sMCoord.c
+sMVOSANIMHeader	libmvos.so.0.9	имена		0	1	0	engine.anim	имя	libmvos.so.0.9/sMVOSANIMHeader.c
+sRawPicHeader	libmvos.so.0.9	имена		0	1	0	engine.gfx	имя	libmvos.so.0.9/sRawPicHeader.c
+sRiff	libmvos.so.0.9	имена		0	2	0	engine.sound	имя	libmvos.so.0.9/sRiff.c
+sSPR1	libmvos.so.0.9	имена		0	7	0	engine.gfx	имя	libmvos.so.0.9/sSPR1.c
+sTER1	libmvos.so.0.9	имена		0	2	0	engine.gfx	имя	libmvos.so.0.9/sTER1.c
+sVModeInfo	libmvos.so.0.9	имена		0	3	0	engine.gfx	имя	libmvos.so.0.9/sVModeInfo.c
+sVOMessage	libmvos.so.0.9	имена		0	2	0	engine.gui	имя	libmvos.so.0.9/sVOMessage.c
+sWave	libmvos.so.0.9	имена		0	8	0	engine.sound	имя	libmvos.so.0.9/sWave.c
+sWave::sData	libmvos.so.0.9	имена		0	4	0	engine.sound	имя	libmvos.so.0.9/sWave_sData.c
+sWave::sFormat	libmvos.so.0.9	имена		0	5	0	engine.sound	имя	libmvos.so.0.9/sWave_sFormat.c
+tHNode<cVObject>	libmvos.so.0.9	rtti	cHNode	1	3	1	engine.containers	имя	libmvos.so.0.9/tHNode_cVObject.c
+tList<cDirent>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cDirent.c
+tList<cEnvClass>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cEnvClass.c
+tList<cEnvVar>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cEnvVar.c
+tList<cIPCSession_IPX>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cIPCSession_IPX.c
+tList<cLocaleEntry>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cLocaleEntry.c
+tList<cMemBlock>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cMemBlock.c
+tList<cMsgRecNode>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cMsgRecNode.c
+tList<cMsgTypeNode>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cMsgTypeNode.c
+tList<cSharedData_AnimBitmap>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cSharedData_AnimBitmap.c
+tList<cSharedData_Bitmap>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cSharedData_Bitmap.c
+tList<cSoundChannel_SoftwareMix>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cSoundChannel_SoftwareMix.c
+tList<cVTimer>	libmvos.so.0.9	имена		0	1	0	engine.containers	имя	libmvos.so.0.9/tList_cVTimer.c
+tMemBlock<cColor>	libmvos.so.0.9	rtti	cMemBlock	1	2	2	engine.containers	имя	libmvos.so.0.9/tMemBlock_cColor.c
+tMemBlock<char>	libmvos.so.0.9	rtti	cMemBlock	1	3	2	engine.containers	имя	libmvos.so.0.9/tMemBlock_char.c
+tMemBlock<unsigned char>	libmvos.so.0.9	rtti	cMemBlock	4	2	2	engine.containers	имя	libmvos.so.0.9/tMemBlock_unsigned_char.c
+tNode<cDirent>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cDirent.c
+tNode<cEnvClass>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cEnvClass.c
+tNode<cEnvVar>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cEnvVar.c
+tNode<cFFilter>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cFFilter.c
+tNode<cIPCSession_IPX>	libmvos.so.0.9	rtti	cNode	1	2	1	engine.containers	имя	libmvos.so.0.9/tNode_cIPCSession_IPX.c
+tNode<cLocaleEntry>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cLocaleEntry.c
+tNode<cMemBlock>	libmvos.so.0.9	rtti	cNode	1	2	1	engine.containers	имя	libmvos.so.0.9/tNode_cMemBlock.c
+tNode<cMsgRecNode>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cMsgRecNode.c
+tNode<cMsgTypeNode>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cMsgTypeNode.c
+tNode<cSharedData_AnimBitmap>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cSharedData_AnimBitmap.c
+tNode<cSharedData_Bitmap>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cSharedData_Bitmap.c
+tNode<cSoundChannel_SoftwareMix>	libmvos.so.0.9	rtti	cNode	1	2	1	engine.containers	имя	libmvos.so.0.9/tNode_cSoundChannel_SoftwareMix.c
+tNode<cSprite>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cSprite.c
+tNode<cVTimer>	libmvos.so.0.9	rtti	cNode	1	1	0	engine.containers	имя	libmvos.so.0.9/tNode_cVTimer.c
+tPoint<long>	libmvos.so.0.9	rtti		4	1	0	engine.math	имя	libmvos.so.0.9/tPoint_long.c
+cKeyboard	libmvos_keyboard_x.so.0.9	rtti		1	8	1	engine.plugin	бинарник	libmvos_keyboard_x.so.0.9/cKeyboard.c
+cKeyboard_X	libmvos_keyboard_x.so.0.9	rtti	cKeyboard	0	5	1	engine.plugin	бинарник	libmvos_keyboard_x.so.0.9/cKeyboard_X.c
+cMouse	libmvos_mouse_x.so.0.9	rtti		1	9	1	engine.plugin	бинарник	libmvos_mouse_x.so.0.9/cMouse.c
+cMouse_X	libmvos_mouse_x.so.0.9	rtti	cMouse	0	8	1	engine.plugin	бинарник	libmvos_mouse_x.so.0.9/cMouse_X.c
+cPointer	libmvos_pointer_x.so.0.9	rtti		1	6	1	engine.plugin	бинарник	libmvos_pointer_x.so.0.9/cPointer.c
+cPointer_X	libmvos_pointer_x.so.0.9	rtti	cPointer	0	5	1	engine.plugin	бинарник	libmvos_pointer_x.so.0.9/cPointer_X.c
+__array_type_info	libmvos_vvc_x.so.0.9	vtable		0	2	1	runtime	имя	libmvos_vvc_x.so.0.9/array_type_info.c
+__attr_type_info	libmvos_vvc_x.so.0.9	vtable		0	2	1	runtime	имя	libmvos_vvc_x.so.0.9/attr_type_info.c
+__builtin_type_info	libmvos_vvc_x.so.0.9	vtable		0	2	1	runtime	имя	libmvos_vvc_x.so.0.9/builtin_type_info.c
+__class_type_info	libmvos_vvc_x.so.0.9	vtable		0	4	1	runtime	имя	libmvos_vvc_x.so.0.9/class_type_info.c
+__func_type_info	libmvos_vvc_x.so.0.9	vtable		0	2	1	runtime	имя	libmvos_vvc_x.so.0.9/func_type_info.c
+__pointer_type_info	libmvos_vvc_x.so.0.9	vtable		0	2	1	runtime	имя	libmvos_vvc_x.so.0.9/pointer_type_info.c
+__ptmd_type_info	libmvos_vvc_x.so.0.9	vtable		0	2	1	runtime	имя	libmvos_vvc_x.so.0.9/ptmd_type_info.c
+__ptmf_type_info	libmvos_vvc_x.so.0.9	vtable		0	2	1	runtime	имя	libmvos_vvc_x.so.0.9/ptmf_type_info.c
+__si_type_info	libmvos_vvc_x.so.0.9	vtable		0	4	1	runtime	имя	libmvos_vvc_x.so.0.9/si_type_info.c
+__user_type_info	libmvos_vvc_x.so.0.9	vtable		0	4	1	runtime	имя	libmvos_vvc_x.so.0.9/user_type_info.c
+bad_alloc	libmvos_vvc_x.so.0.9	vtable		0	3	1	runtime	имя	libmvos_vvc_x.so.0.9/bad_alloc.c
+bad_cast	libmvos_vvc_x.so.0.9	vtable		0	3	1	runtime	имя	libmvos_vvc_x.so.0.9/bad_cast.c
+bad_exception	libmvos_vvc_x.so.0.9	vtable		0	3	1	runtime	имя	libmvos_vvc_x.so.0.9/bad_exception.c
+bad_typeid	libmvos_vvc_x.so.0.9	vtable		0	3	1	runtime	имя	libmvos_vvc_x.so.0.9/bad_typeid.c
+cDimension	libmvos_vvc_x.so.0.9	имена		3	1	0	engine.plugin	бинарник	libmvos_vvc_x.so.0.9/cDimension.c
+cGD_X	libmvos_vvc_x.so.0.9	rtti		4	4	0	engine.plugin	бинарник	libmvos_vvc_x.so.0.9/cGD_X.c
+cGD_X15	libmvos_vvc_x.so.0.9	rtti	cGD_X, cGD_LFB15@+24	0	8	1	engine.plugin	бинарник	libmvos_vvc_x.so.0.9/cGD_X15.c
+cGD_X16	libmvos_vvc_x.so.0.9	rtti	cGD_X, cGD_LFB16@+24	0	8	1	engine.plugin	бинарник	libmvos_vvc_x.so.0.9/cGD_X16.c
+cGD_X32	libmvos_vvc_x.so.0.9	rtti	cGD_X, cGD_LFB32@+24	0	8	1	engine.plugin	бинарник	libmvos_vvc_x.so.0.9/cGD_X32.c
+cGD_X8	libmvos_vvc_x.so.0.9	rtti	cGD_X, cGD_LFB8@+24	0	8	1	engine.plugin	бинарник	libmvos_vvc_x.so.0.9/cGD_X8.c
+cVVC_Linux_X	libmvos_vvc_x.so.0.9	rtti	cVVC	0	15	1	engine.plugin	бинарник	libmvos_vvc_x.so.0.9/cVVC_Linux_X.c
+exception	libmvos_vvc_x.so.0.9	vtable		0	4	1	runtime	имя	libmvos_vvc_x.so.0.9/exception.c
+type_info	libmvos_vvc_x.so.0.9	vtable		0	7	1	runtime	имя	libmvos_vvc_x.so.0.9/type_info.c
+__array_type_info	theocracy.real	vtable		0	2	1	runtime	имя	theocracy.real/array_type_info.c
+__attr_type_info	theocracy.real	vtable		0	2	1	runtime	имя	theocracy.real/attr_type_info.c
+__builtin_type_info	theocracy.real	vtable		0	2	1	runtime	имя	theocracy.real/builtin_type_info.c
+__class_type_info	theocracy.real	vtable		0	4	1	runtime	имя	theocracy.real/class_type_info.c
+__func_type_info	theocracy.real	vtable		0	2	1	runtime	имя	theocracy.real/func_type_info.c
+__pointer_type_info	theocracy.real	vtable		0	2	1	runtime	имя	theocracy.real/pointer_type_info.c
+__ptmd_type_info	theocracy.real	vtable		0	2	1	runtime	имя	theocracy.real/ptmd_type_info.c
+__ptmf_type_info	theocracy.real	vtable		0	2	1	runtime	имя	theocracy.real/ptmf_type_info.c
+__si_type_info	theocracy.real	vtable		0	4	1	runtime	имя	theocracy.real/si_type_info.c
+__user_type_info	theocracy.real	vtable		0	4	1	runtime	имя	theocracy.real/user_type_info.c
+bad_alloc	theocracy.real	vtable		0	3	1	runtime	имя	theocracy.real/bad_alloc.c
+bad_cast	theocracy.real	vtable		0	3	1	runtime	имя	theocracy.real/bad_cast.c
+bad_exception	theocracy.real	vtable		0	3	1	runtime	имя	theocracy.real/bad_exception.c
+bad_typeid	theocracy.real	vtable		0	3	1	runtime	имя	theocracy.real/bad_typeid.c
+c1NumberVO	theocracy.real	rtti	cVObject	0	6	1	game.ui	имя	theocracy.real/c1NumberVO.c
+c2NumberVO	theocracy.real	rtti	cVObject	0	6	1	game.ui	имя	theocracy.real/c2NumberVO.c
+cAIGroup	theocracy.real	rtti	tNode<cAIGroup>	0	15	1	game.ai	имя	theocracy.real/cAIGroup.c
+cAIMan	theocracy.real	rtti	tNode<cAIMan>, cManREF@+12	0	3	1	game.ai	имя	theocracy.real/cAIMan.c
+cAIPricesPanel	theocracy.real	rtti	cVOBitmap	0	5	1	game.province	вручную	theocracy.real/cAIPricesPanel.c
+cAIProvince	theocracy.real	rtti	tNode<cAIProvince>	0	20	1	game.ai	имя	theocracy.real/cAIProvince.c
+cAITeam	theocracy.real	rtti	tNode<cAITeam>	0	3	1	game.ai	имя	theocracy.real/cAITeam.c
+cAcceptButton	theocracy.real	rtti	cTextButton	0	3	1	game.ui	имя	theocracy.real/cAcceptButton.c
+cAnimBitmap	theocracy.real	vtable		2	1	2	engine.anim	имя	theocracy.real/cAnimBitmap.c
+cAnimPlayer	theocracy.real	rtti	cAnimSkeleton	0	11	4	game.gfx	имя	theocracy.real/cAnimPlayer.c
+cAnimSkeleton	theocracy.real	имена	cFile, tMemBlock<unsigned char>, cVTimer	2	1	0	engine.anim	имя	theocracy.real/cAnimSkeleton.c
+cAnimUFO	theocracy.real	rtti	cUFO	0	5	1	game.combat	вручную	theocracy.real/cAnimUFO.c
+cAnimalBuilding	theocracy.real	rtti	cSchoolBuilding	2	11	1	game.buildings	имя	theocracy.real/cAnimalBuilding.c
+cApplication	theocracy.real	имена		0	64	0	engine.system	имя	theocracy.real/cApplication.c
+cArmouryBuilding	theocracy.real	rtti	cBuilding	1	10	1	game.buildings	имя	theocracy.real/cArmouryBuilding.c
+cArray<char *>	theocracy.real	имена		0	4	0	engine.containers	имя	theocracy.real/cArray_char.c
+cArrow	theocracy.real	rtti	cMissile	0	8	1	game.combat	имя	theocracy.real/cArrow.c
+cAsRay<cManREF>	theocracy.real	rtti	cSaveObj	0	6	1	game.containers	имя	theocracy.real/cAsRay_cManREF.c
+cAsRay<long>	theocracy.real	rtti	cSaveObj	0	18	1	game.containers	имя	theocracy.real/cAsRay_long.c
+cAsRay<tPoint<long> >	theocracy.real	rtti	cSaveObj	0	7	1	game.containers	имя	theocracy.real/cAsRay_tPoint_long.c
+cAsylum	theocracy.real	rtti	tNode<cAsylum>	0	4	1	game.units	вручную	theocracy.real/cAsylum.c
+cBaseScenarioVO	theocracy.real	rtti	cVOBitmap	0	4	1	game.missions	имя	theocracy.real/cBaseScenarioVO.c
+cBigMap	theocracy.real	rtti	cVObject	0	25	1	game.realm	имя	theocracy.real/cBigMap.c
+cBird	theocracy.real	rtti	cCreature	0	10	1	game.units	имя	theocracy.real/cBird.c
+cBitmap	theocracy.real	rtti	tMemBlock<unsigned char>, cDimension@+32, cPaletteFull@+40	4	2	2	engine.gfx	имя	theocracy.real/cBitmap.c
+cBldREF	theocracy.real	rtti	tNode<cBldREF>	0	3	1	game.buildings	имя	theocracy.real/cBldREF.c
+cBldReg	theocracy.real	rtti		58	2	1	game.buildings	имя	theocracy.real/cBldReg.c
+cBldReg_Armourer	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Armourer.c
+cBldReg_Barrack1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Barrack1.c
+cBldReg_Barracka1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Barracka1.c
+cBldReg_Barracka2	theocracy.real	rtti	cBldReg	0	7	1	game.buildings	имя	theocracy.real/cBldReg_Barracka2.c
+cBldReg_Barrackb1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Barrackb1.c
+cBldReg_Barrackb2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Barrackb2.c
+cBldReg_Barrackb3	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Barrackb3.c
+cBldReg_Blacksmith	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Blacksmith.c
+cBldReg_Boathouse	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Boathouse.c
+cBldReg_Bossbld	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Bossbld.c
+cBldReg_Farm1	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Farm1.c
+cBldReg_Farm2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Farm2.c
+cBldReg_Farm3	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Farm3.c
+cBldReg_GoldMine	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_GoldMine.c
+cBldReg_Goldsmith1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Goldsmith1.c
+cBldReg_Hosp1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Hosp1.c
+cBldReg_Hosp2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Hosp2.c
+cBldReg_Hosp3	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Hosp3.c
+cBldReg_Hut	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Hut.c
+cBldReg_JadeMine	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_JadeMine.c
+cBldReg_Jaguarlair	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Jaguarlair.c
+cBldReg_Lamal	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Lamal.c
+cBldReg_Mhut1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Mhut1.c
+cBldReg_Mhut2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Mhut2.c
+cBldReg_Mhut3	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Mhut3.c
+cBldReg_Mhut4	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Mhut4.c
+cBldReg_Monsta	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Monsta.c
+cBldReg_Mstore	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Mstore.c
+cBldReg_Oracle	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Oracle.c
+cBldReg_Pyrama2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyrama2.c
+cBldReg_Pyramb1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyramb1.c
+cBldReg_Pyramb2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyramb2.c
+cBldReg_Pyramc1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyramc1.c
+cBldReg_Pyramc2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyramc2.c
+cBldReg_Pyramd1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyramd1.c
+cBldReg_Pyramd2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyramd2.c
+cBldReg_Pyrame1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyrame1.c
+cBldReg_Pyrame2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Pyrame2.c
+cBldReg_PyramidA1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_PyramidA1.c
+cBldReg_Quarry	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Quarry.c
+cBldReg_Ranch	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Ranch.c
+cBldReg_Ring	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Ring.c
+cBldReg_RoadStone_E	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_RoadStone_E.c
+cBldReg_RoadStone_N	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_RoadStone_N.c
+cBldReg_RoadStone_S	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_RoadStone_S.c
+cBldReg_RoadStone_W	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_RoadStone_W.c
+cBldReg_School1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_School1.c
+cBldReg_School2	theocracy.real	rtti	cBldReg	0	12	1	game.buildings	имя	theocracy.real/cBldReg_School2.c
+cBldReg_School3	theocracy.real	rtti	cBldReg	0	12	1	game.buildings	имя	theocracy.real/cBldReg_School3.c
+cBldReg_Schoolb1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Schoolb1.c
+cBldReg_Schoolb2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Schoolb2.c
+cBldReg_Schoolb3	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Schoolb3.c
+cBldReg_Scroll	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Scroll.c
+cBldReg_Store1	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Store1.c
+cBldReg_Store2	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Store2.c
+cBldReg_Store3	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Store3.c
+cBldReg_Tent	theocracy.real	rtti	cBldReg	0	4	1	game.buildings	имя	theocracy.real/cBldReg_Tent.c
+cBldReg_Vampire	theocracy.real	rtti	cBldReg	0	6	1	game.buildings	имя	theocracy.real/cBldReg_Vampire.c
+cBld_Armourer	theocracy.real	rtti	cArmouryBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_Armourer.c
+cBld_Barrack1	theocracy.real	rtti	cSchoolBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Barrack1.c
+cBld_Barracka1	theocracy.real	rtti	cSchoolBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Barracka1.c
+cBld_Barracka2	theocracy.real	rtti	cSchoolBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Barracka2.c
+cBld_Barrackb1	theocracy.real	rtti	cSchoolBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Barrackb1.c
+cBld_Barrackb2	theocracy.real	rtti	cSchoolBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Barrackb2.c
+cBld_Barrackb3	theocracy.real	rtti	cSchoolBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Barrackb3.c
+cBld_Blacksmith	theocracy.real	rtti	cBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Blacksmith.c
+cBld_Boathouse	theocracy.real	rtti	cProdBuilding	0	10	1	game.buildings	имя	theocracy.real/cBld_Boathouse.c
+cBld_Bossbld	theocracy.real	rtti	cSchoolBuilding	0	16	1	game.buildings	имя	theocracy.real/cBld_Bossbld.c
+cBld_Farm1	theocracy.real	rtti	cProdBuilding	0	9	1	game.buildings	имя	theocracy.real/cBld_Farm1.c
+cBld_Farm2	theocracy.real	rtti	cProdBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Farm2.c
+cBld_Farm3	theocracy.real	rtti	cProdBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Farm3.c
+cBld_GoldMine	theocracy.real	rtti	cMineBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_GoldMine.c
+cBld_Goldsmith1	theocracy.real	rtti	cJewelryBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Goldsmith1.c
+cBld_Hosp1	theocracy.real	rtti	cHealBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Hosp1.c
+cBld_Hosp2	theocracy.real	rtti	cHealBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Hosp2.c
+cBld_Hosp3	theocracy.real	rtti	cHealBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Hosp3.c
+cBld_Hut	theocracy.real	rtti	cProdBuilding	0	10	1	game.buildings	имя	theocracy.real/cBld_Hut.c
+cBld_JadeMine	theocracy.real	rtti	cMineBuilding	0	13	1	game.buildings	имя	theocracy.real/cBld_JadeMine.c
+cBld_Jaguarlair	theocracy.real	rtti	cAnimalBuilding	0	13	1	game.buildings	имя	theocracy.real/cBld_Jaguarlair.c
+cBld_Lamal	theocracy.real	rtti	cAnimalBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_Lamal.c
+cBld_Mhut1	theocracy.real	rtti	cBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_Mhut1.c
+cBld_Mhut2	theocracy.real	rtti	cBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_Mhut2.c
+cBld_Mhut3	theocracy.real	rtti	cBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_Mhut3.c
+cBld_Mhut4	theocracy.real	rtti	cBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_Mhut4.c
+cBld_Monsta	theocracy.real	rtti	cBuilding	0	16	1	game.buildings	имя	theocracy.real/cBld_Monsta.c
+cBld_Mstore	theocracy.real	rtti	cStoreBuilding	0	6	1	game.buildings	имя	theocracy.real/cBld_Mstore.c
+cBld_Oracle	theocracy.real	rtti	cBuilding	0	13	1	game.buildings	имя	theocracy.real/cBld_Oracle.c
+cBld_Pyrama2	theocracy.real	rtti	cPyramidBuilding	0	9	1	game.buildings	имя	theocracy.real/cBld_Pyrama2.c
+cBld_Pyramb1	theocracy.real	rtti	cPyramidBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Pyramb1.c
+cBld_Pyramb2	theocracy.real	rtti	cPyramidBuilding	0	9	1	game.buildings	имя	theocracy.real/cBld_Pyramb2.c
+cBld_Pyramc1	theocracy.real	rtti	cPyramidBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Pyramc1.c
+cBld_Pyramc2	theocracy.real	rtti	cPyramidBuilding	0	9	1	game.buildings	имя	theocracy.real/cBld_Pyramc2.c
+cBld_Pyramd1	theocracy.real	rtti	cPyramidBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Pyramd1.c
+cBld_Pyramd2	theocracy.real	rtti	cPyramidBuilding	0	9	1	game.buildings	имя	theocracy.real/cBld_Pyramd2.c
+cBld_Pyrame1	theocracy.real	rtti	cPyramidBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_Pyrame1.c
+cBld_Pyrame2	theocracy.real	rtti	cPyramidBuilding	0	9	1	game.buildings	имя	theocracy.real/cBld_Pyrame2.c
+cBld_PyramidA1	theocracy.real	rtti	cPyramidBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_PyramidA1.c
+cBld_Quarry	theocracy.real	rtti	cMineBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_Quarry.c
+cBld_Ranch	theocracy.real	rtti	cProdBuilding	0	9	1	game.buildings	имя	theocracy.real/cBld_Ranch.c
+cBld_Ring	theocracy.real	rtti	cBuilding	0	16	1	game.buildings	имя	theocracy.real/cBld_Ring.c
+cBld_RoadStone	theocracy.real	rtti	cBuilding	4	16	1	game.buildings	имя	theocracy.real/cBld_RoadStone.c
+cBld_School1	theocracy.real	rtti	cSchoolBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_School1.c
+cBld_School2	theocracy.real	rtti	cSchoolBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_School2.c
+cBld_School3	theocracy.real	rtti	cSchoolBuilding	0	8	1	game.buildings	имя	theocracy.real/cBld_School3.c
+cBld_Schoolb1	theocracy.real	rtti	cSchoolBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Schoolb1.c
+cBld_Schoolb2	theocracy.real	rtti	cSchoolBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Schoolb2.c
+cBld_Schoolb3	theocracy.real	rtti	cSchoolBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Schoolb3.c
+cBld_Scroll	theocracy.real	rtti	cBuilding	0	10	1	game.buildings	имя	theocracy.real/cBld_Scroll.c
+cBld_Store1	theocracy.real	rtti	cStoreBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Store1.c
+cBld_Store2	theocracy.real	rtti	cStoreBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Store2.c
+cBld_Store3	theocracy.real	rtti	cStoreBuilding	0	7	1	game.buildings	имя	theocracy.real/cBld_Store3.c
+cBld_Tent	theocracy.real	rtti	cBuilding	0	17	1	game.buildings	имя	theocracy.real/cBld_Tent.c
+cBld_Vampire	theocracy.real	rtti	cBuilding	0	12	1	game.buildings	имя	theocracy.real/cBld_Vampire.c
+cBuilding	theocracy.real	rtti	tNode<cBuilding>	18	124	1	game.buildings	имя	theocracy.real/cBuilding.c
+cBuildingREF	theocracy.real	rtti		1	1	0	game.buildings	имя	theocracy.real/cBuildingREF.c
+cBuildingREF_Node	theocracy.real	rtti	cBuildingREF, tNode<cBuildingREF_Node>@+4	0	4	1	game.buildings	имя	theocracy.real/cBuildingREF_Node.c
+cBullet	theocracy.real	rtti	cMissile	0	9	1	game.combat	имя	theocracy.real/cBullet.c
+cCDOKButton	theocracy.real	rtti	cTextButton	0	3	1	game.sound	имя	theocracy.real/cCDOKButton.c
+cCDPlayer	theocracy.real	rtti	cThread	0	15	1	game.sound	имя	theocracy.real/cCDPlayer.c
+cCDTrackREF	theocracy.real	rtti	tNode<cCDTrackREF>	0	3	1	game.sound	имя	theocracy.real/cCDTrackREF.c
+cCMDCollection	theocracy.real	rtti	cCollection<cUnitCMD>	0	4	1	game.containers	база cCollection<cUnitCMD>	theocracy.real/cCMDCollection.c
+cCancelButton	theocracy.real	rtti	cTextButton	0	3	1	game.ui	имя	theocracy.real/cCancelButton.c
+cChangeColor	theocracy.real	rtti	cVObject	0	11	1	game.gfx	имя	theocracy.real/cChangeColor.c
+cChatConsole	theocracy.real	rtti	cVOConsole	0	4	1	game.net	имя	theocracy.real/cChatConsole.c
+cChatLine	theocracy.real	rtti	tNode<cChatLine>	0	4	1	game.net	имя	theocracy.real/cChatLine.c
+cChatShell	theocracy.real	rtti	cShell	0	4	1	game.net	имя	theocracy.real/cChatShell.c
+cChatWindow	theocracy.real	rtti	cVObject	0	17	1	game.net	имя	theocracy.real/cChatWindow.c
+cCheckPoint	theocracy.real	rtti	tNode<cCheckPoint>, tPoint<long>@+12	0	3	1	game.ai	вручную	theocracy.real/cCheckPoint.c
+cCloseButton	theocracy.real	rtti	cTextButton	0	3	1	game.ui	имя	theocracy.real/cCloseButton.c
+cCollection<cCross>	theocracy.real	rtti	cSaveObj	0	7	1	game.containers	имя	theocracy.real/cCollection_cCross.c
+cCollection<cMsg>	theocracy.real	rtti	cSaveObj	0	9	1	game.containers	имя	theocracy.real/cCollection_cMsg.c
+cCollection<cProvince>	theocracy.real	rtti	cSaveObj	0	7	1	game.containers	имя	theocracy.real/cCollection_cProvince.c
+cCollection<cRealmUnit>	theocracy.real	rtti	cSaveObj	1	14	1	game.containers	имя	theocracy.real/cCollection_cRealmUnit.c
+cCollection<cRoad>	theocracy.real	rtti	cSaveObj	0	9	1	game.containers	имя	theocracy.real/cCollection_cRoad.c
+cCollection<cRoadLoadItem>	theocracy.real	rtti	cSaveObj	0	12	1	game.containers	имя	theocracy.real/cCollection_cRoadLoadItem.c
+cCollection<cRoadUnitItem>	theocracy.real	rtti	cSaveObj	0	11	1	game.containers	имя	theocracy.real/cCollection_cRoadUnitItem.c
+cCollection<cUnitCMD>	theocracy.real	rtti	cSaveObj	1	13	1	game.containers	имя	theocracy.real/cCollection_cUnitCMD.c
+cConfirmVO	theocracy.real	rtti	cVObject	0	9	1	game.menu	имя	theocracy.real/cConfirmVO.c
+cCreature	theocracy.real	rtti	tNode<cCreature>	1	8	1	game.units	имя	theocracy.real/cCreature.c
+cCreditBitmap	theocracy.real	rtti	cVObject	0	4	1	game.demo	имя	theocracy.real/cCreditBitmap.c
+cCross	theocracy.real	rtti	cSaveObj	1	10	1	game.realm	имя	theocracy.real/cCross.c
+cDButton	theocracy.real	rtti	cVOButton	0	5	1	game.ui	имя	theocracy.real/cDButton.c
+cData_AnimBitmap	theocracy.real	vtable		1	0	2	engine.anim	имя	
+cData_Bitmap	theocracy.real	vtable		1	4	2	engine.gfx	имя	theocracy.real/cData_Bitmap.c
+cData_MapItem	theocracy.real	vtable		0	2	2	engine.files	имя	theocracy.real/cData_MapItem.c
+cData_Palette	theocracy.real	vtable		0	0	2	engine.gfx	имя	
+cData_Sample	theocracy.real	vtable		0	0	2	engine.sound	имя	
+cDayTime	theocracy.real	rtti		1	1	0	engine.system	имя	theocracy.real/cDayTime.c
+cDialogCloud	theocracy.real	rtti	cVObject	0	7	1	game.gfx	имя	theocracy.real/cDialogCloud.c
+cDimension	theocracy.real	rtti		3	2	0	engine.math	имя	theocracy.real/cDimension.c
+cDipJewelBox	theocracy.real	rtti	cVOBitmap	0	5	1	game.diplomacy	вручную	theocracy.real/cDipJewelBox.c
+cDipRequestBox	theocracy.real	rtti	cVOBitmap	0	5	1	game.diplomacy	имя	theocracy.real/cDipRequestBox.c
+cDipSureBox	theocracy.real	rtti	cVOBitmap	0	5	1	game.diplomacy	имя	theocracy.real/cDipSureBox.c
+cDipTextBox	theocracy.real	rtti	cVOBitmap	0	5	1	game.diplomacy	имя	theocracy.real/cDipTextBox.c
+cDirectory	theocracy.real	rtti	cDirent	0	2	1	engine.files	имя	theocracy.real/cDirectory.c
+cDistanceMap	theocracy.real	rtti		2	2	1	game.province	имя	theocracy.real/cDistanceMap.c
+cDragon	theocracy.real	rtti	cUFO	0	14	1	game.units	имя	theocracy.real/cDragon.c
+cDragonBall	theocracy.real	rtti	cUFO	0	8	1	game.combat	вручную	theocracy.real/cDragonBall.c
+cDragonSplash	theocracy.real	rtti	cUFO	0	6	1	game.combat	вручную	theocracy.real/cDragonSplash.c
+cEditRow	theocracy.real	vtable		1	0	1	engine.gui	имя	
+cEnemy	theocracy.real	rtti	tNode<cEnemy>, cManREF@+12	0	3	1	game.ai	имя	theocracy.real/cEnemy.c
+cEnemyGroup	theocracy.real	rtti	tNode<cEnemyGroup>	0	3	1	game.ai	имя	theocracy.real/cEnemyGroup.c
+cEnterPosition	theocracy.real	rtti	tNode<cEnterPosition>, tPoint<long>@+12	0	4	1	game.province	вручную	theocracy.real/cEnterPosition.c
+cExitButton	theocracy.real	rtti	cTextButton	0	3	1	game.menu	имя	theocracy.real/cExitButton.c
+cFile	theocracy.real	vtable		2	3	1	engine.files	имя	theocracy.real/cFile.c
+cFormationLeader	theocracy.real	rtti	cMan	5	23	1	game.units	имя	theocracy.real/cFormationLeader.c
+cFullMap	theocracy.real	rtti	cMap, cManMatrix@+262296	1	1	0	game.province	имя	theocracy.real/cFullMap.c
+cGameCallbackObject	theocracy.real	rtti		1	1	0	game.flow	имя	theocracy.real/cGameCallbackObject.c
+cGameSettings	theocracy.real	rtti	cVObject	0	8	1	game.saves	имя	theocracy.real/cGameSettings.c
+cGetError	theocracy.real	rtti	cNetGUICallbackObject	0	8	1	game.net	вручную	theocracy.real/cGetError.c
+cHNode	theocracy.real	vtable		2	0	1	engine.containers	имя	
+cHealBuilding	theocracy.real	rtti	cBuilding	3	8	1	game.buildings	имя	theocracy.real/cHealBuilding.c
+cHero	theocracy.real	rtti	cFormationLeader	3	19	1	game.units	имя	theocracy.real/cHero.c
+cHeroArrow	theocracy.real	rtti	cMissile	0	8	1	game.combat	имя	theocracy.real/cHeroArrow.c
+cHeroSpear	theocracy.real	rtti	cMissile	0	8	1	game.combat	имя	theocracy.real/cHeroSpear.c
+cHighLightTextSwitchNode	theocracy.real	rtti	tNode<cHighLightTextSwitchNode>	0	3	1	game.text	имя	theocracy.real/cHighLightTextSwitchNode.c
+cI_Province	theocracy.real	rtti		1	1	1	game.realm	имя	theocracy.real/cI_Province.c
+cInferior	theocracy.real	rtti	tNode<cInferior>, cManREF@+12	0	3	1	game.ai	имя	theocracy.real/cInferior.c
+cJewelryBuilding	theocracy.real	rtti	cProdBuilding	1	7	1	game.buildings	имя	theocracy.real/cJewelryBuilding.c
+cJob	theocracy.real	rtti	tNode<cJob>	0	4	1	game.units	имя	theocracy.real/cJob.c
+cJoinedPlayers	theocracy.real	rtti	cVObject	0	11	1	game.net	имя	theocracy.real/cJoinedPlayers.c
+cLeavePosition	theocracy.real	rtti	tNode<cLeavePosition>	0	2	1	game.province	вручную	theocracy.real/cLeavePosition.c
+cLetterMsg	theocracy.real	rtti	cMsg	0	6	1	game.diplomacy	имя	theocracy.real/cLetterMsg.c
+cLetterReq	theocracy.real	rtti	cVOBitmap	0	4	1	game.diplomacy	имя	theocracy.real/cLetterReq.c
+cLetterReq::cLRVOClient	theocracy.real	rtti	cVObject	0	5	1	game.diplomacy	имя	theocracy.real/cLetterReq_cLRVOClient.c
+cLightningUFO	theocracy.real	rtti	cUFO	0	7	1	game.magic	имя	theocracy.real/cLightningUFO.c
+cLocaleEntry	theocracy.real	vtable		1	2	1	engine.files	имя	theocracy.real/cLocaleEntry.c
+cLookAroundInterface	theocracy.real	rtti	tNode<cLookAroundInterface>	0	49	1	game.ai	имя	theocracy.real/cLookAroundInterface.c
+cMI_Archers_Bow	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Archers_Bow.c
+cMI_Axe_of_Flame	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Axe_of_Flame.c
+cMI_Axe_of_Nature	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Axe_of_Nature.c
+cMI_Axitars_Blade	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Axitars_Blade.c
+cMI_Blade_of_Death	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Blade_of_Death.c
+cMI_Bone_Horn	theocracy.real	rtti	cMagicItem	0	6	1	game.magic	имя	theocracy.real/cMI_Bone_Horn.c
+cMI_Default	theocracy.real	rtti	cMagicItem	0	3	1	game.magic	имя	theocracy.real/cMI_Default.c
+cMI_Dragon_Ring	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Dragon_Ring.c
+cMI_Draxins_Axe	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Draxins_Axe.c
+cMI_Earring_of_Balance	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Earring_of_Balance.c
+cMI_Earring_of_Life	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Earring_of_Life.c
+cMI_Earring_of_Shielding	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Earring_of_Shielding.c
+cMI_Falcon_Blade	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Falcon_Blade.c
+cMI_Flame_Spears	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Flame_Spears.c
+cMI_Ghost_Shield	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Ghost_Shield.c
+cMI_Grappling_Spears	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Grappling_Spears.c
+cMI_Head_Cutter_Axe	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Head_Cutter_Axe.c
+cMI_Heavens_Blade	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Heavens_Blade.c
+cMI_Jade_Bow	theocracy.real	rtti	cMagicItem	0	6	1	game.magic	имя	theocracy.real/cMI_Jade_Bow.c
+cMI_Jaguar_Killer	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Jaguar_Killer.c
+cMI_Mask_of_Death	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Mask_of_Death.c
+cMI_Mask_of_Desert_Lion	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Mask_of_Desert_Lion.c
+cMI_Mask_of_Eagle	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Mask_of_Eagle.c
+cMI_Mask_of_God	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Mask_of_God.c
+cMI_Mask_of_Hypnosis	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Mask_of_Hypnosis.c
+cMI_Mask_of_Loyality	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Mask_of_Loyality.c
+cMI_Mask_of_Protection	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Mask_of_Protection.c
+cMI_Medalion_of_Antimagic	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Medalion_of_Antimagic.c
+cMI_Moon_Blade	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Moon_Blade.c
+cMI_Moonstone_Spears	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Moonstone_Spears.c
+cMI_Night_Blade	theocracy.real	rtti	cMagicItem	0	6	1	game.magic	имя	theocracy.real/cMI_Night_Blade.c
+cMI_Polearm_of_Ice	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Polearm_of_Ice.c
+cMI_RingPiece1	theocracy.real	rtti	cMagicItem	0	5	1	game.missions	имя	theocracy.real/cMI_RingPiece1.c
+cMI_RingPiece2	theocracy.real	rtti	cMagicItem	0	5	1	game.missions	имя	theocracy.real/cMI_RingPiece2.c
+cMI_RingTogether	theocracy.real	rtti	cMagicItem	0	5	1	game.missions	имя	theocracy.real/cMI_RingTogether.c
+cMI_Ring_of_Fire	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Ring_of_Fire.c
+cMI_Ring_of_Revenge	theocracy.real	rtti	cMagicItem	0	6	1	game.magic	имя	theocracy.real/cMI_Ring_of_Revenge.c
+cMI_Shark_Axe	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Shark_Axe.c
+cMI_Shield_of_Fire	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Shield_of_Fire.c
+cMI_Shield_of_Four_Wind	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Shield_of_Four_Wind.c
+cMI_Shield_of_Immortal	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Shield_of_Immortal.c
+cMI_Shield_of_Lonely_Star	theocracy.real	rtti	cMagicItem	0	6	1	game.magic	имя	theocracy.real/cMI_Shield_of_Lonely_Star.c
+cMI_Shield_of_Protection	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Shield_of_Protection.c
+cMI_Snake_Bow	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Snake_Bow.c
+cMI_Spears_of_Lightning	theocracy.real	rtti	cMagicItem	0	6	1	game.magic	имя	theocracy.real/cMI_Spears_of_Lightning.c
+cMI_Spears_of_Piercing	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Spears_of_Piercing.c
+cMI_Stunning_Mace	theocracy.real	rtti	cMagicItem	0	4	1	game.magic	имя	theocracy.real/cMI_Stunning_Mace.c
+cMI_Sword_of_Might	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Sword_of_Might.c
+cMI_Symbol_of_Magic	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Symbol_of_Magic.c
+cMI_Symbol_of_Power	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Symbol_of_Power.c
+cMI_Warriors_Axe	theocracy.real	rtti	cMagicItem	0	5	1	game.magic	имя	theocracy.real/cMI_Warriors_Axe.c
+cMagicItem	theocracy.real	rtti		51	11	1	game.magic	имя	theocracy.real/cMagicItem.c
+cMagicPosition	theocracy.real	rtti	tNode<cMagicPosition>	0	3	1	game.missions	вручную	theocracy.real/cMagicPosition.c
+cMan	theocracy.real	rtti	tHNode<cMan>	21	397	1	game.units	имя	theocracy.real/cMan.c
+cManMatrix	theocracy.real	rtti		1	1	0	game.units	имя	theocracy.real/cManMatrix.c
+cManREF	theocracy.real	rtti		4	1	0	game.units	имя	theocracy.real/cManREF.c
+cManREF_Node	theocracy.real	rtti	cManREF, tNode<cManREF_Node>@+4	0	4	1	game.units	имя	theocracy.real/cManREF_Node.c
+cManSelect	theocracy.real	rtti	cVObject	0	19	1	game.units	имя	theocracy.real/cManSelect.c
+cMan_Agyus	theocracy.real	rtti	cMan	0	24	1	game.units	имя	theocracy.real/cMan_Agyus.c
+cMan_Archer	theocracy.real	rtti	cMan	0	25	1	game.units	имя	theocracy.real/cMan_Archer.c
+cMan_Archer_Hero	theocracy.real	rtti	cHero	0	21	1	game.units	имя	theocracy.real/cMan_Archer_Hero.c
+cMan_BigVampire	theocracy.real	rtti	cMan	0	26	1	game.units	имя	theocracy.real/cMan_BigVampire.c
+cMan_Builder	theocracy.real	rtti	cWorker	0	18	1	game.units	имя	theocracy.real/cMan_Builder.c
+cMan_ChPriest	theocracy.real	rtti	cMan	0	26	1	game.units	имя	theocracy.real/cMan_ChPriest.c
+cMan_Comm1	theocracy.real	rtti	cFormationLeader	0	24	1	game.units	имя	theocracy.real/cMan_Comm1.c
+cMan_Cortes	theocracy.real	rtti	cFormationLeader	0	21	1	game.units	имя	theocracy.real/cMan_Cortes.c
+cMan_Dog	theocracy.real	rtti	cMan	0	19	1	game.units	имя	theocracy.real/cMan_Dog.c
+cMan_Dragonkiller	theocracy.real	rtti	cMan	0	24	1	game.units	имя	theocracy.real/cMan_Dragonkiller.c
+cMan_Farmer	theocracy.real	rtti	cWorker	0	18	1	game.units	имя	theocracy.real/cMan_Farmer.c
+cMan_Governor	theocracy.real	rtti	cMan	0	18	1	game.units	имя	theocracy.real/cMan_Governor.c
+cMan_Jaguar	theocracy.real	rtti	cMan	0	24	1	game.units	имя	theocracy.real/cMan_Jaguar.c
+cMan_JudasPriest	theocracy.real	rtti	cWorker	0	27	1	game.units	имя	theocracy.real/cMan_JudasPriest.c
+cMan_JudasPriest2	theocracy.real	rtti	cWorker	0	27	1	game.units	имя	theocracy.real/cMan_JudasPriest2.c
+cMan_JudasPriest3	theocracy.real	rtti	cWorker	0	27	1	game.units	имя	theocracy.real/cMan_JudasPriest3.c
+cMan_JudasPriest4	theocracy.real	rtti	cWorker	0	27	1	game.units	имя	theocracy.real/cMan_JudasPriest4.c
+cMan_JudasPriest5	theocracy.real	rtti	cWorker	0	27	1	game.units	имя	theocracy.real/cMan_JudasPriest5.c
+cMan_Kezmuves	theocracy.real	rtti	cWorker	0	17	1	game.units	имя	theocracy.real/cMan_Kezmuves.c
+cMan_Lama	theocracy.real	rtti	cMan	0	25	1	game.units	имя	theocracy.real/cMan_Lama.c
+cMan_LamaDriver	theocracy.real	rtti	cWorker	0	17	1	game.units	имя	theocracy.real/cMan_LamaDriver.c
+cMan_Lovas	theocracy.real	rtti	cMan	0	22	1	game.units	имя	theocracy.real/cMan_Lovas.c
+cMan_MainKnight	theocracy.real	rtti	cFormationLeader	0	21	1	game.units	имя	theocracy.real/cMan_MainKnight.c
+cMan_MainMusketeer	theocracy.real	rtti	cFormationLeader	0	24	1	game.units	имя	theocracy.real/cMan_MainMusketeer.c
+cMan_Miner	theocracy.real	rtti	cWorker	0	18	1	game.units	имя	theocracy.real/cMan_Miner.c
+cMan_MoJaguar	theocracy.real	rtti	cWorker	0	21	1	game.units	имя	theocracy.real/cMan_MoJaguar.c
+cMan_Musketas	theocracy.real	rtti	cMan	0	25	1	game.units	имя	theocracy.real/cMan_Musketas.c
+cMan_Shadow	theocracy.real	rtti	cMan	0	23	1	game.units	имя	theocracy.real/cMan_Shadow.c
+cMan_Slave	theocracy.real	rtti	cWorker	0	42	1	game.units	имя	theocracy.real/cMan_Slave.c
+cMan_Spearman	theocracy.real	rtti	cMan	0	27	1	game.units	имя	theocracy.real/cMan_Spearman.c
+cMan_Spearman_Hero	theocracy.real	rtti	cHero	0	23	1	game.units	имя	theocracy.real/cMan_Spearman_Hero.c
+cMan_Spy	theocracy.real	rtti	cMan	0	19	1	game.units	имя	theocracy.real/cMan_Spy.c
+cMan_Stonewarrior	theocracy.real	rtti	cMan	0	21	1	game.units	имя	theocracy.real/cMan_Stonewarrior.c
+cMan_Swordsman	theocracy.real	rtti	cMan	0	22	1	game.units	имя	theocracy.real/cMan_Swordsman.c
+cMan_Swordsman_Hero	theocracy.real	rtti	cHero	0	18	1	game.units	имя	theocracy.real/cMan_Swordsman_Hero.c
+cMan_Trader	theocracy.real	rtti	cMan	0	17	1	game.units	имя	theocracy.real/cMan_Trader.c
+cMan_Vampire	theocracy.real	rtti	cMan	0	23	1	game.units	имя	theocracy.real/cMan_Vampire.c
+cMan_Woodc	theocracy.real	rtti	cWorker	0	18	1	game.units	имя	theocracy.real/cMan_Woodc.c
+cManaSlider	theocracy.real	rtti	cVObject	0	10	1	game.net	вручную	theocracy.real/cManaSlider.c
+cMap	theocracy.real	rtti		1	1	0	game.province	имя	theocracy.real/cMap.c
+cMapAnim	theocracy.real	rtti	cUFO	0	8	1	game.province	имя	theocracy.real/cMapAnim.c
+cMapBitmap	theocracy.real	rtti	cBitmap	0	6	2	game.province	имя	theocracy.real/cMapBitmap.c
+cMapCache	theocracy.real	rtti	cBitmap, cMsgReceiver@+68	0	6	3	game.province	имя	theocracy.real/cMapCache.c
+cMapSelector	theocracy.real	rtti	cVObject	0	15	1	game.net	имя	theocracy.real/cMapSelector.c
+cMapSelectorItem	theocracy.real	rtti	tNode<cMapSelectorItem>	0	3	1	game.net	имя	theocracy.real/cMapSelectorItem.c
+cMarchPoint	theocracy.real	rtti	tNode<cMarchPoint>, tPoint<long>@+12	0	3	1	game.province	имя	theocracy.real/cMarchPoint.c
+cMasterVO	theocracy.real	vtable		0	0	1	engine.gui	имя	
+cMemBlock	theocracy.real	vtable		5	0	2	engine.containers	имя	
+cMemBlock_	theocracy.real	vtable		1	0	1	engine.containers	имя	
+cMessageBar	theocracy.real	rtti	cVObject	0	9	1	game.diplomacy	имя	theocracy.real/cMessageBar.c
+cMessageHistory	theocracy.real	rtti	cVOBitmap	0	6	1	game.diplomacy	имя	theocracy.real/cMessageHistory.c
+cMineBuilding	theocracy.real	rtti	cBuilding	3	23	1	game.buildings	имя	theocracy.real/cMineBuilding.c
+cMissile	theocracy.real	rtti	cUFO	6	14	1	game.combat	имя	theocracy.real/cMissile.c
+cMission	theocracy.real	rtti	tNode<cMission>	20	30	1	game.missions	имя	theocracy.real/cMission.c
+cMissionHandler	theocracy.real	rtti	iMissionHandler	0	9	1	game.missions	имя	theocracy.real/cMissionHandler.c
+cMissionHandler_S1	theocracy.real	rtti	iMissionHandler	0	9	1	game.missions	имя	theocracy.real/cMissionHandler_S1.c
+cMissionHandler_S2	theocracy.real	rtti	iMissionHandler	0	9	1	game.missions	имя	theocracy.real/cMissionHandler_S2.c
+cMissionHandler_S3	theocracy.real	rtti	iMissionHandler	0	9	1	game.missions	имя	theocracy.real/cMissionHandler_S3.c
+cMissionHandler_S4	theocracy.real	rtti	iMissionHandler	0	11	1	game.missions	имя	theocracy.real/cMissionHandler_S4.c
+cMissionHandler_S5	theocracy.real	rtti	iMissionHandler	0	9	1	game.missions	имя	theocracy.real/cMissionHandler_S5.c
+cMissionHandler_S6	theocracy.real	rtti	iMissionHandler	0	11	1	game.missions	имя	theocracy.real/cMissionHandler_S6.c
+cMissionHandler_S7	theocracy.real	rtti	iMissionHandler	0	10	1	game.missions	имя	theocracy.real/cMissionHandler_S7.c
+cMissionHandler_S8	theocracy.real	rtti	iMissionHandler	0	9	1	game.missions	имя	theocracy.real/cMissionHandler_S8.c
+cMissionTimer	theocracy.real	rtti	cTomyTime	18	17	1	game.missions	имя	theocracy.real/cMissionTimer.c
+cMissionTimer_Dragon0	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_Dragon0.c
+cMissionTimer_Dragon1	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_Dragon1.c
+cMissionTimer_S1_0	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S1_0.c
+cMissionTimer_S3_0	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S3_0.c
+cMissionTimer_S3_1	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S3_1.c
+cMissionTimer_S3_2	theocracy.real	rtti	cMissionTimer	0	5	1	game.missions	имя	theocracy.real/cMissionTimer_S3_2.c
+cMissionTimer_S4_0	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S4_0.c
+cMissionTimer_S4_1	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S4_1.c
+cMissionTimer_S4_Attack	theocracy.real	rtti	cMissionTimer	0	4	1	game.missions	имя	theocracy.real/cMissionTimer_S4_Attack.c
+cMissionTimer_S4_Support	theocracy.real	rtti	cMissionTimer	0	4	1	game.missions	имя	theocracy.real/cMissionTimer_S4_Support.c
+cMissionTimer_S5_0	theocracy.real	rtti	cMissionTimer	0	5	1	game.missions	имя	theocracy.real/cMissionTimer_S5_0.c
+cMissionTimer_S5_1	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S5_1.c
+cMissionTimer_S5_2	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S5_2.c
+cMissionTimer_S6_0	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S6_0.c
+cMissionTimer_S7_0	theocracy.real	rtti	cMissionTimer	0	5	1	game.missions	имя	theocracy.real/cMissionTimer_S7_0.c
+cMissionTimer_S7_1	theocracy.real	rtti	cMissionTimer	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_S7_1.c
+cMissionTimer_S7_2	theocracy.real	rtti	cMissionTimer	0	5	1	game.missions	имя	theocracy.real/cMissionTimer_S7_2.c
+cMissionTimer_Spain	theocracy.real	rtti	cMissionTimer	2	5	1	game.missions	имя	theocracy.real/cMissionTimer_Spain.c
+cMissionTimer_Spain0	theocracy.real	rtti	cMissionTimer_Spain	0	3	1	game.missions	имя	theocracy.real/cMissionTimer_Spain0.c
+cMissionTimer_Spain1	theocracy.real	rtti	cMissionTimer_Spain	0	5	1	game.missions	имя	theocracy.real/cMissionTimer_Spain1.c
+cMission_Dragon	theocracy.real	rtti	cMission	0	13	1	game.missions	имя	theocracy.real/cMission_Dragon.c
+cMission_HeavyArmory	theocracy.real	rtti	cMission	0	15	1	game.missions	имя	theocracy.real/cMission_HeavyArmory.c
+cMission_Josda	theocracy.real	rtti	cMission	0	13	1	game.missions	имя	theocracy.real/cMission_Josda.c
+cMission_Josda_Pre	theocracy.real	rtti	cMission	0	12	1	game.missions	имя	theocracy.real/cMission_Josda_Pre.c
+cMission_MountainVillage	theocracy.real	rtti	cMission	0	14	1	game.missions	имя	theocracy.real/cMission_MountainVillage.c
+cMission_S1_0	theocracy.real	rtti	cMission	0	16	1	game.missions	имя	theocracy.real/cMission_S1_0.c
+cMission_S2_0	theocracy.real	rtti	cMission	0	16	1	game.missions	имя	theocracy.real/cMission_S2_0.c
+cMission_S4_0	theocracy.real	rtti	cMission	0	16	1	game.missions	имя	theocracy.real/cMission_S4_0.c
+cMission_S5_0	theocracy.real	rtti	cMission	0	14	1	game.missions	имя	theocracy.real/cMission_S5_0.c
+cMission_S5_1	theocracy.real	rtti	cMission	0	16	1	game.missions	имя	theocracy.real/cMission_S5_1.c
+cMission_S6_0	theocracy.real	rtti	cMission	0	14	1	game.missions	имя	theocracy.real/cMission_S6_0.c
+cMission_S6_1	theocracy.real	rtti	cMission	0	21	1	game.missions	имя	theocracy.real/cMission_S6_1.c
+cMission_S8_0	theocracy.real	rtti	cMission	0	17	1	game.missions	имя	theocracy.real/cMission_S8_0.c
+cMission_Scroll	theocracy.real	rtti	cMission	0	16	1	game.missions	имя	theocracy.real/cMission_Scroll.c
+cMission_Scroll_lost	theocracy.real	rtti	cMission	0	14	1	game.missions	имя	theocracy.real/cMission_Scroll_lost.c
+cMission_TheWall	theocracy.real	rtti	cMission	0	16	1	game.missions	имя	theocracy.real/cMission_TheWall.c
+cMission_TwoRings	theocracy.real	rtti	cMission	0	14	1	game.missions	имя	theocracy.real/cMission_TwoRings.c
+cMission_Vampire	theocracy.real	rtti	cMission	0	15	1	game.missions	имя	theocracy.real/cMission_Vampire.c
+cMission_VillageOfJaguar	theocracy.real	rtti	cMission	0	14	1	game.missions	имя	theocracy.real/cMission_VillageOfJaguar.c
+cMission_WallChecker	theocracy.real	rtti	cMission	0	18	1	game.missions	имя	theocracy.real/cMission_WallChecker.c
+cMitemObj	theocracy.real	rtti	cMan	0	24	1	game.magic	имя	theocracy.real/cMitemObj.c
+cMsg	theocracy.real	rtti	cSaveObj	5	11	1	game.diplomacy	имя	theocracy.real/cMsg.c
+cMsgReceiver	theocracy.real	vtable		7	0	1	engine.system	имя	
+cMsgSender	theocracy.real	rtti		1	1	0	engine.system	имя	theocracy.real/cMsgSender.c
+cMsgString	theocracy.real	rtti	cSaveObj	0	12	1	game.diplomacy	имя	theocracy.real/cMsgString.c
+cNeighbourNode	theocracy.real	rtti	tNode<cNeighbourNode>	0	3	1	game.ai	имя	theocracy.real/cNeighbourNode.c
+cNetGUICallbackObject	theocracy.real	rtti		2	1	0	game.net	имя	theocracy.real/cNetGUICallbackObject.c
+cNetGame	theocracy.real	rtti	cGameCallbackObject	0	28	1	game.net	имя	theocracy.real/cNetGame.c
+cNetInfoGroup	theocracy.real	rtti	tNode<cNetInfoGroup>	0	3	1	game.net	имя	theocracy.real/cNetInfoGroup.c
+cNetInfoLeader	theocracy.real	rtti	tNode<cNetInfoLeader>	0	3	1	game.net	имя	theocracy.real/cNetInfoLeader.c
+cNewLetterMsg	theocracy.real	rtti	cMsg	0	6	1	game.diplomacy	имя	theocracy.real/cNewLetterMsg.c
+cNewMan	theocracy.real	rtti	tNode<cNewMan>	0	6	1	game.units	имя	theocracy.real/cNewMan.c
+cNoButton	theocracy.real	rtti	cTextButton	0	3	1	game.ui	имя	theocracy.real/cNoButton.c
+cNode	theocracy.real	vtable		53	50	1	engine.containers	имя	theocracy.real/cNode.c
+cOKButton	theocracy.real	rtti	cTextButton	0	3	1	game.ui	имя	theocracy.real/cOKButton.c
+cOptionsPanel	theocracy.real	rtti	cVOBitmap	0	7	1	game.menu	имя	theocracy.real/cOptionsPanel.c
+cPalette	theocracy.real	vtable		5	1	2	engine.gfx	имя	theocracy.real/cPalette.c
+cPaletteFull	theocracy.real	rtti		2	1	0	engine.gfx	имя	theocracy.real/cPaletteFull.c
+cPaletteProv	theocracy.real	rtti	cPalette	0	3	2	game.province	имя	theocracy.real/cPaletteProv.c
+cPaletteShade	theocracy.real	rtti	cPalette	0	5	2	game.gfx	имя	theocracy.real/cPaletteShade.c
+cPaletteShiftRGB	theocracy.real	rtti	cPalette	0	5	2	game.gfx	имя	theocracy.real/cPaletteShiftRGB.c
+cPaletteSpell	theocracy.real	rtti	cPalette	0	5	2	game.magic	имя	theocracy.real/cPaletteSpell.c
+cPausePanel	theocracy.real	rtti	cVOBitmap	0	3	1	game.menu	имя	theocracy.real/cPausePanel.c
+cPricesPanel	theocracy.real	rtti	cVOBitmap	0	5	1	game.province	имя	theocracy.real/cPricesPanel.c
+cProcess	theocracy.real	rtti	cStream	2	5	0	engine.system	имя	theocracy.real/cProcess.c
+cProdBuilding	theocracy.real	rtti	cBuilding	7	18	1	game.buildings	имя	theocracy.real/cProdBuilding.c
+cProfiler	theocracy.real	rtti	cVObject	0	15	1	game.demo	имя	theocracy.real/cProfiler.c
+cProvBitmap	theocracy.real	rtti	cBitmap	0	5	2	game.province	имя	theocracy.real/cProvBitmap.c
+cProvMsg	theocracy.real	rtti	cMsg	0	8	1	game.diplomacy	имя	theocracy.real/cProvMsg.c
+cProvince	theocracy.real	rtti	cI_Province, cFullMap@+4, cSaveObj@+262380	0	405	2	game.realm	имя	theocracy.real/cProvince.c
+cProvinceShell	theocracy.real	rtti	cShell	0	12	1	game.flow	имя	theocracy.real/cProvinceShell.c
+cPunt	theocracy.real	rtti	cUFO	0	9	1	game.units	имя	theocracy.real/cPunt.c
+cPyramidBuilding	theocracy.real	rtti	cSchoolBuilding	10	17	1	game.buildings	имя	theocracy.real/cPyramidBuilding.c
+cRDFrameCounter	theocracy.real	rtti	cTextBox	0	8	1	game.demo	имя	theocracy.real/cRDFrameCounter.c
+cRDTextWindow	theocracy.real	rtti	cTextBox	0	5	1	game.demo	имя	theocracy.real/cRDTextWindow.c
+cRadarVO	theocracy.real	rtti	cVObject	0	15	1	game.province	имя	theocracy.real/cRadarVO.c
+cRealRadarVO	theocracy.real	rtti	cVObject	0	15	1	game.realm	имя	theocracy.real/cRealRadarVO.c
+cRealm	theocracy.real	rtti		0	11	1	game.realm	имя	theocracy.real/cRealm.c
+cRealmMenu	theocracy.real	rtti	cVOBitmap, cMsgReceiver@+120	0	13	2	game.realm	имя	theocracy.real/cRealmMenu.c
+cRealmShell	theocracy.real	rtti	cShell	0	6	1	game.flow	имя	theocracy.real/cRealmShell.c
+cRealmUnit	theocracy.real	rtti	cSaveObj	0	24	1	game.realm	имя	theocracy.real/cRealmUnit.c
+cRealmUnitCollection	theocracy.real	rtti	cCollection<cRealmUnit>	1	4	1	game.realm	имя	theocracy.real/cRealmUnitCollection.c
+cRejectButton	theocracy.real	rtti	cTextButton	0	3	1	game.ui	имя	theocracy.real/cRejectButton.c
+cRoad	theocracy.real	rtti	cSaveObj	0	5	1	game.realm	имя	theocracy.real/cRoad.c
+cRoadBld_E	theocracy.real	rtti	cBld_RoadStone	0	6	1	game.buildings	имя	theocracy.real/cRoadBld_E.c
+cRoadBld_N	theocracy.real	rtti	cBld_RoadStone	0	6	1	game.buildings	имя	theocracy.real/cRoadBld_N.c
+cRoadBld_S	theocracy.real	rtti	cBld_RoadStone	0	6	1	game.buildings	имя	theocracy.real/cRoadBld_S.c
+cRoadBld_W	theocracy.real	rtti	cBld_RoadStone	0	6	1	game.buildings	имя	theocracy.real/cRoadBld_W.c
+cRoadLoadItem	theocracy.real	rtti	cSaveObj	0	8	1	game.realm	имя	theocracy.real/cRoadLoadItem.c
+cRoadUnitItem	theocracy.real	rtti	cSaveObj	0	5	1	game.realm	имя	theocracy.real/cRoadUnitItem.c
+cRocket	theocracy.real	rtti	cMissile	0	8	1	game.combat	вручную	theocracy.real/cRocket.c
+cRouteSearch	theocracy.real	rtti	cDistanceMap	0	4	1	game.province	имя	theocracy.real/cRouteSearch.c
+cRouteSearchInterface	theocracy.real	rtti	tNode<cRouteSearchInterface>	0	3	1	game.province	имя	theocracy.real/cRouteSearchInterface.c
+cRouteSearchTD	theocracy.real	rtti	cDistanceMap	0	3	1	game.province	имя	theocracy.real/cRouteSearchTD.c
+cSample	theocracy.real	vtable		1	0	2	engine.sound	имя	
+cSaveObj	theocracy.real	rtti		21	3	1	game.saves	имя	theocracy.real/cSaveObj.c
+cScenarioCampaign	theocracy.real	rtti	iScenario	0	8	1	game.flow	имя	theocracy.real/cScenarioCampaign.c
+cScenario_1	theocracy.real	rtti	iScenario	0	6	1	game.missions	имя	theocracy.real/cScenario_1.c
+cScenario_2	theocracy.real	rtti	iScenario	0	6	1	game.missions	имя	theocracy.real/cScenario_2.c
+cScenario_3	theocracy.real	rtti	iScenario	0	6	1	game.missions	имя	theocracy.real/cScenario_3.c
+cScenario_4	theocracy.real	rtti	iScenario	0	6	1	game.missions	имя	theocracy.real/cScenario_4.c
+cScenario_5	theocracy.real	rtti	iScenario	0	6	1	game.missions	имя	theocracy.real/cScenario_5.c
+cScenario_6	theocracy.real	rtti	iScenario	0	6	1	game.missions	имя	theocracy.real/cScenario_6.c
+cScenario_7	theocracy.real	rtti	iScenario	0	6	1	game.missions	имя	theocracy.real/cScenario_7.c
+cScenario_8	theocracy.real	rtti	iScenario	0	6	1	game.missions	имя	theocracy.real/cScenario_8.c
+cSchoolBuilding	theocracy.real	rtti	cBuilding	15	19	1	game.buildings	имя	theocracy.real/cSchoolBuilding.c
+cScrollDest	theocracy.real	rtti	cVObject	0	10	1	game.province	имя	theocracy.real/cScrollDest.c
+cScrollSource	theocracy.real	rtti	cVObject	0	9	1	game.province	имя	theocracy.real/cScrollSource.c
+cScrollTextVO	theocracy.real	rtti	cVObject	0	14	1	game.text	вручную	theocracy.real/cScrollTextVO.c
+cScrollWindow	theocracy.real	rtti	cVObject	0	6	1	game.ui	имя	theocracy.real/cScrollWindow.c
+cSelectedUnits	theocracy.real	rtti	cRealmUnitCollection	0	2	1	game.units	имя	theocracy.real/cSelectedUnits.c
+cServerListItem	theocracy.real	rtti	tNode<cServerListItem>	0	4	1	game.net	имя	theocracy.real/cServerListItem.c
+cSndNot	theocracy.real	rtti	cSoundNotify	0	5	1	game.gfx	вручную	theocracy.real/cSndNot.c
+cSoundServerChannel	theocracy.real	vtable		0	0	1	engine.sound	имя	
+cSpear	theocracy.real	rtti	cMissile	0	8	1	game.combat	имя	theocracy.real/cSpear.c
+cSpell	theocracy.real	rtti	cUFO	33	44	1	game.magic	имя	theocracy.real/cSpell.c
+cSpellStat	theocracy.real	rtti	cSaveObj	0	24	1	game.magic	имя	theocracy.real/cSpellStat.c
+cSpell_ChPriest	theocracy.real	rtti	cSpell	0	5	1	game.magic	имя	theocracy.real/cSpell_ChPriest.c
+cSpell_Moon1	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Moon1.c
+cSpell_Moon2	theocracy.real	rtti	cSpell	0	12	1	game.magic	имя	theocracy.real/cSpell_Moon2.c
+cSpell_Moon3	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Moon3.c
+cSpell_Moon4	theocracy.real	rtti	cSpell	0	14	1	game.magic	имя	theocracy.real/cSpell_Moon4.c
+cSpell_Moon5	theocracy.real	rtti	cSpell	0	8	1	game.magic	имя	theocracy.real/cSpell_Moon5.c
+cSpell_Moon6	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Moon6.c
+cSpell_Nature1	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Nature1.c
+cSpell_Nature2	theocracy.real	rtti	cSpell	0	12	1	game.magic	имя	theocracy.real/cSpell_Nature2.c
+cSpell_Nature3	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Nature3.c
+cSpell_Nature4	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Nature4.c
+cSpell_Nature5	theocracy.real	rtti	cSpell	0	14	1	game.magic	имя	theocracy.real/cSpell_Nature5.c
+cSpell_Nature6	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Nature6.c
+cSpell_Soul1	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Soul1.c
+cSpell_Soul2	theocracy.real	rtti	cSpell	0	12	1	game.magic	имя	theocracy.real/cSpell_Soul2.c
+cSpell_Soul3	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Soul3.c
+cSpell_Soul4	theocracy.real	rtti	cSpell	0	13	1	game.magic	имя	theocracy.real/cSpell_Soul4.c
+cSpell_Soul5	theocracy.real	rtti	cSpell	0	13	1	game.magic	имя	theocracy.real/cSpell_Soul5.c
+cSpell_Soul6	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Soul6.c
+cSpell_Stars1	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Stars1.c
+cSpell_Stars2	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Stars2.c
+cSpell_Stars3	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Stars3.c
+cSpell_Stars4	theocracy.real	rtti	cSpell	0	14	1	game.magic	имя	theocracy.real/cSpell_Stars4.c
+cSpell_Stars5	theocracy.real	rtti	cSpell	0	10	1	game.magic	имя	theocracy.real/cSpell_Stars5.c
+cSpell_Stars6	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Stars6.c
+cSpell_Sun1	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Sun1.c
+cSpell_Sun2	theocracy.real	rtti	cSpell	0	10	1	game.magic	имя	theocracy.real/cSpell_Sun2.c
+cSpell_Sun3	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Sun3.c
+cSpell_Sun4	theocracy.real	rtti	cSpell	0	14	1	game.magic	имя	theocracy.real/cSpell_Sun4.c
+cSpell_Sun5	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Sun5.c
+cSpell_Sun6	theocracy.real	rtti	cSpell	0	9	1	game.magic	имя	theocracy.real/cSpell_Sun6.c
+cSpell_Vampire1	theocracy.real	rtti	cSpell	0	8	1	game.magic	имя	theocracy.real/cSpell_Vampire1.c
+cSpell_Vampire2	theocracy.real	rtti	cSpell	0	8	1	game.magic	имя	theocracy.real/cSpell_Vampire2.c
+cSprABitmap	theocracy.real	rtti	cSprite	0	6	1	game.gfx	имя	theocracy.real/cSprABitmap.c
+cSprBitmap	theocracy.real	rtti	cSprite	0	5	1	game.gfx	имя	theocracy.real/cSprBitmap.c
+cSprClick	theocracy.real	vtable		0	0	1	engine.gfx	имя	
+cSprMan	theocracy.real	rtti	cSprite	0	7	1	game.units	имя	theocracy.real/cSprMan.c
+cSprite	theocracy.real	rtti	tNode<cSprite>	6	6	1	engine.gfx	имя	theocracy.real/cSprite.c
+cState	theocracy.real	rtti	tNode<cState>	0	4	1	game.text	вручную	theocracy.real/cState.c
+cStopper	theocracy.real	rtti	cDayTime	1	1	0	game.demo	вручную	theocracy.real/cStopper.c
+cStopperNode	theocracy.real	rtti	tNode<cStopperNode>, cStopper@+12	0	3	1	game.demo	вручную	theocracy.real/cStopperNode.c
+cStoreBuilding	theocracy.real	rtti	cBuilding	4	8	1	game.buildings	имя	theocracy.real/cStoreBuilding.c
+cStream	theocracy.real	rtti		4	2	1	engine.files	имя	theocracy.real/cStream.c
+cTCPIPSelect	theocracy.real	rtti	cVObject	0	16	1	game.net	имя	theocracy.real/cTCPIPSelect.c
+cTask	theocracy.real	vtable		0	0	1	engine.system	имя	
+cTask_	theocracy.real	rtti	cProcess	1	1	1	engine.system	имя	theocracy.real/cTask.c
+cTextBox	theocracy.real	rtti	cVObject	4	16	1	game.text	имя	theocracy.real/cTextBox.c
+cTextButton	theocracy.real	rtti	cVOButton	9	5	1	game.text	имя	theocracy.real/cTextButton.c
+cTextEntry	theocracy.real	rtti	tNode<cTextEntry>	0	3	1	game.text	имя	theocracy.real/cTextEntry.c
+cTextFile	theocracy.real	vtable		0	3	1	engine.files	имя	theocracy.real/cTextFile.c
+cTextLine	theocracy.real	rtti	tNode<cTextLine>	0	3	1	game.text	имя	theocracy.real/cTextLine.c
+cTextLocaleEntry	theocracy.real	rtti	cLocaleEntry	0	3	1	game.text	имя	theocracy.real/cTextLocaleEntry.c
+cTextSwitch	theocracy.real	rtti	cVOSwitch	0	4	1	game.text	имя	theocracy.real/cTextSwitch.c
+cTextWord	theocracy.real	rtti	tNode<cTextWord>	0	3	1	game.text	имя	theocracy.real/cTextWord.c
+cTextWrapperLine	theocracy.real	rtti	tNode<cTextWrapperLine>	0	3	1	game.text	имя	theocracy.real/cTextWrapperLine.c
+cTomyTime	theocracy.real	rtti		1	20	1	game.realm	имя	theocracy.real/cTomyTime.c
+cTown	theocracy.real	rtti	cCross	0	9	1	game.realm	вручную	theocracy.real/cTown.c
+cTradeVOCore	theocracy.real	rtti	cVOBitmap	0	6	1	game.diplomacy	имя	theocracy.real/cTradeVOCore.c
+cTradeVOCore::cClient	theocracy.real	rtti	cVObject	0	5	1	game.diplomacy	имя	theocracy.real/cTradeVOCore_cClient.c
+cTradeVOTharm0	theocracy.real	rtti	cVOBitmap	2	4	1	game.diplomacy	имя	theocracy.real/cTradeVOTharm0.c
+cTradeVOTharm1	theocracy.real	rtti	cTradeVOTharm0	0	5	1	game.diplomacy	имя	theocracy.real/cTradeVOTharm1.c
+cTradeVOTharm2	theocracy.real	rtti	cTradeVOTharm0	0	5	1	game.diplomacy	имя	theocracy.real/cTradeVOTharm2.c
+cUCMDDie	theocracy.real	rtti	cUnitCMD	0	6	1	game.realm	имя	theocracy.real/cUCMDDie.c
+cUCMDEnter	theocracy.real	rtti	cUnitCMD	0	13	1	game.realm	имя	theocracy.real/cUCMDEnter.c
+cUCMDGoTown	theocracy.real	rtti	cUnitCMD	0	6	1	game.realm	имя	theocracy.real/cUCMDGoTown.c
+cUCMDTenting	theocracy.real	rtti	cUnitCMD	0	6	1	game.realm	имя	theocracy.real/cUCMDTenting.c
+cUCMDTrade	theocracy.real	rtti	cUnitCMD	0	12	1	game.realm	имя	theocracy.real/cUCMDTrade.c
+cUCMDWait	theocracy.real	rtti	cUnitCMD	0	8	1	game.realm	имя	theocracy.real/cUCMDWait.c
+cUFO	theocracy.real	rtti	tNode<cUFO>	10	5	1	game.magic	имя	theocracy.real/cUFO.c
+cUnitCMD	theocracy.real	rtti	cSaveObj	7	16	1	game.realm	имя	theocracy.real/cUnitCMD.c
+cUnitCMDLast	theocracy.real	rtti	cUnitCMD	0	7	1	game.realm	имя	theocracy.real/cUnitCMDLast.c
+cUnitCMDReq	theocracy.real	rtti	cVOBitmap	0	5	1	game.diplomacy	имя	theocracy.real/cUnitCMDReq.c
+cUnitMenu	theocracy.real	rtti	cVOBitmap	0	9	1	game.units	имя	theocracy.real/cUnitMenu.c
+cUnitMenu::cClient	theocracy.real	rtti	cVObject	0	11	1	game.units	имя	theocracy.real/cUnitMenu_cClient.c
+cUnitMsg	theocracy.real	rtti	cMsg	0	8	1	game.diplomacy	имя	theocracy.real/cUnitMsg.c
+cUnitReq	theocracy.real	rtti	cVOBitmap	0	7	1	game.diplomacy	имя	theocracy.real/cUnitReq.c
+cVOADefButton	theocracy.real	rtti	cVOAButton	0	3	1	game.ui	имя	theocracy.real/cVOADefButton.c
+cVOAdjustableNumber	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOAdjustableNumber.c
+cVOBattleButton	theocracy.real	rtti	cVOButton, cMsgReceiver@+240	0	8	2	game.combat	имя	theocracy.real/cVOBattleButton.c
+cVOBattleStat	theocracy.real	rtti	cVObject	0	6	1	game.combat	имя	theocracy.real/cVOBattleStat.c
+cVOBirthPanel	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOBirthPanel.c
+cVOBitmap	theocracy.real	vtable		31	0	1	engine.gui	имя	
+cVOBitmapAMask	theocracy.real	rtti	cVObject	0	5	1	game.gfx	имя	theocracy.real/cVOBitmapAMask.c
+cVOBitmapProvinf	theocracy.real	rtti	cVOBitmap	0	4	1	game.province	имя	theocracy.real/cVOBitmapProvinf.c
+cVOBldAnimal	theocracy.real	rtti	cVOBldSuper	0	8	1	game.buildings	имя	theocracy.real/cVOBldAnimal.c
+cVOBldConstr	theocracy.real	rtti	cVOBldSuper	0	6	1	game.buildings	имя	theocracy.real/cVOBldConstr.c
+cVOBldConstrLine	theocracy.real	rtti	cVOBitmap	0	4	1	game.buildings	имя	theocracy.real/cVOBldConstrLine.c
+cVOBldCurrent	theocracy.real	rtti	cVObject	0	4	1	game.buildings	имя	theocracy.real/cVOBldCurrent.c
+cVOBldHWeap	theocracy.real	rtti	cVOBldSuper	0	8	1	game.buildings	имя	theocracy.real/cVOBldHWeap.c
+cVOBldHosp	theocracy.real	rtti	cVOBldSuper	0	7	1	game.buildings	имя	theocracy.real/cVOBldHosp.c
+cVOBldIcon	theocracy.real	rtti	cVObject	0	5	1	game.buildings	имя	theocracy.real/cVOBldIcon.c
+cVOBldMIB	theocracy.real	rtti	cVObject	0	8	1	game.buildings	имя	theocracy.real/cVOBldMIB.c
+cVOBldManPic	theocracy.real	rtti	cVObject	0	6	1	game.buildings	имя	theocracy.real/cVOBldManPic.c
+cVOBldMen	theocracy.real	rtti	cVObject	0	7	1	game.buildings	имя	theocracy.real/cVOBldMen.c
+cVOBldMonsta	theocracy.real	rtti	cVOBldSuper	0	5	1	game.buildings	имя	theocracy.real/cVOBldMonsta.c
+cVOBldPalace	theocracy.real	rtti	cVOBldSuper	0	8	1	game.buildings	имя	theocracy.real/cVOBldPalace.c
+cVOBldPanel	theocracy.real	rtti	cVObject	0	13	1	game.buildings	имя	theocracy.real/cVOBldPanel.c
+cVOBldProcessor	theocracy.real	rtti	cVOBldSuper	0	8	1	game.buildings	имя	theocracy.real/cVOBldProcessor.c
+cVOBldProducer	theocracy.real	rtti	cVOBldSuper	0	7	1	game.buildings	имя	theocracy.real/cVOBldProducer.c
+cVOBldPyramid	theocracy.real	rtti	cVOBldSuper	0	9	1	game.buildings	имя	theocracy.real/cVOBldPyramid.c
+cVOBldSacrifice	theocracy.real	rtti	cVObject	0	8	1	game.buildings	имя	theocracy.real/cVOBldSacrifice.c
+cVOBldSchool	theocracy.real	rtti	cVOBldSuper	0	8	1	game.buildings	имя	theocracy.real/cVOBldSchool.c
+cVOBldScroll	theocracy.real	rtti	cVOBldSuper	0	5	1	game.buildings	имя	theocracy.real/cVOBldScroll.c
+cVOBldStatFrame	theocracy.real	rtti	cVObject	0	5	1	game.buildings	имя	theocracy.real/cVOBldStatFrame.c
+cVOBldStore	theocracy.real	rtti	cVOBldSuper	0	8	1	game.buildings	имя	theocracy.real/cVOBldStore.c
+cVOBldSuper	theocracy.real	rtti	cVObject	13	5	1	game.buildings	имя	theocracy.real/cVOBldSuper.c
+cVOBldText	theocracy.real	rtti	cVObject	0	5	1	game.buildings	имя	theocracy.real/cVOBldText.c
+cVOBldWeap	theocracy.real	rtti	cVOBldSuper	0	6	1	game.buildings	имя	theocracy.real/cVOBldWeap.c
+cVOBuildingFrame	theocracy.real	rtti	cVObject	0	5	1	game.buildings	имя	theocracy.real/cVOBuildingFrame.c
+cVOBuildingInfo	theocracy.real	rtti	cVObject	0	6	1	game.buildings	имя	theocracy.real/cVOBuildingInfo.c
+cVOBuildingQueue	theocracy.real	rtti	cVObject	0	5	1	game.buildings	имя	theocracy.real/cVOBuildingQueue.c
+cVOBuildingSelection	theocracy.real	rtti	cVObject	0	5	1	game.buildings	имя	theocracy.real/cVOBuildingSelection.c
+cVOBuildingSwitch	theocracy.real	rtti	cVOSwitch	0	3	1	game.buildings	имя	theocracy.real/cVOBuildingSwitch.c
+cVOBuildings	theocracy.real	rtti	cVObject	0	5	1	game.buildings	имя	theocracy.real/cVOBuildings.c
+cVOButton	theocracy.real	rtti	cVOAButton	7	2	1	engine.gui	имя	theocracy.real/cVOButton.c
+cVOCDRequester1	theocracy.real	rtti	cVOBitmap	0	5	1	game.sound	имя	theocracy.real/cVOCDRequester1.c
+cVOCDRequester2	theocracy.real	rtti	cVOBitmap	0	8	1	game.sound	имя	theocracy.real/cVOCDRequester2.c
+cVOCharPanel	theocracy.real	rtti	cVOBitmap	0	6	1	game.units	имя	theocracy.real/cVOCharPanel.c
+cVOCommandPanel	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOCommandPanel.c
+cVOConnSelect	theocracy.real	rtti	cVObject	0	9	1	game.net	имя	theocracy.real/cVOConnSelect.c
+cVODate	theocracy.real	rtti	cTextBox	0	3	1	game.realm	имя	theocracy.real/cVODate.c
+cVODiplomacy	theocracy.real	rtti	cVOBitmap	0	9	1	game.diplomacy	имя	theocracy.real/cVODiplomacy.c
+cVODragBox	theocracy.real	rtti	cVObject	1	8	1	engine.gui	имя	theocracy.real/cVODragBox.c
+cVOEditRow	theocracy.real	vtable		0	0	2	engine.gui	имя	
+cVOEducation	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOEducation.c
+cVOEducationBox	theocracy.real	rtti	cVObject	0	7	1	game.units	имя	theocracy.real/cVOEducationBox.c
+cVOExit	theocracy.real	rtti	cVObject	0	6	1	game.menu	имя	theocracy.real/cVOExit.c
+cVOExitButton	theocracy.real	rtti	cVOTextedButton	0	3	1	game.menu	имя	theocracy.real/cVOExitButton.c
+cVOFoodEntry	theocracy.real	rtti	cVObject	0	4	1	game.province	имя	theocracy.real/cVOFoodEntry.c
+cVOFoodHelp	theocracy.real	rtti	cVObject	0	5	1	game.province	имя	theocracy.real/cVOFoodHelp.c
+cVOFoodLine	theocracy.real	rtti	cVOBitmap	0	4	1	game.province	имя	theocracy.real/cVOFoodLine.c
+cVOFoodWindow	theocracy.real	rtti	cVObject	0	5	1	game.province	имя	theocracy.real/cVOFoodWindow.c
+cVOFoodWindow2	theocracy.real	rtti	cVObject	0	6	1	game.province	имя	theocracy.real/cVOFoodWindow2.c
+cVOFoodWindow3	theocracy.real	rtti	cVObject	0	6	1	game.province	имя	theocracy.real/cVOFoodWindow3.c
+cVOFormationPanel	theocracy.real	rtti	cVObject, cMsgReceiver@+112	0	7	2	game.units	имя	theocracy.real/cVOFormationPanel.c
+cVOFuckingWindow	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOFuckingWindow.c
+cVOFullText	theocracy.real	rtti	cVObject	0	5	1	game.text	имя	theocracy.real/cVOFullText.c
+cVOGadgetAdjustableNumber	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOGadgetAdjustableNumber.c
+cVOGadgetNumber	theocracy.real	rtti	cVObject	0	15	1	game.ui	имя	theocracy.real/cVOGadgetNumber.c
+cVOGadgetPullDownMenu	theocracy.real	rtti	cVObject	0	7	1	game.ui	имя	theocracy.real/cVOGadgetPullDownMenu.c
+cVOGadgetValueLine	theocracy.real	rtti	cVObject	0	10	1	game.ui	имя	theocracy.real/cVOGadgetValueLine.c
+cVOGetName	theocracy.real	rtti	cVObject	0	8	1	game.net	имя	theocracy.real/cVOGetName.c
+cVOGovernorEnabler	theocracy.real	rtti	cVOAButton	0	4	1	game.ui	имя	theocracy.real/cVOGovernorEnabler.c
+cVOHead	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOHead.c
+cVOHeader	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOHeader.c
+cVOHelpBar	theocracy.real	rtti	cVObject	0	8	1	game.text	имя	theocracy.real/cVOHelpBar.c
+cVOHelpBox	theocracy.real	rtti	cVObject	0	5	1	game.text	имя	theocracy.real/cVOHelpBox.c
+cVOHighLightTextSwitch	theocracy.real	rtti	cVOAButton	0	5	1	game.text	имя	theocracy.real/cVOHighLightTextSwitch.c
+cVOInfWindow	theocracy.real	rtti	cVObject	0	7	1	game.ui	имя	theocracy.real/cVOInfWindow.c
+cVOInfWindowF	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOInfWindowF.c
+cVOInfWndClient	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOInfWndClient.c
+cVOInfWndFrame	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOInfWndFrame.c
+cVOInputString	theocracy.real	rtti	cVObject	0	5	1	game.text	имя	theocracy.real/cVOInputString.c
+cVOJewel	theocracy.real	rtti	cVObject	0	5	1	game.ui	вручную	theocracy.real/cVOJewel.c
+cVOJewelAmount	theocracy.real	rtti	cVObject	0	5	1	game.ui	вручную	theocracy.real/cVOJewelAmount.c
+cVOJobWindow	theocracy.real	rtti	cVObject	0	10	1	game.province	имя	theocracy.real/cVOJobWindow.c
+cVOLClub	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOLClub.c
+cVOLabel	theocracy.real	rtti	cVObject	0	5	1	game.text	имя	theocracy.real/cVOLabel.c
+cVOLamaDriverPanel	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOLamaDriverPanel.c
+cVOLamaPanel	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOLamaPanel.c
+cVOLamaPanel2	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOLamaPanel2.c
+cVOLdrWindow	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOLdrWindow.c
+cVOLdrWndClient	theocracy.real	rtti	cVObject	0	6	1	game.ui	имя	theocracy.real/cVOLdrWndClient.c
+cVOLink	theocracy.real	rtti	cVObject, cMsgSender@+112	0	5	1	game.text	имя	theocracy.real/cVOLink.c
+cVOLittleDragBox	theocracy.real	rtti	cVODragBox	0	5	1	game.ui	имя	theocracy.real/cVOLittleDragBox.c
+cVOLittleManCounter	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOLittleManCounter.c
+cVOLittleSlider	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOLittleSlider.c
+cVOLoadSaveReq	theocracy.real	rtti	cVObject	0	10	1	game.saves	имя	theocracy.real/cVOLoadSaveReq.c
+cVOMagicItemButton	theocracy.real	rtti	cVOButton	0	4	1	game.magic	имя	theocracy.real/cVOMagicItemButton.c
+cVOMagicItemPanel	theocracy.real	rtti	cVObject	0	8	1	game.magic	имя	theocracy.real/cVOMagicItemPanel.c
+cVOMainBitmap	theocracy.real	rtti	cVOBitmap	0	7	1	game.gfx	имя	theocracy.real/cVOMainBitmap.c
+cVOMainFrame	theocracy.real	rtti	cVObject, cMsgReceiver@+112	0	22	2	game.text	вручную	theocracy.real/cVOMainFrame.c
+cVOManBar	theocracy.real	rtti	cVObject	0	6	1	game.units	имя	theocracy.real/cVOManBar.c
+cVOManIcon	theocracy.real	rtti	cVObject	0	6	1	game.units	имя	theocracy.real/cVOManIcon.c
+cVOManInfo	theocracy.real	rtti	cVObject	0	8	1	game.units	имя	theocracy.real/cVOManInfo.c
+cVOManNumber	theocracy.real	rtti	cTextBox	0	6	1	game.units	имя	theocracy.real/cVOManNumber.c
+cVOManPanel	theocracy.real	rtti	cVObject	0	16	1	game.units	имя	theocracy.real/cVOManPanel.c
+cVOManPic	theocracy.real	rtti	cVOAButton	0	6	1	game.units	имя	theocracy.real/cVOManPic.c
+cVOManPicOb	theocracy.real	rtti	cVOButton	0	4	1	game.units	имя	theocracy.real/cVOManPicOb.c
+cVOManQueue	theocracy.real	rtti	cVObject	0	5	1	game.units	имя	theocracy.real/cVOManQueue.c
+cVOManValue	theocracy.real	rtti	cVObject	0	6	1	game.units	имя	theocracy.real/cVOManValue.c
+cVOManaJug	theocracy.real	rtti	cVObject	0	9	1	game.magic	имя	theocracy.real/cVOManaJug.c
+cVOMessageBox	theocracy.real	rtti	cVObject	0	9	1	game.diplomacy	имя	theocracy.real/cVOMessageBox.c
+cVOMessageSet	theocracy.real	rtti	cVObject	0	6	1	game.diplomacy	имя	theocracy.real/cVOMessageSet.c
+cVOMissionInfo	theocracy.real	rtti	cVObject	0	6	1	game.missions	имя	theocracy.real/cVOMissionInfo.c
+cVOMissionObjective	theocracy.real	rtti	cVObject	0	7	1	game.missions	имя	theocracy.real/cVOMissionObjective.c
+cVOMotePanel	theocracy.real	rtti	cVObject	0	6	1	game.ui	имя	theocracy.real/cVOMotePanel.c
+cVOMsgBar	theocracy.real	rtti	cVOBitmap	1	19	1	game.diplomacy	имя	theocracy.real/cVOMsgBar.c
+cVOMsgBar::cVOLetterButton	theocracy.real	rtti	cVOAButton	0	5	1	game.diplomacy	имя	theocracy.real/cVOMsgBar_cVOLetterButton.c
+cVONumberWindow	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVONumberWindow.c
+cVOOPBitmap	theocracy.real	rtti	cVObject	0	5	1	game.gfx	имя	theocracy.real/cVOOPBitmap.c
+cVOPrimaryMenu	theocracy.real	rtti	cVObject	0	8	1	game.menu	имя	theocracy.real/cVOPrimaryMenu.c
+cVOProvExit	theocracy.real	rtti	cVObject	0	8	1	game.province	имя	theocracy.real/cVOProvExit.c
+cVOProvMsgBar	theocracy.real	rtti	cVOMsgBar	0	6	1	game.diplomacy	имя	theocracy.real/cVOProvMsgBar.c
+cVOProvince	theocracy.real	rtti	cVObject, cMsgReceiver@+112	0	11	2	game.realm	имя	theocracy.real/cVOProvince.c
+cVOProvinceMap	theocracy.real	rtti	cVObject	0	9	1	game.province	имя	theocracy.real/cVOProvinceMap.c
+cVORadioB	theocracy.real	rtti	cVObject	0	6	1	game.ui	имя	theocracy.real/cVORadioB.c
+cVOResourceHelp	theocracy.real	rtti	cVObject	0	5	1	game.province	имя	theocracy.real/cVOResourceHelp.c
+cVOResumeButt	theocracy.real	rtti	cVOAButton	0	3	1	game.menu	имя	theocracy.real/cVOResumeButt.c
+cVOScenarioLegend	theocracy.real	rtti	cVObject	0	10	1	game.missions	имя	theocracy.real/cVOScenarioLegend.c
+cVOScrollArea	theocracy.real	rtti	cVObject	0	8	1	game.ui	имя	theocracy.real/cVOScrollArea.c
+cVOScrollItem	theocracy.real	rtti	cVObject	0	7	1	game.ui	имя	theocracy.real/cVOScrollItem.c
+cVOScrollWindow	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOScrollWindow.c
+cVOSelectedMan	theocracy.real	rtti	cVObject	0	13	1	game.units	имя	theocracy.real/cVOSelectedMan.c
+cVOSelectedMen	theocracy.real	rtti	cVObject	0	7	1	game.units	имя	theocracy.real/cVOSelectedMen.c
+cVOSelectedShortSumLine	theocracy.real	rtti	cVObject	0	7	1	game.units	имя	theocracy.real/cVOSelectedShortSumLine.c
+cVOSelectedSumLine	theocracy.real	rtti	cVObject	0	7	1	game.units	имя	theocracy.real/cVOSelectedSumLine.c
+cVOSetMultiGame	theocracy.real	rtti	cVObject, cNetGUICallbackObject@+112	0	36	2	game.net	имя	theocracy.real/cVOSetMultiGame.c
+cVOSidePanel	theocracy.real	rtti	cVObject	0	16	1	game.ui	имя	theocracy.real/cVOSidePanel.c
+cVOSidePanelSwitch	theocracy.real	rtti	cVOAButton	0	5	1	game.ui	имя	theocracy.real/cVOSidePanelSwitch.c
+cVOSlider	theocracy.real	rtti	cVObject	0	6	1	game.ui	имя	theocracy.real/cVOSlider.c
+cVOSpace	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOSpace.c
+cVOSpellPanel	theocracy.real	rtti	cVOBitmap	0	4	1	game.magic	имя	theocracy.real/cVOSpellPanel.c
+cVOStatHelp	theocracy.real	rtti	cVObject	0	5	1	game.province	имя	theocracy.real/cVOStatHelp.c
+cVOStatisticPanel	theocracy.real	rtti	cVObject	0	6	1	game.province	имя	theocracy.real/cVOStatisticPanel.c
+cVOStatisticWindow	theocracy.real	rtti	cVObject	0	5	1	game.province	имя	theocracy.real/cVOStatisticWindow.c
+cVOStoreHelp	theocracy.real	rtti	cVObject	0	5	1	game.province	имя	theocracy.real/cVOStoreHelp.c
+cVOStorePanel	theocracy.real	rtti	cVObject	0	5	1	game.province	имя	theocracy.real/cVOStorePanel.c
+cVOSum	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOSum.c
+cVOSumLine	theocracy.real	rtti	cVObject	0	6	1	game.ui	имя	theocracy.real/cVOSumLine.c
+cVOSwitch	theocracy.real	rtti	cVOAButton	2	2	1	game.ui	имя	theocracy.real/cVOSwitch.c
+cVOTHHelpBar	theocracy.real	rtti	cVOBitmap	0	8	1	game.text	имя	theocracy.real/cVOTHHelpBar.c
+cVOText	theocracy.real	rtti	cVObject	0	5	1	game.text	имя	theocracy.real/cVOText.c
+cVOTextBitmap	theocracy.real	rtti	cVOBitmap	0	3	1	game.text	имя	theocracy.real/cVOTextBitmap.c
+cVOTextField	theocracy.real	rtti	cVObject	0	5	1	game.text	имя	theocracy.real/cVOTextField.c
+cVOTextWrapper	theocracy.real	rtti	cVObject	0	6	1	game.text	имя	theocracy.real/cVOTextWrapper.c
+cVOTextedButton	theocracy.real	rtti	cVOButton	1	4	1	game.text	имя	theocracy.real/cVOTextedButton.c
+cVOTextedButtonHelp	theocracy.real	rtti	cVOButton	0	4	1	game.text	имя	theocracy.real/cVOTextedButtonHelp.c
+cVOTime	theocracy.real	rtti	cVObject, cMsgReceiver@+112	0	8	2	game.realm	имя	theocracy.real/cVOTime.c
+cVOTopicFrame	theocracy.real	rtti	cVObject	0	7	1	game.text	имя	theocracy.real/cVOTopicFrame.c
+cVOTribeButton	theocracy.real	rtti	cVOBitmap	0	4	1	game.units	имя	theocracy.real/cVOTribeButton.c
+cVOValueBox	theocracy.real	rtti	cVObject	0	5	1	game.ui	имя	theocracy.real/cVOValueBox.c
+cVObject	theocracy.real	vtable		147	1	1	engine.gui	имя	theocracy.real/cVObject.c
+cViewedSlider	theocracy.real	rtti	cVOBitmap	0	4	1	game.ui	имя	theocracy.real/cViewedSlider.c
+cWallDestruct	theocracy.real	rtti	cUFO	0	6	1	game.missions	вручную	theocracy.real/cWallDestruct.c
+cWarningMsg	theocracy.real	rtti	cMsg	0	5	1	game.diplomacy	имя	theocracy.real/cWarningMsg.c
+cWorker	theocracy.real	rtti	cMan	13	11	1	game.units	имя	theocracy.real/cWorker.c
+cWorldData_Bitmap	theocracy.real	rtti	cData_Bitmap	0	3	2	game.flow	имя	theocracy.real/cWorldData_Bitmap.c
+cYesButton	theocracy.real	rtti	cTextButton	0	3	1	game.ui	имя	theocracy.real/cYesButton.c
+caSprMan	theocracy.real	rtti	cSprite	0	7	1	game.units	имя	theocracy.real/caSprMan.c
+exception	theocracy.real	vtable		0	4	1	runtime	имя	theocracy.real/exception.c
+iMissionHandler	theocracy.real	rtti		9	10	1	game.missions	имя	theocracy.real/iMissionHandler.c
+iScenario	theocracy.real	rtti		9	13	1	game.missions	имя	theocracy.real/iScenario.c
+tHNode<cMan>	theocracy.real	rtti	cHNode	1	3	1	game.containers	имя	theocracy.real/tHNode_cMan.c
+tHNode<cVObject>	theocracy.real	rtti	cHNode	1	3	1	engine.containers	имя	theocracy.real/tHNode_cVObject.c
+tList<cDirent>	theocracy.real	имена		0	1	0	engine.containers	имя	theocracy.real/tList_cDirent.c
+tList<cEnvClass>	theocracy.real	имена		0	1	0	engine.containers	имя	theocracy.real/tList_cEnvClass.c
+tMemBlock<cBattleItem>	theocracy.real	rtti	cMemBlock	0	11	2	game.containers	имя	theocracy.real/tMemBlock_cBattleItem.c
+tMemBlock<cColor>	theocracy.real	rtti	cMemBlock	1	2	2	engine.containers	имя	theocracy.real/tMemBlock_cColor.c
+tMemBlock<cMapItem>	theocracy.real	rtti	cMemBlock	0	6	2	game.containers	имя	theocracy.real/tMemBlock_cMapItem.c
+tMemBlock<unsigned char>	theocracy.real	rtti	cMemBlock	4	3	2	engine.containers	имя	theocracy.real/tMemBlock_unsigned_char.c
+tNode<cAIGroup>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cAIGroup.c
+tNode<cAIMan>	theocracy.real	rtti	cNode	1	2	1	game.containers	имя	theocracy.real/tNode_cAIMan.c
+tNode<cAIProvince>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cAIProvince.c
+tNode<cAITeam>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cAITeam.c
+tNode<cAsylum>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cAsylum.c
+tNode<cBldREF>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cBldREF.c
+tNode<cBuilding>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cBuilding.c
+tNode<cBuildingREF_Node>	theocracy.real	rtti	cNode	1	2	1	game.containers	имя	theocracy.real/tNode_cBuildingREF_Node.c
+tNode<cCDTrackREF>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cCDTrackREF.c
+tNode<cChatLine>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cChatLine.c
+tNode<cCheckPoint>	theocracy.real	rtti	cNode	1	2	1	game.containers	имя	theocracy.real/tNode_cCheckPoint.c
+tNode<cCreature>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cCreature.c
+tNode<cEnemy>	theocracy.real	rtti	cNode	1	2	1	game.containers	имя	theocracy.real/tNode_cEnemy.c
+tNode<cEnemyGroup>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cEnemyGroup.c
+tNode<cEnterPosition>	theocracy.real	rtti	cNode	1	2	1	game.containers	имя	theocracy.real/tNode_cEnterPosition.c
+tNode<cHighLightTextSwitchNode>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cHighLightTextSwitchNode.c
+tNode<cInferior>	theocracy.real	rtti	cNode	1	3	1	game.containers	имя	theocracy.real/tNode_cInferior.c
+tNode<cJob>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cJob.c
+tNode<cLeavePosition>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cLeavePosition.c
+tNode<cLookAroundInterface>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cLookAroundInterface.c
+tNode<cMagicPosition>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cMagicPosition.c
+tNode<cManREF_Node>	theocracy.real	rtti	cNode	1	2	1	game.containers	имя	theocracy.real/tNode_cManREF_Node.c
+tNode<cMapSelectorItem>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cMapSelectorItem.c
+tNode<cMarchPoint>	theocracy.real	rtti	cNode	1	2	1	game.containers	имя	theocracy.real/tNode_cMarchPoint.c
+tNode<cMemBlock>	theocracy.real	rtti	cNode	1	2	1	engine.containers	имя	theocracy.real/tNode_cMemBlock.c
+tNode<cMission>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cMission.c
+tNode<cNeighbourNode>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cNeighbourNode.c
+tNode<cNetInfoGroup>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cNetInfoGroup.c
+tNode<cNetInfoLeader>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cNetInfoLeader.c
+tNode<cNewMan>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cNewMan.c
+tNode<cRouteSearchInterface>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cRouteSearchInterface.c
+tNode<cServerListItem>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cServerListItem.c
+tNode<cSprite>	theocracy.real	rtti	cNode	1	1	0	engine.containers	имя	theocracy.real/tNode_cSprite.c
+tNode<cState>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cState.c
+tNode<cStopperNode>	theocracy.real	rtti	cNode	1	2	1	game.containers	имя	theocracy.real/tNode_cStopperNode.c
+tNode<cTextEntry>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cTextEntry.c
+tNode<cTextLine>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cTextLine.c
+tNode<cTextWord>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cTextWord.c
+tNode<cTextWrapperLine>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cTextWrapperLine.c
+tNode<cUFO>	theocracy.real	rtti	cNode	1	1	0	game.containers	имя	theocracy.real/tNode_cUFO.c
+tPoint<long>	theocracy.real	rtti		4	1	0	engine.math	имя	theocracy.real/tPoint_long.c
+type_info	theocracy.real	vtable		0	7	1	runtime	имя	theocracy.real/type_info.c

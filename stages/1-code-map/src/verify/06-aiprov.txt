@@ -1,0 +1,21 @@
+# После «Initializing»: окно брифинга (Ok — 464,537). Затем ИИ державы (ai.md, «Что проверить», п. 1): команда Realm
+# `aiprov` берёт провинцию под указателем (своя — 421,352) и печатает по племени: дни от столицы, потолок, армия.
+# При открытой консоли время Realm стоит; `missionstat` — дата после «Initializing».
+sleep 2
+shot mission
+click 464 537
+sleep 1
+move 421 352
+sleep 0.5
+console
+sleep 0.3
+type aiprov
+key Return
+sleep 1
+type missionstat
+key Return
+wait_log "CurrentTime" 5
+keydown Alt_L
+key c
+keyup Alt_L
+sleep 0.3
