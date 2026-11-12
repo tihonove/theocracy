@@ -34,6 +34,8 @@ export interface ShellView {
   saveLoad?: SaveLoadView | null;
   /** Экран провинции (кусок В): что рисовать и MANA_GRADIENT для кувшинов маны. Нет — заглушка экрана игры. */
   province?: { screen: ProvinceScreen; manaGradient: number; full?: (f: Frame) => void } | null;
+  /** Поверх экрана, под курсором (этап 14: окна Realm); pointer — свой курсор вместо обычного (true — нарисован). */
+  overlay?: { paint?: (f: Frame) => void; pointer?: (f: Frame, x: number, y: number) => boolean } | null;
 }
 
 /** Все ресурсы оболочки (для предзагрузки). Строки нужны раньше — путь текста заставки берётся из .sdb. */
@@ -107,6 +109,8 @@ export function renderShell(f: Frame, res: Resources, lay: ShellLayouts, ui: She
     case 'realm': if (ui.realm) paintRealm(f, res, ui.realm); else fill(f, 0); break;
     case 'load': case 'save': if (ui.saveLoad) paintSaveLoad(f, res, lay.saveLoad, ui.saveLoad); else fill(f, 0); break;
   }
+  ui.overlay?.paint?.(f);
+  if (ui.overlay?.pointer?.(f, ui.pointer.x, ui.pointer.y)) return;
   // курсор: в Realm и на экранах сохранения — move.spn (cSprClick DAT_086456a0 ✅ кадры), в меню/заставке — стрелка
   if (ui.screen === 'realm' || ui.screen === 'load' || ui.screen === 'save' || (ui.screen === 'game' && ui.province)) paintRealmPointer(f, res, ui.pointer.x, ui.pointer.y, ui.cursor.frame);
   else paintPointer(f, res, ui.pointer.x, ui.pointer.y, ui.cursor.frame);

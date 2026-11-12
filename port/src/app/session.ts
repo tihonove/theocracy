@@ -21,6 +21,12 @@ import {
 import { panelsIdle, panelUi } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
+import { writeGameSettings } from '../core/index.ts';
+import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
+import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
+
+/** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
+export const GAMESETTINGS_PATH = '.gamesettings';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -64,6 +70,7 @@ export class AppSession {
     const res = new Resources(files);
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
+    await res.load(realmPanelFiles()); // окна Realm (этап 14)
     return new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves);
   }
 
@@ -83,6 +90,18 @@ export class AppSession {
       date: this.game ? formatDay(this.game.state.save.game.realm.day) : '',
       province: () => this.provinceCtx(),
       panels: () => { const ctx = this.panelCtx(); return ctx ? { ctx, panels: this.panels } : null; },
+      realmPanels: () => this.realmPanelCtx(),
+    };
+  }
+
+  /** Контекст панелей Realm (этап 14): состояние партии (только чтение), провинция под точкой карты. */
+  realmPanelCtx(): RealmPanelCtx | null {
+    if (!this.game) return null;
+    const state = this.game.state;
+    return {
+      state, res: this.res, tribe: playerTribeOf(state), values: this.panelValues,
+      provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
+      onMap: (x, y) => y >= mapOrigin(this.res).y && y < this.frame.height - this.res.image(REALM_BOTTOM).height,
     };
   }
 
@@ -107,8 +126,8 @@ export class AppSession {
   }
 
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
-  startGame(bytes: Uint8Array): void {
-    const state = loadGame(bytes);
+  startGame(bytes: Uint8Array, settings: Uint8Array | null = null): void {
+    const state = loadGame(bytes, settings);
     const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev));
     this.game = { state, runner };
   }
@@ -134,7 +153,7 @@ export class AppSession {
     switch (a.type) {
       case 'startProphecy':
         this.pending = this.pending.then(async () => {
-          const state = loadGame(await this.files.read(INIT_DAT));
+          const state = loadGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
           const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev));
           this.game = { state, runner };
         });
@@ -169,6 +188,16 @@ export class AppSession {
       case 'speedKey':
         this.game?.runner.send({ type: 'speedKey', value: a.value });
         break;
+      case 'settings': // окно Settings Realm: настройки игрока — сразу в состояние; OK — ещё +0x51 и файл .gamesettings
+        if (this.game) {
+          this.game.state.settings = a.settings;
+          if (a.write) {
+            this.game.state.save.game.settings51 = a.settings.value51;
+            const bytes = writeGameSettings(a.settings);
+            this.pending = this.pending.then(() => this.saves.putMany([[GAMESETTINGS_PATH, bytes]]));
+          }
+        }
+        break;
       case 'command': // кнопка панели: команда-заготовка ядра — исполнит модуль аспекта в такте (заглушка — unhandled)
         this.game?.runner.send(a.command);
         break;
@@ -187,7 +216,7 @@ export class AppSession {
       case 'loadSlot':
         this.pending = this.pending.then(async () => {
           const b = await this.saves.get(slotPath(a.slot));
-          if (b) this.startGame(b);
+          if (b) this.startGame(b, (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
         });
         break;
     }
@@ -222,8 +251,13 @@ export class AppSession {
     const date = this.game ? formatDay(this.game.state.save.game.realm.day) : '';
     const ps = this.shell.screen === 'game' ? this.provinceScreen() : null;
     const full = this.shell.screen === 'game' ? this.infoPainter() : null;
-    renderShell(this.frame, this.res, this.lay, shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
-      ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null));
+    const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
+    const overlay = rp && rc ? {
+      paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons)) : undefined,
+      pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
+    } : null;
+    renderShell(this.frame, this.res, this.lay, { ...shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
+      ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null), overlay });
     return this.frame;
   }
 }

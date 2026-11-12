@@ -23,6 +23,8 @@ import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { cellUnder, mapWindow } from '../view/province/index.ts';
+import { realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
+import type { GameSettings } from '../core/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
 export const MENU_LOAD = 'load';
@@ -49,6 +51,8 @@ export interface ShellState {
   /** Экран провинции (кусок В): камера, вид, боковая панель, выделение. Ставит сессия при входе (из сохранения провинции:
    *  viewX/viewY, enterView, panelToggle — как оригинал, «Coord1» ✅); ввод (кусок Г) меняет камеру и выделение. */
   prov: ProvCam | null;
+  /** Панели Realm (этап 14, кусок Б): режим карты, окна Settings/Storage/Diplomacy/Info — src/app/realm-panels.ts. */
+  realmPanels?: RealmPanelsState;
 }
 
 /** Камера провинции в оболочке. Выделение оригинал хранит в объектах игры (cMan+0xf8 бит 7, у отряда — его +0xf8;
@@ -79,7 +83,9 @@ export type Action =
   | { type: 'loadSlot'; slot: number }  // загрузить слот → Realm
   | { type: 'leaveProvince' }  // выход из провинции в Realm (Escape)
   // --- панели (этап 14): команда ядра от кнопки панели или клика с выбранной постройкой (исполняет не панель — ядро в такте)
-  | { type: 'command'; command: Command };
+  | { type: 'command'; command: Command }
+  // --- Settings Realm (этап 14): настройки игрока — сразу в состояние; write — OK: ещё +0x51 и файл .gamesettings
+  | { type: 'settings'; settings: GameSettings; write: boolean };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -92,6 +98,7 @@ export function createShell(cursorFrames: number): ShellState {
 
 /** Кнопки текущего экрана (для ввода). */
 export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Region[] {
+  if (s.screen === 'realm' && s.realmPanels && realmPanelOpen(s.realmPanels)) { const rc = hit?.realmPanels?.(); return rc ? realmPanelRegions(s.realmPanels, rc) ?? [] : []; }
   if (s.screen === 'realm') return lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 }));
   if (s.screen === 'load' || s.screen === 'save') {
     const sl = lay.saveLoad;
@@ -132,11 +139,14 @@ export interface ShellHit {
   province?(): ProvinceCtx | null;
   /** Панели провинции: контекст (состояние партии, ресурсы) и набор панелей (этап 14). */
   panels?(): { ctx: PanelCtx; panels: SidePanels } | null;
+  /** Панели Realm (этап 14): состояние партии, ресурсы, провинция под точкой. */
+  realmPanels?(): RealmPanelCtx | null;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
   // новый экран — новые кнопки (взвод сброшен), курсор заново (SetPointer → cSprClick::Init)
-  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames) };
+  // панели Realm (этап 14) — только пока на экране Realm
+  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined };
 }
 
 /** Событие ввода → новое состояние и действия. */
@@ -148,6 +158,14 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   const r = buttonsInput(s.buttons, e, regionsOf(s, lay, hit));
   st.buttons = r.state;
   const actions: Action[] = [];
+  // Realm: окна и режим карты (этап 14) — раньше карты и кнопок Realm: открытое окно съедает ввод
+  const rpc = st.screen === 'realm' ? hit?.realmPanels?.() ?? null : null;
+  if (rpc) {
+    const rr = realmPanelsInput(st.realmPanels ?? realmPanelsIdle(), e, r.fired, rpc);
+    st.realmPanels = rr.state;
+    actions.push(...rr.actions);
+    if (rr.handled) return { state: st, actions };
+  }
   // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::Notify), клик по ползунку — шкала
   if (st.screen === 'realm' && e.kind === 'down' && hit) {
     if (e.button === RIGHT) {
@@ -249,6 +267,7 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
   // провинция: кадр прокрутки (раз в кадр провинции)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   if (pc && s.prov) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
+  if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons));
   return st;
 }
 
