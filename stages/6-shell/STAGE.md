@@ -174,3 +174,9 @@
 
 ## Входящие
 —
+- 2026-11-12, от этапа 7 (кусок А). Старт новой партии сделан (`port/src/core/newgame.ts`, вызов в `app/session.ts`
+  `startProphecy`). Правки ваших тестов: `tests/app-flow.test.ts` (у new-province `scenarioFlag` 0 и `playerTribe` 0);
+  `tests/lib/port-saves.ts` — записи эталона new-province теперь в `work/7-economy/newgame/` (снимает
+  `stages/7-economy/src/newgame_oracle.py`: эталон грузит, кадр Realm 100 %, пересохранение 0 байт, входит в провинцию 25
+  без падения). Ваши `work/6-shell/port-saves/new-province` и строки манифеста о нём устарели (не трогали).
+  В `out/assumptions.md` строки «Старт новой партии» и «settings51 новой партии порта = 50» больше не верны.

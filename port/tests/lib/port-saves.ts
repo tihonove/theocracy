@@ -8,9 +8,8 @@
 //   s0-slider    — oracle/s0-start@X → Load → провинция: прокрутка, дальний вид, рамка → Realm → бегунок перетащен,
 //                  клавиша n (speedKey 50) → пауза → Save, слот 5;
 //   s6-year-enter — oracle/s6-year@X → Load → провинция → Realm → Save, слот 9, имя «Year Six».
-// new-province — новая партия порта: в ней не сделан старт кампании оригинала (С6 этапа 5: playerTribe 7 → 0, ИИ, флаг
-// scenarioFlag) — эталон её загружает (Loading OK), но показывает заставку и падает при входе в провинцию
-// (cAITeam::SetupFormation, племя 0 — как ИИ); сверяется только загрузка (assumptions.md, кусок Г).
+// new-province — новая партия порта: старт кампании оригинала (С6 этапа 5) сделан с этапа 7 (core/newgame.ts) — эталон
+// её загружает без заставки, пересохраняет и входит в провинцию (записи — work/7-economy/newgame, newgame_oracle.py).
 // Сверка с эталоном — stages/6-shell/src/port_saves.py (загрузка, кадр Realm, пересохранение), записи —
 // work/6-shell/port-saves/, манифест stages/6-shell/out/manifest-port-saves.sha256.
 import { AppSession, slotPath } from '../../src/app/session.ts';
@@ -174,8 +173,13 @@ export interface PortSaveCheck {
 }
 
 /** Сверить запись эталона для сохранения порта p (файлы — в work/6-shell/port-saves/<имя>/). */
+/** new-province — новая партия: с этапа 7 (старт кампании, core/newgame.ts) её записи эталона снимает
+ *  stages/7-economy/src/newgame_oracle.py в work/7-economy/newgame/ (там же кадр realm.png), сверка — tests/newgame-oracle.test.ts. */
+const recordDir = (name: string): string => name === 'new-province' ? join(workDir(), '7-economy/newgame') : join(PORT_SAVES_DIR(), name);
+const frameSet = (name: string): string => name === 'new-province' ? '../../7-economy/newgame' : `port-save-${name}`;
+
 export async function checkPortSave(p: PortSave): Promise<PortSaveCheck> {
-  const d = join(PORT_SAVES_DIR(), p.name);
+  const d = recordDir(p.name);
   for (const f of ['P.tsg', 'game.log']) if (!existsSync(join(d, f))) throw new Error(`нет ${join(d, f)} — пересоздать: ${RECREATE_PORT_SAVES}`);
   const P = new Uint8Array(readFileSync(join(d, 'P.tsg')));
   if (sha256(P) !== sha256(p.bytes)) throw new Error(`${p.name}: P.tsg в work/ не то, что пишет порт сейчас — пересоздать: ${RECREATE_PORT_SAVES}`);
@@ -190,6 +194,6 @@ export async function checkPortSave(p: PortSave): Promise<PortSaveCheck> {
   // что оригинал делает при загрузке: члены отрядов — в обратном порядке (Д-1), +0x51 — из .gamesettings (Д-20)
   const expected = writeSave(withTitle(applyGameSettings(loadNormalize(readSave(P)), gs), saveTitle(q)));
   const f = await stateLabFrame(diskFiles(), 'realm', loadGame(P));
-  const r = compareRgba(f, oracleFrame(`port-save-${p.name}`, 'realm'));
+  const r = compareRgba(f, oracleFrame(frameSet(p.name), 'realm'));
   return { ...base, qDiff: diffFrom(Q, expected), qLen: Q.length, frame: { matched: r.matched, total: r.total }, rawDiff: diffFrom(Q, P) };
 }

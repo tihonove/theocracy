@@ -143,3 +143,13 @@
 - 2026-11-12, от этапа 6. Сохранение **новой партии** порта эталон загружает, но падает при входе в провинцию
   (`Fatal: cAITeam::SetupFormation … tribe : 0`): нет старта кампании (`playerTribe` 7 → 0, удаление ИИ игрока
   `FUN_081f9bb0`, мана ИИ; ваш С6) — `stages/6-shell/out/scenarios.md`, Ш12.
+- 2026-11-12, от этапа 7 (кусок А, критерий 10). **Правка ядра** (коммит `8ec017e` ветки `stage/7-economy`):
+  новый `port/src/core/newgame.ts` — `newGame(init.dat, .gamesettings?)` / `startNewGame(state)`: `playerTribe` 7 → 0
+  (FUN_081457e0 → DAT_0864538a = 0), `scenarioFlag` → 0 (iScenario::vslot2 пишет cGameInfo+0x50), `settings51` → 0x50 без
+  `.gamesettings` (FUN_0817b410 «Using Default»), `updateKnownProvinces` — `Province.unk40a30` (FUN_081f9ff0, перерисовка
+  карты Realm; сверено: пересчёт = записанному на всех 33 .tsg каталога); `aiManaOnProvinceEnter` — мана ИИ при входе в
+  провинцию (cProvince::vslot1 0x81c81d0: < 1000000 → +1000000, потолок MAX_MANA), вызов в `step.ts` (`enterProvince`);
+  экспорт из `core/index.ts`. Итог: ваш С6 объяснён целиком (остаток — люди, походившие 2 с, и заголовок).
+  **Замечания:** (1) `loadGame` без `.gamesettings` оставляет `settings51` файла, а оригинал (FUN_0817b410) ставит 0x50 при
+  любой загрузке — в `newGame` сделано, `loadGame` не трогали (`tests/state.test.ts` ждёт 50); (2) «удаление ИИ игрока
+  `FUN_081f9bb0`» — это разрушение Realm при выходе в меню, к старту партии не относится (ИИ племён 1…7 в Y.tsg = init.dat).

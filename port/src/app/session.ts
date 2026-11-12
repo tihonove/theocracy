@@ -3,7 +3,7 @@
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
 import {
-  createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
+  createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
   type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
@@ -112,7 +112,8 @@ export class AppSession {
     switch (a.type) {
       case 'startProphecy':
         this.pending = this.pending.then(async () => {
-          const state = loadGame(await this.files.read(INIT_DAT));
+          // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
+          const state = newGame(await this.files.read(INIT_DAT));
           const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev));
           this.game = { state, runner };
         });
