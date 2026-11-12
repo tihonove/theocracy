@@ -48,8 +48,9 @@ export function worldSize(g: Grid): { w: number; h: number } {
  *  в обоих атласах, FUN_08075d70 заводит min(число кадров) номеров). Дальний вид — FUN_08076d50 (тот же обход). */
 export const terrainAtlas = (s: Scale): string => s.id === 'near' ? TERRAIN_NEAR : TERRAIN_FAR;
 
-export function paintTerrain(f: Frame, res: Resources, map: ProvinceMap, view: Pt, win: Rect, scale: Scale = NEAR): void {
-  const atlas = res.sprite(terrainAtlas(scale)), pal = atlas.pal[0];
+/** `dark` — все клетки невидимы (палитра 1 атласа: счётчик видимости = 0) — для проверки тумана. */
+export function paintTerrain(f: Frame, res: Resources, map: ProvinceMap, view: Pt, win: Rect, scale: Scale = NEAR, dark = false): void {
+  const atlas = res.sprite(terrainAtlas(scale)), pal = atlas.pal[dark ? 1 : 0];
   walkCells(view, win, scale.cw, scale.ch, (x, y, sx, sy) => {
     if (!inGrid(map.grid, x, y)) return;
     const i = cellIndex(map.grid, x, y);
