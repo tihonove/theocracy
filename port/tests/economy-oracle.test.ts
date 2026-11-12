@@ -174,8 +174,9 @@ describe('Э: время Realm в закрытой провинции (Province:
     console.log(report('Э8', r));
     expect(clean(r)).toEqual([]);
   });
-  it('Э9 e7-govon: наместник включён (Province Info), 0/1/10 суток — раздача работ Governor_Run', () => {
-    const r = timedRun('e7-govon', { prepare: s => { applyCommands(s, [cmd({ type: 'governor', on: true })]); } });
+  it.each(['e7-govon', 'e7-govjobs'])('Э9 %s: наместник включён (Province Info), 0/1/10 суток — раздача работ Governor_Run ' +
+    '(e7-govjobs — повтор: щелчки по дорожкам ползунков веса не сдвинули)', id => {
+    const r = timedRun(id, { prepare: s => { applyCommands(s, [cmd({ type: 'governor', on: true })]); } });
     console.log(report('Э9', r));
     expect(clean(r)).toEqual([]);
   });
