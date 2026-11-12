@@ -136,3 +136,10 @@
   `playwright.config.ts`, `tests/e2e/lab.spec.ts` (ячеек — по числу видов; шаг «сутки» — только у вида `table`).
 - 2026-11-12, от этапа 6. **Ошибка:** раздача `/game/` в `platform/node/vite-plugin.ts` перехватывает и `/game.html`
   (префикс режется по точке) — страницу игры пришлось назвать `play.html`. Не чинили.
+- 2026-11-12, от этапа 6. Ещё правки ваших файлов (ветка `stage/6-shell`): `a4a7e52` — `lab/views.ts` (одна обёртка
+  `renderFrameInto` для видов-кадров); `a6f6fec` — `scripts/gen-assumptions.ts` и `tests/assumptions.test.ts`: перечень ❓
+  раскладывается по этапу-владельцу модуля; `9af3741` — `vitest.config.ts` (порог на подкаталоги `src/view/*`);
+  `5008dc9`, `1d6c31c`, `0cfb36a` — `playwright.config.ts` (новые спецификации в проекте dev).
+- 2026-11-12, от этапа 6. Сохранение **новой партии** порта эталон загружает, но падает при входе в провинцию
+  (`Fatal: cAITeam::SetupFormation … tribe : 0`): нет старта кампании (`playerTribe` 7 → 0, удаление ИИ игрока
+  `FUN_081f9bb0`, мана ИИ; ваш С6) — `stages/6-shell/out/scenarios.md`, Ш12.
