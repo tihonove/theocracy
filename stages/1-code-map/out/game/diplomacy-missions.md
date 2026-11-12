@@ -18,15 +18,15 @@
 
 | Действие (функция) | Из → в | Окно |
 |---|---|---|
-| Request Peace (`FUN_0815ad30`) | 1 → 3 | `cDipJewelBox` — «How many jewels can you offer?» |
-| Open Borders (`FUN_0815ab80`) | 2 → 3 | `cDipJewelBox` |
-| Offer Trade Treaty (`FUN_0815a9c0`) | → 4 | `cDipJewelBox` |
-| Offer Alliance (`FUN_0815a800`) | → 5 | `cDipJewelBox` |
-| Request Aid (`FUN_0815ae30`) | — (перевод драгоценностей) | `cDipJewelBox` |
-| Declare War (`FUN_0815ac70`) | → 1 | `cDipSureBox` — «Are you sure?» |
-| Close Borders (`FUN_0815aac0`) | 3 → 2 | `cDipSureBox` |
-| Terminate Trade Treaty (`FUN_0815a900`) | 4 → 3 | `cDipSureBox` |
-| Break Alliance (`FUN_0815a740`) | 5 → 3 | `cDipSureBox` |
+| Request Peace (`FUN_0815ad30`) | 1 → 3 | `cDipJewelBox` — «How many jewels can you offer?» 📖 |
+| Open Borders (`FUN_0815ab80`) | 2 → 3 | `cDipJewelBox` 📖 |
+| Offer Trade Treaty (`FUN_0815a9c0`) | → 4 | `cDipJewelBox` 📖 |
+| Offer Alliance (`FUN_0815a800`) | → 5 | `cDipJewelBox` 📖 |
+| Request Aid (`FUN_0815ae30`) | — (перевод драгоценностей) | `cDipJewelBox` 📖 |
+| Declare War (`FUN_0815ac70`) | → 1 | `cDipSureBox` — «Are you sure?» 📖 |
+| Close Borders (`FUN_0815aac0`) | 3 → 2 | `cDipSureBox` 📖 |
+| Terminate Trade Treaty (`FUN_0815a900`) | 4 → 3 | `cDipSureBox` 📖 |
+| Break Alliance (`FUN_0815a740`) | 5 → 3 | `cDipSureBox` 📖 |
 
 - Предложение с драгоценностями: ИИ-племя принимает, если `предложено ≥ N · цена`, где N — число элементов в списке
   ИИ (`ai+0x30`), цена — поле ИИ (`+0x14` союз, `+0x10` мир) (`FUN_08052a20`, `FUN_08052a80`); при согласии
@@ -132,11 +132,11 @@
   читаются, но где используются — не нашёл ❓.
 
 ## Что проверить в эталоне
-1. **Время миссий:** новая партия, пустить время до 1424/07/04. По коду: в журнале `Initializing [Mystery of Nine Hills]`,
+1. 📖 **Время миссий:** новая партия, пустить время до 1424/07/04. По коду: в журнале `Initializing [Mystery of Nine Hills]`,
    миссия MountainVillage активна; вход в провинцию 0x13 показывает брифинг `misi001s.txt`.
-2. **Мир за драгоценности:** `allcheat` (или `resource`), Diplomacy (D) → Axocopan → Declare War, затем Request Peace
+2. 📖 **Мир за драгоценности:** `allcheat` (или `resource`), Diplomacy (D) → Axocopan → Declare War, затем Request Peace
    с 0 и с большой суммой. По коду: отношение 3→1, затем отказ при малой сумме и «accept» с переходом драгоценностей.
-3. **Остановка времени сообщением:** в Game Settings выставить «Building completed» на «stop», достроить лесопилку
+3. 📖 **Остановка времени сообщением:** в Game Settings выставить «Building completed» на «stop», достроить лесопилку
    в Realm. По коду: после `provMESSAGE:::[A Lumberyard has built…]` время встаёт на паузу.
-4. **Награда миссии Sons of Blood:** `teleport`/`man` войском в провинцию 0x17, убить Daemon King и захватить здания.
+4. 📖 **Награда миссии Sons of Blood:** `teleport`/`man` войском в провинцию 0x17, убить Daemon King и захватить здания.
    По коду: Complete=1, +500 драгоценностей (`SUV_VAMPIRE_JEWEL`) и предметы `cMI_Heavens_Blade` и др.
