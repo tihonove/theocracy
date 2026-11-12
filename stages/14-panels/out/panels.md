@@ -30,16 +30,16 @@ extendPanel(panel, c => [...])         // новая панель = старая
 | **постройки, сетка 3×7** + страница пирамид | кнопка build (0x168, 3; 0xb8) / **b** | BuildPanel_Create 0x80d6f20, FUN_080dcf10, cVOBuildings::Notify 0x80da9e0, cVOBuildingFrame::vslot1 0x80de6f0; таблицы — `src/panel_tables.py` | `panels-build`, `panels-frames` «build-pyr» | ✅ 6 + 3 состояния, 100 % |
 | выделенная постройка (cVOBldPanel): шапка, счётчики, подпанель класса | щелчок по своей постройке (скрытая боковая открывается) | cVOBldPanel 0x80f85e0, FUN_080f9120 (выбор подпанели — `BLD_CLASSES`), cVOBuildingInfo 0x80c2650 / vslot1 0x80c3a00 / vslot2 0x80c34d0, FUN_080c2ea0, cVOLittleManCounter::vslot1 0x80c2330, FUN_080e3ab0 | `panels-frames` «bld», `panels-building` | ✅ 3 состояния (храм), маска — число дней |
 | **дворец = панель обучения** (cVOBldPalace; учит разведчика/торговца) | то же, по дворцу (Bossbld) | cVOBldPalace 0x80ecb10 / vslot6 0x80ed640 / vslot1 0x80edb40 / Notify 0x80edee0, cVOBldMIB 0x80e0b00 / vslot1 0x80e1020 / FUN_080e16f0, cVOBldManPic 0x80e0740, cVOGadgetNumber::vslot1 0x81708b0, cVORadioB 0x82d0530 | `panels-frames` «bld», `panels-building` | ✅ 3 состояния |
-| группа людей (2+ выделено) | рамка левой кнопкой | cVOManPanel 0x80cfde0 / vslot2 0x80c18a0, FUN_080cdb10, cVOSelectedSumLine::Paint 0x80d4e00, cVOMotePanel 0x80c77f0, FUN_080c6dc0 | `panels-frames` «men» | ✅ подписи, полосы, повысить/понизить, команды; блок значков и GROUP — маска ❓ |
+| группа людей (2+ выделено) | рамка левой кнопкой | cVOManPanel 0x80cfde0 / vslot2 0x80c18a0, FUN_080cdb10, cVOSelectedMen::vslot1 0x80cf7b0 (kker2), cVOManBar FUN_080cbc40 / FUN_080cd200 / FUN_080cb910, cVOManIcon 0x80d5ea0, cVOManPic::Paint 0x80d6450, cVOManNumber, SelectedMen_CanFormSquad 0x81c4930, FUN_081c4bb0, cVOSelectedSumLine::Paint 0x80d4e00, cVOMotePanel 0x80c77f0, FUN_080c6dc0 — `province/men.ts` | `panels-frames` «men», `panels-group` | ✅ 2 состояния 100 % (с GROUP); s6-year — GROUP ❓ |
 | **один человек** (cVOSelectedMan) | щелчок по своему (или рамка вокруг одного) | FUN_080c7f40, vslot6 0x80c9050, cVOManInfo 0x80c5a10 / FUN_080c6080 / vslot1 0x80c6980, cVOManValue::Paint 0x80c47e0, cVOManPicOb::Paint 0x80d6a60, cVOMotePanel, FUN_080c6dc0; касты — `MAN_CLASSES` (vtable cMan_<Класс>) | `panels-frames` «man», «side-after», `panels-man` | ✅ 3 состояния, 100 % |
-| **Province Info** (экран 800×600) | кнопка **5.raw** (0xf2, 3; 0xb9) / **i**; закрыть — OK / Enter / Escape / i | FUN_0807b7e0, cVOHeader 0x8086a20, FUN_0808c640, FUN_0808c020, cVOScrollArea::vslot1 0x808c3a0, cVOScrollItem::vslot1 0x808b850, cVONumberWindow::vslot1 0x8080000, FUN_0807f6c0, FUN_0807f4a0, cVOSlider::vslot1 0x82cef60, cVODragBox::Paint, FUN_082cf1b0 | `panels-frames` «info», «info-button», `panels-info` | ✅ фон, заголовок, кнопки, списки построек и людей, прокрутка; остаток 3218; окна над/под списками — маска ❓ |
+| **Province Info** (экран 800×600) | кнопка **5.raw** (0xf2, 3; 0xb9) / **i**; закрыть — OK / Enter / Escape / i | FUN_0807b7e0, cVOHeader 0x8086a20, FUN_0808c640, FUN_0808c020, cVOScrollArea::vslot1 0x808c3a0, cVOScrollItem::vslot1 0x808b850, cVONumberWindow::vslot1 0x8080000, FUN_0807f6c0, FUN_0807f4a0, cVOSlider::vslot1 0x82cef60, cVODragBox::Paint, FUN_082cf1b0; окна — `province/info-windows.ts`: здоровье FUN_08086cc0 (cVOSum, cVOSumLine 0x8086aa0), cVOBirthPanel 0x8086610, cVOStatisticPanel 0x8084860 / cVOStatisticWindow 0x80819c0 / FUN_08085480 (cJob 0x80b8830, 0x80b88a0, 0x80b8900), cVOValueBox FUN_08080160, cVOEducation 0x8080f70 / cVOEducationBox 0x8080db0 / FUN_08081380, cVOFoodWindow3 0x808a140 / FUN_08089b20 / cVOFoodLine::Paint 0x80893d0 / FoodWindow_RecalcBalance, cVOStorePanel 0x8085bd0, cVOGovernorEnabler (0x2d, 0xf7), Province_HasGovernor | `panels-frames` «info», «info-button», `panels-info`, `panels-info-windows` | ✅ 3 состояния, 100 % вне полей чисел правил (Births, Monthly, еда) |
 
 **Люди / обучение** (критерий 7). В оригинале отдельной «панели обучения» нет: обучение — подпанель школьной постройки
 (cSchoolBuilding: дворец, школы School*/Schoolb*, казармы Barrack*; FUN_080f9120 по vtable+0xac/+0xb0 и типу 0x26). Сделан
 дворец (cVOBldPalace: «Next <каста>», дни, люди в постройке cVOBldMIB с −/+, портрет обучаемой касты, радио spy/trader,
 Governor/Upgrade) — открывается щелчком по дворцу. cVOBldSchool (школы и казармы) — ❓ не сделан (нет кадров). Работы
 (повысить/понизить касту одного или группы) — cVOMotePanel панели людей. Квоты обучения провинции (eduQuota) —
-cVOEducation в Province Info ❓ не сделан.
+cVOEducation в Province Info (кусок А3; кнопки ± — только при наместнике, 📖).
 
 **Таблицы из кода оригинала** — `src/panel_tables.py` → `province/tables.gen.ts` (руками не править): кнопки сетки, значки и
 имена построек, `MAN_CLASSES` (слоты vtable cMan_<Класс>), `BLD_CLASSES` (слоты vtable cBld_<Тип>, ресурс, ключ мест),
@@ -61,11 +61,17 @@ Province Info для Realm (кнопка Info → клик по провинци
 | дворец | радио spy/trader (0xe0) | `setEducation { tribe, province, building, caste: 0x1f\|0x20 }` — `province/palace.ts` |
 | дворец | Governor (0xdf) / Upgrade (0xe7) | `buyGovernor` / `upgradePalace { tribe, province, building }` |
 | люди в постройке (cVOBldMIB) | −/+ касты (0xc6 + 2k / 0xc7 + 2k) | `assignMen { tribe, province, building, caste, add }` |
+| группа | GROUP (6) / UNGROUP (7) — cProvince vtable+0x6c / +0x70 | `menGroup { tribe, province, men, group }` — `province/men.ts` |
+| группа, блок значков | портрет (0x14 + каста) / «−» (0x45 + каста) | не команда: выделение оболочки (`PanelResult.selection`, ui `men-only:<каста>` / `men-drop:<каста>`) |
+| Province Info | наместник (0x802) | `setGovernor { tribe, province, on }` — `province/info-windows.ts` |
+| Province Info | Trash ± строки работы (0x2000 / 0x2001) | `trashResource { tribe, province, resource, delta }` |
+| Province Info | обучение ± (при наместнике) | `train { tribe, province, caste, count: квота ± 1 }` (команда ядра) |
 
 ## 4. Как этапам 7–10 добавить на панель строку / число / кнопку и команду
 1. **Число, которого нет в состоянии** (выработка, «Finish in», рождаемость): на панели уже есть **место** — элемент
    `value` с именем (`PanelValueMap` в `view/panels/values.ts`: `bld.monthlyProduction`, `bld.inStores`, `bld.buildPercent`,
-   `bld.finishIn`, `bld.need`, `bld.daysLeft`, `province.jewels`, `info.birthsPerYear`, `info.health.*`). Параметры selap
+   `bld.finishIn`, `bld.need`, `bld.daysLeft`, `province.jewels`, `info.birthsPerYear`, `info.health.*`, `info.monthly.0…6`,
+   `info.food.people|lama|jaguar`; поля этих чисел на экране Province Info — `infoValueRects(c)`). Параметры selap
    панели берут из `PanelCtx.params` (мест в постройке `<ТИП>_ROOM_FOR_PEOPLE`, цены дворца). Этап даёт **источник** — функцию от `PanelCtx`
    (читает `c.state`, `c.province`); правила остаются в модуле этапа, вид их не импортирует:
    ```ts

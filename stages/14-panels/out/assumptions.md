@@ -1,4 +1,4 @@
-# Этап 14 — допущения (куски А, А2: каркас и панели провинции)
+# Этап 14 — допущения (куски А, А2, А3: каркас и панели провинции)
 
 Пометки: ✅ сверено с эталоном / 📖 только по коду / ❓ предположение. Здесь — всё с ❓ и всё, что не сверено с эталоном.
 Кадры и остатки — [scenarios.md](scenarios.md); перечень панелей — [panels.md](panels.md). Панели Realm — `parts/*-realm.md`.
@@ -13,11 +13,14 @@
 - **Выделенная постройка (дворец)**: шапка, счётчики cVOLittleManCounter (видимость FUN_080c2ea0, числа: раб — рабы
   внутри, места — `PALACE_ROOM_FOR_PEOPLE` из selap), подпанель cVOBldPalace (Next …, Days left, cVOBldMIB, портрет
   обучаемой касты, радио spy/trader, Governor/Upgrade, dem.raw) — 3 состояния, 100 % вне маски числа дней.
-- **Группа**: подписи и полосы HP/ST/XP, cVOMotePanel (повысить — недоступна), командная панель — 100 % вне масок у двух
-  состояний; s6-year — 6 пикс.
+- **Группа**: рамка kker2, блок значков каст cVOManBar (портреты cVOManPic, числа, «−», ползунок), кнопка GROUP (panels-new:
+  один лидер — Spearman_Hero), подписи и полосы HP/ST/XP, cVOMotePanel, командная панель — 100 % у двух состояний.
+  Выделение для сверки — по кастам и числам с кадра (рамка в живом эталоне выделяет не тот набор, что у порта).
 - **Province Info**: фон, заголовок, кнопки, полоса сообщений, список построек и **список людей** (места FUN_0807f4a0, кадры
   people.spn по vtable+0xac), числа cVONumberWindow, **полосы прокрутки** (cVOSlider + cVODragBox по cGD::Box/FrameAlpha,
-  высота бегунка FUN_082cf1b0) — 6 кадров, остаток 3218 (ниже).
+  высота бегунка FUN_082cf1b0) и **окна** (здоровье, рождаемость — подпись, таблица работ Slaves/Workers/Capacity/Stored/
+  Trash, обучение, еда — подпись и строки едоков, склады «Storage capacity» used / total) — 6 кадров, 100 % вне полей чисел
+  правил этапа 7.
 
 ## Только по коду 📖
 - Переходы боковой панели, горячие клавиши b / пробел / i, OK Province Info — Enter/Escape/i (кусок А).
@@ -28,7 +31,12 @@
 - Счётчики шапки у прочих построек: мастер — `assignedMen[MASTER_BY_RESOURCE[ресурс]]` (стройка и не производящие —
   `assignedMen[8]`), перевозчики — назначенные рабы (+0xf0 = assignedMen[25]) минус рабы внутри (в декомпиляте счёт
   потерян — вычитаемое ❓), места — `<ТИП>_ROOM_FOR_PEOPLE` (у типа без ключа — счётчик не рисуется ❓).
-- Команды кнопок (заготовки, поля уточнят этапы 7–8): `menOrder` (stop 0x14, holdpos 0x16, promote 0x23, demote 0x24 —
+- Province Info только по коду (в трёх состояниях нет наместника): кнопка наместника cVOGovernorEnabler (видна при
+  Province_HasGovernor, нажата при governorOn), Slaves/Workers из полей работы cJob (+0x14/+0x18) при наместнике,
+  обучение из eduQuota и доступность кнопок ± (наместник, governorOn, школа касты; при Bossbld.upgraded), красный шрифт
+  складов при «полно», полоса еды по значению (цвета Paint), лама/ягуар в окне еды; окно работ cVOJobWindow — не сделано ❓.
+- UNGROUP (FUN_081c4bb0) и отказ GROUP по CanLead (LEADS) — только по коду; ползунок группы при каст > 3 — ширина бегунка ❓.
+- Команды кнопок (заготовки, поля уточнят этапы 7–8): `setGovernor`, `trashResource`, `train` (± обучения), `menGroup`, `menOrder` (stop 0x14, holdpos 0x16, promote 0x23, demote 0x24 —
   коды трубы команд cProvince), `setEducation`, `buyGovernor`, `upgradePalace`, `assignMen`, `build`, `demolish`,
   `openProvinceInfo`/`closeProvinceInfo`.
 
@@ -37,21 +45,29 @@
   Понизить в оригинале сначала спрашивает подтверждение (cConfirmVO BLDTEXT_DemoteConfirm) — порт шлёт команду сразу.
 - **Расчётные числа** — места без источника (values.ts): `bld.monthlyProduction`, `bld.inStores`, `bld.buildPercent`,
   `bld.finishIn`, `bld.need`, `bld.daysLeft` (School_DaysLeft; у эталона «----» — маска кадра), `province.jewels` (казна —
-  доступность Governor/Upgrade; без источника кнопки доступны), `info.birthsPerYear`, `info.health.*` — рисуются пустыми.
+  доступность Governor/Upgrade; без источника кнопки доступны), `info.birthsPerYear` (Province.birthsPerYear
+  пересчитывается Province_UpdateBirthRate при открытии), `info.monthly.0…6` (Province_RatePerPeriod), `info.food.people /
+  lama / jaguar` (FoodWindow_RecalcBalance) — рисуются пустыми (маски ровно на поле числа). `info.health.*` — если источник
+  есть, заменяет процент полосы здоровья; по умолчанию процент из состояния (Σ HP / Σ max) ✅. **Числа Province Info при
+  открытии** в оригинале считаются после догона провинции (Emulate, EatHealBirth, UpdateBirthRate, Governor_Run) — порт
+  показывает состояние как есть; догон — команда `openProvinceInfo` (этап 7).
 - **Мигание полос** человека ниже CRITICAL_*_PERCENT (счётчик анимации DAT_085a3400) — порт рисует исходный цвет.
-- **Максимум HP группы** у s6-year: порт на 2 пикс. длиннее (6 пикс.) — Σ Man.max из сохранения; в живом оригинале +0x70,
-  видимо, пересчитан после загрузки (правило этапа 8, balance/combat.md §2).
-- **Province Info, нижние 6 строк областей списков** (y 233…238): у эталона там фон, у порта — плитка hatter.raw (условие
-  цикла cVOScrollArea::vslot1 / отсечение не разобраны) + 2 угловых пикс. FrameAlpha — остаток 3218 на всех 6 кадрах.
+- **Группа s6-year**: остаток 3876 — кнопка GROUP: по SelectedMen_CanFormSquad (один лидер Comm1, лучников и мечников он
+  ведёт) порт её рисует, у эталона её нет; какой набор людей выделил эталон, кадр не говорит (только касты и числа) ❓;
+  6 пикс. — конец полосы HP (Σ Man.max выделенных зависит от того, какие именно люди выделены).
+- **Синий средней строки полосы здоровья** (d0 0f ??) — по кадру (8…15 дают тот же пиксель).
+- **Полоса еды** у эталона на 1 пикс. левее x + 2 (cGD::Frame не разобран) — поле маски расширено на 1 пикс. влево.
+- **Предупреждение работы** (красные Slaves/Workers, cJob +0x1c) — не в сохранении, порт рисует чёрным.
+- **Выделение кастой из блока значков** (портрет — оставить касту, «−» — убрать) меняет выделение оболочки сразу; в
+  оригинале — сообщение 0x10 трубы провинции (исполняется в такте).
 - **Видимость кнопок базы** у подпанелей, кроме дворца, — tkhg и dem всегда; у дворца tkhg — «внутри кто-то есть» (условие
   счёта в vslot6 потеряно), dem — без проверки провинции vtable+0xb4.
 - **Люди в постройке (cVOBldMIB)**: касты блока — только стройка и дворец (поле +0xba workerCastes не в сейве); формат
   «внутри(назначено)» при FUN_081b7870 (нужны рабы-перевозчики) — только для стройки.
 - **Не сделано** (маски кадров, остаток записан): подпанели cVOBldConstr, …Processor, …Store, …School (школы/казармы — та же
-  механика, что дворец, но свои дети), …Hosp, …Pyramid, …HWeap, …Weap, …Animal, cVOBldSuper; блок значков каст группы
-  cVOManBar и кнопка GROUP/UNGROUP; у одного — кнопка GROUP/UNGROUP (членство в отряде), панель строя FUN_080de8d0, панель
-  заклинаний жреца FUN_080d0060, панели ламы/погонщика, предметы cVOMagicItemPanel; в Province Info — здоровье
-  (FUN_08086cc0), cVOJobWindow, cVOStatisticPanel, cVOEducation, cVOFoodWindow3, cVOStorePanel, cVOBirthPanel, наместник.
+  механика, что дворец, но свои дети), …Hosp, …Pyramid, …HWeap, …Weap, …Animal, cVOBldSuper; у одного — кнопка GROUP/UNGROUP,
+  панель строя FUN_080de8d0, панель заклинаний жреца FUN_080d0060, панели ламы/погонщика, предметы cVOMagicItemPanel; в
+  Province Info — окно работ наместника cVOJobWindow (кадров с наместником нет); стрелки epsj/epsb блока значков.
 - **Выезд боковой панели** не рисуется; **Province Info открыт** — клавиши провинции молчат; **постановка постройки** —
   только в ближнем виде; щелчок по постройке — по непрозрачному пикселю (кусок А).
 
@@ -73,7 +89,6 @@
 - `port/src/app/panels/realm.ts` — `const NO_PARAMS = { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }; // ❓ лаборатория без параметров`
 - `port/src/app/panels/realm.ts` — `// режим 2: построитель FUN_0807b7e0 — timeLock до проверки владельца; чужая — «No information…» в полосу (❓ не рисуем)`
 - `port/src/app/panels/realm.ts` — `// клик мимо отряда при выделенном: в оригинале — Caravan Command Panel по провинции (FUN_081ab710) ❓ не сделано; снять выделение`
-- `port/src/app/panels/windows.ts` — `* MissionList_AnyKeepsBattle) — у модуля миссий; списка миссий провинции (+0x40aa4) в сохранении ядра нет ❓ — не считаются.`
 - `port/src/app/panels/windows.ts` — `/** Emulate выключена (cVOProvExit, Disable) 📖: Prophecy (scenarioId 0) и есть люди племени 6 (❓ смысл; миссии — ❓ см. выше). */`
 - `port/src/view/panels/province/building.ts` — `//   значок касты работников WORKER_ICONS (cBuilding::vslot52) в (0x1e, 0x43) — у базового класса каст нет (0x2a) ❓;`
 - `port/src/view/panels/province/building.ts` — `//   рисуются tkhg и dem ❓ (vslot6 прочих подпанелей не разобраны).`
@@ -83,6 +98,11 @@
 - `port/src/view/panels/province/building.ts` — `// подпанель класса (cVOBldPanel FUN_080f9120): стройка / производство / дворец; прочие классы ❓ (база + производство)`
 - `port/src/view/panels/province/building.ts` — `// база (cVOBldPalace::vslot6): tkhg — если внутри есть люди; dem — не шахта и не +0xc8 (провинция +0xb4 ❓ — нет)`
 - `port/src/view/panels/province/building.ts` — `for (const d of BASE_BUTTONS) out.push(baseButton(d, b)); // ❓ видимость по классу не разобрана (кроме дворца)`
+- `port/src/view/panels/province/hostiles.ts` — `* MissionList_AnyKeepsBattle) — у модуля миссий; списка миссий провинции (+0x40aa4) в сохранении ядра нет ❓ — не считаются.`
+- `port/src/view/panels/province/info-windows.ts` — `// кнопка наместника; окно работ наместника (cVOJobWindow) — только при включённом наместнике ❓ не сделано.`
+- `port/src/view/panels/province/info-windows.ts` — `//     (small_red, cVONumberWindow +0x76) у Slaves/Workers — предупреждение работы cJob +0x1c (не в сохранении ❓ — чёрный).`
+- `port/src/view/panels/province/info-windows.ts` — `// полоса: у эталона (s6-year) начинается на 1 пикс. левее x + 2 из Paint — cGD::Frame не разобран ❓; поле — с x + 1`
+- `port/src/view/panels/province/info-windows.ts` — `if (n[i]) out.push({ name: FOOD_VALUES[i]!, rect: { x: FOOD.x + FOOD.lineX + FOOD_BAR.dx - 1, y: FOOD.y + ry + ((FOOD.h - lh) >> 1) + FOOD_BAR.dy, w: FOOD_BAR.max + 1, h: SUM_RGB.length } }); // число: 1 пикс. левее (кадр ✅, причина ❓)`
 - `port/src/view/panels/province/info.ts` — `//   заголовок cVOHeader (0x62, 8): PutText small_black.mft — имя провинции (FUN_081d4ee0; строка provincename_<номер> ❓);`
 - `port/src/view/panels/province/info.ts` — `//     prizebutton.raw / prizebuttondn.raw (0x1de, 2), provinfo_limit (окно Storage Limit — панели Realm, не здесь ❓);`
 - `port/src/view/panels/province/info.ts` — `// Не сделано (❓, out/assumptions.md): здоровье (FUN_08086cc0), cVOJobWindow, cVOStatisticPanel, cVOEducation,`
@@ -92,12 +112,12 @@
 - `port/src/view/panels/province/man.ts` — `if (d.name === null && m.caste === MITEM && !m.mitem?.item) [name, icon] = MITEM_EMPTY; // с предметом — картинка предмета ❓`
 - `port/src/view/panels/province/man.ts` — `*  без отсечения — 608 пикс.): дети cVObject отсекаются прямоугольниками соседей поверх ❓ (механизм отсечения не разобран). */`
 - `port/src/view/panels/province/man.ts` — `disabled: () => demoteOff, command: order('demote') }); // окно подтверждения BLDTEXT_DemoteConfirm (cConfirmVO) — не рисуется ❓`
-- `port/src/view/panels/province/men.ts` — `//   блок значков каст cVOManBar FUN_080cbc40 (0xf, 2, 0x84×0x77) — ❓ не сделан (ползунок eps.raw, кнопки epsj/epsb,`
+- `port/src/view/panels/province/men.ts` — `//     при каст > 3 (FUN_080cd200: иначе снят); ширина бегунка и стрелки epsj/epsb — ❓ (кадров нет, порт рисует бегунок`
 - `port/src/view/panels/province/men.ts` — `//     (FUN_081c3f70 / FUN_081c42a0), XP — Σ опыта / FUN_081c43b0 ❓ (знаменатель не разобран — берём n·1000, предел`
 - `port/src/view/panels/province/men.ts` — `//     длиннее эталона — +0x70 в живом оригинале, видимо, пересчитан после загрузки ❓);`
-- `port/src/view/panels/province/men.ts` — `//   кнопка GROUP/UNGROUP (gug.raw, (0xd, 0x109)) — видимость по cProvince vtable+100/+0x68 не разобрана ❓ не рисуется.`
 - `port/src/view/panels/province/men.ts` — `const XP_MAX = 1000; // число: предел опыта Man.xp 0..1000 (stages/4-balance/out/structs.md) — знаменатель XP ❓`
 - `port/src/view/panels/province/men.ts` — `/** Параметры полос (selap [OtherValues]); вид получает их через PanelCtx.values (имена 'param.*') ❓ — по умолчанию из selap. */`
+- `port/src/view/panels/province/men.ts` — `// бегунок — картинкой у левого края (прокрутка 0) ✅ кадры; ширина при каст > 3 (cVODragBox) ❓`
 - `port/src/view/panels/province/palace.ts` — `//   база FUN_080e3ab0: dem.raw (0x2f, 0x1f5) — если не шахта (+0x7c), не +0xc8 и не провинция +0xb4 ❓; tkhg.raw (7, 0x1f5)`
 - `port/src/view/panels/province/palace.ts` — `//     — если внутри есть люди (vslot6: счётчик по +0x94) ❓ условие счёта не разобрано — берём «есть кто-то».`
 - `port/src/view/panels/province/palace.ts` — `// Не сделано (❓): cVOAdjustableNumber (0x62, 0x1a0) и cVOGadgetValueLine (0x61, 0x172) создаются, но в дерево не входят.`
