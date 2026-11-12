@@ -1,13 +1,21 @@
-// Перечень «❓ в коде» для stages/5-core/out/assumptions.md: каждая строка port/src/**/*.ts и port/states/**/*.ts с пометкой ❓.
-// Запуск: `npm run gen:assumptions` — переписывает блок между маркерами в assumptions.md.
+// Перечень «❓ в коде» для out/assumptions.md этапов: каждая строка port/src/**/*.ts и port/states/**/*.ts с пометкой ❓
+// попадает в документ этапа-владельца модуля (src/modules.ts, поле stage; файлы вне модулей — этап 5):
+// stages/<этап>/out/assumptions.md, блок между маркерами.
+// Запуск: `npm run gen:assumptions` — переписывает блок в документе каждого этапа, у которого есть ❓ в коде.
 // Тест tests/assumptions.test.ts падает, если блок отстал от кода (новое ❓ без записи в допущениях).
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MODULES } from '../src/modules.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const PORT = resolve(here, '..');
-export const ASSUMPTIONS = resolve(PORT, '../stages/5-core/out/assumptions.md');
+/** Этап по умолчанию (ядро, платформа, лаборатория, корневые файлы src/). */
+export const DEFAULT_STAGE = '5-core';
+/** Документ допущений этапа. */
+export const assumptionsOf = (stage: string) => resolve(PORT, `../stages/${stage}/out/assumptions.md`);
+/** Документ этапа 5 (для совместимости). */
+export const ASSUMPTIONS = assumptionsOf(DEFAULT_STAGE);
 export const BEGIN = '<!-- ❓ в коде: начало (npm run gen:assumptions) -->';
 export const END = '<!-- ❓ в коде: конец -->';
 const DIRS = ['src', 'states'];
@@ -20,20 +28,34 @@ function walk(d: string, out: string[]): void {
   }
 }
 
-/** Строки с ❓: «`файл` — текст строки» (без номера строки, чтобы правки выше не ломали перечень). */
-export function codeMarks(): string[] {
+/** Этап-владелец файла (путь от port/): модуль с самым длинным совпавшим каталогом; вне модулей — этап 5. */
+export function stageOf(rel: string): string {
+  const m = MODULES.filter(x => rel.startsWith(x.dir + '/')).sort((a, b) => b.dir.length - a.dir.length)[0];
+  return m && /^\d/.test(m.stage) ? m.stage : DEFAULT_STAGE;
+}
+
+/** Строки с ❓: «`файл` — текст строки» (без номера строки, чтобы правки выше не ломали перечень); stage — только этого этапа. */
+export function codeMarks(stage?: string): string[] {
   const files: string[] = [];
   for (const d of DIRS) walk(join(PORT, d), files);
   const out: string[] = [];
   for (const f of files) {
     const rel = relative(PORT, f).split(sep).join('/');
+    if (stage && stageOf(rel) !== stage) continue;
     for (const line of readFileSync(f, 'utf8').split('\n'))
       if (line.includes('❓')) out.push(`- \`port/${rel}\` — \`${line.trim().replace(/`/g, "'")}\``);
   }
   return out;
 }
 
-export function block(): string { return [BEGIN, ...codeMarks(), END].join('\n'); }
+/** Этапы, у которых есть ❓ в коде (и всегда этап 5). */
+export function markStages(): string[] {
+  const all = new Set([DEFAULT_STAGE]);
+  for (const d of DIRS) { const fs: string[] = []; walk(join(PORT, d), fs); for (const f of fs) if (readFileSync(f, 'utf8').includes('❓')) all.add(stageOf(relative(PORT, f).split(sep).join('/'))); }
+  return [...all].sort();
+}
+
+export function block(stage = DEFAULT_STAGE): string { return [BEGIN, ...codeMarks(stage), END].join('\n'); }
 
 /** Блок из файла допущений (между маркерами включительно) или null. */
 export function blockIn(text: string): string | null {
@@ -42,9 +64,12 @@ export function blockIn(text: string): string | null {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const text = readFileSync(ASSUMPTIONS, 'utf8');
-  const old = blockIn(text);
-  if (!old) throw new Error(`в ${ASSUMPTIONS} нет маркеров ${BEGIN} … ${END}`);
-  writeFileSync(ASSUMPTIONS, text.replace(old, block()));
-  console.log(`${codeMarks().length} строк с ❓ → ${ASSUMPTIONS}`);
+  for (const stage of markStages()) {
+    const path = assumptionsOf(stage);
+    const text = readFileSync(path, 'utf8');
+    const old = blockIn(text);
+    if (!old) throw new Error(`в ${path} нет маркеров ${BEGIN} … ${END}`);
+    writeFileSync(path, text.replace(old, block(stage)));
+    console.log(`${codeMarks(stage).length} строк с ❓ → ${path}`);
+  }
 }
