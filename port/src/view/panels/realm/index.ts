@@ -1,0 +1,5 @@
+// Панели Realm (этап 14, кусок Б): Settings, Storage Limit, Diplomacy, торговля; Info — построитель Province Info (province/info.ts).
+export * from './common.ts';
+export * from './settings.ts';
+export * from './storage.ts';
+export * from './diplomacy.ts';
