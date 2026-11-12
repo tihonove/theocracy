@@ -40,6 +40,7 @@ const WALK_WHY = 'идущие люди и их обзор (Man.doing = 1)';
 /** Остаток каждого кадра (пикс.) — прогон 2026-11-12, кадры work/6-shell/frames (manifest-frames.sha256). */
 export const RESIDUAL: Readonly<Record<string, number>> = { // число: записанные остатки кадров (scenarios.md)
   'province-new/near-a': 200, 'province-new/near-b': 236, 'province-new/far': 974, 'province-new/near-c': 364,
+  'province-s0-start/near-a': 200, 'province-s0-start/near-b': 236, 'province-s0-start/far': 0,
   'province-select/near': 236, 'province-select/select': 236, 'province-select/select-far': 974,
   'province-s1-orders/enter': 1815, 'province-s1-orders/near-a': 64, 'province-s1-orders/far': 1807,
   'province-s2-days/enter': 1815, 'province-s2-days/near-a': 62, 'province-s2-days/far': 1807,
@@ -92,3 +93,14 @@ for (const st of ['s1-orders', 's2-days', 's3-built', 's4-console', 's6-year']) 
   );
 }
 
+/** s0-start (начало Prophecy: провинция → Realm → сохранение, этап 5): оригинал открывает провинцию ближним видом (как
+ *  новая партия), затем кнопка «дальний» — дальний кадр совпал целиком (все люди стоят). */
+{
+  const s = () => loadSave('5-core/saves/s0-start/X.tsg');
+  const near = async () => (await enter(s())).sc;
+  cases.push(
+    { set: 'province-s0-start', frame: 'near-a', screen: near, residual: r('province-s0-start', 'near-a'), why: UFO_WHY },
+    { set: 'province-s0-start', frame: 'near-b', screen: near, residual: r('province-s0-start', 'near-b'), why: UFO_WHY },
+    { set: 'province-s0-start', frame: 'far', screen: async () => { const { res, sc } = await enter(s()); return switchView(res, sc, VIEW_FAR); }, residual: r('province-s0-start', 'far'), why: 'нет остатка' },
+  );
+}
