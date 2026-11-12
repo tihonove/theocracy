@@ -3,8 +3,8 @@
 Пометки: ✅ видно в эталоне (`stages/0-oracle/out/prophecy.md`), 📖 только по коду, ❓ предположение.
 Код — `work/1-code-map/decomp/theocracy.real/`. Тексты — `data/locale/english.sdb` (ключи). Числа миссий — из
 `data/selap.txt`, раздел `[Mission]` (читает `FUN_080b3e70` из `cApplication::Start`, `cApplication.c`).
-Важно для чтения: вызов `(*(p+N)+K)` попадает в строку `+(K-8)` таблицы слотов в шапке файла класса (проверено на
-`cVODiplomacy::Notify` и `cMissionHandler::vslot2`), а не в `K/4`, как сказано в `code-map.md` 📖.
+Виртуальные вызовы читаются по правилу `code-map.md`: `(*(p+N)+K)` — слот `[(K-8)/4]` (проверено на
+`cVODiplomacy::Notify` и `cMissionHandler::vslot2`) 📖.
 
 ## 1. Дипломатия
 

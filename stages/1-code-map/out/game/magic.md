@@ -94,7 +94,7 @@
 - `cVOJewel`, `cVOJewelAmount` — счётчики на экране; `cDipJewelBox` — драгоценности в дипломатии (`cVODiplomacy.c`) 📖.
 
 ## Правка карты подсистем (game.magic)
-Не магия 📖: `cDipJewelBox` (дипломатия), `cVOJewel`, `cVOJewelAmount` (интерфейс ресурсов), `cRocket` (оружие `cMan_Dragonkiller`),
+По этому разбору перенесены из game.magic в `src/subsystems.py` (`GAME_EXPLICIT`) — не магия 📖: `cDipJewelBox` (дипломатия), `cVOJewel`, `cVOJewelAmount` (интерфейс ресурсов), `cRocket` (оружие `cMan_Dragonkiller`),
 `cDragonBall`, `cDragonSplash` (атака юнита `cDragon`), `cAnimUFO` (используется `cBullet`), `cAsylum` (узел списка людей, `FUN_0805d1e0`; ❓ укрытие),
 `cMagicPosition` (сценарий 6 Chronicles, `cMission_S6_1`, ключи `SCN_6M1_MAGIC*`), `cManaSlider` (сетевая игра).
 `cLightningUFO` — общий эффект молнии (`cMI_Spears_of_Lightning`, `cMan`). `cUFO` — база всех «летающих» объектов, шире магии. `cPaletteSpell` — палитра эффекта, пользователь не найден ❓.
