@@ -320,6 +320,26 @@ def school_caste_texts(loc):
     return out
 
 
+def lead_castes():
+    """FUN_08099190 (CanLead): кого может вести каста — PTR_DAT_084c9ee0[каста] → дескриптор, +0x14 → строка каст до '*';
+    указатель +0x14 пишет статическая инициализация cMan_<Класс> («_DAT_<дескр.+0x14> = &DAT_строка»)."""
+    import struct
+    rx = {}
+    for q in READABLE.glob('cMan*.c'):
+        for m in re.finditer(r'_DAT_([0-9a-f]{8}) = &DAT_([0-9a-f]{8});', q.read_text(errors='replace')):
+            rx[int(m.group(1), 16)] = int(m.group(2), 16)
+    out = []
+    for c in range(42):
+        d, = struct.unpack('<I', data_bytes(0x084c9ee0 + 4 * c, 4))
+        a = rx.get(d + 0x14) if d else None
+        if a is None:
+            out.append(None)
+            continue
+        b = data_bytes(a, 64)
+        out.append(list(b[:b.index(b'*')]))
+    return out
+
+
 def ts_val(v):
     if isinstance(v, list):
         return '[' + ', '.join(ts_val(x) for x in v) + ']'
@@ -449,6 +469,10 @@ def main():
     lines.append('export const INFO_MAN_SLOT: readonly (number | readonly number[])[] = [' + ', '.join(str(x) if isinstance(x, int) else '[' + ', '.join(map(str, x)) + ']' for x in info_man_slots()) + '];')
     lines.append('/** Кадр data/teamh/highpriests.spn верховного жреца по касте (FUN_0807b7e0: local_134c[0, 0x15…0x18] = 0, 1…4). */')
     lines.append('export const INFO_HIGHPRIEST_FRAME: Readonly<Record<number, number>> = { 0: 0, 0x15: 1, 0x16: 2, 0x17: 3, 0x18: 4 };')
+    lines.append('/** Каста — лидер отряда (IS_LEADER_CASTE, .data 0x84c7740, 42 байта; SelectedMen_CanFormSquad 0x81c4930, FUN_081c4bb0). */')
+    lines.append('export const LEADER_CASTE: readonly number[] = [' + ', '.join(str(x) for x in data_bytes(0x084c7740, 42)) + '];')
+    lines.append('/** Кого может вести каста (FUN_08099190 CanLead: строка каст дескриптора PTR_DAT_084c9ee0[каста] + 0x14 до «*»); null — нет строки. */')
+    lines.append('export const LEADS: readonly (readonly number[] | null)[] = [' + ', '.join('null' if x is None else '[' + ', '.join(map(str, x)) + ']' for x in lead_castes()) + '];')
     lines.append('/** Имя обучаемой касты для «Next …» (FUN_080e3ab0: +0x364 + каста·4 = текст). */')
     lines.append('export const SCHOOL_CASTE_TEXT: readonly (string | null)[] = [' + ', '.join(repr(x) if x else 'null' for x in school_caste_texts(loc)) + '];')
     OUT.parent.mkdir(parents=True, exist_ok=True)
