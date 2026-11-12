@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ASPECTS, ASPECT_STAGE, SIM_ASPECTS, STUBS, defaultParams, describeModules, formatModuleSpec, loadGame,
   parseModuleSpec, resolveModules, stepInPlace, type AiModule, type Command, type ModuleRegistry,
+  BUILDING_TYPES, provinceStock, RESOURCE_NAMES, type EconomyModule, type GameState,
 } from '../src/core/index.ts';
 import { gameFile } from './lib/data.ts';
 
@@ -81,5 +82,56 @@ describe('набор модулей строкой', () => {
     expect(seen).toEqual(cmds(2).map(c => c.type));
     expect(ev.filter(e => e.type === 'unhandled')).toEqual([]);
     expect(SIM_ASPECTS.length).toBe(6);
+  });
+
+  it('игрушечный ИИ-хозяин через шов: смотрит свои провинции и запасы, строит и ставит работы; экономика исполняет — ИИ видит последствия', () => {
+    // Числа здесь — игрушечные (цена постройки, работа): правила игры не моделируются, проверяется только шов.
+    const WOOD = RESOURCE_NAMES.indexOf('wood'), HUT = BUILDING_TYPES.indexOf('Hut'), COST = 200, DAYS = 10;
+    const s = loadGame(gameFile('data/campaign/init.dat'));
+    s.save.game.playerTribe = 0;
+    const provs = s.save.game.realm.provinces.items;
+    const tribe = provs.find(p => p.owner !== 0 && provinceStock(p)[WOOD] >= COST)!.owner;
+    const mine = (st: Readonly<GameState>) => st.save.game.realm.provinces.items
+      .map((p, i) => ({ p, i })).filter(x => x.p.owner === tribe);
+    const wood = (st: Readonly<GameState>) => mine(st).reduce((a, x) => a + provinceStock(x.p)[WOOD], 0);
+    const wood0 = wood(s);
+    const seenWood: number[] = [];
+    const ai: AiModule = {
+      impl: 'toy-manager',
+      think(o) {
+        if (o.tribe !== tribe) return [];
+        seenWood.push(wood(o.state));
+        const home = mine(o.state).find(x => provinceStock(x.p)[WOOD] >= COST);
+        if (!home) return [];
+        return [
+          { type: 'build', tribe: o.tribe, province: home.i, building: HUT, x: 1, y: 1 },
+          { type: 'setJob', tribe: o.tribe, province: home.i, job: 0, value: 1 },
+        ];
+      },
+    };
+    const done: string[] = [];
+    const economy: EconomyModule = {
+      impl: 'toy-economy', provincesPass: () => {},
+      command(st, c) {
+        if (c.type === 'setJob') { done.push(`setJob ${c.province}`); return true; }
+        if (c.type !== 'build') return false;
+        let need = COST; // списать дерево со складов провинции
+        for (const b of st.save.game.realm.provinces.items[c.province].buildings) {
+          const t = Math.min(need, b.stock[WOOD]); b.stock[WOOD] -= t; need -= t;
+        }
+        done.push(`build ${c.province}`);
+        return true;
+      },
+    };
+    const m = { ...resolveModules(), ai, economy };
+    const ev = [...stepInPlace(s, { dtUs: 0, commands: [{ type: 'resume' }] }, m, defaultParams())];
+    for (let d = 0; d < DAYS; d++) ev.push(...stepInPlace(s, { dtUs: 1_000_000 }, m, defaultParams()));
+    const builds = Math.min(DAYS, Math.floor(wood0 / COST)); // примерно: дерево по провинциям не делится — проверяем ≤ и > 0
+    expect(done.filter(x => x.startsWith('build')).length).toBeGreaterThan(0);
+    expect(done.filter(x => x.startsWith('build')).length).toBeLessThanOrEqual(builds);
+    expect(wood(s)).toBe(wood0 - COST * done.filter(x => x.startsWith('build')).length);
+    expect(seenWood.length).toBe(DAYS); // ИИ думал раз в сутки
+    expect(seenWood[1]).toBe(seenWood[0] - COST); // и видел результат своей вчерашней команды
+    expect(ev.filter(e => e.type === 'unhandled')).toEqual([]);
   });
 });

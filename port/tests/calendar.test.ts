@@ -1,6 +1,6 @@
 // Календарь cTomyTime: stages/1-code-map/out/game/time.md §4 (FUN_081a2000, FUN_081a2060, FUN_081a2290).
 import { describe, expect, it } from 'vitest';
-import { dateToDay, dayToDate, formatDay } from '../src/core/index.ts';
+import { dateToDay, dayToDate, EMPTY_WORLD_DATE, formatDay } from '../src/core/index.ts';
 
 describe('календарь (time.md §4)', () => {
   it('старт Prophecy 1419/07/04 = 518058 (✅ init.dat, эталон)', () => {
@@ -12,6 +12,10 @@ describe('календарь (time.md §4)', () => {
     expect(formatDay(d + 1)).toBe('1419/19/01');
     expect(formatDay(dateToDay({ year: 1419, month: 19, day: 5 }) + 1)).toBe('1420/01/01');
     expect(dayToDate(dateToDay({ year: 1419, month: 13, day: 2 }))).toEqual({ year: 1419, month: 13, day: 2 });
+  });
+  it('пустой мир без сохранения: 1323/07/04 (FUN_081fb5b0, time.md §4 📖)', () => {
+    expect(formatDay(dateToDay(EMPTY_WORLD_DATE))).toBe('1323/07/04');
+    expect(dateToDay(EMPTY_WORLD_DATE)).toBe(0x52b * 365 + 6 * 20 + 3);
   });
   it('туда-обратно на диапазоне', () => {
     for (let n = 517000; n < 520000; n += 7) expect(dateToDay(dayToDate(n))).toBe(n);

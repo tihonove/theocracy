@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc",
     "gen:params": "node scripts/gen-params.ts",
+    "gen:assumptions": "node scripts/gen-assumptions.ts",
     "test": "vitest run",
     "test:full": "THEO_FULL=1 vitest run",
     "e2e": "playwright test",

@@ -40,6 +40,15 @@ describe('значения из selap.txt', () => {
     expect(p.NO_SUCH_PARAM).toBeUndefined();
   });
 
+  it('тип каждого параметра: int — целое в пределах long i386, double — конечное число; тип = колонка type params.tsv', () => {
+    for (const r of rows) {
+      const k = r.key as ParamKey, v = p[k];
+      expect(PARAM_INFO[k].type, k).toBe(r.type);
+      expect(Number.isFinite(v), k).toBe(true);
+      if (r.type === 'int') { expect(Number.isInteger(v), k).toBe(true); expect(v | 0, k).toBe(v); }
+    }
+  });
+
   it('ключа нет в selap — значение по умолчанию', () => {
     const missing = rows.filter(r => r.selap === 'нет в selap');
     expect(missing.length).toBeGreaterThan(0);

@@ -19,6 +19,10 @@ export const DAYS_PER_YEAR = SECONDS_PER_YEAR / SECONDS_PER_DAY;
 /** Дата: год, месяц и день — с 1, как на экране. */
 export interface GameDate { year: number; month: number; day: number }
 
+/** Дата пустого мира без сохранения (FUN_081fb5b0: cTomyTime::SetDays с годом 0x52b, месяцем 6 и днём 3 с нуля) 📖
+ *  time.md §4; Prophecy берёт дату из init.dat (1419/07/04 ✅), в Prophecy не используется. */
+export const EMPTY_WORLD_DATE: Readonly<GameDate> = { year: 1323, month: 7, day: 4 }; // число: FUN_081fb5b0, 0x52b/6/3
+
 /** FUN_081a2000: номер дня → дата (u32: отрицательное — как беззнаковое). */
 export function dayToDate(n: number): GameDate {
   const u = n >>> 0;

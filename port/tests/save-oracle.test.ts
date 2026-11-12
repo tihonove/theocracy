@@ -25,6 +25,10 @@ describe.each(pairs.map(s => [s.name, s] as const))('%s', (_n, st) => {
     expect(p.length).toBe(Y.length);
     expect(diffFrom(p, Y)).toBe(0);
     expect(saveTitle(readSave(Y))).toBe(saveTitle(readSave(X)));
+    // заголовок 0x00–0x3f: имя позиции + \0 совпадают побайтно; после \0 у оригинала мусор памяти, у порта — как в X
+    const t = saveTitle(readSave(Y)).length + 1;
+    expect(p.slice(0, t)).toEqual(Y.slice(0, t));
+    expect(Y[t - 1]).toBe(0);
     // порт без шага Д-1 — расходится ровно в полях людей (не тождество; иначе тест ничего не проверяет)
     const raw = diffFrom(writeSave(readSave(X)), Y);
     expect(raw).toBeGreaterThan(0);
