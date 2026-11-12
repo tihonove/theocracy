@@ -46,6 +46,9 @@ export interface EconomyModule extends SimModule {
   /** Кадр открытой провинции: здания (FUN_0813c1b0 — стадия шахты, носильщики) и походы работников; первым в cProvince::Do
    *  (здания — до людей FUN_08147c40). Нет — ничего. */
   provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
+  /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
+   *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
+  loaded?(s: GameState, params: Params): void;
 }
 
 /** Realm (этап 10): отряды на дорогах, города, дороги, отношения племён. */

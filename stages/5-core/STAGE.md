@@ -168,6 +168,12 @@
   (сошлось со всеми пересчитанными людьми в сохранениях эталона); `Man.unkB1` — shape (картинка груза +0xb1), `unk87` —
   regen, `unk1a0` — маска племени 1<<t + флаги (0x10000 — hp > 0 после пересчёта). Переименовать — на усмотрение этапа 5.
   Ещё: модуль экономики расширяет `Man`/`Building` живым полем `work?` (declare module, в .tsg не пишется).
+- 2026-11-12, от этапа 7 (кусок Г). **Правка ядра** (отдельный коммит ветки `stage/7-economy`): необязательный
+  `EconomyModule.loaded?(s, params)` (`seams.ts`), его зовёт `createRunner` (`runner.ts`) — поля, которые конструкторы-из-потока
+  оригинала берут из `selap.txt`, а не из файла: вместимость складов +0xae (Store1_InitCommon 0x82dc480, ✅ B2). Экономика
+  выравнивает `capacity` всех построек; у заглушки хука нет — как раньше. Province Info «Storage capacity» верна сразу после
+  загрузки. Лаборатория (общие файлы `src/lab/`): адрес `cmd=[такт@]тип:поле=число,…` (можно несколько), `Session.send`/`cmds`,
+  шов `World` в прогоне (`src/lab/world.ts`), `BuildEnv` у собранных состояний (`states/built/index.ts`, `src/lab/build-env.ts`).
 - 2026-11-12, от этапа 7 (кусок В1): шов экономики расширен (отдельный коммит): необязательные `EconomyModule.provinceEnter?`
   (в `enterProvince` первым — до маны ИИ и расстановки людей, как cProvince::vslot1 0x81c81d0: Governor_Run, Emulate,
   EatHealBirth до realMode = 1) и `provinceFrame?` (первым в кадре провинции — здания FUN_0813c1b0 идут до людей

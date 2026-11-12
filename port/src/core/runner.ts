@@ -26,6 +26,7 @@ export interface Runner {
 }
 
 export function createRunner(state: GameState, modules: ModuleSet, params: Params, onEvents?: (e: GameEvent[]) => void, world?: World): Runner {
+  modules.economy.loaded?.(state, params); // поля «из selap при загрузке» (seams.ts EconomyModule.loaded)
   const delta = clockDeltas(modules.clock);
   let queue: Command[] = [];
   const run = (dtUs: number): GameEvent[] => {
