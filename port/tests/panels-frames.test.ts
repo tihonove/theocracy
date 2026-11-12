@@ -50,24 +50,24 @@ export const RESIDUAL: Readonly<Record<string, number>> = { // число: за�
   'panels-new/build-pyr': 0,
   'panels-new/man': 0,
   'panels-new/side-after': 0,
-  'panels-new/info': 3218, // нижние 6 строк обеих областей списков (y 233…238): у эталона фон alap, у порта — плитка hatter ❓; + 2 угловых пикс. кольца FrameAlpha дорожки
-  'panels-new/info-button': 3218, // нижние 6 строк обеих областей списков (y 233…238): у эталона фон alap, у порта — плитка hatter ❓; + 2 угловых пикс. кольца FrameAlpha дорожки
+  'panels-new/info': 0, // фон областей — шаг плитки hatter высота − 1 (cVOScrollArea::vslot1 0x808c3a0), углы колец — укорочение линии у края отсечения (cGD::FrameAlpha)
+  'panels-new/info-button': 0, // фон областей — шаг плитки hatter высота − 1 (cVOScrollArea::vslot1 0x808c3a0), углы колец — укорочение линии у края отсечения (cGD::FrameAlpha)
   'panels-s3-built/side': 0,
   'panels-s3-built/bld': 0,
   'panels-s3-built/men': 0,
   'panels-s3-built/build-pyr': 0,
   'panels-s3-built/man': 0,
   'panels-s3-built/side-after': 0,
-  'panels-s3-built/info': 3218, // нижние 6 строк обеих областей списков (y 233…238): у эталона фон alap, у порта — плитка hatter ❓; + 2 угловых пикс. кольца FrameAlpha дорожки
-  'panels-s3-built/info-button': 3218, // нижние 6 строк обеих областей списков (y 233…238): у эталона фон alap, у порта — плитка hatter ❓; + 2 угловых пикс. кольца FrameAlpha дорожки
+  'panels-s3-built/info': 0, // фон областей — шаг плитки hatter высота − 1 (cVOScrollArea::vslot1 0x808c3a0), углы колец — укорочение линии у края отсечения (cGD::FrameAlpha)
+  'panels-s3-built/info-button': 0, // фон областей — шаг плитки hatter высота − 1 (cVOScrollArea::vslot1 0x808c3a0), углы колец — укорочение линии у края отсечения (cGD::FrameAlpha)
   'panels-s6-year/side': 0,
   'panels-s6-year/bld': 0,
   'panels-s6-year/men': 6, // конец полосы HP у порта на 2 пикс. длиннее: знаменатель FUN_081c4190 = Σ +0x70 (Man.max), но в живом оригинале +0x70 после загрузки, видимо, пересчитан (balance/combat.md §2 — правило этапа 8) ❓
   'panels-s6-year/build-pyr': 0,
   'panels-s6-year/man': 0,
   'panels-s6-year/side-after': 0,
-  'panels-s6-year/info': 3218, // нижние 6 строк обеих областей списков (y 233…238): у эталона фон alap, у порта — плитка hatter ❓; + 2 угловых пикс. кольца FrameAlpha дорожки
-  'panels-s6-year/info-button': 3218, // нижние 6 строк обеих областей списков (y 233…238): у эталона фон alap, у порта — плитка hatter ❓; + 2 угловых пикс. кольца FrameAlpha дорожки
+  'panels-s6-year/info': 0, // фон областей — шаг плитки hatter высота − 1 (cVOScrollArea::vslot1 0x808c3a0), углы колец — укорочение линии у края отсечения (cGD::FrameAlpha)
+  'panels-s6-year/info-button': 0, // фон областей — шаг плитки hatter высота − 1 (cVOScrollArea::vslot1 0x808c3a0), углы колец — укорочение линии у края отсечения (cGD::FrameAlpha)
 };
 
 describe('панели провинции против кадров эталона', () => {
@@ -96,7 +96,7 @@ describe('панели провинции против кадров эталон
         const key = `${set.id}/${frame}`;
         console.log(`${key}: ${d.matched}/${d.total}, маски ${d.masked}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
         RESULTS[key] = d.residual; BOXES[key] = d.box;
-        expect(d.residual, 'нижние строки областей списков (отсечение cVOScrollArea не разобрано) — ❓').toBe(RESIDUAL[key]);
+        expect(d.residual, 'Province Info вне масок окон').toBe(RESIDUAL[key]);
       });
     }
   }

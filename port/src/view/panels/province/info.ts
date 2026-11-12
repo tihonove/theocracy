@@ -89,8 +89,8 @@ export const INFO_PANEL: Panel = {
     const lists = [{ l: BLD_LIST, n: infoBuildings(c).length }, { l: MEN_LIST, n: infoMen(c).length }];
     for (const { l, n } of lists) {
       const h = areaHeight(n);
-      for (let k = 0; k * bg.height < 2 * bg.height + h; k++) // число: условие цикла vslot1
-        out.push({ kind: 'image', x: l.x, y: l.y + k * bg.height - 5, img: INFO_ITEM_BG, mode: 'key', clip: { x: l.x, y: l.y, w: bg.width, h: LIST_H } }); // число: − 5 (vslot1: local_30 − 5)
+      for (let t = 0; t < 2 * bg.height + h; t += bg.height - 1) // число: vslot1 — шаг высота − 1 (local_30 = local_30 − 1 + высота), пока t < 2·высота + высота области
+        out.push({ kind: 'image', x: l.x, y: l.y + t - 5, img: INFO_ITEM_BG, mode: 'key', clip: { x: l.x, y: l.y, w: bg.width, h: LIST_H } }); // число: − 5 (vslot1: local_30 − 5)
     }
     const colX = (i: number) => Math.trunc(((i % COLS) * bg.width) / COLS); // число: FUN_0808c020 — (столбец · ширина) / 3
     const counts = [infoBuildings(c).length, infoMen(c).length];
@@ -134,19 +134,20 @@ function tile(f: Frame, c: PanelCtx, img: string, r: Rect): void {
   const i = c.res.image(img);
   for (let y = r.y; y < r.y + r.h; y += i.height) for (let x = r.x; x < r.x + r.w; x += i.width) blit(f, i, x, y, i.pal, 'copy', r);
 }
-const SCREEN: Rect = { x: 0, y: 0, w: 800, h: 600 }; // число: экран (отсечение FrameAlpha)
 /** Полоса прокрутки списка (cVOSlider::vslot1 0x82cef60 + cVODragBox::Paint): дорожка и бегунок вверху. */
 function paintScroll(f: Frame, c: PanelCtx, x: number, y: number, items: number): void {
   const w = c.res.image(INFO_SCROLL).width + SLIDER.extraW;
   const r: Rect = { x: x + SLIDER.dx, y: y + SLIDER.dy, w, h: SLIDER.h };
-  tile(f, c, INFO_TRACK, r); frameAlpha(f, r, 1, BEVEL, false, SCREEN);
-  frameAlpha(f, { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, 1, BEVEL, true, SCREEN); // число: внутреннее кольцо (x + 1, w − 2)
+  // отсечение — прямоугольник объекта (vslot1 получает его в param_4): у cGD::FrameAlpha линия, дошедшая до края
+  // отсечения, на 1 пикс. короче (длина = край − (начало + 1)) — углы кольца ✅ кадры info
+  tile(f, c, INFO_TRACK, r); frameAlpha(f, r, 1, BEVEL, false, r);
+  frameAlpha(f, { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, 1, BEVEL, true, r); // число: внутреннее кольцо (x + 1, w − 2)
   // высота бегунка (FUN_082cf1b0, вертикальный): границы·видимое / (диапазон + 1), не меньше ширины и не больше границ;
   // диапазон — высота области − 1, высота области = ряды·0x26 + 10 (FUN_0808c020)
   const kw = w - 2 * KNOB, bounds = SLIDER.h - 2 * KNOB, area = areaHeight(items); // число: 2 — кольца с обеих сторон
   const kh = Math.min(bounds, Math.max(kw, Math.trunc((bounds * LIST_H) / area)));
   const k: Rect = { x: r.x + KNOB, y: r.y + KNOB, w: kw, h: kh };
-  tile(f, c, INFO_SCROLL, k); frameAlpha(f, k, KNOB, BEVEL, false, SCREEN);
+  tile(f, c, INFO_SCROLL, k); frameAlpha(f, k, KNOB, BEVEL, false, k);
 }
 
 /** Люди списка: место FUN_0807f4a0 → [кадр, число] (живые люди владельца провинции). */
