@@ -147,6 +147,11 @@ def main():
             gpath = os.path.join(oracle, gpath)
         if os.path.exists(gpath):
             pcs = load_gmon(gpath, m.group(2))
+            if pcs is None:
+                gsrc = 'адреса функций из scenario.txt (sha256 gmon.out не совпал)'
+        else:
+            gsrc = ('адреса функций из scenario.txt «по прологу»: сам gmon.out, указанный в нём, отсутствует — '
+                    + os.path.basename(gpath))
     if pcs:
         gsrc = 'gmon.out этапа 0 (sha256 совпал с out/gmon/scenario.txt), выборки PC -> функции Ghidra'
         for pc, c in pcs.items():
