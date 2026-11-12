@@ -9,9 +9,9 @@ import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
-import { loadNormalize, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
+import { loadNormalize, provinceSummary, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
-import { REGISTRY } from '../registry.ts';
+import { PLAY_MODULES, REGISTRY } from '../registry.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -21,8 +21,8 @@ async function main(): Promise<void> {
   const files = await bootGameFiles(document.getElementById('boot')!);
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
   const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
-  // набор модулей — из адреса страницы (?modules=economy=original), как в лаборатории; без него — заглушки ядра
-  const modules = new URLSearchParams(location.search).get('modules') ?? '';
+  // набор модулей — из адреса страницы (?modules=economy=stub), как в лаборатории; без него — PLAY_MODULES (экономика оригинала)
+  const modules = new URLSearchParams(location.search).get('modules') ?? PLAY_MODULES;
   const app = await AppSession.open(files, modules, REGISTRY, saves);
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
@@ -39,6 +39,10 @@ async function main(): Promise<void> {
     slot: async (i: number) => { const b = await app.saves.get(slotPath(i)); return b ? toB64(b) : null; },
     settled: () => app.settled(),
     log: () => app.log.map(x => x.type),
+    // этап 7: модули партии и числа провинции (дата, склад, люди) — для e2e «дни идут, еда убывает»
+    modules: () => app.game ? Object.fromEntries(Object.entries(app.game.runner.modules).map(([k, v]) => [k, (v as { impl?: string }).impl ?? ''])) : null,
+    province: (i: number) => app.game ? provinceSummary(app.game.state.save.game.realm.provinces.items[i], i) : null,
+    day: () => app.game?.state.save.game.realm.day ?? null,
   };
 
   const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);

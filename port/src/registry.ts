@@ -8,3 +8,7 @@ import { originalEconomy } from './economy/index.ts';
 export const REGISTRY: ModuleRegistry = {
   economy: { original: originalEconomy }, // этап 7
 };
+
+/** Набор модулей страницы игры (/play.html) по умолчанию: настоящие — что готово (экономика, этап 7), остальное — заглушки.
+ *  Адрес `?modules=…` заменяет его целиком (`?modules=economy=stub` — без экономики). */
+export const PLAY_MODULES = 'economy=original';
