@@ -87,6 +87,17 @@ function carriesSomething(p: Province, b: Building): boolean {
   return hasStore && specOf(b.type).prod !== undefined;
 }
 
+/** cProvince::LeaveBuilding (vslot36 0x81d2ca0) в закрытой провинции (realMode = 0): +0xfc = 2 «вышел из здания»,
+ *  +0x100 = здание, места нет; убрать из людей здания (FUN_081b4220), +0xe9 = 0 📖. */
+export function leaveBuildingClosed(p: Province, m: Man): void {
+  const b = buildingByIndex(p, m.building);
+  if (!b) return;
+  m.voidPosReason = VOID_REASON.fromBuilding; m.unk100 = b.index; m.x = NO_POS; m.y = NO_POS;
+  const i = b.workers.indexOf(m.index);
+  if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
+  m.building = 0;
+}
+
 /** Назначить человека зданию (cProvince::vslot60 0x81d4140): своё племя, работник, ещё не здесь → снять с прежней работы,
  *  AssignMan; удалось — workBuilding = здание 📖. */
 export function assign(p: Province, m: Man, b: Building, params: Params): boolean {
