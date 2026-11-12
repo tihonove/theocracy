@@ -5,6 +5,11 @@
 // этапа 5 (work/5-core/saves/<s>/: X загружен, 3 с времени Realm, сохранён W).
 // Ожидаемое = эталон. Не исправленное расхождение — `it.fails` с идентификатором и причиной (scenarios.md).
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { repoRoot } from '../src/platform/node/gamedir.ts';
+import { parseManifest } from '../src/platform/files.ts';
 import { BUILDING_TYPES, formatDay, loadGame, readSave, type Command, type GameState, type Params, type SaveData } from '../src/core/index.ts';
 const typeIndex = (n: string): number => BUILDING_TYPES.indexOf(n);
 import { workFile } from './lib/data.ts';
@@ -12,6 +17,15 @@ import {
   applyCommands, compareEconomy, newbornsSeen, provinceMen, runDays, runDaysWithBirths, scenFile, scenMeta, scenSave, selapParams, showDiff,
   storedWithCargo,
 } from './lib/economy-oracle.ts';
+
+describe('манифест записей (stages/7-economy/out/manifest-scenarios.sha256)', () => {
+  it('каждый файл на месте в work/ и с тем sha256 (иначе пересоздать: python3 -I stages/7-economy/src/economy_oracle.py all)', () => {
+    const m = parseManifest(readFileSync(join(repoRoot, 'stages/7-economy/out/manifest-scenarios.sha256'), 'utf8'));
+    expect(m.length).toBeGreaterThan(30); // число: записей сценариев (сохранения, кадры, meta.json)
+    const bad = m.filter(e => createHash('sha256').update(workFile(e.path)).digest('hex') !== e.sha256).map(e => e.path);
+    expect(bad).toEqual([]);
+  });
+});
 
 const STAGE5 = ['s0-start', 's1-orders', 's2-days', 's3-built', 's4-console', 's5-days', 's6-year', 's7-days'];
 const HOME = 25; // число: Halls of Freedom — провинция игрока
@@ -79,9 +93,10 @@ function timedRun(id: string, opts: { params?: Params; ignore?: RegExp[]; prepar
   opts.prepare?.(s);
   const afters = meta.saves.map(sv => scenSave(id, sv.file));
   const seen = newbornsSeen(readSave(scenFile(id, 'before.tsg')), afters);
+  const at = new Map(afters.map(a => [a.game.realm.day, a]));
   return afters.map((after, k) => {
     const log: string[] = [];
-    const b = runDaysWithBirths(s, after.game.realm.day, seen, opts.params ?? selapParams(), log);
+    const b = runDaysWithBirths(s, after.game.realm.day, seen, opts.params ?? selapParams(), log, at);
     const diff = compareEconomy(s.save, after, opts.ignore ?? []);
     for (const l of log) diff[`!${l}`] = ['', ''];
     return { file: meta.saves[k].file, day: formatDay(after.game.realm.day), diff, births: b.length };
@@ -112,8 +127,8 @@ describe('Э: время Realm в закрытой провинции (Province:
       storedWithCargo(b0.game.realm.provinces.items[HOME])[2], '→', storedWithCargo(t3.game.realm.provinces.items[HOME])[2]);
   });
   it('Э3 e7-build: две стройки по 8 рабов, ферма 4+2, казарма 1 раб; 40/100/160/250 суток — Need, готовность, вместимость, ' +
-    'мечник (все поля, кроме причины места: Р-Э3)', () => {
-    const r = timedRun('e7-build', { ignore: [/\.m1273\.reason$/] });
+    'мечник (номер старого, характеристики, сытость, направление, причина места)', () => {
+    const r = timedRun('e7-build');
     console.log(report('Э3', r));
     expect(clean(r)).toEqual([]);
     const b0 = readSave(scenFile('e7-build', 'before.tsg')), t2 = scenSave('e7-build', 't2.tsg'), t4 = scenSave('e7-build', 't4.tsg');
@@ -121,10 +136,24 @@ describe('Э: время Realm в закрытой провинции (Province:
       '; Small Store 714 needLeft', bld(t2, 714).needLeft.slice(2, 4), '→', bld(t4, 714).needLeft.slice(2, 4), 'стройка', bld(t4, 714).underConstruction,
       '; казарма Days left', bld(b0, BARRACK).school?.learnTimer, '→', bld(t4, BARRACK).school?.learnTimer);
   });
-  it.fails('Р-Э3: мечник из казармы — причина места (+0xfc) 3 у эталона, 0 у порта (cloneAsCaste: новый создаётся в здании, ' +
-    'vslot 0xe8 провинции — причина 3)', () => {
-    const r = timedRun('e7-build');
+  it('Э4 e7-gov: наместник куплен (казна 300), 10/30/90 суток — Governor_Run, стройки, школа, рождение №281', () => {
+    const r = timedRun('e7-gov');
+    console.log(report('Э4', r));
     expect(clean(r)).toEqual([]);
+    const b0 = readSave(scenFile('e7-gov', 'before.tsg')), t3 = scenSave('e7-gov', 't3.tsg');
+    const asg = (s: SaveData) => s.game.realm.provinces.items[HOME].buildings.map(b => b.assignedMen.join(',')).join(';');
+    console.log('Э4 эталон: назначения за 90 суток', asg(b0) === asg(t3) ? 'не изменились' : 'изменились',
+      '; governorOn', b0.game.realm.provinces.items[HOME].governorOn, '; казна', t3.game.tribes[0].jewel);
+  });
+  it('Э5 e7-births: 200 взрослых (man slave 0 90), 60…300 суток — 8 рождений: сутки, номера (600, 604…), каста, HP; ' +
+    'начальные сытость и направление совместимы с round(Rnd·121 + 130) и round(8·Rnd)', () => {
+    const r = timedRun('e7-births');
+    console.log(report('Э5', r));
+    expect(clean(r)).toEqual([]);
+    expect(r.reduce((n, o) => n + o.births, 0)).toBe(8); // число: рождений у эталона за 300 суток
+    const meta = scenMeta('e7-births');
+    const seen = newbornsSeen(readSave(scenFile('e7-births', 'before.tsg')), meta.saves.map(sv => scenSave('e7-births', sv.file)));
+    for (const o of seen.values()) expect(o.dir).toBeLessThan(8); // число: направлений
   });
   it('К4 e7-work от «до» без назначений: порт назначает сам (assignWorkers) и идёт 60 суток — то же, что эталон', () => {
     const r = timedRun('e7-work', {

@@ -181,7 +181,7 @@ export function food0Candidates(seen: Seen, birthDay: number): number[] {
  *  восстановить по сохранению (scenarios.md, ГСЧ). Начальная сытость — единственная совместимая с наблюдением; если их
  *  несколько — та, при которой порт к дате наблюдения даёт ту же сытость этого человека. Возвращает рождения порта. */
 export function runDaysWithBirths(s: GameState, toDay: number, seen: Map<number, Seen>, params: Params = selapParams(),
-  log: string[] = []): { index: number; day: number; food0: number; candidates: number[] }[] {
+  log: string[] = [], oracleAt: Map<number, SaveData> = new Map()): { index: number; day: number; food0: number; candidates: number[] }[] {
   const births: { index: number; day: number; food0: number; candidates: number[] }[] = [];
   const known = new Set<number>();
   for (const p of s.save.game.realm.provinces.items) for (const m of provinceMen(p)) known.add(m.index);
@@ -205,7 +205,9 @@ export function runDaysWithBirths(s: GameState, toDay: number, seen: Map<number,
             mm.food = f0;
             runDays(t, o.day, params);
             const got = provinceMen(t.save.game.realm.provinces.items[pi]).find(x => x.index === m.index)?.food ?? -1;
-            const err = Math.abs(got - o.food);
+            // своя сытость к дате наблюдения; при равенстве — меньше расхождений всего сохранения эталона того дня
+            const ref = oracleAt.get(o.day);
+            const err = Math.abs(got - o.food) * 1e6 + (ref ? Object.keys(compareEconomy(t.save, ref)).length : 0); // число: вес своей сытости
             if (err < bestErr) { bestErr = err; best = f0; }
           }
         }

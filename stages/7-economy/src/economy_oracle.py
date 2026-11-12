@@ -565,8 +565,48 @@ def open_province(sid, tag):
     log(f'OK {sid}')
 
 
+def govon(tag):
+    """Наместник включён: Load chain/3 (наместник куплен, выключен) → Province Info → значок наместника (71,262) →
+    кадр → закрыть → сохранение t1 (0 суток) → 1 сутки → t2 → +10 суток → t3."""
+    sid = 'e7-govon'
+    D = (OUT or WORK) / sid
+    shutil.rmtree(D, ignore_errors=True)
+    tmp = WORK / '_in' / sid / 'save'
+    shutil.rmtree(tmp.parent, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    shutil.copyfile(SETUP / 'chain/3.tsg', tmp / 'save00.tsg')
+    put(SETUP / 'chain/3.tsg', D / 'before.tsg')
+    s = Session(f's7-{sid}-{tag}', saves=tmp)
+    saves, err = [], None
+    try:
+        s.load(0)
+        d0 = s.date()
+        s.live('click 185 13', 'sleep 0.6', 'click 420 355', 'sleep 1.5')
+        s.shot('govon-0', park=(20, 300))
+        s.live('click 71 262', 'sleep 1.5')
+        s.shot('govon-1', park=(20, 300))
+        s.live('click 700 14', 'sleep 1', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
+        put(s.save(1), D / 't1.tsg'); saves.append(dict(file='t1.tsg', mark=0))
+        for k, m in ((2, 1), (3, 10)):
+            s.run_until(d0 + m)
+            put(s.save(k), D / f't{k}.tsg'); saves.append(dict(file=f't{k}.tsg', mark=m))
+        s.live('click 185 13', 'sleep 0.6', 'click 420 355', 'sleep 1.5')
+        s.shot('govon-2', park=(20, 300))
+        s.live('click 700 14', 'sleep 1')
+    except Exception as e:
+        err = str(e); log('  ОШИБКА', err)
+    finally:
+        s.quit()
+    put(s.dir / 'game.log', D / 'game.log')
+    for p in s.dir.glob('govon-*.png'):
+        put(p, D / p.name)
+    write_meta(D, dict(id=sid, before='chain/3.tsg', run=str(s.dir.relative_to(MAIN)), saves=saves, error=err,
+                       log=messages((s.dir / 'game.tlog').read_text(errors='replace'))))
+    log(f'OK {sid}: {len(saves)}')
+
+
 SETUPS = {'setup-chain': setup_chain, 'setup-crowd': setup_crowd, 'setup-selap': setup_selap, 'setup-empty': setup_empty}
-ALL = [*SETUPS, *TIMED, *OPEN]
+ALL = [*SETUPS, *TIMED, 'e7-govon', *OPEN]
 
 
 def run_task(name, tag):
@@ -575,6 +615,8 @@ def run_task(name, tag):
         SETUPS[name](tag)
     elif name in TIMED:
         timed(name, tag)
+    elif name == 'e7-govon':
+        govon(tag)
     elif name in OPEN:
         open_province(name, tag)
     else:
