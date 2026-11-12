@@ -14,7 +14,8 @@ import {
 import { REGISTRY } from '../../src/registry.ts';
 import { gameFile, workDir } from './data.ts';
 
-export const SCEN_DIR = (id: string): string => join(workDir(), '7-economy/scenarios', id);
+/** Каталог записей сценария: id от work/7-economy/scenarios или абсолютный путь (живая сверка check:full). */
+export const SCEN_DIR = (id: string): string => (id.startsWith('/') ? id : join(workDir(), '7-economy/scenarios', id));
 export const RECREATE_SCEN = 'python3 -I stages/7-economy/src/economy_oracle.py <сценарий|all>  (живой эталон)';
 export const hasScenario = (id: string, f = 'meta.json'): boolean => existsSync(join(SCEN_DIR(id), f));
 

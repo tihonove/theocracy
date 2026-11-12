@@ -111,6 +111,21 @@ describe('Э: время Realm в закрытой провинции (Province:
     console.log('Э2 эталон: лесопилка progress', bld(b0, HUT).progress, '→', bld(t3, HUT).progress, '; дерево (Stored)',
       storedWithCargo(b0.game.realm.provinces.items[HOME])[2], '→', storedWithCargo(t3.game.realm.provinces.items[HOME])[2]);
   });
+  it('Э3 e7-build: две стройки по 8 рабов, ферма 4+2, казарма 1 раб; 40/100/160/250 суток — Need, готовность, вместимость, ' +
+    'мечник (все поля, кроме причины места: Р-Э3)', () => {
+    const r = timedRun('e7-build', { ignore: [/\.m1273\.reason$/] });
+    console.log(report('Э3', r));
+    expect(clean(r)).toEqual([]);
+    const b0 = readSave(scenFile('e7-build', 'before.tsg')), t2 = scenSave('e7-build', 't2.tsg'), t4 = scenSave('e7-build', 't4.tsg');
+    console.log('Э3 эталон: лесопилка 629 needLeft', bld(b0, 629).needLeft[2], '→', bld(t2, 629).needLeft[2], 'стройка', bld(t2, 629).underConstruction,
+      '; Small Store 714 needLeft', bld(t2, 714).needLeft.slice(2, 4), '→', bld(t4, 714).needLeft.slice(2, 4), 'стройка', bld(t4, 714).underConstruction,
+      '; казарма Days left', bld(b0, BARRACK).school?.learnTimer, '→', bld(t4, BARRACK).school?.learnTimer);
+  });
+  it.fails('Р-Э3: мечник из казармы — причина места (+0xfc) 3 у эталона, 0 у порта (cloneAsCaste: новый создаётся в здании, ' +
+    'vslot 0xe8 провинции — причина 3)', () => {
+    const r = timedRun('e7-build');
+    expect(clean(r)).toEqual([]);
+  });
   it('К4 e7-work от «до» без назначений: порт назначает сам (assignWorkers) и идёт 60 суток — то же, что эталон', () => {
     const r = timedRun('e7-work', {
       before: chain(0), ignore: WALK,

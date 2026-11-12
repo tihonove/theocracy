@@ -494,9 +494,12 @@ OPEN = {
 }
 
 
+OUT = None   # --out: куда класть записи сценариев времени (живая сверка check:full), по умолчанию WORK
+
+
 def timed(sid, tag):
     src, marks, selap = TIMED[sid]
-    D = WORK / sid
+    D = (OUT or WORK) / sid
     shutil.rmtree(D, ignore_errors=True)
     tmp = WORK / '_in' / sid / 'save'
     shutil.rmtree(tmp.parent, ignore_errors=True)
@@ -600,7 +603,10 @@ def main():
     ap.add_argument('tasks', nargs='+')
     ap.add_argument('--tag', default=time.strftime('%m%d-%H%M%S'))
     ap.add_argument('--inner', action='store_true')
+    ap.add_argument('--out', help='каталог записей сценариев e7-* (по умолчанию work/7-economy/scenarios)')
     a = ap.parse_args()
+    global OUT
+    OUT = Path(a.out).resolve() if a.out else None
     if a.tasks == ['list']:
         print(' '.join(ALL)); return
     if a.tasks == ['manifest']:
@@ -613,10 +619,12 @@ def main():
         return
     for t in tasks:   # каждая задача — под блокировкой эталона отдельно (сосед ждёт меньше)
         stop_check()
-        r = subprocess.run([str(ORACLE / 'lock'), sys.executable, '-I', __file__, t, '--tag', a.tag, '--inner'])
+        r = subprocess.run([str(ORACLE / 'lock'), sys.executable, '-I', __file__, t, '--tag', a.tag, '--inner',
+                            *(['--out', str(OUT)] if OUT else [])])
         if r.returncode:
             log(f'задача {t}: код {r.returncode}')
-    manifest()
+    if not OUT:
+        manifest()
 
 
 if __name__ == '__main__':
