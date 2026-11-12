@@ -1,0 +1,673 @@
+путь	открыт	прогоны	в_принятом_списке	формат	загрузчик	размер	неучтено	примечание	отчёт_ур3	отчёт_открыт	отчёт_итог
+.gamesettings	запись	c-full,c-load	нет	—	—				—	—	—
+/cdimage/disc2.mdf	чтение	c-full,c-load	да	—	non-resource	765053856		образ диска: игра проверяет наличие CD (защита/CD-audio), данных не грузит	—	—	—
+/dev/cdaudio	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/dev/cdrom	чтение	c-full,c-load	да	—	non-resource	464521216		устройство (CD-привод, звук) — не файл	—	—	—
+/dev/dsp	запись	c-full,c-load	да	—	—				—	—	—
+/etc/cdtracks.txt	чтение	c-full,c-load	да	text	non-resource	232		таблица CD-дорожек для эмуляции CD-audio в эталоне (этап 0), не файл игры	—	—	—
+/etc/ld.so.cache	чтение	c-full,c-load	да	—	non-resource	64		кэш динамического компоновщика — среда эталона	—	—	—
+/etc/ld.so.preload	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/lib/i686/libc.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/lib/i686/mmx/libc.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/lib/libc.so.6	чтение	c-full,c-load	да	—	non-resource	1153784		системная библиотека (libc, X11) — среда эталона	—	—	—
+/lib/libdl.so.2	чтение	c-full,c-load	да	—	non-resource	8008		системная библиотека (libc, X11) — среда эталона	—	—	—
+/lib/libm.so.6	чтение	c-full,c-load	да	—	non-resource	130088		системная библиотека (libc, X11) — среда эталона	—	—	—
+/lib/libpthread.so.0	чтение	c-full,c-load	да	—	non-resource	102172		системная библиотека (libc, X11) — среда эталона	—	—	—
+/lib/mmx/libc.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/mnt/cdrom/cd.key	чтение	c-full,c-load	да	—	non-resource	9		метка/ключ диска для проверки CD (9 байт "Theocracy"), не ресурс	—	—	—
+/mnt/cdrom/movie/intro.mpg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/mnt/cdrom/movie/josda.mpg	неудачно:c-full	c-full	нет	—	—				—	—	—
+/mnt/cdrom/movie/logo.mpg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/mnt/cdrom/movie/ubi_logo.mpg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/proc/sys/kernel/version	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/usr/X11R6/lib/i686/libc.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/usr/X11R6/lib/i686/mmx/libc.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/usr/X11R6/lib/libICE.so.6	чтение	c-full,c-load	да	—	non-resource	79044		системная библиотека (libc, X11) — среда эталона	—	—	—
+/usr/X11R6/lib/libSM.so.6	чтение	c-full,c-load	да	—	non-resource	31252		системная библиотека (libc, X11) — среда эталона	—	—	—
+/usr/X11R6/lib/libX11.so.6	чтение	c-full,c-load	да	—	non-resource	888580		системная библиотека (libc, X11) — среда эталона	—	—	—
+/usr/X11R6/lib/libXext.so.6	чтение	c-full,c-load	да	—	non-resource	51876		системная библиотека (libc, X11) — среда эталона	—	—	—
+/usr/X11R6/lib/libXmu.so.6	чтение	c-full,c-load	да	—	non-resource	81188		системная библиотека (libc, X11) — среда эталона	—	—	—
+/usr/X11R6/lib/libXt.so.6	чтение	c-full,c-load	да	—	non-resource	297252		системная библиотека (libc, X11) — среда эталона	—	—	—
+/usr/X11R6/lib/libc.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/usr/X11R6/lib/libdl.so.2	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/usr/X11R6/lib/libm.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/usr/X11R6/lib/libpthread.so.0	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/usr/X11R6/lib/mmx/libc.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+/usr/local/lib/dspshim.so	чтение	c-full,c-load	да	—	non-resource	18455		наша подменная библиотека эталона (этап 0), не файл игры	—	—	—
+data/8/bird1.sp1	чтение	c-full,c-load	да	sprite	ok	550	0		используется	да	ок: ур.1,2,3
+data/8/bird2.sp1	чтение	c-full,c-load	да	sprite	ok	629	0		используется	да	ок: ур.1,2,3
+data/8/jel.raw	чтение	c-full	да	mhwanh	ok	890	0		используется	да	ок: ур.1,2,3
+data/8/pointer.raw	чтение	c-full,c-load	да	mhwanh	ok	1124	0		используется	да	ок: ур.1,2,3
+data/8/priceinf.raw	чтение	c-full,c-load	да	mhwanh	ok	1142	0		используется	да	ок: ур.1,2,3
+data/8/provinf.raw	чтение	c-full,c-load	да	mhwanh	ok	1256	0		используется	да	ок: ур.1,2,3
+data/8/select.raw	чтение	c-full	да	mhwanh	ok	1568	0		используется	да	ок: ур.1,2,3
+data/8/terrainb.spn	чтение	c-full,c-load	да	sprite	ok	5090441	0		используется	да	ок: ур.1,2,3
+data/8/terrains.spn	чтение	c-full,c-load	да	sprite	ok	138283	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv001.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv002.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv003.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv004.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv005.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv006.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv007.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv008.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv009.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv010.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv011.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/8/visible/svv012.raw	чтение	c-full,c-load	да	mhwanh	ok	1016	0		используется	да	ок: ур.1,2,3
+data/builds/boss-c.spn	чтение	c-full	да	sprite	ok	103871	0		используется	да	ок: ур.1,2,3
+data/builds/s1falu-c.spn	чтение	c-full,c-load	да	sprite	ok	14443	0		используется	да	ок: ур.1,2,3
+data/builds/s1fav-a.spn	чтение	c-full	да	sprite	ok	13699	0		используется	да	ок: ур.1,2,3
+data/builds/s1fav-c.spn	чтение	c-full,c-load	да	sprite	ok	13699	0		используется	да	ок: ур.1,2,3
+data/builds/s3aba-c.spn	чтение	c-full,c-load	да	sprite	ok	13949	0		используется	да	ок: ур.1,2,3
+data/builds/s3pal-c.spn	чтение	c-full,c-load	да	sprite	ok	13949	0		используется	да	ок: ур.1,2,3
+data/builds/sboss-c.spn	чтение	c-full,c-load	да	sprite	ok	16852	0		используется	да	ок: ур.1,2,3
+data/builds/sdiszn-c.spn	чтение	c-full,c-load	да	sprite	ok	13699	0		используется	да	ок: ур.1,2,3
+data/builds/shalas-c.spn	чтение	c-full,c-load	да	sprite	ok	13836	0		используется	да	ок: ур.1,2,3
+data/builds/smsto-c.spn	чтение	c-full,c-load	да	sprite	ok	13699	0		используется	да	ок: ур.1,2,3
+data/builds/squary-b.spn	чтение	c-full,c-load	да	sprite	ok	15606	0		используется	да	ок: ур.1,2,3
+data/campaign/init.dat	чтение	c-full	да	savestate	ok	550831	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map00.map	чтение	c-full,c-load	да	map	ok	148497	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map01.map	чтение	c-full,c-load	да	map	ok	177882	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map02.map	чтение	c-full,c-load	да	map	ok	176149	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map03.map	чтение	c-full,c-load	да	map	ok	210979	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map04.map	чтение	c-full,c-load	да	map	ok	169709	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map05.map	чтение	c-full,c-load	да	map	ok	186247	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map06.map	чтение	c-full,c-load	да	map	ok	206805	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map07.map	чтение	c-full,c-load	да	map	ok	198714	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map08.map	чтение	c-full,c-load	да	map	ok	185702	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map09.map	чтение	c-full,c-load	да	map	ok	129998	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map10.map	чтение	c-full,c-load	да	map	ok	169760	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map11.map	чтение	c-full,c-load	да	map	ok	203876	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map12.map	чтение	c-full,c-load	да	map	ok	194354	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map13.map	чтение	c-full,c-load	да	map	ok	153691	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map14.map	чтение	c-full,c-load	да	map	ok	169624	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map15.map	чтение	c-full,c-load	да	map	ok	174489	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map16.map	чтение	c-full,c-load	да	map	ok	204412	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map17.map	чтение	c-full,c-load	да	map	ok	127980	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map18.map	чтение	c-full,c-load	да	map	ok	135864	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map19.map	чтение	c-full,c-load	да	map	ok	215157	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map20.map	чтение	c-full,c-load	да	map	ok	122029	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map21.map	чтение	c-full,c-load	да	map	ok	154222	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map22.map	чтение	c-full,c-load	да	map	ok	214263	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map23.map	чтение	c-full,c-load	да	map	ok	175226	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map24.map	чтение	c-full,c-load	да	map	ok	157603	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map25.anim	чтение	c-full,c-load	да	mapanim	ok	1290	0		частично	да	ок: ур.1,2,3
+data/campaign/map/realm/map25.map	чтение	c-full,c-load	да	map	ok	170652	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map26.map	чтение	c-full,c-load	да	map	ok	230386	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map27.map	чтение	c-full,c-load	да	map	ok	209236	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map28.map	чтение	c-full,c-load	да	map	ok	203198	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map29.map	чтение	c-full,c-load	да	map	ok	192302	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map30.map	чтение	c-full,c-load	да	map	ok	134280	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map31.map	чтение	c-full,c-load	да	map	ok	194104	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map32.map	чтение	c-full,c-load	да	map	ok	140339	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map33.map	чтение	c-full,c-load	да	map	ok	189017	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map34.map	чтение	c-full,c-load	да	map	ok	169726	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map35.map	чтение	c-full,c-load	да	map	ok	148176	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map36.map	чтение	c-full,c-load	да	map	ok	143913	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map37.map	чтение	c-full,c-load	да	map	ok	174608	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map38.map	чтение	c-full,c-load	да	map	ok	170065	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map39.map	чтение	c-full,c-load	да	map	ok	195824	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map40.map	чтение	c-full,c-load	да	map	ok	149289	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map41.map	чтение	c-full,c-load	да	map	ok	174231	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map42.map	чтение	c-full,c-load	да	map	ok	212442	0		используется	да	ок: ур.1,2,3
+data/campaign/map/realm/map43.map	чтение	c-full,c-load	да	map	ok	164521	0		используется	да	ок: ур.1,2,3
+data/campaign/realm/realm.raw	чтение	c-full,c-load	да	mhwanh	ok	437600	0		используется	да	ок: ур.1,2,3
+data/campaign/realm/terkep.raw	чтение	c-full,c-load	да	mhwanh	ok	437600	0		используется	да	ок: ур.1,2,3
+data/descr/tribe/tribe1.dsc	чтение	c-full,c-load	да	dsc-tribe	ok	1556	0		используется	да	ок: ур.1,2,3
+data/descr/tribe/tribe2.dsc	чтение	c-full,c-load	да	dsc-tribe	ok	1556	0		используется	да	ок: ур.1,2,3
+data/descr/tribe/tribe3.dsc	чтение	c-full,c-load	да	dsc-tribe	ok	1555	0		используется	да	ок: ур.1,2,3
+data/descr/tribe/tribe4.dsc	чтение	c-full,c-load	да	dsc-tribe	ok	1556	0		используется	да	ок: ур.1,2,3
+data/descr/tribe/tribe5.dsc	чтение	c-full,c-load	да	dsc-tribe	ok	1558	0		используется	да	ок: ур.1,2,3
+data/descr/tribe/tribe6.dsc	чтение	c-full,c-load	да	dsc-tribe	ok	1602	0		используется	да	ок: ур.1,2,3
+data/descr/tribe/tribe7.dsc	чтение	c-full,c-load	да	dsc-tribe	ok	1609	0		используется	да	ок: ур.1,2,3
+data/dip/alap.raw	чтение	c-full	нет	mhwanh	ok	171302	0		используется	нет	ок: ур.1,2,3
+data/dip/butt0.raw	чтение	c-full	нет	mhwanh	ok	2175	0		используется	нет	ок: ур.1,2,3
+data/dip/butt1.raw	чтение	c-full	нет	mhwanh	ok	2175	0		используется	нет	ок: ур.1,2,3
+data/dip/color/fl.raw	чтение	c-full	нет	mhwanh	ok	1160	0		используется	нет	ок: ур.1,2,3
+data/dip/g1.raw	чтение	c-full	нет	mhwanh	ok	1024	0		используется	нет	ок: ур.1,2,3
+data/dip/kg.raw	чтение	c-full	нет	mhwanh	ok	1220	0		используется	нет	ок: ур.1,2,3
+data/dip/tribe.raw	чтение	c-full	нет	mhwanh	ok	4200	0		используется	нет	ок: ур.1,2,3
+data/fonts/big_black.mft	чтение	c-full	нет	mft	ok	41688	0		используется	нет	ок: ур.1,2,3
+data/fonts/menu.mft	чтение	c-full,c-load	да	mft	ok	44584	0		используется	да	ок: ур.1,2,3
+data/fonts/play.mft	чтение	c-full	да	mft	ok	41688	0		используется	да	ок: ур.1,2,3
+data/fonts/small_1pix.mft	чтение	c-full,c-load	да	mft	ok	27486	0		используется	да	ок: ур.1,2,3
+data/fonts/small_black.mft	чтение	c-full,c-load	да	mft	ok	24008	0		используется	да	ок: ур.1,2,3
+data/fonts/small_red.mft	чтение	c-full	да	mft	ok	24008	0		используется	да	ок: ур.1,2,3
+data/icon/bg/0.raw	чтение	c-full,c-load	да	mhwanh	ok	3440	0		используется	да	ок: ур.1,2,3
+data/icon/favago.raw	чтение	c-full	да	mhwanh	ok	3440	0		используется	да	ок: ур.1,2,3
+data/icon/ijasz.raw	чтение	c-full	да	mhwanh	ok	3440	0		используется	да	ок: ур.1,2,3
+data/icon/kardos.raw	чтение	c-full	да	mhwanh	ok	3440	0		используется	да	ок: ур.1,2,3
+data/icon/slave.raw	чтение	c-full,c-load	да	mhwanh	ok	3440	0		используется	да	ок: ур.1,2,3
+data/icon/szazad1.raw	чтение	c-full	да	mhwanh	ok	3440	0		используется	да	ок: ур.1,2,3
+data/locale/english.sdb	чтение	c-full,c-load	да	sdb	ok	125424	0		частично	да	ок: ур.1,2,3
+data/locale/help/english/tutorial1.txt	чтение	c-full,c-load	да	pathlist	ok	824	0		используется	да	ок: ур.1,2,3
+data/locale/help/english/tutorial2.txt	чтение	c-full,c-load	да	pathlist	ok	779	0		используется	да	ок: ур.1,2,3
+data/mananim/archer_die.idx	чтение	c-full,c-load	да	idx	ok	288	0		используется	да	ок: ур.1,2,3
+data/mananim/archer_shoot.idx	чтение	c-full,c-load	да	idx	ok	146	0		используется	да	ок: ур.1,2,3
+data/mananim/archer_stand.idx	чтение	c-full,c-load	да	idx	ok	126	0		используется	да	ок: ур.1,2,3
+data/mananim/archer_stand.spn	чтение	c-full	да	sprite	ok	73472	0		используется	да	ок: ур.1,2,3
+data/mananim/archer_walk.idx	чтение	c-full,c-load	да	idx	ok	57	0		используется	да	ок: ур.1,2,3
+data/mananim/archer_walk.spn	чтение	c-full	да	sprite	ok	32537	0		используется	да	ок: ур.1,2,3
+data/mananim/bigknight_die.idx	чтение	c-full,c-load	да	idx	ok	361	0		используется	да	ок: ур.1,2,3
+data/mananim/bigknight_hit.idx	чтение	c-full,c-load	да	idx	ok	98	0		используется	да	ок: ур.1,2,3
+data/mananim/bigknight_stand.idx	чтение	c-full,c-load	да	idx	ok	78	0		используется	да	ок: ур.1,2,3
+data/mananim/bigknight_walk.idx	чтение	c-full,c-load	да	idx	ok	51	0		используется	да	ок: ур.1,2,3
+data/mananim/bigmusketeer_die.idx	чтение	c-full,c-load	да	idx	ok	319	0		используется	да	ок: ур.1,2,3
+data/mananim/bigmusketeer_shoot.idx	чтение	c-full,c-load	да	idx	ok	182	0		используется	да	ок: ур.1,2,3
+data/mananim/bigmusketeer_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/bigmusketeer_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/bigvampire_cast.idx	чтение	c-full,c-load	да	idx	ok	87	0		используется	да	ок: ур.1,2,3
+data/mananim/bigvampire_die.idx	чтение	c-full,c-load	да	idx	ok	283	0		используется	да	ок: ур.1,2,3
+data/mananim/bigvampire_stand.idx	чтение	c-full,c-load	да	idx	ok	115	0		используется	да	ок: ур.1,2,3
+data/mananim/bigvampire_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/builder_die.idx	чтение	c-full,c-load	да	idx	ok	282	0		используется	да	ок: ур.1,2,3
+data/mananim/builder_stand.idx	чтение	c-full,c-load	да	idx	ok	138	0		используется	да	ок: ур.1,2,3
+data/mananim/builder_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/chpriest_cast.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/chpriest_die.idx	чтение	c-full,c-load	да	idx	ok	277	0		используется	да	ок: ур.1,2,3
+data/mananim/chpriest_stand.idx	чтение	c-full,c-load	да	idx	ok	132	0		используется	да	ок: ур.1,2,3
+data/mananim/chpriest_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/commander_die.idx	чтение	c-full,c-load	да	idx	ok	277	0		используется	да	ок: ур.1,2,3
+data/mananim/commander_hit.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/commander_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/commander_stand.spn	чтение	c-full	да	sprite	ok	43605	0		используется	да	ок: ур.1,2,3
+data/mananim/commander_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/commander_walk.spn	чтение	c-full	да	sprite	ok	42977	0		используется	да	ок: ур.1,2,3
+data/mananim/cortes_die.idx	чтение	c-full,c-load	да	idx	ok	284	0		используется	да	ок: ур.1,2,3
+data/mananim/cortes_hit.idx	чтение	c-full,c-load	да	idx	ok	60	0		используется	да	ок: ур.1,2,3
+data/mananim/cortes_stand.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/cortes_walk.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/cortes_walk.spn	чтение	c-full,c-load	да	sprite	ok	40644	0		используется	да	ок: ур.1,2,3
+data/mananim/craftsman_die.idx	чтение	c-full,c-load	да	idx	ok	290	0		используется	да	ок: ур.1,2,3
+data/mananim/craftsman_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/craftsman_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/dog_die.idx	чтение	c-full,c-load	да	idx	ok	18	0		используется	да	ок: ур.1,2,3
+data/mananim/dog_stand.idx	чтение	c-full,c-load	да	idx	ok	18	0		используется	да	ок: ур.1,2,3
+data/mananim/dog_walk.idx	чтение	c-full,c-load	да	idx	ok	18	0		используется	да	ок: ур.1,2,3
+data/mananim/dragonkiller_die.idx	чтение	c-full,c-load	да	idx	ok	285	0		используется	да	ок: ур.1,2,3
+data/mananim/dragonkiller_shoot.idx	чтение	c-full,c-load	да	idx	ok	148	0		используется	да	ок: ур.1,2,3
+data/mananim/dragonkiller_stand.idx	чтение	c-full,c-load	да	idx	ok	61	0		используется	да	ок: ур.1,2,3
+data/mananim/dragonkiller_walk.idx	чтение	c-full,c-load	да	idx	ok	57	0		используется	да	ок: ур.1,2,3
+data/mananim/farmer_die.idx	чтение	c-full,c-load	да	idx	ok	276	0		используется	да	ок: ур.1,2,3
+data/mananim/farmer_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/farmer_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/governor_die.idx	чтение	c-full,c-load	да	idx	ok	306	0		используется	да	ок: ур.1,2,3
+data/mananim/governor_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/governor_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/gun_die.idx	чтение	c-full,c-load	да	idx	ok	404	0		используется	да	ок: ур.1,2,3
+data/mananim/gun_shoot.idx	чтение	c-full,c-load	да	idx	ok	129	0		используется	да	ок: ур.1,2,3
+data/mananim/gun_stand.idx	чтение	c-full,c-load	да	idx	ok	51	0		используется	да	ок: ур.1,2,3
+data/mananim/gun_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/heroar_die.idx	чтение	c-full,c-load	да	idx	ok	283	0		используется	да	ок: ур.1,2,3
+data/mananim/heroar_shoot.idx	чтение	c-full,c-load	да	idx	ok	146	0		используется	да	ок: ур.1,2,3
+data/mananim/heroar_stand.idx	чтение	c-full,c-load	да	idx	ok	127	0		используется	да	ок: ур.1,2,3
+data/mananim/heroar_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/herosp_die.idx	чтение	c-full,c-load	да	idx	ok	308	0		используется	да	ок: ур.1,2,3
+data/mananim/herosp_hit.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/herosp_shoot.idx	чтение	c-full,c-load	да	idx	ok	86	0		используется	да	ок: ур.1,2,3
+data/mananim/herosp_stand.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/herosp_stand.spn	чтение	c-full	да	sprite	ok	54952	0		используется	да	ок: ур.1,2,3
+data/mananim/herosp_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/herosp_walk.spn	чтение	c-full	да	sprite	ok	50819	0		используется	да	ок: ур.1,2,3
+data/mananim/herosw_die.idx	чтение	c-full,c-load	да	idx	ok	285	0		используется	да	ок: ур.1,2,3
+data/mananim/herosw_hit.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/herosw_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/herosw_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/jaguar_die.idx	чтение	c-full,c-load	да	idx	ok	254	0		используется	да	ок: ур.1,2,3
+data/mananim/jaguar_hit.idx	чтение	c-full,c-load	да	idx	ok	153	0		используется	да	ок: ур.1,2,3
+data/mananim/jaguar_stand.idx	чтение	c-full,c-load	да	idx	ok	79	0		используется	да	ок: ур.1,2,3
+data/mananim/jaguar_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/knight_die.idx	чтение	c-full,c-load	да	idx	ok	366	0		используется	да	ок: ур.1,2,3
+data/mananim/knight_hit.idx	чтение	c-full,c-load	да	idx	ok	104	0		используется	да	ок: ур.1,2,3
+data/mananim/knight_stand.idx	чтение	c-full,c-load	да	idx	ok	78	0		используется	да	ок: ур.1,2,3
+data/mananim/knight_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/lamadriver_die.idx	чтение	c-full,c-load	да	idx	ok	307	0		используется	да	ок: ур.1,2,3
+data/mananim/lamadriver_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/lamadriver_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/lamaempty_die.idx	чтение	c-full,c-load	да	idx	ok	284	0		используется	да	ок: ур.1,2,3
+data/mananim/lamaempty_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/lamaempty_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/lamaloaded_die.idx	чтение	c-full,c-load	да	idx	ok	283	0		используется	да	ок: ур.1,2,3
+data/mananim/lamaloaded_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/lamaloaded_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/magicitem_stand.idx	чтение	c-full,c-load	да	idx	ok	18	0		используется	да	ок: ур.1,2,3
+data/mananim/miner_die.idx	чтение	c-full,c-load	да	idx	ok	288	0		используется	да	ок: ур.1,2,3
+data/mananim/miner_stand.idx	чтение	c-full,c-load	да	idx	ok	138	0		используется	да	ок: ур.1,2,3
+data/mananim/miner_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/moj_die.idx	чтение	c-full,c-load	да	idx	ok	277	0		используется	да	ок: ур.1,2,3
+data/mananim/moj_hit.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/moj_stand.idx	чтение	c-full,c-load	да	idx	ok	132	0		используется	да	ок: ур.1,2,3
+data/mananim/moj_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/moonpriest_cast.idx	чтение	c-full,c-load	да	idx	ok	508	0		используется	да	ок: ур.1,2,3
+data/mananim/moonpriest_die.idx	чтение	c-full,c-load	да	idx	ok	319	0		используется	да	ок: ур.1,2,3
+data/mananim/moonpriest_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/moonpriest_walk.idx	чтение	c-full,c-load	да	idx	ok	57	0		используется	да	ок: ур.1,2,3
+data/mananim/musketeer_die.idx	чтение	c-full,c-load	да	idx	ok	331	0		используется	да	ок: ур.1,2,3
+data/mananim/musketeer_shoot.idx	чтение	c-full,c-load	да	idx	ok	181	0		используется	да	ок: ур.1,2,3
+data/mananim/musketeer_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/musketeer_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/naturepriest_cast.idx	чтение	c-full,c-load	да	idx	ok	519	0		используется	да	ок: ур.1,2,3
+data/mananim/naturepriest_die.idx	чтение	c-full,c-load	да	idx	ok	319	0		используется	да	ок: ур.1,2,3
+data/mananim/naturepriest_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/naturepriest_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/shadow_die.idx	чтение	c-full,c-load	да	idx	ok	67	0		используется	да	ок: ур.1,2,3
+data/mananim/shadow_grow.idx	чтение	c-full,c-load	да	idx	ok	67	0		используется	да	ок: ур.1,2,3
+data/mananim/shadow_hit.idx	чтение	c-full,c-load	да	idx	ok	68	0		используется	да	ок: ур.1,2,3
+data/mananim/shadow_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/shadow_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slave_die.idx	чтение	c-full,c-load	да	idx	ok	282	0		используется	да	ок: ур.1,2,3
+data/mananim/slave_stand.idx	чтение	c-full,c-load	да	idx	ok	132	0		используется	да	ок: ур.1,2,3
+data/mananim/slave_stand.spn	чтение	c-full	да	sprite	ok	69933	0		используется	да	ок: ур.1,2,3
+data/mananim/slave_walk.idx	чтение	c-full,c-load	да	idx	ok	51	0		используется	да	ок: ур.1,2,3
+data/mananim/slavecorn_die.idx	чтение	c-full,c-load	да	idx	ok	295	0		используется	да	ок: ур.1,2,3
+data/mananim/slavecorn_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavecorn_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavefish_die.idx	чтение	c-full,c-load	да	idx	ok	319	0		используется	да	ок: ур.1,2,3
+data/mananim/slavefish_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavefish_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavegold_die.idx	чтение	c-full,c-load	да	idx	ok	264	0		используется	да	ок: ур.1,2,3
+data/mananim/slavegold_stand.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/slavegold_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavejade_die.idx	чтение	c-full,c-load	да	idx	ok	258	0		используется	да	ок: ур.1,2,3
+data/mananim/slavejade_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavejade_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavemeat_die.idx	чтение	c-full,c-load	да	idx	ok	295	0		используется	да	ок: ур.1,2,3
+data/mananim/slavemeat_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavemeat_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavestone_die.idx	чтение	c-full,c-load	да	idx	ok	258	0		используется	да	ок: ур.1,2,3
+data/mananim/slavestone_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavestone_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavewood_die.idx	чтение	c-full,c-load	да	idx	ok	307	0		используется	да	ок: ур.1,2,3
+data/mananim/slavewood_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/slavewood_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/soulpriest_cast.idx	чтение	c-full,c-load	да	idx	ok	392	0		используется	да	ок: ур.1,2,3
+data/mananim/soulpriest_die.idx	чтение	c-full,c-load	да	idx	ok	319	0		используется	да	ок: ур.1,2,3
+data/mananim/soulpriest_stand.idx	чтение	c-full,c-load	да	idx	ok	121	0		используется	да	ок: ур.1,2,3
+data/mananim/soulpriest_walk.idx	чтение	c-full,c-load	да	idx	ok	58	0		используется	да	ок: ур.1,2,3
+data/mananim/spearman_die.idx	чтение	c-full,c-load	да	idx	ok	277	0		используется	да	ок: ур.1,2,3
+data/mananim/spearman_hit.idx	чтение	c-full,c-load	да	idx	ok	63	0		используется	да	ок: ур.1,2,3
+data/mananim/spearman_shoot.idx	чтение	c-full,c-load	да	idx	ok	122	0		используется	да	ок: ур.1,2,3
+data/mananim/spearman_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/spearman_stand.spn	чтение	c-full	да	sprite	ok	42024	0		используется	да	ок: ур.1,2,3
+data/mananim/spearman_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/spearman_walk.spn	чтение	c-full	да	sprite	ok	36554	0		используется	да	ок: ур.1,2,3
+data/mananim/spy_die.idx	чтение	c-full,c-load	да	idx	ok	283	0		используется	да	ок: ур.1,2,3
+data/mananim/spy_stand.idx	чтение	c-full,c-load	да	idx	ok	132	0		используется	да	ок: ур.1,2,3
+data/mananim/spy_stand.spn	чтение	c-full	да	sprite	ok	86651	0		используется	да	ок: ур.1,2,3
+data/mananim/spy_walk.idx	чтение	c-full,c-load	да	idx	ok	91	0		используется	да	ок: ур.1,2,3
+data/mananim/spy_walk.spn	чтение	c-full	да	sprite	ok	36616	0		используется	да	ок: ур.1,2,3
+data/mananim/starpriest_cast.idx	чтение	c-full,c-load	да	idx	ok	438	0		используется	да	ок: ур.1,2,3
+data/mananim/starpriest_die.idx	чтение	c-full,c-load	да	idx	ok	319	0		используется	да	ок: ур.1,2,3
+data/mananim/starpriest_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/starpriest_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/stone_die.idx	чтение	c-full,c-load	да	idx	ok	428	0		используется	да	ок: ур.1,2,3
+data/mananim/stone_grow.idx	чтение	c-full,c-load	да	idx	ok	428	0		используется	да	ок: ур.1,2,3
+data/mananim/stone_hit.idx	чтение	c-full,c-load	да	idx	ok	68	0		используется	да	ок: ур.1,2,3
+data/mananim/stone_stand.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/stone_walk.idx	чтение	c-full,c-load	да	idx	ok	57	0		используется	да	ок: ур.1,2,3
+data/mananim/sunpriest_cast.idx	чтение	c-full,c-load	да	idx	ok	368	0		используется	да	ок: ур.1,2,3
+data/mananim/sunpriest_die.idx	чтение	c-full,c-load	да	idx	ok	321	0		используется	да	ок: ур.1,2,3
+data/mananim/sunpriest_stand.idx	чтение	c-full,c-load	да	idx	ok	57	0		используется	да	ок: ур.1,2,3
+data/mananim/sunpriest_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/swordsman_die.idx	чтение	c-full,c-load	да	idx	ok	288	0		используется	да	ок: ур.1,2,3
+data/mananim/swordsman_hit.idx	чтение	c-full,c-load	да	idx	ok	75	0		используется	да	ок: ур.1,2,3
+data/mananim/swordsman_stand.idx	чтение	c-full,c-load	да	idx	ok	127	0		используется	да	ок: ур.1,2,3
+data/mananim/swordsman_stand.spn	чтение	c-full	да	sprite	ok	89324	0		используется	да	ок: ур.1,2,3
+data/mananim/swordsman_walk.idx	чтение	c-full,c-load	да	idx	ok	57	0		используется	да	ок: ур.1,2,3
+data/mananim/swordsman_walk.spn	чтение	c-full	да	sprite	ok	36635	0		используется	да	ок: ур.1,2,3
+data/mananim/trader_die.idx	чтение	c-full,c-load	да	idx	ok	313	0		используется	да	ок: ур.1,2,3
+data/mananim/trader_stand.idx	чтение	c-full,c-load	да	idx	ok	139	0		используется	да	ок: ур.1,2,3
+data/mananim/trader_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/vampire_cast.idx	чтение	c-full,c-load	да	idx	ok	80	0		используется	да	ок: ур.1,2,3
+data/mananim/vampire_die.idx	чтение	c-full,c-load	да	idx	ok	283	0		используется	да	ок: ур.1,2,3
+data/mananim/vampire_stand.idx	чтение	c-full,c-load	да	idx	ok	126	0		используется	да	ок: ур.1,2,3
+data/mananim/vampire_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mananim/woodc_die.idx	чтение	c-full,c-load	да	idx	ok	288	0		используется	да	ок: ур.1,2,3
+data/mananim/woodc_stand.idx	чтение	c-full,c-load	да	idx	ok	138	0		используется	да	ок: ур.1,2,3
+data/mananim/woodc_walk.idx	чтение	c-full,c-load	да	idx	ok	56	0		используется	да	ок: ур.1,2,3
+data/mapanim/chick1.spn	чтение	c-full,c-load	да	sprite	ok	4137	0		используется	да	ок: ур.1,2,3
+data/mapanim/chick2.spn	чтение	c-full,c-load	да	sprite	ok	16976	0		используется	да	ок: ур.1,2,3
+data/mapanim/cshalasz1.spn	чтение	c-full,c-load	да	sprite	ok	26775	0		не используется	да	не нужен для Prophecy
+data/mapanim/cshalasz2.spn	чтение	c-full,c-load	да	sprite	ok	25903	0		не используется	да	не нужен для Prophecy
+data/mapanim/halasz2.spn	чтение	c-full,c-load	да	sprite	ok	19936	0		не используется	да	не нужен для Prophecy
+data/mapanim/halasz3.spn	чтение	c-full,c-load	да	sprite	ok	15551	0		не используется	да	не нужен для Prophecy
+data/mapanim/hulla3.spn	чтение	c-full,c-load	да	sprite	ok	55281	0		используется	да	ок: ур.1,2,3
+data/mapanim/jump1.spn	чтение	c-full,c-load	да	sprite	ok	3493	0		используется	да	ок: ур.1,2,3
+data/mapanim/maci1.spn	чтение	c-full,c-load	да	sprite	ok	29764	0		используется	да	ок: ур.1,2,3
+data/mapanim/malom.spn	чтение	c-full,c-load	да	sprite	ok	274482	0		не используется	да	не нужен для Prophecy
+data/mapanim/mehek1.spn	чтение	c-full,c-load	да	sprite	ok	12298	0		используется	да	ок: ур.1,2,3
+data/mapanim/mocsar.spn	чтение	c-full,c-load	да	sprite	ok	32781	0		используется	да	ок: ур.1,2,3
+data/mapanim/mos1.spn	чтение	c-full,c-load	да	sprite	ok	65152	0		используется	да	ок: ур.1,2,3
+data/mapanim/nyuz1.spn	чтение	c-full,c-load	да	sprite	ok	20671	0		не используется	да	не нужен для Prophecy
+data/mapanim/parrot1.spn	чтение	c-full,c-load	да	sprite	ok	3557	0		используется	да	ок: ур.1,2,3
+data/mapanim/parrot2.spn	чтение	c-full,c-load	да	sprite	ok	2743	0		используется	да	ок: ур.1,2,3
+data/mapanim/parrot3.spn	чтение	c-full,c-load	да	sprite	ok	2849	0		используется	да	ок: ур.1,2,3
+data/mapanim/parrot4.spn	чтение	c-full,c-load	да	sprite	ok	2059	0		используется	да	ок: ур.1,2,3
+data/mapanim/raj1.spn	чтение	c-full,c-load	да	sprite	ok	50703	0		используется	да	ок: ур.1,2,3
+data/mapanim/sas1.spn	чтение	c-full,c-load	да	sprite	ok	2907	0		используется	да	ок: ур.1,2,3
+data/mapanim/szall.spn	чтение	c-full,c-load	да	sprite	ok	31240	0		используется	да	ок: ур.1,2,3
+data/menu/menu.cfg	чтение	c-full,c-load	да	menucfg	ok	156	0		используется	да	ок: ур.1,2,3
+data/menu/menubg.raw	чтение	c-full,c-load	да	mhwanh	ok	480800	0		используется	да	ок: ур.1,2,3
+data/mission/s1.raw	чтение	c-full	да	mhwanh	ok	480800	0		используется	да	ок: ур.1,2,3
+data/mission/s1b.raw	чтение	c-full	да	mhwanh	ok	480800	0		используется	да	ок: ур.1,2,3
+data/mission/text/english/misi000s.txt	чтение	c-full	да	text	ok	2149	0		используется	да	ок: ур.1,2,3
+data/panel/1gombk.raw	чтение	c-full,c-load	да	mhwanh	ok	1760	0		используется	да	ок: ур.1,2,3
+data/panel/2gombk.raw	чтение	c-full,c-load	да	mhwanh	ok	1730	0		используется	да	ок: ур.1,2,3
+data/panel/3gombk.raw	чтение	c-full,c-load	да	mhwanh	ok	1730	0		используется	да	ок: ур.1,2,3
+data/panel/4gombk.raw	чтение	c-full,c-load	да	mhwanh	ok	1760	0		используется	да	ок: ур.1,2,3
+data/panel/b.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/battle0.raw	чтение	c-full,c-load	да	mhwanh	ok	1225	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/4all/dem.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/4all/embk.raw	чтение	c-full	да	mhwanh	ok	19244	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/4all/emp.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/4all/emv.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/4all/next.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/4all/sz1.raw	чтение	c-full	да	mhwanh	ok	8720	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/4all/tinibutt.raw	чтение	c-full,c-load	да	mhwanh	ok	2921	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/4all/tkhg.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/bldicons/1fav.raw	чтение	c-full	да	mhwanh	ok	10425	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/bldicons/boss-c1.raw	чтение	c-full	да	mhwanh	ok	10425	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/eker1.raw	чтение	c-full	да	mhwanh	ok	19244	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/hosp/icon0.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/hosp/icon1.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/hosp/icon3.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/info/maxkapacitas.raw	чтение	c-full	да	mhwanh	ok	1157	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/info/mester.raw	чтение	c-full	да	mhwanh	ok	1056	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/info/slave.raw	чтение	c-full	да	mhwanh	ok	1004	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/info/szallito.raw	чтение	c-full	да	mhwanh	ok	1088	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/4all/kcs1.raw	чтение	c-full,c-load	да	mhwanh	ok	1232	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/4all/kk1.raw	чтение	c-full,c-load	да	mhwanh	ok	2000	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/4all/kk31.raw	чтение	c-full,c-load	да	mhwanh	ok	899	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/4all/kk32.raw	чтение	c-full,c-load	да	mhwanh	ok	899	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/4all/nk1.raw	чтение	c-full,c-load	да	mhwanh	ok	3080	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/allatos/likon.raw	чтение	c-full,c-load	да	mhwanh	ok	1174	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/heavy/eikon.raw	чтение	c-full,c-load	да	mhwanh	ok	1100	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/weap/dardik.raw	чтение	c-full,c-load	да	mhwanh	ok	1525	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/weap/heroik.raw	чтение	c-full,c-load	да	mhwanh	ok	1525	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/weap/kardik.raw	чтение	c-full,c-load	да	mhwanh	ok	1525	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/newc/weap/nyilik.raw	чтение	c-full,c-load	да	mhwanh	ok	1525	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/pyram/ald.raw	чтение	c-full,c-load	да	mhwanh	ok	1787	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/pyram/pg1.raw	чтение	c-full,c-load	да	mhwanh	ok	899	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/pyram/pg2.raw	чтение	c-full,c-load	да	mhwanh	ok	899	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/resicon/food.raw	чтение	c-full,c-load	да	mhwanh	ok	1123	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/resicon/gold.raw	чтение	c-full,c-load	да	mhwanh	ok	1123	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/resicon/jade.raw	чтение	c-full,c-load	да	mhwanh	ok	1123	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/resicon/jewel.raw	чтение	c-full,c-load	да	mhwanh	ok	1123	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/resicon/meat.raw	чтение	c-full,c-load	да	mhwanh	ok	1123	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/resicon/stone.raw	чтение	c-full,c-load	да	mhwanh	ok	1123	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/resicon/wood.raw	чтение	c-full,c-load	да	mhwanh	ok	1123	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/banyasz0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/dardas0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/epito0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/farmer0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/favago0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/kardos0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/kezmu0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/nyilas0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/spy0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/bldstat/school/radios/trader0.raw	чтение	c-full,c-load	да	mhwanh	ok	1583	0		используется	да	ок: ур.1,2,3
+data/panel/build/aranymu.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/baraka1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/baraka2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/baraka3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/barakb1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/barakb2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/barakb3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/boss.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/diszno.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/farm1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/farm2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/gyar.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/halas.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/holdp1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/holdp2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/iskola1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/iskola2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/iskola3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/iskolb1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/iskolb2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/iskolb3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/jaguar.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/korhaz1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/korhaz2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/korhaz3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/kovacs.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/lama.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/okeret.raw	чтение	c-full,c-load	да	mhwanh	ok	3244	0		используется	да	ок: ур.1,2,3
+data/panel/build/pal1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/pal2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/pal3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/store.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/tenoc2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/tenoc3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/terpir1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/terpir2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/tikal2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/tikal3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/wario2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/wario3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/woodc1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/build/woodc1b.raw	чтение	c-full	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/constrline.raw	чтение	c-full,c-load	да	mhwanh	ok	1472	0		используется	да	ок: ур.1,2,3
+data/panel/d1.raw	чтение	c-full,c-load	да	mhwanh	ok	2400	0		используется	да	ок: ур.1,2,3
+data/panel/d2.raw	чтение	c-full,c-load	да	mhwanh	ok	2400	0		используется	да	ок: ур.1,2,3
+data/panel/dd2.raw	чтение	c-full,c-load	да	mhwanh	ok	4800	0		используется	да	ок: ур.1,2,3
+data/panel/demote0.raw	чтение	c-full,c-load	да	mhwanh	ok	1568	0		используется	да	ок: ур.1,2,3
+data/panel/efker.raw	чтение	c-full,c-load	да	mhwanh	ok	1992	0		используется	да	ок: ур.1,2,3
+data/panel/epm.raw	чтение	c-full,c-load	да	mhwanh	ok	996	0		используется	да	ок: ур.1,2,3
+data/panel/eps.raw	чтение	c-full,c-load	да	mhwanh	ok	1736	0		используется	да	ок: ур.1,2,3
+data/panel/epsb.raw	чтение	c-full,c-load	да	mhwanh	ok	1088	0		используется	да	ок: ур.1,2,3
+data/panel/epsj.raw	чтение	c-full,c-load	да	mhwanh	ok	1072	0		используется	да	ок: ур.1,2,3
+data/panel/ertek.raw	чтение	c-full,c-load	да	mhwanh	ok	1232	0		используется	да	ок: ур.1,2,3
+data/panel/exit/alap.raw	чтение	c-full	нет	mhwanh	ok	31656	0		используется	нет	ок: ур.1,2,3
+data/panel/exit/gomb.raw	чтение	c-full	нет	mhwanh	ok	2175	0		используется	нет	ок: ур.1,2,3
+data/panel/exit/gombb.raw	чтение	c-full	нет	mhwanh	ok	2175	0		используется	нет	ок: ур.1,2,3
+data/panel/f1.raw	чтение	c-full,c-load	да	mhwanh	ok	3125	0		используется	да	ок: ур.1,2,3
+data/panel/fopanel1.raw	чтение	c-full,c-load	да	mhwanh	ok	24800	0		используется	да	ок: ур.1,2,3
+data/panel/fopanel2.raw	чтение	c-full,c-load	да	mhwanh	ok	89189	0		используется	да	ок: ур.1,2,3
+data/panel/fopanel3.raw	чтение	c-full,c-load	да	mhwanh	ok	20096	0		используется	да	ок: ур.1,2,3
+data/panel/gomboc.raw	чтение	c-full,c-load	да	mhwanh	ok	969	0		используется	да	ок: ур.1,2,3
+data/panel/gug.raw	чтение	c-full,c-load	да	mhwanh	ok	4715	0		используется	да	ок: ур.1,2,3
+data/panel/holdpos0.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/j.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/kker.raw	чтение	c-full,c-load	да	mhwanh	ok	19244	0		используется	да	ок: ур.1,2,3
+data/panel/kker2.raw	чтение	c-full	да	mhwanh	ok	19244	0		используется	да	ок: ур.1,2,3
+data/panel/manajug/k.sp0	чтение	c-full,c-load	да	sprite	ok	2327	0		используется	да	ок: ур.1,2,3
+data/panel/manajug/l.sp0	чтение	c-full,c-load	да	sprite	ok	2327	0		используется	да	ок: ур.1,2,3
+data/panel/manajug/p.sp0	чтение	c-full,c-load	да	sprite	ok	2327	0		используется	да	ок: ур.1,2,3
+data/panel/manajug/s.sp0	чтение	c-full,c-load	да	sprite	ok	2327	0		используется	да	ок: ур.1,2,3
+data/panel/manajug/uveg.raw	чтение	c-full,c-load	да	mhwanh	ok	1400	0		используется	да	ок: ур.1,2,3
+data/panel/manajug/z.sp0	чтение	c-full,c-load	да	sprite	ok	2327	0		используется	да	ок: ур.1,2,3
+data/panel/mgomb/mibor.raw	чтение	c-full,c-load	да	mhwanh	ok	2956	0		используется	да	ок: ур.1,2,3
+data/panel/moon1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/moon2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/moon3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/moon4.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/moon5.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/moon6.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/mote.raw	чтение	c-full,c-load	да	mhwanh	ok	6365	0		используется	да	ок: ур.1,2,3
+data/panel/nature1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/nature2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/nature3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/nature4.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/nature5.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/nature6.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/opt/gomboc.raw	чтение	c-full	нет	mhwanh	ok	1024	0		используется	нет	ок: ур.1,2,3
+data/panel/patrol0.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/promote0.raw	чтение	c-full,c-load	да	mhwanh	ok	1568	0		используется	да	ок: ур.1,2,3
+data/panel/soul1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/soul2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/soul3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/soul4.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/soul5.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/soul6.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/spread0.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/stars1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/stars2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/stars3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/stars4.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/stars5.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/stars6.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/stop0.raw	чтение	c-full,c-load	да	mhwanh	ok	1960	0		используется	да	ок: ур.1,2,3
+data/panel/sun1.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/sun2.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/sun3.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/sun4.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/sun5.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/sun6.raw	чтение	c-full,c-load	да	mhwanh	ok	2516	0		используется	да	ок: ур.1,2,3
+data/panel/upper/build.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/buildb.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/form.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/map.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/mo.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/sator.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/sound.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/sp.raw	чтение	c-full,c-load	да	mhwanh	ok	1728	0		используется	да	ок: ур.1,2,3
+data/panel/upper/w1.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/w1b.raw	чтение	c-full	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/w2.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/w2b.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/upper/w3.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/panel/vker.raw	чтение	c-full,c-load	да	mhwanh	ok	16382	0		используется	да	ок: ур.1,2,3
+data/pointer/arrow.spn	чтение	c-full,c-load	да	sprite	ok	2803	0		используется	да	ок: ур.1,2,3
+data/pointer/attack.spn	чтение	c-full,c-load	да	sprite	ok	1367	0		используется	да	ок: ур.1,2,3
+data/pointer/lens.spn	чтение	c-full,c-load	да	sprite	ok	1532	0		используется	да	ок: ур.1,2,3
+data/pointer/move.spn	чтение	c-full,c-load	да	sprite	ok	2803	0		используется	да	ок: ур.1,2,3
+data/pointer/no.spn	чтение	c-full,c-load	да	sprite	ok	1410	0		используется	да	ок: ур.1,2,3
+data/pointer/patrol.spn	чтение	c-full,c-load	да	sprite	ok	4602	0		используется	да	ок: ур.1,2,3
+data/pointer/spellcast.spn	чтение	c-full,c-load	да	sprite	ok	8378	0		используется	да	ок: ур.1,2,3
+data/pointer/spellcast_add.spn	чтение	c-full,c-load	да	sprite	ok	12919	0		используется	да	ок: ур.1,2,3
+data/provinfo/alap.raw	чтение	c-full	да	mhwanh	ok	480800	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/3abar.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/3pal.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/boss.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/diszno.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/farm.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/favago.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/halas.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/kbanya.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/bldicons/store.raw	чтение	c-full	да	mhwanh	ok	1984	0		используется	да	ок: ур.1,2,3
+data/provinfo/box1.raw	чтение	c-full	да	mhwanh	ok	2000	0		используется	да	ок: ур.1,2,3
+data/provinfo/g1.raw	чтение	c-full	да	mhwanh	ok	2175	0		используется	да	ок: ур.1,2,3
+data/provinfo/g1b.raw	чтение	c-full	да	mhwanh	ok	2175	0		используется	да	ок: ур.1,2,3
+data/provinfo/gomboc.raw	чтение	c-full	да	mhwanh	ok	969	0		используется	да	ок: ур.1,2,3
+data/provinfo/govern0.raw	чтение	c-full	да	mhwanh	ok	2615	0		используется	да	ок: ур.1,2,3
+data/provinfo/hatter.raw	чтение	c-full	да	mhwanh	ok	44810	0		используется	да	ок: ур.1,2,3
+data/provinfo/jaguar.raw	чтение	c-full	да	mhwanh	ok	1160	0		используется	да	ок: ур.1,2,3
+data/provinfo/kijelzo.raw	чтение	c-full	да	mhwanh	ok	1568	0		используется	да	ок: ур.1,2,3
+data/provinfo/kisember.raw	чтение	c-full	да	mhwanh	ok	1099	0		используется	да	ок: ур.1,2,3
+data/provinfo/lama.raw	чтение	c-full	да	mhwanh	ok	1136	0		используется	да	ок: ур.1,2,3
+data/provinfo/minus0.raw	чтение	c-full	да	mhwanh	ok	899	0		используется	да	ок: ур.1,2,3
+data/provinfo/plus0.raw	чтение	c-full	да	mhwanh	ok	899	0		используется	да	ок: ур.1,2,3
+data/provinfo/prizebutton.raw	чтение	c-full	да	mhwanh	ok	2875	0		используется	да	ок: ур.1,2,3
+data/provinfo/scroll.raw	чтение	c-full	да	mhwanh	ok	2420	0		используется	да	ок: ур.1,2,3
+data/provinfo/scroll2.raw	чтение	c-full	да	mhwanh	ok	2420	0		используется	да	ок: ур.1,2,3
+data/rd/rd.txt	чтение	c-full,c-load	да	rolldemo	ok	1895	0		используется	да	ок: ур.1,2,3
+data/realm/1.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/1b.raw	чтение	c-full	нет	mhwanh	ok	1329	0		используется	нет	ок: ур.1,2,3
+data/realm/2.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/2b.raw	чтение	c-full	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/3.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/3b.raw	чтение	c-full	нет	mhwanh	ok	1329	0		используется	нет	ок: ур.1,2,3
+data/realm/4.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/4b.raw	чтение	c-full	нет	mhwanh	ok	1329	0		используется	нет	ок: ур.1,2,3
+data/realm/5.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/5b.raw	чтение	c-full	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/6.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/6b.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/caravanbabu/nepeseg.spn	чтение	c-full,c-load	да	sprite	ok	6348	0		используется	да	ок: ур.1,2,3
+data/realm/exit.raw	чтение	c-full,c-load	да	mhwanh	ok	1329	0		используется	да	ок: ур.1,2,3
+data/realm/exitb.raw	чтение	c-full	нет	mhwanh	ok	1329	0		используется	нет	ок: ур.1,2,3
+data/realm/ff.raw	чтение	c-full,c-load	да	mhwanh	ok	24800	0		используется	да	ок: ур.1,2,3
+data/realm/kisvaros.raw	чтение	c-full,c-load	да	mhwanh	ok	1700	0		используется	да	ок: ур.1,2,3
+data/realm/msg/gomb.raw	чтение	c-full,c-load	да	mhwanh	ok	1225	0		используется	да	ок: ур.1,2,3
+data/realm/panel/gomb6b.raw	чтение	c-full	нет	mhwanh	ok	969	0		используется	нет	ок: ур.1,2,3
+data/realm/panel/gomb6k.raw	чтение	c-full	нет	mhwanh	ok	969	0		используется	нет	ок: ур.1,2,3
+data/realm/panel/gombpi.raw	чтение	c-full	нет	mhwanh	ok	969	0		используется	нет	ок: ур.1,2,3
+data/realm/panel/options.raw	чтение	c-full	нет	mhwanh	ok	224311	0		используется	нет	ок: ур.1,2,3
+data/realm/slider.raw	чтение	c-full,c-load	да	mhwanh	ok	3920	0		используется	да	ок: ур.1,2,3
+data/realm/sliderhez.raw	чтение	c-full,c-load	да	mhwanh	ok	1430	0		используется	да	ок: ур.1,2,3
+data/realm/trade/csik.raw	чтение	c-full	нет	mhwanh	ok	2096	0		используется	нет	ок: ур.1,2,3
+data/realm/trade/pricea.raw	чтение	c-full	нет	mhwanh	ok	113382	0		используется	нет	ок: ур.1,2,3
+data/save/bg.raw	чтение	c-full,c-load	да	mhwanh	ok	480800	0		используется	да	ок: ур.1,2,3
+data/save/btnb.raw	чтение	c-full	да	mhwanh	ok	2175	0		используется	да	ок: ур.1,2,3
+data/save/btnk.raw	чтение	c-full,c-load	да	mhwanh	ok	2175	0		используется	да	ок: ур.1,2,3
+data/save/lspanel.raw	чтение	c-full,c-load	да	mhwanh	ok	163610	0		используется	да	ок: ур.1,2,3
+data/save/namepnl.raw	чтение	c-full,c-load	да	mhwanh	ok	41360	0		используется	да	ок: ур.1,2,3
+data/save/ribbonb.raw	чтение	c-full,c-load	да	mhwanh	ok	7268	0		используется	да	ок: ур.1,2,3
+data/save/ribbonk.raw	чтение	c-full,c-load	да	mhwanh	ok	7268	0		используется	да	ок: ур.1,2,3
+data/selap.txt	чтение	c-full,c-load	да	ini	ok	21063	0		используется	да	ок: ур.1,2,3
+data/sounds/ambient/erdo.wav	чтение	c-full,c-load	да	wav	ok	524406	0		используется	да	ок: ур.1,2,3
+data/sounds/ambient/siksag2.wav	чтение	c-full,c-load	да	wav	ok	352372	0		используется	да	ок: ур.1,2,3
+data/sounds/ambient/wind1.wav	чтение	c-full,c-load	да	wav	ok	128868	0		используется	да	ок: ур.1,2,3
+data/sounds/ambient/wind2.wav	чтение	c-full	да	wav	ok	557168	0		используется	да	ок: ур.1,2,3
+data/sounds/builds/fureszel.wav	чтение	c-full,c-load	да	wav	ok	317488	0		используется	да	ок: ур.1,2,3
+data/sounds/builds/store.wav	чтение	c-full,c-load	да	wav	ok	176170	0		используется	да	ок: ур.1,2,3
+data/sounds/events/button1.wav	чтение	c-full,c-load	да	wav	ok	7050	0		используется	да	ок: ур.1,2,3
+data/sounds/events/button3.wav	чтение	c-full,c-load	да	wav	ok	7088	0		используется	да	ок: ур.1,2,3
+data/sounds/events/message1.wav	чтение	c-full	да	wav	ok	186998	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs1.wav	чтение	c-full	да	wav	ok	29046	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs10.wav	чтение	c-full	да	wav	ok	56948	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs11.wav	чтение	c-full	да	wav	ok	15604	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs12.wav	чтение	c-full	да	wav	ok	33460	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs13.wav	чтение	c-full	да	wav	ok	34356	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs14.wav	чтение	c-full	да	wav	ok	22964	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs15.wav	чтение	c-full	да	wav	ok	31412	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs16.wav	чтение	c-full	да	wav	ok	26868	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs17.wav	чтение	c-full	да	wav	ok	31860	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs18.wav	чтение	c-full	да	wav	ok	46324	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs19.wav	чтение	c-full	да	wav	ok	36084	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs2.wav	чтение	c-full	да	wav	ok	36854	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs20.wav	чтение	c-full	да	wav	ok	31604	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs3.wav	чтение	c-full	да	wav	ok	24182	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs4.wav	чтение	c-full	да	wav	ok	18806	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs5.wav	чтение	c-full	да	wav	ok	17270	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs6.wav	чтение	c-full	да	wav	ok	17014	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs7.wav	чтение	c-full	да	wav	ok	23670	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs8.wav	чтение	c-full	да	wav	ok	36596	0		используется	да	ок: ур.1,2,3
+data/sounds/events/parancs9.wav	чтение	c-full	да	wav	ok	28084	0		используется	да	ок: ур.1,2,3
+data/sounds/events/place.wav	чтение	c-full	да	wav	ok	72820	0		используется	да	ок: ур.1,2,3
+data/sounds/gadgets/slider3.wav	чтение	c-full	да	wav	ok	331608	0		используется	да	ок: ур.1,2,3
+data/spell/nature1.sp0	чтение	c-full,c-load	да	sprite	ok	4848	0		используется	да	ок: ур.1,2,3
+data/tdanim/tablejo2.txt	чтение	c-full,c-load	да	tdanim	ok	245	0		используется	да	ок: ур.1,2,3
+data/tdanim/tablejo3.txt	чтение	c-full,c-load	да	tdanim	ok	249	0		используется	да	ок: ур.1,2,3
+data/tdanim/tablejo4.txt	чтение	c-full,c-load	да	tdanim	ok	254	0		используется	да	ок: ур.1,2,3
+data/tdanim/tablejo5.txt	чтение	c-full,c-load	да	tdanim	ok	256	0		используется	да	ок: ур.1,2,3
+data/teamh/people.spn	чтение	c-full,c-load	да	sprite	ok	24797	0		используется	да	ок: ур.1,2,3
+gmon.out	запись	c-full,c-load	да	—	—				—	—	—
+i686/libmvos.so	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+i686/mmx/libmvos.so	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libICE.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libSM.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libX11.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libXext.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libXmu.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libXt.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libc.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libdl.so.2	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libm.so.6	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libmvos.so	чтение	c-full,c-load	да	—	non-resource	813528		библиотека движка/игры (libmvos*, libsmpeg) — код, не данные	—	—	—
+libmvos_keyboard_x.so	чтение	c-full,c-load	да	—	non-resource	7868		библиотека движка/игры (libmvos*, libsmpeg) — код, не данные	—	—	—
+libmvos_mouse_x.so	чтение	c-full,c-load	да	—	non-resource	7816		библиотека движка/игры (libmvos*, libsmpeg) — код, не данные	—	—	—
+libmvos_pointer_x.so	чтение	c-full,c-load	да	—	non-resource	7020		библиотека движка/игры (libmvos*, libsmpeg) — код, не данные	—	—	—
+libmvos_vvc_x.so	чтение	c-full,c-load	да	—	non-resource	80240		библиотека движка/игры (libmvos*, libsmpeg) — код, не данные	—	—	—
+libpthread.so.0	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+libsmpeg.so	чтение	c-full,c-load	да	—	non-resource	333840		библиотека движка/игры (libmvos*, libsmpeg) — код, не данные	—	—	—
+mmx/libmvos.so	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+movie/intro.mpg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+movie/josda.mpg	неудачно:c-full	c-full	нет	—	—				—	—	—
+movie/logo.mpg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+movie/ubi_logo.mpg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+mvos.cfg	чтение	c-full,c-load	да	ini	ok	47	0		используется	да	ок: ур.1,2,3
+mvos.log	запись	c-full,c-load	да	—	—				—	—	—
+save/save00.tsg	чтение+запись	c-full,c-load	да	savestate	ok	551634	0	savestate по /home/vscode/workspace/theocracy/work/0-oracle/runs/c-load/save/save00.tsg	—	—	—
+save/save01.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+save/save02.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+save/save03.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+save/save04.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+save/save05.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+save/save06.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+save/save07.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+save/save08.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—
+save/save09.tsg	неудачно:c-full,c-load	c-full,c-load	нет	—	—				—	—	—

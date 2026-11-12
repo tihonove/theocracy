@@ -1,0 +1,38 @@
+# A1 время стройки (после menu prophecy province march work): 8 рабов, как a-build8, но на максимальной шкале (контроль шкалы);
+# время Realm на максимальной шкале от 1419/07/04 до «A Lumberyard has built»; дата — missionstat.
+sleep 3
+click 90 292
+sleep 1.5
+move 400 560
+sleep 0.7
+shot build8max-panel0
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.5
+mark time-start 1419/07/04
+click 277 13
+wait_log "A Lumberyard has built in the Halls of Freedom" 120
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+shot build8max-realm

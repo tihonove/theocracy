@@ -1,0 +1,166 @@
+# A1 рождаемость (после menu prophecy province): панель Province Info при разном числе людей; реальные рождения за ~год.
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 185 13
+sleep 0.5
+click 420 355
+sleep 1.5
+move 760 580
+sleep 0.7
+shot birth-110
+click 700 14
+sleep 1
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+# шкала времени до упора, пустить время ~9 с, остановить
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.5
+click 277 13
+sleep 9
+click 277 13
+sleep 0.5
+move 395 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 305 14
+sleep 0.2
+up
+sleep 1
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 185 13
+sleep 0.5
+click 420 355
+sleep 1.5
+move 760 580
+sleep 0.7
+shot birth-1year
+click 700 14
+sleep 1
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+move 300 480
+sleep 0.3
+console
+wait_log "Console: Show console for editing" 5
+type man slave 0 255
+key Return
+wait_log "Key\[ENTER\] str\[man slave 0 255\]" 5
+sleep 1.5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 185 13
+sleep 0.5
+click 420 355
+sleep 1.5
+move 760 580
+sleep 0.7
+shot birth-step1
+click 700 14
+sleep 1
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+move 300 480
+sleep 0.3
+console
+wait_log "Console: Show console for editing" 5
+type man slave 0 100
+key Return
+wait_log "Key\[ENTER\] str\[man slave 0 100\]" 5
+sleep 1.5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 185 13
+sleep 0.5
+click 420 355
+sleep 1.5
+move 760 580
+sleep 0.7
+shot birth-step2
+click 700 14
+sleep 1
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+move 300 480
+sleep 0.3
+console
+wait_log "Console: Show console for editing" 5
+type man slave 0 100
+key Return
+wait_log "Key\[ENTER\] str\[man slave 0 100\]" 5
+sleep 1.5
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 185 13
+sleep 0.5
+click 420 355
+sleep 1.5
+move 760 580
+sleep 0.7
+shot birth-step3
+click 700 14
+sleep 1

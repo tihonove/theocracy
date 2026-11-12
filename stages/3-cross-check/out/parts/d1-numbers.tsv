@@ -1,0 +1,1011 @@
+правило	файл описания	что	в описании	в данных	источник	итог	примечание
+E1	ai.md	SPANISH_ATTACKER_ARMY	70	70	selap.txt [Mission] (ini.ts)	совпало	
+E1	ai.md	SPAIN_ENTER_YEAR	1519	1519	selap.txt [Mission] (ini.ts)	совпало	
+E1	ai.md	SPAIN_PROV_LIMIT	6	6	selap.txt [Mission] (ini.ts)	совпало	
+E1	buildings.md	BOATHOUSE_MIN_DISTANCE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
+E1	buildings.md	HUT_MIN_DISTANCE	10	10	selap.txt [Buildings] (ini.ts)	совпало	
+E1	buildings.md	HOSPITAL1_Heals	2	2	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	HOSPITAL2_Heals	4	4	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	HOSPITAL3_Heals	4	4	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	NO_HOSPITAL_HEAL	1	1	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	BUILDINTIME_SLAVE_WOOD	270	270	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	BUILDINTIME_BUILDER_WOOD	90	90	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	SLAVE_CORN_HOURS	480	480	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	FARMER_CORN_HOURS	240	240	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	SLAVE_STONE_HOURS	1440	1440	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	MINER_STONE_HOURS	480	480	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	BUILD_TRANSPORT_PERCENT	50	50	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	CORN_TRANSPORT_PERCENT	50	50	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	GOLD_TRANSPORT_PERCENT	50	50	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	JADE_TRANSPORT_PERCENT	50	50	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	JEWELRY_TRANSPORT_PERCENT	50	50	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	MEAT_TRANSPORT_PERCENT	50	50	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	STONE_TRANSPORT_PERCENT	50	50	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	WOOD_TRANSPORT_PERCENT	50	50	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	SMALLPYRAMID_DAYS_TO_ONE_MANA	2	2	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	BIGPYRAMID_DAYS_TO_ONE_MANA	1	1	selap.txt [Emulation] (ini.ts)	совпало	
+E1	buildings.md	JEWEL_TO_ECENTER	100	100	selap.txt [Buildings] (ini.ts)	совпало	
+E1	combat.md	XP_PER_HIT_HP	1	1	selap.txt [Man] (ini.ts)	совпало	
+E1	combat.md	XP_FOR_KILL	100	100	selap.txt [Man] (ini.ts)	совпало	
+E1	combat.md	HIT_STAMINA	-33	-33	selap.txt [Man] (ini.ts)	совпало	
+E1	combat.md	WALK_STAMINA	-13	-13	selap.txt [Man] (ini.ts)	совпало	
+E1	combat.md	REST_STAMINA	47	47	selap.txt [Man] (ini.ts)	совпало	
+E1	combat.md	STAMINA_MUL_IN_FORMATION	150	150	selap.txt [Man] (ini.ts)	совпало	
+E1	combat.md	ATTACK_MUL_IN_FORMATION	125	125	selap.txt [Man] (ini.ts)	совпало	
+E1	combat.md	DEFENSE_MUL_IN_FORMATION	135	135	selap.txt [Man] (ini.ts)	совпало	
+E1	combat.md	STARVINGHPPERDAY	6	6	selap.txt [Food] (ini.ts)	совпало	
+E1	diplomacy-missions.md	MISSION_001_YEARLEFT	5	5	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	MISSION_002_YEARLEFT	5	5	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	MISSION_003_MONTHLEFT	2	2	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	MISSION_004_YEARLEFT	10	10	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	MISSION_006_YEARLEFT	10	10	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	MISSION_007_YEARLEFT	1	1	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	MISSION_010_YEARLEFT	10	10	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	SPAIN_UNITS_BY_PROV	3	3	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	SPAIN_TIME_OFFSET_DAY	90	90	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	SUV_VAMPIRE_JEWEL	500	500	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	SUV_JOSDA_MANA	1000	1000	selap.txt [Mission] (ini.ts)	совпало	
+E1	diplomacy-missions.md	ALLIED_JOIN_YEARS	10	10	selap.txt [OtherValues] (ini.ts)	совпало	
+E1	economy.md	SUV_START_JEWEL	450	450	selap.txt [Mission] (ini.ts)	совпало	
+E1	economy.md	QUARRY_STARTRESOURCE	12000	12000	selap.txt [Buildings] (ini.ts)	совпало	
+E1	economy.md	GOLDMINE_STARTRESOURCE	9000	9000	selap.txt [Buildings] (ini.ts)	совпало	
+E1	economy.md	JADEMINE_STARTRESOURCE	9000	9000	selap.txt [Buildings] (ini.ts)	совпало	
+E1	economy.md	SLAVE_MEAT_HOURS	720	720	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	FARMER_MEAT_HOURS	360	360	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	SLAVE_WOOD_HOURS	1080	1080	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	LAMBERJACK_WOOD_HOURS	360	360	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	SLAVE_GOLD_HOURS	2160	2160	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	SLAVE_JADE_HOURS	2160	2160	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	MINER_GOLD_HOURS	720	720	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	MINER_JADE_HOURS	720	720	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	SLAVE_JEWEL_HOURS	2160	2160	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	CRAFTSMAN_JEWEL_HOURS	720	720	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	JADETOJEWEL	2	2	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	GOLDTOJEWEL	2	2	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	JEWEL_FROM_JADEANDGOLD	6	6	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	ONLYGOLDTOJEWEL	1	1	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	ONLYJADETOJEWEL	1	1	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	JEWEL_FROM_ONLYGOLD	1	1	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	JEWEL_FROM_ONLYJADE	1	1	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	FUCK_PER_BIRTH	7120	7120	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	MAX_EFFECTIVE_FUCKER	400	400	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	MAX_FUCKER	500	500	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	HOSPITAL1_Heals	2	2	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	HOSPITAL2_Heals	4	4	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	HOSPITAL3_Heals	4	4	selap.txt [Emulation] (ini.ts)	совпало	
+E1	economy.md	CORNSTRENGTH	60	60	selap.txt [Food] (ini.ts)	совпало	
+E1	economy.md	MEATSTRENGTH	120	120	selap.txt [Food] (ini.ts)	совпало	
+E1	economy.md	LAMA_LOAD	20	20	selap.txt [Man] (ini.ts)	совпало	
+E1	economy.md	LAMADRIVER_INFERIORS	10	10	selap.txt [Man] (ini.ts)	совпало	
+E1	flow.md	SUV_START_WOOD	800	800	selap.txt [Mission] (ini.ts)	совпало	
+E1	flow.md	SUV_START_STONE	700	700	selap.txt [Mission] (ini.ts)	совпало	
+E1	flow.md	SUV_START_MEAT	250	250	selap.txt [Mission] (ini.ts)	совпало	
+E1	flow.md	SUV_START_CORN	500	500	selap.txt [Mission] (ini.ts)	совпало	
+E1	magic.md	START_MANA	0	0	selap.txt [Man] (ini.ts)	совпало	
+E1	magic.md	MAX_MANA	70000	70000	selap.txt [Man] (ini.ts)	совпало	
+E1	magic.md	PYRAMIDA1_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E1	magic.md	PYRAMIDA1_STONE	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E1	magic.md	PYRAMIDA1_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E1	magic.md	SACRIFICE_MINUTES	480	480	selap.txt [Emulation] (ini.ts)	совпало	
+E1	magic.md	MANA_TO_EXPERIENCE_PERCENT	33	33	selap.txt [Spell_Cost_And_ConcTime] (ini.ts)	совпало	
+E1	magic.md	HIGHPRIEST_MINXP	1000	1000	selap.txt [Emulation] (ini.ts)	совпало	
+E1	magic.md	ONE_JEWEL_EQUALS_HOW_MANY_MANAS	3	3	selap.txt [Network] (ini.ts)	совпало	
+E1	magic.md	TRIBE<n>_CAST_TIME	800–1000	TRIBE0_CAST_TIME=900, TRIBE1_CAST_TIME=900, TRIBE2_CAST_TIME=1000, TRIBE3_CAST_TIME=900, TRIBE4_CAST_TIME=800, TRIBE5_CAST_TIME=900, TRIBE6_CAST_TIME=900, TRIBE7_CAST_TIME=900	selap.txt (ini.ts)	совпало	диапазон
+E1	magic.md	Sun1_Wound	7	7	selap.txt [Spell_Others] (ini.ts)	совпало	
+E1	magic.md	Sun2_Wound	20	20	selap.txt [Spell_Others] (ini.ts)	совпало	
+E1	magic.md	Sun3_Dist	10	10	selap.txt [Spell_Others] (ini.ts)	совпало	
+E1	magic.md	ERL_HP	1	1	selap.txt [Mitem] (ini.ts)	совпало	
+E1	magic.md	SWHB_HIT_PERCENT	30	30	selap.txt [Mitem] (ini.ts)	совпало	
+E1	magic.md	JEWEL_FROM_ONLYGOLD	1	1	selap.txt [Emulation] (ini.ts)	совпало	
+E1	magic.md	JEWEL_FROM_ONLYJADE	1	1	selap.txt [Emulation] (ini.ts)	совпало	
+E1	time.md	SPEED	0.4	—	не данные игры	без источника в данных	параметр запуска эталона (`0-oracle/out/README.md`: `--speed K`, такт ×K), а не ключ файла данных
+E1	units.md	FUCK_PER_BIRTH_HOSP2	5476	5476	selap.txt [Emulation] (ini.ts)	совпало	
+E1	units.md	EGY_DB_FOPAP_ARA	200	200	selap.txt [Emulation] (ini.ts)	совпало	
+E1	units.md	SPY_LEARN_IN_DAYS	200	200	selap.txt [Education] (ini.ts)	совпало	
+E1	units.md	TRADER_LEARN_IN_DAYS	240	240	selap.txt [Education] (ini.ts)	совпало	
+E1	units.md	EGY_DB_GOVERNOR_ARA	150	150	selap.txt [Emulation] (ini.ts)	совпало	
+E1	units.md	JLAIR_JAGUAR_BIRTH	180	180	selap.txt [Buildings] (ini.ts)	совпало	
+E1	units.md	MOJAGUAR_LEARN_IN_DAYS	180	180	selap.txt [Education] (ini.ts)	совпало	
+E1	units.md	LLAIR_LAMA_BIRTH	100	100	selap.txt [Buildings] (ini.ts)	совпало	
+E1	units.md	LAMADRIVER_LEARN_IN_DAYS	120	120	selap.txt [Education] (ini.ts)	совпало	
+E1	units.md	H_ARMOURER_SLAVE_IN_CATAPULT	5	5	selap.txt [Buildings] (ini.ts)	совпало	
+E1	units.md	H_ARMOURER_WoodToCatapult	50	50	selap.txt [Buildings] (ini.ts)	совпало	
+E1	units.md	H_ARMOURER_SLAVE_CATAPULT_IN_HOURS	480	480	selap.txt [Buildings] (ini.ts)	совпало	
+E1	units.md	LAMAMAXDISTANCE	10	10	selap.txt [Man] (ini.ts)	совпало	
+E1	units.md	MOJAGUAR_INFERIORS	5	5	selap.txt [Man] (ini.ts)	совпало	
+E1	units.md	JAGUARMAXDISTANCE	15	15	selap.txt [Man] (ini.ts)	совпало	
+E2	buildings.md	FARM1_WOOD	120	120	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	FARM1_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM2_WOOD	220	220	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	FARM2_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM3_WOOD	220	220	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	FARM3_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM3_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	FARM1_ROOM_FOR_PEOPLE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	FARM2_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	FARM3_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	FARM1_STORING_CAPACITY	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	FARM2_STORING_CAPACITY	60	60	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	FARM3_STORING_CAPACITY	60	60	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	RANCH_WOOD	130	130	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	RANCH_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RANCH_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BOATHOUSE_WOOD	210	210	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BOATHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BOATHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RANCH_ROOM_FOR_PEOPLE	4	4	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BOATHOUSE_ROOM_FOR_PEOPLE	7	7	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	RANCH_STORING_CAPACITY	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BOATHOUSE_STORING_CAPACITY	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HUT_WOOD	100	100	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HUT_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HUT_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HUT_ROOM_FOR_PEOPLE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HUT_STORING_CAPACITY	100	100	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	QUARRY_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	QUARRY_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	QUARRY_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	GOLDMINE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	GOLDMINE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	GOLDMINE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	JADEMINE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	JADEMINE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	JADEMINE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	QUARRY_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	GOLDMINE_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	JADEMINE_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	QUARRY_STORING_CAPACITY	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	GOLDMINE_STORING_CAPACITY	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	JADEMINE_STORING_CAPACITY	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	GOLDSMITH_WOOD	160	160	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	GOLDSMITH_STONE	220	220	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	GOLDSMITH_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	GOLDSMITH_ROOM_FOR_PEOPLE	6	6	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	GOLDSMITH_STORING_CAPACITY	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BLACKSMITH_WOOD	290	290	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BLACKSMITH_STONE	160	160	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BLACKSMITH_JEWEL	90	90	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BLACKSMITH_ROOM_FOR_PEOPLE	18	18	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BLACKSMITH_STORING_CAPACITY	100	100	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	H_ARMOURER_WOOD	280	280	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	H_ARMOURER_STONE	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	H_ARMOURER_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	H_ARMOURER_ROOM_FOR_PEOPLE	10	10	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	H_ARMOURER_STORING_CAPACITY	100	100	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE1_WOOD	280	280	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE1_STONE	40	40	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	STORE2_WOOD	350	350	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE2_STONE	300	300	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	STORE3_WOOD	400	400	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE3_STONE	400	400	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE3_JEWEL	80	80	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE1_ROOM_FOR_PEOPLE	15	15	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE2_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE3_ROOM_FOR_PEOPLE	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE1_STORING_CAPACITY	1400	1400	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE2_STORING_CAPACITY	4500	4500	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	STORE3_STORING_CAPACITY	15000	15000	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	MSTORE_WOOD	150	150	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	MSTORE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MSTORE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MSTORE_ROOM_FOR_PEOPLE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	MSTORE_STORING_CAPACITY	300	300	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL1_WOOD	100	100	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL1_STONE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HOSPITAL2_WOOD	180	180	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL2_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HOSPITAL3_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL3_STONE	240	240	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL3_JEWEL	90	90	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL1_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL2_ROOM_FOR_PEOPLE	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL3_ROOM_FOR_PEOPLE	60	60	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	HOSPITAL1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HOSPITAL2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	HOSPITAL3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLA1_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA1_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLA2_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA2_STONE	240	240	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLA3_WOOD	380	380	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA3_STONE	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA3_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB1_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB1_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLB2_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB2_STONE	240	240	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLB3_WOOD	380	380	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB3_STONE	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB3_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA1_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA2_ROOM_FOR_PEOPLE	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA3_ROOM_FOR_PEOPLE	50	50	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB1_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB2_ROOM_FOR_PEOPLE	40	40	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLB3_ROOM_FOR_PEOPLE	60	60	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCHOOLA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLA3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCHOOLB3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA1_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA1_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA2_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA2_STONE	190	190	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA3_WOOD	380	380	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA3_STONE	280	280	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA3_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKB1_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKB1_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKB1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB2_WOOD	240	240	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKB2_STONE	180	180	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKB2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB3_WOOD	380	380	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKB3_STONE	280	280	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKB3_JEWEL	180	180	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA1_ROOM_FOR_PEOPLE	20	20	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA2_ROOM_FOR_PEOPLE	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKA3_ROOM_FOR_PEOPLE	50	50	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	BARRACKB1_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB2_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB3_ROOM_FOR_PEOPLE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKA3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	BARRACKB3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDA1_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDA1_STONE	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDA1_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDA2_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDA2_STONE	1000	1000	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDA2_JEWEL	540	540	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDB1_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDB1_STONE	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDB1_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDB2_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDB2_STONE	1000	1000	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDB2_JEWEL	540	540	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDC1_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDC1_STONE	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDC1_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDC2_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDC2_STONE	1000	1000	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDC2_JEWEL	540	540	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDD1_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDD1_STONE	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDD1_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDD2_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDD2_STONE	1000	1000	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDD2_JEWEL	540	540	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDE1_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDE1_STONE	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDE1_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDE2_WOOD	720	720	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDE2_STONE	1000	1000	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDE2_JEWEL	540	540	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDA1_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDA2_ROOM_FOR_PEOPLE	95	95	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDB1_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDB2_ROOM_FOR_PEOPLE	95	95	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDC1_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDC2_ROOM_FOR_PEOPLE	95	95	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDD1_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDD2_ROOM_FOR_PEOPLE	95	95	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDE1_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDE2_ROOM_FOR_PEOPLE	95	95	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PYRAMIDA1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDA2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDB1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDB2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDC1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDC2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDD1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDD2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDE1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PYRAMIDE2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	JLAIR_WOOD	30	30	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	JLAIR_STONE	120	120	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	JLAIR_JEWEL	120	120	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	LLAIR_WOOD	190	190	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	LLAIR_STONE	140	140	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	LLAIR_JEWEL	0	0	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	JLAIR_ROOM_FOR_PEOPLE	8	8	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	LLAIR_ROOM_FOR_PEOPLE	10	10	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	JLAIR_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	LLAIR_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	PALACE_WOOD	760	760	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PALACE_STONE	560	560	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PALACE_JEWEL	360	360	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PALACE_ROOM_FOR_PEOPLE	80	80	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	PALACE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT1_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT1_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT1_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT2_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT2_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT2_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT3_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT3_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT3_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT4_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT4_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT4_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT1_ROOM_FOR_PEOPLE	10	10	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	MHUT2_ROOM_FOR_PEOPLE	5	5	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	MHUT3_ROOM_FOR_PEOPLE	10	10	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	MHUT4_ROOM_FOR_PEOPLE	5	5	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	MHUT1_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT2_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT3_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MHUT4_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCROLLHOUSE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCROLLHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCROLLHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	ORACLE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	ORACLE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	ORACLE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RINGBLD_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RINGBLD_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RINGBLD_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	VAMPIREHOUSE_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	VAMPIREHOUSE_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	VAMPIREHOUSE_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MONSTA_WOOD	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MONSTA_STONE	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MONSTA_JEWEL	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	SCROLLHOUSE_ROOM_FOR_PEOPLE	1	1	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	ORACLE_ROOM_FOR_PEOPLE	1	1	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	RINGBLD_ROOM_FOR_PEOPLE	2	2	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	VAMPIREHOUSE_ROOM_FOR_PEOPLE	1	1	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	MONSTA_ROOM_FOR_PEOPLE	1	1	selap.txt [Buildings] (ini.ts)	совпало	
+E2	buildings.md	SCROLLHOUSE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	ORACLE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	RINGBLD_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	VAMPIREHOUSE_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E2	buildings.md	MONSTA_STORING_CAPACITY	–	нет ключа	selap.txt [Buildings] (ini.ts)	прочерк ↔ ключа нет	прочерк = ключа нет
+E3	magic.md	Sun1_MannaCost	30	30	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Sun2_MannaCost	30	30	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Sun3_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Sun3: «12» в «шар, урон 12 в радиусе `Sun3_Dist=10` 📖»	12	Sun3_Wound=12	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Sun4_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Sun4: «+25» в «+25 атаки на 360 📖»	+25	Sun4_ModifyAttack=25	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Sun4: «360» в «+25 атаки на 360 📖»	360	Sun4_EndTime=360	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Sun5_MannaCost	160	160	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Sun6_MannaCost	500	500	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Sun6: «36» в «огненное кольцо, урон 36 📖»	36	Sun6_Wound=36	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon1_MannaCost	25	25	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Moon1: «90» в «урон 90 📖»	90	Moon1_Wound=90	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon2_MannaCost	25	25	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Moon2: «80» в «щит 80 % на 80 📖»	80	Moon2_ShieldPercent=80	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon2: «80» в «щит 80 % на 80 📖»	80	Moon2_ShieldPercent=80	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon3_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Moon3: «8» в «урон 8 каждые 10 кадров 📖»	8	Moon3_Wound=8	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon3: «10» в «урон 8 каждые 10 кадров 📖»	10	Moon3_WoundFrame=10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon4_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Moon4: «+20» в «+20 защиты на 540 📖»	+20	Moon4_ModifyDef=20	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon4: «540» в «+20 защиты на 540 📖»	540	Moon4_EndTime=540	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon5_MannaCost	150	150	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Moon5: «+240» в «+240 к счётчику +0xe0 юнита (`FUN_080991»	+240	Moon5_EndTime=240	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon6_MannaCost	500	500	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Moon6: «8» в «призыв 8 каменных воинов на 2880 📖»	8	Moon6_Warriors=8	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Moon6: «2880» в «призыв 8 каменных воинов на 2880 📖»	2880	Moon6_EndTime=2880	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star1_MannaCost	60	60	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Star1: «10» в «урон 10 каждые 150 кадров 📖»	10	Star1_Wound=10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star1: «150» в «урон 10 каждые 150 кадров 📖»	150	Star1_WoundFrame=150	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star2_MannaCost	50	50	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Star2: «20» в «искры вокруг жреца, урон 20, на 720 📖»	20	Star2_Wound=20	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star2: «720» в «искры вокруг жреца, урон 20, на 720 📖»	720	Star2_EndTime=720	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star3_MannaCost	150	150	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Star3: «38» в «вихрь, урон 38 / 10 кадров, на 240 📖»	38	Star3_Wound=38	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star3: «10» в «вихрь, урон 38 / 10 кадров, на 240 📖»	10	Star3_WoundFrame=10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star3: «240» в «вихрь, урон 38 / 10 кадров, на 240 📖»	240	Star3_EndTime=240	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star4_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Star4: «−10» в «проклятие −10 атаки и −10 защиты на 540 »	−10	Star4_ModifyDef=-10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star4: «−10» в «проклятие −10 атаки и −10 защиты на 540 »	−10	Star4_ModifyDef=-10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star4: «540» в «проклятие −10 атаки и −10 защиты на 540 »	540	Star4_EndTime=540	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star5_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Star5: «360» в «действие на 360 ❓ (отладочное «Cold Hear»	360	Star5_EndTime=360	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Star6_MannaCost	500	500	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Star6: «5» в «5 тварей; вампиризм `HitHealPercent=10` »	5	Star6_Beasts=5	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature1_MannaCost	5	5	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Nature1: «15» в «разведка: «глаз» с обзором 15 на 260 📖»	15	Nature1_VRADIUS=15	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature1: «260» в «разведка: «глаз» с обзором 15 на 260 📖»	260	Nature1_EndTime=260	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature2_MannaCost	20	20	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Nature2: «20» в «лечение 20 и 70 % защиты от магии на 240»	20	Nature2_Heal=20	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature2: «70» в «лечение 20 и 70 % защиты от магии на 240»	70	Nature2_MagicResPercent=70	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature2: «240» в «лечение 20 и 70 % защиты от магии на 240»	240	Nature2_EndTime=240	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature3_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Nature3: «40» в «корни, урон 40, радиус 10, на 430 📖»	40	Nature3_Wound=40	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature3: «10» в «корни, урон 40, радиус 10, на 430 📖»	10	Nature3_Radius=10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature3: «430» в «корни, урон 40, радиус 10, на 430 📖»	430	Nature3_EndTime=430	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature4_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Nature4: «33» в «на каждого врага шанс 33 % (`Nature4_Per»	33	Nature4_Percent=33	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature4: «720» в «на каждого врага шанс 33 % (`Nature4_Per»	720	Nature4_EndTime=720	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature5_MannaCost	400	400	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Nature5: «2» в «лечение 2 каждые 6 кадров на 240 📖»	2	Nature5_Heal=2	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature5: «6» в «лечение 2 каждые 6 кадров на 240 📖»	6	Nature5_HealFrame=6	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature5: «240» в «лечение 2 каждые 6 кадров на 240 📖»	240	Nature5_EndTime=240	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature6_MannaCost	600	600	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Nature6: «12» в «12 зверей (+20 атаки, HP 120) на 720 📖»	12	Nature6_Beasts=12	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature6: «+20» в «12 зверей (+20 атаки, HP 120) на 720 📖»	+20	Nature6_ModifyAttack=20	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature6: «120» в «12 зверей (+20 атаки, HP 120) на 720 📖»	120	Nature6_ModifyHP=120	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Nature6: «720» в «12 зверей (+20 атаки, HP 120) на 720 📖»	720	Nature6_EndTime=720	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul1_MannaCost	25	25	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Soul1: «30» в «демон, урон 30 📖»	30	Soul1_Wound=30	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul2_MannaCost	30	30	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Soul2: «80» в «80 % защиты от магии и стрел на 480 📖»	80	Soul2_MissileResistancePercent=80	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul2: «480» в «80 % защиты от магии и стрел на 480 📖»	480	Soul2_EndTime=480	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul3_MannaCost	300	300	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Soul3: «5» в «урон 5 / 40 кадров 📖»	5	Soul3_Wound=5	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul3: «40» в «урон 5 / 40 кадров 📖»	40	Soul3_WoundFrame=40	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul4_MannaCost	250	250	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Soul4: «+10» в «+10 атаки, +10 защиты на 480 📖»	+10	Soul4_ModifyDefense=10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul4: «+10» в «+10 атаки, +10 защиты на 480 📖»	+10	Soul4_ModifyDefense=10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul4: «480» в «+10 атаки, +10 защиты на 480 📖»	480	Soul4_EndTime=480	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul5_MannaCost	180	180	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Soul6_MannaCost	600	600	selap.txt [Spell_Cost_And_ConcTime]	совпало	
+E3	magic.md	Soul6: «33» в «на каждого врага шанс 33 %, на 200 ❓ (ве»	33	Soul6_Percent=33	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Soul6: «200» в «на каждого врага шанс 33 %, на 200 ❓ (ве»	200	Soul6_EndTime=200	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Vampire1_MannaCost	0	10	selap.txt [Spell_Cost_And_ConcTime]	⚠️ известно	в selap 10, в описании «0»: описание утверждает «сфера 5 — маны не тратят» (magic.md) 📖 — но ключ читается в таблицу цен (cApplication.c:2750); тратится ли цена у сферы 5 — ❓; в описании указать оба числа (discrepancies.md#d-7)
+E3	magic.md	Vampire1: «30» в «урон 30 / 10 кадров; конц. 48 📖»	30	Vampire1_Wound=30	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Vampire1: «10» в «урон 30 / 10 кадров; конц. 48 📖»	10	Vampire1_WoundFrame=10	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Vampire1: «48» в «урон 30 / 10 кадров; конц. 48 📖»	48	Vampire1_ConcTime=48	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Vampire2_MannaCost	0	10	selap.txt [Spell_Cost_And_ConcTime]	⚠️ известно	то же, что Vampire1
+E3	magic.md	Vampire2: «60» в «урон 60 / 10 кадров 📖»	60	Vampire2_Wound=60	selap.txt [Spell_*] (ini.ts)	совпало	
+E3	magic.md	Vampire2: «10» в «урон 60 / 10 кадров 📖»	10	Vampire2_WoundFrame=10	selap.txt [Spell_*] (ini.ts)	совпало	
+E4	units.md	cMan_JudasPriest скор	110	110	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest HP0	90	90	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest HP1	130	130	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest ST0	6400	6400	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest ST1	12000	12000	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest ATT0	0	0	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest ATT1	0	0	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest DEF0	35	35	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest DEF1	35	35	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest обзор	8	8	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest сопр	50	50	.data 0x84c87e5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman скор	80	80	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman HP0	90	90	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman HP1	150	150	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman ST0	9000	9000	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman ST1	17000	17000	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman ATT0	30	30	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman ATT1	55	55	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman DEF0	15	15	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman DEF1	35	35	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman обзор	8	8	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman сопр	0	0	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar скор	200	200	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar HP0	180	180	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar HP1	200	200	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar ST0	15000	15000	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar ST1	20000	20000	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar ATT0	100	100	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar ATT1	120	120	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar DEF0	50	50	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar DEF1	60	60	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar обзор	10	10	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Jaguar сопр	0	0	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow скор	150	150	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow HP0	40	40	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow HP1	40	40	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow ST0	25000	25000	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow ST1	25000	25000	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow ATT0	130	130	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow ATT1	130	130	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow DEF0	90	90	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow DEF1	90	90	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow обзор	7	7	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Shadow сопр	30	30	.data 0x84c88e9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior скор	70	70	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior HP0	300	300	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior HP1	300	300	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior ST0	25000	25000	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior ST1	25000	25000	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior ATT0	25	25	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior ATT1	25	25	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior DEF0	80	80	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior DEF1	80	80	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior обзор	5	5	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Stonewarrior сопр	100	100	.data 0x84c8921 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer скор	100	100	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer HP0	80	80	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer HP1	140	140	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer ST0	8000	8000	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer ST1	16000	16000	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer ATT0	25	25	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer ATT1	55	55	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer DEF0	10	10	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer DEF1	20	20	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer обзор	9	9	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer сопр	0	0	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor скор	70	70	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor HP0	240	240	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor HP1	240	240	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor ST0	12000	12000	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor ST1	12000	12000	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor ATT0	0	0	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor ATT1	0	0	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor DEF0	0	0	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor DEF1	0	0	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor обзор	10	10	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Governor сопр	0	0	.data 0x84c8af5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder скор	95	95	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder HP0	60	60	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder HP1	70	70	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder ST0	8000	8000	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder ST1	9000	9000	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder ATT0	0	0	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder ATT1	0	0	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder DEF0	0	0	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder DEF1	0	0	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder обзор	7	7	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Builder сопр	0	0	.data 0x84c8711 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 скор	100	100	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 HP0	150	150	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 HP1	250	250	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 ST0	13000	13000	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 ST1	25000	25000	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 ATT0	10	10	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 ATT1	20	20	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 DEF0	25	25	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 DEF1	45	45	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 обзор	10	10	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Comm1 сопр	10	10	.data 0x84c8a85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes скор	120	120	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes HP0	200	200	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes HP1	200	200	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes ST0	25000	25000	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes ST1	25000	25000	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes ATT0	120	120	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes ATT1	150	150	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes DEF0	75	75	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes DEF1	75	75	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes обзор	13	13	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Cortes сопр	100	100	.data 0x84c8abd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves скор	105	105	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves HP0	60	60	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves HP1	70	70	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves ST0	8000	8000	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves ST1	9000	9000	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves ATT0	0	0	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves ATT1	0	0	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves DEF0	0	0	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves DEF1	0	0	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves обзор	7	7	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Kezmuves сопр	0	0	.data 0x84c8745 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer скор	105	105	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer HP0	60	60	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer HP1	70	70	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer ST0	8000	8000	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer ST1	9000	9000	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer ATT0	0	0	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer ATT1	0	0	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer DEF0	0	0	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer DEF1	0	0	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer обзор	8	8	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Farmer сопр	0	0	.data 0x84c8675 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus скор	70	70	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus HP0	220	220	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus HP1	280	280	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus ST0	15000	15000	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus ST1	19000	19000	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus ATT0	170	170	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus ATT1	210	210	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus DEF0	50	50	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus DEF1	50	50	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus обзор	12	12	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Agyus сопр	40	40	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas скор	180	180	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas HP0	250	250	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas HP1	290	290	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas ST0	20000	20000	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas ST1	25000	25000	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas ATT0	70	70	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas ATT1	90	90	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas DEF0	50	50	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas DEF1	60	60	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas обзор	11	11	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lovas сопр	33	33	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas скор	90	90	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas HP0	100	100	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas HP1	160	160	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas ST0	10000	10000	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas ST1	18000	18000	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas ATT0	90	90	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas ATT1	110	110	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas DEF0	45	45	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas DEF1	55	55	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas обзор	11	11	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Musketas сопр	25	25	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc скор	100	100	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc HP0	70	70	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc HP1	80	80	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc ST0	8000	8000	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc ST1	9000	9000	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc ATT0	0	0	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc ATT1	0	0	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc DEF0	0	0	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc DEF1	0	0	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc обзор	8	8	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Woodc сопр	0	0	.data 0x84c86a9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner скор	95	95	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner HP0	70	70	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner HP1	80	80	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner ST0	9000	9000	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner ST1	10000	10000	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner ATT0	0	0	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner ATT1	0	0	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner DEF0	0	0	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner DEF1	0	0	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner обзор	7	7	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Miner сопр	0	0	.data 0x84c86dd (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 скор	70	70	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 HP0	90	90	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 HP1	110	110	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 ST0	8000	8000	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 ST1	14500	14500	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 ATT0	0	0	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 ATT1	0	0	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 DEF0	50	50	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 DEF1	60	60	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 обзор	8	8	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest2 сопр	75	75	.data 0x84c8819 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 скор	90	90	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 HP0	60	60	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 HP1	70	70	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 ST0	8500	8500	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 ST1	16000	16000	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 ATT0	0	0	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 ATT1	0	0	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 DEF0	50	50	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 DEF1	60	60	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 обзор	9	9	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest3 сопр	80	80	.data 0x84c884d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 скор	80	80	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 HP0	150	150	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 HP1	210	210	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 ST0	9300	9300	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 ST1	19000	19000	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 ATT0	0	0	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 ATT1	0	0	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 DEF0	15	15	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 DEF1	15	15	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 обзор	8	8	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest4 сопр	50	50	.data 0x84c8881 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 скор	100	100	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 HP0	100	100	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 HP1	120	120	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 ST0	5300	5300	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 ST1	11000	11000	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 ATT0	0	0	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 ATT1	0	0	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 DEF0	35	35	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 DEF1	45	45	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 обзор	8	8	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_JudasPriest5 сопр	50	50	.data 0x84c88b5 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave скор	100	100	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave HP0	50	50	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave HP1	60	60	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave ST0	8000	8000	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave ST1	9000	9000	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave ATT0	0	0	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave ATT1	0	0	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave DEF0	0	0	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave DEF1	0	0	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave обзор	6	6	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Slave сопр	0	0	.data 0x84c8641 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman скор	100	100	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman HP0	120	120	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman HP1	190	190	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman ST0	12000	12000	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman ST1	19000	19000	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman ATT0	40	40	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman ATT1	70	70	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman DEF0	30	30	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman DEF1	50	50	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman обзор	7	7	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman сопр	0	0	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest скор	90	90	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest HP0	140	140	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest HP1	140	140	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest ST0	12000	12000	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest ST1	16000	16000	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest ATT0	0	0	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest ATT1	0	0	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest DEF0	0	0	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest DEF1	0	0	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest обзор	1	1	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_ChPriest сопр	13	13	.data 0x84c8b29 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama скор	120	120	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama HP0	120	120	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama HP1	120	120	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama ST0	25000	25000	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama ST1	25000	25000	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama ATT0	0	0	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama ATT1	0	0	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama DEF0	0	0	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama DEF1	0	0	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama обзор	6	6	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Lama сопр	0	0	.data 0x84c8779 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar скор	130	130	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar HP0	150	150	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar HP1	190	190	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar ST0	13000	13000	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar ST1	20000	20000	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar ATT0	15	15	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar ATT1	25	25	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar DEF0	25	25	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar DEF1	45	45	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar обзор	11	11	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MoJaguar сопр	0	0	.data 0x84c8c05 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver скор	110	110	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver HP0	70	70	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver HP1	70	70	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver ST0	8000	8000	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver ST1	8000	8000	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver ATT0	0	0	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver ATT1	0	0	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver DEF0	5	5	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver DEF1	5	5	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver обзор	8	8	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_LamaDriver сопр	0	0	.data 0x84c8bd1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy скор	130	130	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy HP0	90	90	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy HP1	100	100	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy ST0	20000	20000	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy ST1	20000	20000	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy ATT0	0	0	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy ATT1	0	0	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy DEF0	30	30	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy DEF1	30	30	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy обзор	18	18	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spy сопр	20	20	.data 0x84c8c3d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader скор	80	80	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader HP0	140	140	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader HP1	10000	10000	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader ST0	70000	70000	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader ST1	140	140	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader ATT0	0	0	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader ATT1	0	0	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader DEF0	0	0	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader DEF1	0	0	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader обзор	8	8	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Trader сопр	10	10	.data 0x84c8d1d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero скор	120	120	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero HP0	250	250	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero HP1	250	250	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero ST0	20000	20000	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero ST1	20000	20000	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero ATT0	77	77	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero ATT1	77	77	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero DEF0	61	61	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero DEF1	61	61	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero обзор	10	10	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Swordsman_Hero сопр	50	50	.data 0x84c8db9 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero скор	100	100	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero HP0	230	230	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero HP1	230	230	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero ST0	18000	18000	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero ST1	18000	18000	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero ATT0	60	60	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero ATT1	60	60	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero DEF0	53	53	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero DEF1	53	53	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero обзор	11	11	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Spearman_Hero сопр	50	50	.data 0x84c8df1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero скор	110	110	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero HP0	210	210	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero HP1	210	210	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero ST0	17000	17000	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero ST1	17000	17000	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero ATT0	50	50	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero ATT1	50	50	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero DEF0	43	43	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero DEF1	43	43	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero обзор	11	11	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Archer_Hero сопр	50	50	.data 0x84c8e31 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight скор	190	190	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight HP0	260	260	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight HP1	300	300	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight ST0	22000	22000	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight ST1	25000	25000	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight ATT0	100	100	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight ATT1	140	140	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight DEF0	60	60	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight DEF1	70	70	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight обзор	12	12	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainKnight сопр	75	75	.data 0x84c8b99 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer скор	100	100	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer HP0	150	150	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer HP1	200	200	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer ST0	20000	20000	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer ST1	24000	24000	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer ATT0	120	120	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer ATT1	140	140	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer DEF0	55	55	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer DEF1	65	65	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer обзор	13	13	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_MainMusketeer сопр	66	66	.data 0x84c8ce1 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire скор	160	160	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire HP0	100	100	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire HP1	100	100	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire ST0	20000	20000	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire ST1	20000	20000	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire ATT0	40	40	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire ATT1	60	60	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire DEF0	40	40	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire DEF1	60	60	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire обзор	7	7	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Vampire сопр	33	33	.data 0x84c8d51 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire скор	200	200	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire HP0	300	300	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire HP1	300	300	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire ST0	25000	25000	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire ST1	25000	25000	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire ATT0	60	60	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire ATT1	60	60	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire DEF0	70	70	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire DEF1	70	70	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire обзор	8	8	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_BigVampire сопр	75	75	.data 0x84c8d85 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller скор	50	50	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller HP0	300	300	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller HP1	300	300	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller ST0	20000	20000	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller ST1	20000	20000	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller ATT0	200	200	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller ATT1	250	250	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller DEF0	30	30	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller DEF1	30	30	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller обзор	10	10	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dragonkiller сопр	10	10	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog скор	100	100	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog HP0	300	300	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog HP1	300	300	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog ST0	10000	10000	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog ST1	10000	10000	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog ATT0	0	0	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog ATT1	0	0	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog DEF0	0	0	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog DEF1	0	0	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog обзор	5	5	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	units.md	cMan_Dog сопр	0	0	.data 0x84c8c71 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman скор	100	100	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman HP0	120	120	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman HP1	190	190	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman ST0	12000	12000	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman ST1	19000	19000	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman ATT0	40	40	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman ATT1	70	70	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman DEF0	30	30	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Swordsman DEF1	50	50	.data 0x84c8959 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman скор	80	80	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman HP0	90	90	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman HP1	150	150	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman ST0	9000	9000	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman ST1	17000	17000	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman ATT0	30	30	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman ATT1	55	55	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman DEF0	15	15	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman DEF1	35	35	.data 0x84c8991 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Spearman дальность	7	7	.data 0x84c89bd (запись+0x2c, 📖)	совпало	
+E4	combat.md	cMan_Archer скор	100	100	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer HP0	80	80	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer HP1	140	140	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer ST0	8000	8000	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer ST1	16000	16000	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer ATT0	25	25	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer ATT1	55	55	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer DEF0	10	10	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer DEF1	20	20	.data 0x84c89d1 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Archer дальность	13	13	.data 0x84c89fd (запись+0x2c, 📖)	совпало	
+E4	combat.md	cMan_Musketas скор	90	90	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas HP0	100	100	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas HP1	160	160	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas ST0	10000	10000	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas ST1	18000	18000	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas ATT0	90	90	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas ATT1	110	110	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas DEF0	45	45	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas DEF1	55	55	.data 0x84c8ca5 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Musketas дальность	12	12	.data 0x84c8cd1 (запись+0x2c, 📖)	совпало	
+E4	combat.md	cMan_Agyus скор	70	70	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus HP0	220	220	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus HP1	280	280	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus ST0	15000	15000	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus ST1	19000	19000	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus ATT0	170	170	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus ATT1	210	210	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus DEF0	50	50	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus DEF1	50	50	.data 0x84c8a49 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Agyus дальность	18	18	.data 0x84c8a75 (запись+0x2c, 📖)	совпало	
+E4	combat.md	cMan_Lovas скор	180	180	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Lovas HP0	250	250	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Lovas HP1	290	290	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Lovas ST0	20000	20000	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Lovas ST1	25000	25000	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Lovas ATT0	70	70	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Lovas ATT1	90	90	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Lovas DEF0	50	50	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Lovas DEF1	60	60	.data 0x84c8b61 (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar скор	200	200	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar HP0	180	180	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar HP1	200	200	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar ST0	15000	15000	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar ST1	20000	20000	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar ATT0	100	100	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar ATT1	120	120	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar DEF0	50	50	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Jaguar DEF1	60	60	.data 0x84c87ad (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller скор	50	50	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller HP0	300	300	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller HP1	300	300	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller ST0	20000	20000	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller ST1	20000	20000	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller ATT0	200	200	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller ATT1	250	250	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller DEF0	30	30	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller DEF1	30	30	.data 0x84c8a0d (theocracy.real, 📖)	совпало	
+E4	combat.md	cMan_Dragonkiller дальность	19	19	.data 0x84c8a39 (запись+0x2c, 📖)	совпало	
+E5	units.md	FAVAGO_LEARN_IN_DAYS_IN_SMALL	140	140	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	FAVAGO_LEARN_IN_DAYS_IN_MIDDLE	95	95	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	FAVAGO_LEARN_IN_DAYS_IN_BIG	60	60	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	BANYASZ_LEARN_IN_DAYS_IN_SMALL	150	150	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	BANYASZ_LEARN_IN_DAYS_IN_MIDDLE	105	105	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	BANYASZ_LEARN_IN_DAYS_IN_BIG	70	70	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	FARMER_LEARN_IN_DAYS_IN_SMALL	120	120	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	FARMER_LEARN_IN_DAYS_IN_MIDDLE	80	80	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	FARMER_LEARN_IN_DAYS_IN_BIG	50	50	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	KEZMUVES_LEARN_IN_DAYS_IN_SMALL	145	145	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	KEZMUVES_LEARN_IN_DAYS_IN_MIDDLE	160	160	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	KEZMUVES_LEARN_IN_DAYS_IN_BIG	110	110	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	EPITO_LEARN_IN_DAYS_IN_SMALL	200	200	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	EPITO_LEARN_IN_DAYS_IN_MIDDLE	150	150	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	EPITO_LEARN_IN_DAYS_IN_BIG	105	105	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	KARDOS_LEARN_IN_DAYS_IN_SMALL	120	120	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	KARDOS_LEARN_IN_DAYS_IN_MIDDLE	75	75	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	KARDOS_LEARN_IN_DAYS_IN_BIG	50	50	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	DARDAS_LEARN_IN_DAYS_IN_SMALL	105	105	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	DARDAS_LEARN_IN_DAYS_IN_MIDDLE	70	70	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	DARDAS_LEARN_IN_DAYS_IN_BIG	45	45	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	IJASZ_LEARN_IN_DAYS_IN_SMALL	140	140	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	IJASZ_LEARN_IN_DAYS_IN_MIDDLE	90	90	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	IJASZ_LEARN_IN_DAYS_IN_BIG	60	60	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP1_LEARN_IN_DAYS_IN_SMALL	450	450	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP1_LEARN_IN_DAYS_IN_BIG	320	320	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP2_LEARN_IN_DAYS_IN_SMALL	450	450	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP2_LEARN_IN_DAYS_IN_BIG	320	320	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP3_LEARN_IN_DAYS_IN_SMALL	450	450	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP3_LEARN_IN_DAYS_IN_BIG	320	320	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP4_LEARN_IN_DAYS_IN_SMALL	450	450	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP4_LEARN_IN_DAYS_IN_BIG	320	320	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP5_LEARN_IN_DAYS_IN_SMALL	450	450	selap.txt [Education] (ini.ts)	совпало	
+E5	units.md	PAP5_LEARN_IN_DAYS_IN_BIG	320	320	selap.txt [Education] (ini.ts)	совпало	
+E6	ai.md	tribe1.dsc capitalDefenders	250	250	descr/tribe/tribe1.dsc (dsc.ts)	совпало	
+E6	ai.md	tribe1.dsc defenceFalloffDays	230	230	descr/tribe/tribe1.dsc (dsc.ts)	совпало	
+E6	ai.md	tribe1.dsc armyGrowth	20800	20800	descr/tribe/tribe1.dsc (dsc.ts)	совпало	
+E6	ai.md	tribe1.dsc diplomacyTactic	2	2	descr/tribe/tribe1.dsc (dsc.ts)	совпало	
+E6	ai.md	tribe1.dsc peacePricePerProvince	120	120	descr/tribe/tribe1.dsc (dsc.ts)	совпало	
+E6	ai.md	tribe1.dsc alliancePricePerProvince	650	650	descr/tribe/tribe1.dsc (dsc.ts)	совпало	
+E6	units.md	tribe6.dsc armyHorseman	45	45	descr/tribe/tribe6.dsc (dsc.ts)	совпало	
+E6	units.md	tribe6.dsc armyMusketeer	40	40	descr/tribe/tribe6.dsc (dsc.ts)	совпало	
+E6	units.md	tribe6.dsc armyCortes	1	1	descr/tribe/tribe6.dsc (dsc.ts)	совпало	
+E6	units.md	tribe6.dsc armyCannon	6	6	descr/tribe/tribe6.dsc (dsc.ts)	совпало	
+E6	units.md	tribe6.dsc armyCatholicPriest	4	4	descr/tribe/tribe6.dsc (dsc.ts)	совпало	

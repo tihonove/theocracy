@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Ячейки B1, B2, D1 этапа 3 одной командой. Итог каждой — PASS/FAIL; код возврата 1, если хоть одна FAIL.
+#   stages/3-cross-check/src/b-check/run            # без повторного прогона уровня 2 этапа 2
+#   stages/3-cross-check/src/b-check/run --rerun    # B1 ещё и пересверяет 2779 дампов харнесса (npm run level2, ~15 с)
+# Перед первым запуском: stages/3-cross-check/src/b-check/setup.sh (копия загрузчиков этапа 2 + npm ci).
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$HERE"
+rc=0
+echo "== B1 (форматы)";  python3 b1_formats.py "$@" | tail -8 || rc=1
+[[ ${PIPESTATUS[0]} -eq 0 ]] || rc=1
+echo "== B2 (ссылки)";   python3 b2_refs.py > /tmp/b2.$$ 2>&1; r=$?; grep -E '"(ссылок|есть|нет|есть_и_читается)"|FAIL|PASS' /tmp/b2.$$; rm -f /tmp/b2.$$; [[ $r -eq 0 ]] || rc=1
+echo "== D1 (числа)";    python3 d1_numbers.py | tail -3; [[ ${PIPESTATUS[0]} -eq 0 ]] || rc=1
+python3 manifest.py
+echo; [[ $rc -eq 0 ]] && echo "ИТОГ: PASS" || echo "ИТОГ: FAIL"
+exit $rc

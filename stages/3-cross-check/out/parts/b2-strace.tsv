@@ -1,0 +1,631 @@
+путь (strace эталона, все прогоны)	открылся	ссылка из кода/данных
+.gamesettings	нет (ENOENT), запись	.gamesettings
+/cdimage/disc2.mdf	да	НЕТ ССЫЛКИ
+/etc/X37.hosts	нет (ENOENT)	НЕТ ССЫЛКИ
+/etc/cdtracks.txt	да	НЕТ ССЫЛКИ
+/etc/fstab	да	НЕТ ССЫЛКИ
+/etc/mtab	нет (ENOENT)	НЕТ ССЫЛКИ
+/etc/nsswitch.conf	да	НЕТ ССЫЛКИ
+/etc/passwd	да	НЕТ ССЫЛКИ
+/mnt/cdrom/cd.key	да	cd.key
+/mnt/cdrom/movie/intro.mpg	нет (ENOENT)	intro.mpg
+/mnt/cdrom/movie/josda.mpg	нет (ENOENT)	josda.mpg
+/mnt/cdrom/movie/logo.mpg	нет (ENOENT)	logo.mpg
+/mnt/cdrom/movie/ubi_logo.mpg	да	ubi_logo.mpg
+data/8/bird1.sp1	да	data/8/bird1.sp1
+data/8/bird2.sp1	да	data/8/bird2.sp1
+data/8/jel.raw	да	data/8/jel.raw
+data/8/pointer.raw	да	data/8/pointer.raw
+data/8/priceinf.raw	да	data/8/priceinf.raw
+data/8/provinf.raw	да	data/8/provinf.raw
+data/8/select.raw	да	data/8/select.raw
+data/8/terrainb.spn	да	data/8/terrainb.spn
+data/8/terrains.spn	да	data/8/terrains.spn
+data/8/visible/svv001.raw	да	data/8/visible/svv001.raw
+data/8/visible/svv002.raw	да	data/8/visible/svv002.raw
+data/8/visible/svv003.raw	да	data/8/visible/svv003.raw
+data/8/visible/svv004.raw	да	data/8/visible/svv004.raw
+data/8/visible/svv005.raw	да	data/8/visible/svv005.raw
+data/8/visible/svv006.raw	да	data/8/visible/svv006.raw
+data/8/visible/svv007.raw	да	data/8/visible/svv007.raw
+data/8/visible/svv008.raw	да	data/8/visible/svv008.raw
+data/8/visible/svv009.raw	да	data/8/visible/svv009.raw
+data/8/visible/svv010.raw	да	data/8/visible/svv010.raw
+data/8/visible/svv011.raw	да	data/8/visible/svv011.raw
+data/8/visible/svv012.raw	да	data/8/visible/svv012.raw
+data/builds/boss-c.spn	да	data/builds/boss-c.spn
+data/builds/s1falu-c.spn	да	data/builds/s1falu-c.spn
+data/builds/s1fav-a.spn	да	data/builds/s1fav-a.spn
+data/builds/s1fav-c.spn	да	data/builds/s1fav-c.spn
+data/builds/s3aba-c.spn	да	data/builds/s3aba-c.spn
+data/builds/s3pal-c.spn	да	data/builds/s3pal-c.spn
+data/builds/sboss-c.spn	да	data/builds/sboss-c.spn
+data/builds/sdiszn-c.spn	да	data/builds/sdiszn-c.spn
+data/builds/shalas-c.spn	да	data/builds/shalas-c.spn
+data/builds/smsto-c.spn	да	data/builds/smsto-c.spn
+data/builds/squary-b.spn	да	data/builds/squary-b.spn
+data/campaign/init.dat	да	%s/init.dat, /init.dat
+data/campaign/map/realm/map00.map	да	/map/realm/map00.map, data/campaign/map/realm/map00.map
+data/campaign/map/realm/map01.map	да	/map/realm/map01.map, data/campaign/map/realm/map01.map
+data/campaign/map/realm/map02.map	да	/map/realm/map02.map, data/campaign/map/realm/map02.map
+data/campaign/map/realm/map03.map	да	/map/realm/map03.map, data/campaign/map/realm/map03.map
+data/campaign/map/realm/map04.map	да	/map/realm/map04.map, data/campaign/map/realm/map04.map
+data/campaign/map/realm/map05.map	да	/map/realm/map05.map, data/campaign/map/realm/map05.map
+data/campaign/map/realm/map06.map	да	/map/realm/map06.map, data/campaign/map/realm/map06.map
+data/campaign/map/realm/map07.map	да	/map/realm/map07.map, data/campaign/map/realm/map07.map
+data/campaign/map/realm/map08.map	да	/map/realm/map08.map, data/campaign/map/realm/map08.map
+data/campaign/map/realm/map09.map	да	/map/realm/map09.map, data/campaign/map/realm/map09.map
+data/campaign/map/realm/map10.map	да	/map/realm/map10.map, data/campaign/map/realm/map10.map
+data/campaign/map/realm/map11.map	да	/map/realm/map11.map, data/campaign/map/realm/map11.map
+data/campaign/map/realm/map12.map	да	/map/realm/map12.map, data/campaign/map/realm/map12.map
+data/campaign/map/realm/map13.map	да	/map/realm/map13.map, data/campaign/map/realm/map13.map
+data/campaign/map/realm/map14.map	да	/map/realm/map14.map, data/campaign/map/realm/map14.map
+data/campaign/map/realm/map15.map	да	/map/realm/map15.map, data/campaign/map/realm/map15.map
+data/campaign/map/realm/map16.map	да	/map/realm/map16.map, data/campaign/map/realm/map16.map
+data/campaign/map/realm/map17.map	да	/map/realm/map17.map, data/campaign/map/realm/map17.map
+data/campaign/map/realm/map18.map	да	/map/realm/map18.map, data/campaign/map/realm/map18.map
+data/campaign/map/realm/map19.map	да	/map/realm/map19.map, data/campaign/map/realm/map19.map
+data/campaign/map/realm/map20.map	да	/map/realm/map20.map, data/campaign/map/realm/map20.map
+data/campaign/map/realm/map21.map	да	/map/realm/map21.map, data/campaign/map/realm/map21.map
+data/campaign/map/realm/map22.map	да	/map/realm/map22.map, data/campaign/map/realm/map22.map
+data/campaign/map/realm/map23.map	да	/map/realm/map23.map, data/campaign/map/realm/map23.map
+data/campaign/map/realm/map24.map	да	/map/realm/map24.map, data/campaign/map/realm/map24.map
+data/campaign/map/realm/map25.anim	да	data/campaign/map/realm/map25.anim
+data/campaign/map/realm/map25.map	да	/map/realm/map25.map, data/campaign/map/realm/map25.map
+data/campaign/map/realm/map26.map	да	/map/realm/map26.map, data/campaign/map/realm/map26.map
+data/campaign/map/realm/map27.map	да	/map/realm/map27.map, data/campaign/map/realm/map27.map
+data/campaign/map/realm/map28.map	да	/map/realm/map28.map, data/campaign/map/realm/map28.map
+data/campaign/map/realm/map29.map	да	/map/realm/map29.map, data/campaign/map/realm/map29.map
+data/campaign/map/realm/map30.map	да	/map/realm/map30.map, data/campaign/map/realm/map30.map
+data/campaign/map/realm/map31.map	да	/map/realm/map31.map, data/campaign/map/realm/map31.map
+data/campaign/map/realm/map32.map	да	/map/realm/map32.map, data/campaign/map/realm/map32.map
+data/campaign/map/realm/map33.map	да	/map/realm/map33.map, data/campaign/map/realm/map33.map
+data/campaign/map/realm/map34.map	да	/map/realm/map34.map, data/campaign/map/realm/map34.map
+data/campaign/map/realm/map35.map	да	/map/realm/map35.map, data/campaign/map/realm/map35.map
+data/campaign/map/realm/map36.map	да	/map/realm/map36.map, data/campaign/map/realm/map36.map
+data/campaign/map/realm/map37.map	да	/map/realm/map37.map, data/campaign/map/realm/map37.map
+data/campaign/map/realm/map38.map	да	/map/realm/map38.map, data/campaign/map/realm/map38.map
+data/campaign/map/realm/map39.map	да	/map/realm/map39.map, data/campaign/map/realm/map39.map
+data/campaign/map/realm/map40.map	да	/map/realm/map40.map, data/campaign/map/realm/map40.map
+data/campaign/map/realm/map41.map	да	/map/realm/map41.map, data/campaign/map/realm/map41.map
+data/campaign/map/realm/map42.map	да	/map/realm/map42.map, data/campaign/map/realm/map42.map
+data/campaign/map/realm/map43.map	да	/map/realm/map43.map, data/campaign/map/realm/map43.map
+data/campaign/realm/realm.raw	да	/realm/realm.raw
+data/campaign/realm/terkep.raw	да	/realm/terkep.raw
+data/descr/tribe/tribe1.dsc	да	data/descr/tribe/tribe%d.dsc
+data/descr/tribe/tribe2.dsc	да	data/descr/tribe/tribe%d.dsc
+data/descr/tribe/tribe3.dsc	да	data/descr/tribe/tribe%d.dsc
+data/descr/tribe/tribe4.dsc	да	data/descr/tribe/tribe%d.dsc
+data/descr/tribe/tribe5.dsc	да	data/descr/tribe/tribe%d.dsc
+data/descr/tribe/tribe6.dsc	да	data/descr/tribe/tribe%d.dsc
+data/descr/tribe/tribe7.dsc	да	data/descr/tribe/tribe%d.dsc
+data/dip/alap.raw	да	data/dip/alap.raw
+data/dip/butt0.raw	да	data/dip/butt0.raw
+data/dip/butt1.raw	да	data/dip/butt1.raw
+data/dip/color/fl.raw	да	data/dip/color/fl.raw
+data/dip/g1.raw	да	data/dip/g1.raw
+data/dip/kg.raw	да	data/dip/kg.raw
+data/dip/tribe.raw	да	data/dip/tribe.raw
+data/fonts/big_black.mft	да	data/fonts/big_black.mft
+data/fonts/menu.mft	да	data/fonts/menu.mft
+data/fonts/play.mft	да	data/fonts/play.mft
+data/fonts/small_1pix.mft	да	data/fonts/small_1pix.mft
+data/fonts/small_black.mft	да	data/fonts/small_black.mft
+data/fonts/small_red.mft	да	data/fonts/small_red.mft
+data/icon/bg/0.raw	да	data/icon/bg/0.raw
+data/icon/favago.raw	да	data/icon/favago.raw
+data/icon/ijasz.raw	да	data/icon/ijasz.raw
+data/icon/kardos.raw	да	data/icon/kardos.raw
+data/icon/slave.raw	да	data/icon/slave.raw
+data/icon/szazad1.raw	да	data/icon/szazad1.raw
+data/locale/english.sdb	да	data/locale/%s.sdb
+data/locale/help/english/tutorial1.txt	да	%s/tutorial%d.txt, data/locale/help/english/tutorial1.txt
+data/locale/help/english/tutorial2.txt	да	%s/tutorial%d.txt, data/locale/help/english/tutorial2.txt
+data/mananim/archer_die.idx	да	data/mananim/archer_die.idx
+data/mananim/archer_shoot.idx	да	data/mananim/archer_shoot.idx
+data/mananim/archer_stand.idx	да	data/mananim/archer_stand.idx
+data/mananim/archer_stand.spn	да	data/mananim/archer_stand.spn
+data/mananim/archer_walk.idx	да	data/mananim/archer_walk.idx
+data/mananim/archer_walk.spn	да	data/mananim/archer_walk.spn
+data/mananim/bigknight_die.idx	да	data/mananim/bigknight_die.idx
+data/mananim/bigknight_hit.idx	да	data/mananim/bigknight_hit.idx
+data/mananim/bigknight_stand.idx	да	data/mananim/bigknight_stand.idx
+data/mananim/bigknight_walk.idx	да	data/mananim/bigknight_walk.idx
+data/mananim/bigmusketeer_die.idx	да	data/mananim/bigmusketeer_die.idx
+data/mananim/bigmusketeer_shoot.idx	да	data/mananim/bigmusketeer_shoot.idx
+data/mananim/bigmusketeer_stand.idx	да	data/mananim/bigmusketeer_stand.idx
+data/mananim/bigmusketeer_walk.idx	да	data/mananim/bigmusketeer_walk.idx
+data/mananim/bigvampire_cast.idx	да	data/mananim/bigvampire_cast.idx
+data/mananim/bigvampire_die.idx	да	data/mananim/bigvampire_die.idx
+data/mananim/bigvampire_stand.idx	да	data/mananim/bigvampire_stand.idx
+data/mananim/bigvampire_walk.idx	да	data/mananim/bigvampire_walk.idx
+data/mananim/builder_die.idx	да	data/mananim/builder_die.idx
+data/mananim/builder_stand.idx	да	data/mananim/builder_stand.idx
+data/mananim/builder_walk.idx	да	data/mananim/builder_walk.idx
+data/mananim/chpriest_cast.idx	да	data/mananim/chpriest_cast.idx
+data/mananim/chpriest_die.idx	да	data/mananim/chpriest_die.idx
+data/mananim/chpriest_stand.idx	да	data/mananim/chpriest_stand.idx
+data/mananim/chpriest_walk.idx	да	data/mananim/chpriest_walk.idx
+data/mananim/commander_die.idx	да	data/mananim/commander_die.idx
+data/mananim/commander_hit.idx	да	data/mananim/commander_hit.idx
+data/mananim/commander_stand.idx	да	data/mananim/commander_stand.idx
+data/mananim/commander_stand.spn	да	data/mananim/commander_stand.spn
+data/mananim/commander_walk.idx	да	data/mananim/commander_walk.idx
+data/mananim/commander_walk.spn	да	data/mananim/commander_walk.spn
+data/mananim/cortes_die.idx	да	data/mananim/cortes_die.idx
+data/mananim/cortes_hit.idx	да	data/mananim/cortes_hit.idx
+data/mananim/cortes_stand.idx	да	data/mananim/cortes_stand.idx
+data/mananim/cortes_walk.idx	да	data/mananim/cortes_walk.idx
+data/mananim/cortes_walk.spn	да	data/mananim/cortes_walk.spn
+data/mananim/craftsman_die.idx	да	data/mananim/craftsman_die.idx
+data/mananim/craftsman_stand.idx	да	data/mananim/craftsman_stand.idx
+data/mananim/craftsman_walk.idx	да	data/mananim/craftsman_walk.idx
+data/mananim/dog_die.idx	да	data/mananim/dog_die.idx
+data/mananim/dog_stand.idx	да	data/mananim/dog_stand.idx
+data/mananim/dog_walk.idx	да	data/mananim/dog_walk.idx
+data/mananim/dragonkiller_die.idx	да	data/mananim/dragonkiller_die.idx
+data/mananim/dragonkiller_shoot.idx	да	data/mananim/dragonkiller_shoot.idx
+data/mananim/dragonkiller_stand.idx	да	data/mananim/dragonkiller_stand.idx
+data/mananim/dragonkiller_walk.idx	да	data/mananim/dragonkiller_walk.idx
+data/mananim/farmer_die.idx	да	data/mananim/farmer_die.idx
+data/mananim/farmer_stand.idx	да	data/mananim/farmer_stand.idx
+data/mananim/farmer_walk.idx	да	data/mananim/farmer_walk.idx
+data/mananim/governor_die.idx	да	data/mananim/governor_die.idx
+data/mananim/governor_stand.idx	да	data/mananim/governor_stand.idx
+data/mananim/governor_walk.idx	да	data/mananim/governor_walk.idx
+data/mananim/gun_die.idx	да	data/mananim/gun_die.idx
+data/mananim/gun_shoot.idx	да	data/mananim/gun_shoot.idx
+data/mananim/gun_stand.idx	да	data/mananim/gun_stand.idx
+data/mananim/gun_walk.idx	да	data/mananim/gun_walk.idx
+data/mananim/heroar_die.idx	да	data/mananim/heroar_die.idx
+data/mananim/heroar_shoot.idx	да	data/mananim/heroar_shoot.idx
+data/mananim/heroar_stand.idx	да	data/mananim/heroar_stand.idx
+data/mananim/heroar_walk.idx	да	data/mananim/heroar_walk.idx
+data/mananim/herosp_die.idx	да	data/mananim/herosp_die.idx
+data/mananim/herosp_hit.idx	да	data/mananim/herosp_hit.idx
+data/mananim/herosp_shoot.idx	да	data/mananim/herosp_shoot.idx
+data/mananim/herosp_stand.idx	да	data/mananim/herosp_stand.idx
+data/mananim/herosp_stand.spn	да	data/mananim/herosp_stand.spn
+data/mananim/herosp_walk.idx	да	data/mananim/herosp_walk.idx
+data/mananim/herosp_walk.spn	да	data/mananim/herosp_walk.spn
+data/mananim/herosw_die.idx	да	data/mananim/herosw_die.idx
+data/mananim/herosw_hit.idx	да	data/mananim/herosw_hit.idx
+data/mananim/herosw_stand.idx	да	data/mananim/herosw_stand.idx
+data/mananim/herosw_walk.idx	да	data/mananim/herosw_walk.idx
+data/mananim/jaguar_die.idx	да	data/mananim/jaguar_die.idx
+data/mananim/jaguar_hit.idx	да	data/mananim/jaguar_hit.idx
+data/mananim/jaguar_stand.idx	да	data/mananim/jaguar_stand.idx
+data/mananim/jaguar_walk.idx	да	data/mananim/jaguar_walk.idx
+data/mananim/knight_die.idx	да	data/mananim/knight_die.idx
+data/mananim/knight_hit.idx	да	data/mananim/knight_hit.idx
+data/mananim/knight_stand.idx	да	data/mananim/knight_stand.idx
+data/mananim/knight_walk.idx	да	data/mananim/knight_walk.idx
+data/mananim/lamadriver_die.idx	да	data/mananim/lamadriver_die.idx
+data/mananim/lamadriver_stand.idx	да	data/mananim/lamadriver_stand.idx
+data/mananim/lamadriver_walk.idx	да	data/mananim/lamadriver_walk.idx
+data/mananim/lamaempty_die.idx	да	data/mananim/lamaempty_die.idx
+data/mananim/lamaempty_stand.idx	да	data/mananim/lamaempty_stand.idx
+data/mananim/lamaempty_walk.idx	да	data/mananim/lamaempty_walk.idx
+data/mananim/lamaloaded_die.idx	да	data/mananim/lamaloaded_die.idx
+data/mananim/lamaloaded_stand.idx	да	data/mananim/lamaloaded_stand.idx
+data/mananim/lamaloaded_walk.idx	да	data/mananim/lamaloaded_walk.idx
+data/mananim/magicitem_stand.idx	да	data/mananim/magicitem_stand.idx
+data/mananim/miner_die.idx	да	data/mananim/miner_die.idx
+data/mananim/miner_stand.idx	да	data/mananim/miner_stand.idx
+data/mananim/miner_walk.idx	да	data/mananim/miner_walk.idx
+data/mananim/moj_die.idx	да	data/mananim/moj_die.idx
+data/mananim/moj_hit.idx	да	data/mananim/moj_hit.idx
+data/mananim/moj_stand.idx	да	data/mananim/moj_stand.idx
+data/mananim/moj_walk.idx	да	data/mananim/moj_walk.idx
+data/mananim/moonpriest_cast.idx	да	data/mananim/moonpriest_cast.idx
+data/mananim/moonpriest_die.idx	да	data/mananim/moonpriest_die.idx
+data/mananim/moonpriest_stand.idx	да	data/mananim/moonpriest_stand.idx
+data/mananim/moonpriest_walk.idx	да	data/mananim/moonpriest_walk.idx
+data/mananim/musketeer_die.idx	да	data/mananim/musketeer_die.idx
+data/mananim/musketeer_shoot.idx	да	data/mananim/musketeer_shoot.idx
+data/mananim/musketeer_stand.idx	да	data/mananim/musketeer_stand.idx
+data/mananim/musketeer_walk.idx	да	data/mananim/musketeer_walk.idx
+data/mananim/naturepriest_cast.idx	да	data/mananim/naturepriest_cast.idx
+data/mananim/naturepriest_die.idx	да	data/mananim/naturepriest_die.idx
+data/mananim/naturepriest_stand.idx	да	data/mananim/naturepriest_stand.idx
+data/mananim/naturepriest_walk.idx	да	data/mananim/naturepriest_walk.idx
+data/mananim/shadow_die.idx	да	data/mananim/shadow_die.idx
+data/mananim/shadow_grow.idx	да	data/mananim/shadow_grow.idx
+data/mananim/shadow_hit.idx	да	data/mananim/shadow_hit.idx
+data/mananim/shadow_stand.idx	да	data/mananim/shadow_stand.idx
+data/mananim/shadow_walk.idx	да	data/mananim/shadow_walk.idx
+data/mananim/slave_die.idx	да	data/mananim/slave_die.idx
+data/mananim/slave_stand.idx	да	data/mananim/slave_stand.idx
+data/mananim/slave_stand.spn	да	data/mananim/slave_stand.spn
+data/mananim/slave_walk.idx	да	data/mananim/slave_walk.idx
+data/mananim/slavecorn_die.idx	да	data/mananim/slavecorn_die.idx
+data/mananim/slavecorn_stand.idx	да	data/mananim/slavecorn_stand.idx
+data/mananim/slavecorn_walk.idx	да	data/mananim/slavecorn_walk.idx
+data/mananim/slavefish_die.idx	да	data/mananim/slavefish_die.idx
+data/mananim/slavefish_stand.idx	да	data/mananim/slavefish_stand.idx
+data/mananim/slavefish_walk.idx	да	data/mananim/slavefish_walk.idx
+data/mananim/slavegold_die.idx	да	data/mananim/slavegold_die.idx
+data/mananim/slavegold_stand.idx	да	data/mananim/slavegold_stand.idx
+data/mananim/slavegold_walk.idx	да	data/mananim/slavegold_walk.idx
+data/mananim/slavejade_die.idx	да	data/mananim/slavejade_die.idx
+data/mananim/slavejade_stand.idx	да	data/mananim/slavejade_stand.idx
+data/mananim/slavejade_walk.idx	да	data/mananim/slavejade_walk.idx
+data/mananim/slavemeat_die.idx	да	data/mananim/slavemeat_die.idx
+data/mananim/slavemeat_stand.idx	да	data/mananim/slavemeat_stand.idx
+data/mananim/slavemeat_walk.idx	да	data/mananim/slavemeat_walk.idx
+data/mananim/slavestone_die.idx	да	data/mananim/slavestone_die.idx
+data/mananim/slavestone_stand.idx	да	data/mananim/slavestone_stand.idx
+data/mananim/slavestone_walk.idx	да	data/mananim/slavestone_walk.idx
+data/mananim/slavewood_die.idx	да	data/mananim/slavewood_die.idx
+data/mananim/slavewood_stand.idx	да	data/mananim/slavewood_stand.idx
+data/mananim/slavewood_walk.idx	да	data/mananim/slavewood_walk.idx
+data/mananim/soulpriest_cast.idx	да	data/mananim/soulpriest_cast.idx
+data/mananim/soulpriest_die.idx	да	data/mananim/soulpriest_die.idx
+data/mananim/soulpriest_stand.idx	да	data/mananim/soulpriest_stand.idx
+data/mananim/soulpriest_walk.idx	да	data/mananim/soulpriest_walk.idx
+data/mananim/spearman_die.idx	да	data/mananim/spearman_die.idx
+data/mananim/spearman_hit.idx	да	data/mananim/spearman_hit.idx
+data/mananim/spearman_shoot.idx	да	data/mananim/spearman_shoot.idx
+data/mananim/spearman_stand.idx	да	data/mananim/spearman_stand.idx
+data/mananim/spearman_stand.spn	да	data/mananim/spearman_stand.spn
+data/mananim/spearman_walk.idx	да	data/mananim/spearman_walk.idx
+data/mananim/spearman_walk.spn	да	data/mananim/spearman_walk.spn
+data/mananim/spy_die.idx	да	data/mananim/spy_die.idx
+data/mananim/spy_stand.idx	да	data/mananim/spy_stand.idx
+data/mananim/spy_stand.spn	да	data/mananim/spy_stand.spn
+data/mananim/spy_walk.idx	да	data/mananim/spy_walk.idx
+data/mananim/spy_walk.spn	да	data/mananim/spy_walk.spn
+data/mananim/starpriest_cast.idx	да	data/mananim/starpriest_cast.idx
+data/mananim/starpriest_die.idx	да	data/mananim/starpriest_die.idx
+data/mananim/starpriest_stand.idx	да	data/mananim/starpriest_stand.idx
+data/mananim/starpriest_walk.idx	да	data/mananim/starpriest_walk.idx
+data/mananim/stone_die.idx	да	data/mananim/stone_die.idx
+data/mananim/stone_grow.idx	да	data/mananim/stone_grow.idx
+data/mananim/stone_hit.idx	да	data/mananim/stone_hit.idx
+data/mananim/stone_stand.idx	да	data/mananim/stone_stand.idx
+data/mananim/stone_walk.idx	да	data/mananim/stone_walk.idx
+data/mananim/sunpriest_cast.idx	да	data/mananim/sunpriest_cast.idx
+data/mananim/sunpriest_die.idx	да	data/mananim/sunpriest_die.idx
+data/mananim/sunpriest_stand.idx	да	data/mananim/sunpriest_stand.idx
+data/mananim/sunpriest_walk.idx	да	data/mananim/sunpriest_walk.idx
+data/mananim/swordsman_die.idx	да	data/mananim/swordsman_die.idx
+data/mananim/swordsman_hit.idx	да	data/mananim/swordsman_hit.idx
+data/mananim/swordsman_stand.idx	да	data/mananim/swordsman_stand.idx
+data/mananim/swordsman_stand.spn	да	data/mananim/swordsman_stand.spn
+data/mananim/swordsman_walk.idx	да	data/mananim/swordsman_walk.idx
+data/mananim/swordsman_walk.spn	да	data/mananim/swordsman_walk.spn
+data/mananim/trader_die.idx	да	data/mananim/trader_die.idx
+data/mananim/trader_stand.idx	да	data/mananim/trader_stand.idx
+data/mananim/trader_walk.idx	да	data/mananim/trader_walk.idx
+data/mananim/vampire_cast.idx	да	data/mananim/vampire_cast.idx
+data/mananim/vampire_die.idx	да	data/mananim/vampire_die.idx
+data/mananim/vampire_stand.idx	да	data/mananim/vampire_stand.idx
+data/mananim/vampire_walk.idx	да	data/mananim/vampire_walk.idx
+data/mananim/woodc_die.idx	да	data/mananim/woodc_die.idx
+data/mananim/woodc_stand.idx	да	data/mananim/woodc_stand.idx
+data/mananim/woodc_walk.idx	да	data/mananim/woodc_walk.idx
+data/mapanim/chick1.spn	да	data/mapanim/%s.spn, data/mapanim/chick1.spn
+data/mapanim/chick2.spn	да	data/mapanim/%s.spn, data/mapanim/chick2.spn
+data/mapanim/cshalasz1.spn	да	data/mapanim/%s.spn, data/mapanim/cshalasz1.spn
+data/mapanim/cshalasz2.spn	да	data/mapanim/%s.spn, data/mapanim/cshalasz2.spn
+data/mapanim/halasz2.spn	да	data/mapanim/%s.spn, data/mapanim/halasz2.spn
+data/mapanim/halasz3.spn	да	data/mapanim/%s.spn, data/mapanim/halasz3.spn
+data/mapanim/hulla3.spn	да	data/mapanim/%s.spn, data/mapanim/hulla3.spn
+data/mapanim/jump1.spn	да	data/mapanim/%s.spn, data/mapanim/jump1.spn
+data/mapanim/maci1.spn	да	data/mapanim/%s.spn, data/mapanim/maci1.spn
+data/mapanim/malom.spn	да	data/mapanim/%s.spn, data/mapanim/malom.spn
+data/mapanim/mehek1.spn	да	data/mapanim/%s.spn, data/mapanim/mehek1.spn
+data/mapanim/mocsar.spn	да	data/mapanim/%s.spn, data/mapanim/mocsar.spn
+data/mapanim/mos1.spn	да	data/mapanim/%s.spn, data/mapanim/mos1.spn
+data/mapanim/nyuz1.spn	да	data/mapanim/%s.spn, data/mapanim/nyuz1.spn
+data/mapanim/parrot1.spn	да	data/mapanim/%s.spn, data/mapanim/parrot1.spn
+data/mapanim/parrot2.spn	да	data/mapanim/%s.spn, data/mapanim/parrot2.spn
+data/mapanim/parrot3.spn	да	data/mapanim/%s.spn, data/mapanim/parrot3.spn
+data/mapanim/parrot4.spn	да	data/mapanim/%s.spn, data/mapanim/parrot4.spn
+data/mapanim/raj1.spn	да	data/mapanim/%s.spn, data/mapanim/raj1.spn
+data/mapanim/sas1.spn	да	data/mapanim/%s.spn, data/mapanim/sas1.spn
+data/mapanim/szall.spn	да	data/mapanim/%s.spn, data/mapanim/szall.spn
+data/menu/menu.cfg	да	data/menu/menu.cfg
+data/menu/menubg.raw	да	data/menu/menubg.raw
+data/mission/s1.raw	да	data/mission/s1.raw
+data/mission/s1b.raw	да	data/mission/s1b.raw
+data/mission/text/english/misi000s.txt	да	data/mission/text/english/misi000s.txt
+data/panel/1gombk.raw	да	data/panel/1gombk.raw
+data/panel/2gombk.raw	да	data/panel/2gombk.raw
+data/panel/3gombk.raw	да	data/panel/3gombk.raw
+data/panel/4gombk.raw	да	data/panel/4gombk.raw
+data/panel/b.raw	да	data/panel/b.raw
+data/panel/battle0.raw	да	data/panel/battle0.raw
+data/panel/bldstat/4all/dem.raw	да	data/panel/bldstat/4all/dem.raw
+data/panel/bldstat/4all/embk.raw	да	data/panel/bldstat/4all/embk.raw
+data/panel/bldstat/4all/emp.raw	да	data/panel/bldstat/4all/emp.raw
+data/panel/bldstat/4all/emv.raw	да	data/panel/bldstat/4all/emv.raw
+data/panel/bldstat/4all/next.raw	да	data/panel/bldstat/4all/next.raw
+data/panel/bldstat/4all/sz1.raw	да	data/panel/bldstat/4all/sz1.raw
+data/panel/bldstat/4all/tinibutt.raw	да	data/panel/bldstat/4all/tinibutt.raw
+data/panel/bldstat/4all/tkhg.raw	да	data/panel/bldstat/4all/tkhg.raw
+data/panel/bldstat/bldicons/1fav.raw	да	data/panel/bldstat/bldicons/1fav.raw
+data/panel/bldstat/bldicons/boss-c1.raw	да	data/panel/bldstat/bldicons/boss-c1.raw
+data/panel/bldstat/eker1.raw	да	data/panel/bldstat/eker1.raw
+data/panel/bldstat/hosp/icon0.raw	да	data/panel/bldstat/hosp/icon0.raw
+data/panel/bldstat/hosp/icon1.raw	да	data/panel/bldstat/hosp/icon1.raw
+data/panel/bldstat/hosp/icon3.raw	да	data/panel/bldstat/hosp/icon3.raw
+data/panel/bldstat/info/maxkapacitas.raw	да	data/panel/bldstat/info/maxkapacitas.raw
+data/panel/bldstat/info/mester.raw	да	data/panel/bldstat/info/mester.raw
+data/panel/bldstat/info/slave.raw	да	data/panel/bldstat/info/slave.raw
+data/panel/bldstat/info/szallito.raw	да	data/panel/bldstat/info/szallito.raw
+data/panel/bldstat/newc/4all/kcs1.raw	да	data/panel/bldstat/newc/4all/kcs1.raw
+data/panel/bldstat/newc/4all/kk1.raw	да	data/panel/bldstat/newc/4all/kk1.raw
+data/panel/bldstat/newc/4all/kk31.raw	да	data/panel/bldstat/newc/4all/kk31.raw
+data/panel/bldstat/newc/4all/kk32.raw	да	data/panel/bldstat/newc/4all/kk32.raw
+data/panel/bldstat/newc/4all/nk1.raw	да	data/panel/bldstat/newc/4all/nk1.raw
+data/panel/bldstat/newc/allatos/likon.raw	да	data/panel/bldstat/newc/allatos/likon.raw
+data/panel/bldstat/newc/heavy/eikon.raw	да	data/panel/bldstat/newc/heavy/eikon.raw
+data/panel/bldstat/newc/weap/dardik.raw	да	data/panel/bldstat/newc/weap/dardik.raw
+data/panel/bldstat/newc/weap/heroik.raw	да	data/panel/bldstat/newc/weap/heroik.raw
+data/panel/bldstat/newc/weap/kardik.raw	да	data/panel/bldstat/newc/weap/kardik.raw
+data/panel/bldstat/newc/weap/nyilik.raw	да	data/panel/bldstat/newc/weap/nyilik.raw
+data/panel/bldstat/pyram/ald.raw	да	data/panel/bldstat/pyram/ald.raw
+data/panel/bldstat/pyram/pg1.raw	да	data/panel/bldstat/pyram/pg1.raw
+data/panel/bldstat/pyram/pg2.raw	да	data/panel/bldstat/pyram/pg2.raw
+data/panel/bldstat/resicon/food.raw	да	data/panel/bldstat/resicon/food.raw
+data/panel/bldstat/resicon/gold.raw	да	data/panel/bldstat/resicon/gold.raw
+data/panel/bldstat/resicon/jade.raw	да	data/panel/bldstat/resicon/jade.raw
+data/panel/bldstat/resicon/jewel.raw	да	data/panel/bldstat/resicon/jewel.raw
+data/panel/bldstat/resicon/meat.raw	да	data/panel/bldstat/resicon/meat.raw
+data/panel/bldstat/resicon/stone.raw	да	data/panel/bldstat/resicon/stone.raw
+data/panel/bldstat/resicon/wood.raw	да	data/panel/bldstat/resicon/wood.raw
+data/panel/bldstat/school/radios/banyasz0.raw	да	data/panel/bldstat/school/radios/banyasz0.raw
+data/panel/bldstat/school/radios/dardas0.raw	да	data/panel/bldstat/school/radios/dardas0.raw
+data/panel/bldstat/school/radios/epito0.raw	да	data/panel/bldstat/school/radios/epito0.raw
+data/panel/bldstat/school/radios/farmer0.raw	да	data/panel/bldstat/school/radios/farmer0.raw
+data/panel/bldstat/school/radios/favago0.raw	да	data/panel/bldstat/school/radios/favago0.raw
+data/panel/bldstat/school/radios/kardos0.raw	да	data/panel/bldstat/school/radios/kardos0.raw
+data/panel/bldstat/school/radios/kezmu0.raw	да	data/panel/bldstat/school/radios/kezmu0.raw
+data/panel/bldstat/school/radios/nyilas0.raw	да	data/panel/bldstat/school/radios/nyilas0.raw
+data/panel/bldstat/school/radios/spy0.raw	да	data/panel/bldstat/school/radios/spy0.raw
+data/panel/bldstat/school/radios/trader0.raw	да	data/panel/bldstat/school/radios/trader0.raw
+data/panel/build/aranymu.raw	да	data/panel/build/aranymu.raw
+data/panel/build/baraka1.raw	да	data/panel/build/baraka1.raw
+data/panel/build/baraka2.raw	да	data/panel/build/baraka2.raw
+data/panel/build/baraka3.raw	да	data/panel/build/baraka3.raw
+data/panel/build/barakb1.raw	да	data/panel/build/barakb1.raw
+data/panel/build/barakb2.raw	да	data/panel/build/barakb2.raw
+data/panel/build/barakb3.raw	да	data/panel/build/barakb3.raw
+data/panel/build/boss.raw	да	data/panel/build/boss.raw
+data/panel/build/diszno.raw	да	data/panel/build/diszno.raw
+data/panel/build/farm1.raw	да	data/panel/build/farm1.raw
+data/panel/build/farm2.raw	да	data/panel/build/farm2.raw
+data/panel/build/gyar.raw	да	data/panel/build/gyar.raw
+data/panel/build/halas.raw	да	data/panel/build/halas.raw
+data/panel/build/holdp1.raw	да	data/panel/build/holdp1.raw
+data/panel/build/holdp2.raw	да	data/panel/build/holdp2.raw
+data/panel/build/iskola1.raw	да	data/panel/build/iskola1.raw
+data/panel/build/iskola2.raw	да	data/panel/build/iskola2.raw
+data/panel/build/iskola3.raw	да	data/panel/build/iskola3.raw
+data/panel/build/iskolb1.raw	да	data/panel/build/iskolb1.raw
+data/panel/build/iskolb2.raw	да	data/panel/build/iskolb2.raw
+data/panel/build/iskolb3.raw	да	data/panel/build/iskolb3.raw
+data/panel/build/jaguar.raw	да	data/panel/build/jaguar.raw
+data/panel/build/korhaz1.raw	да	data/panel/build/korhaz1.raw
+data/panel/build/korhaz2.raw	да	data/panel/build/korhaz2.raw
+data/panel/build/korhaz3.raw	да	data/panel/build/korhaz3.raw
+data/panel/build/kovacs.raw	да	data/panel/build/kovacs.raw
+data/panel/build/lama.raw	да	data/panel/build/lama.raw
+data/panel/build/okeret.raw	да	data/panel/build/okeret.raw
+data/panel/build/pal1.raw	да	data/panel/build/pal1.raw
+data/panel/build/pal2.raw	да	data/panel/build/pal2.raw
+data/panel/build/pal3.raw	да	data/panel/build/pal3.raw
+data/panel/build/store.raw	да	data/panel/build/store.raw
+data/panel/build/tenoc2.raw	да	data/panel/build/tenoc2.raw
+data/panel/build/tenoc3.raw	да	data/panel/build/tenoc3.raw
+data/panel/build/terpir1.raw	да	data/panel/build/terpir1.raw
+data/panel/build/terpir2.raw	да	data/panel/build/terpir2.raw
+data/panel/build/tikal2.raw	да	data/panel/build/tikal2.raw
+data/panel/build/tikal3.raw	да	data/panel/build/tikal3.raw
+data/panel/build/wario2.raw	да	data/panel/build/wario2.raw
+data/panel/build/wario3.raw	да	data/panel/build/wario3.raw
+data/panel/build/woodc1.raw	да	data/panel/build/woodc1.raw
+data/panel/build/woodc1b.raw	да	data/panel/build/woodc1b.raw
+data/panel/constrline.raw	да	data/panel/constrline.raw
+data/panel/d1.raw	да	data/panel/d1.raw
+data/panel/d2.raw	да	data/panel/d2.raw
+data/panel/dd2.raw	да	data/panel/dd2.raw
+data/panel/demote0.raw	да	data/panel/demote0.raw
+data/panel/efker.raw	да	data/panel/efker.raw
+data/panel/epm.raw	да	data/panel/epm.raw
+data/panel/eps.raw	да	data/panel/eps.raw
+data/panel/epsb.raw	да	data/panel/epsb.raw
+data/panel/epsj.raw	да	data/panel/epsj.raw
+data/panel/ertek.raw	да	data/panel/ertek.raw
+data/panel/exit/alap.raw	да	data/panel/exit/alap.raw
+data/panel/exit/gomb.raw	да	data/panel/exit/gomb.raw
+data/panel/exit/gombb.raw	да	data/panel/exit/gombb.raw
+data/panel/f1.raw	да	data/panel/f1.raw
+data/panel/fopanel1.raw	да	data/panel/fopanel1.raw
+data/panel/fopanel2.raw	да	data/panel/fopanel2.raw
+data/panel/fopanel3.raw	да	data/panel/fopanel3.raw
+data/panel/gomboc.raw	да	data/panel/gomboc.raw
+data/panel/gug.raw	да	data/panel/gug.raw
+data/panel/holdpos0.raw	да	data/panel/holdpos0.raw
+data/panel/j.raw	да	data/panel/j.raw
+data/panel/kker.raw	да	data/panel/kker.raw
+data/panel/kker2.raw	да	data/panel/kker2.raw
+data/panel/manajug/k.sp0	да	data/panel/manajug/k.sp0
+data/panel/manajug/l.sp0	да	data/panel/manajug/l.sp0
+data/panel/manajug/p.sp0	да	data/panel/manajug/p.sp0
+data/panel/manajug/s.sp0	да	data/panel/manajug/s.sp0
+data/panel/manajug/uveg.raw	да	data/panel/manajug/uveg.raw
+data/panel/manajug/z.sp0	да	data/panel/manajug/z.sp0
+data/panel/mgomb/mibor.raw	да	data/panel/mgomb/mibor.raw
+data/panel/moon1.raw	да	data/panel/moon1.raw
+data/panel/moon2.raw	да	data/panel/moon2.raw
+data/panel/moon3.raw	да	data/panel/moon3.raw
+data/panel/moon4.raw	да	data/panel/moon4.raw
+data/panel/moon5.raw	да	data/panel/moon5.raw
+data/panel/moon6.raw	да	data/panel/moon6.raw
+data/panel/mote.raw	да	data/panel/mote.raw
+data/panel/nature1.raw	да	data/panel/nature1.raw
+data/panel/nature2.raw	да	data/panel/nature2.raw
+data/panel/nature3.raw	да	data/panel/nature3.raw
+data/panel/nature4.raw	да	data/panel/nature4.raw
+data/panel/nature5.raw	да	data/panel/nature5.raw
+data/panel/nature6.raw	да	data/panel/nature6.raw
+data/panel/opt/gomboc.raw	да	data/panel/opt/gomboc.raw
+data/panel/patrol0.raw	да	data/panel/patrol0.raw
+data/panel/promote0.raw	да	data/panel/promote0.raw
+data/panel/soul1.raw	да	data/panel/soul1.raw
+data/panel/soul2.raw	да	data/panel/soul2.raw
+data/panel/soul3.raw	да	data/panel/soul3.raw
+data/panel/soul4.raw	да	data/panel/soul4.raw
+data/panel/soul5.raw	да	data/panel/soul5.raw
+data/panel/soul6.raw	да	data/panel/soul6.raw
+data/panel/spread0.raw	да	data/panel/spread0.raw
+data/panel/stars1.raw	да	data/panel/stars1.raw
+data/panel/stars2.raw	да	data/panel/stars2.raw
+data/panel/stars3.raw	да	data/panel/stars3.raw
+data/panel/stars4.raw	да	data/panel/stars4.raw
+data/panel/stars5.raw	да	data/panel/stars5.raw
+data/panel/stars6.raw	да	data/panel/stars6.raw
+data/panel/stop0.raw	да	data/panel/stop0.raw
+data/panel/sun1.raw	да	data/panel/sun1.raw
+data/panel/sun2.raw	да	data/panel/sun2.raw
+data/panel/sun3.raw	да	data/panel/sun3.raw
+data/panel/sun4.raw	да	data/panel/sun4.raw
+data/panel/sun5.raw	да	data/panel/sun5.raw
+data/panel/sun6.raw	да	data/panel/sun6.raw
+data/panel/upper/build.raw	да	data/panel/upper/build.raw
+data/panel/upper/buildb.raw	да	data/panel/upper/buildb.raw
+data/panel/upper/form.raw	да	data/panel/upper/form.raw
+data/panel/upper/map.raw	да	data/panel/upper/map.raw
+data/panel/upper/mo.raw	да	data/panel/upper/mo.raw
+data/panel/upper/sator.raw	да	data/panel/upper/sator.raw
+data/panel/upper/sound.raw	да	data/panel/upper/sound.raw
+data/panel/upper/sp.raw	да	data/panel/upper/sp.raw
+data/panel/upper/w1.raw	да	data/panel/upper/w1.raw
+data/panel/upper/w1b.raw	да	data/panel/upper/w1b.raw
+data/panel/upper/w2.raw	да	data/panel/upper/w2.raw
+data/panel/upper/w2b.raw	да	data/panel/upper/w2b.raw
+data/panel/upper/w3.raw	да	data/panel/upper/w3.raw
+data/panel/vker.raw	да	data/panel/vker.raw
+data/pointer/arrow.spn	да	data/pointer/arrow.spn
+data/pointer/attack.spn	да	data/pointer/attack.spn
+data/pointer/lens.spn	да	data/pointer/lens.spn
+data/pointer/move.spn	да	data/pointer/move.spn
+data/pointer/no.spn	да	data/pointer/no.spn
+data/pointer/patrol.spn	да	data/pointer/patrol.spn
+data/pointer/spellcast.spn	да	data/pointer/spellcast.spn
+data/pointer/spellcast_add.spn	да	data/pointer/spellcast_add.spn
+data/provinfo/alap.raw	да	data/provinfo/alap.raw
+data/provinfo/bldicons/3abar.raw	да	data/provinfo/bldicons/3abar.raw
+data/provinfo/bldicons/3pal.raw	да	data/provinfo/bldicons/3pal.raw
+data/provinfo/bldicons/boss.raw	да	data/provinfo/bldicons/boss.raw
+data/provinfo/bldicons/diszno.raw	да	data/provinfo/bldicons/diszno.raw
+data/provinfo/bldicons/farm.raw	да	data/provinfo/bldicons/farm.raw
+data/provinfo/bldicons/favago.raw	да	data/provinfo/bldicons/favago.raw
+data/provinfo/bldicons/halas.raw	да	data/provinfo/bldicons/halas.raw
+data/provinfo/bldicons/kbanya.raw	да	data/provinfo/bldicons/kbanya.raw
+data/provinfo/bldicons/store.raw	да	data/provinfo/bldicons/store.raw
+data/provinfo/box1.raw	да	data/provinfo/box1.raw
+data/provinfo/g1.raw	да	data/provinfo/g1.raw
+data/provinfo/g1b.raw	да	data/provinfo/g1b.raw
+data/provinfo/gomboc.raw	да	data/provinfo/gomboc.raw
+data/provinfo/govern0.raw	да	data/provinfo/govern0.raw
+data/provinfo/hatter.raw	да	data/provinfo/hatter.raw
+data/provinfo/jaguar.raw	да	data/provinfo/jaguar.raw
+data/provinfo/kijelzo.raw	да	data/provinfo/kijelzo.raw
+data/provinfo/kisember.raw	да	data/provinfo/kisember.raw
+data/provinfo/lama.raw	да	data/provinfo/lama.raw
+data/provinfo/minus0.raw	да	data/provinfo/minus0.raw
+data/provinfo/plus0.raw	да	data/provinfo/plus0.raw
+data/provinfo/prizebutton.raw	да	data/provinfo/prizebutton.raw
+data/provinfo/scroll.raw	да	data/provinfo/scroll.raw
+data/provinfo/scroll2.raw	да	data/provinfo/scroll2.raw
+data/rd/rd.txt	да	data/rd/rd.txt
+data/realm/1.raw	да	data/realm/1.raw
+data/realm/1b.raw	да	data/realm/1b.raw
+data/realm/2.raw	да	data/realm/2.raw
+data/realm/2b.raw	да	data/realm/2b.raw
+data/realm/3.raw	да	data/realm/3.raw
+data/realm/3b.raw	да	data/realm/3b.raw
+data/realm/4.raw	да	data/realm/4.raw
+data/realm/4b.raw	да	data/realm/4b.raw
+data/realm/5.raw	да	data/realm/5.raw
+data/realm/5b.raw	да	data/realm/5b.raw
+data/realm/6.raw	да	data/realm/6.raw
+data/realm/6b.raw	да	data/realm/6b.raw
+data/realm/caravanbabu/nepeseg.spn	да	data/realm/caravanbabu/nepeseg.spn
+data/realm/exit.raw	да	data/realm/exit.raw
+data/realm/exitb.raw	да	data/realm/exitb.raw
+data/realm/ff.raw	да	data/realm/ff.raw
+data/realm/kisvaros.raw	да	data/realm/kisvaros.raw
+data/realm/msg/gomb.raw	да	data/realm/msg/gomb.raw
+data/realm/panel/gomb6b.raw	да	data/realm/panel/gomb6b.raw
+data/realm/panel/gomb6k.raw	да	data/realm/panel/gomb6k.raw
+data/realm/panel/gombpi.raw	да	data/realm/panel/gombpi.raw
+data/realm/panel/options.raw	да	data/realm/panel/options.raw
+data/realm/slider.raw	да	data/realm/slider.raw
+data/realm/sliderhez.raw	да	data/realm/sliderhez.raw
+data/realm/trade/csik.raw	да	data/realm/trade/csik.raw
+data/realm/trade/pricea.raw	да	data/realm/trade/pricea.raw
+data/save/bg.raw	да	data/save/bg.raw
+data/save/btnb.raw	да	data/save/btnb.raw
+data/save/btnk.raw	да	data/save/btnk.raw
+data/save/lspanel.raw	да	data/save/lspanel.raw
+data/save/namepnl.raw	да	data/save/namepnl.raw
+data/save/ribbonb.raw	да	data/save/ribbonb.raw
+data/save/ribbonk.raw	да	data/save/ribbonk.raw
+data/selap.txt	да	data/selap.txt
+data/sounds/ambient/erdo.wav	да	data/sounds/ambient/erdo.wav
+data/sounds/ambient/siksag2.wav	да	data/sounds/ambient/siksag2.wav
+data/sounds/ambient/wind1.wav	да	data/sounds/ambient/wind1.wav
+data/sounds/ambient/wind2.wav	да	data/sounds/ambient/wind2.wav
+data/sounds/builds/fureszel.wav	да	data/sounds/builds/fureszel.wav
+data/sounds/builds/store.wav	да	data/sounds/builds/store.wav
+data/sounds/events/button1.wav	да	data/sounds/events/button1.wav
+data/sounds/events/button3.wav	да	data/sounds/events/button3.wav
+data/sounds/events/message1.wav	да	data/sounds/events/message1.wav
+data/sounds/events/parancs1.wav	да	data/sounds/events/parancs1.wav
+data/sounds/events/parancs10.wav	да	data/sounds/events/parancs10.wav
+data/sounds/events/parancs11.wav	да	data/sounds/events/parancs11.wav
+data/sounds/events/parancs12.wav	да	data/sounds/events/parancs12.wav
+data/sounds/events/parancs13.wav	да	data/sounds/events/parancs13.wav
+data/sounds/events/parancs14.wav	да	data/sounds/events/parancs14.wav
+data/sounds/events/parancs15.wav	да	data/sounds/events/parancs15.wav
+data/sounds/events/parancs16.wav	да	data/sounds/events/parancs16.wav
+data/sounds/events/parancs17.wav	да	data/sounds/events/parancs17.wav
+data/sounds/events/parancs18.wav	да	data/sounds/events/parancs18.wav
+data/sounds/events/parancs19.wav	да	data/sounds/events/parancs19.wav
+data/sounds/events/parancs2.wav	да	data/sounds/events/parancs2.wav
+data/sounds/events/parancs20.wav	да	data/sounds/events/parancs20.wav
+data/sounds/events/parancs3.wav	да	data/sounds/events/parancs3.wav
+data/sounds/events/parancs4.wav	да	data/sounds/events/parancs4.wav
+data/sounds/events/parancs5.wav	да	data/sounds/events/parancs5.wav
+data/sounds/events/parancs6.wav	да	data/sounds/events/parancs6.wav
+data/sounds/events/parancs7.wav	да	data/sounds/events/parancs7.wav
+data/sounds/events/parancs8.wav	да	data/sounds/events/parancs8.wav
+data/sounds/events/parancs9.wav	да	data/sounds/events/parancs9.wav
+data/sounds/events/place.wav	да	data/sounds/events/place.wav
+data/sounds/gadgets/slider3.wav	да	data/sounds/gadgets/slider3.wav
+data/spell/nature1.sp0	да	data/spell/nature1.sp0
+data/tdanim/tablejo2.txt	да	data/tdanim/tablejo2.txt
+data/tdanim/tablejo3.txt	да	data/tdanim/tablejo3.txt
+data/tdanim/tablejo4.txt	да	data/tdanim/tablejo4.txt
+data/tdanim/tablejo5.txt	да	data/tdanim/tablejo5.txt
+data/teamh/people.spn	да	data/teamh/people.spn
+movie/intro.mpg	нет (ENOENT)	intro.mpg
+movie/josda.mpg	нет (ENOENT)	josda.mpg
+movie/logo.mpg	нет (ENOENT)	logo.mpg
+movie/ubi_logo.mpg	нет (ENOENT)	ubi_logo.mpg
+mvos.cfg	да	mvos.cfg
+mvos.log	не читался, запись	mvos.log
+save/save00.tsg	да, запись	save/save%02d.tsg
+save/save01.tsg	нет (ENOENT)	save/save%02d.tsg
+save/save02.tsg	нет (ENOENT)	save/save%02d.tsg
+save/save03.tsg	нет (ENOENT)	save/save%02d.tsg
+save/save04.tsg	нет (ENOENT)	save/save%02d.tsg
+save/save05.tsg	нет (ENOENT)	save/save%02d.tsg
+save/save06.tsg	нет (ENOENT)	save/save%02d.tsg
+save/save07.tsg	нет (ENOENT)	save/save%02d.tsg
+save/save08.tsg	нет (ENOENT)	save/save%02d.tsg
+save/save09.tsg	нет (ENOENT)	save/save%02d.tsg

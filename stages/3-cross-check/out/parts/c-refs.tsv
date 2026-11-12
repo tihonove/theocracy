@@ -1,0 +1,106 @@
+часть	id	ресурс	подвид	кадр	место	совпало	сравнено	доля	исключено	примечание
+A	menubg	data/menu/menubg.raw	800×600, 256 цветов	menu	0,0 800×600	477282	477282	100.00%	2718	
+A	arrow	data/pointer/arrow.spn	SPN, своя палитра	menu	0,0 29×26	342	342	100.00%	0	
+A	menu-tutorial	data/fonts/menu.mft	шрифт v1	menu	24,189 70×22	314	314	100.00%	0	
+A	menu-scenario	data/fonts/menu.mft	шрифт v1	menu	24,219 80×22	375	375	100.00%	0	
+A	menu-single	data/fonts/menu.mft	шрифт v1	menu	24,249 71×22	337	337	100.00%	0	
+A	menu-load	data/fonts/menu.mft	шрифт v1	menu	24,279 38×22	173	173	100.00%	0	
+A	menu-multi	data/fonts/menu.mft	шрифт v1	menu	24,349 75×22	387	387	100.00%	0	
+A	menu-help	data/fonts/menu.mft	шрифт v1	menu	24,419 39×22	207	207	100.00%	0	
+A	menu-credits	data/fonts/menu.mft	шрифт v1	menu	24,449 53×22	253	253	100.00%	0	
+A	menu-intro	data/fonts/menu.mft	шрифт v1	menu	24,479 38×22	176	176	100.00%	0	
+A	menu-exit	data/fonts/menu.mft	шрифт v1	menu	24,549 32×22	154	154	100.00%	0	
+A	temple	data/builds/boss-c.spn	SPN постройка, палитра игрока 0 из 17	province	291,32 431×330	89194	89194	100.00%	86	без дыры этапа 2: 89240/89280; дыра: тень воина, стоящего левее храма, ложится на травяной край спрайта (40 пикс.; воин рисуется после храма)
+A	slave	data/mananim/slave_stand.spn	SPN человек, палитра игрока 0 из 8	province	718,269 23×29	253	253	100.00%	0	анимирован: раб стоит, но фаза slave_stand меняется со временем; на месте и в фазе записи (153)
+A	bird	data/8/bird2.sp1	SPR1 без своей палитры → палитра экрана (8/pointer.raw)	province	734,187 20×23	76	76	100.00%	0	анимирован: птица летает: фаза и место зависят от момента снимка; на месте и в фазе записи (0)
+A	date	data/fonts/small_black.mft	шрифт v1	province	420,7 57×15	361	361	100.00%	0	
+A	cursor-move	data/pointer/move.spn	SPN, своя палитра	province	464,537 29×26	342	342	100.00%	0	
+A	bottompanel	data/panel/fopanel3.raw	804×24	province	0,576 804×24	19200	19200	100.00%	96	
+A	btn-build	data/panel/upper/build.raw	23×23	province	360,3 23×23	529	529	100.00%	0	
+A	realm-map	data/campaign/realm/terkep.raw	800×546	realm	0,30 800×546	277382	277382	100.00%	6968	маска data/campaign/realm/realm.raw=209±8: −152450
+A	realm-bottom	data/panel/fopanel3.raw	804×24	realm	0,576 804×24	19200	19200	100.00%	96	
+A	realm-dd2	data/panel/dd2.raw	800×5, ключ 0 (пурпурный)	realm	0,571 800×5	3272	3272	100.00%	0	
+A	realm-corner-tl	data/panel/f1.raw	31×75, цветовой ключ — индекс 0 (зелёный)	realm	0,30 31×75	1604	1604	100.00%	0	
+A	realm-corner-bl	data/panel/d1.raw	32×50, ключ 0	realm	0,521 32×50	935	935	100.00%	0	
+A	realm-corner-br	data/panel/d2.raw	32×50, ключ 0	realm	768,521 32×50	905	905	100.00%	0	
+A	realm-cursor	data/pointer/move.spn	SPN, своя палитра	realm	760,300 29×26	342	342	100.00%	0	
+A	realm-exit	data/realm/exit.raw	23×23	realm	83,3 23×23	529	529	100.00%	0	
+A2	realm-map	data/campaign/realm/terkep.raw	800×546	c-full/grow-realm	0,30	277382	277382	100.00%	6968	другой кадр Realm
+A2	realm-bottom	data/panel/fopanel3.raw	804×24	c-full/grow-realm	0,576	19200	19200	100.00%	96	другой кадр Realm
+A2	realm-dd2	data/panel/dd2.raw	800×5, ключ 0 (пурпурный)	c-full/grow-realm	0,571	3272	3272	100.00%	0	другой кадр Realm
+A2	realm-corner-tl	data/panel/f1.raw	31×75, цветовой ключ — индекс 0 (зелёный)	c-full/grow-realm	0,30	1604	1604	100.00%	0	другой кадр Realm
+A2	realm-corner-bl	data/panel/d1.raw	32×50, ключ 0	c-full/grow-realm	0,521	935	935	100.00%	0	другой кадр Realm
+A2	realm-corner-br	data/panel/d2.raw	32×50, ключ 0	c-full/grow-realm	768,521	905	905	100.00%	0	другой кадр Realm
+A2	realm-cursor	data/pointer/move.spn	SPN, своя палитра	c-full/grow-realm	760,300	342	342	100.00%	0	другой кадр Realm
+A2	realm-exit	data/realm/exit.raw	23×23	c-full/grow-realm	83,3	529	529	100.00%	0	другой кадр Realm
+A2	realm-map	data/campaign/realm/terkep.raw	800×546	c-full/saved	0,30	277382	277382	100.00%	6968	другой кадр Realm
+A2	realm-bottom	data/panel/fopanel3.raw	804×24	c-full/saved	0,576	19200	19200	100.00%	96	другой кадр Realm
+A2	realm-dd2	data/panel/dd2.raw	800×5, ключ 0 (пурпурный)	c-full/saved	0,571	3272	3272	100.00%	0	другой кадр Realm
+A2	realm-corner-tl	data/panel/f1.raw	31×75, цветовой ключ — индекс 0 (зелёный)	c-full/saved	0,30	1604	1604	100.00%	0	другой кадр Realm
+A2	realm-corner-bl	data/panel/d1.raw	32×50, ключ 0	c-full/saved	0,521	935	935	100.00%	0	другой кадр Realm
+A2	realm-corner-br	data/panel/d2.raw	32×50, ключ 0	c-full/saved	768,521	905	905	100.00%	0	другой кадр Realm
+A2	realm-cursor	data/pointer/move.spn	SPN, своя палитра	c-full/saved	760,300	342	342	100.00%	0	другой кадр Realm
+A2	realm-exit	data/realm/exit.raw	23×23	c-full/saved	83,3	529	529	100.00%	0	другой кадр Realm
+A2	realm-map	data/campaign/realm/terkep.raw	800×546	c-full/realm-paused	0,30	277382	277382	100.00%	6968	другой кадр Realm
+A2	realm-bottom	data/panel/fopanel3.raw	804×24	c-full/realm-paused	0,576	19200	19200	100.00%	96	другой кадр Realm
+A2	realm-dd2	data/panel/dd2.raw	800×5, ключ 0 (пурпурный)	c-full/realm-paused	0,571	3272	3272	100.00%	0	другой кадр Realm
+A2	realm-corner-tl	data/panel/f1.raw	31×75, цветовой ключ — индекс 0 (зелёный)	c-full/realm-paused	0,30	1604	1604	100.00%	0	другой кадр Realm
+A2	realm-corner-bl	data/panel/d1.raw	32×50, ключ 0	c-full/realm-paused	0,521	935	935	100.00%	0	другой кадр Realm
+A2	realm-corner-br	data/panel/d2.raw	32×50, ключ 0	c-full/realm-paused	768,521	905	905	100.00%	0	другой кадр Realm
+A2	realm-cursor	data/pointer/move.spn	SPN, своя палитра	c-full/realm-paused	760,300	342	342	100.00%	0	другой кадр Realm
+A2	realm-exit	data/realm/exit.raw	23×23	c-full/realm-paused	83,3	529	529	100.00%	0	другой кадр Realm
+A2	realm-map	data/campaign/realm/terkep.raw	800×546	c-load/loaded	0,30	277382	277382	100.00%	6968	другой кадр Realm
+A2	realm-bottom	data/panel/fopanel3.raw	804×24	c-load/loaded	0,576	19200	19200	100.00%	96	другой кадр Realm
+A2	realm-dd2	data/panel/dd2.raw	800×5, ключ 0 (пурпурный)	c-load/loaded	0,571	3272	3272	100.00%	0	другой кадр Realm
+A2	realm-corner-tl	data/panel/f1.raw	31×75, цветовой ключ — индекс 0 (зелёный)	c-load/loaded	0,30	1604	1604	100.00%	0	другой кадр Realm
+A2	realm-corner-bl	data/panel/d1.raw	32×50, ключ 0	c-load/loaded	0,521	935	935	100.00%	0	другой кадр Realm
+A2	realm-corner-br	data/panel/d2.raw	32×50, ключ 0	c-load/loaded	768,521	905	905	100.00%	0	другой кадр Realm
+A2	realm-cursor	data/pointer/move.spn	SPN, своя палитра	c-load/loaded	760,300	342	342	100.00%	0	другой кадр Realm
+A2	realm-exit	data/realm/exit.raw	23×23	c-load/loaded	83,3	529	529	100.00%	0	другой кадр Realm
+B	k.sp0	data/panel/manajug/k.sp0	SPR3, палитра своя 0	c-mana/sp-realm	691,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	k.sp0	data/panel/manajug/k.sp0	SPR3, палитра своя 0	c-mana/sp-select	691,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	k.sp0	data/panel/manajug/k.sp0	SPR3, палитра своя 0	grow-realm	691,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	k.sp0	data/panel/manajug/k.sp0	SPR3, палитра своя 0	realm-paused	691,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	k.sp0	data/panel/manajug/k.sp0	SPR3, палитра своя 0	saved	691,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	l.sp0	data/panel/manajug/l.sp0	SPR3, палитра своя 0	c-mana/sp-realm	763,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	l.sp0	data/panel/manajug/l.sp0	SPR3, палитра своя 0	c-mana/sp-select	763,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	l.sp0	data/panel/manajug/l.sp0	SPR3, палитра своя 0	grow-realm	763,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	l.sp0	data/panel/manajug/l.sp0	SPR3, палитра своя 0	realm-paused	763,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	l.sp0	data/panel/manajug/l.sp0	SPR3, палитра своя 0	saved	763,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,13 кадр 2 20×9	180	180	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,14 кадр 3 20×8	160	160	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,15 кадр 4 20×7	140	140	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,16 кадр 5 20×6	120	120	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,17 кадр 6 20×5	100	100	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,18 кадр 7 20×4	80	80	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,19 кадр 8 20×3	60	60	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,20 кадр 9 20×2	40	40	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-realm	667,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,13 кадр 2 20×9	180	180	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,14 кадр 3 20×8	160	160	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,15 кадр 4 20×7	140	140	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,16 кадр 5 20×6	120	120	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,17 кадр 6 20×5	100	100	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,18 кадр 7 20×4	80	80	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,19 кадр 8 20×3	60	60	100.00%	0	найден поиском по всему кадру
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,20 кадр 9 20×2	40	40	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	c-mana/sp-select	667,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	grow-realm	667,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	realm-paused	667,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	p.sp0	data/panel/manajug/p.sp0	SPR3, палитра своя 0	saved	667,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	s.sp0	data/panel/manajug/s.sp0	SPR3, палитра своя 0	c-mana/sp-realm	715,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	s.sp0	data/panel/manajug/s.sp0	SPR3, палитра своя 0	c-mana/sp-select	715,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	s.sp0	data/panel/manajug/s.sp0	SPR3, палитра своя 0	grow-realm	715,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	s.sp0	data/panel/manajug/s.sp0	SPR3, палитра своя 0	realm-paused	715,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	s.sp0	data/panel/manajug/s.sp0	SPR3, палитра своя 0	saved	715,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	z.sp0	data/panel/manajug/z.sp0	SPR3, палитра своя 0	c-mana/sp-realm	739,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	z.sp0	data/panel/manajug/z.sp0	SPR3, палитра своя 0	c-mana/sp-select	739,12 кадр 1 20×10	200	200	100.00%	0	найден поиском по всему кадру
+B	z.sp0	data/panel/manajug/z.sp0	SPR3, палитра своя 0	grow-realm	739,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	z.sp0	data/panel/manajug/z.sp0	SPR3, палитра своя 0	realm-paused	739,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	z.sp0	data/panel/manajug/z.sp0	SPR3, палитра своя 0	saved	739,21 кадр 10 20×1	20	20	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	nature1.sp0	data/spell/nature1.sp0	SPR0	—	—	0	0	—	0	не найден ни на одном кадре прогона (26 кадров)
+B	apointer.sp1	data/8/apointer.sp1	SPR2, палитра 8/pointer.raw	intro-text	99,-1 кадр 2 18×18	16	16	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	apointer.sp1	data/8/apointer.sp1	SPR2, палитра 8/pointer.raw	menu	12,-1 кадр 2 18×18	16	16	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт
+B	apointer.sp1	data/8/apointer.sp1	SPR2, палитра 8/pointer.raw	prophecy	99,-1 кадр 2 18×18	16	16	100.00%	0	найден поиском по всему кадру; СЛАБО: < 50 пикс., не в зачёт

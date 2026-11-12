@@ -1,0 +1,223 @@
+# A1 победа/испанцы (после menu prophecy province realm): дата 1519/04/06 (date), шкала времени до упора, пустить время;
+# 1519/04/08 — таймер испанцев, окно-брифинг (Ok); дальше 10 раз: Pause, 2 с, кадр, missionstat. Ищем «Incrasing spain units», YOU WIN / GAME OVER.
+console
+wait_log "Console: Show console for editing" 5
+type date 1519 4 6
+key Return
+wait_log "Key\[ENTER\] str\[date 1519 4 6\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.5
+click 277 13
+wait_log "Activating time condition on mission" 10
+sleep 3
+move 760 300
+sleep 1
+shot spain-brief
+click 464 537
+sleep 2
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-1
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-2
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-3
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-4
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-5
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-6
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-7
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-8
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-9
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1
+click 277 13
+sleep 2
+move 760 300
+sleep 0.5
+shot spain-10
+console
+wait_log "Console: Show console for editing" 5
+type missionstat
+key Return
+wait_log "Key\[ENTER\] str\[missionstat\]" 5
+sleep 0.7
+# Alt+C с паузами: без них нажатие изредка теряется (discrepancies.md#d-40)
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 10
+sleep 1

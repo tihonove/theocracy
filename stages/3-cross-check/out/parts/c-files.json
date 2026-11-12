@@ -1,0 +1,92 @@
+{
+ "runs": {
+  "c-full": {
+   "read": 624,
+   "write": 5,
+   "fail": 45,
+   "profile_files": 629
+  },
+  "c-load": {
+   "read": 512,
+   "write": 3,
+   "fail": 42,
+   "profile_files": 515
+  }
+ },
+ "opened_ok": 629,
+ "read": 625,
+ "written": [
+  ".gamesettings",
+  "/dev/dsp",
+  "gmon.out",
+  "mvos.log",
+  "save/save00.tsg"
+ ],
+ "failed_paths": 45,
+ "accepted": 606,
+ "new_vs_accepted": [
+  ".gamesettings",
+  "data/dip/alap.raw",
+  "data/dip/butt0.raw",
+  "data/dip/butt1.raw",
+  "data/dip/color/fl.raw",
+  "data/dip/g1.raw",
+  "data/dip/kg.raw",
+  "data/dip/tribe.raw",
+  "data/fonts/big_black.mft",
+  "data/panel/exit/alap.raw",
+  "data/panel/exit/gomb.raw",
+  "data/panel/exit/gombb.raw",
+  "data/panel/opt/gomboc.raw",
+  "data/realm/1b.raw",
+  "data/realm/3b.raw",
+  "data/realm/4b.raw",
+  "data/realm/exitb.raw",
+  "data/realm/panel/gomb6b.raw",
+  "data/realm/panel/gomb6k.raw",
+  "data/realm/panel/gombpi.raw",
+  "data/realm/panel/options.raw",
+  "data/realm/trade/csik.raw",
+  "data/realm/trade/pricea.raw"
+ ],
+ "accepted_not_opened": [],
+ "read_loader_ok": 603,
+ "read_non_resource": 22,
+ "read_data": 601,
+ "read_status_not_used": [
+  "data/mapanim/cshalasz1.spn",
+  "data/mapanim/cshalasz2.spn",
+  "data/mapanim/halasz2.spn",
+  "data/mapanim/halasz3.spn",
+  "data/mapanim/malom.spn",
+  "data/mapanim/nyuz1.spn"
+ ],
+ "read_report_not_opened": [
+  "data/dip/alap.raw",
+  "data/dip/butt0.raw",
+  "data/dip/butt1.raw",
+  "data/dip/color/fl.raw",
+  "data/dip/g1.raw",
+  "data/dip/kg.raw",
+  "data/dip/tribe.raw",
+  "data/fonts/big_black.mft",
+  "data/panel/exit/alap.raw",
+  "data/panel/exit/gomb.raw",
+  "data/panel/exit/gombb.raw",
+  "data/panel/opt/gomboc.raw",
+  "data/realm/1b.raw",
+  "data/realm/3b.raw",
+  "data/realm/4b.raw",
+  "data/realm/exitb.raw",
+  "data/realm/panel/gomb6b.raw",
+  "data/realm/panel/gomb6k.raw",
+  "data/realm/panel/gombpi.raw",
+  "data/realm/panel/options.raw",
+  "data/realm/trade/csik.raw",
+  "data/realm/trade/pricea.raw"
+ ],
+ "failed_not_movie_or_save": [
+  ".gamesettings"
+ ],
+ "problems": []
+}
