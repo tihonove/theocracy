@@ -20,8 +20,8 @@
 //   в Realm (0xbb); 5.raw (0xf2) — Province Info (0xb9, этап 14: app/panels.ts).
 // Выделение (FUN_081e0510 — кнопки мыши на карте; команды «трубы» cProvince::vslot14/15/18 → обработчик ~0x81de7c1):
 //   левая вниз (mouseState 0, не карта) — начало рамки dragX/dragY = точка + камера; режим выбора точки — смена вида;
-//   рамка (кадр, FUN_081e76e0): x = dragX, w = max(курсор, dragX) − dragX; y = min(dragY, курсор), h = курсор − y
-//     (≥ 0) — точка курсора прижата к окну карты;
+//   рамка (кадр, FUN_081e76e0): x = min(dragX, курсор), w = max(dragX, курсор) − x; y и h — так же (протяжка в любую
+//     сторону ✅ кадр drag-back этапа 14) — точка курсора прижата к окну карты;
 //   левая вверх: рамка не меньше 10×10 (ближний) / 4×4 (дальний) — выделить своих в рамке (команда 0xb; с Shift — 0xd,
 //     добавить); иначе щелчок: человек под курсором своего племени — выделить только его (0xf + 8; с Shift — 10,
 //     переключить), иначе своя постройка в клетке — выделить постройку (FUN_080bb1c0) и снять выделение людей (0xf),
@@ -145,9 +145,9 @@ export function selRect(c: ProvCamLike, pointer: Pt): Rect | null {
   if (!d) return null;
   const win = winOf(c);
   const px = Math.min(win.w - 1, Math.max(0, pointer.x - win.x)), py = Math.min(win.h - 1, Math.max(0, pointer.y - win.y));
-  const cx = Math.max(px + c.view.x, d.x), cy = py + c.view.y;
-  const top = Math.min(d.y, cy);
-  return { x: d.x, y: top, w: cx - d.x, h: cy - top };
+  const cx = px + c.view.x, cy = py + c.view.y;
+  const x = Math.min(d.x, cx), y = Math.min(d.y, cy);
+  return { x, y, w: Math.max(d.x, cx) - x, h: Math.max(d.y, cy) - y };
 }
 
 /** Мир текущего вида → мир ближнего (FUN_081e0510: x·cellW1/cellW2, y·cellH1/cellH2 — целочисленно). */

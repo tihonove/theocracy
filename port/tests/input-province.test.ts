@@ -185,19 +185,19 @@ describe('выделение (FUN_081e0510, команды трубы 8/10/0xb/0
     click(app, empty);
     expect(cam(app).selectedMen).toEqual([]);
   });
-  it('рамка ≥ 10×10 — свои в рамке; меньше — щелчок; рамка тянется только вправо-вниз (x = dragX)', async () => {
+  it('рамка ≥ 10×10 — свои в рамке; меньше — щелчок; рамка тянется в любую сторону (x = min)', async () => {
     const app = await inProvince();
     const win = mapWindow(cam(app).panel);
     drag(app, { x: win.x + 1, y: win.y + 1 }, { x: win.x + win.w - 2, y: win.y + win.h - 2 });
     const all = own(app).filter(x => x.c.x >= win.x + 1 && x.c.y >= win.y + 1 && x.c.x < win.x + win.w - 1 && x.c.y < win.y + win.h - 1).map(x => x.man.index).sort();
     expect(all.length).toBeGreaterThan(0);
     expect([...cam(app).selectedMen].sort()).toEqual(all);
-    // вверх-влево: ширина 0 — это щелчок по пустому месту → снято
-    drag(app, { x: 600, y: 500 }, { x: 100, y: 100 });
-    expect(cam(app).selectedMen).toEqual([]);
+    // вверх-влево — та же рамка (x = min, w = |разница|; ✅ кадр drag-back этапа 14): выделены те же
+    drag(app, { x: win.x + win.w - 1, y: win.y + win.h - 1 }, { x: win.x, y: win.y });
+    expect([...cam(app).selectedMen].sort()).toEqual(all);
     // рамка в мире текущего вида
     const c = { ...cam(app), view: { x: 0, y: 0 }, input: { ...provInputIdle(), drag: { x: 100, y: 200 } } };
-    expect(selRect(c, { x: win.x + 50, y: win.y + 150 })).toEqual({ x: 100, y: 150, w: 0, h: 0 });
+    expect(selRect(c, { x: win.x + 50, y: win.y + 150 })).toEqual({ x: 50, y: 150, w: 50, h: 50 }); // влево-вверх: x = min, w = |dx|
     expect(selRect(c, { x: win.x + 150, y: win.y + 260 })).toEqual({ x: 100, y: 200, w: 50, h: 60 });
     expect(selRect({ ...c, input: provInputIdle() }, { x: 0, y: 0 })).toBeNull();
   });
