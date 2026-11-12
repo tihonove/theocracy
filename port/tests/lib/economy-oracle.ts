@@ -63,6 +63,11 @@ export function runDays(s: GameState, toDay: number, params: Params = selapParam
   return { events, frames };
 }
 
+/** Один такт ядра с dt (кадр открытой провинции, economy=original). */
+export function stepFrame(s: GameState, dtUs: number, params: Params = selapParams()): GameEvent[] {
+  return stepInPlace(s, { dtUs }, resolveModules({ economy: 'original' }, REGISTRY), params);
+}
+
 /** Команды порта на месте (без хода времени). */
 export function applyCommands(s: GameState, commands: Command[], params: Params = selapParams()): GameEvent[] {
   const mods = resolveModules({ economy: 'original' }, REGISTRY);
@@ -145,22 +150,33 @@ export function storedWithCargo(p: Province): number[] {
 /** Первое наблюдение человека в записях эталона: сытость, направление, дата сохранения. */
 export interface Seen { food: number; dir: number; day: number }
 
-/** Люди, которых нет в «до», — первое появление в сохранениях «после» (по порядку). */
-export function newbornsSeen(before: SaveData, afters: SaveData[]): Map<number, Seen> {
-  const known = new Set<number>();
-  for (const p of before.game.realm.provinces.items) for (const m of provinceMen(p)) known.add(m.index);
-  const out = new Map<number, Seen>();
-  for (const a of afters)
+/** Новорождённые эталона: номер, которого не было в прошлом сохранении, или номер умершего, занятый новым человеком
+ *  (номер освобождается, когда призрак удалён; новый — без места x = 0xffff, причина 0, у прежнего было место или другая
+ *  каста) ✅ e7-famine: №56, №276. Первое появление — по порядку сохранений. Ключ — номер, значение — список появлений. */
+export function newbornsSeen(before: SaveData, afters: SaveData[]): Map<number, Seen[]> {
+  const NO_POS = 0xffff; // число: «нет места»
+  let prev = new Map<number, Man>();
+  for (const p of before.game.realm.provinces.items) for (const m of provinceMen(p)) prev.set(m.index, m);
+  const out = new Map<number, Seen[]>();
+  for (const a of afters) {
+    const cur = new Map<number, Man>();
     for (const pi of playerProvinces(a))
-      for (const m of provinceMen(a.game.realm.provinces.items[pi]))
-        if (!known.has(m.index) && !out.has(m.index)) out.set(m.index, { food: m.food, dir: m.dir, day: a.game.realm.day });
+      for (const m of provinceMen(a.game.realm.provinces.items[pi])) {
+        cur.set(m.index, m);
+        const o = prev.get(m.index);
+        const fresh = !o || (m.x === NO_POS && m.voidPosReason === 0 && (o.x !== NO_POS || o.caste !== m.caste));
+        if (fresh) (out.get(m.index) ?? out.set(m.index, []).get(m.index)!).push({ food: m.food, dir: m.dir, day: a.game.realm.day });
+      }
+    for (const p of a.game.realm.provinces.items) for (const m of provinceMen(p)) if (!cur.has(m.index)) cur.set(m.index, m);
+    prev = cur;
+  }
   return out;
 }
 
 const FOOD_NEW_MIN = 130, FOOD_NEW_MAX = 251; // число: сытость нового человека round(Rnd·121 + 130) (cMan::cMan)
 const EAT_GAINS = [60, 120]; // число: CORNSTRENGTH, MEATSTRENGTH (selap) — для перебора начальной сытости
 
-/** Начальные сытости, совместимые с наблюдением: от food0 каждые сутки −1, ниже 130 — ест (+60 или +120). */
+/** Начальные сытости, совместимые с наблюдением: от food0 каждые сутки −1, ниже 130 — ест (+60 или +120) или голодает. */
 export function food0Candidates(seen: Seen, birthDay: number): number[] {
   const age = seen.day - birthDay;
   const out: number[] = [];
@@ -168,7 +184,7 @@ export function food0Candidates(seen: Seen, birthDay: number): number[] {
     let fs = new Set([f0]);
     for (let d = 0; d < age; d++) {
       const nx = new Set<number>();
-      for (const f of fs) { const g = f - 1; if (g < FOOD_NEW_MIN) for (const e of EAT_GAINS) nx.add(Math.min(250, g + e)); else nx.add(g); } // число: FOOD_MAX
+      for (const f of fs) { const g = Math.max(0, f - 1); nx.add(g); if (g < FOOD_NEW_MIN) for (const e of EAT_GAINS) nx.add(Math.min(250, g + e)); } // число: FOOD_MAX; ниже 130 — ест, если есть еда, иначе нет
       fs = nx;
     }
     if (fs.has(seen.food)) out.push(f0);
@@ -180,19 +196,23 @@ export function food0Candidates(seen: Seen, birthDay: number): number[] {
  *  ГСЧ RandomServer у эталона между загрузкой и рождением тратят кадры Realm и ИИ (не экономика) — номер вызова не
  *  восстановить по сохранению (scenarios.md, ГСЧ). Начальная сытость — единственная совместимая с наблюдением; если их
  *  несколько — та, при которой порт к дате наблюдения даёт ту же сытость этого человека. Возвращает рождения порта. */
-export function runDaysWithBirths(s: GameState, toDay: number, seen: Map<number, Seen>, params: Params = selapParams(),
+export function runDaysWithBirths(s: GameState, toDay: number, seen: Map<number, Seen[]>, params: Params = selapParams(),
   log: string[] = [], oracleAt: Map<number, SaveData> = new Map()): { index: number; day: number; food0: number; candidates: number[] }[] {
   const births: { index: number; day: number; food0: number; candidates: number[] }[] = [];
-  const known = new Set<number>();
-  for (const p of s.save.game.realm.provinces.items) for (const m of provinceMen(p)) known.add(m.index);
+  const used = new Set<Seen>();
+  const known = new Set<Man>(); // по объекту: номер умершего достаётся новорождённому
+  for (const p of s.save.game.realm.provinces.items) for (const m of provinceMen(p)) known.add(m);
   while (s.save.game.realm.day < toDay) {
     runDays(s, s.save.game.realm.day + 1, params);
     const day = s.save.game.realm.day;
     for (const pi of playerProvinces(s.save))
       for (const m of provinceMen(s.save.game.realm.provinces.items[pi])) {
-        if (known.has(m.index)) continue;
-        known.add(m.index);
-        const o = seen.get(m.index);
+        if (known.has(m)) continue;
+        known.add(m);
+        if (m.voidPosReason !== 0) continue; // не рождение (обучение — cloneAsCaste, причина 3)
+        const list = seen.get(m.index) ?? [];
+        const o = list.find(x => x.day >= day && !used.has(x));
+        if (o) used.add(o);
         if (!o) { log.push(`порт родил №${m.index} ${day}: у эталона такого нет`); continue; }
         m.dir = o.dir;
         const cands = food0Candidates(o, day);

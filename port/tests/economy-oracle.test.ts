@@ -14,7 +14,7 @@ import { BUILDING_TYPES, formatDay, loadGame, readSave, type Command, type GameS
 const typeIndex = (n: string): number => BUILDING_TYPES.indexOf(n);
 import { workFile } from './lib/data.ts';
 import {
-  applyCommands, compareEconomy, newbornsSeen, provinceMen, runDays, runDaysWithBirths, scenFile, scenMeta, scenSave, selapParams, showDiff,
+  applyCommands, compareEconomy, stepFrame, newbornsSeen, provinceMen, runDays, runDaysWithBirths, scenFile, scenMeta, scenSave, selapParams, showDiff,
   storedWithCargo,
 } from './lib/economy-oracle.ts';
 
@@ -153,7 +153,31 @@ describe('Э: время Realm в закрытой провинции (Province:
     expect(r.reduce((n, o) => n + o.births, 0)).toBe(8); // число: рождений у эталона за 300 суток
     const meta = scenMeta('e7-births');
     const seen = newbornsSeen(readSave(scenFile('e7-births', 'before.tsg')), meta.saves.map(sv => scenSave('e7-births', sv.file)));
-    for (const o of seen.values()) expect(o.dir).toBeLessThan(8); // число: направлений
+    for (const o of [...seen.values()].flat()) expect(o.dir).toBeLessThan(8); // число: направлений
+  });
+  it('Э6 e7-famine: 244 человека (консоль, больше не создаёт), ферма 4 раба, 100…480 суток — еда кончается, голод, ' +
+    '−6 HP в сутки, смерть, призраки, работник фермы не умирает, рождения', () => {
+    const r = timedRun('e7-famine');
+    console.log(report('Э6', r));
+    expect(clean(r)).toEqual([]);
+  });
+  it('Э7 e7-selap: изменённый selap.txt (SLAVE_WOOD_HOURS 540, SLAVE_CORN_HOURS 240, FUCK_PER_BIRTH 3560, CORNSTRENGTH 90, ' +
+    'MEATSTRENGTH 150, STARVINGHPPERDAY 12), лесопилка 8, ферма 4; 30/60/120 суток', () => {
+    const meta = scenMeta('e7-selap');
+    const params = { ...selapParams(), ...meta.selap } as Params;
+    const r = timedRun('e7-selap', { params });
+    console.log(report('Э7', r));
+    expect(clean(r)).toEqual([]);
+  });
+  it('Э8 e7-empty: killtribe 0 — пустая провинция, 5/12 суток: emptyDays, владелец (нейтралы после 10 суток)', () => {
+    const r = timedRun('e7-empty');
+    console.log(report('Э8', r));
+    expect(clean(r)).toEqual([]);
+  });
+  it('Э9 e7-govon: наместник включён (Province Info), 0/1/10 суток — раздача работ Governor_Run', () => {
+    const r = timedRun('e7-govon', { prepare: s => { applyCommands(s, [cmd({ type: 'governor', on: true })]); } });
+    console.log(report('Э9', r));
+    expect(clean(r)).toEqual([]);
   });
   it('К4 e7-work от «до» без назначений: порт назначает сам (assignWorkers) и идёт 60 суток — то же, что эталон', () => {
     const r = timedRun('e7-work', {
@@ -163,5 +187,23 @@ describe('Э: время Realm в закрытой провинции (Province:
     });
     console.log(report('К4', r));
     expect(clean(r)).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ открытая провинция (open-*: Load → провинция 90 с → Realm)
+// По коду (кусок В1) в кадре открытой провинции выработки, стройки и обучения нет (время Realm заперто); при входе провинция
+// догоняет время (provinceEnter → Emulate(сегодня)); в кадре — только носильщики (место, картинка груза unkB1).
+describe('О: открытая провинция 90 с (эталон) — запасы, progress, назначения, дата не меняются', () => {
+  it.each(['open-work', 'open-build'])('%s', id => {
+    const s = loadGame(scenFile(id, 'before.tsg'));
+    const after = scenSave(id, 't1.tsg');
+    const mods = { dt: 83333 }; // число: мкс кадра провинции (PROVINCE_FRAME_US)
+    applyCommands(s, [{ type: 'enterProvince', province: HOME }]);
+    const frames = 90 * 12; // число: 90 с по 12 кадров
+    for (let i = 0; i < frames; i++) stepFrame(s, mods.dt);
+    applyCommands(s, [{ type: 'leaveProvince' }]);
+    const d = compareEconomy(s.save, after, [...WALK, /\.unkB1$/]);
+    console.log(`О ${id}: разница ${Object.keys(d).length}\n${showDiff(d, 20)}`);
+    expect(showDiff(d)).toBe('');
   });
 });
