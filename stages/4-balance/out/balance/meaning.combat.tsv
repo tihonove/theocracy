@@ -41,3 +41,155 @@ Man	REATTACK_PERCENT	не читается (ссылок в коде нет)	�
 Man	LAMA_LOAD	груз ламы, единиц ресурса	📖	код 0x8240cf0
 Man	LAMADRIVER_INFERIORS	погонщик ведёт не больше стольких лам	📖	код 0x80acf90
 Man	MOJAGUAR_INFERIORS	хозяин ягуаров ведёт не больше стольких ягуаров	📖	код 0x80acf90
+Mitem	MH_TIME_MIN	Mask of the Snake: мин. длительность оглушения, кадры	📖	код 081fd400
+Mitem	MH_TIME_MAX	Mask of the Snake: макс. длительность оглушения, кадры	📖	код 081fd400
+Mitem	MH_RANGE	Mask of the Snake: радиус оглушения (раз в 10 кадров), клетки	📖	код 081fd400
+Mitem	ME_VRAD	Mask of Eagle: прибавка к обзору	📖	код 081fd730
+Mitem	MDL_DEF	Desert Lion Mask: прибавка к DEF при ношении	📖	код 081fd7f0
+Mitem	MD_HP	Mask of Death: −HP за кадр врагу в клетке перед владельцем	📖	код 081fd5e0
+Mitem	SI_HP	Immortal Shield: прибавка к HP	📖	код 081fd9d0
+Mitem	SF_HP_PERCENT	Shield of Reflection: атакующий в ближнем бою теряет столько % своего урона (отражение)	📖	код 081fdae0
+Mitem	SLS_DEF	Shield of Lonely Star: прибавка к DEF при ношении	📖	код 081fdb80
+Mitem	GS_DEF	Ghost Shield: прибавка к DEF при ношении	📖	код 081fdc60
+Mitem	GS_ATT	Ghost Shield: прибавка к ATT при ношении	📖	код 081fdc60
+Mitem	DR_ATT	Dragon Ring: прибавка к ATT при ношении	📖	код 081fdd50
+Mitem	RR_ATT	Lizard Ring: прибавка к ATT при ношении	📖	код 081fde00
+Mitem	RR_HP	Lizard Ring: +HP владельцу за кадр	📖	код 081fde40
+Mitem	RT_DEF	Ring of Concordance: прибавка к DEF при ношении (в selap 0 — эффекта нет)	📖	код 081fe040
+Mitem	AF_ATT	Axe of Flame: прибавка к ATT при ношении	📖	код 081fe0f0
+Mitem	AN_ATT	Axe of Nature: прибавка к ATT при ношении	📖	код 081fe1a0
+Mitem	AN_HP	Axe of Nature: прибавка к HP при ношении	📖	код 081fe1a0
+Mitem	AS_ATT	Shark Axe: прибавка к ATT при ношении	📖	код 081fe290
+Mitem	AS_DEF	Shark Axe: прибавка к DEF при ношении	📖	код 081fe290
+Mitem	AD_ATT	Ray Axe: прибавка к ATT при ношении	📖	код 081fe380
+Mitem	AD_DEF	Ray Axe: прибавка к DEF при ношении	📖	код 081fe380
+Mitem	AW_ATT	Warrior's Axe: прибавка к ATT при ношении	📖	код 081fe470
+Mitem	AHC_ATT	Headcutter's Axe: прибавка к ATT при ношении	📖	код 081fe520
+Mitem	AHC_DEF	Headcutter's Axe: прибавка к DEF при ношении	📖	код 081fe520
+Mitem	ASM_TIME_MIN	Stinning Mace: мин. оглушение цели при ударе, кадры	📖	код 081fe610
+Mitem	ASM_TIME_MAX	Stinning Mace: макс. оглушение цели при ударе, кадры	📖	код 081fe610
+Mitem	SL_ATT	Spears of Lightning: прибавка к ATT при ношении	📖	код 081fe6c0
+Mitem	SP_ATT	Spears of Thunder: прибавка к ATT при ношении	📖	код 081fe800
+Mitem	SM_TIME	Moonstone Spears: оглушение цели при ударе, кадры	📖	код 081fe8b0
+Mitem	SJK_ATT	Jaguar Killer: прибавка к ATT при ношении	📖	код 081fe910
+Mitem	SF_ATT	Flame Spears: прибавка к ATT при ношении	📖	код 081fe9c0
+Mitem	SG_ATT	Grappling Spears: прибавка к ATT при ношении	📖	код 081fea70
+Mitem	SG_DEF	Grappling Spears: прибавка к DEF при ношении	📖	код 081fea70
+Mitem	BJ_ATT	Jade Bow: прибавка к ATT при ношении	📖	код 081feb60
+Mitem	BJ_JAGUAR_PERCENT	Jade Bow: урон снарядом по ягуару, %	📖	код 081febd0
+Mitem	BJ_NATUREPRIEST_PERCENT	Jade Bow: урон снарядом по жрецу Природы, %	📖	код 081febd0
+Mitem	BS_POISON	Snake Bow: отравление при попадании (≠0 — флаг)	📖	код 081fec70
+Mitem	BA_ATT	Vulture Bow: прибавка к ATT при ношении	📖	код 081fecd0
+Mitem	SWM_ATT	Sword of Might: прибавка к ATT при ношении	📖	код 081fed80
+Mitem	SWAB_POISON	Axitars Blade: отравление при ударе (≠0 — флаг)	📖	код 081feed0
+Mitem	SWMB_ATT	Stark Blade: прибавка к ATT при ношении	📖	код 081fef30
+Mitem	SWMB_DEF	Stark Blade: прибавка к DEF при ношении	📖	код 081fef30
+Mitem	SWFB_VRAD	Falcon Blade: прибавка к обзору	📖	код 081ff020
+Mitem	SWNB_ATT	Night Blade: прибавка к ATT при ношении	📖	код 081ff0e0
+Mitem	SWDB_ATT	Blade of Death: прибавка к ATT при ношении	📖	код 081ff1c0
+Mitem	SWDB_DEF	Blade of Death: прибавка к DEF при ношении	📖	код 081ff1c0
+Mitem	SWHB_HIT_PERCENT	Daemon Blade: владелец лечится на этот % своего урона	📖	код 081fee30
+Mitem	ERL_HP	Earring of Life: +HP владельцу за кадр	📖	код 081ff2b0
+Mitem	ERS_DEF	Earring of Shielding: прибавка к DEF при ношении	📖	код 081ff390
+Mitem	ERS_ATT	Earring of Shielding: прибавка к ATT при ношении	📖	код 081ff390
+Mitem	MSYP_DEF	Symbol of Power: прибавка к DEF при ношении	📖	код 081ff530
+Mitem	MPI_ATT	Polearm of Ice: прибавка к ATT при ношении	📖	код 081ff660
+Mitem	MBH_RANGE	Bone Horn: радиус действия (клетки)	📖	код 081ff710
+Mitem	MBH_TIME	Bone Horn: таймер +0xcc врагам (кадры); период min(MBH_TIME,10) кадров	📖	код 081ff710
+Man	HERO1_MOD_HP	герой 1 Shibiri: прибавка к HP	📖	код 080b23d0
+Man	HERO1_MOD_ST	герой 1 Shibiri: прибавка к ST	📖	код 080b23d0
+Man	HERO1_MOD_ATT	герой 1 Shibiri: прибавка к ATT	📖	код 080b23d0
+Man	HERO1_MOD_DEF	герой 1 Shibiri: прибавка к DEF	📖	код 080b23d0
+Man	HERO2_MOD_HP	герой 2 Kathapi: прибавка к HP	📖	код 080b23d0
+Man	HERO2_MOD_ST	герой 2 Kathapi: прибавка к ST	📖	код 080b23d0
+Man	HERO2_MOD_ATT	герой 2 Kathapi: прибавка к ATT	📖	код 080b23d0
+Man	HERO2_MOD_DEF	герой 2 Kathapi: прибавка к DEF	📖	код 080b23d0
+Man	HERO3_MOD_HP	герой 3 Toomoo: прибавка к HP	📖	код 080b23d0
+Man	HERO3_MOD_ST	герой 3 Toomoo: прибавка к ST	📖	код 080b23d0
+Man	HERO3_MOD_ATT	герой 3 Toomoo: прибавка к ATT	📖	код 080b23d0
+Man	HERO3_MOD_DEF	герой 3 Toomoo: прибавка к DEF	📖	код 080b23d0
+Man	HERO4_MOD_HP	герой 4 Shaloc: прибавка к HP	📖	код 080b23d0
+Man	HERO4_MOD_ST	герой 4 Shaloc: прибавка к ST	📖	код 080b23d0
+Man	HERO4_MOD_ATT	герой 4 Shaloc: прибавка к ATT	📖	код 080b23d0
+Man	HERO4_MOD_DEF	герой 4 Shaloc: прибавка к DEF	📖	код 080b23d0
+Man	HERO5_MOD_HP	герой 5 Kukurbuki: прибавка к HP	📖	код 080b23d0
+Man	HERO5_MOD_ST	герой 5 Kukurbuki: прибавка к ST	📖	код 080b23d0
+Man	HERO5_MOD_ATT	герой 5 Kukurbuki: прибавка к ATT	📖	код 080b23d0
+Man	HERO5_MOD_DEF	герой 5 Kukurbuki: прибавка к DEF	📖	код 080b23d0
+Man	HERO6_MOD_HP	герой 6 Chimoki: прибавка к HP	📖	код 080b23d0
+Man	HERO6_MOD_ST	герой 6 Chimoki: прибавка к ST	📖	код 080b23d0
+Man	HERO6_MOD_ATT	герой 6 Chimoki: прибавка к ATT	📖	код 080b23d0
+Man	HERO6_MOD_DEF	герой 6 Chimoki: прибавка к DEF	📖	код 080b23d0
+Man	HERO7_MOD_HP	герой 7 Koloth: прибавка к HP	📖	код 080b23d0
+Man	HERO7_MOD_ST	герой 7 Koloth: прибавка к ST	📖	код 080b23d0
+Man	HERO7_MOD_ATT	герой 7 Koloth: прибавка к ATT	📖	код 080b23d0
+Man	HERO7_MOD_DEF	герой 7 Koloth: прибавка к DEF	📖	код 080b23d0
+Man	HERO8_MOD_HP	герой 8 Akrisi: прибавка к HP	📖	код 080b23d0
+Man	HERO8_MOD_ST	герой 8 Akrisi: прибавка к ST	📖	код 080b23d0
+Man	HERO8_MOD_ATT	герой 8 Akrisi: прибавка к ATT	📖	код 080b23d0
+Man	HERO8_MOD_DEF	герой 8 Akrisi: прибавка к DEF	📖	код 080b23d0
+Man	HERO9_MOD_HP	герой 9 Umochi: прибавка к HP	📖	код 080b23d0
+Man	HERO9_MOD_ST	герой 9 Umochi: прибавка к ST	📖	код 080b23d0
+Man	HERO9_MOD_ATT	герой 9 Umochi: прибавка к ATT	📖	код 080b23d0
+Man	HERO9_MOD_DEF	герой 9 Umochi: прибавка к DEF	📖	код 080b23d0
+Man	HERO10_MOD_HP	герой 10 Garkuna: прибавка к HP	📖	код 080b23d0
+Man	HERO10_MOD_ST	герой 10 Garkuna: прибавка к ST	📖	код 080b23d0
+Man	HERO10_MOD_ATT	герой 10 Garkuna: прибавка к ATT	📖	код 080b23d0
+Man	HERO10_MOD_DEF	герой 10 Garkuna: прибавка к DEF	📖	код 080b23d0
+Man	HERO11_MOD_HP	герой 11 Jarakhi: прибавка к HP	📖	код 080b23d0
+Man	HERO11_MOD_ST	герой 11 Jarakhi: прибавка к ST	📖	код 080b23d0
+Man	HERO11_MOD_ATT	герой 11 Jarakhi: прибавка к ATT	📖	код 080b23d0
+Man	HERO11_MOD_DEF	герой 11 Jarakhi: прибавка к DEF	📖	код 080b23d0
+Man	HERO12_MOD_HP	герой 12 Turmoth: прибавка к HP	📖	код 080b23d0
+Man	HERO12_MOD_ST	герой 12 Turmoth: прибавка к ST	📖	код 080b23d0
+Man	HERO12_MOD_ATT	герой 12 Turmoth: прибавка к ATT	📖	код 080b23d0
+Man	HERO12_MOD_DEF	герой 12 Turmoth: прибавка к DEF	📖	код 080b23d0
+Man	HERO13_MOD_HP	герой 13 Vatlar: прибавка к HP	📖	код 080b23d0
+Man	HERO13_MOD_ST	герой 13 Vatlar: прибавка к ST	📖	код 080b23d0
+Man	HERO13_MOD_ATT	герой 13 Vatlar: прибавка к ATT	📖	код 080b23d0
+Man	HERO13_MOD_DEF	герой 13 Vatlar: прибавка к DEF	📖	код 080b23d0
+Man	HERO14_MOD_HP	герой 14 Pocotli: прибавка к HP	📖	код 080b23d0
+Man	HERO14_MOD_ST	герой 14 Pocotli: прибавка к ST	📖	код 080b23d0
+Man	HERO14_MOD_ATT	герой 14 Pocotli: прибавка к ATT	📖	код 080b23d0
+Man	HERO14_MOD_DEF	герой 14 Pocotli: прибавка к DEF	📖	код 080b23d0
+Man	HERO15_MOD_HP	герой 15 Fakhuma: прибавка к HP	📖	код 080b23d0
+Man	HERO15_MOD_ST	герой 15 Fakhuma: прибавка к ST	📖	код 080b23d0
+Man	HERO15_MOD_ATT	герой 15 Fakhuma: прибавка к ATT	📖	код 080b23d0
+Man	HERO15_MOD_DEF	герой 15 Fakhuma: прибавка к DEF	📖	код 080b23d0
+Man	HERO16_MOD_HP	герой 16 HuorMuah: прибавка к HP	📖	код 080b23d0
+Man	HERO16_MOD_ST	герой 16 HuorMuah: прибавка к ST	📖	код 080b23d0
+Man	HERO16_MOD_ATT	герой 16 HuorMuah: прибавка к ATT	📖	код 080b23d0
+Man	HERO16_MOD_DEF	герой 16 HuorMuah: прибавка к DEF	📖	код 080b23d0
+Man	HERO17_MOD_HP	герой 17 Skalaki: прибавка к HP	📖	код 080b23d0
+Man	HERO17_MOD_ST	герой 17 Skalaki: прибавка к ST	📖	код 080b23d0
+Man	HERO17_MOD_ATT	герой 17 Skalaki: прибавка к ATT	📖	код 080b23d0
+Man	HERO17_MOD_DEF	герой 17 Skalaki: прибавка к DEF	📖	код 080b23d0
+Man	HERO18_MOD_HP	герой 18 Morhamum: прибавка к HP	📖	код 080b23d0
+Man	HERO18_MOD_ST	герой 18 Morhamum: прибавка к ST	📖	код 080b23d0
+Man	HERO18_MOD_ATT	герой 18 Morhamum: прибавка к ATT	📖	код 080b23d0
+Man	HERO18_MOD_DEF	герой 18 Morhamum: прибавка к DEF	📖	код 080b23d0
+Man	HERO19_MOD_HP	герой 19 Tlechlal: прибавка к HP	📖	код 080b23d0
+Man	HERO19_MOD_ST	герой 19 Tlechlal: прибавка к ST	📖	код 080b23d0
+Man	HERO19_MOD_ATT	герой 19 Tlechlal: прибавка к ATT	📖	код 080b23d0
+Man	HERO19_MOD_DEF	герой 19 Tlechlal: прибавка к DEF	📖	код 080b23d0
+Man	HERO1_TEAMREG_FRAME	герой 1 Shibiri: период лечения подчинённых, кадры	📖	код 080b2970
+Man	HERO1_TEAMREG_HP	герой 1 Shibiri: +HP каждому подчинённому за период	📖	код 080b2970
+Man	HERO2_JARAKHI_HIT_PERCENT	герой 2 Kathapi: урон по Jarakhi (№11), % (также у №1)	📖	код 080b27d0
+Man	HERO3_STONEW_HIT_PERCENT	герой 3 Toomoo: урон по каменным воинам, %	📖	код 080b27d0
+Man	HERO3_DRAGONK_HIT_PERCENT	герой 3 Toomoo: урон по Wonderbow (каста 40), %	📖	код 080b27d0
+Man	HERO3_MOONPRIEST_HIT_PERCENT	герой 3 Toomoo: урон по жрецам Луны, %	📖	код 080b27d0
+Man	HERO5_REG_FRAME	герой 5 Kukurbuki: период регенерации, кадры	📖	код 080b2970
+Man	HERO5_REG_HP	герой 5 Kukurbuki: +HP себе за период	📖	код 080b2970
+Man	HERO6_MAGICRESISTANCE	герой 6 Chimoki: сопротивление всем сферам, %	📖	код 080b23d0
+Man	HERO7_REG_FRAME	герой 7 Koloth: период регенерации, кадры	📖	код 080b2970
+Man	HERO7_REG_HP	герой 7 Koloth: +HP себе за период	📖	код 080b2970
+Man	HERO11_KATHAPI_HIT_PERCENT	герой 11 Jarakhi: урон по Kathapi (№2), %	📖	код 080b27d0
+Man	HERO12_VIS_MOD	герой 12 Turmoth: прибавка к обзору	📖	код 080b23d0
+Man	HERO12_RANGE_MOD	герой 12 Turmoth: прибавка к дальности выстрела	📖	код 08255900
+Man	HERO14_JAGUAR_HIT_PERCENT	герой 14 Pocotli: урон по ягуарам, %	📖	код 080b27d0
+Man	HERO14_NATUREPRIEST_HIT_PERCENT	герой 14 Pocotli: урон по жрецам Природы, %	📖	код 080b27d0
+Man	HERO15_REG_FRAME	герой 15 Fakhuma: период регенерации, кадры	📖	код 080b2970
+Man	HERO15_REG_ST	герой 15 Fakhuma: +ST себе за период	📖	код 080b2970
+Man	HERO15_SWORDSMAN_ATT_PERCENT	герой 15 Fakhuma: урон по мечникам, %	📖	код 080b27d0
+Man	HERO17_SPEEDPERCENT_IN_FOREST	герой 17 Skalaki: скорость в лесу, % (вместо SPEED_PERCENT_IN_FOREST)	📖	код 080b2ad0
+Man	HERO18_PRIEST_HIT_PERCENT	герой 18 Morhamum: урон по любым жрецам (сфера ≠ 5), %	📖	код 080b27d0

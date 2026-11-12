@@ -63,3 +63,85 @@ addr	name	this	ret	vars	source	comment
 08259fa0	cHeroSpear::cHeroSpear2	cHeroSpear			ключ SPEAR_SPEED	Копьё героя (второй конструктор).
 0825a420	cRocket::cRocket	cRocket			ключ ROCKET_SPEED	Ракета Wonderbow, ROCKET_SPEED.
 0825a460	cRocket::cRocket2	cRocket			ключ ROCKET_SPEED	Ракета (второй конструктор).
+081fd400	cMI_Mask_of_Hypnosis::Tick	cMI_Mask_of_Hypnosis			ключи MH_RANGE, MH_TIME_MAX, MH_TIME_MIN; sdb MI_MH «Mask of the Snake»; слот vtable 3 (код 📖 Man_TakeMeleeHit)	Mask of the Snake (MH). Каждый кадр: раз в 10 кадров оглушает всех не игрока в радиусе MH_RANGE на MH_TIME_MIN…MAX
+081fd5e0	cMI_Mask_of_Death::Tick	cMI_Mask_of_Death			ключи MD_HP; sdb MI_MD «Mask of Death»; слот vtable 3 (код 📖 Man_TakeMeleeHit)	Mask of Death (MD). Каждый кадр: врагу в клетке перед владельцем −MD_HP HP
+081fd730	cMI_Mask_of_Eagle::Equip	cMI_Mask_of_Eagle			ключи ME_VRAD; sdb MI_ME «Mask of Eagle»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Mask of Eagle (ME). Надевание: прибавляет владельцу ME_VRAD.
+081fd770	cMI_Mask_of_Eagle::Unequip	cMI_Mask_of_Eagle			ключи ME_VRAD; sdb MI_ME «Mask of Eagle»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Mask of Eagle (ME). Снятие: убирает прибавку ME_VRAD.
+081fd7f0	cMI_Mask_of_Desert_Lion::Equip	cMI_Mask_of_Desert_Lion			ключи MDL_DEF; sdb MI_MDL «Desert Lion Mask»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Desert Lion Mask (MDL). Надевание: прибавляет владельцу MDL_DEF.
+081fd830	cMI_Mask_of_Desert_Lion::Unequip	cMI_Mask_of_Desert_Lion			ключи MDL_DEF; sdb MI_MDL «Desert Lion Mask»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Desert Lion Mask (MDL). Снятие: убирает прибавку MDL_DEF.
+081fd9d0	cMI_Shield_of_Immortal::Equip	cMI_Shield_of_Immortal			ключи SI_HP; sdb MI_SI «Immortal Shield»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Immortal Shield (SI). Надевание: прибавляет владельцу SI_HP.
+081fda10	cMI_Shield_of_Immortal::Unequip	cMI_Shield_of_Immortal			ключи SI_HP; sdb MI_SI «Immortal Shield»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Immortal Shield (SI). Снятие: убирает прибавку SI_HP.
+081fdae0	cMI_Shield_of_Fire::ModifyDamageTaken	cMI_Shield_of_Fire			ключи SF_HP_PERCENT; sdb MI_SFI «Shield of Reflection»; слот vtable 5 (код 📖 Man_TakeMeleeHit)	Shield of Reflection (SFI). Удар по владельцу: при ближнем ударе атакующий теряет d·SF_HP_PERCENT/100 HP (отражение)
+081fdb80	cMI_Shield_of_Lonely_Star::Equip	cMI_Shield_of_Lonely_Star			ключи SLS_DEF; sdb MI_SLS «Shield of Lonely Star»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Shield of Lonely Star (SLS). Надевание: прибавляет владельцу SLS_DEF.
+081fdbf0	cMI_Shield_of_Lonely_Star::Unequip	cMI_Shield_of_Lonely_Star			ключи SLS_DEF; sdb MI_SLS «Shield of Lonely Star»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Shield of Lonely Star (SLS). Снятие: убирает прибавку SLS_DEF.
+081fdc60	cMI_Ghost_Shield::Equip	cMI_Ghost_Shield			ключи GS_ATT, GS_DEF; sdb MI_SGH «Ghost Shield»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Ghost Shield (SGH). Надевание: прибавляет владельцу GS_ATT, GS_DEF.
+081fdcc0	cMI_Ghost_Shield::Unequip	cMI_Ghost_Shield			ключи GS_ATT, GS_DEF; sdb MI_SGH «Ghost Shield»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Ghost Shield (SGH). Снятие: убирает прибавку GS_ATT, GS_DEF.
+081fdd50	cMI_Dragon_Ring::Equip	cMI_Dragon_Ring			ключи DR_ATT; sdb MI_RD «Dragon Ring»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Dragon Ring (RD). Надевание: прибавляет владельцу DR_ATT.
+081fdd90	cMI_Dragon_Ring::Unequip	cMI_Dragon_Ring			ключи DR_ATT; sdb MI_RD «Dragon Ring»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Dragon Ring (RD). Снятие: убирает прибавку DR_ATT.
+081fde00	cMI_Ring_of_Revenge::Equip	cMI_Ring_of_Revenge			ключи RR_ATT; sdb MI_RR «Lizard Ring»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Lizard Ring (RR). Надевание: прибавляет владельцу RR_ATT.
+081fde40	cMI_Ring_of_Revenge::Tick	cMI_Ring_of_Revenge			ключи RR_HP; sdb MI_RR «Lizard Ring»; слот vtable 3 (код 📖 Man_TakeMeleeHit)	Lizard Ring (RR). Каждый кадр: +RR_HP HP
+081fde80	cMI_Ring_of_Revenge::Unequip	cMI_Ring_of_Revenge			ключи RR_ATT; sdb MI_RR «Lizard Ring»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Lizard Ring (RR). Снятие: убирает прибавку RR_ATT.
+081fe040	cMI_RingTogether::Equip	cMI_RingTogether			ключи RT_DEF; sdb MI_RPT «Ring of Concordance»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Ring of Concordance (RPT). Надевание: прибавляет владельцу RT_DEF.
+081fe080	cMI_RingTogether::Unequip	cMI_RingTogether			ключи RT_DEF; sdb MI_RPT «Ring of Concordance»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Ring of Concordance (RPT). Снятие: убирает прибавку RT_DEF.
+081fe0f0	cMI_Axe_of_Flame::Equip	cMI_Axe_of_Flame			ключи AF_ATT; sdb MI_AF «Axe of Flame»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Axe of Flame (AF). Надевание: прибавляет владельцу AF_ATT.
+081fe130	cMI_Axe_of_Flame::Unequip	cMI_Axe_of_Flame			ключи AF_ATT; sdb MI_AF «Axe of Flame»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Axe of Flame (AF). Снятие: убирает прибавку AF_ATT.
+081fe1a0	cMI_Axe_of_Nature::Equip	cMI_Axe_of_Nature			ключи AN_ATT, AN_HP; sdb MI_AN «Axe of Nature»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Axe of Nature (AN). Надевание: прибавляет владельцу AN_ATT, AN_HP.
+081fe200	cMI_Axe_of_Nature::Unequip	cMI_Axe_of_Nature			ключи AN_ATT, AN_HP; sdb MI_AN «Axe of Nature»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Axe of Nature (AN). Снятие: убирает прибавку AN_ATT, AN_HP.
+081fe290	cMI_Shark_Axe::Equip	cMI_Shark_Axe			ключи AS_ATT, AS_DEF; sdb MI_AS «Shark Axe»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Shark Axe (AS). Надевание: прибавляет владельцу AS_ATT, AS_DEF.
+081fe2f0	cMI_Shark_Axe::Unequip	cMI_Shark_Axe			ключи AS_ATT, AS_DEF; sdb MI_AS «Shark Axe»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Shark Axe (AS). Снятие: убирает прибавку AS_ATT, AS_DEF.
+081fe380	cMI_Draxins_Axe::Equip	cMI_Draxins_Axe			ключи AD_ATT, AD_DEF; sdb MI_AD «Ray Axe»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Ray Axe (AD). Надевание: прибавляет владельцу AD_ATT, AD_DEF.
+081fe3e0	cMI_Draxins_Axe::Unequip	cMI_Draxins_Axe			ключи AD_ATT, AD_DEF; sdb MI_AD «Ray Axe»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Ray Axe (AD). Снятие: убирает прибавку AD_ATT, AD_DEF.
+081fe470	cMI_Warriors_Axe::Equip	cMI_Warriors_Axe			ключи AW_ATT; sdb MI_AW «Warrior's Axe»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Warrior's Axe (AW). Надевание: прибавляет владельцу AW_ATT.
+081fe4b0	cMI_Warriors_Axe::Unequip	cMI_Warriors_Axe			ключи AW_ATT; sdb MI_AW «Warrior's Axe»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Warrior's Axe (AW). Снятие: убирает прибавку AW_ATT.
+081fe520	cMI_Head_Cutter_Axe::Equip	cMI_Head_Cutter_Axe			ключи AHC_ATT, AHC_DEF; sdb MI_AHC «Headcutter's Axe»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Headcutter's Axe (AHC). Надевание: прибавляет владельцу AHC_ATT, AHC_DEF.
+081fe580	cMI_Head_Cutter_Axe::Unequip	cMI_Head_Cutter_Axe			ключи AHC_ATT, AHC_DEF; sdb MI_AHC «Headcutter's Axe»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Headcutter's Axe (AHC). Снятие: убирает прибавку AHC_ATT, AHC_DEF.
+081fe610	cMI_Stunning_Mace::ModifyDamageDealt	cMI_Stunning_Mace			ключи ASM_TIME_MAX, ASM_TIME_MIN; sdb MI_ASM «Stinning Mace»; слот vtable 4 (код 📖 Man_TakeMeleeHit)	Stinning Mace (ASM). Свой удар: оглушает цель на случайные ASM_TIME_MIN…MAX кадров
+081fe6c0	cMI_Spears_of_Lightning::Equip	cMI_Spears_of_Lightning			ключи SL_ATT; sdb MI_SL «Spears of Lightning»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Spears of Lightning (SL). Надевание: прибавляет владельцу SL_ATT.
+081fe790	cMI_Spears_of_Lightning::Unequip	cMI_Spears_of_Lightning			ключи SL_ATT; sdb MI_SL «Spears of Lightning»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Spears of Lightning (SL). Снятие: убирает прибавку SL_ATT.
+081fe800	cMI_Spears_of_Piercing::Equip	cMI_Spears_of_Piercing			ключи SP_ATT; sdb MI_SP «Spears of Thunder»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Spears of Thunder (SP). Надевание: прибавляет владельцу SP_ATT.
+081fe840	cMI_Spears_of_Piercing::Unequip	cMI_Spears_of_Piercing			ключи SP_ATT; sdb MI_SP «Spears of Thunder»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Spears of Thunder (SP). Снятие: убирает прибавку SP_ATT.
+081fe8b0	cMI_Moonstone_Spears::ModifyDamageDealt	cMI_Moonstone_Spears			ключи SM_TIME; sdb MI_SM «Moonstone Spears»; слот vtable 4 (код 📖 Man_TakeMeleeHit)	Moonstone Spears (SM). Свой удар: оглушает цель на SM_TIME кадров
+081fe910	cMI_Jaguar_Killer::Equip	cMI_Jaguar_Killer			ключи SJK_ATT; sdb MI_SJK «Jaguar Killer»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Jaguar Killer (SJK). Надевание: прибавляет владельцу SJK_ATT.
+081fe950	cMI_Jaguar_Killer::Unequip	cMI_Jaguar_Killer			ключи SJK_ATT; sdb MI_SJK «Jaguar Killer»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Jaguar Killer (SJK). Снятие: убирает прибавку SJK_ATT.
+081fe9c0	cMI_Flame_Spears::Equip	cMI_Flame_Spears			ключи SF_ATT; sdb MI_SF «Flame Spears»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Flame Spears (SF). Надевание: прибавляет владельцу SF_ATT.
+081fea00	cMI_Flame_Spears::Unequip	cMI_Flame_Spears			ключи SF_ATT; sdb MI_SF «Flame Spears»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Flame Spears (SF). Снятие: убирает прибавку SF_ATT.
+081fea70	cMI_Grappling_Spears::Equip	cMI_Grappling_Spears			ключи SG_ATT, SG_DEF; sdb MI_SG «Grappling Spears»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Grappling Spears (SG). Надевание: прибавляет владельцу SG_ATT, SG_DEF.
+081fead0	cMI_Grappling_Spears::Unequip	cMI_Grappling_Spears			ключи SG_ATT, SG_DEF; sdb MI_SG «Grappling Spears»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Grappling Spears (SG). Снятие: убирает прибавку SG_ATT, SG_DEF.
+081feb60	cMI_Jade_Bow::Equip	cMI_Jade_Bow			ключи BJ_ATT; sdb MI_BJ «Jade Bow»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Jade Bow (BJ). Надевание: прибавляет владельцу BJ_ATT.
+081feba0	cMI_Jade_Bow::Unequip	cMI_Jade_Bow			ключи BJ_ATT; sdb MI_BJ «Jade Bow»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Jade Bow (BJ). Снятие: убирает прибавку BJ_ATT.
+081febd0	cMI_Jade_Bow::ModifyDamageDealt	cMI_Jade_Bow			ключи BJ_JAGUAR_PERCENT, BJ_NATUREPRIEST_PERCENT; sdb MI_BJ «Jade Bow»; слот vtable 4 (код 📖 Man_TakeMeleeHit)	Jade Bow (BJ). Свой удар: снаряд по ягуару/жрецу Природы ×BJ_JAGUAR_PERCENT/BJ_NATUREPRIEST_PERCENT %
+081fec70	cMI_Snake_Bow::ModifyDamageDealt	cMI_Snake_Bow			ключи BS_POISON; sdb MI_BS «Snake Bow»; слот vtable 4 (код 📖 Man_TakeMeleeHit)	Snake Bow (BS). Свой удар: отравляет цель (BS_POISON ≠ 0)
+081fecd0	cMI_Archers_Bow::Equip	cMI_Archers_Bow			ключи BA_ATT; sdb MI_BA «Vulture Bow»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Vulture Bow (BA). Надевание: прибавляет владельцу BA_ATT.
+081fed10	cMI_Archers_Bow::Unequip	cMI_Archers_Bow			ключи BA_ATT; sdb MI_BA «Vulture Bow»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Vulture Bow (BA). Снятие: убирает прибавку BA_ATT.
+081fed80	cMI_Sword_of_Might::Equip	cMI_Sword_of_Might			ключи SWM_ATT; sdb MI_SWM «Sword of Might»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Sword of Might (SWM). Надевание: прибавляет владельцу SWM_ATT.
+081fedc0	cMI_Sword_of_Might::Unequip	cMI_Sword_of_Might			ключи SWM_ATT; sdb MI_SWM «Sword of Might»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Sword of Might (SWM). Снятие: убирает прибавку SWM_ATT.
+081fee30	cMI_Heavens_Blade::ModifyDamageDealt	cMI_Heavens_Blade			ключи SWHB_HIT_PERCENT; sdb MI_SWHB «Daemon Blade»; слот vtable 4 (код 📖 Man_TakeMeleeHit)	Daemon Blade (SWHB). Свой удар: владелец лечится на round(d·SWHB_HIT_PERCENT/100)
+081feed0	cMI_Axitars_Blade::ModifyDamageDealt	cMI_Axitars_Blade			ключи SWAB_POISON; sdb MI_SWAB «Axitars Blade»; слот vtable 4 (код 📖 Man_TakeMeleeHit)	Axitars Blade (SWAB). Свой удар: отравляет цель (SWAB_POISON ≠ 0)
+081fef30	cMI_Moon_Blade::Equip	cMI_Moon_Blade			ключи SWMB_ATT, SWMB_DEF; sdb MI_SWMB «Stark Blade»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Stark Blade (SWMB). Надевание: прибавляет владельцу SWMB_ATT, SWMB_DEF.
+081fef90	cMI_Moon_Blade::Unequip	cMI_Moon_Blade			ключи SWMB_ATT, SWMB_DEF; sdb MI_SWMB «Stark Blade»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Stark Blade (SWMB). Снятие: убирает прибавку SWMB_ATT, SWMB_DEF.
+081ff020	cMI_Falcon_Blade::Equip	cMI_Falcon_Blade			ключи SWFB_VRAD; sdb MI_SWFB «Falcon Blade»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Falcon Blade (SWFB). Надевание: прибавляет владельцу SWFB_VRAD.
+081ff060	cMI_Falcon_Blade::Unequip	cMI_Falcon_Blade			ключи SWFB_VRAD; sdb MI_SWFB «Falcon Blade»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Falcon Blade (SWFB). Снятие: убирает прибавку SWFB_VRAD.
+081ff0e0	cMI_Night_Blade::Equip	cMI_Night_Blade			ключи SWNB_ATT; sdb MI_SWNB «Night Blade»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Night Blade (SWNB). Надевание: прибавляет владельцу SWNB_ATT.
+081ff150	cMI_Night_Blade::Unequip	cMI_Night_Blade			ключи SWNB_ATT; sdb MI_SWNB «Night Blade»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Night Blade (SWNB). Снятие: убирает прибавку SWNB_ATT.
+081ff1c0	cMI_Blade_of_Death::Equip	cMI_Blade_of_Death			ключи SWDB_ATT, SWDB_DEF; sdb MI_SWDB «Blade of Death»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Blade of Death (SWDB). Надевание: прибавляет владельцу SWDB_ATT, SWDB_DEF.
+081ff220	cMI_Blade_of_Death::Unequip	cMI_Blade_of_Death			ключи SWDB_ATT, SWDB_DEF; sdb MI_SWDB «Blade of Death»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Blade of Death (SWDB). Снятие: убирает прибавку SWDB_ATT, SWDB_DEF.
+081ff2b0	cMI_Earring_of_Life::Tick	cMI_Earring_of_Life			ключи ERL_HP; sdb MI_ERL «Earring of Life»; слот vtable 3 (код 📖 Man_TakeMeleeHit)	Earring of Life (ERL). Каждый кадр: +ERL_HP HP
+081ff390	cMI_Earring_of_Shielding::Equip	cMI_Earring_of_Shielding			ключи ERS_ATT, ERS_DEF; sdb MI_ERS «Earring of Shielding»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Earring of Shielding (ERS). Надевание: прибавляет владельцу ERS_ATT, ERS_DEF.
+081ff3f0	cMI_Earring_of_Shielding::Unequip	cMI_Earring_of_Shielding			ключи ERS_ATT, ERS_DEF; sdb MI_ERS «Earring of Shielding»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Earring of Shielding (ERS). Снятие: убирает прибавку ERS_ATT, ERS_DEF.
+081ff530	cMI_Symbol_of_Power::Equip	cMI_Symbol_of_Power			ключи MSYP_DEF; sdb MI_MSP «Symbol of Power»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Symbol of Power (MSP). Надевание: прибавляет владельцу MSYP_DEF.
+081ff570	cMI_Symbol_of_Power::Unequip	cMI_Symbol_of_Power			ключи MSYP_DEF; sdb MI_MSP «Symbol of Power»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Symbol of Power (MSP). Снятие: убирает прибавку MSYP_DEF.
+081ff660	cMI_Polearm_of_Ice::Equip	cMI_Polearm_of_Ice			ключи MPI_ATT; sdb MI_MPI «Polearm of Ice»; слот vtable 1 (код 📖 Man_TakeMeleeHit)	Polearm of Ice (MPI). Надевание: прибавляет владельцу MPI_ATT.
+081ff6a0	cMI_Polearm_of_Ice::Unequip	cMI_Polearm_of_Ice			ключи MPI_ATT; sdb MI_MPI «Polearm of Ice»; слот vtable 2 (код 📖 Man_TakeMeleeHit)	Polearm of Ice (MPI). Снятие: убирает прибавку MPI_ATT.
+081ff710	cMI_Bone_Horn::Tick	cMI_Bone_Horn			ключи MBH_RANGE, MBH_TIME; sdb MI_MBH «Bone Horn»; слот vtable 3 (код 📖 Man_TakeMeleeHit)	Bone Horn (MBH). Каждый кадр: раз в min(MBH_TIME,10) кадров ставит врагам в радиусе MBH_RANGE таймер +0xcc := MBH_TIME
+081fd1c0	cMagicItem::Equip	cMagicItem			код 📖 (запоминает владельца, +2 = 1)	Базовое надевание: запоминает владельца, флаг «надет».
+081fd230	cMagicItem::Unequip	cMagicItem			код 📖	Базовое снятие: сбрасывает владельца и флаг.
+081fd260	cMagicItem::Tick	cMagicItem			код 📖	Базовый кадр предмета: истина, если владелец жив.
+081fd2b0	cMagicItem::ModifyDamageDealt	cMagicItem			код 📖 (возвращает урон без изменений)	Базовая поправка своего удара — без изменений.
+0820dc90	BoneHorn_ScareEnemy	-		param_1=cMan	ключ MBH_TIME; код 📖	Обратный вызов осмотра Bone Horn: врагу (не игроку) в той же области ставит таймер +0xcc := MBH_TIME.
+0820dd10	MaskOfSnake_Hypnotize	-		param_1=cMan	ключи MH_TIME_MIN/MAX; код 📖	Обратный вызов осмотра Mask of the Snake: не игроку — оглушение (+0xc8) на случайные MH_TIME_MIN…MAX кадров.
+0820d1f0	MagicItem_Create	-			код 📖 (switch id 1..50 → new cMI_*)	Фабрика магических предметов по id (порядок как MI_* в english.sdb).
+080b23d0	cHero::SetHeroId	cHero			строка «cHero::SetHeroId : Wrong id!»	Задаёт номер героя 1..19: прибавки HERO<N>_MOD_HP/ST/ATT/DEF в bonus, иммунитет к сфере (100 %), | у №6 сопротивление HERO6_MAGICRESISTANCE всем сферам, у №12 обзор +HERO12_VIS_MOD.
+080b27d0	cHero::ModifyDamageDealt	cHero			ключи HERO*_HIT_PERCENT, HERO15_SWORDSMAN_ATT_PERCENT	Бонусы урона героя против отдельных каст/героев: d·P/100 (Kathapi↔Jarakhi 115, Toomoo 120, Pocotli 150, Fakhuma 200, Morhamum 250).
+080b2970	cHero::Regenerate	cHero			ключи HERO*_REG_*, HERO1_TEAMREG_*	Регенерация героя по кадрам: №5, №7 +HP, №15 +ST, №1 лечит подчинённых (HERO1_TEAMREG_HP раз в HERO1_TEAMREG_FRAME).
+080b2ad0	cHero::GetTerrainSpeed	cHero			ключ HERO17_SPEEDPERCENT_IN_FOREST	Скорость героя в лесу: у Skalaki (№17) 250 % вместо обычной.
+08255900	cMan_Archer_Hero::GetRange	cMan_Archer_Hero			ключ HERO12_RANGE_MOD	Дальность выстрела героя-лучника; у Turmoth (№12) +HERO12_RANGE_MOD.
