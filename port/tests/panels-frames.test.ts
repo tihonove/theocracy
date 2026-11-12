@@ -10,7 +10,7 @@ import type { Rect } from '../src/view/index.ts';
 import { workDir } from './lib/data.ts';
 import { PANEL_SETS, setScreen, type Targets } from './lib/panel-cases.ts';
 import { diffArea, dump, infoFrame, panelCtx, panelFrame, SIDE_AREA, sideFrame } from './lib/panel-frames.ts';
-import type { PanelUi, SideState } from '../src/view/panels/index.ts';
+import { infoValueRects, type PanelUi, type SideState } from '../src/view/panels/index.ts';
 
 const targets = (): Record<string, Targets> => JSON.parse(readFileSync(join(workDir(), '14-panels/targets.json'), 'utf8'));
 
@@ -26,9 +26,6 @@ const M = {
   menIcons: { x: 640, y: 30 + 0x89, w: 0xa0, h: 0x85 } as Rect, // число: (0, 0x89) … (0, 0x89 + 0x85)
   // кнопка GROUP/UNGROUP (0xd, 0x109; gug.raw) — видимость по cProvince vtable+100/+0x68 (можно ли строить отряд) не разобрана ❓
   menGroup: { x: 640 + 0xd, y: 30 + 0x89 + 0x109, w: 0x88, h: 0x1e } as Rect, // число: FUN_080cdb10 (0xd, 0x109); размер gug.raw с запасом
-  // Province Info: окна не сделаны (здоровье, рождаемость — над списками; JobWindow, Statistic, Education, Food, Store — ниже)
-  infoTop: { x: 0, y: 0x2d, w: 800, h: 0x64 - 0x2d } as Rect, // число: от заголовка (0x2d) до списков FUN_0808c640 (y 100)
-  infoBody: { x: 0, y: 0x68 + 0x87, w: 800, h: 0x240 - 0x68 - 0x87 } as Rect, // число: ниже областей списков (0x68 + 0x87) до полосы
   bar: { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 } as Rect, // число: бегущая строка полосы (BAR_TEXT этапа 6)
   cursor: { x: 700 - 16, y: 590 - 16, w: 64, h: 32 } as Rect, // число: курсор на нижней полосе (PARK)
 };
@@ -92,7 +89,10 @@ describe('панели провинции против кадров эталон
         const c = await panelCtx(state);
         const f = infoFrame(c);
         dump(`${set.id}-${frame}`, f);
-        const d = diffArea(f, panelFrame(set.id, frame), { x: 0, y: 0, w: 800, h: 600 }, [M.infoTop, M.infoBody, M.bar, M.cursor]);
+        // маски Province Info: поля расчётных чисел правил этапа 7 (места 'info.birthsPerYear', 'info.monthly.<j>',
+        // 'info.food.*' — infoValueRects: у порта заглушка, поле пустое), бегущая строка полосы и курсор
+        const values = infoValueRects(c).map(v => v.rect);
+        const d = diffArea(f, panelFrame(set.id, frame), { x: 0, y: 0, w: 800, h: 600 }, [...values, M.bar, M.cursor]);
         const key = `${set.id}/${frame}`;
         console.log(`${key}: ${d.matched}/${d.total}, маски ${d.masked}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
         RESULTS[key] = d.residual; BOXES[key] = d.box;

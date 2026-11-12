@@ -15,6 +15,7 @@ export * from './men.ts';
 export * from './man.ts';
 export * from './palace.ts';
 export * from './info.ts';
+export * from './info-windows.ts';
 export * from './tables.gen.ts';
 
 /** Панели боковой панели по ребёнку. Этапы 7–10 расширяют их через extendPanel (out/panels.md). */

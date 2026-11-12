@@ -30,6 +30,7 @@ import { blit, type Frame } from '../../frame.ts';
 import { BOTTOM_AT, BOTTOM_BAR } from '../../province/panel.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { INFO_BLD_ICONS, INFO_BLD_SLOT } from './tables.gen.ts';
+import { infoWindowFiles, infoWindows } from './info-windows.ts';
 
 export const INFO_BG = 'data/provinfo/alap.raw';
 export const INFO_FONT = 'data/fonts/small_black.mft';
@@ -78,6 +79,7 @@ export const INFO_PANEL: Panel = {
     // полоса сообщений внизу (FUN_0818c8f0 в FUN_0807b7e0 — та же cVOProvMsgBar, что у провинции): fopanel3.raw (0, 0x240)
     out.push({ kind: 'image', x: BOTTOM_AT.x, y: BOTTOM_AT.y, img: BOTTOM_BAR, mode: 'copy' });
     out.push({ kind: 'text', x: HEADER.x, y: HEADER.y, font: INFO_FONT, text: x => { try { return x.res.str(`provincename_${x.province}`); } catch { return null; } } });
+    out.push(...infoWindows(c)); // окна построителя (info-windows.ts)
     for (const b of INFO_BUTTONS) {
       out.push({ kind: 'button', id: b.id, x: b.x, y: b.y, img: b.img, pressedImg: b.pressedImg, ui: b.ui, hotkey: b.hotkeys[0], extraHotkeys: b.hotkeys.slice(1),
         label: { font: INFO_FONT, text: x => x.res.str(b.key) } });
@@ -175,5 +177,5 @@ function blitKey(f: Frame, c: PanelCtx, img: string, x: number, y: number): void
 
 /** Файлы экрана (для предзагрузки): фон, кнопки, все значки построек. */
 export function infoFiles(): string[] {
-  return [INFO_BG, BOTTOM_BAR, INFO_SCROLL, INFO_TRACK, INFO_PEOPLE, INFO_HIGHPRIESTS, INFO_FONT, INFO_ITEM_BG, ...INFO_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...INFO_BLD_ICONS.filter((x): x is string => !!x)];
+  return [...infoWindowFiles(), INFO_BG, BOTTOM_BAR, INFO_SCROLL, INFO_TRACK, INFO_PEOPLE, INFO_HIGHPRIESTS, INFO_FONT, INFO_ITEM_BG, ...INFO_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...INFO_BLD_ICONS.filter((x): x is string => !!x)];
 }
