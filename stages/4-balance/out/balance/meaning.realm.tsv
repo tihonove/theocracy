@@ -1,0 +1,303 @@
+# Смысл параметров области realm (ИИ, дипломатия, миссии, испанцы, OtherValues). Формат — как balance/meaning.tsv.
+class	key	meaning	mark	source
+OtherValues	LIGHT_INTENSITY	множитель яркости светлой кромки цветных полосок-значений в панелях (цвет·значение, ≤255)	📖	код: cVOManValue::vslot1 0x80c47e0 и др. полоски
+OtherValues	SHADOW_INTENSITY	множитель яркости тёмной кромки тех же полосок (цвет·значение)	📖	код: cVOManValue::vslot1 0x80c47e0 и др.
+OtherValues	ALLIED_JOIN_YEARS	через столько лет союза союзник (1…5) отдаёт игроку по одной случайной провинции каждые 7 суток	📖	код: Realm_DailyTick 0x81f94a0, Province_Annex 0x81d69a0
+OtherValues	SELECTBOX_R	цвет R рамки выделения (на карте-радаре провинции)	📖	код: 0x81d93b0
+OtherValues	SELECTBOX_G	цвет G рамки выделения на радаре провинции	📖	код: 0x81d93b0
+OtherValues	SELECTBOX_B	цвет B рамки выделения на радаре провинции	📖	код: 0x81d93b0
+OtherValues	VIEWBOX_R	цвет R рамки видимой области на радаре провинции	📖	код: 0x81d93b0
+OtherValues	VIEWBOX_G	цвет G рамки видимой области на радаре провинции	📖	код: 0x81d93b0
+OtherValues	VIEWBOX_B	цвет B рамки видимой области на радаре провинции	📖	код: 0x81d93b0
+Mission	MISSION_END_SHOW_DELAY	число проверок миссий между исходом (успех/провал) и развязкой (текст, награда); у Dragon при провале отсчёт заново	📖	код: cMission::Reset 0x820e6b0, cMission::TickEndDelay 0x820e730, cMission_Dragon::Finish 0x821b840
+Mission	INFO_SCROLL_PIXEL_PER_SEC	скорость прокрутки текста брифинга, пикс/с (период сдвига 1e6/значение мкс)	📖	код: cScrollTextVO 0x81f4090
+Mission	MISSION_001_YEARLEFT	задержка до начала миссии 1 «Mystery of Nine Hills» (пров. 19), лет от первого дня партии: дата = сегодня + 5 лет (не срок на выполнение)	📖	код: cMissionHandler::DailyTick 0x8216480; ✅ этап 1 (1424/07/04)
+Mission	MISSION_002_YEARLEFT	задержка до начала миссии 2 «Gardens of Death» (пров. 26), лет — отсчёт с момента, когда игрок владеет пров. 32, 33 или 18	📖	код: cMissionHandler::DailyTick 0x8216480
+Mission	MISSION_003_MONTHLEFT	задержка до начала миссии 3 «Hands of the Snake» (пров. 28), месяцев по 20 суток (2 → 40 суток) с момента захвата пров. 28	📖	код: cMissionHandler::DailyTick 0x8216480
+Mission	MISSION_004_YEARLEFT	задержка до миссии 4 «The Unexpected Attack» (нападение на пров. 28), лет после провала миссии 3	📖	код: cMissionHandler::DailyTick 0x8216480
+Mission	MISSION_006_YEARLEFT	задержка до миссии 6 «Rise of the Beast» (пров. 43): лет (+1 мес. 10 сут.) после захвата 43; тот же срок у таймера Dragon1 (уничтожение пров. 43)	📖	код: cMissionHandler::DailyTick 0x8216480
+Mission	MISSION_007_YEARLEFT	задержка до миссии 7 «Arrows of Thunder» (пров. 5), лет после захвата 15, 16, 3 или 8	📖	код: cMissionHandler::DailyTick 0x8216480
+Mission	MISSION_010_YEARLEFT	задержка до миссии 10 «Guardians of Time» (нападение Iztahuacan на пров. 38), лет после брифинга миссии 9	📖	код: cMissionHandler::DailyTick 0x8216480
+Mission	SPAIN_PROV_LIMIT	если провинций не у игрока ≤ этого числа (6) до прихода испанцев — дата высадки переносится на сегодня + random(0…SPAIN_RND_YEAR лет)	📖	код: Spain_CheckEarlyArrival 0x81fa6a0
+Mission	SPAIN_RND_YEAR	верхняя граница случайного переноса высадки испанцев, лет: + trunc(Rnd·(значение·365+1)) суток	📖	код: Spain_CheckEarlyArrival 0x81fa6a0
+Mission	SPAIN_TIME_OFFSET_DAY	интервал между высадками одного таймера, суток (90); второй таймер (Spain1) сдвинут на половину (45)	📖	код: cMissionTimer_Spain::Rearm 0x8214230, cMissionHandler::DailyTick 0x8216480, MissionHandler_ResetSpainDate 0x8217e20; ✅ этап 1 (1519/06/13)
+Mission	SPAIN_UNITS_BY_PROV	число перевзводов каждого таймера испанцев (3 → по 4 высадки на таймер, 8 всего); победа — когда счётчик высадок realm+0x838 = 2·значение и у испанцев 0 провинций	📖	код: cMissionTimer_Spain0/1::Fire 0x82138d0/0x8213ad0, Realm_CheckGameEnd 0x81fa4f0, MissionHandler_SpainPending 0x8217dd0
+Mission	SPAIN_ENTER_YEAR	год первой высадки испанцев: Spain0 = (год, мес. 3, день 7) = 1519/04/08	📖	код: cMissionHandler::DailyTick 0x8216480; ✅ этап 1 (missionstat 1519/04/08)
+Mission	SPAIN_UNIT1_FORCE	численность каждой высадки таймера Spain0 (80 чел.; состав по весам tribe6.dsc)	📖	код: cMissionTimer_Spain0::Fire 0x82138d0
+Mission	SPAIN_UNIT2_FORCE	численность каждой высадки таймера Spain1 (100 чел.)	📖	код: cMissionTimer_Spain1::Fire 0x8213ad0
+Mission	SPANISH_ATTACKER_ARMY	размер отряда испанцев в походе ИИ (вместо min(500, 1.5·потолок))	📖	код: cEmpireAI::Attack 0x8052440
+Mission	SPANISH_ATTACK_PLAYER_CHANCE	штраф к баллу провинции игрока при выборе цели испанцами: + (значение−100) = 900 к случайным 0…100 → игрок выбирается последним	📖	код: cEmpireAI::Attack 0x8052440
+Mission	SUV_SCROLL_JEWEL	награда драгоценностями за миссию 3 «Hands of the Snake» (владельцу провинции)	📖	код: cMission_Scroll::Finish 0x82195c0
+Mission	SUV_VAMPIRE_JEWEL	награда драгоценностями за миссию 5 «Sons of Blood»	📖	код: cMission_Vampire::Finish 0x821ac10
+Mission	SUV_JOSDA_MANA	награда маной за миссию 10 «Guardians of Time» (AddMana, 2-й аргумент 4 ❓ сфера)	📖	код: cMission_Josda::Finish 0x821d480
+Scenario	SCN_1M0_FRAME_VILLAGERRUN	вне Prophecy: сценарий Chronicles S1	📖	params.tsv: читают только классы сценария S1
+Scenario	SCN_1M0_FRAME_CAMERA_LAMADRIVER	вне Prophecy: сценарий Chronicles S1	📖	params.tsv: читают только классы сценария S1
+Scenario	SCN_1M0_FRAME_SECONDSTRIKE	вне Prophecy: сценарий Chronicles S1	📖	params.tsv: читают только классы сценария S1
+Scenario	SCN_1M0_VILLAGEHIDE_MM_X	вне Prophecy: сценарий Chronicles S1	📖	params.tsv: читают только классы сценария S1
+Scenario	SCN_1M0_VILLAGEHIDE_MM_Y	вне Prophecy: сценарий Chronicles S1	📖	params.tsv: читают только классы сценария S1
+Scenario	SCN_2M0_FRAME_CAMERA_SPY	вне Prophecy: сценарий Chronicles S2	📖	params.tsv: читают только классы сценария S2
+Scenario	SCN_2M0_FRAME_BATTEAI	вне Prophecy: сценарий Chronicles S2	📖	params.tsv: читают только классы сценария S2
+Scenario	SCN_3T00_YEAR	вне Prophecy: сценарий Chronicles S3	📖	params.tsv: читают только классы сценария S3
+Scenario	SCN_3T01_STRIKEDELAY_DAY	вне Prophecy: сценарий Chronicles S3	📖	params.tsv: читают только классы сценария S3
+Scenario	SCN_3T02_STRIKE_DAY	вне Prophecy: сценарий Chronicles S3	📖	params.tsv: читают только классы сценария S3
+Scenario	SCN_3_ENOUGH_MANA	вне Prophecy: сценарий Chronicles S3	📖	params.tsv: читают только классы сценария S3
+Scenario	SCN_4T00_SUCCESS_YEAR	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T01_FAILURE_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T02_SUPPORT0_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T03_SUPPORT1_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T04_SUPPORT2_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T05_ATTACK0_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T06_ATTACK1_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T07_ATTACK2_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T08_ATTACK3_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_4T09_ATTACK4_DAY	вне Prophecy: сценарий Chronicles S4	📖	params.tsv: читают только классы сценария S4
+Scenario	SCN_5T00_STRIKE_DAY	вне Prophecy: сценарий Chronicles S5	📖	params.tsv: читают только классы сценария S5
+Scenario	SCN_5T01_TIMEOUT_YEAR	вне Prophecy: сценарий Chronicles S5	📖	params.tsv: читают только классы сценария S5
+Scenario	SCN_5T02_FAILURE_DAY	вне Prophecy: сценарий Chronicles S5	📖	params.tsv: читают только классы сценария S5
+Scenario	SCN_5T03_VAMPIRESTRIKE_DAY	вне Prophecy: сценарий Chronicles S5	📖	params.tsv: читают только классы сценария S5
+Scenario	SCN_5_PYRAMID_PERCENT	вне Prophecy: сценарий Chronicles S5	📖	params.tsv: читают только классы сценария S5
+Scenario	SCN_6M0_FRAMES_TO_SPEECH	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC01_MMX	не читается: ни одна функция не обращается (сценарий Chronicles)	📖	params.tsv: читателей нет
+Scenario	SCN_6M1_MAGIC01_MMY	не читается: ни одна функция не обращается (сценарий Chronicles)	📖	params.tsv: читателей нет
+Scenario	SCN_6M1_MAGIC01_SPHERE	не читается: ни одна функция не обращается (сценарий Chronicles)	📖	params.tsv: читателей нет
+Scenario	SCN_6M1_MAGIC01_SPELL	не читается: ни одна функция не обращается (сценарий Chronicles)	📖	params.tsv: читателей нет
+Scenario	SCN_6M1_MAGIC01_DELAY	не читается: ни одна функция не обращается (сценарий Chronicles)	📖	params.tsv: читателей нет
+Scenario	SCN_6M1_MAGIC02_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC02_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC02_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC02_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC02_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC03_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC03_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC03_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC03_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC03_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC04_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC04_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC04_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC04_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC04_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC05_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC05_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC05_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC05_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC05_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC06_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC06_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC06_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC06_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC06_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC07_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC07_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC07_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC07_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC07_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC08_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC08_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC08_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC08_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC08_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC09_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC09_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC09_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC09_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC09_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC10_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC10_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC10_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC10_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC10_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC11_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC11_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC11_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC11_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC11_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC12_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC12_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC12_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC12_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC12_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC13_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC13_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC13_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC13_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC13_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC14_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC14_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC14_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC14_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC14_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC15_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC15_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC15_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC15_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC15_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC16_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC16_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC16_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC16_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC16_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC17_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC17_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC17_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC17_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC17_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC18_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC18_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC18_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC18_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC18_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC19_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC19_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC19_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC19_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC19_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC20_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC20_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC20_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC20_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC20_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC21_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC21_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC21_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC21_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC21_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC22_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC22_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC22_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC22_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC22_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC23_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC23_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC23_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC23_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC23_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC24_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC24_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC24_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC24_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC24_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC25_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC25_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC25_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC25_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC25_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC26_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC26_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC26_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC26_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC26_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC27_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC27_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC27_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC27_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC27_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC28_MMX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC28_MMY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC28_SPHERE	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC28_SPELL	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_MAGIC28_DELAY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_TELEPORTX	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_6M1_TELEPORTY	вне Prophecy: сценарий Chronicles S6	📖	params.tsv: читают только классы сценария S6
+Scenario	SCN_7T02_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT00_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT00_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT00_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT00_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT00_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT01_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT01_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT01_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT01_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT01_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT02_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT02_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT02_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT02_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT02_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT03_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT03_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT03_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT03_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT03_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT04_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT04_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT04_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT04_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT04_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT05_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT05_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT05_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT05_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT05_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT06_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT06_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT06_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT06_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT06_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT07_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT07_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT07_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT07_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT07_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT08_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT08_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT08_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT08_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT08_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT09_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT09_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT09_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT09_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT09_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT10_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT10_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT10_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT10_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT10_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT11_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT11_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT11_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT11_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT11_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT12_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT12_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT12_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT12_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT12_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT13_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT13_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT13_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT13_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT13_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT14_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT14_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT14_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT14_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT14_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT15_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT15_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT15_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT15_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT15_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT16_YEAR	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT16_MONTH	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT16_DAY	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT16_FROM	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Scenario	SCN_7_UNIT16_UNITINDEX	вне Prophecy: сценарий Chronicles S7	📖	params.tsv: читают только классы сценария S7
+Network	SWORDMASTER_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	SPEARMASTER_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	BOWMASTER_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	DRAGONKILLER_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	SUNPRIEST_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	MOONPRIEST_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	STARPRIEST_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	NATUREPRIEST_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	SOULPRIEST_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	MASTEROFJAGUAR_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	JAGUAR_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	CAPTAIN_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	SWORDSMAN_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	SPEARMAN_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	BOWMAN_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
+Network	SCOUT_VALUE	не читается: «ценность» юнита для сетевой игры, обращений нет	📖	params.tsv: читателей нет
