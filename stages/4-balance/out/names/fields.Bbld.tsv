@@ -122,3 +122,22 @@ cSpell	0x3b9		int	flightFromX	код 📖 0x8158260 (начало отрезка
 cSpell	0x3bd		int	flightFromY	код 📖 0x8158260	
 cSpell	0x3c8		int	prevPhase	код 📖 0x8158260 (= phase при смене), 0x8157320 (=4)	фаза прошлого кадра
 cSpell	0x3d4		int	animFrames	код 📖 0x8157320 (= +0x38 ресурса анимации), 0x825c9d0 Sun1 (конец при frame == +0x3d4)	кадров в анимации заклинания
+cSpell_Nature4	0x3d8		int	effectList	код 📖 cSpell_Nature4 vslot9/vslot8: голова списка узлов (u16 номер человека в +0, след. узел в +0x14/+0x10)	список задетых людей
+cSpell_Nature4	0x3dc		int	effectIter	код 📖 cSpell_Nature4: текущий узел при обходе effectList	
+cSpell_Soul6	0x3d8		int	effectList	код 📖 cSpell_Soul6 vslot9/vslot8: голова списка узлов (u16 номер человека в +0, след. узел в +0x14/+0x10)	список задетых людей
+cSpell_Soul6	0x3dc		int	effectIter	код 📖 cSpell_Soul6: текущий узел при обходе effectList	
+cSpell_Moon3	0x3d8		int	particleCount	код 📖 cSpell_Moon3 (≤ 25, +1 каждый 2-й кадр; циклы до +0x3d8 по массивам +0x3dc/+0x440/+0x4a4/+0x508)	число частиц ветра
+cSpell_Nature6	0x730		int	itemCount	код 📖 cSpell_Nature6 (циклы до +0x730 по массиву +0x4d8; +1 при добавлении)	❓ число призванных зверей
+cSpell_Nature1	0x3d8		byte	unk_3d8	код 📖 cSpell_Nature1 (=2; база кадра)	
+cSpell_Nature1	0x3d9		int	eyeX	код 📖 cSpell_Nature1 (= точка конструктора; рисование и обзор в этой точке)	положение «глаза»
+cSpell_Nature1	0x3dd		int	eyeY	код 📖 cSpell_Nature1	
+cSpell_Stars3	0x3d8		int	offX	код 📖 cSpell_Stars3 (позиция вихря = posX/posY + сдвиг)	
+cSpell_Stars3	0x3dc		int	offY	код 📖 cSpell_Stars3	
+cSpell_Stars3	0x3e0		byte	unk_3e0	код 📖 cSpell_Stars3 (+1 за кадр)	
+cSpell_Stars3	0x3e1		int	woundTimer	ключ конфига Star3_WoundFrame (cSpell_Stars3: = Star3_WoundFrame, −1 за кадр)	кадров до следующего урона
+cSpell_Sun2	0x3d8		short	fireAX	код 📖 cSpell_Sun2 (клетка; шаг по таблице соседей 0x85c1060)	клетка огня A (x)
+cSpell_Sun2	0x3da		short	fireAY	код 📖 cSpell_Sun2	
+cSpell_Sun2	0x3dc		short	fireBX	код 📖 cSpell_Sun2	клетка огня B
+cSpell_Sun2	0x3de		short	fireBY	код 📖 cSpell_Sun2	
+cSpell_Sun2	0x3e0		byte	fireDir	код 📖 cSpell_Sun2 (индекс направления в таблице соседей, +4/+6 по модулю 8)	
+cSpell_Sun2	0x3e1		byte	fireStep	код 📖 cSpell_Sun2 (счётчик 0/1 смены направления)	
