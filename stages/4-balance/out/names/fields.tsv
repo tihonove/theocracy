@@ -1,6 +1,131 @@
 # Поля объектов: класс, смещение (0x…), размер (байт; пусто — по типу), тип (int/short/byte/…; «cX*» — указатель на объект cX; «int[10]» — массив), имя, источник, комментарий.
 # Поля базового класса действуют и в наследниках (иерархия — classes.tsv этапа 1). Имя unk_<смещение> — смысл не понят (в метрике не считается «по имени»).
 class	offset	size	type	name	source	comment
+cAIProvince	0xc		int	army	ai.md этапа 1; cEmpireAI::AddForce 0x8052390; консоль aiprov 0x8052f10	армия-число
+cAIProvince	0x10		int	armyRemainder	ai.md этапа 1 (остаток роста); поле сейва 0x8053900	
+cAIProvince	0x14		int	neighbours	код 📖 0x8052da0 (список cNeighbourNode, элемент +0xc — cAIProvince)	голова списка соседей
+cAIProvince	0x2c		ushort	days	консоль aiprov «%4d days» 0x8052f10	дни пути от столицы
+cAIProvince	0x2e		ushort	capitalArmy	код 📖 0x8053d40 (потолок армии в столице); ai.md этапа 1	
+cAIProvince	0x30		ushort	fadeDays	код 📖 0x8053d40 (потолок = capitalArmy·(fade−days)/fade, ≥50)	
+cAIProvince	0x34		int	realmUnit	ai.md этапа 1 (отправленный отряд, cRealmUnit); поле сейва 0x8053900	
+cAIProvince	0x38		int	transferTimer	ai.md этапа 1 (таймер переброски 0..2000); код 0x80536c0 (Rnd·2001)	
+cAIProvince	0x3c		cProvince*	prov	код 📖 0x80536c0 (= аргумент — провинция Realm); 0x8053650 (prov+0x40aae — владелец)	
+cAnimalBuilding	0x230		int	birthTimer	поле сейва 0x81bca60; код 📖 0x81b9470 (уменьшается, при 0 — рождение, снова = birthPeriod)	имя согласовано с областью (было birthTimeLeft)
+cAnimalBuilding	0x234		int	birthPeriod	ключ конфига JLAIR_JAGUAR_BIRTH ·сутки (конструктор cBld_Jaguarlair)	период рождения зверя
+cArmouryBuilding	0x178		int	woodPerItem	ключ конфига H_ARMOURER_WoodToCatapult (0x827e9c0 → 0x81bcdf0)	дерева на изделие
+cArmouryBuilding	0x17c		int	slavesPerItem	ключ конфига H_ARMOURER_SLAVE_IN_CATAPULT (0x827e9c0 → 0x81bcdf0); код 📖 0x827ec70 («Slave died...%ld left, %ld needed»)	рабов (гибнут) на изделие
+cArmouryBuilding	0x180		int	itemTime	ключ конфига H_ARMOURER_SLAVE_CATAPULT_IN_HOURS ·сек/час (0x81bcdf0)	время изделия (делится на число рабов)
+cArmouryBuilding	0x184		int	slavesUsed	поле сейва 0x81bce20; строка «Slave died...%ld left, %ld needed» 0x827ec70	рабов уже ушло на изделие
+cArmouryBuilding	0x188		int	woodUsed	поле сейва 0x81bce20; код 📖 0x827ec70 (+1 дерева со склада, до woodPerItem)	
+cArmouryBuilding	0x18c		int	unk_18c	поле сейва 0x81bce20 (затем =1)	
+cArmouryBuilding	0x190		int	workTime	поле сейва 0x81bce20; код 📖 0x827ec70 (копится, вычитается itemTime/рабы)	
+cBattleAI	0x8		cProvince*	prov	строка «cBattleAI::Init : This isn't the actual province» 0x8060960 (сравнение +8 с curProvince)	провинция боевого ИИ
+cBld_Barrack1	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_Barrack1: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
+cBld_Barracka1	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_Barracka1: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
+cBld_Barracka2	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_Barracka2: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
+cBld_Bossbld	0x230		byte	upgraded	строка «Education Center : Not enough jewel to upgrade!!!» (cBld_Bossbld, =1 после апгрейда); поле сейва	дворец улучшен до Education Centre
+cBld_School1	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_School1: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
+cBld_School2	0x230		ushort[5]	extraAnimGroupLen	код 📖 cBld_School2 (0x230..0x238 = 1 в конструкторе; группы слоёв подряд после animGroupLen)	длины доп. групп слоёв анимации
+cBld_School3	0x230		ushort[5]	extraAnimGroupLen	код 📖 cBld_School3 (0x230..0x238 = 1 в конструкторе; группы слоёв подряд после animGroupLen)	длины доп. групп слоёв анимации
+cBuilding	0x0		cBuilding*	next	код 📖 0x81b7390: обход списка зданий провинции p = *p	tNode<cBuilding>: следующее в списке
+cBuilding	0x8		int	vtable	код 📖 конструктор 0x81b5110 пишет vtable_cBuilding в +8	таблица виртуальных методов (база cNode — +0/+4)
+cBuilding	0xc		int	unk_c	поле сейва 0x81b5110 (u32)	
+cBuilding	0x10		byte	unk_10	код 📖 0x81b5be0: ≠0 — здание ставится сразу готовым	❓ «построено заранее»
+cBuilding	0x11		int	unk_11	код 📖 0x81b6100/0x81b6540: счётчик по клеткам карты вокруг здания	
+cBuilding	0x15		byte	unk_15	код 📖 0x81b6310	
+cBuilding	0x16		byte	placed	код 📖 0x81b3850 (Place: 1 после установки на карту), 0x81b6310	поставлено на карту
+cBuilding	0x17		ushort	index	поле сейва 0x81b5110; код 📖 0x81b4db0 (свободный номер в buildingByIndex, Fatal «Out of Building Array»)	номер здания в buildingByIndex
+cBuilding	0x19		byte	unk_19	поле сейва 0x81b5110 (bool)	❓ (0x81b5ba0: удалить можно при 0 и без ссылок)
+cBuilding	0x1a		int[7]	stock	код 📖 0x81b65f0 (стройка берёт ресурс отсюда, иначе со склада провинции), 0x81ba390 (сумма[0..5] ≤ storeCapacity); поле сейва 0x81b5110	запас ресурсов в самом здании по ресурсам
+cBuilding	0x38		cProvince*	province	строка «cBuilding::Place : There isn't actual province!» 0x81b3850 (+0x38)+4 == curMap	провинция здания
+cBuilding	0x3c		ushort	tribe	код 📖 0x81b3850 (cTribe 0x815a590 IsAllied(игрок, +0x3c)), 0x81b4140 (== племя человека +0xb2); поле сейва 0x81b5110	номер племени-владельца
+cBuilding	0x44		int	workSound	код 📖 0x81b4980/0x81b54e0 (cAO::SetVolume/Stop/delete)	cAO* — звук работы (петля), может быть 0
+cBuilding	0x48		int	buildSound	код 📖 0x81b4950/0x81b4980: cAO::Stop(this+0x48) пока идёт стройка	встроенный cAO (0x48..0x5b) — звук стройки
+cBuilding	0x4c		int	buildSoundPlaying	код 📖 0x81b4980 (≠0 — играет; = cAO+4)	
+cBuilding	0x58		ushort	soundVolL	код 📖 0x81b4980: cAO::SetVolume(…, this+0x58), громкость по положению на экране (FUN_081a2900)	пара ushort L/R (иногда читается одним int)
+cBuilding	0x5a		ushort	soundVolR	код 📖 0x81b4980	
+cBuilding	0x5c		int	footprint	код 📖 0x81b2c30: char[w·h], ≠0 — клетка занята зданием	маска занятых клеток (статические данные типа)
+cBuilding	0x60		int	unk_60	код 📖 0x81b6100: **(+0x60) — маска (w+2)×(h+2) с битами 1/2	статические данные типа
+cBuilding	0x64		int	unk_64	код 📖 0x81b3850, 0x81b4360	статические данные типа (список)
+cBuilding	0x68		int	unk_68	код 📖 0x827a1a0 (статические данные типа)	
+cBuilding	0x6c		int	unk_6c	код 📖 0x827a1a0 (статические данные типа)	
+cBuilding	0x70		ushort	unk_70	код 📖 0x81b5000 (=0), 0x827a1a0 (=8)	
+cBuilding	0x72		byte	unk_72	код 📖 0x81b5000 (=0xb)	
+cBuilding	0x74		int	animLayers	код 📖 0x827a1a0 (new[N] объектов 0x18 с cSharedData_AnimBitmap в +0x14), 0x81b54e0 (удаление)	массив указателей на слои анимации (N = animLayerCount)
+cBuilding	0x78		ushort	animLayerCount	код 📖 0x827a1a0, 0x81b54e0 (цикл удаления до +0x78)	число слоёв анимации
+cBuilding	0x7a		ushort[5]	animGroupLen	код 📖 0x81b2f20 (слои идут группами подряд: [0,g0), [g0,g0+g1) …), 0x827a1a0 (сумма = animLayerCount)	длины 5 групп слоёв анимации
+cBuilding	0x84		byte	unk_84	код 📖 0x81b5000 (=0), 0x827fb20 Boathouse (=1)	
+cBuilding	0x85		int	unk_85	код 📖 0x81b5000 (=0)	
+cBuilding	0x89		int	unk_89	код 📖 0x81b5000 (=0)	
+cBuilding	0x90		uint	workerSlots	код 📖 0x81b4db0 (= ROOM_FOR_PEOPLE+1, new[·]), 0x81b40d0 (Fatal «tIterator_Storage::Add(): Storage Full»)	ёмкость массива людей внутри | имя согласовано с областью (было storageSize)
+cBuilding	0x94		int	workers	код 📖 0x81b40d0 (добавить), 0x81b4250 (Fatal «cBuilding::RemoveFromStorage:Unable to find man»); поле сейва 0x81b5110 (люди по manByIndex)	cMan*[storageSize] — люди внутри здания (0 — пусто) | имя согласовано с областью (было storage)
+cBuilding	0x98		int	x	поле сейва 0x81b5110; код 📖 0x827a000 (= точка конструктора), 0x81b2c30 (клетка карты x)	левый верхний угол, клетки
+cBuilding	0x9c		int	y	поле сейва 0x81b5110; код 📖 0x81b2c30	
+cBuilding	0xa0		int	w	поле сейва 0x81b5110; код 📖 0x81b2c30 (ширина маски footprint), 0x827a000 Farm1 (=4)	ширина, клетки
+cBuilding	0xa4		int	h	поле сейва 0x81b5110; код 📖 0x81b2c30, 0x827a000 Farm1 (=3)	высота, клетки
+cBuilding	0xa8		ushort	stage	поле сейва 0x81b5110; код 📖 0x81b65f0 (прогресс > 50 % → 1, 100 % → 2), 0x81b5be0 (0 при закладке, 2 — готово сразу)	стадия картинки: 0 фундамент, 1 > 50 %, 2 готово
+cBuilding	0xaa		ushort	room	код 📖 0x81b5000 (= ROOM_FOR_PEOPLE), 0x81b40d0 (войти, если menInside < room)	мест для людей
+cBuilding	0xac		ushort	menInside	поле сейва 0x81b5110; код 📖 0x81b40d0 (+1), 0x81b4220 (−1)	людей внутри (в storage)
+cBuilding	0xae		int	capacity	ключ конфига FARM1_STORING_CAPACITY (0x827a1a0); код 📖 0x81ba390 (сравнение с суммой stock)	вместимость склада здания (*_STORING_CAPACITY) | имя согласовано с областью (было storeCapacity)
+cBuilding	0xb4		char*	name	код 📖 0x81b5000 (= «Building»), 0x81be870 (возвращает; %s в Fatal «cBuilding::UnassignMan: building: %s» 0x81b5fc0)	имя типа (текст локали)
+cBuilding	0xb8		byte	underConstruction	строка «Underconstruction»/«Production» 0x81b5fc0; Fatal «GetBuildFinishInTime : Building is not under construction» 0x81b6ad0; поле сейва 0x81b5110	идёт стройка
+cBuilding	0xb9		byte	unk_b9	поле сейва 0x81b5110; код 📖 0x81b6590 (≠0 — не работает), 0x81b4980	❓ «остановлено/разрушается»
+cBuilding	0xba		byte[3]	workerCastes	код 📖 0x81b5000 (=0x2a «нет»), 0x827a1a0, панель cVOBldMIB (+0x70 = здание+0xba, каста '*'/0x19)	касты работников здания
+cBuilding	0xbd		byte	transportPercent	ключ конфига CORN_TRANSPORT_PERCENT (0x827a1a0); код 📖 0x81b6d70 (при стройке — BUILD_TRANSPORT_PERCENT)	% работников-носильщиков ❓
+cBuilding	0xbe		ushort[42]	assignedMen	строка «cBuilding::UnassignMan: building: %s, AssignedMen[%d] mar 0» 0x81b5fc0 (индекс — каста cMan+0xb3); поле сейва 0x81b5110	назначено работников по кастам ([8] строители, [25] рабы)
+cBuilding	0x114		cBuilding*[7]	sourceBuilding	код 📖 0x81b7390 (ближайшее здание с запасом ресурса i), 0x81b6ff0 (оттуда носят ресурс)	откуда брать ресурс i | имя согласовано с областью (было resSource)
+cBuilding	0x130		cBuilding*	targetStore	код 📖 0x81b7390 (ближайшее здание со свободным местом, vslot +0xa8), 0x81b6ff0	куда относить продукцию ❓ склад | имя согласовано с областью (было nearestStore)
+cBuilding	0x134		int	carryCursor	код 📖 0x81b6ff0 (перебор ресурса 0..6 по кругу), 0x81b7930	текущий ресурс для переноски; 7 — нет | имя согласовано с областью (было transportRes)
+cBuilding	0x138		int	constructTicksLeft	поле сейва 0x81b5110; код 📖 0x81b65f0 (время на текущую единицу ресурса стройки)	игровые единицы времени | имя согласовано с областью (было unitTimeLeft)
+cBuilding	0x13c		int	constructResource	поле сейва 0x81b5110 (u8); код 📖 0x81b65f0 (ресурс текущей единицы; 7 — нет)	имя согласовано с областью (было unitRes)
+cBuilding	0x140		int[7]	needLeft	код 📖 0x81b6c70 (прогресс = (Σcost − Σneeded)·100/Σcost), 0x81b6ad0 GetBuildFinishInTime; поле сейва 0x81b5110	сколько ресурса ещё нужно на стройку | имя согласовано с областью (было resNeeded)
+cBuilding	0x15c		int[7]	cost	код 📖 0x81b6c70, 0x81b6d00 (needed = (100−%)·cost/100); ключ конфига FARM1_WOOD (0x827a1a0 → +0x164)	стоимость стройки по ресурсам | имя согласовано с областью (было resCost)
+cEmpireAI	0x0		byte	state	ai.md этапа 1 📖; код 0x8050550 (switch по +0)	шаг автомата ИИ: 0 расстановка, 1 рост, 2 поход, 3 дипломатия, 4 переброски
+cEmpireAI	0x1		byte	tribe	код 📖 0x8050220 (= аргумент), 0x8050610 («tribe%d.dsc» по +1)	номер племени
+cEmpireAI	0x2		byte	capital	строка «cEmpireAI::Load …» 0x8050610: число №0 tribe%d.dsc; ai.md этапа 1	столица (номер провинции)
+cEmpireAI	0x3		int	capitalArmy	0x8050610: число №18 .dsc; ai.md этапа 1 «армия столицы»	
+cEmpireAI	0x7		short	fadeDays	0x8050610: число №19 .dsc; ai.md этапа 1 «дни затухания»	
+cEmpireAI	0xc		int	diplomacyType	0x8050610: число №24 .dsc (1→0, 2→1, 3→2, иначе 3); строка «cEmpireAI::CalculateDiplomacy : Wrong diplomacy type»	
+cEmpireAI	0x10		int	peacePrice	0x8050610: число №25 .dsc; 0x8052a80 (провинции × цена ≤ плата → мир)	цена мира за провинцию
+cEmpireAI	0x14		int	alliancePrice	0x8050610: число №26 .dsc; 0x8052a20 (→ союз)	цена союза за провинцию
+cEmpireAI	0x18		ushort	quality	0x8050610: число №21 .dsc; cEmpireAI::AttackedProvince 0x8052300 (армия × quality)	качество армии, % (без ИИ — 100, 0x815b090)
+cEmpireAI	0x1a		short	slavePercent	0x8050610: число №23 .dsc; ai.md этапа 1 «% рабов»	
+cEmpireAI	0x1c		short	workerPercent	0x8050610: число №22 .dsc; ai.md этапа 1 «% рабочих»	
+cEmpireAI	0x1e		int	growth	0x8050610: число №20 .dsc; 0x8050f20 (делитель роста армии)	
+cEmpireAI	0x22		int	lastGrowthTime	код 📖 0x8050f20: Δt = сейчас − +0x22; затем = сейчас (дата Realm)	
+cEmpireAI	0x29		byte	casteCount	код 📖 0x8050220 (= 0x2a); строка «cCasteCounter::AddCaste : Unknown caste» 0x8050610	cCasteCounter с +0x28
+cEmpireAI	0x2c		int	casteWeight	код 📖 0x8050220 (vec_new 0xa8 = 42×4); 0x8050610 (веса каст из .dsc)	int* — веса каст армии по номеру касты
+cEmpireAI	0x3c		cAIProvince*	provFirst	код 📖 0x8053210 (cProvinceList с +0x30: голова списка +0xc)	список cAIProvince по всем провинциям Realm
+cEmpireAI	0x40		cAIProvince*	provLast	код 📖 0x8053210 (хвост списка)	
+cEmpireAI	0x48		cAIProvince*	provIter	код 📖 0x8053620/0x8053650 (итератор cProvinceList +0x18; обнуляют перед обходом)	
+cEmpireAI	0x4c		byte	provListTribe	код 📖 0x8053210 (= tribe); 0x8053650 (фильтр по владельцу)	
+cFormationLeader	0x20c		byte	formationLeading	Fatal «cMan::SetFormationLeading : You can't do this» (cMan::vslot35); cFormationLeader::vslot35/36 — сеттер/геттер; поле сейва 0x80aeb10	ведёт строй (размер cFormationLeader 0x27c)
+cFormationLeader	0x211		byte	unk_211	код 📖 cFormationLeader::vslot17 0x80aef30 (результат)	
+cFormationLeader	0x212		byte	unk_212	код 📖 cFormationLeader::vslot16 0x80aeef0 (=1)	
+cFormationLeader	0x213		ushort	rangeAttacker	Fatal «cMan::SetRangeAttacker : This man is not a formation leader» (cMan::vslot15); cFormationLeader::vslot15 0x80aee50	кто стреляет в отряд (cManREF)
+cFormationLeader	0x218		uint	manArrCap	код 📖 cFormationLeader 0x80ae850 (=0x400)	ёмкость массива людей
+cFormationLeader	0x21c		int	manArr	код 📖 cFormationLeader 0x80ae850 (vec_new 0x1000); строка «cFormationLeader::ClearManArrays»	cMan*[0x400]
+cFormationLeader	0x220		uint	manArrCount	код 📖 0x80af3d0, 0x80b2000; «cFormationLeader::CalculateManLists : too many inferiors»	
+cFormationLeader	0x224		int	unk_224	код 📖 0x80af3d0 (−1 — нет)	
+cFormationLeader	0x228		int	manArrPos	код 📖 0x80af3d0 (индекс в manArr, убывает)	
+cFormationLeader	0x22c	0x39	int	look	код 📖 cFormationLeader 0x80ae850 (встроенный cLookAroundInterface 0x8064fe0)	осмотр отряда
+cFormationLeader	0x265		ushort	lookFound	код 📖 cLookAroundInterface +0x39 (cManREF найденного), ~cFormationLeader	
+cFormationLeader	0x270		byte	unk_270	код 📖 cFormationLeader::vslot16 (=0), 0x80b1570 (=1)	
+cFormationLeader	0x274		int	attackState	код 📖 0x80b1570 (switch 0..5); «cFormationLeader::FormationAttack : Illegal man mode»	❓ этап атаки строем
+cFullMap	0x14		int	mapFile	строка «Map '%s' has invalid header.» 0x81d6a90 (prov+0x18); код 📖 0x8078590 (имя .map из потока)	char* — путь к .map
+cFullMap	0x40040		int	cells	код 📖 0x81e8db0 (клетка = cells + (width·y + x + y/2)·15)	cMapItem* — клетки карты (по 15 байт)
+cFullMap	0x40044		int	width	код 📖 0x81e8db0 (граница x)	ширина карты в клетках
+cFullMap	0x40048		int	height	код 📖 0x81e8db0 (граница y)	высота карты в клетках
+cFullMap	0x4004c		int	view1W	код 📖 0x81d90a0 (BoundCoord вида 1: предел viewX)	ширина карты в пикселях вида 1 ❓
+cFullMap	0x40050		int	view1H	код 📖 0x81d90a0	высота в пикселях вида 1 ❓
+cFullMap	0x40054		int	view2W	код 📖 0x81d9190 «cProvince::BoundCoord2»	ширина в пикселях вида 2 ❓
+cFullMap	0x40058		int	view2H	код 📖 0x81d9190	
+cFullMap	0x4005c		int	view3W	код 📖 0x81d92e0	❓
+cFullMap	0x40060		int	view3H	код 📖 0x81d92e0	❓
+cFullMap	0x40064		int	cellW1	код 📖 0x8078590 (=0x60); 0x81d8970 (вид 2→1: x·0x60/0x12)	ширина клетки вида 1, пикс.
+cFullMap	0x40068		int	cellH1	код 📖 0x8078590 (=0x3c); 0x81d8970 (y·5 = 60/12)	
+cFullMap	0x4006c		int	cellW2	код 📖 0x8078590 (=0x12)	ширина клетки вида 2
+cFullMap	0x40070		int	cellH2	код 📖 0x8078590 (=0xc)	
 cGameInfo	0x0		cTribe*[11]	tribes	код 📖 0x817af70: new(0x84) cTribe по номеру 0..10	племена по номеру
 cGameInfo	0x2c		byte	isMultiplayer	❓ код: game/combat.md этапа 1 — «только в одиночной игре [+0x2c]==0»	
 cGameInfo	0x2d		byte	playerTribe	код 📖 0x817af70 (=0) и везде tribes[playerTribe] для игрока	номер племени игрока
@@ -10,11 +135,301 @@ cGameInfo	0x40		int[2]	tutorialData	строка «bad tutorial index» 0x817b1f
 cGameInfo	0x48		int	scenario	строка «cGameInfo::cGameInfo (Scenario invalid)» 0x817af70	iScenario*
 cGameInfo	0x4c		int	scenarioId	строка «ScenarioID[%d]» 0x817af70	0 — кампания (Prophecy)
 cGameInfo	0x50		byte	flag50	код 📖 0x817af70 (аргумент конструктора); 0x8159c40: если ≠0 — обнулить tribe+0x56 при загрузке	❓
+cHero	0x27c		byte	heroId	строка «cHero::SetHeroId : Wrong id!»; поле сейва cHero 0x80b22c0	номер героя 1..19 (имя — как в fields.combat.tsv)
+cHero	0x27d		byte	regenCounter	код 📖 0x80b2970	счётчик кадров регенерации (как в fields.combat.tsv)
+cMan	0x0		int	nodeNext	код 📖 tHNode<cMan>::tHNode 0x82cfda0 (cNode: next, prev, vptr)	узел списка (cHNode)
+cMan	0x4		int	nodePrev	код 📖 tHNode<cMan>::tHNode 0x82cfda0	
+cMan	0x8		int	vtbl	код 📖 cMan::cMan 0x8093df0: *(this+8) = vtable_cMan	указатель на vtable (вызов слота N — vtbl + 8 + 4N)
+cMan	0xc		cMan*	leader	код 📖 tHNode: родитель узла; FUN_080937f0 берёт проценты командира с *(this+0xc)+0x50; Fatal «GetNextInferior» 0x80a89b0	командир (родитель в дереве отрядов), 0 — нет
+cMan	0x10		cMan*	firstInferior	код 📖 tHNode: начало списка детей (cList); обход «GetNextInferior» 0x80a89b0	первый подчинённый
+cMan	0x20		int	lastInferior	код 📖 tHNode<cMan>::tHNode 0x82cfda0 (хвост cList детей)	
+cMan	0x28		int	unk_28	поле сейва cMan::cMan(stream) 0x8094730 (u32)	флаги ❓ (бит 4 — «уже отослан», Fatal « Engem mar elkuldtek Yol!» 0x809c070)
+cMan	0x2c		int	aoSample	код 📖 cAO (libmvos: Stop/IsActive/SetVolume): +0 sample	звук человека — встроенный cAO
+cMan	0x30		int	aoChannel	код 📖 cAO::Stop/IsActive (+4 канал)	≠0 — звук играет
+cMan	0x34		int	aoVolume	код 📖 cAO::SetVolume (+8)	
+cMan	0x38		short	aoPriority	код 📖 cAO::SetPriority (+0xc); cMan::cMan ставит 500	
+cMan	0x3c		int	sounds	код 📖 cMan::cMan 0x8093df0 (массив звуков из аргумента)	cManSound ❓
+cMan	0x40		int	bonusHp	ключ конфига HERO*_MOD_HP (cHero 0x80b23d0); FUN_080937f0 «+ прибавка»	прибавка к максимумам (предметы, герой); combat.md
+cMan	0x44		int	bonusSt	ключ конфига HERO*_MOD_ST (cHero 0x80b23d0)	
+cMan	0x48		int	bonusAtt	ключ конфига HERO*_MOD_ATT (cHero 0x80b23d0)	
+cMan	0x4c		int	bonusDef	ключ конфига HERO*_MOD_DEF (cHero 0x80b23d0)	
+cMan	0x50		int	leadPctHp	код 📖 FUN_080937f0 (проценты командира для подчинённых), cMan::cMan ставит 100	combat.md «+0x50 проценты от командира»
+cMan	0x54		int	leadPctSt	код 📖 FUN_080937f0	
+cMan	0x58		int	leadPctAtt	код 📖 FUN_080937f0	
+cMan	0x5c		int	leadPctDef	код 📖 FUN_080937f0	
+cMan	0x60		int	hp	строка «Act.Hp: %d» 0x80aaa50; консоль «HP: %d/%d»	текущее здоровье
+cMan	0x64		int	st	строка «Act.St: %d» 0x80aaa50; консоль «ST: %d/%d»	текущая выносливость
+cMan	0x68		int	att	строка консоли «ATT: %d/%d» (0x80ab070)	текущая атака (зависит от ST, ST_ATTACK_PERCENT)
+cMan	0x6c		int	def	строка консоли «DEF: %d/%d» (0x80ab070)	текущая защита %
+cMan	0x70		int	maxHp	строка консоли «HP: %d/%d» (0x80ab070)	максимум (FUN_080937f0, потолок 300)
+cMan	0x74		int	maxSt	строка консоли «ST: %d/%d»	
+cMan	0x78		int	maxAtt	строка консоли «ATT: %d/%d»	
+cMan	0x7c		int	maxDef	строка консоли «DEF: %d/%d»	
+cMan	0x80		int	xp	строка консоли «XP: %d» (0x80ab070)	опыт 0..1000
+cMan	0x84		short	food	Fatal «cMan::Eat : I'm not alive» 0x80ac390 (прибавляет CORNSTRENGTH/MEATSTRENGTH)	сытость; потолок DAT_084c862d
+cMan	0x86		char	visionBase	ключ конфига HERO*_VIS_MOD (cHero 0x80b23d0); поле касты +0x30 («обзор», units.md)	обзор (у разведчика 18)
+cMan	0x87		char	regen	код 📖 0x8098f30 (потолок DAT_084c8635) и Process 0x80a0c60 (hp += regen)	❓ восстановление здоровья
+cMan	0x88		short[5]	magicRes	код 📖 cMan::cMan 0x8093df0 (из поля касты +0x35), 0x8098fa0 (Medalion of Antimagic: все 5)	сопротивление магии по 5 сферам; combat.md
+cMan	0x92		char	meleeRes	код 📖 0x8097860 (урон ×(100−x)/100), 0x8099000 (cSpell_Moon2)	защита от ближнего боя, %
+cMan	0x93		char	missileRes	код 📖 0x8097c90 (урон снарядом ×(100−x)/100), 0x8099060 (cSpell_Soul2)	защита от стрел, %
+cMan	0x94		byte	realMode	строка «cMan::Process : Man is in emu mode» 0x80a0c60 (при 0)	1 — тактический (настоящий) режим, 0 — «emu»
+cMan	0x95		byte	appeared	строка «cMan::~cMan : man is appeared yet» 0x8097280; «cMan : appeared after death»	стоит на карте провинции
+cMan	0x96		ushort	index	поле сейва 0x8094730; строка «Index: %d» 0x80aaa50; Fatal «cManIndexArray::Alloc2Index»	номер в manByIndex
+cMan	0x98		int	userCmd	код 📖 0x80a9260 (switch, исполнение), строка «cMan::ProcessUserCommand: Unknown command»	отложенная команда: 1 идти, 2 в здание, 3 на человека, 4 точка, 5 …, 7, 0xd стоп ❓
+cMan	0x9c		ushort	userCmdMan	код 📖 0x80a8a80 (команда 3/7: cManREF)	индекс человека-цели команды
+cMan	0x9e		ushort	userCmdBuilding	код 📖 0x80a89b0 (команда 2: хэндл здания)	хэндл здания команды
+cMan	0xa0		short	userCmdX	код 📖 0x80a8b20 (команда 4: точка)	
+cMan	0xa2		short	userCmdY	код 📖 0x80a8b20	
+cMan	0xa4		short	userCmdX2	код 📖 0x80a8fe0 (вторая точка)	
+cMan	0xa6		short	userCmdY2	код 📖 0x80a8fe0	
+cMan	0xa8		int	userCmdArg	код 📖 0x80a91a0	
+cMan	0xad		byte	userCmdFlag	код 📖 0x80a89b0/0x80a8a80/0x80a8b60 (аргумент команды)	
+cMan	0xb0		byte	vision	код 📖 0x809d180, 0x80a6f00 (радиус осмотра = sight×3); combat.md	
+cMan	0xb1		byte	shape	строка консоли «Shape : %d» (0x80ab070)	набор анимаций (у раба — что несёт)
+cMan	0xb2		byte	tribe	поле сейва 0x8094730; cMan::cMan 0x8093df0 (аргумент, маска 1<<tribe в +0x1a0)	племя
+cMan	0xb3		byte	caste	строка «Caste:%d» 0x80aab30; cMan::cMan: = байт 0 свойств касты	каста 0..41 (units.md)
+cMan	0xb4		ushort[7]	cargo	Fatal «cMan::AddResource / SubResource / TakeResource» 0x80aad50..0x80aae20	что несёт: 7 ресурсов (6 — драгоценность)
+cMan	0xc4		cProvince*	prov	код 📖 0x80957e0 (= здание+0x38), 0x8095860 (prov+4 — cFullMap, размеры +0x4009c)	провинция, где человек
+cMan	0xc8		short	stunTimer	код 📖 сеттер 0x8098bf0 зовут cMI_Stunning_Mace, cMI_Moonstone_Spears, cSpell_Stars5	❓ оглушение (кадры)
+cMan	0xca		short	blindTimer	код 📖 сеттер 0x8098b70 зовёт cSpell_Sun5 (Flash of Sun, «ослепление», magic.md); Process — блуждание 0x80a7fa0	ослепление (кадры)
+cMan	0xcc		short	fearTimer	код 📖 0x8098d30 (ставится, если 0)	
+cMan	0xd0		int[2]	items	поле сейва 0x8094730 (FUN_0820dbb0 — cMagicItem); ~cMan удаляет	магические предметы (cMagicItem*), до 2
+cMan	0xd8		ushort	itemCount	поле сейва 0x8094730	число предметов
+cMan	0xda		short	unk_da	поле сейва 0x8094730 (=1 в cMan::cMan; сумматор 0x8099100)	
+cMan	0xdc		short	unk_dc	поле сейва 0x8094730 (=1; сумматор 0x80990c0)	
+cMan	0xde		byte	poisoned	ключ конфига POISONDAMAGE: Process 0x80a0c60 раз в 10 кадров hp −= POISONDAMAGE, пока ≠0; ставят cMI_Snake_Bow, cMI_Axitars_Blade	отравлен
+cMan	0xdf		byte	poisonImmune	код 📖 0x8098c80 (если ≠0 — отравление сбрасывается), 0x8098cd0/0x8098d00	невосприимчив к яду
+cMan	0xe0		int	hideTime	код 📖 0x8099140 зовёт cSpell_Moon5 (Shroud of the Moon); Process уменьшает каждый кадр; 0x8099a30 (видимость)	невидимость, кадров (Moon5_EndTime)
+cMan	0xe4		int	revealTime	код 📖 0x809ce60, 0x80adbc0 (=0x14)	
+cMan	0xe8		byte	unk_e8	код 📖 0x80adb60	
+cMan	0xe9		ushort	building	Fatal «cMan::TakeResource : Not in a building» 0x80aae20; «cMan::Init : Can not enter building» 0x80957e0	хэндл здания, где человек (таблица 0x864a120); 0 — снаружи
+cMan	0xeb		short	x	строка «X: %d» 0x80aaa50	клетка карты провинции
+cMan	0xed		short	y	строка «Y: %d» 0x80aaa50	
+cMan	0xef		int	unk_ef	код 📖 сеттер 0x80adac0 (пара с +0xf3; −1 в Init)	❓ точка
+cMan	0xf3		int	unk_f3	код 📖 сеттер 0x80adac0	
+cMan	0xf7		byte	dir	строка «Direction: %d» 0x80aaa50	направление 0..7
+cMan	0xf8		ushort	posFlags	поле сейва 0x8094730; код 📖 0x80ad410 (младшие 4 бита — место в клетке)	бит 0x80 — ❓
+cMan	0xfa		ushort	unk_fa	поле сейва 0x8094730; код 📖 0x8095860 (9 бит → вызовы провинции)	
+cMan	0xfc		int	voidPosReason	Fatal «cMan::cVoidPosReason::GetLeaveBuilding» 0x80ad870; IsVoidPos_BornHere/FromRealm 0x80ad7c0/0x80ad710	почему без позиции: 0 родился, 1 из Realm, 2 вышел из здания, 3 нет
+cMan	0x100		ushort	voidPosBuilding	код 📖 0x80ad870 (хэндл здания для причины 2)	
+cMan	0x104		int	mode	строка «Mode: %d» 0x80aaa50; «cMan::Process : Illegal man status in mode …» 0x80a0c60	0 Move, 1 MoveToBuilding, 3 PickUpMagicItem, 4 AttackPerson, 6 Rest, 7 Guard, 8 Patrol, 9 ❓телепорт, 10 Follow, 11 Cast
+cMan	0x108		int	status	строка «Status: %d» 0x80aaa50	подсостояние режима (0xd — стоит; 0x12..0x18 — BloodThirst)
+cMan	0x10c		byte	cmdFlag	код 📖 0x80a9ce0 (аргумент команд AttackPerson/Move…)	
+cMan	0x10d		ushort	target	код 📖 cMan::vslot14 BloodThirst 0x809dd30, vslot13 0x809d910 (враг из осмотра); combat.md	индекс врага-цели (cManREF)
+cMan	0x10f		ushort	attackTarget	код 📖 0x80a9ce0 (команда AttackPerson: mode=4), cMan_Archer::vslot11 (стреляет по нему)	индекс цели атаки/заклинания (cManREF)
+cMan	0x111		int	targetX	код 📖 0x80a9ce0, cMan_Archer::vslot11 (выстрел в точку +0x111)	точка цели
+cMan	0x115		int	targetY	код 📖 0x80a9ce0	
+cMan	0x11c		int	doing	строка «Doing: %d» 0x80aaa50; «GHOST» при 10 (0x80aab30)	действие/анимация: 1 идёт, 2 умирает, 10 призрак (мёртв) ❓ остальные
+cMan	0x120		byte	frame	строка консоли «Frame : %d  EndFrame : %d»	кадр анимации
+cMan	0x121		byte	endFrame	строка консоли «EndFrame : %d»	
+cMan	0x122		byte	unk_122	код 📖 Process 0x80a0c60 (=0x14 при ходьбе, убывает)	
+cMan	0x123		uint	unk_123	код 📖 0x80a04b0 (флаги кадра анимации: биты 2, 8)	
+cMan	0x128		int	rsNext	код 📖 cRouteSearchInterface 0x8154000 (cNode: next)	встроенный запрос поиска пути (+0x128..+0x153)
+cMan	0x12c		int	rsPrev	код 📖 cRouteSearchInterface 0x8154000	
+cMan	0x134		int	rsResult	код 📖 0x8095130 (= &this->route)	куда класть путь
+cMan	0x138		int	rsFromX	код 📖 0x80ad410, 0x809c660 (= x человека)	
+cMan	0x13c		int	rsFromY	код 📖 0x80ad410	
+cMan	0x140		int	rsToX	код 📖 0x809c660 (аргумент — точка назначения)	
+cMan	0x144		int	rsToY	код 📖 0x809c660	
+cMan	0x148		int	unk_148	код 📖 0x809c7b0	
+cMan	0x14c		int	rsState	код 📖 FUN_08153f70, 0x80a0ae0 (=3), 0x809c660 (==4)	❓ состояние поиска
+cMan	0x150		byte	rsDir	код 📖 0x809c890 (направление ±1 от dir), 8 — нет	
+cMan	0x151		byte	unk_151	код 📖 0x809c890	
+cMan	0x152		byte	rsFound	код 📖 0x80ad5b0 (==1)	❓ путь найден
+cMan	0x158		int	route	код 📖 ~cMan 0x8097280 (__builtin_delete), 0x809c890	буфер точек пути
+cMan	0x15c		uint	routePos	код 📖 0x809c890 (шаг пути, < routeLen)	
+cMan	0x160		uint	routeLen	код 📖 0x809c890	
+cMan	0x164		short	unk_164	код 📖 0x809f280 (счётчик), 0x8095130 (=1)	
+cMan	0x166		ushort	speed	строка консоли «Speed : %d» (0x80ab070); 0x80995f0	скорость, ед./кадр ×(100+speedBonus)/100
+cMan	0x168		ushort	stepAcc	код 📖 Process 0x80a0c60: += endFrame·speed/8, ≥100 — следующий кадр	накопитель шага
+cMan	0x16a		char	tireCounter	ключ конфига TIRE_SPEED: Process 0x80a0c60 (= TIRE_SPEED, раз в TIRE_SPEED кадров — пересчёт ST)	
+cMan	0x16b		byte	runBonus	код 📖 0x80995f0 (50 — погоня в AttackPerson), Process (×(100+x)/100 к WALK_STAMINA)	% к скорости
+cMan	0x16c		int	destX	код 📖 0x809c070, 0x809f280 (сравнение с x)	точка назначения ходьбы
+cMan	0x170		int	destY	код 📖 0x809c070, 0x809f280	
+cMan	0x174		ushort	unk_174	код 📖 cMan::cMan (хэндл, FUN_080bb050)	хэндл здания ❓
+cMan	0x176		byte	guardFlag	код 📖 0x80aa530 (Guard, =1), 0x80aa450 (=0), 0x80a6d20	
+cMan	0x177		int	guardX	код 📖 0x80aa530/0x80aa450 (mode=7 Guard, позиция = x,y)	охраняемая точка
+cMan	0x17b		int	guardY	код 📖 0x80aa530	
+cMan	0x17f		int	unk_17f	код 📖 Process (таймер: 0x14/0x32, −1 за кадр)	
+cMan	0x183		int	attackers	код 📖 0x80a6f00 (+1 при нападении), 0x80974d0 (−1 у цели при смерти), Process (−1 раз в 100 кадров)	❓ сколько на него нападает
+cMan	0x187		ushort	shooter	код 📖 0x8097c90 (попадание снаряда: индекс стрелка), combat.md «SetRangeAttacker»	кто стрелял последним
+cMan	0x189		byte	patrol	строка «Start patrolling between : mm(%d,%d) - mm(%d,%d)» 0x80aa710	1 — патрулирует
+cMan	0x18a		byte	patrolIdx	строка «Start patrolling between» 0x80aa710	к какой точке идёт (0/1)
+cMan	0x18b		int[4]	patrolPts	строка «Start patrolling between» 0x80aa710; поле сейва (2×8 байт)	две точки патруля (x,y)
+cMan	0x19c		int	lookAround	код 📖 0x8095860 (new cLookAroundInterface); combat.md / ai.md	cLookAroundInterface*
+cMan	0x1a0	2	int	tribeMask	код 📖 cMan::cMan 0x8093df0 (=1<<tribe); 0x80adde0	младшие 16 бит; старшие — флаги (см. +0x1a2)
+cMan	0x1a2		byte	stateFlags	код 📖 FUN_080937f0 (бит 0 — жив), Process (бит 3 — не отравлен), 0x8095860 (бит 1)	байт 2 слова +0x1a0
+cMan	0x1a4		short	findRouteCounter	строка консоли «FindRouteCounter : %d   JoinRetryCounter : %d»	
+cMan	0x1a6		short	unk_1a6	код 📖 0x809ec90 (счётчик), 0x80a9960 (=0)	
+cMan	0x1a8		short	cooldown	код 📖 Process 0x80a0c60 (−1 за кадр), BloodThirst (≠0 — ждёт); combat.md «перезарядка»	перезарядка атаки
+cMan	0x1ac		cSpell*	currentSpell	код 📖 cMan::vslot13 0x809d910 (= vslot 0x7c; +0x350 вид, +0x39c цена маны по 5 сферам)	заклинание, которое готовит жрец | имя согласовано с областью (было spell)
+cMan	0x1b0		cSpell*	effectSpell	код 📖 cSpell_Moon2 (ставит себя), cSpell_Moon4; рисование 0x8099c00 (vslot 0x40)	заклинание, действующее на человека (рисуется на нём)
+cMan	0x1b4		char	spellNo	код 📖 0x80a9060 (сеттер), 0x80a9e60 (−1 — нет)	номер выбранного заклинания
+cMan	0x1b8		int	sphere	поле сейва 0x8094730; поле касты +0x24; 0x809d910 (мана племени этой сферы, FUN_0815a080)	сфера магии жреца 0..4, 5 — нет
+cMan	0x1bc		byte	gridNo	поле сейва 0x8094730; код 📖 0x80acbf0 (grids[gridNo])	
+cMan	0x1bd		char	unk_1bd	поле сейва 0x8094730; код 📖 0x80acda0/0x80acdd0 (±1)	❓ счётчик
+cMan	0x1be		int[8]	unk_1be	поле сейва 0x8094730 (4×(u32,u32)); код 📖 0x80a7cf0	4 пары
+cMan	0x1e0		int	gridW	поле сейва FUN_081903c0 (W); cMan::cMan =0xb	❓ локальная сетка
+cMan	0x1e4		int	gridH	поле сейва FUN_081903c0 (H); =0xb	
+cMan	0x1e8		int[4]	grids	поле сейва FUN_081903c0 (4 сетки W×H u16); ~cMan удаляет	
+cMan	0x1f8		int	unk_1f8	код 📖 0x80aca10 (≠0), 0x80a7870	
+cMan	0x1fc		short	joinRetryCounter	строка консоли «FindRouteCounter : %d   JoinRetryCounter : %d»	
+cMan	0x1fe		int	unk_1fe	поле сейва 0x8094730 (8 байт +0x1fe)	
+cMan	0x202		int	unk_202	поле сейва 0x8094730	
+cMan_ChPriest	0x20c		short	convertTimer	код 📖 cMan_ChPriest (= DAT_084c8b4d, −1 за кадр, готов при 0)	❓ перезарядка иезуита
+cMan_ChPriest	0x210	0x39	int	look	код 📖 cMan_ChPriest::cMan_ChPriest (встроенный cLookAroundInterface 0x8064fe0)	
+cMan_ChPriest	0x249		ushort	lookFound	код 📖 cLookAroundInterface +0x39 (cManREF найденного)	
+cMan_Comm1	0x27c		byte	troopCaste	поле сейва cMan_Comm1 (u8); код 📖 (=0x1a мечник; = каста человека-образца)	каста подчинённых командира ❓
+cMan_Jaguar	0x20c		ushort	masterIdx	код 📖 0x823f5c0, 0x8271750 (держится в JAGUARMAXDISTANCE от хозяина)	индекс хозяина (cManREF); имя — как в fields.combat.tsv
+cMan_JudasPriest	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); код 📖 0x823df20 (vslot42 6/7)	верховный жрец (имя — как в fields.combat.tsv)
+cMan_JudasPriest2	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); аналог cMan_JudasPriest	верховный жрец
+cMan_JudasPriest3	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); аналог cMan_JudasPriest	верховный жрец
+cMan_JudasPriest4	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); аналог cMan_JudasPriest	верховный жрец
+cMan_JudasPriest5	0x210		byte	isHighPriest	поле сейва (u8 после cWorker); аналог cMan_JudasPriest	верховный жрец
+cMan_Shadow	0x20c		short	healTimer	ключ конфига Star6_HealFrame (cMan_Shadow::vslot53 0x8240f00: раз в HealFrame кадров hp += DAT_084c7a8c)	
+cMan_Shadow	0x20e		byte	healOn	код 📖 cMan_Shadow::vslot53 0x8240f00 (=1 в конструкторе)	
+cMan_Slave	0x210		ushort	slaveBuilding	Fatal «cMan::SetSlaveCommand : This man is not a slave!!!» (базовый vslot60); cMan_Slave::vslot60 0x8251e70	хэндл здания команды раба (размер cMan_Slave 0x220)
+cMan_Slave	0x214		int	slaveRes1	cMan_Slave::vslot60 0x8251e70 (SetSlaveCommand), vslot61 (=7 — нет)	ресурс 1 (0..6, 7 — нет) ❓ что взять
+cMan_Slave	0x218		int	slaveRes2	cMan_Slave::vslot60 0x8251e70	ресурс 2 ❓ что отнести
+cMan_Slave	0x21c		byte	slaveStage	cMan_Slave::vslot60 0x8251e70 (аргумент), код 📖 (0 — по res1, 1 — по res2)	❓ этап команды
+cMineBuilding	0x178		int	resource	код 📖 0x81bd8e0 (Quarry: 3 камень), vslot19 0x81bdd40	добываемый ресурс
+cMineBuilding	0x17c		int	slaveTime	код 📖 0x81bd8e0 (= SLAVE_STONE_HOURS · сек/час)	имя согласовано с областью (было slaveUnitTime)
+cMineBuilding	0x180		int	masterTime	код 📖 0x81bd8e0 (= MINER_STONE_HOURS · сек/час)	имя согласовано с областью (было masterUnitTime)
+cMineBuilding	0x184		int	depositMax	ключ конфига QUARRY_STARTRESOURCE (0x81bd8e0 из 0x827cdf0…); код 📖 vslot21 0x81bd780 (% = deposit·100/depositMax)	начальный запас месторождения
+cMineBuilding	0x188		int	deposit	поле сейва 0x81bd9b0; код 📖 0x81ba700 (−1 за единицу), vslot22 0x81bd740	остаток месторождения
+cMineBuilding	0x18c		int	progress	поле сейва 0x81bd9b0; код 📖 0x81ba700 (как cProdBuilding.workTime)	накопленное время работы | имя согласовано с областью (было workTime)
+cMitemObj	0x20c		int	item	поле сейва cMitemObj 0x82420b0 (FUN_0820db80/cMagicItem), ~cMitemObj удаляет	лежащий магический предмет (cMagicItem*)
+cMitemObj	0x210		int	animCounter	поле сейва cMitemObj 0x82420b0 (u32); код 📖 (%0x14 — кадр картинки)	
+cProdBuilding	0x178		int	resource	код 📖 0x81bde70 (аргумент), 0x81ba390 (единица продукции → stock[resource]); vslot4 0x81bde60 возвращает	добываемый ресурс
+cProdBuilding	0x17c		byte	masterCaste	код 📖 0x81bde70 (Farm1: 0xf крестьянин), vslot20 0x81be0e0 (возвращает; assignedMen[vslot20] — мастера)	каста мастера; '*' — нет | имя согласовано с областью (было workerCaste)
+cProdBuilding	0x17d		int	slaveTime	код 📖 0x81bde70 (= SLAVE_*_HOURS · сек/час), 0x81ba390	время единицы продукции одним рабом | имя согласовано с областью (было slaveUnitTime)
+cProdBuilding	0x181		int	masterTime	код 📖 0x81bde70 (= FARMER_CORN_HOURS и т.п. · сек/час), 0x81ba390	время единицы одним мастером | имя согласовано с областью (было masterUnitTime)
+cProdBuilding	0x185		int	progress	поле сейва 0x81bdf40; код 📖 0x81ba390 (копится, при ≥ времени единицы — +1 продукции)	накопленное время работы | имя согласовано с областью (было workTime)
+cProvince	0x18		int	mapFile	строка «Map '%s' has invalid header.» 0x81d6a90 (param_1[6])	char* — путь к .map (cFullMap+0x14)
+cProvince	0x40044		int	cells	код 📖 (cFullMap+0x40040), 0x81e8db0	cMapItem*
+cProvince	0x40048		int	width	код 📖 (cFullMap+0x40044)	ширина карты в клетках
+cProvince	0x4004c		int	height	код 📖 (cFullMap+0x40048)	
+cProvince	0x40050		int	view1W	код 📖 0x81d90a0 (cFullMap+0x4004c)	❓
+cProvince	0x40054		int	view1H	код 📖 0x81d90a0	❓
+cProvince	0x40058		int	view2W	код 📖 0x81d9190 «cProvince::BoundCoord2»	❓
+cProvince	0x4005c		int	view2H	код 📖 0x81d9190	❓
+cProvince	0x40060		int	view3W	код 📖 0x81d92e0	❓
+cProvince	0x40064		int	view3H	код 📖 0x81d92e0	❓
+cProvince	0x40068		int	cellW1	код 📖 0x8078590 (=0x60), 0x81d8970	ширина клетки вида 1
+cProvince	0x4006c		int	cellH1	код 📖 0x8078590 (=0x3c)	
+cProvince	0x40070		int	cellW2	код 📖 0x8078590 (=0x12)	
+cProvince	0x40074		int	cellH2	код 📖 0x8078590 (=0xc)	
+cProvince	0x400f4		int	missionObjectiveVO	код 📖 0x82109a0 (cVOMissionObjective обнуляет), 0x81d81d0 ❓	
+cProvince	0x400f9		byte	panelToggle	поле сейва 0x81ebaa0/0x81ec650; панель cVOProvince 0x80bf160 (переключает) ❓	
+cProvince	0x400fb		byte	realMode	строка «cProvince::RealMode : Province is already in real mode» 0x81c81d0; «…EmuMode…» 0x81c9110	1 — игрок в провинции (живые люди), 0 — эмуляция
+cProvince	0x40994		byte	placingOnMap	код 📖 0x81d93b0 (условие рисования placingBuilding), 0x81dcb50 (=1) ❓	
+cProvince	0x40998		cBuilding*	placingBuilding	код 📖 0x81d0960 (создаёт постройку по типу из прототипов 0x84c9de0), 0x81d0a30 (двигает), 0x81d0a70 (добавляет в buildingList)	постройка, которую ставит игрок
+cProvince	0x40a31		byte	underAttack	код 📖 0x81db1a0/0x81db1d0 (вкл/выкл + счётчик Realm+0x5c0), вызов из 0x81fa820 (вход отряда Realm); flow.md этапа 1 ❓	❓ бой/осада
+cProvince	0x40a4c		byte	battleSituation	строка «Battle situation begin ...» 0x81d7e40 (ставит 1); 0x81d7e10 (сброс)	в провинции идёт бой
+cProvince	0x40a51		byte	puntChecked	код 📖 0x81ed050 (попытка создать cPunt, затем =1); поле сейва 0x81ebaa0 ❓	
+cProvince	0x40a9c		byte	battleEnding	код 📖 0x81d85d0 (=1), 0x81d7e40 (конец боя, когда battleStatFrames=0) ❓	
+cProvince	0x40aa0		int	battleStatFrames	строка «Frame Left To View Battlestat : %d» 0x81d7e40	кадров до показа итогов боя
+cProvince	0x40aa4		int	missionObj	код 📖 0x81c81d0 (объект от обработчика realm+0x1f394 по провинции), 0x820f370/0x820f1a0 ❓	объект миссии провинции ❓
+cProvince	0x40ab0		int	town	код 📖 0x81ec650 (сейв: номер в realm.crosses 0x1490), 0x81287c0(town, отряд)	cCross*/cTown* — город провинции на карте Realm
+cProvince	0x40ab4		int	bitmap	строка «  Free Province Bitmap:(%x)» 0x81d4b30; 0x81d4f10 (ставит, +0x50 = провинция)	
+cProvince	0x40b30		int	view	строка «Change View to 2 from 1» 0x81d8c30, «Set View 3» 0x81d8ed0	вид: 0, 1, 2 (на экране «View 1..3»)
+cProvince	0x40b4c		int	enterPosFirst	строка «cProvince::Do : EnterPositions are not empty» 0x81da420; поле сейва 0x81ebaa0/0x81ec650 (u8 n × cEnterPosition)	cEnterPosition* — голова списка точек входа (cNode с +0x40b4c)
+cProvince	0x40b5c		int	enterPosLast	код 📖 0x81ebaa0 (добавление в хвост списка точек входа)	хвост списка
+cProvince	0x40b64		int	paintObjList	код 📖 0x81da360 (рисует каждый элемент после построек, 0x81d93b0) ❓	список объектов, которые рисуются с постройками
+cProvince	0x40b80		int	ufoList	строка «--paintufo» 0x81d93b0 → 0x81da310 (рисует элементы списка)	cUFO (в т.ч. cPunt)
+cProvince	0x40b98	0x210	cManList[11]	tribeLeaders	поле сейва 0x81ebaa0 (11 × cManList — люди игроков); код 0x81d74f0 («Tribe:%d» … по 0x30)	cManList племени i, +0 — голова списка отрядов (лидеров)
+cProvince	0x40bb0	0x210	cManList[11]	tribeSingles	код 📖 0x81d8610 (одиночки племени-владельца), cManList+0x18	+0x18 cManList — голова списка одиночек
+cProvince	0x40da8		int	paintList	код 📖 0x81d93b0 (рисует элементы после placingBuilding) ❓	
+cProvince	0x40dc0		int	viewX	строка «cProvince::BoundCoord2 : Too small map!» 0x81d9190 (ограничивает +0x40dc0/+0x40dc4); 0x81e2330 (мышь + viewX)	сдвиг экрана, пикс.
+cProvince	0x40dc4		int	viewY	то же	
+cProvince	0x40dc8		int	provinceMapVO	строка «Nincs beallitott ProvinceMap VO!» 0x81c81d0 (проверка param_1[0x10372])	окно карты провинции (cVObject; +0x30/+0x34 — ширина/высота)
+cProvince	0x40dcc		int	radarVO	строка «Nincs beallitott Radar VO!» 0x81c81d0 (param_1[0x10373]); cRealRadarVO 0x8124a80	
+cProvince	0x40dd0		int	enterView	поле сейва 0x81ebaa0 (→ view); 0x81d8970/0x81d8c30/0x81d8ed0 (=0/1/2); 0x81c81d0 (вид при входе)	
+cProvince	0x40dd4		int	mouseState	код 📖 0x81e0510 (switch состояний мыши 0..6), 0x80fd5d0 (=5) ❓	
+cProvince	0x40ddc		int	mouseStatePrev	код 📖 0x81e0510 (state = +0x40ddc после 2/3/4) ❓	
+cProvince	0x40de0		byte	actingTribe	код 📖 0x81ee370 (сеттер), 0x817c030 (= племя команды из очереди), 0x81de5d0 (племя для списков людей) ❓	племя, чья команда выполняется
+cProvince	0x40e44		ushort	selMan	код 📖 0x81c81d0 (cManREF 0x814b900), 0x81dd510 (= индекс человека под курсором), manByIndex[…] ❓	индекс человека (manByIndex)
+cProvince	0x40e4c		int	dragX	код 📖 0x81e0510 (= мышь + viewX), сброс −1 в 0x81d8970 ❓	
+cProvince	0x40e50		int	dragY	то же ❓	
+cProvince	0x40e54		int	selRectX	код 📖 0x81d93b0/0x81e76e0 (прямоугольник выделения) ❓	
+cProvince	0x40e58		int	selRectY	❓ код 0x81d93b0	
+cProvince	0x40e5c		int	selRectW	❓ код 0x81d93b0 (cDimension)	
+cProvince	0x40e60		int	selRectH	❓ код 0x81d93b0	
+cProvince	0x40e78		byte	showPlacing	код 📖 0x81d93b0 (рисовать placingBuilding, если ≠0) ❓	
+cProvince	0x40e7c		byte	hostilesPresent	код 📖 0x81d7e40 (= есть люди игрока и чужие/миссия), 0x81d7d30	
+cProvince	0x40e80		int	edgeMargin	код 📖 0x81c81d0 (1/0), 0x81d9190/0x81d92e0 (поля края при ограничении viewX/viewY) ❓	
+cProvince	0x40e84		int	jobList	код 📖 0x80b8980 (cJobHandler с +0x40e84: cNode + 9 × cJob 0x20)	голова списка работ cJob
+cProvince	0x40ea0		byte	jobSliderOn	панель Province Info 0x807b7e0 (разрешает ползунки) ❓	cJobHandler с +0x40e84, поле +0x1c
+cProvince	0x40ea1		int[42]	jobSlider	панель Province Info 0x807b7e0 (FUN_080816b0 — значение ползунка по типу постройки → поле); 0x80b8980 (обнуление 0x2a шт.)	cJobHandler+0x1d
+cProvince	0x40f4c		int[7]	unk_40f4c	поле сейва 0x81ebaa0 (7×u32); cProvince::vslot75/76 (get/set по индексу)	7 значений — по ресурсам? ❓
+cProvince	0x40f78		int	specialCellX	код 📖 0x81c81d0 (клетка с кодом 0x2aa/0x299 на карте), 0x81ca040 ❓	
+cProvince	0x40f7c		int	specialCellY	❓ то же	
+cPyramidBuilding	0x230		byte	sacrificing	код 📖 0x81b9ba0 (идёт жертвоприношение, пока есть очередь), cVOBldPyramid ❓; поле сейва	
+cPyramidBuilding	0x231		int[42]	victimsLeft	код 📖 0x81b9e40 (+1 по касте жертвы), 0x81b9ba0 (−1 за шаг); поле сейва	жертв в очереди по кастам | имя согласовано с областью (было victims)
+cPyramidBuilding	0x2d9		int[42]	manaPerVictim	код 📖 0x81b9e40 (+цена жертвы), 0x81b9ba0 (мана племени += victimMana[каста])	мана за жертвы по кастам | имя согласовано с областью (было victimMana)
+cPyramidBuilding	0x381		int	sacrificeClock	поле сейва; код 📖 0x81b9ba0 (копится до sacrificePeriod)	имя согласовано с областью (было sacrificeTime)
+cPyramidBuilding	0x385		int	sacrificeCaste	поле сейва; код 📖 0x81b9ba0 (текущая каста очереди; 0x2a — пусто)	
+cPyramidBuilding	0x389		int	manaClock	поле сейва; код 📖 0x81b9ba0 (копится; каждые vslot+0x114 — +1 мана сферы)	время до маны (magic.md этапа 1) | имя согласовано с областью (было manaTime)
+cPyramidBuilding	0x38d		int	sacrificePeriod	ключ конфига SACRIFICE_MINUTES (0x81bc7a0: ·DAT_085a588c)	
+cSchoolBuilding	0x178		int[42]	learnTime	код 📖 0x81bd310 (= дни·сутки, по касте), 0x81b9230 SetEducatedType (Fatal «ez a tipus nem tanithato itt, 0 az erteke»)	время обучения касте i (0 — не учат)
+cSchoolBuilding	0x220		int	learnTimer	поле сейва 0x81bd3d0; Fatal «cSchoolBuilding::GetDaysLeft()» 0x81b90d0 (дни = +0x220/сутки)	осталось учить текущего | имя согласовано с областью (было learnTimeLeft)
+cSchoolBuilding	0x224		int	educatedCaste	поле сейва 0x81bd3d0; Fatal «cSchoolBuilding::SetEducatedType()» 0x81b9230; vslot52 возвращает	кого учат (0x2a — никого)
+cSchoolBuilding	0x228		int	educateCount	поле сейва 0x81bd3d0; код 📖 0x81b8c60 EducationEmulation (−1 за выпуск, если не continuous)	сколько ещё выучить | имя согласовано с областью (было toEducate)
+cSchoolBuilding	0x22c		byte	educateForever	код 📖 0x81b8c60/0x81bd290 (≠0 — учить без счёта), конструктор 0x81bd3d0 (аргумент; у cAnimalBuilding =1)	❓ имя | имя согласовано с областью (было continuous)
+cSpell	0x8		int	vtable	код 📖 конструктор 0x8156080 пишет vtable_cSpell в +8	таблица виртуальных методов (база cUFO/cNode — +0/+4)
+cSpell	0xc		int	flightMode	код 📖 0x8158260 (фаза 2 и +0xc == 1 — полёт от flightFrom к target), 0x8157320 (=0)	❓ 1 — летит по прямой
+cSpell	0x14		int	flightSteps	код 📖 0x8158260 (+1 за кадр полёта)	
+cSpell	0x18		int	flightAccel	код 📖 0x8158260 (speed += accel)	
+cSpell	0x1c		int	flightSpeed	код 📖 0x8158260	
+cSpell	0x20		int	flightProgress	код 📖 0x8158260 (pos = from + (target−from)·progress/50000)	доля пути ·50000
+cSpell	0x24		byte	tribe	код 📖 0x8157320 (= племя жреца), 0x8158ee0 (статистика cSpellStat по племени)	племя заклинателя
+cSpell	0x328		byte	concSparks	строка «StartConc» 0x81575f0 (+0x328 = аргумент, цикл по искрам), 0x8159910 (сеттер), 0x8157a00	число искр концентрации; ≠0 — идёт концентрация ❓
+cSpell	0x329		byte	unk_329	код 📖 0x81575f0 (=0), 0x8157db0 (=1), 0x8157a00	
+cSpell	0x356		byte	unk_356	код 📖 0x8157320 (=0), 0x8158ee0	
+cSpell	0x359		int	startX	код 📖 0x8156080 (= позиция жреца + сдвиг), 0x8157530 (target = start + dir)	точка вылета, пиксели мира
+cSpell	0x35d		int	startY	код 📖 0x8156080, 0x8157530	
+cSpell	0x361		int	targetX	код 📖 0x8156080 (= позиция человека-цели), 0x825c9d0 Sun1 (летит к +0x361/+0x365)	точка цели
+cSpell	0x365		int	targetY	код 📖 0x8156080, 0x825c9d0	
+cSpell	0x369		int	dirX	код 📖 0x8157530 (нормируется на длину, target = start + dir)	вектор направления
+cSpell	0x36d		int	dirY	код 📖 0x8157530	
+cSpell	0x398		int	unk_398	код 📖 0x8156080 (=2), 0x8159900 (геттер)	
+cSpell	0x39c		int	unk_39c	код 📖 0x8157320 (=0), 0x81599a0 (сумма 5 int с +0x39c, в т.ч. manaCost)	
+cSpell	0x3a4		int	unk_3a4	код 📖 0x8157320 (=0); 0x81599a0	
+cSpell	0x3a8		int	unk_3a8	код 📖 0x8157320 (=0); 0x81599a0	
+cSpell	0x3ac		int	unk_3ac	код 📖 0x8157320 (=0); 0x81599a0	
+cSpell	0x3b0		byte	cancelled	строка «Cancelled:%d» 0x8157480	заклинание отменено
+cSpell	0x3b1		int	posX	строка «Position.X:%d» 0x8157480	текущее положение, пиксели мира
+cSpell	0x3b5		int	posY	строка «Position.Y:%d» 0x8157480	
+cSpell	0x3b9		int	flightFromX	код 📖 0x8158260 (начало отрезка полёта)	
+cSpell	0x3bd		int	flightFromY	код 📖 0x8158260	
+cSpell	0x3c8		int	prevPhase	код 📖 0x8158260 (= phase при смене), 0x8157320 (=4)	фаза прошлого кадра
+cSpell	0x3d4		int	animFrames	код 📖 0x8157320 (= +0x38 ресурса анимации), 0x825c9d0 Sun1 (конец при frame == +0x3d4)	кадров в анимации заклинания
+cSpell_Moon3	0x3d8		int	particleCount	код 📖 cSpell_Moon3 (≤ 25, +1 каждый 2-й кадр; циклы до +0x3d8 по массивам +0x3dc/+0x440/+0x4a4/+0x508)	число частиц ветра
+cSpell_Nature1	0x3d8		byte	unk_3d8	код 📖 cSpell_Nature1 (=2; база кадра)	
+cSpell_Nature1	0x3d9		int	eyeX	код 📖 cSpell_Nature1 (= точка конструктора; рисование и обзор в этой точке)	положение «глаза»
+cSpell_Nature1	0x3dd		int	eyeY	код 📖 cSpell_Nature1	
+cSpell_Nature4	0x3d8		int	effectList	код 📖 cSpell_Nature4 vslot9/vslot8: голова списка узлов (u16 номер человека в +0, след. узел в +0x14/+0x10)	список задетых людей
+cSpell_Nature4	0x3dc		int	effectIter	код 📖 cSpell_Nature4: текущий узел при обходе effectList	
+cSpell_Nature6	0x730		int	itemCount	код 📖 cSpell_Nature6 (циклы до +0x730 по массиву +0x4d8; +1 при добавлении)	❓ число призванных зверей
+cSpell_Soul6	0x3d8		int	effectList	код 📖 cSpell_Soul6 vslot9/vslot8: голова списка узлов (u16 номер человека в +0, след. узел в +0x14/+0x10)	список задетых людей
+cSpell_Soul6	0x3dc		int	effectIter	код 📖 cSpell_Soul6: текущий узел при обходе effectList	
+cSpell_Stars3	0x3d8		int	offX	код 📖 cSpell_Stars3 (позиция вихря = posX/posY + сдвиг)	
+cSpell_Stars3	0x3dc		int	offY	код 📖 cSpell_Stars3	
+cSpell_Stars3	0x3e0		byte	unk_3e0	код 📖 cSpell_Stars3 (+1 за кадр)	
+cSpell_Stars3	0x3e1		int	woundTimer	ключ конфига Star3_WoundFrame (cSpell_Stars3: = Star3_WoundFrame, −1 за кадр)	кадров до следующего урона
+cSpell_Sun2	0x3d8		short	fireAX	код 📖 cSpell_Sun2 (клетка; шаг по таблице соседей 0x85c1060)	клетка огня A (x)
+cSpell_Sun2	0x3da		short	fireAY	код 📖 cSpell_Sun2	
+cSpell_Sun2	0x3dc		short	fireBX	код 📖 cSpell_Sun2	клетка огня B
+cSpell_Sun2	0x3de		short	fireBY	код 📖 cSpell_Sun2	
+cSpell_Sun2	0x3e0		byte	fireDir	код 📖 cSpell_Sun2 (индекс направления в таблице соседей, +4/+6 по модулю 8)	
+cSpell_Sun2	0x3e1		byte	fireStep	код 📖 cSpell_Sun2 (счётчик 0/1 смены направления)	
 cTribe	0x0		byte	id	код 📖 0x8159fc0 (=номер); Fatal «cTribe::IsKnown : It's me!!!» 0x815a1b0	номер племени
+cTribe	0x1		int	jewel	строка «cTribe::SubJewel : Not enough jewel» 0x815b180	драгоценности (плата за дипломатию)
 cTribe	0x8		int[11]	relation	Fatal «cTribe::IsAllied : These tribes ain't known by each other» 0x815a1e0	отношение к племени i: 0 неизвестно, 5 союз, 1/3 ❓
 cTribe	0x34		int[5]	mana	код 📖 0x815a100/0x815a140 (прибавить/списать, потолок параметра); magic.md этапа 1	мана по 5 сферам
 cTribe	0x48		cEmpireAI*	empireAI	код 📖 0x8159d80 (сохраняет cEmpireAI 0x80504a0), ai.md этапа 1	ИИ державы (0 у игрока)
 cTribe	0x4c		int	quality	код 📖 0x8159a60 (аргумент конструктора: &0x8645240+16·i); combat.md этапа 1 «племя%»	указатель на 4 процента качества армии ❓
 cTribe	0x50		byte	ownsQuality	код 📖 0x8159aa0 (если ≠0 — delete +0x4c)	
-cTribe	0x51		byte[5]	manaFlag	код 📖 0x8159c40 (сохраняется рядом с mana[i])	❓ смысл
+cTribe	0x51		byte[5]	hasHighPriest	код 📖 0x81ba0d0/0x81ba2f0 (ставится после церемонии; при ≠0 новая невозможна; область combat); сохраняется 0x8159c40	в сфере i уже есть верховный жрец
 cTribe	0x56		int[11]	modification	Fatal «cTribe::Modification : wrong tribe» 0x8159e60	❓ время последнего изменения отношений с племенем i (= время Realm)
+cWorker	0x20c		ushort	workBuilding	Fatal «cMan::Worker_GetBuilding / Worker_SetBuilding : This man is not a worker!!!» (базовые слоты); cWorker 0x80b2ec0 (поле сейва u16)	хэндл здания-места работы (cWorker, размер 0x210)

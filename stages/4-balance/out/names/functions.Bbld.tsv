@@ -1,5 +1,0 @@
-# Функции — область Bbld.
-addr	name	this	ret	vars	source	comment
-080bb370		-			код 📖: param_1 — массив (buildingByIndex), не здание	
-08078300		-			код 📖: param_1 — прямоугольник, не здание	
-08154300		-			код 📖: param_1 — сетка карты, не здание	

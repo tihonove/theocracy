@@ -202,7 +202,10 @@ def read_names(kind, main_path=None, warn=True):
     for k in order:
         g = sorted(groups[k], key=lambda x: x[:3])
         merged = {}
+        win = next((r[ncol] for *_, r in g if r.get(ncol)), '')
         for _, _, _, r in g:
+            if r.get(ncol) and r[ncol] != win:
+                continue          # строку с другим именем не смешиваем (тип/размер/источник — только от победителя)
             for c, v in r.items():
                 if v != '' and not merged.get(c):
                     merged[c] = v

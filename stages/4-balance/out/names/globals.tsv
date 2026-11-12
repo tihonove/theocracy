@@ -936,8 +936,10 @@ addr	size	type	name	source	comment
 084c8f51	4	int	CORN_TRANSPORT_PERCENT	ключ конфига	selap.txt [Emulation] CORN_TRANSPORT_PERCENT
 084c8f55	4	int	JEWELRY_TRANSPORT_PERCENT	ключ конфига	selap.txt [Emulation] JEWELRY_TRANSPORT_PERCENT
 084c9610	4	cGameInfo*	gameInfo	строка «cGameInfo::cGameInfo» (конструктор 0x817af70 пишет this сюда) 📖	игра: 11 племён, номер сценария, племя игрока
-085c1120	262144	cMan*[]	manByIndex	код 📖 (индекс — u16 cMan+0x96 из сохранения, cManIndexArray)	все люди по индексу
+085c1120	262120	cMan*[]	manByIndex	код 📖 (индекс — u16 cMan+0x96 из сохранения, cManIndexArray)	все люди по индексу | размер 0xfffa·4 (до manRefs 0x8601108)
 0865aa80	4	cProvince*	curProvince	код 📖: = cProvince::cProvince(…) (cApplication)	провинция, в которой идёт игра (экран провинции)
 085a1f0c	4	cProvince*	shownProvince	код 📖: 0x807b7e0 кладёт param_1 и зовёт виртуальный метод провинции; читают панели провинции	провинция на панелях интерфейса ❓ (обычно = curProvince)
 084c943c	4	cFullMap*	curMap	код 📖: = (провинция)+4 — база cFullMap внутри cProvince	карта текущей провинции (часть cProvince с +4)
 085c0b74	4	cRealm*	realm	code-map этапа 1 (flow.md): объект Realm 0x1f3b4 байт, загрузчик 0x81fba80 📖	карта мира Realm
+0864a120	32768	cBuilding*[]	buildingByIndex	строка «Out of Building Array» 0x81b4db0 (0x2000 мест, индекс — cBuilding+0x17)	все здания по номеру
+08601108	262120	int[]	manRefs	строка консоли «this : %x    Index : %d   References : %d» (0x80ab070: manRefs[index])	счётчики ссылок cManREF на человека по индексу (0xfffa мест, int). Внимание: manByIndex в globals.tsv объявлен размером 262144, а на деле это 0xfffa·4 = 262120, и он перекрывает этот массив
