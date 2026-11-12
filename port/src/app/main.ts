@@ -5,6 +5,8 @@
 
 import { bootGameFiles } from '../lab/boot.ts';
 import { realClock } from '../platform/clock.ts';
+import { idbStore } from '../platform/idb.ts';
+import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
 import { AppSession } from './session.ts';
@@ -13,7 +15,9 @@ const MAX_DT_US = 250000; // число: предел dt кадра (вклад�
 
 async function main(): Promise<void> {
   const files = await bootGameFiles(document.getElementById('boot')!);
-  const app = await AppSession.open(files);
+  // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
+  const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
+  const app = await AppSession.open(files, {}, {}, saves);
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(SCREEN_W, SCREEN_H);

@@ -47,7 +47,7 @@ test('страница игры: меню = кадр эталона; тольк�
   await page.waitForTimeout(200);
   expect(await canvasSha(page, '#screen')).toBe(MENU_SHA); // мышь над canvas не двигали — курсор в 0,0, как в эталоне
 
-  for (const [x, y] of [[59, 200], [59, 230], [44, 290], [59, 360], [44, 430], [50, 460], [44, 490], [40, 560]]) { // Tutorials … Exit
+  for (const [x, y] of [[59, 200], [59, 230], [59, 360], [44, 430], [50, 460], [44, 490], [40, 560]]) { // Tutorials … Exit (Load работает — кусок Б, realm.spec.ts)
     await clickAt(page, x, y);
     await expect(screen(page)).toHaveAttribute('data-screen', 'menu');
   }
