@@ -11,6 +11,7 @@ import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/i
 import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
 import { loadNormalize, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
+import { REGISTRY } from '../registry.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -20,7 +21,9 @@ async function main(): Promise<void> {
   const files = await bootGameFiles(document.getElementById('boot')!);
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
   const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
-  const app = await AppSession.open(files, {}, {}, saves);
+  // набор модулей — из адреса страницы (?modules=economy=original), как в лаборатории; без него — заглушки ядра
+  const modules = new URLSearchParams(location.search).get('modules') ?? '';
+  const app = await AppSession.open(files, modules, REGISTRY, saves);
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(SCREEN_W, SCREEN_H);

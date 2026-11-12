@@ -8,6 +8,7 @@ import {
 } from '../core/index.ts';
 import type { LabAddress } from './address.ts';
 import { findEntry, type CatalogEntry, type StateSource } from './catalog.ts';
+import { REGISTRY } from '../registry.ts';
 
 /** Сколько записей журнала событий держать. */
 export const LOG_LIMIT = 200;
@@ -61,7 +62,7 @@ export async function loadParams(src: StateSource): Promise<Params> {
 
 /** Открыть сессию по адресу: состояние из каталога, модули, t тактов. */
 export async function openSession(
-  cat: readonly CatalogEntry[], src: StateSource, a: LabAddress, registry: ModuleRegistry = {},
+  cat: readonly CatalogEntry[], src: StateSource, a: LabAddress, registry: ModuleRegistry = REGISTRY,
 ): Promise<Session> {
   const { entry, variant } = findEntry(cat, a.state);
   const state = await entry.load(src, variant);
