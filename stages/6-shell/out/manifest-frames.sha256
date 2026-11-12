@@ -97,6 +97,12 @@ e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  6-shell/frames
 e9a9fcf09b56f24db9393db154cc072d61de7a0e85cb527f0220fb2d8306bad4  6-shell/frames/province-s6-year/near-b.png
 94f74e709b6acc21ae93aedce7f8693415f9b77545aceaabcaf7120b8eb02eaa  6-shell/frames/province-s6-year/near-c.png
 211ef14927388b9cc0b6cc77a4741bbac0aaae00bd3fb3573f422d1c262b6956  6-shell/frames/province-s6-year/run.json
+e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  6-shell/frames/province-select/menu.png
+56eae70a0c6d3f1ece9a35fe4de2d5368122b61c6c7b4128b24f6c2ea834492d  6-shell/frames/province-select/near.png
+450f830968bd2e011ce620f0014dd1ab1882104a36181c0374d47f402552c301  6-shell/frames/province-select/prophecy.png
+b3cd9f2d3ddab5525a8c134c288040443a2a79c6b03b3842a6705302ec193d9c  6-shell/frames/province-select/run.json
+ab1188a678259d7455be7f82e12140c782862d4281c7f09a0d7ed1920a8c5c39  6-shell/frames/province-select/select-far.png
+2ad07c66872708c6c1b2d29c9226f9c0ca29f1a97320dd902c4b6e377f4dc85d  6-shell/frames/province-select/select.png
 9cc304eae51c6a74ca82bb3ecf72fe749d576b6fb641fa2615c2ad658a1b89fe  6-shell/frames/realm-s0-start/load-list.png
 e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  6-shell/frames/realm-s0-start/menu.png
 da8a9e01809d3b5a574f9f8d0ae6a0b6b746dac54fac6446dfa788b1f7cb63d8  6-shell/frames/realm-s0-start/realm-back.png

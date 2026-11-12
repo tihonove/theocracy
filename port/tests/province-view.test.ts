@@ -20,3 +20,18 @@ describe('экран провинции против кадров эталона
     }, 120_000); // число: подбор поз людей — до минуты на кадр
   }
 });
+
+describe('выделение человека против кадров эталона (province-select)', () => {
+  // select.raw под выделенным (ближний вид) и цвет точки выделенного своего (дальний) — с выделением остаток кадра
+  // меньше, чем без него, и равен остатку кадра до выделения (НЛО, идущие люди) ✅
+  for (const frame of ['select', 'select-far']) {
+    it(frame, async () => {
+      const c = cases.find(x => x.set === 'province-select' && x.frame === frame)!;
+      const sc = await c.screen();
+      const a = (await verdict(sc, c.set, c.frame)).v;
+      const b = (await verdict({ ...sc, people: { ...sc.people, selected: new Set<number>() } }, c.set, c.frame)).v;
+      console.log(`province-select/${frame}: с выделением ${a.residual}, без — ${b.residual}`);
+      expect(a.residual).toBeLessThan(b.residual);
+    }, 120_000); // число: подбор поз людей
+  }
+});

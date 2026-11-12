@@ -151,6 +151,22 @@ def province_from_save(state):
 
 
 SETS['province-new'] = set_province_new
+
+SELECT_MAN = (115, 182)  # разведчик (Spy, Man.index 1638, одиночка) новой партии: центр клетки (115, 192) − 10 по y
+
+
+def set_province_select():
+    """Новая партия, ближний вид: левый клик по разведчику — выделение (cMan::Paint 0x8099c00: select.raw под ним),
+    затем дальний вид — точка выделенного своего (цвета 0x85a1fc0, FUN_0809b6e0)."""
+    park = f'move {PARK[0]} {PARK[1]}'
+    return dict(scenarios=['menu', 'prophecy'], lines=[
+        f'click {OK[0]} {OK[1]}', 'wait_log "Shell Changed to Province Shell" 30', park, *settle('near', 1.5),
+        f'move {SELECT_MAN[0]} {SELECT_MAN[1]}', 'sleep 0.5', f'click {SELECT_MAN[0]} {SELECT_MAN[1]}', 'sleep 0.5', park,
+        *settle('select', 1.5), f'click {FAR[0]} {FAR[1]}', park, *settle('select-far', 1.5),
+    ])
+
+
+SETS['province-select'] = set_province_select
 for _s in PROV_STATES:
     SETS[f'province-{_s}'] = province_from_save(_s)
 

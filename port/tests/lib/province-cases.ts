@@ -44,6 +44,19 @@ export const cases: Case[] = [];
     { set: 'province-new', frame: 'near-c', screen: async () => { const { res, sc } = await far(); return switchView(res, sc, VIEW_NEAR, ZOOM); }, budget: UFO, why: 'НЛО' },
   );
 }
+/** Выделение (кусок В2): набор province-select — новая партия, левый клик по разведчику (Man.index 1638, frames.py
+ *  SELECT_MAN): в ближнем виде под ним select.raw (cMan::Paint 0x8099c00), в дальнем — точка цвета выделенного своего
+ *  (0x85a1fc0, FUN_0809b6e0). */
+export const SELECTED_MAN = 1638; // число: Man.index разведчика (frames.py SELECT_MAN)
+{
+  const s = () => loadGame(gameFile('data/campaign/init.dat'));
+  const sel = async () => { const { sc } = await enter(s()); return { ...sc, people: { ...sc.people, selected: new Set([SELECTED_MAN]) } }; };
+  cases.push(
+    { set: 'province-select', frame: 'near', screen: async () => (await enter(s())).sc, budget: UFO, why: 'НЛО' },
+    { set: 'province-select', frame: 'select', screen: sel, budget: UFO, why: 'НЛО' },
+    { set: 'province-select', frame: 'select-far', screen: async () => { const { res } = await provRes(); return switchView(res, await sel(), VIEW_FAR); }, budget: FAR_WALK, why: 'идущие люди и их обзор' },
+  );
+}
 /** Люди без места (voidPosReason = 0 «родился», x = y = 0xffff): в сохранении есть, на карте их ставит при входе в
  *  провинцию FUN_081ca040 (из cProvince 0x81c81d0) — правило ядра, виду место взять неоткуда: s3-built — 2 (в кадре
  *  виден 1), s6-year — 7. */
