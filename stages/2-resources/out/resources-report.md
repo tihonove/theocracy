@@ -6,7 +6,7 @@
 Пометки: ✅ — открыт в эталоне (`0-oracle/out/prophecy-files.txt`, короткий сценарий: меню → Prophecy → провинция → лесопилка → Realm → сохранение — это **нижняя граница**); 📖 — по коду/данным (статический разбор `theocracy.real`/`libmvos.so` и данных загрузчиками `out/loaders`); ❓ — предположение / ссылок не найдено.
 
 Входы: `0-oracle/out/prophecy-files.txt`, бинарники и данные игры (выход этапа 0), загрузчики `out/loaders`. Имена функций в причинах — из чернового `1-code-map/out/names.tsv` (**черновой вход этапа 1**, только подписи; на статусы не влияют).
-Уровень 2: `out/level2.json` — 797 файлов (колонка «ур2»: совпало / РАСХОЖДЕНИЕ / не сверялся / не применимо — для «не используется»; сводка — раздел «Уровень 2»). Уровень 4: `out/marks.json` — 0 пометок.
+Уровень 2: `out/level2.json` — 2486 файлов (колонка «ур2»: совпало / РАСХОЖДЕНИЕ / не сверялся / не применимо — для «не используется»; сводка — раздел «Уровень 2»). Уровень 4: `out/marks.json` — 0 пометок.
 Уровень 1: прогон загрузчика из реестра по каждому файлу.
 
 ## Итог
@@ -217,7 +217,7 @@
 | формат | нужных Prophecy | сверено, совпало | расхождение | не сверялся | сверено среди «не используется» |
 |---|---:|---:|---:|---:|---:|
 | `dsc-forms` | 8 | 8 | 0 | 0 | 0 |
-| `dsc-tribe` | 8 | 7 | 0 | 1 | 0 |
+| `dsc-tribe` | 8 | 8 | 0 | 0 | 0 |
 | `green` | 0 | 0 | 0 | 0 | 0 |
 | `ico` | 0 | 0 | 0 | 0 | 0 |
 | `idx` | 169 | 169 | 0 | 0 | 0 |
@@ -226,38 +226,40 @@
 | `mapanim` | 11 | 11 | 0 | 0 | 26 |
 | `menucfg` | 1 | 1 | 0 | 0 | 0 |
 | `mft` | 7 | 7 | 0 | 0 | 2 |
-| `mhwanh` | 1125 | 244 | 0 | 881 | 0 |
-| `numtable` | 8 | 6 | 0 | 2 | 49 |
+| `mhwanh` | 1125 | 1125 | 0 | 0 | 0 |
+| `numtable` | 8 | 8 | 0 | 0 | 49 |
 | `pathlist` | 2 | 2 | 0 | 0 | 0 |
 | `rolldemo` | 1 | 1 | 0 | 0 | 0 |
 | `savestate` | 1 | 1 | 0 | 0 | 8 |
 | `sdb` | 1 | 1 | 0 | 0 | 5 |
-| `sprite` | 770 | 128 | 0 | 642 | 39 |
+| `sprite` | 770 | 770 | 0 | 0 | 39 |
 | `tdanim` | 4 | 4 | 0 | 0 | 0 |
-| `text` | 54 | 1 | 0 | 53 | 0 |
-| `wav` | 140 | 31 | 0 | 109 | 0 |
+| `text` | 54 | 54 | 0 | 0 | 0 |
+| `wav` | 140 | 140 | 0 | 0 | 0 |
 
 Как сверял кусок B (из `level2.json`):
 
 | формат | способ | родная функция | файлов | совпало |
 |---|---|---|---:|---:|
-| text | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 186 | 186 |
+| text | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 239 | 239 |
 | dsc-forms (контейнер) | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 8 | 8 |
 | numtable (контейнер) | харнесс | cTextFile::Read / ReadLine (libmvos 0x54eb0 / 0x55070) | 55 | 55 |
-| mhwanh | харнесс | cData_Bitmap::Load (libmvos 0x4d070) через Lock→_Validate | 244 | 244 |
-| sprite | харнесс | cData_AnimBitmap::Load (libmvos 0x4e280) через Lock→_Validate | 167 | 167 |
+| numtable | харнесс + харнесс+трасса (родной разбор — Fatal) | theocracy.real 0x82143f0 + 0x8214ac0 (CountLines, ReadLine, strtok « » + strtol ×5); theocracy.real 0x8215130+0x8215300 (hero.cfg), 0x8214d60+0x8214ef0 (mitem.cfg) через cTextFile | 57 | 57 |
+| dsc-forms | харнесс | theocracy.real cBattleFormations 0x8054bb0 (ReadLine, sscanf «>%d», 11×11 символов) | 8 | 8 |
+| mhwanh | харнесс | cData_Bitmap::Load (libmvos 0x4d070) через Lock→_Validate | 1125 | 1125 |
+| sprite | харнесс | cData_AnimBitmap::Load (libmvos 0x4e280) через Lock→_Validate | 809 | 809 |
 | mft | харнесс | cData_Font::Load (libmvos 0x57640) через Lock→_Validate | 9 | 9 |
-| wav | харнесс | cData_Sample::Load → sWave::MakeSample (libmvos 0x506d0, 0x905a0) через Lock→_Validate | 31 | 31 |
+| wav | харнесс | cData_Sample::Load → sWave::MakeSample (libmvos 0x506d0, 0x905a0) через Lock→_Validate | 140 | 140 |
 | sdb | харнесс | cLocaleDataBase::Load / Read (libmvos 0x5f720 / 0x5f8b0) | 6 | 6 |
 | ini | харнесс | cEnvSystem::ProcIniFile (libmvos 0x52dd0) → дерево cEnvClass/cEnvVar | 2 | 2 |
 | idx | харнесс | theocracy.real 0x814ba70 (ReadLine + sscanf «%d», «%d %d %d») | 169 | 169 |
 | tdanim | харнесс | theocracy.real 0x80788d0 (tablejo2..5, sscanf «%d [ %d - %d ]») | 4 | 4 |
-| dsc-tribe | харнесс+трасса | theocracy.real 0x8050610 (ReadLine + sscanf «-%d»; объект — заглушка) | 7 | 7 |
+| dsc-tribe | харнесс+трасса | theocracy.real 0x8050610 (ReadLine + sscanf «-%d»; объект — заглушка) | 8 | 8 |
 | menucfg | харнесс | theocracy.real 0x812e750 (поиск кнопки: strtok + strtol) | 1 | 1 |
 | rolldemo | харнесс+трасса | theocracy.real cRDFrameCounter 0x8063600 (глобальный конструктор до main, разбор у 0x80637a8; strtok + strtol) | 1 | 1 |
 | mapanim | харнесс | theocracy.real 0x814e3d0 → cMapAnim 0x814d2d0 (cFile::Read) | 37 | 37 |
 | map | харнесс | theocracy.real cMap::SetupMap 0x8077ad0 (сетка клеток) | 44 | 44 |
-| savestate | харнесс+трасса + живая игра (трасса) | theocracy.real LoadGame 0x81a07f0 (заголовок 0x48 байт, «theosg42»); theocracy.real LoadGame 0x81a07f0 → загрузка мира | 10 | 10 |
+| savestate | харнесс+трасса + живая игра (трасса) | theocracy.real LoadGame 0x81a07f0 (заголовок 0x48 байт, «theosg42»); theocracy.real LoadGame 0x81a07f0 → cGameInfo 0x817b610 (поток) | 13 | 13 |
 | pathlist | живая игра (трасса) | cTextFile::OpenR/ReadLine в живой игре (кто читает — ❓, вызывается из обучения Prophecy) | 2 | 2 |
 
 «Не сверялся» — это в основном файлы, используемые только по коду (📖): в эталоне их не открывали, а харнесс сверял файлы из `prophecy-files.txt`. Сверенные «не используется» — файлы, которые B проверил шире набора Prophecy.

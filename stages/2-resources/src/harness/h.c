@@ -167,7 +167,7 @@ int OpenR__5cFileb(void *self, int b)
   int r;
   if (!real) real = (int (*)(void *, int))dlsym(RTLD_NEXT, "OpenR__5cFileb");
   r = real(self, b);
-  if (trace_on) tprintf("FOPEN %d %s\n", r, AT(self, 0x14, const char *) ? AT(self, 0x14, const char *) : "(null)");
+  if (trace_on) tprintf("FOPEN %d %s\n", r & 0xff, AT(self, 0x14, const char *) ? AT(self, 0x14, const char *) : "(null)");
   return r;
 }
 
@@ -181,20 +181,32 @@ int ReadLine__9cTextFilePci(void *self, char *buf, int max)
   return r;
 }
 
-/* cFile::Read — для файлов, чьё имя содержит L2_READ_MATCH: размер, результат, первые 0x48 байт первого чтения */
-static const char *read_match; static int read_first = 1;
+/* cFile::Read — для файлов, чьё имя содержит одну из подстрок L2_READ_MATCH (через запятую), — двоичная запись в reads_fd:
+   [u32 длина имени][имя][u32 позиция до чтения][u32 запрошено][u32 прочитано][u32 адрес возврата][прочитанные байты] */
+extern long GetPosition__5cFile(void *);
+static char *read_match; static int reads_fd = -1;
+static int read_matches(const char *name)
+{
+  char *m, *p, *q; int ok = 0;
+  if (!read_match || !name) return 0;
+  m = strdup(read_match);
+  for (p = m; p && *p && !ok; p = q) { q = strchr(p, ','); if (q) *q++ = 0; if (*p && strstr(name, p)) ok = 1; }
+  free(m);
+  return ok;
+}
 u32 Read__5cFilePvUl(void *self, void *buf, u32 n)
 {
   static u32 (*real)(void *, void *, u32);
-  u32 r; const char *name;
+  u32 r, pos = 0, hdr[4], l; const char *name; int hit;
   if (!real) real = (u32 (*)(void *, void *, u32))dlsym(RTLD_NEXT, "Read__5cFilePvUl");
-  r = real(self, buf, n);
   name = AT(self, 0x14, const char *);
-  if (trace_on && read_match && name && strstr(name, read_match)) {
-    u32 i;
-    tprintf("READ %s %u %u", name, n, r);
-    if (read_first) { tput(" ", 1); for (i = 0; i < r && i < 0x48; i++) tprintf("%02x", ((u8 *)buf)[i]); read_first = 0; }
-    tput("\n", 1);
+  hit = reads_fd >= 0 && read_matches(name);
+  if (hit) pos = (u32)GetPosition__5cFile(self);
+  r = real(self, buf, n);
+  if (hit) {
+    l = strlen(name); write(reads_fd, &l, 4); write(reads_fd, name, l);
+    hdr[0] = pos; hdr[1] = n; hdr[2] = r; hdr[3] = (u32)__builtin_return_address(0);
+    write(reads_fd, hdr, 16); if (r && r != (u32)-1) write(reads_fd, buf, r);
   }
   return r;
 }
@@ -205,6 +217,15 @@ void Fatal__FPc(char *msg)
   if (!real) real = (void (*)(char *))dlsym(RTLD_NEXT, "Fatal__FPc");
   if (trace_on) tstr("FATAL", msg);
   real(msg);
+}
+
+#undef strcpy
+char *strcpy(char *d, const char *src)
+{
+  char *r = d;
+  if (trace_on) tstr("CPY", src);
+  while ((*d++ = *src++)) ;
+  return r;
 }
 
 static int malloc_track; static u32 malloc_last;
@@ -286,7 +307,6 @@ static void h_sprite(char *path, char **a)
   __16cData_AnimBitmapPCcb(obj, path, 1);
   Lock__10cMemBlock_(obj + 0xc);   /* как в игре: Lock → _Validate → Load__16cData_AnimBitmap */
   rec_anim(obj);
-  rec("obj", obj, 0x60);
   pals = AT(obj, 0x58, void **);
   if (pals && AT(obj, 0x48, u32 *)) np = AT(obj, 0x48, u32 *)[-1];   /* SPN: P палитр (длина массива +0x48) */
   else if (pals) np = 1;                                              /* SPR3: одна палитра (MakePalette в +0x58[0]) */
@@ -439,13 +459,20 @@ static void h_map(char *path, char **a)
   rec32("w", AT(obj, 0x40044, u32));
   rec32("h", AT(obj, 0x40048, u32));
   rec_memblock("cells", obj + 0x40020 + 0xc);
-  rec("obj", obj + 0x40000, 0x100);
 }
 
 static void h_rolldemo(char *path, char **a)
 {
-  /* rd.txt разбирает глобальный конструктор cRDFrameCounter до main — трасса снята там (L2_PRETRACE=1) */
-  rec("trace", tbuf, tlen);
+  /* rd.txt разбирает глобальный конструктор cRDFrameCounter до main — трасса снята там (L2_PRETRACE=1);
+     в дамп — только кусок от открытия rd.txt до следующего открытия cTextFile */
+  char *b, *e, key[512];
+  if (!tbuf) { rec("trace", "", 0); return; }
+  tbuf[tlen] = 0;
+  sprintf(key, "OPEN %s\n", path);
+  b = strstr(tbuf, key);
+  if (!b) { rec("trace", "", 0); return; }
+  e = strstr(b + 1, "\nOPEN ");
+  rec("trace", b, e ? (u32)(e + 1 - b) : (u32)(tbuf + tlen - b));
 }
 
 static volatile u32 A_LOADGAME = 0x81a07f0;
@@ -458,6 +485,8 @@ static void h_savestate(char *path, char **a)
   extern char *l2_outpath;
   sprintf(tp, "%s.trace", l2_outpath);
   tracefd = open(tp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  sprintf(tp, "%s.reads", l2_outpath);
+  reads_fd = open(tp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
   read_match = path; trace_on = 1;
   r = ((fn_load_t)A_LOADGAME)(path, 0);
   tprintf("RET %d\n", r);
@@ -465,11 +494,52 @@ static void h_savestate(char *path, char **a)
   rec32("ret", r);
 }
 
+/* .man: конструктор 0x82143f0 (cTextFile на путь) + разбор 0x8214ac0: CountLines, ReadLine, strtok " " + strtol ×5
+   → +0x28 число записей, +0x2c записи по 14 байт: +0 u32, +4 u32, +8 u8, +9 u32, +0xd u8 */
+static volatile u32 A_MAN_CTOR = 0x82143f0, A_MAN_PARSE = 0x8214ac0, A_FORMS = 0x8054bb0,
+                    A_MITEM_CTOR = 0x8214d60, A_MITEM_PARSE = 0x8214ef0, A_HERO_CTOR = 0x8215130, A_HERO_PARSE = 0x8215300;
+typedef void (*fn_ctor_t)(void *self, const char *path);
+static void h_man(char *path, char **a)
+{
+  char obj[0x40]; u32 n;
+  memset(obj, 0, sizeof obj);
+  ((fn_ctor_t)A_MAN_CTOR)(obj, path);
+  ((fn_self_t)A_MAN_PARSE)(obj);
+  n = AT(obj, 0x28, u32);
+  rec32("count", n);
+  rec("records", AT(obj, 0x2c, void *), n * 14);
+}
+
+/* hero.cfg / mitem.cfg: те же «конструктор + разбор» (0x8215130/0x8215300, 0x8214d60/0x8214ef0) через cTextFile —
+   файлы открытым текстом, родной разбор кончается Fatal; трасса — в файл (процесс падает) */
+static void h_cfgtable(char *path, char **a)
+{
+  char obj[0x40], tp[4096]; extern char *l2_outpath; int hero = strstr(path, "hero") != 0;
+  sprintf(tp, "%s.trace", l2_outpath);
+  tracefd = open(tp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  trace_on = 1;
+  memset(obj, 0, sizeof obj);
+  ((fn_ctor_t)(hero ? A_HERO_CTOR : A_MITEM_CTOR))(obj, path);
+  ((fn_self_t)(hero ? A_HERO_PARSE : A_MITEM_PARSE))(obj);
+  trace_on = 0;
+  rec32("count", AT(obj, 0x28, u32));
+}
+
+/* descr/forms: cBattleFormations::cBattleFormations 0x8054bb0(this, путь): «>id» (≤12), 11 строк по 11 символов → this[id*121 + row*11 + col], «<» */
+static void h_forms(char *path, char **a)
+{
+  static char obj[13 * 121 + 64];
+  memset(obj, 0, sizeof obj);
+  ((fn_ctor_t)A_FORMS)(obj, path);
+  rec("grid", obj, 13 * 121);
+}
+
 struct handler { const char *fmt; void (*fn)(char *, char **); };
 static struct handler handlers[] = {
   { "text", h_text }, { "mhwanh", h_mhwanh }, { "sprite", h_sprite }, { "mft", h_mft }, { "wav", h_wav },
   { "sdb", h_sdb }, { "ini", h_ini }, { "idx", h_idx }, { "tdanim", h_tdanim }, { "dsc-tribe", h_dsc },
   { "menucfg", h_menucfg }, { "mapanim", h_mapanim }, { "map", h_map }, { "rolldemo", h_rolldemo }, { "savestate", h_savestate },
+  { "numtable", h_man }, { "numtable-cfg", h_cfgtable }, { "dsc-forms", h_forms },
   { 0, 0 }
 };
 
@@ -486,7 +556,11 @@ static void __attribute__((constructor)) pre(void)
   if (getenv("L2_PRETRACE")) trace_on = 1;
   if (getenv("L2_TRACE")) {                     /* живой прогон игры: трасса в файл с самого начала */
     tracefd = open(getenv("L2_TRACE"), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    read_match = getenv("L2_READ_MATCH"); trace_on = 1;
+    trace_on = 1;
+  }
+  if (getenv("L2_READS")) {                     /* живой прогон: двоичная трасса cFile::Read для файлов L2_READ_MATCH */
+    reads_fd = open(getenv("L2_READS"), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    read_match = getenv("L2_READ_MATCH");
   }
 }
 

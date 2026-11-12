@@ -69,7 +69,9 @@ export interface ManBase {
 /** cMan::cMan(stream) 0x8094730 (196 байт без предметов и сеток). */
 function readManBase(s: SaveReader): ManBase {
   const unknownFc = s.x8(); const handle100 = s.u16();
-  const flags189 = [s.x8(), s.x8()]; const bytes18b = s.xbytes(16);
+  const flags189 = [s.x8(), s.x8()];
+  // 16 байт игра читает двумя Read по 8 (+0x18b, +0x194; ✅ уровень 2, трасса живой загрузки, 0x809373f/0x809374b)
+  const b18a = s.xbytes(8), b18b = s.xbytes(8); const bytes18b = new Uint8Array([...b18a, ...b18b]);
   const index = s.u16();
   const unknown1b8 = s.x8();
   const rects = [s.x32s(4), s.x32s(4), s.x32s(4), s.x32s(4)];

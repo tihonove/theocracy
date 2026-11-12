@@ -15,6 +15,21 @@ export interface RollDemo extends TextFile { captions: RollCaption[] }
 const KEYS = ['start', 'end', 'x', 'y', 'width', 'height'] as const;
 const ROW = new RegExp(`^\\s*${KEYS.map(k => `${k}=(${INT})`).join('\\s+')}\\s+"(.*)"\\s*$`);
 
+/**
+ * Текст подписи, как его собирает игра (theocracy.real у 0x8063c80, ✅ уровень 2 — strcpy в трассе харнесса): с символа после
+ * открывающей кавычки, «\\n» → перевод строки, «\\x» → x; первый символ копируется ДО проверки на закрывающую кавычку —
+ * поэтому пустой текст `""` даёт подпись из одной кавычки `"` (последняя строка rd.txt).
+ */
+export function rdText(line: string, i: number): string {
+  let t = '';
+  if (i >= line.length) return t;
+  do {
+    if (line[i] === '\\' && i + 1 < line.length) { const c = line[i + 1]; i += 2; t += c === 'n' ? '\n' : c; }
+    else t += line[i++];
+  } while (i < line.length && line[i] !== '"');
+  return t;
+}
+
 export function parseRollDemoText(data: Uint8Array): RollCaption[] {
   const out: RollCaption[] = [];
   for (const l of textLines(data)) {
@@ -22,7 +37,7 @@ export function parseRollDemoText(data: Uint8Array): RollCaption[] {
     const m = ROW.exec(l.text);
     if (!m) throw lineError(l, 'ожидалось «start= end= x= y= width= height= "текст"»');
     const n = m.slice(1, 7).map(Number);
-    out.push({ start: n[0], end: n[1], x: n[2], y: n[3], width: n[4], height: n[5], raw: m[7], text: m[7].replace(/\\n/g, '\n'), line: l.n });
+    out.push({ start: n[0], end: n[1], x: n[2], y: n[3], width: n[4], height: n[5], raw: m[7], text: rdText(l.text, l.text.indexOf('"') + 1), line: l.n });
   }
   return out;
 }

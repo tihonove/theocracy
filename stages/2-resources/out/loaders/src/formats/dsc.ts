@@ -5,7 +5,8 @@
 //    Родной загрузчик (theocracy.real, 📖): у 0x805062b — sprintf("data/descr/tribe/tribe%d.dsc"), cTextFile::OpenR, CountLines,
 //    ReadLine + sscanf("-%d") по порядку; касты — через cCasteCounter::AddCaste («Unknown caste» → Fatal).
 // 2) descr/forms/tribeN.dsc — формации: «>номер», 11 строк по 11 символов (O — пусто, 0 — вожак, 1–9 — солдаты по приоритету), «<».
-//    Строка «data/descr/forms/tribe%d.dsc» есть в theocracy.real (0x82ff34d); загрузчик не разбирался (в Prophecy не открывается).
+//    Путь строит 0x80610e0, разбирает cBattleFormations 0x8054bb0 (✅ уровень 2, харнесс): в объекте формация id — 121 байт
+//    по столбцам (символ k строки r → this[id·121 + k·11 + r]). В Prophecy не открывается.
 // Уровень 2 (tribe): сравнивать 27 чисел с полями объекта племени (места — ❓, найти в харнессе по функции у 0x805062b).
 
 import { ByteReader, FormatError, parseStrict } from '../reader.ts';

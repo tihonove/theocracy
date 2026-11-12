@@ -17,11 +17,16 @@ describe('уровень 2: сверка с родной загрузкой', ()
     expect(bad, bad.map(r => `${r.format} ${r.file}: ${r.note}`).join('\n')).toEqual([]);
   });
 
+  test('поток сохранения: минимум 3 файла сверены с живой загрузкой (все границы родных чтений — границы полей TS)', () => {
+    const live = rows.filter(r => r.format === 'savestate' && r.way === 'живая игра (трасса)' && r.ok);
+    expect(live.length).toBeGreaterThanOrEqual(3);
+  });
+
   test('по каждому формату — минимум 3 файла, кроме форматов, где файлов меньше', () => {
     const fewer: Record<string, number> = { ini: 2, menucfg: 1, rolldemo: 1, pathlist: 2 };  // столько файлов формата всего (Prophecy)
     const by = new Map<string, number>();
     for (const r of rows) if (r.ok) by.set(r.format, (by.get(r.format) ?? 0) + 1);
-    for (const f of ['text', 'mhwanh', 'sprite', 'mft', 'wav', 'sdb', 'idx', 'tdanim', 'dsc-tribe', 'mapanim', 'map', 'savestate'])
+    for (const f of ['text', 'mhwanh', 'sprite', 'mft', 'wav', 'sdb', 'idx', 'tdanim', 'dsc-tribe', 'dsc-forms', 'numtable', 'mapanim', 'map', 'savestate'])
       expect(by.get(f) ?? 0, f).toBeGreaterThanOrEqual(3);
     for (const [f, n] of Object.entries(fewer)) expect(by.get(f) ?? 0, f).toBe(n);
   });

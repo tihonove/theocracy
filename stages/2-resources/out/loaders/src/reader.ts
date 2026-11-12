@@ -25,6 +25,8 @@ export class ByteReader {
   readonly bytes: Uint8Array;
   readonly view: DataView;
   pos = 0;
+  /** Если задан — журнал учтённых диапазонов по порядку: [start, length, start, length, …] (листовые поля разбора; уровень 2). */
+  log?: number[];
   private readonly hits: Uint8Array; // сколько раз байт учтён (насыщение на 255)
 
   constructor(bytes: Uint8Array) {
@@ -40,6 +42,7 @@ export class ByteReader {
   /** Пометить диапазон как учтённый (без чтения). Для данных, разобранных «по месту». */
   mark(start: number, length: number): void {
     this.check(start, length);
+    if (this.log) this.log.push(start, length);
     const h = this.hits;
     for (let i = start; i < start + length; i++) if (h[i] < 255) h[i]++;
   }

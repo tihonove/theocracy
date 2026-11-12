@@ -7,11 +7,12 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { lookup } from '../registry.ts';
 import { gameDir, prophecyFiles, readGameFile } from './gamedata.ts';
 import { gameLines, isRsa4096, readTextFile, textLines, latin1 } from '../formats/rsa4096.ts';
-import { parseStrict } from '../reader.ts';
+import { ByteReader, parseStrict } from '../reader.ts';
 import { parseMhwanh } from '../formats/mhwanh.ts';
 import { parseSprite, spriteKind } from '../formats/sprite.ts';
 import { parseMft } from '../formats/mft.ts';
@@ -26,6 +27,9 @@ import { parseRollDemo } from '../formats/rolldemo.ts';
 import { parseMapAnim } from '../formats/mapanim.ts';
 import { mapEngineCells, parseMap } from '../formats/map.ts';
 import { parsePathList } from '../formats/textdoc.ts';
+import { parseNumTable } from '../formats/numtable.ts';
+import { readSaveState } from '../formats/initdat.ts';
+import type { Section } from '../formats/savestate/sreader.ts';
 
 export const level2Dir = (): string => process.env.THEO_LEVEL2_DIR ?? join(homedir(), 'workspace/theocracy/work/2-resources/level2');
 export const dumpDir = (): string => join(level2Dir(), 'dump');
@@ -34,7 +38,7 @@ export const liveDir = (): string => join(level2Dir(), 'live');
 export const HOWTO_LEVEL2 = 'Дампов уровня 2 нет: их делает stages/2-resources/src/level2/make (харнесс в chroot эталона, под блокировкой этапа 0).';
 
 /** Как получен родной результат. */
-export type Way = 'харнесс' | 'харнесс+трасса' | 'живая игра (трасса)';
+export type Way = 'харнесс' | 'харнесс+трасса' | 'живая игра (трасса)' | 'харнесс+трасса (родной разбор — Fatal)';
 
 export interface Level2Row {
   format: string;
@@ -74,7 +78,7 @@ export function firstDiff(a: Uint8Array, b: Uint8Array): string | null {
   return a.length === b.length ? null : `длина: родная ${a.length}, TS ${b.length}`;
 }
 
-class Check {
+export class Check {
   errs: string[] = []; notes: string[] = []; bytes = 0;
   eq(what: string, nat: unknown, ts: unknown) { if (nat !== ts) this.errs.push(`${what}: родное ${String(nat)}, TS ${String(ts)}`); }
   bin(what: string, nat: Uint8Array | undefined, ts: Uint8Array) {
@@ -113,13 +117,32 @@ function prophecyByFormat(): Map<string, string[]> {
   return m;
 }
 
+/** Файлы со статусом уровня 3 «используется»/«частично» из out/resources-report.tsv (если отчёт есть) — по формату. */
+function usedByFormat(): Map<string, string[]> {
+  const m = new Map<string, string[]>();
+  const p = join(dirname(fileURLToPath(import.meta.url)), '../../../resources-report.tsv');
+  if (!existsSync(p)) return m;
+  const [head, ...rows] = readFileSync(p, 'utf8').split('\n').filter(Boolean).map(l => l.split('\t'));
+  const iP = head.indexOf('путь'), iF = head.indexOf('формат'), iU = head.indexOf('ур3_статус');
+  for (const r of rows) if (r[iU] === 'используется' || r[iU] === 'частично') m.set(r[iF], [...(m.get(r[iF]) ?? []), r[iP]]);
+  return m;
+}
+
 export function level2Jobs(): Job[] {
-  const P = prophecyByFormat(); const jobs: Job[] = [];
+  const P0 = prophecyByFormat(); const U = usedByFormat(); const jobs: Job[] = [];
+  // файлы Prophecy + все, что по уровню 3 нужны игре («используется»/«частично»), — без повторов, по порядку
+  const P = new Map<string, string[]>();
+  for (const [f, xs] of [...P0, ...U]) P.set(f, [...new Set([...(P.get(f) ?? []), ...xs])].filter(x => x.startsWith('data/') || x === 'mvos.cfg').sort());
   const add = (format: string, files: string[], args?: (f: string) => string[]) => { for (const f of files) jobs.push({ format, file: f, args: args?.(f) }); };
   // контейнер RSA4096: все зашифрованные файлы Prophecy (родной cTextFile::Read + ReadLine)
-  add('text', prophecyFiles().filter(p => p.startsWith('data/') && lookup(p)?.kind === 'loader' && isRsa4096(readGameFile(p))));
-  // форматы, которых нет в Prophecy: родной разбор не вызвать без объекта миссии/формаций — сверяем контейнер RSA4096
+  const textFiles = new Set(prophecyFiles().filter(p => p.startsWith('data/') && lookup(p)?.kind === 'loader'));
+  for (const f of U.get('text') ?? []) textFiles.add(f);
+  add('text', [...textFiles].filter(p => isRsa4096(readGameFile(p))).sort());
+  // форматы вне Prophecy: контейнер RSA4096 + родной разбор (харнесс)
   add('text', allData().filter(f => (lookup(f)?.format === 'numtable' || lookup(f)?.format === 'dsc-forms') && isRsa4096(readGameFile(f))));
+  add('numtable', allData().filter(f => lookup(f)?.format === 'numtable' && /\.man$/i.test(f)));
+  add('numtable-cfg', ['data/hero.cfg', 'data/mitem.cfg']);
+  add('dsc-forms', allData().filter(f => lookup(f)?.format === 'dsc-forms'));
   add('mhwanh', P.get('mhwanh') ?? []);
   // спрайты: Prophecy + все файлы подвидов SPR\0/SPR1/SPR2/SPR3 из data/ (SPN — только Prophecy: их 58)
   const sprites = new Set(P.get('sprite') ?? []);
@@ -131,7 +154,7 @@ export function level2Jobs(): Job[] {
   add('ini', ['data/selap.txt']); add('ini', ['mvos.cfg'], () => ['plain']);
   add('idx', P.get('idx') ?? []);
   add('tdanim', ['data/tdanim/tablejo2.txt']);   // одна родная функция грузит все четыре tablejo2..5
-  add('dsc-tribe', P.get('dsc-tribe') ?? []);
+  add('dsc-tribe', allData().filter(f => lookup(f)?.format === 'dsc-tribe'));
   add('menucfg', ['data/menu/menu.cfg'], f => parseMenuCfg(readGameFile(f)).buttons.map(b => b.name));
   add('rolldemo', ['data/rd/rd.txt']);
   add('mapanim', allData().filter(f => lookup(f)?.format === 'mapanim'));
@@ -148,7 +171,7 @@ function rows4(b: Uint8Array): number[][] { const a = i32a(b); const r: number[]
 
 /** Трасса харнесса: строки «ТЕГ значение». */
 function traceLines(b: Uint8Array | undefined): [string, string][] {
-  return text(b).split('\n').filter(Boolean).map(l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1).replace(/\\n/g, '\n').replace(/\\\\/g, '\\')]; });
+  return text(b).split('\n').filter(Boolean).map(l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1).replace(/\\(n|\\)/g, (_, x) => (x === 'n' ? '\n' : '\\'))]; });
 }
 
 function buildChecks(): Record<string, { fn: string; way: Way; check: Checker }> {
@@ -283,7 +306,12 @@ function buildChecks(): Record<string, { fn: string; way: Way; check: Checker }>
         c.eq(`подпись ${i + 1} ключи`, keys.join(','), 'start,end,x,y,width,height');
         for (const k of ['start', 'end', 'x', 'y', 'width', 'height'] as const) c.eq(`подпись ${i + 1} ${k}`, byKey[k], cap[k]);
       });
-      if (!c.errs.length) c.bytes += nat.reduce((s2, l) => s2 + l.longs.length * 4, 0);
+      // текст подписи: родной код собирает его из строки (\\n → перевод строки, \\x → x) и копирует strcpy (трасса CPY)
+      const texts: string[] = [];
+      for (const [k, v] of tr.slice(s + 1, e)) if (k === 'CPY') texts.push(v);
+      c.eq('текстов подписей (strcpy)', texts.length, rd.captions.length);
+      rd.captions.forEach((cap, i) => { if (texts[i] !== undefined) c.eq(`подпись ${i + 1} текст`, JSON.stringify(texts[i]), JSON.stringify(cap.text)); });
+      if (!c.errs.length) c.bytes += nat.reduce((s2, l) => s2 + l.longs.length * 4, 0) + texts.reduce((s2, t) => s2 + t.length, 0);
     } },
     mapanim: { fn: 'theocracy.real 0x814e3d0 → cMapAnim 0x814d2d0 (cFile::Read)', way: 'харнесс', check(f, d, c) {
       const a = parseMapAnim(readGameFile(f));
@@ -298,26 +326,125 @@ function buildChecks(): Record<string, { fn: string; way: Way; check: Checker }>
       c.bin('клетки +0x40040 (по 15 байт)', d.get('cells'), mapEngineCells(m));
     } },
     savestate: { fn: 'theocracy.real LoadGame 0x81a07f0 (заголовок 0x48 байт, «theosg42»)', way: 'харнесс+трасса', check(f, _d, c) {
+      // в харнессе мира нет: LoadGame проходит заголовок и падает дальше в загрузке мира — сверяем заголовок;
+      // весь поток — по живой игре (liveSavestate)
       const bytes = readGameFile(f);
-      const tr = traceLines(readTrace(f));
-      const reads = tr.filter(([k]) => k === 'READ').map(([, v]) => v.split(' '));
+      const reads = readReads(join(dumpDir(), 'savestate', `${f}.bin.reads`)).filter(r => r.name === f);
       const first = reads[0];
-      if (!first) { c.errs.push('нет чтений файла в трассе'); return; }
-      c.eq('первое чтение (байт)', first[1], '72');
-      const hex = first[3] ?? '';
-      const nat = Uint8Array.from(hex.match(/../g) ?? [], h => parseInt(h, 16));
-      c.bin('заголовок: title[64] + «theosg42»', nat, bytes.subarray(0, 72));
-      const fatal = tr.find(([k]) => k === 'FATAL');
+      if (!first) { c.errs.push('нет чтений файла'); return; }
+      c.eq('первое чтение: позиция', first.off, 0); c.eq('первое чтение: байт', first.ret, 72);
+      c.bin('заголовок: title[64] + «theosg42»', first.bytes, bytes.subarray(0, 72));
+      const fatal = traceLines(readTrace(f)).find(([k]) => k === 'FATAL');
       if (fatal) c.errs.push(`Fatal: ${fatal[1]}`);
       c.eq('проверка заголовка пройдена (дальше идут чтения потока)', reads.length > 1, true);
     } },
+    numtable: { fn: 'theocracy.real 0x82143f0 + 0x8214ac0 (CountLines, ReadLine, strtok « » + strtol ×5)', way: 'харнесс', check(f, d, c) {
+      const t = parseNumTable(readGameFile(f));
+      // родной разбор: CountLines+1 раз ReadLine (последняя строка без \n тоже читается); строки, начинающиеся с \0, « »,
+      // «#», \t, пропускаются; строка короче 5 чисел — конец разбора
+      const lines = textLines(t.data).map(l => l.text);
+      const exp: number[][] = [];
+      for (const l of lines) {
+        if (!l.length || l[0] === ' ' || l[0] === '#' || l[0] === '\t') continue;
+        const tok = l.split(' ').filter(Boolean).map(x => Number.parseInt(x, 10));
+        if (tok.length < 5) break;
+        exp.push(tok.slice(0, 5));
+      }
+      c.eq('записей (+0x28)', u32(d.get('count')), exp.length);
+      const rec = d.get('records') ?? new Uint8Array(); const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
+      exp.forEach((e, i) => {
+        if (14 * i + 14 > rec.length) return;
+        const nat = [dv.getUint8(14 * i + 8), dv.getUint8(14 * i + 13), dv.getInt32(14 * i, true), dv.getInt32(14 * i + 4, true), dv.getInt32(14 * i + 9, true)];
+        const ts = [e[0] & 0xff, e[1] & 0xff, e[2], e[3], e[4]];
+        c.eq(`запись ${i}`, nat.join(' '), ts.join(' '));
+      });
+      // все строки TS-разбора дошли до игры
+      c.eq('строк с числами (TS) = записей игры', exp.length, t.rows.length);
+      if (!c.errs.length) c.bytes += rec.length;
+    } },
+    'numtable-cfg': { fn: 'theocracy.real 0x8215130+0x8215300 (hero.cfg), 0x8214d60+0x8214ef0 (mitem.cfg) через cTextFile', way: 'харнесс+трасса (родной разбор — Fatal)', check(f, _d, c) {
+      // ожидаемый родной результат — Fatal: файлы открытым текстом, cTextFile::OpenR их не принимает
+      const tr = traceLines(readTraceOf('numtable-cfg', f));
+      const fatal = tr.find(([k]) => k === 'FATAL');
+      c.eq('родной разбор кончается Fatal', fatal?.[1], `Unknown textfile format! ${f}`);
+      c.notes.push('игра этот файл прочесть не может (открытый текст через cTextFile → Fatal); загрузчик TS читает его как открытый текст');
+    } },
+    'dsc-forms': { fn: 'theocracy.real cBattleFormations 0x8054bb0 (ReadLine, sscanf «>%d», 11×11 символов)', way: 'харнесс', check(f, d, c) {
+      const t = parseDsc(readGameFile(f));
+      if (t.kind !== 'forms') { c.errs.push('не forms'); return; }
+      const exp = new Uint8Array(13 * 121);
+      // в памяти — по столбцам: символ k строки r файла → this[id·121 + k·11 + r]
+      for (const fm of t.formations) fm.grid.forEach((row, r) => { for (let k = 0; k < 11; k++) exp[fm.id * 121 + k * 11 + r] = row.charCodeAt(k); });
+      c.bin('формации this[id·121 + столбец·11 + строка]', d.get('grid'), exp);
+    } },
   };
 }
-const readTrace = (f: string) => { const p = join(dumpDir(), 'savestate', `${f}.bin.trace`); return existsSync(p) ? new Uint8Array(readFileSync(p)) : undefined; };
+const readTraceOf = (fmt: string, f: string) => { const p = join(dumpDir(), fmt, `${f}.bin.trace`); return existsSync(p) ? new Uint8Array(readFileSync(p)) : undefined; };
+const readTrace = (f: string) => readTraceOf('savestate', f);
+
+/** Двоичная трасса cFile::Read (харнесс h.c): имя, позиция до чтения, запрошено, прочитано, адрес возврата, байты. */
+export interface NativeRead { name: string; off: number; req: number; ret: number; caller: number; bytes: Uint8Array }
+export function readReads(p: string): NativeRead[] {
+  if (!existsSync(p)) return [];
+  const b = readFileSync(p); const d = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+  const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  const out: NativeRead[] = []; let i = 0;
+  while (i + 4 <= d.length) {
+    const l = dv.getUint32(i, true); i += 4;
+    const name = latin1(d.subarray(i, i + l)); i += l;
+    const off = dv.getUint32(i, true), req = dv.getUint32(i + 4, true), ret = dv.getUint32(i + 8, true), caller = dv.getUint32(i + 12, true); i += 16;
+    const n = ret === 0xffffffff ? 0 : ret;
+    out.push({ name, off, req, ret, caller, bytes: d.subarray(i, i + n) }); i += n;
+  }
+  return out;
+}
+
+/** Плоский список секций дерева разбора (для подписей). */
+function flatSections(xs: Section[], path = '', out: { name: string; offset: number; length: number; count?: number }[] = []) {
+  for (const x of xs) { const n = path ? `${path}/${x.name}` : x.name; out.push({ name: n, offset: x.offset, length: x.length, count: x.count }); if (x.children) flatSections(x.children, n, out); }
+  return out;
+}
+
+/**
+ * Сверка потока сохранения: родные чтения LoadGame ↔ листовые поля разбора TS.
+ * (а) родные чтения идут подряд с 0 до конца файла; каждая граница родного чтения — граница поля TS, т. е. каждое родное
+ *     чтение = ровно одно поле TS или группа подряд идущих полей, и ни одно поле TS не пересекает границу родного чтения;
+ * (б) байты родных чтений = байты файла;
+ * (в) каждая секция TS со счётчиком записей (массивы/коллекции) начинается и кончается на границе родного чтения.
+ */
+export function compareSaveStream(bytes: Uint8Array, reads: NativeRead[], c: Check): string {
+  const r = new ByteReader(bytes); r.log = [];
+  const st = readSaveState(r);
+  const ts = new Set<number>(); let at = 0;
+  for (let i = 0; i < r.log.length; i += 2) {
+    if (r.log[i] !== at) { c.errs.push(`TS: поле с 0x${r.log[i].toString(16)} не встык (ожидалось 0x${at.toString(16)})`); break; }
+    ts.add(at); at += r.log[i + 1];
+  }
+  ts.add(at);
+  const nat = new Set<number>(); let pos = 0, bad = 0;
+  for (const x of reads) {
+    if (x.off !== pos) { c.errs.push(`родное чтение с 0x${x.off.toString(16)}, ожидалось 0x${pos.toString(16)}`); break; }
+    if (firstDiff(x.bytes, bytes.subarray(x.off, x.off + x.ret))) { c.errs.push(`байты родного чтения @0x${x.off.toString(16)} ≠ файлу`); break; }
+    nat.add(pos); pos += x.ret;
+  }
+  nat.add(pos);
+  c.eq('родные чтения покрывают файл (байт)', pos, bytes.length);
+  const secs = flatSections(st.sections);
+  const where = (o: number) => secs.filter(s => s.offset <= o && o < s.offset + s.length).at(-1)?.name ?? '?';
+  for (const b of nat) if (!ts.has(b)) { if (bad++ < 5) c.errs.push(`граница родного чтения 0x${b.toString(16)} внутри поля TS (${where(b)})`); }
+  if (bad > 5) c.errs.push(`… всего ${bad} границ родных чтений внутри полей TS`);
+  const counted = secs.filter(s => s.count !== undefined);
+  let cb = 0;
+  for (const s of counted) for (const o of [s.offset, s.offset + s.length]) if (!nat.has(o)) { if (cb++ < 3) c.errs.push(`секция со счётчиком ${s.name} (count ${s.count}): граница 0x${o.toString(16)} не на границе родного чтения`); }
+  if (!c.errs.length) c.bytes += pos;
+  const tsFields = r.log.length / 2;
+  return `родных чтений ${reads.length}, полей TS ${tsFields}, границ родных чтений ${nat.size} — все на границах полей TS; ` +
+    `секций со счётчиком ${counted.length} (из ${secs.length} секций дерева) — на границах родных чтений; байт ${pos}`;
+}
 
 /** Живой прогон (pathlist): трасса OPEN/LINE из настоящей игры. */
 function livePathlist(): Level2Row[] {
-  const p = join(liveDir(), 'trace.txt');
+  const p = join(liveDir(), 'prophecy', 'tutorial.trace');
   const files = prophecyFiles().filter(f => lookup(f)?.format === 'pathlist');
   const fn = 'cTextFile::OpenR/ReadLine в живой игре (кто читает — ❓, вызывается из обучения Prophecy)';
   if (!existsSync(p)) return files.map(file => ({ format: 'pathlist', file, way: 'живая игра (трасса)', fn, ok: false, bytes: 0, note: `нет трассы ${p}` }));
@@ -336,21 +463,32 @@ function livePathlist(): Level2Row[] {
   });
 }
 
-/** Живой прогон: LoadGame настоящей игры при старте Prophecy читает init.dat целиком. */
+/** Живые прогоны: LoadGame настоящей игры — старт Prophecy (campaign/init.dat) и загрузка сохранений .tsg (menu load --saves). */
+export const LIVE_LOADS: { id: string; file: string; source: string }[] = [
+  { id: 'prophecy', file: 'data/campaign/init.dat', source: 'старт Prophecy' },
+  { id: 'load-a', file: 'save/save00.tsg', source: '0-oracle saves/prophecy-1419-07-08' },
+  { id: 'load-b', file: 'save/save00.tsg', source: '0-oracle runs/check-files-230814-1' },
+  { id: 'load-c', file: 'save/save00.tsg', source: '0-oracle runs/check-frames-231144' },
+];
 function liveSavestate(): Level2Row[] {
-  const file = 'data/campaign/init.dat', p = join(liveDir(), 'trace.txt');
-  const row: Level2Row = { format: 'savestate', file: `${file} (живая игра)`, way: 'живая игра (трасса)', fn: 'theocracy.real LoadGame 0x81a07f0 → загрузка мира', ok: false, bytes: 0, note: '' };
-  if (!existsSync(p)) return [{ ...row, note: `нет трассы ${p}` }];
-  const c = new Check();
-  const reads = traceLines(new Uint8Array(readFileSync(p))).filter(([k, v]) => k === 'READ' && v.startsWith(file + ' ')).map(([, v]) => v.split(' '));
-  const bytes = readGameFile(file);
-  const total = reads.reduce((s, r) => s + Number(r[2]), 0);
-  c.eq('прочитано за загрузку (байт)', total, bytes.length);
-  const nat = Uint8Array.from(reads[0]?.[3]?.match(/../g) ?? [], h => parseInt(h, 16));
-  c.bin('заголовок', nat, bytes.subarray(0, 72));
-  const log = existsSync(join(liveDir(), 'game.log')) ? readFileSync(join(liveDir(), 'game.log'), 'utf8') : '';
-  c.eq('в журнале игры «Loading OK»', /Loading OK/.test(log), true);
-  return [{ ...row, ok: !c.errs.length, bytes: c.bytes, note: c.errs.join('; ') || `игра прочитала файл целиком (${reads.length} чтений, ${total} байт), «Loading OK»` }];
+  return LIVE_LOADS.map(L => {
+    const row: Level2Row = { format: 'savestate', file: `${L.file} (живая игра: ${L.source})`, way: 'живая игра (трасса)', fn: 'theocracy.real LoadGame 0x81a07f0 → cGameInfo 0x817b610 (поток)', ok: false, bytes: 0, note: '' };
+    const dir = join(liveDir(), L.id);
+    const all = readReads(join(dir, 'reads.bin')).filter(x => x.name === L.file);
+    // до загрузки окно выбора слота читает из файла только title (64 байта); сама загрузка — последний сеанс с чтения 0x48 байт с 0
+    let k = all.length - 1; while (k >= 0 && !(all[k].off === 0 && all[k].ret === 72)) k--;
+    const reads = k >= 0 ? all.slice(k) : all;
+    const before = k > 0 ? `; до загрузки — ${k} чтений заголовка окном выбора слота` : '';
+    if (!reads.length) return { ...row, note: `нет трассы чтений ${join(dir, 'reads.bin')}` };
+    const fp = L.id === 'prophecy' ? null : join(dir, 'save00.tsg');
+    const bytes = fp ? (existsSync(fp) ? new Uint8Array(readFileSync(fp)) : new Uint8Array()) : readGameFile(L.file);
+    const c = new Check();
+    let summary = '';
+    try { summary = compareSaveStream(bytes, reads, c); } catch (e) { c.errs.push(`разбор TS: ${e instanceof Error ? e.message : String(e)}`); }
+    const log = existsSync(join(dir, 'loading.txt')) ? readFileSync(join(dir, 'loading.txt'), 'utf8') : '';
+    c.eq('в журнале игры «Loading OK»', /Loading OK/.test(log), true);
+    return { ...row, ok: !c.errs.length, bytes: c.bytes, note: (c.errs.slice(0, 6).join('; ') || summary) + before };
+  });
 }
 
 export function hasDumps(): boolean { return existsSync(join(dumpDir(), 'status.txt')); }
@@ -364,12 +502,12 @@ export function level2All(): Level2Row[] {
   for (const j of level2Jobs()) {
     const ch = checks[j.format];
     const reg = lookup(j.file)?.format;
-    const fmtName = j.format === 'text' && (reg === 'numtable' || reg === 'dsc-forms') ? `${reg} (контейнер)` : j.format;
+    const fmtName = j.format === 'text' && (reg === 'numtable' || reg === 'dsc-forms') ? `${reg} (контейнер)` : j.format === 'numtable-cfg' ? 'numtable' : j.format;
     const row: Level2Row = { format: fmtName, file: j.file, way: ch.way, fn: ch.fn, ok: false, bytes: 0, note: '' };
     const code = status.get(`${j.format} ${j.file}`);
     const p = join(dumpDir(), j.format, `${j.file}.bin`);
     // savestate: процесс харнесса падает дальше в загрузке мира (мира нет) — это ожидаемо, трасса пишется сразу
-    if (code === undefined || (code !== '0' && j.format !== 'savestate')) { row.note = `харнесс: ${code === undefined ? 'нет задания в status.txt' : `код ${code}`}`; rows.push(row); continue; }
+    if (code === undefined || (code !== '0' && j.format !== 'savestate' && j.format !== 'numtable-cfg')) { row.note = `харнесс: ${code === undefined ? 'нет задания в status.txt' : `код ${code}`}`; rows.push(row); continue; }
     try {
       const c = new Check();
       ch.check(j.file, existsSync(p) ? readDump(p) : new Map(), c);

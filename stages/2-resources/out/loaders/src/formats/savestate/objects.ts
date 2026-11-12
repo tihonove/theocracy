@@ -125,7 +125,8 @@ export function readProvince(s: SaveReader): Province {
   const jobs = s.arr('jobs', '0x80b86c0', jn, () => readJob(s));
   const jobsFlag = s.x8();
   const jobsValues = s.x32s(42);
-  const globals3a = s.xbytes(0x3a);
+  // 0x3a байт игра читает по одному (цикл у 0x81ebd80; ✅ уровень 2)
+  const globals3a = Uint8Array.from({ length: 0x3a }, () => s.x8());
   const manLists = s.arr('manLists', '0x8147540', 11, () => readManList(s));
   const bn = s.u8();
   const buildings = s.arr('buildings', '0x813bc60', bn, () => readBuilding(s));

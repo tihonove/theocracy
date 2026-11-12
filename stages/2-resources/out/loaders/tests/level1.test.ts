@@ -13,8 +13,12 @@ describe('уровень 1 по prophecy-files.txt', () => {
     for (const p of prophecyFiles()) if (!res.includes(p)) expect(nonResourceReason(p)).toBeTruthy();
   });
 
-  // Ресурсы, у которых уже есть загрузчик, должны проходить уровень 1 (ошибок нет, неучтённых байтов 0).
-  // Ресурсы без загрузчика пока не проверяются здесь — их показывает `npm run level1`.
+  test('у каждого ресурса Prophecy есть загрузчик или пометка «не нужен» с причиной', () => {
+    const bad = prophecyResources().filter(p => { const e = lookup(p); return !e || (e.kind === 'not-needed' && !e.reason); });
+    expect(bad, `без загрузчика: ${bad.join(', ')}`).toEqual([]);
+  });
+
+  // Ресурсы с загрузчиком должны проходить уровень 1 (ошибок нет, неучтённых байтов 0).
   const withLoader = () => prophecyResources().filter(p => lookup(p)?.kind === 'loader');
 
   test('ресурсы с загрузчиком: без ошибок и остатков', () => {
