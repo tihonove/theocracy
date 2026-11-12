@@ -93,3 +93,13 @@ cProvince	0x40ea1		int[42]	jobSlider	панель Province Info 0x807b7e0 (FUN_0
 cProvince	0x40f4c		int[7]	unk_40f4c	поле сейва 0x81ebaa0 (7×u32); cProvince::vslot75/76 (get/set по индексу)	7 значений — по ресурсам? ❓
 cProvince	0x40f78		int	specialCellX	код 📖 0x81c81d0 (клетка с кодом 0x2aa/0x299 на карте), 0x81ca040 ❓	
 cProvince	0x40f7c		int	specialCellY	❓ то же	
+cProvince	0x40b4c		int	enterPosFirst	строка «cProvince::Do : EnterPositions are not empty» 0x81da420; поле сейва 0x81ebaa0/0x81ec650 (u8 n × cEnterPosition)	cEnterPosition* — голова списка точек входа (cNode с +0x40b4c)
+cProvince	0x40b5c		int	enterPosLast	код 📖 0x81ebaa0 (добавление в хвост списка точек входа)	хвост списка
+cProvince	0x40b64		int	paintObjList	код 📖 0x81da360 (рисует каждый элемент после построек, 0x81d93b0) ❓	список объектов, которые рисуются с постройками
+cProvince	0x40b80		int	ufoList	строка «--paintufo» 0x81d93b0 → 0x81da310 (рисует элементы списка)	cUFO (в т.ч. cPunt)
+cProvince	0x40b98	0x210	cManList[11]	tribeLeaders	поле сейва 0x81ebaa0 (11 × cManList — люди игроков); код 0x81d74f0 («Tribe:%d» … по 0x30)	cManList племени i, +0 — голова списка отрядов (лидеров)
+cProvince	0x40bb0	0x210	cManList[11]	tribeSingles	код 📖 0x81d8610 (одиночки племени-владельца), cManList+0x18	+0x18 cManList — голова списка одиночек
+cProvince	0x40da8		int	paintList	код 📖 0x81d93b0 (рисует элементы после placingBuilding) ❓	
+cProvince	0x40e78		byte	showPlacing	код 📖 0x81d93b0 (рисовать placingBuilding, если ≠0) ❓	
+cProvince	0x40994		byte	placingOnMap	код 📖 0x81d93b0 (условие рисования placingBuilding), 0x81dcb50 (=1) ❓	
+cProvince	0x40e84		int	jobList	код 📖 0x80b8980 (cJobHandler с +0x40e84: cNode + 9 × cJob 0x20)	голова списка работ cJob
