@@ -43,7 +43,7 @@ cProvince	0x4099c		int[7]	resTotal	код 📖 Province_RecountResources 0x81d2f
 cProvince	0x409b8		int[7]	resInStores	код 📖 0x81d2f50	запасы только в складах
 cProvince	0x409d4		int	freeSpace	код 📖 0x81d2f50	свободное место складов
 cProvince	0x409d8		int	freeStoreSpace	код 📖 0x81d3990 Province_FreeStoreSpace	свободное место складов (для шахт)
-cProvince	0x40a4d		int	emptyDays	код 📖 0x81db7e0	суток без живых людей (≥10 → событие 7)
+cProvince	0x40a4d		int	emptyDays	код 📖 0x81db7e0	суток без живых людей у провинции игрока; > 9 → Province_ChangeOwner(…, 7) — переходит нейтралам
 cProvince	0x40aae		byte	owner	код 📖 (сравнение с племенем игрока)	племя-владелец провинции
 cProvince	0x40b34		cBuilding**	buildingList	код 📖 0x81d2f50	список зданий (голова)
 cProvince	0x40f74		int	birthsPerYear	код 📖 Province_UpdateBirthRate 0x81db530	рождаемость в год (панель)

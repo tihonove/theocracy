@@ -332,3 +332,4 @@ addr	name	this	ret	vars	source	comment
 08294050	Monsta_InitCommon	cBld_Monsta			код 📖 (общая часть обоих конструкторов cBld_Monsta)	Общая часть конструкторов cBld_Monsta: footprint, анимации, имя типа (текст локали).
 08295930	Oracle_InitCommon	cBld_Oracle			код 📖 (общая часть обоих конструкторов cBld_Oracle)	Общая часть конструкторов cBld_Oracle: footprint, анимации, имя типа (текст локали).
 08295ee0	Ring_InitCommon	cBld_Ring			код 📖 (общая часть обоих конструкторов cBld_Ring)	Общая часть конструкторов cBld_Ring: footprint, анимации, имя типа (текст локали).
+081d6340	Province_TransferTribe	cProvince			код 📖 (перебор списков людей племени param_2 и зданий с племенем param_2)	Переводит людей племени param_2 (оба списка племени в провинции) и его здания под племя param_3 (vslot 0xbc / 0x81b0680); | при param_4 — и подчинённых по цепочке отряда ❓. Зовут автобой (победа) и смена владельца.

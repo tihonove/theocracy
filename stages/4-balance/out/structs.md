@@ -264,3 +264,12 @@ cCasteCounter (+0x28) и cProvinceList (+0x30, список `cAIProvince` по �
 
 Не разобрано (unk_ или без имени): +0x40aad (флаг: ставится по концу боя и в эмуляции, 12 обращений), +0x40080/84/88 (шаги по клеткам),
 +0x40e64…+0x40e70, +0x400f0/+0x400f8/+0x400fa, +0x40995, +0x40f4c int[7] (7 сохраняемых u32, vslot75/76).
+
+**Поля сейва `cProvince`** (порядок чтения в `cProvince::cProvince(stream)` 0x81ebaa0; запись — 0x81ec650) 📖:
+1. база `cFullMap` (карта, `FUN_0814c070`); 2. 58 байт глобальной таблицы 0x865a760 (общая для всех провинций ❓);
+3. 11 × `cManList` (`tribeLeaders`/`tribeSingles` — люди по племенам, `FUN_08147540`); 4. здания (`buildingList`, `FUN_0813bc60`);
+5. `int[7]` +0x40f4c (`unk_40f4c`, «Storage Limit» по ресурсам, в начале 100 ❓, `production.md`); 6. точки входа `cEnterPosition`
+(флаг + список); 7. скаляры по порядку: byte +0x40a30 (без имени), `underAttack` +0x40a31, int +0x40aa8 (без имени), `owner` +0x40aae,
+`viewX`/`viewY` +0x40dc0/4, `enterView` +0x40dd0, `lastEmulateDay`/`lastEatDay`/`birthAccumulator` +0x40f68…70, `panelToggle`
++0x400f9, `emptyDays` +0x40a4d, `town` +0x40ab0, `puntChecked` +0x40a51; 8. работы наместника `cJobHandler` +0x40e84
+(`FUN_080b8a80`). Не названы 2 скаляра (+0x40a30, +0x40aa8) и смысл 58 байт таблицы 0x865a760.
