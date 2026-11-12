@@ -1,0 +1,135 @@
+// Суточный расчёт провинции: еда, голод, лечение, рождение рабов, пустая провинция, сообщения —
+// Province_EatHealBirth 0x81db7e0 (food.md, population.md) 📖. Вызывается из прохода провинций (pass.ts) с номером суток.
+
+import { SECONDS_PER_DAY, type GameState, type Man, type Params, type Province, type SimContext } from '../core/index.ts';
+import { C, DOING, R } from './ids.ts';
+import { T, isDemolished, isStoreType, produces, consumes, producedOf } from './buildings.ts';
+import { addFood, birthPeriod, birthStep, chooseFood, foodValue, healAmount, isHungry, starvationDelta, wantsToEat, type Diet } from './formulas.ts';
+import { addResource, applyCache, recount, storeFreeSpace, takeStock, type Ledger } from './stock.ts';
+import { alive, createMan, isWorker, menInOrder, unassign, workBuildingOf, VOID_REASON } from './men.ts';
+import { msg, MSG } from './events.ts';
+
+/** Уровень лучшей больницы провинции: 0 нет, 1 Hosp1, 2 Hosp2, 3 Hosp3 — считаются и недостроенные (перебор всех зданий) 📖. */
+export function hospitalLevel(p: Province): number {
+  let h = 0;
+  for (const b of p.buildings) {
+    if (b.type === T.Hosp1 && h === 0) h = 1;
+    if (b.type === T.Hosp2 && h < HOSP2) h = HOSP2;
+    if (b.type === T.Hosp3 && h < HOSP3) h = HOSP3;
+  }
+  return h;
+}
+const HOSP2 = 2, HOSP3 = 3; // число: уровни больниц (local_7e в Province_EatHealBirth)
+
+/** Что ест (cMan vslot 0x100): лама — только кукуруза, ягуар — только мясо, остальные — оба 📖 food.md (собака ❓). */
+export const dietOf = (m: Man): Diet => (m.casteField === C.Lama ? 0 : m.casteField === C.Jaguar ? 1 : DIET_BOTH);
+const DIET_BOTH = 2; // число: «оба» (vslot 0x100 cMan → 2)
+
+/** Порог пустой провинции: переход нейтралам при emptyDays > 9 (Province_EatHealBirth → Province_ChangeOwner(prov, 7, 1)) 📖. */
+const EMPTY_DAYS_LIMIT = 9; // число: «9 < emptyDays» (population.md)
+const NEUTRAL_TRIBE = 7; // число: племя нейтралов (Province_ChangeOwner(prov, 7, 1))
+const STORE_LOW = 10; // число: «FUN_081d4510(prov, 1) < 10» → сообщение 4
+const UNEMPLOYED_PCT = 0x1f; // число: «занятых·100/рабов < 0x1f» (31 %) → сообщение 5
+const PCT = 100; // число: проценты
+
+/** Взрослые для рождаемости (без ягуаров, лам) и все живые (кроме «каст 5») по всем 11 племенам провинции 📖. */
+export function countAdults(p: Province): { adults: number; people: number } {
+  let adults = 0, people = 0;
+  for (const l of p.men) for (const { man } of menInOrder(l)) {
+    if (!alive(man) || man.casteField === C.MitemObj) continue;
+    if (man.casteField !== C.Lama && man.casteField !== C.Jaguar) adults++;
+    people++;
+  }
+  return { adults, people };
+}
+
+export interface FoodCtx { st: GameState; p: Province; index: number; params: Params; ctx: SimContext }
+
+/** Province_EatHealBirth 0x81db7e0 📖. */
+export function eatHealBirth(e: FoodCtx, day: number): void {
+  const { st, p, params } = e;
+  const g = st.save.game;
+  const last = p.lastEatDay;
+  const sec = (day - last) * SECONDS_PER_DAY;
+  p.lastEatDay = day;
+  if (last === 0 || last === day || p.owner !== g.playerTribe) return; // +0x400fa — только сценарии S3–S7, в Prophecy 0 📖
+  if (storeFreeSpace(p, params) < STORE_LOW) msg(e, MSG.storeFull);
+
+  // запас в зданиях, которые его не держат, — в склады (снесённые; не склады, не производят и не потребляют; стройки — всё,
+  // кроме дерева и камня)
+  const hosp = hospitalLevel(p);
+  const moved = new Array<number>(R.count).fill(0);
+  for (const b of p.buildings)
+    for (let r = 0; r < R.count; r++) {
+      const n = b.stock[r];
+      if (n === 0) continue;
+      const out = b.underConstruction
+        ? r !== R.wood && r !== R.stone
+        : isDemolished(b) || (!isStoreType(b) && !produces(b, r) && !consumes(b, r));
+      if (out) { moved[r] += n; takeStock(b, r, n); }
+    }
+  const scratch: Ledger = recount(g, p, params); // поля resTotal… до пересчёта не важны: Recount их перепишет
+  for (let r = 0; r < R.count; r++) if (moved[r] !== 0) addResource(g, p, scratch, r, moved[r], params);
+
+  const heal = healAmount(hosp, params);
+  const L = recount(g, p, params);
+  const have = L.total.slice();
+  let adults = 0, people = 0, processed = 0, hungry = 0, slaves = 0, slavesInside = 0;
+  for (const l of p.men)
+    for (const { man, single } of menInOrder(l)) {
+      if (!alive(man) || man.casteField === C.MitemObj) continue; // призраки без ссылок оригинал удаляет — порт их оставляет ❓
+      if (single && man.casteField === C.Slave) { slaves++; if (man.building !== 0) slavesInside++; }
+      if (man.casteField !== C.Lama && man.casteField !== C.Jaguar) adults++;
+      people++;
+      let delta = 0;
+      if (man.food === 0) delta = starvationDelta(sec, params);
+      else man.food = addFood(man.food, -Math.trunc(sec / SECONDS_PER_DAY));
+      processed++;
+      if (wantsToEat(man.food, params)) {
+        const r = chooseFood(dietOf(man), have[R.corn], have[R.meat], params);
+        if (r !== null) { have[r]--; man.food = addFood(man.food, foodValue(r, params)); }
+        if (isHungry(man.food, params)) hungry++;
+      }
+      if (delta === 0) delta = heal;
+      if (single && delta + man.cur[0] < 1 && isWorker(man)) {
+        const wb = workBuildingOf(p, man);
+        const res = wb ? producedOf(wb) : R.none;
+        if (res === R.corn || res === R.meat) delta = 0; // работник фермы/ранчо/рыбацкой хижины от голода не умирает 📖
+      }
+      addHp(e, man, delta);
+    }
+
+  if (people === 0) {
+    p.emptyDays += Math.trunc(sec / SECONDS_PER_DAY);
+    if (p.emptyDays > EMPTY_DAYS_LIMIT) {
+      p.owner = NEUTRAL_TRIBE; // Province_ChangeOwner — остальное (Realm, ИИ) не делается ❓ (этапы 10, 12)
+      e.ctx.emit({ type: 'provinceLost', province: e.index, to: NEUTRAL_TRIBE });
+    }
+  } else p.emptyDays = 0;
+
+  const b = birthStep(p.birthAccumulator, adults, sec, hosp, params);
+  p.birthAccumulator = b.acc;
+  let born = 0;
+  for (let i = 0; i < b.births; i++) if (createMan(st, p, C.Slave, p.owner, VOID_REASON.born, e.ctx)) born++;
+  if (born) e.ctx.emit({ type: 'born', province: e.index, count: born });
+
+  applyCache(g, p, L, { have, added: new Array<number>(R.count).fill(0) }, params,
+    r => e.ctx.emit({ type: 'warning', text: `cProvince::EatHealBirth : Negative resource amount (${r})` }));
+  if (processed !== 0 && hungry !== 0 && p.owner === g.playerTribe) msg(e, MSG.starving);
+  if (slaves !== 0 && p.owner === g.playerTribe && Math.trunc(slavesInside * PCT / slaves) < UNEMPLOYED_PCT) msg(e, MSG.unemployed);
+}
+
+/** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓
+ *  (Man_RecalcStats/смерть — модуль боя, этап 8). */
+function addHp(e: FoodCtx, m: Man, d: number): void {
+  if (!alive(m)) return;
+  m.cur[0] = Math.max(0, Math.min(m.max[0], m.cur[0] + d));
+  if (m.cur[0] === 0) {
+    m.doing = DOING.ghost;
+    unassign(e.p, m);
+    e.ctx.emit({ type: 'starved', province: e.index, man: m.index });
+  }
+}
+
+/** «Births per year» провинции для панели (Province_UpdateBirthRate 0x81db530) — см. formulas.birthsPerYear 📖. */
+export { birthPeriod };
