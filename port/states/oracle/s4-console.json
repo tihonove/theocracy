@@ -157,5 +157,13 @@
    ],
    "births": 7
   }
- }
+ },
+ "console": [
+  "console| 20 men created.",
+  "console| Mana of sun sphere : 300.",
+  "console| Mana of moon sphere : 300.",
+  "console| Mana of stars sphere : 300.",
+  "console| Mana of nature sphere : 300.",
+  "console| Mana of soul sphere : 300."
+ ]
 }

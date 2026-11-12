@@ -6,7 +6,7 @@
 // (Σ stock / Σ capacity), люди по кастам (живые: doing ≠ 10), постройки по типам. Значки каст и построек не распознаём —
 // сравниваем наборы чисел (мультимножества) ❓ (out/assumptions.md).
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, formatDay, menOf, readSave, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, CASTES, formatDay, menOf, readSave, type SaveData } from '../src/core/index.ts';
 import { buildingsByType, livingByCaste, oracleStates, playerProvince, sortedCounts, stateFile, type Shown } from './lib/oracle.ts';
 
 // Склады (vslot40 «это склад» 📖 balance/production.md §3): Store1/2/3, Mstore.
@@ -48,5 +48,23 @@ describe('именованные поля против экрана эталон
     const file = k === 'Y' ? (st.files.X?.file.endsWith('.tsg') ? 'X' : 'Y') : k;
     const s = readSave(stateFile(st, file as 'X' | 'Y' | 'W'));
     expect(portView(s)).toEqual(shownView(st.shown[k]!));
+  });
+
+  it('s4-console: мана племени игрока (cTribe +0x34, Д-38) и +20 рабов — как ответила консоль эталона', () => {
+    const st = oracleStates().find(s => s.name === 'oracle/s4-console')!;
+    const prev = oracleStates().find(s => s.name === 'oracle/s3-built')!;
+    const lines = st.console ?? [];
+    const mana = ['sun', 'moon', 'stars', 'nature', 'soul'].map(sp => {
+      const m = lines.map(l => l.match(new RegExp(`^console\\| Mana of ${sp} sphere : (\\d+)\\.`))).find(Boolean);
+      if (!m) throw new Error(`нет ответа консоли про ${sp}`);
+      return Number(m[1]);
+    });
+    const created = Number(lines.map(l => l.match(/^console\| (\d+) men created\./)).find(Boolean)?.[1]);
+    const s = readSave(stateFile(st, 'X')), p = readSave(stateFile(prev, 'X'));
+    expect(s.game.tribes[0].mana).toEqual(mana);
+    const living = (x: SaveData) => [...livingByCaste(playerProvince(x)).values()].reduce((a, b) => a + b, 0);
+    expect(living(s) - living(p)).toBe(created);
+    const slave = CASTES.indexOf('Slave');
+    expect((livingByCaste(playerProvince(s)).get(slave) ?? 0) - (livingByCaste(playerProvince(p)).get(slave) ?? 0)).toBe(created);
   });
 });

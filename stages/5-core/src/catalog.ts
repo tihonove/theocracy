@@ -88,6 +88,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       files,
       runs: run,
       shown: { X: fr('X'), Y: fr('Y'), W: fr('W') },
+      // ответы консоли разработчика в журнале прогона партии (строки «console| …», этап 0 console.md) — для s4-console
+      ...(name === 's4-console' && run.X ? { console: readFileSync(join(run.X, 'game.log'), 'latin1').split('\n').filter(l => l.startsWith('console| ')) } : {}),
     };
     writeFileSync(join(OUT, `${name}.json`), JSON.stringify(entry, null, 1) + '\n');
     console.log(name, Object.keys(files).join(','), JSON.stringify(entry.shown.X ?? entry.shown.Y)?.slice(0, 200));

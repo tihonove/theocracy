@@ -39,4 +39,13 @@ describe('эталон: сохранение порта → оригинал з�
     expect(diffFrom(Q, expected)).toBe(0);
     expect(readSave(Q).game.tribes[0].jewel).toBe(777);
   }, 1_000_000);
+
+  it.each(['s2-days', 's6-year'])('пересъёмка С1 на живом эталоне: X (%s) → загрузка → сохранение = порт', name => {
+    const st = oracleStates().find(s => s.name === `oracle/${name}`)!;
+    const X = stateFile(st, 'X');
+    const { Q, log } = cycle(X, `c1-${name}-${Date.now()}`);
+    expect(log).toMatch(/^Loading OK/m);
+    expect(diffFrom(Q, writeSave(loadNormalize(readSave(X))))).toBe(0);
+    expect(diffFrom(Q, stateFile(st, 'Y'))).toBe(0);
+  }, 1_000_000);
 });

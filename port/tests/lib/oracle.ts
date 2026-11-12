@@ -20,6 +20,8 @@ export interface OracleState {
   files: Partial<Record<'X' | 'Y' | 'Y2' | 'Z' | 'W' | 'gamesettings', { file: string; sha256: string }>>;
   runs: Record<string, string | number>;
   shown: Partial<Record<'X' | 'Y' | 'W', Shown>>;
+  /** Ответы консоли эталона (строки журнала «console| …»), если состояние сделано консолью. */
+  console?: string[];
 }
 
 export const STATES_DIR = join(repoRoot, 'port/states/oracle');

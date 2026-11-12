@@ -11,6 +11,6 @@ describe('эталон (check:full)', () => {
     expect(existsSync(join(repoRoot, 'stages/0-oracle/out/run'))).toBe(true);
     expect(existsSync(join(repoRoot, 'stages/0-oracle/out/lock'))).toBe(true);
   });
-  it.todo('сохранения эталона из ≥5 моментов партии: загрузка → сохранение = как в оригинале (Д-1)');
-  it.todo('именованные поля шести классов против эталона (≥5 состояний)');
+  // сохранения эталона, Д-1, именованные поля — по записям в tests/save-oracle, oracle-fields, scenario-oracle;
+  // с живым эталоном — tests/full/oracle-save.test.ts (Д-13 и пересъёмка С1)
 });
