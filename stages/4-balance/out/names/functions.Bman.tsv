@@ -1,0 +1,76 @@
+# Функции семейства cMan (тег Bman): имена по строкам/коду, исправления класса param_1, классы переменных.
+addr	name	this	ret	vars	source	comment
+08094730	cMan::ctorFromStream	cMan			поле сейва: читает человека из потока (Fatal «cManIndexArray::Alloc2Index»)	Конструктор из сохранения: index (+0x96), характеристики, предметы, позиция, сетки.
+080aaa50	Man_DumpState	cMan			строки «Index: %d», «Act.Hp: %d», «Mode: %d», «Status: %d»	Отладочная печать человека в FILE*.
+080aab30	Man_DumpStateShort	cMan			строки «Caste:%d», «GHOST»	Отладочная печать (короткая).
+080ab070	Man_ConsoleInfo	cMan			строки «Mode : %d  Status : %d    Frame : %d  EndFrame : %d», «XP: %d  HP: %d/%d …»	Печать человека в консоль (maninfo ❓).
+080aad50	Man_AddResource	cMan			строка «cMan::AddResource : Man isn't carry jewel»	cargo[res] += n (не драгоценность, есть место).
+080aadb0	Man_SubResource	cMan			строка «cMan::SubResource : It's so much!!!»	cargo[res] −= n.
+080aae20	Man_TakeResource	cMan			строка «cMan::TakeResource : Not in a building»	Берёт ресурс со склада здания, где стоит.
+080aaee0	Man_DropResource	cMan			строка «cMan::DropResource : Not in a building»	Сдаёт ресурс на склад здания.
+080989c0	Man_Vaporize	cMan			строка «cMan::EVENT_Vaporize : man isn't appeared here»	doing := 10 (призрак), убирает с карты/из здания; у жреца сбрасывает флаг племени.
+080a9260	Man_ProcessUserCommand	cMan			строка «cMan::ProcessUserCommand: Unknown command»	Исполняет отложенную команду userCmd (+0x98).
+080a9ce0	Man_CmdAttackPerson	cMan		param_2=cMan	код 📖 (mode=4 AttackPerson, attackTarget := param_2)	Приказ атаковать человека param_2.
+080aa710	Man_StartPatrol	cMan			строка «Start patrolling between : mm(%d,%d) - mm(%d,%d)»	Патруль между двумя точками.
+080aa530	Man_Guard	cMan			код 📖 (mode=7 Guard, guardX/Y := x,y, guardFlag=1)	Охранять текущую точку.
+080957e0	Man_InitInBuilding	cMan		param_2=cBuilding	строка «cMan::Init : Can not enter building»	Ставит человека в здание param_2: prov := здание+0x38, building := хэндл.
+080ad870	Man_GetVoidPosLeaveBuilding	cMan			строка «cMan::cVoidPosReason::GetLeaveBuilding»
+080ad7c0	Man_IsVoidPosBornHere	cMan			строка «cMan::IsVoidPos_BornHere : Man is not on void pos»
+080ad710	Man_IsVoidPosFromRealm	cMan			строка «cMan::IsVoidPos_FromRealm : Man is not on void pos»
+080a6f00	Man_OnAttackedBy	cMan		param_2=cMan	код 📖 (attackers+1; в BloodThirst — target := param_2, иначе attackTarget := param_2) ❓ имя	Реакция на нападение param_2.
+0809d910	cMan::vslot13	cMan		iVar8=cMan	код 📖 (враг из lookAround → target, status 0x12); iVar8 — человек из LookAround_GetFound (один раз временно держит spell перед удалением)	❓ начало BloodThirst по результату осмотра; у жреца — подготовка заклинания (spell).
+080a8dd0	Man_CmdStop	cMan			код 📖 (userCmd := 0xd, рекурсивно подчинённым)
+080a89b0	Man_CmdToBuilding	cMan			код 📖 (userCmd := 2, хэндл здания, подчинённым)
+080a8a80	Man_CmdToMan	cMan			код 📖 (userCmd := 3, cManREF)
+080a7fa0	Man_BlindWander	cMan			код 📖 (blindTimer: шаг в случайную клетку ±2)	Блуждание ослеплённого.
+080ad410	Man_SetPos	cMan			код 📖 (x,y; −1,−1 — «нет позиции»)
+080ac7f0	Man_GetPos	-		param_2=cMan	код 📖 (out = (x, y) человека param_2)
+08095130	Man_ResetRuntime	cMan			код 📖 (mode 6 Rest, status 0xd, обнуление таймеров)
+08065110	LookAround_GetFound	-	cMan		код 📖 (manByIndex[+0x39], мёртвого сбрасывает)	Найденный осмотром человек (cLookAroundInterface+0x39).
+080650f0		-			код 📖 (байт +0x38 cLookAroundInterface)	метод cLookAroundInterface, не cMan
+080aa9c0	UserCmd_Clear	-			код 📖 (вызывается с &man->userCmd; поля +0 вид, +4 cManREF)	Метод структуры команды (cMan+0x98), не cMan.
+080adf10		-			код 📖 (геттер +0x15 структуры команды)	структура команды, не cMan
+080adf20		-			код 📖 (структура команды)
+080adf40		-			код 📖 (структура команды)
+080adf60		-			код 📖 (структура команды)
+080adf70		-			код 📖 (структура команды)
+080ae020		-			код 📖 (начинается UserCmd_Clear(param_1), вид 0x15)	структура команды
+080ae050		-			код 📖 (UserCmd_Clear, вид 0x14)
+080ae090		-			код 📖 (UserCmd_Clear, вид 0x13)
+080ae0c0		-			код 📖 (UserCmd_Clear)
+080ae0e0		-			код 📖 (UserCmd_Clear)
+080ae130		-			код 📖 (UserCmd_Clear)
+080ae160		-			код 📖 (UserCmd_Clear)
+080ae180		-			код 📖 (UserCmd_Clear)
+080ae1a0		-			код 📖 (UserCmd_Clear)
+080ae1c0		-			код 📖 (UserCmd_Clear)
+080ae1f0		-			код 📖 (UserCmd_Clear)
+080ae220		-			код 📖 (UserCmd_Clear)
+080ae240		-			код 📖 (UserCmd_Clear)
+080ae270		-			код 📖 (UserCmd_Clear)
+080ae2a0		-			код 📖 (UserCmd_Clear, вид 7)
+080ae2d0		-			код 📖 (UserCmd_Clear)
+080ae2f0		-			код 📖 (UserCmd_Clear)
+080ae310		-			код 📖 (UserCmd_Clear)
+080ae340		-			код 📖 (UserCmd_Clear)
+080ae370		-			код 📖 (UserCmd_Clear)
+080ae3a0		-			код 📖 (UserCmd_Clear)
+080ae3e0		-			код 📖 (конструктор структуры команды: +4 cManREF, +6 хэндл, +8..+0xe точки)
+08252100		-			код 📖 (вызывается с cMan_Slave+0x210: команда раба)	не cMan
+08252180		-			код 📖 (вызывается с cMan_Slave+0x210)
+080aedb0		-			код 📖 (вызывается с &DAT_085a4d80+i·0x1c — счётчик строя)	не cFormationLeader
+080aee00		-			код 📖 (то же)
+080aee20		-			код 📖 (то же)
+082cffb0		-			код 📖 (копирование записи DAT_085a4d80)
+081bf280		-			код 📖 (массив u16)
+0809d2b0				param_2=cMan	код 📖 (+0xb2, +0x11c, +0xeb человека param_2)
+080a79b0				param_2=cMan	код 📖 (+0xb3, +0xc, +0xc4 человека param_2)
+080b9080				param_2=cMan	код 📖 (+0xe9, +0x174, +0x11c, +0x104 человека)
+081c03f0				param_2=cMan	код 📖 (+0xf8, +0xb3, +0xb2, +0x11c человека)
+081c98d0				param_2=cMan	код 📖 (+0xf8, +0xeb, +0xed, +0x11c человека)
+081cd500				param_2=cMan	код 📖 (+0xeb, +0xed, +0xf8, +0xfc человека)
+081cdb20				param_2=cMan	код 📖 (+0xf8, +0xeb, +0xed, +0xb3 человека)
+081d20c0				param_2=cMan	код 📖 (+0xf8, +0xeb, +0xed, +0xfc человека)
+081d2b70				param_2=cMan	код 📖 (+0xef, +0xf3, +0xeb, +0xe9 человека)
+081d3be0				param_2=cMan	код 📖 (+0x11c, +0xe9, +0x1a0, +0xb3 человека)
+081d7c50				param_2=cMan	код 📖 (+0xc4, +0xb3, +0xb2 человека)
