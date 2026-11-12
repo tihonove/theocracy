@@ -16,7 +16,8 @@
 //   F1 (eKeyCode 0x26) — FUN_081d8970(точка курсора): из дальнего — ближний с центром в точке; с Shift — справка (нет);
 //   F2 (0x27) — FUN_081d8c30: ближний → дальний; F3 (0x28) — FUN_081d8ed0: карта провинции (вид 2, камера та же);
 //   кнопка w1 «ближний»: в дальнем/карте — режим «выбор точки» (mouseState 2), следующий клик по карте — FUN_081d8970(точка);
-//   кнопка w2 «дальний»: на карте — режим выбора точки (3), иначе FUN_081d8c30; кнопка w3 — карта; 5.raw — выход в Realm.
+//   кнопка w2 «дальний»: на карте — режим выбора точки (3), иначе FUN_081d8c30; кнопка w3 — карта; map.raw (0x53) — выход
+//   в Realm (0xbb); 5.raw (0xf2) — Province Info (0xb9, этап 14: app/panels.ts).
 // Выделение (FUN_081e0510 — кнопки мыши на карте; команды «трубы» cProvince::vslot14/15/18 → обработчик ~0x81de7c1):
 //   левая вниз (mouseState 0, не карта) — начало рамки dragX/dragY = точка + камера; режим выбора точки — смена вида;
 //   рамка (кадр, FUN_081e76e0): x = dragX, w = max(курсор, dragX) − dragX; y = min(dragY, курсор), h = курсор − y
@@ -82,7 +83,7 @@ const half = (v: number) => Math.trunc(v / 2); // число: деление C �
 
 /** Прямоугольники кнопок верхней полосы провинции (картинки загружены). */
 export function provinceBarRegions(res: Resources): Region[] {
-  return TOP_BUTTONS.filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height } }; });
+  return TOP_BUTTONS.filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height }, hotkey: b.hotkey }; });
 }
 
 const winOf = (c: ProvCamLike): Rect => mapWindow(c.panel);

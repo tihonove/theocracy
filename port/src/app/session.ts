@@ -15,6 +15,12 @@ import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, shellFrame, shellInput, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
+import {
+  INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
+} from '../view/panels/index.ts';
+import { panelsIdle, panelUi } from './panels.ts';
+import { pressedOf } from '../input/index.ts';
+import { PROPHECY_TRIBE } from '../view/province/index.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -41,12 +47,16 @@ export class AppSession {
   readonly registry: ModuleRegistry;
   /** Хранилище сохранений (браузер — IndexedDB, тесты — память): байты saveGame ядра по пути save/saveNN.tsg. */
   readonly saves: FileStore;
+  /** Панели провинции (этап 14): набор (этапы 7–10 расширяют через extendPanel) и источники расчётных чисел. */
+  panels: SidePanels;
+  panelValues: PanelValues = STUB_VALUES;
 
   private constructor(files: FileSource, res: Resources, lay: ShellLayouts, params: Params, frames: number,
     modules: ModuleSpec | string, registry: ModuleRegistry, saves: FileStore) {
     this.files = files; this.res = res; this.lay = lay; this.params = params; this.frames = frames;
     this.modules = modules; this.registry = registry; this.saves = saves;
     this.shell = createShell(frames);
+    this.panels = sidePanels(params);
   }
 
   static async open(files: FileSource, modules: ModuleSpec | string = {}, registry: ModuleRegistry = {},
@@ -72,7 +82,19 @@ export class AppSession {
       },
       date: this.game ? formatDay(this.game.state.save.game.realm.day) : '',
       province: () => this.provinceCtx(),
+      panels: () => { const ctx = this.panelCtx(); return ctx ? { ctx, panels: this.panels } : null; },
     };
+  }
+
+  /** Контекст панелей открытой провинции (только чтение состояния партии). */
+  panelCtx(): PanelCtx | null {
+    const c = this.shell.prov, i = this.shell.province;
+    if (!this.game || !c || i === null) return null;
+    const g = this.game.state.save.game;
+    const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
+    const pn = c.panels ?? panelsIdle(c.panel);
+    return { state: this.game.state, province: i, tribe, res: this.res, values: this.panelValues,
+      ui: panelUi(pn, c, pressedOf(this.shell.buttons)) };
   }
 
   /** Мир открытой провинции для ввода (только чтение состояния игры). */
@@ -124,8 +146,10 @@ export class AppSession {
           // экран провинции: файлы карты, построек, людей; камера, вид и панель — из сохранения провинции (кусок В)
           const sc = screenFromState(this.game.state, a.province);
           await this.res.load(screenFiles(sc.province));
+          await this.res.load([...infoFiles(), ...provincePanelFiles({ state: this.game.state, province: a.province, tribe: 0, res: this.res, values: STUB_VALUES,
+            ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
           this.lay.provinceBar = provinceBarRegions(this.res);
-          const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle() };
+          const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
           if (this.shell.screen === 'game' && this.shell.province === a.province) this.shell = { ...this.shell, prov };
         });
         break;
@@ -144,6 +168,9 @@ export class AppSession {
         break;
       case 'speedKey':
         this.game?.runner.send({ type: 'speedKey', value: a.value });
+        break;
+      case 'command': // кнопка панели: команда-заготовка ядра — исполнит модуль аспекта в такте (заглушка — unhandled)
+        this.game?.runner.send(a.command);
         break;
       case 'listSlots':
         this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });
@@ -177,15 +204,26 @@ export class AppSession {
     const c = this.shell.prov, i = this.shell.province;
     if (!this.game || !c || i === null) return null;
     const sc = screenFromState(this.game.state, i);
-    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId }, people: { ...sc.people, selected: new Set(c.selectedMen) } };
+    const pc = this.panelCtx(), pn = c.panels ?? panelsIdle(c.panel);
+    const pressed = new Set<string>(pn.side.child === 'build' && pn.side.open ? ['build'] : []); // кнопка build нажата, пока открыта сетка (FUN_080fd5d0)
+    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed },
+      people: { ...sc.people, selected: new Set(c.selectedMen) }, side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined };
+  }
+
+  /** Province Info открыт — рисовать его вместо провинции (FUN_0807b7e0 — отдельный экран). */
+  infoPainter(): ((f: Frame) => void) | null {
+    const c = this.shell.prov, pc = this.panelCtx();
+    if (!c?.panels?.info || !pc) return null;
+    return f => paintPanel(f, INFO_PANEL, pc);
   }
 
   /** Нарисовать текущий кадр в this.frame. */
   render(): Frame {
     const date = this.game ? formatDay(this.game.state.save.game.realm.day) : '';
     const ps = this.shell.screen === 'game' ? this.provinceScreen() : null;
+    const full = this.shell.screen === 'game' ? this.infoPainter() : null;
     renderShell(this.frame, this.res, this.lay, shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
-      ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT } : null));
+      ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null));
     return this.frame;
   }
 }

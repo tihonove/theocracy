@@ -32,6 +32,8 @@ export interface ProvinceScreen {
   people?: PeopleOptions;
   /** Чей туман войны: племена (отношения) и племя игрока, VRADIUS_PERCENT_IN_FOREST. Нет — всё видно. */
   fog?: FogContext;
+  /** Содержимое боковой панели поверх её фона (панели этапа 14: view/panels/province) — до украшений рамки. */
+  side?: (f: Frame) => void;
 }
 
 export interface FogContext { tribes: readonly Tribe[]; playerTribe: number; forestPercent: number }
@@ -83,7 +85,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
   }
   const win = mapWindow(s.panel);
   paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s) });
-  if (s.panel) paintSidePanel(f, res);
+  if (s.panel) { paintSidePanel(f, res); s.side?.(f); }
   paintCorners(f, res);
   paintTopBar(f, res, s.top, params);
   paintBottomBar(f, res);

@@ -1,0 +1,103 @@
+// Ввод панелей провинции (этап 14): кнопки и горячие клавиши верхней полосы, боковой панели и Province Info →
+// состояние интерфейса панелей (ShellState.prov) и команды ядра. Чистый код. Источники — view/panels/province/*.ts.
+//
+// Верхняя полоса провинции (FUN_080bc060, cVOProvince::Notify 0x80c0460) — что делают кнопки (📖):
+//   map.raw (0x53, 3; сообщение 0xbb) — выход в Realm (FUN_081e72f0, как Escape);
+//   5.raw (0xf2, 3; 0xb9) — Province Info (FUN_0807b7e0); клавиша i (0x14) — то же (FUN_081e2330);
+//   build (0x168, 3; 0xb8; клавиша b = 0xd) — панель построек; sp (0x26f, 0; 0xc0; пробел = 0x51) — боковая панель;
+//   sound (0x6c, 3; 0xba; o = 0x1a) — окно настроек, form (0x10b, 3; 0xc1; t) — построения, mo (0x124, 3; 0xbf; m = 0x18) —
+//   миссии, sator (0x14f, 3; 0xc5; l = 0x17) — место рождения: окна/режимы не этого куска ❓ (не открываются).
+// Кнопка постройки в сетке — выбор постройки для установки (переключатель); клик по карте — команда build (поля —
+//   заготовка ядра: tribe, province, building = тип, x, y = клетка; уточнит этап 7). Кнопка dem.raw панели постройки —
+//   команда demolish. Команды панель не исполняет — их получает ядро в такте (модуль-заглушка отвечает unhandled).
+
+import type { Command } from '../core/index.ts';
+import type { Region } from '../input/index.ts';
+import {
+  BUILD_HOTKEY, buildTypeName, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
+  sidePanelOf, sideToggle, type PanelCtx, type PanelUi, type SidePanels, type SideState,
+} from '../view/panels/index.ts';
+
+export const KEY_SPACE = 0x51; // число: eKeyCode пробел — кнопка sp (cVOAButton +0xbc = 0x51, FUN_080bc060)
+export { BUILD_HOTKEY, INFO_HOTKEY };
+
+/** Состояние панелей провинции в оболочке (сериализуемое). */
+export interface PanelsState {
+  side: SideState;
+  /** Province Info открыт (экран поверх провинции). */
+  info: boolean;
+  /** Страница панели построек; выбранная для установки постройка (тип) или null. */
+  buildPage: number;
+  placing: number | null;
+}
+
+export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child: 'men' }, info: false, buildPage: 0, placing: null });
+
+/** PanelUi для вида из состояния оболочки. */
+export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; selectedBuilding: number | null }, down: string | null): PanelUi {
+  return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down,
+    pressed: p.placing !== null ? [`build-${p.placing}`] : [] };
+}
+
+/** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. */
+export function panelInputRegions(p: PanelsState, c: PanelCtx, panels: SidePanels): Region[] {
+  if (p.info) return panelRegions(INFO_PANEL, c);
+  const sp = sidePanelOf(p.side, panels);
+  return sp ? panelRegions(sp, c) : [];
+}
+
+/** Точка занята панелью (клик не идёт на карту). */
+export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: number): boolean {
+  if (p.info) return true;
+  const sp = sidePanelOf(p.side, panels);
+  return !!sp && inPanel(sp, x, y);
+}
+
+export interface PanelResult { state: PanelsState; commands: Command[] }
+
+/** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. */
+export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: string): PanelResult {
+  const panel = p.info ? INFO_PANEL : sidePanelOf(p.side, panels);
+  const a = panel ? panelAction(panel, c, id) : null;
+  if (!a) return { state: p, commands: [] };
+  let s = p;
+  if (a.ui === 'info-close') s = { ...s, info: false };
+  else if (a.ui === 'build-page') s = { ...s, buildPage: s.buildPage ? 0 : 1, placing: null };
+  else if (a.ui?.startsWith('place:')) {
+    const t = Number(a.ui.slice('place:'.length));
+    s = { ...s, placing: s.placing === t ? null : t };
+  }
+  return { state: s, commands: a.command ? [a.command] : [] };
+}
+
+/** Кнопки верхней полосы, относящиеся к панелям (id prov-…). */
+export function topBarFired(p: PanelsState, id: string): PanelsState {
+  if (id === 'prov-info') return { ...p, info: true };
+  if (id === 'prov-build') return { ...p, side: sideBuild(p.side), placing: null };
+  if (id === 'prov-sp') return { ...p, side: sideToggle(p.side) };
+  return p;
+}
+
+/** Горячие клавиши панелей (FUN_081e2330: i; кнопки: b, пробел). Province Info открыт — клавиши провинции молчат ❓. */
+export function panelKey(p: PanelsState, code: number): PanelsState {
+  if (p.info) return p;
+  if (code === INFO_HOTKEY) return { ...p, info: true };
+  if (code === BUILD_HOTKEY) return { ...p, side: sideBuild(p.side), placing: null };
+  if (code === KEY_SPACE) return { ...p, side: sideToggle(p.side) };
+  return p;
+}
+
+/** Выделение изменилось (FUN_081e0510): своя постройка — панель постройки; люди / снято — панель людей. */
+export function selectionChanged(p: PanelsState, building: number | null, menChanged: boolean): PanelsState {
+  if (building !== null) return { ...p, side: sideBuilding(p.side) };
+  if (menChanged) return { ...p, side: sideMen(p.side) };
+  return p;
+}
+
+/** Клик по карте при выбранной постройке → команда build (клетка под курсором). */
+export function placeCommand(p: PanelsState, c: PanelCtx, cell: { x: number; y: number }): Command | null {
+  if (p.placing === null) return null;
+  return { type: 'build', tribe: c.tribe, province: c.province, building: p.placing, x: cell.x, y: cell.y };
+}
+
+export const placingName = (p: PanelsState): string | null => (p.placing === null ? null : buildTypeName(p.placing));

@@ -151,9 +151,9 @@ describe('смена вида (FUN_081d8970 / FUN_081d8c30 / FUN_081d8ed0, F1–
     click(app, { x: 200, y: 300 });
     expect(cam(app).viewId).toBe(1);
   });
-  it('кнопка выхода в Realm (5.raw) и Escape — leaveProvince', async () => {
+  it('кнопка выхода в Realm (map.raw, 0x53; сообщение 0xbb) и Escape — leaveProvince', async () => {
     const app = await inProvince();
-    click(app, center(app.lay.provinceBar!.find(b => b.id === 'prov-realm')!.rect));
+    click(app, center(app.lay.provinceBar!.find(b => b.id === 'prov-exit')!.rect));
     expect(app.shell.screen).toBe('realm');
     expect(app.log.some(a => a.type === 'leaveProvince')).toBe(true);
     const b = await inProvince();

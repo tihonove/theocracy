@@ -33,7 +33,7 @@ export interface ShellView {
   /** Экраны сохранения и загрузки. */
   saveLoad?: SaveLoadView | null;
   /** Экран провинции (кусок В): что рисовать и MANA_GRADIENT для кувшинов маны. Нет — заглушка экрана игры. */
-  province?: { screen: ProvinceScreen; manaGradient: number } | null;
+  province?: { screen: ProvinceScreen; manaGradient: number; full?: (f: Frame) => void } | null;
 }
 
 /** Все ресурсы оболочки (для предзагрузки). Строки нужны раньше — путь текста заставки берётся из .sdb. */
@@ -100,7 +100,8 @@ export function renderShell(f: Frame, res: Resources, lay: ShellLayouts, ui: She
     case 'menu': paintMenu(f, res, lay.menu, ui.pressed); break;
     case 'intro': paintIntro(f, res, lay.intro, ui.scroll, ui.pressed); break;
     case 'game':
-      if (ui.province) paintProvinceScreen(f, res, ui.province.screen, { MANA_GRADIENT: ui.province.manaGradient });
+      if (ui.province?.full) ui.province.full(f); // экран поверх провинции (Province Info, этап 14)
+      else if (ui.province) paintProvinceScreen(f, res, ui.province.screen, { MANA_GRADIENT: ui.province.manaGradient });
       else paintGameStub(f, res, ui.game ?? { province: null, date: '' });
       break;
     case 'realm': if (ui.realm) paintRealm(f, res, ui.realm); else fill(f, 0); break;

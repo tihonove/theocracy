@@ -19,6 +19,10 @@ import {
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
 import { KEY_ESCAPE as PROV_ESCAPE, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provTick, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import type { Command } from '../core/index.ts';
+import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
+import { panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { cellUnder, mapWindow } from '../view/province/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
 export const MENU_LOAD = 'load';
@@ -58,6 +62,8 @@ export interface ProvCam {
   selectedBuilding: number | null;
   /** Ввод провинции (кусок Г): скорости прокрутки, стрелки, рамка, режим выбора точки — src/app/province-input.ts. */
   input?: ProvInput;
+  /** Панели провинции (этап 14): ребёнок боковой панели, Province Info, выбор постройки — src/app/panels.ts. */
+  panels?: PanelsState;
 }
 
 export type Action =
@@ -71,7 +77,9 @@ export type Action =
   | { type: 'listSlots' }       // прочитать подписи 10 слотов из хранилища (FUN_0819ea00)
   | { type: 'saveSlot'; slot: number; name: string } // записать партию в слот с именем позиции
   | { type: 'loadSlot'; slot: number }  // загрузить слот → Realm
-  | { type: 'leaveProvince' };  // выход из провинции в Realm (Escape)
+  | { type: 'leaveProvince' }  // выход из провинции в Realm (Escape)
+  // --- панели (этап 14): команда ядра от кнопки панели или клика с выбранной постройкой (исполняет не панель — ядро в такте)
+  | { type: 'command'; command: Command };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -83,14 +91,18 @@ export function createShell(cursorFrames: number): ShellState {
 }
 
 /** Кнопки текущего экрана (для ввода). */
-export function regionsOf(s: ShellState, lay: ShellLayouts): Region[] {
+export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Region[] {
   if (s.screen === 'realm') return lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 }));
   if (s.screen === 'load' || s.screen === 'save') {
     const sl = lay.saveLoad;
     if (s.saveName !== null) return [{ id: 'name-ok', rect: sl.nameOk, hotkey: KEY_ENTER }, { id: 'name-cancel', rect: sl.nameCancel, hotkey: KEY_ESCAPE }];
     return [...sl.slots.map((r, i) => ({ id: `slot${i}`, rect: r })), { id: 'cancel', rect: sl.cancel, hotkey: KEY_ESCAPE }];
   }
-  if (s.screen === 'game' && s.prov) return lay.provinceBar ?? [];
+  if (s.screen === 'game' && s.prov) {
+    const pp = s.prov.panels, pc = hit?.panels?.() ?? null;
+    if (pp?.info) return pc ? panelInputRegions(pp, pc.ctx, pc.panels) : []; // Province Info — отдельный экран: только его кнопки
+    return [...(lay.provinceBar ?? []), ...(pp && pc ? panelInputRegions(pp, pc.ctx, pc.panels) : [])];
+  }
   const btns = s.screen === 'menu' ? lay.menu.buttons : s.screen === 'intro' ? lay.intro.buttons : [];
   return btns.map(b => ({ id: b.id, rect: b.rect, hotkey: b.hotkey, hotkeyQualifier: b.hotkeyQualifier }));
 }
@@ -118,6 +130,8 @@ export interface ShellHit {
   scaleAtX?(x: number): number | null;
   /** Мир открытой провинции для ввода (null — провинция не открыта или не загружена). */
   province?(): ProvinceCtx | null;
+  /** Панели провинции: контекст (состояние партии, ресурсы) и набор панелей (этап 14). */
+  panels?(): { ctx: PanelCtx; panels: SidePanels } | null;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
@@ -131,7 +145,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   if (e.kind !== 'key' && e.kind !== 'keyup') st.pointer = { x: e.x, y: e.y };
   if (e.kind === 'down') st.mouseDown = true;
   if (e.kind === 'up') st.mouseDown = false;
-  const r = buttonsInput(s.buttons, e, regionsOf(s, lay));
+  const r = buttonsInput(s.buttons, e, regionsOf(s, lay, hit));
   st.buttons = r.state;
   const actions: Action[] = [];
   // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::Notify), клик по ползунку — шкала
@@ -154,16 +168,35 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   }
   if (st.screen === 'realm' && e.kind === 'key' && REALM_SPEED_KEYS[e.code] !== undefined) actions.push({ type: 'speedKey', value: REALM_SPEED_KEYS[e.code] });
   const leave = () => { st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' }); return { state: st, actions }; };
-  if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE) return leave();
+  if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE && !st.prov?.panels?.info) return leave();
   // провинция: камера, вид, выделение — состояние оболочки (province-input.ts); кнопка «выход в Realm» — как Escape
   const pc = st.screen === 'game' && st.prov ? hit?.province?.() ?? null : null;
   if (pc && st.prov) {
-    if (r.fired.includes('prov-realm')) return leave();
-    for (const id of r.fired) st.prov = provButton(st.prov, id, pc);
-    if (e.kind === 'key') st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc);
+    if (r.fired.includes('prov-exit')) return leave();
+    const ph = hit?.panels?.() ?? null;
+    let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
+    const info = pn.info;
+    for (const id of r.fired) {
+      if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
+      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); }
+    }
+    const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y);
+    if (info) { /* Province Info — карта и клавиши провинции не работают */ }
+    else if (e.kind === 'key') { st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code); }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
-    else if (e.kind === 'down' && !s.buttons.focus) st.prov = provMouseDown(st.prov, e, e.button, pc);
-    else if (e.kind === 'up' && !r.fired.length) st.prov = provMouseUp(st.prov, e, e.button, e.qualifier ?? 0, pc);
+    else if (e.kind === 'down' && !s.buttons.focus && !covered(e.x, e.y)) st.prov = provMouseDown(st.prov, e, e.button, pc);
+    else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y)) {
+      const cmd = ph && e.button === 0 && st.prov.input?.drag && st.prov.viewId === 0 ? placeCommand(pn, ph.ctx, cellUnder(e, st.prov.view, mapWindow(pn.side.open))) : null; // число: вид 0 — ближний
+      if (cmd) { actions.push({ type: 'command', command: cmd }); st.prov = { ...st.prov, input: { ...st.prov.input!, drag: null } }; }
+      else {
+        const before = st.prov;
+        st.prov = provMouseUp(st.prov, e, e.button, e.qualifier ?? 0, pc);
+        const bChanged = st.prov.selectedBuilding !== before.selectedBuilding && st.prov.selectedBuilding !== null;
+        const mChanged = st.prov.selectedMen !== before.selectedMen;
+        pn = selectionChanged(pn, bChanged ? st.prov.selectedBuilding : null, mChanged);
+      }
+    }
+    st.prov = { ...st.prov, panel: pn.side.open, panels: pn };
   }
   for (const id of r.fired) {
     if (st.screen === 'menu') {
@@ -210,7 +243,7 @@ export function editName(name: string, code: number, qualifier: number): string 
 
 /** Кадр экрана: курсор (cSprClick::Process), свиток заставки (cScrollTextVO::vslot2). */
 export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, cursorFrames: number, scrollPeriodUs: number, hit?: ShellHit): ShellState {
-  const st = { ...s, cursor: cursorProcess(s.cursor, s.mouseDown, cursorFrames), buttons: buttonsFrame(s.buttons, s.pointer.x, s.pointer.y, regionsOf(s, lay)) };
+  const st = { ...s, cursor: cursorProcess(s.cursor, s.mouseDown, cursorFrames), buttons: buttonsFrame(s.buttons, s.pointer.x, s.pointer.y, regionsOf(s, lay, hit)) };
   if (s.screen === 'intro') st.scroll = scrollTick(s.scroll, dtUs, scrollPeriodUs, lay.intro.scrollEnd);
   // провинция: кадр прокрутки (раз в кадр провинции)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
