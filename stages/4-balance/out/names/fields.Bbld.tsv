@@ -55,3 +55,42 @@ cBuilding	0x138		int	unitTimeLeft	поле сейва 0x81b5110; код 📖 0x8
 cBuilding	0x13c		int	unitRes	поле сейва 0x81b5110 (u8); код 📖 0x81b65f0 (ресурс текущей единицы; 7 — нет)
 cBuilding	0x140		int[7]	resNeeded	код 📖 0x81b6c70 (прогресс = (Σcost − Σneeded)·100/Σcost), 0x81b6ad0 GetBuildFinishInTime; поле сейва 0x81b5110	сколько ресурса ещё нужно на стройку
 cBuilding	0x15c		int[7]	resCost	код 📖 0x81b6c70, 0x81b6d00 (needed = (100−%)·cost/100); ключ конфига FARM1_WOOD (0x827a1a0 → +0x164)	стоимость стройки по ресурсам
+cProdBuilding	0x178		int	resource	код 📖 0x81bde70 (аргумент), 0x81ba390 (единица продукции → stock[resource]); vslot4 0x81bde60 возвращает	добываемый ресурс
+cProdBuilding	0x17c		byte	workerCaste	код 📖 0x81bde70 (Farm1: 0xf крестьянин), vslot20 0x81be0e0 (возвращает; assignedMen[vslot20] — мастера)	каста мастера; '*' — нет
+cProdBuilding	0x17d		int	slaveUnitTime	код 📖 0x81bde70 (= SLAVE_*_HOURS · сек/час), 0x81ba390	время единицы продукции одним рабом
+cProdBuilding	0x181		int	masterUnitTime	код 📖 0x81bde70 (= FARMER_CORN_HOURS и т.п. · сек/час), 0x81ba390	время единицы одним мастером
+cProdBuilding	0x185		int	workTime	поле сейва 0x81bdf40; код 📖 0x81ba390 (копится, при ≥ времени единицы — +1 продукции)	накопленное время работы
+cMineBuilding	0x178		int	resource	код 📖 0x81bd8e0 (Quarry: 3 камень), vslot19 0x81bdd40	добываемый ресурс
+cMineBuilding	0x17c		int	slaveUnitTime	код 📖 0x81bd8e0 (= SLAVE_STONE_HOURS · сек/час)	
+cMineBuilding	0x180		int	masterUnitTime	код 📖 0x81bd8e0 (= MINER_STONE_HOURS · сек/час)	
+cMineBuilding	0x184		int	depositMax	ключ конфига QUARRY_STARTRESOURCE (0x81bd8e0 из 0x827cdf0…); код 📖 vslot21 0x81bd780 (% = deposit·100/depositMax)	начальный запас месторождения
+cMineBuilding	0x188		int	deposit	поле сейва 0x81bd9b0; код 📖 0x81ba700 (−1 за единицу), vslot22 0x81bd740	остаток месторождения
+cMineBuilding	0x18c		int	workTime	поле сейва 0x81bd9b0; код 📖 0x81ba700 (как cProdBuilding.workTime)	накопленное время работы
+cArmouryBuilding	0x178		int	woodPerItem	ключ конфига H_ARMOURER_WoodToCatapult (0x827e9c0 → 0x81bcdf0)	дерева на изделие
+cArmouryBuilding	0x17c		int	slavesPerItem	ключ конфига H_ARMOURER_SLAVE_IN_CATAPULT (0x827e9c0 → 0x81bcdf0); код 📖 0x827ec70 («Slave died...%ld left, %ld needed»)	рабов (гибнут) на изделие
+cArmouryBuilding	0x180		int	itemTime	ключ конфига H_ARMOURER_SLAVE_CATAPULT_IN_HOURS ·сек/час (0x81bcdf0)	время изделия (делится на число рабов)
+cArmouryBuilding	0x184		int	slavesUsed	поле сейва 0x81bce20; строка «Slave died...%ld left, %ld needed» 0x827ec70	рабов уже ушло на изделие
+cArmouryBuilding	0x188		int	woodUsed	поле сейва 0x81bce20; код 📖 0x827ec70 (+1 дерева со склада, до woodPerItem)	
+cArmouryBuilding	0x18c		int	unk_18c	поле сейва 0x81bce20 (затем =1)	
+cArmouryBuilding	0x190		int	workTime	поле сейва 0x81bce20; код 📖 0x827ec70 (копится, вычитается itemTime/рабы)	
+cSchoolBuilding	0x178		int[42]	learnTime	код 📖 0x81bd310 (= дни·сутки, по касте), 0x81b9230 SetEducatedType (Fatal «ez a tipus nem tanithato itt, 0 az erteke»)	время обучения касте i (0 — не учат)
+cSchoolBuilding	0x220		int	learnTimeLeft	поле сейва 0x81bd3d0; Fatal «cSchoolBuilding::GetDaysLeft()» 0x81b90d0 (дни = +0x220/сутки)	осталось учить текущего
+cSchoolBuilding	0x224		int	educatedCaste	поле сейва 0x81bd3d0; Fatal «cSchoolBuilding::SetEducatedType()» 0x81b9230; vslot52 возвращает	кого учат (0x2a — никого)
+cSchoolBuilding	0x228		int	toEducate	поле сейва 0x81bd3d0; код 📖 0x81b8c60 EducationEmulation (−1 за выпуск, если не continuous)	сколько ещё выучить
+cSchoolBuilding	0x22c		byte	continuous	код 📖 0x81b8c60/0x81bd290 (≠0 — учить без счёта), конструктор 0x81bd3d0 (аргумент; у cAnimalBuilding =1)	❓ имя
+cAnimalBuilding	0x230		int	birthTimeLeft	поле сейва 0x81bca60; код 📖 0x81b9470 (уменьшается, при 0 — рождение, снова = birthPeriod)	
+cAnimalBuilding	0x234		int	birthPeriod	ключ конфига JLAIR_JAGUAR_BIRTH ·сутки (конструктор cBld_Jaguarlair)	период рождения зверя
+cBld_Bossbld	0x230		byte	upgraded	строка «Education Center : Not enough jewel to upgrade!!!» (cBld_Bossbld, =1 после апгрейда); поле сейва	дворец улучшен до Education Centre
+cPyramidBuilding	0x230		byte	sacrificing	код 📖 0x81b9ba0 (идёт жертвоприношение, пока есть очередь), cVOBldPyramid ❓; поле сейва	
+cPyramidBuilding	0x231		int[42]	victims	код 📖 0x81b9e40 (+1 по касте жертвы), 0x81b9ba0 (−1 за шаг); поле сейва	жертв в очереди по кастам
+cPyramidBuilding	0x2d9		int[42]	victimMana	код 📖 0x81b9e40 (+цена жертвы), 0x81b9ba0 (мана племени += victimMana[каста])	мана за жертвы по кастам
+cPyramidBuilding	0x381		int	sacrificeTime	поле сейва; код 📖 0x81b9ba0 (копится до sacrificePeriod)	
+cPyramidBuilding	0x385		int	sacrificeCaste	поле сейва; код 📖 0x81b9ba0 (текущая каста очереди; 0x2a — пусто)	
+cPyramidBuilding	0x389		int	manaTime	поле сейва; код 📖 0x81b9ba0 (копится; каждые vslot+0x114 — +1 мана сферы)	время до маны (magic.md этапа 1)
+cPyramidBuilding	0x38d		int	sacrificePeriod	ключ конфига SACRIFICE_MINUTES (0x81bc7a0: ·DAT_085a588c)	
+cBld_School1	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_School1: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
+cBld_Barrack1	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_Barrack1: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
+cBld_Barracka1	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_Barracka1: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
+cBld_Barracka2	0x230		ushort[4]	extraAnimGroupLen	код 📖 cBld_Barracka2: продолжение animGroupLen (слои по кастам обучаемых)	длины доп. групп слоёв анимации
+cBld_School2	0x230		ushort[5]	extraAnimGroupLen	код 📖 cBld_School2 (0x230..0x238 = 1 в конструкторе; группы слоёв подряд после animGroupLen)	длины доп. групп слоёв анимации
+cBld_School3	0x230		ushort[5]	extraAnimGroupLen	код 📖 cBld_School3 (0x230..0x238 = 1 в конструкторе; группы слоёв подряд после animGroupLen)	длины доп. групп слоёв анимации
