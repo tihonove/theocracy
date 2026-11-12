@@ -33,7 +33,7 @@ PORT=5185 npm run dev        # http://localhost:5185/play.html
 
 ## Провинция (кусок В)
 На странице игры: Prophecy → Ok — провинция 25 (ближний вид, как в оригинале); из Realm — правый клик по своей провинции
-(вид и камера — из сохранения); Escape — в Realm. Ввода в провинции (прокрутка, выделение) пока нет — следующий кусок.
+(вид и камера — из сохранения); Escape — в Realm. Управление — раздел «Управление на /play.html» ниже.
 Лаборатория (любое состояние каталога):
 - `/?view=province&state=init` — экран провинции 25: земля, постройки, люди, полосы (дата, драгоценности, мана), курсор.
 - Адрес: `prov=<номер>` (по умолчанию 25), `v=0|1` (ближний/дальний; нет — как в сохранении), `x=…&y=…` (камера),
@@ -43,10 +43,31 @@ PORT=5185 npm run dev        # http://localhost:5185/play.html
 - Состояния куска В: `built/prov-empty`, `built/prov-construction`, `built/prov-crowd`, `built/prov-tribes`,
   `built/prov-walk`, `built/prov-far`.
 
+## Управление на /play.html (кусок Г)
+| Где | Что нажать | Что будет (команда ядра — если меняет партию) |
+|---|---|---|
+| меню | Prophecy; Load | заставка; список сохранений |
+| заставка | Ok / Enter; Back / Escape; Pause / BackSpace; Replay / пробел | провинция 25 (`enterProvince 25`); меню; свиток стоит; с начала |
+| провинция | стрелки (держать) | прокрутка: x ±⌊S·32/100⌋, y ±⌊S/5⌋ пикс за кадр (S — скорость прокрутки из сохранения: 80 у эталона, 50 у новой партии) |
+| провинция | курсор к краю окна (можно увести за canvas) | прокрутка ±⌊S/2⌋ за кадр |
+| провинция | F1 / F2 / F3; кнопки w1 / w2 / w3 полосы | ближний вид (с центром в курсоре) / дальний / карта; w1 из дальнего — «выбор точки», затем клик по карте |
+| провинция | левый клик по своему человеку / постройке / пустому месту; Shift+клик | выделить его / её / снять; переключить человека |
+| провинция | протянуть рамку вправо-вниз (≥ 10×10, в дальнем ≥ 4×4); с Shift — добавить | выделить своих в рамке |
+| провинция | Escape или кнопка выхода (5.raw) | Realm (`leaveProvince`) |
+| Realm | правый клик по провинции | вход (`enterProvince`) |
+| Realm | Pause / BackSpace | пуск / пауза (`resume` / `pause`) |
+| Realm | клик по ползунку, перетащить бегунок | шкала времени (`timeScale` при каждой смене значения) |
+| Realm | b / n / m | скорость 1 / 50 / 100 и пуск (`speedKey`) |
+| Realm | диск (F5) → слот → имя (набрать, BackSpace) → Ok; Exit (Escape) | сохранение в слот (IndexedDB); главное меню |
+
+Камера, вид и выделение — состояние оболочки, партию не меняют; всё, что меняет партию, — команда ядра (тест
+`tests/input-province.test.ts`, «вид не меняет состояние сам»). Для отладки в консоли страницы: `__theo.shell()`,
+`__theo.save()` (base64 байтов saveGame партии), `__theo.slot(i)`.
+
 ## Проверки
 ```sh
 npm run check                                 # в т. ч. tests/view-*.test.ts, input, app-shell (кадры против эталона)
-E2E_PORT=5195 npm run e2e                     # в т. ч. tests/e2e/game.spec.ts (страница игры, виды лаборатории)
+E2E_PORT=5195 npm run e2e                     # в т. ч. tests/e2e/game.spec.ts, flow.spec.ts (сквозной путь: … → Save → Load — то же состояние)
 ```
 Кадры эталона для тестов — `~/workspace/theocracy/work/6-shell/frames/` (манифест `out/manifest-frames.sha256`).
 Пересоздать (живой эталон, блокировку этапа 0 берёт сам, ~1 мин):
@@ -54,6 +75,8 @@ E2E_PORT=5195 npm run e2e                     # в т. ч. tests/e2e/game.spec.t
 python3 -I stages/6-shell/src/frames.py shoot          # все наборы (menu, intro, realm-*, province-*); манифест пишется сам
 python3 -I stages/6-shell/src/province_tables.py       # таблицы построек и людей из кода оригинала → port/src/view/province/tables.gen.ts
 python3 -I stages/6-shell/src/frames.py list           # какие наборы есть
+cd port && THEO_FULL=1 npx vitest run tests/full/oracle-port-saves.test.ts   # .tsg порта в эталоне (~4 мин), см. scenarios.md
+python3 -I stages/6-shell/src/port_saves.py selbit     # бит выделения cMan +0xf8 в .tsg эталона (~1 мин)
 python3 -I stages/6-shell/src/frames.py shoot load-empty realm-s0-start realm-s2-days realm-s4-console realm-s6-year realm-s7-days  # кусок Б (~2 мин)
 ```
 Нет кадра — тест падает с путём и этой командой.
