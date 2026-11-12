@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { createFrame, frameToRgba, rgb565, type Rect } from '../src/view/index.ts';
 import { paintSelectBox } from '../src/view/panels/windows/index.ts';
 import { mapWindow } from '../src/view/province/index.ts';
-import { canAttack, paintProvincePointer, provincePointerOf, spellTargetOf, type ProvPointer } from '../src/app/panels/cursors.ts';
+import { canAttack, paintProvincePointer, pointerFiles, provincePointerOf, spellTargetOf, type ProvPointer } from '../src/app/panels/cursors.ts';
 import { CASTES, loadGame, type Man } from '../src/core/index.ts';
 import { screenFromState } from '../src/view/province/index.ts';
 import { realmPanelFrame } from './lib/realm-panel-frames.ts';
@@ -114,3 +114,57 @@ describe('кадры эталона: рамка выделения и указа
     }, 120000);
   }
 });
+
+// Особые указатели (набор cursors-new: новая партия; выбран свой мечник / вампир, чужие — консолью эталона): сверка
+// непрозрачных пикселей спрайта указателя в точке мыши. cur-no — весь путь на AppSession (клик по мечнику, наведение).
+const SPECIAL: [string, ProvPointer, number, number][] = [
+  ['cur-no', 'no', 60, 50], ['cur-attack', 'attack', 400, 420], ['cur-lens', 'lens', 400, 300], // число: точки сценария
+  // spellcast не воспроизвёлся: вампир, созданный консолью `man vampire 0 1`, кликом не выделился (на кадре его нет у (600, 400)) —
+  // выделения нет → move2 (тот же move.spn); spellcast остаётся 📖 (assumptions-windows.md)
+  ['cur-spell', 'move2', 400, 420], // число: точка сценария
+];
+describe('кадры эталона: особые указатели провинции (cursors-new)', () => {
+  it.skipIf(!hasSet('cursors-new'))('cur-no на AppSession: выбран мечник, клетка непроходима — no.spn, 100 % пикселей указателя', async () => {
+    let seen = false;
+    await replay('cursors-new', s => {
+      if (s.name !== 'cur-no') return;
+      expect(s.app.shell.provPointer).toBe('no');
+      const ref = realmPanelFrame('cursors-new', 'cur-no'), mine = frameToRgba(s.frame);
+      const mask = pointerMask(s.app.res, 'no', 60, 50, 0); // число: точка сценария
+      let n = 0, bad = 0;
+      for (let k = 0; k < mask.length; k++) if (mask[k]) { n++; const i = k * 4; if (mine[i] !== ref.rgba[i] || mine[i + 1] !== ref.rgba[i + 1] || mine[i + 2] !== ref.rgba[i + 2]) bad++; } // число: RGBA
+      expect(n).toBeGreaterThan(100); // число: спрайт no.spn 28×28
+      expect(bad).toBe(0);
+      seen = true;
+    }, undefined, 'cur-no');
+    expect(seen).toBe(true);
+  }, 60000);
+  for (const [name, kind, x, y] of SPECIAL) {
+    it.skipIf(!hasSet('cursors-new'))(`${name}: спрайт ${kind} в точке мыши (${x}, ${y})`, async () => {
+      const { res } = await shellRes();
+      await res.load(pointerFiles());
+      const ref = realmPanelFrame('cursors-new', name);
+      const f = createFrame();
+      paintProvincePointer(f, res, kind, x, y, 0);
+      const mine = frameToRgba(f), mask = pointerMask(res, kind, x, y, 0);
+      // spellcast: вторая картинка — сложением с фоном (фон провинции живой) — сверяются пиксели первой, не тронутые второй
+      const addMask = kind === 'spellcast' ? addPixels(res, x, y) : null;
+      let n = 0, bad = 0;
+      for (let k = 0; k < mask.length; k++) if (mask[k] && !addMask?.[k]) { n++; const i = k * 4; if (mine[i] !== ref.rgba[i] || mine[i + 1] !== ref.rgba[i + 1] || mine[i + 2] !== ref.rgba[i + 2]) bad++; } // число: RGBA
+      if (process.env.THEO_LIST_SHOTS) console.log(name, kind, n, bad);
+      expect(n).toBeGreaterThan(50); // число: непрозрачных пикселей спрайта
+      expect(bad).toBe(0);
+    });
+  }
+});
+
+/** Пиксели второй картинки spellcast (spellcast_add.spn, сложение). */
+function addPixels(res: Awaited<ReturnType<typeof shellRes>>['res'], x: number, y: number): Uint8Array {
+  const f = createFrame(); f.px.fill(0);
+  const a = res.sprite('data/pointer/spellcast_add.spn'), fa = a.sprite.frames[0];
+  for (let yy = 0; yy < fa.height; yy++) for (let xx = 0; xx < fa.width; xx++) {
+    const X = x + fa.x + xx, Y = y + fa.y + yy;
+    if (fa.pixels[yy * fa.width + xx] && X >= 0 && Y >= 0 && X < 800 && Y < 600) f.px[Y * 800 + X] = 1; // число: экран 800×600
+  }
+  return Uint8Array.from(f.px);
+}

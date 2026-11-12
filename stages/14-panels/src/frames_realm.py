@@ -249,7 +249,7 @@ def enter_province(state):
 def console_men(spec):
     """Консоль разработчика (обход этапа 0): man <каста> <племя> <число> — чужие люди в провинции (hostilesPresent)."""
     return ['console', 'wait_log "Console: Show console for editing" 5', 'sleep 0.3',
-            f'type {spec}', 'sleep 0.2', 'key Return', 'wait_log "men? created|No man created" 5', *ALTC]
+            f'type {spec}', 'sleep 0.2', 'key Return', 'wait_log "m[ae]n created|No man created" 5', *ALTC]
 
 
 def provexit(state, men='man spearman 1 10'):
@@ -318,6 +318,30 @@ def drag_cursors(state):
     return f
 
 
+def cursors_special(state):
+    """Особые курсоры провинции (кусок В, FUN_081e76e0): no (выбран свой мечник, клетка непроходима), attack (под курсором
+    чужой копейщик), spellcast (выбран свой вампир — тип цели 2 — над чужим), lens (дальний вид → w1 «ближний»: выбор точки).
+    Точки — по порту (новая партия, провинция 25: мечник 787 в (211, 212), непроходимая клетка у (60, 50))."""
+    def f():
+        e = enter_province(state)
+        P = park(PROV_PARK)
+        e['lines'] = [
+            *e['lines'], P, *settle('province', 1.0),
+            # без чужих: выбранный мечник над непроходимой клеткой — no
+            'click 211 205', 'sleep 0.5', 'move 60 50', *settle('cur-no', 0.8),
+            # чужие: 100 копейщиков племени 1 (5 сразу сдаются — победа, окно Victory) у (400, 420) — attack
+            'move 400 420', 'sleep 0.3', *console_men('man spearman 1 100'), 'move 400 420', *settle('cur-attack', 0.8),
+            # свой вампир (тип цели 2) у (600, 400): выбрать его одного, над чужими — spellcast
+            'move 600 400', 'sleep 0.3', *console_men('man vampire 0 1'), 'move 600 400', 'sleep 0.3',
+            'click 600 400', 'sleep 0.5', 'move 400 420', *settle('cur-spell', 0.8),
+            # дальний вид → w1 «ближний»: режим выбора точки — lens
+            f'click {FAR[0]} {FAR[1]}', 'sleep 1.0', 'click 150 13', 'sleep 0.5', 'move 400 300', *settle('cur-lens', 0.8),
+        ]
+        return e
+    f.__doc__ = f'Особые курсоры провинции ({state}): no, attack, spellcast, lens.'
+    return f
+
+
 def menu_exit():
     return dict(scenarios=['menu'], state='главное меню', lines=[
         'move 40 560', 'sleep 0.3', 'click 40 560', 'sleep 0.5', 'move 760 560', *settle('menu-exit', 1.0)])
@@ -331,6 +355,7 @@ SETS['provexit-btn-new'] = provexit_btn('new')
 SETS['drag-new'] = drag_cursors('new')
 SETS['drag-s3-built'] = drag_cursors('s3-built')
 SETS['menu-exit'] = menu_exit
+SETS['cursors-new'] = cursors_special('new')
 
 # ---------------------------------------------------------------- торговля (Transportation Panel) — проба
 UNIT = (240, 112)            # отряд на карте Realm (кадры realm всех сохранений каталога: фигурка у 240,110)

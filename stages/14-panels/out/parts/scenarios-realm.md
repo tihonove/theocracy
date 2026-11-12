@@ -24,7 +24,8 @@ python3 -I stages/14-panels/src/frames_realm.py shoot realm-s3-built realm-s6-ye
 `info-limit` — окно Storage поверх Province Info: 100 % окна (маска — 1 прозрачный пиксель pricea.raw, под ним Info куска А).
 
 Не сверяются (не этот кусок или от времени): Province Info (`info`, `info-after-limit`, `key-i-info` —
-построитель куска А, его сверка — `tests/panels-frames.test.ts`), окно выхода (`quit*`, `key-escape`) и список Save (`key-f5`) — кусок В / этап 6; `run-*`,
+построитель куска А, его сверка — `tests/panels-frames.test.ts`), список Save (`key-f5`) — этап 6; окно выхода (`quit`, `quit-closed`, `key-escape`, `realm-end`) сверяется здесь же
+с куска В — 100 % (см. `scenarios-windows.md`); `run-*`,
 `after-*` — время шло по настоящим секундам (это проверка запирания, ниже).
 
 **Время после окон** (тест «время после окон»): `dip-s3-built` — за 2 с хода дата меняется (49 пикс.), после закрытия
@@ -38,3 +39,9 @@ oracle/s3-built и s6-year — окно 100 % против кадров этал
 → **Transportation Panel** (режим Tharm0 — лам нет): кадры `unit-click2`, `unit-click3` — окно 656×509 в (72, 46) **100 %**
 без масок (`tests/realm-trade.test.ts`, состояние — save02.tsg того же прогона, отряд 0). Tharm1/Tharm2 (ламы, торговля с провинцией) — кадров нет (нужен отряд с ламами; рецепт —
 `src/notes/realm-trade.md`).
+
+**Второе состояние (кусок В):** набор `trade-s5-days` — oracle/s5-days@X (дата 1419/14/18, отряд сдвинут: поля (243, 87),
+поле 8 = 75 вместо 78, провинция-адресат «Halls of Souls»); Load → консоль `tribe 5` → два клика по отряду (243, 110) — кадр
+`unit-click2`: окно **100 %** (`tests/realm-trade.test.ts`, состояние — X.tsg каталога: Realm после Load на паузе).
+Отряд с ламами (Tharm1/2) — не снят: в сохранениях каталога лам нет, рецепт (лагерь, ламы консолью, отправка) дороже часа —
+предложение в «Предложенные этапы».
