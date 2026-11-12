@@ -193,6 +193,22 @@ describe('сессия лаборатории', () => {
       expect(html, id).toContain(`id="${id}"`);
     expect(html).toContain('казна 450');
     expect(html).toContain('Farm1');
+    // числа как на Province Info (query.ts) и сырые — с подписью
+    for (const h of ['corn (Stored)', 'вмест. складов', 'люди живые', 'призраки', 'строятся', 'сырое: Σ stock построек'])
+      expect(html, h).toContain(h);
+  });
+
+  it('вид table на s6-year (призраки) и s1-orders (стройка): числа провинции игрока — из provinceSummary ядра', async () => {
+    for (const [state, key] of [['oracle/s6-year', 'ghosts'], ['oracle/s1-orders', 'underConstruction']] as const) {
+      const s = await open(`view=table&state=${state}&game=pause`);
+      const sm = summary(s.state.save, 0);
+      const home = sm.provinces.find(p => p.owner === 0)!;
+      expect(home[key], state).toBeGreaterThan(0);
+      const row = stateTablesHtml(s).match(new RegExp(`<tr><td>${home.index}</td><td>[^<]*</td><td>0</td>((?:<td>[^<]*</td>)*)</tr>`))!;
+      const cells = [...row[1].matchAll(/<td>([^<]*)<\/td>/g)].map(m => m[1]);
+      expect(cells.slice(0, 7).map(Number)).toEqual(home.stock);
+      expect(cells.slice(7, 13).map(Number)).toEqual([home.storage.used, home.storage.total, home.buildings, home.underConstruction, home.people, home.ghosts]);
+    }
   });
 
   it('файлов игры нет — понятная ошибка', async () => {

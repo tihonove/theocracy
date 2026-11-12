@@ -7,7 +7,8 @@
   python3 -I stages/5-core/src/oracle.py init  [--tag T]   # init.dat: новая партия → сразу сохранение (без хода времени)
   python3 -I stages/5-core/src/oracle.py settings [--tag T] # .gamesettings: панель настроек → Ok; затем загрузка s3 → сохранение
   python3 -I stages/5-core/src/oracle.py cycle IN.tsg OUTDIR  # любой .tsg → загрузка в оригинале → сохранение (OUTDIR/Q.tsg)
-  python3 -I stages/5-core/src/oracle.py manifest          # манифест work/5-core/saves → stages/5-core/out/manifest-saves.sha256
+  python3 -I stages/5-core/src/oracle.py manifest          # манифесты: work/5-core/saves → out/manifest-saves.sha256;
+                                                           #   файлы work/ других этапов для тестов → out/manifest-inputs.sha256
 
 Эталон — только через stages/0-oracle/out/run (блокировку берёт сам), один прогон за раз. Прогоны — work/0-oracle/runs/s5-*.
 Результат — work/5-core/saves/<имя>/: X.tsg (снято в партии), Y.tsg (X загружен и сохранён), Z.tsg (Y загружен и сохранён),
@@ -245,7 +246,19 @@ def task_cycle(tag, src, out):
     log('OK цикл', d)
 
 
+# Файлы work/ других этапов, которые читают тесты порта (port/tests/lib/data.ts): сохранение эталона этапа 0 и сохранение
+# с маной этапа 3 (Д-38). Пересоздаются своими этапами (stages/0-oracle/out/saves, stages/3-cross-check: d-check.py).
+INPUTS = ['0-oracle/saves/prophecy-1419-07-08/save00.tsg', '3-cross-check/d/live1-s1.tsg']
+
+
 def task_manifest():
+    lines = []
+    for rel in INPUTS:
+        p = MAIN / 'work' / rel
+        lines.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {rel}')
+    out = REPO / 'stages/5-core/out/manifest-inputs.sha256'
+    out.write_text('\n'.join(lines) + '\n')
+    log(f'{len(lines)} файлов → {out}')
     lines = []
     for p in sorted(WORK.rglob('*')):
         if p.is_file() and p.suffix in ('.tsg', '.dat', '.png', '') and p.name != 'run.json':
