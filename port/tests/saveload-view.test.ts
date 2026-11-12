@@ -11,10 +11,11 @@ import { formatDay, loadGame, saveGame, timerLocked } from '../src/core/index.ts
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryStore } from '../src/platform/store.ts';
 import {
-  compareRgba, createFrame, paintRealmPointer, paintSaveLoad, SLIDER, renderShell, SAVE_SLOTS, saveLoadLayout, scrollStart, slotTitle,
+  compareRgba, createFrame, rgb565, paintRealmPointer, paintSaveLoad, SLIDER, renderShell, SAVE_SLOTS, saveLoadLayout, scrollStart, slotTitle,
   type Rect, type SaveLoadView,
 } from '../src/view/index.ts';
 import { workDir } from './lib/data.ts';
+import { EDIT_BG, EDIT_FONT, editRowOf, paintEditRow } from '../src/view/panels/windows/index.ts';
 import { oracleFrame, shellRes } from './lib/shell-frames.ts';
 
 const PARK = { x: 60, y: 560 }; // курсор кадров списков (frames.py LIST_PARK)
@@ -53,16 +54,25 @@ describe('экраны сохранения и загрузки против к�
       });
     }
   }
-  it('окно имени: всё, кроме строки ввода и ленты слота 2 под окном (cVOEditRow / выделение слота не разобраны ❓)', async () => {
+  it('окно имени: весь экран, кроме ленты слота 2 под окном (застывший фокус); строка ввода — cVOEditRow этапа 14 (яркость курсора — из кадра)', async () => {
     const { res } = await shellRes();
+    await res.load([EDIT_FONT, EDIT_BG]);
     const lay = saveLoadLayout(res);
-    const masks: Rect[] = [lay.nameRow, lay.slots[1]];
-    const r = compareRgba(await frameOf({ mode: 'save', slots: slotsOf('s0-start'), pressed: null, name: '1419/07/04' }),
-      oracleFrame('realm-s0-start', 'save-name'), undefined,
-      (x, y) => masks.some(m => x >= m.x - 1 && y >= m.y - 1 && x <= m.x + m.w && y <= m.y + m.h));
-    console.log(`save-name: совпало ${r.matched}/${r.total}, маска ${480000 - r.total} (строка ввода и лента слота 2)`);
+    const ref = oracleFrame('realm-s0-start', 'save-name');
+    const j = ((lay.nameRow.y + 1) * 800 + lay.nameRow.x) * 4; // число: курсор при pos 0 — (x, y + 1); RGBA
+    const v = Array.from({ length: 32 }, (_, i) => i * 5).find(k => { // число: 32 значения яркости 0…155
+      const c = rgb565(k, k, k);
+      return ref.rgba[j] === Math.floor((c >> 11) * 255 / 31) && ref.rgba[j + 1] === Math.floor(((c >> 5) & 0x3f) * 255 / 63); // число: 565 → 8 бит
+    });
+    expect(v).toBeDefined();
+    // лента слота 2 под окном светлее на Add (8, 8, 8) — фокус кнопки, застывший под модальным окном (кликнули её); в наборах
+    // editrow-* (тот же клик) его нет — зависит от того, успел ли кадр обработать кнопку до окна ❓; вид этапа 6 фокус списка не рисует
+    const m = lay.slots[1];
+    const r = compareRgba(await frameOf({ mode: 'save', slots: slotsOf('s0-start'), pressed: null, name: '1419/07/04',
+      paintName: (f, row) => paintEditRow(f, res, row, editRowOf('1419/07/04'), v!) }), ref, undefined,
+      (x, y) => x >= m.x && y >= m.y && x < m.x + m.w && y < m.y + m.h);
     expect(r.matched, JSON.stringify(r.firstDiff)).toBe(r.total);
-    expect(480000 - r.total).toBe((lay.nameRow.w + 2) * (lay.nameRow.h + 2) + (lay.slots[1].w + 2) * (lay.slots[1].h + 2) - overlap(lay.nameRow, lay.slots[1])); // число: маска — ровно два прямоугольника (с рамкой в 1 пикс.)
+    expect(480000 - r.total).toBe(m.w * m.h); // маска — только лента слота 2
   });
 });
 

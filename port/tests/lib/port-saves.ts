@@ -61,6 +61,7 @@ export async function saveVia(app: AppSession, slot: number, typed?: string): Pr
   await app.settled();
   click(app, center(app.lay.saveLoad.slots[slot]));
   if (typed !== undefined) {
+    key(app, keyCodeOf('End')); // курсор после даты (cVOEditRow::operator= ставит его в 0)
     for (let i = 0; i < 0x28; i++) key(app, keyCodeOf('Backspace')); // число: стереть дату (предел имени 0x28)
     for (const ch of typed) key(app, keyCodeOf(ch.toLowerCase()), ch !== ch.toLowerCase() ? 1 : 0);
   }

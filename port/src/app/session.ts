@@ -25,6 +25,7 @@ import { writeGameSettings } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
 import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels/windows.ts';
+import { editRowOf, paintEditRow } from '../view/panels/windows/index.ts';
 
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
@@ -269,8 +270,14 @@ export class AppSession {
       paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus) : undefined,
       pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
     } : windowsOpen(w) ? { paint: (f: Frame) => paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons)) } : null;
-    renderShell(this.frame, this.res, this.lay, { ...shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
-      ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null), overlay });
+    const view = shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
+      ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null);
+    const sh = this.shell;
+    if (view.saveLoad && sh.saveName !== null) { // строка ввода имени cVOEditRow (этап 14)
+      const row = { text: sh.saveName, ...(sh.nameEdit ?? editRowOf(sh.saveName)) };
+      view.saveLoad = { ...view.saveLoad, paintName: (f, r) => paintEditRow(f, this.res, r, row, sh.editPulse ?? 0) };
+    }
+    renderShell(this.frame, this.res, this.lay, { ...view, overlay });
     return this.frame;
   }
 }

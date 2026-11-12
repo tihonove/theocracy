@@ -13,7 +13,7 @@
 //   Exit — окно cConfirmVO «Are you sure…» (этап 14; Yes в оригинале — выход из программы, в браузере — закрыть окно:
 //   stages/14-panels/out/parts/assumptions-windows.md).
 
-import { buttonsFrame, buttonsIdle, buttonsInput, KEY_TABLE, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
+import { buttonsFrame, buttonsIdle, buttonsInput, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
 import {
   cursorInit, cursorProcess, MENU_PROPHECY, SAVE_SLOTS, scrollPause, scrollReplay, scrollStart, scrollTick,
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
@@ -27,6 +27,7 @@ import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, rea
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import { windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
+import { EDIT_FONT, editRowClick, editRowKey, editRowLayout, editRowOf, pulseNext, type EditRow } from '../view/panels/windows/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
 export const MENU_LOAD = 'load';
@@ -49,6 +50,9 @@ export interface ShellState {
   slots: (string | null)[];
   saveSlot: number | null;
   saveName: string | null;
+  /** Строка ввода имени cVOEditRow (этап 14): курсор, первый видимый символ, вставка; яркость курсора — общий счётчик. */
+  nameEdit?: Omit<EditRow, 'text'>;
+  editPulse?: number;
   slotsFrom: 'menu' | 'realm';
   /** Realm: бегунок ползунка шкалы тянут (cVODragBox) — последнее отправленное значение; null — не тянут. */
   sliderDrag?: number | null;
@@ -264,7 +268,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (id === 'cancel') st = back();
       else if (id.startsWith('slot')) {
         const i = Number(id.slice(4)); // число: длина префикса «slot»
-        if (st.screen === 'save') { st.saveSlot = i; st.saveName = hit?.date ?? ''; }
+        if (st.screen === 'save') { st.saveSlot = i; st.saveName = hit?.date ?? ''; st.nameEdit = cursorOf(editRowOf(st.saveName)); } // FUN_0819d6e0: operator=(дата), курсор в 0
         else if (st.slots[i] !== null) { st = goto(st, 'realm', cursorFrames); actions.push({ type: 'loadSlot', slot: i }); }
       } else if (id === 'name-ok' && st.saveSlot !== null && st.saveName !== null) {
         actions.push({ type: 'saveSlot', slot: st.saveSlot, name: st.saveName });
@@ -272,26 +276,37 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       } else if (id === 'name-cancel') { st.saveName = null; st.saveSlot = null; }
     }
   }
-  // строка ввода имени: печатные клавиши и BackSpace (cVOEditRow::Key; до 0x28 символов — FUN_0819d6e0 +0xe0)
-  if (st.saveName !== null && e.kind === 'key' && !r.fired.length) st.saveName = editName(st.saveName, e.code, e.qualifier);
+  // строка ввода имени cVOEditRow (этап 14): клавиши (Key 0x51190) и клик левой кнопкой — курсор (SetCursorPos 0x513b0)
+  if (st.saveName !== null && st.screen === 'save') {
+    const row: EditRow = { text: st.saveName, ...(st.nameEdit ?? cursorOf(editRowOf(st.saveName))) };
+    let nr = row;
+    if (e.kind === 'key' && !r.fired.length) nr = editRowKey(row, e.code, (e.qualifier & 1) !== 0).row; // Return — кнопка name-ok (горячая клавиша)
+    else if (e.kind === 'down' && e.button === 0 && hit?.res && inside(lay.saveLoad.nameRow, e.x, e.y))
+      nr = editRowClick(row, hit.res.font(EDIT_FONT), e.x - lay.saveLoad.nameRow.x, lay.saveLoad.nameRow.w);
+    if (nr !== row) { st.saveName = nr.text; st.nameEdit = cursorOf(nr); }
+  }
   return { state: st, actions };
 }
+const cursorOf = (r: EditRow): Omit<EditRow, 'text'> => ({ pos: r.pos, first: r.first, insert: r.insert });
+const inside = (r: { x: number; y: number; w: number; h: number }, x: number, y: number) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 
-const NAME_MAX = 0x28; // число: FUN_0819d6e0 (+0xe0 = 0x28)
-const KEY_BACKSPACE = 0x36; // число: eKeyCode BackSpace
-/** Правка имени позиции клавишей: символ по KEY_TABLE (latin1), Shift — заглавная; BackSpace — стереть. ❓ раскладка cVOEditRow::Raw2Char не разобрана. */
+/** Правка имени клавишей с курсором в конце (cVOEditRow::Key, Raw2Char — view/panels/windows/editrow.ts). */
 export function editName(name: string, code: number, qualifier: number): string {
-  if (code === KEY_BACKSPACE) return name.slice(0, -1);
-  const ch = KEY_TABLE[code];
-  if (!ch || ch > 0x7e || ch < 0x20 || name.length >= NAME_MAX) return name; // число: печатные ASCII
-  const c = String.fromCharCode(ch);
-  return name + ((qualifier & 1) ? c.toUpperCase() : c);
+  return editRowKey({ text: name, pos: name.length, first: 0, insert: true }, code, (qualifier & 1) !== 0).row.text;
 }
 
 /** Кадр экрана: курсор (cSprClick::Process), свиток заставки (cScrollTextVO::vslot2). */
 export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, cursorFrames: number, scrollPeriodUs: number, hit?: ShellHit): ShellState {
   const st = { ...s, cursor: cursorProcess(s.cursor, s.mouseDown, cursorFrames), buttons: buttonsFrame(s.buttons, s.pointer.x, s.pointer.y, regionsOf(s, lay, hit)) };
   if (s.screen === 'intro') st.scroll = scrollTick(s.scroll, dtUs, scrollPeriodUs, lay.intro.scrollEnd);
+  // строка ввода имени: Paint на кадр — прокрутка (first) и шаг яркости курсора (ShowCursor, общий счётчик libmvos)
+  if (s.screen === 'save' && s.saveName !== null) {
+    st.editPulse = pulseNext(s.editPulse ?? 0);
+    if (hit?.res) {
+      const row: EditRow = { text: s.saveName, ...(s.nameEdit ?? cursorOf(editRowOf(s.saveName))) };
+      st.nameEdit = { ...cursorOf(row), first: editRowLayout(row, hit.res.font(EDIT_FONT), lay.saveLoad.nameRow.w).first };
+    }
+  }
   // провинция: кадр прокрутки (раз в кадр провинции)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   if (pc && s.prov) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
