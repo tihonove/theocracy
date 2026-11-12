@@ -174,17 +174,16 @@ export function newbornsSeen(before: SaveData, afters: SaveData[]): Map<number, 
 }
 
 const FOOD_NEW_MIN = 130, FOOD_NEW_MAX = 251; // число: сытость нового человека round(Rnd·121 + 130) (cMan::cMan)
-const EAT_GAINS = [60, 120]; // число: CORNSTRENGTH, MEATSTRENGTH (selap) — для перебора начальной сытости
 
 /** Начальные сытости, совместимые с наблюдением: от food0 каждые сутки −1, ниже 130 — ест (+60 или +120) или голодает. */
-export function food0Candidates(seen: Seen, birthDay: number): number[] {
+export function food0Candidates(seen: Seen, birthDay: number, gains: number[]): number[] {
   const age = seen.day - birthDay;
   const out: number[] = [];
   for (let f0 = FOOD_NEW_MIN; f0 <= FOOD_NEW_MAX; f0++) {
     let fs = new Set([f0]);
     for (let d = 0; d < age; d++) {
       const nx = new Set<number>();
-      for (const f of fs) { const g = Math.max(0, f - 1); nx.add(g); if (g < FOOD_NEW_MIN) for (const e of EAT_GAINS) nx.add(Math.min(250, g + e)); } // число: FOOD_MAX; ниже 130 — ест, если есть еда, иначе нет
+      for (const f of fs) { const g = Math.max(0, f - 1); nx.add(g); if (g < FOOD_NEW_MIN) for (const e of gains) nx.add(Math.min(250, g + e)); } // число: FOOD_MAX; ниже 130 — ест, если есть еда, иначе нет
       fs = nx;
     }
     if (fs.has(seen.food)) out.push(f0);
@@ -215,7 +214,7 @@ export function runDaysWithBirths(s: GameState, toDay: number, seen: Map<number,
         if (o) used.add(o);
         if (!o) { log.push(`порт родил №${m.index} ${day}: у эталона такого нет`); continue; }
         m.dir = o.dir;
-        const cands = food0Candidates(o, day);
+        const cands = food0Candidates(o, day, [params.CORNSTRENGTH, params.MEATSTRENGTH]);
         let best = cands[0] ?? m.food;
         if (cands.length > 1) {
           let bestErr = Infinity;

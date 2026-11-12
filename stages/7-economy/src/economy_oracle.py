@@ -297,7 +297,7 @@ class Session:
             self.live('click 277 13', 'sleep 0.4')
         raise RuntimeError('время не остановилось')
 
-    def run_until(self, target, sec_per_day=0.166):
+    def run_until(self, target, sec_per_day=1.0):
         """Пустить время Realm и остановить на дате ≥ target (номер суток). Пауза от сообщения — пустить снова."""
         last = self.date()
         if last is None:
@@ -310,7 +310,10 @@ class Session:
             left = target - last
             self.live(f'sleep {max(0.3, min(4.0, left * sec_per_day * 0.7)):.2f}')
             d = self.date()
-            if d is None:
+            if d is None:   # не Realm (конец партии — экран поражения): не ждать вечно
+                stall += 1
+                if stall > 20:
+                    raise RuntimeError('дата не читается (конец партии?)')
                 continue
             if d >= target:
                 self.live('click 277 13', 'sleep 0.3')
@@ -486,7 +489,7 @@ TIMED = {
     'e7-births':  ('crowd/0.tsg', [60, 120, 180, 240, 300], None),
     'e7-famine':  ('crowd/1.tsg', [100, 200, 300, 360, 400, 440, 480], None),
     'e7-selap':   ('selap/0.tsg', [30, 60, 120], SELAP_E),
-    'e7-empty':   ('empty/0.tsg', [5, 12], None),
+    'e7-empty':   ('empty/0.tsg', [5, 9, 12], None),   # > 9 суток пустоты — нейтралам; провинций нет — поражение
 }
 OPEN = {
     'open-work':  ('chain/1.tsg', 90),
