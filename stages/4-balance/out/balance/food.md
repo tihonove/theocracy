@@ -5,6 +5,8 @@
 
 ## Сытость человека
 - У каждого живого `cMan` поле `food` (+0x84, short), максимум `FOOD_MAX = 250` (глобальная 0x84c862d, в `.data`, не из selap) 📖.
+- Новый/загруженный человек в одиночной игре получает случайную сытость в [130, 250] (`cMan::ctorLoad` 0x8093df0,
+  `cMan::InitNewbornFood` 0x80951e0) 📖.
 - Раз в вызов (сутки): `food −= elapsed/86400` (`Man_AddFood` 0x8098ec0) — **1 единица сытости в сутки** 📖.
 - Человек ест, если `food < FOOD_MAX − max(CORNSTRENGTH, MEATSTRENGTH)` = 250 − 120 = **130** (`Man_WantsToEat` 0x80ac490),
   **не больше одной единицы еды за вызов**: кукуруза +`CORNSTRENGTH=60`, мясо +`MEATSTRENGTH=120` (`Man_Eat` 0x80ac390) 📖.
