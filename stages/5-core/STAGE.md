@@ -147,7 +147,7 @@
   новый `port/src/core/newgame.ts` — `newGame(init.dat, .gamesettings?)` / `startNewGame(state)`: `playerTribe` 7 → 0
   (FUN_081457e0 → DAT_0864538a = 0), `scenarioFlag` → 0 (iScenario::vslot2 пишет cGameInfo+0x50), `settings51` → 0x50 без
   `.gamesettings` (FUN_0817b410 «Using Default»), `updateKnownProvinces` — `Province.unk40a30` (FUN_081f9ff0, перерисовка
-  карты Realm; сверено: пересчёт = записанному на всех 33 .tsg каталога); `aiManaOnProvinceEnter` — мана ИИ при входе в
+  карты Realm; сверено: пересчёт = записанному на всех 34 .tsg каталога); `aiManaOnProvinceEnter` — мана ИИ при входе в
   провинцию (cProvince::vslot1 0x81c81d0: < 1000000 → +1000000, потолок MAX_MANA), вызов в `step.ts` (`enterProvince`);
   экспорт из `core/index.ts`. Итог: ваш С6 объяснён целиком (остаток — люди, походившие 2 с, и заголовок).
   **Замечания:** (1) `loadGame` без `.gamesettings` оставляет `settings51` файла, а оригинал (FUN_0817b410) ставит 0x50 при
