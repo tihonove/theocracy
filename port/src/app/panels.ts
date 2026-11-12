@@ -18,6 +18,24 @@ import {
   sidePanelOf, sideToggle, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../view/panels/index.ts';
 
+// Province Info при открытии догоняет провинцию (FUN_0807b7e0: Province_Emulate, EatHealBirth, UpdateBirthRate,
+// RecountResources, Governor_Run — stages/14-panels/src/notes/realm-info.md 📖), при закрытии с наместником пишет квоты
+// обучения — это правила (этап 7), поэтому открытие и закрытие — команды-заготовки ядра (поля уточнит этап 7) ❓ имена.
+declare module '../core/command.ts' {
+  interface CommandMap {
+    /** Открыт Province Info: догон провинции до текущего дня (FUN_0807b7e0, стр. 2987–2998). */
+    openProvinceInfo: { tribe: number; province: number };
+    /** Закрыт Province Info: при наместнике — квоты обучения и Governor_Run (стр. 4207–4229). */
+    closeProvinceInfo: { tribe: number; province: number };
+  }
+}
+
+/** Команды открытия/закрытия Province Info по смене флага. */
+export function infoCommands(before: boolean, after: boolean, c: { tribe: number; province: number }): Command[] {
+  if (before === after) return [];
+  return [{ type: after ? 'openProvinceInfo' : 'closeProvinceInfo', tribe: c.tribe, province: c.province }];
+}
+
 export const KEY_SPACE = 0x51; // число: eKeyCode пробел — кнопка sp (cVOAButton +0xbc = 0x51, FUN_080bc060)
 export { BUILD_HOTKEY, INFO_HOTKEY };
 

@@ -29,8 +29,8 @@ const COUNT_DX = 0x3c, COUNT_DY = 0xe; // число: место числа в �
 const NO_SLOT = 0x3a; // число: FUN_0807f6c0 — default 0x3a (не показывать)
 
 export const INFO_BUTTONS = [
-  { id: 'info-ok', x: 0x2a1, y: 2, img: 'data/provinfo/g1.raw', pressedImg: 'data/provinfo/g1b.raw', key: 'provinfo_exit', ui: 'info-close' }, // число: FUN_0807b7e0 (0x2a1, 2)
-  { id: 'info-limit', x: 0x1de, y: 2, img: 'data/provinfo/prizebutton.raw', pressedImg: 'data/provinfo/prizebuttondn.raw', key: 'provinfo_limit', ui: 'info-limit' }, // число: (0x1de, 2)
+  { id: 'info-ok', x: 0x2a1, y: 2, img: 'data/provinfo/g1.raw', pressedImg: 'data/provinfo/g1b.raw', key: 'provinfo_exit', ui: 'info-close', hotkeys: [0x48, 1, 0x14] }, // число: FUN_0807b7e0 (0x2a1, 2); выход — Enter, Escape, i (notes/realm-info.md 📖)
+  { id: 'info-limit', x: 0x1de, y: 2, img: 'data/provinfo/prizebutton.raw', pressedImg: 'data/provinfo/prizebuttondn.raw', key: 'provinfo_limit', ui: 'info-limit', hotkeys: [] as number[] }, // число: (0x1de, 2)
 ] as const;
 
 /** Постройки списка: место → [тип, число] (готовые, со значком). */
@@ -54,7 +54,10 @@ export const INFO_PANEL: Panel = {
   elements: c => {
     const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: INFO_BG, mode: 'copy' }];
     out.push({ kind: 'text', x: HEADER.x, y: HEADER.y, font: INFO_FONT, text: x => { try { return x.res.str(`provincename_${x.province}`); } catch { return null; } } });
-    for (const b of INFO_BUTTONS) out.push({ kind: 'button', id: b.id, x: b.x, y: b.y, img: b.img, pressedImg: b.pressedImg, ui: b.ui, label: { font: INFO_FONT, text: x => x.res.str(b.key) } });
+    for (const b of INFO_BUTTONS) {
+      out.push({ kind: 'button', id: b.id, x: b.x, y: b.y, img: b.img, pressedImg: b.pressedImg, ui: b.ui, hotkey: b.hotkeys[0], extraHotkeys: b.hotkeys.slice(1),
+        label: { font: INFO_FONT, text: x => x.res.str(b.key) } });
+    }
     const colW = Math.trunc(c.res.image(INFO_ITEM_BG).width / COLS);
     infoBuildings(c).forEach((it, i) => {
       const ix = BLD_LIST.x + (i % COLS) * colW, iy = BLD_LIST.y + Math.trunc(i / COLS) * ITEM_H;

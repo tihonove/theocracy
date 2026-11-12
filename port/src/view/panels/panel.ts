@@ -74,6 +74,8 @@ export interface ButtonElement {
   msg?: number;
   /** Горячая клавиша (eKeyCode, cVOAButton +0xbc) и модификатор (+0xc0). */
   hotkey?: number; hotkeyQualifier?: number;
+  /** Ещё клавиши того же действия (цикл экрана ловит несколько клавиш, у cVOAButton — одна). */
+  extraHotkeys?: readonly number[];
   /** Переключатель (cVOSwitch / cVOBuildingSwitch): нажатость — в PanelUi.pressed. */
   toggle?: boolean;
   /** Подпись поверх картинки (cVOAButton с текстом: середина по ширине и высоте). */
@@ -176,6 +178,7 @@ export function panelRegions(p: Panel, c: PanelCtx): PanelRegion[] {
     if (e.kind !== 'button' || !shown(e, c) || e.disabled?.(c)) continue;
     const i = c.res.image(e.img);
     out.push({ id: e.id, rect: { x: p.rect.x + e.x, y: p.rect.y + e.y, w: i.width, h: i.height }, hotkey: e.hotkey, hotkeyQualifier: e.hotkeyQualifier });
+    for (const k of e.extraHotkeys ?? []) out.push({ id: e.id, rect: { x: p.rect.x + e.x, y: p.rect.y + e.y, w: 0, h: 0 }, hotkey: k });
   }
   return out;
 }

@@ -21,7 +21,7 @@ import {
 import { KEY_ESCAPE as PROV_ESCAPE, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provTick, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
-import { panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { infoCommands, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { cellUnder, mapWindow } from '../view/province/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
@@ -196,6 +196,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
         pn = selectionChanged(pn, bChanged ? st.prov.selectedBuilding : null, mChanged);
       }
     }
+    if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });
     st.prov = { ...st.prov, panel: pn.side.open, panels: pn };
   }
   for (const id of r.fired) {
