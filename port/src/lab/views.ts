@@ -3,7 +3,7 @@
 // Каждый вид запускается отдельно: адрес ?view=<id>&state=…
 
 import {
-  buildingName, casteName, menOf, provinceSummary, RESOURCE_NAMES, summary, timerLocked,
+  allBuildingsByType, buildingName, buildingsByType, casteName, peopleByCaste, provinceSummary, RESOURCE_NAMES, summary, timerLocked,
   type GameEvent, type GameState,
 } from '../core/index.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
@@ -47,29 +47,34 @@ export function stateTablesHtml(s: Session): string {
   const tribes = table('tribes', ['племя', 'казна', 'мана Sun', 'Moon', 'Stars', 'Nature', 'Soul', 'провинций'],
     g.tribes.map((t, i) => [i, t.jewel, ...t.mana, provs.filter(p => p.owner === i).length]));
 
+  // Числа как на Province Info эталона (src/core/query.ts ✅): «Stored» = постройки + груз людей; склады — только
+  // Store1/2/3, Mstore; люди — живые; постройки — готовые. Сырые суммы — отдельными столбцами с пометкой «сырое».
   const ps = provs.map(provinceSummary);
-  const provinces = table('provinces', ['#', 'карта', 'влад.', ...RESOURCE_NAMES, 'вмест.', 'постр.', 'люди'],
-    ps.map(p => [p.index, p.map, p.owner, ...p.stock, p.capacity, p.buildings, p.people]));
+  const provinces = table('provinces', ['#', 'карта', 'влад.', ...RESOURCE_NAMES.map(r => `${r} (Stored)`), 'в складах', 'вмест. складов',
+    'постр. готовы', 'строятся', 'люди живые', 'призраки', 'сырое: Σ stock построек', 'сырое: груз людей', 'сырое: Σ capacity всех построек'],
+  ps.map(p => [p.index, p.map, p.owner, ...p.stock, p.storage.used, p.storage.total, p.buildings, p.underConstruction,
+    p.people, p.ghosts, p.raw.buildingStock.join('/'), p.raw.cargo.join('/'), p.raw.capacityAll]));
 
-  // люди по кастам: строки — провинции с людьми, столбцы — касты, что встречаются
+  // люди по кастам (живые, все племена списков провинции): строки — провинции с людьми, столбцы — касты
   const counts = provs.map(p => {
     const m = new Map<number, number>();
-    for (const l of p.men) for (const x of menOf(l)) m.set(x.caste, (m.get(x.caste) ?? 0) + 1);
+    p.men.forEach((_l, tribe) => { for (const [c, n] of peopleByCaste(p, tribe)) m.set(c, (m.get(c) ?? 0) + n); });
     return m;
   });
   const castes = [...new Set(counts.flatMap(m => [...m.keys()]))].sort((x, y) => x - y);
-  const people = table('people', ['#', 'влад.', ...castes.map(casteName), 'всего'],
-    counts.map((m, i) => ({ m, i })).filter(r => r.m.size > 0)
-      .map(({ m, i }) => [i, provs[i].owner, ...castes.map(c => m.get(c) ?? 0), [...m.values()].reduce((x, y) => x + y, 0)]));
+  const people = table('people', ['#', 'влад.', ...castes.map(casteName), 'всего живых', 'призраки'],
+    counts.map((m, i) => ({ m, i })).filter(r => r.m.size > 0 || ps[r.i].ghosts > 0)
+      .map(({ m, i }) => [i, provs[i].owner, ...castes.map(c => m.get(c) ?? 0), [...m.values()].reduce((x, y) => x + y, 0), ps[i].ghosts]));
 
-  // здания: провинция → тип × число
-  const buildings = table('buildings', ['#', 'влад.', 'здания (тип × число; строятся)'],
+  // здания: провинция → готовые по типам; строящиеся — отдельно
+  const byType = (m: Map<number, number>) => [...m].map(([k, v]) => `${buildingName(k)}×${v}`).join(', ');
+  const buildings = table('buildings', ['#', 'влад.', 'готовые (тип × число)', 'строятся (тип × число)'],
     provs.map((p, i) => {
-      const m = new Map<string, number>();
-      for (const b of p.buildings) m.set(buildingName(b.type), (m.get(buildingName(b.type)) ?? 0) + 1);
-      const building = p.buildings.filter(b => b.underConstruction).length;
-      return [i, p.owner, [...m].map(([k, v]) => `${k}×${v}`).join(', ') + (building ? `; строятся ${building}` : '')];
-    }).filter(r => r[2] !== ''));
+      const done = buildingsByType(p);
+      const all = allBuildingsByType(p);
+      const wip = new Map([...all].map(([k, v]) => [k, v - (done.get(k) ?? 0)] as [number, number]).filter(([, v]) => v > 0));
+      return [i, p.owner, byType(done), byType(wip)];
+    }).filter(r => r[2] !== '' || r[3] !== ''));
 
   const last = s.last.length ? s.last.map(formatEvent).join('; ') : '—';
   const log = s.log.slice(-40).reverse().map(r => `<li>такт ${r.tick}: ${esc(r.events.map(formatEvent).join('; '))}</li>`).join('');

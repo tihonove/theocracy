@@ -3,7 +3,7 @@
 // Нет файла — тест падает с понятной ошибкой и командой пересоздания (не пропускается молча).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { loadGame, readSave, saveGame, writeSave, summary, provinceStock, dayToDate } from '../src/core/index.ts';
+import { loadGame, readSave, saveGame, writeSave, summary, rawBuildingStock, dayToDate } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryFiles } from '../src/platform/files.ts';
 import {
@@ -124,11 +124,11 @@ describe('собранные кодом (port/states/built)', () => {
   it('склады полны / пусты', async () => {
     const full = await get('stores-full'), empty = await get('stores-empty');
     for (const p of playerProvinces(full)) {
-      const used = provinceStock(p).reduce((a, x) => a + x, 0);
+      const used = rawBuildingStock(p).reduce((a, x) => a + x, 0);
       expect(used).toBe(p.buildings.reduce((a, b) => a + Math.max(b.capacity, b.stock.reduce((x, y) => x + y, 0)), 0));
     }
     expect(playerProvinces(full).length).toBeGreaterThan(0);
-    for (const p of playerProvinces(empty)) expect(provinceStock(p).every(x => x === 0)).toBe(true);
+    for (const p of playerProvinces(empty)) expect(rawBuildingStock(p).every(x => x === 0)).toBe(true);
   });
 
   it('казна 0, мана 300, стык года, без людей', async () => {

@@ -6,7 +6,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoRoot } from '../../src/platform/node/gamedir.ts';
 import { workFile } from './data.ts';
-import { menOf, type Province, type SaveData } from '../../src/core/index.ts';
 
 export interface Shown {
   frames: { realm: string; info: string };
@@ -49,24 +48,5 @@ export function diffFrom(a: Uint8Array, b: Uint8Array, from = 0x40): number {
   return n;
 }
 
-/** Провинция игрока, которую показывает Province Info (Halls of Freedom, map25) — первая с owner = племя игрока. */
-export function playerProvince(s: SaveData, tribe = 0): Province {
-  const p = s.game.realm.provinces.items.find(p => p.owner === tribe);
-  if (!p) throw new Error('нет провинции игрока');
-  return p;
-}
-
-/** Призрак (умерший, ещё в списке): doing = 10 (structs.md 📖). Province Info их не считает ✅ (s5-year). */
-export const GHOST = 10;
-export function livingByCaste(p: Province, tribe = 0): Map<number, number> {
-  const m = new Map<number, number>();
-  for (const x of menOf(p.men[tribe])) if (x.doing !== GHOST) m.set(x.caste, (m.get(x.caste) ?? 0) + 1);
-  return m;
-}
-/** Постройки по типам; built — без строящихся (underConstruction ≠ 0): Province Info их не считает ✅ (s1-orders). */
-export function buildingsByType(p: Province, built = false): Map<number, number> {
-  const m = new Map<number, number>();
-  for (const b of p.buildings) if (!built || !b.underConstruction) m.set(b.type, (m.get(b.type) ?? 0) + 1);
-  return m;
-}
+/** Мультимножество чисел (значки каст и построек не распознаём — сравниваем наборы чисел ❓). */
 export const sortedCounts = (m: Map<number, number>) => [...m.values()].sort((a, b) => a - b);
