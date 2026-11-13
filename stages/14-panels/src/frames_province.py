@@ -257,7 +257,7 @@ def shoot(name, tag):
 
 def manifest():
     rows = []
-    for p in sorted(q for n in SETS for q in (FRAMES / n).glob('*.png')):
+    for p in sorted(q for n in SETS for pat in ('*.png', '*.tsg') for q in (FRAMES / n).glob(pat)):
         rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}')
     if TARGETS.exists():
         rows.append(f'{hashlib.sha256(TARGETS.read_bytes()).hexdigest()}  {TARGETS.relative_to(MAIN / "work")}')
