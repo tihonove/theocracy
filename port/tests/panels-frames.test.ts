@@ -20,17 +20,21 @@ interface FrameCase { frame: string; side?: SideState; info?: boolean; ui: (t: T
 /** Группа (кадр men): эталон живой — за время протяжки рамки люди ходят, и в рамку попадает не тот набор, что у порта
  *  по targets.json (недетерминированно). Набор каст снят с кадра (блок значков cVOManBar: портреты и числа); выделение
  *  порта — люди этих каст: сначала из рамки targets.json, затем остальные свои живые по номеру. */
-const MEN_SHOWN: Record<string, Record<number, number>> = { // число: каста → число на кадре men (портрет cVOManPic и cVOManNumber)
+export const MEN_SHOWN: Record<string, Record<number, number>> = { // число: каста → число на кадре men (портрет cVOManPic и cVOManNumber)
   'panels-new': { 6: 11, 26: 3, 34: 1 },
   'panels-s3-built': { 6: 3, 25: 8, 26: 3 },
-  'panels-s6-year': { 6: 6, 10: 1, 26: 4 },
+  'panels-s6-year': { 6: 6, 10: 1, 26: 4, 31: 1, 34: 1 }, // за краем блока (видно 3) ещё Spy (31) и Spearman_Hero (34) ✅ кадры a5-s6-year only-*
 };
-function frameSelection(st: GameState, inRect: readonly number[], shown: Record<number, number>): number[] {
+/** Кого именно выделил эталон, где это важно (конец полосы HP — Σ HP / Σ max выделенных): s6-year — мечники с HP 90, 108,
+ *  102 (778, 781, 1621) и Comm1 756: набор, дающий длину 138 (Σ HP ∈ [1433, 1442] при Σ max 1500; Comm1 1612 с HP 30 — нет) ✅ и кадры
+ *  only-* набора a5-s6-year (снята одна каста — полоса тех же людей), tests/panels-a5-frames. */
+export const MEN_PREFER: Record<string, readonly number[]> = { 'panels-s6-year': [778, 781, 1621, 756] }; // число: Man.index (s6-year)
+export function frameSelection(st: GameState, inRect: readonly number[], shown: Record<number, number>, prefer: readonly number[] = []): number[] {
   const p = st.save.game.realm.provinces.items[PROVINCE]!;
   const own = menOf(p.men[0]!).filter(m => (m.cur[0] ?? 0) > 0 && m.doing !== 2 && m.doing !== 10); // число: живые (HP > 0, действие ≠ 2, 10)
   const out: number[] = [];
   for (const [k, n] of Object.entries(shown)) {
-    const c = own.filter(m => m.caste === Number(k)).sort((a, b) => Number(!inRect.includes(a.index)) - Number(!inRect.includes(b.index)) || a.index - b.index);
+    const c = own.filter(m => m.caste === Number(k)).sort((a, b) => Number(!prefer.includes(a.index)) - Number(!prefer.includes(b.index)) || Number(!inRect.includes(a.index)) - Number(!inRect.includes(b.index)) || a.index - b.index);
     out.push(...c.slice(0, n).map(m => m.index));
   }
   return out;
@@ -47,7 +51,7 @@ const M = {
 const CASES: FrameCase[] = [
   { frame: 'side', side: { open: true, child: 'men' }, ui: () => ({}), masks: [], why: 'пустая панель людей = фон fopanel2' },
   { frame: 'bld', side: { open: true, child: 'bld' }, ui: t => ({ selectedBuilding: t.bld!.index }), masks: [M.bldDays], why: 'шапка, счётчики, подпанель дворца cVOBldPalace; дни до выпуска — число правил (маска)' },
-  { frame: 'men', side: { open: true, child: 'men' }, ui: (t, st, set) => ({ selectedMen: frameSelection(st, t.group!.men, MEN_SHOWN[set]!) }), masks: [], why: 'рамка kker2, блок значков каст cVOManBar, подписи, полосы HP/ST/XP, повысить/понизить, командная панель; GROUP/UNGROUP по SelectedMen_CanFormSquad / FUN_081c4bb0' },
+  { frame: 'men', side: { open: true, child: 'men' }, ui: (t, st, set) => ({ selectedMen: frameSelection(st, t.group!.men, MEN_SHOWN[set]!, MEN_PREFER[set]) }), masks: [], why: 'рамка kker2, блок значков каст cVOManBar, подписи, полосы HP/ST/XP, повысить/понизить, командная панель; GROUP/UNGROUP по SelectedMen_CanFormSquad / FUN_081c4bb0' },
   { frame: 'build-pyr', side: { open: true, child: 'build' }, ui: () => ({ buildPage: 1 }), masks: [], why: 'страница пирамид' },
   { frame: 'man', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'один человек cVOSelectedMan' },
   { frame: 'side-after', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'после сетки — панель людей с одиночкой (cVOSelectedMan)' },
@@ -73,7 +77,7 @@ export const RESIDUAL: Readonly<Record<string, number>> = { // число: за�
   'panels-s3-built/info-button': 0, // фон областей — шаг плитки hatter высота − 1 (cVOScrollArea::vslot1 0x808c3a0), углы колец — укорочение линии у края отсечения (cGD::FrameAlpha)
   'panels-s6-year/side': 0,
   'panels-s6-year/bld': 0,
-  'panels-s6-year/men': 3876, // 3870 — кнопка GROUP: у порта есть (SelectedMen_CanFormSquad: один лидер Comm1, остальных он ведёт — LEADS), у эталона нет; выделение эталона известно лишь по кастам (рамка в живой игре), почему у него нет кнопки — ❓; 6 — конец полосы HP на 2 пикс. длиннее: знаменатель FUN_081c4190 = Σ Man.max (+0x70) выделенных ✅ код, но какие именно лучники/мечники выделены в эталоне, кадр не говорит (только касты и числа) — полоса зависит от выбора людей ❓
+  'panels-s6-year/men': 0, // было 3876: в выделении эталона ещё две касты за краем блока — Spy и Spearman_Hero (второй лидер → нет GROUP, SelectedMen_CanFormSquad) и мечники 778/781/1621 (полоса HP) ✅ кадры a5-s6-year only-*
   'panels-s6-year/build-pyr': 0,
   'panels-s6-year/man': 0,
   'panels-s6-year/side-after': 0,
