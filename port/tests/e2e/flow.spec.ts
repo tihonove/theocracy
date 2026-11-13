@@ -96,6 +96,7 @@ test('старт → Prophecy → провинция → Realm → провин�
   expect(slot).toBe(beforeTitled); // в слоте — ровно saveGame партии с именем позиции
 
   await clickAt(page, 94, 14); // Exit
+  await clickAt(page, 366, 332); // Yes окна выхода cVOExit (этап 14)
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu');
   await clickAt(page, 43, 291); // Load
   await expect(screen(page)).toHaveAttribute('data-screen', 'load');
@@ -105,6 +106,7 @@ test('старт → Prophecy → провинция → Realm → провин�
   const after = await theo(page, 'save');
   // загрузка ещё раз из того же слота даёт те же байты (порядок членов отрядов — Д-1 — одинаков у обеих загрузок)
   await clickAt(page, 94, 14);
+  await clickAt(page, 366, 332); // Yes окна выхода cVOExit
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu');
   await clickAt(page, 43, 291);
   await clickAt(page, 400, 156 + 31 * 3);

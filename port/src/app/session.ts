@@ -48,6 +48,8 @@ export class AppSession {
   /** Журнал действий и событий ядра (для отладки и тестов). */
   readonly log: (Action | GameEvent)[] = [];
   private pending: Promise<void> = Promise.resolve();
+  /** Входов/выходов провинции в очереди `pending` (ещё не посланы ядру). */
+  private transits = 0;
 
   readonly files: FileSource;
   readonly res: Resources;
@@ -195,6 +197,7 @@ export class AppSession {
         });
         break;
       case 'enterProvince':
+        this.transits++;
         this.pending = this.pending.then(async () => {
           if (!this.game) return;
           // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
@@ -208,23 +211,24 @@ export class AppSession {
           this.lay.provinceBar = provinceBarRegions(this.res);
           const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
           if (this.shell.screen === 'game' && this.shell.province === a.province) this.shell = { ...this.shell, prov };
-        });
+        }).finally(() => { this.transits--; });
         break;
       case 'quitGame':
         this.pending = this.pending.then(() => { this.game = null; });
         break;
       case 'leaveProvince':
-        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince' }); });
+        this.transits++;
+        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince' }); }).finally(() => { this.transits--; });
         break;
       case 'togglePause':
         // кнопка Pause (cVOTime::Notify): время заперто — пуск, иначе пауза 📖 (этап 0: «повторный клик — снова пауза» ✅)
-        if (this.game) this.game.runner.send({ type: timerLocked(this.game.state.timer) ? 'resume' : 'pause' });
+        this.afterProvince(() => { if (this.game) this.game.runner.send({ type: timerLocked(this.game.state.timer) ? 'resume' : 'pause' }); });
         break;
       case 'timeScale':
         this.game?.runner.send({ type: 'timeScale', value: a.value });
         break;
       case 'speedKey':
-        this.game?.runner.send({ type: 'speedKey', value: a.value });
+        this.afterProvince(() => this.game?.runner.send({ type: 'speedKey', value: a.value }));
         break;
       case 'settings': // окно Settings Realm: настройки игрока — сразу в состояние; OK — ещё +0x51 и файл .gamesettings
         if (this.game) {
@@ -258,6 +262,13 @@ export class AppSession {
         });
         break;
     }
+  }
+
+  /** Пуск/пауза Realm зависят от запирания времени: если вход/выход провинции ещё в очереди (вход грузит файлы) —
+   *  исполнить после них, иначе resume отвергнется в провинции, а выход снова поставит паузу. */
+  private afterProvince(f: () => void): void {
+    if (this.transits > 0) this.pending = this.pending.then(f);
+    else f();
   }
 
   /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра). */
