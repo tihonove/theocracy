@@ -7,8 +7,8 @@
 //   блок значков каст cVOManBar FUN_080cbc40 (0xf, 2, 0x84×0x77; дети отсекаются им): очередь cVOManQueue (0x790×0x50)
 //     в (−прокрутка·0x2c, 0x29) (FUN_080cd200), в ней значки cVOManIcon (0x2c×0x50) выделенных каст по возрастанию касты
 //     в (Σ ширин, 0) (FUN_080cb910): портрет cVOManPic (0, 0) — Paint 0x80d6450: фон MAN_BG[min(племя игрока, 7)]
-//     (PutBitmap_I), поверх CASTE_ICONS[каста] (AMask); сообщение 0x14 + каста (оставить в выделении только эту касту);
-//     кнопка «−» epm.raw / epmb.raw (0x1c, 0x40), сообщение 0x45 + каста (убрать касту из выделения); число cVOManNumber
+//     (PutBitmap_I), поверх CASTE_ICONS[каста] (AMask); сообщение 0x14 + каста (щелчок — снять касту из выделения ✅);
+//     кнопка «−» epm.raw / epmb.raw (0x1c, 0x40), сообщение 0x45 + каста (снять одного человека касты); число cVOManNumber
 //     — cTextBox (0, 0x40, 0x1c, 0xf) вправо, «%d». Ползунок cVOSlider (8, 0x1c) eps.raw + бегунок gomboc.raw — только
 //     при каст > 3 (FUN_080cd200: иначе снят); ширина бегунка и стрелки epsj/epsb — ❓ (кадров нет, порт рисует бегунок
 //     картинкой у левого края — прокрутка 0);
@@ -156,9 +156,9 @@ function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
     if (i >= VISIBLE) return; // за пределами cVOManBar — отсечены
     const x = bx + i * ICON_W, y = by + QUEUE_Y;
     const bg = MAN_BG[tribe]!, icon = CASTE_ICONS[caste];
-    out.push({ kind: 'button', id: `men-caste-${caste}`, x, y, img: bg, pressedImg: MAN_BG_DOWN[tribe]!, msg: MSG_ONLY + caste, ui: `men-only:${caste}` });
+    out.push({ kind: 'button', id: `men-caste-${caste}`, x, y, img: bg, pressedImg: MAN_BG_DOWN[tribe]!, msg: MSG_ONLY + caste, ui: `men-off:${caste}` });
     if (icon) out.push({ kind: 'image', x, y, img: icon, mode: 'key', clip });
-    out.push({ kind: 'button', id: `men-drop-${caste}`, x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, pressedImg: EPM.pressedImg, msg: MSG_DROP + caste, ui: `men-drop:${caste}` });
+    out.push({ kind: 'button', id: `men-drop-${caste}`, x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, pressedImg: EPM.pressedImg, msg: MSG_DROP + caste, ui: `men-dec:${caste}` });
     out.push({ kind: 'custom', files: () => [FONT], paint: (f, x2, at) => paintTextBox(f, x2.res.font(FONT), String(count), { x: at.x + x + NUMBER.x, y: at.y + y + NUMBER.y, w: NUMBER.w, h: NUMBER.h }, 1) });
   });
   // три пустых значка в хвосте очереди (FUN_080cb910, второй цикл: this + 0x12c + k·4 в (Σ ширин + k·ширина, 0)): фон

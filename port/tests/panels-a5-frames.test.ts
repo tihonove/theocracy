@@ -6,7 +6,7 @@
 // свободные номера — выделение берётся по признакам (каста, отряд, полные HP/ST, без опыта), панель от выбора одинаковых
 // людей не зависит.
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { menOf, type GameState, type Man } from '../src/core/index.ts';
 import { infoValueRects, type PanelUi } from '../src/view/panels/index.ts';
@@ -14,6 +14,7 @@ import type { Rect } from '../src/view/index.ts';
 import { workDir } from './lib/data.ts';
 import { diffArea, dump, infoFrame, panelCtx, panelFrame, PROVINCE, SIDE_AREA, sideFrame } from './lib/panel-frames.ts';
 import { loadSave } from './lib/province-frames.ts';
+import { frameSelection, MEN_PREFER, MEN_SHOWN } from './panels-frames.test.ts';
 
 const SETS = ['a5-new', 'a5-s6-year'] as const;
 const saveOf = (set: string) => join('14-panels/frames', set, 'save.tsg');
@@ -37,7 +38,7 @@ function picks(st: GameState): Record<string, number[]> {
   };
   const sq = groups.find(g => g.leader.caste === COMM && g.members.map(m => m.caste).sort((a, b) => a - b).join() === [ARCHER, ARCHER, SWORD, SWORD].join());
   const drv = groups.find(g => g.leader.caste === DRIVER && g.members.length === 2 && g.members.every(m => m.caste === LAMA)); // число: две ламы
-  const items = menOf(p.men[0]!).find((m: Man) => m.caste === COMM && m.items.length === 2); // число: два предмета
+  const items = menOf(p.men[0]!).find((m: Man) => m.caste === COMM && m.items.length > 0); // Comm1 из консоли с предметами (a5-s6-year — подобран один)
   if (!sq || !drv || !items) throw new Error('нет отряда / погонщика / Comm1 с предметами');
   const L = sq.leader.index;
   const priest = menOf(p.men[0]!).filter(m => PRIESTS.includes(m.caste) && m.sphere !== 5).sort((a, b) => b.index - a.index)[0]!; // число: сфера 5 — не жрец
@@ -65,17 +66,43 @@ const CASES: Case[] = [
   { frame: 'priest', ui: { menSliderGone: true }, why: 'жрец: панель заклинаний FUN_080d0060 (vker, 4 кнопки сферы, нажата 0)' },
   { frame: 'drv-grp', ui: { menSliderGone: true }, why: 'погонщик + 2 ламы: 2 касты + пустой значок (FUN_080cb910), GROUP' },
   { frame: 'driver', why: 'погонщик с ламами: cVOLamaDriverPanel (Σ груза подчинённых), UNGROUP' },
-  { frame: 'items', why: 'Comm1 с двумя предметами: cVOMagicItemPanel (mibor, картинка предмета Alfa/copy), строй' },
+  { frame: 'items', why: 'Comm1 с предметами (a5-new — два, a5-s6-year — один): cVOMagicItemPanel (mibor, картинка предмета Alfa/copy), строй' },
 ];
 
 /** Остатки (пикс.) — прогон 2026-11-13 (manifest-frames-province.sha256). */
 export const RESIDUAL_A5: Readonly<Record<string, number>> = { // число: записанные остатки (out/scenarios.md)
+  // конец полосы HP проб после снятия касты: эталон 137 / 139 пикс., порт 138 / 144 (men-0 и only-archer — точно); ни один
+  // набор целых HP выделенных при знаменателе Σ +0x70 (FUN_081c4190 → FUN_08093c50) не даёт все четыре длины сразу ❓
+  'a5-s6-year/only-comm': 3,
+  'a5-s6-year/only-sword': 15,
 };
 
 const CURSOR: Rect = { x: 684, y: 574, w: 64, h: 26 }; // число: курсор на нижней полосе (PARK)
 const BAR: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: бегущая строка полосы (BAR_TEXT этапа 6)
 
+/** Пробы a5-s6-year: рамка men набора panels-s6-year (кадр men-k = кадр men) и щелчок по значку k (портрет — снять касту,
+ *  cVOManBar::Notify 0x80cc880 → труба 0x10): видно, что в выделении была четвёртая каста — Spearman_Hero (второй лидер,
+ *  поэтому у men нет GROUP), а после снятия Comm1 GROUP появляется (лидер — герой). Состояние — сохранение s6-year (кадры
+ *  сняты сразу после входа, как panels-s6-year). */
+const PROBES: { frame: string; drop: number }[] = [
+  { frame: 'men-0', drop: -1 }, { frame: 'only-archer', drop: ARCHER }, { frame: 'only-comm', drop: COMM }, { frame: 'only-sword', drop: SWORD },
+];
+
 describe('А5: доп. панели людей против кадров эталона', () => {
+  for (const pr of PROBES) {
+    it.runIf(have('a5-s6-year'))(`a5-s6-year/${pr.frame}`, async () => {
+      const st = loadSave('5-core/saves/s6-year/X.tsg');
+      const t = JSON.parse(readFileSync(join(workDir(), '14-panels/targets.json'), 'utf8'))['panels-s6-year'];
+      const sel = frameSelection(st, t.group.men, MEN_SHOWN['panels-s6-year']!, MEN_PREFER['panels-s6-year']);
+      const by = new Map(menOf(st.save.game.realm.provinces.items[PROVINCE]!.men[0]!).map(m => [m.index, m]));
+      const c = await panelCtx(st, { selectedMen: sel.filter(i => by.get(i)!.caste !== pr.drop) });
+      const f = await sideFrame(c, { open: true, child: 'men' });
+      dump(`a5-s6-year-${pr.frame}`, f);
+      const d = diffArea(f, panelFrame('a5-s6-year', pr.frame), SIDE_AREA);
+      console.log(`a5-s6-year/${pr.frame}: ${d.matched}/${d.total}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
+      expect(d.residual).toBe(RESIDUAL_A5[`a5-s6-year/${pr.frame}`] ?? 0);
+    });
+  }
   for (const set of SETS) {
     for (const k of CASES) {
       it.runIf(have(set))(`${set}/${k.frame}`, async () => {

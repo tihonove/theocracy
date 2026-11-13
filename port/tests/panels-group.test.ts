@@ -61,7 +61,7 @@ describe('блок значков и GROUP / UNGROUP', () => {
     expect(canUngroup(c, [{ ...a[0]!, caste: 2 }])).toBe(false); // число: 2 — ягуар
     expect(panelRegions(menPanel(defaultParams()), c).some(r => r.id === 'men-ungroup')).toBe(true);
   });
-  it('щелчок по портрету — оставить касту; «−» — убрать касту; GROUP → команда menGroup', async () => {
+  it('щелчок по портрету — снять касту (✅ кадры a5-s6-year only-*); «−» — снять одного (труба 0x10 (каста, 1)); GROUP → menGroup', async () => {
     const s = loadGame(gameFile('data/campaign/init.dat'));
     const men = own(s);
     const hero = men.find(m => m.caste === 34)!, archers = men.filter(m => m.caste === 6).slice(0, 3);
@@ -70,8 +70,8 @@ describe('блок значков и GROUP / UNGROUP', () => {
     const { params } = await provRes();
     const panels = sidePanels(params ?? defaultParams());
     const pn = { ...panelsIdle(true), side: { open: true, child: 'men' as const } };
-    expect(panelFired(pn, c, panels, 'men-caste-6').selection).toEqual(archers.map(m => m.index));
-    expect(panelFired(pn, c, panels, 'men-drop-6').selection).toEqual([hero.index]);
+    expect(panelFired(pn, c, panels, 'men-caste-6').selection).toEqual([hero.index]);
+    expect(panelFired(pn, c, panels, 'men-drop-6').selection).toEqual([...archers.slice(1), hero].map(m => m.index));
     expect(panelFired(pn, c, panels, 'men-group').commands).toEqual([{ type: 'menGroup', tribe: 0, province: PROVINCE, men: sel, group: true }]);
   });
 });
