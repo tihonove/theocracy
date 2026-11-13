@@ -7,7 +7,8 @@
 //     правило, место 'bld.daysLeft'). cVOGadgetNumber (0x62, 0x1a0) и cVOGadgetValueLine создаются, но в дерево не входят.
 //   vslot6: радио cVORadioB (0x28, 0x1a2; 3 в ряд, шаг — размер первой кнопки) — только у School3 (тип 0x18): favago (0x13),
 //     banyasz (0x14), farmer (0xf), kezmu (0xe), epito (8); у Barracka1 (тип 0x1e): kardos (0x1a), dardas (1), nyilas (6).
-//     Нажата кнопка обучаемой касты (FUN_080f9120). У казарм (vtable+0xb0) лучник (nyilas, третья кнопка) недоступен, если в
+//     Нажата кнопка обучаемой касты (FUN_080f9120) — только у School3: ветка типа 0x1e в FUN_080f9120 (0x80f96df…0x80f9a17)
+//     жмёт кнопку из списка радио School3 (+0x3d54), а не своего (+0x3dd4) — у казармы нажатой нет ✅ кадры (ошибка оригинала). У казарм (vtable+0xb0) лучник (nyilas, третья кнопка) недоступен, если в
 //     провинции нет готового Blacksmith (FUN_081ecad0(провинция, 5, 1) — тип 5, не стройка, не снос).
 //   Notify 0xe0: обучать касту кнопки → vtable+0xdc (SetEducatedType) — команда setEducation. База: tkhg и dem (WORK_RULE).
 import type { Building } from '../../../core/index.ts';
@@ -56,7 +57,7 @@ export function schoolElements(c: PanelCtx, b: Building): Element[] {
     radios.forEach(([img, img1, cs], i) => {
       const w = c.res.has(first) ? c.res.image(first).width : 0, h = c.res.has(first) ? c.res.image(first).height : 0; // cVORadioB: шаг — размер первой кнопки
       out.push({ kind: 'button', id: `bld-edu-${cs}`, x: RADIO.x + (i % RADIO.perRow) * w, y: RADIO.y + Math.floor(i / RADIO.perRow) * h,
-        img: caste === cs && !barrack ? img1 : img, pressedImg: img1, msg: RADIO.msg, // казарма: нажатой нет ✅ кадры a4-s6/a4-s3 (Press в FUN_080f9120 есть — причина ❓)
+        img: caste === cs && !barrack ? img1 : img, pressedImg: img1, msg: RADIO.msg, // казарма: нажатой нет ✅ кадры a4-s6/a4-s3 — FUN_080f9120 жмёт кнопку из списка School3 (+0x3d54), не своего (+0x3dd4)
         disabled: i === ARCHER_SLOT && disabledArcher ? () => true : undefined,
         command: x => ({ type: 'setEducation', tribe: x.tribe, province: x.province, building: b.index, caste: cs }) });
     });

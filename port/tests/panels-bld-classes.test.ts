@@ -96,7 +96,7 @@ describe('стройка, MIB', () => {
 });
 
 describe('кнопки подпанелей → команды в такте (критерий 11)', () => {
-  it('школа: радио → setEducation; tkhg → leaveBuilding; dem → demolish; партия не меняется', async () => {
+  it('школа: радио → setEducation; tkhg → leaveBuilding; dem → окно → Return (Yes) → demolish; партия не меняется', async () => {
     const { AppSession } = await import('../src/app/session.ts');
     const { diskFiles } = await import('../src/platform/node/disk.ts');
     const { saveGame } = await import('../src/core/index.ts');
@@ -120,6 +120,8 @@ describe('кнопки подпанелей → команды в такте (к
     const r = (id: string) => { const x = panelRegions(BLD_PANEL, c).find(q => q.id === id)!.rect; return { x: x.x + 3, y: x.y + 3 }; }; // число: внутри кнопки
     expect(r('bld-tkhg')).toEqual({ x: SIDE_RECT.x + 7 + 3, y: SIDE_RECT.y + 0x1f5 + 3 });
     click(r('bld-edu-8')); click(r('bld-tkhg')); click(r('bld-demolish'));
+    expect(app.shell.windows?.confirm?.kind).toBe('demolish'); // cConfirmVO (cVOBldPanel::Notify 0xc3)
+    app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // число: Return — Yes окна
     app.tick(100_000);
     const got = app.log.filter((e): e is Extract<typeof e, { type: 'unhandled' }> => e.type === 'unhandled').map(e => (e as { command: Command }).command.type);
     expect(got).toEqual(expect.arrayContaining(['setEducation', 'leaveBuilding', 'demolish']));

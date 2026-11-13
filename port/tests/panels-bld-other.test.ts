@@ -104,3 +104,19 @@ describe('cVOGadgetValueLine::Paint 0x8172840', () => {
     expect(px(3, 5)[0]).toBe(((Math.trunc(0xff * c.params!.SHADOW_INTENSITY) >> 3) << 3) | (Math.trunc(0xff * c.params!.SHADOW_INTENSITY) >> 5));
   });
 });
+
+describe('снос с подтверждением (cVOBldPanel::Notify 0x80fab50, сообщение 0xc3 → cConfirmVO BLDTEXT_DemConfirm)', async () => {
+  const { windowsFired, windowStack, windowsOpen } = await import('../src/app/panels/windows.ts');
+  const { centered } = await import('../src/view/panels/realm/common.ts');
+  const cmd = { type: 'demolish', tribe: 0, province: 0x19, building: 7 } as const; // число: провинция 25
+  it('окно по центру экрана, текст BLDTEXT_DemConfirm; Yes — команда и закрыть, No — закрыть', () => {
+    const w = { confirm: { kind: 'demolish' as const, command: cmd } };
+    expect(windowsOpen(w)).toBe(true);
+    const top = windowStack(w).at(-1)!;
+    expect(top.id).toBe('confirm-demolish');
+    expect(top.rect).toMatchObject(centered(0x10a, 0x74)); // число: alap.raw 266×116, MoveToCenter
+    expect(windowsFired(w, ['confirm-yes'], null)).toEqual({ state: { confirm: null }, actions: [{ type: 'command', command: cmd }] });
+    expect(windowsFired(w, ['confirm-no'], null)).toEqual({ state: { confirm: null }, actions: [] });
+    expect(windowsFired(w, ['other'], null).state).toEqual(w);
+  });
+});

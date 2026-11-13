@@ -7,6 +7,7 @@ import { BUILD_HOTKEY, INFO_HOTKEY, KEY_SPACE } from '../src/app/panels.ts';
 import { saveGame, type GameEvent } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { BUILD_AT, buildButtonId, BUILD_PANEL, INFO_BUTTONS, panelRegions } from '../src/view/panels/index.ts';
+import { confirmPanel } from '../src/view/panels/windows/index.ts';
 import { TOP_BUTTONS, type Pt } from '../src/view/province/index.ts';
 import type { TextButton } from '../src/view/index.ts';
 
@@ -72,7 +73,7 @@ describe('открытие панелей провинции', () => {
 });
 
 describe('команды кнопок панелей (критерий 11)', () => {
-  it('сетка: кнопка постройки + щелчок по карте → build; снос: dem.raw → demolish; партия не меняется', async () => {
+  it('сетка: кнопка постройки + щелчок по карте → build; снос: dem.raw → окно cConfirmVO → Yes → demolish; партия не меняется', async () => {
     const app = await inProvince();
     const before = saveGame(app.game!.state);
     key(app, BUILD_HOTKEY);
@@ -91,6 +92,19 @@ describe('команды кнопок панелей (критерий 11)', () 
     click(app, { x: 320, y: 282 });
     click(app, { x: 0x280 + 0x2f + 10, y: 0x1e + 0x1f5 + 10 }); // число: внутри dem.raw
     app.tick(100_000);
+    // cVOBldPanel::Notify 0xc3: сначала окно cConfirmVO «BLDTEXT_DemConfirm» (по центру экрана), команды нет
+    expect(app.shell.windows?.confirm?.kind).toBe('demolish');
+    expect(unhandled(app, 'demolish')).toEqual([]);
+    const yes = panelRegions(confirmPanel('demolish'), app.panelCtx()!).find(r => r.id === 'confirm-yes')!;
+    const no = panelRegions(confirmPanel('demolish'), app.panelCtx()!).find(r => r.id === 'confirm-no')!;
+    click(app, center(no.rect)); // No — закрыть, команды нет
+    app.tick(100_000);
+    expect(app.shell.windows?.confirm ?? null).toBeNull();
+    expect(unhandled(app, 'demolish')).toEqual([]);
+    click(app, { x: 0x280 + 0x2f + 10, y: 0x1e + 0x1f5 + 10 }); // число: внутри dem.raw
+    click(app, center(yes.rect)); // Yes (0x29a → 0xc4) — команда demolish
+    app.tick(100_000);
+    expect(app.shell.windows?.confirm ?? null).toBeNull();
     expect(unhandled(app, 'demolish').map(e => e.command)).toEqual([{ type: 'demolish', tribe: 0, province: 0x19, building: app.shell.prov!.selectedBuilding }]);
     const after = saveGame(app.game!.state);
     expect(after.length).toBe(before.length);

@@ -65,7 +65,7 @@ export function baseButtons(c: PanelCtx, b: Building, rule: BaseRule): Element[]
   const n = insideCount(b);
   if (rule.tkhg && n > 0) out.push({ kind: 'button', ...BASE.tkhg, command: x => ({ type: 'leaveBuilding', tribe: x.tribe, province: x.province, building: b.index }) });
   if (rule.emp && n > 0 && BLD_CLASSES[b.type]?.pyramid) out.push({ kind: 'button', ...BASE.emp, ui: 'bld-men' });
-  if (rule.dem && demolishShown(c, b)) out.push({ kind: 'button', ...BASE.dem, command: x => ({ type: 'demolish', tribe: x.tribe, province: x.province, building: b.index }) });
+  if (rule.dem && demolishShown(c, b)) out.push({ kind: 'button', ...BASE.dem, ui: 'confirm:demolish', command: x => ({ type: 'demolish', tribe: x.tribe, province: x.province, building: b.index }) }); // команда — после Yes окна cConfirmVO (app/panels/windows.ts)
   return out;
 }
 
