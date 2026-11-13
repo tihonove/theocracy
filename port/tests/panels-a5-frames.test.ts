@@ -54,10 +54,11 @@ function picks(st: GameState): Record<string, number[]> {
 }
 
 interface Case { frame: string; ui?: Partial<PanelUi>; why: string }
-/** menSliderGone — ползунок блока значков снят историей интерфейса (FUN_080cd200 пометил его при ≤ 3 кастах; снимается
- *  при следующем обходе дерева — men.ts): кадры, где его нет, отмечены по кадру (✅), причина в порядке событий — ❓. */
+/** menSliderGone — ползунок блока значков снят историей интерфейса (FUN_080cd200 помечает его при ≤ 3 кастах, в том числе
+ *  при 0; снимается, видимо, при обходе дерева после модального окна — консоли или Province Info ❓): во всех кадрах А5
+ *  (после консоли) при ≤ 3 кастах его нет ✅, в кадрах men наборов panels-* (без консоли и Info до них) — есть ✅. */
 const CASES: Case[] = [
-  { frame: 'grp3', why: 'группа Comm1 + 2 лучника + 2 мечника: GROUP (SelectedMen_CanFormSquad)' },
+  { frame: 'grp3', ui: { menSliderGone: true }, why: 'группа Comm1 + 2 лучника + 2 мечника: GROUP (SelectedMen_CanFormSquad)' },
   { frame: 'lead-sq', why: 'после GROUP — один ведущий: панель строя FUN_080de8d0, UNGROUP одного (0xd, 0xad)' },
   { frame: 'grp-sq', ui: { menSliderGone: true }, why: 'рамка вокруг отряда: выделен только ведущий + 2 новые касты; UNGROUP (FUN_081c4bb0)' },
   { frame: 'grp5', why: 'пять каст: ползунок eps/gomboc (FUN_080cd200), видны 3 значка, стрелок нет' },

@@ -97,33 +97,35 @@ export const INFO_PANEL: Panel = {
     const colX = (i: number) => Math.trunc(((i % COLS) * bg.width) / COLS); // число: FUN_0808c020 — (столбец · ширина) / 3
     const counts = [infoBuildings(c).length, infoMen(c).length];
     LISTS.forEach((l, i) => out.push({ kind: 'custom', files: () => [INFO_TRACK, INFO_SCROLL], paint: (f, x, a) => paintScroll(f, x, a.x + l.x, a.y + l.y, counts[i]!) }));
+    // элементы списка — дети области cVOScrollArea: отсекаются ею (0x87 по высоте; четвёртый ряд виден частично ✅ кадр a5 gov-info)
+    const listClip = (l: { x: number; y: number }): Rect => ({ x: l.x, y: l.y, w: bg.width, h: LIST_H });
     infoBuildings(c).forEach((it, i) => {
       const ix = BLD_LIST.x + colX(i), iy = BLD_LIST.y + Math.trunc(i / COLS) * ITEM_H;
       const icon = INFO_BLD_ICONS[it.type]!;
       out.push({ kind: 'custom', files: () => [icon], paint: (f, x) => {
         const im = x.res.image(icon);
-        blitKey(f, x, icon, ix + ((ITEM_H - im.width) >> 1) + ICON_DX, iy + ((ITEM_H - im.height) >> 1));
+        blit(f, im, ix + ((ITEM_H - im.width) >> 1) + ICON_DX, iy + ((ITEM_H - im.height) >> 1), im.pal, 'key', listClip(BLD_LIST));
       } });
-      out.push(numberWindow(ix, iy, it.count));
+      out.push(numberWindow(ix, iy, it.count, listClip(BLD_LIST)));
     });
     infoMen(c).forEach((it, i) => {
       const ix = MEN_LIST.x + colX(i), iy = MEN_LIST.y + Math.trunc(i / COLS) * ITEM_H;
       out.push({ kind: 'custom', files: () => [it.sprite], paint: (f, x) => {
         const s = x.res.sprite(it.sprite), fr = s.sprite.frames[it.frame];
-        if (fr) blit(f, fr, ix + MAN_ICON.dx + fr.x, iy + ((fr.height + ITEM_H) >> 1) + fr.y, s.pal[0], 'key');
+        if (fr) blit(f, fr, ix + MAN_ICON.dx + fr.x, iy + ((fr.height + ITEM_H) >> 1) + fr.y, s.pal[0], 'key', listClip(MEN_LIST));
       } });
-      out.push(numberWindow(ix, iy, it.count));
+      out.push(numberWindow(ix, iy, it.count, listClip(MEN_LIST)));
     });
     return out;
   },
 };
 
 /** cVONumberWindow::vslot1 0x8080000: цифры справа налево, цифра i в x + (5 − 1 − i)·7, y. */
-function numberWindow(ix: number, iy: number, n: number): Element {
+function numberWindow(ix: number, iy: number, n: number, clip?: Rect): Element {
   return { kind: 'custom', files: () => [INFO_FONT], paint: (f, c) => {
     const font = c.res.font(INFO_FONT);
     let v = Math.max(0, n), i = 0;
-    do { putText(f, font, String(v % 10), ix + NUM.dx + (NUM.digits - 1 - i) * NUM.cw, iy + NUM.dy); v = Math.trunc(v / 10); i++; } // число: основание 10
+    do { putText(f, font, String(v % 10), ix + NUM.dx + (NUM.digits - 1 - i) * NUM.cw, iy + NUM.dy, clip); v = Math.trunc(v / 10); i++; } // число: основание 10
     while (v !== 0 && i < NUM.digits);
   } };
 }
