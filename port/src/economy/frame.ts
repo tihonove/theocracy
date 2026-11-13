@@ -9,7 +9,7 @@
 
 import type { GameState, SimContext } from '../core/index.ts';
 import { C } from './ids.ts';
-import { masterCasteOf, specOf } from './buildings.ts';
+import { isDemolished, masterCasteOf, specOf } from './buildings.ts';
 import { emulateProvince } from './pass.ts';
 import { eatHealBirth } from './food.ts';
 import { governorRun, hasGovernor } from './governor.ts';
@@ -22,6 +22,19 @@ export function enterProvinceEconomy(s: GameState, index: number, ctx: SimContex
   emulateProvince(s, index, s.save.game.realm.day, ctx);
   eatHealBirth({ st: s, p, index, params: ctx.params, ctx }, s.save.game.realm.day);
   resetWork(p);
+}
+
+/** Экономика выхода из провинции (часть cProvince::vslot2 0x81c9110) 📖 ✅ e7-demolish: снесённые постройки (+0xb9) —
+ *  Building_EvictMen 0x81b8a00 (люди внутри выходят; их место на карте — модуль людей ❓) и FUN_0813bd40 (удалить из списка);
+ *  затем Governor_Run, если провинция игрока с наместником. До этого снесённая постройка стоит «Under Demolition». */
+export function leaveProvinceEconomy(s: GameState, index: number, ctx: SimContext): void {
+  const p = s.save.game.realm.provinces.items[index];
+  const gone = new Set(p.buildings.filter(isDemolished).map(b => b.index));
+  if (gone.size) {
+    for (const l of p.men) for (const m of l.singles) if (gone.has(m.building)) m.building = 0;
+    p.buildings = p.buildings.filter(b => !gone.has(b.index));
+  }
+  if (p.owner === s.save.game.playerTribe && hasGovernor(p)) governorRun(s, index, ctx);
 }
 
 /** Кадр экономики открытой провинции (часть cProvince::Do FUN_081da420) 📖: здания — у шахты (cMineBuilding::vslot1
