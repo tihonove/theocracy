@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  menOf, paramsFromSelap, readSave, resolveModules, SELAP_PATH, stepInPlace,
+  menOf, paramsFromSelap, storedInStores, readSave, resolveModules, SELAP_PATH, stepInPlace,
   type Command, type GameEvent, type GameState, type Man, type Params, type Province, type SaveData,
 } from '../../src/core/index.ts';
 import { REGISTRY } from '../../src/registry.ts';
@@ -138,13 +138,9 @@ export function showDiff(d: Record<string, [unknown, unknown]>, n = 40): string 
     (ks.length > n ? `\n… ещё ${ks.length - n}` : '');
 }
 
-/** Сумма Stored провинции как Province Info: Σ stock всех построек + Σ груза людей (Province_RecountResources) 📖. */
-export function storedWithCargo(p: Province): number[] {
-  const s = new Array<number>(6).fill(0); // число: 6 строк Stored (кукуруза, мясо, дерево, камень, золото, нефрит)
-  for (const b of p.buildings) for (let r = 0; r < 6; r++) s[r] += b.stock[r]; // число: 6 строк Stored
-  for (const m of provinceMen(p)) for (let r = 0; r < 6; r++) s[r] += m.cargo[r]; // число: 6 строк Stored
-  return s;
-}
+/** «Stored» Province Info ×6: Σ запаса готовых неснесённых складов (resInStores, ядро `storedInStores`) ✅ — запас прочих
+ *  построек и груз людей не входят (e7-full: лесопилка с 100 дерева, e7-lama: лама с 20 кукурузы). */
+export const storedShown = (p: Province): number[] => storedInStores(p).slice(0, 6); // число: 6 строк Stored
 
 // ------------------------------------------------------------------ новорождённые: ГСЧ эталона
 /** Первое наблюдение человека в записях эталона: сытость, направление, дата сохранения. */

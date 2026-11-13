@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { formatDay, loadGame, readSave, type Command, type GameState, type Params, type SaveData } from '../src/core/index.ts';
 import {
   applyCommands, compareEconomy, newbornsSeen, runDays, runDaysWithBirths, scenFile, scenMeta, scenSave, selapParams, showDiff,
-  storedWithCargo,
+  storedShown,
 } from './lib/economy-oracle.ts';
 
 const HOME = 25; // число: Halls of Freedom — провинция игрока
@@ -58,7 +58,7 @@ describe('Э11 e7-full: склады полны (консоль resource wood д
     console.log(report('Э11', r));
     expect(clean(r)).toEqual([]);
     const t1 = scenSave('e7-full', 't1.tsg');
-    console.log('Э11 эталон t1: Stored', storedWithCargo(prov(t1)).join(','), '; каменоломня', prov(t1).buildings.find(b => b.index === QUARRY)?.assignedMen[SLAVE]);
+    console.log('Э11 эталон t1: Stored', storedShown(prov(t1)).join(','), '; каменоломня', prov(t1).buildings.find(b => b.index === QUARRY)?.assignedMen[SLAVE]);
   });
 });
 
@@ -107,5 +107,67 @@ describe('Э13 e7-govslide: ползунки наместника (перета�
       expect(showDiff(d), sv.file).toBe('');
     });
     console.log(out.join('\n'));
+  });
+});
+
+describe('Э14 e7-heal: голодные раненые (e7-famine t4: 165 живых, 20 раненых) + еда консолью → лечение сытых, 1/3/10/30 суток', () => {
+  it('порт от t1 эталона', () => {
+    const s = loadGame(scenFile('e7-heal', 't1.tsg'));
+    const r = run('e7-heal', s, { from: 1 });
+    console.log(report('Э14', r));
+    expect(clean(r)).toEqual([]);
+    const hurt = (x: SaveData) => prov(x).men.flatMap(l => l.singles).filter(m => m.cur[0] > 0 && m.cur[0] < m.max[0]).length;
+    console.log('Э14 эталон: раненых', scenMeta('e7-heal').saves.map(sv => `${sv.file} ${hurt(scenSave('e7-heal', sv.file))}`).join(', '));
+  });
+});
+
+describe('Э15 e7-fast: шкала времени до упора (до 10 суток за кадр), 60/150/250 суток от chain/2 — как e7-build', () => {
+  // Кадр Realm при 10 мс/сутки берёт столько суток, сколько натикало (до 10, FUN_081f97e0) — от настенного времени; а
+  // EatHealBirth за вызов кормит не больше одной единицы — сытость (±60/±120) и запас еды зависят от нарезки суток по кадрам,
+  // которую по сохранению не восстановить (порт с постоянной нарезкой 1…10 суток не совпадает ни при какой: 35–45 полей).
+  // Сверяется всё, кроме сытости и запасов кукурузы/мяса: выработка, стройка, обучение, рождения, HP — как посуточно.
+  it('эталон на шкале до упора = порт посуточно, кроме сытости и запаса еды (нарезка суток по кадрам)', () => {
+    const s = loadGame(scenFile('e7-fast', 'before.tsg'));
+    const r = run('e7-fast', s);
+    console.log(report('Э15', r));
+    const rest = r.map(o => Object.keys(o.diff).filter(k => !/\.food$|\.stock\.[01]$/.test(k)));
+    expect(rest).toEqual(r.map(() => []));
+  });
+});
+
+describe('Э16 e7-jewel: ювелирка (консоль building jewelry, man craftsman), мастер 1 + 6 рабов, золото и нефрит по 50 → казна', () => {
+  it('порт от t1 эталона, 10/30/60 суток', () => {
+    const s = loadGame(scenFile('e7-jewel', 't1.tsg'));
+    const r = run('e7-jewel', s, { from: 1 });
+    console.log(report('Э16', r));
+    expect(clean(r)).toEqual([]);
+    console.log('Э16 эталон: казна', scenMeta('e7-jewel').saves.map(sv => `${sv.file} ${scenSave('e7-jewel', sv.file).game.tribes[0].jewel}`).join(', '));
+  });
+});
+
+describe('Э17 e7-lama: лама (консоль man lama) с грузом 20 кукурузы (resource corn +20) — Stored, груз, еда, 10/60 суток', () => {
+  it('порт от t1 эталона', () => {
+    const s = loadGame(scenFile('e7-lama', 't1.tsg'));
+    const r = run('e7-lama', s, { from: 1 });
+    console.log(report('Э17', r));
+    expect(clean(r)).toEqual([]);
+    const cargo = (x: SaveData) => prov(x).men.flatMap(l => l.singles).filter(m => m.cargo.some(v => v)).map(m => `№${m.index} к${m.caste} ${m.cargo.join(',')}`).join('; ');
+    console.log('Э17 эталон: груз', scenMeta('e7-lama').saves.map(sv => `${sv.file}: ${cargo(scenSave('e7-lama', sv.file))}`).join(' | '));
+  });
+});
+
+describe('П2: Province Info эталона (Stored ×6) = Σ запаса складов (не прочих построек, не груз людей) — вехи В3', () => {
+  const ids = ['e7-demolish', 'e7-full', 'e7-quarry', 'e7-heal', 'e7-fast', 'e7-jewel', 'e7-lama'];
+  it.each(ids)('%s', id => {
+    const meta = scenMeta(id);
+    let n = 0;
+    for (const sv of meta.saves) {
+      const shown = meta.info?.[sv.file.replace('.tsg', '')];
+      if (!shown || shown.stored.some(v => v === null)) continue;
+      expect(storedShown(prov(scenSave(id, sv.file))), `${id} ${sv.file}`).toEqual(shown.stored);
+      n++;
+    }
+    console.log(`П2 ${id}: вех с числами ${n} из ${meta.saves.length}`);
+    expect(n).toBeGreaterThan(0);
   });
 });

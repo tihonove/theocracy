@@ -5,7 +5,7 @@
 // ничего не считается заново и состояние не меняется (School_DaysLeft оригинала сбрасывает таймер — здесь только чтение).
 // Тот же адаптер берёт вид лаборатории `economy` (app/economy-lab.ts).
 
-import { BUILDING_TYPES, CASTES, isAlive, menOf, provinceStock, RESOURCE_NAMES, SECONDS_PER_DAY, type Building, type GameState, type Params, type Province } from '../core/index.ts';
+import { BUILDING_TYPES, CASTES, isAlive, menOf, RESOURCE_NAMES, storedInStores, SECONDS_PER_DAY, type Building, type GameState, type Params, type Province } from '../core/index.ts';
 import {
   birthPeriod, birthsPerYear, buildPercent, C, costOf, countAdults, depositMaxOf, depositPercent, educatedCaste, educationLevel,
   finishInOf, hasGovernor, hospitalLevel, isDemolished, isHungry, learning, masterCasteOf, monthlyOf, producedOf, R, recount, roomOf,
@@ -120,7 +120,7 @@ export function buildingRows(q: EconQuery): BuildingRow[] {
   });
 }
 
-/** Склад провинции: Stored (постройки + груз, Province Info ✅ query.ts), в складах (Ledger.inStores), занято/вместимость
+/** Склад провинции: Stored (запас готовых складов, Province Info ✅ query.ts storedInStores), в складах (Ledger.inStores), занято/вместимость
  *  (storageOf — вместимость из selap, как у оригинала после загрузки ✅ B2), склады по одному. */
 export function storeTable(q: EconQuery): { stored: number[]; inStores: number[]; used: number; total: number; stores: { index: number; type: string; stock: string; used: number; capacity: number }[] } | null {
   const p = provinceOfQuery(q);
@@ -131,7 +131,7 @@ export function storeTable(q: EconQuery): { stored: number[]; inStores: number[]
     stock: stockLabel(b.stock), used: b.stock.slice(0, R.jewel).reduce((a, x) => a + x, 0),
     capacity: b.underConstruction ? costOf(b.type, q.params).reduce((a, x) => a + x, 0) : b.capacity,
   }));
-  return { stored: provinceStock(p), inStores: L.inStores, used: st.used, total: st.total, stores };
+  return { stored: storedInStores(p), inStores: L.inStores, used: st.used, total: st.total, stores };
 }
 
 /** Школы, казармы, дворец, логова, пирамиды: каста, ученики, Days left, уровень. */

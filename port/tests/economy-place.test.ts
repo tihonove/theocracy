@@ -110,7 +110,11 @@ describe('✅ постройки, поставленные в игре (не к�
         }
       }
     }
-    expect(Object.fromEntries(seen)).toEqual({ 'p25 Hut (24,75)': 0, 'p25 Store1 (33,103)': 0 });
+    // мышью поставлены Hut (24, 75) и Store1 (33, 103); прочие — консолью `building` (этап 7 В3 e7-jewel, разведка этапа 14) —
+    // игра их тоже приняла: все проходят проверку (0); набор зависит от того, что лежит в work/
+    const got = Object.fromEntries(seen);
+    expect(got).toMatchObject({ 'p25 Hut (24,75)': 0, 'p25 Store1 (33,103)': 0 });
+    expect(Object.entries(got).filter(([, v]) => v !== 0)).toEqual([]);
   }, 600_000); // число: мс — сплошной проход по всем сохранениям work/
 });
 

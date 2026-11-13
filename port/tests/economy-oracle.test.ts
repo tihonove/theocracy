@@ -15,7 +15,7 @@ const typeIndex = (n: string): number => BUILDING_TYPES.indexOf(n);
 import { workFile } from './lib/data.ts';
 import {
   applyCommands, compareEconomy, stepFrame, newbornsSeen, provinceMen, runDays, runDaysWithBirths, scenFile, scenMeta, scenSave, selapParams, showDiff,
-  storedWithCargo,
+  storedShown,
 } from './lib/economy-oracle.ts';
 
 describe('манифест записей (stages/7-economy/out/manifest-scenarios.sha256)', () => {
@@ -124,7 +124,7 @@ describe('Э: время Realm в закрытой провинции (Province:
     expect(clean(r)).toEqual([]);
     const t3 = scenSave('e7-work', 't3.tsg'), b0 = readSave(scenFile('e7-work', 'before.tsg'));
     console.log('Э2 эталон: лесопилка progress', bld(b0, HUT).progress, '→', bld(t3, HUT).progress, '; дерево (Stored)',
-      storedWithCargo(b0.game.realm.provinces.items[HOME])[2], '→', storedWithCargo(t3.game.realm.provinces.items[HOME])[2]);
+      storedShown(b0.game.realm.provinces.items[HOME])[2], '→', storedShown(t3.game.realm.provinces.items[HOME])[2]);
   });
   it('Э3 e7-build: две стройки по 8 рабов, ферма 4+2, казарма 1 раб; 40/100/160/250 суток — Need, готовность, вместимость, ' +
     'мечник (номер старого, характеристики, сытость, направление, причина места)', () => {
@@ -192,9 +192,9 @@ describe('Э: время Realm в закрытой провинции (Province:
 });
 
 // ------------------------------------------------------------------ Province Info эталона против полей
-// «Stored» = Σ stock всех построек + груз людей (Province_RecountResources) 📖; числа сняты с кадра Province Info перед
-// каждым сохранением (шрифт игры, точное совпадение пикселей). Груз в записях 0: по коду груз (cargo) носят только ламы.
-describe('П: Province Info эталона (Stored ×6) = Σ склада построек + груз людей — все вехи', () => {
+// «Stored» = Σ запаса готовых складов (resInStores) ✅ — не всех построек и не с грузом людей (кусок В3: e7-full, e7-lama;
+// здесь запас прочих построек и груз 0); числа сняты с кадра Province Info перед каждым сохранением (шрифт игры).
+describe('П: Province Info эталона (Stored ×6) = Σ запаса складов — все вехи', () => {
   const ids = ['e7-food', 'e7-work', 'e7-build', 'e7-gov', 'e7-births', 'e7-famine', 'e7-selap', 'open-work', 'open-build'];
   it.each(ids)('%s', id => {
     const meta = scenMeta(id);
@@ -204,7 +204,7 @@ describe('П: Province Info эталона (Stored ×6) = Σ склада пос
       const shown = meta.info?.[key];
       if (!shown || shown.stored.some(v => v === null)) continue;
       const s = scenSave(id, sv.file);
-      expect(storedWithCargo(s.game.realm.provinces.items[HOME]), `${id} ${sv.file}`).toEqual(shown.stored);
+      expect(storedShown(s.game.realm.provinces.items[HOME]), `${id} ${sv.file}`).toEqual(shown.stored);
       n++;
     }
     console.log(`П ${id}: вех с числами ${n} из ${meta.saves.length}`);
