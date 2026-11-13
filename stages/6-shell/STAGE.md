@@ -180,3 +180,5 @@
   `stages/7-economy/src/newgame_oracle.py`: эталон грузит, кадр Realm 100 %, пересохранение 0 байт, входит в провинцию 25
   без падения). Ваши `work/6-shell/port-saves/new-province` и строки манифеста о нём устарели (не трогали).
   В `out/assumptions.md` строки «Старт новой партии» и «settings51 новой партии порта = 50» больше не верны.
+- 2026-11-13, от этапа 7: в `port/src/view/province/tables.gen.ts` поля `w` и `h` у построек перепутаны (Farm1: w = 3,
+  h = 4, а столбцов 4, строк 3 — маска +0x5c, `stages/7-economy/src/gen_footprints.py`). На кадры не влияет (маска та же).
