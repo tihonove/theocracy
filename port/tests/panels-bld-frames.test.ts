@@ -1,0 +1,42 @@
+// Подпанели классов постройки против кадров эталона (этап 14, кусок А4; критерии 7 и 10). Кадры —
+// stages/14-panels/src/frames_buildings.py (наборы tests/lib/bld-sets.ts; кадр bld-<индекс постройки>), точки —
+// tests/panels-bld-targets.test.ts. Сверяется боковая панель (640, 30, 160×546); маски — поля расчётных чисел правил
+// (bldValueRects: места 'bld.*' — у порта заглушка, поле пустое), остаток — записанное число (out/scenarios.md).
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { workDir } from './lib/data.ts';
+import { BLD_SETS, bldSetReady } from './lib/bld-sets.ts';
+import { diffArea, dump, panelCtx, panelFrame, SIDE_AREA, sideFrame } from './lib/panel-frames.ts';
+import { loadSave } from './lib/province-frames.ts';
+import { bldValueRects, BUILDING_TYPES_OF, subPanelsOf } from '../src/view/panels/index.ts';
+import type { BldTarget } from './lib/bld-sets.ts';
+
+const TARGETS = join(workDir(), '14-panels/targets-bld.json');
+const targets = (): Record<string, { blds: BldTarget[] }> => (existsSync(TARGETS) ? JSON.parse(readFileSync(TARGETS, 'utf8')) : {});
+
+/** Остатки (пикс.) по кадру «набор/bld-<индекс>»; нет записи — 0. */
+export const RESIDUAL_BLD: Readonly<Record<string, number>> = { // число: записанные остатки (out/scenarios.md)
+};
+
+describe('подпанели классов постройки против кадров эталона', () => {
+  const all = targets();
+  for (const set of BLD_SETS) {
+    const t = all[set.id];
+    for (const b of t?.blds ?? []) {
+      const key = `${set.id}/bld-${b.index}`;
+      const ready = bldSetReady(set) && existsSync(join(workDir(), '14-panels/frames', set.id, `bld-${b.index}.png`));
+      it.skipIf(!ready)(`${key} (${BUILDING_TYPES_OF(b.type)})`, async () => {
+        const state = loadSave(set.save);
+        const c = await panelCtx(state, { selectedBuilding: b.index });
+        const f = await sideFrame(c, { open: true, child: 'bld' });
+        dump(`${set.id}-bld-${b.index}`, f);
+        const masks = bldValueRects(c).map(v => ({ x: SIDE_AREA.x + v.rect.x, y: SIDE_AREA.y + v.rect.y, w: v.rect.w, h: v.rect.h }));
+        const d = diffArea(f, panelFrame(set.id, `bld-${b.index}`), SIDE_AREA, masks);
+        const bld = state.save.game.realm.provinces.items[c.province]!.buildings.find(x => x.index === b.index)!;
+        console.log(`${key} ${BUILDING_TYPES_OF(b.type)} [${subPanelsOf(bld).join(',')}]: ${d.matched}/${d.total}, маски ${d.masked}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
+        expect(d.residual).toBe(RESIDUAL_BLD[key] ?? 0);
+      });
+    }
+  }
+});

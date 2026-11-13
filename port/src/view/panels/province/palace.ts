@@ -18,7 +18,7 @@ import type { Frame } from '../../frame.ts';
 import { blit } from '../../frame.ts';
 import { putText, textLength } from '../../text.ts';
 import type { Element, PanelCtx } from '../panel.ts';
-import { CASTE_ICON_BG, CASTE_ICONS, MIB_SLOTS, SCHOOL_CASTE_TEXT } from './tables.gen.ts';
+import { BLD_CLASSES, CASTE_ICON_BG, CASTE_ICONS, MIB_SLOTS, SCHOOL_CASTE_TEXT } from './tables.gen.ts';
 
 declare module '../../../core/command.ts' {
   interface CommandMap {
@@ -45,15 +45,29 @@ export const PALACE_FILES = {
 } as const;
 export const BOSSBLD = 0x26; // число: тип дворца (Bossbld, cVOBldPanel FUN_080f9120: vtable+0x14 == 0x26)
 const SPY = 0x1f, TRADER = 0x20, GOVERNOR = 7, SLAVE = 0x19, NONE = 0x2a, BUILDER = 8; // число: касты (CASTES загрузчика), 0x2a — '*'
+const NO_RESOURCE = 7; // число: vtable+0x18 = 7 — не производит
 const GHOST = 10, DYING = 2; // число: Man.doing — призрак / умирает (vslot64 0x828f710: piVar3[0x47] != 2 && != 10)
 const CASTE_MAX = 0x29; // число: cVOBldManPic::vslot1 — каста > 0x29 не рисуется
 
 /** Касты блока «люди в постройке» (cVOBldMIB, FUN_080e16f0): стройка — [строитель, —, раб]; дворец — [наместник, если
- *  он внутри, —, раб]; прочие — поле постройки +0xba (workerCastes, не в сейве ❓ — пока только эти два случая). */
-export function mibCastes(p: Province, b: Building, byIndex: Map<number, { caste: number }>): number[] | null {
+ *  он внутри, —, раб]; школа и казарма (vtable+0xac / +0xb0) — [—, —, раб]; прочие — +0xba (BLD_CLASSES.castes,
+ *  .data конструктора типа; нет — все «*»). */
+export function mibCastes(p: Province, b: Building, byIndex: Map<number, { caste: number }>): number[] {
+  void p;
   if (b.underConstruction) return [BUILDER, NONE, SLAVE];
+  const k = BLD_CLASSES[b.type];
+  if (k?.school || k?.barrack) return [NONE, NONE, SLAVE];
   if (b.type === BOSSBLD) return [b.workers.some(i => byIndex.get(i)?.caste === GOVERNOR) ? GOVERNOR : NONE, NONE, SLAVE];
-  return null;
+  return [...(k?.castes ?? [NONE, NONE, NONE])];
+}
+
+/** Числа рабов «всегда парой» (FUN_080e16f0: FUN_081b7870 — стройка, производящая постройка (cProdBuilding: vslot19 — свой
+ *  ресурс; ювелирная — золото/нефрит) или мастер — раб): у слотов с кастой раба +0x71 = 1 → «%d(%d)». Стройка — ещё
+ *  третий слот (+0xa8). */
+export function mibPairSlots(b: Building, castes: readonly number[]): boolean[] {
+  const k = BLD_CLASSES[b.type];
+  const prod = !!b.underConstruction || (k?.resource !== null && k?.resource !== undefined && k.resource < NO_RESOURCE) || !!k?.processor;
+  return castes.map((cs, j) => (prod && cs === SLAVE) || (!!b.underConstruction && j === 2)); // число: 2 — третий слот (+0xa8)
 }
 
 /** Число cVOGadgetNumber без фона (vslot1 0x81708b0): ширина поля = цифр · ширина '0' (FUN_081707c0); текст прижат вправо
@@ -68,6 +82,7 @@ const MIB_DIGITS = 3; // число: cVOBldMIB ctor — cVOGadgetNumber(…, 0, 
 /** Блок cVOBldMIB (0, 0x9b): фон, значки каст, числа «внутри(назначено)», кнопки −/+ (pg1/pg2) — vslot1 0x80e1020, FUN_080e16f0. */
 export function mibElements(c: PanelCtx, b: Building, castes: readonly number[], at: { x: number; y: number }, inside: (caste: number) => number): Element[] {
   const out: Element[] = [];
+  const pair = mibPairSlots(b, castes);
   out.push({ kind: 'image', x: at.x, y: at.y, img: PALACE_FILES.embk, mode: 'key' });
   out.push({ kind: 'image', x: at.x + 0xf, y: at.y + 0x16, img: PALACE_FILES.sz1, mode: 'key' }); // число: vslot1 (0xf, 0x16)
   const shown = castes.map((cs, j) => ({ cs, j })).filter(x => x.cs !== NONE);
@@ -77,7 +92,7 @@ export function mibElements(c: PanelCtx, b: Building, castes: readonly number[],
     if (icon) out.push({ kind: 'image', x: at.x + sx + 0xf, y: at.y + 0x16, img: icon, mode: 'key' }); // число: DAT_084c9000 + 0xf, y 0x16
     const assigned = b.assignedMen[cs] ?? 0, n = inside(cs);
     out.push({ kind: 'custom', files: () => [FONT], paint: (f, x, a) => {
-      const font = x.res.font(FONT), s = gadgetText(n, assigned), w = textLength(font, '0') * MIB_DIGITS;
+      const font = x.res.font(FONT), s = gadgetText(n, assigned, pair[j]), w = textLength(font, '0') * MIB_DIGITS;
       putText(f, font, s, a.x + at.x + sx + 0x14 + w - (textLength(font, s) + GADGET_MARGIN), a.y + at.y + 0x56); // число: число (+0x14, 0x56)
     } });
     for (const [img, dy, msg] of [[PALACE_FILES.pg1, 0x54, 0xc6], [PALACE_FILES.pg2, 0x5e, 0xc7]] as const) // число: pg1 (+0x25, 0x54) 0xc6+2j, pg2 (+0x25, 0x5e) 0xc7+2j

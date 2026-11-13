@@ -1,0 +1,96 @@
+// Подпанели классов постройки (этап 14, кусок А4): выбор подпанели FUN_080f9120 (0x80f9120), кнопки базы
+// cVOBldSuper::vslot6 (0x80e41e0) и наследников, школа cVOBldSchool (0x80eb370 / vslot6 0x80ec5f0), стройка cVOBldConstr
+// (FUN_080e8af0 / vslot2 0x80ead70), склад cVOBldStore (0x80e66f0 / vslot2 0x80e8440), производство cVOBldProducer
+// (0x80e4570), ювелирная cVOBldProcessor (0x80e4ec0); касты MIB FUN_080e16f0. Кадры — tests/panels-bld-frames.test.ts.
+import { describe, expect, it } from 'vitest';
+import { defaultParams, type Building, type Command } from '../src/core/index.ts';
+import {
+  BLD_PANEL, constrRatio, mibPairSlots, panelAction, panelUiIdle, SCHOOL_RADIOS, STUB_VALUES, subPanelsOf, type Element, type PanelCtx,
+} from '../src/view/panels/index.ts';
+import { BUILDING_TYPES } from '@loaders/formats/savestate/building.ts';
+
+const T = (n: string) => BUILDING_TYPES.indexOf(n);
+const bld = (type: number, o: Partial<Building> = {}): Building => ({ type, index: 7, tribe: 0, workers: [], assignedMen: new Array(42).fill(0), stock: [1, 2, 3, 4, 5, 6, 7],
+  needLeft: new Array(7).fill(0), capacity: 100, underConstruction: 0, unkB9: 0, school: { learnTimer: 0, educatedCaste: 0xf, educateCount: 0 }, ...o } as unknown as Building);
+const ctx = (b: Building, others: Building[] = [], men: unknown[] = []): PanelCtx => {
+  const res = { has: () => true, image: () => ({ width: 10, height: 10, pal: new Uint16Array(256), pixels: new Uint8Array(100) }), str: (k: string) => k, font: () => ({}) };
+  return { state: { save: { game: { realm: { provinces: { items: [{ men, buildings: [b, ...others], enterPositions: [] }] } } } } } as never,
+    province: 0, tribe: 0, res: res as never, values: STUB_VALUES, params: defaultParams(), ui: { ...panelUiIdle(), selectedBuilding: b.index } };
+};
+const ids = (els: Element[]) => els.filter(e => e.kind === 'button').map(e => (e as { id: string }).id);
+
+describe('выбор подпанели (FUN_080f9120)', () => {
+  it('по слотам vtable: производство, ювелирная, склад, школа/казарма, дворец, особые, стройка, снос', () => {
+    expect(subPanelsOf(bld(T('Hut')))).toEqual(['producer']);
+    expect(subPanelsOf(bld(T('Quarry')))).toEqual(['producer']);
+    expect(subPanelsOf(bld(T('Goldsmith1')))).toEqual(['processor']);
+    expect(subPanelsOf(bld(T('Mstore')))).toEqual(['store']);
+    expect(subPanelsOf(bld(T('School3')))).toEqual(['school']);
+    expect(subPanelsOf(bld(T('Barrack1')))).toEqual(['school']);
+    expect(subPanelsOf(bld(T('Bossbld')))).toEqual(['palace']);
+    expect(subPanelsOf(bld(T('Hosp1')))).toEqual(['hosp']);
+    expect(subPanelsOf(bld(T('PyramidA1')))).toEqual(['pyramid']);
+    expect(subPanelsOf(bld(T('Armourer')))).toEqual(['hweap']);
+    expect(subPanelsOf(bld(T('Blacksmith')))).toEqual(['weap']);
+    expect(subPanelsOf(bld(T('Lamal')))).toEqual(['animal']);
+    expect(subPanelsOf(bld(T('Mhut1')))).toEqual(['super']);
+    expect(subPanelsOf(bld(T('Monsta')))).toEqual(['super', 'monsta']);
+    expect(subPanelsOf(bld(T('Scroll')))).toEqual(['super', 'scroll']);
+    expect(subPanelsOf(bld(T('Tent')))).toEqual(['men']);
+    expect(subPanelsOf(bld(T('Hut'), { underConstruction: 1 }))).toEqual(['constr']);
+    expect(subPanelsOf(bld(T('Hut'), { unkB9: 1 }))).toEqual([]);
+  });
+});
+
+describe('кнопки базы (vslot6 подпанелей)', () => {
+  it('склад — только снос; производство/школа — tkhg, если внутри кто-то есть; шахта и особые — без сноса', () => {
+    expect(ids(BLD_PANEL.elements(ctx(bld(T('Mstore'), { workers: [1] }))))).toEqual(['bld-demolish']);
+    expect(ids(BLD_PANEL.elements(ctx(bld(T('Hut')))))).toEqual(expect.arrayContaining(['bld-demolish']));
+    expect(ids(BLD_PANEL.elements(ctx(bld(T('Hut'), { workers: [1] }))))).toEqual(expect.arrayContaining(['bld-tkhg', 'bld-demolish']));
+    expect(ids(BLD_PANEL.elements(ctx(bld(T('Quarry')))))).not.toContain('bld-demolish');
+    expect(ids(BLD_PANEL.elements(ctx(bld(T('Mhut1')))))).not.toContain('bld-demolish');
+  });
+  it('чужие в провинции (hostilesPresent) — сноса нет', () => {
+    const man = (tribe: number) => ({ tribe, index: tribe + 1 });
+    const men: unknown[] = [{ groups: [], singles: [man(0)] }, { groups: [], singles: [man(1)] }];
+    expect(ids(BLD_PANEL.elements(ctx(bld(T('Hut')), [], men)))).not.toContain('bld-demolish');
+  });
+  it('tkhg → leaveBuilding, dem → demolish (команды-заготовки)', () => {
+    const c = ctx(bld(T('Hut'), { workers: [1] }));
+    expect(panelAction(BLD_PANEL, c, 'bld-tkhg')?.command).toEqual({ type: 'leaveBuilding', tribe: 0, province: 0, building: 7 } satisfies Command);
+    expect(panelAction(BLD_PANEL, c, 'bld-demolish')?.command).toMatchObject({ type: 'demolish', building: 7 });
+  });
+});
+
+describe('школа и казарма (cVOBldSchool)', () => {
+  it('радио только у School3 (0x18) и Barracka1 (0x1e); каста кнопки — Notify 0xe0', () => {
+    expect(Object.keys(SCHOOL_RADIOS).map(Number)).toEqual([0x18, 0x1e]);
+    expect(SCHOOL_RADIOS[0x18]!.map(r => r[2])).toEqual([0x13, 0x14, 0xf, 0xe, 8]);
+    expect(SCHOOL_RADIOS[0x1e]!.map(r => r[2])).toEqual([0x1a, 1, 6]);
+    expect(ids(BLD_PANEL.elements(ctx(bld(T('School1')))))).not.toContain('bld-edu-15');
+    const c = ctx(bld(T('School3')));
+    expect(panelAction(BLD_PANEL, c, 'bld-edu-8')?.command).toEqual({ type: 'setEducation', tribe: 0, province: 0, building: 7, caste: 8 });
+  });
+  it('казарма: лучник недоступен без готового Blacksmith в провинции (FUN_081ecad0(…, 5, 1))', () => {
+    const archer = (others: Building[]) => (BLD_PANEL.elements(ctx(bld(T('Barracka1')), others)).find(e => e.kind === 'button' && e.id === 'bld-edu-6') as { disabled?: () => boolean }).disabled?.() ?? false;
+    expect(archer([])).toBe(true);
+    expect(archer([bld(T('Blacksmith'), { index: 9 })])).toBe(false);
+    expect(archer([bld(T('Blacksmith'), { index: 9, underConstruction: 1 })])).toBe(true);
+  });
+});
+
+describe('стройка, MIB', () => {
+  it('доля полосы (cVOBldConstr::vslot2): (цена − needLeft)/цена, needLeft ≤ цены (FUN_081be530)', () => {
+    expect(constrRatio(0, 5)).toBe(0);
+    expect(constrRatio(10, 10)).toBe(0);
+    expect(constrRatio(10, 4)).toBeCloseTo(0.6);
+    expect(constrRatio(10, 20)).toBe(0);
+    expect(constrRatio(10, 0)).toBe(1);
+  });
+  it('числа рабов «всегда парой» (FUN_081b7870): стройка, производящие, ювелирная; не у школ и складов', () => {
+    expect(mibPairSlots(bld(T('Hut')), [0x13, 0x2a, 0x19])).toEqual([false, false, true]);
+    expect(mibPairSlots(bld(T('Goldsmith1')), [0xe, 0x2a, 0x19])).toEqual([false, false, true]);
+    expect(mibPairSlots(bld(T('School3')), [0x2a, 0x2a, 0x19])).toEqual([false, false, false]);
+    expect(mibPairSlots(bld(T('Hut'), { underConstruction: 1 }), [8, 0x2a, 0x19])).toEqual([false, false, true]);
+  });
+});

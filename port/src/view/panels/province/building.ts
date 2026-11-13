@@ -14,23 +14,22 @@
 //   полоса готовности: Fill чёрным (0xe, 0x1d, 5×0x4e), поверх цветом племени (DAT_085a1fc0) (0xf, 0x6c − h, 3×h),
 //     h = BuildPercent < 0x65 ? round(BuildPercent·0.78) : 0x4e (cBuilding::vslot21 0x81b6c70: у готовой — 100).
 // cVOBldPanel::vslot1: Fill чёрным (0xb, 0x15, 3×0x4b), поверх цветом племени (0xb, 0x60 − h, 3×h), h = (BuildPercent·3) >> 2.
-// База подпанели FUN_080e3ab0: кнопки tkhg.raw (7, 0x1f5; сообщение 0xdb), dem.raw (0x2f, 0x1f5; 0xc3),
-//   emp.raw (0x57, 0x1f5; 0xd9) — какие видны, решает подпанель (vslot6): у дворца — palace.ts ✅; у остальных классов
-//   рисуются tkhg и dem ❓ (vslot6 прочих подпанелей не разобраны).
-// Подпанель производства cVOBldProducer (0x80e4570): надписи BLDTEXT_gMonthlyProduction (центр 0x50, 0x13d) и
-//   BLDTEXT_InProvince (центр 0x50, 0x18c); числа — места 'bld.monthlyProduction', 'bld.inStores' (правила этапа 7).
-// Подпанель выбирается по классу (BLD_CLASSES — слоты vtable cBld_<Тип>): производство (шахта / поле / хижина) — надписи
-//   и места чисел cVOBldProducer; дворец (тип 0x26) — palace.ts (cVOBldPalace + cVOBldMIB, обучение).
-// Не сделано (❓, out/assumptions.md): подпанели cVOBldConstr, …Processor, …Store, …School, …Hosp, …Pyramid, …HWeap, …Weap,
-//   …Animal, …Scroll/Monsta/Mission (cVOBldSuper); у производства — cVOBldMIB.
+// Подпанели классов (FUN_080f9120 — по слотам vtable cBld_<Тип>, BLD_CLASSES; несколько могут стоять вместе): сносимая
+//   (+0xb9) — ни одной; стройка (+0xb8) — только cVOBldConstr (bld-constr.ts); иначе по порядку: cVOBldProducer (шахта /
+//   поле / хижина), …Processor (+0xa4), …Store (+0xa8), …School (+0xac / +0xb0; bld-school.ts), …Palace (тип 0x26;
+//   palace.ts), …Hosp (+0xb4), …Pyramid (+0xb8), …HWeap (+0xc0), …Weap (+0xc4), …Animal (+0xa0), cVOBldSuper (+0xc8 —
+//   особые), …Scroll (тип 0x2e), …Monsta (0x2d), …Men (тип 0x34, Tent). База FUN_080e3ab0 и кнопки — bld-common.ts.
 
-import { menOf, type Building, type Man, type Province } from '../../../core/index.ts';
+import type { Building, Province } from '../../../core/index.ts';
+import { menByIndex, ruleFieldsOf } from './bld-common.ts';
+import { BLD_SUB_FILES, subPanelElements } from './bld-classes.ts';
+export { menByIndex };
 import { blit } from '../../frame.ts';
 import { putText } from '../../text.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { SIDE_RECT } from './side.ts';
 import { BLD_CLASSES, BLD_ICONS, BLD_NAME_KEYS, MASTER_BY_RESOURCE } from './tables.gen.ts';
-import { BOSSBLD, hasGovernor, mibCastes, PALACE_ALL_FILES, palaceElements } from './palace.ts';
+import { PALACE_ALL_FILES } from './palace.ts';
 import type { Params } from '../../../core/index.ts';
 
 const FONT = 'data/fonts/small_black.mft';
@@ -49,18 +48,10 @@ const INFO_BAR_MAX = 0x4e, INFO_BAR_K = 0.78, INFO_BAR_LIMIT = 0x65; // числ
 const PANEL_BAR = { x: 0xb, y: 0x15, w: 3, h: 0x4b, bottom: 0x60 }; // число: cVOBldPanel::vslot1 0x80fa9c0
 const INFO_BAR = { x: 0xe, y: 0x1d, w: 5, h: 0x4e, bx: 0xf, bw: 3, bottom: 0x6c }; // число: cVOBuildingInfo::vslot1
 
-export const BASE_BUTTONS = [
-  { id: 'bld-tkhg', x: 7, y: 0x1f5, img: 'data/panel/bldstat/4all/tkhg.raw', pressedImg: 'data/panel/bldstat/4all/tkhgb.raw', msg: 0xdb }, // число: FUN_080e3ab0 (7, 0x1f5)
-  { id: 'bld-demolish', x: 0x2f, y: 0x1f5, img: 'data/panel/bldstat/4all/dem.raw', pressedImg: 'data/panel/bldstat/4all/demb.raw', msg: 0xc3 }, // число: FUN_080e3ab0 (0x2f, 0x1f5)
-] as const;
 
-export const PRODUCER_TEXT = [{ key: 'BLDTEXT_gMonthlyProduction', y: 0x13d }, { key: 'BLDTEXT_InProvince', y: 0x18c }]; // число: cVOBldProducer::vslot1 0x80e4cf0 (x + 0x50, y + …)
-export const PRODUCER_BOX = 'data/panel/bldstat/newc/4all/kk1.raw';
-export const PRODUCER_NUMBERS = [{ name: 'bld.monthlyProduction' as const, x: 0x28, y: 0x15c }, { name: 'bld.inStores' as const, x: 0x3a, y: 0x1a4 }]; // число: cVOBldProducer ctor — cVOGadgetNumber (0x28, 0x15c), (0x3a, 0x1a4)
-const CENTER = 0x50; // число: середина панели 0xa0
 
 /** Все файлы панели постройки (для предзагрузки). */
-export const BLD_FILES: readonly string[] = [...PALACE_ALL_FILES, FONT, EKER, CONSTR_ICON, PRODUCER_BOX, ...COUNTER_ICONS, ...BASE_BUTTONS.flatMap(b => [b.img, b.pressedImg]),
+export const BLD_FILES: readonly string[] = [...PALACE_ALL_FILES, ...BLD_SUB_FILES, FONT, EKER, CONSTR_ICON, ...COUNTER_ICONS,
   ...BLD_ICONS.filter((x): x is string => !!x)];
 
 export function selectedBuilding(c: PanelCtx): Building | null {
@@ -68,13 +59,6 @@ export function selectedBuilding(c: PanelCtx): Building | null {
   if (id === null) return null;
   const p = c.state.save.game.realm.provinces.items[c.province];
   return p?.buildings.find(b => b.index === id) ?? null;
-}
-
-/** Люди провинции по Man.index (менеджер manByIndex оригинала). */
-export function menByIndex(p: Province): Map<number, Man> {
-  const m = new Map<number, Man>();
-  for (const l of p.men) for (const x of menOf(l)) m.set(x.index, x);
-  return m;
 }
 
 /** Готовность постройки, %: у готовой 100; у стройки — нужна цена (selap *_WOOD…) — место правил 'bld.buildPercent' ❓. */
@@ -90,8 +74,6 @@ export function slavesInside(p: Province, b: Building): number {
   return b.workers.filter(i => men.get(i)?.caste === SLAVE).length;
 }
 
-const baseButton = (d: typeof BASE_BUTTONS[number], b: Building): Element => ({ kind: 'button', id: d.id, x: d.x, y: d.y, img: d.img, pressedImg: d.pressedImg, msg: d.msg,
-  command: d.id === 'bld-demolish' ? x => ({ type: 'demolish', tribe: x.tribe, province: x.province, building: b.index }) : undefined });
 
 const NO_RESOURCE = 7, BUILDER = 8, SLAVE_WORK = 5; // число: vtable+0x18 = 7 — не производит; assignedMen[8] — строители; vtable+0xcc = 5
 /** Типы без счётчика «мест» (FUN_080c2ea0: switch по vtable+0x14). */
@@ -162,31 +144,15 @@ export const BLD_PANEL: Panel = {
       if (h) out.push({ kind: 'fill', rect: { x: INFO_BAR.bx, y: INFO_BAR.bottom - h, w: INFO_BAR.bw, h }, rgb: tribeRgb(b.tribe) });
     }
     out.push(...counterElements(c, b));
-    // подпанель класса (cVOBldPanel FUN_080f9120): стройка / производство / дворец; прочие классы ❓ (база + производство)
-    const k = BLD_CLASSES[b.type];
-    const producer = !!k && (!!k.mine || !!k.farm || !!k.hut);
-    if (!b.underConstruction && b.type === BOSSBLD && p) {
-      const men = menByIndex(p);
-      const castes = mibCastes(p, b, men)!;
-      const inside = (cs: number) => b.workers.filter(i => men.get(i)?.caste === cs).length;
-      const jv = c.values['province.jewels']?.(c);
-      out.push(...palaceElements(c, b, { castes, inside, governor: hasGovernor(p, b.tribe, men.values()), jewels: typeof jv === 'number' ? jv : null,
-        params: { governor: c.params?.EGY_DB_GOVERNOR_ARA ?? Infinity, ecenter: c.params?.JEWEL_TO_ECENTER ?? Infinity } }));
-      // база (cVOBldPalace::vslot6): tkhg — если внутри есть люди; dem — не шахта и не +0xc8 (провинция +0xb4 ❓ — нет)
-      for (const d of BASE_BUTTONS) {
-        if (d.id === 'bld-tkhg' && b.workers.length === 0) continue;
-        out.push(baseButton(d, b));
-      }
-      return out;
-    }
-    for (const d of BASE_BUTTONS) out.push(baseButton(d, b)); // ❓ видимость по классу не разобрана (кроме дворца)
-    if (!b.underConstruction && p && producer) {
-      for (const t of PRODUCER_TEXT) out.push({ kind: 'text', x: CENTER, y: t.y, align: 'mid', font: FONT, text: x => x.res.str(t.key) });
-      for (const n of PRODUCER_NUMBERS) {
-        out.push({ kind: 'image', x: n.x, y: n.y, img: PRODUCER_BOX, mode: 'key' });
-        out.push({ kind: 'value', name: n.name, x: n.x, y: n.y, font: FONT });
-      }
-    }
+    out.push(...subPanelElements(c, b));
     return out;
   },
 };
+
+/** Поля расчётных чисел правил выделенной постройки (относительно панели): места gadget/ruleField подпанелей и элементы
+ *  `value` (дворец). Для масок сверки с эталоном (у порта — заглушка, поле пустое) и документа. */
+export function bldValueRects(c: PanelCtx): { name: string; rect: { x: number; y: number; w: number; h: number } }[] {
+  const els = BLD_PANEL.elements(c);
+  const VALUE_H = 0xc; // число: высота строки small_black.mft с выносными
+  return [...ruleFieldsOf(els, c), ...els.flatMap(e => (e.kind === 'value' ? [{ name: e.name, rect: { x: e.x, y: e.y, w: e.w ?? 0, h: VALUE_H } }] : []))];
+}

@@ -46,13 +46,15 @@ describe('числа и видимость', () => {
     expect(gadgetText(3, 1)).toBe('3');
     expect(gadgetText(2, 2, true)).toBe('2(2)');
   });
-  it('MIB: стройка — строитель и раб; дворец — раб (+ наместник, если внутри)', () => {
+  it('MIB (FUN_080e16f0): стройка — строитель и раб; дворец — раб (+ наместник, если внутри); прочие — +0xba типа', () => {
     const b = { type: BOSSBLD, underConstruction: 0, workers: [5] } as unknown as Building;
     const men = new Map([[5, { caste: 7 }]]);
     expect(mibCastes({} as never, b, new Map())).toEqual([0x2a, 0x2a, 0x19]);
     expect(mibCastes({} as never, b, men)).toEqual([7, 0x2a, 0x19]);
     expect(mibCastes({} as never, { ...b, underConstruction: 1 }, men)).toEqual([8, 0x2a, 0x19]);
-    expect(mibCastes({} as never, { ...b, type: 0 }, men)).toBeNull();
+    expect(mibCastes({} as never, { ...b, type: 0 }, men)).toEqual([0xf, 0x2a, 0x19]); // Farm1: DAT_084cea68
+    expect(mibCastes({} as never, { ...b, type: 9 }, men)).toEqual([0x2a, 0x2a, 0x19]); // Barrack1 (vtable+0xb0): школа/казарма
+    expect(mibCastes({} as never, { ...b, type: 1 }, men)).toEqual([0x2a, 0x2a, 0x2a]); // Store1: +0xba не задан — «*»
   });
   it('наместник: живой, своего племени, не умирает и не призрак', () => {
     const g = (o: object) => [{ caste: 7, tribe: 0, cur: [10], doing: 0, ...o }];
