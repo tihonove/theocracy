@@ -2,7 +2,7 @@
 // (stages/14-panels/src/frames_realm.py → work/14-panels/frames/<набор>/run.json) прогоняется на AppSession порта —
 // те же клики и клавиши, тот же старт (Load сохранения каталога), — и кадр порта в каждой точке «shot» сравнивается с
 // кадром эталона. Сравнение — экран без нижней полосы (y < 576: подсказки строки состояния — не реализованы видом
-// этапа 6, stages/14-panels/out/parts/scenarios-realm.md); маски — только там, где расхождение объяснено (см. EXPECT).
+// этапа 6, stages/14-panels/out/scenarios.md, §4); маски — только там, где расхождение объяснено (см. EXPECT).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -3,7 +3,7 @@
 // окон Realm (realm.ts).
 //
 //   Меню, пункт Exit (cApplication.c:4213): cConfirmVO «menu_text_confirmexit» (MoveToCenter, +0x72 = 0). Yes в оригинале —
-//     выход из программы (сообщение 8); в браузере программы нет — Yes закрывает окно (решение порта, assumptions-windows.md).
+//     выход из программы (сообщение 8); в браузере программы нет — Yes закрывает окно (решение порта, out/assumptions.md, «Окна»).
 //     No / Escape — закрыть.
 //   Провинция, Escape и кнопка upper/map.raw (FUN_081e72f0): нет чужих (hostilesPresent = 0) — выход в Realm сразу; иначе
 //     cVOProvExit (без timeLock — провинция живёт под окном ✅ кадры). Escape (кнопка, Return) → cConfirmVO «бегство» в

@@ -11,7 +11,7 @@
 //     Pause/Replay — свиток (cVOMissionInfo::Notify 0x8211ca0).
 //   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер, Help, Credits, Intro); Load — экран загрузки;
 //   Exit — окно cConfirmVO «Are you sure…» (этап 14; Yes в оригинале — выход из программы, в браузере — закрыть окно:
-//   stages/14-panels/out/parts/assumptions-windows.md).
+//   stages/14-panels/out/assumptions.md, «Окна»).
 
 import { buttonsFrame, buttonsIdle, buttonsInput, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
 import {

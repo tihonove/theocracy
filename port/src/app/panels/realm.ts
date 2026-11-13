@@ -12,7 +12,7 @@
 //   Diplomacy (1.raw, d): открыть — timeLock (отпирания в коде нет 📖); Close / d — закрыть.
 //   Правый клик в режиме карты — режим 0; любой левый клик по карте — режим 0 (cBigMap::vslot2 0x81a96f0).
 // Пока открыто окно, работают только его кнопки и клавиши (❓ в оригинале Settings и Storage не модальны —
-// stages/14-panels/out/parts/assumptions-realm.md).
+// stages/14-panels/out/assumptions.md, «Realm»).
 
 import type { Command, GameSettings, GameState } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';

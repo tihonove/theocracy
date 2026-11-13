@@ -120,7 +120,7 @@ describe('кадры эталона: рамка выделения и указа
 const SPECIAL: [string, ProvPointer, number, number][] = [
   ['cur-no', 'no', 60, 50], ['cur-attack', 'attack', 400, 420], ['cur-lens', 'lens', 400, 300], // число: точки сценария
   // spellcast не воспроизвёлся: вампир, созданный консолью `man vampire 0 1`, кликом не выделился (на кадре его нет у (600, 400)) —
-  // выделения нет → move2 (тот же move.spn); spellcast остаётся 📖 (assumptions-windows.md)
+  // выделения нет → move2 (тот же move.spn); spellcast остаётся 📖 (out/assumptions.md, «Окна»)
   ['cur-spell', 'move2', 400, 420], // число: точка сценария
 ];
 describe('кадры эталона: особые указатели провинции (cursors-new)', () => {
