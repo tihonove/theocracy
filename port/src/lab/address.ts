@@ -6,7 +6,10 @@
 //
 // Без `view` — главная (список «вид × состояние»).
 
-import { formatModuleSpec, parseModuleSpec, PROVINCE_FRAME_US, clampTimeScale, type ModuleSpec } from '../core/index.ts';
+import { formatModuleSpec, parseModuleSpec, PROVINCE_FRAME_US, clampTimeScale, type Command, type ModuleSpec } from '../core/index.ts';
+
+/** Команда ядра, посланная перед тактом `tick` (сделано тактов = tick): адрес `cmd=[tick@]тип[:поле=число,…]` (этап 7). */
+export interface TimedCommand { tick: number; cmd: Command }
 
 export interface LabAddress {
   /** Вид (реестр views.ts); нет — главная. */
@@ -29,6 +32,8 @@ export interface LabAddress {
   play: boolean;
   /** Племя, чью казну и ману показывать. */
   tribe: number;
+  /** Команды по тактам (`cmd=`, можно несколько): сценарий воспроизводим ссылкой. */
+  cmds?: TimedCommand[];
 }
 
 export const DEFAULT_ADDRESS: LabAddress = {
@@ -56,6 +61,7 @@ export function parseAddress(search: string): LabAddress {
   const play = q.get('play') ?? '0';
   if (play !== '0' && play !== '1') throw new AddressError(`адрес: play=«${play}» — 0 или 1`);
   const scale = int(q.get('scale'), 'scale', 1);
+  const cmds = q.getAll('cmd').filter(Boolean).map(parseTimedCommand);
   return {
     view: q.get('view') || undefined,
     state: q.get('state') || d.state,
@@ -67,7 +73,29 @@ export function parseAddress(search: string): LabAddress {
     speed: int(q.get('speed'), 'speed', 1) ?? d.speed,
     play: play === '1',
     tribe: int(q.get('tribe'), 'tribe', 0) ?? d.tribe,
+    ...(cmds.length ? { cmds } : {}),
   };
+}
+
+/** `[tick@]тип[:поле=значение,…]`: значения — целые или true/false. */
+export function parseTimedCommand(v: string): TimedCommand {
+  const m = /^(?:(\d+)@)?([A-Za-z]\w*)(?::(.*))?$/.exec(v);
+  if (!m) throw new AddressError(`адрес: cmd=«${v}» — нужно [такт@]тип[:поле=число,…]`);
+  const cmd: Record<string, unknown> = { type: m[2] };
+  for (const kv of (m[3] ?? '').split(',').filter(Boolean)) {
+    const [k, x] = kv.split('=');
+    if (!k || x === undefined) throw new AddressError(`адрес: cmd=«${v}»: «${kv}» — нужно поле=значение`);
+    if (x === 'true' || x === 'false') cmd[k] = x === 'true';
+    else if (/^-?\d+$/.test(x)) cmd[k] = Number(x);
+    else throw new AddressError(`адрес: cmd=«${v}»: ${k}=«${x}» — целое или true/false`);
+  }
+  return { tick: m[1] === undefined ? 0 : Number(m[1]), cmd: cmd as unknown as Command };
+}
+
+export function formatTimedCommand(t: TimedCommand): string {
+  const { type, ...f } = t.cmd as unknown as Record<string, unknown>;
+  const fields = Object.entries(f).map(([k, v]) => `${k}=${String(v)}`).join(',');
+  return `${t.tick ? `${t.tick}@` : ''}${String(type)}${fields ? `:${fields}` : ''}`;
 }
 
 /** Канонический адрес: только отличия от умолчаний, порядок полей постоянный. */
@@ -86,6 +114,7 @@ export function formatAddress(a: Partial<LabAddress>): string {
   if (x.speed !== d.speed) q.push(['speed', String(x.speed)]);
   if (x.play) q.push(['play', '1']);
   if (x.tribe !== d.tribe) q.push(['tribe', String(x.tribe)]);
+  for (const c of x.cmds ?? []) q.push(['cmd', formatTimedCommand(c)]);
   // `=` и `,` внутри modules оставляем читаемыми
-  return '?' + q.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%3D/g, '=').replace(/%2C/g, ',').replace(/%2F/g, '/').replace(/%40/g, '@')}`).join('&');
+  return '?' + q.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%3D/g, '=').replace(/%2C/g, ',').replace(/%2F/g, '/').replace(/%40/g, '@').replace(/%3A/g, ':')}`).join('&');
 }

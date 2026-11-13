@@ -12,17 +12,22 @@
 //                economy.provincesPass; missions.afterDays;
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
-//        combat.provinceFrame, magic.provinceFrame, ai.provinceFrame (❓ порядок внутри cProvince::Do — этапы 8, 9, 11).
+//        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
+//        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
+//   Вход в провинцию: economy.provinceEnter? → мана ИИ → люди без места (cProvince::vslot1 0x81c81d0).
+//   Выход из провинции: economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник).
 
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
-import { SIM_ASPECTS, type ModuleSet, type SimContext } from './seams.ts';
+import { SIM_ASPECTS, type ModuleSet, type SimContext, type World } from './seams.ts';
 import {
   PROVINCE_FRAME_US, clampTimeScale, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
   timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
 } from './time.ts';
 import { addDays } from './calendar.ts';
+import { aiManaOnProvinceEnter } from './newgame.ts';
+import { placeVoidMen } from './placemen.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
 export const AI_TRIBES = 8; // число: FUN_081f94a0, цикл bVar7 < 8
@@ -36,17 +41,18 @@ export interface StepInput {
 export interface StepResult { state: GameState; events: GameEvent[] }
 
 /** Чистый такт: копия состояния + stepInPlace. */
-export function step(state: GameState, input: StepInput, mods: ModuleSet, params: Params): StepResult {
+export function step(state: GameState, input: StepInput, mods: ModuleSet, params: Params, world?: World): StepResult {
   const s = structuredClone(state);
-  const events = stepInPlace(s, input, mods, params);
+  const events = stepInPlace(s, input, mods, params, world);
   return { state: s, events };
 }
 
 /** Такт на месте: меняет `s`, возвращает события. */
-export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, params: Params): GameEvent[] {
+export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, params: Params, world?: World): GameEvent[] {
   const events: GameEvent[] = [];
   const ctx: SimContext = {
     params,
+    terrain: world ? p => world.terrain(p) : undefined,
     rng: s.rng.main,
     emit: e => { events.push(e); },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
@@ -110,6 +116,12 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const n = s.save.game.realm.provinces.items.length;
       if (!(c.province >= 0 && c.province < n)) return reject(c, `нет провинции ${c.province}`, ctx);
       lockRealm(s, ctx); // FUN_081fa470: FUN_081f93f0 до цикла провинции
+      // cProvince::vslot1 0x81c81d0 (вход): экономика входа (Governor_Run, Emulate, EatHealBirth) — шов economy, затем мана ИИ
+      mods.economy.provinceEnter?.(s, c.province, ctx);
+      aiManaOnProvinceEnter(s.save, ctx.params);
+      // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
+      const terrain = ctx.terrain?.(c.province);
+      if (terrain) placeVoidMen(s.save, c.province, terrain);
       s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0 };
       ctx.emit({ type: 'enteredProvince', province: c.province });
       return;
@@ -117,6 +129,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
     case 'leaveProvince': {
       if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
       const p = s.screen.province;
+      mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
       s.screen = { kind: 'realm' };
       unlockRealm(s, ctx); // FUN_081f9430
       if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
@@ -183,6 +196,7 @@ function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimConte
   sc.accUs -= PROVINCE_FRAME_US;
   if (sc.accUs >= PROVINCE_FRAME_US) sc.accUs = 0;
   sc.frames++;
+  mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) — до людей
   mods.combat.provinceFrame(s, sc.province, ctx);
   mods.magic.provinceFrame(s, sc.province, ctx);
   mods.ai.provinceFrame?.(s, sc.province, ctx);

@@ -105,6 +105,8 @@ const MAN_EXTRA: Record<number, 'worker' | 'priest' | 'leader' | 'hero' | 'mitem
   10: 'hero', 33: 'hero', 34: 'hero', 35: 'hero',
   5: 'mitem',
 };
+/** Добавка подкласса касты: worker (cWorker +0x20c), priest (+0x210), leader/hero (cFormationLeader, cHero), mitem; нет — undefined. */
+export const manExtraOf = (caste: number): 'worker' | 'priest' | 'leader' | 'hero' | 'mitem' | undefined => MAN_EXTRA[caste];
 
 function magicItem(io: Io, v?: MagicItem): MagicItem {
   const type = io.u8(v?.type);

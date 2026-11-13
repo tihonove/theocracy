@@ -3,8 +3,8 @@
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
 import {
-  createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
-  type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner,
+  createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
+  type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
 import {
@@ -13,8 +13,9 @@ import {
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, shellFrame, shellInput, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
-import { sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
+import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
+import { provinceTerrain } from './terrain.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -84,10 +85,18 @@ export class AppSession {
       speed: this.game.state.save.game.settings51 };
   }
 
+  /** Шов World ядра: карта провинции из загруженных файлов вида (нет файлов — null, правило пропускается). */
+  private world(state: GameState): World {
+    return { terrain: i => {
+      const p = state.save.game.realm.provinces.items[i];
+      return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p) : null;
+    } };
+  }
+
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
   startGame(bytes: Uint8Array): void {
     const state = loadGame(bytes);
-    const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev));
+    const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
     this.game = { state, runner };
   }
 
@@ -112,18 +121,21 @@ export class AppSession {
     switch (a.type) {
       case 'startProphecy':
         this.pending = this.pending.then(async () => {
-          const state = loadGame(await this.files.read(INIT_DAT));
-          const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev));
+          // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
+          const state = newGame(await this.files.read(INIT_DAT));
+          const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
           this.game = { state, runner };
         });
         break;
       case 'enterProvince':
         this.pending = this.pending.then(async () => {
           if (!this.game) return;
+          // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
+          await this.res.load(screenFiles(screenFromState(this.game.state, a.province).province));
           this.game.runner.send({ type: 'enterProvince', province: a.province });
-          // экран провинции: файлы карты, построек, людей; камера, вид и панель — из сохранения провинции (кусок В)
+          this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
+          // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
           const sc = screenFromState(this.game.state, a.province);
-          await this.res.load(screenFiles(sc.province));
           this.lay.provinceBar = provinceBarRegions(this.res);
           const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle() };
           if (this.shell.screen === 'game' && this.shell.province === a.province) this.shell = { ...this.shell, prov };

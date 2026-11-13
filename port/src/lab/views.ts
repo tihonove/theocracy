@@ -8,6 +8,7 @@ import {
 } from '../core/index.ts';
 import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type ProvinceLabView, type ShellLabView, type StateLabView } from '../app/lab-views.ts';
 import { frameToRgba, type Frame } from '../view/index.ts';
+import { economyView } from '../app/economy-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -167,6 +168,7 @@ export const VIEWS: LabView[] = [
   provinceFrameView('province', 'провинция'),
   provinceFrameView('minimap', 'карта провинции (вид 2, «мини-карта»)'),
   provinceFrameView('panels', 'полосы провинции: дата, драгоценности, мана'),
+  economyView(renderFrameInto), // этап 7: src/app/economy-lab.ts
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
