@@ -1,6 +1,6 @@
 // Критерий 7 этапа 7: все 42 проверки stages/4-balance/out/verified.md (сверены этапом 4 в эталоне, прогон full2)
 // воспроизводятся функциями порта на новой партии Prophecy с теми же числами; прогон B — подмена ключей selap.txt через
-// модуль параметров. Строка таблицы = идентификатор verified.md. Не аспект экономики (I1, BI1 — предметы; K1 — бой) — todo.
+// модуль параметров. Строка таблицы = идентификатор verified.md. Не аспект экономики (I1, BI1 — предметы; K1 — бой) — tests/combat-verified.test.ts.
 import { describe, expect, it } from 'vitest';
 import { addDays, provinceStock, SELAP_PATH, storage, type GameState, type Params } from '../src/core/index.ts';
 import { gameFile } from './lib/data.ts';
@@ -214,7 +214,5 @@ describe('verified.md: прогон B — изменённый selap.txt', () =>
   });
 });
 
-describe('verified.md: не аспект экономики', () => {
-  it.todo('I1, BI1: предметы (Desert Lion Mask, Axe of Nature — Man_AddBonus*) — модуль людей/боя (этап 8), не экономика');
-  it.todo('K1: урон снаряда 25·(100−30)/100 = 17 (Man_TakeMissileHit) — модуль боя (этап 8)');
-});
+// I1, BI1 (предметы, Man_AddBonus*) и K1 (урон снаряда, Man_TakeMissileHit) — не аспект экономики: их воспроизводит модуль
+// боя, tests/combat-verified.test.ts (критерий 10 этапа 8).
