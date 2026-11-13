@@ -47,6 +47,7 @@ ARROW = dict(prod=dict(m=697, s=755, up=267, dn=276, y=265),
              constr=dict(m=697, s=755, up=273, dn=282, y=271),
              school=dict(s=727, up=274, dn=283, y=271))
 ICON = dict(hut=(672, 58), store=(672, 150))
+DEM, YES = (706, 545), (366, 332)   # кнопка сноса на панели постройки; «Yes» окна подтверждения (кадры разведки В3)
 
 
 def log(*a):
@@ -251,6 +252,34 @@ class Session:
             for _k in range(abs(target - cur)):
                 self.live(f'click {x} {yy}', 'sleep 0.35')
         return cur
+
+    # --- провинция: прокрутка, выбор с проверкой по панели, снос ---
+    def scroll(self, key, n):
+        """Прокрутка вида провинции клавишей-стрелкой: n нажатий отдельными вызовами (как при разведке кадрами)."""
+        for _ in range(n):
+            self.live(f'key {key}', 'sleep 0.3')
+        self.live('sleep 1')
+
+    def pick(self, cands, check, name):
+        """Щелчок по точкам-кандидатам, пока числа панели (OCR) не пройдут check(nums) — постройка выбрана верно."""
+        for x, y in cands:
+            self.live(f'click {x} {y}', 'sleep 1.2')
+            nums, _p = self.numbers(name=f'{name}-{x}-{y}', park=(400, 560))
+            if check(nums):
+                return (x, y), nums
+        raise RuntimeError(f'не выбрана постройка {name}')
+
+    def demolish(self, name):
+        """Кнопка сноса dem.raw панели постройки (0x2f, 0x1f5 от панели 0x280, 0x1e) → окно «Are you sure…» → Yes."""
+        self.live(f'click {DEM[0]} {DEM[1]}', 'sleep 1.2')
+        self.shot(f'{name}-confirm', park=(400, 560))
+        self.live(f'click {YES[0]} {YES[1]}', 'sleep 1.5')
+        self.shot(f'{name}-after', park=(400, 560))
+
+    def max_scale(self):
+        """Шкала времени Realm до упора вправо (как сценарий grow этапа 0)."""
+        self.live('move 310 14', 'down', 'sleep 0.2', 'move 350 14', 'sleep 0.2', 'move 395 14', 'sleep 0.2', 'up',
+                  'sleep 0.5', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
 
     # --- Realm ---
     def date(self):
@@ -490,6 +519,7 @@ TIMED = {
     'e7-famine':  ('crowd/1.tsg', [100, 200, 300, 360, 400, 440, 480], None),
     'e7-selap':   ('selap/0.tsg', [30, 60, 120], SELAP_E),
     'e7-empty':   ('empty/0.tsg', [5, 9, 12], None),   # > 9 суток пустоты — нейтралам; провинций нет — поражение
+    'e7-fast':    ('chain/2.tsg', [60, 150, 250], None),   # то же, что e7-build, но шкала времени до упора
 }
 OPEN = {
     'open-work':  ('chain/1.tsg', 90),
@@ -498,6 +528,9 @@ OPEN = {
 
 
 OUT = None   # --out: куда класть записи сценариев времени (живая сверка check:full), по умолчанию WORK
+
+
+FAST = {'e7-fast'}   # шкала времени до упора (≈40 суток/с, до 10 суток за кадр)
 
 
 def timed(sid, tag):
@@ -511,14 +544,17 @@ def timed(sid, tag):
     put(SETUP / src, D / 'before.tsg')
     s = Session(f's7-{sid}-{tag}', saves=tmp, selap=selap)
     saves, info, err = [], {}, None
+    fast = sid in FAST
     try:
         s.load(0)
         d0 = s.date()
         info['before'], _ = s.provinfo('info-before')
+        if fast:
+            s.max_scale()
         for k, m in enumerate(marks, 1):
             if not s.alive():
                 err = 'игра не жива'; break
-            d = s.run_until(d0 + m)
+            d = s.run_until(d0 + m, sec_per_day=0.025 if fast else 1.0)
             info[f't{k}'], _ = s.provinfo(f'info-t{k}')
             p = s.save(k)
             put(p, D / f't{k}.tsg')
@@ -615,8 +651,236 @@ def govon(tag, sliders=False):
     log(f'OK {sid}: {len(saves)}')
 
 
+# ---------------- кусок В3: действия в провинции/Province Info, затем вехи времени ----------------
+def store_text(nums):
+    """«Storage space a/b» панели склада (OCR) → (a, b) или None."""
+    t = at(nums, 690, 760, 460, 475)
+    m = re.fullmatch(r'(\d+)/(\d+)', t or '')
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def cap_is(n):
+    """Счётчик мест постройки (maxkapacitas, шапка панели) = n."""
+    return lambda nums: at(nums, 765, 795, 135, 145) == str(n)
+
+
+def store_is(total):
+    return lambda nums: (store_text(nums) or (0, 0))[1] == total
+
+
+def fill(s, what, name):
+    """Довести склад выбранной постройки до полного ресурсом `what` (консоль resource) — по числам панели."""
+    nums, _p = s.numbers(name=f'{name}-before', park=(400, 560))
+    a, b = store_text(nums)
+    if b > a:
+        return s.console(f'resource {what} +{b - a}', 'amount in')
+    return [f'уже полон {a}/{b}']
+
+
+def near_view(s, x=300, y=450):
+    """Ближний вид (кнопка 160,13 — рамка; щелчок по месту дальнего вида)."""
+    s.live('click 160 13', 'sleep 1.5', f'click {x} {y}', 'sleep 1.5')
+
+
+# вид 2 после Load: склады, лесопилка, каменоломня (Left ×3), кладовые 466/467 (Left ×3, Right ×12) — кадры разведки В3
+G470 = [(580, 505), (577, 500), (584, 510), (575, 495)]
+QUARRY = [(64, 372), (60, 368), (68, 376), (56, 364)]
+G466 = [(476, 228), (473, 235), (480, 222), (470, 240)]
+G467 = [(440, 370), (437, 377), (444, 365), (434, 382)]
+NEWB = (250, 470)        # место новой постройки консолью (как новый Small Store цепочки)
+NEWB_SEL = (252, 458)
+
+
+def act_demolish(s, notes):
+    s.to_province(); s.view2()
+    s.select('store1')
+    nums, _p = s.numbers(name='store1-panel', park=(400, 560))
+    notes['store1'] = store_text(nums)
+    s.demolish('dem-store1')
+    s.select('newhut')
+    s.shot('constr-panel', park=(400, 560))
+    s.demolish('dem-constr')
+    s.live('sleep 1')
+    s.to_realm()
+
+
+def act_full(s, notes):
+    s.to_province(); s.view2()
+    s.select('store1'); notes['store1'] = fill(s, 'wood', 'store1')
+    s.select('hut'); notes['hut'] = s.console('resource wood +100', 'amount in')
+    p, _n = s.pick(G470, store_is(300), 'g470'); notes['g470'] = fill(s, 'wood', 'g470')
+    s.scroll('Left', 3)
+    p, _n = s.pick(QUARRY, cap_is(20), 'quarry'); notes['quarry'] = s.set_assigned('prod', 's', 8)
+    s.scroll('Right', 12)
+    p, _n = s.pick(G466, store_is(300), 'g466'); notes['g466'] = fill(s, 'wood', 'g466')
+    p, _n = s.pick(G467, store_is(300), 'g467'); notes['g467'] = fill(s, 'wood', 'g467')
+    s.to_realm()
+
+
+def act_quarry(s, notes):
+    s.to_province(); s.view2()
+    s.scroll('Left', 3)
+    p, _n = s.pick(QUARRY, cap_is(20), 'quarry'); notes['quarry'] = s.set_assigned('prod', 's', 8)
+    s.to_realm()
+
+
+def act_heal(s, notes):
+    s.to_province(); s.view2()
+    s.select('store1'); notes['store1'] = fill(s, 'corn', 'store1')
+    p, _n = s.pick(G470, store_is(300), 'g470'); notes['g470'] = fill(s, 'meat', 'g470')
+    s.to_realm()
+
+
+def act_jewel(s, notes):
+    s.to_province(); s.view2()
+    notes['building'] = s.console('building jewelry', 'place the building')
+    s.live(f'click {NEWB[0]} {NEWB[1]}', 'sleep 1.5')
+    notes['craftsman'] = s.console('man craftsman 0 1', 'created')
+    p, _n = s.pick([NEWB_SEL, (NEWB_SEL[0], NEWB_SEL[1] - 6), (NEWB_SEL[0] - 4, NEWB_SEL[1] + 6)], cap_is(6), 'jewelry')
+    notes['master'] = s.set_assigned('constr', 'm', 1)
+    notes['slaves'] = s.set_assigned('constr', 's', 6)
+    s.select('store1')
+    notes['gold'] = s.console('resource gold +50', 'amount in')
+    notes['jade'] = s.console('resource jade +50', 'amount in')
+    s.to_realm()
+
+
+def act_lama(s, notes):
+    s.to_province(); s.view2()
+    near_view(s)
+    notes['lama'] = s.console('man lama 0 1', 'created')
+    for x, y in ((278, 432), (280, 438), (275, 428), (284, 434)):
+        s.live(f'click {x} {y}', 'sleep 1.2')
+        info = s.console('maninfo')
+        if info and not any('Prints informations' in l for l in info):
+            notes['maninfo'] = info
+            notes['corn'] = s.console('resource corn +20', 'amount')
+            break
+    else:
+        notes['maninfo'] = 'лама не выбрана'
+    s.shot('lama', park=(630, 590))
+    s.to_realm()
+
+
+ACTS = {   # id → (сохранение «до» (от SETUP или от WORK), сутки до действий, действия, вехи после действий)
+    'e7-demolish': ('_setup/chain/2.tsg', 40, act_demolish, [1, 10, 40]),
+    'e7-full':     ('_setup/chain/1.tsg', 0, act_full, [10, 30, 60]),
+    'e7-quarry':   ('_setup/chain/1.tsg', 0, act_quarry, [20, 60, 120]),
+    'e7-heal':     ('e7-famine/t4.tsg', 0, act_heal, [1, 3, 10, 30]),
+    'e7-jewel':    ('_setup/chain/1.tsg', 0, act_jewel, [10, 30, 60]),
+    'e7-lama':     ('_setup/chain/1.tsg', 0, act_lama, [10, 60]),
+}
+
+
+def act_task(sid, tag):
+    src, pre, act, marks = ACTS[sid]
+    D = (OUT or WORK) / sid
+    shutil.rmtree(D, ignore_errors=True)
+    tmp = WORK / '_in' / sid / 'save'
+    shutil.rmtree(tmp.parent, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    shutil.copyfile(WORK / src, tmp / 'save00.tsg')
+    s = Session(f's7-{sid}-{tag}', saves=tmp)
+    saves, info, notes, err = [], {}, {}, None
+    try:
+        s.load(0)
+        d0 = s.date()
+        if pre:
+            s.run_until(d0 + pre)
+            put(s.save(9), D / 'before.tsg')
+        else:
+            put(WORK / src, D / 'before.tsg')
+        info['before'], _ = s.provinfo('info-before')
+        act(s, notes)
+        info['t1'], _ = s.provinfo('info-t1')
+        put(s.save(1), D / 't1.tsg'); saves.append(dict(file='t1.tsg', mark=0))
+        dA = s.date()
+        for k, m in enumerate(marks, 2):
+            if not s.alive():
+                err = 'игра не жива'; break
+            s.run_until(dA + m)
+            info[f't{k}'], _ = s.provinfo(f'info-t{k}')
+            put(s.save(k), D / f't{k}.tsg'); saves.append(dict(file=f't{k}.tsg', mark=m))
+            log(f'  {sid}: веха {k} (+{m})')
+    except Exception as e:
+        err = str(e); log('  ОШИБКА', err)
+    finally:
+        s.quit()
+    put(s.dir / 'game.log', D / 'game.log')
+    for p in s.dir.glob('*.png'):
+        if p.name.startswith(('info-', 'dem-', 'constr-', 'store1-', 'g4', 'quarry', 'jewelry', 'lama', 'hut', 'gov')):
+            put(p, D / p.name)
+    write_meta(D, dict(id=sid, before=src, pre=pre, run=str(s.dir.relative_to(MAIN)), saves=saves, info=info, notes=notes,
+                       error=err, log=messages((s.dir / 'game.tlog').read_text(errors='replace'))))
+    log(f'OK {sid}: {len(saves)} вех', '' if not err else f'(ошибка: {err})', notes)
+
+
+def slider_handle(png, y):
+    """x середины ручки ползунка работы в строке y (Province Info): у ручки (13 px) светлая верхняя кромка (яркость ≥ 200,
+    4+ px подряд) на 5–9 px выше строки; середина — начало кромки + 6 (кадр разведки x-gov4)."""
+    img = ocr.read_png(png)
+    for yy in range(y - 9, y - 4):
+        row, run = img[yy], 0
+        for x in range(26, 114):
+            r, g, b = row[x][:3]
+            run = run + 1 if (r + g + b) // 3 >= 200 else 0
+            if run >= 4:
+                return x - 3 + 6
+    return None
+
+
+SLIDES = [(348, 70), (375, 75)]   # строка ползунка (дерево, камень — кадр govon-1) → куда тащить ручку
+
+
+def govslide(tag):
+    """Наместник с ползунками: Load chain/3 → Province Info → наместник включён → ползунок дерева тащим (нажать-вести-
+    отпустить) → закрыть → сохранение t1 → ползунок камня → t2 → +1 сутки t3 → +10 суток t4."""
+    sid = 'e7-govslide'
+    D = (OUT or WORK) / sid
+    shutil.rmtree(D, ignore_errors=True)
+    tmp = WORK / '_in' / sid / 'save'
+    shutil.rmtree(tmp.parent, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    shutil.copyfile(SETUP / 'chain/3.tsg', tmp / 'save00.tsg')
+    put(SETUP / 'chain/3.tsg', D / 'before.tsg')
+    s = Session(f's7-{sid}-{tag}', saves=tmp)
+    saves, notes, err = [], {}, None
+    open_info = lambda: s.live('click 185 13', 'sleep 0.6', 'click 420 355', 'sleep 1.5')
+    try:
+        s.load(0)
+        d0 = s.date()
+        open_info()
+        s.live('click 71 262', 'sleep 1.5')
+        for k, (y, tx) in enumerate(SLIDES, 1):
+            p = s.shot(f'gov-{k}a', park=(20, 420))
+            hx = slider_handle(p, y)
+            notes[f'slide{k}'] = dict(row=y, handle=hx, to=tx)
+            if hx is None:
+                raise RuntimeError(f'ручка ползунка {y} не найдена')
+            s.live(f'move {hx} {y}', 'sleep 0.3', 'down', 'sleep 0.3', f'move {tx} {y}', 'sleep 0.4', 'up', 'sleep 0.6')
+            s.shot(f'gov-{k}b', park=(20, 420))
+            s.live('click 700 14', 'sleep 1', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
+            put(s.save(k), D / f't{k}.tsg'); saves.append(dict(file=f't{k}.tsg', mark=0))
+            if k < len(SLIDES):
+                open_info()
+        for k, m in ((3, 1), (4, 10)):
+            s.run_until(d0 + m)
+            put(s.save(k), D / f't{k}.tsg'); saves.append(dict(file=f't{k}.tsg', mark=m))
+        open_info(); s.shot('gov-end', park=(20, 420)); s.live('click 700 14', 'sleep 1')
+    except Exception as e:
+        err = str(e); log('  ОШИБКА', err)
+    finally:
+        s.quit()
+    put(s.dir / 'game.log', D / 'game.log')
+    for p in s.dir.glob('gov-*.png'):
+        put(p, D / p.name)
+    write_meta(D, dict(id=sid, before='chain/3.tsg', run=str(s.dir.relative_to(MAIN)), saves=saves, notes=notes, error=err,
+                       log=messages((s.dir / 'game.tlog').read_text(errors='replace'))))
+    log(f'OK {sid}: {len(saves)}', notes)
+
+
 SETUPS = {'setup-chain': setup_chain, 'setup-crowd': setup_crowd, 'setup-selap': setup_selap, 'setup-empty': setup_empty}
-ALL = [*SETUPS, *TIMED, 'e7-govon', 'e7-govjobs', *OPEN]
+ALL = [*SETUPS, *TIMED, 'e7-govon', 'e7-govjobs', *OPEN, *ACTS, 'e7-govslide']
 
 
 def run_task(name, tag):
@@ -631,6 +895,10 @@ def run_task(name, tag):
         govon(tag, sliders=True)
     elif name in OPEN:
         open_province(name, tag)
+    elif name in ACTS:
+        act_task(name, tag)
+    elif name == 'e7-govslide':
+        govslide(tag)
     else:
         sys.exit(f'нет задачи {name}')
 
