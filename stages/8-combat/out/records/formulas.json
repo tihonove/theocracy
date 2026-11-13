@@ -1,0 +1,84 @@
+{
+ "ST-walk": {
+  "ok": 6052,
+  "bad": 0,
+  "examples": []
+ },
+ "ST-rest": {
+  "ok": 192,
+  "bad": 0,
+  "examples": []
+ },
+ "ST-floor80": {
+  "ok": 29571,
+  "bad": 0,
+  "examples": []
+ },
+ "ST-hit": {
+  "ok": 42,
+  "bad": 0,
+  "examples": []
+ },
+ "ST-floor50": {
+  "ok": 0,
+  "bad": 0,
+  "examples": []
+ },
+ "interval2": {
+  "ok": 6376,
+  "bad": 6,
+  "examples": [
+   [
+    "battles/B1/rep1/trace.jsonl",
+    "280",
+    206,
+    205
+   ],
+   [
+    "battles/B1/rep1/trace.jsonl",
+    "280",
+    207,
+    206
+   ],
+   [
+    "battles/B1/rep1/trace.jsonl",
+    "281",
+    212,
+    211
+   ],
+   [
+    "battles/B1/rep1/trace.jsonl",
+    "281",
+    213,
+    212
+   ],
+   [
+    "battles/B1/rep1/trace.jsonl",
+    "281",
+    250,
+    249
+   ],
+   [
+    "battles/B1/rep1/trace.jsonl",
+    "281",
+    251,
+    250
+   ]
+  ]
+ },
+ "HIT-dmg": {
+  "ok": 8,
+  "bad": 0,
+  "examples": []
+ },
+ "XP-hit": {
+  "ok": 8,
+  "bad": 0,
+  "examples": []
+ },
+ "XP-kill": {
+  "ok": 1,
+  "bad": 0,
+  "examples": []
+ }
+}
