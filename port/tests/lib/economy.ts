@@ -6,6 +6,7 @@ import {
 } from '../../src/core/index.ts';
 import { freeManIndex } from '../../src/economy/index.ts';
 import { gameFile } from './data.ts';
+import { RSA_MAGIC, rsaXor } from '@loaders/formats/rsa4096.ts';
 
 let cachedSelap: Params | null = null;
 /** Параметры из selap.txt игры. */
@@ -13,6 +14,27 @@ export function selap(): Params { return (cachedSelap ??= paramsFromSelap(gameFi
 /** Параметры с подменой ключей (как изменённый selap.txt прогона B этапа 4). */
 export const withParams = (over: Partial<Record<ParamKey, number>>, base: Params = selap()): Params => ({ ...base, ...over }) as Params;
 export { defaultParams };
+
+/** Байты selap.txt игры с изменёнными строками `КЛЮЧ=значение` — как файл прогона B этапа 4 и сценария Э7
+ *  (stages/7-economy/src/economy_oracle.py selap_patch): расшифровать (RSA4096 = XOR двумя ключами), заменить строку,
+ *  зашифровать. Каждый ключ должен встретиться ровно один раз. */
+export function patchedSelap(changes: Partial<Record<ParamKey, number>>): Uint8Array {
+  const raw = gameFile(SELAP_PATH), head = RSA_MAGIC.length;
+  if (new TextDecoder('latin1').decode(raw.subarray(0, head)) !== RSA_MAGIC) throw new Error('selap.txt: не RSA4096');
+  let txt = new TextDecoder('latin1').decode(rsaXor(raw.subarray(head)));
+  for (const [k, v] of Object.entries(changes)) {
+    const re = new RegExp(`^${k}=[^\\r\\n]*`, 'gm');
+    const n = txt.match(re)?.length ?? 0;
+    if (n !== 1) throw new Error(`selap.txt: ключ ${k} встречается ${n} раз`);
+    txt = txt.replace(re, `${k}=${v}`);
+  }
+  const body = Uint8Array.from(txt, c => c.charCodeAt(0));
+  const out = new Uint8Array(head + body.length);
+  out.set(raw.subarray(0, head)); out.set(rsaXor(body), head);
+  return out;
+}
+/** Параметры из изменённого selap.txt (тот же разбор, что у игры: paramsFromSelap). */
+export const fromPatchedSelap = (changes: Partial<Record<ParamKey, number>>): Params => paramsFromSelap(patchedSelap(changes));
 
 /** Стартовое состояние экономики — новая партия Prophecy (newGame ядра). */
 export const start = (): GameState => newGame(gameFile('data/campaign/init.dat'));

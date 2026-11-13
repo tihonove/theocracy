@@ -2,12 +2,13 @@
 // воспроизводятся функциями порта на новой партии Prophecy с теми же числами; прогон B — подмена ключей selap.txt через
 // модуль параметров. Строка таблицы = идентификатор verified.md. Не аспект экономики (I1, BI1 — предметы; K1 — бой) — todo.
 import { describe, expect, it } from 'vitest';
-import { addDays, provinceStock, storage, type GameState, type Params } from '../src/core/index.ts';
+import { addDays, provinceStock, SELAP_PATH, storage, type GameState, type Params } from '../src/core/index.ts';
+import { gameFile } from './lib/data.ts';
 import {
   assignWorkers, buyGovernor, countAdults, birthsPerYear, createMan, daysLeft, finishInOf, hospitalLevel, limitOf, monthlyOf,
   newBuilding, provincesPass, recount, refreshCapacity, setEducatedType, storageOf, C, R,
 } from '../src/economy/index.ts';
-import { consoleMan, ctxOf, first, hall, hallIndex, selap, start, typeId, withParams } from './lib/economy.ts';
+import { consoleMan, ctxOf, first, fromPatchedSelap, hall, hallIndex, patchedSelap, selap, start, typeId } from './lib/economy.ts';
 
 /** Сутки Realm для экономики: дата +1, проход провинций (как step.ts после суток). */
 function days(s: GameState, n: number, params: Params, until?: () => boolean): number {
@@ -166,41 +167,49 @@ describe('verified.md: рождаемость (P1)', () => {
 });
 
 describe('verified.md: прогон B — изменённый selap.txt', () => {
+  it('файл selap.txt действительно изменён (RSA4096 → строка КЛЮЧ= → RSA4096), разбор игры видит новое значение, прочие — те же', () => {
+    const bytes = patchedSelap({ SLAVE_WOOD_HOURS: 540, FUCK_PER_BIRTH: 3560 });
+    expect(Buffer.compare(Buffer.from(bytes), Buffer.from(gameFile(SELAP_PATH)))).not.toBe(0);
+    const P = fromPatchedSelap({ SLAVE_WOOD_HOURS: 540, FUCK_PER_BIRTH: 3560 }), S = selap();
+    expect([P.SLAVE_WOOD_HOURS, P.FUCK_PER_BIRTH, S.SLAVE_WOOD_HOURS, S.FUCK_PER_BIRTH]).toEqual([540, 3560, 1080, 7120]);
+    expect(Object.keys(S).filter(k => (S as any)[k] !== (P as any)[k]).sort()).toEqual(['FUCK_PER_BIRTH', 'SLAVE_WOOD_HOURS']);
+    expect(() => patchedSelap({ NO_SUCH_KEY: 1 } as never)).toThrow(/встречается 0 раз/);
+  });
   it('B1: SUV_START_WOOD = 5000 никто не читает — дерево 780', () => {
-    const s = start(), P = withParams({ SUV_START_WOOD: 5000 });
+    const s = start(), P = fromPatchedSelap({ SUV_START_WOOD: 5000 });
     expect(recount(s.save.game, hall(s), P).total[R.wood]).toBe(780);
   });
   it('B2: STORE1_STORING_CAPACITY = 2400 → 1950/3300', () => {
-    const s = start(), P = withParams({ STORE1_STORING_CAPACITY: 2400 }), p = hall(s);
+    const s = start(), P = fromPatchedSelap({ STORE1_STORING_CAPACITY: 2400 }), p = hall(s);
     refreshCapacity(p, P);
     expect(storageOf(p, P)).toEqual({ used: 1950, total: 3300 });
   });
   it('B3: FUCK_PER_BIRTH = 3560 → 11', () => {
     const s = start();
-    expect(birthsPerYear(countAdults(hall(s)).adults, 0, withParams({ FUCK_PER_BIRTH: 3560 }))).toBe(11);
+    expect(birthsPerYear(countAdults(hall(s)).adults, 0, fromPatchedSelap({ FUCK_PER_BIRTH: 3560 }))).toBe(11);
   });
   it.each([[4, 3, 'B4'], [8, 7, 'B5']])('SLAVE_WOOD_HOURS = 540: %i рабов → %i (%s)', (n, monthly) => {
-    const s = start(), P = withParams({ SLAVE_WOOD_HOURS: 540 });
+    const s = start(), P = fromPatchedSelap({ SLAVE_WOOD_HOURS: 540 });
     expect(monthlyOf(hut(s, n, P).b, P)).toBe(monthly);
   });
   it('B6: KARDOS_LEARN_IN_DAYS_IN_SMALL = 60 → казарма 60', () => {
-    const s = start(), P = withParams({ KARDOS_LEARN_IN_DAYS_IN_SMALL: 60 }), p = hall(s), b = first(p, 'Barrack1');
+    const s = start(), P = fromPatchedSelap({ KARDOS_LEARN_IN_DAYS_IN_SMALL: 60 }), p = hall(s), b = first(p, 'Barrack1');
     daysLeft(b, P); // панель открыта без рабов — таймер = новый срок (School_DaysLeft)
     assignWorkers(p, b, C.Slave, 1, P);
     expect(daysLeft(b, P)).toBe(60);
   });
   it('B7: EGY_DB_GOVERNOR_ARA = 100 → 350', () => {
-    const s = start(), P = withParams({ EGY_DB_GOVERNOR_ARA: 100 });
+    const s = start(), P = fromPatchedSelap({ EGY_DB_GOVERNOR_ARA: 100 });
     buyGovernor(s, hallIndex(s), first(hall(s), 'Bossbld').index, ctxOf(s, P));
     expect(s.save.game.tribes[0].jewel).toBe(350);
   });
   it('B8: BUILDINTIME_SLAVE_WOOD = 135 → новая лесопилка, 8 рабов — 70', () => {
-    const s = start(), P = withParams({ BUILDINTIME_SLAVE_WOOD: 135 }); const { p, b } = found(s, 'Hut', P);
+    const s = start(), P = fromPatchedSelap({ BUILDINTIME_SLAVE_WOOD: 135 }); const { p, b } = found(s, 'Hut', P);
     assignWorkers(p, b, C.Slave, 8, P);
     expect(finishInOf(b, P)).toBe(70);
   });
   it('B9: STORE1_WOOD = 300 → Need 300', () => {
-    const s = start(), P = withParams({ STORE1_WOOD: 300 });
+    const s = start(), P = fromPatchedSelap({ STORE1_WOOD: 300 });
     expect(found(s, 'Store1', P).b.needLeft[R.wood]).toBe(300);
   });
 });
