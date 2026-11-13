@@ -7,7 +7,7 @@ import { canDemolish, capacityOf, costOf, sizeOf, specOf, isDemolished, learnTim
 import { C, R } from './ids.ts';
 import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
 import { animalPeriod, setEducatedType, teachesForever } from './school.ts';
-import { buyGovernor, governorDisable, governorEnable, governorRun, hasGovernor, setJobKeepSum, setJobWeight } from './governor.ts';
+import { buyGovernor, upgradeToECenter, governorDisable, governorEnable, governorRun, hasGovernor, setJobKeepSum, setJobWeight } from './governor.ts';
 import { SECONDS_PER_DAY } from '../core/index.ts';
 import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
@@ -19,6 +19,8 @@ declare module '../core/command.ts' {
     educate: { tribe: number; province: number; building: number; caste: number; count: number };
     /** Кнопка дворца «Governor» (Palace_BuyGovernor 0x828f7a0). */
     buyGovernor: { tribe: number; province: number; building: number };
+    /** Кнопка дворца «Education Centre» (Palace_UpgradeToECenter 0x8290900): JEWEL_TO_ECENTER из казны. */
+    upgradePalace: { tribe: number; province: number; building: number };
     /** Province Info «Enable/Disable governor» (Governor_Enable 0x80ba300 / +0x1c = 0, UnlockAll 0x80b9060). */
     governor: { tribe: number; province: number; on: boolean };
     /** Ползунок работы Province Info (cJobHandler::SetJobKeepSum 0x80b8e50, затем Governor_Run): вес в сотых долях процента.
@@ -153,6 +155,12 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     const p = provinceOf(s, c.tribe, c.province);
     if (!p) return reject('не своя провинция');
     if (!buyGovernor(s, c.province, c.building, ctx)) return reject('наместника купить нельзя');
+    return true;
+  }
+  if (isCommand(c, 'upgradePalace')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (!upgradeToECenter(s, c.province, c.building, ctx)) return reject('дворец не улучшить (уже Education Centre или мало драгоценностей)');
     return true;
   }
   if (isCommand(c, 'setJob')) {

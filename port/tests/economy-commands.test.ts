@@ -100,6 +100,21 @@ describe('команды экономики', () => {
     expect(p.governorOn).toBe(0);
     expect(unhandled(run(s, { type: 'governor', tribe: 3, province: i, on: true }))).toHaveLength(1);
   });
+  it('upgradePalace — Education Centre (Palace_UpgradeToECenter 0x8290900, construction.md «Прочие требования»): '
+    + 'казна 450 → 450 − JEWEL_TO_ECENTER, upgraded 1; второй раз и при нехватке — отказ (vslot27)', () => {
+    const s = start(), i = hallIndex(s), boss = first(hall(s), 'Bossbld');
+    const P = selap(), price = P.JEWEL_TO_ECENTER;
+    expect(boss.upgraded).toBe(0);
+    run(s, { type: 'upgradePalace', tribe: 0, province: i, building: boss.index });
+    expect([s.save.game.tribes[0].jewel, boss.upgraded]).toEqual([450 - price, 1]);
+    expect(unhandled(run(s, { type: 'upgradePalace', tribe: 0, province: i, building: boss.index }))).toHaveLength(1);
+    const t = start(), b2 = first(hall(t), 'Bossbld');
+    t.save.game.tribes[0].jewel = price - 1;
+    expect(unhandled(run(t, { type: 'upgradePalace', tribe: 0, province: i, building: b2.index }))).toHaveLength(1);
+    expect([t.save.game.tribes[0].jewel, b2.upgraded]).toEqual([price - 1, 0]);
+    expect(unhandled(run(t, { type: 'upgradePalace', tribe: 3, province: i, building: b2.index }))).toHaveLength(1);
+    // с Education Centre наместник ставит квоты обучения (Governor_Run: без центра квоты = 0) — tests/economy-governor.test.ts
+  });
   it('чужие команды экономика не берёт (march — unhandled у заглушек)', () => {
     const s = start();
     expect(unhandled(run(s, { type: 'march', tribe: 0, from: 1, to: 2, count: 1 }))).toHaveLength(1);

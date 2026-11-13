@@ -42,6 +42,24 @@ export function buyGovernor(st: GameState, index: number, building: number, ctx:
   return true;
 }
 
+/** Palace_CanUpgradeToECenter 0x8290970 (cBld_Bossbld::vslot27): казна ≥ JEWEL_TO_ECENTER 📖 construction.md «Прочие
+ *  требования». */
+export const canUpgradeToECenter = (treasury: number, params: Params): boolean => treasury >= params.JEWEL_TO_ECENTER;
+
+/** Palace_UpgradeToECenter 0x8290900 (cBld_Bossbld::vslot28): списать JEWEL_TO_ECENTER из казны (FUN_081d4770(prov, 6, цена)),
+ *  upgraded (+0x230) = 1 📖. Не хватает — у оригинала Fatal «Education Center : Not enough jewel to upgrade!!!», порт
+ *  отказывает. Кнопка есть, только пока дворец не улучшен (cVOBldPalace::Update: vslot26 = upgraded → группы нет),
+ *  и нажимается при vslot27 📖 — порт отказывает и улучшенному. В эталоне не сверено ❓ (assumptions.md). */
+export function upgradeToECenter(st: GameState, index: number, building: number, ctx: SimContext): boolean {
+  const p = st.save.game.realm.provinces.items[index];
+  const b = p.buildings.find(x => x.index === building && x.type === T.Bossbld);
+  if (!b || b.upgraded) return false;
+  if (!canUpgradeToECenter(st.save.game.tribes[p.owner].jewel, ctx.params)) return false;
+  subResource(st.save.game, p, recount(st.save.game, p, ctx.params), R.jewel, ctx.params.JEWEL_TO_ECENTER);
+  b.upgraded = 1;
+  return true;
+}
+
 // ------------------------------------------------------------------ веса работ (cJobHandler)
 
 /** Вес работы ≤ 10000 (сотые доли процента) — cJobHandler::SetJob 0x80b8de0 📖 governor-jobs.md. */
