@@ -61,5 +61,40 @@ python3 -I stages/14-panels/src/panel_tables.py               # таблицы �
 Находки куска А: рамка okeret.raw с отсечением; страница пирамид — 10 рамок в 2 столбца; фон области списка — hatter.raw
 со сдвигом −5; cTextBox — текст на 1 пикс. правее; **кнопка 5.raw — Province Info, map.raw — выход в Realm**.
 
-Не снято: подпанели остальных классов построек (школы, казармы, склады, стройка…) — в сохранениях каталога точки щелчков не
-подобраны; нужен набор кадров (предложение — в отчёте реализатора А2).
+## Подпанели классов постройки (кусок А4)
+
+Кадры — `src/frames_buildings.py` (наборы, точки щелчков — порт: `tests/lib/bld-sets.ts`, `tests/panels-bld-targets.test.ts`
+→ `work/14-panels/targets-bld.json`), манифест — `manifest-frames-buildings.sha256` (кадры, созданные сохранения, точки).
+Сохранения с постройками нужных классов сделаны консолью эталона: `allcheat` + `building <имя>` + щелчок с Shift (готовая,
+cBuilding::vslot10): `a4-s6` (из s6-year; живой сеанс s14a4-explore, шаги — events.log рядом) и `a4-s3` (из s3-built,
+`frames_buildings.py create a4-s3`) — work/14-panels/a4/saves. Съёмка: Load → провинция (дальний вид) → по постройке:
+«дальний» → «ближний» → щелчок zoom → щелчок по постройке. Время в провинции стоит — порт рисует из того же файла.
+Сверка — `tests/panels-bld-frames.test.ts`: боковая панель (640, 30, 160×546); маски — поля чисел правил (`bldValueRects`:
+места `bld.*`, `info.birthsPerYear`) и неразобранные поля `todo:` ([assumptions.md](assumptions.md)).
+
+| Класс | Набор / кадр (постройка) | Состояний | Остаток | Маски и почему |
+|---|---|---|---|---|
+| cVOBldSchool (обучение) | a4-s6/bld-714 School3 (радио 5), a4-s3/bld-714 School1, a4-s6,s3/bld-818 Barracka1 (радио 3), bld-475 Barrack1 | 4 типа × 2 | 0 | дни до выпуска (School_DaysLeft, этап 7) |
+| cVOBldConstr | bld-s1-orders/bld-629, bld-s2-days/bld-629 — стройка лесопилки | 2 | **155 / 158** | Finish in (Building_FinishInDays, этап 7). Остаток — рабы внутри: у эталона 4 (счётчик, перевозчики, MIB «4(8)»), у порта 8 (в сохранении список +0x94 и menInside = 8) ❓ |
+| cVOBldProducer | bld-471 Hut, bld-476 Quarry, bld-480 Ranch (a4-s6, a4-s3) | 3 типа × 2 | 0 | Monthly Production, In province stores (этап 7) |
+| cVOBldProcessor | bld-879 Goldsmith1 (a4-s6, a4-s3) | 2 | 0 | выработка, рецепт ×3, картинка рецепта (JewelRecipe, этап 7) |
+| cVOBldStore | bld-466 Mstore (a4-s6, a4-s3) | 2 | 0 | выработка по 6 ресурсам (Province_RatePerPeriod, этап 7) |
+| cVOBldHosp (частично) | bld-889 Hosp1 (a4-s6), Hosp2 (a4-s3) | 2 | 0 | рождения (этап 7); полосы здоровья — todo |
+| cVOBldWeap (частично) | bld-919 Blacksmith (a4-s6, a4-s3) | 2 | 0 | полоса здоровья, воины по кастам — todo |
+| cVOBldHWeap (частично) | bld-921 Armourer (a4-s6, a4-s3) | 2 | 0 | дни (этап 7); числа людей/дерева/катапульт, картинка w4 и скобка — todo |
+| cVOBldAnimal (частично) | bld-922 Lamal (a4-s6), Jaguarlair (a4-s3) | 2 | 0 | дни (этап 7); число животных — todo |
+| cVOBldSuper | bld-920 Mhut1 (a4-s6), Mhut2 (a4-s3) | 2 | 0 | — |
+| cVOBldPalace | `bld` наборов panels-* (кусок А2) | 3 | 0 | дни до выпуска |
+
+Не попали (эталон щелчком постройку не выделил — панель пустая; точка у края окна дальнего вида): Boathouse, Farm1, Store1 —
+в тесте пропущены (`MISSED`); их классы сверены на других постройках. Не сняты: Pyramid, Scroll, Monsta, Tent (Men),
+Oracle/Ring/Vampire — консолью эталона на открытом месте провинции 25 не поставились (красная подсветка: «только на
+травяной равнине»), подпанели Scroll/Monsta/Men не сделаны.
+
+Находки по кадрам (А4): картинка шапки у стройки — своя по типу (bossu-c1 — только у улучшенного дворца, vtable+0x70), поверх
+cTextBox «Under Construction» (small_1pix, палитра 8); у стройки счётчик мест виден (исключения FUN_080c2ea0 — только у
+готовой); процент шахты — остаток месторождения (cMineBuilding::vslot21); значок счётчика выше 0xf сдвинут делением к нулю;
+полосы cVOBldConstrLine — все три AMask; значок обучаемой касты в шапке (vtable+0xd8); «/Year» госпиталя и подписи склада/
+производства — PutText с центром, кроме «/Year» (от края); cTextBox «In province stores» — по центру; у казармы радио-кнопка
+обучаемой касты на кадре не нажата (причина ❓); MIB рабов «%d(%d)» у Armourer (vslot18 берёт дерево); портрет логова —
+cVOManPic (фон data/icon/bg/<племя>.raw).
