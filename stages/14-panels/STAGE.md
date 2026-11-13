@@ -213,4 +213,6 @@
   no/attack/lens и выход из меню — на одном состоянии (второе — этап 16). Этап готов к приёмке менеджером спринта.
 
 ## Входящие
-—
+- 2026-11-13, от этапа 15: `port/src/app/panels/lab.ts` (`PanelLabOpts.values`) и `port/src/app/panels/realm-lab.ts`
+  (`RealmPanelLabOpts.values`) — необязательный источник чисел панелей; лаборатория (`src/lab/views.ts`) даёт числа
+  экономики, когда модуль экономики настоящий (`economy=original`); без него — как было (`STUB_VALUES`).

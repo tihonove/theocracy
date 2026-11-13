@@ -10,7 +10,7 @@ import { menOf, type GameState } from '../../core/index.ts';
 import type { FileSource, Frame } from '../../view/index.ts';
 import { createFrame } from '../../view/index.ts';
 import {
-  INFO_PANEL, infoFiles, manClass, paintPanel, paintSide, panelUiIdle, provincePanelFiles, STUB_VALUES, type PanelCtx, type SideChild,
+  INFO_PANEL, infoFiles, manClass, paintPanel, paintSide, panelUiIdle, provincePanelFiles, STUB_VALUES, type PanelCtx, type PanelValues, type SideChild,
 } from '../../view/panels/index.ts';
 import { paintProvinceScreen, PROPHECY_TRIBE } from '../../view/province/index.ts';
 import { paintRealmPointer } from '../../view/realm/realm.ts';
@@ -22,7 +22,8 @@ export type PanelLabView = 'panel-side' | 'panel-build' | 'panel-bld' | 'panel-m
 export const PANEL_LAB_VIEWS: readonly PanelLabView[] = ['panel-side', 'panel-build', 'panel-bld', 'panel-men', 'panel-man', 'panel-info'];
 const CHILD: Record<Exclude<PanelLabView, 'panel-info'>, SideChild> = { 'panel-side': 'men', 'panel-build': 'build', 'panel-bld': 'bld', 'panel-men': 'men', 'panel-man': 'men' };
 
-export interface PanelLabOpts extends ProvinceLabOpts { bld?: number; men?: number[]; page?: number }
+/** values — источники чисел (лаборатория: экономика набора модулей адреса, app/economy-panels.ts; нет — заглушка). */
+export interface PanelLabOpts extends ProvinceLabOpts { bld?: number; men?: number[]; page?: number; values?: PanelValues }
 
 export function panelLabOpts(q: URLSearchParams, base: ProvinceLabOpts): PanelLabOpts {
   const bld = q.get('bld'), men = q.get('men'), page = q.get('page');
@@ -50,7 +51,7 @@ export function panelLabCtx(app: AppSession, state: GameState, view: PanelLabVie
     const one = o.men?.[0] ?? (own.find(m => manClass(m).soldier) ?? own[0])?.index;
     ui.selectedMen = one === undefined ? [] : [one];
   }
-  return { state, province, tribe, res: app.res, values: STUB_VALUES, params: app.params, ui };
+  return { state, province, tribe, res: app.res, values: o.values ?? STUB_VALUES, params: app.params, ui };
 }
 
 const apps = new WeakMap<FileSource, Promise<AppSession>>();
