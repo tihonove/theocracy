@@ -62,11 +62,11 @@ export function mibCastes(p: Province, b: Building, byIndex: Map<number, { caste
 }
 
 /** Числа рабов «всегда парой» (FUN_080e16f0: FUN_081b7870 — стройка, производящая постройка (cProdBuilding: vslot19 — свой
- *  ресурс; ювелирная — золото/нефрит) или мастер — раб): у слотов с кастой раба +0x71 = 1 → «%d(%d)». Стройка — ещё
+ *  ресурс; ювелирная — золото/нефрит; Armourer — vslot18) или мастер — раб): у слотов с кастой раба +0x71 = 1 → «%d(%d)». Стройка — ещё
  *  третий слот (+0xa8). */
 export function mibPairSlots(b: Building, castes: readonly number[]): boolean[] {
   const k = BLD_CLASSES[b.type];
-  const prod = !!b.underConstruction || (k?.resource !== null && k?.resource !== undefined && k.resource < NO_RESOURCE) || !!k?.processor;
+  const prod = !!b.underConstruction || (k?.resource !== null && k?.resource !== undefined && k.resource < NO_RESOURCE) || !!k?.processor || !!k?.hweap; // hweap — cBld_Armourer::vslot18 (берёт дерево)
   return castes.map((cs, j) => (prod && cs === SLAVE) || (!!b.underConstruction && j === 2)); // число: 2 — третий слот (+0xa8)
 }
 

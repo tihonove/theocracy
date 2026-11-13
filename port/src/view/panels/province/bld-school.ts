@@ -51,11 +51,12 @@ export function schoolElements(c: PanelCtx, b: Building): Element[] {
   const radios = SCHOOL_RADIOS[b.type];
   if (radios) {
     const first = radios[0]![0];
-    const disabledArcher = !!BLD_CLASSES[b.type]?.barrack && !hasBlacksmith(c);
+    const barrack = !!BLD_CLASSES[b.type]?.barrack;
+    const disabledArcher = barrack && !hasBlacksmith(c);
     radios.forEach(([img, img1, cs], i) => {
       const w = c.res.has(first) ? c.res.image(first).width : 0, h = c.res.has(first) ? c.res.image(first).height : 0; // cVORadioB: шаг — размер первой кнопки
       out.push({ kind: 'button', id: `bld-edu-${cs}`, x: RADIO.x + (i % RADIO.perRow) * w, y: RADIO.y + Math.floor(i / RADIO.perRow) * h,
-        img: caste === cs ? img1 : img, pressedImg: img1, msg: RADIO.msg,
+        img: caste === cs && !barrack ? img1 : img, pressedImg: img1, msg: RADIO.msg, // казарма: нажатой нет ✅ кадры a4-s6/a4-s3 (Press в FUN_080f9120 есть — причина ❓)
         disabled: i === ARCHER_SLOT && disabledArcher ? () => true : undefined,
         command: x => ({ type: 'setEducation', tribe: x.tribe, province: x.province, building: b.index, caste: cs }) });
     });

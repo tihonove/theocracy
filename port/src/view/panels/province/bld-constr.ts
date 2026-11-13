@@ -8,7 +8,7 @@
 //     полоса cVOBldConstrLine (data/panel/constrline.raw) в (0x23, 0x144 / 0x161 / 0x17e), число cVOGadgetNumber (0x62,
 //     0x13f / 0x15c / 0x179; kk1) = needLeft[k] (FUN_081be530: не больше цены). Числа со значками (10, 0x13f…) создаются,
 //     но в дерево не входят.
-//   cVOBldConstrLine::Paint 0x80e8650: картинка (третья строка — AMask, +0x74 = 1; прочие — копия ❓ код конструктора
+//   cVOBldConstrLine::Paint 0x80e8650: картинка AMask (+0x74 = 1 — в коде у третьей; первые две — ✅ кадр; код конструктора
 //     частично выброшен декомпилятором), затем, если доля ≠ 0, cGD::Frame (x + 3, y + 7, round(доля · 51) × 1) цветом 0xff
 //     (байты ff 00 00); доля = (цена − needLeft) / цена в [0, 1] (vslot2).
 //   База (vslot6): tkhg — если внутри кто-то есть; dem — по правилу базы. vslot2 не обновляет числа у сносимой (+0xb9).
@@ -23,7 +23,7 @@ import { blit } from '../../frame.ts';
 export const CONSTR_LINE = 'data/panel/constrline.raw';
 /** Строки ресурсов: [ресурс, y значка, y полосы, y числа, AMask полосы]. */
 export const CONSTR_ROWS: readonly (readonly [number, number, number, number, boolean])[] = [
-  [2, 0x141, 0x144, 0x13f, false], [3, 0x15e, 0x161, 0x15c, false], [6, 0x17b, 0x17e, 0x179, true], // число: FUN_080e8af0 — (10, y), (0x23, y), (0x62, y); третья полоса +0x960 = 1
+  [2, 0x141, 0x144, 0x13f, true], [3, 0x15e, 0x161, 0x15c, true], [6, 0x17b, 0x17e, 0x179, true], // число: FUN_080e8af0 — (10, y), (0x23, y), (0x62, y); AMask (+0x74 = 1: у третьей в коде, у первых двух — по кадру ✅)
 ];
 const ICON_X = 10, LINE_X = 0x23, NUM_X = 0x62; // число: FUN_080e8af0
 const LINE_DX = 3, LINE_DY = 7, LINE_W = 51, LINE_RGB = [0xff, 0, 0] as const; // число: cVOBldConstrLine::Paint — (x + 3, y + 7), доля · 51, цвет 0xff

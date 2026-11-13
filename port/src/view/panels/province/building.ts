@@ -26,7 +26,7 @@ import { menByIndex, ruleFieldsOf } from './bld-common.ts';
 import { BLD_SUB_FILES, subPanelElements } from './bld-classes.ts';
 export { menByIndex };
 import { blit } from '../../frame.ts';
-import { putText } from '../../text.ts';
+import { putText, textLength } from '../../text.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { SIDE_RECT } from './side.ts';
 import { BLD_CLASSES, BLD_ICONS, BLD_NAME_KEYS, MASTER_BY_RESOURCE, WORKER_ICONS } from './tables.gen.ts';
@@ -35,7 +35,10 @@ import type { Params } from '../../../core/index.ts';
 
 const FONT = 'data/fonts/small_black.mft';
 export const EKER = 'data/panel/bldstat/eker1.raw';
-export const CONSTR_ICON = 'data/panel/bldstat/bldicons/bossu-c1.raw'; // число: DAT_085aa8e0 — картинка стройки
+export const CONSTR_ICON = 'data/panel/bldstat/bldicons/bossu-c1.raw'; // число: DAT_085aa8e0 — картинка улучшенного дворца (vtable+0x70 = upgraded)
+export const PIX_FONT = 'data/fonts/small_1pix.mft';
+const PIX_PALETTE = 8; // число: cAnimBitmap::GetPalette(small_1pix, 8) — cVOBuildingInfo ctor
+const STAGE_DEMOLISHED = 3; // число: vslot2 0x80c34d0 — стройка со стадией 3 показывает Demolished
 export const COUNTER_ICONS = [
   'data/panel/bldstat/info/mester.raw', 'data/panel/bldstat/info/slave.raw', 'data/panel/bldstat/info/szallito.raw', 'data/panel/bldstat/info/maxkapacitas.raw',
 ];
@@ -52,7 +55,7 @@ const INFO_BAR = { x: 0xe, y: 0x1d, w: 5, h: 0x4e, bx: 0xf, bw: 3, bottom: 0x6c 
 
 
 /** Все файлы панели постройки (для предзагрузки). */
-export const BLD_FILES: readonly string[] = [...PALACE_ALL_FILES, ...BLD_SUB_FILES, FONT, EKER, CONSTR_ICON, ...COUNTER_ICONS,
+export const BLD_FILES: readonly string[] = [...PALACE_ALL_FILES, ...BLD_SUB_FILES, FONT, PIX_FONT, EKER, CONSTR_ICON, ...COUNTER_ICONS,
   ...BLD_ICONS.filter((x): x is string => !!x), ...WORKER_ICONS.filter((x): x is string => !!x)];
 
 export function selectedBuilding(c: PanelCtx): Building | null {
@@ -64,10 +67,18 @@ export function selectedBuilding(c: PanelCtx): Building | null {
 
 /** Готовность постройки, %: у готовой 100; у стройки — нужна цена (selap *_WOOD…) — место правил 'bld.buildPercent' ❓. */
 export function buildPercent(c: PanelCtx, b: Building): number | null {
+  // шахта (cMineBuilding::vslot21 0x81bd780): остаток месторождения deposit·100 / max (max — <ШАХТА>_STARTRESOURCE selap), байт
+  const mk = MINE_START[b.type];
+  if (mk && !b.underConstruction) {
+    const max = c.params ? (c.params as unknown as Record<string, number>)[mk] : undefined;
+    return typeof max === 'number' && max > 0 ? Math.trunc((Math.min(b.deposit ?? 0, max) * 100) / max) & 0xff : null; // число: проценты, байт
+  }
   if (!b.underConstruction) return FULL;
   const v = c.values['bld.buildPercent']?.(c);
   return typeof v === 'number' ? v : null;
 }
+/** Ключ selap начального запаса шахты (MineBuilding_SetProduction в конструкторе типа). */
+const MINE_START: Readonly<Record<number, string>> = { 3: 'QUARRY_STARTRESOURCE', 14: 'JADEMINE_STARTRESOURCE', 15: 'GOLDMINE_STARTRESOURCE' }; // число: типы Quarry, JadeMine, GoldMine
 
 /** Рабов внутри (cVOBuildingInfo::vslot2: люди списка +0x94 с кастой 0x19). */
 export function slavesInside(p: Province, b: Building): number {
@@ -101,7 +112,8 @@ export function counterElements(c: PanelCtx, b: Building): Element[] {
     const img = COUNTER_ICONS[i];
     out.push({ kind: 'custom', files: () => [img, FONT], paint: (f, x0, a) => {
       const im = x0.res.image(img);
-      blit(f, im, a.x + x, a.y + COUNTER_Y + ((COUNTER_H - im.height) >> 1), im.pal, 'key');
+      // (высота − h) / 2 со знаком (cVOLittleManCounter::vslot1 — деление к нулю: значок выше 0xf сдвинут на 1 пикс. ниже) ✅ кадры bld-*
+      blit(f, im, a.x + x, a.y + COUNTER_Y + Math.trunc((COUNTER_H - im.height) / 2), im.pal, 'key'); // число: / 2 — середина по высоте
       if (value !== null) putText(f, x0.res.font(FONT), String(value), a.x + x + im.width + COUNTER_GAP, a.y + COUNTER_Y);
     } });
   };
@@ -110,7 +122,7 @@ export function counterElements(c: PanelCtx, b: Building): Element[] {
   const slaveShown = !((res === NO_RESOURCE && k.cc === SLAVE_WORK && !constr && !k.slaveWork) || demolish);
   if (slaveShown) counter(1, COUNTER_X[1], slaves);
   if (workersShown) counter(2, COUNTER_X[2], (b.assignedMen[SLAVE] ?? 0) - slaves); // число: перевозчики = назначенные рабы (+0xf0) − рабы внутри ❓ счёт по коду неполон
-  const roomShown = !!room && !demolish && !constr && !NO_ROOM_COUNTER.has(b.type);
+  const roomShown = !!room && !demolish && (constr || !NO_ROOM_COUNTER.has(b.type)); // FUN_080c2ea0: исключения по типу — только у готовой (+0xb8 = 0) ✅ кадр bld-s1-orders
   if (roomShown) counter(3, workersShown ? COUNTER_X[3] : MAX_AT_SHORT, room); // число: 3 — четвёртый счётчик (maxkapacitas)
   return out;
 }
@@ -145,8 +157,19 @@ export const BLD_PANEL: Panel = {
     const key = BLD_NAME_KEYS[b.type];
     out.push({ kind: 'text', x: 6, y: 5, font: FONT, text: x => (key ? x.res.str(key) : null) }); // число: cVOBuildingInfo::vslot1 (x + 6, y + 5)
     out.push({ kind: 'image', x: 0, y: 0x15, img: EKER, mode: 'key' }); // число: (x, y + 0x15)
-    const pic = b.underConstruction ? CONSTR_ICON : BLD_ICONS[b.type];
+    // картинка: vtable+0x70 (cBld_Bossbld::vslot26 — upgraded; у прочих 0) → bossu-c1, иначе BLD_ICONS[тип] ✅ кадры bld-s1-orders
+    const pic = b.type === 38 && b.upgraded ? CONSTR_ICON : BLD_ICONS[b.type]; // число: 38 — Bossbld
     if (pic) out.push({ kind: 'image', x: 0x16, y: 0x1f, img: pic, mode: 'copy' }); // число: (x + 0x16, y + 0x1f)
+    // надпись стройки — cTextBox (x + 0x19, y + 0x23) шрифтом small_1pix.mft, палитра 8 (vslot2: стройка → Under_Construction,
+    // стройка со стадией 3 → Demolished); выравнивание по умолчанию — x + 1 (paintTextBox)
+    if (b.underConstruction) {
+      const key = b.stage === STAGE_DEMOLISHED ? 'BLDTEXT_Demolished' : 'BLDTEXT_Under_Construction';
+      out.push({ kind: 'custom', files: () => [PIX_FONT], paint: (f, x, a) => { // cTextBox: слова, пробел = высота 'A' / 3 (realm/common.ts)
+        const font = x.res.font(PIX_FONT), sp = Math.floor((font.mft.glyphs[0x41]?.height ?? 0) / 3); // число: глиф 'A', пробел — треть его высоты
+        let cx = a.x + 0x19 + 1; // число: cTextBox (0x19, 0x23), +1
+        for (const w of x.res.str(key).split(' ')) { if (w) putText(f, font, w, cx, a.y + 0x23, undefined, PIX_PALETTE); cx += textLength(font, w) + sp; } // число: (0x19, 0x23)
+      } });
+    }
     // значок обучаемой касты (vtable+0xd8: у cSchoolBuilding — educatedCaste, у прочих 0x2a — нет), AMask в (0x1e, 0x43)
     const wi = workerIcon(b);
     if (wi) out.push({ kind: 'image', x: 0x1e, y: 0x43, img: wi, mode: 'key' }); // число: cVOBuildingInfo::vslot1 (x + 0x1e, y + 0x43)

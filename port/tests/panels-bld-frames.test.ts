@@ -17,7 +17,13 @@ const targets = (): Record<string, { blds: BldTarget[] }> => (existsSync(TARGETS
 
 /** Остатки (пикс.) по кадру «набор/bld-<индекс>»; нет записи — 0. */
 export const RESIDUAL_BLD: Readonly<Record<string, number>> = { // число: записанные остатки (out/scenarios.md)
+  // стройка лесопилки: у эталона внутри 4 раба (счётчик slave, перевозчики 4, MIB «4(8)»), у порта 8 — в сохранении список
+  // +0x94 и menInside = 8; кадр снят через ~10 с после загрузки (люди в провинции ходят и при стоящем времени ❓)
+  'bld-s1-orders/bld-629': 155,
+  'bld-s2-days/bld-629': 158,
 };
+/** Кадры, где щелчок эталона постройку не выделил (боковая панель пустая): точка у края окна дальнего вида / под человеком. */
+const MISSED: ReadonlySet<string> = new Set(['bld-a4-s6/bld-461', 'bld-a4-s6/bld-463', 'bld-a4-s6/bld-468', 'bld-a4-s3/bld-461', 'bld-a4-s3/bld-463', 'bld-a4-s3/bld-468']);
 
 describe('подпанели классов постройки против кадров эталона', () => {
   const all = targets();
@@ -25,7 +31,7 @@ describe('подпанели классов постройки против ка
     const t = all[set.id];
     for (const b of t?.blds ?? []) {
       const key = `${set.id}/bld-${b.index}`;
-      const ready = bldSetReady(set) && existsSync(join(workDir(), '14-panels/frames', set.id, `bld-${b.index}.png`));
+      const ready = !MISSED.has(key) && bldSetReady(set) && existsSync(join(workDir(), '14-panels/frames', set.id, `bld-${b.index}.png`));
       it.skipIf(!ready)(`${key} (${BUILDING_TYPES_OF(b.type)})`, async () => {
         const state = loadSave(set.save);
         const c = await panelCtx(state, { selectedBuilding: b.index });

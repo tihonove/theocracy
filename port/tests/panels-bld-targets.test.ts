@@ -3,12 +3,13 @@
 // (view/province/hit.ts, вид при входе). Щелчок порта по точке выделяет ровно эту постройку.
 // THEO_WRITE_TARGETS=1 — записать work/14-panels/targets-bld.json (вход скрипта съёмки).
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildingAt, WIN_PANEL } from '../src/view/province/index.ts';
 import { workDir } from './lib/data.ts';
 import { BLD_SETS, bldPoint, bldScreen, bldSetReady, zoomTo, type BldTarget } from './lib/bld-sets.ts';
 
+const FILE = join(workDir(), '14-panels/targets-bld.json');
 const BOSSBLD = 38; // число: храм — кадры bld наборов panels-*
 
 describe('точки щелчков по постройкам (кусок А4)', () => {
@@ -16,6 +17,19 @@ describe('точки щелчков по постройкам (кусок А4)',
   for (const set of BLD_SETS) {
     it.skipIf(!bldSetReady(set))(set.id, async () => {
       const { res, sc: sc0 } = await bldScreen(set);
+      if (!process.env.THEO_WRITE_TARGETS) {
+        // без записи — проверить записанные точки: щелчок порта по точке после «ближнего» выделяет ту же постройку
+        const saved = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, 'utf8')) as Record<string, { blds: BldTarget[] }>)[set.id] : undefined;
+        let sc = sc0;
+        for (const t of saved?.blds ?? []) {
+          const b = sc.province.buildings.find(x => x.index === t.index)!;
+          const z = zoomTo(res, sc, b);
+          expect(z.zoom.y + WIN_PANEL.y).toBe(t.zoom.y);
+          expect(buildingAt(t, res, z.sc.province, z.sc.view, WIN_PANEL)).toBe(b);
+          sc = z.sc;
+        }
+        return;
+      }
       let sc = sc0;
       const seen = new Set<number>(), blds: BldTarget[] = [];
       for (const b of sc.province.buildings) {
