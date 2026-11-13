@@ -18,14 +18,16 @@
 //   cVOMagicItemPanel FUN_080d2430 (0x16, 0xcf): рамки mibor.raw появляются только с предметами (vslot2 0x80d2a20) ❓ не сделано.
 //   cVOCommandPanel FUN_080c6dc0 (8, 0x172): stop0/stop1.raw (0, 0; 0x10; клавиша 0x1e) всегда; holdpos0/1 (0x28, 0; 0x11;
 //     0x13) и patrol0/1 (0x50, 0; 0x12; 0x1b) — у бойца (FUN_080c74b0).
-//   Не сделано (❓, out/assumptions.md): кнопка GROUP/UNGROUP (0xd, 0xad; членство в отряде — не в состоянии ядра), панель
-//     строя FUN_080de8d0 (ведущий строй), панель заклинаний FUN_080d0060 (жрец, сфера ≠ 5), панели ламы/погонщика.
+//   Доп. панели (vslot6 0x80c9050) — man-extra.ts: UNGROUP (0xd, 0xad), строй FUN_080de8d0, заклинания FUN_080d0060,
+//     предметы FUN_080d2430, лама / погонщик; порядок: добавленные vslot6 — в голову списка детей (рисуются раньше
+//     cVOManInfo/mote/команд), лама и погонщик — в хвост (поверх).
 // Кнопки → команда-заготовка menOrder (труба команд провинции: stop 0x14, holdpos 0x16, promote 0x23, demote 0x24 —
 //   cVOCommandPanel::Notify, cVOSelectedMan::Notify 0x80c8c00; patrol — режим мыши (mouseState = 1), не команда).
 import type { Man, Params } from '../../../core/index.ts';
 import { fill, rgb565, type Frame } from '../../frame.ts';
 import type { Element, PanelCtx } from '../panel.ts';
 import { HERO0, HERO_ICONS, HERO_NAMES, MAN_BG, MAN_CLASSES, MITEM_EMPTY } from './tables.gen.ts';
+import { formationElements, itemElements, lamaElements, MAN_EXTRA_FILES, spellElements, ungroupOneElements } from './man-extra.ts';
 
 declare module '../../../core/command.ts' {
   interface CommandMap {
@@ -115,13 +117,13 @@ export const MAN_BUTTONS = {
 } as const;
 
 /** Файлы панели одного (без портретов — они по касте, см. manFiles). */
-export const MAN_FILES: readonly string[] = [FONT, KKER, ERTEK, MOTE, ...Object.values(MAN_BUTTONS).flatMap(b => [...b.img]), ...MAN_BG.filter((x): x is string => !!x)];
+export const MAN_FILES: readonly string[] = [FONT, KKER, ERTEK, MOTE, ...MAN_EXTRA_FILES, ...Object.values(MAN_BUTTONS).flatMap(b => [...b.img]), ...MAN_BG.filter((x): x is string => !!x)];
 /** Портреты всех каст (для предзагрузки). */
 export const MAN_ICONS: readonly string[] = [...new Set([...MAN_CLASSES.flatMap(d => (d ? [d.icon].flat() : [])), ...HERO_ICONS, ...Object.values(HERO0).map(h => h[1]), MITEM_EMPTY[1]]
   .filter((x): x is string => !!x))];
 
 /** Элементы панели одного человека (относительно панели людей). */
-export function manElements(m: Man, p: ManParams): Element[] {
+export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
   const k = manClass(m);
   const at = (x: number, y: number) => ({ x: MAN_AT.x + x, y: MAN_AT.y + y });
   const out: Element[] = [];
@@ -144,7 +146,12 @@ export function manElements(m: Man, p: ManParams): Element[] {
       bar(f, x, y, Math.trunc((cur * BAR_LEN) / PCT), v.cur, p.LIGHT_INTENSITY, p.SHADOW_INTENSITY);
     } });
   }
+  // vslot6 0x80c9050: UNGROUP, строй (vtable+0x98), заклинания (сфера ≠ 5), предметы (FUN_080d3090 / vslot2 0x80d2a20)
+  if (c) out.push(...ungroupOneElements(c, m));
+  if (k.leads) out.push(...formationElements(m));
+  out.push(...spellElements(m), ...itemElements(m));
   out.push(...moteAndCommands([m.index], k.promote === NO_CASTE, k.demote === NO_CASTE, k.soldier, MOTE_CLIP));
+  out.push(...lamaElements(m)); // хвост списка детей cVOSelectedMan (+0x1c) ❓ порядок
   return out;
 }
 

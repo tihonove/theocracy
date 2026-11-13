@@ -98,7 +98,7 @@ export function menPanel(params: SumLineParams): Panel {
     source: 'cVOManPanel 0x80cfde0 (vslot2 0x80c18a0), FUN_080cdb10, cVOSelectedSumLine::Paint 0x80d4e00, cVOSelectedMen::vslot2',
     elements: c => {
       const men = selectedMen(c);
-      if (men.length === 1) return manElements(men[0], params); // cVOSelectedMan (man.ts)
+      if (men.length === 1) return manElements(men[0], params, c); // cVOSelectedMan (man.ts)
       if (men.length < 2) return []; // число: 2 и больше — группа (cVOManPanel::vslot2); 0 — пусто
       const fr = groupFractions(men);
       const bar = manBarElements(c, men);
