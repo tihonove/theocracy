@@ -190,7 +190,7 @@ describe('вид economy: таблицы и кадр на заглушках о�
 
 describe('адаптер чисел панелей (economy-values.ts) — те же функции модуля', () => {
   it('имена мест PanelValueMap этапа 14; значения = функции экономики', async () => {
-    expect(ECON_VALUE_NAMES).toEqual(['bld.monthlyProduction', 'bld.inStores', 'bld.buildPercent', 'bld.finishIn', 'bld.need', 'bld.daysLeft', 'province.jewels', 'info.birthsPerYear']);
+    expect(ECON_VALUE_NAMES.slice(0, 8)).toEqual(['bld.monthlyProduction', 'bld.inStores', 'bld.buildPercent', 'bld.finishIn', 'bld.need', 'bld.daysLeft', 'province.jewels', 'info.birthsPerYear']); // + места этапа 15 (tests/economy-panels.test.ts)
     const s = await stub('econ-build-hut'), p = home(s), P = s.params, q = (b?: number): EconQuery => ({ state: s.state, province: 25, building: b, params: P });
     const hut = first(s, 'Hut'), nb = p.buildings.at(-1)!;
     const L = recount(s.state.save.game, p, P);

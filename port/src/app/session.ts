@@ -33,6 +33,7 @@ import { mapWindow } from '../view/province/index.ts';
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
 import { provinceTerrain } from './terrain.ts';
+import { panelCommand, panelValuesFor } from './economy-panels.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -64,6 +65,12 @@ export class AppSession {
   /** Панели провинции (этап 14): набор (этапы 7–10 расширяют через extendPanel) и источники расчётных чисел. */
   panels: SidePanels;
   panelValues: PanelValues = STUB_VALUES;
+
+  /** Источники чисел панелей: экономики партии (economy-panels.ts, этап 15; заглушка — пусто), поверх — panelValues. */
+  values(): PanelValues {
+    const econ = panelValuesFor(this.game?.runner.modules, this.params);
+    return this.panelValues === STUB_VALUES ? econ : { ...econ, ...this.panelValues };
+  }
 
   private constructor(files: FileSource, res: Resources, lay: ShellLayouts, params: Params, frames: number,
     modules: ModuleSpec | string, registry: ModuleRegistry, saves: FileStore) {
@@ -110,7 +117,7 @@ export class AppSession {
     if (!this.game) return null;
     const state = this.game.state;
     return {
-      state, res: this.res, tribe: playerTribeOf(state), values: this.panelValues, params: this.params,
+      state, res: this.res, tribe: playerTribeOf(state), values: this.values(), params: this.params,
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       onMap: (x, y) => y >= mapOrigin(this.res).y && y < this.frame.height - this.res.image(REALM_BOTTOM).height,
     };
@@ -141,7 +148,7 @@ export class AppSession {
     const g = this.game.state.save.game;
     const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
     const pn = c.panels ?? panelsIdle(c.panel);
-    return { state: this.game.state, province: i, tribe, res: this.res, values: this.panelValues, params: this.params,
+    return { state: this.game.state, province: i, tribe, res: this.res, values: this.values(), params: this.params,
       ui: panelUi(pn, c, pressedOf(this.shell.buttons)) };
   }
 
@@ -241,7 +248,8 @@ export class AppSession {
         }
         break;
       case 'command': // кнопка панели: команда-заготовка ядра — исполнит модуль аспекта в такте (заглушка — unhandled)
-        this.game?.runner.send(a.command);
+        // команды панелей → команды экономики (economy-panels.ts, этап 15; на заглушке экономики — как есть)
+        if (this.game) for (const c of panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
         break;
       case 'listSlots':
         this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });

@@ -8,8 +8,8 @@
 import { BUILDING_TYPES, CASTES, isAlive, menOf, RESOURCE_NAMES, storedInStores, SECONDS_PER_DAY, type Building, type GameState, type Params, type Province } from '../core/index.ts';
 import {
   birthPeriod, birthsPerYear, buildPercent, C, costOf, countAdults, depositMaxOf, depositPercent, educatedCaste, educationLevel,
-  finishInOf, hasGovernor, hospitalLevel, isDemolished, isHungry, learning, masterCasteOf, monthlyOf, producedOf, R, recount, roomOf,
-  schoolDaysLeft, specOf, storageOf, termOf, workersPanel, type Ledger,
+  finishInOf, hasGovernor, hospitalLevel, isDemolished, isHungry, jewelRecipe, learning, masterCasteOf, monthlyOf, producedOf, provinceRate, R,
+  recount, roomOf, schoolDaysLeft, specOf, storageOf, termOf, workersPanel, type Ledger,
 } from '../economy/index.ts';
 
 /** Запрос числа: состояние, провинция (индекс), здание (хэндл Building.index) и параметры selap. */
@@ -22,6 +22,20 @@ export const buildingOfQuery = (q: EconQuery): Building | undefined => {
 };
 /** Ledger провинции (Province_RecountResources 0x81d2f50): поля resTotal/resInStores оригинал держит пересчитанными. */
 export const ledgerOf = (q: EconQuery, p: Province): Ledger => recount(q.state.save.game, p, q.params);
+
+/** Province_RatePerPeriod 0x81d6a10 ресурса r — функция экономики provinceRate (emulate.ts) 📖; провинции нет — null. */
+const rateOf = (r: number) => (q: EconQuery): number | null => {
+  const p = provinceOfQuery(q);
+  return p ? provinceRate(p, r, q.params) : null;
+};
+/** Рецепт ювелирки (JewelRecipe 0x81bb5b0 из cVOBldProcessor::vslot2 0x80e6610) — функция экономики jewelRecipe по запасам
+ *  провинции, как monthlyOf ювелирки ❓ (что берёт JewelRecipe здания — запас провинции или свой — не разобрано); не ювелирка — null. */
+const recipeOf = (k: 'gold' | 'jade' | 'jewels') => (q: EconQuery): number | null => {
+  const p = provinceOfQuery(q), b = buildingOfQuery(q);
+  if (!p || !b || specOf(b.type).kind !== 'jewelry') return null;
+  const L = ledgerOf(q, p);
+  return jewelRecipe(L.total[R.jade], L.total[R.gold], q.params)[k];
+};
 
 const FULL = 100; // число: готовность готовой постройки, % (cBuilding::vslot21)
 const resName = (r: number): string => RESOURCE_NAMES[r] ?? '—';
@@ -75,6 +89,14 @@ export const ECONOMY_VALUES = {
     const p = provinceOfQuery(q);
     return p ? birthsPerYear(countAdults(p).adults, hospitalLevel(p), q.params) : null;
   },
+  /** Province Info, таблица работ: «Monthly» строки j = ресурс j (Province_RatePerPeriod — provinceRate) 📖. */
+  'info.monthly.0': rateOf(R.corn), 'info.monthly.1': rateOf(R.meat), 'info.monthly.2': rateOf(R.wood), 'info.monthly.3': rateOf(R.stone),
+  'info.monthly.4': rateOf(R.gold), 'info.monthly.5': rateOf(R.jade), 'info.monthly.6': rateOf(R.jewel),
+  /** Склад (cVOBldStore): выработка провинции за месяц по ресурсу r (Province_RatePerPeriod — provinceRate) 📖. */
+  'bld.storeMonthly.0': rateOf(R.corn), 'bld.storeMonthly.1': rateOf(R.meat), 'bld.storeMonthly.2': rateOf(R.wood),
+  'bld.storeMonthly.3': rateOf(R.stone), 'bld.storeMonthly.4': rateOf(R.gold), 'bld.storeMonthly.5': rateOf(R.jade),
+  /** Ювелирка (cVOBldProcessor): рецепт — сколько золота, нефрита берёт и сколько драгоценностей даёт (jewelRecipe) 📖 ❓. */
+  'bld.recipe.gold': recipeOf('gold'), 'bld.recipe.jade': recipeOf('jade'), 'bld.recipe.jewel': recipeOf('jewels'),
 } as const;
 
 export type EconValueName = keyof typeof ECONOMY_VALUES;
