@@ -13,6 +13,7 @@ export * from './build.ts';
 export * from './building.ts';
 export * from './men.ts';
 export * from './man.ts';
+export * from './man-extra.ts';
 export * from './palace.ts';
 export * from './bld-common.ts';
 export * from './bld-classes.ts';
