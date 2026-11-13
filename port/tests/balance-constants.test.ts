@@ -59,7 +59,14 @@ describe('нет констант баланса в модулях симуля�
     // не смотрит только сгенерированные таблицы: params (сам модуль параметров), castes и footprints (.data бинарника —
     // свойства каст и маски следов зданий, в selap.txt их нет; генераторы stages/7-economy/src/gen_*.py)
     expect(sim.flatMap(m => tsFiles(resolve(port, m.dir), port)).filter(f => !files.includes(f) && !FORMAT_DIRS.some(d => f.startsWith(d))).sort())
-      .toEqual(['src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py)
+      .toEqual(['src/combat/castes.gen.ts', 'src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py)
+  });
+
+  // castes.gen.ts боя — виртуальные методы классов cMan_* из бинарника (генератор stages/8-combat/src/gen_combat_castes.py)
+  it('смотрит файлы этапа 8: бой (src/combat/**, кроме castes.gen.ts) и ядро (core/man.ts — пересчёт характеристик)', () => {
+    for (const f of ['src/combat/fighter.ts', 'src/combat/damage.ts', 'src/combat/formulas.ts', 'src/combat/heroes.ts',
+      'src/combat/items.ts', 'src/core/man.ts'])
+      expect(files, f).toContain(f);
   });
 
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {
