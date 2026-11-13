@@ -35,8 +35,8 @@ export const PANEL_STATES: readonly BuiltState[] = [
   {
     id: 'panels-construction',
     title: 'панели: храм строится',
-    description: 'У храма (Bossbld) провинции 25 underConstruction (+0xb8 📖) = 1: в панели постройки — картинка стройки ' +
-      '(bossu-c1.raw), полоса готовности — место расчёта (цена — правила этапа 7), подпанель производства не показывается.',
+    description: 'У храма (Bossbld) провинции 25 underConstruction (+0xb8 📖) = 1: в панели постройки — картинка храма ' +
+      'с надписью Under Construction, полоса готовности — место расчёта (цена — правила этапа 7), подпанель стройки cVOBldConstr.',
     build(s) { const b = p25(s).buildings.find(x => x.type === BOSS && x.tribe === TRIBE); if (b) b.underConstruction = 1; return s; },
   },
   {

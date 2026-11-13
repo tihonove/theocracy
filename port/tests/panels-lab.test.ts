@@ -67,7 +67,8 @@ describe('свои состояния этапа 14 (панели провинц
     const app = await AppSession.open(diskFiles());
     const c = panelLabCtx(app, st('panels-construction'), 'panel-bld', {});
     expect(selectedBuilding(c)!.underConstruction).toBe(1);
-    expect(BLD_PANEL.elements(c).some(e => e.kind === 'image' && e.img.includes('bossu-c1'))).toBe(true);
+    // стройка: картинка — своя по типу (bossu-c1 — только улучшенный дворец), поверх надпись Under Construction (small_1pix) ✅ кадры bld-s1-orders
+    expect(BLD_PANEL.elements(c).some(e => e.kind === 'custom' && e.files?.(c).includes('data/fonts/small_1pix.mft'))).toBe(true);
     const w = panelLabCtx(app, st('panels-wounded'), 'panel-men', {});
     const [hp, sta, xp] = groupFractions(selectedMen(w));
     expect(hp).toBeGreaterThan(0.45); expect(hp).toBeLessThanOrEqual(0.5); // число: половина (усечение)
