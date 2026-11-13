@@ -11,6 +11,7 @@ import { frameToRgba, type Frame } from '../view/index.ts';
 import { panelLabFrame, panelLabOpts, type PanelLabView } from '../app/panel-lab.ts';
 import { realmPanelLabFrame, realmPanelLabOpts, type RealmPanelLabView } from '../app/panels/realm-lab.ts';
 import { windowLabFrame, windowLabOpts, type WindowLabView } from '../app/panels/windows-lab.ts';
+import { economyView } from '../app/economy-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -219,6 +220,7 @@ export const VIEWS: LabView[] = [
   windowView('win-exit-menu', 'окно выхода главного меню (cConfirmVO)'),
   windowView('win-editrow', 'окно имени сохранения: строка cVOEditRow (text, pos, first, ins=0, pulse)'),
   windowView('win-cursor', 'курсор провинции по ситуации (sel=…, px, py, mouse=2)'),
+  economyView(renderFrameInto), // этап 7: src/app/economy-lab.ts
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }

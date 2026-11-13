@@ -7,7 +7,7 @@ import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
 import { clockDeltas } from './clock.ts';
 import { stepInPlace } from './step.ts';
-import type { ModuleSet } from './seams.ts';
+import type { ModuleSet, World } from './seams.ts';
 import { PROVINCE_FRAME_US } from './time.ts';
 
 export interface Runner {
@@ -25,13 +25,14 @@ export interface Runner {
   stepBy(dtUs?: number): GameEvent[];
 }
 
-export function createRunner(state: GameState, modules: ModuleSet, params: Params, onEvents?: (e: GameEvent[]) => void): Runner {
+export function createRunner(state: GameState, modules: ModuleSet, params: Params, onEvents?: (e: GameEvent[]) => void, world?: World): Runner {
+  modules.economy.loaded?.(state, params); // поля «из selap при загрузке» (seams.ts EconomyModule.loaded)
   const delta = clockDeltas(modules.clock);
   let queue: Command[] = [];
   const run = (dtUs: number): GameEvent[] => {
     const commands = queue;
     queue = [];
-    const ev = stepInPlace(state, { dtUs, commands }, modules, params);
+    const ev = stepInPlace(state, { dtUs, commands }, modules, params, world);
     if (ev.length) { modules.sound.play(ev, state); onEvents?.(ev); }
     return ev;
   };

@@ -63,10 +63,19 @@ export function cargoStock(p: Province): number[] {
   return s;
 }
 
-/** «Stored» Province Info: постройки + груз людей ✅ (по ресурсам, длина RESOURCES; на экране — первые SHOWN_RESOURCES). */
+/** Ресурсы провинции всего: постройки + груз людей (resTotal +0x4099c без казны, Province_RecountResources 📖) — по
+ *  ресурсам, длина RESOURCES. Не «Stored» Province Info: тот — только склады (`storedInStores`) ✅ e7-full, e7-lama этапа 7. */
 export function provinceStock(p: Province): number[] {
   const b = rawBuildingStock(p), c = cargoStock(p);
   return b.map((x, i) => x + c[i]);
+}
+
+/** «Stored» Province Info: Σ stock готовых неснесённых складов (resInStores +0x409b8) ✅ — запас прочих построек (лесопилка
+ *  с деревом, e7-full) и груз людей (лама, e7-lama) в «Stored» не входят (сценарии этапа 7, кусок В3). */
+export function storedInStores(p: Province): number[] {
+  const s = zeros();
+  for (const b of p.buildings) if (isStore(b) && !b.underConstruction && !b.unkB9) for (let i = 0; i < RESOURCES; i++) s[i] += b.stock[i];
+  return s;
 }
 
 /** «Storage capacity» Province Info: used = Σ показываемых ресурсов в складах, total = Σ capacity складов ✅. */
@@ -157,7 +166,7 @@ export function provinceInfo(s: SaveData, tribe = s.game.playerTribe): ProvinceI
   const p = homeProvince(s, tribe);
   return {
     date: formatDay(s.game.realm.day), treasury: s.game.tribes[tribe].jewel,
-    stored: provinceStock(p).slice(0, SHOWN_RESOURCES), storage: storage(p),
+    stored: storedInStores(p).slice(0, SHOWN_RESOURCES), storage: storage(p),
     people: peopleByCaste(p, tribe), buildings: buildingsByType(p),
   };
 }

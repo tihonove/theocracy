@@ -9,6 +9,7 @@
 import { loadGame, type GameState } from '../core/index.ts';
 import type { GameFiles } from '../platform/files.ts';
 import { BUILT_STATES } from '../../states/built/index.ts';
+import { buildEnv } from './build-env.ts';
 
 export type Origin = 'init' | 'oracle' | 'human' | 'built';
 
@@ -75,7 +76,7 @@ function builtEntry(b: (typeof BUILT_STATES)[number]): CatalogEntry {
   return {
     id: `built/${b.id}`, title: b.title, description: b.description, origin: 'built', variants: [],
     provenance: `код: port/states/built/index.ts («${b.id}») из init`,
-    async load(src) { return b.build(await initEntry.load(src)); },
+    async load(src) { return b.build(await initEntry.load(src), await buildEnv(src.files)); },
   };
 }
 

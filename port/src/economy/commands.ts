@@ -1,0 +1,192 @@
+// Команды экономики — те же действия, что у игрока в оригинале (и у ИИ через шов): поставить фундамент, снести, назначить
+// рабов и мастеров (стрелки панели здания), выбрать обучение школы, купить наместника, веса работ и квоты обучения
+// наместника. Команды ядра build/demolish/setJob/train (core/command.ts) + свои (слияние CommandMap, ниже).
+
+import { BUILDING_TYPES, isCommand, CASTE_COUNT, type Building, type Command, type GameState, type Params, type Province, type SimContext } from '../core/index.ts';
+import { canDemolish, capacityOf, costOf, sizeOf, specOf, isDemolished, learnTimeOf } from './buildings.ts';
+import { C, R } from './ids.ts';
+import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
+import { animalPeriod, setEducatedType, teachesForever } from './school.ts';
+import { buyGovernor, upgradeToECenter, governorDisable, governorEnable, governorRun, hasGovernor, setJobKeepSum, setJobWeight } from './governor.ts';
+import { SECONDS_PER_DAY } from '../core/index.ts';
+import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
+
+declare module '../core/command.ts' {
+  interface CommandMap {
+    /** Стрелки панели работников здания: довести число назначенных касты `caste` до `count` (cVOBldMIB → vslot60/61). */
+    assignWorkers: { tribe: number; province: number; building: number; caste: number; count: number };
+    /** Панель школы: что учить и сколько (School_SetEducatedType 0x81b9230, educateCount +0x228). */
+    educate: { tribe: number; province: number; building: number; caste: number; count: number };
+    /** Кнопка дворца «Governor» (Palace_BuyGovernor 0x828f7a0). */
+    buyGovernor: { tribe: number; province: number; building: number };
+    /** Кнопка дворца «Education Centre» (Palace_UpgradeToECenter 0x8290900): JEWEL_TO_ECENTER из казны. */
+    upgradePalace: { tribe: number; province: number; building: number };
+    /** Province Info «Enable/Disable governor» (Governor_Enable 0x80ba300 / +0x1c = 0, UnlockAll 0x80b9060). */
+    governor: { tribe: number; province: number; on: boolean };
+    /** Ползунок работы Province Info (cJobHandler::SetJobKeepSum 0x80b8e50, затем Governor_Run): вес в сотых долях процента.
+     *  Перетаскивание ручки — две команды: нажатие (текущий вес), ведение (новый) ✅ e7-govslide. */
+    jobSlider: { tribe: number; province: number; job: number; value: number };
+  }
+}
+
+const NO_CONSTRUCTION = R.none;
+
+/** Провинция команды, если она племени `tribe`. */
+function provinceOf(s: GameState, tribe: number, province: number): Province | null {
+  const p = s.save.game.realm.provinces.items[province];
+  return p && p.owner === tribe ? p : null;
+}
+
+const bld = (p: Province, index: number): Building | undefined => p.buildings.find(b => b.index === index);
+
+/** Изучаемая каста новой школы: школы — земледелец, казармы — мечник (cBldReg_School1/Barrack1: SetEducatedType(0xf / 0x1a)),
+ *  дворец — торговец (cBld_Bossbld: SetEducatedType(0x20)) 📖; логова и пирамиды — их единственная каста ❓. */
+function defaultCaste(type: number, params: Params): number {
+  const learn = specOf(type).learn ?? {};
+  for (const c of [C.Farmer, C.Swordsman, C.Trader]) if (learnTimeOf(type, c, params, SECONDS_PER_DAY)) return c;
+  const keys = Object.keys(learn).map(Number);
+  return keys.length ? keys[0] : C.none;
+}
+
+/** Новый фундамент (cBldReg_<тип>::CreateAt + cBuilding::vslot10 0x81b5be0): хэндл — первый свободный (place.ts), needLeft =
+ *  цена (ничего не списывается), стройка, стадия 0, мест/вместимость из selap. Место проверяет команда build (place.ts).
+ *  null — тип не строится или хэндлов нет («Out of Building Array»). */
+export function newBuilding(s: GameState, type: number, tribe: number, x: number, y: number, params: Params): Building | null {
+  const size = sizeOf(type);
+  const index = freeBuildingIndex(s);
+  if (!size || !index) return null;
+  const spec = specOf(type);
+  const cost = costOf(type, params);
+  const b: Building = {
+    type, index, tribe, x, y, w: size[0], h: size[1], stage: 0, unkC: 0, unk19: 0,
+    stock: new Array<number>(R.count).fill(0), needLeft: cost.slice(), assignedMen: new Array<number>(CASTE_COUNT).fill(0),
+    capacity: capacityOf(type, params), constructTicksLeft: 0, constructResource: NO_CONSTRUCTION, menInside: 0, workers: [],
+    underConstruction: 1, unkB9: 0,
+  };
+  if (spec.kind === 'prod' || spec.kind === 'jewelry') b.progress = 0;
+  if (spec.kind === 'mine') { b.progress = 0; b.deposit = spec.deposit ? params[spec.deposit] : 0; }
+  if (spec.kind === 'armoury') b.armoury = [0, 0, 0, 0];
+  if (spec.learn) {
+    const caste = defaultCaste(type, params);
+    b.school = { learnTimer: learnTimeOf(type, caste, params, SECONDS_PER_DAY), educatedCaste: caste, educateCount: 0 };
+  }
+  if (BUILDING_TYPES[type] === 'Bossbld') b.upgraded = 0;
+  if (spec.kind === 'animal') b.birthTimer = animalPeriod(b, params);
+  if (spec.kind === 'pyramid')
+    b.pyramid = { unk230: 0, victimsLeft: new Array<number>(CASTE_COUNT).fill(0), manaPerVictim: new Array<number>(CASTE_COUNT).fill(0), tail: [0, 0, 0] }; // поля пирамиды — модуль магии ❓
+  return b;
+}
+
+/** Building_Demolish 0x81b8800 📖 repair.md: готовое → стадия 3 (развалины); стройка снята; «снесено»; запас обнуляется без
+ *  возврата; назначенные снимаются, люди выходят. */
+export function demolish(p: Province, b: Building): void {
+  if (!b.underConstruction && !isDemolished(b)) b.stage = RUINS;
+  b.underConstruction = 0;
+  b.unkB9 = 1;
+  b.stock.fill(0);
+  for (const m of p.men[b.tribe]?.singles ?? []) {
+    if (m.building === b.index) m.building = 0;
+    if (isWorker(m) && m.workBuilding === b.index) unassign(p, m);
+  }
+  b.workers = [];
+  b.menInside = 0;
+}
+const RUINS = 3; // число: стадия «развалины» (Building_Demolish: stage = 3)
+
+/** Довести число назначенных касты до count: снять последних назначенных или назначить свободных (workBuilding = 0) по
+ *  порядку списка одиночек ❓ (кого берёт стрелка панели — не разбирали). Мастер вытесняет раба (AssignMan) 📖 ✅ L9, L10. */
+export function assignWorkers(p: Province, b: Building, caste: number, count: number, params: Params): number {
+  const now = assignedTo(p, b, caste);
+  for (let i = now.length - 1; i >= count && i >= 0; i--) unassign(p, now[i]);
+  if (now.length < count)
+    for (const m of [...p.men[b.tribe]?.singles ?? []]) {
+      if (b.assignedMen[caste] >= count) break;
+      if (m.caste !== caste || !alive(m) || !isWorker(m) || m.workBuilding !== 0) continue;
+      if (!assign(p, m, b, params)) break;
+    }
+  return b.assignedMen[caste];
+}
+
+/** Исполнить команду экономики; не своя — false. */
+export function economyCommand(s: GameState, c: Command, ctx: SimContext): boolean {
+  const params = ctx.params;
+  const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `экономика: ${why}` }); return true; };
+  if (isCommand(c, 'build')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (!sizeOf(c.building)) return reject(`тип ${c.building} не строится`);
+    // проверка места (cBuilding::vslot5 и Hut/Boathouse) — по карте провинции; карты нет — без проверки ❓
+    const t = ctx.terrain?.(c.province);
+    if (t) {
+      const code = placeError(s, p, { type: c.building, x: c.x, y: c.y, tribe: c.tribe }, t, mapFlags(t, p), params);
+      if (code) {
+        ctx.emit({ type: 'buildRefused', province: c.province, building: c.building, x: c.x, y: c.y, code, warning: PLACE_WARNING[code].key });
+        return true;
+      }
+    }
+    const b = newBuilding(s, c.building, c.tribe, c.x, c.y, params);
+    if (!b) return reject('Out of Building Array');
+    p.buildings.push(b); // FUN_0813bbf0: в конец списка построек провинции
+    mixLeaveOrder(leaveOrder(s, b.type), ctx.rng); // Place FUN_081b3850 → FUN_081b0410 (RandomServer)
+    return true;
+  }
+  if (isCommand(c, 'demolish')) {
+    const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
+    if (!p || !b || b.tribe !== c.tribe) return reject('нет здания');
+    if (!canDemolish(b)) return reject('это здание не сносится');
+    demolish(p, b);
+    return true;
+  }
+  if (isCommand(c, 'assignWorkers')) {
+    const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
+    if (!p || !b || b.tribe !== c.tribe || isDemolished(b)) return reject('нет здания');
+    assignWorkers(p, b, c.caste, Math.max(0, Math.trunc(c.count)), params);
+    return true;
+  }
+  if (isCommand(c, 'educate')) {
+    const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
+    if (!p || !b || !b.school) return reject('нет школы');
+    if (!setEducatedType(b, c.caste, params)) return reject(`здесь не учат касту ${c.caste}`);
+    // счётчик — только у пирамид (у школ «без конца»); не больше назначенных рабов (FUN_081b9290 SetEducationCount) 📖
+    if (!teachesForever(b)) b.school.educateCount = Math.min(Math.max(0, Math.trunc(c.count)), b.assignedMen[C.Slave]);
+    return true;
+  }
+  if (isCommand(c, 'buyGovernor')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (!buyGovernor(s, c.province, c.building, ctx)) return reject('наместника купить нельзя');
+    return true;
+  }
+  if (isCommand(c, 'upgradePalace')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (!upgradeToECenter(s, c.province, c.building, ctx)) return reject('дворец не улучшить (уже Education Centre или мало драгоценностей)');
+    return true;
+  }
+  if (isCommand(c, 'setJob')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p || !setJobWeight(p, c.job, c.value)) return reject('нет такой работы или вес > 10000');
+    return true;
+  }
+  if (isCommand(c, 'governor')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (c.on) governorEnable(s, c.province, ctx); else governorDisable(p);
+    return true;
+  }
+  if (isCommand(c, 'jobSlider')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p || !setJobKeepSum(p, c.job, c.value)) return reject('ползунок не двигается');
+    // окно работ шлёт Province Info 0x1000 → FUN_08085480: Governor_Run (если есть наместник) и пересчёт таблицы 📖 ✅ e7-govslide
+    if (hasGovernor(p)) governorRun(s, c.province, ctx);
+    return true;
+  }
+  if (isCommand(c, 'train')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p || !(c.caste >= 0 && c.caste < CASTE_COUNT)) return reject('нет касты');
+    p.eduQuota[c.caste] = Math.max(0, Math.trunc(c.count)); // cJobHandler::SetEducatedAmount (квота наместника) 📖
+    return true;
+  }
+  return false;
+}
+

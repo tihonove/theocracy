@@ -3,8 +3,8 @@
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
 import {
-  createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
-  type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner,
+  createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
+  type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
 import {
@@ -13,7 +13,7 @@ import {
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, shellFrame, shellInput, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
-import { sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
+import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
@@ -32,6 +32,7 @@ import { mapWindow } from '../view/province/index.ts';
 
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
+import { provinceTerrain } from './terrain.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -151,10 +152,18 @@ export class AppSession {
       speed: this.game.state.save.game.settings51 };
   }
 
+  /** Шов World ядра: карта провинции из загруженных файлов вида (нет файлов — null, правило пропускается). */
+  private world(state: GameState): World {
+    return { terrain: i => {
+      const p = state.save.game.realm.provinces.items[i];
+      return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p) : null;
+    } };
+  }
+
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
   startGame(bytes: Uint8Array, settings: Uint8Array | null = null): void {
     const state = loadGame(bytes, settings);
-    const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev));
+    const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
     this.game = { state, runner };
   }
 
@@ -179,18 +188,21 @@ export class AppSession {
     switch (a.type) {
       case 'startProphecy':
         this.pending = this.pending.then(async () => {
-          const state = loadGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
-          const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev));
+          // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
+          const state = newGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
+          const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
           this.game = { state, runner };
         });
         break;
       case 'enterProvince':
         this.pending = this.pending.then(async () => {
           if (!this.game) return;
+          // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
+          await this.res.load(screenFiles(screenFromState(this.game.state, a.province).province));
           this.game.runner.send({ type: 'enterProvince', province: a.province });
-          // экран провинции: файлы карты, построек, людей; камера, вид и панель — из сохранения провинции (кусок В)
+          this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
+          // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
           const sc = screenFromState(this.game.state, a.province);
-          await this.res.load(screenFiles(sc.province));
           await this.res.load([...infoFiles(), ...provincePanelFiles({ state: this.game.state, province: a.province, tribe: 0, res: this.res, values: STUB_VALUES,
             ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
           this.lay.provinceBar = provinceBarRegions(this.res);

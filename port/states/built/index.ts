@@ -4,12 +4,17 @@
 // saveGame → loadGame без потерь (tests/lab-catalog.test.ts).
 // Модуль `states` — слой sim (src/modules.ts): знает только ядро; числа помечены «число: …» (сторож баланса).
 
-import { dateToDay, menOf, RESOURCES, type GameState, type Province } from '../../src/core/index.ts';
 import { PANEL_STATES } from './panels.ts';
 import { BLD_CLASS_STATES } from './bld-classes.ts';
 import { MEN_EXTRA_STATES } from './men-extra.ts';
 import { REALM_PANEL_STATES } from './realm-panels.ts';
 import { WINDOW_STATES } from './windows.ts';
+import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type ModuleSet, type Params, type Province } from '../../src/core/index.ts';
+import { ECONOMY_STATES } from './economy.ts';
+
+/** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
+ *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
+export interface BuildEnv { params: Params; modules: ModuleSet }
 
 export interface BuiltState {
   /** Имя в каталоге: `built/<id>`. */
@@ -17,8 +22,8 @@ export interface BuiltState {
   title: string;
   /** Что изменено и по какому полю (с пометками). */
   description: string;
-  /** Собрать из стартового состояния (можно менять на месте и вернуть его же). */
-  build(start: GameState): GameState;
+  /** Собрать из стартового состояния (можно менять на месте и вернуть его же); env — для состояний, собранных командами. */
+  build(start: GameState, env?: BuildEnv): GameState;
 }
 
 /** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */
@@ -54,6 +59,14 @@ const WALK = 1; // число: действие «идёт» (cMan+0x11c)
 const FAR_VIEW = { x: 340, y: 192 }; // число: камера дальнего вида сохранений эталона («Coord1 340;192» ✅)
 
 export const BUILT_STATES: readonly BuiltState[] = [
+  {
+    id: 'new-game',
+    title: 'новая партия Prophecy',
+    description: 'Старт кампании как у оригинала (src/core/newgame.ts, этап 7): init.dat + playerTribe 7 → 0 (FUN_081457e0 📖), ' +
+      'scenarioFlag → 0 (iScenario::vslot2 📖), settings51 → 80 без .gamesettings (FUN_0817b410 📖), открытые провинции ' +
+      'unk40a30 (FUN_081f9ff0 📖). ✅ = новой партии эталона (С6) до входа в провинцию; состояние «init» — init.dat как есть.',
+    build: startNewGame,
+  },
   {
     id: 'stores-full',
     title: 'склады полны',
@@ -267,6 +280,8 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...MEN_EXTRA_STATES,
   ...REALM_PANEL_STATES,
   ...WINDOW_STATES,
+  // ---------------------------------------------------------------- этап 7: экономика (states/built/economy.ts)
+  ...ECONOMY_STATES,
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

@@ -7,6 +7,7 @@ import type { Params } from './params/index.ts';
 import type { RngState } from './random.ts';
 import type { GameState } from './state.ts';
 import type { EmpireAI } from './save/index.ts';
+import type { ProvinceTerrain } from './placemen.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
 
 /** Что такт даёт модулю на вызов. */
@@ -18,6 +19,13 @@ export interface SimContext {
   emit(e: GameEvent): void;
   /** Исполнить команду тем же путём, что команду игрока (ИИ, миссии, скрипты). */
   dispatch(c: Command): void;
+  /** Статические данные карты провинции (клетки и флаги, placemen.ts); нет — правила, которым нужна карта, пропускаются. */
+  readonly terrain?: (province: number) => ProvinceTerrain | null;
+}
+
+/** Статические данные мира для такта (не состояние: из файлов игры). Даёт приложение (app/terrain.ts). */
+export interface World {
+  terrain(province: number): ProvinceTerrain | null;
 }
 
 /** Общее у модулей симуляции. Модуль меняет переданное состояние на месте (такт работает на копии — step()). */
@@ -32,6 +40,18 @@ export interface SimModule {
  *  (производство за игровые секунды), EatHealBirth (FUN_081db7e0), третий проход ❓. */
 export interface EconomyModule extends SimModule {
   provincesPass(s: GameState, ctx: SimContext): void;
+  /** Вход в провинцию (часть cProvince::vslot1 0x81c81d0 до realMode = 1): наместник, Emulate и EatHealBirth за сегодня —
+   *  раньше маны ИИ и расстановки людей (FUN_081ca040). Нет — ничего. */
+  provinceEnter?(s: GameState, province: number, ctx: SimContext): void;
+  /** Кадр открытой провинции: здания (FUN_0813c1b0 — стадия шахты, носильщики) и походы работников; первым в cProvince::Do
+   *  (здания — до людей FUN_08147c40). Нет — ничего. */
+  provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
+  /** Выход из провинции (часть cProvince::vslot2 0x81c9110): снесённые постройки (+0xb9) выселяются и удаляются из списка
+   *  (Building_EvictMen 0x81b8a00, FUN_0813bd40), затем наместник Governor_Run ✅ e7-demolish. Нет — ничего. */
+  provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
+  /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
+   *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
+  loaded?(s: GameState, params: Params): void;
 }
 
 /** Realm (этап 10): отряды на дорогах, города, дороги, отношения племён. */

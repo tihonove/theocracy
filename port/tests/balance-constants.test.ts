@@ -51,6 +51,18 @@ describe('нет констант баланса в модулях симуля�
       expect(files.some(f => f.startsWith(d)), d).toBe(true);
   });
 
+  it('смотрит файлы этапа 7: экономика, её состояния, ядро (старт партии, расстановка), приложение (вид экономики, карта)', () => {
+    for (const f of ['src/economy/formulas.ts', 'src/economy/governor.ts', 'src/economy/work.ts', 'src/economy/place.ts',
+      'states/built/economy.ts', 'src/core/newgame.ts', 'src/core/placemen.ts', 'src/app/economy-lab.ts', 'src/app/economy-values.ts',
+      'src/app/terrain.ts'])
+      expect(files, f).toContain(f);
+    // не смотрит только сгенерированные таблицы: params (сам модуль параметров), castes и footprints (.data бинарника —
+    // свойства каст и маски следов зданий, в selap.txt их нет; генераторы stages/7-economy/src/gen_*.py)
+    expect(sim.flatMap(m => tsFiles(resolve(port, m.dir), port)).filter(f => !files.includes(f) && !FORMAT_DIRS.some(d => f.startsWith(d))).sort())
+      .toEqual(['src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/view/panels/province/tables.gen.ts',
+        'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py) и этап 14 (panels/province: panel_tables.py)
+  });
+
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {
     const errors = files.flatMap(f => offending(readText(resolve(port, f))).map(o => `${f}:${o.line} ${o.text} ${o.hint}`));
     expect(errors).toEqual([]);

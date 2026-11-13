@@ -68,7 +68,8 @@ describe('сохранения порта для эталона (критери�
     expect(saveTitle(b)).toBe('PORT B 5');
     expect(c.game.realm.msPerDay).toBe(20);
     expect(a.game.realm.msPerDay).toBe(1000);
-    expect(a.game.scenarioFlag).toBe(1); // новая партия: старт кампании оригинала (С6) в порте не сделан
+    expect(a.game.scenarioFlag).toBe(0); // новая партия: старт кампании оригинала (С6) — core/newgame.ts (этап 7)
+    expect(a.game.playerTribe).toBe(0);
     // одно и то же при повторе (порт детерминирован) — записи для npm run check сверяются по sha256
     const again = await buildPortSaves();
     for (let i = 0; i < ps.length; i++) expect(Buffer.from(again[i].bytes).equals(Buffer.from(ps[i].bytes))).toBe(true);

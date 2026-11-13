@@ -147,3 +147,45 @@
 - 2026-11-12, от этапа 14: `Province.globalTable` (у вас ❓) — таблица «постройка разрешена» DAT_0865a760 (cProvince читает 0x3a байт в глобальную таблицу) 📖; по ней сетка построек совпала с эталоном 100 % ✅.
 - 2026-11-12, от этапа 14: панелям не хватает в ядре: мест в постройке (+0xaa) и `workerCastes` (+0xba) в модели сохранения нет; пределы полос человека CAP_* (константы .data исполняемого файла) не в модуле параметров — панель берёт их из своей таблицы, сгенерированной из .data (`stages/14-panels/src/panel_tables.py`).
 - 2026-11-13, от этапа 14: `Man.spellNo` (+0x1b4, выбранное заклинание жреца) в сохранении не хранится 📖 — у нового жреца нажато заклинание 0; к сведению: в `MAN_EXTRA` кодека LamaDriver (30) и MoJaguar (29) — это cWorker.
+- 2026-11-12, от этапа 7 (кусок А, критерий 10). **Правка ядра** (коммит `8ec017e` ветки `stage/7-economy`):
+  новый `port/src/core/newgame.ts` — `newGame(init.dat, .gamesettings?)` / `startNewGame(state)`: `playerTribe` 7 → 0
+  (FUN_081457e0 → DAT_0864538a = 0), `scenarioFlag` → 0 (iScenario::vslot2 пишет cGameInfo+0x50), `settings51` → 0x50 без
+  `.gamesettings` (FUN_0817b410 «Using Default»), `updateKnownProvinces` — `Province.unk40a30` (FUN_081f9ff0, перерисовка
+  карты Realm; сверено: пересчёт = записанному на всех 34 .tsg каталога); `aiManaOnProvinceEnter` — мана ИИ при входе в
+  провинцию (cProvince::vslot1 0x81c81d0: < 1000000 → +1000000, потолок MAX_MANA), вызов в `step.ts` (`enterProvince`);
+  экспорт из `core/index.ts`. Итог: ваш С6 объяснён целиком (остаток — люди, походившие 2 с, и заголовок).
+  **Замечания:** (1) `loadGame` без `.gamesettings` оставляет `settings51` файла, а оригинал (FUN_0817b410) ставит 0x50 при
+  любой загрузке — в `newGame` сделано, `loadGame` не трогали (`tests/state.test.ts` ждёт 50); (2) «удаление ИИ игрока
+  `FUN_081f9bb0`» — это разрушение Realm при выходе в меню, к старту партии не относится (ИИ племён 1…7 в Y.tsg = init.dat).
+- 2026-11-12, от этапа 7 (кусок А, критерий 11). **Правка ядра** (коммит `c2e4bca` ветки `stage/7-economy`):
+  новый `port/src/core/placemen.ts` — `placeVoidMen` (FUN_081ca040 + FUN_081cd500 + FUN_081508e0 + FUN_08151160: люди без
+  места при входе в провинцию), `specialCell`, тип `ProvinceTerrain`; **новый шов `World`** (`seams.ts`: `World.terrain(i)`,
+  `SimContext.terrain`) — статические данные карты провинции из файлов игры; `step`/`stepInPlace`/`createRunner` получили
+  необязательный последний аргумент `world`; `enterProvince` в `step.ts` зовёт `placeVoidMen`, если карта дана (без неё —
+  как раньше). Карту собирает приложение (`port/src/app/terrain.ts` из разбора вида). ✅ s3-built: места двух рабов = оригиналу.
+  `scripts/gen-assumptions.ts`: таблица `FILE_STAGE` — ❓ файлов этапа 7 в ядре/приложении идут в допущения этапа 7.
+- 2026-11-12, от этапа 7 (кусок В1): в ядро добавлены (отдельный коммит) `port/src/core/castes.gen.ts` — свойства каст
+  cCasteProperties (новичок/ветеран HP·ST·ATT·DEF, сфера, мана, обзор, скорость, сопротивления), предел максимумов STAT_CAP,
+  MAX_XP, IS_LEADER_CASTE — сгенерировано `stages/7-economy/src/gen_castes.py` из бинарника (не selap, 📖); и
+  `manExtraOf(caste)` из `save/codec.ts` (какая добавка подкласса у касты). Нужно этапу 8 (Man_RecalcStats, скорость).
+  Поле `Tribe.unkRect` — это cTribe.quality (int[4] HP, ST, ATT, DEF; множитель новичка, Man_RecalcStats 0x80937f0) 📖 ✅
+  (сошлось со всеми пересчитанными людьми в сохранениях эталона); `Man.unkB1` — shape (картинка груза +0xb1), `unk87` —
+  regen, `unk1a0` — маска племени 1<<t + флаги (0x10000 — hp > 0 после пересчёта). Переименовать — на усмотрение этапа 5.
+  Ещё: модуль экономики расширяет `Man`/`Building` живым полем `work?` (declare module, в .tsg не пишется).
+- 2026-11-12, от этапа 7 (кусок Г). **Правка ядра** (отдельный коммит ветки `stage/7-economy`): необязательный
+  `EconomyModule.loaded?(s, params)` (`seams.ts`), его зовёт `createRunner` (`runner.ts`) — поля, которые конструкторы-из-потока
+  оригинала берут из `selap.txt`, а не из файла: вместимость складов +0xae (Store1_InitCommon 0x82dc480, ✅ B2). Экономика
+  выравнивает `capacity` всех построек; у заглушки хука нет — как раньше. Province Info «Storage capacity» верна сразу после
+  загрузки. Лаборатория (общие файлы `src/lab/`): адрес `cmd=[такт@]тип:поле=число,…` (можно несколько), `Session.send`/`cmds`,
+  шов `World` в прогоне (`src/lab/world.ts`), `BuildEnv` у собранных состояний (`states/built/index.ts`, `src/lab/build-env.ts`).
+- 2026-11-12, от этапа 7 (кусок В1): шов экономики расширен (отдельный коммит): необязательные `EconomyModule.provinceEnter?`
+  (в `enterProvince` первым — до маны ИИ и расстановки людей, как cProvince::vslot1 0x81c81d0: Governor_Run, Emulate,
+  EatHealBirth до realMode = 1) и `provinceFrame?` (первым в кадре провинции — здания FUN_0813c1b0 идут до людей
+  FUN_08147c40 в cProvince::Do 0x81da420) 📖. Заглушка их не имеет — поведение без экономики не меняется. Выход из провинции
+  (vslot2 0x81c9110: снос снесённых, Governor_Run после realMode = 0) — шва нет, не сделано.
+- 2026-11-13, от этапа 7 (кусок В3): добавлен шов выхода `EconomyModule.provinceLeave?` — в `leaveProvince` до смены экрана
+  (cProvince::vslot2 0x81c9110: снесённые постройки +0xb9 выселяются и удаляются из списка, затем Governor_Run) ✅
+  e7-demolish: эталон сохраняет провинцию без снесённых построек. Заглушка его не имеет — без экономики поведение то же.
+- 2026-11-13, от этапа 7 (кусок В3): «Stored» Province Info — не «постройки + груз людей», а запас готовых неснесённых складов
+  (resInStores) ✅: e7-full (лесопилка с 100 дерева — в Stored нет), e7-lama (лама с 20 кукурузы — нет). В `query.ts` добавлен
+  `storedInStores`, `provinceInfo().stored` берёт его (отдельный коммит); `provinceStock` оставлен как «всего» (resTotal).
