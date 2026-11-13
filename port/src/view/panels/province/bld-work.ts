@@ -64,13 +64,13 @@ export function producerElements(c: PanelCtx, b: Building): Element[] {
 
 export const PROC_PICS = ['data/panel/bldstat/hweap/w1.raw', 'data/panel/bldstat/hweap/w2.raw', 'data/panel/bldstat/hweap/w3.raw', 'data/panel/bldstat/hweap/w4.raw'];
 const textBox = (key: string, y: number): Element => ({ kind: 'custom', files: () => [FONT], // число: cTextBox (0, y, 0xa0, 0x14), по центру
-  paint: (f, c, a) => paintTextBox(f, c.res.font(FONT), c.res.str(key), { x: a.x, y: a.y + y, w: 0xa0, h: 0x14 }, 0) });
+  paint: (f, c, a) => paintTextBox(f, c.res.font(FONT), c.res.str(key), { x: a.x, y: a.y + y, w: 0xa0, h: 0x14 }, 0) }); // число: cTextBox (0, y, 0xa0, 0x14)
 
 export function processorElements(c: PanelCtx, b: Building): Element[] {
   const p = prov(c);
   const out: Element[] = [];
   // vslot1: картинка рецепта (от правила)
-  out.push(ruleField('bld.recipe.gold', x => { const i = x.res.image(PROC_PICS[0]!); return { x: 0x4a, y: 0x165, w: i.width, h: i.height }; }, { kind: 'custom', files: () => PROC_PICS, paint: (f, x, a) => {
+  out.push(ruleField('bld.recipe.gold', x => { const i = x.res.image(PROC_PICS[0]!); return { x: 0x4a, y: 0x165, w: i.width, h: i.height }; }, { kind: 'custom', files: () => PROC_PICS, paint: (f, x, a) => { // число: vslot1 (0x4a, 0x165)
     const g = x.values['bld.recipe.gold']?.(x), j = x.values['bld.recipe.jade']?.(x);
     if (typeof g !== 'number' || typeof j !== 'number') return;
     const img = PROC_PICS[g && j ? 0 : !g && j ? 2 : g && !j ? 1 : 3]!; // число: w1 — оба, w3 — нефрит, w2 — золото, w4 — ничего
