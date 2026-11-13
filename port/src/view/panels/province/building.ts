@@ -8,7 +8,8 @@
 //   имя постройки (cBuilding::vslot8 0x81be870 — текст ключа BLD_NAME_KEYS) PutText small_black.mft в (6, 5);
 //   рамка data/panel/bldstat/eker1.raw (AMask) в (0, 0x15);
 //   картинка постройки BLD_ICONS[тип] (PutBitmap_I) в (0x16, 0x1f) — у стройки (+0xb8) своя; не стройка — по типу;
-//   значок касты работников WORKER_ICONS (cBuilding::vslot52) в (0x1e, 0x43) — у базового класса каст нет (0x2a) ❓;
+//   значок обучаемой касты WORKER_ICONS (vtable+0xd8: cSchoolBuilding — educatedCaste; cBuilding — 0x2a, нет) в (0x1e, 0x43),
+//     AMask, индекс по касте: 0x13→0, 0x14→1, 0xf→2, 0xe→3, 8→4, 0x1a→5, 1→6, 6→7, иначе нет ✅ кадр a4-s6 (School3);
 //   счётчики cVOLittleManCounter: mester (0xe, 0x6e), slave (0x2f, 0x6e), szallito (0x50, 0x6e), maxkapacitas (0x71, 0x6e)
 //     — видимость FUN_080c2ea0, числа vslot2 0x80c34d0 (counterElements ниже, ✅ кадры bld);
 //   полоса готовности: Fill чёрным (0xe, 0x1d, 5×0x4e), поверх цветом племени (DAT_085a1fc0) (0xf, 0x6c − h, 3×h),
@@ -28,7 +29,7 @@ import { blit } from '../../frame.ts';
 import { putText } from '../../text.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { SIDE_RECT } from './side.ts';
-import { BLD_CLASSES, BLD_ICONS, BLD_NAME_KEYS, MASTER_BY_RESOURCE } from './tables.gen.ts';
+import { BLD_CLASSES, BLD_ICONS, BLD_NAME_KEYS, MASTER_BY_RESOURCE, WORKER_ICONS } from './tables.gen.ts';
 import { PALACE_ALL_FILES } from './palace.ts';
 import type { Params } from '../../../core/index.ts';
 
@@ -52,7 +53,7 @@ const INFO_BAR = { x: 0xe, y: 0x1d, w: 5, h: 0x4e, bx: 0xf, bw: 3, bottom: 0x6c 
 
 /** Все файлы панели постройки (для предзагрузки). */
 export const BLD_FILES: readonly string[] = [...PALACE_ALL_FILES, ...BLD_SUB_FILES, FONT, EKER, CONSTR_ICON, ...COUNTER_ICONS,
-  ...BLD_ICONS.filter((x): x is string => !!x)];
+  ...BLD_ICONS.filter((x): x is string => !!x), ...WORKER_ICONS.filter((x): x is string => !!x)];
 
 export function selectedBuilding(c: PanelCtx): Building | null {
   const id = c.ui.selectedBuilding;
@@ -114,6 +115,14 @@ export function counterElements(c: PanelCtx, b: Building): Element[] {
   return out;
 }
 
+const WORKER_SLOT: Readonly<Record<number, number>> = { 0x13: 0, 0x14: 1, 0xf: 2, 0xe: 3, 8: 4, 0x1a: 5, 1: 6, 6: 7 }; // число: switch cVOBuildingInfo::vslot1 0x80c3a00
+/** Значок обучаемой касты в шапке (cVOBuildingInfo::vslot1): по vtable+0xd8 (у школ, дворца, логов, пирамид — educatedCaste). */
+export function workerIcon(b: Building): string | null {
+  const cs = b.school?.educatedCaste;
+  const i = cs === undefined ? undefined : WORKER_SLOT[cs];
+  return i === undefined ? null : WORKER_ICONS[i] ?? null;
+}
+
 const tribeRgb = (t: number): readonly [number, number, number] => (FAR_COLORS_SELECTED[t] as [number, number, number] | undefined) ?? [0, 0, 0];
 
 export const BLD_PANEL: Panel = {
@@ -138,6 +147,9 @@ export const BLD_PANEL: Panel = {
     out.push({ kind: 'image', x: 0, y: 0x15, img: EKER, mode: 'key' }); // число: (x, y + 0x15)
     const pic = b.underConstruction ? CONSTR_ICON : BLD_ICONS[b.type];
     if (pic) out.push({ kind: 'image', x: 0x16, y: 0x1f, img: pic, mode: 'copy' }); // число: (x + 0x16, y + 0x1f)
+    // значок обучаемой касты (vtable+0xd8: у cSchoolBuilding — educatedCaste, у прочих 0x2a — нет), AMask в (0x1e, 0x43)
+    const wi = workerIcon(b);
+    if (wi) out.push({ kind: 'image', x: 0x1e, y: 0x43, img: wi, mode: 'key' }); // число: cVOBuildingInfo::vslot1 (x + 0x1e, y + 0x43)
     out.push({ kind: 'fill', rect: { x: INFO_BAR.x, y: INFO_BAR.y, w: INFO_BAR.w, h: INFO_BAR.h }, rgb: [0, 0, 0] });
     if (pct !== null) {
       const h = pct < INFO_BAR_LIMIT ? Math.round(pct * INFO_BAR_K) : INFO_BAR_MAX;
