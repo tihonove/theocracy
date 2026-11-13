@@ -10,7 +10,7 @@ REPO = HERE.parents[2]
 MAIN = Path.home() / 'workspace/theocracy'
 WORK = MAIN / 'work/8-combat'
 OUT = REPO / 'stages/8-combat/out/manifest-scenarios.sha256'
-PARTS = ('routes', 'battles', 'capture', 'gameover', 'formulas')
+PARTS = ('routes', 'battles', 'capture', 'gameover', 'formulas', 'formation-probe')
 
 rows = []
 for part in PARTS:
