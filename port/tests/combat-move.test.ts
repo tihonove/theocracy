@@ -229,3 +229,38 @@ describe('шов ядра stepToward / manOrdered (замена moveToward эк�
     expect(ordered(m)).toBe(false);
   });
 });
+
+describe('кадр: смерть, хуки куска Д, объезд грубого пути', () => {
+  it('HP ≤ 0: анимация смерти (doing 2, 47 кадров у мечника), затем Man_Vaporize (doing 10, с карты прочь)', () => {
+    const f = field();
+    const m = put(f, 'Swordsman', 30, 30);
+    frame(f);
+    m.cur[0] = 0;
+    for (let i = 0; i < 25; i++) frame(f);
+    expect(m.doing).toBe(DOING.dying);
+    for (let i = 0; i < 60; i++) frame(f);
+    expect(m.doing).toBe(DOING.ghost);
+  });
+  it('хук needGuard (FUN_080a0400, «в провинции враги» — кусок Д): стоящий в Rest встаёт в Guard на месте', async () => {
+    const { combatFrame } = await import('../src/combat/index.ts');
+    const f = field();
+    const m = put(f, 'Swordsman', 30, 30);
+    f.s.screen = { kind: 'province', province: f.province, accUs: 0, frames: 5 }; // число: кадр после входа
+    for (let i = 0; i < 4; i++) combatFrame(f.s, f.province, sctx(f), { needGuard: () => true });
+    expect([liveOf(m).rt.mode, liveOf(m).mv.guardX]).toEqual([MODE.guard, 30]);
+  });
+  it('грубый путь упёрся в стоящего (unk_164 ≠ 0): объезд в окне к клетке через 3 направления (FUN_08150570)', () => {
+    const f = field(80, 80);
+    const m = put(f, 'Swordsman', 30, 60);
+    frame(f, [{ type: 'manMove', tribe: 0, province: f.province, men: [m.index], x: 150, y: 60 }]);
+    frame(f);
+    expect(liveOf(m).mv.rsCoarse).toBe(1);
+    put(f, 'Slave', 34, 60); // встал на пути после прокладки
+    let fine = false;
+    for (let i = 0; i < 80; i++) { frame(f); if (liveOf(m).mv.rsCoarse === 0) fine = true; }
+    expect(fine).toBe(true);
+    for (let i = 0; i < 1500 && liveOf(m).rt.mode !== MODE.rest; i++) frame(f);
+    expect([m.x, m.y]).toEqual([150, 60]);
+  });
+});
+
