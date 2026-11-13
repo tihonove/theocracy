@@ -12,11 +12,11 @@
 //     (0x32, 0x115 / 0x136 / 0x158 / 0x17a) — воины по кастам (vslot2 0x80f3720, счёт не разобран) — todo. База: только dem.
 //   cVOBldHWeap (конструктор, vslot1): cVOBldMIB (0, 0x9b); Next_catapult (0xf, 0x112), days_left (0x46, 0x12a);
 //     hweap/kataplt.raw (0x53, 0x161); число дней (0x12, 0x128; kk1) — 'bld.daysLeft'; числа (10, 0x151; heavy/eikon),
-//     (3, 0x177; wood), (0x2d, 0x1c2; wood), (0x6e, 0x164) — todo; cTextBox InPStore (0, 0x1a8). База: tkhg, dem.
+//     (3, 0x177; wood), (0x2d, 0x1c2; wood), (0x6e, 0x164) — todo; cTextBox InPStore (0, 0x1a8; по центру). База: tkhg, dem.
 //   cVOBldAnimal (0x80f45f0…): cVOBldMIB (0, 0x9b); «Next <каста>» (10, 0x112), days_left (0x46, 0x12a); emkeret (0x12,
-//     0x147); cVOManPic (0x14, 0x149) — todo; число дней (0xf, 0x128) — 'bld.daysLeft'; число животных (0x5a, 0xf6;
-//     allatos/likon у Lamal, jikon у Jaguarlair) — todo; No_master / No_meat / No_corn (0x14, 0x19a / 0x1b8) — по правилам ❓
-//     не рисуются. База: tkhg, dem.
+//     0x147); cVOManPic (0x14, 0x149) — фон bg/<племя> и значок касты; число дней (0xf, 0x128) — 'bld.daysLeft'; No_master
+//     (нет мастера 0x1d / 0x1e внутри), No_meat / No_corn (нет ресурса в провинции) (0x14, 0x19a / 0x1b8) ✅ кадры; число
+//     животных (0x5a, 0xf6) — vslot6 вешает по условию (не разобрано; на кадрах нет) — todo. База: tkhg, dem.
 //   cVOBldPyramid (0x80efe60, vslot6 0x80f0660, vslot1 0x80f0e10): MIB (0, 0x9b); «Next <каста>» (10, 0x112), days_left
 //     (0x46, 0x12a), gEducate (0x23, 400); emkeret (0xf, 0x146); cVOBldManPic (0x12, 0x149); дни (0xf, 0x128); Ceremony
 //     (0x12, 0x1b1; 0xe8) и Sacrifice (0x12, 0x1cf; 0xe9) — доступность (Pyramid_CanCeremony, флаги племени) не разобрана —
