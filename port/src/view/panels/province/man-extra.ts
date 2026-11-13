@@ -123,7 +123,7 @@ export function itemElements(m: Man): Element[] {
 export const LAMA_AT = { x: AT.x + 9, y: AT.y + 0xdb }; // число: FUN_080c7f40 — cVOLamaPanel2 / cVOLamaDriverPanel (9, 0xdb)
 export const LAMA = 0x1c, DRIVER = 0x1e; // число: касты Lama, LamaDriver
 const RES = (n: string) => `data/panel/bldstat/resicon/${n}.raw`;
-export const KK1 = 'data/panel/bldstat/newc/4all/kk1.raw';
+const KK1 = 'data/panel/bldstat/newc/4all/kk1.raw';
 const FONT = 'data/fonts/small_black.mft';
 /** Шесть чисел (ctor 0x80d3460 / 0x80d3fc0): место, значок, ресурс груза (Man.cargo[k]). */
 export const LAMA_GADGETS = [
@@ -189,4 +189,4 @@ export function ungroupOneElements(c: PanelCtx, m: Man): Element[] {
   ];
 }
 
-export const MAN_EXTRA_FILES: readonly string[] = [...FORMATION_FILES, ...SPELL_FILES, MIBOR, ...LAMA_FILES, GUG, GUGB];
+export const MAN_EXTRA_FILES: readonly string[] = [...FORMATION_FILES, ...SPELL_FILES, MIBOR, ...MI_SMALL.flatMap((_, t) => [itemImg(t), itemImg(t, true)]), ...LAMA_FILES, GUG, GUGB];
