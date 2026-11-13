@@ -71,8 +71,9 @@ export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: nu
   return !!sp && inPanel(sp, x, y);
 }
 
-/** selection — новое выделение людей (блок значков каст группы: cVOManPic 0x14 + каста — оставить касту, «−» 0x45 + каста —
- *  убрать; в оригинале — сообщение 0x10 трубы провинции, у порта выделение — состояние оболочки). */
+/** selection — новое выделение людей (блок значков каст группы, cVOManBar::Notify 0x80cc880 → труба 0x10 (каста, сколько;
+ *  0 — всех), FUN_081c0670 снимает первых в порядке выделения): портрет 0x14 + каста (обычный щелчок, параметр 1) — снять
+ *  всю касту ✅ кадры a5-s6-year only-*; «−» 0x45 + каста — снять одного; у порта выделение — состояние оболочки. */
 export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[] }
 
 /** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. */
@@ -88,10 +89,11 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
     s = { ...s, placing: s.placing === t ? null : t };
   }
   let selection: number[] | undefined;
-  const sel = /^men-(only|drop):(\d+)$/.exec(a.ui ?? '');
+  const sel = /^men-(off|dec):(\d+)$/.exec(a.ui ?? '');
   if (sel) {
     const caste = Number(sel[2]), men = selectedMen(c);
-    selection = men.filter(m => (m.caste === caste) === (sel[1] === 'only')).map(m => m.index);
+    const drop = men.filter(m => m.caste === caste).slice(0, sel[1] === 'dec' ? 1 : undefined).map(m => m.index); // число: «−» — один
+    selection = men.filter(m => !drop.includes(m.index)).map(m => m.index);
   }
   return { state: s, commands: a.command ? [a.command] : [], selection };
 }
