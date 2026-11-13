@@ -46,6 +46,9 @@ export interface EconomyModule extends SimModule {
   /** Кадр открытой провинции: здания (FUN_0813c1b0 — стадия шахты, носильщики) и походы работников; первым в cProvince::Do
    *  (здания — до людей FUN_08147c40). Нет — ничего. */
   provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
+  /** Выход из провинции (часть cProvince::vslot2 0x81c9110): снесённые постройки (+0xb9) выселяются и удаляются из списка
+   *  (Building_EvictMen 0x81b8a00, FUN_0813bd40), затем наместник Governor_Run ✅ e7-demolish. Нет — ничего. */
+  provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;

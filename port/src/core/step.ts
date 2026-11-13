@@ -15,6 +15,7 @@
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
 //        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
 //   Вход в провинцию: economy.provinceEnter? → мана ИИ → люди без места (cProvince::vslot1 0x81c81d0).
+//   Выход из провинции: economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник).
 
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
@@ -128,6 +129,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
     case 'leaveProvince': {
       if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
       const p = s.screen.province;
+      mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
       s.screen = { kind: 'realm' };
       unlockRealm(s, ctx); // FUN_081f9430
       if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
