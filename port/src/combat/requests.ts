@@ -65,12 +65,12 @@ export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) =>
     mv.rsDelay++;
     if (mv.rsState !== RS.greedy) continue;
     const from = { x: mv.rsFromX, y: mv.rsFromY }, to = { x: mv.rsToX, y: mv.rsToY };
-    const path = greedyMap(g, cellOf(from), cellOf(to));
+    const { path, ok } = greedyMap(g, cellOf(from), cellOf(to));
     mv.rsDir = 8; mv.rsRepeat = 0; mv.rsCoarse = 1; // число: rsDir 8 — взять из пути
-    if (!path) { mv.rsState = RS.wave; continue; }
-    setRoute(mv, path);
+    if (path) setRoute(mv, path); // и неполный: волна откажет — человек пойдёт по нему ✅ R7
+    if (!ok) { mv.rsState = RS.wave; continue; }
     mv.rsState = RS.done;
-    if (path.length < GREEDY_FINE_MAX) { const fine = greedyMen(g, from, to); if (fine) { setRoute(mv, fine); mv.rsCoarse = 0; } }
+    if ((path?.length ?? 0) < GREEDY_FINE_MAX) { const fine = greedyMen(g, from, to); if (fine) { setRoute(mv, fine); mv.rsCoarse = 0; } }
   }
   for (const m of men) { // фаза 2
     const mv = liveOf(m).mv;

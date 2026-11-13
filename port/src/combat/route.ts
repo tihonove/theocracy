@@ -139,11 +139,11 @@ function plan(c: Cell, t: Cell): Plan {
 
 /** Жадная прямая с обходом (FUN_08151a10 по карте, FUN_0814f540 по людям) 📖: план пересчитывается на каждом шаге;
  *  ход по b, иначе по s, иначе первый проходимый из b−1, b+1, s−1, s+1; вернулся в начало или больше 999 шагов — неудача. */
-function greedy(from: Cell, to: Cell, ok: (c: Cell, d: number) => boolean): Path | null {
+function greedyWalk(from: Cell, to: Cell, ok: (c: Cell, d: number) => boolean): { path: Path | null; ok: boolean } {
   let c = from;
   const steps: number[] = [];
   while ((c.x !== to.x || c.y !== to.y) && steps.length <= MAX_STEPS) {
-    if (c.x === from.x && c.y === from.y && steps.length) return null;
+    if (c.x === from.x && c.y === from.y && steps.length) return { path: null, ok: false }; // вернулся в начало — пути нет
     const { b, bc, s, sc } = plan(c, to);
     let dir = -1;
     if (b < NO_DIR && bc && ok(c, b)) dir = b;
@@ -159,17 +159,20 @@ function greedy(from: Cell, to: Cell, ok: (c: Cell, d: number) => boolean): Path
     steps.push(dir);
     c = step(c.x, c.y, dir);
   }
-  if (c.x !== to.x || c.y !== to.y) return null;
-  return steps.reverse().map(d => (d - 4) & 7); // число: (d − 4) & 7 — направление «к старту»
+  const path = steps.length ? steps.reverse().map(d => (d - 4) & 7) : null; // число: (d − 4) & 7 — направление «к старту»
+  return { path, ok: c.x === to.x && c.y === to.y };
 }
 
-/** FUN_08151a10: жадная прямая по клеткам карты; проходимо = не барьер (байт карты), людей не видит 📖. */
-export function greedyMap(g: MenGrid, from: Cell, to: Cell): Path | null {
-  return greedy(from, to, (c, d) => { const n = step(c.x, c.y, d); return inMap(g, n.x, n.y) && passable(g.map[mapIndex(g, n.x, n.y)]); });
+/** FUN_08151a10: жадная прямая по клеткам карты; проходимо = не барьер (байт карты), людей не видит 📖. Не дошла — путь
+ *  всё равно пишется (сколько прошла), если шагов > 0 и не вернулась в начало (0x8151ff2…0x81520ac) — по нему человек и
+ *  идёт, если волна откажет ✅ R7, R1 (эталон: цель на скалах — идёт до упора, потом перезапрос). */
+export function greedyMap(g: MenGrid, from: Cell, to: Cell): { path: Path | null; ok: boolean } {
+  return greedyWalk(from, to, (c, d) => { const n = step(c.x, c.y, d); return inMap(g, n.x, n.y) && passable(g.map[mapIndex(g, n.x, n.y)]); });
 }
-/** FUN_0814f540: жадная прямая по клеткам людей; проходимо = свободна (никого и тип) или это цель 📖. */
+/** FUN_0814f540: жадная прямая по клеткам людей; проходимо = свободна (никого и тип) или это цель 📖. Путь — только при успехе. */
 export function greedyMen(g: MenGrid, from: Cell, to: Cell): Path | null {
-  return greedy(from, to, (c, d) => { const n = step(c.x, c.y, d); return (n.x === to.x && n.y === to.y) || freeCell(g, n.x, n.y); });
+  const r = greedyWalk(from, to, (c, d) => { const n = step(c.x, c.y, d); return (n.x === to.x && n.y === to.y) || freeCell(g, n.x, n.y); });
+  return r.ok ? r.path ?? [] : null;
 }
 
 const budgetOf = (a: Cell, b: Cell) => BUDGET_BASE + BUDGET_K * Math.abs(a.x - b.x) + BUDGET_K * Math.trunc(Math.abs(a.y - b.y) / PAIR);

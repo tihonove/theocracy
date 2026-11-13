@@ -38,7 +38,7 @@ function records(): { meta: Meta; trace: Row[] }[] {
       const d = join(ROUTES, r, rep);
       if (!existsSync(join(d, 'meta.json')) || !existsSync(join(d, 'trace.jsonl'))) continue;
       const meta = JSON.parse(readFileSync(join(d, 'meta.json'), 'utf8')) as Meta;
-      if (!meta.ok || meta.frames == null) continue;
+      if (!meta.ok || meta.frameOrder == null) continue;
       out.push({ meta, trace: readFileSync(join(d, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as Row) });
     }
   return out;
@@ -46,7 +46,8 @@ function records(): { meta: Meta; trace: Row[] }[] {
 
 const cells = (path: [number, number][]) => path.filter((c, i) => i === 0 || c[0] !== path[i - 1][0] || c[1] !== path[i - 1][1]);
 
-async function port(meta: Meta, trace: Row[]): Promise<{ frames: number; path: [number, number][]; start: [number, number] }> {
+/** Порт: кадры после приказа до прибытия (или ровно `limit` кадров — у недостижимой цели), клетки по кадрам. */
+async function port(meta: Meta, trace: Row[], limit = MAX_FRAMES): Promise<{ frames: number; path: [number, number][]; start: [number, number]; lastMove: number }> {
   const s: GameState = loadGame(new Uint8Array(readFileSync(join(ROUTES, 'start.tsg'))));
   const { res } = await provRes();
   await res.load(screenFiles(screenFromState(s, HOME).province));
@@ -66,17 +67,20 @@ async function port(meta: Meta, trace: Row[]): Promise<{ frames: number; path: [
     ? { type: 'manToBuilding', tribe: man.tribe, province: HOME, men: [man.index], building: bld }
     : { type: 'manMove', tribe: man.tribe, province: HOME, men: [man.index], x: meta.dest[0], y: meta.dest[1] };
   stepInPlace(s, { dtUs: PROVINCE_FRAME_US, commands: [order] }, mods, P, world);
-  for (let f = 1; f < MAX_FRAMES; f++) {
+  let lastMove = 0;
+  for (let f = 1; f <= limit; f++) {
+    const prev = path[path.length - 1];
+    if (prev[0] !== man.x || prev[1] !== man.y) lastMove = f - 1;
     path.push([man.x, man.y]);
-    if ((man.combat!.rt.mode === REST && man.doing !== WALK) || man.building) return { frames: f - 1, path: cells(path), start }; // f = 1 — состояние после кадра приказа (= frameOrder эталона)
+    if (limit === MAX_FRAMES && ((man.combat!.rt.mode === REST && man.doing !== WALK) || man.building)) return { frames: f - 1, path: cells(path), start, lastMove }; // f = 1 — состояние после кадра приказа (= frameOrder эталона)
     stepInPlace(s, { dtUs: PROVINCE_FRAME_US }, mods, P, world);
   }
-  return { frames: -1, path: cells(path), start };
+  return { frames: limit, path: cells(path), start, lastMove };
 }
 
 const recs = records();
 describe.skipIf(!recs.length)('маршруты против эталона (критерий 7): время прибытия ± допуск, клетки', () => {
-  it.each(recs.map(r => [`${r.meta.route}/rep${r.meta.rep}`, r] as const))('%s', async (_n, { meta, trace }) => {
+  it.each(recs.filter(r => r.meta.frames != null).map(r => [`${r.meta.route}/rep${r.meta.rep}`, r] as const))('%s', async (_n, { meta, trace }) => {
     const idx = String(meta.man.index);
     const ref = cells(trace.filter(r => r.f >= meta.frameOrder! - 1 && r.f <= meta.frameArrive! && r.men[idx]).map(r => [r.men[idx].x, r.men[idx].y] as [number, number]));
     const p = await port(meta, trace);
@@ -87,4 +91,25 @@ describe.skipIf(!recs.length)('маршруты против эталона (к�
     expect(Math.abs(p.frames - meta.frames!)).toBeLessThanOrEqual(TOLERANCE);
     expect(p.path).toEqual(ref);
   }, 120_000);
+});
+
+/** Цель недостижима или занята (прибытия нет): клетки за то же число кадров, что записано у эталона. */
+const stuck = recs.filter(r => r.meta.frames == null);
+describe.skipIf(!stuck.length)('маршруты без прибытия (цель в воде/на скалах/занята): клетки за время записи', () => {
+  it.each(stuck.map(r => [`${r.meta.route}/rep${r.meta.rep}`, r] as const))('%s', async (_n, { meta, trace }) => {
+    const idx = String(meta.man.index);
+    const rows = trace.filter(r => r.f >= meta.frameOrder! - 1 && r.men[idx]);
+    const ref = cells(rows.map(r => [r.men[idx].x, r.men[idx].y] as [number, number]));
+    const p = await port(meta, trace, rows.at(-1)!.f - meta.frameOrder!);
+    const n = Math.min(ref.length, p.path.length);
+    let same = 0;
+    while (same < n && p.path[same][0] === ref[same][0] && p.path[same][1] === ref[same][1]) same++;
+    console.log(`${meta.route}/rep${meta.rep} ${meta.desc}: ${rows.at(-1)!.f - meta.frameOrder!} кадров; эталон ${ref.length - 1} шагов, порт ${p.path.length - 1}; совпали первые ${same - 1}` +
+      (same === ref.length && same === p.path.length ? '' : `\n  эталон ${JSON.stringify(ref.slice(0, 40))}\n  порт   ${JSON.stringify(p.path.slice(0, 40))}`));
+    expect(p.path).toEqual(ref);
+    // кадр последней смены клетки (после приказа) — в допуске
+    let refLast = 0;
+    for (let i = 1; i < rows.length; i++) { const a = rows[i - 1].men[idx], b = rows[i].men[idx]; if (a.x !== b.x || a.y !== b.y) refLast = rows[i].f - meta.frameOrder!; }
+    expect(Math.abs(p.lastMove - refLast)).toBeLessThanOrEqual(TOLERANCE);
+  }, 300_000);
 });
