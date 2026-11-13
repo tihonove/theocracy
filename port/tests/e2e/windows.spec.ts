@@ -56,6 +56,10 @@ test('окна выхода и строка ввода имени открыва
   expect((await shell(page)).windows?.provExit).toBeNull();
   await clickAt(page, 95, 13); // кнопка map.raw — то же окно
   expect((await shell(page)).windows?.provExit?.confirm).toBeNull();
+  await clickAt(page, 433, 332); // Emulate → подтверждение эмуляции
+  expect((await shell(page)).windows?.provExit?.confirm).toBe('emulate');
+  await key(page, 'Escape'); // No
+  expect((await shell(page)).windows?.provExit?.confirm).toBeNull();
   await key(page, 'Escape');
   expect((await shell(page)).windows?.provExit).toBeNull();
   // уйти в Realm: убрать чужих

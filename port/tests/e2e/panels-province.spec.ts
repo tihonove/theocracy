@@ -1,6 +1,9 @@
 // Дымовой прогон панелей провинции на /play.html (критерий 12 этапа 14): Prophecy → Ok → провинция 25; каждая панель
 // открывается и закрывается как в оригинале — боковая (пробел, кнопка sp), сетка построек (b, кнопка build; страница
-// пирамид), выделенная постройка (щелчок по храму), группа (рамка), Province Info (i, кнопка 5.raw; OK / Escape).
+// пирамид), выделенная постройка (щелчок по храму; снос — окно подтверждения cConfirmVO, No), группа (рамка), один человек
+// (щелчок), Province Info (i, кнопка 5.raw; OK / Escape). Панели, которых в новой партии нет (подпанели других классов
+// построек, доп. панели одного: строй, жрец, лама, предметы; окно работ наместника) — второй тест: виды лаборатории на
+// состояниях каталога этапа (в новой партии их не открыть: команды, которые их создают, исполняют этапы 7–8).
 // Состояние — отладочный крючок window.__theo.shell() (только чтение); кадр меняется при открытии панели.
 import { expect, test, type Page } from '@playwright/test';
 
@@ -18,7 +21,8 @@ async function clickAt(page: Page, x: number, y: number) {
   await page.waitForTimeout(200);
 }
 type Panels = { side: { open: boolean; child: string }; info: boolean; buildPage: number };
-type Shell = { prov: { panels?: Panels; selectedMen: number[]; selectedBuilding: number | null } | null; screen: string };
+type Shell = { prov: { panels?: Panels; selectedMen: number[]; selectedBuilding: number | null } | null; screen: string;
+  windows?: { confirm?: { kind: string } | null } };
 const shell = (page: Page) => page.evaluate(() => (window as never as { __theo: { shell(): Shell } }).__theo.shell());
 const panels = async (page: Page) => (await shell(page)).prov!.panels!;
 async function canvasHash(page: Page): Promise<number> {
@@ -64,6 +68,12 @@ test('панели провинции открываются и закрываю
   // выделенная постройка: щелчок по храму; группа: рамка вокруг воинов
   await clickAt(page, 320, 282);
   expect((await panels(page)).side.child).toBe('bld');
+  await clickAt(page, 640 + 0x2f + 5, 30 + 0x1f5 + 5); // dem.raw (0x2f, 0x1f5) боковой панели (640, 30) → cConfirmVO сноса
+  expect((await shell(page)).windows?.confirm?.kind).toBe('demolish');
+  await page.keyboard.press('Escape'); // No
+  await page.waitForTimeout(200);
+  expect((await shell(page)).windows?.confirm ?? null).toBeNull();
+  expect((await panels(page)).side.child).toBe('bld');
   const a = await at(page, 140, 220), b = await at(page, 260, 310);
   await page.mouse.move(a.px, a.py); await page.waitForTimeout(150);
   await page.mouse.down(); await page.waitForTimeout(100);
@@ -88,5 +98,24 @@ test('панели провинции открываются и закрываю
   expect((await panels(page)).info).toBe(true);
   await clickAt(page, 0x2a1 + 30, 12);
   expect((await panels(page)).info).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+// Панели, которых нет в новой партии: вид лаборатории на своём состоянии каталога (адрес — out/how-to-run.md).
+test('лаборатория: виды панелей провинции открываются (в т. ч. подпанели построек и доп. панели одного)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  for (const q of [
+    'view=panel-side&state=init', 'view=panel-build&state=built/panels-all-enabled&page=1', 'view=panel-bld&state=init',
+    'view=panel-bld&state=built/panels-bld-schools&bld=478', 'view=panel-bld&state=built/panels-bld-work&bld=478',
+    'view=panel-bld&state=built/panels-bld-work&bld=480', 'view=panel-bld&state=built/panels-bld-construction-hut&bld=478',
+    'view=panel-men&state=built/panels-wounded', 'view=panel-man&state=built/panels-man-squads&men=768',
+    'view=panel-man&state=built/panels-man-priests', 'view=panel-info&state=built/panels-info-governor',
+  ]) {
+    await page.goto(`/?${q}`);
+    const v = new URLSearchParams(q).get('view')!;
+    await expect(page.locator('canvas#frame'), q).toHaveAttribute('data-screen', v, { timeout: 30_000 });
+    await expect(page.locator('#frame-status'), q).not.toHaveClass(/err/);
+  }
   expect(errors).toEqual([]);
 });
