@@ -186,11 +186,11 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
 }
 
 /** Вход в провинцию: живое состояние людей заново (Man_ResetRuntime; Man_PlaceOnMap — таймеры боя 0) 📖, очередь пуста. */
-export function combatEnter(s: GameState, province: number, frame = -1): void {
+export function combatEnter(s: GameState, province: number, frame?: number): void {
   const p = s.save.game.realm.provinces.items[province];
   for (const { man } of menOfFrame(p)) {
-    if (man.combat && man.combat.mv.seenFrame === frame) continue; // уже ведёт шов экономики в этом кадре
+    if (frame !== undefined && man.combat && man.combat.mv.seenFrame === frame) continue; // уже ведёт шов экономики в этом кадре
     resetLive(man);
   }
-  provLive(p).queue = provLive(p).queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && x.man.combat?.mv.seenFrame === frame));
+  provLive(p).queue = provLive(p).queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));
 }

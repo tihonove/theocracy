@@ -192,6 +192,7 @@ const cache = new WeakMap<GameState, { key: string; grid: MenGrid }>();
 export function gridFor(s: GameState, province: number, terrain: ((p: number) => ProvinceTerrain | null) | undefined): MenGrid | null {
   const frames = s.screen.kind === 'province' ? s.screen.frames : -1;
   const key = `${province}:${frames}:${s.tick}`;
+  if (!terrain) return null;
   let c = cache.get(s);
   if (!c || c.key !== key) {
     const t = terrain?.(province) ?? null;

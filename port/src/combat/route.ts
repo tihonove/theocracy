@@ -324,7 +324,7 @@ export function freePositions(g: MenGrid, at: Cell, need: number, mode = 1, viaB
           const through = mode === 0 ? (!man && passable(t)) : (passable(t) || (viaBld && (t & BLD) !== 0));
           if (!through) { dist.set(k, BARRIER); continue; }
           into.push(n);
-          if ((!man && passable(t)) || (mode === PAIR && (t & BLD) === 0)) out.push(n);
+          if ((radius < 0 || nd <= radius) && ((!man && passable(t)) || (mode === PAIR && (t & BLD) === 0))) out.push(n);
         }
       }
     }
