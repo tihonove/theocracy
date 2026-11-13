@@ -47,7 +47,11 @@ extendPanel(panel, c => [...])         // новая панель = старая
 | cVOBldProcessor | Goldsmith1 | 0x80e4ec0, vslot2 0x80e6610 | cTextBox ×2, MIB, выработка, рецепт (`bld.recipe.*`), картинка рецепта (от правила), запас золота/нефрита (provinceStock) | tkhg, dem |
 | cVOBldStore | Store1–3, Mstore | 0x80e66f0, vslot2 0x80e8440 | 5 надписей, линия, запас по 6 ресурсам (stock), выработка (`bld.storeMonthly.<r>`), Σ/места | dem |
 | cVOBldPalace | Bossbld | palace.ts | (кусок А2) | Governor, Upgrade, радио, tkhg, dem |
-| cVOBldHosp, …Weap, …HWeap, …Animal, …Pyramid | госпитали, кузницы, логова, пирамиды | `bld-other.ts` | частично: надписи, картинки, MIB, дни; неразобранные числа — поля `todo:` | dem / tkhg; пирамида — emp (ui `bld-men`) |
+| cVOBldHosp | Hosp1–3 | FUN_080ee040, vslot2 0x80ef9a0 | надписи, значки по типу, рождения (`info.birthsPerYear`), полосы здоровья войска и жителей cVOGadgetValueLine (Σ HP / Σ max HP по кастам FUN_080e3ab0) | dem |
+| cVOBldWeap | Blacksmith | 0x80f2d00, vslot2 0x80f3720 | полоса здоровья войска, воины по кастам (мечники, копейщики, лучники — подчинённые и одиночки; герои) | dem |
+| cVOBldHWeap | Armourer | 0x80f13a0, vslot1 0x80f2040, vslot2 0x80f2be0 | MIB, дни (`bld.daysLeft`), рабов ещё нужно, дерева ещё нужно, дерево провинции, «работает» (vslot62), картинка рецепта w1…w4 | tkhg, dem |
+| cVOBldAnimal | Jaguarlair, Lamal | 0x80f3c20, vslot6 0x80f4300, vslot2 0x80f4e60 | Next <каста>, дни, портрет cVOManPic, No_master/No_meat/No_corn, число лам (под MIB) | tkhg, dem |
+| cVOBldPyramid | пирамиды | 0x80efe60 | частично: надписи, MIB, портрет, дни; кнопки Ceremony/Sacrifice и число рабов — поля `todo:` | tkhg, emp (ui `bld-men`), dem |
 | cVOBldSuper | особые (+0xc8: Mhut*, Oracle, Ring, Vampire, Monsta, Scroll) | 0x80e41e0 | только кнопки базы (без сноса) | tkhg, emp |
 | cVOBldScroll, …Monsta, …Men (Tent), …Sacrifice | | | не сделаны ❓ | |
 
@@ -69,7 +73,7 @@ Province Info для Realm (кнопка Info → клик по провинци
 | Где | Что | Команда |
 |---|---|---|
 | сетка построек | кнопка постройки (переключатель) + щелчок по карте (ближний вид) | `build { tribe, province, building: тип, x, y: клетка }` |
-| панель постройки | dem.raw (0x2f, 0x1f5; сообщение 0xc3) | `demolish { tribe, province, building: Building.index }` |
+| панель постройки | dem.raw (0x2f, 0x1f5; сообщение 0xc3) → окно cConfirmVO «BLDTEXT_DemConfirm» (по центру) → Yes | `demolish { tribe, province, building: Building.index }` (кнопка: ui `confirm:demolish` + command; окно — `WindowsState.confirm`, `app/panels/windows.ts`) |
 | Province Info | открыть / закрыть | `openProvinceInfo { tribe, province }` / `closeProvinceInfo { tribe, province }` — объявлены в `app/panels.ts` (догон провинции FUN_0807b7e0 — правила этапа 7) ❓ имена |
 | один / группа | stop0 (8, 0x172; 0x10, клавиша 0x1e), holdpos0 (0x28; 0x11, 0x13), повысить promote0 (0x17, 0x85+6; 0xd), понизить demote0 (0x67; 0xe) | `menOrder { tribe, province, men, order: 'stop'\|'holdpos'\|'promote'\|'demote', code }` (код трубы cProvince 0x14/0x16/0x23/0x24) — `province/man.ts`; patrol0 — ui `man-patrol` (режим мыши) ❓ |
 | дворец | радио spy/trader (0xe0) | `setEducation { tribe, province, building, caste: 0x1f\|0x20 }` — `province/palace.ts` |
