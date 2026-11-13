@@ -731,6 +731,17 @@ def act_heal(s, notes):
     s.to_realm()
 
 
+def act_hosp(s, notes):
+    """Как act_heal, но сперва больница (консоль building hospital2 — готовая) на месте новой постройки."""
+    s.to_province(); s.view2()
+    notes['building'] = s.console('building hospital2', 'place the building')
+    s.live(f'click {NEWB[0]} {NEWB[1]}', 'sleep 1.5')
+    s.shot('hosp', park=(400, 560))
+    s.select('store1'); notes['store1'] = fill(s, 'corn', 'store1')
+    p, _n = s.pick(G470, store_is(300), 'g470'); notes['g470'] = fill(s, 'meat', 'g470')
+    s.to_realm()
+
+
 def act_jewel(s, notes):
     s.to_province(); s.view2()
     notes['building'] = s.console('building jewelry', 'place the building')
@@ -767,6 +778,7 @@ ACTS = {   # id → (сохранение «до» (от SETUP или от WORK)
     'e7-full':     ('_setup/chain/1.tsg', 0, act_full, [10, 30, 60]),
     'e7-quarry':   ('_setup/chain/1.tsg', 0, act_quarry, [20, 60, 120]),
     'e7-heal':     ('e7-famine/t4.tsg', 0, act_heal, [1, 3, 10, 30]),
+    'e7-hosp':     ('e7-famine/t4.tsg', 0, act_hosp, [1, 3, 10, 30]),
     'e7-jewel':    ('_setup/chain/1.tsg', 0, act_jewel, [10, 30, 60]),
     'e7-lama':     ('_setup/chain/1.tsg', 0, act_lama, [10, 60]),
 }
@@ -808,7 +820,7 @@ def act_task(sid, tag):
         s.quit()
     put(s.dir / 'game.log', D / 'game.log')
     for p in s.dir.glob('*.png'):
-        if p.name.startswith(('info-', 'dem-', 'constr-', 'store1-', 'g4', 'quarry', 'jewelry', 'lama', 'hut', 'gov')):
+        if p.name.startswith(('info-', 'dem-', 'constr-', 'store1-', 'g4', 'quarry', 'jewelry', 'lama', 'hut', 'gov', 'hosp')):
             put(p, D / p.name)
     write_meta(D, dict(id=sid, before=src, pre=pre, run=str(s.dir.relative_to(MAIN)), saves=saves, info=info, notes=notes,
                        error=err, log=messages((s.dir / 'game.tlog').read_text(errors='replace'))))

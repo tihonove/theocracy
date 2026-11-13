@@ -156,8 +156,19 @@ describe('Э17 e7-lama: лама (консоль man lama) с грузом 20 к
   });
 });
 
+describe('Э18 e7-hosp: то же, что Э14, но с больницей Hosp2 (консоль building hospital2 — готовая) — лечение и рождаемость с больницей', () => {
+  it('порт от t1 эталона, 1/3/10/30 суток', () => {
+    const s = loadGame(scenFile('e7-hosp', 't1.tsg'));
+    const r = run('e7-hosp', s, { from: 1 });
+    console.log(report('Э18', r));
+    expect(clean(r)).toEqual([]);
+    const hurt = (x: SaveData) => prov(x).men.flatMap(l => l.singles).filter(m => m.cur[0] > 0 && m.cur[0] < m.max[0]).length;
+    console.log('Э18 эталон: раненых', scenMeta('e7-hosp').saves.map(sv => `${sv.file} ${hurt(scenSave('e7-hosp', sv.file))}`).join(', '));
+  });
+});
+
 describe('П2: Province Info эталона (Stored ×6) = Σ запаса складов (не прочих построек, не груз людей) — вехи В3', () => {
-  const ids = ['e7-demolish', 'e7-full', 'e7-quarry', 'e7-heal', 'e7-fast', 'e7-jewel', 'e7-lama'];
+  const ids = ['e7-demolish', 'e7-full', 'e7-quarry', 'e7-heal', 'e7-hosp', 'e7-fast', 'e7-jewel', 'e7-lama'];
   it.each(ids)('%s', id => {
     const meta = scenMeta(id);
     let n = 0;
