@@ -39,8 +39,17 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   return { s, p, province, g, params: ctx.params, rng: ctx.rng, env: envOf(s, ctx), hooks, leaderOf: m => leaders.get(m.index) ?? null, building: bldOf(p) };
 }
 
-/** Кем движет модуль боя: не работники (у работников — модуль экономики, cWorker::vslot52, шов stepToward) ❓. */
-export const driven = (m: Man): boolean => m.workBuilding === undefined;
+/** Кем движет модуль боя: всеми, кроме работников, которых сейчас ведёт модуль экономики через шов stepToward (у них
+ *  задан ключ цели goalKey) ❓ — у оригинала один автомат cMan, экономика — vslot52 в нём; приказ игрока работнику,
+ *  которого экономика ведёт к зданию, в порте спорит с экономикой (не разобрано). */
+export const driven = (m: Man): boolean => m.workBuilding === undefined || !m.combat?.mv.goalKey;
+/** Шов ядра manOrdered: человек исполняет приказ боя (приказ ждёт, или режим не Rest/Guard, или идёт шаг) — экономика его
+ *  не водит. У людей экономики (goalKey задан) — нет. */
+export function ordered(m: Man): boolean {
+  const lv = m.combat;
+  if (!lv || lv.mv.goalKey) return false;
+  return lv.mv.userCmd !== null || (lv.rt.mode !== MODE.rest && lv.rt.mode !== MODE.guard) || m.doing === DOING.walk;
+}
 
 /** Подчинённый в Rest/0xd (cMan::Process 0x80a3c86…0x80a3fb3) 📖 — нестроевой вариант (строй — кусок Д ❓):
  *  joinRetryCounter; при 0 — dx² + dy² > n → собраться у командира (status 0x10), иначе переминаться; затем 30/10. */
@@ -143,7 +152,8 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
     mv.destBuilding = bld ? goal.building : 0;
     if (!bld) { mv.destX = goal.x; mv.destY = goal.y; }
   }
-  if (!bld && m.x === mv.destX && m.y === mv.destY) { mv.goalKey = ''; return -1; }
+  const done = () => { mv.goalKey = ''; rt.mode = MODE.rest; rt.status = STATUS.stand; return -1; };
+  if (!bld && m.x === mv.destX && m.y === mv.destY) return done();
   if (rt.status === STATUS.needRoute || rt.status === STATUS.needRouteBld || rt.status === STATUS.stand) {
     if (rt.status === STATUS.stand) rt.status = bld ? STATUS.needRouteBld : STATUS.needRoute;
     if (!needRoute(c, m)) return wait;
@@ -153,7 +163,7 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
   // TryStep без переноса (шагает экономика): свободна или след цели — шаг; иначе обход у грубого пути
   const r = walkToTarget(c, m, x => { if (!tryStep(c, x, false)) return false; dir = x.dir; return true; });
   if (dir >= 0) return dir;
-  if (r && !bld) { mv.goalKey = ''; return -1; }
+  if (r && !bld) return done();
   return wait;
 }
 

@@ -1,12 +1,12 @@
 // Модуль боя (этап 8): люди в бою — характеристики, урон, опыт, выносливость, скорость, обзор, герои, предметы (кусок Б);
 // движение, поиск пути, приказы Move/MoveToBuilding/Leave/Stop/Guard и кадр людей провинции (кусок Г); бой в кадре — кусок Д.
 import type { CombatModule } from '../core/index.ts';
-import { combatFrame, stepToward } from './frame.ts';
+import { combatFrame, ordered, stepToward } from './frame.ts';
 import { combatCommand } from './orders.ts';
 
 /** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
 export function originalCombat(): CombatModule {
-  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, command: combatCommand };
+  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, command: combatCommand };
 }
 
 export * from './castes.gen.ts';
