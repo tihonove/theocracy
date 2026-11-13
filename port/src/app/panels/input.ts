@@ -9,7 +9,7 @@
 //   миссии, sator (0x14f, 3; 0xc5; l = 0x17) — место рождения: окна/режимы не этого куска ❓ (не открываются).
 // Кнопка постройки в сетке — выбор постройки для установки (переключатель); клик по карте — команда build (поля —
 //   заготовка ядра: tribe, province, building = тип, x, y = клетка; уточнит этап 7). Кнопка dem.raw панели постройки —
-//   команда demolish. Команды панель не исполняет — их получает ядро в такте (модуль-заглушка отвечает unhandled).
+//   окно cConfirmVO «BLDTEXT_DemConfirm», Yes — команда demolish. Команды панель не исполняет — их получает ядро в такте (модуль-заглушка отвечает unhandled).
 
 import type { Command } from '../../core/index.ts';
 import type { Region } from '../../input/index.ts';
@@ -74,7 +74,7 @@ export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: nu
 /** selection — новое выделение людей (блок значков каст группы, cVOManBar::Notify 0x80cc880 → труба 0x10 (каста, сколько;
  *  0 — всех), FUN_081c0670 снимает первых в порядке выделения): портрет 0x14 + каста (обычный щелчок, параметр 1) — снять
  *  всю касту ✅ кадры a5-s6-year only-*; «−» 0x45 + каста — снять одного; у порта выделение — состояние оболочки. */
-export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[] }
+export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[]; confirm?: { kind: 'demolish'; command: Command } }
 
 /** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. */
 export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: string): PanelResult {
@@ -95,6 +95,8 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
     const drop = men.filter(m => m.caste === caste).slice(0, sel[1] === 'dec' ? 1 : undefined).map(m => m.index); // число: «−» — один
     selection = men.filter(m => !drop.includes(m.index)).map(m => m.index);
   }
+  // кнопка с подтверждением (ui «confirm:<вид>», dem.raw — cVOBldPanel::Notify 0xc3): команда — после Yes окна cConfirmVO
+  if (a.ui === 'confirm:demolish' && a.command) return { state: s, commands: [], confirm: { kind: 'demolish', command: a.command } };
   return { state: s, commands: a.command ? [a.command] : [], selection };
 }
 

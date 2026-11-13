@@ -10,7 +10,7 @@
 //     (300, 315); Emulate → cConfirmVO «эмуляция»; Cancel (Escape) — закрыть. Yes подтверждения — команда ядра
 //     provinceEscape / provinceEmulate (исполнит модуль боя) и закрыть оба окна; No — закрыть подтверждение.
 
-import type { GameState, Province } from '../../core/index.ts';
+import type { Command, GameState, Province } from '../../core/index.ts';
 import { listEmpty } from '../../view/panels/province/hostiles.ts';
 import type { Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
@@ -24,13 +24,16 @@ export interface WindowsState {
   menuExit?: boolean;
   /** cVOProvExit: подтверждение поверх (null — нет); Emulate выключена. */
   provExit?: { confirm: 'escape' | 'emulate' | null; emulateOff: boolean } | null;
+  /** cConfirmVO подтверждения действия панели (снос постройки — кнопка dem, cVOBldPanel::Notify 0xc3): Yes — команда. */
+  confirm?: { kind: ConfirmKind; command: Command } | null;
 }
-export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit));
+export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm));
 
 /** Окна в порядке отрисовки (последнее — верхнее, ему ввод). */
 export function windowStack(w: WindowsState | undefined): Panel[] {
   const out: Panel[] = [];
   if (w?.menuExit) out.push(confirmPanel('menu'));
+  if (w?.confirm) out.push(confirmPanel(w.confirm.kind));
   if (w?.provExit) {
     out.push(provExitPanel(w.provExit.emulateOff));
     if (w.provExit.confirm) out.push(confirmPanel(w.provExit.confirm as ConfirmKind));
@@ -64,6 +67,11 @@ export function windowsFired(w: WindowsState, fired: readonly string[], who: Pro
   const actions: Action[] = [];
   for (const id of fired) {
     if (s.menuExit) { if (id === 'confirm-yes' || id === 'confirm-no') s = { ...s, menuExit: false }; continue; } // Yes — выхода из программы нет
+    if (s.confirm) { // Yes (0x29a → 0xc4): FUN_080fa880 убирает подпанели, снос vtable+0xf8 — команда ядра; No — закрыть
+      if (id === 'confirm-yes') actions.push({ type: 'command', command: s.confirm.command });
+      if (id === 'confirm-yes' || id === 'confirm-no') s = { ...s, confirm: null };
+      continue;
+    }
     const pe = s.provExit;
     if (!pe) continue;
     if (pe.confirm) {

@@ -232,7 +232,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     const info = pn.info;
     for (const id of r.fired) {
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
-      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; }
+      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; }
     }
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y);
     if (info) { /* Province Info — карта и клавиши провинции не работают */ }
