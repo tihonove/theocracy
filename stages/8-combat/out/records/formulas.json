@@ -1,83 +1,51 @@
 {
+ "ST-shoot": {
+  "ok": 2444,
+  "bad": 0,
+  "examples": []
+ },
  "ST-walk": {
-  "ok": 6052,
+  "ok": 10361,
   "bad": 0,
   "examples": []
  },
  "ST-rest": {
-  "ok": 192,
+  "ok": 2883,
   "bad": 0,
   "examples": []
  },
  "ST-floor80": {
-  "ok": 29571,
+  "ok": 31899,
   "bad": 0,
   "examples": []
  },
  "ST-hit": {
-  "ok": 42,
+  "ok": 1600,
   "bad": 0,
   "examples": []
  },
  "ST-floor50": {
-  "ok": 0,
+  "ok": 44310,
   "bad": 0,
   "examples": []
  },
  "interval2": {
-  "ok": 6376,
-  "bad": 6,
-  "examples": [
-   [
-    "battles/B1/rep1/trace.jsonl",
-    "280",
-    206,
-    205
-   ],
-   [
-    "battles/B1/rep1/trace.jsonl",
-    "280",
-    207,
-    206
-   ],
-   [
-    "battles/B1/rep1/trace.jsonl",
-    "281",
-    212,
-    211
-   ],
-   [
-    "battles/B1/rep1/trace.jsonl",
-    "281",
-    213,
-    212
-   ],
-   [
-    "battles/B1/rep1/trace.jsonl",
-    "281",
-    250,
-    249
-   ],
-   [
-    "battles/B1/rep1/trace.jsonl",
-    "281",
-    251,
-    250
-   ]
-  ]
+  "ok": 15197,
+  "bad": 0,
+  "examples": []
  },
  "HIT-dmg": {
-  "ok": 8,
+  "ok": 320,
   "bad": 0,
   "examples": []
  },
  "XP-hit": {
-  "ok": 8,
+  "ok": 320,
   "bad": 0,
   "examples": []
  },
  "XP-kill": {
-  "ok": 1,
+  "ok": 69,
   "bad": 0,
   "examples": []
  }

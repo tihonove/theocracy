@@ -27,7 +27,7 @@ def traces():
 
 
 def check():
-    res = {k: dict(ok=0, bad=0, examples=[]) for k in ('ST-walk', 'ST-rest', 'ST-floor80', 'ST-hit', 'ST-floor50', 'interval2',
+    res = {k: dict(ok=0, bad=0, examples=[]) for k in ('ST-shoot', 'ST-walk', 'ST-rest', 'ST-floor80', 'ST-hit', 'ST-floor50', 'interval2',
                                                          'HIT-dmg', 'XP-hit', 'XP-kill')}
 
     def mark(k, good, ex):
@@ -51,19 +51,26 @@ def check():
                     continue
                 st, st0, mx = v['st'], q['st'], v['mst']
                 T = mx * MINWALK // 100
+                if v['mst'] != q['mst'] or v.get('xp') != q.get('xp') or v['hp'] != q['hp']:
+                    lastchange.pop(i, None)   # пересчёт максимумов (опыт, урон) меняет ST долей — не шаг выносливости
+                    continue
                 if st != st0:
                     if i in lastchange and lastchange[i][0] == f - 2:
                         mark('interval2', True, None)
                     elif i in lastchange and f - lastchange[i][0] == 1:
                         mark('interval2', False, [rel, i, f, lastchange[i][0]])
                     lastchange[i] = (f, st)
-                    if q['mode'] == 0 and q['status'] == 0 and v['mode'] == 0 and st < st0 and v['hp'] == q['hp']:
+                    if q['status'] in (8, 22) and st < st0 and v['caste'] in SHOOT:
+                        mark('ST-shoot', st0 - st == SHOOT[v['caste']], [rel, i, f, st0, st, v['caste']])
+                    if q['mode'] != 4 and q['status'] in (0, 2, 4, 14, 15, 18) and st < st0:
                         exp = st0 - WALK * (st0 - T) // (mx - T) if st0 > T else st0
                         mark('ST-walk', st == exp, [rel, i, f, st0, st, exp])
-                    if q['mode'] == 6 and q['status'] == 13 and v['mode'] == 6 and st > st0:
+                    if q['status'] in (1, 3, 13, 16) and st > st0:
                         mark('ST-rest', st == min(st0 + REST, mx), [rel, i, f, st0, st])
                     if st < st0 and st0 - st == HIT:
                         mark('ST-hit', True, None)
+                if 'xp' in v and (q['mode'], q['status']) != (0, 0):
+                    mark('ST-floor50', st >= mx * MINHIT // 100 - HIT, [rel, i, f, st, mx])
                 if q['mode'] == 0 and q['status'] == 0:
                     mark('ST-floor80', st >= T, [rel, i, f, st, T])
                 if 'xp' in v and 'xp' in q and v['xp'] > q['xp']:
@@ -74,24 +81,20 @@ def check():
                     q = prev.get(i)
                     if not q or 'xp' not in v:
                         continue
-                    if v['xp'] > q['xp']:
-                        gain = v['xp'] - q['xp']
-                        # жертвы в этом кадре (HP упал), кто-то из врагов
-                        vict = [(j, prev[j]['hp'] - w['hp'], w) for j, w in men.items()
-                                if j in prev and w['tribe'] != v['tribe'] and w['hp'] < prev[j]['hp']]
-                        if len(vict) == 1:
-                            j, d, w = vict[0]
-                            killed = w['hp'] <= 0
-                            exp = d + (100 if killed else 0) if not killed else None
-                            if killed:
-                                # урон последнего удара = min(расчётный, остаток HP)? опыт = урон (расчётный) + 100
-                                calc = q['att'] * (100 - prev[j]['def']) // 100
-                                mark('XP-kill', gain in (calc + 100, d + 100), [rel, i, f, gain, d, calc])
-                            else:
-                                mark('XP-hit', gain == d, [rel, i, f, gain, d])
-                                if v['caste'] in (26,):
-                                    calc = q['att'] * (100 - prev[j]['def']) // 100
-                                    mark('HIT-dmg', d == calc, [rel, i, f, d, calc, q['att'], prev[j]['def']])
+                    pass
+                gainers = [i for i, v in men.items() if i in prev and 'xp' in v and v['xp'] > prev[i]['xp']]
+                vict = [j for j, w in men.items() if j in prev and w['hp'] < prev[j]['hp']]
+                if len(gainers) == 1 and len(vict) == 1:
+                    i, j = gainers[0], vict[0]
+                    v, q, w, wq = men[i], prev[i], men[j], prev[j]
+                    if w['tribe'] != v['tribe']:
+                        gain, d = v['xp'] - q['xp'], wq['hp'] - w['hp']
+                        calc = q['att'] * (100 - wq['def']) // 100
+                        if w['hp'] <= 0:
+                            mark('XP-kill', gain == calc + 100, [rel, i, f, gain, d, calc])
+                        else:
+                            mark('XP-hit', gain == d, [rel, i, f, gain, d])
+                            mark('HIT-dmg', d == calc, [rel, i, f, d, calc, q['att'], wq['def'], v['caste']])
             prev = men
             pf = f
     REC.mkdir(parents=True, exist_ok=True)

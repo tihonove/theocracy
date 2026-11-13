@@ -30,6 +30,10 @@ BATTLES = {
     'B4': ([('swordsman', 5), ('archer', 3), ('spearman', 2)], [('swordsman', 5), ('archer', 3), ('spearman', 2)], [],
            '10 на 10 смешанный: 5 мечников, 3 лучника, 2 копейщика'),
     'B5': ([('swordsman', 1)], [('swordsman', 1)], [15], '1 на 1 мечники, у своего Axe of Nature (mitem 15)'),
+    'B6': ([('archer', 1)], [('swordsman', 1)], [34], 'лучник со Snake Bow (mitem 34, яд) против мечника'),
+    'B7': ([('swordsman', 1)], [('swordsman', 2)], [9], 'мечник с Immortal Shield (mitem 9, HP +300, потолок 300) против 2 мечников'),
+    'B8': ([('swordsman', 1)], [('archer', 3)], [10], 'мечник с Shield of Four Winds (mitem 10) против 3 лучников'),
+    'B9': ([('swordsman', 1)], [('swordsman', 2)], [43], 'мечник с Earring of Life (mitem 43, +1 HP/кадр) против 2 мечников'),
 }
 FIELDS = {'x', 'y', 'mode', 'status', 'doing', 'speed', 'st', 'mst', 'hp', 'mhp', 'att', 'matt', 'def', 'mdef', 'xp',
           'target', 'atkTarget', 'cooldown', 'tribe', 'caste', 'appeared', 'building', 'dir', 'poisoned', 'bonus', 'lead',
@@ -175,18 +179,26 @@ def analyse(path, own, foe):
                     hits.append([f, i, v['hp'], v['hp'], v['xp'] - p['xp']])
                 if p and dead(v) and not dead(p):
                     deaths[i] = f
-        so = [i for i in own if i in mm and not dead(mm[i])]
-        sf = [i for i in foe if i in mm and not dead(mm[i])]
+        so = [i for i in own if i in mm and not dead(mm[i]) and mm[i]['tribe'] == 0]
+        sf = [i for i in foe if i in mm and not dead(mm[i]) and mm[i]['tribe'] == 1]
         if end is None and order and f > order and (not so or not sf):
             end = f
         prev = mm
     last = seq[-1][1]
-    fin = {i: {k: last[i][k] for k in ('hp', 'mhp', 'st', 'mst', 'att', 'matt', 'def', 'mdef', 'xp', 'doing', 'x', 'y')}
-           for i in last}
+    fin = {i: {k: last[i][k] for k in ('tribe', 'caste', 'hp', 'mhp', 'st', 'mst', 'att', 'matt', 'def', 'mdef', 'xp', 'doing',
+                                       'x', 'y')} for i in last}
+    first_tribe = {}
+    for f, mm in seq:
+        for i, v in mm.items():
+            first_tribe.setdefault(i, (v['tribe'], v['caste']))
+    converted = {i: dict(frame=next(f for f, mm in seq if i in mm and mm[i]['tribe'] != first_tribe[i][0]),
+                         was=first_tribe[i], now=[last[i]['tribe'], last[i]['caste']])
+                 for i in last if last[i]['tribe'] != first_tribe[i][0] and not dead(last[i])}
     return dict(frameFirst=fs[0], frameLast=fs[-1], frameOrder=order, frameEnd=end,
                 frames=(end - order) if (end and order) else None,
-                survivors=dict(own=[i for i in own if i in last and not dead(last[i])],
-                               foe=[i for i in foe if i in last and not dead(last[i])]),
+                survivors=dict(own=[i for i in own if i in last and not dead(last[i]) and i not in converted],
+                               foe=[i for i in foe if i in last and not dead(last[i]) and i not in converted]),
+                converted=converted,
                 deaths=deaths, final=fin, events=hits, missing=fs[-1] - fs[0] + 1 - len(fs))
 
 
@@ -201,8 +213,11 @@ def summary():
         for D in sorted((ROOT / bid).glob('rep*')):
             if (D / 'meta.json').exists():
                 mm = json.loads((D / 'meta.json').read_text())
+                if (D / 'trace.jsonl').exists() and mm.get('foe'):
+                    mm.update(analyse(D / 'trace.jsonl', mm['own'], mm['foe']))
+                    (D / 'meta.json').write_text(json.dumps(mm, indent=1, ensure_ascii=False))
                 reps.append({k: mm.get(k) for k in ('rep', 'ok', 'frameEnter', 'frameOrder', 'frameEnd', 'frames', 'survivors',
-                                                     'deaths', 'final', 'events', 'missing', 'spawn', 'foe', 'gameOver', 'log', 'error')})
+                                                     'deaths', 'converted', 'final', 'events', 'missing', 'spawn', 'foe', 'gameOver', 'log', 'error')})
         out[bid] = dict(desc=sj['desc'], sides=sj['sides'], start={str(i): v for i, v in sj['notes']['men'].items()},
                         setupNotes={k: v for k, v in sj['notes'].items() if k != 'men'}, reps=reps)
         out[bid]['sides'] = dict(own=sj['own'], foe=sj['foe'])
