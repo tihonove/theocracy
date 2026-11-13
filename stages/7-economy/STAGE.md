@@ -185,3 +185,9 @@
   +0xfc: 0 «родился», 1 «из Realm», 2 «из постройки») — `FUN_081ca040`, зовёт `cProvince` 0x81c81d0 после AIPlaceWorkers 📖.
   Порт этого не делает: в кадрах s3-built и s6-year эталон показывает на 1 и 7 рабов больше, чем рисует вид.
 - 2026-11-13, от этапа 14: гонка в `port/src/app/session.ts` — пуск/пауза (`togglePause`) и клавиши скорости исполнялись сразу, а вход/выход провинции стоит в очереди `pending`; при быстром Escape → BackSpace `resume` приходил ядру до входа в провинцию и отвергался, после выхода время оставалось запертым («дни не идут» в `economy-game.spec.ts` после слияния с панелями: вход грузит больше файлов). Исправлено в ветке этапа 14 (840fe4b: счётчик переходов, пуск/пауза встают в очередь; тест `tests/app-pause-race.test.ts`). Два теста этапа 7 поправлены под окна выхода этапа 14 (`economy-play`: Exit в Realm → Return = Yes; сторож чисел: `view/panels/province/tables.gen.ts` в перечне генерируемых).
+- 2026-11-13, от этапа 15 (связка с панелями): в `port/src/economy/commands.ts` добавлена команда `provinceInfo { tribe, province }` —
+  «догон» провинции при открытии Province Info (построитель FUN_0807b7e0: cProvince::Emulate vtable+0xec и
+  Province_EatHealBirth за сегодня) 📖; связка переводит в неё `openProvinceInfo` панели. Тест — `tests/economy-panels.test.ts`.
+  Замечание (не правлено): `provinceRate` (Province_RatePerPeriod 0x81d6a10) суммирует `monthlyProduction` у всех зданий
+  ресурса, а оригинал зовёт виртуальный RatePerPeriod здания (vtable+100): у шахты — с пределом запаса, у ювелирки — по
+  рецепту (как `monthlyOf`). Панели (Province Info «Monthly», склад) показывают `provinceRate` как есть.

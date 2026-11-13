@@ -9,6 +9,8 @@ import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
 import { animalPeriod, setEducatedType, teachesForever } from './school.ts';
 import { buyGovernor, upgradeToECenter, governorDisable, governorEnable, governorRun, hasGovernor, setJobKeepSum, setJobWeight } from './governor.ts';
 import { SECONDS_PER_DAY } from '../core/index.ts';
+import { emulateProvince } from './pass.ts';
+import { eatHealBirth } from './food.ts';
 import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
 declare module '../core/command.ts' {
@@ -26,6 +28,9 @@ declare module '../core/command.ts' {
     /** Ползунок работы Province Info (cJobHandler::SetJobKeepSum 0x80b8e50, затем Governor_Run): вес в сотых долях процента.
      *  Перетаскивание ручки — две команды: нажатие (текущий вес), ведение (новый) ✅ e7-govslide. */
     jobSlider: { tribe: number; province: number; job: number; value: number };
+    /** Province Info открыт (построитель FUN_0807b7e0, стр. 299–300 декомпиляции): «догон» провинции — cProvince::Emulate
+     *  (vtable+0xec) и Province_EatHealBirth 0x81db7e0 за сегодня, затем Province_UpdateBirthRate (число панели) 📖. */
+    provinceInfo: { tribe: number; province: number };
   }
 }
 
@@ -179,6 +184,14 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     if (!p || !setJobKeepSum(p, c.job, c.value)) return reject('ползунок не двигается');
     // окно работ шлёт Province Info 0x1000 → FUN_08085480: Governor_Run (если есть наместник) и пересчёт таблицы 📖 ✅ e7-govslide
     if (hasGovernor(p)) governorRun(s, c.province, ctx);
+    return true;
+  }
+  if (isCommand(c, 'provinceInfo')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    const day = s.save.game.realm.day;
+    emulateProvince(s, c.province, day, ctx);
+    eatHealBirth({ st: s, p, index: c.province, params, ctx }, day);
     return true;
   }
   if (isCommand(c, 'train')) {
