@@ -52,7 +52,7 @@ describe.runIf(have)('манифесты этапа 14 покрывают то, 
   it('кадры, сохранения наборов, .gamesettings (work/14-panels/frames) — все под манифестами; кроме них — только run.json, state.txt, game.log', () => {
     const fs = filesUnder('14-panels/frames');
     const data = fs.filter(p => /\.(png|tsg)$/.test(p) || base(p) === 'gamesettings');
-    expect(data.length).toBeGreaterThanOrEqual(300); // число: кадров на день куска Г — 353
+    expect(data.length).toBeGreaterThanOrEqual(300); // число: PNG, .tsg и .gamesettings на день куска Г — больше 350
     expect(data.filter(p => !all.has(p))).toEqual([]);
     expect(fs.filter(p => !data.includes(p) && !['run.json', 'state.txt', 'game.log'].includes(base(p)))).toEqual([]);
   });
@@ -65,7 +65,7 @@ describe.runIf(have)('манифесты этапа 14 покрывают то, 
   it('у каждого набора есть run.json; у каждого кадра — «shot <кадр>» в нём или сценарий этапа 0 (menu, prophecy) (сценарий съёмки, по нему прогон порта)', () => {
     const pngs = filesUnder('14-panels/frames').filter(p => p.endsWith('.png'));
     const sets = [...new Set(pngs.map(p => p.slice(0, p.lastIndexOf('/'))))];
-    expect(sets.length).toBeGreaterThanOrEqual(25); // число: наборов на день куска Г — 27
+    expect(sets.length).toBeGreaterThanOrEqual(25); // число: наборов на день куска Г — 26
     const bad: string[] = [];
     for (const s of sets) {
       const rj = join(workDir(), s, 'run.json');
