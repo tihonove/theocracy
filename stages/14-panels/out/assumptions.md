@@ -110,38 +110,40 @@
 - `port/src/app/panels/realm.ts` — `// режим 2: построитель FUN_0807b7e0 — timeLock до проверки владельца; чужая — «No information…» в полосу (❓ не рисуем)`
 - `port/src/app/panels/realm.ts` — `// клик мимо отряда при выделенном: в оригинале — Caravan Command Panel по провинции (FUN_081ab710) ❓ не сделано; снять выделение`
 - `port/src/app/panels/windows.ts` — `/** Emulate выключена (cVOProvExit, Disable) 📖: Prophecy (scenarioId 0) и есть люди племени 6 (❓ смысл; миссии — ❓ см. выше). */`
-- `port/src/view/panels/province/building.ts` — `//   значок касты работников WORKER_ICONS (cBuilding::vslot52) в (0x1e, 0x43) — у базового класса каст нет (0x2a) ❓;`
-- `port/src/view/panels/province/building.ts` — `//   рисуются tkhg и dem ❓ (vslot6 прочих подпанелей не разобраны).`
-- `port/src/view/panels/province/building.ts` — `// Не сделано (❓, out/assumptions.md): подпанели cVOBldConstr, …Processor, …Store, …School, …Hosp, …Pyramid, …HWeap, …Weap,`
+- `port/src/view/panels/province/bld-classes.ts` — `//   панель людей cVOBldMen (+0x7658) открыта — только она (FUN_080f6200) ❓ не сделана;`
+- `port/src/view/panels/province/bld-common.ts` — `//   каждому человеку внутри труба 8 и 0x1b (выйти), затем 3/0xf; 0xd9 emp / 0xea — панель людей cVOBldMen (не сделана ❓).`
+- `port/src/view/panels/province/bld-other.ts` — `// сверки, out/assumptions.md ❓). Расчётные числа правил — места 'bld.*' / 'info.*'.`
+- `port/src/view/panels/province/bld-other.ts` — `//   cVOBldMonsta, cVOBldMen (Tent) — не сделаны ❓.`
+- `port/src/view/panels/province/bld-other.ts` — `default: return []; // scroll, monsta, men — не сделаны ❓`
+- `port/src/view/panels/province/bld-school.ts` — `img: caste === cs && !barrack ? img1 : img, pressedImg: img1, msg: RADIO.msg, // казарма: нажатой нет ✅ кадры a4-s6/a4-s3 (Press в FUN_080f9120 есть — причина ❓)`
+- `port/src/view/panels/province/bld-work.ts` — `//     w2; ничего — w4) — от правила, без источника не рисуется ❓. База: tkhg, dem.`
+- `port/src/view/panels/province/bld-work.ts` — `const cap = b.underConstruction ? 0 : b.capacity; // ❓ у стройки — Σ цены (нет в сохранении; склад-стройка показывает cVOBldConstr)`
 - `port/src/view/panels/province/building.ts` — `/** Готовность постройки, %: у готовой 100; у стройки — нужна цена (selap *_WOOD…) — место правил 'bld.buildPercent' ❓. */`
 - `port/src/view/panels/province/building.ts` — `if (workersShown) counter(2, COUNTER_X[2], (b.assignedMen[SLAVE] ?? 0) - slaves); // число: перевозчики = назначенные рабы (+0xf0) − рабы внутри ❓ счёт по коду неполон`
-- `port/src/view/panels/province/building.ts` — `// подпанель класса (cVOBldPanel FUN_080f9120): стройка / производство / дворец; прочие классы ❓ (база + производство)`
-- `port/src/view/panels/province/building.ts` — `// база (cVOBldPalace::vslot6): tkhg — если внутри есть люди; dem — не шахта и не +0xc8 (провинция +0xb4 ❓ — нет)`
-- `port/src/view/panels/province/building.ts` — `for (const d of BASE_BUTTONS) out.push(baseButton(d, b)); // ❓ видимость по классу не разобрана (кроме дворца)`
 - `port/src/view/panels/province/hostiles.ts` — `* MissionList_AnyKeepsBattle) — у модуля миссий; списка миссий провинции (+0x40aa4) в сохранении ядра нет ❓ — не считаются.`
-- `port/src/view/panels/province/info-windows.ts` — `// кнопка наместника; окно работ наместника (cVOJobWindow) — только при включённом наместнике ❓ не сделано.`
 - `port/src/view/panels/province/info-windows.ts` — `//     (small_red, cVONumberWindow +0x76) у Slaves/Workers — предупреждение работы cJob +0x1c (не в сохранении ❓ — чёрный).`
+- `port/src/view/panels/province/info-windows.ts` — `// команда jobKeepSum; нажатие на бегунок без сдвига переключает замок +0x11 (FUN_080b9020; Job.flag ❓ вид не разобран).`
 - `port/src/view/panels/province/info-windows.ts` — `// полоса: у эталона (s6-year) начинается на 1 пикс. левее x + 2 из Paint — cGD::Frame не разобран ❓; поле — с x + 1`
 - `port/src/view/panels/province/info-windows.ts` — `if (n[i]) out.push({ name: FOOD_VALUES[i]!, rect: { x: FOOD.x + FOOD.lineX + FOOD_BAR.dx - 1, y: FOOD.y + ry + ((FOOD.h - lh) >> 1) + FOOD_BAR.dy, w: FOOD_BAR.max + 1, h: SUM_RGB.length } }); // число: 1 пикс. левее (кадр ✅, причина ❓)`
 - `port/src/view/panels/province/info.ts` — `//   заголовок cVOHeader (0x62, 8): PutText small_black.mft — имя провинции (FUN_081d4ee0; строка provincename_<номер> ❓);`
 - `port/src/view/panels/province/info.ts` — `//     prizebutton.raw / prizebuttondn.raw (0x1de, 2), provinfo_limit (окно Storage Limit — панели Realm, не здесь ❓);`
 - `port/src/view/panels/province/info.ts` — `// Не сделано (❓, out/assumptions.md): здоровье (FUN_08086cc0), cVOJobWindow, cVOStatisticPanel, cVOEducation,`
+- `port/src/view/panels/province/man-extra.ts` — `//     нового жреца — 0 ✅ кадр priest; после загрузки — 0 ❓ (память объекта не разобрана). Полоса маны cVOSelectedShortSumLine построена, но в дерево не`
+- `port/src/view/panels/province/man-extra.ts` — `//     Paint 0x80d1e20 — без флага item+2 (MagicItem.flag ❓) Alfa, иначе copy; сообщения 0xeb / 0xec — бросить предмет.`
 - `port/src/view/panels/province/man.ts` — `//       кадр недетерминирован; порт рисует фазу 0 = исходный цвет ❓).`
 - `port/src/view/panels/province/man.ts` — `//   cVOMagicItemPanel FUN_080d2430 (0x16, 0xcf): рамки mibor.raw появляются только с предметами (vslot2 0x80d2a20) ❓ не сделано.`
-- `port/src/view/panels/province/man.ts` — `//   Не сделано (❓, out/assumptions.md): кнопка GROUP/UNGROUP (0xd, 0xad; членство в отряде — не в состоянии ядра), панель`
 - `port/src/view/panels/province/man.ts` — `if (d.name === null && m.caste === MITEM && !m.mitem?.item) [name, icon] = MITEM_EMPTY; // с предметом — картинка предмета ❓`
 - `port/src/view/panels/province/man.ts` — `*  без отсечения — 608 пикс.): дети cVObject отсекаются прямоугольниками соседей поверх ❓ (механизм отсечения не разобран). */`
+- `port/src/view/panels/province/man.ts` — `out.push(...lamaElements(m)); // хвост списка детей cVOSelectedMan (+0x1c) ❓ порядок`
 - `port/src/view/panels/province/man.ts` — `disabled: () => demoteOff, command: order('demote') }); // окно подтверждения BLDTEXT_DemoteConfirm (cConfirmVO) — не рисуется ❓`
 - `port/src/view/panels/province/men.ts` — `//     при каст > 3 (FUN_080cd200: иначе снят); ширина бегунка и стрелки epsj/epsb — ❓ (кадров нет, порт рисует бегунок`
 - `port/src/view/panels/province/men.ts` — `//     (FUN_081c3f70 / FUN_081c42a0), XP — Σ опыта / FUN_081c43b0 ❓ (знаменатель не разобран — берём n·1000, предел`
 - `port/src/view/panels/province/men.ts` — `//     длиннее эталона — +0x70 в живом оригинале, видимо, пересчитан после загрузки ❓);`
 - `port/src/view/panels/province/men.ts` — `const XP_MAX = 1000; // число: предел опыта Man.xp 0..1000 (stages/4-balance/out/structs.md) — знаменатель XP ❓`
 - `port/src/view/panels/province/men.ts` — `/** Параметры полос (selap [OtherValues]); вид получает их через PanelCtx.values (имена 'param.*') ❓ — по умолчанию из selap. */`
-- `port/src/view/panels/province/men.ts` — `// бегунок — картинкой у левого края (прокрутка 0) ✅ кадры; ширина при каст > 3 (cVODragBox) ❓`
 - `port/src/view/panels/province/palace.ts` — `//   база FUN_080e3ab0: dem.raw (0x2f, 0x1f5) — если не шахта (+0x7c), не +0xc8 и не провинция +0xb4 ❓; tkhg.raw (7, 0x1f5)`
 - `port/src/view/panels/province/palace.ts` — `//     — если внутри есть люди (vslot6: счётчик по +0x94) ❓ условие счёта не разобрано — берём «есть кто-то».`
 - `port/src/view/panels/province/palace.ts` — `// Не сделано (❓): cVOAdjustableNumber (0x62, 0x1a0) и cVOGadgetValueLine (0x61, 0x172) создаются, но в дерево не входят.`
-- `port/src/view/panels/province/palace.ts` — `*  он внутри, —, раб]; прочие — поле постройки +0xba (workerCastes, не в сейве ❓ — пока только эти два случая). */`
 - `port/src/view/panels/province/side.ts` — `// Выезд панели (FUN_080fd0e0 / FUN_080fcfd0, vslot2: по 0xf пикс. за кадр) порт не рисует — сразу конечное место ❓.`
 - `port/src/view/panels/realm/common.ts` — `*  PutText в (+0x122, +0x126); у нажатой — ещё сдвиг +0x118/+0x11c (аргумент конструктора ❓ не разобран — не рисуем). */`
 - `port/src/view/panels/realm/diplomacy.ts` — `// ядра 'diplomacy' / 'diplomacyOffer' (исполнит этап 10/11; ответ ИИ — окно cDipTextBox — по событию, ❓ не сделано).`
