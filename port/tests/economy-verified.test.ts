@@ -39,7 +39,9 @@ describe('verified.md: стартовое состояние (S1–S9)', () => {
   const s = start(), P = selap(), p = hall(s);
   refreshCapacity(p, P);
   const L = recount(s.save.game, p, P);
-  it('S1–S5: запасы Province Info (Recount: склады + здания + груз людей) — 310/180/780/680/0/0', () => {
+  it('S1–S5: запасы Province Info «Stored» (= запас готовых складов, inStores ✅ П2 этапа 7) — 310/180/780/680/0/0', () => {
+    expect(L.inStores.slice(R.corn, R.jewel)).toEqual([310, 180, 780, 680, 0, 0]);
+    // в начале весь запас — в складах (Mstore ×3, Store1): total (склады + здания + груз) тот же
     expect(L.total.slice(R.corn, R.jewel)).toEqual([310, 180, 780, 680, 0, 0]);
     expect(provinceStock(p).slice(0, R.jewel)).toEqual(L.total.slice(0, R.jewel)); // то же, что считает ядро
   });

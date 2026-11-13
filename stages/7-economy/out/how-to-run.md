@@ -4,8 +4,16 @@
 (`npm ci`; каталог игры эталона находится сам, иначе `THEO_GAME_DIR`).
 
 ```sh
-PORT=5184 npm run dev      # 5180 занят окном play менеджера спринта
+cd port && PORT=5184 npm run dev   # дев-сервер ветки stage/7-economy; после приёмки — main, порт 5180 (окно play)
 ```
+
+Коротко, что посмотреть: (1) `/play.html` — Prophecy начинается как в оригинале, Escape → Realm, Pause — сутки идут,
+`__theo.province(25)` в консоли — запасы меняются; (2) лаборатория `/` → вид `economy` × любое состояние `built/econ-*` —
+таблицы панелей и действия; (3) `npm run check` — всё по записям эталона.
+
+**Боковых панелей игры (этап 14) этап 7 не подключал:** этап 14 ещё не в `main`. Менеджер спринта оговорил: до его слияния
+критерии 4 и 8 закрываются **видом лаборатории `economy` и командами ядра** (числа панелей — через адаптер
+`src/app/economy-values.ts`, имена мест — `PanelValueMap` этапа 14). Искать панели на `/play.html` не нужно.
 
 ## 1. Играть: `/play.html` — экономика оригинала включена
 <http://localhost:5184/play.html> — набор модулей по умолчанию `economy=original` (`PLAY_MODULES`, `src/registry.ts`),
@@ -49,6 +57,7 @@ Save / Load работают как раньше; вместимость скл�
 | «снести» в строке здания; форма «снести» | `demolish` |
 | форма «учить» (школа, каста, сколько — для пирамид) | `educate` |
 | «купить наместника» / «включить» / «выключить» | `buyGovernor`, `governor` |
+| (только адресом `cmd=`) Education Centre дворца | `upgradePalace` (казна −JEWEL_TO_ECENTER; кнопки в виде нет — нужна лишь квотам наместника) |
 | поле и «задать» в строке работы | `jobSlider` (ползунок Province Info) |
 | «пуск Realm» / «пауза Realm»; «войти в провинцию (кадры)» / «выйти в Realm» | `resume` / `pause`; `enterProvince` / `leaveProvince` |
 
@@ -100,8 +109,13 @@ Save / Load работают как раньше; вместимость скл�
 ```sh
 npm run check                         # типы, границы, юнит, сценарии по записям, покрытие (src/economy ≥ 90 %)
 E2E_PORT=5230 npm run e2e             # браузер; свои порты 5230…5232; пересобирает dist/
+npm run check:full                    # + живой эталон (через блокировку этапа 0): tests/full/oracle-economy, oracle-newgame
 npx vitest run tests/economy-lab.test.ts tests/economy-play.test.ts   # лаборатория экономики и партия в node
 ```
+- `check:full` снимает эталон в `~/workspace/theocracy/work/7-economy/full/` и сверяет там; записи (`scenarios/`,
+  `port-saves/`) и манифесты не трогает. Пересоздать записи — `scenarios.md`, раздел «Пересоздать».
+- `tests/economy-formulas-doc.test.ts` — сторож таблицы формул [formulas.md](formulas.md); `tests/economy-manifests.test.ts` —
+  манифесты `out/manifest-*.sha256` против `work/7-economy/`.
 - `tests/economy-lab.test.ts` — состояния econ-* (числа описаний — функциями модуля), каждое × вид `economy` на заглушках
   (таблицы, формы, кадр), весь каталог × таблицы, адаптер `economy-values.ts`, каждое действие критерия 8 → ячейка таблицы,
   DOM вида (клик, форма) → адрес `cmd=`, адрес → те же байты, время Realm / кадры провинции, World, снимки таблиц и кадров

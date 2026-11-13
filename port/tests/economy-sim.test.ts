@@ -298,7 +298,7 @@ describe('склад провинции (stock.ts) и люди (men.ts)', () => 
 });
 
 describe('наместник (governor.md)', () => {
-  it('покупка: создаётся каста 7 (по образцу ❓ — нет — казна всё равно), второй раз — нельзя; без дворца — нет', () => {
+  it('покупка (Palace_BuyGovernor 0x828f7a0): наместник уже есть — нельзя; казна < EGY_DB_GOVERNOR_ARA — нельзя; не дворец — нельзя', () => {
     const s = start(), p = hall(s), ctx = ctxOf(s), boss = first(p, 'Bossbld');
     consoleMan(s, p, 'Governor').workBuilding = undefined;
     expect(hasGovernor(p)).toBe(true);
