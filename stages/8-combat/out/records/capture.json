@@ -1,0 +1,596 @@
+{
+ "battles": [
+  {
+   "battle": "B1",
+   "rep": 1,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280
+    ],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B1/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B1/rep1/after-ok.png",
+   "afterTsg": "8-combat/battles/B1/rep1/after.tsg",
+   "log": [
+    "[  16.064] Battle situation end.",
+    "[  38.201] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B1",
+   "rep": 2,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     281
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B1/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B1/rep2/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  15.476] Battle situation end.",
+    "[  37.455] Shell Restored to Realm Shell",
+    "[  37.457] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B1",
+   "rep": 3,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280
+    ],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B1/rep3/summary.png",
+   "afterOkPng": "8-combat/battles/B1/rep3/after-ok.png",
+   "afterTsg": "8-combat/battles/B1/rep3/after.tsg",
+   "log": [
+    "[  16.207] Battle situation end.",
+    "[  38.275] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B2",
+   "rep": 1,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     298,
+     308,
+     311
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B2/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B2/rep1/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  18.930] Battle situation end.",
+    "[  41.098] Shell Restored to Realm Shell",
+    "[  41.099] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B2",
+   "rep": 2,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     298,
+     308,
+     311
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B2/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B2/rep2/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  19.080] Battle situation end.",
+    "[  41.562] Shell Restored to Realm Shell",
+    "[  41.565] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B2",
+   "rep": 3,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     287,
+     298,
+     308,
+     311,
+     320
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B2/rep3/summary.png",
+   "afterOkPng": "8-combat/battles/B2/rep3/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  18.785] Battle situation end.",
+    "[  41.255] Shell Restored to Realm Shell",
+    "[  41.256] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B3",
+   "rep": 1,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     298,
+     308
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B3/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B3/rep1/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  25.812] Battle situation end.",
+    "[  48.259] Shell Restored to Realm Shell",
+    "[  48.260] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B3",
+   "rep": 2,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     284,
+     286
+    ],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B3/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B3/rep2/after-ok.png",
+   "afterTsg": "8-combat/battles/B3/rep2/after.tsg",
+   "log": [
+    "[  24.709] Battle situation end.",
+    "[  47.178] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B3",
+   "rep": 3,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     298,
+     308,
+     311
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B3/rep3/summary.png",
+   "afterOkPng": "8-combat/battles/B3/rep3/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  21.980] Battle situation end.",
+    "[  44.313] Shell Restored to Realm Shell",
+    "[  44.314] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B4",
+   "rep": 1,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280,
+     281,
+     286,
+     287,
+     298,
+     308
+    ],
+    "foe": []
+   },
+   "converted": {
+    "328": {
+     "frame": 419,
+     "was": [
+      1,
+      6
+     ],
+     "now": [
+      0,
+      25
+     ]
+    }
+   },
+   "summaryPng": "8-combat/battles/B4/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B4/rep1/after-ok.png",
+   "afterTsg": "8-combat/battles/B4/rep1/after.tsg",
+   "log": [
+    "[  23.328] Battle situation end.",
+    "[  45.722] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B4",
+   "rep": 2,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280,
+     281,
+     286,
+     287,
+     298,
+     308
+    ],
+    "foe": []
+   },
+   "converted": {
+    "328": {
+     "frame": 469,
+     "was": [
+      1,
+      6
+     ],
+     "now": [
+      0,
+      25
+     ]
+    }
+   },
+   "summaryPng": "8-combat/battles/B4/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B4/rep2/after-ok.png",
+   "afterTsg": "8-combat/battles/B4/rep2/after.tsg",
+   "log": [
+    "[  21.949] Enemy surrenders.",
+    "[  23.665] Battle situation end.",
+    "[  45.960] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B4",
+   "rep": 3,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280,
+     286,
+     287,
+     298,
+     308
+    ],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B4/rep3/summary.png",
+   "afterOkPng": "8-combat/battles/B4/rep3/after-ok.png",
+   "afterTsg": "8-combat/battles/B4/rep3/after.tsg",
+   "log": [
+    "[  22.411] Enemy surrenders.",
+    "[  24.064] Battle situation end.",
+    "[  46.406] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B5",
+   "rep": 1,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280
+    ],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B5/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B5/rep1/after-ok.png",
+   "afterTsg": "8-combat/battles/B5/rep1/after.tsg",
+   "log": [
+    "[  15.150] Battle situation end.",
+    "[  37.269] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B5",
+   "rep": 2,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280
+    ],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B5/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B5/rep2/after-ok.png",
+   "afterTsg": "8-combat/battles/B5/rep2/after.tsg",
+   "log": [
+    "[  13.473] Enemy surrenders.",
+    "[  15.124] Battle situation end.",
+    "[  37.685] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B5",
+   "rep": 3,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280
+    ],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B5/rep3/summary.png",
+   "afterOkPng": "8-combat/battles/B5/rep3/after-ok.png",
+   "afterTsg": "8-combat/battles/B5/rep3/after.tsg",
+   "log": [
+    "[  12.949] Enemy surrenders.",
+    "[  14.599] Battle situation end.",
+    "[  36.701] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B6",
+   "rep": 1,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B6/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B6/rep1/after-ok.png",
+   "afterTsg": "8-combat/battles/B6/rep1/after.tsg",
+   "log": [
+    "[  15.438] Battle situation end.",
+    "[  37.440] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B6",
+   "rep": 2,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B6/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B6/rep2/after-ok.png",
+   "afterTsg": "8-combat/battles/B6/rep2/after.tsg",
+   "log": [
+    "[  15.406] Battle situation end.",
+    "[  37.347] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B7",
+   "rep": 1,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     284,
+     285
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B7/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B7/rep1/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  15.804] Battle situation end.",
+    "[  37.815] Shell Restored to Realm Shell",
+    "[  37.817] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B7",
+   "rep": 2,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     285
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B7/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B7/rep2/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  16.462] Battle situation end.",
+    "[  38.578] Shell Restored to Realm Shell",
+    "[  38.579] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B8",
+   "rep": 1,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280
+    ],
+    "foe": []
+   },
+   "converted": {
+    "285": {
+     "frame": 379,
+     "was": [
+      1,
+      6
+     ],
+     "now": [
+      0,
+      25
+     ]
+    }
+   },
+   "summaryPng": "8-combat/battles/B8/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B8/rep1/after-ok.png",
+   "afterTsg": "8-combat/battles/B8/rep1/after.tsg",
+   "log": [
+    "[  18.636] Enemy surrenders.",
+    "[  20.286] Battle situation end.",
+    "[  42.332] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B8",
+   "rep": 2,
+   "result": "Victory",
+   "gameOver": false,
+   "survivors": {
+    "own": [
+     280
+    ],
+    "foe": []
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B8/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B8/rep2/after-ok.png",
+   "afterTsg": "8-combat/battles/B8/rep2/after.tsg",
+   "log": [
+    "[  21.182] Battle situation end.",
+    "[  43.241] Shell Restored to Realm Shell"
+   ]
+  },
+  {
+   "battle": "B9",
+   "rep": 1,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     284,
+     285
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B9/rep1/summary.png",
+   "afterOkPng": "8-combat/battles/B9/rep1/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  15.300] Battle situation end.",
+    "[  37.356] Shell Restored to Realm Shell",
+    "[  37.359] --- GAME OVER (AZTEC)---"
+   ]
+  },
+  {
+   "battle": "B9",
+   "rep": 2,
+   "result": "Defeat",
+   "gameOver": true,
+   "survivors": {
+    "own": [],
+    "foe": [
+     284,
+     285
+    ]
+   },
+   "converted": {},
+   "summaryPng": "8-combat/battles/B9/rep2/summary.png",
+   "afterOkPng": "8-combat/battles/B9/rep2/after-ok.png",
+   "afterTsg": null,
+   "log": [
+    "[  15.375] Battle situation end.",
+    "[  37.445] Shell Restored to Realm Shell",
+    "[  37.447] --- GAME OVER (AZTEC)---"
+   ]
+  }
+ ],
+ "gameover": {
+  "before": "work/5-core/saves/s7-days/X.tsg",
+  "resumes": [
+   2,
+   72,
+   142
+  ],
+  "gameOverShot": 185,
+  "saveAfter": false,
+  "events": [
+   {
+    "k": 2,
+    "t": 1.11,
+    "png": "g-002.png",
+    "new": [
+     "[   7.936] provMESSAGE:::[Halls of Freedom: Starving]",
+     "[   7.936] provMESSAGE:::[Halls of Freedom: Unemployed workers]"
+    ]
+   },
+   {
+    "k": 72,
+    "t": 60.74,
+    "png": "g-072.png",
+    "new": [
+     "[  67.768] provMESSAGE:::[Halls of Freedom: Starving]",
+     "[  67.768] provMESSAGE:::[Halls of Freedom: Unemployed workers]"
+    ]
+   },
+   {
+    "k": 142,
+    "t": 121.09,
+    "png": "g-142.png",
+    "new": [
+     "[ 127.457] provMESSAGE:::[Halls of Freedom: Starving]",
+     "[ 127.457] provMESSAGE:::[Halls of Freedom: Unemployed workers]"
+    ]
+   },
+   {
+    "k": 152,
+    "t": 130.32,
+    "png": "g-152.png",
+    "new": [
+     "[ 136.702] Unit Died"
+    ]
+   },
+   {
+    "k": 185,
+    "t": 158.13,
+    "png": "g-185.png",
+    "new": [
+     "[ 164.725] provMESSAGE:::[You have lost the Halls of Freedom]",
+     "[ 164.725] --- GAME OVER (AZTEC)---"
+    ]
+   }
+  ]
+ }
+}

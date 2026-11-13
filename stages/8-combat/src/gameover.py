@@ -33,17 +33,26 @@ def run(rep):
         t0 = time.time()
         k = 0
         over = None
-        while time.time() - t0 < 90:
+        seen = 0
+        resumes = []
+        while time.time() - t0 < 240:
             k += 1
             p = s.shot(f'g-{k:03d}')
             txt = s.since()
-            shots.append(dict(k=k, t=round(time.time() - t0, 2), png=Path(p).name if p else None,
-                              lines=[l for l in txt.splitlines() if re.search(r'MESSAGE|GAME OVER|Died|Shell|lost|Battle|battle', l)][-5:]))
+            ev = [l for l in txt.splitlines() if re.search(r'MESSAGE|GAME OVER|Died|Battle|battle|lost|surrender', l)]
+            shots.append(dict(k=k, t=round(time.time() - t0, 2), png=Path(p).name if p else None, new=ev[seen:]))
+            msgs = [l for l in ev[seen:] if 'provMESSAGE' in l]
+            seen = len(ev)
             if 'GAME OVER' in txt and over is None:
                 over = k
-            if over and k - over >= 8:
+            if over and k - over >= 6:
                 break
-            time.sleep(0.3)
+            if msgs and not over:
+                # сообщение провинции ставит время на паузу (этап 7) — пустить снова
+                s.live('sleep 0.3', 'click 277 13', 'sleep 0.2', f'move {REALM_PARK[0]} {REALM_PARK[1]}')
+                resumes.append(k)
+            time.sleep(0.6)
+        meta['resumes'] = resumes
         meta['gameOverShot'] = over
         if not s.alive():
             meta['aliveAfter'] = False
@@ -63,8 +72,13 @@ def run(rep):
         log('ОШИБКА', e)
     finally:
         s.quit()
+    keep = {'g-000-loaded.png', 'g-save-try.png'}
+    for sh in shots:
+        if sh['new'] or (meta.get('gameOverShot') and sh['k'] >= meta['gameOverShot'] - 3) or sh['k'] % 10 == 0:
+            keep.add(sh['png'])
     for p in sorted(s.dir.glob('g-*.png')):
-        put(p, D / p.name)
+        if p.name in keep:
+            put(p, D / p.name)
     for f in ('game.log', 'game.tlog'):
         if (s.dir / f).exists():
             put(s.dir / f, D / f)
