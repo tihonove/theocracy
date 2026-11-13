@@ -7,7 +7,7 @@ import { canDemolish, capacityOf, costOf, sizeOf, specOf, isDemolished, learnTim
 import { C, R } from './ids.ts';
 import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
 import { animalPeriod, setEducatedType, teachesForever } from './school.ts';
-import { buyGovernor, governorDisable, governorEnable, setJobKeepSum, setJobWeight } from './governor.ts';
+import { buyGovernor, governorDisable, governorEnable, governorRun, hasGovernor, setJobKeepSum, setJobWeight } from './governor.ts';
 import { SECONDS_PER_DAY } from '../core/index.ts';
 import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
@@ -21,7 +21,8 @@ declare module '../core/command.ts' {
     buyGovernor: { tribe: number; province: number; building: number };
     /** Province Info «Enable/Disable governor» (Governor_Enable 0x80ba300 / +0x1c = 0, UnlockAll 0x80b9060). */
     governor: { tribe: number; province: number; on: boolean };
-    /** Ползунок работы Province Info (cJobHandler::SetJobKeepSum 0x80b8e50): вес в сотых долях процента. */
+    /** Ползунок работы Province Info (cJobHandler::SetJobKeepSum 0x80b8e50, затем Governor_Run): вес в сотых долях процента.
+     *  Перетаскивание ручки — две команды: нажатие (текущий вес), ведение (новый) ✅ e7-govslide. */
     jobSlider: { tribe: number; province: number; job: number; value: number };
   }
 }
@@ -168,6 +169,8 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   if (isCommand(c, 'jobSlider')) {
     const p = provinceOf(s, c.tribe, c.province);
     if (!p || !setJobKeepSum(p, c.job, c.value)) return reject('ползунок не двигается');
+    // окно работ шлёт Province Info 0x1000 → FUN_08085480: Governor_Run (если есть наместник) и пересчёт таблицы 📖 ✅ e7-govslide
+    if (hasGovernor(p)) governorRun(s, c.province, ctx);
     return true;
   }
   if (isCommand(c, 'train')) {
