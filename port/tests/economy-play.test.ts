@@ -61,7 +61,8 @@ describe('партия с настоящей экономикой', () => {
     expect(info1.people.get(C.Slave)!).toBeGreaterThan(info0.people.get(C.Slave)!);
     // Save → Exit → Load: то же (с точностью до переворота членов отрядов Д-1 — здесь отрядов нет в провинции игрока)
     const slot = await saveVia(app, 1);
-    click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect)); await app.settled();
+    click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect));
+    app.input({ kind: 'key', code: 0x48, qualifier: 0 }); await app.settled(); // число: Return — Yes окна выхода cVOExit (этап 14)
     click(app, center(app.lay.menu.buttons.find(b => b.id === 'load')!.rect)); await app.settled();
     click(app, center(app.lay.saveLoad.slots[1])); await app.settled();
     expect(app.shell.screen).toBe('realm');

@@ -11,7 +11,7 @@ export default defineConfig({
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 } },
   projects: [
-    { name: 'dev', testMatch: /(smoke|lab|game|realm|province|flow)\.spec\.ts/, use: { baseURL: url(port) } },
+    { name: 'dev', testMatch: /(smoke|lab|game|realm|province|flow|windows)\.spec\.ts/, use: { baseURL: url(port) } },
     { name: 'build-server', testMatch: /build-server\.spec\.ts/, use: { baseURL: url(port + 1) } },
     { name: 'build-user', testMatch: /build-user\.spec\.ts/, use: { baseURL: url(port + 2) } },
   ],

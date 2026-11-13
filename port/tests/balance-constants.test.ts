@@ -59,7 +59,8 @@ describe('нет констант баланса в модулях симуля�
     // не смотрит только сгенерированные таблицы: params (сам модуль параметров), castes и footprints (.data бинарника —
     // свойства каст и маски следов зданий, в selap.txt их нет; генераторы stages/7-economy/src/gen_*.py)
     expect(sim.flatMap(m => tsFiles(resolve(port, m.dir), port)).filter(f => !files.includes(f) && !FORMAT_DIRS.some(d => f.startsWith(d))).sort())
-      .toEqual(['src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py)
+      .toEqual(['src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/view/panels/province/tables.gen.ts',
+        'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py) и этап 14 (panels/province: panel_tables.py)
   });
 
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {

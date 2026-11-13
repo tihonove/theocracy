@@ -9,19 +9,31 @@
 //     → cScenarioCampaign::vslot1 0x82297b0 → заставка MissionInfo_Show 0x820e7f0;
 //   заставка: Ok → FUN_081fa470(realm, провинция №25) — сразу в провинцию; Back → флаг «игра идёт» = 0 → в меню;
 //     Pause/Replay — свиток (cVOMissionInfo::Notify 0x8211ca0).
-//   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер, Load, Help, Credits, Intro);
-//   Exit — тоже ничего (в оригинале окно «Are you sure…» и выход из программы; вкладку браузера скрипт не закрывает — допущение,
-//   stages/6-shell/out/assumptions.md).
+//   Остальные пункты меню в порте не работают (туториал, Chronicles, мультиплеер, Help, Credits, Intro); Load — экран загрузки;
+//   Exit — окно cConfirmVO «Are you sure…» (этап 14; Yes в оригинале — выход из программы, в браузере — закрыть окно:
+//   stages/14-panels/out/assumptions.md, «Окна»).
 
-import { buttonsFrame, buttonsIdle, buttonsInput, KEY_TABLE, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
+import { buttonsFrame, buttonsIdle, buttonsInput, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
 import {
   cursorInit, cursorProcess, MENU_PROPHECY, SAVE_SLOTS, scrollPause, scrollReplay, scrollStart, scrollTick,
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
 import { KEY_ESCAPE as PROV_ESCAPE, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provTick, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import type { Command } from '../core/index.ts';
+import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
+import { infoCommands, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { cellUnder, mapWindow } from '../view/province/index.ts';
+import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
+import type { GameSettings } from '../core/index.ts';
+import type { Resources } from '../view/index.ts';
+import { windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
+import type { ProvPointer } from './panels/cursors.ts';
+import { EDIT_FONT, editRowClick, editRowKey, editRowLayout, editRowOf, pulseNext, type EditRow } from '../view/panels/windows/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
 export const MENU_LOAD = 'load';
+/** Пункт меню Exit (id 7): окно cConfirmVO. */
+export const MENU_EXIT = 'exit';
 
 /** Провинция, куда ведёт Ok заставки: FUN_082cc6b0(realm+0x1468, 0x19) в cScenarioCampaign::vslot1 — элемент 25 коллекции. */
 export const PROPHECY_START_PROVINCE = 0x19; // число: индекс провинции из cScenarioCampaign::vslot1 0x82297b0
@@ -39,12 +51,21 @@ export interface ShellState {
   slots: (string | null)[];
   saveSlot: number | null;
   saveName: string | null;
+  /** Строка ввода имени cVOEditRow (этап 14): курсор, первый видимый символ, вставка; яркость курсора — общий счётчик. */
+  nameEdit?: Omit<EditRow, 'text'>;
+  editPulse?: number;
   slotsFrom: 'menu' | 'realm';
   /** Realm: бегунок ползунка шкалы тянут (cVODragBox) — последнее отправленное значение; null — не тянут. */
   sliderDrag?: number | null;
   /** Экран провинции (кусок В): камера, вид, боковая панель, выделение. Ставит сессия при входе (из сохранения провинции:
    *  viewX/viewY, enterView, panelToggle — как оригинал, «Coord1» ✅); ввод (кусок Г) меняет камеру и выделение. */
   prov: ProvCam | null;
+  /** Панели Realm (этап 14, кусок Б): режим карты, окна Settings/Storage/Diplomacy/Info — src/app/realm-panels.ts. */
+  realmPanels?: RealmPanelsState;
+  /** Окна выхода меню и провинции (этап 14, кусок В) — src/app/panels/windows.ts. */
+  windows?: WindowsState;
+  /** Указатель провинции по ситуации (этап 14, FUN_081e76e0) — src/app/panels/cursors.ts. */
+  provPointer?: ProvPointer;
 }
 
 /** Камера провинции в оболочке. Выделение оригинал хранит в объектах игры (cMan+0xf8 бит 7, у отряда — его +0xf8;
@@ -58,6 +79,8 @@ export interface ProvCam {
   selectedBuilding: number | null;
   /** Ввод провинции (кусок Г): скорости прокрутки, стрелки, рамка, режим выбора точки — src/app/province-input.ts. */
   input?: ProvInput;
+  /** Панели провинции (этап 14): ребёнок боковой панели, Province Info, выбор постройки — src/app/panels.ts. */
+  panels?: PanelsState;
 }
 
 export type Action =
@@ -71,7 +94,11 @@ export type Action =
   | { type: 'listSlots' }       // прочитать подписи 10 слотов из хранилища (FUN_0819ea00)
   | { type: 'saveSlot'; slot: number; name: string } // записать партию в слот с именем позиции
   | { type: 'loadSlot'; slot: number }  // загрузить слот → Realm
-  | { type: 'leaveProvince' };  // выход из провинции в Realm (Escape)
+  | { type: 'leaveProvince' }  // выход из провинции в Realm (Escape)
+  // --- панели (этап 14): команда ядра от кнопки панели или клика с выбранной постройкой (исполняет не панель — ядро в такте)
+  | { type: 'command'; command: Command }
+  // --- Settings Realm (этап 14): настройки игрока — сразу в состояние; write — OK: ещё +0x51 и файл .gamesettings
+  | { type: 'settings'; settings: GameSettings; write: boolean };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -83,14 +110,20 @@ export function createShell(cursorFrames: number): ShellState {
 }
 
 /** Кнопки текущего экрана (для ввода). */
-export function regionsOf(s: ShellState, lay: ShellLayouts): Region[] {
+export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Region[] {
+  if (windowsOpen(s.windows)) return hit?.res ? windowRegions(s.windows, hit.res) : []; // модальное окно — только его кнопки
+  if (s.screen === 'realm' && s.realmPanels && realmPanelOpen(s.realmPanels)) { const rc = hit?.realmPanels?.(); return rc ? realmPanelRegions(s.realmPanels, rc) ?? [] : []; }
   if (s.screen === 'realm') return lay.realm.map(b => ({ id: b.id, rect: b.rect, hotkey: REALM_HOTKEYS[b.id] ?? 0, hotkeyQualifier: 0 }));
   if (s.screen === 'load' || s.screen === 'save') {
     const sl = lay.saveLoad;
     if (s.saveName !== null) return [{ id: 'name-ok', rect: sl.nameOk, hotkey: KEY_ENTER }, { id: 'name-cancel', rect: sl.nameCancel, hotkey: KEY_ESCAPE }];
     return [...sl.slots.map((r, i) => ({ id: `slot${i}`, rect: r })), { id: 'cancel', rect: sl.cancel, hotkey: KEY_ESCAPE }];
   }
-  if (s.screen === 'game' && s.prov) return lay.provinceBar ?? [];
+  if (s.screen === 'game' && s.prov) {
+    const pp = s.prov.panels, pc = hit?.panels?.() ?? null;
+    if (pp?.info) return pc ? panelInputRegions(pp, pc.ctx, pc.panels) : []; // Province Info — отдельный экран: только его кнопки
+    return [...(lay.provinceBar ?? []), ...(pp && pc ? panelInputRegions(pp, pc.ctx, pc.panels) : [])];
+  }
   const btns = s.screen === 'menu' ? lay.menu.buttons : s.screen === 'intro' ? lay.intro.buttons : [];
   return btns.map(b => ({ id: b.id, rect: b.rect, hotkey: b.hotkey, hotkeyQualifier: b.hotkeyQualifier }));
 }
@@ -118,11 +151,22 @@ export interface ShellHit {
   scaleAtX?(x: number): number | null;
   /** Мир открытой провинции для ввода (null — провинция не открыта или не загружена). */
   province?(): ProvinceCtx | null;
+  /** Панели провинции: контекст (состояние партии, ресурсы) и набор панелей (этап 14). */
+  panels?(): { ctx: PanelCtx; panels: SidePanels } | null;
+  /** Панели Realm (этап 14): состояние партии, ресурсы, провинция под точкой. */
+  realmPanels?(): RealmPanelCtx | null;
+  /** Ресурсы (окна выхода: размеры кнопок). */
+  res?: Resources;
+  /** Открытая провинция: есть ли чужие (hostilesPresent) и выключена ли Emulate — окно выхода или выход сразу. */
+  provExit?(): { hostiles: boolean; emulateOff: boolean } | null;
+  /** Указатель провинции по ситуации (null — не трогать). */
+  provPointer?(s: ShellState): ProvPointer | null;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
   // новый экран — новые кнопки (взвод сброшен), курсор заново (SetPointer → cSprClick::Init)
-  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames) };
+  // панели Realm (этап 14) — только пока на экране Realm
+  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined, provPointer: undefined };
 }
 
 /** Событие ввода → новое состояние и действия. */
@@ -131,9 +175,26 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   if (e.kind !== 'key' && e.kind !== 'keyup') st.pointer = { x: e.x, y: e.y };
   if (e.kind === 'down') st.mouseDown = true;
   if (e.kind === 'up') st.mouseDown = false;
-  const r = buttonsInput(s.buttons, e, regionsOf(s, lay));
+  const r = buttonsInput(s.buttons, e, regionsOf(s, lay, hit));
   st.buttons = r.state;
   const actions: Action[] = [];
+  // окно выхода меню/провинции открыто — модально: только его кнопки (провинция под ним живёт — shellFrame)
+  if (windowsOpen(s.windows)) {
+    const pc0 = st.screen === 'game' ? hit?.province?.() ?? null : null;
+    const w = windowsFired(s.windows!, r.fired, pc0 && st.province !== null ? { tribe: pc0.playerTribe, province: st.province } : null);
+    st.windows = w.state;
+    actions.push(...w.actions);
+    return { state: st, actions };
+  }
+  // Realm: окна и режим карты (этап 14) — раньше карты и кнопок Realm: открытое окно съедает ввод
+  const rpc = st.screen === 'realm' ? hit?.realmPanels?.() ?? null : null;
+  if (rpc) {
+    const rr = realmPanelsInput(st.realmPanels ?? realmPanelsIdle(), e, r.fired, rpc, s.buttons.focus);
+    st.realmPanels = rr.state;
+    actions.push(...rr.actions);
+    if (rr.actions.some(a => a.type === 'quitGame')) st = goto(st, 'menu', cursorFrames); // Yes окна выхода cVOExit
+    if (rr.handled) return { state: st, actions };
+  }
   // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::Notify), клик по ползунку — шкала
   if (st.screen === 'realm' && e.kind === 'down' && hit) {
     if (e.button === RIGHT) {
@@ -154,20 +215,48 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   }
   if (st.screen === 'realm' && e.kind === 'key' && REALM_SPEED_KEYS[e.code] !== undefined) actions.push({ type: 'speedKey', value: REALM_SPEED_KEYS[e.code] });
   const leave = () => { st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' }); return { state: st, actions }; };
-  if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE) return leave();
+  // выход из провинции (FUN_081e72f0): чужие есть — окно cVOProvExit, нет — сразу в Realm
+  const provExit = () => {
+    const x = hit?.provExit?.() ?? null;
+    if (!x?.hostiles) return leave();
+    st.windows = { provExit: { confirm: null, emulateOff: x.emulateOff } };
+    return { state: st, actions };
+  };
+  if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE && !st.prov?.panels?.info) return provExit();
   // провинция: камера, вид, выделение — состояние оболочки (province-input.ts); кнопка «выход в Realm» — как Escape
   const pc = st.screen === 'game' && st.prov ? hit?.province?.() ?? null : null;
   if (pc && st.prov) {
-    if (r.fired.includes('prov-realm')) return leave();
-    for (const id of r.fired) st.prov = provButton(st.prov, id, pc);
-    if (e.kind === 'key') st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc);
+    if (r.fired.includes('prov-exit')) return provExit();
+    const ph = hit?.panels?.() ?? null;
+    let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
+    const info = pn.info;
+    for (const id of r.fired) {
+      if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
+      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; }
+    }
+    const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y);
+    if (info) { /* Province Info — карта и клавиши провинции не работают */ }
+    else if (e.kind === 'key') { st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code); }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
-    else if (e.kind === 'down' && !s.buttons.focus) st.prov = provMouseDown(st.prov, e, e.button, pc);
-    else if (e.kind === 'up' && !r.fired.length) st.prov = provMouseUp(st.prov, e, e.button, e.qualifier ?? 0, pc);
+    else if (e.kind === 'down' && !s.buttons.focus && !covered(e.x, e.y)) st.prov = provMouseDown(st.prov, e, e.button, pc);
+    else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y)) {
+      const cmd = ph && e.button === 0 && st.prov.input?.drag && st.prov.viewId === 0 ? placeCommand(pn, ph.ctx, cellUnder(e, st.prov.view, mapWindow(pn.side.open))) : null; // число: вид 0 — ближний
+      if (cmd) { actions.push({ type: 'command', command: cmd }); st.prov = { ...st.prov, input: { ...st.prov.input!, drag: null } }; }
+      else {
+        const before = st.prov;
+        st.prov = provMouseUp(st.prov, e, e.button, e.qualifier ?? 0, pc);
+        const bChanged = st.prov.selectedBuilding !== before.selectedBuilding && st.prov.selectedBuilding !== null;
+        const mChanged = st.prov.selectedMen !== before.selectedMen;
+        pn = selectionChanged(pn, bChanged ? st.prov.selectedBuilding : null, mChanged);
+      }
+    }
+    if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });
+    st.prov = { ...st.prov, panel: pn.side.open, panels: pn };
   }
   for (const id of r.fired) {
     if (st.screen === 'menu') {
       if (id === MENU_PROPHECY) { st = goto(st, 'intro', cursorFrames); st.scroll = scrollStart(); actions.push({ type: 'startProphecy' }); }
+      else if (id === MENU_EXIT) st.windows = { menuExit: true }; // cConfirmVO «Are you sure…» (cApplication.c:4213)
       else if (id === MENU_LOAD) { st = goto(st, 'load', cursorFrames); st.slotsFrom = 'menu'; st.saveName = null; actions.push({ type: 'listSlots' }); }
     } else if (st.screen === 'intro') {
       if (id === 'ok') { st = goto(st, 'game', cursorFrames); st.province = PROPHECY_START_PROVINCE; actions.push({ type: 'enterProvince', province: PROPHECY_START_PROVINCE }); }
@@ -184,7 +273,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (id === 'cancel') st = back();
       else if (id.startsWith('slot')) {
         const i = Number(id.slice(4)); // число: длина префикса «slot»
-        if (st.screen === 'save') { st.saveSlot = i; st.saveName = hit?.date ?? ''; }
+        if (st.screen === 'save') { st.saveSlot = i; st.saveName = hit?.date ?? ''; st.nameEdit = cursorOf(editRowOf(st.saveName)); } // FUN_0819d6e0: operator=(дата), курсор в 0
         else if (st.slots[i] !== null) { st = goto(st, 'realm', cursorFrames); actions.push({ type: 'loadSlot', slot: i }); }
       } else if (id === 'name-ok' && st.saveSlot !== null && st.saveName !== null) {
         actions.push({ type: 'saveSlot', slot: st.saveSlot, name: st.saveName });
@@ -192,29 +281,46 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       } else if (id === 'name-cancel') { st.saveName = null; st.saveSlot = null; }
     }
   }
-  // строка ввода имени: печатные клавиши и BackSpace (cVOEditRow::Key; до 0x28 символов — FUN_0819d6e0 +0xe0)
-  if (st.saveName !== null && e.kind === 'key' && !r.fired.length) st.saveName = editName(st.saveName, e.code, e.qualifier);
+  // строка ввода имени cVOEditRow (этап 14): клавиши (Key 0x51190) и клик левой кнопкой — курсор (SetCursorPos 0x513b0)
+  if (st.saveName !== null && st.screen === 'save') {
+    const row: EditRow = { text: st.saveName, ...(st.nameEdit ?? cursorOf(editRowOf(st.saveName))) };
+    let nr = row;
+    if (e.kind === 'key' && !r.fired.length) nr = editRowKey(row, e.code, (e.qualifier & 1) !== 0).row; // Return — кнопка name-ok (горячая клавиша)
+    else if (e.kind === 'down' && e.button === 0 && hit?.res && inside(lay.saveLoad.nameRow, e.x, e.y))
+      nr = editRowClick(row, hit.res.font(EDIT_FONT), e.x - lay.saveLoad.nameRow.x, lay.saveLoad.nameRow.w);
+    if (nr !== row) { st.saveName = nr.text; st.nameEdit = cursorOf(nr); }
+  }
   return { state: st, actions };
 }
+const cursorOf = (r: EditRow): Omit<EditRow, 'text'> => ({ pos: r.pos, first: r.first, insert: r.insert });
+const inside = (r: { x: number; y: number; w: number; h: number }, x: number, y: number) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 
-const NAME_MAX = 0x28; // число: FUN_0819d6e0 (+0xe0 = 0x28)
-const KEY_BACKSPACE = 0x36; // число: eKeyCode BackSpace
-/** Правка имени позиции клавишей: символ по KEY_TABLE (latin1), Shift — заглавная; BackSpace — стереть. ❓ раскладка cVOEditRow::Raw2Char не разобрана. */
+/** Правка имени клавишей с курсором в конце (cVOEditRow::Key, Raw2Char — view/panels/windows/editrow.ts). */
 export function editName(name: string, code: number, qualifier: number): string {
-  if (code === KEY_BACKSPACE) return name.slice(0, -1);
-  const ch = KEY_TABLE[code];
-  if (!ch || ch > 0x7e || ch < 0x20 || name.length >= NAME_MAX) return name; // число: печатные ASCII
-  const c = String.fromCharCode(ch);
-  return name + ((qualifier & 1) ? c.toUpperCase() : c);
+  return editRowKey({ text: name, pos: name.length, first: 0, insert: true }, code, (qualifier & 1) !== 0).row.text;
 }
 
 /** Кадр экрана: курсор (cSprClick::Process), свиток заставки (cScrollTextVO::vslot2). */
 export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, cursorFrames: number, scrollPeriodUs: number, hit?: ShellHit): ShellState {
-  const st = { ...s, cursor: cursorProcess(s.cursor, s.mouseDown, cursorFrames), buttons: buttonsFrame(s.buttons, s.pointer.x, s.pointer.y, regionsOf(s, lay)) };
+  const st = { ...s, cursor: cursorProcess(s.cursor, s.mouseDown, cursorFrames), buttons: buttonsFrame(s.buttons, s.pointer.x, s.pointer.y, regionsOf(s, lay, hit)) };
   if (s.screen === 'intro') st.scroll = scrollTick(s.scroll, dtUs, scrollPeriodUs, lay.intro.scrollEnd);
+  // строка ввода имени: Paint на кадр — прокрутка (first) и шаг яркости курсора (ShowCursor, общий счётчик libmvos)
+  if (s.screen === 'save' && s.saveName !== null) {
+    st.editPulse = pulseNext(s.editPulse ?? 0);
+    if (hit?.res) {
+      const row: EditRow = { text: s.saveName, ...(s.nameEdit ?? cursorOf(editRowOf(s.saveName))) };
+      st.nameEdit = { ...cursorOf(row), first: editRowLayout(row, hit.res.font(EDIT_FONT), lay.saveLoad.nameRow.w).first };
+    }
+  }
   // провинция: кадр прокрутки (раз в кадр провинции)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   if (pc && s.prov) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
+  // указатель провинции (FUN_081e76e0; окно поверх — move, FUN_081e72f0): смена — SetPointer → Init анимации нажатия
+  if (pc && s.prov && hit?.provPointer) {
+    const k = windowsOpen(s.windows) ? 'move' : hit.provPointer(st);
+    if (k && k !== (s.provPointer ?? 'move')) { st.provPointer = k; st.cursor = cursorInit(s.mouseDown, cursorFrames); }
+  }
+  if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons), hit?.realmPanels?.());
   return st;
 }
 
@@ -224,7 +330,7 @@ export function shellView(s: ShellState, date: string, realm: RealmView | null =
   return {
     screen: s.screen, pointer: s.pointer, cursor: s.cursor, pressed, scroll: s.scroll,
     game: s.screen === 'game' ? { province: s.province, date } : null,
-    realm: s.screen === 'realm' && realm ? { ...realm, pressed } : null,
+    realm: s.screen === 'realm' && realm ? { ...realm, pressed, focus: realmBarFocus(s.realmPanels, s.buttons.focus) } : null,
     saveLoad: s.screen === 'load' || s.screen === 'save' ? { mode: s.screen, slots: s.slots, pressed, name: s.saveName } : null,
     province: s.screen === 'game' ? province : null,
   };

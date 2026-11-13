@@ -25,7 +25,7 @@
 // Вид ничего не меняет: всё берёт из RealmView (realmViewOf — из состояния ядра).
 
 import { formatDay, timerLocked, type GameState } from '../../core/index.ts';
-import { blit, type Frame, type Rect } from '../frame.ts';
+import { blit, rgb565, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { putText } from '../text.ts';
 import { buildProvinceMask, composeMap, paintHighlight, REALM_MAP, REALM_MASK, TOWN_IMAGE, type MapProvince, type ProvinceMask } from './map.ts';
@@ -91,6 +91,8 @@ export interface RealmView {
   scale: number;
   /** Нажатая кнопка (id). */
   pressed: string | null;
+  /** Кнопка в фокусе (под курсором; пока открыто окно этапа 14 — та, что была в фокусе при открытии): Add BPal (8, 8, 8). */
+  focus?: string | null;
 }
 
 /**
@@ -189,9 +191,15 @@ export function knobX(res: Resources, value: number): number {
   return SLIDER.x + Math.floor((t * (track.width - knob.width)) / 0xffff); // число: то же
 }
 
-function paintImageButton(f: Frame, res: Resources, b: { x: number; y: number; img: string; down: string }, pressed: boolean): void {
+const FOCUS_RGB = 8; // число: cVOAButton +0x98…+0x9a (BPal) — подсветка фокуса ✅ кадры этапа 14 (settings, dip-sure)
+let focusPal: Uint16Array | undefined;
+function paintImageButton(f: Frame, res: Resources, b: { x: number; y: number; img: string; down: string }, pressed: boolean, focus = false): void {
   const im = res.image(pressed ? b.down : b.img);
   blit(f, im, b.x, b.y, im.pal, 'copy');
+  if (focus) {
+    focusPal ??= (() => { const p = new Uint16Array(256).fill(rgb565(FOCUS_RGB, FOCUS_RGB, FOCUS_RGB)); p[0] = 0; return p; })(); // число: 256 цветов
+    blit(f, im, b.x, b.y, focusPal, 'add');
+  }
 }
 
 /** Кувшин маны — cVOManaJug::vslot1 0x81a1380: стекло uveg.raw (AMask) в точке; заполнение — кадр 10 − n спрайта
@@ -210,7 +218,7 @@ export function paintRealm(f: Frame, res: Resources, v: RealmView): void {
   // верхняя полоса
   const top = res.image(REALM_TOPBAR);
   blit(f, top, 0, 0, top.pal, 'copy');
-  paintImageButton(f, res, PAUSE_BUTTON, v.paused || v.pressed === PAUSE_BUTTON.id);
+  paintImageButton(f, res, PAUSE_BUTTON, v.paused || v.pressed === PAUSE_BUTTON.id, v.focus === PAUSE_BUTTON.id);
   const track = res.image(SLIDER.img), knob = res.image(SLIDER.knob);
   blit(f, track, SLIDER.x, SLIDER.y, track.pal, 'key');
   blit(f, knob, knobX(res, v.scale), SLIDER.y, knob.pal, 'key');
@@ -218,7 +226,7 @@ export function paintRealm(f: Frame, res: Resources, v: RealmView): void {
   putText(f, font, v.date, DATE_AT.x, DATE_AT.y);
   v.jugs.forEach((n, i) => paintManaJug(f, res, i, n));
   putText(f, font, String(v.jewels), JEWEL_AT.x, JEWEL_AT.y);
-  for (const b of REALM_BUTTONS) paintImageButton(f, res, b, v.pressed === b.id);
+  for (const b of REALM_BUTTONS) paintImageButton(f, res, b, v.pressed === b.id, v.focus === b.id);
   // карта
   const o = mapOrigin(res), m = realmMap(res, v);
   f.px.set(m.map.px.subarray(0, Math.min(m.map.px.length, (f.height - o.y) * f.width)), o.y * f.width);
