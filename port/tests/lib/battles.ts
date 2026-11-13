@@ -1,0 +1,191 @@
+// Бои эталона в порте (этап 8, кусок Д1): запись куска В (work/8-combat/battles/<B>/rep<k>/{meta.json, trace.jsonl},
+// старт — battles/<B>/start.tsg) → вход в провинцию 25 → кадры до кадра появления врагов (frameOrder: их ставила консоль
+// эталона между кадрами) → враги ставятся на клетки и с полями из трассы → кадры до конца записи; покадровое сравнение.
+//
+// Свободный параметр — только фаза анимации стояния каждого человека на кадр появления врагов: её нет ни в трассе, ни в
+// сохранении (кадр анимации не пишется), а от неё зависит, в какой кадр стоящий «думает» (раз в 4 кадра, mechanics §4.1
+// п. 3). У врагов её задаёт Rnd эталона (Man_GoToWork(1) при создании консолью), у своих — переминание (Rnd) с входа:
+// ГСЧ порта и эталона разные, поэтому фаза подбирается (20 значений на человека, по одному, по первому расхождению).
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  CASTES, loadGame, menOf, resolveModules, stepInPlace, PROVINCE_FRAME_US, type GameEvent, type GameState, type Man, type Params, type World,
+} from '../../src/core/index.ts';
+import { REGISTRY } from '../../src/registry.ts';
+import { provinceTerrain } from '../../src/app/terrain.ts';
+import { screenFiles, screenFromState } from '../../src/view/province/index.ts';
+import { createMan } from '../../src/economy/index.ts';
+import { animOf, liveOf } from '../../src/combat/index.ts';
+import { selapParams } from './economy-oracle.ts';
+import { ctxOf } from './economy.ts';
+import { provRes } from './province-frames.ts';
+import { workDir } from './data.ts';
+
+export const BATTLES = join(workDir(), '8-combat/battles');
+export const HOME = 25; // число: провинция 25 — battles.py
+const STAND_FRAMES = 20; // число: endFrame стояния мечника/лучника (mananim *_stand.idx); у прочих — из таблицы анимаций
+
+export interface TMan { x: number; y: number; dir: number; mode: number; status: number; doing: number; hp: number; st: number; xp: number;
+  att: number; def: number; mhp: number; mst: number; matt: number; mdef: number; tribe: number; caste: number; index?: number;
+  speed: number; cooldown: number; target: number; atkTarget: number; bonus: number[]; lead: number[]; poisoned: number; building: number }
+export interface Row { f: number; men: Record<string, TMan> }
+export interface Meta { battle: string; rep: number; ok: boolean; desc: string; own: number[]; foe: number[]; frameOrder: number | null;
+  frameEnd: number | null; survivors: { own: number[]; foe: number[] }; deaths: Record<string, number>; log: string[] }
+export interface Rec { meta: Meta; trace: Row[]; start: string }
+
+export function battleRecords(): Rec[] {
+  if (!existsSync(BATTLES)) return [];
+  const out: Rec[] = [];
+  for (const b of readdirSync(BATTLES).filter(d => /^B\d+$/.test(d)).sort((a, z) => +a.slice(1) - +z.slice(1)))
+    for (const rep of readdirSync(join(BATTLES, b)).filter(d => /^rep\d+$/.test(d)).sort()) {
+      const d = join(BATTLES, b, rep);
+      if (!existsSync(join(d, 'meta.json')) || !existsSync(join(d, 'trace.jsonl'))) continue;
+      const meta = JSON.parse(readFileSync(join(d, 'meta.json'), 'utf8')) as Meta;
+      if (!meta.ok || meta.frameOrder == null) continue;
+      out.push({ meta, trace: readFileSync(join(d, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as Row), start: join(BATTLES, b, 'start.tsg') });
+    }
+  return out;
+}
+
+export interface Sim { s: GameState; world: World; P: Params; mods: ReturnType<typeof resolveModules>; events: GameEvent[]; men: Map<number, Man>;
+  rec: Rec; pending: { id: number; f: number }[] }
+
+/** Враги, появившиеся у эталона в этот кадр (консоль — после шага 4 кадра): человек касты и племени из трассы, клетка,
+ *  направление, характеристики, опыт, бонусы — из трассы. */
+export function spawnDue(sim: Sim): void {
+  const s = sim.s, f = s.screen.kind === 'province' ? s.screen.frames : 0;
+  const p = s.save.game.realm.provinces.items[HOME];
+  for (const x of sim.pending) {
+    if (x.f !== f) continue;
+    const t = sim.rec.trace.find(r => r.f === f)!.men[String(x.id)];
+    const m = createMan(s, p, t.caste, t.tribe, 3, ctxOf(s, sim.P)); // число: причина 3 — стоит
+    m.index = x.id;
+    Object.assign(m, { x: t.x, y: t.y, dir: t.dir, xp: t.xp, cur: [t.hp, t.st, t.att, t.def], max: [t.mhp, t.mst, t.matt, t.mdef],
+      bonus: [...t.bonus], leadPct: [...t.lead] });
+    sim.men.set(m.index, m);
+  }
+}
+
+/** Порт до кадра появления врагов включительно (кадр f порта = кадр f эталона: вход — кадр 1). */
+export async function simToSpawn(rec: Rec): Promise<Sim> {
+  const s: GameState = loadGame(new Uint8Array(readFileSync(rec.start)));
+  const { res } = await provRes();
+  await res.load(screenFiles(screenFromState(s, HOME).province));
+  const world: World = { terrain: i => provinceTerrain(res, s.save.game.realm.provinces.items[i]) };
+  const mods = resolveModules({ economy: 'original', combat: 'original' }, REGISTRY);
+  const P = selapParams();
+  const events: GameEvent[] = [];
+  events.push(...stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: HOME }] }, mods, P, world));
+  const at = (id: number) => rec.trace.find(r => r.men[String(id)])!.f; // консоль ставит врагов группами — в разные кадры
+  const first = Math.min(...rec.meta.foe.map(at));
+  const sim: Sim = { s, world, P, mods, events, men: new Map(), rec,
+    pending: rec.meta.foe.map(id => ({ id, f: at(id) })).filter(x => rec.trace.find(r => r.f === x.f)!.men[String(x.id)].hp > 0) };
+  while ((s.screen.kind === 'province' ? s.screen.frames : 0) < first) events.push(...stepInPlace(s, { dtUs: PROVINCE_FRAME_US }, mods, P, world));
+  spawnDue(sim);
+  const row = rec.trace.find(r => r.f === first)!;
+  for (const l of s.save.game.realm.provinces.items[HOME].men) for (const m of menOf(l)) sim.men.set(m.index, m);
+  for (const id of rec.meta.own) { const m = sim.men.get(id), t = row.men[String(id)]; if (m && t) m.dir = t.dir; } // переминание эталона крутит (Rnd)
+  return sim;
+}
+
+/** Копия состояния (подбор фаз гоняет бой много раз с кадра появления врагов). */
+export function cloneSim(sim: Sim): Sim {
+  const s = structuredClone(sim.s);
+  const men = new Map<number, Man>();
+  for (const l of s.save.game.realm.provinces.items[HOME].men) for (const m of menOf(l)) men.set(m.index, m);
+  return { ...sim, s, events: [], men };
+}
+
+const FIT_KEYS: readonly Key[] = ['x', 'y', 'dir', 'status', 'doing', 'hp'];
+/** Кадры первого расхождения каждого человека (до `until`) при фазах `ph` (−1 — как в порте). */
+export function firstDiffs(base: Sim, rec: Rec, ids: number[], ph: number[], until: number): number[] {
+  const sim = cloneSim(base);
+  ids.forEach((id, i) => { if (ph[i] >= 0) setPhase(sim.men.get(id)!, ph[i]); });
+  const byF = new Map(rec.trace.map(r => [r.f, r]));
+  const out = ids.map(() => until);
+  let open = ids.length;
+  while (frameOf(sim) < until && open) {
+    step(sim);
+    const row = byF.get(frameOf(sim));
+    if (!row) continue;
+    ids.forEach((id, i) => {
+      const t = row.men[String(id)], m = sim.men.get(id);
+      if (out[i] === until && t && m && diff(m, t, FIT_KEYS).length) { out[i] = frameOf(sim); open--; }
+    });
+  }
+  return out;
+}
+export const firstDiff = (base: Sim, rec: Rec, ids: number[], ph: number[], until: number): number => Math.min(...firstDiffs(base, rec, ids, ph, until));
+const score = (v: number[]): number => v.reduce((a, b) => a + b, 0);
+/** Кадры логики стоящего с фазой k с кадра `from` (cMan::Process: кадр < endFrame и (index + кадр) & 3 ≠ 0 — логики нет;
+ *  кадр = endFrame — логика и кадр := 0). */
+function ticks(index: number, n: number, k: number, from: number, until: number): Set<number> {
+  const out = new Set<number>();
+  let fr = k;
+  for (let f = from + 1; f <= until; f++) {
+    fr++;
+    if (fr >= n || ((index + fr) & 3) === 0) { out.add(f); if (fr >= n) fr = 0; }
+  }
+  return out;
+}
+/** endFrame стояния касты (mananim, anims.gen.ts). */
+export const standN = (caste: number): number => animOf({ caste, casteField: caste, unkB1: 0 } as Man, 0)?.n ?? STAND_FRAMES;
+/** Фазы, при которых первый в трассе кадр смены status стоящего (13 → иное, после появления врагов) — кадр логики. */
+export function phaseCandidates(rec: Rec, id: number): number[] {
+  const F = Math.min(...rec.meta.foe.map(i => rec.trace.find(r => r.men[String(i)])!.f));
+  const T = rec.trace.find(r => r.f > F + 1 && r.men[String(id)] && r.men[String(id)].status !== 0xd)?.f; // число: 0xd — стоит
+  const caste = rec.trace.find(r => r.men[String(id)])!.men[String(id)].caste, n = standN(caste);
+  const all = Array.from({ length: n }, (_, k) => k);
+  return T === undefined ? all : all.filter(k => ticks(id, n, k, F, T).has(T));
+}
+
+/** Подбор фаз по одному человеку (порядок own, foe): варианты — phaseCandidates; лучший — позже всех расходится
+ *  (сумма кадров первого расхождения по людям). */
+export function fitPhases(base: Sim, rec: Rec, ids: number[], until: number): { ids: number[]; ph: number[]; at: number } {
+  ids = ids.filter(id => base.men.has(id)); // позже появившиеся — фаза своя
+  const cand = ids.map(id => phaseCandidates(rec, id));
+  const ph = cand.map(c => c[0] ?? -1);
+  let best = score(firstDiffs(base, rec, ids, ph, until));
+  const full = until * ids.length;
+  for (let pass = 0; pass < 2 && best < full; pass++) // число: два прохода
+    for (let i = 0; i < ids.length && best < full; i++) {
+      if (cand[i].length < 2) continue;
+      for (const k of cand[i]) {
+        const t = [...ph]; t[i] = k;
+        const r = score(firstDiffs(base, rec, ids, t, until));
+        if (r > best) { best = r; ph[i] = k; }
+      }
+    }
+  // яд (раз в 10 кадров общего счётчика игры): сдвиг счётчика — тоже неизвестен (в .tsg нет) — подбор 0…9, если кто-то отравлен
+  if (rec.trace.some(r => Object.values(r.men).some(m => m.poisoned))) {
+    const pc = base.s.save.game.realm.provinces.items[HOME].combat!;
+    let bestV = 0, bestS = -1;
+    for (let v = 0; v < 10; v++) { pc.vmBase = v; const r = score(firstDiffs(base, rec, ids, ph, until)); if (r > bestS) { bestS = r; bestV = v; } } // число: период яда
+    pc.vmBase = bestV;
+  }
+  return { ids, ph, at: firstDiff(base, rec, ids, ph, until) };
+}
+
+/** Фаза анимации стояния человека: кадр (0…endFrame−1). */
+export function setPhase(m: Man, k: number): void {
+  const mv = liveOf(m).mv;
+  mv.endFrame = standN(m.caste); mv.frame = k % mv.endFrame;
+  m.doing = 0;
+}
+
+export const step = (sim: Sim): void => { sim.events.push(...stepInPlace(sim.s, { dtUs: PROVINCE_FRAME_US }, sim.mods, sim.P, sim.world)); spawnDue(sim); };
+export const frameOf = (sim: Sim): number => (sim.s.screen.kind === 'province' ? sim.s.screen.frames : 0);
+export const casteName = (c: number): string => CASTES[c] ?? String(c);
+
+const KEYS = ['x', 'y', 'dir', 'mode', 'status', 'doing', 'hp', 'st', 'xp'] as const;
+export type Key = (typeof KEYS)[number];
+export function portMan(m: Man): Record<Key, number> {
+  const lv = m.combat;
+  return { x: m.x, y: m.y, dir: m.dir, mode: lv?.rt.mode ?? 6, status: lv?.rt.status ?? 0xd, doing: m.doing, hp: m.cur[0], st: m.cur[1], xp: m.xp };
+}
+/** Отличия человека в кадре (ключи). */
+export function diff(m: Man, t: TMan, keys: readonly Key[] = KEYS): Key[] {
+  const p = portMan(m);
+  return keys.filter(k => p[k] !== (t as unknown as Record<Key, number>)[k]);
+}
+export { KEYS };

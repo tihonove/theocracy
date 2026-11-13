@@ -3,7 +3,8 @@
 // (повороты 45° за вызов, ожидание занятой клетки ≤ 20 кадров, объезд в окне), Man_GoToWork 0x80a02b0, переминание
 // FUN_0809c340. Скорость — Man_UpdateSpeed куска Б (formulas.ts). Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { rndScaled, type Building, type GameState, type Man, type Params, type Province, type RngState } from '../core/index.ts';
+import { rndScaled, type Building, type GameEvent, type GameState, type Man, type Params, type Province, type RngState } from '../core/index.ts';
+import type { ItemWorld } from './items.ts';
 import { MAN_ANIMS, type ManAnim } from './anims.gen.ts';
 import { isAlive, type CombatEnv, type Fighter } from './fighter.ts';
 import { isFighter, updateSpeed } from './formulas.ts';
@@ -27,6 +28,7 @@ const FIDGET_N = 101, FIDGET_KIND = 3; // число: переминание: tr
 const SOUND_RND = 2; // число: звук кадра — 2 вызова Rnd (FUN_0809fec0 + FUN_080a0150)
 const ROUTE_MAX_DIR = 4; // число: шаг пути = path[i] ^ 4
 const MODE_LT_BUILDING = 2; // число: mode < 2 (Move, MoveToBuilding) — unk_17f := 20
+const BT = 0x12, BT_END = 0x18; // число: status 0x12 (BloodThirst) → 0x18 (конец), когда путь кончился (WalkToTarget)
 
 /** Что движению нужно от кадра провинции (шов к бою, куску Д): «надо охранять» (FUN_080a0400 — в провинции враги ❓),
  *  захват чужого здания бойцом (FUN_081b0680), осмотр vslot13 при ходьбе без флага команды. Без хуков — мирная провинция. */
@@ -34,6 +36,10 @@ export interface MoveHooks {
   needGuard?(m: Man): boolean;
   capture?(m: Man, b: Building): void;
   lookAround?(m: Man): void;
+  /** Man_AttackStep 0x80a04b0 — события кадра анимации (удар, выстрел), до frame++ (fight.ts). */
+  attackStep?(m: Man): void;
+  /** Цель бега Man_UpdateSpeed (mode 4, status 4 — attackTarget и расстояние) (fight.ts). */
+  runTarget?(m: Man): { f: Fighter; cells: number } | undefined;
 }
 
 /** Что нужно шагу: сетка, провинция, параметры, ГСЧ, среда боя (для скорости и выносливости), командир. */
@@ -41,6 +47,10 @@ export interface MoveCtx {
   s: GameState; p: Province; province: number; g: MenGrid; params: Params; rng: RngState; env: CombatEnv; hooks: MoveHooks;
   leaderOf(m: Man): Man | null;
   building(index: number): Building | null;
+  /** Кадр провинции (VM_GetFrameCounter ❓ — кадры с входа), события, мир предметов (кадр боя). */
+  frame?: number;
+  emit?(e: GameEvent): void;
+  world?: ItemWorld;
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {
@@ -69,7 +79,7 @@ export function cellType(g: MenGrid, m: Man): number | null {
 
 /** Man_UpdateSpeed (кусок Б) по клетке под человеком. */
 export function speedNow(c: MoveCtx, m: Man): number {
-  return updateSpeed(fighterFor(c, m), m.building ? null : cellType(c.g, m), c.params);
+  return updateSpeed(fighterFor(c, m), m.building ? null : cellType(c.g, m), c.params, c.hooks.runTarget?.(m));
 }
 
 /** FUN_0809bef0: endFrame анимации (смерть в лесу — 12) 📖. */
@@ -104,11 +114,13 @@ export function animate(c: MoveCtx, m: Man): boolean {
     mv.stepAcc += (mv.endFrame * ((m.dir & 1) ? ODD_K : 1) * lv.rt.speed) >> STEP_SHIFT;
     while (mv.stepAcc >= STEP_FULL) {
       mv.stepAcc -= STEP_FULL;
+      c.hooks.attackStep?.(m);
       mv.frame++;
       if (mv.frame < mv.endFrame) frameSound(m, lv, c.rng);
     }
     if (mv.frame > mv.endFrame) mv.frame = mv.endFrame;
   } else {
+    c.hooks.attackStep?.(m);
     mv.frame++;
     if (mv.frame < mv.endFrame) frameSound(m, lv, c.rng);
   }
@@ -168,11 +180,17 @@ export const stand = (c: MoveCtx, m: Man): void => { setDoing(c, m, DOING.stand)
  *  SetDoing(0); с флагом — случайный кадр стояния (Rnd); снять запрос пути. */
 export function goToWork(c: MoveCtx, m: Man, random = false): void {
   if (!isAlive(m)) return;
-  const lv = liveOf(m);
-  if (c.hooks.needGuard?.(m)) { lv.rt.mode = MODE.guard; lv.rt.status = STATUS.stand; lv.mv.guardX = m.x; lv.mv.guardY = m.y; lv.rt.guardFlag = 0; }
-  else { lv.rt.mode = MODE.rest; lv.rt.status = STATUS.stand; }
+  const lv = liveOf(m), mv = lv.mv, rt = lv.rt;
+  clearRoute(mv); mv.rsDir = NO_DIR; mv.destX = -1; mv.destY = -1; mv.destBuilding = 0; // FUN_0809c5e0
+  dequeue(c.p, m, true);
+  if (m.patrol[0]) { rt.mode = MODE.patrol; rt.status = STATUS.stand; mv.findRouteCounter = PATROL_RETRY; }
+  else if (c.hooks.needGuard?.(m)) { // FUN_080aa450
+    rt.mode = MODE.guard; rt.status = STATUS.stand; mv.guardX = m.x; mv.guardY = m.y; mv.findRouteCounter = 0; rt.guardFlag = 0; rt.shooter = 0;
+    if (lv.ft) lv.ft.attackTarget = 0;
+  } else { rt.mode = MODE.rest; rt.status = STATUS.stand; mv.joinRetry = 0; mv.findRouteCounter = 0; } // FUN_080aa400
   setDoing(c, m, DOING.stand);
-  if (random) lv.mv.frame = rndScaled(c.rng, animOf(m, DOING.stand)?.n ?? 1);
+  if (random) mv.frame = rndScaled(c.rng, animOf(m, DOING.stand)?.n ?? 1);
+  mv.joinRetry = 0;
   dequeue(c.p, m);
 }
 
@@ -180,9 +198,10 @@ export function goToWork(c: MoveCtx, m: Man, random = false): void {
 function needRouteStatus(c: MoveCtx, m: Man): void {
   const rt = liveOf(m).rt;
   switch (rt.mode) {
-    case MODE.move: case MODE.pickUp: rt.status = STATUS.needRoute; break;
+    case MODE.move: case MODE.pickUp: rt.status = rt.status === BT ? BT_END : STATUS.needRoute; break;
     case MODE.toBuilding: rt.status = STATUS.needRouteBld; break;
-    case MODE.attack: case MODE.cast: rt.status = 4; break; // число: status 4 — догонять (AttackPerson/Cast)
+    case MODE.attack: rt.status = rt.status === BT ? BT_END : 4; break; // число: status 4 — догонять (AttackPerson)
+    case MODE.cast: rt.status = 4; break; // число: status 4 — догонять (Cast)
     case MODE.rest: rt.status = STATUS.gather; break;
     case MODE.guard: case MODE.patrol: rt.status = STATUS.stand; break;
     case MODE.follow: if (rt.status === 4) rt.status = STATUS.gather; else goToWork(c, m); break; // число: status 4

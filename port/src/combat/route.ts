@@ -39,8 +39,13 @@ interface Graph {
 
 /** Волна (FUN_08151800 / FUN_0814f370): три корзины-стека — текущая, +1, +2; соседи 7, 5, 3, 1 (+1), затем 6, 4, 2, 0 (+2);
  *  цель кладётся всегда; найдена — dist[цели] := level. Возврат: найденная клетка и level или null 📖. */
+/** Уровень последней волны (TD — DAT_08641168, окно — DAT_086411c8): цена поиска в квоте очереди путей (FUN_081534f0:
+ *  2·уровень² и 5·уровень²). Пишется при каждом запуске волны; ранний отказ (до волны) его не трогает — как у глобальных
+ *  объектов поиска оригинала 📖. */
+export const waveLevel = { last: 0 };
 function wave(g: Graph, dist: Int16Array, start: number, budget: number): { found: number; level: number } | null {
   let level = 0;
+  waveLevel.last = 0;
   if (dist[start] !== TARGET) { if (dist[start] < 1) return null; dist[start] = 0; } // «Man standing on barrier» (Fatal у TD)
   let cur: number[] = [start], plus1: number[] = [], plus2: number[] = [];
   const relax = (c: number, d: number, nd: number, into: number[]) => {
@@ -55,7 +60,7 @@ function wave(g: Graph, dist: Int16Array, start: number, budget: number): { foun
   while (cur.length && level < budget) {
     while (cur.length) {
       const c = cur.pop()!;
-      if (dist[c] === TARGET) { dist[c] = level; return { found: c, level }; }
+      if (dist[c] === TARGET) { dist[c] = level; waveLevel.last = level; return { found: c, level }; }
       for (const d of ODD) relax(c, d, level + 1, plus1);
       for (const d of EVEN) relax(c, d, level + PAIR, plus2);
     }
@@ -65,6 +70,7 @@ function wave(g: Graph, dist: Int16Array, start: number, budget: number): { foun
       if (cur.length) break;
     }
   }
+  waveLevel.last = level;
   return null;
 }
 

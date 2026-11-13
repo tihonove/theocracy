@@ -10,6 +10,9 @@ import { clearRoute, dequeue } from './requests.ts';
 import { freePositions } from './route.ts';
 import { goToWork, setDoing, type MoveCtx } from './move.ts';
 import { isAlive } from './fighter.ts';
+import { cmdAttack } from './fight.ts';
+import { dropLook } from './look.ts';
+import { provLive } from './live.ts';
 
 declare module '../core/command.ts' {
   interface CommandMap {
@@ -24,10 +27,13 @@ declare module '../core/command.ts' {
     manStop: { tribe: number; province: number; men: number[] };
     /** Охранять на месте (FUN_080a8e50 userCmd 0xe; `strict` — Guard FUN_080a8ed0, userCmd 0xf, guardFlag 1). */
     manGuard: { tribe: number; province: number; men: number[]; strict?: boolean };
+    /** Атаковать человека (FUN_080a8be0, userCmd 7 → Man_CmdAttackPerson 0x80a9ce0): `target` — Man.index цели (любого
+     *  племени); подчинённым — тот же приказ (нестроевой командир; строевой — «в строй», Д2 ❓). */
+    manAttack: { tribe: number; province: number; men: number[]; target: number; flag?: boolean };
   }
 }
 
-export const CMD = { move: 1, toBuilding: 2, leave: 5, stop: 0xd, guardHere: 0xe, guard: 0xf } as const; // число: коды userCmd (§4.3)
+export const CMD = { move: 1, toBuilding: 2, leave: 5, attack: 7, stop: 0xd, guardHere: 0xe, guard: 0xf } as const; // число: коды userCmd (§4.3)
 const STUCK_FRAMES = 0x14; // число: unk_17f := 20 (FUN_080a9960)
 const LEAVE_RETRY = 21; // число: findRouteCounter := trunc(21·Rnd) (Man_ProcessUserCommand 0x80a9474)
 
@@ -73,6 +79,14 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     for (const { man } of members(s, c.province, c.tribe, c.men)) order(man, { cmd: CMD.leave, flag: c.flag ?? true });
     return true;
   }
+  if (isCommand(c, 'manAttack')) {
+    if (!inProvince(c.province)) return reject('провинция не открыта');
+    const p = s.save.game.realm.provinces.items[c.province];
+    if (![...menOfFrame(p)].some(x => x.man.index === c.target)) return reject(`нет человека ${c.target}`);
+    for (const { man, group } of members(s, c.province, c.tribe, c.men))
+      for (const x of [man, ...group]) order(x, { cmd: CMD.attack, man: c.target, flag: c.flag ?? true });
+    return true;
+  }
   if (isCommand(c, 'manStop') || isCommand(c, 'manGuard')) {
     if (!inProvince(c.province)) return reject('провинция не открыта');
     const cmd = isCommand(c, 'manStop') ? CMD.stop : c.strict ? CMD.guard : CMD.guardHere;
@@ -111,12 +125,17 @@ export function processUserCommand(c: MoveCtx, m: Man): void {
     if (u.flag) mv.findRouteCounter = rndScaled(c.rng, LEAVE_RETRY);
     return;
   }
-  clearRoute(mv); dequeue(c.p, m, true);
-  mv.rsDir = 8; // число: rsDir 8 — нет направления
+  dropLook(provLive(c.p), m); // FUN_08065090 — снять осмотр
+  m.patrol[0] = 0; // FUN_080aa7d0: patrol := 0, путь и цель-точка сняты, Man_GoToWork(0)
   goToWork(c, m);
   mv.userCmd = null;
   const rt = lv.rt;
   switch (u.cmd) {
+    case CMD.attack: { // Man_CmdAttackPerson, если цель жива
+      const t = u.man ? c.g.byIndex.get(u.man) ?? null : null;
+      if (t && isAlive(t)) cmdAttack(c, m, t, u.flag);
+      break;
+    }
     case CMD.move: // FUN_080a9960
       if (rt.stunTimer) break;
       rt.mode = MODE.move; rt.status = STATUS.needRoute;

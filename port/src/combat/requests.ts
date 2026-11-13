@@ -6,7 +6,7 @@
 import type { Building, Man, Province } from '../core/index.ts';
 import { freeCell, step, type MenGrid } from './grid.ts';
 import { liveOf, provLive, RS, type ManMove } from './live.ts';
-import { cellOf, greedyMap, greedyMen, waveMap, waveMapBuilding, waveWindow, waveWindowBuilding, type Path } from './route.ts';
+import { cellOf, greedyMap, greedyMen, waveLevel, waveMap, waveMapBuilding, waveWindow, waveWindowBuilding, type Path } from './route.ts';
 
 const NDIR = 8; // число: соседей клетки
 const GREEDY_FINE_MAX = 16; // число: грубый жадный путь короче 16 — уточнить по людям (FUN_081534f0)
@@ -56,37 +56,49 @@ export function postRequest(g: MenGrid, p: Province, m: Man, to: { x: number; y:
   provLive(p).queue.push(m.index);
 }
 
-/** FUN_081534f0: обслужить очередь (фаза 1 — жадные, фаза 2 — волна) 📖. Бюджет не учитывается ❓ (см. шапку). */
-export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) => Building | null): void {
-  const q = provLive(p).queue;
+/** FUN_081534f0: обслужить очередь (фаза 1 — жадные, пока потрачено < квоты/2; фаза 2 — волна, пока < квоты) 📖.
+ *  Цена: длина грубого жадного пути; 2·уровень² волны TD и 5·уровень² окна. Возврат — потрачено (порядок с осмотром — frame.ts). */
+const HALF_BUDGET = 1, TD_COST = 2, WIN_COST = 5; // число: квота/2 (сдвиг), цена волны TD 2·L², окна 5·L² (FUN_081534f0)
+export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) => Building | null, budget = Infinity): number {
+  const pc = provLive(p), q = pc.queue;
   const men = q.map(i => g.byIndex.get(i)).filter((m): m is Man => !!m);
+  let spent = 0;
   for (const m of men) { // фаза 1
     const mv = liveOf(m).mv;
     mv.rsDelay++;
-    if (mv.rsState !== RS.greedy) continue;
+    if (mv.rsState !== RS.greedy || spent >= budget / (1 << HALF_BUDGET)) continue;
     const from = { x: mv.rsFromX, y: mv.rsFromY }, to = { x: mv.rsToX, y: mv.rsToY };
     const { path, ok } = greedyMap(g, cellOf(from), cellOf(to));
     mv.rsDir = 8; mv.rsRepeat = 0; mv.rsCoarse = 1; // число: rsDir 8 — взять из пути
-    if (path) setRoute(mv, path); // и неполный: волна откажет — человек пойдёт по нему ✅ R7
+    if (path) setRoute(mv, path); else setRoute(mv, null); // и неполный: волна откажет — человек пойдёт по нему ✅ R7
+    spent += path?.length ?? 0;
     if (!ok) { mv.rsState = RS.wave; continue; }
     mv.rsState = RS.done;
     if ((path?.length ?? 0) < GREEDY_FINE_MAX) { const fine = greedyMen(g, from, to); if (fine) { setRoute(mv, fine); mv.rsCoarse = 0; } }
   }
   for (const m of men) { // фаза 2
+    if (spent >= budget) break;
     const mv = liveOf(m).mv;
     if (mv.rsState !== RS.wave) continue;
     const from = { x: mv.rsFromX, y: mv.rsFromY };
     const b = mv.rsBuilding ? bldByIndex(mv.rsBuilding) : null;
+    waveLevel.last = pc.tdLevel ?? 0;
     const path = mv.rsBuilding ? (b ? waveMapBuilding(g, cellOf(from), b) : null) : waveMap(g, cellOf(from), cellOf({ x: mv.rsToX, y: mv.rsToY }));
+    pc.tdLevel = waveLevel.last;
+    spent += TD_COST * pc.tdLevel * pc.tdLevel;
     mv.rsState = path ? RS.done : RS.fail;
     if (path) {
       mv.rsDir = 8; mv.rsRepeat = 0; mv.rsCoarse = 1; // число: rsDir 8
       setRoute(mv, path);
       if (path.length < WAVE_FINE_MAX) {
+        waveLevel.last = pc.winLevel ?? 0;
         const fine = b ? waveWindowBuilding(g, from, b) : waveWindow(g, from, { x: mv.rsToX, y: mv.rsToY });
+        pc.winLevel = waveLevel.last;
+        spent += WIN_COST * pc.winLevel * pc.winLevel;
         if (fine) { setRoute(mv, fine); mv.rsCoarse = 0; }
       }
     }
   }
   q.length = 0;
+  return spent;
 }

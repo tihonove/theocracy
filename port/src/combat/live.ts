@@ -22,6 +22,8 @@ export interface UserCmd {
   /** 1 идти в точку, 2 в здание, 5 выйти из здания, 0xd стоп, 0xe охранять здесь, 0xf Guard, 0x10 охранять точку. */
   cmd: number;
   x?: number; y?: number; building?: number;
+  /** +0x9c userCmdMan — номер человека (приказ 7 «атаковать»). */
+  man?: number;
   /** +0xad «флаг команды» (cmdFlag после исполнения). */
   flag: boolean;
 }
@@ -52,10 +54,85 @@ export interface ManMove {
   seenFrame: number;
 }
 
-export interface ManCombat { rt: ManRuntime; mv: ManMove }
+/** Запрос осмотра человека (встроенный cLookAroundInterface, cMan +0x19c) — mechanics.md §4.4 📖. */
+export interface LookReq {
+  /** +0x18 тип (0 — не игрок, 1 — игрок, 6 — проверка одного человека, 10 — пусто), +0x0c/+0x10 центр, +0x14 радиус. */
+  type: number; cx: number; cy: number; radius: number;
+  /** +0x1c маска племён, +0x20 требуемые флаги tribeMask, +0x24 человек (тип 6). */
+  mask: number; flags: number; man: number;
+  /** +0x40 задержка (short), +0x39 найденный (номер человека, 0 — никого), +0x38 «готов». */
+  delay: number; found: number; ready: boolean;
+}
 
-/** Живое состояние провинции: очередь запросов пути (список @0x8641120 — номера людей по порядку постановки). */
-export interface ProvinceCombat { queue: number[] }
+/** Поля боя cMan (не в .tsg): цели, атакующие, маска событий анимации, осмотр, биты видимости 📖. */
+export interface ManFight {
+  /** +0x10d target (BloodThirst), +0x10f attackTarget (AttackPerson/Guard), +0x111/+0x115 targetX/Y. */
+  target: number; attackTarget: number; targetX: number; targetY: number;
+  /** +0x183 сколько бьют этого человека (Man_OnAttackedBy ++, раз в 100 кадров −1). */
+  attackers: number;
+  /** +0x123 маска уже сработавших событий кадров анимации (бит 1 выстрел, 2 удар, 4/8 заклинание). */
+  events: number;
+  /** +0x19c осмотр. */
+  look: LookReq;
+  /** Биты tribeMask (+0x1a0), которые пишет cMan::Process: 18 «виден», 19 «не отравлен» (в .tsg — как были) 📖. */
+  visible: boolean; clean: boolean;
+}
+
+export interface ManCombat { rt: ManRuntime; mv: ManMove; ft?: ManFight }
+
+/** Снаряд в ufoList провинции (cMissile, mechanics.md §1.1 шаг 11): полёт в пикселях вида, попадание по прилёте 📖. */
+export interface Missile {
+  /** Класс по виду снаряда vslot10: 0 cArrow, 1 cSpear, 2 cBullet (мушкет), 3 cBullet/cRocket (пушка, Wonderbow). */
+  kind: number;
+  /** +0xc стрелок, +0xe цель (номер человека, 0 — нет), +0x51 каста стрелка (cBullet). */
+  shooter: number; target: number; caste: number;
+  /** +0x18/+0x1c точка стрелка (пиксели), +0x30/+0x34 клетка цели; +0x28/+0x2c старт (пиксели), +0x10/+0x14 вектор, +0x38 длина, +0x3c пройдено, +0x40 скорость. */
+  bx: number; by: number; tx: number; ty: number; sx: number; sy: number; dx: number; dy: number; len: number; done: number; speed: number;
+  /** +0x49 ATT, запомненный при выстреле (−1 — нет). */
+  att: number;
+  /** cBullet +0x50: первый кадр полёта ещё не был (пересчёт старта по таблице выстрела). */
+  first: boolean;
+}
+
+/** Состояние боя провинции (FUN_081d7e40, cProvince +0x40a4c…+0x40e7c) 📖. */
+export interface BattleState {
+  /** +0x40e7c hostilesPresent, +0x40a4c battleSituation, +0x40a9c battleEnding, +0x40aa0 battleStatFrames, +0x40aad. */
+  hostiles: boolean; situation: boolean; ending: boolean; statFrames: number; endFlag: boolean;
+  /** Снимки окна итогов «до» (FUN_081c78c0(this, 1)): живые по 7 категориям — игрок, враги. */
+  before: { player: number[]; enemy: number[] } | null;
+  /** Потери по ходу боя (учёт смертей prov.vslot63): игрок, враги. */
+  losses: { player: number; enemy: number };
+}
+
+/** Живое состояние провинции: очередь запросов пути (список @0x8641120 — номера людей по порядку постановки), очередь
+ *  осмотра (сервер @0x859ae40), траты серверов прошлого кадра (DAT_0865aa84 путь, DAT_0865aa88 осмотр), накопленная цена
+ *  немедленных проверок (сервер +0x18), снаряды (ufoList), бой, счётчик капитуляции DAT_084ca13d. */
+export interface ProvinceCombat {
+  queue: number[];
+  looks?: number[]; routeSpent?: number; lookSpent?: number; lookAcc?: number;
+  /** Последний уровень волны TD (DAT_08641168) и окна (DAT_086411c8) — цена в квоте пути. */
+  tdLevel?: number; winLevel?: number;
+  ufos?: Missile[]; battle?: BattleState; surrender?: number;
+  /** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —
+   *  у оригинала счётчик идёт с запуска игры; в .tsg его нет, порт считает от входа (0). */
+  vmBase?: number;
+}
+
+declare module '../core/command.ts' {
+  interface EventMap {
+    /** Удар или попадание (Man_TakeMeleeHit / Man_TakeMissileHit). */
+    manHit: { province: number; attacker: number; victim: number; damage: number; kind: 'melee' | 'missile'; killed: boolean };
+    /** Смерть (FUN_080974d0). */
+    manDied: { province: number; man: number; tribe: number };
+    /** Предметы убитого должны выпасть (FUN_080a83b0 — cMitemObj ❓ не создаётся). */
+    itemsLost: { province: number; man: number; items: number };
+    /** «Battle situation begin» / «Battle situation end.» (FUN_081d7e40). */
+    battleBegin: { province: number };
+    battleEnd: { province: number; playerAlive: boolean; enemyAlive: boolean; losses: { player: number; enemy: number } };
+    /** Капитуляция: племя `from` сдаётся племени `to` (Province_TransferTribe — кусок Д2). */
+    surrender: { province: number; from: number; to: number };
+  }
+}
 
 declare module '../core/save/types.ts' {
   interface Man { combat?: ManCombat }
@@ -83,3 +160,13 @@ export function resetLive(m: Man): ManCombat {
 }
 export const liveOf = (m: Man): ManCombat => m.combat ?? resetLive(m);
 export const provLive = (p: Province): ProvinceCombat => (p.combat ??= { queue: [] });
+
+const LOOK_NONE = 10; // число: тип осмотра 10 — «пусто» (FUN_08065090: +0x18 := 10)
+const BIT_VISIBLE = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 18 «виден», 19 «не отравлен»
+export const newLook = (): LookReq => ({ type: LOOK_NONE, cx: 0, cy: 0, radius: 0, mask: 0, flags: 0, man: 0, delay: LOOK_NONE, found: 0, ready: false });
+/** Поля боя человека (создаются при первом обращении; биты видимости — из сохранённого tribeMask). */
+export function fightOf(m: Man): ManFight {
+  const lv = liveOf(m);
+  return (lv.ft ??= { target: 0, attackTarget: 0, targetX: 0, targetY: 0, attackers: 0, events: 0, look: newLook(),
+    visible: (m.unk1a0 & BIT_VISIBLE) !== 0, clean: (m.unk1a0 & BIT_CLEAN) !== 0 });
+}

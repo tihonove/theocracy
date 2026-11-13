@@ -3,13 +3,25 @@
 // осмотр) — точки расширения куска Д (хуки MoveHooks и пометки «кусок Д» ниже). Пометки: ✅ / 📖 / ❓.
 
 import { rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepGoal } from '../core/index.ts';
+import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
+import {
+  attackPerson, attackStep, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, ST,
+  targetOf, vaporize,
+} from './fight.ts';
+import { isEnemyTribe, REVEAL_FRAMES } from './fighter.ts';
+import { updateVision } from './formulas.ts';
+import { dirTo, manAt, step } from './grid.ts';
+import { itemsTick, type ItemWorld } from './items.ts';
+import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
+import { ufoFrame } from './missiles.ts';
+import { CMD } from './orders.ts';
 import { isAlive, type CombatEnv } from './fighter.ts';
 import { frameTick } from './formulas.ts';
 import { heroRegen, isHero, regenTick } from './heroes.ts';
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
-import { DOING, MODE, STATUS, liveOf, provLive, resetLive } from './live.ts';
+import { DOING, MODE, STATUS, fightOf, liveOf, provLive, resetLive } from './live.ts';
 import {
-  animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
+  animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
 import { processUserCommand } from './orders.ts';
 import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
@@ -36,7 +48,13 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   const p = s.save.game.realm.provinces.items[province];
   const leaders = new Map<number, Man>();
   for (const l of p.men) for (const gr of l.groups) for (const m of gr.members) leaders.set(m.index, gr.leader);
-  return { s, p, province, g, params: ctx.params, rng: ctx.rng, env: envOf(s, ctx), hooks, leaderOf: m => leaders.get(m.index) ?? null, building: bldOf(p) };
+  const env: CombatEnv = envOf(s, ctx);
+  const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, leaderOf: m => leaders.get(m.index) ?? null,
+    building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e) };
+  c.hooks = { ...fightHooks(c), ...hooks };
+  c.world = itemWorld(c);
+  (env as { die?: CombatEnv['die'] }).die = f => manDie(c, f.man);
+  return c;
 }
 
 /** Кем движет модуль боя: всеми, кроме работников, которых сейчас ведёт модуль экономики через шов stepToward (у них
@@ -51,7 +69,7 @@ export function ordered(m: Man): boolean {
   return lv.mv.userCmd !== null || (lv.rt.mode !== MODE.rest && lv.rt.mode !== MODE.guard) || m.doing === DOING.walk;
 }
 
-/** Подчинённый в Rest/0xd (cMan::Process 0x80a3c86…0x80a3fb3) 📖 — нестроевой вариант (строй — кусок Д ❓):
+/** Подчинённый в Rest/0xd (cMan::Process 0x80a3c86…0x80a3fb3) 📖 — нестроевой вариант (строй — кусок Д2 ❓):
  *  joinRetryCounter; при 0 — dx² + dy² > n → собраться у командира (status 0x10), иначе переминаться; затем 30/10. */
 function memberRest(c: MoveCtx, m: Man, leader: Man): void {
   const lv = liveOf(m), rt = lv.rt;
@@ -76,36 +94,82 @@ function gather(c: MoveCtx, m: Man, leader: Man): void {
   liveOf(m).rt.status = 0xf; // число: status 0xf — идёт к месту у командира
 }
 
-/** cMan::Process (движение) 📖. Возврат false — человек кончился (призрак). */
+const ATTACKERS_PERIOD = 100; // число: attackers −1 раз в 100 кадров (VM_GetFrameCounter % 100)
+const BIT_ALIVE_STEP = 0x14; // число: unk_122 := 20 при ходьбе
+const STUCK_GUARD = 0x32; // число: unk_17f := 50 — «застрял» в охране (cMan::Process Move 0)
+const DOING_DYING_ANIM = 2; // число: doing 2 — анимация смерти
+
+/** Таймеры живого (cMan::Process 0x80a0d00…0x80a12cf) 📖: усталость, невидимость (бит 18 «виден»), vslot53, яд (бит 19
+ *  «не отравлен»), findRouteCounter, перезарядка, attackers (раз в 100 кадров), unk_17f, unk_122, слепота. */
+function liveTick(c: MoveCtx, m: Man, frame: number): void {
+  const lv = liveOf(m), mv = lv.mv, rt = lv.rt, ft = fightOf(m);
+  const f = fighterFor(c, m);
+  frameTick(f, frame, m.building ? null : cellType(c.g, m), c.env, x => (isHero(x) ? heroRegen(x, c.env) : regenTick(x, c.env)));
+  ft.visible = !(rt.hideTime !== 0 && rt.revealTime === 0);
+  ft.clean = !m.poisoned;
+  if (mv.findRouteCounter > 0) mv.findRouteCounter--;
+  if (ft.attackers && (frame >>> 0) % ATTACKERS_PERIOD === 0) ft.attackers--;
+  if (mv.unk17f) mv.unk17f--;
+  if (m.doing === DOING.walk) mv.unk122 = BIT_ALIVE_STEP;
+  else if (mv.unk122) mv.unk122--;
+}
+
+/** Сброс целей (cMan::Process 0x80a15c3…0x80a1740) 📖: attackTarget (кроме mode 11) и target — призрак или уже не враг. */
+function dropTargets(c: MoveCtx, m: Man): void {
+  const ft = fightOf(m), rt = liveOf(m).rt;
+  const at = attackTargetOf(c, m);
+  if (at && rt.mode !== MODE.cast && !hostile(c, m, at)) ft.attackTarget = 0;
+  const t = targetOf(c, m);
+  if (t && !hostile(c, m, t)) ft.target = 0;
+}
+
+/** Конец логики кадра (0x80a6ac0) 📖: Man_UpdateVision; не в здании — у соседей другой стороны засвет 20 (cTribe::IsSameSide ❓
+ *  = своё племя или союз). */
+function epilogue(c: MoveCtx, m: Man): void {
+  updateVision(fighterFor(c, m), true, onMap(m), c.params);
+  if (m.building) return;
+  for (let d = 0; d < 8; d++) { // число: 8 соседей
+    const n = step(m.x, m.y, d), w = manAt(c.g, n.x, n.y);
+    if (w && w.tribe !== m.tribe && isEnemyTribe(m.tribe, w.tribe, c.env)) liveOf(w).rt.revealTime = REVEAL_FRAMES;
+  }
+}
+
+/** cMan::Process 0x80a0c60 📖 (mechanics.md §4.1). */
 export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   if (m.doing === DOING.ghost) return;
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt;
-  if (isAlive(m)) {
-    const f = fighterFor(c, m);
-    frameTick(f, frame, m.building ? null : cellType(c.g, m), c.env, x => (isHero(x) ? heroRegen(x, c.env) : regenTick(x, c.env)));
-    if (mv.findRouteCounter > 0) mv.findRouteCounter--;
-    if (mv.unk17f) mv.unk17f--;
-    if (m.doing === DOING.walk) mv.unk122 = 20; // число: unk_122 := 0x14 при ходьбе
-    else if (mv.unk122) mv.unk122--;
-  }
+  if (isAlive(m)) liveTick(c, m, frame);
+  if (m.items.length && c.world) itemsTick(fighterFor(c, m), c.env, c.world);
   if (!animate(c, m)) return;
-  if (m.doing === DOING.dying) { m.doing = DOING.ghost; removeFromGrid(c.g, m); return; } // Man_Vaporize
-  if (!isAlive(m)) { // Man_Die → анимация смерти — кусок Д (здесь: в здании — сразу призрак)
-    if (m.building) { m.doing = DOING.ghost; return; }
+  if (m.doing === DOING_DYING_ANIM) { vaporize(c, m); return; } // Man_Vaporize
+  if (!isAlive(m)) { // hp ≤ 0: в здании — сразу призрак, иначе анимация смерти
+    if (m.building) { vaporize(c, m); return; }
     setDoing(c, m, DOING.dying);
     return;
   }
   setDoing(c, m, DOING.stand);
   processUserCommand(c, m);
+  dropTargets(c, m);
   if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»
   const leader = c.leaderOf(m);
   switch (rt.mode) {
     case MODE.move:
       if (rt.status === STATUS.walk) {
         if (walkToTarget(c, m)) goToWork(c, m);
-        else if (!mv.cmdFlag) c.hooks.lookAround?.(m); // vslot13 осмотр — кусок Д
+        if (!mv.cmdFlag && rt.mode === MODE.move) lookAround(c, m); // vslot13 осмотр
+        if (rt.mode === MODE.move && rt.status === STATUS.walk && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
+          const x = mv.destX, y = mv.destY;
+          goToWork(c, m);
+          mv.destX = x; mv.destY = y; mv.unk17f = STUCK_GUARD;
+        }
       } else if (rt.status === STATUS.needRoute) {
         if (needRoute(c, m)) rt.status = STATUS.walk;
+      } else if (rt.status === ST.defend || rt.status === ST.defFace || rt.status === ST.defHit) {
+        if (!defend(c, m)) { rt.status = STATUS.needRoute; mv.findRouteCounter = 0; }
+      } else if (rt.status === ST.stand) {
+        if (speedNow(c, m) !== 0) rt.status = STATUS.walk;
+      } else if (rt.status >= 0x11 && rt.status <= ST.btEnd) { // число: 0x11…0x18 — BloodThirst
+        if (!bloodThirst(c, m)) { rt.status = STATUS.needRoute; mv.findRouteCounter = 0; }
       }
       break;
     case MODE.toBuilding:
@@ -113,21 +177,34 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         if (walkToTarget(c, m)) goToWork(c, m);
       } else if (rt.status === STATUS.needRouteBld) {
         if (needRoute(c, m)) rt.status = STATUS.walkBld;
+      } else if (rt.status === ST.defend || rt.status === ST.defFace || rt.status === ST.defHit) {
+        if (!defend(c, m)) { rt.status = STATUS.needRouteBld; mv.findRouteCounter = 0; }
+      } else if (rt.status >= 0x11 && rt.status <= ST.btEnd) { // число: 0x11…0x18
+        if (!bloodThirst(c, m)) { rt.status = STATUS.needRouteBld; mv.findRouteCounter = 0; }
       }
       break;
+    case MODE.attack:
+      attackPerson(c, m);
+      break;
     case MODE.rest:
+      if (leader && leader.building && m.caste !== 28 && m.caste !== 2) break; // число: лама, ягуар; вслед в здание — Д2 ❓
       if (c.hooks.needGuard?.(m)) { goToWork(c, m); break; }
-      if (rt.status === STATUS.stand) { if (leader) memberRest(c, m, leader); else fidget(c, m); }
-      else if (rt.status === STATUS.gather) { if (leader) gather(c, m, leader); else rt.status = STATUS.stand; }
+      if (rt.status === STATUS.stand) {
+        if (speedNow(c, m) === 0) break;
+        if (leader) memberRest(c, m, leader); else fidget(c, m);
+      } else if (rt.status === STATUS.gather) { if (leader) gather(c, m, leader); else rt.status = STATUS.stand; }
       else if (rt.status === 0xf) { // число: status 0xf — идёт к месту у командира
         if (!mv.route || !mv.routeLen) { if (!inQueue(mv)) needRoute(c, m); }
         else if (walkToTarget(c, m)) goToWork(c, m);
-      }
+      } else if (rt.status === ST.defend || rt.status === ST.defFace || rt.status === ST.defHit) {
+        if (!defend(c, m)) { rt.status = STATUS.stand; mv.joinRetry = 0; }
+      } else if (rt.status >= 0x11 && rt.status <= ST.btEnd) { rt.status = STATUS.stand; mv.joinRetry = 0; } // число: 0x11…0x18
       break;
-    case MODE.guard: // охрана без врагов: стоять; возврат к точке и бой — кусок Д
+    case MODE.guard:
+      guard(c, m);
       break;
   }
-  if (rt.mode < MODE_LT_BUILDING && mv.unk17f === 0 && mv.cmdFlag && c.hooks.needGuard?.(m)) goToWork(c, m); // «застрял» — Guard
+  epilogue(c, m);
 }
 
 /** Шов экономики (SimContext.stepToward): работник идёт к цели настоящим путём — запрос в очереди, WalkToTarget с
@@ -167,22 +244,82 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
   return wait;
 }
 
-/** Кадр людей провинции (часть cProvince::Do) 📖. */
-export function combatFrame(s: GameState, province: number, ctx: SimContext, hooks: MoveHooks = {}): void {
+const QUOTA = 40000, QUOTA_MORE = 10000; // число: квота очередей пути и осмотра за кадр, добор (cProvince::Do 0x81daf4b…)
+
+/** Шаг 18 cProvince::Do 📖: первым обслуживается тот, кто в прошлом кадре потратил меньше (осмотр — если его траты <
+ *  трат пути); первый — квота 40000, второй — 40000 − потрачено, затем (одиночная игра) добор по 10000, пока вызов
+ *  что-то сделал (у оригинала — ещё и пока не прошло 30 мс настенного времени ❓: считается, что успевает). Каждый вызов
+ *  сервера осмотра уменьшает задержку всех запросов на 1 — поэтому второй в паре ускоряет осмотр. */
+export function serviceFrame(c: MoveCtx): void {
+  const pc = provLive(c.p);
+  const look = (b: number) => serviceLooks(c.g, pc, b);
+  const route = (b: number) => serviceQueue(c.g, c.p, c.building, b);
+  if ((pc.lookSpent ?? 0) < (pc.routeSpent ?? 0)) {
+    pc.lookSpent = look(QUOTA);
+    if (QUOTA - pc.lookSpent < 1) pc.routeSpent = 0;
+    else { pc.routeSpent = route(QUOTA - pc.lookSpent); for (let r = route(QUOTA_MORE); ; r = route(QUOTA_MORE)) { pc.routeSpent += r; if (!r) break; } }
+  } else {
+    pc.routeSpent = route(QUOTA);
+    if (QUOTA - pc.routeSpent < 1) pc.lookSpent = 0;
+    else { pc.lookSpent = look(QUOTA - pc.routeSpent); for (let r = look(QUOTA_MORE); ; r = look(QUOTA_MORE)) { pc.lookSpent += r; if (!r) break; } }
+  }
+}
+
+/** Хуки кадра боя по умолчанию (настоящие правила): надо охранять, осмотр, события анимации, бег. */
+export function fightHooks(c: MoveCtx): MoveHooks {
+  return {
+    needGuard: m => needGuard(c, m),
+    lookAround: m => lookAround(c, m),
+    attackStep: m => attackStep(c, m),
+    runTarget: m => runTarget(c, m),
+  };
+}
+
+/** Мир предметов над сеткой (ItemWorld): клетка перед лицом, люди вокруг (спираль осмотра, живые и видимые), направление,
+ *  стоп (Man_CmdStop — приказ 0xd) 📖 / ❓ (порядок «вокруг»). */
+export function itemWorld(c: MoveCtx): ItemWorld {
+  return {
+    inFront: f => { const n = step(f.man.x, f.man.y, f.man.dir); const w = manAt(c.g, n.x, n.y); return w ? fighterFor(c, w) : null; },
+    around: (f, r) => lookAll(c.g, f.man.x, f.man.y, r, FLAGS.seen).map(w => fighterFor(c, w)),
+    dirTo: (a, b) => dirTo(a.man, b.man),
+    stop: f => { liveOf(f.man).mv.userCmd = { cmd: CMD.stop, flag: true }; },
+  };
+}
+
+/** Кадр людей провинции (часть cProvince::Do) 📖. `hooks` — замена правил (тесты, лаборатория); `battle` — точки Д2. */
+export function combatFrame(s: GameState, province: number, ctx: SimContext, hooks: MoveHooks = {}, battle: BattleHooks = {}): void {
   rndScaled(ctx.rng, CHECKSUM_N); // шаг 1: контрольная сумма сети — всегда, и в одиночной игре 📖
-  // шаг 4: состояние боя (FUN_081d7e40) — кусок Д
-  // шаг 5: приказы игрока — команды ядра, исполнены до кадра (combatCommand: userCmd)
   const g = gridFor(s, province, ctx.terrain);
   if (!g) return;
   const c = moveCtx(s, province, g, ctx, hooks);
-  const frame = s.screen.kind === 'province' ? s.screen.frames : 0; // VM_GetFrameCounter ❓ — кадры с входа
+  const frame = s.screen.kind === 'province' ? s.screen.frames : 0;
   if (frame === 1) combatEnter(s, province, frame); // первый кадр после входа: Man_PlaceOnMap — живое заново
+  const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
+  battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
+  // шаг 5: приказы игрока — команды ядра, исполнены до кадра (combatCommand: userCmd)
+  const gone: Man[] = [];
   for (const { man } of menOfFrame(c.p)) { // шаг 9: племена 0…10, командиры → одиночки → подчинённые
+    if (man.doing === DOING.ghost) { if (!referenced(c, man.index)) gone.push(man); continue; } // cMan::Process → manRefs ≠ 0
     if (!driven(man) || (!onMap(man) && !man.building)) continue;
-    manProcess(c, man, frame);
+    manProcess(c, man, vm);
   }
-  // шаги 10–17: птицы, ufoList (снаряды, заклинания), миссии, боевой ИИ, капитуляция (1 Rnd при враге) — кусок Д / этапы 9, 11, 12
-  serviceQueue(g, c.p, c.building); // шаг 18: очередь путей (вся, ❓ решено без человека)
+  for (const m of gone) removeMan(c.p, m);
+  // шаг 10: птицы (вид); шаг 11: ufoList — снаряды (заклинания и cUFO — этапы 9, 12)
+  ufoFrame(c);
+  // шаги 13–14: миссии (этап 12), боевой ИИ cBattleAI (этап 11)
+  surrenderFrame(c, battle); // шаг 16: капитуляция (1 Rnd, когда счётчик дошёл)
+  serviceFrame(c); // шаг 18: очереди пути и осмотра
+}
+
+/** Убрать человека из списков провинции (cManList: cMan::Process вернул 0) 📖. */
+function removeMan(p: Province, m: Man): void {
+  const l = p.men[m.tribe];
+  if (!l) return;
+  const i = l.singles.indexOf(m);
+  if (i >= 0) { l.singles.splice(i, 1); return; }
+  for (const gr of l.groups) { const k = gr.members.indexOf(m); if (k >= 0) { gr.members.splice(k, 1); return; } }
+  const g = l.groups.findIndex(x => x.leader === m);
+  if (g >= 0 && !l.groups[g].members.length) l.groups.splice(g, 1);
 }
 
 /** Вход в провинцию: живое состояние людей заново (Man_ResetRuntime; Man_PlaceOnMap — таймеры боя 0) 📖, очередь пуста. */
@@ -192,5 +329,7 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
     if (frame !== undefined && man.combat && man.combat.mv.seenFrame === frame) continue; // уже ведёт шов экономики в этом кадре
     resetLive(man);
   }
-  provLive(p).queue = provLive(p).queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));
+  const pc = provLive(p);
+  pc.queue = pc.queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));
+  resetLooks(pc); pc.ufos = []; pc.battle = undefined; pc.routeSpent = 0; pc.lookSpent = 0; // vslot1: бой и очереди заново
 }

@@ -143,8 +143,10 @@ describe('§4.3 приказы (userCmd), §2.4 здание', () => {
     const f = field();
     const m = put(f, 'Swordsman', 30, 30);
     frame(f, [{ type: 'manGuard', tribe: 0, province: f.province, men: [m.index], strict: true }]);
+    // приказ исполнен (Man_Guard: точка, guardFlag 1), но в мирной провинции ветка Guard сразу уводит в простой
+    // (cMan::Process mode 7: FUN_080a0400 = 0 → Man_GoToWork) 📖 — точка охраны остаётся
     for (let i = 0; i < 3; i++) frame(f);
-    expect([liveOf(m).rt.mode, liveOf(m).rt.status, liveOf(m).mv.guardX, liveOf(m).rt.guardFlag]).toEqual([MODE.guard, STATUS.stand, 30, 1]);
+    expect([liveOf(m).rt.mode, liveOf(m).rt.status, liveOf(m).mv.guardX]).toEqual([MODE.rest, STATUS.stand, 30]);
     frame(f, [{ type: 'manStop', tribe: 0, province: f.province, men: [m.index] }]);
     for (let i = 0; i < 3; i++) frame(f);
     expect(liveOf(m).rt.mode).toBe(MODE.rest);

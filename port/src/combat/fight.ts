@@ -1,0 +1,562 @@
+// Бой человека в кадре провинции — mechanics.md §4.2–4.6 и разбор cMan.c (адреса у функций): осмотр vslot13, нападение
+// BloodThirst (vslot14 0x809dd30), приказ «атаковать» (mode 4, cMan::Process 0x80a1ff0…), охрана (mode 7, 0x80a4a38…),
+// ответ на удар (Man_TakeMeleeHit 0x8097860, Man_CanRetaliate 0x809d2b0, Man_Defend 0x809d3b0, Man_OnAttackedBy 0x80a6f00),
+// события кадров анимации (Man_AttackStep 0x80a04b0), выстрел (Man_StartAttack 0x809ce60), смерть (FUN_080974d0).
+// Тактического ИИ здесь нет (этап 11): люди без приказа — Rest/Guard + осмотр + ответный удар, как cMan без cBattleAI.
+// Пометки: ✅ эталон / 📖 код / ❓ предположение.
+
+import { rndScaled, IS_LEADER_CASTE, type Man } from '../core/index.ts';
+import { GUARD_DEFAULT } from './castes.gen.ts';
+import { meleeHit, missileHit } from './damage.ts';
+import { isAlive, isEnemyTribe, reveal, type Fighter } from './fighter.ts';
+import { attackRange, combatOf, setAttackCooldown, updateSpeed } from './formulas.ts';
+import { heroRange } from './heroes.ts';
+import { dirTo, manAt, manDistance, removeFromGrid, step } from './grid.ts';
+import { DOING, MODE, STATUS, fightOf, liveOf, provLive, type ManFight } from './live.ts';
+import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, seeNow, serviceOne, takeReady } from './look.ts';
+import { animOf, cellType, fighterFor, goToWork, setDoing, walkToTarget, type MoveCtx } from './move.ts';
+import { clearRoute, dequeue, inQueue, postRequest } from './requests.ts';
+import { launch } from './missiles.ts';
+
+/** Статусы нападения (+0x108) 📖: 4…8 — AttackPerson/Guard (решить, готов к удару, бьёт, готов стрелять, стреляет),
+ *  9/0xa/0xb — Man_Defend, 0x12…0x18 — BloodThirst (те же шаги), 0x19 — конец заклинания охраны. */
+export const ST = {
+  attack: 4, ready: 5, hit: 6, aim: 7, shoot: 8, defend: 9, defFace: 0xa, defHit: 0xb, stand: 0xd,
+  bt: 0x12, btReady: 0x13, btHit: 0x14, btAim: 0x15, btShoot: 0x16, btCast: 0x17, btEnd: 0x18, guardCast: 0x19,
+} as const; // число: коды status (cMan +0x108)
+const DOING_HIT = 4, DOING_SHOOT = 5; // число: doing 4 — удар, 5 — выстрел
+const EV_SHOOT = 1, EV_HIT = 2, EV_SPELL = 4, EV_SPELL_END = 8; // число: биты событий кадров анимации (.idx, столбец 3)
+const RETREAT_N = 9, RETREAT_K = -4; // число: отскок не-бойца ближнего боя: trunc(9·Rnd − 4) по x и y (Man_TakeMeleeHit)
+const ADJ_RADIUS = 2; // число: радиус проверки «рядом» FUN_0809cfe0 (FUN_08065bc0(…, 2, …))
+const LOOK_DELAY = 10; // число: задержка осмотра, кадров (vslot13, охрана, BloodThirst)
+const CHASE_MIN = 10, CHASE_K = 8, CHASE_FINE = 3; // число: FUN_080a0ae0: findRouteCounter := max(10, 8n) / max(10, 8n/3)
+const WAIT_ROUTE = -1; // число: findRouteCounter 0xffff — ждёт ответа пути
+const CMD_MOVE = 1; // число: userCmd 1 — идти в точку (FUN_080a85d0)
+const GHOST = 10; // число: doing 10 — призрак
+const VISION3 = 3; // число: радиус осмотра 3·обзор
+const CASTE_DRAGONKILLER = 40; // число: каста Wonderbow — свой осмотр охраны FUN_08065d00 (тип 8) ❓
+
+/** vslot18 «ближний бой» — классы с переопределением (cMan_Spearman, Jaguar, Shadow, Stonewarrior, Comm1, Cortes, Lovas,
+ *  MainKnight, MoJaguar, Swordsman, Swordsman_Hero, Spearman_Hero; остальные — cMan::vslot18 0x80ad2a0 = 0) 📖. */
+export const MELEE_CASTES: ReadonlySet<number> = new Set([1, 2, 3, 4, 10, 13, 17, 26, 29, 33, 34, 36]); // число: касты
+export const isMelee = (m: Man): boolean => MELEE_CASTES.has(m.caste);
+export const isShooter = (m: Man): boolean => combatOf(m.caste)?.shooter ?? false;
+export const isCaster = (m: Man): boolean => (combatOf(m.caste)?.caster ?? 0) !== 0;
+/** vslot36 «строевой командир» (cFormationLeader, +0x20c) ❓ строй — кусок Д2: здесь только признак. */
+export const isFormationLeader = (m: Man): boolean => IS_LEADER_CASTE[m.caste] && (m.formationLeading ?? 0) !== 0;
+
+const byIdx = (c: MoveCtx, i: number): Man | null => (i ? c.g.byIndex.get(i) ?? null : null);
+/** manByIndex[поле] с проверкой «призрак → поле := 0» (повторяется в cMan у каждого чтения цели) 📖. */
+function ref(c: MoveCtx, ft: ManFight, key: 'target' | 'attackTarget'): Man | null {
+  const t = byIdx(c, ft[key]);
+  if (t && t.doing === GHOST) { ft[key] = 0; return null; }
+  return t;
+}
+export const targetOf = (c: MoveCtx, m: Man): Man | null => ref(c, fightOf(m), 'target');
+export const attackTargetOf = (c: MoveCtx, m: Man): Man | null => ref(c, fightOf(m), 'attackTarget');
+
+/** «Враг» в проверках cMan: племя цели ≠ своё, отношение племени цели к своему ≠ 5, своё ≠ 9 📖. */
+export const hostile = (c: MoveCtx, m: Man, t: Man): boolean => isEnemyTribe(t.tribe, m.tribe, c.env);
+
+/** Поворот на 45° к направлению (BloodThirst, AttackPerson, Guard): (dir − нужное) & 7 = 0 — смотрит; 1…3 — dir − 1,
+ *  4…7 — dir + 1; оглушённый не крутится 📖. Возврат: уже смотрит. */
+function face(m: Man, want: number): boolean {
+  const diff = (m.dir - want) & 7; // число: & 7 — по модулю 8
+  if (diff === 0) return true;
+  if (!liveOf(m).rt.stunTimer) m.dir = (diff < 4 ? m.dir - 1 : m.dir + 1) & 7; // число: половина круга, & 7
+  return false;
+}
+const facing = (m: Man, t: Man): boolean => dirTo(m, t) === m.dir;
+
+/** FUN_0809cfe0: цель жива и стоит в одной из 8 соседних клеток (обход 0…7), затем немедленная проверка «видна» (тип 6,
+ *  радиус 2, флаги 0x50000) 📖. */
+export function adjacent(c: MoveCtx, m: Man, t: Man | null): boolean {
+  if (!t || !isAlive(t)) return false;
+  for (let d = 0; d < 8; d++) { // число: 8 соседей
+    const n = step(m.x, m.y, d);
+    if (manAt(c.g, n.x, n.y) === t) return seeNow(provLive(c.p), m.x, m.y, ADJ_RADIUS, t, FLAGS.seen);
+  }
+  return false;
+}
+
+/** vslot12 — дальность выстрела касты (у Turmoth + HERO12_RANGE_MOD) 📖. */
+export const shotRange = (c: MoveCtx, m: Man): number => heroRange(fighterFor(c, m), combatOf(m.caste)?.range ?? 0, c.params);
+
+/** FUN_0809d180: цель не рядом и видна в min(vslot12, 3·обзор) 📖. */
+export function inShotRange(c: MoveCtx, m: Man, t: Man | null): boolean {
+  if (!t || adjacent(c, m, t)) return false;
+  const v3 = liveOf(m).rt.vision * VISION3, r = shotRange(c, m);
+  return seeNow(provLive(c.p), m.x, m.y, r < v3 ? r : v3, t, FLAGS.seen);
+}
+
+/** Man_GetAttackRange 0x80a6d20 (глобальная дальность без охраны — DAT_085a5870 = 60) 📖. */
+export const engageRange = (c: MoveCtx, m: Man): number => attackRange(fighterFor(c, m), c.params, MAXRAD);
+
+/** FUN_080a6e10: точки охраны нет (−1, −1) — да; иначе цель видна от точки охраны в радиусе Man_GetAttackRange 📖. */
+function inGuardRange(c: MoveCtx, m: Man, t: Man): boolean {
+  const mv = liveOf(m).mv;
+  if (mv.guardX === -1 && mv.guardY === -1) return true;
+  return seeNow(provLive(c.p), mv.guardX, mv.guardY, engageRange(c, m), t, FLAGS.seen);
+}
+
+/** FUN_080a0400 «надо охранять»: живой, не в строю строевого командира, (боец ближнего или дальнего боя, или жрец не
+ *  сфер 3/5, или вампир 38/39) и в провинции враги (prov vslot43 hostilesPresent) 📖. */
+export function needGuard(c: MoveCtx, m: Man): boolean {
+  if (!isAlive(m)) return false;
+  const l = c.leaderOf(m);
+  if (!IS_LEADER_CASTE[m.caste] && l && isFormationLeader(l)) return false;
+  if (!isShooter(m) && !isMelee(m) && (m.sphere === 5 || m.sphere === 3) && m.caste !== 38 && m.caste !== 39) return false; // число: сферы 5, 3; касты вампиров
+  return provLive(c.p).battle?.hostiles ?? false;
+}
+
+// ------------------------------------------------------------------ путь к движущейся цели
+
+/** FUN_080a0ae0 «идти к точке, которая двигается» 📖: таймер 0 или путь пуст и запроса нет — новый запрос к точке,
+ *  таймер −1; пути нет — 1; пришёл ответ (таймер −1) — таймер max(10, 8n) (грубый) / max(10, ⌊8n/3⌋), n — шагов пути;
+ *  дальше WalkToTarget; возврат «не дошёл». */
+export function chase(c: MoveCtx, m: Man, x: number, y: number): boolean {
+  const mv = liveOf(m).mv;
+  const left = () => (mv.route ? mv.routePos + 1 : 0);
+  if (mv.findRouteCounter === 0 || (left() === 0 && !inQueue(mv))) {
+    dequeue(c.p, m, true);
+    clearRoute(mv);
+    postRequest(c.g, c.p, m, { x, y });
+    mv.findRouteCounter = WAIT_ROUTE;
+  }
+  const n = left();
+  if (n === 0) return true;
+  if (mv.findRouteCounter === WAIT_ROUTE) {
+    mv.rsState = 3; // число: rsState 3 — готов
+    const k = n * CHASE_K;
+    mv.findRouteCounter = mv.rsCoarse === 1 ? (k > CHASE_MIN ? k : CHASE_MIN) : (Math.trunc(k / CHASE_FINE) < CHASE_MIN + 1 ? CHASE_MIN : Math.trunc(k / CHASE_FINE));
+    mv.findRouteCounter = (mv.findRouteCounter << 16) >> 16; // число: short
+  }
+  return !walkToTarget(c, m);
+}
+
+// ------------------------------------------------------------------ удары
+
+/** Man_OnAttackedBy 0x80a6f00 📖: attackers++; дальше — только если жертва и нападающий оба чисто ближние: жертва в охране
+ *  с атакой (7/4) или в BloodThirst (0x12) переключается на нападающего, если её цель не рядом и нападающий виден в 3·обзор. */
+export function onAttackedBy(c: MoveCtx, v: Man | null, a: Man): void {
+  if (!v) return;
+  const ft = fightOf(v), rt = liveOf(v).rt;
+  ft.attackers++;
+  if (isShooter(v) || !isMelee(v) || isShooter(a) || !isMelee(a)) return;
+  const guard = rt.mode === MODE.guard && rt.status === ST.attack;
+  if (!guard && rt.status !== ST.bt) return;
+  const key = guard ? 'attackTarget' : 'target';
+  const cur = ref(c, ft, key);
+  if (cur === a) return;
+  if (cur && isAlive(cur) && adjacent(c, v, cur)) return;
+  if (!seeNow(provLive(c.p), v.x, v.y, rt.vision * VISION3, a, FLAGS.seen)) return;
+  ft[key] = a.index;
+  ft.targetX = a.x; ft.targetY = a.y;
+  liveOf(v).mv.findRouteCounter = 0;
+}
+
+/** Man_CanRetaliate 0x809d2b0: нападающий жив, враг жертве, и клетка перед его лицом — жертва 📖. */
+export function canRetaliate(c: MoveCtx, v: Man, a: Man | null): boolean {
+  if (!a || !isAlive(a) || a.tribe === v.tribe || !isEnemyTribe(a.tribe, v.tribe, c.env)) return false;
+  const n = step(a.x, a.y, a.dir);
+  return manAt(c.g, n.x, n.y) === v;
+}
+
+/** Man_TakeMeleeHit 0x8097860: урон и опыт (damage.ts meleeHit), между ними — ответ на удар при guard on: жертва вне строя
+ *  строевого командира, нападающий смотрит на неё, жертва не колдует (11/0x19): не-боец ближнего боя в Rest/Guard —
+ *  отскок MoveTo(x + trunc(9·Rnd − 4), y + trunc(9·Rnd − 4)) (2 Rnd), боец ближнего боя — status 9, если сейчас идёт 📖. */
+export function takeMeleeHit(c: MoveCtx, v: Man | null, a: Man): void {
+  if (!v || !isAlive(v)) return;
+  const r = meleeHit(fighterFor(c, v), fighterFor(c, a), c.env, c.world);
+  if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: a.index, victim: v.index, damage: r.damage, kind: 'melee', killed: r.killed });
+  if (!GUARD_DEFAULT || !isAlive(v)) return;
+  const l = c.leaderOf(v);
+  if (!IS_LEADER_CASTE[v.caste] && l && isFormationLeader(l)) return;
+  if (!canRetaliate(c, v, a)) return;
+  const rt = liveOf(v).rt;
+  if (rt.mode === MODE.cast && rt.status === ST.guardCast) return;
+  if (!isMelee(v)) {
+    if (rt.mode === MODE.rest || rt.mode === MODE.guard) {
+      const dx = rndScaled(c.rng, RETREAT_N, RETREAT_K), dy = rndScaled(c.rng, RETREAT_N, RETREAT_K);
+      liveOf(v).mv.userCmd = { cmd: CMD_MOVE, x: v.x + dx, y: v.y + dy, flag: true };
+    }
+  } else if (v.doing === DOING.walk) rt.status = ST.defend;
+}
+
+/** Man_StartAttack 0x809ce60: снаряд (vslot11 → ufoList), засвет 20; цель стоит в охране без дела с запросом в очереди —
+ *  её осмотр исполняется сразу (FUN_08065f20) 📖. */
+export function startAttack(c: MoveCtx, m: Man, t: Man | null): void {
+  const target = t ?? attackTargetOf(c, m);
+  launch(c, m, target);
+  reveal(fighterFor(c, m));
+  if (!target) return;
+  const rt = liveOf(target).rt;
+  if (rt.mode === MODE.guard && rt.status === ST.stand && lookQueued(provLive(c.p), target)) serviceOne(c.g, provLive(c.p), target);
+}
+
+/** Man_AttackStep 0x80a04b0 — события кадра анимации (до frame++): маска сработавших +0x123 (сброс на кадре 0); бит 2 —
+ *  удар (0xb — по тому, кто перед лицом; 6 — по attackTarget; прочие — по target; если рядом и смотрит) и перезарядка
+ *  ближнего (всегда); бит 1 — выстрел (0x16 — target, 8 — attackTarget, прочие — target) и перезарядка дальнего; биты 4/8 —
+ *  заклинание (этап 9) 📖. */
+export function attackStep(c: MoveCtx, m: Man): void {
+  const lv = liveOf(m), mv = lv.mv, ft = fightOf(m);
+  if (mv.frame >= mv.endFrame) return;
+  if (mv.frame === 0) ft.events = 0;
+  const anim = animEvents(m);
+  let now = 0;
+  for (const [f, b] of anim) if (f === mv.frame) now |= b;
+  for (let bit = EV_SHOOT; bit <= EV_SPELL_END; bit <<= 1) {
+    if ((ft.events & bit) || !(now & bit)) continue;
+    if (bit === EV_HIT) {
+      const st = lv.rt.status;
+      if (st === ST.defHit) {
+        const n = step(m.x, m.y, m.dir);
+        const v = manAt(c.g, n.x, n.y);
+        if (v) takeMeleeHit(c, v, m);
+      } else {
+        const t = st === ST.hit ? attackTargetOf(c, m) : targetOf(c, m);
+        if (adjacent(c, m, t) && facing(m, t!)) takeMeleeHit(c, t, m);
+      }
+      setAttackCooldown(fighterFor(c, m), false, c.params);
+    } else if (bit === EV_SHOOT) {
+      const st = lv.rt.status;
+      startAttack(c, m, st === ST.shoot ? attackTargetOf(c, m) : targetOf(c, m));
+      setAttackCooldown(fighterFor(c, m), true, c.params);
+    }
+    // EV_SPELL, EV_SPELL_END — currentSpell (FUN_081575f0, Spell_Finish) — этап 9
+  }
+  ft.events |= now;
+}
+const animEvents = (m: Man): readonly (readonly [number, number])[] => animOf(m, m.doing)?.events ?? [];
+
+// ------------------------------------------------------------------ Man_Defend, BloodThirst
+
+/** Man_Defend 0x809d3b0 📖: 9 — тот, кто перед лицом, бьёт меня (CanRetaliate) → 0xa; иначе среди 8 соседей (0…7) такой
+ *  есть → поворот dir + 1; никого → 0. 0xa — перед лицом бьющий: перезарядка 0 → 0xb, удар (doing 4); нет — 9. 0xb — конец
+ *  удара: события «удар» не было — удар по тому, кто перед лицом; перезарядка; → 9. */
+export function defend(c: MoveCtx, m: Man): boolean {
+  const rt = liveOf(m).rt;
+  const front = () => { const n = step(m.x, m.y, m.dir); return manAt(c.g, n.x, n.y); };
+  if (rt.status === ST.defFace) {
+    const f = front();
+    if (f && canRetaliate(c, m, f)) {
+      if (rt.cooldown === 0) { rt.status = ST.defHit; setDoing(c, m, DOING_HIT); }
+      return true;
+    }
+    rt.status = ST.defend;
+    return true;
+  }
+  if (rt.status === ST.defend) {
+    if (canRetaliate(c, m, front())) { rt.status = ST.defFace; return true; }
+    let found = false;
+    for (let d = 0; d < 8 && !found; d++) { const n = step(m.x, m.y, d); const w = manAt(c.g, n.x, n.y); if (w && canRetaliate(c, m, w)) found = true; } // число: 8 соседей
+    if (!found) return false;
+    if (!rt.stunTimer) m.dir = (m.dir + 1) & 7; // число: & 7
+    return true;
+  }
+  // 0xb
+  if (!(fightOf(m).events & EV_HIT)) {
+    const f = front();
+    if (f) takeMeleeHit(c, f, m);
+    setAttackCooldown(fighterFor(c, m), false, c.params);
+  }
+  rt.status = ST.defend;
+  return true;
+}
+
+/** cMan::BloodThirst vslot14 0x809dd30 📖 (без заклинаний — этап 9). false — нападение кончилось (вызывающий ставит свой
+ *  статус). */
+export function bloodThirst(c: MoveCtx, m: Man): boolean {
+  const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m);
+  const t = targetOf(c, m);
+  if (!t || !isAlive(t) || !hostile(c, m, t)) { clearRoute(mv); dequeue(c.p, m); return false; }
+  switch (rt.status) {
+    case ST.bt: {
+      if (m.building) return false;
+      if (isCaster(m) && rt.cooldown) return true;
+      if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = ST.btReady; return true; }
+      if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = ST.btAim; return true; }
+      if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
+      postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
+      return chase(c, m, ft.targetX, ft.targetY);
+    }
+    case ST.btReady:
+      if (m.building) return false;
+      if (rt.cooldown) return true;
+      if (adjacent(c, m, t) && facing(m, t)) { rt.status = ST.btHit; setDoing(c, m, DOING_HIT); return true; }
+      rt.status = ST.bt; return true;
+    case ST.btHit:
+      if (m.building) return false;
+      if (!(ft.events & EV_HIT)) {
+        if (adjacent(c, m, t) && facing(m, t)) takeMeleeHit(c, t, m);
+        setAttackCooldown(fighterFor(c, m), false, c.params);
+      }
+      rt.status = ST.bt; return true;
+    case ST.btAim:
+      if (m.building) return false;
+      if (rt.cooldown) return true;
+      if (inShotRange(c, m, t) && facing(m, t)) { rt.status = ST.btShoot; setDoing(c, m, DOING_SHOOT); return true; }
+      rt.status = ST.bt; return true;
+    case ST.btShoot:
+      if (m.building) return false;
+      if (!(ft.events & EV_SHOOT)) { startAttack(c, m, targetOf(c, m)); setAttackCooldown(fighterFor(c, m), true, c.params); }
+      rt.status = ST.bt; return true;
+    default: // 0x17 конец заклинания (Spell_Finish, *_GUARD_DELAY — этап 9), 0x18
+      return false;
+  }
+}
+
+/** cMan::vslot13 0x809d910 — осмотр при ходьбе без флага команды: боец/стрелок/колдун; запрос готов и нашёл — target,
+ *  status 0x12, findRouteCounter 0, targetX/Y, Man_OnAttackedBy(цель), путь снят; затем новый осмотр (игрок —
+ *  FUN_08065710, остальные — FUN_08065590; задержка 10) 📖. Заклинание колдуна — этап 9. */
+export function lookAround(c: MoveCtx, m: Man): void {
+  if (!isMelee(m) && !isShooter(m) && !isCaster(m)) return;
+  const lv = liveOf(m), ft = fightOf(m);
+  if (takeReady(m)) {
+    const f = foundOf(m, i => byIdx(c, i));
+    if (f) {
+      lv.rt.status = ST.bt;
+      lv.mv.findRouteCounter = 0;
+      ft.target = f.index; ft.targetX = f.x; ft.targetY = f.y;
+      onAttackedBy(c, targetOf(c, m), m);
+      dequeue(c.p, m, true);
+      clearRoute(lv.mv);
+    }
+  }
+  postEnemyLook(provLive(c.p), m, lv.rt.vision * VISION3, c.env, LOOK_DELAY);
+}
+
+// ------------------------------------------------------------------ режимы
+
+/** Приказ «атаковать» — Man_CmdAttackPerson 0x80a9ce0 📖: уже атакует эту цель — ничего; иначе mode 4, status 4,
+ *  attackTarget, targetX/Y, путь и цель-точка сняты, findRouteCounter 0, cmdFlag. */
+export function cmdAttack(c: MoveCtx, m: Man, t: Man, flag: boolean): void {
+  const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m);
+  if (rt.mode === MODE.attack && attackTargetOf(c, m) === t) return;
+  rt.mode = MODE.attack; rt.status = ST.attack;
+  ft.attackTarget = t.index; ft.targetX = t.x; ft.targetY = t.y;
+  dropRoute(mv); dequeue(c.p, m, true);
+  mv.findRouteCounter = 0; mv.cmdFlag = flag;
+}
+/** FUN_0809c5e0: стереть путь, rsDir 8, цель-точка (−1, −1), цель-здание 0 📖. */
+export function dropRoute(mv: ReturnType<typeof liveOf>['mv']): void {
+  clearRoute(mv); mv.rsDir = 8; mv.destX = -1; mv.destY = -1; mv.destBuilding = 0; // число: rsDir 8 — нет
+}
+
+/** Ветка mode 4 AttackPerson (cMan::Process) 📖. После ветки без явного выхода — status 4. */
+export function attackPerson(c: MoveCtx, m: Man): void {
+  const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
+  const t = attackTargetOf(c, m);
+  if (!t || t.building || !isAlive(t) || !hostile(c, m, t)) { goToWork(c, m); return; }
+  if (!isShooter(m) && !isMelee(m) && !isFormationLeader(m)) { goToWork(c, m); return; }
+  switch (rt.status) {
+    case ST.attack:
+      if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = ST.ready; return; }
+      if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = ST.aim; return; }
+      if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
+      postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
+      chase(c, m, ft.targetX, ft.targetY); // строевой командир с отрядом — vslot17 (бой строем) — кусок Д2 ❓
+      return;
+    case ST.ready:
+      if (rt.cooldown) return;
+      if (adjacent(c, m, t) && facing(m, t)) { rt.status = ST.hit; setDoing(c, m, DOING_HIT); return; }
+      break;
+    case ST.hit:
+      if (!(ft.events & EV_HIT)) {
+        if (adjacent(c, m, t) && facing(m, t)) takeMeleeHit(c, t, m);
+        setAttackCooldown(fighterFor(c, m), false, c.params);
+      }
+      break;
+    case ST.aim:
+      if (rt.cooldown) return;
+      if (inShotRange(c, m, t)) { if (!facing(m, t)) break; rt.status = ST.shoot; setDoing(c, m, DOING_SHOOT); return; }
+      break;
+    case ST.shoot:
+      if (!(ft.events & EV_SHOOT)) {
+        if (inShotRange(c, m, t) && facing(m, t)) startAttack(c, m, attackTargetOf(c, m));
+        setAttackCooldown(fighterFor(c, m), true, c.params);
+      }
+      break;
+    case ST.defend: case ST.defFace: case ST.defHit:
+      if (defend(c, m)) return;
+      rt.status = ST.attack; lv.mv.findRouteCounter = 0; return;
+    case ST.stand:
+      if (speedOf(c, m) === 0) return;
+      break;
+    default:
+      if (rt.status >= 0x11 && rt.status <= ST.btEnd) { // число: 0x11…0x18 — BloodThirst
+        if (bloodThirst(c, m)) return;
+        rt.status = ST.attack; lv.mv.findRouteCounter = 0; return;
+      }
+      return;
+  }
+  rt.status = ST.attack;
+}
+
+const speedOf = (c: MoveCtx, m: Man): number => updateSpeed(fighterFor(c, m), m.building ? null : cellType(c.g, m), c.params, runTarget(c, m));
+/** Цель бега Man_UpdateSpeed: mode 4, status 4 — attackTarget и расстояние до неё (FUN_080add00) 📖. */
+export function runTarget(c: MoveCtx, m: Man): { f: Fighter; cells: number } | undefined {
+  const rt = liveOf(m).rt;
+  if (rt.mode !== MODE.attack || rt.status !== ST.attack) return undefined;
+  const t = attackTargetOf(c, m);
+  return t ? { f: fighterFor(c, t), cells: manDistance(m, t) } : undefined;
+}
+
+/** Ветка mode 7 Guard (cMan::Process 0x80a4a38…) 📖. Охрана выключена (guard off) или «не надо охранять» — в простой. */
+export function guard(c: MoveCtx, m: Man): void {
+  const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m);
+  if (!GUARD_DEFAULT || !(c.hooks.needGuard ?? (x => needGuard(c, x)))(m)) { goToWork(c, m); return; }
+  const tOk = (t: Man | null): t is Man => !!t && isAlive(t) && !t.building;
+  switch (rt.status) {
+    case ST.attack: {
+      const t = attackTargetOf(c, m);
+      if (tOk(t) && inGuardRange(c, m, t) && (!isCaster(m) /* || currentSpell — этап 9 */) && !t.poisoned) {
+        if (isMelee(m) && adjacent(c, m, t)) {
+          if (face(m, dirTo(m, t))) { rt.status = ST.ready; dropRoute(mv); }
+          mv.findRouteCounter = 0; return;
+        }
+        if (isShooter(m) && inShotRange(c, m, t)) {
+          if (face(m, dirTo(m, t))) { rt.status = ST.aim; dropRoute(mv); }
+          mv.findRouteCounter = 0; return;
+        }
+        if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
+        postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
+        if (!chase(c, m, ft.targetX, ft.targetY)) rt.status = ST.stand;
+        return;
+      }
+      rt.status = ST.stand; return;
+    }
+    case ST.ready: {
+      const t = attackTargetOf(c, m);
+      if (!tOk(t)) { rt.status = ST.stand; return; }
+      if (rt.cooldown) return;
+      if (adjacent(c, m, t) && facing(m, t)) { rt.status = ST.hit; setDoing(c, m, DOING_HIT); return; }
+      rt.status = ST.attack; return;
+    }
+    case ST.hit: {
+      if (!(ft.events & EV_HIT)) {
+        const t = attackTargetOf(c, m);
+        if (adjacent(c, m, t) && facing(m, t!) && !t!.building) takeMeleeHit(c, t, m);
+        setAttackCooldown(fighterFor(c, m), false, c.params);
+      }
+      rt.status = ST.attack; return;
+    }
+    case ST.aim: {
+      const t = attackTargetOf(c, m);
+      if (!tOk(t)) { rt.status = ST.stand; return; }
+      if (rt.cooldown) return;
+      if (!inShotRange(c, m, t) || !facing(m, t) || t.building) { rt.status = ST.attack; return; }
+      rt.status = ST.shoot; setDoing(c, m, DOING_SHOOT); return;
+    }
+    case ST.shoot: {
+      if (!(ft.events & EV_SHOOT)) {
+        const t = attackTargetOf(c, m);
+        if (inShotRange(c, m, t) && facing(m, t!) && !t!.building) startAttack(c, m, attackTargetOf(c, m));
+        setAttackCooldown(fighterFor(c, m), true, c.params);
+      }
+      rt.status = ST.attack; return;
+    }
+    case ST.defend: case ST.defFace: case ST.defHit:
+      if (!defend(c, m)) { rt.status = ST.stand; mv.findRouteCounter = 0; }
+      return;
+    case ST.stand: guardIdle(c, m); return;
+    default:
+      if (rt.status >= 0x11 && rt.status <= ST.btEnd) { if (!bloodThirst(c, m)) { rt.status = ST.stand; mv.findRouteCounter = 0; } } // число: 0x11…0x18
+      // 0x19 — конец заклинания охраны (этап 9)
+      return;
+  }
+}
+
+/** Охрана без дела (Guard 0xd) 📖: скорость 0 — стоять; результат осмотра (готов, цель жива и в радиусе охраны) — атака
+ *  (status 4, targetX/Y, Man_OnAttackedBy); иначе последний стрелок становится attackTarget (без атаки); новый осмотр
+ *  (радиус Man_GetAttackRange, задержка 10); путь — к точке охраны (если ушёл) или по пути; таймер unk_17f = 0 и есть
+ *  цель-точка — MoveTo туда. */
+function guardIdle(c: MoveCtx, m: Man): void {
+  const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m), pc = provLive(c.p);
+  if (speedOf(c, m) === 0) return;
+  if (isFormationLeader(m) && c.p.men[m.tribe]?.groups.some(g => g.leader === m && g.members.length)) return; // vslot17 — Д2 ❓
+  let go = false;
+  if (!isCaster(m) || rt.cooldown === 0) {
+    const f = foundOf(m, i => byIdx(c, i));
+    ft.attackTarget = f?.index ?? 0;
+    let decided = false;
+    if (takeReady(m)) {
+      const t = attackTargetOf(c, m);
+      if (t && isAlive(t)) { go = inGuardRange(c, m, t); decided = true; }
+    }
+    if (!decided) {
+      const s = byIdx(c, rt.shooter);
+      if (s && s.doing === GHOST) rt.shooter = 0;
+      else if (s && isAlive(s)) ft.attackTarget = s.index;
+    }
+  }
+  if (go) {
+    const t = attackTargetOf(c, m)!;
+    mv.findRouteCounter = 0; rt.status = ST.attack; ft.targetX = t.x; ft.targetY = t.y;
+    onAttackedBy(c, t, m);
+    return;
+  }
+  // каста 40 (Wonderbow) — FUN_08065d00 (тип 8) ❓ не разобран; здесь — как у всех
+  void CASTE_DRAGONKILLER;
+  postEnemyLook(pc, m, engageRange(c, m), c.env, LOOK_DELAY);
+  if (!mv.route || mv.routePos + 1 === 0) {
+    if ((mv.guardX !== -1 || mv.guardY !== -1) && (m.x !== mv.guardX || m.y !== mv.guardY) && !inQueue(mv))
+      postRequest(c.g, c.p, m, { x: mv.guardX, y: mv.guardY });
+  } else walkToTarget(c, m);
+  if (mv.unk17f === 0) {
+    if (mv.destBuilding) mv.userCmd = { cmd: 2, building: mv.destBuilding, flag: true }; // число: userCmd 2 — в здание
+    else if (mv.destX !== -1 || mv.destY !== -1) mv.userCmd = { cmd: CMD_MOVE, x: mv.destX, y: mv.destY, flag: true };
+  }
+}
+
+// ------------------------------------------------------------------ смерть
+
+/** FUN_080974d0 (из Man_Die 0x8098980 и Man_RecalcStats при HP < 1) 📖: предметы падают (❓ cMitemObj — не создаётся:
+ *  предметы остаются на убитом, событие itemsLost), подчинённый выходит из отряда, у командира — все подчинённые;
+ *  attackers−− у цели охраны (7, не 0xd) и цели BloodThirst (0x12…0x16); цели сняты; в здании — сразу призрак; учёт
+ *  смерти (prov vslot63 — потери для окна итогов); запрос пути снят. Анимация смерти — cMan::Process. */
+export function manDie(c: MoveCtx, m: Man): void {
+  const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
+  if (m.items.length) c.emit?.({ type: 'itemsLost', province: c.province, man: m.index, items: m.items.length });
+  leaveSquad(c, m);
+  if (rt.mode === MODE.guard && rt.status !== ST.stand) { const t = attackTargetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
+  if (rt.status >= ST.bt && rt.status <= ST.btShoot) { const t = targetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
+  ft.attackTarget = 0; ft.target = 0;
+  if (m.building) vaporize(c, m);
+  const b = provLive(c.p).battle;
+  if (b) { if (m.tribe === c.env.playerTribe) b.losses.player++; else if (m.tribe !== 9) b.losses.enemy++; } // число: племя 9 — предметы
+  c.emit?.({ type: 'manDied', province: c.province, man: m.index, tribe: m.tribe });
+  dequeue(c.p, m);
+}
+
+/** FUN_080a7870 RemoveFromTeam (у подчинённого) / у командира — все подчинённые: в одиночки племени ❓ (место в списке). */
+function leaveSquad(c: MoveCtx, m: Man): void {
+  const l = c.p.men[m.tribe];
+  if (!l) return;
+  for (const g of l.groups) {
+    if (g.leader === m && g.members.length) { l.singles.push(...g.members); g.members = []; }
+    const i = g.members.indexOf(m);
+    if (i >= 0) { g.members.splice(i, 1); l.singles.push(m); }
+  }
+}
+
+/** Man_Vaporize 0x80989c0: doing 10, убрать из сетки; осмотр снят ❓ (у оригинала запрос живёт до удаления объекта) 📖. */
+export function vaporize(c: MoveCtx, m: Man): void {
+  m.doing = GHOST;
+  removeFromGrid(c.g, m);
+  dropLook(provLive(c.p), m);
+}
+
+/** Есть ли ссылки живых на человека (manRefs ≠ 0): цели, стрелок, найденный осмотром, снаряды 📖 (счётчик ссылок
+ *  оригинала — здесь перебором). Нет — призрак удаляется из списков провинции (cMan::Process вернул 0). */
+export function referenced(c: MoveCtx, idx: number): boolean {
+  for (const x of c.g.byIndex.values()) {
+    if (x.index === idx || !x.combat) continue;
+    const ft = x.combat.ft, rt = x.combat.rt;
+    if (rt.shooter === idx) return true;
+    if (ft && (ft.target === idx || ft.attackTarget === idx || ft.look.found === idx || ft.look.man === idx)) return true;
+  }
+  return (provLive(c.p).ufos ?? []).some(u => u.shooter === idx || u.target === idx);
+}
+
+export { missileHit };
