@@ -94,3 +94,35 @@ describe('стройка, MIB', () => {
     expect(mibPairSlots(bld(T('Hut'), { underConstruction: 1 }), [8, 0x2a, 0x19])).toEqual([false, false, true]);
   });
 });
+
+describe('кнопки подпанелей → команды в такте (критерий 11)', () => {
+  it('школа: радио → setEducation; tkhg → leaveBuilding; dem → demolish; партия не меняется', async () => {
+    const { AppSession } = await import('../src/app/session.ts');
+    const { diskFiles } = await import('../src/platform/node/disk.ts');
+    const { saveGame } = await import('../src/core/index.ts');
+    const { panelRegions, SIDE_RECT } = await import('../src/view/panels/index.ts');
+    const app = await AppSession.open(diskFiles());
+    const click = (p: { x: number; y: number }) => {
+      app.input({ kind: 'move', ...p }); app.tick(0);
+      app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
+      app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+    };
+    click((r => ({ x: r.x + 5, y: r.y + 5 }))(app.lay.menu.buttons.find((b: { id: string }) => b.id === 'single')!.rect));
+    app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // число: Enter — Ok заставки
+    await app.settled(); app.tick(0);
+    click({ x: 320, y: 282 }); // храм (targets.json panels-new) — выделен, боковая панель показывает постройку
+    // храм становится School3 (тип 24; поля школы есть и у Bossbld) с человеком внутри — подпанель cVOBldSchool
+    const p = app.game!.state.save.game.realm.provinces.items[0x19]!; // число: провинция 25
+    const b = p.buildings.find(x => x.index === app.panelCtx()!.ui.selectedBuilding)!;
+    b.type = T('School3'); b.workers = [p.men[0]!.singles[0]?.index ?? 1];
+    const before = saveGame(app.game!.state);
+    const c = app.panelCtx()!;
+    const r = (id: string) => { const x = panelRegions(BLD_PANEL, c).find(q => q.id === id)!.rect; return { x: x.x + 3, y: x.y + 3 }; }; // число: внутри кнопки
+    expect(r('bld-tkhg')).toEqual({ x: SIDE_RECT.x + 7 + 3, y: SIDE_RECT.y + 0x1f5 + 3 });
+    click(r('bld-edu-8')); click(r('bld-tkhg')); click(r('bld-demolish'));
+    app.tick(100_000);
+    const got = app.log.filter((e): e is Extract<typeof e, { type: 'unhandled' }> => e.type === 'unhandled').map(e => (e as { command: Command }).command.type);
+    expect(got).toEqual(expect.arrayContaining(['setEducation', 'leaveBuilding', 'demolish']));
+    expect(Buffer.from(saveGame(app.game!.state)).equals(Buffer.from(before))).toBe(true);
+  });
+});

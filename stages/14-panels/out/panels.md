@@ -34,12 +34,25 @@ extendPanel(panel, c => [...])         // новая панель = старая
 | **один человек** (cVOSelectedMan) | щелчок по своему (или рамка вокруг одного) | FUN_080c7f40, vslot6 0x80c9050, cVOManInfo 0x80c5a10 / FUN_080c6080 / vslot1 0x80c6980, cVOManValue::Paint 0x80c47e0, cVOManPicOb::Paint 0x80d6a60, cVOMotePanel, FUN_080c6dc0; касты — `MAN_CLASSES` (vtable cMan_<Класс>) | `panels-frames` «man», «side-after», `panels-man` | ✅ 3 состояния, 100 % |
 | **Province Info** (экран 800×600) | кнопка **5.raw** (0xf2, 3; 0xb9) / **i**; закрыть — OK / Enter / Escape / i | FUN_0807b7e0, cVOHeader 0x8086a20, FUN_0808c640, FUN_0808c020, cVOScrollArea::vslot1 0x808c3a0, cVOScrollItem::vslot1 0x808b850, cVONumberWindow::vslot1 0x8080000, FUN_0807f6c0, FUN_0807f4a0, cVOSlider::vslot1 0x82cef60, cVODragBox::Paint, FUN_082cf1b0; окна — `province/info-windows.ts`: здоровье FUN_08086cc0 (cVOSum, cVOSumLine 0x8086aa0), cVOBirthPanel 0x8086610, cVOStatisticPanel 0x8084860 / cVOStatisticWindow 0x80819c0 / FUN_08085480 (cJob 0x80b8830, 0x80b88a0, 0x80b8900), cVOValueBox FUN_08080160, cVOEducation 0x8080f70 / cVOEducationBox 0x8080db0 / FUN_08081380, cVOFoodWindow3 0x808a140 / FUN_08089b20 / cVOFoodLine::Paint 0x80893d0 / FoodWindow_RecalcBalance, cVOStorePanel 0x8085bd0, cVOGovernorEnabler (0x2d, 0xf7), Province_HasGovernor | `panels-frames` «info», «info-button», `panels-info`, `panels-info-windows` | ✅ 3 состояния, 100 % вне полей чисел правил (Births, Monthly, еда) |
 
-**Люди / обучение** (критерий 7). В оригинале отдельной «панели обучения» нет: обучение — подпанель школьной постройки
-(cSchoolBuilding: дворец, школы School*/Schoolb*, казармы Barrack*; FUN_080f9120 по vtable+0xac/+0xb0 и типу 0x26). Сделан
-дворец (cVOBldPalace: «Next <каста>», дни, люди в постройке cVOBldMIB с −/+, портрет обучаемой касты, радио spy/trader,
-Governor/Upgrade) — открывается щелчком по дворцу. cVOBldSchool (школы и казармы) — ❓ не сделан (нет кадров). Работы
-(повысить/понизить касту одного или группы) — cVOMotePanel панели людей. Квоты обучения провинции (eduQuota) —
-cVOEducation в Province Info (кусок А3; кнопки ± — только при наместнике, 📖).
+**Подпанели классов постройки** (кусок А4, `province/bld-*.ts`; выбор — `subPanelsOf`, FUN_080f9120 по слотам vtable
+`BLD_CLASSES`; кнопки базы — `bld-common.ts`, по vslot6 каждой подпанели). Тесты: `panels-bld-classes` (выбор, кнопки,
+радио, команды), `panels-bld-frames` (кадры, наборы `tests/lib/bld-sets.ts`), `panels-bld-targets` (точки щелчков).
+
+| Класс (подпанель) | Постройки | Источник | Что рисуется | Кнопки → команда |
+|---|---|---|---|---|
+| cVOBldSchool — **обучение** | School*, Schoolb*, Barrack* (+0xac / +0xb0) | 0x80eb370, vslot6 0x80ec5f0, vslot1 0x80ec000 | Next <каста>, Days left (место `bld.daysLeft`), emkeret, портрет, MIB [—, —, раб], радио (School3 — 5 каст, Barracka1 — 3; лучник недоступен без Blacksmith) | радио 0xe0 → `setEducation`; tkhg, dem |
+| cVOBldConstr — стройка | любая с +0xb8 | FUN_080e8af0, vslot6 0x80ea390, vslot2 0x80ead70 | надписи, MIB [строитель, —, раб], строки дерево/камень/драгоценности (цена selap ≠ 0): значок, полоса cVOBldConstrLine, needLeft; Finish in (`bld.finishIn`) | tkhg, dem |
+| cVOBldProducer | шахты, поля, хижина | 0x80e4570, vslot6 0x80e49f0 | надписи (центр), MIB (0, 0x95), выработка со значком ресурса (`bld.monthlyProduction`), запас в складах (`bld.inStores`) | tkhg, dem (у шахт — нет) |
+| cVOBldProcessor | Goldsmith1 | 0x80e4ec0, vslot2 0x80e6610 | cTextBox ×2, MIB, выработка, рецепт (`bld.recipe.*`), картинка рецепта (от правила), запас золота/нефрита (provinceStock) | tkhg, dem |
+| cVOBldStore | Store1–3, Mstore | 0x80e66f0, vslot2 0x80e8440 | 5 надписей, линия, запас по 6 ресурсам (stock), выработка (`bld.storeMonthly.<r>`), Σ/места | dem |
+| cVOBldPalace | Bossbld | palace.ts | (кусок А2) | Governor, Upgrade, радио, tkhg, dem |
+| cVOBldHosp, …Weap, …HWeap, …Animal, …Pyramid | госпитали, кузницы, логова, пирамиды | `bld-other.ts` | частично: надписи, картинки, MIB, дни; неразобранные числа — поля `todo:` | dem / tkhg; пирамида — emp (ui `bld-men`) |
+| cVOBldSuper | особые (+0xc8: Mhut*, Oracle, Ring, Vampire, Monsta, Scroll) | 0x80e41e0 | только кнопки базы (без сноса) | tkhg, emp |
+| cVOBldScroll, …Monsta, …Men (Tent), …Sacrifice | | | не сделаны ❓ | |
+
+Поля расчётных чисел подпанели (для масок и этапов 7–10) — `bldValueRects(c)`; новый gadget с местом правил — `gadget({ …, value:
+'<место>' })` (поле регистрируется само, `ruleField`). Лаборатория: вид `panel-bld` с `bld=<Building.index>`; состояния
+`built/panels-bld-schools`, `panels-bld-work`, `panels-bld-construction-hut` (индексы — в описании).
 
 **Таблицы из кода оригинала** — `src/panel_tables.py` → `province/tables.gen.ts` (руками не править): кнопки сетки, значки и
 имена построек, `MAN_CLASSES` (слоты vtable cMan_<Класс>), `BLD_CLASSES` (слоты vtable cBld_<Тип>, ресурс, ключ мест),
@@ -59,6 +72,8 @@ Province Info для Realm (кнопка Info → клик по провинци
 | Province Info | открыть / закрыть | `openProvinceInfo { tribe, province }` / `closeProvinceInfo { tribe, province }` — объявлены в `app/panels.ts` (догон провинции FUN_0807b7e0 — правила этапа 7) ❓ имена |
 | один / группа | stop0 (8, 0x172; 0x10, клавиша 0x1e), holdpos0 (0x28; 0x11, 0x13), повысить promote0 (0x17, 0x85+6; 0xd), понизить demote0 (0x67; 0xe) | `menOrder { tribe, province, men, order: 'stop'\|'holdpos'\|'promote'\|'demote', code }` (код трубы cProvince 0x14/0x16/0x23/0x24) — `province/man.ts`; patrol0 — ui `man-patrol` (режим мыши) ❓ |
 | дворец | радио spy/trader (0xe0) | `setEducation { tribe, province, building, caste: 0x1f\|0x20 }` — `province/palace.ts` |
+| панель постройки | tkhg.raw (7, 0x1f5; 0xdb) — все выходят | `leaveBuilding { tribe, province, building }` — `province/bld-common.ts` ❓ имя |
+| школа / казарма | радио 0xe0 | `setEducation { …, caste }` — `province/bld-school.ts` |
 | дворец | Governor (0xdf) / Upgrade (0xe7) | `buyGovernor` / `upgradePalace { tribe, province, building }` |
 | люди в постройке (cVOBldMIB) | −/+ касты (0xc6 + 2k / 0xc7 + 2k) | `assignMen { tribe, province, building, caste, add }` |
 | группа | GROUP (6) / UNGROUP (7) — cProvince vtable+0x6c / +0x70 | `menGroup { tribe, province, men, group }` — `province/men.ts` |
@@ -70,7 +85,7 @@ Province Info для Realm (кнопка Info → клик по провинци
 ## 4. Как этапам 7–10 добавить на панель строку / число / кнопку и команду
 1. **Число, которого нет в состоянии** (выработка, «Finish in», рождаемость): на панели уже есть **место** — элемент
    `value` с именем (`PanelValueMap` в `view/panels/values.ts`: `bld.monthlyProduction`, `bld.inStores`, `bld.buildPercent`,
-   `bld.finishIn`, `bld.need`, `bld.daysLeft`, `province.jewels`, `info.birthsPerYear`, `info.health.*`, `info.monthly.0…6`,
+   `bld.finishIn`, `bld.need`, `bld.daysLeft`, `bld.recipe.*`, `bld.storeMonthly.<r>`, `province.jewels`, `info.birthsPerYear`, `info.health.*`, `info.monthly.0…6`,
    `info.food.people|lama|jaguar`; поля этих чисел на экране Province Info — `infoValueRects(c)`). Параметры selap
    панели берут из `PanelCtx.params` (мест в постройке `<ТИП>_ROOM_FOR_PEOPLE`, цены дворца). Этап даёт **источник** — функцию от `PanelCtx`
    (читает `c.state`, `c.province`); правила остаются в модуле этапа, вид их не импортирует:
