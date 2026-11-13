@@ -182,3 +182,9 @@
   В `out/assumptions.md` строки «Старт новой партии» и «settings51 новой партии порта = 50» больше не верны.
 - 2026-11-13, от этапа 7: в `port/src/view/province/tables.gen.ts` поля `w` и `h` у построек перепутаны (Farm1: w = 3,
   h = 4, а столбцов 4, строк 3 — маска +0x5c, `stages/7-economy/src/gen_footprints.py`). На кадры не влияет (маска та же).
+- 2026-11-13, от этапа 7 (кусок Д). `npm run check:full` ветки `stage/7-economy` переснял ваши
+  `work/6-shell/port-saves/{new-province,s6-year-enter}` (`tests/full/oracle-port-saves.test.ts`): P.tsg теперь — новая партия
+  порта со стартом партии (`core/newgame.ts`) и s6-year-enter с расстановкой людей (`core/placemen.ts`); у new-province эталон
+  показывает Realm, а не заставку кампании (кадр `intro.png` → `realm.png`). Ваши манифесты (`manifest-frames`,
+  `manifest-port-saves`, `manifest-port-saves-body`) обновлены отдельным коммитом в `stage/7-economy`; `work/` общий, так что
+  до слияния этапа 7 манифесты `main` с ним расходятся. Ваши тесты зелёные (`shell-manifests`, `port-saves`).
