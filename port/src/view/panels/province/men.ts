@@ -138,12 +138,17 @@ function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
   const bx = GROUP_AT.x + MAN_BAR.x, by = GROUP_AT.y + MAN_BAR.y;
   const clip = { x: bx, y: by, w: MAN_BAR.w, h: MAN_BAR.h };
   const tribe = Math.min(c.tribe, TRIBE_CAP);
-  // ползунок: по FUN_080cd200 при каст ≤ 3 помечается к снятию (+0x4c), но на кадрах (3 касты) он виден ✅ — рисуем всегда;
-  // бегунок — картинкой у левого края (прокрутка 0) ✅ кадры; ширина при каст > 3 (cVODragBox) ❓
-  out.push({ kind: 'image', x: bx + SLIDER.x, y: by + SLIDER.y, img: EPS, mode: 'key', clip });
+  // ползунок (FUN_080cd200): при каст > 3 добавляется ✅ кадр grp5; при каст ≤ 3 только помечается к снятию (+0xbc), а снимается
+  // при следующем подключении панели группы к дереву ✅ кадры (первая группа после входа — виден, men/grp3; группа после
+  // одиночки, которой уже показывали ≤ 3 касты, — нет): это история интерфейса — PanelUi.menSliderGone (по умолчанию нет);
+  // бегунок — картинкой у левого края (+0xff = 0 в FUN_080cbc40: ширина не пересчитывается — размер gomboc.raw; позиция —
+  // прокрутка 0) ✅ кадр grp5; стрелки epsj/epsb (cVOAButton +0x110 / +0x200, сообщения 2 / 3) созданы, но в дерево не
+  // входят (📖 FUN_080cbc40: нет CalcAbsCoordTree) — не рисуются ✅ кадр grp5
+  const slider = castes.length > VISIBLE || !c.ui.menSliderGone;
+  if (slider) out.push({ kind: 'image', x: bx + SLIDER.x, y: by + SLIDER.y, img: EPS, mode: 'key', clip });
   // бегунок cVODragBox (gomboc.raw) — ребёнок ползунка, отсекается его прямоугольником (размер eps.raw); место прижато к
   // границам (FUN_080cd200: если низ бегунка ниже границы — y = высота границ − высота бегунка) ✅ кадры
-  out.push({ kind: 'custom', files: () => [EPS, GOMBOC], paint: (f, x2, at) => {
+  if (slider) out.push({ kind: 'custom', files: () => [EPS, GOMBOC], paint: (f, x2, at) => {
     const t = x2.res.image(EPS), k = x2.res.image(GOMBOC), sx = at.x + bx + SLIDER.x, sy = at.y + by + SLIDER.y;
     blit(f, k, sx + Math.min(0, t.width - k.width), sy + Math.min(0, t.height - k.height), k.pal, 'key', { x: sx, y: sy, w: t.width, h: t.height });
   } });
@@ -156,6 +161,14 @@ function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
     out.push({ kind: 'button', id: `men-drop-${caste}`, x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, pressedImg: EPM.pressedImg, msg: MSG_DROP + caste, ui: `men-drop:${caste}` });
     out.push({ kind: 'custom', files: () => [FONT], paint: (f, x2, at) => paintTextBox(f, x2.res.font(FONT), String(count), { x: at.x + x + NUMBER.x, y: at.y + y + NUMBER.y, w: NUMBER.w, h: NUMBER.h }, 1) });
   });
+  // три пустых значка в хвосте очереди (FUN_080cb910, второй цикл: this + 0x12c + k·4 в (Σ ширин + k·ширина, 0)): фон
+  // портрета без касты, «−» и число 0 ✅ кадры drv-grp (2 касты — третий значок пустой)
+  for (let k = 0; castes.length + k < VISIBLE; k++) {
+    const x = bx + (castes.length + k) * ICON_W, y = by + QUEUE_Y;
+    out.push({ kind: 'image', x, y, img: MAN_BG[tribe]!, mode: 'copy', clip });
+    out.push({ kind: 'image', x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, mode: 'copy', clip });
+    out.push({ kind: 'custom', files: () => [FONT], paint: (f, x2, at) => paintTextBox(f, x2.res.font(FONT), '0', { x: at.x + x + NUMBER.x, y: at.y + y + NUMBER.y, w: NUMBER.w, h: NUMBER.h }, 1) });
+  }
   return out;
 }
 

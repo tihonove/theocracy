@@ -1,5 +1,5 @@
 // Province Info — окна построителя FUN_0807b7e0 (кусок А3): здоровье, рождаемость, таблица работ, обучение, еда, склады,
-// кнопка наместника; окно работ наместника (cVOJobWindow) — только при включённом наместнике ❓ не сделано.
+// кнопка наместника; окно работ наместника (cVOJobWindow) — при включённом наместнике (jobWindowElements).
 // Раскладка (📖, координаты экрана; дети cVObject — прямоугольник относительно родителя):
 //   здоровье FUN_08086cc0 → cVOSum (0x2e, 0x2d; 0x96×0x32), vslot1 0x8087310: PutText small_black provinfo_health в
 //     (x + 0x46, y), provinfo_citizens в (x, y + 0xe), provinfo_army в (x, y + 0x1d); две cVOSumLine (0x46, 0x15) и
@@ -197,7 +197,7 @@ export const GOVERNOR_BTN = { x: 0x2d, y: 0xf7, img: 'data/provinfo/govern0.raw'
 const MSG_PLUS = 0x2000, MSG_MINUS = 0x2001; // число: FUN_08080160 — сообщения кнопок cVOValueBox
 
 export function infoWindowFiles(): string[] {
-  return [FONT, RED, EDU.on, EDU.off, VALUE_BOX.plus, VALUE_BOX.plusDown, VALUE_BOX.minus, VALUE_BOX.minusDown, ...FOOD_ICONS, FOOD_LINE, GOVERNOR_BTN.img, GOVERNOR_BTN.pressedImg];
+  return [FONT, RED, EDU.on, EDU.off, VALUE_BOX.plus, VALUE_BOX.plusDown, VALUE_BOX.minus, VALUE_BOX.minusDown, ...FOOD_ICONS, FOOD_LINE, GOVERNOR_BTN.img, GOVERNOR_BTN.pressedImg, JOB_FILES.track, JOB_FILES.knob];
 }
 
 function sumLine(x: number, y: number, pct: (c: PanelCtx) => number): Element {
@@ -281,6 +281,39 @@ export function infoWindows(c: PanelCtx): Element[] {
     const on = !!p.governorOn;
     out.push({ kind: 'button', id: 'info-governor', x: GOVERNOR_BTN.x, y: GOVERNOR_BTN.y, img: on ? GOVERNOR_BTN.pressedImg : GOVERNOR_BTN.img, pressedImg: GOVERNOR_BTN.pressedImg,
       msg: GOVERNOR_BTN.msg, command: x => ({ type: 'setGovernor', tribe: x.tribe, province: x.province, on: !p.governorOn }) });
+    if (on) out.push(...jobWindowElements(p));
+  }
+  return out;
+}
+
+// Окно работ наместника cVOJobWindow (FUN_080833f0; в построителе FUN_0807b7e0 — (0x1e, 0x11b, 0x55×0xf7), в дереве при
+// governorOn: +0x103a8 — Press кнопки и подключение окна). Девять cVOLittleSlider в (0, k·0x1d) (ctor), в окне — только
+// ползунки включённых работ (cJob +0x10 — Job.unk10; сообщение 0x803 подключает/снимает ползунок k) ✅ кадр gov-on.
+// cVOLittleSlider::vslot1 0x8083090 — data/provinfo/csik.raw (AMask) в (0, 0); бегунок cVOLittleDragBox data/provinfo/gomboc.raw
+// (AMask) в x = ((v·0xffff / 100) & 0xffff)·(0x52 − ширина бегунка) / 0xffff (FUN_08084180: SetAct), v = keepSum / 100 —
+// FUN_080b8fd0: включена ? +0x12 (Job.value) : 0. Ползунок двигает cJobHandler::SetJobKeepSum (Notify 0x8084370, 0x400 + k) —
+// команда jobKeepSum; нажатие на бегунок без сдвига переключает замок +0x11 (FUN_080b9020; Job.flag ❓ вид не разобран).
+export const JOB_WIN = { x: 0x1e, y: 0x11b, w: 0x55, h: 0xf7, dy: 0x1d, range: 0x52 }; // число: FUN_0807b7e0 — FUN_080833f0(…, 0x1e, 0x11b, 0x55, 0xf7); ctor — шаг 0x1d, дорожка 0x52
+export const JOB_FILES = { track: 'data/provinfo/csik.raw', knob: 'data/provinfo/gomboc.raw' } as const;
+const SCALE = 0xffff, PCT_JOB = 100; // число: FUN_08084180 — масштаб 0xffff, проценты (keepSum / 100)
+
+/** Место бегунка ползунка работы (FUN_08084180). */
+export function jobKnobX(keepSum: number, knobW: number): number {
+  const v = Math.trunc(keepSum / PCT_JOB);
+  return Math.trunc((((Math.trunc((v * SCALE) / PCT_JOB)) & SCALE) * (JOB_WIN.range - knobW)) / SCALE);
+}
+
+function jobWindowElements(p: Province): Element[] {
+  const clip = { x: JOB_WIN.x, y: JOB_WIN.y, w: JOB_WIN.w, h: JOB_WIN.h };
+  const out: Element[] = [];
+  for (const j of p.jobs) {
+    if (!j.unk10) continue; // FUN_080b8fd0 / 0x803: только включённые работы
+    const y = JOB_WIN.y + j.type * JOB_WIN.dy;
+    out.push({ kind: 'image', x: JOB_WIN.x, y, img: JOB_FILES.track, mode: 'key', clip });
+    out.push({ kind: 'custom', files: () => [JOB_FILES.knob], paint: (f, c, a) => {
+      const k = c.res.image(JOB_FILES.knob);
+      blit(f, k, a.x + JOB_WIN.x + jobKnobX(j.value, k.width), a.y + y, k.pal, 'key', { x: a.x + clip.x, y: a.y + clip.y, w: clip.w, h: clip.h });
+    } });
   }
   return out;
 }

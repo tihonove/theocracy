@@ -9,8 +9,9 @@
 //   Панель заклинаний cVOSpellPanel FUN_080d0060 (0, 0x104) — только при сфере Man+0x1b8 ≠ 5: фон data/panel/vker.raw
 //     (cVOBitmap, +0x74 = 1 → key); переключатели cVOSwitch сферы s: заклинание i в ([0xc, 0x3b, 0x6a][i >> 1], [10, 0x34][i & 1]),
 //     картинки data/panel/<sun|moon|stars|nature|soul><i + 1>[b].raw, сообщения 0x9a + s·6 + i; SpellPanel_Build 0x80d14c0:
-//     заклинания 0…3 всегда, 4…5 — только верховному жрецу (vtable+0x8c — isHighPriest); нажато — Man.spellNo (+0x1b4;
-//     в сохранении поля нет ❓ — порт не нажимает ни одно). Полоса маны cVOSelectedShortSumLine построена, но в дерево не
+//     заклинания 0…3 всегда, 4…5 — только верховному жрецу (vtable+0x8c — isHighPriest); нажато — Man.spellNo (+0x1b4,
+//     Process 0x80d1a10: Press кнопки spellNo каждый кадр); в сохранении поля нет (cMan::cMan(stream) его не читает), у
+//     нового жреца — 0 ✅ кадр priest; после загрузки — 0 ❓ (память объекта не разобрана). Полоса маны cVOSelectedShortSumLine построена, но в дерево не
 //     входит (📖: нет CalcAbsCoordTree) — не рисуется. Notify 0x80d1c80: заклинание (сообщение − 0x9a) % 6 → труба 0x20.
 //   Предметы cVOMagicItemPanel FUN_080d2430 (0x16, 0xcf), vslot2 0x80d2a20: при предметах — рамки data/panel/mgomb/mibor.raw
 //     (copy) в (0, 0) и (0x46, 0), в них кнопка cVOMagicItemButton (3, 3): data/mitem/small/<код>[b].raw (MI_SMALL),
@@ -76,6 +77,7 @@ export const SPELL_AT = { x: AT.x, y: AT.y + 0x104 }; // число: FUN_080c7f4
 export const VKER = 'data/panel/vker.raw';
 const SPHERE_STEM = ['sun', 'moon', 'stars', 'nature', 'soul']; // число: картинки кнопок по сфере 0…4 (FUN_080d0060)
 const NO_SPHERE = 5; // число: сфера 5 — не жрец (vslot6: Man+0x1b8 == 5 — панели нет)
+const SPELL_NO = 0; // число: Man.spellNo по умолчанию (не сохраняется; ✅ кадр priest)
 const SPELL_X = [0xc, 0x3b, 0x6a], SPELL_Y = [10, 0x34], SPELL_MSG = 0x9a, LOW_SPELLS = 4, SPELLS = 6; // число: FUN_080d0060 — места, сообщения 0x9a…; SpellPanel_Build: 0…3 всегда, 4…5 — верховному
 export const spellImg = (sphere: number, i: number, down = false): string => `data/panel/${SPHERE_STEM[sphere]}${i + 1}${down ? 'b' : ''}.raw`;
 export const SPELL_FILES: readonly string[] = [VKER, ...SPHERE_STEM.flatMap((_, s) => Array.from({ length: SPELLS }, (_, i) => [spellImg(s, i), spellImg(s, i, true)]).flat())];
@@ -88,7 +90,7 @@ export function spellElements(m: Man): Element[] {
   const out: Element[] = [{ kind: 'image', x: o.x, y: o.y, img: VKER, mode: 'key' }];
   const n = m.isHighPriest ? SPELLS : LOW_SPELLS;
   for (let i = 0; i < n; i++) {
-    out.push({ kind: 'button', id: `spell-${i}`, x: o.x + SPELL_X[i >> 1]!, y: o.y + SPELL_Y[i & 1]!, img: spellImg(s, i), pressedImg: spellImg(s, i, true),
+    out.push({ kind: 'button', id: `spell-${i}`, x: o.x + SPELL_X[i >> 1]!, y: o.y + SPELL_Y[i & 1]!, img: spellImg(s, i, i === SPELL_NO), pressedImg: spellImg(s, i, true),
       msg: SPELL_MSG + s * SPELLS + i, command: c => ({ type: 'cast', tribe: c.tribe, province: c.province, spell: i }) }); // команда ядра cast (Notify 0x80d1c80: труба 0x20 — выбрать заклинание выделенным)
   }
   return out;
