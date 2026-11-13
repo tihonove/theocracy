@@ -8,11 +8,13 @@
   place-s3-built, place-s6-year — сохранения каталога этапа 5 (X.tsg) как есть: где ОРИГИНАЛ ставит людей без места
                    при входе (R — сразу после входа и выхода).
 
-  python3 -I stages/7-economy/src/province_oracle.py shoot [имя…]   # эталон под блокировкой этапа 0 (~1 мин на имя)
+  python3 -I stages/7-economy/src/province_oracle.py shoot [имя…] [--into port-saves]   # эталон под блокировкой этапа 0 (~1 мин на имя)
   python3 -I stages/7-economy/src/province_oracle.py manifest       # → stages/7-economy/out/manifest-port-saves.sha256
 
-Вход: work/7-economy/port-saves/<имя>/P.tsg и P.json (слот) — пишет `cd port && THEO_FULL=1 npx vitest run
-tests/full/oracle-newgame.test.ts` (сам зовёт этот скрипт и сверяет итог). Итог там же: Q.tsg (пересохранение сразу
+Вход: work/7-economy/<into>/<имя>/P.tsg и P.json (слот) — пишет `cd port && THEO_FULL=1 npx vitest run
+tests/full/oracle-newgame.test.ts` (сам зовёт этот скрипт и сверяет итог). Записи манифеста (into = port-saves) — только
+с RECREATE_STAGE7=1; обычный check:full снимает в work/7-economy/full/newgame-<метка>/ (живые люди и время — R.tsg и кадры
+от прогона к прогону другие, манифест не должен ломаться). Итог там же: Q.tsg (пересохранение сразу
 после загрузки), R.tsg (после входа в провинцию и выхода), game.log, gamesettings, realm.png, province.png,
 province-b.png (через 2 с), run.json. Сверка по записям — port/tests/newgame-oracle.test.ts, port/tests/placemen.test.ts.
 Д-40 этапа 6: паузы между действиями, сбой управления (не дождались строки журнала) — повтор прогона, до 3 попыток.
@@ -96,8 +98,8 @@ def oracle_run(rid, lines, saves, D, tries=3, timeout=600):
     raise SystemExit(f'прогон {rid}: {tries} сбоя подряд')
 
 
-def shoot(name, tag):
-    D = PS / name
+def shoot(name, tag, root=PS):
+    D = root / name
     meta = json.loads((D / 'P.json').read_text())
     slot = int(meta['slot'])
     saves = D / 'in' / 'save'
@@ -146,13 +148,18 @@ def main():
     ap.add_argument('task', choices=['shoot', 'manifest'])
     ap.add_argument('names', nargs='*')
     ap.add_argument('--tag', default=time.strftime('%m%d-%H%M%S'))
+    ap.add_argument('--into', default='port-saves',
+                    help='каталог под work/7-economy/ (по умолчанию port-saves — записи манифеста; check:full снимает '
+                         'в full/newgame-<метка>, записи и манифест не трогает)')
     a = ap.parse_args()
+    root = WORK / a.into
     if a.task == 'shoot':
-        names = a.names or sorted(p.name for p in PS.iterdir() if (p / 'P.tsg').exists())
+        names = a.names or sorted(p.name for p in root.iterdir() if (p / 'P.tsg').exists())
         for n in names:
             stop_check()
-            shoot(n, a.tag)
-    manifest()
+            shoot(n, a.tag, root)
+    if root == PS:
+        manifest()
 
 
 if __name__ == '__main__':
