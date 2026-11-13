@@ -38,6 +38,8 @@ export interface PanelUi {
   /** Выделенные люди (Man.index) и постройка (Building.index). */
   selectedMen: readonly number[];
   selectedBuilding: number | null;
+  /** Ползунок блока значков каст группы снят (FUN_080cd200 пометил его при ≤ 3 кастах, панель группы подключалась снова). */
+  menSliderGone?: boolean;
   /** Нажатые кнопки-переключатели (id элемента). */
   pressed: readonly string[];
   /** Кнопка под нажатой мышью (cVOAButton +0xb6, «взведена и в фокусе»). */
