@@ -10,6 +10,9 @@
 // момент приказа и момент прибытия известны с точностью ±1 кадр каждый ⇒ длительность ±2 кадра. Плюс до 1 кадра на
 // очередь пути (оригинал обслуживает очередь по настенным часам — 30 мс, mechanics.md §3.4: под нагрузкой путь может
 // прийти кадром позже) ⇒ ДОПУСК = 3 кадра. Клетки маршрута сравниваются точно (последовательность смен клетки).
+//
+// Длинные записи (R1, R6, R9, R10 — до ~4500 кадров) — только при THEO_FULL: в обычном прогоне они занимают минуты, а
+// критерий 7 закрывают короткие (R2–R5, R7, R8, R11) — решение менеджера этапа (журнал STAGE.md, кусок Г).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -78,7 +81,8 @@ async function port(meta: Meta, trace: Row[], limit = MAX_FRAMES): Promise<{ fra
   return { frames: limit, path: cells(path), start, lastMove };
 }
 
-const recs = records();
+const LONG = new Set(['R1', 'R6', 'R9', 'R10']);
+const recs = records().filter(r => process.env.THEO_FULL || !LONG.has(r.meta.route));
 describe.skipIf(!recs.length)('маршруты против эталона (критерий 7): время прибытия ± допуск, клетки', () => {
   it.each(recs.filter(r => r.meta.frames != null).map(r => [`${r.meta.route}/rep${r.meta.rep}`, r] as const))('%s', async (_n, { meta, trace }) => {
     const idx = String(meta.man.index);
