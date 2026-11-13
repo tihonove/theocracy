@@ -17,7 +17,7 @@
 //   • состояние команды раба (+0x210…+0x21c), шаг (+0x120, +0x168), источники/склад здания (+0x114, +0x130, +0x134) —
 //     живые поля оригинала, в .tsg их нет: в порте — поле `work` у человека и здания (не пишется в сохранение).
 
-import { CASTE_PROPS, type Building, type GameState, type Man, type Province, type SimContext } from '../core/index.ts';
+import { CASTE_PROPS, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext } from '../core/index.ts';
 import { C, R } from './ids.ts';
 import { consumes, isDemolished, masterCasteOf, produces, specOf, isStoreType } from './buildings.ts';
 import { alive, buildingByIndex, isWorker } from './men.ts';
@@ -317,7 +317,8 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
   const b = 'building' in g ? buildingByIndex(p, g.building) : null;
   if ('building' in g && (!b || isDemolished(b))) { w.goal = null; return; }
   const to = b ? centerOf(b) : (g as { x: number; y: number });
-  const dir = moveToward({ x: m.x, y: m.y }, to);
+  const dir = ctx.stepToward?.(st, province, m, b ? { building: b.index } : to) ?? moveToward({ x: m.x, y: m.y }, to); // шов ядра (этап 8)
+  if (dir === STEP_WAIT) return;
   if (dir < 0) { if (b) arrive(p, m, b, ctx); else w.goal = null; return; }
   const [dx, dy] = DIRS[m.y & 1][dir];
   if (b && inFootprint(b, m.x + dx, m.y + dy)) { m.dir = dir; arrive(p, m, b, ctx); return; }

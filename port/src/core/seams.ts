@@ -6,7 +6,7 @@ import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { RngState } from './random.ts';
 import type { GameState } from './state.ts';
-import type { EmpireAI } from './save/index.ts';
+import type { EmpireAI, Man } from './save/index.ts';
 import type { ProvinceTerrain } from './placemen.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
 
@@ -21,7 +21,16 @@ export interface SimContext {
   dispatch(c: Command): void;
   /** Статические данные карты провинции (клетки и флаги, placemen.ts); нет — правила, которым нужна карта, пропускаются. */
   readonly terrain?: (province: number) => ProvinceTerrain | null;
+  /** Шаг к цели настоящим поиском пути (шов модуля боя CombatModule.stepToward, этап 8) — для модулей, которые водят
+   *  людей сами (экономика: носильщики, походы работников). Нет — свой жадный шаг. */
+  readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal) => number | null;
 }
+
+/** Цель шага: клетка людей или здание (хэндл Building.index). */
+export type StepGoal = { x: number; y: number } | { building: number };
+/** Ответ stepToward «стоять в этом кадре» (ждёт путь, поворачивается, упёрся). Направление 0…7 — шагнуть; −1 — дошёл
+ *  (точка); null — шов не может (нет карты). */
+export const STEP_WAIT = -2; // число: код ответа шва (не направление 0…7 и не −1)
 
 /** Статические данные мира для такта (не состояние: из файлов игры). Даёт приложение (app/terrain.ts). */
 export interface World {
@@ -65,6 +74,8 @@ export interface RealmModule extends SimModule {
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */
 export interface CombatModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** Шаг к цели настоящим путём для чужого модуля (SimContext.stepToward): см. StepGoal, STEP_WAIT. Нет — нет шва. */
+  stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
 }
 
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */
