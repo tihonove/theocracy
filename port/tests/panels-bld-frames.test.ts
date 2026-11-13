@@ -11,6 +11,9 @@ import { diffArea, dump, panelCtx, panelFrame, SIDE_AREA, sideFrame } from './li
 import { loadSave } from './lib/province-frames.ts';
 import { bldValueRects, BUILDING_TYPES_OF, subPanelsOf } from '../src/view/panels/index.ts';
 import type { BldTarget } from './lib/bld-sets.ts';
+import { paintWindows, windowStack, type WindowsState } from '../src/app/panels/windows.ts';
+import { createFrame, rgb565, type Frame } from '../src/view/index.ts';
+import { exitFiles } from '../src/view/panels/windows/index.ts';
 
 const TARGETS = join(workDir(), '14-panels/targets-bld.json');
 const targets = (): Record<string, { blds: BldTarget[] }> => (existsSync(TARGETS) ? JSON.parse(readFileSync(TARGETS, 'utf8')) : {});
@@ -26,7 +29,7 @@ export const RESIDUAL_BLD: Readonly<Record<string, number>> = { // число: �
   'bld-s2-days/bld-629': 158,
 };
 /** Кадры, где щелчок эталона постройку не выделил (боковая панель пустая): точка у края окна дальнего вида / под человеком. */
-const MISSED: ReadonlySet<string> = new Set(['bld-a4-s6/bld-461', 'bld-a4-s6/bld-463', 'bld-a4-s6/bld-468', 'bld-a4-s3/bld-461', 'bld-a4-s3/bld-463', 'bld-a4-s3/bld-468']);
+const MISSED: ReadonlySet<string> = new Set([]);
 
 describe('подпанели классов постройки против кадров эталона', () => {
   const all = targets();
@@ -47,5 +50,36 @@ describe('подпанели классов постройки против ка
         expect(d.residual).toBe(RESIDUAL_BLD[key] ?? 0);
       });
     }
+  }
+});
+
+/** Фон — кадр эталона (под окном живёт провинция), поверх — окна порта (как tests/windows-exit.test.ts). */
+function frameOf(ref: { width: number; height: number; rgba: Uint8Array }): Frame {
+  const f = createFrame();
+  for (let i = 0; i < f.px.length; i++) f.px[i] = rgb565(ref.rgba[i * 4], ref.rgba[i * 4 + 1], ref.rgba[i * 4 + 2]); // число: RGBA
+  return f;
+}
+
+// Снос (кусок А6): кнопка dem последней постройки набора → окно cConfirmVO «BLDTEXT_DemConfirm» по центру (cVOBldPanel::Notify
+// 0xc3, MoveToCenter) — кадр dem-<индекс>; Escape (No) — окна нет, кадр dem-<индекс>-no. Сверяется прямоугольник окна.
+describe('окно подтверждения сноса против кадров эталона', () => {
+  const all = targets();
+  for (const set of BLD_SETS.filter(s => s.id.startsWith('bld-a4-'))) {
+    const last = all[set.id]?.blds.at(-1);
+    const dir = join(workDir(), '14-panels/frames', set.id);
+    const ready = !!last && existsSync(join(dir, `dem-${last.index}.png`));
+    it.skipIf(!ready)(`${set.id}/dem-${last?.index}: окно — 100 % прямоугольника; после Escape окна нет`, async () => {
+      const state = loadSave(set.save);
+      const c = await panelCtx(state, { selectedBuilding: last!.index });
+      await c.res.load(exitFiles());
+      const w: WindowsState = { confirm: { kind: 'demolish', command: { type: 'demolish', tribe: 0, province: c.province, building: last!.index } } };
+      const ref = panelFrame(set.id, `dem-${last!.index}`), f = frameOf(ref);
+      paintWindows(f, w, c.res, null, null);
+      const rect = windowStack(w).at(-1)!.rect;
+      const d = diffArea(f, ref, rect);
+      expect(d.residual, JSON.stringify(d.box)).toBe(0);
+      const no = panelFrame(set.id, `dem-${last!.index}-no`);
+      expect(diffArea(f, no, rect).residual).toBeGreaterThan(1000); // число: окна на кадре после Escape нет
+    });
   }
 });

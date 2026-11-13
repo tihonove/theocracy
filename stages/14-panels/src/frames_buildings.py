@@ -11,7 +11,8 @@ create: сохранение каталога этапа 5 → провинци�
 Intuition+0x74 постройка сразу готова; без Shift — стройка) → Escape → Realm → сохранение в слот 1 →
 work/14-panels/a4/saves/<имя>/X.tsg. Время в провинции стоит — состояние кадра = файлу.
 shoot: сохранение (каталог этапа 5 или созданное) → Load → Realm → провинция (дальний вид при входе) → по каждой постройке:
-«дальний» (если ближний) → «ближний» → щелчок zoom → щелчок по постройке → кадр bld-<индекс>. Точки считает порт:
+[подходы hops: «дальний» → «ближний» → щелчок] → «дальний» (если ближний) → «ближний» → щелчок zoom → щелчок по
+постройке → кадр bld-<индекс>; в наборах a4 — затем снос: окно cConfirmVO (dem-<индекс>) и Escape (dem-<индекс>-no). Точки считает порт:
   cd port && THEO_WRITE_TARGETS=1 npx vitest run tests/panels-bld-targets.test.ts   → work/14-panels/targets-bld.json
 Образец — frames_province.py (паузы 0.2 с, повтор при сбое управления; кадры провинции недетерминированы — сверяется
 область боковой панели).
@@ -125,19 +126,29 @@ SETS = {
 }
 
 
-def shots(t):
+DEM = (640 + 0x2f + 10, 30 + 0x1f5 + 10)   # внутри dem.raw (FUN_080e3ab0 (0x2f, 0x1f5))
+
+
+def shots(t, dem=False):
+    """По постройке: подходы hops (кусок А6: постройка у края окна дальнего вида) и zoom — «дальний» (если ближний) →
+    «ближний» → щелчок; затем щелчок по постройке. dem — после последней: кнопка сноса → окно cConfirmVO (кадр dem-<индекс>)
+    → Escape (No, кадр dem-<индекс>-no)."""
     out = []
     if not t['panelOpen']:
         out += ['key space', 'sleep 0.2']
     near = False
     for b in t['blds']:
-        if near:
-            out += [f'click {FAR[0]} {FAR[1]}', 'sleep 0.6']
-        z = b['zoom']
-        out += [f'click {NEAR[0]} {NEAR[1]}', 'sleep 0.5', f'move {z["x"]} {z["y"]}', 'sleep 0.3', f'click {z["x"]} {z["y"]}', 'sleep 1',
-                f'move {b["x"]} {b["y"]}', 'sleep 0.3', f'click {b["x"]} {b["y"]}', 'sleep 0.3',
+        for z in b.get('hops', []) + [b['zoom']]:
+            if near:
+                out += [f'click {FAR[0]} {FAR[1]}', 'sleep 0.6']
+            out += [f'click {NEAR[0]} {NEAR[1]}', 'sleep 0.5', f'move {z["x"]} {z["y"]}', 'sleep 0.3', f'click {z["x"]} {z["y"]}', 'sleep 1']
+            near = True
+        out += [f'move {b["x"]} {b["y"]}', 'sleep 0.3', f'click {b["x"]} {b["y"]}', 'sleep 0.3',
                 f'move {PARK[0]} {PARK[1]}', 'sleep 1', f'shot bld-{b["index"]}']
-        near = True
+    if dem and t['blds']:
+        i = t['blds'][-1]['index']
+        out += [f'move {DEM[0]} {DEM[1]}', 'sleep 0.3', f'click {DEM[0]} {DEM[1]}', 'sleep 0.5', f'move {PARK[0]} {PARK[1]}', 'sleep 0.8',
+                f'shot dem-{i}', 'key Escape', 'sleep 0.8', f'shot dem-{i}-no']
     return out
 
 
@@ -149,7 +160,7 @@ def shoot(name, tag):
     d = A4 / 'in' / name
     d.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, d / 'save00.tsg')
-    lines = load_lines() + [f'move {PARK[0]} {PARK[1]}', 'sleep 1', 'shot enter'] + shots(t)
+    lines = load_lines() + [f'move {PARK[0]} {PARK[1]}', 'sleep 1', 'shot enter'] + shots(t, dem=name.startswith('bld-a4-'))
     run = oracle_run(f's14a4-{name}-{tag}', lines, ('menu',), d)
     dst = FRAMES / name
     if dst.exists():

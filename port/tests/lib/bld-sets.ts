@@ -22,7 +22,7 @@ export const bldSetReady = (s: BldSet): boolean => existsSync(join(workDir(), s.
 
 /** Точка щелчка по постройке (work/14-panels/targets-bld.json): zoom — точка «ближний» в дальнем виде (экран), x, y —
  *  щелчок по постройке в ближнем виде. Съёмка по постройке: «дальний» (если ближний) → «ближний» → щелчок zoom → щелчок. */
-export interface BldTarget { x: number; y: number; index: number; type: number; zoom: { x: number; y: number } }
+export interface BldTarget { x: number; y: number; index: number; type: number; zoom: { x: number; y: number }; hops?: { x: number; y: number }[] }
 
 export async function bldScreen(s: BldSet): Promise<{ res: Resources; sc: ProvinceScreen; state: GameState }> {
   const { res } = await provRes();
@@ -38,11 +38,32 @@ export function farZoom(sc: ProvinceScreen, b: Building): Pt {
   return { x: Math.min(win.w - 1, Math.max(0, r.x + (r.w >> 1) - sc.view.x)), y: Math.min(win.h - 1, Math.max(0, r.y + (r.h >> 1) - sc.view.y)) };
 }
 
-/** Перейти к постройке: из ближнего — «дальний», затем «ближний» с щелчком по ней. */
-export function zoomTo(res: Resources, sc: ProvinceScreen, b: Building): { sc: ProvinceScreen; zoom: Pt } {
-  const far = sc.viewId === VIEW_FAR ? sc : switchView(res, sc, VIEW_FAR);
+const HOP_MARGIN = 96, HOPS_MAX = 4; // число: запас от края окна дальнего вида (пикс.), не больше 4 подходов
+
+/** Середина постройки в дальнем виде (окно карты, без прижатия к краю). */
+function farCenter(sc: ProvinceScreen, b: Building): Pt {
+  const r = buildingRect(b, FAR);
+  return { x: r.x + (r.w >> 1) - sc.view.x, y: r.y + (r.h >> 1) - sc.view.y };
+}
+
+/** Перейти к постройке: из ближнего — «дальний», затем «ближний» с щелчком по ней. Постройка у края окна дальнего вида
+ *  (ближе HOP_MARGIN) или за ним — сначала подходы (hops): «ближний» по точке к ней (с запасом от края), снова «дальний»
+ *  (FUN_081d8c30 — дальний вид вокруг ближнего), пока она не окажется в середине окна (у края щелчок эталона мимо: кадры
+ *  a4-s6/a4-s3 bld-461, 463, 468 куска А4). */
+export function zoomTo(res: Resources, sc: ProvinceScreen, b: Building): { sc: ProvinceScreen; zoom: Pt; hops: Pt[] } {
+  let far = sc.viewId === VIEW_FAR ? sc : switchView(res, sc, VIEW_FAR);
+  const win = mapWindow(far.panel), hops: Pt[] = [];
+  const inside = (p: Pt) => p.x >= HOP_MARGIN && p.y >= HOP_MARGIN && p.x < win.w - HOP_MARGIN && p.y < win.h - HOP_MARGIN;
+  for (let k = 0; k < HOPS_MAX && !inside(farCenter(far, b)); k++) {
+    const c = farCenter(far, b);
+    const hop = { x: Math.min(win.w - HOP_MARGIN, Math.max(HOP_MARGIN, c.x)), y: Math.min(win.h - HOP_MARGIN, Math.max(HOP_MARGIN, c.y)) };
+    const next = switchView(res, switchView(res, far, VIEW_NEAR, hop), VIEW_FAR);
+    if (next.view.x === far.view.x && next.view.y === far.view.y) break; // край карты — дальше не сдвинуть
+    hops.push(hop);
+    far = next;
+  }
   const zoom = farZoom(far, b);
-  return { sc: switchView(res, far, VIEW_NEAR, zoom), zoom };
+  return { sc: switchView(res, far, VIEW_NEAR, zoom), zoom, hops };
 }
 
 /** Точка в постройке (ближний вид): ближе к середине её непрозрачных пикселей, ±6 пикс. вокруг — та же постройка и нет человека. */
