@@ -348,6 +348,7 @@ export function workersFrame(st: GameState, province: number, ctx: SimContext): 
   const p = st.save.game.realm.provinces.items[province];
   for (const l of p.men) for (const m of l.singles) {
     if (!alive(m) || !isWorker(m) || (m.x === NO_POS && m.building === 0)) continue;
+    if (ctx.manOrdered?.(m)) continue; // идёт по приказу (шов ядра, этап 8): его ведёт модуль боя
     manFrame(st, province, p, m, ctx);
   }
 }

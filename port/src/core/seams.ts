@@ -24,6 +24,9 @@ export interface SimContext {
   /** Шаг к цели настоящим поиском пути (шов модуля боя CombatModule.stepToward, этап 8) — для модулей, которые водят
    *  людей сами (экономика: носильщики, походы работников). Нет — свой жадный шаг. */
   readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal) => number | null;
+  /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
+   *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
+  readonly manOrdered?: (man: Man) => boolean;
 }
 
 /** Цель шага: клетка людей или здание (хэндл Building.index). */
@@ -76,6 +79,8 @@ export interface CombatModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
   /** Шаг к цели настоящим путём для чужого модуля (SimContext.stepToward): см. StepGoal, STEP_WAIT. Нет — нет шва. */
   stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
+  /** Человек занят приказом боя (SimContext.manOrdered). */
+  ordered?(man: Man): boolean;
 }
 
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */

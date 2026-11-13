@@ -57,6 +57,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     emit: e => { events.push(e); },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
     stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
+    manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
   };
   s.tick++;
   timerAdvance(s.timer, Math.max(0, Math.trunc(input.dtUs)));
