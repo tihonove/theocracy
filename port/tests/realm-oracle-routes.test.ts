@@ -1,0 +1,146 @@
+// Сверка походов Realm с эталоном (этап 10, критерии 3 и 7; stages/10-realm/out/scenarios.md «Походы и караваны»).
+// Состояние «до» (R0/army.tsg — Load эталона) → команда порта (как кнопка Caravan Command Panel) → сутки Realm по одной
+// (realm=original, economy=original — еда в пути берётся из складов провинции, а там живут люди; остальное — заглушки) →
+// каждые сутки: отряды игрока против trace.jsonl эталона (город, провинция, выход, +0x48, +0x49, точка, люди, вместимость)
+// и позиции на дорогах; на вехах tK.tsg / after.tsg — отряды целиком (команды, поля, склад, люди: сытость, HP, груз),
+// запасы провинций, казна.
+// Не сравниваются (объяснено в scenarios.md, «Сверка порта»): отряды ИИ (Yaxuna, этап 11 — у порта заглушка) и запасы
+// провинции после первого новорождённого в ней (сытость новорождённого — ГСЧ RandomServer, который у эталона тратят кадры
+// Realm и ИИ; экономика этапа 7 сверяет это отдельно — runDaysWithBirths).
+import { describe, expect, it } from 'vitest';
+import { BUILDING_TYPES, type Command, type SaveData } from '../src/core/index.ts';
+import { F } from '../src/realm/index.ts';
+import {
+  diff, flat, hasScen, portTraceView, provinceStock, records, roadUnits, runOracleDays, scenLines, scenSave, scenState, show, traceView,
+  tribeUnits, unitView, type TraceUnit,
+} from './lib/realm-oracle.ts';
+
+interface RouteRec {
+  cmds: [number, number, number, string][];
+  units: Record<string, { departDay: number; arrive: { day: number; town: number; exit: number }; townStops: { day: number; town: number }[]; unitGoneDay: number | null; daysInTransit: number }>;
+  milestones: { file: string; day: number }[];
+}
+const R = records<RouteRec>('routes');
+const SPEC = 'realm=original,economy=original';
+const KIND: Record<string, Command['type']> = { wait: 'unitGo', enter: 'unitTent', attack: 'unitEnter' };
+const PROVS = [19, 22, 25, 31]; // число: провинции маршрутов (25 — дом, 19/31/22 — цели)
+
+/** Номера людей сохранения «до» — новорождённых (номер не встречался) после этого не сверяем запасы их провинции. */
+const menIds = (s: SaveData): Set<number> => new Set(s.game.realm.provinces.items.flatMap(p => p.men.flatMap(flat)).map(m => m.index)
+  .concat(s.game.realm.realmUnits.items.flatMap(u => flat(u.men)).map(m => m.index)));
+
+interface Run { problems: string[]; days: number; checked: number; skipped: string[]; arrival: Map<number, number>; gone: Map<number, number> }
+
+/** Прогнать сценарий маршрута и собрать расхождения. */
+function replay(id: string, cmds: Command[], before: string, extra: { file: string; day: number }[] = []): Run {
+  const s = scenState(id, before), b0 = scenSave(id, before), known = menIds(b0);
+  const trace = scenLines<{ day: number; units: TraceUnit[]; roadUnits: { road: number; unit: number; pos: number; dir: number }[] }>(id, 'trace.jsonl');
+  const byDay = new Map(trace.map(t => [t.day, t]));
+  const saves = new Map<number, string[]>();
+  const add = (day: number, f: string) => saves.set(day, [...(saves.get(day) ?? []), f]);
+  for (const m of R[id]?.milestones ?? []) add(m.day, m.file);
+  for (const e of extra) add(e.day, e.file);
+  const last = Math.max(...trace.map(t => t.day), ...saves.keys());
+  const out: Run = { problems: [], days: 0, checked: 0, skipped: [], arrival: new Map(), gone: new Map() };
+  const born = new Set<number>(); // провинции с новорождёнными
+  const mineK = new Set(trace[0].units.filter(u => u.tribe === s.save.game.playerTribe).map(u => u.k));
+  const onRoad = new Set<number>();
+  runOracleDays(s, last, cmds, SPEC, day => {
+    out.days++;
+    for (const k of mineK) { // прибытие порта: первый день в городе после дороги
+      const u = s.save.game.realm.realmUnits.items[k];
+      if (u && !u.id) onRoad.add(k);
+      else if (u && onRoad.has(k)) { out.arrival.set(k, day); onRoad.delete(k); }
+    }
+    const t = byDay.get(day);
+    if (t) {
+      const mine = t.roadUnits.filter(x => t.units.find(u => u.k === x.unit)?.tribe === 0);
+      const port = roadUnits(s.save).filter(x => tribeUnits(s.save, 0).includes(s.save.game.realm.realmUnits.items[x.unit]));
+      if (JSON.stringify(port) !== JSON.stringify(mine)) out.problems.push(`${day} дороги: порт ${JSON.stringify(port)} / эталон ${JSON.stringify(mine)}`);
+      for (const k of mineK) {
+        const tu = t.units.find(u => u.k === k && u.tribe === 0), u = s.save.game.realm.realmUnits.items[k];
+        if (!tu) { if (u && u.fields[F.tribe] === 0) out.problems.push(`${day} отряд ${k}: у эталона исчез, у порта есть`); else if (!out.gone.has(k)) out.gone.set(k, day); continue; }
+        if (!u) { out.problems.push(`${day} отряд ${k}: у порта исчез`); continue; }
+        const d = diff(portTraceView(u), traceView(tu));
+        if (Object.keys(d).length) out.problems.push(`${day} отряд ${k}:\n${show(d)}`);
+        out.checked++;
+      }
+    }
+    for (const f of saves.get(day) ?? []) {
+      const o = scenSave(id, f);
+      if (o.game.realm.day !== day) { out.problems.push(`${f}: дата ${o.game.realm.day} ≠ ${day}`); continue; }
+      const d = diff(tribeUnits(s.save, 0).map(unitView), tribeUnits(o, 0).map(unitView));
+      if (Object.keys(d).length) out.problems.push(`${day} ${f} отряды:\n${show(d)}`);
+      for (const p of PROVS) {
+        if (o.game.realm.provinces.items[p].men.flatMap(flat).some(m => !known.has(m.index))) born.add(p);
+        if (born.has(p)) { out.skipped.push(`${f}: запас ${p} (новорождённый)`); continue; }
+        const a = provinceStock(s.save, p), b = provinceStock(o, p);
+        if (JSON.stringify(a) !== JSON.stringify(b)) out.problems.push(`${day} ${f} запас ${p}: порт ${JSON.stringify(a)} / эталон ${JSON.stringify(b)}`);
+      }
+      const j = s.save.game.tribes.slice(0, 2).map(x => x.jewel), oj = o.game.tribes.slice(0, 2).map(x => x.jewel); // число: игрок и Axocopan
+      if (JSON.stringify(j) !== JSON.stringify(oj)) out.problems.push(`${f} казна: порт ${JSON.stringify(j)} / эталон ${JSON.stringify(oj)}`);
+      out.checked++;
+    }
+  });
+  return out;
+}
+
+const cmdsOf = (id: string): Command[] => R[id].cmds.map(([unit, , to, kind]) => ({ type: KIND[kind], tribe: 0, unit, province: to }) as Command);
+
+describe('М1–М4: походы отрядов из R0 (критерий 7) — позиция по суткам, прибытие, отряд, сытость, запасы, казна', () => {
+  it.each([
+    ['m1-w-19', 'М1: 5 мечников 25 → 19, Wait — 38 суток (518096)'],
+    ['m2-sl-31', 'М2: раб и погонщик с 10 ламами 25 → 31, Wait — оба 41 сутки (518099)'],
+    ['m3-l-22', 'М3: погонщик с ламами 25 → 22 через свой 19, Wait — 74 = 38 + 36 суток (518132)'],
+  ])('%s — %s', id => {
+    const r = replay(id, cmdsOf(id), 'before.tsg');
+    console.log(`${id}: суток ${r.days}, сверок ${r.checked}; не сверено: ${r.skipped.join('; ') || '—'}`);
+    expect(r.problems.join('\n')).toBe('');
+    for (const [k, u] of Object.entries(R[id].units)) expect([k, r.arrival.get(+k)]).toEqual([k, u.arrive.day]); // последняя стоянка (М3: свой 19 — проходом)
+  });
+
+  it('m4-w-22-enter — М4: 5 мечников 25 → 22, Go There And Enter: прибытие 518132, на следующие сутки отряд исчез, люди — в палатке провинции 22 (after-enter.tsg, 518137)', () => {
+    const id = 'm4-w-22-enter';
+    const r = replay(id, cmdsOf(id), 'before.tsg', [{ file: 'after-enter.tsg', day: 518137 }]); // число: дата after-enter.tsg
+    console.log(`${id}: суток ${r.days}, сверок ${r.checked}; не сверено: ${r.skipped.join('; ') || '—'}`);
+    expect(r.problems.join('\n')).toBe('');
+    expect(R[id].units['2'].unitGoneDay).toBe(518133); // число: эталон — отряд исчез на сутки после прибытия
+    expect(r.gone.get(2)).toBe(518133); // число: то же у порта (trace)
+    expect(r.arrival.get(2)).toBe(R[id].units['2'].arrive.day);
+  });
+
+  it('M4: люди отряда в провинции 22 — порт = эталон (палатка Tent, workers, +0xe9, +0xfc, место 0xffff, сытость, HP)', () => {
+    const id = 'm4-w-22-enter', s = scenState(id);
+    runOracleDays(s, 518137, cmdsOf(id), SPEC); // число: дата after-enter.tsg
+    const o = scenSave(id, 'after-enter.tsg');
+    const view = (x: SaveData) => {
+      const p = x.game.realm.provinces.items[22];
+      const t = p.buildings.filter(b => BUILDING_TYPES[b.type] === 'Tent');
+      return { tents: t.map(b => ({ ...b })), men: flat(p.men[0]).map(m => [m.index, m.food, m.cur[0], m.x, m.y, m.building, m.voidPosReason, m.unk100]) };
+    };
+    expect(show(diff(view(s.save), view(o)))).toBe('');
+  });
+});
+
+describe('Е0: 24 воина 25 → 31 (Axocopan), Attack — 41 сутки, вход: война, точка входа, «под атакой»', () => {
+  const id = 'e0-attack-31';
+  it('по суткам и на вехах (army.tsg → t1…t5) — отряд, дороги, запасы, казна', () => {
+    if (!hasScen(id, 'army.tsg')) throw new Error(`нет army.tsg (${id})`);
+    const r = replay(id, [{ type: 'unitEnter', tribe: 0, unit: 0, province: 31 }], 'army.tsg'); // число: провинция 31
+    console.log(`${id}: суток ${r.days}, сверок ${r.checked}`);
+    expect(r.problems.join('\n')).toBe('');
+  });
+  it('после входа (after.tsg): отношение 0↔1 = 1 (War) и modification = день прибытия у обоих, люди — в enterPositions, underAttack', () => {
+    const s = scenState(id, 'army.tsg'), o = scenSave(id, 'after.tsg');
+    runOracleDays(s, o.game.realm.day, [{ type: 'unitEnter', tribe: 0, unit: 0, province: 31 }], SPEC); // число: провинция 31
+    const view = (x: SaveData) => {
+      const p = x.game.realm.provinces.items[31];
+      return {
+        rel: [x.game.tribes[0].relation[1], x.game.tribes[1].relation[0]], mod: [x.game.tribes[0].modification[1], x.game.tribes[1].modification[0]],
+        enter: p.enterPositions.map(e => ({ x: e.x, y: e.y, dir: e.unk, men: flat(e.men).map(m => [m.index, m.food, m.cur[0]]) })),
+        underAttack: p.underAttack, owner: p.owner, units: tribeUnits(x, 0).length, jewel: x.game.tribes.slice(0, 2).map(t => t.jewel), // число: игрок и Axocopan
+      };
+    };
+    expect(show(diff(view(s.save), view(o)))).toBe('');
+  });
+});

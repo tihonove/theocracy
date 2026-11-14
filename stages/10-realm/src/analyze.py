@@ -122,6 +122,9 @@ def battles():
                 last = rows[-1]
                 rec['lastFrame'] = dict(f=last['f'], rng=last['rng'], men=last['men'])
                 rec['firstFrame'] = dict(f=rows[0]['f'], rng=rows[0]['rng'])
+                if len(rows) > 1:  # последний кадр перед Emulate/Escape: люди и ГСЧ «до» (сверка автобоя порта)
+                    pre = rows[-2]
+                    rec['preFrame'] = dict(f=pre['f'], rng=pre['rng'], men=pre['men'])
         out[d.name] = rec
     return out
 
