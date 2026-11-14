@@ -6,11 +6,12 @@ import type { ModuleRegistry } from './core/index.ts';
 import { originalEconomy } from './economy/index.ts';
 import { originalRealm } from './realm/index.ts';
 import { originalAi } from './ai/index.ts';
+import { toyAi } from './ai/toy.ts';
 
 export const REGISTRY: ModuleRegistry = {
   economy: { original: originalEconomy }, // этап 7
   realm: { original: originalRealm }, // этап 10
-  ai: { original: () => originalAi() }, // этап 11
+  ai: { original: () => originalAi(), toy: toyAi }, // этап 11 (toy — игрушечный ИИ, доказательство шва: src/ai/toy.ts)
 };
 
 /** Набор модулей страницы игры (/play.html) по умолчанию: настоящие — что готово (экономика, этап 7; Realm, этап 10; ИИ, этап 11),
