@@ -337,7 +337,7 @@ export function battleStatView(frameInto: FrameInto): LabView {
       const { data, real } = battleStatLabData(s.state, prov, w === null ? undefined : w !== '0');
       void frameInto(el, async () => ({
         f: await battleStatLabFrame(s.files, data, { x: o.px ?? PROVINCE_PARK.x, y: o.py ?? PROVINCE_PARK.y }),
-        status: `провинция ${prov}: ${data.victory ? 'Victory' : 'Defeat'}; ${real ? 'снимки боя (до — начало боя, после — сейчас)' : 'боя не было: до = после = сейчас'}; такт ${s.state.tick}`,
+        status: `экран: battle-stat; провинция ${prov}: ${data.victory ? 'Victory' : 'Defeat'}; ${real ? 'снимки боя (до — начало боя, после — сейчас)' : 'боя не было: до = после = сейчас'}; такт ${s.state.tick}`,
         screen: 'battle-stat',
       }));
     },

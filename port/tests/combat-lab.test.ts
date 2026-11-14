@@ -439,7 +439,7 @@ describe('вид combat в «DOM»', () => {
       let got: { f: Frame; status: string } | null = null;
       battleStatView(async (_el, fr) => { got = await fr(); }).render({} as HTMLElement, s);
       await vi.waitFor(() => expect(got).not.toBeNull());
-      expect(got!.status).toMatch(/Defeat; снимки боя/);
+      expect(got!.status).toMatch(/^экран: battle-stat; .*Defeat; снимки боя/);
       g.location = { search: '?men=999999' };
       const d2 = fakeDom();
       combatView(async () => undefined).render(d2.el, s);

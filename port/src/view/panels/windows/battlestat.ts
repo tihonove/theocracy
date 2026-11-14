@@ -32,8 +32,8 @@ export const BSTAT_BTN_DOWN = 'data/mission/objective/gombb.raw';
 export const BSTAT_AT = { x: 0x78, y: 0x19 }; // число: статическая инициализация (0x78, 0x19)
 const TITLE = { x: 0x117, y: 0xb }; // число: FUN_080fdec0 — заголовок (0x117, 0xb)
 const HEADS = [ // число: FUN_080fdec0 — подписи шапки: ключ, x, y (выравнивание 0)
-  ['battlestat_yourpeople', 0xf5, 0x27], ['battlestat_enemypeople', 0x1ab, 0x27],
-  ['battlestat_survivor', 199, 0x36], ['battlestat_killed', 0x122, 0x36], ['battlestat_survivor', 0x17d, 0x36], ['battlestat_killed', 0x1d8, 0x36],
+  ['battlestat_yourpeople', 0xf5, 0x27], ['battlestat_enemypeople', 0x1ab, 0x27], // число: места подписей (FUN_080fdec0)
+  ['battlestat_survivor', 199, 0x36], ['battlestat_killed', 0x122, 0x36], ['battlestat_survivor', 0x17d, 0x36], ['battlestat_killed', 0x1d8, 0x36], // число: то же
 ] as const;
 /** Строки категорий (DAT_085a6c80) и подписи (DAT_085a6bc0…, шаг 0x18). */
 export const BSTAT_ROWS = [
@@ -55,10 +55,10 @@ export interface BattleStatData {
   cols: readonly (readonly number[])[];
 }
 
-type Align = 0 | 1 | 2;
+type Align = 0 | 1 | 2; // число: выравнивание PutText — середина, от x, конец
 function text(f: Parameters<typeof putText>[0], c: PanelCtx, font: string, s: string, x: number, y: number, a: Align): void {
   const fn = c.res.font(font), w = textLength(fn, s);
-  putText(f, fn, s, a === 0 ? x - (w >> 1) : a === 2 ? x - w : x, y);
+  putText(f, fn, s, a === 0 ? x - (w >> 1) : a === 2 ? x - w : x, y); // число: выравнивание 2 — конец строки в x
 }
 
 /** Суммы столбцов (+0x188 + 0x20·столбец: FUN_080fdec0 складывает при выводе строк). */
@@ -77,10 +77,10 @@ export function battleStatPanel(d: BattleStatData): Panel {
         for (const [k, x, y] of HEADS) text(f, c, SMALL_BLACK, c.res.str(k), A.x + x, A.y + y, 0);
         BSTAT_ROWS.forEach(([k, y], cat) => {
           text(f, c, SMALL_BLACK, c.res.str(k), A.x + LABEL_X, A.y + y, 1);
-          BSTAT_COLS.forEach((x, col) => text(f, c, SMALL_BLACK, String(d.cols[col]?.[cat] ?? 0), A.x + x, A.y + y, 2));
+          BSTAT_COLS.forEach((x, col) => text(f, c, SMALL_BLACK, String(d.cols[col]?.[cat] ?? 0), A.x + x, A.y + y, 2)); // число: выравнивание 2
         });
         text(f, c, SMALL_BLACK, c.res.str('battlestat_people'), A.x + LABEL_X, A.y + SUM_Y, 1);
-        bstatSums(d).forEach((n, col) => text(f, c, SMALL_BLACK, String(n), A.x + BSTAT_COLS[col], A.y + SUM_Y, 2));
+        bstatSums(d).forEach((n, col) => text(f, c, SMALL_BLACK, String(n), A.x + BSTAT_COLS[col], A.y + SUM_Y, 2)); // число: выравнивание 2
       } },
       { kind: 'button', id: 'bstat-ok', x: A.x + BSTAT_BUTTON_AT.x, y: A.y + BSTAT_BUTTON_AT.y, img: BSTAT_BTN, pressedImg: BSTAT_BTN_DOWN,
         msg: MSG_CLOSE, hotkey: KEY_RETURN, extraHotkeys: [KEY_ESC], ui: 'bstat-close', label: { font: SMALL_BLACK, text: c => c.res.str('vobs_button') } },

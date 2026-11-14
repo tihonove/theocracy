@@ -27,19 +27,19 @@ const C_DRAGONKILLER = 40; // число: каста '(' — cRocket
 /** FUN_08146500: направление от a к b (0 — вверх, по часовой), 32 доли ❓ округление. */
 export function missileDir(ax: number, ay: number, bx: number, by: number): number {
   let th: number;
-  if (ay < by) th = bx < ax ? Math.PI + Math.atan((ax - bx) / (by - ay)) : bx === ax ? Math.PI : Math.PI / 2 + Math.atan((by - ay) / (bx - ax));
-  else if (ay === by) th = (ax < bx ? Math.PI : Math.PI * 3) / 2;
+  if (ay < by) th = bx < ax ? Math.PI + Math.atan((ax - bx) / (by - ay)) : bx === ax ? Math.PI : Math.PI / 2 + Math.atan((by - ay) / (bx - ax)); // число: углы FUN_08146500 (π/2, π, 3π/2), округление +0.5; дуга — ½ и треугольная сумма
+  else if (ay === by) th = (ax < bx ? Math.PI : Math.PI * 3) / 2; // число: углы FUN_08146500 (π/2, π, 3π/2), округление +0.5; дуга — ½ и треугольная сумма
   else if (ax < bx) th = Math.atan((bx - ax) / (ay - by));
   else if (ax === bx) th = 0;
-  else th = (Math.PI * 3) / 2 + Math.atan((ay - by) / (ax - bx));
-  return Math.floor((DIRS * th) / (2 * Math.PI) + 0.5) % DIRS;
+  else th = (Math.PI * 3) / 2 + Math.atan((ay - by) / (ax - bx)); // число: углы FUN_08146500 (π/2, π, 3π/2), округление +0.5; дуга — ½ и треугольная сумма
+  return Math.floor((DIRS * th) / (2 * Math.PI) + 0.5) % DIRS; // число: углы FUN_08146500 (π/2, π, 3π/2), округление +0.5; дуга — ½ и треугольная сумма
 }
 
 /** Точка снаряда после k-го вызова FUN_0814c860 (k ≥ 1). */
 function missileAt(u: Missile, k: number): { x: number; y: number } {
   const done = Math.min((k - 1) * u.speed, u.len);
   const v0 = Math.trunc(Math.trunc(u.len / u.speed) / ARC_DIV) * ARC_MUL;
-  const n = k - 1, h = n * v0 - (ARC_STEP * n * (n - 1)) / 2; // высота перед k-м вызовом: Σ_{i<k−1} (v0 − 3i)
+  const n = k - 1, h = n * v0 - (ARC_STEP * n * (n - 1)) / 2; // высота перед k-м вызовом: Σ_{i<k−1} (v0 − 3i) // число: углы FUN_08146500 (π/2, π, 3π/2), округление +0.5; дуга — ½ и треугольная сумма
   return { x: Math.trunc((done * u.dx) / u.len) + u.sx, y: Math.trunc((done * u.dy) / u.len) + u.sy - h };
 }
 

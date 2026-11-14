@@ -49,7 +49,7 @@ const uvPx = (x: number, y: number): Pt => { const u = x + (y >> 1), v = ((y + 1
 /** Обратно в клетку людей: a = ⌊(8Y+5X)/160⌋, b = ⌊(8Y−5X)/160⌋, x = ⌊(a−b)/2⌋, y = a+b+1. */
 export function uvCell(X: number, Y: number): Pt {
   const a = Math.floor((A_Y * Y + A_X * X) / CELL_DIV), b = Math.floor((A_Y * Y - A_X * X) / CELL_DIV);
-  return { x: Math.floor((a - b) / 2), y: a + b + 1 };
+  return { x: Math.floor((a - b) / 2), y: a + b + 1 }; // число: FUN_081c0fb0 — x = ⌊(a−b)/2⌋
 }
 
 /** FUN_081c0fb0: клетки назначения группе по клетке щелчка (x, y). */
@@ -64,7 +64,7 @@ export function groupTargets(men: readonly Man[], cell: Pt, grid?: Grid): Map<nu
   const click = uvPx(cell.x, cell.y);
   const inside = click.x >= minX && click.x < maxX && click.y >= minY && click.y < maxY;
   men.forEach((m, i) => {
-    let dx = pts[i].x - Math.trunc((minX + maxX) / 2), dy = pts[i].y - Math.trunc((minY + maxY) / 2);
+    let dx = pts[i].x - Math.trunc((minX + maxX) / 2), dy = pts[i].y - Math.trunc((minY + maxY) / 2); // число: центр рамки (FUN_081c0fb0)
     if (W) dx = Math.trunc((dx * W2) / W);
     if (H) dy = Math.trunc((dy * H2) / H);
     let t = inside ? cell : uvCell(click.x + dx, click.y + dy);
