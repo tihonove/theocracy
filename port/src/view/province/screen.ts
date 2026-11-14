@@ -11,6 +11,7 @@ import { computeVisibility, type Visibility } from './fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
 import type { PeopleOptions } from './people.ts';
+import type { MissileSprite } from './missiles.ts';
 import { paintProvince, provinceFiles, sceneMap } from './scene.ts';
 import { paintRadar, radarFiles, radarTerrain, rngDither, type RadarImage } from './radar.ts';
 import type { ProvinceMap } from './terrain.ts';
@@ -34,6 +35,8 @@ export interface ProvinceScreen {
   fog?: FogContext;
   /** Содержимое боковой панели поверх её фона (панели этапа 14: view/panels/province) — до украшений рамки. */
   side?: (f: Frame) => void;
+  /** Снаряды на карте (этап 8: view/province/missiles.ts; считает приложение по живому состоянию боя). */
+  missiles?: readonly MissileSprite[];
   /** Поверх карты, до боковой панели и украшений рамки (этап 14: рамка выделения — конец cProvince::Paint 0x81d93b0). */
   over?: (f: Frame) => void;
 }
@@ -86,7 +89,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
     return;
   }
   const win = mapWindow(s.panel);
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s) });
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles });
   s.over?.(f);
   if (s.panel) { paintSidePanel(f, res); s.side?.(f); }
   paintCorners(f, res);
