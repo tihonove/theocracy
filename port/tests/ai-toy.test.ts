@@ -1,12 +1,13 @@
 // Этап 11, критерий 9 — доказательство шва ИИ: игрушечный ИИ (src/ai/toy.ts) подключён строкой реестра (`ai=toy`), ведёт
 // провинцию племени ИИ теми же командами, что игрок (build, assignWorkers, educate, train), а цены, место, вместимость и
-// обучение решает модуль экономики. Ядро о реализации не знает. Во что упёрлось (провинции ИИ «заморожены» экономикой
-// оригинала: Emulate/EatHealBirth — только у игрока; людей в провинциях ИИ нет) — stages/11-ai/out/notes-V1.md.
-import { describe, expect, it } from 'vitest';
+// обучение решает модуль экономики. Ядро о реализации не знает. Экономика оригинала ведёт только провинции игрока
+// (умолчание, тест «умолчание»); с `economy=withPeople` (параметр экономики, src/economy/runs.ts) она ведёт и провинцию ИИ
+// с людьми — фундамент достраивается и школа учит теми же правилами. stages/11-ai/out/notes-V3.md.
+import { afterAll, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { CASTES, menOf, resolveModules, startNewGame, stepInPlace, type GameEvent, type GameState, type World } from '../src/core/index.ts';
-import { costOf } from '../src/economy/index.ts';
+import { CASTES, SECONDS_PER_DAY, menOf, resolveModules, startNewGame, stepInPlace, type GameEvent, type GameState, type World } from '../src/core/index.ts';
+import { costOf, finishInOf, recount, termOf } from '../src/economy/index.ts';
 import { TOY_BUILDING, toyAi, toySpots, toyThink } from '../src/ai/toy.ts';
 import { REGISTRY } from '../src/registry.ts';
 import { provinceTerrain } from '../src/app/terrain.ts';
@@ -17,6 +18,10 @@ import { selap, start } from './lib/ai.ts';
 import { tribeDescr } from './lib/realm.ts';
 
 const SPEC = 'economy=original,ai=toy';
+const SPEC_ALL = 'economy=withPeople,ai=toy'; // экономика ведёт и провинции ИИ с людьми (src/economy/runs.ts)
+const DAYS = 400; // предел прогона, сутки
+const STAGE_DONE = 2, NEUTRAL = 7; // стадия картинки «готово»; племя нейтралов
+const RESULT: Record<string, number> = {};
 const SLAVE = CASTES.indexOf('Slave');
 const AXO = 1, P22 = 22; // провинция 22 — первая своя у Axocopan (init.dat)
 
@@ -34,7 +39,17 @@ function run(s: GameState, days: number, w: World, spec = SPEC): GameEvent[] {
   for (let d = 0; d < days; d++) ev.push(...stepInPlace(s, { dtUs: s.save.game.realm.msPerDay * 1000, commands: [] }, mods, selap(), w));
   return ev;
 }
+/** ❓ показ: в провинциях ИИ людей нет (ИИ оригинала держит их армией-числом) — даём Axocopan 30 рабов в 22 (копии раба
+ *  игрока из провинции 25: та же сытость и здоровье). Дальше всё — команды игрушки и правила экономики, поля не правим. */
+function give30Slaves(s: GameState) {
+  const p = s.save.game.realm.provinces.items[P22];
+  const proto = menOf(s.save.game.realm.provinces.items[25].men[0]).find(m => m.caste === SLAVE)!;
+  let idx = 60000; // свободные номера (выше занятых)
+  for (let k = 0; k < 30; k++) p.men[AXO].singles.push({ ...structuredClone(proto), tribe: AXO, index: idx++, workBuilding: 0, building: 0 });
+  return p;
+}
 const toyFields = (s: GameState) => s.save.game.realm.provinces.items[P22].buildings.filter(b => b.type === TOY_BUILDING && b.tribe === AXO && b.underConstruction);
+afterAll(() => { if (Object.keys(RESULT).length) console.log('toy withPeople:', JSON.stringify(RESULT)); });
 
 describe('игрушечный ИИ через реестр (ai=toy)', () => {
   it('подключён строкой реестра: resolveModules даёт реализацию toy', () => {
@@ -62,12 +77,8 @@ describe('игрушечный ИИ через реестр (ai=toy)', () => {
 
   it('нанять и учить по правилам экономики: рабы → в школу (сколько поместится), обучение — не больше назначенных', async () => {
     const s = startNewGame(start()), w = await worldWithMap(s);
-    // ❓ показ: в провинциях ИИ людей нет (ИИ оригинала держит их армией-числом) — даём Axocopan 30 рабов в 22
-    const p = s.save.game.realm.provinces.items[P22];
-    const proto = menOf(s.save.game.realm.provinces.items[25].men[0]).find(m => m.caste === SLAVE)!;
-    let idx = 60000; // свободные номера (выше занятых)
-    for (let k = 0; k < 30; k++) p.men[AXO].singles.push({ ...structuredClone(proto), tribe: AXO, index: idx++, workBuilding: 0, building: 0 });
-    run(s, 2, w);
+    const p = give30Slaves(s);
+    run(s, 4, w); // сутки постановки фундамента игрушка рабов в школу не шлёт
     const school = p.buildings.find(b => b.tribe === AXO && b.school && !b.underConstruction)!;
     const assigned = p.men[AXO].singles.filter(m => m.workBuilding === school.index);
     expect(assigned.length).toBe(school.assignedMen[SLAVE]);
@@ -77,7 +88,62 @@ describe('игрушечный ИИ через реестр (ai=toy)', () => {
     expect(p.eduQuota[school.school!.educatedCaste]).toBeGreaterThan(0); // квота наместника (train)
   });
 
-  it('упёрлось: провинция ИИ «заморожена» экономикой (Emulate только у игрока) — стройка и обучение не идут', async () => {
+  it('economy=withPeople: за N суток фундамент достроен и рабы обучены — правилами экономики (ресурсы, работники, время)', async () => {
+    const s = startNewGame(start()), w = await worldWithMap(s);
+    const p = give30Slaves(s);
+    const g = s.save.game, prm = selap();
+    const cost = costOf(TOY_BUILDING, prm);
+    const ev: GameEvent[] = [];
+    // сутки 1: фундамент поставлен (место — экономика), назавтра на него — рабы
+    let site: ReturnType<typeof toyFields>[0] | undefined;
+    let day = 0;
+    for (; day < DAYS && !site; day++) { ev.push(...run(s, 1, w, SPEC_ALL)); site = toyFields(s)[0]; }
+    expect(site).toBeDefined();
+    const total0 = recount(g, p, prm).total.slice();
+    ev.push(...run(s, 1, w, SPEC_ALL)); day++; // назавтра игрушка шлёт на фундамент свободных рабов
+    const workers = site!.assignedMen[SLAVE];
+    expect(workers).toBeGreaterThan(0); // сколько поместилось — экономика (вместимость фундамента)
+    const forecast = finishInOf(site!, prm); // «Finish in N days» экономики для этих работников
+    expect(forecast).toBeGreaterThan(0);
+    const from = day;
+    for (; day < DAYS && site!.underConstruction; day++) ev.push(...run(s, 1, w, SPEC_ALL));
+    // достроено правилами экономики: needLeft исчерпан, стадия «готово», цена списана со складов провинции
+    expect(site!.underConstruction).toBe(0);
+    expect(site!.stage).toBe(STAGE_DONE);
+    expect(site!.needLeft.every(n => n === 0)).toBe(true);
+    const spent = recount(g, p, prm).total.map((n, r) => total0[r] - n);
+    for (let r = 0; r < cost.length; r++) if (cost[r]) expect(spent[r], `ресурс ${r}`).toBeGreaterThanOrEqual(cost[r]);
+    // срок — тот, что экономика обещала на панели (± сутки на начатую единицу)
+    const built = day - from;
+    expect(Math.abs(built - forecast)).toBeLessThanOrEqual(1);
+    // обучение: школа учит назначенных рабов; ученики появляются в срок экономики (learnTime), не раньше
+    const school = p.buildings.find(b => b.tribe === AXO && b.school && !b.underConstruction && b.assignedMen[SLAVE] > 0)!;
+    expect(school).toBeDefined();
+    const caste = school.school!.educatedCaste;
+    const term = termOf(school, prm) / SECONDS_PER_DAY;
+    const before = menOf(p.men[AXO]).filter(m => m.caste === caste && m.cur[0] > 0).length;
+    run(s, Math.ceil(term) + 1, w, SPEC_ALL);
+    const taught = menOf(p.men[AXO]).filter(m => m.caste === caste && m.cur[0] > 0).length - before;
+    expect(taught).toBeGreaterThanOrEqual(1);
+    expect(taught).toBeLessThanOrEqual(2); // одна школа учит одного раба за срок; окно — срок + сутки
+    // команды игрушки исполнила экономика
+    expect(ev.filter(e => e.type === 'unhandled')).toEqual([]);
+    // сообщения экономики о провинции ИИ игроку не шлются (их шлёт только оригинал о своих провинциях)
+    expect(ev.filter(e => e.type === 'economyMessage' && (e as { province: number }).province === P22)).toEqual([]);
+    RESULT.workers = workers; RESULT.forecast = forecast; RESULT.built = built; RESULT.term = term; RESULT.taught = taught;
+  });
+
+  it('economy=withPeople: провинции ИИ без своих людей заморожены, как в оригинале (не уходят нейтралам)', async () => {
+    const s = startNewGame(start()), w = await worldWithMap(s);
+    const items = s.save.game.realm.provinces.items;
+    const empty = items.map((q, i) => ({ q, i })).filter(({ q }) => q.owner !== s.save.game.playerTribe && q.owner !== NEUTRAL && menOf(q.men[q.owner]).length === 0);
+    expect(empty.length).toBeGreaterThan(0);
+    const owners = empty.map(({ q }) => q.owner);
+    run(s, 15, w, SPEC_ALL); // > 9 суток пустой провинции (emptyDays) — ушла бы нейтралам, если бы экономика её вела
+    expect(empty.map(({ i }) => items[i].owner)).toEqual(owners);
+  });
+
+  it('умолчание economy=original — как в оригинале: провинция ИИ «заморожена» (Emulate только у игрока), стройка не идёт', async () => {
     const s = startNewGame(start()), w = await worldWithMap(s);
     run(s, 3, w);
     const b = toyFields(s)[0], need = [...b.needLeft];

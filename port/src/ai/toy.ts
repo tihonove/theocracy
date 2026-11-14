@@ -1,13 +1,15 @@
 // Игрушечный ИИ (этап 11, критерий 9) — доказательство шва `ai`: вторая реализация AiModule, которая сама ведёт провинцию
 // ТЕМИ ЖЕ командами, что игрок (build, assignWorkers, educate, train — команды экономики через типы ядра), а правила
-// (место, цена, кто и сколько помещается, кого учит школа) — у модуля экономики. Подключение — строка реестра
-// (src/registry.ts: `ai: { original, toy }`), ядро о ней не знает. Модуль импортирует только ядро.
+// (место, цена, кто и сколько помещается, стройка, кого и как долго учит школа) — у модуля экономики. Подключение — строки
+// реестра (src/registry.ts: `ai=toy`; чтобы экономика вела провинции ИИ, как игрока, — `economy=withPeople`), ядро о них
+// не знает. Модуль импортирует только ядро.
 // Это не поведение оригинала: формул и чисел баланса здесь нет — только выбор «что делать» и места фундамента.
 //
 // Раз в сутки за племя (think): первая своя провинция (по номеру) →
 //   1. нет своего фундамента TOY_BUILDING (поле) — `build` у своего поля: игрушка смотрит карту (ctx.terrain) и пробует
 //      по суткам лучшие окна травы; не подошло — экономика откажет (buildRefused), завтра — следующее;
-//   2. свободные рабы племени → в первую готовую свою школу (`assignWorkers`: сколько поместится — решает экономика);
+//   2. свободные рабы племени → на свой фундамент, остальные — в первую готовую свою школу (`assignWorkers`: сколько
+//      поместится и кто свободен — решает экономика); в сутки, когда ставит фундамент, — никуда (завтра — на стройку);
 //   3. школе — `educate` той же касты, сколько учеников (экономика срежет до назначенных рабов);
 //   4. квота наместника на эту касту — `train`.
 
@@ -69,12 +71,16 @@ export function toyThink(obs: AiObservation, ctx?: SimContext): Command[] {
       }
     }
   }
+  const men = p.men[tribe]?.singles ?? [];
+  const free = men.filter(m => m.caste === SLAVE && alive(m) && m.workBuilding === 0).length;
+  const site = mine.find(b => b.type === TOY_BUILDING && b.underConstruction);
+  // свободные рабы — сперва на свой фундамент (строят его — экономика), остальных возьмёт школа
+  if (site && free) out.push({ type: 'assignWorkers', tribe, province: i, building: site.index, caste: SLAVE, count: (site.assignedMen[SLAVE] ?? 0) + free });
   const school = mine.find(isSchool);
   if (school) {
-    const men = p.men[tribe]?.singles ?? [];
-    const free = men.filter(m => m.caste === SLAVE && alive(m) && m.workBuilding === 0).length;
     const now = school.assignedMen[SLAVE] ?? 0;
-    if (free) out.push({ type: 'assignWorkers', tribe, province: i, building: school.index, caste: SLAVE, count: now + free });
+    // в сутки, когда ставит фундамент, рабов в школу не шлёт: завтра они нужны на стройку
+    if (free && !out.some(c => c.type === 'build')) out.push({ type: 'assignWorkers', tribe, province: i, building: school.index, caste: SLAVE, count: now + free });
     const caste = school.school!.educatedCaste;
     out.push({ type: 'educate', tribe, province: i, building: school.index, caste, count: now + free });
     out.push({ type: 'train', tribe, province: i, caste, count: now + free });
