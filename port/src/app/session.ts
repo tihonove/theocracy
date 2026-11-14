@@ -33,6 +33,7 @@ import { mapWindow } from '../view/province/index.ts';
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
 import { provinceTerrain } from './terrain.ts';
+import { combatFiles, combatPose, missileSprites } from './combat-view.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -201,7 +202,8 @@ export class AppSession {
         this.pending = this.pending.then(async () => {
           if (!this.game) return;
           // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
-          await this.res.load(screenFiles(screenFromState(this.game.state, a.province).province));
+          const entered = screenFromState(this.game.state, a.province).province;
+          await this.res.load([...screenFiles(entered), ...combatFiles(entered)]); // этап 8: все действия каст и снаряды
           this.game.runner.send({ type: 'enterProvince', province: a.province });
           this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
           // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
@@ -275,6 +277,19 @@ export class AppSession {
   tick(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm')) this.game.runner.stepBy(dtUs);
+    this.loadCombatFiles();
+  }
+
+  /** Этап 8: на карте появились касты, чьих анимаций нет (пришли враги, родился человек) — догрузить (кадр без них — пропуск). */
+  private loadingCombat = false;
+  private loadCombatFiles(): void {
+    const i = this.shell.province;
+    if (this.loadingCombat || !this.game || i === null || this.shell.screen !== 'game') return;
+    const p = this.game.state.save.game.realm.provinces.items[i];
+    const miss = p ? combatFiles(p).filter(f => !this.res.has(f)) : [];
+    if (!miss.length) return;
+    this.loadingCombat = true;
+    void this.res.load(miss).catch(() => undefined).finally(() => { this.loadingCombat = false; });
   }
 
   /** Экран провинции для вида (null — провинция не открыта или её файлы ещё грузятся). */
@@ -289,7 +304,7 @@ export class AppSession {
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed },
-      people: { ...sc.people, selected: new Set(c.selectedMen) }, side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
+      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: missileSprites(sc.province), side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
   }
 
   /** Province Info открыт — рисовать его вместо провинции (FUN_0807b7e0 — отдельный экран). */
