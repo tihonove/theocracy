@@ -202,12 +202,16 @@ const region = (app: AppSession, panel: typeof BLD_PANEL, id: string) => panelRe
 /** Прямая команда экономики на копии состояния (свой прогон с тем же набором модулей): состояние после. */
 function direct(before: Uint8Array, app: AppSession, cmds: Command[]): GameState {
   const st = loadGame(before);
+  const rng = RNG.get(before); // ГСЧ в .tsg не пишется: открытая провинция с боем (combat=original) тратит его каждый кадр
+  if (rng) st.rng = structuredClone(rng);
   const r = createRunner(st, resolveModules(PLAY_MODULES, REGISTRY), app.params);
   for (const c of cmds) r.send(c);
   r.stepBy(0);
   return st;
 }
-const snap = (st: GameState) => saveGame(st);
+/** Снимок для direct: сохранение + состояние ГСЧ на тот же момент (ГСЧ в .tsg нет; в игре его тратят кадры боя). */
+const RNG = new WeakMap<Uint8Array, GameState['rng']>();
+const snap = (st: GameState) => { const b = saveGame(st); RNG.set(b, structuredClone(st.rng)); return b; };
 /** Что меняют команды экономики (постройки без кэша походов `work` — его ведут кадры открытой провинции; люди — каста,
  *  работа, HP, сытость; поля провинции наместника, обучения, догона): открытая провинция в игре и закрытая копия сравнимы. */
 function econ(st: GameState): string {
