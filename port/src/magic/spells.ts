@@ -99,12 +99,15 @@ export const spellRange = (sp: SpellInfo, P: Params, casterVision: number): numb
 /** Касты вне сфер и их заклинание: Vampire → 31, BigVampire → 32, ChPriest → 33 (кто строит cSpell_* в cMan_*) 📖. */
 const CASTE_SPELL: Readonly<Record<number, number>> = { 38: SPELL_VAMPIRE1, 39: SPELL_VAMPIRE2, 27: SPELL_CHPRIEST }; // число: касты Vampire, BigVampire, ChPriest
 
-/** Знает ли человек заклинание: жрец сферы — 1…4 своей сферы, верховный (isHighPriest +0x210) — 1…6 📖 spells.md;
- *  вампир, король вампиров, иезуит — своё одно 📖. */
+/** Знает ли человек заклинание: жрец сферы — кнопки 0…3 своей сферы, верховный (isHighPriest +0x210) — 0…5 📖 §2.1
+ *  (SpellPanel_Build); по кнопке, не по номеру: у Природы Nature5 №23 на кнопке 3 — обычному жрецу ✅ e-nature5 (обычный
+ *  жрец, кнопка 3 → №23), Nature4 №22 на кнопке 4 — только верховному ✅ e-nature4. Вампир, король вампиров, иезуит — своё
+ *  одно 📖. */
 export function knowsSpell(m: Man, sp: SpellInfo): boolean {
   if (sp.sphere === SPHERE.none) return CASTE_SPELL[m.caste] === sp.no;
   if (!isPriest(m) || m.sphere !== sp.sphere) return false;
-  return sp.index <= (m.isHighPriest ? SPELLS_PER_SPHERE : LOW_SPELLS);
+  const b = buttonOf(m.caste, sp.no);
+  return b >= 0 && b < (m.isHighPriest ? SPELLS_PER_SPHERE : LOW_SPELLS);
 }
 
 // ------------------------------------------------------------------ кнопки жреца (vslot29 «создать», vslot32 «тип цели»)
