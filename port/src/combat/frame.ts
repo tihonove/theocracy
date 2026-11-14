@@ -6,9 +6,10 @@ import { rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Pro
 import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
 import { captureBuilding } from './capture.ts';
 import { pickUp } from './pickup.ts';
+import { formationAttack } from './formation-fight.ts';
 import { follow, formPos, inPlace, teamArrived, teamReady } from './squad.ts';
 import {
-  attackPerson, attackStep, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, FST,
+  attackPerson, attackStep, isFormationLeader, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, FST,
   targetOf, vaporize,
 } from './fight.ts';
 import { isEnemyTribe, REVEAL_FRAMES } from './fighter.ts';
@@ -31,6 +32,7 @@ import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
 
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
 const JOIN_NEAR = 30, JOIN_FAR = 10; // число: joinRetryCounter := 30 (командир в Rest/0xd), иначе 10 (cMan::Process Rest)
+const FORM_MODES: ReadonlySet<number> = new Set([MODE.move, MODE.guard, MODE.rest, MODE.attack, MODE.patrol]); // режимы с vslot17 (call *0x4c)
 const CMD_SIT = 0x12; // число: userCmd 0x12 — «сесть» (FUN_080a9030 → FUN_080aa810: Rest/Follow, status 0x10)
 const GATHER_K = 2; // число: смещение у командира trunc(Rnd·(2k+1) − k), k = 2√n (cMan::Process 0x80a46fc)
 const MODE_LT_BUILDING = 2; // число: mode < 2 (Move, MoveToBuilding)
@@ -167,10 +169,12 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   dropTargets(c, m);
   if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»
   const leader = c.leaderOf(m);
+  // строевой командир с подчинёнными — бой строем vslot17 (Move/Guard/Rest/AttackPerson/Patrol); в Move с назначениями не идёт
+  const formBusy = isFormationLeader(m) && FORM_MODES.has(rt.mode) ? formationAttack(c, m) : false;
   switch (rt.mode) {
     case MODE.move:
       if (rt.status === STATUS.walk) {
-        if (walkToTarget(c, m)) goToWork(c, m);
+        if (!formBusy && walkToTarget(c, m)) goToWork(c, m);
         if (!mv.cmdFlag && rt.mode === MODE.move) lookAround(c, m); // vslot13 осмотр
         if (rt.mode === MODE.move && rt.status === STATUS.walk && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
           const x = mv.destX, y = mv.destY;

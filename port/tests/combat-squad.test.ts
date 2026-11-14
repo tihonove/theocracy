@@ -18,7 +18,7 @@ import { field, frame, put, type Field } from './lib/move.ts';
 import { ctxOf } from './lib/economy.ts';
 import { selapParams } from './lib/economy-oracle.ts';
 import { provRes } from './lib/province-frames.ts';
-import { standN } from './lib/battles.ts';
+import { frameOf, simToSpawn, standN, step, type Rec } from './lib/battles.ts';
 import { workDir } from './lib/data.ts';
 
 const C = (n: string) => CASTES.indexOf(n);
@@ -184,5 +184,30 @@ describe('марш отряда против эталона (squad/march: Follow
     const r = runMarch(base, phase, until, true);
     console.log(`march rep${rep}: приказ @${base.order}, несовпавших (кадр·человек) ${r.mism}/${r.total}, первое ${r.first}`);
     expect(r.mism).toBe(0); // ✅ кадр в кадр: повороты к командиру, ожидание отряда, шаг в ногу, прибытие (+9, −6)
+  }, 600_000);
+});
+
+// ------------------------------------------------------------------ бой отряда (vslot17) против эталона
+describe('бой отряда против эталона (squad/fight: командир + 5 мечников против 5, cFormationLeader::vslot17 ❓ упрощён)', () => {
+  it.each([1, 2])('rep%i: подчинённые дерутся в mode 4 по назначению строя, командир в охране; исход — Victory', async rep => {
+    const dir = join(SQUAD, `fight/rep${rep}`);
+    if (!existsSync(join(dir, 'trace.jsonl'))) return;
+    const trace = readFileSync(join(dir, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+    for (const r of trace) for (const t of Object.values(r.men) as { bonus?: number[] }[]) t.bonus ??= [0, 0, 0, 0]; // в трассе отряда прибавок нет
+    const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'));
+    const first = Math.min(...meta.foe.map((id: number) => trace.find((r: TRow) => r.men[String(id)])!.f));
+    const rec = { meta: { battle: 'squad', rep, ok: true, desc: 'squad fight', own: [...meta.commander, ...meta.swordsmen], foe: meta.foe, frameOrder: first,
+      frameEnd: null, survivors: { own: [], foe: [] }, deaths: {}, log: [] }, trace, start: join(SQUAD, 'start.tsg') } as unknown as Rec;
+    const sim = await simToSpawn(rec);
+    const modes = new Map<number, Set<number>>();
+    while (frameOf(sim) < trace.at(-1).f + 600 && !sim.events.some(e => e.type === 'battleEnd')) { // число: запас кадров на конец боя
+      step(sim);
+      for (const id of rec.meta.own) { const m = sim.men.get(id); if (m?.combat) (modes.get(id) ?? modes.set(id, new Set()).get(id)!).add(m.combat.rt.mode); }
+    }
+    const end = sim.events.find(e => e.type === 'battleEnd') as { victory: boolean } | undefined;
+    console.log(`squad fight rep${rep}: исход ${end?.victory ? 'Victory' : 'Defeat'}, режимы`, [...modes].map(([k, v]) => `${k}:${[...v].join('/')}`).join(' '));
+    expect(end?.victory).toBe(true); // ✅ Victory ×2
+    for (const id of meta.swordsmen) expect(modes.get(id)!.has(MODE.attack)).toBe(true); // ✅ подчинённые — mode 4
+    expect(modes.get(meta.commander[0])!.has(MODE.attack)).toBe(false); // ✅ командир стоит (mode 7/6)
   }, 600_000);
 });

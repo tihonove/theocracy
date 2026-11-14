@@ -182,3 +182,41 @@ describe('выпадение предметов (FUN_080a83b0 → cProvince::vsl
     void fightOf; void rngInit;
   });
 });
+
+describe('подбор предмета (userCmd 3 → mode 3 PickUpMagicItem; FUN_080a8120, FUN_080a81f0)', () => {
+  const drop = (f: Field, type: number, x: number, y: number) => {
+    const owner = put(f, 'Slave', x, y, 0);
+    owner.items = [{ type, flag: 0, handle: 1 }];
+    const c = cOf(f);
+    owner.cur[0] = 0; manDie(c, owner);
+    return prov(f).men[9].singles.find(o => o.caste === 5 && o.mitem?.item?.type === type)!; // число: cMitemObj
+  };
+  it('мечник подходит и берёт Axe of Nature (надет: HP +50, ATT +20); cMitemObj убран', () => {
+    const f = field();
+    const o = drop(f, 15, 40, 40); // число: Axe of Nature
+    const sw = put(f, 'Swordsman', 60, 50, 0);
+    frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [sw.index], item: o.index }]);
+    for (let i = 0; i < 400 && !sw.items.length; i++) frame(f);
+    expect(sw.items.map(x => [x.type, x.flag])).toEqual([[15, 1]]);
+    expect(sw.bonus[0]).toBe(f.params.AN_HP);
+    expect(o.doing).toBe(10); // число: призрак
+    expect(f.events.some(e => e.type === 'itemPicked')).toBe(true);
+  });
+  it('раб — «harmlessmitem», лучник и топор — «notallowed» (несёт, не надет), третий предмет — «nomitemplace»', () => {
+    const f = field();
+    const o = drop(f, 15, 40, 40), sl = put(f, 'Slave', 44, 40, 0);
+    frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [sl.index], item: o.index }]);
+    for (let i = 0; i < 200 && liveOf(sl).rt.mode === MODE.pickUp; i++) frame(f);
+    expect(f.events).toContainEqual(expect.objectContaining({ type: 'itemWarning', warning: 'harmless' }));
+    const ar = put(f, 'Archer', 46, 42, 0);
+    frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [ar.index], item: o.index }]);
+    for (let i = 0; i < 200 && !ar.items.length; i++) frame(f);
+    expect(ar.items.map(x => [x.type, x.flag])).toEqual([[15, 0]]);
+    expect(f.events).toContainEqual(expect.objectContaining({ type: 'itemWarning', warning: 'notAllowed' }));
+    ar.items.push({ type: 34, flag: 0, handle: 2 }); // число: Snake Bow
+    const o2 = drop(f, 9, 50, 40); // число: Immortal Shield
+    frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [ar.index], item: o2.index }]);
+    for (let i = 0; i < 300 && liveOf(ar).rt.mode === MODE.pickUp; i++) frame(f);
+    expect(f.events).toContainEqual(expect.objectContaining({ type: 'itemWarning', warning: 'noPlace' }));
+  });
+});

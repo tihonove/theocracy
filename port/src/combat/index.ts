@@ -33,3 +33,4 @@ export * from './squad.ts';
 export * from './formation.gen.ts';
 export * from './itemclass.gen.ts';
 export * from './pickup.ts';
+export * from './formation-fight.ts';

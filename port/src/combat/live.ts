@@ -50,6 +50,8 @@ export interface ManMove {
   joinRetry: number;
   /** +0x1a6 счётчик ожидания отряда IsTeamReady (FUN_0809ec90: +1/+3 за вызов, ≥ 100 — готов; Move — 0). */
   teamWait?: number;
+  /** Строй (vslot17): кадров до нового осмотра строя (+0x22c, задержка 20), «есть назначения» (unk_211). */
+  formLook?: number; formBusy?: boolean;
   /** Ключ цели шва экономики stepToward (смена цели — новый запрос). */
   goalKey: string;
   /** Кадр провинции, когда шов stepToward последний раз считал таймеры (для людей экономики). */
