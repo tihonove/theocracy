@@ -29,6 +29,10 @@ LOOK_OFF, LOOK_SIZE = 0x19c, 0x44
 LOOK_SERVER = 0x859ae40
 RS_SPENT, LA_SPENT = 0x865aa84, 0x865aa88
 RNG = 0x8598718
+CURMAP = 0x84c943c          # cFullMap* (structs.md): сетка людей curMap+0x40098 {w, h, ptr}, клетка 3 байта: тип, u16 человек
+MENGRID = 0x40098
+ROUTE_PTR = 0x158           # путь: +0x158 указатель на байты направлений, +0x15c routePos, +0x160 routeLen (mechanics §3)
+BOX = 6                     # клеток сетки людей вокруг рамки людей трассы
 # сверх olib: цель погони targetX/Y (+0x111/+0x115, mechanics §4.5), tribeMask (+0x1a0: биты 16 жив, 17 боец, 18 виден,
 # 19 не отравлен — mechanics §4.4)
 MAN_FIELDS.update(tgtX=(0x111, '<i'), tgtY=(0x115, '<i'), tmask=(0x1a0, '<I'))
@@ -61,11 +65,15 @@ class XTracer(Tracer):
                 if k in self.fields:
                     v = struct.unpack_from(fmt, b, off)
                     d[k] = list(v) if len(v) > 1 else v[0]
+            rp, rl = struct.unpack_from('<I', b, ROUTE_PTR)[0], struct.unpack_from('<i', b, 0x160)[0]
+            if rp and 0 < rl <= 1000:
+                d['route'] = list(m.read(rp, rl))
             lp = struct.unpack_from('<I', b, LOOK_OFF)[0]
             if lp:
                 d['look'] = look_fields(m.read(lp, LOOK_SIZE))
                 req2man[lp] = i
             men[i] = d
+        grid = self._grid([v for v in men.values() if 'x' in v])
         srv = m.read(LOOK_SERVER, 0x28)
         head, tail = struct.unpack_from('<II', srv, 0)
         queue, node, n = [], head, 0
@@ -79,7 +87,28 @@ class XTracer(Tracer):
         cnt, x = struct.unpack('<II', m.read(RNG, 8))
         lmax, lsum, served = struct.unpack_from('<III', srv, 0x1c)
         return dict(men=men, queue=queue, srvSpent=struct.unpack_from('<i', srv, 0x18)[0], served=served, lateMax=lmax,
-                    lateSum=lsum, rs=rs, la=la, rng=[cnt, x])
+                    lateSum=lsum, rs=rs, la=la, rng=[cnt, x], grid=grid)
+
+    def _grid(self, men):
+        """Сетка людей в рамке людей трассы ± BOX: [[x, y, тип, человек], …] — только занятые или непроходимые
+        (тип ≠ 0) клетки; рамка — [x0, y0, x1, y1]. Индекс клетки — (y·w + x + (y >> 1))·3 (mechanics §2)."""
+        if not men:
+            return None
+        m = self.mem
+        cm = m.u32(CURMAP)
+        if not cm:
+            return None
+        w, h, ptr = struct.unpack('<iiI', m.read(cm + MENGRID, 12))
+        x0, x1 = max(0, min(v['x'] for v in men) - BOX), min(w - 1, max(v['x'] for v in men) + BOX)
+        y0, y1 = max(0, min(v['y'] for v in men) - BOX), min(h - 1, max(v['y'] for v in men) + BOX)
+        cells = []
+        for y in range(y0, y1 + 1):
+            row = m.read(ptr + (y * w + x0 + (y >> 1)) * 3, (x1 - x0 + 1) * 3)
+            for k in range(x1 - x0 + 1):
+                t, who = row[3 * k], struct.unpack_from('<H', row, 3 * k + 1)[0]
+                if t or who:
+                    cells.append([x0 + k, y, t, who])
+        return dict(box=[x0, y0, x1, y1], cells=cells)
 
     def _run(self):
         while not self.stop_ev.is_set():

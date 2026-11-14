@@ -27,8 +27,15 @@ const STAND_FRAMES = 20; // число: endFrame стояния мечника/�
 
 export interface TMan { x: number; y: number; dir: number; mode: number; status: number; doing: number; hp: number; st: number; xp: number;
   att: number; def: number; mhp: number; mst: number; matt: number; mdef: number; tribe: number; caste: number; index?: number;
-  speed: number; cooldown: number; target: number; atkTarget: number; bonus: number[]; lead: number[]; poisoned: number; building: number }
-export interface Row { f: number; men: Record<string, TMan> }
+  speed: number; cooldown: number; target: number; atkTarget: number; bonus: number[]; lead: number[]; poisoned: number; building: number;
+  /** Досъёмка B4x (кусок И, battles_x.py): кадр анимации +0x120/+0x121, запрос осмотра +0x19c, цель погони +0x111/+0x115,
+   *  путь +0x158…+0x160 (с р8). */
+  frame?: number; endFrame?: number; look?: TLook; tgtX?: number; tgtY?: number; route?: number[]; routePos?: number; routeLen?: number }
+/** Запрос осмотра (cLookAroundInterface): q — в очереди, delay +0x40, ready +0x38, found +0x39, type +0x18. */
+export interface TLook { q: number; type: number; delay: number; ready: number; found: number }
+/** Кадр трассы; в B4x ещё очередь сервера осмотра (номера людей по порядку), цены шага 18 DAT_0865aa84 (rs) и
+ *  DAT_0865aa88 (la), ГСЧ RandomServer {count, x}. */
+export interface Row { f: number; men: Record<string, TMan>; queue?: (number | string)[]; rs?: number; la?: number; rng?: [number, number] }
 export interface Meta { battle: string; rep: number; ok: boolean; desc: string; own: number[]; foe: number[]; frameOrder: number | null;
   frameEnd: number | null; survivors: { own: number[]; foe: number[] }; deaths: Record<string, number>; log: string[] }
 export interface Rec { meta: Meta; trace: Row[]; start: string }
@@ -36,8 +43,9 @@ export interface Rec { meta: Meta; trace: Row[]; start: string }
 export function battleRecords(): Rec[] {
   if (!existsSync(BATTLES)) return [];
   const out: Rec[] = [];
-  for (const b of readdirSync(BATTLES).filter(d => /^B\d+$/.test(d)).sort((a, z) => +a.slice(1) - +z.slice(1)))
-    for (const rep of readdirSync(join(BATTLES, b)).filter(d => /^rep\d+$/.test(d)).sort()) {
+  const num = (d: string) => parseInt(d.slice(1), 10);
+  for (const b of readdirSync(BATTLES).filter(d => /^B\d+x?$/.test(d)).sort((a, z) => num(a) - num(z) || a.localeCompare(z))) // B4x — досъёмка B4 (кусок И)
+    for (const rep of readdirSync(join(BATTLES, b)).filter(d => /^rep\d+$/.test(d)).sort((a, z) => +a.slice(3) - +z.slice(3))) {
       const d = join(BATTLES, b, rep);
       if (!existsSync(join(d, 'meta.json')) || !existsSync(join(d, 'trace.jsonl'))) continue;
       const meta = JSON.parse(readFileSync(join(d, 'meta.json'), 'utf8')) as Meta;
@@ -206,6 +214,17 @@ function fitAll(base: Sim, rec: Rec, ids: number[], until: number): { ids: numbe
     pc.vmBase = bestV;
   }
   return { ids, ph, at: firstDiff(base, rec, ids, ph, until) };
+}
+
+/** Запись с кадром анимации (B4x): фазы стояния — из трассы, без подбора: у ранних — кадр анимации в кадре появления
+ *  первой группы врагов, у поздних — в кадре своего появления (base.late). */
+export const hasAnim = (rec: Rec): boolean => rec.trace.some(r => Object.values(r.men).some(t => t.frame !== undefined));
+export function recordPhases(base: Sim, rec: Rec, ids: number[]): { ids: number[]; ph: number[] } {
+  const f0 = frameOf(base), row0 = rec.trace.find(r => r.f === f0)!;
+  const firstRow = (id: number) => rec.trace.find(r => r.men[String(id)])!;
+  const early = ids.filter(id => base.men.has(id));
+  base.late = new Map(ids.filter(id => !base.men.has(id)).map(id => [id, firstRow(id).men[String(id)].frame ?? -1]));
+  return { ids: early, ph: early.map(id => row0.men[String(id)]?.frame ?? -1) };
 }
 
 /** Фаза анимации стояния человека: кадр (0…endFrame−1). */
