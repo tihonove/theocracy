@@ -317,9 +317,12 @@ export class AppSession {
         if (d) this.shell = { ...this.shell, windows: { ...this.shell.windows, battleStat: d } };
       }
       if (e.type === 'leftProvince' && this.shell.screen === 'game') this.shell = shellToRealm(this.shell, this.frames); // сама вышла (конец боя)
-      if (e.type === 'outcome') this.openGameOver((e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC));
+      if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
     }
+    // окно конца партии — после окна итогов (оригинал: итоги в цикле провинции, выход в Realm, там Realm_CheckGameEnd)
+    if (this.outcomeCode !== null && !this.shell.windows?.battleStat) { this.openGameOver(this.outcomeCode); this.outcomeCode = null; }
   }
+  private outcomeCode: number | null = null;
 
   /** Открыть окно конца партии (файлы грузятся; до загрузки окно не рисуется). */
   openGameOver(code: number): void {
