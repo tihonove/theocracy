@@ -78,6 +78,12 @@ describe('нет констант баланса в модулях симуля�
       expect(files, f).toContain(f);
   });
 
+  it('смотрит файлы этапа 9: магия (src/magic/**)', () => {
+    const magic = tsFiles(resolve(port, 'src/magic'), port);
+    expect(magic.length).toBeGreaterThan(0);
+    expect(magic.filter(f => !files.includes(f))).toEqual([]);
+  });
+
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {
     const errors = files.flatMap(f => offending(readText(resolve(port, f))).map(o => `${f}:${o.line} ${o.text} ${o.hint}`));
     expect(errors).toEqual([]);
