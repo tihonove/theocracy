@@ -237,7 +237,7 @@ function forceSurrender(sim: Sim): void {
   if (sim.s.screen.frames >= at) return;
   (sim.s.save.game.realm.combat ??= {}).surrender = sim.s.screen.frames + 1 === at ? 1 : 2; // число: 1 — проверка в следующем кадре
 }
-export const step = (sim: Sim): void => { (globalThis as any).__z1frame = frameOf(sim) + 1; forceSurrender(sim); sim.events.push(...stepInPlace(sim.s, { dtUs: PROVINCE_FRAME_US }, sim.mods, sim.P, sim.world)); spawnDue(sim); };
+export const step = (sim: Sim): void => { forceSurrender(sim); sim.events.push(...stepInPlace(sim.s, { dtUs: PROVINCE_FRAME_US }, sim.mods, sim.P, sim.world)); spawnDue(sim); };
 /** Кадр провинции; после выхода в Realm (конец боя: флаг +0x40aad) — «бесконечность», чтобы циклы до кадра закончились. */
 export const frameOf = (sim: Sim): number => (sim.s.screen.kind === 'province' ? sim.s.screen.frames : Number.POSITIVE_INFINITY);
 export const casteName = (c: number): string => CASTES[c] ?? String(c);
