@@ -1,8 +1,11 @@
-// Приказы людям правой кнопкой на карте провинции (этап 8): щелчок → команды модуля боя (manAttack, manToBuilding, manMove).
+// Приказы людям правой кнопкой на карте провинции (этап 8): щелчок → команды модуля боя (manAttack, manPickUp, manToBuilding,
+// manMove).
 // Чистый код (страница игры и лаборатория). Что под точкой — попадание вида этапа 6 (view/province/hit.ts).
 //   по чужому живому человеку (не игрок, не племя 9 — предметы) — «атаковать» (FUN_080a8be0, userCmd 7) всем выделенным;
 //     человек — тот, кто стоит в клетке людей под точкой (клетка ног): щелчок по спрайту выше клетки — «идти» ✅ досъёмка В2
 //     (stages/8-combat/out/scenarios.md: атакой правый клик становится только по клетке ног врага);
+//   по лежащему предмету (cMitemObj: племя 9, каста 5, с предметом) в клетке ног — «подобрать» (userCmd 3, Man_CmdToMan
+//     0x80a8a80 → FUN_080a9ad0) 📖; кто из выделенных идёт — решает модуль боя (первый, FUN_081c0b20 не разобран ❓);
 //   по постройке — «в здание» (Man_CmdToBuilding 0x80a89b0, userCmd 2): своя — войти, чужая — боец её захватит (6.4);
 //   иначе — «идти» в клетку людей под точкой (FUN_080a85d0, userCmd 1). Один или отряд (командир ведёт подчинённых сам —
 //     модуль боя) — одна команда; несколько без общего командира — групповой приказ FUN_081c0fb0 (mechanics.md §5.6 📖):
@@ -16,7 +19,7 @@ import type { Command, Man, Province } from '../core/index.ts';
 import type { Resources } from '../view/resources.ts';
 import { buildingAt, inGrid, manCellToMapCell, manCellUnder, menOnMap, type Grid, type Pt, type Rect } from '../view/province/index.ts';
 
-const TRIBE_ITEMS = 9; // число: племя 9 — предметы на карте
+const TRIBE_ITEMS = 9, CASTE_MITEM = 5; // число: племя 9 — предметы на карте; каста 5 — cMitemObj
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing
 const alive = (m: Man) => (m.cur[0] ?? 0) > 0 && m.doing !== DOING_DYING && m.doing !== DOING_GHOST;
 
@@ -83,6 +86,9 @@ export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, 
   const cell = manCellUnder(pt, view, win);
   const foe = menOnMap(c.province).find(m => m.x === cell.x && m.y === cell.y) ?? null;
   if (foe && foe.tribe !== c.playerTribe && foe.tribe !== TRIBE_ITEMS && alive(foe)) return [{ type: 'manAttack', ...base, men: idx, target: foe.index }];
+  const item = menOnMap(c.province).find(m => m.x === cell.x && m.y === cell.y && m.tribe === TRIBE_ITEMS && m.caste === CASTE_MITEM
+    && m.doing !== DOING_GHOST && m.mitem?.item);
+  if (item) return [{ type: 'manPickUp', ...base, men: idx, item: item.index }];
   const b = buildingAt(pt, c.res, c.province, view, win);
   if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];
   if (c.grid) { const mc = manCellToMapCell(cell.x, cell.y); if (!inGrid(c.grid, mc.x, mc.y)) return []; }

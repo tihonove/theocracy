@@ -44,7 +44,7 @@ const CMD_NAMES: Readonly<Record<number, string>> = { 1: 'идти', 2: 'в зд
 
 /** События боя в журнале вида. */
 export const COMBAT_EVENTS: ReadonlySet<string> = new Set(['manHit', 'manDied', 'itemsLost', 'battleBegin', 'battleEnd', 'surrender', 'outcome',
-  'enteredProvince', 'leftProvince', 'unhandled', 'warning']);
+  'enteredProvince', 'leftProvince', 'unhandled', 'warning', 'buildingOwner', 'provinceOwner', 'manCaste', 'itemDropped', 'itemPicked', 'itemWarning']);
 
 export const playerOf = (s: GameState): number => s.save.game.playerTribe;
 

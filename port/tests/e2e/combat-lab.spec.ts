@@ -58,3 +58,18 @@ test('battle-stat: окно итогов на состоянии', async ({ page
   await expect(page.locator('#frame-status')).toContainText('Defeat');
   expect(errors).toEqual([]);
 });
+
+// Все 16 состояний этапа × вид combat (адреса out/how-to-run.md §1): страница открывается, таблицы и кадр есть, ошибок нет.
+const STATES = ['move-open', 'move-around-building', 'move-forest', 'move-squad', 'move-enter-building', 'squad-march', 'squad-vs-squad',
+  'capture-palace', 'last-defender', 'surrender-fight', 'fight-1v1', 'fight-5v5', 'fight-archers', 'fight-10v10', 'fight-cannon', 'fight-hero-item'];
+test('combat: каждое состояние этапа открывается (адреса how-to-run.md)', async ({ page }) => {
+  test.setTimeout(600_000);
+  const errors = watchErrors(page);
+  for (const id of STATES) {
+    await page.goto(`/?view=combat&state=built/${id}&modules=combat=original&${ENTER}`);
+    await expect(page.locator('#cb-impl'), id).toHaveText('original', { timeout: 60_000 });
+    await expect(page.locator('#cb-men tr').first(), id).toBeVisible();
+    await expect(page.locator('#cb-frame #frame-status'), id).toContainText('выделено', { timeout: 60_000 });
+  }
+  expect(errors).toEqual([]);
+});

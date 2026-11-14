@@ -63,10 +63,18 @@ describe('нет констант баланса в модулях симуля�
         'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py) и этап 14 (panels/province: panel_tables.py)
   });
 
-  // castes.gen.ts боя — виртуальные методы классов cMan_* из бинарника (генератор stages/8-combat/src/gen_combat_castes.py)
-  it('смотрит файлы этапа 8: бой (src/combat/**, кроме castes.gen.ts) и ядро (core/man.ts — пересчёт характеристик)', () => {
-    for (const f of ['src/combat/fighter.ts', 'src/combat/damage.ts', 'src/combat/formulas.ts', 'src/combat/heroes.ts',
-      'src/combat/items.ts', 'src/core/man.ts'])
+  // Сгенерированные таблицы боя (не баланс, в selap.txt их нет; генераторы — stages/8-combat/src/):
+  //  castes.gen.ts — виртуальные методы классов cMan_* из бинарника (gen_combat_castes.py);
+  //  anims.gen.ts — кадры и события анимаций людей из mananim/*.idx и инициализаторов cMan_* (gen_anims.ts);
+  //  formation.gen.ts — шаблоны строя из .data 0x84c9780 (gen_formation.py);
+  //  itemclass.gen.ts — классы магических предметов и маски каст из конструкторов cMI_* (gen_item_classes.py).
+  it('смотрит файлы этапа 8: весь бой (src/combat/**, кроме *.gen.ts), его файлы в приложении (src/app/combat-*), ядро (man, gameend)', () => {
+    const combat = tsFiles(resolve(port, 'src/combat'), port);
+    expect(combat.filter(f => !f.endsWith('.gen.ts') && !files.includes(f))).toEqual([]);
+    expect(combat.filter(f => f.endsWith('.gen.ts')).sort()).toEqual(['src/combat/anims.gen.ts', 'src/combat/castes.gen.ts', 'src/combat/formation.gen.ts', 'src/combat/itemclass.gen.ts']);
+    const app = tsFiles(resolve(port, 'src/app'), port).filter(f => /^src\/app\/combat-/.test(f));
+    expect(app.sort()).toEqual(['src/app/combat-lab.ts', 'src/app/combat-orders.ts', 'src/app/combat-stat.ts', 'src/app/combat-view.ts']);
+    for (const f of [...app, 'src/combat/fighter.ts', 'src/combat/fight.ts', 'src/core/man.ts', 'src/core/gameend.ts', 'src/view/province/missiles.ts', 'states/built/combat.ts'])
       expect(files, f).toContain(f);
   });
 

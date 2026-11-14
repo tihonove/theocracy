@@ -55,13 +55,19 @@ const foesOf = (s: Session) => [...(prov(s).men[1] ? menOf(prov(s).men[1]) : [])
 describe('вид combat на каждом состоянии этапа (заглушки остальных модулей)', () => {
   it('состояний этапа не меньше 10, все в виде', () => {
     expect(IDS.length).toBeGreaterThanOrEqual(10);
+    // те же 16, что в адресах out/how-to-run.md §1 и в e2e tests/e2e/combat-lab.spec.ts
+    expect([...IDS].sort()).toEqual(['capture-palace', 'fight-10v10', 'fight-1v1', 'fight-5v5', 'fight-archers', 'fight-cannon', 'fight-hero-item',
+      'last-defender', 'move-around-building', 'move-enter-building', 'move-forest', 'move-open', 'move-squad', 'squad-march', 'squad-vs-squad', 'surrender-fight']);
+    const doc = readFileSync(join(import.meta.dirname, '../../stages/8-combat/out/how-to-run.md'), 'utf8');
+    expect(IDS.filter(id => !doc.includes(`state=built/${id}`))).toEqual([]);
     expect(findView('combat')?.title).toMatch(/бой/);
     expect(findView('battle-stat')?.title).toMatch(/итог/);
   });
   it.each(IDS)('%s: открывается, кадр не пуст, числа таблицы = состоянию', async id => {
     const s = await real(id, 3);
     expect(s.modules.combat.impl).toBe('original');
-    expect(s.modules.economy.impl).toBe('stub');
+    for (const a of ['economy', 'magic', 'realm', 'ai', 'missions'] as const) expect(s.modules[a].impl, a).toBe('stub'); // остальные — заглушки
+    expect(s.modules.sound.impl).toBe('mute');
     const pi = combatProvince(s.state);
     expect(pi).toBe(PROV);
     const sel = defaultSelection(s.state, pi);
@@ -273,6 +279,29 @@ describe('приказы (combat-orders.ts) и бой на кадре (combat-vi
     expect(ordersAt(c, [], { x: 100, y: 100 }, { x: 0, y: 0 }, WIN_PANEL)).toEqual([]);
     const sel = defaultSelection(s.state, PROV);
     expect(ordersAt(c, sel, { x: 5, y: 40 }, { x: -5000, y: -5000 }, WIN_PANEL)).toEqual([]); // число: камера за картой
+  });
+  it('ordersAt: правая кнопка по лежащему предмету (cMitemObj, племя 9) — manPickUp; модуль боя ведёт подобрать', async () => {
+    const s = await real('move-open', 1);
+    const app = await AppSession.open(s.files);
+    await app.res.load([prov(s).mapFile.replace(/[\s\0]+$/, '')]);
+    const grid = sceneMap(app.res, prov(s)).grid;
+    const c = { res: app.res, province: prov(s), index: PROV, playerTribe: 0, grid };
+    const sel = defaultSelection(s.state, PROV), m = manOf(s, sel[0]);
+    const tx = m.x - 4, ty = m.y; // число: 4 клетки левее
+    const obj: Man = { ...structuredClone({ ...m, combat: undefined }), index: 999990, tribe: 9, caste: 5, x: tx, y: ty, items: [], // число: номер; племя 9, каста 5 — cMitemObj
+      mitem: { unk: 0, item: { type: 15, flag: 0, handle: 1 } } } as Man; // число: Axe of Nature
+    const p = prov(s);
+    p.men[9] ??= { groups: [], singles: [] } as never; // число: племя предметов
+    p.men[9].singles.push(obj);
+    const cam = combatCamera(s.state, PROV, sel, grid);
+    const at = peopleOnScreen(p, cam, WIN_PANEL).find(x => x.man === obj)!.c;
+    expect(ordersAt(c, sel, { x: at.x, y: at.y }, cam, WIN_PANEL)).toEqual([{ type: 'manPickUp', tribe: 0, province: PROV, men: sel, item: obj.index }]);
+    obj.mitem = { unk: 0, item: null }; // пустой cMitemObj — не предмет: «идти»
+    expect(ordersAt(c, sel, { x: at.x, y: at.y }, cam, WIN_PANEL)[0]?.type).toBe('manMove');
+    obj.mitem = { unk: 0, item: { type: 15, flag: 0, handle: 1 } }; // число: Axe of Nature
+    await sendAndStep(s, ordersAt(c, sel, { x: at.x, y: at.y }, cam, WIN_PANEL));
+    for (let i = 0; i < 400 && !m.items.length; i++) s.step(); // число: предел кадров
+    expect(m.items.map(x => x.type)).toEqual([15]); // число: Axe of Nature
   });
   it('поза — шаг анимации живого состояния; без него — нет позы', async () => {
     const s = await real('fight-1v1', 30);
