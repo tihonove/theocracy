@@ -175,7 +175,7 @@ export const BLD_PANEL: Panel = {
     if (wi) out.push({ kind: 'image', x: 0x1e, y: 0x43, img: wi, mode: 'key' }); // число: cVOBuildingInfo::vslot1 (x + 0x1e, y + 0x43)
     out.push({ kind: 'fill', rect: { x: INFO_BAR.x, y: INFO_BAR.y, w: INFO_BAR.w, h: INFO_BAR.h }, rgb: [0, 0, 0] });
     if (pct !== null) {
-      const h = pct < INFO_BAR_LIMIT ? Math.round(pct * INFO_BAR_K) : INFO_BAR_MAX;
+      const h = pct < INFO_BAR_LIMIT ? Math.trunc(pct * INFO_BAR_K) : INFO_BAR_MAX;
       if (h) out.push({ kind: 'fill', rect: { x: INFO_BAR.bx, y: INFO_BAR.bottom - h, w: INFO_BAR.bw, h }, rgb: tribeRgb(b.tribe) });
     }
     out.push(...counterElements(c, b));

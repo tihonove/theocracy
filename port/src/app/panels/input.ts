@@ -12,9 +12,9 @@
 //   окно cConfirmVO «BLDTEXT_DemConfirm», Yes — команда demolish. Команды панель не исполняет — их получает ядро в такте (модуль-заглушка отвечает unhandled).
 
 import type { Command } from '../../core/index.ts';
-import type { Region } from '../../input/index.ts';
+import type { InputEvent, Region } from '../../input/index.ts';
 import {
-  BUILD_HOTKEY, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
+  BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
   sidePanelOf, sideToggle, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
 
@@ -47,6 +47,9 @@ export interface PanelsState {
   /** Страница панели построек; выбранная для установки постройка (тип) или null. */
   buildPage: number;
   placing: number | null;
+  /** Province Info: взятый бегунок ползунка работы наместника (cVOLittleDragBox +0x89) — работа, точка взятия (+0x8a),
+   *  последнее отправленное значение ползунка в процентах (act, cVOLittleSlider +0x118). Нет — не тянут. */
+  jobDrag?: { job: number; grab: number; act: number } | null;
 }
 
 export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child: 'men' }, info: false, buildPage: 0, placing: null });
@@ -129,3 +132,28 @@ export function placeCommand(p: PanelsState, c: PanelCtx, cell: { x: number; y: 
 }
 
 export const placingName = (p: PanelsState): string | null => (p.placing === null ? null : buildTypeName(p.placing));
+
+const LEFT = 0; // число: левая кнопка мыши
+
+/** Ползунок работы окна наместника (Province Info; view/panels/province/info-windows.ts — адреса оригинала): нажатие на
+ *  бегунке — взять и послать текущее положение; движение взятого — новое положение, если проценты сменились; отпускание —
+ *  отпустить. Команда jobSlider (вес ×100) — у экономики (cJobHandler::SetJobKeepSum); перерисовка — по состоянию.
+ *  Нажатие шлёт текущее положение: так ведёт себя оригинал при перетаскивании — ✅ эталон e7-govslide этапа 7 (Э13). */
+export function jobSliderInput(p: PanelsState, c: PanelCtx, e: InputEvent): { state: PanelsState; commands: Command[] } {
+  const send = (job: number, pct: number): Command => ({ type: 'jobSlider', tribe: c.tribe, province: c.province, job, value: jobSliderWeight(pct) });
+  if (!p.info) return { state: p.jobDrag ? { ...p, jobDrag: null } : p, commands: [] };
+  if (e.kind === 'down' && e.button === LEFT) {
+    const k = jobKnobAt(c, e.x, e.y);
+    if (!k) return { state: p, commands: [] };
+    const pct = jobSliderPercent(k.knobX, c.res.image(JOB_FILES.knob).width);
+    return { state: { ...p, jobDrag: { job: k.job, grab: k.grab, act: pct } }, commands: [send(k.job, pct)] };
+  }
+  const d = p.jobDrag;
+  if (!d) return { state: p, commands: [] };
+  if (e.kind === 'up' && e.button === LEFT) return { state: { ...p, jobDrag: null }, commands: [] };
+  if (e.kind !== 'move') return { state: p, commands: [] };
+  const w = c.res.image(JOB_FILES.knob).width;
+  const pct = jobSliderPercent(jobKnobBound(e.x - JOB_WIN.x - d.grab, w), w);
+  if (pct === d.act) return { state: p, commands: [] };
+  return { state: { ...p, jobDrag: { ...d, act: pct } }, commands: [send(d.job, pct)] };
+}

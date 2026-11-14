@@ -58,6 +58,29 @@ export function jewelryMonthlyProduction(tS: number, tM: number, nS: number, nM:
   return div(t + 2 * jewelsPerCycle * period, 2 * t); // число: «0,5 +» — удвоение числителя и знаменателя
 }
 
+/** Выработка здания за период — **дробная**, как её возвращает виртуальный RatePerPeriod (vslot23, long double):
+ *  cProdBuilding 0x81ba5a0 — period/T/60/10 без отбрасывания дроби (дробь отбрасывает тот, кто показывает); без рабов — 0.
+ *  Province_RatePerPeriod 0x81d6a10 складывает именно эти дробные числа (сумма — double) 📖 ✅ Province Info e7-build t3
+ *  (две лесопилки по 8 рабов: 3,56 + 3,56 → «7», а не 3 + 3). */
+export function monthlyRate(tS: number, tM: number, nS: number, nM: number, period = SECONDS_PER_MONTH): number {
+  if (nS === 0) return 0;
+  return period / (unitTicks(tS, tM, nS, nM) * TICK_SECONDS);
+}
+
+/** То же у шахты: min(дробная выработка, остаток месторождения) — cMineBuilding::vslot23 0x81baf00 📖. */
+export function mineMonthlyRate(tS: number, tM: number, nS: number, nM: number, deposit: number, period = SECONDS_PER_MONTH): number {
+  if (nS === 0 || deposit === 0) return 0;
+  return Math.min(monthlyRate(tS, tM, nS, nM, period), deposit);
+}
+
+const HALF = 0.5; // число: «0,5 +» cJewelryBuilding::vslot23 0x81bb3b0 (форматное округление, не баланс)
+/** Ювелирка: 0,5 + выход_цикла·period/T/600 — cJewelryBuilding::vslot23 0x81bb3b0 (дробное) 📖 ✅ Province Info e7-jewel
+ *  (1 ювелир + 5 рабов, рецепт 2+2 → 6: «11»). */
+export function jewelryMonthlyRate(tS: number, tM: number, nS: number, nM: number, jewelsPerCycle: number, period = SECONDS_PER_MONTH): number {
+  if (nS === 0) return 0;
+  return HALF + jewelsPerCycle * monthlyRate(tS, tM, nS, nM, period);
+}
+
 /** Рецепт ювелирки по запасам нефрита и золота (JewelRecipe 0x81bb5b0, JewelryBuilding_Produce 0x81bb0a0) 📖 production.md:
  *  ≥JADETOJEWEL нефрита и ≥GOLDTOJEWEL золота → JEWEL_FROM_JADEANDGOLD; иначе ≥ONLYJADETOJEWEL нефрита → JEWEL_FROM_ONLYJADE;
  *  иначе ≥ONLYGOLDTOJEWEL золота → JEWEL_FROM_ONLYGOLD; иначе ничего. */

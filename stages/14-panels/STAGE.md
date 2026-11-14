@@ -213,4 +213,22 @@
   no/attack/lens и выход из меню — на одном состоянии (второе — этап 16). Этап готов к приёмке менеджером спринта.
 
 ## Входящие
-—
+- 2026-11-13, от этапа 15: `port/src/app/panels/lab.ts` (`PanelLabOpts.values`) и `port/src/app/panels/realm-lab.ts`
+  (`RealmPanelLabOpts.values`) — необязательный источник чисел панелей; лаборатория (`src/lab/views.ts`) даёт числа
+  экономики, когда модуль экономики настоящий (`economy=original`); без него — как было (`STUB_VALUES`).
+- 2026-11-14, от этапа 15: ввод ползунков окна работ наместника — `view/panels/province/info-windows.ts` (`jobKnobAt`,
+  `jobKnobBound`, `jobSliderPercent`, `jobSliderWeight` — cVOLittleDragBox::Process 0x8082b60, cVODragBox::Bound/GetXX,
+  cVOLittleSlider::Notify 0x80832a0, cVOJobWindow::Notify 0x8084370), `app/panels/input.ts` (`PanelsState.jobDrag`,
+  `jobSliderInput`), вызов из `app/shell.ts` при открытом Province Info; команда `jobSlider` (экономика). Строка в `out/panels.md`
+  («Кнопки, которые не команды») обновлена. Замок работы (+0x11) не сделан — этап 16.
+- 2026-11-14, от этапа 15 (кадры Province Info против эталона этапа 7, `tests/economy-panels-frames.test.ts`): столбец
+  «Stored» окна Province Info (`view/panels/province/info-windows.ts`, стр. ~234) берёт `provinceStock` (постройки + груз), а
+  оригинал показывает запас **готовых складов** — `storedInStores` ядра ✅ (этап 7 П2; кадры e7-full: дерево 1130, порт 1230 —
+  100 дерева в лесопилке; e7-lama: кукуруза 310, порт 330 — груз ламы). **Исправлено этапом 15** отдельным коммитом:
+  `storedInStores(p)` (resInStores +0x409b8, cProvince::vslot67 0x81d3300); остатки e7-full, e7-lama — 0; `tests/panels-*` зелёные.
+- 2026-11-14, от этапа 15: полосы готовности постройки — отсечение, не округление (fistp с RC=11, как Rnd и Province Info): высота
+  полосы cVOBuildingInfo `h = ⌊% · 0,78⌋` (`building.ts`) и длина cVOBldConstrLine `⌊доля · ширина⌋` (`bld-constr.ts`) — было
+  `Math.round`. ✅ кадры этапа 15 econ-build-t1 bld-629 (29 % → 22 пикс., у порта было 23; линия на 1 пикс. короче), bld-714,
+  и bld-s2-days/bld-629 этапа 14 (с числами экономики остаток 158 → 155 — только MIB). Отдельный коммит ветки
+  `stage/15-economy-panels`; тесты этапа 14 (`tests/panels-*`) зелёные. Проба: то же для полосы HP группы (`men.ts`) — only-comm 3 → 0,
+  но only-archer 0 → 3: не правлено.
