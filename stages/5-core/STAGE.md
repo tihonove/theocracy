@@ -125,6 +125,10 @@
   Остальные замечания — во «Входящие» ниже и этапам 10/12.
 
 ## Входящие
+- 2026-11-14, от этапа 8 (кусок Ж): `port/scripts/gen-assumptions.ts` — в `FILE_STAGE` файлы этапа 8 в чужих модулях
+  (`src/app/combat-*.ts`, `states/built/combat.ts`, `src/core/gameend.ts`, `src/view/province/missiles.ts`) — их ❓ теперь в
+  `stages/8-combat/out/assumptions.md`; блок «❓ в коде» ваших `assumptions.md` перегенерирован (ушли строки `states/built/combat.ts`,
+  обновлена строка `states/built/index.ts` — правка `built/realm-owners` этапом 8, кусок Д2).
 - 2026-11-13, от этапа 8 (кусок В, запись `work/8-combat/gameover/rep1`): GAME OVER по сценарию s7-days (1421/03/17, «You have
   lost the Halls of Freedom») — в записи боя в провинции нет; похоже на голод → пустая провинция → поражение (как Э8 этапа 7),
   а не «Ацтеки берут провинцию»; «AZTEC» в строке GAME OVER — вероятно, держава игрока ❓. Формулировку в документах этапа 5 уточнить.
