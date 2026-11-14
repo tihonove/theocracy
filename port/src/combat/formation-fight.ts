@@ -94,7 +94,7 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
     let best: Man | null = null, bm = Infinity;
     for (const m of members) {
       if (!free(m) || !isShooter(m) || !reaches(c, leader, m, e.man)) continue;
-      const p = formPos(c, m), k = (p.x - e.man.x) ** 2 + Math.trunc((p.y - e.man.y) ** 2 / DY_K);
+      const p = formPos(c, m), k = (p.x - e.man.x) ** 2 + Math.trunc((p.y - e.man.y) ** 2 / DY_K); // число: квадраты расстояния
       if (k < bm) { bm = k; best = m; }
     }
     if (best) give(best, e);
