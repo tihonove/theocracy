@@ -209,3 +209,7 @@
   оставляло игрока без провинций — по коду оригинала это GAME OVER (Realm_CheckGameEnd зовётся каждый кадр Realm,
   cApplication), а с `core/gameend.ts` порт делает так же: `flow = lost`, сутки не идут (падал lab-catalog «сутки идут»).
   Поправлено состояние (одна провинция игрока остаётся его, описание дополнено), отдельным коммитом.
+- 2026-11-14, от этапа 15 (кадры Province Info против эталона): `core/query.ts` `storage()` — «Storage capacity» считал и
+  склады в стройке (и снесённые); оригинал — только готовые ✅ кадры этапа 7 e7-build (Small Store 714 строится: 2300, не 3700),
+  e7-demolish (900). Исправлено отдельным коммитом ветки `stage/15-economy-panels` (условие как у `storedInStores`), тест —
+  `tests/economy-province-rate.test.ts`.

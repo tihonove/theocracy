@@ -41,7 +41,7 @@ import {
 } from '../view/index.ts';
 import { paintRealmPointer } from '../view/realm/realm.ts';
 import { battleStatFiles } from '../view/panels/windows/index.ts';
-
+import { panelCommand, panelValuesFor } from './economy-panels.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -74,6 +74,12 @@ export class AppSession {
   /** Панели провинции (этап 14): набор (этапы 7–10 расширяют через extendPanel) и источники расчётных чисел. */
   panels: SidePanels;
   panelValues: PanelValues = STUB_VALUES;
+
+  /** Источники чисел панелей: экономики партии (economy-panels.ts, этап 15; заглушка — пусто), поверх — panelValues. */
+  values(): PanelValues {
+    const econ = panelValuesFor(this.game?.runner.modules, this.params);
+    return this.panelValues === STUB_VALUES ? econ : { ...econ, ...this.panelValues };
+  }
 
   private constructor(files: FileSource, res: Resources, lay: ShellLayouts, params: Params, frames: number,
     modules: ModuleSpec | string, registry: ModuleRegistry, saves: FileStore) {
@@ -121,7 +127,7 @@ export class AppSession {
     if (!this.game) return null;
     const state = this.game.state;
     return {
-      state, res: this.res, tribe: playerTribeOf(state), values: this.panelValues, params: this.params,
+      state, res: this.res, tribe: playerTribeOf(state), values: this.values(), params: this.params,
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       onMap: (x, y) => y >= mapOrigin(this.res).y && y < this.frame.height - this.res.image(REALM_BOTTOM).height,
     };
@@ -161,7 +167,7 @@ export class AppSession {
     const g = this.game.state.save.game;
     const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
     const pn = c.panels ?? panelsIdle(c.panel);
-    return { state: this.game.state, province: i, tribe, res: this.res, values: this.panelValues, params: this.params,
+    return { state: this.game.state, province: i, tribe, res: this.res, values: this.values(), params: this.params,
       ui: panelUi(pn, c, pressedOf(this.shell.buttons)) };
   }
 
@@ -263,7 +269,8 @@ export class AppSession {
         }
         break;
       case 'command': // кнопка панели: команда-заготовка ядра — исполнит модуль аспекта в такте (заглушка — unhandled)
-        this.game?.runner.send(a.command);
+        // команды панелей → команды экономики (economy-panels.ts, этап 15; на заглушке экономики — как есть)
+        if (this.game) for (const c of panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
         break;
       case 'listSlots':
         this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });
@@ -302,6 +309,7 @@ export class AppSession {
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) this.game.runner.stepBy(dtUs);
     this.afterEvents(from);
     this.loadCombatFiles();
+    this.provinceFiles();
   }
 
   // ---------------------------------------------------------------- этап 8: итоги боя и конец партии
@@ -358,6 +366,28 @@ export class AppSession {
     if (!miss.length) return;
     this.loadingCombat = true;
     void this.res.load(miss).catch(() => undefined).finally(() => { this.loadingCombat = false; });
+  }
+
+  /** Подпись построек открытой провинции (тип, стадия картинки, улучшен ли дворец), файлы которых загружены. */
+  private filesKey: string | null = null;
+  /** Этап 15: картинки построек и панелей грузятся при входе в провинцию; поставленная из сетки постройка нового типа, смена
+   *  стадии стройки (+0xa8) и улучшение дворца дают картинки, которых при входе не было, — без них постройка не рисуется и не
+   *  выделяется щелчком (hit.ts). Подпись сменилась — догрузить файлы экрана и панелей (как при входе). */
+  private provinceFiles(): void {
+    const i = this.shell.province;
+    if (!this.game || i === null || !this.shell.prov || this.shell.screen !== 'game') { this.filesKey = null; return; }
+    const p = this.game.state.save.game.realm.provinces.items[i];
+    const key = p ? p.buildings.map(b => `${b.type}.${b.stage}.${b.upgraded ?? 0}`).join(',') : '';
+    if (key === this.filesKey) return;
+    const entered = this.filesKey === null; // экран провинции только что открыт — файлы загрузил вход (enterProvince)
+    this.filesKey = key;
+    if (entered) return;
+    const state = this.game.state;
+    this.pending = this.pending.then(async () => {
+      await this.res.load(screenFiles(screenFromState(state, i).province));
+      await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
+        ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));
+    });
   }
 
   /** Экран провинции для вида (null — провинция не открыта или её файлы ещё грузятся). */

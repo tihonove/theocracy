@@ -10,6 +10,7 @@ import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type Pro
 import { frameToRgba, type Frame } from '../view/index.ts';
 import { panelLabFrame, panelLabOpts, type PanelLabView } from '../app/panel-lab.ts';
 import { realmPanelLabFrame, realmPanelLabOpts, type RealmPanelLabView } from '../app/panels/realm-lab.ts';
+import { panelValuesFor } from '../app/economy-panels.ts';
 import { windowLabFrame, windowLabOpts, type WindowLabView } from '../app/panels/windows-lab.ts';
 import { economyView } from '../app/economy-lab.ts';
 import { battleStatView, combatView } from '../app/combat-lab.ts';
@@ -166,7 +167,7 @@ function panelFrameView(id: PanelLabView, title: string): LabView {
   return {
     id, title,
     render(el, s) {
-      const q = query(), o = panelLabOpts(q, provinceLabOpts(q));
+      const q = query(), o = { ...panelLabOpts(q, provinceLabOpts(q)), values: panelValuesFor(s.modules, s.params) };
       void renderFrameInto(el, async () => ({ f: await panelLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id }));
     },
   };
@@ -177,7 +178,7 @@ function realmPanelView(id: RealmPanelLabView, title: string): LabView {
   return {
     id, title,
     render(el, s) {
-      const o = realmPanelLabOpts(query());
+      const o = { ...realmPanelLabOpts(query()), values: panelValuesFor(s.modules, s.params) };
       void renderFrameInto(el, async () => ({ f: await realmPanelLabFrame(s.files, id, s.state, o), status: `экран: ${id}; такт ${s.state.tick}`, screen: id }));
     },
   };

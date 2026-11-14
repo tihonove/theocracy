@@ -11,14 +11,14 @@
 import { MS_PER_DAY_AT_SCALE_1, type GameState } from '../../core/index.ts';
 import type { FileSource, Frame } from '../../view/index.ts';
 import { createFrame, paintRealm, paintRealmPointer, playerTribeOf, realmProvinceAt, realmViewOf } from '../../view/index.ts';
-import { DIP_ACTIONS, tradeUiOf, diplomacyUiOf, settingsUiOf, storageUiOf, type DipAction } from '../../view/panels/index.ts';
+import { DIP_ACTIONS, tradeUiOf, diplomacyUiOf, settingsUiOf, storageUiOf, type DipAction, type PanelValues } from '../../view/panels/index.ts';
 import { AppSession } from '../session.ts';
 import { MODE_INFO, MODE_STORAGE, paintModePointer, paintRealmPanels, realmPanelsIdle, type RealmPanelCtx, type RealmPanelsState } from './realm.ts';
 
 export type RealmPanelLabView = 'realm-settings' | 'realm-storage' | 'realm-diplomacy' | 'realm-info' | 'realm-trade';
 export const REALM_PANEL_LAB_VIEWS: readonly RealmPanelLabView[] = ['realm-settings', 'realm-storage', 'realm-diplomacy', 'realm-info', 'realm-trade'];
 
-export interface RealmPanelLabOpts { unit?: number; dest?: number; prov?: number; sel?: number; dialog?: string; jewels?: number; mode?: number; open?: number; limit?: number; px?: number; py?: number }
+export interface RealmPanelLabOpts { values?: PanelValues; unit?: number; dest?: number; prov?: number; sel?: number; dialog?: string; jewels?: number; mode?: number; open?: number; limit?: number; px?: number; py?: number }
 export const REALM_LAB_PARK = { x: 760, y: 300 }; // число: курсор кадров эталона Realm (frames_realm.py REALM_PARK)
 const PROV_25 = 0x19; // число: Halls of Freedom (сценарии эталона)
 
@@ -57,7 +57,7 @@ export async function realmPanelLabFrame(files: FileSource, view: RealmPanelLabV
   const app = await apps.get(files)!;
   const v = realmViewOf(state, { manaGradient: app.params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1 });
   const c: RealmPanelCtx = {
-    state, res: app.res, tribe: playerTribeOf(state), params: app.params,
+    state, res: app.res, tribe: playerTribeOf(state), params: app.params, values: o.values,
     provinceAt: (x, y) => realmProvinceAt(app.res, v, x, y), onMap: () => true,
   };
   const r = realmPanelLabState(view, state, o, app.params);

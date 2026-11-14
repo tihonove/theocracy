@@ -16,6 +16,8 @@ const covered = [...sim.map(m => m.dir), 'src/platform', 'src/lab', ...shell];
 // порог по шаблону «каталог/**» считается по всем файлам каталога вместе с подкаталогами; у модулей этапа 6 порог ещё и
 // на каждом подкаталоге (view/province, view/realm, view/saveload, view/node), чтобы большой подкаталог не прятал малый
 const subdirs = shell.flatMap(d => readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => `${d}/${e.name}`));
+// этап 15: связка экономики с панелями — порог 90 % на каждом своём файле (не только на каталоге src/app)
+const own15 = ['src/app/economy-panels.ts', 'src/app/economy-values.ts'];
 /** Только браузер — покрывает Playwright. src/app/main.ts — страница игры (DOM, canvas, requestAnimationFrame). */
 export const BROWSER_ONLY = ['src/platform/idb.ts', 'src/platform/pick.ts', 'src/lab/main.ts', 'src/lab/boot.ts', 'src/app/main.ts'];
 
@@ -31,7 +33,7 @@ export default defineConfig({
       exclude: BROWSER_ONLY,
       reporter: ['text-summary', 'text'],
       reportsDirectory: 'coverage',
-      thresholds: Object.fromEntries([...covered, ...subdirs].map(d => [`${d}/**/*.ts`, { lines: 90 }])),
+      thresholds: Object.fromEntries([...[...covered, ...subdirs].map(d => `${d}/**/*.ts`), ...own15].map(g => [g, { lines: 90 }])),
     },
   },
 });

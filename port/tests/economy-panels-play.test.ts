@@ -1,0 +1,38 @@
+// Этап 15, кусок В: партия /play.html в node (AppSession) — постройка нового типа, поставленная из сетки, выделяется щелчком
+// по карте: картинки построек и панелей грузились только при входе в провинцию (session.ts provinceFiles — догрузка при смене
+// построек). Точки — те же, что у e2e tests/e2e/economy-panels-game.spec.ts.
+import { describe, expect, it } from 'vitest';
+import { BUILDING_TYPES, type Province } from '../src/core/index.ts';
+import { AppSession } from '../src/app/session.ts';
+import { BUILD_HOTKEY } from '../src/app/panels.ts';
+import { diskFiles } from '../src/platform/node/disk.ts';
+import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { buildingFile } from '../src/view/province/index.ts';
+
+type Pt = { x: number; y: number };
+const PROV = 25; // число: Halls of Freedom — провинция новой партии
+const SCHOOL_AT = { x: 235, y: 370 }, GRID_SCHOOL1 = { x: 672, y: 239 }; // число: место School1 на карте и её кнопка в сетке (e2e)
+
+describe('play.html: поставленная постройка нового типа', () => {
+  it('School1 из сетки: картинка догружена, щелчок по ней — панель постройки', async () => {
+    const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY);
+    const click = (p: Pt) => { app.input({ kind: 'move', ...p }); app.tick(0); app.input({ kind: 'down', ...p, button: 0 }); app.tick(0); app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); };
+    const key = (code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); };
+    click(app.lay.menu.buttons.find(b => b.id === 'single')!.rect);
+    key(0x48); // число: Enter — Ok заставки
+    await app.settled(); app.tick(0);
+    const p: Province = app.game!.state.save.game.realm.provinces.items[PROV]!;
+    expect(p.buildings.some(b => b.type === BUILDING_TYPES.indexOf('School1'))).toBe(false);
+    key(BUILD_HOTKEY);
+    click(GRID_SCHOOL1);
+    click(SCHOOL_AT);
+    const school = p.buildings.find(b => b.type === BUILDING_TYPES.indexOf('School1'))!;
+    expect(school, 'School1 поставлена').toBeDefined();
+    key(BUILD_HOTKEY); // сетка закрыта, выбор постройки снят
+    await app.settled(); app.tick(0);
+    expect(app.res.has(buildingFile(school)!)).toBe(true);
+    click(SCHOOL_AT);
+    expect(app.shell.prov!.selectedBuilding).toBe(school.index);
+    expect(app.shell.prov!.panels!.side.child).toBe('bld');
+  });
+});

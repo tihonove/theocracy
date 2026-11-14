@@ -58,7 +58,7 @@ export function constrElements(c: PanelCtx, b: Building): Element[] {
     out.push({ kind: 'custom', files: () => [CONSTR_LINE], paint: (f, x, a) => {
       const i = x.res.image(CONSTR_LINE);
       blit(f, i, a.x + LINE_X, a.y + ly, i.pal, amask ? 'key' : 'copy');
-      const w = Math.round(ratio * LINE_W);
+      const w = Math.trunc(ratio * LINE_W);
       if (w) fill(f, rgb565(...LINE_RGB), { x: a.x + LINE_X + LINE_DX, y: a.y + ly + LINE_DY, w, h: 1 });
     } });
     out.push({ kind: 'image', x: ICON_X, y: iy, img: RES_ICONS[k]!, mode: 'key' });
