@@ -83,11 +83,14 @@ export function pyramidTick(s: GameState, b: Building, sec: number, P: Params): 
 /** School_SlavesNeeded 0x81b9420 (с записью): без «вечного» обучения — count := min(count +0x228, AssignedMen[раб] +0xf0) и
  *  ответ count; у пирамид educateForever = 0 (конструкторы) 📖. */
 function slavesNeeded(b: Building): number {
-  const sc = b.school;
-  if (!sc) return 0;
-  const n = Math.min(sc.educateCount >>> 0, b.assignedMen[C_SLAVE]);
-  sc.educateCount = n;
+  const n = slavesNeededOf(b);
+  if (b.school) b.school.educateCount = n;
   return n;
+}
+
+/** School_SlavesNeeded без записи — для показа (cVOBldPyramid::vslot2 0x80f1320 → cVOAdjustableNumber): min(count, рабов). */
+export function slavesNeededOf(b: Building): number {
+  return b.school ? Math.min(b.school.educateCount >>> 0, b.assignedMen[C_SLAVE]) : 0;
 }
 
 /** Кто следующий в жертву (цикл Pyramid_StartSacrifice 0x81b9e40 и FUN_081b9d20 «есть кого»): обход людей внутри по
