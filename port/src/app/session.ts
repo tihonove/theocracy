@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, shellFrame, shellInput, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, shellFrame, shellInput, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -316,6 +316,7 @@ export class AppSession {
         const d = battleStatOf(this.game.state, e.province);
         if (d) this.shell = { ...this.shell, windows: { ...this.shell.windows, battleStat: d } };
       }
+      if (e.type === 'leftProvince' && this.shell.screen === 'game') this.shell = shellToRealm(this.shell, this.frames); // сама вышла (конец боя)
       if (e.type === 'outcome') this.openGameOver((e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC));
     }
   }

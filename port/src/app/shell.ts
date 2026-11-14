@@ -171,6 +171,11 @@ function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState
   return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined, provPointer: undefined };
 }
 
+/** Партия сама вышла из провинции (этап 8: конец боя — FUN_081d85d0, флаг +0x40aad): экран Realm; окно итогов остаётся. */
+export function shellToRealm(s: ShellState, cursorFrames: number): ShellState {
+  return { ...goto(s, 'realm', cursorFrames), province: null, prov: null, windows: s.windows?.battleStat ? { battleStat: s.windows.battleStat } : undefined };
+}
+
 /** Событие ввода → новое состояние и действия. */
 export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, cursorFrames: number, hit?: ShellHit): { state: ShellState; actions: Action[] } {
   let st: ShellState = { ...s };

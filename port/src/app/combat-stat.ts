@@ -8,6 +8,8 @@ import { anyAlive, isAlive, STAT_CATEGORY, type BattleState } from '../combat/in
 import { BSTAT_CATS, type BattleStatData } from '../view/panels/windows/index.ts';
 
 const TRIBE_ITEMS = 9; // число: племя 9 — предметы
+/** Итоги боя модуля боя (BattleState.summary — поле куска Д2; читается структурно). */
+interface Summary { victory: boolean; before: { player: number[]; enemy: number[] }; after: { player: number[]; enemy: number[] } }
 
 /** Живые по категориям: игрок и прочие (FUN_08148520 через census модуля боя). */
 export function statCensus(p: Province, player: number): { player: number[]; enemy: number[] } {
@@ -26,10 +28,13 @@ export function statCensus(p: Province, player: number): { player: number[]; ene
 /** Окно итогов для провинции `index` (null — боя не было: нет снимка «до»). */
 export function battleStatOf(s: GameState, index: number): BattleStatData | null {
   const p = s.save.game.realm.provinces.items[index];
-  const b: (BattleState & { after?: { player: number[]; enemy: number[] } }) | undefined = p?.combat?.battle;
+  const b: (BattleState & { summary?: Summary | null }) | undefined = p?.combat?.battle;
+  // итоги, снятые модулем боя в конце боя (BattleState.summary, кусок Д2) — главнее; нет — снимок «до» и счёт сейчас
+  const sum = b?.summary;
+  if (sum) return { victory: sum.victory, cols: [sum.before.player, sum.after.player, sum.before.enemy, sum.after.enemy] };
   if (!p || !b?.before) return null;
   const player = s.save.game.playerTribe;
-  const after = b.after ?? statCensus(p, player);
+  const after = statCensus(p, player);
   const victory = anyAlive(p.men[player]) || p.owner === player;
   return { victory, cols: [b.before.player, after.player, b.before.enemy, after.enemy] };
 }
