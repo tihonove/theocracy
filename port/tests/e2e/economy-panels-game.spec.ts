@@ -40,7 +40,7 @@ const val = (page: Page, name: string) => page.evaluate(n => {
   const c = a.panelCtx(); const f = c?.values[n];
   return f ? f(c) : null;
 }, name);
-const shell = (page: Page) => page.evaluate(() => (window as never as { __theo: { shell(): { screen: string; prov: { selectedBuilding: number | null; panels?: { info: boolean; side: { child: string } } } | null } } }).__theo.shell());
+const shell = (page: Page) => page.evaluate(() => (window as never as { __theo: { shell(): { screen: string; prov: { selectedBuilding: number | null; selectedMen: number[]; panels?: { info: boolean; side: { child: string } } } | null } } }).__theo.shell());
 const stock = (page: Page) => page.evaluate(() => (window as never as { __theo: { province(i: number): { stock: number[] } } }).__theo.province(25).stock);
 const day = (page: Page) => page.evaluate(() => (window as never as { __theo: { day(): number } }).__theo.day());
 
@@ -68,11 +68,23 @@ const REALM_OWN = { x: 421, y: 352 }; // число: своя провинция
 const JOB_WIN = { x: 0x1e, y: 0x11b, dy: 0x1d, range: 0x52 }, KNOB = 13;
 const knobX = (keepSum: number) => Math.trunc((((Math.trunc((Math.trunc(keepSum / 100) * 0xffff) / 100)) & 0xffff) * (JOB_WIN.range - KNOB)) / 0xffff); // число: FUN_08084180
 
+/** Щелчки, пришедшие на человека, а не на постройку (FUN_081e0510: свой человек под курсором — выделить его; постройка
+ *  выделяется, только если человека нет). Рабы, отпущенные со стройки, стоят у здания — щелчок, бывает, попадает в них. */
+const hitMen: string[] = [];
+/** Выделить постройку щелчком по карте: точка на картинке; попал в человека — ещё раз рядом (как игрок). */
 async function selectBuilding(page: Page, p: { x: number; y: number }, index: number) {
-  await clickAt(page, p.x, p.y);
+  await expect.poll(async () => (await shell(page)).prov?.panels?.info, { message: 'Province Info закрыто' }).toBe(false);
+  for (const [dx, dy] of [[0, 0], [12, -8], [-12, -8], [0, -16], [16, 4], [-16, 4], [6, -24], [-6, 10]] as const) { // число: точки на картинке здания (своё)
+    await clickAt(page, p.x + dx, p.y + dy);
+    const sh = await shell(page);
+    if (sh.prov?.selectedBuilding === index) break;
+    hitMen.push(`${index}@${p.x + dx},${p.y + dy}: ${sh.prov?.selectedMen.length ?? 0} чел.`);
+  }
   await expect.poll(async () => (await shell(page)).prov?.selectedBuilding).toBe(index);
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('bld');
 }
+const infoIs = async (page: Page, open: boolean) =>
+  expect.poll(async () => (await shell(page)).prov?.panels?.info, { message: `Province Info ${open ? 'открыто' : 'закрыто'}` }).toBe(open);
 async function toRealm(page: Page) {
   await press(page, 'Escape');
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm');
@@ -107,11 +119,14 @@ test('play.html: стройка, рабы и мастер, выработка, �
 
   // 1. сетка построек (b): School1 и Farm1 → щелчок по карте — фундаменты (Need = цена, стройка)
   await press(page, 'b');
+  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build');
   await clickAt(page, GRID_SCHOOL1.x, GRID_SCHOOL1.y);
   await clickAt(page, SCHOOL_AT.x, SCHOOL_AT.y);
   await clickAt(page, GRID_FARM1.x, GRID_FARM1.y);
   await clickAt(page, FARM_AT.x, FARM_AT.y);
   await press(page, 'b'); // сетка закрыта, выбор постройки снят
+  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('men');
+  await expect.poll(async () => (await prov(page)).buildings.length).toBe(p0.buildings.length + 2);
   const p1 = await prov(page);
   const added = p1.buildings.filter(b => !p0.buildings.some(x => x.index === b.index));
   const school = added.find(b => b.type === SCHOOL1)!, farm = added.find(b => b.type === FARM1)!;
@@ -124,15 +139,15 @@ test('play.html: стройка, рабы и мастер, выработка, �
   for (let k = 0; k < 20; k++) await clickAt(page, MIB_SLAVE_PLUS.x, MIB_SLAVE_PLUS.y);
   await selectBuilding(page, FARM_AT, farm.index);
   for (let k = 0; k < 8; k++) await clickAt(page, MIB_SLAVE_PLUS.x, MIB_SLAVE_PLUS.y);
-  const p2 = await prov(page);
-  expect(p2.buildings.find(b => b.index === school.index)!.assignedMen[SLAVE]).toBe(20);
-  expect(p2.buildings.find(b => b.index === farm.index)!.assignedMen[SLAVE]).toBe(8);
+  await expect.poll(async () => (await prov(page)).buildings.find(b => b.index === school.index)!.assignedMen[SLAVE]).toBe(20);
+  await expect.poll(async () => (await prov(page)).buildings.find(b => b.index === farm.index)!.assignedMen[SLAVE]).toBe(8);
   const farmBefore = { finishIn: await val(page, 'bld.finishIn'), monthly: await val(page, 'bld.monthlyProduction'), pct: await val(page, 'bld.buildPercent') };
   expect(farmBefore.finishIn).toBeGreaterThan(0);
   await press(page, 'i'); // Province Info
-  expect((await shell(page)).prov?.panels?.info).toBe(true);
+  await infoIs(page, true);
   const infoBefore = { monthly: await val(page, 'info.monthly.0'), stored: (await stock(page))[CORN] };
   await press(page, 'Escape');
+  await infoIs(page, false);
 
   // 3. Realm: время до готовности обеих строек
   await toRealm(page);
@@ -147,16 +162,19 @@ test('play.html: стройка, рабы и мастер, выработка, �
   expect(farmAfter.monthly).toBeGreaterThan(0);
   expect(farmAfter.monthly).not.toBe(farmBefore.monthly);
   await press(page, 'i');
+  await infoIs(page, true);
   const infoAfter = { monthly: await val(page, 'info.monthly.0'), stored: (await stock(page))[CORN] };
   expect(infoAfter.monthly).toBeGreaterThan(0);
   expect(infoAfter.monthly).not.toBe(infoBefore.monthly);
   expect(infoAfter.stored).not.toBe(infoBefore.stored);
   await press(page, 'Escape');
+  await infoIs(page, false);
 
   // 5. обучение: школа (учит земледельца — по умолчанию School1), ученики «+» → Days left идёт; Realm до выпускника
   await selectBuilding(page, SCHOOL_AT, school.index);
   const daysLeft0 = await val(page, 'bld.daysLeft');
   for (let k = 0; k < 2; k++) await clickAt(page, MIB_ONE_PLUS.x, MIB_ONE_PLUS.y);
+  await expect.poll(async () => (await prov(page)).buildings.find(b => b.index === school.index)!.assignedMen[SLAVE]).toBe(2);
   const daysLeft1 = await val(page, 'bld.daysLeft');
   expect(daysLeft1).toBeGreaterThan(0);
   expect(daysLeft1).not.toBe(daysLeft0);
@@ -171,16 +189,16 @@ test('play.html: стройка, рабы и мастер, выработка, �
   await selectBuilding(page, FARM_AT, farm.index);
   const m1 = await val(page, 'bld.monthlyProduction');
   await clickAt(page, MIB_PROD_MASTER_PLUS.x, MIB_PROD_MASTER_PLUS.y);
-  expect((await prov(page)).buildings.find(b => b.index === farm.index)!.assignedMen[FARMER]).toBe(1);
+  await expect.poll(async () => (await prov(page)).buildings.find(b => b.index === farm.index)!.assignedMen[FARMER]).toBe(1);
   expect(await val(page, 'bld.monthlyProduction')).toBeGreaterThan(m1 as number);
 
   // 7. наместник: дворец → Governor (казна 450 ≥ EGY_DB_GOVERNOR_ARA) → Province Info → кнопка наместника → включён
-  await clickAt(page, PALACE_AT.x, PALACE_AT.y);
-  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('bld');
+  await selectBuilding(page, PALACE_AT, (await prov(page)).buildings.find(b => b.type === 0x26)!.index); // число: тип Bossbld (дворец)
   const gov0 = (await prov(page)).castes.filter(c => c === 7).length; // число: каста Governor
   await clickAt(page, GOVERNOR_BUY.x, GOVERNOR_BUY.y);
-  expect((await prov(page)).castes.filter(c => c === 7).length).toBe(gov0 + 1);
+  await expect.poll(async () => (await prov(page)).castes.filter(c => c === 7).length).toBe(gov0 + 1);
   await press(page, 'i');
+  await infoIs(page, true);
   await clickAt(page, INFO_GOVERNOR.x, INFO_GOVERNOR.y);
   await expect.poll(async () => (await prov(page)).governorOn).toBeTruthy();
   // ползунок: бегунок первой включённой незапертой работы — нажать, вести вправо, отпустить
@@ -192,7 +210,8 @@ test('play.html: стройка, рабы и мастер, выработка, �
   await page.mouse.move(a.px, a.py); await page.waitForTimeout(150);
   await page.mouse.down(); await page.waitForTimeout(100);
   await page.mouse.move(b.px, b.py, { steps: 6 }); await page.waitForTimeout(150);
-  await page.mouse.up(); await page.waitForTimeout(300);
+  await page.mouse.up(); await page.waitForTimeout(150);
+  await expect.poll(async () => (await prov(page)).jobs.find(j => j.type === job.type)!.value, { message: 'вес работы вырос' }).toBeGreaterThan(job.value);
   const pj = await prov(page);
   const w0 = pg.jobs.filter(j => j.unk10).map(j => j.value), w1 = pj.jobs.filter(j => j.unk10).map(j => j.value);
   expect(w1, 'веса работ изменились').not.toEqual(w0);
@@ -201,6 +220,7 @@ test('play.html: стройка, рабы и мастер, выработка, �
   expect(sum).toBeLessThanOrEqual(10000); // число: сумма весов (SetJobKeepSum) — 10000 с усечением долей
   expect(sum).toBeGreaterThan(10000 - pj.jobs.length);
   await press(page, 'Escape');
+  await infoIs(page, false);
 
   // 8. снос Farm1: панель постройки → dem → окно → Yes
   await selectBuilding(page, FARM_AT, farm.index);
@@ -212,5 +232,6 @@ test('play.html: стройка, рабы и мастер, выработка, �
   const log = await page.evaluate(() => (window as never as { theo: { log: { type: string; command?: { type: string } }[] } }).theo.log
     .filter(e => e.type === 'unhandled').map(e => e.command?.type));
   expect(log.filter(t => t !== 'closeProvinceInfo')).toEqual([]); // закрытие Province Info — без исполнителя (assumptions.md)
+  console.log(`щелчков по людям вместо постройки: ${hitMen.length}${hitMen.length ? ` (${hitMen.join('; ')})` : ''}`);
   expect(errors).toEqual([]);
 });
