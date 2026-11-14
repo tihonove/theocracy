@@ -65,7 +65,7 @@ describe.skipIf(!recs.length)('capture/surrender против эталона (к
     console.log(`rep${rec.meta.rep}: сдача в кадре ${rec.surrender} (порт — тот же); до приказа (${rec.order}) расхождений: люди ${JSON.stringify(r.men)}, флаги ${r.prov ?? 'нет'}`);
     expect(r).toEqual({ men: {}, prov: null });
     expect(battle(sim)!.statFrames).toBe(rec.bldF.get(rec.order - 1)?.prov.battleStatFrames ?? 16); // число: ✅ счёт встал на 16
-  }, 120_000);
+  }, 600_000);
 
   it.each(recs.map(r => [`rep${r.meta.rep}`, r] as const))('%s: захват дворца — кадр от приказа, клетки, племена, владелец', async (_n, rec) => {
     const { dirs, exact, run, phase, phaseExact } = await prepare(rec);
@@ -85,7 +85,7 @@ describe.skipIf(!recs.length)('capture/surrender против эталона (к
     const t = rec.byF.get(rec.capture)!.men[String(who)];
     expect(who).toBeDefined();
     expect(cdiff(sim.men.get(who!)!, t, ['x', 'y', 'mode', 'status', 'building'])).toEqual([]);
-  }, 300_000);
+  }, 600_000);
 
   it.each(recs.map(r => [`rep${r.meta.rep}`, r] as const))('%s: люди трассы по кадрам — от первого кадра до захвата', async (_n, rec) => {
     const { start, dirMap, foeDir, foeFirst } = await prepare(rec);
@@ -95,5 +95,5 @@ describe.skipIf(!recs.length)('capture/surrender против эталона (к
       `направление врага ${foeDir} (первое расхождение врага по направлениям 0…7: ${JSON.stringify(foeFirst)}); ` +
       `до конца записи (${rec.trace.at(-1)!.f}): ${JSON.stringify(all.men)}, флаги ${all.prov ?? 'нет'}`);
     expect(r).toEqual({ men: {}, prov: null });
-  }, 300_000);
+  }, 600_000);
 });

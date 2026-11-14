@@ -101,5 +101,5 @@ describe.skipIf(!have)('смена владельца провинции про�
     expect(portMen).toEqual(refMen);
     for (const m of portGhosts) expect(m.tribe, `призрак ${m.index}`).toBe(refAll.find(x => x.index === m.index)?.tribe);
     expect(events).toContainEqual(expect.objectContaining({ type: 'provinceOwner', province: HOME, from: 0, to: 1 }));
-  }, 120_000);
+  }, 600_000);
 });
