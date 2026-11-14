@@ -15,13 +15,13 @@
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
 //        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
 //   Вход в провинцию: economy.provinceEnter? → мана ИИ → люди без места (cProvince::vslot1 0x81c81d0).
-//   Выход из провинции: economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник), затем
+//   Выход из провинции: magic.provinceLeave? (деструкторы заклинаний), economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник), затем
 //   realm.provinceLeave? (FUN_081fa220 — люди в постройках-выходах уходят отрядом Realm).
 
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
-import { SIM_ASPECTS, type ModuleSet, type SimContext, type World } from './seams.ts';
+import { SIM_ASPECTS, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
 import {
   PROVINCE_FRAME_US, clampTimeScale, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
   timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
@@ -61,7 +61,9 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     dispatch: c => { applyCommand(s, c, mods, ctx); },
     stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
     manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
+    spellBody: mods.combat.spellBody ? (st, p) => mods.combat.spellBody!(st, p, ctx) : undefined,
   };
+  (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
   timerAdvance(s.timer, Math.max(0, Math.trunc(input.dtUs)));
   for (const c of input.commands ?? []) applyCommand(s, c, mods, ctx);
@@ -134,6 +136,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
     case 'leaveProvince': {
       if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
       const p = s.screen.province;
+      mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок
       mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
       s.screen = { kind: 'realm' };
       unlockRealm(s, ctx); // FUN_081f9430
