@@ -244,5 +244,7 @@
 - `port/states/built/index.ts` — `'(FUN_081d6140, состояние FUN_081d6300 = 2) 📖. Боя нет — только флаг ❓.',`
 - `port/states/built/index.ts` — `'из сохранения эталона s4-console ❓ с племенем 0 (поле 4) и точкой (поля 10, 11) у города провинции игрока. ' +`
 - `port/states/built/index.ts` — `'Людей в нём нет ❓ — только значок на карте.',`
+- `port/states/built/magic.ts` — `const QUALITY_100 = [100, 100, 100, 100]; // число: качество 100 %, если у племени нет записи ❓ (как states/built/combat.ts)`
+- `port/states/built/magic.ts` — `*  (сфера, обзор, сопротивление — CASTE_PROPS), характеристики — Man_RecalcStats новичка ❓ (как states/built/combat.ts). */`
 - `port/states/built/realm-panels.ts` — `const fields = [PROV_25 + 1, 0, 0, 0, TRIBE, 1, 4, 0, 78, 0, c[0] + UNIT_DX, c[1], 1, 0]; // число: поля отряда oracle/s3-built (UNIT_FIELDS ❓), сдвиг от города`
 <!-- ❓ в коде: конец -->

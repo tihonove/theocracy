@@ -171,7 +171,9 @@ export function canCeremony(s: GameState, p: Province, b: Building, P: Params): 
 /** Pyramid_DoCeremony 0x81ba2f0 (кнопка Ceremony, sdb HTLE_GT_Bld_CeremonyB) 📖 mana.md §5: можно — у владельца провинции
  *  −min(EGY_DB_FOPAP_ARA, казна) (FUN_081d4770(prov, 6, n, 1) → Tribe_SubJewels), жрец верховный (vslot34
  *  cMan_JudasPriest*: isHighPriest +0x210 := 1, poisonImmune +0xdf := 1), hasHighPriest[сфера] := 1, жрец выходит из
- *  здания (cProvince::vslot36 LeaveBuilding). Возвращает нового верховного или null. */
+ *  здания (cProvince::vslot36 LeaveBuilding). Возвращает нового верховного или null.
+ *  ❓ В записи эталона m-ceremony жрец после церемонии остался внутри (поле здания +0xe9 не сброшено): вероятно,
+ *  GetLeavingPos 0x81b4360 не нашёл клетку у двери — не проверено; порт выводит жреца по коду. */
 export function doCeremony(s: GameState, p: Province, b: Building, P: Params): Man | null {
   const m = canCeremony(s, p, b, P);
   if (!m) return null;
