@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { parseManifest } from '../src/platform/files.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
 import { workFile } from './lib/data.ts';
-import { BUILDING_TYPES, stepInPlace, type Command, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, stepInPlace, type Command, type GameEvent, type GameState, type SaveData } from '../src/core/index.ts';
 import { realmMods, selap, world } from './lib/realm.ts';
 import { F } from '../src/realm/index.ts';
 import {
@@ -39,8 +39,9 @@ const menIds = (s: SaveData): Set<number> => new Set(s.game.realm.provinces.item
 interface Run { problems: string[]; days: number; checked: number; skipped: string[]; arrival: Map<number, number>; gone: Map<number, number> }
 
 /** Прогнать сценарий маршрута и собрать расхождения. */
-function replay(id: string, cmds: Command[], before: string, extra: { file: string; day: number }[] = []): Run {
+function replay(id: string, cmds: Command[], before: string, extra: { file: string; day: number }[] = [], prep?: (s: GameState) => void): Run {
   const s = scenState(id, before), b0 = scenSave(id, before), known = menIds(b0);
+  prep?.(s);
   const trace = scenLines<{ day: number; units: TraceUnit[]; roadUnits: { road: number; unit: number; pos: number; dir: number }[] }>(id, 'trace.jsonl');
   const byDay = new Map(trace.map(t => [t.day, t]));
   const saves = new Map<number, string[]>();
@@ -178,6 +179,35 @@ describe('К1: караван с торговцем 25 ⇄ 31 (Go there and exch
     // с C0 (его эталон грузил через Load) + команда порта: сохранение cmd.tsg снято посреди сеанса — Load его переставил бы
     // членов групп (Load вставляет в голову списка), а память эталона — нет
     const r = replay(id, [TRADE], 'before.tsg', meta.saves.filter(x => x.file !== 'cmd.tsg'));
+    console.log(`${id}: суток ${r.days}, сверок ${r.checked}; не сверено: ${r.skipped.join('; ') || '—'}`);
+    expect(r.problems.join('\n')).toBe('');
+  });
+});
+
+describe('М5: путь через союзный город и отказ пути (m5-via-ally-33)', () => {
+  // R0 → консоль Realm `owner 0` над 33 (Axocopan; путь к ней — только через её 32 или нейтралов) и `owner 1` над 22 →
+  // приказ W 25 → 33: все кнопки серые (кадр cmd-noroute) → союз с Axocopan (казна 650·5) → W 25 → 33 Wait: через союзный 32.
+  // Пустая 33 (людей игрока нет) на 10-е сутки уходит нейтралам («You have lost the Shark Coast», экономика: emptyDays > 9) —
+  // в 32 у отряда пути к 33 больше нет: GoTown снята, Wait, отряд стоит в 32 (команды [GoTown(0), Wait, Wait], текущая 1).
+  const id = 'm5-via-ally-33';
+  const step = (s: GameState, c: Command): GameEvent[] => stepInPlace(s, { dtUs: 0, commands: [c] }, realmMods('realm=original,economy=original'), selap(), world());
+  const owners = (s: GameState) => { step(s, { type: 'provinceChangeOwner', province: 33, tribe: 0 } as Command); step(s, { type: 'provinceChangeOwner', province: 22, tribe: 1 } as Command); }; // число: провинции 33, 22
+  const go = { type: 'unitGo', tribe: 0, unit: 2, province: 33 } as Command; // число: отряд W, провинция 33
+  const P = 5; // число: провинций Axocopan после `owner` (owners.tsg)
+  const ally = (s: GameState) => { s.save.game.tribes[0].jewel = 650 * P; step(s, { type: 'diplomacyOffer', tribe: 0, other: 1, action: 'offerAlliance', jewels: 650 * P } as Command); }; // число: цена союза Axocopan за провинцию
+  const tribes = (x: SaveData) => ({ owners: x.game.realm.provinces.items.map(p => p.owner), t: x.game.tribes.slice(0, 2).map(t => [t.jewel, t.relation, t.modification]) }); // число: игрок и Axocopan
+  it('консоль `owner` = Province_ChangeOwner порта (владельцы, казна, отношения — owners.tsg); приказ без пути — отказ, отряд как был (noroute.tsg)', () => {
+    const s = scenState(id);
+    owners(s);
+    expect(show(diff(tribes(s.save), tribes(scenSave(id, 'owners.tsg'))))).toBe('');
+    expect(step(s, go).some(e => e.type === 'unhandled')).toBe(true); // кнопки серые (canOrder)
+    expect(show(diff(tribeUnits(s.save, 0).map(unitView), tribeUnits(scenSave(id, 'noroute.tsg'), 0).map(unitView)))).toBe('');
+    ally(s);
+    expect(show(diff(tribes(s.save), tribes(scenSave(id, 'ally.tsg'))))).toBe('');
+  });
+  it('по суткам и на вехах: через союзный 32 (дорога 42, 48 суток), отказ пути к ставшей нейтральной 33 — стоит в 32', () => {
+    const meta = scenJson<{ saves: { file: string; day: number }[] }>(id, 'meta.json');
+    const r = replay(id, [go], 'before.tsg', meta.saves, s => { owners(s); ally(s); });
     console.log(`${id}: суток ${r.days}, сверок ${r.checked}; не сверено: ${r.skipped.join('; ') || '—'}`);
     expect(r.problems.join('\n')).toBe('');
   });

@@ -12,4 +12,7 @@
   - `view=win-exit-prov&state=built/realm-battle-10x10&prov=31` — окно выхода (Emulate / Escape); итог — `built/realm-after-emulate`;
   - прочие: `realm-caravan-hungry`, `realm-ai-army`, `realm-dip-neutral`, `realm-ally-10y`, `realm-battle-priests`,
     `realm-escape`, `realm-enemy-gates`. Все открываются и на заглушках (`modules=` пусто): отряды тогда стоят.
-- Тесты: `npx vitest run tests/realm-*.test.ts`.
+- Тесты: `npx vitest run tests/realm-*.test.ts`. Сверка с эталоном по записям (нужен общий `work/10-realm/`):
+  `npx vitest run tests/realm-oracle-*.test.ts` — походы М1–М5, Е0, караван К1, дипломатия Д1–Д6, автобой А1–А4 побитово,
+  Е1/Е2, время В1–В3 ([scenarios.md](scenarios.md) «Сверка порта»). Живая пересъёмка (эталон, ~5 мин):
+  `THEO_FULL=1 npx vitest run tests/full/oracle-realm.test.ts`.
