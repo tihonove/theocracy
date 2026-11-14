@@ -1,7 +1,7 @@
 // Армия-число ↔ люди (ai.md §7; stages/11-ai/out/formulas.md): ArmyToMen 0x80519f0, SpawnArmy 0x8051e70, ArmyToUnit
 // 0x8051fb0, MenToArmy 0x80520c0, StoreHeroes 0x8052200, PlaceWorkers 0x8051000; новый человек — как createMan экономики.
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, CASTES, IS_LEADER_CASTE, menOf, type GameState, type Man } from '../src/core/index.ts';
+import { BUILDING_TYPES, CASTES, IS_LEADER_CASTE, menOf, type GameState, type Man, type ManList } from '../src/core/index.ts';
 import {
   aiDescr, armyCap, armyToMen, armyToUnit, menToArmy, newMan, placeWorkers, spawnArmy, spawnUnit, storeHeroes, indexAllocator,
 } from '../src/ai/index.ts';
@@ -55,7 +55,7 @@ describe('SpawnArmy / ArmyToMen: игрок входит в провинцию �
     const s = afterInit(), ctx = aiCtx(s), ai = mem(s, 1), d = aiDescr(ctx, 1)!;
     for (const x of ai.provinces) x.army = 0;
     s.save.game.realm.provinces.items[31].buildings.push({ ...s.save.game.realm.provinces.items[25].buildings[0], type: BUILDING_TYPES.indexOf('Pyramd2'), index: 7999 });
-    const list = { groups: [], singles: [] as Man[] };
+    const list: ManList = { groups: [], singles: [] };
     const men = armyToMen(s, ai, d, list, 200, ctx);
     expect(ai.men.groups).toHaveLength(0);
     expect(list.groups.map(g => g.leader.caste)).toEqual([34, 34]);

@@ -6,10 +6,10 @@ import {
   aiDescr, armyCap, attack, diplomacy, growAll, initProvinces, neighbours, NO_UNIT, ownIndices, processAi, sendScouts, STATE,
   type AiEnv,
 } from '../src/ai/index.ts';
-import { afterInit, aiCtx, forceRnd, mem, start, runDays } from './lib/ai.ts';
+import { afterInit, aiCtx, forceRnd, mem, start, runDays, type AiCtx } from './lib/ai.ts';
 import { ORACLE_SAVE, workFile } from './lib/data.ts';
 
-function env(s: GameState, t: number, ctx = aiCtx(s)): AiEnv & { out: Command[] } {
+function env(s: GameState, t: number, ctx: AiCtx = aiCtx(s)): AiEnv & { out: Command[]; ctx: AiCtx } {
   return { s, ai: mem(s, t), d: aiDescr(ctx, t)!, ctx, out: [] };
 }
 const own = (s: GameState, t: number) => ownIndices(mem(s, t), s.save.game.realm);
