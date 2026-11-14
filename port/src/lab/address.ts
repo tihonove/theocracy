@@ -77,7 +77,8 @@ export function parseAddress(search: string): LabAddress {
   };
 }
 
-/** `[tick@]тип[:поле=значение,…]`: значения — целые или true/false. */
+/** `[tick@]тип[:поле=значение,…]`: значения — целые, true/false или список целых «1.2.3.» (точка после каждого — этап 8:
+ *  люди приказа `men`). */
 export function parseTimedCommand(v: string): TimedCommand {
   const m = /^(?:(\d+)@)?([A-Za-z]\w*)(?::(.*))?$/.exec(v);
   if (!m) throw new AddressError(`адрес: cmd=«${v}» — нужно [такт@]тип[:поле=число,…]`);
@@ -87,14 +88,15 @@ export function parseTimedCommand(v: string): TimedCommand {
     if (!k || x === undefined) throw new AddressError(`адрес: cmd=«${v}»: «${kv}» — нужно поле=значение`);
     if (x === 'true' || x === 'false') cmd[k] = x === 'true';
     else if (/^-?\d+$/.test(x)) cmd[k] = Number(x);
-    else throw new AddressError(`адрес: cmd=«${v}»: ${k}=«${x}» — целое или true/false`);
+    else if (/^(-?\d+\.)+$/.test(x)) cmd[k] = x.slice(0, -1).split('.').map(Number);
+    else throw new AddressError(`адрес: cmd=«${v}»: ${k}=«${x}» — целое, true/false или список «1.2.»`);
   }
   return { tick: m[1] === undefined ? 0 : Number(m[1]), cmd: cmd as unknown as Command };
 }
 
 export function formatTimedCommand(t: TimedCommand): string {
   const { type, ...f } = t.cmd as unknown as Record<string, unknown>;
-  const fields = Object.entries(f).map(([k, v]) => `${k}=${String(v)}`).join(',');
+  const fields = Object.entries(f).map(([k, v]) => `${k}=${Array.isArray(v) ? v.map(x => `${String(x)}.`).join('') : String(v)}`).join(',');
   return `${t.tick ? `${t.tick}@` : ''}${String(type)}${fields ? `:${fields}` : ''}`;
 }
 
