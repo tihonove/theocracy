@@ -76,6 +76,7 @@ export async function openSession(
   const modules = resolveModules(a.modules, registry);
   const params = await loadParams(src);
   const world = labWorld(src.files, state);
+  await world.ready;
   const cmds = [...a.cmds ?? []];
   for (const i of enteredProvinces(cmds.map(c => c.cmd))) await world.prepare(i);
   const runner = createRunner(state, modules, params, undefined, world);

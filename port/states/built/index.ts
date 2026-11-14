@@ -9,9 +9,10 @@ import { BLD_CLASS_STATES } from './bld-classes.ts';
 import { MEN_EXTRA_STATES } from './men-extra.ts';
 import { REALM_PANEL_STATES } from './realm-panels.ts';
 import { WINDOW_STATES } from './windows.ts';
-import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type ModuleSet, type Params, type Province } from '../../src/core/index.ts';
+import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type ModuleSet, type Params, type Province, type World } from '../../src/core/index.ts';
 import { ECONOMY_STATES } from './economy.ts';
 import { REALM_STATES } from './realm.ts';
+import { AI_STATES } from './ai.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -19,6 +20,9 @@ export interface BuildEnv {
   params: Params; modules: ModuleSet;
   /** Набор с настоящим Realm (этап 10: состояния, собранные командами Realm — поход, караван, автобой). */
   realm?: ModuleSet;
+  /** Набор с настоящим ИИ (этап 11: economy, realm, ai = original) и мир такта (tribe%d.dsc — описания ИИ). */
+  ai?: ModuleSet;
+  world?: World;
 }
 
 export interface BuiltState {
@@ -288,6 +292,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   // ---------------------------------------------------------------- этап 7: экономика (states/built/economy.ts)
   ...ECONOMY_STATES,
   ...REALM_STATES,
+  ...AI_STATES, // этап 11: states/built/ai.ts
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

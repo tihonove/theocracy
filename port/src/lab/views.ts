@@ -14,6 +14,7 @@ import { panelValuesFor } from '../app/economy-panels.ts';
 import { windowLabFrame, windowLabOpts, type WindowLabView } from '../app/panels/windows-lab.ts';
 import { economyView } from '../app/economy-lab.ts';
 import { realmUnitsView } from '../app/realm-lab.ts';
+import { aiView } from '../app/ai-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -224,6 +225,7 @@ export const VIEWS: LabView[] = [
   windowView('win-cursor', 'курсор провинции по ситуации (sel=…, px, py, mouse=2)'),
   economyView(renderFrameInto), // этап 7: src/app/economy-lab.ts
   realmUnitsView, // этап 10: src/app/realm-lab.ts
+  aiView(renderFrameInto), // этап 11: src/app/ai-lab.ts
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
