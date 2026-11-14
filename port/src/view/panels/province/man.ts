@@ -149,7 +149,7 @@ export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
   // vslot6 0x80c9050: UNGROUP, строй (vtable+0x98), заклинания (сфера ≠ 5), предметы (FUN_080d3090 / vslot2 0x80d2a20)
   if (c) out.push(...ungroupOneElements(c, m));
   if (k.leads) out.push(...formationElements(m));
-  out.push(...spellElements(m), ...itemElements(m));
+  out.push(...spellElements(m, c), ...itemElements(m));
   out.push(...moteAndCommands([m.index], k.promote === NO_CASTE, k.demote === NO_CASTE, k.soldier, MOTE_CLIP));
   out.push(...lamaElements(m)); // хвост списка детей cVOSelectedMan (+0x1c) ❓ порядок
   return out;
