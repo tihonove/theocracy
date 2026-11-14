@@ -77,14 +77,18 @@ export function initProvinces(e: AiEnv): void {
 export function growAll(e: AiEnv): void {
   const { s, ai, d } = e, realm = s.save.game.realm, today = realm.day;
   const dt = (today - ai.lastGrowthTime) | 0;
+  const own0 = ownIndices(ai, realm);
+  const sum = () => own0.reduce((a, i) => (a + ai.provinces[i].army) >>> 0, 0);
+  const before = sum();
   let carry = 0;
   for (let i = 0; i < ai.provinces.length; i++) {
     const ap = ai.provinces[i], owner = realm.provinces.items[i].owner;
     if (owner === ai.tribe) carry = grow(ap, dt, d.growth, owner !== NEUTRAL ? carry : 0);
     else ap.army = 0;
   }
-  if (ai.tribe !== NEUTRAL) for (const i of ownIndices(ai, realm)) carry = grow(ai.provinces[i], 0, d.growth, carry);
+  if (ai.tribe !== NEUTRAL) for (const i of own0) carry = grow(ai.provinces[i], 0, d.growth, carry);
   ai.lastGrowthTime = today;
+  e.ctx.emit({ type: 'aiGrow', tribe: ai.tribe, dt, before, after: sum(), carryLost: carry });
 }
 
 /** cEmpireAI::Attack 0x8052440 (ai.md §5) 📖:

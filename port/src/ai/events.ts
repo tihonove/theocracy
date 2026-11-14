@@ -23,6 +23,8 @@ declare module '../core/command.ts' {
   interface EventMap {
     /** Шаг автомата EmpireAI_Process (состояние до шага) — для таблицы решений лаборатории. */
     aiStep: { tribe: number; state: number; day: number };
+    /** Рост (cEmpireAI::Grow): Δt суток, Σармий своих провинций до и после, остаток переноса, который пропал (u32). */
+    aiGrow: { tribe: number; dt: number; before: number; after: number; carryLost: number };
     /** Поход: цель, источник, размер. */
     aiAttack: { tribe: number; from: number; to: number; armies: number };
     /** Переброска «по 1» (SendScouts). */
