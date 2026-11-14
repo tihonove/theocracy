@@ -17,7 +17,7 @@
 | № | формула (§) | оригинал | порт | тест | статус |
 |---|---|---|---|---|---|
 | K1 | урона без случайности: `ATT·(100−DEF)/100`, затем поправки (§ Коротко) | `Man_TakeMeleeHit` 0x8097860 | `src/combat/damage.ts`: `meleeBase`, `meleeHit` | `tests/combat-formulas.test.ts` «мечник по мечнику 28»; «meleeBase(ATT %i, DEF %i)» | ✅ 28 за удар (этап 1) |
-| K2 | время боя — кадры провинции, все длительности в кадрах (§ Коротко) | `cMan::Process` 0x80a0c60 | — (таймеры модуля — в кадрах; частота кадров — кадр боя) | — | **вне**: кадр боя (кусок Д) |
+| K2 | время боя — кадры провинции, все длительности в кадрах (§ Коротко) | `cMan::Process` 0x80a0c60 | `src/combat/frame.ts`: `combatFrame`, `manProcess` (все таймеры модуля — в кадрах провинции) | `tests/combat-fight.test.ts` «1 на 1 мечники»; `tests/combat-battles-oracle.test.ts` «кадр в кадр до конца записи» | ✅ B1, B2 р1/р2 и др. — кадр в кадр (scenarios.md, сводка) |
 | K3 | ST не снижает ATT и DEF при `ST_*_PERCENT` 100 (§ Коротко, §2) | `Man_RecalcStats` 0x80937f0 | `src/core/man.ts`: `recalcStats` | `tests/combat-formulas.test.ts` «ST_ATTACK_PERCENT 50»; «HP и ST сохраняют долю» | 📖 |
 | K4 | броска на попадание нет, удар/снаряд попадают всегда (§ Коротко) | `Man_TakeMeleeHit`, `Man_TakeMissileHit`, `Man_TakeSpellHit` | `src/combat/damage.ts`: `meleeHit`, `missileHit`, `spellHit` | `tests/combat-formulas.test.ts` «мечник по мечнику 28»; «✅ K1» | 📖 (✅ 28, K1) |
 | K5 | бегства и морали нет; ответный удар — флаг `guard` (по умолчанию 1) (§ Коротко) | `.data` 0x84c76e2, `Man_CanRetaliate` 0x809d2b0 | `src/combat/castes.gen.ts`: `GUARD_DEFAULT` | `tests/combat-formulas.test.ts` «базовые перезарядки vslot8/9» | 📖 (разворот и шаг ±4 — кадр боя, кусок Д) |
@@ -35,11 +35,11 @@
 | K17 | `vslot25/26` командира (§3, «Не разобрано») | `cMan::vslot25/26` 0x80ad220/0x80ad210, `cHero::vslot25/26` 0x80b2950/0x80b2960 | — (у всех классов возвращают урон без изменений — в коде порта их нет) | — | 📖 по vtable всех `cMan_*` (снимает ❓ документа) |
 | K18 | после удара атакующему `vslot27(d)` — вампиризм (§3) | `cHero` 0x80b2ab0, `cMan_BigVampire` 0x8256540, `cMan_Shadow` 0x8240f60 | `src/combat/heroes.ts`: `afterHit` | `tests/combat-heroes-items.test.ts` «после удара (vslot27)» | 📖 |
 | K19 | опыт атакующему `d·XP_PER_HIT_HP`, при смерти `+XP_FOR_KILL` (§3, §5) | `Man_TakeMeleeHit`, `Man_TakeMissileHit` | `src/combat/damage.ts`: `meleeHit`, `missileHit` | `tests/combat-formulas.test.ts` «убийство: опыт + XP_FOR_KILL»; «мечник по мечнику 28» | ✅ опыт = урон (этап 1); +100 📖 |
-| K20 | ответный удар: жертва вне отряда с командиром разворачивается к обидчику (§3) | `Man_CanRetaliate` 0x809d2b0 | — (поведение) | — | **вне**: кадр боя (кусок Д) |
+| K20 | ответный удар: жертва вне отряда с командиром разворачивается к обидчику (§3) | `Man_CanRetaliate` 0x809d2b0 | `src/combat/fight.ts`: `canRetaliate` | `tests/combat-fight.test.ts` «ответ на удар» | ✅ косвенно: бои B1, B2 р1/р2, B5, B7, B9 кадр в кадр; отскок лучника (ГСЧ) — нет |
 | K21 | снаряд запоминает ATT (`+0x49`), −1 — живой ATT стрелка с его поправками (§3) | `Man_TakeMissileHit` 0x8097c90, `cMissile` ctor | `src/combat/damage.ts`: `missileHit` | `tests/combat-formulas.test.ts` «запомненный ATT» | 📖 (в игре всегда −1) |
 | K22 | `d = ATT·(100−DEF)·процент/10000`, поправки, `·(100−missileRes)/100` (§3) | `Man_TakeMissileHit` 0x8097c90 | `src/combat/damage.ts`: `missileBase`, `missileHit` | `tests/combat-formulas.test.ts` «✅ K1»; `tests/combat-verified.test.ts` «K1: свой лучник» | ✅ K1 (17, опыт 17) |
 | K23 | ядро пушки: 100/50/25 % по кольцам 0/1/2, только врагов (§3) | `cBullet` | `src/combat/damage.ts`: `bulletRingPercent`, `bulletHits`, `BULLET_RINGS` | `tests/combat-formulas.test.ts` «ядро пушки по кольцам» | 📖 |
-| K24 | снаряд не промахивается; скорости `ARROW/SPEAR/BULLET/ROCKET_SPEED` (§3) | `cArrow`, `cSpear`, `cBullet`, `cRocket` | — (полёт снаряда) | — | **вне**: кадр боя (кусок Д) |
+| K24 | снаряд не промахивается; скорости `ARROW/SPEAR/BULLET/ROCKET_SPEED` (§3) | `cArrow`, `cSpear`, `cBullet`, `cRocket` | `src/combat/missiles.ts`: `launch`, `ufoStep` | `tests/combat-fight.test.ts` «стрела летит» | ✅ B3, B6, B8 — кадр в кадр до первого отскока лучника; ядро и ракета 📖 |
 | K25 | дальность `min(vslot12, 3·обзор)`, Turmoth +4 (§3) | `Man_GetAttackRange` 0x80a6d20, `cMan_Archer_Hero::GetRange` 0x8255900 | `src/combat/formulas.ts`: `attackRange`; `src/combat/heroes.ts`: `heroRange` | `tests/combat-formulas.test.ts` «дальность при охране»; `tests/combat-heroes-items.test.ts` «№12 Turmoth» | 📖 (без флага охраны — глобальная 0x85a5870 ❓) |
 | K26 | заклинание бьёт только врагов (не своё, не союз 5, не племя 9) (§3) | `Man_TakeSpellHit` 0x8098180 | `src/combat/damage.ts`: `spellHit`; `src/combat/fighter.ts`: `isEnemyTribe` | `tests/combat-formulas.test.ts` «только врагам заклинателя»; «враг: не своё» | 📖 |
 | K27 | `d·(100−magicRes[сфера])/100`, сфера 5 — без сопротивления, отрицательное = 0; поправки вида 2 (§3) | `Man_TakeSpellHit` | `src/combat/damage.ts`: `spellHit` | `tests/combat-formulas.test.ts` «только врагам заклинателя» | 📖 |
@@ -68,7 +68,7 @@
 | K50 | пушка — ядро по площади, Wonderbow — ракета (§10) | `cMan_Agyus`, `cMan_Dragonkiller` | `src/combat/castes.gen.ts`: `CASTE_COMBAT` | `tests/combat-formulas.test.ts` «базовые перезарядки vslot8/9» | 📖 (вид снаряда 3) |
 | K51 | урона по зданиям нет (§10) | `Man_Take*Hit` | — (нет кода у оригинала: бьют только `cMan`) | — | 📖 |
 | K52 | ягуар дичает без хозяина, `JAGUARMAXDISTANCE`, `Man_MaxInferiors`, `LAMA_LOAD` (§10) | `cMan_Jaguar::FollowMaster` 0x823f5c0, 0x80acf90 | лимит подчинённых — `src/combat/squad.ts`: `addInferior` (LAMADRIVER/MOJAGUAR_INFERIORS, 120); одичание ягуара и LAMA_LOAD — нет | `tests/combat-squad.test.ts` «лимит подчинённых» | 📖 лимит; одичание — **не сделано** (вне Prophecy-боя ❓) |
-| K53 | цвет числа панели ниже `CRITICAL_*_PERCENT` (§11) | `cVOManInfo` 0x80c5770 | — | — | **вне**: панель человека (кусок Е) |
+| K53 | цвет числа панели ниже `CRITICAL_*_PERCENT` (§11) | `cVOManInfo` 0x80c5770 | — | — | **вне**: панель человека — этап 14 (`src/view/panels/province/man.ts`, поле `crit`); бой даёт числа |
 
 ## heroes-items.md — герои и магические предметы
 
