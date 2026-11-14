@@ -4,16 +4,18 @@
 // Объект заклинания (cSpell) — у модуля магии, за швом ядра SpellCaster (MoveCtx.spells); здесь — только жрец, ufoList и
 // тело людей для заклинаний (SpellBody). Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { type Man, type SpellAim, type SpellBody } from '../core/index.ts';
+import { IS_LEADER_CASTE, type Man, type SpellAim, type SpellBody } from '../core/index.ts';
 import { spellHit } from './damage.ts';
-import { addBonus, addHideTime, addMeleeRes, addMissileRes, blind, clearStun, isAlive, setMagicRes, stun } from './fighter.ts';
-import { freeCell, inMen, manAt } from './grid.ts';
+import { addBonus, addHideTime, addHp, addMeleeRes, addMissileRes, blind, clearStun, isAlive, setMagicRes, setPoison, stun } from './fighter.ts';
+import { freeCell, inMen, manAt, moveInGrid } from './grid.ts';
+import { cloneAsCaste, transferMan } from './capture.ts';
+import { freePositions } from './route.ts';
 import { FLAGS, lookAll, seeNow } from './look.ts';
 import { MODE, fightOf, liveOf, provLive, resetLive, type UserCmd } from './live.ts';
 import { fighterFor, goToWork, setDoing, speedNow, type MoveCtx } from './move.ts';
 import { dequeue } from './requests.ts';
 import { construct, place, recalcNew } from './drop.ts';
-import { cmdStop, kill } from './squad.ts';
+import { cmdStop, groupOf, kill, removeFromTeam } from './squad.ts';
 import { FST, attackTargetOf, chase, defend, dropRoute, face, isCaster } from './fight.ts';
 import { dirTo } from './grid.ts';
 
@@ -75,9 +77,46 @@ export function bodyOf(c: MoveCtx): SpellBody {
       const cmd = kind === 'self' ? CMD_CAST.self : kind === 'man' ? CMD_CAST.man : CMD_CAST.point;
       lv.mv.userCmd = { cmd, man: aim.man, x: aim.x, y: aim.y, flag: true };
     },
+    addHp: (m, n) => addHp(f(m), n, c.env),
+    setPoison: (m, n) => setPoison(f(m), n),
+    cloneAsCaste: (m, caste) => {
+      if (!isAlive(m)) return m;
+      leaveTeam(c, m); // Man_Die старого (FUN_080974d0): выход из отряда — как при смерти ❓ (прочее Man_Die не делается)
+      return cloneAsCaste(c, m, caste);
+    },
+    setTribe: (m, tribe) => { transferMan(c, m, tribe, false); goToWork(c, m); }, // vslot45(m, t, 0); realMode → Man_GoToWork
+    teleport: (m, x, y) => { liveOf(m).mv.userCmd = { cmd: CMD_TELEPORT, x, y, flag: false }; }, // UserCmd_Clear; userCmd 4
     lookAll: (x, y, r, mask) => lookAll(c.g, x, y, r, FLAGS.seen, mask),
   };
   return (c.body = body);
+}
+
+/** Выход из отряда как при смерти (FUN_080a7870 у подчинённого; у командира — каждого подчинённого с головы) 📖. */
+function leaveTeam(c: MoveCtx, m: Man): void {
+  if (!IS_LEADER_CASTE[m.caste]) { removeFromTeam(c, m); return; }
+  const g = groupOf(c, m);
+  while (g && g.members.length) removeFromTeam(c, g.members[0]);
+}
+
+/** Команда Man_Teleport (userCmd 4) — Man_ProcessUserCommand case 4 → FUN_080a9bb0 📖 (cMan.c 0x80a9bb0): mode 9, молния на
+ *  старой клетке (cLightningUFO — вид ❓, в ufoList не кладётся), FUN_0809c5e0 (путь и цель-точка сняты), цель := клетка,
+ *  findRouteCounter := 0. */
+export const CMD_TELEPORT = 4; // число: код userCmd «телепорт» (Man_Teleport 0x80a8b20)
+export function teleportOrder(c: MoveCtx, m: Man, x: number, y: number): void {
+  const lv = liveOf(m), mv = lv.mv;
+  lv.rt.mode = MODE.teleport;
+  dropRoute(mv);
+  mv.destX = x; mv.destY = y; mv.findRouteCounter = 0;
+}
+
+/** Ветка mode 9 cMan::Process (cMan.c ~11628) 📖: FUN_08151160(dest, need 1, mode 1, без построек) — первое свободное место
+ *  волной от клетки (сама клетка не берётся); есть — prov.vslot34 (перенести, Step 0x81d20c0), молния (вид); нет — «Teleport
+ *  is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */
+export function teleportMode(c: MoveCtx, m: Man): void {
+  const mv = liveOf(m).mv;
+  const at = freePositions(c.g, { x: mv.destX, y: mv.destY }, 1, 1, false)[0];
+  if (at) moveInGrid(c.g, m, at);
+  goToWork(c, m);
 }
 
 /** Узел заклинания в ufoList (шаг 11): cSpell::Process; нет шва — удалить. */

@@ -18,7 +18,7 @@ import { dirTo, manAt, step } from './grid.ts';
 import { itemsTick, type ItemWorld } from './items.ts';
 import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
 import { ufoFrame } from './missiles.ts';
-import { bodyOf, castMode } from './cast.ts';
+import { bodyOf, castMode, teleportMode } from './cast.ts';
 import { CMD } from './orders.ts';
 import { isAlive, type CombatEnv } from './fighter.ts';
 import { frameTick } from './formulas.ts';
@@ -228,6 +228,9 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       break;
     case MODE.cast: // mode 11 Cast (этап 9, cast.ts)
       castMode(c, m);
+      break;
+    case MODE.teleport: // mode 9 Teleport (этап 9, cast.ts)
+      teleportMode(c, m);
       break;
     case MODE.follow:
       follow(c, m, {

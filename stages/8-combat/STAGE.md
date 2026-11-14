@@ -257,3 +257,10 @@
   (тип 9): маска племён (`mask & tribeMask ≠ 0`, по умолчанию все племена 0…10 = 0x7ff) и проверка края, как в `lookSpiral`
   (у края — только `1 < x < w−1, 1 < y < h−1`). Пункт (1) записи куска А закрыт. Шов ядра `SpellBody.lookAll(x, y, r, mask?)`.
   `itemWorld.around` (предметы) зовёт без маски — все племена ❓ (маска предметов не сверялась).
+- 2026-11-14, от этапа 9 (кусок Г3) — правка вашего модуля (отдельный коммит): тело магии (`cast.ts bodyOf`) — `addHp`,
+  `setPoison`, `cloneAsCaste` (перед `capture.ts cloneAsCaste` — выход из отряда как при смерти; прочее `Man_Die` старого
+  не делается ❓; пункт (3) записи куска А), `setTribe` (`transferMan(…, false)` + `Man_GoToWork`), `teleport`. Новый приказ
+  **userCmd 4 «телепорт»** (`orders.ts` → `cast.ts teleportOrder`, FUN_080a9bb0: mode 9, путь снят, цель := клетка) и ветка
+  **mode 9** в `frame.ts` (`cast.ts teleportMode`: `freePositions(dest, 1, 1, без построек)[0]` → `moveInGrid` (vslot34),
+  затем `Man_GoToWork`); молния `cLightningUFO` — только вид ❓. Не сделано: `cMan_Jaguar::FollowMaster` (хозяин +0x20c,
+  ягуары Nature6 держатся у жреца, дичают без него) — в бою нет, ягуары Nature6 ведут себя как обычные люди касты 2 ❓.

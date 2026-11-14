@@ -100,6 +100,16 @@ export interface SpellBody {
   detach(m: Man, id: number): void;
   /** Приказ жрецу (SelectSpell + CastSelf/CastAt/CastAtPoint, userCmd 0xc/0xa/0xb; оглушённому — ничего). */
   order(m: Man, button: number, kind: 'self' | 'man' | 'point', aim: SpellAim): void;
+  /** Man_AddHP 0x80988c0 (живому: hp += n, обрезка [0, maxHp], пересчёт); Man_SetPoison 0x8098c80 (живому). Этап 9 (Nature2/5, Soul1). */
+  addHp(m: Man, n: number): void;
+  setPoison(m: Man, n: number): void;
+  /** Man_CloneAsCaste 0x81bed40 (живому): новый человек касты `caste` на месте, номер — прежний (обмен номеров), опыт —
+   *  только бойцу, у ламы предметы падают; старый — Man_Die (выход из отряда). Возврат — новый (неживой — тот же). Nature4. */
+  cloneAsCaste(m: Man, caste: number): Man;
+  /** Man_SetTribe 0x8098b00: cProvince::vslot45 (без отряда: отряд распадается) + Man_GoToWork. Nature4, Soul6. */
+  setTribe(m: Man, tribe: number): void;
+  /** Man_Teleport 0x80a8b20: отложенная команда userCmd 4 в клетку (исполнит автомат человека: mode 9). Soul5. */
+  teleport(m: Man, x: number, y: number): void;
   /** Осмотр вокруг клетки (сервер осмотра, тип 9 немедленно, FUN_0814aea0): живые и видимые (0x50000) с d < r, у кого
    *  (mask & tribeMask) ≠ 0 (по умолчанию все племена 0…10), у края сетки — только 1 < x < w−1, 1 < y < h−1; порядок спирали. */
   lookAll(x: number, y: number, r: number, mask?: number): Man[];

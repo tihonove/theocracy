@@ -14,7 +14,7 @@ import { freePositions } from './route.ts';
 import { goToWork, setDoing, type MoveCtx } from './move.ts';
 import { isAlive } from './fighter.ts';
 import { cmdAttack } from './fight.ts';
-import { CMD_CAST, castOrder } from './cast.ts';
+import { CMD_CAST, CMD_TELEPORT, castOrder, teleportOrder } from './cast.ts';
 import { dropLook } from './look.ts';
 import { provLive } from './live.ts';
 
@@ -236,6 +236,9 @@ export function processUserCommand(c: MoveCtx, m: Man): void {
       break;
     case CMD_CAST.man: case CMD_CAST.point: case CMD_CAST.self: // колдовать (этап 9, cast.ts)
       castOrder(c, m, u);
+      break;
+    case CMD_TELEPORT: // FUN_080a9bb0 (Soul5 Mouth of the Void, этап 9)
+      teleportOrder(c, m, u.x!, u.y!);
       break;
     case CMD.guardHere: case CMD.guard: // FUN_080aa450 / Man_Guard 0x80aa530
       rt.mode = MODE.guard; rt.status = STATUS.stand; mv.guardX = m.x; mv.guardY = m.y; rt.guardFlag = u.cmd === CMD.guard ? 1 : 0;

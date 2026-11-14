@@ -244,3 +244,6 @@
   `CombatModule.spellBody?`, `MagicModule.caster?`, `MagicModule.provinceLeave?`. `step.ts`: подключение обоих швов в ctx и
   `magic.provinceLeave` при выходе из провинции **до** `economy.provinceLeave` (❓ порядок внутри `cProvince::vslot2`).
   Описание в `out/seams.md` не правил — допишите при случае.
+- 2026-11-14, от этапа 9 (кусок Г3) — правка ядра (отдельный коммит): `SpellBody` дополнен `addHp` (Man_AddHP), `setPoison`,
+  `cloneAsCaste` (Man_CloneAsCaste — лама Nature4), `setTribe` (Man_SetTribe — Nature4, Soul6), `teleport` (Man_Teleport —
+  отложенная команда userCmd 4, Soul5); `lookAll(x, y, r, mask?)` — маска племён осмотра тип 9. Реализация — у боя (`combat/cast.ts`).
