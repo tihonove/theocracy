@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { AIProvince } from '../src/core/index.ts';
 import { CASTES } from '../src/core/index.ts';
 import {
-  aiDescr, armyCap, armyQuality, grow, initProvince, isMissionLocked, MISSION_PROVINCES, NO_UNIT, noteUnits, pickCaste, transferTick, WEIGHT_CASTES,
+  aiDescr, armyCap, armyQuality, grow, initProvince, isMissionLocked, MISSION_PROVINCES, NO_UNIT, noteUnits, pickCaste, sentUnits, transferTick, WEIGHT_CASTES,
 } from '../src/ai/index.ts';
 import { aiCtx, start } from './lib/ai.ts';
 
@@ -69,14 +69,18 @@ describe('таймер переброски (AIProvince_TransferTimerTick 0x8053
     expect(p.realmUnit).toBe(NO_UNIT);
   });
   it('отряд погиб (Realm уже снял индекс) — шаг, который это замечает, таймер не трогает (✅ attack-neutral: Yaxuna 29 — 1527, long: Teotitlan 8 — 1438)', () => {
-    const p = ap({ realmUnit: 0, transferTimer: 1527 });
-    noteUnits({ provinces: [p] } as never);
-    p.realmUnit = NO_UNIT; // removeUnitAt Realm
-    expect(transferTick(p, 5, 0)).toBe(true);
+    const p = ap({ transferTimer: 1527 }); // NO_UNIT: Realm уже удалил отряд
+    expect(transferTick(p, 5, 0, true)).toBe(true); // метка «отряд был» — только забыть
     expect(p.transferTimer).toBe(1527);
-    expect(p.unitSent).toBeUndefined();
     expect(transferTick(p, 5, 0)).toBe(true);
     expect(p.transferTimer).toBe(1522);
+  });
+  it('метки живых отрядов — вне сохранения (s.aiSentUnits), noteUnits метит записи с отрядом', () => {
+    const s = start(), ai = s.save.game.empireAI[1]!;
+    ai.provinces[22].realmUnit = 0;
+    noteUnits(s, ai);
+    expect(sentUnits(s, 1)).toEqual([22]);
+    expect(JSON.stringify(s.save)).not.toContain('aiSentUnits');
   });
 });
 

@@ -48,29 +48,37 @@ const START_PCT = 80, PCT = 100; // число: «(cap & 0xffff)·0x50/100» в 
 /** AIProvince_TransferTimerTick 0x8053da0: нет отряда — таймер −n (до 0: «готово», ответ false); есть — проверить, жив
  *  ли отряд (FUN_082cc250 < 0 → забыть), ответ true («занято»). В оригинале +0x34 — указатель: отряд погиб — указатель
  *  остаётся, и только этот шаг его «забывает» (таймер в этот шаг не идёт). В порте отряд — индекс в realmUnits, Realm при
- *  удалении сам ставит NO_UNIT (removeUnitAt), поэтому живой отряд помечается `unitSent` (noteUnits — каждые сутки до шага;
- *  поля в .tsg нет — как и указателя: запись пишет индекс или −1, cAIProvince 0x8053880): NO_UNIT при метке = «погиб, ещё
- *  не замечен» ✅ attack-neutral (Yaxuna 29: таймер 1527 стоит на шаге после гибели переброски), long (Teotitlan 8). */
-export function transferTick(ap: AIProvince, n: number, units: number): boolean {
+ *  удалении сам ставит NO_UNIT (removeUnitAt), поэтому «указатель» — живая метка `sent` (sentUnits: вне сохранения, как
+ *  указатель оригинала — запись пишет индекс или −1, cAIProvince 0x8053880): NO_UNIT при метке = «погиб, ещё не замечен»
+ *  ✅ attack-neutral (Yaxuna 29: таймер 1527 стоит на шаге после гибели переброски), long (Teotitlan 8). */
+export function transferTick(ap: AIProvince, n: number, units: number, sent = false): boolean {
   if (ap.realmUnit === NO_UNIT) {
-    if (ap.unitSent) { delete ap.unitSent; return true; }
+    if (sent) return true;
     if ((ap.transferTimer >>> 0) <= n) { ap.transferTimer = 0; return false; }
     ap.transferTimer = (ap.transferTimer - n) >>> 0;
     return true;
   }
-  if (ap.realmUnit >= units) { ap.realmUnit = NO_UNIT; delete ap.unitSent; }
+  if (ap.realmUnit >= units) ap.realmUnit = NO_UNIT;
   return true;
 }
 
-/** Пометить записи с живым отрядом (см. transferTick): зовётся каждые сутки в начале шага автомата. */
-export function noteUnits(ai: EmpireAI): void {
-  for (const ap of ai.provinces) if (ap.realmUnit !== NO_UNIT) ap.unitSent = true;
+/** Живые метки «у записи есть отряд» (указатель +0x34 оригинала) по племенам: номера записей. Вне сохранения: Load их не
+ *  восстанавливает (как и оригинал — после Load указатель есть только у живых отрядов, их метит noteUnits). */
+export function sentUnits(s: GameState, tribe: number): number[] {
+  const m = (s.aiSentUnits ??= {});
+  return (m[tribe] ??= []);
 }
 
-declare module '../core/save/types.ts' {
-  interface AIProvince {
-    /** Живое (не в .tsg): отряд переброски послан и ещё не «забыт» TransferTimerTick (указатель +0x34 оригинала). */
-    unitSent?: true;
+/** Пометить записи с живым отрядом (см. transferTick): зовётся каждые сутки в начале шага автомата. */
+export function noteUnits(s: GameState, ai: EmpireAI): void {
+  const live = sentUnits(s, ai.tribe);
+  ai.provinces.forEach((ap, i) => { if (ap.realmUnit !== NO_UNIT && !live.includes(i)) live.push(i); });
+}
+
+declare module '../core/state.ts' {
+  interface GameState {
+    /** Живое (не в .tsg) состояние ИИ державы: записи с посланным отрядом переброски по племенам (см. sentUnits). */
+    aiSentUnits?: Record<number, number[]>;
   }
 }
 

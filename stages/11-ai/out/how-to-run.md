@@ -46,4 +46,13 @@ cd port && npm run dev -- --port 5188
 - `E2E_PORT=5270 npx playwright test tests/e2e/ai-lab.spec.ts` — вид `ai` в браузере (весь e2e — `npm run e2e`).
 
 ## Сверка с эталоном
-Дополнит сверка.
+```
+cd port
+npx vitest run tests/ai-oracle-records.test.ts   # срезы в git (нужны только файлы игры): С1 daily, С2 long, aiprov ×3 (критерий 7)
+npx vitest run tests/ai-oracle-trace.test.ts     # вехи .tsg + трасса ai.jsonl (work/11-ai/scenarios; нет — пропуск)
+npx vitest run tests/ai-oracle-enter.test.ts     # вход/выход в провинцию ИИ, досверка Е1×2/Е2 этапа 10 (work/11-ai, work/10-realm)
+```
+Что видно: всё зелёное — память ИИ всех племён, владельцы, казна, отношения, отряды и ГСЧ побитово равны эталону по каждым
+суткам трасс и на каждой вехе; люди армии ИИ при входе — номер, каста, опыт, сытость как в памяти игры. Таблица сценариев,
+расхождения и их причины — [scenarios.md](scenarios.md), «Сверка порта»; эталон для этого не нужен (записи сняты, пересъёмка —
+там же, «Как пересоздать»).

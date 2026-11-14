@@ -9,7 +9,7 @@ import { DAYS_PER_YEAR, rndScaled, type Command, type EmpireAI, type GameState, 
 import { DIPLOMACY_TYPE, DIPLOMACY_WRONG, type AiDescr } from './descr.ts';
 import { menToArmy } from './men.ts';
 import {
-  ANY_TRIBE, armyCap, grow, initProvince, isMissionLocked, neighbours, noteUnits, ownIndices, ownNeighbours, transferTick,
+  ANY_TRIBE, armyCap, grow, initProvince, isMissionLocked, neighbours, noteUnits, ownIndices, ownNeighbours, sentUnits, transferTick, NO_UNIT,
   type MissionAllows,
 } from './provinces.ts';
 import { ROUTE, isAtWar, isKnown, route } from './realm-ops.ts';
@@ -34,7 +34,7 @@ export interface AiEnv {
 export function processAi(e: AiEnv): void {
   const { ai } = e;
   e.ctx.emit({ type: 'aiStep', tribe: ai.tribe, state: ai.state, day: e.s.save.game.realm.day });
-  noteUnits(ai);
+  noteUnits(e.s, ai);
   switch (ai.state) {
     case STATE.init: {
       const realm = e.s.save.game.realm;
@@ -214,11 +214,14 @@ const YAXUNA = 2, HUATEPEC = 3; // число: исключение «this->trib
  *  выбора не двигается дальше первой подходящей — objdump 0x8053048…0x8053073); отряд «1» к нему (cUCMDEnter), таймер =
  *  ⌊2001·Rnd⌋ (AIProvince_SetTransferUnit 0x8053e00) 📖. */
 export function sendScouts(e: AiEnv): void {
-  const { s, ai, ctx } = e, realm = s.save.game.realm, nb = neighbours(realm);
+  const { s, ai, ctx } = e, realm = s.save.game.realm, nb = neighbours(realm), live = sentUnits(s, ai.tribe);
   let queued = 0;
   for (let i = 0; i < ai.provinces.length; i++) {
     const ap = ai.provinces[i];
-    if (transferTick(ap, SCOUT_TICK, realm.realmUnits.items.length + queued)) continue;
+    const k = live.indexOf(i);
+    const busy = transferTick(ap, SCOUT_TICK, realm.realmUnits.items.length + queued, k >= 0);
+    if (k >= 0 && ap.realmUnit === NO_UNIT) live.splice(k, 1);
+    if (busy) continue;
     if (realm.provinces.items[i].owner !== ai.tribe) continue;
     const mine = ownNeighbours(realm, nb[i], i);
     if (!mine.length) continue;
@@ -227,6 +230,7 @@ export function sendScouts(e: AiEnv): void {
     e.out.push({ type: 'aiSendUnit', tribe: ai.tribe, from: i, to, armies: 1 });
     ctx.emit({ type: 'aiScout', tribe: ai.tribe, from: i, to });
     ap.realmUnit = realm.realmUnits.items.length + queued;
+    if (!live.includes(i)) live.push(i);
     queued++;
     ap.transferTimer = rndScaled(ctx.rng, TRANSFER_TIMER);
   }
