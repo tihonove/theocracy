@@ -17,7 +17,7 @@ import { dequeue } from './requests.ts';
 import { construct, place, recalcNew } from './drop.ts';
 import { cmdStop, groupOf, kill, removeFromTeam } from './squad.ts';
 import { FST, attackTargetOf, chase, defend, dropRoute, face, isCaster } from './fight.ts';
-import { dirTo } from './grid.ts';
+import { dirTo, manToMapCell, mapIndex } from './grid.ts';
 
 /** Коды приказа «колдовать» userCmd (FUN_080a90d0 / 080a9110 / 080a90a0) 📖. */
 export const CMD_CAST = { man: 0xa, point: 0xb, self: 0xc } as const; // число: коды userCmd
@@ -87,6 +87,11 @@ export function bodyOf(c: MoveCtx): SpellBody {
     setTribe: (m, tribe) => { transferMan(c, m, tribe, false); goToWork(c, m); }, // vslot45(m, t, 0); realMode → Man_GoToWork
     teleport: (m, x, y) => { liveOf(m).mv.userCmd = { cmd: CMD_TELEPORT, x, y, flag: false }; }, // UserCmd_Clear; userCmd 4
     lookAll: (x, y, r, mask) => lookAll(c.g, x, y, r, FLAGS.seen, mask),
+    mapCell: (x, y) => { // cSpell_Stars3::vslot8: X < 0 || X >= W || Y < 0 || Y >= H → нет (без поправки нечётной строки)
+      if (x < 0 || y < 0) return null; // ❓ отрицательные: у оригинала индекс таблицы DAT_0865a420 вне её — не бывает в провинции
+      const k = manToMapCell(x, y);
+      return k.x < 0 || k.y < 0 || k.x >= c.g.W || k.y >= c.g.H ? null : c.g.map[mapIndex(c.g, k.x, k.y)];
+    },
   };
   return (c.body = body);
 }

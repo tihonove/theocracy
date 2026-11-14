@@ -113,6 +113,9 @@ export interface SpellBody {
   /** Осмотр вокруг клетки (сервер осмотра, тип 9 немедленно, FUN_0814aea0): живые и видимые (0x50000) с d < r, у кого
    *  (mask & tribeMask) ≠ 0 (по умолчанию все племена 0…10), у края сетки — только 1 < x < w−1, 1 < y < h−1; порядок спирали. */
   lookAll(x: number, y: number, r: number, mask?: number): Man[];
+  /** Байт [0] клетки карты под клеткой людей (x/3, (y/6)·2 по таблице DAT_0865a420); вне карты (X < 0, X ≥ W, Y < 0, Y ≥ H) —
+   *  null. Stars3 (шаг вихря: флаг постройки 0x40). Этап 9. */
+  mapCell(x: number, y: number): number | null;
 }
 
 /** Числа tribe%d.dsc по порядку файла (@loaders/formats/dsc.ts TRIBE_FIELDS): [25] — мир за провинцию, [26] — союз. */

@@ -264,3 +264,5 @@
   **mode 9** в `frame.ts` (`cast.ts teleportMode`: `freePositions(dest, 1, 1, без построек)[0]` → `moveInGrid` (vslot34),
   затем `Man_GoToWork`); молния `cLightningUFO` — только вид ❓. Не сделано: `cMan_Jaguar::FollowMaster` (хозяин +0x20c,
   ягуары Nature6 держатся у жреца, дичают без него) — в бою нет, ягуары Nature6 ведут себя как обычные люди касты 2 ❓.
+- 2026-11-14, от этапа 9 (кусок Г2): `combat/cast.ts bodyOf` — `mapCell` (новый метод шва `SpellBody`, Stars3): клетка карты
+  `manToMapCell`, проверка как у `cSpell_Stars3::vslot8` (`X < W`, `Y < H` без поправки нечётной строки — не `inMap`).

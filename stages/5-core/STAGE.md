@@ -247,3 +247,5 @@
 - 2026-11-14, от этапа 9 (кусок Г3) — правка ядра (отдельный коммит): `SpellBody` дополнен `addHp` (Man_AddHP), `setPoison`,
   `cloneAsCaste` (Man_CloneAsCaste — лама Nature4), `setTribe` (Man_SetTribe — Nature4, Soul6), `teleport` (Man_Teleport —
   отложенная команда userCmd 4, Soul5); `lookAll(x, y, r, mask?)` — маска племён осмотра тип 9. Реализация — у боя (`combat/cast.ts`).
+- 2026-11-14, от этапа 9 (кусок Г2) — правка ядра (отдельный коммит): `SpellBody.mapCell(x, y)` — байт [0] клетки карты
+  под клеткой людей (вне карты — null) для шага вихря Stars3 (флаг постройки 0x40). Реализация — у боя (`combat/cast.ts`).
