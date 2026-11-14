@@ -206,7 +206,9 @@ describe('действия вида → команды модуля боя → �
     await app.res.load(combatFiles(prov(s)));
     const cam = combatCamera(s.state, PROV, sel, sceneMap(app.res, prov(s)).grid);
     const at = peopleOnScreen(prov(s), cam, WIN_PANEL).find(x => x.man === foe)!.c;
-    const r = await frameClick(s, PROV, sel, { x: at.x, y: at.y - 10 }, 2, false); // число: правая кнопка; выше центра клетки
+    const above = await frameClick(s, PROV, sel, { x: at.x, y: at.y - 25 }, 2, false); // число: правая кнопка по спрайту выше клетки ног
+    expect(above.cmds[0]?.type).toBe('manMove'); // ✅ досъёмка В2: атака — только по клетке ног
+    const r = await frameClick(s, PROV, sel, { x: at.x, y: at.y }, 2, false); // число: правая кнопка; клетка ног
     expect(r.cmds).toEqual([{ type: 'manAttack', tribe: 0, province: PROV, men: sel, target: foe.index }]);
     await sendAndStep(s, r.cmds);
     let ended = false;

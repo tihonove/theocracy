@@ -106,7 +106,7 @@ describe('страница игры: бой, окно итогов, конец �
     const view = { x: foe.x * 32 - (w.w >> 1), y: foe.y * 10 - (w.h >> 1) }; // число: клетка людей 32×20 → центр окна
     app.shell = { ...app.shell, prov: { ...c, view } };
     const fa = peopleOnScreen(p, view, w).find(x => x.man === foe)!.c;
-    click(app, { x: fa.x, y: fa.y - 10 }, 2); // число: правая кнопка; выше центра клетки
+    click(app, { x: fa.x, y: fa.y }, 2); // число: правая кнопка; клетка ног врага
     expect(commands(app).find(x => x.type === 'manAttack')).toMatchObject({ men: [own.index], target: foe.index });
     let i = 0;
     for (; i < 3000 && !app.shell.windows?.battleStat; i++) app.tick(FRAME); // число: предел кадров

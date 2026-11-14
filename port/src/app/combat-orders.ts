@@ -1,6 +1,8 @@
 // Приказы людям правой кнопкой на карте провинции (этап 8): щелчок → команды модуля боя (manAttack, manToBuilding, manMove).
 // Чистый код (страница игры и лаборатория). Что под точкой — попадание вида этапа 6 (view/province/hit.ts).
 //   по чужому живому человеку (не игрок, не племя 9 — предметы) — «атаковать» (FUN_080a8be0, userCmd 7) всем выделенным;
+//     человек — тот, кто стоит в клетке людей под точкой (клетка ног): щелчок по спрайту выше клетки — «идти» ✅ досъёмка В2
+//     (stages/8-combat/out/scenarios.md: атакой правый клик становится только по клетке ног врага);
 //   по постройке — «в здание» (Man_CmdToBuilding 0x80a89b0, userCmd 2): своя — войти, чужая — боец её захватит (6.4);
 //   иначе — «идти» в клетку людей под точкой (FUN_080a85d0, userCmd 1). Один или отряд (командир ведёт подчинённых сам —
 //     модуль боя) — одна команда; несколько без общего командира — групповой приказ FUN_081c0fb0 (mechanics.md §5.6 📖):
@@ -12,7 +14,7 @@
 
 import type { Command, Man, Province } from '../core/index.ts';
 import type { Resources } from '../view/resources.ts';
-import { buildingAt, inGrid, manAt, manCellToMapCell, manCellUnder, menOnMap, type Grid, type Pt, type Rect } from '../view/province/index.ts';
+import { buildingAt, inGrid, manCellToMapCell, manCellUnder, menOnMap, type Grid, type Pt, type Rect } from '../view/province/index.ts';
 
 const TRIBE_ITEMS = 9; // число: племя 9 — предметы на карте
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing
@@ -78,11 +80,11 @@ export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, 
   if (!men.length) return [];
   const base = { tribe: c.playerTribe, province: c.index };
   const idx = men.map(m => m.index);
-  const foe = manAt(pt, c.province, view, win);
+  const cell = manCellUnder(pt, view, win);
+  const foe = menOnMap(c.province).find(m => m.x === cell.x && m.y === cell.y) ?? null;
   if (foe && foe.tribe !== c.playerTribe && foe.tribe !== TRIBE_ITEMS && alive(foe)) return [{ type: 'manAttack', ...base, men: idx, target: foe.index }];
   const b = buildingAt(pt, c.res, c.province, view, win);
   if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];
-  const cell = manCellUnder(pt, view, win);
   if (c.grid) { const mc = manCellToMapCell(cell.x, cell.y); if (!inGrid(c.grid, mc.x, mc.y)) return []; }
   const chosen = new Set(idx);
   const free = men.filter(m => { const l = leaderOf(c.province, m); return !l || !chosen.has(l.index); }); // член отряда с выделенным командиром — ведёт командир
