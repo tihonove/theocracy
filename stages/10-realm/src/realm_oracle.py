@@ -959,6 +959,90 @@ DIPS = {
 }
 
 
+def via_ally(tag):
+    """m5-via-ally-33: R0 → консоль Realm `owner 0` над 33 (Axocopan; добраться — только через её 32 или нейтралов) и `owner 1`
+    над 22 (своих остаётся 4 — без миссии 11) → W (k=2) 25 → 33: окно приказа (кадр; путь закрыт) → Cancel → союз с Axocopan
+    (казна 650·P, Offer Alliance, ▲ до упора) → снова W 25 → 33 Wait → время до прибытия (через союзный 32), вехи, trace."""
+    sid = 'm5-via-ally-33'
+    D = SC / sid
+    shutil.rmtree(D, ignore_errors=True)
+    D.mkdir(parents=True)
+    put(SETUP / 'routes/R0.tsg', D / 'before.tsg')
+    tmp = SC / '_in' / sid / 'save'
+    shutil.rmtree(tmp.parent, ignore_errors=True); tmp.mkdir(parents=True)
+    shutil.copyfile(SETUP / 'routes/R0.tsg', tmp / 'save00.tsg')
+    s = DS(f's10-{sid}-{tag}', saves=tmp)
+    meta = dict(id=sid, before='routes/R0.tsg', saves=[], err=None)
+    tr = None
+    try:
+        s.load(0)
+        meta['day0'] = s.day()
+        meta['owner33'] = s.realm_console_at('owner 0', town_xy(33))
+        meta['owner22'] = s.realm_console_at('owner 1', town_xy(22))
+        s.save_to(1, D / 'owners.tsg')
+        P = node_json('tribes.ts', D / 'owners.tsg')['tribes'][1]['provinces']
+        meta['axocopanProvinces'] = P
+        # приказ без пути: окно Caravan Command Panel — какие кнопки активны
+        sx, sy = town_xy(25); dx, dy = town_xy(33)
+        s.mark()
+        s.live(f'move {sx} {sy + 3}', 'sleep 0.3', f'click {sx} {sy + 3}', 'sleep 0.8')
+        x, y = LIST_ROW(2)
+        s.live(f'move {x} {y}', 'sleep 0.3', f'click {x} {y}', 'sleep 0.8', f'move {dx} {dy}', 'sleep 0.5', f'rclick {dx} {dy}', 'sleep 1.2')
+        meta['noRouteReq'] = 'Unit CMD req' in s.since()
+        s.shot('cmd-noroute', park=CMD_BTN['wait'])
+        bx, by = CMD_BTN['wait']
+        s.live(f'click {bx} {by}', 'sleep 1')
+        s.shot('cmd-noroute-after-wait', park=REALM_PARK)
+        s.live(f'move {CMD_CANCEL[0]} {CMD_CANCEL[1]}', 'sleep 0.3', f'click {CMD_CANCEL[0]} {CMD_CANCEL[1]}', 'sleep 1', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
+        meta['noRouteLog'] = [l for l in s.since().splitlines() if 'dspshim' not in l and 'SinglePalette' not in l][-20:]
+        st = s.state()
+        meta['afterNoRoute'] = dict(day=st['day'], units=st['units'], roadUnits=st['roadUnits'])
+        s.save_to(2, D / 'noroute.tsg')
+        # союз с Axocopan
+        meta['jewels'] = 650 * P
+        meta['jewelConsole'] = s.set_jewels(650 * P)
+        s.dip_open()
+        s.live(f'move {BTN1[0]} {BTN1[1]}', 'sleep 0.3', f'click {BTN1[0]} {BTN1[1]}', 'sleep 0.8')
+        s.jewel_max()
+        s.live(f'move {JEWEL_OK[0]} {JEWEL_OK[1]}', 'sleep 0.3', f'click {JEWEL_OK[0]} {JEWEL_OK[1]}', 'sleep 1')
+        s.shot('answer', park=(700, 560))
+        s.live(f'move {ANSWER_OK[0]} {ANSWER_OK[1]}', 'sleep 0.3', f'click {ANSWER_OK[0]} {ANSWER_OK[1]}', 'sleep 1')
+        s.dip_close()
+        s.save_to(3, D / 'ally.tsg')
+        meta['tribesAlly'] = node_json('tribes.ts', D / 'ally.tsg')['tribes'][:2]
+        tr = RealmTracer(s.mem, D / 'trace.jsonl')
+        s.unit_cmd(25, 2, 33, 'wait')
+        ptr = s.state()['units'][2]['ptr']
+        unit = lambda x: next((u for u in x['units'] if u['ptr'] == ptr), None)
+        k = 3
+        while True:
+            target = s.day() + 20
+            s.run_until(lambda x: x['day'] >= target or (unit(x) and unit(x)['town'] == 33), label=sid)
+            st = s.state()
+            k += 1
+            name = 'after.tsg' if unit(st) and unit(st)['town'] == 33 else f't{st["day"]}.tsg'
+            s.save_to(min(k, 9), D / name)
+            meta['saves'].append(dict(file=name, day=st['day'], date=fmt_day(st['day']), units=st['units'], roadUnits=st['roadUnits']))
+            log(f'  {sid}: {name} {fmt_day(st["day"])} {st["roadUnits"]}')
+            if name == 'after.tsg':
+                break
+            if st['day'] - meta['day0'] > 200:
+                raise RuntimeError('слишком долго')
+    except Exception as e:
+        meta['err'] = str(e)
+        log('  ОШИБКА', e)
+    finally:
+        if tr:
+            tr.stop()
+        s.quit()
+    put(s.dir / 'game.log', D / 'game.log')
+    for p in s.dir.glob('*.png'):
+        put(p, D / p.name)
+    meta['run'] = str(s.dir.relative_to(MAIN))
+    write_meta(D, meta)
+    log('OK' if not meta['err'] else 'FAIL', sid)
+
+
 def dip_task(sid, tag):
     src, jewels, btn, kind = DIPS[sid]
     srcp = B0 if src == 'B0' else SC / src / 'after.tsg'
@@ -1012,7 +1096,7 @@ TASKS = {'setup-routes': setup_routes, **{k: (lambda k: lambda tag: dip_task(k, 
          'e1-escape': lambda tag: attack_emulate(tag, 1, 'escape'), 'dip-probe': dip_probe, 'setup-battle': setup_battle,
          **{k: (lambda k: lambda tag: battle(k, tag))(k) for k in BATTLES},
          'a1-sw10-r2': lambda tag: battle('a1-sw10', tag, 2), 'a1-sw10-r3': lambda tag: battle('a1-sw10', tag, 3),
-         't1-scale': time_task, 'setup-trade': setup_trade, **{k: (lambda k: lambda tag: caravan(k, tag))(k) for k in CARAVANS}, **{k: (lambda k: lambda tag: route(k, tag))(k) for k in ROUTES}}
+         't1-scale': time_task, 'setup-trade': setup_trade, 'm5-via-ally-33': via_ally, **{k: (lambda k: lambda tag: caravan(k, tag))(k) for k in CARAVANS}, **{k: (lambda k: lambda tag: route(k, tag))(k) for k in ROUTES}}
 
 
 def manifest():
