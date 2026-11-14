@@ -23,6 +23,7 @@ B0 = MAIN / 'work/7-economy/scenarios/_setup/chain/0.tsg'      # новая па
 E0 = MAIN / 'work/10-realm/scenarios/e0-attack-31'            # этап 10: 24 воина игрока у провинции 31 (война)
 
 PAUSE_BTN = (277, 13)
+DIP_OK = (408, 387)            # OK окна «Diplomatic Message» (кадр declare-war stop-518061.png)
 EXIT_ESCAPE, EXIT_EMULATE = (365, 331), (432, 331)
 CMD_BTN = {'wait': (232, 165), 'enter': (285, 165), 'attack': (393, 165)}
 CAMP_AT = (250, 450)
@@ -66,7 +67,14 @@ def towns():
     return _towns
 
 
+class GameOver(Exception):
+    pass
+
+
 class AS(Session):
+    briefings = []
+    letters = []
+
     def day(self):
         return realm_day(self.mem)
 
@@ -107,7 +115,20 @@ class AS(Session):
                 last, tl = s['day'], time.time()
             elif time.time() - tl > max(2.5, self.ms_per_day() / 1000 * 2.5):
                 log(f'   время стоит на {fmt_day(last)} — пускаю снова')
-                if 'Shell Changed to Province Shell' in self.since() or 'GAME OVER' in self.since():
+                if 'GAME OVER' in self.since():
+                    self.shot(f'gameover-{last}')
+                    raise GameOver(last)
+                if 'LINES =' in self.since():      # брифинг миссии (свиток, Ok внизу) — закрыть
+                    self.shot(f'briefing-{last}')
+                    log(f'   брифинг миссии на {fmt_day(last)} — Ok')
+                    self.briefings.append(last)
+                    self.live('move 463 537', 'sleep 0.3', 'click 463 537', 'sleep 2')
+                    self.mark()
+                else:                                # окно «Diplomatic Message» (объявление войны ИИ) — OK
+                    self.shot(f'stop-msg-{last}', park=REALM_PARK)
+                    self.letters.append(last)
+                    self.live(f'move {DIP_OK[0]} {DIP_OK[1]}', 'sleep 0.3', f'click {DIP_OK[0]} {DIP_OK[1]}', 'sleep 1')
+                if 'Shell Changed to Province Shell' in self.since():
                     self.shot(f'popup-{last}')
                     raise RuntimeError(f'провинция/конец игры на {fmt_day(last)}')
                 self.shot(f'stop-{last}', park=REALM_PARK)
@@ -137,12 +158,15 @@ class AS(Session):
         res = {}
         for i in provs:
             x, y = towns()[i]
-            out = self.con('aiprov', at=(x, y), expect=r'Neutral :')
-            rows = {}
-            for l in out:
-                mm = AIPROV_RX.match(l)
-                if mm:
-                    rows[mm.group(1)] = [int(mm.group(2)), int(mm.group(3)), int(mm.group(4))]
+            for dx, dy in ((0, 0), (0, 12), (-12, 6), (12, 6)):   # город у края провинции — сдвиг курсора
+                out = self.con('aiprov', at=(x + dx, y + dy), expect=r'(Neutral :|move the pointer)')
+                rows = {}
+                for l in out:
+                    mm = AIPROV_RX.match(l)
+                    if mm:
+                        rows[mm.group(1)] = [int(mm.group(2)), int(mm.group(3)), int(mm.group(4))]
+                if rows:
+                    break
             res[i] = rows
         return res
 
@@ -225,9 +249,6 @@ def probe():
 
 
 # ---------------------------------------------------------------- общие шаги
-SLOTS = iter(())
-
-
 def next_slot(state={'k': 0}):
     state['k'] = (state['k'] + 1) % 10
     return state['k']
@@ -399,7 +420,7 @@ def long_run():
         finish(s, D, meta)
 
 
-def attack_run(sid, src, js, setup=None, tribe=1, max_days=900, every=25, after_days=6, label=''):
+def attack_run(sid, src, js, setup=None, tribe=1, max_days=900, every=25, after_days=6, label='', post=None, pre_arrive=None):
     """Поход ИИ: «до» = src с правкой js (подмостки); [setup(s, meta) в сеансе]; время, пока у племени tribe не появится отряд
     с числом > 1 и не исчезнет (вход в цель), ещё after_days суток. Вехи: каждые every суток, в момент выхода отряда, после."""
     D = fresh(sid)
@@ -424,14 +445,27 @@ def attack_run(sid, src, js, setup=None, tribe=1, max_days=900, every=25, after_
                 meta['departed'] = dict(day=st['day'], units=army(st))
                 milestone(s, D, meta, 'dep')
                 ptr = army(st)[0]['ptr']
+                if pre_arrive:
+                    near = lambda x: [u for u in x['units'] if u['ptr'] == ptr and u['town'] is None and u['f49'] <= 3]
+                    s.run_until(lambda x: not any(u['ptr'] == ptr for u in x['units']) or bool(near(x)), label='near')
+                    if any(u['ptr'] == ptr for u in s.state()['units']):
+                        meta['preArrive'] = s.day()
+                        milestone(s, D, meta, 'near')
+                        pre_arrive(s, D, meta)
                 s.run_until(lambda x: not any(u['ptr'] == ptr for u in x['units']), label='arrive')
                 meta['arrived'] = s.day()
                 milestone(s, D, meta, 'arr')
-                if after_days:
+                if post:
+                    post(s, D, meta)
+                elif after_days:
                     s.run_days(after_days)
                     milestone(s, D, meta, 'after')
                 break
             milestone(s, D, meta, f't{k:02d}')
+        meta['log'] = [l for l in s.log().splitlines() if BATTLE_RX.search(l) and 'dspshim' not in l
+                       and 'console' not in l][-60:]
+    except GameOver as e:
+        meta['gameOver'] = e.args[0]
         meta['log'] = [l for l in s.log().splitlines() if BATTLE_RX.search(l) and 'dspshim' not in l
                        and 'console' not in l][-60:]
     except Exception as e:
@@ -439,6 +473,8 @@ def attack_run(sid, src, js, setup=None, tribe=1, max_days=900, every=25, after_
     finally:
         tr.stop()
         meta['missed'] = tr.missed
+        meta['briefings'] = s.briefings
+        meta['letters'] = s.letters
         finish(s, D, meta)
     return D
 
@@ -479,17 +515,103 @@ def owner0(provs, men=None):
 WAR_JS = 'g.tribes[0].relation[1] = 1; g.tribes[1].relation[0] = 1; g.tribes[0].modification[1] = r.day; g.tribes[1].modification[0] = r.day;'
 
 
+def killtribe0(s, D, meta):
+    """В сеансе: провинция 25 — консоль `killtribe 0` (все люди игрока умирают, как K0 этапа 10) → Realm."""
+    enter_province(s, 25)
+    s.live('sleep 1.5')
+    meta['killtribe'] = s.con('killtribe 0', at=(400, 560))
+    s.mark()
+    s.live('key Escape')
+    s.live('wait_log "Shell Restored to Realm Shell" 10', 'sleep 2', f'move {REALM_PARK[0]} {REALM_PARK[1]}')
+
+
 def attack_player_empty():
-    """S5а: война Axocopan–игрок (правка .tsg: relation 1/1, как Declare War Д1), Axocopan на потолке; консолью 19 и 28 —
-    игроку (без людей). Ожидание: поход на 19/28 → провинция сразу к Axocopan."""
-    attack_run('attack-player-empty', DAILY(3), cap_js(1) + WAR_JS, setup=owner0([19, 28]), label='ИИ → провинция игрока без людей')
+    """S5а: война Axocopan–игрок (правка .tsg: relation 1/1, как Declare War Д1), Axocopan на потолке; в 25 люди игрока убиты
+    консолью (killtribe 0). Цель с наименьшим баллом — 25 (ближайшая к столице 22 не миссионная чужая) → провинция сразу к ИИ."""
+    attack_run('attack-player-empty', DAILY(3), cap_js(1) + WAR_JS, setup=killtribe0, label='ИИ → провинция игрока без людей')
+
+
+def attack_player_empty2():
+    """S5в: как S5б (тот же поход 31 → 25), но за ≤ 3 суток до прибытия люди игрока в 25 убиты (killtribe 0): провинция без
+    людей не успевает стать нейтральной (в S5а она ушла нейтралам через 10 суток) → вход отряда ИИ в пустую провинцию игрока."""
+    attack_run('attack-player-empty2', DAILY(3), cap_js(1) + WAR_JS, label='ИИ → провинция игрока без людей (убиты перед приходом)',
+               pre_arrive=killtribe0)
+
+
+def fight_in_25(s, D, meta):
+    """После прибытия отряда ИИ в 25 (люди игрока есть): сохранение, вход игрока в 25 — снимки (люди ИИ из отряда), выход Emulate."""
+    st = s.ai()
+    meta['owner25'] = st['owners'][25]
+    meta['enterLog'] = [l for l in enter_province(s, 25).splitlines() if 'dspshim' not in l][-40:]
+    snaps = [prov_snapshot(s)]
+    s.live('sleep 2')
+    snaps.append(prov_snapshot(s))
+    (D / 'province.json').write_text(json.dumps(snaps, separators=(',', ':')))
+    s.shot('inside', park=(400, 560))
+    meta['exitLog'] = [l for l in exit_province(s, 'emulate').splitlines() if BATTLE_RX.search(l) and 'dspshim' not in l]
+    st1 = s.ai()
+    meta['owner25After'] = st1['owners'][25]
+    meta['army25After'] = st1['tribes'][1]['ai']['provs'][25][0]
+    milestone(s, D, meta, 'after')
 
 
 def attack_player_men():
-    """S5б: то же, но в 19 и 28 есть люди игрока (10 воинов, консоль man) → отряд ИИ становится людьми и входит."""
-    D = attack_run('attack-player-men', DAILY(3), cap_js(1) + WAR_JS, setup=owner0([19, 28], men=[19, 28]),
-                   label='ИИ → провинция игрока с людьми')
-    return D
+    """S5б: то же без killtribe — в 25 люди игрока: отряд ИИ становится людьми (ArmyToUnit) и входит; затем вход игрока в 25,
+    снимки людей ИИ, автобой Emulate."""
+    attack_run('attack-player-men', DAILY(3), cap_js(1) + WAR_JS, label='ИИ → провинция игрока с людьми', post=fight_in_25)
+
+
+def camps(s):
+    P = s.mem.prov()
+    return {i: b for i, b in s.mem.blds().items() if b['prov'] == P['ptr'] and b['name'] == 'Caravan Camp'}
+
+
+def army_unit_to(s, D, meta, target):
+    """Как e0 этапа 10: провинция 25 → лагерь (L) → рамка вокруг войска → в лагерь → Realm: отряд → Attack target →
+    время до прибытия (отряд исчезает: стоит у входа в чужую провинцию)."""
+    s.to_province()
+    before = set(camps(s))
+    s.live('key l', 'sleep 1', f'move {CAMP_AT[0]} {CAMP_AT[1]}', 'sleep 0.8', f'click {CAMP_AT[0]} {CAMP_AT[1]}', 'sleep 1.5')
+    new = set(camps(s)) - before
+    if not new:
+        raise RuntimeError('лагерь не поставлен')
+    camp = new.pop()
+    s.live('move 160 180', 'down', 'sleep 0.2', 'move 230 270', 'sleep 0.2', 'move 300 365', 'sleep 0.2', 'up', 'sleep 0.8')
+    s.live('move 760 590', 'sleep 0.5')
+    s.live(f'move {CAMP_CLICK[0]} {CAMP_CLICK[1]}', 'sleep 0.3', f'rclick {CAMP_CLICK[0]} {CAMP_CLICK[1]}', 'sleep 12')
+    meta['inCamp'] = s.mem.blds()[camp]['menInside']
+    s.to_realm()
+    milestone(s, D, meta, 'army')
+    s.unit_cmd(25, target, 'attack')
+    mine = lambda x: [u for u in x['units'] if u['tribe'] == 0]
+    k = 0
+    while mine(s.state()) and k < 8:
+        nxt = s.day() + 15
+        s.run_until(lambda x: x['day'] >= nxt or not mine(x), label='march')
+        k += 1
+        milestone(s, D, meta, f't{k:02d}')
+
+
+def enter_32():
+    """S4в: вторая провинция Axocopan — 32: Load B0 → отряд из 25 (лагерь) → Attack 32 → вход → армия людьми → Escape."""
+    sid = 'enter-32-escape'
+    D = fresh(sid)
+    put(B0, D / 'before.tsg')
+    s = load_session(f's11-{sid}-{tag()}', B0)
+    meta = dict(id=sid, src=str(B0.relative_to(MAIN)), prov=32, how='escape', err=None)
+    tr = AITracer(s.mem, D / 'ai.jsonl')
+    try:
+        army_unit_to(s, D, meta, 32)
+        tr.stop()
+        tr = None
+        put(D / f't{len(meta["saves"]) - 1:02d}.tsg', D / 'arrived.tsg')
+        enter_and_exit(s, D, meta, 32, 'escape')
+    except Exception as e:
+        meta['err'] = repr(e)
+    finally:
+        if tr:
+            tr.stop()
+        finish(s, D, meta)
 
 
 def enter_ai(sid, src, prov, how='escape'):
@@ -573,7 +695,7 @@ def manifest():
 
 
 TASKS = {'probe': probe, 'daily': daily, 'long': long_run, 'attack-neutral': attack_neutral,
-         'attack-player-empty': attack_player_empty, 'attack-player-men': attack_player_men, 'enter-31': enter_31,
+         'attack-player-empty': attack_player_empty, 'attack-player-men': attack_player_men, 'attack-player-empty2': attack_player_empty2, 'enter-31': enter_31, 'enter-32': enter_32,
          'enter-31-emulate': enter_31_emulate, 'declare-war': declare_war, 'date-jump': date_jump, 'manifest': manifest}
 
 if __name__ == '__main__':

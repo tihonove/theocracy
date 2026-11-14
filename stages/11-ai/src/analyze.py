@@ -102,6 +102,46 @@ def growth_steps(recs):
     return out
 
 
+GROWTH = {1: 20800, 2: 17820, 3: 50800, 4: 13586, 5: 17500, 6: 0, 7: 4450}   # tribe%d.dsc (ai.md §2) — только для checkGrowth
+
+
+def check_growth(recs):
+    """checkGrowth: каждый шаг роста в записи против ai.md §4 (AIProvince_Grow 0x8053cd0 + cEmpireAI::Grow 0x8050f20):
+    rem += army·Δt; army += rem // growth; rem %= growth; army += перенос; > cap → перенос = излишек, army = cap;
+    у нейтралов перенос не идёт; затем у не-нейтралов второй круг с Δt = 0. → {steps, ok, bad: [...]}."""
+    steps, bad = 0, []
+    for a, b in zip(recs, recs[1:]):
+        for t in range(1, 8):
+            A, B = a['tribes'][t].get('ai'), b['tribes'][t].get('ai')
+            if not (A and B) or A['lastGrowthTime'] == B['lastGrowthTime']:
+                continue
+            steps += 1
+            dt = B['lastGrowthTime'] - A['lastGrowthTime']
+            own = [i for i, p in enumerate(A['provs']) if a['owners'][p[7]] == t]
+            P = {i: list(A['provs'][i]) for i in own}
+            carry = 0
+            def grow(p, dt, carry):
+                u = (p[0] * dt + p[1]) & 0xffffffff
+                p[0] = u // GROWTH[t] + p[0] + carry
+                p[1] = u % GROWTH[t]
+                c = cap(p[2], p[3], p[4])
+                if p[0] > c:
+                    ex = p[0] - c
+                    p[0] = c
+                    return ex
+                return 0
+            for i in own:
+                carry = grow(P[i], dt, carry if t != 7 else 0)
+            if t != 7:
+                for i in own:
+                    carry = grow(P[i], 0, carry)
+            exp = {i: P[i][:2] for i in own}
+            got = {i: B['provs'][i][:2] for i in own}
+            if exp != got:
+                bad.append({'day': b['day'], 'tribe': t, 'dt': dt, 'expected': exp, 'got': got})
+    return {'steps': steps, 'ok': steps - len(bad), 'bad': bad[:20]}
+
+
 def scenario_trace(sid, every_full=None):
     D = SC / sid
     recs = jl(D / 'ai.jsonl')
@@ -116,7 +156,8 @@ def scenario_trace(sid, every_full=None):
         'days': [compact_day(r) for r in recs],
         'full': [full_day(r) for r in full],
         'events': events(recs),
-        'growth': growth_steps(recs),
+        'growth': growth_steps(recs) if every_full is None else [],
+        'checkGrowth': check_growth(recs),
     }
 
 
@@ -149,13 +190,15 @@ def aiprov_record():
 
 def enter_record(sid):
     D = SC / sid
-    if not (D / 'province.json').exists():
+    if not (D / 'province.json').exists() or not (D / 'meta.json').exists():
         return None
     meta = json.loads((D / 'meta.json').read_text())
     snaps = json.loads((D / 'province.json').read_text())
-    owner = meta['owner']
+    owner = meta.get('owner', 1)     # attack-player-men: люди отряда Axocopan (1) в провинции игрока
     out = {k: meta.get(k) for k in ('id', 'src', 'prov', 'how', 'owner', 'armyBefore', 'armyInside', 'armyAfterOldOwner',
-                                     'ownerAfter', 'armyAfter', 'rngBefore', 'aliveLastSnap', 'err')}
+                                     'ownerAfter', 'armyAfter', 'rngBefore', 'aliveLastSnap', 'err', 'departed', 'arrived',
+                                     'owner25After', 'army25After')}
+    out['owner'] = owner
     out['exitLog'] = [l for l in meta.get('exitLog', []) if 'Before' in l or 'After' in l or 'surr' in l or 'Battle' in l]
     out['snapshots'] = []
     for s in snaps:
@@ -190,11 +233,11 @@ def main():
     t = scenario_trace('long', every_full=50)
     if t:
         w('trace-long.json', t)
-    for sid in ('attack-neutral', 'attack-player-empty', 'attack-player-men', 'declare-war', 'date-jump'):
+    for sid in ('attack-neutral', 'attack-player-empty', 'attack-player-empty2', 'attack-player-men', 'declare-war', 'date-jump', 'enter-32-escape'):
         t = scenario_trace(sid, every_full=5)
         if t:
             w(f'{sid}.json', t)
-    ent = [e for e in (enter_record(s) for s in sorted(p.name for p in SC.iterdir() if p.name.startswith('enter-'))) if e]
+    ent = [e for e in (enter_record(s) for s in sorted(p.name for p in SC.iterdir() if p.name.startswith('enter-') or p.name == 'attack-player-men')) if e]
     if ent:
         w('enter.json', ent)
     for p in sorted(OUT.glob('*.json')):
