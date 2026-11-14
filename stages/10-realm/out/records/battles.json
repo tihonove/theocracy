@@ -18,30 +18,30 @@
   },
   "err": null,
   "frames": [
-   742,
-   806
+   622,
+   765
   ],
   "realmUnits": [],
   "roadUnits": [],
   "arrived": null,
   "log": [
-   "[  33.708] Emulated battle province(f3134008)",
-   "[  33.708] Battle turn started...",
-   "[  33.708]     Before...   Player : 10  Enemy : 10",
-   "[  33.708]     After...   Player : 9  Enemy : 9",
-   "[  33.708] Battle turn started...",
-   "[  33.708]     Before...   Player : 9  Enemy : 9",
-   "[  33.708]     After...   Player : 7  Enemy : 9",
-   "[  33.708] Battle turn started...",
-   "[  33.708]     Before...   Player : 7  Enemy : 9",
-   "[  33.708]     After...   Player : 3  Enemy : 8",
-   "[  33.710] Battle turn started...",
-   "[  33.710]     Before...   Player : 3  Enemy : 8",
-   "[  33.710]     After...   Player : 1  Enemy : 8",
-   "[  33.710] Battle turn started...",
-   "[  33.710]     Before...   Player : 1  Enemy : 8",
-   "[  33.710]     After...   Player : 0  Enemy : 8",
-   "[  33.710] Show battlestat, becouse you not waited for visualization."
+   "[  31.603] Emulated battle province(f68d9008)",
+   "[  31.603] Battle turn started...",
+   "[  31.603]     Before...   Player : 10  Enemy : 10",
+   "[  31.603]     After...   Player : 8  Enemy : 9",
+   "[  31.603] Battle turn started...",
+   "[  31.603]     Before...   Player : 8  Enemy : 9",
+   "[  31.603]     After...   Player : 6  Enemy : 7",
+   "[  31.603] Battle turn started...",
+   "[  31.603]     Before...   Player : 6  Enemy : 7",
+   "[  31.603]     After...   Player : 4  Enemy : 6",
+   "[  31.603] Battle turn started...",
+   "[  31.603]     Before...   Player : 4  Enemy : 6",
+   "[  31.603]     After...   Player : 2  Enemy : 6",
+   "[  31.603] Battle turn started...",
+   "[  31.603]     Before...   Player : 2  Enemy : 6",
+   "[  31.603]     After...   Player : 0  Enemy : 4",
+   "[  31.605] Show battlestat, becouse you not waited for visualization."
   ],
   "turns": [
    {
@@ -50,48 +50,48 @@
      10
     ],
     "after": [
-     9,
+     8,
      9
     ]
    },
    {
     "before": [
-     9,
-     9
-    ],
-    "after": [
-     7,
-     9
-    ]
-   },
-   {
-    "before": [
-     7,
+     8,
      9
     ],
     "after": [
-     3,
-     8
+     6,
+     7
     ]
    },
    {
     "before": [
-     3,
-     8
+     6,
+     7
     ],
     "after": [
-     1,
-     8
+     4,
+     6
     ]
    },
    {
     "before": [
-     1,
-     8
+     4,
+     6
+    ],
+    "after": [
+     2,
+     6
+    ]
+   },
+   {
+    "before": [
+     2,
+     6
     ],
     "after": [
      0,
-     8
+     4
     ]
    }
   ],
@@ -142,7 +142,7 @@
     "25": [
      [
       1,
-      8
+      4
      ],
      [
       9,
@@ -159,10 +159,10 @@
    "units": []
   },
   "lastFrame": {
-   "f": 806,
+   "f": 765,
    "rng": {
-    "count": 78471,
-    "x": 3829436307
+    "count": 78399,
+    "x": 2929438107
    },
    "men": {
     "275": {
@@ -191,7 +191,7 @@
      "food": 130,
      "tribe": 9,
      "caste": 5,
-     "prov": 4078125064,
+     "prov": 4136472584,
      "x": 118,
      "y": 228,
      "mode": 6,
@@ -224,10 +224,340 @@
      "food": 206,
      "tribe": 9,
      "caste": 5,
-     "prov": 4078125064,
+     "prov": 4136472584,
      "x": 118,
      "y": 230,
      "mode": 6,
+     "doing": 0,
+     "sphere": 5
+    },
+    "280": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 240,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 83,
+     "y": 340,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "281": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 149,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 83,
+     "y": 342,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "284": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 199,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 84,
+     "y": 342,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "285": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 249,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 84,
+     "y": 340,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "286": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 144,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 83,
+     "y": 341,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "287": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 161,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 84,
+     "y": 343,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "298": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 135,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 85,
+     "y": 341,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "308": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 210,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 84,
+     "y": 339,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "311": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 148,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 85,
+     "y": 339,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "320": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 12000,
+     "att": 40,
+     "def": 30,
+     "mhp": 120,
+     "mst": 12000,
+     "matt": 40,
+     "mdef": 30,
+     "xp": 0,
+     "food": 147,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 85,
+     "y": 340,
+     "mode": 7,
      "doing": 0,
      "sphere": 5
     },
@@ -245,7 +575,7 @@
       100,
       100
      ],
-     "hp": 13,
+     "hp": 72,
      "st": 14400,
      "att": 44,
      "def": 30,
@@ -254,10 +584,10 @@
      "matt": 44,
      "mdef": 30,
      "xp": 0,
-     "food": 192,
+     "food": 210,
      "tribe": 1,
      "caste": 26,
-     "prov": 4078125064,
+     "prov": 4136472584,
      "x": 196,
      "y": 132,
      "mode": 7,
@@ -265,72 +595,6 @@
      "sphere": 5
     },
     "322": {
-     "leader": 0,
-     "bonus": [
-      0,
-      0,
-      0,
-      0
-     ],
-     "lead": [
-      100,
-      100,
-      100,
-      100
-     ],
-     "hp": 32,
-     "st": 14400,
-     "att": 44,
-     "def": 30,
-     "mhp": 120,
-     "mst": 14400,
-     "matt": 44,
-     "mdef": 30,
-     "xp": 0,
-     "food": 138,
-     "tribe": 1,
-     "caste": 26,
-     "prov": 4078125064,
-     "x": 196,
-     "y": 132,
-     "mode": 7,
-     "doing": 0,
-     "sphere": 5
-    },
-    "323": {
-     "leader": 0,
-     "bonus": [
-      0,
-      0,
-      0,
-      0
-     ],
-     "lead": [
-      100,
-      100,
-      100,
-      100
-     ],
-     "hp": 1,
-     "st": 14400,
-     "att": 44,
-     "def": 30,
-     "mhp": 120,
-     "mst": 14400,
-     "matt": 44,
-     "mdef": 30,
-     "xp": 0,
-     "food": 224,
-     "tribe": 1,
-     "caste": 26,
-     "prov": 4078125064,
-     "x": 196,
-     "y": 138,
-     "mode": 7,
-     "doing": 0,
-     "sphere": 5
-    },
-    "324": {
      "leader": 0,
      "bonus": [
       0,
@@ -353,10 +617,109 @@
      "matt": 44,
      "mdef": 30,
      "xp": 0,
-     "food": 161,
+     "food": 142,
      "tribe": 1,
      "caste": 26,
-     "prov": 4078125064,
+     "prov": 4136472584,
+     "x": 196,
+     "y": 132,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "323": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 14400,
+     "att": 44,
+     "def": 30,
+     "mhp": 120,
+     "mst": 14400,
+     "matt": 44,
+     "mdef": 30,
+     "xp": 0,
+     "food": 215,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 202,
+     "y": 124,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "324": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 48,
+     "st": 14400,
+     "att": 44,
+     "def": 30,
+     "mhp": 120,
+     "mst": 14400,
+     "matt": 44,
+     "mdef": 30,
+     "xp": 0,
+     "food": 185,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 196,
+     "y": 132,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "325": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 120,
+     "st": 14400,
+     "att": 44,
+     "def": 30,
+     "mhp": 120,
+     "mst": 14400,
+     "matt": 44,
+     "mdef": 30,
+     "xp": 0,
+     "food": 139,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
      "x": 196,
      "y": 132,
      "mode": 7,
@@ -377,7 +740,7 @@
       100,
       100
      ],
-     "hp": 44,
+     "hp": 0,
      "st": 14400,
      "att": 44,
      "def": 30,
@@ -386,12 +749,12 @@
      "matt": 44,
      "mdef": 30,
      "xp": 0,
-     "food": 147,
+     "food": 194,
      "tribe": 1,
      "caste": 26,
-     "prov": 4078125064,
-     "x": 196,
-     "y": 138,
+     "prov": 4136472584,
+     "x": 202,
+     "y": 125,
      "mode": 7,
      "doing": 0,
      "sphere": 5
@@ -410,7 +773,7 @@
       100,
       100
      ],
-     "hp": 93,
+     "hp": 0,
      "st": 14400,
      "att": 44,
      "def": 30,
@@ -419,12 +782,45 @@
      "matt": 44,
      "mdef": 30,
      "xp": 0,
-     "food": 150,
+     "food": 214,
      "tribe": 1,
      "caste": 26,
-     "prov": 4078125064,
-     "x": 196,
-     "y": 138,
+     "prov": 4136472584,
+     "x": 203,
+     "y": 123,
+     "mode": 7,
+     "doing": 0,
+     "sphere": 5
+    },
+    "328": {
+     "leader": 0,
+     "bonus": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "lead": [
+      100,
+      100,
+      100,
+      100
+     ],
+     "hp": 0,
+     "st": 14400,
+     "att": 44,
+     "def": 30,
+     "mhp": 120,
+     "mst": 14400,
+     "matt": 44,
+     "mdef": 30,
+     "xp": 0,
+     "food": 184,
+     "tribe": 1,
+     "caste": 26,
+     "prov": 4136472584,
+     "x": 202,
+     "y": 121,
      "mode": 7,
      "doing": 0,
      "sphere": 5
@@ -443,7 +839,7 @@
       100,
       100
      ],
-     "hp": 17,
+     "hp": 0,
      "st": 14400,
      "att": 44,
      "def": 30,
@@ -452,12 +848,12 @@
      "matt": 44,
      "mdef": 30,
      "xp": 0,
-     "food": 236,
+     "food": 228,
      "tribe": 1,
      "caste": 26,
-     "prov": 4078125064,
-     "x": 196,
-     "y": 132,
+     "prov": 4136472584,
+     "x": 203,
+     "y": 121,
      "mode": 7,
      "doing": 0,
      "sphere": 5
@@ -476,7 +872,7 @@
       100,
       100
      ],
-     "hp": 40,
+     "hp": 0,
      "st": 14400,
      "att": 44,
      "def": 30,
@@ -485,12 +881,12 @@
      "matt": 44,
      "mdef": 30,
      "xp": 0,
-     "food": 232,
+     "food": 205,
      "tribe": 1,
      "caste": 26,
-     "prov": 4078125064,
-     "x": 196,
-     "y": 138,
+     "prov": 4136472584,
+     "x": 203,
+     "y": 122,
      "mode": 7,
      "doing": 0,
      "sphere": 5
@@ -498,10 +894,10 @@
    }
   },
   "firstFrame": {
-   "f": 742,
+   "f": 622,
    "rng": {
-    "count": 78310,
-    "x": 3333646964
+    "count": 78177,
+    "x": 3173698345
    }
   }
  },
