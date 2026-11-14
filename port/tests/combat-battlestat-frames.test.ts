@@ -33,11 +33,11 @@ export const CASES = [['B1', 1], ['B1', 3], ['B2', 1], ['B2', 2], ['B2', 3], ['B
 /** Остаток (пикс., без маски) — прогон 2026-11-14. */
 const RESIDUAL: Readonly<Record<string, number>> = { 'B1/1': 0, 'B1/3': 0, 'B2/1': 0, 'B2/2': 0, 'B2/3': 0, 'B5/1': 0, 'B5/2': 0, 'B5/3': 0, 'B6/1': 0, 'B6/2': 0 }; // число: записанные остатки
 
-async function frameOf(d: BattleStatData) {
+async function frameOf(d: BattleStatData, focus: string | null = null) {
   const { res, params } = await provRes();
   await res.load([LOCALE_SDB, ...battleStatFiles()]);
   const f = createFrame();
-  paintPanel(f, battleStatPanel(d), { state: null as never, province: 0, tribe: 0, res, values: STUB_VALUES, params, ui: panelUiIdle() });
+  paintPanel(f, battleStatPanel(d), { state: null as never, province: 0, tribe: 0, res, values: STUB_VALUES, params, ui: { ...panelUiIdle(), focus } });
   return f;
 }
 
@@ -65,3 +65,30 @@ describe.skipIf(!have.length)('окно итогов боя против эта�
   });
 });
 
+
+// Досъёмка В2 (work/8-combat/panels/summary-*.png, stages/8-combat/out/scenarios.md «досъёмка (кусок В2)»): числа — с кадров
+// (полей окна в записях нет): B4 — враги «до» 5 (лучники и копейщики врага поставлены позже начала боя), после — +1 раб (сдавшийся
+// враг — рабом победителя); сдача/захват — свой «после» Warrior 1 (жив разведчик; в scenarios.md написано 2 — ошибка текста, во
+// «Входящие» не нужно: кадр однозначен), раб до 1; отряд — командир Comm1 и 5 мечников против 5. Сверяется раскладка окна с
+// другими категориями и числами. Указатель у каждого кадра свой — маска по месту на кадре.
+const W = (n: number) => Array.from({ length: 7 }, (_, k) => (k === WARRIOR ? n : 0)); // число: 7 категорий
+const SLAVE = 4; // число: категория «Slave»
+const V2: Record<string, { d: BattleStatData; pointer: Rect; focus?: string }> = {
+  'summary-battles-B2': { d: dataOf(meta('B2', 1)), pointer: { x: 480, y: 450, w: 80, h: 80 } }, // число: место указателя на кадре
+  'summary-battles-B4': { d: { victory: true, cols: [W(10), W(6).map((v, k) => (k === SLAVE ? 1 : v)), W(5), W(0)] }, pointer: { x: 410, y: 405, w: 45, h: 45 }, focus: 'bstat-ok' }, // число: числа и указатель с кадра; указатель над Ok — кнопка в фокусе (Add 8,8,8)
+  'summary-capture-surrender': { d: { victory: true, cols: [W(0).map((v, k) => (k === SLAVE ? 1 : v)), W(1), W(1), W(0)] }, pointer: { x: 392, y: 290, w: 45, h: 45 } }, // число: то же
+  'summary-squad-fight': { d: { victory: true, cols: [W(6), W(2), W(5), W(0)] }, pointer: { x: 540, y: 480, w: 60, h: 60 } }, // число: то же
+};
+const v2 = (n: string) => join(workDir(), `8-combat/panels/${n}.png`);
+describe.skipIf(!existsSync(v2('summary-squad-fight')))('окно итогов против досъёмки В2', () => {
+  it.each(Object.keys(V2))('%s', async name => {
+    const { d, pointer, focus } = V2[name];
+    const f = await frameOf(d, focus);
+    dump(`bstat-${name}`, f);
+    const buf = readFileSync(v2(name));
+    const ref = decodePng(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength));
+    const x = diffArea(f, ref, { x: 0, y: 0, w: 800, h: 600 }, [pointer]); // число: весь экран
+    console.log(`итоги ${name}: совпало ${x.matched}/${x.total} (${((100 * x.matched) / x.total).toFixed(3)} %), остаток ${x.residual}, рамка ${JSON.stringify(x.box)}`);
+    expect(x.residual).toBe(0);
+  });
+});
