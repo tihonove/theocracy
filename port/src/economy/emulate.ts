@@ -7,7 +7,7 @@
 import { SECONDS_PER_HOUR, type Building, type GameState, type Params, type Province, type SimContext } from '../core/index.ts';
 import { costOf, isDemolished, masterCasteOf, produces, consumes, specOf } from './buildings.ts';
 import { C, R, STORED_RESOURCES } from './ids.ts';
-import { buildHours, buildPercent, finishInDays, hoursToTicks, jewelRecipe, jewelryMonthlyProduction, mineMonthlyProduction, monthlyProduction, ticksOf, unitTicks, TICKS_PER_HOUR } from './formulas.ts';
+import { buildHours, buildPercent, finishInDays, hoursToTicks, jewelRecipe, jewelryMonthlyProduction, jewelryMonthlyRate, mineMonthlyProduction, mineMonthlyRate, monthlyProduction, monthlyRate, ticksOf, unitTicks, TICKS_PER_HOUR } from './formulas.ts';
 import { limitOf, putStock, takeStock, type Cache, type Ledger } from './stock.ts';
 import { assignedTo, unassign, alive } from './men.ts';
 import { educationEmulation, animalEmulation } from './school.ts';
@@ -40,15 +40,37 @@ export function emulateBuilding(e: EmuCtx, b: Building, sec: number): void {
 
 // ------------------------------------------------------------------ стройка
 
-/** Сутки выработки ресурса провинцией за период (Province_RatePerPeriod 0x81d6a10: сумма RatePerPeriod зданий ресурса) 📖. */
-export function provinceRate(p: Province, r: number, params: Params): number {
+/** Выработка ресурса провинцией за месяц — дробная (Province_RatePerPeriod 0x81d6a10: сумма double виртуальных RatePerPeriod
+ *  готовых неснесённых зданий ресурса — buildingRate) 📖. L — запасы провинции для рецепта ювелирки (без него — свой склад). */
+export function provinceRateExact(p: Province, r: number, params: Params, L?: Ledger): number {
   let s = 0;
   for (const b of p.buildings) {
     if (b.underConstruction || isDemolished(b) || !produces(b, r)) continue;
-    const t = prodTimes(b, params);
-    if (t) s += monthlyProduction(t.tS, t.tM, b.assignedMen[C.Slave], mastersOf(b));
+    s += buildingRate(b, params, L);
   }
   return s;
+}
+
+/** Выработка за месяц на панелях — целая часть дробной суммы: Province Info «Monthly» (FUN_08085480) и панель склада
+ *  cVOBldStore (FUN_080e7e20). В декомпиляции обе — ROUND (fistp), но округляют **к нулю** ✅: склад a4-s3 — сумма 3,56 → «3»
+ *  (кадр bld-a4-s3/bld-466 этапа 14), Info — e7-build t3 «7» (3,56 + 3,56), e7-jewel «11» (кадры этапа 7). */
+export function provinceRate(p: Province, r: number, params: Params, L?: Ledger): number {
+  return Math.trunc(provinceRateExact(p, r, params, L));
+}
+
+/** Дробная выработка здания за месяц — виртуальный RatePerPeriod (vslot23): добывающее (cProdBuilding 0x81ba5a0), шахта
+ *  (cMineBuilding 0x81baf00, не больше запаса), ювелирка (cJewelryBuilding 0x81bb3b0, рецепт по запасам провинции L.total,
+ *  как monthlyOf) 📖; не добывающее — 0. */
+export function buildingRate(b: Building, params: Params, L?: Ledger): number {
+  const t = prodTimes(b, params);
+  if (!t) return 0;
+  const nS = b.assignedMen[C.Slave], nM = mastersOf(b), kind = specOf(b.type).kind;
+  if (kind === 'mine') return mineMonthlyRate(t.tS, t.tM, nS, nM, b.deposit ?? 0);
+  if (kind === 'jewelry') {
+    const jade = L ? L.total[R.jade] : b.stock[R.jade], gold = L ? L.total[R.gold] : b.stock[R.gold];
+    return jewelryMonthlyRate(t.tS, t.tM, nS, nM, jewelRecipe(jade, gold, params).jewels);
+  }
+  return monthlyRate(t.tS, t.tM, nS, nM);
 }
 
 /** Building_ConstructStep 0x81b65f0 📖 construction.md: по одной единице ресурса; единица — T_r тиков (BUILDINTIME_*·6,
@@ -81,7 +103,8 @@ export function constructStep(e: EmuCtx, b: Building, sec: number): void {
           if (nS === 0) msg(e, MSG.noSlaves, b);
           else {
             let none = true;
-            for (let r = 0; r < R.count; r++) if (b.needLeft[r] !== 0 && provinceRate(e.p, r, params) > 0) none = false;
+            // cBuilding.c: FUN_081d6a10(…) > 0 — сравнивается дробная сумма (выработка < 1 в месяц — тоже «есть») 📖
+            for (let r = 0; r < R.count; r++) if (b.needLeft[r] !== 0 && provinceRateExact(e.p, r, params, e.L) > 0) none = false;
             msg(e, none ? MSG.noResource : MSG.noProduction, b);
           }
         }

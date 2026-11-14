@@ -191,3 +191,12 @@
   Замечание (не правлено): `provinceRate` (Province_RatePerPeriod 0x81d6a10) суммирует `monthlyProduction` у всех зданий
   ресурса, а оригинал зовёт виртуальный RatePerPeriod здания (vtable+100): у шахты — с пределом запаса, у ювелирки — по
   рецепту (как `monthlyOf`). Панели (Province Info «Monthly», склад) показывают `provinceRate` как есть.
+- 2026-11-14, от этапа 15 (кадры Province Info против эталона): замечание выше подтвердилось и **исправлено** отдельным коммитом
+  ветки `stage/15-economy-panels`. Province_RatePerPeriod 0x81d6a10 складывает **дробные** (long double) виртуальные RatePerPeriod
+  зданий (vslot23: cProdBuilding 0x81ba5a0, cMineBuilding 0x81baf00, cJewelryBuilding 0x81bb3b0), отбрасывает дробь показ
+  (FUN_08085480, склад FUN_080e7e20 — fistp с RC=11). Было: сумма уже усечённых `monthlyProduction`. ✅ кадры этапа 7:
+  e7-build t3 / e7-fast «7» дерева (порт давал 6), e7-jewel «11» драгоценностей (порт давал 1); склад a4-s3 «3» (не 4 —
+  округление к нулю, не к ближайшему). Новое: `monthlyRate`, `mineMonthlyRate`, `jewelryMonthlyRate` (formulas.ts),
+  `buildingRate`, `provinceRateExact` (emulate.ts); `provinceRate(p, r, params, L?)` = целая часть суммы; проверка стройки
+  «есть ли выработка» (cBuilding, FUN_081d6a10 > 0) — по дробной сумме. Тест — `tests/economy-province-rate.test.ts`.
+  В `formulas.md` (P12) стоит дописать «сумма дробных, затем отсечение».
