@@ -7,7 +7,7 @@
 
 import { rndScaled, IS_LEADER_CASTE, type Man } from '../core/index.ts';
 import { GUARD_DEFAULT } from './castes.gen.ts';
-import { meleeHit, missileHit } from './damage.ts';
+import { meleeHit } from './damage.ts';
 import { isAlive, isEnemyTribe, reveal, type Fighter } from './fighter.ts';
 import { attackRange, combatOf, setAttackCooldown, updateSpeed } from './formulas.ts';
 import { heroRange } from './heroes.ts';
@@ -20,10 +20,10 @@ import { launch } from './missiles.ts';
 
 /** Статусы нападения (+0x108) 📖: 4…8 — AttackPerson/Guard (решить, готов к удару, бьёт, готов стрелять, стреляет),
  *  9/0xa/0xb — Man_Defend, 0x12…0x18 — BloodThirst (те же шаги), 0x19 — конец заклинания охраны. */
-export const ST = {
-  attack: 4, ready: 5, hit: 6, aim: 7, shoot: 8, defend: 9, defFace: 0xa, defHit: 0xb, stand: 0xd,
-  bt: 0x12, btReady: 0x13, btHit: 0x14, btAim: 0x15, btShoot: 0x16, btCast: 0x17, btEnd: 0x18, guardCast: 0x19,
-} as const; // число: коды status (cMan +0x108)
+export const FST = {
+  attack: 4, ready: 5, hit: 6, aim: 7, shoot: 8, defend: 9, defFace: 0xa, defHit: 0xb, stand: 0xd, // число: коды status (cMan +0x108)
+  bt: 0x12, btReady: 0x13, btHit: 0x14, btAim: 0x15, btShoot: 0x16, btCast: 0x17, btEnd: 0x18, guardCast: 0x19, // число: коды status
+} as const;
 const DOING_HIT = 4, DOING_SHOOT = 5; // число: doing 4 — удар, 5 — выстрел
 const EV_SHOOT = 1, EV_HIT = 2, EV_SPELL = 4, EV_SPELL_END = 8; // число: биты событий кадров анимации (.idx, столбец 3)
 const RETREAT_N = 9, RETREAT_K = -4; // число: отскок не-бойца ближнего боя: trunc(9·Rnd − 4) по x и y (Man_TakeMeleeHit)
@@ -143,8 +143,8 @@ export function onAttackedBy(c: MoveCtx, v: Man | null, a: Man): void {
   const ft = fightOf(v), rt = liveOf(v).rt;
   ft.attackers++;
   if (isShooter(v) || !isMelee(v) || isShooter(a) || !isMelee(a)) return;
-  const guard = rt.mode === MODE.guard && rt.status === ST.attack;
-  if (!guard && rt.status !== ST.bt) return;
+  const guard = rt.mode === MODE.guard && rt.status === FST.attack;
+  if (!guard && rt.status !== FST.bt) return;
   const key = guard ? 'attackTarget' : 'target';
   const cur = ref(c, ft, key);
   if (cur === a) return;
@@ -174,13 +174,13 @@ export function takeMeleeHit(c: MoveCtx, v: Man | null, a: Man): void {
   if (!IS_LEADER_CASTE[v.caste] && l && isFormationLeader(l)) return;
   if (!canRetaliate(c, v, a)) return;
   const rt = liveOf(v).rt;
-  if (rt.mode === MODE.cast && rt.status === ST.guardCast) return;
+  if (rt.mode === MODE.cast && rt.status === FST.guardCast) return;
   if (!isMelee(v)) {
     if (rt.mode === MODE.rest || rt.mode === MODE.guard) {
       const dx = rndScaled(c.rng, RETREAT_N, RETREAT_K), dy = rndScaled(c.rng, RETREAT_N, RETREAT_K);
       liveOf(v).mv.userCmd = { cmd: CMD_MOVE, x: v.x + dx, y: v.y + dy, flag: true };
     }
-  } else if (v.doing === DOING.walk) rt.status = ST.defend;
+  } else if (v.doing === DOING.walk) rt.status = FST.defend;
 }
 
 /** Man_StartAttack 0x809ce60: снаряд (vslot11 → ufoList), засвет 20; цель стоит в охране без дела с запросом в очереди —
@@ -191,7 +191,7 @@ export function startAttack(c: MoveCtx, m: Man, t: Man | null): void {
   reveal(fighterFor(c, m));
   if (!target) return;
   const rt = liveOf(target).rt;
-  if (rt.mode === MODE.guard && rt.status === ST.stand && lookQueued(provLive(c.p), target)) serviceOne(c.g, provLive(c.p), target);
+  if (rt.mode === MODE.guard && rt.status === FST.stand && lookQueued(provLive(c.p), target)) serviceOne(c.g, provLive(c.p), target);
 }
 
 /** Man_AttackStep 0x80a04b0 — события кадра анимации (до frame++): маска сработавших +0x123 (сброс на кадре 0); бит 2 —
@@ -209,18 +209,18 @@ export function attackStep(c: MoveCtx, m: Man): void {
     if ((ft.events & bit) || !(now & bit)) continue;
     if (bit === EV_HIT) {
       const st = lv.rt.status;
-      if (st === ST.defHit) {
+      if (st === FST.defHit) {
         const n = step(m.x, m.y, m.dir);
         const v = manAt(c.g, n.x, n.y);
         if (v) takeMeleeHit(c, v, m);
       } else {
-        const t = st === ST.hit ? attackTargetOf(c, m) : targetOf(c, m);
+        const t = st === FST.hit ? attackTargetOf(c, m) : targetOf(c, m);
         if (adjacent(c, m, t) && facing(m, t!)) takeMeleeHit(c, t, m);
       }
       setAttackCooldown(fighterFor(c, m), false, c.params);
     } else if (bit === EV_SHOOT) {
       const st = lv.rt.status;
-      startAttack(c, m, st === ST.shoot ? attackTargetOf(c, m) : targetOf(c, m));
+      startAttack(c, m, st === FST.shoot ? attackTargetOf(c, m) : targetOf(c, m));
       setAttackCooldown(fighterFor(c, m), true, c.params);
     }
     // EV_SPELL, EV_SPELL_END — currentSpell (FUN_081575f0, Spell_Finish) — этап 9
@@ -237,17 +237,17 @@ const animEvents = (m: Man): readonly (readonly [number, number])[] => animOf(m,
 export function defend(c: MoveCtx, m: Man): boolean {
   const rt = liveOf(m).rt;
   const front = () => { const n = step(m.x, m.y, m.dir); return manAt(c.g, n.x, n.y); };
-  if (rt.status === ST.defFace) {
+  if (rt.status === FST.defFace) {
     const f = front();
     if (f && canRetaliate(c, m, f)) {
-      if (rt.cooldown === 0) { rt.status = ST.defHit; setDoing(c, m, DOING_HIT); }
+      if (rt.cooldown === 0) { rt.status = FST.defHit; setDoing(c, m, DOING_HIT); }
       return true;
     }
-    rt.status = ST.defend;
+    rt.status = FST.defend;
     return true;
   }
-  if (rt.status === ST.defend) {
-    if (canRetaliate(c, m, front())) { rt.status = ST.defFace; return true; }
+  if (rt.status === FST.defend) {
+    if (canRetaliate(c, m, front())) { rt.status = FST.defFace; return true; }
     let found = false;
     for (let d = 0; d < 8 && !found; d++) { const n = step(m.x, m.y, d); const w = manAt(c.g, n.x, n.y); if (w && canRetaliate(c, m, w)) found = true; } // число: 8 соседей
     if (!found) return false;
@@ -260,7 +260,7 @@ export function defend(c: MoveCtx, m: Man): boolean {
     if (f) takeMeleeHit(c, f, m);
     setAttackCooldown(fighterFor(c, m), false, c.params);
   }
-  rt.status = ST.defend;
+  rt.status = FST.defend;
   return true;
 }
 
@@ -271,36 +271,36 @@ export function bloodThirst(c: MoveCtx, m: Man): boolean {
   const t = targetOf(c, m);
   if (!t || !isAlive(t) || !hostile(c, m, t)) { clearRoute(mv); dequeue(c.p, m); return false; }
   switch (rt.status) {
-    case ST.bt: {
+    case FST.bt: {
       if (m.building) return false;
       if (isCaster(m) && rt.cooldown) return true;
-      if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = ST.btReady; return true; }
-      if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = ST.btAim; return true; }
+      if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.btReady; return true; }
+      if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.btAim; return true; }
       if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
       postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
       return chase(c, m, ft.targetX, ft.targetY);
     }
-    case ST.btReady:
+    case FST.btReady:
       if (m.building) return false;
       if (rt.cooldown) return true;
-      if (adjacent(c, m, t) && facing(m, t)) { rt.status = ST.btHit; setDoing(c, m, DOING_HIT); return true; }
-      rt.status = ST.bt; return true;
-    case ST.btHit:
+      if (adjacent(c, m, t) && facing(m, t)) { rt.status = FST.btHit; setDoing(c, m, DOING_HIT); return true; }
+      rt.status = FST.bt; return true;
+    case FST.btHit:
       if (m.building) return false;
       if (!(ft.events & EV_HIT)) {
         if (adjacent(c, m, t) && facing(m, t)) takeMeleeHit(c, t, m);
         setAttackCooldown(fighterFor(c, m), false, c.params);
       }
-      rt.status = ST.bt; return true;
-    case ST.btAim:
+      rt.status = FST.bt; return true;
+    case FST.btAim:
       if (m.building) return false;
       if (rt.cooldown) return true;
-      if (inShotRange(c, m, t) && facing(m, t)) { rt.status = ST.btShoot; setDoing(c, m, DOING_SHOOT); return true; }
-      rt.status = ST.bt; return true;
-    case ST.btShoot:
+      if (inShotRange(c, m, t) && facing(m, t)) { rt.status = FST.btShoot; setDoing(c, m, DOING_SHOOT); return true; }
+      rt.status = FST.bt; return true;
+    case FST.btShoot:
       if (m.building) return false;
       if (!(ft.events & EV_SHOOT)) { startAttack(c, m, targetOf(c, m)); setAttackCooldown(fighterFor(c, m), true, c.params); }
-      rt.status = ST.bt; return true;
+      rt.status = FST.bt; return true;
     default: // 0x17 конец заклинания (Spell_Finish, *_GUARD_DELAY — этап 9), 0x18
       return false;
   }
@@ -315,7 +315,7 @@ export function lookAround(c: MoveCtx, m: Man): void {
   if (takeReady(m)) {
     const f = foundOf(m, i => byIdx(c, i));
     if (f) {
-      lv.rt.status = ST.bt;
+      lv.rt.status = FST.bt;
       lv.mv.findRouteCounter = 0;
       ft.target = f.index; ft.targetX = f.x; ft.targetY = f.y;
       onAttackedBy(c, targetOf(c, m), m);
@@ -333,7 +333,7 @@ export function lookAround(c: MoveCtx, m: Man): void {
 export function cmdAttack(c: MoveCtx, m: Man, t: Man, flag: boolean): void {
   const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m);
   if (rt.mode === MODE.attack && attackTargetOf(c, m) === t) return;
-  rt.mode = MODE.attack; rt.status = ST.attack;
+  rt.mode = MODE.attack; rt.status = FST.attack;
   ft.attackTarget = t.index; ft.targetX = t.x; ft.targetY = t.y;
   dropRoute(mv); dequeue(c.p, m, true);
   mv.findRouteCounter = 0; mv.cmdFlag = flag;
@@ -350,54 +350,54 @@ export function attackPerson(c: MoveCtx, m: Man): void {
   if (!t || t.building || !isAlive(t) || !hostile(c, m, t)) { goToWork(c, m); return; }
   if (!isShooter(m) && !isMelee(m) && !isFormationLeader(m)) { goToWork(c, m); return; }
   switch (rt.status) {
-    case ST.attack:
-      if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = ST.ready; return; }
-      if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = ST.aim; return; }
+    case FST.attack:
+      if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.ready; return; }
+      if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.aim; return; }
       if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
       postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
       chase(c, m, ft.targetX, ft.targetY); // строевой командир с отрядом — vslot17 (бой строем) — кусок Д2 ❓
       return;
-    case ST.ready:
+    case FST.ready:
       if (rt.cooldown) return;
-      if (adjacent(c, m, t) && facing(m, t)) { rt.status = ST.hit; setDoing(c, m, DOING_HIT); return; }
+      if (adjacent(c, m, t) && facing(m, t)) { rt.status = FST.hit; setDoing(c, m, DOING_HIT); return; }
       break;
-    case ST.hit:
+    case FST.hit:
       if (!(ft.events & EV_HIT)) {
         if (adjacent(c, m, t) && facing(m, t)) takeMeleeHit(c, t, m);
         setAttackCooldown(fighterFor(c, m), false, c.params);
       }
       break;
-    case ST.aim:
+    case FST.aim:
       if (rt.cooldown) return;
-      if (inShotRange(c, m, t)) { if (!facing(m, t)) break; rt.status = ST.shoot; setDoing(c, m, DOING_SHOOT); return; }
+      if (inShotRange(c, m, t)) { if (!facing(m, t)) break; rt.status = FST.shoot; setDoing(c, m, DOING_SHOOT); return; }
       break;
-    case ST.shoot:
+    case FST.shoot:
       if (!(ft.events & EV_SHOOT)) {
         if (inShotRange(c, m, t) && facing(m, t)) startAttack(c, m, attackTargetOf(c, m));
         setAttackCooldown(fighterFor(c, m), true, c.params);
       }
       break;
-    case ST.defend: case ST.defFace: case ST.defHit:
+    case FST.defend: case FST.defFace: case FST.defHit:
       if (defend(c, m)) return;
-      rt.status = ST.attack; lv.mv.findRouteCounter = 0; return;
-    case ST.stand:
+      rt.status = FST.attack; lv.mv.findRouteCounter = 0; return;
+    case FST.stand:
       if (speedOf(c, m) === 0) return;
       break;
     default:
-      if (rt.status >= 0x11 && rt.status <= ST.btEnd) { // число: 0x11…0x18 — BloodThirst
+      if (rt.status >= 0x11 && rt.status <= FST.btEnd) { // число: 0x11…0x18 — BloodThirst
         if (bloodThirst(c, m)) return;
-        rt.status = ST.attack; lv.mv.findRouteCounter = 0; return;
+        rt.status = FST.attack; lv.mv.findRouteCounter = 0; return;
       }
       return;
   }
-  rt.status = ST.attack;
+  rt.status = FST.attack;
 }
 
 const speedOf = (c: MoveCtx, m: Man): number => updateSpeed(fighterFor(c, m), m.building ? null : cellType(c.g, m), c.params, runTarget(c, m));
 /** Цель бега Man_UpdateSpeed: mode 4, status 4 — attackTarget и расстояние до неё (FUN_080add00) 📖. */
 export function runTarget(c: MoveCtx, m: Man): { f: Fighter; cells: number } | undefined {
   const rt = liveOf(m).rt;
-  if (rt.mode !== MODE.attack || rt.status !== ST.attack) return undefined;
+  if (rt.mode !== MODE.attack || rt.status !== FST.attack) return undefined;
   const t = attackTargetOf(c, m);
   return t ? { f: fighterFor(c, t), cells: manDistance(m, t) } : undefined;
 }
@@ -408,60 +408,60 @@ export function guard(c: MoveCtx, m: Man): void {
   if (!GUARD_DEFAULT || !(c.hooks.needGuard ?? (x => needGuard(c, x)))(m)) { goToWork(c, m); return; }
   const tOk = (t: Man | null): t is Man => !!t && isAlive(t) && !t.building;
   switch (rt.status) {
-    case ST.attack: {
+    case FST.attack: {
       const t = attackTargetOf(c, m);
       if (tOk(t) && inGuardRange(c, m, t) && (!isCaster(m) /* || currentSpell — этап 9 */) && !t.poisoned) {
         if (isMelee(m) && adjacent(c, m, t)) {
-          if (face(m, dirTo(m, t))) { rt.status = ST.ready; dropRoute(mv); }
+          if (face(m, dirTo(m, t))) { rt.status = FST.ready; dropRoute(mv); }
           mv.findRouteCounter = 0; return;
         }
         if (isShooter(m) && inShotRange(c, m, t)) {
-          if (face(m, dirTo(m, t))) { rt.status = ST.aim; dropRoute(mv); }
+          if (face(m, dirTo(m, t))) { rt.status = FST.aim; dropRoute(mv); }
           mv.findRouteCounter = 0; return;
         }
         if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
         postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
-        if (!chase(c, m, ft.targetX, ft.targetY)) rt.status = ST.stand;
+        if (!chase(c, m, ft.targetX, ft.targetY)) rt.status = FST.stand;
         return;
       }
-      rt.status = ST.stand; return;
+      rt.status = FST.stand; return;
     }
-    case ST.ready: {
+    case FST.ready: {
       const t = attackTargetOf(c, m);
-      if (!tOk(t)) { rt.status = ST.stand; return; }
+      if (!tOk(t)) { rt.status = FST.stand; return; }
       if (rt.cooldown) return;
-      if (adjacent(c, m, t) && facing(m, t)) { rt.status = ST.hit; setDoing(c, m, DOING_HIT); return; }
-      rt.status = ST.attack; return;
+      if (adjacent(c, m, t) && facing(m, t)) { rt.status = FST.hit; setDoing(c, m, DOING_HIT); return; }
+      rt.status = FST.attack; return;
     }
-    case ST.hit: {
+    case FST.hit: {
       if (!(ft.events & EV_HIT)) {
         const t = attackTargetOf(c, m);
         if (adjacent(c, m, t) && facing(m, t!) && !t!.building) takeMeleeHit(c, t, m);
         setAttackCooldown(fighterFor(c, m), false, c.params);
       }
-      rt.status = ST.attack; return;
+      rt.status = FST.attack; return;
     }
-    case ST.aim: {
+    case FST.aim: {
       const t = attackTargetOf(c, m);
-      if (!tOk(t)) { rt.status = ST.stand; return; }
+      if (!tOk(t)) { rt.status = FST.stand; return; }
       if (rt.cooldown) return;
-      if (!inShotRange(c, m, t) || !facing(m, t) || t.building) { rt.status = ST.attack; return; }
-      rt.status = ST.shoot; setDoing(c, m, DOING_SHOOT); return;
+      if (!inShotRange(c, m, t) || !facing(m, t) || t.building) { rt.status = FST.attack; return; }
+      rt.status = FST.shoot; setDoing(c, m, DOING_SHOOT); return;
     }
-    case ST.shoot: {
+    case FST.shoot: {
       if (!(ft.events & EV_SHOOT)) {
         const t = attackTargetOf(c, m);
         if (inShotRange(c, m, t) && facing(m, t!) && !t!.building) startAttack(c, m, attackTargetOf(c, m));
         setAttackCooldown(fighterFor(c, m), true, c.params);
       }
-      rt.status = ST.attack; return;
+      rt.status = FST.attack; return;
     }
-    case ST.defend: case ST.defFace: case ST.defHit:
-      if (!defend(c, m)) { rt.status = ST.stand; mv.findRouteCounter = 0; }
+    case FST.defend: case FST.defFace: case FST.defHit:
+      if (!defend(c, m)) { rt.status = FST.stand; mv.findRouteCounter = 0; }
       return;
-    case ST.stand: guardIdle(c, m); return;
+    case FST.stand: guardIdle(c, m); return;
     default:
-      if (rt.status >= 0x11 && rt.status <= ST.btEnd) { if (!bloodThirst(c, m)) { rt.status = ST.stand; mv.findRouteCounter = 0; } } // число: 0x11…0x18
+      if (rt.status >= 0x11 && rt.status <= FST.btEnd) { if (!bloodThirst(c, m)) { rt.status = FST.stand; mv.findRouteCounter = 0; } } // число: 0x11…0x18
       // 0x19 — конец заклинания охраны (этап 9)
       return;
   }
@@ -492,7 +492,7 @@ function guardIdle(c: MoveCtx, m: Man): void {
   }
   if (go) {
     const t = attackTargetOf(c, m)!;
-    mv.findRouteCounter = 0; rt.status = ST.attack; ft.targetX = t.x; ft.targetY = t.y;
+    mv.findRouteCounter = 0; rt.status = FST.attack; ft.targetX = t.x; ft.targetY = t.y;
     onAttackedBy(c, t, m);
     return;
   }
@@ -519,8 +519,8 @@ export function manDie(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
   if (m.items.length) c.emit?.({ type: 'itemsLost', province: c.province, man: m.index, items: m.items.length });
   leaveSquad(c, m);
-  if (rt.mode === MODE.guard && rt.status !== ST.stand) { const t = attackTargetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
-  if (rt.status >= ST.bt && rt.status <= ST.btShoot) { const t = targetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
+  if (rt.mode === MODE.guard && rt.status !== FST.stand) { const t = attackTargetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
+  if (rt.status >= FST.bt && rt.status <= FST.btShoot) { const t = targetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
   ft.attackTarget = 0; ft.target = 0;
   if (m.building) vaporize(c, m);
   const b = provLive(c.p).battle;
@@ -559,4 +559,3 @@ export function referenced(c: MoveCtx, idx: number): boolean {
   return (provLive(c.p).ufos ?? []).some(u => u.shooter === idx || u.target === idx);
 }
 
-export { missileHit };

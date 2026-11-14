@@ -64,7 +64,7 @@ function aim(u: Missile, base: [number, number], off: readonly [number, number])
   u.sx = base[0] + off[0]; u.sy = base[1] + off[1];
   const [tx, ty] = cellPx(u.tx, u.ty);
   u.dx = tx - u.sx; u.dy = ty - u.sy;
-  u.len = Math.trunc(Math.sqrt((u.dx * LEN_X) ** 2 + (u.dy * LEN_Y) ** 2)) || 1;
+  u.len = Math.trunc(Math.sqrt((u.dx * LEN_X) ** 2 + (u.dy * LEN_Y) ** 2)) || 1; // число: квадрат; длина 0 → 1
   u.done = 0;
   advance(u);
 }

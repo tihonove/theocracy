@@ -33,7 +33,7 @@ let spiral: Spiral | null = null;
 function spiralTable(): Spiral {
   if (spiral) return spiral;
   const dist = new Uint8Array(SIDE * SIDE);
-  for (let r = 0; r < SIDE; r++) for (let c = 0; c < SIDE; c++) dist[r * SIDE + c] = Math.round(Math.sqrt((r - MAXRAD) ** 2 + (c - MAXRAD) ** 2));
+  for (let r = 0; r < SIDE; r++) for (let c = 0; c < SIDE; c++) dist[r * SIDE + c] = Math.round(Math.sqrt((r - MAXRAD) ** 2 + (c - MAXRAD) ** 2)); // число: квадрат (** 2)
   const d: number[] = [], j: number[] = [], i: number[] = [];
   for (let k = 1; k <= MAXRAD; k++)
     for (let r = 0; r < SIDE; r++) for (let c = 0; c < SIDE; c++)
@@ -220,5 +220,4 @@ export function serviceOne(g: MenGrid, pc: ProvinceCombat, m: Man): void {
 
 /** Сброс осмотра при входе (Man_ResetRuntime: lookAround = 0) 📖. */
 export function resetLooks(pc: ProvinceCombat): void { pc.looks = []; pc.lookAcc = 0; }
-export { newLook };
 export const provLook = provLive;

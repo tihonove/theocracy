@@ -23,3 +23,7 @@ export * from './requests.ts';
 export * from './move.ts';
 export * from './orders.ts';
 export * from './frame.ts';
+export * from './look.ts';
+export * from './fight.ts';
+export * from './missiles.ts';
+export * from './battle.ts';

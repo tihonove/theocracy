@@ -5,7 +5,7 @@
 import { rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepGoal } from '../core/index.ts';
 import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
 import {
-  attackPerson, attackStep, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, ST,
+  attackPerson, attackStep, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, FST,
   targetOf, vaporize,
 } from './fight.ts';
 import { isEnemyTribe, REVEAL_FRAMES } from './fighter.ts';
@@ -164,11 +164,11 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         }
       } else if (rt.status === STATUS.needRoute) {
         if (needRoute(c, m)) rt.status = STATUS.walk;
-      } else if (rt.status === ST.defend || rt.status === ST.defFace || rt.status === ST.defHit) {
+      } else if (rt.status === FST.defend || rt.status === FST.defFace || rt.status === FST.defHit) {
         if (!defend(c, m)) { rt.status = STATUS.needRoute; mv.findRouteCounter = 0; }
-      } else if (rt.status === ST.stand) {
+      } else if (rt.status === FST.stand) {
         if (speedNow(c, m) !== 0) rt.status = STATUS.walk;
-      } else if (rt.status >= 0x11 && rt.status <= ST.btEnd) { // число: 0x11…0x18 — BloodThirst
+      } else if (rt.status >= 0x11 && rt.status <= FST.btEnd) { // число: 0x11…0x18 — BloodThirst
         if (!bloodThirst(c, m)) { rt.status = STATUS.needRoute; mv.findRouteCounter = 0; }
       }
       break;
@@ -177,9 +177,9 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         if (walkToTarget(c, m)) goToWork(c, m);
       } else if (rt.status === STATUS.needRouteBld) {
         if (needRoute(c, m)) rt.status = STATUS.walkBld;
-      } else if (rt.status === ST.defend || rt.status === ST.defFace || rt.status === ST.defHit) {
+      } else if (rt.status === FST.defend || rt.status === FST.defFace || rt.status === FST.defHit) {
         if (!defend(c, m)) { rt.status = STATUS.needRouteBld; mv.findRouteCounter = 0; }
-      } else if (rt.status >= 0x11 && rt.status <= ST.btEnd) { // число: 0x11…0x18
+      } else if (rt.status >= 0x11 && rt.status <= FST.btEnd) { // число: 0x11…0x18
         if (!bloodThirst(c, m)) { rt.status = STATUS.needRouteBld; mv.findRouteCounter = 0; }
       }
       break;
@@ -196,9 +196,9 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       else if (rt.status === 0xf) { // число: status 0xf — идёт к месту у командира
         if (!mv.route || !mv.routeLen) { if (!inQueue(mv)) needRoute(c, m); }
         else if (walkToTarget(c, m)) goToWork(c, m);
-      } else if (rt.status === ST.defend || rt.status === ST.defFace || rt.status === ST.defHit) {
+      } else if (rt.status === FST.defend || rt.status === FST.defFace || rt.status === FST.defHit) {
         if (!defend(c, m)) { rt.status = STATUS.stand; mv.joinRetry = 0; }
-      } else if (rt.status >= 0x11 && rt.status <= ST.btEnd) { rt.status = STATUS.stand; mv.joinRetry = 0; } // число: 0x11…0x18
+      } else if (rt.status >= 0x11 && rt.status <= FST.btEnd) { rt.status = STATUS.stand; mv.joinRetry = 0; } // число: 0x11…0x18
       break;
     case MODE.guard:
       guard(c, m);
