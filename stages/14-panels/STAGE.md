@@ -216,3 +216,8 @@
 - 2026-11-13, от этапа 15: `port/src/app/panels/lab.ts` (`PanelLabOpts.values`) и `port/src/app/panels/realm-lab.ts`
   (`RealmPanelLabOpts.values`) — необязательный источник чисел панелей; лаборатория (`src/lab/views.ts`) даёт числа
   экономики, когда модуль экономики настоящий (`economy=original`); без него — как было (`STUB_VALUES`).
+- 2026-11-14, от этапа 15: ввод ползунков окна работ наместника — `view/panels/province/info-windows.ts` (`jobKnobAt`,
+  `jobKnobBound`, `jobSliderPercent`, `jobSliderWeight` — cVOLittleDragBox::Process 0x8082b60, cVODragBox::Bound/GetXX,
+  cVOLittleSlider::Notify 0x80832a0, cVOJobWindow::Notify 0x8084370), `app/panels/input.ts` (`PanelsState.jobDrag`,
+  `jobSliderInput`), вызов из `app/shell.ts` при открытом Province Info; команда `jobSlider` (экономика). Строка в `out/panels.md`
+  («Кнопки, которые не команды») обновлена. Замок работы (+0x11) не сделан — этап 16.

@@ -292,7 +292,8 @@ export function infoWindows(c: PanelCtx): Element[] {
 // cVOLittleSlider::vslot1 0x8083090 — data/provinfo/csik.raw (AMask) в (0, 0); бегунок cVOLittleDragBox data/provinfo/gomboc.raw
 // (AMask) в x = ((v·0xffff / 100) & 0xffff)·(0x52 − ширина бегунка) / 0xffff (FUN_08084180: SetAct), v = keepSum / 100 —
 // FUN_080b8fd0: включена ? +0x12 (Job.value) : 0. Ползунок двигает cJobHandler::SetJobKeepSum (Notify 0x8084370, 0x400 + k) —
-// команда jobKeepSum; нажатие на бегунок без сдвига переключает замок +0x11 (FUN_080b9020; Job.flag ❓ вид не разобран).
+// команда jobSlider (ввод — jobKnobAt ниже, app/panels/input.ts); событие ползунка sInput 4/2 (vslot2 0x8083360; ❓ какое — не
+// разобрано) переключает замок +0x11 (FUN_080b9020; Job.flag; вид не разобран) — в порте нет (этап 16).
 export const JOB_WIN = { x: 0x1e, y: 0x11b, w: 0x55, h: 0xf7, dy: 0x1d, range: 0x52 }; // число: FUN_0807b7e0 — FUN_080833f0(…, 0x1e, 0x11b, 0x55, 0xf7); ctor — шаг 0x1d, дорожка 0x52
 export const JOB_FILES = { track: 'data/provinfo/csik.raw', knob: 'data/provinfo/gomboc.raw' } as const;
 const SCALE = 0xffff, PCT_JOB = 100; // число: FUN_08084180 — масштаб 0xffff, проценты (keepSum / 100)
@@ -301,6 +302,43 @@ const SCALE = 0xffff, PCT_JOB = 100; // число: FUN_08084180 — масшт�
 export function jobKnobX(keepSum: number, knobW: number): number {
   const v = Math.trunc(keepSum / PCT_JOB);
   return Math.trunc((((Math.trunc((v * SCALE) / PCT_JOB)) & SCALE) * (JOB_WIN.range - knobW)) / SCALE);
+}
+
+// Ввод ползунка (cVOLittleDragBox::Process 0x8082b60, cVODragBox::Bound 0x82cf590 / GetXX 0x82cf720, cVOLittleSlider::Notify
+// 0x80832a0, cVOJobWindow::Notify 0x8084370) 📖 readable/theocracy.real/cVOLittleDragBox.c, cVOLittleSlider.c, cVOJobWindow.c:
+//   нажатие левой (sInput 4/0) на бегунке (IsInFocus) — бегунок взят, запомнена точка взятия (GetRelPointerPos);
+//   движение (sInput 1) взятого — x бегунка = указатель − точка взятия (в ползунке), Bound: 0 (+0xe0) … 0x52 (+0xe8) − ширина;
+//   GetXX = x·0xffff / (0x52 − ширина) & 0xffff; Notify ползунка: v = 0 (+0x110) + GetXX·(100 (+0x114) − 0) / 0xffff;
+//   v ≠ act (+0x118) — сообщение окну работ, act = v; окно работ: SetJobKeepSum(k, v·100 & 0xffff) — команда jobSlider;
+//   отпускание (sInput 4/1) — бегунок отпущен. Каждый кадр (0x40) FUN_08084180 ставит бегунки по состоянию (вид — из Job.value).
+const JOB_MIN = 0, JOB_MAX = 100; // число: cVOJobWindow ctor — пределы ползунка +0x110 = 0, +0x114 = 100
+
+/** cVODragBox::Bound 0x82cf590: x бегунка в ползунке — в пределах дорожки (0 … 0x52 − ширина). */
+export const jobKnobBound = (x: number, knobW: number): number => Math.min(Math.max(x, 0), JOB_WIN.range - knobW);
+
+/** cVODragBox::GetXX 0x82cf720 + cVOLittleSlider::Notify 0x80832a0: x бегунка → проценты ползунка (0…100). */
+export function jobSliderPercent(knobX: number, knobW: number): number {
+  const span = JOB_WIN.range - knobW;
+  const xx = span === 0 ? 0 : Math.trunc((knobX * SCALE) / span) & SCALE;
+  return JOB_MIN + Math.trunc((xx * (JOB_MAX - JOB_MIN)) / SCALE);
+}
+
+/** cVOJobWindow::Notify 0x8084370: проценты ползунка → вес SetJobKeepSum (param·100 & 0xffff). */
+export const jobSliderWeight = (percent: number): number => (percent * PCT_JOB) & SCALE;
+
+/** Бегунок ползунка работы под точкой экрана (Province Info открыт, окно работ в дереве — наместник включён):
+ *  работа, x бегунка в ползунке и точка взятия (x указателя относительно бегунка). */
+export function jobKnobAt(c: PanelCtx, x: number, y: number): { job: number; knobX: number; grab: number } | null {
+  const p = prov(c);
+  if (!p || !provinceHasGovernor(p) || !p.governorOn) return null;
+  const k = c.res.image(JOB_FILES.knob);
+  for (const j of p.jobs) {
+    if (!j.unk10) continue;
+    const kx = jobKnobX(j.value, k.width), sx = JOB_WIN.x + kx, sy = JOB_WIN.y + j.type * JOB_WIN.dy;
+    const inWin = x >= JOB_WIN.x && y >= JOB_WIN.y && x < JOB_WIN.x + JOB_WIN.w && y < JOB_WIN.y + JOB_WIN.h; // cVObject: ребёнок отсечён окном
+    if (inWin && x >= sx && x < sx + k.width && y >= sy && y < sy + k.height) return { job: j.type, knobX: kx, grab: x - sx };
+  }
+  return null;
 }
 
 function jobWindowElements(p: Province): Element[] {
