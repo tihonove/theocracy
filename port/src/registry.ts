@@ -11,6 +11,6 @@ export const REGISTRY: ModuleRegistry = {
   combat: { original: originalCombat }, // этап 8 (движение и путь; бой — кусок Д)
 };
 
-/** Набор модулей страницы игры (/play.html) по умолчанию: настоящие — что готово (экономика, этап 7), остальное — заглушки.
- *  Адрес `?modules=…` заменяет его целиком (`?modules=economy=stub` — без экономики). */
-export const PLAY_MODULES = 'economy=original';
+/** Набор модулей страницы игры (/play.html) по умолчанию: настоящие — что готово (экономика, этап 7; движение и бой,
+ *  этап 8), остальное — заглушки. Адрес `?modules=…` заменяет его целиком (`?modules=economy=stub` — без экономики и боя). */
+export const PLAY_MODULES = 'economy=original,combat=original';
