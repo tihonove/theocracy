@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Манифест записей эталона этапа 8: stages/8-combat/out/manifest-scenarios.sha256 (пути от work/ + sha256).
   python3 -I stages/8-combat/src/manifest.py
-Входят: routes/, battles/, capture/, gameover/, formulas/ (без in/ — копии стартовых сохранений, — _sessions/, probe/)."""
+Входят: routes/, battles/, capture/, gameover/, formulas/, …, owner/ (без in/ — копии стартовых сохранений, — _sessions/, probe/)."""
 import hashlib
 from pathlib import Path
 
@@ -10,7 +10,7 @@ REPO = HERE.parents[2]
 MAIN = Path.home() / 'workspace/theocracy'
 WORK = MAIN / 'work/8-combat'
 OUT = REPO / 'stages/8-combat/out/manifest-scenarios.sha256'
-PARTS = ('routes', 'battles', 'capture', 'gameover', 'formulas', 'formation-probe', 'orders', 'squad', 'panels', 'inbattle')
+PARTS = ('routes', 'battles', 'capture', 'gameover', 'formulas', 'formation-probe', 'orders', 'squad', 'panels', 'inbattle', 'owner')
 
 rows = []
 for part in PARTS:
