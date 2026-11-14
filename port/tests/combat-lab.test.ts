@@ -370,3 +370,88 @@ describe('снимки (регрессия): таблицы и кадры сос
     await expect(JSON.stringify(out, null, 1)).toMatchFileSnapshot('./__snapshots__/combat-lab/frames.json');
   });
 });
+
+// ---------------------------------------------------------------- вид в «DOM»: обработчики кнопок и щелчков по кадру (как
+// economy-lab.test.ts — минимальная подделка элементов; браузер проходит tests/e2e/combat-lab.spec.ts)
+import { vi } from 'vitest';
+import { battleStatView, combatView } from '../src/app/combat-lab.ts';
+import type { Frame } from '../src/view/index.ts';
+
+function fakeDom() {
+  const listeners: Record<string, ((e: unknown) => void)[]> = {};
+  const canvas: Record<string, unknown> = { width: 800, height: 600, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) };
+  canvas.closest = (sel: string) => (sel === 'canvas#frame' || sel === 'canvas' ? canvas : null);
+  const ctx = { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => undefined }; // число: RGBA
+  const stat = { innerHTML: '', querySelector: (_sel: string) => (stat.innerHTML.includes('canvas') ? { getContext: () => ctx } : null) };
+  const nodes: Record<string, unknown> = {
+    '#cb-ctl': { innerHTML: '' }, '#cb-tables': { innerHTML: '' }, '#cb-frame': { innerHTML: '', contains: (c: unknown) => c === canvas }, '#cb-stat': stat,
+  };
+  const status = { textContent: '' };
+  const el = {
+    innerHTML: '', addEventListener: (t: string, f: (e: unknown) => void) => { (listeners[t] ??= []).push(f); }, dispatchEvent: () => true,
+    querySelector: (sel: string) => (sel === '#cb-action-status' ? status : nodes[sel] ?? null),
+  };
+  const fire = (t: string, e: Record<string, unknown>) => { for (const f of listeners[t] ?? []) f({ preventDefault: () => undefined, ...e }); };
+  const act = (a: string) => fire('click', { target: { closest: (sel: string) => (sel === '[data-act]' ? { dataset: { act: a } } : null) } });
+  return { el: el as unknown as HTMLElement, nodes, status, stat, fire, act, canvas };
+}
+
+describe('вид combat в «DOM»', () => {
+  it('кнопки, выделение, щелчки по кадру, окно итогов после боя; вид battle-stat', async () => {
+    const s = await real('fight-1v1', 1);
+    const d = fakeDom();
+    const frames: string[] = [];
+    const v = combatView(async (_el, fr) => { const r = await fr(); frames.push(r.status); });
+    v.render(d.el, s);
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(0));
+    expect((d.nodes['#cb-tables'] as { innerHTML: string }).innerHTML).toContain('cb-men');
+    d.act('guard');
+    await vi.waitFor(() => expect(d.status.textContent).toBe('manGuard: исполнено'));
+    d.act('selNone');
+    expect((d.nodes['#cb-tables'] as { innerHTML: string }).innerHTML).not.toContain('class="sel"');
+    d.act('stop'); // никто не выделен — нечего слать
+    await vi.waitFor(() => expect(d.status.textContent).toMatch(/нечего слать/));
+    d.act('selDefault');
+    expect((d.nodes['#cb-tables'] as { innerHTML: string }).innerHTML).toContain('class="sel"');
+    d.fire('click', { target: { closest: () => null } }); // не кнопка
+    d.fire('contextmenu', { target: d.canvas });
+    d.fire('mousedown', { button: 1, target: d.canvas, clientX: 0, clientY: 0 }); // число: средняя кнопка — ничего
+    d.fire('mousedown', { button: 0, target: { closest: () => null }, clientX: 0, clientY: 0 }); // не по кадру
+    // правая кнопка по клетке ног врага (камера — на выделенном своём)
+    const app = await AppSession.open(s.files);
+    await app.res.load([prov(s).mapFile.replace(/[\s\0]+$/, '')]);
+    const sel = defaultSelection(s.state, PROV), foe = foesOf(s)[0];
+    const cam = combatCamera(s.state, PROV, sel, sceneMap(app.res, prov(s)).grid);
+    const at = peopleOnScreen(prov(s), cam, WIN_PANEL).find(x => x.man === foe)!.c;
+    d.fire('mousedown', { button: 2, target: d.canvas, clientX: at.x, clientY: at.y, shiftKey: false }); // число: правая кнопка
+    await vi.waitFor(() => expect(d.status.textContent).toBe('manAttack: исполнено'));
+    d.fire('mousedown', { button: 0, target: d.canvas, clientX: 3, clientY: 40, shiftKey: false }); // число: пустое место — снять
+    await vi.waitFor(() => expect((d.nodes['#cb-tables'] as { innerHTML: string }).innerHTML).not.toContain('class="sel"'));
+    for (let i = 0; i < 2000 && !s.log.some(r => r.events.some(e => e.type === 'battleEnd')); i++) s.step(); // число: предел кадров
+    v.render(d.el, s);
+    expect(d.stat.innerHTML).toContain('cb-stat-frame');
+    v.render(d.el, s); // окно уже есть — не пересоздаётся
+    await new Promise(r => setTimeout(r, 200)); // число: мс — кадр окна итогов дорисован
+    // battle-stat: адрес win=0 — поражение
+    const g = globalThis as { location?: { search: string } };
+    g.location = { search: '?win=0&prov=25' };
+    try {
+      let got: { f: Frame; status: string } | null = null;
+      battleStatView(async (_el, fr) => { got = await fr(); }).render({} as HTMLElement, s);
+      await vi.waitFor(() => expect(got).not.toBeNull());
+      expect(got!.status).toMatch(/Defeat; снимки боя/);
+      g.location = { search: '?men=999999' };
+      const d2 = fakeDom();
+      combatView(async () => undefined).render(d2.el, s);
+      expect((d2.nodes['#cb-tables'] as { innerHTML: string }).innerHTML).not.toContain('class="sel"');
+    } finally { delete g.location; }
+  });
+  it('итоги без поля summary модуля боя: снимок «до» и счёт сейчас', async () => {
+    const s = await real('fight-5v5', 3);
+    const b = prov(s).combat!.battle!;
+    delete (b as { summary?: unknown }).summary;
+    const d = battleStatOf(s.state, PROV)!;
+    expect(d.cols[0][2]).toBe(5); // число: «до» — пять своих воинов
+    expect(d.victory).toBe(true);
+  });
+});
