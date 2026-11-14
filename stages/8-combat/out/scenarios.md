@@ -166,6 +166,54 @@ HP — пересчёт `Man_RecalcStats`, — для ST не считаются
   Realm — эту механику (выход, приказ отряду Realm, вход в чужую провинцию) не разбирал и не снимал. Урона по зданиям в
   бою нет (combat.md), «захват здания» отдельно не наблюдался.
 
+## Записи эталона: досъёмка (кусок В2)
+Тот же метод (память игры по кадрам, приказы мышью, консоль — подмостки). Записи — `~/workspace/theocracy/work/8-combat/`
+(манифест тот же), срезы — `records/`. Новые поля чтения (`src/olib.py`): здания `buildingByIndex` 0x864a120 (племя +0x3c,
+место, имя), флаги `cProvince` (owner, battleSituation, battleStatFrames, hostilesPresent; mechanics.md §6.8).
+Ручная разведка — `src/peek.py` (печать людей/зданий/провинции идущей игры).
+
+### Сдача игрока и захват здания (критерий 9) — `src/capture2.py surrender`, записи `work/8-combat/capture/surrender/rep{1,2}/`, срез `records/capture.json` → `surrenderCapture`
+**Постановка** (новая партия, провинция 25; консоль — подмостки, список в `meta.json` → `console`): `killtribe 0` → `man slave 0 1`
+у (80,520) (у игрока один раб, бойцов нет) → в **одной** консоли подряд `man swordsman 1 1` у (720,520) и `man spy 0 1` у (150,470)
+(≈ 90 кадров между ними, но раньше конца боя) → `man swordsman 0 1` у (150,470) → рамка вокруг мечника → **правый клик по дворцу**
+(440,230) (журнал: `NAME:[Palace]`, `TD(41,72)`) → ждать смены племени дворца → `killtribe 1` → конец боя → окно итогов → Ok →
+Realm → `after.tsg`. Запись: `trace.jsonl` (люди по кадрам), `blds.jsonl` (племя 20 зданий провинции и флаги провинции по кадрам).
+
+| что | р1 | р2 | ✅ эталон |
+|---|---|---|---|
+| враг появился → «Battle situation begin» и **«Player surrenders.» в том же кадре** (бойцов у игрока нет) | кадр 515 | 516 | журнал + `blds.jsonl` |
+| сдача: **все 20 зданий** провинции → племя 1 (`Province_TransferTribe 0 → 1`), раб → племя 1; владелец провинции **остаётся 0** | 515 | 516 | `tribesAfterSurrender` |
+| без людей игрока `hostilesPresent = 0`, `battleStatFrames` 50 → … −1 за кадр; появился разведчик — счёт **встал** (16), не сброшен | 516…550 | — | `blds.jsonl` |
+| приказ: мечник №285 `mode 1, status 3` → `status 2` (идёт к зданию), из (115,243) | 870 | 872 | `trace.jsonl` |
+| **захват**: дворец (№477) → племя 0, мечник встал у стены (123,229) в `mode 7, status 13` (Guard — `Man_GoToWork(0)`), внутрь не вошёл (`building 0`); остальные 19 зданий — племени 1 | **939** (+69) | **942** (+70) | `tribesAfterCapture` |
+| дальше враг-мечник подошёл сам, бой 1 на 1: мечник №285 погиб (р1 — кадр 1055) | | | |
+| `killtribe 1` → «Battle situation end» через 50 кадров **с 16** (счёт продолжился с места остановки) → окно итогов «Victory» → Realm; владелец 0, GAME OVER нет (жив разведчик) | 1112 | 1074 | `summary.png`, `after.tsg` |
+
+Окно итогов р1 (`summary.png`): Warrior «Your Before 0 / After 2» (мечник и разведчик появились после снимка «до»), Slave 1/0, «Enemy
+Before» Warrior 1 / After 0 — снимок «до» взят в кадре начала боя (раб уже есть, враг уже есть). Повторы совпали: время от приказа
+до захвата 69/70 кадров (±1, как у маршрутов); путь — 16/14 смен клетки (клетка цели у разных повторов разная: (123,229) и
+(122,231) — край дворца ближе к тому, где оказался мечник).
+- ❗ **Сбой игры** (`capture/reenter-crash/`): та же сдача, но `killtribe 1` **до** захвата → конец боя → Realm → вход в провинцию 25
+  (её здания племени 1, владелец 0) → **SIGSEGV** в `0x081c908b` (стек: `0x080bb845` ← `FUN_081fa470` ← клик Realm). Причина ❓
+  (по стеку — вход в провинцию `cProvince::vslot1`); для порта: состояние «здания не того племени, что владелец» в живой игре не
+  возникает, кроме этой лазейки.
+- **Как враг берёт здание игрока — не снято.** По коду (📖 `FUN_080542d0`, cProvince.c:787) захват соседнего здания делает только
+  боевой ИИ (`cBattleAI::Process`, шаг 12), а ИИ создаётся **при входе** в провинцию, где уже есть чужие (`FUN_08060ec0` из
+  `cProvince::vslot1`). Пробовал: (1) поставить врагов у дворца без своих людей и выйти в Realm, чтобы сохранить — выход из
+  провинции без своих людей = смена владельца и **GAME OVER** (`capture/probe-a1/`); (2) враги, поставленные консолью при своих людях, —
+  бой сразу, выход Escape даёт окно «Gods do not favour you. Do you surrender?» (Escape/Emulate/Cancel), сохранить нельзя; враги без
+  ИИ стоят в Guard и к зданиям не идут (разведка `s8-c2-probe1`, 15 с: `mode 7`, здание племени 0; окно сдачи — `capture/p2.png`).
+- **Поход в чужую провинцию — не снят.** Найдено, как войско выходит: клавиша **L** — Caravan Camp (Tent, ставится сразу, племя 0),
+  выделенные бойцы по правому клику входят в лагерь (41 человек, `menInside 41`), Escape → Realm: журнал `Leave VOID`, на карте отряд
+  игрока. Выделить отряд — ЛКМ по нему (`MLBPhase eUSelect → eUnitCMD`); **правый** клик по провинции (не левый, как в заметке этапа 14)
+  → Caravan Command Panel (`Unit CMD req`, 4 кнопки + Cancel). **Кнопки 1–4 не нажимаются** (клик, долгое нажатие, разные точки
+  кнопки; подсказка при наведении есть — «Attack», «Go There And Wait»; Cancel работает), время Realm шло и стояло — одинаково;
+  отряд остаётся на месте (кадры и журнал — `capture/caravan/`: `c2` лагерь, `c4` отряд на карте, `c8` панель, `c9`/`c11` наведение,
+  `c19` нажатие; сохранение с отрядом в Realm — `capture/caravan/army-realm.tsg`).
+  Причина ❓ (по коду кнопки — обычные `cVOAButton` id 1…4, Notify `cUnitCMDReq` 0x82d8d00). Дорожные камни (`building shitfuck3` →
+  «South Road Stone») всегда племени 10 (`cBld_RoadStone::vslot34` = 1): бойцы по правому клику подходят и «захватывают» его (племя
+  остаётся 10), внутрь не входят (`capture/caravan/b3.png`, `b5.png`) — выход не через них.
+
 ## Как пересоздать
 ```
 python3 -I stages/8-combat/src/routes.py setup                 # routes/start.tsg (~1 мин)
@@ -176,6 +224,7 @@ python3 -I stages/8-combat/src/battles.py run B1 … B9 --reps 3 # ~1 мин н�
 python3 -I stages/8-combat/src/battles.py summary              # → out/records/battles.json
 python3 -I stages/8-combat/src/gameover.py run --rep 1         # ~3 мин
 python3 -I stages/8-combat/src/formulas.py                     # без эталона → out/records/formulas.json
+python3 -I stages/8-combat/src/capture2.py surrender --rep 1     # кусок В2: сдача → захват дворца (~2 мин; --rep 2)
 python3 -I stages/8-combat/src/capture.py                      # без эталона → out/records/capture.json
 python3 -I stages/8-combat/src/manifest.py                     # → out/manifest-scenarios.sha256
 ```

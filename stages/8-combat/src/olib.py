@@ -41,13 +41,27 @@ MAN_FIELDS = {
     'xp': (0x80, '<i'), 'food': (0x84, '<h'),
     'realMode': (0x94, '<B'), 'appeared': (0x95, '<B'), 'index': (0x96, '<H'),
     'tribe': (0xb2, '<B'), 'caste': (0xb3, '<B'),
-    'stun': (0xc8, '<h'), 'nitems': (0xd8, '<H'), 'poisoned': (0xde, '<B'),
+    'prov': (0xc4, '<I'), 'stun': (0xc8, '<h'), 'nitems': (0xd8, '<H'), 'poisoned': (0xde, '<B'),
     'building': (0xe9, '<H'), 'x': (0xeb, '<h'), 'y': (0xed, '<h'), 'dir': (0xf7, '<B'),
     'mode': (0x104, '<i'), 'status': (0x108, '<i'), 'target': (0x10d, '<H'), 'atkTarget': (0x10f, '<H'),
     'doing': (0x11c, '<i'), 'frame': (0x120, '<B'), 'endFrame': (0x121, '<B'),
     'routePos': (0x15c, '<i'), 'routeLen': (0x160, '<i'),
     'speed': (0x166, '<H'), 'tire': (0x16a, '<B'), 'run': (0x16b, '<B'),
     'destX': (0x16c, '<i'), 'destY': (0x170, '<i'), 'cooldown': (0x1a8, '<h'),
+}
+
+# здания (structs.md «cBuilding»): buildingByIndex 0x864a120 (u16 → cBuilding*)
+BLDS_ADDR = 0x864a120
+BLD_FIELDS = {
+    'index': (0x17, '<H'), 'stock': (0x1a, '<7i'), 'prov': (0x38, '<I'), 'tribe': (0x3c, '<H'),
+    'bx': (0x98, '<i'), 'by': (0x9c, '<i'), 'bw': (0xa0, '<i'), 'bh': (0xa4, '<i'), 'stage': (0xa8, '<H'),
+    'menInside': (0xac, '<H'), 'namePtr': (0xb4, '<I'), 'underConstruction': (0xb8, '<B'),
+}
+# поля cProvince (structs.md, mechanics.md §6.8) — живые флаги боя
+PROV_FIELDS = {
+    'owner': (0x40aae, '<B'), 'underAttack': (0x40a31, '<B'), 'battleSituation': (0x40a4c, '<B'),
+    'battleEnding': (0x40a9c, '<B'), 'battleStatFrames': (0x40aa0, '<i'), 'hostilesPresent': (0x40e7c, '<B'),
+    'viewX': (0x40dc0, '<i'), 'viewY': (0x40dc4, '<i'),
 }
 
 
@@ -123,6 +137,36 @@ class Mem:
             except OSError:
                 pass
         return out
+
+    def blds(self, n=0x2000):
+        """{index: поля здания} — buildingByIndex (0x864a120, structs.md «cBuilding»)."""
+        raw = self.read(BLDS_ADDR, 4 * n)
+        out = {}
+        for i, p in enumerate(struct.unpack(f'<{n}I', raw)):
+            if not p:
+                continue
+            try:
+                b = self.read(p, 0xc0)
+            except OSError:
+                continue
+            d = {k: (lambda v: list(v) if len(v) > 1 else v[0])(struct.unpack_from(fmt, b, off))
+                 for k, (off, fmt) in BLD_FIELDS.items()}
+            try:
+                d['name'] = self.read(d.pop('namePtr'), 40).split(b'\0')[0].decode('latin1')
+            except OSError:
+                d['name'] = None
+            d['prov'] = d['prov']
+            out[i] = d
+        return out
+
+    def prov(self, fields=None):
+        p = self.u32(CURPROV_ADDR)
+        if not p:
+            return None
+        d = {'ptr': p}
+        for k, (off, fmt) in PROV_FIELDS.items():
+            d[k] = struct.unpack(fmt, self.read(p + off, struct.calcsize(fmt)))[0]
+        return d
 
     def close(self):
         os.close(self.f)
