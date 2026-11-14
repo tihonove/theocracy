@@ -35,7 +35,8 @@
 - `men.ts`: `leaderOf`, `inferiorsOf`, `alive`, `manByIndex`, `DOING_DYING` / `DOING_GHOST`.
 - Тело `w.body` (`core/seams.ts SpellBody`): `man`, `at`, `spellHit`, `addBonus`, `addMeleeRes`/`addMissileRes`/`setMagicRes`,
   `blind`, `stun`, `clearStun`, `addHideTime`, `createMan`, `setDoing`, `die`, `currentSpell`, `detach`, `lookAll` (осмотр
-  тип 9 — для Stars5/Soul6/Nature4; в бою нет маски племён и проверки края — см. «Входящие» этапа 8), `vision`.
+  тип 9 — Stars5/Soul6/Nature4: маска племён, край сетки, цена в сервер осмотра; клетку центра не обходит), `vision`,
+  `mapCell` (байт клетки карты под клеткой людей — Stars3).
 - Тесты: `tests/lib/magic.ts` — `arena()` (поле с настоящими боем и магией), `priestAt`, `rig` + `make` + `runSpell`
   (объект без жреца, `rig.cells` — клетки, запрошенные телом по кадрам: проверка формы области), `spellHits`.
 - Образцы: точка и рамка — `sun3.ts`, `sun6.ts`; ГСЧ в конструкторе — `sun5.ts`; групповое — `sun4.ts`/`moon4.ts`;
