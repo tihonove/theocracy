@@ -237,3 +237,4 @@
   считается модулем магии; `step.ts` зовёт его в кадре Realm **до** `economy.provincesPass` (модуль читает `lastEmulateDay`, пока
   экономика его не сдвинула). (2) `command.ts`: у `cast` необязательные `caster` (Man.index), `x`, `y`. Описание в
   `out/seams.md` не правил — допишите строку шва при случае.
+- 2026-11-14, от этапа 9 (кусок А): `core/save/types.ts` `Building.pyramid` — имена по коду (`cPyramidBuilding` 0x81bc7a0/0x81bc5f0): `unk230` = `sacrificing` (u8 +0x230), `tail = [sacrificeCaste +0x381, sacrificeClock +0x385, manaClock +0x389]`; порядок пар (victimsLeft, manaPerVictim) верный — ❓ можно снять.
