@@ -267,6 +267,28 @@ Before» Warrior 1 / After 0 — снимок «до» взят в кадре н
 Сравнение: B2 (те же 5 мечников **без** командира против 5) — поражение во всех трёх повторах. Р1 и р2 разошлись (кадр появления
 врагов 229 и 231 — разная фаза, как в B1–B3).
 
+### Кадры панелей человека и отряда (критерий 4) — `src/panels.py`, `work/8-combat/panels/` (`meta.json`: что выделено, кадр, поля людей из памяти в тот же момент)
+Каждый случай — свой сеанс: Load старта записи → провинция → рамка → кадр; затем **пробел** и ещё кадр. После Load боковая панель
+скрыта: выделение рамкой видно (кольца), но панель появляется только после пробела (кадры `*-space`).
+
+| кадр | что | старт |
+|---|---|---|
+| `man-one`, `man-one-space` | один мечник №280: панель cVOSelectedMan (Swordsman, полосы Xp/Hp/St/Att/Def) | battles/B1 |
+| `man-item`, `man-item-space` | мечник с Axe of Nature: та же панель + значок предмета | battles/B5 |
+| `group`, `group-space` | группа из рамки: значки каст с числами (лучник 1, раб 1, мечник 2, …) и полосы HP/ST/XP; в рамку попали и соседние люди старта — состав по панели, в `meta.json` — задуманные номера | routes/start |
+| `group-sword5`, `group-sword5-space` | пять мечников одной касты | battles/B2 |
+| `man-battle` | мечник №280 выделен во время боя 1 на 1 (после первого удара; панель скрыта, пробел не нажимали) | battles/B1 + `man swordsman 1 1` |
+| `summary-*` | окна итогов с разными числами (копии из записей): B4 р1 (10 на 10, Victory), отряд (Victory), сдача/захват (Slave 1 → Warrior 2), B2 р1 (Defeat) | — |
+| (ещё) | панель командира после GROUP — `squad/setup-lead-panel.png`; группа из 41 бойца у лагеря — `capture/caravan/c2.png` | |
+
+### Сохранение в бою и убитые в сохранении — `src/inbattle.py`, `work/8-combat/inbattle/`
+- **Во время боя сохраниться нельзя** ✅: в провинции кнопки Save нет (верхняя полоса провинции (120,13) — «Game Settings (O)»),
+  F5 ничего не открывает (`key-f5.png`); Escape — окно «Gods do not favour you. Do you surrender?» (Escape / Emulate / Cancel,
+  `btn-120-13.png`) вместо выхода в Realm, а Save есть только в Realm. Сохранение возможно после конца боя (игра сама выходит в Realm).
+- **Убитые остаются в сохранении** ✅ (срез `tsgmen.ts` после боя): `squad/fight/rep1/after.tsg` — в провинции 25 мечники 284–287 и все
+  враги 298, 308, 311, 320 с **HP 0, doing 10**, последний убитый 321 — HP 0, **doing 2** (ещё падает); погибшие подчинённые **выведены из
+  отряда**: группа `[280, [281]]` (командир и выживший). `battles/B4/rep1/after.tsg` — то же: 284, 285, 311, 320, 321 — HP 0, doing 10, племя 0.
+
 ## Как пересоздать
 ```
 python3 -I stages/8-combat/src/routes.py setup                 # routes/start.tsg (~1 мин)
@@ -283,6 +305,8 @@ python3 -I stages/8-combat/src/orders.py summary               # → out/records
 python3 -I stages/8-combat/src/squad.py setup                   # отряд: squad/start.tsg
 python3 -I stages/8-combat/src/squad.py march --reps 2; python3 -I stages/8-combat/src/squad.py fight --reps 2
 python3 -I stages/8-combat/src/squad.py summary                 # → out/records/squad.json
+python3 -I stages/8-combat/src/panels.py shots; python3 -I stages/8-combat/src/panels.py summaries   # кадры панелей
+python3 -I stages/8-combat/src/inbattle.py                     # сохранение в бою (~1 мин)
 python3 -I stages/8-combat/src/capture.py                      # без эталона → out/records/capture.json
 python3 -I stages/8-combat/src/manifest.py                     # → out/manifest-scenarios.sha256
 ```
