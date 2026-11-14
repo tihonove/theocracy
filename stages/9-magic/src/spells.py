@@ -362,12 +362,37 @@ def r_heal(idx, wait=12):
     return fn
 
 
-def r_icon(idx, n=10, wait=30):
+FOE_15 = (740, 470)         # ≈ 15–16 клеток: дальше охраны Soul1 (14), ближе Soul6/Nature4 (18)
+
+
+def r_heal_after(idx, wait=12):
+    """Бой вне магии: 2 своих мечника против 1 вражеского (вплотную); конец боя → окно итогов → Ok → Realm → снова в
+    провинцию; заклинание idx (лечение) по самому раненому своему мечнику (в бою щелчок по фигуре цели не принимался —
+    e-stars4, e-nature5-heal)."""
+    def fn(c):
+        c.console('mannaking 0')
+        o = c.spawn('swordsman', 0, 2, FOE_FAR)
+        c.spawn('swordsman', 1, 1, (FOE_FAR[0] + PIN_DX, FOE_FAR[1]))
+        c.s.mark()
+        c.s.live('wait_log "Battle situation end" 60', 'sleep 1.5', 'click 400 423', 'sleep 2.5')
+        c.ev('battleEnd')
+        c.s.to_province()
+        c.ev('province')
+        c.console('mannaking 1000')
+        v = c.m.men(set(o), fields={'hp', 'mhp', 'doing', 'tribe'})
+        alive = [i for i in o if v[i]['hp'] > 0 and v[i]['doing'] not in (2, 10) and v[i]['tribe'] == 0]
+        t = min(alive, key=lambda i: v[i]['hp'] - v[i]['mhp'])
+        c.cast(idx, ('man', t))
+        c.wait(wait)
+    return fn
+
+
+def r_icon(idx, n=10, wait=30, at=FOE_FAR):
     """«Нажать иконку» idx (без цели); n врагов (прижатых) в поле."""
     def fn(c):
         c.console('mannaking 1000')
         if n:
-            pin(c, n)
+            pin(c, n, at)
             c.wait(1)
         c.cast(idx)
         c.wait_quiet(idle=60, timeout=wait)
@@ -409,6 +434,7 @@ RUNS = {
     'e-moon4': dict(setup='moon', fn=r_buff(3, 25), desc='Moon4 Skin of Stone — свой мечник'),
     'e-soul4': dict(setup='soul', fn=r_buff(3, 22), desc='Soul4 Spirit of Braveness — свой мечник'),
     'e-nature5': dict(setup='nature', fn=r_buff(3, 12), desc='Nature5 Help from Nature (кнопка 3) — свой мечник'),
+    'e-nature5-heal2': dict(setup='nature', fn=r_heal_after(3, 12), desc='Nature5 — свой мечник, раненый в бою (после боя)'),
     'e-nature5-heal': dict(setup='nature', fn=r_heal(3, 12), desc='Nature5 — свой мечник, раненый всадником'),
     'e-stars4': dict(setup='stars', fn=r_on_foe(3), desc='Stars4 Dark Flower — враг-мечник (прижат)'),
     # площадные (кнопка 2)
@@ -424,6 +450,8 @@ RUNS = {
     'e-sun5': dict(setup='hsun', fn=r_area(4), desc='Sun5 Flash of Sun — 9 мечников'),
     'e-soul5': dict(setup='hsoul', fn=r_point(4), desc='Soul5 Mouth of the Void — телепорт в (+8, −10)'),
     'e-soul6': dict(setup='hsoul', fn=r_icon(5, 10), desc='Soul6 Souls of Betrayal — 10 мечников'),
+    'e-soul6-far': dict(setup='hsoul', fn=r_icon(5, 10, 30, FOE_15), desc='Soul6 — 10 всадников в ≈15 клетках (вне охраны Soul1)'),
+    'e-nature4-far': dict(setup='hnature', fn=r_icon(4, 10, 40, FOE_15), desc='Nature4 — 10 всадников в ≈15 клетках'),
     'e-nature4': dict(setup='hnature', fn=r_icon(4, 10), desc='Nature4 White Collar (кнопка 4, верховный) — 10 мечников'),
     'e-nature6': dict(setup='hnature', fn=r_icon(5, 0, 30), desc='Nature6 Yellow Death — ягуары'),
     'e-stars5': dict(setup='hstars', fn=r_area(4), desc='Stars5 Eyes of the Snake — 9 мечников'),

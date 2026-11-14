@@ -175,6 +175,14 @@ if __name__ == '__main__':
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / 'spells.json').write_text(json.dumps(allr, ensure_ascii=False, separators=(',', ':')) + '\n')
         print(len(allr), 'записей →', OUT / 'spells.json')
+        mana = {}
+        for part in ('inflow', 'sacrifice'):
+            for D in sorted((WORK / 'mana' / part).glob('rep*')):
+                m = json.loads((D / 'meta.json').read_text())
+                m.pop('run', None)
+                mana[f'{part}/{D.name}'] = m
+        (OUT / 'mana.json').write_text(json.dumps(mana, ensure_ascii=False, separators=(',', ':')) + '\n')
+        print(len(mana), 'записей →', OUT / 'mana.json')
 
 
 def md_table(allr):
