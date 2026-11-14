@@ -388,7 +388,7 @@ describe('снимки (регрессия): таблицы и кадры сос
       const s = await real(id, 30);
       await expect(combatTablesHtml(s, PROV, defaultSelection(s.state, PROV))).toMatchFileSnapshot(`./__snapshots__/combat-lab/${id}.html`);
     }
-  });
+  }, 300_000); // число: предел теста, мс (16 состояний × 30 кадров; под нагрузкой полного check не укладывался в 60 с)
   it('кадры', async () => {
     const out: Record<string, string> = {};
     for (const id of IDS) {
@@ -397,7 +397,7 @@ describe('снимки (регрессия): таблицы и кадры сос
       out[id] = createHash('sha256').update(f.px).digest('hex');
     }
     await expect(JSON.stringify(out, null, 1)).toMatchFileSnapshot('./__snapshots__/combat-lab/frames.json');
-  });
+  }, 300_000); // число: предел теста, мс
 });
 
 // ---------------------------------------------------------------- вид в «DOM»: обработчики кнопок и щелчков по кадру (как
