@@ -78,10 +78,12 @@ export function storedInStores(p: Province): number[] {
   return s;
 }
 
-/** «Storage capacity» Province Info: used = Σ показываемых ресурсов в складах, total = Σ capacity складов ✅. */
+/** «Storage capacity» Province Info: used = Σ показываемых ресурсов в складах, total = Σ capacity складов ✅; только готовые
+ *  неснесённые склады (как storedInStores и storageOf экономики): склад в стройке не в счёт ✅ кадры Province Info этапа 7
+ *  e7-build (Small Store 714 строится: эталон 2300, не 3700), e7-demolish (900, не 2300). */
 export function storage(p: Province): { used: number; total: number } {
   let used = 0, total = 0;
-  for (const b of p.buildings) if (isStore(b)) {
+  for (const b of p.buildings) if (isStore(b) && !b.underConstruction && !b.unkB9) {
     total += b.capacity;
     for (let i = 0; i < SHOWN_RESOURCES; i++) used += b.stock[i];
   }
