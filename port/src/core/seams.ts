@@ -27,7 +27,13 @@ export interface SimContext {
   /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
    *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
   readonly manOrdered?: (man: Man) => boolean;
+  /** Описание племени data/descr/tribe/tribe%d.dsc (27 чисел по порядку TRIBE_FIELDS загрузчика этапа 2: цены мира/союза,
+   *  армия, рост…); нет файла — null (правила, которым оно нужно, отвечают «нет»). Этап 10. */
+  readonly tribeDescr?: (tribe: number) => TribeDescr | null;
 }
+
+/** Числа tribe%d.dsc по порядку файла (@loaders/formats/dsc.ts TRIBE_FIELDS): [25] — мир за провинцию, [26] — союз. */
+export type TribeDescr = readonly number[];
 
 /** Цель шага: клетка людей или здание (хэндл Building.index). */
 export type StepGoal = { x: number; y: number } | { building: number };
@@ -38,6 +44,8 @@ export const STEP_WAIT = -2; // число: код ответа шва (не н�
 /** Статические данные мира для такта (не состояние: из файлов игры). Даёт приложение (app/terrain.ts). */
 export interface World {
   terrain(province: number): ProvinceTerrain | null;
+  /** tribe%d.dsc (SimContext.tribeDescr); нет — null. */
+  tribeDescr?(tribe: number): TribeDescr | null;
 }
 
 /** Общее у модулей симуляции. Модуль меняет переданное состояние на месте (такт работает на копии — step()). */
@@ -72,6 +80,9 @@ export interface RealmModule extends SimModule {
   unitsAdvance(s: GameState, days: number, ctx: SimContext): void;
   /** Суточные дела Realm (FUN_081f94a0 после миссий и ИИ): перекрёстки/города, дороги, перебежки провинций. */
   day(s: GameState, ctx: SimContext): void;
+  /** Выход из провинции, после отпирания/запирания таймера и до проверки исхода (FUN_081fa470 → FUN_081fa220): люди в
+   *  постройках-выходах (RoadStone_N/S/W/E, Tent) уходят отрядом Realm. Нет — ничего. Этап 10. */
+  provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
 }
 
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */

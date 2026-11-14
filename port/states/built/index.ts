@@ -12,10 +12,15 @@ import { WINDOW_STATES } from './windows.ts';
 import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type ModuleSet, type Params, type Province } from '../../src/core/index.ts';
 import { ECONOMY_STATES } from './economy.ts';
 import { COMBAT_STATES } from './combat.ts';
+import { REALM_STATES } from './realm.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
-export interface BuildEnv { params: Params; modules: ModuleSet }
+export interface BuildEnv {
+  params: Params; modules: ModuleSet;
+  /** Набор с настоящим Realm (этап 10: состояния, собранные командами Realm — поход, караван, автобой). */
+  realm?: ModuleSet;
+}
 
 export interface BuiltState {
   /** Имя в каталоге: `built/<id>`. */
@@ -285,6 +290,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   // ---------------------------------------------------------------- этап 7: экономика (states/built/economy.ts)
   ...ECONOMY_STATES,
   ...COMBAT_STATES,
+  ...REALM_STATES,
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

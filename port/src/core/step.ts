@@ -15,7 +15,8 @@
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
 //        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
 //   Вход в провинцию: economy.provinceEnter? → мана ИИ → люди без места (cProvince::vslot1 0x81c81d0).
-//   Выход из провинции: economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник).
+//   Выход из провинции: economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник), затем
+//   realm.provinceLeave? (FUN_081fa220 — люди в постройках-выходах уходят отрядом Realm).
 
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
@@ -54,6 +55,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   const ctx: SimContext = {
     params,
     terrain: world ? p => world.terrain(p) : undefined,
+    tribeDescr: world?.tribeDescr ? t => world.tribeDescr!(t) : undefined,
     rng: s.rng.main,
     emit: e => { events.push(e); },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
@@ -136,6 +138,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       s.screen = { kind: 'realm' };
       unlockRealm(s, ctx); // FUN_081f9430
       if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
+      mods.realm.provinceLeave?.(s, p, ctx); // FUN_081fa220: люди в постройках-выходах → отряды Realm (этап 10)
       ctx.emit({ type: 'leftProvince', province: p });
       checkOutcome(s, mods, ctx); // FUN_081fa4f0 в конце FUN_081fa470
       return;

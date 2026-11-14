@@ -38,6 +38,7 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/app/combat-lab.ts': '8-combat', 'src/app/combat-orders.ts': '8-combat', 'src/app/combat-stat.ts': '8-combat',
   'src/app/combat-view.ts': '8-combat', 'states/built/combat.ts': '8-combat', 'src/core/gameend.ts': '8-combat',
   'src/view/province/missiles.ts': '8-combat',
+  'states/built/realm.ts': '10-realm', 'src/app/realm-world.ts': '10-realm', 'src/app/realm-lab.ts': '10-realm',
 };
 
 export function stageOf(rel: string): string {
