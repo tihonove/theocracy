@@ -12,7 +12,7 @@
 // (cBattleAI::Process 0x8060960 из cProvince::Do) на кадрах провинции — боец по весам становится Comm1 с тем же номером, опытом
 // и сытостью, а прежний объект получает новый номер и HP 0 (этап 8, критерий 8 этапа 11).
 import { describe, expect, it } from 'vitest';
-import { CASTES, rngNext, type GameState, type Man } from '../src/core/index.ts';
+import { CASTES, rngNext, type GameState, type Man, type ManList } from '../src/core/index.ts';
 import { aiDescr, originalAi, placeWorkers, spawnArmy } from '../src/ai/index.ts';
 import { aiJson, aiSave, aiView, hasAi, vehicle } from './lib/ai-oracle.ts';
 import { e1Fight, oracleLists } from './lib/ai-e1.ts';
@@ -88,6 +88,12 @@ describe.each(E1.filter(([id10, id11]) => hasScen(id10, 'after.tsg') && hasAi(id
     const o = scenSave(id10, 'after.tsg');
     expect(s.save.game.empireAI[1]!.provinces[31].army).toBe(after);
     expect(show(diff(aiView(s.save), aiView(o)), 10)).toBe('');
+    // живых людей Axocopan после MenToArmy нет ни в порте, ни в эталоне; эталон держит мёртвых в списке (205 с HP 0 в after.tsg,
+    // в т. ч. перешедших к Axocopan людей игрока), порт убирает призраков сразу ❓ (assumptions.md); умиравший до боя шпион №621
+    // (кадры провинции) в порте остаётся телом
+    const live = (l: ManList) => flat(l).filter(m => m.cur[0] > 0).length;
+    expect([live(s.save.game.realm.provinces.items[31].men[1]), live(o.game.realm.provinces.items[31].men[1])]).toEqual([0, 0]); // число: провинция 31
+    expect(flat(o.game.realm.provinces.items[31].men[1])).toHaveLength(205); // число: 181 Axocopan + 24 игрока (ChangeOwner сам на себя)
   });
   it('ГСЧ: кадр «после» эталона — на 4 вызова дальше порта (выход из провинции в реальном режиме, ❓ не ИИ: MenToArmy ГСЧ не тратит)', () => {
     const r = e1Fight(id10, B[id10], 31, oracleLists(id11), 0); // число: провинция 31
