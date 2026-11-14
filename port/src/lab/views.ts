@@ -15,6 +15,7 @@ import { windowLabFrame, windowLabOpts, type WindowLabView } from '../app/panels
 import { economyView } from '../app/economy-lab.ts';
 import { battleStatView, combatView } from '../app/combat-lab.ts';
 import { realmUnitsView } from '../app/realm-lab.ts';
+import { magicPyramidView, magicView } from '../app/magic-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -226,6 +227,7 @@ export const VIEWS: LabView[] = [
   economyView(renderFrameInto), // этап 7: src/app/economy-lab.ts
   combatView(renderFrameInto), battleStatView(renderFrameInto), // этап 8: src/app/combat-lab.ts
   realmUnitsView, // этап 10: src/app/realm-lab.ts
+  magicView(renderFrameInto), magicPyramidView(renderFrameInto), // этап 9: src/app/magic-lab.ts
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
