@@ -245,18 +245,19 @@ const menParam = (q: URLSearchParams): number[] | undefined => {
 };
 
 /** Кнопки действий вида. */
-export function combatControlsHtml(s: Session, prov: number): string {
+export function combatControlsHtml(s: Session, prov: number, status = ''): string {
   const open = s.state.screen.kind === 'province' && s.state.screen.province === prov;
   return `<p id="cb-controls">${open ? '<button data-act="leave">выйти в Realm</button>' : `<button data-act="enter">войти в провинцию ${prov}</button>`}
  · выделенным: <button data-act="stop">стоять (manStop)</button> <button data-act="guard">охранять (manGuard)</button>
  <button data-act="guardStrict">Guard (strict)</button> <button data-act="leaveBld">выйти из здания</button>
  · <button data-act="selDefault">выделить своих бойцов</button> <button data-act="selNone">снять выделение</button></p>
 <p><small>Кадр: левая кнопка — выделить своего (Shift — добавить/убрать), правая — приказ выделенным: по врагу — атаковать,
-по постройке — в здание, иначе — идти (групповой приказ — каждому своя клетка).</small></p><p id="cb-action-status"></p>`;
+по постройке — в здание, иначе — идти (групповой приказ — каждому своя клетка).</small></p><p id="cb-action-status">${esc(status)}</p>`;
 }
 
 export function combatView(frameInto: FrameInto): LabView {
   const sels = new WeakMap<Session, number[]>();
+  const said = new WeakMap<Session, string>(); // строка «что сделала последняя команда» (переживает перерисовку)
   const bound = new WeakSet<HTMLElement>();
   const view: LabView = {
     id: 'combat',
@@ -269,7 +270,7 @@ export function combatView(frameInto: FrameInto): LabView {
         bound.add(el);
         el.innerHTML = '<div id="cb-wrap" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
           '<div><div id="cb-frame"></div><div id="cb-stat"></div></div><div id="cb-side"><div id="cb-ctl"></div><div id="cb-tables"></div></div></div>';
-        const status = (t: string) => { const x = el.querySelector('#cb-action-status'); if (x) x.textContent = t; };
+        const status = (t: string) => { said.set(s, t); const x = el.querySelector('#cb-action-status'); if (x) x.textContent = t; };
         const done = (cmds: Command[], ev: GameEvent[]) => {
           const bad = ev.filter(e => e.type === 'unhandled');
           status(cmds.length ? `${cmds.map(c => c.type).join(', ')}: ${bad.length ? combatEventText(bad[0]) : 'исполнено'}` : 'нечего слать (никто не выделен?)');
@@ -300,7 +301,7 @@ export function combatView(frameInto: FrameInto): LabView {
         el.addEventListener('mousedown', ev => { if (ev.button === 0 || ev.button === 2) onCanvas(ev); }); // число: кнопки мыши
         el.addEventListener('contextmenu', ev => { if ((ev.target as HTMLElement).closest('canvas')) ev.preventDefault(); });
       }
-      el.querySelector<HTMLElement>('#cb-ctl')!.innerHTML = combatControlsHtml(s, prov);
+      el.querySelector<HTMLElement>('#cb-ctl')!.innerHTML = combatControlsHtml(s, prov, said.get(s) ?? '');
       const cur = liveSelection(s.state, prov, sel());
       el.querySelector<HTMLElement>('#cb-tables')!.innerHTML = combatTablesHtml(s, prov, cur);
       void frameInto(el.querySelector<HTMLElement>('#cb-frame')!, async () => ({
