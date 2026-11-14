@@ -3,10 +3,11 @@
 // Process 0x82d86a0: prov+0x40f4c[i]), дипломатия (diplomacy / diplomacyOffer — cVODiplomacy::Notify 0x815d870: действие у
 // выбранной державы от игрока), автобой (provinceEmulate / provinceEscape — cVOProvExit), смена владельца (шов ИИ/миссий).
 
-import type { Command, GameState, Man, ManList, SimContext } from '../core/index.ts';
+import type { Command, GameState, Man, ManList, RealmUnit, SimContext } from '../core/index.ts';
 import { autobattleCommand } from './commands-battle.ts';
 import { isNoConsent, isOffer, isSelfOrAllied, noConsent, offer, REL } from './diplomacy.ts';
-import { CMD, newCmd, newUnit, ROUTE, T, unitTribe } from './model.ts';
+import { CMD, F, newCmd, newUnit, ROUTE, T, unitCross, unitProvince, unitTribe } from './model.ts';
+import { routeDays } from './route.ts';
 import { changeOwner } from './province.ts';
 import { park, takeIntoUnit, type RealmCtx } from './units.ts';
 import { realmCtx } from './daily.ts';
@@ -47,9 +48,31 @@ export function march(rc: RealmCtx, tribe: number, from: number, to: number, cou
   return idx;
 }
 
+/** Активность кнопок Caravan Command Panel (FUN_081ab710: серая кнопка — приказа нет) 📖, ✅ m5 (кадр cmd-noroute: к своему
+ *  городу без пути все четыре серые; через союзный город — Wait и Enter активны):
+ *  маршрут Realm_RouteDays от «откуда» (FUN_0812db10: цель текущей команды, иначе город отряда) до города провинции —
+ *  Wait (FUN_0812db60): отряд на дороге или провинция отряда ≠ цели, цель — провинция игрока, путь режима 0;
+ *  Enter (FUN_0812dbe0): цель — провинция игрока, путь режима 0; Attack (FUN_0812dca0): владелец цели ≠ племя отряда, путь
+ *  режима 1; exchange goods (FUN_0812dc50 и др.): в городе, условие Wait, вместимость ≠ 0, провинция отряда ≠ цели, торговцев ≠ 0. */
+export function canOrder(rc: RealmCtx, u: RealmUnit, province: number, kind: 'go' | 'tent' | 'enter' | 'trade'): boolean {
+  const g = rc.s.save.game, realm = g.realm, p = realm.provinces.items[province], player = g.playerTribe;
+  const cur = u.cmds.items[u.currentCmd];
+  const from = cur && cur.unk10 ? cur.unk10 - 1 : unitCross(u);
+  if (from < 0) return false; // «cRealmUnit::ActCross=NULL» (Fatal в оригинале)
+  const route = (mode: number) => routeDays(realm, g.tribes, from, p.town, unitTribe(u), mode).next >= 0;
+  const away = !u.id || unitProvince(u) !== province;
+  const go = away && p.owner === player && route(ROUTE.normal);
+  switch (kind) {
+    case 'go': return go;
+    case 'tent': return p.owner === player && route(ROUTE.normal);
+    case 'enter': return p.owner !== unitTribe(u) && route(ROUTE.enter);
+    case 'trade': return !!u.id && go && u.fields[F.capacity] !== 0 && unitProvince(u) !== province && u.fields[F.traders] !== 0;
+  }
+}
+
 function order(rc: RealmCtx, tribe: number, unit: number, province: number, kind: 'go' | 'tent' | 'enter'): boolean {
   const realm = rc.s.save.game.realm, u = realm.realmUnits.items[unit], p = realm.provinces.items[province];
-  if (!u || !p || unitTribe(u) !== tribe) return false;
+  if (!u || !p || unitTribe(u) !== tribe || !canOrder(rc, u, province, kind)) return false;
   u.currentCmd = 0;
   if (kind === 'go') u.cmds.items = [newCmd(CMD.goTown, p.town), newCmd(CMD.wait, -1)];
   else if (kind === 'tent') u.cmds.items = [newCmd(CMD.tenting, p.town)];
@@ -62,12 +85,13 @@ export function realmCommand(s: GameState, c: Command, ctx: SimContext): boolean
   const g = s.save.game;
   switch (c.type) {
     case 'march': return march(rc, c.tribe, c.from, c.to, c.count, c.men) >= 0 || reject(ctx, c, 'нет людей или провинции');
-    case 'unitGo': return order(rc, c.tribe, c.unit, c.province, 'go') || reject(ctx, c, 'нет отряда/провинции');
-    case 'unitTent': return order(rc, c.tribe, c.unit, c.province, 'tent') || reject(ctx, c, 'нет отряда/провинции');
-    case 'unitEnter': return order(rc, c.tribe, c.unit, c.province, 'enter') || reject(ctx, c, 'нет отряда/провинции');
+    case 'unitGo': return order(rc, c.tribe, c.unit, c.province, 'go') || reject(ctx, c, 'нет отряда/провинции или кнопка серая');
+    case 'unitTent': return order(rc, c.tribe, c.unit, c.province, 'tent') || reject(ctx, c, 'нет отряда/провинции или кнопка серая');
+    case 'unitEnter': return order(rc, c.tribe, c.unit, c.province, 'enter') || reject(ctx, c, 'нет отряда/провинции или кнопка серая');
     case 'caravanTrade': {
       const u = g.realm.realmUnits.items[c.unit], A = g.realm.provinces.items[c.from], B = g.realm.provinces.items[c.to];
       if (!u || !A || !B || unitTribe(u) !== c.tribe) return reject(ctx, c, 'нет отряда/провинций');
+      if (!canOrder(rc, u, c.to, 'trade')) return reject(ctx, c, 'кнопка exchange goods серая');
       for (let r = 0; r < CARGO; r++) { u.unk28[r] = c.loadHere[r] ? 1 : 0; u.unk2e[r] = c.loadThere[r] ? 1 : 0; }
       u.tail[T.feedA] = c.feedHere ? 1 : 0; u.tail[T.feedB] = c.feedThere ? 1 : 0;
       u.tail[T.provA] = c.from + 1; u.tail[T.provB] = c.to + 1;

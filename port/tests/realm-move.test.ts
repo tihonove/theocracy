@@ -3,7 +3,7 @@
 // функции оригинала — комментарии src/realm/*.ts (Realm_RouteDays 0x81f9d30, Road_MoveUnits 0x8129870, Town_UnitArrives
 // 0x8128b00, RealmUnit_FeedDays 0x812bcb0, RealmUnit_FeedMan 0x812b410, cUCMDTrade 0x812a8f0, UCMDTrade_LoadFood 0x812c7c0).
 import { describe, expect, it } from 'vitest';
-import { saveGame, loadGame, type GameState } from '../src/core/index.ts';
+import { saveGame, loadGame, type Command, type GameState } from '../src/core/index.ts';
 import {
   caravanDays, CMD, F, feedDays, loadFood, march, newCmd, newUnit, rationCorn, rationMeat, realmCtx, routeDays, ROUTE, storeGet,
   storeSet, storeFree, storePut, storeTake, T, unitCross, unload, countIn, C, crossInDir, roadBetween, mapRefresh,
@@ -224,8 +224,13 @@ describe('склад отряда (FUN_080b8xxx) и караван (trade.md)', 
   it('команда caravanTrade ставит маршрут Trade(A), Trade(B), Last и флаги', () => {
     const s = ownNeighbour(start()), r = s.save.game.realm;
     runDays(s, 1, [{ type: 'march', tribe: 0, from: HOME, to: HOME, count: 1 }]);
-    runDays(s, 1, [{ type: 'caravanTrade', tribe: 0, unit: 0, from: HOME, to: NB, loadHere: [true, false, false, false, false, false], loadThere: [false, false, true, false, false, false], feedHere: true, feedThere: false }]);
+    const trade = { type: 'caravanTrade', tribe: 0, unit: 0, from: HOME, to: NB, loadHere: [true, false, false, false, false, false], loadThere: [false, false, true, false, false, false], feedHere: true, feedThere: false } as Command;
     const u = r.realmUnits.items[0];
+    // без торговца и вместимости кнопка exchange goods серая (FUN_0812dc50, +0xc; ✅ разведка Э: «exchange серая без торговца»)
+    expect(runDays(s, 1, [trade]).some(e => e.type === 'unhandled')).toBe(true);
+    expect(u.cmds.items.map(c => c.cls)).not.toContain(CMD.trade);
+    u.fields[F.traders] = 1; u.fields[F.capacity] = 20; // число: правка — торговец и вместимость ламы
+    runDays(s, 1, [trade]);
     expect(u.cmds.items.map(c => c.cls)).toEqual([CMD.trade, CMD.trade, CMD.last]);
     expect(u.unk28).toEqual([1, 0, 0, 0, 0, 0]);
     expect(u.unk2e).toEqual([0, 0, 1, 0, 0, 0]);
