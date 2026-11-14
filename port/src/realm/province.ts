@@ -79,10 +79,13 @@ export function changeOwner(s: GameState, prov: number, to: number, ctx: SimCont
   const from = p.owner;
   if (from === g.playerTribe && to === NEUTRAL) ctx.emit({ type: 'realmMessage', code: MSG_LOST_TO_NEUTRAL, province: prov });
   if (from < DIP_TRIBES && to < DIP_TRIBES) {
+    // GetJewels(старого) читается дважды: до прибавки новому и после — при old = new доля считается от увеличенной казны
+    // (✅ эталон А3: победа на своей провинции 450 → 450 + 225 − ⌊675/2⌋ = 338; Е1/Е2: Axocopan 2833 → 2775)
     const n = provincesOf(g.realm, from), loser = g.tribes[from];
-    const share = n ? Math.trunc(loser.jewel / n) : 0;
-    g.tribes[to].jewel += share;
-    loser.jewel -= share;
+    if (n) {
+      g.tribes[to].jewel += Math.trunc(loser.jewel / n);
+      loser.jewel -= Math.trunc(loser.jewel / n);
+    }
   }
   p.owner = to;
   for (const b of p.buildings) b.tribe = to;

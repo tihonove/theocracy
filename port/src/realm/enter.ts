@@ -5,7 +5,7 @@
 //   cProvince::vslot4 0x81cfdb0 — люди отряда встают в точку входа провинции по направлению прихода.
 // Решения ИИ (армия-число, AttackedProvince, AddForce, ArmyToUnit) — шов: команды ai* (исполнит модуль ИИ, этап 11).
 
-import { rndScaled, type Man, type Province, type RealmUnit } from '../core/index.ts';
+import { BUILDING_TYPES, CASTE_COUNT, RESOURCES, rndScaled, type Building, type Man, type Province, type RealmUnit } from '../core/index.ts';
 import { isFighter } from './castes.ts';
 import { DIP_TRIBES, isKnown, isNeutral, noConsent } from './diplomacy.ts';
 import { alive, F, unitArmy, unitCross, unitTribe } from './model.ts';
@@ -14,7 +14,6 @@ import { countOut, destroy, addHp, type RealmCtx } from './units.ts';
 
 const MSG = { ownUnitArrived: 0xb, playerAttacks: 1, enemyCame: 0 } as const; // число: коды сообщений FUN_0806a170
 const VOID = 0xffff; // число: клетка «без места» (x = y = 0xffff, placemen.ts)
-const FROM_REALM = 1; // число: cMan+0xfc «пришёл из Realm» (placemen.ts)
 /** Направление прихода (+0x44) → направление точки входа (cProvince::vslot4: N→0, S→2, W→3, E→1, 4 — любое) 📖. */
 const ENTER_DIR = [0, 2, 3, 1]; // число: switch в cProvince::vslot4 0x81cfdb0
 const ANY_DIR = 4; // число: «void direction»
@@ -61,24 +60,51 @@ export function tentingCmd(rc: RealmCtx, u: RealmUnit): number {
   return 0;
 }
 
-/** Realm_EnterOwnProvince 0x81fa770: своя — сообщение 0xb (игроку), люди — в палатку у точки входа (FUN_081afeb0 тип 0x34,
- *  cBld_Tent::vslot58). В порте палатка не ставится ❓: люди — в списки провинции «без места» (причина 1 «из Realm»),
- *  расстановка при входе (placemen.ts); склад отряда пропадает с отрядом (как в коде — палатка его не берёт). Чужая —
- *  Realm_AttackPlayerProvince. */
+/** Realm_EnterOwnProvince 0x81fa770: своя — сообщение 0xb (игроку); палатка: FUN_081afeb0(провинция, 0x34 Tent, (0, 0),
+ *  племя игрока) — в конец списка построек (FUN_0813bbf0), cBld_Tent::vslot58 0x827b510 — люди отряда (лидеры с членами,
+ *  одиночки) в списки провинции (FUN_081d7c50), из учёта отряда (FUN_0812d9e0), живые — в палатку (cProvince vslot 0x94).
+ *  ✅ эталон М4 (after-enter.tsg): Tent №629 (первый свободный хэндл) в (0, 0), 2×2, workers — люди отряда по порядку,
+ *  у людей x = y = 0xffff, +0xe9 = палатка, +0xfc = 2. Склад отряда пропадает с отрядом (палатка его не берёт) 📖.
+ *  Чужая — Realm_AttackPlayerProvince. */
 export function enterOwn(rc: RealmCtx, u: RealmUnit, p: Province, i: number): void {
   const ut = unitTribe(u);
   if (p.owner !== ut) { attackPlayer(rc, u, p, i); return; }
-  if (ut === rc.s.save.game.playerTribe) rc.ctx.emit({ type: 'realmMessage', code: MSG.ownUnitArrived, province: i });
+  const player = rc.s.save.game.playerTribe;
+  if (ut === player) rc.ctx.emit({ type: 'realmMessage', code: MSG.ownUnitArrived, province: i });
+  const tent = newTent(rc, player);
+  p.buildings.push(tent);
   const dst = p.men[ut];
-  for (const gr of u.men.groups) {
-    for (const m of [gr.leader, ...gr.members]) { countOut(u, m, rc.params, rc.ctx); unplace(m); }
-    dst.groups.push(gr);
-  }
-  for (const m of u.men.singles) { countOut(u, m, rc.params, rc.ctx); unplace(m); dst.singles.push(m); }
+  const enter = (m: Man) => {
+    countOut(u, m, rc.params, rc.ctx);
+    if (!alive(m)) return;
+    m.x = VOID; m.y = VOID; m.building = tent.index; m.voidPosReason = IN_TENT; m.unk100 = 0;
+    tent.workers.push(m.index); tent.menInside++;
+  };
+  for (const gr of u.men.groups) { dst.groups.push(gr); for (const m of [gr.leader, ...gr.members]) enter(m); }
+  for (const m of u.men.singles) { dst.singles.push(m); enter(m); }
   u.men = { groups: [], singles: [] };
   rc.ctx.emit({ type: 'unitEntered', province: i, tribe: ut });
 }
-function unplace(m: Man): void { m.x = VOID; m.y = VOID; m.building = 0; m.voidPosReason = FROM_REALM; }
+const IN_TENT = 2; // число: +0xfc у людей в палатке (✅ эталон М4 after-enter.tsg)
+const TENT_SIZE = 2; // число: размер следа Tent в клетках зданий (✅ эталон М4: w = h = 2; footprints Tent 2×2)
+const NO_CONSTRUCTION = 7; // число: +0x13c «стройки нет» (✅ эталон М4: constructResource 7 у палатки)
+const MAX_HANDLE = 0x2000; // число: buildingByIndex — 0x2000 записей, 0 не используется (cBuilding::cBuilding 0x81b4db0)
+
+/** Новая палатка (cBldReg_Tent → cBld_Tent::cBld_Tent): хэндл — первый свободный по всем провинциям (cBuilding::cBuilding
+ *  0x81b4db0), место (0, 0), готова (не стройка), пустая 📖 / ✅ М4. */
+function newTent(rc: RealmCtx, tribe: number): Building {
+  const used = new Set<number>();
+  for (const pr of rc.s.save.game.realm.provinces.items) for (const b of pr.buildings) used.add(b.index);
+  let index = 0;
+  for (let k = 1; k < MAX_HANDLE; k++) if (!used.has(k)) { index = k; break; }
+  if (!index) throw new Error('Out of Building Array');
+  return {
+    type: BUILDING_TYPES.indexOf('Tent'), index, tribe, x: 0, y: 0, w: TENT_SIZE, h: TENT_SIZE, stage: 0, unkC: 0, unk19: 0,
+    stock: new Array<number>(RESOURCES).fill(0), needLeft: new Array<number>(RESOURCES).fill(0),
+    assignedMen: new Array<number>(CASTE_COUNT).fill(0), capacity: 0, constructTicksLeft: 0, constructResource: NO_CONSTRUCTION,
+    menInside: 0, workers: [], underConstruction: 0, unkB9: 0,
+  };
+}
 
 /** Realm_AttackPlayerProvince 0x81fa820: отряд игрока — сообщение 1; в провинцию игрока (Prophecy) — армия-число < 2 —
  *  ничего, иначе ИИ превращает армию в людей отряда (шов aiArmyToUnit); люди — в точку входа (cProvince::vslot4); чужой —

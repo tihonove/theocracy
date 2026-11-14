@@ -6,7 +6,7 @@
 // Удар: `пул < rnd(1…200) ? пул : rnd(1…200)` — ДВА вызова Rnd (макрос min с повторным вычислением): второй удар может быть
 // больше пула — пул (без знака) переходит через 0, следующий удар «лечит» цель на остаток и обнуляет пул (32 бита, как в коде).
 
-import { rndScaled, specialCell, type GameState, type Man, type Province, type SimContext } from '../core/index.ts';
+import { rndScaled, specialCell, type GameState, type Man, type ManList, type Province, type SimContext } from '../core/index.ts';
 import { isFighter, isHighPriest, isPriestLike, C } from './castes.ts';
 import { alive, CMD, newCmd, newUnit } from './model.ts';
 import { NEUTRAL } from './route.ts';
@@ -140,16 +140,24 @@ function killLoneJaguars(p: Province): void {
   for (const l of p.men) for (const m of l.singles) if (alive(m) && m.casteField === C.jaguar) addHp32(m, -m.cur[0]);
 }
 
-/** FUN_081e9f00: все люди племени провинции → новый отряд (cUCMDWait), отряд — в коллекцию мира; людей нет — null ❓
+/** FUN_08147e70 — живых в списке: живой лидер и его живые члены, живые одиночки (члены мёртвого лидера не считаются) 📖. */
+export function liveMen(l: ManList): number {
+  let n = 0;
+  for (const g of l.groups) if (alive(g.leader)) { n++; for (const m of g.members) if (alive(m)) n++; }
+  for (const m of l.singles) if (alive(m)) n++;
+  return n;
+}
+
+/** FUN_081e9f00: все люди племени провинции (и мёртвые) → новый отряд (cUCMDWait), отряд — в коллекцию мира; живых нет — null
  *  (больше 500 — случайная выбраковка не сделана). */
 function menToUnit(rc: RealmCtx, p: Province, tribe: number) {
   const l = p.men[tribe];
-  if (!l.groups.length && !l.singles.length) return null;
+  if (liveMen(l) === 0) return null; // FUN_08147e70 — живых нет: отряда нет (✅ эталон Е2); есть — уходят все, и мёртвые (А4)
   const u = newUnit(tribe, newCmd(CMD.wait, -1));
   rc.s.save.game.realm.realmUnits.items.push(u);
   while (l.groups.length) takeIntoUnit(u, l, l.groups[0].leader, rc.params);
   while (l.singles.length) takeIntoUnit(u, l, l.singles[0], rc.params);
-  if (u.men.groups.length + u.men.singles.length > MAX_UNIT_MEN) rc.ctx.emit({ type: 'warning', text: 'FUN_081e9f00: > 500 людей (не сделано)' });
+  if (liveMen(u.men) > MAX_UNIT_MEN) rc.ctx.emit({ type: 'warning', text: 'FUN_081e9f00: > 500 людей (не сделано)' });
   return u;
 }
 

@@ -3,7 +3,7 @@
 // время Realm (time.md §3: сутки = прошло_мс / мс_на_сутки ≤ 10 за кадр; в провинции таймер заперт — отряды стоят).
 import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES, stepInPlace, type GameEvent, type GameState } from '../src/core/index.ts';
-import { C, CMD, F, provinceLeave, unitCross } from '../src/realm/index.ts';
+import { C, CMD, F, provinceLeave, storeGet, unitCross } from '../src/realm/index.ts';
 import { ctxOf, man, realmMods, runDays, selap, start, world } from './lib/realm.ts';
 
 const HOME = 25, NB = 31;
@@ -23,7 +23,7 @@ describe('приказы отряду и Storage Limit', () => {
     expect(ev.some(e => e.type === 'unhandled')).toBe(true);
   });
 
-  it('Tenting: отряд у своего города входит — люди в списках провинции «без места» (причина 1 «из Realm»), отряд исчезает', () => {
+  it('Tenting: отряд у своего города входит — люди в списках провинции и в новой палатке (Tent, Realm_EnterOwnProvince; ✅ эталон М4), отряд исчезает', () => {
     const s = own(start()), r = s.save.game.realm, ev: GameEvent[] = [];
     const cnt = () => { const l = r.provinces.items[HOME].men[0]; return l.singles.length + l.groups.reduce((a, g) => a + 1 + g.members.length, 0); };
     const n0 = cnt();
@@ -35,7 +35,11 @@ describe('приказы отряду и Storage Limit', () => {
     const back = r.provinces.items[HOME].men[0];
     const all = [...back.singles, ...back.groups.flatMap(x => [x.leader, ...x.members])];
     expect(cnt()).toBe(n0); // все вернулись
-    expect(all.filter(m => m.voidPosReason === 1 && m.x === 0xffff)).toHaveLength(moved);
+    const tent = r.provinces.items[HOME].buildings.at(-1)!; // палатка — в конце списка построек (FUN_0813bbf0)
+    expect(BUILDING_TYPES[tent.type]).toBe('Tent');
+    expect(tent.workers).toHaveLength(moved);
+    expect(tent.menInside).toBe(moved);
+    expect(all.filter(m => m.voidPosReason === 2 && m.x === 0xffff && m.building === tent.index)).toHaveLength(moved); // число: +0xfc = 2 (М4)
   });
 
   it('setStoreLimit: Storage Limit провинции (+0x40f4c) — только своей', () => {
@@ -77,6 +81,22 @@ describe('выход из провинции — FUN_081fa220', () => {
     expect(unitCross(u1)).toBe(p.town);
     expect(p.buildings.some(x => x.index === 4001)).toBe(false); // палатка убрана
     expect(ev.filter(e => e.type === 'unitCreated')).toHaveLength(2);
+  });
+
+  it('груз лам при выходе из лагеря: остаётся груз только первой ламы в списке группы (✅ эталон _probe-cargo: члены [280 дерево, 276 мясо, 275 кукуруза] → склад [0,0,20,…], вместимость 60)', () => {
+    // cBld_Tent::vslot57: FUN_0812d900 (человек → отряд) зовётся ДО того, как лидер с группой встаёт в список отряда
+    // (FUN_08147b60 после членов), а FUN_0812bfd0 в конце FUN_0812d900 пересчитывает вместимость по списку отряда — пустому:
+    // предел склада снова 0, и у каждой следующей ламы место = 20 − занято первой = 0, её груз снимается и пропадает 📖.
+    const s = start(), p = s.save.game.realm.provinces.items[HOME], r = s.save.game.realm;
+    p.buildings.push({ ...p.buildings[0], type: BUILDING_TYPES.indexOf('Tent'), index: 4200, workers: [] });
+    const lama = (i: number, res: number) => man(C.lama, 0, i, { building: 4200, cargo: [0, 0, 0, 0, 0, 0, 0].map((_, k) => (k === res ? 20 : 0)) }); // число: груз ламы 20
+    const members = [lama(42080, 2), lama(42076, 1), lama(42075, 0)]; // число: ресурсы 2 дерево, 1 мясо, 0 кукуруза
+    p.men[0].groups.push({ leader: man(C.lamaDriver, 0, 42081, { building: 4200 }), members });
+    provinceLeave(s, HOME, ctxOf(s));
+    const u = r.realmUnits.items.at(-1)!;
+    expect([0, 1, 2, 3, 4, 5].map(k => storeGet(u, k))).toEqual([0, 0, 20, 0, 0, 0]); // число: ✅ _probe-cargo/unit.tsg
+    expect(u.fields[F.capacity]).toBe(60); // число: 3 × LAMA_LOAD (пересчёт FUN_081fa220 после всех)
+    expect(members.every(m => m.cargo.every(x => x === 0))).toBe(true); // Man_SubResource — снят весь груз
   });
 
   it('через ядро: leaveProvince зовёт realm.provinceLeave', () => {

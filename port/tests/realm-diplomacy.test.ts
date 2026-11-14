@@ -128,6 +128,22 @@ describe('казна при захвате и вливание союзника'
     expect(p.emptyDays).toBe(0);
     expect(ev).toContainEqual({ type: 'provinceOwner', province: prov, from: 1, to: 0 });
   });
+  it('Province_ChangeOwner сам на себя (победа на своей провинции): GetJewels читается после прибавки — 450 → 450 + 225 − ⌊675/2⌋ = 338 (✅ эталон А3); Axocopan 2833 → 2775 (✅ Е1, 7 провинций)', () => {
+    const s = start(), g = s.save.game;
+    const mine = g.realm.provinces.items.findIndex(p => p.owner === 0);
+    const n = provincesOf(g.realm, 0);
+    g.tribes[0].jewel = 450; // число: казна А3 (K0)
+    changeOwner(s, mine, 0, ctxOf(s), () => {});
+    const add = Math.trunc(450 / n), j = 450 + add; // число: казна А3
+    expect(g.tribes[0].jewel).toBe(j - Math.trunc(j / n));
+    if (n === 2) expect(g.tribes[0].jewel).toBe(338); // число: ✅ А3 (K0: 2 провинции)
+    const ax = g.realm.provinces.items.findIndex(p => p.owner === 1), m = provincesOf(g.realm, 1);
+    g.tribes[1].jewel = 2833; // число: казна Axocopan в B0
+    changeOwner(s, ax, 1, ctxOf(s), () => {});
+    const k = 2833 + Math.trunc(2833 / m); // число: казна Axocopan в B0
+    expect(g.tribes[1].jewel).toBe(k - Math.trunc(k / m));
+    if (m === 7) expect(g.tribes[1].jewel).toBe(2775); // число: ✅ Е1
+  });
   it('союз ≥ ALLIED_JOIN_YEARS·365 суток и кратно 7 — провинция союзника переходит игроку; не кратно — нет', () => {
     const s = start(), g = s.save.game, p = selap();
     rel(s, 0, 1, REL.allied);

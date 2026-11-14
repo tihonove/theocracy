@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { rngInit, rndScaled, type GameEvent, type GameState, type Man } from '../src/core/index.ts';
 import {
-  AB, battleTurn, C, CMD, emulatedBattle, emulatedEscape, enterAi, F, newCmd, newUnit, realmCtx, sides, strongestEnemy, unitCross,
+  AB, battleTurn, C, CMD, emulatedBattle, emulatedEscape, enterAi, F, liveMen, newCmd, newUnit, realmCtx, sides, strongestEnemy, unitCross,
 } from '../src/realm/index.ts';
 import { ctxOf, man, runDays, selap, start } from './lib/realm.ts';
 
@@ -126,6 +126,23 @@ describe('Emulate / Escape и итог', () => {
     expect([r.provinces.items[25].town, r.provinces.items[22].town]).toContain(u.cmds.items[0].unk10 - 1);
     expect(r.provinces.items[PROV].owner).toBe(1);
     expect(r.provinces.items[PROV].men[0].singles).toHaveLength(0);
+  });
+
+  it('Escape: в отряд уходят все люди игрока, и мёртвые (FUN_081e9d90 по списку; ✅ эталон А4: 118 = 5 живых + 113 мёртвых); живых нет — отряда нет (FUN_08147e70; ✅ эталон Е2)', () => {
+    const s = ten(), r = s.save.game.realm;
+    put(s, PROV, 0, 3, { cur: [0, 0, 0, 0] }); // мёртвые игрока
+    const n0 = r.realmUnits.items.length;
+    emulatedEscape(realmCtx(s, ctxOf(s)), PROV);
+    const u = r.realmUnits.items[n0];
+    expect(u.men.singles.length).toBe(13); // число: 10 + 3 мёртвых — все
+    expect(u.fields[F.bothEaters]).toBe(13); // число: FUN_0812d900 считает едоков без проверки «жив» (А4: +0x14 = 118)
+    const s2 = start(), r2 = s2.save.game.realm;
+    clear(s2, PROV);
+    put(s2, PROV, 0, 4, { cur: [0, 0, 0, 0] }); put(s2, PROV, 1, 3);
+    const k0 = r2.realmUnits.items.length;
+    emulatedEscape(realmCtx(s2, ctxOf(s2)), PROV);
+    expect(r2.realmUnits.items.length).toBe(k0);
+    expect(liveMen(r2.provinces.items[PROV].men[1])).toBe(3); // число: враги целы; мёртвые игрока — врагу (TransferTribe)
   });
 
   it('Escape без боя: у игрока только разведчики — хода нет (ГСЧ не тронут, кроме выбора соседа)', () => {
