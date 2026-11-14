@@ -8,6 +8,9 @@ import {
 } from '../core/index.ts';
 import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type ProvinceLabView, type ShellLabView, type StateLabView } from '../app/lab-views.ts';
 import { frameToRgba, type Frame } from '../view/index.ts';
+import { panelLabFrame, panelLabOpts, type PanelLabView } from '../app/panel-lab.ts';
+import { realmPanelLabFrame, realmPanelLabOpts, type RealmPanelLabView } from '../app/panels/realm-lab.ts';
+import { windowLabFrame, windowLabOpts, type WindowLabView } from '../app/panels/windows-lab.ts';
 import { economyView } from '../app/economy-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
@@ -157,6 +160,39 @@ function provinceFrameView(id: ProvinceLabView, title: string): LabView {
   };
 }
 
+/** Вид панели провинции (этап 14): адрес — как у вида провинции + bld, men, page (src/app/panel-lab.ts). */
+function panelFrameView(id: PanelLabView, title: string): LabView {
+  return {
+    id, title,
+    render(el, s) {
+      const q = query(), o = panelLabOpts(q, provinceLabOpts(q));
+      void renderFrameInto(el, async () => ({ f: await panelLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id }));
+    },
+  };
+}
+
+/** Вид окна Realm (этап 14, кусок Б): адрес prov, sel, dialog, jewels, mode, open, limit, px, py (src/app/panels/realm-lab.ts). */
+function realmPanelView(id: RealmPanelLabView, title: string): LabView {
+  return {
+    id, title,
+    render(el, s) {
+      const o = realmPanelLabOpts(query());
+      void renderFrameInto(el, async () => ({ f: await realmPanelLabFrame(s.files, id, s.state, o), status: `экран: ${id}; такт ${s.state.tick}`, screen: id }));
+    },
+  };
+}
+
+/** Вид окна (этап 14, кусок В): адрес prov, confirm, off, text, pos, first, ins, pulse, sel, mouse, px, py (src/app/panels/windows-lab.ts). */
+function windowView(id: WindowLabView, title: string): LabView {
+  return {
+    id, title,
+    render(el, s) {
+      const o = windowLabOpts(query());
+      void renderFrameInto(el, async () => ({ f: await windowLabFrame(s.files, id, s.state, o), status: `экран: ${id}; такт ${s.state.tick}`, screen: id }));
+    },
+  };
+}
+
 /** Реестр видов. Новый вид — строка здесь (модуль вида импортирует только ядро). */
 export const VIEWS: LabView[] = [
   tableView,
@@ -168,6 +204,22 @@ export const VIEWS: LabView[] = [
   provinceFrameView('province', 'провинция'),
   provinceFrameView('minimap', 'карта провинции (вид 2, «мини-карта»)'),
   provinceFrameView('panels', 'полосы провинции: дата, драгоценности, мана'),
+  panelFrameView('panel-side', 'боковая панель провинции (пустая)'),
+  panelFrameView('panel-build', 'панель построек 3×7 (page=1 — пирамиды)'),
+  panelFrameView('panel-bld', 'панель выделенной постройки (bld=…)'),
+  panelFrameView('panel-men', 'панель выделенных людей (men=…)'),
+  panelFrameView('panel-man', 'панель одного человека cVOSelectedMan (men=…)'),
+  panelFrameView('panel-info', 'Province Info'),
+  realmPanelView('realm-settings', 'Realm: Game Settings'),
+  realmPanelView('realm-storage', 'Realm: Storage Limit (mode=1 — выбор провинции)'),
+  realmPanelView('realm-diplomacy', 'Realm: Diplomacy (sel=…, dialog=…)'),
+  realmPanelView('realm-trade', 'Realm: Transportation Panel (unit=…, dest=…)'),
+  realmPanelView('realm-info', 'Realm: Info — выбор провинции (open=1 — Province Info, limit=1)'),
+  windowView('win-exit-realm', 'окно выхода Realm (cVOExit)'),
+  windowView('win-exit-prov', 'окно выхода провинции (cVOProvExit; confirm=escape|emulate, off=1)'),
+  windowView('win-exit-menu', 'окно выхода главного меню (cConfirmVO)'),
+  windowView('win-editrow', 'окно имени сохранения: строка cVOEditRow (text, pos, first, ins=0, pulse)'),
+  windowView('win-cursor', 'курсор провинции по ситуации (sel=…, px, py, mouse=2)'),
   economyView(renderFrameInto), // этап 7: src/app/economy-lab.ts
 ];
 

@@ -4,6 +4,11 @@
 // saveGame → loadGame без потерь (tests/lab-catalog.test.ts).
 // Модуль `states` — слой sim (src/modules.ts): знает только ядро; числа помечены «число: …» (сторож баланса).
 
+import { PANEL_STATES } from './panels.ts';
+import { BLD_CLASS_STATES } from './bld-classes.ts';
+import { MEN_EXTRA_STATES } from './men-extra.ts';
+import { REALM_PANEL_STATES } from './realm-panels.ts';
+import { WINDOW_STATES } from './windows.ts';
 import { dateToDay, menOf, RESOURCES, startNewGame, type GameState, type ModuleSet, type Params, type Province } from '../../src/core/index.ts';
 import { ECONOMY_STATES } from './economy.ts';
 import { COMBAT_STATES } from './combat.ts';
@@ -270,6 +275,12 @@ export const BUILT_STATES: readonly BuiltState[] = [
       return s;
     },
   },
+  // этап 14: панели провинции (states/built/panels.ts)
+  ...PANEL_STATES,
+  ...BLD_CLASS_STATES,
+  ...MEN_EXTRA_STATES,
+  ...REALM_PANEL_STATES,
+  ...WINDOW_STATES,
   // ---------------------------------------------------------------- этап 7: экономика (states/built/economy.ts)
   ...ECONOMY_STATES,
   ...COMBAT_STATES,

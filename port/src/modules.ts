@@ -46,6 +46,11 @@ export const MODULES: ModuleRule[] = [
   { name: 'input', dir: 'src/input', layer: 'input', deps: ['core'], stage: '6-shell' },
   /** Приложение (страница игры): автомат экранов, игровой цикл; собирает ядро, вид, ввод, платформу. */
   { name: 'app', dir: 'src/app', layer: 'app', deps: ['*'], loaders: true, stage: '6-shell' },
+  /** Панели и окна (этап 14): каркас и панели — слой «вид» (знает core и вид оболочки); ввод и виды лаборатории панелей —
+   *  приложение. Отдельные строки — чтобы пометки-вопросы кода попадали в допущения этапа 14 (scripts/gen-assumptions.ts); порог
+   *  покрытия и сторож чисел — по родительским каталогам src/view, src/app (vitest.config.ts, balance-constants). */
+  { name: 'panels', dir: 'src/view/panels', layer: 'view', deps: ['core', 'view'], loaders: true, stage: '14-panels' },
+  { name: 'app-panels', dir: 'src/app/panels', layer: 'app', deps: ['*'], loaders: true, stage: '14-panels' },
   /** Звук: события такта → звуки (шов SoundModule); WebAudio — в platform. Слой «вид»: знает core, не правила. */
   { name: 'sound', dir: 'src/sound', layer: 'view', deps: ['core'], loaders: true, stage: 'звук (поздний этап)' },
 ];

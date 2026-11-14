@@ -2,8 +2,9 @@
 // украшения рамки. Раскладка — конструктор cVOProvince FUN_080bc060 и рисование детей (📖), сверка — кадры провинции ✅.
 //
 // Верхняя полоса — cVOBitmap data/panel/fopanel1.raw в (0, 0) (800×30), на ней:
-//   кнопки cVOAButton (картинка; нажатая — «…b.raw»): map 83, sound 108, w1 150 / w2 175 / w3 200 (переключатели вида
-//   cVOSwitch: нажат текущий), выход в Realm data/realm/5.raw 242, form 267, mo 292, sator 335, build 360 (все y = 3),
+//   кнопки cVOAButton (картинка; нажатая — «…b.raw»): выход в Realm map.raw 83 (сообщение 0xbb), sound 108, w1 150 / w2 175 /
+//   w3 200 (переключатели вида cVOSwitch: нажат текущий), Province Info data/realm/5.raw 242 (0xb9 — FUN_0807b7e0; этап 14:
+//   у этапа 6 было «выход в Realm» — ошибка, исправлено), form 267, mo 292, sator 335, build 360 (все y = 3),
 //   кнопка боя cVOBattleButton (610, 2), sp (623, 0);
 //   дата cVODate (413, 7, 72×20) — cTextBox: строка по центру ((w − (ширина + 2)) >> 1) + 1, шрифт small_black.mft;
 //   драгоценности cVOJewel (525, 5): PutText(small_black.mft, "%d", казна) в (x + 0x19, y + 2) (cVOJewel::vslot1 0x80beb10);
@@ -30,20 +31,20 @@ export const JUG_SPRITES = ['data/panel/manajug/p.sp0', 'data/panel/manajug/k.sp
 
 /** `dim` — недоступная кнопка темнеет (cVOAButton +0xb4, аргумент конструктора; cVOAButton::Paint libmvos 0x46710
  *  вычитает DPal только при +0xb5 «недоступна» и +0xb4); у «sp» флага нет ✅ кадр карты провинции. */
-export interface PanelButton { id: string; x: number; y: number; img: string; pressedImg: string; dim?: false }
+export interface PanelButton { id: string; x: number; y: number; img: string; pressedImg: string; dim?: false; hotkey?: number }
 const U = 'data/panel/upper/';
 export const TOP_BUTTONS: PanelButton[] = [
-  { id: 'map', x: 0x53, y: 3, img: `${U}map.raw`, pressedImg: `${U}mapb.raw` }, // число: FUN_080bc060 (0x53, 3)
+  { id: 'exit', x: 0x53, y: 3, img: `${U}map.raw`, pressedImg: `${U}mapb.raw` }, // число: FUN_080bc060 (0x53, 3); сообщение 0xbb — выход (FUN_081e72f0)
   { id: 'sound', x: 0x6c, y: 3, img: `${U}sound.raw`, pressedImg: `${U}soundb.raw` }, // число: (0x6c, 3)
   { id: 'near', x: 0x96, y: 3, img: `${U}w1.raw`, pressedImg: `${U}w1b.raw` }, // число: (0x96, 3) cVOSwitch вид 0
   { id: 'far', x: 0xaf, y: 3, img: `${U}w2.raw`, pressedImg: `${U}w2b.raw` }, // число: (0xaf, 3) вид 1
   { id: 'provmap', x: 200, y: 3, img: `${U}w3.raw`, pressedImg: `${U}w3b.raw` }, // число: (200, 3) вид 2
-  { id: 'realm', x: 0xf2, y: 3, img: 'data/realm/5.raw', pressedImg: 'data/realm/5b.raw' }, // число: (0xf2, 3) выход в Realm
+  { id: 'info', x: 0xf2, y: 3, img: 'data/realm/5.raw', pressedImg: 'data/realm/5b.raw' }, // число: (0xf2, 3); сообщение 0xb9 — Province Info (FUN_0807b7e0)
   { id: 'form', x: 0x10b, y: 3, img: `${U}form.raw`, pressedImg: `${U}formb.raw` }, // число: (0x10b, 3)
   { id: 'mo', x: 0x124, y: 3, img: `${U}mo.raw`, pressedImg: `${U}mob.raw` }, // число: (0x124, 3)
   { id: 'sator', x: 0x14f, y: 3, img: `${U}sator.raw`, pressedImg: `${U}satorb.raw` }, // число: FUN_08111… (0x14f, 3)
-  { id: 'build', x: 0x168, y: 3, img: `${U}build.raw`, pressedImg: `${U}buildb.raw` }, // число: (0x168, 3) — refs.md ✅ (360, 3)
-  { id: 'sp', x: 0x26f, y: 0, img: `${U}sp.raw`, pressedImg: `${U}spb.raw`, dim: false }, // число: (0x26f, 0); +0xb4 = 0
+  { id: 'build', x: 0x168, y: 3, img: `${U}build.raw`, pressedImg: `${U}buildb.raw`, hotkey: 0xd }, // число: (0x168, 3) — refs.md ✅ (360, 3); клавиша b (DAT_085a75fc = 0xd)
+  { id: 'sp', x: 0x26f, y: 0, img: `${U}sp.raw`, pressedImg: `${U}spb.raw`, dim: false, hotkey: 0x51 }, // число: (0x26f, 0); +0xb4 = 0; пробел (+0x130f0 = 0x51)
 ];
 export const VIEW_BUTTONS = ['near', 'far', 'provmap'] as const;
 export const DATE_BOX: Rect = { x: 0x19d, y: 7, w: 0x48, h: 0x14 }; // число: cVODate (0x19d, 7), cTextBox 0x48×0x14

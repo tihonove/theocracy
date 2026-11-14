@@ -17,7 +17,7 @@ import { oracleFrame } from './lib/shell-frames.ts';
 describe('раскладка полос провинции по коду (FUN_080bc060)', () => {
   it('кнопки верхней полосы: точки конструктора cVOProvince; у «sp» нет затемнения (+0xb4 = 0)', () => {
     expect(TOP_BUTTONS.map(b => [b.id, b.x, b.y])).toEqual([
-      ['map', 83, 3], ['sound', 108, 3], ['near', 150, 3], ['far', 175, 3], ['provmap', 200, 3], ['realm', 242, 3],
+      ['exit', 83, 3], ['sound', 108, 3], ['near', 150, 3], ['far', 175, 3], ['provmap', 200, 3], ['info', 242, 3],
       ['form', 267, 3], ['mo', 292, 3], ['sator', 335, 3], ['build', 360, 3], ['sp', 623, 0],
     ]);
     expect(TOP_BUTTONS.find(b => b.id === 'sp')!.dim).toBe(false);

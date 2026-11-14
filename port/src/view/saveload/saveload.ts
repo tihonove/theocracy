@@ -66,6 +66,8 @@ export interface SaveLoadView {
   pressed: string | null;
   /** Окно имени (сохранение): текст строки ввода; null — окна нет. */
   name: string | null;
+  /** Строка ввода cVOEditRow (этап 14: рамка, курсор, прокрутка — view/panels/windows/editrow.ts); нет — лента и текст. */
+  paintName?: (f: Frame, row: Rect) => void;
 }
 
 export interface SaveLoadLayout {
@@ -117,9 +119,12 @@ export function paintSaveLoad(f: Frame, res: Resources, lay: SaveLoadLayout, v: 
     blit(f, n, lay.namePanel.x, lay.namePanel.y, n.pal, 'key');
     const label = res.str('SaveName');
     putText(f, font, label, lay.namePanel.x + NAME_LABEL.x - (textLength(font, label) >> 1), lay.namePanel.y + NAME_LABEL.y);
-    const rb = res.image(SAVE_RIBBON);
-    blit(f, rb, lay.nameRow.x, lay.nameRow.y, rb.pal, 'copy');
-    putText(f, font, v.name, lay.nameRow.x + NAME_TEXT.x, lay.nameRow.y + NAME_TEXT.y, lay.nameRow);
+    if (v.paintName) v.paintName(f, lay.nameRow);
+    else {
+      const rb = res.image(SAVE_RIBBON);
+      blit(f, rb, lay.nameRow.x, lay.nameRow.y, rb.pal, 'copy');
+      putText(f, font, v.name, lay.nameRow.x + NAME_TEXT.x, lay.nameRow.y + NAME_TEXT.y, lay.nameRow);
+    }
     textButton(f, res, lay.nameOk, SAVE_BTN, SAVE_BTN_DOWN, font, res.str('Ok'), v.pressed === 'name-ok', false);
     textButton(f, res, lay.nameCancel, SAVE_BTN, SAVE_BTN_DOWN, font, res.str('Cancel'), v.pressed === 'name-cancel', false);
   }

@@ -153,6 +153,10 @@
 - 2026-11-12, от этапа 6. Сохранение **новой партии** порта эталон загружает, но падает при входе в провинцию
   (`Fatal: cAITeam::SetupFormation … tribe : 0`): нет старта кампании (`playerTribe` 7 → 0, удаление ИИ игрока
   `FUN_081f9bb0`, мана ИИ; ваш С6) — `stages/6-shell/out/scenarios.md`, Ш12.
+- 2026-11-12, от этапа 14: комментарий `port/src/core/save/gamesettings.ts` путает функции — FUN_0817b230 **пишет** `.gamesettings`, FUN_0817b410 **читает** 📖; имена полей по кадрам эталона ✅: `mouse` = Trap Mouse, `value51` = Scroll Speed, `volume` = Soundfx, `unk2` = Ambient, `slots[k]` = скорость сообщения k+1, `unkLast` = CD Tracks (`stages/14-panels/src/notes/realm-settings.md`).
+- 2026-11-12, от этапа 14: `Province.globalTable` (у вас ❓) — таблица «постройка разрешена» DAT_0865a760 (cProvince читает 0x3a байт в глобальную таблицу) 📖; по ней сетка построек совпала с эталоном 100 % ✅.
+- 2026-11-12, от этапа 14: панелям не хватает в ядре: мест в постройке (+0xaa) и `workerCastes` (+0xba) в модели сохранения нет; пределы полос человека CAP_* (константы .data исполняемого файла) не в модуле параметров — панель берёт их из своей таблицы, сгенерированной из .data (`stages/14-panels/src/panel_tables.py`).
+- 2026-11-13, от этапа 14: `Man.spellNo` (+0x1b4, выбранное заклинание жреца) в сохранении не хранится 📖 — у нового жреца нажато заклинание 0; к сведению: в `MAN_EXTRA` кодека LamaDriver (30) и MoJaguar (29) — это cWorker.
 - 2026-11-12, от этапа 7 (кусок А, критерий 10). **Правка ядра** (коммит `8ec017e` ветки `stage/7-economy`):
   новый `port/src/core/newgame.ts` — `newGame(init.dat, .gamesettings?)` / `startNewGame(state)`: `playerTribe` 7 → 0
   (FUN_081457e0 → DAT_0864538a = 0), `scenarioFlag` → 0 (iScenario::vslot2 пишет cGameInfo+0x50), `settings51` → 0x50 без
@@ -195,3 +199,4 @@
 - 2026-11-13, от этапа 7 (кусок В3): «Stored» Province Info — не «постройки + груз людей», а запас готовых неснесённых складов
   (resInStores) ✅: e7-full (лесопилка с 100 дерева — в Stored нет), e7-lama (лама с 20 кукурузы — нет). В `query.ts` добавлен
   `storedInStores`, `provinceInfo().stored` берёт его (отдельный коммит); `provinceStock` оставлен как «всего» (resTotal).
+- 2026-11-13, от этапа 14: `tests/save.test.ts` «все .tsg из work/» читает живой каталог `work/0-oracle/runs/` — если в этот момент идёт прогон эталона другого этапа (каталог прогона пересоздаётся), тест падает с ENOENT (поймано: `s8-R1-r1/save/save01.tsg`); повтор — зелёный. Стоит пропускать исчезнувшие файлы или брать список из манифеста.

@@ -1,0 +1,230 @@
+// Панель людей cVOManPanel (конструктор 0x80cfde0) — ребёнок боковой панели по умолчанию (+0x70, (0, 0, 0xa0×0x21c)).
+// cVOManPanel::vslot2 0x80c18a0 считает выделенных своих по кастам (FUN_081c61f0, 0x2f каст): 0 — подпанелей нет
+// (видна только подсказка под курсором); 1 — панель одного cVOSelectedMan (FUN_080c7f40, +0x914); 2 и больше — панель
+// группы (FUN_080cdb10, +0x42d4). Обе — в (0, 0x89, 0xa0×0x1c2) панели людей.
+// Панель группы FUN_080cdb10 (📖; всё относительно (0, 0x89)):
+//   рамка data/panel/kker2.raw (0, 0x15) AMask — cVOSelectedMen::vslot1 0x80cf7b0;
+//   блок значков каст cVOManBar FUN_080cbc40 (0xf, 2, 0x84×0x77; дети отсекаются им): очередь cVOManQueue (0x790×0x50)
+//     в (−прокрутка·0x2c, 0x29) (FUN_080cd200), в ней значки cVOManIcon (0x2c×0x50) выделенных каст по возрастанию касты
+//     в (Σ ширин, 0) (FUN_080cb910): портрет cVOManPic (0, 0) — Paint 0x80d6450: фон MAN_BG[min(племя игрока, 7)]
+//     (PutBitmap_I), поверх CASTE_ICONS[каста] (AMask); сообщение 0x14 + каста (щелчок — снять касту из выделения ✅);
+//     кнопка «−» epm.raw / epmb.raw (0x1c, 0x40), сообщение 0x45 + каста (снять одного человека касты); число cVOManNumber
+//     — cTextBox (0, 0x40, 0x1c, 0xf) вправо, «%d». Ползунок cVOSlider (8, 0x1c) eps.raw + бегунок gomboc.raw — только
+//     при каст > 3 (FUN_080cd200: иначе снят); ширина бегунка и стрелки epsj/epsb — ❓ (кадров нет, порт рисует бегунок
+//     картинкой у левого края — прокрутка 0);
+//   подписи cTextBox small_black.mft: BLDTEXT_gHP (10, 0xae), BLDTEXT_gST (10, 0xc9), BLDTEXT_gXP (10, 0xe4);
+//   полосы cVOSelectedSumLine (Paint 0x80d4e00) в (6, 0xbb), (6, 0xd6), (6, 0xf1): рамка data/panel/efker.raw
+//     (PutBitmap_I), три строки по 1 пикс. длиной round(доля·144) с (3, 3): цвет·LIGHT_INTENSITY, цвет,
+//     цвет·SHADOW_INTENSITY (каждый канал ≤ 255; параметры selap [OtherValues]); цвета (FUN_080d4de0 после
+//     конструктора): HP и ST (0x78, 0xdc, 0x2d), XP (0xe7, 0xe7, 0xdb);
+//   доли (cVOSelectedMen::vslot2): HP — Σ текущих HP / Σ максимумов (FUN_081c3e60 / FUN_081c4190), ST — то же по ST
+//     (FUN_081c3f70 / FUN_081c42a0), XP — Σ опыта / FUN_081c43b0 ❓ (знаменатель не разобран — берём n·1000, предел
+//     опыта 0..1000 — structs.md); максимум — поле Man.max (= FUN_08093c50, +0x70 ✅ код; у s6-year конец HP на 2 пикс.
+//     длиннее эталона — +0x70 в живом оригинале, видимо, пересчитан после загрузки ❓);
+//   cVOMotePanel (0, 0x85) и командная панель FUN_080c6dc0 (8, 0x172) — man.ts moteAndCommands ✅ кадры men;
+//   кнопка GROUP / UNGROUP cVOTextedButton (0xd, 0x109) gug.raw / gugb.raw, подпись BLDTEXT_gGROUP / BLDTEXT_gUNGROUP
+//     small_black — cTextBox (0, 7, ширина, высота − 7) по центру; сообщения 6 / 7 (cVOSelectedMen::Notify → cProvince
+//     vtable+0x6c / +0x70). Видимость (cVOManPanel::vslot2 0x80c18a0): GROUP — SelectedMen_CanFormSquad 0x81c4930
+//     (ровно один лидер LEADER_CASTE среди выделенных; остальных он может вести (LEADS, FUN_08099190) или они уже его;
+//     у лидера подчинённых не больше LAMADRIVER_INFERIORS / MOJAGUAR_INFERIORS / 120); иначе UNGROUP — FUN_081c4bb0
+//     (один выделенный — лидер с подчинёнными; или среди выделенных лидер (не 0x1d) с подчинёнными либо подчинённый
+//     не-ягуар); иначе кнопки нет.
+
+import { type Man } from '../../../core/index.ts';
+import { rgb565, type Frame } from '../../frame.ts';
+import { blit, fill } from '../../frame.ts';
+import type { Element, Panel, PanelCtx } from '../panel.ts';
+import { menByIndex } from './building.ts';
+import { CASTE_ICONS, LEADER_CASTE, LEADS, MAN_BG, MAN_BG_DOWN } from './tables.gen.ts';
+import { paintTextBox } from '../realm/common.ts';
+import { SIDE_RECT } from './side.ts';
+import { manClass, manElements, moteAndCommands, type ManParams } from './man.ts';
+const NO_DEMOTE = 0x2a; // число: '*' — нельзя (vtable+0xe0)
+
+const FONT = 'data/fonts/small_black.mft';
+export const SUM_FRAME = 'data/panel/efker.raw';
+export const KKER2 = 'data/panel/kker2.raw', EPS = 'data/panel/eps.raw', GOMBOC = 'data/panel/gomboc.raw';
+export const EPM = { img: 'data/panel/epm.raw', pressedImg: 'data/panel/epmb.raw' }, GUG = { img: 'data/panel/gug.raw', pressedImg: 'data/panel/gugb.raw' };
+export const MEN_FILES: readonly string[] = [FONT, SUM_FRAME, KKER2, EPS, GOMBOC, EPM.img, EPM.pressedImg, GUG.img, GUG.pressedImg, ...MAN_BG_DOWN.filter((x): x is string => !!x), ...CASTE_ICONS.filter((x): x is string => !!x)];
+export const GROUP_AT = { x: 0, y: 0x89 }; // число: cVOManPanel ctor — FUN_080cdb10(this + 0x42d4, {0, 0x89, 0xa0, 0x1c2})
+export const SUM_LINES = [
+  { key: 'BLDTEXT_gHP', tx: 10, ty: 0xae, x: 6, y: 0xbb, rgb: [0x78, 0xdc, 0x2d] }, // число: FUN_080cdb10 — подпись (10, 0xae), полоса (6, 0xbb), цвет FUN_080d4de0
+  { key: 'BLDTEXT_gST', tx: 10, ty: 0xc9, x: 6, y: 0xd6, rgb: [0x78, 0xdc, 0x2d] }, // число: то же (10, 0xc9), (6, 0xd6)
+  { key: 'BLDTEXT_gXP', tx: 10, ty: 0xe4, x: 6, y: 0xf1, rgb: [0xe7, 0xe7, 0xdb] }, // число: то же (10, 0xe4), (6, 0xf1)
+] as const;
+const TEXTBOX_IN = 1; // число: cTextBox::vslot1 — текст на 1 пикс. правее левого края (как у cVODate этапа 6: … + 1) ✅ кадры men
+const SUM_LEN = 144, SUM_IN = 3; // число: FUN_080d4d90 — round(доля · 144); Paint — строки с (x + 3, y + 3…5)
+const XP_MAX = 1000; // число: предел опыта Man.xp 0..1000 (stages/4-balance/out/structs.md) — знаменатель XP ❓
+const HP = 0, ST = 1; // число: Man.cur / Man.max — индексы HP, ST
+
+/** Выделенные свои живые люди (как cVOManPanel::vslot2: только племя игрока). */
+export function selectedMen(c: PanelCtx): Man[] {
+  const p = c.state.save.game.realm.provinces.items[c.province];
+  if (!p) return [];
+  const by = menByIndex(p);
+  return c.ui.selectedMen.map(i => by.get(i)).filter((m): m is Man => !!m && m.tribe === c.tribe);
+}
+
+/** Доли полос HP, ST, XP группы (cVOSelectedMen::vslot2). */
+export function groupFractions(men: readonly Man[]): [number, number, number] {
+  const sum = (f: (m: Man) => number) => men.reduce((a, m) => a + f(m), 0);
+  const frac = (num: number, den: number) => (den === 0 ? 0 : Math.min(1, num / den));
+  return [
+    frac(sum(m => m.cur[HP] ?? 0), sum(m => m.max[HP] ?? 0)),
+    frac(sum(m => m.cur[ST] ?? 0), sum(m => m.max[ST] ?? 0)),
+    frac(sum(m => m.xp), men.length * XP_MAX),
+  ];
+}
+
+const clamp255 = (v: number) => (v >= 255 ? 255 : v <= 0 ? 0 : Math.round(v)); // число: канал цвета 0…255 (Paint 0x80d4e00)
+
+/** Полоса cVOSelectedSumLine::Paint 0x80d4e00: рамка efker.raw и три строки. */
+export function paintSumLine(f: Frame, c: PanelCtx, x: number, y: number, frac: number, rgb: readonly number[], light: number, shadow: number): void {
+  const img = c.res.image(SUM_FRAME);
+  blit(f, img, x, y, img.pal, 'copy');
+  const len = Math.round(Math.min(1, frac) * SUM_LEN);
+  if (!len) return;
+  const row = (k: number, dy: number) => fill(f, rgb565(clamp255(rgb[0] * k), clamp255(rgb[1] * k), clamp255(rgb[2] * k)), { x: x + SUM_IN, y: y + SUM_IN + dy, w: len, h: 1 });
+  row(light, 0); row(1, 1); row(shadow, 2); // число: строки y + 3, y + 4, y + 5
+}
+
+/** Параметры полос (selap [OtherValues]); вид получает их через PanelCtx.values (имена 'param.*') ❓ — по умолчанию из selap. */
+export type SumLineParams = ManParams;
+
+export function menPanel(params: SumLineParams): Panel {
+  return {
+    id: 'men',
+    rect: { x: SIDE_RECT.x, y: SIDE_RECT.y, w: 0xa0, h: 0x21c }, // число: cVOManPanel (0, 0, 0xa0, 0x21c)
+    source: 'cVOManPanel 0x80cfde0 (vslot2 0x80c18a0), FUN_080cdb10, cVOSelectedSumLine::Paint 0x80d4e00, cVOSelectedMen::vslot2',
+    elements: c => {
+      const men = selectedMen(c);
+      if (men.length === 1) return manElements(men[0], params, c); // cVOSelectedMan (man.ts)
+      if (men.length < 2) return []; // число: 2 и больше — группа (cVOManPanel::vslot2); 0 — пусто
+      const fr = groupFractions(men);
+      const bar = manBarElements(c, men);
+      // повысить — недоступна всегда (как после конструктора cVOMotePanel; FUN_080cfd60 трогает только «понизить»);
+      // понизить — недоступна, если ни у кого нельзя (FUN_081c4e50: vtable+0xe0 ≠ '*' хоть у одного)
+      const out: Element[] = [...bar, ...moteAndCommands(men.map(m => m.index), true, men.every(m => manClass(m).demote === NO_DEMOTE), true)];
+      SUM_LINES.forEach((s, i) => {
+        out.push({ kind: 'text', x: GROUP_AT.x + s.tx + TEXTBOX_IN, y: GROUP_AT.y + s.ty, font: FONT, text: x => x.res.str(s.key) });
+        out.push({ kind: 'custom', files: () => [SUM_FRAME], paint: (f, x, at) => paintSumLine(f, x, at.x + GROUP_AT.x + s.x, at.y + GROUP_AT.y + s.y, fr[i], s.rgb, params.LIGHT_INTENSITY, params.SHADOW_INTENSITY) });
+      });
+      const g = groupButton(c, men, params);
+      if (g) out.push(...g);
+      return out;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- блок значков каст (cVOManBar) и GROUP / UNGROUP
+
+const KKER2_AT = { x: 0, y: 0x15 }; // число: cVOSelectedMen::vslot1 — kker2.raw в (x, y + 0x15)
+export const MAN_BAR = { x: 0xf, y: 2, w: 0x84, h: 0x77 }; // число: FUN_080cdb10 — FUN_080cbc40(this + 0x70, {0xf, 2, 0x84, 0x77})
+const QUEUE_Y = 0x29, ICON_W = 0x2c, VISIBLE = 3; // число: FUN_080cd200 — очередь в (−прокрутка·0x2c, 0x29); видно 3 значка (каст − 3 = диапазон прокрутки)
+const MINUS = { x: 0x1c, y: 0x40 }, NUMBER = { x: 0, y: 0x40, w: 0x1c, h: 0xf }, SLIDER = { x: 8, y: 0x1c }; // число: cVOManIcon ctor — кнопка (0x1c, 0x40), cVOManNumber (0, 0x40, 0x1c, 0xf); FUN_080cbc40 — cVOSlider (8, 0x1c)
+const MSG_ONLY = 0x14, MSG_DROP = 0x45, CASTES_N = 0x2f; // число: сообщения cVOManPic 0x14 + каста, кнопки 0x45 + каста; каст 0x2f (FUN_081c61f0)
+const TRIBE_CAP = 7; // число: FUN_080d6420 — племя > 7 → 7
+
+/** Выделенные по кастам (FUN_081c61f0 по 0x2f кастам): [каста, число] по возрастанию касты. */
+export function selectedCastes(men: readonly Man[]): [number, number][] {
+  const n = new Map<number, number>();
+  for (const m of men) if (m.caste < CASTES_N) n.set(m.caste, (n.get(m.caste) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => a[0] - b[0]);
+}
+
+function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
+  const out: Element[] = [{ kind: 'image', x: GROUP_AT.x + KKER2_AT.x, y: GROUP_AT.y + KKER2_AT.y, img: KKER2, mode: 'key' }];
+  const castes = selectedCastes(men);
+  const bx = GROUP_AT.x + MAN_BAR.x, by = GROUP_AT.y + MAN_BAR.y;
+  const clip = { x: bx, y: by, w: MAN_BAR.w, h: MAN_BAR.h };
+  const tribe = Math.min(c.tribe, TRIBE_CAP);
+  // ползунок (FUN_080cd200): при каст > 3 добавляется ✅ кадр grp5; при каст ≤ 3 только помечается к снятию (+0xbc), а снимается
+  // при следующем подключении панели группы к дереву ✅ кадры (первая группа после входа — виден, men/grp3; группа после
+  // одиночки, которой уже показывали ≤ 3 касты, — нет): это история интерфейса — PanelUi.menSliderGone (по умолчанию нет);
+  // бегунок — картинкой у левого края (+0xff = 0 в FUN_080cbc40: ширина не пересчитывается — размер gomboc.raw; позиция —
+  // прокрутка 0) ✅ кадр grp5; стрелки epsj/epsb (cVOAButton +0x110 / +0x200, сообщения 2 / 3) созданы, но в дерево не
+  // входят (📖 FUN_080cbc40: нет CalcAbsCoordTree) — не рисуются ✅ кадр grp5
+  const slider = castes.length > VISIBLE || !c.ui.menSliderGone;
+  if (slider) out.push({ kind: 'image', x: bx + SLIDER.x, y: by + SLIDER.y, img: EPS, mode: 'key', clip });
+  // бегунок cVODragBox (gomboc.raw) — ребёнок ползунка, отсекается его прямоугольником (размер eps.raw); место прижато к
+  // границам (FUN_080cd200: если низ бегунка ниже границы — y = высота границ − высота бегунка) ✅ кадры
+  if (slider) out.push({ kind: 'custom', files: () => [EPS, GOMBOC], paint: (f, x2, at) => {
+    const t = x2.res.image(EPS), k = x2.res.image(GOMBOC), sx = at.x + bx + SLIDER.x, sy = at.y + by + SLIDER.y;
+    blit(f, k, sx + Math.min(0, t.width - k.width), sy + Math.min(0, t.height - k.height), k.pal, 'key', { x: sx, y: sy, w: t.width, h: t.height });
+  } });
+  castes.forEach(([caste, count], i) => {
+    if (i >= VISIBLE) return; // за пределами cVOManBar — отсечены
+    const x = bx + i * ICON_W, y = by + QUEUE_Y;
+    const bg = MAN_BG[tribe]!, icon = CASTE_ICONS[caste];
+    out.push({ kind: 'button', id: `men-caste-${caste}`, x, y, img: bg, pressedImg: MAN_BG_DOWN[tribe]!, msg: MSG_ONLY + caste, ui: `men-off:${caste}` });
+    if (icon) out.push({ kind: 'image', x, y, img: icon, mode: 'key', clip });
+    out.push({ kind: 'button', id: `men-drop-${caste}`, x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, pressedImg: EPM.pressedImg, msg: MSG_DROP + caste, ui: `men-dec:${caste}` });
+    out.push({ kind: 'custom', files: () => [FONT], paint: (f, x2, at) => paintTextBox(f, x2.res.font(FONT), String(count), { x: at.x + x + NUMBER.x, y: at.y + y + NUMBER.y, w: NUMBER.w, h: NUMBER.h }, 1) });
+  });
+  // три пустых значка в хвосте очереди (FUN_080cb910, второй цикл: this + 0x12c + k·4 в (Σ ширин + k·ширина, 0)): фон
+  // портрета без касты, «−» и число 0 ✅ кадры drv-grp (2 касты — третий значок пустой)
+  for (let k = 0; castes.length + k < VISIBLE; k++) {
+    const x = bx + (castes.length + k) * ICON_W, y = by + QUEUE_Y;
+    out.push({ kind: 'image', x, y, img: MAN_BG[tribe]!, mode: 'copy', clip });
+    out.push({ kind: 'image', x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, mode: 'copy', clip });
+    out.push({ kind: 'custom', files: () => [FONT], paint: (f, x2, at) => paintTextBox(f, x2.res.font(FONT), '0', { x: at.x + x + NUMBER.x, y: at.y + y + NUMBER.y, w: NUMBER.w, h: NUMBER.h }, 1) });
+  }
+  return out;
+}
+
+const DRIVER = 0x1e, MOJAGUAR = 0x1d, JAGUAR = 2, LEAD_MAX = 0x78; // число: каста LamaDriver 0x1e, MoJaguar 0x1d, Jaguar 2; 120 подчинённых (CanFormSquad)
+interface GroupInfo { leaderOf: Map<number, Man>; members: Map<number, Man[]> }
+function groups(c: PanelCtx): GroupInfo {
+  const p = c.state.save.game.realm.provinces.items[c.province];
+  const leaderOf = new Map<number, Man>(), members = new Map<number, Man[]>();
+  for (const g of p?.men[c.tribe]?.groups ?? []) { members.set(g.leader.index, g.members); for (const m of g.members) leaderOf.set(m.index, g.leader); }
+  return { leaderOf, members };
+}
+const isLeader = (m: Man): boolean => !!LEADER_CASTE[m.caste];
+
+/** SelectedMen_CanFormSquad 0x81c4930. */
+export function canFormSquad(c: PanelCtx, men: readonly Man[], params: Partial<Record<string, number>>): boolean {
+  const leaders = men.filter(isLeader);
+  if (leaders.length !== 1) return false;
+  const L = leaders[0]!, gi = groups(c);
+  for (const m of men) {
+    if (m === L) continue;
+    const lead = isLeader(m) ? null : gi.leaderOf.get(m.index) ?? null;
+    if (lead !== L && !(LEADS[L.caste] ?? []).includes(m.caste)) return false;
+  }
+  const max = L.caste === DRIVER ? params.LAMADRIVER_INFERIORS : L.caste === MOJAGUAR ? params.MOJAGUAR_INFERIORS : LEAD_MAX;
+  return (gi.members.get(L.index)?.length ?? 0) <= (max ?? LEAD_MAX);
+}
+/** FUN_081c4bb0 — можно распустить отряд. */
+export function canUngroup(c: PanelCtx, men: readonly Man[]): boolean {
+  const gi = groups(c);
+  const hasMembers = (m: Man) => (gi.members.get(m.index)?.length ?? 0) > 0;
+  if (men.length === 1 && isLeader(men[0]!) && hasMembers(men[0]!)) return true;
+  return men.some(m => (isLeader(m) && m.caste !== MOJAGUAR && hasMembers(m)) || (!isLeader(m) && gi.leaderOf.has(m.index) && m.caste !== JAGUAR));
+}
+
+const GROUP_BTN = { x: 0xd, y: 0x109, labelY: 7 }; // число: FUN_080cdb10 — cVOTextedButton (0xd, 0x109), подпись cTextBox (0, 7, w, h − 7)
+const MSG_GROUP = 6, MSG_UNGROUP = 7; // число: сообщения кнопок GROUP / UNGROUP
+
+function groupButton(c: PanelCtx, men: readonly Man[], params: SumLineParams): Element[] | null {
+  const pr = params as unknown as Partial<Record<string, number>>;
+  const kind = canFormSquad(c, men, pr) ? 'group' : canUngroup(c, men) ? 'ungroup' : null;
+  if (!kind) return null;
+  const x = GROUP_AT.x + GROUP_BTN.x, y = GROUP_AT.y + GROUP_BTN.y, key = kind === 'group' ? 'BLDTEXT_gGROUP' : 'BLDTEXT_gUNGROUP';
+  return [
+    { kind: 'button', id: `men-${kind}`, x, y, img: GUG.img, pressedImg: GUG.pressedImg, msg: kind === 'group' ? MSG_GROUP : MSG_UNGROUP,
+      command: x2 => ({ type: 'menGroup', tribe: x2.tribe, province: x2.province, men: men.map(m => m.index), group: kind === 'group' }) },
+    { kind: 'custom', files: () => [FONT, GUG.img], paint: (f, x2, at) => {
+      const im = x2.res.image(GUG.img);
+      paintTextBox(f, x2.res.font(FONT), x2.res.str(key), { x: at.x + x, y: at.y + y + GROUP_BTN.labelY, w: im.width, h: im.height - GROUP_BTN.labelY }, 0);
+    } },
+  ];
+}
+
+declare module '../../../core/command.ts' {
+  interface CommandMap {
+    /** Панель группы: GROUP (сообщение 6 → cProvince vtable+0x6c) / UNGROUP (7 → +0x70) — собрать выделенных в отряд /
+     *  распустить. Заготовка — исполняет этап 8. */
+    menGroup: { tribe: number; province: number; men: number[]; group: boolean };
+  }
+}
