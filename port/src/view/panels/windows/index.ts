@@ -1,4 +1,5 @@
-// Окна (этап 14, кусок В): выход (cVOExit, cVOProvExit, cConfirmVO), строка ввода cVOEditRow.
+// Окна (этап 14, кусок В): выход (cVOExit, cVOProvExit, cConfirmVO), строка ввода cVOEditRow; итоги боя cVOBattleStat (этап 8).
 export * from './exit.ts';
 export * from './editrow.ts';
 export * from './selbox.ts';
+export * from './battlestat.ts';
