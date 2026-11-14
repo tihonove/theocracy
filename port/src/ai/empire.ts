@@ -9,7 +9,7 @@ import { DAYS_PER_YEAR, rndScaled, type Command, type EmpireAI, type GameState, 
 import { DIPLOMACY_TYPE, DIPLOMACY_WRONG, type AiDescr } from './descr.ts';
 import { menToArmy } from './men.ts';
 import {
-  ANY_TRIBE, armyCap, grow, initProvince, isMissionLocked, neighbours, ownIndices, ownNeighbours, transferTick,
+  ANY_TRIBE, armyCap, grow, initProvince, isMissionLocked, neighbours, noteUnits, ownIndices, ownNeighbours, transferTick,
   type MissionAllows,
 } from './provinces.ts';
 import { ROUTE, isAtWar, isKnown, route } from './realm-ops.ts';
@@ -34,6 +34,7 @@ export interface AiEnv {
 export function processAi(e: AiEnv): void {
   const { ai } = e;
   e.ctx.emit({ type: 'aiStep', tribe: ai.tribe, state: ai.state, day: e.s.save.game.realm.day });
+  noteUnits(ai);
   switch (ai.state) {
     case STATE.init: {
       const realm = e.s.save.game.realm;

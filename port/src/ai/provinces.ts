@@ -46,16 +46,32 @@ export function initProvince(ap: AIProvince, days: number, capitalArmy: number, 
 const START_PCT = 80, PCT = 100; // число: «(cap & 0xffff)·0x50/100» в cEmpireAI::InitProvinces 0x8050de0
 
 /** AIProvince_TransferTimerTick 0x8053da0: нет отряда — таймер −n (до 0: «готово», ответ false); есть — проверить, жив
- *  ли отряд (FUN_082cc250 < 0 → забыть), ответ true («занято»). В порте отряд — индекс в realmUnits; Realm при удалении
- *  отряда сам ставит NO_UNIT (removeUnitAt) — поэтому «отряд пропал» видно на шаг раньше, чем в оригинале ❓. */
+ *  ли отряд (FUN_082cc250 < 0 → забыть), ответ true («занято»). В оригинале +0x34 — указатель: отряд погиб — указатель
+ *  остаётся, и только этот шаг его «забывает» (таймер в этот шаг не идёт). В порте отряд — индекс в realmUnits, Realm при
+ *  удалении сам ставит NO_UNIT (removeUnitAt), поэтому живой отряд помечается `unitSent` (noteUnits — каждые сутки до шага;
+ *  поля в .tsg нет — как и указателя: запись пишет индекс или −1, cAIProvince 0x8053880): NO_UNIT при метке = «погиб, ещё
+ *  не замечен» ✅ attack-neutral (Yaxuna 29: таймер 1527 стоит на шаге после гибели переброски), long (Teotitlan 8). */
 export function transferTick(ap: AIProvince, n: number, units: number): boolean {
   if (ap.realmUnit === NO_UNIT) {
+    if (ap.unitSent) { delete ap.unitSent; return true; }
     if ((ap.transferTimer >>> 0) <= n) { ap.transferTimer = 0; return false; }
     ap.transferTimer = (ap.transferTimer - n) >>> 0;
     return true;
   }
-  if (ap.realmUnit >= units) ap.realmUnit = NO_UNIT;
+  if (ap.realmUnit >= units) { ap.realmUnit = NO_UNIT; delete ap.unitSent; }
   return true;
+}
+
+/** Пометить записи с живым отрядом (см. transferTick): зовётся каждые сутки в начале шага автомата. */
+export function noteUnits(ai: EmpireAI): void {
+  for (const ap of ai.provinces) if (ap.realmUnit !== NO_UNIT) ap.unitSent = true;
+}
+
+declare module '../core/save/types.ts' {
+  interface AIProvince {
+    /** Живое (не в .tsg): отряд переброски послан и ещё не «забыт» TransferTimerTick (указатель +0x34 оригинала). */
+    unitSent?: true;
+  }
 }
 
 // ------------------------------------------------------------------ обход списка
