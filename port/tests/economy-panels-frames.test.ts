@@ -59,10 +59,6 @@ export const RESIDUAL_ECON: Readonly<Record<string, number>> = { // число: 
   // «вне», этап 8) — место bld.daysLeft у не-школы пустое
   'bld-a4-s6/bld-921': 24,
   'bld-a4-s3/bld-921': 24,
-  // «Stored» Province Info: вид этапа 14 берёт provinceStock (постройки + груз), оригинал — запас готовых складов (storedInStores ✅);
-  // e7-full: дерево 1130 / порт 1230 (100 в лесопилке), e7-lama: кукуруза 310 / 330, 291 / 311 (груз ламы 20) — «Входящие» этапа 14
-  'e7-full/info-t1': 44, 'e7-full/info-t2': 44, 'e7-full/info-t3': 44, 'e7-full/info-t4': 44,
-  'e7-lama/info-t1': 43, 'e7-lama/info-t2': 43, 'e7-lama/info-t3': 87,
 };
 
 const report: Record<string, unknown> = {};

@@ -224,8 +224,8 @@
 - 2026-11-14, от этапа 15 (кадры Province Info против эталона этапа 7, `tests/economy-panels-frames.test.ts`): столбец
   «Stored» окна Province Info (`view/panels/province/info-windows.ts`, стр. ~234) берёт `provinceStock` (постройки + груз), а
   оригинал показывает запас **готовых складов** — `storedInStores` ядра ✅ (этап 7 П2; кадры e7-full: дерево 1130, порт 1230 —
-  100 дерева в лесопилке; e7-lama: кукуруза 310, порт 330 — груз ламы). Правка — одна строка (`storedInStores(p)`); не сделана:
-  файл в работе у соседнего реализатора этапа 15. Остаток записан (e7-full 44, e7-lama 43/87 пикс.).
+  100 дерева в лесопилке; e7-lama: кукуруза 310, порт 330 — груз ламы). **Исправлено этапом 15** отдельным коммитом:
+  `storedInStores(p)` (resInStores +0x409b8, cProvince::vslot67 0x81d3300); остатки e7-full, e7-lama — 0; `tests/panels-*` зелёные.
 - 2026-11-14, от этапа 15: полосы готовности постройки — отсечение, не округление (fistp с RC=11, как Rnd и Province Info): высота
   полосы cVOBuildingInfo `h = ⌊% · 0,78⌋` (`building.ts`) и длина cVOBldConstrLine `⌊доля · ширина⌋` (`bld-constr.ts`) — было
   `Math.round`. ✅ кадры этапа 15 econ-build-t1 bld-629 (29 % → 22 пикс., у порта было 23; линия на 1 пикс. короче), bld-714,

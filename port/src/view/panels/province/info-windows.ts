@@ -18,8 +18,9 @@
 //     Числа FUN_08085480 / FUN_08082a80: Capacity = Σ построек работы (cJob::IsBuildingForJob 0x80b8900) мест (+0xaa,
 //     <ТИП>_ROOM_FOR_PEOPLE selap) − рабов (+0xf0 = assignedMen[0x19]) − мастеров (assignedMen[cJob::GetWorker]; у стройки
 //     — строителей +0xce); Slaves/Workers без наместника — одиночки владельца (рабы и мастера работы) по постройке
-//     работы (cWorker +0x20c); с наместником — поля работы cJob +0x18 / +0x14; Stored — запас ресурса провинции
-//     (provinceStock ядра ✅); Monthly — Province_RatePerPeriod (место 'info.monthly.<j>', этап 7). Красный шрифт
+//     работы (cWorker +0x20c); с наместником — поля работы cJob +0x18 / +0x14; Stored — запас готовых складов
+//     провинции (resInStores +0x409b8, cProvince::vslot67 0x81d3300 — storedInStores ядра ✅ кадры e7-full, e7-lama);
+//     Monthly — Province_RatePerPeriod (место 'info.monthly.<j>', этап 7). Красный шрифт
 //     (small_red, cVONumberWindow +0x76) у Slaves/Workers — предупреждение работы cJob +0x1c (не в сохранении ❓ — чёрный).
 //   обучение cVOEducation (0x2a2, 0x117) ctor 0x8080f70: 8 cVOEducationBox (0, i·0x1d) — vslot1 0x8080db0: box2.raw
 //     (доступно) / box1.raw в (0x1e, 0) PutBitmap_I; cVOValueBox (0x1e, 3) без кнопок, если недоступно (FUN_08080a50).
@@ -37,7 +38,7 @@
 //     ядра ✅); vslot1 0x80865b0: «/» в (0xff, 5). Оба числа красные (small_red), если вместимость ≤ занятого.
 //   кнопка наместника cVOGovernorEnabler (0x2d, 0xf7) govern0/govern1.raw, сообщение 0x802 — только при наместнике
 //     (Province_HasGovernor: живой Governor (каста 7) среди одиночек владельца и Bossbld (0x26)); нажата при governorOn.
-import { isAlive, provinceStock, storage, type Building, type Man, type Province } from '../../../core/index.ts';
+import { isAlive, storage, storedInStores, type Building, type Man, type Province } from '../../../core/index.ts';
 import { blit, fill, rgb565, type Frame, type Rect } from '../../frame.ts';
 import { putText } from '../../text.ts';
 import { paintTextBox, type TextBoxAlign } from '../realm/common.ts';
@@ -231,7 +232,7 @@ export function infoWindows(c: PanelCtx): Element[] {
   out.push(num(BIRTH.x + BIRTH.nx, BIRTH.y, BIRTH.digits, valueNum('info.birthsPerYear')));
   // таблица работ: заголовок — cVOStatisticPanel::vslot1 0x80853a0: PutText provinfo_statheader в (x, y)
   out.push({ kind: 'text', x: STAT.x, y: STAT.y, font: FONT, text: x => x.res.str('provinfo_statheader') });
-  const stock = provinceStock(p);
+  const stock = storedInStores(p); // «Stored» — только готовые склады (не постройки и груз) ✅ e7-full, e7-lama
   for (let j = 0; j < JOBS; j++) {
     const r = jobRow(c, p, j), kind = ROW_KIND[j]!, x0 = STAT.x, y0 = STAT.y + STAT.row0 + j * STAT.dy;
     const cell = (col: number, v: (x: PanelCtx) => number | null, red?: boolean) => out.push(num(x0 + col, y0 + STAT.ny, STAT_DIGITS, v, () => !!red));
