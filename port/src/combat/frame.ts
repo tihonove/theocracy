@@ -18,6 +18,7 @@ import { dirTo, manAt, step } from './grid.ts';
 import { itemsTick, type ItemWorld } from './items.ts';
 import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
 import { ufoFrame } from './missiles.ts';
+import { bodyOf, castMode } from './cast.ts';
 import { CMD } from './orders.ts';
 import { isAlive, type CombatEnv } from './fighter.ts';
 import { frameTick } from './formulas.ts';
@@ -56,7 +57,7 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   const relink = () => { leaders.clear(); for (const l of p.men) for (const gr of l.groups) for (const m of gr.members) leaders.set(m, gr.leader); };
   relink();
   const env: CombatEnv = envOf(s, ctx);
-  const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, leaderOf: m => leaders.get(m) ?? null, relink,
+  const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, spells: ctx.spells, leaderOf: m => leaders.get(m) ?? null, relink,
     building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e) };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
@@ -225,6 +226,9 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
     case MODE.guard:
       guard(c, m);
       break;
+    case MODE.cast: // mode 11 Cast (этап 9, cast.ts)
+      castMode(c, m);
+      break;
     case MODE.follow:
       follow(c, m, {
         setDoing: d => { setDoing(c, m, d); }, walk: () => walkToTarget(c, m), route: () => needRoute(c, m), speed: () => speedNow(c, m),
@@ -233,6 +237,12 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       break;
   }
   epilogue(c, m);
+}
+
+/** Шов магии (SimContext.spellBody): люди провинции для заклинаний над кадром боя (cast.ts bodyOf); нет карты — null. */
+export function spellBody(s: GameState, province: number, ctx: SimContext) {
+  const g = gridFor(s, province, ctx.terrain);
+  return g ? bodyOf(moveCtx(s, province, g, ctx)) : null;
 }
 
 /** Шов экономики (SimContext.stepToward): работник идёт к цели настоящим путём — запрос в очереди, WalkToTarget с

@@ -3,7 +3,7 @@
 // (повороты 45° за вызов, ожидание занятой клетки ≤ 20 кадров, объезд в окне), Man_GoToWork 0x80a02b0, переминание
 // FUN_0809c340. Скорость — Man_UpdateSpeed куска Б (formulas.ts). Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { IS_LEADER_CASTE, rndScaled, type Building, type GameEvent, type GameState, type Man, type Params, type Province, type RngState } from '../core/index.ts';
+import { IS_LEADER_CASTE, rndScaled, type Building, type GameEvent, type GameState, type Man, type Params, type Province, type RngState, type SpellBody, type SpellCaster } from '../core/index.ts';
 import type { ItemWorld } from './items.ts';
 import { MAN_ANIMS, type ManAnim } from './anims.gen.ts';
 import { isAlive, type CombatEnv, type Fighter } from './fighter.ts';
@@ -53,6 +53,8 @@ export interface MoveHooks {
 /** Что нужно шагу: сетка, провинция, параметры, ГСЧ, среда боя (для скорости и выносливости), командир. */
 export interface MoveCtx {
   s: GameState; p: Province; province: number; g: MenGrid; params: Params; rng: RngState; env: CombatEnv; hooks: MoveHooks;
+  /** Объекты заклинаний (шов магии SimContext.spells, этап 9); нет — жрецы не колдуют. Тело людей для них — cast.ts bodyOf. */
+  spells?: SpellCaster; body?: SpellBody;
   leaderOf(m: Man): Man | null;
   /** Пересобрать «кто чей командир» после смены состава отрядов (вступление, выход, переход племени). */
   relink?(): void;

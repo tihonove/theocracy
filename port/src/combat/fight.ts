@@ -12,13 +12,14 @@ import { isAlive, isEnemyTribe, reveal, type Fighter } from './fighter.ts';
 import { attackRange, combatOf, setAttackCooldown, updateSpeed } from './formulas.ts';
 import { heroRange } from './heroes.ts';
 import { dirTo, manAt, manDistance, removeFromGrid, step } from './grid.ts';
-import { DOING, MODE, STATUS, fightOf, liveOf, provLive, type ManFight } from './live.ts';
+import { DOING, MODE, STATUS, fightOf, isSpellUfo, liveOf, provLive, type ManFight } from './live.ts';
 import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, seeNow, serviceOne, takeReady } from './look.ts';
 import { animOf, cellType, fighterFor, goToWork, setDoing, walkToTarget, type MoveCtx } from './move.ts';
 import { clearRoute, dequeue, inQueue, postRequest } from './requests.ts';
 import { launch } from './missiles.ts';
 import { dropItems } from './drop.ts';
 import { groupOf, removeFromTeam, unassignWork } from './squad.ts';
+import { bloodThirstCast, bloodThirstCastEnd, guardAutoSpell, guardCast, guardCastEnd, lookAutoSpell, releaseSpell, spellEvent } from './cast.ts';
 
 /** Статусы нападения (+0x108) 📖: 4…8 — AttackPerson/Guard (решить, готов к удару, бьёт, готов стрелять, стреляет),
  *  9/0xa/0xb — Man_Defend, 0x12…0x18 — BloodThirst (те же шаги), 0x19 — конец заклинания охраны. */
@@ -62,13 +63,13 @@ export const hostile = (c: MoveCtx, m: Man, t: Man): boolean => isEnemyTribe(t.t
 
 /** Поворот на 45° к направлению (BloodThirst, AttackPerson, Guard): (dir − нужное) & 7 = 0 — смотрит; 1…3 — dir − 1,
  *  4…7 — dir + 1; оглушённый не крутится 📖. Возврат: уже смотрит. */
-function face(m: Man, want: number): boolean {
+export function face(m: Man, want: number): boolean {
   const diff = (m.dir - want) & 7; // число: & 7 — по модулю 8
   if (diff === 0) return true;
   if (!liveOf(m).rt.stunTimer) m.dir = (diff < 4 ? m.dir - 1 : m.dir + 1) & 7; // число: половина круга, & 7
   return false;
 }
-const facing = (m: Man, t: Man): boolean => dirTo(m, t) === m.dir;
+export const facing = (m: Man, t: Man): boolean => dirTo(m, t) === m.dir;
 
 /** FUN_0809cfe0: цель жива и стоит в одной из 8 соседних клеток (обход 0…7), затем немедленная проверка «видна» (тип 6,
  *  радиус 2, флаги 0x50000) 📖. */
@@ -198,8 +199,8 @@ export function startAttack(c: MoveCtx, m: Man, t: Man | null): void {
 
 /** Man_AttackStep 0x80a04b0 — события кадра анимации (до frame++): маска сработавших +0x123 (сброс на кадре 0); бит 2 —
  *  удар (0xb — по тому, кто перед лицом; 6 — по attackTarget; прочие — по target; если рядом и смотрит) и перезарядка
- *  ближнего (всегда); бит 1 — выстрел (0x16 — target, 8 — attackTarget, прочие — target) и перезарядка дальнего; биты 4/8 —
- *  заклинание (этап 9) 📖. */
+ *  ближнего (всегда); бит 1 — выстрел (0x16 — target, 8 — attackTarget, прочие — target) и перезарядка дальнего; бит 8 —
+ *  Spell_Finish(currentSpell) (cast.ts, этап 9) 📖. */
 export function attackStep(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), mv = lv.mv, ft = fightOf(m);
   if (mv.frame >= mv.endFrame) return;
@@ -225,7 +226,7 @@ export function attackStep(c: MoveCtx, m: Man): void {
       startAttack(c, m, st === FST.shoot ? attackTargetOf(c, m) : targetOf(c, m));
       setAttackCooldown(fighterFor(c, m), true, c.params);
     }
-    // EV_SPELL, EV_SPELL_END — currentSpell (FUN_081575f0, Spell_Finish) — этап 9
+    else if (bit === EV_SPELL_END) spellEvent(c, m); // Spell_Finish(currentSpell) — этап 9; EV_SPELL (StartConc) в анимациях нет
   }
   ft.events |= now;
 }
@@ -276,6 +277,7 @@ export function bloodThirst(c: MoveCtx, m: Man): boolean {
     case FST.bt: {
       if (m.building) return false;
       if (isCaster(m) && rt.cooldown) return true;
+      if (bloodThirstCast(c, m, t)) return true; // колдун с заклинанием, цель в GetRange (этап 9)
       if (isMelee(m) && adjacent(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.btReady; return true; }
       if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.btAim; return true; }
       if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
@@ -303,7 +305,10 @@ export function bloodThirst(c: MoveCtx, m: Man): boolean {
       if (m.building) return false;
       if (!(ft.events & EV_SHOOT)) { startAttack(c, m, targetOf(c, m)); setAttackCooldown(fighterFor(c, m), true, c.params); }
       rt.status = FST.bt; return true;
-    default: // 0x17 конец заклинания (Spell_Finish, *_GUARD_DELAY — этап 9), 0x18
+    case FST.btCast: // 0x17 конец заклинания: Spell_Finish, *_GUARD_DELAY (этап 9)
+      bloodThirstCastEnd(c, m);
+      return false;
+    default: // 0x18
       return false;
   }
 }
@@ -317,6 +322,7 @@ export function lookAround(c: MoveCtx, m: Man): void {
   if (takeReady(m)) {
     const f = foundOf(m, i => byIdx(c, i));
     if (f) {
+      if (!lookAutoSpell(c, m, f)) return; // колдун: заклинание 1-й кнопки; маны нет — не нападает (этап 9)
       lv.rt.status = FST.bt;
       lv.mv.findRouteCounter = 0;
       ft.target = f.index; ft.targetX = f.x; ft.targetY = f.y;
@@ -412,7 +418,8 @@ export function guard(c: MoveCtx, m: Man): void {
   switch (rt.status) {
     case FST.attack: {
       const t = attackTargetOf(c, m);
-      if (tOk(t) && inGuardRange(c, m, t) && (!isCaster(m) /* || currentSpell — этап 9 */) && !t.poisoned) {
+      if (tOk(t) && inGuardRange(c, m, t) && (!isCaster(m) || !!fightOf(m).spell) && !t.poisoned) {
+        if (guardCast(c, m, t)) return; // колдун: цель в GetRange — заклинание (этап 9)
         if (isMelee(m) && adjacent(c, m, t)) {
           if (face(m, dirTo(m, t))) { rt.status = FST.ready; dropRoute(mv); }
           mv.findRouteCounter = 0; return;
@@ -464,7 +471,7 @@ export function guard(c: MoveCtx, m: Man): void {
     case FST.stand: guardIdle(c, m); return;
     default:
       if (rt.status >= 0x11 && rt.status <= FST.btEnd) { if (!bloodThirst(c, m)) { rt.status = FST.stand; mv.findRouteCounter = 0; } } // число: 0x11…0x18
-      // 0x19 — конец заклинания охраны (этап 9)
+      else if (rt.status === FST.guardCast) guardCastEnd(c, m); // 0x19 — конец заклинания охраны (этап 9)
       return;
   }
 }
@@ -492,6 +499,7 @@ function guardIdle(c: MoveCtx, m: Man): void {
       else if (s && isAlive(s)) ft.attackTarget = s.index;
     }
   }
+  if (go && !guardAutoSpell(c, m, attackTargetOf(c, m)!)) { go = false; rt.shooter = 0; } // колдун: нет маны — не нападает (этап 9)
   if (go) {
     const t = attackTargetOf(c, m)!;
     mv.findRouteCounter = 0; rt.status = FST.attack; ft.targetX = t.x; ft.targetY = t.y;
@@ -522,6 +530,7 @@ export function manDie(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
   if (m.items.length) { c.emit?.({ type: 'itemsLost', province: c.province, man: m.index, items: m.items.length }); dropItems(c, m); }
   leaveSquad(c, m);
+  releaseSpell(c, m); // FUN_080a6cc0(currentSpell, 1) — этап 9
   if (rt.mode === MODE.guard && rt.status !== FST.stand) { const t = attackTargetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
   if (rt.status >= FST.bt && rt.status <= FST.btShoot) { const t = targetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
   ft.attackTarget = 0; ft.target = 0;
@@ -556,6 +565,6 @@ export function referenced(c: MoveCtx, idx: number): boolean {
     if (rt.shooter === idx) return true;
     if (ft && (ft.target === idx || ft.attackTarget === idx || ft.look.found === idx || ft.look.man === idx)) return true;
   }
-  return (provLive(c.p).ufos ?? []).some(u => u.shooter === idx || u.target === idx);
+  return (provLive(c.p).ufos ?? []).some(u => !isSpellUfo(u) && (u.shooter === idx || u.target === idx));
 }
 

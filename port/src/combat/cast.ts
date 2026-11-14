@@ -1,0 +1,273 @@
+// Жрец-заклинатель в автомате cMan (этап 9, stages/9-magic/out/mechanics.md §2, §4): приказы CastSelf/CastAt/CastAtPoint
+// (userCmd 0xc/0xa/0xb → FUN_080a9e60/080aa030/080aa230), ветка mode 11 Cast в cMan::Process 0x80a6630…, автоцель vslot13,
+// BloodThirst 0x12/0x17, охрана 7 (статусы 4, 0xd, 0x19), событие 8 анимации (Spell_Finish), смерть (FUN_080a6cc0).
+// Объект заклинания (cSpell) — у модуля магии, за швом ядра SpellCaster (MoveCtx.spells); здесь — только жрец, ufoList и
+// тело людей для заклинаний (SpellBody). Пометки: ✅ эталон / 📖 код / ❓ предположение.
+
+import { type Man, type SpellAim, type SpellBody } from '../core/index.ts';
+import { spellHit } from './damage.ts';
+import { addBonus, addHideTime, addMeleeRes, addMissileRes, blind, clearStun, isAlive, setMagicRes, stun } from './fighter.ts';
+import { freeCell, inMen, manAt } from './grid.ts';
+import { FLAGS, lookAll, seeNow } from './look.ts';
+import { MODE, fightOf, liveOf, provLive, resetLive, type UserCmd } from './live.ts';
+import { fighterFor, goToWork, setDoing, speedNow, type MoveCtx } from './move.ts';
+import { dequeue } from './requests.ts';
+import { construct, place, recalcNew } from './drop.ts';
+import { cmdStop, kill } from './squad.ts';
+import { FST, attackTargetOf, chase, defend, dropRoute, face, isCaster } from './fight.ts';
+import { dirTo } from './grid.ts';
+
+/** Коды приказа «колдовать» userCmd (FUN_080a90d0 / 080a9110 / 080a90a0) 📖. */
+export const CMD_CAST = { man: 0xa, point: 0xb, self: 0xc } as const; // число: коды userCmd
+const DOING_CAST = 7; // число: doing 7 — анимация заклинания (*_cast.idx)
+const EV_SPELL_END = 8; // число: бит события анимации «Spell_Finish» (.idx, столбец 3)
+const GHOST = 10; // число: doing 10 — призрак
+const C_CHPRIEST = 27; // число: каста cMan_ChPriest (автоцель vslot13 её пропускает)
+const SPHERE_NATURE = 3; // число: жрец Природы сам не нападает (vslot13)
+const STAT_CAP = 0xff; // число: GetRange & 0xff — радиус немедленной проверки байтом
+const CTOR_DIR = 4; // число: dir := 4 в конструкторах cMan_Shadow / cMan_Stonewarrior
+const CTOR_FIXED: ReadonlySet<number> = new Set([3, 4]); // число: касты Shadow, Stonewarrior (dir 4, poisonImmune 1) — как createMan экономики
+
+const byIdx = (c: MoveCtx, i: number): Man | null => (i ? c.g.byIndex.get(i) ?? null : null);
+
+/** Тело людей для заклинаний над кадром боя (шов SpellBody) — одно на MoveCtx 📖 (функции Man_* — fighter.ts, damage.ts). */
+export function bodyOf(c: MoveCtx): SpellBody {
+  if (c.body) return c.body;
+  const f = (m: Man) => fighterFor(c, m);
+  const stop = (x: { man: Man }) => cmdStop(x.man);
+  const body: SpellBody = {
+    man: i => byIdx(c, i),
+    at: (x, y) => (inMen(c.g, x, y) ? manAt(c.g, x, y) : null),
+    anim: m => { const mv = liveOf(m).mv; return { frame: mv.frame, endFrame: mv.endFrame, stepAcc: mv.stepAcc }; },
+    spellHit: (v, casterIdx, sphere, d) => {
+      const cm = byIdx(c, casterIdx);
+      const r = spellHit(f(v), { sphere, caster: cm && cm.doing !== GHOST ? f(cm) : null }, d, c.env, c.world);
+      if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: casterIdx, victim: v.index, damage: r.damage, kind: 'spell', killed: r.killed });
+    },
+    addBonus: (m, st, n) => addBonus(f(m), st, n, c.env),
+    addMeleeRes: (m, n) => addMeleeRes(f(m), n, c.env),
+    addMissileRes: (m, n) => addMissileRes(f(m), n, c.env),
+    setMagicRes: (m, n, sphere) => setMagicRes(f(m), n, sphere, c.env),
+    blind: (m, n) => blind(f(m), n, stop),
+    stun: (m, n) => stun(f(m), n, stop),
+    clearStun: m => clearStun(f(m)),
+    addHideTime: (m, n) => addHideTime(f(m), n),
+    createMan: (x, y, caste, tribe) => {
+      if (!inMen(c.g, x, y) || !freeCell(c.g, x, y)) return null; // CreateMan: занята или непроходима (клетка рамки — тоже ❓)
+      const m = construct(c, caste, tribe, x, y);
+      if (CTOR_FIXED.has(caste)) { m.dir = CTOR_DIR; m.poisonImmune = 1; }
+      recalcNew(c, m);
+      resetLive(m);
+      place(c, m);
+      c.relink?.();
+      return m;
+    },
+    setDoing: (m, d) => { setDoing(c, m, d); },
+    die: m => kill(c, m),
+    currentSpell: m => fightOf(m).spell ?? 0,
+    detach: (m, id) => { const ft = fightOf(m); if (ft.spell === id) ft.spell = 0; },
+    order: (m, button, kind, aim) => {
+      if (!isAlive(m)) return;
+      const ft = fightOf(m), lv = liveOf(m);
+      ft.spellNo = button; // SelectSpell FUN_080a9060
+      if (lv.rt.stunTimer) return; // CastSelf/CastAt/CastAtPoint: оглушённому — ничего
+      const cmd = kind === 'self' ? CMD_CAST.self : kind === 'man' ? CMD_CAST.man : CMD_CAST.point;
+      lv.mv.userCmd = { cmd, man: aim.man, x: aim.x, y: aim.y, flag: true };
+    },
+    lookAll: (x, y, r) => lookAll(c.g, x, y, r, FLAGS.seen),
+  };
+  return (c.body = body);
+}
+
+/** Узел заклинания в ufoList (шаг 11): cSpell::Process; нет шва — удалить. */
+export function spellUfoStep(c: MoveCtx, id: number): boolean {
+  return c.spells ? c.spells.process(c.s, c.province, id, bodyOf(c)) : true;
+}
+
+/** Удалить currentSpell (vslot0(3)) и забыть. */
+function dropSpell(c: MoveCtx, m: Man): void {
+  const ft = fightOf(m);
+  if (ft.spell && c.spells) c.spells.destroy(c.s, c.province, ft.spell, bodyOf(c));
+  ft.spell = 0;
+}
+
+/** FUN_080a6cc0(m, currentSpell, 1) — смерть жреца (FUN_080974d0) 📖: объект в ufoList — Cancel, иначе удалить; currentSpell := 0. */
+export function releaseSpell(c: MoveCtx, m: Man): void {
+  const ft = m.combat?.ft;
+  if (!ft?.spell) return;
+  const id = ft.spell;
+  ft.spell = 0;
+  c.spells?.release(c.s, c.province, id, bodyOf(c));
+}
+
+/** prov.vslot37: заклинание — в хвост ufoList 📖. */
+function insertSpell(c: MoveCtx, m: Man): void {
+  const id = fightOf(m).spell ?? 0;
+  if (!id || !c.spells) return;
+  c.spells.insert(c.s, c.province, id);
+  (provLive(c.p).ufos ??= []).push({ spell: id });
+}
+
+/** Spell_Finish в конце анимации, если события 8 не было (mode 11 0x19, BloodThirst 0x17, охрана 0x19) 📖. */
+function finishIfNoEvent(c: MoveCtx, m: Man): void {
+  const ft = fightOf(m);
+  if (!(ft.events & EV_SPELL_END) && ft.spell && c.spells) c.spells.finish(c.s, c.province, ft.spell, bodyOf(c));
+}
+
+/** Событие 8 кадра анимации (Man_AttackStep 0x80a04b0): Spell_Finish(currentSpell). Событие 4 (StartConc) в анимациях
+ *  каст не встречается (mechanics.md §1.5) — не делается. */
+export function spellEvent(c: MoveCtx, m: Man): void {
+  const ft = fightOf(m);
+  if (ft.spell && c.spells) c.spells.finish(c.s, c.province, ft.spell, bodyOf(c));
+}
+
+/** Перезарядка после заклинания охраны/BloodThirst: PRIEST_GUARD_DELAY у каст 0, 21…24, VAMPIRE_GUARD_DELAY у 38,
+ *  VAMPIREKING_GUARD_DELAY у 39; прочим — без изменений 📖. */
+function guardDelay(c: MoveCtx, m: Man): void {
+  const rt = liveOf(m).rt, P = c.params;
+  if (m.caste === 0 || (m.caste >= 21 && m.caste <= 24)) rt.cooldown = P.PRIEST_GUARD_DELAY; // число: касты жрецов
+  else if (m.caste === 38) rt.cooldown = P.VAMPIRE_GUARD_DELAY; // число: каста Vampire
+  else if (m.caste === 39) rt.cooldown = P.VAMPIREKING_GUARD_DELAY; // число: каста BigVampire
+}
+
+/** Немедленная проверка «цель в GetRange» (FUN_08065bc0, тип 6, радиус — байт; `flags`: mode 11 — 0x10000 «жив», охрана и
+ *  BloodThirst — 0x50000 «жив и виден») 📖. */
+function spellReach(c: MoveCtx, m: Man, t: Man, flags: number): boolean {
+  const id = fightOf(m).spell ?? 0;
+  if (!id || !c.spells) return false;
+  return seeNow(provLive(c.p), m.x, m.y, c.spells.range(c.s, c.province, id, bodyOf(c)) & STAT_CAP, t, flags);
+}
+
+/** Заклинание 1-й кнопки на врага `t` (vslot13 0x809d910 / охрана 0x80a4d2c) 📖: dest и attackTarget временно — на врага;
+ *  старый currentSpell удалить; spellNo := 0 (vslot31), vslot29, spellNo вернуть; маны (сфера жреца) мало — удалить.
+ *  Возврат: currentSpell есть и маны хватает. */
+function autoSpell(c: MoveCtx, m: Man, t: Man, keepTarget: boolean): boolean {
+  const lv = liveOf(m), ft = fightOf(m), mv = lv.mv;
+  const dx = mv.destX, dy = mv.destY, at = ft.attackTarget, no = ft.spellNo ?? 0;
+  mv.destX = t.x; mv.destY = t.y;
+  ft.attackTarget = t.index;
+  dropSpell(c, m);
+  ft.spellNo = 0;
+  const r = c.spells?.create(c.s, c.province, m, 0, { man: t.index, x: t.x, y: t.y }, 'caster', bodyOf(c)) ?? null;
+  ft.spell = r?.id ?? 0;
+  ft.spellNo = no; mv.destX = dx; mv.destY = dy;
+  if (!keepTarget) ft.attackTarget = at;
+  if (r && !r.enough) { dropSpell(c, m); return false; }
+  return true;
+}
+
+/** vslot13: колдун (кроме иезуита и жреца Природы) нашёл врага — заклинание 1-й кнопки; маны нет — не нападает 📖. */
+export function lookAutoSpell(c: MoveCtx, m: Man, t: Man): boolean {
+  if (!isCaster(m) || m.caste === C_CHPRIEST || m.sphere === SPHERE_NATURE) return true;
+  return autoSpell(c, m, t, false);
+}
+
+/** Охрана без дела (0xd), решено атаковать: колдуну — заклинание 1-й кнопки (attackTarget уже враг); маны нет — цель
+ *  стрелка снята, атаки нет 📖. */
+export function guardAutoSpell(c: MoveCtx, m: Man, t: Man): boolean {
+  if (isCaster(m)) return autoSpell(c, m, t, true);
+  return true;
+}
+
+/** BloodThirst 0x12 колдуна с заклинанием: цель в GetRange (видна) — поворот, смотрит — в ufoList, 0x17, doing 7 📖.
+ *  null — заклинания нет или цель не в дальности (дальше — как у бойца: подход). */
+export function bloodThirstCast(c: MoveCtx, m: Man, t: Man): boolean | null {
+  if (!isCaster(m) || !fightOf(m).spell || !spellReach(c, m, t, FLAGS.seen)) return null;
+  if (face(m, dirTo(m, t))) { insertSpell(c, m); liveOf(m).rt.status = FST.btCast; setDoing(c, m, DOING_CAST); }
+  return true;
+}
+/** BloodThirst 0x17: Spell_Finish (если события не было), перезарядка; нападение кончилось 📖. */
+export function bloodThirstCastEnd(c: MoveCtx, m: Man): void {
+  finishIfNoEvent(c, m);
+  guardDelay(c, m);
+}
+
+/** Охрана, статус 4: колдун с заклинанием, цель в GetRange (видна) — поворот; смотрит — в ufoList, 0x19, doing 7, путь
+ *  снят; findRouteCounter 0. false — не колдует (дальше — путь бойца) 📖. */
+export function guardCast(c: MoveCtx, m: Man, t: Man): boolean {
+  if (!isCaster(m) || !fightOf(m).spell || !spellReach(c, m, t, FLAGS.seen)) return false;
+  const lv = liveOf(m);
+  if (face(m, dirTo(m, t))) { insertSpell(c, m); lv.rt.status = FST.guardCast; setDoing(c, m, DOING_CAST); dropRoute(lv.mv); }
+  lv.mv.findRouteCounter = 0;
+  return true;
+}
+/** Охрана 0x19: Spell_Finish (если не было), status 0xd, перезарядка 📖. */
+export function guardCastEnd(c: MoveCtx, m: Man): void {
+  finishIfNoEvent(c, m);
+  liveOf(m).rt.status = FST.stand;
+  guardDelay(c, m);
+}
+
+/** Исполнители приказа «колдовать» (FUN_080a9e60 / 080aa030 / 080aa230) 📖: spellNo = −1 — в простой; mode 11, status 4;
+ *  на человека / в точку — шаг и запрос пути сняты; без цели — dest := своя клетка; attackTarget — человек или 0; dest —
+ *  клетка (в точку); старый currentSpell удалить; vslot29; spellNo := 0 (ошибка SPELLNO_RESET — так в игре); маны (сфера
+ *  заклинания) мало — удалить, игроку предупреждение. Режим 11 без заклинания уходит в простой на ветке Cast. */
+export function castOrder(c: MoveCtx, m: Man, u: UserCmd): void {
+  const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m);
+  if ((ft.spellNo ?? 0) === -1) { goToWork(c, m); return; }
+  if (u.cmd === CMD_CAST.man) { const t = byIdx(c, u.man ?? 0); if (!t || !isAlive(t)) return; } // Man_ProcessUserCommand: цель жива
+  rt.mode = MODE.cast; rt.status = FST.attack;
+  if (u.cmd === CMD_CAST.self) { ft.attackTarget = 0; mv.destX = m.x; mv.destY = m.y; }
+  else {
+    dropRoute(mv); dequeue(c.p, m, true);
+    ft.attackTarget = u.cmd === CMD_CAST.man ? u.man ?? 0 : 0;
+    if (u.cmd === CMD_CAST.point) { mv.destX = u.x ?? -1; mv.destY = u.y ?? -1; }
+  }
+  mv.findRouteCounter = 0;
+  dropSpell(c, m);
+  const r = c.spells?.create(c.s, c.province, m, ft.spellNo ?? 0, { man: ft.attackTarget, x: mv.destX, y: mv.destY }, 'spell', bodyOf(c)) ?? null;
+  ft.spellNo = 0; // vslot31
+  ft.spell = r?.id ?? 0;
+  if (r && !r.enough) {
+    dropSpell(c, m);
+    if (m.tribe === c.env.playerTribe) c.emit?.({ type: 'warning', text: 'warning_castmana' }); // cWarningMsg, ключ sdb этапа 1
+  }
+}
+
+/** Ветка mode 11 Cast cMan::Process 📖 (objdump 0x80a6630…): нет currentSpell — в простой. Status 4: цель-человек жива —
+ *  dest := её клетка, немедленная проверка «в GetRange» (флаг «жив» — невидимую можно); иначе Δx² + ⌊Δy²/4⌋ < R²
+ *  (беззнаково) до dest. Не в дальности — шаг к dest (FUN_080a0ae0, dest восстанавливается); в дальности — смотрит на dest
+ *  или стоит в ней: в ufoList, 0x19, doing 7; иначе поворот на 45°. 0x19 — Spell_Finish (если события 8 не было), простой.
+ *  9/0xa/0xb — Man_Defend (кончил — 0xd); 0xd — скорость ≠ 0 → 4. */
+export function castMode(c: MoveCtx, m: Man): void {
+  const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m);
+  if (!ft.spell || !c.spells) { goToWork(c, m); return; }
+  switch (rt.status) {
+    case FST.attack: {
+      const t = attackTargetOf(c, m);
+      let near: boolean;
+      if (!t) {
+        const dx = mv.destX - m.x, dy = mv.destY - m.y;
+        const R = c.spells.range(c.s, c.province, ft.spell, bodyOf(c));
+        near = ((dx * dx + Math.trunc((dy * dy) / 4)) >>> 0) < (Math.imul(R, R) >>> 0); // число: ⌊Δy²/4⌋ (sar 2)
+      } else {
+        mv.destX = t.x; mv.destY = t.y;
+        near = spellReach(c, m, t, FLAGS.alive);
+      }
+      if (!near) {
+        const x = mv.destX, y = mv.destY;
+        chase(c, m, x, y);
+        mv.destX = x; mv.destY = y;
+        return;
+      }
+      const want = dirTo(m, { x: mv.destX, y: mv.destY });
+      if (((m.dir - want) & 7) === 0 || (m.x === mv.destX && m.y === mv.destY)) { // число: & 7 — направление
+        insertSpell(c, m);
+        rt.status = FST.guardCast;
+        setDoing(c, m, DOING_CAST);
+      } else face(m, want);
+      return;
+    }
+    case FST.guardCast:
+      finishIfNoEvent(c, m);
+      goToWork(c, m);
+      return;
+    case FST.defend: case FST.defFace: case FST.defHit:
+      if (!defend(c, m)) rt.status = FST.stand;
+      return;
+    case FST.stand:
+      if (speedNow(c, m) !== 0) rt.status = FST.attack;
+      return;
+  }
+}
+

@@ -239,3 +239,12 @@
   Свойства каст из бинарника уже в ядре (`core/castes.gen.ts`), новый человек — `cMan::cMan` + `Man_RecalcStats` (этап 7).
 - 2026-11-12, менеджер спринта: проверки I1, BI1, K1 из `verified.md` — ваш критерий 10 (в `port/tests/economy-verified.test.ts` стоят `todo`).
 - 2026-11-14, от этапа 9 (кусок А, `stages/9-magic/out/mechanics.md` §4, §7): (1) `combat/look.ts lookAll` (осмотр тип 9, `FUN_0814aea0`) — нет маски племён (`tribeMask & маска ≠ 0`) и проверки края `1 < x < w−1, 1 < y < h−1`; (2) заклинания живут в общем `ufoList` со снарядами (порядок вставки) — для точного порядка ударов нужен общий список или шов «шаг cUFO»; (3) `capture.ts cloneAsCaste` не зовёт `Man_Die` старого (для Nature4 жертва может быть в отряде); (4) ветка `mode 11`, статусы 0x17/0x19, событие 8 → `Spell_Finish`, автоцель жреца — описаны в §2.
+- 2026-11-14, от этапа 9 (кусок Г1) — правка вашего модуля (отдельный коммит), жрец-заклинатель через шов ядра
+  `SpellCaster`/`SpellBody` (mechanics.md этапа 9 §2, §4): новый `combat/cast.ts` (приказы userCmd 0xa/0xb/0xc, ветка mode 11,
+  автоцель vslot13 и охрана — заклинание 1-й кнопки с проверкой маны, BloodThirst 0x12/0x17, охрана 4/0x19, событие 8 →
+  Spell_Finish, смерть → FUN_080a6cc0, тело `bodyOf` для магии, `spellBody` шва); точки вызова в `fight.ts` (attackStep,
+  bloodThirst, guard, guardIdle, lookAround, manDie), `orders.ts` (processUserCommand), `frame.ts` (mode 11, `spellBody`),
+  `missiles.ts` (ufoFrame: заклинания в общем `ufos` со снарядами — `Ufo = Missile | SpellUfo`), `live.ts` (`ManFight.spell`,
+  `spellNo`; `manHit.kind: 'spell'`); `face`/`facing` экспортированы. Без заклинаний поведение и ГСЧ прежние (358 тестов
+  `tests/combat-*` зелёные). Замечено: `drop.ts construct` не ставит `dir = 4`/`poisonImmune` у Shadow/Stonewarrior (cMan_*
+  ctor) — в `cast.ts bodyOf.createMan` добавлено для призыва; у `construct` прочих мест — ❓ ваше решение.
