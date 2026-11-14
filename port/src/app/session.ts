@@ -283,6 +283,29 @@ export class AppSession {
   tick(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm')) this.game.runner.stepBy(dtUs);
+    this.provinceFiles();
+  }
+
+  /** Подпись построек открытой провинции (тип, стадия картинки, улучшен ли дворец), файлы которых загружены. */
+  private filesKey: string | null = null;
+  /** Этап 15: картинки построек и панелей грузятся при входе в провинцию; поставленная из сетки постройка нового типа, смена
+   *  стадии стройки (+0xa8) и улучшение дворца дают картинки, которых при входе не было, — без них постройка не рисуется и не
+   *  выделяется щелчком (hit.ts). Подпись сменилась — догрузить файлы экрана и панелей (как при входе). */
+  private provinceFiles(): void {
+    const i = this.shell.province;
+    if (!this.game || i === null || !this.shell.prov || this.shell.screen !== 'game') { this.filesKey = null; return; }
+    const p = this.game.state.save.game.realm.provinces.items[i];
+    const key = p ? p.buildings.map(b => `${b.type}.${b.stage}.${b.upgraded ?? 0}`).join(',') : '';
+    if (key === this.filesKey) return;
+    const entered = this.filesKey === null; // экран провинции только что открыт — файлы загрузил вход (enterProvince)
+    this.filesKey = key;
+    if (entered) return;
+    const state = this.game.state;
+    this.pending = this.pending.then(async () => {
+      await this.res.load(screenFiles(screenFromState(state, i).province));
+      await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
+        ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));
+    });
   }
 
   /** Экран провинции для вида (null — провинция не открыта или её файлы ещё грузятся). */
