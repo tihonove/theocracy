@@ -810,6 +810,143 @@ def cargo_probe(tag):
     log(json.dumps(steps))
 
 
+# ---------------------------------------------------------------- караван с торговцем (Go there and exchange goods)
+TRADE_PANEL = ((800 - 656) // 2, (600 - 509) // 2)   # Transportation Panel 656×509 по центру (MoveToCenter, этап 14 trade.ts)
+
+
+def trade_xy(dx, dy):
+    """Точка боковой части Tharm (панель + (0xf0, 0x2f), этап 14 trade.ts) со сдвигом."""
+    return TRADE_PANEL[0] + 0xf0 + dx, TRADE_PANEL[1] + 0x2f + dy
+
+
+def setup_trade(tag):
+    """R0 → провинция 25: торговец + погонщик с 3 ламами (группа G) → лагерь → отряд T (k = 3) в городе 25 → сохранение C0.
+    Разведка: выбор T, правый клик по 31 → Caravan Command Panel → «exchange goods» → кадр окна; Exit → сохранение probe."""
+    D = SETUP / 'trade'
+    shutil.rmtree(D, ignore_errors=True)
+    D.mkdir(parents=True)
+    s = load_session(f's10-setup-trade-{tag}', SETUP / 'routes/R0.tsg')
+    notes = {}
+    try:
+        s.to_province()
+        lamas = [s.spawn('man lama 0 1', (430 + 45 * k, 450), 28)[0] for k in range(3)]
+        drv = s.spawn('man lamadriver 0 1', (520, 445), 30)
+        s.rect_men(lamas + drv)
+        s.live('key g', 'sleep 1')
+        trader = s.spawn('man trader 0 1', (560, 470), 32)
+        notes.update(lamas=lamas, driver=drv, trader=trader)
+        camp = s.place_camp()
+        s.rect_men(lamas + drv + trader)
+        s.to_camp(camp, 5)
+        s.to_realm()
+        notes['units'] = s.state()['units']
+        s.shot('C0', park=REALM_PARK)
+        s.save_to(0, D / 'C0.tsg')
+        s.unit_cmd(25, 3, 31, 'trade')
+        s.live('sleep 1.5')
+        s.shot('trade-window', park=(790, 590))
+        notes['logAfterTrade'] = [l for l in s.since().splitlines() if not l.startswith('SinglePalette')][-30:]
+        ex = (TRADE_PANEL[0] + 300 + 30, TRADE_PANEL[1] + 0x1dd + 8)
+        s.mark()
+        s.live(f'move {ex[0]} {ex[1]}', 'sleep 0.4', f'click {ex[0]} {ex[1]}', 'sleep 1.5')
+        s.shot('after-exit', park=REALM_PARK)
+        notes['logAfterExit'] = [l for l in s.since().splitlines() if not l.startswith('SinglePalette')][-30:]
+        s.save_to(1, D / 'probe.tsg')
+    except Exception as e:
+        notes['err'] = str(e)
+        log('  ОШИБКА', e)
+    finally:
+        s.quit()
+    put(s.dir / 'game.log', D / 'game.log')
+    for p in s.dir.glob('*.png'):
+        put(p, D / p.name)
+    write_meta(D, dict(run=str(s.dir.relative_to(MAIN)), notes=notes))
+    log('OK setup-trade', json.dumps(notes, ensure_ascii=False)[:3000])
+
+
+TRADE_HERE = lambda i: trade_xy(0x82 + 6, 0x4e + 29 * i + 7)    # «грузить здесь» ресурса i (кадр trade-window ✅)
+TRADE_THERE = lambda i: trade_xy(0xb2 + 6, 0x4e + 29 * i + 7)   # «грузить там»
+TRADE_EAT1 = trade_xy(0x11b + 8, 0x10d + 10)                    # кормить в A (subject)
+TRADE_EAT2 = trade_xy(0x134 + 14, 0x10c + 10)                   # кормить в B (destination)
+TRADE_EXIT = (TRADE_PANEL[0] + 300 + 30, TRADE_PANEL[1] + 0x1dd + 8)
+# караван: id → (грузить в A, грузить в B, кормить в A, кормить в B)
+CARAVANS = {'c1-trade-31': ([2], [0], True, False)}
+
+
+def caravan(sid, tag):
+    """C0 (отряд T: торговец + погонщик с 3 ламами в городе 25) → «exchange goods» к 31 → флаги Tharm2 → Exit → время:
+    вехи — сутки после команды, прибытие в 31 и сутки после, возврат в 25 и сутки после, каждые 15 суток в пути."""
+    here, there, eat1, eat2 = CARAVANS[sid]
+    D = SC / sid
+    shutil.rmtree(D, ignore_errors=True)
+    D.mkdir(parents=True)
+    put(SETUP / 'trade/C0.tsg', D / 'before.tsg')
+    s = load_session(f's10-{sid}-{tag}', SETUP / 'trade/C0.tsg')
+    meta = dict(id=sid, before='trade/C0.tsg', here=here, there=there, eat1=eat1, eat2=eat2, saves=[], err=None)
+    tr = None
+    k = 0
+
+    def save(name):
+        nonlocal k
+        k += 1
+        st = s.state()
+        s.save_to(min(k, 9), D / name)
+        meta['saves'].append(dict(file=name, day=st['day'], date=fmt_day(st['day']), units=st['units'], roadUnits=st['roadUnits']))
+        log(f'  {sid}: {name} {fmt_day(st["day"])} {st["roadUnits"]}')
+        return st
+    try:
+        meta['day0'] = s.day()
+        s.unit_cmd(25, 3, 31, 'trade')
+        s.live('sleep 1.5')
+        for i in here:
+            x, y = TRADE_HERE(i); s.live(f'move {x} {y}', 'sleep 0.3', f'click {x} {y}', 'sleep 0.6')
+        for i in there:
+            x, y = TRADE_THERE(i); s.live(f'move {x} {y}', 'sleep 0.3', f'click {x} {y}', 'sleep 0.6')
+        for on, (x, y) in ((eat1, TRADE_EAT1), (eat2, TRADE_EAT2)):
+            if on:
+                s.live(f'move {x} {y}', 'sleep 0.3', f'click {x} {y}', 'sleep 0.6')
+        s.shot('trade-flags', park=(790, 590))
+        s.mark()
+        s.live(f'move {TRADE_EXIT[0]} {TRADE_EXIT[1]}', 'sleep 0.4', f'click {TRADE_EXIT[0]} {TRADE_EXIT[1]}', 'sleep 1.5',
+               f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
+        meta['exitLog'] = [l for l in s.since().splitlines() if not l.startswith('SinglePalette')][-10:]
+        save('cmd.tsg')
+        tr = RealmTracer(s.mem, D / 'trace.jsonl')
+        ptr = s.state()['units'][3]['ptr']
+        unit = lambda x: next((u for u in x['units'] if u['ptr'] == ptr), None)
+        s.run_days(1)
+        save('t-day1.tsg')
+        for goal, name in ((31, 'atB'), (25, 'backA')):
+            left = False
+            while True:
+                target = s.day() + 15
+                s.run_until(lambda x: x['day'] >= target or (unit(x) and unit(x)['town'] == goal), label=sid)
+                st = s.state()
+                u = unit(st)
+                if u and u['town'] == goal and st['day'] > meta['day0'] + 2:
+                    save(f'{name}.tsg')
+                    s.run_days(1)
+                    save(f'{name}+1.tsg')
+                    break
+                save(f't{st["day"]}.tsg')
+                if st['day'] - meta['day0'] > 200:
+                    raise RuntimeError('слишком долго')
+    except Exception as e:
+        meta['err'] = str(e)
+        log('  ОШИБКА', e)
+    finally:
+        if tr:
+            tr.stop()
+        meta['log'] = [l for l in s.log().splitlines() if re.search(r'TRADE|Trade|trade|arriv|caravan|provMESSAGE|Storage', l)][-60:]
+        s.quit()
+    put(s.dir / 'game.log', D / 'game.log')
+    for p in s.dir.glob('*.png'):
+        put(p, D / p.name)
+    meta['run'] = str(s.dir.relative_to(MAIN))
+    write_meta(D, meta)
+    log('OK' if not meta['err'] else 'FAIL', sid)
+
+
 BTN1, BTN2 = (342, 398), (342, 418)   # кнопки действий окна Diplomacy: верхняя и нижняя (кадр dip-neutral разведки)
 # id → (до, казна игрока перед действием или None, кнопка, вид окна: 'sure' (SureBox) / 'jewel' (JewelBox))
 DIPS = {
@@ -875,7 +1012,7 @@ TASKS = {'setup-routes': setup_routes, **{k: (lambda k: lambda tag: dip_task(k, 
          'e1-escape': lambda tag: attack_emulate(tag, 1, 'escape'), 'dip-probe': dip_probe, 'setup-battle': setup_battle,
          **{k: (lambda k: lambda tag: battle(k, tag))(k) for k in BATTLES},
          'a1-sw10-r2': lambda tag: battle('a1-sw10', tag, 2), 'a1-sw10-r3': lambda tag: battle('a1-sw10', tag, 3),
-         't1-scale': time_task, **{k: (lambda k: lambda tag: route(k, tag))(k) for k in ROUTES}}
+         't1-scale': time_task, 'setup-trade': setup_trade, **{k: (lambda k: lambda tag: caravan(k, tag))(k) for k in CARAVANS}, **{k: (lambda k: lambda tag: route(k, tag))(k) for k in ROUTES}}
 
 
 def manifest():
@@ -891,7 +1028,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('task')
     ap.add_argument('--tag', default=time.strftime('%H%M%S'))
+    ap.add_argument('--out', help='каталог записей вместо work/10-realm/scenarios (живая пересъёмка check:full); подмостки _setup — прежние')
     a = ap.parse_args()
+    if a.out:
+        global SC
+        SC = Path(a.out)
+        SC.mkdir(parents=True, exist_ok=True)
     if a.task == 'list':
         print('\n'.join(TASKS))
     elif a.task == 'manifest':

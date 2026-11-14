@@ -153,10 +153,28 @@ def times():
     return out
 
 
+def caravans():
+    """Караван с торговцем (c*): по каждому сохранению — дата, отряд-караван (k = 3), запасы провинций A и B."""
+    out = {}
+    for d in sorted(SC.glob('c[0-9]*')):
+        if not (d / 'meta.json').exists():
+            continue
+        m = json.loads((d / 'meta.json').read_text())
+        rows = []
+        for f in ['before.tsg'] + [x['file'] for x in m['saves']]:
+            a = summ(d / f, [25, 31])
+            u = a['units'][3] if len(a['units']) > 3 else None
+            rows.append(dict(file=f, day=a['day'], unit=unit_view(u) | dict(currentCmd=u['currentCmd'], town=u['town1'], unk28=u['unk28'], unk2e=u['unk2e']) if u else None,
+                             stock={k: v['stock'] for k, v in a['provinces'].items()}))
+        out[d.name] = dict(here=m['here'], there=m['there'], eat1=m['eat1'], eat2=m['eat2'], err=m['err'], saves=rows,
+                           log=[l for l in m.get('log') or [] if 'Req' in l or 'Days' in l or 'eat' in l or 'OVERLOAD' in l][-20:])
+    return out
+
+
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, fn in (('routes', routes), ('battles', battles), ('diplomacy', dips), ('time', times)):
+    for name, fn in (('routes', routes), ('battles', battles), ('diplomacy', dips), ('time', times), ('caravans', caravans)):
         if what in (name, 'all'):
             (OUT / f'{name}.json').write_text(json.dumps(fn(), ensure_ascii=False, indent=1) + '\n')
             print('→', OUT / f'{name}.json')

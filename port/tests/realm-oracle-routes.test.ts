@@ -14,10 +14,11 @@ import { join } from 'node:path';
 import { parseManifest } from '../src/platform/files.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
 import { workFile } from './lib/data.ts';
-import { BUILDING_TYPES, type Command, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, stepInPlace, type Command, type SaveData } from '../src/core/index.ts';
+import { realmMods, selap, world } from './lib/realm.ts';
 import { F } from '../src/realm/index.ts';
 import {
-  diff, flat, hasScen, portTraceView, provinceStock, records, roadUnits, runOracleDays, scenLines, scenSave, scenState, show, traceView,
+  diff, flat, hasScen, portTraceView, provinceStock, records, roadUnits, runOracleDays, scenJson, scenLines, scenSave, scenState, show, traceView,
   tribeUnits, unitView, type TraceUnit,
 } from './lib/realm-oracle.ts';
 
@@ -157,5 +158,27 @@ describe('Е0: 24 воина 25 → 31 (Axocopan), Attack — 41 сутки, в�
       };
     };
     expect(show(diff(view(s.save), view(o)))).toBe('');
+  });
+});
+
+describe('К1: караван с торговцем 25 ⇄ 31 (Go there and exchange goods; критерий 7 — «караван: результат»)', () => {
+  // C0: отряд T (торговец + погонщик с 3 ламами, вместимость 60) в городе 25; окно Tharm2: грузить дерево здесь (25), кукурузу
+  // там (31), кормить в 25 → Exit (cmd.tsg: Trade(25), Trade(31), Last). Дальше — сутки: еда в дорогу (d = маршрут 31→25 × 2),
+  // погрузка до полного (лишняя единица пропадает), выгрузка в 31 (всё, кроме пайков), погрузка там, возврат.
+  const id = 'c1-trade-31';
+  const TRADE = { type: 'caravanTrade', tribe: 0, unit: 3, from: 25, to: 31, loadHere: [0, 0, 1, 0, 0, 0].map(Boolean), loadThere: [1, 0, 0, 0, 0, 0].map(Boolean), feedHere: true, feedThere: false } as Command; // число: отряд 3, провинции 25 → 31; дерево (2) здесь, кукуруза (0) там
+  it('команда caravanTrade = Exit окна Tharm2: команды, провинции A/B, флаги погрузки и кормёжки (cmd.tsg)', () => {
+    const s = scenState(id), o = scenSave(id, 'cmd.tsg');
+    stepInPlace(s, { dtUs: 0, commands: [TRADE] }, realmMods(), selap(), world());
+    const v = (x: SaveData) => { const u = x.game.realm.realmUnits.items[3]; return { ...unitView(u), men: null, groups: null }; }; // число: отряд T
+    expect(show(diff(v(s.save), v(o)))).toBe(''); // порядок членов группы окно меняет (FUN_08148520 ❓) — не сравнивается
+  });
+  it('по суткам и на вехах (cmd.tsg → … → возврат в 25): отряд, склад и пайки, запасы 25 и 31, казна', () => {
+    const meta = scenJson<{ saves: { file: string; day: number }[] }>(id, 'meta.json');
+    // с C0 (его эталон грузил через Load) + команда порта: сохранение cmd.tsg снято посреди сеанса — Load его переставил бы
+    // членов групп (Load вставляет в голову списка), а память эталона — нет
+    const r = replay(id, [TRADE], 'before.tsg', meta.saves.filter(x => x.file !== 'cmd.tsg'));
+    console.log(`${id}: суток ${r.days}, сверок ${r.checked}; не сверено: ${r.skipped.join('; ') || '—'}`);
+    expect(r.problems.join('\n')).toBe('');
   });
 });
