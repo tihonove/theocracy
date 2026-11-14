@@ -6,14 +6,14 @@
 import { describe, expect, it } from 'vitest';
 import { rngInit, type GameEvent } from '../src/core/index.ts';
 import {
-  DOING, MODE, FST, adjacent, battleFrame, census, fightOf, liveOf, lookOne, lookSpiral, moveCtx, postEnemyLook, serviceLooks, provLive,
+  DOING, MODE, FST, adjacent, battleFrame, realmLive, census, fightOf, liveOf, lookOne, lookSpiral, moveCtx, postEnemyLook, serviceLooks, provLive,
   enemyMask, tribeMask, cmdAttack, canRetaliate, takeMeleeHit, launch, ufoFrame, surrenderFrame, battleOf, gridFor, STAT_CATEGORY,
   isMelee, isShooter, needGuard, cellPx, shooterPx, lookAll, dropLook, vaporize, referenced, manDie, itemWorld, combatFrame,
 } from '../src/combat/index.ts';
 import { field, frame, put, type Field } from './lib/move.ts';
 import { ctxOf } from './lib/economy.ts';
 
-const ctx = (f: Field) => ({ ...ctxOf(f.s, f.params), terrain: f.world.terrain });
+const ctx = (f: Field) => ({ ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} });
 function cOf(f: Field) {
   const g = gridFor(f.s, f.province, f.world.terrain)!;
   return moveCtx(f.s, f.province, g, ctx(f));
@@ -93,12 +93,15 @@ describe('нападение и удар (§4.5: Guard, BloodThirst, AttackPerso
     expect(byA.length).toBeGreaterThan(1);
     expect(liveOf(dead).rt.mode).toBeDefined();
     expect(f.events.some(e => e.type === 'manDied' && e.man === dead.index)).toBe(true);
-    for (let i = 0; i < 60; i++) frame(f);
-    expect(dead.doing).toBe(DOING.ghost); // анимация смерти 47 кадров → Man_Vaporize
+    for (let i = 0; i < 60 && dead.doing !== DOING.ghost; i++) frame(f);
+    expect(dead.doing).toBe(DOING.ghost); // анимация смерти 47 кадров → Man_Vaporize (до конца боя — 50 кадров без врагов)
+    expect(f.s.screen.kind).toBe('province');
     // призрак остаётся в списке, пока на него ссылаются (у убийцы — найденный осмотром, manRefs); сняли ссылки — уходит
     for (const x of [killer]) { const ft = fightOf(x); ft.target = ft.attackTarget = 0; ft.look.found = 0; ft.look.man = 0; }
     for (let i = 0; i < 2; i++) frame(f);
     expect(f.s.save.game.realm.provinces.items[f.province].men[dead.tribe].singles).not.toContain(dead);
+    for (let i = 0; i < 10 && f.s.screen.kind === 'province'; i++) frame(f);
+    expect(f.s.screen.kind).toBe('realm'); // конец боя: флаг +0x40aad — выход из провинции (FUN_081d85d0)
   });
   it('кадры ударов: первый — на 6-м кадре анимации удара, следующий — через 18 кадров при полной ST (перезарядка 12)', () => {
     const { f, a, b } = duel();
@@ -212,7 +215,7 @@ describe('бой провинции (§6.1–6.3: FUN_081d7e40, капитуля
     const moved: number[][] = [];
     surrenderFrame(c, { transfer: (a, b) => moved.push([a, b]) });
     expect(moved).toEqual([[1, 0]]);
-    expect(provLive(c.p).surrender).toBeGreaterThanOrEqual(20);
+    expect(realmLive(c).surrender).toBeGreaterThanOrEqual(20); // счётчик DAT_084ca13d — общий на игру
   });
   it('категории окна итогов — vslot43 классов: мечник 2, раб 4, герой 0, наместник 6', () => {
     expect([STAT_CATEGORY[26], STAT_CATEGORY[25], STAT_CATEGORY[33], STAT_CATEGORY[7]]).toEqual([2, 4, 0, 6]);

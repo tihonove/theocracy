@@ -4,6 +4,7 @@
 
 import { rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepGoal } from '../core/index.ts';
 import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
+import { captureBuilding } from './capture.ts';
 import {
   attackPerson, attackStep, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, FST,
   targetOf, vaporize,
@@ -46,10 +47,11 @@ const bldOf = (p: Province) => (i: number): Building | null => p.buildings.find(
 /** Контекст шага на кадр. */
 export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimContext, hooks: MoveHooks = {}): MoveCtx {
   const p = s.save.game.realm.provinces.items[province];
-  const leaders = new Map<number, Man>();
-  for (const l of p.men) for (const gr of l.groups) for (const m of gr.members) leaders.set(m.index, gr.leader);
+  const leaders = new Map<Man, Man>();
+  const relink = () => { leaders.clear(); for (const l of p.men) for (const gr of l.groups) for (const m of gr.members) leaders.set(m, gr.leader); };
+  relink();
   const env: CombatEnv = envOf(s, ctx);
-  const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, leaderOf: m => leaders.get(m.index) ?? null,
+  const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, leaderOf: m => leaders.get(m) ?? null, relink,
     building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e) };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
@@ -269,6 +271,7 @@ export function serviceFrame(c: MoveCtx): void {
 export function fightHooks(c: MoveCtx): MoveHooks {
   return {
     needGuard: m => needGuard(c, m),
+    capture: (m, b) => captureBuilding(c, m, b),
     lookAround: m => lookAround(c, m),
     attackStep: m => attackStep(c, m),
     runTarget: m => runTarget(c, m),
@@ -309,6 +312,8 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   // шаги 13–14: миссии (этап 12), боевой ИИ cBattleAI (этап 11)
   surrenderFrame(c, battle); // шаг 16: капитуляция (1 Rnd, когда счётчик дошёл)
   serviceFrame(c); // шаг 18: очереди пути и осмотра
+  // флаг +0x40aad (конец боя, FUN_081d85d0): цикл провинции (0x8181b..) прерывается — выход в Realm, там Realm_CheckGameEnd
+  if (provLive(c.p).battle?.endFlag && s.screen.kind === 'province' && s.screen.province === province) ctx.dispatch({ type: 'leaveProvince' });
 }
 
 /** Убрать человека из списков провинции (cManList: cMan::Process вернул 0) 📖. */

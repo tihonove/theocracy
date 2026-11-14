@@ -17,6 +17,8 @@ import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollow
 import { animOf, cellType, fighterFor, goToWork, setDoing, walkToTarget, type MoveCtx } from './move.ts';
 import { clearRoute, dequeue, inQueue, postRequest } from './requests.ts';
 import { launch } from './missiles.ts';
+import { dropItems } from './drop.ts';
+import { groupOf, removeFromTeam, unassignWork } from './squad.ts';
 
 /** Статусы нападения (+0x108) 📖: 4…8 — AttackPerson/Guard (решить, готов к удару, бьёт, готов стрелять, стреляет),
  *  9/0xa/0xb — Man_Defend, 0x12…0x18 — BloodThirst (те же шаги), 0x19 — конец заклинания охраны. */
@@ -511,13 +513,14 @@ function guardIdle(c: MoveCtx, m: Man): void {
 
 // ------------------------------------------------------------------ смерть
 
-/** FUN_080974d0 (из Man_Die 0x8098980 и Man_RecalcStats при HP < 1) 📖: предметы падают (❓ cMitemObj — не создаётся:
- *  предметы остаются на убитом, событие itemsLost), подчинённый выходит из отряда, у командира — все подчинённые;
- *  attackers−− у цели охраны (7, не 0xd) и цели BloodThirst (0x12…0x16); цели сняты; в здании — сразу призрак; учёт
- *  смерти (prov vslot63 — потери для окна итогов); запрос пути снят. Анимация смерти — cMan::Process. */
+/** FUN_080974d0 (из Man_Die 0x8098980 и Man_RecalcStats при HP < 1) 📖: предметы падают (FUN_080a83b0: сначала 2-й,
+ *  потом 1-й — cMitemObj рядом, drop.ts), подчинённый выходит из отряда (RemoveFromTeam), у командира — все подчинённые;
+ *  attackers−− у цели охраны (7, не 0xd) и цели BloodThirst (0x12…0x16); цели сняты; в здании — сразу призрак; снять с
+ *  работы (prov vslot 0xfc = cProvince::vslot61); запрос пути снят. Потери для порта — счётчик losses ❓ (у оригинала окно
+ *  итогов считает живых «до» и «после», счётчика нет). Анимация смерти — cMan::Process. */
 export function manDie(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
-  if (m.items.length) c.emit?.({ type: 'itemsLost', province: c.province, man: m.index, items: m.items.length });
+  if (m.items.length) { c.emit?.({ type: 'itemsLost', province: c.province, man: m.index, items: m.items.length }); dropItems(c, m); }
   leaveSquad(c, m);
   if (rt.mode === MODE.guard && rt.status !== FST.stand) { const t = attackTargetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
   if (rt.status >= FST.bt && rt.status <= FST.btShoot) { const t = targetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }
@@ -526,18 +529,15 @@ export function manDie(c: MoveCtx, m: Man): void {
   const b = provLive(c.p).battle;
   if (b) { if (m.tribe === c.env.playerTribe) b.losses.player++; else if (m.tribe !== 9) b.losses.enemy++; } // число: племя 9 — предметы
   c.emit?.({ type: 'manDied', province: c.province, man: m.index, tribe: m.tribe });
+  if (m.workBuilding) unassignWork(c, m);
   dequeue(c.p, m);
 }
 
-/** FUN_080a7870 RemoveFromTeam (у подчинённого) / у командира — все подчинённые: в одиночки племени ❓ (место в списке). */
+/** FUN_080a7870 RemoveFromTeam у подчинённого / у командира — каждого подчинённого (с головы списка) 📖. */
 function leaveSquad(c: MoveCtx, m: Man): void {
-  const l = c.p.men[m.tribe];
-  if (!l) return;
-  for (const g of l.groups) {
-    if (g.leader === m && g.members.length) { l.singles.push(...g.members); g.members = []; }
-    const i = g.members.indexOf(m);
-    if (i >= 0) { g.members.splice(i, 1); l.singles.push(m); }
-  }
+  if (!IS_LEADER_CASTE[m.caste]) { removeFromTeam(c, m); return; }
+  const g = groupOf(c, m);
+  while (g && g.members.length) removeFromTeam(c, g.members[0]);
 }
 
 /** Man_Vaporize 0x80989c0: doing 10, убрать из сетки; осмотр снят ❓ (у оригинала запрос живёт до удаления объекта) 📖. */

@@ -46,6 +46,8 @@ export interface MoveHooks {
 export interface MoveCtx {
   s: GameState; p: Province; province: number; g: MenGrid; params: Params; rng: RngState; env: CombatEnv; hooks: MoveHooks;
   leaderOf(m: Man): Man | null;
+  /** Пересобрать «кто чей командир» после смены состава отрядов (вступление, выход, переход племени). */
+  relink?(): void;
   building(index: number): Building | null;
   /** Кадр провинции (VM_GetFrameCounter ❓ — кадры с входа), события, мир предметов (кадр боя). */
   frame?: number;

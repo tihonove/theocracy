@@ -1,13 +1,14 @@
 // Состояние боя провинции — mechanics.md §6.1–6.3, §6.5 (FUN_081d7e40, шаг 4 кадра; капитуляция — шаг 16). Здесь —
-// флаг боя, начало (сброс приказов), конец через 50 кадров без врагов, снимки и потери для окна итогов, решение о
-// капитуляции. Смена владельца, переход людей (Province_TransferTribe), окно итогов и GAME OVER — кусок Д2: события и
-// хуки BattleHooks. Пометки: ✅ эталон / 📖 код / ❓ предположение.
+// флаг боя, начало (сброс приказов), конец через 50 кадров без врагов (смена владельца, пересчёт владельца, данные окна
+// итогов cVOBattleStat, флаг выхода из провинции +0x40aad), решение о капитуляции и переход племени. Смена владельца и
+// переход людей — capture.ts; GAME OVER — ядро (core/gameend.ts) при выходе в Realm. Пометки: ✅ эталон / 📖 код / ❓.
 
 import { rndScaled, type Man, type ManList } from '../core/index.ts';
 import { isAlive } from './fighter.ts';
 import { isFighter } from './formulas.ts';
-import { provLive, type BattleState } from './live.ts';
+import { provLive, type BattleState, type BattleSummary } from './live.ts';
 import { fighterFor, goToWork, type MoveCtx } from './move.ts';
+import { changeOwner, isStrong, recountOwner, transferTribe } from './capture.ts';
 
 const TRIBES = 11; // число: племена 0…10
 const TRIBE_ITEMS = 9; // число: племя 9 — предметы на карте
@@ -24,9 +25,9 @@ const SURRENDER_R = 10, SURRENDER_R_STRONG = 20; // число: перевес �
 const SPAIN = 6; // число: испанцы (6) — не сдаются по перевесу
 const PCT = 100; // число: проценты
 
-/** Куда кадр боя отдаёт решения куска Д2 (смена владельца, переход племени, окно итогов). Без хуков — только события. */
+/** Замена решений боя (тесты, лаборатория). Без хуков — правила оригинала (capture.ts). */
 export interface BattleHooks {
-  /** Province_TransferTribe(провинция, из, в): капитуляция. */
+  /** Province_TransferTribe(провинция, из, в, цепочка 1): капитуляция. */
   transfer?(from: number, to: number): void;
   /** Конец боя: Province_ChangeOwner / FUN_081c94c0 / окно итогов (FUN_081d85d0). */
   end?(b: BattleState): void;
@@ -55,8 +56,10 @@ export function census(c: MoveCtx): { player: number[]; enemy: number[] } {
   return { player, enemy };
 }
 
+/** cProvince::cProvince / вход (vslot1): battleSituation 0, battleEnding 0, battleStatFrames := 50 📖 (0x81c… строки 18632–18636,
+ *  18803–18805 разбора). */
 export const battleOf = (c: MoveCtx): BattleState => (provLive(c.p).battle ??= {
-  hostiles: false, situation: false, ending: false, statFrames: 0, endFlag: false, before: null, losses: { player: 0, enemy: 0 },
+  hostiles: false, situation: false, ending: false, statFrames: STAT_FRAMES, endFlag: false, before: null, losses: { player: 0, enemy: 0 },
 });
 
 /** FUN_081d7e40 (шаг 4 кадра; при входе — `enter`: только флаг) 📖. Враги — живой не-игрок любого племени ≠ 9; бой
@@ -86,13 +89,32 @@ export function battleFrame(c: MoveCtx, hooks: BattleHooks = {}, enter = false):
     if (b.ending) return;
     if (b.situation && !b.hostiles) b.statFrames--;
   }
-  if (!b.ending && b.statFrames === 0) {
+  if (!b.ending && b.statFrames === 0) { // «Battle situation end.»
     b.situation = false;
-    if (foes || (!mine && c.p.owner !== player)) b.endFlag = true;
-    c.emit?.({ type: 'battleEnd', province: c.province, playerAlive: mine, enemyAlive: foes, losses: { ...b.losses } });
-    hooks.end?.(b);
+    if (hooks.end) hooks.end(b);
+    else {
+      if (mine && c.p.owner !== player) changeOwner(c, player, true); // Province_ChangeOwner(this, игрок, 1)
+      if (foes || (!mine && c.p.owner !== player)) b.endFlag = true;
+      recountOwner(c); // FUN_081d85d0 → FUN_081c94c0
+    }
+    b.summary = summaryOf(c, b); // FUN_081d81d0 → cVOBattleStat
+    const sm = b.summary;
+    c.emit?.({ type: 'battleEnd', province: c.province, playerAlive: mine, enemyAlive: foes, losses: { ...b.losses },
+      victory: sm.victory, before: sm.before, after: sm.after });
     b.ending = true; b.statFrames = STAT_FRAMES; b.endFlag = true;
   }
+}
+
+/** Данные окна итогов cVOBattleStat (FUN_081d81d0, ctor 0x80fd8a0) 📖: победа — есть живые люди игрока (FUN_08147e70),
+ *  иначе owner == игрок (после пересчёта владельца); переопределение +0x400f0 — только сценарии (Prophecy 0). Числа —
+ *  7 категорий (vslot43) × {игрок, враги} × {до — снимок начала боя, после — FUN_081c78c0(this, 0) сейчас}; «после» у
+ *  игрока начинается с DAT_0865a980 (бежавшие из автобоя — в тактическом бою 0). Строка People — сумма ❓ (рисует вид).
+ *  ✅ окна эталона: B1 р1 «Victory» Warrior 1/1 против 1/0; B6 — «Victory» при 0 своих и 0 врагов. */
+export function summaryOf(c: MoveCtx, b: BattleState): BattleSummary {
+  const player = c.env.playerTribe;
+  const victory = anyAlive(c.p.men[player]) || c.p.owner === player;
+  const before = b.before ?? { player: new Array<number>(CATS).fill(0), enemy: new Array<number>(CATS).fill(0) };
+  return { victory, before: { player: [...before.player], enemy: [...before.enemy] }, after: census(c) };
 }
 
 /** Капитуляция (cProvince::Do шаг 16) 📖: при враге счётчик DAT_084ca13d −1 (начальное 1, при входе не сбрасывается ❓ —
@@ -101,11 +123,11 @@ export function battleFrame(c: MoveCtx, hooks: BattleHooks = {}, enter = false):
  *  иначе (враг не испанцы) R = ⌊⌊ΣHPp/dE⌋ / ⌊ΣHPe/dP⌋⌋ ≥ 10 (≥ 20 при «сильном» человеке ❓ vslot 0x5c/0x8c — не разобран,
  *  считается, что нет). Решение — событие surrender и хук transfer (переход людей — Д2). */
 export function surrenderFrame(c: MoveCtx, hooks: BattleHooks = {}): void {
-  const pc = provLive(c.p), b = battleOf(c);
+  const b = battleOf(c), rc = realmLive(c);
   if (!b.hostiles) return;
-  pc.surrender = (pc.surrender ?? 1) - 1;
-  if (pc.surrender & 0xff) return; // число: счётчик — байт
-  pc.surrender = rndScaled(c.rng, SURRENDER_N, SURRENDER_MIN);
+  rc.surrender = ((rc.surrender ?? 1) - 1) & 0xff; // число: счётчик DAT_084ca13d — байт, общий на игру
+  if (rc.surrender) return;
+  rc.surrender = rndScaled(c.rng, SURRENDER_N, SURRENDER_MIN);
   const player = c.env.playerTribe;
   const sum = { p: [0, 0, 0, 0], e: [0, 0, 0, 0] }; // HP, ATT, DEF, N
   let main = -1, best = 0, strong = false;
@@ -117,6 +139,7 @@ export function surrenderFrame(c: MoveCtx, hooks: BattleHooks = {}): void {
     for (const m of [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles] as Man[]) {
       if (!isAlive(m)) continue;
       alive++;
+      if (t !== player && isStrong(m)) strong = true; // vslot 0x5c / 0x8c — у любого живого врага (не только бойца)
       if (isFighter(fighterFor(c, m))) { s[0] += m.cur[0]; s[1] += m.cur[2]; s[2] += m.cur[3]; s[3]++; } // число: HP, ATT, DEF
     }
     if (t !== player && alive > best) { best = alive; main = t; }
@@ -139,5 +162,14 @@ export function surrenderFrame(c: MoveCtx, hooks: BattleHooks = {}): void {
   }
   const winner = loser === player ? main : player;
   c.emit?.({ type: 'surrender', province: c.province, from: loser, to: winner });
-  hooks.transfer?.(loser, winner);
+  if (hooks.transfer) hooks.transfer(loser, winner);
+  else transferTribe(c, loser, winner, true); // Province_TransferTribe(this, …, 1): «Enemy surrenders.» / «Player surrenders.»
+}
+
+/** Живое состояние игры, общее для провинций (не в .tsg): счётчик капитуляции DAT_084ca13d (байт, начальное 1, при входе в
+ *  провинцию не сбрасывается) 📖. */
+export const realmLive = (c: MoveCtx): RealmCombat => (c.s.save.game.realm.combat ??= {});
+export interface RealmCombat { surrender?: number }
+declare module '../core/save/types.ts' {
+  interface Realm { combat?: RealmCombat }
 }

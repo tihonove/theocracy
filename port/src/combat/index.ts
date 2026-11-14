@@ -27,3 +27,6 @@ export * from './look.ts';
 export * from './fight.ts';
 export * from './missiles.ts';
 export * from './battle.ts';
+export * from './capture.ts';
+export * from './drop.ts';
+export * from './squad.ts';

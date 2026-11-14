@@ -173,8 +173,27 @@ export function setPhase(m: Man, k: number): void {
   m.doing = 0;
 }
 
-export const step = (sim: Sim): void => { sim.events.push(...stepInPlace(sim.s, { dtUs: PROVINCE_FRAME_US }, sim.mods, sim.P, sim.world)); spawnDue(sim); };
-export const frameOf = (sim: Sim): number => (sim.s.screen.kind === 'province' ? sim.s.screen.frames : 0);
+/** Кадр капитуляции записи — первая смена племени человека в трассе (null — не было). */
+export function surrenderAt(rec: Rec): number | null {
+  const first = new Map<string, number>();
+  for (const r of rec.trace) for (const [id, t] of Object.entries(r.men)) {
+    if (!first.has(id)) first.set(id, t.tribe);
+    else if (first.get(id) !== t.tribe) return r.f;
+  }
+  return null;
+}
+const surrenders = new WeakMap<Rec, number | null>();
+/** Счётчик капитуляции DAT_084ca13d (байт, общий на игру): у эталона момент проверки задаёт ГСЧ (trunc(20 + 31·Rnd)), поэтому
+ *  в записи с капитуляцией порт проверяет ровно в её кадре (счётчик 1 перед ним), а до того — не проверяет (2). */
+function forceSurrender(sim: Sim): void {
+  if (!surrenders.has(sim.rec)) surrenders.set(sim.rec, surrenderAt(sim.rec));
+  const at = surrenders.get(sim.rec);
+  if (at == null || sim.s.screen.kind !== 'province' || sim.s.screen.frames >= at) return;
+  (sim.s.save.game.realm.combat ??= {}).surrender = sim.s.screen.frames + 1 === at ? 1 : 2; // число: 1 — проверка в следующем кадре
+}
+export const step = (sim: Sim): void => { forceSurrender(sim); sim.events.push(...stepInPlace(sim.s, { dtUs: PROVINCE_FRAME_US }, sim.mods, sim.P, sim.world)); spawnDue(sim); };
+/** Кадр провинции; после выхода в Realm (конец боя: флаг +0x40aad) — «бесконечность», чтобы циклы до кадра закончились. */
+export const frameOf = (sim: Sim): number => (sim.s.screen.kind === 'province' ? sim.s.screen.frames : Number.POSITIVE_INFINITY);
 export const casteName = (c: number): string => CASTES[c] ?? String(c);
 
 const KEYS = ['x', 'y', 'dir', 'mode', 'status', 'doing', 'hp', 'st', 'xp'] as const;

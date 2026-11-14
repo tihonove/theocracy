@@ -100,19 +100,30 @@ export interface BattleState {
   hostiles: boolean; situation: boolean; ending: boolean; statFrames: number; endFlag: boolean;
   /** Снимки окна итогов «до» (FUN_081c78c0(this, 1)): живые по 7 категориям — игрок, враги. */
   before: { player: number[]; enemy: number[] } | null;
-  /** Потери по ходу боя (учёт смертей prov.vslot63): игрок, враги. */
+  /** Потери по ходу боя (смерти в кадре боя, счётчик порта ❓ — у оригинала его нет): игрок, враги. */
   losses: { player: number; enemy: number };
+  /** Данные окна итогов последнего конца боя (cVOBattleStat) — вид только рисует. */
+  summary?: BattleSummary | null;
+}
+
+/** Окно итогов боя cVOBattleStat (FUN_081d81d0) 📖: «Victory»/«Defeat» и живые по 7 категориям (vslot43: 0 герои, 1 жрецы,
+ *  2 воины, 3 работники, 4 рабы, 5 животные, 6 наместник) — у игрока и у врагов (все не-игроки, кроме племени 9), до боя и
+ *  после. */
+export interface BattleSummary {
+  victory: boolean;
+  before: { player: number[]; enemy: number[] };
+  after: { player: number[]; enemy: number[] };
 }
 
 /** Живое состояние провинции: очередь запросов пути (список @0x8641120 — номера людей по порядку постановки), очередь
  *  осмотра (сервер @0x859ae40), траты серверов прошлого кадра (DAT_0865aa84 путь, DAT_0865aa88 осмотр), накопленная цена
- *  немедленных проверок (сервер +0x18), снаряды (ufoList), бой, счётчик капитуляции DAT_084ca13d. */
+ *  немедленных проверок (сервер +0x18), снаряды (ufoList), бой (счётчик капитуляции — общий на игру, battle.ts realmLive). */
 export interface ProvinceCombat {
   queue: number[];
   looks?: number[]; routeSpent?: number; lookSpent?: number; lookAcc?: number;
   /** Последний уровень волны TD (DAT_08641168) и окна (DAT_086411c8) — цена в квоте пути. */
   tdLevel?: number; winLevel?: number;
-  ufos?: Missile[]; battle?: BattleState; surrender?: number;
+  ufos?: Missile[]; battle?: BattleState;
   /** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —
    *  у оригинала счётчик идёт с запуска игры; в .tsg его нет, порт считает от входа (0). */
   vmBase?: number;
@@ -124,12 +135,14 @@ declare module '../core/command.ts' {
     manHit: { province: number; attacker: number; victim: number; damage: number; kind: 'melee' | 'missile'; killed: boolean };
     /** Смерть (FUN_080974d0). */
     manDied: { province: number; man: number; tribe: number };
-    /** Предметы убитого должны выпасть (FUN_080a83b0 — cMitemObj ❓ не создаётся). */
+    /** У убитого были предметы (FUN_080a83b0 — выпадают cMitemObj, событие itemDropped на каждый). */
     itemsLost: { province: number; man: number; items: number };
     /** «Battle situation begin» / «Battle situation end.» (FUN_081d7e40). */
     battleBegin: { province: number };
-    battleEnd: { province: number; playerAlive: boolean; enemyAlive: boolean; losses: { player: number; enemy: number } };
-    /** Капитуляция: племя `from` сдаётся племени `to` (Province_TransferTribe — кусок Д2). */
+    battleEnd: { province: number; playerAlive: boolean; enemyAlive: boolean; losses: { player: number; enemy: number };
+      /** Окно итогов (BattleSummary): победа и живые по категориям до/после. */
+      victory: boolean; before: { player: number[]; enemy: number[] }; after: { player: number[]; enemy: number[] } };
+    /** Капитуляция: племя `from` сдаётся племени `to` (Province_TransferTribe(…, 1): люди — рабами победителя). */
     surrender: { province: number; from: number; to: number };
   }
 }
