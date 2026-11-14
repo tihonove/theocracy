@@ -4,12 +4,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  loadGame, readSave, stepInPlace, type Command, type GameEvent, type GameState, type Man, type ManList, type RealmUnit, type SaveData,
+  loadGame, readSave, rngNext, stepInPlace, type Command, type GameEvent, type GameState, type Man, type ManList, type RealmUnit, type SaveData,
 } from '../../src/core/index.ts';
 import { repoRoot } from '../../src/platform/node/gamedir.ts';
-import { RATION_SLOT, storeGet, unitStore } from '../../src/realm/index.ts';
+import { emulatedBattle, emulatedEscape, RATION_SLOT, realmCtx, storeGet, sweep, unitStore } from '../../src/realm/index.ts';
 import { workDir } from './data.ts';
-import { man, realmMods, selap, world } from './realm.ts';
+import { ctxOf, man, realmMods, selap, world } from './realm.ts';
 
 export const RECREATE = 'stages/10-realm/src/run-tasks.sh <задачи> (живой эталон; stages/10-realm/out/scenarios.md, «Пересоздать»)';
 /** Каталог записей сценария: id от work/10-realm/scenarios или абсолютный путь (живая пересъёмка check:full). */
@@ -113,3 +113,72 @@ export function diff(port: unknown, oracle: unknown, path = '', out: Record<stri
 }
 export const show = (d: Record<string, [unknown, unknown]>, n = 30): string =>
   Object.entries(d).slice(0, n).map(([k, [a, b]]) => `${k}: порт ${JSON.stringify(a)} / эталон ${JSON.stringify(b)}`).join('\n');
+
+// ------------------------------------------------------------------ автобой: состояние «до», бой, смещение ГСЧ
+export interface BattleRec {
+  how: 'emulate' | 'escape'; mana: string | null;
+  turns: { before: [number, number]; after: [number, number] }[];
+  preFrame: Frame; lastFrame: Frame;
+  after: { jewel: number[]; mana0: number[]; owners: Record<string, number>; men: Record<string, [number, number][]> };
+  arrived: { day: number } | null;
+}
+const MAX_SHIFT = 40; // число: сколько вызовов ГСЧ кадра провинции перебирать до автобоя
+const SUN_MOON = 100; // число: консоль «mannaking 100» (А3) — мана всех сфер
+
+/** Состояние боя: сохранение «до» + люди и ГСЧ кадра «до». Вход Е: отряд Е0 стоит в точках входа провинции 31 — на входе игрок ставит их в провинцию (порядок точек входа);
+ *  армия ИИ — из кадра: группы по указателю лидера (лидеры — командиры без лидера, по возрастанию номера ❓). */
+function battleSetup(id: string, r: BattleRec, prov: number, shift: number, aiGroups: boolean): { s: GameState; made: Map<number, Man> } {
+  const s = scenState(id), p = s.save.game.realm.provinces.items[prov];
+  const order: number[] = [];
+  for (const e of p.enterPositions) { order.push(...flat(e.men).map(m => m.index)); e.men = { groups: [], singles: [] }; }
+  const ents = Object.entries(r.preFrame.men).filter(([, m]) => m.tribe !== 9).map(([i, m]) => [+i, m] as [number, FrameMan]); // число: племя 9 — предметы
+  ents.sort((a, b) => (order.includes(a[0]) && order.includes(b[0]) ? order.indexOf(a[0]) - order.indexOf(b[0]) : a[0] - b[0]));
+  const made = new Map(ents.map(([i, m]) => [i, frameMan(i, m)]));
+  const used = new Set<number>();
+  if (aiGroups) {
+    const ptrs = [...new Set(ents.map(([, m]) => m.leader).filter(x => x))].sort((a, b) => a - b);
+    const leaders = ents.filter(([, m]) => !m.leader && m.caste === 10).map(([i]) => i); // число: каста 10 — командир
+    ptrs.forEach((ptr, k) => {
+      const L = made.get(leaders[k])!, members = ents.filter(([, m]) => m.leader === ptr).map(([i]) => made.get(i)!);
+      p.men[L.tribe].groups.push({ leader: L, members });
+      used.add(L.index); for (const m of members) used.add(m.index);
+    });
+  }
+  for (const [i] of ents) if (!used.has(i)) p.men[made.get(i)!.tribe].singles.push(made.get(i)!);
+  if (r.mana) s.save.game.tribes[0].mana = s.save.game.tribes[0].mana.map(() => SUN_MOON);
+  s.rng.main = { ...r.preFrame.rng };
+  for (let k = 0; k < shift; k++) rngNext(s.rng.main);
+  return { s, made };
+}
+
+export function fight(id: string, r: BattleRec, prov: number, shift: number, aiGroups = false) {
+  const { s, made } = battleSetup(id, r, prov, shift, aiGroups), ev: GameEvent[] = [];
+  const rc = realmCtx(s, ctxOf(s, selap(), ev));
+  if (r.how === 'escape') emulatedEscape(rc, prov); else emulatedBattle(rc, prov);
+  sweep(rc);
+  const turns = ev.filter(e => e.type === 'battleTurn').map(e => [(e as { player: number }).player, (e as { enemy: number }).enemy]);
+  // в кадре «после» есть те, кто ещё в памяти провинции (А4: ушедшие отрядом в Realm — нет)
+  const seen = [...made].filter(([i]) => r.lastFrame.men[String(i)]);
+  const hp = seen.map(([i, m]) => [i, m.cur[0]]), want = seen.map(([i]) => [i, r.lastFrame.men[String(i)].hp]);
+  return { s, turns, hp, want, count: s.rng.main.count };
+}
+export const wantTurns = (r: BattleRec): number[][] => r.turns.flatMap(t => [t.before, t.after]);
+
+/** Смещение ГСЧ, при котором ходы совпали с журналом эталона (первое), или −1. */
+export function findShift(id: string, r: BattleRec, prov: number, aiGroups = false): number {
+  for (let k = 0; k <= MAX_SHIFT; k++) if (JSON.stringify(fight(id, r, prov, k, aiGroups).turns) === JSON.stringify(wantTurns(r))) return k;
+  return -1;
+}
+
+/** Запись автобоя из каталога съёмки (как records/battles.json делает analyze.py): meta.json, frames.jsonl, журнал. */
+export function battleRecFromDir(id: string): BattleRec {
+  const meta = scenJson<{ how: 'emulate' | 'escape'; mana: string | null; log: string[] }>(id, 'meta.json');
+  const rows = scenLines<Frame>(id, 'frames.jsonl');
+  const turns: BattleRec['turns'] = [];
+  for (const l of meta.log) {
+    if (l.includes('Battle turn started')) turns.push({ before: [0, 0], after: [0, 0] });
+    const m = /Player\s*:\s*(\d+)\s*Enemy\s*:\s*(\d+)/.exec(l);
+    if (m && turns.length) turns[turns.length - 1][l.includes('Before') ? 'before' : 'after'] = [+m[1], +m[2]];
+  }
+  return { how: meta.how, mana: meta.mana, turns, preFrame: rows[rows.length - 2], lastFrame: rows[rows.length - 1], after: null as unknown as BattleRec['after'], arrived: null };
+}

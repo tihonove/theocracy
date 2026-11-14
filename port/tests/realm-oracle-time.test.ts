@@ -8,7 +8,7 @@ import { msPerDayForScale, stepInPlace, timerLocked, type Command, type GameStat
 import { realmMods, selap, world } from './lib/realm.ts';
 import { records, scenLines, scenState } from './lib/realm-oracle.ts';
 
-interface TimeRes { label: string; msPerDay?: number; wall?: number; days?: number; day0?: number; day1?: number; beforeEnter?: number; atEnter?: number; after20s?: number; atExit?: number; exitPlus4s?: number }
+interface TimeRes { label: string; msPerDay?: number; day?: number; wall?: number; days?: number; day0?: number; day1?: number; beforeEnter?: number; atEnter?: number; after20s?: number; atExit?: number; exitPlus4s?: number }
 const T = records<{ results: TimeRes[] }>('time')['t1-scale'].results;
 const res = (l: string): TimeRes => T.find(r => r.label === l)!;
 const FRAME_US = 1000; // число: такт порта 1 мс (кадр Realm эталона ≈ 1 мс — интервалы trace.jsonl, см. В3)

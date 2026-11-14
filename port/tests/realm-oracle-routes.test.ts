@@ -8,6 +8,12 @@
 // провинции после первого новорождённого в ней (сытость новорождённого — ГСЧ RandomServer, который у эталона тратят кадры
 // Realm и ИИ; экономика этапа 7 сверяет это отдельно — runDaysWithBirths).
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseManifest } from '../src/platform/files.ts';
+import { repoRoot } from '../src/platform/node/gamedir.ts';
+import { workFile } from './lib/data.ts';
 import { BUILDING_TYPES, type Command, type SaveData } from '../src/core/index.ts';
 import { F } from '../src/realm/index.ts';
 import {
@@ -86,6 +92,15 @@ function replay(id: string, cmds: Command[], before: string, extra: { file: stri
 }
 
 const cmdsOf = (id: string): Command[] => R[id].cmds.map(([unit, , to, kind]) => ({ type: KIND[kind], tribe: 0, unit, province: to }) as Command);
+
+describe('манифест записей (stages/10-realm/out/manifest-scenarios.sha256)', () => {
+  it('каждый файл на месте в work/ и с тем sha256 (иначе пересоздать: stages/10-realm/out/scenarios.md, «Пересоздать»)', () => {
+    const m = parseManifest(readFileSync(join(repoRoot, 'stages/10-realm/out/manifest-scenarios.sha256'), 'utf8'));
+    expect(m.length).toBeGreaterThan(200); // число: записей съёмки (сохранения, кадры, trace, meta)
+    const bad = m.filter(e => createHash('sha256').update(workFile(e.path)).digest('hex') !== e.sha256).map(e => e.path);
+    expect(bad).toEqual([]);
+  });
+});
 
 describe('М1–М4: походы отрядов из R0 (критерий 7) — позиция по суткам, прибытие, отряд, сытость, запасы, казна', () => {
   it.each([
