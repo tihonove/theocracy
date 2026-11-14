@@ -29,10 +29,7 @@ const CMD_STOP = 0xd; // число: userCmd 0xd — стоп (Man_CmdStop)
 /** Понижение касты — cMan_<класс> vtable +0xe0 (FUN_081bf000 «DemoteMan»), из бинарника: число — каста, пара — [обычный,
  *  верховный жрец], null — Comm1 (troopCaste +0x27c, в модели heroId), 42 — нельзя 📖 (та же таблица — MAN_CLASSES этапа 14,
  *  поле demote; tables.gen.ts вида). */
-export const DEMOTE: readonly (number | readonly [number, number] | null)[] = [ // число: касты (vtable +0xe0 классов cMan_*)
-  [25, 0], 25, 42, 42, 42, 42, 25, 25, 25, 42, null, 42, 42, 42, 25, 25, 42, 42, 42, 25, 25, [25, 21], [25, 22], [25, 23], [25, 24], 42,
-  25, 42, 42, 25, 25, 25, 25, 42, 42, 42, 17, 18, 42, 42, 42, 25,
-];
+export const DEMOTE: readonly (number | readonly [number, number] | null)[] = [[25, 0], 25, 42, 42, 42, 42, 25, 25, 25, 42, null, 42, 42, 42, 25, 25, 42, 42, 42, 25, 25, [25, 21], [25, 22], [25, 23], [25, 24], 42, 25, 42, 42, 25, 25, 25, 25, 42, 42, 42, 17, 18, 42, 42, 42, 25]; // число: касты (vtable +0xe0 классов cMan_*)
 /** Куда понижается человек (vtable +0xe0) 📖. 42 — нельзя. */
 export function demoteOf(m: Man): number {
   const d = DEMOTE[m.caste];

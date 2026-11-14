@@ -48,6 +48,8 @@ export interface ManMove {
   blockWait: number; findRouteCounter: number; unk17f: number; unk122: number;
   /** +0x1fc joinRetryCounter — подчинённый в Rest проверяет место у командира раз в 10/30 кадров. */
   joinRetry: number;
+  /** +0x1a6 счётчик ожидания отряда IsTeamReady (FUN_0809ec90: +1/+3 за вызов, ≥ 100 — готов; Move — 0). */
+  teamWait?: number;
   /** Ключ цели шва экономики stepToward (смена цели — новый запрос). */
   goalKey: string;
   /** Кадр провинции, когда шов stepToward последний раз считал таймеры (для людей экономики). */

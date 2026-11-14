@@ -3,13 +3,13 @@
 // (повороты 45° за вызов, ожидание занятой клетки ≤ 20 кадров, объезд в окне), Man_GoToWork 0x80a02b0, переминание
 // FUN_0809c340. Скорость — Man_UpdateSpeed куска Б (formulas.ts). Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { rndScaled, type Building, type GameEvent, type GameState, type Man, type Params, type Province, type RngState } from '../core/index.ts';
+import { IS_LEADER_CASTE, rndScaled, type Building, type GameEvent, type GameState, type Man, type Params, type Province, type RngState } from '../core/index.ts';
 import type { ItemWorld } from './items.ts';
 import { MAN_ANIMS, type ManAnim } from './anims.gen.ts';
 import { isAlive, type CombatEnv, type Fighter } from './fighter.ts';
 import { isFighter, updateSpeed } from './formulas.ts';
 import {
-  CELL_FOREST, NO_DIR, inFootprintOf, inMen, manAt, manToMapCell, menIndex, moveInGrid, removeFromGrid, freeCell, step,
+  CELL_FOREST, NO_DIR, inFootprintOf, inMen, manAt, passable, manToMapCell, menIndex, moveInGrid, removeFromGrid, freeCell, step,
   type MenGrid,
 } from './grid.ts';
 import { DOING, MODE, STATUS, liveOf, type ManCombat } from './live.ts';
@@ -28,6 +28,8 @@ const FIDGET_N = 101, FIDGET_KIND = 3; // число: переминание: tr
 const SOUND_RND = 2; // число: звук кадра — 2 вызова Rnd (FUN_0809fec0 + FUN_080a0150)
 const ROUTE_MAX_DIR = 4; // число: шаг пути = path[i] ^ 4
 const MODE_LT_BUILDING = 2; // число: mode < 2 (Move, MoveToBuilding) — unk_17f := 20
+const CMD_STOP = 0xd; // число: userCmd 0xd — стоп (Man_CmdStop)
+const FOLLOW_STEP = 0xe; // число: Follow, status 0xe — шаг в ногу с командиром
 const BT = 0x12, BT_END = 0x18; // число: status 0x12 (BloodThirst) → 0x18 (конец), когда путь кончился (WalkToTarget)
 
 /** Что движению нужно от кадра провинции (шов к бою, куску Д): «надо охранять» (FUN_080a0400 — в провинции враги ❓),
@@ -40,6 +42,12 @@ export interface MoveHooks {
   attackStep?(m: Man): void;
   /** Цель бега Man_UpdateSpeed (mode 4, status 4 — attackTarget и расстояние) (fight.ts). */
   runTarget?(m: Man): { f: Fighter; cells: number } | undefined;
+  /** IsTeamReady FUN_0809ec90 + FUN_0809ee20 у строевого командира в начале WalkToTarget (squad.ts). */
+  teamReady?(leader: Man): boolean;
+  /** FUN_0809ee90: командир дошёл — подчинённым в Follow Man_GoToWork(1), прочим стоп (squad.ts). */
+  teamArrived?(leader: Man): void;
+  /** Man_GoToWork(1) подчинённому (командир вошёл в здание шагом TeamWalk). */
+  followerToWork?(m: Man): void;
 }
 
 /** Что нужно шагу: сетка, провинция, параметры, ГСЧ, среда боя (для скорости и выносливости), командир. */
@@ -95,7 +103,8 @@ function endFrameOf(m: Man, lv: ManCombat, d: number): number {
 export function setDoing(c: MoveCtx, m: Man, d: number): boolean {
   const lv = liveOf(m), mv = lv.mv;
   if (d === DOING.walk) {
-    if (!tryStep(c, m)) return false;
+    if (m.formationLeading && IS_LEADER_CASTE[m.caste]) { if (!teamWalk(c, m)) return false; } // FUN_0809ef10
+    else if (!followsInStep(c, m) && !tryStep(c, m)) return false; // подчинённого в ногу шагает командир
     mv.stepAcc = STEP_START;
   }
   const old = mv.endFrame;
@@ -121,6 +130,12 @@ export function animate(c: MoveCtx, m: Man): boolean {
       if (mv.frame < mv.endFrame) frameSound(m, lv, c.rng);
     }
     if (mv.frame > mv.endFrame) mv.frame = mv.endFrame;
+    const l = lv.rt.mode === MODE.follow && lv.rt.status === FOLLOW_STEP ? c.leaderOf(m) : null;
+    if (l) { // шаг в ногу (0x80a13f5…): ждать командира на последнем кадре; командир начал шаг — логика сейчас
+      const ll = liveOf(l).mv;
+      if (mv.frame === mv.endFrame && ll.frame !== 0) mv.frame = mv.endFrame - 1;
+      if (ll.frame === 0 && ll.stepAcc === STEP_START) mv.frame = mv.endFrame;
+    }
   } else {
     c.hooks.attackStep?.(m);
     mv.frame++;
@@ -175,6 +190,50 @@ export function tryStep(c: MoveCtx, m: Man, move = true): boolean {
   return false;
 }
 
+/** Подчинённый строевого командира в Follow/0xe — шаг за него делает командир (FUN_0809bf60: TryStep не зовётся) 📖. */
+function followsInStep(c: MoveCtx, m: Man): boolean {
+  if (IS_LEADER_CASTE[m.caste]) return false;
+  const l = c.leaderOf(m), rt = liveOf(m).rt;
+  return !!l && !!l.formationLeading && rt.mode === MODE.follow && rt.status === FOLLOW_STEP;
+}
+const inStep = (c: MoveCtx, leader: Man, x: Man): boolean => {
+  const rt = liveOf(x).rt;
+  return c.leaderOf(x) === leader && rt.mode === MODE.follow && rt.status === FOLLOW_STEP && !liveOf(x).mv.userCmd;
+};
+
+/** TeamWalk FUN_0809ef10 (шаг строевого командира) 📖: цепочка «клетка впереди» от командира (у каждого — по своему dir):
+ *  непроходимая у командира — TryStep (вход в здание: подчинённым Man_GoToWork(1)); у подчинённого — нет шага; занятая не
+ *  своим «в ногу» без приказа — нет шага; свободная — конец цепочки. Затем проходами: командир и подчинённые в ногу (без
+ *  приказа) TryStep, пока кто-то сдвинулся; не сдвинувшиеся подчинённые в ногу — стоп. Возврат: командир шагнул. */
+export function teamWalk(c: MoveCtx, leader: Man): boolean {
+  const members = c.p.men[leader.tribe]?.groups.find(g => g.leader === leader)?.members ?? [];
+  let moved0 = false;
+  for (let x: Man | null = leader, k = 0; x && k <= members.length + 1; k++) {
+    const n = step(x.x, x.y, x.dir);
+    const free = freeCellType(c.g, n.x, n.y);
+    if (!free) {
+      if (x !== leader || !tryStep(c, leader)) return false;
+      if (leader.building) { for (const m of members) c.hooks.followerToWork?.(m); return true; }
+      moved0 = true;
+      break;
+    }
+    const w = manAt(c.g, n.x, n.y);
+    if (!w) break;
+    if (!inStep(c, leader, w)) return false;
+    x = w;
+  }
+  const moved = new Set<Man>();
+  if (moved0) moved.add(leader);
+  for (let progress = true; progress;) {
+    progress = false;
+    if (!moved.has(leader) && tryStep(c, leader)) { moved.add(leader); progress = true; }
+    for (const m of members) if (inStep(c, leader, m) && !moved.has(m) && tryStep(c, m)) { moved.add(m); progress = true; }
+  }
+  for (const m of members) if (inStep(c, leader, m) && !moved.has(m)) liveOf(m).mv.userCmd = { cmd: CMD_STOP, flag: true };
+  return moved.has(leader);
+}
+const freeCellType = (g: MenGrid, x: number, y: number): boolean => inMen(g, x, y) && passable(g.type[menIndex(g, x, y)]);
+
 /** Встать (FUN_0809bf60(this, 0)). */
 export const stand = (c: MoveCtx, m: Man): void => { setDoing(c, m, DOING.stand); };
 
@@ -224,6 +283,9 @@ function arrived(c: MoveCtx, m: Man): boolean {
  *  экономики — только проверка). Возврат 1 — дошёл, 0 — нет. */
 export function walkToTarget(c: MoveCtx, m: Man, stepper: (m: Man) => boolean = x => setDoing(c, x, DOING.walk)): number {
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt;
+  if (m.formationLeading && IS_LEADER_CASTE[m.caste] && c.hooks.teamReady) { // строевой командир ждёт отряд (IsTeamReady)
+    if (!c.hooks.teamReady(m)) { setDoing(c, m, DOING.stand); return 0; }
+  }
   if (speedNow(c, m) === 0) { rt.status = STATUS.stand; return 0; }
   const live = () => mv.route !== null && mv.routePos >= 0 && mv.routePos < mv.routeLen;
   if (mv.rsDir === NO_DIR) {
@@ -234,7 +296,7 @@ export function walkToTarget(c: MoveCtx, m: Man, stepper: (m: Man) => boolean = 
   }
   if (mv.rsDir >= NO_DIR) {
     clearRoute(mv); dequeue(c.p, m);
-    if (arrived(c, m)) return 1;
+    if (arrived(c, m)) { if (IS_LEADER_CASTE[m.caste]) c.hooks.teamArrived?.(m); return 1; } // FUN_0809ee90
     if (rt.mode === MODE.patrol) { rt.status = STATUS.stand; mv.findRouteCounter = PATROL_RETRY; return 0; }
     needRouteStatus(c, m);
     mv.findRouteCounter = 0;

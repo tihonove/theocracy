@@ -5,6 +5,8 @@
 import { rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepGoal } from '../core/index.ts';
 import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
 import { captureBuilding } from './capture.ts';
+import { pickUp } from './pickup.ts';
+import { follow, formPos, inPlace, teamArrived, teamReady } from './squad.ts';
 import {
   attackPerson, attackStep, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, FST,
   targetOf, vaporize,
@@ -29,6 +31,7 @@ import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
 
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
 const JOIN_NEAR = 30, JOIN_FAR = 10; // число: joinRetryCounter := 30 (командир в Rest/0xd), иначе 10 (cMan::Process Rest)
+const CMD_SIT = 0x12; // число: userCmd 0x12 — «сесть» (FUN_080a9030 → FUN_080aa810: Rest/Follow, status 0x10)
 const GATHER_K = 2; // число: смещение у командира trunc(Rnd·(2k+1) − k), k = 2√n (cMan::Process 0x80a46fc)
 const MODE_LT_BUILDING = 2; // число: mode < 2 (Move, MoveToBuilding)
 
@@ -71,28 +74,38 @@ export function ordered(m: Man): boolean {
   return lv.mv.userCmd !== null || (lv.rt.mode !== MODE.rest && lv.rt.mode !== MODE.guard) || m.doing === DOING.walk;
 }
 
-/** Подчинённый в Rest/0xd (cMan::Process 0x80a3c86…0x80a3fb3) 📖 — нестроевой вариант (строй — кусок Д2 ❓):
- *  joinRetryCounter; при 0 — dx² + dy² > n → собраться у командира (status 0x10), иначе переминаться; затем 30/10. */
+/** Подчинённый в Rest/0xd (cMan::Process 0x80a3c86…0x80a3fb3) 📖: joinRetryCounter; при 0: строевой командир — не на
+ *  месте строя → «сесть» (userCmd 0x12 → Rest/0x10), на месте — переминаться; нестроевой — dx² + dy² > n → то же, иначе
+ *  переминаться; затем 30 (командир сам в Rest/0xd) или 10. */
 function memberRest(c: MoveCtx, m: Man, leader: Man): void {
-  const lv = liveOf(m), rt = lv.rt;
+  const lv = liveOf(m);
   const counter = lv.mv;
   if (counter.joinRetry > 0) { counter.joinRetry--; return; }
-  const n = c.p.men[m.tribe]?.groups.find(g => g.leader === leader)?.members.length ?? 0;
-  const dx = m.x - leader.x, dy = m.y - leader.y;
-  if (dx * dx + dy * dy > n) rt.status = STATUS.gather;
-  else fidget(c, m);
+  if (leader.formationLeading) {
+    if (!inPlace(c, m)) counter.userCmd = { cmd: CMD_SIT, flag: true }; else fidget(c, m);
+  } else {
+    const n = c.p.men[m.tribe]?.groups.find(g => g.leader === leader)?.members.length ?? 0;
+    const dx = m.x - leader.x, dy = m.y - leader.y;
+    if (dx * dx + dy * dy > n) counter.userCmd = { cmd: CMD_SIT, flag: true };
+    else fidget(c, m);
+  }
   const lr = liveOf(leader).rt;
   counter.joinRetry = lr.mode === MODE.rest && lr.status === STATUS.stand ? JOIN_NEAR : JOIN_FAR;
 }
 
-/** Rest 0x10 — точка у командира: trunc(Rnd·(2k+1) − k) по x и y, k = ⌊2√n⌋ ❓ (у оригинала 2√n в x87 без округления),
- *  затем идти (0xf) 📖. */
+/** Rest 0x10 — куда собираться (cMan::Process 0x80a43..) 📖: строевой командир — место строя (GetFormPosOnMap); иначе точка
+ *  у командира trunc(Rnd·(2k+1) − k) по x и y, k = ⌊2√n⌋ ❓ (у оригинала 2√n в x87 без округления); затем идти (0xf). */
 function gather(c: MoveCtx, m: Man, leader: Man): void {
-  const n = c.p.men[m.tribe]?.groups.find(g => g.leader === leader)?.members.length ?? 0;
-  const k = Math.trunc(GATHER_K * Math.sqrt(n));
   const mv = liveOf(m).mv;
-  mv.destX = leader.x + rndScaled(c.rng, 2 * k + 1, -k); // число: 2k + 1 вариантов
-  mv.destY = leader.y + rndScaled(c.rng, 2 * k + 1, -k); // число: 2k + 1 вариантов
+  if (leader.formationLeading) {
+    const p = formPos(c, m);
+    mv.destX = p.x; mv.destY = p.y;
+  } else {
+    const n = c.p.men[m.tribe]?.groups.find(g => g.leader === leader)?.members.length ?? 0;
+    const k = Math.trunc(GATHER_K * Math.sqrt(n));
+    mv.destX = leader.x + rndScaled(c.rng, 2 * k + 1, -k); // число: 2k + 1 вариантов
+    mv.destY = leader.y + rndScaled(c.rng, 2 * k + 1, -k); // число: 2k + 1 вариантов
+  }
   liveOf(m).rt.status = 0xf; // число: status 0xf — идёт к месту у командира
 }
 
@@ -188,6 +201,9 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
     case MODE.attack:
       attackPerson(c, m);
       break;
+    case MODE.pickUp:
+      pickUp(c, m);
+      break;
     case MODE.rest:
       if (leader && leader.building && m.caste !== 28 && m.caste !== 2) break; // число: лама, ягуар; вслед в здание — Д2 ❓
       if (c.hooks.needGuard?.(m)) { goToWork(c, m); break; }
@@ -204,6 +220,12 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       break;
     case MODE.guard:
       guard(c, m);
+      break;
+    case MODE.follow:
+      follow(c, m, {
+        setDoing: d => { setDoing(c, m, d); }, walk: () => walkToTarget(c, m), route: () => needRoute(c, m), speed: () => speedNow(c, m),
+        defend: () => defend(c, m),
+      });
       break;
   }
   epilogue(c, m);
@@ -272,6 +294,9 @@ export function fightHooks(c: MoveCtx): MoveHooks {
   return {
     needGuard: m => needGuard(c, m),
     capture: (m, b) => captureBuilding(c, m, b),
+    teamReady: m => teamReady(c, m),
+    teamArrived: m => teamArrived(c, m, x => goToWork(c, x, true)),
+    followerToWork: m => goToWork(c, m, true),
     lookAround: m => lookAround(c, m),
     attackStep: m => attackStep(c, m),
     runTarget: m => runTarget(c, m),

@@ -30,3 +30,6 @@ export * from './battle.ts';
 export * from './capture.ts';
 export * from './drop.ts';
 export * from './squad.ts';
+export * from './formation.gen.ts';
+export * from './itemclass.gen.ts';
+export * from './pickup.ts';

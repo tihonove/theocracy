@@ -154,10 +154,11 @@ describe('§4.3 приказы (userCmd), §2.4 здание', () => {
       { type: 'manToBuilding', tribe: 0, province: f.province, men: [m.index], building: 9999 }]);
     expect(f.events.filter(e => e.type === 'unhandled').length).toBe(2);
   });
-  it('отряд: приказ командиру — подчинённым тот же MoveTo (нестроевой вариант 5.4); подчинённый в Rest собирается у командира', () => {
+  it('отряд: приказ нестроевому командиру — подчинённым тот же MoveTo (5.4); подчинённый в Rest собирается у командира', () => {
     const f = field();
     const p = f.s.save.game.realm.provinces.items[f.province];
     const lead = put(f, 'Comm1', 30, 30), a = put(f, 'Swordsman', 30, 32), b = put(f, 'Swordsman', 31, 32);
+    lead.formationLeading = 0; // нестроевой (vslot36 = 0)
     p.men[0].singles = p.men[0].singles.filter(x => ![lead, a, b].includes(x));
     p.men[0].groups.push({ leader: lead, members: [a, b] } as never);
     frame(f, [{ type: 'manMove', tribe: 0, province: f.province, men: [lead.index], x: 45, y: 30 }]);
