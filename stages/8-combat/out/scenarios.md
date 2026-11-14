@@ -388,6 +388,8 @@ python3 -I stages/8-combat/src/gameover.py run --rep 1         # ~3 мин
 python3 -I stages/8-combat/src/formulas.py                     # без эталона → out/records/formulas.json
 python3 -I stages/8-combat/src/capture2.py surrender --rep 1     # кусок В2: сдача → захват дворца (~2 мин; --rep 2)
 python3 -I stages/8-combat/src/orders.py run A1 A2 --reps 2     # атака по приказу и бег (~1,5 мин на повтор)
+(cd stages/8-combat/src && node --import ./register.mjs owner_save.ts ~/workspace/theocracy/work/8-combat/battles/B1/start.tsg ~/workspace/theocracy/work/8-combat/owner/start.tsg)
+python3 -I stages/8-combat/src/owner.py run --rep 1              # кусок З2: смена владельца провинции к врагу (~1 мин)
 python3 -I stages/8-combat/src/orders.py summary               # → out/records/orders.json
 python3 -I stages/8-combat/src/squad.py setup                   # отряд: squad/start.tsg
 python3 -I stages/8-combat/src/squad.py march --reps 2; python3 -I stages/8-combat/src/squad.py fight --reps 2
