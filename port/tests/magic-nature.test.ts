@@ -199,6 +199,18 @@ describe('Nature4 White Collar (vslot8 0x826f5c0, SelectVictim 0x826f170)', () =
   });
 });
 
+describe('осмотр тип 9 (бой: look.ts lookAll ← FUN_0814aea0) — маска племён и край сетки', () => {
+  it('маска: только племена маски; у края — клетки x ≤ 1 / y ≤ 1 не берутся', () => {
+    const f = arena(); mana(f);
+    const pr = priestAt(f, NATURE, 4, 40);
+    const a = dummy(f, 6, 40, 1), b = dummy(f, 7, 40, 2), edge = dummy(f, 1, 40, 1);
+    const r = rig(f);
+    const all = r.body.lookAll(pr.x, pr.y, P.Nature4_Range);
+    expect(all).toContain(a); expect(all).toContain(b); expect(all).not.toContain(edge);
+    expect(r.body.lookAll(pr.x, pr.y, P.Nature4_Range, 1 << 2)).toEqual([b]);
+  });
+});
+
 describe('Nature5 Help from Nature (vslot8 0x8270060)', () => {
   it('цель-подчинённый → командир; весь отряд: +Nature5_Heal и снятие яда каждые 6 кадров (кадры 1, 7, …, 235 — 40 раз) ✅ e-nature5-heal2', () => {
     const f = arena(); mana(f);
