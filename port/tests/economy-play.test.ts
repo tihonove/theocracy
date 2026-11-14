@@ -18,13 +18,14 @@ const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x 
 const FRAME = 83333; // число: кадр провинции, мкс (PROVINCE_FRAME_US)
 
 describe('play.html: набор модулей по умолчанию', () => {
-  it('PLAY_MODULES — экономика и Realm оригинала (этапы 7, 10), остальное заглушки; economy=stub — без неё', async () => {
+  it('PLAY_MODULES — экономика, Realm и ИИ оригинала (этапы 7, 10, 11), остальное заглушки; economy=stub — без неё', async () => {
     const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
     await newGame(app);
     const d = describeModules(app.game!.runner.modules);
     expect(d.economy).toBe('original');
     expect(d.realm).toBe('original'); // этап 10
-    expect(Object.entries(d).filter(([k]) => k !== 'economy' && k !== 'realm').every(([, v]) => ['stub', 'mute', 'stopped'].includes(v ?? ''))).toBe(true);
+    expect(d.ai).toBe('original'); // этап 11
+    expect(Object.entries(d).filter(([k]) => k !== 'economy' && k !== 'realm' && k !== 'ai').every(([, v]) => ['stub', 'mute', 'stopped'].includes(v ?? ''))).toBe(true);
     const off = await AppSession.open(files, 'economy=stub', REGISTRY);
     await newGame(off);
     expect(describeModules(off.game!.runner.modules).economy).toBe('stub');
