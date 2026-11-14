@@ -36,6 +36,7 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'states/built/economy.ts': '7-economy', 'src/app/economy-lab.ts': '7-economy', 'src/app/economy-values.ts': '7-economy',
   'src/lab/world.ts': '7-economy', 'src/lab/build-env.ts': '7-economy',
   'states/built/realm.ts': '10-realm', 'src/app/realm-world.ts': '10-realm', 'src/app/realm-lab.ts': '10-realm',
+  'states/built/ai.ts': '11-ai', 'src/app/ai-lab.ts': '11-ai',
 };
 
 export function stageOf(rel: string): string {

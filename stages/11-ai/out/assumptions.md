@@ -12,4 +12,13 @@
 - `port/src/ai/men.ts` — `*  остаётся без места, его ставит расстановка людей без места при входе ❓). В конец одиночек племени. */`
 - `port/src/ai/provinces.ts` — `*  отряда сам ставит NO_UNIT (removeUnitAt) — поэтому «отряд пропал» видно на шаг раньше, чем в оригинале ❓. */`
 - `port/src/ai/provinces.ts` — `*  нет; заглушка: миссий нет → разрешено ❓. */`
+- `port/states/built/ai.ts` — `// правила порта. Правкой полей (с пометкой ❓ показ) — то, что иначе ждать долго или случайно: армии на потолке, излишек,`
+- `port/states/built/ai.ts` — `/** Армии всех провинций ИИ = capitalArmy (≥ потолка: потолок ≤ capitalArmy) — рост срежет до потолка ❓ показ. */`
+- `port/states/built/ai.ts` — `description: 'ai-start, затем армия каждой провинции ИИ = capitalArmy (правка ❓ показ: иначе рост до потолка — годы). Ближайший ' +`
+- `port/states/built/ai.ts` — `description: 'ai-start, война 0 ↔ 1 (правка ❓ показ), отряд ИИ: ${N.army} армии из 31 в 25 (aiSendUnit — как поход ИИ) и сутки ' +`
+- `port/states/built/ai.ts` — `description: 'ai-start; у Huatepec шаг автомата = 1 (рост) и армия столицы 6 = потолок + ${N.extra} (правка ❓ показ): на ' +`
+- `port/states/built/ai.ts` — `description: 'ai-start; у Axocopan таймеры переброски всех записей = 0 (правка ❓ показ; шаг автомата уже 4): на следующих ' +`
+- `port/states/built/ai.ts` — `'пишется ❓ notes-V1.md). Сам «игрок внутри» — адресом: cmd=enterProvince:province=31 (how-to-run.md).',`
+- `port/states/built/ai.ts` — `'(правки ❓ показ): на следующих сутках Yaxuna (тип «война всем») объявляет войну соседям, с кем мир дольше 4 лет — ' +`
+- `port/states/built/ai.ts` — `description: 'ai-start; провинция 32 — испанцев (правка ❓ показ: в Prophecy их приводит миссия, этап 12), отряд испанцев ' +`
 <!-- ❓ в коде: конец -->
