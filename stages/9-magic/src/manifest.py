@@ -10,7 +10,7 @@ REPO = HERE.parents[2]
 MAIN = Path.home() / 'workspace/theocracy'
 WORK = MAIN / 'work/9-magic'
 OUT = REPO / 'stages/9-magic/out/manifest.sha256'
-PARTS = ('spells', 'mana')
+PARTS = ('spells', 'mana', 'ceremony')
 
 rows = []
 for part in PARTS:
