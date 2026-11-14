@@ -237,6 +237,8 @@
 - `port/src/combat/capture.ts` — `if (m.caste === before && m.isHighPriest === high) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
 - `port/src/combat/capture.ts` — `/** Province_ChangeOwner 0x81d6570 📖: (1) игрок → нейтралы — сообщение 10 ❓ текст (событие provinceOwner); (2) оба < 6`
 - `port/src/combat/capture.ts` — `*  здания → новому (FUN_081b0680); к испанцам — vslot 0xf4 зданий и объекты миссий ❓ (этап 12); (4) люди нового племени —`
+- `port/src/combat/cast.ts` — `// тело людей для заклинаний (SpellBody). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
+- `port/src/combat/cast.ts` — `if (!inMen(c.g, x, y) || !freeCell(c.g, x, y)) return null; // CreateMan: занята или непроходима (клетка рамки — тоже ❓)`
 - `port/src/combat/damage.ts` — `*  заклинателю (int)(d·SPELLHIT_TO_EXPERIENCE_PERCENT/100.0) (= 0) 📖. Без заклинателя проверка «враг» не делается ❓`
 - `port/src/combat/drop.ts` — `// для Man_CloneAsCaste). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/fight.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`

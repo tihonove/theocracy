@@ -39,6 +39,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
     man: i => byIdx(c, i),
     at: (x, y) => (inMen(c.g, x, y) ? manAt(c.g, x, y) : null),
     anim: m => { const mv = liveOf(m).mv; return { frame: mv.frame, endFrame: mv.endFrame, stepAcc: mv.stepAcc }; },
+    vision: m => liveOf(m).rt.vision,
     spellHit: (v, casterIdx, sphere, d) => {
       const cm = byIdx(c, casterIdx);
       const r = spellHit(f(v), { sphere, caster: cm && cm.doing !== GHOST ? f(cm) : null }, d, c.env, c.world);

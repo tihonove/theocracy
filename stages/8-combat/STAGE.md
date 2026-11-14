@@ -248,3 +248,8 @@
   `spellNo`; `manHit.kind: 'spell'`); `face`/`facing` экспортированы. Без заклинаний поведение и ГСЧ прежние (358 тестов
   `tests/combat-*` зелёные). Замечено: `drop.ts construct` не ставит `dir = 4`/`poisonImmune` у Shadow/Stonewarrior (cMan_*
   ctor) — в `cast.ts bodyOf.createMan` добавлено для призыва; у `construct` прочих мест — ❓ ваше решение.
+- 2026-11-14, от этапа 9 (кусок Г1, второй коммит в ваш модуль): `meleeRes`/`missileRes` — **знаковый** char (+0x92/+0x93:
+  `movsbl` в `Man_AddMeleeRes` 0x8099027, `movsbw` в `Man_TakeMeleeHit` 0x8097a13 / `Man_TakeMissileHit` 0x8098011); у вас
+  читались беззнаково (`& 0xff`): отрицательное после Moon2/Soul2 (−80 = байт 176) давало сопротивление 100 вместо 0.
+  Поправлено: `fighter.ts sbyte()` в `addMeleeRes`/`addMissileRes` и `damage.ts` (хранение — байт, как в `.tsg` u8) ✅ эталон
+  `c-nomana-moon2`, `e-res-soul2`. Тело для магии получило `vision` (обзор для `GetRange` = 3·обзор − 3).

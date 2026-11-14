@@ -8,7 +8,7 @@
 // только признак. Источник — combat.md §3, §5. ✅ этап 1: 28 за удар, опыт = урон; ✅ K1: 17.
 
 import { extDiv, extFromDouble, extFromInt, extToInt32, type Params } from '../core/index.ts';
-import { addHp, addXp, isAlive, isEnemyTribe, ATT, DEF, TRIBE_ITEMS, type CombatEnv, type Fighter } from './fighter.ts';
+import { addHp, addXp, isAlive, isEnemyTribe, sbyte, ATT, DEF, TRIBE_ITEMS, type CombatEnv, type Fighter } from './fighter.ts';
 import { afterHit, classTaken, heroDealt, type SpellRef } from './heroes.ts';
 import { HIT_MELEE, HIT_MISSILE, HIT_SPELL, itemsDealt, itemsTaken, type ItemWorld } from './items.ts';
 
@@ -47,7 +47,7 @@ export function meleeHit(victim: Fighter, att: Fighter, env: CombatEnv, w?: Item
   d = heroDealt(att, victim, d, env.params);
   d = itemsTaken(victim, att, HIT_MELEE, d, env);
   d = classTaken(victim, att, d);
-  d = resisted(Math.max(0, d), victim.man.meleeRes);
+  d = resisted(Math.max(0, d), sbyte(victim.man.meleeRes)); // char +0x92 (movsbw)
   addHp(victim, -d, env);
   afterHit(att, d, env);
   return { damage: d, killed: hitXp(att, victim, d, env) };
@@ -72,7 +72,7 @@ export function missileHit(victim: Fighter, shooter: Fighter | null, pct: number
     d = itemsTaken(victim, shooter, HIT_MISSILE, d, env);
     d = classTaken(victim, shooter, d);
   }
-  d = resisted(Math.max(0, d), victim.man.missileRes);
+  d = resisted(Math.max(0, d), sbyte(victim.man.missileRes)); // char +0x93 (movsbw)
   addHp(victim, -d, env);
   if (!shooter) return { damage: d, killed: !isAlive(victim.man) };
   victim.rt.shooter = shooter.man.index;

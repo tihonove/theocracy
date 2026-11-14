@@ -142,15 +142,18 @@ export function setMagicRes(f: Fighter, n: number, sphere: number, env: CombatEn
   recalc(f, env);
 }
 
-/** Man_AddMeleeRes 0x8099000 / Man_AddMissileRes 0x8099060: res += min(n, 100 − res) (байт), пересчёт 📖. */
+/** Знаковый байт (char +0x92/+0x93: movsbl/movsbw в Man_AddMeleeRes и Man_Take*Hit) 📖 — в .tsg u8. */
+export const sbyte = (v: number): number => (v << 24) >> 24; // число: знаковое расширение байта
+
+/** Man_AddMeleeRes 0x8099000 / Man_AddMissileRes 0x8099060: res += min(n, 100 − res) (res — знаковый байт), пересчёт 📖. */
 export function addMeleeRes(f: Fighter, n: number, env: CombatEnv): void {
   if (!isAlive(f.man)) return;
-  f.man.meleeRes = (f.man.meleeRes + Math.min(n, RES_MAX - f.man.meleeRes)) & BYTE;
+  f.man.meleeRes = (f.man.meleeRes + Math.min(n, RES_MAX - sbyte(f.man.meleeRes))) & BYTE;
   recalc(f, env);
 }
 export function addMissileRes(f: Fighter, n: number, env: CombatEnv): void {
   if (!isAlive(f.man)) return;
-  f.man.missileRes = (f.man.missileRes + Math.min(n, RES_MAX - f.man.missileRes)) & BYTE;
+  f.man.missileRes = (f.man.missileRes + Math.min(n, RES_MAX - sbyte(f.man.missileRes))) & BYTE;
   recalc(f, env);
 }
 
