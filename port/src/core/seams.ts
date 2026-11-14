@@ -21,11 +21,19 @@ export interface SimContext {
   dispatch(c: Command): void;
   /** Статические данные карты провинции (клетки и флаги, placemen.ts); нет — правила, которым нужна карта, пропускаются. */
   readonly terrain?: (province: number) => ProvinceTerrain | null;
+  /** Описание племени data/descr/tribe/tribe%d.dsc (27 чисел по порядку TRIBE_FIELDS загрузчика этапа 2: цены мира/союза,
+   *  армия, рост…); нет файла — null (правила, которым оно нужно, отвечают «нет»). Этап 10. */
+  readonly tribeDescr?: (tribe: number) => TribeDescr | null;
 }
+
+/** Числа tribe%d.dsc по порядку файла (@loaders/formats/dsc.ts TRIBE_FIELDS): [25] — мир за провинцию, [26] — союз. */
+export type TribeDescr = readonly number[];
 
 /** Статические данные мира для такта (не состояние: из файлов игры). Даёт приложение (app/terrain.ts). */
 export interface World {
   terrain(province: number): ProvinceTerrain | null;
+  /** tribe%d.dsc (SimContext.tribeDescr); нет — null. */
+  tribeDescr?(tribe: number): TribeDescr | null;
 }
 
 /** Общее у модулей симуляции. Модуль меняет переданное состояние на месте (такт работает на копии — step()). */
@@ -60,6 +68,9 @@ export interface RealmModule extends SimModule {
   unitsAdvance(s: GameState, days: number, ctx: SimContext): void;
   /** Суточные дела Realm (FUN_081f94a0 после миссий и ИИ): перекрёстки/города, дороги, перебежки провинций. */
   day(s: GameState, ctx: SimContext): void;
+  /** Выход из провинции, после отпирания/запирания таймера и до проверки исхода (FUN_081fa470 → FUN_081fa220): люди в
+   *  постройках-выходах (RoadStone_N/S/W/E, Tent) уходят отрядом Realm. Нет — ничего. Этап 10. */
+  provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
 }
 
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */
