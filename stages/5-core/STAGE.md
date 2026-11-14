@@ -200,3 +200,8 @@
   (resInStores) ✅: e7-full (лесопилка с 100 дерева — в Stored нет), e7-lama (лама с 20 кукурузы — нет). В `query.ts` добавлен
   `storedInStores`, `provinceInfo().stored` берёт его (отдельный коммит); `provinceStock` оставлен как «всего» (resTotal).
 - 2026-11-13, от этапа 14: `tests/save.test.ts` «все .tsg из work/» читает живой каталог `work/0-oracle/runs/` — если в этот момент идёт прогон эталона другого этапа (каталог прогона пересоздаётся), тест падает с ENOENT (поймано: `s8-R1-r1/save/save01.tsg`); повтор — зелёный. Стоит пропускать исчезнувшие файлы или брать список из манифеста.
+- 2026-11-14, от этапа 8 (кусок Д2): условие конца партии **Realm_CheckGameEnd 0x81fa4f0** — в ядре, `core/gameend.ts`
+  (`realmGameEnd(s, params)` → `{result, code}`: 1 GAME OVER (AZTEC), 0 (SPAIN), 2 YOU WIN). `step.ts` `checkOutcome`
+  (FUN_081fa4f0: кадр Realm и выход из провинции) зовёт его, если шов миссий вернул null — у оригинала условие считает Realm,
+  а обработчик миссий только получает код; поэтому поражение работает и на заглушке миссий. Событие `outcome` получило
+  необязательное поле `code`. Тесты — `tests/gameend.test.ts` (в т. ч. запись gameover/rep1).

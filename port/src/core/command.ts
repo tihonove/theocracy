@@ -68,7 +68,7 @@ export interface EventMap {
   enteredProvince: { province: number };
   leftProvince: { province: number };
   /** Исход партии (шов миссий, FUN_081fa4f0). */
-  outcome: { result: Outcome };
+  outcome: { result: Outcome; /** Код Realm_CheckGameEnd (gameend.ts GAME_END), если исход — по условию ядра. */ code?: number };
   /** Команду никто не исполнил (модуль-заглушка или ошибка в команде). */
   unhandled: { command: Command; reason: string };
   /** Предупреждение ядра (как printf оригинала, напр. «cGameTimer::Unlock() : object is not locked»). */
