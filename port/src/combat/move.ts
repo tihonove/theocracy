@@ -279,7 +279,7 @@ function arrived(c: MoveCtx, m: Man): boolean {
   }
 }
 
-/** cMan::WalkToTarget FUN_0809f280 📖 (без строя — кусок Д). `stepper` — начать шаг (по умолчанию SetDoing(1); шов
+/** cMan::WalkToTarget FUN_0809f280 📖 (строевой командир: IsTeamReady в начале, TeamWalk в SetDoing). `stepper` — начать шаг (по умолчанию SetDoing(1); шов
  *  экономики — только проверка). Возврат 1 — дошёл, 0 — нет. */
 export function walkToTarget(c: MoveCtx, m: Man, stepper: (m: Man) => boolean = x => setDoing(c, x, DOING.walk)): number {
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt;

@@ -1,5 +1,5 @@
 // Модуль боя (этап 8): люди в бою — характеристики, урон, опыт, выносливость, скорость, обзор, герои, предметы (кусок Б);
-// движение, поиск пути, приказы Move/MoveToBuilding/Leave/Stop/Guard и кадр людей провинции (кусок Г); бой в кадре — кусок Д.
+// движение, поиск пути, приказы Move/MoveToBuilding/Leave/Stop/Guard и кадр людей провинции (кусок Г); бой в кадре, конец боя, захват, капитуляция, отряд и строй, предметы — кусок Д.
 import type { CombatModule } from '../core/index.ts';
 import { combatFrame, ordered, stepToward } from './frame.ts';
 import { combatCommand } from './orders.ts';

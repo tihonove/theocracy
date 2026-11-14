@@ -186,7 +186,7 @@ function handle(g: MenGrid, l: LookReq): number {
     l.ready = true;
     return r.cost;
   }
-  l.ready = true; // ❓ типы 2–5, 7–9 (строй, ИИ) — не разобраны (кусок Д2, этап 11)
+  l.ready = true; // ❓ типы 2–5, 7–9 (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)
   return 0;
 }
 

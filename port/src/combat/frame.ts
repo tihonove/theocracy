@@ -209,7 +209,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       pickUp(c, m);
       break;
     case MODE.rest:
-      if (leader && leader.building && m.caste !== 28 && m.caste !== 2) break; // число: лама, ягуар; вслед в здание — Д2 ❓
+      if (leader && leader.building && m.caste !== 28 && m.caste !== 2) break; // число: лама, ягуар; вслед в здание (Man_CmdToBuilding) — не сделано ❓
       if (c.hooks.needGuard?.(m)) { goToWork(c, m); break; }
       if (rt.status === STATUS.stand) {
         if (speedNow(c, m) === 0) break;

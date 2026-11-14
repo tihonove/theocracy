@@ -44,7 +44,7 @@ export const MELEE_CASTES: ReadonlySet<number> = new Set([1, 2, 3, 4, 10, 13, 17
 export const isMelee = (m: Man): boolean => MELEE_CASTES.has(m.caste);
 export const isShooter = (m: Man): boolean => combatOf(m.caste)?.shooter ?? false;
 export const isCaster = (m: Man): boolean => (combatOf(m.caste)?.caster ?? 0) !== 0;
-/** vslot36 «строевой командир» (cFormationLeader, +0x20c) ❓ строй — кусок Д2: здесь только признак. */
+/** vslot36 «строевой командир» (cFormationLeader, +0x20c formationLeading) 📖 — строй: squad.ts, formation-fight.ts. */
 export const isFormationLeader = (m: Man): boolean => IS_LEADER_CASTE[m.caste] && (m.formationLeading ?? 0) !== 0;
 
 const byIdx = (c: MoveCtx, i: number): Man | null => (i ? c.g.byIndex.get(i) ?? null : null);
@@ -357,7 +357,7 @@ export function attackPerson(c: MoveCtx, m: Man): void {
       if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.aim; return; }
       if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
       postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
-      chase(c, m, ft.targetX, ft.targetY); // строевой командир с отрядом — vslot17 (бой строем) — кусок Д2 ❓
+      chase(c, m, ft.targetX, ft.targetY); // строевой командир с отрядом: цели подчинённым раздаёт vslot17 (formation-fight.ts) в кадре до режима
       return;
     case FST.ready:
       if (rt.cooldown) return;
@@ -476,7 +476,7 @@ export function guard(c: MoveCtx, m: Man): void {
 function guardIdle(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m), pc = provLive(c.p);
   if (speedOf(c, m) === 0) return;
-  if (isFormationLeader(m) && c.p.men[m.tribe]?.groups.some(g => g.leader === m && g.members.length)) return; // vslot17 — Д2 ❓
+  if (isFormationLeader(m) && c.p.men[m.tribe]?.groups.some(g => g.leader === m && g.members.length)) return; // строевой командир с отрядом: vslot17 (formation-fight.ts)
   let go = false;
   if (!isCaster(m) || rt.cooldown === 0) {
     const f = foundOf(m, i => byIdx(c, i));

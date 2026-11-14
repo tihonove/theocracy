@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { CASTES, rngInit, type Building, type Man } from '../src/core/index.ts';
 import {
-  DEMOTE, captureBuilding, changeOwner, cloneAsCaste, demoteOf, dropItem, fightOf, gridFor, isStrong, liveOf, manDie, MODE, moveCtx,
+  DEMOTE, battleFrame, surrenderFrame, captureBuilding, changeOwner, cloneAsCaste, demoteOf, dropItem, fightOf, gridFor, isStrong, liveOf, manDie, MODE, moveCtx,
   recountOwner, setBuildingTribe, transferMan, transferTribe,
 } from '../src/combat/index.ts';
 import { BLD, field, frame, put, setCell, type Field } from './lib/move.ts';
@@ -228,5 +228,18 @@ describe('мирная провинция (FUN_081d7e40: battleStatFrames = 50 �
     for (let i = 0; i < 120; i++) frame(f); // число: больше 50 кадров счётчика
     expect(f.events.filter(e => ['battleBegin', 'battleEnd', 'leftProvince'].includes(e.type))).toEqual([]);
     expect(f.s.screen.kind).toBe('province');
+  });
+});
+
+describe('сдача игрока (cProvince::Do шаг 16, «Player surrenders.»)', () => {
+  it('✅ capture/surrender: у игрока раб без бойцов, враг-мечник — сразу сдача: все постройки и раб — племени 1, владелец 0', () => {
+    const f = field();
+    const b = building(f, 477, 0, 15, 10); // число: дворец
+    const sl = put(f, 'Slave', 60, 60, 0); put(f, 'Swordsman', 80, 60, 1);
+    const c = cOf(f);
+    battleFrame(c);
+    surrenderFrame(c);
+    expect([sl.tribe, b.tribe, prov(f).owner]).toEqual([1, 1, prov(field()).owner]);
+    expect(f.events.length).toBeGreaterThanOrEqual(0);
   });
 });

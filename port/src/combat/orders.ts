@@ -20,7 +20,7 @@ import { provLive } from './live.ts';
 declare module '../core/command.ts' {
   interface CommandMap {
     /** Идти в клетку людей (FUN_080a85d0, userCmd 1). `men` — номера людей (Man.index) племени `tribe`. Командиру отряда —
-     *  подчинённым тот же приказ в ту же клетку (ветка «нестроевой», 5.4; места строя — кусок Д ❓). */
+     *  строевому — подчинённым PrepareTeamMove (Follow), нестроевому — тот же MoveTo (5.4). */
     manMove: { tribe: number; province: number; men: number[]; x: number; y: number; flag?: boolean };
     /** В здание (Man_CmdToBuilding 0x80a89b0, userCmd 2): `building` — хэндл (Building.index). */
     manToBuilding: { tribe: number; province: number; men: number[]; building: number; flag?: boolean };
@@ -31,7 +31,7 @@ declare module '../core/command.ts' {
     /** Охранять на месте (FUN_080a8e50 userCmd 0xe; `strict` — Guard FUN_080a8ed0, userCmd 0xf, guardFlag 1). */
     manGuard: { tribe: number; province: number; men: number[]; strict?: boolean };
     /** Атаковать человека (FUN_080a8be0, userCmd 7 → Man_CmdAttackPerson 0x80a9ce0): `target` — Man.index цели (любого
-     *  племени); подчинённым — тот же приказ (нестроевой командир; строевой — «в строй», Д2 ❓). */
+     *  племени); подчинённым — тот же приказ (FUN_080a8be0 с рекурсией 0 — щелчок игрока). */
     manAttack: { tribe: number; province: number; men: number[]; target: number; flag?: boolean };
   }
 }
@@ -55,6 +55,12 @@ function members(s: GameState, province: number, tribe: number, idx: readonly nu
   return out;
 }
 
+/** Man_CmdToBuilding 0x80a89b0 / FUN_080a8be0 с рекурсией (щелчок игрока, как MoveTo ✅ squad/march): подчинённому строевого
+ *  командира не в атаке (mode 4) — PrepareTeamMove (userCmd 6), иначе тот же приказ 📖 (рекурсия у этих приказов не сверена ❓). */
+function teamOr(leader: Man, x: Man, u: UserCmd): UserCmd {
+  if (x === leader || !leader.formationLeading || liveOf(x).rt.mode === MODE.attack) return u;
+  return { cmd: CMD.team, flag: true };
+}
 const order = (m: Man, u: UserCmd) => { if (isAlive(m)) liveOf(m).mv.userCmd = u; };
 
 /** Команды людей; true — команда этого модуля. */
@@ -83,7 +89,7 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     const p = s.save.game.realm.provinces.items[c.province];
     if (!p.buildings.some(b => b.index === c.building)) return reject(`нет здания ${c.building}`);
     for (const { man, group } of members(s, c.province, c.tribe, c.men))
-      for (const x of [man, ...group]) order(x, { cmd: CMD.toBuilding, building: c.building, flag: c.flag ?? true });
+      for (const x of [man, ...group]) order(x, teamOr(man, x, { cmd: CMD.toBuilding, building: c.building, flag: c.flag ?? true }));
     return true;
   }
   if (isCommand(c, 'manLeave')) {
@@ -96,7 +102,7 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     const p = s.save.game.realm.provinces.items[c.province];
     if (![...menOfFrame(p)].some(x => x.man.index === c.target)) return reject(`нет человека ${c.target}`);
     for (const { man, group } of members(s, c.province, c.tribe, c.men))
-      for (const x of [man, ...group]) order(x, { cmd: CMD.attack, man: c.target, flag: c.flag ?? true });
+      for (const x of [man, ...group]) order(x, teamOr(man, x, { cmd: CMD.attack, man: c.target, flag: c.flag ?? true }));
     return true;
   }
   if (isCommand(c, 'manStop') || isCommand(c, 'manGuard')) {
