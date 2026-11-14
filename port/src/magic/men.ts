@@ -87,3 +87,14 @@ export function leaveBuilding(b: Building, m: Man): void {
 /** Каста жреца — класс cMan_JudasPriest* (vslot42 = 6): JudasPriest, JudasPriest2…5 📖 (save: EXTRA 'priest'). */
 export const PRIEST_CASTES: ReadonlySet<number> = new Set([0, 21, 22, 23, 24]); // число: касты JudasPriest…JudasPriest5
 export const isPriest = (m: Man): boolean => PRIEST_CASTES.has(m.caste) && CASTE_PROPS[m.caste] !== null;
+
+/** Командир человека (+0xc leader): отряд, где он подчинённый; нет — null 📖. */
+export function leaderOf(p: Province, m: Man): Man | null {
+  for (const g of p.men[m.tribe]?.groups ?? []) if (g.members.includes(m)) return g.leader;
+  return null;
+}
+
+/** Подчинённые командира по порядку списка +0x10 (копия) 📖. */
+export function inferiorsOf(p: Province, m: Man): Man[] {
+  return (p.men[m.tribe]?.groups.find(g => g.leader === m)?.members ?? []).slice();
+}

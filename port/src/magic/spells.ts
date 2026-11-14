@@ -3,10 +3,9 @@
 // Vampire2 32, ChPriest 33 📖 (конструкторы cSpell_*: spellNo, сфера — третий аргумент cSpell::cSpell).
 // Цена — `<Ключ><i>_MannaCost`, дальность приказа (vslot6 GetRange) — `<Ключ><i>_Range` (selap, [Spell_Cost_And_ConcTime]).
 //
-// ТОЧКА РАСШИРЕНИЯ: класс заклинания — SpellClass (фазы cSpell::Process: vslot8 кадр, vslot10 отмена, vslot11/12 групповые).
-// Следующий кусок дописывает классы в SPELL_CLASSES (номер → класс); команда cast без класса отвечает «не реализовано».
+// Классы заклинаний — spells/*.ts, реестр SPELL_CLASSES — spells/index.ts (как добавить — README.md модуля).
 
-import type { Man, ParamKey, Params, GameState, Province, SimContext } from '../core/index.ts';
+import type { Man, ParamKey, Params } from '../core/index.ts';
 import { SPHERE, SPHERES } from './mana.ts';
 import { isPriest } from './men.ts';
 
@@ -108,50 +107,35 @@ export function knowsSpell(m: Man, sp: SpellInfo): boolean {
   return sp.index <= (m.isHighPriest ? SPELLS_PER_SPHERE : LOW_SPELLS);
 }
 
-// ------------------------------------------------------------------ живое заклинание и реестр классов
+// ------------------------------------------------------------------ кнопки жреца (vslot29 «создать», vslot32 «тип цели»)
 
-/** Фазы cSpell +0x3c4 (cSpell::Process 0x8158260 → vslot8) 📖: 1 концентрация, 2/3 действие, 4 конец. */
-export const PHASE = { conc: 1, act: 2, act2: 3, end: 4 } as const; // число: коды фазы cSpell +0x3c4
+/** Тип цели кнопки (vslot32) 📖 mechanics.md §2.2: 1 — без цели (колдует сразу), 2 — враг, 3 — свой, 4 — точка. */
+export const AIM = { none: 1, enemy: 2, friend: 3, point: 4 } as const; // число: коды vslot32
+const AIMS: readonly number[] = [ // число: §2.2 — по номеру заклинания 1…33
+  2, 1, 4, 3, 4, 4, // число: Sun1…6
+  2, 1, 4, 3, 3, 1, // число: Moon1…6
+  2, 1, 4, 2, 4, 1, // число: Stars1…6
+  4, 1, 4, 1, 3, 1, // число: Nature1…6 (Nature4 — кнопка 5, Nature5 — кнопка 4)
+  2, 1, 4, 3, 4, 1, // число: Soul1…6
+  2, 2, 2, // число: Vampire1, Vampire2, ChPriest
+];
+/** Тип цели заклинания `no` (vslot32 кнопки, на которой оно стоит). */
+export const aimOf = (no: number): number => AIMS[no - 1] ?? AIM.none;
 
-/** Заклинание в работе (объект cSpell; в .tsg не пишется — живое состояние провинции, Province.magic). */
-export interface ActiveSpell {
-  /** Номер 1…33. */
-  no: number;
-  sphere: number;
-  tribe: number;
-  /** Заклинатель (Man.index, +0x354), цель-человек (+0x357, 0 — нет), точка (+0x361/+0x365). */
-  caster: number;
-  target: number;
-  x: number;
-  y: number;
-  /** Цена (+0x3a0), снимается в конце концентрации. */
-  cost: number;
-  /** Фаза (+0x3c4) и кадр фазы (+0x3d0). */
-  phase: number;
-  frame: number;
-  /** Своё состояние класса (счётчики, точки, затронутые люди) — сериализуемое. */
-  data: Record<string, number | number[]>;
+/** vslot29 по касте: кнопка 0…5 → номер заклинания 📖 §2.2 (cMan_JudasPriest*::vslot29; у жреца Природы кнопки 4 и 5
+ *  переставлены: 4 → Nature5 №23, 5 → Nature4 №22; вампиры и иезуит — своё на любой кнопке). */
+const BUTTONS: Readonly<Record<number, readonly number[]>> = { // число: касты и номера заклинаний
+  0: [1, 2, 3, 4, 5, 6], 21: [7, 8, 9, 10, 11, 12], 22: [13, 14, 15, 16, 17, 18], 23: [19, 20, 21, 23, 22, 24], 24: [25, 26, 27, 28, 29, 30], // число: касты → номера заклинаний §2.2
+  38: [31], 39: [32], 27: [33], // число: касты → номера заклинаний §2.2
+};
+/** Заклинание кнопки `button` касты (vslot29); нет — 0. */
+export function spellOfButton(caste: number, button: number): number {
+  const b = BUTTONS[caste];
+  if (!b) return 0;
+  return b.length === 1 ? b[0] : b[button] ?? 0;
 }
-
-/** Что видит класс заклинания за кадр. */
-export interface SpellWorld {
-  s: GameState;
-  p: Province;
-  province: number;
-  ctx: SimContext;
+/** Кнопка заклинания `no` у касты (обратное vslot29); нет — −1. */
+export function buttonOf(caste: number, no: number): number {
+  const b = BUTTONS[caste];
+  return b ? b.indexOf(no) : -1;
 }
-
-/** Класс заклинания (cSpell_<Имя>): виртуальные методы, которые порт должен повторить. */
-export interface SpellClass {
-  /** Длина концентрации в кадрах (анимация `.sp0` жреца; в selap «ConcTime» нет) 📖 spells.md. */
-  concFrames(sp: ActiveSpell, w: SpellWorld): number;
-  /** Конец концентрации и ману списали — подготовить действие (фаза 2). Нет — ничего. */
-  begin?(sp: ActiveSpell, w: SpellWorld): void;
-  /** vslot8 — кадр действия (фазы 2/3); true — кончилось (фаза 4, объект удаляется). */
-  tick(sp: ActiveSpell, w: SpellWorld): boolean;
-  /** vslot10 — отмена (нет маны, жрец убит). Нет — ничего. */
-  cancel?(sp: ActiveSpell, w: SpellWorld): void;
-}
-
-/** Реестр классов: номер 1…33 → класс. ЗАПОЛНЯЕТ кусок «33 заклинания»; пока пуст — cast отвечает «не реализовано». */
-export const SPELL_CLASSES: Readonly<Partial<Record<number, SpellClass>>> = {};

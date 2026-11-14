@@ -2,7 +2,7 @@
 // (cVOBldPyramid::Notify 0x80f1270: сообщение 0xe9 → Pyramid_StartSacrifice, 0xe8 → Pyramid_DoCeremony) 📖.
 
 import { isCommand, type Command, type GameState, type SimContext } from '../core/index.ts';
-import { castCommand, type SpellClasses } from './cast.ts';
+import { castCommand } from './cast.ts';
 import { canSacrifice, doCeremony, pyramidAt, startSacrifice } from './pyramid.ts';
 
 declare module '../core/command.ts' {
@@ -21,8 +21,8 @@ declare module '../core/command.ts' {
 }
 
 /** Команда магии (шов SimModule.command): true — своя (исполнена или отвергнута событием unhandled). */
-export function magicCommand(s: GameState, c: Command, ctx: SimContext, classes: SpellClasses): boolean {
-  if (isCommand(c, 'cast')) return castCommand(s, c, ctx, classes);
+export function magicCommand(s: GameState, c: Command, ctx: SimContext): boolean {
+  if (isCommand(c, 'cast')) return castCommand(s, c, ctx);
   if (!isCommand(c, 'sacrifice') && !isCommand(c, 'ceremony')) return false;
   const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `магия: ${why}` }); return true; };
   const p = s.save.game.realm.provinces.items[c.province];

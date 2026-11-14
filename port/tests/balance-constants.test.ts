@@ -59,7 +59,7 @@ describe('нет констант баланса в модулях симуля�
     // не смотрит только сгенерированные таблицы: params (сам модуль параметров), castes и footprints (.data бинарника —
     // свойства каст и маски следов зданий, в selap.txt их нет; генераторы stages/7-economy/src/gen_*.py)
     expect(sim.flatMap(m => tsFiles(resolve(port, m.dir), port)).filter(f => !files.includes(f) && !FORMAT_DIRS.some(d => f.startsWith(d))).sort())
-      .toEqual(['src/combat/anims.gen.ts', 'src/combat/castes.gen.ts', 'src/combat/formation.gen.ts', 'src/combat/itemclass.gen.ts', 'src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/view/panels/province/tables.gen.ts',
+      .toEqual(['src/combat/anims.gen.ts', 'src/combat/castes.gen.ts', 'src/combat/formation.gen.ts', 'src/combat/itemclass.gen.ts', 'src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/magic/sprites.gen.ts', 'src/view/panels/province/tables.gen.ts',
         'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py) и этап 14 (panels/province: panel_tables.py)
   });
 
@@ -81,7 +81,7 @@ describe('нет констант баланса в модулях симуля�
   it('смотрит файлы этапа 9: магия (src/magic/**)', () => {
     const magic = tsFiles(resolve(port, 'src/magic'), port);
     expect(magic.length).toBeGreaterThan(0);
-    expect(magic.filter(f => !files.includes(f))).toEqual([]);
+    expect(magic.filter(f => !files.includes(f))).toEqual(['src/magic/sprites.gen.ts']); // рамки кадров .sp0 из файлов игры (stages/9-magic/src/gen_sprites.ts)
   });
 
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {

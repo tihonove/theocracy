@@ -2,12 +2,15 @@
 // stages/4-balance/out/balance/spells.md «Таблица»; цена и опыт в конце концентрации — mana.md §4 (Spell_Finish 0x8157ce0).
 // Классы заклинаний — следующий кусок; здесь каркас проверяется подменным классом.
 import { describe, expect, it } from 'vitest';
-import { PARAM_INFO, type Command, type GameState, type Province } from '../src/core/index.ts';
+import { PARAM_INFO, type Command, type GameEvent, type Man } from '../src/core/index.ts';
 import {
-  PHASE, SPELLS, SPELL_CLASSES, SPELL_COUNT, canAfford, knowsSpell, magicOf, originalMagic, spellCost, spellFinish, spellInfo,
-  spellRange, spellsFrame, castCommand, type SpellClass, type SpellClasses,
+  AIM, SPELLS, SPELL_CLASSES, SPELL_COUNT, addSpellStat, aimOf, buttonOf, castCommand, knowsSpell, leaveProvinceSpells, magicOf, originalMagic,
+  spellCaster, spellCost, spellInfo, spellOfButton, spellRange, type SpellClass,
 } from '../src/magic/index.ts';
-import { addPyramid, ctxOf, hall, hallIndex, manInside, priest, selap, start, withParams, MOON, SUN, STARS, type TestCtx } from './lib/magic.ts';
+import { DOING, MODE, fightOf, isSpellUfo, provLive } from '../src/combat/index.ts';
+import {
+  addPyramid, arena, ctxOf, frame, hall, hallIndex, manInside, priest, priestAt, put, selap, start, MOON, NATURE, SUN, STARS, type Field,
+} from './lib/magic.ts';
 
 const P = selap();
 
@@ -41,8 +44,8 @@ describe('spells.md «Таблица» — 33 заклинания: номер, 
   it('групповые: Sun4, Moon4, Moon5, Stars4, Soul4', () => {
     expect(SPELLS.filter(sp => sp.group).map(sp => sp.cls)).toEqual(['cSpell_Sun4', 'cSpell_Moon4', 'cSpell_Moon5', 'cSpell_Stars4', 'cSpell_Soul4']);
   });
-  it('реестр классов пока пуст (заполняет кусок «33 заклинания»)', () => {
-    expect(Object.keys(SPELL_CLASSES)).toEqual([]);
+  it('реестр классов: кусок Г1 — Sun1…Sun6, Moon1…Moon6', () => {
+    expect(Object.keys(SPELL_CLASSES).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 });
 
@@ -61,139 +64,171 @@ describe('spells.md — кто знает заклинание: жрец 1…4 �
   });
 });
 
-/** Подменный класс: концентрация `conc` кадров, действие `act` кадров; журнал вызовов. */
-function fake(conc = 3, act = 2): { cls: SpellClass; log: string[] } {
-  const log: string[] = [];
-  return {
-    log,
-    cls: {
-      concFrames: () => conc,
-      begin: sp => { log.push(`begin ${sp.no}`); },
-      tick: sp => { log.push(`tick ${sp.frame}`); return sp.frame >= act; },
-      cancel: sp => { log.push(`cancel ${sp.no}`); },
-    },
-  };
+
+describe('кнопки жреца (vslot29, vslot32) — mechanics.md §2.2', () => {
+  it('касты → заклинания; у жреца Природы кнопки 4 и 5 переставлены (4 → Nature5 №23, 5 → Nature4 №22)', () => {
+    expect([0, 1, 2, 3, 4, 5].map(b => spellOfButton(23, b))).toEqual([19, 20, 21, 23, 22, 24]);
+    expect([spellOfButton(0, 5), spellOfButton(21, 0), spellOfButton(38, 3), spellOfButton(27, 0), spellOfButton(1, 0), spellOfButton(0, 6)]).toEqual([6, 7, 31, 33, 0, 0]);
+    expect([buttonOf(23, 22), buttonOf(24, 30), buttonOf(1, 1)]).toEqual([4, 5, -1]);
+  });
+  it('тип цели: Sun1 враг, Sun2 без цели, Sun3 точка, Sun4 свой, Moon6 без цели, Nature1 точка', () => {
+    expect([1, 2, 3, 4, 12, 19, 33, 99].map(aimOf)).toEqual([AIM.enemy, AIM.none, AIM.point, AIM.friend, AIM.none, AIM.point, AIM.enemy, AIM.none]);
+  });
+});
+
+const hits = (ev: readonly GameEvent[]) => ev.filter(e => e.type === 'manHit' && e.kind === 'spell');
+const ofType = <T extends GameEvent['type']>(ev: readonly GameEvent[], t: T) => ev.filter((e): e is Extract<GameEvent, { type: T }> => e.type === t);
+/** Враг, который стоит (оглушён), с запасом HP и сопротивлением 33 (как всадник эталона). */
+function foe(f: Field, x: number, y: number): Man {
+  const m = put(f, 'Swordsman', x, y, 1, 6);
+  m.magicRes = [33, 33, 33, 33, 33];
+  return m;
+}
+const freeze = (m: Man) => { m.combat!.rt.stunTimer = 30000; };
+/** Кадры до события; −1 — не дождались. */
+function until(f: Field, pred: () => boolean, max = 500, each?: () => void): number {
+  for (let i = 1; i <= max; i++) { frame(f); each?.(); if (pred()) return i; }
+  return -1;
 }
 
-describe('приказ cast и кадр заклинания (cast.ts) — mana.md §4, spells.md «Как устроено»', () => {
-  const setup = (mana = 100) => {
-    const s = start(), p = hall(s), i = hallIndex(s);
-    s.save.game.tribes[0].mana[MOON] = mana;
-    const m = priest(s, p, MOON);
-    return { s, p, i, m };
-  };
-  const cast = (s: GameState, c: Partial<Extract<Command, { type: 'cast' }>>, classes: SpellClasses, ctx: TestCtx = ctxOf(s)) => {
-    castCommand(s, { type: 'cast', tribe: 0, spell: 7, ...c }, ctx, classes);
-    return ctx;
-  };
-  const frames = (s: GameState, i: number, n: number, classes: SpellClasses, ctx: TestCtx = ctxOf(s)) => {
-    for (let k = 0; k < n; k++) spellsFrame(s, i, ctx, classes);
-    return ctx;
-  };
-
-  // «Что проверить в эталоне» п. 1 (📖): mannaking 100 moon, Anger of the Moon → кувшин Moon 75, XP +8
-  it('Anger of the Moon (№7, 25 маны): концентрация 3 кадра → −25 маны, опыт +8, действие 2 кадра, конец', () => {
-    const { s, p, i, m } = setup();
-    const f = fake(), classes = { 7: f.cls };
-    const ctx = cast(s, { province: i, caster: m.index, target: 0 }, classes);
-    expect(ctx.events).toEqual([{ type: 'spellStarted', province: i, spell: 7, caster: m.index, tribe: 0 }]);
-    expect(magicOf(p).spells[0]).toMatchObject({ no: 7, sphere: MOON, cost: 25, phase: PHASE.conc, frame: 0, x: -1, y: -1 });
-    const e = frames(s, i, 2, classes);
-    expect([e.events, s.save.game.tribes[0].mana[MOON]]).toEqual([[], 100]);
-    frames(s, i, 1, classes, e);
-    expect(e.events).toEqual([{ type: 'spellCast', province: i, spell: 7, caster: m.index, tribe: 0, cost: 25, xp: 8 }]);
-    expect([s.save.game.tribes[0].mana[MOON], m.xp, magicOf(p).spells[0].phase]).toEqual([75, 8, PHASE.act]);
-    frames(s, i, 2, classes, e);
-    expect(e.events.at(-1)).toEqual({ type: 'spellEnded', province: i, spell: 7, caster: m.index, tribe: 0 });
-    expect(f.log).toEqual(['begin 7', 'tick 1', 'tick 2']);
-    expect(magicOf(p).spells).toEqual([]);
+describe('жрец-заклинатель (combat/cast.ts + шов SpellCaster) — mechanics.md §2.3–2.7', () => {
+  it('приказ Moon1: в дальности — сразу в ufoList и doing 7; списание на событии 8 (кадр 78 анимации → 79 кадров) — мана −25, опыт +8; spellNo := 0', () => {
+    const f = arena(); f.s.save.game.tribes[0].mana[MOON] = 100;
+    const pr = priestAt(f, MOON, 60, 60), t = foe(f, 64, 60);
+    frame(f); freeze(t);
+    fightOf(pr).spellNo = 3;
+    frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 7, caster: pr.index, target: t.index }]);
+    expect([pr.combat!.rt.mode, pr.doing, fightOf(pr).spellNo]).toEqual([MODE.cast, 7, 0]); // SPELLNO_RESET
+    expect(provLive(f.s.save.game.realm.provinces.items[f.province]).ufos!.some(isSpellUfo)).toBe(true);
+    const k = until(f, () => ofType(f.events, 'spellCast').length > 0);
+    expect(k).toBe(79);
+    expect([f.s.save.game.tribes[0].mana[MOON], pr.xp]).toEqual([75, 8]);
+    until(f, () => pr.combat!.rt.mode !== MODE.cast);
+    expect(pr.combat!.rt.mode).not.toBe(MODE.cast);
   });
-  it('маны не стало к концу концентрации — отмена (vslot10), ничего не списано, опыта нет', () => {
-    const { s, p, i, m } = setup(30);
-    const f = fake(), classes = { 7: f.cls };
-    cast(s, { province: i, caster: m.index }, classes);
-    s.save.game.tribes[0].mana[MOON] = 20;
-    const e = frames(s, i, 3, classes);
-    expect(e.events).toEqual([{ type: 'spellCancelled', province: i, spell: 7, caster: m.index, tribe: 0, reason: 'mana' }]);
-    expect([s.save.game.tribes[0].mana[MOON], m.xp, f.log, magicOf(p).spells.length]).toEqual([20, 0, ['cancel 7'], 0]);
+  it('цель дальше Moon1_Range — жрец идёт к ней и колдует, когда дошёл', () => {
+    const f = arena(); f.s.save.game.tribes[0].mana[MOON] = 100;
+    const pr = priestAt(f, MOON, 30, 60), t = foe(f, 30 + 30, 60);
+    frame(f); freeze(t);
+    frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 7, caster: pr.index, target: t.index }]);
+    const x0 = pr.x;
+    expect(until(f, () => ofType(f.events, 'spellStarted').length > 0, 800)).toBeGreaterThan(0);
+    expect(pr.x).toBeGreaterThan(x0);
   });
-  it('жрец погиб в концентрации — отмена', () => {
-    const { s, i, m } = setup();
-    const f = fake(), classes = { 7: f.cls };
-    cast(s, { province: i, caster: m.index }, classes);
-    m.cur[0] = 0;
-    expect(frames(s, i, 1, classes).events[0]).toMatchObject({ type: 'spellCancelled', reason: 'caster' });
+  it('маны не стало к событию 8 — отмена (vslot10): мана не списана, опыта нет, объект удалён', () => {
+    const f = arena(); f.s.save.game.tribes[0].mana[MOON] = 100;
+    const pr = priestAt(f, MOON, 60, 60), t = foe(f, 64, 60);
+    frame(f); freeze(t);
+    frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 7, caster: pr.index, target: t.index }]);
+    f.s.save.game.tribes[0].mana[MOON] = 20;
+    until(f, () => ofType(f.events, 'spellEnded').length > 0);
+    expect(ofType(f.events, 'spellCancelled')[0]).toMatchObject({ reason: 'mana' });
+    expect([f.s.save.game.tribes[0].mana[MOON], pr.xp, hits(f.events).length]).toEqual([20, 0, 0]);
+    expect(magicOf(f.s.save.game.realm.provinces.items[f.province]).spells).toEqual([]);
   });
-  it('приказ: не хватает маны / не знает / нет класса / нет жреца / чужой жрец / уже колдует / нет провинции / номер', () => {
-    const { s, i, m } = setup(24);
-    const classes = { 7: fake().cls, 11: fake().cls };
-    const why = (c: Partial<Extract<Command, { type: 'cast' }>>, cl: SpellClasses = classes) => {
-      const ev = cast(s, c, cl).events[0];
-      return ev.type === 'unhandled' ? ev.reason : ev.type;
+  it('жрец погиб во время анимации — FUN_080a6cc0: объект в ufoList отменён, удалён на следующем шаге', () => {
+    const f = arena(); f.s.save.game.tribes[0].mana[MOON] = 100;
+    const pr = priestAt(f, MOON, 60, 60), t = foe(f, 64, 60);
+    frame(f); freeze(t);
+    frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 7, caster: pr.index, target: t.index }]);
+    frame(f);
+    const ctx = { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} };
+    f.mods.combat.spellBody!(f.s, f.province, { ...ctx, spells: spellCaster(ctx, SPELL_CLASSES) })!.die(pr); // Man_Die
+    expect(until(f, () => ofType(f.events, 'spellEnded').length > 0, 50)).toBe(1); // удалён на следующем Process
+    expect(ofType(ctx.events, 'spellCancelled')[0]).toMatchObject({ reason: 'caster' });
+    expect(f.s.save.game.tribes[0].mana[MOON]).toBe(100);
+  });
+  it('охрана: жрец сам бьёт заклинанием 1-й кнопки; ритм вставок ✅ эталон — Солнце 85, Луна 108 кадров (анимация + 24 + 1)', () => {
+    for (const [sph, gap] of [[SUN, 85], [MOON, 108]] as const) {
+      const f = arena(); f.s.save.game.tribes[0].mana = [1000, 1000, 1000, 1000, 1000];
+      const pr = priestAt(f, sph, 60, 60), t = foe(f, 64, 60);
+      frame(f); freeze(t);
+      const at: number[] = [];
+      for (let i = 0; i < 400; i++) { const n = f.events.length; frame(f); if (f.events.slice(n).some(e => e.type === 'spellStarted')) at.push(i); if (t.cur[0] < 50) t.cur[0] = 200; }
+      expect(at.length).toBeGreaterThan(3);
+      expect([at[2] - at[1], at[3] - at[2]]).toEqual([gap, gap]); // устойчивый ритм (первый каст — из простоя, раньше)
+      expect(pr.combat!.rt.mode).toBe(MODE.guard);
+    }
+  });
+  it('охрана без маны — не нападает (заклинание удалено, стрелок снят); жрец Природы сам не колдует', () => {
+    const f = arena();
+    const pr = priestAt(f, SUN, 60, 60), nat = priestAt(f, NATURE, 60, 64), t = foe(f, 64, 62);
+    frame(f); freeze(t);
+    f.s.save.game.tribes[0].mana[NATURE] = 1000;
+    for (let i = 0; i < 100; i++) frame(f);
+    expect(ofType(f.events, 'spellStarted')).toEqual([]);
+    expect(ofType(f.events, 'spellEnded').length).toBeGreaterThan(0); // SPELLSTAT_PHANTOM: созданные и удалённые объекты
+    expect(fightOf(nat).spell ?? 0).toBe(0);
+    void pr;
+  });
+  it('выход из провинции: деструкторы — Moon2 снимает щит, Moon6 убивает воинов; список пуст', () => {
+    const f = arena(); f.s.save.game.tribes[0].mana = [1000, 1000, 1000, 1000, 1000];
+    const pr = priestAt(f, MOON, 60, 60, { high: true }), p2 = priestAt(f, MOON, 70, 70, { high: true });
+    frame(f);
+    frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 8, caster: pr.index }, { type: 'cast', tribe: 0, province: f.province, spell: 12, caster: p2.index }]);
+    until(f, () => pr.meleeRes === P.Moon2_ShieldPercent && ofType(f.events, 'spellCast').length === 2, 200);
+    for (let i = 0; i < 30; i++) frame(f);
+    const p = f.s.save.game.realm.provinces.items[f.province];
+    const stones = p.men[0].singles.filter(m => m.caste === 4);
+    expect(stones.length).toBe(P.Moon6_Warriors);
+    frame(f, [{ type: 'leaveProvince' }]);
+    expect([pr.meleeRes, magicOf(p).spells.length, stones.every(m => m.cur[0] === 0)]).toEqual([0, 0, true]);
+  });
+  it('команда cast: отказы и приказ жрецу через тело', () => {
+    const f = arena(); f.s.save.game.tribes[0].mana[MOON] = 100;
+    const pr = priestAt(f, MOON, 60, 60);
+    const why = (c: Partial<Extract<Command, { type: 'cast' }>>) => {
+      const n = f.events.length;
+      frame(f, [{ type: 'cast', tribe: 0, spell: 7, province: f.province, ...c } as Command]);
+      const e = f.events.slice(n).find(x => x.type === 'unhandled');
+      return e && e.type === 'unhandled' ? e.reason : 'ok';
     };
-    expect(why({ province: i, caster: m.index })).toBe('магия: не хватает маны');
-    s.save.game.tribes[0].mana[MOON] = 1000;
-    expect(why({ province: i, caster: m.index, spell: 11 })).toBe('магия: Shroud of the Moon не знает');
-    expect(why({ province: i, caster: m.index, spell: 8 })).toBe('магия: Shield of the Sky (cSpell_Moon2) ещё не реализовано');
-    expect(why({ province: i })).toBe('магия: нет заклинателя');
-    expect(why({ province: i, caster: m.index, tribe: 1 })).toBe('магия: нет заклинателя');
-    expect(why({ province: 9999, caster: m.index })).toBe('магия: нет провинции');
-    expect(why({ province: i, caster: m.index, spell: 40 })).toBe('магия: нет заклинания 40 (1…33)');
-    expect(why({ caster: m.index })).toBe('магия: нет провинции'); // экран Realm, провинция не указана
-    s.screen = { kind: 'province', province: i, accUs: 0, frames: 0 };
-    expect(why({ caster: m.index })).toBe('spellStarted');
-    expect(why({ caster: m.index })).toBe('магия: жрец уже колдует');
+    expect(why({ caster: pr.index, spell: 11 })).toBe('магия: Shroud of the Moon не знает');
+    expect(why({})).toBe('магия: нет заклинателя');
+    expect(why({ caster: pr.index, tribe: 1 })).toBe('магия: нет заклинателя');
+    expect(why({ caster: pr.index, province: 9999 })).toBe('магия: нет провинции');
+    expect(why({ caster: pr.index, spell: 40 })).toBe('магия: нет заклинания 40 (1…33)');
+    expect(why({ caster: pr.index })).toBe('магия: Anger of the Moon: нужен человек-цель');
+    expect(why({ caster: pr.index, spell: 9 })).toBe('магия: White Wind: нужна клетка x, y');
+    expect(why({ caster: pr.index, spell: 9, x: 62, y: 60 })).toBe('ok');
+    expect(why({ caster: pr.index, spell: 8 })).toBe('ok');
+    const s = start(), i = hallIndex(s), m = priest(s, hall(s), MOON);
+    const ctx = ctxOf(s);
+    castCommand(s, { type: 'cast', tribe: 0, spell: 7, province: i, caster: m.index, target: m.index }, ctx);
+    expect(ctx.events[0]).toMatchObject({ type: 'unhandled', reason: 'магия: нет боя (тела людей) в провинции' });
   });
-  it('вампир: цена 0 — Spell_Finish ничего не списывает и опыта не даёт', () => {
-    const s = start(), p = hall(s), i = hallIndex(s), b = addPyramid(p, 'Pyramc1');
-    const v = manInside(s, p, b, 'Vampire');
-    v.tribe = 0;
-    const classes = { 31: fake(1, 1).cls };
-    cast(s, { province: i, caster: v.index, spell: 31 }, classes);
-    const e = frames(s, i, 1, classes);
-    expect(e.events[0]).toMatchObject({ type: 'spellCast', cost: 0, xp: 0 });
+});
+
+describe('объект cSpell (magic/cast.ts) — mechanics.md §1', () => {
+  it('cSpellStat: stat[племя][номер] += {1, урон} (u32 LE, 11 × 34 × 8 байт ❓ раскладка)', () => {
+    const s = start();
+    s.save.game.realm.spellStat = new Array(0xbb0).fill(0);
+    addSpellStat(s, 1, 7, 300); addSpellStat(s, 1, 7, 0x1000000); addSpellStat(s, 11, 7, 1);
+    const o = (34 + 7) * 8, b = s.save.game.realm.spellStat;
+    expect(b.slice(o, o + 8)).toEqual([2, 0, 0, 0, 0x2c, 1, 0, 1]);
   });
-  it('Spell_Finish: жрец мёртв, но мана есть — списано, опыта нет; жреца нет — отмена', () => {
-    const { s, p, m } = setup();
-    const sp = { no: 7, sphere: MOON, tribe: 0, caster: m.index, target: 0, x: -1, y: -1, cost: 25, phase: PHASE.conc, frame: 0, data: {} };
-    m.doing = 2;
-    expect(spellFinish(s, p, sp, P)).toBe(0);
-    expect([s.save.game.tribes[0].mana[MOON], m.xp]).toEqual([75, 0]);
-    expect(spellFinish(s, p, { ...sp, caster: 65000 }, P)).toBeNull();
-  });
-  it('canAfford (cSpell::TotalCost): ≤ мана сферы жреца; сфера 5 — всегда; племени нет — нет', () => {
-    const { s, m } = setup(25);
-    expect([canAfford(s, m, 25), canAfford(s, m, 26)]).toEqual([true, false]);
-    m.sphere = 5;
-    expect(canAfford(s, m, 1000)).toBe(true);
-    m.tribe = 77;
-    expect(canAfford(s, m, 0)).toBe(false);
-  });
-  it('модуль: команда cast через шов, кадр провинции без заклинаний — ничего; изменённый процент опыта', () => {
-    const { s, p, i, m } = setup();
-    const f = fake(1, 1), mod = originalMagic({ 7: f.cls });
-    const ctx = ctxOf(s, withParams({ MANA_TO_EXPERIENCE_PERCENT: 100 }));
-    expect(mod.command!(s, { type: 'cast', tribe: 0, province: i, spell: 7, caster: m.index }, ctx)).toBe(true);
-    mod.provinceFrame(s, i, ctx);
-    expect(ctx.events.at(-1)).toMatchObject({ type: 'spellCast', xp: 25 });
-    mod.provinceFrame(s, i, ctx);
-    mod.provinceFrame(s, i, ctx);
-    mod.provincesPass!(s, 1, ctx);
-    expect(magicOf(p).spells).toEqual([]);
-    expect(originalMagic().impl).toBe('original');
-  });
-  it('заклинание без класса в списке (реестр сменился) — убирается', () => {
-    const { s, p, i, m } = setup();
-    cast(s, { province: i, caster: m.index }, { 7: fake().cls });
-    frames(s, i, 1, {});
-    expect(magicOf(p).spells).toEqual([]);
-    const q: Province = s.save.game.realm.provinces.items[i];
-    expect(q.magic).toBeDefined();
-  });
-  it('Stars-жрец не знает Moon; таблица целей', () => {
-    const s = start(), p = hall(s);
-    expect(knowsSpell(priest(s, p, STARS), spellInfo(7)!)).toBe(false);
-    expect([1, 2, 3, 4, 12, 19].map(no => spellInfo(no)!.target)).toEqual(['enemy', 'self', 'area', 'friend', 'icon', 'point']);
-    expect(knowsSpell(priest(s, p, SUN), spellInfo(1)!)).toBe(true);
+  it('нет класса / не колдун — create null; дальность: *_Range или 3·обзор − 3; модуль: шов и выход', () => {
+    const f = arena(); const pr = priestAt(f, STARS, 60, 60);
+    const v = put(f, 'Vampire', 62, 60, 0), sl = put(f, 'Slave', 63, 60, 0);
+    frame(f);
+    const ctx = { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} };
+    const sc = spellCaster(ctx, SPELL_CLASSES);
+    const body = { ...({} as Parameters<typeof sc.create>[6]) };
+    expect(sc.create(f.s, f.province, pr, 0, { man: 0, x: 0, y: 0 }, 'spell', body)).toBeNull();
+    expect(sc.create(f.s, f.province, sl, 0, { man: 0, x: 0, y: 0 }, 'spell', body)).toBeNull();
+    const fake: SpellClass = { sprite: null, aim: 'none', tick: () => true };
+    const sc2 = spellCaster(ctx, { 31: fake });
+    const realBody = f.mods.combat.spellBody!(f.s, f.province, ctx)!;
+    const r = sc2.create(f.s, f.province, v, 0, { man: 0, x: 0, y: 0 }, 'spell', realBody)!;
+    expect(r.enough).toBe(true); // сфера 5 — без проверки маны
+    expect(sc2.range(f.s, f.province, r.id, realBody)).toBe(realBody.vision(v) * 3 - 3);
+    expect([sc2.range(f.s, f.province, 999, realBody), sc2.process(f.s, f.province, 999, realBody)]).toEqual([0, true]);
+    sc2.release(f.s, f.province, r.id, realBody); // не в ufoList — удалить
+    expect(magicOf(f.s.save.game.realm.provinces.items[f.province]).spells).toEqual([]);
+    const mod = originalMagic();
+    expect([mod.impl, typeof mod.caster, typeof mod.provinceLeave]).toEqual(['original', 'function', 'function']);
+    mod.provinceFrame(f.s, f.province, ctx);
+    leaveProvinceSpells(f.s, 9999, ctx, SPELL_CLASSES);
+    void DOING;
   });
 });
