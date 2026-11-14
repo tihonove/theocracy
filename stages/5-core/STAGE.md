@@ -209,3 +209,4 @@
   склады в стройке (и снесённые); оригинал — только готовые ✅ кадры этапа 7 e7-build (Small Store 714 строится: 2300, не 3700),
   e7-demolish (900). Исправлено отдельным коммитом ветки `stage/15-economy-panels` (условие как у `storedInStores`), тест —
   `tests/economy-province-rate.test.ts`.
+- 2026-11-14, от этапа 11: правка ядра `e8eecd2` — в `AiModule` (`core/seams.ts`) крючки `provinceEnter?`/`provinceLeave?(s, province, ownerAtEnter, ctx)`, зовутся из `step.ts` (вход: после маны ИИ, до расстановки людей без места; выход: после экономики, до Realm); в экране провинции необязательное поле `owner` (владелец при входе). Нужно для SpawnArmy/MenToArmy оригинала.
