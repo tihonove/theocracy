@@ -39,6 +39,10 @@ export interface ManRuntime {
   vision: number; speed: number; guardFlag: number;
   /** cMan::vslot53: регенерация за кадр (+? поле regen), cHero: счётчик кадров регенерации (байт). */
   regen: number; regenCounter: number;
+  /** cMan_Shadow +0x20c healTimer (short, новая тень — −1): угасание Star6_Heal раз в Star6_HealFrame (этап 9). Нет — −1. */
+  healTimer?: number;
+  /** cMan_ChPriest +0x20c convertTimer: vslot29 := 1 (.data 0x84c8b4d), vslot53 −1 за кадр; vslot30 «готов» = 0 (этап 9). */
+  convertTimer?: number;
   /** Последний стрелок (+shooter, Man_TakeMissileHit) — номер человека или 0. */
   shooter: number;
   /** По одному на предмет man.items (тот же порядок). */

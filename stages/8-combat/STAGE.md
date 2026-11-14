@@ -266,3 +266,12 @@
   ягуары Nature6 держатся у жреца, дичают без него) — в бою нет, ягуары Nature6 ведут себя как обычные люди касты 2 ❓.
 - 2026-11-14, от этапа 9 (кусок Г2): `combat/cast.ts bodyOf` — `mapCell` (новый метод шва `SpellBody`, Stars3): клетка карты
   `manToMapCell`, проверка как у `cSpell_Stars3::vslot8` (`X < W`, `Y < H` без поправки нечётной строки — не `inMap`).
+- 2026-11-14, от этапа 9 (кусок Г2) — правка боя (отдельный коммит, `combat-*` зелёные): (1) **тень Stars6** `cMan_Shadow::vslot53`
+  0x8240f00 — `heroes.ts shadowRegen` (угасание `Star6_Heal` раз в `Star6_HealFrame`, таймер `rt.healTimer`, у новой −1;
+  `gameInfo.flag50` = 0 ❓), вызов в `frame.ts liveTick`; (2) **иезуит** `cMan_ChPriest`: vslot53 (`chPriestTimer`, без регенерации
+  базы), vslot30 `isCaster` = `convertTimer == 0` (`fight.ts`), vslot29 — `convertTimer := 1` (.data 0x84c8b4d ❓) при создании
+  заклинания (`cast.ts`), vslot52 0x8244fc0 — `cast.ts chPriestLook` в конце анимации перед `processUserCommand`: второй запрос
+  осмотра (+0x210, `ManFight.look2`, в очереди сервера — `−номер`), тип 9 с колбэком «колдует» (`look.ts postCastingLook`,
+  `takeCasting`, ветка в `handle`), готов → `userCmd 10` с найденным (никого — 0: приказ сбрасывается в простой — так в оригинале);
+  (3) `lookAll` разбит на `lookType9` (обход с колбэком и ценой); немедленный осмотр тела магии (`SpellBody.lookAll`) кладёт цену
+  в `pc.lookAcc` (как FUN_08065f20 у оригинала — Stars5, Nature4, Soul6).

@@ -10,7 +10,7 @@ import { addBonus, addHideTime, addHp, addMeleeRes, addMissileRes, blind, clearS
 import { freeCell, inMen, manAt, moveInGrid } from './grid.ts';
 import { cloneAsCaste, transferMan } from './capture.ts';
 import { freePositions } from './route.ts';
-import { FLAGS, lookAll, seeNow } from './look.ts';
+import { FLAGS, lookAll, postCastingLook, seeNow, takeCasting } from './look.ts';
 import { MODE, fightOf, liveOf, provLive, resetLive, type UserCmd } from './live.ts';
 import { fighterFor, goToWork, setDoing, speedNow, type MoveCtx } from './move.ts';
 import { dequeue } from './requests.ts';
@@ -86,7 +86,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
     },
     setTribe: (m, tribe) => { transferMan(c, m, tribe, false); goToWork(c, m); }, // vslot45(m, t, 0); realMode → Man_GoToWork
     teleport: (m, x, y) => { liveOf(m).mv.userCmd = { cmd: CMD_TELEPORT, x, y, flag: false }; }, // UserCmd_Clear; userCmd 4
-    lookAll: (x, y, r, mask) => lookAll(c.g, x, y, r, FLAGS.seen, mask),
+    lookAll: (x, y, r, mask) => lookAll(c.g, x, y, r, FLAGS.seen, mask, provLive(c.p)),
     mapCell: (x, y) => { // cSpell_Stars3::vslot8: X < 0 || X >= W || Y < 0 || Y >= H → нет (без поправки нечётной строки)
       if (x < 0 || y < 0) return null; // ❓ отрицательные: у оригинала индекс таблицы DAT_0865a420 вне её — не бывает в провинции
       const k = manToMapCell(x, y);
@@ -127,6 +127,25 @@ export function teleportMode(c: MoveCtx, m: Man): void {
 /** Узел заклинания в ufoList (шаг 11): cSpell::Process; нет шва — удалить. */
 export function spellUfoStep(c: MoveCtx, id: number): boolean {
   return c.spells ? c.spells.process(c.s, c.province, id, bodyOf(c)) : true;
+}
+
+/** cMan_ChPriest::vslot29 0x8245040: convertTimer := *(u16*)0x84c8b4d (= 1 в .data, в selap нет ❓ — перезаписывается ли
+ *  при загрузке, не проверено) перед созданием заклинания 📖. Прочим — ничего. */
+const CHPRIEST_CONVERT = 1; // число: .data 0x84c8b4d
+function convertTimer(m: Man): void {
+  if (m.caste === C_CHPRIEST) liveOf(m).rt.convertTimer = CHPRIEST_CONVERT;
+}
+
+/** cMan_ChPriest::vslot52 0x8244fc0 (иезуит, этап 9; зовётся в конце анимации перед Man_ProcessUserCommand) 📖: второй
+ *  запрос осмотра (+0x210) «готов» → CastAt(найденный) FUN_080a90d0 (не оглушён: userCmd := 10 с человеком — найденный
+ *  остаётся от прошлых осмотров, никого — 0: тогда исполнитель только сбросит приказ в простой, ошибка CHPRIEST_IDLE_RESET);
+ *  затем снова поставить осмотр «кто колдует» вокруг себя с задержкой 10. */
+const CHPRIEST_LOOK_DELAY = 10; // число: задержка FUN_08065e10(…, 10)
+export function chPriestLook(c: MoveCtx, m: Man): void {
+  const pc = provLive(c.p);
+  const r = takeCasting(m, i => byIdx(c, i));
+  if (r.ready && !liveOf(m).rt.stunTimer) liveOf(m).mv.userCmd = { cmd: CMD_CAST.man, man: r.found?.index ?? 0, flag: false }; // UserCmd_Clear
+  postCastingLook(pc, m, CHPRIEST_LOOK_DELAY);
 }
 
 /** Удалить currentSpell (vslot0(3)) и забыть. */
@@ -194,6 +213,7 @@ function autoSpell(c: MoveCtx, m: Man, t: Man, keepTarget: boolean): boolean {
   dropSpell(c, m);
   ft.spellNo = 0;
   const r = c.spells?.create(c.s, c.province, m, 0, { man: t.index, x: t.x, y: t.y }, 'caster', bodyOf(c)) ?? null;
+  convertTimer(m);
   ft.spell = r?.id ?? 0;
   ft.spellNo = no; mv.destX = dx; mv.destY = dy;
   if (!keepTarget) ft.attackTarget = at;
@@ -261,6 +281,7 @@ export function castOrder(c: MoveCtx, m: Man, u: UserCmd): void {
   mv.findRouteCounter = 0;
   dropSpell(c, m);
   const r = c.spells?.create(c.s, c.province, m, ft.spellNo ?? 0, { man: ft.attackTarget, x: mv.destX, y: mv.destY }, 'spell', bodyOf(c)) ?? null;
+  convertTimer(m);
   ft.spellNo = 0; // vslot31
   ft.spell = r?.id ?? 0;
   if (r && !r.enough) {

@@ -112,6 +112,20 @@ export function regenTick(f: Fighter, env: CombatEnv): void {
   if (f.rt.regen !== 0) addHp(f, f.rt.regen, env);
 }
 
+/** cMan_Shadow::vslot53 0x8240f00 (тень Stars6, этап 9) 📖: gameInfo.flag50 = 0 ❓ и healOn = 1 (ctor 0x8240e60) — таймер
+ *  healTimer (short, −1 у новой): < 1 → Man_AddHP(Star6_Heal), := Star6_HealFrame; −1; затем база cMan::vslot53 (regen). */
+export function shadowRegen(f: Fighter, env: CombatEnv): void {
+  let t = f.rt.healTimer ?? -1;
+  if (t < 1) { addHp(f, env.params.Star6_Heal, env); t = env.params.Star6_HealFrame; }
+  f.rt.healTimer = ((t - 1) << 16) >> 16; // число: short
+  regenTick(f, env);
+}
+
+/** cMan_ChPriest::vslot53 0x8245790 (иезуит, этап 9) 📖: convertTimer ≠ 0 → −1; регенерации базы нет. */
+export function chPriestTimer(f: Fighter): void {
+  if (f.rt.convertTimer) f.rt.convertTimer--;
+}
+
 /** cHero::GetTerrainSpeed (vslot28) 0x80b2ad0: №17 Skalaki в лесу (клетка 3) — HERO17_SPEEDPERCENT_IN_FOREST (байт),
  *  иначе 0 (обычные поправки местности) 📖. */
 export const CELL_FOREST = 3, CELL_SWAMP = 6, CELL_DESERT = 7; // число: типы клеток (Man_GetTerrainSpeed 0x8099400)

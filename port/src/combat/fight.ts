@@ -44,7 +44,11 @@ const CASTE_DRAGONKILLER = 40; // число: каста Wonderbow — свой 
 export const MELEE_CASTES: ReadonlySet<number> = new Set([1, 2, 3, 4, 10, 13, 17, 26, 29, 33, 34, 36]); // число: касты
 export const isMelee = (m: Man): boolean => MELEE_CASTES.has(m.caste);
 export const isShooter = (m: Man): boolean => combatOf(m.caste)?.shooter ?? false;
-export const isCaster = (m: Man): boolean => (combatOf(m.caste)?.caster ?? 0) !== 0;
+const CASTER_TIMER = 2; // число: vslot30 = 2 в таблице каст — cMan_ChPriest
+export const isCaster = (m: Man): boolean => {
+  const k = combatOf(m.caste)?.caster ?? 0;
+  return k === CASTER_TIMER ? !(m.combat?.rt.convertTimer ?? 0) : k !== 0; // cMan_ChPriest::vslot30 0x82457d0: convertTimer == 0 (этап 9)
+};
 /** vslot36 «строевой командир» (cFormationLeader, +0x20c formationLeading) 📖 — строй: squad.ts, formation-fight.ts. */
 export const isFormationLeader = (m: Man): boolean => IS_LEADER_CASTE[m.caste] && (m.formationLeading ?? 0) !== 0;
 

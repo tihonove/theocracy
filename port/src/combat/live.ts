@@ -67,6 +67,8 @@ export interface LookReq {
   mask: number; flags: number; man: number;
   /** +0x40 задержка (short), +0x39 найденный (номер человека, 0 — никого), +0x38 «готов». */
   delay: number; found: number; ready: boolean;
+  /** Тип 9 (FUN_08065e10): колбэк +0x30 — 'casting' (FUN_08244fa0 иезуита: каста ≠ 27 и currentSpell ≠ 0). Этап 9. */
+  pred?: 'casting';
 }
 
 /** Поля боя cMan (не в .tsg): цели, атакующие, маска событий анимации, осмотр, биты видимости 📖. */
@@ -82,6 +84,8 @@ export interface ManFight {
   spell?: number; spellNo?: number;
   /** +0x19c осмотр. */
   look: LookReq;
+  /** cMan_ChPriest +0x210 — второй запрос осмотра иезуита (свой, «кто колдует»; в очереди сервера — как −номер). Этап 9. */
+  look2?: LookReq;
   /** Биты tribeMask (+0x1a0), которые пишет cMan::Process: 18 «виден», 19 «не отравлен» (в .tsg — как были) 📖. */
   visible: boolean; clean: boolean;
 }
