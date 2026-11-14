@@ -25,8 +25,11 @@ export const Soul1: SpellClass = {
     switch (sp.phase) {
       case PHASE.finished: endConc(sp, w); setPhase(sp, PHASE.act); sp.frame = 0; break;
       case PHASE.act: {
-        const d = delay - sp.frame + DIV; // рисование; d = 0 (Rnd == 0) — деление на ноль у оригинала (SOUL1_DIV0): не делим
-        if (d) { sp.posX += Math.trunc((sp.targetX - sp.posX) / d); sp.posY += Math.trunc((sp.targetY - sp.posY) / d); }
+        const d = delay - sp.frame + DIV; // рисование
+        // ❓ d = 0 (Rnd == 0 → delay −10, кадр 1) — у оригинала деление на ноль, падение (SOUL1_DIV0); порт не падает: объект
+        // удаляется (иначе фаза 2 не кончилась бы никогда — кадр delay + 10 = 0 уже прошёл). Вероятность ≈ 2⁻³².
+        if (!d) return true;
+        sp.posX += Math.trunc((sp.targetX - sp.posX) / d); sp.posY += Math.trunc((sp.targetY - sp.posY) / d);
         if (sp.frame === delay + TO_HIT) setPhase(sp, PHASE.act2);
         break;
       }

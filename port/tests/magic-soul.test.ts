@@ -59,6 +59,18 @@ describe('Soul1 Daemon of Blood (ctor 0x8271fe0, vslot8 0x8273530)', () => {
   });
 });
 
+describe('Soul1: ошибка SOUL1_DIV0 (Rnd == 0 → delay −10, деление на ноль в фазе 2 у оригинала)', () => {
+  it('порт не падает: объект удаляется на кадре 1 фазы 2 (❓ замена падения), ударов нет', () => {
+    const f = arena(); mana(f);
+    const pr = priestAt(f, SOUL, 30, 40), t = dummy(f, 34, 40);
+    const r = rig(f);
+    const sp = make(f, r, pr, 25, { man: t.index })!;
+    sp.data.delay = -10;
+    expect(runSpell(f, r, 200)).toBe(2);
+    expect(spellHits(r.events, t.index)).toEqual([]);
+  });
+});
+
 describe('Soul2 Protecting Veil (vslot8 0x8273f80, деструктор 0x82747c0)', () => {
   it('magicRes := 80, missileRes += 80 (потолок 100) на 480 кадров; конец: magicRes := −80, missileRes −= 80 (30 → 100 → 20) ✅ c-soul2', () => {
     const f = arena(); mana(f);
