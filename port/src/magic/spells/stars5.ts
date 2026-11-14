@@ -35,7 +35,8 @@ export function dirTo(fx: number, fy: number, tx: number, ty: number): number {
 /** Смотрит на центр поля: dirTo(своя клетка, центр) == dir (+0xf7) 📖. */
 const facesCenter = (sp: ActiveSpell, m: Man): boolean => { const c = targetCell(sp); return dirTo(m.x, m.y, c.x, c.y) === m.dir; };
 
-/** Осмотр поля (FUN_08065e10 → FUN_0814aea0, тип 9, задержка −1): люди по спирали, колбэк всегда 0 — обход до конца. */
+/** Осмотр поля (FUN_08065e10 → FUN_0814aea0, тип 9, задержка −1): люди по спирали, колбэк всегда 0 — обход до конца. Клетка
+ *  самого центра в спираль не входит (FUN_08149690 строит её с d = 1) — стоящий в центре не оглушается 📖. */
 function look(sp: ActiveSpell, w: SpellWorld): Man[] {
   const c = targetCell(sp);
   return w.body.lookAll(c.x, c.y, w.P.Star5_Range & BYTE, ALL_TRIBES); // GetRange (vslot6) = Star5_Range
