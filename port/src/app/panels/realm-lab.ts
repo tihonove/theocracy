@@ -11,7 +11,7 @@
 import { MS_PER_DAY_AT_SCALE_1, type GameState } from '../../core/index.ts';
 import type { FileSource, Frame } from '../../view/index.ts';
 import { createFrame, paintRealm, paintRealmPointer, playerTribeOf, realmProvinceAt, realmViewOf } from '../../view/index.ts';
-import { DIP_ACTIONS, tradeUiOf, diplomacyUiOf, settingsUiOf, storageUiOf, type DipAction, type PanelValues } from '../../view/panels/index.ts';
+import { DIP_ACTIONS, tradeFiles, tradeUiOf, diplomacyUiOf, settingsUiOf, storageUiOf, type DipAction, type PanelValues } from '../../view/panels/index.ts';
 import { AppSession } from '../session.ts';
 import { MODE_INFO, MODE_STORAGE, paintModePointer, paintRealmPanels, realmPanelsIdle, type RealmPanelCtx, type RealmPanelsState } from './realm.ts';
 
@@ -61,6 +61,7 @@ export async function realmPanelLabFrame(files: FileSource, view: RealmPanelLabV
     provinceAt: (x, y) => realmProvinceAt(app.res, v, x, y), onMap: () => true,
   };
   const r = realmPanelLabState(view, state, o, app.params);
+  if (r.trade) await app.res.load(tradeFiles(r.trade)); // этап 10: иконки каст отряда (data/icon/*) — по составу
   const f = createFrame();
   paintRealm(f, app.res, v);
   paintRealmPanels(f, r, c, null);

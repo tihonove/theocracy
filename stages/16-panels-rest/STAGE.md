@@ -49,3 +49,7 @@
   по `provinceStock`, панель рисует `storedInStores` — читать то же, что рисует панель; (в) кнопки без исполнителя:
   Trash ± при закрытии Province Info, Storage Limit (Ok), «выгнать из постройки», повысить/понизить; пустые места —
   полосы еды `info.food.*`, Days left оружейной (`stages/15-economy-panels/out/assumptions.md`).
+- 2026-11-14, от этапа 10: исполнители Realm готовы (`march`, `caravanTrade`, `unitGo`, `unitTent`, `unitEnter`,
+  `setStoreLimit`, `diplomacy`/`diplomacyOffer`, `provinceEmulate`/`provinceEscape`); приказ при серой кнопке Caravan Command
+  Panel отклоняется исполнителем (условия активности — `port/src/realm/`, FUN_081ab710). **Не исполняются**
+  `caravanCargo`/`caravanDump` (окно груза Tharm1 по коду не разобрано, в эталоне не снято) — делать вместе с видом Tharm1.

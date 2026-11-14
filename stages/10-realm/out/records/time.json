@@ -1,0 +1,80 @@
+{
+ "t1-scale": {
+  "results": [
+   {
+    "label": "start",
+    "msPerDay": 1000,
+    "day": 518058
+   },
+   {
+    "label": "scale-init",
+    "msPerDay": 1000,
+    "wall": 10.27,
+    "day0": 518058,
+    "day1": 518068,
+    "days": 10
+   },
+   {
+    "label": "paused-5s",
+    "days": 0
+   },
+   {
+    "label": "province",
+    "beforeEnter": 518070,
+    "atEnter": 518071,
+    "after20s": 518071,
+    "atExit": 518071,
+    "exitPlus4s": 518071
+   },
+   {
+    "label": "slider-x314",
+    "msPerDay": 200,
+    "wall": 4.23,
+    "day0": 518071,
+    "day1": 518093,
+    "days": 22
+   },
+   {
+    "label": "slider-x315",
+    "msPerDay": 200,
+    "wall": 4.26,
+    "day0": 518093,
+    "day1": 518114,
+    "days": 21
+   },
+   {
+    "label": "slider-x316",
+    "msPerDay": 200,
+    "wall": 4.21,
+    "day0": 518114,
+    "day1": 518135,
+    "days": 21
+   },
+   {
+    "label": "slider-x345",
+    "msPerDay": 25,
+    "wall": 3.26,
+    "day0": 518135,
+    "day1": 518270,
+    "days": 135
+   },
+   {
+    "label": "slider-x395",
+    "msPerDay": 10,
+    "wall": 3.27,
+    "day0": 518270,
+    "day1": 518564,
+    "days": 294
+   },
+   {
+    "label": "slider-x310",
+    "msPerDay": 1000,
+    "wall": 4.24,
+    "day0": 518634,
+    "day1": 518635,
+    "days": 1
+   }
+  ],
+  "err": null
+ }
+}

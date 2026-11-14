@@ -399,17 +399,16 @@ describe('кнопки панелей → команды экономики (eco
     expect(shown(c, 'info.monthly.0')).toBe(provinceRate(p, R.corn, app.params));
   });
 
-  it('без исполнителя в экономике: trashResource, leaveBuilding, menOrder promote — unhandled, партия не меняется', async () => {
+  it('без исполнителя в экономике: trashResource, leaveBuilding, menOrder promote — unhandled, партия не меняется (setStoreLimit — Realm, этап 10)', async () => {
     const app = await play();
     const before = snap(app.game!.state);
     for (const c of [
       { type: 'trashResource', tribe: 0, province: PROV, resource: 2, delta: 1 },
       { type: 'leaveBuilding', tribe: 0, province: PROV, building: 477 },
       { type: 'menOrder', tribe: 0, province: PROV, men: [1], order: 'promote', code: 0x23 },
-      { type: 'setStoreLimit', tribe: 0, province: PROV, limits: [1, 1, 1, 1, 1, 1] },
     ] as Command[]) (app as unknown as { act(a: { type: 'command'; command: Command }): void }).act({ type: 'command', command: c });
     app.tick(0);
-    expect(unhandled(app).map(e => e.command.type)).toEqual(['trashResource', 'leaveBuilding', 'menOrder', 'setStoreLimit']);
+    expect(unhandled(app).map(e => e.command.type)).toEqual(['trashResource', 'leaveBuilding', 'menOrder']);
     expect(econ(app.game!.state) === econ(loadGame(before))).toBe(true);
   });
 

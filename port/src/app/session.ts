@@ -34,6 +34,7 @@ import { mapWindow } from '../view/province/index.ts';
 export const GAMESETTINGS_PATH = '.gamesettings';
 import { provinceTerrain } from './terrain.ts';
 import { panelCommand, panelValuesFor } from './economy-panels.ts';
+import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom } from './realm-world.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -166,7 +167,7 @@ export class AppSession {
     return { terrain: i => {
       const p = state.save.game.realm.provinces.items[i];
       return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p) : null;
-    } };
+    }, tribeDescr: tribeDescrFrom(this.res) }; // этап 10: tribe%d.dsc (цены мира/союза)
   }
 
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
@@ -174,6 +175,7 @@ export class AppSession {
     const state = loadGame(bytes, settings);
     const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
     this.game = { state, runner };
+    this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
   }
 
   /** Подписи 10 слотов: имя позиции из первых 64 байт файла или null (FUN_0819ea00). */
@@ -199,6 +201,7 @@ export class AppSession {
         this.pending = this.pending.then(async () => {
           // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
           const state = newGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
+          await this.res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc для ответа ИИ в Diplomacy
           const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
           this.game = { state, runner };
         });
@@ -282,7 +285,11 @@ export class AppSession {
   /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра). */
   tick(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
-    if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm')) this.game.runner.stepBy(dtUs);
+    if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm')) {
+      const ev = this.game.runner.stepBy(dtUs);
+      // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
+      if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
+    }
     this.provinceFiles();
   }
 
