@@ -44,8 +44,8 @@ describe('spells.md «Таблица» — 33 заклинания: номер, 
   it('групповые: Sun4, Moon4, Moon5, Stars4, Soul4', () => {
     expect(SPELLS.filter(sp => sp.group).map(sp => sp.cls)).toEqual(['cSpell_Sun4', 'cSpell_Moon4', 'cSpell_Moon5', 'cSpell_Stars4', 'cSpell_Soul4']);
   });
-  it('реестр классов: кусок Г1 — Sun1…Sun6, Moon1…Moon6', () => {
-    expect(Object.keys(SPELL_CLASSES).map(Number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it('реестр классов: все 33 (куски Г1–Г3)', () => {
+    expect(Object.keys(SPELL_CLASSES).map(Number)).toEqual(Array.from({ length: 33 }, (_, i) => i + 1));
   });
 });
 
@@ -214,7 +214,7 @@ describe('объект cSpell (magic/cast.ts) — mechanics.md §1', () => {
     const ctx = { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} };
     const sc = spellCaster(ctx, SPELL_CLASSES);
     const body = { ...({} as Parameters<typeof sc.create>[6]) };
-    expect(sc.create(f.s, f.province, pr, 0, { man: 0, x: 0, y: 0 }, 'spell', body)).toBeNull();
+    expect(spellCaster(ctx, {}).create(f.s, f.province, pr, 0, { man: 0, x: 0, y: 0 }, 'spell', body)).toBeNull(); // нет класса
     expect(sc.create(f.s, f.province, sl, 0, { man: 0, x: 0, y: 0 }, 'spell', body)).toBeNull();
     const fake: SpellClass = { sprite: null, aim: 'none', tick: () => true };
     const sc2 = spellCaster(ctx, { 31: fake });
