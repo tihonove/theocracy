@@ -345,9 +345,15 @@ def route(sid, tag):
         st = s.state()
         moving = sorted({r['unit'] for r in st['roadUnits']})
         meta['moving'] = moving
+        dest = {st['units'][k]['ptr']: cmds[0][2] for k in moving}
+        if len(cmds) > 1:   # несколько отрядов — у всех одна цель (m2)
+            assert len({c[2] for c in cmds}) == 1
+        meta['movingPtr'] = sorted(dest)
         log(f'  {sid}: в пути отряды {moving}')
         while True:
-            busy = lambda x: any(r['unit'] in moving for r in x['roadUnits'])
+            def busy(x):
+                by = {u['ptr']: u for u in x['units']}
+                return any(p in by and by[p]['town'] != d for p, d in dest.items())
             target = s.day() + every
             d = s.run_until(lambda x: x['day'] >= target or not busy(x), label=sid)
             k += 1
@@ -469,7 +475,8 @@ def setup_battle(tag):
     write_meta(D, dict(run=str(s.dir.relative_to(MAIN)), notes=notes))
 
 
-OWN_AT, ENEMY_AT = (170, 470), (650, 470)
+OWN_MAP, ENEMY_MAP = (330, 360), (500, 230)   # точки карты провинции (вид 3, кнопка 212,13): вид 1 туда, люди — в центр экрана
+OWN_AT, ENEMY_AT = (600, 450), (600, 220)   # вне окна консоли (10,40,460,350): иначе `man` ставит людей в точку по умолчанию
 BATTLES = {
     'a1-sw10': (['man swordsman 0 10'], ['man swordsman 1 10'], None, 'emulate'),
     'a2-mixed': (['man swordsman 0 5', 'man archer 0 5', 'man spearman 0 5'], ['man swordsman 1 8', 'man archer 1 4'], None, 'emulate'),
@@ -489,12 +496,15 @@ def run_exit(s, D, meta, how, settle=0):
     import threading
     stop, frames = threading.Event(), {}
 
+    P0 = s.mem.prov()['ptr']
+    idx = {i for i, v in s.mem.men(fields={'prov', 'hp'}).items() if v['prov'] == P0 and v['hp'] > 0}
+
     def rec():
-        P = s.mem.prov()['ptr']
+        P = P0
         while not stop.is_set():
             try:
                 f1 = s.mem.frame(); r = rng(s.mem)
-                men = {i: v for i, v in s.mem.men(fields=FIELDS_BATTLE).items() if v['prov'] == P and v['hp'] > 0}
+                men = {i: v for i, v in s.mem.men(idx, fields=FIELDS_BATTLE).items() if v['prov'] == P}
                 r2 = rng(s.mem); f2 = s.mem.frame()
             except (OSError, struct.error, TypeError):
                 break
@@ -512,7 +522,12 @@ def run_exit(s, D, meta, how, settle=0):
     s.live(f'move {btn[0]} {btn[1]}', 'sleep 0.3', f'click {btn[0]} {btn[1]}', 'sleep 0.6')
     s.shot('confirm', park=(400, 560))
     s.live('key Return')
-    ok = s.live('wait_log "Shell Restored to Realm Shell" 20')
+    ok = s.live('wait_log "(Shell Restored to Realm Shell|Show battlestat)" 20')
+    if ok and 'Show battlestat' in s.since():
+        s.live('sleep 1.5')
+        s.shot('battlestat', park=(400, 560))
+        s.live('move 400 424', 'sleep 0.3', 'click 400 424', 'sleep 1')
+        ok = s.live('wait_log "Shell Restored to Realm Shell" 20')
     stop.set(); th.join(5)
     s.live('sleep 2')
     meta['log'] = [l for l in s.since().splitlines() if BATTLE_RX.search(l) and 'dspshim' not in l]
@@ -529,9 +544,19 @@ def run_exit(s, D, meta, how, settle=0):
     meta['realmUnits'] = st['units']
     meta['roadUnits'] = st['roadUnits']
     s.save_to(1, D / 'after.tsg')
-    mine = lambda x: [r for r in x['roadUnits'] if r['unit'] is not None and x['units'][r['unit']]['tribe'] == 0]
-    if how == 'escape' and mine(st):
-        s.run_until(lambda x: not mine(x), timeout=200, label='escape-arrive')
+    ptrs = [u['ptr'] for u in st['units'] if u['tribe'] == 0 and u['men']]
+    meta['escapeUnits'] = ptrs
+    town0 = {u['ptr']: u['town'] for u in st['units']}
+
+    def moving(x):   # свой отряд ещё не дошёл: в пути или в исходном городе с командой
+        by = {u['ptr']: u for u in x['units']}
+        return any(p in by and (by[p]['town'] is None or by[p]['town'] == town0[p]) for p in ptrs)
+    if how == 'escape' and ptrs:
+        tr = RealmTracer(s.mem, D / 'trace.jsonl')
+        try:
+            s.run_until(lambda x: not moving(x), timeout=300, label='escape-arrive')
+        finally:
+            tr.stop()
         st = s.state()
         meta['arrived'] = dict(day=st['day'], units=st['units'])
         s.save_to(2, D / 'arrived.tsg')
@@ -552,8 +577,10 @@ def battle(sid, tag, rep=1):
         s.to_province()
         if mana:
             meta['console'][mana] = s.con(mana, at=(400, 560))
+        s.live('click 212 13', 'sleep 1.5', f'click {OWN_MAP[0]} {OWN_MAP[1]}', 'sleep 1', 'key F1', 'sleep 1.5')
         for c in own:
             meta['console'][c] = s.con(c, at=OWN_AT, expect='created')
+        s.live('click 212 13', 'sleep 1.5', f'click {ENEMY_MAP[0]} {ENEMY_MAP[1]}', 'sleep 1', 'key F1', 'sleep 1.5')
         for c in enemy:
             meta['console'][c] = s.con(c, at=ENEMY_AT, expect='created')
         run_exit(s, D, meta, how)
@@ -596,12 +623,11 @@ class DS(RS):
         out = self.con('jewel +0', at=REALM_PARK)
         cur = None
         for l in out:
-            m = re.search(r'(-?\d+)', l)
+            m = re.search(r'is (-?\d+) now', l)
             if m:
                 cur = int(m.group(1))
         if cur is None:
-            out = self.con('jewel +1', at=REALM_PARK)
-            cur = int(re.search(r'(-?\d+)', out[-1]).group(1))
+            raise RuntimeError(f'jewel: {out}')
         if cur != j:
             out = self.con(f'jewel {"+" if j > cur else "-"}{abs(j - cur)}', at=REALM_PARK)
         return out
@@ -775,7 +801,67 @@ def cargo_probe(tag):
     log(json.dumps(steps))
 
 
-TASKS = {'setup-routes': setup_routes, 'p-cargo': cargo_probe, 'e0-attack-31': attack_setup,
+BTN1, BTN2 = (342, 398), (342, 418)   # кнопки действий окна Diplomacy: верхняя и нижняя (кадр dip-neutral разведки)
+# id → (до, казна игрока перед действием или None, кнопка, вид окна: 'sure' (SureBox) / 'jewel' (JewelBox))
+DIPS = {
+    'd1-war': ('B0', None, BTN2, 'sure'),
+    'd2-peace-839': ('d1-war', 839, BTN1, 'jewel'),
+    'd3-peace-840': ('d1-war', 840, BTN1, 'jewel'),
+    'd4-ally-4549': ('B0', 4549, BTN1, 'jewel'),
+    'd5-ally-4550': ('B0', 4550, BTN1, 'jewel'),
+    'd6-break': ('d5-ally-4550', None, BTN1, 'sure'),
+}
+
+
+def dip_task(sid, tag):
+    src, jewels, btn, kind = DIPS[sid]
+    srcp = B0 if src == 'B0' else SC / src / 'after.tsg'
+    D = SC / sid
+    shutil.rmtree(D, ignore_errors=True)
+    D.mkdir(parents=True)
+    put(srcp, D / 'before.tsg')
+    tmp = SC / '_in' / sid / 'save'
+    shutil.rmtree(tmp.parent, ignore_errors=True); tmp.mkdir(parents=True)
+    shutil.copyfile(srcp, tmp / 'save00.tsg')
+    s = DS(f's10-{sid}-{tag}', saves=tmp)
+    meta = dict(id=sid, before=src, jewels=jewels, err=None)
+    try:
+        s.load(0)
+        if jewels is not None:
+            meta['jewelConsole'] = s.set_jewels(jewels)
+        s.dip_open()
+        s.shot('dip', park=(700, 560))
+        s.mark()
+        s.live(f'move {btn[0]} {btn[1]}', 'sleep 0.3', f'click {btn[0]} {btn[1]}', 'sleep 0.8')
+        s.shot('box', park=(700, 560))
+        if kind == 'sure':
+            s.live(f'move {SURE_YES[0]} {SURE_YES[1]}', 'sleep 0.3', f'click {SURE_YES[0]} {SURE_YES[1]}', 'sleep 1')
+        else:
+            s.jewel_max()
+            s.shot('box-max', park=(700, 560))
+            s.live(f'move {JEWEL_OK[0]} {JEWEL_OK[1]}', 'sleep 0.3', f'click {JEWEL_OK[0]} {JEWEL_OK[1]}', 'sleep 1')
+        s.shot('answer', park=(700, 560))
+        s.live(f'move {ANSWER_OK[0]} {ANSWER_OK[1]}', 'sleep 0.3', f'click {ANSWER_OK[0]} {ANSWER_OK[1]}', 'sleep 1')
+        s.shot('dip-after', park=(700, 560))
+        s.dip_close()
+        meta['log'] = [l for l in s.since().splitlines() if 'dspshim' not in l and 'MLBPhase' not in l][:40]
+        s.save_to(1, D / 'after.tsg')
+        meta['tribesBefore'] = node_json('tribes.ts', D / 'before.tsg')['tribes'][:2]
+        meta['tribesAfter'] = node_json('tribes.ts', D / 'after.tsg')['tribes'][:2]
+    except Exception as e:
+        meta['err'] = str(e)
+        log('  ОШИБКА', e)
+    finally:
+        s.quit()
+    put(s.dir / 'game.log', D / 'game.log')
+    for p in s.dir.glob('*.png'):
+        put(p, D / p.name)
+    meta['run'] = str(s.dir.relative_to(MAIN))
+    write_meta(D, meta)
+    log('OK' if not meta['err'] else 'FAIL', sid, json.dumps(meta.get('tribesAfter'))[:600])
+
+
+TASKS = {'setup-routes': setup_routes, **{k: (lambda k: lambda tag: dip_task(k, tag))(k) for k in DIPS}, 'p-cargo': cargo_probe, 'e0-attack-31': attack_setup,
          'e1-emulate': lambda tag: attack_emulate(tag), 'e1-emulate-r2': lambda tag: attack_emulate(tag, 2),
          'e1-escape': lambda tag: attack_emulate(tag, 1, 'escape'), 'dip-probe': dip_probe, 'setup-battle': setup_battle,
          **{k: (lambda k: lambda tag: battle(k, tag))(k) for k in BATTLES},

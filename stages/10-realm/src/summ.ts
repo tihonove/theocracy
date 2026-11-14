@@ -14,7 +14,7 @@ const out: any = {
   tribes: d.game.tribes.slice(0, 8).map((t: any) => ({ id: t.id, jewel: t.jewel, relation: t.relation, modification: t.modification, mana: t.mana })),
   owners: r.provinces.items.map((p: any) => p.owner),
   units: r.realmUnits.items.map((u: any, k: number) => ({ k, cmds: u.cmds.items.map((c: any) => [c.cls, c.unk14, c.unk4, c.unk10]), currentCmd: u.currentCmd,
-    town1: u.id, fields: u.fields, tail: u.tail, unk28: u.unk28, unk2e: u.unk2e, province: u.province, unkC4: u.unkC4,
+    town1: u.id, store: Array.from({ length: 7 }, (_, i) => u.unkA4[4 * i] | u.unkA4[4 * i + 1] << 8 | u.unkA4[4 * i + 2] << 16 | u.unkA4[4 * i + 3] << 24), storeCap: u.unkC4, fields: u.fields, tail: u.tail, unk28: u.unk28, unk2e: u.unk2e, province: u.province, unkC4: u.unkC4,
     groups: u.men.groups.map((g: any) => [g.leader.index, g.members.map((m: any) => m.index)]), men: flat(u.men).map(man) })),
   roads: r.roads.items.map((x: any, i: number) => ({ i, units: x.units.items })).filter((x: any) => x.units.length),
   towns: r.crosses.items.map((c: any, i: number) => ({ i, units: c.units.ids })).filter((x: any) => x.units.length),
