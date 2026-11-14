@@ -99,6 +99,12 @@ export interface AiModule extends SimModule {
   think(obs: AiObservation, ctx: SimContext): readonly Command[];
   /** ИИ боя в кадре провинции (cBattleAI::Process из cProvince::Do), если реализация его ведёт. */
   provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
+  /** Вход игрока в провинцию (cProvince::vslot1 0x81c81d0, после маны ИИ, до расстановки людей без места FUN_081ca040):
+   *  владелец 0…7 не игрок — cTribe::AISpawnArmy, затем cTribe::AIPlaceWorkers. Нет — ничего. Этап 11. */
+  provinceEnter?(s: GameState, province: number, ctx: SimContext): void;
+  /** Выход игрока из провинции (cProvince::vslot2 0x81c9110, после экономики выхода, до Realm): владелец (на момент
+   *  входа — DAT_0865aa8c) 0…7 не игрок — cTribe::AIMenToArmy. `ownerAtEnter` — владелец при входе. Нет — ничего. Этап 11. */
+  provinceLeave?(s: GameState, province: number, ownerAtEnter: number, ctx: SimContext): void;
 }
 
 /** Миссии Prophecy (этап 12): сценарий и обработчик миссий (iScenario/iMissionHandler). */

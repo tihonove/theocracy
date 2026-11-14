@@ -14,9 +14,11 @@
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
 //        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
-//   Вход в провинцию: economy.provinceEnter? → мана ИИ → люди без места (cProvince::vslot1 0x81c81d0).
-//   Выход из провинции: economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник), затем
-//   realm.provinceLeave? (FUN_081fa220 — люди в постройках-выходах уходят отрядом Realm).
+//   Вход в провинцию: economy.provinceEnter? → мана ИИ → ai.provinceEnter? (AISpawnArmy, AIPlaceWorkers) → люди без места
+//   (cProvince::vslot1 0x81c81d0).
+//   Выход из провинции: economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник),
+//   ai.provinceLeave? (AIMenToArmy владельца при входе), затем realm.provinceLeave? (FUN_081fa220 — люди в
+//   постройках-выходах уходят отрядом Realm).
 
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
@@ -121,17 +123,20 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       // cProvince::vslot1 0x81c81d0 (вход): экономика входа (Governor_Run, Emulate, EatHealBirth) — шов economy, затем мана ИИ
       mods.economy.provinceEnter?.(s, c.province, ctx);
       aiManaOnProvinceEnter(s.save, ctx.params);
+      mods.ai.provinceEnter?.(s, c.province, ctx); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
       // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
       const terrain = ctx.terrain?.(c.province);
       if (terrain) placeVoidMen(s.save, c.province, terrain);
-      s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0 };
+      s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0, owner: s.save.game.realm.provinces.items[c.province].owner };
       ctx.emit({ type: 'enteredProvince', province: c.province });
       return;
     }
     case 'leaveProvince': {
       if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
       const p = s.screen.province;
+      const ownerAtEnter = s.screen.owner ?? s.save.game.realm.provinces.items[p].owner;
       mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
+      mods.ai.provinceLeave?.(s, p, ownerAtEnter, ctx); // там же: AIMenToArmy владельца при входе (DAT_0865aa8c; этап 11)
       s.screen = { kind: 'realm' };
       unlockRealm(s, ctx); // FUN_081f9430
       if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
