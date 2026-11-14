@@ -36,6 +36,14 @@ def scr(m, x, y):
     return 32 * x - P['viewX'] + (16 if y % 2 else 0) + 16, 10 * y - P['viewY'] + 10
 
 
+def scr_cell(m, x, y):
+    """Клетка → точка экрана, которую обработчик мыши провинции переводит именно в эту клетку (строка журнала
+    «Actual position … MM(x,y) PP(px,py)»: PP = экран + (viewX, viewY − 30), клетка = (⌊PPx/32⌋, ⌊PPy/10⌋) ✅ разведка e-stars4)."""
+    P = m.prov()
+    # клетка = (⌊(PPx + 16)/32⌋, ⌊PPy/10⌋) в обоих рядах ✅ (e-stars4: PP(4184,2413) → MM(131,241); PP(4136,2403) → (129,240))
+    return 32 * x + 8 - P['viewX'], 10 * y + 3 - P['viewY'] + 30
+
+
 def man_xy(m, i):
     v = m.men({i}, fields={'x', 'y'})[i]
     return v['x'], v['y']
@@ -131,26 +139,44 @@ class Ctx:
         return new
 
     def cast(self, idx, target=None, sel=True):
-        """Выделить жреца, клавиша заклинания idx; target: None (сразу), ('man', i) или ('cell', x, y) — правый щелчок."""
+        """Выделить жреца, клавиша заклинания idx; target: None (сразу), ('man', i) или ('cell', x, y) — правый щелчок.
+        Цель-человек: щелчок по фигуре (не по клетке): пробуем точки вокруг фигуры, пока у жреца не появится
+        currentSpell / mode 11 (приказ принят) — промах по фигуре игра молча пропускает (разведка e-stars4, e-nature5-heal)."""
         pr = self.meta['priest']
         if sel:
             select(self.s, pr)
-        cmds = [f'key {KEYS[idx]}']
         tgt = None
-        if target:
-            if target[0] == 'man':
-                cx, cy = man_xy(self.m, target[1])
-            else:
-                cx, cy = target[1], target[2]
-            x, y = scr(self.m, cx, cy)
-            tgt = dict(kind=target[0], ref=target[1] if target[0] == 'man' else None, cell=[cx, cy], screen=[x, y])
-            cmds += ['sleep 0.3', f'move {x} {y}', 'sleep 0.3', f'rclick {x} {y}']
+        tries = []
+        if target is None:
+            pts = [None]
+        elif target[0] == 'man':
+            cx, cy = man_xy(self.m, target[1])
+            x0, y0 = scr(self.m, cx, cy)
+            pts = [(x0, y0), (x0, y0 - 12), (x0 - 8, y0 - 22), (x0 + 8, y0 - 6), scr_cell(self.m, cx, cy), (x0, y0 + 6)]
+            tgt = dict(kind='man', ref=target[1], cell=[cx, cy])
+        else:
+            cx, cy = target[1], target[2]
+            pts = [scr_cell(self.m, cx, cy)]
+            tgt = dict(kind='cell', ref=None, cell=[cx, cy])
         f0 = self.m.frame()
-        self.s.mark()
-        self.s.live(*cmds)
-        act = re.findall(r'Actual position: TD\((-?\d+),(-?\d+)\) MM\((-?\d+),(-?\d+)\) PP\((-?\d+),(-?\d+)\)', self.s.since())
-        return self.ev('cast', spellIndex=idx, key=KEYS[idx], target=tgt, frameKey=f0, frameDone=self.m.frame(),
-                       actual=[list(map(int, a)) for a in act])
+        for k, pt in enumerate(pts):
+            self.s.mark()
+            cmds = [f'key {KEYS[idx]}']
+            if pt:
+                cmds += ['sleep 0.3', f'move {pt[0]} {pt[1]}', 'sleep 0.3', f'rclick {pt[0]} {pt[1]}']
+            fk = self.m.frame()
+            before = self.m.men({pr}, fields={'curSpell'})[pr]['curSpell']
+            self.s.live(*cmds)
+            act = re.findall(r'Actual position: TD\((-?\d+),(-?\d+)\) MM\((-?\d+),(-?\d+)\) PP\((-?\d+),(-?\d+)\)', self.s.since())
+            time.sleep(0.4)
+            v = self.m.men({pr}, fields={'curSpell', 'mode'})[pr]
+            ok = v['mode'] == 11 or (bool(v['curSpell']) and v['curSpell'] != before)
+            tries.append(dict(screen=list(pt) if pt else None, frameKey=fk, frameDone=self.m.frame(), accepted=ok,
+                              actual=[list(map(int, a)) for a in act]))
+            if ok or target is None or target[0] != 'man':
+                break
+        return self.ev('cast', spellIndex=idx, key=KEYS[idx], target=tgt, frameKey=f0, tries=tries,
+                       accepted=tries[-1]['accepted'])
 
     def wait(self, sec):
         self.s.live(f'sleep {sec}')
@@ -323,6 +349,19 @@ def r_on_foe(idx, n=1, wait=22):
     return fn
 
 
+def r_heal(idx, wait=12):
+    """Свой мечник рубится с вражеским всадником (прижат каменным воином нет — свой мечник и есть держатель); через 3 с
+    заклинание idx (лечение) по своему мечнику."""
+    def fn(c):
+        c.console('mannaking 1000')
+        o = c.spawn('swordsman', 0, 1, FOE_FAR)
+        c.spawn('knight', 1, 1, (FOE_FAR[0] + PIN_DX, FOE_FAR[1]))
+        c.wait(3)
+        c.cast(idx, ('man', o[0]))
+        c.wait(wait)
+    return fn
+
+
 def r_icon(idx, n=10, wait=30):
     """«Нажать иконку» idx (без цели); n врагов (прижатых) в поле."""
     def fn(c):
@@ -370,6 +409,7 @@ RUNS = {
     'e-moon4': dict(setup='moon', fn=r_buff(3, 25), desc='Moon4 Skin of Stone — свой мечник'),
     'e-soul4': dict(setup='soul', fn=r_buff(3, 22), desc='Soul4 Spirit of Braveness — свой мечник'),
     'e-nature5': dict(setup='nature', fn=r_buff(3, 12), desc='Nature5 Help from Nature (кнопка 3) — свой мечник'),
+    'e-nature5-heal': dict(setup='nature', fn=r_heal(3, 12), desc='Nature5 — свой мечник, раненый всадником'),
     'e-stars4': dict(setup='stars', fn=r_on_foe(3), desc='Stars4 Dark Flower — враг-мечник (прижат)'),
     # площадные (кнопка 2)
     'e-stars3': dict(setup='stars', fn=r_area(2), desc='Stars3 Night Vortex — 9 мечников'),
