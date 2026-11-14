@@ -80,6 +80,42 @@ function single(start: GameState, env: BuildEnv | undefined, name: string, x: nu
   return s;
 }
 
+
+const GRID = 11, MID = 5; // число: сетка строя 11×11, командир в (5, 5) (cFormationLeader 0x80ae850)
+const NEW_TEMPLATES = [-1, 0, 1, 4]; // число: шаблоны сеток нового командира 0…3
+/** Отряд строевого командира, как после GROUP в открытой провинции (Man_AddInferior 0x80a7470): сетки 4 × 11×11, командир в
+ *  (5, 5), место подчинённого в каждой сетке — (5 + dx, 5 + dy/2) от командира (свободное — кольцами, здесь клетки различны);
+ *  максимумы подчинённых — с процентами командира (leadPct). Раскладку по шаблонам и сбор делает команда menGroup модуля боя. */
+function squad(s: GameState, P: Params, p: Province, tribe: number, lead: readonly [string, number, number], men: readonly (readonly [string, number, number])[]): Man {
+  const L = tribeMan(s, P, p, lead[0], tribe, lead[1], lead[2], DIR_RIGHT);
+  const l = p.men[tribe];
+  l.singles.splice(l.singles.indexOf(L), 1);
+  const g = { leader: L, members: [] as Man[] };
+  l.groups.push(g);
+  L.grids = { w: GRID, h: GRID, cells: NEW_TEMPLATES.map(() => new Array<number>(GRID * GRID).fill(0)), tail: NEW_TEMPLATES.map(t => t >>> 0) };
+  L.unk1bc = 0; L.unk1bd = 0; L.unk1be = [];
+  for (let i = 0; i < NEW_TEMPLATES.length; i++) { L.unk1be.push(MID, MID); L.grids.cells[i][MID + MID * GRID] = L.index; }
+  for (const [n, x, y] of men) {
+    const m = tribeMan(s, P, p, n, tribe, x, y, DIR_RIGHT);
+    l.singles.splice(l.singles.indexOf(m), 1);
+    g.members.unshift(m); // в начало списка
+    const px = MID + (x - L.x), py = MID + Math.trunc((y - L.y) / 2); // число: y людей — шаг 2
+    m.unk1be = [];
+    for (let i = 0; i < NEW_TEMPLATES.length; i++) { m.unk1be.push(px >>> 0, py >>> 0); L.grids.cells[i][px + py * GRID] = m.index; }
+    recalcStats(m, s.save.game.tribes[tribe]?.unkRect ?? [100, 100, 100, 100], P, L.leadPct); // число: качество 100 % ❓
+  }
+  return L;
+}
+/** Провинция 25 без своих людей (консоль `killtribe 0`): прочь всех своих, кроме сделанных. */
+function killtribe0(p: Province, keep: Set<Man>): void {
+  const l = p.men[0];
+  l.singles = l.singles.filter(m => keep.has(m) || m.caste === caste('MitemObj'));
+  l.groups = l.groups.filter(g => keep.has(g.leader));
+}
+// число: клетки отряда эталона (work/8-combat/squad/start.tsg: командир №280 и мечники №281, 284–287)
+const SQUAD_MEN: readonly (readonly [string, number, number])[] = [[SW, 119, 242], [SW, 120, 242], [SW, 120, 240], [SW, 118, 238], [SW, 121, 240]]; // число: клетки
+const PALACE = 477; // число: хэндл дворца (Bossbld) провинции 25 новой партии ✅ capture/surrender
+
 export const COMBAT_STATES: readonly BuiltState[] = [
   {
     id: 'move-open',
@@ -105,9 +141,9 @@ export const COMBAT_STATES: readonly BuiltState[] = [
   {
     id: 'move-squad',
     title: 'движение: отряд (командир и 4 мечника)',
-    description: 'Новая партия; в провинции 25 отряд: командир Comm1 на (123, 234), подчинённые-мечники вокруг. Приказ manMove ' +
-      'командиру — подчинённым тот же приказ в ту же клетку (нестроевой вариант, mechanics.md §5.4; места строя ❓ — кусок Д); ' +
-      'стоящие подчинённые собираются у командира (Rest 0x10, ГСЧ). С эталоном не сверено ❓.',
+    description: 'Новая партия; в провинции 25 командир Comm1 на (123, 234) и мечники вокруг — отряд без сеток строя (как в .tsg ' +
+      'до GROUP). Команда menGroup (GROUP) соберёт строй; приказ manMove командиру — подчинённым PrepareTeamMove (Follow, ' +
+      'mechanics.md §5.4). Строй под командиром на марше — состояние squad-march.',
     build(start, env) {
       const { s, P, p } = begin(start, env);
       const lead = consoleMan(s, P, p, 'Comm1', 123, 234); // число: клетка из съёмки эталона
@@ -125,6 +161,81 @@ export const COMBAT_STATES: readonly BuiltState[] = [
     description: 'Новая партия; в провинции 25 свободный раб на клетке (116, 241). Приказ manToBuilding в Small Store (хэндл 468): ' +
       'путь к следу постройки, вход (mechanics.md §2.4) (маршрут R8) — эталон 677 кадров, 111 шагов, вошёл ✅ порт так же.',
     build: (s, env) => single(s, env, 'Slave', 116, 241), // число: клетка из съёмки эталона
+  },
+  {
+    id: 'squad-march',
+    title: 'отряд: командир и 5 мечников на марше',
+    description: 'Провинция 25 без своих (killtribe 0); командир Comm1 №1 на (119, 240) и 5 мечников в строю вокруг — как отряд ' +
+      'эталона squad/start.tsg после GROUP (максимумы мечников 120/18000/50/40 ✅). Приказ manMove командиру в (128, 234): ' +
+      'подчинённые сразу Follow 0xd, разворот к командиру, через +15 кадров — «в ногу» (0xe), командир шагает на +17, все на ' +
+      'местах (+9, −6) на +90 — у эталона и порта кадр в кадр ✅ (tests/combat-squad.test.ts, squad/march).',
+    build(start, env) {
+      const { s, P, p } = begin(start, env);
+      const L = squad(s, P, p, 0, ['Comm1', 119, 240], SQUAD_MEN); // число: клетка командира
+      killtribe0(p, new Set([L, ...p.men[0].groups.find(g => g.leader === L)!.members]));
+      return s;
+    },
+  },
+  {
+    id: 'squad-vs-squad',
+    title: 'отряд против отряда',
+    description: 'Свой отряд (командир и 5 мечников, как squad-march) против отряда племени 1 (командир и 5 мечников у (128, 243)). ' +
+      'Бой строем (cFormationLeader::vslot17): командир назначает подчинённым цели — они дерутся в mode 4, сам в охране. ' +
+      'У эталона (squad/fight: отряд против 5 мечников) — Victory ×2 ✅; порт — Victory ✅; кадры не сверены (осмотр строя ❓).',
+    build(start, env) {
+      const { s, P, p } = begin(start, env);
+      const L = squad(s, P, p, 0, ['Comm1', 119, 240], SQUAD_MEN); // число: клетка командира
+      squad(s, P, p, 1, ['Comm1', 130, 243], [[SW, 128, 243], [SW, 129, 245], [SW, 129, 241], [SW, 128, 241], [SW, 128, 245]]); // число: клетки (squad/fight)
+      killtribe0(p, new Set([L, ...p.men[0].groups.find(g => g.leader === L)!.members]));
+      return s;
+    },
+  },
+  {
+    id: 'capture-palace',
+    title: 'захват: мечник у вражеского дворца',
+    description: 'Как capture/surrender эталона: игрок сдался (все 20 построек провинции 25 — племени 1, владелец 0), у игрока ' +
+      'мечник на (115, 243), враг-мечник племени 1 у (126, 241). Приказ manToBuilding во дворец (477): мечник доходит до стены — ' +
+      'дворец становится племени 0, внутрь не входит, сам — в охрану (Guard, враг рядом) ✅ (у эталона через 69/70 кадров).',
+    build(start, env) {
+      const { s, P, p } = begin(start, env);
+      const me = tribeMan(s, P, p, SW, 0, 115, 243, DIR_RIGHT); // число: клетка эталона
+      tribeMan(s, P, p, SW, 1, 126, 241, 4); // число: клетка и направление
+      for (const b of p.buildings) b.tribe = 1; // «Player surrenders.»: Province_TransferTribe 0 → 1 — и постройки
+      killtribe0(p, new Set([me]));
+      void PALACE;
+      return s;
+    },
+  },
+  {
+    id: 'last-defender',
+    title: 'поражение: последний защитник',
+    description: 'Провинция 25 — единственная у игрока; в ней один свой мечник с HP 20 против двух мечников племени 1. Мечник гибнет → ' +
+      'конец боя (50 кадров) → бойцы только у врага → провинция племени 1 (FUN_081c94c0) → окно итогов «Defeat» → выход в Realm → ' +
+      'GAME OVER (AZTEC), flow = lost — как B1 р2/B3 р1 эталона ✅ (tests/combat-end.test.ts).',
+    build(start, env) {
+      const { s, P, p } = begin(start, env);
+      const me = tribeMan(s, P, p, SW, 0, 118, 240, DIR_RIGHT); // число: клетка B1
+      me.cur[0] = 20; // число: HP 20
+      tribeMan(s, P, p, SW, 1, 126, 241, 4); tribeMan(s, P, p, SW, 1, 126, 243, 4); // число: клетки
+      killtribe0(p, new Set([me]));
+      return s;
+    },
+  },
+  {
+    id: 'surrender-fight',
+    title: 'капитуляция: раненый враг сдаётся',
+    description: 'Как B5 р2: свой мечник с Axe of Nature (HP 170, ATT 60) против мечника племени 1 с HP 39. Проверка капитуляции ' +
+      '(раз в 20…50 кадров, ГСЧ): перевес ≥ 10 — «Enemy surrenders.»: враг становится рабом игрока, HP по доле (39/126 → 15/50 ✅).',
+    build(start, env) {
+      const { s, P, p } = begin(start, env);
+      const me = tribeMan(s, P, p, SW, 0, 122, 242, DIR_RIGHT); // число: клетка B5
+      me.items = [{ type: AXE_OF_NATURE, flag: 1, handle: 0 }]; me.bonus = [...AXE_BONUS];
+      recalcStats(me, s.save.game.tribes[0]?.unkRect ?? [100, 100, 100, 100], P); // число: качество 100 % ❓
+      const foe = tribeMan(s, P, p, SW, 1, 123, 242, 6); // число: клетка и направление B5
+      foe.cur[0] = 39; // число: ✅ HP 39 у эталона перед сдачей
+      killtribe0(p, new Set([me]));
+      return s;
+    },
   },
   {
     id: 'fight-1v1',

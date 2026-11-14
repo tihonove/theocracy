@@ -220,3 +220,13 @@ describe('подбор предмета (userCmd 3 → mode 3 PickUpMagicItem; F
     expect(f.events).toContainEqual(expect.objectContaining({ type: 'itemWarning', warning: 'noPlace' }));
   });
 });
+
+describe('мирная провинция (FUN_081d7e40: battleStatFrames = 50 при создании, конец боя — только после начала)', () => {
+  it('своя провинция без врагов: ни battleBegin, ни battleEnd, ни выхода в Realm', () => {
+    const f = field();
+    put(f, 'Swordsman', 60, 60, 0);
+    for (let i = 0; i < 120; i++) frame(f); // число: больше 50 кадров счётчика
+    expect(f.events.filter(e => ['battleBegin', 'battleEnd', 'leftProvince'].includes(e.type))).toEqual([]);
+    expect(f.s.screen.kind).toBe('province');
+  });
+});

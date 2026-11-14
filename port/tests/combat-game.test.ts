@@ -85,9 +85,8 @@ async function loadedState(id: string): Promise<AppSession> {
 }
 
 describe('кнопки панели человека', () => {
-  it('menOrder: исполнитель — модуль боя (пока нет — unhandled, см. отчёт куска Е)', () => {
-    console.log(`menOrder stop: ${menOrderUnhandled ? 'unhandled' : 'исполнено'}`);
-    expect(typeof menOrderUnhandled).toBe('boolean');
+  it('menOrder: исполнитель — модуль боя (stop/holdpos — combat/orders.ts, кусок Д2)', () => {
+    expect(menOrderUnhandled).toBe(false);
   });
 });
 
