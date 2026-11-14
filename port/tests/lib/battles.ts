@@ -184,11 +184,15 @@ export function surrenderAt(rec: Rec): number | null {
 }
 const surrenders = new WeakMap<Rec, number | null>();
 /** Счётчик капитуляции DAT_084ca13d (байт, общий на игру): у эталона момент проверки задаёт ГСЧ (trunc(20 + 31·Rnd)), поэтому
- *  в записи с капитуляцией порт проверяет ровно в её кадре (счётчик 1 перед ним), а до того — не проверяет (2). */
+ *  в записи с капитуляцией порт проверяет ровно в её кадре (счётчик 1 перед ним), а до того — не проверяет (2); в записи без
+ *  капитуляции порт не проверяет вовсе (иначе его ГСЧ назначит проверку в кадр, где у эталона её не было: B1 р3 — враг с HP 10
+ *  сдавался в кадре 253, у эталона погиб в 254). */
 function forceSurrender(sim: Sim): void {
   if (!surrenders.has(sim.rec)) surrenders.set(sim.rec, surrenderAt(sim.rec));
   const at = surrenders.get(sim.rec);
-  if (at == null || sim.s.screen.kind !== 'province' || sim.s.screen.frames >= at) return;
+  if (sim.s.screen.kind !== 'province') return;
+  if (at == null) { (sim.s.save.game.realm.combat ??= {}).surrender = 2; return; } // число: 2 — проверки в следующем кадре нет
+  if (sim.s.screen.frames >= at) return;
   (sim.s.save.game.realm.combat ??= {}).surrender = sim.s.screen.frames + 1 === at ? 1 : 2; // число: 1 — проверка в следующем кадре
 }
 export const step = (sim: Sim): void => { forceSurrender(sim); sim.events.push(...stepInPlace(sim.s, { dtUs: PROVINCE_FRAME_US }, sim.mods, sim.P, sim.world)); spawnDue(sim); };
