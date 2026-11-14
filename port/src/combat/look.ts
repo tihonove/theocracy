@@ -25,6 +25,7 @@ export const FLAGS = { enemy: 0xd0000, player: 0xf0000, seen: 0x50000, alive: 0x
 const BIT_ALIVE = 0x10000, BIT_FIGHTER = 0x20000, BIT_VISIBLE = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 16–19
 const TRIBE_BITS = 0xffff; // число: младшие 16 бит — 1 << племя
 const TRIBES = 11; // число: племена 0…10 (маска врагов, цикл bVar6 < 0xb)
+const ALL_TRIBES = (1 << TRIBES) - 1; // 0x7ff — маска «все племена» осмотра тип 9 (Nature4 0x826f5c0, Soul6 0x82797b0)
 
 /** Спираль (FUN_08149690): для d = 1…60 — строки r, затем столбцы c таблицы 121×121 с round(√((r−60)² + (c−60)²)) = d;
  *  смещение (c−60)·(w+1) + (r−60)·w, т. е. оси — направления 3 и 5 сетки людей. Таблица расстояний — для типа 6. */
@@ -89,16 +90,29 @@ export function lookSpiral(g: MenGrid, cx: number, cy: number, radius: number, m
   return { found: null, cost };
 }
 
-/** Все люди с флагами на спирали d < радиуса по порядку обхода (мир предметов: «вокруг», FUN_08065e10 тип 9 — обработчик
- *  FUN_0814aea0 не разобран ❓: порядок — спирали, без предела числа). */
-export function lookAll(g: MenGrid, cx: number, cy: number, radius: number, flags: number): Man[] {
+/** FUN_0814aea0 (тип 9 «все вокруг», FUN_08065e10): все люди на спирали d < радиуса, у кого (mask & tribeMask) ≠ 0 и все
+ *  флаги есть, по порядку обхода (обратный вызов магии всегда 0 — обход до конца). Край — как lookSpiral: у края сетки
+ *  (проверка по строкам ±MAXRAD) клетка годна только при 1 < x < w−1, 1 < y < h−1 📖 (cLookAroundInterface.c FUN_0814aea0).
+ *  `mask` по умолчанию — все племена 0…10 (0x7ff — Nature4/Soul6). */
+export function lookAll(g: MenGrid, cx: number, cy: number, radius: number, flags: number, mask: number = ALL_TRIBES): Man[] {
   const t = spiralTable(), out: Man[] = [];
+  const w = g.w, h = g.h, L = cy * w + cx + (cy >> 1);
+  const rowOf = (idx: number) => idx < 0 ? -1 : Math.floor((idx * PAIR + 1) / (w * PAIR + 1));
+  const xOf = (idx: number, y: number) => idx - (y * w + (y >> 1));
+  const span = (PAIR * w + 1) * MAXRAD;
+  const top = L - span, bot = L + span, yt = rowOf(top), yb = rowOf(bot);
+  const edge = yt < PAIR || xOf(top, yt) < PAIR || xOf(bot, yb) >= w - 1 || yb >= h - 1;
   for (let k = 0; k < t.d.length && t.d[k] < radius; k++) {
-    const x0 = cx, y0 = cy;
-    const idx = y0 * g.w + x0 + (y0 >> 1) + t.j[k] * (g.w + 1) + t.i[k] * g.w;
-    if (idx < 0 || idx >= g.occ.length) continue;
-    const m = g.occ[idx] ? g.byIndex.get(g.occ[idx]) : undefined;
-    if (m && (tribeMask(m) & flags) === flags) out.push(m);
+    const idx = L + t.j[k] * (w + 1) + t.i[k] * w;
+    if (edge) {
+      const y = rowOf(idx), x = y < 0 ? -1 : xOf(idx, y);
+      if (!(x > BORDER && y > BORDER && x < w - 1 && y < h - 1)) continue;
+    }
+    const n = idx >= 0 && idx < g.occ.length ? g.occ[idx] : 0;
+    const m = n ? g.byIndex.get(n) : undefined;
+    if (!m) continue;
+    const tm = tribeMask(m);
+    if ((mask & tm) !== 0 && (tm & flags) === flags) out.push(m);
   }
   return out;
 }

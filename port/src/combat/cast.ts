@@ -75,7 +75,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
       const cmd = kind === 'self' ? CMD_CAST.self : kind === 'man' ? CMD_CAST.man : CMD_CAST.point;
       lv.mv.userCmd = { cmd, man: aim.man, x: aim.x, y: aim.y, flag: true };
     },
-    lookAll: (x, y, r) => lookAll(c.g, x, y, r, FLAGS.seen),
+    lookAll: (x, y, r, mask) => lookAll(c.g, x, y, r, FLAGS.seen, mask),
   };
   return (c.body = body);
 }

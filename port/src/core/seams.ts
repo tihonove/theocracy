@@ -100,8 +100,9 @@ export interface SpellBody {
   detach(m: Man, id: number): void;
   /** Приказ жрецу (SelectSpell + CastSelf/CastAt/CastAtPoint, userCmd 0xc/0xa/0xb; оглушённому — ничего). */
   order(m: Man, button: number, kind: 'self' | 'man' | 'point', aim: SpellAim): void;
-  /** Осмотр вокруг клетки (сервер осмотра, тип 9 немедленно): живые и видимые с d < r, порядок спирали. */
-  lookAll(x: number, y: number, r: number): Man[];
+  /** Осмотр вокруг клетки (сервер осмотра, тип 9 немедленно, FUN_0814aea0): живые и видимые (0x50000) с d < r, у кого
+   *  (mask & tribeMask) ≠ 0 (по умолчанию все племена 0…10), у края сетки — только 1 < x < w−1, 1 < y < h−1; порядок спирали. */
+  lookAll(x: number, y: number, r: number, mask?: number): Man[];
 }
 
 /** Числа tribe%d.dsc по порядку файла (@loaders/formats/dsc.ts TRIBE_FIELDS): [25] — мир за провинцию, [26] — союз. */
