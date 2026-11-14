@@ -140,10 +140,11 @@ export const BUILT_STATES: readonly BuiltState[] = [
     id: 'realm-owners',
     title: 'Realm: провинции сменили владельцев',
     description: 'Province.owner (+0x40aae 📖) переставлен по кругу 0 → 1 → … → 7 → 0 у всех провинций, ничьих нет: карта ' +
-      'Realm перекрашена (цвет — таблица племён DAT_085a1fc0). Люди и постройки не тронуты ❓ (только для вида).',
+      'Realm перекрашена (цвет — таблица племён DAT_085a1fc0); одна провинция игрока — его (иначе GAME OVER). Люди и постройки не тронуты ❓ (только для вида).',
     build(s) {
-      for (const p of s.save.game.realm.provinces.items) p.owner = (p.owner + 1) % TRIBES_SHOWN; // число: см. TRIBES_SHOWN
-      return s;
+      const home = s.save.game.realm.provinces.items.find(p => p.owner === s.save.game.playerTribe);
+      for (const p of s.save.game.realm.provinces.items) if (p !== home) p.owner = (p.owner + 1) % TRIBES_SHOWN; // число: см. TRIBES_SHOWN
+      return s; // одна провинция игрока остаётся его: без провинций — GAME OVER (Realm_CheckGameEnd, core/gameend.ts), сутки не идут
     },
   },
   {
