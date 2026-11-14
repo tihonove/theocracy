@@ -72,6 +72,8 @@ export interface SpellBody {
   at(x: number, y: number): Man | null;
   /** Кадр анимации, её длина и накопитель шага (+0x120, +0x121, +0x168) — для сдвига идущего FUN_080997e0. */
   anim(m: Man): { frame: number; endFrame: number; stepAcc: number };
+  /** Текущий обзор (Man_UpdateVision, cMan +0x84 ❓ имя) — база дальности cSpell::GetRange = 3·обзор − 3. */
+  vision(m: Man): number;
   /** Man_TakeSpellHit 0x8098180: урон `d` сферы `sphere` от заклинателя `caster` (Man.index; 0/призрак — без него). */
   spellHit(victim: Man, caster: number, sphere: number, d: number): void;
   /** Man_AddBonusHP/ST/ATT/DEF (stat 0…3). */

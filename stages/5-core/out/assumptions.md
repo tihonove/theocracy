@@ -227,12 +227,15 @@
 - `port/src/core/save/types.ts` — `fields: number[];            // 2 × u32 ❓`
 - `port/src/core/save/types.ts` — `provListTribe: number;       // u8 → +0x4c ❓`
 - `port/src/core/save/types.ts` — `/** cAIProvince (0x80537b0, 22 байта в потоке). Имена ❓ — по порядку полей объекта (structs.md). */`
+- `port/src/core/seams.ts` — `/** Текущий обзор (Man_UpdateVision, cMan +0x84 ❓ имя) — база дальности cSpell::GetRange = 3·обзор − 3. */`
 - `port/src/core/seams.ts` — `*  (производство за игровые секунды), EatHealBirth (FUN_081db7e0), третий проход ❓. */`
+- `port/src/core/seams.ts` — `*  удаляются — деструкторы заклинаний), до экономики выхода ❓ порядок. Нет — ничего. Этап 9. */`
 - `port/src/core/seams.ts` — `/** После прохода провинций — FUN_081fa6a0 (❓ события сценария со случайностью). */`
 - `port/src/core/state.ts` — `/** Настройки игрока; null — файла нет (игра берёт свои умолчания ❓). */`
 - `port/src/core/state.ts` — `/** Партия идёт или кончилась (флаг «игра идёт» *(realm+0x140c)+0x4f4 и исход миссий ❓). */`
 - `port/src/core/state.ts` — `*  где именно ставится запирание при старте — ❓), экран Realm. */`
 - `port/src/core/step.ts` — `//        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).`
+- `port/src/core/step.ts` — `mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок`
 - `port/states/built/index.ts` — `// и комментарии src/core/save/types.ts; пометки ✅ эталон / 📖 код / ❓ предположение). Каждое состояние проходит`
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
 - `port/states/built/index.ts` — `'(iMissionHandler, 📖 = день Realm − 1 по образцам ❓) сдвинута на столько же. Прочие даты (события, отношения) не тронуты ❓.',`
