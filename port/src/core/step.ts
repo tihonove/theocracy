@@ -9,7 +9,7 @@
 //        n = min(прошло_мс / мс_на_сутки, 10);
 //        если n: realm.unitsAdvance(n); пока n и партия идёт: [missions.day; ai.think за племена 0…7 ≠ игрок;
 //                realm.day]; дата +1; n−1.  Событие days; сброс таймера (остаток теряется);
-//                economy.provincesPass; missions.afterDays;
+//                magic.provincesPass? (пирамиды), economy.provincesPass; missions.afterDays;
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
@@ -169,6 +169,7 @@ function realmFrame(s: GameState, mods: ModuleSet, ctx: SimContext): void {
     }
     ctx.emit({ type: 'days', count: passed, day: realm.day });
     timerReset(s.timer); // FUN_081f5860
+    mods.magic.provincesPass?.(s, passed, ctx); // vslot14 пирамид из Building_Emulate (этап 9) — до сдвига lastEmulateDay
     mods.economy.provincesPass(s, ctx); // FUN_081faba0
     mods.missions.afterDays(s, ctx); // FUN_081fa6a0
   }

@@ -97,6 +97,10 @@ export interface CombatModule extends SimModule {
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */
 export interface MagicModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** Проход провинций после суток Realm, ДО economy.provincesPass (FUN_081faba0 → cProvince::Emulate → Building_Emulate →
+   *  vslot14 cPyramidBuilding::Tick 0x81b9ba0: мана пирамид и выдача жертв). Модуль читает Province.lastEmulateDay раньше,
+   *  чем экономика его сдвинет; `days` — сколько суток прошло в этом кадре Realm. Нет — ничего. Этап 9. */
+  provincesPass?(s: GameState, days: number, ctx: SimContext): void;
 }
 
 /** Что видит ИИ племени. `state` — только чтение; своё — память `memory` (в оригинале cEmpireAI, пишется в .tsg). */

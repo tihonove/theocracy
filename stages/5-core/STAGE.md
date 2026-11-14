@@ -232,3 +232,8 @@
   склады в стройке (и снесённые); оригинал — только готовые ✅ кадры этапа 7 e7-build (Small Store 714 строится: 2300, не 3700),
   e7-demolish (900). Исправлено отдельным коммитом ветки `stage/15-economy-panels` (условие как у `storedInStores`), тест —
   `tests/economy-province-rate.test.ts`.
+- 2026-11-14, от этапа 9 (кусок Б, мана): правки ядра отдельным коммитом ветки `stage/9-magic`. (1) `seams.ts`: у `MagicModule`
+  необязательный `provincesPass?(s, days, ctx)` — мана пирамид (vslot14 `cPyramidBuilding::Tick` 0x81b9ba0 из `Building_Emulate`)
+  считается модулем магии; `step.ts` зовёт его в кадре Realm **до** `economy.provincesPass` (модуль читает `lastEmulateDay`, пока
+  экономика его не сдвинула). (2) `command.ts`: у `cast` необязательные `caster` (Man.index), `x`, `y`. Описание в
+  `out/seams.md` не правил — допишите строку шва при случае.
