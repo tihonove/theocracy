@@ -68,4 +68,5 @@
 - `port/states/built/realm.ts` — `/** Вторая своя провинция (правка: owner = 0, люди и постройки прежнего владельца остаются ❓ показ). */`
 - `port/states/built/realm.ts` — `description: 'Провинция 31 — своя (правка owner ❓ показ); команда march: ${N.march} мечников из 25 в 31 (GoTown + Wait), ' +`
 - `port/states/built/realm.ts` — `description: 'Как realm-caravan-cargo, затем у людей каравана сытость 0 и склад отряда пуст (правка ❓ показ): со следующих суток — ' +`
+- `port/states/built/realm.ts` — `description: 'В провинции 31 (Axocopan) — ${N.battle} мечников игрока и ${N.battle} мечников племени 1 (правка, «консоль» ❓ показ): ' +`
 <!-- ❓ в коде: конец -->

@@ -184,7 +184,7 @@ export const REALM_STATES: readonly BuiltState[] = [
   {
     id: 'realm-battle-10x10',
     title: 'Realm: автобой 10 × 10',
-    description: `В провинции 31 (Axocopan) — ${N.battle} мечников игрока и ${N.battle} мечников племени 1 (правка, «консоль»): ` +
+    description: `В провинции 31 (Axocopan) — ${N.battle} мечников игрока и ${N.battle} мечников племени 1 (правка, «консоль» ❓ показ): ` +
       'вход и окно выхода (win-exit-prov) — Emulate/Escape; пример autobattle.md: пулы 280 и 280.',
     build(s0) { return battle(startNewGame(s0), false); },
   },
