@@ -15,7 +15,7 @@ import { listEmpty } from '../../view/panels/province/hostiles.ts';
 import type { Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { paintPanel, panelRegions, panelUiIdle, STUB_VALUES, type Panel, type PanelCtx } from '../../view/panels/index.ts';
-import { confirmPanel, provExitPanel, type ConfirmKind } from '../../view/panels/windows/index.ts';
+import { battleStatPanel, confirmPanel, provExitPanel, type BattleStatData, type ConfirmKind } from '../../view/panels/windows/index.ts';
 import type { Action } from '../shell.ts';
 
 /** Открытые окна оболочки (сериализуемо; в .tsg не попадает). */
@@ -26,12 +26,15 @@ export interface WindowsState {
   provExit?: { confirm: 'escape' | 'emulate' | null; emulateOff: boolean } | null;
   /** cConfirmVO подтверждения действия панели (снос постройки — кнопка dem, cVOBldPanel::Notify 0xc3): Yes — команда. */
   confirm?: { kind: ConfirmKind; command: Command } | null;
+  /** Окно итогов боя cVOBattleStat (этап 8): модально, провинция под ним стоит (свой цикл FUN_081d81d0); Ok — закрыть. */
+  battleStat?: BattleStatData | null;
 }
-export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm));
+export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm || w.battleStat));
 
 /** Окна в порядке отрисовки (последнее — верхнее, ему ввод). */
 export function windowStack(w: WindowsState | undefined): Panel[] {
   const out: Panel[] = [];
+  if (w?.battleStat) out.push(battleStatPanel(w.battleStat));
   if (w?.menuExit) out.push(confirmPanel('menu'));
   if (w?.confirm) out.push(confirmPanel(w.confirm.kind));
   if (w?.provExit) {
@@ -66,6 +69,7 @@ export function windowsFired(w: WindowsState, fired: readonly string[], who: Pro
   let s: WindowsState = { ...w };
   const actions: Action[] = [];
   for (const id of fired) {
+    if (s.battleStat && !s.menuExit && !s.confirm && !s.provExit) { if (id === 'bstat-ok') s = { ...s, battleStat: null }; continue; } // этап 8
     if (s.menuExit) { if (id === 'confirm-yes' || id === 'confirm-no') s = { ...s, menuExit: false }; continue; } // Yes — выхода из программы нет
     if (s.confirm) { // Yes (0x29a → 0xc4): FUN_080fa880 убирает подпанели, снос vtable+0xf8 — команда ядра; No — закрыть
       if (id === 'confirm-yes') actions.push({ type: 'command', command: s.confirm.command });
