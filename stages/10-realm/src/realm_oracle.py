@@ -369,6 +369,12 @@ def route(sid, tag):
                 raise RuntimeError('слишком долго')
         shutil.copyfile(D / name, D / 'after.tsg')
         s.shot('after', park=REALM_PARK)
+        if any(c[3] == 'enter' for c in cmds):   # Go There And Enter: после прибытия — ещё 5 суток (cUCMDTenting)
+            s.run_days(5)
+            st = s.state()
+            s.save_to(9, D / 'after-enter.tsg')
+            meta['afterEnter'] = dict(day=st['day'], units=st['units'], log=[l for l in s.log().splitlines()
+                                                                            if re.search(r'arriv|Unit|Tent|provMESSAGE', l)][-20:])
     except Exception as e:
         meta['err'] = str(e)
         log('  ОШИБКА', e)
@@ -422,14 +428,7 @@ def time_task(tag):
         run_for('scale-init', 10)
         # пауза: стоит ли
         d0 = s.day(); time.sleep(5); res.append(dict(label='paused-5s', days=s.day() - d0))
-        hx = 310
-        for x in (316, 322, 330, 345, 370, 395, 310):
-            s.live(f'move {hx} {SLIDER_Y}', 'sleep 0.2', 'down', 'sleep 0.2', f'move {(hx + x) // 2} {SLIDER_Y}', 'sleep 0.2',
-                   f'move {x} {SLIDER_Y}', 'sleep 0.2', 'up', 'sleep 0.5')
-            hx = x
-            s.shot(f'slider-{x}', park=REALM_PARK)
-            run_for(f'slider-x{x}', 8)
-        # провинция: время идёт, вход, 20 с, выход
+        # провинция: время идёт, вход, 20 с, выход (шкала партии)
         s.live(f'move {REALM_PARK[0]} {REALM_PARK[1]}', f'click {PAUSE_BTN[0]} {PAUSE_BTN[1]}', 'sleep 2.5')
         dA = s.day()
         s.to_province()
@@ -438,6 +437,16 @@ def time_task(tag):
         dD = s.day(); time.sleep(4); dE = s.day()
         res.append(dict(label='province', beforeEnter=dA, atEnter=dB, after20s=dC, atExit=dD, exitPlus4s=dE))
         log('  ', res[-1])
+        s.pause()
+        s.save_to(2, D / 'after-province.tsg')
+        # ползунок Time Scale: несколько положений, по 3–4 с (партия без еды долго не живёт — GAME OVER ≈ через 2,4 года)
+        hx = 310
+        for x, sec in ((314, 4), (315, 4), (316, 4), (345, 3), (395, 3), (310, 4)):
+            s.live(f'move {hx} {SLIDER_Y}', 'sleep 0.2', 'down', 'sleep 0.2', f'move {(hx + x) // 2} {SLIDER_Y}', 'sleep 0.2',
+                   f'move {x} {SLIDER_Y}', 'sleep 0.2', 'up', 'sleep 0.5')
+            hx = x
+            s.shot(f'slider-{x}', park=REALM_PARK)
+            run_for(f'slider-x{x}', sec)
         s.pause()
         s.save_to(1, D / 'after.tsg')
     except Exception as e:
