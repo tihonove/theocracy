@@ -100,5 +100,5 @@ describe.skipIf(!SURR.length)('капитуляция (cProvince::Do шаг 16 �
       expect(m.cur[1]).toBeLessThanOrEqual(m.max[1]);
     }
     expect(realmLive({ s: sim.s } as never).surrender).toBeGreaterThanOrEqual(20); // новый счётчик trunc(20 + 31·Rnd)
-  }, 300_000);
+  }, 1_200_000); // число: подбор фаз 20 человек B4 — долго (под покрытием — дольше 5 мин)
 });
