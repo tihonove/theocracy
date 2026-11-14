@@ -11,3 +11,4 @@ export * from './hit.ts';
 export * from './fog.ts';
 export * from './radar.ts';
 export * from './tables.gen.ts';
+export * from './missiles.ts';

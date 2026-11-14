@@ -35,6 +35,9 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/core/newgame.ts': '7-economy', 'src/core/placemen.ts': '7-economy', 'src/app/terrain.ts': '7-economy',
   'states/built/economy.ts': '7-economy', 'src/app/economy-lab.ts': '7-economy', 'src/app/economy-values.ts': '7-economy',
   'src/lab/world.ts': '7-economy', 'src/lab/build-env.ts': '7-economy',
+  'src/app/combat-lab.ts': '8-combat', 'src/app/combat-orders.ts': '8-combat', 'src/app/combat-stat.ts': '8-combat',
+  'src/app/combat-view.ts': '8-combat', 'states/built/combat.ts': '8-combat', 'src/core/gameend.ts': '8-combat',
+  'src/view/province/missiles.ts': '8-combat',
   'states/built/realm.ts': '10-realm', 'src/app/realm-world.ts': '10-realm', 'src/app/realm-lab.ts': '10-realm',
 };
 

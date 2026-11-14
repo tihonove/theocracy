@@ -125,6 +125,20 @@
   Остальные замечания — во «Входящие» ниже и этапам 10/12.
 
 ## Входящие
+- 2026-11-14, от этапа 8 (кусок Ж): `port/scripts/gen-assumptions.ts` — в `FILE_STAGE` файлы этапа 8 в чужих модулях
+  (`src/app/combat-*.ts`, `states/built/combat.ts`, `src/core/gameend.ts`, `src/view/province/missiles.ts`) — их ❓ теперь в
+  `stages/8-combat/out/assumptions.md`; блок «❓ в коде» ваших `assumptions.md` перегенерирован (ушли строки `states/built/combat.ts`,
+  обновлена строка `states/built/index.ts` — правка `built/realm-owners` этапом 8, кусок Д2).
+- 2026-11-13, от этапа 8 (кусок В, запись `work/8-combat/gameover/rep1`): GAME OVER по сценарию s7-days (1421/03/17, «You have
+  lost the Halls of Freedom») — в записи боя в провинции нет; похоже на голод → пустая провинция → поражение (как Э8 этапа 7),
+  а не «Ацтеки берут провинцию»; «AZTEC» в строке GAME OVER — вероятно, держава игрока ❓. Формулировку в документах этапа 5 уточнить.
+- 2026-11-13, от этапа 8 (кусок Г): шов «шаг к цели» перенесён в ядро — `SimContext.stepToward?(s, province, man, goal)`
+  (`StepGoal` = клетка людей или здание, `STEP_WAIT` = −2 «стоять в кадре», −1 «дошёл», null — нет карты) и необязательный
+  `CombatModule.stepToward?`; `step.ts` подставляет его из модуля боя. Заглушка боя его не даёт — поведение прежнее.
+  И `SimContext.manOrdered?(man)` / `CombatModule.ordered?` — «человек исполняет приказ боя, другие модули его не водят».
+- 2026-11-13, от этапа 8 (кусок Б): `Man_RecalcStats` перенесён из `src/economy/men.ts` в ядро — `src/core/man.ts`
+  (`recalcStats`, `NO_LEAD_PCT`; добавлены обрезки ATT/DEF в [0, max] как в 0x80937f0 — при `ST_*_PERCENT` 100 без изменений).
+  Общий для экономики и боя; экономика реэкспортирует его прежним именем.
 - 2026-11-14, этап 10 (Realm): (1) шов дополнен — `RealmModule.provinceLeave?` (зовётся в `leaveProvince` после
   отпирания/запирания таймера, до проверки исхода — FUN_081fa470 → FUN_081fa220) и `World.tribeDescr?` /
   `SimContext.tribeDescr?` (числа data/descr/tribe/tribe%d.dsc: цены мира/союза для ответа ИИ). Отдельный коммит, без
@@ -205,6 +219,15 @@
   (resInStores) ✅: e7-full (лесопилка с 100 дерева — в Stored нет), e7-lama (лама с 20 кукурузы — нет). В `query.ts` добавлен
   `storedInStores`, `provinceInfo().stored` берёт его (отдельный коммит); `provinceStock` оставлен как «всего» (resTotal).
 - 2026-11-13, от этапа 14: `tests/save.test.ts` «все .tsg из work/» читает живой каталог `work/0-oracle/runs/` — если в этот момент идёт прогон эталона другого этапа (каталог прогона пересоздаётся), тест падает с ENOENT (поймано: `s8-R1-r1/save/save01.tsg`); повтор — зелёный. Стоит пропускать исчезнувшие файлы или брать список из манифеста.
+- 2026-11-14, от этапа 8 (кусок Д2): условие конца партии **Realm_CheckGameEnd 0x81fa4f0** — в ядре, `core/gameend.ts`
+  (`realmGameEnd(s, params)` → `{result, code}`: 1 GAME OVER (AZTEC), 0 (SPAIN), 2 YOU WIN). `step.ts` `checkOutcome`
+  (FUN_081fa4f0: кадр Realm и выход из провинции) зовёт его, если шов миссий вернул null — у оригинала условие считает Realm,
+  а обработчик миссий только получает код; поэтому поражение работает и на заглушке миссий. Событие `outcome` получило
+  необязательное поле `code`. Тесты — `tests/gameend.test.ts` (в т. ч. запись gameover/rep1).
+- 2026-11-14, от этапа 8 (кусок Д2): состояние каталога `realm-owners` (states/built/index.ts) после сдвига владельцев
+  оставляло игрока без провинций — по коду оригинала это GAME OVER (Realm_CheckGameEnd зовётся каждый кадр Realm,
+  cApplication), а с `core/gameend.ts` порт делает так же: `flow = lost`, сутки не идут (падал lab-catalog «сутки идут»).
+  Поправлено состояние (одна провинция игрока остаётся его, описание дополнено), отдельным коммитом.
 - 2026-11-14, от этапа 15 (кадры Province Info против эталона): `core/query.ts` `storage()` — «Storage capacity» считал и
   склады в стройке (и снесённые); оригинал — только готовые ✅ кадры этапа 7 e7-build (Small Store 714 строится: 2300, не 3700),
   e7-demolish (900). Исправлено отдельным коммитом ветки `stage/15-economy-panels` (условие как у `storedInStores`), тест —

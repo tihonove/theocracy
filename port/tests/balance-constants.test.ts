@@ -59,8 +59,23 @@ describe('нет констант баланса в модулях симуля�
     // не смотрит только сгенерированные таблицы: params (сам модуль параметров), castes и footprints (.data бинарника —
     // свойства каст и маски следов зданий, в selap.txt их нет; генераторы stages/7-economy/src/gen_*.py)
     expect(sim.flatMap(m => tsFiles(resolve(port, m.dir), port)).filter(f => !files.includes(f) && !FORMAT_DIRS.some(d => f.startsWith(d))).sort())
-      .toEqual(['src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/view/panels/province/tables.gen.ts',
+      .toEqual(['src/combat/anims.gen.ts', 'src/combat/castes.gen.ts', 'src/combat/formation.gen.ts', 'src/combat/itemclass.gen.ts', 'src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/view/panels/province/tables.gen.ts',
         'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py) и этап 14 (panels/province: panel_tables.py)
+  });
+
+  // Сгенерированные таблицы боя (не баланс, в selap.txt их нет; генераторы — stages/8-combat/src/):
+  //  castes.gen.ts — виртуальные методы классов cMan_* из бинарника (gen_combat_castes.py);
+  //  anims.gen.ts — кадры и события анимаций людей из mananim/*.idx и инициализаторов cMan_* (gen_anims.ts);
+  //  formation.gen.ts — шаблоны строя из .data 0x84c9780 (gen_formation.py);
+  //  itemclass.gen.ts — классы магических предметов и маски каст из конструкторов cMI_* (gen_item_classes.py).
+  it('смотрит файлы этапа 8: весь бой (src/combat/**, кроме *.gen.ts), его файлы в приложении (src/app/combat-*), ядро (man, gameend)', () => {
+    const combat = tsFiles(resolve(port, 'src/combat'), port);
+    expect(combat.filter(f => !f.endsWith('.gen.ts') && !files.includes(f))).toEqual([]);
+    expect(combat.filter(f => f.endsWith('.gen.ts')).sort()).toEqual(['src/combat/anims.gen.ts', 'src/combat/castes.gen.ts', 'src/combat/formation.gen.ts', 'src/combat/itemclass.gen.ts']);
+    const app = tsFiles(resolve(port, 'src/app'), port).filter(f => /^src\/app\/combat-/.test(f));
+    expect(app.sort()).toEqual(['src/app/combat-lab.ts', 'src/app/combat-orders.ts', 'src/app/combat-stat.ts', 'src/app/combat-view.ts']);
+    for (const f of [...app, 'src/combat/fighter.ts', 'src/combat/fight.ts', 'src/core/man.ts', 'src/core/gameend.ts', 'src/view/province/missiles.ts', 'states/built/combat.ts'])
+      expect(files, f).toContain(f);
   });
 
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {

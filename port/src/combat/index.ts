@@ -1,0 +1,36 @@
+// Модуль боя (этап 8): люди в бою — характеристики, урон, опыт, выносливость, скорость, обзор, герои, предметы (кусок Б);
+// движение, поиск пути, приказы Move/MoveToBuilding/Leave/Stop/Guard и кадр людей провинции (кусок Г); бой в кадре, конец боя, захват, капитуляция, отряд и строй, предметы — кусок Д.
+import type { CombatModule } from '../core/index.ts';
+import { combatFrame, ordered, stepToward } from './frame.ts';
+import { combatCommand } from './orders.ts';
+
+/** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
+export function originalCombat(): CombatModule {
+  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, command: combatCommand };
+}
+
+export * from './castes.gen.ts';
+export * from './fighter.ts';
+export * from './heroes.ts';
+export * from './items.ts';
+export * from './damage.ts';
+export * from './formulas.ts';
+export { MAN_ANIMS, type ManAnim } from './anims.gen.ts';
+export * from './grid.ts';
+export * from './route.ts';
+export * from './live.ts';
+export * from './requests.ts';
+export * from './move.ts';
+export * from './orders.ts';
+export * from './frame.ts';
+export * from './look.ts';
+export * from './fight.ts';
+export * from './missiles.ts';
+export * from './battle.ts';
+export * from './capture.ts';
+export * from './drop.ts';
+export * from './squad.ts';
+export * from './formation.gen.ts';
+export * from './itemclass.gen.ts';
+export * from './pickup.ts';
+export * from './formation-fight.ts';

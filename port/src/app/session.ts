@@ -4,7 +4,7 @@
 
 import {
   createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
-  type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
+  type Command, type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
 import {
@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, shellFrame, shellInput, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, shellFrame, shellInput, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -33,6 +33,14 @@ import { mapWindow } from '../view/province/index.ts';
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
 import { provinceTerrain } from './terrain.ts';
+import { combatFiles, combatPose, missileSprites } from './combat-view.ts';
+import { ordersAt } from './combat-orders.ts';
+import { battleStatOf } from './combat-stat.ts';
+import {
+  gameOverFiles, gameOverLayout, LOCALE_SDB, paintGameOver, scrollPause, scrollReplay, scrollStart, scrollTick, type IntroLayout, type ScrollState,
+} from '../view/index.ts';
+import { paintRealmPointer } from '../view/realm/realm.ts';
+import { battleStatFiles } from '../view/panels/windows/index.ts';
 import { panelCommand, panelValuesFor } from './economy-panels.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom } from './realm-world.ts';
 
@@ -40,6 +48,7 @@ import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom } from './realm-wo
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
 
 export const INIT_DAT = 'data/campaign/init.dat';
+const GAME_AZTEC = 1, GAME_WIN = 2; // число: коды исхода обработчику миссий (core GAME_END: 1 AZTEC, 2 YOU WIN)
 
 export interface Game { state: GameState; runner: Runner }
 
@@ -110,6 +119,7 @@ export class AppSession {
       res: this.res,
       provExit: () => this.provExitInfo(),
       provPointer: s => this.provPointerOf(s),
+      orders: (c, x, y) => this.ordersOf(c, x, y),
     };
   }
 
@@ -131,6 +141,15 @@ export class AppSession {
     const sc = { ...screenFromState(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel };
     return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: c.selectedMen, mouse: c.input?.mouse ?? 0,
       drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state });
+  }
+
+  /** Этап 8: приказ правой кнопкой — выделенным своим (app/combat-orders.ts). */
+  ordersOf(c: ProvCam, x: number, y: number): Command[] {
+    const i = this.shell.province;
+    if (!this.game || i === null) return [];
+    const sc = screenFromState(this.game.state, i);
+    return ordersAt({ res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid },
+      c.selectedMen, { x, y }, c.view, mapWindow(c.panel));
   }
 
   /** Открытая провинция для окна выхода (FUN_081e72f0): чужие есть — окно, Emulate выключена (этап 14, кусок В). */
@@ -187,6 +206,7 @@ export class AppSession {
 
   /** Событие ввода. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
   input(e: InputEvent): void {
+    if (this.gameOver) { this.gameOverInput(e); return; }
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
     this.shell = r.state;
     for (const a of r.actions) this.act(a);
@@ -211,7 +231,8 @@ export class AppSession {
         this.pending = this.pending.then(async () => {
           if (!this.game) return;
           // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
-          await this.res.load(screenFiles(screenFromState(this.game.state, a.province).province));
+          const entered = screenFromState(this.game.state, a.province).province;
+          await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles()]); // этап 8: все действия каст, снаряды, окно итогов
           this.game.runner.send({ type: 'enterProvince', province: a.province });
           this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
           // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
@@ -285,12 +306,73 @@ export class AppSession {
   /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра). */
   tick(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
-    if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm')) {
+    if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
+    const from = this.log.length;
+    // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
+    if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) {
       const ev = this.game.runner.stepBy(dtUs);
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
     }
+    this.afterEvents(from);
+    this.loadCombatFiles();
     this.provinceFiles();
+  }
+
+  // ---------------------------------------------------------------- этап 8: итоги боя и конец партии
+  /** Окно конца партии (cVOMissionInfo, код Realm_CheckGameEnd): поверх всего, партия стоит. */
+  gameOver: { code: number; layout: IntroLayout; scroll: ScrollState; pressed: string | null } | null = null;
+
+  /** События такта: конец боя в открытой провинции — окно итогов; исход партии — окно конца (этап 8). */
+  private afterEvents(from: number): void {
+    for (let k = from; k < this.log.length; k++) {
+      const e = this.log[k] as GameEvent;
+      if (e.type === 'battleEnd' && this.game && this.shell.screen === 'game' && e.province === this.shell.province) {
+        const d = battleStatOf(this.game.state, e.province);
+        if (d) this.shell = { ...this.shell, windows: { ...this.shell.windows, battleStat: d } };
+      }
+      if (e.type === 'leftProvince' && this.shell.screen === 'game') this.shell = shellToRealm(this.shell, this.frames); // сама вышла (конец боя)
+      if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
+    }
+    // окно конца партии — после окна итогов (оригинал: итоги в цикле провинции, выход в Realm, там Realm_CheckGameEnd)
+    if (this.outcomeCode !== null && !this.shell.windows?.battleStat) { this.openGameOver(this.outcomeCode); this.outcomeCode = null; }
+  }
+  private outcomeCode: number | null = null;
+
+  /** Открыть окно конца партии (файлы грузятся; до загрузки окно не рисуется). */
+  openGameOver(code: number): void {
+    this.pending = this.pending.then(async () => {
+      await this.res.load([LOCALE_SDB]);
+      await this.res.load(gameOverFiles(this.res, code));
+      this.gameOver = { code, layout: gameOverLayout(this.res, code), scroll: scrollStart(), pressed: null };
+    });
+  }
+
+  /** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,
+   *  выход), Pause (0x36), Replay (0x51) — свиток (cVOMissionInfo::Notify). */
+  private gameOverInput(e: InputEvent): void {
+    const g = this.gameOver!;
+    if (e.kind !== 'key' && e.kind !== 'keyup') this.shell = { ...this.shell, pointer: { x: e.x, y: e.y } };
+    const at = (x: number, y: number) => g.layout.buttons.find(b => x >= b.rect.x && y >= b.rect.y && x < b.rect.x + b.rect.w && y < b.rect.y + b.rect.h)?.id ?? null;
+    let fired: string | null = null;
+    if (e.kind === 'down' && e.button === 0) g.pressed = at(e.x, e.y);
+    else if (e.kind === 'up') { if (g.pressed && g.pressed === at(e.x, e.y)) fired = g.pressed; g.pressed = null; }
+    else if (e.kind === 'key') fired = g.layout.buttons.find(b => b.hotkey === e.code)?.id ?? null;
+    if (fired === 'pause') g.scroll = scrollPause(g.scroll);
+    else if (fired === 'replay') g.scroll = scrollReplay(g.scroll);
+    else if (fired === 'ok') { this.gameOver = null; this.game = null; this.shell = createShell(this.frames); }
+  }
+
+  /** Этап 8: на карте появились касты, чьих анимаций нет (пришли враги, родился человек) — догрузить (кадр без них — пропуск). */
+  private loadingCombat = false;
+  private loadCombatFiles(): void {
+    const i = this.shell.province;
+    if (this.loadingCombat || !this.game || i === null || this.shell.screen !== 'game') return;
+    const p = this.game.state.save.game.realm.provinces.items[i];
+    const miss = p ? combatFiles(p).filter(f => !this.res.has(f)) : [];
+    if (!miss.length) return;
+    this.loadingCombat = true;
+    void this.res.load(miss).catch(() => undefined).finally(() => { this.loadingCombat = false; });
   }
 
   /** Подпись построек открытой провинции (тип, стадия картинки, улучшен ли дворец), файлы которых загружены. */
@@ -327,7 +409,7 @@ export class AppSession {
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed },
-      people: { ...sc.people, selected: new Set(c.selectedMen) }, side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
+      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: missileSprites(sc.province), side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
   }
 
   /** Province Info открыт — рисовать его вместо провинции (FUN_0807b7e0 — отдельный экран). */
@@ -339,6 +421,12 @@ export class AppSession {
 
   /** Нарисовать текущий кадр в this.frame. */
   render(): Frame {
+    if (this.gameOver) {
+      const g = this.gameOver;
+      paintGameOver(this.frame, this.res, g.code, g.layout, g.scroll, g.pressed);
+      paintRealmPointer(this.frame, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
+      return this.frame;
+    }
     const date = this.game ? formatDay(this.game.state.save.game.realm.day) : '';
     const ps = this.shell.screen === 'game' ? this.provinceScreen() : null;
     const full = this.shell.screen === 'game' ? this.infoPainter() : null;

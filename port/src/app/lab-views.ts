@@ -85,6 +85,7 @@ import {
 } from '../view/province/index.ts';
 import { paintRealmPointer } from '../view/realm/realm.ts';
 import { PROPHECY_START_PROVINCE } from './shell.ts';
+import { combatFiles, combatPose, missileSprites } from './combat-view.ts';
 
 export type ProvinceLabView = 'province' | 'panels' | 'minimap';
 /** Параметры адреса вида провинции: prov — номер провинции (по умолчанию 25); v — 0 ближний / 1 дальний / 2 карта (нет — как в
@@ -101,7 +102,8 @@ export function provinceLabOpts(q: URLSearchParams): ProvinceLabOpts {
 /** Экран провинции по состоянию и параметрам адреса (файлы загружаются). */
 export async function provinceLabScreen(app: AppSession, state: GameState, o: ProvinceLabOpts = {}): Promise<ProvinceScreen> {
   let sc = screenFromState(state, o.prov ?? PROPHECY_START_PROVINCE);
-  await app.res.load([...screenFiles(sc.province), PROVINCE_POINTER]);
+  await app.res.load([...screenFiles(sc.province), ...combatFiles(sc.province), PROVINCE_POINTER]);
+  sc = { ...sc, people: { ...sc.people, pose: combatPose }, missiles: missileSprites(sc.province) }; // этап 8: поза и снаряды из живого состояния боя
   if (o.panel !== undefined) sc = { ...sc, panel: o.panel !== 0 };
   if (o.v === 0 || o.v === 1 || o.v === 2) sc = switchView(app.res, sc, o.v); // число: виды 0, 1, 2 (cProvince+0x40b30)
   if (o.x !== undefined || o.y !== undefined) sc = { ...sc, view: { x: o.x ?? sc.view.x, y: o.y ?? sc.view.y } };

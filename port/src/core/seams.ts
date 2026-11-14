@@ -6,7 +6,7 @@ import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { RngState } from './random.ts';
 import type { GameState } from './state.ts';
-import type { EmpireAI } from './save/index.ts';
+import type { EmpireAI, Man } from './save/index.ts';
 import type { ProvinceTerrain } from './placemen.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
 
@@ -21,6 +21,12 @@ export interface SimContext {
   dispatch(c: Command): void;
   /** Статические данные карты провинции (клетки и флаги, placemen.ts); нет — правила, которым нужна карта, пропускаются. */
   readonly terrain?: (province: number) => ProvinceTerrain | null;
+  /** Шаг к цели настоящим поиском пути (шов модуля боя CombatModule.stepToward, этап 8) — для модулей, которые водят
+   *  людей сами (экономика: носильщики, походы работников). Нет — свой жадный шаг. */
+  readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal) => number | null;
+  /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
+   *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
+  readonly manOrdered?: (man: Man) => boolean;
   /** Описание племени data/descr/tribe/tribe%d.dsc (27 чисел по порядку TRIBE_FIELDS загрузчика этапа 2: цены мира/союза,
    *  армия, рост…); нет файла — null (правила, которым оно нужно, отвечают «нет»). Этап 10. */
   readonly tribeDescr?: (tribe: number) => TribeDescr | null;
@@ -28,6 +34,12 @@ export interface SimContext {
 
 /** Числа tribe%d.dsc по порядку файла (@loaders/formats/dsc.ts TRIBE_FIELDS): [25] — мир за провинцию, [26] — союз. */
 export type TribeDescr = readonly number[];
+
+/** Цель шага: клетка людей или здание (хэндл Building.index). */
+export type StepGoal = { x: number; y: number } | { building: number };
+/** Ответ stepToward «стоять в этом кадре» (ждёт путь, поворачивается, упёрся). Направление 0…7 — шагнуть; −1 — дошёл
+ *  (точка); null — шов не может (нет карты). */
+export const STEP_WAIT = -2; // число: код ответа шва (не направление 0…7 и не −1)
 
 /** Статические данные мира для такта (не состояние: из файлов игры). Даёт приложение (app/terrain.ts). */
 export interface World {
@@ -76,6 +88,10 @@ export interface RealmModule extends SimModule {
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */
 export interface CombatModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** Шаг к цели настоящим путём для чужого модуля (SimContext.stepToward): см. StepGoal, STEP_WAIT. Нет — нет шва. */
+  stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
+  /** Человек занят приказом боя (SimContext.manOrdered). */
+  ordered?(man: Man): boolean;
 }
 
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */

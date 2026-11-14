@@ -80,10 +80,12 @@ export interface IntroLayout {
   scrollEnd: number;
 }
 
-export function introLayout(res: Resources): IntroLayout {
+/** Раскладка окна cVOMissionInfo: текст `textKey` (строка .sdb — имя файла текста), кнопка Back — если `back` (4-й аргумент
+ *  конструктора; у заставки 1, у окна конца партии FUN_0820f500 — 0, этап 8). */
+export function introLayout(res: Resources, textKey = INTRO_TEXT_KEY, back = true): IntroLayout {
   const font = res.font(INTRO_FONT), sf = res.font(SCROLL_FONT);
-  const buttons = INTRO_BUTTONS.map(b => ({ id: b.id, rect: b.rect, text: res.str(b.key), font, pressOffset: PRESS, hotkey: b.hotkey, hotkeyQualifier: 0 }));
-  const lines = scrollLines(res.text(res.str(INTRO_TEXT_KEY)));
+  const buttons = INTRO_BUTTONS.filter(b => back || b.id !== 'back').map(b => ({ id: b.id, rect: b.rect, text: res.str(b.key), font, pressOffset: PRESS, hotkey: b.hotkey, hotkeyQualifier: 0 }));
+  const lines = scrollLines(res.text(res.str(textKey)));
   const n = lines.length - 1, L = glyphHeight(sf, LINE_GLYPH);
   const H = n * LINE_GAP + EXTRA_H + (n + 1) * L + SCROLL_RECT.h;
   const text = createFrame(SCROLL_RECT.w, H);
@@ -112,8 +114,10 @@ export function scrollTick(s: ScrollState, dtUs: number, periodUs: number, scrol
 export const scrollPause = (s: ScrollState): ScrollState => ({ ...s, running: !s.running });
 export const scrollReplay = (s: ScrollState): ScrollState => ({ ...s, scroll: START_GAP - SCROLL_RECT.h, running: true });
 
-export function paintIntro(f: Frame, res: Resources, layout: IntroLayout, scroll: ScrollState, pressed: string | null): void {
-  const bg = res.image(INTRO_BG), ov = res.image(INTRO_OVERLAY);
+/** cVOMissionInfo::vslot1: картинки окна (+0x430, +0x434) — у заставки s1.raw / s1b.raw, у конца партии — gameover_*.raw (этап 8). */
+export function paintIntro(f: Frame, res: Resources, layout: IntroLayout, scroll: ScrollState, pressed: string | null,
+  images: readonly [string, string] = [INTRO_BG, INTRO_OVERLAY]): void {
+  const bg = res.image(images[0]), ov = res.image(images[1]);
   blit(f, bg, 0, 0, bg.pal, 'copy');
   blit(f, ov, 0, 0, ov.pal, 'key');
   for (const b of layout.buttons) paintButton(f, b, b.id === pressed);

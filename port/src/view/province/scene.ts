@@ -16,6 +16,7 @@ import { animFiles, buildingFiles, paintBuildings } from './buildings.ts';
 import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { paintPeople, paintPeopleFar, peopleFiles, type PeopleOptions } from './people.ts';
 import { fogFiles, type Visibility } from './fog.ts';
+import { paintMissiles, type MissileSprite } from './missiles.ts';
 import { markMapAnims, paintTerrain, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
 
 /** Окно карты ближнего вида: под верхней полосой (30) до нижней (576) ✅ кадры провинции. */
@@ -31,6 +32,8 @@ export interface ProvinceScene {
   people?: PeopleOptions;
   /** Туман войны (fog.ts); нет — всё видно. */
   vis?: Visibility;
+  /** Снаряды ufoList (шаг 6, только ближний вид) — даёт приложение (этап 8, missiles.ts). */
+  missiles?: readonly MissileSprite[];
 }
 
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
@@ -60,6 +63,6 @@ export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void 
   const win = s.win ?? MAP_WINDOW, scale = s.scale ?? NEAR;
   paintTerrain(f, res, sceneMap(res, s.province), s.view, win, scale, false, s.vis);
   paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);
-  if (scale.id === 'near') paintPeople(f, res, s.province, s.view, win, s.people);
+  if (scale.id === 'near') { paintPeople(f, res, s.province, s.view, win, s.people); if (s.missiles) paintMissiles(f, res, s.missiles, s.view, win); }
   else paintPeopleFar(f, s.province, s.view, win, s.people);
 }

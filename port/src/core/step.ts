@@ -29,6 +29,7 @@ import {
 import { addDays } from './calendar.ts';
 import { aiManaOnProvinceEnter } from './newgame.ts';
 import { placeVoidMen } from './placemen.ts';
+import { realmGameEnd } from './gameend.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
 export const AI_TRIBES = 8; // число: FUN_081f94a0, цикл bVar7 < 8
@@ -58,6 +59,8 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     rng: s.rng.main,
     emit: e => { events.push(e); },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
+    stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
+    manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
   };
   s.tick++;
   timerAdvance(s.timer, Math.max(0, Math.trunc(input.dtUs)));
@@ -184,10 +187,14 @@ function dailyTasks(s: GameState, mods: ModuleSet, ctx: SimContext): void {
   mods.realm.day(s, ctx);
 }
 
+/** FUN_081fa4f0: исход партии — шов миссий, иначе условие ядра Realm_CheckGameEnd 0x81fa4f0 (gameend.ts; у оригинала
+ *  его зовёт Realm, а обработчик миссий только получает код — поэтому работает и на заглушке миссий). */
 function checkOutcome(s: GameState, mods: ModuleSet, ctx: SimContext): void {
   if (s.flow !== 'playing') return;
   const r = mods.missions.check(s, ctx);
-  if (r) { s.flow = r; ctx.emit({ type: 'outcome', result: r }); }
+  if (r) { s.flow = r; ctx.emit({ type: 'outcome', result: r }); return; }
+  const e = realmGameEnd(s, ctx.params);
+  if (e) { s.flow = e.result; ctx.emit({ type: 'outcome', result: e.result, code: e.code }); }
 }
 
 /** Кадр провинции раз в 83 333 мкс; за такт не больше одного, отставание не догоняется (как ограничитель cProvince::Do). */

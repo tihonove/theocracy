@@ -3,7 +3,7 @@
 // Здание человек знает по хэндлу (Man.workBuilding = Building.index, cWorker +0x20c) 📖 structs.md.
 
 import { menOf, type Building, type GameState, type Man, type ManList, type Province, type SaveData, type SimContext,
-  rnd, extAdd, extFromInt, extMul, extTrunc, CASTE_PROPS, STAT_CAP, MAX_XP, IS_LEADER_CASTE, manExtraOf, SPHERES } from '../core/index.ts';
+  rnd, extAdd, extFromInt, extMul, extTrunc, CASTE_PROPS, IS_LEADER_CASTE, manExtraOf, SPHERES, recalcStats } from '../core/index.ts';
 import { C, DOING, R } from './ids.ts';
 import { isDemolished, masterCasteOf, specOf, roomOf } from './buildings.ts';
 import { FOOD_MAX } from './formulas.ts';
@@ -138,36 +138,14 @@ const POISON_IMMUNE: ReadonlySet<number> = new Set([3, 4, 13, 16, 31, 33, 34, 35
 /** Shadow, Stonewarrior: направление 4 после конструктора (Rnd направления всё равно съеден) 📖. */
 const FIXED_DIR: ReadonlySet<number> = new Set([3, 4]); // число: касты
 const FIXED_DIR_VALUE = 4; // число: dir := 4 (конструкторы cMan_Shadow/cMan_Stonewarrior)
-const STATS = 4; // число: HP, ST, ATT, DEF
-const HP = 0, ST = 1, ATT = 2, DEF = 3; // число: индексы характеристик
+const HP = 0; // число: индекс HP
 const PCT = 100; // число: проценты
 const HP_ALIVE_FLAG = 0x10000; // число: +0x1a0 бит «hp > 0 после пересчёта» (0x8093c30)
 const PATROL_BYTES = 18; // число: поле patrol в сейве (u8, u8, 16 байт)
 const TROOP_CASTE_COMM1 = 0x1a; // число: cMan_Comm1 troopCaste по умолчанию — мечник (0x1a)
 
-/** Man_RecalcStats 0x80937f0 📖 ✅ (сверка этапа 7 со всеми пересчитанными людьми сохранений эталона):
- *  A = nov·q/100 + (vet − nov)·xp/MAX_XP; max = min(A·lp/100 + bonus, CAP); hp, st — доля от старых (old·new/oldMax);
- *  att = maxAtt·k/100 + ((100 − k)·maxAtt·st/maxSt)/100 (k = ST_ATTACK_PERCENT, у def — ST_DEFENSE_PERCENT).
- *  q — качество племени (cTribe+0x4c, в сохранении Tribe.unkRect; только в одиночной игре), lp — проценты командира
- *  (нет командира — 100). Деления целые (как в коде). hp ≤ 0 — смерть (Man_Die): здесь не случается (у нового max ≥ 1). */
-export function recalcStats(m: Man, quality: readonly number[], params: Params, leadPct: readonly number[] = [PCT, PCT, PCT, PCT]): void {
-  const props = CASTE_PROPS[m.casteField];
-  if (!props) return;
-  const old = { cur: m.cur.slice(), max: m.max.slice() };
-  for (let i = 0; i < STATS; i++) {
-    const a = Math.trunc((props.novice[i] * quality[i]) / PCT) + Math.trunc(((props.veteran[i] - props.novice[i]) * m.xp) / MAX_XP);
-    m.max[i] = Math.min(Math.trunc((a * leadPct[i]) / PCT) + toInt32(m.bonus[i]), STAT_CAP[i]);
-  }
-  for (const i of [HP, ST]) {
-    const v = old.max[i] ? Math.trunc((m.max[i] * old.cur[i]) / old.max[i]) : m.max[i];
-    m.cur[i] = Math.max(0, Math.min(v, m.max[i]));
-  }
-  const byStamina = (mx: number, k: number) => (m.max[ST] === 0 ? mx
-    : Math.trunc((mx * k) / PCT) + Math.trunc(Math.trunc(((PCT - k) * mx * m.cur[ST]) / m.max[ST]) / PCT));
-  m.cur[ATT] = byStamina(m.max[ATT], params.ST_ATTACK_PERCENT);
-  m.cur[DEF] = byStamina(m.max[DEF], params.ST_DEFENSE_PERCENT);
-}
-const toInt32 = (x: number): number => x | 0;
+/** Man_RecalcStats — в ядре (core/man.ts, перенос этапа 8); реэкспорт для прежних импортов экономики. */
+export { recalcStats };
 
 /** Направление и сытость нового человека: dir = ⌊8·Rnd⌋, сытость = ⌊Rnd·(FOOD_MAX − S + 1) + S⌋, S = FOOD_MAX − max(C, M)
  *  (cMan::cMan 0x8093df0: fldcw с усечением; два Rnd по порядку; в Prophecy — одиночная игра) 📖 ✅ диапазоны в
