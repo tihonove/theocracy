@@ -143,23 +143,28 @@ function plan(c: Cell, t: Cell): Plan {
   return { b, bc, s, sc };
 }
 
-/** Жадная прямая с обходом (FUN_08151a10 по карте, FUN_0814f540 по людям) 📖: план пересчитывается на каждом шаге;
+/** Жадная прямая с обходом (FUN_08151a10 по карте, FUN_0814f540 по людям) 📖: план (FUN_0814eea0) считается в начале и
+ *  заново только после шага в обход — FUN_0814eea0 сбрасывает флаг пересчёта (+10 = 0), обход ставит его (local_6 = 1);
+ *  шаг по b или s только уменьшает их счётчик (local_a−−, local_f−−) — план прежний ✅ B4x р11 @183 (кусок И). Порядок:
  *  ход по b, иначе по s, иначе первый проходимый из b−1, b+1, s−1, s+1; вернулся в начало или больше 999 шагов — неудача. */
 function greedyWalk(from: Cell, to: Cell, ok: (c: Cell, d: number) => boolean): { path: Path | null; ok: boolean } {
   let c = from;
   const steps: number[] = [];
+  let p: Plan | null = null; // null — пересчитать (флаг local_6)
   while ((c.x !== to.x || c.y !== to.y) && steps.length <= MAX_STEPS) {
     if (c.x === from.x && c.y === from.y && steps.length) return { path: null, ok: false }; // вернулся в начало — пути нет
-    const { b, bc, s, sc } = plan(c, to);
+    p ??= plan(c, to);
+    const { b, bc, s, sc } = p;
     let dir = -1;
-    if (b < NO_DIR && bc && ok(c, b)) dir = b;
-    else if (s < NO_DIR && sc && ok(c, s)) dir = s;
+    if (b < NO_DIR && bc && ok(c, b)) { dir = b; p.bc--; }
+    else if (s < NO_DIR && sc && ok(c, s)) { dir = s; p.sc--; }
     else {
       const bm = (b - 1) & 7, bp = (b + 1) & 7, sm = (s - 1) & 7, sp = (s + 1) & 7; // число: & 7 — по модулю 8
       if (b < NO_DIR && bc && (s !== bm || !sc) && ok(c, bm)) dir = bm;
       else if (b < NO_DIR && bc && (s !== bp || !sc) && ok(c, bp)) dir = bp;
       else if (s < NO_DIR && sc && (b !== sm || !bc) && ok(c, sm)) dir = sm;
       else if (s < NO_DIR && sc && (b !== sp || !bc) && ok(c, sp)) dir = sp;
+      p = null; // шаг в обход — план заново
     }
     if (dir < 0) break;
     steps.push(dir);
@@ -168,7 +173,6 @@ function greedyWalk(from: Cell, to: Cell, ok: (c: Cell, d: number) => boolean): 
   const path = steps.length ? steps.reverse().map(d => (d - 4) & 7) : null; // число: (d − 4) & 7 — направление «к старту»
   return { path, ok: c.x === to.x && c.y === to.y };
 }
-
 /** FUN_08151a10: жадная прямая по клеткам карты; проходимо = не барьер (байт карты), людей не видит 📖. Не дошла — путь
  *  всё равно пишется (сколько прошла), если шагов > 0 и не вернулась в начало (0x8151ff2…0x81520ac) — по нему человек и
  *  идёт, если волна откажет ✅ R7, R1 (эталон: цель на скалах — идёт до упора, потом перезапрос). */
