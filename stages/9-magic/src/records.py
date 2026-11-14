@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Сводка записей эталона (кусок В) → stages/9-magic/out/records/{spells,mana}.json (малые срезы для тестов порта).
 
-  python3 -I stages/9-magic/src/records.py            # все записи work/9-magic/spells/*/rep*/ и mana/
+  python3 -I stages/9-magic/src/records.py            # все записи work/9-magic/spells/*/rep*/, mana/ и ceremony/
   python3 -I stages/9-magic/src/records.py c-moon1    # одна, подробно в stdout
 
 По trace.jsonl (MTracer) для каждого объекта заклинания: кадр вставки в ufoList (первый кадр − (frame − 1)), кадр списания
@@ -181,6 +181,9 @@ if __name__ == '__main__':
                 m = json.loads((D / 'meta.json').read_text())
                 m.pop('run', None)
                 mana[f'{part}/{D.name}'] = m
+        cer = WORK / 'ceremony' / 'result.json'  # src/ceremony.py: m-ceremony (до, после, через 3 с, второй щелчок)
+        if cer.exists():
+            mana['ceremony/rep1'] = json.loads(cer.read_text())
         (OUT / 'mana.json').write_text(json.dumps(mana, ensure_ascii=False, separators=(',', ':')) + '\n')
         print(len(mana), 'записей →', OUT / 'mana.json')
 

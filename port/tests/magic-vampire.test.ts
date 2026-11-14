@@ -140,6 +140,20 @@ describe('ChPriest — снятие заклинания (cSpell_ChPriest::vslot
     expect(f.s.save.game.tribes[0].mana[MOON]).toBe(10000);
     expect(liveOf(j).rt.convertTimer).toBe(0); // vslot29 := 1, vslot53 −1 за кадр
   });
+  // ошибка CHPRIEST_ANY_TRIBE (original-bugs.md): осмотр иезуита FUN_08244fa0 → FUN_08065e10 — маска всех племён, так что
+  // иезуит снимает заклинание и у жреца СВОЕГО племени 📖 (эталоном не сверено).
+  it('ошибка CHPRIEST_ANY_TRIBE: иезуит племени 0 снимает заклинание жреца племени 0 до списания маны', () => {
+    const f = arena(); mana(f);
+    const pr = priestAt(f, MOON, 44, 60);
+    const j = put(f, 'ChPriest', 40, 60, 0);
+    frame(f);
+    frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 8, caster: pr.index }]);
+    for (let k = 0; k < 120 && !ev(f, 'spellEnded').some(e => e.spell === 8); k++) frame(f);
+    expect(ev(f, 'spellStarted').some(e => e.spell === 33 && (e as { caster?: number }).caster === j.index)).toBe(true);
+    expect(ev(f, 'spellEnded').some(e => e.spell === 8)).toBe(true);
+    expect(ev(f, 'spellCast').some(e => e.spell === 8)).toBe(false); // мана не списана
+    expect(f.s.save.game.tribes[0].mana[MOON]).toBe(10000);
+  });
   it('ошибка CHPRIEST_IDLE_RESET: колдующих рядом нет — готовый осмотр (раз в ~10 кадров) даёт CastAt(никто) → userCmd 10 → FUN_080aa7d0 сбрасывает приказ в простой: иезуит не уходит, пока путь ищется дольше осмотра ❓ (по коду; эталоном не сверено)', () => {
     const f = arena();
     const j = put(f, 'ChPriest', 40, 60, 1), s = put(f, 'Swordsman', 44, 60, 1);

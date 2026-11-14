@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_LEAD_PCT, recalcStats, rndScaled, type Man, type RngState } from '../src/core/index.ts';
 import { fightOf } from '../src/combat/index.ts';
-import { cellOf, magicOf, spellInfo, type ActiveSpell } from '../src/magic/index.ts';
+import { PHASE, cellOf, magicOf, spellInfo, type ActiveSpell } from '../src/magic/index.ts';
 import { arena, make, NATURE, priestAt, put, rig, runSpell, selap, spellHits, type Field, type Rig } from './lib/magic.ts';
 
 const P = selap();
@@ -173,6 +173,7 @@ describe('Nature4 White Collar (vslot8 0x826f5c0, SelectVictim 0x826f170)', () =
     const f = arena(); const pr = scene(f);
     const lead = dummy(f, 24, 40, 1, 'Comm1'), v = dummy(f, 23, 40, 1);
     v.xp = 500; v.magicRes = [0, 0, 0, 0, 0];
+    v.items = [{ type: 15, flag: 0, handle: 1 }, { type: 3, flag: 0, handle: 2 }]; // число: Axe of Nature и ещё один предмет
     squad(f, lead, [v]);
     const r = rig(f);
     const sp = make(f, r, pr, 22)!;
@@ -186,6 +187,13 @@ describe('Nature4 White Collar (vslot8 0x826f5c0, SelectVictim 0x826f170)', () =
     const lama = r.body.man(v.index)!;
     expect([lama.caste, lama.tribe, lama.xp]).toEqual([28, 0, 0]);
     expect(prov(f).men[1].groups.find(g => g.leader === lead)?.members ?? []).not.toContain(lama);
+    // предметы: у ламы нет, оба лежат на земле — cMitemObj (каста 5, племя 9) рядом, сначала 2-й, потом 1-й (Man_CloneAsCaste)
+    expect(lama.items).toEqual([]);
+    const drops = r.events.filter(e => e.type === 'itemDropped');
+    expect(drops.map(e => e.type === 'itemDropped' ? [e.man, e.item] : [])).toEqual([[v.index, 3], [v.index, 15]]);
+    const objs = prov(f).men[9].singles.filter(x => x.caste === 5); // число: племя 9, cMitemObj
+    expect(objs.map(o => o.mitem?.item?.type).sort((x, y) => x! - y!)).toEqual([3, 15]);
+    expect(objs.every(o => Math.abs(o.x - lama.x) + Math.abs(o.y - lama.y) <= 3)).toBe(true);
     expect(rngAt29!.count - rngAt28!.count).toBeGreaterThanOrEqual(2);
     expect(sp.animFrames).toBe(9);
   });
@@ -261,6 +269,21 @@ describe('Nature6 Yellow Death (vslot8 0x8271750, деструктор 0x8271c80
     expect(beasts.map(m => [m.x - 40, m.y - 60]).slice(0, 8)).toEqual([[1, -2], [2, 0], [1, 2], [0, 4], [-1, 2], [-2, 0], [-1, -2], [0, -4]]);
     expect(beasts.every(m => m.caste === 2 && m.tribe === 0 && m.cur[0] === 0)).toBe(true); // деструктор: Man_Die
     expect(sp.animFrames).toBe(7);
+  });
+  // ошибка NATURE6_DEAD_CHECK (original-bugs.md): в фазе 2 vslot8 0x8271750 проверяет frame == 150 (→ фаза 3, frame 0), но
+  // фаза 2 кончается на кадре 100 — проверка недостижима. Фазы: 2 (кадры 1…100) → 3 на кадре 100 → ягуары на 101 → 4 до EndTime.
+  it('ошибка NATURE6_DEAD_CHECK: фаза 2 не доживает до кадра 150 — смена фаз 2@0 → 3@100 → 4@101, frame не сбрасывается', () => {
+    const f = arena(); mana(f);
+    const pr = priestAt(f, NATURE, 40, 60, { high: true }), r = rig(f);
+    make(f, r, pr, 24);
+    const seq: [number, number][] = [];
+    let last = -1, maxAct = 0;
+    runSpell(f, r, 2000, (_k, s) => {
+      if (s.phase === PHASE.act) maxAct = Math.max(maxAct, s.frame);
+      if (s.phase !== last) { seq.push([s.phase, s.frame]); last = s.phase; }
+    });
+    expect(maxAct).toBeLessThan(150); // число: DEAD_CHECK 0x8271750
+    expect(seq.filter(([ph]) => ph !== PHASE.finished)).toEqual([[PHASE.act, 0], [PHASE.act2, 100], [PHASE.end, 101]]);
   });
   it('HP ягуара 300 (180 + Nature6_ModifyHP), ATT +Nature6_ModifyAttack; смерть жреца — ягуары гибнут (отмена → деструктор)', () => {
     const f = arena(); mana(f);

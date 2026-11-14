@@ -1,6 +1,7 @@
 // Пирамиды (src/magic/pyramid.ts): приток маны cPyramidBuilding::Tick 0x81b9ba0, жертва Pyramid_StartSacrifice 0x81b9e40,
 // церемония Pyramid_CanCeremony 0x81ba0d0 / DoCeremony 0x81ba2f0 — stages/4-balance/out/balance/mana.md §2, §3, §5.
-// Числа «Что проверить в эталоне» (mana.md) — таблицами, 📖 до сверки с записями этапа 9.
+// Числа «Что проверить в эталоне» (mana.md) — таблицами; сверены с эталоном ✅: приток m-inflow, жертва m-sacrifice, церемония
+// m-ceremony (stages/9-magic/out/records/mana.json; тест по срезу — magic-oracle-mana.test.ts).
 import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES, SECONDS_PER_DAY, resolveModules, stepInPlace, type GameState, type Command } from '../src/core/index.ts';
 import {
@@ -33,7 +34,7 @@ describe('mana.md §2 — пирамиды: сфера (vslot49), High (vslot45)
 });
 
 describe('mana.md §2 — cPyramidBuilding::Tick 0x81b9ba0: +1 мана раз в период, племени игрока', () => {
-  // «Что проверить в эталоне» п. 2 (📖): малая пустая пирамида за 20 суток → +10, High → +20
+  // «Что проверить в эталоне» п. 2 (✅ m-inflow: малая +1 за 2 суток, High +1 в сутки): малая за 20 суток → +10, High → +20
   it.each([
     ['Pyramc1', SUN, 20, 10], ['Pyramc2', SUN, 20, 20], ['Pyramd1', MOON, 1, 0], ['Pyramd1', MOON, 3, 1], ['Pyrame2', STARS, 365, 365],
     ['PyramidA1', SOUL, 365, 182],
@@ -69,8 +70,9 @@ describe('mana.md §2 — cPyramidBuilding::Tick 0x81b9ba0: +1 мана раз �
 });
 
 describe('mana.md §3 — Pyramid_StartSacrifice 0x81b9e40 и выдача жертв в Tick', () => {
-  // «Что проверить в эталоне» п. 3 (📖): 10 рабов → рабы исчезают сразу; через 1 сутки +105 (3 жертвы), через 4 — 350
-  it('10 рабов: сразу умирают; очередь — каста 25, 10 × 35; сутки → +105 (period < clock: 3 жертвы); 4 суток → 350', () => {
+  // «Что проверить в эталоне» п. 3 (✅ m-sacrifice): 10 рабов гибнут сразу; за первые сутки +70 (2 жертвы — mana.md ждал 105,
+  // но сравнение строгое, SACRIFICE_STRICT), за 4 суток — 350
+  it('10 рабов: сразу умирают; очередь — каста 25, 10 × 35; сутки → +70 (period < clock: 2 жертвы, ✅ m-sacrifice); 4 суток → 350', () => {
     const s = start(), p = hall(s), b = addPyramid(p, 'Pyramd1');
     for (let i = 0; i < 10; i++) manInside(s, p, b, 'Slave');
     expect(canSacrifice(p, b)).toBe(true);
@@ -79,7 +81,8 @@ describe('mana.md §3 — Pyramid_StartSacrifice 0x81b9e40 и выдача же�
     expect([b.pyramid!.victimsLeft[25], b.pyramid!.manaPerVictim[25]]).toEqual([10, 35]);
     expect(canSacrifice(p, b)).toBe(false);
     pyramidTick(s, b, DAY, P);
-    // малая Moon за сутки ещё не дала +1 (период 2 суток); жертвы: clock 86400 > 28800 → 3 выдачи (57600, 28800, 0 — строго <)
+    // малая Moon за сутки ещё не дала +1 (период 2 суток); жертвы: clock 86400: выдача при 86400 и 57600, при 28800 —
+    // нет (28800 < 28800 ложно) → 2 выдачи = 70, остаток часов 28800 (SACRIFICE_STRICT, ✅ m-sacrifice)
     expect(mana(s)[MOON]).toBe(70);
     pyramidTick(s, b, 3 * DAY, P);
     expect(mana(s)[MOON]).toBe(350 + 2);
@@ -156,7 +159,8 @@ describe('mana.md §5 — церемония верховного жреца: Ca
   it('EGY_DB_FOPAP_ARA 200, HIGHPRIEST_MINXP 1000', () => {
     expect([P.EGY_DB_FOPAP_ARA, P.HIGHPRIEST_MINXP]).toEqual([200, 1000]);
   });
-  // «Что проверить в эталоне» п. 4 (📖): XP ≥ 1000, High, ≥ 200 → доступна; после −200, вторая той же сферы недоступна
+  // «Что проверить в эталоне» п. 4 (✅ m-ceremony): XP ≥ 1000, High, ≥ 200 → доступна; после −200, вторая той же сферы
+  // недоступна. Выход жреца из здания — по коду (LeaveBuilding); в записи жрец остался ❓ — magic-oracle-mana.test.ts
   it('можно: High, жрец сферы с xp 1000, 450 драгоценностей → −200, верховный, флаг сферы, вышел из здания; вторая — нельзя', () => {
     const { s, p, b, m } = setup();
     expect(canCeremony(s, p, b, P)).toBe(m);

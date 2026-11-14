@@ -75,8 +75,9 @@
 - Кадр удаления Soul3 — зависит от ГСЧ (число душ), сверяются только фазы.
 
 **Мана и пирамиды:**
-- Срез [`records/mana.json`](records/mana.json) тестом не читается: приток, жертва и церемония сверены числами записи в
-  юнит-тестах `magic-pyramid.test.ts` (см. `scenarios.md`).
+- Срез [`records/mana.json`](records/mana.json) читает `magic-oracle-mana.test.ts` (приток, жертва, церемония по суткам/шагам).
+- Церемония: жрец выходит из пирамиды (`cProvince::LeaveBuilding` по коду `DoCeremony` 0x81ba2f0) ❓ — в записи `m-ceremony`
+  остался внутри; вероятно, не нашлось клетки у двери (`GetLeavingPos` 0x81b4360). Порт выводит.
 - `SACRIFICE_ALL` (жрец в жертве), `SACRIFICE_AVG` (остаток деления), `MANA_TO_PLAYER` — 📖; в записи были только рабы.
 - H10 (`cHero::vslot22`, Vatlar) — мёртвый код (`VATLAR_DEAD`), формула 📖.
 - ИИ-жрецы (`AI_PriestCastSpells`, `mechanics.md` §2.8) и мана ИИ (+1 000 000 при входе в провинцию; 70000 в `.tsg`) —

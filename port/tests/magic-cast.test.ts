@@ -7,7 +7,7 @@ import {
   AIM, SPELLS, SPELL_CLASSES, SPELL_COUNT, addSpellStat, aimOf, buttonOf, castCommand, knowsSpell, leaveProvinceSpells, magicOf, originalMagic,
   spellCaster, spellCost, spellInfo, spellOfButton, spellRange, type SpellClass,
 } from '../src/magic/index.ts';
-import { DOING, MODE, fightOf, isSpellUfo, provLive } from '../src/combat/index.ts';
+import { DOING, MAN_ANIMS, MODE, fightOf, isSpellUfo, provLive } from '../src/combat/index.ts';
 import {
   addPyramid, arena, ctxOf, frame, hall, hallIndex, manInside, priest, priestAt, put, selap, start, MOON, NATURE, SUN, STARS, type Field,
 } from './lib/magic.ts';
@@ -105,6 +105,24 @@ describe('жрец-заклинатель (combat/cast.ts + шов SpellCaster) 
     expect([f.s.save.game.tribes[0].mana[MOON], pr.xp]).toEqual([75, 8]);
     until(f, () => pr.combat!.rt.mode !== MODE.cast);
     expect(pr.combat!.rt.mode).not.toBe(MODE.cast);
+  });
+  // ошибка CONC_DEAD (original-bugs.md, mechanics.md §1.5): StartConc 0x81575f0 зовёт только событие 4 кадра анимации, а его
+  // нет ни в одной анимации — искр нет, Spell_CheckCasterHurt 0x8157a00 (ST < 3 → отмена, иначе ST −3 за кадр) не работает.
+  // ✅ концентрация = событие 8 + 1 (50/79/72/79/56 — magic-oracle*.test.ts).
+  it('ошибка CONC_DEAD: события 4 нет ни в одной анимации; жрец с ST 2 не срывается и ST не тратит — списание на кадре 79', () => {
+    const ev4 = MAN_ANIMS.flatMap((byShape, caste) => (byShape ?? []).flatMap(byDoing =>
+      Object.entries(byDoing).flatMap(([doing, a]) => a.events.filter(([, e]) => e & 4).map(() => [caste, Number(doing)]))));
+    expect(ev4).toEqual([]);
+    const f = arena(); f.s.save.game.tribes[0].mana[MOON] = 100;
+    const pr = priestAt(f, MOON, 60, 60), t = foe(f, 64, 60);
+    frame(f); freeze(t);
+    pr.cur[1] = 2; // ST < 3
+    frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 7, caster: pr.index, target: t.index }]);
+    const st: number[] = [];
+    expect(until(f, () => ofType(f.events, 'spellCast').length > 0, 500, () => st.push(pr.cur[1]))).toBe(79);
+    expect(ofType(f.events, 'spellCancelled')).toEqual([]);
+    expect(Math.min(...st)).toBeGreaterThanOrEqual(2); // ST −3 за кадр не было
+    expect(f.s.save.game.tribes[0].mana[MOON]).toBe(75);
   });
   it('цель дальше Moon1_Range — жрец идёт к ней и колдует, когда дошёл', () => {
     const f = arena(); f.s.save.game.tribes[0].mana[MOON] = 100;

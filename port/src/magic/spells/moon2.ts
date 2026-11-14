@@ -25,7 +25,7 @@ export const Moon2: SpellClass = {
     }
     return false;
   },
-  destroy(sp, w) { // 0x8263880: жрец есть и не призрак — −ShieldPercent (в любой фазе ❓ — и до наложения)
+  destroy(sp, w) { // 0x8263880: жрец есть и не призрак — −ShieldPercent (в любой фазе — и до наложения: ✅ c-nomana-moon2, ошибка MOON2_NOMANA)
     const c = casterOf(sp, w);
     if (c) w.body.addMeleeRes(c, -w.P.Moon2_ShieldPercent);
   },

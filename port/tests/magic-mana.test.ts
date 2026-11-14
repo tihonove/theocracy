@@ -1,6 +1,7 @@
 // Юнит-тесты маны племени и опыта жреца (src/magic/mana.ts, men.ts): у каждой формулы — раздел
-// stages/4-balance/out/balance/mana.md и функция оригинала. Числа selap.txt — колонка effective params.tsv (📖, не сверено
-// с эталоном, пока нет записей этапа 9).
+// stages/4-balance/out/balance/mana.md и функция оригинала. Числа selap.txt — колонка effective params.tsv. Сверено с эталоном ✅:
+// мана за раба 35 (m-sacrifice), цена и опыт ⌊33·цена/100⌋ (spells.json, magic-oracle.test.ts), отказ по мане (c-nomana-moon2);
+// записи — stages/9-magic/out/records/, тест по срезу маны — magic-oracle-mana.test.ts.
 import { describe, expect, it } from 'vitest';
 import { CASTE_PROPS, type Tribe } from '../src/core/index.ts';
 import {
@@ -70,7 +71,7 @@ describe('mana.md §4 — опыт жрецу Spell_Finish 0x8157ce0: ⌊MANA_TO
 });
 
 describe('mana.md §3 — Man_GetSacrificeMana 0x8093c90 + PerXP 0x8093cb0: sacrificeMana + ROUND(xp·perXP/1000)', () => {
-  it('раб: 35 при любом опыте (perXP 0) 📖', () => {
+  it('раб: 35 при любом опыте (perXP 0; при опыте 0 — ✅ m-sacrifice)', () => {
     const s = start(), p = hall(s), b = addPyramid(p, 'Pyramc1');
     for (const xp of [0, 500, 1000]) expect(sacrificeMana(manInside(s, p, b, 'Slave', { xp }))).toBe(35);
   });
