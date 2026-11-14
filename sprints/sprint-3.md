@@ -51,7 +51,7 @@ Emulate. После правки критериев — повторный за�
 
 ## Что можно запустить сейчас
 Окно tmux `play` — дев-сервер из `main`: **http://localhost:5180/**. Вручную: `cd port && npm ci && PORT=5180 npm run dev`.
-Подробно — `out/how-to-run.md` этапов [15](../stages/15-economy-panels/out/how-to-run.md), [14](../stages/14-panels/out/how-to-run.md), [7](../stages/7-economy/out/how-to-run.md), [6](../stages/6-shell/out/how-to-run.md), [5](../stages/5-core/out/how-to-run.md).
+Подробно — `out/how-to-run.md` этапов [10](../stages/10-realm/out/how-to-run.md), [15](../stages/15-economy-panels/out/how-to-run.md), [14](../stages/14-panels/out/how-to-run.md), [7](../stages/7-economy/out/how-to-run.md), [6](../stages/6-shell/out/how-to-run.md), [5](../stages/5-core/out/how-to-run.md).
 - **`/play.html` — игра:** Prophecy стартует как оригинал, экономика настоящая. Панели как в оригинале:
   провинция — пробел (боковая), `b` (сетка построек 3×7), щелчок по постройке или человеку, рамка (группа), `i` (Province Info);
   Realm — `o` Settings, `p` Storage, `i` Info, `d` Diplomacy, второй щелчок по своему отряду — торговля; окна выхода.
@@ -60,9 +60,13 @@ Emulate. После правки критериев — повторный за�
   BackSpace — пуск/пауза, `b`/`n`/`m` — скорость; школа учит мастеров (Days left); снос; дворец → Governor, `i` → кнопка
   наместника, ползунки работ. Province Info (`i`): Births per year, Monthly, Stored. Нет: полос еды, Trash, Storage Limit (Ok),
   «выгнать из постройки», повысить/понизить, замка работы наместника; люди ходят упрощённо, боя нет (этап 8).
-- **`/`** — лаборатория: виды `panel-*` (6), `realm-*` (5), `win-*` (5), `economy`, `province`, `realm`, `minimap`, `table`, …
-  Примеры: `/?view=panel-info&state=oracle/s6-year@X`, `/?view=economy&state=built/econ-hut-masters`.
-- Проверки: `npm run check` (~8 мин, 1760 тестов), `npm run check:full` (живой эталон), `npm run e2e`.
+  **Realm живой** (этап 10, по умолчанию `economy=original,realm=original`): отряды ходят по дорогам, караваны возят
+  груз, Diplomacy отвечает (мир/союз по ценам, окно ответа), Emulate/Escape окна выхода из провинции считают автобой.
+  Нет: ИИ не ходит и не растит армии (этап 11; армия-число при входе пропадает), окно груза каравана Tharm1 (этап 16).
+- **`/`** — лаборатория: виды `panel-*` (6), `realm-*` (5), `win-*` (5), `economy`, `province`, `realm`, `realm-units`, `minimap`, `table`, …; состояния `built/realm-*` (12)
+  Примеры: `/?view=panel-info&state=oracle/s6-year@X`, `/?view=economy&state=built/econ-hut-masters`,
+  `/?view=realm&state=built/realm-march&modules=realm=original&game=run`, `/?view=realm-units&state=built/realm-caravan-cargo`.
+- Проверки: `npm run check` (~11 мин, 1925 тестов), `npm run check:full` (живой эталон), `npm run e2e`.
 
 ## Сводка
 | Этап | Статус | Тег |
@@ -72,8 +76,8 @@ Emulate. После правки критериев — повторный за�
 | 7-economy | ✅ принят 2026-11-13 (валидация 11 из 11, заход 1, `stages/7-economy/out/validation.md`); панели игры — этап 15 | `s3-7-economy` |
 | 8-combat | в работе с 2026-11-13 (ветка `stage/8-combat`) | — |
 | 9-magic | не начат | — |
-| 10-realm | в работе с 2026-11-14 (ветка `stage/10-realm`) | — |
-| 11-ai | не начат | — |
+| 10-realm | ✅ принят 2026-11-14 (валидация 9 из 9, заход 1, `stages/10-realm/out/validation.md`) | `s3-10-realm` |
+| 11-ai | в работе с 2026-11-14 (ветка `stage/11-ai`) | — |
 | 12-missions | не начат | — |
 | 13-playthrough | не начат | — |
 | 14-panels | ✅ принят 2026-11-13 после распила (валидация 12 из 12, заход 2, `stages/14-panels/out/validation.md`); остаток — этап 16 | `s3-14-panels` |
@@ -164,3 +168,12 @@ Emulate. После правки критериев — повторный за�
   `main` после слияния не гонялся (валидатор гонял на ветке с влитым `main`, `main` с тех пор не менялся).
 - 2026-11-14. Запущен этап 10-realm (рядом с 8-combat). **Решено без человека:** модуль этапа 10 — `port/src/realm/`
   (как `economy/`), а не `sim/realm/` из заготовки `STAGE.md`; уточнения — во «Входящих» этапа 10.
+- 2026-11-14. **Этап 10 принят** (заход 1: 9 из 9 ✅; вердикт прочитан), влит в `main`, тег `s3-10-realm`; `play`
+  пересоздан, `/`, `/play.html`, виды `realm`, `realm-units` отвечают 200. Сценариев против эталона 25 (22 целиком, Е1×2 и
+  Е2 частично — порядок армии ИИ, во «Входящих» этапа 11). Ответ Diplomacy `cDipTextBox` (входящее от этапа 14) сделан
+  (D7). Правки ядра (`RealmModule.provinceLeave`, `tribeDescr`) — во «Входящих» этапа 5. Не сверено (📖): союз 10 лет,
+  торговый договор/границы/помощь, гибель от голода, отряд > 500. Валидатор живой эталон не запускал (сверял по записям).
+  Полный `check` на `main` после слияния не гонялся.
+- 2026-11-14. Запущен этап 11-ai (рядом с 8-combat). **Решено без человека:** модуль `port/src/ai/`; тактический ИИ в
+  бою — после `s3-8-combat` либо вынос (критерий 8 это допускает); начинать с Realm-части.
+- 2026-11-14. Этап 8: валидация, заход 1 — не пройдена (⚠️ 3, 6, 8, 9), менеджер этапа исправляет (З1, З2).
