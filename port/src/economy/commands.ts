@@ -10,6 +10,7 @@ import { animalPeriod, setEducatedType, stepEducationCount, teachesForever } fro
 import { buyGovernor, upgradeToECenter, governorDisable, governorEnable, governorRun, hasGovernor, setJobKeepSum, setJobWeight } from './governor.ts';
 import { SECONDS_PER_DAY } from '../core/index.ts';
 import { emulateProvince } from './pass.ts';
+import { recount, subResource } from './stock.ts';
 import { eatHealBirth } from './food.ts';
 import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
@@ -186,6 +187,13 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     const p = provinceOf(s, c.tribe, c.province);
     if (!p) return reject('не своя провинция');
     if (c.on) governorEnable(s, c.province, ctx); else governorDisable(p);
+    return true;
+  }
+  if (isCommand(c, 'trashResource')) { // Trash Province Info при закрытии (этап 16, В2): FUN_080853f0 → vtable+0x128 = Province_SubResource
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (c.resource < 0 || c.resource >= R.jewel) return reject(`ресурс ${c.resource}`);
+    subResource(s.save.game, p, recount(s.save.game, p, params), c.resource, Math.max(0, Math.trunc(c.amount)));
     return true;
   }
   if (isCommand(c, 'jobSlider')) {
