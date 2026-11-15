@@ -328,8 +328,8 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
   w.stepAcc = STEP_START; w.frame = 0;
 }
 
-/** Шаг идущего работника для вида (сдвиг между клетками FUN_080997e0, кадр анимации): кадр +0x120, длина E (❓ 8 для всех,
- *  см. выше), накопитель +0x168; живого состояния нет — null. */
+/** Шаг идущего работника для вида (сдвиг между клетками FUN_080997e0, кадр анимации): кадр +0x120, длина E (константа
+ *  выше), накопитель +0x168; живого состояния нет — null. */
 export function workWalkAnim(m: Man): WalkAnim | null {
   const w = m.work;
   return w ? { frame: w.frame, endFrame: E, stepAcc: w.stepAcc } : null;
