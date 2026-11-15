@@ -104,6 +104,7 @@ TS = re.compile(r'^\[\s*[\d.]+\] ', re.M)
 
 class MS(Session):
     events = None
+    on_enter = None
 
     def log(self):
         """game.tlog без меток времени (позиции since() — в этом же тексте)."""
@@ -156,11 +157,19 @@ class MS(Session):
             self.live('sleep 1.5')
             self.shot(f'brief-{last}')
             self.ev('briefing', log=cl[-25:], mh=self.mh())
-            self.live(f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 2')
             self.mark()
+            self.live(f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 2.5')
             if 'Shell Changed to Province Shell' in self.since():
-                self.shot(f'popup-prov-{last}')
-                raise RuntimeError(f'провинция на {fmt_day(last)}')
+                # Ok брифинга сам переводит в провинцию миссии (FUN_081fa470 в Initialize миссии)
+                snap = prov_snapshot(self)
+                self.shot(f'brief-prov-{last}', park=(400, 560))
+                self.ev('autoEnter', log=clean(self.since())[-40:], byTribeCaste=snap['byTribeCaste'], rngInside=snap['rng'])
+                (D / f'province-auto-{last}.json').write_text(json.dumps(snap, separators=(',', ':')))
+                if self.on_enter:
+                    self.on_enter(self, last)
+                else:
+                    self.ev('autoExit', log=clean(exit_province(self, 'escape'))[-30:], mh=self.mh())
+            self.mark()
             return
         self.shot(f'stop-msg-{last}', park=REALM_PARK)
         self.ev('message', log=cl[-15:])
@@ -418,21 +427,20 @@ def m3_scroll():
         s.run_days(1, D=D)
         meta['ms_trig'] = s.missionstat(D, 'trig')
         milestone(s, D, meta, 'trig')
-        s.run_until(lambda x: s.mh()['missions'][2][3] == 1, label='brief', D=D)
-        meta['ms_brief'] = s.missionstat(D, 'brief')
-        milestone(s, D, meta, 'brief')
-        # вход в 28
-        meta['rngBeforeEnter'] = rng(s.mem)
-        meta['enterLog'] = clean(enter_province(s, 28))[-40:]
-        snaps = [prov_snapshot(s)]
-        s.live('sleep 1')
-        s.shot('inside-28', park=(400, 560))
-        s.live('sleep 3')
-        snaps.append(prov_snapshot(s))
-        (D / 'province.json').write_text(json.dumps(snaps, separators=(',', ':')))
-        meta['mhInside'] = s.mh()
-        meta['exitLog'] = clean(exit_province(s, 'escape', D, watch=4))
-        meta['mhAfterExit'] = s.mh()
+        def inside(s, last):
+            meta['mhInside'] = s.mh()
+            s.live('sleep 3')
+            snaps = [prov_snapshot(s)]
+            s.shot('inside-28', park=(400, 560))
+            (D / 'province.json').write_text(json.dumps(snaps, separators=(',', ':')))
+            meta['logInside'] = clean(s.since())[-60:]
+            meta['frameBeforeExit'] = s.mem.frame()
+            meta['exitLog'] = clean(exit_province(s, 'escape', D, watch=4))
+            meta['frameAfterExit'] = s.mem.frame()
+            meta['mhAfterExit'] = s.mh()
+        s.on_enter = inside
+        s.run_until(lambda x: s.mh()['missions'][2][5] != 26 or s.mh()['missions'][2][0] < 0 or 'mhAfterExit' in meta,
+                    label='brief', D=D)
         meta['ms_after'] = s.missionstat(D, 'after')
         milestone(s, D, meta, 'after')
     except GameEnd as e:
