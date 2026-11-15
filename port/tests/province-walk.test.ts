@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CASTES } from '../src/core/index.ts';
 import { blit, createFrame } from '../src/view/index.ts';
-import { cellCenter, MAN_H, MAN_W, manAnim, paintPeople, peopleOnScreen, type Rect } from '../src/view/province/index.ts';
+import { cellCenter, MAN_H, MAN_W, manAnim, manAt, manCells, manRect, paintPeople, peopleOnScreen, type Rect } from '../src/view/province/index.ts';
 import { combatPose } from '../src/app/combat-view.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
 import { provRes } from './lib/province-frames.ts';
@@ -39,7 +39,7 @@ describe('идущий со сдвигом FUN_080997e0 — по записям 
       const bad: string[] = [];
       for (const r of walking) {
         const fl = field();
-        const m = put(fl, CASTES[rec.caste], r.x, r.y, 0, r.dir);
+        const m = put(fl, CASTES[rec.caste]!, r.x, r.y, 0, r.dir);
         m.doing = WALK;
         const p = fl.s.save.game.realm.provinces.items[fl.province];
         const a = manAnim(m)!;
@@ -82,4 +82,82 @@ describe('сквозной: приказ идти → идущий сдвига�
       expect(moved.length).toBeGreaterThanOrEqual(3 * cells); // число: шаг — не меньше 3 кадров движения
     });
   }
+});
+
+/** Дословный перевод обхода FUN_08148720 (cProvince.c, readable этапа 4): клетки и точки (local_64, local_60) — от окна. */
+function fun08148720(view: { x: number; y: number }, w: number, h: number): [number, number, number, number][] {
+  const cw = MAN_W, ch = MAN_H, hw = cw >> 1, hh = ch >> 1, out: [number, number, number, number][] = [];
+  const l24 = view.x + hw, l20 = hh + view.y;
+  const l34 = Math.floor(l24 / hw), l30 = Math.floor(l20 / hh);
+  let l14 = l24 % hw; const l10 = l20 % hh;
+  let l2c = Math.floor(l34 / 2), l28 = l30;
+  if ((l34 & 1) === 0) {
+    if ((l30 & 1) === 0) { if (ch * l14 < cw * l10) { l14 += hw; l28 = l30 + 1; } }
+    else if (ch * (hw - l14) < cw * l10) l28 = l30 + 1; else l14 += hw;
+  } else if ((l30 & 1) === 0) { if (ch * (hw - l14) < cw * l10) { l2c++; l28 = l30 + 1; } else l14 += hw; }
+  else if (ch * l14 < cw * l10) { l14 += hw; l28 = l30 + 1; } else l2c++;
+  const lc = l2c - 1;
+  const l3c = w + view.x - 1 + hw, l38 = hh + view.y + h - 1 + ch * 3; // число: запас 3·MAN_H
+  const l54 = Math.floor(l3c / hw), l50 = Math.floor(l38 / hh), l44 = l3c % hw, l40 = l38 % hh;
+  let l4c = Math.floor(l54 / 2), l48 = l50;
+  if ((l54 & 1) === 0) {
+    if ((l50 & 1) !== 0) { if ((hw - l44) * ch < cw * l40) l48 = l50 + 1; }
+    else if (!(cw * l40 <= ch * l44)) l48 = l50 + 1;
+  } else if ((l50 & 1) === 0) { if ((hw - l44) * ch < cw * l40) { l4c++; l48 = l50 + 1; } }
+  else if (cw * l40 <= ch * l44) l4c++; else l48 = l50 + 1;
+  let iv9 = -l14 - hw, l7c = -l10 - hh;
+  for (let l74 = l28 - 2; l74 <= l48; l74++) { // число: строка −2
+    let l78 = iv9;
+    for (let c = lc; c <= l4c; c++) { out.push([c, l74, hw + l78, l7c]); l78 += cw; }
+    iv9 += (l74 & 1) === 0 ? -hw : hw; l7c += hh;
+  }
+  return out;
+}
+
+describe('обход окна FUN_08148720 и следствия сдвига', () => {
+  it('manCells = дословный обход оригинала (клетки, порядок, точки) при разных камерах', () => {
+    for (const view of [{ x: 0, y: 0 }, { x: 100, y: 37 }, { x: 333, y: 251 }, { x: 17, y: 9 }, { x: 3549, y: 1978 }, { x: 31, y: 19 }]) {
+      for (const win of [{ x: 0, y: 30, w: 800, h: 546 }, { x: 0, y: 30, w: 640, h: 546 }, { x: 10, y: 0, w: 123, h: 77 }]) {
+        const got: [number, number, number, number][] = [];
+        manCells(view, win, (x, y, c) => got.push([x, y, c.x - win.x, c.y - win.y]));
+        expect(got).toEqual(fun08148720(view, win.w, win.h));
+      }
+    }
+  });
+  it('идущий, чья клетка за левым краем окна, сдвигом в окне — рисуется (как у оригинала)', async () => {
+    const { res } = await provRes();
+    const fl = field();
+    const m = put(fl, 'Spy', 20, 20, 0, 6); // идёт влево: старая клетка справа, сдвиг (+30, 0)
+    m.doing = WALK;
+    const p = fl.s.save.game.realm.provinces.items[fl.province];
+    const a = manAnim(m)!;
+    await res.load([a.spn, a.idx]);
+    const c = cellCenter(20, 20, MAN_W, MAN_H), win: Rect = { x: 100, y: 100, w: 300, h: 200 }; // число: окно внутри кадра
+    const view = { x: c.x + 20, y: c.y - 110 }; // число: центр клетки на 20 пикс. левее окна (клетка −36…−4 — целиком за краем); строка 110 — клетка в обходе оригинала
+    const pose = () => ({ step: 0, dir: 6, endFrame: 15, stepAcc: 50 }); // число: сдвиг (+30, 0) — H-s0.4 f88
+    const f = createFrame();
+    paintPeople(f, res, p, view, win, { pose });
+    expect(f.px.some(x => x !== 0)).toBe(true);
+    const on = peopleOnScreen(p, view, win, { pose }).find(x => x.man === m)!;
+    expect(on.c).toEqual({ x: win.x - 20 + 30, y: win.y + 110 }); // число: −20 + сдвиг 30
+  });
+  it('попадание: рамка идущего — от сдвинутой точки (FUN_080991d0 зовёт FUN_080997e0)', () => {
+    const fl = field();
+    const m = put(fl, 'Spy', 20, 20, 0, 6);
+    m.doing = WALK;
+    const p = fl.s.save.game.realm.provinces.items[fl.province];
+    const pose = () => ({ step: 0, dir: 6, endFrame: 15, stepAcc: 50 }); // число: сдвиг (+30, 0)
+    const c0 = peopleOnScreen(p, { x: 0, y: 0 }, WIN)[0].c, c1 = peopleOnScreen(p, { x: 0, y: 0 }, WIN, { pose })[0].c;
+    expect(c1).toEqual({ x: c0.x + 30, y: c0.y }); // число: сдвиг
+    const r = manRect(m, c1), pt = { x: r.x + r.w - 2, y: r.y + (r.h >> 1) }; // число: у правого края рамки
+    expect(manAt(pt, p, { x: 0, y: 0 }, WIN, { pose })).toBe(m);
+    expect(manAt(pt, p, { x: 0, y: 0 }, WIN)).toBeNull();
+  });
+  it('поза идущего работника, которого ведёт экономика, — из её живого состояния (workWalkAnim)', () => {
+    const fl = field();
+    const m = put(fl, 'Spy', 20, 20, 0, 6);
+    m.doing = WALK;
+    m.work = { cmd: null, goal: { x: 10, y: 20 }, stepAcc: 47, frame: 3, speed: 100, leave: false }; // число: живое экономики
+    expect(combatPose(m)).toEqual({ step: 3, dir: 6, endFrame: 8, stepAcc: 47 }); // число: E = 8 экономики (❓ её assumptions)
+  });
 });
