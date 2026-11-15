@@ -32,17 +32,15 @@ describe.skipIf(!hasPlay('c6', 'before.tsg'))('c6: прыжки по годам 
     const daily = out.flatMap(r => r.daily.map(d => `${d.day} ${d.diff.join('; ')}`));
     // (1) 518786 — первые сутки после `date 1421`: эталон зовёт роды 32 на сутки позже (ГСЧ 10, у порта 14 = 5 родов в 25 и 2 в 32);
     //     на 518787 ГСЧ снова равен (20) — до конца партии.
-    expect(daily.filter(d => d.includes('rng'))).toEqual(['518786 rng.count: 14 ≠ 10; rng.x: 3278402316 ≠ 1676735152; mana.2: 258 ≠ 438']);
-    // (2) мана Звёзд игрока: эталон при первом проходе после прыжка начисляет пирамиде 32 за все пропущенные сутки (+180 за
-    //     361 сутки = 1 за 2 суток, малая пирамида), порт — за одни сутки; остальное (люди, постройки, ИИ, миссии) равно
+    expect(daily.filter(d => d.includes('rng'))).toEqual(['518786 rng.count: 14 ≠ 10; rng.x: 3278402316 ≠ 1676735152']); // мана Звёзд этих суток — равна (Р-2, этап 20)
+    // (2) мана Звёзд игрока (Р-2, исправлено этапом 20 — stages/20-fixes/out/fixes-b.md): при первом проходе после прыжка
+    //     пирамида 32 получает приток за все пропущенные сутки (Δt = сегодня − lastEmulateDay, +180 за 361 сутки — малая
+    //     пирамида, 1 за 2 суток) — у порта так же; на 4 вехах всё побитово, мана Звёзд — числом эталона
     const marksDiff = out.flatMap(r => r.marks.map(m => `${m.file}: ${m.diff.join('; ')}`));
-    expect(marksDiff).toEqual([
-      'j1421-20.tsg: tribes.0.mana.2: 268 ≠ 448',
-      'j1422-20.tsg: tribes.0.mana.2: 278 ≠ 631',
-      'j1423-20.tsg: tribes.0.mana.2: 289 ≠ 813',
-      'end.tsg: tribes.0.mana.2: 294 ≠ 989',
-    ]);
-    expect(daily.every(d => /mana\.2/.test(d))).toBe(true);
+    expect(marksDiff).toEqual(['j1421-20.tsg: ', 'j1422-20.tsg: ', 'j1423-20.tsg: ', 'end.tsg: ']);
+    const stars = out.flatMap(r => r.marks.map(m => [m.file, (chunkRecord('c6').marks.find(x => x.file === m.file)!.control.tribes[0] as { mana: number[] }).mana[2]]));
+    expect(stars).toEqual([['j1421-20.tsg', 448], ['j1422-20.tsg', 631], ['j1423-20.tsg', 813], ['end.tsg', 989]]); // число: мана Звёзд эталона на вехах (срез play.json)
+    expect(daily.filter(d => /mana/.test(d))).toEqual([]); // и каждые сутки трассы
     const g = s.save.game;
     expect(g.realm.day - START).toBeGreaterThanOrEqual(5 * 365); // число: 5 лет
     expect(g.missions.missions[0].day).toBe(519883); // число: миссия 1 — 1424/07/04 (missionstat эталона: TimeCond 1424/07/04)
