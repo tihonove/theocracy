@@ -393,7 +393,7 @@ def summary():
 def manifest():
     import hashlib
     lines = []
-    for root in (RND, BAT, WORK / 'surrender', WORK / 'patrol'):
+    for root in (RND, BAT, WORK / 'surrender', WORK / 'patrol', WORK / 'capture'):
         for p in sorted(root.rglob('*')):
             if p.is_file() and '/in/' not in str(p) and p.suffix in ('.tsg', '.jsonl', '.json', '.png', '.log', '.tlog', '.bin', '.so'):
                 lines.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}')

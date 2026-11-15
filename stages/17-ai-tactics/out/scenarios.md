@@ -134,3 +134,29 @@ R+1, R+2 — фильтра радиуса у результата нет (`comb
 `… patrol.py summary` и `… rnd.py manifest`. Старты: S1 — `surrender.py setup S1`; P2 — `work/8-combat/squad/start.tsg`.
 «Понизить» (труба 0x24, `FUN_081c60a0` → `DemoteMan` → `Man_CloneAsCaste`) — по коду, без записи: тест
 `port/tests/ai-tactics-patrol-demote.test.ts` (мечник → раб, раб — без изменений) 📖.
+
+## Захват зданий врагом — запись `capture/K1` (кусок Д)
+
+Отряд Axocopan (296 человек) пришёл к провинции игрока 25 (`work/11-ai/scenarios/attack-player-men/arr.tsg`, С4 этапа 11);
+Load → правый клик по 25 → вход: SetupBattleAI по точке входа (нападающий), Init («There are 0 harmless men and 20
+buildings», «No asylums found»), «Battle situation begin» → 70 с без приказов. Скрипт `src/capture_ai.py`, запись
+`~/workspace/theocracy/work/17-ai-tactics/capture/K1/` (`trace.jsonl` — 1783 кадра из 0…2088: люди провинции — клетка,
+mode/status/doing, HP, племя/каста, здание, цели, `destBld +0x174`; здания провинции — племя `+0x3c`, «внутри» `+0xac`;
+владелец провинции `+0x40aae`; ГСЧ с адресами — `rnd.bin`/`rnd.jsonl`), срез `out/records/capture-ai.json`.
+
+| кадр | здание | племя | кто захватил (шёл в здание: `destBld`) |
+|---|---|---|---|
+| 1006 | 474 Small Farm | 0 → 1 | №324 копейщик Axocopan (mode 1 «в здание», status 2; приказ — с кадра 1004) |
+| 1136 | 475 Small Barracks | 0 → 1 | №823 мечник Axocopan (mode 1, status 2; с 1133) |
+| 2058 | 477 Palace | 0 → 1 | №881 мечник Axocopan (с 2055; в кадре захвата уже mode 6 — Rest, внутрь не вошёл) |
+
+Владелец провинции за окно не сменился (0); живых: игрок 110 → 77, Axocopan 296 → 289; 40 смертей, 5 смен касты (Comm1).
+Захват — как у игрока (этап 8, С26): человек дошёл до стены чужого здания — здание его племени, внутрь не входит; приказ
+«в здание» ИИ даёт за 1–3 кадра до захвата (рядом стоящему, состояние 12 автомата — notes-battleai.md §8) ✅.
+
+**Формат среза** `records/capture-ai.json`: `first` — кадр 0: `blds` (номер → [племя, имя, внутри, x, y]), `men` (номер →
+[племя, каста, x, y, hp, лидер, здание]); `buildingEvents` — [кадр, здание, имя, племя было, стало, внутри было, стало,
+[кто шёл в здание]]; `ownerByFrame` — [кадр, владелец] при смене; `menEvents` — [кадр, 'died'|'caste'|'building', номер, …];
+`alive` — [кадр, живых игрока, живых ИИ] (каждый 10-й снимок). Сверка порта (состояние 12 `Process`) — у второго реализатора;
+полная трасса — в `work/` (кадры с пропусками: снимок читается дольше кадра при 400 людях, ~15 % кадров нет).
+Пересоздать: `python3 -I stages/17-ai-tactics/src/capture_ai.py run` (~2 мин, под блокировкой эталона), затем `… rnd.py manifest`.

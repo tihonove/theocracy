@@ -55,7 +55,7 @@ MAN_FIELDS = {
     'routePos': (0x15c, '<i'), 'routeLen': (0x160, '<i'),
     'speed': (0x166, '<H'), 'tire': (0x16a, '<B'), 'run': (0x16b, '<B'),
     'destX': (0x16c, '<i'), 'destY': (0x170, '<i'), 'cooldown': (0x1a8, '<h'),
-    'patrol': (0x189, '<B'), 'pidx': (0x18a, '<B'), 'pts': (0x18b, '<4i'), 'frc': (0x1a4, '<h'),   # патруль; findRouteCounter (movw $0x1e,0x1a4)
+    'patrol': (0x189, '<B'), 'pidx': (0x18a, '<B'), 'pts': (0x18b, '<4i'), 'frc': (0x1a4, '<h'), 'destBld': (0x174, '<H'),   # патруль; findRouteCounter (movw $0x1e,0x1a4)
 }
 
 # здания (structs.md «cBuilding»): buildingByIndex 0x864a120 (u16 → cBuilding*)
