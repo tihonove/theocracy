@@ -105,6 +105,9 @@ TS = re.compile(r'^\[\s*[\d.]+\] ', re.M)
 class MS(Session):
     events = None
     on_enter = None
+    outcomes = None
+    outcome_frame0 = None
+    exit_how = None
 
     def log(self):
         """game.tlog без меток времени (позиции since() — в этом же тексте)."""
@@ -209,6 +212,15 @@ class MS(Session):
         d0 = self.day()
         return self.run_until(lambda s: s['day'] >= d0 + n, **kw)
 
+    def wait_re(self, rx, p0, timeout=10):
+        """Ждать строку журнала по регулярке после позиции p0 (своё чтение журнала, без позиции wait_log сеанса)."""
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if re.search(rx, self.log()[p0:]):
+                return True
+            time.sleep(0.1)
+        return False
+
     def con_raw(self, cmd, at=(760, 560), wait=1.0):
         """Консоль: команда → строки журнала между вводом и закрытием (многострочный ответ — строки без префикса)."""
         for _ in range(3):
@@ -267,6 +279,7 @@ def load_session(rid, src, scen=('menu',)):
     shutil.copyfile(src, tmp / 'save00.tsg')
     s = MS(rid, saves=tmp, idle=900)
     s.events = []
+    s.outcomes = []
     s.load(0)
     return s
 
@@ -287,6 +300,10 @@ def finish(s, D, meta, tr=None):
         s.quit()
     finally:
         put(s.dir / 'game.log', D / 'game.log')
+        put(s.dir / 'game.tlog', D / 'game.tlog')
+        meta['outcomes'] = s.outcomes
+        meta['outcomeFrame0'] = s.outcome_frame0
+        meta['exitHow'] = s.exit_how
         for p in s.dir.glob('*.png'):
             put(p, D / p.name)
         meta['run'] = str(s.dir.relative_to(MAIN))
@@ -333,29 +350,55 @@ def prov_snapshot(s):
 def enter_province(s, i):
     x, y = towns()[i]
     s.mark()
+    p0 = len(s.log())
     s.live(f'move {x} {y}', 'sleep 0.3', f'rclick {x} {y}')
-    if not s.live('wait_log "Shell Changed to Province Shell" 30'):
+    if not s.wait_re('Shell Changed to Province Shell', p0, 30):
         raise RuntimeError(f'не вошли в {i}')
     return s.since()
 
 
 def exit_province(s, how='escape', D=None, watch=0):
-    """Escape → (окно выхода при чужих: Escape/Emulate) → Realm. watch — секунд кадров после выхода (окно итога миссии)."""
+    """Escape → (окно выхода при чужих: Escape/Emulate) → [итог боя] → [окно итога миссии (свиток, Ok)] → Realm.
+    watch — секунд кадров после выхода. Окна итога снимаются (outcome-N.png), кадр провинции в момент — в s.outcomes."""
     s.mark()
+    p0 = len(s.log())
     s.live('key Escape', 'sleep 0.8')
-    if not s.live('wait_log "Shell Restored to Realm Shell" 2'):
+    if not s.wait_re(r'(Shell Restored to Realm Shell|LINES =)', p0, 2):
         s.shot('exit-window', park=(400, 560))
         btn = EXIT_EMULATE if how == 'emulate' else EXIT_ESCAPE
-        s.live(f'move {btn[0]} {btn[1]}', 'sleep 0.3', f'click {btn[0]} {btn[1]}', 'sleep 0.6', 'key Return')
-        ok = s.live('wait_log "(Shell Restored to Realm Shell|Show battlestat)" 20')
-        if ok and 'Show battlestat' in s.since():
-            s.live('sleep 1.5')
-            s.shot('battlestat', park=(400, 560))
-            s.live('move 400 424', 'sleep 0.3', 'click 400 424', 'sleep 1')
-            ok = s.live('wait_log "Shell Restored to Realm Shell" 20')
+        s.outcome_frame0 = s.mem.frame()
+        p0 = len(s.log())
+        for attempt in ('click', 'click', 'Return'):
+            if attempt == 'click':
+                s.live(f'move {btn[0]} {btn[1]}', 'sleep 0.5', f'click {btn[0]} {btn[1]}')
+            else:
+                s.live('key Return')
+            if s.wait_re(r'(Shell Restored to Realm Shell|Show battlestat|LINES =|Battle)', p0, 3):
+                s.exit_how = attempt
+                break
+    for k in range(6):
+        ok = s.wait_re(r'(Shell Restored to Realm Shell|Show battlestat|LINES =)', p0, 20)
+        s.live('sleep 0.5')
+        tail = s.log()[p0:]
+        p0 = len(s.log())
         if not ok:
             s.shot('stuck', park=(400, 560))
             raise RuntimeError('не вышли в Realm')
+        if 'Show battlestat' in tail:
+            s.live('sleep 1.5')
+            s.shot(f'battlestat-{k}', park=(400, 560))
+            s.live('move 400 424', 'sleep 0.3', 'click 400 424', 'sleep 1')
+            continue
+        if 'LINES =' in tail:
+            s.live('sleep 1.5')
+            s.shot(f'outcome-{k}')
+            s.outcomes.append(dict(frame=s.mem.frame(), log=clean(tail)[-20:], day=s.day()))
+            s.live(f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 1')
+        if 'Shell Restored to Realm Shell' in tail:
+            s.live('sleep 1')
+            if 'LINES =' in s.log()[p0:]:
+                continue
+            break
     for k in range(int(watch * 2)):
         s.live('sleep 0.5')
         s.shot(f'after-exit-{k:02d}')
@@ -371,8 +414,7 @@ def give(s, prov, men=None):
         s.live('sleep 1.5')
         out = s.con_raw(f'man {men[0]} 0 {men[1]}', at=(400, 300))
         s.ev('man', prov=prov, cmd=men, out=out[:2])
-        s.live('key Escape')
-        s.live('wait_log "Shell Restored to Realm Shell" 10', 'sleep 2', f'move {REALM_PARK[0]} {REALM_PARK[1]}')
+        exit_province(s, 'escape')
 
 
 def mission_flags(h, i):
@@ -388,6 +430,7 @@ def start():
     D = fresh('start')
     s = MS(f's12-start-{tag()}', scen=('menu', 'prophecy', 'province', 'realm'), idle=900)
     s.events = []
+    s.outcomes = []
     meta = dict(id='start', src='новая партия (сценарии этапа 0 menu prophecy province realm)', err=None)
     tr = None
     try:
@@ -671,7 +714,7 @@ def defeat_aztec():
         enter_province(s, 25)
         s.live('sleep 1.5')
         meta['killtribe'] = s.con_raw('killtribe 0', at=(400, 560))
-        s.live('key Escape', 'wait_log "Shell Restored to Realm Shell" 10', 'sleep 2')
+        exit_province(s, 'escape')
         milestone(s, D, meta, 'killed')
         s.run_days(30, D=D)
     except GameEnd as e:
