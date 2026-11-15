@@ -326,3 +326,6 @@
   `FUN_0809c5e0` одним местом — `requests.ts dropDest` (стирает и ключ `goalKey`); `stepToward` в mode 6 выдаёт цель заново
   (`cWorker::vslot52` → `Man_CmdToBuilding`). Тесты: `combat-move.test.ts`, `playthrough/soak-known.test.ts` (перевёрнут).
   Подробно — `stages/20-fixes/out/fixes-a.md`.
+- 2026-11-15, от этапа 20 (Р-4): в модуль добавлен `fight.ts referencedIn` — шов `CombatModule.referenced` (ссылки живых
+  на человека провинции без кадра, те же поля, что `referenced`), коммит 5869343. Держатели ссылок узлов ИИ боя (R6
+  этапа 17) не ведутся ❓ — `stages/20-fixes/out/fixes-a.md`.
