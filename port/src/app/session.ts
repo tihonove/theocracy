@@ -46,6 +46,7 @@ import { panelCommand, panelValuesFor } from './economy-panels.ts';
 import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom } from './realm-world.ts';
+import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -198,7 +199,8 @@ export class AppSession {
     return { terrain: i => {
       const p = state.save.game.realm.provinces.items[i];
       return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p) : null;
-    }, tribeDescr: tribeDescrFrom(this.res) }; // этап 10: tribe%d.dsc (цены мира/союза)
+    }, tribeDescr: tribeDescrFrom(this.res), // этап 10: tribe%d.dsc (цены мира/союза)
+    gameText: gameTextFrom(this.res) }; // этап 12: misiNNN.man (расстановка людей миссий)
   }
 
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
@@ -207,6 +209,7 @@ export class AppSession {
     const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
     this.game = { state, runner };
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
+    this.pending = this.pending.then(() => this.res.load(MAN_CFG_FILES)).catch(() => {}); // этап 12: нет файлов — людей миссий нет
   }
 
   /** Подписи 10 слотов: имя позиции из первых 64 байт файла или null (FUN_0819ea00). */
