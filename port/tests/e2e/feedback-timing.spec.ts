@@ -5,10 +5,13 @@
 // читает window.theo.game.state.screen (frames — кадров провинции с входа, accUs — накопитель provinceTick).
 // Один вызов цикла = один app.tick(dt) + не больше одного putImageData (после правки — только если пиксели сменились;
 // сколько раз позван — столбец puts); «кадр провинции на экране» = вызов rAF, в котором frames вырос. Режимы: спокойно и CPU ×4 (CDP Emulation.setCPUThrottlingRate).
-// Сводка — stages/18-feedback/out/port-timing/<режим>-<N>.json, сырые строки — THEO_WORK/18-feedback/port-timing/.
+// Сводка — TIMING_OUT/<TAG><режим>-<N>.json (по умолчанию stages/19-frame-pacing/out/timing/), сырые строки —
+// TIMING_RAW (по умолчанию THEO_WORK/19-frame-pacing/timing/); замеры этапа 18 лежат в его out/ и не перезаписываются.
+// TIMING_REPLAY=old — повтор накопителя по правилу кода до правки этапа 18 (dt из performance.now(), «acc ≥ F»), чтобы тем же
+// спеком мерить старый код (этап 19); по умолчанию — нынешнее правило. load — os.loadavg() до и после замера.
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,8 +20,9 @@ const MAX_DT_US = 250000; // число: MAX_DT_US main.ts — повтор на
 const SEC = Number(process.env.TIMING_SEC ?? 35);
 const RUNS = Number(process.env.TIMING_RUNS ?? 1);
 const TAG = process.env.TIMING_TAG ?? '';
-const OUT = fileURLToPath(new URL('../../../stages/18-feedback/out/port-timing/', import.meta.url));
-const RAW = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '18-feedback/port-timing');
+const OUT = process.env.TIMING_OUT ?? fileURLToPath(new URL('../../../stages/19-frame-pacing/out/timing/', import.meta.url));
+const RAW = process.env.TIMING_RAW ?? join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '19-frame-pacing/timing');
+const OLD_RULE = process.env.TIMING_REPLAY === 'old';
 
 /** Строка на вызов цикла: ts — метка rAF (мс), t0/t1 — performance.now() до/после цикла, frames/acc — экран провинции,
  *  mx/my — клетка идущего человека (−1 — нет); tickMs/renderMs — app.tick и app.render этого вызова (остальное — putImageData);
@@ -123,10 +127,11 @@ function analyse(rows: Row[], mode: string) {
   // числа кадров с тем, что насчитал порт
   let acc = live[0][4], frames = 0, resets = 0, lostUs = 0, clampUs = 0;
   for (let i = 1; i < live.length; i++) {
-    const raw = Math.max(0, Math.round(live[i][0] * 1000) - Math.round(live[i - 1][0] * 1000));
+    const k = OLD_RULE ? 1 : 0; // старый код: dt из performance.now() в начале цикла (t0), новый — из метки rAF (ts)
+    const raw = Math.max(0, Math.round(live[i][k] * 1000) - Math.round(live[i - 1][k] * 1000));
     const dt = Math.min(MAX_DT_US, raw); clampUs += raw - dt;
     acc += dt;
-    if (acc + (dt >> 1) >= FRAME_US) { acc -= FRAME_US; frames++; if (acc >= FRAME_US) { lostUs += acc; acc = 0; resets++; } }
+    if (acc + (OLD_RULE ? 0 : dt >> 1) >= FRAME_US) { acc -= FRAME_US; frames++; if (acc >= FRAME_US) { lostUs += acc; acc = 0; resets++; } }
   }
   const wallMs = live[live.length - 1][1] - live[0][1];
   const portFrames = live[live.length - 1][3] - live[0][3];
@@ -137,6 +142,8 @@ function analyse(rows: Row[], mode: string) {
     raf: { byTimestamp: stats(rafTs), byPerfNow: stats(rafT0) },
     loopWorkMs: stats(work), tickMs: stats(live.map(r => r[7])), renderMs: stats(live.map(r => r[8])),
     tickOnProvinceFrameMs: stats(fr.map(r => r[7])),
+    tickOffProvinceFrameMs: stats(live.filter((r, i) => i > 0 && r[3] === live[i - 1][3]).map(r => r[7])),
+    replayRule: OLD_RULE ? 'old' : 'new',
     putImageData: { calls: live.reduce((a, r) => a + (r[9] ?? 1), 0), perSec: r1(live.reduce((a, r) => a + (r[9] ?? 1), 0) / (wallMs / 1000)) },
     province: {
       frames: portFrames, expected: r1(wallMs / target), fps: r1(portFrames / (wallMs / 1000)), multiPerCall: multi,
@@ -161,6 +168,7 @@ for (const mode of ['calm', 'cpu4'] as const) {
         const cdp = await page.context().newCDPSession(page);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
       }
+      const loadBefore = loadavg().map(r1);
       await page.evaluate(i => { const T = (window as never as { __timing: { man: number; on: boolean } }).__timing; T.man = i; T.on = true; }, pick.index);
       // ходит туда-обратно на 4 клетки, пока идёт замер: дошёл до клетки приказа (не дальше соседней, как
       // combat-game.spec.ts) или 15 с без толку — приказ в другую сторону
@@ -180,7 +188,7 @@ for (const mode of ['calm', 'cpu4'] as const) {
       }
       console.log(`приказов manMove: ${orders}, последний ${JSON.stringify(cmd)}`);
       const rows = await page.evaluate(() => { const T = (window as never as { __timing: { rows: Row[]; on: boolean } }).__timing; T.on = false; return T.rows; });
-      const s = analyse(rows, mode);
+      const s = { ...analyse(rows, mode), load: { before: loadBefore, after: loadavg().map(r1) } };
       mkdirSync(OUT, { recursive: true }); mkdirSync(RAW, { recursive: true });
       writeFileSync(join(OUT, `${TAG}${mode}-${run}.json`), JSON.stringify(s, null, 1) + '\n');
       writeFileSync(join(RAW, `${TAG}${mode}-${run}.json`), JSON.stringify(rows));

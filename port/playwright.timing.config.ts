@@ -1,4 +1,4 @@
-// Замер темпа кадров провинции на /play.html (этап 18, замечание 1). Только дев-сервер, только feedback-timing.spec.ts:
+// Замер темпа кадров провинции на /play.html (этап 18, замечание 1; этап 19). Только дев-сервер, только feedback-timing.spec.ts:
 //   E2E_PORT=5320 npx playwright test -c playwright.timing.config.ts
 // В общий `npm run e2e` не входит (ни один проект playwright.config.ts не берёт этот файл): прогон долгий (2 × 35 с).
 // TIMING_SEC — сколько секунд мерить (по умолчанию 35), TIMING_RUNS — повторов каждого режима (по умолчанию 1).
