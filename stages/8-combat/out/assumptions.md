@@ -267,7 +267,7 @@
 - `port/src/combat/formulas.ts` — `*  convertTimer = 0 ❓, здесь — да) / прочих 2; без флага — глобальная 'lookRange' (0x85a5870, что пишет — ❓). Итог —`
 - `port/src/combat/frame.ts` — `// осмотр) — точки расширения куска Д (хуки MoveHooks и пометки «кусок Д» ниже). Пометки: ✅ / 📖 / ❓.`
 - `port/src/combat/frame.ts` — `quality: i => t[i]?.unkRect ?? [100, 100, 100, 100], // число: качество по умолчанию 100 % ❓ (племя без записи)`
-- `port/src/combat/frame.ts` — `*  задан ключ цели goalKey) ❓ — у оригинала один автомат cMan, экономика — vslot52 в нём; приказ игрока работнику,`
+- `port/src/combat/frame.ts` — `*  задан ключ цели goalKey) ❓ — у оригинала один автомат cMan, экономика — vslot52 в нём. Приказ (userCmd) ждёт — движет`
 - `port/src/combat/frame.ts` — `*  у командира trunc(Rnd·(2k+1) − k) по x и y, k = ⌊2√n⌋ ❓ (у оригинала 2√n в x87 без округления); затем идти (0xf). */`
 - `port/src/combat/frame.ts` — `/** Конец логики кадра (0x80a6ac0) 📖: Man_UpdateVision; не в здании — у соседей другой стороны засвет 20 (cTribe::IsSameSide ❓`
 - `port/src/combat/frame.ts` — `if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)`
