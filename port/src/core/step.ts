@@ -27,7 +27,7 @@ import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
 import { SIM_ASPECTS, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
 import {
-  PROVINCE_FRAME_US, clampTimeScale, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
+  PROVINCE_FRAME_US, clampTimeScale, provinceFrameDue, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
   timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
 } from './time.ts';
 import { addDays } from './calendar.ts';
@@ -219,14 +219,14 @@ function checkOutcome(s: GameState, mods: ModuleSet, ctx: SimContext): void {
   if (e) { s.flow = e.result; ctx.emit({ type: 'outcome', result: e.result, code: e.code }); }
 }
 
-/** Кадр провинции раз в 83 333 мкс; за такт не больше одного, отставание не догоняется (как ограничитель cProvince::Do). */
+/** Кадр провинции раз в 83 333 мкс (provinceFrameDue: в ближайший такт); за такт не больше одного, отставание не догоняется
+ *  (как ограничитель cProvince::Do). */
 function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimContext): void {
   const sc = s.screen;
   if (sc.kind !== 'province') return;
-  sc.accUs += dtUs;
-  if (sc.accUs < PROVINCE_FRAME_US) return;
-  sc.accUs -= PROVINCE_FRAME_US;
-  if (sc.accUs >= PROVINCE_FRAME_US) sc.accUs = 0;
+  const d = provinceFrameDue(sc.accUs, dtUs);
+  sc.accUs = d.accUs;
+  if (!d.due) return;
   sc.frames++;
   mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) — до людей
   mods.combat.provinceFrame(s, sc.province, ctx);
