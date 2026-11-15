@@ -81,13 +81,6 @@ export const ECONOMY_VALUES = {
     if (!b?.school) return null;
     return learning(b) ? schoolDaysLeft(b.school.learnTimer, true) : -1;
   },
-  /** Пирамида: число рабов, которых учить (cVOAdjustableNumber, cVOBldPyramid::vslot2 0x80f1320 → School_SlavesNeeded
-   *  0x81b9420): функция экономики schoolSlavesNeeded без записи min в здание (вид не меняет состояние). Этап 16. */
-  'bld.pyramid.slaves': (q: EconQuery): number | null => {
-    const b = buildingOfQuery(q);
-    if (!b?.school || specOf(b.type).kind !== 'pyramid') return null;
-    return schoolSlavesNeeded(b.school.educateCount >>> 0, b.assignedMen[C.Slave], teachesForever(b));
-  },
   /** Драгоценности провинции (FUN_081d45c0(провинция, 6, 1) — казна владельца, resTotal[6]) 📖. */
   'province.jewels': (q: EconQuery): number | null => {
     const p = provinceOfQuery(q);
@@ -106,6 +99,13 @@ export const ECONOMY_VALUES = {
   'bld.storeMonthly.3': rateOf(R.stone), 'bld.storeMonthly.4': rateOf(R.gold), 'bld.storeMonthly.5': rateOf(R.jade),
   /** Ювелирка (cVOBldProcessor): рецепт — сколько золота, нефрита берёт и сколько драгоценностей даёт (jewelRecipe) 📖 ❓. */
   'bld.recipe.gold': recipeOf('gold'), 'bld.recipe.jade': recipeOf('jade'), 'bld.recipe.jewel': recipeOf('jewels'),
+  /** Пирамида: число рабов, которых учить (cVOAdjustableNumber, cVOBldPyramid::vslot2 0x80f1320 → School_SlavesNeeded
+   *  0x81b9420): функция экономики schoolSlavesNeeded без записи min в здание (вид не меняет состояние). Этап 16. */
+  'bld.pyramid.slaves': (q: EconQuery): number | null => {
+    const b = buildingOfQuery(q);
+    if (!b?.school || specOf(b.type).kind !== 'pyramid') return null;
+    return schoolSlavesNeeded(b.school.educateCount >>> 0, b.assignedMen[C.Slave], teachesForever(b));
+  },
 } as const;
 
 export type EconValueName = keyof typeof ECONOMY_VALUES;
