@@ -18,10 +18,11 @@ import {
   cursorInit, cursorProcess, MENU_PROPHECY, SAVE_SLOTS, scrollPause, scrollReplay, scrollStart, scrollTick,
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
-import { KEY_ESCAPE as PROV_ESCAPE, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provTick, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
+import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provTick, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
-import { infoCommands, infoStorageFrame, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { cellUnder, mapWindow } from '../view/province/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
@@ -250,7 +251,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     const info = pn.info;
     for (const id of r.fired) {
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
-      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; }
+      else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; if (res.mouse) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: res.mouse } }; }
     }
     if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; return { state: { ...st, prov: { ...st.prov, panel: pn.side.open, panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y);
@@ -259,8 +260,10 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
     else if (e.kind === 'key') { st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code); }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
+    else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y)) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId === 0 && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ (вид 0 — ближний)
     else if (e.kind === 'down' && !s.buttons.focus && !covered(e.x, e.y)) st.prov = provMouseDown(st.prov, e, e.button, pc);
+    else if (e.kind === 'up' && e.button === RIGHT && ph && covered(e.x, e.y)) { const sel = panelRightUp(pn, ph.ctx, ph.panels, e.x, e.y); if (sel) st.prov = { ...st.prov, selectedMen: sel }; } // этап 16, В1: только каста
     else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y)) {
       const cmd = ph && e.button === 0 && st.prov.input?.drag && st.prov.viewId === 0 ? placeCommand(pn, ph.ctx, cellUnder(e, st.prov.view, mapWindow(pn.side.open))) : null; // число: вид 0 — ближний
       if (cmd) { actions.push({ type: 'command', command: cmd }); st.prov = { ...st.prov, input: { ...st.prov.input!, drag: null } }; }
@@ -273,6 +276,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       }
     }
     if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });
+    if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, !info && pn.info); // этап 16, В1: ползунок блока значков
     st.prov = { ...st.prov, panel: pn.side.open, panels: pn };
   }
   for (const id of r.fired) {

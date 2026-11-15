@@ -2,26 +2,27 @@
 // work/16-panels-rest/v1/frames/<набор>/<кадр>.png, манифест — stages/16-panels-rest/out/manifest-frames-v1.sha256).
 // Состояние порта — after.tsg набора v1-new (сохранение в конце прогона) с правкой полей, названных в тесте.
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { loadGame, saveGame, type GameState, type Province } from '../src/core/index.ts';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { decodePng } from '@loaders/node/pngread.ts';
-import { loadGame, type GameState, type Province } from '../src/core/index.ts';
+import { manAt, mapWindow, peopleOnScreen, screenFiles, screenFromState } from '../src/view/province/index.ts';
+import { provRes } from './lib/province-frames.ts';
 import { infoValueRects, JOB_WIN, paintPanel, storageFiles, storagePanel, storageUiOf, type PanelUi } from '../src/view/panels/index.ts';
-import { createFrame, rgb565, type Frame, type Rect } from '../src/view/index.ts';
+import { blit, createFrame, frameToRgba, rgb565, type Frame, type Rect } from '../src/view/index.ts';
+import { paintProvincePointer, pointerFiles, type ProvPointer } from '../src/app/panels/cursors.ts';
+import { shellRes } from './lib/shell-frames.ts';
 import { exitFiles } from '../src/view/panels/windows/index.ts';
 import { paintWindows, windowStack, type WindowsState } from '../src/app/panels/windows.ts';
 import { LIMIT_FOCUS } from '../src/app/panels/input.ts';
 import { jobLockAt, jobLockIdle, type JobLockUi } from '../src/app/panels/job-lock.ts';
 import { workDir } from './lib/data.ts';
-import { diffArea, dump, infoFrame, panelCtx, PROVINCE } from './lib/panel-frames.ts';
+import { diffArea, dump, infoFrame, panelCtx, PROVINCE, SIDE_AREA, sideFrame } from './lib/panel-frames.ts';
+import { menSliderStep, panelsIdle, panelUi } from '../src/app/panels/input.ts';
+import { AppSession } from '../src/app/session.ts';
+import { diskFiles } from '../src/platform/node/disk.ts';
+import { memoryStore } from '../src/platform/store.ts';
 
-export const V1 = join(workDir(), '16-panels-rest/v1');
-export const v1Frame = (set: string, name: string) => {
-  const b = readFileSync(join(V1, 'frames', set, `${name}.png`));
-  return decodePng(new Uint8Array(b.buffer, b.byteOffset, b.byteLength));
-};
-export const v1Has = (set: string) => existsSync(join(V1, 'frames', set, 'run.json'));
-export const v1After = (): GameState => { const b = readFileSync(join(V1, 'frames/v1-new/after.tsg')); return loadGame(new Uint8Array(b.buffer, b.byteOffset, b.byteLength), null); };
+import { V1, v1After, v1Frame, v1Has } from './lib/v1.ts';
 const prov = (st: GameState): Province => st.save.game.realm.provinces.items[PROVINCE]!;
 
 const BAR: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: бегущая строка нижней полосы (как panels-a5-frames)
@@ -57,7 +58,7 @@ describe.runIf(v1Has('v1-new'))('замок работы окна наместн
 });
 
 /** Фон — кадр эталона (под окном живёт провинция), поверх — окна порта (как panels-bld-frames). */
-export function frameOf(ref: { width: number; height: number; rgba: Uint8Array }): Frame {
+function frameOf(ref: { width: number; height: number; rgba: Uint8Array }): Frame {
   const f = createFrame();
   for (let i = 0; i < f.px.length; i++) f.px[i] = rgb565(ref.rgba[i * 4], ref.rgba[i * 4 + 1], ref.rgba[i * 4 + 2]); // число: RGBA
   return f;
@@ -99,4 +100,231 @@ describe.runIf(v1Has('v1-new'))('Storage Limit из Province Info провинц
       expect(d.residual).toBe(0);
     });
   }
+});
+
+// ---------------------------------------------------------------- указатели: непрозрачные пиксели спрайта в точке мыши
+/** Пиксели спрайта указателя `kind` в (x, y) (вторая картинка spellcast — сложением с фоном, её пиксели не сверяются). */
+export async function pointerResidual(set: string, frame: string, kind: ProvPointer, x: number, y: number): Promise<{ n: number; bad: number }> {
+  const { res } = await shellRes();
+  await res.load(pointerFiles());
+  const f = createFrame(); f.px.fill(1);
+  paintProvincePointer(f, res, kind, x, y, 0);
+  const add = createFrame(); add.px.fill(0);
+  if (kind === 'spellcast') { const a = res.sprite('data/pointer/spellcast_add.spn'), fa = a.sprite.frames[0]!; blit(add, fa, x + fa.x, y + fa.y, Uint16Array.from({ length: 256 }, () => 1), 'key'); }
+  const mine = frameToRgba(f), ref = v1Frame(set, frame);
+  let n = 0, bad = 0;
+  for (let k = 0; k < f.px.length; k++) {
+    if (f.px[k] === 1 || add.px[k]) continue;
+    n++;
+    const i = k * 4; // число: RGBA
+    if (mine[i] !== ref.rgba[i] || mine[i + 1] !== ref.rgba[i + 1] || mine[i + 2] !== ref.rgba[i + 2]) bad++;
+  }
+  return { n, bad };
+}
+
+/** Кадры указателей набора v1-new: имя, указатель, точка мыши (v1_frames.py). */
+export const V1_POINTERS: [string, ProvPointer, number, number][] = [
+  // после приказа патруля mouseState = 0: в (300, 350) клетка непроходима — no (не patrol) ✅
+  ['cur-patrol3', 'no', 300, 350], ['cur-after-patrol', 'move2', 320, 360], ['cur-no2', 'no', 60, 50], // число: точки сценария
+];
+/** patrol.spn — cSprABitmap (FUN_0817e9d0), 5 кадров анимации; на обоих снимках эталона (0,8 с после наведения) — кадр 3;
+ *  как идёт анимация, не разобрано ❓ — порт рисует кадр 0: остаток — непрозрачные пиксели, где кадры 0 и 3 различаются. */
+export const PATROL_SHOT_FRAME = 3; // число: кадр анимации на снимках cur-patrol, cur-patrol2
+export const PATROL_RESIDUAL = 163; // число: пикселей кадра 0 порта, не совпавших со снимком (625 − 462)
+/** Набор v1-cur (вход v1-hp): attack — выбран свой, под курсором чужой копейщик; lens — дальний вид → w1 (выбор точки). */
+export const V1_CUR: [string, ProvPointer, number, number][] = [
+  ['cur-attack2', 'attack', 400, 420], ['cur-lens2', 'lens', 250, 350], ['cur-lens3', 'lens', 500, 250], // число: точки сценария
+];
+describe.runIf(v1Has('v1-cur'))('указатели против кадров v1-cur: attack, lens — второе состояние', () => {
+  for (const [frame, kind, x, y] of V1_CUR) {
+    it(`${frame}: ${kind} в (${x}, ${y}) — 100 % непрозрачных пикселей`, async () => {
+      const r = await pointerResidual('v1-cur', frame, kind, x, y);
+      console.log(`v1-cur/${frame}: ${kind} ${r.n - r.bad}/${r.n}`);
+      expect(r.n).toBeGreaterThan(50); // число: непрозрачных пикселей спрайта
+      expect(r.bad).toBe(0);
+    });
+  }
+});
+
+describe.runIf(v1Has('v1-new'))('указатели против кадров v1-new: patrol (mouseState 1), no — второе состояние', () => {
+  for (const [frame, x, y] of [['cur-patrol', 400, 360], ['cur-patrol2', 250, 300]] as const) {
+    it(`${frame}: patrol.spn в (${x}, ${y}) — кадр анимации ${PATROL_SHOT_FRAME} совпал весь; кадр 0 порта — остаток ${PATROL_RESIDUAL}`, async () => {
+      const r = await pointerResidual('v1-new', frame, 'patrol', x, y);
+      expect(r.bad).toBe(PATROL_RESIDUAL);
+      const { res } = await shellRes();
+      const s = res.sprite('data/pointer/patrol.spn'), fa = s.sprite.frames[PATROL_SHOT_FRAME]!;
+      const f = createFrame(); f.px.fill(1); blit(f, fa, x + fa.x, y + fa.y, s.pal[0]!, 'key');
+      const mine = frameToRgba(f), ref = v1Frame('v1-new', frame);
+      let n = 0, ok = 0;
+      for (let k = 0; k < f.px.length; k++) if (f.px[k] !== 1) { n++; const i = k * 4; if (mine[i] === ref.rgba[i] && mine[i + 1] === ref.rgba[i + 1] && mine[i + 2] === ref.rgba[i + 2]) ok++; } // число: RGBA
+      expect(n).toBeGreaterThan(500); // число: непрозрачных пикселей кадра 3
+      expect(ok).toBe(n);
+    });
+  }
+  for (const [frame, kind, x, y] of V1_POINTERS) {
+    it(`${frame}: ${kind} в (${x}, ${y}) — 100 % непрозрачных пикселей`, async () => {
+      const r = await pointerResidual('v1-new', frame, kind, x, y);
+      console.log(`v1-new/${frame}: ${kind} ${r.n - r.bad}/${r.n}`);
+      expect(r.n).toBeGreaterThan(50); // число: непрозрачных пикселей спрайта
+      expect(r.bad).toBe(0);
+    });
+  }
+});
+
+// ---------------------------------------------------------------- вход набора v1-hp (правка кодом порта) и точки щелчков
+/** Люди набора v1-new (after.tsg; консоль даёт свободные номера — найдены по касте, отряду и сфере, см. scenarios.md В1). */
+export const V1_MEN = { priest: 311, driver: 320, lamas: [321, 322], lama: 323, comm: 275 } as const; // число: Man.index after.tsg
+/** Груз лам (Man.cargo, 7 × u16: кукуруза, мясо, дерево, камень, золото, нефрит, …) — правка входа v1-hp. */
+export const V1_CARGO: Readonly<Record<number, number[]>> = { 321: [5, 1, 0, 2, 0, 0, 0], 322: [0, 4, 0, 0, 9, 0, 0], 323: [3, 0, 12, 0, 0, 7, 0] }; // число: свои значения
+
+/** v1-hp: after.tsg v1-new + жрец 311 — верховный (isHighPriest = 1, poisonImmune = 1 — vslot34 «сделать верховным»), груз лам. */
+export function v1HpState(): GameState {
+  const st = v1After(), p = prov(st);
+  const by = new Map([...p.men[0]!.groups.flatMap(g => [g.leader, ...g.members]), ...p.men[0]!.singles].map(m => [m.index, m]));
+  const pr = by.get(V1_MEN.priest)!;
+  pr.isHighPriest = 1; pr.poisonImmune = 1;
+  st.save.game.tribes[0]!.hasHighPriest[pr.sphere] = 1;
+  for (const [i, c] of Object.entries(V1_CARGO)) by.get(Number(i))!.cargo = [...c];
+  return st;
+}
+
+describe.runIf(v1Has('v1-new'))('вход набора v1-hp и точки щелчков (THEO_WRITE_V1=1 — записать work/16-panels-rest/v1/in/)', () => {
+  it('сохранение v1-hp: правка не ломает кодек; точки щелчков людей — попадание порта ровно в них', async () => {
+    const st = v1HpState();
+    const bytes = saveGame(st);
+    const back = loadGame(bytes, null);
+    const bp = prov(back), all = [...bp.men[0]!.groups.flatMap(g => [g.leader, ...g.members]), ...bp.men[0]!.singles];
+    expect(all.find(m => m.index === V1_MEN.priest)?.isHighPriest).toBe(1);
+    for (const [i, c] of Object.entries(V1_CARGO)) expect(all.find(m => m.index === Number(i))?.cargo).toEqual(c);
+    const { res } = await provRes();
+    const sc = screenFromState(back, PROVINCE);
+    await res.load(screenFiles(sc.province));
+    const win = mapWindow(sc.panel);
+    const men = peopleOnScreen(sc.province, sc.view, win);
+    const pts: Record<string, { x: number; y: number; index: number }> = {};
+    for (const [name, idx] of [['priest', V1_MEN.priest], ['driver', V1_MEN.driver], ['lama', V1_MEN.lama], ['comm', V1_MEN.comm]] as const) {
+      const m = men.find(o => o.man.index === idx);
+      expect(m, `${name} на экране`).toBeTruthy();
+      let hit: { x: number; y: number } | null = null;
+      for (let dy = -30; dy <= 10 && !hit; dy += 2) for (let dx = -8; dx <= 8 && !hit; dx += 2) { // число: поиск точки на теле
+        const q = { x: m!.c.x + dx, y: m!.c.y + dy };
+        if (manAt(q, sc.province, sc.view, win)?.index === idx) hit = q;
+      }
+      expect(hit, `${name}: точка щелчка`).not.toBeNull();
+      pts[name] = { ...hit!, index: idx };
+    }
+    console.log('targets', JSON.stringify(pts), 'view', JSON.stringify(sc.view), sc.viewId, sc.panel);
+    if (process.env.THEO_WRITE_V1) {
+      mkdirSync(join(V1, 'in'), { recursive: true });
+      writeFileSync(join(V1, 'in/v1-hp.tsg'), bytes);
+      writeFileSync(join(V1, 'in/v1-hp-targets.json'), JSON.stringify(pts, null, 1) + '\n');
+    }
+  });
+});
+
+// ---------------------------------------------------------------- блок значков группы: «только каста», ползунок
+describe.runIf(v1Has('v1-new'))('блок значков группы против кадров v1-new: «оставить только касту», ползунок (menSliderStep)', () => {
+  const G1 = [275, 276, 280, 281, 284], DRV = [320, 321, 322]; // число: Man.index after.tsg — Comm1 + 2 лучника + 2 мечника; погонщик + 2 ламы
+  it('сцена: консоли → пять каст → только лучник → группа Comm1 (ms-a) → одиночка → погонщик с ламами (ms-b): ползунка нет', async () => {
+    const st = v1After();
+    const c = await panelCtx(st);
+    let p = panelsIdle(true);
+    const step = (sel: number[], modal = false) => { p = menSliderStep(p, c, sel, modal); return !!panelUi(p, { selectedMen: sel, selectedBuilding: null }, null).menSliderGone; };
+    for (let k = 0; k < 6; k++) step([], true); // шесть консолей (модальны) — помеченный при входе ползунок снят
+    step([285, 286, 287, 275]); // пять каст (на кадре grp5 — больше трёх: ползунок подключён ✅)
+    step([285]); // правый щелчок по портрету — один лучник
+    const shots: [string, number[], boolean][] = [['only-caste', [285], step([285])], ['ms-a', G1, step(G1)]];
+    step([275]); // GROUP → один ведущий (lead-sq, form-2)
+    shots.push(['ms-b', DRV, step(DRV)]);
+    expect(shots.map(s => s[2])).toEqual([false, true, true]); // после пяти каст подключён; группы после одиночки — снят
+    for (const [frame, sel, gone] of shots) {
+      const cc = await panelCtx(st, { selectedMen: sel, menSliderGone: gone });
+      const f = await sideFrame(cc, { open: true, child: 'men' });
+      dump(`v1-${frame}`, f);
+      const d = diffArea(f, v1Frame('v1-new', frame), SIDE_AREA);
+      console.log(`v1-new/${frame}: ${d.matched}/${d.total}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
+      expect(d.residual, frame).toBe(0);
+      const other = await sideFrame(await panelCtx(st, { selectedMen: sel, menSliderGone: !gone }), { open: true, child: 'men' });
+      if (sel.length > 1) expect(diffArea(other, v1Frame('v1-new', frame), SIDE_AREA).residual, `${frame}: с ползунком — не то`).toBeGreaterThan(500); // число: ползунок eps.raw
+    }
+  });
+});
+
+// ---------------------------------------------------------------- v1-hp: верховный жрец, груз лам, строй ≠ 0
+describe.runIf(v1Has('v1-hp'))('панели одного против кадров v1-hp: верховный жрец (6 кнопок), погонщик и лама с грузом, строй 2', () => {
+  const cases: [string, number, Partial<PanelUi>, string][] = [
+    ['hp', V1_MEN.priest, {}, 'верховный жрец Луны: имя HTLE_GS_N_High…, портрет fopap, кнопки 0…5 (SpellPanel_Build: 4…5 — верховному)'],
+    ['hp-spell5', V1_MEN.priest, {}, 'кнопка 5 при нехватке маны — выбор не меняется (нажата 0)'],
+    ['drv-cargo', V1_MEN.driver, {}, 'погонщик: Σ груза двух лам отряда (FUN_080d4980)'],
+    ['lama-cargo', V1_MEN.lama, {}, 'одна лама cVOLamaPanel2: свой груз (FUN_080d3e20)'],
+    ['form-saved', V1_MEN.comm, {}, 'ведущий Comm1, строй Man+0x1bc = 2 (нажат 3gombb; FUN_080df830)'],
+  ];
+  for (const [frame, man, ui, why] of cases) {
+    it(`${frame}: ${why}`, async () => {
+      const st = v1HpState();
+      const c = await panelCtx(st, { selectedMen: [man], ...ui });
+      const f = await sideFrame(c, { open: true, child: 'men' });
+      dump(`v1-${frame}`, f);
+      const d = diffArea(f, v1Frame('v1-hp', frame), SIDE_AREA);
+      console.log(`v1-hp/${frame}: ${d.matched}/${d.total}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
+      expect(d.residual, why).toBe(0);
+    });
+  }
+});
+
+describe.runIf(v1Has('v1-new'))('панели одного против кадров v1-new: строй 0 → 2 щелчком, погонщик без груза', () => {
+  const cases: [string, number, number | null, string][] = [
+    ['lead-sq', V1_MEN.comm, 0, 'после GROUP ведущий Comm1, строй 0 (сохранение — после щелчка: Man+0x1bc = 2, здесь — 0)'],
+    ['form-2', V1_MEN.comm, null, 'щелчок по переключателю 3gombk (сообщение 0xb → труба 0x2f, строй 2): нажат 3gombb'],
+    ['driver', V1_MEN.driver, null, 'погонщик после GROUP: Σ груза лам — 0'],
+  ];
+  for (const [frame, man, form, why] of cases) {
+    it(`${frame}: ${why}`, async () => {
+      const st = v1After();
+      if (form !== null) for (const g of prov(st).men[0]!.groups) if (g.leader.index === man) g.leader.unk1bc = form;
+      const c = await panelCtx(st, { selectedMen: [man] });
+      const f = await sideFrame(c, { open: true, child: 'men' });
+      const d = diffArea(f, v1Frame('v1-new', frame), SIDE_AREA);
+      console.log(`v1-new/${frame}: ${d.matched}/${d.total}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
+      expect(d.residual, why).toBe(0);
+    });
+  }
+});
+
+/** spellcast.spn — cSprABitmapAdd, 17 кадров; на снимке v1-hp/cur-hp-spell2 (верховный жрец, кнопка 2 Moon3 — тип цели 4) —
+ *  кадр 3 ❓ (анимация не разобрана; порт рисует кадр 0). */
+export const SPELL_SHOT_FRAME = 3; // число: кадр анимации на снимке
+describe.runIf(v1Has('v1-hp'))('указатель spellcast против кадра v1-hp (верховный жрец, Moon3 — над землёй)', () => {
+  it(`cur-hp-spell2: spellcast.spn кадр ${SPELL_SHOT_FRAME} в (250, 300) — непрозрачные пиксели вне второй картинки (сложение) — 100 %`, async () => {
+    const { res } = await shellRes();
+    await res.load(pointerFiles());
+    const s = res.sprite('data/pointer/spellcast.spn'), fa = s.sprite.frames[SPELL_SHOT_FRAME]!;
+    const a = res.sprite('data/pointer/spellcast_add.spn'), aa = a.sprite.frames[Math.min(SPELL_SHOT_FRAME, a.sprite.frames.length - 1)]!;
+    const f = createFrame(); f.px.fill(1); blit(f, fa, 250 + fa.x, 300 + fa.y, s.pal[0]!, 'key'); // число: точка сценария
+    const add = createFrame(); add.px.fill(0); blit(add, aa, 250 + aa.x, 300 + aa.y, Uint16Array.from({ length: 256 }, () => 1), 'key');
+    const mine = frameToRgba(f), ref = v1Frame('v1-hp', 'cur-hp-spell2');
+    let n = 0, bad = 0;
+    for (let k = 0; k < f.px.length; k++) if (f.px[k] !== 1 && !add.px[k]) { n++; const i = k * 4; if (mine[i] !== ref.rgba[i] || mine[i + 1] !== ref.rgba[i + 1] || mine[i + 2] !== ref.rgba[i + 2]) bad++; } // число: RGBA
+    console.log(`v1-hp/cur-hp-spell2: spellcast#${SPELL_SHOT_FRAME} ${n - bad}/${n}`);
+    expect(n).toBeGreaterThan(200); // число: непрозрачных пикселей кадра
+    expect(bad).toBe(0);
+  });
+});
+
+describe.runIf(v1Has('v1-menu'))('окно выхода главного меню — второе состояние: курсор на Yes (фокус)', () => {
+  it('menu-exit-yes: Exit → курсор на Yes — окно 100 % (Yes подсвечена: Add 8, 8, 8); menu-exit-2 — курсор ушёл', async () => {
+    const app = await AppSession.open(diskFiles(), {}, {}, memoryStore());
+    await app.res.load(exitFiles());
+    const tap = (x: number, y: number) => { app.input({ kind: 'move', x, y }); app.tick(0); app.input({ kind: 'down', x, y, button: 0 }); app.tick(0); app.input({ kind: 'up', x, y, button: 0 }); app.tick(0); };
+    tap(40, 560); // число: Exit (сценарий)
+    const rect = windowStack(app.shell.windows).at(-1)!.rect;
+    for (const [frame, x, y] of [['menu-exit-yes', 267 + 0x48 + 30, 242 + 0x4e + 10], ['menu-exit-2', 760, 560]] as const) { // число: точки сценария (v1_frames.py MENU_YES)
+      app.input({ kind: 'move', x, y }); for (let i = 0; i < 12; i++) app.tick(0); // число: кадры — фокус и анимация курсора
+      expect(app.shell.buttons.focus, frame).toBe(frame === 'menu-exit-yes' ? 'confirm-yes' : null);
+      const f = app.render();
+      const d = diffArea(f, v1Frame('v1-menu', frame), rect, [{ x: x - 2, y: y - 2, w: 40, h: 40 }]); // число: курсор (маска)
+      console.log(`v1-menu/${frame}: ${d.matched}/${d.total}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
+      expect(d.residual, frame).toBe(0);
+    }
+  });
 });

@@ -164,17 +164,36 @@ def lines_new():
 
 
 def lines_hp():
-    """after.tsg набора v1-new с правкой порта: жрец — верховный (isHighPriest), груз у трёх лам."""
+    """after.tsg набора v1-new с правкой порта: жрец 311 — верховный (isHighPriest), груз у трёх лам. Точки щелчков людей —
+    in/v1-hp-targets.json (считает порт тем же тестом, попадание проверено: щелчок выделяет ровно этого человека)."""
+    t = json.loads((WORK / 'in/v1-hp-targets.json').read_text())
+    sel = lambda k: click(t[k]['x'], t[k]['y'], 0.6)
     L = ['click 43 291', 'wait_log "^Load Game" 5', 'sleep 1.5', 'click 400 156', 'wait_log "^load: save/save00.tsg" 10',
          'wait_log "^Loading OK" 20', 'wait_log "Shell Changed to Realm Shell" 10', 'sleep 2',
          f'rclick {PROV_RCLICK[0]} {PROV_RCLICK[1]}', 'wait_log "Shell Changed to Province Shell" 30', *settle('enter', 1.5)]
-    L += rect('priest') + settle('hp') + click(*SPELL(5), 0.6) + settle('hp-spell5') + hover(400, 360, 'cur-hp-spell')
-    L += rect('driver') + settle('drv-cargo') + rect('lama') + settle('lama-cargo')
-    L += rect('group') + settle('form-saved')
-    # attack: выбран ведущий Comm1 (рамка вокруг отряда), чужие — консолью у ENEMY
-    L += con(ENEMY, 'man spearman 1 3') + hover(ENEMY[0], ENEMY[1], 'cur-attack2', 0.6)
+    L += sel('priest') + settle('hp') + click(*SPELL(5), 0.6) + settle('hp-spell5') + hover(400, 360, 'cur-hp-spell')
+    L += click(*SPELL(2), 0.6) + hover(250, 300, 'cur-hp-spell2')
+    L += sel('driver') + settle('drv-cargo') + sel('lama') + settle('lama-cargo') + sel('comm') + settle('form-saved')
+    # attack: выбран ведущий Comm1, чужие — консолью у ENEMY
+    L += con(ENEMY, 'man spearman 1 3') + sel('comm') + hover(ENEMY[0], ENEMY[1], 'cur-attack2', 0.6)
     # lens: дальний вид → w1 (выбор точки)
     L += click(*FAR, 1.0) + click(*W1, 0.5) + hover(250, 350, 'cur-lens2') + hover(500, 250, 'cur-lens3')
+    return L
+
+
+def lines_cur():
+    """Досъёмка указателей с входа v1-hp: attack — выбран ведущий Comm1, 20 чужих копейщиков консолью у ENEMY (на кадре
+    v1-hp/cur-attack2 трёх под курсором не оказалось); затем lens (дальний вид → w1, выбор точки)."""
+    t = json.loads((WORK / 'in/v1-hp-targets.json').read_text())
+    L = ['click 43 291', 'wait_log "^Load Game" 5', 'sleep 1.5', 'click 400 156', 'wait_log "^load: save/save00.tsg" 10',
+         'wait_log "^Loading OK" 20', 'wait_log "Shell Changed to Realm Shell" 10', 'sleep 2',
+         f'rclick {PROV_RCLICK[0]} {PROV_RCLICK[1]}', 'wait_log "Shell Changed to Province Shell" 30', *settle('enter', 1.5)]
+    # attack — до смены вида: ведущий Comm1 (точка порта), 20 чужих копейщиков у ENEMY
+    L += con(ENEMY, 'man spearman 1 20') + click(t['comm']['x'], t['comm']['y'], 0.3) + hover(ENEMY[0], ENEMY[1], 'cur-attack2', 0.4)
+    L += hover(ENEMY[0] - 30, ENEMY[1] + 10, 'cur-attack3', 0.4)
+    # lens: дальний вид → w1 (выбор точки)
+    L += [f'click {FAR[0]} {FAR[1]}', 'sleep 1.0', *settle('far', 0.5), 'click 150 13', 'sleep 0.5', 'move 250 350', 'sleep 0.8', 'shot cur-lens2',
+          'move 500 250', 'sleep 0.8', 'shot cur-lens3']
     return L
 
 
@@ -185,6 +204,7 @@ def lines_menu():
 SETS = {
     'v1-new': dict(scen=['menu', 'prophecy'], save=None, lines=lines_new, after=True),
     'v1-hp': dict(scen=['menu'], save=lambda: WORK / 'in/v1-hp.tsg', lines=lines_hp, after=False),
+    'v1-cur': dict(scen=['menu'], save=lambda: WORK / 'in/v1-hp.tsg', lines=lines_cur, after=False),
     'v1-menu': dict(scen=['menu'], save=None, lines=lines_menu, after=False),
 }
 

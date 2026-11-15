@@ -14,10 +14,11 @@
 import type { Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import {
-  BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
+  BUILD_HOTKEY, selectedCastes, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
   sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
 import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
+import { MOUSE_PATROL } from './patrol.ts';
 import { storageClick, storageCommand, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
 import type { ConfirmKind } from '../../view/panels/windows/index.ts';
 
@@ -60,6 +61,35 @@ export interface PanelsState {
   jobLock?: JobLockUi | null;
   /** Storage Limit поверх Province Info провинции (кнопка Limit, сообщение 0x801 → FUN_081ac4b0(prov); этап 16, В1). */
   storage?: StorageUi | null;
+  /** Ползунок блока значков каст группы (cVOManBar +0x70; этап 16, В1 — menSliderStep): подключён, помечен к снятию (+0xbc),
+   *  что показывала панель людей в прошлый раз. Нет — как при входе. */
+  menSlider?: MenSlider;
+}
+
+export interface MenSlider { attached: boolean; flagged: boolean; kind: 'none' | 'one' | 'group' }
+/** При входе: ползунок подключён конструктором и помечен ❓ (FUN_080cd200 с пустым выделением — так объясняются кадры: виден
+ *  у первой группы после входа, не виден после консоли). */
+const MEN_SLIDER_ENTRY: MenSlider = { attached: true, flagged: true, kind: 'none' };
+const SLIDER_CASTES = 3; // число: FUN_080cd200 — каст − 3 < 1: снять
+
+/** Ползунок блока значков (FUN_080cd200 0x80cd200 📖; когда снимается помеченный — по кадрам ✅, механизм RemoveTree libmvos):
+ *  панель группы при каст > 3 — подключить; при ≤ 3 — пометить (если подключён); помеченный снимается (1) при модальном окне
+ *  (консоль, Province Info — кадры a5 этапа 14) и (2) когда панель группы подключается заново после панели одного (кадры
+ *  v1-new ms-a, ms-b; men.ts этапа 14 — «группа после одиночки»). `infoOpened` — Province Info открылся этим событием. */
+export function menSliderStep(p: PanelsState, c: PanelCtx, selected: readonly number[], infoOpened: boolean): PanelsState {
+  let s = p.menSlider ?? MEN_SLIDER_ENTRY;
+  const remove = (x: MenSlider): MenSlider => (x.flagged ? { ...x, attached: false, flagged: false } : x);
+  if (infoOpened) s = remove(s);
+  const men = selectedMen({ ...c, ui: { ...c.ui, selectedMen: selected } });
+  const kind = men.length === 0 ? 'none' : men.length === 1 ? 'one' : 'group';
+  if (kind === 'group') {
+    const n = selectedCastes(men).length;
+    s = n > SLIDER_CASTES ? { ...s, attached: true, flagged: false } : s.attached ? { ...s, flagged: true } : s;
+    if (s.kind === 'one') s = remove(s);
+  }
+  s = { ...s, kind };
+  const o = p.menSlider;
+  return o && o.attached === s.attached && o.flagged === s.flagged && o.kind === s.kind ? p : { ...p, menSlider: s };
 }
 
 export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child: 'men' }, info: false, buildPage: 0, placing: null });
@@ -68,7 +98,7 @@ export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child
 export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; selectedBuilding: number | null }, down: string | null): PanelUi {
   return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down,
     pressed: p.placing !== null ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}),
-    ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}) };
+    ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}), ...(p.menSlider && !p.menSlider.attached ? { menSliderGone: true } : {}) };
 }
 
 /** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. */
@@ -89,7 +119,18 @@ export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: nu
 /** selection — новое выделение людей (блок значков каст группы, cVOManBar::Notify 0x80cc880 → труба 0x10 (каста, сколько;
  *  0 — всех), FUN_081c0670 снимает первых в порядке выделения): портрет 0x14 + каста (обычный щелчок, параметр 1) — снять
  *  всю касту ✅ кадры a5-s6-year only-*; «−» 0x45 + каста — снять одного; у порта выделение — состояние оболочки. */
-export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[]; confirm?: { kind: ConfirmKind; command: Command } }
+export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[]; /** cProvince.mouseState (patrol — 1) */ mouse?: 1; confirm?: { kind: ConfirmKind; command: Command } }
+
+/** «Оставить только касту» (этап 16, В1): отпускание правой кнопки (sInput 4/3) на портрете касты блока значков —
+ *  cVOManPic::Process 0x80d6910 (IsInFocus) шлёт сообщение 0x14 + каста с параметром 2; cVOManBar::Notify 0x80cc880 при
+ *  параметре ≠ 1 снимает из выделения все прочие касты (труба 0x10 (каста, 0) по каждой выделенной касте, кроме этой).
+ *  Новое выделение — только люди этой касты; не портрет — null. */
+export function panelRightUp(p: PanelsState, c: PanelCtx, panels: SidePanels, x: number, y: number): number[] | null {
+  const r = panelInputRegions(p, c, panels).find(g => /^men-caste-\d+$/.test(g.id) && x >= g.rect.x && y >= g.rect.y && x < g.rect.x + g.rect.w && y < g.rect.y + g.rect.h);
+  if (!r) return null;
+  const caste = Number(r.id.slice('men-caste-'.length));
+  return selectedMen(c).filter(m => m.caste === caste).map(m => m.index);
+}
 
 /** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. */
 export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: string): PanelResult {
@@ -114,6 +155,7 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
     const t = Number(a.ui.slice('place:'.length));
     s = { ...s, placing: s.placing === t ? null : t };
   }
+  if (a.ui === 'man-patrol') return { state: s, commands: [], mouse: MOUSE_PATROL }; // cVOCommandPanel::Notify 0x12 (этап 16, В1)
   let selection: number[] | undefined;
   const sel = /^men-(off|dec):(\d+)$/.exec(a.ui ?? '');
   if (sel) {
