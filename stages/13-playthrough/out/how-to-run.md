@@ -35,7 +35,19 @@ Realm, ИИ, миссии — `src/registry.ts`); звук немой, роли�
 | `pt-famine` | P + `&state=built/pt-famine&play=1&speed=12` | 600 суток без игрока: голод в 25 (см. assumptions.md) |
 | `pt-saveload` | P + `&state=built/pt-saveload` | месяц → сохранение → загрузка → ещё месяц |
 
-## 3. Автопрогон случайными командами
+## 3. Сквозная партия против эталона (5 лет, 8 сценариев)
+Что сверено и результат — [`scenarios.md`](scenarios.md); подмостки и расхождения Р-1…Р-4 — [`assumptions.md`](assumptions.md).
+```sh
+npx vitest run tests/playthrough/c0-start.test.ts tests/playthrough/c1-march.test.ts tests/playthrough/c2-battle.test.ts \
+  tests/playthrough/c3-spell.test.ts tests/playthrough/c4-year.test.ts tests/playthrough/c5-port-save.test.ts \
+  tests/playthrough/c6-years.test.ts tests/playthrough/play-records.test.ts tests/playthrough/play-chain.test.ts
+#   куски c0…c6 (порт от вехи эталона), срезы records/play.json, партия целиком своим состоянием; входят в npm run check
+#   («до» — из ~/workspace/theocracy/work/13-playthrough/play/, без него эти тесты пропускаются, срезы — всегда)
+THEO_FULL=1 npx vitest run tests/full/playthrough.test.ts       # живой эталон: c1 заново (~2 мин); входит в check:full
+```
+Пересъёмка эталона — [`scenarios.md`](scenarios.md), «Как пересоздать».
+
+## 4. Автопрогон случайными командами
 ```sh
 npx vitest run tests/playthrough/soak.test.ts                       # укороченный: 3 сида × 1500 тактов (~30 с), входит в npm run check
 THEO_FULL=1 npx vitest run tests/full/soak-hour.test.ts             # час игры (43 200 тактов), сид 1 (~3 мин); входит в check:full
@@ -47,7 +59,7 @@ SOAK_DUMP=1:13174 npx vitest run tests/playthrough/soak-dump.test.ts # снят�
 ```
 Результаты — [`soak.md`](soak.md).
 
-## 4. Проверки этапа
+## 5. Проверки этапа
 ```sh
 npx vitest run tests/playthrough-lab.test.ts tests/playthrough/soak tests/playthrough/formulas-all.test.ts tests/playthrough-assumptions.test.ts
 #   лаборатория (вид × состояние, снимки), автопрогон, известные падения, сторож чисел, сводка формул, сводный список допущений
@@ -55,7 +67,8 @@ E2E_PORT=5330 npx playwright test tests/e2e/playthrough-lab.spec.ts tests/e2e/ai
 node ../stages/13-playthrough/src/gen-assumptions-all.ts          # пересобрать сводный список допущений → out/assumptions-all.md
 ```
 
-## 5. Документы этапа
+## 6. Документы этапа
 - [`assumptions-all.md`](assumptions-all.md) — допущения всех этапов одним документом: сверху «Самое важное для играющего».
 - [`soak.md`](soak.md) — результаты автопрогонов (node и браузер), найденные падения.
 - [`assumptions.md`](assumptions.md) — допущения этапа 13.
+- [`scenarios.md`](scenarios.md) — сквозная партия: эталон и порт, сценарии, расхождения Р-1…Р-4.
