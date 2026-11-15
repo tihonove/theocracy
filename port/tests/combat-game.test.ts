@@ -110,7 +110,11 @@ describe('страница игры: бой, окно итогов, конец �
     let i = 0;
     for (; i < 3000 && !app.shell.windows?.battleStat; i++) app.tick(FRAME); // число: предел кадров
     const bs = app.shell.windows!.battleStat!;
-    expect(bs.cols.map(x => x[2])).toEqual([1, own.cur[0] > 0 ? 1 : 0, 1, foe.cur[0] > 0 ? 1 : 0]); // число: категория воинов
+    // по номеру и в списке своего племени: боевой ИИ (этап 17) повышает одиночку без командира в Comm1 — новый объект с прежним
+    // номером (PromoteMan); сдавшийся (капитуляция) уходит в племя победителя — в своём списке его нет
+    const now = (side: number, idx: number) => menOf(p.men[side]!).find(m => m.index === idx && m.doing !== 10); // число: doing 10 — призрак
+    const alive = (side: number, idx: number) => ((now(side, idx)?.cur[0] ?? 0) > 0 ? 1 : 0);
+    expect(bs.cols.map(x => x[2])).toEqual([1, alive(0, own.index), 1, alive(1, foe.index)]); // число: категория воинов
     const tick = app.game!.state.tick;
     for (let k = 0; k < 10; k++) app.tick(FRAME); // число: окно открыто — партия стоит
     expect(app.game!.state.tick).toBe(tick);

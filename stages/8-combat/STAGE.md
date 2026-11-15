@@ -298,3 +298,7 @@
   `move.ts`, `live.ts`), 3 записи эталона P1–P3 — 0 расхождений (`stages/17-ai-tactics/out/scenarios.md`, «Патруль»);
   «понизить» (труба 0x24 → `cloneAsCaste(demoteOf)`) — по коду 📖. K34: ST 80 % ставится только в ветке патруля
   `Man_PlaceOnMap` — «при выходе из здания» для не-патрульных в `combat.md` неверно (строка `formulas.md` обновлена).
+- 2026-11-15, менеджер этапа 17: `tactics-ops.ts` — метки TD, волна, заклинания для ИИ; `route.ts` — `tdGraph` наружу;
+  `grid.ts` — ключ кэша сетки учитывает `edgeFramed`; `tests/combat-route.test.ts` — радиус 1 даёт 19 мест (следствие
+  правки `freePositions`); `tests/combat-game.test.ts` fight-1v1 — живой по номеру (ИИ повышает одиночку в Comm1).
+  Замечание: темп живого боя у порта медленнее записи B3 этапа 17 ❓ (`stages/17-ai-tactics/out/assumptions.md`).

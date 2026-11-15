@@ -6,18 +6,26 @@
 import { BUILDING_TYPES, subcellBits, type BattleOps, type Building, type GameState, type Man, type ManCell, type SimContext } from '../core/index.ts';
 import { cloneAsCaste, demoteOf } from './capture.ts';
 import { isFighter } from './formulas.ts';
-import { BUILDING_FLAG, footprintOf, gridFor, inMap, manAt, mapIndex, NO_POS, passable, removeFromGrid } from './grid.ts';
+import { BUILDING_FLAG, footprintOf, gridFor, inMap, manAt, mapIndex, NO_POS, passable, removeFromGrid, step as stepCell } from './grid.ts';
 import { CMD } from './orders.ts';
-import { DOING, liveOf, MODE, provLive, type UserCmd } from './live.ts';
+import { DOING, fightOf, liveOf, MODE, provLive, type UserCmd } from './live.ts';
+import { bodyOf } from './cast.ts';
+import { canRetaliate, isCaster } from './fight.ts';
+import { FLAGS, lookAll } from './look.ts';
 import { takeItem } from './pickup.ts';
 import { fighterFor } from './move.ts';
 import { moveCtx } from './frame.ts';
-import { freePositions, waveMap } from './route.ts';
+import { freePositions, TARGET, tdGraph, waveMap } from './route.ts';
 import { addInferior, formPos, gridsOf, groupOf, kill, moveToPlace, removeFromTeam } from './squad.ts';
 
 const order = (m: Man, u: UserCmd) => { if (m.cur[0] > 0 && m.doing !== 2 && m.doing !== DOING.ghost) liveOf(m).mv.userCmd = u; }; // число: doing 2 — умирает
 const NONE = 42; // число: '*' (0x2a) — касты нет (vtable +0xe0/+0xe4)
 const COMM1 = 10; // число: каста Comm1
+const AIM_NONE = 1; // число: vslot32 «без цели» (SelectSpell → CastSelf)
+const MARK_DIRS = [1, 3, 5, 7]; // число: стороны кольца метки (FUN_08152cf0)
+const MARK_GOAL = 1, MARK_STOP = 2; // число: биты метки — цель (рядом — найдено), стена (не раскрывать)
+const ODD_DIRS = [7, 5, 3, 1], EVEN_DIRS = [6, 4, 2, 0]; // число: порядок соседей волны (+1, +2)
+const BACK_EVEN = [0, 2, 4, 6], BACK_ODD = [1, 3, 5, 7]; // число: порядок шага назад (FUN_0814ecc0)
 /** Повышение — vtable +0xe4 (vslot55) классов cMan_*: Swordsman 0x8254310, Spearman 0x823f370, Archer 0x8243da0 → 10 (Comm1);
  *  Lovas 0x82494d0 → 36 (MainKnight); Musketas 0x824a6e0 → 37 (MainMusketeer); прочие — cMan::vslot55 0x80ac590 = 42 📖. */
 const PROMOTE: ReadonlyMap<number, number> = new Map([[26, 10], [1, 10], [6, 10], [17, 36], [18, 37]]); // число: касты (vslot55)
@@ -49,7 +57,56 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
   const c = moveCtx(s, province, g, ctx);
   const occupy = (m: Man) => { if (m.x !== NO_POS && m.building === 0) { const i = m.y * g.w + m.x + (m.y >> 1); g.occ[i] = m.index; g.used.push(i); } };
   const vacate = (m: Man) => { if (m.x !== NO_POS) { const i = m.y * g.w + m.x + (m.y >> 1); if (g.occ[i] === m.index) g.occ[i] = 0; } };
+  let marks: Uint8Array | null = null; // метки TD (байт [10] клетки cRouteSearchTD) — на время этих ops (Init)
+  const markArr = () => (marks ??= new Uint8Array(g.H * g.W + (g.H >> 1) + 1)); // число: +1 — индекс (Y>>1) последней строки
   return {
+    clearMarks() { marks = null; },
+    mark(c: ManCell, r: number, v: number) { // FUN_08152cf0 📖: центр без проверки; кольца k = 1…r−1 — по 2k шагов направлениями 1, 3, 5, 7
+      const m = markArr();
+      const set = (x: number, y: number) => { if (x >= 0 && y >= 0 && x < g.W && y < g.H) m[mapIndex(g, x, y)] = v; };
+      const i0 = mapIndex(g, c.x, c.y);
+      if (i0 >= 0 && i0 < m.length) m[i0] = v;
+      for (let k = 1; k < (r & 0xff); k++) { // число: радиус — байт
+        let x = c.x - k, y = c.y;
+        for (const d of MARK_DIRS) for (let i = 0; i < 2 * k; i++) { set(x, y); const n = stepCell(x, y, d); x = n.x; y = n.y; } // число: 2k шагов
+      }
+    },
+    waveToMark(start: ManCell): ManCell | null { // FUN_08153050 📖
+      if (!inMap(g, start.x, start.y)) return null;
+      const m = markArr();
+      const { graph, dist, xy } = tdGraph(g);
+      const s0 = mapIndex(g, start.x, start.y);
+      if (dist[s0] !== TARGET) { if (dist[s0] < 1) return null; dist[s0] = 0; } // старт — барьер: неудача
+      let cur = [s0], p1: number[] = [], p2: number[] = [], level = 0, found = -1;
+      const relax = (c: number, d: number, nd: number, into: number[]) => {
+        const n = graph.next(c, d);
+        if (n < 0) return;
+        if (!(m[n] & MARK_STOP)) {
+          if (dist[n] === TARGET) into.push(n);
+          else if (dist[n] > nd) { dist[n] = nd; into.push(n); }
+        }
+        if (m[n] & MARK_GOAL) found = c;
+      };
+      while (cur.length && found < 0) {
+        while (cur.length && found < 0) {
+          const c = cur.pop()!;
+          for (const d of ODD_DIRS) relax(c, d, level + 1, p1);
+          for (const d of EVEN_DIRS) relax(c, d, level + 2, p2); // число: чётные — +2
+        }
+        for (let k = 0; k < 2; k++) { cur = p1; p1 = p2; p2 = []; level++; if (cur.length) break; } // число: FUN_082d2290 — не больше двух сдвигов
+      }
+      if (found < 0) return null;
+      const u = (i: number) => dist[i] & 0xffff; // число: ushort
+      while (dist[found] !== 0 && m[found] !== 0) { // назад по пути (FUN_0814ecc0), пока не вышли из меток
+        const D = u(found);
+        let n = -1;
+        for (const d of BACK_EVEN) { const k = graph.next(found, d); if (k >= 0 && u(k) + 2 === D) { n = k; break; } } // число: чётные — шаг 2
+        if (n < 0) for (const d of BACK_ODD) { const k = graph.next(found, d); if (k >= 0 && u(k) + 1 === D) { n = k; break; } }
+        if (n < 0) break;
+        found = n;
+      }
+      return xy(found);
+    },
     freePlaces: (at: ManCell, need: number, mode: number, viaBld: boolean) => freePositions(g, at, need, mode, viaBld),
     placesWithin: (at: ManCell, radius: number, mode: number, viaBld: boolean) => freePositions(g, at, Infinity, mode, viaBld, radius),
     placeAt(m: Man, at: ManCell | null) {
@@ -123,6 +180,17 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       o.mitem!.item = null; o.doing = DOING.ghost; removeFromGrid(g, o); // prov.vslot 0xdc: объект без предмета — Man_Vaporize
       return true;
     },
+    isCaster: (m: Man) => isCaster(m),
+    vision: (m: Man) => liveOf(m).rt.vision,
+    lookAll: (at: ManCell, r: number) => lookAll(g, at.x, at.y, r, FLAGS.seen, undefined, provLive(c.p)),
+    canRetaliate: (v: Man, a: Man) => canRetaliate(c, v, a),
+    ownSpellOn: (m: Man) => !!c.spells?.ownSpellOn(s, province, m, bodyOf(c)),
+    selectSpell(m: Man, button: number) { // FUN_080a9060: spellNo := кнопка; vslot32 == 1 → CastSelf FUN_080a90a0
+      fightOf(m).spellNo = button;
+      if (c.spells?.aim(m, button) === AIM_NONE) bodyOf(c).order(m, button, 'self', { man: 0, x: m.x, y: m.y });
+    },
+    castAt: (m: Man, t: Man) => bodyOf(c).order(m, fightOf(m).spellNo ?? 0, 'man', { man: t.index, x: t.x, y: t.y }),
+    castAtPoint: (m: Man, at: ManCell) => bodyOf(c).order(m, fightOf(m).spellNo ?? 0, 'point', { man: 0, x: at.x, y: at.y }),
     buildingAccepts(b: Building, m: Man) {
       const name = BUILDING_TYPES[b.type] ?? '';
       if (NEVER.has(name)) return false;

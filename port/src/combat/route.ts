@@ -95,7 +95,7 @@ function backtrack(g: Graph, dist: Int16Array, found: number): Path | null {
 // ------------------------------------------------------------------ грубая сетка (клетки карты, cRouteSearchTD)
 
 /** Граф по клеткам карты; индекс — линейный (Y·W + X + (Y>>1)), соседи по DIRS. */
-function tdGraph(g: MenGrid): { graph: Graph; dist: Int16Array; xy: (i: number) => Cell } {
+export function tdGraph(g: MenGrid): { graph: Graph; dist: Int16Array; xy: (i: number) => Cell } {
   const size = g.H * g.W + (g.H >> 1) + 1;
   const X = new Int32Array(size).fill(-1), Y = new Int32Array(size).fill(-1);
   const dist = new Int16Array(size).fill(BARRIER);
