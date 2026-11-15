@@ -26,3 +26,9 @@
 ## Подключение запроса блокировки (общий файл, не ядро)
 `src/registry.ts`: `ai: { original: () => originalAi(missionAllows) }` — параметр, который этап 11 оставил для этого
 (`AIProvince_IsMissionLocked` 0x8053b70). Модуль `ai` не правился.
+
+## Кусок Г (окна, лаборатория)
+Правок ядра нет. Общие файлы (каждый — отдельным коммитом «Этап 12 (Г): общие файлы — …»): `src/modules.ts` (строки модулей
+`src/view/missions`, `src/app/missions`), `src/app/session.ts` + `src/app/shell.ts` (события миссий → окна, вход по требованию
+миссии — экран провинции, кнопка/клавиша целей, `missionsFailAll` перед `provinceEscape`), `src/lab/views.ts` (виды этапа),
+`states/built/index.ts` (`MISSION_WINDOW_STATES`); в модуле миссий — данные таблицы окон М5 (`src/missions/windows.ts`).

@@ -70,6 +70,13 @@ describe('виды этапа на состояниях этапа (missions=ori
   });
 });
 
+describe('итог миссии в сессии лаборатории', () => {
+  it('mw-m3-fail-enter: вход в 28 командой адреса → итог «провал» М3 в журнале (26 кадров ✅ Б2)', { timeout: 120_000 }, async () => {
+    const s = await open('mw-m3-fail-enter', '&cmd=enterProvince:province=28&t=40'); // число: провинция 28, 40 тактов
+    expect(infoTextOf('mission-info', {}, s.log.flatMap(r => r.events))).toBe('mission03_text_f0');
+  });
+});
+
 describe('высадка испанцев на Realm', () => {
   it('спрайт отряда Realm знает палитру племени 6 (испанцы)', async () => {
     const res = new Resources(src.files);
