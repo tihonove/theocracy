@@ -48,4 +48,10 @@
 - `port/states/built/ai.ts` — `'пишется ❓ notes-V1.md). Сам «игрок внутри» — адресом: cmd=enterProvince:province=31 (how-to-run.md).',`
 - `port/states/built/ai.ts` — `'(правки ❓ показ): на следующих сутках Yaxuna (тип «война всем») объявляет войну соседям, с кем мир дольше 4 лет — ' +`
 - `port/states/built/ai.ts` — `description: 'ai-start; провинция 32 — испанцев (правка ❓ показ: в Prophecy их приводит миссия, этап 12), отряд испанцев ' +`
+- `port/tests/ai-lab.test.ts` — `expect(b.description, b.id).toMatch(/📖|✅|❓/);`
+- `port/tests/ai-oracle-enter.test.ts` — `//    псевдокоду это до vslot1 или обработчик миссий +0xc ❓);`
+- `port/tests/ai-oracle-enter.test.ts` — `const BEFORE_SPAWN = 2; // число: вызовов ГСЧ до AISpawnArmy при входе (не ИИ, ❓ чьи)`
+- `port/tests/ai-oracle-enter.test.ts` — `// в т. ч. перешедших к Axocopan людей игрока), порт убирает призраков сразу ❓ (assumptions.md); умиравший до боя шпион №621`
+- `port/tests/ai-oracle-enter.test.ts` — `it('ГСЧ: кадр «после» эталона — на 4 вызова дальше порта (выход из провинции в реальном режиме, ❓ не ИИ: MenToArmy ГСЧ не тратит)', () => {`
+- `port/tests/ai-toy.test.ts` — `/** ❓ показ: в провинциях ИИ людей нет (ИИ оригинала держит их армией-числом) — даём Axocopan 30 рабов в 22 (копии раба`
 <!-- ❓ в коде: конец -->
