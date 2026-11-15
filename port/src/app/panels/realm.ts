@@ -30,7 +30,7 @@ import {
   storageFiles, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
   STORAGE_AT, TRADE_AT, tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
   inUnitReq, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
-  type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi,
+  type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
 } from '../../view/panels/index.ts';
 import { exitFiles, realmExitPanel } from '../../view/panels/windows/index.ts';
 
@@ -65,6 +65,8 @@ export interface RealmPanelsState {
   tradeStorage?: StorageUi | null;
   /** Окно выхода cVOExit открыто (кнопка Exit / Escape; этап 14, кусок В). */
   exit?: boolean;
+  /** Trash открытого Province Info (info / tradeInfo) — значения окна по работам (этап 16, В2; view trashStep). */
+  trash?: number[] | null;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
 export const realmPanelOpen = (r: RealmPanelsState): boolean =>
@@ -99,14 +101,15 @@ const tradeSubject = (t: TradeUi, c: RealmPanelCtx): number => (c.state.save.gam
 const LOCK = cmd({ type: 'timeLock' }), UNLOCK = cmd({ type: 'timeUnlock' });
 
 /** Контекст вида панели (PanelCtx): провинция окна, нажатая кнопка. */
-export function realmPanelCtx(c: RealmPanelCtx, province: number, down: string | null, pressed: string[] = []): PanelCtx {
-  return { state: c.state, province, tribe: c.tribe, res: c.res, values: c.values ?? STUB_VALUES, params: c.params, ui: { ...panelUiIdle(), down, pressed } }; // params — места построек Province Info (этап 16)
+export function realmPanelCtx(c: RealmPanelCtx, province: number, down: string | null, pressed: string[] = [], trash?: number[]): PanelCtx {
+  return { state: c.state, province, tribe: c.tribe, res: c.res, values: c.values ?? STUB_VALUES, params: c.params, ui: { ...panelUiIdle(), down, pressed, ...(trash ? { trash } : {}) } }; // params — места построек Province Info (этап 16)
 }
 
 /** Окна в порядке отрисовки (последнее — верхнее, ему идёт ввод): Info, Storage, Settings, Diplomacy, диалог Diplomacy. */
-export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: number; pressed: string[] }[] {
-  const out: { panel: Panel; province: number; pressed: string[] }[] = [];
-  if (r.info !== null) out.push({ panel: INFO_PANEL, province: r.info, pressed: [] });
+export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: number; pressed: string[]; trash?: number[] }[] {
+  const out: { panel: Panel; province: number; pressed: string[]; trash?: number[] }[] = [];
+  const tr = r.trash ? { trash: r.trash } : {};
+  if (r.info !== null) out.push({ panel: INFO_PANEL, province: r.info, pressed: [], ...(r.tradeInfo == null ? tr : {}) });
   if (r.storage) out.push({ panel: storagePanel(r.storage), province: r.storage.province, pressed: [] });
   if (r.settings) out.push({ panel: settingsPanel(r.settings), province: 0, pressed: settingsPressed(r.settings) });
   if (r.diplomacy) {
@@ -116,7 +119,7 @@ export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: 
   }
   if (r.unitReq) out.push({ panel: unitReqPanel(r.unitReq), province: 0, pressed: [] });
   if (r.trade) out.push({ panel: tradePanel(r.trade), province: 0, pressed: tradePressed(r.trade) });
-  if (r.tradeInfo != null) out.push({ panel: INFO_PANEL, province: r.tradeInfo, pressed: [] });
+  if (r.tradeInfo != null) out.push({ panel: INFO_PANEL, province: r.tradeInfo, pressed: [], ...tr });
   if (r.tradeStorage) out.push({ panel: storagePanel(r.tradeStorage, { x: TRADE_AT.x + STORAGE_AT.x, y: TRADE_AT.y + STORAGE_AT.y }), province: r.tradeStorage.province, pressed: [] }); // FUN_081ac4b0: ребёнок окна торговли
   if (r.unitCmd) out.push({ panel: unitCmdPanel(r.unitCmd), province: 0, pressed: [] });
   if (r.exit) out.push({ panel: realmExitPanel(), province: 0, pressed: [] });
@@ -134,7 +137,7 @@ export function realmPanelRegions(r: RealmPanelsState, c: RealmPanelCtx): Region
 export function paintRealmPanels(f: Frame, r: RealmPanelsState, c: RealmPanelCtx, down: string | null, focus: string | null = null): void {
   const st = realmPanelStack(r);
   st.forEach((p, i) => {
-    const pc = realmPanelCtx(c, p.province, down, p.pressed);
+    const pc = realmPanelCtx(c, p.province, down, p.pressed, p.trash);
     paintPanel(f, p.panel, { ...pc, ui: { ...pc.ui, focus: i === st.length - 1 ? focus : r.frozen?.[p.panel.id] ?? null } });
   });
 }
@@ -321,8 +324,9 @@ function closeStorage(s: RealmPanelsState, c: RealmPanelCtx, actions: RealmActio
 function closeInfo(s: RealmPanelsState, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
   const k = infoKey(s), p = s[k];
   if (p === null || p === undefined) return s;
+  for (const t of trashCommands(realmPanelCtx(c, p, null), s.trash)) actions.push(cmd(t)); // Trash — FUN_080853f0 до квот наместника
   actions.push(cmd({ type: 'closeProvinceInfo', tribe: c.tribe, province: p })); // timeUnlock нет (📖)
-  return { ...s, [k]: null };
+  return { ...s, [k]: null, trash: null };
 }
 /** Province Info провинции (построитель FUN_0807b7e0): timeLock и догон провинции. */
 function openInfo(s: RealmPanelsState, key: 'info' | 'tradeInfo', p: number, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
@@ -346,6 +350,9 @@ function unitReqDown(s: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: R
 
 /** Действие оболочки кнопки окна (ui из элемента панели). */
 function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+  const ip = s[infoKey(s)];
+  const t = ip != null ? trashStep(realmPanelCtx(c, ip, null), ui, s.trash) : null; // Trash ± Province Info — только окно
+  if (t) return { ...s, trash: t };
   switch (ui) {
     case 'settings-ok': return closeSettings(s, actions);
     case 'settings-click': {

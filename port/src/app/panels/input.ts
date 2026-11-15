@@ -15,7 +15,7 @@ import type { Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import {
   BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
-  sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, type PanelCtx, type PanelUi, type SidePanels, type SideState,
+  sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, trashCommands, trashStep, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
 import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
 import type { MenSlider } from './men-slider.ts';
@@ -65,6 +65,8 @@ export interface PanelsState {
   /** Ползунок блока значков каст группы (cVOManBar +0x70; этап 16, В1 — menSliderStep): подключён, помечен к снятию (+0xbc),
    *  что показывала панель людей в прошлый раз. Нет — как при входе. */
   menSlider?: MenSlider;
+  /** Province Info: значения Trash по работам (cVOValueBox окон строк; этап 16, В2) — живут, пока окно открыто. */
+  trash?: number[] | null;
 }
 
 export { menSliderStep, type MenSlider } from './men-slider.ts';
@@ -75,7 +77,8 @@ export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child
 export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; selectedBuilding: number | null }, down: string | null): PanelUi {
   return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down,
     pressed: p.placing !== null ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}),
-    ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}), ...(p.menSlider && !p.menSlider.attached ? { menSliderGone: true } : {}) };
+    ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}), ...(p.menSlider && !p.menSlider.attached ? { menSliderGone: true } : {}),
+    ...(p.trash ? { trash: p.trash } : {}) };
 }
 
 /** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. */
@@ -119,7 +122,12 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
   if (a.ui === 'info-limit') return { state: { ...s, storage: storageUiOf(c.state, c.province) }, commands: [] };
   if (a.ui === 'storage-click' && s.storage) return { state: { ...s, storage: storageClick(s.storage, id) ?? s.storage }, commands: [] };
   if (a.ui === 'storage-ok' && s.storage) return { state: { ...s, storage: null }, commands: [storageCommand(s.storage, c.tribe)] };
-  if (a.ui === 'info-close') s = { ...s, info: false, jobLock: null }; // окно работ — локальный объект Province Info
+  const t = trashStep(c, a.ui, s.trash); // Trash ± — только окно (cVOValueBox::Notify)
+  if (t) return { state: { ...s, trash: t }, commands: [] };
+  if (a.ui === 'info-close') { // окно работ — локальный объект Province Info; Trash — при закрытии (FUN_080853f0)
+    s = { ...s, info: false, jobLock: null, trash: null };
+    return { state: s, commands: [...trashCommands(c, p.trash), ...(a.command ? [a.command] : [])] };
+  }
   if (a.command?.type === 'setGovernor' && !a.command.on && s.jobLock) s = { ...s, jobLock: { ...s.jobLock, shown: [] } }; // 0x802: FUN_08084130
   else if (a.ui === 'build-page') s = { ...s, buildPage: s.buildPage ? 0 : 1, placing: null };
   else if (a.ui === 'bld-men') s = { ...s, bldMenPage: 0 }; // emp (0xd9): FUN_080fa880 + cVOBldMen

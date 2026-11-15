@@ -14,6 +14,9 @@
 путь к палатке Caravan Camp №629 (как a-tent куска А), консолью 11 человек разных каст (`man <тип> 0 1`), рамка, правый
 щелчок по палатке — все входят; панель палатки: страница 0 (9 каст, next), next → страница 9 (2 касты), next → снова 0.
 Кто внутри (номер, каста, племя — из памяти игры) — inside.json набора (порт ставит в палатку людей тех же каст).
+Набор v2-trash (Trash Province Info, запись этапа 15): C0, Realm → i → Province Info провинции 25; Trash дерева (строка 2) + ×3,
+− ×4 (ниже 0?), + ×3 — кадры; OK (закрытие: FUN_080853f0 → Province_SubResource) — склады из памяти; снова Info — кадр
+(Stored дерева −3); сохранение trash.tsg.
 Каждая команда пишется в run.json (формат out/run этапа 0) — порт прогоняет её на AppSession (tests/lib/trade-replay.ts).
 """
 import argparse, hashlib, json, shutil, sys, time
@@ -126,7 +129,33 @@ def set_tent(s, D):
     step(s, 'tent-castes-wrap', f'move {NEXT[0]} {NEXT[1]}', 'sleep 0.3', f'click {NEXT[0]} {NEXT[1]}', 'sleep 0.5', park=PARK_PROV)
 
 
-SETS = {'v2-modal': ('trade/C0.tsg', set_modal), 'v2-tent': ('../m4-w-22-enter/after-enter.tsg', set_tent)}
+TRASH_PLUS = (525, 342)         # Trash строки 2 (дерево): cVOStatisticPanel (0x7f, 0x104) + строка 0x13 + 2·0x1d + 2, кнопка (0x158 + 0x31, 0)
+TRASH_MINUS = (525, 351)        # то же, «−» (0x31, 9)
+INFO_OK = (700, 14)
+
+
+def set_trash(s, D):
+    def info():
+        s.live('key i', 'sleep 0.6', f'move {TOWN25[0]} {TOWN25[1]}', 'sleep 0.3', f'click {TOWN25[0]} {TOWN25[1]}', 'sleep 1.2')
+    def tap(xy, n):
+        for _ in range(n):
+            s.live(f'move {xy[0]} {xy[1]}', 'sleep 0.3', 'down', 'up', 'sleep 0.4')
+    info()
+    s.shot('trash-open')
+    tap(TRASH_PLUS, 3); s.shot('trash-3')
+    tap(TRASH_MINUS, 4); s.shot('trash-minus4')
+    tap(TRASH_PLUS, 3); s.shot('trash-3b')
+    s.live(f'move {INFO_OK[0]} {INFO_OK[1]}', 'sleep 0.3', f'click {INFO_OK[0]} {INFO_OK[1]}', 'sleep 1')
+    s.shot('trash-closed')
+    info()
+    s.shot('trash-reopen')
+    s.live(f'move {INFO_OK[0]} {INFO_OK[1]}', 'sleep 0.3', f'click {INFO_OK[0]} {INFO_OK[1]}', 'sleep 1')
+    p = s.save(1)
+    (D / 'save').mkdir(exist_ok=True)
+    shutil.copyfile(p, D / 'save' / 'trash.tsg')
+
+
+SETS = {'v2-trash': ('trade/C0.tsg', set_trash), 'v2-modal': ('trade/C0.tsg', set_modal), 'v2-tent': ('../m4-w-22-enter/after-enter.tsg', set_tent)}
 
 
 def shoot(name, tag):

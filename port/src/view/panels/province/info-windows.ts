@@ -52,9 +52,10 @@ declare module '../../../core/command.ts' {
     /** Province Info: кнопка наместника (сообщение 0x802; FUN_0807b7e0 стр. 4010–4140): включить/выключить наместника
      *  (Governor_Enable / governorOn = 0, cJobHandler::UnlockAll). Заготовка — исполняет этап 7. */
     setGovernor: { tribe: number; province: number; on: boolean };
-    /** Province Info: «Trash» строки работы (cVOValueBox, сообщения 0x2000/0x2001 — плюс/минус): сколько ресурса выбросить
-     *  (при закрытии FUN_080853f0 → cProvince vtable+0x128). Заготовка — этап 7. */
-    trashResource: { tribe: number; province: number; resource: number; delta: number };
+    /** Province Info при закрытии: выбросить `amount` ресурса (значение Trash строки работы — cVOValueBox, сообщения
+     *  0x2000/0x2001 меняют только окно; закрытие FUN_080853f0 → cProvince vtable+0x128 = Province_SubResource). Исполняет
+     *  экономика (этап 16, В2: economy/commands.ts). */
+    trashResource: { tribe: number; province: number; resource: number; amount: number };
   }
 }
 
@@ -209,13 +210,33 @@ function sumLine(x: number, y: number, pct: (c: PanelCtx) => number): Element {
 }
 
 function valueBox(id: string, x: number, y: number, value: (c: PanelCtx) => number, enabled: (c: PanelCtx) => boolean,
-  cmd: (c: PanelCtx, d: number) => import('../../../core/index.ts').Command | null): Element[] {
+  cmd: ((c: PanelCtx, d: number) => import('../../../core/index.ts').Command | null) | null, ui?: (d: number) => string): Element[] {
   return [
     num(x + VALUE_BOX.nx, y + VALUE_BOX.ny, VALUE_BOX.digits, value),
-    { kind: 'button', id: `${id}-plus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.plusY, img: VALUE_BOX.plus, pressedImg: VALUE_BOX.plusDown, msg: MSG_PLUS, when: enabled, command: c => cmd(c, 1) },
-    { kind: 'button', id: `${id}-minus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.minusY, img: VALUE_BOX.minus, pressedImg: VALUE_BOX.minusDown, msg: MSG_MINUS, when: enabled, command: c => cmd(c, -1) },
+    { kind: 'button', id: `${id}-plus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.plusY, img: VALUE_BOX.plus, pressedImg: VALUE_BOX.plusDown, msg: MSG_PLUS, when: enabled, ...(cmd ? { command: (c: PanelCtx) => cmd(c, 1) } : {}), ...(ui ? { ui: ui(1) } : {}) },
+    { kind: 'button', id: `${id}-minus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.minusY, img: VALUE_BOX.minus, pressedImg: VALUE_BOX.minusDown, msg: MSG_MINUS, when: enabled, ...(cmd ? { command: (c: PanelCtx) => cmd(c, -1) } : {}), ...(ui ? { ui: ui(-1) } : {}) },
   ];
 }
+
+/** Trash строки j: значение окна (ui.trash) ± 1 в пределах [0, Stored строки] — cVOValueBox::Notify 0x80806a0 (+0x2c0 ± 1,
+ *  пределы +0x2c8 / +0x2cc); верхний — Stored (FUN_08082a80: +0x834 = тот же параметр, что число Stored +0x408) 📖; нижний 0 ✅
+ *  v2-trash (− ×4 от 3 → 0). ui-строка кнопки — `trash:<j>:<±1>`; null — не кнопка Trash. */
+export function trashStep(c: PanelCtx, ui: string | null | undefined, cur: readonly number[] | null | undefined): number[] | null {
+  const m = /^trash:(\d):(-?1)$/.exec(ui ?? '');
+  const p = prov(c);
+  if (!m || !p) return null;
+  const j = Number(m[1]), t = Array.from({ length: JOBS }, (_, i) => cur?.[i] ?? 0);
+  const max = storedInStores(p)[JOB_RESOURCE[j]!] ?? 0;
+  t[j] = Math.min(max, Math.max(0, t[j]! + Number(m[2])));
+  return t;
+}
+/** Закрытие Province Info: команды trashResource по строкам с Trash > 0 (FUN_080853f0: работы 0…8, ресурс ≠ 7). */
+export function trashCommands(c: PanelCtx, trash: readonly number[] | null | undefined): import('../../../core/index.ts').Command[] {
+  const out: import('../../../core/index.ts').Command[] = [];
+  (trash ?? []).forEach((n, j) => { const r = JOB_RESOURCE[j]; if (n > 0 && r !== undefined && r !== NO_RESOURCE) out.push({ type: 'trashResource', tribe: c.tribe, province: c.province, resource: r, amount: n }); });
+  return out;
+}
+const NO_RESOURCE = 7; // число: GetResource = 7 — у работы нет ресурса (FUN_080853f0: if (iVar2 != 7))
 
 /** Элементы окон Province Info (поверх фона, в порядке построителя). */
 export function infoWindows(c: PanelCtx): Element[] {
@@ -241,8 +262,7 @@ export function infoWindows(c: PanelCtx): Element[] {
     if (kind < ROW_NO_MONTHLY) cell(COL.monthly, valueNum(`info.monthly.${j}` as PanelValueName));
     if (kind === 0) {
       cell(COL.stored, () => stock[JOB_RESOURCE[j]!] ?? 0);
-      out.push(...valueBox(`info-trash-${j}`, x0 + COL.trash, y0 + TRASH_Y, () => 0, () => true,
-        (x, d) => ({ type: 'trashResource', tribe: x.tribe, province: x.province, resource: JOB_RESOURCE[j]!, delta: d })));
+      out.push(...valueBox(`info-trash-${j}`, x0 + COL.trash, y0 + TRASH_Y, x => x.ui.trash?.[j] ?? 0, () => true, null, d => `trash:${j}:${d}`));
     }
   }
   // обучение

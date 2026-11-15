@@ -53,6 +53,8 @@ export interface PanelUi {
   bldMenPage?: number | null;
   /** Province Info: запертые ползунки окна работ (cVOLittleSlider +0x10c — вид; этап 16, В1) — номера работ. */
   jobLocked?: readonly number[];
+  /** Province Info: значения Trash по работам 0…8 (cVOValueBox +0x2c0 окна строки, +0x828; этап 16, В2). Нет — нули. */
+  trash?: readonly number[];
 }
 
 export const panelUiIdle = (): PanelUi => ({ selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 });
