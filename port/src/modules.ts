@@ -51,6 +51,10 @@ export const MODULES: ModuleRule[] = [
    *  покрытия и сторож чисел — по родительским каталогам src/view, src/app (vitest.config.ts, balance-constants). */
   { name: 'panels', dir: 'src/view/panels', layer: 'view', deps: ['core', 'view'], loaders: true, stage: '14-panels' },
   { name: 'app-panels', dir: 'src/app/panels', layer: 'app', deps: ['*'], loaders: true, stage: '14-panels' },
+  /** Окна миссий (этап 12): брифинг/итог (cVOMissionInfo), цели (cVOMissionObjective) — вид на каркасе этапа 14; подключение
+   *  событий модуля миссий и виды лаборатории — приложение. Отдельные строки — для допущений этапа 12. */
+  { name: 'mission-views', dir: 'src/view/missions', layer: 'view', deps: ['core', 'view', 'panels'], loaders: true, stage: '12-missions' },
+  { name: 'app-missions', dir: 'src/app/missions', layer: 'app', deps: ['*'], loaders: true, stage: '12-missions' },
   /** Звук: события такта → звуки (шов SoundModule); WebAudio — в platform. Слой «вид»: знает core, не правила. */
   { name: 'sound', dir: 'src/sound', layer: 'view', deps: ['core'], loaders: true, stage: 'звук (поздний этап)' },
 ];
