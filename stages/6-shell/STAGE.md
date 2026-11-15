@@ -211,3 +211,9 @@
   (libmvos 0x8d640), `setitimer` с периодом 0x21 мс (конструктор cIntuition → `cLinuxTimer::SetTimer` 0x92380) 📖. У порта
   `cursorProcess` (cSprClick) идёт по кадру экрана (`shellFrame`) — при кадре ≠ 33 мс анимация нажатия идёт с другой
   скоростью. Указатели cSprABitmap (patrol, spellcast) этап 16 сделал по таймеру (`app/panels/cursors.ts`, `pointerAnimTick`).
+- 2026-11-15, от этапа 18: правки в модулях этапа — `view/province/people.ts`, `hit.ts` (точка рисования и попадания
+  идущего = центр клетки + сдвиг `FUN_080997e0`; обход окна — дословно `FUN_08148720`), `app/province-input.ts`
+  (накопитель `provTick` удалён: прокрутка — в такт кадра провинции ядра, `shellProvinceFrame`), `app/main.ts` (`dt` из
+  метки rAF; одинаковый кадр не идёт в `putImageData`), `tests/input-province.test.ts` («шаг прокрутки — кадр провинции»
+  переписан под новое правило, проверка «не догоняет» сохранена). Подробно — `stages/18-feedback/out/feedback.md`.
+  Остаток: кадр рисуется в каждом вызове браузера — «Предложенные этапы» спринта.
