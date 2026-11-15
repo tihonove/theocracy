@@ -295,7 +295,9 @@ export class AppSession {
         }
         break;
       case 'listSlots':
-        this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });
+        // сначала дождаться слотов, потом взять оболочку: `{ ...this.shell, slots: await … }` снимает её до await и
+        // затирает ввод за время чтения хранилища (указатель, фокус — щелчок по слоту терялся под нагрузкой)
+        this.pending = this.pending.then(async () => { const slots = await this.listSlots(); this.shell = { ...this.shell, slots }; });
         break;
       case 'saveSlot':
         this.pending = this.pending.then(async () => {
