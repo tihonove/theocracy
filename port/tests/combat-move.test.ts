@@ -254,6 +254,20 @@ describe('шов ядра stepToward / manOrdered (замена moveToward эк�
   });
 });
 
+describe('шов ядра manReferenced (этап 20, Р-4)', () => {
+  it('ссылки живых на человека провинции: цель боя (+0x10f) — есть; живого состояния нет (после Load) — нет', async () => {
+    const { fightOf, referencedIn } = await import('../src/combat/index.ts');
+    const f = field();
+    const a = put(f, 'Swordsman', 30, 30), b = put(f, 'Swordsman', 32, 30);
+    frame(f);
+    expect(referencedIn(f.s, f.province, b.index)).toBe(false);
+    fightOf(a).attackTarget = b.index;
+    expect(referencedIn(f.s, f.province, b.index)).toBe(true);
+    const back = loadGame(saveGame(f.s));
+    expect(referencedIn(back, f.province, b.index)).toBe(false);
+  });
+});
+
 describe('кадр: смерть, хуки куска Д, объезд грубого пути', () => {
   it('HP ≤ 0: анимация смерти (doing 2, 47 кадров у мечника), затем Man_Vaporize (doing 10, с карты прочь)', () => {
     const f = field();

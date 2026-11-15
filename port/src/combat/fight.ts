@@ -5,13 +5,13 @@
 // Тактического ИИ здесь нет (этап 11): люди без приказа — Rest/Guard + осмотр + ответный удар, как cMan без cBattleAI.
 // Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { rndScaled, IS_LEADER_CASTE, type Man } from '../core/index.ts';
+import { rndScaled, IS_LEADER_CASTE, type GameState, type Man, type Province } from '../core/index.ts';
 import { GUARD_DEFAULT } from './castes.gen.ts';
 import { meleeHit } from './damage.ts';
 import { isAlive, isEnemyTribe, reveal, type Fighter } from './fighter.ts';
 import { attackRange, combatOf, setAttackCooldown, updateSpeed } from './formulas.ts';
 import { heroRange } from './heroes.ts';
-import { dirTo, manAt, manDistance, removeFromGrid, step } from './grid.ts';
+import { dirTo, manAt, manDistance, menOfFrame, removeFromGrid, step } from './grid.ts';
 import { DOING, MODE, STATUS, fightOf, isSpellUfo, liveOf, provLive, type ManFight } from './live.ts';
 import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, seeNow, serviceOne, takeReady } from './look.ts';
 import { animOf, cellType, fighterFor, goToWork, setDoing, walkToTarget, type MoveCtx } from './move.ts';
@@ -561,12 +561,24 @@ export function vaporize(c: MoveCtx, m: Man): void {
 /** Есть ли ссылки живых на человека (manRefs ≠ 0): цели, стрелок, найденный осмотром, снаряды 📖 (счётчик ссылок
  *  оригинала — здесь перебором). Нет — призрак удаляется из списков провинции (cMan::Process вернул 0). */
 export function referenced(c: MoveCtx, idx: number): boolean {
-  for (const x of c.g.byIndex.values()) {
+  return refsTo(c.g.byIndex.values(), c.p, idx);
+}
+
+function refsTo(men: Iterable<Man>, p: Province, idx: number): boolean {
+  for (const x of men) {
     if (x.index === idx || !x.combat) continue;
     const ft = x.combat.ft, rt = x.combat.rt;
     if (rt.shooter === idx) return true;
     if (ft && (ft.target === idx || ft.attackTarget === idx || ft.look.found === idx || ft.look.man === idx)) return true;
   }
-  return (provLive(c.p).ufos ?? []).some(u => !isSpellUfo(u) && (u.shooter === idx || u.target === idx));
+  return (provLive(p).ufos ?? []).some(u => !isSpellUfo(u) && (u.shooter === idx || u.target === idx));
+}
+
+/** Шов ядра manReferenced (этап 20, Р-4): ссылки живых на человека в провинции без кадра (закрытой) — те же поля, что
+ *  у referenced, по всем людям провинции. Живое состояние боя (Man.combat, Province.combat) после выхода из провинции
+ *  остаётся в памяти, в .tsg не пишется — после Load ссылок нет (как manRefs оригинала) 📖 / ✅ c2 (won → won2). */
+export function referencedIn(s: GameState, province: number, idx: number): boolean {
+  const p = s.save.game.realm.provinces.items[province];
+  return refsTo([...menOfFrame(p)].map(x => x.man), p, idx);
 }
 

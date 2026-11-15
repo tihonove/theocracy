@@ -84,8 +84,9 @@ export function eatHealBirth(e: FoodCtx, day: number): void {
     for (const { man, single } of menInOrder(l)) {
       if (!alive(man) || man.casteField === C.MitemObj) {
         // призрак без ссылок (manRefs[номер] == 0) — vslot 8 (удалить) 📖 ✅ e7/s6-year W: умершие исчезают на следующие
-        // сутки. Ссылки (manRefs) — runtime, в закрытой провинции на мёртвых их нет ❓
-        if (man.doing === DOING.ghost) gone.add(man);
+        // сутки. Ссылки — шов ядра manReferenced (живое состояние боя в памяти; после Load его нет) ✅ c2 won → won2:
+        // эталон держит призраков со ссылками (этап 20, Р-4); держатели ссылок, которых порт не ведёт (ИИ боя), — ❓
+        if (man.doing === DOING.ghost && !e.ctx.manReferenced?.(st, e.index, man.index)) gone.add(man);
         continue;
       }
       if (single && man.casteField === C.Slave) { slaves++; if (man.building !== 0) slavesInside++; }
