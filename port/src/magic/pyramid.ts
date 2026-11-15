@@ -189,15 +189,18 @@ export function doCeremony(s: GameState, p: Province, b: Building, P: Params): M
 
 /** Мана пирамид за проход провинций после суток Realm (шов MagicModule.provincesPass; FUN_081faba0 → cProvince::Emulate
  *  vslot57 0x81db390 → Building_Emulate → vslot14) 📖 mana.md §2: только провинции **игрока** (у прочих Emulate не идёт);
- *  lastEmulateDay = 0 или сегодня — пропуск (как экономика); Δt = (сегодня − lastEmulateDay)·86400. Порт ограничивает
- *  Δt сутками этого кадра (`days`) ❓ — у оригинала они совпадают, а на заглушке экономики lastEmulateDay не двигается. */
-export function pyramidsPass(s: GameState, days: number, P: Params): void {
+ *  lastEmulateDay = 0 или сегодня — пропуск (как экономика); Δt = (сегодня − lastEmulateDay)·86400 — тот же, что у выработки
+ *  (Province_Emulate считает его один раз и отдаёт всем зданиям), без ограничения сутками кадра: после прыжка даты (консоль
+ *  `date`) первый проход даёт приток за весь прыжок ✅ эталон c6 этапа 13 (+180 маны Звёзд за 361 сутки; этап 20, Р-2).
+ *  `days` (сутки кадра) не нужен. На заглушке экономики lastEmulateDay не двигается — Δt растёт каждые сутки (у оригинала
+ *  заглушки нет). */
+export function pyramidsPass(s: GameState, _days: number, P: Params): void {
   const g = s.save.game, day = g.realm.day;
   for (const p of g.realm.provinces.items) {
     if (p.owner !== g.playerTribe) continue;
     const last = p.lastEmulateDay;
     if (last === 0 || last === day) continue;
-    const sec = Math.min(day - last, days) * SECONDS_PER_DAY;
+    const sec = (day - last) * SECONDS_PER_DAY;
     if (sec <= 0) continue;
     for (const b of p.buildings) if (b.pyramid && working(b)) pyramidTick(s, b, sec, P);
   }

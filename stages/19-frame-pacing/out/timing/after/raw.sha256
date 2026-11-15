@@ -1,0 +1,13 @@
+# сырые строки замера «после»: ~/workspace/theocracy/work/19-frame-pacing/timing/<путь>
+0045dcd90b4dab7cbc31f341145a202fec4994ca5fa3ffa604cd3ddc0e8c4eaa  after/after-r1-calm-1.json
+c35d5792868e67492b6cc69e805e322034e7b9e59bdd502b250dc6a0b871feb5  after/after-r1-cpu4-1.json
+4aca50c39aca77269ddf908f6fb7c740b118219a3d6eedaf1d654a670a8c4f5d  after/after-r2-calm-1.json
+1a5d42138465d4e976f7a62f5b434e76819dfa3df479ccfeb591955484b5c8ad  after/after-r2-cpu4-1.json
+72bbe3782943e545ba9c410537d4d0774cc8197342fa8169ab83c4f2f8b27ef7  after/after-r3-calm-1.json
+53f2d96a81756b7b171b83dfa83c2a05f07a984aa9c2deb0ccebc5acf9db6cd1  after/after-r3-cpu4-1.json
+ca0c86e1b148d15514af369d0576a514041abe9656f2aa50731c9c2131dda46d  after/before-r1-calm-1.json
+a3492f6b2cfec2f39eea6962468f89b109fd525f4766a7eaa4af9fad54b0ac17  after/before-r1-cpu4-1.json
+92afd5ccd727f81db0d4f6094eae9c8a2bcd12bba577094a80f14320be08811c  after/before-r2-calm-1.json
+83443cbcf6bb7d048a40a1bf97d945c7700bdba406e96b1dfa9a8710c750ed5a  after/before-r2-cpu4-1.json
+64ea0d088147935aff8d2149f73d0d8d14836e70096bbc95b81343e3f6bb5050  after/before-r3-calm-1.json
+d63781034646c2cbcbb338ed254d20526382d71979aae1146b1aaec0206d6564  after/before-r3-cpu4-1.json

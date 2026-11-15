@@ -22,7 +22,7 @@ import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
 import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
-import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, placingCamp, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { cellUnder, mapWindow } from '../view/province/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
@@ -282,7 +282,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     else if (e.kind === 'up' && e.button === RIGHT && ph && covered(e.x, e.y)) { const sel = panelRightUp(pn, ph.ctx, ph.panels, e.x, e.y); if (sel) st.prov = { ...st.prov, selectedMen: sel }; } // этап 16, В1: только каста
     else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y)) {
       const cmd = ph && e.button === 0 && st.prov.input?.drag && st.prov.viewId === 0 ? placeCommand(pn, ph.ctx, cellUnder(e, st.prov.view, mapWindow(pn.side.open))) : null; // число: вид 0 — ближний
-      if (cmd) { actions.push({ type: 'command', command: cmd }); st.prov = { ...st.prov, input: { ...st.prov.input!, drag: null } }; }
+      if (cmd) { actions.push({ type: 'command', command: cmd }); st.prov = { ...st.prov, input: { ...st.prov.input!, drag: null } }; if (placingCamp(pn)) pn = { ...pn, placing: null }; } // этап 20: лагерь поставлен — кнопка sator отпущена
       else {
         const before = st.prov;
         st.prov = provMouseUp(st.prov, e, e.button, e.qualifier ?? 0, pc);

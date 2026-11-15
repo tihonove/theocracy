@@ -13,7 +13,7 @@ import {
   type MenGrid,
 } from './grid.ts';
 import { DOING, MODE, STATUS, liveOf, type ManCombat } from './live.ts';
-import { clearRoute, dequeue, inQueue, postRequest } from './requests.ts';
+import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.ts';
 import { patrolTarget } from './patrol.ts';
 import { waveWindowCell } from './route.ts';
 
@@ -245,7 +245,7 @@ export const stand = (c: MoveCtx, m: Man): void => { setDoing(c, m, DOING.stand)
 export function goToWork(c: MoveCtx, m: Man, random = false): void {
   if (!isAlive(m)) return;
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt;
-  clearRoute(mv); mv.rsDir = NO_DIR; mv.destX = -1; mv.destY = -1; mv.destBuilding = 0; // FUN_0809c5e0
+  dropDest(mv); // FUN_0809c5e0
   dequeue(c.p, m, true);
   if (m.patrol[0]) { rt.mode = MODE.patrol; rt.status = STATUS.stand; mv.findRouteCounter = PATROL_RETRY; }
   else if (c.hooks.needGuard?.(m)) { // FUN_080aa450

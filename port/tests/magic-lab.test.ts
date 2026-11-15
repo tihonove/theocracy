@@ -291,11 +291,11 @@ describe('приказ заклинания: кнопка → выбор → п�
 
 describe('пирамида: кнопки панели и команды, приток маны', () => {
   it('малая пирамида: +1 мана Sun за 2 суток Realm', async () => {
-    const s = await open('view=magic-pyramid&state=built/magic-pyramid-small&modules=magic=original');
+    const s = await open('view=magic-pyramid&state=built/magic-pyramid-small&modules=magic=original,economy=original');
     const m0 = manaRow(s.state, 0)[0]!;
     for (let d = 0; d < 3; d++) s.stepDay(); // число: суток
     expect(manaRow(s.state, 0)[0]! - m0).toBe(1);
-    const h = await open('view=magic-pyramid&state=built/magic-pyramid-high&modules=magic=original');
+    const h = await open('view=magic-pyramid&state=built/magic-pyramid-high&modules=magic=original,economy=original');
     for (let d = 0; d < 3; d++) h.stepDay(); // число: суток
     expect(manaRow(h.state, 0)[0]).toBe(3); // число: +1 в сутки
   });
@@ -335,7 +335,7 @@ describe('пирамида: кнопки панели и команды, при�
     expect(pyramidCommand(s, 'x', PROV, bld)).toBeNull();
     expect(pyramidCommand(s, 'sacrifice', PROV, null)).toBeNull();
     // без кандидата — кнопка недоступна (0)
-    const h = await open('view=magic-pyramid&state=built/magic-pyramid-high&modules=magic=original');
+    const h = await open('view=magic-pyramid&state=built/magic-pyramid-high&modules=magic=original,economy=original');
     const ph = prov(h), bh = ph.buildings.find(x => x.index === pyramidOfView(h.state, PROV))!;
     expect(ceremonyButton(h.state, ph, bh, h.params)).toBe(0);
   });

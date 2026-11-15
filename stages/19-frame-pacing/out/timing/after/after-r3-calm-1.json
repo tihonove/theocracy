@@ -1,0 +1,168 @@
+{
+ "mode": "calm",
+ "wallMs": 35049.4,
+ "rafCalls": 2098,
+ "rafPeriodMs": 16.7,
+ "raf": {
+  "byTimestamp": {
+   "n": 2097,
+   "mean": 16.7,
+   "median": 16.7,
+   "min": 16.5,
+   "max": 50,
+   "p5": 16.6,
+   "p95": 16.7,
+   "p99": 16.8,
+   "sd": 1.2
+  },
+  "byPerfNow": {
+   "n": 2097,
+   "mean": 16.7,
+   "median": 16.7,
+   "min": 3.1,
+   "max": 60.3,
+   "p5": 13.5,
+   "p95": 19.9,
+   "p99": 25,
+   "sd": 2.6
+  }
+ },
+ "loopWorkMs": {
+  "n": 2098,
+  "mean": 4,
+  "median": 0.5,
+  "min": 0.2,
+  "max": 58.3,
+  "p5": 0.3,
+  "p95": 17.7,
+  "p99": 22.3,
+  "sd": 6.6
+ },
+ "tickMs": {
+  "n": 2098,
+  "mean": 1.3,
+  "median": 0.4,
+  "min": 0,
+  "max": 18.2,
+  "p5": 0.2,
+  "p95": 5.8,
+  "p99": 7.7,
+  "sd": 2.1
+ },
+ "renderMs": {
+  "n": 2098,
+  "mean": 2.2,
+  "median": 0,
+  "min": 0,
+  "max": 38.9,
+  "p5": 0,
+  "p95": 10.5,
+  "p99": 13,
+  "sd": 4
+ },
+ "tickOnProvinceFrameMs": {
+  "n": 421,
+  "mean": 5.2,
+  "median": 4.8,
+  "min": 2.7,
+  "max": 18.2,
+  "p5": 3.6,
+  "p95": 7.7,
+  "p99": 11.5,
+  "sd": 1.7
+ },
+ "tickOffProvinceFrameMs": {
+  "n": 1676,
+  "mean": 0.4,
+  "median": 0.3,
+  "min": 0,
+  "max": 5.8,
+  "p5": 0.2,
+  "p95": 0.6,
+  "p99": 1,
+  "sd": 0.4
+ },
+ "replayRule": "new",
+ "renderCalls": {
+  "calls": 505,
+  "perSec": 14.4
+ },
+ "renderOnCallMs": {
+  "n": 505,
+  "mean": 9,
+  "median": 8.2,
+  "min": 5.2,
+  "max": 38.9,
+  "p5": 6.7,
+  "p95": 12.7,
+  "p99": 15.8,
+  "sd": 2.6
+ },
+ "putImageData": {
+  "calls": 483,
+  "perSec": 13.8
+ },
+ "province": {
+  "frames": 421,
+  "expected": 420.6,
+  "fps": 12,
+  "multiPerCall": 0,
+  "intervalMsPerfNow": {
+   "n": 420,
+   "mean": 83.3,
+   "median": 83.3,
+   "min": 66.3,
+   "max": 101,
+   "p5": 82.6,
+   "p95": 84.2,
+   "p99": 85.9,
+   "sd": 1.7
+  },
+  "intervalMsRafTs": {
+   "n": 420,
+   "mean": 83.3,
+   "median": 83.3,
+   "min": 66.6,
+   "max": 100.1,
+   "p5": 83.2,
+   "p95": 83.4,
+   "p99": 83.4,
+   "sd": 1.2
+  },
+  "histRafFrames": {
+   "4": 1,
+   "5": 418,
+   "6": 1
+  },
+  "callsPerFrame": {
+   "3": 2,
+   "4": 2,
+   "5": 416
+  },
+  "offHalfFramePct": 0.5,
+  "offOneFramePct": 0
+ },
+ "accumulator": {
+  "replayFrames": 421,
+  "portFrames": 421,
+  "resets": 0,
+  "lostMs": 0,
+  "clampMs": 0,
+  "lostPctOfWall": 0
+ },
+ "man": {
+  "cellChanges": 53
+ },
+ "load": {
+  "before": [
+   2.4,
+   2.8,
+   3.5
+  ],
+  "after": [
+   2.3,
+   2.7,
+   3.4
+  ]
+ }
+}

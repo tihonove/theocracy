@@ -29,6 +29,8 @@ export interface SimContext {
   /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
    *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
   readonly manOrdered?: (man: Man) => boolean;
+  /** На человека провинции есть ссылки живых в памяти (manRefs ≠ 0; шов CombatModule.referenced, этап 20). Нет — ссылок нет. */
+  readonly manReferenced?: (s: GameState, province: number, man: number) => boolean;
   /** Описание племени data/descr/tribe/tribe%d.dsc (27 чисел по порядку TRIBE_FIELDS загрузчика этапа 2: цены мира/союза,
    *  армия, рост…); нет файла — null (правила, которым оно нужно, отвечают «нет»). Этап 10. */
   readonly tribeDescr?: (tribe: number) => TribeDescr | null;
@@ -287,6 +289,8 @@ export interface CombatModule extends SimModule {
   stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
   /** Человек занят приказом боя (SimContext.manOrdered). */
   ordered?(man: Man): boolean;
+  /** Ссылки живых на человека провинции (SimContext.manReferenced): призрак со ссылками не удаляется. */
+  referenced?(s: GameState, province: number, man: number): boolean;
   /** Люди провинции для заклинаний (SimContext.spellBody, этап 9). Нет карты — null. */
   spellBody?(s: GameState, province: number, ctx: SimContext): SpellBody | null;
   /** Действия и геометрия для тактического ИИ (SimContext.battleOps, этап 17). Нет карты — null. */

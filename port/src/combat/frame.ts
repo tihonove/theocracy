@@ -67,9 +67,10 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
 }
 
 /** Кем движет модуль боя: всеми, кроме работников, которых сейчас ведёт модуль экономики через шов stepToward (у них
- *  задан ключ цели goalKey) ❓ — у оригинала один автомат cMan, экономика — vslot52 в нём; приказ игрока работнику,
- *  которого экономика ведёт к зданию, в порте спорит с экономикой (не разобрано). */
-export const driven = (m: Man): boolean => m.workBuilding === undefined || !m.combat?.mv.goalKey;
+ *  задан ключ цели goalKey) ❓ — у оригинала один автомат cMan, экономика — vslot52 в нём. Приказ (userCmd) ждёт — движет
+ *  бой: Man_ProcessUserCommand 0x80a9260 у оригинала идёт в cMan::Process каждого человека; FUN_080aa7d0 → Man_GoToWork
+ *  стирает цель (и ключ goalKey, dropDest) — дальше работника ведёт бой, пока приказ не кончится простоем (этап 20). */
+export const driven = (m: Man): boolean => m.workBuilding === undefined || !m.combat?.mv.goalKey || !!m.combat.mv.userCmd;
 /** Шов ядра manOrdered: человек исполняет приказ боя (приказ ждёт, или режим не Rest/Guard, или идёт шаг) — экономика его
  *  не водит. У людей экономики (goalKey задан) — нет. */
 export function ordered(m: Man): boolean {
@@ -269,7 +270,10 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
   mv.seenFrame = now;
   const bld = 'building' in goal;
   const key = bld ? `b${goal.building}` : `${goal.x},${goal.y}`;
-  if (mv.goalKey !== key) {
+  // cWorker::vslot52 0x80b3000 📖: простой (mode 6, status 0xd) → Man_CmdToBuilding (mode 1) — цель выдаётся заново. Выданная
+  // цель живёт в mode 1 (здание) / 0 (точка); mode 6 значит, что её сняли (Man_GoToWork → FUN_080aa400, напр. «стоп»: цель-точка
+  // уже (−1, −1)) — выдать снова, а не искать путь к (−1, −1) в mode 6 (этап 20, combat-route-minus1)
+  if (mv.goalKey !== key || rt.mode === MODE.rest) {
     clearRoute(mv); dequeue(c.p, m, true);
     mv.goalKey = key; mv.rsDir = 8; mv.findRouteCounter = 0; // число: rsDir 8 — нет
     rt.mode = bld ? MODE.toBuilding : MODE.move;

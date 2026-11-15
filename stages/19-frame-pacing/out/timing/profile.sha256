@@ -1,0 +1,18 @@
+# профили этапа 19: ~/workspace/theocracy/work/19-frame-pacing/<путь> (prof-* — HEAD этапа 19 с TIMING_PROFILE=1; gridcache* — опыт с кэшем сетки, код не в git)
+199daad29aa51796ae8c26760db9da58cfedd24b68ef2a6aa36e57b22a343f94  profile/prof-calm-1.cpuprofile
+9f4bde9523ac8fd45136f5287f495c4a50650cb5dbec7bb40272502705b3d05c  profile/prof-calm-2.cpuprofile
+a416ac0e16008f6ee9df86ee292d210df2c43956fe31671e3755910ec4a99a84  profile/prof-calm-3.cpuprofile
+947caad8ff1a45c9bca2971e8a0ed0bbbe423e12f6ddf13fb9488e3ef3271890  profile/prof-calm-4.cpuprofile
+47a8a1ea4b0a4ecf6ebb5d12653f597ca14e81c641f585fd111e22b76581e5f3  profile/prof-run.log
+94d4b652af1b506b6738f5129a2d472da410fb7b5765bee09c58e048123d9001  profile/gridcache2/gc2-calm-1.json
+19952615883f03e230378cb7ecf8acd38c946304039ef918e1aa6dc4ffdf4fad  profile/gridcache2/gc2-calm-2.json
+9c372caee3e09b47622c474e8113f1f9a22ce372b5a51dccc8cff8f65fd2285f  profile/gridcache2/gc2-cpu4-1.json
+0727cccc3fd12594d314fa9954bdf4b54d53d60ab01e6abc3b55cb8b384f4758  profile/gridcache2/gc2-cpu4-2.json
+5b4844e8b552f352ff78bdbb91c119e414b6f5b652920846bc6e996d2e050ca2  profile/gridcache/gridcache-calm-1.json
+99e14b24b1d1590603a6c3bd3588bf14475a55ed288a8f6e2a0d42bf8fd549e4  profile/gridcache/gridcache-calm-2.json
+e18d56816cadb44bb349e8f40077d98262f03f59b7bc81648add787ca689fb35  profile/gridcache/gridcache-cpu4-1.json
+aa497b2ba24d6ca21bee9ab4b346b17c76e5d4d6c4bbf1cfac60960834fbdc1b  profile/gridcache/gridcache-cpu4-2.json
+5e95be3d3e8a7422b93b97ebb9c148cad8b80b11636a1f641db2f68840979186  profile/gridcache2/raw/gc2-calm-1.cpuprofile
+294027d215d7788a0e2558275840783b837aea22e83c1d19b4c91c1d64ad7e10  profile/gridcache2/raw/gc2-calm-2.cpuprofile
+c5802956d28b9c49c1ec9a64c42f4b329db95dca431ef67771cc06c4f05f20d5  profile/gridcache2/raw/gc2-cpu4-1.cpuprofile
+dda575f80c6467bc186288cb4d42a9e3f34151fedac8a09fdadd7301118d1a59  profile/gridcache2/raw/gc2-cpu4-2.cpuprofile
