@@ -69,7 +69,7 @@ export function badNumber(x: unknown, path = 'save'): string | null {
  *  их имена копятся в `live`. */
 export function firstDiff(a: unknown, b: unknown, path = 'save', live?: Set<string>): string | null {
   if (a === b) return null;
-  if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return `${path}: ${JSON.stringify(a)?.slice(0, 80)} ≠ ${JSON.stringify(b)?.slice(0, 80)}`;
+  if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return `${path}: ${JSON.stringify(a)?.slice(0, 80)} ≠ ${JSON.stringify(b)?.slice(0, 80)}`; // число: символов в сообщении
   if (Array.isArray(a) !== Array.isArray(b) || (Array.isArray(a) && a.length !== (b as unknown[]).length)) return `${path}: длина`;
   const A = a as Record<string, unknown>, B = b as Record<string, unknown>;
   for (const k of Object.keys(B)) if (B[k] !== undefined && !(k in A) && !Array.isArray(b)) live?.add(k);
@@ -208,7 +208,7 @@ export async function runSoak(o: SoakOptions): Promise<SoakReport> {
     const own = s.save.game.realm.provinces.items.some(p => p.owner === s.save.game.playerTribe);
     homeless = own ? 0 : homeless + 1;
     if (s.flow !== 'playing' || homeless > HOMELESS_TICKS) { // партия кончилась (или провинций нет давно — игрок сдался): окно конца, Ok → меню → новая
-      rep.outcomes.push(`${s.flow === 'playing' ? 'сдался (нет провинций)' : s.flow} (код ${outcomeCode ?? '—'}) на такте ${rep.ticks}, день ${s.save.game.realm.day}; последние: ${recent.slice(-3).join(' | ')}`);
+      rep.outcomes.push(`${s.flow === 'playing' ? 'сдался (нет провинций)' : s.flow} (код ${outcomeCode ?? '—'}) на такте ${rep.ticks}, день ${s.save.game.realm.day}; последние: ${recent.slice(-3).join(' | ')}`); // число: последних действий в строке
       homeless = 0;
       restart(newGame(init));
       lastDay = s.save.game.realm.day;

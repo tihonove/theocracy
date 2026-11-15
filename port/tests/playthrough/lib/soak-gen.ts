@@ -236,7 +236,7 @@ function realmCommand(s: GameState, kind: GenKind, r: Rand): Command | null {
     case 'march': {
       const from = pick(r, withMen); if (from === undefined) return null;
       const men = ownMen(provs[from]);
-      return { type: 'march', tribe, from, to: anyProv(), count: 1 + int(r, Math.min(SQUAD_MAX, men.length >> 2)) }; // не больше четверти людей
+      return { type: 'march', tribe, from, to: anyProv(), count: 1 + int(r, Math.min(SQUAD_MAX, men.length >> 2)) }; // число: сдвиг 2 — не больше четверти людей
     }
     case 'unitGo': case 'unitTent': case 'unitEnter': {
       const u = pick(r, units); if (u === undefined) return null;
