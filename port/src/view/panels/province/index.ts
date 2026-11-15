@@ -20,6 +20,8 @@ export * from './bld-classes.ts';
 export * from './bld-constr.ts';
 export * from './bld-school.ts';
 export * from './bld-work.ts';
+export * from './bld-other.ts';
+export * from './bld-men.ts';
 export * from './info.ts';
 export * from './info-windows.ts';
 export * from './tables.gen.ts';

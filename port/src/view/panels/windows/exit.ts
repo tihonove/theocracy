@@ -82,14 +82,17 @@ export function provExitPanel(emulateOff: boolean): Panel {
 
 /** Что подтверждает cConfirmVO: выход из меню (menu_text_confirmexit), бегство, эмуляция боя, снос постройки
  *  (cVOBldPanel::Notify 0x80fab50, сообщение 0xc3 кнопки dem: cConfirmVO(BLDTEXT_DemConfirm, 0x29a, 0xc4), MoveToCenter). */
-export type ConfirmKind = 'menu' | 'escape' | 'emulate' | 'demolish';
+/** Понизить (этап 16, В1): cVOSelectedMan::Notify 0x80c8c00 / cVOSelectedMen::Notify 0x80cfb10, сообщение 0xe —
+ *  cConfirmVO(BLDTEXT_DemoteConfirm / BLDTEXT_DemoteConfirm2, ответ 0x29a → 0xf), MoveToCenter; Yes — труба 0x24. */
+export type ConfirmKind = 'menu' | 'escape' | 'emulate' | 'demolish' | 'demote' | 'demote2';
 const CONFIRM_TEXT: Readonly<Record<ConfirmKind, string>> = {
   menu: 'menu_text_confirmexit', escape: 'exitvo_confirm_escape', emulate: 'exitvo_confirm_emulate', demolish: 'BLDTEXT_DemConfirm',
+  demote: 'BLDTEXT_DemoteConfirm', demote2: 'BLDTEXT_DemoteConfirm2',
 };
 
 /** cConfirmVO 0x823cda0: Yes 0xa6a (Return), No 0xa6b (Escape). Место: меню и снос — MoveToCenter, бегство/эмуляция — (300, 315). */
 export function confirmPanel(kind: ConfirmKind): Panel {
-  const at = kind === 'menu' || kind === 'demolish' ? centered(SIZE.w, SIZE.h) : CONFIRM_PROV_AT;
+  const at = kind === 'escape' || kind === 'emulate' ? CONFIRM_PROV_AT : centered(SIZE.w, SIZE.h);
   return {
     id: `confirm-${kind}`, rect: { ...at, ...SIZE }, source: 'cConfirmVO 0x823cda0 (Notify 0x823d4b0)',
     elements: () => [

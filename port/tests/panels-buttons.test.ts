@@ -149,6 +149,7 @@ describe('кнопки панелей людей и торговли: щелчо
     const i = st.save.game.realm.realmUnits.items.length - 1, u = st.save.game.realm.realmUnits.items[i]!;
     // поле 9 — грузоподъёмность ≠ 0 (Tharm1/2), поле 13 — назначение + 1 ≠ 0 (Tharm2 при провинции окна) — FUN_08196c70, имена полей ❓
     u.fields[9] = 10; u.fields[13] = 26; // число: свои значения
+    u.id = st.save.game.realm.provinces.items[25].town + 1; // число: отряд в городе 25 (+0x10 ≠ 0) — стрелки ящиков Tharm1 доступны (этап 16)
     app.input({ kind: 'key', code: 1, qualifier: 0 }); app.tick(0); // Escape (eKeyCode 1) — в Realm (чужих нет)
     expect(app.shell.screen).toBe('realm');
     const before = saveGame(st);
@@ -166,7 +167,7 @@ describe('кнопки панелей людей и торговли: щелчо
     expect(app.shell.realmPanels!.trade!.mode).toBe(1);
     click(app, btn('trade-up-0'));
     click(app, btn('trade-dump-0'));
-    // Tharm2 — окно с провинцией назначения: в игре его открывает Caravan Command Panel (не сделана) — ставим состояние окна
+    // Tharm2 — окно с провинцией назначения: в игре его открывает Caravan Command Panel (этап 16: tests/realm-trade-flow.test.ts) — здесь ставим состояние окна
     open(25); // число: провинция назначения
     expect(app.shell.realmPanels!.trade!.mode).toBe(2);
     click(app, btn('trade-exit'));

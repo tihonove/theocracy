@@ -11,10 +11,15 @@
 //                         Limit — Storage Limit поверх Info.
 //   Diplomacy (1.raw, d): открыть — timeLock (отпирания в коде нет 📖); Close / d — закрыть.
 //   Правый клик в режиме карты — режим 0; любой левый клик по карте — режим 0 (cBigMap::vslot2 0x81a96f0).
-// Пока открыто окно, работают только его кнопки и клавиши (❓ в оригинале Settings и Storage не модальны —
-// stages/14-panels/out/assumptions.md, «Realm»).
+//   Отряды (этап 16, кусок Б; cBigMap::vslot2 0x81a96f0, FUN_081a8f60): левый клик по своему отряду — выделить (режим 3
+//   «eUnitCMD»), по выделенному — Transportation Panel; по точке с несколькими отрядами — список cUnitReq; в режиме 3 мимо
+//   отрядов — снять выделение (режим 0); правый клик в режиме 3 по провинции — Caravan Command Panel (FUN_081ab710) для
+//   первого выделенного, выделение снимается.
+// Пока открыто окно, работают только его кнопки и клавиши: окна модальны — построители ставят им +0x6e = 1, и
+// cVObject::ProcessTree (libmvos 0x8cb80) дальше такого ребёнка событие не несёт (Settings — cRealmMenu::Notify 0x8191d20,
+// Storage — FUN_081ac4b0) ✅ эталон, набор v2-modal этапа 16 (tests/panels-v2-settings.test.ts; разбор — prov-settings.ts).
 
-import type { Command, GameSettings, GameState } from '../../core/index.ts';
+import type { Command, GameSettings, GameState, Params } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { blit, mapOrigin, UNIT_SPRITE } from '../../view/index.ts';
@@ -23,14 +28,15 @@ import {
   KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
   settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
   storageFiles, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
-  tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
-  type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi,
+  STORAGE_AT, TRADE_AT, tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
+  inUnitReq, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
+  type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
 } from '../../view/panels/index.ts';
 import { exitFiles, realmExitPanel } from '../../view/panels/windows/index.ts';
 
-/** Режим карты cBigMap +0x70 (FUN_081a7ec0): 0 eUSelect, 1 ePricePanel (Storage), 2 eProvInfo. */
-export type MapMode = 0 | 1 | 2; // число: режимы FUN_081a7e70
-export const MODE_STORAGE = 1, MODE_INFO = 2; // число: то же
+/** Режим карты cBigMap +0x70 (FUN_081a7ec0): 0 eUSelect, 1 ePricePanel (Storage), 2 eProvInfo, 3 eUnitCMD (отряд выделен). */
+export type MapMode = 0 | 1 | 2 | 3; // число: режимы FUN_081a7e70
+export const MODE_STORAGE = 1, MODE_INFO = 2, MODE_UNIT = 3; // число: то же
 /** Курсор режима — таблица 0x84c9d90: [1] data/8/priceinf.raw, [2] data/8/provinf.raw (cSprBitmap, привязка (0, 0)) ✅ кадры. */
 export const MODE_POINTER: Readonly<Record<number, string>> = { 1: 'data/8/priceinf.raw', 2: 'data/8/provinf.raw' }; // число: индексы таблицы
 
@@ -45,15 +51,26 @@ export interface RealmPanelsState {
   /** Фокус, застывший под окном (окно сверху забирает ввод — кнопка под ним остаётся в фокусе и подсвечена ✅ кадры
    *  settings, dip-sure): id окна ('realm' — верхняя полоса) → кнопка в фокусе в момент, когда поверх открылось окно. */
   frozen?: Record<string, string | null>;
-  /** Выделенный свой отряд Realm (индекс в realm.realmUnits; cRealmUnit +0x4d, набор DAT_085becd8 — один отряд ❓). */
-  unit?: number | null;
-  /** Transportation Panel открыта: отряд (индекс) — FUN_08196c70(pos, unit, 0). */
+  /** Выделенные свои отряды Realm (индексы в realm.realmUnits; cRealmUnit +0x4d, набор DAT_085becd8 — в порядке добавления). */
+  sel?: number[];
+  /** Список отрядов в точке (cUnitReq, FUN_081aa540). */
+  unitReq?: UnitReqUi | null;
+  /** Caravan Command Panel (cUnitCMDReq, FUN_081ab710). */
+  unitCmd?: UnitCmdUi | null;
+  /** Transportation Panel открыта: отряд (индекс) — FUN_08196c70(pos, unit, провинция). */
   trade?: TradeUi | null;
+  /** Окна, открытые кнопками Transportation Panel (поверх неё): Province Info (0x2bcc / 0x2bcd — FUN_0807b7e0) и Storage Limit
+   *  (0x2f5c / 0x2beb — FUN_081ac4b0). */
+  tradeInfo?: number | null;
+  tradeStorage?: StorageUi | null;
   /** Окно выхода cVOExit открыто (кнопка Exit / Escape; этап 14, кусок В). */
   exit?: boolean;
+  /** Trash открытого Province Info (info / tradeInfo) — значения окна по работам (этап 16, В2; view trashStep). */
+  trash?: number[] | null;
 }
 export const realmPanelsIdle = (): RealmPanelsState => ({ mode: 0, settings: null, diplomacy: null, info: null, storage: null });
-export const realmPanelOpen = (r: RealmPanelsState): boolean => !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade || r.exit);
+export const realmPanelOpen = (r: RealmPanelsState): boolean =>
+  !!(r.settings || r.diplomacy || r.info !== null || r.storage || r.trade || r.exit || r.unitReq || r.unitCmd || r.tradeInfo != null || r.tradeStorage);
 
 /** Что панелям нужно от приложения: состояние партии (только чтение), ресурсы, провинция под точкой карты. */
 export interface RealmPanelCtx {
@@ -61,12 +78,14 @@ export interface RealmPanelCtx {
   res: Resources;
   tribe: number;
   values?: PanelValues;
-  /** Параметры selap.txt, нужные окнам (торговля: CORNSTRENGTH, MEATSTRENGTH — дни корма); нет — 1 ❓ (лаборатория). */
-  params?: { CORNSTRENGTH: number; MEATSTRENGTH: number };
+  /** Параметры selap.txt (торговля: CORNSTRENGTH, MEATSTRENGTH — дни корма; Province Info — места в постройках); нет — 1 ❓ (лаборатория). */
+  params?: Params;
   /** Провинция под точкой (null — вне карты или не провинция). */
   provinceAt(x: number, y: number): number | null;
   /** Точка — на карте (cBigMap: между верхней и нижней полосами). */
   onMap(x: number, y: number): boolean;
+  /** Доступность кнопки Caravan Command Panel (условия исполнителя Realm — canOrder, FUN_081ab710); нет — все доступны ❓ (заглушка Realm). */
+  canOrder?(unit: number, province: number, kind: UnitCmdKind): boolean;
 }
 
 export interface RealmPanelsResult { state: RealmPanelsState; actions: RealmAction[]; handled: boolean }
@@ -76,17 +95,21 @@ export type RealmAction = { type: 'command'; command: Command } | { type: 'setti
   | { type: 'quitGame' };
 
 const cmd = (command: Command): RealmAction => ({ type: 'command', command });
+const RIGHT = 2, MIDDLE = 1; // число: кнопки мыши (MouseEvent.button); у cUnitReq средняя (1) не считается (Process: ≠ 1, 3, 5)
+/** Subject-провинция отряда сейчас (FUN_0812c490 = +0x24; −1 — на дороге). */
+const tradeSubject = (t: TradeUi, c: RealmPanelCtx): number => (c.state.save.game.realm.realmUnits.items[t.unit]?.fields[0] ?? 0) - 1; // число: поле 0 = +0x24 (номер + 1)
 const LOCK = cmd({ type: 'timeLock' }), UNLOCK = cmd({ type: 'timeUnlock' });
 
 /** Контекст вида панели (PanelCtx): провинция окна, нажатая кнопка. */
-export function realmPanelCtx(c: RealmPanelCtx, province: number, down: string | null, pressed: string[] = []): PanelCtx {
-  return { state: c.state, province, tribe: c.tribe, res: c.res, values: c.values ?? STUB_VALUES, ui: { ...panelUiIdle(), down, pressed } };
+export function realmPanelCtx(c: RealmPanelCtx, province: number, down: string | null, pressed: string[] = [], trash?: number[]): PanelCtx {
+  return { state: c.state, province, tribe: c.tribe, res: c.res, values: c.values ?? STUB_VALUES, params: c.params, ui: { ...panelUiIdle(), down, pressed, ...(trash ? { trash } : {}) } }; // params — места построек Province Info (этап 16)
 }
 
 /** Окна в порядке отрисовки (последнее — верхнее, ему идёт ввод): Info, Storage, Settings, Diplomacy, диалог Diplomacy. */
-export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: number; pressed: string[] }[] {
-  const out: { panel: Panel; province: number; pressed: string[] }[] = [];
-  if (r.info !== null) out.push({ panel: INFO_PANEL, province: r.info, pressed: [] });
+export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: number; pressed: string[]; trash?: number[] }[] {
+  const out: { panel: Panel; province: number; pressed: string[]; trash?: number[] }[] = [];
+  const tr = r.trash ? { trash: r.trash } : {};
+  if (r.info !== null) out.push({ panel: INFO_PANEL, province: r.info, pressed: [], ...(r.tradeInfo == null ? tr : {}) });
   if (r.storage) out.push({ panel: storagePanel(r.storage), province: r.storage.province, pressed: [] });
   if (r.settings) out.push({ panel: settingsPanel(r.settings), province: 0, pressed: settingsPressed(r.settings) });
   if (r.diplomacy) {
@@ -94,7 +117,11 @@ export function realmPanelStack(r: RealmPanelsState): { panel: Panel; province: 
     const d = dialogPanel(r.diplomacy);
     if (d) out.push({ panel: d, province: 0, pressed: [] });
   }
+  if (r.unitReq) out.push({ panel: unitReqPanel(r.unitReq), province: 0, pressed: [] });
   if (r.trade) out.push({ panel: tradePanel(r.trade), province: 0, pressed: tradePressed(r.trade) });
+  if (r.tradeInfo != null) out.push({ panel: INFO_PANEL, province: r.tradeInfo, pressed: [], ...tr });
+  if (r.tradeStorage) out.push({ panel: storagePanel(r.tradeStorage, { x: TRADE_AT.x + STORAGE_AT.x, y: TRADE_AT.y + STORAGE_AT.y }), province: r.tradeStorage.province, pressed: [] }); // FUN_081ac4b0: ребёнок окна торговли
+  if (r.unitCmd) out.push({ panel: unitCmdPanel(r.unitCmd), province: 0, pressed: [] });
   if (r.exit) out.push({ panel: realmExitPanel(), province: 0, pressed: [] });
   return out;
 }
@@ -110,7 +137,7 @@ export function realmPanelRegions(r: RealmPanelsState, c: RealmPanelCtx): Region
 export function paintRealmPanels(f: Frame, r: RealmPanelsState, c: RealmPanelCtx, down: string | null, focus: string | null = null): void {
   const st = realmPanelStack(r);
   st.forEach((p, i) => {
-    const pc = realmPanelCtx(c, p.province, down, p.pressed);
+    const pc = realmPanelCtx(c, p.province, down, p.pressed, p.trash);
     paintPanel(f, p.panel, { ...pc, ui: { ...pc.ui, focus: i === st.length - 1 ? focus : r.frozen?.[p.panel.id] ?? null } });
   });
 }
@@ -138,7 +165,7 @@ export function paintModePointer(f: Frame, res: Resources, r: RealmPanelsState, 
 
 /** Все файлы панелей Realm (предзагрузка при старте). */
 export function realmPanelFiles(): string[] {
-  return [...new Set([...exitFiles(), ...storageFiles(), ...diplomacyFiles(), ...tradeFiles(), ...infoFiles(), ...Object.values(MODE_POINTER),
+  return [...new Set([...exitFiles(), ...storageFiles(), ...diplomacyFiles(), ...tradeFiles(), ...infoFiles(), ...unitCmdFiles(), ...unitReqFiles(), ...Object.values(MODE_POINTER),
     'data/realm/panel/options.raw', 'data/realm/trade/csik.raw', 'data/panel/opt/gomboc.raw', 'data/realm/panel/gombpi.raw',
     'data/realm/panel/gomb6b.raw', 'data/realm/panel/gomb6k.raw'])];
 }
@@ -163,36 +190,53 @@ export function realmTopButton(r: RealmPanelsState, id: string, c: RealmPanelCtx
 }
 const HOTKEY_BUTTON: Readonly<Record<number, string>> = { [SETTINGS_HOTKEY]: 'settings', [DIP_HOTKEY]: 'diplomacy', [STORAGE_HOTKEY]: 'storage', [INFO_HOTKEY]: 'info' };
 
-/** Свой отряд под точкой (cBigMap 0x1143…): точка отряда (+0x52, +0x56) = поля 10, 11 записи + начало карты; попадание —
+/** Свои отряды под точкой (FUN_081a8f60): точка отряда (+0x52, +0x56) = поля 10, 11 записи + начало карты; попадание —
  *  x ∈ [x − 10, x − 10 + w + 10), y ∈ [y − 20, y − 20 + h + 12), w × h — кадр спрайта отряда (nepeseg.spn) 📖; племя (+0x20,
- *  поле 4) = игрок. Последний в списке — сверху ❓. */
-export function unitAt(c: RealmPanelCtx, x: number, y: number): number | null {
+ *  поле 4) = игрок. По порядку коллекции. */
+export function unitsAt(c: RealmPanelCtx, x: number, y: number): number[] {
   const o = mapOrigin(c.res), fr = c.res.sprite(UNIT_SPRITE).sprite.frames[0];
   const w = fr?.width ?? 0, h = fr?.height ?? 0;
-  const us = c.state.save.game.realm.realmUnits.items;
-  for (let i = us.length - 1; i >= 0; i--) {
-    const f = us[i].fields;
-    if (f[UNIT_F.tribe] !== c.tribe) continue;
+  const out: number[] = [];
+  c.state.save.game.realm.realmUnits.items.forEach((u, i) => {
+    const f = u.fields;
+    if (f[UNIT_F.tribe] !== c.tribe) return;
     const ux = o.x + f[UNIT_F.x], uy = o.y + f[UNIT_F.y];
-    if (x >= ux - HIT.x && x < ux - HIT.x + w + HIT.x && y >= uy - HIT.y && y < uy - HIT.y + h + HIT.h) return i;
-  }
-  return null;
+    if (x >= ux - HIT.x && x < ux - HIT.x + w + HIT.x && y >= uy - HIT.y && y < uy - HIT.y + h + HIT.h) out.push(i);
+  });
+  return out;
 }
+/** Последний из своих отрядов под точкой (null — нет). */
+export const unitAt = (c: RealmPanelCtx, x: number, y: number): number | null => unitsAt(c, x, y).at(-1) ?? null;
 const NO_PARAMS = { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }; // ❓ лаборатория без параметров
 const UNIT_F = { tribe: 4, x: 10, y: 11 }; // число: номера полей записи cRealmUnit (view/realm/realm.ts: UNIT_TRIBE, UNIT_X, UNIT_Y)
-const HIT = { x: 10, y: 20, h: 12 }; // число: прямоугольник попадания по отряду (cBigMap, notes/realm-trade.md)
+const HIT = { x: 10, y: 20, h: 12 }; // число: прямоугольник попадания по отряду (FUN_081a8f60: x − 10, y − 0x14, w + 10, h + 0xc)
 
-/** Левый клик по своему отряду (окон нет, режим 0): первый — выделить, по выделенному — Transportation Panel (timeLock). */
-function unitClick(r: RealmPanelsState, i: number, c: RealmPanelCtx): RealmPanelsResult {
-  if (r.unit === i) return { state: { ...r, trade: tradeUiOf(c.state, i, c.params ?? NO_PARAMS) }, actions: [LOCK], handled: true };
-  return { state: { ...r, unit: i }, actions: [], handled: true };
+/** Окно Transportation Panel отряда (FUN_08196c70(pos, unit, province)): timeLock. */
+const openTrade = (r: RealmPanelsState, unit: number, c: RealmPanelCtx, province = -1): RealmPanelsResult =>
+  ({ state: { ...r, trade: tradeUiOf(c.state, unit, c.params ?? NO_PARAMS, province) }, actions: [LOCK], handled: true });
+
+/** Левый клик по карте в режиме 0 / 3 (FUN_081a8f60(…, 0)): один свой отряд — не выделен: выделить только его, режим 3;
+ *  выделен — Transportation Panel; несколько — снять выделение, список cUnitReq (timeLock), режим 3. Мимо — null. */
+function unitClick(r: RealmPanelsState, hits: number[], c: RealmPanelCtx): RealmPanelsResult | null {
+  if (!hits.length) return null;
+  if (hits.length > 1) return { state: { ...r, sel: [], mode: MODE_UNIT, unitReq: { units: hits, scroll: 0 } }, actions: [LOCK], handled: true };
+  const i = hits[0];
+  if (r.sel?.includes(i)) return openTrade(r, i, c);
+  return { state: { ...r, sel: [i], mode: MODE_UNIT }, actions: [], handled: true };
+}
+
+/** Caravan Command Panel для первого выделенного отряда и провинции (FUN_081ab710): кнопки по условиям исполнителя; timeLock. */
+function openUnitCmd(r: RealmPanelsState, p: number, c: RealmPanelCtx): RealmPanelsResult {
+  const unit = r.sel![0];
+  const enabled = Object.fromEntries(UNITCMD_KINDS.map(k => [k, c.canOrder ? c.canOrder(unit, p, k) : true])) as Record<UnitCmdKind, boolean>;
+  return { state: { ...r, sel: [], mode: 0, unitCmd: { unit, province: p, enabled } }, actions: [LOCK], handled: true };
 }
 
 /** Клик по карте в режиме 1/2 (cBigMap::vslot2, FUN_081a9500). */
 function mapClick(r: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: RealmPanelCtx): RealmPanelsResult {
   if (e.button !== 0) return { state: { ...r, mode: 0 }, actions: [], handled: true }; // правая — отмена режима
   const p = c.provinceAt(e.x, e.y), mode = r.mode;
-  const s = { ...r, mode: 0 as MapMode };
+  const s = { ...r, mode: (r.sel?.length ? MODE_UNIT : 0) as MapMode }; // после клика: есть выделенные — режим 3, иначе 0
   if (p === null) return { state: s, actions: [], handled: true };
   const own = c.state.save.game.realm.provinces.items[p]?.owner === c.tribe;
   if (mode === MODE_STORAGE) {
@@ -222,12 +266,17 @@ function panelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[
       const o = realmTopButton(r, id, c);
       if ('handled' in o) return o;
     }
-    if (r.mode !== 0 && e.kind === 'down' && c.onMap(e.x, e.y)) return mapClick(r, e, c);
+    if ((r.mode === MODE_STORAGE || r.mode === MODE_INFO) && e.kind === 'down' && c.onMap(e.x, e.y)) return mapClick(r, e, c);
     if (e.kind === 'down' && c.onMap(e.x, e.y)) {
-      const u = e.button === 0 ? unitAt(c, e.x, e.y) : null;
-      if (u !== null) return unitClick(r, u, c);
-      // клик мимо отряда при выделенном: в оригинале — Caravan Command Panel по провинции (FUN_081ab710) ❓ не сделано; снять выделение
-      if (r.unit != null) return { state: { ...r, unit: null }, actions: [], handled: e.button === 0 };
+      if (e.button === 0) {
+        const u = unitClick(r, unitsAt(c, e.x, e.y), c);
+        if (u) return u;
+        if (r.mode === MODE_UNIT) return { state: { ...r, sel: [], mode: 0 }, actions: [], handled: true }; // мимо — снять, режим 0
+      } else if (e.button === RIGHT && r.mode === MODE_UNIT) { // FUN_081a9500(…, 0): режим 3 — окно приказа; затем снять, режим 0
+        const p = c.provinceAt(e.x, e.y);
+        if (p !== null && r.sel?.length) return openUnitCmd(r, p, c);
+        return { state: { ...r, sel: [], mode: 0 }, actions: [], handled: true };
+      }
     }
     return { state: r, actions: [], handled: false };
   }
@@ -241,6 +290,7 @@ function panelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[
     s = firedUi(s, a.ui, id, c, actions);
   }
   if (e.kind === 'key' && !fired.length) s = panelKey(s, e.code, c, actions);
+  if (top.panel.id === 'unitreq' && s.unitReq && e.kind === 'down') s = unitReqDown(s, e, c, actions);
   // Settings: перетаскивание бегунка (cVODragBox)
   if (s.settings && top.panel.id === 'settings') {
     const st = s.settings;
@@ -261,20 +311,48 @@ function closeSettings(s: RealmPanelsState, actions: RealmAction[]): RealmPanels
   actions.push({ type: 'settings', settings: settingsCommit(s.settings), write: true }, UNLOCK); // OK: gameInfo+0x51, FUN_0817b230; деструктор — timeUnlock
   return { ...s, settings: null };
 }
+/** Окно Storage Limit / Province Info, которому идёт ввод: открытое кнопкой Transportation Panel (поверх неё) — первым. */
+const storageKey = (s: RealmPanelsState): 'tradeStorage' | 'storage' => (s.tradeStorage ? 'tradeStorage' : 'storage');
+const infoKey = (s: RealmPanelsState): 'tradeInfo' | 'info' => (s.tradeInfo != null ? 'tradeInfo' : 'info');
 function closeStorage(s: RealmPanelsState, c: RealmPanelCtx, actions: RealmAction[], write: boolean): RealmPanelsState {
-  if (!s.storage) return s;
-  if (write) actions.push(cmd(storageCommand(s.storage, c.tribe)));
+  const k = storageKey(s), st = s[k];
+  if (!st) return s;
+  if (write) actions.push(cmd(storageCommand(st, c.tribe)));
   actions.push(UNLOCK); // ~cPricesPanel 0x82d8590
-  return { ...s, storage: null };
+  return { ...s, [k]: null };
 }
 function closeInfo(s: RealmPanelsState, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
-  if (s.info === null) return s;
-  actions.push(cmd({ type: 'closeProvinceInfo', tribe: c.tribe, province: s.info })); // timeUnlock нет (📖)
-  return { ...s, info: null };
+  const k = infoKey(s), p = s[k];
+  if (p === null || p === undefined) return s;
+  for (const t of trashCommands(realmPanelCtx(c, p, null), s.trash)) actions.push(cmd(t)); // Trash — FUN_080853f0 до квот наместника
+  actions.push(cmd({ type: 'closeProvinceInfo', tribe: c.tribe, province: p })); // timeUnlock нет (📖)
+  return { ...s, [k]: null, trash: null };
+}
+/** Province Info провинции (построитель FUN_0807b7e0): timeLock и догон провинции. */
+function openInfo(s: RealmPanelsState, key: 'info' | 'tradeInfo', p: number, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+  actions.push(LOCK, cmd({ type: 'openProvinceInfo', tribe: c.tribe, province: p }));
+  return { ...s, [key]: p };
+}
+
+/** Нажатие в окне списка отрядов (cUnitReq::Process 0x82d9480): по строке — левая: выделение отряда переключить и закрыть
+ *  окно (~cUnitReq: timeUnlock); правая: Transportation Panel отряда поверх списка (FUN_08196c70(…, 0)). */
+function unitReqDown(s: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+  const u = s.unitReq!;
+  if (e.button === MIDDLE || !inUnitReq(e.x, e.y)) return s;
+  const k = unitReqRowAt(u, e.x, e.y);
+  if (k === null) return s;
+  const unit = u.units[k];
+  if (e.button !== 0) { const t = openTrade(s, unit, c); actions.push(...t.actions); return t.state; }
+  const sel = s.sel ?? [];
+  actions.push(UNLOCK);
+  return { ...s, unitReq: null, sel: sel.includes(unit) ? sel.filter(x => x !== unit) : [...sel, unit] };
 }
 
 /** Действие оболочки кнопки окна (ui из элемента панели). */
 function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+  const ip = s[infoKey(s)];
+  const t = ip != null ? trashStep(realmPanelCtx(c, ip, null), ui, s.trash) : null; // Trash ± Province Info — только окно
+  if (t) return { ...s, trash: t };
   switch (ui) {
     case 'settings-ok': return closeSettings(s, actions);
     case 'settings-click': {
@@ -283,13 +361,15 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
       actions.push({ type: 'settings', settings: n.settings, write: false }); // флажки и скорости — сразу (Notify 0x816a990)
       return { ...s, settings: n };
     }
-    case 'storage-click': { const n = s.storage ? storageClick(s.storage, id) : null; return n ? { ...s, storage: n } : s; }
+    case 'storage-click': { const k = storageKey(s), st = s[k], n = st ? storageClick(st, id) : null; return n ? { ...s, [k]: n } : s; }
     case 'storage-ok': return closeStorage(s, c, actions, true);
     case 'info-close': return closeInfo(s, c, actions);
-    case 'info-limit': // кнопка Limit (0x801): FUN_081ac4b0(&{200,200}, shownProvince, 0) — timeLock
-      if (s.info === null) return s;
+    case 'info-limit': { // кнопка Limit (0x801): FUN_081ac4b0(&{200,200}, shownProvince, 0) — timeLock
+      const p = s[infoKey(s)];
+      if (p === null || p === undefined) return s;
       actions.push(LOCK);
-      return { ...s, storage: storageUiOf(c.state, s.info) };
+      return { ...s, [s.tradeInfo != null ? 'tradeStorage' : 'storage']: storageUiOf(c.state, p) };
+    }
     case 'dip-click': { const n = s.diplomacy ? diplomacyClick(s.diplomacy, id) : null; return n ? { ...s, diplomacy: n } : s; }
     case 'dip-close': return { ...s, diplomacy: null };
     // cVOExit::Notify 0x823b400: Yes — флаг «игра идёт» = 0 (в меню), обе — timeUnlock и закрыть
@@ -299,7 +379,30 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
     case 'trade-exit': // Exit (сообщение 1, cTradeVOCore::Notify 0x82d4a80); команда маршрута — у кнопки; ~cTradeVOCore — timeUnlock
       if (!s.trade) return s;
       actions.push(UNLOCK);
-      return { ...s, trade: null, unit: null };
+      return { ...s, trade: null };
+    // кнопки Tharm (Notify Tharm1 0x82d61e0 / Tharm2 0x82d6cd0): Province Info subject (0x2bcc) / destination (0x2bcd) —
+    // FUN_0807b7e0; Storage Limit subject (0x2f5c) / destination (0x2beb) — FUN_081ac4b0 (timeLock)
+    case 'trade-pinfo': return s.trade && s.trade.subject >= 0 ? openInfo(s, 'tradeInfo', tradeSubject(s.trade, c), c, actions) : s;
+    case 'trade-pinfo2': return s.trade && s.trade.province >= 0 ? openInfo(s, 'tradeInfo', s.trade.province, c, actions) : s;
+    case 'trade-price1': case 'trade-price2': {
+      if (!s.trade) return s;
+      const p = ui === 'trade-price1' ? tradeSubject(s.trade, c) : s.trade.province;
+      if (p < 0) return s;
+      actions.push(LOCK);
+      return { ...s, tradeStorage: storageUiOf(c.state, p) };
+    }
+    // Caravan Command Panel (cUnitCMDReq::Notify 0x82d8d00): любое сообщение закрывает окно (~: timeUnlock); 1, 2, 4 — команда
+    // у кнопки (unitGo / unitTent / unitEnter); 3 — Transportation Panel (отряд, провинция) поверх (timeLock)
+    case 'unitcmd-go': case 'unitcmd-tent': case 'unitcmd-enter': case 'unitcmd-cancel':
+      if (!s.unitCmd) return s;
+      actions.push(UNLOCK);
+      return { ...s, unitCmd: null };
+    case 'unitcmd-trade': {
+      if (!s.unitCmd) return s;
+      const t = openTrade({ ...s, unitCmd: null }, s.unitCmd.unit, c, s.unitCmd.province);
+      actions.push(...t.actions, UNLOCK);
+      return t.state;
+    }
     case 'dip-ok': {
       if (!s.diplomacy) return s;
       const k = dialogCommand(s.diplomacy, c.tribe);
@@ -321,6 +424,7 @@ function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: 
   if (top === 'settings' && (code === SETTINGS_HOTKEY || code === KEY_ESCAPE || code === KEY_RETURN)) return closeSettings(s, actions);
   if (top === 'storage' && (code === STORAGE_HOTKEY || code === KEY_ESCAPE || code === KEY_RETURN)) return closeStorage(s, c, actions, true);
   if (top === 'diplomacy' && code === DIP_HOTKEY) return { ...s, diplomacy: null };
+  if (top === 'unitreq' && code === KEY_ESCAPE) { actions.push(UNLOCK); return { ...s, unitReq: null }; } // cUnitReq::Process: событие 8, код 1
   return s;
 }
 
@@ -331,11 +435,12 @@ export const hotkeyButton = (code: number): string | null => HOTKEY_BUTTON[code]
  *  (cViewedSlider::Process) — казна из состояния (c). */
 export function realmPanelsFrame(r: RealmPanelsState, down: string | null, c?: RealmPanelCtx | null): RealmPanelsState {
   if (r.diplomacy?.dialog && c) r = { ...r, diplomacy: jewelTick(r.diplomacy, down === 'dip-j-up', down === 'dip-j-down', treasury(c.state, c.tribe)) };
-  if (!r.storage) return r;
+  const k = storageKey(r), st = r[k];
+  if (!st) return r;
   const m = down ? /^sto-(up|down)-(\d)$/.exec(down) : null;
-  if (!m) return r.storage.hold ? { ...r, storage: { ...r.storage, hold: null } } : r;
+  if (!m) return st.hold ? { ...r, [k]: { ...st, hold: null } } : r;
   const row = Number(m[2]), dir = m[1] === 'up' ? 1 : -1;
-  const h = r.storage.hold;
-  if (!h || h.row !== row || h.dir !== dir) return { ...r, storage: storageHoldStart(r.storage, row, dir) };
-  return { ...r, storage: storageHoldTick(r.storage) };
+  const h = st.hold;
+  if (!h || h.row !== row || h.dir !== dir) return { ...r, [k]: storageHoldStart(st, row, dir) };
+  return { ...r, [k]: storageHoldTick(st) };
 }

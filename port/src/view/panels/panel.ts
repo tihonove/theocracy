@@ -48,6 +48,13 @@ export interface PanelUi {
   buildPage: number;
   /** Кнопка в фокусе (под курсором; IsInFocus): светлее — Add палитры BPal (+0x98…+0x9a = 8, 8, 8) ✅ кадры Realm. Нет — без подсветки. */
   focus?: string | null;
+  /** Панель людей постройки cVOBldMen открыта (кнопка emp, cVOBldPanel::Notify 0xd9) — страница (+0x3b8: 0, 9, 18…);
+   *  нет / null — закрыта (этап 16). */
+  bldMenPage?: number | null;
+  /** Province Info: запертые ползунки окна работ (cVOLittleSlider +0x10c — вид; этап 16, В1) — номера работ. */
+  jobLocked?: readonly number[];
+  /** Province Info: значения Trash по работам 0…8 (cVOValueBox +0x2c0 окна строки, +0x828; этап 16, В2). Нет — нули. */
+  trash?: readonly number[];
 }
 
 export const panelUiIdle = (): PanelUi => ({ selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 });
@@ -93,6 +100,9 @@ export interface ButtonElement {
   command?: (c: PanelCtx) => Command | null;
   /** Действие оболочки по нажатию (имя — его разбирает приложение). */
   ui?: string;
+  /** Подсказка кнопки (cVObject::GetHelpText — строка +0x2xx, её пишет vslot6 панели): что покажет полоса подсказок под
+   *  курсором. Нет — подсказки нет (этап 16; полоса подсказок провинции у порта текст не рисует). */
+  help?: (c: PanelCtx) => string | null;
   when?: (c: PanelCtx) => boolean;
 }
 
@@ -164,13 +174,15 @@ export function paintPanel(f: Frame, p: Panel, c: PanelCtx): void {
       case 'button': {
         const img = c.res.image(isPressed(e, c) ? e.pressedImg : e.img);
         blit(f, img, X + e.x, Y + e.y, img.pal, e.mode ?? 'copy');
-        if (e.disabled?.(c)) { const n = c.res.image(e.img); blit(f, n, X + e.x, Y + e.y, DPAL, 'sub'); }
         if (e.label) {
           const font = c.res.font(e.label.font), s = e.label.text(c);
           const w = img.width, h = img.height, fh = fontHeight(font);
           const tx = Math.max(2, Math.trunc((w - textLength(font, s)) / 2)), ty = Math.trunc((h - fh) / 2); // число: PaintText 0x465d0 — x ≥ 2, деление на 2 (view/button.ts)
           putText(f, font, s, X + e.x + tx, Y + e.y + ty, { x: X + e.x, y: Y + e.y, w, h });
         }
+        // недоступная — вычитание DPal поверх картинки и надписи (надпись темнеет вместе с кнопкой ✅ кадр пирамиды
+        // pyr-empty этапа 16: текст (172, 157, 131) → (74, 60, 32))
+        if (e.disabled?.(c)) { const n = c.res.image(e.img); blit(f, n, X + e.x, Y + e.y, DPAL, 'sub'); }
         // фокус — Add поверх картинки и надписи ✅ кадр settings-hover-ok (OK)
         if (!e.disabled?.(c) && c.ui.focus === e.id) blit(f, img, X + e.x, Y + e.y, FPAL, 'add');
         break;

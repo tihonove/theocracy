@@ -8,7 +8,7 @@ import type { RealmUnit } from '../core/index.ts';
 import {
   CARGO_RESOURCES, F, rationCorn, rationMeat, setRations, storeFree, storeGet, storePut, storeTake, T, unitTribe,
 } from './model.ts';
-import { addToStores, storeAmount, takeFromStores } from './province.ts';
+import { addToStores, storeAmount, storesFree, takeFromStores } from './province.ts';
 import { routeDays } from './route.ts';
 import type { RealmCtx } from './units.ts';
 
@@ -84,6 +84,52 @@ export function loadCargo(rc: RealmCtx, u: RealmUnit, avail: number[]): void {
       } else rc.ctx.emit({ type: 'realmMessage', code: MSG_LIMIT, unit: rc.s.save.game.realm.realmUnits.items.indexOf(u) });
     }
   }
+}
+
+// ------------------------------------------------------------------ окно груза Tharm1 (этап 16, кусок Б) 📖
+// cTradeVOTharm1::Process 0x82d67b0 (событие кадра 0x40): ящик груза i (cVOValueBox FUN_08080160, значение +0x2c0,
+// пределы +0x2c8/+0x2cc; ▲/▼ — Notify 0x80806a0: v ± 1 в пределах) переносит разницу «ящик − груз» между складом отряда
+// и складами провинции отряда (this+0x7c = FUN_0812c490(unit) = +0x24), затем ставит ящику значение = груз и новые
+// пределы. Отряд на дороге (+0x10 = 0) — переноса нет, пределы = значению (ящики серые, FUN_08080a50).
+// Кнопка 0x6f + i (Notify 0x82d61e0): груз ресурса i снимается целиком (FUN_080b8240) — пропадает.
+
+/** FUN_0812cbb0: предел склада отряда +0xc4 = вместимость +0x4e (побочное действие — и в Process). */
+function syncCapacity(u: RealmUnit): number {
+  u.unkC4 = u.fields[F.capacity] >>> 0;
+  return u.unkC4;
+}
+
+/** Пределы ящика ресурса r (Process 0x82d67b0): min = max(0, груз − свободно_в_складах_провинции) (знаковое),
+ *  max = min(свободно_у_отряда + груз, запас_провинции + груз) (беззнаковое), min = min(min, max) (знаковое). */
+export function cargoBounds(rc: RealmCtx, u: RealmUnit, r: number): { value: number; min: number; max: number } {
+  syncCapacity(u);
+  const value = storeGet(u, r), prov = rc.s.save.game.realm.provinces.items[u.fields[F.province] - 1];
+  if (!u.id || !prov) return { value, min: value, max: value };
+  const lo = (value - storesFree(prov)) | 0, low = lo < 0 ? 0 : lo;
+  const a = (storeFree(u) + value) >>> 0, b = (storeAmount(rc.s, prov, r) + value) >>> 0;
+  const max = Math.min(a, b);
+  return { value, min: Math.min(low, max), max };
+}
+
+/** caravanCargo: ящик ресурса r сдвинут на delta (▲ +1, ▼ −1; v ± n в пределах — Notify 0x80806a0) → перенос разницы
+ *  (Process 0x82d67b0): больше — в отряд FUN_080b8200 (до свободного места) и из провинции FUN_081d4770 всю разницу;
+ *  меньше — из отряда FUN_080b8240 и в провинцию Province_AddStock(…, 1) (не влезло — пропало). Нет переноса — false. */
+export function caravanCargo(rc: RealmCtx, u: RealmUnit, r: number, delta: number): boolean {
+  const b = cargoBounds(rc, u, r), prov = rc.s.save.game.realm.provinces.items[u.fields[F.province] - 1];
+  if (!u.id || !prov || r < 0 || r >= CARGO_RESOURCES) return false;
+  const want = b.value + delta;
+  const v = delta > 0 ? (want < b.max ? want : b.max) : (want > b.min ? want : b.min);
+  const diff = v - b.value;
+  if (diff > 0) { storePut(u, r, diff); takeFromStores(rc.s, prov, r, diff); }
+  else if (diff < 0) { storeTake(u, r, -diff); addToStores(rc.s, prov, r, -diff); }
+  return true;
+}
+
+/** caravanDump: груз ресурса r выброшен (Tharm1::Notify 0x82d61e0, кнопка 0x6f + r). */
+export function caravanDump(u: RealmUnit, r: number): boolean {
+  if (r < 0 || r >= CARGO_RESOURCES) return false;
+  storeTake(u, r, storeGet(u, r));
+  return true;
 }
 
 /** cUCMDTrade::vslot2 — всё вместе. */

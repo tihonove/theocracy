@@ -3,7 +3,7 @@
 // Province_HasGovernor, FUN_0807b7e0 стр. 3570–3700 и 3820–3925, FoodWindow_RecalcBalance 0x808a560) и команды кнопок
 // (критерий 11). Кадры трёх состояний — tests/panels-frames.test.ts (info, info-button).
 import { describe, expect, it } from 'vitest';
-import { loadGame, saveGame, type GameEvent, type GameState, type Man } from '../src/core/index.ts';
+import { loadGame, saveGame, storedInStores, type GameEvent, type GameState, type Man } from '../src/core/index.ts';
 import { AppSession } from '../src/app/session.ts';
 import { INFO_HOTKEY } from '../src/app/panels.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
@@ -120,7 +120,7 @@ function click(app: AppSession, p: { x: number; y: number }) {
 const unhandled = (app: AppSession, type: string) => app.log.filter((e): e is Extract<GameEvent, { type: 'unhandled' }> => e.type === 'unhandled' && e.command.type === type);
 
 describe('кнопки окон Province Info → команды-заготовки', () => {
-  it('Trash +/− → trashResource; партия не меняется', async () => {
+  it('Trash +/− меняют только окно (пределы 0…Stored); при закрытии — trashResource (этап 16, В2: FUN_080853f0); на заглушке партия не меняется', async () => {
     const app = await AppSession.open(files);
     click(app, center(app.lay.menu.buttons.find(b => b.id === 'single')!.rect));
     app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // Enter — Ok заставки
@@ -132,12 +132,19 @@ describe('кнопки окон Province Info → команды-заготов�
     const plus = regs.find(r => r.id === 'info-trash-2-plus')!, minus = regs.find(r => r.id === 'info-trash-2-minus')!;
     expect(plus.rect.w).toBeGreaterThan(0);
     expect(minus.rect.y - plus.rect.y).toBe(VALUE_BOX.minusY - VALUE_BOX.plusY);
-    click(app, center(plus.rect)); click(app, center(minus.rect));
+    const stored = storedInStores(app.game!.state.save.game.realm.provinces.items[PROVINCE]!)[2]!; // число: дерево — ресурс строки 2
+    click(app, center(minus.rect)); // ниже 0 — нет (cVOValueBox +0x2c8)
+    for (let i = 0; i < stored + 2; i++) click(app, center(plus.rect)); // выше Stored — нет (+0x2cc = Stored, FUN_08082a80)
+    click(app, center(minus.rect));
     app.tick(100_000);
-    expect(unhandled(app, 'trashResource').map(e => e.command)).toEqual([
-      { type: 'trashResource', tribe: 0, province: PROVINCE, resource: 2, delta: 1 },
-      { type: 'trashResource', tribe: 0, province: PROVINCE, resource: 2, delta: -1 },
-    ]);
+    expect(app.shell.prov!.panels!.trash?.[2]).toBe(Math.max(0, stored - 1));
+    expect(unhandled(app, 'trashResource')).toEqual([]); // щелчки — только окно
+    app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // Enter — OK: закрыть
+    expect(app.shell.prov!.panels!.info).toBe(false);
+    expect(app.shell.prov!.panels!.trash ?? null).toBeNull();
+    app.tick(100_000);
+    expect(unhandled(app, 'trashResource').map(e => e.command)).toEqual(stored > 1
+      ? [{ type: 'trashResource', tribe: 0, province: PROVINCE, resource: 2, amount: stored - 1 }] : []);
     // обучение без наместника недоступно — кнопок нет
     expect(regs.some(r => r.id.startsWith('info-edu-'))).toBe(false);
     expect(Buffer.from(saveGame(app.game!.state)).equals(Buffer.from(before))).toBe(true);

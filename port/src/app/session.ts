@@ -16,13 +16,14 @@ import { createShell, shellFrame, shellInput, shellToRealm, shellView, type Acti
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
-  INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
+  INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
-import { panelsIdle, panelUi } from './panels.ts';
+import { LIMIT_FOCUS, panelsIdle, panelUi } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
 import { writeGameSettings } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
+import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
 import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels/windows.ts';
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
@@ -134,6 +135,7 @@ export class AppSession {
     const state = this.game.state;
     return {
       state, res: this.res, tribe: playerTribeOf(state), values: this.values(), params: this.params,
+      canOrder: unitOrderCheck(state, this.game.runner.modules, this.params), // этап 16: кнопки Caravan Command Panel
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       onMap: (x, y) => y >= mapOrigin(this.res).y && y < this.frame.height - this.res.image(REALM_BOTTOM).height,
     };
@@ -293,7 +295,9 @@ export class AppSession {
         }
         break;
       case 'listSlots':
-        this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });
+        // сначала дождаться слотов, потом взять оболочку: `{ ...this.shell, slots: await … }` снимает её до await и
+        // затирает ввод за время чтения хранилища (указатель, фокус — щелчок по слоту терялся под нагрузкой)
+        this.pending = this.pending.then(async () => { const slots = await this.listSlots(); this.shell = { ...this.shell, slots }; });
         break;
       case 'saveSlot':
         this.pending = this.pending.then(async () => {
@@ -433,7 +437,12 @@ export class AppSession {
   infoPainter(): ((f: Frame) => void) | null {
     const c = this.shell.prov, pc = this.panelCtx();
     if (!c?.panels?.info || !pc) return null;
-    return f => paintPanel(f, INFO_PANEL, pc);
+    const sto = c.panels.storage; // этап 16, В1: Storage Limit поверх (кнопка Limit)
+    return f => { // под окном фокус Info застыл на Limit (LIMIT_FOCUS); фокус и нажатая — окну
+      if (!sto) { paintPanel(f, INFO_PANEL, pc); return; }
+      paintPanel(f, INFO_PANEL, { ...pc, ui: { ...pc.ui, focus: LIMIT_FOCUS, down: null } });
+      paintPanel(f, storagePanel(sto), { ...pc, ui: { ...pc.ui, focus: this.shell.buttons.focus } });
+    };
   }
 
   /** Нарисовать текущий кадр в this.frame. */
@@ -456,7 +465,7 @@ export class AppSession {
       paint: windowsOpen(w) ? (f: Frame) => paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons)) : undefined,
       // указатель провинции по ситуации (move.spn — тот же, что по умолчанию; особые — этап 14)
       pointer: this.shell.screen === 'game' && ps && !full ? (f: Frame, x: number, y: number) => {
-        paintProvincePointer(f, this.res, this.shell.provPointer ?? 'move', x, y, this.shell.cursor.frame); return true;
+        paintProvincePointer(f, this.res, this.shell.provPointer ?? 'move', x, y, this.shell.cursor.frame, this.shell.ptrAnim); return true;
       } : undefined,
     } : null;
     const view = shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,

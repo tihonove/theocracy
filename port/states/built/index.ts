@@ -14,6 +14,8 @@ import { ECONOMY_STATES } from './economy.ts';
 import { COMBAT_STATES } from './combat.ts';
 import { REALM_STATES } from './realm.ts';
 import { MAGIC_STATES } from './magic.ts';
+import { TRADE_STATES } from './trade.ts';
+import { SPECIAL_STATES } from './special.ts';
 import { AI_STATES } from './ai.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
@@ -297,6 +299,8 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...COMBAT_STATES,
   ...REALM_STATES,
   ...MAGIC_STATES,
+  ...TRADE_STATES, // этап 16, кусок Б
+  ...SPECIAL_STATES, // этап 16, кусок А (states/built/special.ts)
   ...AI_STATES, // этап 11: states/built/ai.ts
 ];
 

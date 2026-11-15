@@ -58,8 +58,9 @@ export interface ProvInput {
   accUs: number;
   /** Начало рамки — точка мира текущего вида (dragX/dragY; null = −1). */
   drag: Pt | null;
-  /** cProvince.mouseState: 0 обычный, 2 — выбрать точку для ближнего вида, 3 — для дальнего. */
-  mouse: 0 | 2 | 3; // число: mouseState 0/2/3 (FUN_081e0510)
+  /** cProvince.mouseState: 0 обычный, 1 — patrol (кнопка командной панели, этап 16 — app/panels/patrol.ts), 2 — выбрать
+   *  точку для ближнего вида, 3 — для дальнего. */
+  mouse: 0 | 1 | 2 | 3; // число: mouseState 0…3 (FUN_081e0510)
 }
 
 export const provInputIdle = (): ProvInput => ({ mv: { x: 0, y: 0 }, kv: { x: 0, y: 0 }, arrows: [false, false, false, false], accUs: 0, drag: null, mouse: 0 });
@@ -72,7 +73,7 @@ export interface ProvCamLike {
 export const KEY_ESCAPE = 1; // число: eKeyCode Escape (KeyTableConvert)
 export const KEY_F1 = 0x26, KEY_F2 = 0x27, KEY_F3 = 0x28; // число: eKeyCode F1…F3 (FUN_081e2330, case 0x26…0x28)
 const ARROW0 = 0x32, ARROWS = 4; // число: eKeyCode стрелки «вверх»; 0x33 вправо, 0x34 вниз, 0x35 влево (KeyTableConvert)
-const PICK_NEAR = 2, PICK_FAR = 3; // число: cProvince.mouseState «выбор точки» для ближнего / дальнего (0x80c1127, 0x80c11e0)
+const PATROL = 1, PICK_NEAR = 2, PICK_FAR = 3; // число: cProvince.mouseState «выбор точки» для ближнего / дальнего (0x80c1127, 0x80c11e0)
 const SHIFT = 1; // число: бит Shift квалификатора (cIntuition::SetQualifierState)
 const LEFT = 0; // число: левая кнопка мыши
 const DRAG_MIN_NEAR = 10, DRAG_MIN_FAR = 4; // число: FUN_081e0510 — порог рамки (uVar12 = 10 ближний, 4 дальний)
@@ -133,6 +134,7 @@ export function provMouseDown<T extends ProvCamLike>(c: T, p: Pt, button: number
   const win = winOf(c);
   if (!inWin(p, win)) return c;
   const i = c.input ?? provInputIdle(), wp = { x: p.x - win.x, y: p.y - win.y };
+  if (i.mouse === PATROL) c = withInput(c, x => ({ ...x, mouse: 0 })); // FUN_081e0510, событие 0: mouseState 1 → 0, дальше как обычно
   if (i.mouse === PICK_NEAR) return setView(c, VIEW_NEAR, ctx, wp);
   if (i.mouse === PICK_FAR) return setView(c, VIEW_FAR, ctx, wp);
   if (c.viewId === VIEW_MAP) return c;

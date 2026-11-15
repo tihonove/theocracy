@@ -238,4 +238,13 @@
   и bld-s2-days/bld-629 этапа 14 (с числами экономики остаток 158 → 155 — только MIB). Отдельный коммит ветки
   `stage/15-economy-panels`; тесты этапа 14 (`tests/panels-*`) зелёные. Проба: то же для полосы HP группы (`men.ts`) — only-comm 3 → 0,
   но only-archer 0 → 3: не правлено.
+- 2026-11-15, от этапа 16: правки в твоём: `view/panels/panel.ts` (поля `bldMenPage`, `help`; затемнение серой кнопки
+  после надписи — по кадру эталона); `RealmPanelCtx` не передавал `params` (Capacity в Province Info из Realm был 0) —
+  исправлено; переключатели Tharm2 — AMask; `out/panels.md` §2.2, §3 дополнены (`unitGo`/`unitTent`/`unitEnter`, `delta`);
+  тесты `realm-panels`, `realm-trade`, `panels-buttons`, `e2e/panels-realm`: состояние `unit` → `sel`; дополнения к
+  `panels.md` — `stages/16-panels-rest/out/panels.md`.
+- 2026-11-15, от этапа 16 (кусок В2): Settings и Storage Limit у оригинала **модальны** (флаг окна +0x6e = 1:
+  0x8191d20, 0x80c0f3a, FUN_081ac4b0; `cVObject::ProcessTree` libmvos 0x8cb80; ✅ кадры `v2-modal`) — проза твоих
+  `panels.md`/`assumptions.md` «не модальны ❓» устарела; Trash: команда `trashResource {resource, amount}` при закрытии
+  окна (вместо `delta`), тесты `panels-info-windows`, `economy-panels` поправлены.
 - 2026-11-15, от этапа 11: `tests/e2e/windows.spec.ts:27` нестабилен под нагрузкой — после клика по слоту Save `nameEdit.pos` читается раньше, чем появляется (undefined вместо 0); в одиночку проходит. Нужен `expect.poll`/ожидание вместо разового чтения.

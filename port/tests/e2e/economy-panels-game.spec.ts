@@ -41,7 +41,9 @@ const val = (page: Page, name: string) => page.evaluate(n => {
   return f ? f(c) : null;
 }, name);
 const shell = (page: Page) => page.evaluate(() => (window as never as { __theo: { shell(): { screen: string; prov: { selectedBuilding: number | null; selectedMen: number[]; panels?: { info: boolean; side: { child: string } } } | null } } }).__theo.shell());
-const stock = (page: Page) => page.evaluate(() => (window as never as { __theo: { province(i: number): { stock: number[] } } }).__theo.province(25).stock);
+/** «Stored» Province Info провинции 25 — то же, что рисует панель (storedInStores: только готовые склады), а не provinceStock
+ *  (весь запас провинции) — замечание валидатора этапа 15 (этап 16, В2). */
+const stock = (page: Page) => page.evaluate(() => (window as never as { __theo: { stored(i: number): number[] } }).__theo.stored(25));
 const day = (page: Page) => page.evaluate(() => (window as never as { __theo: { day(): number } }).__theo.day());
 
 const SCHOOL1 = 19, FARM1 = 0, FARMER = 0xf, SLAVE = 25, CORN = 0; // число: типы School1 / Farm1 (BUILDING_TYPES), касты земледелец / раб, ресурс кукуруза
