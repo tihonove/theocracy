@@ -7,7 +7,8 @@
 // в прямоугольнике окна; у окна в провинции — без прозрачных пикселей options.raw (режим key: под ними люди провинции ходят).
 import { describe, expect, it } from 'vitest';
 import { frameToRgba, type Frame, type Rect } from '../src/view/index.ts';
-import { SETTINGS_AT, SETTINGS_BG, SETTINGS_SIZE, STORAGE_AT, STORAGE_SIZE, settingsUiOf, type PanelCtx } from '../src/view/panels/index.ts';
+import { SETTINGS_AT, SETTINGS_BG, SETTINGS_SIZE, STORAGE_AT, STORAGE_SIZE, settingsUiOf, settingsKnobAt, SLIDERS, type PanelCtx } from '../src/view/panels/index.ts';
+import { sliderKnobDx } from '../src/view/panels/realm/common.ts';
 import type { GameState } from '../src/core/index.ts';
 import { settingsWindowInput, PROV_SETTINGS_BUTTON } from '../src/app/panels/prov-settings.ts';
 import { hasTradeSet, tradeFrame, tradeReplay, type TradeShot } from './lib/trade-replay.ts';
@@ -96,6 +97,29 @@ describe('Settings из провинции и модальность окон: �
     expect(closed).toEqual({ settings: false, screen: 'game' }); // o закрыл окно (Process 0x816a930)
     // под окном курсор у края карту не двигал (в эталоне — тоже: p-set и p-set-edge-back равны вне людей)
     expect(views['p-set-edge-back']).toEqual(views['p-set']);
+  }, 120000);
+});
+
+describe('Settings провинции: бегунок ползунка (cVODragBox)', () => {
+  it.skipIf(!hasTradeSet(SET))('взять бегунок Scroll и протащить: значение в окне, запись только при OK', async () => {
+    const { app } = await tradeReplay(SET, () => {});
+    const state = app.game!.state, c = { state, res: app.res } as unknown as PanelCtx;
+    const u = settingsUiOf(state);
+    const k = settingsKnobAt(c, u, 0, 0);
+    expect(k).toBeNull();
+    const t = app.res.image('data/realm/trade/csik.raw'), b = app.res.image('data/panel/opt/gomboc.raw');
+    const x0 = SETTINGS_AT.x + SLIDERS.scroll.x + sliderKnobDx(SLIDERS.scroll, u.scroll, t.width, b.width) + 1, y0 = SETTINGS_AT.y + SLIDERS.scroll.y + 1;
+    const down = settingsWindowInput(u, { kind: 'down', x: x0, y: y0, button: 0 }, [], c);
+    expect(down.ui?.drag?.slider).toBe('scroll');
+    const mv = settingsWindowInput(down.ui!, { kind: 'move', x: x0 + 20, y: y0 }, [], c); // число: на 20 пикс. правее
+    expect(mv.ui!.scroll).toBeGreaterThan(u.scroll);
+    expect(mv.actions).toEqual([]); // Scroll — только при OK (настройки не меняются)
+    const up = settingsWindowInput(mv.ui!, { kind: 'up', x: x0 + 20, y: y0, button: 0 }, [], c);
+    expect(up.ui!.drag).toBeNull();
+    const sfx = SETTINGS_AT.x + SLIDERS.sfx.x + sliderKnobDx(SLIDERS.sfx, u.settings.volume, t.width, b.width) + 1;
+    const d2 = settingsWindowInput(u, { kind: 'down', x: sfx, y: SETTINGS_AT.y + SLIDERS.sfx.y + 1, button: 0 }, [], c);
+    const m2 = settingsWindowInput(d2.ui!, { kind: 'move', x: sfx + 30, y: 0 }, [], c); // число: на 30 пикс. правее
+    expect(m2.actions).toEqual([{ type: 'settings', settings: m2.ui!.settings, write: false }]); // громкость — сразу (Notify id 2)
   }, 120000);
 });
 
