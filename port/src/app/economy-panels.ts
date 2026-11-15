@@ -7,6 +7,7 @@
 //   build, demolish, buyGovernor, upgradePalace, train — те же имена и поля (исполняет экономика как есть);
 //   assignMen {caste, add}            → assignWorkers {caste, count = назначено (workersPanel) ± 1} — стрелки cVOBldMIB;
 //   setEducation {caste}              → educate {caste, count = прежний счётчик школы} — радио школы / дворца;
+//   educationCount (стрелки числа рабов пирамиды, этап 16) — исполняет экономика как есть;
 //   setGovernor {on}                  → governor {on} — кнопка наместника Province Info;
 //   openProvinceInfo                  → provinceInfo — «догон» провинции при открытии Info (Emulate + EatHealBirth);
 //   остальные (leaveBuilding, menOrder promote/demote, closeProvinceInfo, trashResource, setStoreLimit) — исполнителя

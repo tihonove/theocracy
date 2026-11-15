@@ -9,7 +9,7 @@ import { BUILDING_TYPES, CASTES, isAlive, menOf, RESOURCE_NAMES, storedInStores,
 import {
   birthPeriod, birthsPerYear, buildPercent, C, costOf, countAdults, depositMaxOf, depositPercent, educatedCaste, educationLevel,
   finishInOf, hasGovernor, hospitalLevel, isDemolished, isHungry, jewelRecipe, learning, masterCasteOf, monthlyOf, producedOf, provinceRate, R,
-  recount, roomOf, schoolDaysLeft, specOf, storageOf, termOf, workersPanel, type Ledger,
+  recount, roomOf, schoolDaysLeft, schoolSlavesNeeded, specOf, teachesForever, storageOf, termOf, workersPanel, type Ledger,
 } from '../economy/index.ts';
 
 /** Запрос числа: состояние, провинция (индекс), здание (хэндл Building.index) и параметры selap. */
@@ -80,6 +80,13 @@ export const ECONOMY_VALUES = {
     const b = buildingOfQuery(q);
     if (!b?.school) return null;
     return learning(b) ? schoolDaysLeft(b.school.learnTimer, true) : -1;
+  },
+  /** Пирамида: число рабов, которых учить (cVOAdjustableNumber, cVOBldPyramid::vslot2 0x80f1320 → School_SlavesNeeded
+   *  0x81b9420): функция экономики schoolSlavesNeeded без записи min в здание (вид не меняет состояние). Этап 16. */
+  'bld.pyramid.slaves': (q: EconQuery): number | null => {
+    const b = buildingOfQuery(q);
+    if (!b?.school || specOf(b.type).kind !== 'pyramid') return null;
+    return schoolSlavesNeeded(b.school.educateCount >>> 0, b.assignedMen[C.Slave], teachesForever(b));
   },
   /** Драгоценности провинции (FUN_081d45c0(провинция, 6, 1) — казна владельца, resTotal[6]) 📖. */
   'province.jewels': (q: EconQuery): number | null => {
