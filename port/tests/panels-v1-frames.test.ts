@@ -9,7 +9,7 @@ import { manAt, mapWindow, peopleOnScreen, screenFiles, screenFromState } from '
 import { provRes } from './lib/province-frames.ts';
 import { infoValueRects, JOB_WIN, paintPanel, storageFiles, storagePanel, storageUiOf, type PanelUi } from '../src/view/panels/index.ts';
 import { blendAdd, blit, createFrame, frameToRgba, rgb565, type Frame, type Rect } from '../src/view/index.ts';
-import { paintProvincePointer, pointerFiles, type ProvPointer } from '../src/app/panels/cursors.ts';
+import { paintProvincePointer, pointerAnimFrame, pointerAnimIdle, pointerAnimTick, pointerFiles, POINTER_TIMER_US, type PointerAnim, type ProvPointer } from '../src/app/panels/cursors.ts';
 import { shellRes } from './lib/shell-frames.ts';
 import { exitFiles } from '../src/view/panels/windows/index.ts';
 import { paintWindows, windowStack, type WindowsState } from '../src/app/panels/windows.ts';
@@ -103,14 +103,18 @@ describe.runIf(v1Has('v1-new'))('Storage Limit из Province Info провинц
 });
 
 // ---------------------------------------------------------------- указатели: непрозрачные пиксели спрайта в точке мыши
-/** Пиксели спрайта указателя `kind` в (x, y) (вторая картинка spellcast — сложением с фоном, её пиксели не сверяются). */
-export async function pointerResidual(set: string, frame: string, kind: ProvPointer, x: number, y: number): Promise<{ n: number; bad: number }> {
+/** Пиксели указателя `kind` в (x, y), как его рисует порт (paintProvincePointer; anim — анимация таймера cSprABitmap, нет —
+ *  кадр 0); вторая картинка spellcast — сложением с фоном, её пиксели не сверяются. */
+export async function pointerResidual(set: string, frame: string, kind: ProvPointer, x: number, y: number, anim?: PointerAnim): Promise<{ n: number; bad: number }> {
   const { res } = await shellRes();
   await res.load(pointerFiles());
   const f = createFrame(); f.px.fill(1);
-  paintProvincePointer(f, res, kind, x, y, 0);
+  paintProvincePointer(f, res, kind, x, y, 0, anim);
   const add = createFrame(); add.px.fill(0);
-  if (kind === 'spellcast') { const a = res.sprite('data/pointer/spellcast_add.spn'), fa = a.sprite.frames[0]!; blit(add, fa, x + fa.x, y + fa.y, Uint16Array.from({ length: 256 }, () => 1), 'key'); }
+  if (kind === 'spellcast') {
+    const a = res.sprite('data/pointer/spellcast_add.spn'), fa = a.sprite.frames[pointerAnimFrame(anim, kind, a.sprite.frames.length)]!;
+    blit(add, fa, x + fa.x, y + fa.y, Uint16Array.from({ length: 256 }, () => 1), 'key');
+  }
   const mine = frameToRgba(f), ref = v1Frame(set, frame);
   let n = 0, bad = 0;
   for (let k = 0; k < f.px.length; k++) {
@@ -127,10 +131,17 @@ export const V1_POINTERS: [string, ProvPointer, number, number][] = [
   // после приказа патруля mouseState = 0: в (300, 350) клетка непроходима — no (не patrol) ✅
   ['cur-patrol3', 'no', 300, 350], ['cur-after-patrol', 'move2', 320, 360], ['cur-no2', 'no', 60, 50], // число: точки сценария
 ];
-/** patrol.spn — cSprABitmap (FUN_0817e9d0), 5 кадров анимации; на обоих снимках эталона (0,8 с после наведения) — кадр 3;
- *  как идёт анимация, не разобрано ❓ — порт рисует кадр 0: остаток — непрозрачные пиксели, где кадры 0 и 3 различаются. */
-export const PATROL_SHOT_FRAME = 3; // число: кадр анимации на снимках cur-patrol, cur-patrol2
-export const PATROL_RESIDUAL = 163; // число: пикселей кадра 0 порта, не совпавших со снимком (625 − 462)
+/** Анимация cSprABitmap — по таймеру cIntuition (0x21 мс, src/app/panels/cursors.ts): кадр +1 за 6 тиков, при смене указателя
+ *  не сбрасывается. Снимок эталона — через `sleep 0.8` после `move` (hover() в v1_frames.py), но тиков до снимка запись не
+ *  знает (настоящее время: задержка цикла игры до смены указателя, общий счётчик класса 0…5, время снимка). На всех трёх
+ *  снимках с первым показом указателя (cur-patrol, cur-hp-spell2) — кадр 3, т. е. 18…23 тика (0,59…0,79 с); номинальные
+ *  0,8 с = 24 тика дали бы кадр 4. Тест: порт с 18…23 тиками — 100 %; остатки кадра 0 и номинала — числом. */
+export const SHOT_TICKS = [18, 19, 20, 21, 22, 23]; // число: тики таймера, при которых кадр анимации = 3 (снимки эталона)
+export const NOMINAL_TICKS = Math.floor(800_000 / POINTER_TIMER_US); // число: sleep 0.8 с сценария → 24 тика
+export const PATROL_RESIDUAL = 163; // число: кадр 0 (без анимации) — пикселей patrol.spn, не совпавших со снимком (из 625)
+export const PATROL_NOMINAL_RESIDUAL = 155; // число: 24 тика → кадр 4 — не совпало (из 659)
+export const PATROL_NEXT_TICKS = 30; // число: между cur-patrol и cur-patrol2 ≈ 1 с (shot + move + sleep 0.8): 5 шагов — полный круг из 5 кадров
+const ticks = (kind: ProvPointer, n: number, a: PointerAnim = pointerAnimIdle()): PointerAnim => pointerAnimTick(a, kind, n * POINTER_TIMER_US);
 /** Набор v1-cur (вход v1-hp): attack — выбран свой, под курсором чужой копейщик; lens — дальний вид → w1 (выбор точки). */
 export const V1_CUR: [string, ProvPointer, number, number][] = [
   ['cur-attack2', 'attack', 400, 420], ['cur-lens2', 'lens', 250, 350], ['cur-lens3', 'lens', 500, 250], // число: точки сценария
@@ -147,20 +158,23 @@ describe.runIf(v1Has('v1-cur'))('указатели против кадров v1
 });
 
 describe.runIf(v1Has('v1-new'))('указатели против кадров v1-new: patrol (mouseState 1), no — второе состояние', () => {
-  for (const [frame, x, y] of [['cur-patrol', 400, 360], ['cur-patrol2', 250, 300]] as const) {
-    it(`${frame}: patrol.spn в (${x}, ${y}) — кадр анимации ${PATROL_SHOT_FRAME} совпал весь; кадр 0 порта — остаток ${PATROL_RESIDUAL}`, async () => {
-      const r = await pointerResidual('v1-new', frame, 'patrol', x, y);
-      expect(r.bad).toBe(PATROL_RESIDUAL);
-      const { res } = await shellRes();
-      const s = res.sprite('data/pointer/patrol.spn'), fa = s.sprite.frames[PATROL_SHOT_FRAME]!;
-      const f = createFrame(); f.px.fill(1); blit(f, fa, x + fa.x, y + fa.y, s.pal[0]!, 'key');
-      const mine = frameToRgba(f), ref = v1Frame('v1-new', frame);
-      let n = 0, ok = 0;
-      for (let k = 0; k < f.px.length; k++) if (f.px[k] !== 1) { n++; const i = k * 4; if (mine[i] === ref.rgba[i] && mine[i + 1] === ref.rgba[i + 1] && mine[i + 2] === ref.rgba[i + 2]) ok++; } // число: RGBA
-      expect(n).toBeGreaterThan(500); // число: непрозрачных пикселей кадра 3
-      expect(ok).toBe(n);
-    });
-  }
+  it(`cur-patrol, cur-patrol2: patrol.spn (5 кадров) — вывод порта с анимацией таймера: 18…23 тика — 100 %; кадр 0 — остаток ${PATROL_RESIDUAL}, номинал ${NOMINAL_TICKS} тика — ${PATROL_NOMINAL_RESIDUAL}`, async () => {
+    const r0 = await pointerResidual('v1-new', 'cur-patrol', 'patrol', 400, 360);
+    expect(r0.bad, 'кадр 0 (без анимации)').toBe(PATROL_RESIDUAL);
+    const rn = await pointerResidual('v1-new', 'cur-patrol', 'patrol', 400, 360, ticks('patrol', NOMINAL_TICKS));
+    expect(rn.bad, `номинал ${NOMINAL_TICKS} тика — кадр 4`).toBe(PATROL_NOMINAL_RESIDUAL);
+    for (const t of SHOT_TICKS) {
+      const a = ticks('patrol', t);
+      expect(pointerAnimFrame(a, 'patrol', 5)).toBe(3); // число: кадров patrol.spn
+      const r = await pointerResidual('v1-new', 'cur-patrol', 'patrol', 400, 360, a);
+      expect(r.n).toBeGreaterThan(500); // число: непрозрачных пикселей кадра 3
+      expect(r.bad, `${t} тиков`).toBe(0);
+      // тот же указатель (кадр не сбрасывается) ещё ≈ 1 с: круг из 5 кадров — снова кадр 3
+      const r2 = await pointerResidual('v1-new', 'cur-patrol2', 'patrol', 250, 300, ticks('patrol', PATROL_NEXT_TICKS, a));
+      expect(r2.bad, `cur-patrol2 после ${t} + ${PATROL_NEXT_TICKS} тиков`).toBe(0);
+    }
+    console.log(`cur-patrol: кадр 0 — ${r0.n - r0.bad}/${r0.n}, номинал — ${rn.n - rn.bad}/${rn.n}, 18…23 тика — 100 %`);
+  });
   for (const [frame, kind, x, y] of V1_POINTERS) {
     it(`${frame}: ${kind} в (${x}, ${y}) — 100 % непрозрачных пикселей`, async () => {
       const r = await pointerResidual('v1-new', frame, kind, x, y);
@@ -291,23 +305,24 @@ describe.runIf(v1Has('v1-new'))('панели одного против кадр
   }
 });
 
-/** spellcast.spn — cSprABitmapAdd, 17 кадров; на снимке v1-hp/cur-hp-spell2 (верховный жрец, кнопка 2 Moon3 — тип цели 4) —
- *  кадр 3 ❓ (анимация не разобрана; порт рисует кадр 0). */
-export const SPELL_SHOT_FRAME = 3; // число: кадр анимации на снимке
+/** spellcast.spn — cSprABitmapAdd, 17 кадров (вторая картинка spellcast_add.spn — тем же кадром, сложением); снимок
+ *  v1-hp/cur-hp-spell2 (верховный жрец, кнопка 2 Moon3 — тип цели 4) — первый показ указателя, как cur-patrol. */
+export const SPELL_RESIDUAL = 109; // число: кадр 0 (без анимации) — не совпало (из 240 пикс. вне второй картинки)
+export const SPELL_NOMINAL_RESIDUAL = 241; // число: 24 тика → кадр 4 — не совпало (из 379)
 describe.runIf(v1Has('v1-hp'))('указатель spellcast против кадра v1-hp (верховный жрец, Moon3 — над землёй)', () => {
-  it(`cur-hp-spell2: spellcast.spn кадр ${SPELL_SHOT_FRAME} в (250, 300) — непрозрачные пиксели вне второй картинки (сложение) — 100 %`, async () => {
-    const { res } = await shellRes();
-    await res.load(pointerFiles());
-    const s = res.sprite('data/pointer/spellcast.spn'), fa = s.sprite.frames[SPELL_SHOT_FRAME]!;
-    const a = res.sprite('data/pointer/spellcast_add.spn'), aa = a.sprite.frames[Math.min(SPELL_SHOT_FRAME, a.sprite.frames.length - 1)]!;
-    const f = createFrame(); f.px.fill(1); blit(f, fa, 250 + fa.x, 300 + fa.y, s.pal[0]!, 'key'); // число: точка сценария
-    const add = createFrame(); add.px.fill(0); blit(add, aa, 250 + aa.x, 300 + aa.y, Uint16Array.from({ length: 256 }, () => 1), 'key');
-    const mine = frameToRgba(f), ref = v1Frame('v1-hp', 'cur-hp-spell2');
-    let n = 0, bad = 0;
-    for (let k = 0; k < f.px.length; k++) if (f.px[k] !== 1 && !add.px[k]) { n++; const i = k * 4; if (mine[i] !== ref.rgba[i] || mine[i + 1] !== ref.rgba[i + 1] || mine[i + 2] !== ref.rgba[i + 2]) bad++; } // число: RGBA
-    console.log(`v1-hp/cur-hp-spell2: spellcast#${SPELL_SHOT_FRAME} ${n - bad}/${n}`);
-    expect(n).toBeGreaterThan(200); // число: непрозрачных пикселей кадра
-    expect(bad).toBe(0);
+  it(`cur-hp-spell2: вывод порта с анимацией таймера: 18…23 тика — 100 %; кадр 0 — остаток ${SPELL_RESIDUAL}, номинал — ${SPELL_NOMINAL_RESIDUAL}`, async () => {
+    const r0 = await pointerResidual('v1-hp', 'cur-hp-spell2', 'spellcast', 250, 300); // число: точка сценария
+    expect(r0.bad, 'кадр 0 (без анимации)').toBe(SPELL_RESIDUAL);
+    const rn = await pointerResidual('v1-hp', 'cur-hp-spell2', 'spellcast', 250, 300, ticks('spellcast', NOMINAL_TICKS));
+    expect(rn.bad, `номинал ${NOMINAL_TICKS} тика — кадр 4`).toBe(SPELL_NOMINAL_RESIDUAL);
+    for (const t of SHOT_TICKS) {
+      const a = ticks('spellcast', t);
+      expect(pointerAnimFrame(a, 'spellcast', 17)).toBe(3); // число: кадров spellcast.spn
+      const r = await pointerResidual('v1-hp', 'cur-hp-spell2', 'spellcast', 250, 300, a);
+      expect(r.n).toBeGreaterThan(200); // число: непрозрачных пикселей кадра вне второй картинки
+      expect(r.bad, `${t} тиков`).toBe(0);
+    }
+    console.log(`v1-hp/cur-hp-spell2: кадр 0 — ${r0.n - r0.bad}/${r0.n}, номинал — ${rn.n - rn.bad}/${rn.n}, 18…23 тика — 100 %`);
   });
 });
 

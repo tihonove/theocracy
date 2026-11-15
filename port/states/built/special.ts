@@ -107,7 +107,7 @@ export const SPECIAL_STATES: readonly BuiltState[] = [
   },
   {
     id: 'special-monsta-men', title: 'Dragon Cave с людьми',
-    description: 'Monsta №481, внутри 3 мечника: кнопка tkhg (cVOBldSuper::vslot6 — внутри кто-то есть); emp нет (не пирамида) 📖.',
+    description: 'Monsta №481, внутри 3 мечника: кнопка tkhg (cVOBldSuper::vslot6 — внутри кто-то есть); emp нет (не пирамида). У оригинала человек в готовой Monsta не держится (cMan::Process → FUN_081b4140 → vslot11 = 0 → «выйти», мест 1) — состояние только порта; панель сверена составным кадром (a-pyr/monsta + tkhg с a-tent/tent-in).',
     build: s => { const b = add(s, T.Monsta); putIn(s, b, 3, [C.swordsman], false); return s; }, // число: 3 мечника
   },
   {

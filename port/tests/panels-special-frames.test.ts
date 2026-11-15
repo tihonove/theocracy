@@ -12,7 +12,7 @@ import { diffArea, dump, panelCtx, SIDE_AREA, sideFrame } from './lib/panel-fram
 import { economyPanelValues } from '../src/app/economy-panels.ts';
 import { magicPanelValues } from '../src/app/magic-values.ts';
 import { ceremonyHelpText, type PanelCtx, type PanelUi } from '../src/view/panels/index.ts';
-import type { Rect } from '../src/view/index.ts';
+import { frameToRgba, type Rect } from '../src/view/index.ts';
 
 const W = join(workDir(), '16-panels-rest/a');
 const BASE_MANA = join(workDir(), '9-magic/mana/start.tsg');
@@ -115,6 +115,40 @@ describe('особые постройки и пирамиды против ка�
 });
 
 export { ceremonyHelpText };
+
+/** Scroll / Monsta: от чего панель зависит по коду (cVOBldScroll 0x80f4f80 / cVOBldMonsta 0x80f4fd0 — vslot1/vslot2 пустые,
+ *  vslot6 — cVOBldSuper::vslot6 0x80e41e0): шапка (тип, готовность, племя — одни и те же у готовой своей постройки) и кнопки
+ *  базы — tkhg, если непустые слоты +0x94; emp — только у пирамиды (vtable+0xb8); dem — никогда (vslot48 +0xc8 = 1).
+ *  Человек в готовой Scroll / Monsta у оригинала не держится: cMan::Process (0x80a1838) зовёт FUN_081b4140 → у своей готовой
+ *  постройки vslot11 (+0x34), у cBld_Scroll 0x82e7b50 / cBld_Monsta 0x82943f0 — 0 → FUN_080a8b60 (userCmd 5 «выйти»).
+ *  Второе различимое состояние — с людьми — эталоном не снять; сверяем составной кадр: кадр эталона пустой постройки вне
+ *  кнопки tkhg + кнопка tkhg с кадра эталона палатки с людьми (`a-tent/tent-in`: та же cVOBldSuper::vslot6, то же место). */
+describe('Scroll / Monsta с человеком внутри — составной кадр эталона (кнопка tkhg с палатки)', () => {
+  const tentIn = join(W, 'frames/a-tent/tent-in.png');
+  for (const [frame, bld] of [['scroll', SCROLL], ['monsta', MONSTA]] as const) {
+    const ref = join(W, 'frames/a-pyr', `${frame}.png`);
+    it.runIf(existsSync(ref) && existsSync(tentIn) && existsSync(X))(`${frame}: с человеком — вне tkhg = a-pyr/${frame}, tkhg = a-tent/tent-in; без — разница только в tkhg`, async () => {
+      const k: SpecialCase = { set: 'a-pyr', frame, save: X, bld };
+      const with1: SpecialCase = { ...k, edit: s => { s.save.game.realm.provinces.items[25]!.buildings.find(b => b.index === bld)!.workers.push(320); } }; // число: человек №320 сохранения a-pyr
+      const c0 = await specialCtx(k), c1 = await specialCtx(with1);
+      const f0 = await sideFrame(c0, { open: true, child: 'bld' }), f1 = await sideFrame(c1, { open: true, child: 'bld' });
+      dump(`a16-${frame}-men`, f1);
+      const { BASE } = await import('../src/view/panels/province/bld-common.ts');
+      const im = c1.res.image(BASE.tkhg.img);
+      const tk: Rect = { x: SIDE_AREA.x + BASE.tkhg.x, y: SIDE_AREA.y + BASE.tkhg.y, w: im.width, h: im.height };
+      // порт: с человеком и без — разница только внутри кнопки tkhg, и она есть
+      const r0 = { width: f0.width, rgba: new Uint8Array(frameToRgba(f0)) };
+      expect(diffArea(f1, r0, SIDE_AREA, [tk]).residual, 'вне tkhg кадр не меняется').toBe(0);
+      expect(diffArea(f1, r0, tk).residual, 'tkhg появилась').toBeGreaterThan(0);
+      // составной эталон
+      const a = png(ref), t = png(tentIn), comp = new Uint8Array(a.rgba);
+      for (let y = tk.y; y < tk.y + tk.h; y++) for (let x = tk.x; x < tk.x + tk.w; x++) { const i = (y * a.width + x) * 4; comp.set(t.rgba.subarray(i, i + 4), i); } // число: RGBA
+      const d = diffArea(f1, { width: a.width, rgba: comp }, SIDE_AREA);
+      console.log(`${frame}+человек: ${d.matched}/${d.total} (tkhg ${tk.w}×${tk.h})`);
+      expect(d.residual).toBe(0);
+    });
+  }
+});
 
 describe('манифест кадров куска А (out/manifest-frames-a.sha256)', () => {
   it('каждый файл под манифестом совпадает по sha256; все кадры и сохранения тестов — под ним', async () => {

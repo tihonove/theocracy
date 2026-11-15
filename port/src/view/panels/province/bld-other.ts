@@ -29,7 +29,10 @@
 //     у оригинала не показывается ✅ кадры пирамид (этап 16), у порта нет.
 //   Особые (+0xc8: Mhut*, Oracle, Ring, Vampire, Monsta, Scroll) — cVOBldSuper::vslot6 (только кнопки базы). cVOBldScroll
 //   (0x80f4f80) и cVOBldMonsta (0x80f4fd0): vslot1 и vslot2 пустые, vslot6 — тот же cVOBldSuper::vslot6, кнопки на тех же
-//   местах — рисуются подпанелью 'super' (вторая копия тех же пикселей опущена) ✅ кадры этапа 16. cVOBldMen — bld-men.ts.
+//   местах — рисуются подпанелью 'super' (вторая копия тех же пикселей опущена) ✅ кадры этапа 16. Панель зависит только от
+//   людей внутри (tkhg); dem нет никогда (vslot48 +0xc8 = 1), emp — не пирамида. Человек в готовой своей Scroll / Monsta у
+//   оригинала не держится: cMan::Process 0x80a1838 → FUN_081b4140 → vslot11 (+0x34) здания = 0 (cBld_Scroll 0x82e7b50,
+//   cBld_Monsta 0x82943f0) → FUN_080a8b60 (userCmd 5 «выйти») 📖; tkhg с людьми — составной кадр (тест). cVOBldMen — bld-men.ts.
 import { provinceStock, type Building, type Man } from '../../../core/index.ts';
 import { blit, fill, rgb565, type Rect } from '../../frame.ts';
 import type { Element, PanelCtx } from '../panel.ts';
