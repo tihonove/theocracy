@@ -3,7 +3,7 @@
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
 import {
-  createRunner, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
+  createRunner, defaultParams, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
   type Command, type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
@@ -29,7 +29,7 @@ import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
 import { selRect } from './province-input.ts';
-import { mapWindow } from '../view/province/index.ts';
+import { mapWindow, menOnMap } from '../view/province/index.ts';
 
 import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
 
@@ -60,6 +60,31 @@ const GAME_AZTEC = 1, GAME_WIN = 2; // число: коды исхода обр�
 const provinceFrames = (s: GameState): number => (s.screen.kind === 'province' ? s.screen.frames : -1);
 
 export interface Game { state: GameState; runner: Runner }
+
+/** Параметры вида провинции по умолчанию — один раз: screenFromState без них зовёт defaultParams() (0,25 мс) на каждый вызов,
+ *  а сессия зовёт его несколько раз за такт (указатель, ввод, панели; этап 19 — профиль). Значения те же. */
+const VIEW_PARAMS = defaultParams();
+const screenOf = (s: GameState, i: number): ProvinceScreen => screenFromState(s, i, {}, VIEW_PARAMS);
+
+/** Ресурсы со счётчиком законченных загрузок (этап 19): после догрузки тот же экран рисует другое (кадр без файла — пропуск). */
+class CountedResources extends Resources {
+  loads = 0;
+  override async load(paths: readonly string[]): Promise<void> {
+    try { await super.load(paths); } finally { this.loads++; }
+  }
+}
+
+/** Ключ оболочки для версии кадра: состояние оболочки как есть (JSON), кроме счётчиков, которые тикают каждый вызов, а картинку
+ *  меняют реже, — от них берётся только видимое: курсор — кадр (phase — счётчик cSprClick::Process), указатель провинции —
+ *  шаги кадров (us/count — таймер 33 мс), свиток — строка (accUs — накопитель), автоповтор Storage — строка и направление
+ *  (d/wait — задержка; видны пределы limits). Лишнее поле в ключе — лишняя перерисовка, пропущенное — застывший экран. */
+const shellKey = (s: ShellState): string => JSON.stringify(s, (k, v: unknown) => {
+  if (k === 'cursor') return (v as ShellState['cursor']).frame;
+  if (k === 'ptrAnim') return (v as NonNullable<ShellState['ptrAnim']>).steps;
+  if (k === 'accUs') return undefined;
+  if (k === 'hold' && v) { const h = v as { row: number; dir: number }; return [h.row, h.dir]; }
+  return v;
+});
 
 export class AppSession {
   shell: ShellState;
@@ -103,7 +128,7 @@ export class AppSession {
 
   static async open(files: FileSource, modules: ModuleSpec | string = {}, registry: ModuleRegistry = {},
     saves: FileStore = memoryStore()): Promise<AppSession> {
-    const res = new Resources(files);
+    const res = new CountedResources(files);
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
@@ -150,7 +175,7 @@ export class AppSession {
   provPointerOf(s: ShellState): ProvPointer | null {
     const c = s.prov, i = s.province;
     if (!this.game || !c || i === null) return null;
-    const sc = { ...screenFromState(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel };
+    const sc = { ...screenOf(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel };
     return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: c.selectedMen, mouse: c.input?.mouse ?? 0,
       drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state,
       spellTarget: magicReal(this.game.runner.modules) ? spellTargetFor(this.spellSel) : undefined }); // этап 9: курсор spellcast по выбранному заклинанию
@@ -167,7 +192,7 @@ export class AppSession {
   }
 
   private orderCtx(i: number): OrderCtx {
-    const sc = screenFromState(this.game!.state, i);
+    const sc = screenOf(this.game!.state, i);
     return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid };
   }
 
@@ -176,7 +201,7 @@ export class AppSession {
     const i = this.shell.province;
     if (!this.game || i === null) return null;
     const p = this.game.state.save.game.realm.provinces.items[i];
-    const sc = screenFromState(this.game.state, i);
+    const sc = screenOf(this.game.state, i);
     return { hostiles: hostilesPresent(p, sc.people?.playerTribe ?? 0), emulateOff: emulateOff(this.game.state, p) };
   }
 
@@ -195,7 +220,7 @@ export class AppSession {
   provinceCtx(): ProvinceCtx | null {
     const i = this.shell.province;
     if (!this.game || i === null || !this.shell.prov) return null;
-    const sc = screenFromState(this.game.state, i);
+    const sc = screenOf(this.game.state, i);
     return { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid, playerTribe: sc.people?.playerTribe ?? 0,
       speed: this.game.state.save.game.settings51 };
   }
@@ -228,6 +253,7 @@ export class AppSession {
 
   /** Событие ввода. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
   input(e: InputEvent): void {
+    this.inputs++; // этап 19: любой ввод — кадр мог измениться
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
@@ -327,14 +353,14 @@ export class AppSession {
     this.pending = this.pending.then(async () => {
       if (!this.game) return;
       // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
-      const entered = screenFromState(this.game.state, province).province;
+      const entered = screenOf(this.game.state, province).province;
       await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
       if (send) {
         this.game.runner.send({ type: 'enterProvince', province });
         this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
       }
       // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
-      const sc = screenFromState(this.game.state, province);
+      const sc = screenOf(this.game.state, province);
       await this.res.load([...infoFiles(), ...provincePanelFiles({ state: this.game.state, province, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
       this.lay.provinceBar = provinceBarRegions(this.res);
@@ -438,12 +464,19 @@ export class AppSession {
 
   /** Этап 8: на карте появились касты, чьих анимаций нет (пришли враги, родился человек) — догрузить (кадр без них — пропуск). */
   private loadingCombat = false;
+  /** Провинция и набор каст на карте прошлой проверки: файлы боя зависят только от каст (combatFiles: анимации каст и снаряды),
+   *  поэтому список (~0,7 мс, Set и регулярки по всем людям) — только при смене набора, а не каждый такт (этап 19 — профиль). */
+  private combatChecked = '';
   private loadCombatFiles(): void {
     const i = this.shell.province;
     if (this.loadingCombat || !this.game || i === null || this.shell.screen !== 'game') return;
     const p = this.game.state.save.game.realm.provinces.items[i];
+    const castes = new Set<number>();
+    if (p) for (const m of menOnMap(p)) castes.add(m.caste);
+    const ck = `${i}:${[...castes].sort((a, b) => a - b).join(',')}`;
+    if (ck === this.combatChecked) return;
     const miss = p ? combatFiles(p).filter(f => !this.res.has(f)) : [];
-    if (!miss.length) return;
+    if (!miss.length) { this.combatChecked = ck; return; } // всё есть — до следующего кадра/события не проверять
     this.loadingCombat = true;
     void this.res.load(miss).catch(() => undefined).finally(() => { this.loadingCombat = false; });
   }
@@ -464,7 +497,7 @@ export class AppSession {
     if (entered) return;
     const state = this.game.state;
     this.pending = this.pending.then(async () => {
-      await this.res.load(screenFiles(screenFromState(state, i).province));
+      await this.res.load(screenFiles(screenOf(state, i).province));
       await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));
     });
@@ -474,7 +507,7 @@ export class AppSession {
   provinceScreen(): ProvinceScreen | null {
     const c = this.shell.prov, i = this.shell.province;
     if (!this.game || !c || i === null) return null;
-    const sc = screenFromState(this.game.state, i);
+    const sc = screenOf(this.game.state, i);
     const pc = this.panelCtx(), pn = c.panels ?? panelsIdle(c.panel);
     const pressed = new Set<string>(pn.side.child === 'build' && pn.side.open ? ['build'] : []); // кнопка build нажата, пока открыта сетка (FUN_080fd5d0)
     // рамка выделения (этап 14): пока левая кнопка нажата — selRect в экран, отсечение окном карты, цвет SELECTBOX_*
@@ -496,6 +529,43 @@ export class AppSession {
       paintPanel(f, INFO_PANEL, { ...pc, ui: { ...pc.ui, focus: LIMIT_FOCUS, down: null } });
       paintPanel(f, storagePanel(sto), { ...pc, ui: { ...pc.ui, focus: this.shell.buttons.focus } });
     };
+  }
+
+  // ---------------------------------------------------------------- этап 19: версия кадра
+  private inputs = 0;
+  private version = 0;
+  private lastKey = '';
+  private readonly ids = new WeakMap<object, number>();
+  private nextId = 1;
+  /** Номер объекта (смена партии, окна, набора чисел панелей — новый объект; null — 0). */
+  private idOf(o: object | null | undefined): number {
+    if (!o) return 0;
+    let i = this.ids.get(o);
+    if (i === undefined) { i = this.nextId++; this.ids.set(o, i); }
+    return i;
+  }
+
+  /** Всё, от чего зависит кадр render(), кроме того, что меняется только вместе с этим (см. out/frame-sources.md этапа 19):
+   *  ввод (счётчик), загрузки файлов (счётчик), оболочка (shellKey), партия — её смена, экран, кадры провинции, сутки, исход,
+   *  запирание и шкала времени, события ядра (длина журнала: команды, вход/выход, бой), окна конца партии и миссий (окно миссии —
+   *  по раскладке: объект info пересоздаётся каждый такт свитка), числа панелей. */
+  private frameKey(): string {
+    const g = this.game, s = g?.state, sc = s?.screen, go = this.gameOver, w = this.missionWins, info = w.info;
+    return JSON.stringify([
+      this.inputs, (this.res as CountedResources).loads ?? 0, this.log.length, this.idOf(this.panelValues), this.idOf(this.lay.provinceBar),
+      this.idOf(g), s ? [sc!.kind, sc!.kind === 'province' ? sc!.frames : -1, s.save.game.realm.day, s.flow, s.timer.locks,
+        s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
+      go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0,
+      [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
+    ]) + shellKey(this.shell);
+  }
+
+  /** Версия кадра (этап 19): растёт, когда картинка могла измениться с прошлого вызова. Та же версия — render() даст те же
+   *  пиксели, рисовать не нужно (main.ts). Ключ считается здесь, а не в местах изменения: одно место, ничего не забыть. */
+  frameVersion(): number {
+    const k = this.frameKey();
+    if (k !== this.lastKey) { this.lastKey = k; this.version++; }
+    return this.version;
   }
 
   /** Нарисовать текущий кадр в this.frame. */

@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Страница игры (play.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600.
 // Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, метка rAF → dt, кадр —
-// одним putImageData (если пиксели сменились). Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
+// одним putImageData, только если сменилась версия кадра (AppSession.frameVersion, этап 19) и пиксели. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
 
 import { bootGameFiles } from '../lab/boot.ts';
 import { idbStore } from '../platform/idb.ts';
@@ -75,18 +75,24 @@ async function main(): Promise<void> {
   // время такта — метка rAF (момент кадра монитора), не performance.now() в начале вызова: иначе дрожание вызова (до ±8 мс)
   // перебрасывает кадр провинции на соседний кадр монитора (этап 18, out/port-timing.md)
   let last: number | null = null;
-  // кадр без изменений (тот же RGB565, что прошлый показанный) не переводим в RGBA и не отдаём putImageData
-  let shown: Uint32Array | null = null;
+  // рисуем, только если версия кадра сменилась (этап 19: render — весь экран, 9 мс; без изменений он дал бы те же пиксели);
+  // вторая линия — кадр с теми же пикселями (версия растёт и от ввода, не меняющего картинку) не переводим в RGBA и не
+  // отдаём putImageData (этап 18)
+  let shown: Uint32Array | null = null, shownVersion = -1;
   const loop = (ts: number) => {
     const now = Math.round(ts * US_PER_MS);
     app.tick(last === null ? 0 : Math.min(MAX_DT_US, Math.max(0, now - last)));
     last = now;
-    const f = app.render(), px = new Uint32Array(f.px.buffer, f.px.byteOffset, f.px.length >> 1);
-    if (!shown || !samePixels(px, shown)) {
-      frameToRgba(f, img.data);
-      ctx.putImageData(img, 0, 0);
-      if (!shown) shown = new Uint32Array(px.length);
-      shown.set(px);
+    const v = app.frameVersion();
+    if (v !== shownVersion) {
+      shownVersion = v;
+      const f = app.render(), px = new Uint32Array(f.px.buffer, f.px.byteOffset, f.px.length >> 1);
+      if (!shown || !samePixels(px, shown)) {
+        frameToRgba(f, img.data);
+        ctx.putImageData(img, 0, 0);
+        if (!shown) shown = new Uint32Array(px.length);
+        shown.set(px);
+      }
     }
     const s = app.shell;
     state.textContent = `экран: ${s.screen}${s.province !== null ? `, провинция ${s.province}` : ''}`;
