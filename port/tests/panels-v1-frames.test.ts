@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { manAt, mapWindow, peopleOnScreen, screenFiles, screenFromState } from '../src/view/province/index.ts';
 import { provRes } from './lib/province-frames.ts';
 import { infoValueRects, JOB_WIN, paintPanel, storageFiles, storagePanel, storageUiOf, type PanelUi } from '../src/view/panels/index.ts';
-import { blit, createFrame, frameToRgba, rgb565, type Frame, type Rect } from '../src/view/index.ts';
+import { blendAdd, blit, createFrame, frameToRgba, rgb565, type Frame, type Rect } from '../src/view/index.ts';
 import { paintProvincePointer, pointerFiles, type ProvPointer } from '../src/app/panels/cursors.ts';
 import { shellRes } from './lib/shell-frames.ts';
 import { exitFiles } from '../src/view/panels/windows/index.ts';
@@ -326,5 +326,27 @@ describe.runIf(v1Has('v1-menu'))('окно выхода главного мен�
       console.log(`v1-menu/${frame}: ${d.matched}/${d.total}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
       expect(d.residual, frame).toBe(0);
     }
+  });
+});
+
+// ---------------------------------------------------------------- знак верховного жреца на карте (view/province/people.ts)
+/** Кадр v1-hp/hp (жрец 311 — верховный) против v1-new/priest (тот же вид и камера, жрец обычный): разница — знак glmoon.sp1
+ *  (Add). Знак своей палитрой .sp1 в (323, 462) объясняет 870 из 1209 его пикселей; остальные 339 — под телом жреца и
+ *  соседями (люди рисуются после знака, их кадры анимации на двух снимках разные — Д-39). Палитрой экрана — 3. */
+export const GLYPH_AT = { x: 323, y: 462 }; // число: найдено перебором (центр клетки жреца − (0, 20))
+export const GLYPH_OK = 870; // число: совпавших пикселей знака (из 1209)
+describe.runIf(v1Has('v1-hp') && v1Has('v1-new'))('знак верховного жреца data/8/gl<сфера>.sp1 — своя палитра (кадр v1-hp/hp)', () => {
+  it(`своей палитрой — ${GLYPH_OK} пикселей знака, палитрой экрана — почти ни одного`, async () => {
+    const { res } = await provRes();
+    await res.load(['data/8/glmoon.sp1', 'data/8/pointer.raw']);
+    const g = res.sprite('data/8/glmoon.sp1'), fr = g.sprite.frames[0]!;
+    const hp = v1Frame('v1-hp', 'hp'), base = v1Frame('v1-new', 'priest');
+    const px = (r: Uint8Array, j: number) => rgb565(r[j]!, r[j + 1]!, r[j + 2]!);
+    const score = (pal: Uint16Array) => { let ok = 0;
+      for (let yy = 0; yy < fr.height; yy++) for (let xx = 0; xx < fr.width; xx++) { const ix = fr.pixels[yy * fr.width + xx]!; if (!ix) continue;
+        const j = ((GLYPH_AT.y + fr.y + yy) * 800 + GLYPH_AT.x + fr.x + xx) * 4; if (blendAdd(px(base.rgba, j), pal[ix]!) === px(hp.rgba, j)) ok++; } // число: экран 800, RGBA
+      return ok; };
+    expect(score(g.pal[0]!)).toBe(GLYPH_OK);
+    expect(score(res.image('data/8/pointer.raw').pal)).toBeLessThan(10); // число: палитрой экрана — шум
   });
 });
