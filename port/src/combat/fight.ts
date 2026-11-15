@@ -15,7 +15,7 @@ import { dirTo, manAt, manDistance, removeFromGrid, step } from './grid.ts';
 import { DOING, MODE, STATUS, fightOf, isSpellUfo, liveOf, provLive, type ManFight } from './live.ts';
 import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, seeNow, serviceOne, takeReady } from './look.ts';
 import { animOf, cellType, fighterFor, goToWork, setDoing, walkToTarget, type MoveCtx } from './move.ts';
-import { clearRoute, dequeue, inQueue, postRequest } from './requests.ts';
+import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.ts';
 import { launch } from './missiles.ts';
 import { dropItems } from './drop.ts';
 import { groupOf, removeFromTeam, unassignWork } from './squad.ts';
@@ -351,9 +351,7 @@ export function cmdAttack(c: MoveCtx, m: Man, t: Man, flag: boolean): void {
   mv.findRouteCounter = 0; mv.cmdFlag = flag;
 }
 /** FUN_0809c5e0: стереть путь, rsDir 8, цель-точка (−1, −1), цель-здание 0 📖. */
-export function dropRoute(mv: ReturnType<typeof liveOf>['mv']): void {
-  clearRoute(mv); mv.rsDir = 8; mv.destX = -1; mv.destY = -1; mv.destBuilding = 0; // число: rsDir 8 — нет
-}
+export function dropRoute(mv: ReturnType<typeof liveOf>['mv']): void { dropDest(mv); }
 
 /** Ветка mode 4 AttackPerson (cMan::Process) 📖. После ветки без явного выхода — status 4. */
 export function attackPerson(c: MoveCtx, m: Man): void {

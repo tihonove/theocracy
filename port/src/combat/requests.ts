@@ -23,6 +23,13 @@ export function setRoute(mv: ManMove, path: Path | null): void {
 }
 export function clearRoute(mv: ManMove): void { mv.route = null; mv.routePos = 0; mv.routeLen = 0; }
 
+/** FUN_0809c5e0 📖: стереть путь, rsDir 8, цель-точка (−1, −1), цель-здание 0. Порт: и ключ цели шва экономики (goalKey —
+ *  кэш «Man_CmdToBuilding выдан»): цель стёрта — простой работника (cWorker::vslot52 0x80b3000: mode 6 status 0xd →
+ *  Man_CmdToBuilding) выдаёт её заново, а не ищет путь к (−1, −1) в mode 6 (этап 20, combat-route-minus1). */
+export function dropDest(mv: ManMove): void {
+  clearRoute(mv); mv.rsDir = 8; mv.destX = -1; mv.destY = -1; mv.destBuilding = 0; mv.goalKey = ''; // число: rsDir 8 — нет
+}
+
 /** FUN_08153f70: вынуть из очереди (state 0, from = to = −1 при сбросе цели). */
 export function dequeue(p: Province, m: Man, resetTarget = false): void {
   const mv = liveOf(m).mv;

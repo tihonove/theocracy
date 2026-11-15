@@ -221,6 +221,27 @@ describe('шов ядра stepToward / manOrdered (замена moveToward эк�
     expect(liveOf(m).rt.mode).toBe(MODE.rest);
     expect(stepToward(f.s, f.province, m, { x: 1, y: 1 }, { ...ctx, terrain: undefined })).toBeNull();
   });
+  it('«стоп» идущему к цели экономики (этап 20, combat-route-minus1): Man_GoToWork стирает цель (FUN_0809c5e0: (−1, −1)), ' +
+    'простой mode 6 → цель выдаётся заново (cWorker::vslot52 0x80b3000 → Man_CmdToBuilding), запроса к (−1, −1) нет', () => {
+    const f = field();
+    const m = put(f, 'Slave', 30, 30, 0, 2); // число: смотрит вправо
+    m.workBuilding = 0;
+    const ctx = sctx(f), goal = { x: 36, y: 30 };
+    expect(stepToward(f.s, f.province, m, goal, ctx)).toBe(STEP_WAIT);
+    frame(f);
+    expect(stepToward(f.s, f.province, m, goal, ctx)).toBe(2);
+    frame(f, [{ type: 'manStop', tribe: 0, province: f.province, men: [m.index] }]);
+    const mv = liveOf(m).mv, rt = liveOf(m).rt;
+    expect([rt.mode, rt.status, mv.destX, mv.destY, mv.goalKey]).toEqual([MODE.rest, STATUS.stand, -1, -1, '']);
+    expect(stepToward(f.s, f.province, m, goal, ctx)).toBe(STEP_WAIT); // цель выдана заново
+    expect([rt.mode, mv.destX, mv.destY, mv.rsToX, mv.rsToY]).toEqual([MODE.move, 36, 30, 36, 30]);
+    expect(() => frame(f)).not.toThrow();
+    // состояние из дампа автопрогона: ключ цели остался, mode 6, цель-точка (−1, −1), status 3 — тоже выдать заново
+    mv.goalKey = '36,30'; rt.mode = MODE.rest; rt.status = 3; mv.destX = -1; mv.destY = -1; mv.findRouteCounter = 0; // число: status 3 — из дампа
+    expect(stepToward(f.s, f.province, m, goal, ctx)).toBe(STEP_WAIT);
+    expect([rt.mode, mv.rsToX, mv.rsToY]).toEqual([MODE.move, 36, 30]);
+    expect(() => frame(f)).not.toThrow();
+  });
   it('работник по приказу игрока — manOrdered (экономика его не водит); дошёл — снова её', () => {
     const f = withEconomy(field());
     const m = put(f, 'Slave', 30, 30);

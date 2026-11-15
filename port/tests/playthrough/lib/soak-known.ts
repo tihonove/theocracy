@@ -6,15 +6,7 @@ export interface KnownError { id: string; match: RegExp; owner: string; what: st
 
 export const SOAK_KNOWN: { exclude: readonly string[]; errors: readonly KnownError[] } = {
   exclude: [],
-  errors: [
-    {
-      id: 'combat-route-minus1',
-      match: /manToMapCell/,
-      owner: '8-combat',
-      what: 'человек в mode rest (6) с destX = destY = −1 после «стоп» и с целью-постройкой работы: needRoute (combat/move.ts:369) ставит ' +
-        'запрос пути к (−1, −1) → serviceQueue → manToMapCell(−1, −1) → TypeError «undefined is not iterable» — такт провинции падает',
-    },
-  ],
+  errors: [], // combat-route-minus1 исправлено этапом 20 (stages/20-fixes/out/fixes-a.md)
 };
 
 /** Ошибки отчёта, кроме известных (и счёт известных по id). */
