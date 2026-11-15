@@ -397,7 +397,12 @@ const nothing = (): void => {};
 
 /** Заглушки: ничего не делают и команд не берут; ИИ ничего не решает; миссии без исхода; звук немой; часы стоят. */
 export const STUBS: { readonly [A in Aspect]: () => ModuleSet[A] } = {
-  economy: () => ({ impl: 'stub', provincesPass: nothing }),
+  // заглушка экономики только сдвигает lastEmulateDay — как cProvince::Emulate у «замороженной» провинции (0x81db390 📖):
+  // иначе Δt пирамид (magic.provincesPass, сегодня − lastEmulateDay) рос бы каждые сутки (этап 20, Р-2)
+  economy: () => ({
+    impl: 'stub',
+    provincesPass: s => { const r = s.save.game.realm; for (const p of r.provinces.items) p.lastEmulateDay = r.day; },
+  }),
   combat: () => ({ impl: 'stub', provinceFrame: nothing }),
   magic: () => ({ impl: 'stub', provinceFrame: nothing }),
   realm: () => ({ impl: 'stub', unitsAdvance: nothing, day: nothing }),
