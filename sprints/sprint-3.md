@@ -61,7 +61,7 @@ Emulate. После правки критериев — повторный за�
 
 ## Что можно запустить сейчас
 Окно tmux `play` — дев-сервер из `main`: **http://localhost:5180/**. Вручную: `cd port && npm ci && PORT=5180 npm run dev`.
-Подробно — `out/how-to-run.md` этапов [19](../stages/19-frame-pacing/out/how-to-run.md), [18](../stages/18-feedback/out/how-to-run.md), [17](../stages/17-ai-tactics/out/how-to-run.md), [12](../stages/12-missions/out/how-to-run.md), [16](../stages/16-panels-rest/out/how-to-run.md), [11](../stages/11-ai/out/how-to-run.md), [9](../stages/9-magic/out/how-to-run.md), [8](../stages/8-combat/out/how-to-run.md), [10](../stages/10-realm/out/how-to-run.md), [15](../stages/15-economy-panels/out/how-to-run.md), [14](../stages/14-panels/out/how-to-run.md), [7](../stages/7-economy/out/how-to-run.md), [6](../stages/6-shell/out/how-to-run.md), [5](../stages/5-core/out/how-to-run.md).
+Подробно — `out/how-to-run.md` этапов [20](../stages/20-fixes/out/how-to-run.md), [19](../stages/19-frame-pacing/out/how-to-run.md), [18](../stages/18-feedback/out/how-to-run.md), [17](../stages/17-ai-tactics/out/how-to-run.md), [12](../stages/12-missions/out/how-to-run.md), [16](../stages/16-panels-rest/out/how-to-run.md), [11](../stages/11-ai/out/how-to-run.md), [9](../stages/9-magic/out/how-to-run.md), [8](../stages/8-combat/out/how-to-run.md), [10](../stages/10-realm/out/how-to-run.md), [15](../stages/15-economy-panels/out/how-to-run.md), [14](../stages/14-panels/out/how-to-run.md), [7](../stages/7-economy/out/how-to-run.md), [6](../stages/6-shell/out/how-to-run.md), [5](../stages/5-core/out/how-to-run.md).
 - **`/play.html` — игра:** Prophecy стартует как оригинал, экономика настоящая. Панели как в оригинале:
   провинция — пробел (боковая), `b` (сетка построек 3×7), щелчок по постройке или человеку, рамка (группа), `i` (Province Info);
   Realm — `o` Settings, `p` Storage, `i` Info, `d` Diplomacy, второй щелчок по своему отряду — торговля; окна выхода.
@@ -72,9 +72,12 @@ Emulate. После правки критериев — повторный за�
   «выгнать из постройки», повысить/понизить, замка работы наместника; патруля.
   **Realm живой** (этап 10, по умолчанию `economy=original,realm=original`): отряды ходят по дорогам, караваны возят
   груз, Diplomacy отвечает (мир/союз по ценам, окно ответа), Emulate/Escape окна выхода из провинции считают автобой.
+  **Лагерь — вывести войско** (этап 20): `L` (или кнопка с палаткой) → левый щелчок по траве — Caravan Camp → рамка
+  вокруг воинов → правый клик по палатке → Escape: в Realm отряд игрока; дальше левый клик по городу, правый по
+  провинции — приказ. Палатка под курсором пока не рисуется.
   **Плавный шаг** (этап 18, замечание человека): идущий едет между клетками на 2–5 пикс. за кадр, как у оригинала; кадр
   рисуется только при изменении (этап 19): на спокойной машине 98,8 % кадров провинции идут ровно; под нагрузкой
-  CPU ×4 — 10 к/с вместо 12 (сетка боя, этап 20).
+  CPU ×4 — 12,0 к/с (сетка боя из кэша, этап 20).
   **Движение и бой** (этап 8, `combat=original` по умолчанию): в провинции выделить своего воина, правая кнопка — идёт по
   пути оригинала, в здание, атакует, подбирает предмет; панели человека и группы с числами. Боя в игре пока не
   случится — врагов приводит ИИ (этап 11); бой смотреть в лаборатории, вид `combat`.
@@ -108,7 +111,7 @@ Emulate. После правки критериев — повторный за�
   `/?view=combat&state=built/fight-5v5&modules=combat=original&cmd=enterProvince:province=25&play=1&speed=4` (бой 5 на 5,
   окно итогов; 16 состояний `move-*`, `squad-*`, `fight-*`, `capture-palace`, `last-defender`, `surrender-fight`),
   `/?view=realm&state=built/realm-march&modules=realm=original&game=run`, `/?view=realm-units&state=built/realm-caravan-cargo`.
-- Проверки: `npm run check` (~38 мин, 3965 тестов), `npm run check:full` (живой эталон), `npm run e2e`.
+- Проверки: `npm run check` (~25 мин, 4472 теста; один красный до приёмки этапа 13 — `playthrough-assumptions`), `npm run check:full` (живой эталон), `npm run e2e`.
 
 ## Сводка
 | Этап | Статус | Тег |
@@ -121,14 +124,14 @@ Emulate. После правки критериев — повторный за�
 | 10-realm | ✅ принят 2026-11-14 (валидация 9 из 9, заход 1, `stages/10-realm/out/validation.md`) | `s3-10-realm` |
 | 11-ai | ✅ принят 2026-11-15 после распила (валидация 9 из 9, заход 2, `stages/11-ai/out/validation.md`); остаток — этап 17 | `s3-11-ai` |
 | 12-missions | ✅ принят 2026-11-15 (валидация 10 из 10, заход 1, `stages/12-missions/out/validation.md`) | `s3-12-missions` |
-| 13-playthrough | валидация 9 из 10 (заход 1), ⚠️ критерий 9; ждёт этап 20, затем повторный заход | — |
+| 13-playthrough | валидация 9 из 10 (заход 1), ⚠️ критерий 9; этап 20 принят — идёт повторный заход | — |
 | 14-panels | ✅ принят 2026-11-13 после распила (валидация 12 из 12, заход 2, `stages/14-panels/out/validation.md`); остаток — этап 16 | `s3-14-panels` |
 | 15-economy-panels | ✅ принят 2026-11-14 (валидация 6 из 6, заход 1, `stages/15-economy-panels/out/validation.md`) | `s3-15-economy-panels` |
 | 16-panels-rest | ✅ принят 2026-11-15 (валидация 8 из 8, заход 2, `stages/16-panels-rest/out/validation.md`) | `s3-16-panels-rest` |
 | 17-ai-tactics | ✅ принят 2026-11-15 (валидация 7 из 7, заход 2, `stages/17-ai-tactics/out/validation.md`) | `s3-17-ai-tactics` |
 | 18-feedback | ✅ принят 2026-11-15 после распила (валидация 5 из 5, заход 2, `stages/18-feedback/out/validation.md`); остаток — этап 19 | `s3-18-feedback` |
 | 19-frame-pacing | ✅ принят 2026-11-15 (3 из 4 ✅, критерий 2 — по его оговорке, `stages/19-frame-pacing/out/validation.md`); остаток — критерий 8 этапа 20 | `s3-19-frame-pacing` |
-| 20-fixes | в работе с 2026-11-15 (ветка `stage/20-fixes`) | — |
+| 20-fixes | ✅ принят 2026-11-15 (валидация 8 из 8, заход 2, `stages/20-fixes/out/validation.md`) | `s3-20-fixes` |
 
 ## Вопросы человеку
 | Кто | Вопрос | Что выбрано пока |
@@ -322,3 +325,9 @@ Emulate. После правки критериев — повторный за�
   придёт в «Предложенные этапы» с веткой. (2) критерий 6 — один красный тест «сводный документ этапа 13 отстал»
   исключён: документ этапа 13 пересоберёт его менеджер после приёмки этапа 20; между приёмками 20 и 13 этот тест в
   `main` будет красным.
+- 2026-11-15. **Этап 20 принят** (заход 2: 8 из 8 ✅ по уточнённой редакции; вердикт прочитан), влит в `main`, тег
+  `s3-20-fixes`; `play` пересоздан, `/`, `/play.html` отвечают 200. Валидатор: часовой автопрогон сидов 1–3 — 0 падений;
+  `check` — 4471 зелёный, красный один исключённый тест (сводный документ этапа 13 отстал); e2e 62 из 62; под CPU ×4 —
+  12,0 к/с. С веткой этапа 20 в `main` пришли тесты и документы этапа 13 (он был в неё влит), хотя этап 13 ещё не
+  принят — приёмка этапа 13 остаётся отдельной (вердикт валидатора, тег). Менеджеру этапа 13 отправлено: влить `main`,
+  пересобрать сводный документ, повторить валидацию.
