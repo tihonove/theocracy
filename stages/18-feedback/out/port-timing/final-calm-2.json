@@ -1,0 +1,135 @@
+{
+ "mode": "calm",
+ "wallMs": 35150.9,
+ "rafCalls": 1496,
+ "rafPeriodMs": 16.7,
+ "raf": {
+  "byTimestamp": {
+   "n": 1495,
+   "mean": 23.5,
+   "median": 16.7,
+   "min": 16.5,
+   "max": 150.1,
+   "p5": 16.6,
+   "p95": 50,
+   "p99": 66.8,
+   "sd": 13.5
+  },
+  "byPerfNow": {
+   "n": 1495,
+   "mean": 23.5,
+   "median": 17.5,
+   "min": 7.7,
+   "max": 144.1,
+   "p5": 10.8,
+   "p95": 51.1,
+   "p99": 73.9,
+   "sd": 14.4
+  }
+ },
+ "loopWorkMs": {
+  "n": 1496,
+  "mean": 19.8,
+  "median": 14.3,
+  "min": 6.6,
+  "max": 108.9,
+  "p5": 7.8,
+  "p95": 46.2,
+  "p99": 64.2,
+  "sd": 13.6
+ },
+ "tickMs": {
+  "n": 1496,
+  "mean": 7.7,
+  "median": 1.4,
+  "min": 0.6,
+  "max": 87.2,
+  "p5": 0.8,
+  "p95": 29.9,
+  "p99": 42.4,
+  "sd": 11
+ },
+ "renderMs": {
+  "n": 1496,
+  "mean": 10.6,
+  "median": 9.4,
+  "min": 5.3,
+  "max": 38.8,
+  "p5": 6,
+  "p95": 19,
+  "p99": 27.1,
+  "sd": 4.5
+ },
+ "tickOnProvinceFrameMs": {
+  "n": 420,
+  "mean": 23.1,
+  "median": 20.8,
+  "min": 10.8,
+  "max": 87.2,
+  "p5": 13.2,
+  "p95": 39.7,
+  "p99": 60.5,
+  "sd": 9.5
+ },
+ "putImageData": {
+  "calls": 455,
+  "perSec": 12.9
+ },
+ "province": {
+  "frames": 420,
+  "expected": 421.8,
+  "fps": 11.9,
+  "multiPerCall": 0,
+  "intervalMsPerfNow": {
+   "n": 419,
+   "mean": 83.6,
+   "median": 83.4,
+   "min": 43.1,
+   "max": 204.1,
+   "p5": 62,
+   "p95": 101.2,
+   "p99": 116.6,
+   "sd": 13.5
+  },
+  "intervalMsRafTs": {
+   "n": 419,
+   "mean": 83.6,
+   "median": 83.3,
+   "min": 49.9,
+   "max": 216.8,
+   "p5": 66.6,
+   "p95": 100,
+   "p99": 116.7,
+   "sd": 12.3
+  },
+  "histRafFrames": {
+   "3": 12,
+   "4": 37,
+   "5": 318,
+   "6": 42,
+   "7": 9,
+   "13": 1
+  },
+  "callsPerFrame": {
+   "1": 43,
+   "2": 31,
+   "3": 101,
+   "4": 140,
+   "5": 103,
+   "6": 1
+  },
+  "offHalfFramePct": 24.1,
+  "offOneFramePct": 5.3
+ },
+ "accumulator": {
+  "replayFrames": 420,
+  "portFrames": 420,
+  "resets": 1,
+  "lostMs": 133.2,
+  "clampMs": 0,
+  "lostPctOfWall": 0.4
+ },
+ "man": {
+  "cellChanges": 55
+ }
+}
