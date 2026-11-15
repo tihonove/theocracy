@@ -105,6 +105,31 @@
 - На заглушке боя приказ заклинания не исполняется (жрец-заклинатель живёт в автомате человека модуля боя): вид `magic`
   открывается и показывает состояние, для применения нужен `combat=original`.
 
+## ❓ этапа 9 вне своего модуля (бой, ядро, приложение)
+Жрец-заклинатель, тело людей для заклинаний, тень и иезуит живут в модуле боя, швы — в ядре, виды — в приложении.
+Строки с ❓, которые внесли коммиты этапа 9 в эти файлы (блок «❓ в коде» ниже смотрит только `port/src/magic/`; эти же
+строки генератор пишет в `out/assumptions.md` этапов 5, 6, 8). Пересоздать перечень:
+`git diff f5636ee HEAD -- port/src ':!port/src/magic' | grep '^+.*❓'`.
+- `port/src/app/magic-orders.ts` — `// spellNo (Man +0x1b4) в .tsg нет и в живом состоянии ядра не хранится: его держит приложение (SpellSelection) ❓ — у`
+- `port/src/app/magic-orders.ts` — `// при одном выделенном (как курсор) ❓. Союзников (отношение 5) курсор не считает врагами — здесь «враг» = чужое племя ❓.`
+- `port/src/app/magic-view.ts` — `//     у light и stars2po её нет ❓ — палитра экрана) в точке posX/posY (+0x3b1) объекта, номер кадра — frame (+0x3d0) по`
+- `port/src/app/magic-view.ts` — `//     влияют») — точка, номер кадра и режим вывода (ключ, как у снарядов) — ❓ out/assumptions.md этапа 9;`
+- `port/src/app/magic-view.ts` — `//   заклинание в фазе 0 (жрец ещё колдует) не рисуется ❓; без анимации (Moon5, Soul5, ChPriest) — ничего.`
+- `port/src/app/magic-view.ts` — `/** Режим вывода кадра заклинания: сложение ❓ (фон кадров .sp0 — тёмные ненулевые цвета; ключ даёт тёмный прямоугольник). */`
+- `port/src/combat/cast.ts` — `// тело людей для заклинаний (SpellBody). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
+- `port/src/combat/cast.ts` — `if (!inMen(c.g, x, y) || !freeCell(c.g, x, y)) return null; // CreateMan: занята или непроходима (клетка рамки — тоже ❓)`
+- `port/src/combat/cast.ts` — `leaveTeam(c, m); // Man_Die старого (FUN_080974d0): выход из отряда — как при смерти ❓ (прочее Man_Die не делается)`
+- `port/src/combat/cast.ts` — `if (x < 0 || y < 0) return null; // ❓ отрицательные: у оригинала индекс таблицы DAT_0865a420 вне её — не бывает в провинции`
+- `port/src/combat/cast.ts` — `*  старой клетке (cLightningUFO — вид ❓, в ufoList не кладётся), FUN_0809c5e0 (путь и цель-точка сняты), цель := клетка,`
+- `port/src/combat/cast.ts` — `*  is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */`
+- `port/src/combat/cast.ts` — `/** cMan_ChPriest::vslot29 0x8245040: convertTimer := *(u16*)0x84c8b4d (= 1 в .data, в selap нет ❓ — перезаписывается ли`
+- `port/src/combat/frame.ts` — `if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)`
+- `port/src/combat/heroes.ts` — `/** cMan_Shadow::vslot53 0x8240f00 (тень Stars6, этап 9) 📖: gameInfo.flag50 = 0 ❓ и healOn = 1 (ctor 0x8240e60) — таймер`
+- `port/src/combat/look.ts` — `l.ready = true; // ❓ типы 2–5, 7–9 (кроме колбэка иезуита) (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)`
+- `port/src/core/seams.ts` — `/** Текущий обзор (Man_UpdateVision, cMan +0x84 ❓ имя) — база дальности cSpell::GetRange = 3·обзор − 3. */`
+- `port/src/core/seams.ts` — `*  удаляются — деструкторы заклинаний), до экономики выхода ❓ порядок. Нет — ничего. Этап 9. */`
+- `port/src/core/step.ts` — `mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок`
+
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/magic/base.ts` — `// поверх этого. Живое состояние — Province.magic (в .tsg не пишется). Пометки: ✅ эталон, 📖 код, ❓ предположение.`
 - `port/src/magic/base.ts` — `*  сетке никого (вне сетки — «свободно» ❓; проходимость не проверяется). Курсор сохраняется. */`
