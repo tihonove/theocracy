@@ -4,6 +4,8 @@
 собирает кусок Д. Ниже — перечень ❓ в коде (генерируется: `npm run gen:assumptions` в `port/`).
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
+- `port/src/app/missions/windows.ts` — `//     модальное (+0x6e) — провинция под ним стоит ❓ (у окна свой цикл не разобран; как у cVOBattleStat — стоит).`
+- `port/src/app/missions/windows.ts` — `//     таймер запирает, а отпирает ли — по коду ❓ (formulas.md §7.1) — порт не запирает (окно и так останавливает кадры).`
 - `port/src/missions/body.ts` — `// провинции (World.terrain); нет карты — сырая точка файла. Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/missions/body.ts` — `/** Точка карты → клетка людей: поиск свободной у точки (prov vslot +0x1c(…, 0xf) ❓ — тот же поиск, что у людей без места);`
 - `port/src/missions/body.ts` — `*  людей при входе (FUN_081cd500) — порт разводит сразу (его расстановка при входе людей с местом не двигает) ❓. */`
@@ -37,4 +39,7 @@
 - `port/src/missions/people.ts` — `const DOING_DYING = 2, DOING_GHOST = 10; // число: значения doing +0x11c (2 — умирает ❓, 10 — призрак)`
 - `port/src/missions/spain.ts` — `// TODO(В2/Г): FUN_081ed050(p) — лодка cPunt в провинции 15/25/32 (картинка провинции; puntChecked ❓)`
 - `port/src/missions/windows.ts` — `// Имена — файлы data/mission/<имя>.raw. Ветки *_e1/*_f1 у М1, М2, М7 — тем же вызовом, что e0/f0 ❓. Текст —`
+- `port/src/view/missions/info.ts` — `/** Путь картинки по имени из события ('' — нет картинки ❓: не разобрано в коде). */`
+- `port/src/view/missions/info.ts` — `/** Кадр окна миссии (cVOMissionInfo::vslot1). Нет картинки ('') — чёрный фон / без накладки ❓. */`
+- `port/src/view/missions/info.ts` — `fill(f, 0); // нет фона — чёрный экран ❓`
 <!-- ❓ в коде: конец -->

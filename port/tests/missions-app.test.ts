@@ -19,9 +19,16 @@ import { resolveModules } from '../src/core/index.ts';
 const files = diskFiles();
 const RETURN = 0x48, M_KEY = 0x18; // число: eKeyCode Return, m
 const FRAME_US = 83333; // число: кадр провинции, мкс (как dt лаборатории)
+/** Конец партии в первом кадре (не в каталоге: на заглушках сутки бы не шли): 25 — нейтралам (AZTEC) или испанцам (SPAIN ✅ С16). */
+const DEFEAT: Readonly<Record<string, number>> = { 'defeat-aztec': 7, 'defeat-spain': 6 }; // число: племена — нейтралы, испанцы
 const built = (id: string): GameState => {
-  const b = [...MISSION_WINDOW_STATES, ...MISSION_STATES].find(x => x.id === id)!;
-  return b.build(loadGame(gameFile('data/campaign/init.dat')));
+  const init = loadGame(gameFile('data/campaign/init.dat'));
+  if (DEFEAT[id] !== undefined) {
+    const s = MISSION_STATES.find(x => x.id === 'missions-day1')!.build(init);
+    s.save.game.realm.provinces.items[25].owner = DEFEAT[id]; // число: провинция 25 — единственная у игрока
+    return s;
+  }
+  return [...MISSION_WINDOW_STATES, ...MISSION_STATES].find(x => x.id === id)!.build(init);
 };
 const key = (app: AppSession, code: number) => app.input({ kind: 'key', code, qualifier: 0 });
 
@@ -86,7 +93,7 @@ describe('окна в игре (missions=original, остальное — заг
   });
 
   it('GAME OVER (SPAIN) и (AZTEC) в первом кадре; Ok → главное меню ✅ С16', { timeout: 120_000 }, async () => {
-    for (const [id, code] of [['mw-defeat-spain', 0], ['mw-defeat-aztec', 1]] as const) { // число: коды конца партии
+    for (const [id, code] of [['defeat-spain', 0], ['defeat-aztec', 1]] as const) { // число: коды конца партии
       const app = await realmOf(id);
       await untilWindow(app, 3); // число: 3 кадра
       expect(app.gameOver?.code, id).toBe(code);

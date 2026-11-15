@@ -110,7 +110,7 @@ export function missionTablesHtml(s: GameState): string {
         m.flags[TIME_ACTIVE], m.flags[FIRST_TIME], l ? (l.finished ? 1 : 0) : '—', l ? l.endDelay : '—'];
     }));
   const timers = table('missions-timers', ['#', 'таймер', 'дата', 'missionNo', 'fired', 'armed', 'высадок осталось'],
-    h.timers.map((t, k) => [k, TIMERS[k] ?? '?', t.flags[T_ARMED] ? formatDay(t.day) : '—', t.flags[T_MISSION], t.flags[T_FIRED], t.flags[T_ARMED], k >= 2 ? landingsLeft(t) : '']));
+    h.timers.map((t, k) => [k, TIMERS[k] ?? '?', t.flags[T_ARMED] ? formatDay(t.day) : '—', t.flags[T_MISSION], t.flags[T_FIRED], t.flags[T_ARMED], k >= 2 ? landingsLeft(t) : ''])); // число: таймеры 2, 3 — испанские
   const r = s.save.game.realm;
   const spain = table('missions-spain', ['отряд', 'армия', 'точка', 'провинция'],
     r.realmUnits.items.map((u, i) => ({ u, i })).filter(({ u }) => u.fields[UNIT_TRIBE] === SPAIN)

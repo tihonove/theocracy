@@ -2,14 +2,17 @@
 // правкой полей обработчика миссий (раскладка formulas.md §3.2) и владельцев провинций. Каждое — «канун» окна: следующие сутки
 // (модуль missions=original) или вход в провинцию открывают окно; остальные модули могут быть заглушками (сутки идут и так).
 // Смотреть: страница игры (/play.html — загрузкой нет; лаборатория: вид mission-info с журналом сессии, mission-list).
+// Конец партии «в первом кадре» (25 — нейтралам/испанцам) в каталог не входит: на заглушках партия сразу кончается и сутки не
+// идут (каталог требует, чтобы шли — tests/lab-catalog.test.ts); такие партии собирает tests/missions-app.test.ts, окно —
+// вид mission-gameend; канун поражения в каталоге — built/defeat-eve (В2), победы — built/spain-6th-eve.
 // Модуль `states` — слой sim: знает только ядро; числа — из кода/записей с пометкой «число: …».
 
 import type { GameState, Mission } from '../../src/core/index.ts';
 import type { BuiltState } from './index.ts';
 import { MISSION_STATES } from './missions.ts';
 
-const PLAYER = 0, NEUTRAL = 7, SPAIN = 6; // число: племена — игрок Prophecy, нейтралы, испанцы
-const HOME = 25, SCROLL = 28; // число: провинция 25 (Halls of Freedom), провинция миссии 3
+const PLAYER = 0; // число: племя игрока Prophecy
+const SCROLL = 28; // число: провинция миссии 3
 const F = { complete: 0, active: 1, initialized: 2, timeIsActive: 3, firstTime: 4 } as const; // число: байты Mission.flags (§3.2)
 const TF = { missionNo: 0, fired: 1, armed: 2 } as const; // число: байты MissionTimer.flags (§3.2)
 const DRAGON0 = 0, DRAGON_MISSION = 6; // число: таймер Dragon0, его missionNo (§2.T)
@@ -65,19 +68,5 @@ export const MISSION_WINDOW_STATES: readonly BuiltState[] = [
       const m = mission(s, 3); m.flags[F.active] = 1; m.flags[F.initialized] = 1; m.flags[F.timeIsActive] = 1; m.day = s.save.game.realm.day; // число: М3
       return sync(s);
     },
-  },
-  {
-    id: 'mw-defeat-aztec',
-    title: 'окна миссий: GAME OVER (AZTEC) в первом кадре',
-    description: 'К первым суткам: единственная провинция игрока 25 отдана нейтралам (7), отрядов у игрока нет, испанских провинций ' +
-      'нет → первый кадр Realm: Realm_CheckGameEnd → код 1, окно gameover_2 (gameover_3 + 3b ✅ кадр defeat-aztec/end2-518069).',
-    build(s0) { const s = day1(s0); s.save.game.realm.provinces.items[HOME].owner = NEUTRAL; return sync(s); },
-  },
-  {
-    id: 'mw-defeat-spain',
-    title: 'окна миссий: GAME OVER (SPAIN) в первом кадре',
-    description: 'Как С16 defeat-spain ✅: провинция 25 — испанцам (6), у игрока 0 провинций и 0 отрядов → первый кадр Realm: код 0, ' +
-      'окно gameover_1 (gameover_2 + 2b ✅ кадр defeat-spain/end2-518059); Ok → главное меню ✅.',
-    build(s0) { const s = day1(s0); s.save.game.realm.provinces.items[HOME].owner = SPAIN; return sync(s); },
   },
 ];
