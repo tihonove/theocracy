@@ -10,6 +10,10 @@
 по 25): клавиша o, кнопка Info, правый клик вне окна и по городу 25 — кадры; Return. Провинция 25: контроль прокрутки у
 края без окна (курсор в (799, 300) — столбец 799, FUN_081e76e0); Settings кнопкой sound (0x6c, 3): курсор у края, правый клик по карте вне окна,
 клавиша i, флажок CD Tracks — кадры; o — закрыть; o — открыть снова; Escape — закрыть.
+Набор v2-tent (досъёмка куска А: вторая страница cVOBldMen, tkhg и next при людях): after-enter.tsg этапа 10, провинция 22 —
+путь к палатке Caravan Camp №629 (как a-tent куска А), консолью 11 человек разных каст (`man <тип> 0 1`), рамка, правый
+щелчок по палатке — все входят; панель палатки: страница 0 (9 каст, next), next → страница 9 (2 касты), next → снова 0.
+Кто внутри (номер, каста, племя — из памяти игры) — inside.json набора (порт ставит в палатку людей тех же каст).
 Каждая команда пишется в run.json (формат out/run этапа 0) — порт прогоняет её на AppSession (tests/lib/trade-replay.ts).
 """
 import argparse, hashlib, json, shutil, sys, time
@@ -90,7 +94,39 @@ def set_modal(s, D):
     step(s, 'p-set-esc', 'key Escape')
 
 
-SETS = {'v2-modal': ('trade/C0.tsg', set_modal)}
+PARK_PROV = (790, 590)          # курсор на нижней полосе провинции (вне панели и карты)
+PROV22 = (372, 348)             # провинция 22 на карте Realm (сохранение этапа 10)
+NEAR, FAR = (160, 13), (183, 13)
+TENT_AT = (182, 66)             # палатка в ближнем виде после подхода (кусок А, frames_special.py TENT_WAY)
+TENT_WAY = [f'click {FAR[0]} {FAR[1]}', 'sleep 1', f'click {NEAR[0]} {NEAR[1]}', 'sleep 0.5', 'move 96 180', 'sleep 0.3', 'click 96 180', 'sleep 1',
+            f'click {FAR[0]} {FAR[1]}', 'sleep 0.6', f'click {NEAR[0]} {NEAR[1]}', 'sleep 0.5', 'move 286 303', 'sleep 0.3', 'click 286 303', 'sleep 1']
+SPAWN = (330, 270)              # трава у палатки (живой сеанс s16v2-tent)
+CASTES = ['slave', 'swordsman', 'archer', 'spearman', 'farmer', 'craftsman', 'builder', 'miner', 'trader', 'sunpriest', 'moonpriest']
+NEXT = (707, 545)               # next (0xda) cVOBldMen: (640 + 0x57, 30 + 0x1f5) + 10
+TENT = 629                      # Building.index палатки
+
+
+def set_tent(s, D):
+    s.live(f'move {PROV22[0]} {PROV22[1]}', 'sleep 0.3', f'rclick {PROV22[0]} {PROV22[1]}',
+           'wait_log "Shell Changed to Province Shell" 30', 'sleep 1.5', *TENT_WAY)
+    lines = [f'move {SPAWN[0]} {SPAWN[1]}', 'sleep 0.3', 'console', 'wait_log "Show console for editing" 5', 'sleep 0.5']
+    for c in CASTES:
+        lines += [f'type "man {c} 0 1"', 'sleep 0.2', 'key Return', 'sleep 0.5']
+    lines += ['keydown Alt_L', 'sleep 0.2', 'key c', 'sleep 0.2', 'keyup Alt_L', 'wait_log "Hide console" 10', 'sleep 0.8']
+    s.live(*lines)
+    s.live('move 285 205', 'sleep 0.2', 'down', 'sleep 0.2', 'move 330 240', 'sleep 0.2', 'move 370 270', 'sleep 0.2',
+           'move 400 290', 'sleep 0.2', 'up', 'sleep 0.5', f'move {TENT_AT[0]} {TENT_AT[1]}', 'sleep 0.3',
+           f'rclick {TENT_AT[0]} {TENT_AT[1]}', 'sleep 12', f'move {TENT_AT[0]} {TENT_AT[1]}', 'sleep 0.3', f'click {TENT_AT[0]} {TENT_AT[1]}', 'sleep 1')
+    men = s.mem.men(fields=['tribe', 'caste', 'building'])
+    inside = [[k, v['caste'], v['tribe']] for k, v in sorted(men.items()) if v['building'] == TENT]
+    (D / 'inside.json').write_text(json.dumps({'building': TENT, 'men': inside}) + '\n')
+    log('внутри', inside)
+    s.shot('tent-castes-p0', park=PARK_PROV)
+    step(s, 'tent-castes-p9', f'move {NEXT[0]} {NEXT[1]}', 'sleep 0.3', f'click {NEXT[0]} {NEXT[1]}', 'sleep 0.5', park=PARK_PROV)
+    step(s, 'tent-castes-wrap', f'move {NEXT[0]} {NEXT[1]}', 'sleep 0.3', f'click {NEXT[0]} {NEXT[1]}', 'sleep 0.5', park=PARK_PROV)
+
+
+SETS = {'v2-modal': ('trade/C0.tsg', set_modal), 'v2-tent': ('../m4-w-22-enter/after-enter.tsg', set_tent)}
 
 
 def shoot(name, tag):
@@ -134,7 +170,7 @@ def manifest():
     for p in sorted(FRAMES.rglob('*')):
         if p.relative_to(FRAMES).parts[0] not in SETS:
             continue
-        if p.is_file() and p.suffix in ('.png', '.tsg', '.json', '.log'):
+        if p.is_file() and p.suffix in ('.png', '.tsg', '.json', '.log'):  # noqa: E501
             rows.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}')
     MANIFEST.write_text('\n'.join(rows) + '\n')
     log(f'{len(rows)} файлов → {MANIFEST}')
