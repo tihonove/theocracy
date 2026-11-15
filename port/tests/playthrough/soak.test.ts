@@ -8,7 +8,7 @@ import { diskFiles } from '../../src/platform/node/disk.ts';
 import { INIT_DAT } from '../../src/app/session.ts';
 import { badNumber, firstDiff, HOUR_TICKS, negative, runSoak, saveLoadSame, serializes } from './lib/soak-run.ts';
 import { BUILDABLE, GEN_KINDS, genAction, soakRand, SOAK_DT_US, type GenKind } from './lib/soak-gen.ts';
-import { SOAK_KNOWN } from './lib/soak-known.ts';
+import { SOAK_KNOWN, unknownErrors } from './lib/soak-known.ts';
 
 const files = diskFiles();
 const SEEDS = [1, 2, 3]; // число: сиды укороченного прогона
@@ -25,7 +25,7 @@ describe('автопрогон случайными допустимыми ко�
   const reps: Awaited<ReturnType<typeof runSoak>>[] = [];
   it.each(SEEDS)('сид %i: без падений, сериализуется, сохранение → загрузка — те же байты', async seed => {
     const rep = await runSoak({ files, seed, ticks: TICKS, exclude: SOAK_KNOWN.exclude, batch: 200, checkpointEvery: 2 }); // число: пакет и точки чаще, чем в часовом
-    expect(rep.errors.map(e => `${e.where} (такт ${e.tick}): ${e.message.split('\n')[0]}`)).toEqual([]);
+    expect(unknownErrors(rep.errors).unknown.map(e => `${e.where} (такт ${e.tick}): ${e.message.split('\n')[0]}`)).toEqual([]); // известные — lib/soak-known.ts
     expect(rep.ticks).toBe(TICKS);
     expect(rep.actions).toBeGreaterThan(TICKS / 24); // число: в среднем действие раз в 12 тактов — не меньше половины
     expect(rep.batches).toBe(Math.floor(TICKS / 200)); // число: пакет

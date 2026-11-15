@@ -32,6 +32,8 @@ export interface SoakOptions {
   /** Набор модулей (по умолчанию — игры). */
   modules?: string;
   onBatch?(r: SoakReport, s: GameState): void;
+  /** Перед тактом k (отладка падения: снять состояние и команды такта). */
+  beforeTick?(k: number, s: GameState, commands: readonly Command[]): void;
 }
 
 export interface SoakError { tick: number; where: string; message: string; recent: string[] }
@@ -180,6 +182,7 @@ export async function runSoak(o: SoakOptions): Promise<SoakReport> {
         note(describe(c));
       }
     }
+    o.beforeTick?.(k, s, cmds);
     let ev: GameEvent[] = [];
     try {
       ev = stepInPlace(s, { dtUs: SOAK_DT_US, commands: cmds }, mods, sw.params, sw.world);

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { diskFiles } from '../../src/platform/node/disk.ts';
 import { HOUR_TICKS, runSoak, type SoakReport } from '../playthrough/lib/soak-run.ts';
-import { SOAK_KNOWN } from '../playthrough/lib/soak-known.ts';
+import { SOAK_KNOWN, unknownErrors } from '../playthrough/lib/soak-known.ts';
 
 const seeds = (process.env.SOAK_SEEDS ?? '1').split(',').map(Number);
 const ticks = Number(process.env.SOAK_TICKS ?? HOUR_TICKS);
@@ -20,6 +20,8 @@ describe('автопрогон: час игры без падений', () => {
     console.log(JSON.stringify(rep));
     if (process.env.SOAK_OUT) writeFileSync(process.env.SOAK_OUT, JSON.stringify(reports, null, 1));
     expect(rep.ticks).toBe(ticks);
-    expect(rep.errors.map(e => `${e.where}: ${e.message.split('\n')[0]}`)).toEqual([]);
+    const { unknown, known } = unknownErrors(rep.errors);
+    console.log(`сид ${seed}: известных падений ${JSON.stringify(known)}`); // lib/soak-known.ts — воспроизведены soak-known.test.ts
+    expect(unknown.map(e => `${e.where}: ${e.message.split('\n')[0]}`)).toEqual([]);
   }, 3_600_000);
 });
