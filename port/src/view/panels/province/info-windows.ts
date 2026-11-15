@@ -293,8 +293,11 @@ export function infoWindows(c: PanelCtx): Element[] {
 // cVOLittleSlider::vslot1 0x8083090 — data/provinfo/csik.raw (AMask) в (0, 0); бегунок cVOLittleDragBox data/provinfo/gomboc.raw
 // (AMask) в x = ((v·0xffff / 100) & 0xffff)·(0x52 − ширина бегунка) / 0xffff (FUN_08084180: SetAct), v = keepSum / 100 —
 // FUN_080b8fd0: включена ? +0x12 (Job.value) : 0. Ползунок двигает cJobHandler::SetJobKeepSum (Notify 0x8084370, 0x400 + k) —
-// команда jobSlider (ввод — jobKnobAt ниже, app/panels/input.ts); событие ползунка sInput 4/2 (vslot2 0x8083360; ❓ какое — не
-// разобрано) переключает замок +0x11 (FUN_080b9020; Job.flag; вид не разобран) — в порте нет (этап 16).
+// команда jobSlider (ввод — jobKnobAt ниже, app/panels/input.ts). Замок (этап 16, В1; app/panels/job-lock.ts): событие ползунка
+// sInput 4/2 — нажатие правой (как у cVOBuildingSelection::vslot2 — отмена постановки) — в прямоугольнике ползунка
+// (cVOLittleSlider::vslot2 0x8083360, IsInFocus): +0x10c ^= 1 (вид: бегунок cVOLittleDragBox +0x9c), окну — 0xffff → Job.flag
+// (+0x11, FUN_080b9020) и, если незапертой осталась одна работа, — её тоже (cVOJobWindow::Notify 0x8084370). Запертый
+// бегунок: Paint 0x8082d90 — cGD +0x20 (Alfa) вместо +0x30 (AMask); Process 0x8082b60 — не берётся.
 export const JOB_WIN = { x: 0x1e, y: 0x11b, w: 0x55, h: 0xf7, dy: 0x1d, range: 0x52 }; // число: FUN_0807b7e0 — FUN_080833f0(…, 0x1e, 0x11b, 0x55, 0xf7); ctor — шаг 0x1d, дорожка 0x52
 export const JOB_FILES = { track: 'data/provinfo/csik.raw', knob: 'data/provinfo/gomboc.raw' } as const;
 const SCALE = 0xffff, PCT_JOB = 100; // число: FUN_08084180 — масштаб 0xffff, проценты (keepSum / 100)
@@ -334,10 +337,25 @@ export function jobKnobAt(c: PanelCtx, x: number, y: number): { job: number; kno
   if (!p || !provinceHasGovernor(p) || !p.governorOn) return null;
   const k = c.res.image(JOB_FILES.knob);
   for (const j of p.jobs) {
-    if (!j.unk10) continue;
+    if (!j.unk10 || c.ui.jobLocked?.includes(j.type)) continue; // запертый (+0x9c): Process 0x8082b60 сразу выходит
     const kx = jobKnobX(j.value, k.width), sx = JOB_WIN.x + kx, sy = JOB_WIN.y + j.type * JOB_WIN.dy;
     const inWin = x >= JOB_WIN.x && y >= JOB_WIN.y && x < JOB_WIN.x + JOB_WIN.w && y < JOB_WIN.y + JOB_WIN.h; // cVObject: ребёнок отсечён окном
     if (inWin && x >= sx && x < sx + k.width && y >= sy && y < sy + k.height) return { job: j.type, knobX: kx, grab: x - sx };
+  }
+  return null;
+}
+
+/** Ползунок работы под точкой (cVOLittleSlider::vslot2 0x8083360, IsInFocus): прямоугольник ползунка (0, k·0x1d,
+ *  0x52 + ширина бегунка, высота бегунка — ctor cVOJobWindow), отсечённый окном работ; только включённые работы. */
+export function jobSliderAt(c: PanelCtx, x: number, y: number): number | null {
+  const p = prov(c);
+  if (!p || !provinceHasGovernor(p) || !p.governorOn) return null;
+  const k = c.res.image(JOB_FILES.knob);
+  if (!(x >= JOB_WIN.x && y >= JOB_WIN.y && x < JOB_WIN.x + JOB_WIN.w && y < JOB_WIN.y + JOB_WIN.h)) return null;
+  for (const j of p.jobs) {
+    if (!j.unk10) continue;
+    const sy = JOB_WIN.y + j.type * JOB_WIN.dy;
+    if (x < JOB_WIN.x + JOB_WIN.range + k.width && y >= sy && y < sy + k.height) return j.type;
   }
   return null;
 }
@@ -351,7 +369,8 @@ function jobWindowElements(p: Province): Element[] {
     out.push({ kind: 'image', x: JOB_WIN.x, y, img: JOB_FILES.track, mode: 'key', clip });
     out.push({ kind: 'custom', files: () => [JOB_FILES.knob], paint: (f, c, a) => {
       const k = c.res.image(JOB_FILES.knob);
-      blit(f, k, a.x + JOB_WIN.x + jobKnobX(j.value, k.width), a.y + y, k.pal, 'key', { x: a.x + clip.x, y: a.y + clip.y, w: clip.w, h: clip.h });
+      const mode = c.ui.jobLocked?.includes(j.type) ? 'alfa' : 'key'; // Paint 0x8082d90: заперт — cGD +0x20 (Alfa), иначе +0x30
+      blit(f, k, a.x + JOB_WIN.x + jobKnobX(j.value, k.width), a.y + y, k.pal, mode, { x: a.x + clip.x, y: a.y + clip.y, w: clip.w, h: clip.h });
     } });
   }
   return out;

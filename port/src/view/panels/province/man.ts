@@ -150,14 +150,15 @@ export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
   if (c) out.push(...ungroupOneElements(c, m));
   if (k.leads) out.push(...formationElements(m));
   out.push(...spellElements(m, c), ...itemElements(m));
-  out.push(...moteAndCommands([m.index], k.promote === NO_CASTE, k.demote === NO_CASTE, k.soldier, MOTE_CLIP));
+  out.push(...moteAndCommands([m.index], k.promote === NO_CASTE, k.demote === NO_CASTE, k.soldier, MOTE_CLIP, 'demote'));
   out.push(...lamaElements(m)); // хвост списка детей cVOSelectedMan (+0x1c) ❓ порядок
   return out;
 }
 
 /** Повысить/понизить (cVOMotePanel) и командная панель (FUN_080c6dc0) — у одного и у группы (FUN_080cdb10: те же
  *  (0, 0x85) и (8, 0x172)). holdpos/patrol — у бойца (одного: FUN_080c74b0; у группы — всегда, как после конструктора). */
-export function moteAndCommands(men: number[], promoteOff: boolean, demoteOff: boolean, soldier: boolean, clip?: { x: number; y: number; w: number; h: number }): Element[] {
+export function moteAndCommands(men: number[], promoteOff: boolean, demoteOff: boolean, soldier: boolean, clip?: { x: number; y: number; w: number; h: number },
+  confirm: 'demote' | 'demote2' = 'demote2'): Element[] {
   const out: Element[] = [{ kind: 'image', x: MOTE_AT.x, y: MOTE_AT.y, img: MOTE, mode: 'key', clip }];
   const order = (o: 'stop' | 'holdpos' | 'promote' | 'demote') => (c: PanelCtx) =>
     ({ type: 'menOrder' as const, tribe: c.tribe, province: c.province, men, order: o, code: MAN_BUTTONS[o].code });
@@ -165,7 +166,7 @@ export function moteAndCommands(men: number[], promoteOff: boolean, demoteOff: b
   out.push({ kind: 'button', id: 'man-promote', x: b.promote.x, y: b.promote.y, img: b.promote.img[0], pressedImg: b.promote.img[1], msg: b.promote.msg,
     disabled: () => promoteOff, command: order('promote') });
   out.push({ kind: 'button', id: 'man-demote', x: b.demote.x, y: b.demote.y, img: b.demote.img[0], pressedImg: b.demote.img[1], msg: b.demote.msg,
-    disabled: () => demoteOff, command: order('demote') }); // окно подтверждения BLDTEXT_DemoteConfirm (cConfirmVO) — не рисуется ❓
+    disabled: () => demoteOff, ui: `confirm:${confirm}`, command: order('demote') }); // сообщение 0xe: окно cConfirmVO (BLDTEXT_DemoteConfirm — один, …2 — группа); команда — после Yes (этап 16, В1)
   out.push({ kind: 'button', id: 'man-stop', x: b.stop.x, y: b.stop.y, img: b.stop.img[0], pressedImg: b.stop.img[1], msg: b.stop.msg, hotkey: b.stop.hotkey, command: order('stop') });
   if (soldier) {
     out.push({ kind: 'button', id: 'man-holdpos', x: b.holdpos.x, y: b.holdpos.y, img: b.holdpos.img[0], pressedImg: b.holdpos.img[1], msg: b.holdpos.msg, hotkey: b.holdpos.hotkey, command: order('holdpos') });

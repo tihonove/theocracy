@@ -51,6 +51,8 @@ export interface PanelUi {
   /** Панель людей постройки cVOBldMen открыта (кнопка emp, cVOBldPanel::Notify 0xd9) — страница (+0x3b8: 0, 9, 18…);
    *  нет / null — закрыта (этап 16). */
   bldMenPage?: number | null;
+  /** Province Info: запертые ползунки окна работ (cVOLittleSlider +0x10c — вид; этап 16, В1) — номера работ. */
+  jobLocked?: readonly number[];
 }
 
 export const panelUiIdle = (): PanelUi => ({ selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 });

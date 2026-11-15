@@ -21,7 +21,7 @@ import {
 import { KEY_ESCAPE as PROV_ESCAPE, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provTick, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
-import { infoCommands, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { infoCommands, infoStorageFrame, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { cellUnder, mapWindow } from '../view/province/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
@@ -325,6 +325,7 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
   // провинция: кадр прокрутки (раз в кадр провинции)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   if (pc && s.prov) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
+  if (st.prov?.panels?.storage) st.prov = { ...st.prov, panels: infoStorageFrame(st.prov.panels, pressedOf(st.buttons)) }; // этап 16, В1: автоповтор ▲/▼
   // указатель провинции (FUN_081e76e0; окно поверх — move, FUN_081e72f0): смена — SetPointer → Init анимации нажатия
   if (pc && s.prov && hit?.provPointer) {
     const k = windowsOpen(s.windows) ? 'move' : hit.provPointer(st);

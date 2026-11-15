@@ -16,9 +16,9 @@ import { createShell, shellFrame, shellInput, shellToRealm, shellView, type Acti
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
-  INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
+  INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
-import { panelsIdle, panelUi } from './panels.ts';
+import { LIMIT_FOCUS, panelsIdle, panelUi } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
 import { writeGameSettings } from '../core/index.ts';
@@ -435,7 +435,12 @@ export class AppSession {
   infoPainter(): ((f: Frame) => void) | null {
     const c = this.shell.prov, pc = this.panelCtx();
     if (!c?.panels?.info || !pc) return null;
-    return f => paintPanel(f, INFO_PANEL, pc);
+    const sto = c.panels.storage; // этап 16, В1: Storage Limit поверх (кнопка Limit)
+    return f => { // под окном фокус Info застыл на Limit (LIMIT_FOCUS); фокус и нажатая — окну
+      if (!sto) { paintPanel(f, INFO_PANEL, pc); return; }
+      paintPanel(f, INFO_PANEL, { ...pc, ui: { ...pc.ui, focus: LIMIT_FOCUS, down: null } });
+      paintPanel(f, storagePanel(sto), { ...pc, ui: { ...pc.ui, focus: this.shell.buttons.focus } });
+    };
   }
 
   /** Нарисовать текущий кадр в this.frame. */
