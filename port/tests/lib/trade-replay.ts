@@ -11,6 +11,7 @@ import { keyCodeOf } from '../../src/input/index.ts';
 import { memoryStore } from '../../src/platform/store.ts';
 import { diskFiles } from '../../src/platform/node/disk.ts';
 import type { Frame } from '../../src/view/index.ts';
+import type { GameState } from '../../src/core/index.ts';
 import { workDir } from './data.ts';
 
 export const RECREATE_TRADE_FRAMES = 'python3 -I stages/16-panels-rest/src/trade_frames.py shoot  (из корня репозитория; живой эталон под блокировкой)';
@@ -33,14 +34,16 @@ export function tradeFrame(set: string, name: string): { width: number; height: 
 
 export interface TradeShot { name: string; frame: Frame; app: AppSession }
 export interface CargoMark { line: number; unit: number; oracle: number[]; port: number[] }
+/** Состояние порта в момент, когда эталон записал сохранение slot (строка «wait_log "^save: save/saveNN.tsg"»). */
+export interface SaveMark { slot: number; state: GameState }
 
 /** Прогнать сценарий набора; onShot — кадр в точке «shot»; возвращает приложение и сверки «mark cargo». */
-export async function tradeReplay(set: string, onShot: (s: TradeShot) => void, modules = TRADE_MODULES): Promise<{ app: AppSession; marks: CargoMark[] }> {
+export async function tradeReplay(set: string, onShot: (s: TradeShot) => void, modules = TRADE_MODULES): Promise<{ app: AppSession; marks: CargoMark[]; saves: SaveMark[] }> {
   const run = tradeRun(set);
   const saves = memoryStore();
   await saves.putMany([[slotPath(0), new Uint8Array(readFileSync(join(tradeSetDir(set), 'in.tsg')))]]);
   const app = await AppSession.open(diskFiles(), modules, REGISTRY, saves);
-  const marks: CargoMark[] = [];
+  const marks: CargoMark[] = [], saved: SaveMark[] = [];
   const settle = () => { for (let i = 0; i < SETTLE; i++) app.tick(0); };
   for (const [n, line] of run.lines.entries()) {
     const [cmd, ...a] = line.split(' ');
@@ -59,7 +62,11 @@ export async function tradeReplay(set: string, onShot: (s: TradeShot) => void, m
       app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0);
       app.input({ kind: 'keyup', code }); app.tick(0);
       await app.settled();
-    } else if (cmd === 'sleep' || cmd === 'wait_log') { await app.settled(); settle(); }
+    } else if (cmd === 'sleep' || cmd === 'wait_log') {
+      await app.settled(); settle();
+      const m = /save\/save(\d+)\.tsg/.exec(line);
+      if (m && app.game) saved.push({ slot: Number(m[1]), state: structuredClone(app.game.state) });
+    }
     else if (cmd === 'mark' && a[0] === 'cargo') {
       app.tick(0);
       const unit = +a[1], u = app.game!.state.save.game.realm.realmUnits.items[unit];
@@ -67,5 +74,5 @@ export async function tradeReplay(set: string, onShot: (s: TradeShot) => void, m
       marks.push({ line: n, unit, oracle: a.slice(2).map(Number), port });
     } else if (cmd === 'shot') { settle(); onShot({ name: a[0], frame: app.render(), app }); }
   }
-  return { app, marks };
+  return { app, marks, saves: saved };
 }

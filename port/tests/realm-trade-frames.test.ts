@@ -8,7 +8,11 @@ import { infoValueRects, STORAGE_AT, STORAGE_SIZE, TRADE_AT, TRADE_SIZE, UNITCMD
 import { realmPanelCtx } from '../src/app/panels/realm.ts';
 import { diffArea, dump } from './lib/panel-frames.ts';
 import { dumpCrop } from './lib/realm-panel-frames.ts';
-import { hasTradeSet, tradeFrame, tradeReplay, type CargoMark, type TradeShot } from './lib/trade-replay.ts';
+import { hasTradeSet, tradeFrame, tradeReplay, tradeSetDir, type CargoMark, type SaveMark, type TradeShot } from './lib/trade-replay.ts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadGame, type GameState } from '../src/core/index.ts';
+import { storedOf } from '../src/view/panels/index.ts';
 
 const SCREEN: Rect = { x: 0, y: 0, w: 800, h: 600 }; // число: экран
 const TRADE: Rect = { ...TRADE_AT, ...TRADE_SIZE };
@@ -38,9 +42,9 @@ const SHOTS: Record<string, Record<string, ShotSpec>> = {
   'trade-r0': { 'list3': { areas: [LIST] }, 'cmd-L-31': { areas: [CMD] }, 't0-S': T, 'list-after-t0': { areas: [LIST] } },
 };
 
-async function runSet(set: string): Promise<{ results: { name: string; residual: number; box: unknown }[]; marks: CargoMark[] }> {
+async function runSet(set: string): Promise<{ results: { name: string; residual: number; box: unknown }[]; marks: CargoMark[]; saves: SaveMark[] }> {
   const results: { name: string; residual: number; box: unknown }[] = [];
-  const { marks } = await tradeReplay(set, (s: TradeShot) => {
+  const { marks, saves } = await tradeReplay(set, (s: TradeShot) => {
     const spec = SHOTS[set][s.name];
     if (!spec) return;
     const ref = tradeFrame(set, s.name);
@@ -55,18 +59,39 @@ async function runSet(set: string): Promise<{ results: { name: string; residual:
     }
     results.push({ name: s.name, residual, box });
   });
-  return { results, marks };
+  return { results, marks, saves };
+}
+
+/** Сохранения эталона набора trade-c0 по слотам (trade_frames.py: save(s, слот, имя)). */
+const SAVE_NAMES: Record<string, Record<number, string>> = { 'trade-c0': { 1: 'cargo.tsg', 2: 'trade.tsg', 3: 'trade19.tsg' } }; // число: слоты 1…3
+/** Что сверяется: отряды (команды, склад +0xa4 и его предел +0xc4, флаги «грузить», хвост маршрута), склады провинций 19, 25, 31
+ *  (Σ запаса готовых складов по ресурсам) и Storage Limit. */
+function tradeFields(s: GameState) {
+  const r = s.save.game.realm;
+  return {
+    units: r.realmUnits.items.map(u => ({ cmds: u.cmds.items.map(c => [c.cls, c.unk10]), cur: u.currentCmd, store: u.unkA4, c4: u.unkC4, here: u.unk28, there: u.unk2e, tail: u.tail })),
+    provinces: [19, 25, 31].map(i => ({ i, limit: r.provinces.items[i].storageLimit, stock: [0, 1, 2, 3, 4, 5].map(k => storedOf(s, i, k)) })), // число: провинции набора
+  };
 }
 
 for (const set of Object.keys(SHOTS)) {
   describe(`торговля против кадров эталона: ${set}`, () => {
     it.skipIf(!hasTradeSet(set))('каждый кадр: окна — 100 % (или записанный остаток); склад отряда после стрелок = эталону', async () => {
-      const { results, marks } = await runSet(set);
+      const { results, marks, saves } = await runSet(set);
       expect(results.map(r => r.name).sort()).toEqual(Object.keys(SHOTS[set]).sort());
       const got = Object.fromEntries(results.map(r => [r.name, r.residual]));
       const want = Object.fromEntries(results.map(r => [r.name, SHOTS[set][r.name].residual ?? 0]));
       expect(got, JSON.stringify(results.filter(r => got[r.name] !== want[r.name]))).toEqual(want);
       for (const m of marks) expect(m.port, `mark строка ${m.line}`).toEqual(m.oracle);
+      // сценарии «до → команды → после»: состояние порта в момент сохранения эталона = его .tsg
+      const names = SAVE_NAMES[set] ?? {};
+      expect(saves.map(x => x.slot).filter(k => names[k])).toEqual(Object.keys(names).map(Number));
+      for (const sv of saves) {
+        const n = names[sv.slot];
+        if (!n) continue;
+        const oracle = loadGame(new Uint8Array(readFileSync(join(tradeSetDir(set), 'save', n))));
+        expect(tradeFields(sv.state), n).toEqual(tradeFields(oracle));
+      }
     }, 300_000); // число: прогон сценария — до 5 мин
   });
 }
