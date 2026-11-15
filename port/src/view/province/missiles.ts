@@ -6,7 +6,7 @@
 //   cBullet (мушкет, пушка): data/8/bullet/bullet.raw (2×2) в ту же точку ❓ (vslot3 cBullet не разобран — как cArrow
 //     без направления; вспышки gunshoot/musketshoot, взрыв gunboom/musketboom — cAnimUFO, не рисуются ❓).
 
-import { blit, type Frame } from '../frame.ts';
+import { blit, type BlitMode, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import type { Pt, Rect } from './geometry.ts';
 
@@ -20,7 +20,13 @@ const SCREEN_PALETTE = 'data/8/pointer.raw';
 export const missileFiles = (): string[] => [ARROW_SPN, SPEAR_SPN, ROCKET_SPN, BULLET_RAW, SCREEN_PALETTE];
 
 /** Что нарисовать: файл (.spn — кадр `frame`; .raw — картинка) в точке мира ближнего вида (x, y). */
-export interface MissileSprite { file: string; frame: number; x: number; y: number }
+export interface MissileSprite {
+  file: string; frame: number; x: number; y: number;
+  /** Палитра — картинка .raw (у кадров .sp0 заклинаний своей нет: data/spell/<имя>.raw 1×1 с палитрой, этап 9). */
+  pal?: string;
+  /** Режим вывода (по умолчанию key — как cArrow::vslot3). */
+  mode?: BlitMode;
+}
 
 /** FUN_081da310 → cUFO::vslot3: снаряды по порядку списка. */
 export function paintMissiles(f: Frame, res: Resources, list: readonly MissileSprite[], view: Pt, win: Rect): void {
@@ -30,7 +36,7 @@ export function paintMissiles(f: Frame, res: Resources, list: readonly MissileSp
     if (u.file.endsWith('.raw')) { const img = res.image(u.file); blit(f, img, sx, sy, img.pal, 'key', win); continue; }
     const s = res.sprite(u.file), fr = s.sprite.frames[u.frame];
     if (!fr) continue;
-    const pal = s.pal[0] ?? (res.has(SCREEN_PALETTE) ? res.image(SCREEN_PALETTE).pal : undefined);
-    if (pal) blit(f, fr, sx + fr.x, sy + fr.y, pal, 'key', win);
+    const pal = u.pal && res.has(u.pal) ? res.image(u.pal).pal : s.pal[0] ?? (res.has(SCREEN_PALETTE) ? res.image(SCREEN_PALETTE).pal : undefined);
+    if (pal) blit(f, fr, sx + fr.x, sy + fr.y, pal, u.mode ?? 'key', win);
   }
 }

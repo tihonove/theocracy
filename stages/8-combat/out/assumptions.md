@@ -237,6 +237,13 @@
 - `port/src/combat/capture.ts` — `if (m.caste === before && m.isHighPriest === high) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
 - `port/src/combat/capture.ts` — `/** Province_ChangeOwner 0x81d6570 📖: (1) игрок → нейтралы — сообщение 10 ❓ текст (событие provinceOwner); (2) оба < 6`
 - `port/src/combat/capture.ts` — `*  здания → новому (FUN_081b0680); к испанцам — vslot 0xf4 зданий и объекты миссий ❓ (этап 12); (4) люди нового племени —`
+- `port/src/combat/cast.ts` — `// тело людей для заклинаний (SpellBody). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
+- `port/src/combat/cast.ts` — `if (!inMen(c.g, x, y) || !freeCell(c.g, x, y)) return null; // CreateMan: занята или непроходима (клетка рамки — тоже ❓)`
+- `port/src/combat/cast.ts` — `leaveTeam(c, m); // Man_Die старого (FUN_080974d0): выход из отряда — как при смерти ❓ (прочее Man_Die не делается)`
+- `port/src/combat/cast.ts` — `if (x < 0 || y < 0) return null; // ❓ отрицательные: у оригинала индекс таблицы DAT_0865a420 вне её — не бывает в провинции`
+- `port/src/combat/cast.ts` — `*  старой клетке (cLightningUFO — вид ❓, в ufoList не кладётся), FUN_0809c5e0 (путь и цель-точка сняты), цель := клетка,`
+- `port/src/combat/cast.ts` — `*  is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */`
+- `port/src/combat/cast.ts` — `/** cMan_ChPriest::vslot29 0x8245040: convertTimer := *(u16*)0x84c8b4d (= 1 в .data, в selap нет ❓ — перезаписывается ли`
 - `port/src/combat/damage.ts` — `*  заклинателю (int)(d·SPELLHIT_TO_EXPERIENCE_PERCENT/100.0) (= 0) 📖. Без заклинателя проверка «враг» не делается ❓`
 - `port/src/combat/drop.ts` — `// для Man_CloneAsCaste). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/fight.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
@@ -265,12 +272,14 @@
 - `port/src/combat/frame.ts` — `*  задан ключ цели goalKey) ❓ — у оригинала один автомат cMan, экономика — vslot52 в нём; приказ игрока работнику,`
 - `port/src/combat/frame.ts` — `*  у командира trunc(Rnd·(2k+1) − k) по x и y, k = ⌊2√n⌋ ❓ (у оригинала 2√n в x87 без округления); затем идти (0xf). */`
 - `port/src/combat/frame.ts` — `/** Конец логики кадра (0x80a6ac0) 📖: Man_UpdateVision; не в здании — у соседей другой стороны засвет 20 (cTribe::IsSameSide ❓`
+- `port/src/combat/frame.ts` — `if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)`
 - `port/src/combat/frame.ts` — `if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»`
 - `port/src/combat/frame.ts` — `if (leader && leader.building && m.caste !== 28 && m.caste !== 2) break; // число: лама, ягуар; вслед в здание (Man_CmdToBuilding) — не сделано ❓`
 - `port/src/combat/frame.ts` — `*  стоп (Man_CmdStop — приказ 0xd) 📖 / ❓ (порядок «вокруг»). */`
 - `port/src/combat/frame.ts` — `const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг`
 - `port/src/combat/grid.ts` — `// порт строит их заново (кэш на кадр, занятость — по запросу). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/grid.ts` — `*  флаг 0x40 ставится по той же маске, поэтому совпадает, если в прямоугольник не заходит след соседней постройки ❓. */`
+- `port/src/combat/heroes.ts` — `/** cMan_Shadow::vslot53 0x8240f00 (тень Stars6, этап 9) 📖: gameInfo.flag50 = 0 ❓ и healOn = 1 (ctor 0x8240e60) — таймер`
 - `port/src/combat/items.ts` — `*  строки), люди в радиусе (cLookAroundInterface FUN_08065e10; порядок обхода — как в оригинале ❓), направление от`
 - `port/src/combat/items.ts` — `/** MG Mask of GOD: свой урон ×10, урон по владельцу (любой) 0 ❓ отладочный. */`
 - `port/src/combat/items.ts` — `*  начальный флаг 0 ❓). */`
@@ -280,8 +289,7 @@
 - `port/src/combat/live.ts` — `/** Потери по ходу боя (смерти в кадре боя, счётчик порта ❓ — у оригинала его нет): игрок, враги. */`
 - `port/src/combat/live.ts` — `/** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —`
 - `port/src/combat/look.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
-- `port/src/combat/look.ts` — `*  FUN_0814aea0 не разобран ❓: порядок — спирали, без предела числа). */`
-- `port/src/combat/look.ts` — `l.ready = true; // ❓ типы 2–5, 7–9 (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)`
+- `port/src/combat/look.ts` — `l.ready = true; // ❓ типы 2–5, 7–9 (кроме колбэка иезуита) (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)`
 - `port/src/combat/missiles.ts` — `// (cBullet::vslot2 0x8257fc0). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/missiles.ts` — `/** Класс снаряда касты (vslot11): 0 cArrow, 1 cSpear, 2/3 cBullet, каста 40 — cRocket; герои — cHeroArrow/cHeroSpear ❓`
 - `port/src/combat/missiles.ts` — `if (!s) return; // ❓ у оригинала — обращение к стрелку без проверки`

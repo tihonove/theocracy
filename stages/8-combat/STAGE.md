@@ -238,3 +238,40 @@
   «Кто внутри здания» из-за этого расходится с эталоном (сценарии О1, О2 в `stages/7-economy/out/scenarios.md`).
   Свойства каст из бинарника уже в ядре (`core/castes.gen.ts`), новый человек — `cMan::cMan` + `Man_RecalcStats` (этап 7).
 - 2026-11-12, менеджер спринта: проверки I1, BI1, K1 из `verified.md` — ваш критерий 10 (в `port/tests/economy-verified.test.ts` стоят `todo`).
+- 2026-11-14, от этапа 9 (кусок А, `stages/9-magic/out/mechanics.md` §4, §7): (1) `combat/look.ts lookAll` (осмотр тип 9, `FUN_0814aea0`) — нет маски племён (`tribeMask & маска ≠ 0`) и проверки края `1 < x < w−1, 1 < y < h−1`; (2) заклинания живут в общем `ufoList` со снарядами (порядок вставки) — для точного порядка ударов нужен общий список или шов «шаг cUFO»; (3) `capture.ts cloneAsCaste` не зовёт `Man_Die` старого (для Nature4 жертва может быть в отряде); (4) ветка `mode 11`, статусы 0x17/0x19, событие 8 → `Spell_Finish`, автоцель жреца — описаны в §2.
+- 2026-11-14, от этапа 9 (кусок Г1) — правка вашего модуля (отдельный коммит), жрец-заклинатель через шов ядра
+  `SpellCaster`/`SpellBody` (mechanics.md этапа 9 §2, §4): новый `combat/cast.ts` (приказы userCmd 0xa/0xb/0xc, ветка mode 11,
+  автоцель vslot13 и охрана — заклинание 1-й кнопки с проверкой маны, BloodThirst 0x12/0x17, охрана 4/0x19, событие 8 →
+  Spell_Finish, смерть → FUN_080a6cc0, тело `bodyOf` для магии, `spellBody` шва); точки вызова в `fight.ts` (attackStep,
+  bloodThirst, guard, guardIdle, lookAround, manDie), `orders.ts` (processUserCommand), `frame.ts` (mode 11, `spellBody`),
+  `missiles.ts` (ufoFrame: заклинания в общем `ufos` со снарядами — `Ufo = Missile | SpellUfo`), `live.ts` (`ManFight.spell`,
+  `spellNo`; `manHit.kind: 'spell'`); `face`/`facing` экспортированы. Без заклинаний поведение и ГСЧ прежние (358 тестов
+  `tests/combat-*` зелёные). Замечено: `drop.ts construct` не ставит `dir = 4`/`poisonImmune` у Shadow/Stonewarrior (cMan_*
+  ctor) — в `cast.ts bodyOf.createMan` добавлено для призыва; у `construct` прочих мест — ❓ ваше решение.
+- 2026-11-14, от этапа 9 (кусок Г1, второй коммит в ваш модуль): `meleeRes`/`missileRes` — **знаковый** char (+0x92/+0x93:
+  `movsbl` в `Man_AddMeleeRes` 0x8099027, `movsbw` в `Man_TakeMeleeHit` 0x8097a13 / `Man_TakeMissileHit` 0x8098011); у вас
+  читались беззнаково (`& 0xff`): отрицательное после Moon2/Soul2 (−80 = байт 176) давало сопротивление 100 вместо 0.
+  Поправлено: `fighter.ts sbyte()` в `addMeleeRes`/`addMissileRes` и `damage.ts` (хранение — байт, как в `.tsg` u8) ✅ эталон
+  `c-nomana-moon2`, `e-res-soul2`. Тело для магии получило `vision` (обзор для `GetRange` = 3·обзор − 3).
+- 2026-11-14, от этапа 9 (кусок Г3) — правка вашего модуля (отдельный коммит): `look.ts lookAll` доделан по `FUN_0814aea0`
+  (тип 9): маска племён (`mask & tribeMask ≠ 0`, по умолчанию все племена 0…10 = 0x7ff) и проверка края, как в `lookSpiral`
+  (у края — только `1 < x < w−1, 1 < y < h−1`). Пункт (1) записи куска А закрыт. Шов ядра `SpellBody.lookAll(x, y, r, mask?)`.
+  `itemWorld.around` (предметы) зовёт без маски — все племена ❓ (маска предметов не сверялась).
+- 2026-11-14, от этапа 9 (кусок Г3) — правка вашего модуля (отдельный коммит): тело магии (`cast.ts bodyOf`) — `addHp`,
+  `setPoison`, `cloneAsCaste` (перед `capture.ts cloneAsCaste` — выход из отряда как при смерти; прочее `Man_Die` старого
+  не делается ❓; пункт (3) записи куска А), `setTribe` (`transferMan(…, false)` + `Man_GoToWork`), `teleport`. Новый приказ
+  **userCmd 4 «телепорт»** (`orders.ts` → `cast.ts teleportOrder`, FUN_080a9bb0: mode 9, путь снят, цель := клетка) и ветка
+  **mode 9** в `frame.ts` (`cast.ts teleportMode`: `freePositions(dest, 1, 1, без построек)[0]` → `moveInGrid` (vslot34),
+  затем `Man_GoToWork`); молния `cLightningUFO` — только вид ❓. Не сделано: `cMan_Jaguar::FollowMaster` (хозяин +0x20c,
+  ягуары Nature6 держатся у жреца, дичают без него) — в бою нет, ягуары Nature6 ведут себя как обычные люди касты 2 ❓.
+- 2026-11-14, от этапа 9 (кусок Г2): `combat/cast.ts bodyOf` — `mapCell` (новый метод шва `SpellBody`, Stars3): клетка карты
+  `manToMapCell`, проверка как у `cSpell_Stars3::vslot8` (`X < W`, `Y < H` без поправки нечётной строки — не `inMap`).
+- 2026-11-14, от этапа 9 (кусок Г2) — правка боя (отдельный коммит, `combat-*` зелёные): (1) **тень Stars6** `cMan_Shadow::vslot53`
+  0x8240f00 — `heroes.ts shadowRegen` (угасание `Star6_Heal` раз в `Star6_HealFrame`, таймер `rt.healTimer`, у новой −1;
+  `gameInfo.flag50` = 0 ❓), вызов в `frame.ts liveTick`; (2) **иезуит** `cMan_ChPriest`: vslot53 (`chPriestTimer`, без регенерации
+  базы), vslot30 `isCaster` = `convertTimer == 0` (`fight.ts`), vslot29 — `convertTimer := 1` (.data 0x84c8b4d ❓) при создании
+  заклинания (`cast.ts`), vslot52 0x8244fc0 — `cast.ts chPriestLook` в конце анимации перед `processUserCommand`: второй запрос
+  осмотра (+0x210, `ManFight.look2`, в очереди сервера — `−номер`), тип 9 с колбэком «колдует» (`look.ts postCastingLook`,
+  `takeCasting`, ветка в `handle`), готов → `userCmd 10` с найденным (никого — 0: приказ сбрасывается в простой — так в оригинале);
+  (3) `lookAll` разбит на `lookType9` (обход с колбэком и ценой); немедленный осмотр тела магии (`SpellBody.lookAll`) кладёт цену
+  в `pc.lookAcc` (как FUN_08065f20 у оригинала — Stars5, Nature4, Soul6).

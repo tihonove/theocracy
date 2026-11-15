@@ -43,8 +43,8 @@ export interface TribeCommands {
   march: { tribe: number; from: number; to: number; count: number; men?: number[] };
   /** Дипломатия: предложение/объявление другому племени. */
   diplomacy: { tribe: number; other: number; action: string };
-  /** Заклинание. */
-  cast: { tribe: number; spell: number; province?: number; target?: number };
+  /** Заклинание (этап 9): жрец `caster` (Man.index) колдует `spell` 1…33 на человека `target` (Man.index) или в точку x, y. */
+  cast: { tribe: number; spell: number; province?: number; target?: number; caster?: number; x?: number; y?: number };
   /** Торговля/цены. */
   trade: { tribe: number; province: number; resource: number; amount: number };
 }

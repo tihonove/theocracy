@@ -33,8 +33,9 @@ import { mapWindow } from '../view/province/index.ts';
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
 import { provinceTerrain } from './terrain.ts';
-import { combatFiles, combatPose, missileSprites } from './combat-view.ts';
-import { ordersAt } from './combat-orders.ts';
+import { combatFiles, combatPose } from './combat-view.ts';
+import { spellFiles, ufoSprites } from './magic-view.ts';
+import { ordersAt, type OrderCtx } from './combat-orders.ts';
 import { battleStatOf } from './combat-stat.ts';
 import {
   gameOverFiles, gameOverLayout, LOCALE_SDB, paintGameOver, scrollPause, scrollReplay, scrollStart, scrollTick, type IntroLayout, type ScrollState,
@@ -42,6 +43,8 @@ import {
 import { paintRealmPointer } from '../view/realm/realm.ts';
 import { battleStatFiles } from '../view/panels/windows/index.ts';
 import { panelCommand, panelValuesFor } from './economy-panels.ts';
+import { magicReal, withMagicValues } from './magic-values.ts';
+import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom } from './realm-world.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
@@ -75,10 +78,12 @@ export class AppSession {
   /** Панели провинции (этап 14): набор (этапы 7–10 расширяют через extendPanel) и источники расчётных чисел. */
   panels: SidePanels;
   panelValues: PanelValues = STUB_VALUES;
+  /** Этап 9: выбранная кнопка заклинания жрецов (Man.spellNo — в .tsg нет; app/magic-orders.ts). */
+  readonly spellSel: SpellSelection = new Map();
 
   /** Источники чисел панелей: экономики партии (economy-panels.ts, этап 15; заглушка — пусто), поверх — panelValues. */
   values(): PanelValues {
-    const econ = panelValuesFor(this.game?.runner.modules, this.params);
+    const econ = withMagicValues(panelValuesFor(this.game?.runner.modules, this.params), this.game?.runner.modules, this.params, this.spellSel); // этап 9: магия
     return this.panelValues === STUB_VALUES ? econ : { ...econ, ...this.panelValues };
   }
 
@@ -140,16 +145,23 @@ export class AppSession {
     if (!this.game || !c || i === null) return null;
     const sc = { ...screenFromState(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel };
     return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: c.selectedMen, mouse: c.input?.mouse ?? 0,
-      drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state });
+      drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state,
+      spellTarget: magicReal(this.game.runner.modules) ? spellTargetFor(this.spellSel) : undefined }); // этап 9: курсор spellcast по выбранному заклинанию
   }
 
   /** Этап 8: приказ правой кнопкой — выделенным своим (app/combat-orders.ts). */
   ordersOf(c: ProvCam, x: number, y: number): Command[] {
     const i = this.shell.province;
     if (!this.game || i === null) return [];
-    const sc = screenFromState(this.game.state, i);
-    return ordersAt({ res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid },
-      c.selectedMen, { x, y }, c.view, mapWindow(c.panel));
+    const ctx = this.orderCtx(i);
+    // этап 9: выбранное заклинание и курсор spellcast — приказ cast (app/magic-orders.ts), иначе — приказ этапа 8
+    const spell = magicReal(this.game.runner.modules) ? spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel), this.spellSel) : null;
+    return spell ?? ordersAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel));
+  }
+
+  private orderCtx(i: number): OrderCtx {
+    const sc = screenFromState(this.game!.state, i);
+    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid };
   }
 
   /** Открытая провинция для окна выхода (FUN_081e72f0): чужие есть — окно, Emulate выключена (этап 14, кусок В). */
@@ -232,7 +244,7 @@ export class AppSession {
           if (!this.game) return;
           // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
           const entered = screenFromState(this.game.state, a.province).province;
-          await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles()]); // этап 8: все действия каст, снаряды, окно итогов
+          await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
           this.game.runner.send({ type: 'enterProvince', province: a.province });
           this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
           // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
@@ -273,7 +285,12 @@ export class AppSession {
         break;
       case 'command': // кнопка панели: команда-заготовка ядра — исполнит модуль аспекта в такте (заглушка — unhandled)
         // команды панелей → команды экономики (economy-panels.ts, этап 15; на заглушке экономики — как есть)
-        if (this.game) for (const c of panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
+        // этап 9: кнопка панели заклинаний (cast без заклинателя) — выбор заклинания выделенным, без цели — приказ (magic-orders.ts)
+        if (this.game) {
+          const i = this.shell.province, spell = magicReal(this.game.runner.modules) && i !== null
+            ? panelSpellCommand(a.command, this.orderCtx(i), this.shell.prov?.selectedMen ?? [], this.spellSel) : null;
+          for (const c of spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
+        }
         break;
       case 'listSlots':
         this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });
@@ -409,7 +426,7 @@ export class AppSession {
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed },
-      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: missileSprites(sc.province), side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
+      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
   }
 
   /** Province Info открыт — рисовать его вместо провинции (FUN_0807b7e0 — отдельный экран). */

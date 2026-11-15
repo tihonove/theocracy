@@ -39,6 +39,10 @@ export interface ManRuntime {
   vision: number; speed: number; guardFlag: number;
   /** cMan::vslot53: регенерация за кадр (+? поле regen), cHero: счётчик кадров регенерации (байт). */
   regen: number; regenCounter: number;
+  /** cMan_Shadow +0x20c healTimer (short, новая тень — −1): угасание Star6_Heal раз в Star6_HealFrame (этап 9). Нет — −1. */
+  healTimer?: number;
+  /** cMan_ChPriest +0x20c convertTimer: vslot29 := 1 (.data 0x84c8b4d), vslot53 −1 за кадр; vslot30 «готов» = 0 (этап 9). */
+  convertTimer?: number;
   /** Последний стрелок (+shooter, Man_TakeMissileHit) — номер человека или 0. */
   shooter: number;
   /** По одному на предмет man.items (тот же порядок). */
@@ -142,15 +146,18 @@ export function setMagicRes(f: Fighter, n: number, sphere: number, env: CombatEn
   recalc(f, env);
 }
 
-/** Man_AddMeleeRes 0x8099000 / Man_AddMissileRes 0x8099060: res += min(n, 100 − res) (байт), пересчёт 📖. */
+/** Знаковый байт (char +0x92/+0x93: movsbl/movsbw в Man_AddMeleeRes и Man_Take*Hit) 📖 — в .tsg u8. */
+export const sbyte = (v: number): number => (v << 24) >> 24; // число: знаковое расширение байта
+
+/** Man_AddMeleeRes 0x8099000 / Man_AddMissileRes 0x8099060: res += min(n, 100 − res) (res — знаковый байт), пересчёт 📖. */
 export function addMeleeRes(f: Fighter, n: number, env: CombatEnv): void {
   if (!isAlive(f.man)) return;
-  f.man.meleeRes = (f.man.meleeRes + Math.min(n, RES_MAX - f.man.meleeRes)) & BYTE;
+  f.man.meleeRes = (f.man.meleeRes + Math.min(n, RES_MAX - sbyte(f.man.meleeRes))) & BYTE;
   recalc(f, env);
 }
 export function addMissileRes(f: Fighter, n: number, env: CombatEnv): void {
   if (!isAlive(f.man)) return;
-  f.man.missileRes = (f.man.missileRes + Math.min(n, RES_MAX - f.man.missileRes)) & BYTE;
+  f.man.missileRes = (f.man.missileRes + Math.min(n, RES_MAX - sbyte(f.man.missileRes))) & BYTE;
   recalc(f, env);
 }
 

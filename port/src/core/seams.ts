@@ -30,6 +30,92 @@ export interface SimContext {
   /** Описание племени data/descr/tribe/tribe%d.dsc (27 чисел по порядку TRIBE_FIELDS загрузчика этапа 2: цены мира/союза,
    *  армия, рост…); нет файла — null (правила, которым оно нужно, отвечают «нет»). Этап 10. */
   readonly tribeDescr?: (tribe: number) => TribeDescr | null;
+  /** Заклинания для автомата жреца (шов модуля магии MagicModule.caster, этап 9): бой создаёт, шагает и удаляет объекты
+   *  cSpell через него. Нет — жрецы не колдуют. */
+  readonly spells?: SpellCaster;
+  /** Люди провинции для заклинаний (шов модуля боя CombatModule.spellBody, этап 9). Нет — заклинаниям не с кем работать. */
+  readonly spellBody?: (s: GameState, province: number) => SpellBody | null;
+}
+
+// ------------------------------------------------------------------ заклинания: жрец (бой) ↔ объект cSpell (магия), этап 9
+
+/** Цель приказа «колдовать»: человек (Man.index, cMan +0x10f attackTarget) и/или клетка людей (+0x16c/+0x170 dest). */
+export interface SpellAim { man: number; x: number; y: number }
+
+/** Что даёт модуль магии автомату жреца (stages/9-magic/out/mechanics.md §2, §4). Объект заклинания — номер (≠ 0). */
+export interface SpellCaster {
+  /** vslot29 жреца (заклинание кнопки `button` 0…5 по классу касты) + проверка маны приказа (беззнаково `mana < цена`,
+   *  сфера заклинания 5 — без проверки). `manaSphere`: сфера, чья мана сверяется ('spell' — приказ игрока FUN_080a9e60,
+   *  'caster' — автоцель vslot13 и охрана: Tribe_GetMana(племя, сфера жреца)). null — каста не колдует / класса нет. */
+  create(s: GameState, province: number, caster: Man, button: number, aim: SpellAim, manaSphere: 'spell' | 'caster', body: SpellBody):
+    { id: number; enough: boolean } | null;
+  /** vslot6 GetRange (байт берёт вызывающий). */
+  range(s: GameState, province: number, id: number, body: SpellBody): number;
+  /** prov.vslot37: объект встал в ufoList (с этого кадра его шагает шаг 11). */
+  insert(s: GameState, province: number, id: number): void;
+  /** Spell_Finish 0x8157ce0: списание маны, опыт жрецу, фаза 1. */
+  finish(s: GameState, province: number, id: number, body: SpellBody): void;
+  /** cSpell::Process 0x8158260 (шаг 11, ufoList): true — удалить узел (объект уже удалён). Нет объекта — true. */
+  process(s: GameState, province: number, id: number, body: SpellBody): boolean;
+  /** Деструктор (vslot0(3)): снять эффекты класса, статистика, удалить. Нет объекта — ничего. */
+  destroy(s: GameState, province: number, id: number, body: SpellBody): void;
+  /** FUN_080a6cc0(жрец, spell, 1): объект в ufoList — Cancel (vslot10), иначе удалить. */
+  release(s: GameState, province: number, id: number, body: SpellBody): void;
+}
+
+/** Люди для заклинаний — тело cMan в руках модуля боя. Номера — Man.index. Все «Man_*» — как в оригинале (проверки «жив»
+ *  внутри). */
+export interface SpellBody {
+  /** manByIndex: человек провинции (и призрак, doing 10); нет — null. */
+  man(idx: number): Man | null;
+  /** Человек в клетке сетки людей; вне сетки — null. */
+  at(x: number, y: number): Man | null;
+  /** Кадр анимации, её длина и накопитель шага (+0x120, +0x121, +0x168) — для сдвига идущего FUN_080997e0. */
+  anim(m: Man): { frame: number; endFrame: number; stepAcc: number };
+  /** Текущий обзор (Man_UpdateVision, cMan +0x84 ❓ имя) — база дальности cSpell::GetRange = 3·обзор − 3. */
+  vision(m: Man): number;
+  /** Man_TakeSpellHit 0x8098180: урон `d` сферы `sphere` от заклинателя `caster` (Man.index; 0/призрак — без него). */
+  spellHit(victim: Man, caster: number, sphere: number, d: number): void;
+  /** Man_AddBonusHP/ST/ATT/DEF (stat 0…3). */
+  addBonus(m: Man, stat: number, n: number): void;
+  /** Man_AddMeleeRes / Man_AddMissileRes (+= min(n, 100 − res)), Man_SetMagicRes (присвоить; сфера 5 — всем). */
+  addMeleeRes(m: Man, n: number): void;
+  addMissileRes(m: Man, n: number): void;
+  setMagicRes(m: Man, n: number, sphere: number): void;
+  /** Man_Blind / Man_Stun (живому — стоп и таймер), Man_ClearStun, Man_AddHideTime (без проверки «жив»). */
+  blind(m: Man, frames: number): void;
+  stun(m: Man, frames: number): void;
+  clearStun(m: Man): void;
+  addHideTime(m: Man, n: number): void;
+  /** cProvince::CreateMan vslot55 0x81d79b0 (реальный режим): клетка вне сетки, занята или непроходима — null; иначе новый
+   *  человек касты в клетке (cMan::cMan — 2 Rnd), на карте и в списке племени. */
+  createMan(x: number, y: number, caste: number, tribe: number): Man | null;
+  /** SetDoing 0x809bf60. */
+  setDoing(m: Man, doing: number): void;
+  /** Man_Die 0x8098980. */
+  die(m: Man): void;
+  /** cMan +0x1ac currentSpell (0 — нет). */
+  currentSpell(m: Man): number;
+  /** FUN_080a6cc0(m, id, 0): если m держит `id` — отпустить (currentSpell := 0). */
+  detach(m: Man, id: number): void;
+  /** Приказ жрецу (SelectSpell + CastSelf/CastAt/CastAtPoint, userCmd 0xc/0xa/0xb; оглушённому — ничего). */
+  order(m: Man, button: number, kind: 'self' | 'man' | 'point', aim: SpellAim): void;
+  /** Man_AddHP 0x80988c0 (живому: hp += n, обрезка [0, maxHp], пересчёт); Man_SetPoison 0x8098c80 (живому). Этап 9 (Nature2/5, Soul1). */
+  addHp(m: Man, n: number): void;
+  setPoison(m: Man, n: number): void;
+  /** Man_CloneAsCaste 0x81bed40 (живому): новый человек касты `caste` на месте, номер — прежний (обмен номеров), опыт —
+   *  только бойцу, у ламы предметы падают; старый — Man_Die (выход из отряда). Возврат — новый (неживой — тот же). Nature4. */
+  cloneAsCaste(m: Man, caste: number): Man;
+  /** Man_SetTribe 0x8098b00: cProvince::vslot45 (без отряда: отряд распадается) + Man_GoToWork. Nature4, Soul6. */
+  setTribe(m: Man, tribe: number): void;
+  /** Man_Teleport 0x80a8b20: отложенная команда userCmd 4 в клетку (исполнит автомат человека: mode 9). Soul5. */
+  teleport(m: Man, x: number, y: number): void;
+  /** Осмотр вокруг клетки (сервер осмотра, тип 9 немедленно, FUN_0814aea0): живые и видимые (0x50000) с d < r, у кого
+   *  (mask & tribeMask) ≠ 0 (по умолчанию все племена 0…10), у края сетки — только 1 < x < w−1, 1 < y < h−1; порядок спирали. */
+  lookAll(x: number, y: number, r: number, mask?: number): Man[];
+  /** Байт [0] клетки карты под клеткой людей (x/3, (y/6)·2 по таблице DAT_0865a420); вне карты (X < 0, X ≥ W, Y < 0, Y ≥ H) —
+   *  null. Stars3 (шаг вихря: флаг постройки 0x40). Этап 9. */
+  mapCell(x: number, y: number): number | null;
 }
 
 /** Числа tribe%d.dsc по порядку файла (@loaders/formats/dsc.ts TRIBE_FIELDS): [25] — мир за провинцию, [26] — союз. */
@@ -92,11 +178,22 @@ export interface CombatModule extends SimModule {
   stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
   /** Человек занят приказом боя (SimContext.manOrdered). */
   ordered?(man: Man): boolean;
+  /** Люди провинции для заклинаний (SimContext.spellBody, этап 9). Нет карты — null. */
+  spellBody?(s: GameState, province: number, ctx: SimContext): SpellBody | null;
 }
 
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */
 export interface MagicModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** Проход провинций после суток Realm, ДО economy.provincesPass (FUN_081faba0 → cProvince::Emulate → Building_Emulate →
+   *  vslot14 cPyramidBuilding::Tick 0x81b9ba0: мана пирамид и выдача жертв). Модуль читает Province.lastEmulateDay раньше,
+   *  чем экономика его сдвинет; `days` — сколько суток прошло в этом кадре Realm. Нет — ничего. Этап 9. */
+  provincesPass?(s: GameState, days: number, ctx: SimContext): void;
+  /** Объекты заклинаний для автомата жреца (SimContext.spells). Нет — жрецы не колдуют. Этап 9. */
+  caster?(ctx: SimContext): SpellCaster;
+  /** Выход из провинции (cMan::ChangeToRealMode → FUN_080a6cc0, cProvince::vslot2 0x81c9110: все объекты ufoList
+   *  удаляются — деструкторы заклинаний), до экономики выхода ❓ порядок. Нет — ничего. Этап 9. */
+  provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
 }
 
 /** Что видит ИИ племени. `state` — только чтение; своё — память `memory` (в оригинале cEmpireAI, пишется в .tsg). */

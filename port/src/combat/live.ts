@@ -19,10 +19,11 @@ export const RS = { none: 0, greedy: 1, wave: 2, done: 3, fail: 4 } as const; //
 
 /** Отложенный приказ игрока (+0x98 userCmd и аргументы +0x9c…+0xad) 📖. */
 export interface UserCmd {
-  /** 1 идти в точку, 2 в здание, 5 выйти из здания, 0xd стоп, 0xe охранять здесь, 0xf Guard, 0x10 охранять точку. */
+  /** 1 идти в точку, 2 в здание, 5 выйти из здания, 0xa/0xb/0xc колдовать на человека/в точку/без цели, 0xd стоп,
+   *  0xe охранять здесь, 0xf Guard, 0x10 охранять точку. */
   cmd: number;
   x?: number; y?: number; building?: number;
-  /** +0x9c userCmdMan — номер человека (приказ 7 «атаковать»). */
+  /** +0x9c userCmdMan — номер человека (приказ 7 «атаковать», 0xa «колдовать на человека»). */
   man?: number;
   /** +0xad «флаг команды» (cmdFlag после исполнения). */
   flag: boolean;
@@ -66,6 +67,8 @@ export interface LookReq {
   mask: number; flags: number; man: number;
   /** +0x40 задержка (short), +0x39 найденный (номер человека, 0 — никого), +0x38 «готов». */
   delay: number; found: number; ready: boolean;
+  /** Тип 9 (FUN_08065e10): колбэк +0x30 — 'casting' (FUN_08244fa0 иезуита: каста ≠ 27 и currentSpell ≠ 0). Этап 9. */
+  pred?: 'casting';
 }
 
 /** Поля боя cMan (не в .tsg): цели, атакующие, маска событий анимации, осмотр, биты видимости 📖. */
@@ -76,8 +79,13 @@ export interface ManFight {
   attackers: number;
   /** +0x123 маска уже сработавших событий кадров анимации (бит 1 выстрел, 2 удар, 4/8 заклинание). */
   events: number;
+  /** +0x1ac currentSpell — объект заклинания (номер шва SpellCaster, 0 — нет), +0x1b4 spellNo — выбранная кнопка 0…5
+   *  (−1 — нет; после каждого приказа колдовать 0). Этап 9. */
+  spell?: number; spellNo?: number;
   /** +0x19c осмотр. */
   look: LookReq;
+  /** cMan_ChPriest +0x210 — второй запрос осмотра иезуита (свой, «кто колдует»; в очереди сервера — как −номер). Этап 9. */
+  look2?: LookReq;
   /** Биты tribeMask (+0x1a0), которые пишет cMan::Process: 18 «виден», 19 «не отравлен» (в .tsg — как были) 📖. */
   visible: boolean; clean: boolean;
 }
@@ -97,6 +105,12 @@ export interface Missile {
   /** cBullet +0x50: первый кадр полёта ещё не был (пересчёт старта по таблице выстрела). */
   first: boolean;
 }
+
+/** Заклинание в ufoList провинции (cSpell — объект модуля магии, шов SpellCaster) 📖 этап 9: снаряды и заклинания идут в
+ *  одном списке в порядке вставки. */
+export interface SpellUfo { spell: number }
+export type Ufo = Missile | SpellUfo;
+export const isSpellUfo = (u: Ufo): u is SpellUfo => 'spell' in u;
 
 /** Состояние боя провинции (FUN_081d7e40, cProvince +0x40a4c…+0x40e7c) 📖. */
 export interface BattleState {
@@ -127,7 +141,7 @@ export interface ProvinceCombat {
   looks?: number[]; routeSpent?: number; lookSpent?: number; lookAcc?: number;
   /** Последний уровень волны TD (DAT_08641168) и окна (DAT_086411c8) — цена в квоте пути. */
   tdLevel?: number; winLevel?: number;
-  ufos?: Missile[]; battle?: BattleState;
+  ufos?: Ufo[]; battle?: BattleState;
   /** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —
    *  у оригинала счётчик идёт с запуска игры; в .tsg его нет, порт считает от входа (0). */
   vmBase?: number;
@@ -136,7 +150,7 @@ export interface ProvinceCombat {
 declare module '../core/command.ts' {
   interface EventMap {
     /** Удар или попадание (Man_TakeMeleeHit / Man_TakeMissileHit). */
-    manHit: { province: number; attacker: number; victim: number; damage: number; kind: 'melee' | 'missile'; killed: boolean };
+    manHit: { province: number; attacker: number; victim: number; damage: number; kind: 'melee' | 'missile' | 'spell'; killed: boolean };
     /** Смерть (FUN_080974d0). */
     manDied: { province: number; man: number; tribe: number };
     /** У убитого были предметы (FUN_080a83b0 — выпадают cMitemObj, событие itemDropped на каждый). */

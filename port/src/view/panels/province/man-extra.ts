@@ -84,13 +84,23 @@ export const SPELL_FILES: readonly string[] = [VKER, ...SPHERE_STEM.flatMap((_, 
 
 export function hasSpells(m: Man): boolean { return m.sphere !== NO_SPHERE && m.sphere < SPHERE_STEM.length; }
 
-export function spellElements(m: Man): Element[] {
+declare module '../values.ts' {
+  interface PanelValueMap {
+    /** Выбранная кнопка заклинания жреца Man.spellNo (+0x1b4, 0…5; в .tsg нет) — выделенного одного; нет источника — 0. Этап 9. */
+    'man.spellNo': true;
+  }
+}
+
+/** Нажатая кнопка панели заклинаний: место 'man.spellNo' (модуль магии / приложение), нет — SPELL_NO. */
+const spellNoOf = (c: PanelCtx | undefined): number => { const v = c?.values['man.spellNo']?.(c); return typeof v === 'number' ? v : SPELL_NO; };
+
+export function spellElements(m: Man, c?: PanelCtx): Element[] {
   if (!hasSpells(m)) return [];
-  const o = SPELL_AT, s = m.sphere;
+  const o = SPELL_AT, s = m.sphere, sel = spellNoOf(c);
   const out: Element[] = [{ kind: 'image', x: o.x, y: o.y, img: VKER, mode: 'key' }];
   const n = m.isHighPriest ? SPELLS : LOW_SPELLS;
   for (let i = 0; i < n; i++) {
-    out.push({ kind: 'button', id: `spell-${i}`, x: o.x + SPELL_X[i >> 1]!, y: o.y + SPELL_Y[i & 1]!, img: spellImg(s, i, i === SPELL_NO), pressedImg: spellImg(s, i, true),
+    out.push({ kind: 'button', id: `spell-${i}`, x: o.x + SPELL_X[i >> 1]!, y: o.y + SPELL_Y[i & 1]!, img: spellImg(s, i, i === sel), pressedImg: spellImg(s, i, true),
       msg: SPELL_MSG + s * SPELLS + i, command: c => ({ type: 'cast', tribe: c.tribe, province: c.province, spell: i }) }); // команда ядра cast (Notify 0x80d1c80: труба 0x20 — выбрать заклинание выделенным)
   }
   return out;

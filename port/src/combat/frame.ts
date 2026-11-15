@@ -18,10 +18,11 @@ import { dirTo, manAt, step } from './grid.ts';
 import { itemsTick, type ItemWorld } from './items.ts';
 import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
 import { ufoFrame } from './missiles.ts';
+import { bodyOf, castMode, chPriestLook, teleportMode } from './cast.ts';
 import { CMD } from './orders.ts';
 import { isAlive, type CombatEnv } from './fighter.ts';
 import { frameTick } from './formulas.ts';
-import { heroRegen, isHero, regenTick } from './heroes.ts';
+import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './heroes.ts';
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
 import { DOING, MODE, STATUS, fightOf, liveOf, provLive, resetLive } from './live.ts';
 import {
@@ -56,7 +57,7 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   const relink = () => { leaders.clear(); for (const l of p.men) for (const gr of l.groups) for (const m of gr.members) leaders.set(m, gr.leader); };
   relink();
   const env: CombatEnv = envOf(s, ctx);
-  const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, leaderOf: m => leaders.get(m) ?? null, relink,
+  const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, spells: ctx.spells, leaderOf: m => leaders.get(m) ?? null, relink,
     building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e) };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
@@ -115,13 +116,15 @@ const ATTACKERS_PERIOD = 100; // число: attackers −1 раз в 100 кад
 const BIT_ALIVE_STEP = 0x14; // число: unk_122 := 20 при ходьбе
 const STUCK_GUARD = 0x32; // число: unk_17f := 50 — «застрял» в охране (cMan::Process Move 0)
 const DOING_DYING_ANIM = 2; // число: doing 2 — анимация смерти
+const C_SHADOW = 3, C_CHPRIEST = 27; // число: касты cMan_Shadow, cMan_ChPriest (свои vslot52/53, этап 9)
 
 /** Таймеры живого (cMan::Process 0x80a0d00…0x80a12cf) 📖: усталость, невидимость (бит 18 «виден»), vslot53, яд (бит 19
  *  «не отравлен»), findRouteCounter, перезарядка, attackers (раз в 100 кадров), unk_17f, unk_122, слепота. */
 function liveTick(c: MoveCtx, m: Man, frame: number): void {
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt, ft = fightOf(m);
   const f = fighterFor(c, m);
-  frameTick(f, frame, m.building ? null : cellType(c.g, m), c.env, x => (isHero(x) ? heroRegen(x, c.env) : regenTick(x, c.env)));
+  frameTick(f, frame, m.building ? null : cellType(c.g, m), c.env, x => (isHero(x) ? heroRegen(x, c.env) // vslot53 по классу
+    : x.man.caste === C_SHADOW ? shadowRegen(x, c.env) : x.man.caste === C_CHPRIEST ? chPriestTimer(x) : regenTick(x, c.env)));
   ft.visible = !(rt.hideTime !== 0 && rt.revealTime === 0);
   ft.clean = !m.poisoned;
   if (mv.findRouteCounter > 0) mv.findRouteCounter--;
@@ -165,6 +168,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
     return;
   }
   setDoing(c, m, DOING.stand);
+  if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)
   processUserCommand(c, m);
   dropTargets(c, m);
   if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»
@@ -225,6 +229,12 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
     case MODE.guard:
       guard(c, m);
       break;
+    case MODE.cast: // mode 11 Cast (этап 9, cast.ts)
+      castMode(c, m);
+      break;
+    case MODE.teleport: // mode 9 Teleport (этап 9, cast.ts)
+      teleportMode(c, m);
+      break;
     case MODE.follow:
       follow(c, m, {
         setDoing: d => { setDoing(c, m, d); }, walk: () => walkToTarget(c, m), route: () => needRoute(c, m), speed: () => speedNow(c, m),
@@ -233,6 +243,12 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       break;
   }
   epilogue(c, m);
+}
+
+/** Шов магии (SimContext.spellBody): люди провинции для заклинаний над кадром боя (cast.ts bodyOf); нет карты — null. */
+export function spellBody(s: GameState, province: number, ctx: SimContext) {
+  const g = gridFor(s, province, ctx.terrain);
+  return g ? bodyOf(moveCtx(s, province, g, ctx)) : null;
 }
 
 /** Шов экономики (SimContext.stepToward): работник идёт к цели настоящим путём — запрос в очереди, WalkToTarget с

@@ -18,13 +18,15 @@ const SIDE = 2 * MAXRAD + 1; // число: таблица расстояний 
 const BORDER = 1; // число: край сетки в FUN_08149990 — годна клетка 1 < x < w − 1, 1 < y < h − 1
 const PAIR = 2; // число: строки парами (линейный индекс y·w + x + (y >> 1))
 
-export const LOOK = { enemy: 0, player: 1, one: 6, none: 10 } as const; // число: типы запроса +0x18 (FUN_08065f20)
+export const LOOK = { enemy: 0, player: 1, one: 6, all: 9, none: 10 } as const; // число: типы запроса +0x18 (FUN_08065f20)
 /** Требуемые биты tribeMask: 0xd0000 — жив, виден, не отравлен (не игрок), 0xf0000 — и боец (игрок), 0x50000 — жив и
  *  виден (проверка одного), 0x10000 — жив (FUN_08065310, 08065490, 08065bc0) 📖. */
 export const FLAGS = { enemy: 0xd0000, player: 0xf0000, seen: 0x50000, alive: 0x10000 } as const; // число: биты +0x1a0
 const BIT_ALIVE = 0x10000, BIT_FIGHTER = 0x20000, BIT_VISIBLE = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 16–19
 const TRIBE_BITS = 0xffff; // число: младшие 16 бит — 1 << племя
 const TRIBES = 11; // число: племена 0…10 (маска врагов, цикл bVar6 < 0xb)
+const C_CHPRIEST = 27; // число: каста cMan_ChPriest (колбэк FUN_08244fa0: caste ≠ 0x1b)
+const ALL_TRIBES = (1 << TRIBES) - 1; // 0x7ff — маска «все племена» осмотра тип 9 (Nature4 0x826f5c0, Soul6 0x82797b0)
 
 /** Спираль (FUN_08149690): для d = 1…60 — строки r, затем столбцы c таблицы 121×121 с round(√((r−60)² + (c−60)²)) = d;
  *  смещение (c−60)·(w+1) + (r−60)·w, т. е. оси — направления 3 и 5 сетки людей. Таблица расстояний — для типа 6. */
@@ -89,18 +91,46 @@ export function lookSpiral(g: MenGrid, cx: number, cy: number, radius: number, m
   return { found: null, cost };
 }
 
-/** Все люди с флагами на спирали d < радиуса по порядку обхода (мир предметов: «вокруг», FUN_08065e10 тип 9 — обработчик
- *  FUN_0814aea0 не разобран ❓: порядок — спирали, без предела числа). */
-export function lookAll(g: MenGrid, cx: number, cy: number, radius: number, flags: number): Man[] {
-  const t = spiralTable(), out: Man[] = [];
-  for (let k = 0; k < t.d.length && t.d[k] < radius; k++) {
-    const x0 = cx, y0 = cy;
-    const idx = y0 * g.w + x0 + (y0 >> 1) + t.j[k] * (g.w + 1) + t.i[k] * g.w;
-    if (idx < 0 || idx >= g.occ.length) continue;
-    const m = g.occ[idx] ? g.byIndex.get(g.occ[idx]) : undefined;
-    if (m && (tribeMask(m) & flags) === flags) out.push(m);
-  }
+/** FUN_0814aea0 (тип 9 «все вокруг», FUN_08065e10): все люди на спирали d < радиуса, у кого (mask & tribeMask) ≠ 0 и все
+ *  флаги есть, по порядку обхода (обратный вызов магии всегда 0 — обход до конца). Край — как lookSpiral: у края сетки
+ *  (проверка по строкам ±MAXRAD) клетка годна только при 1 < x < w−1, 1 < y < h−1 📖 (cLookAroundInterface.c FUN_0814aea0).
+ *  `mask` по умолчанию — все племена 0…10 (0x7ff — Nature4/Soul6). */
+export function lookAll(g: MenGrid, cx: number, cy: number, radius: number, flags: number, mask: number = ALL_TRIBES, pc?: ProvinceCombat): Man[] {
+  const out: Man[] = [];
+  const r = lookType9(g, cx, cy, radius, flags, mask, m => { out.push(m); return false; });
+  if (pc) pc.lookAcc = (pc.lookAcc ?? 0) + r.cost; // немедленный запрос (задержка −1): цена — в сервер (FUN_08065f20 +0x18)
   return out;
+}
+
+/** Обход FUN_0814aea0 с колбэком: колбэк вернул true — найден, обход кончен. Цена: +1 за смещение, +1 за человека в клетке,
+ *  +1 если прошёл маску и флаги 📖. Возврат: найденный (null — никого) и цена. */
+function lookType9(g: MenGrid, cx: number, cy: number, radius: number, flags: number, mask: number, cb: (m: Man) => boolean): { found: Man | null; cost: number } {
+  const t = spiralTable();
+  const w = g.w, h = g.h, L = cy * w + cx + (cy >> 1);
+  const rowOf = (idx: number) => idx < 0 ? -1 : Math.floor((idx * PAIR + 1) / (w * PAIR + 1));
+  const xOf = (idx: number, y: number) => idx - (y * w + (y >> 1));
+  const span = (PAIR * w + 1) * MAXRAD;
+  const top = L - span, bot = L + span, yt = rowOf(top), yb = rowOf(bot);
+  const edge = yt < PAIR || xOf(top, yt) < PAIR || xOf(bot, yb) >= w - 1 || yb >= h - 1;
+  let cost = 0;
+  for (let k = 0; k < t.d.length && t.d[k] < radius; k++) {
+    cost++;
+    const idx = L + t.j[k] * (w + 1) + t.i[k] * w;
+    if (edge) {
+      const y = rowOf(idx), x = y < 0 ? -1 : xOf(idx, y);
+      if (!(x > BORDER && y > BORDER && x < w - 1 && y < h - 1)) continue;
+    }
+    const n = idx >= 0 && idx < g.occ.length ? g.occ[idx] : 0;
+    const m = n ? g.byIndex.get(n) : undefined;
+    if (!m) continue;
+    cost++;
+    const tm = tribeMask(m);
+    if ((mask & tm) !== 0 && (tm & flags) === flags) {
+      cost++;
+      if (cb(m)) return { found: m, cost };
+    }
+  }
+  return { found: null, cost };
 }
 
 /** FUN_0814a930 (тип 6): человек `who` в радиусе (d ≤ r по той же таблице) от центра и с флагами. Цена: 0 (нет флагов),
@@ -123,6 +153,8 @@ export function seeNow(pc: ProvinceCombat, cx: number, cy: number, radius: numbe
 }
 
 const queueOf = (pc: ProvinceCombat): number[] => (pc.looks ??= []);
+/** Запрос по ключу очереди: номер человека — +0x19c, −номер — второй запрос иезуита (+0x210) 📖. */
+const reqOf = (m: Man, key: number): LookReq => (key < 0 ? (fightOf(m).look2 ??= newLook()) : fightOf(m).look);
 export const lookQueued = (pc: ProvinceCombat, m: Man): boolean => queueOf(pc).includes(m.index);
 
 /** Поставить отложенный запрос осмотра человека (FUN_08065310 / 08065490 / 08065610 / 08065790 / 08065bc0 + FUN_08065eb0):
@@ -146,6 +178,24 @@ export function postEnemyLook(pc: ProvinceCombat, m: Man, radius: number, env: C
 /** Осмотр «следить за целью» (FUN_08065b30: тип 6, радиус 3·обзор, флаги 0x50000) 📖. */
 export function postFollowLook(pc: ProvinceCombat, m: Man, target: Man | null, delay: number): void {
   postLook(pc, m, { type: LOOK.one, cx: m.x, cy: m.y, radius: (liveOf(m).rt.vision * 3) & 0xff, mask: 0, flags: FLAGS.seen, man: target?.index ?? 0 }, delay); // число: 3·обзор, байт
+}
+
+/** cMan_ChPriest::vslot52 0x8244fc0: второй запрос (+0x210) — FUN_08065e10: тип 9, центр — своя клетка, радиус
+ *  3·обзор (байт), все племена 0x7ff, «жив и виден» 0x50000, колбэк «колдует», задержка 10 (как postLook) 📖. */
+export function postCastingLook(pc: ProvinceCombat, m: Man, delay: number): void {
+  const l = reqOf(m, -m.index);
+  Object.assign(l, { type: LOOK.all, cx: m.x, cy: m.y, radius: (liveOf(m).rt.vision * 3) & 0xff, mask: ALL_TRIBES, flags: FLAGS.seen, man: 0, pred: 'casting' }); // число: 3·обзор, байт
+  const inq = queueOf(pc).includes(-m.index);
+  if (!inq || delay < l.delay) l.delay = delay;
+  if (!inq) queueOf(pc).push(-m.index);
+}
+/** Второй запрос иезуита: «готов» (FUN_080650f0, со сбросом) и найденный (LookAround_GetFound: призрак — сброс) 📖. */
+export function takeCasting(m: Man, byIndex: (i: number) => Man | null): { ready: boolean; found: Man | null } {
+  const l = reqOf(m, -m.index), ready = l.ready;
+  l.ready = false;
+  let f = l.found ? byIndex(l.found) : null;
+  if (f && f.doing === 10) { l.found = 0; f = null; } // число: doing 10 — призрак
+  return { ready, found: f };
 }
 
 /** FUN_08065090: снять запрос (из очереди; задержка 10, «готов» 0) 📖. */
@@ -186,7 +236,13 @@ function handle(g: MenGrid, l: LookReq): number {
     l.ready = true;
     return r.cost;
   }
-  l.ready = true; // ❓ типы 2–5, 7–9 (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)
+  if (l.type === LOOK.all && l.pred === 'casting') { // FUN_0814aea0 с колбэком иезуита: нашёл — заменить, не нашёл — прежний
+    const r = lookType9(g, l.cx, l.cy, l.radius, l.flags, l.mask, m => m.caste !== C_CHPRIEST && (fightOf(m).spell ?? 0) !== 0);
+    if (r.found) l.found = r.found.index;
+    l.ready = true;
+    return r.cost;
+  }
+  l.ready = true; // ❓ типы 2–5, 7–9 (кроме колбэка иезуита) (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)
   return 0;
 }
 
@@ -197,9 +253,9 @@ export function serviceLooks(g: MenGrid, pc: ProvinceCombat, budget: number): nu
   let spent = pc.lookAcc ?? 0;
   const q = queueOf(pc);
   for (const idx of [...q]) {
-    const m = g.byIndex.get(idx);
+    const m = g.byIndex.get(Math.abs(idx));
     if (!m) { q.splice(q.indexOf(idx), 1); continue; }
-    const l = fightOf(m).look;
+    const l = reqOf(m, idx);
     if (spent < budget && l.delay < 1) {
       q.splice(q.indexOf(idx), 1);
       spent += handle(g, l);

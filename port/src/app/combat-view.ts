@@ -9,7 +9,7 @@
 //     Живое состояние порта хранит только «пройдено» (после шага) — место и дугу на последнем вызове считаем отсюда.
 
 import type { Man, Province } from '../core/index.ts';
-import type { Missile } from '../combat/index.ts';
+import { isSpellUfo, type Missile } from '../combat/index.ts';
 import { ARROW_SPN, BULLET_RAW, CASTE_ANIMS, menOnMap, missileFiles, ROCKET_SPN, SPEAR_SPN, type MissileSprite } from '../view/province/index.ts';
 
 /** Поза человека для вида (people.ts PeopleOptions.pose): шаг анимации из живого состояния; нет его — как в сохранении. */
@@ -52,7 +52,7 @@ export function missileSprite(u: Missile): MissileSprite {
 }
 
 /** Снаряды провинции в порядке ufoList. */
-export const missileSprites = (p: Province): MissileSprite[] => (p.combat?.ufos ?? []).map(missileSprite);
+export const missileSprites = (p: Province): MissileSprite[] => (p.combat?.ufos ?? []).filter((u): u is Missile => !isSpellUfo(u)).map(missileSprite);
 
 /** Файлы боя на кадре: все действия анимаций каст, что есть на карте (смена действия не ждёт загрузки), и снаряды. */
 export function combatFiles(p: Province): string[] {

@@ -232,3 +232,20 @@
   склады в стройке (и снесённые); оригинал — только готовые ✅ кадры этапа 7 e7-build (Small Store 714 строится: 2300, не 3700),
   e7-demolish (900). Исправлено отдельным коммитом ветки `stage/15-economy-panels` (условие как у `storedInStores`), тест —
   `tests/economy-province-rate.test.ts`.
+- 2026-11-14, от этапа 9 (кусок Б, мана): правки ядра отдельным коммитом ветки `stage/9-magic`. (1) `seams.ts`: у `MagicModule`
+  необязательный `provincesPass?(s, days, ctx)` — мана пирамид (vslot14 `cPyramidBuilding::Tick` 0x81b9ba0 из `Building_Emulate`)
+  считается модулем магии; `step.ts` зовёт его в кадре Realm **до** `economy.provincesPass` (модуль читает `lastEmulateDay`, пока
+  экономика его не сдвинула). (2) `command.ts`: у `cast` необязательные `caster` (Man.index), `x`, `y`. Описание в
+  `out/seams.md` не правил — допишите строку шва при случае.
+- 2026-11-14, от этапа 9 (кусок А): `core/save/types.ts` `Building.pyramid` — имена по коду (`cPyramidBuilding` 0x81bc7a0/0x81bc5f0): `unk230` = `sacrificing` (u8 +0x230), `tail = [sacrificeCaste +0x381, sacrificeClock +0x385, manaClock +0x389]`; порядок пар (victimsLeft, manaPerVictim) верный — ❓ можно снять.
+- 2026-11-14, от этапа 9 (кусок Г1): шов «жрец ↔ заклинание» в `core/seams.ts`: типы `SpellAim`, `SpellCaster` (объект cSpell у
+  модуля магии: create/range/insert/finish/process/destroy/release), `SpellBody` (люди для заклинаний у модуля боя: удар
+  заклинанием, прибавки, слепота, призыв, приказ жрецу, осмотр…); `SimContext.spells` / `SimContext.spellBody`;
+  `CombatModule.spellBody?`, `MagicModule.caster?`, `MagicModule.provinceLeave?`. `step.ts`: подключение обоих швов в ctx и
+  `magic.provinceLeave` при выходе из провинции **до** `economy.provinceLeave` (❓ порядок внутри `cProvince::vslot2`).
+  Описание в `out/seams.md` не правил — допишите при случае.
+- 2026-11-14, от этапа 9 (кусок Г3) — правка ядра (отдельный коммит): `SpellBody` дополнен `addHp` (Man_AddHP), `setPoison`,
+  `cloneAsCaste` (Man_CloneAsCaste — лама Nature4), `setTribe` (Man_SetTribe — Nature4, Soul6), `teleport` (Man_Teleport —
+  отложенная команда userCmd 4, Soul5); `lookAll(x, y, r, mask?)` — маска племён осмотра тип 9. Реализация — у боя (`combat/cast.ts`).
+- 2026-11-14, от этапа 9 (кусок Г2) — правка ядра (отдельный коммит): `SpellBody.mapCell(x, y)` — байт [0] клетки карты
+  под клеткой людей (вне карты — null) для шага вихря Stars3 (флаг постройки 0x40). Реализация — у боя (`combat/cast.ts`).

@@ -10,7 +10,8 @@ import { combatOf } from './formulas.ts';
 import { heroDealt } from './heroes.ts';
 import { HIT_MISSILE, itemsDealt } from './items.ts';
 import { manAt, step } from './grid.ts';
-import { provLive, type Missile } from './live.ts';
+import { isSpellUfo, provLive, type Missile, type Ufo } from './live.ts';
+import { spellUfoStep } from './cast.ts';
 import { fighterFor, type MoveCtx } from './move.ts';
 
 const CELL_W = 32, CELL_H = 20; // число: пикселей клетки людей вида (cManMatrix +0x40 = 0x20, +0x44 = 0x14 — FUN_0814b2a0)
@@ -135,12 +136,16 @@ function area(c: MoveCtx, u: Missile): void {
   }
 }
 
-/** Шаг 11 кадра: снаряды по порядку вставки; вернувшие true — удаляются 📖 (заклинания и прочие cUFO — этапы 9, 12). */
+/** Шаг 11 кадра: снаряды и заклинания (cSpell::Process — шов магии, этап 9) по порядку вставки; вернувшие true —
+ *  удаляются 📖 (прочие cUFO — этап 12). */
 export function ufoFrame(c: MoveCtx): void {
   const pc = provLive(c.p);
   const list = pc.ufos ?? [];
-  const keep: Missile[] = [];
-  for (let i = 0; i < list.length; i++) if (!ufoStep(c, list[i])) keep.push(list[i]);
+  const keep: Ufo[] = [];
+  for (let i = 0; i < list.length; i++) {
+    const u = list[i];
+    if (!(isSpellUfo(u) ? spellUfoStep(c, u.spell) : ufoStep(c, u))) keep.push(u);
+  }
   // снаряды, выпущенные во время шага 11 (их нет: выстрел — из шага 9), сохраняются
   pc.ufos = keep.concat((pc.ufos ?? []).slice(list.length));
 }
