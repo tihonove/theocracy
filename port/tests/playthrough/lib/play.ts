@@ -39,7 +39,7 @@ export const playRecord = <T = any>(name: string): T =>
   JSON.parse(readFileSync(join(repoRoot, `stages/13-playthrough/out/records/${name}.json`), 'utf8')) as T;
 
 /** Веха куска: день, ГСЧ из памяти в момент сохранения. */
-export interface Mark { file: string; day: number; date: string; rng: { count: number; x: number } }
+export interface Mark { file: string; day: number; rng: { count: number; x: number } }
 export const marks = (chunk: string): Mark[] => chunkRecord(chunk).marks;
 
 /** Строка day.jsonl (DayTracer): дата, ГСЧ, племена (казна, отношения, давность, ИИ), владельцы, мана, отряды, миссии. */
@@ -129,9 +129,20 @@ export function compact(day: number, v: Record<string, any>): Compact {
 }
 
 /** Срез куска (out/records/play.json → chunks[id]). */
-export interface ChunkRecord { marks: { file: string; day: number; rng: { count: number; x: number }; control: Control }[]; daily: Compact[] }
+export interface ChunkRecord {
+  src: string; edited: string | null; err: string | null; missed: number[][];
+  events: { kind: string; day: number; date: string; rng: { count: number; x: number }; cmd?: string; out?: string[]; log?: string[] }[];
+  marks: (Mark & { control: Control })[]; daily: Compact[];
+  /** Поля meta.json куска (бой c2, заклинание c3, missionstat c6 …). */
+  extra: Record<string, any>;
+}
 let recCache: { chunks: Record<string, ChunkRecord> } | undefined;
-export const chunkRecord = (chunk: string): ChunkRecord => (recCache ??= playRecord('play')).chunks[chunk];
+export function chunkRecord(chunk: string): ChunkRecord {
+  recCache ??= playRecord<{ chunks: Record<string, ChunkRecord> }>('play');
+  const r = recCache.chunks[chunk];
+  if (!r) throw new Error(`нет куска ${chunk} в out/records/play.json — python3 -I stages/13-playthrough/src/play_oracle.py ${chunk}, затем src/analyze.ts`);
+  return r;
+}
 
 export interface RunResult {
   s: GameState; ev: GameEvent[];

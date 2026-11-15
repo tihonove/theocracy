@@ -12,14 +12,14 @@
 Срезы для тестов (в git) — out/records/ (src/analyze.ts). Память игры только читается; подмостки (консоль, правка .tsg) —
 в meta.json → edited / steps.
 """
-import hashlib, json, re, shutil, struct, subprocess, sys, time
+import hashlib, json, os, re, shutil, struct, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from plib import *  # noqa: E402,F401
 
-SC = WORK / 'play'
+SC = Path(os.environ['PLAY_OUT']) if os.environ.get('PLAY_OUT') else WORK / 'play'   # PLAY_OUT — другой каталог (tests/full)
 MANIFEST = REPO / 'stages/13-playthrough/out/manifest-play.sha256'
 
 PAUSE_BTN = (277, 13)
