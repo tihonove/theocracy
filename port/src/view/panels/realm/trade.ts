@@ -15,14 +15,14 @@ import type { Resources } from '../../resources.ts';
 import { putText, textLength } from '../../text.ts';
 import type { Element, Panel, PanelCtx } from '../panel.ts';
 import { BIG_BLACK, centered, SMALL_BLACK } from './common.ts';
-import { paintNumber, storedOf } from './storage.ts';
+import { paintNumber, storedOf, storesFreeOf } from './storage.ts';
 
 declare module '../../../core/command.ts' {
   interface TribeCommands {
-    /** Груз отряда: желаемое количество ресурса (cTradeVOTharm1: ящик cVOValueBox строки; Process 0x82d67b0 переносит
-     *  разницу между отрядом и провинцией) — заготовка ❓ имя; исполнит этап 7/10. */
-    caravanCargo: { tribe: number; unit: number; resource: number; amount: number };
-    /** Выбросить груз ресурса (cTradeVOTharm1::Notify 0x82d61e0, кнопка 0x6f + i) — заготовка ❓ имя. */
+    /** Груз отряда: ящик cVOValueBox строки Tharm1 сдвинут на delta (▲ +1 / ▼ −1, Notify 0x80806a0; в пределах ящика);
+     *  Process 0x82d67b0 переносит разницу между отрядом и провинцией отряда — исполняет realm (этап 16). */
+    caravanCargo: { tribe: number; unit: number; resource: number; delta: number };
+    /** Выбросить груз ресурса (cTradeVOTharm1::Notify 0x82d61e0, кнопка 0x6f + i) — исполняет realm (этап 16). */
     caravanDump: { tribe: number; unit: number; resource: number };
     /** Маршрут торговли (~cTradeVOTharm2: флаги +0x28[6] / +0x2e[6] / +0x3c / +0x3d, +0x34 = subject, +0x38 = destination,
      *  команды cUCMDTrade(subject), cUCMDTrade(destination), cUnitCMDLast) — заготовка ❓ имя; исполнит этап 10. */
@@ -44,7 +44,7 @@ const PRICE2 = [`${P}gombk4.raw`, `${P}gombb4.raw`] as const;
 const EAT1 = [`${P}bal_ki.raw`, `${P}bal_be.raw`] as const;
 const EAT2 = [`${P}jobb_ki.raw`, `${P}jobb_be.raw`] as const;
 const DUMP = [`${P}gomb2k.raw`, `${P}gomb2b.raw`] as const;
-const LOAD = [`${P}gomb6k.raw`, `${P}gomb6b.raw`] as const;
+const LOAD = [`${P}gomb6k.raw`, `${P}gomb6b.raw`] as const; // переключатели «грузить» и «кормить» — AMask (✅ кадры Tharm2)
 const PLUS = ['data/provinfo/plus0.raw', 'data/provinfo/plus1.raw'] as const; // cVOValueBox FUN_08080160 (как storage.ts)
 const MINUS = ['data/provinfo/minus0.raw', 'data/provinfo/minus1.raw'] as const;
 /** Портрет человека по касте: массив cData_Bitmap DAT_085a9ae0 (шаг 0x4c), 42 касты — cClient::vslot1 0x82d5390. */
@@ -90,33 +90,43 @@ export const TRADE_MSG = { pinfo: 0x2bcc, pinfo2: 0x2bcd, price1: 0x2f5c, price2
 
 // ---------------------------------------------------------------- поля отряда (cRealmUnit, загрузка 0x812ac60)
 /** Индексы RealmUnit.fields по порядку чтения конструктора 0x812ac60 (после списка людей и +0x10 = `id`). */
-const F = { subject: 0, lamas: 1, jaguars: 2, men: 3, tribe: 4, capacity: 9, dest: 13 } as const; // число: порядок FLOAD 0x812ac60 (+0x24, +0x1c, +0x18, +0x14, +0x20, …, +0x4e, …, +0xc)
+const F = { subject: 0, lamas: 1, jaguars: 2, men: 3, tribe: 4, capacity: 9, traders: 13 } as const; // число: порядок FLOAD 0x812ac60 (+0x24, +0x1c, +0x18, +0x14, +0x20, …, +0x4e, …, +0xc)
 const CARGO_N = 7; // число: груз +0xa4 — 0x1c байт = 7 × u32 (FUN_080b81c0: +4i)
 const TAIL_FEED = { here: 2, there: 3 }; // число: хвост 0x812ac60: +0x34, +0x38, +0x3c, +0x3d, +0x3e
 const DOING_DEAD = [2, 10]; // число: FUN_082d4570 — не считаются +0x11c = 2 и 10
 const PCT = 100; // число: проценты (FUN_08196c70, cVOSumLine::Set)
 
-export interface TradeUi {
+/** Состояние окна, которое держит оболочка: отряд, режим (тип Tharm выбран при построении — FUN_08196c70), провинция
+ *  назначения (аргумент построителя), прокрутка людей, переключатели Tharm2 (cVOAButton — пишутся в отряд деструктором). */
+export interface TradeUi extends TradeLive {
   /** Индекс отряда в realm.realmUnits. */
   unit: number;
   mode: 0 | 1 | 2; // число: режимы Tharm 0/1/2 (FUN_08196c70)
+  /** Провинция назначения (аргумент построителя; −1 — нет). */
+  province: number;
+  /** CORNSTRENGTH / MEATSTRENGTH (selap.txt) — дни корма. */
+  strength: { CORNSTRENGTH: number; MEATSTRENGTH: number };
+  /** Прокрутка области людей (cClient +0x74; сообщение 0x2a ползунка) — пикс. */
+  scroll: number;
+  loadHere: boolean[]; loadThere: boolean[]; feedHere: boolean; feedThere: boolean;
+}
+/** Числа окна, которые Process ядра и Tharm пересчитывают каждый кадр (событие 0x40) — из состояния партии. */
+export interface TradeLive {
   /** Племя отряда (+0x20). */
   tribe: number;
-  /** Subject-провинция отряда (+0x24; −1 — «on road») и провинция назначения (аргумент построителя; −1 — нет). */
+  /** Subject-провинция отряда (FUN_0812c490 = +0x24; −1 — «on road»). */
   subject: number;
-  province: number;
+  /** Отряд стоит в городе (+0x10 ≠ 0): ящики Tharm1 доступны (FUN_08080a50 — серые, если 0). */
+  inTown: boolean;
   /** Здоровье (cVOSumLine +0x70): Σ текущих HP / Σ максимумов, %. */
   health: number;
   /** Запас еды в днях — 4 c1NumberVO по порядку FOOD_BOX; null — «--». */
   food: (number | null)[];
   /** Люди отряда: каста → число (cClient, по возрастанию касты). */
   clients: { caste: number; count: number }[];
-  /** Прокрутка области людей (cClient +0x74; сообщение 0x2a ползунка) — пикс. */
-  scroll: number;
-  /** Груз (+0xa4) и желаемый груз ящиков Tharm1. */
+  /** Груз (+0xa4, 7 × u32) и вместимость (+0x4e = FUN_0812cbb0). */
   cargo: number[];
-  want: number[];
-  loadHere: boolean[]; loadThere: boolean[]; feedHere: boolean; feedThere: boolean;
+  capacity: number;
 }
 
 const u32le = (b: readonly number[], i: number) => ((b[4 * i] ?? 0) | ((b[4 * i + 1] ?? 0) << 8) | ((b[4 * i + 2] ?? 0) << 16) | ((b[4 * i + 3] ?? 0) << 24)) >>> 0; // число: u32 little-endian
@@ -133,12 +143,10 @@ function aliveMen(s: GameState, unit: number): Man[] {
   return out;
 }
 
-/** Состояние окна при открытии (FUN_08196c70 + первый Process). strength — CORNSTRENGTH / MEATSTRENGTH (selap.txt). */
-export function tradeUiOf(s: GameState, unit: number, strength: { CORNSTRENGTH: number; MEATSTRENGTH: number }, province = -1): TradeUi {
+/** Числа окна по состоянию (cTradeVOCore::Process 0x82d48a0, Tharm Paint/Process). */
+export function tradeLive(s: GameState, unit: number, strength: { CORNSTRENGTH: number; MEATSTRENGTH: number }): TradeLive {
   const u = s.save.game.realm.realmUnits.items[unit];
   const f = u?.fields ?? [];
-  const cap = f[F.capacity] ?? 0, dest = f[F.dest] ?? 0;
-  const mode = cap === 0 ? 0 : province < 0 || dest === 0 ? 1 : 2; // число: режимы Tharm 0/1/2 (FUN_08196c70)
   const cargo = Array.from({ length: CARGO_N }, (_, i) => u32le(u?.unkA4 ?? [], i));
   const men = f[F.men] ?? 0, jag = f[F.jaguars] ?? 0, lam = f[F.lamas] ?? 0;
   // cTradeVOCore::Process 0x82d48a0: груз·STRENGTH / (едоки) — беззнаковое деление
@@ -154,15 +162,34 @@ export function tradeUiOf(s: GameState, unit: number, strength: { CORNSTRENGTH: 
   const count = new Array<number>(CASTES).fill(0);
   for (const m of ms) { hp += m.cur[0]; max += m.max[0]; count[m.casteField] = (count[m.casteField] ?? 0) + 1; }
   if (max === 0) max = hp + 1; // FUN_082d5020 «W!!!:MAXHEALTH==0»
+  return {
+    tribe: f[F.tribe] ?? 0, subject: ptr(f[F.subject] ?? 0), inTown: !!u?.id,
+    health: Math.floor((hp * PCT) / max) & 0xff, // число: (byte) — cVOSumLine::Set
+    food, clients: count.flatMap((n, caste) => n ? [{ caste, count: n }] : []), cargo, capacity: f[F.capacity] ?? 0,
+  };
+}
+
+/** Состояние окна при открытии (FUN_08196c70 + первый Process). strength — CORNSTRENGTH / MEATSTRENGTH (selap.txt). */
+export function tradeUiOf(s: GameState, unit: number, strength: { CORNSTRENGTH: number; MEATSTRENGTH: number }, province = -1): TradeUi {
+  const u = s.save.game.realm.realmUnits.items[unit];
+  const f = u?.fields ?? [];
+  const cap = f[F.capacity] ?? 0, traders = f[F.traders] ?? 0;
+  const mode = cap === 0 ? 0 : province < 0 || traders === 0 ? 1 : 2; // число: режимы Tharm 0/1/2 (FUN_08196c70: FUN_0812cbb0, FUN_0812db50 = +0xc)
   const t = u?.tail ?? [];
   return {
-    unit, mode, tribe: f[F.tribe] ?? 0, subject: ptr(f[F.subject] ?? 0), province,
-    health: Math.floor((hp * PCT) / max) & 0xff, // число: (byte) — cVOSumLine::Set
-    food, clients: count.flatMap((n, caste) => n ? [{ caste, count: n }] : []), scroll: 0,
-    cargo, want: cargo.slice(0, ROWS),
+    ...tradeLive(s, unit, strength), unit, mode, province, strength, scroll: 0,
     loadHere: (u?.unk28 ?? []).map(Boolean), loadThere: (u?.unk2e ?? []).map(Boolean),
     feedHere: !!t[TAIL_FEED.here], feedThere: !!t[TAIL_FEED.there],
   };
+}
+
+/** c2NumberVO Tharm1/Tharm2 (Process 0x82d67b0 / 0x82d7400): Sum1 = (FUN_0812cbb0 − FUN_080b8150, FUN_0812cbb0) — занято /
+ *  вместимость (предел склада +0xc4 = +0x4e); Sum2 (Tharm1) = (Σ запаса 0…5, Σ запаса + FUN_081d4510(prov, 1)) — склады
+ *  провинции: запас / (запас + свободно). */
+export function tradeSums(s: GameState, l: TradeLive): { unit: [number, number]; province: [number, number] } {
+  let used = 0, stored = 0;
+  for (let i = 0; i < ROWS; i++) { used += l.cargo[i]; stored += storedOf(s, l.subject, i); }
+  return { unit: [Math.min(used, l.capacity), l.capacity], province: [stored, stored + storesFreeOf(s, l.subject)] };
 }
 
 // ---------------------------------------------------------------- libmvos: cGD::Box / Tile / FrameAlpha
@@ -207,7 +234,7 @@ function number1(r: Rect, v: (c: PanelCtx) => number | null): Element {
 function number2(r: Rect, v: () => [number, number] | null): Element {
   return { kind: 'custom', files: () => [SMALL_BLACK], paint: (f, c, o) => {
     const p = v();
-    if (!p) return; // ❓ числа Tharm1/2 (FUN_080b8150, FUN_081d4510) не разобраны — не рисуем
+    if (!p) return; // нет отряда / провинции в состоянии — нечего рисовать (числа Sum1/Sum2 — tradeSums, ✅ кадры trade-c0)
     const font = c.res.font(SMALL_BLACK), s = `${p[0]}/${p[1]}`, a = at(o, r);
     putText(f, font, s, a.x + (a.w >> 1) - Math.floor(textLength(font, s) / 2), a.y + NUM_DY, a); // число: середина: w/2, длина/2 (c2NumberVO::vslot1, PutText выравнивание 0)
   } };
@@ -226,43 +253,46 @@ function tharmName(c: PanelCtx, u: TradeUi, bg: string): { els: Element[]; nameX
   ] };
 }
 
-/** Боковая часть по режиму (дети Tharm в порядке вставки FUN_08196c70). Координаты — от панели. */
+/** Боковая часть по режиму (дети Tharm в порядке вставки FUN_08196c70). Координаты — от панели. u — с живыми числами. */
 function tharm(c0: PanelCtx, u: TradeUi): Element[] {
   const bg = THARM_BG[u.mode], X = THARM.x, Y = THARM.y, nm = tharmName(c0, u, bg);
   const out: Element[] = [{ kind: 'image', x: X, y: Y, img: bg, mode: 'key' }, ...nm.els];
   const tribe = (c: PanelCtx) => c.tribe;
+  const sums = tradeSums(c0.state, u);
   if (u.mode === 1) {
-    out.push(number2({ x: X + T1.sum[0].x, y: Y + T1.sum[0].y, w: T1.sumW, h: T1.sumH }, () => null)); // TradeTharm1Sum1 ❓
-    out.push(number2({ x: X + T1.sum[1].x, y: Y + T1.sum[1].y, w: T1.sumW, h: T1.sumH }, () => null)); // TradeTharm1Sum2 ❓
+    out.push(number2({ x: X + T1.sum[0].x, y: Y + T1.sum[0].y, w: T1.sumW, h: T1.sumH }, () => sums.unit)); // TradeTharm1Sum1: Process 0x82d67b0 (+0x1e0/+0x1e4)
+    out.push(number2({ x: X + T1.sum[1].x, y: Y + T1.sum[1].y, w: T1.sumW, h: T1.sumH }, () => sums.province)); // TradeTharm1Sum2: (+0x25c/+0x260)
+    const grey = () => !u.inTown; // FUN_08080a50: отряд на дороге (+0x10 = 0) — стрелки ящиков серые
     for (let i = 0; i < ROWS; i++) {
       const dy = ROW_STEP * i;
       out.push(number1({ x: X + T1.num.x, y: Y + T1.num.y + dy, w: T1.num.w, h: T1.num.h }, c => storedOf(c.state, u.subject, i))); // Process 0x82d67b0: FUN_081d45c0(prov, i, 1)
       const bx = X + T1.box.x, by = Y + T1.box.y + dy;
-      out.push({ kind: 'button', id: `trade-up-${i}`, x: bx + VBOX.arrows, y: by, img: PLUS[0], pressedImg: PLUS[1], msg: TRADE_MSG.up, ui: 'trade-click',
-        command: c => ({ type: 'caravanCargo', tribe: tribe(c), unit: u.unit, resource: i, amount: u.want[i] + 1 }) });
-      out.push({ kind: 'button', id: `trade-down-${i}`, x: bx + VBOX.arrows, y: by + VBOX.down, img: MINUS[0], pressedImg: MINUS[1], msg: TRADE_MSG.down, ui: 'trade-click',
-        command: c => ({ type: 'caravanCargo', tribe: tribe(c), unit: u.unit, resource: i, amount: Math.max(0, u.want[i] - 1) }) });
-      out.push({ kind: 'custom', paint: (f, c, o) => paintNumber(f, c.res, u.want[i], o.x + bx, o.y + by + VBOX.numY) });
-      out.push({ kind: 'button', id: `trade-dump-${i}`, x: X + T1.dump.x, y: Y + T1.dump.y + dy, img: DUMP[0], pressedImg: DUMP[1], msg: TRADE_MSG.dump + i, ui: 'trade-click',
+      // ящик cVOValueBox: ▲ / ▼ (Notify 0x80806a0: v ± 1 в пределах) — перенос делает Process (caravanCargo, исполнитель realm)
+      out.push({ kind: 'button', id: `trade-up-${i}`, x: bx + VBOX.arrows, y: by, img: PLUS[0], pressedImg: PLUS[1], msg: TRADE_MSG.up, disabled: grey,
+        command: c => ({ type: 'caravanCargo', tribe: tribe(c), unit: u.unit, resource: i, delta: 1 }) });
+      out.push({ kind: 'button', id: `trade-down-${i}`, x: bx + VBOX.arrows, y: by + VBOX.down, img: MINUS[0], pressedImg: MINUS[1], msg: TRADE_MSG.down, disabled: grey,
+        command: c => ({ type: 'caravanCargo', tribe: tribe(c), unit: u.unit, resource: i, delta: -1 }) });
+      out.push({ kind: 'custom', paint: (f, c, o) => paintNumber(f, c.res, u.cargo[i], o.x + bx, o.y + by + VBOX.numY) }); // значение ящика = груз (Process)
+      out.push({ kind: 'button', id: `trade-dump-${i}`, x: X + T1.dump.x, y: Y + T1.dump.y + dy, img: DUMP[0], pressedImg: DUMP[1], msg: TRADE_MSG.dump + i,
         command: c => ({ type: 'caravanDump', tribe: tribe(c), unit: u.unit, resource: i }) });
     }
   } else if (u.mode === 2) { // число: режим 2 (cTradeVOTharm2)
-    out.push(number2({ x: X + T2.sum.x, y: Y + T2.sum.y, w: T1.sumW, h: T1.sumH }, () => null)); // TradeTharm2Sum1 ❓
+    out.push(number2({ x: X + T2.sum.x, y: Y + T2.sum.y, w: T1.sumW, h: T1.sumH }, () => sums.unit)); // TradeTharm2Sum1: Process 0x82d7400 (+0x1e0/+0x1e4)
     const noSubject = () => u.subject < 0, noDest = () => u.province < 0;
     // Paint Tharm2: кнопка 0x2bcd — справа от имени: (w/2 + len/2 + 10, 5)
     out.push({ kind: 'button', id: 'trade-pinfo2', x: X + (c0.res.image(bg).width >> 1) + (nm.len >> 1) + THARM_NAME.gap, y: Y + THARM_NAME.btnY,
       img: PINFO2[0], pressedImg: PINFO2[1], msg: TRADE_MSG.pinfo2, ui: 'trade-pinfo2', disabled: noDest });
     out.push({ kind: 'button', id: 'trade-price1', x: X + T2.price1.x, y: Y + T2.price1.y, img: PRICE1[0], pressedImg: PRICE1[1], msg: TRADE_MSG.price1, ui: 'trade-price1', disabled: noSubject });
     out.push({ kind: 'button', id: 'trade-price2', x: X + T2.price2.x, y: Y + T2.price2.y, img: PRICE2[0], pressedImg: PRICE2[1], msg: TRADE_MSG.price2, ui: 'trade-price2', disabled: noDest });
-    out.push({ kind: 'button', id: 'trade-eat1', x: X + T2.eat1.x, y: Y + T2.eat1.y, img: EAT1[0], pressedImg: EAT1[1], msg: TRADE_MSG.eat1, toggle: true, ui: 'trade-click', disabled: noSubject });
-    out.push({ kind: 'button', id: 'trade-eat2', x: X + T2.eat2.x, y: Y + T2.eat2.y, img: EAT2[0], pressedImg: EAT2[1], msg: TRADE_MSG.eat2, toggle: true, ui: 'trade-click', disabled: noDest });
+    out.push({ kind: 'button', id: 'trade-eat1', x: X + T2.eat1.x, y: Y + T2.eat1.y, img: EAT1[0], pressedImg: EAT1[1], msg: TRADE_MSG.eat1, toggle: true, mode: 'key', ui: 'trade-click', disabled: noSubject });
+    out.push({ kind: 'button', id: 'trade-eat2', x: X + T2.eat2.x, y: Y + T2.eat2.y, img: EAT2[0], pressedImg: EAT2[1], msg: TRADE_MSG.eat2, toggle: true, mode: 'key', ui: 'trade-click', disabled: noDest });
     for (let i = 0; i < ROWS; i++) {
       const dy = ROW_STEP * i;
       out.push(number1({ x: X + T2.num.x, y: Y + T2.num.y + dy, w: T2.num.w, h: T2.num.h }, () => u.cargo[i])); // Process 0x82d7400: FUN_080b81c0(груз, i)
-      out.push({ kind: 'button', id: `trade-here-${i}`, x: X + T2.here.x, y: Y + T2.here.y + dy, img: LOAD[0], pressedImg: LOAD[1], msg: TRADE_MSG.here + i, toggle: true, ui: 'trade-click' });
-      out.push({ kind: 'button', id: `trade-there-${i}`, x: X + T2.there.x, y: Y + T2.there.y + dy, img: LOAD[0], pressedImg: LOAD[1], msg: TRADE_MSG.there + i, toggle: true, ui: 'trade-click' });
-      out.push({ kind: 'button', id: `trade-dump-${i}`, x: X + T2.dump.x, y: Y + T2.dump.y + dy, img: DUMP[0], pressedImg: DUMP[1], msg: TRADE_MSG.dump + i, ui: 'trade-click',
-        command: c => ({ type: 'caravanDump', tribe: tribe(c), unit: u.unit, resource: i }) }); // ❓ у Tharm2::Notify обработки 0x6f + i нет
+      out.push({ kind: 'button', id: `trade-here-${i}`, x: X + T2.here.x, y: Y + T2.here.y + dy, img: LOAD[0], pressedImg: LOAD[1], msg: TRADE_MSG.here + i, toggle: true, mode: 'key', ui: 'trade-click' });
+      out.push({ kind: 'button', id: `trade-there-${i}`, x: X + T2.there.x, y: Y + T2.there.y + dy, img: LOAD[0], pressedImg: LOAD[1], msg: TRADE_MSG.there + i, toggle: true, mode: 'key', ui: 'trade-click' });
+      // «выбросить» в Tharm2 есть (FUN_08196c70), но cTradeVOTharm2::Notify 0x82d6cd0 сообщение 0x6f + i не обрабатывает — ничего
+      out.push({ kind: 'button', id: `trade-dump-${i}`, x: X + T2.dump.x, y: Y + T2.dump.y + dy, img: DUMP[0], pressedImg: DUMP[1], msg: TRADE_MSG.dump + i });
     }
   }
   return out;
@@ -280,11 +310,7 @@ export function tradePressed(u: TradeUi): string[] {
 
 /** Нажата кнопка окна → новое состояние (null — не её кнопка). */
 export function tradeClick(u: TradeUi, id: string): TradeUi | null {
-  let m = /^trade-(up|down)-(\d)$/.exec(id);
-  if (m) { const i = Number(m[2]), want = [...u.want]; want[i] = Math.max(0, want[i] + (m[1] === 'up' ? 1 : -1)); return { ...u, want }; }
-  m = /^trade-dump-(\d)$/.exec(id);
-  if (m) { const i = Number(m[1]), want = [...u.want], cargo = [...u.cargo]; want[i] = 0; cargo[i] = 0; return { ...u, want, cargo }; } // Tharm1::Notify: ящик = 0
-  m = /^trade-(here|there)-(\d)$/.exec(id);
+  const m = /^trade-(here|there)-(\d)$/.exec(id);
   if (m) { const k = m[1] === 'here' ? 'loadHere' : 'loadThere', a = [...u[k]]; a[Number(m[2])] = !a[Number(m[2])]; return { ...u, [k]: a }; }
   if (id === 'trade-eat1') return { ...u, feedHere: !u.feedHere };
   if (id === 'trade-eat2') return { ...u, feedThere: !u.feedThere };
@@ -297,12 +323,13 @@ export function tradeCloseCommand(u: TradeUi, tribe: number) {
   return { type: 'caravanTrade' as const, tribe, unit: u.unit, from: u.subject, to: u.province, loadHere: [...u.loadHere], loadThere: [...u.loadThere], feedHere: u.feedHere, feedThere: u.feedThere };
 }
 
-export function tradePanel(u: TradeUi): Panel {
+export function tradePanel(u0: TradeUi): Panel {
   return {
     id: 'trade',
     rect: { ...TRADE_AT, ...TRADE_SIZE },
     source: 'cTradeVOCore: FUN_08196c70 (построитель), Paint 0x82d4ab0, Process 0x82d48a0, Notify 0x82d4a80; cTradeVOTharm0/1/2; c1NumberVO 0x816c6f0; cVOSumLine 0x8086aa0; cVOSlider 0x82cef60; cVODragBox 0x82cf9a0; cClient 0x82d5390',
     elements: (c0: PanelCtx) => {
+      const u = { ...u0, ...tradeLive(c0.state, u0.unit, u0.strength) }; // Process ядра и Tharm — каждый кадр (событие 0x40)
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: TRADE_BG, mode: 'key' }];
       // Paint ядра: заголовок (big_black, середина, окно), «Health», «Food supply»
       out.push({ kind: 'custom', files: () => [BIG_BLACK], paint: (f, c, o) => {
@@ -356,4 +383,4 @@ function paintClient(f: Frame, c: PanelCtx, u: TradeUi, o: { x: number; y: numbe
 }
 
 export const tradeFiles = (u?: TradeUi): string[] => [TRADE_BG, ...THARM_BG, TRACK, CLIENT_BG, ...EXIT, ...PINFO, ...PINFO2, ...PRICE1, ...PRICE2,
-  ...EAT1, ...EAT2, ...DUMP, ...LOAD, ...PLUS, ...MINUS, CLIENT_ICONS[0], ...(u ? u.clients.map(k => CLIENT_ICONS[k.caste]) : []), BIG_BLACK, SMALL_BLACK];
+  ...EAT1, ...EAT2, ...DUMP, ...LOAD, ...PLUS, ...MINUS, ...(u ? [CLIENT_ICONS[0], ...u.clients.map(k => CLIENT_ICONS[k.caste])] : new Set(CLIENT_ICONS)), BIG_BLACK, SMALL_BLACK]; // без окна — все портреты (люди отряда меняются)

@@ -35,7 +35,7 @@ export interface PanelButton { id: string; x: number; y: number; img: string; pr
 const U = 'data/panel/upper/';
 export const TOP_BUTTONS: PanelButton[] = [
   { id: 'exit', x: 0x53, y: 3, img: `${U}map.raw`, pressedImg: `${U}mapb.raw` }, // число: FUN_080bc060 (0x53, 3); сообщение 0xbb — выход (FUN_081e72f0)
-  { id: 'sound', x: 0x6c, y: 3, img: `${U}sound.raw`, pressedImg: `${U}soundb.raw` }, // число: (0x6c, 3)
+  { id: 'sound', x: 0x6c, y: 3, img: `${U}sound.raw`, pressedImg: `${U}soundb.raw`, hotkey: 0x1a }, // число: (0x6c, 3); сообщение 0xba — Game Settings; клавиша o (+0x12798 = 0x1a, FUN_080bc060)
   { id: 'near', x: 0x96, y: 3, img: `${U}w1.raw`, pressedImg: `${U}w1b.raw` }, // число: (0x96, 3) cVOSwitch вид 0
   { id: 'far', x: 0xaf, y: 3, img: `${U}w2.raw`, pressedImg: `${U}w2b.raw` }, // число: (0xaf, 3) вид 1
   { id: 'provmap', x: 200, y: 3, img: `${U}w3.raw`, pressedImg: `${U}w3b.raw` }, // число: (200, 3) вид 2

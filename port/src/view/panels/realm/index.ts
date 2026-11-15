@@ -4,3 +4,6 @@ export * from './settings.ts';
 export * from './storage.ts';
 export * from './diplomacy.ts';
 export * from './trade.ts';
+// этап 16, кусок Б: Caravan Command Panel (cUnitCMDReq), список отрядов в точке (cUnitReq)
+export * from './unitcmd.ts';
+export * from './unitreq.ts';

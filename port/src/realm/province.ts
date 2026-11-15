@@ -35,14 +35,18 @@ export function takeFromStores(s: GameState, p: Province, r: number, n: number):
   for (const b of p.buildings) if (liveStore(b) && left) { const k = Math.min(left, b.stock[r]); b.stock[r] -= k; left -= k; }
   return n;
 }
+/** FUN_081d4510(prov, 1): свободно в готовых складах — Σ(capacity − Σ6 ресурсов) 📖. */
+export function storesFree(p: Province): number {
+  let free = 0;
+  for (const b of p.buildings) if (liveStore(b)) free += Math.max(0, b.capacity - sum6(b));
+  return free;
+}
 /** Province_AddStock(prov, r, n, 1): не больше свободного в складах (FUN_081d4510(prov, 1)); по складам по порядку
  *  (Building_PutStock: до capacity − Σ6); r = 6 — в казну владельца 📖. */
 export function addToStores(s: GameState, p: Province, r: number, n: number): number {
   if (r === STORED) { s.save.game.tribes[p.owner].jewel += n; return n; }
   if (n === 0) return 0;
-  let free = 0;
-  for (const b of p.buildings) if (liveStore(b)) free += Math.max(0, b.capacity - sum6(b));
-  n = Math.min(n, free);
+  n = Math.min(n, storesFree(p));
   let left = n;
   for (const b of p.buildings) if (liveStore(b) && left) { const k = Math.min(left, Math.max(0, b.capacity - sum6(b))); b.stock[r] += k; left -= k; }
   return n;

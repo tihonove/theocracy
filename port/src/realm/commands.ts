@@ -1,5 +1,6 @@
 // Исполнитель команд Realm: поход (march), приказы отряду (unitGo/unitTent/unitEnter — cUnitCMDReq::Notify 0x82d8d00),
-// караван (caravanTrade — деструктор cTradeVOTharm2: Trade(A), Trade(B), Last), Storage Limit (setStoreLimit — cPricesPanel
+// караван (caravanTrade — деструктор cTradeVOTharm2: Trade(A), Trade(B), Last; caravanCargo / caravanDump — окно груза
+// Tharm1, этап 16), Storage Limit (setStoreLimit — cPricesPanel
 // Process 0x82d86a0: prov+0x40f4c[i]), дипломатия (diplomacy / diplomacyOffer — cVODiplomacy::Notify 0x815d870: действие у
 // выбранной державы от игрока), автобой (provinceEmulate / provinceEscape — cVOProvExit), смена владельца (шов ИИ/миссий).
 
@@ -10,6 +11,7 @@ import { CMD, F, newCmd, newUnit, ROUTE, T, unitCross, unitProvince, unitTribe }
 import { routeDays } from './route.ts';
 import { changeOwner } from './province.ts';
 import { park, takeIntoUnit, type RealmCtx } from './units.ts';
+import { caravanCargo, caravanDump } from './trade.ts';
 import { realmCtx } from './daily.ts';
 import './events.ts';
 
@@ -98,6 +100,16 @@ export function realmCommand(s: GameState, c: Command, ctx: SimContext): boolean
       u.cmds.items = [newCmd(CMD.trade, A.town), newCmd(CMD.trade, B.town), newCmd(CMD.last, -1)];
       u.currentCmd = 0;
       return true;
+    }
+    case 'caravanCargo': { // окно груза Tharm1 (cTradeVOTharm1::Process 0x82d67b0) — этап 16
+      const u = g.realm.realmUnits.items[c.unit];
+      if (!u || unitTribe(u) !== c.tribe) return reject(ctx, c, 'нет отряда');
+      return caravanCargo(rc, u, c.resource, c.delta) || reject(ctx, c, 'отряд на дороге (ящики серые) или нет провинции');
+    }
+    case 'caravanDump': { // «выбросить» Tharm1 (Notify 0x82d61e0, кнопка 0x6f + i) — этап 16
+      const u = g.realm.realmUnits.items[c.unit];
+      if (!u || unitTribe(u) !== c.tribe) return reject(ctx, c, 'нет отряда');
+      return caravanDump(u, c.resource) || reject(ctx, c, 'нет ресурса');
     }
     case 'setStoreLimit': {
       const p = g.realm.provinces.items[c.province];

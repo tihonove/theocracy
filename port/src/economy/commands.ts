@@ -6,10 +6,11 @@ import { BUILDING_TYPES, isCommand, CASTE_COUNT, type Building, type Command, ty
 import { canDemolish, capacityOf, costOf, sizeOf, specOf, isDemolished, learnTimeOf } from './buildings.ts';
 import { C, R } from './ids.ts';
 import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
-import { animalPeriod, setEducatedType, teachesForever } from './school.ts';
+import { animalPeriod, setEducatedType, stepEducationCount, teachesForever } from './school.ts';
 import { buyGovernor, upgradeToECenter, governorDisable, governorEnable, governorRun, hasGovernor, setJobKeepSum, setJobWeight } from './governor.ts';
 import { SECONDS_PER_DAY } from '../core/index.ts';
 import { emulateProvince } from './pass.ts';
+import { recount, subResource } from './stock.ts';
 import { eatHealBirth } from './food.ts';
 import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
@@ -28,6 +29,9 @@ declare module '../core/command.ts' {
     /** Ползунок работы Province Info (cJobHandler::SetJobKeepSum 0x80b8e50, затем Governor_Run): вес в сотых долях процента.
      *  Перетаскивание ручки — две команды: нажатие (текущий вес), ведение (новый) ✅ e7-govslide. */
     jobSlider: { tribe: number; province: number; job: number; value: number };
+    /** Замок работы окна наместника (правая кнопка по ползунку, cVOJobWindow::Notify 0x8084370, параметр 0xffff):
+     *  каждой работе из `jobs` — переключить Job.flag (+0x11, FUN_080b9020). Какие работы — решает окно (этап 16, В1). */
+    jobLock: { tribe: number; province: number; jobs: number[] };
     /** Province Info открыт (построитель FUN_0807b7e0, стр. 299–300 декомпиляции): «догон» провинции — cProvince::Emulate
      *  (vtable+0xec) и Province_EatHealBirth 0x81db7e0 за сегодня, затем Province_UpdateBirthRate (число панели) 📖. */
     provinceInfo: { tribe: number; province: number };
@@ -156,6 +160,12 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     if (!teachesForever(b)) b.school.educateCount = Math.min(Math.max(0, Math.trunc(c.count)), b.assignedMen[C.Slave]);
     return true;
   }
+  if (isCommand(c, 'educationCount')) { // стрелки числа рабов пирамиды (cVOAdjustableNumber; команду шлёт панель, этап 16)
+    const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
+    if (!p || !b?.school || teachesForever(b)) return reject('нет пирамиды');
+    stepEducationCount(b, c.delta); // false — у оригинала предупреждение warning_noslaveedu (cWarningMsg); у порта его нет (stages/16-panels-rest/out/assumptions.md)
+    return true;
+  }
   if (isCommand(c, 'buyGovernor')) {
     const p = provinceOf(s, c.tribe, c.province);
     if (!p) return reject('не своя провинция');
@@ -179,11 +189,24 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     if (c.on) governorEnable(s, c.province, ctx); else governorDisable(p);
     return true;
   }
+  if (isCommand(c, 'trashResource')) { // Trash Province Info при закрытии (этап 16, В2): FUN_080853f0 → vtable+0x128 = Province_SubResource
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    if (c.resource < 0 || c.resource >= R.jewel) return reject(`ресурс ${c.resource}`);
+    subResource(s.save.game, p, recount(s.save.game, p, params), c.resource, Math.max(0, Math.trunc(c.amount)));
+    return true;
+  }
   if (isCommand(c, 'jobSlider')) {
     const p = provinceOf(s, c.tribe, c.province);
     if (!p || !setJobKeepSum(p, c.job, c.value)) return reject('ползунок не двигается');
     // окно работ шлёт Province Info 0x1000 → FUN_08085480: Governor_Run (если есть наместник) и пересчёт таблицы 📖 ✅ e7-govslide
     if (hasGovernor(p)) governorRun(s, c.province, ctx);
+    return true;
+  }
+  if (isCommand(c, 'jobLock')) {
+    const p = provinceOf(s, c.tribe, c.province);
+    if (!p) return reject('не своя провинция');
+    for (const k of c.jobs) { const j = p.jobs.find(x => x.type === k); if (j) j.flag = !j.flag; } // FUN_080b9020: ^= 1; нет работы — ничего
     return true;
   }
   if (isCommand(c, 'provinceInfo')) {

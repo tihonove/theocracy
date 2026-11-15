@@ -7,7 +7,7 @@
 //     app/magic-orders.ts SpellSelection).
 // Работает, только когда магия набора модулей настоящая (`magic=original`); на заглушке места пусты (поля todo панели).
 
-import type { Building, GameState, ModuleSet, Params, Province } from '../core/index.ts';
+import { menOf, type Building, type GameState, type ModuleSet, type Params, type Province } from '../core/index.ts';
 import {
   canCeremony, canSacrifice, getMana, highPriestCandidate, jewelsMissing, manaPeriod, pyramidKind, sacrificePeriod, slavesNeededOf, SPHERES,
 } from '../magic/index.ts';
@@ -33,11 +33,27 @@ export function ceremonyButton(s: GameState, p: Province, b: Building, P: Params
   return canCeremony(s, p, b, P) ? 1 : 0;
 }
 
+/** Подсказка кнопки Ceremony (cVOBldPyramid::vslot6 0x80f0660; этап 16): можно — HTLE_GT_Bld_CeremonyB (цена); нельзя: нет
+ *  внутри жреца касты пирамиды (vtable+0xd8 — educatedCaste) — _NoPriest; нет кандидата (Pyramid_FindHighPriestCandidate) —
+ *  _NoXP; не хватает драгоценностей (vtable+0x110) — _NoJewel; иначе подсказка прежняя (null). Кнопки нет — null. */
+export function ceremonyHelpKey(s: GameState, p: Province, b: Building, P: Params): string | null {
+  if (ceremonyButton(s, p, b, P) === null) return null;
+  if (canCeremony(s, p, b, P)) return 'HTLE_GT_Bld_CeremonyB';
+  const caste = b.school?.educatedCaste;
+  const inside = new Set(b.workers);
+  const priests = p.men.flatMap(menOf).filter(m => inside.has(m.index) && m.caste === caste).length;
+  if (!priests) return 'HTLE_GT_Bld_CeremonyB_NoPriest';
+  if (!highPriestCandidate(p, b, P)) return 'HTLE_GT_Bld_CeremonyB_NoXP';
+  if (jewelsMissing(s, p, P)) return 'HTLE_GT_Bld_CeremonyB_NoJewel';
+  return null;
+}
+
 /** Источники мест магии; `spellNo` — выбранная кнопка жреца (нет — место пусто: панель берёт 0). */
 export function magicPanelValues(params: Params, spellNo?: (man: number) => number | undefined): PanelValues {
   const v: PanelValues = {
     'bld.pyramid.ceremony': c => { const x = pyramidOf(c); return x ? ceremonyButton(c.state, x.p, x.b, c.params ?? params) : null; },
     'bld.pyramid.sacrifice': c => { const x = pyramidOf(c); return x && canSacrifice(x.p, x.b) ? 1 : null; },
+    'bld.pyramid.ceremonyHelp': c => { const x = pyramidOf(c); return x ? ceremonyHelpKey(c.state, x.p, x.b, c.params ?? params) : null; },
   };
   if (spellNo) v['man.spellNo'] = c => (c.ui.selectedMen.length === 1 ? spellNo(c.ui.selectedMen[0]!) ?? null : null);
   return v;

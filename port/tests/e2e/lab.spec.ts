@@ -29,6 +29,8 @@ test('каждая пара «вид × состояние» открывает�
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   const hrefs = await page.locator('#catalog a.cell[data-view="table"]').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).getAttribute('href')!));
   expect(hrefs.length).toBeGreaterThanOrEqual(10);
+  // время — от размера каталога: ~1–1,5 с на состояние в одиночку (143 состояния — ~2,6 мин), запас ×2 под параллельные прогоны
+  test.setTimeout(60_000 + hrefs.length * 3_000);
   for (const h of hrefs) {
     const errors = watchErrors(page);
     await page.goto('/' + h);

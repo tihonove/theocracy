@@ -10,6 +10,7 @@ import { provinceLabFrame, provinceLabOpts, ShellLabRun, stateLabFrame, type Pro
 import { frameToRgba, type Frame } from '../view/index.ts';
 import { panelLabFrame, panelLabOpts, type PanelLabView } from '../app/panel-lab.ts';
 import { realmPanelLabFrame, realmPanelLabOpts, type RealmPanelLabView } from '../app/panels/realm-lab.ts';
+import { unitOrderCheck } from '../app/panels/realm-orders.ts';
 import { panelValuesFor } from '../app/economy-panels.ts';
 import { windowLabFrame, windowLabOpts, type WindowLabView } from '../app/panels/windows-lab.ts';
 import { economyView } from '../app/economy-lab.ts';
@@ -182,7 +183,7 @@ function realmPanelView(id: RealmPanelLabView, title: string): LabView {
   return {
     id, title,
     render(el, s) {
-      const o = { ...realmPanelLabOpts(query()), values: panelValuesFor(s.modules, s.params) };
+      const o = { ...realmPanelLabOpts(query()), values: panelValuesFor(s.modules, s.params), canOrder: unitOrderCheck(s.state, s.modules, s.params) }; // canOrder — этап 16
       void renderFrameInto(el, async () => ({ f: await realmPanelLabFrame(s.files, id, s.state, o), status: `экран: ${id}; такт ${s.state.tick}`, screen: id }));
     },
   };
@@ -221,6 +222,8 @@ export const VIEWS: LabView[] = [
   realmPanelView('realm-diplomacy', 'Realm: Diplomacy (sel=…, dialog=…)'),
   realmPanelView('realm-trade', 'Realm: Transportation Panel (unit=…, dest=…)'),
   realmPanelView('realm-info', 'Realm: Info — выбор провинции (open=1 — Province Info, limit=1)'),
+  realmPanelView('realm-unitreq', 'Realm: список отрядов в точке cUnitReq (prov=…, scroll=…) — этап 16'),
+  realmPanelView('realm-unitcmd', 'Realm: Caravan Command Panel cUnitCMDReq (unit=…, dest=…) — этап 16'),
   windowView('win-exit-realm', 'окно выхода Realm (cVOExit)'),
   windowView('win-exit-prov', 'окно выхода провинции (cVOProvExit; confirm=escape|emulate, off=1)'),
   windowView('win-exit-menu', 'окно выхода главного меню (cConfirmVO)'),

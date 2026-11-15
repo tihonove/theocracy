@@ -43,6 +43,9 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/app/combat-view.ts': '8-combat', 'states/built/combat.ts': '8-combat', 'src/core/gameend.ts': '8-combat',
   'src/view/province/missiles.ts': '8-combat',
   'states/built/realm.ts': '10-realm', 'src/app/realm-world.ts': '10-realm', 'src/app/realm-lab.ts': '10-realm',
+  'src/view/panels/realm/unitcmd.ts': '16-panels-rest', 'src/view/panels/realm/unitreq.ts': '16-panels-rest', // этап 16, кусок Б
+  'src/app/panels/realm-orders.ts': '16-panels-rest', 'states/built/trade.ts': '16-panels-rest',
+  'src/app/panels/job-lock.ts': '16-panels-rest', 'src/app/panels/patrol.ts': '16-panels-rest', 'src/app/panels/men-slider.ts': '16-panels-rest', // этап 16, кусок В1
   'states/built/ai.ts': '11-ai', 'src/app/ai-lab.ts': '11-ai',
 };
 

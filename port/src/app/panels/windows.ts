@@ -14,7 +14,7 @@ import type { Command, GameState, Province } from '../../core/index.ts';
 import { listEmpty } from '../../view/panels/province/hostiles.ts';
 import type { Region } from '../../input/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
-import { paintPanel, panelRegions, panelUiIdle, STUB_VALUES, type Panel, type PanelCtx } from '../../view/panels/index.ts';
+import { paintPanel, panelRegions, panelUiIdle, settingsPanel, settingsPressed, STUB_VALUES, type Panel, type PanelCtx, type SettingsUi } from '../../view/panels/index.ts';
 import { battleStatPanel, confirmPanel, provExitPanel, type BattleStatData, type ConfirmKind } from '../../view/panels/windows/index.ts';
 import type { Action } from '../shell.ts';
 
@@ -28,13 +28,16 @@ export interface WindowsState {
   confirm?: { kind: ConfirmKind; command: Command } | null;
   /** Окно итогов боя cVOBattleStat (этап 8): модально, провинция под ним стоит (свой цикл FUN_081d81d0); Ok — закрыть. */
   battleStat?: BattleStatData | null;
+  /** Game Settings из провинции (кнопка sound / o; этап 16, В2 — prov-settings.ts): модально, времени не запирает. */
+  settings?: SettingsUi | null;
 }
-export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm || w.battleStat));
+export const windowsOpen = (w: WindowsState | undefined): boolean => !!(w && (w.menuExit || w.provExit || w.confirm || w.battleStat || w.settings));
 
 /** Окна в порядке отрисовки (последнее — верхнее, ему ввод). */
 export function windowStack(w: WindowsState | undefined): Panel[] {
   const out: Panel[] = [];
   if (w?.battleStat) out.push(battleStatPanel(w.battleStat));
+  if (w?.settings) out.push(settingsPanel(w.settings));
   if (w?.menuExit) out.push(confirmPanel('menu'));
   if (w?.confirm) out.push(confirmPanel(w.confirm.kind));
   if (w?.provExit) {
@@ -58,7 +61,10 @@ export function windowRegions(w: WindowsState | undefined, res: Resources): Regi
 /** Нарисовать окна: верхнему — фокус и нажатая кнопка. */
 export function paintWindows(f: Frame, w: WindowsState | undefined, res: Resources, focus: string | null, down: string | null): void {
   const st = windowStack(w);
-  st.forEach((p, i) => paintPanel(f, p, windowCtx(res, i === st.length - 1 ? focus : null, i === st.length - 1 ? down : null)));
+  st.forEach((p, i) => {
+    const c = windowCtx(res, i === st.length - 1 ? focus : null, i === st.length - 1 ? down : null);
+    paintPanel(f, p, p.id === 'settings' && w?.settings ? { ...c, ui: { ...c.ui, pressed: settingsPressed(w.settings) } } : c); // флажки и столбцы строк
+  });
 }
 
 /** Где открыто окно провинции: для команды бегства/эмуляции. */

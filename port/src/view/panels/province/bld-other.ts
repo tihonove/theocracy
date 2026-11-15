@@ -19,10 +19,20 @@
 //     лам внутри (0x5a, 0xf6) — под MIB (рисуется раньше него ✅ кадры). База: tkhg, dem.
 //   cVOBldPyramid (0x80efe60, vslot6 0x80f0660, vslot1 0x80f0e10): MIB (0, 0x9b); «Next <каста>» (10, 0x112), days_left
 //     (0x46, 0x12a), gEducate (0x23, 400); emkeret (0xf, 0x146); cVOBldManPic (0x12, 0x149); дни (0xf, 0x128); Ceremony
-//     (0x12, 0x1b1; 0xe8) и Sacrifice (0x12, 0x1cf; 0xe9) — доступность (Pyramid_CanCeremony, флаги племени) не разобрана —
-//     todo; cVOAdjustableNumber (0x62, 0x18c) — todo. База: tkhg, emp (люди внутри), dem.
-//   Особые (+0xc8: Mhut*, Oracle, Ring, Vampire, Monsta, Scroll) — cVOBldSuper::vslot6 (только кнопки базы); cVOBldScroll,
-//   cVOBldMonsta, cVOBldMen (Tent) — не сделаны ❓.
+//     (0x12, 0x1b1; 0xe8) и Sacrifice (0x12, 0x1cf; 0xe9) — доступность по местам магии 'bld.pyramid.*' (этап 9), подсказка
+//     Ceremony — место 'bld.pyramid.ceremonyHelp' (этап 16); число рабов cVOAdjustableNumber (0x62, 0x18c; FUN_080ffa80) —
+//     место 'bld.pyramid.slaves' (School_SlavesNeeded, vslot2 0x80f1320), стрелки → educationCount (этап 16). Полоса
+//     cVOGadgetValueLine (0x61, 0x168; School_EducationLevel) конструктор создаёт, но в дерево не вставляет — не рисуется ✅
+//     кадры. База: tkhg, emp (люди внутри), dem.
+//   cVOBldSacrifice (FUN_080f6890, vslot1 0x80f7450, FUN_080f8060): конструктор cVOBldPanel его создаёт (+0x7dfc), FUN_080fa550
+//     обновляет у пирамид, но в дерево cVOBldPanel его не вставляет ни одна функция (+0x7e08 = родитель только проверяется) —
+//     у оригинала не показывается ✅ кадры пирамид (этап 16), у порта нет.
+//   Особые (+0xc8: Mhut*, Oracle, Ring, Vampire, Monsta, Scroll) — cVOBldSuper::vslot6 (только кнопки базы). cVOBldScroll
+//   (0x80f4f80) и cVOBldMonsta (0x80f4fd0): vslot1 и vslot2 пустые, vslot6 — тот же cVOBldSuper::vslot6, кнопки на тех же
+//   местах — рисуются подпанелью 'super' (вторая копия тех же пикселей опущена) ✅ кадры этапа 16. Панель зависит только от
+//   людей внутри (tkhg); dem нет никогда (vslot48 +0xc8 = 1), emp — не пирамида. Человек в готовой своей Scroll / Monsta у
+//   оригинала не держится: cMan::Process 0x80a1838 → FUN_081b4140 → vslot11 (+0x34) здания = 0 (cBld_Scroll 0x82e7b50,
+//   cBld_Monsta 0x82943f0) → FUN_080a8b60 (userCmd 5 «выйти») 📖; tkhg с людьми — составной кадр (тест). cVOBldMen — bld-men.ts.
 import { provinceStock, type Building, type Man } from '../../../core/index.ts';
 import { blit, fill, rgb565, type Rect } from '../../frame.ts';
 import type { Element, PanelCtx } from '../panel.ts';
@@ -30,6 +40,7 @@ import { baseButtons, FONT, gadget, KK1, label, manPic, menByIndex, prov, ruleFi
 import { gadgetText, mibCastes, mibElements, PALACE_FILES } from './palace.ts';
 import { PROC_PICS } from './bld-work.ts';
 import { paintTextBox } from '../realm/common.ts';
+import { putText, textLength } from '../../text.ts';
 import { CASTE_ICONS, MAN_BG, RES_ICONS, SCHOOL_CASTE_TEXT } from './tables.gen.ts';
 
 const KCS1 = 'data/panel/bldstat/newc/4all/kcs1.raw';
@@ -199,7 +210,26 @@ declare module '../values.ts' {
     'bld.pyramid.ceremony': true;
     /** Пирамида: кнопка Sacrifice — есть, если FUN_081b9d20 (есть кого принести в жертву): 1 — есть, null — нет. Этап 9. */
     'bld.pyramid.sacrifice': true;
+    /** Пирамида: число рабов, которых учить (cVOAdjustableNumber, vslot2 0x80f1320 → School_SlavesNeeded 0x81b9420). Этап 16. */
+    'bld.pyramid.slaves': true;
+    /** Пирамида: ключ подсказки кнопки Ceremony (vslot6: HTLE_GT_Bld_CeremonyB / _NoPriest / _NoXP / _NoJewel), null — нет. Этап 16. */
+    'bld.pyramid.ceremonyHelp': true;
   }
+}
+
+declare module '../../../core/command.ts' {
+  interface CommandMap {
+    /** Пирамида: стрелки числа рабов cVOAdjustableNumber (кнопки kk31 / kk32, сообщения 0 / 1 → cVOBldPyramid::Notify
+     *  0x80f1270: Inc/DecEducationCount FUN_081b92d0 / FUN_081b93c0). delta 1 / −1. Этап 16 (исполняет экономика — `educate`). */
+    educationCount: { tribe: number; province: number; building: number; delta: number };
+  }
+}
+
+/** Подсказка кнопки Ceremony (vslot6 0x80f0660): ключ строки и цена церемонии (%d — EGY_DB_FOPAP_ARA). */
+export function ceremonyHelpText(c: PanelCtx): string | null {
+  const key = c.values['bld.pyramid.ceremonyHelp']?.(c);
+  if (typeof key !== 'string') return null;
+  return c.res.str(key).replace('%d', String(c.params?.EGY_DB_FOPAP_ARA ?? ''));
 }
 
 /** Кнопки пирамиды (конструктор 0x80efe60): tinibutt.raw / tinibuttb.raw с надписью, Ceremony (0x12, 0x1b1; сообщение 0xe8 →
@@ -210,11 +240,33 @@ function pyramidButtons(b: Building): Element[] {
   return [
     { kind: 'button', id: 'bld-ceremony', x: 0x12, y: 0x1b1, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xe8, // число: (0x12, 0x1b1), 0xe8
       label: { font: FONT, text: x => x.res.str('BLDTEXT_gCeremony') }, when: x => num(x, 'bld.pyramid.ceremony') !== null,
-      disabled: x => num(x, 'bld.pyramid.ceremony') === 0, command: x => ({ type: 'ceremony', ...at(x) }) },
+      disabled: x => num(x, 'bld.pyramid.ceremony') === 0, command: x => ({ type: 'ceremony', ...at(x) }), help: ceremonyHelpText },
     { kind: 'button', id: 'bld-sacrifice', x: 0x12, y: 0x1cf, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xe9, // число: (0x12, 0x1cf), 0xe9
       label: { font: FONT, text: x => x.res.str('BLDTEXT_gSacrifice') }, when: x => num(x, 'bld.pyramid.sacrifice') !== null, command: x => ({ type: 'sacrifice', ...at(x) }) },
   ];
 }
+
+const MKER = 'data/panel/bldstat/newc/heavy/mker1.raw'; // DAT_085acf80 — фон cVOAdjustableNumber
+const KK31 = { img: 'data/panel/bldstat/newc/4all/kk31.raw', pressedImg: 'data/panel/bldstat/newc/4all/kk31b.raw' }; // DAT_085ad460 / 085ad400
+const KK32 = { img: 'data/panel/bldstat/newc/4all/kk32.raw', pressedImg: 'data/panel/bldstat/newc/4all/kk32b.raw' }; // DAT_085ad3a0 / 085ad340
+const ADJ = { x: 0x62, y: 0x18c, w: 0x2e, h: 0x18, textX: 0x1d, textY: 4, upX: 0x20, upY: 3, downY: 0xc }; // число: cVOBldPyramid ctor (0x62, 0x18c); FUN_080ffa80 (0x2e×0x18, кнопки (0x20, 3) / (0x20, 0xc)); vslot1 0x80ffee0 (x + 0x1d, y + 4)
+/** cVOAdjustableNumber пирамиды: фон mker1 (AMask), число «%d» (PutText, выравнивание 2 — конец строки в x + 0x1d), кнопки
+ *  kk31 (сообщение 0 — больше) и kk32 (1 — меньше). Число — место 'bld.pyramid.slaves' (нет источника — поле пусто, маска). */
+function adjustableNumber(b: Building): Element[] {
+  const at = (x: PanelCtx, delta: number) => ({ type: 'educationCount' as const, tribe: x.tribe, province: x.province, building: b.index, delta });
+  return [
+    { kind: 'image', x: ADJ.x, y: ADJ.y, img: MKER, mode: 'key' },
+    ruleField('bld.pyramid.slaves', () => ({ x: ADJ.x, y: ADJ.y + ADJ.textY, w: ADJ.textX, h: KK1_TEXT_H }), { kind: 'custom', files: () => [FONT], paint: (f, x, a) => {
+      const v = x.values['bld.pyramid.slaves']?.(x);
+      if (v === null || v === undefined) return;
+      const font = x.res.font(FONT), s = String(v);
+      putText(f, font, s, a.x + ADJ.x + ADJ.textX - textLength(font, s), a.y + ADJ.y + ADJ.textY);
+    } }),
+    { kind: 'button', id: 'bld-slaves-up', x: ADJ.x + ADJ.upX, y: ADJ.y + ADJ.upY, ...KK31, msg: 0, command: x => at(x, 1) },
+    { kind: 'button', id: 'bld-slaves-down', x: ADJ.x + ADJ.upX, y: ADJ.y + ADJ.downY, ...KK32, msg: 1, command: x => at(x, -1) },
+  ];
+}
+const KK1_TEXT_H = 0xc; // число: высота строки small_black.mft с выносными (как bldValueRects)
 
 function pyramid(c: PanelCtx, b: Building): Element[] {
   const out: Element[] = [nextCaste(b, 10), label('BLDTEXT_days_left', 0x46, 0x12a), label('BLDTEXT_gEducate', 0x23, 400)]; // число: vslot1
@@ -225,7 +277,7 @@ function pyramid(c: PanelCtx, b: Building): Element[] {
   // Ceremony / Sacrifice (этап 9): доступность — правила магии через места 'bld.pyramid.*' (нет источника — заглушка, поле todo)
   if (c.values['bld.pyramid.ceremony'] && c.values['bld.pyramid.sacrifice']) out.push(...pyramidButtons(b));
   else out.push(todo('pyramid.buttons', 0x12, 0x1b1, PALACE_FILES.tini, { h: 0x3c })); // число: Ceremony (0x12, 0x1b1), Sacrifice (0x12, 0x1cf)
-  out.push(todo('pyramid.slaves', 0x62, 0x18c, KK1)); // число: cVOAdjustableNumber (0x62, 0x18c) — этап 16
+  out.push(...adjustableNumber(b));
   return [...out, ...baseButtons(c, b, SUPER_RULE)];
 }
 
@@ -237,8 +289,8 @@ export function otherElements(kind: string, c: PanelCtx, b: Building): Element[]
     case 'animal': return animal(c, b);
     case 'pyramid': return pyramid(c, b);
     case 'super': return baseButtons(c, b, SUPER_RULE);
-    default: return []; // scroll, monsta, men — не сделаны ❓
+    default: return []; // scroll, monsta: кнопки — у 'super' (тот же vslot6); men — bld-men.ts
   }
 }
 
-export const OTHER_FILES: readonly string[] = [KCS1, EIKON, KATAPLT, ...Object.values(HOSP_ICONS), ...WEAP_ICONS, ...Object.values(ANIMAL_ICON)];
+export const OTHER_FILES: readonly string[] = [KCS1, EIKON, KATAPLT, MKER, KK31.img, KK31.pressedImg, KK32.img, KK32.pressedImg, ...Object.values(HOSP_ICONS), ...WEAP_ICONS, ...Object.values(ANIMAL_ICON)];

@@ -15,8 +15,13 @@ import type { Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import {
   BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
-  sidePanelOf, sideToggle, type PanelCtx, type PanelUi, type SidePanels, type SideState,
+  sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, trashCommands, trashStep, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
+import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
+import type { MenSlider } from './men-slider.ts';
+import { MOUSE_PATROL } from './patrol.ts';
+import { storageClick, storageCommand, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
+import type { ConfirmKind } from '../../view/panels/windows/index.ts';
 
 // Province Info при открытии догоняет провинцию (FUN_0807b7e0: Province_Emulate, EatHealBirth, UpdateBirthRate,
 // RecountResources, Governor_Run — stages/14-panels/src/notes/realm-info.md 📖), при закрытии с наместником пишет квоты
@@ -50,18 +55,35 @@ export interface PanelsState {
   /** Province Info: взятый бегунок ползунка работы наместника (cVOLittleDragBox +0x89) — работа, точка взятия (+0x8a),
    *  последнее отправленное значение ползунка в процентах (act, cVOLittleSlider +0x118). Нет — не тянут. */
   jobDrag?: { job: number; grab: number; act: number } | null;
+  /** Панель людей постройки cVOBldMen открыта (кнопка emp, 0xd9) — страница (+0x3b8); нет / null — закрыта (этап 16).
+   *  Закрывают emv (0xea) и tkhg (0xdb); next (0xda) листает по 9 (bld-men.ts). */
+  bldMenPage?: number | null;
+  /** Province Info: замки ползунков окна работ (вид +0x10c, память +0x94/+0x98 — job-lock.ts; этап 16, В1). */
+  jobLock?: JobLockUi | null;
+  /** Storage Limit поверх Province Info провинции (кнопка Limit, сообщение 0x801 → FUN_081ac4b0(prov); этап 16, В1). */
+  storage?: StorageUi | null;
+  /** Ползунок блока значков каст группы (cVOManBar +0x70; этап 16, В1 — menSliderStep): подключён, помечен к снятию (+0xbc),
+   *  что показывала панель людей в прошлый раз. Нет — как при входе. */
+  menSlider?: MenSlider;
+  /** Province Info: значения Trash по работам (cVOValueBox окон строк; этап 16, В2) — живут, пока окно открыто. */
+  trash?: number[] | null;
 }
+
+export { menSliderStep, type MenSlider } from './men-slider.ts';
 
 export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child: 'men' }, info: false, buildPage: 0, placing: null });
 
 /** PanelUi для вида из состояния оболочки. */
 export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; selectedBuilding: number | null }, down: string | null): PanelUi {
   return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down,
-    pressed: p.placing !== null ? [`build-${p.placing}`] : [] };
+    pressed: p.placing !== null ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}),
+    ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}), ...(p.menSlider && !p.menSlider.attached ? { menSliderGone: true } : {}),
+    ...(p.trash ? { trash: p.trash } : {}) };
 }
 
 /** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. */
 export function panelInputRegions(p: PanelsState, c: PanelCtx, panels: SidePanels): Region[] {
+  if (p.storage) return panelRegions(storagePanel(p.storage), c); // верхнее окно — ему ввод
   if (p.info) return panelRegions(INFO_PANEL, c);
   const sp = sidePanelOf(p.side, panels);
   return sp ? panelRegions(sp, c) : [];
@@ -77,20 +99,48 @@ export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: nu
 /** selection — новое выделение людей (блок значков каст группы, cVOManBar::Notify 0x80cc880 → труба 0x10 (каста, сколько;
  *  0 — всех), FUN_081c0670 снимает первых в порядке выделения): портрет 0x14 + каста (обычный щелчок, параметр 1) — снять
  *  всю касту ✅ кадры a5-s6-year only-*; «−» 0x45 + каста — снять одного; у порта выделение — состояние оболочки. */
-export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[]; confirm?: { kind: 'demolish'; command: Command } }
+export interface PanelResult { state: PanelsState; commands: Command[]; selection?: number[]; /** cProvince.mouseState (patrol — 1) */ mouse?: 1; confirm?: { kind: ConfirmKind; command: Command } }
+
+/** «Оставить только касту» (этап 16, В1): отпускание правой кнопки (sInput 4/3) на портрете касты блока значков —
+ *  cVOManPic::Process 0x80d6910 (IsInFocus) шлёт сообщение 0x14 + каста с параметром 2; cVOManBar::Notify 0x80cc880 при
+ *  параметре ≠ 1 снимает из выделения все прочие касты (труба 0x10 (каста, 0) по каждой выделенной касте, кроме этой).
+ *  Новое выделение — только люди этой касты; не портрет — null. */
+export function panelRightUp(p: PanelsState, c: PanelCtx, panels: SidePanels, x: number, y: number): number[] | null {
+  const r = panelInputRegions(p, c, panels).find(g => /^men-caste-\d+$/.test(g.id) && x >= g.rect.x && y >= g.rect.y && x < g.rect.x + g.rect.w && y < g.rect.y + g.rect.h);
+  if (!r) return null;
+  const caste = Number(r.id.slice('men-caste-'.length));
+  return selectedMen(c).filter(m => m.caste === caste).map(m => m.index);
+}
 
 /** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. */
 export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: string): PanelResult {
-  const panel = p.info ? INFO_PANEL : sidePanelOf(p.side, panels);
+  const panel = p.storage ? storagePanel(p.storage) : p.info ? INFO_PANEL : sidePanelOf(p.side, panels);
   const a = panel ? panelAction(panel, c, id) : null;
   if (!a) return { state: p, commands: [] };
   let s = p;
-  if (a.ui === 'info-close') s = { ...s, info: false };
+  // Storage Limit (cPricesPanel, view/panels/realm/storage.ts): Limit — открыть по провинции; ▲/▼ — ящик; Ok — лимиты и закрыть
+  if (a.ui === 'info-limit') return { state: { ...s, storage: storageUiOf(c.state, c.province) }, commands: [] };
+  if (a.ui === 'storage-click' && s.storage) return { state: { ...s, storage: storageClick(s.storage, id) ?? s.storage }, commands: [] };
+  if (a.ui === 'storage-ok' && s.storage) return { state: { ...s, storage: null }, commands: [storageCommand(s.storage, c.tribe)] };
+  const t = trashStep(c, a.ui, s.trash); // Trash ± — только окно (cVOValueBox::Notify)
+  if (t) return { state: { ...s, trash: t }, commands: [] };
+  if (a.ui === 'info-close') { // окно работ — локальный объект Province Info; Trash — при закрытии (FUN_080853f0)
+    s = { ...s, info: false, jobLock: null, trash: null };
+    return { state: s, commands: [...trashCommands(c, p.trash), ...(a.command ? [a.command] : [])] };
+  }
+  if (a.command?.type === 'setGovernor' && !a.command.on && s.jobLock) s = { ...s, jobLock: { ...s.jobLock, shown: [] } }; // 0x802: FUN_08084130
   else if (a.ui === 'build-page') s = { ...s, buildPage: s.buildPage ? 0 : 1, placing: null };
+  else if (a.ui === 'bld-men') s = { ...s, bldMenPage: 0 }; // emp (0xd9): FUN_080fa880 + cVOBldMen
+  else if (a.ui === 'bld-men-close') s = { ...s, bldMenPage: null }; // emv (0xea) / tkhg (0xdb): cVOBldMen убрать, FUN_080f9120
+  else if (a.ui === 'bld-men-next') { // next (0xda): страница + 9, нет записи — 0
+    const b = selectedBuilding(c);
+    s = { ...s, bldMenPage: b ? bldMenNextPage(bldMenEntries(c, b), s.bldMenPage ?? 0) : 0 };
+  }
   else if (a.ui?.startsWith('place:')) {
     const t = Number(a.ui.slice('place:'.length));
     s = { ...s, placing: s.placing === t ? null : t };
   }
+  if (a.ui === 'man-patrol') return { state: s, commands: [], mouse: MOUSE_PATROL }; // cVOCommandPanel::Notify 0x12 (этап 16, В1)
   let selection: number[] | undefined;
   const sel = /^men-(off|dec):(\d+)$/.exec(a.ui ?? '');
   if (sel) {
@@ -99,7 +149,9 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
     selection = men.filter(m => !drop.includes(m.index)).map(m => m.index);
   }
   // кнопка с подтверждением (ui «confirm:<вид>», dem.raw — cVOBldPanel::Notify 0xc3): команда — после Yes окна cConfirmVO
-  if (a.ui === 'confirm:demolish' && a.command) return { state: s, commands: [], confirm: { kind: 'demolish', command: a.command } };
+  // понизить (cVOSelectedMan / cVOSelectedMen::Notify, сообщение 0xe) — так же: окно BLDTEXT_DemoteConfirm(2), Yes — menOrder demote
+  const ck = /^confirm:(demolish|demote|demote2)$/.exec(a.ui ?? '');
+  if (ck && a.command) return { state: s, commands: [], confirm: { kind: ck[1] as ConfirmKind, command: a.command } };
   return { state: s, commands: a.command ? [a.command] : [], selection };
 }
 
@@ -133,7 +185,23 @@ export function placeCommand(p: PanelsState, c: PanelCtx, cell: { x: number; y: 
 
 export const placingName = (p: PanelsState): string | null => (p.placing === null ? null : buildTypeName(p.placing));
 
-const LEFT = 0; // число: левая кнопка мыши
+/** Кадр при открытом Storage Limit провинции: автоповтор зажатой стрелки (cVOValueBox vslot2 0x8080740, сообщение 0x40) —
+ *  как у окна Realm (app/panels/realm.ts realmPanelsFrame). */
+export function infoStorageFrame(p: PanelsState, down: string | null): PanelsState {
+  const st = p.storage;
+  if (!st) return p;
+  const m = down ? /^sto-(up|down)-(\d)$/.exec(down) : null;
+  if (!m) return st.hold ? { ...p, storage: { ...st, hold: null } } : p;
+  const row = Number(m[2]), dir = m[1] === 'up' ? 1 : -1;
+  const h = st.hold;
+  return { ...p, storage: !h || h.row !== row || h.dir !== dir ? storageHoldStart(st, row, dir) : storageHoldTick(st) };
+}
+
+/** Под окном Storage Limit Province Info не обновляет фокус: кнопка Limit, которой окно открыли, остаётся светлой (Add
+ *  8, 8, 8) ✅ кадры v1-new/limit, limit-up (без фокуса — 2075 пикс. кнопки). */
+export const LIMIT_FOCUS = 'info-limit';
+const STORAGE_CLOSE = [STORAGE_HOTKEY, 1, 0x48]; // число: eKeyCode p, Escape (1), Return (0x48) — cPricesPanel::Process 0x82d86a0
+const LEFT = 0, RIGHT = 2; // число: левая и правая кнопки мыши (MouseEvent.button)
 
 /** Ползунок работы окна наместника (Province Info; view/panels/province/info-windows.ts — адреса оригинала): нажатие на
  *  бегунке — взять и послать текущее положение; движение взятого — новое положение, если проценты сменились; отпускание —
@@ -142,6 +210,14 @@ const LEFT = 0; // число: левая кнопка мыши
 export function jobSliderInput(p: PanelsState, c: PanelCtx, e: InputEvent): { state: PanelsState; commands: Command[] } {
   const send = (job: number, pct: number): Command => ({ type: 'jobSlider', tribe: c.tribe, province: c.province, job, value: jobSliderWeight(pct) });
   if (!p.info) return { state: p.jobDrag ? { ...p, jobDrag: null } : p, commands: [] };
+  if (p.storage) { // Storage Limit поверх: Process 0x82d86a0 — p / Escape / Return = Ok; остальное окну работ не идёт
+    if (e.kind === 'key' && STORAGE_CLOSE.includes(e.code)) return { state: { ...p, storage: null }, commands: [storageCommand(p.storage, c.tribe)] };
+    return { state: p, commands: [] };
+  }
+  if (e.kind === 'down' && e.button === RIGHT) { // замок работы (этап 16, В1): sInput 4/2 — job-lock.ts
+    const r = jobLockAt(c, p.jobLock ?? jobLockIdle(), e.x, e.y);
+    return r ? { state: { ...p, jobLock: r.ui }, commands: [r.command] } : { state: p, commands: [] };
+  }
   if (e.kind === 'down' && e.button === LEFT) {
     const k = jobKnobAt(c, e.x, e.y);
     if (!k) return { state: p, commands: [] };

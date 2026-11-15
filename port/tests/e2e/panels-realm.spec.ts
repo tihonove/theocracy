@@ -20,7 +20,7 @@ async function clickAt(page: Page, x: number, y: number) {
   await page.waitForTimeout(200);
 }
 async function key(page: Page, k: string) { await page.keyboard.press(k); await page.waitForTimeout(200); }
-type Rp = { mode: number; settings: unknown; diplomacy: unknown; info: number | null; storage: { province: number } | null; unit?: number | null; trade?: { unit: number } | null };
+type Rp = { mode: number; settings: unknown; diplomacy: unknown; info: number | null; storage: { province: number } | null; sel?: number[]; trade?: { unit: number } | null };
 type Shell = { screen: string; realmPanels?: Rp };
 const shell = (page: Page) => page.evaluate(() => (window as never as { __theo: { shell(): Shell } }).__theo.shell());
 const rp = async (page: Page) => (await shell(page)).realmPanels ?? { mode: 0, settings: null, diplomacy: null, info: null, storage: null };
@@ -104,7 +104,7 @@ test('окна Realm открываются и закрываются', async ({
     return { x: fields[10], y: fields[11] + 30 - 10, i: g.realmUnits.items.length - 1 }; // точка отряда + начало карты (ff.raw 30), на фигурке
   });
   await clickAt(page, u.x, u.y);
-  expect((await rp(page)).unit).toBe(u.i);
+  expect((await rp(page)).sel).toEqual([u.i]); // этап 16: выделенные отряды — набор (режим 3)
   await clickAt(page, u.x, u.y);
   expect((await rp(page)).trade?.unit).toBe(u.i);
   await clickAt(page, 72 + 300 + 27, 46 + 0x1dd + 12); // Exit (TRADE_AT (72, 46) + cVOAButton (0x12c, 0x1dd))

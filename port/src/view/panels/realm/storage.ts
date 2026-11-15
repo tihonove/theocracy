@@ -58,6 +58,14 @@ export function storedOf(s: GameState, province: number, i: number): number {
   return n;
 }
 
+/** FUN_081d4510(prov, 1): свободно в готовых складах — Σ(capacity − Σ запаса ресурсов 0…5) (окно Tharm1, Sum2; этап 16). */
+export function storesFreeOf(s: GameState, province: number): number {
+  const p = s.save.game.realm.provinces.items[province];
+  let n = 0;
+  if (p) for (const b of p.buildings) if (isStore(b) && !b.underConstruction && !b.unkB9) n += Math.max(0, b.capacity - b.stock.slice(0, STORAGE_ROWS).reduce((a, x) => a + x, 0));
+  return n;
+}
+
 /** ▲/▼ ящика (Notify 0x80806a0): v+1, если v+1 < макс, иначе макс; v−1, если v−1 > мин, иначе мин. */
 export function stepLimit(v: number, dir: 1 | -1, n = 1): number {
   if (dir > 0) return v + n < LIMIT_MAX ? v + n : LIMIT_MAX;
@@ -98,10 +106,12 @@ export function paintNumber(f: Frame, res: Resources, v: number, x: number, y: n
 /** Команда Ok: лимиты провинции. */
 export const storageCommand = (u: StorageUi, tribe: number) => ({ type: 'setStoreLimit' as const, tribe, province: u.province, limits: [...u.limits] });
 
-export function storagePanel(u: StorageUi): Panel {
+/** at — место окна: MoveToCenter (STORAGE_AT); открытое кнопкой Transportation Panel (0x2f5c / 0x2beb) — ребёнок окна
+ *  торговли: MoveToCenter относительно него (FUN_081ac4b0 с родителем, этап 16). */
+export function storagePanel(u: StorageUi, at: { x: number; y: number } = STORAGE_AT): Panel {
   return {
     id: 'storage',
-    rect: { ...STORAGE_AT, ...STORAGE_SIZE },
+    rect: { ...at, ...STORAGE_SIZE },
     source: 'cPricesPanel: FUN_081ac4b0 (построитель), Paint 0x82d8720, Process 0x82d86a0, Notify 0x82d8630; cVOValueBox FUN_08080160; cVONumberWindow 0x8080000',
     elements: () => {
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: STORAGE_BG, mode: 'key' }];

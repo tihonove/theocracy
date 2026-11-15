@@ -51,6 +51,19 @@ export function setEducatedType(b: Building, caste: number, params: Params): boo
   return true;
 }
 
+/** Стрелки числа рабов пирамиды (cVOAdjustableNumber → cVOBldPyramid::Notify 0x80f1270, этап 16) 📖:
+ *  IncEducationCount FUN_081b92d0 — +1, пока меньше назначенных рабов (+0xf0), иначе (у игрока) предупреждение
+ *  warning_noslaveedu → false; DecEducationCount FUN_081b93c0 — −1, пока не 0; затем оба — count = min(count, рабов).
+ *  У «учит без конца» (школы, казармы, дворец, логова) оригинал падает (Fatal) — здесь ничего не меняется (false). */
+export function stepEducationCount(b: Building, delta: number): boolean {
+  if (!b.school || teachesForever(b)) return false;
+  const slaves = b.assignedMen[C.Slave];
+  let n = b.school.educateCount >>> 0, ok = true;
+  if (delta > 0) { if (n < slaves) n++; else ok = false; } else if (n !== 0) n--;
+  b.school.educateCount = Math.min(n, slaves);
+  return ok;
+}
+
 /** Раб, которого обучат: последний раб среди тех, кто внутри; нет — первый живой назначенный раб не внутри
  *  (cProvince::vslot63 0x81d4310) 📖. */
 function pickStudent(p: Province, b: Building): Man | null {

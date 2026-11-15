@@ -52,9 +52,10 @@ declare module '../../../core/command.ts' {
     /** Province Info: кнопка наместника (сообщение 0x802; FUN_0807b7e0 стр. 4010–4140): включить/выключить наместника
      *  (Governor_Enable / governorOn = 0, cJobHandler::UnlockAll). Заготовка — исполняет этап 7. */
     setGovernor: { tribe: number; province: number; on: boolean };
-    /** Province Info: «Trash» строки работы (cVOValueBox, сообщения 0x2000/0x2001 — плюс/минус): сколько ресурса выбросить
-     *  (при закрытии FUN_080853f0 → cProvince vtable+0x128). Заготовка — этап 7. */
-    trashResource: { tribe: number; province: number; resource: number; delta: number };
+    /** Province Info при закрытии: выбросить `amount` ресурса (значение Trash строки работы — cVOValueBox, сообщения
+     *  0x2000/0x2001 меняют только окно; закрытие FUN_080853f0 → cProvince vtable+0x128 = Province_SubResource). Исполняет
+     *  экономика (этап 16, В2: economy/commands.ts). */
+    trashResource: { tribe: number; province: number; resource: number; amount: number };
   }
 }
 
@@ -209,13 +210,33 @@ function sumLine(x: number, y: number, pct: (c: PanelCtx) => number): Element {
 }
 
 function valueBox(id: string, x: number, y: number, value: (c: PanelCtx) => number, enabled: (c: PanelCtx) => boolean,
-  cmd: (c: PanelCtx, d: number) => import('../../../core/index.ts').Command | null): Element[] {
+  cmd: ((c: PanelCtx, d: number) => import('../../../core/index.ts').Command | null) | null, ui?: (d: number) => string): Element[] {
   return [
     num(x + VALUE_BOX.nx, y + VALUE_BOX.ny, VALUE_BOX.digits, value),
-    { kind: 'button', id: `${id}-plus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.plusY, img: VALUE_BOX.plus, pressedImg: VALUE_BOX.plusDown, msg: MSG_PLUS, when: enabled, command: c => cmd(c, 1) },
-    { kind: 'button', id: `${id}-minus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.minusY, img: VALUE_BOX.minus, pressedImg: VALUE_BOX.minusDown, msg: MSG_MINUS, when: enabled, command: c => cmd(c, -1) },
+    { kind: 'button', id: `${id}-plus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.plusY, img: VALUE_BOX.plus, pressedImg: VALUE_BOX.plusDown, msg: MSG_PLUS, when: enabled, ...(cmd ? { command: (c: PanelCtx) => cmd(c, 1) } : {}), ...(ui ? { ui: ui(1) } : {}) },
+    { kind: 'button', id: `${id}-minus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.minusY, img: VALUE_BOX.minus, pressedImg: VALUE_BOX.minusDown, msg: MSG_MINUS, when: enabled, ...(cmd ? { command: (c: PanelCtx) => cmd(c, -1) } : {}), ...(ui ? { ui: ui(-1) } : {}) },
   ];
 }
+
+/** Trash строки j: значение окна (ui.trash) ± 1 в пределах [0, Stored строки] — cVOValueBox::Notify 0x80806a0 (+0x2c0 ± 1,
+ *  пределы +0x2c8 / +0x2cc); верхний — Stored (FUN_08082a80: +0x834 = тот же параметр, что число Stored +0x408) 📖; нижний 0 ✅
+ *  v2-trash (− ×4 от 3 → 0). ui-строка кнопки — `trash:<j>:<±1>`; null — не кнопка Trash. */
+export function trashStep(c: PanelCtx, ui: string | null | undefined, cur: readonly number[] | null | undefined): number[] | null {
+  const m = /^trash:(\d):(-?1)$/.exec(ui ?? '');
+  const p = prov(c);
+  if (!m || !p) return null;
+  const j = Number(m[1]), t = Array.from({ length: JOBS }, (_, i) => cur?.[i] ?? 0);
+  const max = storedInStores(p)[JOB_RESOURCE[j]!] ?? 0;
+  t[j] = Math.min(max, Math.max(0, t[j]! + Number(m[2])));
+  return t;
+}
+/** Закрытие Province Info: команды trashResource по строкам с Trash > 0 (FUN_080853f0: работы 0…8, ресурс ≠ 7). */
+export function trashCommands(c: PanelCtx, trash: readonly number[] | null | undefined): import('../../../core/index.ts').Command[] {
+  const out: import('../../../core/index.ts').Command[] = [];
+  (trash ?? []).forEach((n, j) => { const r = JOB_RESOURCE[j]; if (n > 0 && r !== undefined && r !== NO_RESOURCE) out.push({ type: 'trashResource', tribe: c.tribe, province: c.province, resource: r, amount: n }); });
+  return out;
+}
+const NO_RESOURCE = 7; // число: GetResource = 7 — у работы нет ресурса (FUN_080853f0: if (iVar2 != 7))
 
 /** Элементы окон Province Info (поверх фона, в порядке построителя). */
 export function infoWindows(c: PanelCtx): Element[] {
@@ -241,8 +262,7 @@ export function infoWindows(c: PanelCtx): Element[] {
     if (kind < ROW_NO_MONTHLY) cell(COL.monthly, valueNum(`info.monthly.${j}` as PanelValueName));
     if (kind === 0) {
       cell(COL.stored, () => stock[JOB_RESOURCE[j]!] ?? 0);
-      out.push(...valueBox(`info-trash-${j}`, x0 + COL.trash, y0 + TRASH_Y, () => 0, () => true,
-        (x, d) => ({ type: 'trashResource', tribe: x.tribe, province: x.province, resource: JOB_RESOURCE[j]!, delta: d })));
+      out.push(...valueBox(`info-trash-${j}`, x0 + COL.trash, y0 + TRASH_Y, x => x.ui.trash?.[j] ?? 0, () => true, null, d => `trash:${j}:${d}`));
     }
   }
   // обучение
@@ -293,8 +313,11 @@ export function infoWindows(c: PanelCtx): Element[] {
 // cVOLittleSlider::vslot1 0x8083090 — data/provinfo/csik.raw (AMask) в (0, 0); бегунок cVOLittleDragBox data/provinfo/gomboc.raw
 // (AMask) в x = ((v·0xffff / 100) & 0xffff)·(0x52 − ширина бегунка) / 0xffff (FUN_08084180: SetAct), v = keepSum / 100 —
 // FUN_080b8fd0: включена ? +0x12 (Job.value) : 0. Ползунок двигает cJobHandler::SetJobKeepSum (Notify 0x8084370, 0x400 + k) —
-// команда jobSlider (ввод — jobKnobAt ниже, app/panels/input.ts); событие ползунка sInput 4/2 (vslot2 0x8083360; ❓ какое — не
-// разобрано) переключает замок +0x11 (FUN_080b9020; Job.flag; вид не разобран) — в порте нет (этап 16).
+// команда jobSlider (ввод — jobKnobAt ниже, app/panels/input.ts). Замок (этап 16, В1; app/panels/job-lock.ts): событие ползунка
+// sInput 4/2 — нажатие правой (как у cVOBuildingSelection::vslot2 — отмена постановки) — в прямоугольнике ползунка
+// (cVOLittleSlider::vslot2 0x8083360, IsInFocus): +0x10c ^= 1 (вид: бегунок cVOLittleDragBox +0x9c), окну — 0xffff → Job.flag
+// (+0x11, FUN_080b9020) и, если незапертой осталась одна работа, — её тоже (cVOJobWindow::Notify 0x8084370). Запертый
+// бегунок: Paint 0x8082d90 — cGD +0x20 (Alfa) вместо +0x30 (AMask); Process 0x8082b60 — не берётся.
 export const JOB_WIN = { x: 0x1e, y: 0x11b, w: 0x55, h: 0xf7, dy: 0x1d, range: 0x52 }; // число: FUN_0807b7e0 — FUN_080833f0(…, 0x1e, 0x11b, 0x55, 0xf7); ctor — шаг 0x1d, дорожка 0x52
 export const JOB_FILES = { track: 'data/provinfo/csik.raw', knob: 'data/provinfo/gomboc.raw' } as const;
 const SCALE = 0xffff, PCT_JOB = 100; // число: FUN_08084180 — масштаб 0xffff, проценты (keepSum / 100)
@@ -334,10 +357,25 @@ export function jobKnobAt(c: PanelCtx, x: number, y: number): { job: number; kno
   if (!p || !provinceHasGovernor(p) || !p.governorOn) return null;
   const k = c.res.image(JOB_FILES.knob);
   for (const j of p.jobs) {
-    if (!j.unk10) continue;
+    if (!j.unk10 || c.ui.jobLocked?.includes(j.type)) continue; // запертый (+0x9c): Process 0x8082b60 сразу выходит
     const kx = jobKnobX(j.value, k.width), sx = JOB_WIN.x + kx, sy = JOB_WIN.y + j.type * JOB_WIN.dy;
     const inWin = x >= JOB_WIN.x && y >= JOB_WIN.y && x < JOB_WIN.x + JOB_WIN.w && y < JOB_WIN.y + JOB_WIN.h; // cVObject: ребёнок отсечён окном
     if (inWin && x >= sx && x < sx + k.width && y >= sy && y < sy + k.height) return { job: j.type, knobX: kx, grab: x - sx };
+  }
+  return null;
+}
+
+/** Ползунок работы под точкой (cVOLittleSlider::vslot2 0x8083360, IsInFocus): прямоугольник ползунка (0, k·0x1d,
+ *  0x52 + ширина бегунка, высота бегунка — ctor cVOJobWindow), отсечённый окном работ; только включённые работы. */
+export function jobSliderAt(c: PanelCtx, x: number, y: number): number | null {
+  const p = prov(c);
+  if (!p || !provinceHasGovernor(p) || !p.governorOn) return null;
+  const k = c.res.image(JOB_FILES.knob);
+  if (!(x >= JOB_WIN.x && y >= JOB_WIN.y && x < JOB_WIN.x + JOB_WIN.w && y < JOB_WIN.y + JOB_WIN.h)) return null;
+  for (const j of p.jobs) {
+    if (!j.unk10) continue;
+    const sy = JOB_WIN.y + j.type * JOB_WIN.dy;
+    if (x < JOB_WIN.x + JOB_WIN.range + k.width && y >= sy && y < sy + k.height) return j.type;
   }
   return null;
 }
@@ -351,7 +389,8 @@ function jobWindowElements(p: Province): Element[] {
     out.push({ kind: 'image', x: JOB_WIN.x, y, img: JOB_FILES.track, mode: 'key', clip });
     out.push({ kind: 'custom', files: () => [JOB_FILES.knob], paint: (f, c, a) => {
       const k = c.res.image(JOB_FILES.knob);
-      blit(f, k, a.x + JOB_WIN.x + jobKnobX(j.value, k.width), a.y + y, k.pal, 'key', { x: a.x + clip.x, y: a.y + clip.y, w: clip.w, h: clip.h });
+      const mode = c.ui.jobLocked?.includes(j.type) ? 'alfa' : 'key'; // Paint 0x8082d90: заперт — cGD +0x20 (Alfa), иначе +0x30
+      blit(f, k, a.x + JOB_WIN.x + jobKnobX(j.value, k.width), a.y + y, k.pal, mode, { x: a.x + clip.x, y: a.y + clip.y, w: clip.w, h: clip.h });
     } });
   }
   return out;
