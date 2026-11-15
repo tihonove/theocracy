@@ -15,7 +15,7 @@ import type { Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import {
   BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
-  sidePanelOf, sideToggle, type PanelCtx, type PanelUi, type SidePanels, type SideState,
+  sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
 
 // Province Info при открытии догоняет провинцию (FUN_0807b7e0: Province_Emulate, EatHealBirth, UpdateBirthRate,
@@ -50,6 +50,9 @@ export interface PanelsState {
   /** Province Info: взятый бегунок ползунка работы наместника (cVOLittleDragBox +0x89) — работа, точка взятия (+0x8a),
    *  последнее отправленное значение ползунка в процентах (act, cVOLittleSlider +0x118). Нет — не тянут. */
   jobDrag?: { job: number; grab: number; act: number } | null;
+  /** Панель людей постройки cVOBldMen открыта (кнопка emp, 0xd9) — страница (+0x3b8); нет / null — закрыта (этап 16).
+   *  Закрывают emv (0xea) и tkhg (0xdb); next (0xda) листает по 9 (bld-men.ts). */
+  bldMenPage?: number | null;
 }
 
 export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child: 'men' }, info: false, buildPage: 0, placing: null });
@@ -57,7 +60,7 @@ export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child
 /** PanelUi для вида из состояния оболочки. */
 export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; selectedBuilding: number | null }, down: string | null): PanelUi {
   return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down,
-    pressed: p.placing !== null ? [`build-${p.placing}`] : [] };
+    pressed: p.placing !== null ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}) };
 }
 
 /** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. */
@@ -87,6 +90,12 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
   let s = p;
   if (a.ui === 'info-close') s = { ...s, info: false };
   else if (a.ui === 'build-page') s = { ...s, buildPage: s.buildPage ? 0 : 1, placing: null };
+  else if (a.ui === 'bld-men') s = { ...s, bldMenPage: 0 }; // emp (0xd9): FUN_080fa880 + cVOBldMen
+  else if (a.ui === 'bld-men-close') s = { ...s, bldMenPage: null }; // emv (0xea) / tkhg (0xdb): cVOBldMen убрать, FUN_080f9120
+  else if (a.ui === 'bld-men-next') { // next (0xda): страница + 9, нет записи — 0
+    const b = selectedBuilding(c);
+    s = { ...s, bldMenPage: b ? bldMenNextPage(bldMenEntries(c, b), s.bldMenPage ?? 0) : 0 };
+  }
   else if (a.ui?.startsWith('place:')) {
     const t = Number(a.ui.slice('place:'.length));
     s = { ...s, placing: s.placing === t ? null : t };

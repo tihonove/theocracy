@@ -2,6 +2,45 @@
 
 Разделы по кускам: **Б** — торговля целиком (критерий 4). Раздел куска А — его исполнитель допишет ниже/выше.
 
+## А. Особые постройки и пирамиды (критерий 3)
+
+**Как сверяем.** Скрипт `stages/16-panels-rest/src/frames_special.py` (эталон через `out/run`, блокировка этапа 0): `create a-pyr`
+— сохранение с High Moon Pyramid (6 рабов и неназначенный лунный жрец внутри), Sanctuary (Scroll) и Dragon Cave (Monsta),
+поставленными консолью на травяной равнине; `shoot` — три набора кадров (`a-pyr-empty` — пустые пирамиды этапа 9
+`mana/start.tsg`; `a-pyr`; `a-tent` — палатка отряда этапа 10 `after-enter.tsg`, провинция 22). Тест
+`port/tests/panels-special-frames.test.ts` рисует боковую панель порта (640, 30, 160×546) по сохранению (после команд набора —
+`after.tsg` прогона или правка, названная в тесте) с настоящими числами экономики и магии и сравнивает **всю** область
+попиксельно; маска — только курсор 40×40 на кадрах с наведением. Манифест — `out/manifest-frames-a.sha256` (37 файлов в
+`~/workspace/theocracy/work/16-panels-rest/a/`, входы этапов 9 и 10 — тоже под ним).
+
+| Панель | Набор / кадр (состояние) | Результат |
+|---|---|---|
+| Пирамида: Ceremony серая, Educate, без людей | a-pyr-empty / `pyr-empty` (High Moon), `sun-empty` (малая Солнца, Ceremony нет) | 100 % |
+| Пирамида: подсказка Ceremony NoPriest | a-pyr-empty / `pyr-empty-hint`, a-pyr / `pyr-in-hint` (курсор на кнопке; текст полосы = `button.help`) | 100 % вне курсора; `pyr-in-hint` — остаток 50 (ниже) |
+| Пирамида с людьми: Sacrifice, tkhg / dem / emp, MIB | a-pyr / `pyr-in` | остаток **50** (ниже) |
+| Число рабов cVOAdjustableNumber: стрелка вверх ×2, вниз | a-pyr / `pyr-edu2` (Educate 2, Days left 320), `pyr-edu1` | остаток **50** каждый (ниже) |
+| Пирамида после «выгнать» и назад (emv) | a-pyr / `pyr-back` (after.tsg: 5 рабов, Educate 1) | 100 % |
+| cVOBldMen пирамиды (emp) | a-pyr / `men-open`, `men-back-hint` (фокус emv: Add (8, 8, 8)), `men-out1` (место 1 пусто — ничего) | остаток **1979** каждый (ниже) |
+| cVOBldMen после «выгнать» раба | a-pyr / `men-out0` (after.tsg: 5 рабов) | 100 % |
+| Scroll (Sanctuary) | a-pyr / `scroll`, `scroll-after` | 100 % |
+| Monsta (Dragon Cave) | a-pyr / `monsta`, `monsta-after` | 100 % |
+| Палатка Tent (cVOBldMen сама, без emv; мест 500) | a-tent / `tent-empty` (люди вышли при входе), `tent-in` (5 мечников вошли), `tent-out1` (4), `tent-all-out` (tkhg) | 100 % |
+| cVOBldSacrifice | все кадры пирамид: её нет (в дерево не вставляется) | ✅ по кадрам |
+| подсказка NoXP | живой сеанс `s16a-explore1` (`p6.png`: жрец без опыта внутри) — глазами, не попиксельно | ✅ текст |
+
+**Остатки (тест требует ровно это число).** Все — один человек: в сохранении `a-pyr` лунный жрец №320 стоит в списке постройки
+(`building = 714`), но не назначен; эталон при входе в провинцию его выпускает (на кадрах MIB «0» жрецов, в cVOBldMen только
+рабы) — движение людей (правила этапов 7–8; то же явление, что «n(m)» этапа 15). Порт рисует сохранение как есть. Тест
+проверяет объяснение: без неназначенного в списке — 100 % (и подсказка — NoPriest, как у эталона).
+
+**Кнопки → команды** (`port/tests/panels-special.test.ts`, `AppSession`): стрелки kk31 / kk32 → `educationCount` ±1; с экономикой
+оригинала — Educate 2 после двух щелчков (как кадр `pyr-edu2`); emp → панель людей (состояние оболочки `bldMenPage`); «выгнать»
+→ `manLeave` (с боем оригинала человек выходит из постройки); emv — назад. На заглушках — `unhandled`, партия та же.
+
+**Пересоздать:** `python3 -I stages/16-panels-rest/src/frames_special.py create && python3 -I stages/16-panels-rest/src/frames_special.py shoot`
+(из корня; затем `cd port && npx vitest run tests/panels-special-frames.test.ts`). При пересъёмке `a-pyr` после «выгнать»
+выходит первый раб живого списка — `after.tsg` прогона это отражает.
+
 ## Б. Торговля целиком (критерий 4)
 
 **Как сверяем.** Живой сеанс эталона (`stages/16-panels-rest/src/trade_frames.py`, блокировка этапа 0) с сохранений этапа 10

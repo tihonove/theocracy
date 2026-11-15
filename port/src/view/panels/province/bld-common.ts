@@ -11,7 +11,7 @@
 //   (x, y + (H >> 1) − (h значка >> 1)), фон в (x + ширина значка, y + (H >> 1) − (h фона >> 1)), H = большая из высот;
 //   текст справа: x + ширина значка + ширина фона − (ширина текста + 8), y + (H >> 1) − (10 >> 1); формат — gadgetText.
 // Сообщения кнопок (cVOBldPanel::Notify 0x80fab50): 0xc3 dem — окно cConfirmVO, затем снос (vtable+0xf8); 0xdb tkhg —
-//   каждому человеку внутри труба 8 и 0x1b (выйти), затем 3/0xf; 0xd9 emp / 0xea — панель людей cVOBldMen (не сделана ❓).
+//   каждому человеку внутри труба 8 и 0x1b (выйти), затем 3/0xf; 0xd9 emp / 0xea — панель людей cVOBldMen (bld-men.ts, этап 16).
 import { menOf, type Building, type Man, type Province } from '../../../core/index.ts';
 import { blit, type Frame, type Rect } from '../../frame.ts';
 import { putText, textLength } from '../../text.ts';

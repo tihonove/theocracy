@@ -20,10 +20,12 @@
 //   поле / хижина), …Processor (+0xa4), …Store (+0xa8), …School (+0xac / +0xb0; bld-school.ts), …Palace (тип 0x26;
 //   palace.ts), …Hosp (+0xb4), …Pyramid (+0xb8), …HWeap (+0xc0), …Weap (+0xc4), …Animal (+0xa0), cVOBldSuper (+0xc8 —
 //   особые), …Scroll (тип 0x2e), …Monsta (0x2d), …Men (тип 0x34, Tent). База FUN_080e3ab0 и кнопки — bld-common.ts.
+//   cVOBldMen (кнопка emp) и …Men палатки — bld-men.ts; cVOBldSacrifice в дерево не вставляется (bld-other.ts) — этап 16.
 
 import type { Building, Province } from '../../../core/index.ts';
 import { menByIndex, ruleFieldsOf } from './bld-common.ts';
 import { BLD_SUB_FILES, subPanelElements } from './bld-classes.ts';
+import { bldMenElements } from './bld-men.ts';
 export { menByIndex };
 import { blit } from '../../frame.ts';
 import { putText, textLength } from '../../text.ts';
@@ -91,8 +93,10 @@ const NO_RESOURCE = 7, BUILDER = 8, SLAVE_WORK = 5; // число: vtable+0x18 =
 /** Типы без счётчика «мест» (FUN_080c2ea0: switch по vtable+0x14). */
 const NO_ROOM_COUNTER = new Set([1, 5, 10, 0x10, 0x12, 0x20, 0x21, 0x25, 0x2d, 0x2e, 0x33, 0x38, 0x39]); // число: case-метки FUN_080c2ea0
 const COUNTER_H = 0xf, COUNTER_GAP = 2, MAX_AT_SHORT = 0x67; // число: cVOLittleManCounter (0x21×0xf), текст + 2 за значком; max в (0x67, 0x6e) без szallito
-/** Мест в постройке (+0xaa = <ТИП>_ROOM_FOR_PEOPLE из selap). */
+const TENT_TYPE = 0x34, TENT_ROOM = 500; // число: тип Tent; cBld_Tent::cBld_Tent 0x827af40 / 0x827afe0 — cBuilding(this, …, 500)
+/** Мест в постройке (+0xaa = <ТИП>_ROOM_FOR_PEOPLE из selap; у палатки — 500 из конструктора). */
 export function buildingRoom(params: Partial<Params> | undefined, type: number): number | null {
+  if (type === TENT_TYPE) return TENT_ROOM; // палатка: мест — константа конструктора, не selap ✅ кадры a-tent (этап 16)
   const key = BLD_CLASSES[type]?.room;
   const v = key && params ? (params as Record<string, number>)[key] : undefined;
   return typeof v === 'number' ? v : null;
@@ -179,7 +183,9 @@ export const BLD_PANEL: Panel = {
       if (h) out.push({ kind: 'fill', rect: { x: INFO_BAR.bx, y: INFO_BAR.bottom - h, w: INFO_BAR.bw, h }, rgb: tribeRgb(b.tribe) });
     }
     out.push(...counterElements(c, b));
-    out.push(...subPanelElements(c, b));
+    // открыта панель людей cVOBldMen (кнопка emp) — только она (FUN_080f9120: первая проверка +0x7658), этап 16
+    const menPage = c.ui.bldMenPage;
+    out.push(...(menPage === null || menPage === undefined ? subPanelElements(c, b) : bldMenElements(c, b, menPage)));
     return out;
   },
 };

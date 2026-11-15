@@ -1,7 +1,7 @@
 // Выбор подпанелей выделенной постройки — cVOBldPanel FUN_080f9120 (при выделении) / FUN_080fa550 (обновление), 📖.
 // Подпанели — дети cVOBldPanel (0, 0, 0xa0×0x21c); несколько могут стоять вместе (например, cVOBldSuper особой постройки и
 // cVOBldMonsta), каждая со своей базой FUN_080e3ab0. Порядок проверок FUN_080f9120:
-//   панель людей cVOBldMen (+0x7658) открыта — только она (FUN_080f6200) ❓ не сделана;
+//   панель людей cVOBldMen (+0x7658) открыта — только она (FUN_080f6200; bld-men.ts, этап 16 — building.ts);
 //   снос (+0xb9) — FUN_080fa880 убирает все подпанели;
 //   стройка (+0xb8) — только cVOBldConstr;
 //   иначе: Producer (vtable+0x7c шахта / +0x80 поле / +0x9c хижина), Processor (+0xa4), Store (+0xa8), School (+0xac /
@@ -14,6 +14,7 @@ import { CONSTR_FILES, constrElements } from './bld-constr.ts';
 import { isSchool, SCHOOL_FILES, schoolElements } from './bld-school.ts';
 import { isProducer, processorElements, producerElements, storeElements, WORK_FILES } from './bld-work.ts';
 import { OTHER_FILES, otherElements } from './bld-other.ts';
+import { BLD_MEN_ALL_FILES, bldMenElements } from './bld-men.ts';
 import { BOSSBLD, hasGovernor, mibCastes, palaceElements } from './palace.ts';
 import { BLD_CLASSES } from './tables.gen.ts';
 
@@ -65,13 +66,14 @@ export function subPanelElements(c: PanelCtx, b: Building): Element[] {
       case 'store': out.push(...storeElements(c, b)); break;
       case 'school': out.push(...schoolElements(c, b)); break;
       case 'palace': out.push(...palace(c, b)); break;
+      case 'men': out.push(...bldMenElements(c, b, c.ui.bldMenPage ?? 0)); break; // палатка: cVOBldMen сама (FUN_080f9120)
       default: out.push(...otherElements(s, c, b));
     }
   }
   return out;
 }
 
-export const BLD_SUB_FILES: readonly string[] = [...new Set([...COMMON_FILES, ...CONSTR_FILES, ...SCHOOL_FILES, ...WORK_FILES, ...OTHER_FILES])];
+export const BLD_SUB_FILES: readonly string[] = [...new Set([...COMMON_FILES, ...CONSTR_FILES, ...SCHOOL_FILES, ...WORK_FILES, ...OTHER_FILES, ...BLD_MEN_ALL_FILES])];
 
 /** Имя типа постройки (для тестов и отчётов). */
 import { BUILDING_TYPES as BT } from '../../../core/index.ts';

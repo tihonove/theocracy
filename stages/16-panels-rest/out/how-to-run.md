@@ -2,6 +2,28 @@
 
 Все команды — из `port/`. Разделы по кускам; раздел куска А — его исполнитель.
 
+## А. Особые постройки и пирамиды
+
+**Лаборатория** (`npm run dev` → `http://localhost:<порт>/?view=panel-bld&state=…&bld=481`; `menpage=0` — панель людей
+cVOBldMen, `menpage=9` — вторая страница; `modules=economy=original,magic=original` — число рабов, Ceremony/Sacrifice и подсказка
+по правилам, без них — поля пустые). Состояния — `built/special-*` (11, `port/states/built/special.ts`), постройка — №481:
+
+| Что | Адрес |
+|---|---|
+| High Moon Pyramid пустая (Ceremony серая) | `?view=panel-bld&state=built/special-pyramid-empty&bld=481&modules=economy=original,magic=original` |
+| 6 рабов, Educate 2 (Sacrifice, emp) | `?view=panel-bld&state=built/special-pyramid-slaves&bld=481&modules=economy=original,magic=original` |
+| жрец без опыта (подсказка NoXP) / с опытом (Ceremony доступна) | `state=built/special-pyramid-priest`, `state=built/special-pyramid-ceremony` |
+| малая пирамида Солнца с рабами | `state=built/special-pyramid-small` |
+| панель людей пирамиды, 12 каст: страница 0 (next) и 9 | `?view=panel-bld&state=built/special-pyramid-castes&bld=481&menpage=0`, `&menpage=9` |
+| Sanctuary / Dragon Cave / Dragon Cave с людьми (tkhg) | `state=built/special-scroll`, `special-monsta`, `special-monsta-men` |
+| палатка Tent (5 мечников; 12 каст) | `?view=panel-bld&state=built/special-tent&bld=481`, `state=built/special-tent-castes` |
+
+**Игра** (`/play.html`): постройки нужных типов в новой партии нет — состояние из лаборатории или сохранение эталона
+(`work/16-panels-rest/a/saves/a-pyr/X.tsg` через Load). В провинции: щелчок по пирамиде → стрелки у «Educate», кнопка emp
+(справа внизу) → панель людей, «−» под значком касты — выгнать одного, кнопка со стрелкой — назад.
+
+**Тесты:** `cd port && npx vitest run tests/panels-special.test.ts tests/panels-special-frames.test.ts`.
+
 ## Б. Торговля целиком
 
 **Лаборатория** (`npm run dev` → `http://localhost:<порт>/?view=…&state=…`; `modules=realm=original` — кнопки окна приказа по

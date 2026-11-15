@@ -15,6 +15,7 @@ import { COMBAT_STATES } from './combat.ts';
 import { REALM_STATES } from './realm.ts';
 import { MAGIC_STATES } from './magic.ts';
 import { TRADE_STATES } from './trade.ts';
+import { SPECIAL_STATES } from './special.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -295,6 +296,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...REALM_STATES,
   ...MAGIC_STATES,
   ...TRADE_STATES, // этап 16, кусок Б
+  ...SPECIAL_STATES, // этап 16, кусок А (states/built/special.ts)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
