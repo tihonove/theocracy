@@ -1,6 +1,7 @@
 // Перечень «❓ в коде» для out/assumptions.md этапов: каждая строка port/src/**/*.ts и port/states/**/*.ts с пометкой ❓
 // попадает в документ этапа-владельца модуля (src/modules.ts, поле stage; файлы вне модулей — этап 5):
-// stages/<этап>/out/assumptions.md, блок между маркерами.
+// stages/<этап>/out/assumptions.md, блок между маркерами. Из port/tests/ — только файлы с префиксами TEST_STAGE (тесты этапа,
+// где ❓ — поправки сверки и «показ»).
 // Запуск: `npm run gen:assumptions` — переписывает блок в документе каждого этапа, у которого есть ❓ в коде.
 // Тест tests/assumptions.test.ts падает, если блок отстал от кода (новое ❓ без записи в допущениях).
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -19,6 +20,9 @@ export const ASSUMPTIONS = assumptionsOf(DEFAULT_STAGE);
 export const BEGIN = '<!-- ❓ в коде: начало (npm run gen:assumptions) -->';
 export const END = '<!-- ❓ в коде: конец -->';
 const DIRS = ['src', 'states'];
+
+/** Тесты, чьи ❓ идут в допущения этапа: префикс пути от port/ → этап. */
+export const TEST_STAGE: Readonly<Record<string, string>> = { 'tests/ai-': '11-ai', 'tests/lib/ai': '11-ai' };
 
 function walk(d: string, out: string[]): void {
   for (const e of readdirSync(d).sort()) {
@@ -39,20 +43,31 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/app/combat-view.ts': '8-combat', 'states/built/combat.ts': '8-combat', 'src/core/gameend.ts': '8-combat',
   'src/view/province/missiles.ts': '8-combat',
   'states/built/realm.ts': '10-realm', 'src/app/realm-world.ts': '10-realm', 'src/app/realm-lab.ts': '10-realm',
+  'states/built/ai.ts': '11-ai', 'src/app/ai-lab.ts': '11-ai',
 };
 
 export function stageOf(rel: string): string {
   if (FILE_STAGE[rel]) return FILE_STAGE[rel];
+  const t = Object.keys(TEST_STAGE).find(k => rel.startsWith(k));
+  if (t) return TEST_STAGE[t];
   const m = MODULES.filter(x => rel.startsWith(x.dir + '/')).sort((a, b) => b.dir.length - a.dir.length)[0];
   return m && /^\d/.test(m.stage) ? m.stage : DEFAULT_STAGE;
 }
 
-/** Строки с ❓: «`файл` — текст строки» (без номера строки, чтобы правки выше не ломали перечень); stage — только этого этапа. */
-export function codeMarks(stage?: string): string[] {
+/** Файлы для просмотра: всё .ts из DIRS и тесты с префиксами TEST_STAGE. */
+function sources(): string[] {
   const files: string[] = [];
   for (const d of DIRS) walk(join(PORT, d), files);
+  const tests: string[] = [];
+  walk(join(PORT, 'tests'), tests);
+  const pre = Object.keys(TEST_STAGE);
+  return [...files, ...tests.filter(f => pre.some(k => relative(PORT, f).split(sep).join('/').startsWith(k)))];
+}
+
+/** Строки с ❓: «`файл` — текст строки» (без номера строки, чтобы правки выше не ломали перечень); stage — только этого этапа. */
+export function codeMarks(stage?: string): string[] {
   const out: string[] = [];
-  for (const f of files) {
+  for (const f of sources()) {
     const rel = relative(PORT, f).split(sep).join('/');
     if (stage && stageOf(rel) !== stage) continue;
     for (const line of readFileSync(f, 'utf8').split('\n'))
@@ -64,7 +79,7 @@ export function codeMarks(stage?: string): string[] {
 /** Этапы, у которых есть ❓ в коде (и всегда этап 5). */
 export function markStages(): string[] {
   const all = new Set([DEFAULT_STAGE]);
-  for (const d of DIRS) { const fs: string[] = []; walk(join(PORT, d), fs); for (const f of fs) if (readFileSync(f, 'utf8').includes('❓')) all.add(stageOf(relative(PORT, f).split(sep).join('/'))); }
+  for (const f of sources()) if (readFileSync(f, 'utf8').includes('❓')) all.add(stageOf(relative(PORT, f).split(sep).join('/')));
   return [...all].sort();
 }
 
