@@ -9,6 +9,7 @@ import type { GameState } from './state.ts';
 import type { EmpireAI, Man } from './save/index.ts';
 import type { ProvinceTerrain } from './placemen.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
+import type { GameEnd } from './gameend.ts';
 
 /** Что такт даёт модулю на вызов. */
 export interface SimContext {
@@ -35,6 +36,9 @@ export interface SimContext {
   readonly spells?: SpellCaster;
   /** Люди провинции для заклинаний (шов модуля боя CombatModule.spellBody, этап 9). Нет — заклинаниям не с кем работать. */
   readonly spellBody?: (s: GameState, province: number) => SpellBody | null;
+  /** Открытое содержимое текстового файла игры (RSA4096 расшифрован; data/mission/mancfg/misiNNN.man — расстановка людей
+   *  миссий, этап 12); не загружен — null (правило пропускается). */
+  readonly gameText?: (path: string) => Uint8Array | null;
 }
 
 // ------------------------------------------------------------------ заклинания: жрец (бой) ↔ объект cSpell (магия), этап 9
@@ -132,6 +136,8 @@ export interface World {
   terrain(province: number): ProvinceTerrain | null;
   /** tribe%d.dsc (SimContext.tribeDescr); нет — null. */
   tribeDescr?(tribe: number): TribeDescr | null;
+  /** Текстовый файл игры (SimContext.gameText); нет — null. Этап 12. */
+  gameText?(path: string): Uint8Array | null;
 }
 
 /** Общее у модулей симуляции. Модуль меняет переданное состояние на месте (такт работает на копии — step()). */
@@ -226,8 +232,21 @@ export interface MissionsModule extends SimModule {
   day(s: GameState, ctx: SimContext): void;
   /** После прохода провинций — FUN_081fa6a0 (❓ события сценария со случайностью). */
   afterDays(s: GameState, ctx: SimContext): void;
-  /** Каждый кадр Realm и при выходе из провинции — FUN_081fa4f0: победа/поражение или null. */
-  check(s: GameState, ctx: SimContext): 'won' | 'lost' | null;
+  /** Каждый кадр Realm и при выходе из провинции — FUN_081fa4f0: победа/поражение или null. Исход с кодом (GameEnd —
+   *  Realm_CheckGameEnd, vslot +0x18 обработчика) ядро передаёт в событие outcome. */
+  check(s: GameState, ctx: SimContext): 'won' | 'lost' | GameEnd | null;
+  /** Вход игрока в провинцию — в конце cProvince::vslot1 0x81c81d0 (после людей без места): список миссий провинции
+   *  (handler.vslot1 0x8216310) и MissionList_Start 0x820f370 (0x81c8f83). Нет — ничего. Этап 12. */
+  provinceEnter?(s: GameState, province: number, ctx: SimContext): void;
+  /** Кадр открытой провинции — MissionList_TickResults 0x820f300 (шаг 13 cProvince::Do 0x81da420: после боя и магии, до
+   *  боевого ИИ). Нет — ничего. Этап 12. */
+  provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
+  /** Выход из провинции — первым (FUN_080bb590: MissionList_OnLeaveProvince 0x820f2c0, MissionList_FinishDecided
+   *  0x820f0c0 — до cProvince::vslot2). Нет — ничего. Этап 12. */
+  provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
+  /** Владелец провинции сменился (событие provinceOwner любого модуля — Province_ChangeOwner 0x81d68c1: к испанцам —
+   *  молчаливый провал миссий провинции). Ядро зовёт его из ctx.emit. Нет — ничего. Этап 12. */
+  ownerChanged?(s: GameState, province: number, from: number, to: number, ctx: SimContext): void;
 }
 
 /** Звук (поздний этап): слушает события такта. Платформа (WebAudio) — за швом. */

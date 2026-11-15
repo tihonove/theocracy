@@ -26,7 +26,7 @@
 //     (работники, Building_CanTakeWorker, FUN_081cdb20 — члены отрядов) не сделаны;
 //   - проходы k = 1…5 у одиночек — по коду лидеров (таблица переходов проверена только для k = 0).
 
-import type { Man, SaveData } from './save/index.ts';
+import type { Man, Province, SaveData } from './save/index.ts';
 import { menOf } from './query.ts';
 
 /** Клетки карты провинции, нужные правилам (статические данные карты — шов SimContext.terrain). */
@@ -105,8 +105,73 @@ export function specialCell(t: ProvinceTerrain): { x: number; y: number } | null
  */
 export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrain): PlaceResult {
   const p = save.game.realm.provinces.items[province];
-  const W3 = t.w * MAN_X, H3 = t.h * MAN_X; // FUN_081495c0(матрица, (W·3, H·3))
   const res: PlaceResult = { placed: 0, moved: 0, notFound: 0, special: specialCell(t) };
+  const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = cellTools(p, t);
+
+  /** FUN_081cd500: поставить человека (для человека без места — FUN_081ce810, ❓ не сделано). */
+  const placeMan = (m: Man) => {
+    if (!alive(m)) return; // мёртвый: место поставлено, на карту не встаёт (Man_PlaceOnMap проверяет то же)
+    if (!inDiamond(m.x, m.y)) return; // оригинал: причина 1, место пусто — у людей с местом не бывает
+    if (!free(m.x, m.y)) {
+      const f = search(m.x, m.y);
+      if (!f) { res.notFound++; return; } // «cProvince::PlaceMan : Couldn't find place for man»
+      m.x = f.x; m.y = f.y;
+      setSub(m, f.x, f.y);
+      m.voidPosReason = REASON_PLACED;
+      m.unk100 = 0;
+      res.moved++;
+    }
+    occupy(m.x, m.y); // Man_PlaceOnMap
+  };
+
+  for (let tribe = 0; tribe < p.men.length; tribe++) {
+    const list = p.men[tribe];
+    const order = [...list.groups.map(g => g.leader), ...list.singles]; // лидеры отрядов, затем одиночки
+    for (let k = 0; k < PASS_DIR.length; k++) {
+      let start = res.special;
+      if (start && PASS_DIR[k] >= 0) { // шаг от особой клетки
+        let cur = start, left = WALK_MIN;
+        for (;;) {
+          const n = step(cur.x, cur.y, PASS_DIR[k]);
+          if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓
+          const b = mapByte(n.x, n.y);
+          if (b === null) break;
+          if (!STANDABLE.has(b) && mapCellOf(n.x, n.y) !== mapCellOf(start.x, start.y)) break;
+          if (free(n.x, n.y) && left === 0) break;
+          if (left) left--;
+          cur = n;
+        }
+        start = cur;
+      }
+      for (const m of order) {
+        if (!inPass(k, m.casteField)) continue;
+        if (m.x === VOID && m.y === VOID && m.voidPosReason !== REASON_FROM_BUILDING && start) {
+          m.x = start.x; m.y = start.y;
+          setSub(m, start.x, start.y);
+          m.voidPosReason = REASON_PLACED;
+          m.unk100 = 0;
+          res.placed++;
+          placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)
+        }
+      }
+    }
+  }
+  return res;
+}
+
+/** Свободная клетка людей у (x, y) — поиск FUN_08151160 (как у расстановки людей без места): сама клетка, если свободна,
+ *  иначе ближайшая свободная; нет — null. Занятость — живые люди провинции с местом. Нужна миссиям (этап 12): точка карты из
+ *  misiNNN.man / героя → клетка (prov vslot +0x1c, аргумент 0xf ❓ — предел поиска 0xf не повторён, тот же поиск). */
+export function freeCellNear(save: SaveData, province: number, t: ProvinceTerrain, x: number, y: number): { x: number; y: number } | null {
+  const p = save.game.realm.provinces.items[province];
+  const { inDiamond, free, search } = cellTools(p, t);
+  if (!inDiamond(x, y)) return null;
+  return free(x, y) ? { x, y } : search(x, y);
+}
+
+/** Клетки людей провинции: карта, занятость, поиск свободной (общее для placeVoidMen и freeCellNear). */
+function cellTools(p: Province, t: ProvinceTerrain) {
+  const W3 = t.w * MAN_X, H3 = t.h * MAN_X; // FUN_081495c0(матрица, (W·3, H·3))
   const inDiamond = (x: number, y: number) => x >= 0 && x < W3 && y >= 0 && y < H3; // FUN_0814b3e0
   const key = (x: number, y: number) => y * (W3 + 1) + x;
   const occupied = new Set<number>();
@@ -189,53 +254,5 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
     return null;
   };
 
-  /** FUN_081cd500: поставить человека (для человека без места — FUN_081ce810, ❓ не сделано). */
-  const placeMan = (m: Man) => {
-    if (!alive(m)) return; // мёртвый: место поставлено, на карту не встаёт (Man_PlaceOnMap проверяет то же)
-    if (!inDiamond(m.x, m.y)) return; // оригинал: причина 1, место пусто — у людей с местом не бывает
-    if (!free(m.x, m.y)) {
-      const f = search(m.x, m.y);
-      if (!f) { res.notFound++; return; } // «cProvince::PlaceMan : Couldn't find place for man»
-      m.x = f.x; m.y = f.y;
-      setSub(m, f.x, f.y);
-      m.voidPosReason = REASON_PLACED;
-      m.unk100 = 0;
-      res.moved++;
-    }
-    occupied.add(key(m.x, m.y)); // Man_PlaceOnMap
-  };
-
-  for (let tribe = 0; tribe < p.men.length; tribe++) {
-    const list = p.men[tribe];
-    const order = [...list.groups.map(g => g.leader), ...list.singles]; // лидеры отрядов, затем одиночки
-    for (let k = 0; k < PASS_DIR.length; k++) {
-      let start = res.special;
-      if (start && PASS_DIR[k] >= 0) { // шаг от особой клетки
-        let cur = start, left = WALK_MIN;
-        for (;;) {
-          const n = step(cur.x, cur.y, PASS_DIR[k]);
-          if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓
-          const b = mapByte(n.x, n.y);
-          if (b === null) break;
-          if (!STANDABLE.has(b) && mapCellOf(n.x, n.y) !== mapCellOf(start.x, start.y)) break;
-          if (free(n.x, n.y) && left === 0) break;
-          if (left) left--;
-          cur = n;
-        }
-        start = cur;
-      }
-      for (const m of order) {
-        if (!inPass(k, m.casteField)) continue;
-        if (m.x === VOID && m.y === VOID && m.voidPosReason !== REASON_FROM_BUILDING && start) {
-          m.x = start.x; m.y = start.y;
-          setSub(m, start.x, start.y);
-          m.voidPosReason = REASON_PLACED;
-          m.unk100 = 0;
-          res.placed++;
-          placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)
-        }
-      }
-    }
-  }
-  return res;
+  return { inDiamond, mapByte, mapCellOf, free, step, setSub, search, alive, occupy: (x: number, y: number) => { occupied.add(key(x, y)); } };
 }
