@@ -98,16 +98,20 @@ describe('Tharm1 / Tharm2 — раскладка по коду (📖, кадро
     const base = tradeUiOf(st, 0, params);
     await res.load([LOCALE_SDB, ...tradeFiles(base)]);
     // режим 1: ящики груза ▲/▼ (0x2000/0x2001) и «выбросить» 0x6f + i
-    const u1: TradeUi = { ...base, mode: 1, cargo: [5, 0, 0, 0, 0, 0, 0], want: [5, 0, 0, 0, 0, 0] }; // число: груз для проверки
+    const u1: TradeUi = { ...base, mode: 1 }; // число: режим 1 (cTradeVOTharm1)
     const c1 = ctx(st, res, u1), p1 = tradePanel(u1);
     const b1 = p1.elements(c1).filter((e): e is ButtonElement => e.kind === 'button');
     expect(b1.find(b => b.id === 'trade-up-0')).toMatchObject({ x: 240 + 0x30 + 0x31, y: 47 + 0x4a, msg: 0x2000 }); // число: Tharm1 ящик (0x30, 0x4a)
     expect(b1.find(b => b.id === 'trade-down-5')).toMatchObject({ x: 240 + 0x30 + 0x31, y: 47 + 0x4a + 5 * 0x1d + 9, msg: 0x2001 }); // число: строка 5, ▼ +9
     expect(b1.find(b => b.id === 'trade-dump-3')).toMatchObject({ x: 240 + 0x12a, y: 47 + 0x4a + 3 * 0x1d, msg: 0x6f + 3 }); // число: (0x12a, 0x4a + 29i)
-    expect(panelAction(p1, c1, 'trade-up-0')?.command).toEqual({ type: 'caravanCargo', tribe: 5, unit: 0, resource: 0, amount: 6 }); // число: 5 + 1
+    // отряд сохранения стоит на дороге (+0x10 = 0) — стрелки ящиков серые (FUN_08080a50); в городе — шлют caravanCargo ±1
+    expect(panelAction(p1, c1, 'trade-up-0')).toBeNull();
+    const inTown = structuredClone(st); inTown.save.game.realm.realmUnits.items[0].id = 1;
+    const cT = ctx(inTown, res, u1);
+    expect(panelAction(p1, cT, 'trade-up-0')?.command).toEqual({ type: 'caravanCargo', tribe: 5, unit: 0, resource: 0, delta: 1 }); // число: ▲ +1
+    expect(panelAction(p1, cT, 'trade-down-3')?.command).toEqual({ type: 'caravanCargo', tribe: 5, unit: 0, resource: 3, delta: -1 }); // число: ▼ −1
     expect(panelAction(p1, c1, 'trade-dump-0')?.command).toEqual({ type: 'caravanDump', tribe: 5, unit: 0, resource: 0 });
-    expect(tradeClick(u1, 'trade-dump-0')).toMatchObject({ want: [0, 0, 0, 0, 0, 0], cargo: [0, 0, 0, 0, 0, 0, 0] });
-    expect(tradeClick(u1, 'trade-down-0')?.want[0]).toBe(4); // число: 5 − 1
+    expect(tradeClick(u1, 'trade-dump-0')).toBeNull(); // состояние окна не меняется — груз меняет исполнитель
     // режим 2: переключатели «грузить здесь/там» 0xde + i / 0x14d + i, еда 0x5674 / 0x56d8, Storage Limit 0x2f5c / 0x2beb
     const u2: TradeUi = { ...base, mode: 2, province: 25, loadHere: [true, false, false, false, false, false], loadThere: [false, true, false, false, false, false], feedHere: true, feedThere: false }; // число: провинция назначения (Halls of Freedom)
     const c2 = ctx(st, res, u2), p2 = tradePanel(u2);

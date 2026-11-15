@@ -23,6 +23,7 @@ import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
 import { writeGameSettings } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
+import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
 import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels/windows.ts';
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
@@ -134,6 +135,7 @@ export class AppSession {
     const state = this.game.state;
     return {
       state, res: this.res, tribe: playerTribeOf(state), values: this.values(), params: this.params,
+      canOrder: unitOrderCheck(state, this.game.runner.modules, this.params), // этап 16: кнопки Caravan Command Panel
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
       onMap: (x, y) => y >= mapOrigin(this.res).y && y < this.frame.height - this.res.image(REALM_BOTTOM).height,
     };

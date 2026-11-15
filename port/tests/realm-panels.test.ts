@@ -263,9 +263,9 @@ describe('отряд Realm: выделение и Transportation Panel (cBigMap 
     const at = { x: u[10], y: u[11] + 30 - 10 }; // точка отряда + начало карты (высота ff.raw 30), чуть выше — на фигурке
     const l0 = locks(app);
     click(app, at);
-    expect(rp(app).unit).toBe(0);
-    click(app, { x: 600, y: 450 }); // мимо — снять
-    expect(rp(app).unit).toBeNull();
+    expect(rp(app)).toMatchObject({ sel: [0], mode: 3 }); // число: режим 3 eUnitCMD (этап 16)
+    click(app, { x: 600, y: 450 }); // мимо — снять, режим 0
+    expect(rp(app)).toMatchObject({ sel: [], mode: 0 });
     click(app, at); click(app, at);
     expect(rp(app).trade).toMatchObject({ unit: 0 });
     expect(locks(app)).toBe(l0 + 1);

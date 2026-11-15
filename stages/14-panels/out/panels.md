@@ -148,9 +148,12 @@ vslot6 каждой подпанели. Тесты: `panels-bld-classes` (выб
 | `setStoreLimit` | tribe, province, limits[6] | Storage Limit: Ok / p / Escape / Return | этап 7 / 10 | `tests/realm-panels.test.ts` «Storage: кнопка 4.raw / p → режим 1» |
 | `diplomacy` | tribe, other, action: declareWar / breakAlliance / terminateTradeTreaty / closeBorders | Diplomacy: SureBox Yes | этап 10 / 11 | `tests/realm-panels.test.ts` «Declare War → SureBox → Yes — diplomacy» |
 | `diplomacyOffer` | tribe, other, action: requestPeace / openBorders / offerTradeTreaty / offerAlliance / requestAid, jewels | Diplomacy: JewelBox OK | этап 10 / 11 | `tests/realm-panels.test.ts` «Diplomacy: кнопка 1.raw / d» |
-| `caravanCargo` | tribe, unit, resource, amount | торговля Tharm1: ▲▼ ящика груза (0x2000 / 0x2001) | этап 10 | `tests/panels-buttons.test.ts` «caravanCargo, caravanDump» |
+| `caravanCargo` | tribe, unit, resource, delta (±1) | торговля Tharm1: ▲▼ ящика груза (0x2000 / 0x2001) | этап 16 (Realm) | `tests/panels-buttons.test.ts` «caravanCargo, caravanDump» |
 | `caravanDump` | tribe, unit, resource | торговля Tharm1: «выбросить» (0x6f + i) | этап 10 | `tests/panels-buttons.test.ts` «caravanCargo, caravanDump» |
 | `caravanTrade` | tribe, unit, from, to, loadHere[6], loadThere[6], feedHere, feedThere | торговля Tharm2: Exit (деструктор cTradeVOTharm2) | этап 10 | `tests/panels-buttons.test.ts` «Tharm2 Exit → caravanTrade» |
+| `unitGo` | tribe, unit, province | Caravan Command Panel (cUnitCMDReq, этап 16): кнопка 1 «Go There And Wait» | этап 10 | `tests/realm-trade-flow.test.ts` «заглушка Realm» |
+| `unitTent` | tribe, unit, province | Caravan Command Panel: кнопка 2 «Go There And Enter» | этап 10 | `tests/realm-trade-flow.test.ts` «заглушка Realm» |
+| `unitEnter` | tribe, unit, province | Caravan Command Panel: кнопка 4 «Attack» | этап 10 | `tests/realm-trade-flow.test.ts` «заглушка Realm» |
 | `provinceEscape` | tribe, province | cVOProvExit → Escape → cConfirmVO Yes (Province_EmulatedEscape 0x81eb0f0) | этап 8 | `tests/windows-exit.test.ts` «Emulate → Yes — команда provinceEmulate» |
 | `provinceEmulate` | tribe, province | cVOProvExit → Emulate → cConfirmVO Yes (Province_EmulatedBattle 0x81eb450) | этап 8 | `tests/windows-exit.test.ts` «Emulate → Yes — команда provinceEmulate» |
 | `timeLock` | — | окно открылось (Settings, Storage, Info, Diplomacy, торговля, cVOExit) | ядро (этап 5 — есть) | `tests/realm-panels.test.ts` «Settings: кнопка 3.raw и клавиша o; timeLock/timeUnlock» |
