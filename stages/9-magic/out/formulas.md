@@ -20,7 +20,7 @@ grep-ом; в каждом файле теста шапка со ссылкой 
 | Параметры: `MAX_MANA` 70000, `MANA_GRADIENT` 1000, `MANA_TO_EXPERIENCE_PERCENT` 33, `START_MANA` 0 | `selap.txt` | mana.md §1 | `src/core/params` | `magic-mana.test.ts` «MAX_MANA 70000, MANA_GRADIENT 1000…» | 📖 |
 | Запас: `AddMana` — прибавка с потолком `MAX_MANA`; сфера ≥ 5 — ничего | `Tribe_AddMana` 0x815a100 | mana.md §1 | `src/magic/mana.ts` `addMana` | `magic-mana.test.ts` «AddMana: прибавка с потолком MAX_MANA», «AddMana: сфера ≥ 5 — ничего ❓…» | 📖 |
 | Списание: хватает — списать; нет — отказ; сфера 5 — да без списания | `Tribe_SpendMana` 0x815a140 | mana.md §1, §4 | `mana.ts` `spendMana` | `magic-mana.test.ts` «SpendMana: хватает — списать и да…» | ✅ (списано = цене, 29 заклинаний) |
-| `SetMana` (`mannaking`) с обрезкой; `GetMana` | 0x815a180, 0x815a080 | mana.md §1, §6 | `mana.ts` `setMana`, `getMana` | `magic-mana.test.ts` «SetMana (mannaking): обрезка по MAX_MANA ✅…» | 📖 |
+| `SetMana` (`mannaking`) с обрезкой; `GetMana` | 0x815a180, 0x815a080 | mana.md §1, §6 | `mana.ts` `setMana`, `getMana` | `magic-mana.test.ts` «SetMana (mannaking): обрезка по MAX_MANA ✅…» | ✅ обрезка `mannaking` — этапом 4 (mana.md §6); `GetMana`, сфера ≥ 5 — 📖 |
 | Кувшин маны: `ROUND((1 − G/(G + mana))·h)` (x87, к чётному) | `Tribe_ManaJugFill` 0x815a0a0 | mana.md §1 | `mana.ts` `manaJugFill`, `roundHalfEven` | `magic-mana.test.ts` «mana.md §1 — Tribe_ManaJugFill…» (таблица), «округление x87: половина — к чётному» | 📖 |
 | Пирамиды: сфера (a Soul, b Nature, c Sun, d Moon, e Stars), High («2») | vslot49, vslot45 | mana.md §2 | `src/magic/pyramid.ts` `pyramidKind`, `PYRAMID_TYPES` | `magic-pyramid.test.ts` «10 пирамид: a Soul, b Nature, c Sun, d Moon, e Stars; «2» — High» | 📖 |
 | Период +1 маны: малая `SMALLPYRAMID_DAYS_TO_ONE_MANA` 2 сут., High `BIGPYRAMID_DAYS_TO_ONE_MANA` 1 | vslot67 | mana.md §2 | `pyramid.ts` `manaPeriod` | `magic-oracle-mana.test.ts` «малая Солнца +22, High Луны +44…»; `magic-pyramid.test.ts` «период +1 маны: …», «High-пирамида Soul: по изменённому selap…» | ✅ `m-inflow` |
@@ -83,9 +83,6 @@ grep-ом; в каждом файле теста шапка со ссылкой 
 | 33 | **ChPriest** (иезуит): снимает заклинание, которое цель колдует (бросок всегда успех — `CHPRIEST_ALWAYS`); осмотр «кто колдует» раз в ~10 кадров | 0x825a980; `cMan_ChPriest::vslot52` 0x8244fc0 | Таблица №33; §7.2 п. 8 | `chpriest.ts`; осмотр — `combat/cast.ts` `chPriestLook`, `combat/look.ts` | `magic-vampire.test.ts` «цель не колдует / нет цели…», «ошибка CHPRIEST_ALWAYS…», «фаза 1: ждёт, пока frame ≤ 1…», «иезуит в бою…», «ошибка CHPRIEST_IDLE_RESET…» | 📖 (не снят) |
 
 ## 3. Оговорки (часть формулы без своего теста или без эталона)
-- Падение предметов ламы Nature4 (`Man_CloneAsCaste`) — в названии теста «кадр 29 …», но не проверяется (опыт 0 и выход
-  из отряда — проверяются).
-- `NATURE6_DEAD_CHECK`, `CHPRIEST_ANY_TRIBE`, `CONC_DEAD` — своего теста нет (`original-bugs.md`).
 - Ближний урон по жрецу под щитом Moon2 (запись: 4 под щитом, 22 после) — формула боя, тестом магии не сверяется.
 - Удары площадных по всадникам в записях (Moon3 39, Sun6 3…11 на всадника, Soul3, Nature3) — зависят от расстановки и ГСЧ
   боя, не сверяются; урон одного удара — сверен (кроме Soul3 и Nature3).
