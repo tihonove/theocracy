@@ -465,7 +465,7 @@ export class AppSession {
       paint: windowsOpen(w) ? (f: Frame) => paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons)) : undefined,
       // указатель провинции по ситуации (move.spn — тот же, что по умолчанию; особые — этап 14)
       pointer: this.shell.screen === 'game' && ps && !full ? (f: Frame, x: number, y: number) => {
-        paintProvincePointer(f, this.res, this.shell.provPointer ?? 'move', x, y, this.shell.cursor.frame); return true;
+        paintProvincePointer(f, this.res, this.shell.provPointer ?? 'move', x, y, this.shell.cursor.frame, this.shell.ptrAnim); return true;
       } : undefined,
     } : null;
     const view = shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,

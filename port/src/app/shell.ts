@@ -28,7 +28,7 @@ import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, rea
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import { windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
-import type { ProvPointer } from './panels/cursors.ts';
+import { pointerAnimIdle, pointerAnimTick, type PointerAnim, type ProvPointer } from './panels/cursors.ts';
 import { PROV_SETTINGS_BUTTON, settingsWindowInput } from './panels/prov-settings.ts';
 import { settingsUiOf } from '../view/panels/index.ts';
 import { EDIT_FONT, editRowClick, editRowKey, editRowLayout, editRowOf, pulseNext, type EditRow } from '../view/panels/windows/index.ts';
@@ -69,6 +69,8 @@ export interface ShellState {
   windows?: WindowsState;
   /** Указатель провинции по ситуации (этап 14, FUN_081e76e0) — src/app/panels/cursors.ts. */
   provPointer?: ProvPointer;
+  /** Анимация указателей cSprABitmap по таймеру cIntuition (кадр при смене указателя не сбрасывается) — cursors.ts. */
+  ptrAnim?: PointerAnim;
 }
 
 /** Камера провинции в оболочке. Выделение оригинал хранит в объектах игры (cMan+0xf8 бит 7, у отряда — его +0xf8;
@@ -348,6 +350,8 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
     const k = windowsOpen(s.windows) ? 'move' : hit.provPointer(st);
     if (k && k !== (s.provPointer ?? 'move')) { st.provPointer = k; st.cursor = cursorInit(s.mouseDown, cursorFrames); }
   }
+  // таймер cIntuition (0x21 мс) — Process текущего указателя: patrol / spellcast идут кадрами (этап 16, В1)
+  if (pc && s.prov) st.ptrAnim = pointerAnimTick(s.ptrAnim ?? pointerAnimIdle(), st.provPointer ?? 'move', dtUs);
   if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons), hit?.realmPanels?.());
   return st;
 }

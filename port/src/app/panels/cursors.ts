@@ -95,13 +95,47 @@ export function provincePointerOf(res: Resources, c: PointerCtx): ProvPointer | 
   return !PASSABLE[b] && !(b & BIT_40) ? 'no' : 'move2';
 }
 
-/** Нарисовать указатель в (x, y): кадр — по анимации нажатия (cSprClick) или 0 (cSprABitmap ❓ анимация не разобрана). */
-export function paintProvincePointer(f: Frame, res: Resources, kind: ProvPointer, x: number, y: number, clickFrame: number): void {
+// Анимация указателей cSprABitmap (no, attack, patrol — theocracy, Process 0x82d2670) и cSprABitmapAdd (spellcast — libmvos,
+// Process 0x8c2f0) 📖 (этап 16, В1):
+//   Process текущего указателя зовёт cIntuition::TimerProc (libmvos 0x8d640) — таймер, а не кадр игры: конструктор cIntuition
+//   ставит период +0xc = 0x21, cTimerSystem_Linux::_ActivateTimer → cLinuxTimer::SetTimer 0x92380 — setitimer(ITIMER_REAL,
+//   0x21 мс). В Process: общий на класс счётчик (DAT_084c9724 у cSprABitmap, DAT_000befdc у cSprABitmapAdd) +1; если > 5 —
+//   кадр экземпляра (+0x5c / +0x60) +1, по кругу (кадров +0x38 картинки), счётчик := 0. Init — cSprite::Init 0x82d1a90
+//   (пустой): при смене указателя (SetPointer → Init) кадр не сбрасывается. cSprABitmapAdd::Paint 0x8bf60 рисует обе
+//   картинки (+0x58 и +0x5c, вторая — сложением) одним кадром +0x60. У no и attack по одному кадру.
+/** Период таймера cIntuition, мкс (0x21 мс). */
+export const POINTER_TIMER_US = 0x21 * 1000; // число: cIntuition ctor (+0xc = 0x21) → setitimer, мс → мкс
+const ABM_EVERY = 5; // число: cSprABitmap::Process — «if (5 < ++счётчик)»
+/** Классы с анимацией по таймеру: у каждого свой общий счётчик. */
+const ABM_CLASS: Readonly<Partial<Record<ProvPointer, 'abm' | 'add'>>> = { no: 'abm', attack: 'abm', patrol: 'abm', spellcast: 'add' };
+/** Состояние анимации cSprABitmap: остаток времени до тика таймера, счётчики классов, шаги кадра по указателям (кадр —
+ *  шаги по модулю числа кадров картинки, это то же, что «кадр +1 по кругу»). */
+export interface PointerAnim { us: number; count: { abm: number; add: number }; steps: Partial<Record<ProvPointer, number>> }
+export const pointerAnimIdle = (): PointerAnim => ({ us: 0, count: { abm: 0, add: 0 }, steps: {} });
+
+/** dtUs настоящего времени при указателе kind: тики таймера (по 0x21 мс) → Process текущего указателя. */
+export function pointerAnimTick(a: PointerAnim, kind: ProvPointer, dtUs: number): PointerAnim {
+  let us = a.us + dtUs;
+  const cls = ABM_CLASS[kind];
+  if (!cls) return { ...a, us: us % POINTER_TIMER_US };
+  const count = { ...a.count }, steps = { ...a.steps };
+  for (; us >= POINTER_TIMER_US; us -= POINTER_TIMER_US) {
+    if (++count[cls] > ABM_EVERY) { steps[kind] = (steps[kind] ?? 0) + 1; count[cls] = 0; }
+  }
+  return { us, count, steps };
+}
+/** Кадр анимации указателя kind (cSprABitmap / cSprABitmapAdd); cSprClick — своя анимация нажатия. */
+export const pointerAnimFrame = (a: PointerAnim | undefined, kind: ProvPointer, frames: number): number =>
+  frames > 0 ? (a?.steps[kind] ?? 0) % frames : 0;
+
+/** Нарисовать указатель в (x, y): кадр — по анимации нажатия (cSprClick) или по анимации таймера (cSprABitmap, anim). */
+export function paintProvincePointer(f: Frame, res: Resources, kind: ProvPointer, x: number, y: number, clickFrame: number, anim?: PointerAnim): void {
   const s = res.sprite(POINTER_FILE[kind]);
-  const fr = (CLICK.has(kind) ? s.sprite.frames[clickFrame] : undefined) ?? s.sprite.frames[0];
+  const k = CLICK.has(kind) ? clickFrame : pointerAnimFrame(anim, kind, s.sprite.frames.length);
+  const fr = s.sprite.frames[k] ?? s.sprite.frames[0];
   blit(f, fr, x + fr.x, y + fr.y, s.pal[0], 'key');
-  if (kind === 'spellcast') { // cSprABitmapAdd: вторая картинка — сложением ❓
-    const a = res.sprite(SPELL_ADD), fa = a.sprite.frames[0];
+  if (kind === 'spellcast') { // cSprABitmapAdd: вторая картинка — сложением, тем же кадром +0x60 (пиксели сложения с кадром не сверены ❓)
+    const a = res.sprite(SPELL_ADD), fa = a.sprite.frames[k] ?? a.sprite.frames[0];
     blit(f, fa, x + fa.x, y + fa.y, a.pal[0], 'add');
   }
 }

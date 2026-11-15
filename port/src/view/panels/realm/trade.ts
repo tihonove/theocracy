@@ -234,7 +234,7 @@ function number1(r: Rect, v: (c: PanelCtx) => number | null): Element {
 function number2(r: Rect, v: () => [number, number] | null): Element {
   return { kind: 'custom', files: () => [SMALL_BLACK], paint: (f, c, o) => {
     const p = v();
-    if (!p) return; // ❓ числа Tharm1/2 (FUN_080b8150, FUN_081d4510) не разобраны — не рисуем
+    if (!p) return; // нет отряда / провинции в состоянии — нечего рисовать (числа Sum1/Sum2 — tradeSums, ✅ кадры trade-c0)
     const font = c.res.font(SMALL_BLACK), s = `${p[0]}/${p[1]}`, a = at(o, r);
     putText(f, font, s, a.x + (a.w >> 1) - Math.floor(textLength(font, s) / 2), a.y + NUM_DY, a); // число: середина: w/2, длина/2 (c2NumberVO::vslot1, PutText выравнивание 0)
   } };
