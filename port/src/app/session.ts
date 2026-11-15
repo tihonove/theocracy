@@ -197,9 +197,9 @@ export class AppSession {
 
   /** Шов World ядра: карта провинции из загруженных файлов вида (нет файлов — null, правило пропускается). */
   private world(state: GameState): World {
-    return { terrain: i => {
+    return { terrain: (i, framed = true) => {
       const p = state.save.game.realm.provinces.items[i];
-      return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p) : null;
+      return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p, framed) : null;
     }, tribeDescr: tribeDescrFrom(this.res), tribeForms: tribeFormsFrom(this.res) }; // этап 10: tribe%d.dsc (цены мира/союза); этап 17: строй
   }
 

@@ -14,18 +14,26 @@ type Run = [number, number, number, ...(string | null)[]];
 const recPath = join(repoRoot, 'stages/17-ai-tactics/out/records/rnd-battle.json');
 const REC = existsSync(recPath) ? JSON.parse(readFileSync(recPath, 'utf8')) as Record<string, { runs: Run[]; frames: number[][] }> : null;
 const tracePath = (b: string) => join(workDir(), '17-ai-tactics/battle', b, 'trace.jsonl');
-/** Кадров сравнения: B1, B2 — вся запись (1067 / 1072); B3 — до 535: в кадре 536 эталон в состоянии 3 переносит 1 человека,
- *  порт — 0 (seed пересева кадра 535 у порта — №770, гибнущий в кадре 536; у эталона, судя по счёту, — другой) ❓ — scenarios.md. */
-const LIMITS: Record<string, number> = { B1: 1100, B2: 1100, B3: 535 }; // число: кадры
+/** Кадров сравнения: вся запись B1–B3 (1067 / 1072 / 631). Прежнее расхождение B3 в кадре 536 (состояние 3) — порядок людей
+ *  игрока в тесте (по номеру, а не по спискам провинции): с порядком ORDER сходится ✅ — scenarios.md. */
+const LIMITS: Record<string, number> = { B1: 1100, B2: 1100, B3: 1100 }; // число: кадры
 const PLAYER = 0; // число: игрок — племя 0
 
 /** Прообраз состояния LCG: x = A·p + C (mod 2³²) → p (A нечётно). */
 const INV_A = (() => { const M = 1n << 32n, a = BigInt(RNG_A); let x = 1n; for (let i = 0; i < 6; i++) x = (x * (2n - a * x)) % M; return ((x % M) + M) % M; })(); // число: 6 шагов Ньютона для 2³²
 const pre = (v: number): number => Number(((((BigInt(v) - BigInt(RNG_C)) % (1n << 32n)) + (1n << 32n)) * INV_A) % (1n << 32n)); // число: модуль 2³²
 interface TM { hp: number; x: number; y: number; building: number; doing: number; tribe: number }
+/** Порядок списков игрока: B1–B3 — тот же вход в 31 из e0-attack-31, что enter-31 этапа 11 (province.json: отряды, одиночки). */
+const ORDER: number[] = (() => {
+  try {
+    const l = (JSON.parse(readFileSync(join(workDir(), '11-ai/scenarios/enter-31-escape/province.json'), 'utf8')) as { lists: Record<string, { groups: number[][]; singles: number[] }> }[])[0].lists['0'];
+    return [...l.groups.flat(), ...l.singles];
+  } catch { return []; }
+})();
 function provinceOf(men: Record<string, TM>): Province {
   const list = { groups: [], singles: [] as Man[] };
-  for (const [i, m] of Object.entries(men)) if (m.tribe === PLAYER) list.singles.push({ index: +i, cur: [m.hp, 0, 0, 0], x: m.x < 0 ? 0xffff : m.x, y: m.y < 0 ? 0xffff : m.y, building: m.building, doing: m.doing, tribe: m.tribe } as unknown as Man); // число: 0xffff — без места
+  const ids = Object.keys(men).map(Number).sort((a, b) => (ORDER.indexOf(a) + 1 || 1e9) - (ORDER.indexOf(b) + 1 || 1e9)); // число: не в списке — в конец
+  for (const [i, m] of ids.map(k => [k, men[String(k)]] as const)) if (m.tribe === PLAYER) list.singles.push({ index: +i, cur: [m.hp, 0, 0, 0], x: m.x < 0 ? 0xffff : m.x, y: m.y < 0 ? 0xffff : m.y, building: m.building, doing: m.doing, tribe: m.tribe } as unknown as Man); // число: 0xffff — без места
   return { men: [list], buildings: [] } as unknown as Province;
 }
 

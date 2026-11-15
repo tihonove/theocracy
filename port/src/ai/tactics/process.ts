@@ -1,12 +1,13 @@
 // cBattleAI::Process 0x8060960 — автомат из 13 состояний, одно за кадр с врагами (шаг 14 кадра провинции) —
 // notes-battleai.md §4, §5, §8. Состояния 7 (защита) и 10 (патруль) ходят по пустым множествам (групп этих типов нет —
-// мёртвый код оригинала, §9); 11 (жрецы, AI_PriestCastSpells) — не сделано ❓ (этап 9 §2.8, следующий кусок).
+// мёртвый код оригинала, §9); 11 — жрецы (priests.ts, AI_PriestCastSpells).
 
 import { IS_LEADER_CASTE, rndScaled, type BattleOps, type GameState, type Man, type ManCell, type Province, type SimContext } from '../../core/index.ts';
 import { center, collectEnemies, commit, grow, newClusters, reseed, track } from './clusters.ts';
 import { alive, byIndex, type AiGroup, type AiTeam, type BattleAi } from './state.ts';
 import { groupRadius } from './init.ts';
 import { refreshTeam, teamLeader } from './teams.ts';
+import { priestsState } from './priests.ts';
 
 export const STATES = 13; // число: состояний автомата (0x8060960)
 const ATTACK = 1; // число: тип группы «атака»
@@ -71,7 +72,7 @@ export function battleProcess(s: GameState, province: number, ctx: SimContext): 
     case 8: refreshGroups(e); chooseTargets(e); break; // число: состояние 8
     case 9: refreshGroups(e); for (const g of ai.groups) if (g.type === ATTACK && g.target) { const c = ai.clusters.find(x => x.id === g.target); if (c) attackTo(e, g, center(c)); } break; // число: состояние 9
     case 10: refreshGroups(e); break; // число: патруль — групп типа 2 нет (§9)
-    case 11: refreshGroups(e); break; // число: жрецы (AI_PriestCastSpells) ❓ не сделано
+    case 11: refreshGroups(e); priestsState({ s, ops, man, ctx }, ai.groups); break; // число: жрецы (AI_PriestCastSpells)
     case 12: refreshGroups(e); for (const g of ai.groups) itemsAndCapture(e, g); break; // число: состояние 12
     case 13: ai.state = 0; break; // число: 13 → 1 (ниже +1)
     default: throw new Error('cBattleAI::Process : Illegal state');

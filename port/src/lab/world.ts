@@ -21,9 +21,9 @@ export function labWorld(files: FileSource, state: GameState): LabWorld {
     tribeDescr: tribeDescrFrom(res),
     tribeForms: tribeFormsFrom(res), // этап 17: строй боевого ИИ
     ready: dsc,
-    terrain(i) {
+    terrain(i, framed = true) {
       const p = state.save.game.realm.provinces.items[i];
-      return p && res.has(mapPath(p)) ? provinceTerrain(res, p) : null;
+      return p && res.has(mapPath(p)) ? provinceTerrain(res, p, framed) : null;
     },
     async prepare(i) {
       await dsc;

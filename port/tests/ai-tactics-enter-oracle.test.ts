@@ -13,6 +13,7 @@ const NO = 0xffff; // число: x = y = 0xffff — без места (в за�
 /** Ожидаемые числа совпадений клеток (кадр записи после Init: люди Rest/Guard в первые кадры не шагают). */
 const POS: Record<string, number> = { 'enter-31-escape': 181, 'enter-31-emulate': 169, 'enter-32-escape': 120 }; // число: людей ИИ в той же клетке
 /** Вызовов ГСЧ в Init (CollectOwn 1 на живого + SortPriests + 2 на команду + 2 на повышение) — 📖, эталон их отдельно не пишет. */
+const ENTRY_POS: Record<string, number> = { 'enter-31-escape': 24, 'enter-31-emulate': 24, 'enter-32-escape': 24 }; // число: люди игрока — все 24 в той же клетке
 const INIT_RNG: Record<number, number> = { 31: 193, 32: 136 }; // число: 178 + 3 + 3·(2+2) / 126 + 0 + 3·2 + 2·2 (команда героя — без повышения)
 
 describe.each(ENTER_CASES.filter(([id]) => hasAi(id, 'province.json')))('%s: SetupBattleAI + Init (провинция %i)', (id, prov, f) => {
@@ -44,5 +45,13 @@ describe.each(ENTER_CASES.filter(([id]) => hasAi(id, 'province.json')))('%s: Set
   it('ГСЧ Init — по коду (раздел 10 notes-battleai.md)', async () => {
     const { before, after } = await run();
     expect(after - before).toBe(INIT_RNG[prov]);
+  });
+  it('люди игрока из точки входа (FUN_081c6500): списки и клетки — как в кадре', async () => {
+    const { s, snap } = await run();
+    const l0 = s.save.game.realm.provinces.items[prov].men[0];
+    expect({ groups: l0.groups.map(g => [g.leader.index, ...g.members.map(m => m.index)]), singles: l0.singles.map(m => m.index) }).toEqual(snap.lists['0']);
+    const men = flat(l0);
+    const same = men.filter(m => { const o = snap.men[String(m.index)]; return o && o.x === m.x && o.y === m.y; }).length;
+    expect([same, men.length]).toEqual([ENTRY_POS[id], men.length]);
   });
 });

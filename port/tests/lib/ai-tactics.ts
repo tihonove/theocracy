@@ -1,10 +1,11 @@
 // Общее для тестов тактического ИИ (этап 17): вход игрока в провинцию ИИ по записям этапа 11 (work/11-ai/scenarios/enter-*)
 // до cBattleAI::Init включительно — тем же путём, что тест этапа 11 ai-oracle-enter (ГСЧ эталона перед входом + 2,
 // SpawnArmy, подготовка карты (число вызовов — notes-enter-rng.md), PlaceWorkers), затем SetupBattleAI и Init порта.
-import { placeVoidMen, rngNext, type GameState, type SimContext, type World } from '../../src/core/index.ts';
+import { placeEntryMen, placeVoidMen, rngNext, type GameState, type SimContext, type World } from '../../src/core/index.ts';
 import { aiDescr, placeWorkers, spawnArmy } from '../../src/ai/index.ts';
 import { battleInit, battleSetup } from '../../src/ai/tactics/index.ts';
 import { battleOps } from '../../src/combat/index.ts';
+import { originalMagic } from '../../src/magic/index.ts';
 import { formsFrom } from '../../src/app/realm-world.ts';
 import { parseDsc } from '@loaders/formats/dsc.ts';
 import { provinceTerrain } from '../../src/app/terrain.ts';
@@ -24,10 +25,11 @@ export const formsOf = (t: number): string[] | null => { try { const d = parseDs
 export async function tacticsCtx(s: GameState, prov: number): Promise<SimContext> {
   const { res } = await provRes();
   await res.load(screenFiles(screenFromState(s, prov).province));
-  const world: World = { terrain: i => provinceTerrain(res, s.save.game.realm.provinces.items[i]) };
+  const world: World = { terrain: (i, framed = false) => provinceTerrain(res, s.save.game.realm.provinces.items[i], framed) }; // при входе враги — край без рамки
   const ctx = aiCtx(s) as SimContext & { terrain?: World['terrain'] };
   const full: SimContext = { ...ctx, terrain: world.terrain, tribeForms: formsOf };
   (full as { battleOps?: SimContext['battleOps'] }).battleOps = (st, p) => battleOps(st, p, full);
+  (full as { spells?: SimContext['spells'] }).spells = originalMagic().caster?.(full); // жрецы ИИ: тип цели кнопки, «своё заклинание на человеке»
   return full;
 }
 
@@ -48,5 +50,6 @@ export async function enterWithInit(id: string, prov: number, f: string, shift =
   for (let k = 0; k < shift; k++) rngNext(s.rng.main);
   const before = s.rng.main.count;
   if (battle && init) battleInit(s, prov, ctx);
+  if (init) placeEntryMen(s.save, prov, ctx.battleOps!(s, prov)!); // FUN_081c6500 — люди точек входа (ядро)
   return { s, before, after: s.rng.main.count, ctx };
 }

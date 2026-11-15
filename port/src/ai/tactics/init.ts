@@ -7,8 +7,9 @@ import {
   menOf, rndScaled, specialCell, type BattleOps, type GameState, type Man, type Province, type SimContext,
 } from '../../core/index.ts';
 import { collectEnemies, insertRandom, newClusters } from './clusters.ts';
-import { alive, byIndex, type AiGroup, type AiNode, type AiTeam, type BattleAi } from './state.ts';
+import { alive, byIndex, type AiGroup, type AiNode, type AiTeam, type BattleAi, type EnemyCluster } from './state.ts';
 import { canJoin, NONE, NO_TYPE, refreshTeam, teamAdd, teamLeader } from './teams.ts';
+import { MARK_OTHER, MARK_TARGET, markBuildings, markEnemy, waveCenter } from './marks.ts';
 
 const AI_TRIBES = 8; // число: племена 0…7 (SetupBattleAI: uVar7 < 8)
 const FORMS = 13; // число: формаций в tribe%d.dsc (id ≤ 12)
@@ -80,11 +81,17 @@ export function battleInit(s: GameState, province: number, ctx: SimContext): voi
   refresh();
   if (ai.fresh) asylums(ai, p, own, ops, man);
   const teams = buildTeamList(ai, p, own, ops, man, () => { refresh(); }, ctx);
-  calculateGroups(ai, teams, man);
+  calculateGroups(ai, teams, p, ops, man);
   if (!ai.fresh) return;
   const t = ctx.terrain?.(province) ?? null;
   const sp = t ? specialCell(t) : null;
-  for (const g of ai.groups) place(ai, g, p, sp, ops, man, refresh, ctx);
+  // метки: здания 4; для каждой группы — кластеры (цель группы 1, прочие 2), затем Place
+  ops.clearMarks();
+  markBuildings(p, ops);
+  for (const g of ai.groups) {
+    for (const e of ai.clusters) markEnemy(e, g.type === ATTACK && e.id === g.target ? MARK_TARGET : MARK_OTHER, man, ops);
+    place(ai, g, p, sp, ops, man, refresh, ctx);
+  }
   // Man_PlaceOnMap остальным (людей без места оригинал губит «on wrong position») — в порте они остаются без места ❓
 }
 
@@ -167,10 +174,23 @@ function buildTeamList(ai: BattleAi, p: Province, own: AiNode[], ops: BattleOps,
 const strength = (nodes: AiNode[], man: (i: number) => Man | null): number =>
   nodes.reduce((a, n) => { const m = man(n.man); return m ? a + m.cur[0] + m.cur[1] + m.cur[2] + m.cur[3] : a; }, 0) >>> 0;
 
-/** CalculateGroups 0x8062f10 📖: защитник — по 4 команды, цель 0; нападающий — цель — первый кластер (❓ без волны
- *  к метке TD), команды до 4 или пока сила группы не превысит 150 % цели. */
-function calculateGroups(ai: BattleAi, teams: AiTeam[], man: (i: number) => Man | null): void {
-  const target = ai.defender ? null : ai.clusters[0] ?? null; // CalculateAttacks: «первый достижимый» — достижимость не проверяется ❓
+/** CalculateGroups 0x8062f10 📖: защитник — по 4 команды, цель 0; нападающий (CalculateAttacks) — для каждого кластера i метки
+ *  (здания 4, прочие кластеры 2, i — 1) и волна от точки входа; цель — первый кластер, до которого волна дошла («расстояния»
+ *  в коде — нули, поэтому первый); команды до 4 или пока сила группы не превысит 150 % цели. */
+function calculateGroups(ai: BattleAi, teams: AiTeam[], p: Province, ops: BattleOps, man: (i: number) => Man | null): void {
+  let target: EnemyCluster | null = null;
+  if (!ai.defender) {
+    const entry = { x: ai.entry[0], y: ai.entry[1] };
+    ops.clearMarks();
+    markBuildings(p, ops);
+    const pts = ai.clusters.map(e => {
+      for (const o of ai.clusters) if (o !== e) markEnemy(o, MARK_OTHER, man, ops);
+      markEnemy(e, MARK_TARGET, man, ops);
+      return waveCenter(entry, ops);
+    });
+    const k = pts.findIndex(x => x !== null);
+    target = k >= 0 ? ai.clusters[k] : null; // нет — «Couldn't find target for group», цель 0
+  }
   while (teams.length) {
     const g: AiGroup = { type: ATTACK, target: 0, route: [], cur: -1, moveTimer: 0, moveTries: 0, teams: [] };
     ai.groups.push(g);
@@ -185,13 +205,15 @@ function calculateGroups(ai: BattleAi, teams: AiTeam[], man: (i: number) => Man 
 /** Радиус группы (0x805a8e0): min(50, ⌊√(484·команд)⌋ >> 1) 📖 ✅ (3 команды → 19). */
 export const groupRadius = (g: AiGroup): number => Math.min(RADIUS_MAX, Math.trunc(Math.sqrt(RADIUS_SQ * g.teams.length)) >> 1);
 
-/** cAIGroup::Place 0x805a9e0 (тип 1) 📖: центр (защитник — особая клетка; нападающий — точка входа ❓ без волны к метке),
- *  место команды — случайное из свободных в радиусе (1 Rnd), TeamPlace, таймер ⌊201·Rnd⌋. */
+/** cAIGroup::Place 0x805a9e0 (тип 1) 📖: центр (защитник — особая клетка; нападающий без цели — точка входа, с целью —
+ *  WaveToMark от точки входа), место команды — случайное из свободных в радиусе (1 Rnd), TeamPlace, таймер ⌊201·Rnd⌋. */
 function place(ai: BattleAi, g: AiGroup, p: Province, sp: { x: number; y: number } | null, ops: BattleOps,
   man: (i: number) => Man | null, refresh: () => void, ctx: SimContext): void {
   const R = groupRadius(g);
-  const c = ai.defender ? (sp ?? { x: 0, y: 0 }) : { x: ai.entry[0], y: ai.entry[1] };
+  const entry = { x: ai.entry[0], y: ai.entry[1] };
   for (const t of [...g.teams]) {
+    // волна — на каждую команду (метки те же — тот же ответ); не дошла — (−1, −1) → клетка (−3 + 1, −3) у оригинала ❓ (порт: точка входа)
+    const c = ai.defender ? (sp ?? { x: 0, y: 0 }) : g.target ? waveCenter(entry, ops) ?? entry : entry;
     const P = ops.placesWithin(c, R, 1, true);
     const cell = P.length ? P[rndScaled(ctx.rng, P.length)] : c;
     teamPlace(ai, t, cell, ops, man, refresh);
