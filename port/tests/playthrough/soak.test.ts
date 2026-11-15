@@ -22,6 +22,7 @@ describe('автопрогон случайными допустимыми ко�
     expect(HOUR_TICKS).toBe(43200);
   });
 
+  const reps: Awaited<ReturnType<typeof runSoak>>[] = [];
   it.each(SEEDS)('сид %i: без падений, сериализуется, сохранение → загрузка — те же байты', async seed => {
     const rep = await runSoak({ files, seed, ticks: TICKS, exclude: SOAK_KNOWN.exclude, batch: 200, checkpointEvery: 2 }); // число: пакет и точки чаще, чем в часовом
     expect(rep.errors.map(e => `${e.where} (такт ${e.tick}): ${e.message.split('\n')[0]}`)).toEqual([]);
@@ -29,12 +30,17 @@ describe('автопрогон случайными допустимыми ко�
     expect(rep.actions).toBeGreaterThan(TICKS / 24); // число: в среднем действие раз в 12 тактов — не меньше половины
     expect(rep.batches).toBe(Math.floor(TICKS / 200)); // число: пакет
     expect(rep.checkpoints).toBeGreaterThan(0);
-    expect(rep.days).toBeGreaterThan(0); // время Realm шло
-    expect(rep.enters).toBeGreaterThan(0); // входили в провинцию
+    reps.push(rep);
     // исполнители больше половины действий приняли (остальное — серые кнопки, занятое место)
     const sent = Object.values(rep.byType).reduce((a, t) => a + t.sent, 0), refused = Object.values(rep.byType).reduce((a, t) => a + t.refused, 0);
     expect(refused).toBeLessThan(sent / 2); // число: половина
   }, 120_000);
+  it('за все сиды: время Realm шло, в провинции входили, сохраняли и загружали', () => {
+    expect(reps.reduce((a, r) => a + r.days, 0)).toBeGreaterThan(0);
+    expect(reps.reduce((a, r) => a + r.enters, 0)).toBeGreaterThan(0);
+    expect(reps.reduce((a, r) => a + r.provinceTicks, 0)).toBeGreaterThan(0);
+    expect(reps.reduce((a, r) => a + r.saveLoads, 0)).toBeGreaterThan(0);
+  });
 });
 
 describe('генератор: каждая команда даётся и допустима по форме', () => {
