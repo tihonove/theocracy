@@ -60,6 +60,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     params,
     terrain: world ? p => world.terrain(p) : undefined,
     tribeDescr: world?.tribeDescr ? t => world.tribeDescr!(t) : undefined,
+    gameText: world?.gameText ? p => world.gameText!(p) : undefined,
     rng: s.rng.main,
     emit: e => {
       events.push(e);
@@ -176,7 +177,9 @@ function realmFrame(s: GameState, mods: ModuleSet, ctx: SimContext): void {
   if (n) {
     mods.realm.unitsAdvance(s, n, ctx);
     let passed = 0;
-    while (n && s.flow === 'playing') {
+    // вход в провинцию посреди суток (миссия ведёт игрока в провинцию — FUN_081fa470 из Initialize, этап 12): у оригинала
+    // цикл провинции идёт внутри суточного шага; в порте оставшиеся сутки кадра не идут — игрок уже в провинции
+    while (n && s.flow === 'playing' && s.screen.kind === 'realm') {
       dailyTasks(s, mods, ctx);
       realm.day = addDays(realm.day, 1); // cTomyTime(0,0,1) + FUN_081a2180
       passed++;
@@ -229,5 +232,6 @@ function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimConte
   mods.combat.provinceFrame(s, sc.province, ctx);
   mods.magic.provinceFrame(s, sc.province, ctx);
   mods.missions.provinceFrame?.(s, sc.province, ctx); // MissionList_TickResults — шаг 13, до боевого ИИ (этап 12)
+  if (s.screen.kind !== 'province') return; // миссия вывела игрока на Realm (провал М6: prov+0x40aad, этап 12)
   mods.ai.provinceFrame?.(s, sc.province, ctx);
 }

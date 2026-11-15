@@ -36,6 +36,9 @@ export interface SimContext {
   readonly spells?: SpellCaster;
   /** Люди провинции для заклинаний (шов модуля боя CombatModule.spellBody, этап 9). Нет — заклинаниям не с кем работать. */
   readonly spellBody?: (s: GameState, province: number) => SpellBody | null;
+  /** Открытое содержимое текстового файла игры (RSA4096 расшифрован; data/mission/mancfg/misiNNN.man — расстановка людей
+   *  миссий, этап 12); не загружен — null (правило пропускается). */
+  readonly gameText?: (path: string) => Uint8Array | null;
 }
 
 // ------------------------------------------------------------------ заклинания: жрец (бой) ↔ объект cSpell (магия), этап 9
@@ -133,6 +136,8 @@ export interface World {
   terrain(province: number): ProvinceTerrain | null;
   /** tribe%d.dsc (SimContext.tribeDescr); нет — null. */
   tribeDescr?(tribe: number): TribeDescr | null;
+  /** Текстовый файл игры (SimContext.gameText); нет — null. Этап 12. */
+  gameText?(path: string): Uint8Array | null;
 }
 
 /** Общее у модулей симуляции. Модуль меняет переданное состояние на месте (такт работает на копии — step()). */

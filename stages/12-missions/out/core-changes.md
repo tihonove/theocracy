@@ -1,6 +1,6 @@
 # Этап 12 — правки ядра (для «Входящих» этапа 5)
 
-Кусок В1. Каждая — отдельным коммитом «Этап 12: ядро — …». Заглушка `STUBS.missions` не менялась (все новые члены шва
+Куски В1 (1–6) и В2 (7–10). Каждая — отдельным коммитом «Этап 12: ядро — …». Заглушка `STUBS.missions` не менялась (все новые члены шва
 необязательные). Источник порядка — `out/formulas.md` §1.4, §1.7, §5, §8.
 
 | # | файл | что | зачем | адрес оригинала |
@@ -11,13 +11,17 @@
 | 4 | `core/seams.ts`, `core/step.ts` | `MissionsModule.provinceLeave?` — **первым** в `leaveProvince` (до магии, экономики, ИИ, Realm) | провал миссий при выходе (OnLeave) и развязка решённых | `FUN_080bb590`: `MissionList_OnLeaveProvince` 0x820f2c0, `MissionList_FinishDecided` 0x820f0c0 до `cProvince::vslot2` 0x81c9110 |
 | 5 | `core/seams.ts`, `core/step.ts`, `core/command.ts` | `MissionsModule.ownerChanged?(s, prov, from, to, ctx)`; ядро зовёт его из `ctx.emit` на событии `provinceOwner` (тип события объявлен и в ядре — тот же, что у Realm и боя) | смена владельца к испанцам — молчаливый провал миссий провинции; смену владельца делают Realm и бой, модуль миссий их не видит | `Province_ChangeOwner` 0x81d68c1 → `FUN_0820e7d0` |
 | 6 | `core/seams.ts`, `core/step.ts` | `MissionsModule.check` может вернуть `GameEnd` (`{result, code}`); `checkOutcome` кладёт код в событие `outcome` | окно конца игры по коду (`session.ts` берёт `outcome.code`): без кода SPAIN показывался бы как AZTEC | `Realm_CheckGameEnd` 0x81fa4f0 → `cMissionHandler::vslot4` 0x8217bc0 |
+| 7 | `core/man.ts` | `createManObject` (cMan::cMan + конструктор касты + Man_RecalcStats, 2 Rnd), `manIndexAllocator`, `addManToList`, `VOID_POS` — тот же конструктор, что `newMan` ИИ и `createMan` экономики (их копии не тронуты; совпадение с копией ИИ — тест `missions-body`) | миссии ставят людей `misiNNN.man`, героев и предметы на землю, модули друг друга не видят | `FUN_081beb10` → `cMan::cMan` 0x8093df0, `FUN_08147b60` |
+| 8 | `core/placemen.ts` | `freeCellNear(save, prov, terrain, x, y)` — тот же поиск свободной клетки FUN_08151160, что у людей без места; внутренности `placeVoidMen` вынесены в `cellTools` без изменения поведения (тест `placemen` зелёный) | точка карты из `.man`/героя/предмета → клетка (prov vslot +0x1c, аргумент 0xf ❓) | `ManCfg_PlaceMen` 0x82144c0 |
+| 9 | `core/seams.ts`, `core/step.ts` | `World.gameText?(path)` → `SimContext.gameText` — открытый текст файла игры (RSA4096 расшифрован) | `data/mission/mancfg/misiNNN.man` | `ManCfg_Load` 0x8214ac0 |
+| 10 | `core/step.ts` | цикл суток кадра Realm прерывается, если экран стал провинцией; кадр провинции не зовёт `ai.provinceFrame`, если миссия вывела игрока на Realm | вход по требованию миссии из суток (М3, М4, М10 `Initialize` → команда `enterProvince`) и выброс на Realm (провал М6 → `leaveProvince`) — formulas §8 п. 12 | `FUN_081fa470` из `Initialize`; `prov+0x40aad` |
 
 ## Не сделано (предложения formulas.md §8, остаются на В2/Г или этапы 14, 17)
 - §8 п. 5 — запросы для боя и окна выхода (`keepsBattle`, `allowAutoBattle`, `allowSurrender`, `allDone`): функции есть в
   модуле (`src/missions/machine.ts`), в ядро/бой не подключены.
 - §8 п. 9 — общий помощник «новый отряд Realm в городе» (сейчас третья копия — `src/missions/spain.ts landUnit`).
-- §8 п. 10 — доступ к людям/зданиям/предметам/тайлам провинции для миссий (кусок В2).
-- §8 п. 12 — вход в провинцию по требованию миссии (М3, М4, М10) и выброс на Realm (провал М6) — кусок В2.
+- §8 п. 10 — тайлы карты (стена М11/М12): карта провинции в порте статическая (`World.terrain`), смена тайлов не
+  моделируется — модуль хранит «стена разрушена» сам и шлёт событие (кусок В2, `assumptions-V2.md`).
 
 ## Подключение запроса блокировки (общий файл, не ядро)
 `src/registry.ts`: `ai: { original: () => originalAi(missionAllows) }` — параметр, который этап 11 оставил для этого
