@@ -42,7 +42,7 @@ export const TOP_BUTTONS: PanelButton[] = [
   { id: 'info', x: 0xf2, y: 3, img: 'data/realm/5.raw', pressedImg: 'data/realm/5b.raw' }, // число: (0xf2, 3); сообщение 0xb9 — Province Info (FUN_0807b7e0)
   { id: 'form', x: 0x10b, y: 3, img: `${U}form.raw`, pressedImg: `${U}formb.raw` }, // число: (0x10b, 3)
   { id: 'mo', x: 0x124, y: 3, img: `${U}mo.raw`, pressedImg: `${U}mob.raw` }, // число: (0x124, 3)
-  { id: 'sator', x: 0x14f, y: 3, img: `${U}sator.raw`, pressedImg: `${U}satorb.raw` }, // число: FUN_08111… (0x14f, 3)
+  { id: 'sator', x: 0x14f, y: 3, img: `${U}sator.raw`, pressedImg: `${U}satorb.raw`, hotkey: 0x17 }, // число: FUN_08111… (0x14f, 3); сообщение 0xc5 — лагерь Caravan Camp; клавиша l (DAT_085a76fc = 0x17)
   { id: 'build', x: 0x168, y: 3, img: `${U}build.raw`, pressedImg: `${U}buildb.raw`, hotkey: 0xd }, // число: (0x168, 3) — refs.md ✅ (360, 3); клавиша b (DAT_085a75fc = 0xd)
   { id: 'sp', x: 0x26f, y: 0, img: `${U}sp.raw`, pressedImg: `${U}spb.raw`, dim: false, hotkey: 0x51 }, // число: (0x26f, 0); +0xb4 = 0; пробел (+0x130f0 = 0x51)
 ];

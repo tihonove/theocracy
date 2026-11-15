@@ -12,6 +12,7 @@ import { SECONDS_PER_DAY } from '../core/index.ts';
 import { emulateProvince } from './pass.ts';
 import { recount, subResource } from './stock.ts';
 import { eatHealBirth } from './food.ts';
+import { isCamp, newCamp } from './camp.ts';
 import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
 declare module '../core/command.ts' {
@@ -123,7 +124,8 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   if (isCommand(c, 'build')) {
     const p = provinceOf(s, c.tribe, c.province);
     if (!p) return reject('не своя провинция');
-    if (!sizeOf(c.building)) return reject(`тип ${c.building} не строится`);
+    const camp = isCamp(c.building); // лагерь (клавиша L / кнопка sator, этап 20): тот же путь постановки, что у стройки
+    if (!camp && !sizeOf(c.building)) return reject(`тип ${c.building} не строится`);
     // проверка места (cBuilding::vslot5 и Hut/Boathouse) — по карте провинции; карты нет — без проверки ❓
     const t = ctx.terrain?.(c.province);
     if (t) {
@@ -133,7 +135,7 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
         return true;
       }
     }
-    const b = newBuilding(s, c.building, c.tribe, c.x, c.y, params);
+    const b = camp ? newCamp(s, c.building, c.tribe, c.x, c.y) : newBuilding(s, c.building, c.tribe, c.x, c.y, params);
     if (!b) return reject('Out of Building Array');
     p.buildings.push(b); // FUN_0813bbf0: в конец списка построек провинции
     mixLeaveOrder(leaveOrder(s, b.type), ctx.rng); // Place FUN_081b3850 → FUN_081b0410 (RandomServer)

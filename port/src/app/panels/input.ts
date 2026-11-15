@@ -6,12 +6,12 @@
 //   5.raw (0xf2, 3; 0xb9) — Province Info (FUN_0807b7e0); клавиша i (0x14) — то же (FUN_081e2330);
 //   build (0x168, 3; 0xb8; клавиша b = 0xd) — панель построек; sp (0x26f, 0; 0xc0; пробел = 0x51) — боковая панель;
 //   sound (0x6c, 3; 0xba; o = 0x1a) — окно настроек, form (0x10b, 3; 0xc1; t) — построения, mo (0x124, 3; 0xbf; m = 0x18) —
-//   миссии, sator (0x14f, 3; 0xc5; l = 0x17) — место рождения: окна/режимы не этого куска ❓ (не открываются).
+//   миссии; sator (0x14f, 3; 0xc5; l = 0x17) — лагерь Caravan Camp (этап 20, ниже TENT).
 // Кнопка постройки в сетке — выбор постройки для установки (переключатель); клик по карте — команда build (поля —
 //   заготовка ядра: tribe, province, building = тип, x, y = клетка; уточнит этап 7). Кнопка dem.raw панели постройки —
 //   окно cConfirmVO «BLDTEXT_DemConfirm», Yes — команда demolish. Команды панель не исполняет — их получает ядро в такте (модуль-заглушка отвечает unhandled).
 
-import type { Command } from '../../core/index.ts';
+import { BUILDING_TYPES, type Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import {
   BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
@@ -159,6 +159,7 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
 export function topBarFired(p: PanelsState, id: string): PanelsState {
   if (id === 'prov-info') return { ...p, info: true };
   if (id === 'prov-build') return { ...p, side: sideBuild(p.side), placing: null };
+  if (id === 'prov-sator') return { ...p, placing: p.placing === TENT ? null : TENT }; // лагерь (этап 20): 0xc5 — переключатель
   if (id === 'prov-sp') return { ...p, side: sideToggle(p.side) };
   return p;
 }
@@ -182,6 +183,12 @@ export function placeCommand(p: PanelsState, c: PanelCtx, cell: { x: number; y: 
   if (p.placing === null) return null;
   return { type: 'build', tribe: c.tribe, province: c.province, building: p.placing, x: cell.x, y: cell.y };
 }
+
+/** Лагерь Caravan Camp (cBld_Tent, тип 0x34): кнопка sator (0x14f, 3) / клавиша l — cVOProvince::Notify 0xc5 (параметр ≠ 0 —
+ *  палатка «в руке», mouseState 5; 0 — убрать); щелчок по карте — постановка тем же путём, что у стройки (команда build),
+ *  после неё кнопка отпущена и рука пуста (cProvince 0x81e1290 case 5: Release DAT_085a7640, mouseState 0) 📖. */
+export const TENT = BUILDING_TYPES.indexOf('Tent');
+export const placingCamp = (p: PanelsState): boolean => p.placing === TENT;
 
 export const placingName = (p: PanelsState): string | null => (p.placing === null ? null : buildTypeName(p.placing));
 

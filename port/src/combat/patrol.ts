@@ -16,7 +16,7 @@ import { formationAttack } from './formation-fight.ts';
 import { manToMapCell, mapCellCenter, moveInGrid, step, type Cell } from './grid.ts';
 import { liveOf, MODE, STATUS } from './live.ts';
 import { goToWork, speedNow, walkToTarget, type MoveCtx } from './move.ts';
-import { clearRoute, dequeue, postRequest } from './requests.ts';
+import { clearRoute, dequeue, dropDest, postRequest } from './requests.ts';
 import { freePositions, waveMap } from './route.ts';
 import { groupOf } from './squad.ts';
 
@@ -41,7 +41,7 @@ const flip = (m: Man): void => { m.patrol[IDX] = 1 - m.patrol[IDX]; };
  *  строевой — vtable+0x48 (сброс боя строем ❓ — в порте нет), Man_GoToWork(0) → mode 8 (status 0xd, findRouteCounter 30). */
 export function startPatrol(c: MoveCtx, m: Man, a: Cell, b: Cell): void {
   const mv = liveOf(m).mv;
-  clearRoute(mv); mv.destX = -1; mv.destY = -1; mv.destBuilding = 0; dequeue(c.p, m, true); // FUN_0809c5e0, FUN_08153f70(…, 1)
+  dropDest(mv); dequeue(c.p, m, true); // FUN_0809c5e0, FUN_08153f70(…, 1)
   writeI32(m.patrol, PTS, a.x); writeI32(m.patrol, PTS + I32, a.y);
   writeI32(m.patrol, PTS + PT_BYTES, b.x); writeI32(m.patrol, PTS + PT_BYTES + I32, b.y);
   m.patrol[0] = 1; m.patrol[IDX] = 1;

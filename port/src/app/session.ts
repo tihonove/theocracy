@@ -18,7 +18,7 @@ import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
-import { LIMIT_FOCUS, panelsIdle, panelUi } from './panels.ts';
+import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
 import { writeGameSettings } from '../core/index.ts';
@@ -510,6 +510,7 @@ export class AppSession {
     const sc = screenOf(this.game.state, i);
     const pc = this.panelCtx(), pn = c.panels ?? panelsIdle(c.panel);
     const pressed = new Set<string>(pn.side.child === 'build' && pn.side.open ? ['build'] : []); // кнопка build нажата, пока открыта сетка (FUN_080fd5d0)
+    if (placingCamp(pn)) pressed.add('sator'); // этап 20: лагерь «в руке» — кнопка sator нажата (cVOProvince::Notify 0xc5)
     // рамка выделения (этап 14): пока левая кнопка нажата — selRect в экран, отсечение окном карты, цвет SELECTBOX_*
     const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = mapWindow(c.panel), P = this.params;
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)

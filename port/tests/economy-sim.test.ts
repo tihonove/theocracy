@@ -180,6 +180,16 @@ describe('еда, голод, лечение, рождение (food.md, populat
     expect(codes(ctx)).toContain(MSG.starving);
     expect(codes(ctx)).toContain(MSG.unemployed);
   });
+  it('призрак со ссылками (шов manReferenced, manRefs ≠ 0) остаётся в списке; без ссылок — убран на сутках (этап 20, Р-4)', () => {
+    const s = start(), p = hall(s);
+    const [a, b] = p.men[0].singles.filter(m => m.caste === C.Slave);
+    a.cur[0] = 0; a.doing = 10; b.cur[0] = 0; b.doing = 10; // число: doing 10 — призрак
+    const ctx = { ...ctxOf(s), manReferenced: (_s: GameState, prov: number, i: number) => prov === hallIndex(s) && i === a.index };
+    days(s, 1, ctx);
+    expect([p.men[0].singles.includes(a), p.men[0].singles.includes(b)]).toEqual([true, false]);
+    days(s, 1, ctxOf(s)); // ссылок нет (как после Load) — убран
+    expect(p.men[0].singles.includes(a)).toBe(false);
+  });
   it('лечение: без больницы +1 HP в сутки, с Hosp2 — +4 (даже недостроенной); рождаемость с Hosp2', () => {
     const s = start(), p = hall(s), m = p.men[0].singles.find(x => x.caste === C.Slave)!;
     m.cur[0] = 10; days(s, 1); expect(m.cur[0]).toBe(11);

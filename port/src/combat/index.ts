@@ -4,10 +4,11 @@ import type { CombatModule } from '../core/index.ts';
 import { combatFrame, ordered, spellBody, stepToward } from './frame.ts';
 import { combatCommand } from './orders.ts';
 import { battleOps } from './tactics-ops.ts';
+import { referencedIn } from './fight.ts';
 
 /** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
 export function originalCombat(): CombatModule {
-  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, spellBody, battleOps, command: combatCommand };
+  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, spellBody, battleOps, referenced: referencedIn, command: combatCommand };
 }
 
 export * from './castes.gen.ts';

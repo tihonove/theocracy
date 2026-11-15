@@ -47,6 +47,7 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/app/panels/realm-orders.ts': '16-panels-rest', 'states/built/trade.ts': '16-panels-rest',
   'src/app/panels/job-lock.ts': '16-panels-rest', 'src/app/panels/patrol.ts': '16-panels-rest', 'src/app/panels/men-slider.ts': '16-panels-rest', // этап 16, кусок В1
   'states/built/ai.ts': '11-ai', 'src/app/ai-lab.ts': '11-ai',
+  'states/built/playthrough.ts': '13-playthrough', 'src/app/playthrough-lab.ts': '13-playthrough', // этап 13
 };
 
 export function stageOf(rel: string): string {

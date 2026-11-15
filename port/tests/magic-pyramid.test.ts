@@ -195,7 +195,7 @@ describe('mana.md §5 — церемония верховного жреца: Ca
 });
 
 describe('mana.md §2 — проход провинций (шов MagicModule.provincesPass, до экономики)', () => {
-  it('pyramidsPass: только провинции игрока, готовые и не снесённые; Δt = (сегодня − lastEmulateDay)·86400, не больше суток кадра', () => {
+  it('pyramidsPass: только провинции игрока, готовые и не снесённые; Δt = (сегодня − lastEmulateDay)·86400 без ограничения сутками кадра (этап 20, Р-2: ✅ c6 этапа 13)', () => {
     const s = start(), p = hall(s), day = s.save.game.realm.day;
     const ok = addPyramid(p, 'Pyramc2'), build = addPyramid(p, 'Pyramd2'), gone = addPyramid(p, 'Pyrame2');
     build.underConstruction = 1; gone.unkB9 = 1;
@@ -206,13 +206,16 @@ describe('mana.md §2 — проход провинций (шов MagicModule.pr
     pyramidsPass(s, 3, P);
     expect(mana(s)).toEqual([3, 0, 0, 0, 0]);
     expect(ok.pyramid!.tail[2]).toBe(0);
-    pyramidsPass(s, 1, P); // экономика не сдвинула дату (заглушка) — не больше суток кадра
-    expect(mana(s)[SUN]).toBe(4);
+    pyramidsPass(s, 1, P); // экономика не сдвинула дату (заглушка) — Δt снова 3 суток: сутки кадра не ограничивают (Province_Emulate)
+    expect(mana(s)[SUN]).toBe(6);
     p.lastEmulateDay = day;
     pyramidsPass(s, 1, P);
     p.lastEmulateDay = 0;
     pyramidsPass(s, 1, P);
-    expect(mana(s)[SUN]).toBe(4);
+    expect(mana(s)[SUN]).toBe(6);
+    p.lastEmulateDay = day - 361; // число: прыжок консолью date (c6 этапа 13: 361 сутки) — приток за весь прыжок одним проходом
+    pyramidsPass(s, 1, P);
+    expect(mana(s)[SUN]).toBe(6 + 361); // High Sun — +1 в сутки
   });
   it('такт ядра: Realm, 7 суток по одной с экономикой — High Sun +7, малая Moon +3 (остаток часов — сутки)', () => {
     const s = start(), p = hall(s);

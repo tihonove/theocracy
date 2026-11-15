@@ -274,6 +274,9 @@
   (`FUN_081c6500`, после `battleInit`; 24 из 24 клеток в трёх записях `enter-*` ✅); `GameState.edgeFramed` и
   `World.terrain(p, framed)` — край карты без рамки, если при входе есть враги; `seams.ts` — `BattleOps` дополнен метками
   TD, волной и заклинаниями, `SpellCaster.aim/ownSpellOn`; `tests/step.test.ts` — новый порядок вызовов (ИИ — из кадра боя).
+- 2026-11-15, этап 13: правка лаборатории отдельным коммитом — `port/src/lab/build-env.ts` и `BuildEnv`
+  (`port/states/built/index.ts`) получили поле `play` (набор модулей игры `PLAY_MODULES`), чтобы состояния этапа
+  собирались всеми настоящими модулями; `scripts/gen-assumptions.ts` — два файла этапа 13 в `FILE_STAGE`.
 - 2026-11-15, от этапа 18: в ядре новое — `core/walk.ts` (`walkShift` = `FUN_080997e0`, тип `WalkAnim`; шов
   `SpellBody.anim` типизирован им) и `core/time.ts` `provinceFrameDue` (кадр провинции в ближайший такт: `acc + dt/2 ≥ F`,
   остаток со знаком, сброс при отставании ≥ кадра; при `dt = 83 333` — как раньше). `seams.md` про такт провинции стоит
