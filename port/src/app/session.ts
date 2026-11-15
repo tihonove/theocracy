@@ -61,6 +61,26 @@ const provinceFrames = (s: GameState): number => (s.screen.kind === 'province' ?
 
 export interface Game { state: GameState; runner: Runner }
 
+/** Ресурсы со счётчиком законченных загрузок (этап 19): после догрузки тот же экран рисует другое (кадр без файла — пропуск). */
+class CountedResources extends Resources {
+  loads = 0;
+  override async load(paths: readonly string[]): Promise<void> {
+    try { await super.load(paths); } finally { this.loads++; }
+  }
+}
+
+/** Ключ оболочки для версии кадра: состояние оболочки как есть (JSON), кроме счётчиков, которые тикают каждый вызов, а картинку
+ *  меняют реже, — от них берётся только видимое: курсор — кадр (phase — счётчик cSprClick::Process), указатель провинции —
+ *  шаги кадров (us/count — таймер 33 мс), свиток — строка (accUs — накопитель), автоповтор Storage — строка и направление
+ *  (d/wait — задержка; видны пределы limits). Лишнее поле в ключе — лишняя перерисовка, пропущенное — застывший экран. */
+const shellKey = (s: ShellState): string => JSON.stringify(s, (k, v: unknown) => {
+  if (k === 'cursor') return (v as ShellState['cursor']).frame;
+  if (k === 'ptrAnim') return (v as NonNullable<ShellState['ptrAnim']>).steps;
+  if (k === 'accUs') return undefined;
+  if (k === 'hold' && v) { const h = v as { row: number; dir: number }; return [h.row, h.dir]; }
+  return v;
+});
+
 export class AppSession {
   shell: ShellState;
   game: Game | null = null;
@@ -103,7 +123,7 @@ export class AppSession {
 
   static async open(files: FileSource, modules: ModuleSpec | string = {}, registry: ModuleRegistry = {},
     saves: FileStore = memoryStore()): Promise<AppSession> {
-    const res = new Resources(files);
+    const res = new CountedResources(files);
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
@@ -228,6 +248,7 @@ export class AppSession {
 
   /** Событие ввода. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
   input(e: InputEvent): void {
+    this.inputs++; // этап 19: любой ввод — кадр мог измениться
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
@@ -496,6 +517,43 @@ export class AppSession {
       paintPanel(f, INFO_PANEL, { ...pc, ui: { ...pc.ui, focus: LIMIT_FOCUS, down: null } });
       paintPanel(f, storagePanel(sto), { ...pc, ui: { ...pc.ui, focus: this.shell.buttons.focus } });
     };
+  }
+
+  // ---------------------------------------------------------------- этап 19: версия кадра
+  private inputs = 0;
+  private version = 0;
+  private lastKey = '';
+  private readonly ids = new WeakMap<object, number>();
+  private nextId = 1;
+  /** Номер объекта (смена партии, окна, набора чисел панелей — новый объект; null — 0). */
+  private idOf(o: object | null | undefined): number {
+    if (!o) return 0;
+    let i = this.ids.get(o);
+    if (i === undefined) { i = this.nextId++; this.ids.set(o, i); }
+    return i;
+  }
+
+  /** Всё, от чего зависит кадр render(), кроме того, что меняется только вместе с этим (см. out/frame-sources.md этапа 19):
+   *  ввод (счётчик), загрузки файлов (счётчик), оболочка (shellKey), партия — её смена, экран, кадры провинции, сутки, исход,
+   *  запирание и шкала времени, события ядра (длина журнала: команды, вход/выход, бой), окна конца партии и миссий (окно миссии —
+   *  по раскладке: объект info пересоздаётся каждый такт свитка), числа панелей. */
+  private frameKey(): string {
+    const g = this.game, s = g?.state, sc = s?.screen, go = this.gameOver, w = this.missionWins, info = w.info;
+    return JSON.stringify([
+      this.inputs, (this.res as CountedResources).loads ?? 0, this.log.length, this.idOf(this.panelValues), this.idOf(this.lay.provinceBar),
+      this.idOf(g), s ? [sc!.kind, sc!.kind === 'province' ? sc!.frames : -1, s.save.game.realm.day, s.flow, s.timer.locks,
+        s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
+      go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0,
+      [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
+    ]) + shellKey(this.shell);
+  }
+
+  /** Версия кадра (этап 19): растёт, когда картинка могла измениться с прошлого вызова. Та же версия — render() даст те же
+   *  пиксели, рисовать не нужно (main.ts). Ключ считается здесь, а не в местах изменения: одно место, ничего не забыть. */
+  frameVersion(): number {
+    const k = this.frameKey();
+    if (k !== this.lastKey) { this.lastKey = k; this.version++; }
+    return this.version;
   }
 
   /** Нарисовать текущий кадр в this.frame. */
