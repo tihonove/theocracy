@@ -1,7 +1,8 @@
 // Сторож критерия 1 этапа 17: таблица stages/17-ai-tactics/out/formulas.md «формула → источник → порт → тест → статус» не
 // расходится с кодом (как combat-formulas-doc этапа 8): у каждой строки с функцией порта файл существует (имя без каталога —
 // src/ai/tactics/, иначе src/<путь>) и каждое названное имя в нём есть; каждый названный тест `ai-tactics-*` — файл
-// tests/<имя>.test.ts; строка без порта — статус «—» с причиной.
+// tests/<имя>.test.ts; у каждой строки есть тест (не «—», хотя бы один `ai-tactics-*`); строка без ✅ в статусе названа в
+// out/assumptions.md (критерий 6); строка без порта — статус «—» с причиной.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,6 +25,8 @@ function rows(): Row[] {
 }
 const fileOf = (f: string) => (f.includes('/') ? `src/${f}` : `src/ai/tactics/${f}`);
 
+const ASSUMPTIONS = readFileSync(join(repoRoot, 'stages/17-ai-tactics/out/assumptions.md'), 'utf8');
+
 describe('formulas.md этапа 17 ↔ код', () => {
   const R = rows();
   it('строки Т1…Т29 по порядку', () => {
@@ -41,6 +44,12 @@ describe('formulas.md этапа 17 ↔ код', () => {
     }
   });
   it.each(R.map(r => [r.id, r] as const))('%s: тесты есть', (_, r) => {
+    expect(r.tests, `formulas.md:${r.line}: столбец теста`).not.toMatch(/^—/);
+    expect([...r.tests.matchAll(/`(ai-tactics-[\w-]+)`/g)].length, `formulas.md:${r.line}: нет ссылки на тест ai-tactics-*`).toBeGreaterThan(0);
     for (const m of r.tests.matchAll(/`(ai-tactics-[\w-]+)`/g)) expect(existsSync(port(`tests/${m[1]}.test.ts`)), `formulas.md:${r.line}: ${m[1]}`).toBe(true);
+  });
+  it.each(R.map(r => [r.id, r] as const))('%s: не сверено с эталоном — названо в assumptions.md', (_, r) => {
+    if (r.status.includes('✅')) return;
+    expect(new RegExp(`${r.id}(?!\\d)`).test(ASSUMPTIONS), `formulas.md:${r.line}: ${r.id} без ✅ — нет в out/assumptions.md`).toBe(true);
   });
 });

@@ -1,9 +1,10 @@
 // Формулы тактического ИИ (этап 17) — юнит-тесты со ссылкой на разбор stages/17-ai-tactics/out/notes-battleai.md (раздел, адрес).
 import { describe, expect, it } from 'vitest';
-import type { Man, Province } from '../src/core/index.ts';
+import type { BattleOps, GameState, Man, Province, SimContext } from '../src/core/index.ts';
 import {
-  advance, canJoin, capacity, center, clusterAdd, dirTo, formChar, groupRadius, insertRandom, mapCell, memberForm, near, updateType,
-  type AiGroup, type AiTeam, type EnemyCluster,
+  advance, battleProcess, canJoin, capacity, center, clusterAdd, commit, dirTo, formChar, groupPos, groupRadius, insertRandom, mapCell,
+  memberForm, near, refreshFormation, teamPos, updateType,
+  type AiGroup, type AiTeam, type BattleAi, type EnemyCluster,
 } from '../src/ai/tactics/index.ts';
 
 const man = (index: number, caste: number, x = 0, y = 0, hp = 10): Man => ({ index, caste, x, y, cur: [hp, 1, 1, 1], doing: 0, building: 0 } as unknown as Man); // число: поля
@@ -99,3 +100,80 @@ describe('T22/T23 направление и клетка карты (FUN_0805a95
     expect(mapCell({ x: 9, y: 12 })).toEqual({ x: 3, y: 4 }); // число: 9/3, (12/6)·2
   });
 });
+
+const team = (...ids: number[]): AiTeam => ({ type: 0, timer: 0, men: ids.map(m => ({ man: m, flag: 2 })) }); // число: тип 0
+const cluster = (id: number, x: number, y: number, n = 1): EnemyCluster => ({ id, x, y, w: 0, h: 0, men: Array.from({ length: n }, (_, i) => ({ man: 900 + i, flag: 2 })) }); // число: номера людей
+const aiOf = (o: Partial<BattleAi>): BattleAi => ({ province: 0, aiTribe: 1, player: 0, fresh: true, defender: true, entry: [0, 0], state: 1, nextGroupId: 1, forms: [], groups: [], enemies: [], old: [], clusters: [], ...o }); // число: поля по умолчанию
+
+describe('T8 commit — состояние 4 (§4.4, 0x8060450 / 0x80608f0): |старый| < |новый| — номер переходит, иначе цели групп := 0', () => {
+  it('номер переходит к большему новому; у меньшего цели групп с номером старого снимаются; пустые новые удаляются', () => {
+    const g1: AiGroup = { type: 1, target: 7, route: [], cur: -1, moveTimer: 0, moveTries: 0, teams: [] }; // число: цель 7
+    const g2: AiGroup = { ...g1, target: 8, teams: [] }; // число: цель 8
+    const ai = aiOf({ groups: [g1, g2], old: [cluster(7, 0, 0, 2), cluster(8, 0, 0, 3), cluster(9, 0, 0, 1)], clusters: [cluster(21, 0, 0, 3), cluster(22, 0, 0, 3), cluster(23, 0, 0, 0)] }); // число: размеры
+    commit(ai);
+    expect(ai.clusters.map(c => c.id)).toEqual([7, 22]); // число: 2 < 3 — номер 7 перешёл; 3 = 3 — нет; пустой удалён
+    expect([g1.target, g2.target]).toEqual([7, 0]); // число: цель 8 снята
+    expect(ai.old).toEqual([]);
+  });
+});
+
+describe('T9 выбор цели группы — состояние 8 (§4.8 таблица, 0x8060ae0): минимум (cx−px)² + (cy−py)² беззнаково, первый при равенстве', () => {
+  const run = (clusters: EnemyCluster[], target = 0) => {
+    const l = { ...man(5, 10, 100, 100), tribe: 1 } as Man; // число: Comm1 ИИ в (100, 100)
+    const p = { men: [null, { groups: [], singles: [l] }], buildings: [] } as unknown as Province;
+    const g: AiGroup = { type: 1, target, route: [], cur: -1, moveTimer: 0, moveTries: 0, teams: [team(5)] };
+    const s = { save: { game: { realm: { provinces: { items: [p] } } } }, battleAi: aiOf({ state: 8, groups: [g], clusters }) } as unknown as GameState; // число: состояние 8
+    const ops = { promoteCaste: () => 42, isFormationLeader: () => false, canLead: () => false } as unknown as BattleOps; // число: 42 — не повышается
+    battleProcess(s, 0, { battleOps: () => ops, rng: { count: 0, x: 0 } } as unknown as SimContext);
+    return g.target;
+  };
+  it('ближайший по центру рамки; равные — первый; цель уже есть — не трогается; кластеров нет — 0', () => {
+    expect(run([cluster(1, 130, 100), cluster(2, 90, 105), cluster(3, 100, 120)])).toBe(2); // число: d² 900, 125, 400
+    expect(run([cluster(4, 110, 100), cluster(5, 100, 110)])).toBe(4); // число: 100 = 100 — первый
+    expect(run([cluster(6, 101, 100)], 9)).toBe(9); // число: цель 9 сохраняется
+    expect(run([])).toBe(0); // «I'm boring... there's no enemies»
+  });
+});
+
+describe('T11 позиции команды и группы (§5.1, cAITeam::GetPosition 0x8057840, cAIGroup::GetPosition 0x805a780)', () => {
+  const men = new Map<number, Man>();
+  const put = (i: number, caste: number, x: number, y: number, building = 0) => { const m = { ...man(i, caste, x, y), building } as Man; men.set(i, m); return m; };
+  const P2 = { buildings: [{ index: 77, x: 10, y: 20, h: 4 }] } as unknown as Province; // число: здание (10, 20), высота 4
+  const e = { p: P2, man: (i: number) => men.get(i) ?? null } as unknown as Parameters<typeof teamPos>[0];
+  it('команда: командир — его клетка (в здании — центр здания); без командира — член, ближайший к среднему (первый при равенстве)', () => {
+    put(1, 10, 50, 60); put(2, 26, 0, 0); // число: Comm1 и мечник
+    expect(teamPos(e, team(2, 1))).toEqual({ x: 50, y: 60 }); // число: клетка командира
+    put(3, 10, 0, 0, 77); // число: Comm1 в здании 77
+    expect(teamPos(e, team(3))).toEqual({ x: 31, y: 66 }); // число: yc = 20 + 2 = 22 → (3·10 + (~22 & 1), 3·22)
+    put(4, 26, 10, 10); put(5, 26, 20, 10); put(6, 26, 14, 10); // число: среднее (14, 10)
+    expect(teamPos(e, team(4, 5, 6))).toEqual({ x: 14, y: 10 }); // число: ближайший — №6
+    put(7, 26, 10, 10); put(8, 26, 20, 10); // число: среднее (15, 10) — равные расстояния
+    expect(teamPos(e, team(7, 8))).toEqual({ x: 10, y: 10 }); // число: первый
+  });
+  it('группа: позиция команды, ближайшая к среднему позиций команд', () => {
+    put(11, 10, 0, 0); put(12, 10, 30, 0); put(13, 10, 12, 0); // число: командиры трёх команд
+    const g: AiGroup = { type: 1, target: 0, route: [], cur: -1, moveTimer: 0, moveTries: 0, teams: [team(11), team(12), team(13)] };
+    expect(groupPos(e, g)).toEqual({ x: 12, y: 0 }); // число: среднее (14, 0) → ближайшая (12, 0)
+  });
+});
+
+describe('T18 RefreshFormation (§6.4, 0x8057190): человек с худшей занятой клетки — на лучшую пустую, пока лучшая пустая > худшей занятой', () => {
+  it('перенос с «1» на «9»; дальше «9» занят, лучшая пустая «1» — стоп', () => {
+    const f0 = [...'O'.repeat(121)];
+    const at = (a: number, b: number) => a * 11 + b; // число: [a·11 + b]
+    f0[at(5, 5)] = '0'; f0[at(5, 6)] = '9'; f0[at(5, 7)] = '1'; // число: командир, лучшая и худшая клетки
+    const forms = [f0.join('')];
+    const l = { ...man(1, 10), formationLeading: 1 } as Man, w = man(2, 26); // число: Comm1, мечник
+    const by = new Map([[1, l], [2, w]]);
+    const grid = new Map<string, number>([['5,5', 1], ['5,7', 2]]); // число: командир, мечник на «1»
+    const moves: [number, number, number][] = [];
+    const ops = {
+      isFormationLeader: (m: Man) => m === l,
+      placeMan: (_l: Man, a: number, b: number) => grid.get(`${a},${b}`) ?? 0,
+      setPlace: (_l: Man, m: Man, a: number, b: number) => { for (const [k, v] of grid) if (v === m.index) grid.delete(k); grid.set(`${a},${b}`, m.index); moves.push([m.index, a, b]); },
+    } as unknown as BattleOps;
+    refreshFormation(team(1, 2), forms, i => by.get(i) ?? null, ops);
+    expect(moves).toEqual([[2, 5, 6]]); // число: мечник — на «9»
+  });
+});
+
