@@ -13,11 +13,12 @@
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
-//        missions.provinceFrame? (MissionList_TickResults, шаг 13), ai.provinceFrame (❓ порядок остальных внутри
-//        cProvince::Do — этапы 8, 9, 11).
+//        missions.provinceFrame? (MissionList_TickResults — шаг 13 cProvince::Do, этап 12),
+//        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
 //   Вход в провинцию: economy.provinceEnter? → мана ИИ → ai.provinceEnter? (AISpawnArmy, AIPlaceWorkers) → люди без места
 //   (cProvince::vslot1 0x81c81d0) → missions.provinceEnter? (список миссий и MissionList_Start 0x81c8f83).
-//   Выход из провинции: missions.provinceLeave? (MissionList_OnLeaveProvince, FinishDecided — FUN_080bb590), magic.provinceLeave? (деструкторы заклинаний), economy.provinceLeave? (cProvince::vslot2 0x81c9110 —
+//   Выход из провинции: missions.provinceLeave? (MissionList_OnLeaveProvince, FinishDecided — FUN_080bb590), затем
+//   magic.provinceLeave? (деструкторы заклинаний), economy.provinceLeave? (cProvince::vslot2 0x81c9110 —
 //   снесённые постройки, наместник), ai.provinceLeave? (AIMenToArmy владельца при входе), затем realm.provinceLeave?
 //   (FUN_081fa220 — люди в постройках-выходах уходят отрядом Realm).
 
