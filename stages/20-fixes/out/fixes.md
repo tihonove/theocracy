@@ -7,8 +7,21 @@
 |---|---|---|---|---|
 | 1 | падение боя `combat-route-minus1` (запрос пути к (−1, −1) после «стоп») | исправлено по оригиналу 📖: сброс цели стирает и `goalKey`, работнику в простое цель выдаётся заново, приказ работника исполняет бой | `port/src/combat/` (`fef3b04`) | `tests/playthrough/soak-known.test.ts` (перевёрнут), `tests/combat-move.test.ts`; часовой прогон сидов 1–3 — 0 падений, [`soak.md`](soak.md) |
 | 2 | Р-1, лагерь (Tent): кнопка «sator» / клавиша L, щелчок, правый клик, Escape → отряд Realm | сделано 📖 + ✅ c0 | `port/src/economy/camp.ts`, `app/`, `view/` (`3615e05`) | `tests/playthrough/c0-start.test.ts` (без обхода и фильтра), `tests/camp.test.ts`, e2e `tests/e2e/camp-game.spec.ts` |
-| 3 | Р-2, мана пирамиды: Δt = сегодня − lastEmulateDay | исправлено ✅ (448 / 631 / 813 / 989 на 4 вехах) | `port/src/magic/pyramid.ts` (`1e2ac9a`); заглушка экономики сдвигает lastEmulateDay — `port/src/core/seams.ts` | `tests/playthrough/c6-years.test.ts`, `tests/magic-pyramid.test.ts`, `tests/magic-lab.test.ts` |
+| 3 | Р-2, мана пирамиды: Δt = сегодня − lastEmulateDay | исправлено ✅ (448 / 631 / 813 / 989 на 4 вехах) | `port/src/magic/pyramid.ts` (`1e2ac9a`) | `tests/playthrough/c6-years.test.ts`, `tests/magic-pyramid.test.ts`, `tests/magic-lab.test.ts` (приток — с `economy=original`: на заглушке экономики он завышен ❓, см. `assumptions.md`) |
 | 4 | Р-3, ГСЧ суток 518786 | **не расхождение порта**: запись суток эталона снята посреди кадра (до родов в 32); событие `message` эталона тех же суток даёт ГСЧ 14 = порт ✅; курсоры прохода провинций во всех 37 `.tsg` равны 0 — проход не прерывался | правки кода нет (`fdbcfe6` — тест) | `tests/playthrough/c6-years.test.ts`: строка 518786 сверяется с событием эталона |
-| 5 | Р-4, призраки со ссылками | **частично**: механизм сделан 📖 (призрак с `manRefs ≠ 0` не удаляется; шов ядра `manReferenced`), числа критерия **не сошлись**: `won → won2` = 33 из `won.tsg` не получить (ссылки в `.tsg` не пишутся, эталон шёл в памяти); номера людей 25 в `play-chain` расходятся от состава погибших в бою (ГСЧ входа — известный предел), маски `player.25.indices`, `player.32.*` не сужены | `port/src/core/seams.ts`, `step.ts` (`c095133`), `combat/fight.ts`, `economy/food.ts` (`5869343`) | `tests/economy-sim.test.ts`, `tests/combat-move.test.ts`; `play-chain`: записей 32 на `won2` 27 (было 26, эталон 33) |
+| 5 | Р-4, призраки со ссылками | механизм сделан 📖 (призрак с `manRefs ≠ 0` не удаляется; шов ядра `manReferenced`), числа первой редакции критерия не сошлись и сняты менеджером спринта: `won → won2` = 33 из `won.tsg` не получить (ссылки в `.tsg` не пишутся, эталон шёл в памяти); номера людей 25 в `play-chain` расходятся от состава погибших в бою (ГСЧ входа — известный предел), маски `player.25.indices`, `player.32.*` не сужены | `port/src/core/seams.ts`, `step.ts` (`c095133`), `combat/fight.ts`, `economy/food.ts` (`5869343`) | `tests/economy-sim.test.ts`, `tests/combat-move.test.ts`; `play-chain`: записей 32 на `won2` 27 (было 26, эталон 33) |
 
 Остаток кр. 5 — в `sprints/sprint-3.md`, «Предложенные этапы» («Бой c2 кадр в кадр и ссылки ИИ»).
+
+## Что осталось в `port/tests/playthrough/` (следствия остатка критерия 5)
+Все прочие известные расхождения сняты (Р-1 — `c0-start`, Р-2 — `c6-years` и `play-chain`, Р-3 — `c6-years`, падение —
+`soak-known`). Остались только следствия боя c2 (ГСЧ входа в провинцию — известный предел этапов 8, 11, 17) и ссылок,
+которых нет в `.tsg`:
+
+| тест | что осталось | почему |
+|---|---|---|
+| `c2-battle.test.ts`, бой → `won.tsg` | `player.32.alive.0:6: 8 ≠ 7`, `player.32.alive.0:25: 1 ≠ 2`, `player.32.records.0: 27 ≠ 38` | другой состав погибших (ГСЧ боя); эталон держит 13 призраков, порт 2 (ссылки узлов ИИ боя не ведутся ❓) |
+| `c2-battle.test.ts`, Load `won.tsg` → `won2` | `player.32.records.0: 25 ≠ 33` | эталон шёл won → won2 в памяти (8 призраков со ссылками); после Load ссылок нет, из `.tsg` их не вывести |
+| `play-chain.test.ts` | маски `player.32.*` и `player.25.indices.*` | люди 32 — исход боя порта; номера новорождённых 25 — наименьший свободный, зависит от номеров погибших в бою (эталон №276, 284, 285; порт №280, 281, 284) |
+
+Доказательства — [`fixes-a.md`](fixes-a.md), кр. 5; остаток — `sprints/sprint-3.md`, «Предложенные этапы» (строка менеджера этапа 20).
