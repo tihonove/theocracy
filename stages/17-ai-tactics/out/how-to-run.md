@@ -48,8 +48,18 @@ npx vitest run tests/ai-tactics-patrol.test.ts tests/ai-tactics-patrol-demote.te
 npx vitest run tests/ai-tactics-lab.test.ts         # лаборатория (критерий 4)
 E2E_PORT=5310 npx playwright test tests/e2e/ai-tactics-lab.spec.ts --project dev
 ```
-Боевой ИИ (Init, Process, вход побитово — критерии 1, 2) — тесты `tests/ai-tactics-*.test.ts` второго реализатора
-(см. `formulas.md`, `scenarios.md`).
+Боевой ИИ (Init, Process, вход побитово — критерии 1, 2; формулы — `formulas.md`, сценарии — `scenarios.md`):
+```sh
+npx vitest run tests/ai-tactics-enter-oracle.test.ts     # вход enter-31/32: списки побитово, клетки 181/181, люди точек входа 24/24
+npx vitest run tests/ai-tactics-clusters-oracle.test.ts  # кластеры (состояния 1–6), ГСЧ по кадрам B1–B3
+npx vitest run tests/ai-tactics-process-oracle.test.ts   # Process целиком по кадрам B1–B3 (с жрецами B3)
+npx vitest run tests/ai-tactics-attack-oracle.test.ts    # нападающий ИИ и захват — K1 (метки TD, волна, состояние 12)
+npx vitest run tests/ai-tactics-formulas.test.ts tests/ai-tactics-teams.test.ts tests/ai-tactics-priests.test.ts   # юнит-тесты формул
+npx vitest run tests/ai-tactics-formulas-doc.test.ts     # сторож таблицы formulas.md
+npx vitest run tests/ai-tactics-play.test.ts             # дымовой: такт ядра с PLAY_MODULES; запрет боевого ИИ миссией
+```
+Покрытие своими тестами: `npx vitest run tests/ai-tactics-* --coverage --coverage.include='src/ai/tactics/**'
+--coverage.include='src/combat/patrol.ts' --coverage.include='src/combat/tactics-ops.ts'`.
 
 ## 4. Записи эталона (под блокировкой `stages/0-oracle/out/lock`; перед запуском — нет ли `~/workspace/theocracy/sprints/STOP`)
 ```sh

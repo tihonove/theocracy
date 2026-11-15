@@ -10,10 +10,14 @@
 и точечные правки боя (`battle.ts`, `orders.ts`, `frame.ts`, `move.ts`, `live.ts`), состояния `states/built/ai-tactics.ts`.
 
 ## Последний полный прогон
-- `npm run check` (менеджер этапа, 2026-11-15, после слияния `main` с этапом 12, на дереве коммита `7f12f4c` + документы):
-  **196 файлов, 3930 из 3930**, 1598 с; покрытие строк: всё **98,34 %**, `src/ai/tactics` **96,22 %**, `src/ai` 99,83 %,
-  `src/combat` 96,34 % (порог 90 %). После него добавлены только юнит-тесты формул Т8, Т9, Т11, Т18 и сторож таблицы
-  (`ai-tactics-formulas*`, `assumptions` — 119 из 119 точечно).
+- `npm run check` (валидатор, заход 1, 2026-11-15, коммит `543dec0`, после слияния `main` с этапом 12): **196 файлов,
+  3930 из 3930**; покрытие строк: всё 98,34 %, `src/ai/tactics` 96,22 % (порог 90 %). Тот же итог у менеджера этапа.
+- После него (правки по заходу 1): добавлены только тесты `ai-tactics-teams.test.ts` (9) и тест запрета миссией в
+  `ai-tactics-play.test.ts`; `src/` не менялся. Точечно одними тестами этапа (`npx vitest run tests/ai-tactics- --coverage
+  --coverage.include='src/ai/tactics/**' --coverage.include='src/combat/patrol.ts'
+  --coverage.include='src/combat/tactics-ops.ts'`): 15 файлов, 212 из 212; строки по файлам — `clusters` 97,5 %,
+  `index` 100 %, `init` 96,68 %, `marks` 100 %, `priests` 100 %, `process` 99,32 %, `state` 100 %, `teams` 100 %,
+  `combat/patrol.ts` 97,1 %, `combat/tactics-ops.ts` 94,57 %.
 
 ## Критерии
 | № | Критерий | Чем доказан | Как проверить |

@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveModules, stepInPlace, PROVINCE_FRAME_US, type World } from '../src/core/index.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { originalAi } from '../src/ai/index.ts';
+import { withTactics } from '../src/ai/tactics/index.ts';
 import { provinceTerrain } from '../src/app/terrain.ts';
 import { screenFiles, screenFromState } from '../src/view/province/index.ts';
 import { hasScen, scenState } from './lib/realm-oracle.ts';
@@ -40,4 +42,22 @@ describe.skipIf(!hasScen('e0-attack-31', 'after.tsg'))('боевой ИИ в т�
     const alive1 = [0, 1].map(t => (p.men[t] ? [...p.men[t].groups.flatMap(g => [g.leader, ...g.members]), ...p.men[t].singles] : []).filter(m => m.cur[0] > 0).length); // число: игрок, Axocopan
     expect(alive1[0] + alive1[1]).toBeLessThan(alive0[0] + alive0[1]); // бой идёт: есть потери
   }, 120000);
+
+  it('обработчик миссий запрещает боевой ИИ (cMissionHandler::vslot5 0x8217cd0 → нет FUN_08060ec0; notes-battleai.md §1.1): withTactics(…, () => false) — боевого ИИ нет, люди ИИ ставятся обычной расстановкой (FUN_081ca040 без пропуска племён)', async () => {
+    const s = scenState('e0-attack-31', 'after.tsg');
+    const { res } = await provRes();
+    await res.load(screenFiles(screenFromState(s, PROV).province));
+    const world: World = { terrain: (i, framed = true) => provinceTerrain(res, s.save.game.realm.provinces.items[i], framed), tribeDescr, tribeForms: formsOf };
+    const mods = { ...resolveModules(PLAY_MODULES, REGISTRY), ai: withTactics(originalAi(), () => false) };
+    stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: PROV }] }, mods, selap(), world);
+    expect(s.battleAi ?? null).toBeNull();
+    const l = s.save.game.realm.provinces.items[PROV].men[1]; // число: Axocopan
+    const ai = [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles].filter(m => m.cur[0] > 0);
+    expect(ai.length).toBeGreaterThan(100); // число: армия 158 + рабочие
+    expect(l.groups.filter(g => g.leader.caste === 10).length).toBe(0); // число: Comm1 нет — Init не было
+    expect(ai.filter(m => m.x === 0xffff && !m.building).length).toBe(0); // число: 0xffff — без места; все стоят (расстановка без места)
+    for (let f = 0; f < 30; f++) stepInPlace(s, { dtUs: PROVINCE_FRAME_US }, mods, selap(), world); // число: кадров — боевой ИИ так и не появляется
+    expect(s.battleAi ?? null).toBeNull();
+  }, 120000);
 });
+
