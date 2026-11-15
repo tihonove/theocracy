@@ -168,12 +168,13 @@
 - `port/src/core/placemen.ts` — `// проверен objdump: тот же код, что у лидеров отрядов). Пометки: ✅ эталон, 📖 код, ❓ предположение.`
 - `port/src/core/placemen.ts` — `// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):`
 - `port/src/core/placemen.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
-- `port/src/core/placemen.ts` — `// тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней`
-- `port/src/core/placemen.ts` — `// люди с местом стоят до расстановки (❓ упрощение: у оригинала встают по очереди)`
-- `port/src/core/placemen.ts` — `if (!st) return null; // у оригинала кольца не кончаются (в провинции такого не бывает) ❓`
 - `port/src/core/placemen.ts` — `/** FUN_081cd500: поставить человека (для человека без места — FUN_081ce810, ❓ не сделано). */`
 - `port/src/core/placemen.ts` — `if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓`
 - `port/src/core/placemen.ts` — `placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)`
+- `port/src/core/placemen.ts` — `*  misiNNN.man / героя → клетка (prov vslot +0x1c, аргумент 0xf ❓ — предел поиска 0xf не повторён, тот же поиск). */`
+- `port/src/core/placemen.ts` — `// тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней`
+- `port/src/core/placemen.ts` — `// люди с местом стоят до расстановки (❓ упрощение: у оригинала встают по очереди)`
+- `port/src/core/placemen.ts` — `if (!st) return null; // у оригинала кольца не кончаются (в провинции такого не бывает) ❓`
 - `port/src/economy/commands.ts` — `*  дворец — торговец (cBld_Bossbld: SetEducatedType(0x20)) 📖; логова и пирамиды — их единственная каста ❓. */`
 - `port/src/economy/commands.ts` — `b.pyramid = { unk230: 0, victimsLeft: new Array<number>(CASTE_COUNT).fill(0), manaPerVictim: new Array<number>(CASTE_COUNT).fill(0), tail: [0, 0, 0] }; // поля пирамиды — модуль магии ❓`
 - `port/src/economy/commands.ts` — `*  порядку списка одиночек ❓ (кого берёт стрелка панели — не разбирали). Мастер вытесняет раба (AssignMan) 📖 ✅ L9, L10. */`

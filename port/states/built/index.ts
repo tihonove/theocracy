@@ -18,6 +18,8 @@ import { TRADE_STATES } from './trade.ts';
 import { SPECIAL_STATES } from './special.ts';
 import { AI_STATES } from './ai.ts';
 import { AI_TACTICS_STATES } from './ai-tactics.ts';
+import { MISSION_STATES } from './missions.ts';
+import { MISSION_WINDOW_STATES } from './mission-windows.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -304,6 +306,8 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...SPECIAL_STATES, // этап 16, кусок А (states/built/special.ts)
   ...AI_STATES, // этап 11: states/built/ai.ts
   ...AI_TACTICS_STATES, // этап 17: states/built/ai-tactics.ts (вид combat, modules=combat=original,ai=original)
+  ...MISSION_STATES, // этап 12: states/built/missions.ts
+  ...MISSION_WINDOW_STATES, // этап 12, окна: states/built/mission-windows.ts
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

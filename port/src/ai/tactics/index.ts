@@ -7,11 +7,13 @@ import { battleInit, battleSetup } from './init.ts';
 import { battleProcess } from './process.ts';
 import './state.ts';
 
-/** ИИ державы + боевой ИИ: SetupBattleAI/Init при входе, сброс при выходе (FUN_080610a0 в cProvince::vslot2). */
-export function withTactics(base: AiModule): AiModule {
+/** ИИ державы + боевой ИИ: SetupBattleAI/Init при входе, сброс при выходе (FUN_080610a0 в cProvince::vslot2). `allowed` —
+ *  обработчик миссий разрешает боевой ИИ (cMissionHandler::vslot5 0x8217cd0, cProvince::vslot1 перед FUN_08060ec0; этап 12
+ *  battleAiAllowed); по умолчанию — разрешено. */
+export function withTactics(base: AiModule, allowed: (s: GameState, province: number) => boolean = () => true): AiModule {
   return {
     ...base,
-    battleSetup: (s: GameState, p: number, ctx: SimContext) => battleSetup(s, p, ctx),
+    battleSetup: (s: GameState, p: number, ctx: SimContext) => allowed(s, p) && battleSetup(s, p, ctx),
     battleInit: (s: GameState, p: number, ctx: SimContext) => battleInit(s, p, ctx),
     provinceFrame(s: GameState, p: number, ctx: SimContext) { base.provinceFrame?.(s, p, ctx); battleProcess(s, p, ctx); },
     provinceLeave(s: GameState, p: number, owner: number, ctx: SimContext) {

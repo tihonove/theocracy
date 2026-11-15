@@ -1,9 +1,10 @@
 // Пересчёт характеристик человека — общее для экономики (новый человек, обучение) и боя (опыт, прибавки, удары).
 // Перенесено из src/economy/men.ts (этап 8, кусок Б): один Man_RecalcStats на порт.
 
-import { CASTE_PROPS, STAT_CAP, MAX_XP } from './castes.gen.ts';
-import type { Man } from './save/index.ts';
+import { CASTE_PROPS, IS_LEADER_CASTE, STAT_CAP, MAX_XP } from './castes.gen.ts';
+import { manExtraOf, type Man, type ManList, type SaveData } from './save/index.ts';
 import type { Params } from './params/index.ts';
+import { rndScaled, type RngState } from './random.ts';
 
 const STATS = 4; // число: HP, ST, ATT, DEF
 const HP = 0, ST = 1, ATT = 2, DEF = 3; // число: индексы характеристик
@@ -33,4 +34,70 @@ export function recalcStats(m: Man, quality: readonly number[], params: Params, 
     : Math.trunc(Math.trunc(((PCT - k) * mx * m.cur[ST]) / m.max[ST]) / PCT) + Math.trunc((mx * k) / PCT)));
   m.cur[ATT] = byStamina(m.max[ATT], params.ST_ATTACK_PERCENT);
   m.cur[DEF] = byStamina(m.max[DEF], params.ST_DEFENSE_PERCENT);
+}
+
+// ------------------------------------------------------------------ новый человек (общее для модулей; этап 12)
+// Тот же конструктор, что newMan ИИ (src/ai/men.ts) и createMan экономики (src/economy/men.ts) — модули друг друга не
+// видят, поэтому миссиям (этап 12) он дан ядром; совпадение с копией ИИ проверяет tests/missions-body.test.ts.
+
+const POISON_IMMUNE: ReadonlySet<number> = new Set([3, 4, 13, 16, 31, 33, 34, 35, 38, 39, 40]); // число: касты (конструкторы: poisonImmune = 1)
+const FIXED_DIR: ReadonlySet<number> = new Set([3, 4]); // число: касты Shadow, Stonewarrior — dir := 4
+const FIXED_DIR_VALUE = 4; // число: dir := 4 (cMan_Shadow/cMan_Stonewarrior)
+const DIRS = 8; // число: направлений, «8.0·Rnd» в cMan::cMan
+const FOOD_MAX = 250; // число: FOOD_MAX — глобальная .data 0x84c862d (не selap; food.md)
+const HP_ALIVE_FLAG = 0x10000; // число: +0x1a0 бит «hp > 0» (0x8093c30)
+const PATROL_BYTES = 18, UNK1FE_BYTES = 8, UNK1BE = 8, BYTE_FF = 0xff; // число: размеры полей сейва cMan
+const RESOURCES_CARGO = 7; // число: 7 × u16 cargo (+0xb4)
+const COMM1 = 10, SWORDSMAN = 26; // число: касты Comm1, Swordsman (cHero у Comm1 — каста подчинённых)
+const MAGIC_SPHERES = 5; // число: magicRes — 5 сфер (+0x88)
+
+/** FUN_081beb10(каста, племя): cMan::cMan 0x8093df0 (два Rnd: направление ⌊8·Rnd⌋, сытость ⌊Rnd·(FOOD_MAX − S + 1) + S⌋,
+ *  S = FOOD_MAX − max(CORNSTRENGTH, MEATSTRENGTH)) + конструктор класса + Man_RecalcStats; без места (x = y = 0xffff), ни в
+ *  какой список не входит 📖. `quality` — качество племени (Tribe.unkRect). */
+export function createManObject(caste: number, tribe: number, index: number, quality: readonly number[], params: Params, rng: RngState): Man {
+  const props = CASTE_PROPS[caste];
+  if (!props) throw new Error(`CreateMan : Unknown caste ${caste}`);
+  const P = params;
+  const dir = rndScaled(rng, DIRS);
+  const low = FOOD_MAX - Math.max(P.CORNSTRENGTH, P.MEATSTRENGTH);
+  const food = rndScaled(rng, FOOD_MAX - low + 1, low);
+  const extra = manExtraOf(caste);
+  const leader = extra === 'leader' || extra === 'hero';
+  const m: Man = {
+    caste, voidPosReason: 0, unk100: 0, patrol: new Array<number>(PATROL_BYTES).fill(0), index,
+    sphere: props.sphere, bonus: [0, 0, 0, 0], leadPct: leader ? [PCT, P.STAMINA_MUL_IN_FORMATION, P.ATTACK_MUL_IN_FORMATION,
+      P.DEFENSE_MUL_IN_FORMATION] : [PCT, PCT, PCT, PCT],
+    cur: [1, 1, 1, 1], max: [1, 1, 1, 1], xp: 0, food, visionBase: props.vision, unk87: 0,
+    magicRes: new Array<number>(MAGIC_SPHERES).fill(props.resist), meleeRes: 0, missileRes: 0, tribe, unk1a0: 1 << tribe,
+    casteField: caste, unkB1: 0, dir: FIXED_DIR.has(caste) ? FIXED_DIR_VALUE : dir, doing: 0,
+    cargo: new Array<number>(RESOURCES_CARGO).fill(0), items: [], unkDa: 1, unkDc: 1, poisoned: 0,
+    poisonImmune: POISON_IMMUNE.has(caste) ? 1 : 0, building: 0, x: VOID_POS, y: VOID_POS, unkF8: 0, unkFa: 0, unk1bc: 0, unk1bd: 0,
+    unk1be: new Array<number>(UNK1BE).fill(0), unk28: 0, unk1fe: new Array<number>(UNK1FE_BYTES).fill(BYTE_FF), grids: null,
+  };
+  if (extra === 'worker') m.workBuilding = 0;
+  if (extra === 'priest') m.isHighPriest = 0;
+  if (leader) m.formationLeading = 1;
+  if (extra === 'hero') m.heroId = caste === COMM1 ? SWORDSMAN : 0;
+  if (extra === 'mitem') m.mitem = { unk: 0, item: null };
+  recalcStats(m, quality, params);
+  if (m.cur[HP] > 0) m.unk1a0 |= HP_ALIVE_FLAG;
+  return m;
+}
+/** x = y = 0xffff — места нет (Man_SetPos(−1, −1)). */
+export const VOID_POS = 0xffff; // число: cMan +0xeb/+0xed = −1 (short)
+
+/** Номера людей (manByIndex): первый свободный с 1 (cMan::cMan 0x8093df0). Занятые — провинции, точки входа, отряды Realm, ИИ. */
+export function manIndexAllocator(s: SaveData): () => number {
+  const used = new Set<number>();
+  const add = (l: ManList) => { for (const g of l.groups) { used.add(g.leader.index); for (const m of g.members) used.add(m.index); } for (const m of l.singles) used.add(m.index); };
+  for (const p of s.game.realm.provinces.items) { p.men.forEach(add); for (const e of p.enterPositions) add(e.men); }
+  for (const u of s.game.realm.realmUnits.items) add(u.men);
+  for (const a of s.game.empireAI) if (a) add(a.men);
+  let i = 1;
+  return () => { while (used.has(i)) i++; used.add(i); return i; };
+}
+
+/** FUN_08147b60: в конец списка — лидерская каста в отряды, прочие в одиночки. */
+export function addManToList(l: ManList, m: Man): void {
+  if (IS_LEADER_CASTE[m.casteField]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
 }

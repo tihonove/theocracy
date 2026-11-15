@@ -69,6 +69,9 @@ export interface EventMap {
   leftProvince: { province: number };
   /** Исход партии (шов миссий, FUN_081fa4f0). */
   outcome: { result: Outcome; /** Код Realm_CheckGameEnd (gameend.ts GAME_END), если исход — по условию ядра. */ code?: number };
+  /** Владелец провинции сменился (Province_ChangeOwner 0x81d6570; шлют Realm и бой). Ядро передаёт его шву миссий
+   *  (MissionsModule.ownerChanged). */
+  provinceOwner: { province: number; from: number; to: number };
   /** Команду никто не исполнил (модуль-заглушка или ошибка в команде). */
   unhandled: { command: Command; reason: string };
   /** Предупреждение ядра (как printf оригинала, напр. «cGameTimer::Unlock() : object is not locked»). */
