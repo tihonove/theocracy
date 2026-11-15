@@ -1,0 +1,33 @@
+// М4 The Unexpected Attack — cMission_Scroll_lost, провинция 28 📖 formulas.md §2.4.
+import { ACTIVE, COMPLETE, M, RESULT, TRIBES, owns, setFlag } from '../handler.ts';
+import { aliveOf, tribesExcept } from '../people.ts';
+import { BASE, activate, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MissionDescr } from './base.ts';
+
+const GREAT_TRIBES = 8; // число: племена 0…7 (сумма живых в Check 0x8219f90)
+const NOT_COUNTED = 9; // число: племя 9 не считается (галочка 0x821a0b0)
+
+export const m04: MissionDescr = {
+  ...BASE, no: M.scrollLost, province: 28, name: 'mission_name_04', // число: провинция миссии 4 (§1.1)
+  initialize(c) { // 0x8219db0
+    activate(c);
+    if (owns(c.s, c.prov)) {
+      showInfo(c.ctx, c.n, textKey(c.n, 'text_s', false));
+      // TODO(В2): отряд Realm FUN_0812aaa0(племя 5, cUCMDWait), +0x44 = 4; ManCfg_PlacementIntoArmy(misi004.man) — 186
+      // человек в отряд; cProvince::EnterUnit 0x81cfdb0 (1 Rnd — точка входа); FUN_081fa470 — принудительный вход.
+    } else setFlag(c.m, ACTIVE, 0); // миссия молча гаснет, complete остаётся 0
+  },
+  start: () => {}, // 0x8219f60: +0x24
+  check(c) { // 0x8219f90: нет живых игрока → 2; живых племён 0…7 кроме игрока = 0 → 1 (перекрывает)
+    let r: number = noPlayerMen(c) ? RESULT.fail : RESULT.none;
+    if (aliveOf(province(c), tribesExcept(GREAT_TRIBES, player(c))) === 0) r = RESULT.success;
+    return r;
+  },
+  finish(c) { // 0x821a110
+    outcomeText(c, false);
+    // TODO(В2): успех — герой каста 0x23 в (217,184), имя не задаётся, cMI_Mask_of_Death.
+  },
+  autoBattle: () => false,
+  keepsBattle: c => c.m.flags[COMPLETE] === RESULT.none,
+  // 0x821a0b0: живые племён 0…10 кроме 9, включая игрока (ошибка игры — галочки нет, пока у игрока есть люди) 📖
+  objective: (c, i) => i === 0 ? { text: 'mission04_obj_0', done: aliveOf(province(c), tribesExcept(TRIBES, NOT_COUNTED)) === 0 } : null,
+};
