@@ -207,3 +207,6 @@
   `buildingRate`, `provinceRateExact` (emulate.ts); `provinceRate(p, r, params, L?)` = целая часть суммы; проверка стройки
   «есть ли выработка» (cBuilding, FUN_081d6a10 > 0) — по дробной сумме. Тест — `tests/economy-province-rate.test.ts`.
   В `formulas.md` (P12) стоит дописать «сумма дробных, затем отсечение».
+- 2026-11-15, от этапа 16 (кусок А): в экономику добавлен исполнитель `educationCount` (стрелки числа рабов пирамиды;
+  `economy/school.ts` `stepEducationCount`, `economy/commands.ts`; Inc/DecEducationCount FUN_081b92d0 / FUN_081b93c0),
+  коммит 16864be.
