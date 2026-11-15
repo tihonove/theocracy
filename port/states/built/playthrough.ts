@@ -6,7 +6,7 @@
 // заранее проверены по карте 25 (tests/playthrough-lab.test.ts, economy/place.ts), бой идёт в лаборатории (адрес с t=…,
 // у сессии лаборатории карты есть). Модуль `states` — слой sim: знает только ядро; модули приходят через env.
 import {
-  BUILDING_TYPES, CASTES, createRunner, loadGame, menOf, saveGame, startNewGame,
+  BUILDING_TYPES, CASTES, createRunner, loadGame, menOf, readSave, saveGame, startNewGame,
   type Command, type GameState, type Man, type Province, type Runner,
 } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
@@ -68,6 +68,9 @@ class Play {
     return this.do({ type: 'pause' });
   }
   days(n: number): this { return this.until(() => false, n); }
+  /** Итог: модель сохранения без живого состояния модулей (бой держит своё в Realm/Province/Man.combat, экономика — work;
+   *  в .tsg его нет) — как после записи .tsg; порядок людей не трогается (без шага загрузки Д-1). */
+  get done(): GameState { this.s.save = readSave(saveGame(this.s)); return this.s; }
   /** Заставка Prophecy, Ok — вход в провинцию 25 (cScenarioCampaign::vslot1), выход в Realm. */
   intro(): this { return this.do({ type: 'enterProvince', province: HOME }).do({ type: 'leaveProvince' }); }
   build(name: string, at: { x: number; y: number }): number {
@@ -94,13 +97,12 @@ function play(start: GameState, env: BuildEnv | undefined): Play {
   if (!env) throw new Error('состояние этапа 13 собирается командами: нужен BuildEnv');
   return new Play(startNewGame(start), env).intro();
 }
-/** Стройка: лесопилка, школа, склад — по 8 рабов, до готовности школы. */
-function built(pl: Play): { school: number } {
+/** Стройка: лесопилка, школа, склад — по 8 рабов, до готовности лесопилки (школе и складу не хватает камня и дерева — строятся). */
+function built(pl: Play): void {
   const hut = pl.build('Hut', AT.hut), school = pl.build('School1', AT.school), store = pl.build('Store1', AT.store);
   pl.slaves(hut, N.build).slaves(school, N.build).slaves(store, N.build);
-  const b = () => pl.home.buildings.find(x => x.index === school)!;
+  const b = () => pl.home.buildings.find(x => x.index === hut)!;
   pl.until(() => !b().underConstruction);
-  return { school };
 }
 /** Отряд у входа в 31 (война с Axocopan объявлена приходом: cUCMDEnter::vslot2). */
 function atGates(pl: Play): Play { return pl.march(AXO, N.army).until(() => pl.atEntry(AXO)); }
@@ -112,23 +114,25 @@ export const PLAYTHROUGH_STATES: readonly BuiltState[] = [
     description: 'Новая партия Prophecy (startNewGame), заставка → вход в 25 и выход (enterProvince/leaveProvince), 20 суток Realm ' +
       'со всеми настоящими модулями (экономика, бой, магия, Realm, ИИ, миссии): люди работают и едят, ИИ растит армии, первые ' +
       'сутки миссий (М1 срок +5 лет). Смотреть: view=play.',
-    build(s, env) { return play(s, env).days(D.month).s; },
+    build(s, env) { return play(s, env).days(D.month).done; },
   },
   {
     id: 'pt-built',
     title: 'партия: стройка (лесопилка, школа, склад)',
     description: 'Командами build — Hut (49, 36), School1 (34, 54), Store1 (52, 50) в 25 (клетки свободны по карте — проверка ' +
-      'места при сборке пропущена ❓, без карты), assignWorkers — по 8 рабов, сутки до готовности школы.',
-    build(s, env) { const pl = play(s, env); built(pl); return pl.s; },
+      'места при сборке пропущена ❓, без карты), assignWorkers — по 8 рабов, сутки до готовности лесопилки; школа и склад ' +
+      'ещё строятся (ждут камня и дерева).',
+    build(s, env) { const pl = play(s, env); built(pl); return pl.done; },
   },
   {
     id: 'pt-training',
-    title: 'партия: обучение в школе',
-    description: 'После «стройки»: в School1 5 рабов (assignWorkers) и educate — лесоруб (Woodc), 30 суток учёбы.',
+    title: 'партия: обучение в казарме',
+    description: 'В казарме Barrack1 провинции 25 (есть на старте) — 5 рабов (assignWorkers) и educate — мечник (Swordsman), ' +
+      '30 суток учёбы.',
     build(s, env) {
-      const pl = play(s, env), { school } = built(pl);
-      pl.slaves(school, N.students).do({ type: 'educate', tribe: pl.tribe, province: HOME, building: school, caste: caste('Woodc'), count: 1 });
-      return pl.days(D.work).s;
+      const pl = play(s, env), bar = pl.home.buildings.find(b => b.type === btype('Barrack1'))!.index;
+      pl.slaves(bar, N.students).do({ type: 'educate', tribe: pl.tribe, province: HOME, building: bar, caste: caste('Swordsman'), count: 1 });
+      return pl.days(D.work).done;
     },
   },
   {
@@ -136,14 +140,14 @@ export const PLAYTHROUGH_STATES: readonly BuiltState[] = [
     title: 'партия: отряд в походе',
     description: 'Команда march: 6 бойцов из 25 в 39 (Axocopan) — отряд Realm с приказом Enter (cUCMDEnter), сутки в пути: ' +
       'отряд на дороге. Смотреть: view=play (карта Realm) или view=realm-units.',
-    build(s, env) { return play(s, env).march(FAR, N.scouts).days(D.road).s; },
+    build(s, env) { return play(s, env).march(FAR, N.scouts).days(D.road).done; },
   },
   {
     id: 'pt-gates',
     title: 'партия: перед боем — отряд у входа в 31',
     description: 'march 24 бойцов из 25 в 31 (Axocopan), сутки до прихода: cUCMDEnter::vslot2 — война с Axocopan, люди отряда ' +
       'в точке входа 31 (Realm_AttackPlayerProvince). Бой: view=play&cmd=enterProvince:province=31&t=300 (модули игры).',
-    build(s, env) { return atGates(play(s, env)).s; },
+    build(s, env) { return atGates(play(s, env)).done; },
   },
   {
     id: 'pt-emulated',
@@ -151,7 +155,7 @@ export const PLAYTHROUGH_STATES: readonly BuiltState[] = [
     description: '«Вход в провинцию ИИ» + provinceEmulate (окно выхода, «эмуляция боя» — Province_EmulatedBattle) и выход в Realm: ' +
       'исход и потери решил автобой; владелец 31 — по исходу.',
     build(s, env) {
-      return atGates(play(s, env)).do({ type: 'enterProvince', province: AXO }, { type: 'provinceEmulate', tribe: 0, province: AXO }, { type: 'leaveProvince' }).s; // число: племя игрока
+      return atGates(play(s, env)).do({ type: 'enterProvince', province: AXO }, { type: 'provinceEmulate', tribe: 0, province: AXO }, { type: 'leaveProvince' }).done; // число: племя игрока
     },
   },
   {
@@ -159,7 +163,7 @@ export const PLAYTHROUGH_STATES: readonly BuiltState[] = [
     title: 'партия: бегство из 31',
     description: '«Вход в провинцию ИИ» + provinceEscape (окно выхода, «бежать» — Province_EmulatedEscape) и выход в Realm.',
     build(s, env) {
-      return atGates(play(s, env)).do({ type: 'enterProvince', province: AXO }, { type: 'provinceEscape', tribe: 0, province: AXO }, { type: 'leaveProvince' }).s; // число: племя игрока
+      return atGates(play(s, env)).do({ type: 'enterProvince', province: AXO }, { type: 'provinceEscape', tribe: 0, province: AXO }, { type: 'leaveProvince' }).done; // число: племя игрока
     },
   },
   {
@@ -170,7 +174,7 @@ export const PLAYTHROUGH_STATES: readonly BuiltState[] = [
     build(s, env) {
       const pl = play(s, env);
       return pl.do({ type: 'diplomacy', tribe: pl.tribe, other: 1, action: 'declareWar' }, { type: 'diplomacyOffer', tribe: pl.tribe, other: 1, action: 'requestPeace', jewels: PEACE_GIFT }, // число: племя 1 — Axocopan
-        { type: 'diplomacyOffer', tribe: pl.tribe, other: 1, action: 'offerTradeTreaty', jewels: 0 }).days(D.talk).s; // число: племя 1
+        { type: 'diplomacyOffer', tribe: pl.tribe, other: 1, action: 'offerTradeTreaty', jewels: 0 }).days(D.talk).done; // число: племя 1
     },
   },
   {
@@ -180,7 +184,7 @@ export const PLAYTHROUGH_STATES: readonly BuiltState[] = [
       'армии и ходит походами, миссии по датам, рождаемость.',
     build(s, env) {
       const pl = play(s, env);
-      return pl.do({ type: 'governor', tribe: pl.tribe, province: HOME, on: true }).days(D.year).s;
+      return pl.do({ type: 'governor', tribe: pl.tribe, province: HOME, on: true }).days(D.year).done;
     },
   },
   {
@@ -189,7 +193,7 @@ export const PLAYTHROUGH_STATES: readonly BuiltState[] = [
     description: 'Новая партия без действий игрока, 600 суток всеми модулями: к 1420/14…18 запасы кончаются, люди 25 мрут от ' +
       'голода (событие starved; к 1421/13 провинция пуста и уходит нейтралам — поражение). Так считает порт; с эталоном длинная ' +
       'партия без действий не сверялась ❓ (assumptions.md этапа 13).',
-    build(s, env) { return play(s, env).days(D.famine).s; },
+    build(s, env) { return play(s, env).days(D.famine).done; },
   },
   {
     id: 'pt-saveload',
@@ -198,7 +202,7 @@ export const PLAYTHROUGH_STATES: readonly BuiltState[] = [
       'зерна, время заперто) → ещё 20 суток всеми модулями.',
     build(s, env) {
       const a = play(s, env).days(D.month).s;
-      return new Play(loadGame(saveGame(a), null), env!).days(D.month).s;
+      return new Play(loadGame(saveGame(a), null), env!).days(D.month).done;
     },
   },
 ];
