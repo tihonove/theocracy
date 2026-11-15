@@ -8,6 +8,7 @@ import { originalCombat } from './combat/index.ts';
 import { originalRealm } from './realm/index.ts';
 import { originalMagic } from './magic/index.ts';
 import { originalAi } from './ai/index.ts';
+import { withTactics } from './ai/tactics/index.ts';
 import { toyAi } from './ai/toy.ts';
 
 export const REGISTRY: ModuleRegistry = {
@@ -15,7 +16,7 @@ export const REGISTRY: ModuleRegistry = {
   combat: { original: originalCombat }, // этап 8
   realm: { original: originalRealm }, // этап 10
   magic: { original: () => originalMagic() }, // этап 9
-  ai: { original: () => originalAi(), toy: toyAi }, // этап 11 (toy — игрушечный ИИ, доказательство шва: src/ai/toy.ts)
+  ai: { original: () => withTactics(originalAi()), toy: toyAi }, // этап 11 (toy — игрушечный ИИ, доказательство шва: src/ai/toy.ts); original — с боевым ИИ (этап 17, withTactics)
 };
 
 /** Набор модулей страницы игры (/play.html) по умолчанию: настоящие — что готово (экономика, этап 7; движение и бой,

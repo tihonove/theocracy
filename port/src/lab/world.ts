@@ -5,7 +5,7 @@ import { isCommand, type Command, type GameState, type World } from '../core/ind
 import { Resources, type FileSource } from '../view/index.ts';
 import { mapPath, screenFiles, screenFromState } from '../view/province/index.ts';
 import { provinceTerrain } from '../app/terrain.ts';
-import { TRIBE_DSC_FILES, tribeDescrFrom } from '../app/realm-world.ts';
+import { TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from '../app/realm-world.ts';
 
 export interface LabWorld extends World {
   /** Загрузить файлы карты провинции (до команды входа). */
@@ -19,6 +19,7 @@ export function labWorld(files: FileSource, state: GameState): LabWorld {
   const dsc = res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc — цены мира/союза (ответ ИИ)
   return {
     tribeDescr: tribeDescrFrom(res),
+    tribeForms: tribeFormsFrom(res), // этап 17: строй боевого ИИ
     ready: dsc,
     terrain(i) {
       const p = state.save.game.realm.provinces.items[i];

@@ -41,6 +41,8 @@ export const MODULES: ModuleRule[] = [
   { name: 'magic', dir: 'src/magic', layer: 'sim', deps: ['core'], stage: '9-magic' },
   { name: 'realm', dir: 'src/realm', layer: 'sim', deps: ['core'], stage: '10-realm' },
   { name: 'ai', dir: 'src/ai', layer: 'sim', deps: ['core'], stage: '11-ai' },
+  /** Тактический ИИ боя (cBattleAI, этап 17): отдельный модуль — собирается с ИИ державы в реестре (withTactics). */
+  { name: 'ai-tactics', dir: 'src/ai/tactics', layer: 'sim', deps: ['core'], stage: '17-ai-tactics' },
   { name: 'missions', dir: 'src/missions', layer: 'sim', deps: ['core'], stage: '12-missions' },
   { name: 'view', dir: 'src/view', layer: 'view', deps: ['core'], loaders: true, stage: '6-shell' },
   { name: 'input', dir: 'src/input', layer: 'input', deps: ['core'], stage: '6-shell' },

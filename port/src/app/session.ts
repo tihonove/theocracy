@@ -46,7 +46,7 @@ import { battleStatFiles } from '../view/panels/windows/index.ts';
 import { panelCommand, panelValuesFor } from './economy-panels.ts';
 import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
-import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom } from './realm-world.ts';
+import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -200,7 +200,7 @@ export class AppSession {
     return { terrain: i => {
       const p = state.save.game.realm.provinces.items[i];
       return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p) : null;
-    }, tribeDescr: tribeDescrFrom(this.res) }; // этап 10: tribe%d.dsc (цены мира/союза)
+    }, tribeDescr: tribeDescrFrom(this.res), tribeForms: tribeFormsFrom(this.res) }; // этап 10: tribe%d.dsc (цены мира/союза); этап 17: строй
   }
 
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
