@@ -120,8 +120,9 @@ export function summaryOf(c: MoveCtx, b: BattleState): BattleSummary {
 /** Капитуляция (cProvince::Do шаг 16) 📖: при враге счётчик DAT_084ca13d −1 (начальное 1, при входе не сбрасывается ❓ —
  *  здесь на провинцию); дошёл до 0 — новый trunc(20 + 31·Rnd) и проверка: племена 0…7, главный враг — больше всех живых
  *  людей; суммы HP/ATT/DEF и число — по бойцам; нет бойцов у врага — сдаётся враг (без миссии); нет у игрока — игрок;
- *  иначе (враг не испанцы) R = ⌊⌊ΣHPp/dE⌋ / ⌊ΣHPe/dP⌋⌋ ≥ 10 (≥ 20 при «сильном» человеке ❓ vslot 0x5c/0x8c — не разобран,
- *  считается, что нет). Решение — событие surrender и хук transfer (переход людей — Д2). */
+ *  иначе (враг не испанцы) R = ⌊⌊ΣHPp/dE⌋ / ⌊ΣHPe/dP⌋⌋ ≥ 10 (≥ 20 при «сильном» человеке у врагов — vslot 0x5c cHero /
+ *  0x8c верховный жрец, isStrong). ✅ этап 17 (stages/17-ai-tactics/out/scenarios.md «Капитуляция»): R = 10 и 9, герой,
+ *  испанцы, период trunc(20 + 31·Rnd). Решение — событие surrender и хук transfer (переход людей — Д2). */
 export function surrenderFrame(c: MoveCtx, hooks: BattleHooks = {}): void {
   const b = battleOf(c), rc = realmLive(c);
   if (!b.hostiles) return;
@@ -150,14 +151,7 @@ export function surrenderFrame(c: MoveCtx, hooks: BattleHooks = {}): void {
   else if (sum.p[3] === 0) loser = player;
   else {
     if (main === SPAIN) return;
-    const dP = Math.trunc(Math.trunc(sum.p[1] / sum.p[3]) * (PCT - Math.trunc(sum.e[2] / sum.e[3])) / PCT) >>> 0;
-    const dE = Math.trunc(Math.trunc(sum.e[1] / sum.e[3]) * (PCT - Math.trunc(sum.p[2] / sum.p[3])) / PCT) >>> 0;
-    if (dP === 0) return;
-    const he = Math.trunc(sum.e[0] / dP);
-    if (dE !== 0 && he !== 0) {
-      const r = Math.trunc(Math.trunc(sum.p[0] / dE) / he);
-      if (r < (strong ? SURRENDER_R_STRONG : SURRENDER_R)) return;
-    }
+    if (surrenderRatio(sum.p, sum.e) < surrenderThreshold(strong)) return;
     loser = main;
   }
   const winner = loser === player ? main : player;
@@ -165,6 +159,20 @@ export function surrenderFrame(c: MoveCtx, hooks: BattleHooks = {}): void {
   if (hooks.transfer) hooks.transfer(loser, winner);
   else transferTribe(c, loser, winner, true); // Province_TransferTribe(this, …, 1): «Enemy surrenders.» / «Player surrenders.»
 }
+
+/** Перевес R капитуляции (cProvince::Do 0x81da420, ai.md §9) по суммам бойцов [ΣHP, ΣATT, ΣDEF, N] игрока `p` и врагов `e`
+ *  (N > 0 у обоих) 📖: dP = ⌊⌊ΣATTp/Np⌋·(100 − ⌊ΣDEFe/Ne⌋)/100⌋, dE — наоборот (u32); R = ⌊⌊ΣHPp/dE⌋ / ⌊ΣHPe/dP⌋⌋.
+ *  dP = 0 — сдачи нет (−1); dE = 0 или ⌊ΣHPe/dP⌋ = 0 — враг сдаётся без сравнения (+∞). */
+export function surrenderRatio(p: readonly number[], e: readonly number[]): number {
+  const dP = Math.trunc(Math.trunc(p[1] / p[3]) * (PCT - Math.trunc(e[2] / e[3])) / PCT) >>> 0;
+  const dE = Math.trunc(Math.trunc(e[1] / e[3]) * (PCT - Math.trunc(p[2] / p[3])) / PCT) >>> 0;
+  if (dP === 0) return -1;
+  const he = Math.trunc(e[0] / dP);
+  if (dE === 0 || he === 0) return Number.POSITIVE_INFINITY;
+  return Math.trunc(Math.trunc(p[0] / dE) / he);
+}
+/** Порог R: 10, при «сильном» человеке у врагов (isStrong: герой, верховный жрец) — 20 📖 (0x81daec0 cmp $0x13 / 0x81daec7 cmp $0x9, ✅ этап 17 С4/С6). */
+export const surrenderThreshold = (strong: boolean): number => (strong ? SURRENDER_R_STRONG : SURRENDER_R);
 
 /** Живое состояние игры, общее для провинций (не в .tsg): счётчик капитуляции DAT_084ca13d (байт, начальное 1, при входе в
  *  провинцию не сбрасывается) 📖. */
