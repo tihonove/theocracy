@@ -29,6 +29,7 @@ import {
   animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
 import { processUserCommand } from './orders.ts';
+import { patrolMode, patrolPlace } from './patrol.ts';
 import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
 
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
@@ -229,6 +230,9 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
     case MODE.guard:
       guard(c, m);
       break;
+    case MODE.patrol: // mode 8 Patrol (этап 17, patrol.ts)
+      patrolMode(c, m, formBusy);
+      break;
     case MODE.cast: // mode 11 Cast (этап 9, cast.ts)
       castMode(c, m);
       break;
@@ -344,6 +348,7 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   const c = moveCtx(s, province, g, ctx, hooks);
   const frame = s.screen.kind === 'province' ? s.screen.frames : 0;
   if (frame === 1) combatEnter(s, province, frame); // первый кадр после входа: Man_PlaceOnMap — живое заново
+  if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
   // шаг 5: приказы игрока — команды ядра, исполнены до кадра (combatCommand: userCmd)
@@ -356,7 +361,8 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   for (const m of gone) removeMan(c.p, m);
   // шаг 10: птицы (вид); шаг 11: ufoList — снаряды (заклинания и cUFO — этапы 9, 12)
   ufoFrame(c);
-  // шаги 13–14: миссии (этап 12), боевой ИИ cBattleAI (этап 11)
+  // шаг 13: миссии (этап 12); шаг 14: боевой ИИ cBattleAI — при hostilesPresent (шов SimContext.provinceAi, этап 17)
+  if (provLive(c.p).battle?.hostiles) ctx.provinceAi?.(s, province);
   surrenderFrame(c, battle); // шаг 16: капитуляция (1 Rnd, когда счётчик дошёл)
   serviceFrame(c); // шаг 18: очереди пути и осмотра
   // флаг +0x40aad (конец боя, FUN_081d85d0): цикл провинции (0x8181b..) прерывается — выход в Realm, там Realm_CheckGameEnd

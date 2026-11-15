@@ -212,7 +212,7 @@ describe('patrol: кнопка → mouseState 1 → указатель patrol �
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ type: 'manPatrol', tribe: 0, province: PROV, men: [sp.index] });
     expect(app.shell.prov!.input!.mouse).toBe(0);
-    expect(app.log.some(e => e.type === 'unhandled' && (e as { command: Command }).command.type === 'manPatrol')).toBe(true); // исполнитель — этап 17
+    expect(app.log.some(e => e.type === 'unhandled' && (e as { command: Command }).command.type === 'manPatrol')).toBe(false); // исполнитель — бой (этап 17, combat/patrol.ts): приказ userCmd 0x11
     // снова patrol, левая по карте — сброс
     app.shell = { ...app.shell, prov: { ...app.shell.prov!, selectedMen: [sp.index] } };
     app.tick(0);

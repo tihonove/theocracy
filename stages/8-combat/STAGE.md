@@ -294,3 +294,7 @@
   Comm1 с `heroId` = прежняя каста, «кого ведёт», какие здания пускают человека), подключение в `combat/index.ts`;
   `route.ts freePositions` — у результата с радиусом убран фильтр радиуса (FUN_08150e50 отдаёт и R+1, R+2 ✅ записи
   `enter-*`); `squad.ts` — `moveToPlace` наружу; `frame.ts` — на шаге 14 кадра зовётся `ctx.provinceAi` при врагах.
+- 2026-11-15, менеджер этапа 17: патруль (mode 8) и K34 сделаны в `combat/patrol.ts` (+ точечно `orders.ts`, `frame.ts`,
+  `move.ts`, `live.ts`), 3 записи эталона P1–P3 — 0 расхождений (`stages/17-ai-tactics/out/scenarios.md`, «Патруль»);
+  «понизить» (труба 0x24 → `cloneAsCaste(demoteOf)`) — по коду 📖. K34: ST 80 % ставится только в ветке патруля
+  `Man_PlaceOnMap` — «при выходе из здания» для не-патрульных в `combat.md` неверно (строка `formulas.md` обновлена).
