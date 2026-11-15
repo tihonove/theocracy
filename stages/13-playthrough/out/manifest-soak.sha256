@@ -1,0 +1,2 @@
+# Автопрогон этапа 13: файлы work/ (не в git). Пересоздать: cd port && SOAK_DUMP=1:13174 npx vitest run tests/playthrough/soak-dump.test.ts
+9eeaf5a64f1fb008a727c8c59015aaf4a4189cdfee96d774e78f709b3916048b  work/13-playthrough/soak/crash1-13174.json.gz

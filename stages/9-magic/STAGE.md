@@ -158,5 +158,10 @@
   команда Realm `date` (+365 суток) — `stages/11-ai/out/scenarios.md` в ветке `stage/11-ai`.
 - 2026-11-15, менеджер этапа 17: в `magic/cast.ts` `spellCaster` получил `aim` и `ownSpellOn` — нужны жрецам боевого ИИ
   (`AI_PriestCastSpells` 0x80584f0); поведение прежних вызовов не менялось.
+- 2026-11-15, от этапа 13 (сквозная партия, `stages/13-playthrough/out/scenarios.md` Р-2): **приток маны пирамиды после `date`**.
+  `magic/pyramid.ts` (provincesPass) ограничивает Δt сутками кадра (`Math.min(day − lastEmulateDay, days)` ❓). Эталон ✅ (c6,
+  пирамида Звёзд в 32 у игрока): после консоли `date` +361 сутки первый проход начисляет за все пропущенные сутки — мана Звёзд
+  268 → 448 (+180 = 361/2, малая пирамида), у порта +1. Нужно Δt = (сегодня − lastEmulateDay)·86400, как в коде оригинала;
+  тест `port/tests/playthrough/c6-years.test.ts` держит расхождение как известное.
 - 2026-11-15, от этапа 18: `magic/geometry.ts` `walkOffset` теперь зовёт `walkShift` ядра (`core/walk.ts`) — формула
   `FUN_080997e0` одна на порт, сверена записью эталона (313 кадров, `stages/18-feedback/out/original.md`); поведение то же.

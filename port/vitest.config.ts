@@ -18,6 +18,8 @@ const covered = [...sim.map(m => m.dir), 'src/platform', 'src/lab', ...shell];
 const subdirs = shell.flatMap(d => readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => `${d}/${e.name}`));
 // этап 15: связка экономики с панелями — порог 90 % на каждом своём файле (не только на каталоге src/app)
 const own15 = ['src/app/economy-panels.ts', 'src/app/economy-values.ts'];
+// этап 13: модуль — библиотека сквозной партии и автопрогона tests/playthrough/lib (харнесс, генератор команд) — порог 90 %
+const own13 = ['tests/playthrough/lib'];
 /** Только браузер — покрывает Playwright. src/app/main.ts — страница игры (DOM, canvas, requestAnimationFrame). */
 export const BROWSER_ONLY = ['src/platform/idb.ts', 'src/platform/pick.ts', 'src/lab/main.ts', 'src/lab/boot.ts', 'src/app/main.ts'];
 
@@ -29,11 +31,11 @@ export default defineConfig({
     testTimeout: 60_000,
     coverage: {
       provider: 'v8',
-      include: covered.map(d => `${d}/**/*.ts`),
+      include: [...covered, ...own13].map(d => `${d}/**/*.ts`),
       exclude: BROWSER_ONLY,
       reporter: ['text-summary', 'text'],
       reportsDirectory: 'coverage',
-      thresholds: Object.fromEntries([...[...covered, ...subdirs].map(d => `${d}/**/*.ts`), ...own15].map(g => [g, { lines: 90 }])),
+      thresholds: Object.fromEntries([...[...covered, ...subdirs, ...own13].map(d => `${d}/**/*.ts`), ...own15].map(g => [g, { lines: 90 }])),
     },
   },
 });
