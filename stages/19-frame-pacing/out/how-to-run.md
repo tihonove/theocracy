@@ -24,7 +24,8 @@ TIMING_OUT=$PWD/stages/19-frame-pacing/out/timing/after TIMING_RAW=$HOME/workspa
   stages/19-frame-pacing/src/timing-series.sh "before=/tmp/before/port=new after=$PWD/port=new"
 python3 -I stages/19-frame-pacing/src/timing-table.py stages/19-frame-pacing/out/timing/after
 ```
-Один прогон нового кода: `cd port && E2E_PORT=5340 TIMING_SEC=20 npx playwright test -c playwright.timing.config.ts`.
+Один прогон нового кода (сводка — во временную папку, чтобы не засорять `out/timing/`):
+`cd port && TIMING_OUT=/tmp/timing TIMING_RAW=/tmp/timing/raw E2E_PORT=5340 TIMING_SEC=20 npx playwright test -c playwright.timing.config.ts`.
 С профилем CPU: `TIMING_PROFILE=1` (в сводке — `profileTop`, сам профиль — `.cpuprofile` в `TIMING_RAW`).
 Профиль такта без браузера: `npx vitest run --config ../stages/19-frame-pacing/src/vitest.profile.config.ts --silent=false`.
 
