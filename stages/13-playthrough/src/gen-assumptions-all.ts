@@ -1,4 +1,4 @@
-// Сводный список допущений всех этапов реализации (этап 13, критерий 10): out/assumptions.md этапов 5–18 (каких есть) →
+// Сводный список допущений всех этапов реализации (этап 13, критерий 10): out/assumptions.md этапов 5–20 (каких есть) →
 // stages/13-playthrough/out/assumptions-all.md — один документ для человека. Сверху — рукописный раздел «Самое важное для
 // играющего» (src/assumptions-player.md), затем оглавление со счётчиками пометок (❓ / 📖 / ✅) и разделы этапов как есть
 // (заголовки опущены на два уровня). Не путать с port/scripts/gen-assumptions.ts (`npm run gen:assumptions`): тот пишет
@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(here, '../../..');
 export const OUT = join(ROOT, 'stages/13-playthrough/out/assumptions-all.md');
 const PLAYER = join(here, 'assumptions-player.md');
-const FIRST = 5, LAST = 18; // этапы реализации порта: 5…18
+const FIRST = 5, LAST = 20; // этапы реализации порта: 5…20
 
 export interface StageDoc { stage: string; n: number; path: string; text: string; marks: { q: number; book: number; ok: number } }
 
