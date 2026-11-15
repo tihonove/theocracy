@@ -97,7 +97,7 @@ export function lineOf(l: DayLine): Record<string, unknown> {
     rng: { count: l.rng.count, x: l.rng.x >>> 0 }, owners: l.owners,
     tribes: l.tribes.slice(0, 8).map(t => ({ jewel: t.jewel, relation: t.relation, modification: t.modification })), // число: племена 0…7
     mana: l.mana,
-    ai: Object.fromEntries(l.tribes.slice(1, 8).map(t => [t.id, t.ai && { state: t.ai.state, lastGrowthTime: t.ai.lastGrowthTime, provs: t.ai.provs.map(r => r.slice(0, 5)) }])),
+    ai: Object.fromEntries(l.tribes.slice(1, 8).map(t => [t.id, t.ai && { state: t.ai.state, lastGrowthTime: t.ai.lastGrowthTime, provs: t.ai.provs.map(r => r.slice(0, 5)) }])), // число: племена 1…7 с ИИ, ИИ — первые 5 полей записи cAIProvince (не баланс)
   };
 }
 export function portLine(s: GameState): Record<string, unknown> {
@@ -105,7 +105,7 @@ export function portLine(s: GameState): Record<string, unknown> {
   return {
     rng: { count: s.rng.main.count, x: s.rng.main.x >>> 0 }, owners: g.realm.provinces.items.map(p => p.owner),
     tribes: g.tribes.slice(0, 8).map(t => ({ jewel: t.jewel, relation: t.relation, modification: t.modification })), // число: племена 0…7
-    mana: g.tribes.slice(0, 8).map(t => t.mana),
+    mana: g.tribes.slice(0, 8).map(t => t.mana), // число: племена 0…7 (не баланс)
     ai: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(t => { // число: племена с ИИ
       const a = g.empireAI[t];
       return [t, a && { state: a.state, lastGrowthTime: a.lastGrowthTime, provs: a.provinces.map(p => [p.army | 0, p.armyRemainder | 0, p.days, p.capitalArmy, p.fadeDays]) }];
@@ -117,7 +117,7 @@ export function portLine(s: GameState): Record<string, unknown> {
 export function fnv(t: string): string {
   let h = 0x811c9dc5; // число: FNV-1a offset basis
   for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; // число: FNV prime
-  return h.toString(16).padStart(8, '0');
+  return h.toString(16).padStart(8, '0'); // число: 16-ричная запись, 8 знаков 32-битного хеша (не баланс)
 }
 /** Сжатая строка трассы (срез в git): ГСЧ, владельцы, казна, мана игрока, ИИ — хеш (44 × 7 × [армия, остаток, дни, столица, затухание]). */
 export interface Compact { day: number; rng: { count: number; x: number }; owners: string; jewel: number[]; mana: number[]; rel: string; ai: string }
@@ -183,4 +183,4 @@ export function runChunk(chunk: string, s: GameState, toDay: number, opts: { fro
 }
 
 /** Первое расхождение трассы (день и пути) — для сообщений. */
-export const firstDaily = (r: RunResult): string => r.daily.length ? `${r.daily[0].day}: ${r.daily[0].diff.slice(0, 8).join('; ')}` : '';
+export const firstDaily = (r: RunResult): string => r.daily.length ? `${r.daily[0].day}: ${r.daily[0].diff.slice(0, 8).join('; ')}` : ''; // число: первые 8 путей расхождения в сообщении (не баланс)

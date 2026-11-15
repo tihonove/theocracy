@@ -115,7 +115,7 @@ export function control(s: SaveData): Control {
 export { NO_UNIT };
 
 /** Плоское сравнение: пути, где значения различаются (для сообщений тестов). */
-export function diffPaths(a: unknown, b: unknown, path = '', out: string[] = [], limit = 40): string[] {
+export function diffPaths(a: unknown, b: unknown, path = '', out: string[] = [], limit = 40): string[] { // число: не более 40 путей в сообщении теста (не баланс)
   if (out.length >= limit) return out;
   if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object') {
     const keys = new Set([...Object.keys(a as object), ...Object.keys(b as object)]);
