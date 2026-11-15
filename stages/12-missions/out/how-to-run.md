@@ -79,6 +79,12 @@ E2E_PORT=5300 npx playwright test tests/e2e/missions-lab.spec.ts --project dev  
   `src/app/missions/`, `states/built/missions.ts`, `mission-windows.ts` помечено «число: причина» или взято из `params`
   (тест «смотрит файлы этапа 12»).
 
+### Итог повторного прогона (менеджер этапа, 2026-11-15, после 6c24df0, сосед прогон закончил)
+- `npm run check` (07:53–08:19, 1522 с): **`Test Files 167 passed (167)`, `Tests 3447 passed (3447)`**, ошибок нет, код выхода 0.
+  Покрытие строк: `src/missions` 100 %, `src/view/missions` 100 %, `src/app/missions` 97,54 %, всё вместе 98,02 %.
+- `E2E_PORT=5300 npx playwright test tests/e2e/lab.spec.ts`: **7 passed** (2,0 мин); тест «каждая пара вид × состояние»
+  — 1,7 мин при лимите 120 с (впритык: каталог вырос на 17 состояний этапа; запись во «Входящих» этапа 5).
+
 ### Итог прогона (кусок Д, 2026-11-15, ветка `stage/12-missions` после 7cebce3)
 Машина под нагрузкой (рядом полный `check` и e2e этапа 16; load 3,5 на старте, 7–9 к концу; 7 ГБ без подкачки).
 - `npm run check` (06:54–07:28, 2036 с): `tsc` — без ошибок; **`Test Files 166 passed (167)`, `Tests 3429 passed (3447)`,
