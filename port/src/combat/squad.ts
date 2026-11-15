@@ -111,7 +111,7 @@ export function findEmptyPlace(cells: readonly number[], at: { x: number; y: num
 
 /** FUN_080a7cf0: поставить человека в клетку `p` активной сетки (своя прежняя клетка := 0, если там он; занятая клетка —
  *  её хозяин переезжает на прежнее место этого человека) 📖. */
-function moveToPlace(c: MoveCtx, leader: Man, m: Man, p: { x: number; y: number }): void {
+export function moveToPlace(c: MoveCtx, leader: Man, m: Man, p: { x: number; y: number }): void {
   const g = gridsOf(leader), i = leader.unk1bc;
   const cells = g.cells[i];
   const old = placeOf(m, i);
