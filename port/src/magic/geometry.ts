@@ -1,7 +1,7 @@
 // Геометрия заклинаний: пиксели клеток людей, обратный перевод, соседи, прямоугольник рамки кадра `.sp0`, сдвиг идущего —
 // stages/9-magic/out/mechanics.md §1.3, §7.1 «Общие помощники», areas.md «Общие правила». Всё 📖 по коду.
 
-import type { Man, SpellBody } from '../core/index.ts';
+import { walkShift, type Man, type SpellBody } from '../core/index.ts';
 import { SPELL_SPRITES } from './sprites.gen.ts';
 
 export type Pt = { x: number; y: number };
@@ -11,8 +11,6 @@ export type Frame = readonly [number, number, number, number];
 const PX_W = 32, PX_HALF = 16, PX_H = 10; // число: клетка людей 32 × 10 px вида (FUN_081576c0 и копии в классах)
 const CELL_DIV = 160; // число: «/0xa0» обратного перевода (8·py ± 5·px)
 const K_PY = 8, K_PX = 5; // число: множители обратного перевода
-const PCT = 100; // число: проценты кадра шага (FUN_080997e0)
-const DOING_WALK = 1; // число: doing 1 — идёт
 
 /** Пиксель клетки людей без сдвига идущего: (32x + 16·(1 − (y & 1)), 10·(y − 1)) 📖 §1.3. */
 export function cellPix(x: number, y: number): Pt {
@@ -32,19 +30,9 @@ export const NB: readonly (readonly (readonly [number, number])[])[] = [
 ];
 export const nb = (y: number, d: number): readonly [number, number] => NB[y & 1][d & 7]; // число: чётность строки, & 7 — направление
 
-/** Вектор шага по направлению (FUN_080997e0): 0 (0,20), 1 (−16,10), …, 7 (16,10) 📖. */
-const DIRV: readonly (readonly [number, number])[] = [[0, 20], [-16, 10], [-32, 0], [-16, -10], [0, -20], [16, -10], [32, 0], [16, 10]]; // число: таблица switch FUN_080997e0
-
-/** Сдвиг идущего FUN_080997e0 📖: только doing 1; k = max(0, (endFrame − frame)·100 − stepAcc) (short); DIRV·k/(endFrame·100) к нулю. */
+/** Сдвиг идущего FUN_080997e0 📖 ✅ — формула ядра (core/walk.ts), поля шага — из шва body.anim. */
 export function walkOffset(m: Man, body: SpellBody): Pt {
-  if (m.doing !== DOING_WALK) return { x: 0, y: 0 };
-  const a = body.anim(m);
-  let k = (((a.endFrame & 0xff) - (a.frame & 0xff)) * PCT - a.stepAcc) << 16 >> 16; // число: байты кадра, short
-  if (k < 0) k = 0;
-  const d = (a.endFrame & 0xff) * PCT; // число: байт
-  if (!d) return { x: 0, y: 0 };
-  const v = DIRV[m.dir & 7]; // число: & 7 — направление
-  return { x: Math.trunc((k * v[0]) / d), y: Math.trunc((k * v[1]) / d) };
+  return walkShift(m, body.anim(m));
 }
 
 /** Пиксель человека со сдвигом идущего (Man_GetPixel: клетка + FUN_080997e0) 📖. */

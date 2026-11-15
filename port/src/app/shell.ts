@@ -19,7 +19,7 @@ import {
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
 import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
-import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provTick, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
@@ -354,19 +354,33 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
       st.nameEdit = { ...cursorOf(row), first: editRowLayout(row, hit.res.font(EDIT_FONT), lay.saveLoad.nameRow.w).first };
     }
   }
-  // провинция: кадр прокрутки (раз в кадр провинции)
+  // провинция: кадр прокрутки — не здесь, а в кадр провинции ядра (shellProvinceFrame: тот же такт, что сдвиг людей)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
-  // окно Settings модально (+0x6e): кадр 0x40 до карты не доходит (cVObject::ProcessTree) — прокрутки у края нет ✅ v2-modal
-  if (pc && s.prov && !s.windows?.settings) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
   if (st.prov?.panels?.storage) st.prov = { ...st.prov, panels: infoStorageFrame(st.prov.panels, pressedOf(st.buttons)) }; // этап 16, В1: автоповтор ▲/▼
-  // указатель провинции (FUN_081e76e0; окно поверх — move, FUN_081e72f0): смена — SetPointer → Init анимации нажатия
-  if (pc && s.prov && hit?.provPointer) {
-    const k = windowsOpen(s.windows) ? 'move' : hit.provPointer(st);
-    if (k && k !== (s.provPointer ?? 'move')) { st.provPointer = k; st.cursor = cursorInit(s.mouseDown, cursorFrames); }
-  }
+  if (pc && s.prov) provPointerFrame(st, s, cursorFrames, hit);
   // таймер cIntuition (0x21 мс) — Process текущего указателя: patrol / spellcast идут кадрами (этап 16, В1)
   if (pc && s.prov) st.ptrAnim = pointerAnimTick(s.ptrAnim ?? pointerAnimIdle(), st.provPointer ?? 'move', dtUs);
   if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons), hit?.realmPanels?.());
+  return st;
+}
+
+/** Указатель провинции (FUN_081e76e0; окно поверх — move, FUN_081e72f0): смена — SetPointer → Init анимации нажатия.
+ *  Правит st на месте; s — состояние до кадра (прежний указатель, кнопка мыши). */
+function provPointerFrame(st: ShellState, s: ShellState, cursorFrames: number, hit?: ShellHit): void {
+  if (!hit?.provPointer) return;
+  const k = windowsOpen(s.windows) ? 'move' : hit.provPointer(st);
+  if (k && k !== (st.provPointer ?? 'move')) { st.provPointer = k; st.cursor = cursorInit(s.mouseDown, cursorFrames); }
+}
+
+/** Кадр провинции (сообщение 0x40 кадра cProvince::Do, FUN_081e76e0): прокрутка камеры и указатель под ней. Зовёт
+ *  приложение в тот такт, где ядро сделало кадр провинции (provinceFrameDue) — камера и люди сдвигаются вместе, своего
+ *  накопителя у оболочки нет (этап 18). */
+export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: ShellHit): ShellState {
+  const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
+  // окно Settings модально (+0x6e): кадр 0x40 до карты не доходит (cVObject::ProcessTree) — прокрутки у края нет ✅ v2-modal
+  if (!pc || !s.prov || s.windows?.settings) return s;
+  const st = { ...s, prov: provScrollFrame(s.prov, s.pointer, pc) };
+  provPointerFrame(st, s, cursorFrames, hit);
   return st;
 }
 

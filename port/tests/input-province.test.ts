@@ -3,7 +3,7 @@
 // Всё в node на файлах игры; скорость прокрутки — settings51 сохранения (80 ✅).
 import { describe, expect, it } from 'vitest';
 import { AppSession } from '../src/app/session.ts';
-import { provInputIdle, provScrollFrame, provTick, selRect, setView, type ProvCamLike, type ProvinceCtx } from '../src/app/province-input.ts';
+import { provInputIdle, provScrollFrame, selRect, setView, type ProvCamLike, type ProvinceCtx } from '../src/app/province-input.ts';
 import { PROVINCE_FRAME_US, saveGame, timerLocked, type Man } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { boundView, mapWindow, nearToFar, farToNear, manRect, peopleOnScreen, worldPx, type Pt } from '../src/view/province/index.ts';
@@ -80,17 +80,21 @@ describe('прокрутка провинции (FUN_081e75b0, FUN_081e76e0 — 
     for (let i = 0; i < 100; i++) f = provScrollFrame(f, { x: 0, y: 0 }, c);
     expect(f.view).toEqual(fl);
   });
-  it('шаг прокрутки — кадр провинции (PROVINCE_FRAME_US ядра), отставание не догоняется', async () => {
+  it('шаг прокрутки — кадр провинции ядра (тот же такт, что люди), отставание не догоняется', async () => {
+    // этап 18: своего накопителя у ввода нет — прокрутка в такт кадра провинции ядра (provinceFrameDue: кадр в ближайший
+    // такт, acc + dt/2 ≥ 83 333); раньше здесь был provTick со своим накопителем и правилом «первый такт после границы»
     const app = await inProvince();
-    const c = { ...ctxOf(app), speed: 80 };
-    const base: ProvCamLike = { ...cam(app), view: { x: 2000, y: 1200 }, viewId: 0, input: provInputIdle() };
-    let t = provTick(base, PROVINCE_FRAME_US - 1, { x: 799, y: 300 }, c);
-    expect(t.view.x).toBe(2000);
-    t = provTick(t, 1, { x: 799, y: 300 }, c);
-    expect(t.view.x).toBe(2040);
-    t = provTick(t, 10 * PROVINCE_FRAME_US, { x: 799, y: 300 }, c); // один кадр, не десять
-    expect(t.view.x).toBe(2040 + 40); // режим 1: у края скорость ставится, не прибавляется
-    expect(t.input!.accUs).toBe(0);
+    app.input({ kind: 'move', x: 799, y: 300 });
+    const x0 = cam(app).view.x, f0 = (app.game!.state.screen as { frames: number }).frames;
+    const S2 = app.game!.state.save.game.settings51 >> 1; // режим 1: у края скорость S/2 (ставится, не прибавляется)
+    app.tick(40_000); // число: 40 000 + 20 000 < 83 333 — кадра нет
+    expect(cam(app).view.x).toBe(x0);
+    app.tick(40_000); // число: 80 000 + 20 000 ≥ 83 333 — кадр (ближе к этому такту, чем к следующему)
+    expect(cam(app).view.x).toBe(x0 + S2);
+    expect(app.game!.state.screen).toMatchObject({ frames: f0 + 1, accUs: 80_000 - PROVINCE_FRAME_US }); // число: остаток со знаком
+    app.tick(10 * PROVINCE_FRAME_US); // один кадр, не десять
+    expect(cam(app).view.x).toBe(x0 + 2 * S2);
+    expect(app.game!.state.screen).toMatchObject({ frames: f0 + 2, accUs: 0 });
   });
   it('через приложение: стрелка держится до keyup; в Realm и меню стрелки ничего не делают', async () => {
     const app = await inProvince();

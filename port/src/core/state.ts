@@ -29,8 +29,8 @@ export interface GameState {
 
 export type Screen =
   | { kind: 'realm' }
-  /** accUs — накоплено к следующему кадру провинции; frames — кадров с входа; owner — владелец при входе (DAT_0865aa8c
-   *  cProvince::vslot1; нужен ИИ при выходе — этап 11; нет — текущий владелец). */
+  /** accUs — накоплено к следующему кадру провинции (со знаком: кадр в ближайший такт, provinceFrameDue — time.ts);
+   *  frames — кадров с входа; owner — владелец при входе (DAT_0865aa8c cProvince::vslot1; нужен ИИ при выходе — этап 11; нет — текущий владелец). */
   | { kind: 'province'; province: number; accUs: number; frames: number; owner?: number };
 
 /** Живое состояние сразу после загрузки: ГСЧ с зерна, таймер сброшен и заперт (время в Realm стоит ✅ эталон п. 7;

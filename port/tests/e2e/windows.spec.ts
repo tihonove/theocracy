@@ -62,10 +62,13 @@ test('окна выхода и строка ввода имени открыва
   expect((await shell(page)).windows?.provExit?.confirm).toBeNull();
   await key(page, 'Escape');
   expect((await shell(page)).windows?.provExit).toBeNull();
-  // уйти в Realm: убрать чужих
+  // уйти в Realm: убрать чужих — и одиночек, и отряды (тактический ИИ этапа 17 за эти кадры собирает подложенных в команды:
+  // часть одиночек уходит в отряд к командиру)
   await page.evaluate(() => {
-    const app = (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: { men: { singles: unknown[] }[] }[] } } } } } } } }).theo;
-    app.game.state.save.game.realm.provinces.items[25].men[1].singles.length = 0;
+    const app = (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: { men: { groups: unknown[]; singles: unknown[] }[] }[] } } } } } } } }).theo;
+    const l = app.game.state.save.game.realm.provinces.items[25].men[1];
+    l.groups.length = 0;
+    l.singles.length = 0;
   });
   await key(page, 'Escape');
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm');

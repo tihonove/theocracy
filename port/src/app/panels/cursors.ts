@@ -77,7 +77,7 @@ export function provincePointerOf(res: Resources, c: PointerCtx): ProvPointer | 
   if (!sel.length) return 'move2';
   const target = c.spellTarget ?? spellTargetOf;
   const single = sel.length === 1 ? target(sel[0]) : 0;
-  const under = sc.viewId === VIEW_FAR ? null : manAt(c.pointer, sc.province, sc.view, win); // дальний вид: попадание по людям не разобрано ❓
+  const under = sc.viewId === VIEW_FAR ? null : manAt(c.pointer, sc.province, sc.view, win, sc.people); // дальний вид: попадание по людям не разобрано ❓
   if (under) {
     const rel = c.state.save.game.tribes[player]?.relation[under.tribe] ?? 0;
     if (under.tribe !== player && rel !== ALLIED && under.tribe !== SKIP_TRIBE) {

@@ -1,0 +1,131 @@
+{
+ "mode": "cpu4",
+ "wallMs": 35303.4,
+ "rafCalls": 333,
+ "rafPeriodMs": 99.9,
+ "raf": {
+  "byTimestamp": {
+   "n": 332,
+   "mean": 106.3,
+   "median": 99.9,
+   "min": 33.2,
+   "max": 433.3,
+   "p5": 50,
+   "p95": 200.1,
+   "p99": 266.7,
+   "sd": 51.8
+  },
+  "byPerfNow": {
+   "n": 332,
+   "mean": 106.3,
+   "median": 93.8,
+   "min": 29.8,
+   "max": 420.4,
+   "p5": 53.1,
+   "p95": 197.8,
+   "p99": 265.3,
+   "sd": 49.2
+  }
+ },
+ "loopWorkMs": {
+  "n": 333,
+  "mean": 91.3,
+  "median": 77.8,
+  "min": 26.9,
+  "max": 386.7,
+  "p5": 44.7,
+  "p95": 174.6,
+  "p99": 239.5,
+  "sd": 44.9
+ },
+ "tickMs": {
+  "n": 333,
+  "mean": 31.7,
+  "median": 26.9,
+  "min": 0.7,
+  "max": 219.8,
+  "p5": 6.8,
+  "p95": 64.2,
+  "p99": 107.6,
+  "sd": 20.8
+ },
+ "renderMs": {
+  "n": 333,
+  "mean": 50.7,
+  "median": 43.2,
+  "min": 11.1,
+  "max": 189.2,
+  "p5": 25.3,
+  "p95": 99.3,
+  "p99": 132,
+  "sd": 25.3
+ },
+ "tickOnProvinceFrameMs": {
+  "n": 311,
+  "mean": 33.3,
+  "median": 27.4,
+  "min": 3.5,
+  "max": 219.8,
+  "p5": 15.6,
+  "p95": 65.3,
+  "p99": 107.6,
+  "sd": 20.3
+ },
+ "putImageData": {
+  "calls": 313,
+  "perSec": 8.9
+ },
+ "province": {
+  "frames": 311,
+  "expected": 423.6,
+  "fps": 8.8,
+  "multiPerCall": 0,
+  "intervalMsPerfNow": {
+   "n": 310,
+   "mean": 113.3,
+   "median": 98.8,
+   "min": 43.7,
+   "max": 420.4,
+   "p5": 61.3,
+   "p95": 206.7,
+   "p99": 275.6,
+   "sd": 49.2
+  },
+  "intervalMsRafTs": {
+   "n": 310,
+   "mean": 113.2,
+   "median": 100,
+   "min": 49.9,
+   "max": 433.3,
+   "p5": 66.6,
+   "p95": 216.6,
+   "p99": 300,
+   "sd": 50.9
+  },
+  "histRafFrames": {
+   "0": 1,
+   "1": 240,
+   "2": 61,
+   "3": 7,
+   "4": 1
+  },
+  "callsPerFrame": {
+   "1": 290,
+   "2": 19,
+   "3": 1
+  },
+  "offHalfFramePct": 27.7,
+  "offOneFramePct": 7.1
+ },
+ "accumulator": {
+  "replayFrames": 311,
+  "portFrames": 311,
+  "resets": 71,
+  "lostMs": 9015.2,
+  "clampMs": 383.4,
+  "lostPctOfWall": 26.6
+ },
+ "man": {
+  "cellChanges": 22
+ }
+}

@@ -158,3 +158,5 @@
   команда Realm `date` (+365 суток) — `stages/11-ai/out/scenarios.md` в ветке `stage/11-ai`.
 - 2026-11-15, менеджер этапа 17: в `magic/cast.ts` `spellCaster` получил `aim` и `ownSpellOn` — нужны жрецам боевого ИИ
   (`AI_PriestCastSpells` 0x80584f0); поведение прежних вызовов не менялось.
+- 2026-11-15, от этапа 18: `magic/geometry.ts` `walkOffset` теперь зовёт `walkShift` ядра (`core/walk.ts`) — формула
+  `FUN_080997e0` одна на порт, сверена записью эталона (313 кадров, `stages/18-feedback/out/original.md`); поведение то же.
