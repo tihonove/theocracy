@@ -6,7 +6,7 @@ import { BUILDING_TYPES, isCommand, CASTE_COUNT, type Building, type Command, ty
 import { canDemolish, capacityOf, costOf, sizeOf, specOf, isDemolished, learnTimeOf } from './buildings.ts';
 import { C, R } from './ids.ts';
 import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
-import { animalPeriod, setEducatedType, teachesForever } from './school.ts';
+import { animalPeriod, setEducatedType, stepEducationCount, teachesForever } from './school.ts';
 import { buyGovernor, upgradeToECenter, governorDisable, governorEnable, governorRun, hasGovernor, setJobKeepSum, setJobWeight } from './governor.ts';
 import { SECONDS_PER_DAY } from '../core/index.ts';
 import { emulateProvince } from './pass.ts';
@@ -154,6 +154,12 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     if (!setEducatedType(b, c.caste, params)) return reject(`здесь не учат касту ${c.caste}`);
     // счётчик — только у пирамид (у школ «без конца»); не больше назначенных рабов (FUN_081b9290 SetEducationCount) 📖
     if (!teachesForever(b)) b.school.educateCount = Math.min(Math.max(0, Math.trunc(c.count)), b.assignedMen[C.Slave]);
+    return true;
+  }
+  if (isCommand(c, 'educationCount')) { // стрелки числа рабов пирамиды (cVOAdjustableNumber; команду шлёт панель, этап 16)
+    const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
+    if (!p || !b?.school || teachesForever(b)) return reject('нет пирамиды');
+    stepEducationCount(b, c.delta); // false — у оригинала предупреждение warning_noslaveedu (cWarningMsg); у порта его нет (stages/16-panels-rest/out/assumptions.md)
     return true;
   }
   if (isCommand(c, 'buyGovernor')) {
