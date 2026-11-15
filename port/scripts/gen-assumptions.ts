@@ -41,6 +41,7 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'states/built/realm.ts': '10-realm', 'src/app/realm-world.ts': '10-realm', 'src/app/realm-lab.ts': '10-realm',
   'src/view/panels/realm/unitcmd.ts': '16-panels-rest', 'src/view/panels/realm/unitreq.ts': '16-panels-rest', // этап 16, кусок Б
   'src/app/panels/realm-orders.ts': '16-panels-rest', 'states/built/trade.ts': '16-panels-rest',
+  'src/app/panels/job-lock.ts': '16-panels-rest', 'src/app/panels/patrol.ts': '16-panels-rest', 'src/app/panels/men-slider.ts': '16-panels-rest', // этап 16, кусок В1
 };
 
 export function stageOf(rel: string): string {

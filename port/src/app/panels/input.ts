@@ -14,10 +14,11 @@
 import type { Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
 import {
-  BUILD_HOTKEY, selectedCastes, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
+  BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
   sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, type PanelCtx, type PanelUi, type SidePanels, type SideState,
 } from '../../view/panels/index.ts';
 import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
+import type { MenSlider } from './men-slider.ts';
 import { MOUSE_PATROL } from './patrol.ts';
 import { storageClick, storageCommand, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
 import type { ConfirmKind } from '../../view/panels/windows/index.ts';
@@ -66,31 +67,7 @@ export interface PanelsState {
   menSlider?: MenSlider;
 }
 
-export interface MenSlider { attached: boolean; flagged: boolean; kind: 'none' | 'one' | 'group' }
-/** При входе: ползунок подключён конструктором и помечен ❓ (FUN_080cd200 с пустым выделением — так объясняются кадры: виден
- *  у первой группы после входа, не виден после консоли). */
-const MEN_SLIDER_ENTRY: MenSlider = { attached: true, flagged: true, kind: 'none' };
-const SLIDER_CASTES = 3; // число: FUN_080cd200 — каст − 3 < 1: снять
-
-/** Ползунок блока значков (FUN_080cd200 0x80cd200 📖; когда снимается помеченный — по кадрам ✅, механизм RemoveTree libmvos):
- *  панель группы при каст > 3 — подключить; при ≤ 3 — пометить (если подключён); помеченный снимается (1) при модальном окне
- *  (консоль, Province Info — кадры a5 этапа 14) и (2) когда панель группы подключается заново после панели одного (кадры
- *  v1-new ms-a, ms-b; men.ts этапа 14 — «группа после одиночки»). `infoOpened` — Province Info открылся этим событием. */
-export function menSliderStep(p: PanelsState, c: PanelCtx, selected: readonly number[], infoOpened: boolean): PanelsState {
-  let s = p.menSlider ?? MEN_SLIDER_ENTRY;
-  const remove = (x: MenSlider): MenSlider => (x.flagged ? { ...x, attached: false, flagged: false } : x);
-  if (infoOpened) s = remove(s);
-  const men = selectedMen({ ...c, ui: { ...c.ui, selectedMen: selected } });
-  const kind = men.length === 0 ? 'none' : men.length === 1 ? 'one' : 'group';
-  if (kind === 'group') {
-    const n = selectedCastes(men).length;
-    s = n > SLIDER_CASTES ? { ...s, attached: true, flagged: false } : s.attached ? { ...s, flagged: true } : s;
-    if (s.kind === 'one') s = remove(s);
-  }
-  s = { ...s, kind };
-  const o = p.menSlider;
-  return o && o.attached === s.attached && o.flagged === s.flagged && o.kind === s.kind ? p : { ...p, menSlider: s };
-}
+export { menSliderStep, type MenSlider } from './men-slider.ts';
 
 export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child: 'men' }, info: false, buildPage: 0, placing: null });
 

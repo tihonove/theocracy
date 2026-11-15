@@ -136,6 +136,7 @@ vslot6 каждой подпанели. Тесты: `panels-bld-classes` (выб
 | `menOrder` | tribe, province, men, order: stop / holdpos / promote / demote, code (0x14 / 0x16 / 0x23 / 0x24) | один и группа: stop0, holdpos0, promote0, demote0 | этап 8 (stop, holdpos), 7 (promote, demote) | `tests/panels-man.test.ts` «stop и holdpos шлют команду» |
 | `menGroup` | tribe, province, men, group | группа: GROUP (6) / UNGROUP (7) | этап 8 | `tests/panels-buttons.test.ts` «GROUP → menGroup» |
 | `leaveSquad` | tribe, province, men | один: UNGROUP (сообщение 8, клавиша U) | этап 8 | `tests/panels-buttons.test.ts` «UNGROUP → leaveSquad» |
+| `manPatrol` | tribe, province, men, x, y (клетка людей) | один / группа: patrol0 (0x12 → mouseState 1) + правая по карте (FUN_081e0510, труба 0x18) — этап 16, В1 | этап 17 | `tests/panels-v1.test.ts` «на AppSession (копейщик новой партии)» |
 | `formation` | tribe, province, man, formation?, turn? ('j' / 'b'), code (0x2f / 0x31 / 0x32) | строй ведущего: 1…4gomb, j, b | этап 8 | `tests/panels-a5-commands.test.ts` «щелчок по переключателю строя 2» |
 | `cast` | tribe, province, spell | заклинания жреца (0x9a + сфера·6 + i → труба 0x20) | этап 9 | `tests/panels-buttons.test.ts` «кнопка заклинания → cast» |
 | `ceremony` | tribe, province, building (Building.index) | пирамида: кнопка Ceremony (0x12, 0x1b1; 0xe8) — добавлена этапом 9 | этап 9 | `tests/magic-lab.test.ts` «церемония: кнопка Ceremony доступна → ceremony; жрец верховный, −200 драгоценностей; кнопка пропадает» |
@@ -145,6 +146,7 @@ vslot6 каждой подпанели. Тесты: `panels-bld-classes` (выб
 | `closeProvinceInfo` | tribe, province | Province Info закрыт (OK / Enter / Escape / i) | этап 7 | `tests/panels-commands.test.ts` «Province Info: клавиша i и кнопка 5.raw» |
 | `setGovernor` | tribe, province, on | Province Info: кнопка наместника (0x802) | этап 7 | `tests/panels-buttons.test.ts` «кнопка наместника → setGovernor» |
 | `jobSlider` | tribe, province, job, value (вес ×100) | Province Info, окно работ наместника: нажатие и ведение бегунка (cVOJobWindow::Notify 0x8084370) — ввод этапа 15 | этап 7 | `tests/economy-job-slider.test.ts` «нажатие и ведение → две команды jobSlider в такте → веса изменились, сумма сохранена, бегунок по состоянию» |
+| `jobLock` | tribe, province, jobs[] (работы, которым переключить Job.flag) | Province Info, окно работ: правая кнопка по ползунку (cVOLittleSlider::vslot2 0x8083360 → cVOJobWindow::Notify 0xffff) — этап 16, В1 | этап 7 (экономика) | `tests/panels-v1.test.ts` «правая кнопка: команда jobLock исполнена экономикой» |
 | `trashResource` | tribe, province, resource, delta | Province Info: Trash ± строки работы (0x2000 / 0x2001) | этап 7 | `tests/panels-info-windows.test.ts` «Trash +/− → trashResource» |
 | `train` | tribe, province, caste, count (квота ± 1) | Province Info: обучение ± (при наместнике и улучшенном дворце) | этап 7 | `tests/panels-buttons.test.ts` «обучение + → train» |
 | `setStoreLimit` | tribe, province, limits[6] | Storage Limit: Ok / p / Escape / Return | этап 7 / 10 | `tests/realm-panels.test.ts` «Storage: кнопка 4.raw / p → режим 1» |

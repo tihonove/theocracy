@@ -59,3 +59,19 @@ npx vitest run tests/realm-trade-frames.test.ts   # 27 кадров эталон
 npx vitest run tests/realm-trade-flow.test.ts tests/realm-trade-lab.test.ts tests/realm-cargo.test.ts tests/realm-trade.test.ts
 ```
 Пересъёмка кадров эталона — `stages/16-panels-rest/out/scenarios.md`, «Пересъёмка».
+
+## В1. Хвосты ввода провинции
+
+**Игра** (`npm run dev` → `/play.html`, новая партия Prophecy, провинция 25):
+- **Замок работы**: купить наместника (дворец) → `i` → кнопка наместника → **правая кнопка** по ползунку работы — бегунок
+  полупрозрачный и не тянется (Job.flag); если незапертой осталась одна работа — запирается и она; снова правая — отпереть.
+- **Понизить**: выделить одного (или группу) → кнопка «понизить» (справа под портретом) → окно «Are you sure…» → Yes / No.
+- **Limit**: `i` → кнопка **Limit** (вверху) → Storage Limit поверх Province Info → ▲/▼ → Ok (или p / Escape / Return).
+- **patrol**: выделить бойца → кнопка patrol (командная панель внизу) → указатель patrol → правая по карте — приказ
+  (исполнителя пока нет — этап 17), левая — отмена.
+- **Только каста**: выделить группу нескольких каст → **правая** по портрету касты в блоке значков.
+- Верховный жрец, груз лам, строй — в состояниях лаборатории `built/magic-area` (верховные) и сохранениях эталона
+  `~/workspace/theocracy/work/16-panels-rest/v1/in/v1-hp.tsg` (Load).
+
+**Тесты:** `cd port && npx vitest run tests/panels-v1.test.ts tests/panels-v1-frames.test.ts` (кадры — `work/16-panels-rest/v1/`,
+пересъёмка — `scenarios.md` § В1).

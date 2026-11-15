@@ -92,3 +92,52 @@ python3 -I stages/16-panels-rest/src/trade_frames.py shoot            # trade-c0
 python3 -I stages/16-panels-rest/src/trade_frames.py manifest         # → out/manifest-trade.sha256
 cd port && npx vitest run tests/realm-trade-frames.test.ts             # сверка (THEO_PANEL_DUMP=<каталог> — кадры порта и вырезки)
 ```
+
+## В1. Хвосты ввода провинции (критерий 7, часть)
+
+**Как сверяем.** Скрипт `stages/16-panels-rest/src/v1_frames.py` (эталон через `out/run`, блокировка этапа 0), четыре набора в
+`~/workspace/theocracy/work/16-panels-rest/v1/frames/` (манифест — `out/manifest-frames-v1.sha256`, 71 файл):
+- `v1-new` — новая партия, провинция 25, ближний вид при входе (камера не трогается): люди консолью в точках A5 этапа 14,
+  затем сцены; в конце сохранение `after.tsg` — состояние порта для сверки;
+- `v1-hp` — `after.tsg` с правкой кодом порта (`port/tests/panels-v1-frames.test.ts`, `THEO_WRITE_V1=1`): жрец 311 —
+  верховный, груз у трёх лам; точки щелчков людей считает порт (попадание проверено тем же тестом) → `in/v1-hp.tsg`,
+  `in/v1-hp-targets.json`;
+- `v1-cur` — вход v1-hp: attack (20 чужих консолью), lens; `v1-menu` — окно выхода меню.
+Тест `port/tests/panels-v1-frames.test.ts`: окна и Province Info — весь экран (маски: поля чисел правил `infoValueRects`,
+бегущая строка, курсор) или прямоугольник окна; боковая панель — `SIDE_AREA` целиком; указатели — непрозрачные пиксели спрайта
+в точке мыши. Кадры провинции недетерминированы (люди ходят) — поэтому не весь экран.
+
+| Пункт | Набор / кадры (состояния) | Результат |
+|---|---|---|
+| 1. Замок работы | v1-new: `gov-on`, `lock-0`, `lock-1`, `lock-2`, `lock-auto` (на 4-м незапертой осталась одна — работа 8 заперта сама), `lock-undo` (снова 3 — отперты 3 и 8), `lock-drag` (запертый бегунок не тянется) | 7 × 100 %; Job.flag после сцены = `after.tsg` |
+| 2. Окно «понизить» | v1-new: `demote-win` (один лучник), `demote2-win` (группа), после No — `demote-no`, `demote2-no` (окна нет) | 2 окна × 100 % |
+| 4. Limit Province Info | v1-new: `limit` (Storage Limit поверх Info), `limit-up` (▲ строки 0) | 2 × 100 % (весь экран) |
+| 5. «Только каста» | v1-new: `only-caste` (пять каст → правая на портрете лучника → один лучник) | 100 % |
+| 5. Ползунок блока значков | v1-new: `ms-a` (Comm1 + лучники + мечники после одиночки), `ms-b` (погонщик + ламы после одиночки) — ползунка нет | 2 × 100 % (с ползунком — > 500 пикс. мимо) |
+| 3. patrol, указатель | v1-new: `cur-patrol`, `cur-patrol2` — patrol.spn кадр анимации 3 (весь); порт рисует кадр 0 — **остаток 163** из 625 (анимация cSprABitmap ❓); `cur-patrol3` — после приказа mouseState 0 (no) | 100 % / объяснённый остаток |
+| 6. Указатели (второе состояние) | no: `cur-no2`, `cur-patrol3`; move2: `cur-after-patrol`; attack: v1-cur `cur-attack2`; lens: v1-cur `cur-lens2`, `cur-lens3`; spellcast: v1-hp `cur-hp-spell2` (кадр 3, вторая картинка — сложением, не сверяется); меню: v1-menu `menu-exit-yes` (фокус Yes), `menu-exit-2` | 100 % |
+| 7. Верховный жрец | v1-hp: `hp`, `hp-spell5` (6 кнопок, имя и портрет верховного); знак на карте — `hp` против `v1-new/priest`: своей палитрой 870 из 1209 пикс. знака (остальные — под телами людей, Д-39), палитрой экрана — 3 | 2 × 100 % / объяснённый остаток знака |
+| 7. Груз ламы | v1-new `driver` (Σ 0), v1-hp `drv-cargo` (Σ двух лам), `lama-cargo` (одна лама cVOLamaPanel2) | 3 × 100 % |
+| 7. Строй ≠ 0 | v1-new `lead-sq` (строй 0), `form-2` (щелчок 3gombk), v1-hp `form-saved` (строй 2 из сохранения) | 3 × 100 % |
+
+**Не сведено (объяснено).** `grp5`, `ms-d` (пять каст): раб и строитель к концу прогона ушли в постройки и в `after.tsg` под
+другими номерами — выделение не восстановить (ползунок на кадрах есть). `lama1`, `priest` набора v1-new: рамка выделила
+не того (priest — двоих) — их состояния сняты в v1-hp щелчком по точке порта. `v1-hp/cur-hp-spell` (кнопка 5 без маны —
+выбора нет, указатель move), `v1-hp/cur-attack2`, `cur-lens2/3` (щелчок по Comm1 промахнулся, w1 после консоли) — пересняты
+набором v1-cur.
+
+**Клик → команда в такте** (`port/tests/panels-v1.test.ts`, `AppSession`, `PLAY_MODULES`): правая по ползунку → `jobLock` →
+экономика переключает Job.flag (не своя провинция — отказ); выключить наместника — вид замков снят; закрыть Info — окно
+работ забыто; demote → окно → Escape (No) / Return (Yes) → `menOrder demote` (unhandled — исполнителя нет); Limit → ▲ (+1,
+удержание — автоповтор) → p (Ok) → `setStoreLimit` исполнен Realm (лимит в провинции); patrol → указатель patrol → правая —
+`manPatrol` (unhandled, этап 17), mouseState 0; левая — сброс; правая на портрете — выделение только этой касты.
+Логика замка — все ветви cVOJobWindow::Notify — таблицей там же.
+
+**Пересоздать:**
+```
+python3 -I stages/16-panels-rest/src/v1_frames.py shoot v1-new v1-menu        # ~4 мин
+cd port && THEO_WRITE_V1=1 npx vitest run tests/panels-v1-frames.test.ts -t 'v1-hp'   # вход v1-hp и точки щелчков
+cd .. && python3 -I stages/16-panels-rest/src/v1_frames.py shoot v1-hp v1-cur  # → out/manifest-frames-v1.sha256
+cd port && npx vitest run tests/panels-v1-frames.test.ts tests/panels-v1.test.ts
+```
+Номера людей консоли (`V1_MEN`) берутся из `after.tsg`; при пересъёмке v1-new их надо сверить (тест упадёт на точках).
