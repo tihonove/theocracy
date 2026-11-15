@@ -41,7 +41,7 @@ function replay(rows: Row[], rule: Rule): number[] { // индексы вызо�
 const q = (a: number[], p: number) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]; };
 const r1 = (x: number) => (Math.round(x * 10) / 10).toFixed(1);
 
-console.log('| прогон | правило | кадров/с | интервал, мс: среднее / медиана / мин / макс | по кадрам браузера (гистограмма) | ≠ 5 кадров, % |');
+console.log('| прогон | правило | кадров/с | интервал, мс: среднее / медиана / мин / макс | по кадрам браузера (гистограмма) | ≠ ближайшего к 83,3 мс числа кадров браузера, % |');
 console.log('|---|---|---|---|---|---|');
 for (const f of readdirSync(dir).filter(n => n.endsWith('.json')).sort()) {
   const rows = (JSON.parse(readFileSync(join(dir, f), 'utf8')) as Row[]).filter(r => r[3] >= 0);
