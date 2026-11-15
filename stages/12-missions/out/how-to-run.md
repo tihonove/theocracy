@@ -79,8 +79,23 @@ E2E_PORT=5300 npx playwright test tests/e2e/missions-lab.spec.ts --project dev  
   `src/app/missions/`, `states/built/missions.ts`, `mission-windows.ts` помечено «число: причина» или взято из `params`
   (тест «смотрит файлы этапа 12»).
 
-### Итог прогона (кусок Д)
-ЗАПОЛНИТЬ
+### Итог прогона (кусок Д, 2026-11-15, ветка `stage/12-missions` после 7cebce3)
+Машина под нагрузкой (рядом полный `check` и e2e этапа 16; load 3,5 на старте, 7–9 к концу; 7 ГБ без подкачки).
+- `npm run check` (06:54–07:28, 2036 с): `tsc` — без ошибок; **`Test Files 166 passed (167)`, `Tests 3429 passed (3447)`,
+  `Errors 1 error`** — единственная ошибка не тест: `Worker exited unexpectedly with signal SIGKILL … while running test file
+  tests/economy-place.test.ts` (процесс-воркер убит при нехватке памяти — два полных прогона на 7 ГБ одновременно). Отдельно
+  сразу после: `npx vitest run tests/economy-place.test.ts` — **`Tests 33 passed (33)`** (32 с). `tests/save.test.ts` («все .tsg из
+  work/») в этом прогоне прошёл. Ни один тест не упал.
+- Покрытие (строки, порог 90 % на каждый модуль — `vitest.config.ts`, нарушений порога нет): **`src/missions` 100 %**,
+  `src/missions/descr` 95,87 %, `src/view/missions` 100 %, `src/app/missions` 97,54 %; остальные: `src/ai` 99,83, `src/app` 99,52,
+  `src/combat` 94,23, `src/core` 99,67, `src/economy` 97,71, `src/lab` 100, `src/magic` 98,44, `src/platform` 98,44, `src/realm` 96,73,
+  `src/view` 97,63; всё — 97,96 %.
+- e2e: `E2E_PORT=5300 npm run e2e` (07:29–07:37, load 7–10) — **`47 passed`, `1 failed`**: `tests/e2e/lab.spec.ts:27`
+  «каждая пара «вид × состояние» открывается без ошибок; шаг «сутки» меняет дату» — `Test timeout of 120000ms exceeded` на
+  `?view=table&state=built/realm-march` (один тест обходит **все** состояния каталога за 120 с). Повтор только `lab.spec.ts` — то
+  же (6 passed, 1 failed); с откатом `src/lab/world.ts` к main (без загрузки `.man`) — тоже падает, т. е. причина не в правке
+  этапа, а в общем бюджете времени теста при нагрузке 8–10 (состояний в каталоге всё больше; этап 12 добавил 17) ❓ —
+  перепроверить на спокойной машине. Тесты этапа (`missions-lab.spec.ts`) — зелёные.
 
 ## Не сделано
 Подробно — [assumptions.md](assumptions.md) §2–3: дракон М6 (только событие), туман войны, стена как проходимость, надетые
