@@ -7,7 +7,7 @@
 //       людей MM(x, y) под точкой: экран + камера, в дальнем виде ×cellW1/cellW2, (8Y ± 5X)/160 — как у приказа «идти»),
 //       затем LAB_081e107a: mouseState := 0 ✅ кадр v1-new/cur-patrol3 (после приказа — указатель move);
 //   указатель при mouseState 1 — patrol.spn (в виде карты — move2): app/panels/cursors.ts.
-// Исполнителя нет (патруль — этап 17): команда manPatrol — заготовка, модули отвечают unhandled.
+// Исполнитель — модуль боя (этап 17, src/combat/patrol.ts: FUN_081c3910 → userCmd 0x11 → Man_StartPatrol, mode 8).
 
 import type { Command } from '../../core/index.ts';
 import { CELL_H, CELL_W, FAR, mapWindow, manCellUnder, VIEW_FAR, VIEW_MAP, type Pt } from '../../view/province/index.ts';

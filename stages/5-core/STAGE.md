@@ -263,3 +263,14 @@
   17 состояний). Нужен больший лимит или разбиение теста по состояниям; этап 12 общий тест не правил.
 - 2026-11-15, от этапа 16: `tests/e2e/lab.spec.ts:27` (обход каталога) не укладывался в 120 с — в каталоге 143 состояния;
   таймаут теперь от числа состояний (коммит 62d8758).
+- 2026-11-15, менеджер этапа 17 (правки ядра под тактический ИИ, `stages/17-ai-tactics/out/notes-battleai.md`):
+  `core/seams.ts` — шов `BattleOps` (действия и геометрия боя для ИИ), поля `SimContext.battleOps/tribeForms/provinceAi`,
+  `CombatModule.battleOps`, `AiModule.battleSetup/battleInit`, `World.tribeForms`; `core/step.ts` — вход: `battleSetup` →
+  расстановка людей без места (людей ИИ пропускает, если боевой ИИ создан — FUN_081ca040 📖) → `battleInit`; `ai.provinceFrame`
+  зовётся из кадра боя (шаг 14), а не после него; `core/placemen.ts` — `placeVoidMen(skip)`, `subcellBits`. При `ai=stub`
+  поведение прежнее. Не сделано (ваше): перенос людей игрока из точки входа в провинцию (`FUN_081c6500`) и подготовка
+  карты при входе (ГСЧ: `stages/17-ai-tactics/out/notes-enter-rng.md`).
+- 2026-11-15, менеджер этапа 17: `core/placemen.ts placeEntryMen` — люди игрока из точки входа ставятся в провинцию
+  (`FUN_081c6500`, после `battleInit`; 24 из 24 клеток в трёх записях `enter-*` ✅); `GameState.edgeFramed` и
+  `World.terrain(p, framed)` — край карты без рамки, если при входе есть враги; `seams.ts` — `BattleOps` дополнен метками
+  TD, волной и заклинаниями, `SpellCaster.aim/ownSpellOn`; `tests/step.test.ts` — новый порядок вызовов (ИИ — из кадра боя).

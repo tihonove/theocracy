@@ -17,6 +17,9 @@ import { cmdAttack } from './fight.ts';
 import { CMD_CAST, CMD_TELEPORT, castOrder, teleportOrder } from './cast.ts';
 import { dropLook } from './look.ts';
 import { provLive } from './live.ts';
+import { CMD_PATROL, patrolOrder, startPatrol } from './patrol.ts';
+import { cloneAsCaste, demoteOf } from './capture.ts';
+const NO_DEMOTE = 42; // число: '*' (0x2a) — понижать некуда (vtable +0xe0)
 
 declare module '../core/command.ts' {
   interface CommandMap {
@@ -113,6 +116,13 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
       for (const x of [man, ...group]) order(x, { cmd, flag: true }); // «всем» — рекурсивно подчинённым (Man_CmdStop, 0xe, 0xf)
     return true;
   }
+  if (isCommand(c, 'manPatrol')) { // FUN_081c3910 (труба 0x18, mouseState 1) — patrol.ts
+    if (!inProvince(c.province)) return reject('провинция не открыта');
+    const mc = ctxFor(s, c.province, ctx);
+    if (!mc) return reject('нет карты провинции');
+    patrolOrder(mc, selected(s, c.province, c.tribe, c.men), { x: c.x, y: c.y });
+    return true;
+  }
   if (isCommand(c, 'manPickUp')) {
     if (!inProvince(c.province)) return reject('провинция не открыта');
     const p = s.save.game.realm.provinces.items[c.province];
@@ -144,7 +154,14 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     return true;
   }
   if (isCommand(c, 'menOrder')) {
-    if (c.order !== 'stop' && c.order !== 'holdpos') return false; // promote / demote — экономика (этап 7)
+    if (c.order === 'demote') { // труба 0x24 FUN_081c60a0: каждому выделенному с кастой понижения ≠ 42 — DemoteMan (FUN_081bf000 → Man_CloneAsCaste) 📖
+      if (!inProvince(c.province)) return reject('провинция не открыта');
+      const mc = ctxFor(s, c.province, ctx);
+      if (!mc) return reject('нет карты провинции');
+      for (const m of selected(s, c.province, c.tribe, c.men)) { const d = demoteOf(m); if (d !== NO_DEMOTE) cloneAsCaste(mc, m, d); }
+      return true;
+    }
+    if (c.order !== 'stop' && c.order !== 'holdpos') return false; // promote — экономика (этап 7)
     if (!inProvince(c.province)) return reject('провинция не открыта');
     const mc = ctxFor(s, c.province, ctx);
     const sel = selected(s, c.province, c.tribe, c.men);
@@ -205,9 +222,14 @@ export function processUserCommand(c: MoveCtx, m: Man): void {
     return;
   }
   dropLook(provLive(c.p), m); // FUN_08065090 — снять осмотр
+  mv.userCmd = null;
+  if (u.cmd === CMD_PATROL) { // case 0x11: без FUN_080aa7d0 — сразу Man_StartPatrol (patrol.ts) ✅ P1 (иначе шаг на кадр позже)
+    startPatrol(c, m, { x: u.x!, y: u.y! }, { x: u.x2!, y: u.y2! });
+    if (m.doing !== DOING.stand && m.doing !== DOING.walk) setDoing(c, m, DOING.stand);
+    return;
+  }
   m.patrol[0] = 0; // FUN_080aa7d0: patrol := 0, путь и цель-точка сняты, Man_GoToWork(0)
   goToWork(c, m);
-  mv.userCmd = null;
   const rt = lv.rt;
   switch (u.cmd) {
     case CMD.attack: { // Man_CmdAttackPerson, если цель жива

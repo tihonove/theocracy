@@ -183,7 +183,7 @@ describe('§3.6 свободные места (FUN_081508e0, FUN_08151160)', () 
     const g = gridOf(f);
     expect(freePositions(g, { x: 30, y: 30 }, 1)[0]).toEqual(step(30, 30, 5));
     expect(freePositions(g, { x: 30, y: 30 }, 1, 0)[0]).toEqual(step(30, 30, 5));
-    expect(freePositions(g, { x: 30, y: 30 }, 100, 1, true, 1).length).toBe(3); // радиус 1: три свободных диагональных соседа
+    expect(freePositions(g, { x: 30, y: 30 }, 100, 1, true, 1).length).toBe(19); // радиус 1: раскрыты уровни 0…1, в ответе и соседи стоимости 2, 3 (FUN_08150e50 без проверки радиуса — этап 17, ✅ enter-31 181/181)
     expect(freePositions(g, { x: 30, y: 30 }, 2, 2).length).toBeGreaterThanOrEqual(2);
   });
   it('начало на скале — кольца FUN_081508e0', () => {

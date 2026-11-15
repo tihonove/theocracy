@@ -11,9 +11,11 @@ import { footprintCells } from '../economy/index.ts';
 
 const EDGE = 0x80, BUILDING = 0x40; // число: байт [0] клетки — 0x80 край мира (FUN_08077f70), 0x40 постройка (FUN_081b2c30)
 
-export function provinceTerrain(res: Resources, p: Province): ProvinceTerrain {
+/** `framed` — край мира с рамкой (cProvince +edgeMargin = 1: при входе без боя); в бою (hostilesPresent при входе) — без
+ *  рамки: столбцы 0 и W−1, строки 0…5 и H−6…H−1 (FUN_08077f70(0, 2), cProvince::vslot1 0x81c81d0) 📖 этап 17. */
+export function provinceTerrain(res: Resources, p: Province, framed = true): ProvinceTerrain {
   const pm = sceneMap(res, p), g = pm.grid;
-  const flags = pm.flags.slice(), edge = edgeOfWorld(g);
+  const flags = pm.flags.slice(), edge = edgeOfWorld(g, framed);
   for (let i = 0; i < flags.length; i++) if (edge[i]) flags[i] |= EDGE;
   for (const b of p.buildings) // клетки следа по маске (FUN_081b2c30)
     for (const q of footprintCells(b.type, b.x, b.y)) if (inGrid(g, q.x, q.y)) flags[cellIndex(g, q.x, q.y)] |= BUILDING;

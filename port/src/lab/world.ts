@@ -5,7 +5,7 @@ import { isCommand, type Command, type GameState, type World } from '../core/ind
 import { Resources, type FileSource } from '../view/index.ts';
 import { mapPath, screenFiles, screenFromState } from '../view/province/index.ts';
 import { provinceTerrain } from '../app/terrain.ts';
-import { TRIBE_DSC_FILES, tribeDescrFrom } from '../app/realm-world.ts';
+import { TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from '../app/realm-world.ts';
 import { gameTextFrom, MAN_CFG_FILES } from '../app/missions/world.ts';
 
 export interface LabWorld extends World {
@@ -22,11 +22,12 @@ export function labWorld(files: FileSource, state: GameState): LabWorld {
     .then(() => res.load(MAN_CFG_FILES)).catch(() => {}); // этап 12: misiNNN.man (как AppSession); нет — людей миссий нет
   return {
     tribeDescr: tribeDescrFrom(res),
+    tribeForms: tribeFormsFrom(res), // этап 17: строй боевого ИИ
     gameText: gameTextFrom(res),
     ready: dsc,
-    terrain(i) {
+    terrain(i, framed = true) {
       const p = state.save.game.realm.provinces.items[i];
-      return p && res.has(mapPath(p)) ? provinceTerrain(res, p) : null;
+      return p && res.has(mapPath(p)) ? provinceTerrain(res, p, framed) : null;
     },
     async prepare(i) {
       await dsc;

@@ -178,6 +178,7 @@ export function objectivesButton(s: GameState, prov: number): boolean { return l
 
 /** handler.vslot5 0x8217cd0 — «можно ставить боевой ИИ» после AISpawnArmy (этап 17) 📖 §1.5. */
 export function battleAiAllowed(s: GameState, prov: number): boolean {
+  if (s.save.game.scenarioId !== 0) return true; // число: обработчик Prophecy — только кампания (scenarioId 0), как missionAllows
   switch (prov) {
     case 2: case 11: case 23: case 43: return allDone(s, prov); // число: провинции 2, 11, 23, 43
     case 5: return mission(s, M.heavyArmory).flags[FIRST_TIME] === 0; // число: провинция 5

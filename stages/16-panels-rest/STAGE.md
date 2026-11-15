@@ -136,3 +136,5 @@
   `stages/10-realm/out/`): `caravanCargo`/`caravanDump` (окно груза Tharm1) не исполняются — сделай вместе с видом, правка
   `port/src/realm/` отдельным коммитом. (3) У эталона есть консольная команда Realm `date` (+365 суток) —
   `stages/11-ai/out/scenarios.md` (в ветке `stage/11-ai`, пока не принят).
+- 2026-11-15, менеджер этапа 17: у команд patrol и «понизить» появились исполнители (`combat/patrol.ts`, `orders.ts`);
+  `tests/panels-v1.test.ts` — вместо `unhandled` на `manPatrol` теперь ждёт исполнения.

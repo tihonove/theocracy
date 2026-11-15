@@ -95,7 +95,7 @@ function backtrack(g: Graph, dist: Int16Array, found: number): Path | null {
 // ------------------------------------------------------------------ грубая сетка (клетки карты, cRouteSearchTD)
 
 /** Граф по клеткам карты; индекс — линейный (Y·W + X + (Y>>1)), соседи по DIRS. */
-function tdGraph(g: MenGrid): { graph: Graph; dist: Int16Array; xy: (i: number) => Cell } {
+export function tdGraph(g: MenGrid): { graph: Graph; dist: Int16Array; xy: (i: number) => Cell } {
   const size = g.H * g.W + (g.H >> 1) + 1;
   const X = new Int32Array(size).fill(-1), Y = new Int32Array(size).fill(-1);
   const dist = new Int16Array(size).fill(BARRIER);
@@ -334,7 +334,7 @@ export function freePositions(g: MenGrid, at: Cell, need: number, mode = 1, viaB
           const through = mode === 0 ? (!man && passable(t)) : (passable(t) || (viaBld && (t & BLD) !== 0));
           if (!through) { dist.set(k, BARRIER); continue; }
           into.push(n);
-          if ((radius < 0 || nd <= radius) && ((!man && passable(t)) || (mode === PAIR && (t & BLD) === 0))) out.push(n);
+          if ((!man && passable(t)) || (mode === PAIR && (t & BLD) === 0)) out.push(n); // FUN_08151490: без проверки радиуса — у FUN_08150e50 в ответ идут и соседи стоимости R+1, R+2 (раскрываются уровни 0…R) 📖 этап 17
         }
       }
     }

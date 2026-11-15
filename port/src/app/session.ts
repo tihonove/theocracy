@@ -48,7 +48,7 @@ import { battleStatFiles } from '../view/panels/windows/index.ts';
 import { panelCommand, panelValuesFor } from './economy-panels.ts';
 import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
-import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom } from './realm-world.ts';
+import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
 import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
@@ -200,10 +200,10 @@ export class AppSession {
 
   /** Шов World ядра: карта провинции из загруженных файлов вида (нет файлов — null, правило пропускается). */
   private world(state: GameState): World {
-    return { terrain: i => {
+    return { terrain: (i, framed = true) => {
       const p = state.save.game.realm.provinces.items[i];
-      return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p) : null;
-    }, tribeDescr: tribeDescrFrom(this.res), // этап 10: tribe%d.dsc (цены мира/союза)
+      return p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p, framed) : null;
+    }, tribeDescr: tribeDescrFrom(this.res), tribeForms: tribeFormsFrom(this.res), // этап 10: tribe%d.dsc (цены мира/союза); этап 17: строй
     gameText: gameTextFrom(this.res) }; // этап 12: misiNNN.man (расстановка людей миссий)
   }
 

@@ -13,8 +13,8 @@
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
-//        missions.provinceFrame? (MissionList_TickResults — шаг 13 cProvince::Do, этап 12),
-//        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
+//        missions.provinceFrame? (MissionList_TickResults — шаг 13 cProvince::Do, этап 12);
+//        ai.provinceFrame — из кадра боя на шаге 14 (SimContext.provinceAi, этап 17; ❓ в порте раньше миссий).
 //   Вход в провинцию: economy.provinceEnter? → мана ИИ → ai.provinceEnter? (AISpawnArmy, AIPlaceWorkers) → люди без места
 //   (cProvince::vslot1 0x81c81d0) → missions.provinceEnter? (список миссий и MissionList_Start 0x81c8f83).
 //   Выход из провинции: missions.provinceLeave? (MissionList_OnLeaveProvince, FinishDecided — FUN_080bb590), затем
@@ -32,7 +32,7 @@ import {
 } from './time.ts';
 import { addDays } from './calendar.ts';
 import { aiManaOnProvinceEnter } from './newgame.ts';
-import { placeVoidMen } from './placemen.ts';
+import { placeEntryMen, placeVoidMen } from './placemen.ts';
 import { realmGameEnd } from './gameend.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
@@ -58,7 +58,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   const events: GameEvent[] = [];
   const ctx: SimContext = {
     params,
-    terrain: world ? p => world.terrain(p) : undefined,
+    terrain: world ? p => world.terrain(p, s.edgeFramed ?? true) : undefined,
     tribeDescr: world?.tribeDescr ? t => world.tribeDescr!(t) : undefined,
     gameText: world?.gameText ? p => world.gameText!(p) : undefined,
     rng: s.rng.main,
@@ -70,6 +70,9 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
     manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
     spellBody: mods.combat.spellBody ? (st, p) => mods.combat.spellBody!(st, p, ctx) : undefined,
+    battleOps: mods.combat.battleOps ? (st, p) => mods.combat.battleOps!(st, p, ctx) : undefined,
+    tribeForms: world?.tribeForms ? t => world.tribeForms!(t) : undefined,
+    provinceAi: mods.ai.provinceFrame ? (st, p) => mods.ai.provinceFrame!(st, p, ctx) : undefined,
   };
   (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
@@ -135,9 +138,16 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       mods.economy.provinceEnter?.(s, c.province, ctx);
       aiManaOnProvinceEnter(s.save, ctx.params);
       mods.ai.provinceEnter?.(s, c.province, ctx); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
+      s.edgeFramed = !hostilesAtEntry(s, c.province); // edgeMargin: FUN_081d7e40(this, 1) → vslot43 (этап 17)
       // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
+      // SetupBattleAI 0x8060ec0 (в оригинале — между AISpawnArmy и AIPlaceWorkers; в порте ГСЧ между ними нет — этап 17)
+      const battle = mods.ai.battleSetup?.(s, c.province, ctx) ?? false;
       const terrain = ctx.terrain?.(c.province);
-      if (terrain) placeVoidMen(s.save, c.province, terrain);
+      const player = s.save.game.playerTribe;
+      if (terrain) placeVoidMen(s.save, c.province, terrain, battle ? t => t < AI_TRIBES && t !== player : undefined);
+      if (battle) mods.ai.battleInit?.(s, c.province, ctx); // cBattleAI::Init 0x805f200 — до точек входа (этап 17)
+      const ops = ctx.battleOps?.(s, c.province); // FUN_081c6500: люди точек входа — в провинцию (шов боя; этап 17)
+      if (ops) placeEntryMen(s.save, c.province, ops);
       s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0, owner: s.save.game.realm.provinces.items[c.province].owner };
       mods.missions.provinceEnter?.(s, c.province, ctx); // список миссий провинции и MissionList_Start (0x81c8f83, конец входа; этап 12)
       ctx.emit({ type: 'enteredProvince', province: c.province });
@@ -152,6 +162,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
       mods.ai.provinceLeave?.(s, p, ownerAtEnter, ctx); // там же: AIMenToArmy владельца при входе (DAT_0865aa8c; этап 11)
       s.screen = { kind: 'realm' };
+      delete s.edgeFramed;
       unlockRealm(s, ctx); // FUN_081f9430
       if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
       mods.realm.provinceLeave?.(s, p, ctx); // FUN_081fa220: люди в постройках-выходах → отряды Realm (этап 10)
@@ -163,6 +174,24 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
   for (const a of SIM_ASPECTS) if (mods[a].command?.(s, c, ctx)) return;
   reject(c, 'ни один модуль не исполнил', ctx);
 }
+
+/** hostilesPresent при входе (FUN_081d7e40(this, 1)) 📖: живой человек не игрока (племя ≠ 9, любой касты) и живой человек
+ *  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые). */
+function hostilesAtEntry(s: GameState, province: number): boolean {
+  const p = s.save.game.realm.provinces.items[province], player = s.save.game.playerTribe;
+  const live = (m: { cur: number[]; doing: number }) => m.cur[0] > 0 && m.doing !== 2 && m.doing !== 10; // число: doing 2 умирает, 10 призрак
+  let foe = false, mine = false;
+  const scan = (l: { groups: { leader: { tribe: number; cur: number[]; doing: number }; members: { tribe: number; cur: number[]; doing: number }[] }[]; singles: { tribe: number; cur: number[]; doing: number }[] }) => {
+    for (const m of [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]) {
+      if (!live(m)) continue;
+      if (m.tribe === player) mine = true; else if (m.tribe !== NEUTRAL_ITEMS) foe = true;
+    }
+  };
+  for (const l of p.men) if (l) scan(l);
+  for (const e of p.enterPositions) scan(e.men);
+  return foe && mine;
+}
+const NEUTRAL_ITEMS = 9; // число: племя 9 — предметы на карте (не враг)
 
 function reject(c: Command, reason: string, ctx: SimContext): void {
   ctx.emit({ type: 'unhandled', command: c, reason });
@@ -230,8 +259,8 @@ function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimConte
   sc.frames++;
   mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) — до людей
   mods.combat.provinceFrame(s, sc.province, ctx);
-  mods.magic.provinceFrame(s, sc.province, ctx);
-  mods.missions.provinceFrame?.(s, sc.province, ctx); // MissionList_TickResults — шаг 13, до боевого ИИ (этап 12)
-  if (s.screen.kind !== 'province') return; // миссия вывела игрока на Realm (провал М6: prov+0x40aad, этап 12)
-  mods.ai.provinceFrame?.(s, sc.province, ctx);
+  mods.magic.provinceFrame(s, sc.province, ctx); // ai.provinceFrame — внутри кадра боя (шаг 14, SimContext.provinceAi; этап 17)
+  // MissionList_TickResults — шаг 13 cProvince::Do (этап 12); у оригинала до боевого ИИ (шаг 14), в порте ИИ — внутри кадра
+  // боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)
+  mods.missions.provinceFrame?.(s, sc.province, ctx);
 }

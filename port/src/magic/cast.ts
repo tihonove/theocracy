@@ -201,6 +201,15 @@ export function spellCaster(ctx: Pick<SimContext, 'params' | 'rng' | 'emit'>, cl
       if (sp.inserted) { if (!sp.cancelled) { sp.cancelled = true; w.emit({ type: 'spellCancelled', ...ev(w, sp), reason: 'caster' }); } }
       else destroySpell(w, sp, classes);
     },
+    aim: (caster, button) => { const no = spellOfButton(caster.caste, button); return no ? aimOf(no) : 0; }, // vslot32 (этап 17)
+    ownSpellOn(s, province, m, body) { // prov.vslot44 0x81d3af0 (этап 17): заклинание в ufoList (vslot1 = 1), m в +0x388, заклинатель — племени m
+      for (const sp of s.save.game.realm.provinces.items[province]?.magic?.spells ?? []) {
+        if (!sp.inserted || !sp.men.includes(m.index)) continue;
+        const c = body.man(sp.caster);
+        if (c && c.doing !== DOING_GHOST && c.tribe === m.tribe) return true;
+      }
+      return false;
+    },
   };
 }
 
