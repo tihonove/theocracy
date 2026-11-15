@@ -106,7 +106,7 @@ export function paintMan(f: Frame, res: Resources, m: Man, c: Pt, win: Rect, o: 
   }
   if (PRIEST_CASTES.has(m.caste) && m.isHighPriest && res.has(SPHERE_GLYPHS[m.sphere] ?? '')) {
     const g = res.sprite(SPHERE_GLYPHS[m.sphere]), fr = g.sprite.frames[0];
-    blit(f, fr, c.x + fr.x, c.y - GLYPH_DY + fr.y, res.image(SCREEN_PALETTE).pal, 'add', win);
+    blit(f, fr, c.x + fr.x, c.y - GLYPH_DY + fr.y, g.pal[0] ?? res.image(SCREEN_PALETTE).pal, 'add', win); // палитра — своя у .sp1 ✅ кадр v1-hp/hp этапа 16 (палитрой экрана — 3 из 1209 пикс.)
   }
   const pose = o.pose?.(m);
   const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir);
