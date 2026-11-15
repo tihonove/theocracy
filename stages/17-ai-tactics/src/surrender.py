@@ -260,12 +260,9 @@ def summary():
 
 
 def manifest():
-    lines = []
-    for p in sorted(ROOT.rglob('*')):
-        if p.is_file() and p.suffix in ('.tsg', '.jsonl', '.json', '.png', '.log', '.tlog') and '/in/' not in str(p):
-            lines.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}')
-    (OUT / 'manifest-scenarios.sha256').write_text('\n'.join(lines) + '\n')
-    log(len(lines), 'файлов')
+    """Общий манифест записей этапа (капитуляция, ГСЧ-шим, бой) — rnd.py manifest."""
+    import rnd
+    rnd.manifest()
 
 
 def main():

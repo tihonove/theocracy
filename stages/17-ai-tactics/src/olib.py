@@ -22,6 +22,10 @@ RUNS = MAIN / 'work/0-oracle/runs'
 STOP = MAIN / 'sprints/STOP'
 CHROOT = MAIN / 'work/0-oracle/chroot'
 GAME_SAVE = CHROOT / 'usr/games/theocracy_base/save'
+RNDSHIM = MAIN / 'work/17-ai-tactics/rnd/rndshim.so'
+# rndshim (src/rndshim): кладётся в каталог сохранений прогона (--saves → save/ игры) и подгружается вторым в LD_PRELOAD
+RNDSHIM_ENV = ('LD_PRELOAD=/usr/local/lib/dspshim.so:/usr/games/theocracy_base/save/rndshim.so',)
+RND_BIN = GAME_SAVE / 'rnd.bin'
 
 SLOT_Y = [156 + 31 * i for i in range(10)]
 REALM_PARK = (760, 300)
@@ -230,7 +234,7 @@ class Tracer:
 
 # ---------------------------------------------------------------- сеанс
 class Session:
-    def __init__(self, rid, scen=('menu',), saves=None, idle=300, speed=None):
+    def __init__(self, rid, scen=('menu',), saves=None, idle=300, speed=None, env=()):
         stop_check()
         self.rid = rid
         self.dir = RUNS / rid
@@ -244,6 +248,8 @@ class Session:
             cmd += ['--saves', str(saves)]
         if speed:
             cmd += ['--speed', str(speed)]
+        for e in env:
+            cmd += ['--env', e]
         self.proc = subprocess.Popen(cmd, stdout=open(self.outf, 'w'), stderr=subprocess.STDOUT)
         t0 = time.time()
         while True:

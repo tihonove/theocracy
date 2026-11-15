@@ -211,3 +211,7 @@
   (libmvos 0x8d640), `setitimer` с периодом 0x21 мс (конструктор cIntuition → `cLinuxTimer::SetTimer` 0x92380) 📖. У порта
   `cursorProcess` (cSprClick) идёт по кадру экрана (`shellFrame`) — при кадре ≠ 33 мс анимация нажатия идёт с другой
   скоростью. Указатели cSprABitmap (patrol, spellcast) этап 16 сделал по таймеру (`app/panels/cursors.ts`, `pointerAnimTick`).
+- 2026-11-15, менеджер этапа 17 (`stages/17-ai-tactics/out/notes-rnd-shim.md`, `notes-enter-rng.md`) ✅: вид при входе в
+  провинцию тратит общий `RandomServer`: 2 вызова `cVOManInfo` (⌊3·Rnd⌋ — вариант картинки, до `cProvince::vslot1`);
+  подготовка карты (анимации, птицы, места выхода: 1682 / 1333 для 31 / 32); радар `cRealRadarVO` — 8 вызовов на клетку
+  типов {2,3,6} (31 — 102704; счёт по `.map` расходится на 7 клеток ❓). Порт этого не тратит — ГСЧ после входа отстаёт.
