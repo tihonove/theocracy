@@ -1,6 +1,7 @@
 // Сетка людей провинции (cManMatrix, «ромбы») и грубая сетка карты для поиска пути — mechanics.md §2.1, §3.1.
 // Производные данные: тип клетки людей — из байта карты (FUN_08149310), занятость — из мест людей. В сохранении их нет;
-// порт строит их заново (кэш на кадр, занятость — по запросу). Пометки: ✅ эталон / 📖 код / ❓ предположение.
+// порт строит их заново: тип — один раз на содержимое местности (кэш модуля, этап 20), занятость — на кадр и по запросу.
+// Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
 import type { Building, GameState, Man, Province, ProvinceTerrain } from '../core/index.ts';
 
@@ -36,9 +37,11 @@ export const step = (x: number, y: number, dir: number): Cell => {
   const d = DIRS[y & 1][dir & 7]; // число: & 7 — направление по модулю 8
   return { x: x + d[0], y: y + d[1] };
 };
+/** Та же таблица по столбцам — без объекта на клетку (mapByteAt, построение типа). */
+const MAN_DX = Int8Array.from(MAN_TO_CELL, c => c[0]), MAN_DY = Int8Array.from(MAN_TO_CELL, c => c[1]);
 export const manToMapCell = (x: number, y: number): Cell => {
-  const [a, b] = MAN_TO_CELL[(x % MX) + (y % MROWS) * ROW4];
-  return { x: Math.trunc(x / MX) + a, y: Math.trunc(y / MROWS) * PAIR + b };
+  const k = (x % MX) + (y % MROWS) * ROW4;
+  return { x: Math.trunc(x / MX) + MAN_DX[k], y: Math.trunc(y / MROWS) * PAIR + MAN_DY[k] };
 };
 /** Клетка людей в центре клетки карты (3X + (~Y & 1), 3Y) 📖 (cProvince::vslot1, FUN_08153360). */
 export const mapCellCenter = (X: number, Y: number): Cell => ({ x: X * MX + (~Y & 1), y: Y * MX });
@@ -85,22 +88,39 @@ export const menIndex = (g: MenGrid, x: number, y: number): number => y * g.w + 
 /** В пределах сетки людей (FUN_0814b3e0, проверка TryStep: 0 ≤ x < w, 0 ≤ y < h) 📖. */
 export const inMen = (g: MenGrid, x: number, y: number): boolean => x >= 0 && y >= 0 && x < g.w && y < g.h;
 
-/** Байт карты под клеткой людей. */
-export function mapByteAt(g: MenGrid, x: number, y: number): number {
-  const c = manToMapCell(x, y);
-  return inMap(g, c.x, c.y) ? g.map[mapIndex(g, c.x, c.y)] : 0;
+/** Байт карты под клеткой людей (manToMapCell без объекта). */
+export function mapByteAt(g: { W: number; H: number; map: Uint8Array }, x: number, y: number): number {
+  const k = (x % MX) + (y % MROWS) * ROW4;
+  const X = Math.trunc(x / MX) + MAN_DX[k], Y = Math.trunc(y / MROWS) * PAIR + MAN_DY[k];
+  return inMap(g, X, Y) ? g.map[mapIndex(g, X, Y)] : 0;
 }
 
-/** Сетка людей из карты (FUN_081495c0 тип 2 → FUN_08149310: рамка 2 клетки := 0xe, внутренние := байт карты под ней) 📖. */
-export function buildGrid(t: ProvinceTerrain): MenGrid {
-  const W = t.w, H = t.h, w = W * MX, h = H * MX;
-  const size = h * w + (h >> 1) + 1;
-  const g: MenGrid = { W, H, map: t.flags, w, h, type: new Uint8Array(size), occ: new Int32Array(size), used: [], byIndex: new Map() };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const border = y < BORDER || y >= h - BORDER || x < BORDER || x >= w - BORDER;
-    g.type[menIndex(g, x, y)] = border ? BORDER_TYPE : mapByteAt(g, x, y);
+/** Размер массивов сетки людей w × h (строки со сдвигом: + h/2 + 1). */
+const gridSize = (w: number, h: number): number => h * w + (h >> 1) + 1;
+
+/** Тип клеток сетки людей из карты (FUN_081495c0 тип 2 → FUN_08149310: рамка 2 клетки := 0xe, внутренние := байт карты
+ *  под ней) 📖. Зависит только от W, H и байтов карты. */
+function buildType(t: ProvinceTerrain): Uint8Array {
+  const m = { W: t.w, H: t.h, map: t.flags }, w = t.w * MX, h = t.h * MX;
+  const type = new Uint8Array(gridSize(w, h));
+  for (let y = 0; y < h; y++) {
+    const row = y * w + (y >> 1), edgeRow = y < BORDER || y >= h - BORDER;
+    for (let x = 0; x < w; x++) {
+      const border = edgeRow || x < BORDER || x >= w - BORDER;
+      type[row + x] = border ? BORDER_TYPE : mapByteAt(m, x, y);
+    }
   }
-  return g;
+  return type;
+}
+
+function gridOf(t: ProvinceTerrain, type: Uint8Array): MenGrid {
+  const w = t.w * MX, h = t.h * MX;
+  return { W: t.w, H: t.h, map: t.flags, w, h, type, occ: new Int32Array(type.length), used: [], byIndex: new Map() };
+}
+
+/** Сетка людей из карты, построенная заново (свои массивы — их можно менять). */
+export function buildGrid(t: ProvinceTerrain): MenGrid {
+  return gridOf(t, buildType(t));
 }
 
 /** Все люди провинции в порядке кадра: племена 0…10, в племени командиры → одиночки → подчинённые (FUN_08147c40) 📖. */
@@ -185,7 +205,51 @@ export function inFootprintOf(g: MenGrid, b: Building, x: number, y: number): bo
   return footprintOf(g, b).some(f => f.cell.x === c.x && f.cell.y === c.y);
 }
 
-// ------------------------------------------------------------------ кэш сетки на кадр
+// ------------------------------------------------------------------ кэш сетки
+
+// Тип клеток зависит только от местности (W, H, байты карты: тип + флаги построек 0x40, края мира 0x80, анимаций 0xb), а
+// местность меняют стройка и снос (экономика), шатры похода (Realm), рамка края при входе (GameState.edgeFramed), смена
+// провинции, загрузка. Поэтому ключ кэша типа — само содержимое местности: на новом кадре шов terrain спрашивается, как и
+// раньше, его байты сравниваются с запомненными (≈ 13,7 тыс. байт — микросекунды), тип строится заново только при отличии.
+// Пропустить смену местности так нельзя. Кэш — в модуле, не в GameState: в сохранение, structuredClone и сравнения
+// состояний не попадает; клон, загрузка и другая провинция получают тип по своему содержимому. Массив типа общий и только
+// читается (запись — только buildType). Занятость — своя у каждого состояния (WeakMap), на новом кадре обнуляется.
+
+interface TypeEntry { W: number; H: number; flags: Uint8Array; type: Uint8Array }
+const TYPE_CACHE = 4; // число: местностей в кэше (провинция, вход в бой без рамки, лаборатория с несколькими состояниями)
+const types: TypeEntry[] = [];
+const stats = { builds: 0, hits: 0 };
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+};
+
+/** Тип клеток для местности: из кэша, если байты те же, иначе — построить. */
+function typeFor(t: ProvinceTerrain): Uint8Array {
+  for (let i = 0; i < types.length; i++) {
+    const e = types[i];
+    if (e.W !== t.w || e.H !== t.h || !sameBytes(e.flags, t.flags)) continue;
+    if (i) { types.splice(i, 1); types.unshift(e); }
+    stats.hits++;
+    return e.type;
+  }
+  const e: TypeEntry = { W: t.w, H: t.h, flags: t.flags.slice(), type: buildType(t) };
+  types.unshift(e);
+  if (types.length > TYPE_CACHE) types.length = TYPE_CACHE;
+  stats.builds++;
+  return e.type;
+}
+
+/** Счётчики кэша типа (тесты, профиль): сколько раз тип построен и сколько раз взят из кэша. */
+export const gridCacheStats = (): { builds: number; hits: number } => ({ ...stats });
+/** Забыть кэш типа (тесты). */
+export function resetGridCache(): void { types.length = 0; stats.builds = 0; stats.hits = 0; }
+/** Наблюдатель за сеткой нового кадра (тесты сверки кэша): состояние, провинция, сетка, местность шва. */
+export type GridProbe = (s: GameState, province: number, g: MenGrid, t: ProvinceTerrain) => void;
+let probe: GridProbe | null = null;
+export function setGridProbe(f: GridProbe | null): void { probe = f; }
 
 const cache = new WeakMap<GameState, { key: string; grid: MenGrid }>();
 /** Сетка провинции на этот кадр (карта — шов SimContext.terrain; нет карты — null). Занятость обновляется. */
@@ -195,10 +259,19 @@ export function gridFor(s: GameState, province: number, terrain: ((p: number) =>
   if (!terrain) return null;
   let c = cache.get(s);
   if (!c || c.key !== key) {
-    const t = terrain?.(province) ?? null;
+    const t = terrain(province);
     if (!t) return null;
-    c = { key, grid: buildGrid(t) };
+    const type = typeFor(t), old = c?.grid;
+    let g: MenGrid;
+    if (old && old.occ.length === type.length) { // та же величина: занятость с нуля, как у новой сетки
+      g = old;
+      g.W = t.w; g.H = t.h; g.w = t.w * MX; g.h = t.h * MX; g.map = t.flags; g.type = type;
+      g.occ.fill(0);
+      g.used.length = 0;
+    } else g = gridOf(t, type);
+    c = { key, grid: g };
     cache.set(s, c);
+    probe?.(s, province, g, t);
   }
   refreshOccupancy(c.grid, s.save.game.realm.provinces.items[province]);
   return c.grid;
