@@ -22,8 +22,7 @@ const CASES: [string, string, string][] = [
 ];
 
 describe('DailyTick 0x8216480 против сохранений эталона (formulas §3.4 ✅)', () => {
-  it.each(CASES)('%s → %s: %s', (before, after, _what) => {
-    if (!existsSync(W(before)) || !existsSync(W(after))) return; // нет общего work/ — нечего сверять
+  for (const [before, after, what] of CASES) it.skipIf(!existsSync(W(before)) || !existsSync(W(after)))(`${before} → ${after}: ${what}`, () => {
     const s = load(W(before)), want = load(W(after));
     const n = want.save.game.realm.day - s.save.game.realm.day;
     days(s, mctx(s, selap()), n);
