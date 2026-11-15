@@ -315,3 +315,9 @@
   `requests.ts:72` → `grid.ts:40`, TypeError; в браузере останавливает игровой цикл. Воспроизведение —
   `port/tests/playthrough/soak-known.test.ts` (после исправления перевернуть тест и убрать запись из
   `port/tests/playthrough/lib/soak-known.ts`).
+- 2026-11-15, от этапа 18 (замечание человека «люди двигаются дёргано»): упрощение «на кадре идущий не сдвигается между
+  клетками» снято — у оригинала сдвиг есть (`FUN_080997e0`, запись `stages/18-feedback/out/original.md`). Устарели записи
+  `out/README.md:50`, `out/assumptions.md:34` и п. 9 (:179) — поправить при следующем заходе. Правки в файлах этапа:
+  `app/combat-view.ts` (`combatPose` отдаёт `endFrame`, `stepAcc`), `app/combat-lab.ts`, `tests/combat-lab.test.ts`
+  (ожидание позы) и снимок `tests/__snapshots__/combat-lab/frames.json` (10 из 16 состояний: 9 — идущие со сдвигом,
+  move-forest — обход окна как `FUN_08148720`); причины — `stages/18-feedback/out/feedback.md`.

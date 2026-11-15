@@ -31,6 +31,20 @@ export const DEFAULT_TIME_SCALE = 6; // число: FUN_081fb5b0, ползуно
 export const PROVINCE_FRAME_US = 83333; // число: cProvince::Do @081da420, 0x14585
 const U16 = 0xffff; // число: (ushort) в FUN_081f97e0
 
+/** Решение «кадр провинции сейчас» для такта длиной dt (одно на всех: люди — ядро, камера — оболочка спрашивает frames).
+ *  Оригинал (cProvince::Do 📖) спит до 83 333 мкс с начала прошлого кадра; в браузере такт идёт раз в кадр монитора, поэтому
+ *  кадр провинции — в такт, ближайший к его моменту (acc + dt/2 ≥ кадр), а не в первый после: при 60 Гц 83 333 ≈ 5 × 16 667,
+ *  и правило «первый после» на краю давало то 4, то 6 тактов (этап 18, out/port-timing.md). Остаток со знаком (не больше
+ *  dt/2 в минус); не больше одного кадра за такт, отставание ≥ кадра не догоняется. При dt = кадр — каждый такт кадр,
+ *  остаток прежний (сверки с эталоном не меняются). */
+export function provinceFrameDue(accUs: number, dtUs: number): { due: boolean; accUs: number } {
+  let acc = accUs + dtUs;
+  if (acc + (dtUs >> 1) < PROVINCE_FRAME_US) return { due: false, accUs: acc };
+  acc -= PROVINCE_FRAME_US;
+  if (acc >= PROVINCE_FRAME_US) acc = 0;
+  return { due: true, accUs: acc };
+}
+
 export function newTimer(locks = 0): GameTimer { return { elapsedUs: 0, locks }; }
 
 export function timerLocked(t: GameTimer): boolean { return t.locks !== 0; } // FUN_081f57b0

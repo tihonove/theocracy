@@ -1,10 +1,9 @@
 /// <reference types="vite/client" />
 // Страница игры (play.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600.
-// Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, настенные часы → dt, кадр —
-// одним putImageData. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
+// Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, метка rAF → dt, кадр —
+// одним putImageData (если пиксели сменились). Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
 
 import { bootGameFiles } from '../lab/boot.ts';
-import { realClock } from '../platform/clock.ts';
 import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
@@ -15,7 +14,14 @@ import { PLAY_MODULES, REGISTRY } from '../registry.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
+const US_PER_MS = 1000; // число: мкс в мс (метка rAF — мс)
 const MAX_DT_US = 250000; // число: предел dt кадра (вкладка в фоне не должна давать скачок; своё — assumptions.md этапа 6)
+
+/** Тот же кадр (пиксели RGB565 по два в слове). */
+function samePixels(a: Uint32Array, b: Uint32Array): boolean {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
 
 async function main(): Promise<void> {
   const files = await bootGameFiles(document.getElementById('boot')!);
@@ -66,14 +72,22 @@ async function main(): Promise<void> {
     if (code) send({ kind: 'keyup', code });
   });
 
-  const clock = realClock();
-  let last = clock.nowUs();
-  const loop = () => {
-    const now = clock.nowUs();
-    app.tick(Math.min(MAX_DT_US, now - last));
+  // время такта — метка rAF (момент кадра монитора), не performance.now() в начале вызова: иначе дрожание вызова (до ±8 мс)
+  // перебрасывает кадр провинции на соседний кадр монитора (этап 18, out/port-timing.md)
+  let last: number | null = null;
+  // кадр без изменений (тот же RGB565, что прошлый показанный) не переводим в RGBA и не отдаём putImageData
+  let shown: Uint32Array | null = null;
+  const loop = (ts: number) => {
+    const now = Math.round(ts * US_PER_MS);
+    app.tick(last === null ? 0 : Math.min(MAX_DT_US, Math.max(0, now - last)));
     last = now;
-    frameToRgba(app.render(), img.data);
-    ctx.putImageData(img, 0, 0);
+    const f = app.render(), px = new Uint32Array(f.px.buffer, f.px.byteOffset, f.px.length >> 1);
+    if (!shown || !samePixels(px, shown)) {
+      frameToRgba(f, img.data);
+      ctx.putImageData(img, 0, 0);
+      if (!shown) shown = new Uint32Array(px.length);
+      shown.set(px);
+    }
     const s = app.shell;
     state.textContent = `экран: ${s.screen}${s.province !== null ? `, провинция ${s.province}` : ''}`;
     state.dataset.screen = s.screen;

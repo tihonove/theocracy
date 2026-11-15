@@ -30,6 +30,7 @@ import { provinceLabOpts, type ProvinceLabOpts } from './lab-views.ts';
 import { AppSession } from './session.ts';
 import { combatLabOpts, combatProvince, defaultSelection, liveSelection, playerOf, sendAndStep } from './combat-lab.ts';
 import { ordersAt, type OrderCtx } from './combat-orders.ts';
+import { combatPose } from './combat-view.ts';
 import { panelValuesFor } from './economy-panels.ts';
 import { magicReal, manaRow, pyramidRows, SPHERE_NAMES, withMagicValues } from './magic-values.ts';
 import { selectedSpell, spellButton, spellOrderAt, type SpellSelection } from './magic-orders.ts';
@@ -120,7 +121,7 @@ export async function magicFrameClick(s: Session, prov: number, sel: readonly nu
     if (c && c.type === 'cast' && c.caster === undefined) return { sel: [...sel], cmds: magicReal(s.modules) ? spellButton(ctx, live, c.spell, spellSel) : [c] };
     return { sel: [...sel], cmds: c ? [c] : [] };
   }
-  const m = manAt(pt, ctx.province, cam, WIN_PANEL);
+  const m = manAt(pt, ctx.province, cam, WIN_PANEL, { pose: combatPose });
   if (!m || m.tribe !== playerOf(s.state) || !alive(m)) return { sel: shift ? [...sel] : [], cmds: [] };
   if (!shift) return { sel: [m.index], cmds: [] };
   return { sel: sel.includes(m.index) ? sel.filter(i => i !== m.index) : [...sel, m.index], cmds: [] };

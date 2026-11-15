@@ -1,6 +1,6 @@
 # Допущения всех этапов — сводный список
 
-Собрано скриптом `stages/13-playthrough/src/gen-assumptions-all.ts` из `out/assumptions.md` этапов 5–18 — не править руками (раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; счётчики — число пометок в документе этапа. Документа нет у этапов: 18.
+Собрано скриптом `stages/13-playthrough/src/gen-assumptions-all.ts` из `out/assumptions.md` этапов 5–18 — не править руками (раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; счётчики — число пометок в документе этапа.
 
 ## Самое важное для играющего
 
@@ -50,9 +50,9 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 133 | 38 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 62 | 7 | 14 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 63 | 6 | 14 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 122 | 51 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 44 | 42 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 44 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 212 | 102 | 36 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 45 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -62,7 +62,8 @@
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
 | [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 41 | 14 | 13 |
 | [17-ai-tactics](#этап-17-ai-tactics) | [`stages/17-ai-tactics/out/assumptions.md`](../../../stages/17-ai-tactics/out/assumptions.md) | 31 | 9 | 10 |
-| **всего** | 13 документов | 1069 | 339 | 266 |
+| [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
+| **всего** | 14 документов | 1075 | 343 | 267 |
 
 <a id="этап-5-core"></a>
 
@@ -525,13 +526,14 @@
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
-- `port/src/view/province/hit.ts` — `//   cProvince::Paint 0x81d93b0 📖); из нескольких — нарисованный позже (ниже на экране) ❓.`
+- `port/src/view/province/hit.ts` — `//   нарисованный позже (ниже на экране) ❓.`
 - `port/src/view/province/hit.ts` — `//   Постройка — непрозрачный пиксель её картинки (кадр 0) под точкой; из нескольких — нарисованная позже ❓`
 - `port/src/view/province/hit.ts` — `//   Клетка — ромб, содержащий точку (geometry.cellAt, ❓ своё обращение проекции, проверено тестом как обратная).`
+- `port/src/view/province/hit.ts` — `*  у оригинала — пересечение рамки человека FUN_080991d0 с рамкой выделения ❓ в порте не так). */`
 - `port/src/view/province/panel.ts` — `export const BAR_TEXT: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: внутренность полосы между украшениями (по кадру fopanel3.raw) ❓`
 - `port/src/view/province/panel.ts` — `*  если у обработчика миссий есть что показать, FUN_0820f1f0 — ❓ в порте не считается; ✅ в кадрах — недоступна). */`
 - `port/src/view/province/people.ts` — `// карте (так строит матрицу ❓ — проверено кадрами: люди в постройках не видны); призрак (doing = 10) — не рисуется.`
-- `port/src/view/province/people.ts` — `// снаружи (по умолчанию 0, ❓ assumptions.md); тесты кадров ищут шаг каждого человека перебором (Д-39).`
+- `port/src/view/province/people.ts` — `// даёт поза снаружи (по умолчанию шаг 0 и без сдвига, ❓ assumptions.md); тесты кадров ищут шаг перебором (Д-39).`
 - `port/src/view/province/people.ts` — `/** Анимация человека: .spn и .idx для касты, варианта, действия (действия нет — стоит ❓). */`
 - `port/src/view/province/people.ts` — `/** Матрица людей: клетка (x, y) → человек; в клетке один человек (последний из списков ❓ — совпадений в образцах нет). */`
 - `port/src/view/province/radar.ts` — `//      (Man_IsVisibleToPlayer ≠ 2); племя 9 мигает (яркость ·2 в нечётных кадрах экрана — в порте не мигает ❓).`
@@ -1025,7 +1027,6 @@
 - `port/src/app/combat-orders.ts` — `//     0x80a8a80 → FUN_080a9ad0) 📖; кто из выделенных идёт — решает модуль боя (первый, FUN_081c0b20 не разобран ❓);`
 - `port/src/app/combat-orders.ts` — `//     «вне карты» ❓ (тип клетки DAT_084c9320 в виде не хранится).`
 - `port/src/app/combat-orders.ts` — `// разобрано ❓; правило выше — по указателям этапа 14 (attack над врагом, enter над постройкой).`
-- `port/src/app/combat-view.ts` — `//     сдвиг идущего между клетками (FUN_080997e0 — от +0x120/+0x121/+0x168) не разобран — человек рисуется в своей клетке ❓;`
 - `port/src/app/combat-view.ts` — `//     точки к новой на 32 направления (угол от «вверх» по часовой; округление ⌊n·θ/2π + 0.5⌋ ❓ — режим FPU не задан явно).`
 - `port/src/app/combat-view.ts` — `/** FUN_08146500: направление от a к b (0 — вверх, по часовой), 32 доли ❓ округление. */`
 - `port/src/combat/battle.ts` — `// переход людей — capture.ts; GAME OVER — ядро (core/gameend.ts) при выходе в Realm. Пометки: ✅ эталон / 📖 код / ❓.`
@@ -2247,7 +2248,7 @@
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/app/panels/cursors.ts` — `*  (spellNo в сохранении ядра не разобран ❓ — 0, пока модуль магии не даст своё через spellTarget); прочие — 0. */`
-- `port/src/app/panels/cursors.ts` — `const under = sc.viewId === VIEW_FAR ? null : manAt(c.pointer, sc.province, sc.view, win); // дальний вид: попадание по людям не разобрано ❓`
+- `port/src/app/panels/cursors.ts` — `const under = sc.viewId === VIEW_FAR ? null : manAt(c.pointer, sc.province, sc.view, win, sc.people); // дальний вид: попадание по людям не разобрано ❓`
 - `port/src/app/panels/cursors.ts` — `if (kind === 'spellcast') { // cSprABitmapAdd: вторая картинка — сложением, тем же кадром +0x60 (пиксели сложения с кадром не сверены ❓)`
 - `port/src/app/panels/input.ts` — `//   миссии, sator (0x14f, 3; 0xc5; l = 0x17) — место рождения: окна/режимы не этого куска ❓ (не открываются).`
 - `port/src/app/panels/input.ts` — `// обучения — это правила (этап 7), поэтому открытие и закрытие — команды-заготовки ядра (поля уточнит этап 7) ❓ имена.`
@@ -2643,3 +2644,38 @@
 - `port/tests/ai-tactics-play.test.ts` — `for (let f = 0; f < 1000; f++) { // число: кадров (B3: первые потери — кадр 204, игрок потерял всех к 581; порт — позже ❓ assumptions.md «темп боя»)`
 - `port/tests/lib/ai-tactics-replay.ts` — `// биты tribeMask «жив» и «виден» (осмотр жрецов): кадров боя тест не крутит — живой из записи считается видимым ❓`
 <!-- ❓ в коде: конец -->
+
+<a id="этап-18-feedback"></a>
+
+## Этап 18-feedback
+
+Источник: [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md).
+
+### Этап 18 — что не сверено с эталоном
+
+Подробности — [feedback.md](../../18-feedback/out/feedback.md), [original.md](../../18-feedback/out/original.md), [port-timing.md](../../18-feedback/out/port-timing.md). Блоки «❓ в коде»
+правок этого этапа пересобраны в `assumptions.md` этапов-владельцев модулей (6, 7, 8, 14) — `npm run gen:assumptions`.
+
+#### Сдвиг идущего
+1. 📖 Направление 5 (вектор (16, −10)) на записи не встретилось — из того же switch `FUN_080997e0`, что и сверенные 0–4, 6, 7.
+2. 📖 Ветка `k < 0 → 0` на записи не встретилась.
+3. 📖 Рамка выделения, знак верховного жреца, значок предмета, дальний вид (сдвиг / 5, `FUN_0809b6e0`), рамка попадания
+   щелчком (`FUN_080991d0`) — от сдвинутой точки только по коду; записью сверен спрайт.
+4. ❓ Выбор рамкой: оригинал (0x81de0c2) берёт людей по пересечению рамки человека с рамкой выделения, порт — по точке
+   рисования в рамке (так было и до этапа; теперь точка сдвинута).
+5. ❓ После загрузки сохранения у идущего (`doing 1`) живое состояние сброшено (frame 0, endFrame 1, stepAcc 0): до
+   первого шага рисуется со сдвигом на полный вектор (в старой клетке). По коду у оригинала так же; не сверено.
+6. ❓ Идущий работник, которого ведёт экономика: длина анимации E = 8 — допущение этапа 7.
+7. ❓ Маршрут V: мечник 9 кадров (f 89–97) с `doing 1` без смены клетки, на экране эталона его нет. Гипотеза — шаг в
+   постройку (человека нет в матрице людей, `FUN_08148720` не обходит); не проверено. Порт в этом месте с эталоном не сверен.
+8. Обход окна (`manCells`) — дословный перевод `FUN_08148720` 📖; на кадрах эталона (статичные области этапов 6, 14) не изменился.
+
+#### Темп кадров
+9. ✅ с оговоркой: 83 333 мкс подтверждены на эталоне при такте ×0.4 (82,45 ± 6,53 мс). С родным тактом эталон под Linux
+   идёт 33 мс на кадр (сон обрывает `SIGALRM` — известная ошибка, этап 1); Windows-версия не снималась.
+10. 📖 Устройство `cProvince::Do` (сон остатка, без переноса и догона; камера и люди — один кадр) — по коду.
+11. ❓ Правило «кадр провинции в ближайший вызов браузера» (`provinceFrameDue`) — приспособление к браузеру: у оригинала его
+    нет (он спит до границы). Чисел оригинала не меняет; при `dt = 83 333` поведение прежнее.
+12. Не измерено: мониторы не 60 Гц (75 / 144), настоящий браузер человека (мерился Chromium без окна), прокрутка камеры в
+    браузере (только тестом). Замер под CPU ×4 после правки шёл на более нагруженной машине — сравнение «до / после» под
+    нагрузкой нечистое (см. `port-timing.md`).

@@ -306,7 +306,8 @@ describe('приказы (combat-orders.ts) и бой на кадре (combat-vi
   it('поза — шаг анимации живого состояния; без него — нет позы', async () => {
     const s = await real('fight-1v1', 30);
     const m = manOf(s, defaultSelection(s.state, PROV)[0]);
-    expect(combatPose(m)).toEqual({ step: m.combat!.mv.frame, dir: m.dir });
+    const mv = m.combat!.mv; // этап 18: и поля шага для сдвига идущего (FUN_080997e0)
+    expect(combatPose(m)).toEqual({ step: mv.frame, dir: m.dir, endFrame: mv.endFrame, stepAcc: mv.stepAcc });
     expect(combatPose({ ...m, combat: undefined })).toBeUndefined();
   });
   it('снаряды: стрела — кадр по направлению (32), дуга, путь; файлы анимаций всех действий каст', async () => {

@@ -1,0 +1,134 @@
+{
+ "mode": "calm",
+ "wallMs": 35214.9,
+ "rafCalls": 1757,
+ "rafPeriodMs": 16.7,
+ "raf": {
+  "byTimestamp": {
+   "n": 1756,
+   "mean": 20.1,
+   "median": 16.7,
+   "min": 16.5,
+   "max": 100.1,
+   "p5": 16.6,
+   "p95": 33.4,
+   "p99": 50,
+   "sd": 8.7
+  },
+  "byPerfNow": {
+   "n": 1756,
+   "mean": 20.1,
+   "median": 16.6,
+   "min": 8.3,
+   "max": 96.7,
+   "p5": 10.5,
+   "p95": 40.8,
+   "p99": 59.8,
+   "sd": 10.4
+  }
+ },
+ "loopWorkMs": {
+  "n": 1757,
+  "mean": 16.6,
+  "median": 12.1,
+  "min": 6.5,
+  "max": 94.1,
+  "p5": 8,
+  "p95": 37.7,
+  "p99": 54.1,
+  "sd": 10.5
+ },
+ "tickMs": {
+  "n": 1757,
+  "mean": 6,
+  "median": 1.3,
+  "min": 0.6,
+  "max": 84.9,
+  "p5": 0.8,
+  "p95": 24.3,
+  "p99": 35,
+  "sd": 9
+ },
+ "renderMs": {
+  "n": 1757,
+  "mean": 9.4,
+  "median": 8.4,
+  "min": 5.1,
+  "max": 36.4,
+  "p5": 6.1,
+  "p95": 15.7,
+  "p99": 22.1,
+  "sd": 3.3
+ },
+ "tickOnProvinceFrameMs": {
+  "n": 422,
+  "mean": 20.2,
+  "median": 18.3,
+  "min": 10.8,
+  "max": 84.9,
+  "p5": 13.4,
+  "p95": 34.3,
+  "p99": 45.7,
+  "sd": 7.3
+ },
+ "putImageData": {
+  "calls": 453,
+  "perSec": 12.9
+ },
+ "province": {
+  "frames": 422,
+  "expected": 422.6,
+  "fps": 12,
+  "multiPerCall": 0,
+  "intervalMsPerfNow": {
+   "n": 421,
+   "mean": 83.3,
+   "median": 83.4,
+   "min": 38.5,
+   "max": 154.2,
+   "p5": 68.9,
+   "p95": 97.3,
+   "p99": 106.3,
+   "sd": 9.2
+  },
+  "intervalMsRafTs": {
+   "n": 421,
+   "mean": 83.3,
+   "median": 83.3,
+   "min": 49.9,
+   "max": 150,
+   "p5": 66.7,
+   "p95": 99.9,
+   "p99": 100,
+   "sd": 7.2
+  },
+  "histRafFrames": {
+   "3": 5,
+   "4": 18,
+   "5": 373,
+   "6": 24,
+   "9": 1
+  },
+  "callsPerFrame": {
+   "1": 14,
+   "2": 15,
+   "3": 49,
+   "4": 157,
+   "5": 185,
+   "6": 1
+  },
+  "offHalfFramePct": 11.4,
+  "offOneFramePct": 1.4
+ },
+ "accumulator": {
+  "replayFrames": 422,
+  "portFrames": 422,
+  "resets": 0,
+  "lostMs": 0,
+  "clampMs": 0,
+  "lostPctOfWall": 0
+ },
+ "man": {
+  "cellChanges": 34
+ }
+}
