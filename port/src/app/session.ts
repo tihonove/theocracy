@@ -29,7 +29,7 @@ import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
 import { selRect } from './province-input.ts';
-import { mapWindow } from '../view/province/index.ts';
+import { mapWindow, menOnMap } from '../view/province/index.ts';
 
 import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
 
@@ -464,15 +464,17 @@ export class AppSession {
 
   /** Этап 8: на карте появились касты, чьих анимаций нет (пришли враги, родился человек) — догрузить (кадр без них — пропуск). */
   private loadingCombat = false;
-  /** Провинция, кадр и длина журнала прошлой проверки: люди на карте меняются только в кадре провинции или от команд/событий —
-   *  без них список файлов (combatFiles, ~0,7 мс) не пересчитывать каждый такт (этап 19 — профиль). */
+  /** Провинция и набор каст на карте прошлой проверки: файлы боя зависят только от каст (combatFiles: анимации каст и снаряды),
+   *  поэтому список (~0,7 мс, Set и регулярки по всем людям) — только при смене набора, а не каждый такт (этап 19 — профиль). */
   private combatChecked = '';
   private loadCombatFiles(): void {
     const i = this.shell.province;
     if (this.loadingCombat || !this.game || i === null || this.shell.screen !== 'game') return;
-    const ck = `${i}:${provinceFrames(this.game.state)}:${this.log.length}`;
-    if (ck === this.combatChecked) return;
     const p = this.game.state.save.game.realm.provinces.items[i];
+    const castes = new Set<number>();
+    if (p) for (const m of menOnMap(p)) castes.add(m.caste);
+    const ck = `${i}:${[...castes].sort((a, b) => a - b).join(',')}`;
+    if (ck === this.combatChecked) return;
     const miss = p ? combatFiles(p).filter(f => !this.res.has(f)) : [];
     if (!miss.length) { this.combatChecked = ck; return; } // всё есть — до следующего кадра/события не проверять
     this.loadingCombat = true;
