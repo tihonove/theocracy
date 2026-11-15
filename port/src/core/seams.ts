@@ -105,6 +105,30 @@ export interface BattleOps {
   manAt(x: number, y: number): Man | null;
   /** FUN_080a8120 (взять предмет cMitemObj) + prov.vslot 0xdc (убрать объект с карты). true — взят. */
   takeItemFrom(m: Man, obj: Man): boolean;
+  // ---- метки TD (cRouteSearchTD, клетки карты; нападающий ИИ — CalculateGroups 0x8062f10, Init 0x805f200)
+  /** FUN_081540c0: снять все метки. */
+  clearMarks(): void;
+  /** FUN_08152cf0: метка `v` в клетке карты `c` и кольцах 1…r−1 (присваивание). */
+  mark(c: ManCell, r: number, v: number): void;
+  /** FUN_08153050: волна от клетки карты до соседства с меткой 1 (метки 2 не раскрываются), затем назад до клетки без метки;
+   *  нет — null. */
+  waveToMark(start: ManCell): ManCell | null;
+  // ---- жрецы ИИ (AI_PriestCastSpells 0x80584f0, этап 17)
+  /** vtable +0x80 (vslot30) «колдует сейчас» (Man.isHighPriest — vslot33). */
+  isCaster(m: Man): boolean;
+  /** Текущий обзор (+0xb0). */
+  vision(m: Man): number;
+  /** FUN_08065890: осмотр (тип 4, немедленно) — все племена 0…10, флаги 0x50000, d < r, по порядку спирали. */
+  lookAll(at: ManCell, r: number): Man[];
+  /** Man_CanRetaliate 0x809d2b0(v, a): a жив, враг v и смотрит на него. */
+  canRetaliate(v: Man, a: Man): boolean;
+  /** prov.vslot44 0x81d3af0: на человеке заклинание его племени (SpellCaster.ownSpellOn). */
+  ownSpellOn(m: Man): boolean;
+  /** SelectSpell FUN_080a9060 (spellNo := кнопка; тип цели 1 → CastSelf), CastAt FUN_080a90d0, CastAtPoint FUN_080a9110
+   *  (оглушённому — ничего). */
+  selectSpell(m: Man, button: number): void;
+  castAt(m: Man, target: Man): void;
+  castAtPoint(m: Man, at: ManCell): void;
 }
 
 // ------------------------------------------------------------------ заклинания: жрец (бой) ↔ объект cSpell (магия), этап 9
@@ -131,6 +155,11 @@ export interface SpellCaster {
   destroy(s: GameState, province: number, id: number, body: SpellBody): void;
   /** FUN_080a6cc0(жрец, spell, 1): объект в ufoList — Cancel (vslot10), иначе удалить. */
   release(s: GameState, province: number, id: number, body: SpellBody): void;
+  /** vslot32 (+0x88) жреца: тип цели заклинания кнопки `button` (1 — без цели, 2 враг, 3 свой, 4 точка; нет — 0). Этап 17. */
+  aim(caster: Man, button: number): number;
+  /** prov.vslot44 0x81d3af0: в ufoList есть заклинание, чьи люди (+0x388) включают `m`, а заклинатель (жив, не призрак) — его
+   *  племени. Этап 17 (жрецы ИИ). */
+  ownSpellOn(s: GameState, province: number, m: Man, body: SpellBody): boolean;
 }
 
 /** Люди для заклинаний — тело cMan в руках модуля боя. Номера — Man.index. Все «Man_*» — как в оригинале (проверки «жив»
@@ -199,7 +228,8 @@ export const STEP_WAIT = -2; // число: код ответа шва (не н�
 
 /** Статические данные мира для такта (не состояние: из файлов игры). Даёт приложение (app/terrain.ts). */
 export interface World {
-  terrain(province: number): ProvinceTerrain | null;
+  /** `framed` — край мира с рамкой (GameState.edgeFramed; нет — с рамкой). */
+  terrain(province: number, framed?: boolean): ProvinceTerrain | null;
   /** tribe%d.dsc (SimContext.tribeDescr); нет — null. */
   tribeDescr?(tribe: number): TribeDescr | null;
   /** data/descr/forms/tribe%d.dsc (SimContext.tribeForms); нет — null. Этап 17. */

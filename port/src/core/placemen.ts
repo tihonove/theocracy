@@ -27,6 +27,7 @@
 //   - проходы k = 1…5 у одиночек — по коду лидеров (таблица переходов проверена только для k = 0).
 
 import type { Man, SaveData } from './save/index.ts';
+import type { BattleOps } from './seams.ts';
 import { menOf } from './query.ts';
 
 /** Клетки карты провинции, нужные правилам (статические данные карты — шов SimContext.terrain). */
@@ -245,4 +246,29 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
     }
   }
   return res;
+}
+
+/**
+ * FUN_081c6500 (cProvince::vslot1 после cBattleAI::Init, на каждую непустую точку входа по порядку) 📖 этап 17: люди точки
+ * входа — в списки провинции (FUN_081d7c50: отряд — в конец отрядов, одиночка — в конец одиночек) и на карту: свободные
+ * клетки волной от клетки точки (FUN_08151160, нужно = живых, режим 1, через постройки); по порядку — у отряда сначала
+ * подчинённые, затем командир, затем одиночки; живому — следующая клетка (причина 3), мёртвому / без клетки — без места.
+ * Геометрия — шов боя (SimContext.battleOps). Нет шва — люди остаются в точке входа (как раньше).
+ */
+export function placeEntryMen(save: SaveData, province: number, ops: Pick<BattleOps, 'freePlaces' | 'placeAt'>): number {
+  const p = save.game.realm.provinces.items[province];
+  const alive = (m: Man) => m.cur[0] > 0 && m.doing !== DOING_DIE && m.doing !== DOING_GHOST;
+  let moved = 0;
+  for (const e of p.enterPositions) {
+    const all = menOf(e.men);
+    if (!all.length) continue;
+    const free = ops.freePlaces({ x: e.x, y: e.y }, all.filter(alive).length, 1, true);
+    const put = (m: Man) => { ops.placeAt(m, alive(m) ? free.shift() ?? null : null); moved++; };
+    const t = all[0].tribe;
+    const l = (p.men[t] ??= { groups: [], singles: [] });
+    for (const g of e.men.groups) { l.groups.push(g); for (const m of g.members) put(m); put(g.leader); }
+    for (const m of e.men.singles) { l.singles.push(m); put(m); }
+    e.men = { groups: [], singles: [] };
+  }
+  return moved;
 }

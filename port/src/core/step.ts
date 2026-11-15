@@ -30,7 +30,7 @@ import {
 } from './time.ts';
 import { addDays } from './calendar.ts';
 import { aiManaOnProvinceEnter } from './newgame.ts';
-import { placeVoidMen } from './placemen.ts';
+import { placeEntryMen, placeVoidMen } from './placemen.ts';
 import { realmGameEnd } from './gameend.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
@@ -56,7 +56,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   const events: GameEvent[] = [];
   const ctx: SimContext = {
     params,
-    terrain: world ? p => world.terrain(p) : undefined,
+    terrain: world ? p => world.terrain(p, s.edgeFramed ?? true) : undefined,
     tribeDescr: world?.tribeDescr ? t => world.tribeDescr!(t) : undefined,
     rng: s.rng.main,
     emit: e => { events.push(e); },
@@ -132,6 +132,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       mods.economy.provinceEnter?.(s, c.province, ctx);
       aiManaOnProvinceEnter(s.save, ctx.params);
       mods.ai.provinceEnter?.(s, c.province, ctx); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
+      s.edgeFramed = !hostilesAtEntry(s, c.province); // edgeMargin: FUN_081d7e40(this, 1) → vslot43 (этап 17)
       // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
       // SetupBattleAI 0x8060ec0 (в оригинале — между AISpawnArmy и AIPlaceWorkers; в порте ГСЧ между ними нет — этап 17)
       const battle = mods.ai.battleSetup?.(s, c.province, ctx) ?? false;
@@ -139,6 +140,8 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const player = s.save.game.playerTribe;
       if (terrain) placeVoidMen(s.save, c.province, terrain, battle ? t => t < AI_TRIBES && t !== player : undefined);
       if (battle) mods.ai.battleInit?.(s, c.province, ctx); // cBattleAI::Init 0x805f200 — до точек входа (этап 17)
+      const ops = ctx.battleOps?.(s, c.province); // FUN_081c6500: люди точек входа — в провинцию (шов боя; этап 17)
+      if (ops) placeEntryMen(s.save, c.province, ops);
       s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0, owner: s.save.game.realm.provinces.items[c.province].owner };
       ctx.emit({ type: 'enteredProvince', province: c.province });
       return;
@@ -151,6 +154,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
       mods.ai.provinceLeave?.(s, p, ownerAtEnter, ctx); // там же: AIMenToArmy владельца при входе (DAT_0865aa8c; этап 11)
       s.screen = { kind: 'realm' };
+      delete s.edgeFramed;
       unlockRealm(s, ctx); // FUN_081f9430
       if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
       mods.realm.provinceLeave?.(s, p, ctx); // FUN_081fa220: люди в постройках-выходах → отряды Realm (этап 10)
@@ -162,6 +166,24 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
   for (const a of SIM_ASPECTS) if (mods[a].command?.(s, c, ctx)) return;
   reject(c, 'ни один модуль не исполнил', ctx);
 }
+
+/** hostilesPresent при входе (FUN_081d7e40(this, 1)) 📖: живой человек не игрока (племя ≠ 9, любой касты) и живой человек
+ *  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые). */
+function hostilesAtEntry(s: GameState, province: number): boolean {
+  const p = s.save.game.realm.provinces.items[province], player = s.save.game.playerTribe;
+  const live = (m: { cur: number[]; doing: number }) => m.cur[0] > 0 && m.doing !== 2 && m.doing !== 10; // число: doing 2 умирает, 10 призрак
+  let foe = false, mine = false;
+  const scan = (l: { groups: { leader: { tribe: number; cur: number[]; doing: number }; members: { tribe: number; cur: number[]; doing: number }[] }[]; singles: { tribe: number; cur: number[]; doing: number }[] }) => {
+    for (const m of [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]) {
+      if (!live(m)) continue;
+      if (m.tribe === player) mine = true; else if (m.tribe !== NEUTRAL_ITEMS) foe = true;
+    }
+  };
+  for (const l of p.men) if (l) scan(l);
+  for (const e of p.enterPositions) scan(e.men);
+  return foe && mine;
+}
+const NEUTRAL_ITEMS = 9; // число: племя 9 — предметы на карте (не враг)
 
 function reject(c: Command, reason: string, ctx: SimContext): void {
   ctx.emit({ type: 'unhandled', command: c, reason });
