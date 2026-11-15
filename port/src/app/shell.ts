@@ -28,6 +28,8 @@ import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import { windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
 import type { ProvPointer } from './panels/cursors.ts';
+import { PROV_SETTINGS_BUTTON, settingsWindowInput } from './panels/prov-settings.ts';
+import { settingsUiOf } from '../view/panels/index.ts';
 import { EDIT_FONT, editRowClick, editRowKey, editRowLayout, editRowOf, pulseNext, type EditRow } from '../view/panels/windows/index.ts';
 
 /** Пункт меню Load (cApplication::Start, id 4 → экран загрузки). */
@@ -187,6 +189,15 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   const actions: Action[] = [];
   // окно выхода меню/провинции открыто — модально: только его кнопки (провинция под ним живёт — shellFrame)
   if (windowsOpen(s.windows)) {
+    if (s.windows!.settings) { // Game Settings провинции (этап 16, В2): модально — ввод только окну (prov-settings.ts)
+      const ph = hit?.panels?.() ?? null;
+      if (ph) {
+        const w = settingsWindowInput(s.windows!.settings, e, r.fired, ph.ctx);
+        st.windows = { ...s.windows, settings: w.ui };
+        actions.push(...w.actions);
+      }
+      return { state: st, actions };
+    }
     const pc0 = st.screen === 'game' ? hit?.province?.() ?? null : null;
     const w = windowsFired(s.windows!, r.fired, pc0 && st.province !== null ? { tribe: pc0.playerTribe, province: st.province } : null);
     st.windows = w.state;
@@ -241,6 +252,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
       else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; }
     }
+    if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; return { state: { ...st, prov: { ...st.prov, panel: pn.side.open, panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y);
     if (info) { // Province Info — карта и клавиши провинции не работают; ползунки работ наместника (этап 15)
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
@@ -324,7 +336,8 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
   }
   // провинция: кадр прокрутки (раз в кадр провинции)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
-  if (pc && s.prov) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
+  // окно Settings модально (+0x6e): кадр 0x40 до карты не доходит (cVObject::ProcessTree) — прокрутки у края нет ✅ v2-modal
+  if (pc && s.prov && !s.windows?.settings) st.prov = provTick(s.prov, dtUs, s.pointer, pc);
   if (st.prov?.panels?.storage) st.prov = { ...st.prov, panels: infoStorageFrame(st.prov.panels, pressedOf(st.buttons)) }; // этап 16, В1: автоповтор ▲/▼
   // указатель провинции (FUN_081e76e0; окно поверх — move, FUN_081e72f0): смена — SetPointer → Init анимации нажатия
   if (pc && s.prov && hit?.provPointer) {

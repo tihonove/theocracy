@@ -15,8 +15,9 @@
 //   «eUnitCMD»), по выделенному — Transportation Panel; по точке с несколькими отрядами — список cUnitReq; в режиме 3 мимо
 //   отрядов — снять выделение (режим 0); правый клик в режиме 3 по провинции — Caravan Command Panel (FUN_081ab710) для
 //   первого выделенного, выделение снимается.
-// Пока открыто окно, работают только его кнопки и клавиши (❓ в оригинале Settings и Storage не модальны —
-// stages/14-panels/out/assumptions.md, «Realm»).
+// Пока открыто окно, работают только его кнопки и клавиши: окна модальны — построители ставят им +0x6e = 1, и
+// cVObject::ProcessTree (libmvos 0x8cb80) дальше такого ребёнка событие не несёт (Settings — cRealmMenu::Notify 0x8191d20,
+// Storage — FUN_081ac4b0) ✅ эталон, набор v2-modal этапа 16 (tests/panels-v2-settings.test.ts; разбор — prov-settings.ts).
 
 import type { Command, GameSettings, GameState, Params } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
