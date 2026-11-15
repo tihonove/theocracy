@@ -243,9 +243,9 @@ class MS(Session):
         p0 = len(self.log())
         self.live('sleep 0.3', f'type {cmd}', 'sleep 0.2', 'key Return', f'sleep {wait}')
         out = self.log()[p0:]
-        for _ in range(4):
-            self.live('sleep 0.3', 'keydown Alt_L', 'sleep 0.2', 'key c', 'sleep 0.2', 'keyup Alt_L')
-            if self.live('wait_log "Hide console" 3'):
+        for _ in range(10):
+            self.live('sleep 0.5', 'keydown Alt_L', 'sleep 0.4', 'key c', 'sleep 0.4', 'keyup Alt_L')
+            if self.wait_re('Hide console', p0, 3):
                 break
         else:
             raise RuntimeError('консоль не закрылась (Alt+C)')
@@ -402,7 +402,7 @@ def exit_province(s, how='escape', D=None, watch=0):
         p0 = len(s.log())
         for attempt in ('click', 'click', 'Return'):
             if attempt == 'click':
-                s.live(f'move {btn[0]} {btn[1]}', 'sleep 0.5', f'click {btn[0]} {btn[1]}')
+                s.live(f'move {btn[0]} {btn[1]}', 'sleep 0.5', 'down', 'sleep 0.3', 'up')
             else:
                 s.live('key Return')
             if s.wait_re(r'(Shell Restored to Realm Shell|Show battlestat|LINES =|Battle)', p0, 3):
@@ -416,6 +416,11 @@ def exit_province(s, how='escape', D=None, watch=0):
         if not ok:
             s.shot('stuck', park=(400, 560))
             raise RuntimeError('не вышли в Realm')
+        if 'GAME OVER' in tail or 'YOU WIN' in tail:
+            s.live('sleep 2')
+            s.shot(f'end-exit-{k}')
+            s.ev('gameEnd', log=clean(tail)[-30:])
+            raise GameEnd(s.day())
         if 'Show battlestat' in tail:
             s.live('sleep 1.5')
             s.shot(f'battlestat-{k}', park=(400, 560))
@@ -437,6 +442,28 @@ def exit_province(s, how='escape', D=None, watch=0):
         s.shot(f'after-exit-{k:02d}')
     s.live('sleep 1.5', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
     return s.since()
+
+
+def killtribe(s, t, tag):
+    """Консоль провинции `killtribe t`: все люди племени t гибнут; если это были все враги — «Battle situation end» и через
+    ~40 кадров окно итога боя (battlestat; Continue выводит в Realm). Консоль закрываем (Alt+C) сразу после ввода, до окна
+    итога: открытая консоль при уходе из провинции роняет игру при следующем открытии (SIGSEGV в cVObject::ProcessTree)."""
+    p0 = len(s.log())
+    for _ in range(3):
+        s.live('move 400 560', 'sleep 0.3', 'console')
+        if s.wait_re('Show console for editing', p0, 4):
+            break
+    s.live('sleep 0.3', f'type killtribe {t}', 'sleep 0.2', 'key Return')
+    for _ in range(8):
+        s.live('sleep 0.2', 'keydown Alt_L', 'sleep 0.3', 'key c', 'sleep 0.3', 'keyup Alt_L')
+        if s.wait_re('Hide console', p0, 1.5):
+            break
+    if s.wait_re('Battle situation end', p0, 8):
+        s.live('sleep 2.5')
+        s.shot(f'{tag}-battlestat', park=(400, 560))
+        s.live('move 400 424', 'sleep 0.3', 'click 400 424', 'sleep 1.5')
+    s.shot(f'{tag}-afterkill', park=(400, 560))
+    return clean(s.log()[p0:])[-15:]
 
 
 def give(s, prov, men=None):
@@ -611,61 +638,88 @@ def spain_units(st):
 
 
 def spain_run(sid, kill=False, landings=8, ms_per_day=200):
-    """6/8/9. Испанцы: t01 (msPerDay → ms_per_day, только темп) → `date 1519 4 5` → по суткам через каждую высадку
-    (вехи до/после, missionstat, отряд, ГСЧ). kill — после высадки войти в 25 и `killtribe 6` (испанцы без провинций → победа)."""
+    """6/8/9. Испанцы: t01 (msPerDay → ms_per_day, только темп) → `date 1519 4 5` → через каждую высадку: веха накануне
+    (Lk-pre), быстрая трасса Realm (отряд испанцев, realm.jsonl) до высадки, веха после (Lk-post), missionstat; затем вход в 25
+    (испанцы у входа → люди в провинции: состав), kill — `killtribe 6` и выход (испанцы без провинций → победа после 6-й);
+    иначе выход Emulate (автобой; поражение SPAIN, если 25 потеряна)."""
     D = fresh(sid)
     edit_tsg(T01, D / 'before.tsg', f'r.msPerDay = {ms_per_day}')
     s = load_session(f's12-{sid}-{tag()}', D / 'before.tsg')
     meta = dict(id=sid, src='start/t01.tsg', edited=f'msPerDay 1000 → {ms_per_day} (только темп)', kill=kill, err=None,
                 landings=[])
     tr = MissionTracer(s.mem, D / 'mh.jsonl')
+    rt = None
     try:
         s.date(1519, 4, 5)
         meta['ms_date'] = s.missionstat(D, 'date')
         k = 0
         while k < landings:
             h = s.mh()
-            nxt = min(t[0] for t in h['timers'][2:] if t[3] and not (t[2] and t[4] == 0) and t[0] > s.day() - 1)
-            # до высадки: стать на сутки nxt−1 (тик дня nxt−1 → дата nxt; таймер сравнивается с датой обработчика)
-            s.run_until(lambda x: x['day'] >= nxt - 1, label='pre', D=D)
+            live = [t[0] for t in h['timers'][2:] if t[3] and not (t[2] and t[4] == 0) and t[0] >= s.day() - 1]
+            if not live:
+                break
+            nxt = min(live)
+            cnt0 = s.mh()['spainEntered']
+            if s.day() < nxt - 2:
+                s.run_until(lambda x: x['day'] >= nxt - 2 or s.mh()['spainEntered'] != cnt0, label='pre', D=D)
             pre = milestone(s, D, meta, f'L{k + 1}-pre')
             hpre = s.mh()
-            n0 = len(spain_units(s.state()))
-            s.run_until(lambda x: x['day'] >= nxt + 1 or s.mh()['spainEntered'] != hpre['spainEntered'] or
-                        len(spain_units(x)) > n0, label='land', D=D)
+            pre['landedBefore'] = hpre['spainEntered'] != cnt0
+            rt = RealmTracer(s.mem, D / f'realm-L{k + 1}.jsonl', period=0.004,
+                             extra=lambda m: {'rng': rng(m), 'spainEntered': mh_state(m)['spainEntered']})
+            if not pre['landedBefore']:
+                s.run_until(lambda x: s.mh()['spainEntered'] != hpre['spainEntered'] or x['day'] >= nxt + 2, label='land', D=D)
+            s.live('sleep 1')
+            rows = rt.stop()
+            rt = None
+            sp = [dict(t=r['t'], day=r['day'], rng=r['rng'], units=spain_units(r)) for r in rows if spain_units(r)]
             st = s.state()
-            row = dict(k=k + 1, timerDay=fmt_day(nxt), day=fmt_day(st['day']), pre=pre, mhPre=hpre, mhPost=s.mh(),
-                       spain=spain_units(st), rngPost=rng(s.mem), owners=owners(s.mem))
+            row = dict(k=k + 1, timerDay=fmt_day(nxt), day=fmt_day(st['day']), pre=pre, mhPost=s.mh(),
+                       spainSeen=sp[:3], spainLast=sp[-1:] if sp else [], rngPost=rng(s.mem), owners=owners(s.mem))
             row['post'] = milestone(s, D, meta, f'L{k + 1}-post')
-            row['ms'] = s.missionstat(D, f'L{k + 1}')[0]['timers']
+            if not kill:                 # в прогоне с killtribe консоль Realm не трогаем (см. killtribe); обработчик — из памяти
+                row['ms'] = s.missionstat(D, f'L{k + 1}')[0]['timers']
             s.shot(f'L{k + 1}-realm', park=REALM_PARK)
             meta['landings'].append(row)
-            log(f'  высадка {k + 1}: {[(u["armies"], u["prov"], u["town"]) for u in row["spain"]]} счётчик {row["mhPost"]["spainEntered"]}')
+            log(f'  высадка {k + 1}: {[(u["armies"], u["prov"], u["dst"]) for x in sp[:1] for u in x["units"]]} '
+                f'счётчик {row["mhPost"]["spainEntered"]}')
             k += 1
+            # испанцы у входа в провинцию высадки — время Realm стоит, пока игрок не войдёт
+            own = owners(s.mem)
+            target = 25 if own[25] == 0 else next((p for p in (15, 25, 32, 5) if own[p] == 0), None)
+            if target is None:
+                continue
+            row['enterRng'] = rng(s.mem)
+            row['enterLog'] = clean(enter_province(s, target))[-30:]
+            s.live('sleep 3')
+            snap = prov_snapshot(s)
+            row['inside'] = {'prov': target, 'byTribeCaste': snap['byTribeCaste'], 'rng': snap['rng'], 'frame': snap['frame']}
+            (D / f'province-L{k}.json').write_text(json.dumps(snap, separators=(',', ':')))
+            s.shot(f'L{k}-in{target}', park=(400, 560))
             if kill:
-                s.run_days(2, D=D)
-                enter_province(s, 25)
-                s.live('sleep 2')
-                snap = prov_snapshot(s)
-                row['inside25'] = snap['byTribeCaste']
-                s.shot(f'L{k}-in25', park=(400, 560))
-                row['killtribe'] = s.con_raw('killtribe 6', at=(400, 560))
-                s.live('sleep 1')
-                row['exitLog'] = clean(exit_province(s, 'escape'))[-20:]
-                row['ownersAfterKill'] = owners(s.mem)
+                p0 = len(s.log())
+                row['killtribe'] = killtribe(s, 6, f'L{k}')
+                if 'Shell Restored to Realm Shell' not in s.log()[p0:]:   # окно итога боя само выводит в Realm
+                    row['exitLog'] = clean(exit_province(s, 'escape'))[-20:]
+                s.live('sleep 1.5', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
+            else:
+                row['exitLog'] = clean(exit_province(s, 'emulate'))[-20:]
+            row['ownersAfter'] = owners(s.mem)
+            row['mhAfter'] = s.mh()
+            milestone(s, D, meta, f'L{k}-after')
         s.run_days(5, D=D)
         milestone(s, D, meta, 'end')
     except GameEnd as e:
-        meta['gameEnd'] = e.args[0]
-        try:
-            milestone(s, D, meta, 'gameend')
-        except Exception:
-            pass
+        meta['gameEnd'] = e.args[0]       # экран конца игры: сохранение недоступно (вехи нет)
+        meta['mhEnd'] = s.mh()
+        meta['ownersEnd'] = owners(s.mem)
     except Exception as e:
         meta['err'] = repr(e)
     finally:
+        if rt:
+            rt.stop()
         meta['log'] = [l for l in clean(s.log()) if re.search(r'(?i)spain|win|game over|mission|Initializ|Activat|LINES|'
-                                                            r'Prov |Units|Entered|#####|lost|attack|captur', l)][-400:]
+                                                            r'Prov |Units|Entered|#####|lost|attack|captur|Battle|Before|After', l)][-400:]
         finish(s, D, meta, tr)
 
 

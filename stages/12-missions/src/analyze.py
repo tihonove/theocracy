@@ -9,12 +9,13 @@
 Формат миссии в трассе: [день, complete, active, initialized, timeIsActive, endDelay, finished, firstTime] (mlib.mh_state).
 Таймер: [день, missionNo, fired, armed, landingsLeft]. День — номер суток (год·365 + месяц·20 + день, с нуля).
 """
-import json, subprocess, sys
+import json, re, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from mlib import WORK, REPO, fmt_day, MISSION_NAMES, TIMER_NAMES  # noqa: E402
+from mission_oracle import parse_missionstat  # noqa: E402
 
 SC = WORK / 'scenarios'
 OUT = REPO / 'stages/12-missions/out/records'
@@ -71,7 +72,11 @@ def analyze(sid):
     rec = {'id': sid, 'src': meta.get('src'), 'edited': meta.get('edited'), 'err': meta.get('err'),
            'gameEnd': meta.get('gameEnd'), 'missionNames': MISSION_NAMES[1:], 'timerNames': TIMER_NAMES,
            'events': [slim_event(e) for e in meta.get('events', [])], 'trace': trace(D), 'missed': meta.get('missed')}
-    rec['missionstat'] = {k[3:]: ms_brief(v[0] if isinstance(v, list) else v) for k, v in meta.items() if k.startswith('ms_')}
+    # missionstat — из файлов ответа как есть (missionstat-<метка>.txt; метки времени журнала срезаются)
+    rec['missionstat'] = {}
+    for f in sorted(D.glob('missionstat-*.txt')):
+        lines = [re.sub(r'^\[\s*[\d.]+\] ', '', l) for l in f.read_text().splitlines()]
+        rec['missionstat'][f.stem[12:]] = ms_brief(parse_missionstat(lines))
     rec['saves'] = []
     for s in meta.get('saves', []):
         s = dict(s)
