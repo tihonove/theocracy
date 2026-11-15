@@ -308,3 +308,4 @@
   `app/combat-view.ts` (`combatPose` отдаёт `endFrame`, `stepAcc`), `app/combat-lab.ts`, `tests/combat-lab.test.ts`
   (ожидание позы) и снимок `tests/__snapshots__/combat-lab/frames.json` (10 из 16 состояний: 9 — идущие со сдвигом,
   move-forest — обход окна как `FUN_08148720`); причины — `stages/18-feedback/out/feedback.md`.
+- 2026-11-15, от этапа 19 (подробно — `stages/19-frame-pacing/out/timing.md`, «Причина тяжёлого такта»): `gridFor`/`buildGrid` (`port/src/combat/grid.ts`) перестраивает сетку людей 258×477 на каждом кадре провинции, объект на клетку в `manToMapCell` — 16–17 мс на кадр (≈ 40 мс под CPU ×4), то быстро, то медленно по состоянию JIT; из-за этого темп под ×4 — 10,0 к/с вместо 12. Код не правили; предложен этап в `sprints/sprint-3.md`.
