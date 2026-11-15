@@ -1,6 +1,6 @@
 // Виды лаборатории этапа 12 (окна миссий, список миссий, высадка испанцев): каждый — на любом состоянии каталога и любом наборе
 // модулей (окна — вид, данные — чистые функции модуля миссий над состоянием; модуль не обязан быть «в наборе»). Кадр считается
-// в node тем же кодом, что страница игры (tests/missions-lab.test.ts). Адреса — stages/12-missions/out/how-to-run-G.md.
+// в node тем же кодом, что страница игры (tests/missions-lab.test.ts). Адреса — stages/12-missions/out/how-to-run.md.
 //   mission-info       — окно cVOMissionInfo: text=<ключ .sdb> или m=<1…11>&kind=info|s|e|f|i[&early=1]; без них — последнее
 //                        окно из журнала сессии (missionInfo), иначе mission03_info; scroll=<пикс. от начала свитка> (50);
 //   mission-outcome    — окно итога миссии m (3) с result=1 (успех, text_e) | 2 (провал, text_f), early=1 — ветка «1»;

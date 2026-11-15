@@ -94,7 +94,7 @@ describe('клетка у точки (freeCellNear) и правка людей �
     const h12 = createManObject(35, 0, 1, q, P, rngInit()); const v = h12.visionBase; setHeroId(s, h12, 12, P); // число: Turmoth
     expect(h12.visionBase).toBe((v + P.HERO12_VIS_MOD) & 0xff); // число: байт
     expect([giveItem(h, 1), giveItem(h, 2), giveItem(h, 3)]).toEqual([true, true, false]); // число: типы предметов
-    expect(h.items.map(i => i.flag)).toEqual([0, 0]); // не надеты ❓ (assumptions-V1.md, раздел В2)
+    expect(h.items.map(i => i.flag)).toEqual([0, 0]); // не надеты ❓ (assumptions.md, «Не реализовано»)
   });
   it('герой не встал — «Failed to place hero», предметов нет; предмет на землю — cMitemObj племени 9', () => {
     const s = start(), c = ctxWith(s, { terrain: () => flat }), b = { s, ctx: c, n: 4 };

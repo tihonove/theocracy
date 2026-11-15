@@ -150,7 +150,7 @@ export function setHeroId(s: GameState, m: Man, id: number, P: Params): void {
 }
 
 /** FUN_080a8120: мест нет (2 предмета) — не взят; иначе в конец. Надевание (FUN_080a81f0: прибавки cMI vslot1) — правило
- *  модуля боя (combat/pickup.ts takeItem); миссия кладёт предмет НЕ надетым (flag 0) ❓ (assumptions-V1.md, раздел В2). */
+ *  модуля боя (combat/pickup.ts takeItem); миссия кладёт предмет НЕ надетым (flag 0) ❓ (assumptions.md, «Не реализовано»). */
 export function giveItem(m: Man, type: number): boolean {
   if (m.items.length >= MAX_ITEMS) return false;
   m.items.push({ type, flag: 0, handle: 0 });
