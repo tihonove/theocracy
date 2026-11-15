@@ -43,8 +43,8 @@ export interface TribeCommands {
   march: { tribe: number; from: number; to: number; count: number; men?: number[] };
   /** Дипломатия: предложение/объявление другому племени. */
   diplomacy: { tribe: number; other: number; action: string };
-  /** Заклинание. */
-  cast: { tribe: number; spell: number; province?: number; target?: number };
+  /** Заклинание (этап 9): жрец `caster` (Man.index) колдует `spell` 1…33 на человека `target` (Man.index) или в точку x, y. */
+  cast: { tribe: number; spell: number; province?: number; target?: number; caster?: number; x?: number; y?: number };
   /** Торговля/цены. */
   trade: { tribe: number; province: number; resource: number; amount: number };
 }
@@ -68,7 +68,7 @@ export interface EventMap {
   enteredProvince: { province: number };
   leftProvince: { province: number };
   /** Исход партии (шов миссий, FUN_081fa4f0). */
-  outcome: { result: Outcome };
+  outcome: { result: Outcome; /** Код Realm_CheckGameEnd (gameend.ts GAME_END), если исход — по условию ядра. */ code?: number };
   /** Команду никто не исполнил (модуль-заглушка или ошибка в команде). */
   unhandled: { command: Command; reason: string };
   /** Предупреждение ядра (как printf оригинала, напр. «cGameTimer::Unlock() : object is not locked»). */

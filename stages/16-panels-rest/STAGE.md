@@ -1,6 +1,6 @@
 # Этап 16 — панели: остаток
 
-**Статус:** не начат (после этапов 8, 9, 10 — нужны их исполнители команд и состояния)
+**Статус:** не начат
 
 ## Цель
 Остаток этапа 14 (распил по предложению его менеджера): панели и окна, для которых не было сохранений эталона или
@@ -53,3 +53,22 @@
   `setStoreLimit`, `diplomacy`/`diplomacyOffer`, `provinceEmulate`/`provinceEscape`); приказ при серой кнопке Caravan Command
   Panel отклоняется исполнителем (условия активности — `port/src/realm/`, FUN_081ab710). **Не исполняются**
   `caravanCargo`/`caravanDump` (окно груза Tharm1 по коду не разобрано, в эталоне не снято) — делать вместе с видом Tharm1.
+- 2026-11-14, от этапа 9 (кусок Д): исполнители магии готовы — `cast` (жрец-заклинатель — автомат человека модуля боя, нужен
+  `combat=original`), `sacrifice`, `ceremony` (`port/src/magic/commands.ts`). Сделано минимально за этап 16: (1) панель
+  заклинаний — нажата выбранная кнопка по месту `man.spellNo` (`view/panels/province/man-extra.ts`; выбор держит
+  приложение — `app/magic-orders.ts` `SpellSelection`, у оригинала Man +0x1b4); связка «кнопка → выбор → правая кнопка по
+  цели → `cast`» и курсор `spellcast` (`PointerCtx.spellTarget` = тип цели выбранного заклинания) — в `app/session.ts`;
+  (2) пирамида cVOBldPyramid — кнопки Ceremony (0x12, 0x1b1; 0xe8) и Sacrifice (0x12, 0x1cf; 0xe9) tinibutt.raw с надписями
+  `BLDTEXT_gCeremony` / `BLDTEXT_gSacrifice` (`bld-other.ts`); видимость/доступность — места `bld.pyramid.ceremony` /
+  `bld.pyramid.sacrifice` (`app/magic-values.ts`; на заглушке магии — прежнее поле `todo:pyramid.buttons`). **Осталось**:
+  `cVOAdjustableNumber` (0x62, 0x18c) — число рабов, которых учить (`School_SlavesNeeded`), со стрелками ± (FUN_080ffa80:
+  кнопки (0x20, 0) и (0x20, 0xc), размер 0x2e×0x18; поле `todo:pyramid.slaves`, исполнителя изменения нет); подсказки
+  `HTLE_GT_Bld_CeremonyB*` (NoPriest / NoXP / NoJewel — нехватка `jewelsMissing`); подпанель `cVOBldSacrifice` ❓; кадры
+  эталона панели пирамиды и курсора spellcast не сняты; несколько выделенных жрецов — правая кнопка колдует только при одном ❓;
+  «враг» курсора — чужое племя без проверки союза (отношение 5) ❓; знак верховного жреца `data/8/gl<сфера>.sp1` рисуется
+  шумным квадратом (палитра ❓, `view/province/people.ts`) — видно в `/?view=magic&state=built/magic-area&modules=combat=original,magic=original&cmd=enterProvince:province=25&t=1`.
+- 2026-11-15, менеджер спринта: (1) режим patrol (mode 8) в бою не сделан (остаток этапа 8, исполнитель — этап 17): твоё —
+  вид, курсор и команда-заготовка, без исполнителя. (2) Исполнители караванов и торговли есть (этап 10,
+  `stages/10-realm/out/`): `caravanCargo`/`caravanDump` (окно груза Tharm1) не исполняются — сделай вместе с видом, правка
+  `port/src/realm/` отдельным коммитом. (3) У эталона есть консольная команда Realm `date` (+365 суток) —
+  `stages/11-ai/out/scenarios.md` (в ветке `stage/11-ai`, пока не принят).

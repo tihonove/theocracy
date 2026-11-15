@@ -161,12 +161,19 @@ export interface ShellHit {
   provExit?(): { hostiles: boolean; emulateOff: boolean } | null;
   /** Указатель провинции по ситуации (null — не трогать). */
   provPointer?(s: ShellState): ProvPointer | null;
+  /** Приказ выделенным правой кнопкой в точке экрана (этап 8: app/combat-orders.ts) — команды ядра. */
+  orders?(prov: ProvCam, x: number, y: number): Command[];
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
   // новый экран — новые кнопки (взвод сброшен), курсор заново (SetPointer → cSprClick::Init)
   // панели Realm (этап 14) — только пока на экране Realm
   return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined, provPointer: undefined };
+}
+
+/** Партия сама вышла из провинции (этап 8: конец боя — FUN_081d85d0, флаг +0x40aad): экран Realm; окно итогов остаётся. */
+export function shellToRealm(s: ShellState, cursorFrames: number): ShellState {
+  return { ...goto(s, 'realm', cursorFrames), province: null, prov: null, windows: s.windows?.battleStat ? { battleStat: s.windows.battleStat } : undefined };
 }
 
 /** Событие ввода → новое состояние и действия. */
@@ -240,6 +247,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
     else if (e.kind === 'key') { st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code); }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
+    else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId === 0 && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ (вид 0 — ближний)
     else if (e.kind === 'down' && !s.buttons.focus && !covered(e.x, e.y)) st.prov = provMouseDown(st.prov, e, e.button, pc);
     else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y)) {
       const cmd = ph && e.button === 0 && st.prov.input?.drag && st.prov.viewId === 0 ? placeCommand(pn, ph.ctx, cellUnder(e, st.prov.view, mapWindow(pn.side.open))) : null; // число: вид 0 — ближний

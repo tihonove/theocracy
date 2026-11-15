@@ -16,3 +16,5 @@ export * from './runner.ts';
 export * from './newgame.ts';
 export * from './placemen.ts';
 export * from './castes.gen.ts';
+export * from './man.ts';
+export * from './gameend.ts';

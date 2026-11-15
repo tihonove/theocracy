@@ -9,21 +9,21 @@
 //        n = min(прошло_мс / мс_на_сутки, 10);
 //        если n: realm.unitsAdvance(n); пока n и партия идёт: [missions.day; ai.think за племена 0…7 ≠ игрок;
 //                realm.day]; дата +1; n−1.  Событие days; сброс таймера (остаток теряется);
-//                economy.provincesPass; missions.afterDays;
+//                magic.provincesPass? (пирамиды), economy.provincesPass; missions.afterDays;
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
 //        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
 //   Вход в провинцию: economy.provinceEnter? → мана ИИ → ai.provinceEnter? (AISpawnArmy, AIPlaceWorkers) → люди без места
 //   (cProvince::vslot1 0x81c81d0).
-//   Выход из провинции: economy.provinceLeave? (cProvince::vslot2 0x81c9110 — снесённые постройки, наместник),
-//   ai.provinceLeave? (AIMenToArmy владельца при входе), затем realm.provinceLeave? (FUN_081fa220 — люди в
-//   постройках-выходах уходят отрядом Realm).
+//   Выход из провинции: magic.provinceLeave? (деструкторы заклинаний), economy.provinceLeave? (cProvince::vslot2 0x81c9110 —
+//   снесённые постройки, наместник), ai.provinceLeave? (AIMenToArmy владельца при входе), затем realm.provinceLeave?
+//   (FUN_081fa220 — люди в постройках-выходах уходят отрядом Realm).
 
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
-import { SIM_ASPECTS, type ModuleSet, type SimContext, type World } from './seams.ts';
+import { SIM_ASPECTS, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
 import {
   PROVINCE_FRAME_US, clampTimeScale, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
   timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
@@ -31,6 +31,7 @@ import {
 import { addDays } from './calendar.ts';
 import { aiManaOnProvinceEnter } from './newgame.ts';
 import { placeVoidMen } from './placemen.ts';
+import { realmGameEnd } from './gameend.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
 export const AI_TRIBES = 8; // число: FUN_081f94a0, цикл bVar7 < 8
@@ -60,7 +61,11 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     rng: s.rng.main,
     emit: e => { events.push(e); },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
+    stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
+    manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
+    spellBody: mods.combat.spellBody ? (st, p) => mods.combat.spellBody!(st, p, ctx) : undefined,
   };
+  (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
   timerAdvance(s.timer, Math.max(0, Math.trunc(input.dtUs)));
   for (const c of input.commands ?? []) applyCommand(s, c, mods, ctx);
@@ -134,6 +139,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
     case 'leaveProvince': {
       if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
       const p = s.screen.province;
+      mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок
       const ownerAtEnter = s.screen.owner ?? s.save.game.realm.provinces.items[p].owner;
       mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
       mods.ai.provinceLeave?.(s, p, ownerAtEnter, ctx); // там же: AIMenToArmy владельца при входе (DAT_0865aa8c; этап 11)
@@ -171,6 +177,7 @@ function realmFrame(s: GameState, mods: ModuleSet, ctx: SimContext): void {
     }
     ctx.emit({ type: 'days', count: passed, day: realm.day });
     timerReset(s.timer); // FUN_081f5860
+    mods.magic.provincesPass?.(s, passed, ctx); // vslot14 пирамид из Building_Emulate (этап 9) — до сдвига lastEmulateDay
     mods.economy.provincesPass(s, ctx); // FUN_081faba0
     mods.missions.afterDays(s, ctx); // FUN_081fa6a0
   }
@@ -189,10 +196,14 @@ function dailyTasks(s: GameState, mods: ModuleSet, ctx: SimContext): void {
   mods.realm.day(s, ctx);
 }
 
+/** FUN_081fa4f0: исход партии — шов миссий, иначе условие ядра Realm_CheckGameEnd 0x81fa4f0 (gameend.ts; у оригинала
+ *  его зовёт Realm, а обработчик миссий только получает код — поэтому работает и на заглушке миссий). */
 function checkOutcome(s: GameState, mods: ModuleSet, ctx: SimContext): void {
   if (s.flow !== 'playing') return;
   const r = mods.missions.check(s, ctx);
-  if (r) { s.flow = r; ctx.emit({ type: 'outcome', result: r }); }
+  if (r) { s.flow = r; ctx.emit({ type: 'outcome', result: r }); return; }
+  const e = realmGameEnd(s, ctx.params);
+  if (e) { s.flow = e.result; ctx.emit({ type: 'outcome', result: e.result, code: e.code }); }
 }
 
 /** Кадр провинции раз в 83 333 мкс; за такт не больше одного, отставание не догоняется (как ограничитель cProvince::Do). */

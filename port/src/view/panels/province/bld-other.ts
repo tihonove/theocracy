@@ -192,13 +192,40 @@ function animal(c: PanelCtx, b: Building): Element[] {
 }
 const JAGUARLAIR = 8, LAMAL = 12, LAMA = 0x1c; // число: типы Jaguarlair / Lamal; каста ламы (vslot2 '\x1c')
 
+declare module '../values.ts' {
+  interface PanelValueMap {
+    /** Пирамида: кнопка Ceremony (cVOBldPyramid::vslot6 0x80f0660): null — нет кнопки (у племени игрока уже есть верховный
+     *  сферы пирамиды или пирамида не High — vslot +0xbc), 0 — недоступна (Pyramid_CanCeremony = 0, DPal), 1 — доступна. Этап 9. */
+    'bld.pyramid.ceremony': true;
+    /** Пирамида: кнопка Sacrifice — есть, если FUN_081b9d20 (есть кого принести в жертву): 1 — есть, null — нет. Этап 9. */
+    'bld.pyramid.sacrifice': true;
+  }
+}
+
+/** Кнопки пирамиды (конструктор 0x80efe60): tinibutt.raw / tinibuttb.raw с надписью, Ceremony (0x12, 0x1b1; сообщение 0xe8 →
+ *  Pyramid_DoCeremony) и Sacrifice (0x12, 0x1cf; 0xe9 → Pyramid_StartSacrifice) 📖; видимость и доступность — vslot6. */
+function pyramidButtons(b: Building): Element[] {
+  const num = (c: PanelCtx, name: 'bld.pyramid.ceremony' | 'bld.pyramid.sacrifice') => { const v = c.values[name]?.(c); return typeof v === 'number' ? v : null; };
+  const at = (x: PanelCtx) => ({ tribe: x.tribe, province: x.province, building: b.index });
+  return [
+    { kind: 'button', id: 'bld-ceremony', x: 0x12, y: 0x1b1, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xe8, // число: (0x12, 0x1b1), 0xe8
+      label: { font: FONT, text: x => x.res.str('BLDTEXT_gCeremony') }, when: x => num(x, 'bld.pyramid.ceremony') !== null,
+      disabled: x => num(x, 'bld.pyramid.ceremony') === 0, command: x => ({ type: 'ceremony', ...at(x) }) },
+    { kind: 'button', id: 'bld-sacrifice', x: 0x12, y: 0x1cf, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xe9, // число: (0x12, 0x1cf), 0xe9
+      label: { font: FONT, text: x => x.res.str('BLDTEXT_gSacrifice') }, when: x => num(x, 'bld.pyramid.sacrifice') !== null, command: x => ({ type: 'sacrifice', ...at(x) }) },
+  ];
+}
+
 function pyramid(c: PanelCtx, b: Building): Element[] {
   const out: Element[] = [nextCaste(b, 10), label('BLDTEXT_days_left', 0x46, 0x12a), label('BLDTEXT_gEducate', 0x23, 400)]; // число: vslot1
   out.push({ kind: 'image', x: 0xf, y: 0x146, img: PALACE_FILES.emkeret, mode: 'key' }); // число: (0xf, 0x146)
   out.push(...mib(c, b));
   out.push(...manPic(0x12, 0x149, b.school?.educatedCaste ?? NONE)); // число: cVOBldManPic (0x12, 0x149)
   out.push(...gadget({ x: 0xf, y: 0x128, bg: KK1, value: 'bld.daysLeft' })); // число: (0xf, 0x128)
-  out.push(todo('pyramid.buttons', 0x12, 0x1b1, PALACE_FILES.tini, { h: 0x3c }), todo('pyramid.slaves', 0x62, 0x18c, KK1)); // число: Ceremony (0x12, 0x1b1), Sacrifice (0x12, 0x1cf); (0x62, 0x18c)
+  // Ceremony / Sacrifice (этап 9): доступность — правила магии через места 'bld.pyramid.*' (нет источника — заглушка, поле todo)
+  if (c.values['bld.pyramid.ceremony'] && c.values['bld.pyramid.sacrifice']) out.push(...pyramidButtons(b));
+  else out.push(todo('pyramid.buttons', 0x12, 0x1b1, PALACE_FILES.tini, { h: 0x3c })); // число: Ceremony (0x12, 0x1b1), Sacrifice (0x12, 0x1cf)
+  out.push(todo('pyramid.slaves', 0x62, 0x18c, KK1)); // число: cVOAdjustableNumber (0x62, 0x18c) — этап 16
   return [...out, ...baseButtons(c, b, SUPER_RULE)];
 }
 

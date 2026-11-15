@@ -53,7 +53,7 @@ Emulate. После правки критериев — повторный за�
 
 ## Что можно запустить сейчас
 Окно tmux `play` — дев-сервер из `main`: **http://localhost:5180/**. Вручную: `cd port && npm ci && PORT=5180 npm run dev`.
-Подробно — `out/how-to-run.md` этапов [10](../stages/10-realm/out/how-to-run.md), [15](../stages/15-economy-panels/out/how-to-run.md), [14](../stages/14-panels/out/how-to-run.md), [7](../stages/7-economy/out/how-to-run.md), [6](../stages/6-shell/out/how-to-run.md), [5](../stages/5-core/out/how-to-run.md).
+Подробно — `out/how-to-run.md` этапов [9](../stages/9-magic/out/how-to-run.md), [8](../stages/8-combat/out/how-to-run.md), [10](../stages/10-realm/out/how-to-run.md), [15](../stages/15-economy-panels/out/how-to-run.md), [14](../stages/14-panels/out/how-to-run.md), [7](../stages/7-economy/out/how-to-run.md), [6](../stages/6-shell/out/how-to-run.md), [5](../stages/5-core/out/how-to-run.md).
 - **`/play.html` — игра:** Prophecy стартует как оригинал, экономика настоящая. Панели как в оригинале:
   провинция — пробел (боковая), `b` (сетка построек 3×7), щелчок по постройке или человеку, рамка (группа), `i` (Province Info);
   Realm — `o` Settings, `p` Storage, `i` Info, `d` Diplomacy, второй щелчок по своему отряду — торговля; окна выхода.
@@ -61,14 +61,24 @@ Emulate. После правки критериев — повторный за�
   по карте; щелчок по зданию — панель с числами (готовность, Finish in, Need, Monthly), ▲/▼ — рабы и мастера; Escape → Realm,
   BackSpace — пуск/пауза, `b`/`n`/`m` — скорость; школа учит мастеров (Days left); снос; дворец → Governor, `i` → кнопка
   наместника, ползунки работ. Province Info (`i`): Births per year, Monthly, Stored. Нет: полос еды, Trash, Storage Limit (Ok),
-  «выгнать из постройки», повысить/понизить, замка работы наместника; люди ходят упрощённо, боя нет (этап 8).
+  «выгнать из постройки», повысить/понизить, замка работы наместника; патруля.
   **Realm живой** (этап 10, по умолчанию `economy=original,realm=original`): отряды ходят по дорогам, караваны возят
   груз, Diplomacy отвечает (мир/союз по ценам, окно ответа), Emulate/Escape окна выхода из провинции считают автобой.
+  **Движение и бой** (этап 8, `combat=original` по умолчанию): в провинции выделить своего воина, правая кнопка — идёт по
+  пути оригинала, в здание, атакует, подбирает предмет; панели человека и группы с числами. Боя в игре пока не
+  случится — врагов приводит ИИ (этап 11); бой смотреть в лаборатории, вид `combat`.
+  **Магия** (этап 9, `magic=original` по умолчанию): пирамиды дают ману (Sacrifice, Ceremony), жрец колдует — кнопка
+  заклинания на панели человека, правая кнопка по цели; все 33 заклинания, ошибки оригинала повторены
+  (`stages/9-magic/out/original-bugs.md`, 52 пункта). Только по коду 📖: Stars4, Vampire1/2, ChPriest.
   Нет: ИИ не ходит и не растит армии (этап 11; армия-число при входе пропадает), окно груза каравана Tharm1 (этап 16).
-- **`/`** — лаборатория: виды `panel-*` (6), `realm-*` (5), `win-*` (5), `economy`, `province`, `realm`, `realm-units`, `minimap`, `table`, …; состояния `built/realm-*` (12)
+- **`/`** — лаборатория: виды `panel-*` (6), `realm-*` (5), `win-*` (5), `magic`, `magic-pyramid`, `combat`, `battle-stat`, `economy`, `province`, `realm`, `realm-units`, `minimap`, `table`, …; состояния `built/realm-*` (12)
   Примеры: `/?view=panel-info&state=oracle/s6-year@X`, `/?view=economy&state=built/econ-hut-masters`,
+  `/?view=magic&state=built/magic-sun&modules=combat=original,magic=original&cmd=enterProvince:province=25` (жрец Sun: кнопка
+  заклинания, правая по врагу, «▶ пуск»; 17 состояний `magic-*`), `/?view=magic-pyramid&state=built/magic-sacrifice&modules=magic=original`,
+  `/?view=combat&state=built/fight-5v5&modules=combat=original&cmd=enterProvince:province=25&play=1&speed=4` (бой 5 на 5,
+  окно итогов; 16 состояний `move-*`, `squad-*`, `fight-*`, `capture-palace`, `last-defender`, `surrender-fight`),
   `/?view=realm&state=built/realm-march&modules=realm=original&game=run`, `/?view=realm-units&state=built/realm-caravan-cargo`.
-- Проверки: `npm run check` (~11 мин, 1925 тестов), `npm run check:full` (живой эталон), `npm run e2e`.
+- Проверки: `npm run check` (~20 мин, 2928 тестов), `npm run check:full` (живой эталон), `npm run e2e`.
 
 ## Сводка
 | Этап | Статус | Тег |
@@ -76,15 +86,15 @@ Emulate. После правки критериев — повторный за�
 | 5-core | ✅ принят 2026-11-12 (валидация 14 из 14 с первого захода, `stages/5-core/out/validation.md`) | `s3-5-core` |
 | 6-shell | ✅ принят 2026-11-12 (валидация 13 из 13, заход 2, `stages/6-shell/out/validation.md`); панели вынесены в этап 14 | `s3-6-shell` |
 | 7-economy | ✅ принят 2026-11-13 (валидация 11 из 11, заход 1, `stages/7-economy/out/validation.md`); панели игры — этап 15 | `s3-7-economy` |
-| 8-combat | в работе с 2026-11-13 (ветка `stage/8-combat`) | — |
-| 9-magic | не начат | — |
+| 8-combat | ✅ принят 2026-11-14 (валидация 10 из 10, заход 3, `stages/8-combat/out/validation.md`) | `s3-8-combat` |
+| 9-magic | ✅ принят 2026-11-15 (валидация 9 из 9, заход 3, `stages/9-magic/out/validation.md`) | `s3-9-magic` |
 | 10-realm | ✅ принят 2026-11-14 (валидация 9 из 9, заход 1, `stages/10-realm/out/validation.md`) | `s3-10-realm` |
 | 11-ai | в работе с 2026-11-14 (ветка `stage/11-ai`) | — |
 | 12-missions | не начат | — |
 | 13-playthrough | не начат | — |
 | 14-panels | ✅ принят 2026-11-13 после распила (валидация 12 из 12, заход 2, `stages/14-panels/out/validation.md`); остаток — этап 16 | `s3-14-panels` |
 | 15-economy-panels | ✅ принят 2026-11-14 (валидация 6 из 6, заход 1, `stages/15-economy-panels/out/validation.md`) | `s3-15-economy-panels` |
-| 16-panels-rest | не начат (после 8, 9, 10) | — |
+| 16-panels-rest | в работе с 2026-11-15 (ветка `stage/16-panels-rest`) | — |
 | 17-ai-tactics | не начат (после 8, 11) | — |
 
 ## Вопросы человеку
@@ -191,3 +201,20 @@ Emulate. После правки критериев — повторный за�
   провинции в `main` нет. Из критерия 4 этапа 11 убран «бой против ИИ в провинции»; тактический ИИ (критерий 8, вынос
   допущен самим критерием) заведён этапом **17-ai-tactics** (после 8 и 11; критерии — из предложения менеджера этапа 11,
   строка в «Предложенных этапах» придёт с его веткой). Этап 8 — на валидации, заход 2.
+- 2026-11-14. **Этап 8 принят** (заход 3: 10 из 10 ✅; заходы 1 и 2 — ⚠️ 3, 6, 8, 9 и ⚠️ 3, 8, критерии не менялись; вердикт
+  прочитан), влит в `main`, тег `s3-8-combat`; `play` пересоздан, `/`, `/play.html`, вид `combat` отвечают 200.
+  38 сценариев против эталона; маршруты — 0 кадров разницы; бои кадр в кадр до конца (B1, B2, B5, B7, B9) или до первого
+  отскока лучника (дальше ГСЧ расходится, источник лишнего вызова не найден ❓ — критерий 8 закрыт объяснением).
+  Остаток роздан во «Входящие»: захват здания врагом, патруль, K34, бой строем — этап 17; смена владельца к игроку 📖,
+  «призраки», исходы после отскока — этап 13. `check:full` после последних правок не гонялся; полный `check` на `main`
+  после слияния не гонялся (валидатор — на ветке с влитым `main` d536b14).
+- 2026-11-14. Запущен этап 9-magic (рядом с 11-ai). **Решено без человека:** модуль `port/src/magic/`.
+- 2026-11-15. **Этап 9 принят** (заход 3: 9 из 9 ✅; заходы 1 и 2 — ⚠️ критерий 6, полнота допущений, критерии не менялись;
+  вердикт прочитан), влит в `main`, тег `s3-9-magic`; `play` пересоздан, `/`, `/play.html`, виды `magic`, `magic-pyramid`
+  отвечают 200. 43 записи эталона, 42 сошлись; цена и опыт — 29 заклинаний, эффект — 24. Открыто (в его
+  `assumptions.md`): Stars4, Vampire1/2, ChPriest 📖; выход жреца из пирамиды после церемонии ❓; выключателей `FIX_*`
+  нет — места указаны. Остаток вида пирамиды — во «Входящих» этапа 16. Полный `check` на `main` после слияния не
+  гонялся (ветка стояла на `main` f5636ee, тот не менялся).
+- 2026-11-15. Этап 11: вердикта нет ~6,5 часа (валидатор молчит) — менеджеру этапа отправлено: проверить валидатора,
+  влить `main` с этапами 8 и 9, пускать валидатора на слитом.
+- 2026-11-15. Запущен этап 16-panels-rest (зависимости 8, 9, 10 приняты; рядом с 11-ai).

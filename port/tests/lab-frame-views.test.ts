@@ -45,7 +45,7 @@ async function settle(get: () => FakeStatus, ms = 30000): Promise<void> {
 }
 
 describe('виды-кадры лаборатории в node', () => {
-  const ids = VIEWS.filter(v => v.id !== 'table' && v.id !== 'economy' && v.id !== 'realm-units' && v.id !== 'ai').map(v => v.id); // economy — свой тест (economy-lab.test.ts); realm-units — таблицы (realm-states.test.ts); ai — кадр и таблицы (ai-lab.test.ts)
+  const ids = VIEWS.filter(v => v.id !== 'table' && v.id !== 'economy' && v.id !== 'combat' && v.id !== 'realm-units' && !v.id.startsWith('magic') && v.id !== 'ai').map(v => v.id); // economy, combat, magic*, ai — свои тесты (economy-lab, combat-lab, magic-lab, ai-lab); realm-units — таблицы (realm-states.test.ts)
   it('все виды этапа 6 в реестре', () => {
     for (const id of ['menu', 'intro', 'realm', 'save', 'load', 'province', 'panels']) expect(ids).toContain(id);
   });

@@ -109,6 +109,7 @@ test('старт → Prophecy → провинция → Realm → провин�
   await clickAt(page, 366, 332); // Yes окна выхода cVOExit
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu');
   await clickAt(page, 43, 291);
+  await expect(screen(page)).toHaveAttribute('data-screen', 'load'); // ждать окно загрузки, как при первом Load (иначе под нагрузкой щелчок по слоту уходит в меню)
   await clickAt(page, 400, 156 + 31 * 3);
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
   await theo(page, 'settled');
