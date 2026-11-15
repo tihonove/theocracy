@@ -13,7 +13,7 @@ import { infoTextOf, MISSION_LAB_VIEWS, missionLabFrame, missionLabOpts, mission
 import { MISSION_STATES } from '../states/built/missions.ts';
 import { MISSION_WINDOW_STATES } from '../states/built/mission-windows.ts';
 import { Resources, UNIT_SPRITE } from '../src/view/index.ts';
-import type { GameEvent } from '../src/core/index.ts';
+import { menOf, type GameEvent } from '../src/core/index.ts';
 
 const src: StateSource = {
   files: diskFiles(),
@@ -74,6 +74,17 @@ describe('итог миссии в сессии лаборатории', () => {
   it('mw-m3-fail-enter: вход в 28 командой адреса → итог «провал» М3 в журнале (26 кадров ✅ Б2)', { timeout: 120_000 }, async () => {
     const s = await open('mw-m3-fail-enter', '&cmd=enterProvince:province=28&t=40'); // число: провинция 28, 40 тактов
     expect(infoTextOf('mission-info', {}, s.log.flatMap(r => r.events))).toBe('mission03_text_f0');
+  });
+});
+
+describe('лаборатория даёт миссиям misiNNN.man (World.gameText, src/lab/world.ts — как /play.html)', () => {
+  it('m5-enter: вход в 23 командой адреса — misi005: 20 людей игрока поставлены, предупреждений нет', { timeout: 120_000 }, async () => {
+    const s = await open('m5-enter', '&cmd=enterProvince:province=23&t=2'); // число: провинция 23, 2 такта
+    const ev = s.log.flatMap(r => r.events);
+    expect(ev.filter(e => e.type === 'missionWarning')).toEqual([]);
+    expect(ev.some(e => e.type === 'missionInfo' && (e as { text: string }).text === 'mission05_text_s0')).toBe(true);
+    const n = menOf(s.state.save.game.realm.provinces.items[23].men[0]).length; // число: провинция 23, племя игрока
+    expect(n).toBeGreaterThanOrEqual(20 + 10); // число: misi005 — 20 своих ✅ С13, + 10 мечников подмостков
   });
 });
 
