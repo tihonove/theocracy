@@ -17,6 +17,7 @@ import { battleStatView, combatView } from '../app/combat-lab.ts';
 import { realmUnitsView } from '../app/realm-lab.ts';
 import { magicPyramidView, magicView } from '../app/magic-lab.ts';
 import { aiView } from '../app/ai-lab.ts';
+import { missionViews } from '../app/missions/lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -230,6 +231,7 @@ export const VIEWS: LabView[] = [
   realmUnitsView, // этап 10: src/app/realm-lab.ts
   magicView(renderFrameInto), magicPyramidView(renderFrameInto), // этап 9: src/app/magic-lab.ts
   aiView(renderFrameInto), // этап 11: src/app/ai-lab.ts
+  ...missionViews(renderFrameInto), // этап 12: src/app/missions/lab.ts
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
