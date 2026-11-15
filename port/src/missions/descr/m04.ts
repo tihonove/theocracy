@@ -1,10 +1,30 @@
 // М4 The Unexpected Attack — cMission_Scroll_lost, провинция 28 📖 formulas.md §2.4.
+import { rndScaled, type ManList } from '../../core/index.ts';
 import { ACTIVE, COMPLETE, M, RESULT, TRIBES, owns, setFlag } from '../handler.ts';
 import { aliveOf, tribesExcept } from '../people.ts';
-import { BASE, activate, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MissionDescr } from './base.ts';
+import { CASTE, ITEM, manCfgIntoList, placeHero } from '../body.ts';
+import { BASE, activate, forceEnter, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
 
 const GREAT_TRIBES = 8; // число: племена 0…7 (сумма живых в Check 0x8219f90)
 const NOT_COUNTED = 9; // число: племя 9 не считается (галочка 0x821a0b0)
+const HERO = { x: 217, y: 184 }; // число: герой каста 0x23 в (217,184), имя не задаётся (Finish 0x821a110)
+
+/** Отряд Realm FUN_0812aaa0(племя 5, cUCMDWait), направление +0x44 = 4 («любое»), люди misi004 (ManCfg_PlacementIntoArmy) и
+ *  cProvince::EnterUnit (vslot4 0x81cfdb0): направление 4 — случайная свободная точка входа (⌊Rnd·свободных⌋), нет свободных —
+ *  случайная из всех (тот же разбор, что src/realm/enter.ts enterPosition) 📖. Сам объект отряда порт не создаёт: он сразу
+ *  пустеет (люди — в точку входа) ❓. Возврат — число людей. */
+function attack(c: MCtx): number {
+  const list: ManList = { groups: [], singles: [] };
+  const n = manCfgIntoList(c, list);
+  const eps = province(c).enterPositions;
+  if (!eps.length) { c.ctx.emit({ type: 'missionWarning', mission: c.n, text: "cProvince::EnterUnit : There's no enter-position on this province" }); return n; }
+  const empty = (k: number) => !eps[k].men.groups.length && !eps[k].men.singles.length;
+  const free = eps.map((_, k) => k).filter(empty);
+  const at = free.length ? free[rndScaled(c.ctx.rng, free.length)] : Math.min(eps.length - 1, rndScaled(c.ctx.rng, eps.length));
+  eps[at].men.groups.push(...list.groups);
+  eps[at].men.singles.push(...list.singles);
+  return n;
+}
 
 export const m04: MissionDescr = {
   ...BASE, no: M.scrollLost, province: 28, name: 'mission_name_04', // число: провинция миссии 4 (§1.1)
@@ -12,8 +32,8 @@ export const m04: MissionDescr = {
     activate(c);
     if (owns(c.s, c.prov)) {
       showInfo(c.ctx, c.n, textKey(c.n, 'text_s', false));
-      // TODO(В2): отряд Realm FUN_0812aaa0(племя 5, cUCMDWait), +0x44 = 4; ManCfg_PlacementIntoArmy(misi004.man) — 186
-      // человек в отряд; cProvince::EnterUnit 0x81cfdb0 (1 Rnd — точка входа); FUN_081fa470 — принудительный вход.
+      attack(c); // 186 человек племени 5 у точки входа, 1 Rnd
+      forceEnter(c, c.prov); // FUN_081fa470 — принудительный вход
     } else setFlag(c.m, ACTIVE, 0); // миссия молча гаснет, complete остаётся 0
   },
   start: () => {}, // 0x8219f60: +0x24
@@ -22,9 +42,9 @@ export const m04: MissionDescr = {
     if (aliveOf(province(c), tribesExcept(GREAT_TRIBES, player(c))) === 0) r = RESULT.success;
     return r;
   },
-  finish(c) { // 0x821a110
+  finish(c) { // 0x821a110: успех — окно e0, герой-лучник с cMI_Mask_of_Death; провинция не меняется
     outcomeText(c, false);
-    // TODO(В2): успех — герой каста 0x23 в (217,184), имя не задаётся, cMI_Mask_of_Death.
+    if (c.m.flags[COMPLETE] === RESULT.success) placeHero(c, c.prov, CASTE.archerHero, HERO.x, HERO.y, 0, [ITEM.Mask_of_Death]);
   },
   autoBattle: () => false,
   keepsBattle: c => c.m.flags[COMPLETE] === RESULT.none,

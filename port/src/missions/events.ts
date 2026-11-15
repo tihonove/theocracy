@@ -9,6 +9,9 @@ declare module '../core/command.ts' {
     /** Кнопка 0x7c0 окна выхода из провинции «бежать» — MissionList_FailAll 0x820f080: активным миссиям провинции
      *  complete := 2 и Finish (тексты провала) 📖 §1.4, §7.3. Окно выхода (этап 14) шлёт её до leaveProvince. */
     missionsFailAll: { tribe: number };
+    /** Идти в клетку людей (FUN_080a85d0, userCmd 1; исполняет модуль боя — то же объявление, что в src/combat/orders.ts).
+     *  Миссия ведёт вора М3 по пути (Check 0x8219320). */
+    manMove: { tribe: number; province: number; men: number[]; x: number; y: number; flag?: boolean };
   }
   interface EventMap {
     /** Окно cVOMissionInfo (MissionInfo_Show 0x820e7f0 / FUN_0820f500): текст — ключ english.sdb (имя файла
@@ -30,6 +33,19 @@ declare module '../core/command.ts' {
     spainDateReset: { days: number };
     /** Конец игры (cMissionHandler::vslot4 0x8217bc0): код 0 SPAIN / 1 AZTEC / 2 WIN, окно текста, титры после победы. §5. */
     gameEnd: { code: number; text: string; bg: string; overlay: string; credits: boolean };
+    /** Здание-цель захвачено («You are captured a mission building.»): флаг 2 снят. */
+    missionTargetCaptured: { mission: number; province: number; building: number };
+    /** Province_ResetBattle 0x81d7e10 (Start М9): поля боя провинции +0x40e7c, +0x40a4c, +0x40a9c, +0x40aa0 — их нет в .tsg и
+     *  в порте; событие для модуля боя/вида ❓. */
+    provinceBattleReset: { province: number };
+    /** Дракон М6 (cDragon, FUN_08176b70 в клетке (35, 35)) создан / идёт в пещеру (Check: кольцо внесено) — поведения дракона
+     *  в порте нет ❓ (assumptions-V2). */
+    missionDragon: { province: number; action: 'spawn' | 'toCave'; x: number; y: number };
+    /** Стена М11/М12 разрушена (FUN_08215c30: тайлы (0x28,0x5f), (0x28,0x60) → 0x19e, (0x29,0x61)); animated — cWallDestruct
+     *  (walldestruct.sp0) после ключа, иначе сразу (Start М12). Карта провинции в порте статическая — тайлы меняет вид ❓. */
+    wallDestroyed: { province: number; animated: boolean };
+    /** Кольцо внесено в дом колец М8 (cBld_Ring::vslot51 0x8295d10): половины 0x18, 0x19 → cMI_RingTogether. */
+    ringsJoined: { province: number; man: number };
   }
 }
 

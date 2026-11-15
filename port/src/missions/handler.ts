@@ -75,6 +75,12 @@ export interface MissionsLive {
   /** Список миссий открытой провинции (province.missionObj +0x40aa4) — номера миссий; null — не в провинции. */
   list: number[] | null;
   province: number;
+  /** Остаток суточного шага, отложенный входом по требованию миссии (FUN_081fa470 из Initialize М3/М4/М10): у оригинала
+   *  цикл провинции идёт внутри DailyTick, и шаги после Initialize выполняются после выхода игрока ✅ (С2, С15) — `day` сутки
+   *  обработчика, `step` — первый невыполненный шаг. */
+  resume?: { day: number; step: number } | null;
+  /** Миссия требует вывести игрока на Realm (prov+0x40aad := 1, провал М6) — модуль отдаёт leaveProvince после кадра. */
+  exit?: boolean;
 }
 
 declare module '../core/state.ts' {

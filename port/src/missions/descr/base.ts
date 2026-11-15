@@ -1,12 +1,11 @@
 // Описание миссии — подкласс cMission (formulas.md §1.2, §2): слоты, которые переопределяет каждая миссия. Автомат
 // (machine.ts) зовёт их в местах оригинала; база (база cMission 0x820e440) — значения по умолчанию ниже.
 //
-// Кусок В1: условия запуска, сроки, цепочки и исходы на уровне Realm. Всё, что требует людей, построек, предметов и
-// карты открытой провинции (расстановка misiNNN.man, герои, цели-здания, вор М3, дракон М6, кольца М8, стена М11/М12) —
-// помечено TODO(В2) в файлах миссий.
+// Кусок В1: условия запуска, сроки, цепочки и исходы на уровне Realm. Кусок В2: люди, здания-цели, предметы, герои
+// (../body.ts, targets.ts), вход и выход по требованию миссии.
 
 import type { GameState, Mission, Params, Province, SimContext } from '../../core/index.ts';
-import { ACTIVE, COMPLETE, INITIALIZED, RESULT, setFlag, type LiveMission } from '../handler.ts';
+import { ACTIVE, COMPLETE, INITIALIZED, RESULT, liveOf, setFlag, type LiveMission } from '../handler.ts';
 import { aliveIn } from '../people.ts';
 import { showInfo, textKey, infoKey } from '../windows.ts';
 
@@ -126,6 +125,18 @@ export function changeOwner(c: MCtx, prov: number, tribe: number): void {
 /** Байт глобальной таблицы 0x865a760 + i := 1 («постройка открыта»); в .tsg — Province.globalTable[i] каждой провинции 📖 §2.0. */
 export function openBuilding(c: MCtx, i: number): void {
   for (const p of c.s.save.game.realm.provinces.items) if (i < p.globalTable.length) p.globalTable[i] = 1;
+}
+
+/** FUN_081fa470(realm, prov, 0, 0, 1) из Initialize (М3, М4, М10): игрока вводят в провинцию — команда ядра enterProvince
+ *  (вход ⇒ Start миссий провинции). Только с карты Realm; остаток суточного шага ждёт выхода (daily.ts). */
+export function forceEnter(c: MCtx, prov: number): void {
+  if (c.s.screen.kind !== 'realm') return;
+  c.ctx.dispatch({ type: 'enterProvince', province: prov });
+}
+
+/** prov+0x40aad := 1 (провал М6): игрока выбрасывает на Realm — leaveProvince после кадра провинции (index.ts). */
+export function requestExit(c: MCtx): void {
+  if (c.s.screen.kind === 'province' && c.s.screen.province === c.prov) liveOf(c.s, c.P).exit = true;
 }
 
 export { textKey, infoKey, showInfo };

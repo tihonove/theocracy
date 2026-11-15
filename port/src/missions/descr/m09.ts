@@ -7,7 +7,9 @@ export const m09: MissionDescr = {
   initialize: c => briefing(c, textKey(c.n, 'text_i', false)), // 0x821ce10
   start(c) { // 0x821ce60 (при любом входе в 38, пока в списке): провинция даром, сразу успех
     showInfo(c.ctx, c.n, textKey(c.n, 'text_s', false));
-    // TODO(В2): Province_ResetBattle(prov) 0x81d7e10 (сброс боя провинции — бой/этап 8)
+    // Province_ResetBattle(prov) 0x81d7e10: +0x40e7c, +0x40a4c, +0x40a9c := 0, +0x40aa0 := DAT_084c80c4 — полей нет в .tsg и
+    // в порте (бой этапа 8 их не держит) ❓: событие
+    c.ctx.emit({ type: 'provinceBattleReset', province: c.prov });
     changeOwner(c, c.prov, player(c));
     setFlag(c.m, COMPLETE, RESULT.success);
   },
