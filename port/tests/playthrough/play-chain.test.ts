@@ -3,7 +3,7 @@
 // же «сохранение → загрузка», что у эталона (saveGame → loadGame: ГСЧ (0, 42), члены отрядов в обратном порядке, Д-1).
 // На каждой вехе эталона — control() против среза. Ожидаемые расхождения (каждое объяснено в тестах кусков и
 // stages/13-playthrough/out/scenarios.md): состав людей 32 после боя (другой ГСЧ боя, c2) и всё, что из него следует в 32
-// (номера, роды, запасы), «призраки» 32, мана Звёзд после прыжков `date` (c6). Всё прочее — побитово.
+// (номера, роды, запасы), «призраки» 32. Всё прочее — побитово (мана Звёзд после `date` — исправлена этапом 20, Р-2).
 import { describe, expect, it } from 'vitest';
 import { loadGame, saveGame, type GameEvent, type GameState } from '../../src/core/index.ts';
 import { menOf } from './lib/control.ts';
@@ -47,9 +47,9 @@ describe.skipIf(!hasPlay('c6', 'before.tsg'))('партия целиком: по
     const all = runs.flatMap(({ chunk, r }) => r.marks.map(m => ({ at: `${chunk}/${m.file}`, diff: m.diff })));
     // известные: (1) провинция 32 — другой состав победителей боя (ГСЧ боя, c2) и призраки; (2) номера новорождённых в 25 —
     // следствие (1): новый человек берёт наименьший свободный номер (у эталона свободны №276, 284, 285 — призраки и Comm1
-    // боя после Load, у порта №280, 281, 284 — сдавшиеся, умершие в его бою), число людей и касты 25 при этом равны;
-    // (3) мана Звёзд после `date` (пирамида 32, c6)
-    const known = (p: string) => /^player\.32\./.test(p) || /^player\.25\.indices\./.test(p) || /^tribes\.0\.mana\.2:/.test(p);
+    // боя после Load, у порта №280, 281, 284 — сдавшиеся, умершие в его бою), число людей и касты 25 при этом равны.
+    // Мана Звёзд после `date` (Р-2) — исправлена этапом 20 (magic/pyramid.ts: Δt без ограничения сутками кадра): не маскируется
+    const known = (p: string) => /^player\.32\./.test(p) || /^player\.25\.indices\./.test(p);
     const unknown = all.flatMap(m => m.diff.filter(d => !known(d)).map(d => `${m.at} ${d}`));
     console.log(all.map(m => `${m.at}: ${m.diff.length} ${m.diff.slice(0, 4).join('; ')}`).join('\n'));
     expect(unknown).toEqual([]);
