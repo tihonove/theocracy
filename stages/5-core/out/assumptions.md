@@ -234,7 +234,6 @@
 - `port/src/core/state.ts` — `/** Настройки игрока; null — файла нет (игра берёт свои умолчания ❓). */`
 - `port/src/core/state.ts` — `/** Партия идёт или кончилась (флаг «игра идёт» *(realm+0x140c)+0x4f4 и исход миссий ❓). */`
 - `port/src/core/state.ts` — `*  где именно ставится запирание при старте — ❓), экран Realm. */`
-- `port/src/core/step.ts` — `//        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).`
 - `port/src/core/step.ts` — `mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок`
 - `port/states/built/index.ts` — `// и комментарии src/core/save/types.ts; пометки ✅ эталон / 📖 код / ❓ предположение). Каждое состояние проходит`
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
