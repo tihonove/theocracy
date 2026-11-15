@@ -11,7 +11,8 @@
 //     (деление C — к нулю). Сообщение 2 (упор мыши в край — перебег за край экрана, cIntuition::RefreshPointerPos
 //     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).
 //   Кадр «сообщения 0x40» на экране провинции — кадр её цикла (FUN_080bb590 → cProvince::Do, раз в 83 333 мкс, time.md) —
-//     поэтому шаг прокрутки — PROVINCE_FRAME_US ядра, не кадр браузера.
+//     поэтому шаг прокрутки — кадр провинции ядра (provinceFrameDue, PROVINCE_FRAME_US), не кадр браузера: своего
+//     накопителя у ввода нет, приложение зовёт provScrollFrame в такт кадра ядра (shell.ts shellProvinceFrame, этап 18).
 // Вид (FUN_081e2330 — клавиши провинции; FUN_080bc060 — кнопки верхней полосы, обработчик 0x80c10a6…):
 //   F1 (eKeyCode 0x26) — FUN_081d8970(точка курсора): из дальнего — ближний с центром в точке; с Shift — справка (нет);
 //   F2 (0x27) — FUN_081d8c30: ближний → дальний; F3 (0x28) — FUN_081d8ed0: карта провинции (вид 2, камера та же);
@@ -29,8 +30,9 @@
 // Escape (eKeyCode 1, FUN_081e72f0): без врагов в провинции (vslot43 = hostilesPresent = 0) — выход в Realm; с врагами
 //   оригинал спрашивает (окно cVOProvExit) — этап 14: src/app/panels/windows.ts, решает оболочка (shell.ts).
 
-import { PROVINCE_FRAME_US, type Building, type Man, type Province } from '../core/index.ts';
+import { type Building, type Man, type Province } from '../core/index.ts';
 import type { Region } from '../input/index.ts';
+import { combatPose } from './combat-view.ts';
 import type { Resources } from '../view/resources.ts';
 import {
   boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAt, mapWindow, menInRect, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
@@ -54,8 +56,6 @@ export interface ProvInput {
   mv: Pt; kv: Pt;
   /** Стрелки нажаты: вверх, вправо, вниз, влево (матрица клавиш +0x6e…+0x71). */
   arrows: [boolean, boolean, boolean, boolean];
-  /** Накопленное время до кадра провинции, мкс. */
-  accUs: number;
   /** Начало рамки — точка мира текущего вида (dragX/dragY; null = −1). */
   drag: Pt | null;
   /** cProvince.mouseState: 0 обычный, 1 — patrol (кнопка командной панели, этап 16 — app/panels/patrol.ts), 2 — выбрать
@@ -63,7 +63,7 @@ export interface ProvInput {
   mouse: 0 | 1 | 2 | 3; // число: mouseState 0…3 (FUN_081e0510)
 }
 
-export const provInputIdle = (): ProvInput => ({ mv: { x: 0, y: 0 }, kv: { x: 0, y: 0 }, arrows: [false, false, false, false], accUs: 0, drag: null, mouse: 0 });
+export const provInputIdle = (): ProvInput => ({ mv: { x: 0, y: 0 }, kv: { x: 0, y: 0 }, arrows: [false, false, false, false], drag: null, mouse: 0 });
 
 /** Камера, вид, выделение экрана провинции (поля ShellState.prov). */
 export interface ProvCamLike {
@@ -163,7 +163,7 @@ const ALIVE = (m: Man) => (m.cur[0] ?? 0) > 0 && m.doing !== DOING_DYING && m.do
 function manAtWorld(prov: Province, w: Pt): Man | null {
   const R = 0x100; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, рамки людей меньше)
   const win = { x: w.x - R, y: w.y - R, w: R + R, h: R + R };
-  return manAt(w, prov, { x: win.x, y: win.y }, win);
+  return manAt(w, prov, { x: win.x, y: win.y }, win, { pose: combatPose }); // рамка от точки со сдвигом идущего (FUN_080991d0)
 }
 function buildingAtWorld(res: Resources, prov: Province, w: Pt): Building | null {
   const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)
@@ -182,7 +182,7 @@ export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, 
   if (r.w >= thr && r.h >= thr) {
     const a = toNear(c, { x: r.x, y: r.y }), b = toNear(c, { x: r.x + r.w, y: r.y + r.h });
     const nr = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
-    const got = menInRect(nr, ctx.province, { x: nr.x, y: nr.y }, nr).filter(own).map(m => m.index);
+    const got = menInRect(nr, ctx.province, { x: nr.x, y: nr.y }, nr, { pose: combatPose }).filter(own).map(m => m.index);
     men = add ? [...new Set([...men, ...got])] : got;
   } else {
     const win = winOf(c), w = toNear(c, { x: p.x - win.x + c.view.x, y: p.y - win.y + c.view.y });
@@ -197,16 +197,6 @@ export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, 
     }
   }
   return withInput({ ...c, selectedMen: men, selectedBuilding: bld }, x => ({ ...x, drag: null }));
-}
-
-/** Время идёт: кадр провинции раз в PROVINCE_FRAME_US (не догоняется — как такт ядра) — прокрутка. */
-export function provTick<T extends ProvCamLike>(c: T, dtUs: number, pointer: Pt, ctx: ProvinceCtx): T {
-  const i = c.input ?? provInputIdle();
-  let acc = i.accUs + Math.max(0, Math.trunc(dtUs));
-  if (acc < PROVINCE_FRAME_US) return { ...c, input: { ...i, accUs: acc } };
-  acc -= PROVINCE_FRAME_US;
-  if (acc >= PROVINCE_FRAME_US) acc = 0;
-  return provScrollFrame({ ...c, input: { ...i, accUs: acc } }, pointer, ctx);
 }
 
 /** Один кадр прокрутки (FUN_081e75b0 + FUN_081e76e0 при сообщении 0x40, режим 1). */

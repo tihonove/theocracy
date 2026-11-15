@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, shellFrame, shellInput, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, shellFrame, shellInput, shellProvinceFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -56,6 +56,8 @@ export const slotPath = (i: number): string => `save/save${String(i).padStart(2,
 
 export const INIT_DAT = 'data/campaign/init.dat';
 const GAME_AZTEC = 1, GAME_WIN = 2; // число: коды исхода обработчику миссий (core GAME_END: 1 AZTEC, 2 YOU WIN)
+/** Кадров провинции с входа (screen.frames ядра); не в провинции — −1. Растёт — в этом такте был кадр провинции. */
+const provinceFrames = (s: GameState): number => (s.screen.kind === 'province' ? s.screen.frames : -1);
 
 export interface Game { state: GameState; runner: Runner }
 
@@ -356,7 +358,10 @@ export class AppSession {
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) {
+      const f0 = provinceFrames(this.game.state);
       const ev = this.game.runner.stepBy(dtUs);
+      // кадр провинции ядра (люди) — в тот же такт кадр прокрутки оболочки (камера): одно решение, этап 18
+      if (provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit());
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
     }
