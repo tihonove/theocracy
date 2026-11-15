@@ -4,7 +4,7 @@
 // `owner 0` эталона); прыжки `date` — строка, где сутки обработчика не сдвинулись. ГСЧ раннего прихода — состояние записи
 // в момент снимка строки: снимок с датой D сделан после суток D−1 и до «после суток» кадра (Spain_CheckEarlyArrival);
 // spain-early: d = 912 — первый Rnd из (0, 42), база — новая дата Realm 518060 ✅ (как formulas §4.2).
-// Записи с входом в провинцию (m3-scroll, enter-23, enter-19-win, defeat-aztec) — исходы миссий в провинции, кусок В2.
+// Записи с входом в провинцию и концом партии (m3-scroll, m3-win, enter-*, defeat-*, after-win) — missions-records-province.test.ts.
 // «До» — work/12-missions/scenarios/start/t01.tsg; нет файла — тесты пропускаются.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

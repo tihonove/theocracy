@@ -84,6 +84,15 @@ describe('нет констант баланса в модулях симуля�
     expect(magic.filter(f => !files.includes(f))).toEqual(['src/magic/sprites.gen.ts']); // рамки кадров .sp0 из файлов игры (stages/9-magic/src/gen_sprites.ts)
   });
 
+  it('смотрит файлы этапа 12: миссии (src/missions/**), их окна (src/view/missions/), приложение (src/app/missions/), состояния', () => {
+    for (const d of ['src/missions', 'src/view/missions', 'src/app/missions']) {
+      const all = tsFiles(resolve(port, d), port);
+      expect(all.length, d).toBeGreaterThan(0);
+      expect(all.filter(f => !files.includes(f)), d).toEqual([]);
+    }
+    for (const f of ['src/missions/descr/m03.ts', 'states/built/missions.ts', 'states/built/mission-windows.ts']) expect(files, f).toContain(f);
+  });
+
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {
     const errors = files.flatMap(f => offending(readText(resolve(port, f))).map(o => `${f}:${o.line} ${o.text} ${o.hint}`));
     expect(errors).toEqual([]);
