@@ -251,3 +251,10 @@
   отложенная команда userCmd 4, Soul5); `lookAll(x, y, r, mask?)` — маска племён осмотра тип 9. Реализация — у боя (`combat/cast.ts`).
 - 2026-11-14, от этапа 9 (кусок Г2) — правка ядра (отдельный коммит): `SpellBody.mapCell(x, y)` — байт [0] клетки карты
   под клеткой людей (вне карты — null) для шага вихря Stars3 (флаг постройки 0x40). Реализация — у боя (`combat/cast.ts`).
+- 2026-11-15, от этапа 12 (миссии) — правки ядра (отдельные коммиты «Этап 12: ядро — …»), полный список с адресами оригинала —
+  `stages/12-missions/out/core-changes.md`: `seams.ts` — необязательные `MissionsModule.provinceEnter/provinceFrame/
+  provinceLeave/ownerChanged`, `check` может вернуть `GameEnd` с кодом, `World.gameText` → `SimContext.gameText`; `step.ts` —
+  их вызовы (вход — после людей без места, кадр — после магии до ИИ, выход — первым), код исхода в событии `outcome`, прерывание
+  суток при входе по требованию миссии; `command.ts` — событие `provinceOwner` в шов миссий; `man.ts` — `createManObject`
+  (тот же конструктор, что у ИИ/экономики), `placemen.ts` — `freeCellNear` (внутренности `placeVoidMen` вынесены без изменения
+  поведения). Заглушка `STUBS.missions` не менялась. Описание в `out/seams.md` не правил — допишите строки шва при случае.

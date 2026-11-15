@@ -32,3 +32,18 @@
 `src/view/missions`, `src/app/missions`), `src/app/session.ts` + `src/app/shell.ts` (события миссий → окна, вход по требованию
 миссии — экран провинции, кнопка/клавиша целей, `missionsFailAll` перед `provinceEscape`), `src/lab/views.ts` (виды этапа),
 `states/built/index.ts` (`MISSION_WINDOW_STATES`); в модуле миссий — данные таблицы окон М5 (`src/missions/windows.ts`).
+
+## Кусок Д (сведение)
+Правок ядра нет. Общие файлы: `src/lab/world.ts` — лаборатория даёт миссиям `misiNNN.man` (`World.gameText`, как
+`app/session.ts`; тест `missions-lab` «лаборатория даёт миссиям misiNNN.man»); `tests/balance-constants.test.ts` — проверка, что
+сторож чисел смотрит `src/missions/`, `src/view/missions/`, `src/app/missions/` и состояния этапа.
+
+## Сводка: все файлы вне модуля, тронутые веткой (`git diff main --stat`)
+- **Ядро** (`port/src/core/`, правки 1–10 выше): `command.ts`, `man.ts`, `placemen.ts`, `seams.ts`, `step.ts`. Запись во
+  «Входящие» `stages/5-core/STAGE.md` — со ссылкой на этот файл.
+- **Общие файлы порта**: `src/registry.ts` (`missions=original` в реестре и `PLAY_MODULES`, `originalAi(missionAllows)`),
+  `src/modules.ts` (строки `mission-views`, `app-missions`), `src/app/session.ts`, `src/app/shell.ts` (окна миссий в игре),
+  `src/lab/views.ts` (виды этапа), `src/lab/world.ts` (`.man` в лаборатории), `states/built/index.ts` (состояния этапа).
+- **Общие тесты**: `tests/economy-play.test.ts` (в `PLAY_MODULES` теперь и миссии), `tests/lab-frame-views.test.ts` (вид
+  `missions` — таблицы, свой тест), `tests/balance-constants.test.ts` (см. выше).
+- Модули других этапов (`src/ai`, `src/realm`, `src/combat`, `src/economy`, `src/magic`) не правились.
