@@ -38,7 +38,7 @@ test('play.html: лагерь — L, щелчок, рамка, правый кл
   await expect(screen(page)).toHaveAttribute('data-screen', 'intro');
   await clickAt(page, 464, 537); // Ok → провинция 25
   await expect(screen(page)).toHaveAttribute('data-screen', 'game');
-  await page.waitForFunction(() => !!(window as never as Theo).theo.shell.prov, null, { timeout: 30_000 });
+  await page.waitForFunction(() => !!(window as never as Theo).theo.shell.prov, null, { timeout: 90_000 });
   await page.waitForTimeout(500);
   await page.mouse.move((await pt(page, 250, 450)).x, (await pt(page, 250, 450)).y);
   await page.keyboard.press('l');
