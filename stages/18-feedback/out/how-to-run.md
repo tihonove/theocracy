@@ -27,8 +27,10 @@ npx vitest run tests/walk-shift.test.ts tests/province-walk.test.ts tests/provin
 - `walk-shift` — формула сдвига; `province-walk` — порт рисует спрайт там же, где эталон (313 кадров записи), и сквозные
   «приказ идти → точка рисования меняется не больше чем на 6 пикс. за кадр»; `province-frame-pace` — кадр провинции ровно
   через 5 вызовов при 60 Гц с дрожанием, камера и люди в одном вызове, при `dt = 83 333` — как раньше.
-- До правки были красные: `git checkout 0fe554a -- . && npx vitest run tests/province-walk.test.ts` (8 из 9 падают),
-  `1e652d5` и `tests/province-frame-pace.test.ts` (4 из 7); вернуть — `git checkout stage/18-feedback -- .`.
+- До правки были красные — во временной копии, рабочую не трогая (из корня репозитория):
+  `git worktree add --detach /tmp/t18 0fe554a && ln -s "$PWD/port/node_modules" /tmp/t18/port/node_modules &&
+  (cd /tmp/t18/port && npx vitest run tests/province-walk.test.ts)` — 8 из 9 падают; то же с `1e652d5` и
+  `tests/province-frame-pace.test.ts` — 4 из 7; убрать — `git worktree remove --force /tmp/t18`.
 
 ## 4. Замер ровности кадров в браузере
 ```sh
