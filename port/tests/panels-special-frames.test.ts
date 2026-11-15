@@ -115,3 +115,21 @@ describe('особые постройки и пирамиды против ка�
 });
 
 export { ceremonyHelpText };
+
+describe('манифест кадров куска А (out/manifest-frames-a.sha256)', () => {
+  it('каждый файл под манифестом совпадает по sha256; все кадры и сохранения тестов — под ним', async () => {
+    const { createHash } = await import('node:crypto');
+    const { repoRoot } = await import('../src/platform/node/gamedir.ts');
+    const rows = readFileSync(join(repoRoot, 'stages/16-panels-rest/out/manifest-frames-a.sha256'), 'utf8').trim().split('\n').map(l => l.split(/\s+/));
+    const listed = new Map(rows.map(([h, p]) => [p!, h!]));
+    for (const [p, h] of listed) {
+      const f = join(workDir(), p);
+      if (existsSync(f)) expect(createHash('sha256').update(readFileSync(f)).digest('hex'), p).toBe(h);
+    }
+    const rel = (f: string) => f.slice(workDir().length + 1);
+    for (const k of SPECIAL_CASES) {
+      expect(listed.has(rel(k.save)), k.save).toBe(true);
+      expect(listed.has(rel(join(W, 'frames', k.set, `${k.frame}.png`))), `${k.set}/${k.frame}`).toBe(true);
+    }
+  });
+});
