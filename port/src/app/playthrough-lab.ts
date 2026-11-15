@@ -19,9 +19,12 @@ const EVENTS_SHOWN = 30; // число: строк журнала событий
 /** Аспекты симуляции (seams.md): «полная игра» — все настоящие; звук и часы — не аспекты партии. */
 export const SIM_ASPECTS = ['economy', 'combat', 'magic', 'realm', 'ai', 'missions'] as const;
 
+/** Строки модулей сессии; сессия без набора модулей (вид открыт на голом состоянии, как в общем тесте видов) — пусто. */
+const rowsOf = (s: Session) => (s.modules ? moduleRows(s.modules) : []);
+
 /** Все ли аспекты симуляции настоящие (не заглушка). */
 export function fullGame(s: Session): boolean {
-  const rows = moduleRows(s.modules);
+  const rows = rowsOf(s);
   return SIM_ASPECTS.every(a => rows.some(r => r.aspect === a && !r.stub));
 }
 
@@ -39,7 +42,7 @@ export function playTablesHtml(s: Session): string {
     `<b id="pt-flow">${st.flow}</b>; такт ${st.tick}; казна <b id="pt-jewel">${sm.treasury}</b>; мана ${sm.mana.join('/')}</p>` +
     `<p id="pt-full">${fullGame(s) ? 'полная игра: все модули симуляции настоящие (звук — немой, ролики не проигрываются)' : 'есть заглушки — см. таблицу модулей'}</p>`;
   const mods = `<table id="pt-modules">${head(['аспект', 'реализация', ''])}` +
-    moduleRows(s.modules).map(r => `<tr data-aspect="${esc(r.aspect)}">${cell(r.aspect)}${cell(r.impl)}${cell(r.stub ? 'заглушка' : 'настоящий')}</tr>`).join('') + '</table>';
+    rowsOf(s).map(r => `<tr data-aspect="${esc(r.aspect)}">${cell(r.aspect)}${cell(r.impl)}${cell(r.stub ? 'заглушка' : 'настоящий')}</tr>`).join('') + '</table>';
   const own = provs.map((p, i) => ({ p, i })).filter(x => x.p.owner === me);
   const watched = new Set([...own.map(x => x.i), ...(st.screen.kind === 'province' ? [st.screen.province] : [])]);
   const provRows = [...watched].sort((a, b) => a - b).map(i => {
@@ -51,7 +54,7 @@ export function playTablesHtml(s: Session): string {
   const units = g.realm.realmUnits.items.map((u, i) => ({ u, i })).filter(x => x.u.fields[UNIT_TRIBE] === me);
   const unitRows = units.map(({ u, i }) => `<tr data-unit="${i}">${cell(i)}${cell(menOf(u.men).length)}${cell(u.cmds.items.map(c => c.cls).join(' → '))}</tr>`).join('');
   const realm = `<h3>свои отряды Realm</h3><table id="pt-units">${head(['#', 'людей', 'приказы'])}${unitRows}</table>`;
-  const ev = s.log.slice(-EVENTS_SHOWN).reverse().map(r => `<li>такт ${r.tick}: ${esc(r.events.map(e => e.type).join(', '))}</li>`).join('');
+  const ev = (s.log ?? []).slice(-EVENTS_SHOWN).reverse().map(r => `<li>такт ${r.tick}: ${esc(r.events.map(e => e.type).join(', '))}</li>`).join('');
   return `${top}${mods}${provinces}${realm}<h3>события (новые сверху)</h3><ul id="pt-events">${ev}</ul>`;
 }
 
@@ -73,12 +76,14 @@ export function playView(frameInto: FrameInto): LabView {
     id: 'play',
     title: 'полная игра: кадр по экрану партии и сводка (modules=… игры — все настоящие)',
     render(el, s) {
-      if (!el.querySelector('#pt-wrap'))
+      if (!el.querySelector('#pt-wrap') && !el.querySelector('canvas')) // разметка — один раз (кадр уже есть — не трогать)
         el.innerHTML = '<div id="pt-wrap" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">' +
           '<div id="pt-frame"></div><div id="pt-tables"></div></div>';
-      el.querySelector<HTMLElement>('#pt-tables')!.innerHTML = playTablesHtml(s);
+      // контейнер без разметки (поддельный элемент общего теста видов) — кадр прямо в него, сводки нет
+      const tables = el.querySelector<HTMLElement>('#pt-tables');
+      if (tables) tables.innerHTML = playTablesHtml(s);
       const mode = query().get('mode') ?? undefined;
-      void frameInto(el.querySelector<HTMLElement>('#pt-frame')!, async () => ({
+      void frameInto(el.querySelector<HTMLElement>('#pt-frame') ?? el, async () => ({
         f: await playLabFrame(s.files, s.state, mode), status: `экран: ${s.state.screen.kind}; такт ${s.state.tick}`, screen: s.state.screen.kind,
       }));
     },

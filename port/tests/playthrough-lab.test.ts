@@ -102,7 +102,7 @@ describe('лаборатория «полная игра» (вид play) — с�
   it('вид play рисует в контейнер (DOM-заглушка): обёртка, сводка, кадр', async () => {
     const s = await stub('pt-month');
     const tables = { innerHTML: '' }, frame = {};
-    const el = { innerHTML: '', querySelector: (q: string) => (q === '#pt-wrap' ? (el.innerHTML ? {} : null) : q === '#pt-tables' ? tables : frame) };
+    const el = { innerHTML: '', querySelector: (q: string) => (q === '#pt-wrap' ? (el.innerHTML ? {} : null) : q === '#pt-tables' ? tables : q === 'canvas' ? null : frame) };
     let painted: Promise<{ screen: string }> | null = null;
     playView((_e, f) => { painted = f(); return painted.then(() => undefined); }).render(el as never, s);
     expect(el.innerHTML).toContain('pt-wrap');
