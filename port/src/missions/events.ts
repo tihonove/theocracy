@@ -39,7 +39,7 @@ declare module '../core/command.ts' {
      *  в порте; событие для модуля боя/вида ❓. */
     provinceBattleReset: { province: number };
     /** Дракон М6 (cDragon, FUN_08176b70 в клетке (35, 35)) создан / идёт в пещеру (Check: кольцо внесено) — поведения дракона
-     *  в порте нет ❓ (assumptions-V2). */
+     *  в порте нет ❓ (assumptions-V1.md, раздел В2). */
     missionDragon: { province: number; action: 'spawn' | 'toCave'; x: number; y: number };
     /** Стена М11/М12 разрушена (FUN_08215c30: тайлы (0x28,0x5f), (0x28,0x60) → 0x19e, (0x29,0x61)); animated — cWallDestruct
      *  (walldestruct.sp0) после ключа, иначе сразу (Start М12). Карта провинции в порте статическая — тайлы меняет вид ❓. */
