@@ -13,14 +13,15 @@ import { isDemolished, masterCasteOf, specOf } from './buildings.ts';
 import { emulateProvince } from './pass.ts';
 import { eatHealBirth } from './food.ts';
 import { governorRun, hasGovernor } from './governor.ts';
+import { playerOnly, type EconomyRuns } from './runs.ts';
 import { buildingsCarriersFrame, resetWork, workersFrame } from './work.ts';
 
 /** Экономика входа в провинцию (часть cProvince::vslot1 0x81c81d0 до FUN_081ca040) 📖. */
-export function enterProvinceEconomy(s: GameState, index: number, ctx: SimContext): void {
+export function enterProvinceEconomy(s: GameState, index: number, ctx: SimContext, runs: EconomyRuns = playerOnly): void {
   const p = s.save.game.realm.provinces.items[index];
   if (p.owner === s.save.game.playerTribe && hasGovernor(p)) governorRun(s, index, ctx);
-  emulateProvince(s, index, s.save.game.realm.day, ctx);
-  eatHealBirth({ st: s, p, index, params: ctx.params, ctx }, s.save.game.realm.day);
+  emulateProvince(s, index, s.save.game.realm.day, ctx, runs);
+  eatHealBirth({ st: s, p, index, params: ctx.params, ctx, runs }, s.save.game.realm.day);
   resetWork(p);
 }
 

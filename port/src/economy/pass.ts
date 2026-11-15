@@ -13,6 +13,7 @@ import { emulateBuilding, type EmuCtx } from './emulate.ts';
 import { eatHealBirth } from './food.ts';
 import { applyCache, newCache, recount } from './stock.ts';
 import { governorRun, hasGovernor } from './governor.ts';
+import { playerOnly, quietFor, type EconomyRuns } from './runs.ts';
 
 /** Курсоры циклов в Realm.unk5c4: [0] — Emulate (+0x5c4), [1] — наместник (+0x5c5), [2] — EatHealBirth (+0x5c6) 📖. */
 const CUR_EMULATE = 0, CUR_GOVERNOR = 1, CUR_EAT = 2; // число: индексы байтов +0x5c4/+0x5c5/+0x5c6 в Realm.unk5c4
@@ -28,13 +29,14 @@ export function refreshCapacity(p: Province, s: SimContext['params']): void {
   for (const b of p.buildings) if (specOf(b.type).capacity) b.capacity = capacityOf(b.type, s);
 }
 
-/** cProvince::Emulate (vslot57 0x81db390) 📖. */
-export function emulateProvince(st: GameState, index: number, day: number, ctx: SimContext): void {
+/** cProvince::Emulate (vslot57 0x81db390) 📖. `runs` — чьи провинции ведёт экономика (runs.ts; умолчание — оригинал). */
+export function emulateProvince(st: GameState, index: number, day: number, ctx: SimContext, runs: EconomyRuns = playerOnly): void {
   const p = st.save.game.realm.provinces.items[index];
   const last = p.lastEmulateDay;
   const sec = (day - last) * SECONDS_PER_DAY;
   p.lastEmulateDay = day;
-  if (last === 0 || last === day || p.owner !== st.save.game.playerTribe) return; // +0x400fa — 0 в Prophecy 📖
+  if (last === 0 || last === day || !runs(st, p)) return; // +0x400fa — 0 в Prophecy; оригинал: owner == playerTribe 📖
+  ctx = quietFor(st, p, ctx);
   refreshCapacity(p, ctx.params);
   const L = recount(st.save.game, p, ctx.params);
   const e: EmuCtx = { st, p, index, L, c: newCache(L), params: ctx.params, ctx };
@@ -44,13 +46,13 @@ export function emulateProvince(st: GameState, index: number, day: number, ctx: 
 }
 
 /** FUN_081faba0 — шов экономики ядра (EconomyModule.provincesPass), после суток Realm. */
-export function provincesPass(st: GameState, ctx: SimContext): void {
+export function provincesPass(st: GameState, ctx: SimContext, runs: EconomyRuns = playerOnly): void {
   const realm = st.save.game.realm;
   const n = realm.provinces.items.length;
   const day = realm.day;
-  for (const i of fromCursor(n, realm.unk5c4[CUR_EMULATE])) emulateProvince(st, i, day, ctx);
+  for (const i of fromCursor(n, realm.unk5c4[CUR_EMULATE])) emulateProvince(st, i, day, ctx, runs);
   for (const i of fromCursor(n, realm.unk5c4[CUR_EAT]))
-    eatHealBirth({ st, p: realm.provinces.items[i], index: i, params: ctx.params, ctx }, day);
+    eatHealBirth({ st, p: realm.provinces.items[i], index: i, params: ctx.params, ctx, runs }, day);
   for (const i of fromCursor(n, realm.unk5c4[CUR_GOVERNOR])) {
     const p = realm.provinces.items[i];
     if (p.owner === st.save.game.playerTribe && hasGovernor(p)) governorRun(st, i, ctx);

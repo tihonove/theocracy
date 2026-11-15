@@ -232,6 +232,8 @@
   склады в стройке (и снесённые); оригинал — только готовые ✅ кадры этапа 7 e7-build (Small Store 714 строится: 2300, не 3700),
   e7-demolish (900). Исправлено отдельным коммитом ветки `stage/15-economy-panels` (условие как у `storedInStores`), тест —
   `tests/economy-province-rate.test.ts`.
+- 2026-11-14, от этапа 11: правка ядра `e8eecd2` — в `AiModule` (`core/seams.ts`) крючки `provinceEnter?`/`provinceLeave?(s, province, ownerAtEnter, ctx)`, зовутся из `step.ts` (вход: после маны ИИ, до расстановки людей без места; выход: после экономики, до Realm); в экране провинции необязательное поле `owner` (владелец при входе). Нужно для SpawnArmy/MenToArmy оригинала.
+- 2026-11-14, от этапа 11 (подробно — `stages/11-ai/out/notes-V2.md`, «Для Входящих»): при входе в провинцию между AISpawnArmy и AIPlaceWorkers оригинал тратит ГСЧ на подготовку карты (птицы и др.: 1682 вызова в 31, 1333 в 32), плюс 2 вызова до SpawnArmy ❓; в порте этого нет, крючок `ai.provinceEnter` делает оба шага подряд — для побитового входа нужен второй крючок или ГСЧ подготовки в ядре. Тесты этапа 11 вставляют эти вызовы сами.
 - 2026-11-14, от этапа 9 (кусок Б, мана): правки ядра отдельным коммитом ветки `stage/9-magic`. (1) `seams.ts`: у `MagicModule`
   необязательный `provincesPass?(s, days, ctx)` — мана пирамид (vslot14 `cPyramidBuilding::Tick` 0x81b9ba0 из `Building_Emulate`)
   считается модулем магии; `step.ts` зовёт его в кадре Realm **до** `economy.provincesPass` (модуль читает `lastEmulateDay`, пока

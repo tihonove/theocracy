@@ -8,6 +8,7 @@ import { addFood, birthPeriod, birthStep, chooseFood, foodValue, healAmount, isH
 import { addResource, applyCache, recount, storeFreeSpace, takeStock, type Ledger } from './stock.ts';
 import { alive, createMan, isWorker, menInOrder, unassign, workBuildingOf, VOID_REASON } from './men.ts';
 import { msg, MSG } from './events.ts';
+import { playerOnly, quietFor, type EconomyRuns } from './runs.ts';
 
 /** Уровень лучшей больницы провинции: 0 нет, 1 Hosp1, 2 Hosp2, 3 Hosp3 — считаются и недостроенные (перебор всех зданий) 📖. */
 export function hospitalLevel(p: Province): number {
@@ -43,16 +44,19 @@ export function countAdults(p: Province): { adults: number; people: number } {
   return { adults, people };
 }
 
-export interface FoodCtx { st: GameState; p: Province; index: number; params: Params; ctx: SimContext }
+/** `runs` — чьи провинции ведёт экономика (runs.ts); нет — оригинал (только игрок). */
+export interface FoodCtx { st: GameState; p: Province; index: number; params: Params; ctx: SimContext; runs?: EconomyRuns }
 
 /** Province_EatHealBirth 0x81db7e0 📖. */
 export function eatHealBirth(e: FoodCtx, day: number): void {
   const { st, p, params } = e;
+  if (!(e.runs ?? playerOnly)(st, p)) { p.lastEatDay = day; return; }
+  if (!playerOnly(st, p)) e = { ...e, ctx: quietFor(st, p, e.ctx) };
   const g = st.save.game;
   const last = p.lastEatDay;
   const sec = (day - last) * SECONDS_PER_DAY;
   p.lastEatDay = day;
-  if (last === 0 || last === day || p.owner !== g.playerTribe) return; // +0x400fa — только сценарии S3–S7, в Prophecy 0 📖
+  if (last === 0 || last === day) return; // +0x400fa — только сценарии S3–S7, в Prophecy 0; не «своя» (runs) — выше 📖
   if (storeFreeSpace(p, params) < STORE_LOW) msg(e, MSG.storeFull);
 
   // запас в зданиях, которые его не держат, — в склады (снесённые; не склады, не производят и не потребляют; стройки — всё,
