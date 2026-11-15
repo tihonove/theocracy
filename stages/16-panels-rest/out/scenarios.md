@@ -33,6 +33,15 @@
 рабы) — движение людей (правила этапов 7–8; то же явление, что «n(m)» этапа 15). Порт рисует сохранение как есть. Тест
 проверяет объяснение: без неназначенного в списке — 100 % (и подсказка — NoPriest, как у эталона).
 
+**Досъёмка (кусок В2)** — подробности в § В2:
+
+| Панель | Набор / кадр | Результат |
+|---|---|---|
+| cVOBldMen, 11 каст: страница 0 (next, tkhg при людях), 9 (2 касты), снова 0 | v2-tent / `tent-castes-p0`, `-p9`, `-wrap` | 100 % |
+| Пирамида: Ceremony **доступна** (жрец Луны с опытом 1000, 450 драгоценностей), подсказка — цена | этап 9 `ceremony/panel-before` | 100 %; текст `button.help` = HTLE_GT_Bld_CeremonyB с 200 |
+| Пирамида после церемонии (верховный есть — Ceremony нет) | этап 9 `ceremony/panel-after` | остаток **4445** = жрец вышел у порта, у эталона внутри (❓ этапа 9); с жрецом внутри — 100 % |
+| Scroll / Monsta с людьми | — | недостижимо: раб и мечник по одному подходят к своей Dragon Cave и встают, `menInside` 0 (`assumptions.md`) |
+
 **Кнопки → команды** (`port/tests/panels-special.test.ts`, `AppSession`): стрелки kk31 / kk32 → `educationCount` ±1; с экономикой
 оригинала — Educate 2 после двух щелчков (как кадр `pyr-edu2`); emp → панель людей (состояние оболочки `bldMenPage`); «выгнать»
 → `manLeave` (с боем оригинала человек выходит из постройки); emv — назад. На заглушках — `unhandled`, партия та же.
@@ -141,3 +150,33 @@ cd .. && python3 -I stages/16-panels-rest/src/v1_frames.py shoot v1-hp v1-cur  #
 cd port && npx vitest run tests/panels-v1-frames.test.ts tests/panels-v1.test.ts
 ```
 Номера людей консоли (`V1_MEN`) берутся из `after.tsg`; при пересъёмке v1-new их надо сверить (тест упадёт на точках).
+
+## В2. Settings из провинции, модальность, записи этапа 15 (критерии 7, 8; досъёмка А — критерий 3)
+
+**Как сверяем.** Скрипт `stages/16-panels-rest/src/v2_frames.py` (живой сеанс эталона под блокировкой этапа 0, каждая команда
+пишется в `run.json`); тесты прогоняют те же строки на `AppSession` порта (`tests/lib/trade-replay.ts`, модули `/play.html`) и
+сравнивают кадр в прямоугольнике окна. Манифест — `out/manifest-frames-v2.sha256` (`work/16-panels-rest/frames/v2-*`).
+
+| Что | Набор / кадры | Сверяется | Результат |
+|---|---|---|---|
+| Settings в Realm и под ним: кнопка Info, правый клик вне окна / под окном, клавиша p | v2-modal / `r-set`, `r-set-info`, `r-set-rclick-out`, `r-set-rclick-in`, `r-set-p` | окно 563×397 + оболочка (режим карты 0, провинция не открыта) | 100 %; у эталона кадры равны до пикселя |
+| Storage Limit и под ним: клавиша o, кнопка Info, правые клики | v2-modal / `r-sto`, `-o`, `-info`, `-rclick-out`, `-rclick-town` | окно 311×362 + оболочка (Settings не открыт) | 100 % |
+| Settings из провинции (sound / o): открыт, курсор у края, правый клик, клавиша i, CD выкл, снова o | v2-modal / `p-set`, `p-set-edge-back`, `p-set-rclick`, `p-set-key-i`, `p-set-cd`, `p-set-key-o` | окно без прозрачных пикселей options.raw (под ними люди ходят) + камера не сдвинулась, Info не открыт | 100 % (6 кадров, 2 состояния) |
+| Прокрутка у края: без окна / под Settings | `p-base` → `p-edge-free`; `p-set` → `p-set-edge` | разница кадров эталона | 395 507 / 566 пикс. (люди) |
+| «n» в «n(m)» после входа в провинцию | кадры этапа 15 `econ-*` (7) и этапа 14 `bld-s1/s2` (2) | боковая панель целиком, числа экономики настоящие | 7 — 100 %; 2 стройки — остаток 1297 (носильщики стройки, этап 7) |
+| Trash Province Info: + ×3, − ×4, + ×3, OK, снова Info | v2-trash / `trash-open`, `-3`, `-minus4`, `-3b`, `trash-reopen` | весь экран вне масок (строка подсказки, поля чисел правил) + Trash и Stored; склады после = `save/trash.tsg` | 100 %; 780 → 777 |
+| cVOBldMen, 11 каст в палатке | v2-tent / 3 кадра | боковая панель | 100 % |
+
+**Кнопки → команды:** sound / o → окно (`windows.settings`); OK / o / Escape / Return → действие `settings` (write) — настройки и
+`.gamesettings`; флажок → `settings` сразу; Trash ± → только окно, OK → `trashResource {resource, amount}` в такт → экономика
+(Province_SubResource); Info / p / правый клик под модальным окном → ничего (тесты `panels-v2-settings`, `panels-v2-trash`).
+Записи этапа 15: (а) — `panels-v2-nm.test.ts`; (б) — e2e `economy-panels-game.spec.ts` читает Stored через `__theo.stored`
+(storedInStores — то, что рисует панель); (в) — Trash сделан, Storage Limit Ok → `setStoreLimit` (Realm, кусок Б), полосы еды
+и Days left — `assumptions.md`.
+
+### Пересъёмка
+```
+python3 -I stages/16-panels-rest/src/v2_frames.py shoot            # v2-trash, v2-modal, v2-tent (~10 мин, эталон под блокировкой)
+cd port && npx vitest run tests/panels-v2-settings.test.ts tests/panels-v2-trash.test.ts tests/panels-v2-tent.test.ts tests/panels-v2-nm.test.ts tests/panels-v2-ceremony.test.ts
+```
+Номера людей консоли в палатке (inside.json) при пересъёмке могут смениться — тест берёт касты из inside.json.

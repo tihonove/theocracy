@@ -75,3 +75,23 @@ npx vitest run tests/realm-trade-flow.test.ts tests/realm-trade-lab.test.ts test
 
 **Тесты:** `cd port && npx vitest run tests/panels-v1.test.ts tests/panels-v1-frames.test.ts` (кадры — `work/16-panels-rest/v1/`,
 пересъёмка — `scenarios.md` § В1).
+
+## В2. Settings из провинции, модальность, Trash
+
+**Игра** (`npm run dev` → `/play.html`):
+- В провинции кнопка с динамиком в верхней полосе (вторая слева) или клавиша **o** — окно Game Settings. Пока оно открыто,
+  карта, кнопки и клавиши под ним не работают (как в оригинале: окно модально), прокрутки у края нет. Закрыть — OK, o,
+  Escape или Return (настройки записываются в `.gamesettings`).
+- В Realm Settings (o) и Storage Limit (p → щелчок по своей провинции) тоже модальны: кнопки верхней полосы и карта молчат.
+- Province Info (i): у строк работ столбец **Trash** — ▲/▼ меняют число (от 0 до Stored), при закрытии окна (OK) столько
+  ресурса выбрасывается (видно при следующем открытии: Stored меньше).
+
+**Лаборатория:** окно Settings — `?view=realm-settings&state=<состояние>` (то же окно, что в провинции).
+
+**Тесты:**
+```
+cd port && npx vitest run tests/panels-v2-settings.test.ts tests/panels-v2-trash.test.ts tests/panels-v2-nm.test.ts tests/panels-v2-tent.test.ts tests/panels-v2-ceremony.test.ts
+E2E_PORT=5291 npx playwright test --project=dev tests/e2e/economy-panels-game.spec.ts   # Stored — по storedInStores
+```
+Пересъёмка кадров эталона — `scenarios.md` § В2.
+
