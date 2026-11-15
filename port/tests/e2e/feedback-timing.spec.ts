@@ -23,17 +23,33 @@ const TAG = process.env.TIMING_TAG ?? '';
 const OUT = process.env.TIMING_OUT ?? fileURLToPath(new URL('../../../stages/19-frame-pacing/out/timing/', import.meta.url));
 const RAW = process.env.TIMING_RAW ?? join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '19-frame-pacing/timing');
 const OLD_RULE = process.env.TIMING_REPLAY === 'old';
+/** TIMING_PROFILE=1 — на время замера профиль CPU страницы (CDP Profiler, интервал 500 мкс): RAW/<TAG><режим>-<N>.cpuprofile и
+ *  в сводке — 30 функций с наибольшим собственным временем (этап 19: отчего app.tick то тяжёлый, то лёгкий). Профиль сам
+ *  замедляет страницу — числа темпа таких прогонов с обычными не сравнивать. */
+const PROFILE = process.env.TIMING_PROFILE === '1';
+
+/** Собственное время функций профиля CDP (мс), по убыванию: имя, файл:строка. */
+function profileTop(p: { nodes: { id: number; callFrame: { functionName: string; url: string; lineNumber: number } }[]; samples: number[]; timeDeltas: number[] }, n = 30) {
+  const byId = new Map(p.nodes.map(x => [x.id, x]));
+  const self = new Map<string, number>();
+  for (let i = 0; i < p.samples.length; i++) {
+    const cf = byId.get(p.samples[i])!.callFrame;
+    const k = `${cf.functionName || '(anon)'} ${cf.url.replace(/^.*\/src\//, 'src/').replace(/\?.*$/, '')}:${cf.lineNumber + 1}`;
+    self.set(k, (self.get(k) ?? 0) + (p.timeDeltas[i] ?? 0) / 1000);
+  }
+  return [...self].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, ms]) => ({ fn: k, ms: Math.round(ms) }));
+}
 
 /** Строка на вызов цикла: ts — метка rAF (мс), t0/t1 — performance.now() до/после цикла, frames/acc — экран провинции,
  *  mx/my — клетка идущего человека (−1 — нет); tickMs/renderMs — app.tick и app.render этого вызова (остальное — putImageData);
- *  puts — сколько раз в вызове позван putImageData. */
-type Row = [ts: number, t0: number, t1: number, frames: number, acc: number, mx: number, my: number, tickMs: number, renderMs: number, puts: number];
+ *  puts — сколько раз в вызове позван putImageData; renders — сколько раз app.render (этап 19: рисуется только при смене версии кадра). */
+type Row = [ts: number, t0: number, t1: number, frames: number, acc: number, mx: number, my: number, tickMs: number, renderMs: number, puts: number, renders: number];
 
 const hook = () => {
   const w = window as unknown as { __timing: { rows: Row[]; man: number; on: boolean }; theo?: { game?: { state: { screen: { kind: string; frames?: number; accUs?: number; province?: number }; save: unknown } } } };
-  type Row = [number, number, number, number, number, number, number, number, number, number];
+  type Row = [number, number, number, number, number, number, number, number, number, number, number];
   w.__timing = { rows: [], man: -1, on: false };
-  let tickMs = 0, renderMs = 0, puts = 0, wrapped = false;
+  let tickMs = 0, renderMs = 0, puts = 0, renders = 0, wrapped = false;
   const put = CanvasRenderingContext2D.prototype.putImageData;
   CanvasRenderingContext2D.prototype.putImageData = function (this: CanvasRenderingContext2D, ...a: unknown[]) { puts++; return (put as (...x: unknown[]) => void).apply(this, a); } as typeof put;
   const wrap = () => { // замер app.tick / app.render: обёртки только меряют время, поведение то же
@@ -42,7 +58,7 @@ const hook = () => {
     wrapped = true;
     const tick = app.tick.bind(app), render = app.render.bind(app);
     app.tick = (...a) => { const t = performance.now(); const r = tick(...a); tickMs += performance.now() - t; return r; };
-    app.render = (...a) => { const t = performance.now(); const r = render(...a); renderMs += performance.now() - t; return r; };
+    app.render = (...a) => { const t = performance.now(); const r = render(...a); renderMs += performance.now() - t; renders++; return r; };
   };
   const raf = window.requestAnimationFrame.bind(window);
   const find = (save: unknown, prov: number, idx: number): { x: number; y: number } | undefined => {
@@ -52,7 +68,7 @@ const hook = () => {
     return l.singles.find(m => (m as { index: number }).index === idx) as { x: number; y: number } | undefined;
   };
   window.requestAnimationFrame = (cb: FrameRequestCallback) => raf((ts: number) => {
-    wrap(); tickMs = 0; renderMs = 0; puts = 0;
+    wrap(); tickMs = 0; renderMs = 0; puts = 0; renders = 0;
     const t0 = performance.now();
     cb(ts);
     const t1 = performance.now();
@@ -61,7 +77,7 @@ const hook = () => {
     const sc = w.theo?.game?.state.screen;
     let mx = -1, my = -1;
     if (sc?.kind === 'province' && T.man >= 0) { const m = find(w.theo!.game!.state.save, sc.province!, T.man); if (m) { mx = m.x; my = m.y; } }
-    T.rows.push([ts, t0, t1, sc?.kind === 'province' ? sc.frames! : -1, sc?.kind === 'province' ? sc.accUs! : -1, mx, my, tickMs, renderMs, puts]);
+    T.rows.push([ts, t0, t1, sc?.kind === 'province' ? sc.frames! : -1, sc?.kind === 'province' ? sc.accUs! : -1, mx, my, tickMs, renderMs, puts, renders]);
   });
 };
 
@@ -144,6 +160,9 @@ function analyse(rows: Row[], mode: string) {
     tickOnProvinceFrameMs: stats(fr.map(r => r[7])),
     tickOffProvinceFrameMs: stats(live.filter((r, i) => i > 0 && r[3] === live[i - 1][3]).map(r => r[7])),
     replayRule: OLD_RULE ? 'old' : 'new',
+    // этап 19: вызовы render (до правки — каждый вызов цикла; в старых сырых строках столбца нет — 1) и его время там, где был
+    renderCalls: { calls: live.reduce((a, r) => a + (r[10] ?? 1), 0), perSec: r1(live.reduce((a, r) => a + (r[10] ?? 1), 0) / (wallMs / 1000)) },
+    renderOnCallMs: stats(live.filter(r => (r[10] ?? 1) > 0).map(r => r[8])),
     putImageData: { calls: live.reduce((a, r) => a + (r[9] ?? 1), 0), perSec: r1(live.reduce((a, r) => a + (r[9] ?? 1), 0) / (wallMs / 1000)) },
     province: {
       frames: portFrames, expected: r1(wallMs / target), fps: r1(portFrames / (wallMs / 1000)), multiPerCall: multi,
@@ -164,10 +183,9 @@ for (const mode of ['calm', 'cpu4'] as const) {
       page.on('pageerror', e => errors.push(String(e)));
       await page.addInitScript(hook);
       const pick = await enter(page);
-      if (mode === 'cpu4') {
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-      }
+      const cdp = mode === 'cpu4' || PROFILE ? await page.context().newCDPSession(page) : null;
+      if (mode === 'cpu4') await cdp!.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      if (PROFILE) { await cdp!.send('Profiler.enable'); await cdp!.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp!.send('Profiler.start'); }
       const loadBefore = loadavg().map(r1);
       await page.evaluate(i => { const T = (window as never as { __timing: { man: number; on: boolean } }).__timing; T.man = i; T.on = true; }, pick.index);
       // ходит туда-обратно на 4 клетки, пока идёт замер: дошёл до клетки приказа (не дальше соседней, как
@@ -188,8 +206,14 @@ for (const mode of ['calm', 'cpu4'] as const) {
       }
       console.log(`приказов manMove: ${orders}, последний ${JSON.stringify(cmd)}`);
       const rows = await page.evaluate(() => { const T = (window as never as { __timing: { rows: Row[]; on: boolean } }).__timing; T.on = false; return T.rows; });
-      const s = { ...analyse(rows, mode), load: { before: loadBefore, after: loadavg().map(r1) } };
       mkdirSync(OUT, { recursive: true }); mkdirSync(RAW, { recursive: true });
+      let top: ReturnType<typeof profileTop> | undefined;
+      if (PROFILE) {
+        const { profile } = await cdp!.send('Profiler.stop') as { profile: Parameters<typeof profileTop>[0] };
+        writeFileSync(join(RAW, `${TAG}${mode}-${run}.cpuprofile`), JSON.stringify(profile));
+        top = profileTop(profile);
+      }
+      const s = { ...analyse(rows, mode), load: { before: loadBefore, after: loadavg().map(r1) }, ...(top ? { profileTop: top } : {}) };
       writeFileSync(join(OUT, `${TAG}${mode}-${run}.json`), JSON.stringify(s, null, 1) + '\n');
       writeFileSync(join(RAW, `${TAG}${mode}-${run}.json`), JSON.stringify(rows));
       console.log(JSON.stringify(s));
