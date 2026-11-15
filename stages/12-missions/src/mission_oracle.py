@@ -108,6 +108,7 @@ class MS(Session):
     outcomes = None
     outcome_frame0 = None
     exit_how = None
+    lines_seen = 0
 
     def log(self):
         """game.tlog без меток времени (позиции since() — в этом же тексте)."""
@@ -147,8 +148,10 @@ class MS(Session):
 
     def handle_stop(self, last, D):
         """Время встало само: брифинг (свиток) → кадр, Ok; конец игры → кадр, GameEnd; иначе окно сообщения → OK."""
+        time.sleep(0.7)
         txt = self.since()
         cl = clean(txt)
+        nl = self.log().count('LINES =')
         if 'YOU WIN' in txt or 'GAME OVER' in txt:
             self.live('sleep 2')
             self.shot(f'end-{last}')
@@ -156,7 +159,8 @@ class MS(Session):
             self.shot(f'end2-{last}')
             self.ev('gameEnd', log=cl[-30:])
             raise GameEnd(last)
-        if 'LINES =' in txt:
+        if nl > self.lines_seen:
+            self.lines_seen = nl
             self.live('sleep 1.5')
             self.shot(f'brief-{last}')
             self.ev('briefing', log=cl[-25:], mh=self.mh())
@@ -184,12 +188,13 @@ class MS(Session):
         self.mark()
         self.live(f'move {REALM_PARK[0]} {REALM_PARK[1]}', f'click {PAUSE_BTN[0]} {PAUSE_BTN[1]}')
         t0, last, tl = time.time(), self.day(), time.time()
+        stuck, stuck_day = 0, None
         while True:
             s = self.state()
             if pred(s):
                 self.live(f'click {PAUSE_BTN[0]} {PAUSE_BTN[1]}')
                 time.sleep(0.5)
-                if 'LINES =' in self.since():          # окно брифинга открылось в тот же день — снять и закрыть (Ok пускает время)
+                if self.log().count('LINES =') > self.lines_seen:          # окно брифинга открылось в тот же день — снять и закрыть (Ok пускает время)
                     self.handle_stop(s['day'], D)
                 break
             if 'YOU WIN' in self.since() or 'GAME OVER' in self.since():
@@ -198,6 +203,11 @@ class MS(Session):
                 last, tl = s['day'], time.time()
             elif time.time() - tl > max(2.5, self.ms_per_day() / 1000 * 2.5):
                 log(f'   время стоит на {fmt_day(last)}')
+                stuck = stuck + 1 if stuck_day == last else 1
+                stuck_day = last
+                if stuck > 6:
+                    self.shot(f'stuck-{last}')
+                    raise RuntimeError(f'время не идёт на {fmt_day(last)}')
                 self.handle_stop(last, D)
                 if pred(self.state()):
                     return self.pause()
@@ -267,7 +277,20 @@ class MS(Session):
         return out
 
     def save_to(self, slot, dst):
-        p = self.save(slot)
+        try:
+            p = self.save(slot)
+        except RuntimeError:
+            self.shot(f'savefail-{self.day()}')
+            for k in range(8):          # окна «Diplomatic Message» (несколько подряд) — OK по одному
+                self.live(f'move {DIP_OK[0]} {DIP_OK[1]}', 'sleep 0.3', f'click {DIP_OK[0]} {DIP_OK[1]}', 'sleep 1')
+                self.ev('dismiss', k=k)
+                try:
+                    p = self.save(slot)
+                    break
+                except RuntimeError:
+                    self.shot(f'savefail{k}-{self.day()}')
+            else:
+                raise RuntimeError('не сохранилось и после OK')
         put(p, dst)
         return dst
 
@@ -281,6 +304,7 @@ def load_session(rid, src, scen=('menu',)):
     s.events = []
     s.outcomes = []
     s.load(0)
+    s.lines_seen = s.log().count('LINES =')
     return s
 
 
@@ -352,6 +376,14 @@ def enter_province(s, i):
     s.mark()
     p0 = len(s.log())
     s.live(f'move {x} {y}', 'sleep 0.3', f'rclick {x} {y}')
+    s.wait_re('(Shell Changed to Province Shell|LINES =)', p0, 30)
+    if re.search('LINES =', s.log()[p0:]) and 'Shell Changed to Province Shell' not in s.log()[p0:]:
+        # провинция миссии: сначала окно миссии (свиток, Ok) — снять и Ok (Ok ведёт в провинцию)
+        s.live('sleep 1.5')
+        s.shot(f'enter-info-{i}')
+        s.ev('enterInfo', prov=i, log=clean(s.log()[p0:])[-10:])
+        s.live(f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}')
+        s.lines_seen = s.log().count('LINES =')
     if not s.wait_re('Shell Changed to Province Shell', p0, 30):
         raise RuntimeError(f'не вошли в {i}')
     return s.since()
@@ -393,6 +425,7 @@ def exit_province(s, how='escape', D=None, watch=0):
             s.live('sleep 1.5')
             s.shot(f'outcome-{k}')
             s.outcomes.append(dict(frame=s.mem.frame(), log=clean(tail)[-20:], day=s.day()))
+            s.lines_seen = s.log().count('LINES =')
             s.live(f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 1')
         if 'Shell Restored to Realm Shell' in tail:
             s.live('sleep 1')
@@ -431,6 +464,7 @@ def start():
     s = MS(f's12-start-{tag()}', scen=('menu', 'prophecy', 'province', 'realm'), idle=900)
     s.events = []
     s.outcomes = []
+    s.lines_seen = s.log().count('LINES =')
     meta = dict(id='start', src='новая партия (сценарии этапа 0 menu prophecy province realm)', err=None)
     tr = None
     try:
