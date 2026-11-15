@@ -137,7 +137,7 @@ export function missionViews(frameInto: FrameInto): LabView[] {
   const frames = MISSION_LAB_VIEWS.map((id): LabView => ({
     id, title: TITLES[id],
     render(el: HTMLElement, s: Session) {
-      const o = missionLabOpts(query()), log = s.log.flatMap(r => r.events);
+      const o = missionLabOpts(query()), log = (s.log ?? []).flatMap(r => r.events);
       void frameInto(el, async () => ({
         f: await missionLabFrame(s.files, id, s.state, o, log),
         status: `экран: ${id}${id === 'mission-info' || id === 'mission-outcome' ? `; текст ${infoTextOf(id, o, log)}` : ''}; дата ${formatDay(s.state.save.game.realm.day)}; такт ${s.state.tick}`,
