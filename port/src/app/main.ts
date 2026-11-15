@@ -9,7 +9,7 @@ import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
-import { loadNormalize, provinceSummary, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
+import { loadNormalize, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
 import { PLAY_MODULES, REGISTRY } from '../registry.ts';
 
@@ -42,6 +42,8 @@ async function main(): Promise<void> {
     // этап 7: модули партии и числа провинции (дата, склад, люди) — для e2e «дни идут, еда убывает»
     modules: () => app.game ? Object.fromEntries(Object.entries(app.game.runner.modules).map(([k, v]) => [k, (v as { impl?: string }).impl ?? ''])) : null,
     province: (i: number) => app.game ? provinceSummary(app.game.state.save.game.realm.provinces.items[i], i) : null,
+    // «Stored» Province Info — то, что рисует панель (только готовые склады, info-windows.ts; этап 16, В2 — запись этапа 15)
+    stored: (i: number) => app.game ? storedInStores(app.game.state.save.game.realm.provinces.items[i]) : null,
     day: () => app.game?.state.save.game.realm.day ?? null,
   };
 
