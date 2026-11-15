@@ -113,6 +113,8 @@ export function saveLoadSame(bytes: Uint8Array, settings: Uint8Array | null = nu
   return sameBytes(writeSave(loadNormalize(readSave(again))), bytes) ? null : 'сохранение → загрузка → сохранение: байты разные';
 }
 
+/** Тактов без своих провинций (только отряды Realm), после которых прогон начинает новую партию. */
+const HOMELESS_TICKS = 3600; // число: 5 минут игры (своё)
 const REFUSED = new Set(['unhandled', 'buildRefused']);
 const describe = (c: Command | 'saveLoad'): string => (c === 'saveLoad' ? 'saveLoad' : JSON.stringify(c));
 
@@ -150,6 +152,7 @@ export async function runSoak(o: SoakOptions): Promise<SoakReport> {
   let good = saveGame(s); // последняя хорошая точка (байты) — с неё партия после исключения
   let lastDay = s.save.game.realm.day;
   let outcomeCode: number | null = null;
+  let homeless = 0;
 
   for (let k = 0; k < o.ticks; k++) {
     const cmds: Command[] = [];
@@ -199,8 +202,11 @@ export async function runSoak(o: SoakOptions): Promise<SoakReport> {
     }
     if (s.save.game.realm.day < lastDay) fail('дата', `день ${s.save.game.realm.day} < ${lastDay}`);
     lastDay = s.save.game.realm.day;
-    if (s.flow !== 'playing') { // партия кончилась — окно конца, Ok → меню → новая партия
-      rep.outcomes.push(`${s.flow} (код ${outcomeCode ?? '—'}) на такте ${rep.ticks}, день ${s.save.game.realm.day}; последние: ${recent.slice(-3).join(' | ')}`);
+    const own = s.save.game.realm.provinces.items.some(p => p.owner === s.save.game.playerTribe);
+    homeless = own ? 0 : homeless + 1;
+    if (s.flow !== 'playing' || homeless > HOMELESS_TICKS) { // партия кончилась (или провинций нет давно — игрок сдался): окно конца, Ok → меню → новая
+      rep.outcomes.push(`${s.flow === 'playing' ? 'сдался (нет провинций)' : s.flow} (код ${outcomeCode ?? '—'}) на такте ${rep.ticks}, день ${s.save.game.realm.day}; последние: ${recent.slice(-3).join(' | ')}`);
+      homeless = 0;
       restart(newGame(init));
       lastDay = s.save.game.realm.day;
       good = saveGame(s);

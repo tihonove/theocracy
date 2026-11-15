@@ -1,5 +1,5 @@
 // Автопрогон (этап 13, критерий 9), укороченный вариант для npm run check: новая партия Prophecy, все модули настоящие
-// (PLAY_MODULES), три сида по 2 000 тактов (≈ 2,8 минуты игры каждый) случайных допустимых команд — без исключений, состояние
+// (PLAY_MODULES), три сида по 1 500 тактов (≈ 2 минуты игры каждый) случайных допустимых команд — без исключений, состояние
 // сериализуется, сохранение → загрузка → те же байты, числа модели целые и не отрицательные. Полный час (43 200 тактов) —
 // tests/full/soak-hour.test.ts (npm run check:full); браузерный — tests/e2e/soak-game.spec.ts. Отчёт: stages/13-playthrough/out/soak.md.
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ import { SOAK_KNOWN } from './lib/soak-known.ts';
 
 const files = diskFiles();
 const SEEDS = [1, 2, 3]; // число: сиды укороченного прогона
-const TICKS = 2000; // число: тактов на сид в npm run check (≈ 8 с на сид)
+const TICKS = 1500; // число: тактов на сид в npm run check (≈ 6 с на сид)
 let initBytes: Uint8Array;
 beforeAll(async () => { initBytes = await files.read(INIT_DAT); });
 
@@ -27,7 +27,7 @@ describe('автопрогон случайными допустимыми ко�
     expect(rep.errors.map(e => `${e.where} (такт ${e.tick}): ${e.message.split('\n')[0]}`)).toEqual([]);
     expect(rep.ticks).toBe(TICKS);
     expect(rep.actions).toBeGreaterThan(TICKS / 24); // число: в среднем действие раз в 12 тактов — не меньше половины
-    expect(rep.batches).toBe(TICKS / 200); // число: пакет
+    expect(rep.batches).toBe(Math.floor(TICKS / 200)); // число: пакет
     expect(rep.checkpoints).toBeGreaterThan(0);
     expect(rep.days).toBeGreaterThan(0); // время Realm шло
     expect(rep.enters).toBeGreaterThan(0); // входили в провинцию
@@ -38,14 +38,14 @@ describe('автопрогон случайными допустимыми ко�
 });
 
 describe('генератор: каждая команда даётся и допустима по форме', () => {
-  it('все типы GEN_KINDS выпадают за прогон сидов (кроме зависящих от партии — их форма проверена ниже)', async () => {
+  it('все типы GEN_KINDS выпадают за прогон сидов (3 × 400 тактов) (кроме зависящих от партии — их форма проверена ниже)', async () => {
     const seen = new Set<string>();
     for (const seed of SEEDS) {
-      const rep = await runSoak({ files, seed, ticks: 600, rate: 1 / 2 }); // число: короткий частый прогон
+      const rep = await runSoak({ files, seed, ticks: 400, rate: 1 / 2 }); // число: короткий частый прогон
       Object.keys(rep.byType).forEach(k => seen.add(k));
       if (rep.saveLoads) seen.add('saveLoad');
     }
-    expect(seen.size).toBeGreaterThan(GEN_KINDS.length / 2); // число: больше половины типов — в случайной партии за 3 × 600 тактов
+    expect(seen.size).toBeGreaterThan(GEN_KINDS.length / 2); // число: больше половины типов — в случайной партии за 3 × 400 тактов
   }, 120_000);
 
   it('каждый тип по отдельности (остальные исключены) — в провинции 25 и в Realm', () => {

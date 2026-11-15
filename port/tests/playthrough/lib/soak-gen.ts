@@ -64,6 +64,7 @@ const RESOURCES_CARGO = 6; // число: ресурсы 0…5 Storage Limit и 
 const RES_TRASH = 6; // число: Province_SubResource — ресурсы 0…5 (economy trashResource: < R.jewel)
 const JOB_MAX = 10000; // число: вес работы в сотых процента, предел ползунка (governor.ts JOB_WEIGHT_MAX)
 const SCALE_MAX = 100; // число: шкала времени 1…100 (time.ts clampTimeScale)
+const SCALE_SLOW = 10; // число: «обычная» шкала прогона — до 10 (своё)
 const FORMATIONS = 4; // число: строй 0…3 (панель строя, труба 0x2f)
 const STORE_LIMIT_MAX = 1000; // число: предел значения в окне Storage Limit для прогона (своё, не баланс)
 const SQUAD_MAX = 12; // число: сколько людей брать в приказ (своё)
@@ -103,7 +104,7 @@ const PROV_KINDS: readonly (readonly [GenKind, number])[] = [
   ['ceremony', 1], ['dropItem', 1], ['manPickUp', 1], ['provinceEmulate', 1], ['provinceEscape', 1], ['leaveProvince', 3], // число: веса
 ];
 const REALM_KINDS: readonly (readonly [GenKind, number])[] = [
-  ['enterProvince', 6], ['resume', 6], ['pause', 1], ['timeScale', 2], ['speedKey', 2], ['march', 5], ['unitGo', 3], ['unitTent', 2], // число: веса
+  ['enterProvince', 10], ['resume', 6], ['pause', 1], ['timeScale', 2], ['speedKey', 2], ['march', 2], ['unitGo', 3], ['unitTent', 3], // число: веса
   ['unitEnter', 3], ['caravanTrade', 2], ['caravanCargo', 1], ['setStoreLimit', 1], ['diplomacy', 2], ['diplomacyOffer', 2], ['saveLoad', 2], // число: веса
 ];
 
@@ -229,12 +230,13 @@ function realmCommand(s: GameState, kind: GenKind, r: Rand): Command | null {
     case 'enterProvince': { const i = pick(r, [...ownIdx, ...atEntry, ...atEntry]); return i === undefined ? null : { type: 'enterProvince', province: i }; }
     case 'resume': return { type: 'resume' };
     case 'pause': return { type: 'pause' };
-    case 'timeScale': return { type: 'timeScale', value: 1 + int(r, SCALE_MAX) };
-    case 'speedKey': return { type: 'speedKey', value: pick(r, [0, 1, 50, 100])! }; // число: клавиши b / n / m (FUN_081f9390) и пауза
+    // обычная скорость чаще: шкала 1…10 в 4 случаях из 5 (иначе — до 100), клавиша b (1) — в половине
+    case 'timeScale': return { type: 'timeScale', value: 1 + int(r, r() < 0.8 ? SCALE_SLOW : SCALE_MAX) }; // число: доля
+    case 'speedKey': return { type: 'speedKey', value: r() < 0.5 ? 1 : pick(r, [0, 50, 100])! }; // число: доля; клавиши b / n / m (FUN_081f9390) и пауза
     case 'march': {
       const from = pick(r, withMen); if (from === undefined) return null;
       const men = ownMen(provs[from]);
-      return { type: 'march', tribe, from, to: anyProv(), count: 1 + int(r, Math.min(SQUAD_MAX * 2, men.length)) };
+      return { type: 'march', tribe, from, to: anyProv(), count: 1 + int(r, Math.min(SQUAD_MAX, men.length >> 2)) }; // не больше четверти людей
     }
     case 'unitGo': case 'unitTent': case 'unitEnter': {
       const u = pick(r, units); if (u === undefined) return null;
