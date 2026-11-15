@@ -25,6 +25,7 @@ import type { Session } from '../lab/session.ts';
 import type { LabView } from '../lab/views.ts';
 import { panelLabFrame, type PanelLabView } from './panel-lab.ts';
 import { PROVINCE_PARK, provinceLabOpts, type ProvinceLabOpts } from './lab-views.ts';
+import { combatPose } from './combat-view.ts';
 import { AppSession } from './session.ts';
 import { PROPHECY_START_PROVINCE } from './shell.ts';
 import { ordersAt } from './combat-orders.ts';
@@ -229,7 +230,7 @@ export async function frameClick(s: Session, prov: number, sel: readonly number[
     const cmds = ordersAt({ res: app.res, province: p, index: prov, playerTribe: playerOf(s.state), grid: sceneMap(app.res, p).grid }, liveSelection(s.state, prov, sel), pt, view, win);
     return { sel: [...sel], cmds };
   }
-  const m = manAt(pt, p, view, win);
+  const m = manAt(pt, p, view, win, { pose: combatPose });
   if (!m || m.tribe !== playerOf(s.state) || !alive(m)) return { sel: shift ? [...sel] : [], cmds: [] };
   if (!shift) return { sel: [m.index], cmds: [] };
   return { sel: sel.includes(m.index) ? sel.filter(i => i !== m.index) : [...sel, m.index], cmds: [] };

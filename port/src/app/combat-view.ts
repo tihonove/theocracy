@@ -2,20 +2,30 @@
 // то, что рисует вид провинции этапа 6 (вид правил не знает: он получает позу людей и список спрайтов снарядов).
 //   поза человека — шаг анимации +0x120 (Man.combat.mv.frame) и направление +0xf7 (Man.dir): кадр .spn действия doing
 //     (стоит, идёт, умирает, удар, выстрел — CASTE_ANIMS вида) листается так же, как у оригинала (cMan::Process) 📖;
-//     сдвиг идущего между клетками (FUN_080997e0 — от +0x120/+0x121/+0x168) не разобран — человек рисуется в своей клетке ❓;
+//     у идущего — ещё длина анимации +0x121 и накопитель шага +0x168: вид рисует его со сдвигом между клетками
+//     (FUN_080997e0, core walkShift; ✅ запись эталона stages/18-feedback/out/original.md); работника, которого ведёт
+//     экономика (шов stepToward, driven = false), шагает модуль экономики — поля шага из его живого состояния (workWalkAnim);
 //   снаряды ufoList — место по cMissile FUN_0814c860 📖: точка = старт + пройдено·вектор/длина − высота дуги; дуга: v0 =
 //     ⌊⌊длина/скорость⌋/2⌋·3 (+0x45), за вызов высота += v, v −= 3 (+0x47 = 3); направление кадра — FUN_08146500 от прошлой
 //     точки к новой на 32 направления (угол от «вверх» по часовой; округление ⌊n·θ/2π + 0.5⌋ ❓ — режим FPU не задан явно).
 //     Живое состояние порта хранит только «пройдено» (после шага) — место и дугу на последнем вызове считаем отсюда.
 
 import type { Man, Province } from '../core/index.ts';
-import { isSpellUfo, type Missile } from '../combat/index.ts';
-import { ARROW_SPN, BULLET_RAW, CASTE_ANIMS, menOnMap, missileFiles, ROCKET_SPN, SPEAR_SPN, type MissileSprite } from '../view/province/index.ts';
+import { driven, isSpellUfo, type Missile } from '../combat/index.ts';
+import { workWalkAnim } from '../economy/index.ts';
+import { ARROW_SPN, BULLET_RAW, CASTE_ANIMS, menOnMap, missileFiles, ROCKET_SPN, SPEAR_SPN, type ManPose, type MissileSprite } from '../view/province/index.ts';
 
-/** Поза человека для вида (people.ts PeopleOptions.pose): шаг анимации из живого состояния; нет его — как в сохранении. */
-export function combatPose(m: Man): { step: number; dir: number } | undefined {
+const DOING_WALK = 1; // число: cMan.doing 1 — идёт
+
+/** Поза человека для вида (people.ts PeopleOptions.pose): шаг анимации и поля шага из живого состояния (бой; идущий
+ *  работник экономики — экономика); нет его — как в сохранении (без сдвига). */
+export function combatPose(m: Man): ManPose | undefined {
   const mv = m.combat?.mv;
-  return mv ? { step: mv.frame, dir: m.dir } : undefined;
+  if (m.doing === DOING_WALK && m.work && (!mv || !driven(m))) {
+    const a = workWalkAnim(m)!;
+    return { step: a.frame, dir: m.dir, endFrame: a.endFrame, stepAcc: a.stepAcc };
+  }
+  return mv ? { step: mv.frame, dir: m.dir, endFrame: mv.endFrame, stepAcc: mv.stepAcc } : undefined;
 }
 
 const DIRS = 32; // число: FUN_08146500(…, 0x20) — направлений у снаряда
