@@ -13,10 +13,11 @@
 //        missions.check каждый кадр;
 //      экран провинции — не больше одного кадра провинции на такт, раз в 83 333 мкс без догона:
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
-//        ai.provinceFrame (❓ порядок остальных внутри cProvince::Do — этапы 8, 9, 11).
+//        missions.provinceFrame? (MissionList_TickResults, шаг 13), ai.provinceFrame (❓ порядок остальных внутри
+//        cProvince::Do — этапы 8, 9, 11).
 //   Вход в провинцию: economy.provinceEnter? → мана ИИ → ai.provinceEnter? (AISpawnArmy, AIPlaceWorkers) → люди без места
-//   (cProvince::vslot1 0x81c81d0).
-//   Выход из провинции: magic.provinceLeave? (деструкторы заклинаний), economy.provinceLeave? (cProvince::vslot2 0x81c9110 —
+//   (cProvince::vslot1 0x81c81d0) → missions.provinceEnter? (список миссий и MissionList_Start 0x81c8f83).
+//   Выход из провинции: missions.provinceLeave? (MissionList_OnLeaveProvince, FinishDecided — FUN_080bb590), magic.provinceLeave? (деструкторы заклинаний), economy.provinceLeave? (cProvince::vslot2 0x81c9110 —
 //   снесённые постройки, наместник), ai.provinceLeave? (AIMenToArmy владельца при входе), затем realm.provinceLeave?
 //   (FUN_081fa220 — люди в постройках-выходах уходят отрядом Realm).
 
@@ -59,7 +60,10 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     terrain: world ? p => world.terrain(p) : undefined,
     tribeDescr: world?.tribeDescr ? t => world.tribeDescr!(t) : undefined,
     rng: s.rng.main,
-    emit: e => { events.push(e); },
+    emit: e => {
+      events.push(e);
+      if (e.type === 'provinceOwner') mods.missions.ownerChanged?.(s, e.province, e.from, e.to, ctx); // Province_ChangeOwner 0x81d68c1 → миссии
+    },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
     stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
     manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
@@ -133,12 +137,14 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const terrain = ctx.terrain?.(c.province);
       if (terrain) placeVoidMen(s.save, c.province, terrain);
       s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0, owner: s.save.game.realm.provinces.items[c.province].owner };
+      mods.missions.provinceEnter?.(s, c.province, ctx); // список миссий провинции и MissionList_Start (0x81c8f83, конец входа; этап 12)
       ctx.emit({ type: 'enteredProvince', province: c.province });
       return;
     }
     case 'leaveProvince': {
       if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
       const p = s.screen.province;
+      mods.missions.provinceLeave?.(s, p, ctx); // MissionList_OnLeaveProvince + FinishDecided — первыми (FUN_080bb590; этап 12)
       mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок
       const ownerAtEnter = s.screen.owner ?? s.save.game.realm.provinces.items[p].owner;
       mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
@@ -201,7 +207,10 @@ function dailyTasks(s: GameState, mods: ModuleSet, ctx: SimContext): void {
 function checkOutcome(s: GameState, mods: ModuleSet, ctx: SimContext): void {
   if (s.flow !== 'playing') return;
   const r = mods.missions.check(s, ctx);
-  if (r) { s.flow = r; ctx.emit({ type: 'outcome', result: r }); return; }
+  if (r) {
+    if (typeof r === 'string') { s.flow = r; ctx.emit({ type: 'outcome', result: r }); return; }
+    s.flow = r.result; ctx.emit({ type: 'outcome', result: r.result, code: r.code }); return;
+  }
   const e = realmGameEnd(s, ctx.params);
   if (e) { s.flow = e.result; ctx.emit({ type: 'outcome', result: e.result, code: e.code }); }
 }
@@ -218,5 +227,6 @@ function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimConte
   mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) — до людей
   mods.combat.provinceFrame(s, sc.province, ctx);
   mods.magic.provinceFrame(s, sc.province, ctx);
+  mods.missions.provinceFrame?.(s, sc.province, ctx); // MissionList_TickResults — шаг 13, до боевого ИИ (этап 12)
   mods.ai.provinceFrame?.(s, sc.province, ctx);
 }
