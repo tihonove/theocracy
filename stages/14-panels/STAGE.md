@@ -243,3 +243,7 @@
   исправлено; переключатели Tharm2 — AMask; `out/panels.md` §2.2, §3 дополнены (`unitGo`/`unitTent`/`unitEnter`, `delta`);
   тесты `realm-panels`, `realm-trade`, `panels-buttons`, `e2e/panels-realm`: состояние `unit` → `sel`; дополнения к
   `panels.md` — `stages/16-panels-rest/out/panels.md`.
+- 2026-11-15, от этапа 16 (кусок В2): Settings и Storage Limit у оригинала **модальны** (флаг окна +0x6e = 1:
+  0x8191d20, 0x80c0f3a, FUN_081ac4b0; `cVObject::ProcessTree` libmvos 0x8cb80; ✅ кадры `v2-modal`) — проза твоих
+  `panels.md`/`assumptions.md` «не модальны ❓» устарела; Trash: команда `trashResource {resource, amount}` при закрытии
+  окна (вместо `delta`), тесты `panels-info-windows`, `economy-panels` поправлены.
