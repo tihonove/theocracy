@@ -9,8 +9,8 @@ cd port && PORT=5194 npm run dev     # дев-сервер ветки stage/13-p
 
 ## 1. Играть: `/play.html`
 <http://localhost:5194/play.html> — полная Prophecy: все модули симуляции настоящие (`PLAY_MODULES`: экономика, бой, магия,
-Realm, ИИ, миссии — `src/registry.ts`); звук немой, роликов нет. Prophecy → Ok — провинция 25; Escape — Realm; правый клик
-по провинции — вход; Pause / BackSpace — пуск времени; b / n / m — скорость; диск (F5) — сохранение; Load в меню — загрузка.
+Realm, ИИ, миссии — `src/registry.ts`); звук немой, роликов нет. Prophecy → Ok — провинция 25; L — лагерь (щелчок по траве, рамка вокруг
+воинов, правый клик по палатке, Escape — отряд в Realm; этап 20); Escape — Realm; правый клик по провинции — вход; Pause / BackSpace — пуск времени; b / n / m — скорость; диск (F5) — сохранение; Load в меню — загрузка.
 Управление целиком — [`stages/6-shell/out/how-to-run.md`](../../6-shell/out/how-to-run.md) §2 и how-to-run этапов 7–17.
 
 ## 2. Лаборатория: вид `play` — «полная игра»
@@ -36,13 +36,14 @@ Realm, ИИ, миссии — `src/registry.ts`); звук немой, роли�
 | `pt-saveload` | P + `&state=built/pt-saveload` | месяц → сохранение → загрузка → ещё месяц |
 
 ## 3. Сквозная партия против эталона (5 лет, 8 сценариев)
-Что сверено и результат — [`scenarios.md`](scenarios.md); подмостки и расхождения Р-1…Р-4 — [`assumptions.md`](assumptions.md).
+Что сверено и результат — [`scenarios.md`](scenarios.md) (Р-1…Р-4 после этапа 20: Р-1, Р-2 закрыты, Р-3 — не расхождение,
+от Р-4 — следствия боя c2); подмостки — [`assumptions.md`](assumptions.md).
 ```sh
 npx vitest run tests/playthrough/c0-start.test.ts tests/playthrough/c1-march.test.ts tests/playthrough/c2-battle.test.ts \
   tests/playthrough/c3-spell.test.ts tests/playthrough/c4-year.test.ts tests/playthrough/c5-port-save.test.ts \
   tests/playthrough/c6-years.test.ts tests/playthrough/play-records.test.ts tests/playthrough/play-chain.test.ts
-#   куски c0…c6 (порт от вехи эталона), срезы records/play.json, партия целиком своим состоянием; входят в npm run check
-#   («до» — из ~/workspace/theocracy/work/13-playthrough/play/, без него эти тесты пропускаются, срезы — всегда)
+#   куски c0…c6 (порт от вехи эталона), срезы records/play.json, партия целиком своим состоянием от c0 порта; входят в
+#   npm run check («до» — из ~/workspace/theocracy/work/13-playthrough/play/, без него эти тесты пропускаются, срезы — всегда)
 THEO_FULL=1 npx vitest run tests/full/playthrough.test.ts       # живой эталон: c1 заново (~2 мин); входит в check:full
 ```
 Пересъёмка эталона — [`scenarios.md`](scenarios.md), «Как пересоздать».
@@ -54,10 +55,10 @@ THEO_FULL=1 npx vitest run tests/full/soak-hour.test.ts             # час и�
 THEO_FULL=1 SOAK_SEEDS=1,2,3 npx vitest run tests/full/soak-hour.test.ts
 E2E_PORT=5330 npx playwright test tests/e2e/soak-game.spec.ts --project dev   # браузер: дымовой (2 мин случайных кликов)
 SOAK_MS=3600000 SOAK_SEED=13 SOAK_OUT=/tmp/soak.json E2E_PORT=5330 npx playwright test tests/e2e/soak-game.spec.ts --project dev   # настоящий час
-npx vitest run tests/playthrough/soak-known.test.ts                 # известное падение боя (зелёный, пока падение есть)
+npx vitest run tests/playthrough/soak-known.test.ts                 # бывшее падение боя (исправлено этапом 20): такт не падает
 SOAK_DUMP=1:13174 npx vitest run tests/playthrough/soak-dump.test.ts # снять состояние перед тактом падения (сид:такт) в work/
 ```
-Результаты — [`soak.md`](soak.md).
+Результаты — [`soak.md`](soak.md). Известных падений нет (`tests/playthrough/lib/soak-known.ts` пуст).
 
 ## 5. Проверки этапа
 ```sh
@@ -66,6 +67,12 @@ npx vitest run tests/playthrough-lab.test.ts tests/playthrough/soak tests/playth
 E2E_PORT=5330 npx playwright test tests/e2e/playthrough-lab.spec.ts tests/e2e/ai-battle-game.spec.ts --project dev
 node ../stages/13-playthrough/src/gen-assumptions-all.ts          # пересобрать сводный список допущений → out/assumptions-all.md
 ```
+
+## Что нужно для полного `npm run check`
+Общий `work/` (`~/workspace/theocracy/work/` или `THEO_WORK=<каталог>`): записи партии `work/13-playthrough/play/` и дамп
+`work/13-playthrough/soak/crash1-13174.json.gz` (манифесты `out/manifest-*.sha256`). Без него куски c0…c6 и `play-chain`
+пропускаются, `soak-known.test.ts` падает с ошибкой «Нет … work/», а покрытие `tests/playthrough/lib` — 67,65 % строк
+(порог 90 % не проходит). Подробно — [`assumptions.md`](assumptions.md), «Что нужно для полного npm run check».
 
 ## 6. Документы этапа
 - [`assumptions-all.md`](assumptions-all.md) — допущения всех этапов одним документом: сверху «Самое важное для играющего».
