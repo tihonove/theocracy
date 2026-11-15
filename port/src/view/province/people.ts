@@ -1,12 +1,15 @@
 // Люди провинции (ближний вид). Источник — код theocracy.real 📖, места ✅ (кадры провинции, tests/province-view.test.ts).
 //
 // Обход (FUN_08148720, «--paintpeople» в cProvince::Paint 0x81d93b0): матрица людей cManMatrix (cMap+0x40098, клетка
-// MAN_W×MAN_H, в клетке — номер одного человека) обходится как земля (строки сверху вниз, клетки слева направо), с запасом
-// 3·MAN_H пикселей вниз (высокие спрайты стоящих ниже окна); для каждой клетки с человеком — cMan::Paint 0x8099c00 в
-// центре клетки. Человек в матрице — клетка (Man.x, Man.y) (+0xeb/+0xed); в постройке (Man.building ≠ 0, +0xe9) — не на
+// MAN_W×MAN_H, в клетке — номер одного человека) обходится строками сверху вниз, клетками слева направо: от клетки под левым
+// верхним углом окна (строка −2, клетка −1) до клетки под правым нижним с запасом 3·MAN_H вниз (высокие спрайты стоящих
+// ниже окна); клетки целиком за краем окна не отбрасываются — идущий, чья клетка за краем, сдвигом попадает в окно; для
+// каждой клетки с человеком — cMan::Paint 0x8099c00 с центром клетки (manCells). Человек в матрице — клетка (Man.x, Man.y) (+0xeb/+0xed); в постройке (Man.building ≠ 0, +0xe9) — не на
 // карте (так строит матрицу ❓ — проверено кадрами: люди в постройках не видны); призрак (doing = 10) — не рисуется.
 //
-// cMan::Paint 0x8099c00 (ближний вид, видимый человек, FUN_08099a30 = 0):
+// cMan::Paint 0x8099c00 (ближний вид, видимый человек, FUN_08099a30 = 0): точка рисования = центр клетки + сдвиг идущего
+// FUN_080997e0 (core walkShift; ✅ спрайт — запись эталона stages/18-feedback/out/original.md, 313 кадров; выделение, знак
+// и предмет — 📖 та же точка local_4c/local_48); от неё:
 //   1. выделение — data/8/select.raw (cGD vslot 0x30, ключ 0) в (центр − (12, 24)); у Dragonkiller — selectdragonkiller.raw
 //      в (центр − (20, 6)); выделенный в отряде — тот же рисунок полупрозрачно (vslot 0x20, alfa). Признак выделения
 //      оригинал хранит в объекте человека (+0xf8 бит 7) и отряда; в порте — в состоянии оболочки (ShellState.selection);
@@ -15,15 +18,15 @@
 //   3. сам человек (cMan::vslot46 0x809b340): картинка набора касты PTR_DAT_084c9ee0[каста +0xb3] → вариант +0xb1
 //      (чем нагружен) → действие +0x11c (Man.doing; 0 стоит, 1 идёт, 2 умирает…) — .spn и .idx (CASTE_ANIMS);
 //      кадр = idx[шаг +0x120]·8 + направление +0xf7 (FUN_08099990); палитра — племя +0xb2 (не больше 7);
-//      сдвиг идущего между клетками (FUN_080997e0) — от шага +0x120/+0x121/+0x168;
+//      сдвиг идущего между клетками (FUN_080997e0) — от шага +0x120/+0x121/+0x168 (поза: step, endFrame, stepAcc);
 //   4. магический предмет (+0xd8 ≠ 0) — data/8/jel.raw в (центр − (5, 45)), ключ 0.
-// Шаг анимации +0x120 и прогресс шага +0x168 — состояние времени выполнения (в сохранении нет): в порте шаг задаётся
-// снаружи (по умолчанию 0, ❓ assumptions.md); тесты кадров ищут шаг каждого человека перебором (Д-39).
+// Шаг анимации +0x120, длина +0x121 и прогресс шага +0x168 — состояние времени выполнения (в сохранении нет): в порте их
+// даёт поза снаружи (по умолчанию шаг 0 и без сдвига, ❓ assumptions.md); тесты кадров ищут шаг перебором (Д-39).
 
-import { menOf, type Man, type Province } from '../../core/index.ts';
+import { menOf, walkShift, type Man, type Province } from '../../core/index.ts';
 import { blit, intersect, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
-import { cellCenter, FAR, MAN_H, MAN_W, walkCells, type Pt, type Rect } from './geometry.ts';
+import { cellCenter, FAR, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
 import { CASTE_ANIMS } from './tables.gen.ts';
 
 export const SELECT_RAW = 'data/8/select.raw';
@@ -43,6 +46,8 @@ const SELECT_DK_OFF: Pt = { x: 20, y: 6 }; // число: cMan::Paint — select
 const GLYPH_DY = 20; // число: cMan::Paint — знак жреца в центр − (0, 0x14)
 const ITEM_OFF: Pt = { x: 5, y: 45 }; // число: cMan::Paint — jel.raw в центр − (5, 0x2d)
 const EXTRA_ROWS = 3; // число: FUN_08148720 — запас обхода вниз 3·MAN_H
+const FIRST_ROW = 2, FIRST_COL = 1; // число: FUN_08148720 — обход от строки −2 и клетки −1 угловой клетки окна
+const FAR_SHIFT_DIV = 5; // число: FUN_0809b6e0 — сдвиг идущего дальнего вида: /5 (idiv)
 const PRIEST_CASTES = new Set([0, 21, 22, 23, 24]); // число: JudasPriest…JudasPriest5 — vslot33 = isHighPriest (+0x210)
 
 /** Анимация человека: .spn и .idx для касты, варианта, действия (действия нет — стоит ❓). */
@@ -85,10 +90,15 @@ export function manFrame(res: Resources, m: Man, step = 0, dir = m.dir): number 
   return fr[((step % fr.length) + fr.length) % fr.length].frame * DIRS + (dir & (DIRS - 1));
 }
 
+/** Поза человека: шаг анимации +0x120, направление +0xf7; у идущего — длина анимации +0x121 и накопитель шага +0x168
+ *  (для сдвига FUN_080997e0; нет endFrame — сдвига нет). */
+export interface ManPose { step: number; dir: number; endFrame?: number; stepAcc?: number }
+
 export interface PeopleOptions {
-  /** Поза каждого человека: шаг анимации +0x120 (нет — 0) и направление +0xf7 (нет — из сохранения). Стоящие
-   *  люди оригинала по настоящему времени листают кадры и поворачиваются (Д-39) — тесты кадров подбирают позу. */
-  pose?: (m: Man) => { step: number; dir: number } | undefined;
+  /** Поза каждого человека: шаг анимации +0x120 (нет — 0) и направление +0xf7 (нет — из сохранения); у идущего — поля
+   *  шага для сдвига между клетками. Стоящие люди оригинала по настоящему времени листают кадры и поворачиваются (Д-39) —
+   *  тесты кадров подбирают позу. Живое состояние шага даёт приложение (модули боя и экономики). */
+  pose?: (m: Man) => ManPose | undefined;
   /** Выделенные люди (по Man.index): в оригинале — бит 7 cMan+0xf8. */
   selected?: ReadonlySet<number>;
   /** Племя игрока (выделение рисуется только у своих, cMan::Paint). */
@@ -97,9 +107,16 @@ export interface PeopleOptions {
   clip?: Rect;
 }
 
-/** Нарисовать одного человека: центр клетки на экране — `c` (cMan::Paint 0x8099c00). */
-export function paintMan(f: Frame, res: Resources, m: Man, c: Pt, win: Rect, o: PeopleOptions = {}): void {
+/** Сдвиг идущего между клетками (FUN_080997e0, core walkShift) по позе; без полей шага — (0, 0). */
+export function manShift(m: Man, pose: ManPose | undefined): Pt {
+  if (!pose || pose.endFrame === undefined) return { x: 0, y: 0 };
+  return walkShift({ doing: m.doing, dir: pose.dir }, { frame: pose.step, endFrame: pose.endFrame, stepAcc: pose.stepAcc ?? 0 });
+}
+
+/** Нарисовать одного человека: центр клетки на экране — `cell` (cMan::Paint 0x8099c00: точка = центр + сдвиг идущего). */
+export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, o: PeopleOptions = {}): void {
   if (m.doing === DOING_GHOST) return;
+  const pose = o.pose?.(m), sh = manShift(m, pose), c = { x: cell.x + sh.x, y: cell.y + sh.y };
   if (o.selected?.has(m.index) && m.tribe === (o.playerTribe ?? m.tribe) && m.cur[0] > 0) {
     const dk = m.caste === CASTE_DRAGONKILLER, file = dk ? SELECT_DK_RAW : SELECT_RAW, off = dk ? SELECT_DK_OFF : SELECT_OFF;
     if (res.has(file)) { const img = res.image(file); blit(f, img, c.x - off.x, c.y - off.y, img.pal, 'key', win); }
@@ -108,7 +125,6 @@ export function paintMan(f: Frame, res: Resources, m: Man, c: Pt, win: Rect, o: 
     const g = res.sprite(SPHERE_GLYPHS[m.sphere]), fr = g.sprite.frames[0];
     blit(f, fr, c.x + fr.x, c.y - GLYPH_DY + fr.y, g.pal[0] ?? res.image(SCREEN_PALETTE).pal, 'add', win); // палитра — своя у .sp1 ✅ кадр v1-hp/hp этапа 16 (палитрой экрана — 3 из 1209 пикс.)
   }
-  const pose = o.pose?.(m);
   const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir);
   if (a && k !== null && res.has(a.spn)) {
     const s = res.sprite(a.spn), fr = s.sprite.frames[k];
@@ -117,24 +133,54 @@ export function paintMan(f: Frame, res: Resources, m: Man, c: Pt, win: Rect, o: 
   if (m.items.length && res.has(ITEM_RAW)) { const img = res.image(ITEM_RAW); blit(f, img, c.x - ITEM_OFF.x, c.y - ITEM_OFF.y, img.pal, 'key', win); }
 }
 
+/** Клетка матрицы людей под точкой мира, как её находит FUN_08148720: полуклетки по x и y (деление на MAN_W/2, MAN_H/2),
+ *  затем выбор по диагонали ромба (сравнение MAN_H·остаток x с MAN_W·остаток y). */
+export function manCornerCell(px: number, py: number): Pt {
+  const hw = MAN_W >> 1, hh = MAN_H >> 1;
+  const a = px + hw, b = py + hh, q = Math.floor(a / hw), r = Math.floor(b / hh), mx = a - q * hw, my = b - r * hh;
+  const lo = MAN_H * mx < MAN_W * my, hi = MAN_H * (hw - mx) < MAN_W * my;
+  let x = Math.floor(q / 2), y = r; // число: две полуклетки на клетку
+  if (!(q & 1)) { if ((r & 1) ? hi : lo) y++; }
+  else if (!(r & 1)) { if (hi) { x++; y++; } }
+  else if (lo) y++;
+  else x++;
+  return { x, y };
+}
+
+/** FUN_08148720: клетки матрицы людей окна в порядке обхода (строки сверху вниз, клетки слева направо) и центр каждой на
+ *  экране. Границы — клетки под углами окна (левый верхний: строка −2, клетка −1; правый нижний — с запасом 3·MAN_H
+ *  вниз), клетки за краем окна не отбрасываются (сверено с дословным переводом обхода — tests/province-walk.test.ts). */
+export function manCells(view: Pt, win: Rect, visit: (x: number, y: number, c: Pt) => void): void {
+  const tl = manCornerCell(view.x, view.y), br = manCornerCell(view.x + win.w - 1, view.y + win.h - 1 + EXTRA_ROWS * MAN_H);
+  for (let y = tl.y - FIRST_ROW; y <= br.y; y++) {
+    for (let x = tl.x - FIRST_COL; x <= br.x; x++) {
+      const c = cellCenter(x, y, MAN_W, MAN_H);
+      visit(x, y, { x: win.x + c.x - view.x, y: win.y + c.y - view.y });
+    }
+  }
+}
+
 /** FUN_08148720: обход матрицы людей окна и cMan::Paint каждого. */
 export function paintPeople(f: Frame, res: Resources, p: Province, view: Pt, win: Rect, o: PeopleOptions = {}): void {
   const mm = manMatrix(menOnMap(p));
   const clip = o.clip ? intersect(win, o.clip) : win;
-  walkCells(view, win, MAN_W, MAN_H, (x, y, sx, sy) => {
+  manCells(view, win, (x, y, c) => {
     const m = mm.get(key(x, y));
-    if (m) paintMan(f, res, m, { x: sx + (MAN_W >> 1), y: sy + (MAN_H >> 1) }, clip, o);
-  }, EXTRA_ROWS * MAN_H);
+    if (m) paintMan(f, res, m, c, clip, o);
+  });
 }
 
-/** Где на экране каждый человек окна: центр клетки (для тестов и попадания). */
-export function peopleOnScreen(p: Province, view: Pt, win: Rect): { man: Man; c: Pt }[] {
+/** Где на экране каждый человек окна: точка рисования — центр клетки + сдвиг идущего по позе `o.pose` (для попадания —
+ *  рамка FUN_080991d0 тоже от сдвинутой точки 📖; для тестов). */
+export function peopleOnScreen(p: Province, view: Pt, win: Rect, o: PeopleOptions = {}): { man: Man; c: Pt }[] {
   const out: { man: Man; c: Pt }[] = [];
   const mm = manMatrix(menOnMap(p));
-  walkCells(view, win, MAN_W, MAN_H, (x, y, sx, sy) => {
+  manCells(view, win, (x, y, c) => {
     const m = mm.get(key(x, y));
-    if (m && m.doing !== DOING_GHOST) out.push({ man: m, c: { x: sx + (MAN_W >> 1), y: sy + (MAN_H >> 1) } });
-  }, EXTRA_ROWS * MAN_H);
+    if (!m || m.doing === DOING_GHOST) return;
+    const sh = manShift(m, o.pose?.(m));
+    out.push({ man: m, c: { x: c.x + sh.x, y: c.y + sh.y } });
+  });
   return out;
 }
 
@@ -177,8 +223,9 @@ export function paintPeopleFar(f: Frame, p: Province, view: Pt, win: Rect, o: Pe
     if (x >= win.x && y >= win.y && x < win.x + win.w && y < win.y + win.h && x < f.width && y < f.height && x >= 0 && y >= 0) f.px[y * f.width + x] = c;
   };
   for (const m of menFarOrder(p)) {
-    const x = win.x + m.x * FAR.mw - (m.y & 1 ? FAR.mw >> 1 : 0) - view.x + FAR_DX;
-    const y = win.y + (FAR.mh >> 1) * m.y - view.y - FAR_DY;
+    const sh = manShift(m, o.pose?.(m)); // FUN_0809b6e0: сдвиг идущего FUN_080997e0 / 5 (к нулю) 📖
+    const x = win.x + m.x * FAR.mw - (m.y & 1 ? FAR.mw >> 1 : 0) - view.x + FAR_DX + ((sh.x / FAR_SHIFT_DIV) | 0);
+    const y = win.y + (FAR.mh >> 1) * m.y - view.y - FAR_DY + ((sh.y / FAR_SHIFT_DIV) | 0);
     const sel = o.selected?.has(m.index) && m.tribe === o.playerTribe && m.cur[0] > 0;
     const col = m.tribe > MAX_TRIBE_COLOR ? FAR_COLOR_OTHER : (sel ? FAR_COLORS_SELECTED : FAR_COLORS)[m.tribe];
     const c = rgb(col);

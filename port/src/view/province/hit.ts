@@ -1,6 +1,7 @@
 // Попадание: точка экрана → мир → клетка карты / человек / постройка. Для ввода (прокрутка, выделение — следующий кусок).
-//   Человек — рамка касты (FUN_080991d0: таблица 0x85a2000 {x, y, w, h}; та же рамка — красная рамка выделенного в
-//   cProvince::Paint 0x81d93b0 📖); из нескольких — нарисованный позже (ниже на экране) ❓.
+//   Человек — рамка касты (FUN_080991d0: таблица 0x85a2000 {x, y, w, h} от центра клетки + сдвиг идущего FUN_080997e0 —
+//   поза `o.pose`, как у рисования; та же рамка — красная рамка выделенного в cProvince::Paint 0x81d93b0 📖); из нескольких —
+//   нарисованный позже (ниже на экране) ❓.
 //   Постройка — непрозрачный пиксель её картинки (кадр 0) под точкой; из нескольких — нарисованная позже ❓
 //   (функцию попадания оригинала по постройкам не разбирали; оригинал знает занятые клетки — маска +0x5c).
 //   Клетка — ромб, содержащий точку (geometry.cellAt, ❓ своё обращение проекции, проверено тестом как обратная).
@@ -9,7 +10,7 @@ import type { Building, Man, Province } from '../../core/index.ts';
 import type { Resources } from '../resources.ts';
 import { buildingFile, buildingImagePos } from './buildings.ts';
 import { cellAt, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
-import { peopleOnScreen } from './people.ts';
+import { peopleOnScreen, type PeopleOptions } from './people.ts';
 import { MAN_RECTS } from './tables.gen.ts';
 
 export const screenToWorld = (p: Pt, view: Pt, win: Rect): Pt => ({ x: p.x - win.x + view.x, y: p.y - win.y + view.y });
@@ -27,19 +28,20 @@ export function manRect(m: Pick<Man, 'caste'>, c: Pt): Rect {
   return { x: c.x - (r[2] >> 1) + r[0], y: c.y - r[3] + r[1], w: r[2], h: r[3] };
 }
 
-export function manAt(p: Pt, prov: Province, view: Pt, win: Rect): Man | null {
+export function manAt(p: Pt, prov: Province, view: Pt, win: Rect, o: PeopleOptions = {}): Man | null {
   if (!inWindow(p, win)) return null;
   let hit: Man | null = null;
-  for (const { man, c } of peopleOnScreen(prov, view, win)) {
+  for (const { man, c } of peopleOnScreen(prov, view, win, o)) {
     const r = manRect(man, c);
     if (p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h) hit = man;
   }
   return hit;
 }
 
-/** Люди, чьи центры клеток попали в прямоугольник экрана (рамка выделения левой кнопкой). */
-export function menInRect(r: Rect, prov: Province, view: Pt, win: Rect): Man[] {
-  return peopleOnScreen(prov, view, win).filter(({ c }) => c.x >= r.x && c.y >= r.y && c.x < r.x + r.w && c.y < r.y + r.h).map(x => x.man);
+/** Люди, чьи точки рисования (центр клетки + сдвиг идущего) попали в прямоугольник экрана (рамка выделения левой кнопкой;
+ *  у оригинала — пересечение рамки человека FUN_080991d0 с рамкой выделения ❓ в порте не так). */
+export function menInRect(r: Rect, prov: Province, view: Pt, win: Rect, o: PeopleOptions = {}): Man[] {
+  return peopleOnScreen(prov, view, win, o).filter(({ c }) => c.x >= r.x && c.y >= r.y && c.x < r.x + r.w && c.y < r.y + r.h).map(x => x.man);
 }
 
 export function buildingAt(p: Pt, res: Resources, prov: Province, view: Pt, win: Rect): Building | null {
