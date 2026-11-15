@@ -98,7 +98,9 @@ export type Action =
   // --- панели (этап 14): команда ядра от кнопки панели или клика с выбранной постройкой (исполняет не панель — ядро в такте)
   | { type: 'command'; command: Command }
   // --- Settings Realm (этап 14): настройки игрока — сразу в состояние; write — OK: ещё +0x51 и файл .gamesettings
-  | { type: 'settings'; settings: GameSettings; write: boolean };
+  | { type: 'settings'; settings: GameSettings; write: boolean }
+  // --- миссии (этап 12): кнопка «mo» верхней полосы провинции (0x124, 3; сообщение 0xbf) / клавиша m — окно целей
+  | { type: 'missionObjectives' };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -171,6 +173,14 @@ function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState
   return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined, provPointer: undefined };
 }
 
+/** Партия сама вошла в провинцию (этап 12: вход по требованию миссии — FUN_081fa470 из Initialize М3/М4/М10): экран провинции. */
+export function shellToProvince(s: ShellState, province: number, cursorFrames: number): ShellState {
+  return { ...goto(s, 'game', cursorFrames), province, prov: null };
+}
+
+/** Клавиша m (eKeyCode 0x18) в провинции — окно целей миссии (кнопка «mo», cVOAButton +0xbc; formulas.md этапа 12 §7.2). */
+export const KEY_MISSION_OBJECTIVES = 0x18; // число: eKeyCode m (KeyTableConvert)
+
 /** Партия сама вышла из провинции (этап 8: конец боя — FUN_081d85d0, флаг +0x40aad): экран Realm; окно итогов остаётся. */
 export function shellToRealm(s: ShellState, cursorFrames: number): ShellState {
   return { ...goto(s, 'realm', cursorFrames), province: null, prov: null, windows: s.windows?.battleStat ? { battleStat: s.windows.battleStat } : undefined };
@@ -238,6 +248,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
     const info = pn.info;
     for (const id of r.fired) {
+      if (id === 'prov-mo' && !info) actions.push({ type: 'missionObjectives' }); // этап 12: окно целей (доступность — у приложения)
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
       else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; }
     }
@@ -245,7 +256,10 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (info) { // Province Info — карта и клавиши провинции не работают; ползунки работ наместника (этап 15)
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
     }
-    else if (e.kind === 'key') { st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code); }
+    else if (e.kind === 'key') {
+      if (e.code === KEY_MISSION_OBJECTIVES && !e.qualifier) actions.push({ type: 'missionObjectives' }); // этап 12
+      st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code);
+    }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId === 0 && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ (вид 0 — ближний)
     else if (e.kind === 'down' && !s.buttons.focus && !covered(e.x, e.y)) st.prov = provMouseDown(st.prov, e, e.button, pc);

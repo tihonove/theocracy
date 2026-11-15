@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, shellFrame, shellInput, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, shellFrame, shellInput, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -29,6 +29,8 @@ import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
 import { selRect } from './province-input.ts';
 import { mapWindow } from '../view/province/index.ts';
+
+import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
 
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
@@ -208,6 +210,7 @@ export class AppSession {
     const state = loadGame(bytes, settings);
     const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
     this.game = { state, runner };
+    this.missionWins.reset(this.log.length); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
     this.pending = this.pending.then(() => this.res.load(MAN_CFG_FILES)).catch(() => {}); // этап 12: нет файлов — людей миссий нет
   }
@@ -222,6 +225,7 @@ export class AppSession {
   /** Событие ввода. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
   input(e: InputEvent): void {
     if (this.gameOver) { this.gameOverInput(e); return; }
+    if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
     this.shell = r.state;
     for (const a of r.actions) this.act(a);
@@ -239,27 +243,14 @@ export class AppSession {
           await this.res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc для ответа ИИ в Diplomacy
           const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
           this.game = { state, runner };
+          this.missionWins.reset(this.log.length);
         });
         break;
       case 'enterProvince':
-        this.transits++;
-        this.pending = this.pending.then(async () => {
-          if (!this.game) return;
-          // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
-          const entered = screenFromState(this.game.state, a.province).province;
-          await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
-          this.game.runner.send({ type: 'enterProvince', province: a.province });
-          this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
-          // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
-          const sc = screenFromState(this.game.state, a.province);
-          await this.res.load([...infoFiles(), ...provincePanelFiles({ state: this.game.state, province: a.province, tribe: 0, res: this.res, values: STUB_VALUES,
-            ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
-          this.lay.provinceBar = provinceBarRegions(this.res);
-          const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
-          if (this.shell.screen === 'game' && this.shell.province === a.province) this.shell = { ...this.shell, prov };
-        }).finally(() => { this.transits--; });
+        this.enterScreen(a.province, true);
         break;
       case 'quitGame':
+        this.missionWins.reset(this.log.length);
         this.pending = this.pending.then(() => { this.game = null; });
         break;
       case 'leaveProvince':
@@ -292,9 +283,16 @@ export class AppSession {
         if (this.game) {
           const i = this.shell.province, spell = magicReal(this.game.runner.modules) && i !== null
             ? panelSpellCommand(a.command, this.orderCtx(i), this.shell.prov?.selectedMen ?? [], this.spellSel) : null;
+          // этап 12: «бежать» окна выхода (0x7c0) — сначала MissionList_FailAll (провал активных миссий провинции с текстом провала)
+          if (a.command.type === 'provinceEscape' && missionsReal(this.game.runner.modules)) this.game.runner.send({ type: 'missionsFailAll', tribe: a.command.tribe });
           for (const c of spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
         }
         break;
+      case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
+        const g = this.game, i = this.shell.province;
+        if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
+        break;
+      }
       case 'listSlots':
         this.pending = this.pending.then(async () => { this.shell = { ...this.shell, slots: await this.listSlots() }; });
         break;
@@ -316,6 +314,29 @@ export class AppSession {
     }
   }
 
+  /** Экран провинции: файлы карты, вход (send — команда ядру; false — партия уже вошла сама: вход по требованию миссии, этап 12),
+   *  камера, вид и панель — из сохранения провинции. */
+  private enterScreen(province: number, send: boolean): void {
+    this.transits++;
+    this.pending = this.pending.then(async () => {
+      if (!this.game) return;
+      // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
+      const entered = screenFromState(this.game.state, province).province;
+      await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
+      if (send) {
+        this.game.runner.send({ type: 'enterProvince', province });
+        this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
+      }
+      // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
+      const sc = screenFromState(this.game.state, province);
+      await this.res.load([...infoFiles(), ...provincePanelFiles({ state: this.game.state, province, tribe: 0, res: this.res, values: STUB_VALUES,
+        ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
+      this.lay.provinceBar = provinceBarRegions(this.res);
+      const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
+      if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
+    }).finally(() => { this.transits--; });
+  }
+
   /** Пуск/пауза Realm зависят от запирания времени: если вход/выход провинции ещё в очереди (вход грузит файлы) —
    *  исполнить после них, иначе resume отвергнется в провинции, а выход снова поставит паузу. */
   private afterProvince(f: () => void): void {
@@ -327,6 +348,7 @@ export class AppSession {
   tick(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
+    if (this.missionTick(dtUs)) return; // этап 12: окно миссии открыто — партия стоит
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) {
@@ -335,6 +357,7 @@ export class AppSession {
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
     }
     this.afterEvents(from);
+    this.missionTick(0); // этап 12: окна событий этого такта
     this.loadCombatFiles();
     this.provinceFiles();
   }
@@ -352,6 +375,8 @@ export class AppSession {
         if (d) this.shell = { ...this.shell, windows: { ...this.shell.windows, battleStat: d } };
       }
       if (e.type === 'leftProvince' && this.shell.screen === 'game') this.shell = shellToRealm(this.shell, this.frames); // сама вышла (конец боя)
+      // этап 12: партия сама вошла в провинцию (вход по требованию миссии: Ok брифинга М3 → 28 ✅ С2) — экран провинции
+      if (e.type === 'enteredProvince' && this.shell.screen === 'realm') { this.shell = shellToProvince(this.shell, e.province, this.frames); this.enterScreen(e.province, false); }
       if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
     }
     // окно конца партии — после окна итогов (оригинал: итоги в цикле провинции, выход в Realm, там Realm_CheckGameEnd)
@@ -380,7 +405,26 @@ export class AppSession {
     else if (e.kind === 'key') fired = g.layout.buttons.find(b => b.hotkey === e.code)?.id ?? null;
     if (fired === 'pause') g.scroll = scrollPause(g.scroll);
     else if (fired === 'replay') g.scroll = scrollReplay(g.scroll);
-    else if (fired === 'ok') { this.gameOver = null; this.game = null; this.shell = createShell(this.frames); }
+    else if (fired === 'ok') { this.gameOver = null; this.game = null; this.shell = createShell(this.frames); this.missionWins.reset(this.log.length); } // ✅ С16, С17: Ok → главное меню
+  }
+
+  // ---------------------------------------------------------------- этап 12: окна миссий (src/app/missions/windows.ts)
+  readonly missionWins = new MissionWindows();
+
+  /** Новые события → очередь окон; открыто или ждёт — свиток идёт, партия стоит (true). */
+  private missionTick(dtUs: number): boolean {
+    const w = this.missionWins;
+    w.scan(this.log);
+    if (!w.modal) return false;
+    w.tick(dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC));
+    if (!w.info && w.queue.length && !w.busy) this.pending = this.pending.then(() => w.openNext(this.res));
+    return true;
+  }
+
+  /** Ввод окна миссии: курсор — оболочке (кадр указателя), кнопки — окну. */
+  private missionInput(e: InputEvent): void {
+    if (e.kind !== 'key' && e.kind !== 'keyup') this.shell = { ...this.shell, pointer: { x: e.x, y: e.y }, mouseDown: e.kind === 'down' ? true : e.kind === 'up' ? false : this.shell.mouseDown };
+    this.missionWins.input(e, this.shell.pointer, this.res);
   }
 
   /** Этап 8: на карте появились касты, чьих анимаций нет (пришли враги, родился человек) — догрузить (кадр без них — пропуск). */
@@ -428,7 +472,8 @@ export class AppSession {
     const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = mapWindow(c.panel), P = this.params;
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
-    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed },
+    const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
+    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
       people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
   }
 
@@ -447,6 +492,10 @@ export class AppSession {
       paintRealmPointer(this.frame, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
       return this.frame;
     }
+    if (this.missionWins.paintFull(this.frame, this.res)) { // этап 12: окно миссии — свой экран 800×600
+      paintRealmPointer(this.frame, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
+      return this.frame;
+    }
     const date = this.game ? formatDay(this.game.state.save.game.realm.day) : '';
     const ps = this.shell.screen === 'game' ? this.provinceScreen() : null;
     const full = this.shell.screen === 'game' ? this.infoPainter() : null;
@@ -456,7 +505,10 @@ export class AppSession {
       paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus) : undefined,
       pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
     } : windowsOpen(w) || (this.shell.screen === 'game' && ps) ? {
-      paint: windowsOpen(w) ? (f: Frame) => paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons)) : undefined,
+      paint: windowsOpen(w) || this.missionWins.objectives ? (f: Frame) => {
+        if (windowsOpen(w)) paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons));
+        this.missionWins.paintOver(f, this.res); // этап 12: окно целей
+      } : undefined,
       // указатель провинции по ситуации (move.spn — тот же, что по умолчанию; особые — этап 14)
       pointer: this.shell.screen === 'game' && ps && !full ? (f: Frame, x: number, y: number) => {
         paintProvincePointer(f, this.res, this.shell.provPointer ?? 'move', x, y, this.shell.cursor.frame); return true;
