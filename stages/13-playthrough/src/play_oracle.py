@@ -734,15 +734,15 @@ def c5():
     src = SC / 'c5' / '_port.tsg'
     if not src.exists():
         raise SystemExit(f'нет {src}: сначала npx vitest run tests/playthrough/port-save.test.ts (PLAY_WRITE=1)')
-    keep = src.read_bytes()
+    tmp = SC / '_port-c5.tsg'
+    shutil.copyfile(src, tmp)
 
     def body(s, D, meta):
         d0 = s.day()
         s.run_until(lambda st: st['day'] >= d0 + 30, label='port-save')
         milestone(s, D, meta, 'p30')
-    D = SC / 'c5'
-    chunk('c5', src, None, body)
-    (D / '_port.tsg').write_bytes(keep)
+    chunk('c5', tmp, None, body)
+    shutil.copyfile(tmp, SC / 'c5' / '_port.tsg')
 
 
 def c6():

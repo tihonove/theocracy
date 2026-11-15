@@ -38,6 +38,8 @@ export interface ProvControl {
   records: Record<string, number>;
   /** Наибольший номер человека в провинции (нумерация новых людей). */
   maxIndex: number;
+  /** Номера живых людей по возрастанию (нумерация новорождённых и пленных). */
+  indices: number[];
   /** Постройки: [тип, x, y, строится, тиков стройки осталось, Σзапас]. */
   buildings: number[][];
   /** Σ запасов построек по ресурсам 0…6. */
@@ -58,6 +60,7 @@ export function provControl(p: Province): ProvControl {
     alive: count(men.filter(isAlive), m => `${m.tribe}:${m.caste}`),
     records: count(men, m => m.tribe),
     maxIndex: men.reduce((a, m) => Math.max(a, m.index), 0),
+    indices: men.filter(isAlive).map(m => m.index).sort((a, b) => a - b),
     buildings: p.buildings.map(b => [b.type, b.x, b.y, b.underConstruction, b.constructTicksLeft, b.stock.reduce((a, v) => a + v, 0)]),
     stock,
     eduQuota: Object.fromEntries(p.eduQuota.map((v, i) => [i, v] as const).filter(([, v]) => v !== 0)),
