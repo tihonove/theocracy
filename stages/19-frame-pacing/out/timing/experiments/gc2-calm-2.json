@@ -1,0 +1,293 @@
+{
+ "mode": "calm",
+ "wallMs": 25367.7,
+ "rafCalls": 1438,
+ "rafPeriodMs": 16.7,
+ "raf": {
+  "byTimestamp": {
+   "n": 1437,
+   "mean": 17.7,
+   "median": 16.7,
+   "min": 16.5,
+   "max": 66.6,
+   "p5": 16.6,
+   "p95": 33.2,
+   "p99": 33.4,
+   "sd": 4.5
+  },
+  "byPerfNow": {
+   "n": 1437,
+   "mean": 17.7,
+   "median": 16.7,
+   "min": 2.5,
+   "max": 67.3,
+   "p5": 8.7,
+   "p95": 31.6,
+   "p99": 46,
+   "sd": 7
+  }
+ },
+ "loopWorkMs": {
+  "n": 1438,
+  "mean": 5.4,
+  "median": 0.5,
+  "min": 0.1,
+  "max": 59.7,
+  "p5": 0.3,
+  "p95": 26.2,
+  "p99": 41,
+  "sd": 9.6
+ },
+ "tickMs": {
+  "n": 1438,
+  "mean": 0.8,
+  "median": 0.3,
+  "min": 0,
+  "max": 20,
+  "p5": 0.2,
+  "p95": 2.5,
+  "p99": 5.7,
+  "sd": 1.3
+ },
+ "renderMs": {
+  "n": 1438,
+  "mean": 3.6,
+  "median": 0,
+  "min": 0,
+  "max": 56.3,
+  "p5": 0,
+  "p95": 19.3,
+  "p99": 32.6,
+  "sd": 7.4
+ },
+ "tickOnProvinceFrameMs": {
+  "n": 304,
+  "mean": 2.3,
+  "median": 1.8,
+  "min": 1,
+  "max": 20,
+  "p5": 1.2,
+  "p95": 5.3,
+  "p99": 10.8,
+  "sd": 2
+ },
+ "tickOffProvinceFrameMs": {
+  "n": 1133,
+  "mean": 0.4,
+  "median": 0.3,
+  "min": 0,
+  "max": 7,
+  "p5": 0.2,
+  "p95": 0.9,
+  "p99": 3,
+  "sd": 0.5
+ },
+ "replayRule": "new",
+ "renderCalls": {
+  "calls": 357,
+  "perSec": 14.1
+ },
+ "renderOnCallMs": {
+  "n": 357,
+  "mean": 14.7,
+  "median": 12.8,
+  "min": 5.5,
+  "max": 56.3,
+  "p5": 6.7,
+  "p95": 30.6,
+  "p99": 37.6,
+  "sd": 7.8
+ },
+ "putImageData": {
+  "calls": 344,
+  "perSec": 13.6
+ },
+ "province": {
+  "frames": 304,
+  "expected": 304.4,
+  "fps": 12,
+  "multiPerCall": 0,
+  "intervalMsPerfNow": {
+   "n": 303,
+   "mean": 83.2,
+   "median": 83.3,
+   "min": 49.5,
+   "max": 104.4,
+   "p5": 79.1,
+   "p95": 86.8,
+   "p99": 99.9,
+   "sd": 4.5
+  },
+  "intervalMsRafTs": {
+   "n": 303,
+   "mean": 83.3,
+   "median": 83.3,
+   "min": 49.9,
+   "max": 100.1,
+   "p5": 83.2,
+   "p95": 83.4,
+   "p99": 100,
+   "sd": 4
+  },
+  "histRafFrames": {
+   "3": 2,
+   "4": 3,
+   "5": 292,
+   "6": 6
+  },
+  "callsPerFrame": {
+   "1": 1,
+   "2": 1,
+   "3": 10,
+   "4": 59,
+   "5": 232
+  },
+  "offHalfFramePct": 3.6,
+  "offOneFramePct": 0.7
+ },
+ "accumulator": {
+  "replayFrames": 304,
+  "portFrames": 304,
+  "resets": 0,
+  "lostMs": 0,
+  "clampMs": 0,
+  "lostPctOfWall": 0
+ },
+ "man": {
+  "cellChanges": 40
+ },
+ "load": {
+  "before": [
+   5.6,
+   3.5,
+   3.5
+  ],
+  "after": [
+   5.4,
+   3.6,
+   3.5
+  ]
+ },
+ "profileTop": [
+  {
+   "fn": "(idle) :0",
+   "ms": 15278
+  },
+  {
+   "fn": "blit src/view/frame.ts:89",
+   "ms": 5094
+  },
+  {
+   "fn": "(program) :0",
+   "ms": 2818
+  },
+  {
+   "fn": "frameToRgba src/view/frame.ts:139",
+   "ms": 537
+  },
+  {
+   "fn": "putImageData :0",
+   "ms": 299
+  },
+  {
+   "fn": "requestAnimationFrame :0",
+   "ms": 299
+  },
+  {
+   "fn": "combatFiles src/app/combat-view.ts:68",
+   "ms": 182
+  },
+  {
+   "fn": "loop src/app/main.ts:108",
+   "ms": 151
+  },
+  {
+   "fn": "manCells src/view/province/people.ts:185",
+   "ms": 116
+  },
+  {
+   "fn": "shellKey src/app/session.ts:64",
+   "ms": 70
+  },
+  {
+   "fn": "samePixels src/app/main.ts:21",
+   "ms": 62
+  },
+  {
+   "fn": "(anon) :0",
+   "ms": 60
+  },
+  {
+   "fn": "buildGrid src/combat/grid.ts:153",
+   "ms": 57
+  },
+  {
+   "fn": "(anon) src/view/province/people.ts:211",
+   "ms": 55
+  },
+  {
+   "fn": "withMagicValues src/app/magic-values.ts:70",
+   "ms": 50
+  },
+  {
+   "fn": "(anon) src/view/province/terrain.ts:92",
+   "ms": 48
+  },
+  {
+   "fn": "(garbage collector) :0",
+   "ms": 36
+  },
+  {
+   "fn": "combatPose src/app/combat-view.ts:7",
+   "ms": 34
+  },
+  {
+   "fn": "app.render :32",
+   "ms": 33
+  },
+  {
+   "fn": "kindOf src/view/resources.ts:15",
+   "ms": 31
+  },
+  {
+   "fn": "key src/view/province/people.ts:107",
+   "ms": 30
+  },
+  {
+   "fn": "(anon) :46",
+   "ms": 28
+  },
+  {
+   "fn": "has src/view/resources.ts:31",
+   "ms": 28
+  },
+  {
+   "fn": "paintMan src/view/province/people.ts:134",
+   "ms": 27
+  },
+  {
+   "fn": "manAnim src/view/province/people.ts:70",
+   "ms": 23
+  },
+  {
+   "fn": "manMatrix src/view/province/people.ts:102",
+   "ms": 23
+  },
+  {
+   "fn": "manFrame src/view/province/people.ts:111",
+   "ms": 22
+  },
+  {
+   "fn": "sync src/missions/handler.ts:70",
+   "ms": 21
+  },
+  {
+   "fn": "provincePointerOf src/app/panels/cursors.ts:68",
+   "ms": 20
+  },
+  {
+   "fn": "edgeMask src/view/province/fog.ts:219",
+   "ms": 20
+  }
+ ]
+}
