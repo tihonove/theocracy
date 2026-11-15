@@ -8,8 +8,9 @@ import { originalCombat } from './combat/index.ts';
 import { originalRealm } from './realm/index.ts';
 import { originalMagic } from './magic/index.ts';
 import { originalAi } from './ai/index.ts';
+import { withTactics } from './ai/tactics/index.ts';
 import { toyAi } from './ai/toy.ts';
-import { missionAllows, originalMissions } from './missions/index.ts';
+import { battleAiAllowed, missionAllows, originalMissions } from './missions/index.ts';
 
 export const REGISTRY: ModuleRegistry = {
   economy: { original: originalEconomy, withPeople: () => originalEconomy({ runs: withPeople, impl: 'withPeople' }) }, // этап 7; withPeople — ведёт и провинции ИИ с людьми (этап 11, для ai=toy)
@@ -17,8 +18,8 @@ export const REGISTRY: ModuleRegistry = {
   realm: { original: originalRealm }, // этап 10
   magic: { original: () => originalMagic() }, // этап 9
   // этап 11 (toy — игрушечный ИИ, доказательство шва: src/ai/toy.ts); allows — «обработчик держит провинцию» (этап 12,
-  // AIProvince_IsMissionLocked 0x8053b70: чистая функция над обработчиком в сохранении)
-  ai: { original: () => originalAi(missionAllows), toy: toyAi },
+  // AIProvince_IsMissionLocked 0x8053b70: чистая функция над обработчиком в сохранении); original — с боевым ИИ (этап 17, withTactics)
+  ai: { original: () => withTactics(originalAi(missionAllows), battleAiAllowed), toy: toyAi }, // battleAiAllowed — vslot5 (боевой ИИ)
   missions: { original: originalMissions }, // этап 12
 };
 

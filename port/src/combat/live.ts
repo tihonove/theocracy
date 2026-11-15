@@ -20,9 +20,11 @@ export const RS = { none: 0, greedy: 1, wave: 2, done: 3, fail: 4 } as const; //
 /** Отложенный приказ игрока (+0x98 userCmd и аргументы +0x9c…+0xad) 📖. */
 export interface UserCmd {
   /** 1 идти в точку, 2 в здание, 5 выйти из здания, 0xa/0xb/0xc колдовать на человека/в точку/без цели, 0xd стоп,
-   *  0xe охранять здесь, 0xf Guard, 0x10 охранять точку. */
+   *  0xe охранять здесь, 0xf Guard, 0x10 охранять точку, 0x11 патруль (patrol.ts). */
   cmd: number;
   x?: number; y?: number; building?: number;
+  /** +0xa9/+0xab userCmdX2/Y2 — вторая точка (0x11 патруль: B; x, y — A). */
+  x2?: number; y2?: number;
   /** +0x9c userCmdMan — номер человека (приказ 7 «атаковать», 0xa «колдовать на человека»). */
   man?: number;
   /** +0xad «флаг команды» (cmdFlag после исполнения). */

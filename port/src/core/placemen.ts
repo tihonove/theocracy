@@ -27,6 +27,7 @@
 //   - проходы k = 1…5 у одиночек — по коду лидеров (таблица переходов проверена только для k = 0).
 
 import type { Man, Province, SaveData } from './save/index.ts';
+import type { BattleOps } from './seams.ts';
 import { menOf } from './query.ts';
 
 /** Клетки карты провинции, нужные правилам (статические данные карты — шов SimContext.terrain). */
@@ -66,6 +67,11 @@ const SUBCELL: readonly (readonly [number, number])[] = [ // число: таб�
   [1, 1], [2, 0], [0, 2], [0, 0], [2, 1], [0, 0], [1, 2], [0, 0], [2, 2], [0, 1], [1, 0], [0, 0], // число: DAT_0865a360
 ];
 const ROW4 = 4; // число: шаг строки таблиц DAT_0865a420/0x865a360 (x % 3 + (y % 6)·4)
+/** Младшие 4 бита cMan +0xf8 (подклетка) для клетки людей (x, y): (b << 2) | a по DAT_0865a360 📖. */
+export function subcellBits(x: number, y: number): number {
+  const s = SUBCELL[(x % 3) + (y % 6) * ROW4]; // число: таблица по (x mod 3, y mod 6)
+  return (s[1] << 2) | s[0]; // число: (b << 2) | a
+}
 /** «Можно встать» по байту [0] клетки (DAT_084c9320, .data): 1 у типов 1, 2, 3, 6…10, иначе 0 (флаги 0x40/0x80 — 0). */
 const STANDABLE = new Set([1, 2, 3, 6, 7, 8, 9, 10]); // число: ненулевые записи DAT_084c9320 (tables.gen.ts этапа 6)
 const BUILDING_FLAG = 0x40, EDGE_FLAG = 0x80; // число: байт [0] клетки — 0x40 постройка (FUN_081b2c30), 0x80 край мира
@@ -101,9 +107,10 @@ export function specialCell(t: ProvinceTerrain): { x: number; y: number } | null
 }
 
 /**
- * FUN_081ca040 для провинции `province`: расставить людей без места (см. шапку). Меняет `save` на месте.
+ * FUN_081ca040 для провинции `province`: расставить людей без места (см. шапку). Меняет `save` на месте. `skip` — племена,
+ * которых не трогать (при боевом ИИ — 0…7, кроме игрока: их ставит cBattleAI::Init, этап 17).
  */
-export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrain): PlaceResult {
+export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrain, skip?: (tribe: number) => boolean): PlaceResult {
   const p = save.game.realm.provinces.items[province];
   const res: PlaceResult = { placed: 0, moved: 0, notFound: 0, special: specialCell(t) };
   const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = cellTools(p, t);
@@ -125,6 +132,7 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
   };
 
   for (let tribe = 0; tribe < p.men.length; tribe++) {
+    if (skip?.(tribe)) continue; // при боевом ИИ племена 0…7 ≠ игрок пропускаются (FUN_081ca040: DAT_084c75b4 ≠ 0) 📖 этап 17
     const list = p.men[tribe];
     const order = [...list.groups.map(g => g.leader), ...list.singles]; // лидеры отрядов, затем одиночки
     for (let k = 0; k < PASS_DIR.length; k++) {
@@ -255,4 +263,29 @@ function cellTools(p: Province, t: ProvinceTerrain) {
   };
 
   return { inDiamond, mapByte, mapCellOf, free, step, setSub, search, alive, occupy: (x: number, y: number) => { occupied.add(key(x, y)); } };
+}
+
+/**
+ * FUN_081c6500 (cProvince::vslot1 после cBattleAI::Init, на каждую непустую точку входа по порядку) 📖 этап 17: люди точки
+ * входа — в списки провинции (FUN_081d7c50: отряд — в конец отрядов, одиночка — в конец одиночек) и на карту: свободные
+ * клетки волной от клетки точки (FUN_08151160, нужно = живых, режим 1, через постройки); по порядку — у отряда сначала
+ * подчинённые, затем командир, затем одиночки; живому — следующая клетка (причина 3), мёртвому / без клетки — без места.
+ * Геометрия — шов боя (SimContext.battleOps). Нет шва — люди остаются в точке входа (как раньше).
+ */
+export function placeEntryMen(save: SaveData, province: number, ops: Pick<BattleOps, 'freePlaces' | 'placeAt'>): number {
+  const p = save.game.realm.provinces.items[province];
+  const alive = (m: Man) => m.cur[0] > 0 && m.doing !== DOING_DIE && m.doing !== DOING_GHOST;
+  let moved = 0;
+  for (const e of p.enterPositions) {
+    const all = menOf(e.men);
+    if (!all.length) continue;
+    const free = ops.freePlaces({ x: e.x, y: e.y }, all.filter(alive).length, 1, true);
+    const put = (m: Man) => { ops.placeAt(m, alive(m) ? free.shift() ?? null : null); moved++; };
+    const t = all[0].tribe;
+    const l = (p.men[t] ??= { groups: [], singles: [] });
+    for (const g of e.men.groups) { l.groups.push(g); for (const m of g.members) put(m); put(g.leader); }
+    for (const m of e.men.singles) { l.singles.push(m); put(m); }
+    e.men = { groups: [], singles: [] };
+  }
+  return moved;
 }

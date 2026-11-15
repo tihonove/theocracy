@@ -191,7 +191,7 @@ const cache = new WeakMap<GameState, { key: string; grid: MenGrid }>();
 /** Сетка провинции на этот кадр (карта — шов SimContext.terrain; нет карты — null). Занятость обновляется. */
 export function gridFor(s: GameState, province: number, terrain: ((p: number) => ProvinceTerrain | null) | undefined): MenGrid | null {
   const frames = s.screen.kind === 'province' ? s.screen.frames : -1;
-  const key = `${province}:${frames}:${s.tick}`;
+  const key = `${province}:${frames}:${s.tick}:${s.edgeFramed ?? true}`;
   if (!terrain) return null;
   let c = cache.get(s);
   if (!c || c.key !== key) {

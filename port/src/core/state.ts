@@ -22,6 +22,9 @@ export interface GameState {
   flow: 'playing' | Outcome;
   /** Тактов step() с загрузки (для лаборатории и журнала). */
   tick: number;
+  /** cProvince +edgeMargin открытой провинции: край мира с рамкой (вход без боя) или без (в провинции при входе враги —
+   *  FUN_081d7e40 → vslot43, cProvince::vslot1 0x81c81d0) 📖; нет — с рамкой. Ставит вход (step.ts). Этап 17. */
+  edgeFramed?: boolean;
 }
 
 export type Screen =

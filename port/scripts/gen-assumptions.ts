@@ -22,7 +22,7 @@ export const END = '<!-- ❓ в коде: конец -->';
 const DIRS = ['src', 'states'];
 
 /** Тесты, чьи ❓ идут в допущения этапа: префикс пути от port/ → этап. */
-export const TEST_STAGE: Readonly<Record<string, string>> = { 'tests/ai-': '11-ai', 'tests/lib/ai': '11-ai' };
+export const TEST_STAGE: Readonly<Record<string, string>> = { 'tests/ai-tactics': '17-ai-tactics', 'tests/lib/ai-tactics': '17-ai-tactics', 'tests/ai-': '11-ai', 'tests/lib/ai': '11-ai' };
 
 function walk(d: string, out: string[]): void {
   for (const e of readdirSync(d).sort()) {

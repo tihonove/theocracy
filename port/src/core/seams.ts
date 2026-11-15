@@ -6,7 +6,7 @@ import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { RngState } from './random.ts';
 import type { GameState } from './state.ts';
-import type { EmpireAI, Man } from './save/index.ts';
+import type { Building, EmpireAI, Man } from './save/index.ts';
 import type { ProvinceTerrain } from './placemen.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
 import type { GameEnd } from './gameend.ts';
@@ -37,9 +37,103 @@ export interface SimContext {
   readonly spells?: SpellCaster;
   /** Люди провинции для заклинаний (шов модуля боя CombatModule.spellBody, этап 9). Нет — заклинаниям не с кем работать. */
   readonly spellBody?: (s: GameState, province: number) => SpellBody | null;
+  /** Действия и геометрия боя для тактического ИИ (шов модуля боя CombatModule.battleOps, этап 17). Нет — ИИ боя нет. */
+  readonly battleOps?: (s: GameState, province: number) => BattleOps | null;
+  /** Шаблоны строя племени data/descr/forms/tribe%d.dsc: 13 строк по 121 символу (символ k строки r формации f —
+   *  [f][k·11 + r], как в памяти cBattleFormations 0x8054bb0); нет файла — null. Этап 17. */
+  readonly tribeForms?: (tribe: number) => readonly string[] | null;
+  /** Шаг 14 кадра провинции — боевой ИИ (AiModule.provinceFrame; cProvince::Do: после миссий, до капитуляции). Зовёт модуль
+   *  боя внутри своего кадра, когда в провинции враги (hostilesPresent). Нет — ничего. Этап 17. */
+  readonly provinceAi?: (s: GameState, province: number) => void;
   /** Открытое содержимое текстового файла игры (RSA4096 расшифрован; data/mission/mancfg/misiNNN.man — расстановка людей
    *  миссий, этап 12); не загружен — null (правило пропускается). */
   readonly gameText?: (path: string) => Uint8Array | null;
+}
+
+/** Клетка людей. */
+export interface ManCell { x: number; y: number }
+
+/** Что даёт модуль боя тактическому ИИ (cBattleAI, этап 17; stages/17-ai-tactics/out/notes-battleai.md §13). Всё — над
+ *  людьми открытой провинции; приказы исполняет автомат человека (модуль боя). */
+export interface BattleOps {
+  /** FUN_08151160: свободные клетки людей волной от `at` (не больше `need`, в порядке нахождения). */
+  freePlaces(at: ManCell, need: number, mode: number, viaBld: boolean): ManCell[];
+  /** FUN_08150e50: все свободные клетки в радиусе `radius` (≤ 45). */
+  placesWithin(at: ManCell, radius: number, mode: number, viaBld: boolean): ManCell[];
+  /** Поставить на карту в клетку (x, y := клетка, подклетка, voidPosReason 3; Man_PlaceOnMap). null — без места. */
+  placeAt(m: Man, at: ManCell | null): void;
+  /** vslot 0x10 «боец». */
+  isFighter(m: Man): boolean;
+  /** vtable +0xe4 (повысить) / +0xe0 (понизить): каста, 42 — нельзя. */
+  promoteCaste(m: Man): number;
+  demoteCaste(m: Man): number;
+  /** FUN_08099190 CanLead. */
+  canLead(leader: Man, caste: number): boolean;
+  /** Man_CloneAsCaste 0x81bed40 (DemoteMan/PromoteMan): возврат — новый человек (с номером прежнего). */
+  cloneAsCaste(m: Man, caste: number): Man;
+  /** Man_AddInferior 0x80a7470 / RemoveFromTeam FUN_080a7870 / командир. */
+  addInferior(leader: Man, m: Man): boolean;
+  removeFromTeam(m: Man): void;
+  leaderOf(m: Man): Man | null;
+  /** Подчинённые командира по порядку списка (+0x10) / строевой ли он (vtable +0x98). */
+  inferiors(leader: Man): readonly Man[];
+  isFormationLeader(m: Man): boolean;
+  /** FUN_080a7cf0: клетка (x, y) активной сетки строя командира (с обменом); человек в клетке (0 — пусто). */
+  setPlace(leader: Man, m: Man, x: number, y: number): void;
+  placeMan(leader: Man, x: number, y: number): number;
+  /** Man_Die + Man_Vaporize. */
+  kill(m: Man): void;
+  /** prov.vslot36 (выйти из здания сразу) / prov.vslot35 (войти сразу; false — не вошёл). */
+  leaveBuilding(m: Man): void;
+  enterBuilding(m: Man, b: Building): boolean;
+  /** cBuilding::vslot11 — пускает ли здание человека (FUN_081b4140, ветка «свой не боец при врагах»). */
+  buildingAccepts(b: Building, m: Man): boolean;
+  // ---- кадр (cBattleAI::Process, этап 17)
+  /** hostilesPresent провинции (шаг 4 кадра). */
+  hostiles(): boolean;
+  /** FUN_080a85d0: приказ «идти в клетку» (userCmd 1) с флагом команды и «рекурсией» (подчинённым — строй/место у цели). */
+  moveTo(m: Man, at: ManCell, cmdFlag: boolean, recursion: boolean): void;
+  /** FUN_080a8b60(m, 1): выйти из здания (userCmd 5). */
+  leaveOrder(m: Man): void;
+  /** Man_CmdToBuilding(m, b, 1) 0x80a89b0 (вход в чужое — захват). */
+  toBuilding(m: Man, b: Building): void;
+  /** GetFormPosOnMap FUN_080a79b0. */
+  formPos(m: Man): ManCell;
+  /** Байт [0] клетки карты (X, Y); вне карты — null. Проходимость DAT_084c9320. */
+  mapByte(X: number, Y: number): number | null;
+  passable(byte: number): boolean;
+  /** Постройка в клетке карты (FUN_0813bde0) или null. */
+  buildingAt(X: number, Y: number): Building | null;
+  /** FUN_081520e0: путь TD по клеткам карты — направления от `from` к `to` по порядку; нет — null. */
+  tdRoute(from: ManCell, to: ManCell): number[] | null;
+  /** Человек в клетке людей (manByIndex[клетка]) или null. */
+  manAt(x: number, y: number): Man | null;
+  /** FUN_080a8120 (взять предмет cMitemObj) + prov.vslot 0xdc (убрать объект с карты). true — взят. */
+  takeItemFrom(m: Man, obj: Man): boolean;
+  // ---- метки TD (cRouteSearchTD, клетки карты; нападающий ИИ — CalculateGroups 0x8062f10, Init 0x805f200)
+  /** FUN_081540c0: снять все метки. */
+  clearMarks(): void;
+  /** FUN_08152cf0: метка `v` в клетке карты `c` и кольцах 1…r−1 (присваивание). */
+  mark(c: ManCell, r: number, v: number): void;
+  /** FUN_08153050: волна от клетки карты до соседства с меткой 1 (метки 2 не раскрываются), затем назад до клетки без метки;
+   *  нет — null. */
+  waveToMark(start: ManCell): ManCell | null;
+  // ---- жрецы ИИ (AI_PriestCastSpells 0x80584f0, этап 17)
+  /** vtable +0x80 (vslot30) «колдует сейчас» (Man.isHighPriest — vslot33). */
+  isCaster(m: Man): boolean;
+  /** Текущий обзор (+0xb0). */
+  vision(m: Man): number;
+  /** FUN_08065890: осмотр (тип 4, немедленно) — все племена 0…10, флаги 0x50000, d < r, по порядку спирали. */
+  lookAll(at: ManCell, r: number): Man[];
+  /** Man_CanRetaliate 0x809d2b0(v, a): a жив, враг v и смотрит на него. */
+  canRetaliate(v: Man, a: Man): boolean;
+  /** prov.vslot44 0x81d3af0: на человеке заклинание его племени (SpellCaster.ownSpellOn). */
+  ownSpellOn(m: Man): boolean;
+  /** SelectSpell FUN_080a9060 (spellNo := кнопка; тип цели 1 → CastSelf), CastAt FUN_080a90d0, CastAtPoint FUN_080a9110
+   *  (оглушённому — ничего). */
+  selectSpell(m: Man, button: number): void;
+  castAt(m: Man, target: Man): void;
+  castAtPoint(m: Man, at: ManCell): void;
 }
 
 // ------------------------------------------------------------------ заклинания: жрец (бой) ↔ объект cSpell (магия), этап 9
@@ -66,6 +160,11 @@ export interface SpellCaster {
   destroy(s: GameState, province: number, id: number, body: SpellBody): void;
   /** FUN_080a6cc0(жрец, spell, 1): объект в ufoList — Cancel (vslot10), иначе удалить. */
   release(s: GameState, province: number, id: number, body: SpellBody): void;
+  /** vslot32 (+0x88) жреца: тип цели заклинания кнопки `button` (1 — без цели, 2 враг, 3 свой, 4 точка; нет — 0). Этап 17. */
+  aim(caster: Man, button: number): number;
+  /** prov.vslot44 0x81d3af0: в ufoList есть заклинание, чьи люди (+0x388) включают `m`, а заклинатель (жив, не призрак) — его
+   *  племени. Этап 17 (жрецы ИИ). */
+  ownSpellOn(s: GameState, province: number, m: Man, body: SpellBody): boolean;
 }
 
 /** Люди для заклинаний — тело cMan в руках модуля боя. Номера — Man.index. Все «Man_*» — как в оригинале (проверки «жив»
@@ -134,9 +233,12 @@ export const STEP_WAIT = -2; // число: код ответа шва (не н�
 
 /** Статические данные мира для такта (не состояние: из файлов игры). Даёт приложение (app/terrain.ts). */
 export interface World {
-  terrain(province: number): ProvinceTerrain | null;
+  /** `framed` — край мира с рамкой (GameState.edgeFramed; нет — с рамкой). */
+  terrain(province: number, framed?: boolean): ProvinceTerrain | null;
   /** tribe%d.dsc (SimContext.tribeDescr); нет — null. */
   tribeDescr?(tribe: number): TribeDescr | null;
+  /** data/descr/forms/tribe%d.dsc (SimContext.tribeForms); нет — null. Этап 17. */
+  tribeForms?(tribe: number): readonly string[] | null;
   /** Текстовый файл игры (SimContext.gameText); нет — null. Этап 12. */
   gameText?(path: string): Uint8Array | null;
 }
@@ -187,6 +289,8 @@ export interface CombatModule extends SimModule {
   ordered?(man: Man): boolean;
   /** Люди провинции для заклинаний (SimContext.spellBody, этап 9). Нет карты — null. */
   spellBody?(s: GameState, province: number, ctx: SimContext): SpellBody | null;
+  /** Действия и геометрия для тактического ИИ (SimContext.battleOps, этап 17). Нет карты — null. */
+  battleOps?(s: GameState, province: number, ctx: SimContext): BattleOps | null;
 }
 
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */
@@ -217,7 +321,8 @@ export interface AiObservation {
 export interface AiModule extends SimModule {
   /** Раз в сутки за каждое племя 0…7, кроме игрока (FUN_081f94a0 → FUN_0815af50). Команды исполняются сразу. */
   think(obs: AiObservation, ctx: SimContext): readonly Command[];
-  /** ИИ боя в кадре провинции (cBattleAI::Process из cProvince::Do), если реализация его ведёт. */
+  /** ИИ боя в кадре провинции (cBattleAI::Process из cProvince::Do, шаг 14), если реализация его ведёт. Зовёт модуль боя
+   *  (SimContext.provinceAi) внутри кадра при hostilesPresent; ядро отдельно не зовёт (этап 17). */
   provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
   /** Вход игрока в провинцию (cProvince::vslot1 0x81c81d0, после маны ИИ, до расстановки людей без места FUN_081ca040):
    *  владелец 0…7 не игрок — cTribe::AISpawnArmy, затем cTribe::AIPlaceWorkers. Нет — ничего. Этап 11. */
@@ -225,6 +330,11 @@ export interface AiModule extends SimModule {
   /** Выход игрока из провинции (cProvince::vslot2 0x81c9110, после экономики выхода, до Realm): владелец (на момент
    *  входа — DAT_0865aa8c) 0…7 не игрок — cTribe::AIMenToArmy. `ownerAtEnter` — владелец при входе. Нет — ничего. Этап 11. */
   provinceLeave?(s: GameState, province: number, ownerAtEnter: number, ctx: SimContext): void;
+  /** SetupBattleAI 0x8060ec0 (cProvince::vslot1, после SpawnArmy/PlaceWorkers в порте): создать боевой ИИ провинции. true —
+   *  создан: расстановка людей без места (FUN_081ca040) пропускает племена 0…7, кроме игрока. Этап 17. */
+  battleSetup?(s: GameState, province: number, ctx: SimContext): boolean;
+  /** cBattleAI::Init 0x805f200 (после расстановки людей без места, до точек входа). Этап 17. */
+  battleInit?(s: GameState, province: number, ctx: SimContext): void;
 }
 
 /** Миссии Prophecy (этап 12): сценарий и обработчик миссий (iScenario/iMissionHandler). */

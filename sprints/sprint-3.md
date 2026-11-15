@@ -55,7 +55,7 @@ Emulate. После правки критериев — повторный за�
 
 ## Что можно запустить сейчас
 Окно tmux `play` — дев-сервер из `main`: **http://localhost:5180/**. Вручную: `cd port && npm ci && PORT=5180 npm run dev`.
-Подробно — `out/how-to-run.md` этапов [12](../stages/12-missions/out/how-to-run.md), [16](../stages/16-panels-rest/out/how-to-run.md), [11](../stages/11-ai/out/how-to-run.md), [9](../stages/9-magic/out/how-to-run.md), [8](../stages/8-combat/out/how-to-run.md), [10](../stages/10-realm/out/how-to-run.md), [15](../stages/15-economy-panels/out/how-to-run.md), [14](../stages/14-panels/out/how-to-run.md), [7](../stages/7-economy/out/how-to-run.md), [6](../stages/6-shell/out/how-to-run.md), [5](../stages/5-core/out/how-to-run.md).
+Подробно — `out/how-to-run.md` этапов [17](../stages/17-ai-tactics/out/how-to-run.md), [12](../stages/12-missions/out/how-to-run.md), [16](../stages/16-panels-rest/out/how-to-run.md), [11](../stages/11-ai/out/how-to-run.md), [9](../stages/9-magic/out/how-to-run.md), [8](../stages/8-combat/out/how-to-run.md), [10](../stages/10-realm/out/how-to-run.md), [15](../stages/15-economy-panels/out/how-to-run.md), [14](../stages/14-panels/out/how-to-run.md), [7](../stages/7-economy/out/how-to-run.md), [6](../stages/6-shell/out/how-to-run.md), [5](../stages/5-core/out/how-to-run.md).
 - **`/play.html` — игра:** Prophecy стартует как оригинал, экономика настоящая. Панели как в оригинале:
   провинция — пробел (боковая), `b` (сетка построек 3×7), щелчок по постройке или человеку, рамка (группа), `i` (Province Info);
   Realm — `o` Settings, `p` Storage, `i` Info, `d` Diplomacy, второй щелчок по своему отряду — торговля; окна выхода.
@@ -73,8 +73,9 @@ Emulate. После правки критериев — повторный за�
   заклинания на панели человека, правая кнопка по цели; все 33 заклинания, ошибки оригинала повторены
   (`stages/9-magic/out/original-bugs.md`, 52 пункта). Только по коду 📖: Stars4, Vampire1/2, ChPriest.
   **ИИ оригинала** (этап 11, `ai=original` по умолчанию): армии провинций растут до потолка, державы перебрасывают
-  армии и ходят в походы, объявляют войну; армия-число при входе игрока становится людьми. В провинции враг пока не
-  воюет по тактике оригинала (этап 17).
+  армии и ходят в походы, объявляют войну; армия-число при входе игрока становится людьми. В провинции враг воюет
+  по боевому ИИ оригинала (этап 17): Comm1 и отряды в строю, рабочие уходят в убежище, группы идут на людей игрока,
+  капитуляция; у своих работают patrol и «понизить».
   **Миссии, испанцы, конец партии** (этап 12, `missions=original` по умолчанию): брифинги по срокам (М1 — через 5 лет),
   провинции миссий с людьми и целями (`m` — окно целей), исход через 26 кадров; испанцы с 1519/04/08 каждые 45 суток;
   YOU WIN на 6-й высадке при 0 испанских провинций, GAME OVER — нет провинций и отрядов. Нет: дракона, лодки испанцев,
@@ -82,9 +83,11 @@ Emulate. После правки критериев — повторный за�
   **Остаток панелей** (этап 16): пирамиды (Educate ±, Ceremony/Sacrifice, панель людей постройки), Sanctuary, Dragon Cave,
   Tent; торговля целиком — левый клик по городу со своим отрядом, правый по провинции — Caravan Command Panel,
   «exchange goods» — Tharm2, левый по выделенному отряду — Tharm1 (груз ▲/▼). В новой партии лам и особых построек нет —
-  смотреть в лаборатории или на сохранении. Нет исполнителей patrol и «понизить» (этап 17).
+  смотреть в лаборатории или на сохранении.
 - **`/`** — лаборатория: виды `panel-*` (6), `realm-*` (5), `win-*` (5), `missions`, `mission-info`, `mission-outcome`, `mission-objectives`, `mission-landing`, `mission-gameend`, `panel-bld`, `realm-unitreq`, `realm-unitcmd`, `realm-trade`, `ai`, `magic`, `magic-pyramid`, `combat`, `battle-stat`, `economy`, `province`, `realm`, `realm-units`, `minimap`, `table`, …; состояния `built/realm-*` (12)
   Примеры: `/?view=panel-info&state=oracle/s6-year@X`, `/?view=economy&state=built/econ-hut-masters`,
+  `/?view=combat&modules=combat=original,ai=original&state=built/ai-small&cmd=enterProvince:province=31&play=1&speed=4` (бой
+  против ИИ; ещё `ai-medium`, `ai-full`, `ai-raid`, `ai-surrender`, `ai-patrol`),
   `/?view=mission-info&state=built/mw-m1-eve&modules=missions=original&t=14` (брифинг М1), `/?view=mission-gameend&state=init&code=2`
   (YOU WIN), `/?view=mission-landing&state=built/spain-first-eve&modules=missions=original&t=14` (высадка испанцев),
   `/?view=panel-bld&state=built/special-pyramid-slaves&bld=481&modules=economy=original,magic=original`,
@@ -96,7 +99,7 @@ Emulate. После правки критериев — повторный за�
   `/?view=combat&state=built/fight-5v5&modules=combat=original&cmd=enterProvince:province=25&play=1&speed=4` (бой 5 на 5,
   окно итогов; 16 состояний `move-*`, `squad-*`, `fight-*`, `capture-palace`, `last-defender`, `surrender-fight`),
   `/?view=realm&state=built/realm-march&modules=realm=original&game=run`, `/?view=realm-units&state=built/realm-caravan-cargo`.
-- Проверки: `npm run check` (~25 мин, 3691 тест), `npm run check:full` (живой эталон), `npm run e2e`.
+- Проверки: `npm run check` (~38 мин, 3940 тестов), `npm run check:full` (живой эталон), `npm run e2e`.
 
 ## Сводка
 | Этап | Статус | Тег |
@@ -109,11 +112,11 @@ Emulate. После правки критериев — повторный за�
 | 10-realm | ✅ принят 2026-11-14 (валидация 9 из 9, заход 1, `stages/10-realm/out/validation.md`) | `s3-10-realm` |
 | 11-ai | ✅ принят 2026-11-15 после распила (валидация 9 из 9, заход 2, `stages/11-ai/out/validation.md`); остаток — этап 17 | `s3-11-ai` |
 | 12-missions | ✅ принят 2026-11-15 (валидация 10 из 10, заход 1, `stages/12-missions/out/validation.md`) | `s3-12-missions` |
-| 13-playthrough | не начат | — |
+| 13-playthrough | в работе с 2026-11-15 (ветка `stage/13-playthrough`) | — |
 | 14-panels | ✅ принят 2026-11-13 после распила (валидация 12 из 12, заход 2, `stages/14-panels/out/validation.md`); остаток — этап 16 | `s3-14-panels` |
 | 15-economy-panels | ✅ принят 2026-11-14 (валидация 6 из 6, заход 1, `stages/15-economy-panels/out/validation.md`) | `s3-15-economy-panels` |
 | 16-panels-rest | ✅ принят 2026-11-15 (валидация 8 из 8, заход 2, `stages/16-panels-rest/out/validation.md`) | `s3-16-panels-rest` |
-| 17-ai-tactics | в работе с 2026-11-15 (ветка `stage/17-ai-tactics`) | — |
+| 17-ai-tactics | ✅ принят 2026-11-15 (валидация 7 из 7, заход 2, `stages/17-ai-tactics/out/validation.md`) | `s3-17-ai-tactics` |
 | 18-feedback | в работе с 2026-11-15 (ветка `stage/18-feedback`) | — |
 
 ## Вопросы человеку
@@ -267,3 +270,12 @@ Emulate. После правки критериев — повторный за�
   по клеткам — из оригинала, но движущаяся картинка с эталоном не сверялась. **Решено без человека:** заведён малый этап
   **18-feedback** (замечания человека: сверить с оригиналом записью, исправить отличия); запущен рядом с 17. Дальнейшие
   замечания — в его «Входящие».
+- 2026-11-15. **Этап 17 принят** (заход 2: 7 из 7 ✅; заход 1 — 6 из 7, покрытие двух файлов; критерии не менялись; вердикт
+  прочитан), влит в `main`, тег `s3-17-ai-tactics`; `tsc` на `main` чистый, `play` пересоздан, `/`, `/play.html`, вид
+  `combat` с `ai-small` отвечают 200. Боевой ИИ сверен с эталоном по числу вызовов ГСЧ по кадрам (B1–B3, K1), вход в
+  провинцию — по записям `enter-*`, капитуляция — 6 сценариев; ГСЧ +4 при выходе объяснён (2 предмета × 2). По коду 📖:
+  цели групп, путь, строй, «понизить», подбор предметов ИИ. Состояний лаборатории 6 (критерий этапа ≥ 5). `main` на
+  момент вердикта отличался одним документным коммитом (заведение этапа 18).
+- 2026-11-15. Этап 18, промежуточно: «дёргано» — ошибка порта (оригинал сдвигает спрайт идущего на 2–5 пикс. каждый
+  кадр, `FUN_080997e0`; 4 маршрута, 313 кадров), правка в работе.
+- 2026-11-15. Запущен этап 13-playthrough (все зависимости приняты; рядом с 18-feedback).

@@ -14,6 +14,7 @@ import {
 } from './grid.ts';
 import { DOING, MODE, STATUS, liveOf, type ManCombat } from './live.ts';
 import { clearRoute, dequeue, inQueue, postRequest } from './requests.ts';
+import { patrolTarget } from './patrol.ts';
 import { waveWindowCell } from './route.ts';
 
 const STEP_FULL = 100, STEP_START = 50, STEP_SHIFT = 3, ODD_K = 2; // число: накопитель шага (cMan::Process: +(E·k·speed)>>3, кадр на 100; старт 0x32)
@@ -277,6 +278,7 @@ function arrived(c: MoveCtx, m: Man): boolean {
   switch (lv.rt.mode) {
     case MODE.toBuilding: return m.building !== 0;
     case MODE.guard: return m.x === mv.guardX && m.y === mv.guardY;
+    case MODE.patrol: { const t = patrolTarget(m); return m.x === t.x && m.y === t.y; } // WalkToTarget case 8: стоит на точке[индекс]
     default: return m.x === mv.destX && m.y === mv.destY;
   }
 }

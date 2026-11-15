@@ -38,7 +38,7 @@ function spies(log: string[], opts: { winOn?: number; aiCmd?: (t: number) => Com
     afterDays: () => { log.push('missions.after'); },
     check: s => (opts.winOn !== undefined && s.save.game.realm.day >= opts.winOn ? 'won' : null),
   };
-  m.combat = { impl: 'spy', provinceFrame: (_s, p) => { log.push(`combat.frame ${p}`); } };
+  m.combat = { impl: 'spy', provinceFrame: (st, p, ctx) => { log.push(`combat.frame ${p}`); ctx.provinceAi?.(st, p); } }; // ИИ боя — шаг 14 внутри кадра боя (этап 17)
   m.magic = { impl: 'spy', provinceFrame: (_s, p) => { log.push(`magic.frame ${p}`); } };
   return m;
 }
@@ -165,7 +165,7 @@ describe('такт: провинция (FUN_081fa470, кадр 83 333 мкс)', 
     stepInPlace(s, { dtUs: 0, commands: [{ type: 'resume' }] }, mods, params);
     let ev = stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: 25 }] }, mods, params);
     expect(types(ev)).toEqual(['paused', 'enteredProvince']);
-    expect(log).toEqual(['combat.frame 25', 'magic.frame 25', 'ai.frame 25']);
+    expect(log).toEqual(['combat.frame 25', 'ai.frame 25', 'magic.frame 25']); // ИИ боя зовёт кадр боя (SimContext.provinceAi, этап 17)
     log.length = 0;
     stepInPlace(s, { dtUs: 50_000 }, mods, params);
     expect(log).toEqual([]);
