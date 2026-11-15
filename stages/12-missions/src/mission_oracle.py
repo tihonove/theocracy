@@ -814,6 +814,325 @@ def defeat_aztec():
         finish(s, D, meta, tr)
 
 
+# ---------------------------------------------------------------- кусок Б2: чистый вход отрядом, исход миссии
+ARMY = MAIN / 'work/10-realm/scenarios/e0-attack-31/army.tsg'   # этап 10: B0 + отряд 24 воинов игрока у города 25 (до 1-го тика)
+ATTACK_BTN = (393, 165)                                          # окно команды отряду: 4-я кнопка — Attack (этап 10, кадр cmd-25-31)
+MISSION_OF = {19: 1, 26: 2, 28: 3, 23: 5, 43: 6, 5: 7, 11: 8, 38: 10, 2: 11}
+
+
+def teleport_js(town):
+    """Правка .tsg (подмостки): отряд игрока из города 25 — в город `town`, провинция `town` — игроку (иначе отряд не стоит).
+    Поля отряда — port/src/realm/model.ts (F.province = +0x24 + 1, id = индекс города + 1, x/y — точка города)."""
+    return (f'const u = r.realmUnits.items[0], c = r.crosses.items[{town}]; u.province = {town + 1}; u.id = {town + 1}; '
+            f'u.fields[0] = {town + 1}; u.fields[10] = c.fields[0]; u.fields[11] = c.fields[1]; '
+            f'r.crosses.items[25].units.ids = []; c.units.ids = [0]; r.provinces.items[{town}].owner = 0;')
+
+
+class FrameTracer:
+    """По кадрам провинции: поля миссии mi (mh_state: [день, complete, active, initialized, timeIsActive, endDelay, finished,
+    firstTime]), число окон-свитков (LINES =) в журнале и флаги боя провинции — строка при любом изменении."""
+
+    def __init__(self, s, mi, path, period=0.003):
+        import threading
+        self.s, self.mi, self.path, self.period = s, mi, Path(path), period
+        self.rows, self.stop_ev = [], threading.Event()
+        self.th = threading.Thread(target=self._run, daemon=True)
+        self.th.start()
+
+    def _run(self):
+        last = None
+        while not self.stop_ev.is_set():
+            try:
+                f = self.s.mem.frame()
+                m = mh_state(self.s.mem)['missions'][self.mi - 1]
+                P = self.s.mem.prov()
+                L = self.s.log().count('LINES =')
+            except OSError:
+                break
+            pf = [P[k] for k in ('owner', 'battleSituation', 'battleEnding', 'battleStatFrames', 'hostilesPresent')] if P else None
+            key = (f, tuple(m), L, tuple(pf or ()))
+            if key != last:
+                self.rows.append(dict(t=round(time.time(), 3), f=f, m=list(m), L=L, prov=pf))
+                last = key
+            time.sleep(self.period)
+
+    def stop(self):
+        self.stop_ev.set()
+        self.th.join(5)
+        with open(self.path, 'w') as fo:
+            for r in self.rows:
+                fo.write(json.dumps(r, separators=(',', ':')) + '\n')
+        return self.rows
+
+
+def con_fast(s, cmds):
+    """Консоль провинции: несколько команд подряд и сразу Alt+C (до окна итога миссии/боя — открытая консоль под модальным
+    окном не закрывается и роняет игру позже)."""
+    p0 = len(s.log())
+    for _ in range(3):
+        s.live('move 400 560', 'sleep 0.3', 'console')
+        if s.wait_re('Show console for editing', p0, 4):
+            break
+    for c in cmds:
+        s.live('sleep 0.2', f'type {c}', 'sleep 0.2', 'key Return')
+    for _ in range(8):
+        s.live('sleep 0.2', 'keydown Alt_L', 'sleep 0.3', 'key c', 'sleep 0.3', 'keyup Alt_L')
+        if s.wait_re('Hide console', p0, 1.5):
+            break
+    return p0
+
+
+def objectives(s, tag):
+    """Окно целей миссии (кнопка «mo» верхней полосы, клавиша m) → кадр → Return (закрывает)."""
+    p0 = len(s.log())
+    s.live('move 400 560', 'sleep 0.3', 'key m', 'sleep 1.5')
+    s.shot(f'objectives-{tag}', park=(400, 560))
+    s.live('key Return', 'sleep 0.8')
+    return clean(s.log()[p0:])[-5:]
+
+
+def outcome(s, D, meta, mi, cmds, wait=25):
+    """Команды консоли → исход миссии mi: покадровая трасса (frames.jsonl), окно итога (кадр, снимок провинции в момент окна),
+    Ok, снимок после, итог боя (кадр, Ok) → Realm."""
+    meta['rngBeforeCmd'] = rng(s.mem)
+    meta['mhBeforeCmd'] = s.mh()
+    s.shot('before-cmd', park=(400, 560))
+    ft = FrameTracer(s, mi, D / 'frames.jsonl')
+    L0 = s.log().count('LINES =')
+    p0 = con_fast(s, cmds)
+    t0 = time.time()
+    while time.time() - t0 < wait and s.log().count('LINES =') == L0:
+        time.sleep(0.02)
+    meta['cmdLog'] = clean(s.log()[p0:])[-40:]
+    if s.log().count('LINES =') > L0:
+        meta['outcomeFrame'] = s.mem.frame()
+        meta['mhAtOutcome'] = s.mh()
+        snap = prov_snapshot(s)
+        (D / 'province-outcome.json').write_text(json.dumps(snap, separators=(',', ':')))
+        s.live('sleep 1.5')
+        s.shot('outcome')
+        s.live(f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3')
+        if s.mem.prov():
+            (D / 'province-after-ok.json').write_text(json.dumps(prov_snapshot(s), separators=(',', ':')))
+            s.shot('after-ok', park=(400, 560))
+    else:
+        meta['noOutcome'] = True
+        s.shot('no-outcome', park=(400, 560))
+    p1 = len(s.log())
+    s.wait_re(r'(Show battlestat|Shell Restored to Realm Shell)', p1, 8)
+    s.live('sleep 0.5')
+    rows = ft.stop()
+    meta['frames'] = len(rows)
+    meta['outcomeLog'] = clean(s.log()[p0:])[-60:]
+    if 'Show battlestat' in s.log()[p1:]:
+        s.live('sleep 1.5')
+        s.shot('battlestat', park=(400, 560))
+        s.live('move 400 424', 'sleep 0.3', 'click 400 424', 'sleep 1.5')
+    if not s.wait_re('Shell Restored to Realm Shell', p1, 4):
+        meta['exitLog'] = clean(exit_province(s, 'escape', D))[-30:]
+    s.live('sleep 1', f'move {REALM_PARK[0]} {REALM_PARK[1]}', 'sleep 0.5')
+    meta['mhAfterExit'] = s.mh()
+    meta['ownersAfter'] = owners(s.mem)
+    s.lines_seen = s.log().count('LINES =')      # окна итога уже сняты — не принимать их за брифинг в run_until
+
+
+def march(s, D, meta, town, target):
+    """Отряд игрока в городе town → Attack на target → время до «Unit arrived to enter-position» (дальше время стоит само)."""
+    x, y = towns()[town]
+    tx, ty = towns()[target]
+    s.live(f'move {x} {y - 3}', 'sleep 0.3', f'click {x} {y - 3}', 'sleep 0.5', f'move {tx} {ty}', 'sleep 0.3', f'rclick {tx} {ty}',
+           'sleep 1')
+    s.shot(f'cmd-{town}-{target}')
+    s.live(f'move {ATTACK_BTN[0]} {ATTACK_BTN[1]}', 'sleep 0.3', f'click {ATTACK_BTN[0]} {ATTACK_BTN[1]}', 'sleep 0.5')
+    s.ev('attack', town=town, target=target)
+    p0 = len(s.log())
+    chk = {'t': 0, 'v': False}
+
+    def arrived(_):
+        if time.time() - chk['t'] > 0.2:
+            chk['t'], chk['v'] = time.time(), 'Unit arrived to enter-position' in s.log()[p0:]
+        return chk['v']
+    s.run_until(arrived, label='march', D=D)
+    s.ev('arrived', log=clean(s.log()[p0:])[-8:])
+
+
+def mission_enter(sid, target, town=25, cmds=None, days_after=2):
+    """Б2: чистый вход в провинцию миссии отрядом Realm (Attack, без смены владельца целевой провинции) → расстановка (снимок
+    провинции, ГСЧ до/после входа), окно миссии, окно целей → cmds консоли (исход) → итог → Realm → вехи."""
+    D = fresh(sid)
+    js = 'r.msPerDay = 100;' + ('' if town == 25 else teleport_js(town))
+    edit_tsg(ARMY, D / 'before.tsg', js)
+    s = load_session(f's12-{sid}-{tag()}', D / 'before.tsg')
+    meta = dict(id=sid, src='work/10-realm/scenarios/e0-attack-31/army.tsg', edited=js, target=target, town=town, cmds=cmds,
+                err=None)
+    tr = MissionTracer(s.mem, D / 'mh.jsonl')
+    mi = MISSION_OF[target]
+    try:
+        march(s, D, meta, town, target)
+        milestone(s, D, meta, 'arrived')
+        meta['mhBefore'] = s.mh()
+        meta['rngBeforeEnter'] = rng(s.mem)
+        meta['frameBeforeEnter'] = s.mem.frame()
+        meta['enterLog'] = clean(enter_province(s, target))[-60:]
+        s.lines_seen = s.log().count('LINES =')
+        meta['rngInside'] = rng(s.mem)
+        snap = prov_snapshot(s)
+        (D / 'province-enter.json').write_text(json.dumps(snap, separators=(',', ':')))
+        meta['mhInside'] = s.mh()
+        s.live('sleep 1')
+        s.shot(f'inside-{target}', park=(400, 560))
+        meta['objectivesLog'] = objectives(s, 'enter')
+        if cmds:
+            outcome(s, D, meta, mi, cmds)
+        else:
+            meta['exitLog'] = clean(exit_province(s, 'escape', D))
+            meta['mhAfterExit'] = s.mh()
+        meta['ms_after'] = s.missionstat(D, 'after')
+        milestone(s, D, meta, 'after')
+        if days_after:
+            s.run_days(days_after, D=D)
+            meta['mhAfter2'] = s.mh()
+            meta['ms_after2'] = s.missionstat(D, 'after2')
+            milestone(s, D, meta, 'after2')
+    except GameEnd as e:
+        meta['gameEnd'] = e.args[0]
+    except Exception as e:
+        meta['err'] = repr(e)
+        try:
+            s.shot('err', park=(400, 560))
+        except Exception:
+            pass
+    finally:
+        finish(s, D, meta, tr)
+
+
+def m3_win():
+    """Б2: миссия 3 — как m3-scroll (игроку 28 + 10 мечников → брифинг → автовход), в провинции `killtribe 5` (вор и 38 воинов
+    Teotitlan) → успех, задержка, окно итога → Realm → сутки: таймер Dragon0 (+10 лет)."""
+    D = fresh('m3-win')
+    put(T01, D / 'before.tsg')
+    s = load_session(f's12-m3w-{tag()}', T01)
+    meta = dict(id='m3-win', src='start/t01.tsg', cmds=['killtribe 5'], err=None)
+    tr = MissionTracer(s.mem, D / 'mh.jsonl')
+    try:
+        give(s, 28, ('swordsman', 10))
+        milestone(s, D, meta, 'own')
+        s.run_days(1, D=D)
+
+        def inside(s, last):
+            meta['mhInside'] = s.mh()
+            s.live('sleep 2')
+            (D / 'province-enter.json').write_text(json.dumps(prov_snapshot(s), separators=(',', ':')))
+            s.shot('inside-28', park=(400, 560))
+            meta['objectivesLog'] = objectives(s, 'enter')
+            outcome(s, D, meta, 3, ['killtribe 5'])
+        s.on_enter = inside
+        s.run_until(lambda x: 'mhAfterExit' in meta, label='brief', D=D)
+        meta['ms_after'] = s.missionstat(D, 'after')
+        milestone(s, D, meta, 'after')
+        s.run_days(2, D=D)
+        meta['mhAfter2'] = s.mh()
+        meta['ms_after2'] = s.missionstat(D, 'after2')
+        milestone(s, D, meta, 'after2')
+    except GameEnd as e:
+        meta['gameEnd'] = e.args[0]
+    except Exception as e:
+        meta['err'] = repr(e)
+    finally:
+        finish(s, D, meta, tr)
+
+
+def defeat_spain():
+    """Б2: поражение SPAIN правкой: t01, провинция 25 — испанцам (6); у игрока 0 провинций и 0 отрядов → Load → кадр Realm."""
+    D = fresh('defeat-spain')
+    js = 'r.provinces.items[25].owner = 6;'
+    edit_tsg(T01, D / 'before.tsg', js)
+    s = load_session(f's12-defsp-{tag()}', D / 'before.tsg')
+    meta = dict(id='defeat-spain', src='start/t01.tsg', edited=js, err=None)
+    tr = MissionTracer(s.mem, D / 'mh.jsonl')
+    try:
+        s.live('sleep 3')
+        if 'GAME OVER' in s.log() or 'YOU WIN' in s.log():
+            s.handle_stop(s.day(), D)
+        s.run_days(2, D=D)
+    except GameEnd as e:
+        meta['gameEnd'] = e.args[0]
+        meta['ownersEnd'] = owners(s.mem)
+        meta['mhEnd'] = s.mh()
+        try:                                     # что после окна поражения: Ok → куда попадаем, идёт ли дата Realm
+            p0 = len(s.log())
+            s.live(f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 3')
+            s.shot('after-ok')
+            d0 = s.day()
+            s.live(f'move {REALM_PARK[0]} {REALM_PARK[1]}', f'click {PAUSE_BTN[0]} {PAUSE_BTN[1]}', 'sleep 6')
+            s.shot('after-pause')
+            meta['afterOk'] = dict(dayBefore=fmt_day(d0), dayAfter=fmt_day(s.day()), log=clean(s.log()[p0:])[-20:])
+        except Exception as e2:
+            meta['afterOk'] = repr(e2)
+    except Exception as e:
+        meta['err'] = repr(e)
+    finally:
+        meta['log'] = [l for l in clean(s.log()) if re.search(r'(?i)game over|win|#####|lost|Loading|LINES|Most ki|menu', l)][-40:]
+        finish(s, D, meta, tr)
+
+
+def after_win():
+    """Б2: что после «YOU WIN»: Load spain-win/L6-pre.tsg (накануне 6-й высадки) → время → YOU WIN → кадр → Ok окна → кадры
+    (титры: Space/Esc) → идёт ли дата Realm (Pause), сохраняется ли партия."""
+    D = fresh('after-win')
+    src = SC / 'spain-win' / 'L6-pre.tsg'
+    put(src, D / 'before.tsg')
+    s = load_session(f's12-afterwin-{tag()}', src)
+    meta = dict(id='after-win', src='spain-win/L6-pre.tsg', err=None, steps=[])
+    tr = MissionTracer(s.mem, D / 'mh.jsonl')
+
+    def step(name, *cmds, wait=2.0):
+        q0 = len(s.log())
+        if cmds:
+            s.live(*cmds)
+        time.sleep(wait)
+        s.shot(name)
+        row = dict(name=name, log=clean(s.log()[q0:])[-15:])
+        try:
+            row.update(day=s.day(), date=fmt_day(s.day()), frame=s.mem.frame(), mh=s.mh())
+        except (OSError, struct.error):          # Realm уже освобождён (главное меню)
+            row.update(day=None, date=None)
+        meta['steps'].append(row)
+        log(f'   {name}: {row.get("date")} {row["log"][-3:]}')
+        return row
+    try:
+        p0 = len(s.log())
+        s.live(f'move {REALM_PARK[0]} {REALM_PARK[1]}', f'click {PAUSE_BTN[0]} {PAUSE_BTN[1]}')
+        if not s.wait_re('YOU WIN', p0, 120):
+            raise RuntimeError('YOU WIN не пришло')
+        meta['winDay'] = fmt_day(s.day())
+        meta['winLog'] = clean(s.log()[p0:])[-40:]
+        step('win', 'sleep 1', wait=3)
+        step('win-ok', f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}', wait=4)
+        for k in range(10):                     # титры (9 картинок) — Space; ролик end.mpg спрятан
+            r = step(f'credits-{k}', 'key space', wait=1.5)
+            if 'Inint menu buttons' in s.log()[p0:]:     # после титров — главное меню, партия закрыта
+                meta['menuAfterCredits'] = k
+                break
+        if 'menuAfterCredits' in meta:
+            return
+        step('esc', 'key Escape', wait=2)
+        d0 = s.day()
+        step('pause1', f'move {REALM_PARK[0]} {REALM_PARK[1]}', f'click {PAUSE_BTN[0]} {PAUSE_BTN[1]}', wait=6)
+        step('pause2', f'click {PAUSE_BTN[0]} {PAUSE_BTN[1]}', wait=6)
+        meta['dayAdvanced'] = s.day() - d0
+        try:
+            s.save_to(1, D / 'saved.tsg')
+            meta['saved'] = True
+        except Exception as e:
+            meta['saved'] = repr(e)
+    except Exception as e:
+        meta['err'] = repr(e)
+    finally:
+        meta['log'] = [l for l in clean(s.log()) if re.search(r'(?i)win|game over|Most ki|LINES|credit|movie|Saving|Realm Shell', l)][-60:]
+        finish(s, D, meta, tr)
+
+
 def manifest():
     rows = []
     for p in sorted(SC.rglob('*')):
@@ -829,6 +1148,11 @@ TASKS = {
     'spain': lambda: spain_run('spain', kill=False), 'spain-win': lambda: spain_run('spain-win', kill=True),
     'spain-early': spain_early, 'enter-23': lambda: enter_mission('enter-23', 23),
     'enter-11': lambda: enter_mission('enter-11', 11), 'defeat-aztec': defeat_aztec, 'manifest': manifest,
+    # кусок Б2
+    'enter-19-win': lambda: mission_enter('enter-19-win', 19, 25, ['win']),
+    'enter-23-win': lambda: mission_enter('enter-23-win', 23, 21, ['killtribe all', 'win']),
+    'enter-11-fail': lambda: mission_enter('enter-11-fail', 11, 21, ['killtribe 0']),
+    'm3-win': m3_win, 'defeat-spain': defeat_spain, 'after-win': after_win,
 }
 
 if __name__ == '__main__':

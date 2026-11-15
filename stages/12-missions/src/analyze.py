@@ -59,6 +59,49 @@ def trace(D):
     return rows
 
 
+def tsg_prov(p, P):
+    """Б2: провинция P из .tsg (кодек порта): владелец, globalTable, люди по племени:касте, герои (касты 33…35, имя/предметы),
+    предметы на земле (племя 9), здания по племенам, склады с непустым запасом."""
+    js = (f'const p = r.provinces.items[{P}], all = []; p.men.forEach((t, ti) => {{ if (!t) return; '
+          'for (const g of t.groups) { all.push([ti, g.leader]); for (const m of g.members) all.push([ti, m]); } '
+          'for (const m of t.singles) all.push([ti, m]); }); const by = {}; for (const [t, m] of all) { const k = t + ":" + m.caste; '
+          'by[k] = (by[k] || 0) + 1; } const bt = {}; for (const b of p.buildings) bt[b.tribe] = (bt[b.tribe] || 0) + 1; '
+          '({owner: p.owner, jewel: g.tribes[0].jewel, mana: g.tribes[0].mana, globalTable: p.globalTable, byTribeCaste: by, '
+          'heroes: all.filter(([t, m]) => m.caste >= 33 && m.caste <= 35).map(([t, m]) => ({tribe: t, caste: m.caste, x: m.x, y: m.y, '
+          'items: m.items, hp: m.cur[0]})), '
+          'ground: all.filter(([t, m]) => t === 9).map(([t, m]) => ({caste: m.caste, x: m.x, y: m.y, items: m.items})), '
+          'buildingsByTribe: bt, stocks: p.buildings.filter(b => b.stock.some(v => v)).map(b => [b.type, b.tribe, b.stock])})')
+    r = subprocess.run(['node', '--import', './register.mjs', 'peek-tsg.ts', str(p), js], cwd=HERE, capture_output=True, text=True)
+    if r.returncode:
+        return {'err': r.stderr[-300:]}
+    return json.loads(r.stdout)
+
+
+def placed(snap):
+    """Люди снимка провинции: [племя, каста, x, y, число] (клетки), по убыванию числа."""
+    c = {}
+    for v in snap.get('men', {}).values():
+        k = (v['tribe'], v['caste'], v['x'], v['y'])
+        c[k] = c.get(k, 0) + 1
+    return sorted([[*k, n] for k, n in c.items()], key=lambda r: (r[0], r[1], r[2], r[3]))
+
+
+def frames(D):
+    """Б2: покадровая трасса исхода (frames.jsonl) — строки, где изменились поля миссии, число окон или флаги боя."""
+    f = D / 'frames.jsonl'
+    if not f.exists():
+        return None
+    out, last = [], None
+    for l in f.read_text().splitlines():
+        r = json.loads(l)
+        k = json.dumps([r['m'], r['L'], r['prov']])
+        if k != last:
+            out.append([r['f'], r['m'], r['L'], r['prov']])
+            last = k
+    return {'cols': ['frame', 'mission[day,complete,active,initialized,timeIsActive,endDelay,finished,firstTime]', 'scrolls',
+                     'prov[owner,battleSituation,battleEnding,battleStatFrames,hostilesPresent]'], 'rows': out}
+
+
 def slim_event(e):
     e = dict(e)
     if 'log' in e:
@@ -81,16 +124,23 @@ def analyze(sid):
     for s in meta.get('saves', []):
         s = dict(s)
         s['tsg'] = tsg_missions(D / s['file'])
+        if meta.get('target') or sid == 'm3-win':
+            s['prov'] = tsg_prov(D / s['file'], meta.get('target') or 28)
         rec['saves'].append(s)
     for k in ('landings', 'outcomes', 'exitHow', 'outcomeFrame0', 'frameBeforeExit', 'frameAfterExit', 'rngBeforeEnter',
               'frameBeforeEnter', 'mhBefore', 'mhInside', 'mhAfterExit', 'mhAfter2', 'exitLog', 'enterLog', 'logInside',
-              'killtribe', 'rng0', 'mh0', 'dateTo', 'kill', 'log', 'man'):
+              'killtribe', 'rng0', 'mh0', 'dateTo', 'kill', 'log', 'man',
+              'target', 'town', 'cmds', 'rngInside', 'objectivesLog', 'rngBeforeCmd', 'mhBeforeCmd', 'mhAtOutcome', 'outcomeFrame',
+              'cmdLog', 'outcomeLog', 'ownersAfter', 'noOutcome', 'ownersEnd', 'mhEnd', 'afterOk', 'steps', 'menuAfterCredits',
+              'winDay', 'winLog'):
         if k in meta:
             rec[k] = meta[k]
     for p in sorted(D.glob('province*.json')):
         snaps = json.loads(p.read_text())
         snaps = snaps if isinstance(snaps, list) else [snaps]
-        rec.setdefault('province', {})[p.stem] = [{k: s[k] for k in ('frame', 'rng', 'flags', 'byTribeCaste', 'lists')} for s in snaps]
+        rec.setdefault('province', {})[p.stem] = [{**{k: s[k] for k in ('frame', 'rng', 'flags', 'byTribeCaste', 'lists')},
+                                                   'placed': placed(s)} for s in snaps]
+    rec['frames'] = frames(D)
     if 'landings' in rec:
         for L in rec['landings']:
             for k in ('mhPre', 'mhPost'):
