@@ -5,8 +5,8 @@ import type { GameState, ModuleSet, Params, SimContext } from '../../core/index.
 import { canOrder, realmCtx } from '../../realm/index.ts';
 import type { RealmPanelCtx } from './realm.ts';
 
-export function unitOrderCheck(state: GameState, modules: ModuleSet, params: Params): RealmPanelCtx['canOrder'] {
-  if (modules.realm.impl !== 'original') return undefined;
+export function unitOrderCheck(state: GameState, modules: ModuleSet | undefined, params: Params): RealmPanelCtx['canOrder'] {
+  if (modules?.realm?.impl !== 'original') return undefined; // набора модулей нет (вид лаборатории без партии) — как заглушка
   return (unit, province, kind) => {
     const u = state.save.game.realm.realmUnits.items[unit];
     if (!u || !state.save.game.realm.provinces.items[province]) return false;
