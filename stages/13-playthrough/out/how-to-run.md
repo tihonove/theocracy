@@ -37,17 +37,25 @@ Realm, ИИ, миссии — `src/registry.ts`); звук немой, роли�
 
 ## 3. Автопрогон случайными командами
 ```sh
-npx vitest run tests/playthrough/soak.test.ts                       # укороченный: 3 сида × 2000 тактов (~30 с), входит в npm run check
-THEO_FULL=1 npx vitest run tests/full/soak-hour.test.ts             # час игры (43 200 тактов), сид 1 (~1,5 мин)
+npx vitest run tests/playthrough/soak.test.ts                       # укороченный: 3 сида × 1500 тактов (~30 с), входит в npm run check
+THEO_FULL=1 npx vitest run tests/full/soak-hour.test.ts             # час игры (43 200 тактов), сид 1 (~3 мин); входит в check:full
 THEO_FULL=1 SOAK_SEEDS=1,2,3 npx vitest run tests/full/soak-hour.test.ts
 E2E_PORT=5330 npx playwright test tests/e2e/soak-game.spec.ts --project dev   # браузер: дымовой (2 мин случайных кликов)
-SOAK_MS=3600000 E2E_PORT=5330 npx playwright test tests/e2e/soak-game.spec.ts --project dev -g час   # настоящий час
+SOAK_MS=3600000 SOAK_SEED=13 SOAK_OUT=/tmp/soak.json E2E_PORT=5330 npx playwright test tests/e2e/soak-game.spec.ts --project dev   # настоящий час
+npx vitest run tests/playthrough/soak-known.test.ts                 # известное падение боя (зелёный, пока падение есть)
+SOAK_DUMP=1:13174 npx vitest run tests/playthrough/soak-dump.test.ts # снять состояние перед тактом падения (сид:такт) в work/
 ```
 Результаты — [`soak.md`](soak.md).
 
 ## 4. Проверки этапа
 ```sh
-npx vitest run tests/playthrough-lab.test.ts tests/playthrough/   # лаборатория, автопрогон, сводка формул, сторож чисел
+npx vitest run tests/playthrough-lab.test.ts tests/playthrough/soak tests/playthrough/formulas-all.test.ts tests/playthrough-assumptions.test.ts
+#   лаборатория (вид × состояние, снимки), автопрогон, известные падения, сторож чисел, сводка формул, сводный список допущений
 E2E_PORT=5330 npx playwright test tests/e2e/playthrough-lab.spec.ts tests/e2e/ai-battle-game.spec.ts --project dev
-node ../stages/13-playthrough/src/gen-assumptions-all.ts          # сводный список допущений → out/assumptions-all.md
+node ../stages/13-playthrough/src/gen-assumptions-all.ts          # пересобрать сводный список допущений → out/assumptions-all.md
 ```
+
+## 5. Документы этапа
+- [`assumptions-all.md`](assumptions-all.md) — допущения всех этапов одним документом: сверху «Самое важное для играющего».
+- [`soak.md`](soak.md) — результаты автопрогонов (node и браузер), найденные падения.
+- [`assumptions.md`](assumptions.md) — допущения этапа 13.
