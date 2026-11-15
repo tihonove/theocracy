@@ -136,6 +136,8 @@ vslot6 каждой подпанели. Тесты: `panels-bld-classes` (выб
 | `leaveSquad` | tribe, province, men | один: UNGROUP (сообщение 8, клавиша U) | этап 8 | `tests/panels-buttons.test.ts` «UNGROUP → leaveSquad» |
 | `formation` | tribe, province, man, formation?, turn? ('j' / 'b'), code (0x2f / 0x31 / 0x32) | строй ведущего: 1…4gomb, j, b | этап 8 | `tests/panels-a5-commands.test.ts` «щелчок по переключателю строя 2» |
 | `cast` | tribe, province, spell | заклинания жреца (0x9a + сфера·6 + i → труба 0x20) | этап 9 | `tests/panels-buttons.test.ts` «кнопка заклинания → cast» |
+| `ceremony` | tribe, province, building (Building.index) | пирамида: кнопка Ceremony (0x12, 0x1b1; 0xe8) — добавлена этапом 9 | этап 9 | `tests/magic-lab.test.ts` «церемония: кнопка Ceremony доступна → ceremony; жрец верховный, −200 драгоценностей; кнопка пропадает» |
+| `sacrifice` | tribe, province, building (Building.index) | пирамида: кнопка Sacrifice (0x12, 0x1cf; 0xe9) — добавлена этапом 9 | этап 9 | `tests/magic-lab.test.ts` «жертва: кнопка Sacrifice на кадре → команда sacrifice; рабы умирают, мана приходит» |
 | `dropItem` | tribe, province, man, slot | предметы: рамка предмета (0xeb / 0xec) | этап 9 | `tests/panels-a5-commands.test.ts` «по предмету 1» |
 | `openProvinceInfo` | tribe, province | Province Info открыт (кнопка 5.raw / i; в Realm — клик по своей провинции в режиме Info): догон провинции FUN_0807b7e0 | этап 7 | `tests/panels-commands.test.ts` «Province Info: клавиша i и кнопка 5.raw» |
 | `closeProvinceInfo` | tribe, province | Province Info закрыт (OK / Enter / Escape / i) | этап 7 | `tests/panels-commands.test.ts` «Province Info: клавиша i и кнопка 5.raw» |
@@ -178,6 +180,9 @@ patrol0 — режим мыши (ui `man-patrol`, в порте ничего н�
 | `bld.need` | cVOBldConstr: «Need N» | needLeft | этап 7 | `values.ts` — элемента нет: needLeft берётся из состояния ✅, место не используется |
 | `bld.daysLeft` | дворец, школы, пирамиды, HWeap, Animal: дни до выпуска | School_DaysLeft (у эталона «----») | этап 7 | `values.ts` |
 | `province.jewels` | дворец: доступность Governor / Upgrade | FUN_081d45c0(провинция, 6, 1) — драгоценности казны | этап 7 | `values.ts` (без источника кнопки доступны) |
+| `bld.pyramid.ceremony` | cVOBldPyramid: кнопка Ceremony — нет / серая (0) / доступна | Pyramid_CanCeremony 0x81ba0d0 | этап 9 | `app/magic-values.ts` (без источника кнопки нет) |
+| `bld.pyramid.sacrifice` | cVOBldPyramid: кнопка Sacrifice — есть ли кого принести в жертву | Pyramid_StartSacrifice 0x81b9e40 | этап 9 | `app/magic-values.ts` (без источника кнопки нет) |
+| `man.spellNo` | cVOSpellPanel: нажатая (выбранная) кнопка заклинания | cMan+0x1b4 | этап 9 | `app/magic-values.ts` (без источника — кнопка 0) |
 | `info.birthsPerYear` | Province Info, госпиталь: «Births per year» | Province_UpdateBirthRate | этап 7 | `values.ts` |
 | `info.health.villagers` | Province Info: полоса здоровья мирных | процент (по умолчанию из состояния ✅) | этап 7 / 8 | `values.ts` |
 | `info.health.army` | Province Info: полоса здоровья войска | то же | этап 7 / 8 | `values.ts` |

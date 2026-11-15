@@ -206,13 +206,13 @@ declare module '../values.ts' {
  *  Pyramid_DoCeremony) и Sacrifice (0x12, 0x1cf; 0xe9 → Pyramid_StartSacrifice) 📖; видимость и доступность — vslot6. */
 function pyramidButtons(b: Building): Element[] {
   const num = (c: PanelCtx, name: 'bld.pyramid.ceremony' | 'bld.pyramid.sacrifice') => { const v = c.values[name]?.(c); return typeof v === 'number' ? v : null; };
-  const cmd = (type: 'ceremony' | 'sacrifice') => (x: PanelCtx) => ({ type, tribe: x.tribe, province: x.province, building: b.index });
+  const at = (x: PanelCtx) => ({ tribe: x.tribe, province: x.province, building: b.index });
   return [
     { kind: 'button', id: 'bld-ceremony', x: 0x12, y: 0x1b1, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xe8, // число: (0x12, 0x1b1), 0xe8
       label: { font: FONT, text: x => x.res.str('BLDTEXT_gCeremony') }, when: x => num(x, 'bld.pyramid.ceremony') !== null,
-      disabled: x => num(x, 'bld.pyramid.ceremony') === 0, command: cmd('ceremony') },
+      disabled: x => num(x, 'bld.pyramid.ceremony') === 0, command: x => ({ type: 'ceremony', ...at(x) }) },
     { kind: 'button', id: 'bld-sacrifice', x: 0x12, y: 0x1cf, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xe9, // число: (0x12, 0x1cf), 0xe9
-      label: { font: FONT, text: x => x.res.str('BLDTEXT_gSacrifice') }, when: x => num(x, 'bld.pyramid.sacrifice') !== null, command: cmd('sacrifice') },
+      label: { font: FONT, text: x => x.res.str('BLDTEXT_gSacrifice') }, when: x => num(x, 'bld.pyramid.sacrifice') !== null, command: x => ({ type: 'sacrifice', ...at(x) }) },
   ];
 }
 
