@@ -32,3 +32,7 @@
 
 Проверки: `npx vitest run tests/battle-exact-lab.test.ts` (сверка кадра на синтетике, вид на заглушках, снимки, бои из
 work/ — если есть); браузер — `tests/e2e/battle-exact-lab.spec.ts` (проект `dev` в `npm run e2e`).
+
+Поход в лагерь c0 против эталона (заход 3): запись `stages/0-oracle/out/lock python3 -I stages/26-battle-exact/src/rng_oracle.py
+run W0` → `work/26-battle-exact/rng/W0/` (не срез лаборатории — `lab_slice.py` не нужен); проверка —
+`npx vitest run tests/combat-walk-exact.test.ts` (ГСЧ каждого кадра и порядок входа в лагерь = эталону).
