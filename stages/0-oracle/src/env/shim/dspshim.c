@@ -848,4 +848,17 @@ static void slog_frame(void)
             srv_ao[i][c] = 0;
         }
     }
+    /* камера провинции (слушатель звука, этап 21): curProvince 0x865aa80 → вид +0x40b30, viewX/Y +0x40dc0/4, окно карты
+     * +0x40dc8 → ширина/высота +0x30/+0x34; строка ev=cam — при смене. Снята в начале кадра f: действует с кадра провинции pf+1. */
+    {
+        static long last[5] = {-1, -1, -1, -1, -1};
+        unsigned long p = *(unsigned long *)0x865aa80, win = 0;
+        long v[5];
+        int ok = p && safe_read(p + 0x40b30, &v[0], 4) && safe_read(p + 0x40dc0, &v[1], 4) && safe_read(p + 0x40dc4, &v[2], 4)
+                 && safe_read(p + 0x40dc8, &win, 4) && win && safe_read(win + 0x30, &v[3], 4) && safe_read(win + 0x34, &v[4], 4);
+        if (ok && memcmp(v, last, sizeof v)) {
+            memcpy(last, v, sizeof v);
+            slog("ev=cam view=%ld x=%ld y=%ld w=%ld h=%ld", v[0], v[1], v[2], v[3], v[4]);
+        }
+    }
 }
