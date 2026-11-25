@@ -217,7 +217,7 @@
 - `port/src/economy/work.ts` — `*  (рыба 6 — по флагу здания ❓ не сделано; драгоценности — нет в таблице ❓ 0). */`
 - `port/src/economy/work.ts` — `/** Середина здания — цель похода (клетка людей в центре клетки (x + w/2, y + h/2)) ❓. */`
 - `port/src/economy/work.ts` — `*  ❓ (поиск пути cRouteSearch, обход препятствий — этап 8 подставит свою функцию). */`
-- `port/src/economy/work.ts` — `/** *_TRANSPORT_PERCENT (+0xbd) по производимому ресурсу (<Тип>_InitCommon) 📖; у прочих — 0 ❓ (Hall of Wonders и др.). */`
+- `port/src/economy/work.ts` — `*  (Armourer_InitCommon 0x827e9c0, носят дерево — этап 23) 📖; у прочих — 0 ❓. */`
 - `port/src/economy/work.ts` — `*  мастера (Building_DispatchCarriers) 📖. Числа — назначенные (+0xbe) ❓. */`
 - `port/src/economy/work.ts` — `*  d = (Δx)² + (Δ(y + h/2))² >> 2 📖. В порте — при входе в провинцию и по требованию (у оригинала — при Place и сносе) ❓. */`
 - `port/src/economy/work.ts` — `if (!ok(t) || consumes(t, r) || !(t.stock[r] !== 0 || produces(t, r))) continue; // темп выработки > 0 ❓ — «производит»`

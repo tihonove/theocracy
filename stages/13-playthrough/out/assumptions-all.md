@@ -12,7 +12,7 @@
   текст брифинга; после YOU WIN — Ok → меню (этапы 6, 12).
 - **Дракон** миссии 6 (`cDragon`, `cDragonBall`) — нет: бой не знает драконов; успех М6 засчитывается без него (этап 12).
 - **Лодка испанцев** (`cPunt`) в провинции высадки не рисуется (этап 12).
-- **Молния копий** Spears of Lightning (`cLightningUFO`) — нет; урон удара тот же (этап 8). Цикл оружейной Wonderbow не разобран (этап 7).
+- **Молния копий** Spears of Lightning (`cLightningUFO`) — нет; урон удара тот же (этап 8).
 - **Анимации** воды, построек, птиц и ящериц не идут; взрывы на кадре не рисуются (этапы 6, 8). Шаг идущего между клетками
   (плавный сдвиг) сделан этапом 18.
 - **Exit** главного меню ничего не делает; Tutorials, Chronicles, Multiplay, Help, Credits, Intro — тоже (так задумано: только
@@ -46,7 +46,7 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 133 | 38 | 26 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 132 | 38 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 63 | 6 | 14 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 122 | 51 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 44 | 42 |
@@ -62,7 +62,7 @@
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| **всего** | 16 документов | 1084 | 345 | 269 |
+| **всего** | 16 документов | 1083 | 345 | 269 |
 
 <a id="этап-5-core"></a>
 
@@ -285,7 +285,6 @@
 - `port/src/core/save/types.ts` — `unk19: number;               // u8 ❓`
 - `port/src/core/save/types.ts` — `unkB9: number;               // u8 ❓`
 - `port/src/core/save/types.ts` — `progress?: number;           // cProdBuilding u32 +0x185 📖; у шахт +0x18c ❓`
-- `port/src/core/save/types.ts` — `armoury?: number[];          // cArmouryBuilding 4 × u32 +0x184 ❓`
 - `port/src/core/save/types.ts` — `pyramid?: { unk230: number; victimsLeft: number[]; manaPerVictim: number[]; tail: number[] }; // ❓ порядок пар`
 - `port/src/core/save/types.ts` — `unkA4: number[];             // 0x1c байт ❓`
 - `port/src/core/save/types.ts` — `province: number;            // u32: 0 или номер провинции + 1 ❓`
@@ -781,7 +780,7 @@
 - `port/src/economy/work.ts` — `*  (рыба 6 — по флагу здания ❓ не сделано; драгоценности — нет в таблице ❓ 0). */`
 - `port/src/economy/work.ts` — `/** Середина здания — цель похода (клетка людей в центре клетки (x + w/2, y + h/2)) ❓. */`
 - `port/src/economy/work.ts` — `*  ❓ (поиск пути cRouteSearch, обход препятствий — этап 8 подставит свою функцию). */`
-- `port/src/economy/work.ts` — `/** *_TRANSPORT_PERCENT (+0xbd) по производимому ресурсу (<Тип>_InitCommon) 📖; у прочих — 0 ❓ (Hall of Wonders и др.). */`
+- `port/src/economy/work.ts` — `*  (Armourer_InitCommon 0x827e9c0, носят дерево — этап 23) 📖; у прочих — 0 ❓. */`
 - `port/src/economy/work.ts` — `*  мастера (Building_DispatchCarriers) 📖. Числа — назначенные (+0xbe) ❓. */`
 - `port/src/economy/work.ts` — `*  d = (Δx)² + (Δ(y + h/2))² >> 2 📖. В порте — при входе в провинцию и по требованию (у оригинала — при Place и сносе) ❓. */`
 - `port/src/economy/work.ts` — `if (!ok(t) || consumes(t, r) || !(t.stock[r] !== 0 || produces(t, r))) continue; // темп выработки > 0 ❓ — «производит»`

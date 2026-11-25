@@ -47,4 +47,10 @@ Prophecy звучит как оригинал: интерфейс, постро�
 —
 
 ## Входящие
-—
+- 2026-11-25, от этапа 23 (Wonderbow, `stages/23-mechanics/out/wonderbow.md` «Звук»): в самом цикле оружейной Hall of
+  Wonders (`cBld_Armourer::vslot12` 0x827ec70, `vslot64` 0x827f830, `cArmouryBuilding::vslot62` 0x81bccf0) звук **не
+  вызывается**. У здания — звук работы `data/sounds/builds/harmor.wav`: `cData_Sample` в статическом инициализаторе
+  (`DAT_08672eec`, `_other/08270000-0827ffff.c`), `Armourer_InitCommon` 0x827e9c0 кладёт его в `workSound`; крутит общий код
+  постройки `cBuilding::vslot55` 0x81b4980 (`cSoundServer::PlayLoop`, открытая провинция, внутри есть люди, громкость по
+  месту здания). Гибель раба на Wonderbow (`Man_Die` → `FUN_080974d0`) только глушит канал человека (`cAO::Stop`).
+  События порта для вида/звука: `armourySlaveDied`, `wonderbowMade` (economy/events.ts) — своего сэмпла у оригинала нет.
