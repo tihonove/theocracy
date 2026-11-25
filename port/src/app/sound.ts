@@ -3,7 +3,10 @@
 import type { SoundListener, UiSound } from '../core/index.ts';
 import { pressedOf } from '../input/index.ts';
 import { mapWindow } from '../view/province/index.ts';
-import type { ShellState } from './shell.ts';
+import type { Action, ShellState } from './shell.ts';
+import type { InputEvent } from '../input/index.ts';
+import { MODE_INFO, MODE_STORAGE, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
+import { windowsOpen } from './panels/windows.ts';
 import { parseWav, wavChannel } from '@loaders/formats/wav.ts';
 import { webAudioMixer, type AudioCtx, type DecodedSample, type WebAudioMixer } from '../platform/webaudio.ts';
 import { originalSound, type Sound } from '../sound/index.ts';
@@ -45,5 +48,34 @@ export function soundInput(a: ShellState, b: ShellState): UiSound[] {
   if (sa !== sb) out.push({ kind: 'slider', on: sb });
   const ma = a.prov?.selectedMen ?? [], mb = b.prov?.selectedMen ?? [];
   if (b.screen === 'game' && mb.length && (ma.length !== mb.length || mb.some((x, i) => ma[i] !== x))) out.push({ kind: 'select' });
+  return out;
+}
+
+const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.button; cBigMap::vslot2 — param_2[1] == 2)
+
+/** Щелчок по провинции на карте Realm — button3 (FUN_081a9500 0x81a954a 📖: звук до всех проверок, если под точкой провинция).
+ *  Кто зовёт FUN_081a9500 (cBigMap::vslot2): режим 0 и 3 — правая кнопка, режимы 1/2 (Storage / Info: выбор провинции) —
+ *  левая; окна Realm и модальные окна съедают ввод раньше карты. `c` — контекст панелей Realm (null — партии нет). */
+export function realmClickSound(s: ShellState, e: InputEvent, c: Pick<RealmPanelCtx, 'provinceAt' | 'onMap'> | null): boolean {
+  if (s.screen !== 'realm' || e.kind !== 'down' || !c || windowsOpen(s.windows)) return false;
+  const r = s.realmPanels;
+  if (r && realmPanelOpen(r)) return false;
+  const mode = r?.mode ?? 0;
+  const button = mode === MODE_STORAGE || mode === MODE_INFO ? 0 : RIGHT;
+  return e.button === button && c.onMap(e.x, e.y) && c.provinceAt(e.x, e.y) !== null;
+}
+
+/** Звуки кнопок панелей построек по сработавшей кнопке (её команда — в действиях оболочки) 📖: Governor / Upgrade дворца
+ *  (cVOBldPalace::Notify 0xdf / 0xe7 → governor.wav), Ceremony пирамиды (cVOBldPyramid::Notify 0xe8 → fopap.wav) — звук на
+ *  Notify кнопки, до исполнения (прошла ли церемония — не важно). Снос (demolish.wav на Yes окна cConfirmVO) — по событию
+ *  buildingDemolished модуля звука, здесь не задваивается. */
+export function soundActions(actions: readonly Action[]): UiSound[] {
+  const out: UiSound[] = [];
+  for (const a of actions) {
+    if (a.type !== 'command') continue;
+    const t = a.command.type;
+    if (t === 'buyGovernor' || t === 'upgradePalace') out.push({ kind: 'governor' });
+    else if (t === 'ceremony') out.push({ kind: 'ceremony' });
+  }
   return out;
 }
