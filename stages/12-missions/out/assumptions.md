@@ -156,7 +156,6 @@
 - `port/src/missions/handler.ts` — `// stages/12-missions/out/formulas.md §1 (поля, номера), §3 (раскладка .tsg). Пометки: ✅ эталон / 📖 код / ❓ догадка.`
 - `port/src/missions/mancfg.ts` — `/** Путь файла миссии N (sprintf «misi%03d.man» ❓ формат — по именам файлов игры). */`
 - `port/src/missions/people.ts` — `const DOING_DYING = 2, DOING_GHOST = 10; // число: значения doing +0x11c (2 — умирает ❓, 10 — призрак)`
-- `port/src/missions/spain.ts` — `// TODO(В2/Г): FUN_081ed050(p) — лодка cPunt в провинции 15/25/32 (картинка провинции; puntChecked ❓)`
 - `port/src/missions/windows.ts` — `// Имена — файлы data/mission/<имя>.raw. Ветки *_e1/*_f1 у М1, М2, М7 — тем же вызовом, что e0/f0 ❓. Текст —`
 - `port/src/view/missions/info.ts` — `/** Путь картинки по имени из события ('' — нет картинки ❓: не разобрано в коде). */`
 - `port/src/view/missions/info.ts` — `/** Кадр окна миссии (cVOMissionInfo::vslot1). Нет картинки ('') — чёрный фон / без накладки ❓. */`

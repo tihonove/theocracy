@@ -51,6 +51,8 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/economy/armoury.ts': '23-mechanics', 'src/app/armoury-lab.ts': '23-mechanics', 'states/built/wonderbow.ts': '23-mechanics', // этап 23: Wonderbow
   'src/combat/dragon.ts': '23-mechanics', 'src/app/dragon-view.ts': '23-mechanics', 'src/app/dragon-lab.ts': '23-mechanics', // этап 23: дракон М6
   'states/built/dragon.ts': '23-mechanics', 'src/missions/descr/m06.ts': '23-mechanics',
+  'src/missions/punt.ts': '23-mechanics', 'src/app/punt-view.ts': '23-mechanics', 'src/app/punt-lab.ts': '23-mechanics', // этап 23: лодка
+  'states/built/punt.ts': '23-mechanics',
 };
 
 export function stageOf(rel: string): string {

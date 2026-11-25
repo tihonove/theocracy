@@ -32,3 +32,17 @@
   Убить его — только внести Dragon Ring в пещеру (так в оригинале: у дракона нет HP). Звуки (dattack, dragon, ddeath) — событие
   `dragon` с полем `sound`, играет этап 21.
 - Проверки: `npx vitest run tests/combat-dragon.test.ts tests/missions-dragon.test.ts tests/dragon-lab.test.ts tests/combat-dragon-oracle.test.ts`.
+
+## Лодка испанцев
+Всё — из `port/` (`npm run dev`). Лаборатория `/`, вид `punt` (кадр провинции, таблица провинций высадки 15/25/32/5 с
+`puntChecked`, лодки открытой провинции, журнал; миссии — оригинала, остальное — заглушки):
+- `?view=punt&state=built/punt-25&modules=missions=original&cmd=enterProvince:province=25&t=2` — Halls of Freedom: у верхнего
+  края карты каравелла (корпус и тень) в точке (3556, 712); стоит, пока игрок в провинции.
+- `built/punt-15` (`province=15`), `built/punt-32` (`province=32`) — лодка у берега этих провинций (видна целиком);
+  `built/punt-5` (`province=5`) — флаг есть, лодки нет (5 — не из списка лодки).
+- Высадка: `?view=punt&state=built/punt-landing-eve&modules=missions=original&t=24&cmd=20@enterProvince:province=25` — сутки
+  Realm → первая высадка испанцев в 25 (окно брифинга, в таблице puntChecked[25] = 1), затем вход — лодка и испанцы у входа.
+- Без `modules=missions=original` (заглушка миссий) лодки нет.
+- В игре (`/play.html`): после первой высадки испанцев (1519/04/08 или раньше) войти в провинцию высадки — у берега лодка;
+  она будет там при каждом входе. Звука у лодки нет (у оригинала тоже).
+- Проверки: `npx vitest run tests/punt.test.ts tests/punt-lab.test.ts tests/punt-oracle.test.ts`.
