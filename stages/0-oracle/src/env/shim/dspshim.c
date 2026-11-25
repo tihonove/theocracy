@@ -626,7 +626,12 @@ static int slog_on(void)
         const char *p = getenv("THEO_SOUNDLOG");
         init();
         slog_fd = p && *p ? real_open(p, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0644) : -1;
-        if (p && *p) fprintf(stderr, "dspshim: sound log -> %s (fd %d)\n", p, slog_fd);
+        if (p && *p) {
+            struct timeval now;
+            gettimeofday(&now, NULL); /* ms= — та же шкала, что у строк журнала: сверка с временем game.tlog/events.log */
+            fprintf(stderr, "dspshim: sound log -> %s (fd %d) ms=%ld\n", p, slog_fd,
+                    (now.tv_sec - shim_t0.tv_sec) * 1000L + (now.tv_usec - shim_t0.tv_usec) / 1000L);
+        }
         if (slog_fd >= 0) {
             static const char hdr[] = "# dspshim sound log v1: f pf day rnd ms ev ... (stages/0-oracle/out/README.md)\n";
             write(slog_fd, hdr, sizeof hdr - 1);
@@ -836,6 +841,7 @@ static void slog_frame(void)
     int i, c;
     unsigned long n, base, cur, s;
     if (slog_fd < 0) return;
+    slog("ev=tick"); /* начало кадра f: счётчики f/pf/ms — шкала времени, по ней ввод сценария (events.log) кладётся на кадр */
     for (i = 0; i < nsrv; i++) {
         if (!safe_read(srv_ptr[i], &n, 4) || !safe_read(srv_ptr[i] + 4, &base, 4)) continue;
         if (n > NCH) n = NCH;
