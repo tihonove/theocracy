@@ -411,11 +411,21 @@ for (const b of buildings as any[]) addUse(b.file, { how: `${b.class}: звук 
 addUse(buildSound.file, { how: 'стройка любой постройки (петля)', where: buildSound.process, event: annots.get('construction')?.event });
 for (const [file, fns] of Object.entries(ui.sampleRefs)) if ((fns as string[]).length) addUse(file, { how: `интерфейс: ${(fns as string[]).length} мест (кнопки/ползунки)`, where: (fns as string[]).slice(0, 3).join('; '), event: annots.get('ui:' + file)?.event });
 
+/** Звучал в записях журнала звуков эталона (out/records/*.sound.log: play/loop, и зонды построек из заголовка) ✅. */
+const RECORDS = join(STAGE, 'out/records');
+const recorded = new Map<string, string[]>();
+for (const f of readdirSync(RECORDS).filter(f => f.endsWith('.sound.log')).sort()) {
+  const rec = f.replace(/\.sound\.log$/, '');
+  for (const l of readFileSync(join(RECORDS, f), 'utf8').split('\n')) {
+    const files = / ev=(play|loop) /.test(l) ? [/ file=data\/(\S+)/.exec(l)?.[1]] : l.startsWith('# сжато') ? [...l.matchAll(/data\/(sounds\/\S+) ×/g)].map(m => m[1]) : [];
+    for (const x of files) if (x && !(recorded.get(x) ?? []).includes(rec)) recorded.set(x, [...(recorded.get(x) ?? []), rec]);
+  }
+}
 const wavTable = wavs.map(w => {
   const u = uses.get(w) ?? [];
   const real = u.filter(x => !x.dead);
   const loaded = samples.filter(s => s.file === w);
-  return { file: w, status: real.length ? 'used' : loaded.length ? 'never-played' : 'not-loaded', openedByOracle: opened.has(w), loaders: loaded.map(s => `${s.holder} ${s.init}`), uses: u };
+  return { file: w, status: real.length ? 'used' : loaded.length ? 'never-played' : 'not-loaded', openedByOracle: opened.has(w), inRecords: recorded.get(w) ?? [], loaders: loaded.map(s => `${s.holder} ${s.init}`), uses: u };
 });
 
 // ------------------------------------------------------------------ 15. порядок статических конструкторов (.ctors, обход с конца: 0x82cbbd0)
@@ -478,6 +488,8 @@ const out = {
     notLoaded: wavTable.filter(w => w.status === 'not-loaded').map(w => w.file), unusedEventIndices: eventTable.filter(e => e.file && !usedEv.has(e.index)).map(e => `${e.index} ${e.file}`),
   },
 };
+const contra = wavTable.filter(w => w.inRecords.length && w.status !== 'used').map(w => w.file);
+if (contra.length) throw new Error(`звучат в записях эталона, а таблица считает «не звучит»: ${contra.join(', ')}`);
 writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
 console.log(`${relative(REPO, OUT)}: wav ${out.summary.wavs}, звучат ${out.summary.used}, не звучат ${out.summary.neverPlayed.length}, не загружаются ${out.summary.notLoaded.length}`);
 
@@ -492,18 +504,20 @@ const md: string[] = [
   `Итого: ${out.summary.wavs} wav; звучат ${out.summary.used}; не звучат ${out.summary.neverPlayed.length} (объект сэмпла создаётся, но`,
   'проиграть его некому — файл и не открывается: загрузка ленивая, `cSystemMemory::Use` при Play); не загружаются кодом — ' + out.summary.notLoaded.length + '.',
   'Столбец «эталон»: ✅ — файл открыт игрой в партии эталона (`stages/0-oracle/out/prophecy-files.txt`, звук реально играл); пусто — в той партии не звучал.',
+  'Столбец «в записи»: ✅ — play/loop файла есть в журнале звуков эталона (`out/records/*.sound.log`, сценарии — [scenarios.md](scenarios.md)); имена записей.',
   'Метки: все места вызова — 📖 (по коду, адреса theocracy.real); «событие порта» — ручная подпись (`src/annotations.tsv`), NEW: — события нет, UI: — точка вида/ввода.',
   '',
 ];
 const dirs = [...new Set(wavTable.map(w => w.file.split('/')[1]))];
 for (const d of dirs) {
-  md.push(`## ${d}`, '', '| файл | эталон | статус | как звучит (по коду) | где | событие порта |', '|---|---|---|---|---|---|');
+  md.push(`## ${d}`, '', '| файл | эталон | в записи | статус | как звучит (по коду) | где | событие порта |', '|---|---|---|---|---|---|---|');
   for (const w of wavTable.filter(x => x.file.split('/')[1] === d)) {
     const st = w.status === 'used' ? 'звучит' : w.status === 'never-played' ? '**не звучит**' : '**не загружается**';
     const why = w.uses.length ? w.uses.map(u => esc(u.how)).join('<br>') : 'загружается (' + esc(w.loaders.join('; ')) + '), но ни одного обращения к сэмплу/ячейке, кроме загрузки и деструктора';
     const wh = [...new Set(w.uses.map(u => esc(u.where)))].join('<br>');
     const ev = [...new Set(w.uses.filter(u => !u.dead).map(u => u.event ?? '').filter(Boolean))].join(', ');
-    md.push(`| \`${w.file.slice(7)}\` | ${w.openedByOracle ? '✅' : ''} | ${st} | ${why} | ${wh} | ${esc(ev)} |`);
+    const rc = w.inRecords.length ? `✅ ${w.inRecords.slice(0, 3).join(', ')}${w.inRecords.length > 3 ? ` (+${w.inRecords.length - 3})` : ''}` : '';
+    md.push(`| \`${w.file.slice(7)}\` | ${w.openedByOracle ? '✅' : ''} | ${rc} | ${st} | ${why} | ${wh} | ${esc(ev)} |`);
   }
   md.push('');
 }

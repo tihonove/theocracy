@@ -8676,6 +8676,15 @@
    "file": "sounds/ambient/erdo.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "enter-31-1",
+    "march-work-1",
+    "march-work-2",
+    "scroll-1",
+    "views-1",
+    "work-loops-1"
+   ],
    "loaders": [
     "0x0865a8ec 0x081ed430 FUN_081ed430 (cProvince.c:40377)"
    ],
@@ -8691,6 +8700,9 @@
    "file": "sounds/ambient/mocsar2.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "scroll-1"
+   ],
    "loaders": [
     "0x0865a8f8 0x081ed430 FUN_081ed430 (cProvince.c:40377)"
    ],
@@ -8706,6 +8718,10 @@
    "file": "sounds/ambient/opart.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "enter-22-1",
+    "scroll-1"
+   ],
    "loaders": [
     "0x0865a8f0 0x081ed430 FUN_081ed430 (cProvince.c:40377)"
    ],
@@ -8721,6 +8737,7 @@
    "file": "sounds/ambient/rnd_for/bagoy1.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085bff40 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -8737,6 +8754,7 @@
    "file": "sounds/ambient/rnd_for/bagoy2.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085bff00 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -8753,6 +8771,7 @@
    "file": "sounds/ambient/rnd_pla/madar1.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0040 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -8775,6 +8794,7 @@
    "file": "sounds/ambient/rnd_pla/madar2.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0000 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -8797,6 +8817,7 @@
    "file": "sounds/ambient/rnd_pla/madar3.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085bffc0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -8825,6 +8846,7 @@
    "file": "sounds/ambient/rnd_swa/mocsarr.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085bfec0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -8841,6 +8863,7 @@
    "file": "sounds/ambient/rnd_wat/tengerrnd.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085bff80 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -8857,6 +8880,22 @@
    "file": "sounds/ambient/siksag2.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "combat-1",
+    "enter-22-1",
+    "enter-31-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1",
+    "province-1",
+    "province-2",
+    "scroll-1",
+    "spell-moon1-1",
+    "spell-sun1-1",
+    "views-1",
+    "work-loops-1"
+   ],
    "loaders": [
     "0x0865a8e8 0x081ed430 FUN_081ed430 (cProvince.c:40377)"
    ],
@@ -8872,6 +8911,21 @@
    "file": "sounds/ambient/wind1.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "combat-1",
+    "enter-31-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1",
+    "province-1",
+    "province-2",
+    "scroll-1",
+    "spell-moon1-1",
+    "spell-sun1-1",
+    "views-1",
+    "work-loops-1"
+   ],
    "loaders": [
     "0x0865a8f4 0x081ed430 FUN_081ed430 (cProvince.c:40377)"
    ],
@@ -8887,6 +8941,19 @@
    "file": "sounds/ambient/wind2.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "combat-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1",
+    "province-1",
+    "province-2",
+    "scroll-1",
+    "spell-moon1-1",
+    "spell-sun1-1",
+    "views-1"
+   ],
    "loaders": [
     "0x0865a8e4 0x081ed430 FUN_081ed430 (cProvince.c:40377)",
     "0x0865a8fc 0x081ed430 FUN_081ed430 (cProvince.c:40377)",
@@ -8914,6 +8981,7 @@
    "file": "sounds/builds/banya.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08672688 0x0827d2e0 FUN_0827d2e0 (_other/08270000-0827ffff.c:434)",
     "0x08675928 0x08285150 FUN_08285150 (_other/08280000-0828ffff.c:645)",
@@ -8941,6 +9009,7 @@
    "file": "sounds/builds/barmuk2.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08674278 0x082822c0 FUN_082822c0 (cBldReg_Barrack1.c:177)",
     "0x08676c68 0x082883c0 FUN_082883c0 (cBldReg_Barrackb2.c:177)",
@@ -8986,6 +9055,7 @@
    "file": "sounds/builds/boath.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08673628 0x08280070 FUN_08280070 (_other/08280000-0828ffff.c:5)"
    ],
@@ -9001,6 +9071,7 @@
    "file": "sounds/builds/diszno.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08673a28 0x08280ea0 FUN_08280ea0 (_other/08280000-0828ffff.c:154)"
    ],
@@ -9016,6 +9087,9 @@
    "file": "sounds/builds/epites2.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "build-1"
+   ],
    "loaders": [
     "0x0864a0e0 0x081bc220 FUN_081bc220 (_other/081b0000-081bffff.c:738)"
    ],
@@ -9031,6 +9105,9 @@
    "file": "sounds/builds/fureszel.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "work-loops-1"
+   ],
    "loaders": [
     "0x08676060 0x08286b60 FUN_08286b60 (_other/08280000-0828ffff.c:924)"
    ],
@@ -9046,6 +9123,7 @@
    "file": "sounds/builds/harmor.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08672eec 0x0827f5f0 FUN_0827f5f0 (_other/08270000-0827ffff.c:592)"
    ],
@@ -9061,6 +9139,7 @@
    "file": "sounds/builds/hosp.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08674648 0x082829a0 FUN_082829a0 (cBldReg_Hosp1.c:160)",
     "0x08674a30 0x08282fb0 FUN_08282fb0 (cBldReg_Hosp2.c:160)",
@@ -9088,6 +9167,7 @@
    "file": "sounds/builds/jaglair.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08673e20 0x08281a40 FUN_08281a40 (_other/08280000-0828ffff.c:314)"
    ],
@@ -9110,6 +9190,7 @@
    "file": "sounds/builds/kovacs.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086726d0 0x0827dfd0 FUN_0827dfd0 (cBldReg_Goldsmith1.c:139)",
     "0x08672acc 0x0827e5a0 FUN_0827e5a0 (cBldReg_Blacksmith.c:157)"
@@ -9131,6 +9212,7 @@
    "file": "sounds/builds/moraj2.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0867b468 0x0828fd20 FUN_0828fd20 (_other/08280000-0828ffff.c:1256)"
    ],
@@ -9146,6 +9228,7 @@
    "file": "sounds/builds/p1muk.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086755a0 0x08284760 FUN_08284760 (cBldReg_PyramidA1.c:179)",
     "0x0867a480 0x0828e4e0 FUN_0828e4e0 (cBldReg_Pyrama2.c:179)"
@@ -9167,6 +9250,7 @@
    "file": "sounds/builds/p2muk.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0867a940 0x0828ecf0 FUN_0828ecf0 (cBldReg_Pyramb1.c:179)",
     "0x0867ace0 0x0828f470 FUN_0828f470 (cBldReg_Pyramb2.c:179)"
@@ -9188,6 +9272,7 @@
    "file": "sounds/builds/p3muk.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0867b820 0x08291450 FUN_08291450 (cBldReg_Pyramc2.c:179)",
     "0x0867bd28 0x08291ca0 FUN_08291ca0 (cBldReg_Pyramc1.c:179)"
@@ -9209,6 +9294,7 @@
    "file": "sounds/builds/p4muk.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0867c0e0 0x08292480 FUN_08292480 (cBldReg_Pyramd2.c:179)",
     "0x0867c5c0 0x08292cb0 FUN_08292cb0 (cBldReg_Pyramd1.c:179)"
@@ -9230,6 +9316,7 @@
    "file": "sounds/builds/p5muk.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0867c960 0x08293480 FUN_08293480 (cBldReg_Pyrame1.c:179)",
     "0x0867cda0 0x08293c40 FUN_08293c40 (cBldReg_Pyrame2.c:179)"
@@ -9251,6 +9338,14 @@
    "file": "sounds/builds/store.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "scroll-1",
+    "views-1",
+    "work-loops-1"
+   ],
    "loaders": [
     "0x08671dc8 0x0827ad50 FUN_0827ad50 (cBldReg_Store1.c:160)",
     "0x08676480 0x082876b0 FUN_082876b0 (cBldReg_Mstore.c:159)",
@@ -9284,6 +9379,24 @@
    "file": "sounds/events/button1.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "combat-1",
+    "enter-22-1",
+    "enter-31-1",
+    "march-work-1",
+    "march-work-2",
+    "menu-click-1",
+    "menu-click-2",
+    "order-1",
+    "province-1",
+    "province-2",
+    "scroll-1",
+    "spell-moon1-1",
+    "spell-sun1-1",
+    "views-1",
+    "work-loops-1"
+   ],
    "loaders": [
     "0x085c0b40 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482a4 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9325,6 +9438,7 @@
    "file": "sounds/events/button2.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08648298 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9345,6 +9459,14 @@
    "file": "sounds/events/button3.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "combat-1",
+    "enter-22-1",
+    "enter-31-1",
+    "spell-moon1-1",
+    "spell-sun1-1",
+    "work-loops-1"
+   ],
    "loaders": [
     "0x0864829c 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9365,6 +9487,9 @@
    "file": "sounds/events/cannot.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "build-1"
+   ],
    "loaders": [
     "0x086482ac 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9380,6 +9505,7 @@
    "file": "sounds/events/dattack.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482f4 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9400,6 +9526,7 @@
    "file": "sounds/events/ddeath.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482fc 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9415,6 +9542,7 @@
    "file": "sounds/events/demolish.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482b0 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9430,6 +9558,7 @@
    "file": "sounds/events/dragon.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482f8 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9445,6 +9574,7 @@
    "file": "sounds/events/fopap.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482e4 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9460,6 +9590,7 @@
    "file": "sounds/events/gbullet.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482b8 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9480,6 +9611,7 @@
    "file": "sounds/events/governor.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482e8 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9500,6 +9632,7 @@
    "file": "sounds/events/gun.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482b4 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9509,6 +9642,7 @@
    "file": "sounds/events/karavan.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08648290 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9518,6 +9652,7 @@
    "file": "sounds/events/level1.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08648288 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9527,6 +9662,7 @@
    "file": "sounds/events/message1.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [],
    "loaders": [
     "0x08648284 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9617,6 +9753,12 @@
    "file": "sounds/events/parancs1.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe60 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482d0 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9639,6 +9781,10 @@
    "file": "sounds/events/parancs10.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "march-work-1",
+    "march-work-2"
+   ],
    "loaders": [
     "0x085bfe84 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9655,6 +9801,12 @@
    "file": "sounds/events/parancs11.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe88 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9671,6 +9823,10 @@
    "file": "sounds/events/parancs12.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "march-work-1",
+    "march-work-2"
+   ],
    "loaders": [
     "0x085bfe8c 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9687,6 +9843,12 @@
    "file": "sounds/events/parancs13.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe90 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9703,6 +9865,12 @@
    "file": "sounds/events/parancs14.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe94 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9719,6 +9887,12 @@
    "file": "sounds/events/parancs15.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe98 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9735,6 +9909,12 @@
    "file": "sounds/events/parancs16.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe9c 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9751,6 +9931,12 @@
    "file": "sounds/events/parancs17.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfea0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9767,6 +9953,12 @@
    "file": "sounds/events/parancs18.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfea4 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9783,6 +9975,12 @@
    "file": "sounds/events/parancs19.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfea8 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9799,6 +9997,12 @@
    "file": "sounds/events/parancs2.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe64 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482c4 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9816,6 +10020,12 @@
    "file": "sounds/events/parancs20.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfeac 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9832,6 +10042,12 @@
    "file": "sounds/events/parancs3.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe68 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482d4 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9854,6 +10070,12 @@
    "file": "sounds/events/parancs4.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe6c 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482cc 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9876,6 +10098,12 @@
    "file": "sounds/events/parancs5.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe70 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482c0 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9893,6 +10121,12 @@
    "file": "sounds/events/parancs6.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe74 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482d8 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9915,6 +10149,12 @@
    "file": "sounds/events/parancs7.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe78 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482dc 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9937,6 +10177,12 @@
    "file": "sounds/events/parancs8.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe7c 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x086482e0 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
@@ -9959,6 +10205,12 @@
    "file": "sounds/events/parancs9.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2",
+    "order-1"
+   ],
    "loaders": [
     "0x085bfe80 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -9975,6 +10227,11 @@
    "file": "sounds/events/place.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2"
+   ],
    "loaders": [
     "0x086482a8 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9990,6 +10247,7 @@
    "file": "sounds/events/tamadas.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0864828c 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -10010,6 +10268,7 @@
    "file": "sounds/events/tilt3.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482a0 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -10019,6 +10278,7 @@
    "file": "sounds/events/timestop1.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08648294 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -10109,6 +10369,7 @@
    "file": "sounds/events/walldest.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086482f0 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -10124,6 +10385,7 @@
    "file": "sounds/gadgets/click.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085bd640 0x08130ec0 FUN_08130ec0 (cVOMainBitmap.c:292)"
    ],
@@ -10133,6 +10395,11 @@
    "file": "sounds/gadgets/slider3.wav",
    "status": "used",
    "openedByOracle": true,
+   "inRecords": [
+    "build-1",
+    "march-work-1",
+    "march-work-2"
+   ],
    "loaders": [
     "0x085c0b00 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10163,6 +10430,7 @@
    "file": "sounds/men/archer/die24.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0800 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10243,6 +10511,7 @@
    "file": "sounds/men/archer/ijpend3.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0840 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10263,6 +10532,7 @@
    "file": "sounds/men/chpriest/papcsoda.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0500 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10278,6 +10548,7 @@
    "file": "sounds/men/cmdr/cmdrdie.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c04c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10287,6 +10558,7 @@
    "file": "sounds/men/death/death11.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0ac0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10312,6 +10584,7 @@
    "file": "sounds/men/death/death12.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0a80 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10337,6 +10610,7 @@
    "file": "sounds/men/death/death13.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0a40 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10362,6 +10636,7 @@
    "file": "sounds/men/death/death14.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0a00 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10387,6 +10662,9 @@
    "file": "sounds/men/death/death15.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "combat-1"
+   ],
    "loaders": [
     "0x085c09c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10412,6 +10690,7 @@
    "file": "sounds/men/death/death16.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0980 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10437,6 +10716,7 @@
    "file": "sounds/men/death/death17.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0940 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10462,6 +10742,7 @@
    "file": "sounds/men/death/death18.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0900 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10487,6 +10768,7 @@
    "file": "sounds/men/death/death19.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c08c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10512,6 +10794,7 @@
    "file": "sounds/men/death/die22.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0880 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10537,6 +10820,7 @@
    "file": "sounds/men/dkiller/dkdie.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0540 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10552,6 +10836,7 @@
    "file": "sounds/men/dkiller/katapult.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0580 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10567,6 +10852,7 @@
    "file": "sounds/men/gun/gun3.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0400 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10582,6 +10868,7 @@
    "file": "sounds/men/jaguar/animal3.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c05c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10597,6 +10884,7 @@
    "file": "sounds/men/jaguar/jagatt.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0600 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10612,6 +10900,7 @@
    "file": "sounds/men/lama/ldie.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c02c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10627,6 +10916,7 @@
    "file": "sounds/men/musket/gun1.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0440 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10642,6 +10932,7 @@
    "file": "sounds/men/musket/gun2.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0480 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10657,6 +10948,7 @@
    "file": "sounds/men/para.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0280 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10672,6 +10964,11 @@
    "file": "sounds/men/shadow/shadow.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "combat-1",
+    "spell-moon1-1",
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x085c0300 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10707,6 +11004,7 @@
    "file": "sounds/men/spearman/darda2.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0680 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10737,6 +11035,7 @@
    "file": "sounds/men/spearman/die23.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0640 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10802,6 +11101,7 @@
    "file": "sounds/men/stone/stone.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0340 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10811,6 +11111,10 @@
    "file": "sounds/men/swordsm/die21.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "spell-moon1-1",
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x085c06c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10871,6 +11175,10 @@
    "file": "sounds/men/swordsm/suhint2.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "spell-moon1-1",
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x085c07c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10911,6 +11219,10 @@
    "file": "sounds/men/swordsm/suhint3.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "spell-moon1-1",
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x085c0780 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10931,6 +11243,11 @@
    "file": "sounds/men/swordsm/suhint4.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "combat-1",
+    "spell-moon1-1",
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x085c0740 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10951,6 +11268,11 @@
    "file": "sounds/men/swordsm/suhint5.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "combat-1",
+    "spell-moon1-1",
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x085c0700 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10971,6 +11293,7 @@
    "file": "sounds/men/vampir/vampatt.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c03c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10991,6 +11314,7 @@
    "file": "sounds/men/vampir/vampdie.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0380 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11011,6 +11335,9 @@
    "file": "sounds/spells/mo0conc.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "spell-moon1-1"
+   ],
    "loaders": [
     "0x085c0180 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11051,6 +11378,9 @@
    "file": "sounds/spells/mo1/mo1end.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "spell-moon1-1"
+   ],
    "loaders": [
     "0x0866ffb4 0x08262c50 FUN_08262c50 (cSpell_Moon1.c:456)"
    ],
@@ -11066,6 +11396,7 @@
    "file": "sounds/spells/mo2/mo2alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0140 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11126,6 +11457,7 @@
    "file": "sounds/spells/mo3/mo3alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08670150 0x08264dd0 FUN_08264dd0 (cSpell_Moon3.c:599)"
    ],
@@ -11141,6 +11473,7 @@
    "file": "sounds/spells/mo5/mo5alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0100 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11161,6 +11494,7 @@
    "file": "sounds/spells/mo6/mo6fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08670314 0x08266d90 FUN_08266d90 (cSpell_Moon6.c:318)"
    ],
@@ -11176,6 +11510,7 @@
    "file": "sounds/spells/na0conc.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0200 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11216,6 +11551,7 @@
    "file": "sounds/spells/na1/na1fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08670a54 0x0826d0e0 FUN_0826d0e0 (cSpell_Nature1.c:353)"
    ],
@@ -11231,6 +11567,7 @@
    "file": "sounds/spells/na3/na3fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08670c34 0x0826ec70 FUN_0826ec70 (cSpell_Nature3.c:576)"
    ],
@@ -11246,6 +11583,7 @@
    "file": "sounds/spells/na4/na4fly.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08670db4 0x0826fdc0 FUN_0826fdc0 (cSpell_Nature4.c:663)"
    ],
@@ -11261,6 +11599,7 @@
    "file": "sounds/spells/na5/na5alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c01c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)",
     "0x08670eb4 0x08270eb0 FUN_08270eb0 (cSpell_Nature5.c:824)"
@@ -11282,6 +11621,7 @@
    "file": "sounds/spells/na6/na6fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08670f94 0x08271eb0 FUN_08271eb0 (cSpell_Nature6.c:601)"
    ],
@@ -11297,6 +11637,7 @@
    "file": "sounds/spells/so0conc.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c0080 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11337,6 +11678,7 @@
    "file": "sounds/spells/so1/so1aliv.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08671070 0x08273dc0 FUN_08273dc0 (cSpell_Soul1.c:900)"
    ],
@@ -11352,6 +11694,7 @@
    "file": "sounds/spells/so1/so1fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0867106c 0x08273dc0 FUN_08273dc0 (cSpell_Soul1.c:900)",
     "0x08671534 0x08279ef0 FUN_08279ef0 (cSpell_Soul6.c:633)"
@@ -11373,6 +11716,7 @@
    "file": "sounds/spells/so3/so3alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08671214 0x08276490 FUN_08276490 (cSpell_Soul3.c:827)"
    ],
@@ -11388,6 +11732,7 @@
    "file": "sounds/spells/so4/so4fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086713a0 0x08277c30 FUN_08277c30 (cSpell_Soul4.c:946)"
    ],
@@ -11408,6 +11753,7 @@
    "file": "sounds/spells/so5/so5fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08670f90 0x08271eb0 FUN_08271eb0 (cSpell_Nature6.c:601)",
     "0x086714b4 0x08278ee0 FUN_08278ee0 (cSpell_Soul5.c:777)"
@@ -11429,6 +11775,7 @@
    "file": "sounds/spells/st0conc.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x085c00c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11469,6 +11816,7 @@
    "file": "sounds/spells/st1/st1fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086703f4 0x08267de0 FUN_08267de0 (cSpell_Stars1.c:532)"
    ],
@@ -11484,6 +11832,7 @@
    "file": "sounds/spells/st2/st2alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x086704d4 0x08268ad0 FUN_08268ad0 (cSpell_Stars2.c:500)"
    ],
@@ -11499,6 +11848,7 @@
    "file": "sounds/spells/st3/st3alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x08670650 0x0826a0b0 FUN_0826a0b0 (cSpell_Stars3.c:699)"
    ],
@@ -11514,6 +11864,7 @@
    "file": "sounds/spells/st5/st5alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0867089c 0x0826bfd0 FUN_0826bfd0 (cSpell_Stars5.c:561)"
    ],
@@ -11529,6 +11880,9 @@
    "file": "sounds/spells/su0conc.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x085c0240 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11569,6 +11923,9 @@
    "file": "sounds/spells/su1/su1end.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x0866fa74 0x0825d210 FUN_0825d210 (cSpell_Sun1.c:540)"
    ],
@@ -11584,6 +11941,9 @@
    "file": "sounds/spells/su1/su1fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [
+    "spell-sun1-1"
+   ],
    "loaders": [
     "0x0866fa70 0x0825d210 FUN_0825d210 (cSpell_Sun1.c:540)"
    ],
@@ -11599,6 +11959,7 @@
    "file": "sounds/spells/su2/su2alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0866fb64 0x0825e5a0 FUN_0825e5a0 (cSpell_Sun2.c:651)"
    ],
@@ -11614,6 +11975,7 @@
    "file": "sounds/spells/su2/su2fly.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0866fb68 0x0825e5a0 FUN_0825e5a0 (cSpell_Sun2.c:651)"
    ],
@@ -11629,6 +11991,7 @@
    "file": "sounds/spells/su3/su3alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0866fc30 0x0825f140 FUN_0825f140 (cSpell_Sun3.c:440)"
    ],
@@ -11644,6 +12007,7 @@
    "file": "sounds/spells/su3/su3end.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0866fc38 0x0825f140 FUN_0825f140 (cSpell_Sun3.c:440)"
    ],
@@ -11659,6 +12023,7 @@
    "file": "sounds/spells/su4/su4alive.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0866fdc8 0x082601f0 FUN_082601f0 (cSpell_Sun4.c:761)"
    ],
@@ -11674,6 +12039,7 @@
    "file": "sounds/spells/su4/su4fly.wav",
    "status": "never-played",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0866fdc4 0x082601f0 FUN_082601f0 (cSpell_Sun4.c:761)"
    ],
@@ -11689,6 +12055,7 @@
    "file": "sounds/spells/su5/su5end.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0866fdf4 0x082610f0 FUN_082610f0 (cSpell_Sun5.c:514)"
    ],
@@ -11704,6 +12071,7 @@
    "file": "sounds/spells/su6/su6end.wav",
    "status": "used",
    "openedByOracle": false,
+   "inRecords": [],
    "loaders": [
     "0x0866fed4 0x08261f50 FUN_08261f50 (cSpell_Sun6.c:523)"
    ],

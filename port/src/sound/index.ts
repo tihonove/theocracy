@@ -79,6 +79,8 @@ export function originalSound(o: SoundOptions = {}): Sound {
   const msgLast = new Map<number, number>();
   /** Очереди со случайной паузой (FUN_081a3150): логово ягуаров — по хэндлу постройки. */
   const lairs = new Map<string, { c: number[]; cur: number }>();
+  /** Заклинания, начатые в этом кадре (фаза 0): громкость по месту — со следующего кадра. */
+  const fresh = new Set<string>();
   const lairType = BUILDING_TYPES.indexOf(LAIR.type);
   const terrains = new Map<number, ProvinceTerrain | null>();
 
@@ -170,8 +172,11 @@ export function originalSound(o: SoundOptions = {}): Sound {
     const a = spellAo(province, id, no, n);
     if (!a) return;
     play(mx, a, !!loop[n]);
-    const v = spellVol(s, province, id);
+    // фаза 0 (FUN_08157320 — объект только создан): позиция ещё (0, 0) — FUN_08158520 даёт тишину, громкость по месту —
+    // со следующего кадра (cSpell::Process) ✅ spell-moon1, spell-sun1 (play 255/255 → vol 0/0 → vol по месту)
+    const v = n === 0 ? positional(0, 0, POSITIONAL.spell, here()) : spellVol(s, province, id);
     if (v) setVolume(mx, a, v);
+    if (n === 0) fresh.add(`spell:${province}:${id}:`);
   }
   function spellEnd(province: number, id: number): void {
     const pre = `spell:${province}:${id}:`;
@@ -180,7 +185,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
   /** cSpell::Process — громкость звучащих ячеек каждый кадр 📖. */
   function spellVolumes(s: Readonly<GameState>, province: number): void {
     for (const [k, a] of mx.aos) {
-      if (a.ch < 0 || !k.startsWith(`spell:${province}:`)) continue;
+      if (a.ch < 0 || !k.startsWith(`spell:${province}:`) || [...fresh].some(f => k.startsWith(f))) continue;
       const v = spellVol(s, province, Number(k.split(':')[2]));
       if (v) setVolume(mx, a, v);
     }
@@ -296,7 +301,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       case 'manSound': manSound(e); break;
       case 'manBlind': blind(e); break;
       case 'missileHit': { const p = manPixel(e.x, e.y); byCall('NEW:missileHit', positional(p.x, p.y, POSITIONAL.bullet, here())); break; }
-      case 'spellStarted': if (e.id) spellPhase(s, e.province, e.id, e.spell, 0); break; // ❓ spellStarted = SetPhase(0) FUN_08157320
+      case 'spellStarted': if (e.id) spellPhase(s, e.province, e.id, e.spell, 0); break; // spellStarted = SetPhase(0) FUN_08157320 ✅ spell-moon1/sun1
       case 'spellCast': if (e.id) spellPhase(s, e.province, e.id, e.spell, 1); break;
       case 'spellPhase': spellPhase(s, e.province, e.id, e.spell, e.phase); break;
       case 'spellEnded': if (e.id) spellEnd(e.province, e.id); break;
@@ -343,6 +348,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       flush(s, 'post');
       pending = [];
       if (inProvince) spellVolumes(s, sc.province);
+      fresh.clear();
       trim();
     },
     ui(u: UiSound, s) {

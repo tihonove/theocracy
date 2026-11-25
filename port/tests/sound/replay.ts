@@ -27,8 +27,8 @@ export interface Rec { name: string; lines: RecLine[]; inputs: RecInput[]; cams:
 const num = (t: string, k: string): number | undefined => { const m = new RegExp(`\\b${k}=(-?\\d+)`).exec(t); return m ? Number(m[1]) : undefined; };
 
 /** Запись эталона: строки журнала (без end — момент «доиграл» зависит от реального времени), ввод, камера, число зондов. */
-export function readRec(name: string): Rec {
-  const text = readFileSync(join(STAGE21, 'out/records', `${name}.sound.log`), 'utf8').split('\n');
+export function readRec(name: string, dir = join(STAGE21, 'out/records')): Rec {
+  const text = readFileSync(join(dir, `${name}.sound.log`), 'utf8').split('\n');
   const lines: RecLine[] = [], inputs: RecInput[] = [], cams: RecCam[] = [], probes = new Map<string, number>();
   let last = 0;
   for (const t of text) {
@@ -82,15 +82,27 @@ const frames = (app: AppSession) => (app.game?.state.screen.kind === 'province' 
  * Прогон записи в порте: ввод по кадрам эталона, затем `tail` кадров провинции (или до последнего кадра записи). Камера порта
  * после каждого кадра провинции — в `cams` (для сверки с ev=cam).
  */
-export async function replay(rec: Rec, save: string | null, o: { until?: number } = {}): Promise<Replay> {
+export type ConsoleHook = (app: AppSession, cmd: string, at: { x: number; y: number }) => void;
+
+/** Консоль эталона (подмостки: SIGURG → cVOConsole::Edit, набор, Return, Alt+C) — в порте консоли нет: набранная строка
+ *  исполняется хуком сценария в кадре Return, клавиши консоли игре не подаются. */
+export async function replay(rec: Rec, save: string | null, o: { until?: number; console?: ConsoleHook } = {}): Promise<Replay> {
   const snd = originalSound({ lengthUs: oracleLengthUs, frameClockUs: PROVINCE_FRAME_US });
   const app = await open(save, snd);
   const cams: RecCam[] = [];
   let lastMs = 0, lastKey = '';
   const lastPf = o.until ?? (rec.last || Math.max(0, ...rec.lines.map(l => l.pf), ...rec.inputs.map(i => i.pf + 1)));
   const camNow = () => { const c = app.shell.prov; if (!c || !inProvince(app)) return; const k = `${c.viewId},${c.view.x},${c.view.y}`; if (k !== lastKey) { lastKey = k; cams.push({ f: 0, pf: frames(app), view: c.viewId, x: c.view.x, y: c.view.y, w: 0, h: 0 }); } };
+  let typing: string | null = null;
   const send = async (i: RecInput) => {
     const x = i.x ?? mouse.x, y = i.y ?? mouse.y;
+    if (i.kind === 'console') { typing = ''; return; }
+    if (typing !== null && (i.kind === 'keydown' || i.kind === 'keyup')) {
+      if (i.kind === 'keydown' && i.k === 'Return') { o.console?.(app, typing, mouse); typing = '#'; }
+      else if (i.kind === 'keydown' && typing !== '#') typing += i.k === 'space' ? ' ' : i.k;
+      else if (i.kind === 'keyup' && i.k === 'Alt_L') typing = null;
+      return;
+    }
     if (i.kind === 'move') { mouse = { x, y }; app.input({ kind: 'move', x, y }); }
     else if (i.kind === 'down' || i.kind === 'up') app.input({ kind: i.kind, x: mouse.x, y: mouse.y, button: i.b === 3 ? 2 : 0 }); // число: X кнопка 3 — правая (порт 2)
     else if (i.kind === 'keydown') app.input({ kind: 'key', code: keyOf(i.k!), qualifier: 0 });
@@ -154,8 +166,8 @@ export interface Verdict { srv: Record<number, { oracle: number; port: number; s
 
 /** Сверка записи и журнала порта по серверам: сервер интерфейса (0) и игры (1) независимы (свои каналы), порядок строк
  *  между ними не важен; строки pf=0 (меню, Realm) — по порядку. Зонды построек (пары loop+stop в кадре) — числом по файлу. */
-export function verdict(rec: Rec, log: readonly SoundLogLine[]): Verdict {
-  const p = compactPort(log);
+export function verdict(rec: Rec, log: readonly SoundLogLine[], o: { shift?: (pf: number) => number } = {}): Verdict {
+  const p = compactPort(o.shift ? log.map(l => ({ ...l, pf: o.shift!(l.pf) })) : log);
   const srv: Verdict['srv'] = {};
   for (const s of [0, 1]) {
     const a = rec.lines.filter(l => l.srv === s).map(lineKey), b = p.lines.filter(l => l.srv === s).map(lineKey);
@@ -164,4 +176,23 @@ export function verdict(rec: Rec, log: readonly SoundLogLine[]): Verdict {
   }
   const sorted = (m: Map<string, number>) => [...m].sort((x, y) => x[0].localeCompare(y[0]));
   return { srv, probes: { oracle: sorted(rec.probes), port: sorted(p.probes) } };
+}
+
+/**
+ * Нестрогая сверка (бой, заклинания): выбор сэмпла человека — по двум числам ИГРОВОГО ГСЧ (FUN_0809fec0, sound-code.md §5), а
+ * ГСЧ порта и эталона в этих сценариях расходятся (консоль эталона, птицы, переминание — этапы 8, 9); от них же — приоритет
+ * (громкость AO второго выбора) и кадр (фаза анимации). Ключ: событие, сэмпл (у людей — «группа», любой сэмпл той же группы
+ * класса), громкость L/R. Кадр — отдельно: разброс pf по совпавшим строкам.
+ */
+export function looseVerdict(rec: Rec, log: readonly SoundLogLine[], groupOf: (file: string) => string): { oracle: number; port: number; same: number; diff: string[]; dpf: number[] } {
+  const p = compactPort(log).lines.filter(l => l.srv === 1 && l.pf > 0), o = rec.lines.filter(l => l.srv === 1 && l.pf > 0);
+  const key = (l: SoundLogLine) => [l.ev, groupOf(l.file), l.L, l.R].join(' ');
+  const a = o.map(key), b = p.map(key);
+  const diff = seqDiff(a, b);
+  // разброс кадров по совпавшим (LCS, тем же проходом)
+  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const dpf: number[] = [];
+  for (let i = 0, j = 0; i < n && j < m;) { if (a[i] === b[j]) { dpf.push(p[j].pf - o[i].pf); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  return { oracle: a.length, port: b.length, same: a.length - diff.filter(d => d.startsWith('−')).length, diff, dpf };
 }

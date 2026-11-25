@@ -120,8 +120,9 @@ describe('что слышно в состояниях этапа', () => {
     const build = await files('sound-build');
     expect(build.filter(f => /place|cannot|demolish/.test(f))).toEqual(['events/place.wav', 'events/cannot.wav', 'events/demolish.wav']); // чужая постройка — тихо
     const spell = lines((await lab('sound-spell', T)).l).filter(x => /spells\//.test(x.file)).map(x => `${x.ev} ${x.file.replace('data/sounds/spells/', '')}`);
-    expect(spell).toEqual(['play mo0conc.wav', 'loop mo2/mo2alive.wav', 'stop mo2/mo2alive.wav', 'loop mo2/mo2alive.wav', 'stop mo2/mo2alive.wav',
-      'play mo2/mo2alive.wav', 'stop mo0conc.wav', 'stop mo2/mo2alive.wav', 'play so0conc.wav', 'play so1/so1fly.wav', 'stop so0conc.wav', 'stop so1/so1fly.wav']);
+    // фаза 0: громкость 0/0 сразу после запуска (позиция объекта ещё не задана) ✅ spell-moon1/spell-sun1 (scenarios.md)
+    expect(spell).toEqual(['play mo0conc.wav', 'vol mo0conc.wav', 'loop mo2/mo2alive.wav', 'stop mo2/mo2alive.wav', 'loop mo2/mo2alive.wav', 'stop mo2/mo2alive.wav',
+      'play mo2/mo2alive.wav', 'stop mo0conc.wav', 'stop mo2/mo2alive.wav', 'play so0conc.wav', 'vol so0conc.wav', 'play so1/so1fly.wav', 'stop so0conc.wav', 'stop so1/so1fly.wav']);
     expect((await files('sound-messages')).filter(f => f.startsWith('events/'))).toEqual(['events/message1.wav', 'events/timestop1.wav', 'events/message1.wav', 'events/tamadas.wav', 'events/tamadas.wav']);
     const ui = lines((await lab('sound-ui', T)).l).map(x => `${x.ev} ${x.srv} ${x.file.replace('data/sounds/', '')}`);
     expect(ui).toEqual(expect.arrayContaining(['play 0 events/button1.wav', 'loop 0 gadgets/slider3.wav', 'stop 0 gadgets/slider3.wav', 'play 1 events/button3.wav',

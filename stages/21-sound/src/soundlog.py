@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Журнал звуков эталона (этап 21): снятие, сжатие, сверка повторяемости.
 
-  soundlog.py record [ИМЯ…] [--reps N]   прогоны эталона с --soundlog (по умолчанию все сценарии ниже, N=1);
+  soundlog.py record [ИМЯ…] [--reps N] [--out КАТАЛОГ]   прогоны эталона с --soundlog (по умолчанию все сценарии ниже, N=1);
                                           сырые журналы → work/21-sound/soundlog/<имя>-<k>/{sound,game,events}.log,
                                           сжатые → out/records/<имя>-<k>.sound.log, манифест → out/records/manifest.sha256
   soundlog.py compact ВХОД [ВЫХОД]        сжать журнал (см. compact())
@@ -48,6 +48,13 @@ def steps(name):
     return out
 
 
+def console(x, y, cmd):
+    """Консоль разработчика (подмостки, как у этапов 8, 9): указатель в точку экрана, команда, Alt+C."""
+    return ['-c', f'move {x} {y}', '-c', 'sleep 0.3', '-c', 'console', '-c', 'wait_log "Console: Show console for editing" 5',
+            '-c', f'type {cmd}', '-c', 'key Return', '-c', 'sleep 0.5', '-c', 'keydown Alt_L', '-c', 'key c', '-c', 'keyup Alt_L',
+            '-c', 'wait_log "^Hide console" 5']
+
+
 R4 = '10-realm/scenarios/m4-w-22-enter/before.tsg'   # у игрока 19, 22, 25, 31 (этап 10, маршрут M4: старт R0)
 SCENARIOS = {
     # меню: клик по Prophecy (звук кнопки), заставка Prophecy
@@ -76,6 +83,17 @@ SCENARIOS = {
         ['click 300 450', '-c', 'sleep 1', '-c', x] if x == 'click 100 300' else [x])], '-c', 'sleep 20', '-c', 'shot b-built']},
     # работа построек: s6-year (год партии; лесопилка с рабами, склады) → провинция 25 (дальний вид из сохранения)
     'work-loops': {'saves': '5-core/saves/s6-year/X.tsg', 'args': [*LOAD, *ENTER(421, 352), '-c', 'sleep 6', *LEAVE]},
+    # бой 1×1 (старт этапа 8, B1: свой мечник №280): враг-мечник консолью у (500,470) — удары и смерть (звуки людей)
+    'combat': {'saves': '8-combat/battles/B1/start.tsg', 'args': [*LOAD, *ENTER(421, 352), '-c', 'sleep 1',
+               *console(500, 470, 'man swordsman 1 1'), '-c', 'sleep 25']},
+    # заклинания охраной (старты этапа 9, c-moon1 / c-sun1): мана консолью, свой каменный воин и враг-всадник рядом — жрец
+    # сам колдует (фазы объекта заклинания)
+    'spell-moon1': {'saves': '9-magic/spells/setup/moon/start.tsg', 'args': [*LOAD, *ENTER(421, 352), '-c', 'sleep 1',
+                    *console(400, 300, 'mannaking 1000'), *console(600, 470, 'man stone 0 1'), *console(625, 470, 'man knight 1 1'),
+                    '-c', 'sleep 15']},
+    'spell-sun1': {'saves': '9-magic/spells/setup/sun/start.tsg', 'args': [*LOAD, *ENTER(421, 352), '-c', 'sleep 1',
+                   *console(400, 300, 'mannaking 1000'), *console(600, 470, 'man stone 0 1'), *console(625, 470, 'man knight 1 1'),
+                   '-c', 'sleep 15']},
 }
 
 LINE = re.compile(r'(\w+)=(\S*)')
@@ -240,8 +258,10 @@ def manifest():
     print(f'{OUT / "manifest.sha256"}: {len(lines)} файлов (пути от {ROOT})')
 
 
-def record(names, reps):
-    OUT.mkdir(parents=True, exist_ok=True)
+def record(names, reps, out=None):
+    """out — свой каталог (check:full): сырые журналы и сжатые записи туда, out/records и манифест не трогаются."""
+    outdir, work = (Path(out), Path(out) / 'work') if out else (OUT, WORK)
+    outdir.mkdir(parents=True, exist_ok=True)
     for name in names:
         sc = SCENARIOS[name]
         extra = []
@@ -261,7 +281,7 @@ def record(names, reps):
                 print(r.stderr[-2000:])
                 print(f'прогон {rid} не удался (код {r.returncode}), каталог {run_dir}')
                 continue
-            dst = WORK / f'{name}-{k}'
+            dst = work / f'{name}-{k}'
             if dst.exists():
                 shutil.rmtree(dst)
             dst.mkdir(parents=True)
@@ -269,9 +289,10 @@ def record(names, reps):
                 shutil.copy(run_dir / f, dst / f)
             for png in run_dir.glob('*.png'):
                 shutil.copy(png, dst / png.name)
-            compact(dst / 'sound.log', OUT / f'{name}-{k}.sound.log', dst)
-            print(f'   {dst}/sound.log → {OUT / f"{name}-{k}.sound.log"}')
-    manifest()
+            compact(dst / 'sound.log', outdir / f'{name}-{k}.sound.log', dst)
+            print(f'   {dst}/sound.log → {outdir / f"{name}-{k}.sound.log"}')
+    if not out:
+        manifest()
 
 
 def recompact():
@@ -288,12 +309,16 @@ def main(a):
         return
     cmd, rest = a[0], a[1:]
     if cmd == 'record':
-        reps = 1
+        reps, out = 1, None
+        if '--out' in rest:
+            i = rest.index('--out')
+            out = rest[i + 1]
+            rest = rest[:i] + rest[i + 2:]
         if '--reps' in rest:
             i = rest.index('--reps')
             reps = int(rest[i + 1])
             rest = rest[:i] + rest[i + 2:]
-        record(rest or list(SCENARIOS), reps)
+        record(rest or list(SCENARIOS), reps, out)
     elif cmd == 'compact':
         compact(rest[0], rest[1] if len(rest) > 1 else '/dev/stdout')
     elif cmd == 'compare':
