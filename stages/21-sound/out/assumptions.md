@@ -66,6 +66,10 @@
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/app/sound.ts` — `*  горячая клавиша не звучит ❓), ползунок начали / перестали тянуть (cVOSlider::vslot2 0x82ceee0), в провинции сменилось`
+- `port/src/sound/buildings.ts` — `// классы и флаги — table.gen.ts (BUILDINGS, BUILD — из vtable классов, extract.ts). sound-code.md §8. 📖 код, ✅ эталон, ❓.`
+- `port/src/sound/buildings.ts` — `* school (FUN_081bd290) — (educateForever ❓ нет в состоянии — 0 || educateCount) && assignedMen[раб]; sacrificing (FUN_081bc5c0)`
+- `port/src/sound/buildings.ts` — `* — флаг жертвы пирамиды +0x230 (у ядра pyramid.unk230 ❓); armoury (cArmouryBuilding::vslot62) — дерево на предмет − истрачено ≠ 0`
+- `port/src/sound/buildings.ts` — `* ❓ (нет в состоянии — считаем ≠ 0) && запас дерева провинции && assignedMen[раб]; animal (cAnimalBuilding::vslot62) —`
 - `port/src/sound/formulas.ts` — `// баланса и делители — из table.gen.ts; здесь только геометрия кода с пометками. 📖 по коду, ✅ эталон, ❓ предположение.`
 - `port/src/sound/formulas.ts` — `*  байт считается 0 ❓ (оригинал читает память за картой). Возврат: [всего, по местности 1…14]. */`
 - `port/src/sound/formulas.ts` — `if (x < 0 || x >= W || y < 0 || y >= t.h) { c[0] = 2 * w * h; return c; } // число: два прохода; у оригинала тут чтение по нулевому указателю ❓`
@@ -76,6 +80,8 @@
 - `port/src/sound/index.ts` — `case 'buildRefused': if (here().view < VIEW_MAP) byCall('buildRefused'); break; // ❓ племя не проверяется — команда игрока`
 - `port/src/sound/index.ts` — `case 'spellStarted': if (e.id) spellPhase(s, e.province, e.id, e.spell, 0); break; // ❓ spellStarted = SetPhase(0) FUN_08157320`
 - `port/src/sound/index.ts` — `case 'slider': { // cVOSlider::vslot2 0x82ceee0: PlayLoop, пока тащат ❓ громкость — как у кнопки`
+- `port/states/built/sound.ts` — `'петли ${a.file}.wav (Ambient 204 — умолчание FUN_0817b410 📖). Имя местности по файлу ❓.',`
+- `port/states/built/sound.ts` — `'(fopap.wav), выезд боковой панели (slider3 100/100 петлёй ❓ анимации в порте нет).',`
 <!-- ❓ в коде: конец -->
 
 ## Не выяснено
