@@ -8,7 +8,8 @@
 // Снаряды — как у этапа 8 (combat-view.ts missileSprite), порядок — ufoList (снаряды и заклинания в одном списке).
 
 import type { Province } from '../core/index.ts';
-import { isSpellUfo } from '../combat/index.ts';
+import { isDragonUfo, isSpellUfo } from '../combat/index.ts';
+import { dragonSprite } from './dragon-view.ts';
 import { PHASE, SPELL_CLASSES, spriteFrames, type ActiveSpell, type SpellClasses } from '../magic/index.ts';
 import type { MissileSprite } from '../view/province/index.ts';
 import { missileSprite } from './combat-view.ts';
@@ -39,6 +40,7 @@ export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES): 
   const spells = new Map((p.magic?.spells ?? []).map(sp => [sp.id, sp] as const));
   const out: MissileSprite[] = [];
   for (const u of p.combat?.ufos ?? []) {
+    if (isDragonUfo(u)) { const d = dragonSprite(u); if (d) out.push(d); continue; } // этап 23: дракон М6
     if (!isSpellUfo(u)) { out.push(missileSprite(u)); continue; }
     const sp = spells.get(u.spell), s = sp ? spellSprite(sp, classes) : null;
     if (s) out.push(s);

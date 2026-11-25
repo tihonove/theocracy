@@ -37,6 +37,7 @@ import { MissionWindows, missionsReal, objectivesEnabled } from './missions/wind
 export const GAMESETTINGS_PATH = '.gamesettings';
 import { provinceTerrain } from './terrain.ts';
 import { combatFiles, combatPose } from './combat-view.ts';
+import { hasDragon } from './dragon-view.ts';
 import { spellFiles, ufoSprites } from './magic-view.ts';
 import { ordersAt, type OrderCtx } from './combat-orders.ts';
 import { battleStatOf } from './combat-stat.ts';
@@ -473,7 +474,7 @@ export class AppSession {
     const p = this.game.state.save.game.realm.provinces.items[i];
     const castes = new Set<number>();
     if (p) for (const m of menOnMap(p)) castes.add(m.caste);
-    const ck = `${i}:${[...castes].sort((a, b) => a - b).join(',')}`;
+    const ck = `${i}:${[...castes].sort((a, b) => a - b).join(',')}${p && hasDragon(p) ? ':dragon' : ''}`; // этап 23: дракон М6 — свои файлы
     if (ck === this.combatChecked) return;
     const miss = p ? combatFiles(p).filter(f => !this.res.has(f)) : [];
     if (!miss.length) { this.combatChecked = ck; return; } // всё есть — до следующего кадра/события не проверять

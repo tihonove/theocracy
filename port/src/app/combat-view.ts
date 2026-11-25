@@ -11,7 +11,8 @@
 //     Живое состояние порта хранит только «пройдено» (после шага) — место и дугу на последнем вызове считаем отсюда.
 
 import type { Man, Province } from '../core/index.ts';
-import { driven, isSpellUfo, type Missile } from '../combat/index.ts';
+import { driven, isMissile, type Missile } from '../combat/index.ts';
+import { dragonFiles, hasDragon } from './dragon-view.ts';
 import { workWalkAnim } from '../economy/index.ts';
 import { ARROW_SPN, BULLET_RAW, CASTE_ANIMS, menOnMap, missileFiles, ROCKET_SPN, SPEAR_SPN, type ManPose, type MissileSprite } from '../view/province/index.ts';
 
@@ -62,11 +63,12 @@ export function missileSprite(u: Missile): MissileSprite {
 }
 
 /** Снаряды провинции в порядке ufoList. */
-export const missileSprites = (p: Province): MissileSprite[] => (p.combat?.ufos ?? []).filter((u): u is Missile => !isSpellUfo(u)).map(missileSprite);
+export const missileSprites = (p: Province): MissileSprite[] => (p.combat?.ufos ?? []).filter(isMissile).map(missileSprite);
 
 /** Файлы боя на кадре: все действия анимаций каст, что есть на карте (смена действия не ждёт загрузки), и снаряды. */
 export function combatFiles(p: Province): string[] {
   const s = new Set<string>(missileFiles());
+  if (hasDragon(p)) for (const f of dragonFiles()) s.add(f); // этап 23: дракон М6
   for (const m of menOnMap(p)) for (const v of CASTE_ANIMS[m.caste] ?? []) for (const spn of Object.values(v)) { s.add(spn); s.add(spn.replace(/\.spn$/, '.idx')); }
   return [...s];
 }
