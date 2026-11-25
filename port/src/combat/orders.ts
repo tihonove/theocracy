@@ -71,6 +71,9 @@ const order = (m: Man, u: UserCmd) => { if (isAlive(m)) liveOf(m).mv.userCmd = u
 export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolean {
   const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `бой: ${why}` }); return true; };
   const inProvince = (province: number) => s.screen.kind === 'province' && s.screen.province === province;
+  // этап 21: отклик на приказ (FUN_081c1c30 — по выделенным, до исполнения; звук выбирает сэмпл и фильтрует племя игрока)
+  if ((isCommand(c, 'manMove') || isCommand(c, 'manToBuilding') || isCommand(c, 'manAttack')) && inProvince(c.province))
+    ctx.emit({ type: 'orderAck', province: c.province, tribe: c.tribe, men: selected(s, c.province, c.tribe, c.men).map(m => ({ man: m.index, caste: m.casteField, x: m.x, y: m.y })) });
   if (isCommand(c, 'manMove')) {
     if (!inProvince(c.province)) return reject('провинция не открыта');
     const mc = ctxFor(s, c.province, ctx);

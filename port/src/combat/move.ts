@@ -79,10 +79,14 @@ export function animOf(m: Man, doing: number): ManAnim | null {
   return set[doing] ?? set[DOING.stand] ?? null;
 }
 
-/** Звук кадра (FUN_0809fec0): у кадра есть звук — 2 Rnd игрового ГСЧ (выбор варианта, высота) 📖; значения не нужны правилам. */
-export function frameSound(m: Man, lv: ManCombat, rng: RngState): void {
+/** Звук кадра (FUN_0809fec0): у кадра есть звук — 2 Rnd игрового ГСЧ (выбор варианта, высота) 📖; значения не нужны правилам,
+ *  их получает звук событием manSound (этап 21). */
+export function frameSound(m: Man, lv: ManCombat, rng: RngState, c?: Pick<MoveCtx, 'province' | 'emit'>): void {
   const a = animOf(m, m.doing);
-  if (a && a.sound.includes(lv.mv.frame)) for (let i = 0; i < SOUND_RND; i++) rndScaled(rng, 1);
+  if (!a || !a.sound.includes(lv.mv.frame)) return;
+  const r: number[] = [];
+  for (let i = 0; i < SOUND_RND; i++) { rndScaled(rng, 1); r.push(rng.x); }
+  c?.emit?.({ type: 'manSound', province: c.province, man: m.index, caste: m.casteField, shape: m.unkB1, doing: m.doing, row: lv.mv.frame, x: m.x, y: m.y, r1: r[0], r2: r[1] });
 }
 
 /** Тип клетки людей под человеком (prov.vslot40) или null вне сетки. */
@@ -114,7 +118,7 @@ export function setDoing(c: MoveCtx, m: Man, d: number): boolean {
   mv.endFrame = endFrameOf(m, lv, d);
   if (mv.endFrame <= mv.frame || m.doing !== DOING.stand || d !== DOING.stand || old !== mv.endFrame) mv.frame = 0;
   m.doing = d;
-  frameSound(m, lv, c.rng);
+  frameSound(m, lv, c.rng, c);
   if (m.doing > 1) mv.unk122 = 0;
   return true;
 }
@@ -130,7 +134,7 @@ export function animate(c: MoveCtx, m: Man): boolean {
       mv.stepAcc -= STEP_FULL;
       c.hooks.attackStep?.(m);
       mv.frame++;
-      if (mv.frame < mv.endFrame) frameSound(m, lv, c.rng);
+      if (mv.frame < mv.endFrame) frameSound(m, lv, c.rng, c);
     }
     if (mv.frame > mv.endFrame) mv.frame = mv.endFrame;
     const l = lv.rt.mode === MODE.follow && lv.rt.status === FOLLOW_STEP ? c.leaderOf(m) : null;
@@ -142,7 +146,7 @@ export function animate(c: MoveCtx, m: Man): boolean {
   } else {
     c.hooks.attackStep?.(m);
     mv.frame++;
-    if (mv.frame < mv.endFrame) frameSound(m, lv, c.rng);
+    if (mv.frame < mv.endFrame) frameSound(m, lv, c.rng, c);
   }
   return !(mv.frame < mv.endFrame && (m.doing !== DOING.stand
     || (lv.rt.status === STATUS.stand && !mv.userCmd && ((m.index + mv.frame) & 3) !== 0))); // число: & 3 — раз в 4 кадра

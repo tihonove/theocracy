@@ -164,6 +164,16 @@ declare module '../core/command.ts' {
       victory: boolean; before: { player: number[]; enemy: number[] }; after: { player: number[]; enemy: number[] } };
     /** Капитуляция: племя `from` сдаётся племени `to` (Province_TransferTribe(…, 1): люди — рабами победителя). */
     surrender: { province: number; from: number; to: number };
+    // ---- для звука (этап 21; stages/21-sound/out/events-gap.md §1): правила их не читают
+    /** Кадр анимации со звуком (cMan::PlayManSound FUN_0809fec0): r1, r2 — значения x двух Rnd игрового ГСЧ, потраченных
+     *  на выбор сэмпла и приоритета; x, y — клетка людей в момент вызова; shape — +0xb1, row — кадр анимации. */
+    manSound: { province: number; man: number; caste: number; shape: number; doing: number; row: number; x: number; y: number; r1: number; r2: number };
+    /** Приказ игрока выделенным (FUN_081de5d0 команды 0x19/0x1a/0x1e → FUN_081c1c30): люди по порядку команды. */
+    orderAck: { province: number; tribe: number; men: { man: number; caste: number; x: number; y: number }[] };
+    /** Ослеплённый живой в кадре (cMan::Process 0x80a1252): timer — blindTimer до уменьшения, index — Man.index. */
+    manBlind: { province: number; man: number; timer: number; x: number; y: number };
+    /** Снаряд долетел и бахнул (cBullet::vslot2: ядро пушки — всегда, пуля мушкетёра — по живой цели): клетка цели. */
+    missileHit: { province: number; caste: number; x: number; y: number };
   }
 }
 
