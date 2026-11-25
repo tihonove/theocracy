@@ -125,6 +125,9 @@
   Остальные замечания — во «Входящие» ниже и этапам 10/12.
 
 ## Входящие
+- 2026-11-25, от этапа 26 (ссылки `cManREF`): шов `AiModule.refCount` → `SimContext.aiRefs` (коммит `8701872`) — узлы
+  боевого ИИ держат ссылки на людей (`cAIMan` ctor 0x8054670); заглушка ИИ отвечает 0. Плюс шаги входа в провинцию с ГСЧ
+  вида и подготовки карты (коммит `85ce826`). Разбор — `stages/26-battle-exact/out/notes-manrefs.md`, `notes-rng.md`.
 - 2026-11-25, от этапа 23 (дракон М6): `core/command.ts` — новые команды ядра `MissionObjectCommands`: `dragonSpawn
   {province, x, y}` и `dragonDie {province, x, y, dir}` (клетки карты) — шов «миссия ставит объект ufoList, бой его ведёт»
   (cMission_Dragon::Start/Check пишут поля cDragon; модули друг друга не знают). Исполняет модуль боя (`combat/dragon.ts`),
