@@ -21,6 +21,7 @@ import { AI_TACTICS_STATES } from './ai-tactics.ts';
 import { MISSION_STATES } from './missions.ts';
 import { MISSION_WINDOW_STATES } from './mission-windows.ts';
 import { PLAYTHROUGH_STATES } from './playthrough.ts';
+import { SOUND_STATES } from './sound.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -312,6 +313,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...MISSION_STATES, // этап 12: states/built/missions.ts
   ...MISSION_WINDOW_STATES, // этап 12, окна: states/built/mission-windows.ts
   ...PLAYTHROUGH_STATES, // этап 13: states/built/playthrough.ts (вид play, модули игры)
+  ...SOUND_STATES, // этап 21: states/built/sound.ts (вид sound: сценарий звука — SOUND_SCRIPTS)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
