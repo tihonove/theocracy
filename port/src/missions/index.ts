@@ -12,6 +12,7 @@ import { dailyTick, resumeDay } from './daily.ts';
 import { earlyArrival } from './spain.ts';
 import { enterProvince, failAll, leaveProvince, ownerToSpain, tickResults } from './machine.ts';
 import { checkGameEnd } from './gameend.ts';
+import { puntEnter, puntFrame, puntLeave } from './punt.ts';
 import './events.ts';
 
 const PROPHECY = 0; // число: scenarioId кампании Prophecy (cScenarioCampaign — только она)
@@ -35,13 +36,19 @@ export function originalMissions(): MissionsModule {
       run(s, () => resumeDay(s, ctx));
       return checkGameEnd(s, ctx);
     },
-    provinceEnter: (s, p, ctx) => run(s, () => enterProvince(s, p, ctx)),
-    provinceFrame: (s, p, ctx) => run(s, () => {
-      tickResults(s, p, ctx);
-      const live = liveOf(s, ctx.params);
-      if (live.exit) { live.exit = false; ctx.dispatch({ type: 'leaveProvince' }); } // prov+0x40aad (провал М6)
-    }),
-    provinceLeave: (s, p, ctx) => run(s, () => leaveProvince(s, p, ctx)),
+    provinceEnter: (s, p, ctx) => { // лодка cPunt — после MissionList_Start, не только в Prophecy (cProvince::vslot1; этап 23)
+      run(s, () => enterProvince(s, p, ctx));
+      puntEnter(s, p, ctx.emit);
+    },
+    provinceFrame: (s, p, ctx) => {
+      puntFrame(s, p); // шаг ufoList cProvince::Do (cPunt::vslot2) — этап 23
+      run(s, () => {
+        tickResults(s, p, ctx);
+        const live = liveOf(s, ctx.params);
+        if (live.exit) { live.exit = false; ctx.dispatch({ type: 'leaveProvince' }); } // prov+0x40aad (провал М6)
+      });
+    },
+    provinceLeave: (s, p, ctx) => { run(s, () => leaveProvince(s, p, ctx)); puntLeave(s, p); }, // лодки — с ufoList (cProvince::vslot2)
     ownerChanged: (s, p, _from, to, ctx) => { if (to === SPAIN) run(s, () => ownerToSpain(s, p, ctx)); },
     command(s: GameState, c: Command, ctx: SimContext): boolean {
       if (c.type !== 'missionsFailAll') return false;
@@ -55,6 +62,7 @@ export * from './handler.ts';
 export * from './machine.ts';
 export * from './daily.ts';
 export * from './spain.ts';
+export * from './punt.ts';
 export * from './gameend.ts';
 export * from './windows.ts';
 export * from './people.ts';
