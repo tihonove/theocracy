@@ -84,7 +84,7 @@ describe.skipIf(!have('p25'))('p25: puntChecked[25] = 1 → вход, выход
     const s = load('p25', 'before.tsg'), r = createRunner(s, mods(), P);
     go(r, { type: 'enterProvince', province: 25 });
     const shots = [rec('p25', 'in25-a.png'), rec('p25', 'in25-b.png'), rec('p25', 'in25-c.png'), ...(have('landing') ? [rec('landing', 'in25.png')] : [])];
-    let common: Set<number> | null = null;
+    let common = null as Set<number> | null;
     for (const shot of shots) {
       const c = await compareFrame(s, 25, shot);
       console.log(`p25 ${shot.split('/').slice(-2).join('/')}: корпус ${c.hull.join('/')}, тень ${c.shadow.join('/')}, окно карты ${c.map.join('/')}`);
