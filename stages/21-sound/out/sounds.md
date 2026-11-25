@@ -53,7 +53,7 @@
 | файл | эталон | статус | как звучит (по коду) | где | событие порта |
 |---|---|---|---|---|---|
 | `events/button1.wav` | ✅ | звучит | событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>интерфейс: 66 мест (кнопки/ползунки) | 0x081de7d1 FUN_081de5d0 (cProvince.c:32122)<br>0x081de85b FUN_081de5d0 (cProvince.c:32122)<br>0x081de8b6 FUN_081de5d0 (cProvince.c:32122)<br>0x081df69c FUN_081de5d0 (cProvince.c:32122)<br>0x081df6dd FUN_081de5d0 (cProvince.c:32122)<br>0x08066970 FUN_08066970 (cApplication.c:953); 0x08067640 FUN_08067640 (cApplication.c:1323); 0x0807f8b0 cVOExitButton::cVOExitButton(?) (cVOExitButton.c:14) | UI:select, UI:buttonPress |
-| `events/button2.wav` |  | звучит | событие 6 (play)<br>событие 6 (play) | 0x081e018b FUN_081dfdb0 (cProvince.c:33036)<br>0x081e3897 FUN_081e2330 (cProvince.c:34432) | formation, UI:provinceClick |
+| `events/button2.wav` |  | звучит | событие 6 (play)<br>событие 6 (play) | 0x081e018b FUN_081dfdb0 (cProvince.c:33036)<br>0x081e3897 FUN_081e2330 (cProvince.c:34432) | formation, UI:debugKeyN |
 | `events/button3.wav` | ✅ | звучит | событие 7 (play)<br>событие 7 (play) | 0x081a954a FUN_081a9500 (cBigMap.c:1234)<br>0x081c1d57 FUN_081c1c30 (cProvince.c:15491) | UI:realmClick, NEW:orderAck |
 | `events/cannot.wav` |  | звучит | событие 11 (play) | 0x081e1738 FUN_081e0510 (cProvince.c:33443) | buildRefused |
 | `events/dattack.wav` |  | звучит | событие 29 (playVolume)<br>событие 29 (playVolume) | 0x081789a1 cDragon::vslot2() (cDragon.c:700)<br>0x08178bc8 cDragon::vslot2() (cDragon.c:700) | missionDragon (этап 23) |

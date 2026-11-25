@@ -1,7 +1,11 @@
 # сжато из sound.log: ev=load 172 строк убрано; пары loop+stop в одном кадре убраны: нет
-f=68 pf=0 day=-1 rnd=2674 ms=361 ev=srv srv=0 n=16 obj=09ff93a8
-f=68 pf=0 day=-1 rnd=2674 ms=361 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09ffb5e8 evict=- was=-1 ret=libmvos.so+0x46597
-f=70 pf=0 day=-1 rnd=2674 ms=368 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09ffb5e8
-f=86 pf=0 day=518058 rnd=0 ms=487 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09ffd7e8 evict=- was=-1 ret=libmvos.so+0x46597
-f=86 pf=0 day=518058 rnd=0 ms=503 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09ffd7e8 evict=- was=0 ret=libmvos.so+0x46597
-f=88 pf=0 day=518058 rnd=0 ms=547 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=09ffd7e8
+# in f=63 pf=0 ms=517 move x=60 y=261
+# in f=82 pf=0 ms=567 down b=1
+# in f=101 pf=0 ms=617 up b=1
+# last f=775 pf=0
+f=83 pf=0 day=-1 rnd=2674 ms=574 ev=srv srv=0 n=16 obj=094b63a8
+f=83 pf=0 day=-1 rnd=2674 ms=574 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=094b85e8 evict=- was=-1 ret=libmvos.so+0x46597
+f=85 pf=0 day=-1 rnd=2674 ms=579 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=094b85e8
+f=102 pf=0 day=518058 rnd=0 ms=750 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=094ba7e8 evict=- was=-1 ret=libmvos.so+0x46597
+f=102 pf=0 day=518058 rnd=0 ms=782 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=094ba7e8 evict=- was=0 ret=libmvos.so+0x46597
+f=104 pf=0 day=518058 rnd=0 ms=857 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=094ba7e8

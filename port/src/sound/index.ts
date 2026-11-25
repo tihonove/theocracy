@@ -27,6 +27,9 @@ export interface SoundOptions {
   lengthUs?(file: string): number | null;
   /** Хранить журнал звуков (лаборатория, сценарии); по умолчанию — да, последние LOG_KEEP строк. */
   keepLog?: number;
+  /** Часы звука «кадрами»: за каждый кадр (frame/tick) — столько мкс, независимо от dt. Так работает микшер эталона под
+   *  затвором dspshim (кусок 0,1 с на кадр, oracle-soundlog.md) — для сверки с его журналом; по умолчанию — настоящее dt. */
+  frameClockUs?: number;
 }
 
 /** Модуль звука с доступом к журналу и внутреннему состоянию (лаборатория, тесты). */
@@ -71,6 +74,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
   let lastFrames = -1;
   let pending: GameEvent[] = [];
   let listener: SoundListener | null = null;
+  let lastView: number | undefined;
   let fx = -1;
   const msgLast = new Map<number, number>();
   /** Очереди со случайной паузой (FUN_081a3150): логово ягуаров — по хэндлу постройки. */
@@ -243,6 +247,11 @@ export function originalSound(o: SoundOptions = {}): Sound {
   /** Выход из провинции (0x81c9110 📖): vslot54 каждой постройки, затем стоп петель фона по местности (t = 0…14) ✅ s21-explore. */
   function leave(s: Readonly<GameState>, province: number): void {
     for (const b of provinceOf(s, province)?.buildings ?? []) for (const op of leaveOps(b)) applyOp(province, b, op, SILENT);
+    stopAmbient();
+  }
+  /** Стоп петель фона t = 0…14 (у кого петля есть): выход из провинции (0x81c9110) и переход на карту провинции (FUN_081d8ed0
+   *  @0x81d8ff4) 📖 ✅ s21-explore, views. */
+  function stopAmbient(): void {
     AMBIENT.loops.forEach((file, ter) => { const a = file ? mx.aos.get(`amb:${ter}`) : undefined; if (a) stop(mx, a); });
   }
 
@@ -306,7 +315,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       mx.servers.forEach((chs, srv) => chs.forEach((a, ch) => { if (a && a.ch === ch) out.push({ srv, ch, file: a.file, L: a.L, R: a.R, pri: a.pri, loop: a.loop }); }));
       return out;
     },
-    tick(dtUs) { if (fx < 0) self.master(DEFAULTS.fx); advance(mx, dtUs); trim(); },
+    tick(dtUs) { if (fx < 0) self.master(DEFAULTS.fx); advance(mx, o.frameClockUs ?? dtUs); trim(); },
     master(v) { if (v !== fx) { fx = v; mx.mixer.master(v); } },
     play(events, s) {
       if (pending.length) { flush(s, 'pre'); flush(s, 'post'); pending = []; } // кадр не пришёл — события прошлого такта
@@ -316,11 +325,14 @@ export function originalSound(o: SoundOptions = {}): Sound {
       if (s !== lastState) { lastState = s; lastFrames = -1; lairsOnLoad(s); terrains.clear(); } // новая партия/загрузка
       const v = s.settings?.volume ?? DEFAULTS.fx;
       if (v !== fx) { fx = v; mx.mixer.master(v); }
-      advance(mx, dtUs);
+      advance(mx, o.frameClockUs ?? dtUs);
       const sc = s.screen;
       const inProvince = sc.kind === 'province';
       const p = inProvince ? provinceOf(s, sc.province) : undefined;
       listener = f.listener ?? (p ? listenerFromSave(p) : null);
+      const view = inProvince ? listener?.view : undefined;
+      if (view === VIEW_MAP && lastView !== undefined && lastView !== VIEW_MAP) stopAmbient(); // вид 2 — FUN_081d8ed0
+      lastView = view;
       if (inProvince) mx.pf = sc.frames;
       flush(s, 'pre');
       if (inProvince && sc.frames !== lastFrames) { // кадр провинции (cProvince::Do: фон до построек и людей)
@@ -335,7 +347,8 @@ export function originalSound(o: SoundOptions = {}): Sound {
     },
     ui(u: UiSound, s) {
       switch (u.kind) {
-        case 'button': play(mx, aoOf(mx, 'ui:button', UI_FILES.button, SERVERS.ui, { L: UI_AO.L, R: UI_AO.R }, UI_AO.priority), false); break;
+        case 'button': // cVOAButton::Press: AO кнопки — свой у каждой (журнал эталона: ao= разные, was=−1) ✅
+          play(mx, aoOf(mx, `ui:button:${u.id ?? ''}`, UI_FILES.button, SERVERS.ui, { L: UI_AO.L, R: UI_AO.R }, UI_AO.priority), false); break;
         case 'slider': { // cVOSlider::vslot2 0x82ceee0: PlayLoop, пока тащат ❓ громкость — как у кнопки
           const a = aoOf(mx, 'ui:slider', UI_FILES.slider, SERVERS.ui, { L: UI_AO.L, R: UI_AO.R }, UI_AO.priority);
           if (u.on) { if (a.ch < 0) play(mx, a, true); } else stop(mx, a);
@@ -349,7 +362,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
         }
         case 'select': byCall('UI:select'); break;
         case 'realmClick': byCall('UI:realmClick'); break;
-        case 'mapClick': byCall('UI:provinceClick'); break;
+        case 'debugKeyN': byCall('UI:debugKeyN'); break;
         case 'governor': byCall('UI:buttonPress+buyGovernor'); break;
         case 'ceremony': byCall('highPriest|ceremony'); break;
         case 'demolish': byCall('demolish'); break;

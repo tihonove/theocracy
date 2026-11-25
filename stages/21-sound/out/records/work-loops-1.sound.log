@@ -1,0 +1,35 @@
+# сжато из sound.log: ev=load 172 строк убрано; пары loop+stop в одном кадре убраны: data/sounds/builds/store.wav ×555
+# in f=57 pf=0 ms=442 move x=43 y=291
+# in f=68 pf=0 ms=492 down b=1
+# in f=91 pf=0 ms=542 up b=1
+# in f=3418 pf=0 ms=2335 move x=400 y=156
+# in f=3464 pf=0 ms=2385 down b=1
+# in f=3554 pf=0 ms=2435 up b=1
+# in f=7008 pf=0 ms=4543 move x=760 y=300
+# in f=9727 pf=0 ms=6270 move x=421 y=352
+# in f=9763 pf=0 ms=6320 down b=3
+# in f=9771 pf=3 ms=6370 up b=3
+# in f=9953 pf=185 ms=12372 keydown k=Escape
+# in f=9954 pf=185 ms=12422 keyup k=Escape
+# last f=11434 pf=185
+f=70 pf=0 day=-1 rnd=2674 ms=503 ev=srv srv=0 n=16 obj=095803a8
+f=70 pf=0 day=-1 rnd=2674 ms=503 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09582630 evict=- was=-1 ret=libmvos.so+0x46597
+f=72 pf=0 day=-1 rnd=2674 ms=508 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09582630
+f=3468 pf=0 day=-1 rnd=0 ms=2389 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09584258 evict=- was=-1 ret=libmvos.so+0x46597
+f=3470 pf=0 day=-1 rnd=0 ms=2390 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09584258
+f=3560 pf=0 day=518563 rnd=0 ms=2525 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09588ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=3562 pf=0 day=518563 rnd=0 ms=2554 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09588ee8
+f=9767 pf=0 day=518563 rnd=0 ms=6323 ev=srv srv=1 n=16 obj=094fed68
+f=9767 pf=0 day=518563 rnd=0 ms=6323 ev=play srv=1 ch=0 file=data/sounds/events/button3.wav L=255 R=255 pri=0 key=255 ao=0940aee0 evict=- was=-1 ret=0x081a3023
+f=9767 pf=0 day=518563 rnd=76777 ms=6353 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099d9af0 evict=- was=-1 ret=libmvos.so+0x46597
+f=9767 pf=0 day=518563 rnd=76777 ms=6353 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099d9af0 evict=- was=0 ret=libmvos.so+0x46597
+f=9768 pf=0 day=518563 rnd=76777 ms=6355 ev=cam view=1 x=340 y=192 w=640 h=546
+f=9768 pf=1 day=518563 rnd=76778 ms=6356 ev=loop srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=11 R=14 pri=0 key=12 ao=09745290 evict=- was=-1 ret=0x081d610f
+f=9768 pf=1 day=518563 rnd=76778 ms=6358 ev=loop srv=1 ch=1 file=data/sounds/ambient/erdo.wav L=3 R=3 pri=0 key=3 ao=097452b8 evict=- was=-1 ret=0x081d610f
+f=9768 pf=1 day=518563 rnd=76778 ms=6358 ev=loop srv=1 ch=2 file=data/sounds/ambient/wind1.wav L=2 R=2 pri=0 key=2 ao=09745308 evict=- was=-1 ret=0x081d610f
+f=9768 pf=1 day=518563 rnd=76778 ms=6361 ev=loop srv=1 ch=3 file=data/sounds/builds/fureszel.wav L=4 R=0 pri=0 key=2 ao=0975e148 evict=- was=-1 ret=0x081b4c36
+f=9769 pf=1 day=518563 rnd=76804 ms=6368 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=099d9af0
+f=9954 pf=185 day=518563 rnd=81987 ms=12436 ev=stop srv=1 ch=3 file=data/sounds/builds/fureszel.wav ao=0975e148 ret=0x081b4964
+f=9954 pf=185 day=518563 rnd=81987 ms=12436 ev=stop srv=1 ch=0 file=data/sounds/ambient/siksag2.wav ao=09745290 ret=0x081c932f
+f=9954 pf=185 day=518563 rnd=81987 ms=12436 ev=stop srv=1 ch=1 file=data/sounds/ambient/erdo.wav ao=097452b8 ret=0x081c932f
+f=9954 pf=185 day=518563 rnd=81987 ms=12436 ev=stop srv=1 ch=2 file=data/sounds/ambient/wind1.wav ao=09745308 ret=0x081c932f

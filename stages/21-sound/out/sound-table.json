@@ -1834,8 +1834,8 @@
    ],
    "where": "0x081e3897 FUN_081e2330 (cProvince.c:34432)",
    "annotation": {
-    "event": "UI:provinceClick",
-    "note": "щелчок по карте провинции в ближнем виде (FUN_081e2330 case 0x19) → button2.wav"
+    "event": "UI:debugKeyN",
+    "note": "отладочная клавиша n (eKeyCode 0x19) в ближнем виде: FUN_081e2330 case 0x19 (клавиши cVOProvinceMap, сообщение 8) ставит человека под курсором → button2.wav; в порте клавиши нет"
    }
   },
   {
@@ -8607,8 +8607,8 @@
    "note": "щелчок туда, где ставить нельзя (vslot 0x1c = 0, вид < 2) → cannot.wav"
   },
   "0x081e3897": {
-   "event": "UI:provinceClick",
-   "note": "щелчок по карте провинции в ближнем виде (FUN_081e2330 case 0x19) → button2.wav"
+   "event": "UI:debugKeyN",
+   "note": "отладочная клавиша n (eKeyCode 0x19) в ближнем виде: FUN_081e2330 case 0x19 (клавиши cVOProvinceMap, сообщение 8) ставит человека под курсором → button2.wav; в порте клавиши нет"
   },
   "0x081e7484": {
    "event": "UI:sidePanel",
@@ -9337,7 +9337,7 @@
     {
      "how": "событие 6 (play)",
      "where": "0x081e3897 FUN_081e2330 (cProvince.c:34432)",
-     "event": "UI:provinceClick"
+     "event": "UI:debugKeyN"
     }
    ]
   },

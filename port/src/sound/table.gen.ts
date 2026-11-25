@@ -35,7 +35,7 @@ export const CALLS: Readonly<Record<string, readonly { op: string; index: number
   "NEW:orderAck": [{ op: "play", index: 7 }], // 0x081c1d57 FUN_081c1c30 (cProvince.c:15491)
   "UI:buttonPress+buyGovernor": [{ op: "play", index: 26 }], // 0x080edefe cVOBldPalace::Notify(sVOMessage const &) (cVOBldPalace.c:610)
   "UI:buttonPress+upgradePalace": [{ op: "play", index: 26 }], // 0x080edf2d cVOBldPalace::Notify(sVOMessage const &) (cVOBldPalace.c:610)
-  "UI:provinceClick": [{ op: "play", index: 6 }], // 0x081e3897 FUN_081e2330 (cProvince.c:34432)
+  "UI:debugKeyN": [{ op: "play", index: 6 }], // 0x081e3897 FUN_081e2330 (cProvince.c:34432)
   "UI:realmClick": [{ op: "play", index: 7 }], // 0x081a954a FUN_081a9500 (cBigMap.c:1234)
   "UI:select": [{ op: "play", index: 9 }], // 0x081de7d1 FUN_081de5d0 (cProvince.c:32122)
   "UI:sidePanel": [{ op: "stop", index: 15 }, { op: "isPlaying", index: 15 }, { op: "playLoopVolume", index: 15, volume: [100,100] }], // 0x0807b8f7 FUN_0807b7e0 (_other/08070000-0807ffff.c:2688); 0x080fd2c4 cVOSidePanel::vslot2() (cVOSidePanel.c:983); 0x080fd2e7 cVOSidePanel::vslot2() (cVOSidePanel.c:983)

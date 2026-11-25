@@ -41,7 +41,7 @@ ui:sounds/gadgets/slider3.wav	UI:sliderDrag	cVOSlider::vslot2 0x82ceee0: пет�
 0x081e0408	formation	команды 0x31/0x32 «повернуть построение» (+1 → parancs1, −1 → parancs4) по положению вожака; 18 — пустая ячейка
 0x081e13c5	build	постройка поставлена (FUN_081e0510, mouseState → 0) → place.wav
 0x081e1738	buildRefused	щелчок туда, где ставить нельзя (vslot 0x1c = 0, вид < 2) → cannot.wav
-0x081e3897	UI:provinceClick	щелчок по карте провинции в ближнем виде (FUN_081e2330 case 0x19) → button2.wav
+0x081e3897	UI:debugKeyN	отладочная клавиша n (eKeyCode 0x19) в ближнем виде: FUN_081e2330 case 0x19 (клавиши cVOProvinceMap, сообщение 8) ставит человека под курсором → button2.wav; в порте клавиши нет
 0x081e7484	UI:sidePanel	стоп slider3 (FUN_081e72f0)
 0x082156c2	wallDestroyed	cWallDestruct создан → walldest.wav (полная громкость)
 0x08215b99	wallDestroyed	cWallDestruct: громкость walldest по положению каждый кадр

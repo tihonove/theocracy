@@ -166,7 +166,7 @@ describe('звуки по событиям', () => {
     snd.ui!({ kind: 'button' }, null);
     snd.ui!({ kind: 'select' }, s);
     snd.ui!({ kind: 'slider', on: true }, s); snd.ui!({ kind: 'slider', on: true }, s); snd.ui!({ kind: 'slider', on: false }, s);
-    for (const k of ['realmClick', 'mapClick', 'governor', 'ceremony', 'demolish'] as const) snd.ui!({ kind: k }, s);
+    for (const k of ['realmClick', 'debugKeyN', 'governor', 'ceremony', 'demolish'] as const) snd.ui!({ kind: k }, s);
     expect(snd.logText().slice(0, 2)).toEqual([
       `pf=0 ev=play srv=0 ch=0 file=${UI_FILES.button} L=256 R=256 pri=0 key=256 evict=- was=-1`,
       `pf=0 ev=play srv=1 ch=0 file=${UI_FILES.button} L=255 R=255 pri=0 key=255 evict=- was=-1`,
