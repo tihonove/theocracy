@@ -9,8 +9,8 @@
 import type { Building, Man, Province } from '../../core/index.ts';
 import type { Resources } from '../resources.ts';
 import { buildingFile, buildingImagePos } from './buildings.ts';
-import { cellAt, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
-import { peopleOnScreen, type PeopleOptions } from './people.ts';
+import { cellAt, cellCenter, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
+import { manMatrix, manShift, menOnMap, peopleOnScreen, type PeopleOptions } from './people.ts';
 import { MAN_RECTS } from './tables.gen.ts';
 
 export const screenToWorld = (p: Pt, view: Pt, win: Rect): Pt => ({ x: p.x - win.x + view.x, y: p.y - win.y + view.y });
@@ -55,4 +55,37 @@ export function buildingAt(p: Pt, res: Resources, prov: Province, view: Pt, win:
     if (x >= 0 && y >= 0 && x < fr.width && y < fr.height && fr.pixels[y * fr.width + x] !== 0) hit = b;
   }
   return hit;
+}
+
+/**
+ * Выделение рамкой в ближнем виде — FUN_081dde10 (команда 0xb/0xd, режим 0) 📖: клетка матрицы людей под левым верхним углом
+ * рамки (разбор полуклеток с диагоналями ромба), затем обход матрицы — строки от неё −2, (h+9)/10 + 6 строк; в строке клетки
+ * от неё −1, (w+31)/32 + 2 клеток; человек клетки своего `tribe` берётся, если его рамка (FUN_080991d0 — рамка касты от центра
+ * клетки со сдвигом идущего) пересекается с рамкой выделения (пересечение не меньше 1×1). Порядок — строки, затем клетки
+ * в строке (y, затем x) ✅ order-1 этапа 21. `r` — рамка в мире ближнего вида.
+ */
+export function menInSelection(r: Rect, prov: Province, tribe: number, o: PeopleOptions = {}): Man[] {
+  const cw = MAN_W, ch = MAN_H, hw = cw >> 1, hh = ch >> 1;
+  const q = Math.floor(r.x / hw), rx = r.x - q * hw, rq = Math.floor(r.y / hh), ry = r.y - rq * hh;
+  let col = q >> 1, row = rq;
+  if ((q & 1) === 0) {
+    if ((rq & 1) === 0) { if (cw * ry > ch * rx) row = rq + 1; }
+    else if (cw * ry > ch * (hw - rx)) row = rq + 1;
+  } else if ((rq & 1) === 0) {
+    if (ch * (hw - rx) < cw * ry) { col++; row = rq + 1; }
+  } else if (cw * ry <= ch * rx) col++;
+  else row = rq + 1;
+  const ROWS_ABOVE = 2, COLS_LEFT = 1, ROWS_EXTRA = 6, COLS_EXTRA = 2; // число: FUN_081dde10 — local_70 = row − 2, iVar7 = col − 1, +6 строк, +2 клетки
+  const rows = Math.trunc((r.h + hh - 1) / hh) + ROWS_EXTRA, cols = ((r.w + cw - 1) >> 5) + COLS_EXTRA; // число: (h+9)/10, (w+0x1f)>>5
+  const mm = manMatrix(menOnMap(prov)), out: Man[] = [];
+  for (let y = row - ROWS_ABOVE, i = 0; i < rows; i++, y++) {
+    for (let x = col - COLS_LEFT, j = 0; j < cols; j++, x++) {
+      const m = mm.get(y * 0x10000 + x); // число: ключ клетки manMatrix
+      if (!m || m.tribe !== tribe) continue;
+      const c = cellCenter(m.x, m.y, MAN_W, MAN_H), sh = manShift(m, o.pose?.(m)), b = manRect(m, { x: c.x + sh.x, y: c.y + sh.y });
+      const w = Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x), h = Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y);
+      if (w >= 1 && h >= 1) out.push(m);
+    }
+  }
+  return out;
 }
