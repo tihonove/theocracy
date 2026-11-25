@@ -176,6 +176,25 @@ describe('звуки по событиям', () => {
   });
 });
 
+describe('кнопка паузы Realm (cVOTime, «timevo»: FUN_081af410)', () => {
+  it('Press звучит, только если не нажата; paused/resumed ядра — Press/Release; щелчок по нажатой — Release без звука', () => {
+    const s = newGame(gameFile(INIT), null), snd = originalSound({ lengthUs: () => 1 });
+    const run = (_: Sound, st: GameState, ev: GameEvent[]) => { snd.play(ev, st); snd.frame!(st, 0, { listener: null, terrain: () => null }); };
+    const n = () => snd.log.filter(l => l.ev === 'play').length;
+    snd.ui!({ kind: 'timeButton', act: 'press' }, s); snd.ui!({ kind: 'timeButton', act: 'press' }, s);
+    expect(n()).toBe(1);
+    run(snd, s, [{ type: 'resumed' }]); run(snd, s, [{ type: 'paused' }]);
+    expect(n()).toBe(2);
+    snd.ui!({ kind: 'timeButton', act: 'click' }, s); // нажата — отжать
+    expect(n()).toBe(2);
+    snd.ui!({ kind: 'timeButton', act: 'click' }, s); // отжата — нажать
+    expect(n()).toBe(3);
+    snd.ui!({ kind: 'timeButton', act: 'release' }, s); run(snd, s, [{ type: 'paused' }]);
+    expect(n()).toBe(4);
+    expect(snd.log.filter(l => l.ev === 'play').every(l => l.srv === 0 && l.file === UI_FILES.button)).toBe(true);
+  });
+});
+
 describe('микшер: немой, записывающий; мастер = Soundfx', () => {
   it('немой ничего не делает; записывающий получает мастер (без .gamesettings — 179) и запуск', () => {
     const m = muteMixer();

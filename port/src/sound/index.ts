@@ -75,6 +75,8 @@ export function originalSound(o: SoundOptions = {}): Sound {
   let pending: GameEvent[] = [];
   let listener: SoundListener | null = null;
   let lastView: number | undefined;
+  /** Кнопка паузы cVOTime нажата (+0xb6): Press звучит, только если не нажата (cVOAButton::Press libmvos+0x46570). */
+  let timeHeld = false;
   let fx = -1;
   const msgLast = new Map<number, number>();
   /** Очереди со случайной паузой (FUN_081a3150): логово ягуаров — по хэндлу постройки. */
@@ -277,6 +279,13 @@ export function originalSound(o: SoundOptions = {}): Sound {
     });
   }
 
+  // ---------------------------------------------------------------- кнопка паузы Realm (cVOTime, «timevo»)
+  function timeButton(act: 'press' | 'release' | 'click'): void {
+    if (act === 'release' || (act === 'click' && timeHeld)) { timeHeld = false; return; } // Release — без звука
+    if (!timeHeld) play(mx, aoOf(mx, 'ui:button:realm-time', UI_FILES.button, SERVERS.ui, { L: UI_AO.L, R: UI_AO.R }, UI_AO.priority), false);
+    timeHeld = true;
+  }
+
   // ---------------------------------------------------------------- такт
   function apply(s: Readonly<GameState>, e: GameEvent, phase: 'pre' | 'post'): void {
     const post = e.type === 'manSound' || e.type === 'manBlind' || e.type === 'missileHit' || e.type === 'spellPhase'
@@ -292,6 +301,9 @@ export function originalSound(o: SoundOptions = {}): Sound {
         break;
       case 'buildRefused': if (here().view < VIEW_MAP) byCall('buildRefused'); break; // ❓ племя не проверяется — команда игрока
       case 'buildingDemolished': if (e.tribe === player(s)) byCall('demolish'); break;
+      // запирание времени Realm: FUN_081f93f0 → «timevo» 0 → Press кнопки паузы; отпирание → 1 → Release (FUN_081af410) 📖
+      case 'paused': timeButton('press'); break;
+      case 'resumed': timeButton('release'); break;
       case 'enteredProvince': case 'leftProvince': {
         const c = call(e.type, 'stop'); if (c) evStop(c.index);
         if (e.type === 'leftProvince') leave(s, e.province);
@@ -366,6 +378,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
           if (u.on) { const a = ev(c.index); if (a && a.ch < 0) evPlay(c.index, c.volume ? { L: c.volume[0], R: c.volume[1] } : undefined, true); } else evStop(c.index);
           break;
         }
+        case 'timeButton': timeButton(u.act); break;
         case 'select': byCall('UI:select'); break;
         case 'realmClick': byCall('UI:realmClick'); break;
         case 'debugKeyN': byCall('UI:debugKeyN'); break;
