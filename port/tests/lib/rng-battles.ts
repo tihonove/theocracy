@@ -9,6 +9,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGame, menOf, stepInPlace, PROVINCE_FRAME_US, type GameEvent, type GameState, type Man, type RngState, type World } from '../../src/core/index.ts';
 import { liveOf, provLive } from '../../src/combat/index.ts';
+import { createMan } from '../../src/economy/index.ts';
+import { ctxOf } from './economy.ts';
 import { playMods, playWorld } from '../playthrough/lib/play.ts';
 import { selapParams } from './economy-oracle.ts';
 import { workDir } from './data.ts';
@@ -16,7 +18,10 @@ import { workDir } from './data.ts';
 export interface Call { count: number; pf: number; at: string[] }
 export interface OMan { x: number; y: number; hp: number; tribe: number; caste: number; doing: number; dir: number; mode: number; status: number; st: number; xp: number; prov: number }
 export interface ORow { f: number; rng: [number, number]; men: Record<string, OMan> }
-export interface OBattle { dir: string; prov: number; calls: Call[]; trace: ORow[]; start: string }
+export interface OBattle { dir: string; prov: number; calls: Call[]; trace: ORow[]; start: string;
+  /** Враги, поставленные консолью эталона (`man swordsman 1 5`, бой SQ): кадр, после которого их создал cProvince::CreateMan
+   *  (конструкторы cMan ← FUN_081beb80 — вызовы ГСЧ с pf = кадру, до контрольной суммы следующего), и номера. */
+  spawn?: { frame: number; ids: number[] } }
 
 export const rngDirs = (): Record<string, string> => ({
   c2: join(workDir(), '26-battle-exact/rng/c2'),
@@ -41,7 +46,11 @@ export function oracleCalls(dir: string): Call[] {
 }
 export function loadBattle(dir: string, prov: number): OBattle {
   const trace = readFileSync(join(dir, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as ORow);
-  return { dir, prov, calls: oracleCalls(dir), trace, start: join(dir, 'start.tsg') };
+  const calls = oracleCalls(dir);
+  const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { foe?: number[] };
+  const ctor = calls.find(c => c.at.some(a => a?.startsWith('FUN_081beb80')) && !c.at.some(a => a?.startsWith('FUN_081da420')));
+  const spawn = meta.foe && ctor ? { frame: ctor.pf, ids: [...meta.foe].sort((a, b) => a - b) } : undefined;
+  return { dir, prov, calls, trace, start: join(dir, 'start.tsg'), spawn };
 }
 /** count эталона после вызовов кадра pf = k (тело k + контрольная сумма k + 1). */
 export function countAfter(calls: Call[]): Map<number, number> {
@@ -133,6 +142,7 @@ export async function exactRun(b: OBattle): Promise<Exact> {
   for (;;) {
     const f = portFrameNo(p.s);
     if (f < 0 || f > last) break;
+    if (b.spawn && f === b.spawn.frame) spawnConsole(p, b); // консоль — после тела кадра, до контрольной суммы следующего
     const o = ca.get(f);
     if (!rng && o !== undefined && o !== p.s.rng.main.count + 1) { rng = f; why.push(`ГСЧ @${f}: ${p.s.rng.main.count + 1} ≠ ${o}`); }
     const r = byF.get(f);
@@ -142,4 +152,24 @@ export async function exactRun(b: OBattle): Promise<Exact> {
     portFrame(p);
   }
   return { enterPort, enterOracle, last, rng: rng || END, men: men || END, srv: srv || END, why };
+}
+
+/** Консоль эталона после кадра: `man <каста> <племя> n` → cProvince::CreateMan (конструктор cMan — 2 Rnd: направление и
+ *  сытость, ✅ rnd.jsonl SQ), место и живое состояние — из первого снимка трассы с этим человеком (кадр анимации тоже). */
+export function spawnConsole(p: PortSim, b: OBattle): void {
+  const pr = p.s.save.game.realm.provinces.items[b.prov];
+  const ctx = ctxOf(p.s, selapParams());
+  for (const id of b.spawn!.ids) {
+    const row = b.trace.find(r => r.men[String(id)])!;
+    const t = row.men[String(id)] as unknown as Record<string, number & number[]>;
+    const m = createMan(p.s, pr, t.caste, t.tribe, 3, ctx); // число: причина 3 — стоит
+    m.index = id;
+    Object.assign(m, { x: t.x, y: t.y, dir: t.dir, xp: t.xp, food: t.food, cur: [t.hp, t.st, t.att, t.def], max: [t.mhp, t.mst, t.matt, t.mdef] });
+    if (t.bonus) m.bonus = [...t.bonus];
+    if (t.lead) m.leadPct = [...t.lead];
+    const lv = liveOf(m);
+    lv.rt.mode = t.mode; lv.rt.status = t.status;
+    lv.mv.frame = (t.frame - (row.f - b.spawn!.frame) + 256 * 8) % (t.endFrame || 1); lv.mv.endFrame = t.endFrame; // кадр анимации на момент создания
+    lv.mv.guardX = t.x; lv.mv.guardY = t.y; lv.mv.destX = -1; lv.mv.destY = -1;
+  }
 }

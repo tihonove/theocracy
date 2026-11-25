@@ -19,6 +19,7 @@ const EXPECT: Record<string, { prov: number; rng: number; men: number; srv: numb
   B3: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (630)
   B4: { prov: 31, rng: END, men: END, srv: END }, // число: кадры
   C5: { prov: 32, rng: 1687, men: 1678, srv: 1388 }, // число: кадры
+  SQ: { prov: 25, rng: END, men: END, srv: END }, // бой отряда (консоль), 364 кадра
 };
 
 const SLICE = join(repoRoot, 'stages/26-battle-exact/out/records/rng-battles.json');
