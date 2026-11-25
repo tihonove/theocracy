@@ -1,0 +1,59 @@
+# Смысловые подписи мест вызова звука — РУЧНЫЕ (единственное ручное в sound-table.json; перечислено в out/assumptions.md).
+# Ключ: адрес вызова обёртки (0x…, как eventCalls[].call), адрес вызова группы (groups[].where, первые 10 знаков) или категория.
+# Столбцы: ключ<TAB>событие порта (есть: имя из EventMap; NEW: — не хватает; UI: — точка вида/ввода)<TAB>смысл по коду (адрес — в sound-table.json).
+msg	realmMessage|economyMessage	сообщение панели k показано (FUN_08069f40): звук 1/3/5 по таблице FUN_0806b1a0; k = code события
+man	NEW:manSound	кадр анимации человека со звуком (FUN_0809fec0 из FUN_0809bf60 / cMan::Process), 2 Rnd игрового ГСЧ — в порте combat/move.ts frameSound
+blind	NEW:manBlind	человек под blindTimer (+0x2c cAO para.wav): игра/громкость каждый кадр, стоп при 0
+ambient	UI:provinceFrame	фон местности: каждый кадр провинции (FUN_081d5310 из FUN_081da420) по видимым клеткам, не событие
+spell	NEW:spellPhase	SetPhase FUN_08158d30 (фаза 0 — начало каста, 1 — Spell_Finish, 2–4 — класс заклинания); громкость — каждый кадр по положению
+building	NEW:buildingSound	звук работы постройки (cBuilding::vslot55 каждый кадр): петля, пока есть рабочие и vslot61; стоп иначе
+construction	NEW:buildingSound	стройка (cBuilding+0x48 epites2): петля, пока underConstruction, есть рабочие, vslot61, слышно
+ui:sounds/events/button1.wav	UI:buttonPress	cVOAButton::Press (libmvos 0x46570) — нажатие любой кнопки интерфейса с SetSample(button1)
+ui:sounds/gadgets/slider3.wav	UI:sliderDrag	cVOSlider::vslot2 0x82ceee0: петля, пока ползунок тащат (Settings: Soundfx/Ambient/Scroll)
+0x0807b8f7	UI:sidePanel	стоп петли 15 (slider3) — закрытие/смена боковой панели
+0x080edefe	UI:buttonPress+buyGovernor	дворец: кнопка 0xdf «купить наместника» → governor.wav (вместе с button1 кнопки)
+0x080edf2d	UI:buttonPress+upgradePalace	дворец: кнопка 0xe7 «улучшить» → governor.wav
+0x080f12bc	highPriest|ceremony	пирамида: кнопка 0xe8 Ceremony → fopap.wav перед Pyramid_DoCeremony
+0x080fab76	demolish	панель постройки: подтверждение сноса (сообщение 0xc4, ответ 0x29a) → demolish.wav
+0x080fcfe0	UI:sidePanel	стоп slider3 (FUN_080fcfd0)
+0x080fd0f0	UI:sidePanel	стоп slider3 (FUN_080fd0e0)
+0x080fd2c4	UI:sidePanel	боковая панель выезжает/уезжает (+0x11d2c): играет ли slider3
+0x080fd2e7	UI:sidePanel	петля slider3 (100,100) пока панель едет
+0x080fd320	UI:sidePanel	петля slider3 (100,100) — панель доехала до края, перезапуск
+0x080fd374	UI:sidePanel	петля slider3 (100,100) — панель начала ехать обратно
+0x080fd3c7	UI:sidePanel	стоп slider3 — панель остановилась
+0x08178875	missionDragon (этап 23)	дракон: ddeath.wav (31) по положению — механика этапа 23
+0x081789a1	missionDragon (этап 23)	дракон: dattack.wav (29) — атака, механика этапа 23
+0x08178b64	missionDragon (этап 23)	дракон: dragon.wav (30) — механика этапа 23
+0x08178bc8	missionDragon (этап 23)	дракон: dattack.wav (29) — механика этапа 23
+0x08178d3c	missionDragon (этап 23)	дракон: громкость 29/31 по положению — механика этапа 23
+0x081807bf	enteredProvince	вход в провинцию (FUN_08180230): стоп slider3
+0x081a954a	UI:realmClick	Realm: щелчок по провинции большой карты → button3.wav
+0x081c1d57	NEW:orderAck	приказ отряду (FUN_081c1c30): человек вне слышимости (громкость 0) → button3.wav
+0x081c917e	leftProvince	выход из провинции (cProvince::vslot2): стоп slider3
+0x081de7d1	UI:select	команда провинции 0xa (выбор) игрока → button1.wav
+0x081de85b	UI:select	команда провинции 0xb (выбор) игрока → button1.wav
+0x081de8b6	UI:select	команда провинции 0xd (выбор рамкой) игрока → button1.wav
+0x081df69c	UI:select	команда провинции 0xf (снять выбор) игрока → button1.wav
+0x081df6dd	UI:select	команда провинции 0x10 (выбрать человека) игрока → button1.wav
+0x081e0162	formation	команда 0x2f «построение k» (k 0…3 → parancs3/6/7/8) по положению вожака
+0x081e018b	formation	команда 0x2f: вожак не слышен → button2.wav
+0x081e0408	formation	команды 0x31/0x32 «повернуть построение» (+1 → parancs1, −1 → parancs4) по положению вожака; 18 — пустая ячейка
+0x081e13c5	build	постройка поставлена (FUN_081e0510, mouseState → 0) → place.wav
+0x081e1738	buildRefused	щелчок туда, где ставить нельзя (vslot 0x1c = 0, вид < 2) → cannot.wav
+0x081e3897	UI:provinceClick	щелчок по карте провинции в ближнем виде (FUN_081e2330 case 0x19) → button2.wav
+0x081e7484	UI:sidePanel	стоп slider3 (FUN_081e72f0)
+0x082156c2	wallDestroyed	cWallDestruct создан → walldest.wav (полная громкость)
+0x08215b99	wallDestroyed	cWallDestruct: громкость walldest по положению каждый кадр
+0x0825873f	NEW:missileHit	cBullet (снаряд касты с полем +0x51 = 0x10) долетел: взрыв cAnimUFO → gbullet.wav по положению
+0x08258ff0	NEW:missileHit	cBullet попал в человека → gbullet.wav по положению
+0x081ed7f6	UI:provinceFrame	фон: случайные птицы равнины (местность 2), очередь 20…200 кадров
+0x081ed820	UI:provinceFrame	фон: случайные звуки леса (местность 3)
+0x081ed850	UI:provinceFrame	фон: случайный плеск воды (местность 4)
+0x081ed889	UI:provinceFrame	фон: случайные звуки болота (местность 6)
+0x08252b37	—	собака: очередь пустая (DAT_084cd8c0 = 0) — молчит
+0x08252ba5	—	собака: то же (конструктор загрузки)
+0x08281271	UI:provinceFrame	логово ягуаров: jaglair.wav по очереди 20…200 кадров, по положению (cBld_Jaguarlair::vslot1)
+0x0828141f	UI:provinceFrame	то же (конструктор загрузки)
+0x080ab7ec	NEW:orderAck	группа parancs1…20 (FUN_080ab6f0) — подтверждение приказа выбранным (FUN_081a34a0, приоритет 20)
+0x08069f9f	realmMessage|economyMessage	сообщение панели (FUN_08069f40): индекс события — из таблицы FUN_0806b1a0 (+8 если скорость −1, иначе +0xc)
