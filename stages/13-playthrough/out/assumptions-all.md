@@ -46,8 +46,8 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 133 | 38 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 63 | 6 | 14 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 132 | 38 | 26 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 67 | 7 | 15 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 122 | 51 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 44 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 211 | 102 | 36 |
@@ -62,7 +62,7 @@
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| **всего** | 16 документов | 1084 | 345 | 269 |
+| **всего** | 16 документов | 1087 | 346 | 270 |
 
 <a id="этап-5-core"></a>
 
@@ -244,7 +244,6 @@
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
 - `port/src/core/save/gamesettings.ts` — `mouse: number;        // u8 ❓ настройка мыши`
-- `port/src/core/save/gamesettings.ts` — `unk2: number;         // u16 ❓`
 - `port/src/core/save/gamesettings.ts` — `slots: number[];      // 17 × u32 ❓ (DAT_0859b984) — в эталоне все 0xffffffff, кроме первого`
 - `port/src/core/save/gamesettings.ts` — `unkLast: number;      // u8 ❓`
 - `port/src/core/save/types.ts` — `// Пометки: ✅ эталон, 📖 код, ❓ предположение. Поле unk* — структурно разобрано, смысла нет; переносится как есть.`
@@ -521,8 +520,12 @@
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `const R = 0x100; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, рамки людей меньше)`
 - `port/src/app/province-input.ts` — `const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)`
+- `port/src/app/province-input.ts` — `// FUN_080992d0 — не разобрана) — по точкам людей в рамке, переведённой в ближний вид ❓`
+- `port/src/app/session.ts` — `// FUN_081f93f0) 📖, точная цепочка вызовов ❓`
+- `port/src/app/session.ts` — `// у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓`
 - `port/src/app/session.ts` — `/** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,`
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
+- `port/src/app/shell.ts` — `// полвысоты следа там — входящие этапа 15) ❓; дальний — как FUN_081dcb50`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
 - `port/src/view/province/hit.ts` — `//   нарисованный позже (ниже на экране) ❓.`
@@ -2305,7 +2308,7 @@
 - `port/src/view/panels/realm/diplomacy.ts` — `*  Offer Alliance, Request Aid) — заготовка ❓ имя; 'diplomacy' ядра — без суммы (cDipSureBox). Исполнит этап 10/11. */`
 - `port/src/view/panels/realm/diplomacy.ts` — `* Поле суммы cViewedSlider::Process 0x816fda0 — вызывается на каждое событие ввода, в порте — раз в кадр (❓), пока ▲/▼`
 - `port/src/view/panels/realm/diplomacy.ts` — `*  У действий JewelBox ответ — accept/reject по решению ИИ (cEmpireAI) — в порте ждёт события исполнителя (❓ не сделано). */`
-- `port/src/view/panels/realm/settings.ts` — `* Настройки без файла .gamesettings (FUN_0817b410 «Using Default» ❓): scroll — поле сохранения +0x51; громкости 0`
+- `port/src/view/panels/realm/settings.ts` — `* Настройки без файла .gamesettings (FUN_0817b410 «Using Default» ❓): scroll — поле сохранения +0x51; громкости — умолчание`
 - `port/src/view/panels/realm/storage.ts` — `/** Лимиты складов провинции (cPricesPanel Ok: prov+0x40f4c[i] = значение, i = 0..5) — заготовка ❓ имя; исполнит этап 7/10. */`
 - `port/src/view/panels/realm/storage.ts` — `/** «Stored» строки i: FUN_081d45c0(prov, i, 1) — Σ stock складов (vslot 0xa8; Store1/2/3, Mstore ❓), готовых (+0xb8 = 0) и +0xb9 = 0.`
 - `port/src/view/panels/realm/storage.ts` — `// Cancel (0x125, 0x14a) выходит за окно (293 + 55 > 311): отсечён окном ❓ — на кадре полоска 18 пикс. — резьба рамки (не рисуем)`

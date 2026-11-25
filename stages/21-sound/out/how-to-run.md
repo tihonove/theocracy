@@ -69,3 +69,9 @@ cd port && npm run dev -- --port 5181   # дев-сервер ветки stage/2
 npx vitest run tests/sound/             # модуль, лаборатория (снимки tests/__snapshots__/sound-lab/), страница, микшер
 npx playwright test tests/e2e/sound-game.spec.ts --project=dev   # браузер (конфиг поднимает и обе сборки — несколько минут)
 ```
+
+## Проверка (`npm run check`) и общий chroot эталона
+Тесты порта читают файлы игры из общего `work/0-oracle/chroot/`. Пока правка shim этапа 21 не в `main`, прогон эталона
+из другой ветки пересобирает chroot (≈5 с), и тесты в этот момент падают с `ENOENT …/chroot/…/init.dat`. Чтобы прогон
+не пересекался с пересборкой, запускать под блокировкой эталона:
+`stages/0-oracle/out/lock sh -c 'cd port && npm run check'` (≈26 мин; блокировка держится всё это время).
