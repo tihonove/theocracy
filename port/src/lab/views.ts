@@ -22,6 +22,7 @@ import { missionViews } from '../app/missions/lab.ts';
 import { playView } from '../app/playthrough-lab.ts';
 import { armouryView } from '../app/armoury-lab.ts';
 import { dragonView } from '../app/dragon-lab.ts';
+import { puntView } from '../app/punt-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -241,6 +242,7 @@ export const VIEWS: LabView[] = [
   playView(renderFrameInto), // этап 13: src/app/playthrough-lab.ts (полная игра)
   armouryView(renderFrameInto), // этап 23: src/app/armoury-lab.ts (оружейная в цикле, Wonderbow)
   dragonView(renderFrameInto), // этап 23: src/app/dragon-lab.ts (дракон М6)
+  puntView(renderFrameInto), // этап 23: src/app/punt-lab.ts (лодка испанцев у берега)
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }

@@ -13,6 +13,7 @@
 import type { Man, Province } from '../core/index.ts';
 import { driven, isMissile, type Missile } from '../combat/index.ts';
 import { dragonFiles, hasDragon } from './dragon-view.ts';
+import { hasPunt, puntFiles } from './punt-view.ts';
 import { workWalkAnim } from '../economy/index.ts';
 import { ARROW_SPN, BULLET_RAW, CASTE_ANIMS, menOnMap, missileFiles, ROCKET_SPN, SPEAR_SPN, type ManPose, type MissileSprite } from '../view/province/index.ts';
 
@@ -69,6 +70,7 @@ export const missileSprites = (p: Province): MissileSprite[] => (p.combat?.ufos 
 export function combatFiles(p: Province): string[] {
   const s = new Set<string>(missileFiles());
   if (hasDragon(p)) for (const f of dragonFiles()) s.add(f); // этап 23: дракон М6
+  if (hasPunt(p)) for (const f of puntFiles()) s.add(f); // этап 23: лодка испанцев
   for (const m of menOnMap(p)) for (const v of CASTE_ANIMS[m.caste] ?? []) for (const spn of Object.values(v)) { s.add(spn); s.add(spn.replace(/\.spn$/, '.idx')); }
   return [...s];
 }
