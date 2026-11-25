@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { menOf, provinceStock, type Building, type GameEvent, type GameState, type Man } from '../src/core/index.ts';
 import {
   applyCache, ARM, ARM_UNK18C, armouryDaysLeft, armouryDaysLeftOf, armouryEmulate, armouryOf, armouryRecipe, armourySlavesShort,
-  armouryStep, armouryWorking, assign, C, emulateBuilding, newBuilding, newCache, putInBuilding, R, recount, afterLoad, type EmuCtx,
+  armouryStep, armouryWorking, assign, C, emulateBuilding, newBuilding, newCache, putInBuilding, R, recount, afterLoad, transportPercent,
+  type EmuCtx,
 } from '../src/economy/index.ts';
 import { ctxOf, hall, hallIndex, selap, start, typeId, withParams } from './lib/economy.ts';
 
@@ -143,6 +144,11 @@ describe('cBld_Armourer::vslot12 0x827ec70 — ход цикла', () => {
     const r = rig(10, withParams({ H_ARMOURER_SLAVE_CATAPULT_IN_HOURS: 0 }));
     days(r, 1);
     expect(r.b.armoury).toEqual([0, 0, 1, DAY]);
+  });
+  it('носильщики: процент остающихся внутри — WOOD_TRANSPORT_PERCENT (Armourer_InitCommon 0x827e9c0: transportPercent)', () => {
+    const r = rig(10);
+    expect(transportPercent(r.b, r.e.ctx)).toBe(P.WOOD_TRANSPORT_PERCENT);
+    expect(transportPercent(r.b, { ...r.e.ctx, params: withParams({ WOOD_TRANSPORT_PERCENT: 30 }) })).toBe(30); // число: подмена selap
   });
   it('Building_Emulate: готовая оружейная — цикл; стройка — нет; Days left по провинции (vslot64)', () => {
     const r = rig(10);
