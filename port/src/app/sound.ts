@@ -34,9 +34,10 @@ export function soundListenerOf(s: ShellState): SoundListener | null {
   return { view: c.viewId, x: c.view.x, y: c.view.y, w: w.w, h: w.h };
 }
 
-/** Тянут ли ползунок: окно Settings Realm и провинции (cVOSlider), шкала времени Realm (cVOTime). */
-const sliding = (s: ShellState): boolean =>
-  !!(s.realmPanels?.settings?.drag || s.windows?.settings?.drag || (s.sliderDrag !== undefined && s.sliderDrag !== null));
+/** Тянут ли ползунок со звуком: cVOSlider::vslot2 0x82ceee0 играет, только если ползунку задан сервер и AO (+0x94/+0x98).
+ *  Ползунки окна Settings (Realm и провинции, FUN_08166950) — без звука ✅ settings-1 этапа 21 (Soundfx протащен до края —
+ *  ни одной строки slider3); шкала времени Realm (cVOTime) — ❓ не сверено, звук оставлен. */
+const sliding = (s: ShellState): boolean => s.sliderDrag !== undefined && s.sliderDrag !== null;
 
 /** Кнопка вида провинции по номеру вида (cVOProvince: ближний +0x128bc, дальний +0x129ac, карта +0x12a9c — FUN_080befe0). */
 export const VIEW_BUTTONS = ['prov-near', 'prov-far', 'prov-provmap'] as const;
