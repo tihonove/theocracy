@@ -23,7 +23,8 @@ import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyU
 import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, placingCamp, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
-import { cellUnder, mapWindow } from '../view/province/index.ts';
+import { cellAt, CELL_H, CELL_W, FAR, mapWindow, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
+import { FOOTPRINTS } from '../economy/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
@@ -278,12 +279,18 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y)) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId === 0 && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ (вид 0 — ближний)
+    else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && (st.prov.input?.mouse ?? 0) === 0
+      && st.prov.viewId !== VIEW_MAP && inMapWindow(e, mapWindow(pn.side.open))) {
+      // постройка «в руке» (mouseState 5): щелчок по карте — на нажатие, в ближнем и дальнем виде (FUN_081e0510, событие 0, case 5:
+      // view < 2 → поставить — этап 21: С11 ✅ build-1, cannot на кадр нажатия); рамка не начинается
+      const cmd = placeCommand(pn, ph.ctx, ghostCell(pn.placing, e, st.prov.view, mapWindow(pn.side.open), st.prov.viewId));
+      if (cmd) actions.push({ type: 'command', command: cmd });
+      if (placingCamp(pn)) pn = { ...pn, placing: null }; // этап 20: лагерь поставлен — кнопка sator отпущена
+    }
     else if (e.kind === 'down' && !s.buttons.focus && !covered(e.x, e.y)) st.prov = provMouseDown(st.prov, e, e.button, pc);
     else if (e.kind === 'up' && e.button === RIGHT && ph && covered(e.x, e.y)) { const sel = panelRightUp(pn, ph.ctx, ph.panels, e.x, e.y); if (sel) st.prov = { ...st.prov, selectedMen: sel }; } // этап 16, В1: только каста
     else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y)) {
-      const cmd = ph && e.button === 0 && st.prov.input?.drag && st.prov.viewId === 0 ? placeCommand(pn, ph.ctx, cellUnder(e, st.prov.view, mapWindow(pn.side.open))) : null; // число: вид 0 — ближний
-      if (cmd) { actions.push({ type: 'command', command: cmd }); st.prov = { ...st.prov, input: { ...st.prov.input!, drag: null } }; if (placingCamp(pn)) pn = { ...pn, placing: null }; } // этап 20: лагерь поставлен — кнопка sator отпущена
-      else {
+      {
         const before = st.prov;
         st.prov = provMouseUp(st.prov, e, e.button, e.qualifier ?? 0, pc);
         const bChanged = st.prov.selectedBuilding !== before.selectedBuilding && st.prov.selectedBuilding !== null;
@@ -340,6 +347,29 @@ const inside = (r: { x: number; y: number; w: number; h: number }, x: number, y:
 /** Правка имени клавишей с курсором в конце (cVOEditRow::Key, Raw2Char — view/panels/windows/editrow.ts). */
 export function editName(name: string, code: number, qualifier: number): string {
   return editRowKey({ text: name, pos: name.length, first: 0, insert: true }, code, (qualifier & 1) !== 0).row.text;
+}
+
+const inMapWindow = (p: { x: number; y: number }, w: { x: number; y: number; w: number; h: number }) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w && p.y < w.y + w.h;
+/** Клетка постройки «в руке» под точкой экрана — FUN_081dcb50 (событие 1 карты, mouseState 5) 📖: точка мира вида минус
+ *  половина высоты следа (FUN_081b0a10 / FUN_081b0b00: ((+0xa0 + +0xa4)·cellH) >> 1), разбор полуклеток сетки вида (ближний —
+ *  cellW1/H1, дальний — cellW2/H2) с диагоналями ромба. Щелчок ставит постройку в эту клетку (событие 0, case 5).
+ *  В ближнем виде порт полвысоты не вычитает (см. ниже). */
+function ghostCell(type: number, p: { x: number; y: number }, view: { x: number; y: number }, win: { x: number; y: number }, viewId: number): { x: number; y: number } {
+  const cw = viewId === VIEW_FAR ? FAR.cw : CELL_W, ch = viewId === VIEW_FAR ? FAR.ch : CELL_H, hw = cw >> 1, hh = ch >> 1;
+  // ближний вид — по-прежнему клетка под указателем (этапы 14/15: точки тестов и e2e подобраны под это правило; поправка на
+  // полвысоты следа там — входящие этапа 15) ❓; дальний — как FUN_081dcb50
+  if (viewId !== VIEW_FAR) return cellAt(p.x - win.x + view.x, p.y - win.y + view.y);
+  const f = FOOTPRINTS[type], h = f ? ((f.w + f.h) * ch) >> 1 : 0;
+  const ux = p.x - win.x + view.x, uy = p.y - win.y + view.y - (h >> 1);
+  const q = Math.floor(ux / hw), rx = ux - q * hw, r = Math.floor(uy / hh), ry = uy - r * hh;
+  let x = q >> 1, y = r;
+  if ((q & 1) === 0) {
+    if ((r & 1) === 0) { if (rx * ch < ry * cw) y++; }
+    else if ((hw - rx) * ch < cw * ry) y++;
+  } else if ((r & 1) === 0) { if ((hw - rx) * ch < cw * ry) { x++; y++; } }
+  else if (rx * ch < ry * cw) y++;
+  else x++;
+  return { x, y };
 }
 
 /** Кадр экрана: курсор (cSprClick::Process), свиток заставки (cScrollTextVO::vslot2). */

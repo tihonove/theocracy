@@ -53,7 +53,7 @@ const KEY_F1 = 0x26, KEY_F3 = 0x28, SHIFT = 1; // число: eKeyCode F1…F3 (
  *  звук, если кнопка ещё не нажата; AO свой у каждой кнопки — `id`; горячая клавиша не звучит ❓), ползунок начали /
  *  перестали тянуть (cVOSlider::vslot2 0x82ceee0), в провинции сменилось выделение людей на непустое (FUN_081de5d0 команды
  *  выбора 0xa…0x10 → button1 таблицы), смена вида (кнопкой, щелчком выбора точки, F1–F3 — функции вида шлют 0x2d всегда,
- *  даже если вид тот же 📖) — нажатие кнопки текущего вида (viewButtonSound). */
+ *  даже если вид тот же 📖), открытие сетки построек (FUN_080fd5d0) — нажатие кнопки текущего вида (viewButtonSound). */
 export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSound[] {
   const out: UiSound[] = [];
   const pb = pressedOf(b.buttons);
@@ -65,7 +65,9 @@ export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSoun
   if (b.screen === 'game' && mb.length && (ma.length !== mb.length || mb.some((x, i) => ma[i] !== x))) out.push({ kind: 'select' });
   if (b.screen === 'game' && a.prov && b.prov) {
     const fkey = e?.kind === 'key' && e.code >= KEY_F1 && e.code <= KEY_F3 && !(e.code === KEY_F1 && (e.qualifier & SHIFT)) && !windowsOpen(a.windows);
-    if (a.prov.viewId !== b.prov.viewId || fkey) out.push(viewButtonSound(b.prov.viewId));
+    // открыли сетку построек (FUN_080fd5d0 0x80fd615 зовёт FUN_080befe0) — тоже нажатие кнопки вида ✅ build-1
+    const grid = (c: ShellState['prov']) => !!c?.panels?.side.open && c.panels.side.child === 'build';
+    if (a.prov.viewId !== b.prov.viewId || fkey || (!grid(a.prov) && grid(b.prov))) out.push(viewButtonSound(b.prov.viewId));
   }
   return out;
 }

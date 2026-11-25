@@ -458,6 +458,14 @@ export class AppSession {
       if (e.type === 'leftProvince' && this.shell.screen === 'game') this.shell = shellToRealm(this.shell, this.frames); // сама вышла (конец боя)
       // этап 12: партия сама вошла в провинцию (вход по требованию миссии: Ok брифинга М3 → 28 ✅ С2) — экран провинции
       if (e.type === 'enteredProvince' && this.shell.screen === 'realm') { this.shell = shellToProvince(this.shell, e.province, this.frames); this.enterScreen(e.province, false); }
+      // постройка «в руке» поставлена (FUN_081e0510 case 5, успех): mouseState 0 — постройки в руке больше нет, сообщение 0x2c →
+      // FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21); отказ — постройка остаётся в руке
+      if (e.type === 'buildingPlaced' && this.shell.screen === 'game' && e.province === this.shell.province && this.shell.prov?.panels?.placing === e.btype
+        && this.game && e.tribe === playerTribeOf(this.game.state)) {
+        const prov = this.shell.prov;
+        this.shell = { ...this.shell, prov: { ...prov, panels: { ...prov.panels!, placing: null } } };
+        this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
+      }
       if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
     }
     // окно конца партии — после окна итогов (оригинал: итоги в цикле провинции, выход в Realm, там Realm_CheckGameEnd)
