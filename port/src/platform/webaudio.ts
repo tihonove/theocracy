@@ -20,6 +20,8 @@ export interface AudioCtx {
   createChannelSplitter(n: number): AudioNodeLike;
   createChannelMerger(n: number): AudioNodeLike;
   resume(): Promise<void>;
+  /** Состояние контекста браузера ('suspended' до жеста, 'running'); у подделки может не быть. */
+  readonly state?: string;
 }
 export interface AudioNodeLike { connect(dst: unknown, out?: number, input?: number): unknown; disconnect(): void }
 export interface AudioParamLike { value: number; setValueAtTime(v: number, t: number): unknown; linearRampToValueAtTime(v: number, t: number): unknown; cancelScheduledValues(t: number): unknown }
@@ -59,6 +61,9 @@ export interface WebAudioMixer {
   lengthUs(file: string): number | null;
   /** Загрузки сэмплов в работе (тесты). */
   settled(): Promise<void>;
+  /** Для проверки страницы (Playwright): состояние контекста ('none' — ещё не создан), мастер Soundfx и усиление, сколько
+   *  голосов звучит сейчас и сколько сэмплов запущено всего. */
+  stats(): { state: string; fx: number; gain: number; playing: number; started: number };
 }
 
 export function webAudioMixer(o: WebAudioOptions): WebAudioMixer {
@@ -70,6 +75,7 @@ export function webAudioMixer(o: WebAudioOptions): WebAudioMixer {
   const lengths = new Map<string, number>();
   const loading = new Map<string, Promise<AudioBuf | null>>();
   let pending: Promise<unknown> = Promise.resolve();
+  let started = 0;
 
   const masterGain = () => (muted ? 0 : fx / VOL_MAX / MASTER_HALF);
   const clampVol = (v: number) => Math.max(0, Math.min(VOL_MAX, v)) / VOL_MAX;
@@ -134,6 +140,7 @@ export function webAudioMixer(o: WebAudioOptions): WebAudioMixer {
     s.onended = () => { if (v.src === s) { s.disconnect(); v.src = null; } };
     s.start();
     v.src = s;
+    started++;
   }
 
   return {
@@ -164,5 +171,6 @@ export function webAudioMixer(o: WebAudioOptions): WebAudioMixer {
     stop(srv, ch) { const v = voice(srv, ch); if (v) { v.want = 0; stopSrc(v); } },
     lengthUs: file => lengths.get(file) ?? null,
     settled: () => pending.then(() => {}),
+    stats: () => ({ state: ctx ? ctx.state ?? 'unknown' : 'none', fx, gain: masterGain(), playing: [...voices.values()].filter(v => v.src).length, started }),
   };
 }
