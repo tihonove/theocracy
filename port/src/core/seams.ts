@@ -53,6 +53,10 @@ export interface SimContext {
   /** Открытое содержимое текстового файла игры (RSA4096 расшифрован; data/mission/mancfg/misiNNN.man — расстановка людей
    *  миссий, этап 12); не загружен — null (правило пропускается). */
   readonly gameText?: (path: string) => Uint8Array | null;
+  /** Вход в провинцию: подготовка карты (cProvince::vslot1 между AISpawnArmy +0x1a4 и AIPlaceWorkers — анимации карты,
+   *  птицы, места выхода построек; CombatModule.mapPrep, EconomyModule.placeBuildings). Ядро даёт её модулю ИИ на время
+   *  AiModule.provinceEnter (зовёт между SpawnArmy и PlaceWorkers); не позвал — ядро зовёт после. Этап 26. */
+  readonly mapPrep?: () => void;
 }
 
 /** Клетка людей. */
@@ -269,6 +273,9 @@ export interface EconomyModule extends SimModule {
   /** Выход из провинции (часть cProvince::vslot2 0x81c9110): снесённые постройки (+0xb9) выселяются и удаляются из списка
    *  (Building_EvictMen 0x81b8a00, FUN_0813bd40), затем наместник Governor_Run ✅ e7-demolish. Нет — ничего. */
   provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
+  /** Вход в провинцию: Place всех построек (vslot1 +0xb27, FUN_0813c120 → FUN_081b3850 → FUN_081b0410 — порядок мест выхода
+   *  типа перемешивается, ГСЧ; SimContext.mapPrep, после анимаций и птиц). Нет — ничего. Этап 26. */
+  placeBuildings?(s: GameState, province: number, ctx: SimContext): void;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;
@@ -298,6 +305,12 @@ export interface CombatModule extends SimModule {
   spellBody?(s: GameState, province: number, ctx: SimContext): SpellBody | null;
   /** Действия и геометрия для тактического ИИ (SimContext.battleOps, этап 17). Нет карты — null. */
   battleOps?(s: GameState, province: number, ctx: SimContext): BattleOps | null;
+  /** Вход в провинцию, до cProvince::vslot1 (оболочка FUN_080bb590+0x103: боковая панель — 2 × cVOManInfo, ГСЧ). Этап 26. */
+  shellEnter?(s: GameState, province: number, ctx: SimContext): void;
+  /** Вход: анимации карты и птицы (vslot1 +0x3d1, +0xa7a — ГСЧ; SimContext.mapPrep). Этап 26. */
+  mapPrep?(s: GameState, province: number, ctx: SimContext): void;
+  /** Вход: земля радара (vslot1 +0xdd0, после MissionList_Start — ГСЧ). Этап 26. */
+  radarPrep?(s: GameState, province: number, ctx: SimContext): void;
 }
 
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */

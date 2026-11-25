@@ -15,8 +15,9 @@
 //        economy.provinceFrame? (здания FUN_0813c1b0 — первыми, 📖 этап 7), combat.provinceFrame, magic.provinceFrame,
 //        missions.provinceFrame? (MissionList_TickResults — шаг 13 cProvince::Do, этап 12);
 //        ai.provinceFrame — из кадра боя на шаге 14 (SimContext.provinceAi, этап 17; ❓ в порте раньше миссий).
-//   Вход в провинцию: economy.provinceEnter? → мана ИИ → ai.provinceEnter? (AISpawnArmy, AIPlaceWorkers) → люди без места
-//   (cProvince::vslot1 0x81c81d0) → missions.provinceEnter? (список миссий и MissionList_Start 0x81c8f83).
+//   Вход в провинцию: combat.shellEnter? (панель оболочки) → economy.provinceEnter? → мана ИИ → ai.provinceEnter? (AISpawnArmy,
+//   [mapPrep: combat.mapPrep? и economy.placeBuildings?], AIPlaceWorkers) → люди без места (cProvince::vslot1 0x81c81d0) →
+//   missions.provinceEnter? (список миссий и MissionList_Start 0x81c8f83) → combat.radarPrep? (земля радара).
 //   Выход из провинции: missions.provinceLeave? (MissionList_OnLeaveProvince, FinishDecided — FUN_080bb590), затем
 //   magic.provinceLeave? (деструкторы заклинаний), economy.provinceLeave? (cProvince::vslot2 0x81c9110 —
 //   снесённые постройки, наместник), ai.provinceLeave? (AIMenToArmy владельца при входе), затем realm.provinceLeave?
@@ -136,10 +137,21 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const n = s.save.game.realm.provinces.items.length;
       if (!(c.province >= 0 && c.province < n)) return reject(c, `нет провинции ${c.province}`, ctx);
       lockRealm(s, ctx); // FUN_081fa470: FUN_081f93f0 до цикла провинции
+      mods.combat.shellEnter?.(s, c.province, ctx); // оболочка провинции FUN_080bb590+0x103 до vslot1: боковая панель (ГСЧ; этап 26)
       // cProvince::vslot1 0x81c81d0 (вход): экономика входа (Governor_Run, Emulate, EatHealBirth) — шов economy, затем мана ИИ
       mods.economy.provinceEnter?.(s, c.province, ctx);
       aiManaOnProvinceEnter(s.save, ctx.params);
-      mods.ai.provinceEnter?.(s, c.province, ctx); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
+      // подготовка карты (vslot1 +0x3d1 анимации, +0xa7a птицы, +0xb27 Place построек — ГСЧ) — между AISpawnArmy и
+      // AIPlaceWorkers: модуль ИИ зовёт её между ними (SimContext.mapPrep), иначе — сразу после него (этап 26)
+      let prepped = false;
+      const mapPrep = (): void => {
+        if (prepped) return;
+        prepped = true;
+        mods.combat.mapPrep?.(s, c.province, ctx);
+        mods.economy.placeBuildings?.(s, c.province, ctx);
+      };
+      mods.ai.provinceEnter?.(s, c.province, { ...ctx, mapPrep }); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
+      mapPrep();
       s.edgeFramed = !hostilesAtEntry(s, c.province); // edgeMargin: FUN_081d7e40(this, 1) → vslot43 (этап 17)
       // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
       // SetupBattleAI 0x8060ec0 (в оригинале — между AISpawnArmy и AIPlaceWorkers; в порте ГСЧ между ними нет — этап 17)
@@ -152,6 +164,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       if (ops) placeEntryMen(s.save, c.province, ops);
       s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0, owner: s.save.game.realm.provinces.items[c.province].owner };
       mods.missions.provinceEnter?.(s, c.province, ctx); // список миссий провинции и MissionList_Start (0x81c8f83, конец входа; этап 12)
+      mods.combat.radarPrep?.(s, c.province, ctx); // земля радара FUN_08124a80 (vslot1+0xdd0, после MissionList_Start — ГСЧ; этап 26)
       ctx.emit({ type: 'enteredProvince', province: c.province });
       return;
     }
