@@ -21,7 +21,7 @@ import {
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
-import { readGameSettings, writeGameSettings } from '../core/index.ts';
+import { readGameSettings, writeGameSettings, type UiSound } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
@@ -50,7 +50,7 @@ import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
 import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
-import { soundInput, soundListenerOf } from './sound.ts';
+import { realmClickSound, soundActions, soundInput, soundListenerOf } from './sound.ts';
 import type { Sound } from '../sound/index.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
@@ -272,8 +272,12 @@ export class AppSession {
     this.inputs++; // этап 19: любой ввод — кадр мог измениться
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
+    const realmClick = !!this.sound && realmClickSound(this.shell, e, this.shell.screen === 'realm' ? this.realmPanelCtx() : null); // этап 21: button3
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
-    if (this.sound) for (const u of soundInput(this.shell, r.state)) this.sound.ui?.(u, this.game?.state ?? null); // этап 21: звуки интерфейса
+    if (this.sound) { // этап 21: звуки интерфейса (app/sound.ts)
+      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state), ...soundActions(r.actions)];
+      for (const u of ui) this.sound.ui?.(u, this.game?.state ?? null);
+    }
     this.shell = r.state;
     for (const a of r.actions) this.act(a);
   }
