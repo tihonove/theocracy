@@ -125,6 +125,10 @@
   Остальные замечания — во «Входящие» ниже и этапам 10/12.
 
 ## Входящие
+- 2026-11-25, от этапа 23 (Wonderbow): `core/save/types.ts` — комментарий `Building.armoury` уточнён (поля [slavesUsed,
+  woodUsed, +0x18c = 1, workTime] — разбор `stages/23-mechanics/out/wonderbow.md`, ✅ сценарии wb-*), ❓ снят — блок «❓ в коде»
+  вашего `out/assumptions.md` перегенерирован (строка ушла). `scripts/gen-assumptions.ts`: в `FILE_STAGE` — файлы этапа 23
+  (`src/economy/armoury.ts`, `src/app/armoury-lab.ts`, `states/built/wonderbow.ts`).
 - 2026-11-14, от этапа 8 (кусок Ж): `port/scripts/gen-assumptions.ts` — в `FILE_STAGE` файлы этапа 8 в чужих модулях
   (`src/app/combat-*.ts`, `states/built/combat.ts`, `src/core/gameend.ts`, `src/view/province/missiles.ts`) — их ❓ теперь в
   `stages/8-combat/out/assumptions.md`; блок «❓ в коде» ваших `assumptions.md` перегенерирован (ушли строки `states/built/combat.ts`,

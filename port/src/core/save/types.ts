@@ -189,7 +189,7 @@ export interface Building {
   // добавки подклассов:
   progress?: number;           // cProdBuilding u32 +0x185 📖; у шахт +0x18c ❓
   deposit?: number;            // cMineBuilding u32 +0x188 📖 остаток
-  armoury?: number[];          // cArmouryBuilding 4 × u32 +0x184 ❓
+  armoury?: number[];          // cArmouryBuilding 4 × u32 +0x184: slavesUsed, woodUsed, +0x18c (= 1), workTime 📖 ✅ (economy/armoury.ts)
   school?: { learnTimer: number; educatedCaste: number; educateCount: number }; // 3 × u32 +0x220 📖
   upgraded?: number;           // Bossbld u8 +0x230 📖
   birthTimer?: number;         // Jaguarlair/Lamal u32 +0x230 📖
