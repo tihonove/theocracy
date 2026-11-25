@@ -23,6 +23,7 @@ describe.skipIf(!hasPlay('c0', 'c0.tsg'))('c0: новая партия → ла�
     const r = c0Actions(s, w);
     expect(r.ev.filter(e => e.type === 'buildRefused' || e.type === 'unhandled')).toEqual([]);
     expect([r.camp.type, r.camp.index, r.camp.underConstruction]).toEqual([TENT, playMeta('c0').steps[0].camp, 0]); // №629 — meta.json c0 (steps.camp)
+    expect([r.camp.x, r.camp.y]).toEqual([39, 78]); // число: клетка лагеря — курсор (250, 450) со сдвигом рамки 2×2 (placeCellUnder; ✅ W0 этапа 26: люди входят из клеток над ним)
     const o = playSave('c0', 'c0.tsg');
     const unitMen = menOf(o.game.realm.realmUnits.items[0].men).map(m => m.index).sort((a, b) => a - b);
     expect(r.sel.map(m => m.index).sort((a, b) => a - b)).toEqual(unitMen); // те же 24 воина
