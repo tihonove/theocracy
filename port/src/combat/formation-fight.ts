@@ -181,7 +181,7 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
     if (p.x - k < ox) { ow += k + (ox - p.x); ox = p.x - k; } else if (ow + ox < k + p.x) ow = k + p.x - ox;
     if (p.y - k < oy) { oh += k + (oy - p.y); oy = p.y - k; } else if (oh + oy < p.y + k) oh = p.y + k - oy;
   }
-  const rOuter = (ow + oh) >>> 2;
+  const rOuter = (ow + oh) >>> 2; // число: (ширина + высота рамки) / 4 — радиус круга осмотра (0x80af2c8)
   let rBox = Math.max(bh >>> 1, bw >>> 1);
   const mode = lv.rt.mode;
   rBox += mode === MODE.guard || mode === MODE.patrol || leader.tribe !== c.env.playerTribe ? RECT : RECT_PLAYER;
@@ -192,7 +192,7 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
   else if (mode === MODE.rest || mode === MODE.guard || mode === MODE.patrol) { at = outer; radius = rOuter; }
   else if (mode === MODE.move) {
     const dx = mv.destX - box.x, dy = mv.destY - box.y;
-    if (!mv.cmdFlag || rBox * rBox < dx * dx + ((dy * dy) >> 2)) { at = box; radius = rBox; }
+    if (!mv.cmdFlag || rBox * rBox < dx * dx + ((dy * dy) >> 2)) { at = box; radius = rBox; } // число: dy²/4 — шаг y людей вдвое мельче
   }
   if (at && radius) postFormLook(pc, leader, at.x, at.y, radius, c.env, mv.form212 ? 0 : FORM_LOOK_DELAY);
   else dropFormLook(pc, leader);
@@ -227,27 +227,27 @@ function attackInFormation(c: MoveCtx, leader: Man, members: readonly Man[], ene
     }
     case 1:
       mv.form270 = true;
-      if (isMelee(leader) && adjacent(c, leader, t)) { if (face(leader, dirTo(leader, t!))) mv.formAttack = 2; return; }
-      if (isShooter(leader) && inShotRange(c, leader, t)) { if (face(leader, dirTo(leader, t!))) mv.formAttack = 4; return; }
+      if (isMelee(leader) && adjacent(c, leader, t)) { if (face(leader, dirTo(leader, t!))) mv.formAttack = 2; return; } // число: attackState 2 — рядом, бить
+      if (isShooter(leader) && inShotRange(c, leader, t)) { if (face(leader, dirTo(leader, t!))) mv.formAttack = 4; return; } // число: attackState 4 — в дальности, стрелять
       if (takeReady(leader) && foundOf(leader, i => c.g.byIndex.get(i) ?? null) !== t) { mv.formAttack = 0; return; }
       postFollowLook(provLive(c.p), leader, t, FOLLOW_LOOK);
       if (!chase(c, leader, t!.x, t!.y)) mv.formAttack = 0;
       return;
-    case 2:
+    case 2: // число: attackState 2/3 — удар
       if (rt.cooldown) return;
-      if (adjacent(c, leader, t) && facing(leader, t!)) { mv.formAttack = 3; setDoing(c, leader, DOING_HIT); return; }
+      if (adjacent(c, leader, t) && facing(leader, t!)) { mv.formAttack = 3; setDoing(c, leader, DOING_HIT); return; } // число: attackState 3 — событие удара
       break;
-    case 3:
+    case 3: // число: attackState 4 — выстрел
       if (!(ft.events & EV_HIT)) {
         if (adjacent(c, leader, t) && facing(leader, t!)) takeMeleeHit(c, t, leader);
         setAttackCooldown(fighterFor(c, leader), false, c.params);
       }
       break;
-    case 4:
+    case 4: // число: attackState 4/5
       if (rt.cooldown) return;
-      if (inShotRange(c, leader, t)) { if (facing(leader, t!)) { mv.formAttack = 5; setDoing(c, leader, DOING_SHOOT); return; } }
+      if (inShotRange(c, leader, t)) { if (facing(leader, t!)) { mv.formAttack = 5; setDoing(c, leader, DOING_SHOOT); return; } } // число: attackState 5 — событие выстрела
       break;
-    case 5:
+    case 5: // число: attackState 5
       if (!(ft.events & EV_SHOOT)) { startAttack(c, leader, t); setAttackCooldown(fighterFor(c, leader), true, c.params); }
       break;
     default: return;

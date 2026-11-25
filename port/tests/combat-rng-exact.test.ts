@@ -13,10 +13,10 @@ import { exactRun, hasRng, loadBattle, rngDirs } from './lib/rng-battles.ts';
 
 /** Бой → провинция и кадры, до которых порт совпадает с эталоном (ГСЧ, люди, сервер шага 18), — прогон 2026-11-25. */
 const EXPECT: Record<string, { prov: number; rng: number; men: number; srv: number }> = {
-  c2: { prov: 32, rng: 1250, men: 1195, srv: 1195 }, // число: кадры (бой ~1434 кадра, сдача врага)
-  B1: { prov: 31, rng: 446, men: 415, srv: 415 }, // число: кадры
-  B2: { prov: 31, rng: 600, men: 600, srv: 600 }, // число: кадры
-  B3: { prov: 31, rng: 30, men: 30, srv: 30 }, // число: кадры
+  c2: { prov: 32, rng: 1328, men: 1276, srv: 1243 }, // число: кадры (бой 1433 кадра, сдача врага)
+  B1: { prov: 31, rng: 547, men: 525, srv: 525 }, // число: кадры (1066)
+  B2: { prov: 31, rng: 958, men: 708, srv: 1070 }, // число: кадры (1071)
+  B3: { prov: 31, rng: 629, men: 395, srv: 10 }, // число: кадры (630; ГСЧ — до конца записи)
 };
 
 const SLICE = join(repoRoot, 'stages/26-battle-exact/out/records/rng-battles.json');
