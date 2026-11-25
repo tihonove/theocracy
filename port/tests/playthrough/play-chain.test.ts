@@ -13,25 +13,10 @@ import { start } from '../lib/economy.ts';
 
 const PROV = 32, HOME = 25, PRIEST = 275, SUN2 = 2; // число: провинции, жрец c3, Sun2
 const reload = (s: GameState): GameState => loadGame(saveGame(s)); // Load эталона на границе куска
-const num = (d: string): [number, number] => { const m = /: (-?\d+) ≠ (-?\d+)$/.exec(d); return m ? [Number(m[1]), Number(m[2])] : [NaN, NaN]; };
-// Узкий список оставшихся расхождений вех (stages/20-fixes/out/fixes.md, «Что осталось»; scenarios.md, «Партия целиком»):
-const KNOWN: { re: RegExp; ok?: (a: number, b: number) => boolean; why: string }[] = [
-  // (1) бой c2 кадр в кадр не сверяется (ГСЧ входа — известный предел этапов 8, 11, 17): у порта погиб другой состав —
-  //     в 32 после боя на 1 воина больше и на 1 раба меньше (живых поровну — проверка ниже)
-  { re: /^player\.32\.alive\.0:(6|25): /, why: 'состав победителей боя c2' },
-  // (2) «призраки» 32: эталон шёл won → won2 в памяти со ссылками manRefs (8 призраков), в .tsg ссылок нет (остаток Р-4)
-  { re: /^player\.32\.records\.0: /, why: 'призраки 32 (число записей)' },
-  // (3) номера людей 32 и новорождённых 25 — наименьший свободный номер; свободные номера — от погибших в бою (1) и призраков
-  //     (2); кроме того, порядок членов отряда после лагеря c0 у порта свой (люди входили в лагерь в своём порядке — поля
-  //     .tsg вне control()); с членами отряда из c0.tsg цепочка даёт ровно расхождения прежней цепочки от вехи эталона c1
-  { re: /^player\.(32|25)\.indices\.\d+: /, ok: (a, b) => a > 0 && b > 0, why: 'номера людей (наименьший свободный)' },
-  // (4) еда 32 (склад №10 и сумма запаса 0): на ±1 в отдельные месяцы — едоков другой касты (1) другой расход
-  { re: /^player\.32\.(stock\.0|buildings\.10\.5): /, ok: (a, b) => Math.abs(a - b) <= 1, why: 'еда 32 ±1 — следствие (1)' },
-];
-const known = (d: string): boolean => KNOWN.some(k => k.re.test(d) && (!k.ok || k.ok(...num(d))));
-
+// Масок нет (этап 26, критерий 7): старт c2 цепочки = before.tsg эталона (лагерь c0 кадр в кадр — C0_AT, выход из
+// провинции — tests/playthrough/lib/c0.ts, notes-rng.md §5 этапа 26), бой c2 кадр в кадр — вехи c2…c6 без расхождений.
 describe.skipIf(!hasPlay('c6', 'before.tsg'))('партия целиком: порт своим состоянием 5 лет', () => {
-  it('c0 → c6: вехи и трасса против эталона — расхождения только из узкого списка', async () => {
+  it('c0 → c6: вехи без расхождений, трасса — кроме ГСЧ 518786 c6 (Р-3)', async () => {
     const runs: { chunk: string; r: RunResult }[] = [];
     const ev: GameEvent[] = [];
     // c0: новая партия порта → действия эталона (лагерь, лесопилка, рабы, казарма) → Escape; = c0.tsg (c0-start)
@@ -71,21 +56,12 @@ describe.skipIf(!hasPlay('c6', 'before.tsg'))('партия целиком: по
     const all = runs.flatMap(({ chunk, r }) => r.marks.map(m => ({ at: `${chunk}/${m.file}`, diff: m.diff })));
     console.log(all.map(m => `${m.at}: ${m.diff.length} ${m.diff.slice(0, 4).join('; ')}`).join('\n'));
     for (const m of all) expect(m.diff.length, `${m.at}: путей меньше предела diffPaths — ничего не обрезано`).toBeLessThan(40); // число: предел diffPaths
-    const unknown = all.flatMap(m => m.diff.filter(d => !known(d)).map(d => `${m.at} ${d}`));
-    expect(unknown).toEqual([]);
-    for (const k of KNOWN) expect(all.some(m => m.diff.some(d => k.re.test(d))), `правило «${k.why}» не нужно — снять`).toBe(true);
-    // состав 32 после боя: у порта на 1 воина (каста 6) больше и на 1 раба (25) меньше — живых столько же на каждой вехе
-    for (const m of all) {
-      const alive = (c: string) => m.diff.filter(d => d.startsWith(`player.32.alive.0:${c}:`)).map(num);
-      expect(alive('6').map(([a, b]) => a - b).concat(alive('25').map(([a, b]) => b - a)).every(x => x === 1), m.at).toBe(true);
-      expect(alive('6').length, m.at).toBe(alive('25').length);
-    }
-    // трасса по суткам: только ГСЧ — суток боя c2 (ГСЧ боя, известный предел) и 518786 c6 (Р-3: строка эталона снята
+    expect(all.filter(m => m.diff.length).map(m => `${m.at}: ${m.diff.join('; ')}`)).toEqual([]);
+    // трасса по суткам: только ГСЧ суток 518786 c6 (Р-3: строка эталона снята
     // посреди прохода; событие message тех же суток = порт — c6-years.test.ts); казна, владельцы, мана, ИИ — побитово
     const daily = runs.flatMap(({ chunk, r }) => r.daily.map(d => ({ at: `${chunk}/${d.day}`, diff: d.diff })));
     expect(daily.filter(d => d.diff.some(x => !/^rng\./.test(x))).map(d => `${d.at} ${d.diff.join('; ')}`)).toEqual([]);
-    expect(daily.filter(d => !d.at.startsWith('c2/')).map(d => d.at)).toEqual(['c6/518786']);
-    expect(daily.filter(d => d.at.startsWith('c2/')).length).toBe(3); // число: 3 суток Realm после боя (won → won2)
+    expect(daily.map(d => d.at)).toEqual(['c6/518786']); // сутки c2 после боя — ГСЧ = эталону (этап 26)
     expect(runs.reduce((a, { r }) => a + r.lines, 0)).toBe(49 + 3 + 314 + 21 * 3 + 10); // число: суток трассы c1, c2, c4, c6 (4 отрезка)
     expect(all.length).toBe(5 + 1 + 8 + 4); // число: вех: c1 t1…t4, arr; c2 won2; c4 m01…m07, y1; c6 4 отрезка
     expect(s.save.game.realm.day).toBe(519887); // число: 1424/07/08 — конец партии эталона
