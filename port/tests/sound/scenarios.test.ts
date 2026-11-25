@@ -89,8 +89,8 @@ describe('постройка в дальнем виде (build-1): панель 
 describe('бой и заклинания (нестрого: событие, группа сэмпла, L/R; кадр ±)', () => {
   const LOOSE = [
     { name: 'combat-1', save: '8-combat/battles/B1/start.tsg', same: 11, of: 11 },
-    { name: 'spell-moon1-1', save: '9-magic/spells/setup/moon/start.tsg', same: 36, of: 39 },
-    { name: 'spell-sun1-1', save: '9-magic/spells/setup/sun/start.tsg', same: 62, of: 69 },
+    { name: 'spell-moon1-1', save: '9-magic/spells/setup/moon/start.tsg', same: 37, of: 39 },
+    { name: 'spell-sun1-1', save: '9-magic/spells/setup/sun/start.tsg', same: 64, of: 69 },
   ];
   it.each(LOOSE.map(s => [s.name, s] as const))('%s', async (_n, sc) => {
     const rec = readRec(sc.name);
