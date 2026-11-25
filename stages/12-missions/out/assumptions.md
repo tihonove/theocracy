@@ -140,8 +140,6 @@
 - `port/src/missions/descr/m03.ts` — `const VISION_RANGE = 3; // число: дальность осмотра = 3·обзор (как cSpell::GetRange — база 3·обзор) ❓ замена тумана`
 - `port/src/missions/descr/m03.ts` — `/** Видит ли игрок человека (Man_IsVisibleToPlayer == 2 — не видит). Тумана войны в порте нет ❓: «видим» — в пределах`
 - `port/src/missions/descr/m04.ts` — `*  пустеет (люди — в точку входа) ❓. Возврат — число людей. */`
-- `port/src/missions/descr/m06.ts` — `// Дракона (cDragon / cDragonBall: ИИ, урон, ГСЧ) в порте нет ❓ — миссия создаёт событие; цель (кольцо в пещеру), успех и`
-- `port/src/missions/descr/m06.ts` — `*  забирается. Порт смотрит каждый Check, есть ли такой человек в здании (Man.building) ❓ (у оригинала — в момент входа). */`
 - `port/src/missions/descr/m07.ts` — `const ARMOURY = 6; // число: байт 0x865a766 = таблица[6] (Armoury ❓)`
 - `port/src/missions/descr/m08.ts` — `*  людей в здании (Man.building) ❓ (у оригинала — в момент входа). */`
 - `port/src/missions/descr/m09.ts` — `// в порте (бой этапа 8 их не держит) ❓: событие`

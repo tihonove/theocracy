@@ -125,6 +125,11 @@
   Остальные замечания — во «Входящие» ниже и этапам 10/12.
 
 ## Входящие
+- 2026-11-25, от этапа 23 (дракон М6): `core/command.ts` — новые команды ядра `MissionObjectCommands`: `dragonSpawn
+  {province, x, y}` и `dragonDie {province, x, y, dir}` (клетки карты) — шов «миссия ставит объект ufoList, бой его ведёт»
+  (cMission_Dragon::Start/Check пишут поля cDragon; модули друг друга не знают). Исполняет модуль боя (`combat/dragon.ts`),
+  на заглушке — `unhandled`. `scripts/gen-assumptions.ts`: в `FILE_STAGE` — файлы дракона этапа 23 (`src/combat/dragon.ts`,
+  `src/app/dragon-view.ts`, `src/app/dragon-lab.ts`, `states/built/dragon.ts`, `src/missions/descr/m06.ts`).
 - 2026-11-25, от этапа 23 (Wonderbow): `core/save/types.ts` — комментарий `Building.armoury` уточнён (поля [slavesUsed,
   woodUsed, +0x18c = 1, workTime] — разбор `stages/23-mechanics/out/wonderbow.md`, ✅ сценарии wb-*), ❓ снят — блок «❓ в коде»
   вашего `out/assumptions.md` перегенерирован (строка ушла). `scripts/gen-assumptions.ts`: в `FILE_STAGE` — файлы этапа 23
