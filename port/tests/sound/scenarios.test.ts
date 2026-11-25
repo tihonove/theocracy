@@ -19,20 +19,16 @@ const groupOf = (f: string): string => {
   return best.length ? `group:${[...new Set(best)].sort().join(',')}` : f;
 };
 
-interface Strict { name: string; save: string | null; srv1: number; shift?: (pf: number) => number; known?: (d: string[]) => void; probes?: boolean }
+interface Strict { name: string; save: string | null; srv1: number; shift?: (pf: number) => number; known?: (d: string[]) => void }
 const STRICT: Strict[] = [
   { name: 'province-1', save: null, srv1: 3 },
   { name: 'enter-22-1', save: R4, srv1: 5 },
   { name: 'work-loops-1', save: S6, srv1: 9 },
   { name: 'views-1', save: null, srv1: 11 },
-  // прокрутка: камера порта двигается после кадра ядра (AppSession.tick: runner.stepBy, затем shellProvinceFrame), у эталона —
-  // до фона в том же кадре: звук порта на кадр позже, значения те же (scenarios.md, С6)
-  { name: 'scroll-1', save: null, srv1: 268, shift: pf => (pf > 104 ? pf - 1 : pf) },
-  // вход: камера сохранения вне карты (495,146) — эталон ограничивает её до первого кадра (1536,960), порт — после второго:
-  // петли фона на кадр 3 вместо 1, громкость та же (С4)
-  { name: 'enter-31-1', save: R4, srv1: 7, known: d => expect(d.map(x => x.replace(/^([−+]) (\d+) /, '$1 ')).sort()).toEqual(
-    ['+ loop ambient/erdo.wav 0 3 0 1 - -1', '+ loop ambient/siksag2.wav 39 25 0 0 - -1', '+ loop ambient/wind1.wav 3 25 0 2 - -1',
-      '− loop ambient/erdo.wav 0 3 0 1 - -1', '− loop ambient/siksag2.wav 39 25 0 0 - -1', '− loop ambient/wind1.wav 3 25 0 2 - -1']) },
+  // прокрутка: камера — до кадра ядра (AppSession.tick), звук видит её в том же кадре (С6)
+  { name: 'scroll-1', save: null, srv1: 268 },
+  // вход: камера сохранения вне карты (495,146) — в границы (1536,960) до первого кадра (С3)
+  { name: 'enter-31-1', save: R4, srv1: 7 },
 ];
 
 describe('сценарии против эталона: сервер игры — строка в строку', () => {
