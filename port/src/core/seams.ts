@@ -31,6 +31,9 @@ export interface SimContext {
   readonly manOrdered?: (man: Man) => boolean;
   /** На человека провинции есть ссылки живых в памяти (manRefs ≠ 0; шов CombatModule.referenced, этап 20). Нет — ссылок нет. */
   readonly manReferenced?: (s: GameState, province: number, man: number) => boolean;
+  /** Сколько ссылок cManREF на человека провинции держат узлы ИИ (cAIMan боевого ИИ, +0xc; шов AiModule.refCount, этап 26).
+   *  Нет — ИИ ссылок не держит. Модуль боя прибавляет их к своим (счётчик manRefs). */
+  readonly aiRefs?: (s: GameState, province: number, man: number) => number;
   /** Описание племени data/descr/tribe/tribe%d.dsc (27 чисел по порядку TRIBE_FIELDS загрузчика этапа 2: цены мира/союза,
    *  армия, рост…); нет файла — null (правила, которым оно нужно, отвечают «нет»). Этап 10. */
   readonly tribeDescr?: (tribe: number) => TribeDescr | null;
@@ -339,6 +342,8 @@ export interface AiModule extends SimModule {
   battleSetup?(s: GameState, province: number, ctx: SimContext): boolean;
   /** cBattleAI::Init 0x805f200 (после расстановки людей без места, до точек входа). Этап 17. */
   battleInit?(s: GameState, province: number, ctx: SimContext): void;
+  /** Ссылки cManREF на человека `man`, которые держит ИИ (узлы cAIMan боевого ИИ провинции; SimContext.aiRefs). Этап 26. */
+  refCount?(s: GameState, province: number, man: number): number;
 }
 
 /** Миссии Prophecy (этап 12): сценарий и обработчик миссий (iScenario/iMissionHandler). */
