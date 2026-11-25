@@ -20,6 +20,7 @@ import { magicPyramidView, magicView } from '../app/magic-lab.ts';
 import { aiView } from '../app/ai-lab.ts';
 import { missionViews } from '../app/missions/lab.ts';
 import { playView } from '../app/playthrough-lab.ts';
+import { armouryView } from '../app/armoury-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -237,6 +238,7 @@ export const VIEWS: LabView[] = [
   aiView(renderFrameInto), // этап 11: src/app/ai-lab.ts
   ...missionViews(renderFrameInto), // этап 12: src/app/missions/lab.ts
   playView(renderFrameInto), // этап 13: src/app/playthrough-lab.ts (полная игра)
+  armouryView(renderFrameInto), // этап 23: src/app/armoury-lab.ts (оружейная в цикле, Wonderbow)
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
