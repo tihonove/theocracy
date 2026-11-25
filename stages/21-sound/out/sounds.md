@@ -23,9 +23,9 @@
 | `ambient/rnd_pla/madar3.wav` |  |  | **не звучит** | группа sequence 0x084c9fa4 — обнулена в cProvince (FUN_081c80b0), не звучит<br>группа sequence 0x084c9fbc — обнулена в cProvince (FUN_081c80b0), не звучит<br>группа sequence 0x084c9fcc — обнулена в cProvince (FUN_081c80b0), не звучит | 0x081ed7f6 FUN_081ed430 (cProvince.c:40377)<br>0x081ed820 FUN_081ed430 (cProvince.c:40377)<br>0x081ed889 FUN_081ed430 (cProvince.c:40377) |  |
 | `ambient/rnd_swa/mocsarr.wav` |  |  | **не звучит** | группа sequence 0x084c9fcc — обнулена в cProvince (FUN_081c80b0), не звучит | 0x081ed889 FUN_081ed430 (cProvince.c:40377) |  |
 | `ambient/rnd_wat/tengerrnd.wav` |  |  | **не звучит** | группа sequence 0x084c9fb4 — обнулена в cProvince (FUN_081c80b0), не звучит | 0x081ed850 FUN_081ed430 (cProvince.c:40377) |  |
-| `ambient/siksag2.wav` | ✅ | ✅ build-1, combat-1, enter-22-1 (+11) | звучит | фон: петля местности 2 | 0x081d5310 FUN_081d5310 (cProvince.c:26343) | UI:provinceFrame |
-| `ambient/wind1.wav` | ✅ | ✅ build-1, combat-1, enter-31-1 (+10) | звучит | фон: петля местности 5 | 0x081d5310 FUN_081d5310 (cProvince.c:26343) | UI:provinceFrame |
-| `ambient/wind2.wav` | ✅ | ✅ build-1, combat-1, march-work-1 (+8) | звучит | фон: петля местности 1<br>фон: петля местности 7<br>cBld_Vampire: звук работы (петля) | 0x081d5310 FUN_081d5310 (cProvince.c:26343)<br>0x081b4980 cBuilding::vslot55() (cBuilding.c:1501) | UI:provinceFrame, NEW:buildingSound |
+| `ambient/siksag2.wav` | ✅ | ✅ build-1, combat-1, enter-22-1 (+12) | звучит | фон: петля местности 2 | 0x081d5310 FUN_081d5310 (cProvince.c:26343) | UI:provinceFrame |
+| `ambient/wind1.wav` | ✅ | ✅ build-1, combat-1, enter-31-1 (+11) | звучит | фон: петля местности 5 | 0x081d5310 FUN_081d5310 (cProvince.c:26343) | UI:provinceFrame |
+| `ambient/wind2.wav` | ✅ | ✅ build-1, combat-1, march-work-1 (+9) | звучит | фон: петля местности 1<br>фон: петля местности 7<br>cBld_Vampire: звук работы (петля) | 0x081d5310 FUN_081d5310 (cProvince.c:26343)<br>0x081b4980 cBuilding::vslot55() (cBuilding.c:1501) | UI:provinceFrame, NEW:buildingSound |
 
 ## builds
 
@@ -53,7 +53,7 @@
 
 | файл | эталон | в записи | статус | как звучит (по коду) | где | событие порта |
 |---|---|---|---|---|---|---|
-| `events/button1.wav` | ✅ | ✅ build-1, combat-1, enter-22-1 (+13) | звучит | событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>интерфейс: 66 мест (кнопки/ползунки) | 0x081de7d1 FUN_081de5d0 (cProvince.c:32122)<br>0x081de85b FUN_081de5d0 (cProvince.c:32122)<br>0x081de8b6 FUN_081de5d0 (cProvince.c:32122)<br>0x081df69c FUN_081de5d0 (cProvince.c:32122)<br>0x081df6dd FUN_081de5d0 (cProvince.c:32122)<br>0x08066970 FUN_08066970 (cApplication.c:953); 0x08067640 FUN_08067640 (cApplication.c:1323); 0x0807f8b0 cVOExitButton::cVOExitButton(?) (cVOExitButton.c:14) | UI:select, UI:buttonPress |
+| `events/button1.wav` | ✅ | ✅ build-1, combat-1, enter-22-1 (+14) | звучит | событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>событие 9 (play)<br>интерфейс: 66 мест (кнопки/ползунки) | 0x081de7d1 FUN_081de5d0 (cProvince.c:32122)<br>0x081de85b FUN_081de5d0 (cProvince.c:32122)<br>0x081de8b6 FUN_081de5d0 (cProvince.c:32122)<br>0x081df69c FUN_081de5d0 (cProvince.c:32122)<br>0x081df6dd FUN_081de5d0 (cProvince.c:32122)<br>0x08066970 FUN_08066970 (cApplication.c:953); 0x08067640 FUN_08067640 (cApplication.c:1323); 0x0807f8b0 cVOExitButton::cVOExitButton(?) (cVOExitButton.c:14) | UI:select, UI:buttonPress |
 | `events/button2.wav` |  |  | звучит | событие 6 (play)<br>событие 6 (play) | 0x081e018b FUN_081dfdb0 (cProvince.c:33036)<br>0x081e3897 FUN_081e2330 (cProvince.c:34432) | formation, UI:debugKeyN |
 | `events/button3.wav` | ✅ | ✅ combat-1, enter-22-1, enter-31-1 (+3) | звучит | событие 7 (play)<br>событие 7 (play) | 0x081a954a FUN_081a9500 (cBigMap.c:1234)<br>0x081c1d57 FUN_081c1c30 (cProvince.c:15491) | UI:realmClick, NEW:orderAck |
 | `events/cannot.wav` |  | ✅ build-1 | звучит | событие 11 (play) | 0x081e1738 FUN_081e0510 (cProvince.c:33443) | buildRefused |
