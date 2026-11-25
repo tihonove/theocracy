@@ -9,14 +9,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
-import { exactRun, hasRng, loadBattle, rngDirs } from './lib/rng-battles.ts';
+import { END, exactRun, hasRng, loadBattle, rngDirs } from './lib/rng-battles.ts';
 
-/** Бой → провинция и кадры, до которых порт совпадает с эталоном (ГСЧ, люди, сервер шага 18), — прогон 2026-11-25. */
+/** Бой → провинция и кадры, до которых порт совпадает с эталоном (ГСЧ, люди, сервер шага 18); END — до конца записи. */
 const EXPECT: Record<string, { prov: number; rng: number; men: number; srv: number }> = {
-  c2: { prov: 32, rng: 1328, men: 1276, srv: 1243 }, // число: кадры (бой 1433 кадра, сдача врага)
-  B1: { prov: 31, rng: 547, men: 525, srv: 525 }, // число: кадры (1066)
-  B2: { prov: 31, rng: 958, men: 708, srv: 1070 }, // число: кадры (1071)
-  B3: { prov: 31, rng: 629, men: 395, srv: 10 }, // число: кадры (630; ГСЧ — до конца записи)
+  c2: { prov: 32, rng: 1382, men: 1320, srv: 1243 }, // число: кадры (бой 1433 кадра, сдача врага)
+  B1: { prov: 31, rng: END, men: END, srv: 630 }, // число: кадры (1066)
+  B2: { prov: 31, rng: 958, men: END, srv: END }, // число: кадры (1071)
+  B3: { prov: 31, rng: END, men: 476, srv: 88 }, // число: кадры (630)
+  B4: { prov: 31, rng: 642, men: END, srv: 95 }, // число: кадры
+  C5: { prov: 32, rng: 1435, men: 1678, srv: 136 }, // число: кадры
 };
 
 const SLICE = join(repoRoot, 'stages/26-battle-exact/out/records/rng-battles.json');
@@ -39,10 +41,11 @@ const recs = Object.entries(EXPECT).filter(([b]) => hasRng(rngDirs()[b]));
 describe.skipIf(!recs.length)('бой против записи эталона кадр в кадр (вход с Load, без подстановок)', () => {
   it.each(recs)('%s', async (b, exp) => {
     const r = await exactRun(loadBattle(rngDirs()[b], exp.prov));
-    console.log(`${b}: ГСЧ входа порт/эталон ${r.enterPort}/${r.enterOracle}; кадр в кадр (конец сверки ${r.last}) — ГСЧ до ${r.rng - 1}, люди до ${r.men - 1}, сервер до ${r.srv - 1}; ${r.why.join('; ')}`);
+    const upTo = (f: number) => (f === END ? 'конца' : String(f - 1));
+    console.log(`${b}: ГСЧ входа порт/эталон ${r.enterPort}/${r.enterOracle}; кадр в кадр (конец сверки ${r.last}) — ГСЧ до ${upTo(r.rng)}, люди до ${upTo(r.men)}, сервер до ${upTo(r.srv)}; ${r.why.join('; ')}`);
     expect(r.enterPort).toBe(r.enterOracle); // ГСЧ входа: панель, подготовка карты, радар — как у эталона
-    expect(r.rng).toBeGreaterThan(exp.rng);
-    expect(r.men).toBeGreaterThan(exp.men);
-    expect(r.srv).toBeGreaterThan(exp.srv);
+    for (const k of ['rng', 'men', 'srv'] as const) { // до конца — точно; иначе — не раньше записанного кадра
+      if (exp[k] === END) expect(r[k], k).toBe(END); else expect(r[k], k).toBeGreaterThan(exp[k]);
+    }
   }, 900_000);
 });

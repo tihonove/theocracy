@@ -23,6 +23,9 @@ export const rngDirs = (): Record<string, string> => ({
   B1: join(workDir(), '26-battle-exact/rng/B1'),
   B2: join(workDir(), '26-battle-exact/rng/B2'),
   B3: join(workDir(), '26-battle-exact/rng/B3'),
+  B4: join(workDir(), '26-battle-exact/rng/B4'),
+  C5: join(workDir(), '26-battle-exact/rng/C5'),
+  SQ: join(workDir(), '26-battle-exact/rng/SQ'),
   'B1-17': join(workDir(), '17-ai-tactics/battle/B1'),
   'B2-17': join(workDir(), '17-ai-tactics/battle/B2'),
   'B3-17': join(workDir(), '17-ai-tactics/battle/B3'),
@@ -114,6 +117,8 @@ export function srvDiff(s: GameState, prov: number, row: ORow & { rs?: number; l
   return pc.routeSpent === row.rs && pc.lookSpent === row.la && pq === oq ? null : `rs/la ${pc.routeSpent}/${pc.lookSpent} ≠ ${row.rs}/${row.la}${pq === oq ? '' : ' очередь'}`;
 }
 
+/** «Расхождения нет до конца записи». */
+export const END = Number.POSITIVE_INFINITY;
 export interface Exact { enterPort: number; enterOracle: number; last: number; rng: number; men: number; srv: number; why: string[] }
 /** Порт против записи: ГСЧ входа и первый кадр расхождения ГСЧ / людей / сервера шага 18 (last — кадр конца сверки). */
 export async function exactRun(b: OBattle): Promise<Exact> {
@@ -136,5 +141,5 @@ export async function exactRun(b: OBattle): Promise<Exact> {
     if ((rng && men && srv) || f === last) break;
     portFrame(p);
   }
-  return { enterPort, enterOracle, last, rng: rng || last, men: men || last, srv: srv || last, why };
+  return { enterPort, enterOracle, last, rng: rng || END, men: men || END, srv: srv || END, why };
 }

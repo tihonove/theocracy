@@ -14,7 +14,7 @@ start.tsg, rnd.bin, rnd.jsonl, rnd-check.json, trace.jsonl (снимок кад�
 stages/17-ai-tactics/src/olib.py (чужой src не импортируем); rndshim.so — бинарник этапа 17
 (work/17-ai-tactics/rnd/rndshim.so, sha256 — stages/17-ai-tactics/out/manifest-scenarios.sha256).
 """
-import argparse, bisect, glob, hashlib, json, re, struct, sys, threading, time
+import argparse, bisect, glob, hashlib, json, re, struct, subprocess, sys, threading, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from olib17 import *  # noqa
@@ -33,8 +33,12 @@ REC_SIZE = 48
 # stages/8-combat/src/battles_x.py (look_fields, LOOK_SERVER)
 LOOK_OFF, LOOK_SIZE = 0x19c, 0x44
 LOOK_SERVER = 0x859ae40
-MAN_FIELDS.update(tgtX=(0x111, '<i'), tgtY=(0x115, '<i'), tmask=(0x1a0, '<I'), speed=(0x166, '<H'), stepAcc=(0x168, '<h'))
-TFIELDS |= {'tgtX', 'tgtY', 'tmask', 'speed', 'stepAcc', 'routePos'}
+MAN_FIELDS.update(tgtX=(0x111, '<i'), tgtY=(0x115, '<i'), tmask=(0x1a0, '<I'), speed=(0x166, '<H'), stepAcc=(0x168, '<h'),
+                  shooter=(0x187, '<H'))
+TFIELDS |= {'tgtX', 'tgtY', 'tmask', 'speed', 'stepAcc', 'routePos', 'shooter'}
+MANREFS = 0x8601108                                               # int manRefs[] (notes-manrefs.md)
+SQUAD = MAIN / 'work/8-combat/squad'                              # бой отряда этапа 8 (squad.py: start.tsg, setup.json)
+FOE_AT = (560, 500)                                               # squad.py: точка появления врагов консолью
 
 
 def look_fields(b):
@@ -49,7 +53,19 @@ BATTLES = {
     'B1': (MAIN / 'work/17-ai-tactics/battle/B1/start.tsg', 31, 150),
     'B2': (MAIN / 'work/17-ai-tactics/battle/B2/start.tsg', 31, 150),
     'B3': (MAIN / 'work/17-ai-tactics/battle/B3/start.tsg', 31, 150),
+    # этап 26, заход 2: B4 — старт B1 с армией Axocopan 40; C5 — c1/arr этапа 13 с армией в 32 = 10;
+    # SQ — бой отряда этапа 8 (своя 25, командир + 5 мечников; 5 врагов консолью `man swordsman 1 5`)
+    'B4': (MAIN / 'work/17-ai-tactics/battle/B1/start.tsg', 31, 150, 'g.empireAI[1].provinces[31].army = 40;'),
+    'C5': (MAIN / 'work/13-playthrough/play/c1/arr.tsg', 32, 150, 'g.empireAI[1].provinces[32].army = 10;'),
+    'SQ': (SQUAD / 'start.tsg', 25, 150),
 }
+
+
+def edit_tsg(src, dst, js):
+    r = subprocess.run(['node', '--import', './register.mjs', 'edit-tsg.ts', str(src), str(dst), js], cwd=HERE,
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-2000:])
 
 
 class ProvTracer:
@@ -75,6 +91,7 @@ class ProvTracer:
             if pp != P:
                 continue
             men[i] = self.mem.man(p, self.fields)
+            men[i]['refs'] = struct.unpack('<i', self.mem.read(MANREFS + 4 * i, 4))[0]
             lp = struct.unpack('<I', self.mem.read(p + LOOK_OFF, 4))[0]
             if lp:
                 men[i]['look'] = look_fields(self.mem.read(lp, LOOK_SIZE))
@@ -119,25 +136,36 @@ class ProvTracer:
 
 
 def battle(name):
-    src, prov, secs = BATTLES[name]
+    src, prov, secs, *js = BATTLES[name]
     D = OUT / name
     shutil.rmtree(D, ignore_errors=True)
     D.mkdir(parents=True)
-    put(src, D / 'start.tsg')
-    put(src, D / 'in' / 'save00.tsg')
+    if js:
+        edit_tsg(src, D / 'start.tsg', js[0])
+    else:
+        put(src, D / 'start.tsg')
+    put(D / 'start.tsg', D / 'in' / 'save00.tsg')
     put(RNDSHIM, D / 'in' / 'rndshim.so')
     s = Session(f's26-rng-{name}', scen=('menu',), saves=D / 'in', env=RNDSHIM_ENV)
-    meta = dict(id=name, start=str(src.relative_to(MAIN)), prov=prov)
+    meta = dict(id=name, start=str(src.relative_to(MAIN)), prov=prov, edited=js[0] if js else None)
     tr = None
     try:
         s.load(0)
         meta['globLoad'] = s.mem.glob()
         tr = ProvTracer(s.mem)
-        x, y = TOWN[prov]
-        s.mark()
-        s.live(f'move {x} {y}', 'sleep 0.3', f'rclick {x} {y}')
-        if not s.live('wait_log "Shell Changed to Province Shell" 30'):
-            raise RuntimeError(f'не вошли в {prov}')
+        if prov == 25:
+            s.to_province()
+            known = set(s.mem.men())
+            meta['spawnFrame'] = [s.mem.frame()]
+            s.console('man swordsman 1 5', 'created', at=FOE_AT)
+            meta['spawnFrame'].append(s.mem.frame())
+            meta['foe'] = sorted(set(s.mem.men()) - known)
+        else:
+            x, y = TOWN[prov]
+            s.mark()
+            s.live(f'move {x} {y}', 'sleep 0.3', f'rclick {x} {y}')
+            if not s.live('wait_log "Shell Changed to Province Shell" 30'):
+                raise RuntimeError(f'не вошли в {prov}')
         s.mark()
         t0 = time.time()
         ended = s.live(f'wait_log "Battle situation end" {secs}')

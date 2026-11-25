@@ -9,7 +9,7 @@ import { pickUp } from './pickup.ts';
 import { formationAttack } from './formation-fight.ts';
 import { follow, formPos, inPlace, teamArrived, teamReady } from './squad.ts';
 import {
-  attackPerson, attackStep, isFormationLeader, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, FST,
+  attackPerson, attackStep, isFormationLeader, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, runTarget, FST,
   targetOf, vaporize,
 } from './fight.ts';
 import { isEnemyTribe, REVEAL_FRAMES } from './fighter.ts';
@@ -374,13 +374,14 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
   // шаг 5: приказы игрока — команды ядра, исполнены до кадра (combatCommand: userCmd)
-  const gone: Man[] = [];
+  // Призрак в кадре не удаляется: cMan::Process для doing 10 лишь возвращает manRefs ≠ 0, а cManList::Do FUN_08147c40
+  // результат не смотрит (у командира 0 — только Fatal при подчинённых) 📖; удаление — в сутках (EatHealBirth) ✅ трасса
+  // B2/B3/B4 этапа 26: призрак со счётчиком 0 живёт до конца боя, номер не переходит к выпавшему предмету.
   for (const { man } of menOfFrame(c.p)) { // шаг 9: племена 0…10, командиры → одиночки → подчинённые
-    if (man.doing === DOING.ghost) { if (!referenced(c, man.index)) gone.push(man); continue; } // cMan::Process → manRefs ≠ 0
+    if (man.doing === DOING.ghost) continue;
     if (!driven(man) || (!onMap(man) && !man.building)) continue;
     manProcess(c, man, vm);
   }
-  for (const m of gone) removeMan(c.p, m);
   // шаг 10: птицы (вид); шаг 11: ufoList — снаряды (заклинания и cUFO — этапы 9, 12)
   ufoFrame(c);
   // шаг 13: миссии (этап 12); шаг 14: боевой ИИ cBattleAI — при hostilesPresent (шов SimContext.provinceAi, этап 17)
@@ -389,17 +390,6 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   serviceFrame(c); // шаг 18: очереди пути и осмотра
   // флаг +0x40aad (конец боя, FUN_081d85d0): цикл провинции (0x8181b..) прерывается — выход в Realm, там Realm_CheckGameEnd
   if (provLive(c.p).battle?.endFlag && s.screen.kind === 'province' && s.screen.province === province) ctx.dispatch({ type: 'leaveProvince' });
-}
-
-/** Убрать человека из списков провинции (cManList: cMan::Process вернул 0) 📖. */
-function removeMan(p: Province, m: Man): void {
-  const l = p.men[m.tribe];
-  if (!l) return;
-  const i = l.singles.indexOf(m);
-  if (i >= 0) { l.singles.splice(i, 1); return; }
-  for (const gr of l.groups) { const k = gr.members.indexOf(m); if (k >= 0) { gr.members.splice(k, 1); return; } }
-  const g = l.groups.findIndex(x => x.leader === m);
-  if (g >= 0 && !l.groups[g].members.length) l.groups.splice(g, 1);
 }
 
 /** Вход в провинцию: живое состояние людей заново (Man_ResetRuntime; Man_PlaceOnMap — таймеры боя 0) 📖, очередь пуста. */

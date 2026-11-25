@@ -252,6 +252,15 @@ export const formFound = (m: Man): number[] => fightOf(m).lookF?.set ?? [];
 /** FUN_080b2000 (ClearManArrays) для набора найденных строя. */
 export function clearFormFound(m: Man): void { const l = fightOf(m).lookF; if (l) l.set = []; }
 
+/** Немедленный осмотр типа 4 (FUN_08065890 с задержкой −1 → FUN_0814ab30): все подходящие на спирали, по порядку обхода;
+ *  цена (+1 смещение, +1 занятая клетка — без +1 за подходящего, в отличие от типа 9) — в сервер 📖 (боевой ИИ: осмотр
+ *  жреца AI_PriestCastSpells, ✅ B3 этапа 26 — цена шага 18 кадра 11). */
+export function lookCollectNow(g: MenGrid, pc: ProvinceCombat, cx: number, cy: number, radius: number, mask: number = ALL_TRIBES, flags: number = FLAGS.seen): Man[] {
+  const ids: number[] = [];
+  pc.lookAcc = (pc.lookAcc ?? 0) + lookCollect(g, cx, cy, radius, mask, flags, ids);
+  return ids.map(i => g.byIndex.get(i)!).filter(Boolean);
+}
+
 /** FUN_0814ab30 (типы 4, 5): все люди на спирали d < радиуса, у кого (mask & tribeMask) ≠ 0 и все флаги есть, — в набор по
  *  порядку обхода. Цена: +1 за смещение, +1 за занятую клетку. Край — как FUN_08149990 📖. */
 function lookCollect(g: MenGrid, cx: number, cy: number, radius: number, mask: number, flags: number, out: number[]): number {
