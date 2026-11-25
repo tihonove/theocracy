@@ -402,9 +402,14 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
   for (const { man } of menOfFrame(p)) {
     if (frame !== undefined && man.combat && man.combat.mv.seenFrame === frame) continue; // уже ведёт шов экономики в этом кадре
     const mv = resetLive(man).mv;
-    // Man_PlaceOnMap 0x8095860 (FUN_081ca040 при входе, у всех людей провинции) → Man_GoToWork → SetDoing(0) FUN_0809bf60:
-    // длина анимации стояния до первого кадра (Man_ResetRuntime ставит 1) 📖, ✅ трасса rndshim c2/B1–B3: кадр 1, endFrame 8
-    if (man.doing === DOING.stand) mv.endFrame = animOf(man, DOING.stand)?.n ?? mv.endFrame;
+    // Man_PlaceOnMap 0x8095860 (FUN_081ca040 при входе, у всех людей провинции): живой, не doing 2 и не призрак (10) —
+    // Man_GoToWork → SetDoing(0) FUN_0809bf60: doing 0 (и у сохранённых шедшими, в том числе в постройке) и длина анимации
+    // стояния до первого кадра (Man_ResetRuntime ставит 1) 📖, ✅ трасса rndshim c2/B1–B3: кадр 1, endFrame 8;
+    // ✅ кадры панели постройки этапа 15 (носильщики выходят в первом кадре — panels-v2-nm)
+    if (man.cur[0] > 0 && man.doing !== DOING.dying && man.doing !== DOING.ghost) {
+      man.doing = DOING.stand;
+      mv.endFrame = animOf(man, DOING.stand)?.n ?? mv.endFrame;
+    }
   }
   const pc = provLive(p);
   pc.queue = pc.queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));
