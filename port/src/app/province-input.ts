@@ -92,6 +92,13 @@ const inWin = (p: Pt, w: Rect) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w &&
 const bound = (c: ProvCamLike, v: Pt, ctx: ProvinceCtx, viewId = c.viewId): Pt =>
   viewId === VIEW_MAP ? v : boundView(v, winOf(c), worldPx(ctx.grid, viewId === VIEW_FAR), viewId === VIEW_FAR);
 
+/** Камера при входе в провинцию — в границах вида сразу (BoundCoord до первого кадра: у эталона камера сохранения вне
+ *  карты (495,146) уже в кадре 1 стоит в (1536,960) ✅ ev=cam enter-31 этапа 21). */
+export function provBoundCam<T extends ProvCamLike>(c: T, ctx: ProvinceCtx): T {
+  const view = bound(c, c.view, ctx);
+  return view.x === c.view.x && view.y === c.view.y ? c : { ...c, view };
+}
+
 function withInput<T extends ProvCamLike>(c: T, f: (i: ProvInput) => ProvInput): T { return { ...c, input: f(c.input ?? provInputIdle()) }; }
 
 /** Смена вида: FUN_081d8970 (ближний; p — точка окна карты), FUN_081d8c30 (дальний), FUN_081d8ed0 (карта); рамка сброшена. */

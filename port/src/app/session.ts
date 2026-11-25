@@ -3,7 +3,7 @@
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
 import {
-  createRunner, parseModuleSpec, defaultParams, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
+  createRunner, parseModuleSpec, defaultParams, provinceFrameDue, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
   type Command, type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
@@ -14,7 +14,7 @@ import {
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, shellFrame, shellInput, shellProvinceFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
-import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
+import { provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
@@ -377,17 +377,21 @@ export class AppSession {
       // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
       const entered = screenOf(this.game.state, province).province;
       await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
-      if (send) {
-        this.game.runner.send({ type: 'enterProvince', province });
-        this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
-      }
-      // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
+      // экран провинции: камера, вид и панель — из сохранения провинции (кусок В; вход их не меняет — viewX/viewY, panelToggle)
       const sc = screenOf(this.game.state, province);
       await this.res.load([...infoFiles(), ...provincePanelFiles({ state: this.game.state, province, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
       this.lay.provinceBar = provinceBarRegions(this.res);
-      const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
+      const cam: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
+      // камера сохранения может быть вне карты — в границы до первого кадра, и камера экрана — до команды входа: первый кадр
+      // провинции (в stepBy(0)) у звука уже с ней (как у оригинала: фон кадра 1 по камере в границах ✅ enter-31 этапа 21)
+      const prov = provBoundCam(cam, { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
+        playerTribe: sc.people?.playerTribe ?? 0, speed: this.game.state.save.game.settings51 });
       if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
+      if (send) {
+        this.game.runner.send({ type: 'enterProvince', province });
+        this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
+      }
     }).finally(() => { this.transits--; });
   }
 
@@ -406,10 +410,14 @@ export class AppSession {
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) {
-      const f0 = provinceFrames(this.game.state);
+      const f0 = provinceFrames(this.game.state), sc = this.game.state.screen;
+      // кадр провинции ядра (люди) — в тот же такт кадр прокрутки оболочки (камера): одно решение, этап 18. Камера — ДО кадра
+      // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
+      // кадре (этап 21: scroll-1 ✅ ev=cam). Кадр ядра будет, если он уже в провинции и пришло время (provinceFrameDue).
+      const due = sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
+      if (due) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit());
       const ev = this.game.runner.stepBy(dtUs);
-      // кадр провинции ядра (люди) — в тот же такт кадр прокрутки оболочки (камера): одно решение, этап 18
-      if (provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit());
+      if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit()); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
     }
