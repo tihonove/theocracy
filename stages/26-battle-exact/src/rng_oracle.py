@@ -318,6 +318,56 @@ def manifest():
     log(len(lines), 'файлов')
 
 
+# заход 3: W0 — поход войска в лагерь куска c0 этапа 13 (новая партия → 25 → L-лагерь → рамка → правый клик по лагерю), с
+# трассой ГСЧ и людьми по кадрам; после похода — Realm и сохранение (порядок людей отряда = порядок входа в лагерь).
+# Точки экрана — копия stages/13-playthrough/src/play_oracle.py (CAMP_AT, CAMP_CLICK, WARRIORS_RECT, rect)
+CAMP_AT, CAMP_CLICK, WARRIORS_RECT = (250, 450), (240, 440), (160, 180, 300, 365)
+
+
+def walk(name='W0'):
+    D = OUT / name
+    shutil.rmtree(D, ignore_errors=True)
+    (D / 'in').mkdir(parents=True)
+    put(RNDSHIM, D / 'in' / 'rndshim.so')
+    s = Session(f's26-rng-{name}', scen=('menu', 'prophecy', 'province'), saves=D / 'in', env=RNDSHIM_ENV, idle=900)
+    meta = dict(id=name, start='новая партия (menu prophecy province)', prov=25)
+    tr = ProvTracer(s.mem)
+    try:
+        s.live('sleep 1')
+        meta['f0'] = s.mem.frame()
+        s.live('key l', 'sleep 1', f'move {CAMP_AT[0]} {CAMP_AT[1]}', 'sleep 0.8', f'click {CAMP_AT[0]} {CAMP_AT[1]}', 'sleep 1.5')
+        meta['fCamp'] = s.mem.frame()
+        x0, y0, x1, y1 = WARRIORS_RECT
+        s.live(f'move {x0} {y0}', 'down', 'sleep 0.2', f'move {(x0 + x1) // 2} {(y0 + y1) // 2}', 'sleep 0.2',
+               f'move {x1} {y1}', 'sleep 0.2', 'up', 'sleep 0.8')
+        meta['fRect'] = s.mem.frame()
+        s.live('move 760 590', 'sleep 0.5', f'move {CAMP_CLICK[0]} {CAMP_CLICK[1]}', 'sleep 0.3')
+        meta['fClickBefore'] = s.mem.frame()
+        s.live(f'rclick {CAMP_CLICK[0]} {CAMP_CLICK[1]}')
+        meta['fClickAfter'] = s.mem.frame()
+        s.live('sleep 14')
+        meta['frames'] = tr.stop(D / 'trace.jsonl')
+        tr = None
+        s.to_realm()
+        put(s.save(1), D / 'after.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, str(e)
+        log('ОШИБКА', e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        s.quit()
+    for f in ('game.log', 'game.tlog'):
+        if (s.dir / f).exists():
+            put(s.dir / f, D / f)
+    if RND_BIN.exists():
+        put(RND_BIN, D / 'rnd.bin')
+    meta['run'] = str(s.dir.relative_to(MAIN))
+    (D / 'meta.json').write_text(json.dumps(meta, indent=1, ensure_ascii=False))
+    analyse(D)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('task', choices=['run', 'analyse', 'slice', 'manifest'])
@@ -326,7 +376,7 @@ def main():
     if a.task == 'run':
         for b in a.ids or list(BATTLES):
             stop_check()
-            battle(b)
+            walk(b) if b.startswith('W') else battle(b)
     elif a.task == 'slice':
         slice_()
     elif a.task == 'manifest':
