@@ -104,7 +104,15 @@ function memberRest(c: MoveCtx, m: Man, leader: Man): void {
 /** Rest 0x10 — куда собираться (cMan::Process 0x80a43..) 📖: строевой командир — место строя (GetFormPosOnMap); иначе точка
  *  у командира trunc(Rnd·(2k+1) − k) по x и y, k = ⌊2√n⌋ ❓ (у оригинала 2√n в x87 без округления); затем идти (0xf). */
 function gather(c: MoveCtx, m: Man, leader: Man): void {
-  const mv = liveOf(m).mv;
+  const mv = liveOf(m).mv, lmv = liveOf(leader).mv, lmode = liveOf(leader).rt.mode;
+  // командир идёт (mode 0, 0x80a4062…0x80a522c): к его цели — строевой: место строя при командире в его цели (FUN_080a79b0),
+  // иначе сама цель; приказ FUN_080a85d0(this, место, 1, 1) — userCmd «идти» 📖, ✅ трасса B1 (кадр 24 → 25: Move/1)
+  if (lmode === MODE.move) {
+    const at = leader.formationLeading ? formPos(c, m, { x: lmv.destX, y: lmv.destY }) : { x: lmv.destX, y: lmv.destY };
+    mv.userCmd = { cmd: CMD.move, x: at.x, y: at.y, flag: true };
+    return;
+  }
+  if (lmode === MODE.toBuilding) { mv.userCmd = { cmd: CMD.toBuilding, building: lmv.destBuilding, flag: true }; return; } // Man_CmdToBuilding(цель командира) 0x80a51cd
   if (leader.formationLeading) {
     const p = formPos(c, m);
     mv.destX = p.x; mv.destY = p.y;
@@ -187,7 +195,10 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
     case MODE.move:
       if (rt.status === STATUS.walk) {
         if (!formBusy && walkToTarget(c, m)) goToWork(c, m);
-        if (!mv.cmdFlag && rt.mode === MODE.move) lookAround(c, m); // vslot13 осмотр
+        // vslot13 осмотр — только не у строевого командира с подчинёнными (0x80a1940…0x80a1986: у него vslot17 и шаг, без
+        // осмотра) 📖, ✅ трасса c2/B1 этапа 26 (Comm1 с отрядом идёт без запроса осмотра: тип 10)
+        const team = isFormationLeader(m) && !!c.p.men[m.tribe]?.groups.find(g => g.leader === m)?.members.length;
+        if (!team && !mv.cmdFlag && rt.mode === MODE.move) lookAround(c, m);
         if (rt.mode === MODE.move && rt.status === STATUS.walk && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
           const x = mv.destX, y = mv.destY;
           goToWork(c, m);

@@ -29,6 +29,19 @@ NAMES = REPO / 'stages/4-balance/out/names'
 TFIELDS = {'x', 'y', 'mode', 'status', 'doing', 'hp', 'mhp', 'st', 'att', 'def', 'xp', 'tribe', 'caste', 'target',
            'atkTarget', 'leader', 'building', 'dir', 'frame', 'endFrame', 'destX', 'destY', 'routeLen', 'prov', 'food'}
 REC_SIZE = 48
+# запрос осмотра (+0x19c → cLookAroundInterface, 0x44 байта), сервер осмотра, tribeMask, цель погони — копия
+# stages/8-combat/src/battles_x.py (look_fields, LOOK_SERVER)
+LOOK_OFF, LOOK_SIZE = 0x19c, 0x44
+LOOK_SERVER = 0x859ae40
+MAN_FIELDS.update(tgtX=(0x111, '<i'), tgtY=(0x115, '<i'), tmask=(0x1a0, '<I'), speed=(0x166, '<H'), stepAcc=(0x168, '<h'))
+TFIELDS |= {'tgtX', 'tgtY', 'tmask', 'speed', 'stepAcc', 'routePos'}
+
+
+def look_fields(b):
+    nxt, prv = struct.unpack_from('<II', b, 0)
+    cx, cy = struct.unpack_from('<ii', b, 0xc)
+    return dict(q=int(bool(nxt and prv)), cx=cx, cy=cy, rad=b[0x14], type=struct.unpack_from('<i', b, 0x18)[0],
+                ready=b[0x38], found=struct.unpack_from('<H', b, 0x39)[0], delay=struct.unpack_from('<h', b, 0x40)[0])
 # имя → (старт, провинция, предел секунд). c2 — кусок c2 этапа 13 (before.tsg: армия Axocopan в 32 = 6);
 # B1–B3 — старты этапа 17 (вход в 31, 24 воина игрока, армия Axocopan 20 / 60 / 158).
 BATTLES = {
@@ -62,6 +75,9 @@ class ProvTracer:
             if pp != P:
                 continue
             men[i] = self.mem.man(p, self.fields)
+            lp = struct.unpack('<I', self.mem.read(p + LOOK_OFF, 4))[0]
+            if lp:
+                men[i]['look'] = look_fields(self.mem.read(lp, LOOK_SIZE))
         ai = self.mem.u32(AI_PTR)
         st = self.mem.read(ai + 0x14, 5) if ai else None
         return dict(prov=P, ai=[ai, st[0], struct.unpack('<i', st[1:5])[0]] if ai else None, men=men)
