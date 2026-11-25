@@ -1,13 +1,15 @@
 // М6 Rise of the Beast — cMission_Dragon, провинция 43 📖 formulas.md §2.6.
-// Дракона (cDragon / cDragonBall: ИИ, урон, ГСЧ) в порте нет ❓ — миссия создаёт событие; цель (кольцо в пещеру), успех и
-// провал — по коду.
+// Дракона ведёт модуль боя (этап 23, stages/23-mechanics/out/dragon.md): миссия ставит его командой ядра dragonSpawn (Start)
+// и велит умереть у пещеры командой dragonDie (Check, кольцо внутри). У дракона нет HP — «убить» его можно только так;
+// успех миссии — на следующей проверке после этой команды (+0x44 := 0), как в оригинале 📖.
 import { COMPLETE, M, RESULT, setFlag } from '../handler.ts';
 import { ITEM, dropItem, menIn } from '../body.ts';
 import { alive } from '../people.ts';
 import { BASE, briefing, changeOwner, noPlayerMen, outcomeText, player, province, requestExit, textKey, type MCtx, type MissionDescr } from './base.ts';
 import { lastTarget } from './targets.ts';
 
-const DRAGON_AT = { x: 35, y: 35 }; // число: cDragon в клетке (35,35) (Start 0x821b390, FUN_08176b70)
+const DRAGON_AT = { x: 35, y: 35 }; // число: cDragon в клетке карты (35,35) (Start 0x821b390, FUN_08176b70)
+const DIE_DIR = 3; // число: направление смерти дракона — 3 (down), cDragon +0x1c (Check 0x821b490)
 /** Награда (Finish 0x821b840) 📖: предмет → точка карты. */
 const LOOT: readonly (readonly [number, number, number])[] = [
   [ITEM.Earring_of_Life, 154, 198], [ITEM.Medalion_of_Antimagic, 155, 203], [ITEM.Mask_of_Protection, 157, 207], // число: точки предметов (0x821b840)
@@ -32,13 +34,17 @@ export const m06: MissionDescr = {
     if (!c.live.sub.cave) c.ctx.emit({ type: 'missionWarning', mission: c.n, text: 'Dragon mission: no cave' }); // у оригинала Fatal
     c.live.sub.ringOut = 1;
     c.ctx.emit({ type: 'missionDragon', province: c.prov, action: 'spawn', x: DRAGON_AT.x, y: DRAGON_AT.y });
+    c.ctx.dispatch({ type: 'dragonSpawn', province: c.prov, x: DRAGON_AT.x, y: DRAGON_AT.y }); // new cDragon, FUN_08176b70, prov vslot +0x9c
   },
   check(c) { // 0x821b490: нет живых → 2; +0x44 = 0 → 1 (перекрывает); кольцо в пещере → дракон в пещеру, +0x44 := 0
     let r: number = noPlayerMen(c) ? RESULT.fail : RESULT.none;
     if (c.live.sub.ringOut === 0) r = RESULT.success;
     else if (ringInCave(c)) {
       const b = province(c).buildings.find(x => x.index === c.live.sub.cave);
-      c.ctx.emit({ type: 'missionDragon', province: c.prov, action: 'toCave', x: (b?.x ?? 1) - 1, y: b?.y ?? 0 }); // пещера.x − 1, пещера.y
+      const x = (b?.x ?? 1) - 1, y = b?.y ?? 0; // пещера.x − 1, пещера.y (+0x98, +0x9c)
+      c.ctx.emit({ type: 'missionDragon', province: c.prov, action: 'toCave', x, y });
+      c.ctx.dispatch({ type: 'dragonDie', province: c.prov, x, y, dir: DIE_DIR }); // дракон +0x2c, +0x30, +0x1c = 3, +0x22 := 1
+      // камера на пещеру (prov vslot +0xd4, FUN_081d8970, FUN_081e74d0) — вид, в порте нет ❓
       c.live.sub.ringOut = 0; // успех — на следующей проверке
     }
     return r;

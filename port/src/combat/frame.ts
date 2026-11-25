@@ -18,6 +18,7 @@ import { dirTo, manAt, step } from './grid.ts';
 import { itemsTick, type ItemWorld } from './items.ts';
 import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
 import { ufoFrame } from './missiles.ts';
+import { freshDragons } from './dragon.ts';
 import { bodyOf, castMode, chPriestLook, teleportMode } from './cast.ts';
 import { CMD } from './orders.ts';
 import { isAlive, type CombatEnv } from './fighter.ts';
@@ -393,5 +394,6 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
   }
   const pc = provLive(p);
   pc.queue = pc.queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));
-  resetLooks(pc); pc.ufos = []; pc.battle = undefined; pc.routeSpent = 0; pc.lookSpent = 0; // vslot1: бой и очереди заново
+  // ufoList заново; дракон, поставленный миссией при этом входе (Start — в конце vslot1, после очистки), остаётся (этап 23)
+  resetLooks(pc); pc.ufos = freshDragons(pc.ufos ?? []); pc.battle = undefined; pc.routeSpent = 0; pc.lookSpent = 0; // vslot1: бой и очереди заново
 }
