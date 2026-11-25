@@ -96,10 +96,11 @@ describe('нападение и удар (§4.5: Guard, BloodThirst, AttackPerso
     for (let i = 0; i < 60 && dead.doing !== DOING.ghost; i++) frame(f);
     expect(dead.doing).toBe(DOING.ghost); // анимация смерти 47 кадров → Man_Vaporize (до конца боя — 50 кадров без врагов)
     expect(f.s.screen.kind).toBe('province');
-    // призрак остаётся в списке, пока на него ссылаются (у убийцы — найденный осмотром, manRefs); сняли ссылки — уходит
+    // призрак остаётся в списке и без ссылок: cManList::Do FUN_08147c40 результат cMan::Process не смотрит — удаление только в
+    // сутках (EatHealBirth) 📖, ✅ трассы B2/B3/B4 этапа 26 (призрак со счётчиком manRefs 0 живёт до конца боя)
     for (const x of [killer]) { const ft = fightOf(x); ft.target = ft.attackTarget = 0; ft.look.found = 0; ft.look.man = 0; }
     for (let i = 0; i < 2; i++) frame(f);
-    expect(f.s.save.game.realm.provinces.items[f.province].men[dead.tribe].singles).not.toContain(dead);
+    expect(f.s.save.game.realm.provinces.items[f.province].men[dead.tribe].singles).toContain(dead);
     for (let i = 0; i < 10 && f.s.screen.kind === 'province'; i++) frame(f);
     expect(f.s.screen.kind).toBe('realm'); // конец боя: флаг +0x40aad — выход из провинции (FUN_081d85d0)
   });

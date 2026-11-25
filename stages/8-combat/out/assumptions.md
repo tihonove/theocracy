@@ -287,7 +287,6 @@
 - `port/src/combat/look.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/look.ts` — `l.ready = true; // ❓ типы 2–5, 7–9 (кроме колбэка иезуита) (осмотр строя — в порте перебором прямоугольника, formation-fight.ts; ИИ — этап 11)`
 - `port/src/combat/missiles.ts` — `// (cBullet::vslot2 0x8257fc0). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
-- `port/src/combat/missiles.ts` — `/** Класс снаряда касты (vslot11): 0 cArrow, 1 cSpear, 2/3 cBullet, каста 40 — cRocket; герои — cHeroArrow/cHeroSpear ❓`
 - `port/src/combat/missiles.ts` — `if (!s) return; // ❓ у оригинала — обращение к стрелку без проверки`
 - `port/src/combat/move.ts` — `// FUN_0809c340. Скорость — Man_UpdateSpeed куска Б (formulas.ts). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/move.ts` — `/** Что движению нужно от кадра провинции (шов к бою, куску Д): «надо охранять» (FUN_080a0400 — в провинции враги ❓),`
