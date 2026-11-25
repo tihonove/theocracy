@@ -8,8 +8,8 @@ import { BUILDING_TYPES, IS_LEADER_CASTE, menOf, type Building, type Man } from 
 import { construct, dropItems, recalcNew, unlink } from './drop.ts';
 import { isAlive, type Fighter } from './fighter.ts';
 import { isFighter, updateVision } from './formulas.ts';
-import { onMap } from './grid.ts';
-import { DOING, liveOf, resetLive } from './live.ts';
+import { menOfFrame, onMap } from './grid.ts';
+import { DOING, liveOf, provLive, resetLive } from './live.ts';
 import { fighterFor, goToWork, type MoveCtx } from './move.ts';
 import { leaveBuilding } from './orders.ts';
 import { kill, removeFromTeam, unassignWork } from './squad.ts';
@@ -68,15 +68,19 @@ export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   const shooter = m.combat?.rt.shooter ?? 0; // Man_Die/Vaporize не отпускают +0x187 — призрак держит стрелка до выхода 📖 ✅ c2
   const l = (c.p.men[m.tribe] ??= { groups: [], singles: [] });
   // старый объект — призрак с номером нового (Man_Die + Man_Vaporize, обмен номеров) на месте старого в списке ✅ B5 р2: №285
-  const ghost: Man = { ...m, cur: [0, ...m.cur.slice(1)], items: [], index: fresh.index, doing: DOING.ghost, combat: undefined };
+  const ghost: Man = { ...m, cur: [0, ...m.cur.slice(1)], items: [], index: fresh.index, doing: DOING.ghost, combat: m.combat };
+  // Живые поля — у старого объекта (призрака): его запросы осмотра и пути остаются в очередях серверов под его новым номером,
+  // а запрос «следить за человеком» (тип 6, +0x24 — указатель на объект, не номер) у других — тоже за ним ✅ B1 @631
+  // этапа 26 (призрак №367 — запрос в хвосте очереди, №787 «нашёл» 367) 📖 Man_CloneAsCaste 0x81bed40.
+  rekeyQueues(c, m.index, fresh.index);
   const old = { cur: m.cur.slice(), max: m.max.slice(), food: m.food, xp: m.xp, dir: m.dir, poisoned: m.poisoned, items: m.items };
   const keep = { index: m.index, x: m.x, y: m.y, building: m.building, tribe: m.tribe };
   if (m.workBuilding) unassignWork(c, m);
   const at = l.singles.indexOf(m);
   if (at >= 0) l.singles[at] = ghost; else { unlink(c, m); l.singles.push(ghost); }
   c.g.byIndex.set(ghost.index, ghost);
-  if (shooter) resetLive(ghost).rt.shooter = shooter;
-  for (const k of Object.keys(m) as (keyof Man)[]) delete (m as Partial<Man>)[k];
+  if (shooter && !ghost.combat) resetLive(ghost).rt.shooter = shooter;
+  for (const k of Object.keys(m) as (keyof Man)[]) delete (m as Partial<Man>)[k]; // и живое — новый объект без запросов
   const fighter = isFighter({ man: fresh } as Fighter);
   Object.assign(m, fresh, keep, { cur: old.cur, max: old.max, food: old.food, dir: old.dir, poisoned: old.poisoned, items: old.items,
     xp: fighter ? old.xp : 0 });
@@ -204,3 +208,18 @@ declare module '../core/command.ts' {
     itemDropped: { province: number; man: number; item: number; obj: number; x: number; y: number };
   }
 }
+
+/** Очереди серверов осмотра и пути — по номеру: запросы старого объекта переходят к его новому номеру `to` (на месте в
+ *  очереди); у осмотров «следить за человеком» других людей (тип 6) цель-объект — тоже `to`. */
+function rekeyQueues(c: MoveCtx, from: number, to: number): void {
+  const pc = provLive(c.p), FORM = 0x10000; // число: ключ запроса строя — −(0x10000 + номер) (look.ts)
+  pc.looks = (pc.looks ?? []).map(k => (k === from ? to : k === -from ? -to : k === -(FORM + from) ? -(FORM + to) : k));
+  pc.queue = pc.queue.map(k => (k === from ? to : k));
+  for (const { man } of menOfFrame(c.p)) {
+    const ft = man.combat?.ft;
+    if (!ft) continue;
+    if (ft.look.type === LOOK_ONE && ft.look.man === from) ft.look.man = to;
+    if (ft.look2?.type === LOOK_ONE && ft.look2.man === from) ft.look2.man = to;
+  }
+}
+const LOOK_ONE = 6; // число: тип осмотра «проверить одного» (+0x24 — объект)

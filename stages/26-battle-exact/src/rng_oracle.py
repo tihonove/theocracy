@@ -34,8 +34,9 @@ REC_SIZE = 48
 LOOK_OFF, LOOK_SIZE = 0x19c, 0x44
 LOOK_SERVER = 0x859ae40
 MAN_FIELDS.update(tgtX=(0x111, '<i'), tgtY=(0x115, '<i'), tmask=(0x1a0, '<I'), speed=(0x166, '<H'), stepAcc=(0x168, '<h'),
-                  shooter=(0x187, '<H'))
-TFIELDS |= {'tgtX', 'tgtY', 'tmask', 'speed', 'stepAcc', 'routePos', 'shooter'}
+                  shooter=(0x187, '<H'), fgrid=(0x1bc, '<B'), forient=(0x1bd, '<B'), places=(0x1be, '<8i'))
+TFIELDS |= {'tgtX', 'tgtY', 'tmask', 'speed', 'stepAcc', 'routePos', 'shooter', 'fgrid', 'forient', 'places'}
+LEADER_CASTES = {10, 13, 29, 30, 33, 34, 35, 36, 37, 39}               # IS_LEADER_CASTE (port/src/core/castes.gen.ts)
 MANREFS = 0x8601108                                               # int manRefs[] (notes-manrefs.md)
 SQUAD = MAIN / 'work/8-combat/squad'                              # бой отряда этапа 8 (squad.py: start.tsg, setup.json)
 FOE_AT = (560, 500)                                               # squad.py: точка появления врагов консолью
@@ -92,6 +93,8 @@ class ProvTracer:
                 continue
             men[i] = self.mem.man(p, self.fields)
             men[i]['refs'] = struct.unpack('<i', self.mem.read(MANREFS + 4 * i, 4))[0]
+            if men[i].get('caste') in LEADER_CASTES:                     # cFormationLeader +0x22c — осмотр строя
+                men[i]['lookF'] = look_fields(self.mem.read(p + 0x22c, LOOK_SIZE))
             lp = struct.unpack('<I', self.mem.read(p + LOOK_OFF, 4))[0]
             if lp:
                 men[i]['look'] = look_fields(self.mem.read(lp, LOOK_SIZE))

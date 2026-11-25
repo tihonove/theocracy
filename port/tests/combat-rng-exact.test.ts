@@ -13,8 +13,8 @@ import { END, exactRun, hasRng, loadBattle, rngDirs } from './lib/rng-battles.ts
 
 /** Бой → провинция и кадры, до которых порт совпадает с эталоном (ГСЧ, люди, сервер шага 18); END — до конца записи. */
 const EXPECT: Record<string, { prov: number; rng: number; men: number; srv: number }> = {
-  c2: { prov: 32, rng: 1382, men: 1320, srv: 1243 }, // число: кадры (бой 1433 кадра, сдача врага)
-  B1: { prov: 31, rng: END, men: END, srv: 630 }, // число: кадры (1066)
+  c2: { prov: 32, rng: END, men: END, srv: 1243 }, // число: кадры (бой 1433 кадра, сдача врага)
+  B1: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (1066)
   B2: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (1071)
   B3: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (630)
   B4: { prov: 31, rng: END, men: END, srv: END }, // число: кадры
