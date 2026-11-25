@@ -11,27 +11,25 @@ import type { BuiltState } from './index.ts';
 import { MISSION_STATES } from './missions.ts';
 
 const PLAYER = 0; // число: племя игрока Prophecy (✅ .tsg эталона)
-/** Точки лодки DAT_0865a1e0 + 8·p (как PUNT_POINTS модуля миссий — состояния модули не импортируют). */
-const POINT: Readonly<Record<number, { x: number; y: number }>> = {
-  15: { x: 5719, y: 1486 }, 25: { x: 3556, y: 712 }, 32: { x: 2432, y: 913 }, // число: DAT_0865a1e0 + 8·p 📖 (punt.md §1)
+/** Камера ближнего вида на лодке (точка DAT_0865a1e0 + 8·p): лодка 428×373 по центру окна 800×546, затем границы
+ *  BoundCoord1 (FUN_081d90a0, y ≥ 16·60) — такие эталон ставит сам при входе ✅ (work/23-mechanics/punt: 25 → (3370, 960),
+ *  32 → (2246, 960), 15 — без сдвига). Порт при входе камеру не ограничивает — поэтому сразу ограниченные. */
+export const PUNT_CAMERA: Readonly<Record<number, { x: number; y: number }>> = {
+  15: { x: 5533, y: 1400 }, 25: { x: 3370, y: 960 }, 32: { x: 2246, y: 960 }, // число: камеры эталона (meta.json сценариев p25, p15-32-5)
 };
-/** Камера: лодка 428×373 (punt_anim.spn) по центру окна карты 800×546 ближнего вида. */
-export const PUNT_CAMERA_SHIFT = { x: 186, y: 86 }; // число: ((800 − 428) / 2, (546 − 373) / 2) — показ, своё
 
 /** Провинция `prov`: puntChecked := 1, владелец — игрок, ближний вид с лодкой в окне. */
 export function withPunt(s: GameState, prov: number, own = true): GameState {
   const p = s.save.game.realm.provinces.items[prov];
   p.puntChecked = 1;
   if (own) p.owner = PLAYER;
-  const at = POINT[prov];
-  if (at) { p.viewX = at.x - PUNT_CAMERA_SHIFT.x; p.viewY = at.y - PUNT_CAMERA_SHIFT.y; p.enterView = 0; }
-  return s;
+  return PUNT_CAMERA[prov] ? cameraOnly(s, prov) : s;
 }
 
 /** Камера провинции на точке лодки (без флага) — для «кануна высадки». */
 function cameraOnly(s: GameState, prov: number): GameState {
-  const p = s.save.game.realm.provinces.items[prov], at = POINT[prov];
-  p.viewX = at.x - PUNT_CAMERA_SHIFT.x; p.viewY = at.y - PUNT_CAMERA_SHIFT.y; p.enterView = 0;
+  const p = s.save.game.realm.provinces.items[prov], at = PUNT_CAMERA[prov];
+  p.viewX = at.x; p.viewY = at.y; p.enterView = 0;
   return s;
 }
 
