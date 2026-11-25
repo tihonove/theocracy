@@ -5,7 +5,7 @@ import { combatFrame, ordered, spellBody, stepToward } from './frame.ts';
 import { combatCommand } from './orders.ts';
 import { dragonCommand } from './dragon.ts';
 import { battleOps } from './tactics-ops.ts';
-import { referencedIn } from './fight.ts';
+import { referencedIn } from './refs.ts';
 import { enterHooks } from './enter.ts';
 
 /** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
@@ -44,4 +44,5 @@ export * from './dragon.gen.ts';
 export * from './lightning.ts';
 export * from './lightning.gen.ts';
 export * from './tactics-ops.ts';
+export { holders, refCount, referencedIn, swapRefs, noteRangeAttacker, clearRangeAttacker } from './refs.ts';
 export * from './enter.ts';

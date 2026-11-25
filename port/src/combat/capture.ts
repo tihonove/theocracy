@@ -13,6 +13,7 @@ import { DOING, liveOf, resetLive } from './live.ts';
 import { fighterFor, goToWork, type MoveCtx } from './move.ts';
 import { leaveBuilding } from './orders.ts';
 import { kill, removeFromTeam, unassignWork } from './squad.ts';
+import { refCount, swapRefs } from './refs.ts';
 
 const TRIBES_REAL = 8; // число: «настоящие» племена 0…7 (Province_ChangeOwner, FUN_081c94c0)
 const TRIBES = 11; // число: племена 0…10
@@ -63,6 +64,8 @@ export function setBuildingTribe(c: MoveCtx, b: Building, tribe: number): void {
 export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   if (!isAlive(m)) return m;
   const fresh = construct(c, caste, m.tribe, m.x, m.y);
+  const refs: [number, number] = [refCount(c, m.index), refCount(c, fresh.index)]; // manRefs до обмена (refs.ts) 📖
+  const shooter = m.combat?.rt.shooter ?? 0; // Man_Die/Vaporize не отпускают +0x187 — призрак держит стрелка до выхода 📖 ✅ c2
   const l = (c.p.men[m.tribe] ??= { groups: [], singles: [] });
   // старый объект — призрак с номером нового (Man_Die + Man_Vaporize, обмен номеров) на месте старого в списке ✅ B5 р2: №285
   const ghost: Man = { ...m, cur: [0, ...m.cur.slice(1)], items: [], index: fresh.index, doing: DOING.ghost, combat: undefined };
@@ -72,6 +75,7 @@ export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   const at = l.singles.indexOf(m);
   if (at >= 0) l.singles[at] = ghost; else { unlink(c, m); l.singles.push(ghost); }
   c.g.byIndex.set(ghost.index, ghost);
+  if (shooter) resetLive(ghost).rt.shooter = shooter;
   for (const k of Object.keys(m) as (keyof Man)[]) delete (m as Partial<Man>)[k];
   const fighter = isFighter({ man: fresh } as Fighter);
   Object.assign(m, fresh, keep, { cur: old.cur, max: old.max, food: old.food, dir: old.dir, poisoned: old.poisoned, items: old.items,
@@ -80,6 +84,7 @@ export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   recalcNew(c, m);
   if (IS_LEADER_CASTE[m.caste]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
   c.relink?.();
+  swapRefs(c, m.index, ghost.index, refs); // обмен manRefs[новый] ⇄ manRefs[старый] (refs.ts) 📖 ✅ c2
   updateVision(fighterFor(c, m), true, onMap(m), c.params);
   goToWork(c, m);
   if (m.items.length && (m.caste === CASTE_LAMA || m.caste === CASTE_JAGUAR || !fighter)) dropItems(c, m);

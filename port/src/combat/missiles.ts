@@ -12,6 +12,7 @@ import { HIT_MISSILE, itemsDealt } from './items.ts';
 import { manAt, step } from './grid.ts';
 import { isMissile, isSpellUfo, provLive, type Missile, type Ufo } from './live.ts';
 import { dragonUfoStep } from './dragon.ts';
+import { noteRangeAttacker } from './refs.ts';
 import { spellUfoStep } from './cast.ts';
 import { isLightningUfo, lightningStep } from './lightning.ts';
 import { fighterFor, type MoveCtx } from './move.ts';
@@ -99,6 +100,7 @@ const byIdx = (c: MoveCtx, i: number): Man | null => (i ? c.g.byIndex.get(i) ?? 
 
 function hit(c: MoveCtx, u: Missile, v: Man, pct: number): void {
   const s = byIdx(c, u.shooter);
+  noteRangeAttacker(c, v, s); // Man_TakeMissileHit: отряд жертвы запоминает стрелка (vslot15, cManREF; refs.ts) 📖
   const r = missileHit(fighterFor(c, v), s ? fighterFor(c, s) : null, pct, c.env, u.att, c.world);
   if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: u.shooter, victim: v.index, damage: r.damage, kind: 'missile', killed: r.killed });
 }

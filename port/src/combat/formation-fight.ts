@@ -12,6 +12,7 @@ import { MODE, liveOf, provLive } from './live.ts';
 import type { MoveCtx } from './move.ts';
 import { formPos, groupOf } from './squad.ts';
 import { manAt, onMap, step } from './grid.ts';
+import { clearRangeAttacker } from './refs.ts';
 
 const LOOK_DELAY = 20; // число: задержка осмотра строя, кадров (FUN_08065930 из vslot17)
 const RECT = 13, RECT_MEMBER = 16; // число: прямоугольник осмотра — ±DAT_084c89fd (13) у командира, ±(13 + 3) у мест подчинённых
@@ -55,6 +56,7 @@ function enemiesAround(c: MoveCtx, leader: Man, members: Man[]): Man[] {
 /** vslot17 строевого командира с подчинёнными (каждый кадр из cMan::Process в Move/Guard/Rest/AttackPerson/Patrol) 📖 ❓.
  *  Возврат: есть назначения (в Move — командир не идёт). */
 export function formationAttack(c: MoveCtx, leader: Man): boolean {
+  clearRangeAttacker(leader); // ClearManArrays FUN_080b2000 (конец vslot17; в порте rangeAttacker до неё не читается) 📖
   const g = groupOf(c, leader);
   const members = (g?.members ?? []).filter(m => isAlive(m) && onMap(m));
   if (!members.length) return false;

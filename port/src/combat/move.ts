@@ -64,6 +64,8 @@ export interface MoveCtx {
   frame?: number;
   emit?(e: GameEvent): void;
   world?: ItemWorld;
+  /** Ссылки cManREF на номер, которые держит ИИ (шов SimContext.aiRefs, refs.ts; этап 26). Нет — 0. */
+  aiRefs?(idx: number): number;
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {

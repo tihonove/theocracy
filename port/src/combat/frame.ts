@@ -61,7 +61,8 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   relink();
   const env: CombatEnv = envOf(s, ctx);
   const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, spells: ctx.spells, leaderOf: m => leaders.get(m) ?? null, relink,
-    building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e) };
+    building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e),
+    aiRefs: ctx.aiRefs ? i => ctx.aiRefs!(s, province, i) : undefined };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
   (env as { die?: CombatEnv['die'] }).die = f => manDie(c, f.man);
