@@ -34,6 +34,7 @@ import { processUserCommand } from './orders.ts';
 import { patrolMode, patrolPlace } from './patrol.ts';
 import { clearRoute, dequeue, inQueue, postRequest, serviceQueue } from './requests.ts';
 
+const BIT_VIS = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 18 «виден», 19 «не отравлен»
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
 const JOIN_NEAR = 30, JOIN_FAR = 10; // число: joinRetryCounter := 30 (командир в Rest/0xd), иначе 10 (cMan::Process Rest)
 const CMD_SIT = 0x12; // число: userCmd 0x12 — «сесть» (FUN_080a9030 → FUN_080aa810: Rest/Follow, status 0x10)
@@ -142,6 +143,9 @@ function liveTick(c: MoveCtx, m: Man, frame: number): void {
     : x.man.caste === C_SHADOW ? shadowRegen(x, c.env) : x.man.caste === C_CHPRIEST ? chPriestTimer(x) : regenTick(x, c.env)));
   ft.visible = !(rt.hideTime !== 0 && rt.revealTime === 0);
   ft.clean = !m.poisoned;
+  // tribeMask +0x1a0 — поле человека (пишется в .tsg): бит 18 «виден» и бит 19 (+0x1a2 & 8) «не отравлен» — cMan::Process
+  // 0x80a1150…0x80a11b0 📖 ✅ c0.tsg эталона (0xF0001 у бойцов после провинции)
+  m.unk1a0 = ((m.unk1a0 & ~(BIT_VIS | BIT_CLEAN)) | (ft.visible ? BIT_VIS : 0) | (ft.clean ? BIT_CLEAN : 0)) >>> 0;
   if (mv.findRouteCounter > 0) mv.findRouteCounter--;
   if (ft.attackers && (frame >>> 0) % ATTACKERS_PERIOD === 0) ft.attackers--;
   if (mv.unk17f) mv.unk17f--;

@@ -33,6 +33,11 @@ describe.skipIf(!hasPlay('c0', 'c0.tsg'))('c0: новая партия → ла�
     expect(control(s.save).units).toEqual([[0, 0, 24, 25]]); // число: отряд игрока 24 человека в 25
     expect(chunkRecord('c0').marks.find(m => m.file === 'c0.tsg')!.control.units).toEqual([[0, 0, 24, 25]]); // число: то же у эталона
     expect(menOf(s.save.game.realm.realmUnits.items[0].men).map(m => m.index).sort((a, b) => a - b)).toEqual(unitMen);
+    // этап 26: люди отряда вышли из палатки вне реального режима (cProvince::vslot36 0x81d2ca0) — место (−1, −1),
+    // voidPosReason 2, подклетка 0; tribeMask (+0x1a0) с битами 18/19 из cMan::Process — как в c0.tsg у каждого
+    const fields = (m: { x: number; y: number; voidPosReason: number; unkF8: number; unk1a0: number; index: number }) => [m.index, m.x, m.y, m.voidPosReason, m.unkF8 & 0xf, m.unk1a0]; // число: младшие 4 бита +0xf8 — подклетка
+    const byIdx = (l: ReturnType<typeof menOf>) => l.map(fields).sort((a, b) => a[0] - b[0]);
+    expect(byIdx(menOf(s.save.game.realm.realmUnits.items[0].men))).toEqual(byIdx(menOf(o.game.realm.realmUnits.items[0].men)));
     const p25 = s.save.game.realm.provinces.items[HOME];
     expect(p25.buildings.some(x => x.type === TENT)).toBe(false); // палатка убрана при выходе (FUN_081fa220)
     expect(p25.buildings.some(x => x.index === BARRACK)).toBe(true);
