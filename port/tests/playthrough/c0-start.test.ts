@@ -3,6 +3,7 @@
 // → c0.tsg (518058). Порт: newGame (init.dat) → действия c0 (`lib/c0.ts`: лагерь теми же точками экрана, что у эталона —
 // клавиша L — команда build Tent в клетке под (250, 450); рамка (160, 180)–(300, 365) — выделение порта; правый клик по лагерю —
 // manToBuilding → build + assignWorkers ×2 → leaveProvince). Лагерь — этап 20 (Р-1 этапа 13 закрыт): сравнение без фильтра отряда.
+import { loadGame, saveGame } from '../../src/core/index.ts';
 import { describe, expect, it } from 'vitest';
 import { control, diffPaths, menOf } from './lib/control.ts';
 import { apply, chunkRecord, hasPlay, playMeta, playSave, playWorld } from './lib/play.ts';
@@ -40,6 +41,11 @@ describe.skipIf(!hasPlay('c0', 'c0.tsg'))('c0: новая партия → ла�
     const fields = (m: { x: number; y: number; voidPosReason: number; unkF8: number; unk1a0: number; index: number; cur: number[] }) => [m.index, m.x, m.y, m.voidPosReason, m.unkF8 & 0xf, m.unk1a0, m.cur[1]]; // число: младшие 4 бита +0xf8 — подклетка; cur[1] — ST
     const byIdx = (l: ReturnType<typeof menOf>) => l.map(fields).sort((a, b) => a[0] - b[0]);
     expect(byIdx(menOf(s.save.game.realm.realmUnits.items[0].men))).toEqual(byIdx(menOf(o.game.realm.realmUnits.items[0].men)));
+    // порядок людей отряда (порядок входа в лагерь) и люди целиком (направление, ST, …) — как в c0.tsg при кадрах действий
+    // C0_AT (этап 26: поход кадр в кадр с W0, кадры c0 — подбор по плато, notes-rng.md §5)
+    const order = (u: typeof o.game.realm.realmUnits.items[0]) => [u.men.groups.map(g => g.leader.index), u.men.singles.map(m => m.index)];
+    expect(order(s.save.game.realm.realmUnits.items[0])).toEqual(order(o.game.realm.realmUnits.items[0]));
+    expect(loadGame(saveGame(s)).save.game.realm.realmUnits.items[0].men).toEqual(o.game.realm.realmUnits.items[0].men); // как в .tsg (без живых полей)
     const p25 = s.save.game.realm.provinces.items[HOME];
     expect(p25.buildings.some(x => x.type === TENT)).toBe(false); // палатка убрана при выходе (FUN_081fa220)
     expect(p25.buildings.some(x => x.index === BARRACK)).toBe(true);

@@ -14,12 +14,16 @@ export const TENT = BUILDING_TYPES.indexOf('Tent');
 export const CAMP_AT = { x: 250, y: 450 }, CAMP_CLICK = { x: 240, y: 440 }; // число: щелчок «поставить» и правый клик по лагерю (play_oracle.py CAMP_AT, CAMP_CLICK)
 export const WARRIORS = { x0: 160, y0: 180, x1: 300, y1: 365 }; // число: рамка вокруг войска (play_oracle.py WARRIORS_RECT)
 const WALK = 600; // число: предел кадров похода в лагерь (эталон ждал 12 с ≈ 144 кадра)
+/** Кадры провинции действий эталона c0 (этап 13 их не записал): лагерь — после кадра 180, правый клик — после 305 ❓.
+ *  Приказ — кадр W0 этапа 26 (тот же сценарий, те же паузы; fClickAfter 305); лагерь — подбор: порядок входа в лагерь =
+ *  c0.tsg (24 из 24) на всём плато лагерь 178…182 × приказ 300…310, вне плато — нет (stages/26-battle-exact/out/notes-rng.md §5). */
+export const C0_AT = { tent: 180, cmd: 305 } as const; // число: кадры (см. выше)
 const SETTLE = 30; // число: кадров в провинции после назначений (у эталона — секунды; запасы и назначения от кадров не зависят)
 
 export interface C0Run { ev: GameEvent[]; camp: Building; sel: Man[]; walk: number; inCamp: number; hut: Building }
 
 /** Действия c0 над состоянием в Realm (новая партия): s меняется на месте; в конце — снова Realm. */
-export function c0Actions(s: GameState, w: World, settle = SETTLE, at0: { tent?: number; cmd?: number } = {}): C0Run {
+export function c0Actions(s: GameState, w: World, settle = SETTLE, at0: { tent?: number; cmd?: number } = C0_AT): C0Run {
   const ev: GameEvent[] = [], M = playMods(); // один набор модулей на всю провинцию
   ev.push(...apply(s, [{ type: 'enterProvince', province: HOME }], w, M));
   const until = (n?: number) => { while (n !== undefined && s.screen.kind === 'province' && s.screen.frames < n) ev.push(...frames(s, 1, w, M).ev); }; // кадр провинции действия (эталон: время щелчка)
