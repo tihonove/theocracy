@@ -191,7 +191,7 @@ describe('§4.1 кадр людей: гейт «раз в 4 кадра», ГСЧ
     };
     expect(run()).toBe(run());
   });
-  it('§7 живое состояние не пишется в .tsg; вход в провинцию — Man_ResetRuntime (mode 6, status 0xd)', () => {
+  it('§7 живое состояние не пишется в .tsg; вход в провинцию — Man_ResetRuntime (mode 6, status 0xd) и Man_PlaceOnMap → SetDoing(0): endFrame стояния (этап 26)', () => {
     const f = field();
     const m = put(f, 'Swordsman', 30, 30);
     walk(f, m, { x: 33, y: 30 });
@@ -200,7 +200,8 @@ describe('§4.1 кадр людей: гейт «раз в 4 кадра», ГСЧ
     expect(back.save.game.realm.provinces.items[f.province].men[0].singles.some(x => x.combat)).toBe(false);
     liveOf(m).rt.mode = MODE.move;
     combatEnter(f.s, f.province);
-    expect([liveOf(m).rt.mode, liveOf(m).rt.status, liveOf(m).mv.endFrame, liveOf(m).mv.blockWait]).toEqual([MODE.rest, STATUS.stand, 1, 1]);
+    const stand = m.doing === DOING.stand ? animOf(m, DOING.stand)!.n : 1; // число: Man_ResetRuntime — endFrame 1
+    expect([liveOf(m).rt.mode, liveOf(m).rt.status, liveOf(m).mv.frame, liveOf(m).mv.endFrame, liveOf(m).mv.blockWait]).toEqual([MODE.rest, STATUS.stand, 0, stand, 1]);
     expect(resetLive(m).rt.mode).toBe(MODE.rest);
   });
 });

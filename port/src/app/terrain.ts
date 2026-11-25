@@ -6,7 +6,7 @@
 // FUN_081ca040 📖.
 import type { Province, ProvinceTerrain } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
-import { cellIndex, edgeOfWorld, inGrid, sceneMap } from '../view/province/index.ts';
+import { animPath, cellIndex, edgeOfWorld, inGrid, sceneMap } from '../view/province/index.ts';
 import { footprintCells } from '../economy/index.ts';
 
 const EDGE = 0x80, BUILDING = 0x40; // число: байт [0] клетки — 0x80 край мира (FUN_08077f70), 0x40 постройка (FUN_081b2c30)
@@ -19,5 +19,6 @@ export function provinceTerrain(res: Resources, p: Province, framed = true): Pro
   for (let i = 0; i < flags.length; i++) if (edge[i]) flags[i] |= EDGE;
   for (const b of p.buildings) // клетки следа по маске (FUN_081b2c30)
     for (const q of footprintCells(b.type, b.x, b.y)) if (inGrid(g, q.x, q.y)) flags[cellIndex(g, q.x, q.y)] |= BUILDING;
-  return { w: g.w, h: g.h, flags, tiles: pm.tiles };
+  const a = animPath(p), anim = res.has(a) ? res.mapAnim(a) : null; // режимы старта анимаций карты — ГСЧ входа (этап 26)
+  return { w: g.w, h: g.h, flags, tiles: pm.tiles, animStartModes: anim ? anim.entries.map(e => e.startMode) : [] };
 }

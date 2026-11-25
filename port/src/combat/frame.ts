@@ -28,11 +28,11 @@ import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './hero
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
 import { DOING, MODE, STATUS, fightOf, liveOf, provLive, resetLive } from './live.ts';
 import {
-  animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
+  animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
 import { processUserCommand } from './orders.ts';
 import { patrolMode, patrolPlace } from './patrol.ts';
-import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
+import { clearRoute, dequeue, inQueue, postRequest, serviceQueue } from './requests.ts';
 
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
 const JOIN_NEAR = 30, JOIN_FAR = 10; // число: joinRetryCounter := 30 (командир в Rest/0xd), иначе 10 (cMan::Process Rest)
@@ -113,7 +113,10 @@ function gather(c: MoveCtx, m: Man, leader: Man): void {
     mv.destX = leader.x + rndScaled(c.rng, 2 * k + 1, -k); // число: 2k + 1 вариантов
     mv.destY = leader.y + rndScaled(c.rng, 2 * k + 1, -k); // число: 2k + 1 вариантов
   }
-  liveOf(m).rt.status = 0xf; // число: status 0xf — идёт к месту у командира
+  // 0x80a48e5: путь есть — status 0xf (идти); нет — запрос пути к dest FUN_0809c660(this, −1, −1) (0x80a6088), остаётся 0x10
+  // и в следующий кадр место считается заново 📖, ✅ трасса c2/B1 (16 → 15 через кадр после приказа «сесть»; этап 26)
+  if (mv.route && mv.routeLen) liveOf(m).rt.status = 0xf; // число: status 0xf — идёт к месту у командира
+  else postRequest(c.g, c.p, m, { x: mv.destX, y: mv.destY });
 }
 
 const ATTACKERS_PERIOD = 100; // число: attackers −1 раз в 100 кадров (VM_GetFrameCounter % 100)
@@ -354,7 +357,6 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   if (!g) return;
   const c = moveCtx(s, province, g, ctx, hooks);
   const frame = s.screen.kind === 'province' ? s.screen.frames : 0;
-  if (frame === 1) combatEnter(s, province, frame); // первый кадр после входа: Man_PlaceOnMap — живое заново
   if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
@@ -392,7 +394,10 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
   const p = s.save.game.realm.provinces.items[province];
   for (const { man } of menOfFrame(p)) {
     if (frame !== undefined && man.combat && man.combat.mv.seenFrame === frame) continue; // уже ведёт шов экономики в этом кадре
-    resetLive(man);
+    const mv = resetLive(man).mv;
+    // Man_PlaceOnMap 0x8095860 (FUN_081ca040 при входе, у всех людей провинции) → Man_GoToWork → SetDoing(0) FUN_0809bf60:
+    // длина анимации стояния до первого кадра (Man_ResetRuntime ставит 1) 📖, ✅ трасса rndshim c2/B1–B3: кадр 1, endFrame 8
+    if (man.doing === DOING.stand) mv.endFrame = animOf(man, DOING.stand)?.n ?? mv.endFrame;
   }
   const pc = provLive(p);
   pc.queue = pc.queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));
