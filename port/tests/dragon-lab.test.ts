@@ -55,6 +55,12 @@ describe('состояния этапа 23 (dragon-m6*)', () => {
     const alone = await real('dragon-m6-alone', 300);
     expect(dragonOf(prov(alone))!.found).toBe(false);
   });
+  it('дракон в своей провинции командой адреса (как консоль `dragon` эталона, how-to-run.md)', async () => {
+    const s = await open('view=dragon&state=init&modules=combat=original&prov=25&cmd=enterProvince:province=25&cmd=dragonSpawn:province=25,x=30,y=60&t=2'); // число: адрес how-to-run
+    const d = dragonOf(s.state.save.game.realm.provinces.items[25])!; // число: провинция игрока
+    expect(d.state).toBe(DSTATE.show);
+    expect(dragonTablesHtml(s, 25)).toContain('dr-dragon'); // число: провинция
+  });
 });
 
 describe('вид dragon', () => {

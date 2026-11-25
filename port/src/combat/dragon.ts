@@ -235,7 +235,7 @@ export function dragonStep(d: Dragon, e: DragonEnv): boolean {
       const dist = isqrt(sq(d.goalX - d.x) + sq(d.goalY - d.y));
       if (dist < ARRIVE && d.frame === 0) {
         if (d.prev === DSTATE.show) {
-          if (!d.found) { goTo(d, d.awayX, d.awayY); d.state = DSTATE.fly; d.frame = 0; } // «FLY, becouse people not found» — и так навсегда ❓ (prev не меняется)
+          if (!d.found) { goTo(d, d.awayX, d.awayY); d.state = DSTATE.fly; d.frame = 0; } // «FLY, becouse people not found» — и так навсегда 📖 (prev не меняется)
           else { d.state = DSTATE.attack; d.frame = 0; ev('attack', { sound: SND.attack }); }
         } else { goTo(d, d.hideX, d.hideY); d.state = DSTATE.hide; d.frame = 0; ev('hide', { sound: SND.show }); }
       } else if (d.steps > 0) move(d);
