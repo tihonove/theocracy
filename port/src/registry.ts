@@ -11,6 +11,7 @@ import { originalAi } from './ai/index.ts';
 import { withTactics } from './ai/tactics/index.ts';
 import { toyAi } from './ai/toy.ts';
 import { battleAiAllowed, missionAllows, originalMissions } from './missions/index.ts';
+import { originalSound } from './sound/index.ts';
 
 export const REGISTRY: ModuleRegistry = {
   economy: { original: originalEconomy, withPeople: () => originalEconomy({ runs: withPeople, impl: 'withPeople' }) }, // этап 7; withPeople — ведёт и провинции ИИ с людьми (этап 11, для ai=toy)
@@ -21,6 +22,7 @@ export const REGISTRY: ModuleRegistry = {
   // AIProvince_IsMissionLocked 0x8053b70: чистая функция над обработчиком в сохранении); original — с боевым ИИ (этап 17, withTactics)
   ai: { original: () => withTactics(originalAi(missionAllows), battleAiAllowed), toy: toyAi }, // battleAiAllowed — vslot5 (боевой ИИ)
   missions: { original: originalMissions }, // этап 12
+  sound: { original: () => originalSound() }, // этап 21 (немой микшер; страница игры подставляет WebAudio — app/main.ts)
 };
 
 /** Набор модулей страницы игры (/play.html) по умолчанию: настоящие — что готово (экономика, этап 7; движение и бой,

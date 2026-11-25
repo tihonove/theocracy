@@ -1,0 +1,298 @@
+// Модуль звука (этап 21) — шов SoundModule ядра: события такта, кадр вида и интерфейс → AO на серверах → команды микшеру и
+// журнал звуков (тот же вид, что у эталона). Слой «вид»: знает только ядро, симуляцию не меняет (ГСЧ звука — свой экземпляр
+// генератора ядра, cRandom 0x0864826c, зерно 0x2a; звук человека берёт значения из события manSound).
+// Устройство и адреса — stages/21-sound/out/sound-code.md; что откуда в событиях — events-gap.md. 📖 код, ✅ эталон, ❓.
+
+import {
+  BUILDING_TYPES, rndScaled, rndScaledOf, rngInit, type GameEvent, type GameState, type Province, type ProvinceTerrain,
+  type RngState, type SoundFrame, type SoundListener, type SoundModule, type UiSound,
+} from '../core/index.ts';
+import { ambientStrips, ambientVolume, loudness, manPixel, positional, SILENT, type Vol } from './formulas.ts';
+import { muteMixer, type SoundMixer } from './mixer.ts';
+import { aoOf, advance, newMixing, play, setVolume, stop, type Ao, type Mixing } from './server.ts';
+import { formatLine, type SoundLogLine } from './log.ts';
+import {
+  AMBIENT, BLIND, CALLS, CASTE_PRIORITY, DEFAULTS, EVENT_AO, EVENT_FILES, LAIR, MEN, MESSAGES, ORDER_ACK, POSITIONAL, SERVERS,
+  SPELLS, UI_AO, UI_FILES,
+} from './table.gen.ts';
+
+export { formatLine, parseLine, type SoundLogLine } from './log.ts';
+export { muteMixer, recordingMixer, type MixerCall, type SoundMixer } from './mixer.ts';
+
+export interface SoundOptions {
+  /** Микшер платформы; нет — немой. */
+  mixer?: SoundMixer;
+  /** Длина сэмпла, мкс (освобождение канала по окончании); нет — сэмплы не кончаются сами ❓. */
+  lengthUs?(file: string): number | null;
+  /** Хранить журнал звуков (лаборатория, сценарии); по умолчанию — да, последние LOG_KEEP строк. */
+  keepLog?: number;
+}
+
+/** Модуль звука с доступом к журналу и внутреннему состоянию (лаборатория, тесты). */
+export interface Sound extends SoundModule {
+  readonly log: readonly SoundLogLine[];
+  /** Журнал строками (вид журнала эталона). */
+  logText(): string[];
+  /** Что звучит сейчас: сервер, канал, сэмпл, громкость. */
+  playing(): { srv: number; ch: number; file: string; L: number; R: number; pri: number; loop: boolean }[];
+}
+
+const LOG_KEEP = 20000; // число: строк журнала в памяти (не баланс — предел памяти)
+const DOING_DYING = 2; // число: doing «умирает» (cMan +0x11c; combat/live.ts DOING.dying) — группа звука смерти
+const VIEW_MAP = 2; // число: cProvince+0x40b30 = 2 — карта провинции (отказ стройки звучит при виде < 2, FUN_081e0510 @0x81e1738)
+const WIN_W = 800, WIN_PANEL_W = 0x280, WIN_H = 0x222; // число: окно карты 800×546 / с панелью 640×546 (view/province/camera.ts)
+const U32 = 0x100000000; // число: 2^32 — слоты скоростей .gamesettings хранятся как u32
+const NO_CHANGE = -1; // число: скорость сообщения «не менять» (−1, FUN_08069f40)
+const SEC_US = 1e6; // число: мкс в секунде (интервал сообщений — секунды)
+
+/** Событие таблицы по подписи места вызова (CALLS): номер и громкость-константа. */
+function call(ev: string, op?: string): { index: number; volume?: readonly number[] } | null {
+  const c = CALLS[ev]?.find(x => !op || x.op === op);
+  return c ?? null;
+}
+
+/** Камера из сохранения провинции (вход — как у оригинала: viewX/viewY/enterView; окно — без/с боковой панелью ❓). */
+export function listenerFromSave(p: Province): SoundListener {
+  return { view: p.enterView, x: p.viewX, y: p.viewY, w: p.panelToggle ? WIN_PANEL_W : WIN_W, h: WIN_H };
+}
+
+/** Модуль звука оригинала. */
+export function originalSound(o: SoundOptions = {}): Sound {
+  const mx: Mixing = newMixing(o.mixer ?? muteMixer(), o.lengthUs ?? (() => null));
+  const keep = o.keepLog ?? LOG_KEEP;
+  const rng: RngState = rngInit(); // cRandom DAT_0864826c: зерно 0x2a при старте программы (FUN_081a3d30), не сбрасывается 📖
+  let lastState: Readonly<GameState> | null = null;
+  let lastFrames = -1;
+  let pending: GameEvent[] = [];
+  let listener: SoundListener | null = null;
+  let fx = -1;
+  const msgLast = new Map<number, number>();
+  /** Очереди со случайной паузой (FUN_081a3150): логово ягуаров — по хэндлу постройки. */
+  const lairs = new Map<string, { c: number[]; cur: number }>();
+  const lairType = BUILDING_TYPES.indexOf(LAIR.type);
+  const terrains = new Map<number, ProvinceTerrain | null>();
+
+  const ev = (k: number): Ao | null => {
+    const f = EVENT_FILES[k];
+    return f ? aoOf(mx, `ev:${k}`, f, SERVERS.game, { L: EVENT_AO.L, R: EVENT_AO.R }, EVENT_AO.priority) : null;
+  };
+  /** FUN_081a3000 / 3030 / 3070 / 30b0 — таблица событий: play, playVolume, playLoopVolume, stop. */
+  const evPlay = (k: number, v?: Vol, loop = false) => { const a = ev(k); if (!a) return; if (v) setVolume(mx, a, v); play(mx, a, loop); };
+  const evStop = (k: number) => { const a = ev(k); if (a) stop(mx, a); };
+  const byCall = (name: string, v?: Vol) => { const c = call(name); if (c) evPlay(c.index, v); };
+
+  const player = (s: Readonly<GameState>) => s.save.game.playerTribe;
+  const provinceOf = (s: Readonly<GameState>, i: number | undefined): Province | undefined =>
+    i === undefined ? undefined : s.save.game.realm.provinces.items[i];
+  const here = (): SoundListener => listener ?? { view: VIEW_MAP, x: 0, y: 0, w: WIN_W, h: WIN_H };
+  const manVol = (x: number, y: number): Vol => { const p = manPixel(x, y); return positional(p.x, p.y, POSITIONAL.man, here()); };
+
+  // ---------------------------------------------------------------- события
+  /** Сообщение панели k (FUN_08069fd0/FUN_0806a170 → FUN_08069f40 📖): своё племя, не чаще интервала, звук по скорости. */
+  function message(s: Readonly<GameState>, k: number, tribe: number | undefined): void {
+    const m = MESSAGES[k];
+    if (!m || (tribe !== undefined && tribe !== player(s))) return;
+    const last = msgLast.get(k);
+    if (last !== undefined && m.interval && mx.now - last < m.interval * SEC_US) return; // ❓ единица — секунды реального времени
+    msgLast.set(k, mx.now);
+    const raw = s.settings?.slots[k - 1]; // слот .gamesettings = номер − 1 (FUN_0817b230)
+    const speed = raw === undefined ? m.speed : raw >= U32 / 2 ? raw - U32 : raw; // число: u32 → int32 (половина 2^32)
+    evPlay(speed === NO_CHANGE ? m.noChange : m.other);
+  }
+
+  /** Отклик на приказ (FUN_081c1c30 📖 ✅ march-work): своё племя; вне слышимости — событие таблицы; немые касты молчат;
+   *  иначе случайный сэмпл группы (ГСЧ звука), громкость по клетке, приоритет. */
+  function orderAck(s: Readonly<GameState>, tribe: number, men: readonly { caste: number; x: number; y: number }[]): void {
+    if (tribe !== player(s)) return;
+    for (const m of men) {
+      const v = manVol(m.x, m.y);
+      if (loudness(v) === 0) { evPlay(ORDER_ACK.farEvent); continue; }
+      if ((ORDER_ACK.silent as readonly number[]).includes(m.caste)) continue;
+      const k = rndScaled(rng, ORDER_ACK.files.length) & 0xff; // число: & 0xff — байт (FUN_081a34a0)
+      const a = aoOf(mx, `ack:${k}`, ORDER_ACK.files[k], SERVERS.game, SILENT, 0);
+      setVolume(mx, a, v);
+      a.pri = ORDER_ACK.priority;
+      play(mx, a, false);
+    }
+  }
+
+  /** Звук кадра человека (FUN_0809fec0 📖): группа по виду анимации, сэмпл и «приоритет другого AO» — по значениям ГСЧ события. */
+  function manSound(e: Extract<GameEvent, { type: 'manSound' }>): void {
+    const cls = MEN[e.caste];
+    if (!cls) return;
+    const g = e.doing === DOING_DYING ? cls.die : cls.act;
+    const G = cls.groups[g - 1];
+    if (!G?.length) return;
+    const id = (k: number) => `man:${e.province}:${e.man}:${e.caste}:${g}:${k}`;
+    const k1 = rndScaledOf(e.r1, G.length), k2 = rndScaledOf(e.r2, G.length);
+    const a = aoOf(mx, id(k1), G[k1], SERVERS.game, SILENT, 0);
+    setVolume(mx, a, manVol(e.x, e.y));
+    const b = mx.aos.get(id(k2));
+    a.pri = ((((b?.L ?? 0) + (b?.R ?? 0)) >> 1) + (CASTE_PRIORITY[e.caste] ?? 0)) << 16 >> 16; // число: & 0xffff как short (FUN_080a0150)
+    play(mx, a, false);
+  }
+
+  /** Ослепление (cMan::Process 0x80a1252 📖): para.wav — когда (T−1) не кратно (index & mask) и не звучит; громкость каждый кадр;
+   *  таймер дошёл до 0 — стоп. */
+  function blind(e: Extract<GameEvent, { type: 'manBlind' }>): void {
+    const a = aoOf(mx, `blind:${e.province}:${e.man}`, BLIND.file, SERVERS.game, SILENT, BLIND.priority);
+    const d = e.man & BLIND.mask, t = (e.timer - 1) & 0xffff; // число: u16 (blindTimer)
+    if (d !== 0 && a.ch < 0 && t % d !== 0) play(mx, a, false);
+    setVolume(mx, a, manVol(e.x, e.y));
+    if (t === 0) stop(mx, a);
+  }
+
+  // ---------------------------------------------------------------- заклинания
+  const spellAo = (province: number, id: number, no: number, slot: number): Ao | null => {
+    const f = SPELLS[no]?.slots[slot];
+    return f ? aoOf(mx, `spell:${province}:${id}:${slot}`, f, SERVERS.game, { L: EVENT_AO.L, R: EVENT_AO.R }, 0) : null;
+  };
+  const spellVol = (s: Readonly<GameState>, province: number, id: number): Vol | null => {
+    const sp = provinceOf(s, province)?.magic?.spells.find(x => x.id === id);
+    return sp ? positional(sp.posX, sp.posY, POSITIONAL.spell, here()) : null;
+  };
+  /** SetPhase → FUN_08159430 📖: прежняя ячейка с петлёй — стоп; ячейка n: петля — PlayLoop, иначе Play; громкость по
+   *  положению (FUN_08158520, делитель заклинания). */
+  function spellPhase(s: Readonly<GameState>, province: number, id: number, no: number, n: number): void {
+    const loop = SPELLS[no]?.loop;
+    if (!loop) return;
+    if (n > 0 && loop[n - 1]) { const p = spellAo(province, id, no, n - 1); if (p) stop(mx, p); }
+    const a = spellAo(province, id, no, n);
+    if (!a) return;
+    play(mx, a, !!loop[n]);
+    const v = spellVol(s, province, id);
+    if (v) setVolume(mx, a, v);
+  }
+  function spellEnd(province: number, id: number): void {
+    const pre = `spell:${province}:${id}:`;
+    for (const [k, a] of mx.aos) if (k.startsWith(pre)) { stop(mx, a); mx.aos.delete(k); }
+  }
+  /** cSpell::Process — громкость звучащих ячеек каждый кадр 📖. */
+  function spellVolumes(s: Readonly<GameState>, province: number): void {
+    for (const [k, a] of mx.aos) {
+      if (a.ch < 0 || !k.startsWith(`spell:${province}:`)) continue;
+      const v = spellVol(s, province, Number(k.split(':')[2]));
+      if (v) setVolume(mx, a, v);
+    }
+  }
+
+  // ---------------------------------------------------------------- логово ягуаров (очередь FUN_081a3150)
+  /** Создание очереди (конструктор cBld_Jaguarlair): по Rnd звука на сэмпл — c = trunc(Rnd·(max+1)) + min 📖 ✅ (10 логов init.dat
+   *  тратят 10 чисел до первого отклика на приказ — march-work). */
+  function lairCreate(province: number, building: number): void {
+    const key = `${province}:${building}`;
+    if (lairs.has(key)) return;
+    lairs.set(key, { c: LAIR.files.map(() => rndScaled(rng, LAIR.max + 1, LAIR.min)), cur: 0 });
+  }
+  function lairsOnLoad(s: Readonly<GameState>): void {
+    lairs.clear();
+    s.save.game.realm.provinces.items.forEach((p, i) => { for (const b of p.buildings) if (b.type === lairType) lairCreate(i, b.index); });
+  }
+
+  // ---------------------------------------------------------------- фон по местности (FUN_081d5310)
+  function ambient(s: Readonly<GameState>, province: number, f: SoundFrame): void {
+    const l = here();
+    if (l.view !== 0 && l.view !== 1) return; // число: виды 0/1 (FUN_081d5310)
+    let t = terrains.get(province);
+    if (t === undefined) { t = f.terrain(province); terrains.set(province, t); }
+    if (!t) return;
+    const amb = s.settings?.ambient ?? DEFAULTS.ambient;
+    const strips = ambientStrips(l, t);
+    AMBIENT.loops.forEach((file, ter) => {
+      if (!file) return;
+      const a = aoOf(mx, `amb:${ter}`, file, SERVERS.game, SILENT, 0);
+      setVolume(mx, a, ambientVolume(strips, ter, amb, l.view));
+      if (loudness(a) !== 0 && a.ch < 0) play(mx, a, true);
+    });
+  }
+
+  // ---------------------------------------------------------------- такт
+  function apply(s: Readonly<GameState>, e: GameEvent, phase: 'pre' | 'post'): void {
+    const post = e.type === 'manSound' || e.type === 'manBlind' || e.type === 'missileHit' || e.type === 'spellPhase'
+      || e.type === 'spellStarted' || e.type === 'spellCast' || e.type === 'spellEnded' || e.type === 'spellCancelled';
+    if (post !== (phase === 'post')) return;
+    switch (e.type) {
+      case 'economyMessage': message(s, e.code, provinceOf(s, e.province)?.owner); break;
+      case 'realmMessage': message(s, e.code, e.tribe ?? provinceOf(s, e.province)?.owner); break;
+      case 'orderAck': orderAck(s, e.tribe, e.men); break;
+      case 'buildingPlaced':
+        if (e.btype === lairType) lairCreate(e.province, e.building);
+        if (e.tribe === player(s)) byCall('build');
+        break;
+      case 'buildRefused': if (here().view < VIEW_MAP) byCall('buildRefused'); break; // ❓ племя не проверяется — команда игрока
+      case 'buildingDemolished': if (e.tribe === player(s)) byCall('demolish'); break;
+      case 'enteredProvince': case 'leftProvince': { const c = call(e.type, 'stop'); if (c) evStop(c.index); break; }
+      case 'wallDestroyed': byCall('wallDestroyed'); break;
+      case 'manSound': manSound(e); break;
+      case 'manBlind': blind(e); break;
+      case 'missileHit': { const p = manPixel(e.x, e.y); byCall('NEW:missileHit', positional(p.x, p.y, POSITIONAL.bullet, here())); break; }
+      case 'spellStarted': if (e.id) spellPhase(s, e.province, e.id, e.spell, 0); break; // ❓ spellStarted = SetPhase(0) FUN_08157320
+      case 'spellCast': if (e.id) spellPhase(s, e.province, e.id, e.spell, 1); break;
+      case 'spellPhase': spellPhase(s, e.province, e.id, e.spell, e.phase); break;
+      case 'spellEnded': if (e.id) spellEnd(e.province, e.id); break;
+      default: break;
+    }
+  }
+  const flush = (s: Readonly<GameState>, phase: 'pre' | 'post') => { for (const e of pending) apply(s, e, phase); };
+  const trim = () => { if (mx.log.length > keep) mx.log.splice(0, mx.log.length - keep); };
+
+  const self: Sound = {
+    impl: 'original',
+    get log() { return mx.log; },
+    logText: () => mx.log.map(formatLine),
+    playing() {
+      const out: ReturnType<Sound['playing']> = [];
+      mx.servers.forEach((chs, srv) => chs.forEach((a, ch) => { if (a && a.ch === ch) out.push({ srv, ch, file: a.file, L: a.L, R: a.R, pri: a.pri, loop: a.loop }); }));
+      return out;
+    },
+    play(events, s) {
+      if (pending.length) { flush(s, 'pre'); flush(s, 'post'); pending = []; } // кадр не пришёл — события прошлого такта
+      pending = [...events];
+    },
+    frame(s, dtUs, f) {
+      if (s !== lastState) { lastState = s; lastFrames = -1; lairsOnLoad(s); terrains.clear(); } // новая партия/загрузка
+      const v = s.settings?.volume ?? DEFAULTS.fx;
+      if (v !== fx) { fx = v; mx.mixer.master(v); }
+      advance(mx, dtUs);
+      const sc = s.screen;
+      const inProvince = sc.kind === 'province';
+      const p = inProvince ? provinceOf(s, sc.province) : undefined;
+      listener = f.listener ?? (p ? listenerFromSave(p) : null);
+      if (inProvince) mx.pf = sc.frames;
+      flush(s, 'pre');
+      if (inProvince && sc.frames !== lastFrames) { // кадр провинции (cProvince::Do: фон до построек и людей)
+        lastFrames = sc.frames;
+        ambient(s, sc.province, f);
+      }
+      flush(s, 'post');
+      pending = [];
+      if (inProvince) spellVolumes(s, sc.province);
+      trim();
+    },
+    ui(u: UiSound, s) {
+      switch (u.kind) {
+        case 'button': play(mx, aoOf(mx, 'ui:button', UI_FILES.button, SERVERS.ui, { L: UI_AO.L, R: UI_AO.R }, UI_AO.priority), false); break;
+        case 'slider': { // cVOSlider::vslot2 0x82ceee0: PlayLoop, пока тащат ❓ громкость — как у кнопки
+          const a = aoOf(mx, 'ui:slider', UI_FILES.slider, SERVERS.ui, { L: UI_AO.L, R: UI_AO.R }, UI_AO.priority);
+          if (u.on) { if (a.ch < 0) play(mx, a, true); } else stop(mx, a);
+          break;
+        }
+        case 'sidePanel': {
+          const c = call('UI:sidePanel', 'playLoopVolume');
+          if (!c) break;
+          if (u.on) { const a = ev(c.index); if (a && a.ch < 0) evPlay(c.index, c.volume ? { L: c.volume[0], R: c.volume[1] } : undefined, true); } else evStop(c.index);
+          break;
+        }
+        case 'select': byCall('UI:select'); break;
+        case 'realmClick': byCall('UI:realmClick'); break;
+        case 'mapClick': byCall('UI:provinceClick'); break;
+        case 'governor': byCall('UI:buttonPress+buyGovernor'); break;
+        case 'ceremony': byCall('highPriest|ceremony'); break;
+        case 'demolish': byCall('demolish'); break;
+      }
+      void s;
+      trim();
+    },
+  };
+  return self;
+}

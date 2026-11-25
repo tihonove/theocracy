@@ -5145,6 +5145,58 @@
    "where": "0x082cef17 cVOSlider::vslot2() (cVOSlider.c:234)"
   }
  ],
+ "codeFacts": {
+  "orderAck": {
+   "priority": 20,
+   "group": "0x85a22a8",
+   "silentCastes": [
+    28,
+    2,
+    41
+   ],
+   "farEvent": 7,
+   "src": "0x081c1d46 FUN_081c1c30 (cProvince.c:15491): cmpb +0xb3 $… (немые касты), FUN_081a34a0(группа, громкость FUN_080a0030, приоритет); тишина ((L+R)/2 = 0) → FUN_081a3000(событие) @0x081c1d57"
+  },
+  "eventAo": {
+   "L": 255,
+   "R": 255,
+   "priority": 0,
+   "src": "0x081a2fa7 FUN_081a2f70 (cCDPlayer.c:19)"
+  },
+  "callVolumes": [
+   {
+    "call": "0x080fd2e7",
+    "volume": [
+     100,
+     100
+    ]
+   },
+   {
+    "call": "0x080fd320",
+    "volume": [
+     100,
+     100
+    ]
+   },
+   {
+    "call": "0x080fd374",
+    "volume": [
+     100,
+     100
+    ]
+   }
+  ],
+  "uiButton": {
+   "L": 256,
+   "R": 256,
+   "priority": 0,
+   "src": "stages/21-sound/out/records/menu-click-1.sound.log (✅ эталон: cVOAButton::Press libmvos+0x46570)"
+  },
+  "blind": {
+   "indexMask": 63,
+   "src": "0x080a1268 cMan::Process (cMan.c:8200)"
+  }
+ },
  "annotations": {
   "msg": {
    "event": "realmMessage|economyMessage",

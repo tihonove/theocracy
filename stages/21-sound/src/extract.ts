@@ -377,6 +377,41 @@ const ctorRank = (a: number) => ({ fn: fnSrc(fnByAddr(a)), index: ctors.indexOf(
 const ctorOrder = { note: 'обход .ctors с конца (__do_global_ctors_aux 0x82cbbd0): меньший runsAt — раньше', soundRngSeed: ctorRank(0x081a3d30), ambientGroups: ctorRank(0x081ed430), staticSamples: ctorRank(0x08141f30) };
 
 // ------------------------------------------------------------------ вывод
+// ------------------------------------------------------------------ числа мест вызова (этап 21, заход 2: нужны порту)
+const lineOf = (a: number) => { const i = OA.indexOf(a); if (i < 0) throw new Error(`нет строки ${hex(a)} в objdump`); return i; };
+const immOf = (arg: string) => { const m = /^\$0x([0-9a-f]+)$/.exec(arg); if (!m) throw new Error(`не число: ${arg}`); return H(m[1]); };
+/** `movw $v,…` в окне перед строкой i (в порядке появления) — громкость cVolume, собранная на стеке. */
+function movwBefore(i: number, n: number): number[] {
+  const r: number[] = [];
+  for (let k = i - 1; k > i - 12 && r.length < n; k--) { const m = /\tmovw\s+\$0x([0-9a-f]+),/.exec(OL[k]); if (m) r.unshift(H(m[1])); if (/\tcall\s/.test(OL[k])) break; }
+  return r;
+}
+/** Отклик на приказ FUN_081c1c30: каста +0xb3 сравнивается с немыми (cmp $x), приоритет — 3-й аргумент FUN_081a34a0, вне
+ *  слышимости — событие таблицы (push $k перед FUN_081a3000). */
+const ackCall = lineOf(0x081c1d46), ackFar = lineOf(0x081c1d57);
+const ackArgs = pushArgs(ackCall, 3);
+const silent: number[] = [];
+for (let k = lineOf(0x081c1d26); k < ackCall; k++) { const m = /\tcmp\s+\$0x([0-9a-f]+),%eax$/.exec(OL[k]); if (m) silent.push(H(m[1])); }
+const orderAck = {
+  priority: immOf(ackArgs[2]), group: ackArgs[0].replace('$', ''), silentCastes: silent, farEvent: immOf(pushArgs(ackFar, 2)[1]),
+  src: `${where(0x081c1d46)}: cmpb +0xb3 $… (немые касты), FUN_081a34a0(группа, громкость FUN_080a0030, приоритет); тишина ((L+R)/2 = 0) → FUN_081a3000(событие) @0x081c1d57`,
+};
+/** AO таблицы событий FUN_081a2f70: громкость (movw $… → +8/+0xa) и приоритет (+0xc). */
+const evAoAt = lineOf(0x081a2fa7);
+const evAoVol = [/\$0x([0-9a-f]+)/.exec(OL[evAoAt])![1], /\$0x([0-9a-f]+)/.exec(OL[evAoAt + 2])![1]].map(H);
+const eventAo = { L: evAoVol[0], R: evAoVol[1], priority: H(/\$0x([0-9a-f]+),0xc\(/.exec(OL[lineOf(0x081a2fc0)])![1]), src: where(0x081a2fa7) };
+/** Громкости-константы у вызовов FUN_081a3070/3030 (movw $… на стеке перед вызовом). */
+const callVolumes = eventCalls.filter(c => /Volume/.test(c.op)).map(c => ({ call: c.call, volume: movwBefore(lineOf(H(c.call)), 2) })).filter(c => c.volume.length === 2);
+/** Ослепление (cMan::Process @0x80a1252…0x80a12cf): маска номера (and $x), сервер и сам Play. */
+const blindMask = H(/\tand\s+\$0x([0-9a-f]+),%edx/.exec(OL[lineOf(0x080a1268)])![1]);
+/** Кнопка cVOAButton (libmvos, вне theocracy.real): громкость и приоритет её AO — из журнала звуков эталона (✅ первая
+ *  кнопка меню, ret libmvos.so+0x46597). */
+const MENU_LOG = join(STAGE, 'out/records/menu-click-1.sound.log');
+const btnLine = readFileSync(MENU_LOG, 'utf8').split('\n').find(l => / ev=play /.test(l) && /ret=libmvos\.so\+0x46597/.test(l))!;
+const fld = (k: string) => Number(new RegExp(`\\b${k}=(-?\\d+)`).exec(btnLine)![1]);
+const uiButton = { L: fld('L'), R: fld('R'), priority: fld('pri'), src: `${relative(REPO, MENU_LOG)} (✅ эталон: cVOAButton::Press libmvos+0x46570)` };
+const codeFacts = { orderAck, eventAo, callVolumes, uiButton, blind: { indexMask: blindMask, src: where(0x080a1268) } };
+
 const out = {
   generatedBy: 'stages/21-sound/src/extract.ts',
   inputs: {
@@ -389,7 +424,7 @@ const out = {
   groups: (groups as any[]).map(g => ({ ...g, annotation: annots.get(g.where.slice(0, 10)) ?? null })), ambient, spells: { classes: spells, commonPhases, setPhase: fnSrc(fnByAddr(0x08158d30)), play: fnSrc(fnByAddr(0x08159430)) },
   buildings: { work: buildings, construction: buildSound },
   positional: { fn: fnSrc(fnByAddr(0x081a2900)), pan: fnSrc(fnByAddr(0x081a2360)), calls: positional },
-  ui, directPlays, annotations: Object.fromEntries(annots), wavs: wavTable,
+  ui, directPlays, codeFacts, annotations: Object.fromEntries(annots), wavs: wavTable,
   summary: {
     wavs: wavTable.length, used: wavTable.filter(w => w.status === 'used').length, neverPlayed: wavTable.filter(w => w.status === 'never-played').map(w => w.file),
     notLoaded: wavTable.filter(w => w.status === 'not-loaded').map(w => w.file), unusedEventIndices: eventTable.filter(e => e.file && !usedEv.has(e.index)).map(e => `${e.index} ${e.file}`),
