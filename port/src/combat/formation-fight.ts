@@ -176,10 +176,13 @@ export function formationAttack(c: MoveCtx, leader: Man): boolean {
   let ox = leader.x - RECT, oy = leader.y - RECT, ow = 2 * RECT | 1, oh = 2 * RECT | 1; // число: 2R + 1
   if (IS_LEADER_CASTE[leader.caste]) for (const m of all) {
     const p = formPos(c, m), k = RECT + RECT_PAD;
-    if (p.x < bx) { bw += bx - p.x; bx = p.x; } else if (bw + bx < p.x) bw = p.x - bx;
-    if (p.y < by) { bh += by - p.y; by = p.y; } else if (bh + by < p.y) bh = p.y - by;
-    if (p.x - k < ox) { ow += k + (ox - p.x); ox = p.x - k; } else if (ow + ox < k + p.x) ow = k + p.x - ox;
-    if (p.y - k < oy) { oh += k + (oy - p.y); oy = p.y - k; } else if (oh + oy < p.y + k) oh = p.y + k - oy;
+    // сравнения — как в коде: первое у рамки мест знаковое, остальные беззнаковые (uint: отрицательное — «очень большое»)
+    // ✅ c2 @1238 этапа 26: место строя левее края (x − 16 < 0) рамку осмотра не расширяет
+    const u = (v: number) => v >>> 0;
+    if (p.x < bx) { bw += bx - p.x; bx = p.x; } else if (u(bw + bx) < u(p.x)) bw = p.x - bx;
+    if (p.y < by) { bh += by - p.y; by = p.y; } else if (u(bh + by) < u(p.y)) bh = p.y - by;
+    if (u(p.x - k) < u(ox)) { ow += k + (ox - p.x); ox = p.x - k; } else if (u(ow + ox) < u(k + p.x)) ow = k + p.x - ox;
+    if (u(p.y - k) < u(oy)) { oh += k + (oy - p.y); oy = p.y - k; } else if (u(oh + oy) < u(p.y + k)) oh = p.y + k - oy;
   }
   const rOuter = (ow + oh) >>> 2; // число: (ширина + высота рамки) / 4 — радиус круга осмотра (0x80af2c8)
   let rBox = Math.max(bh >>> 1, bw >>> 1);

@@ -3,8 +3,7 @@
 // осмотра). Записи — stages/26-battle-exact/src/rng_oracle.py (rndshim этапа 17 + люди по кадрам):
 // work/26-battle-exact/rng/<бой>/{start.tsg, rnd.jsonl, trace.jsonl} (манифест out/manifest-rng.sha256), срез ГСЧ
 // по кадрам — out/records/rng-battles.json (в git). Бой идёт сам с Load: вход (ИИ ставит армию, боевой ИИ) → кадры.
-// Ожидания — кадр первого расхождения не раньше записанного (храповик: кадр растёт с каждым исправлением; причины
-// оставшихся расхождений — stages/26-battle-exact/out/notes-rng.md).
+// Ожидание — кадр в кадр до конца записи (END) во всех боях (stages/26-battle-exact/out/notes-rng.md).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -13,12 +12,12 @@ import { END, exactRun, hasRng, loadBattle, rngDirs } from './lib/rng-battles.ts
 
 /** Бой → провинция и кадры, до которых порт совпадает с эталоном (ГСЧ, люди, сервер шага 18); END — до конца записи. */
 const EXPECT: Record<string, { prov: number; rng: number; men: number; srv: number }> = {
-  c2: { prov: 32, rng: END, men: END, srv: 1243 }, // число: кадры (бой 1433 кадра, сдача врага)
+  c2: { prov: 32, rng: END, men: END, srv: END }, // число: кадры (бой 1433 кадра, сдача врага)
   B1: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (1066)
   B2: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (1071)
   B3: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (630)
   B4: { prov: 31, rng: END, men: END, srv: END }, // число: кадры
-  C5: { prov: 32, rng: 1687, men: 1678, srv: 1388 }, // число: кадры
+  C5: { prov: 32, rng: END, men: END, srv: END }, // число: кадры
   SQ: { prov: 25, rng: END, men: END, srv: END }, // бой отряда (консоль), 364 кадра
 };
 
