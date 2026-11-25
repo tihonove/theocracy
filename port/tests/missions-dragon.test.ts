@@ -72,8 +72,9 @@ describe('М6: дракон в провинции 43 (бой и миссии —
     expect([d.x, d.y]).toEqual(tilePx(cave.x - 1, cave.y));
     expect(mission(s, M.dragon).flags[COMPLETE]).toBe(RESULT.success);
     const all: GameEvent[] = [];
-    for (let f = 0; f < 60 && s.screen.kind === 'province'; f++) all.push(...tick(s, world, [], PROVINCE_FRAME_US)); // число: кадров
-    expect(dragonEv(all).map(e => e.action)).toContain('gone');
+    let goneAt = 0;
+    for (let f = 0; f < 60 && s.screen.kind === 'province'; f++) { const ev = tick(s, world, [], PROVINCE_FRAME_US); all.push(...ev); if (!goneAt && dragonEv(ev).some(e => e.action === 'gone')) goneAt = f + 2; } // число: кадров; +2 — кадры приказа и die
+    expect(goneAt).toBe(26); // ✅ эталон m6-kill: дракон удалён на 26-м кадре после кадра приказа (die_down — 26 кадров)
     expect(dragonOf(s)).toBeUndefined();
     expect(all.some(e => e.type === 'missionInfo' && (e as { text: string }).text === 'mission06_text_e0')).toBe(true);
     expect(s.save.game.realm.provinces.items[PROV].owner).toBe(0);

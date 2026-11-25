@@ -20,6 +20,15 @@ e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  work/23-mechan
 a760aa3467f633eef7d0856fd1f9af31f97026a5d048799b2e9be7e316a65180  work/23-mechanics/dragon/scenarios/m6-enter/meta.json
 542767698b747be3de653b058c476a50d55c8e9db67b5e745e641b2ce1a1152b  work/23-mechanics/dragon/scenarios/m6-enter/trace.jsonl
 e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  work/23-mechanics/dragon/scenarios/m6-enter/wait_frame-0-menu.png
+bbc137076e5b5fe823979d6ae13ee6da9605ee43dbcb930929ad42826637e60b  work/23-mechanics/dragon/scenarios/m6-kill/before.tsg
+940e315730a3232362225cc1e24605c62644ed392f34d661b4f5b8baec8b5fd4  work/23-mechanics/dragon/scenarios/m6-kill/game.log
+faed4c94085898ccb57789aeafe32e539438e9becde20328ac3405a073d3e59c  work/23-mechanics/dragon/scenarios/m6-kill/game.tlog
+9d03d747e1f54d249dc6ef59173b5a381776587a6d42fb88a16c492fa149a8d2  work/23-mechanics/dragon/scenarios/m6-kill/inside.png
+e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  work/23-mechanics/dragon/scenarios/m6-kill/menu.png
+7fc37ffeffaaaa9c3bb00cc4255f1d68ad7efd344a0ab3ddf7c4d883cbd729ec  work/23-mechanics/dragon/scenarios/m6-kill/meta.json
+d6083920adf115c9ce353b35f5fe9ca9db433dae15e17821c04751ec7ba0fac3  work/23-mechanics/dragon/scenarios/m6-kill/stall-131.png
+fa2ba595e67c84627951ebe72cba47901d31b12ff78a807c2535c361347080f3  work/23-mechanics/dragon/scenarios/m6-kill/trace.jsonl
+e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  work/23-mechanics/dragon/scenarios/m6-kill/wait_frame-0-menu.png
 15757b66e3bc1788ffe4dd20d2b12b49f537cc082bdfbd1fcf2913fa7eeb2096  work/23-mechanics/dragon/scenarios/m6-ring/before.tsg
 9f5f1840172578b82c6dcfac53a287506fd729ced29996c87fb6cb201d29629d  work/23-mechanics/dragon/scenarios/m6-ring/game.log
 9f23eee4c4e4182f79f524f8f8f82847d4e97317f5f0b14164f271c0e341db7b  work/23-mechanics/dragon/scenarios/m6-ring/game.tlog

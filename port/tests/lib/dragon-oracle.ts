@@ -24,7 +24,9 @@ const ITEMS = 9, DYING = 2, GHOST = 10; // число: племя предмет
 
 export type ODragon = Record<string, number> & { kind: 'dragon' };
 export type OUfo = (Record<string, number> & { kind: 'ball' | 'splash' }) | ODragon;
-export interface OFrame { f: number; rng: [number, number]; ufos: OUfo[]; others: number; men?: number[][] }
+export interface OFrame { f: number; rng: [number, number]; ufos: OUfo[]; others: number; men?: number[][];
+  /** cMission_Dragon (m6-kill): complete, active, endDelay, finished, есть ли дракон, +0x44, флаг кольца пещеры +0x178. */
+  m6?: { complete: number; active: number; endDelay: number; finished: number; dragon: boolean; ringOut: number; ring: number | null } }
 export interface ORecord { id: string; how: string; err: string | null; missed: number[] | null; menFields: string[]; log: string[]; frames: OFrame[] }
 
 export function dragonRecords(): ORecord[] {
@@ -126,6 +128,8 @@ export function checkRecord(r: ORecord, W: number, H: number, spawn?: { x: numbe
       for (let k = 0; k <= (draws ? K_MAX : 0); k++) {
         const d = portDragon(ad), e = envFor(W, H, men, rngAt(a.rng, k));
         dragonStep(d, e);
+        // шаг 13 того же кадра: Check миссии велит умереть (dragonDie: +0x2c, +0x30, +0x1c, +0x22) — после шага дракона
+        if (bd.dieReq && !ad.dieReq) { d.dieX = bd.dieX; d.dieY = bd.dieY; d.dieDir = bd.dieDir; d.dieReq = true; }
         const diff = dragonDiff(d, bd, shown);
         if (!best || diff.length < best.diff.length) best = { k: draws ? k : null, d, pushed: e.pushed, diff };
         if (!diff.length) break;

@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import mo  # noqa: E402
 from mo import MS, SC, T01, clean, edit_tsg, enter_province, fresh, finish, load_session, put, tag, towns  # noqa: E402,F401
-from mlib import CURPROV_ADDR, MAIN, REPO, log, rng, stop_check  # noqa: E402
+from mlib import CURPROV_ADDR, MAIN, MH_OFF, REALM_PTR, REPO, log, rng, stop_check  # noqa: E402
 
 UFO_LIST = 0x40b80                      # cProvince +0x40b80 ufoList (structs.md)
 VT = {0x08360080: 'dragon', 0x08360040: 'ball', 0x08360060: 'splash'}   # vtable cDragon/cDragonBall/cDragonSplash (cDragon.c, …)
@@ -69,11 +69,22 @@ def ufos(mem):
     return out
 
 
+def m6_fields(mem):
+    """cMission_Dragon (миссия 6 обработчика realm+0x1f394): complete +0x2c, active +0x2d, endDelay +0x34, finished +0x38,
+    дракон +0x3c, пещера +0x40, «кольцо не внесено» +0x44; флаг кольца пещеры cBld_Monsta +0x178."""
+    H = mem.u32(mem.u32(REALM_PTR) + MH_OFF)
+    mp = mem.u32(mem.u32(H) + 4 * 6)
+    b = mem.read(mp, 0x48)
+    cave = struct.unpack_from('<I', b, 0x40)[0]
+    return {'complete': b[0x2c], 'active': b[0x2d], 'endDelay': struct.unpack_from('<i', b, 0x34)[0], 'finished': b[0x38],
+            'dragon': struct.unpack_from('<I', b, 0x3c)[0] != 0, 'ringOut': b[0x44], 'ring': mem.read(cave + 0x178, 1)[0] if cave else None}
+
+
 class DragonTracer:
     """Каждый кадр провинции — последний снимок, снятый, пока счётчик кадров стоял: ГСЧ, ufoList, люди провинции."""
 
-    def __init__(self, s, path, period=0.003):
-        self.s, self.path, self.period = s, Path(path), period
+    def __init__(self, s, path, period=0.003, m6=False):
+        self.s, self.path, self.period, self.m6 = s, Path(path), period, m6
         self.rows = {}
         self.stop_ev = threading.Event()
         self.th = threading.Thread(target=self._run, daemon=True)
@@ -87,6 +98,7 @@ class DragonTracer:
                 P = m.u32(CURPROV_ADDR)
                 r = rng(m)
                 u = ufos(m)
+                m6 = m6_fields(m) if self.m6 else None
                 men = {i: v for i, v in m.men(fields=MEN_FIELDS).items() if P and v['prov'] == P}
                 for v in men.values():
                     v.pop('prov')
@@ -94,7 +106,7 @@ class DragonTracer:
             except OSError:
                 break
             if f1 == f2 and P:
-                self.rows[f1] = {'f': f1, 'rng': [r['count'], r['x']], 'ufos': u, 'men': men}
+                self.rows[f1] = {'f': f1, 'rng': [r['count'], r['x']], 'ufos': u, 'men': men, **({'m6': m6} if m6 else {})}
             time.sleep(self.period)
 
     def stop(self):
@@ -214,7 +226,79 @@ def m6(sid, js, frames):
         finish(s, D, meta)
 
 
+KILL_JS = ('for (const b of p.buildings) b.tribe = 0; const cave = p.buildings.filter(b => b.unkC & 2).at(-1); '
+           'const b = mk(); b.items = [{ type: 0x15, flag: 0, handle: 0 }]; b.x = 166; b.y = 198; b.voidPosReason = 3; '
+           'p.men[0].singles.push(b); p.viewX = 32 * 165 - 320; p.viewY = 10 * 195 - 280; ')
+
+
+def scr(mem, x, y):
+    """Клетка людей → точка экрана ближнего вида (этап 13 play_oracle.scr)."""
+    P = mem.prov()
+    return 32 * x - P['viewX'] + (16 if y % 2 else 0) + 16, 10 * y - P['viewY'] + 10
+
+
+def m6_kill(sid='m6-kill', frames=500):
+    """Д4. Как m6-enter + постройки 43 игроку + мечник с Dragon Ring на карте у пещеры (166,198), камера на пещере → вход →
+    щелчок по мечнику (выделить) и правый щелчок по пещере («войти») → вход ставит флаг кольца → Check → дракон умирает →
+    М6 засчитана (окна итога — Ok)."""
+    D = fresh(sid)
+    before = D / 'before.tsg'
+    edit_tsg(T01, before, M6_JS + KILL_JS)
+    s = load_session(f's23-{sid}-{tag()}', before)
+    meta = dict(id=sid, src='12-missions/scenarios/start/t01.tsg + правка', js=M6_JS + KILL_JS, err=None, clicks=[])
+    tr = None
+    try:
+        tr = DragonTracer(s, D / 'trace.jsonl', m6=True)
+        p0 = len(s.log())
+        meta['enterLog'] = clean(enter_province(s, 43))[-60:]
+        s.live('sleep 0.5')
+        s.shot('inside', park=(400, 560))
+        P = s.mem.prov()
+        meta['view'] = [P['viewX'], P['viewY']]
+        men = {i: v for i, v in s.mem.men(fields={'index', 'x', 'y', 'prov', 'caste', 'nitems', 'mode', 'building'}).items() if v['prov'] == P['ptr']}
+        bearer = next(i for i, v in men.items() if v['nitems'] and v['caste'] == 26)
+        done = False
+        for k in range(6):
+            v = s.mem.men({bearer}, fields={'x', 'y', 'mode', 'building'})[bearer]
+            if v['building']:
+                done = True
+                break
+            x, y = scr(s.mem, v['x'], v['y'])
+            dx, dy = [(0, -6), (0, -14), (-4, 0)][k % 3]   # кадр inside.png: фигура — в точке scr(), выше на полфигуры
+            s.live(f'move {x + dx} {y + dy}', 'sleep 0.3', f'click {x + dx} {y + dy}', 'sleep 0.5')
+            for cx, cy in ((160, 196), (158, 194), (162, 194), (160, 192)):   # клетки людей у входа пещеры (кадр inside.png: вход ≈ (200, 300))
+                tx, ty = scr(s.mem, cx, cy)
+                s.live(f'move {tx} {ty}', 'sleep 0.3', f'rclick {tx} {ty}', 'sleep 0.6')
+                m = s.mem.men({bearer}, fields={'mode', 'building', 'destX'})[bearer]
+                meta['clicks'].append(dict(k=k, man=[x + dx, y + dy], cave=[tx, ty], mode=m['mode'], building=m['building']))
+                if m['mode'] == 1 or m['building']:
+                    break
+            if any(c['mode'] == 1 or c['building'] for c in meta['clicks'][-4:]):
+                done = True
+                break
+        meta['ordered'] = done
+        meta['bearer'] = bearer
+        left = lambda: s.mem.u32(CURPROV_ADDR) == 0
+        for k in range(4):
+            wait_frames(s, frames // 4, 400, until=left)
+            if left():
+                break
+            s.shot(f'q{k}', park=(400, 560))
+        meta['leftProvince'] = left()
+        meta['trace'] = tr.stop()
+        tr = None
+        meta['dragonLog'] = dragon_log(s, p0)
+        meta['mh'] = s.mh()['missions'][5]
+    except Exception as e:
+        meta['err'] = repr(e)
+    finally:
+        if tr:
+            meta['trace'] = tr.stop()
+        finish(s, D, meta)
+
+
 TASKS = {
+    'm6-kill': lambda: m6_kill(),
     'console-25': lambda: console_25(),
     'm6-enter': lambda: m6('m6-enter', M6_JS, 900),
     'm6-ring': lambda: m6('m6-ring', M6_JS + RING_JS, 300),
@@ -247,11 +331,14 @@ def records():
                 keep_men |= {r['f']}
             prev = r
         first = next((i for i, r in enumerate(rows) if fam(r)), None)
+        last = max((i for i, r in enumerate(rows) if fam(r)), default=None)
         if first is None:
             continue
         out = []
         for r in rows[max(0, first - 2):]:
             o = {'f': r['f'], 'rng': r['rng'], 'ufos': fam(r), 'others': sum(1 for u in r['ufos'] if u['kind'] == 'other')}
+            if 'm6' in r:
+                o['m6'] = r['m6']
             if r['f'] in keep_men:
                 o['men'] = [[v['index'], v['tribe'], v['x'], v['y'], v['hp'], v['doing'], v['building'], v['leader'], v['caste']]
                             for v in r['men'].values()]
