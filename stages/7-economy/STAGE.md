@@ -181,6 +181,9 @@
   нейтралам, груз отряда (`out/assumptions.md`); путь людей — жадный шаг до этапа 8.
 
 ## Входящие
+- 2026-11-25, **этап 21** (звук): события для звука, только `ctx.emit` — логика не тронута: `buildingPlaced` (команда `build`
+  прошла: хэндл, тип `btype`, клетка, племя) и `buildingDemolished` (`demolish` принят) — `commands.ts`, объявления `events.ts`.
+  Тесты экономики (21 файл, 542) зелёные.
 - 2026-11-15, **этап 20** (Р-1 этапа 13, коммит 3615e05): команда `build` принимает Tent (лагерь игрока, клавиша L): новый
   файл `economy/camp.ts` (`newCamp`: cBldReg_Tent::vslot1 / cBld_Tent::cBld_Tent 0x827af40 + vslot10 0x827b6d0 — 2×2, готов,
   needLeft пуст, первый свободный хэндл); в `commands.ts` — 2 строки (Tent мимо `sizeOf`, `newCamp` вместо `newBuilding`).
