@@ -34,6 +34,7 @@ export function originalAi(allows: MissionAllows = noMissions): AiModule {
       const x = aiOf(s, owner, ctx);
       if (!x) return;
       spawnArmy(s, x.ai, x.d, province, ctx, allows);
+      ctx.mapPrep?.(); // cProvince::vslot1: подготовка карты (ГСЧ) — между AISpawnArmy и AIPlaceWorkers (этап 26)
       placeWorkers(s, x.ai, x.d, province, ctx, allows);
     },
     provinceLeave(s: GameState, province: number, ownerAtEnter: number, ctx: SimContext) {

@@ -26,8 +26,10 @@ export function kill(c: MoveCtx, m: Man): void {
 /** Отряд, где человек — командир (ManGroup) или null. */
 export const groupOf = (c: MoveCtx, leader: Man) => c.p.men[leader.tribe]?.groups.find(g => g.leader === leader) ?? null;
 
-/** Man_CmdStop(1) 📖: живому — приказ «стоп» (userCmd 0xd). */
-export function cmdStop(m: Man): void { if (isAlive(m)) liveOf(m).mv.userCmd = { cmd: CMD_STOP, flag: true }; }
+/** Man_CmdStop 0x80a8dd0 📖: приказ «стоп» (userCmd 0xd) — без проверки «жив»: умерший подчинённый (RemoveFromTeam из
+ *  смерти FUN_080974d0) тоже получает приказ, и логика кадра у него идёт сразу (гейт «стоит без приказа») ✅ трасса B2 этапа
+ *  26 (№348: SetDoing(2) и звук кадра на кадр раньше). Ветка «командиру — и подчинённым» (параметр 1) — у вызывающих. */
+export function cmdStop(m: Man): void { liveOf(m).mv.userCmd = { cmd: CMD_STOP, flag: true }; }
 
 /** FUN_080a7870 RemoveFromTeam 📖: у строевого командира — свои клетки в 4 сетках := 0; leader := 0; в конец одиночек
  *  племени (FUN_08147b60); Man_CmdStop(1); Follow/0xe → Move/0; Man_RecalcStats (без процентов командира). */

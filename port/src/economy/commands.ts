@@ -13,6 +13,7 @@ import { emulateProvince } from './pass.ts';
 import { recount, subResource } from './stock.ts';
 import { eatHealBirth } from './food.ts';
 import { isCamp, newCamp } from './camp.ts';
+import { armouryOf } from './armoury.ts';
 import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
 declare module '../core/command.ts' {
@@ -75,7 +76,7 @@ export function newBuilding(s: GameState, type: number, tribe: number, x: number
   };
   if (spec.kind === 'prod' || spec.kind === 'jewelry') b.progress = 0;
   if (spec.kind === 'mine') { b.progress = 0; b.deposit = spec.deposit ? params[spec.deposit] : 0; }
-  if (spec.kind === 'armoury') b.armoury = [0, 0, 0, 0];
+  if (spec.kind === 'armoury') armouryOf(b); // [0, 0, 1, 0]: +0x18c = 1 (cBld_Armourer 0x827e790) 📖 ✅ a4-s3
   if (spec.learn) {
     const caste = defaultCaste(type, params);
     b.school = { learnTimer: learnTimeOf(type, caste, params, SECONDS_PER_DAY), educatedCaste: caste, educateCount: 0 };

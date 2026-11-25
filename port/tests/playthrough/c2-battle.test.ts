@@ -2,8 +2,8 @@
 // отрядом в провинцию ИИ и бой с боевым ИИ): Load c1/arr (подмостки: армия Axocopan в 32 = 6, иначе 91 против 45) → вход в 32
 // (ИИ ставит армию людьми, Comm1, боевой ИИ) → бой без приказов игрока до конца (эталон: «Enemy surrenders», «Battle situation
 // end», окно итогов → Continue → Realm) → won.tsg; ещё 3 суток → won2.tsg.
-// Кадры боя с эталоном не сверяются: при входе эталон тратит ~65 600 вызовов ГСЧ на подготовку карты (птицы и др., Д-В2-3
-// этапа 11; у порта 41) — бой порта идёт на другой ГСЧ. Сверяются исход и устойчивые числа.
+// Кадры боя сверяет tests/combat-rng-exact.test.ts (этап 26: ГСЧ входа = эталону, бой кадр в кадр до конца). Здесь —
+// исход и устойчивые числа.
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../../src/core/index.ts';
 import { control, diffPaths, isAlive, provinceMen } from './lib/control.ts';
@@ -41,24 +41,17 @@ describe.skipIf(!hasPlay('c2', 'before.tsg'))('c2: вход в 32, бой с б�
     expect(Math.abs(n - oracleFrames) / oracleFrames).toBeLessThan(0.1); // число: 10 % (порт 1451, эталон 1394)
   }, 600000);
 
-  it('«г»: после боя — известные расхождения: состав победителей (ГСЧ боя) и «призраки» (эталон держит 13 мёртвых в списке 32, порт — 2)', async () => {
+  it('«г»: после боя (бой кадр в кадр с эталоном, этап 26) — won.tsg совпадает: живые, записи людей, 13 призраков', async () => {
     const { s } = await battle();
     const o = playSave('c2', 'won.tsg');
-    // всё, кроме провинции 32, — побитово (казна, владельцы, ИИ, 25, отношения, миссии)
-    const a = control(s.save), b = control(o);
-    const alive = (c: typeof a) => c.player[PROV].indices;
-    // живые номера: у порта сдавшийся №276 (раб) и лучник №760; у эталона сдавшиеся №280, №281 (рабы), №760 погиб
-    expect(alive(a).filter(i => !alive(b).includes(i))).toEqual([276, 760]); // число: номера людей (won.tsg / порт)
-    expect(alive(b).filter(i => !alive(a).includes(i))).toEqual([280, 281]); // число: номера людей (won.tsg)
-    a.player[PROV].indices = b.player[PROV].indices = [];
-    expect(diffPaths(a, b)).toEqual([
-      'player.32.alive.0:6: 8 ≠ 7', // лучник игрока №760 погиб у эталона, у порта жив (другой ГСЧ боя)
-      'player.32.alive.0:25: 1 ≠ 2', // сдавшиеся → рабы: эталон №280, №281 живы; порт: №276 жив, №285 умирает (d2)
-      'player.32.records.0: 27 ≠ 38', // записи людей: эталон держит 13 призраков (HP 0, doing 10), порт — 2
-    ]);
+    expect(diffPaths(control(s.save), control(o))).toEqual([]); // всё, включая провинцию 32 (номера живых, число записей)
     const ghosts = (x: typeof o) => provinceMen(x.game.realm.provinces.items[PROV]).filter(m => m.doing === 10).map(m => m.index).sort((a, b) => a - b); // число: doing 10 — призрак
+    expect(ghosts(s.save)).toEqual(ghosts(o));
     expect(ghosts(o)).toEqual([275, 276, 284, 285, 286, 287, 298, 308, 311, 320, 321, 322, 760]); // число: won.tsg
-    expect(ghosts(s.save)).toEqual([275]); // число: порт (ещё №285 — doing 2, умирает)
+    // выход: FUN_081db1d0 (cProvince::vslot2) снимает «под атакой» и счётчик осад (before.tsg: 1 и 32 — won.tsg: 0, нет)
+    const ua = (x: typeof o) => [x.game.realm.unk5c0, x.game.realm.provinces.items.flatMap((p, i) => p.underAttack ? [i] : [])];
+    expect(ua(playSave('c2', 'before.tsg'))).toEqual([1, [PROV]]);
+    expect(ua(s.save)).toEqual(ua(o));
   }, 600000);
 
   it('«г»: won → won2 (3 суток Realm): эталон убрал 5 призраков из 13, порт — все (ссылки manRefs эталона — в памяти, не в .tsg)', () => {

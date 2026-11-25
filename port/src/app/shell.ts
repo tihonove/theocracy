@@ -23,7 +23,7 @@ import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyU
 import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, placingCamp, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
-import { cellAt, CELL_H, CELL_W, FAR, mapWindow, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
+import { FAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
@@ -352,14 +352,13 @@ export function editName(name: string, code: number, qualifier: number): string 
 const inMapWindow = (p: { x: number; y: number }, w: { x: number; y: number; w: number; h: number }) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w && p.y < w.y + w.h;
 /** Клетка постройки «в руке» под точкой экрана — FUN_081dcb50 (событие 1 карты, mouseState 5) 📖: точка мира вида минус
  *  половина высоты следа (FUN_081b0a10 / FUN_081b0b00: ((+0xa0 + +0xa4)·cellH) >> 1), разбор полуклеток сетки вида (ближний —
- *  cellW1/H1, дальний — cellW2/H2) с диагоналями ромба. Щелчок ставит постройку в эту клетку (событие 0, case 5).
- *  В ближнем виде порт полвысоты не вычитает (см. ниже). */
-function ghostCell(type: number, p: { x: number; y: number }, view: { x: number; y: number }, win: { x: number; y: number }, viewId: number): { x: number; y: number } {
-  const cw = viewId === VIEW_FAR ? FAR.cw : CELL_W, ch = viewId === VIEW_FAR ? FAR.ch : CELL_H, hw = cw >> 1, hh = ch >> 1;
-  // ближний вид — по-прежнему клетка под указателем (этапы 14/15: точки тестов и e2e подобраны под это правило; поправка на
-  // полвысоты следа там — входящие этапа 15) ❓; дальний — как FUN_081dcb50
-  if (viewId !== VIEW_FAR) return cellAt(p.x - win.x + view.x, p.y - win.y + view.y);
-  const f = FOOTPRINTS[type], h = f ? ((f.w + f.h) * ch) >> 1 : 0;
+ *  cellW1/H1, дальний — cellW2/H2) с диагоналями ромба. Щелчок ставит постройку в эту клетку (событие 0, case 5). */
+function ghostCell(type: number, p: { x: number; y: number }, view: { x: number; y: number }, win: { x: number; y: number; w: number; h: number }, viewId: number): { x: number; y: number } {
+  // ближний вид — курсор со сдвигом на полвысоты рамки (placeCellUnder, этап 26 ✅ W0); дальний — как FUN_081dcb50
+  const f = FOOTPRINTS[type];
+  if (viewId !== VIEW_FAR) return placeCellUnder(p, view, win, f?.w ?? 0, f?.h ?? 0);
+  const cw = FAR.cw, ch = FAR.ch, hw = cw >> 1, hh = ch >> 1;
+  const h = f ? ((f.w + f.h) * ch) >> 1 : 0;
   const ux = p.x - win.x + view.x, uy = p.y - win.y + view.y - (h >> 1);
   const q = Math.floor(ux / hw), rx = ux - q * hw, r = Math.floor(uy / hh), ry = uy - r * hh;
   let x = q >> 1, y = r;

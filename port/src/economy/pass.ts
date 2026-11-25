@@ -14,6 +14,7 @@ import { eatHealBirth } from './food.ts';
 import { applyCache, newCache, recount } from './stock.ts';
 import { governorRun, hasGovernor } from './governor.ts';
 import { playerOnly, quietFor, type EconomyRuns } from './runs.ts';
+import { ARM, ARM_UNK18C } from './armoury.ts';
 
 /** Курсоры циклов в Realm.unk5c4: [0] — Emulate (+0x5c4), [1] — наместник (+0x5c5), [2] — EatHealBirth (+0x5c6) 📖. */
 const CUR_EMULATE = 0, CUR_GOVERNOR = 1, CUR_EAT = 2; // число: индексы байтов +0x5c4/+0x5c5/+0x5c6 в Realm.unk5c4
@@ -62,5 +63,9 @@ export function provincesPass(st: GameState, ctx: SimContext, runs: EconomyRuns 
 /** После загрузки (шов EconomyModule.loaded): вместимость зданий из selap, как конструктор-из-потока оригинала (✅ B2) —
  *  Province Info «Storage capacity» верна сразу, а не после первых суток. */
 export function afterLoad(st: GameState, params: SimContext['params']): void {
-  for (const p of st.save.game.realm.provinces.items) refreshCapacity(p, params);
+  for (const p of st.save.game.realm.provinces.items) {
+    refreshCapacity(p, params);
+    // cBld_Armourer::ctorLoad 0x827e8c0: прочитав 4 поля, пишет +0x18c = 1 📖
+    for (const b of p.buildings) if (b.armoury) b.armoury[ARM.unk18c] = ARM_UNK18C;
+  }
 }

@@ -9,7 +9,7 @@ import { pickUp } from './pickup.ts';
 import { formationAttack } from './formation-fight.ts';
 import { follow, formPos, inPlace, teamArrived, teamReady } from './squad.ts';
 import {
-  attackPerson, attackStep, isFormationLeader, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, referenced, runTarget, FST,
+  attackPerson, attackStep, isFormationLeader, attackTargetOf, bloodThirst, defend, guard, hostile, lookAround, manDie, needGuard, runTarget, FST,
   targetOf, vaporize,
 } from './fight.ts';
 import { isEnemyTribe, REVEAL_FRAMES } from './fighter.ts';
@@ -18,6 +18,8 @@ import { dirTo, manAt, step } from './grid.ts';
 import { itemsTick, type ItemWorld } from './items.ts';
 import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
 import { ufoFrame } from './missiles.ts';
+import { addLightning } from './lightning.ts';
+import { freshDragons } from './dragon.ts';
 import { bodyOf, castMode, chPriestLook, teleportMode } from './cast.ts';
 import { CMD } from './orders.ts';
 import { isAlive, type CombatEnv } from './fighter.ts';
@@ -26,15 +28,15 @@ import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './hero
 import { gridFor, menOfFrame, onMap, removeFromGrid, type MenGrid } from './grid.ts';
 import { DOING, MODE, STATUS, fightOf, liveOf, provLive, resetLive } from './live.ts';
 import {
-  animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
+  animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
 import { processUserCommand } from './orders.ts';
 import { patrolMode, patrolPlace } from './patrol.ts';
-import { clearRoute, dequeue, inQueue, serviceQueue } from './requests.ts';
+import { clearRoute, dequeue, inQueue, postRequest, serviceQueue } from './requests.ts';
 
+const BIT_VIS = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 18 «виден», 19 «не отравлен»
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
 const JOIN_NEAR = 30, JOIN_FAR = 10; // число: joinRetryCounter := 30 (командир в Rest/0xd), иначе 10 (cMan::Process Rest)
-const FORM_MODES: ReadonlySet<number> = new Set([MODE.move, MODE.guard, MODE.rest, MODE.attack, MODE.patrol]); // режимы с vslot17 (call *0x4c)
 const CMD_SIT = 0x12; // число: userCmd 0x12 — «сесть» (FUN_080a9030 → FUN_080aa810: Rest/Follow, status 0x10)
 const GATHER_K = 2; // число: смещение у командира trunc(Rnd·(2k+1) − k), k = 2√n (cMan::Process 0x80a46fc)
 const MODE_LT_BUILDING = 2; // число: mode < 2 (Move, MoveToBuilding)
@@ -59,7 +61,8 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   relink();
   const env: CombatEnv = envOf(s, ctx);
   const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, spells: ctx.spells, leaderOf: m => leaders.get(m) ?? null, relink,
-    building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e) };
+    building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e),
+    aiRefs: ctx.aiRefs ? i => ctx.aiRefs!(s, province, i) : undefined };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
   (env as { die?: CombatEnv['die'] }).die = f => manDie(c, f.man);
@@ -101,7 +104,15 @@ function memberRest(c: MoveCtx, m: Man, leader: Man): void {
 /** Rest 0x10 — куда собираться (cMan::Process 0x80a43..) 📖: строевой командир — место строя (GetFormPosOnMap); иначе точка
  *  у командира trunc(Rnd·(2k+1) − k) по x и y, k = ⌊2√n⌋ ❓ (у оригинала 2√n в x87 без округления); затем идти (0xf). */
 function gather(c: MoveCtx, m: Man, leader: Man): void {
-  const mv = liveOf(m).mv;
+  const mv = liveOf(m).mv, lmv = liveOf(leader).mv, lmode = liveOf(leader).rt.mode;
+  // командир идёт (mode 0, 0x80a4062…0x80a522c): к его цели — строевой: место строя при командире в его цели (FUN_080a79b0),
+  // иначе сама цель; приказ FUN_080a85d0(this, место, 1, 1) — userCmd «идти» 📖, ✅ трасса B1 (кадр 24 → 25: Move/1)
+  if (lmode === MODE.move) {
+    const at = leader.formationLeading ? formPos(c, m, { x: lmv.destX, y: lmv.destY }) : { x: lmv.destX, y: lmv.destY };
+    mv.userCmd = { cmd: CMD.move, x: at.x, y: at.y, flag: true };
+    return;
+  }
+  if (lmode === MODE.toBuilding) { mv.userCmd = { cmd: CMD.toBuilding, building: lmv.destBuilding, flag: true }; return; } // Man_CmdToBuilding(цель командира) 0x80a51cd
   if (leader.formationLeading) {
     const p = formPos(c, m);
     mv.destX = p.x; mv.destY = p.y;
@@ -111,7 +122,10 @@ function gather(c: MoveCtx, m: Man, leader: Man): void {
     mv.destX = leader.x + rndScaled(c.rng, 2 * k + 1, -k); // число: 2k + 1 вариантов
     mv.destY = leader.y + rndScaled(c.rng, 2 * k + 1, -k); // число: 2k + 1 вариантов
   }
-  liveOf(m).rt.status = 0xf; // число: status 0xf — идёт к месту у командира
+  // 0x80a48e5: путь есть — status 0xf (идти); нет — запрос пути к dest FUN_0809c660(this, −1, −1) (0x80a6088), остаётся 0x10
+  // и в следующий кадр место считается заново 📖, ✅ трасса c2/B1 (16 → 15 через кадр после приказа «сесть»; этап 26)
+  if (mv.route && mv.routeLen) liveOf(m).rt.status = 0xf; // число: status 0xf — идёт к месту у командира
+  else postRequest(c.g, c.p, m, { x: mv.destX, y: mv.destY });
 }
 
 const ATTACKERS_PERIOD = 100; // число: attackers −1 раз в 100 кадров (VM_GetFrameCounter % 100)
@@ -130,6 +144,9 @@ function liveTick(c: MoveCtx, m: Man, frame: number): void {
     : x.man.caste === C_SHADOW ? shadowRegen(x, c.env) : x.man.caste === C_CHPRIEST ? chPriestTimer(x) : regenTick(x, c.env)));
   ft.visible = !(rt.hideTime !== 0 && rt.revealTime === 0);
   ft.clean = !m.poisoned;
+  // tribeMask +0x1a0 — поле человека (пишется в .tsg): бит 18 «виден» и бит 19 (+0x1a2 & 8) «не отравлен» — cMan::Process
+  // 0x80a1150…0x80a11b0 📖 ✅ c0.tsg эталона (0xF0001 у бойцов после провинции)
+  m.unk1a0 = ((m.unk1a0 & ~(BIT_VIS | BIT_CLEAN)) | (ft.visible ? BIT_VIS : 0) | (ft.clean ? BIT_CLEAN : 0)) >>> 0;
   if (mv.findRouteCounter > 0) mv.findRouteCounter--;
   if (ft.attackers && (frame >>> 0) % ATTACKERS_PERIOD === 0) ft.attackers--;
   if (mv.unk17f) mv.unk17f--;
@@ -176,13 +193,17 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   dropTargets(c, m);
   if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»
   const leader = c.leaderOf(m);
-  // строевой командир с подчинёнными — бой строем vslot17 (Move/Guard/Rest/AttackPerson/Patrol); в Move с назначениями не идёт
-  const formBusy = isFormationLeader(m) && FORM_MODES.has(rt.mode) ? formationAttack(c, m) : false;
+  // бой строем vslot17 (formation-fight.ts) — в ветках, где его зовёт cMan::Process: Move 0 и 1, AttackPerson 4, Guard 0xd,
+  // Patrol 0 (у командира с подчинёнными; в Move 1 — у любого строевого) 📖 0x80a1960, 0x80a191f, 0x80a2411, 0x80a4a30, 0x80a60e6
+  const team = isFormationLeader(m) && !!c.p.men[m.tribe]?.groups.find(g => g.leader === m)?.members.length;
   switch (rt.mode) {
     case MODE.move:
       if (rt.status === STATUS.walk) {
+        const formBusy = team && formationAttack(c, m);
         if (!formBusy && walkToTarget(c, m)) goToWork(c, m);
-        if (!mv.cmdFlag && rt.mode === MODE.move) lookAround(c, m); // vslot13 осмотр
+        // vslot13 осмотр — только не у строевого командира с подчинёнными (0x80a1940…0x80a1986: у него vslot17 и шаг, без
+        // осмотра) 📖, ✅ трасса c2/B1 этапа 26 (Comm1 с отрядом идёт без запроса осмотра: тип 10)
+        if (!team && !mv.cmdFlag) lookAround(c, m); // 0x80a19a8: и после Man_GoToWork (дошёл) — vslot13 идёт ✅ B4 @96
         if (rt.mode === MODE.move && rt.status === STATUS.walk && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
           const x = mv.destX, y = mv.destY;
           goToWork(c, m);
@@ -190,6 +211,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         }
       } else if (rt.status === STATUS.needRoute) {
         if (needRoute(c, m)) rt.status = STATUS.walk;
+        if (isFormationLeader(m)) formationAttack(c, m); // 0x80a190b: строевой — vslot17 и без подчинённых
       } else if (rt.status === FST.defend || rt.status === FST.defFace || rt.status === FST.defHit) {
         if (!defend(c, m)) { rt.status = STATUS.needRoute; mv.findRouteCounter = 0; }
       } else if (rt.status === FST.stand) {
@@ -233,7 +255,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       guard(c, m);
       break;
     case MODE.patrol: // mode 8 Patrol (этап 17, patrol.ts)
-      patrolMode(c, m, formBusy);
+      patrolMode(c, m, () => team && formationAttack(c, m));
       break;
     case MODE.cast: // mode 11 Cast (этап 9, cast.ts)
       castMode(c, m);
@@ -342,6 +364,7 @@ export function itemWorld(c: MoveCtx): ItemWorld {
     around: (f, r) => lookAll(c.g, f.man.x, f.man.y, r, FLAGS.seen).map(w => fighterFor(c, w)),
     dirTo: (a, b) => dirTo(a.man, b.man),
     stop: f => { liveOf(f.man).mv.userCmd = { cmd: CMD.stop, flag: true }; },
+    lightning: (x, y) => addLightning(c, x, y),
   };
 }
 
@@ -352,18 +375,18 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   if (!g) return;
   const c = moveCtx(s, province, g, ctx, hooks);
   const frame = s.screen.kind === 'province' ? s.screen.frames : 0;
-  if (frame === 1) combatEnter(s, province, frame); // первый кадр после входа: Man_PlaceOnMap — живое заново
   if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
   // шаг 5: приказы игрока — команды ядра, исполнены до кадра (combatCommand: userCmd)
-  const gone: Man[] = [];
+  // Призрак в кадре не удаляется: cMan::Process для doing 10 лишь возвращает manRefs ≠ 0, а cManList::Do FUN_08147c40
+  // результат не смотрит (у командира 0 — только Fatal при подчинённых) 📖; удаление — в сутках (EatHealBirth) ✅ трасса
+  // B2/B3/B4 этапа 26: призрак со счётчиком 0 живёт до конца боя, номер не переходит к выпавшему предмету.
   for (const { man } of menOfFrame(c.p)) { // шаг 9: племена 0…10, командиры → одиночки → подчинённые
-    if (man.doing === DOING.ghost) { if (!referenced(c, man.index)) gone.push(man); continue; } // cMan::Process → manRefs ≠ 0
+    if (man.doing === DOING.ghost) continue;
     if (!driven(man) || (!onMap(man) && !man.building)) continue;
     manProcess(c, man, vm);
   }
-  for (const m of gone) removeMan(c.p, m);
   // шаг 10: птицы (вид); шаг 11: ufoList — снаряды (заклинания и cUFO — этапы 9, 12)
   ufoFrame(c);
   // шаг 13: миссии (этап 12); шаг 14: боевой ИИ cBattleAI — при hostilesPresent (шов SimContext.provinceAi, этап 17)
@@ -374,25 +397,23 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   if (provLive(c.p).battle?.endFlag && s.screen.kind === 'province' && s.screen.province === province) ctx.dispatch({ type: 'leaveProvince' });
 }
 
-/** Убрать человека из списков провинции (cManList: cMan::Process вернул 0) 📖. */
-function removeMan(p: Province, m: Man): void {
-  const l = p.men[m.tribe];
-  if (!l) return;
-  const i = l.singles.indexOf(m);
-  if (i >= 0) { l.singles.splice(i, 1); return; }
-  for (const gr of l.groups) { const k = gr.members.indexOf(m); if (k >= 0) { gr.members.splice(k, 1); return; } }
-  const g = l.groups.findIndex(x => x.leader === m);
-  if (g >= 0 && !l.groups[g].members.length) l.groups.splice(g, 1);
-}
-
 /** Вход в провинцию: живое состояние людей заново (Man_ResetRuntime; Man_PlaceOnMap — таймеры боя 0) 📖, очередь пуста. */
 export function combatEnter(s: GameState, province: number, frame?: number): void {
   const p = s.save.game.realm.provinces.items[province];
   for (const { man } of menOfFrame(p)) {
     if (frame !== undefined && man.combat && man.combat.mv.seenFrame === frame) continue; // уже ведёт шов экономики в этом кадре
-    resetLive(man);
+    const mv = resetLive(man).mv;
+    // Man_PlaceOnMap 0x8095860 (FUN_081ca040 при входе, у всех людей провинции): живой, не doing 2 и не призрак (10) —
+    // Man_GoToWork → SetDoing(0) FUN_0809bf60: doing 0 (и у сохранённых шедшими, в том числе в постройке) и длина анимации
+    // стояния до первого кадра (Man_ResetRuntime ставит 1) 📖, ✅ трасса rndshim c2/B1–B3: кадр 1, endFrame 8;
+    // ✅ кадры панели постройки этапа 15 (носильщики выходят в первом кадре — panels-v2-nm)
+    if (man.cur[0] > 0 && man.doing !== DOING.dying && man.doing !== DOING.ghost) {
+      man.doing = DOING.stand;
+      mv.endFrame = animOf(man, DOING.stand)?.n ?? mv.endFrame;
+    }
   }
   const pc = provLive(p);
   pc.queue = pc.queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));
-  resetLooks(pc); pc.ufos = []; pc.battle = undefined; pc.routeSpent = 0; pc.lookSpent = 0; // vslot1: бой и очереди заново
+  // ufoList заново; дракон, поставленный миссией при этом входе (Start — в конце vslot1, после очистки), остаётся (этап 23)
+  resetLooks(pc); pc.ufos = freshDragons(pc.ufos ?? []); pc.battle = undefined; pc.routeSpent = 0; pc.lookSpent = 0; // vslot1: бой и очереди заново
 }

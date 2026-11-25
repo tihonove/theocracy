@@ -207,6 +207,7 @@
 - `port/src/economy/pass.ts` — `// бюджета не имеет: каждый цикл проходит все провинции, курсор делает полный круг и остаётся на месте ❓ (assumptions.md).`
 - `port/src/economy/place.ts` — `// _other/081a0000…, _other/081b0000…) 📖. Пометки: 📖 код, ✅ эталон, ❓ предположение.`
 - `port/src/economy/place.ts` — `/** Текущий порядок мест выхода типа: номера в leavePositions(type). Начальный — порядок построения ❓ (у оригинала список`
+- `port/src/economy/place.ts` — `*  построек из сохранения считается выполненным ❓ (этап 26). */`
 - `port/src/economy/place.ts` — `*  человека, можно встать); иначе первое, где можно встать, но стоит человек (оригинал его отталкивает — FUN_0809c070 ❓`
 - `port/src/economy/school.ts` — `/** Man_AddInferior 0x80a7470: животное — в отряд хозяина. Одиночка-хозяин становится лидером отряда ❓ (как список`
 - `port/src/economy/stock.ts` — `/** Свободно в готовых складах: Σ(capacity − Σ6 ресурсов) (FUN_081d4510(prov, 1)) — сообщение 4, если < 10 ❓ смысл 📖. */`
@@ -217,7 +218,7 @@
 - `port/src/economy/work.ts` — `*  (рыба 6 — по флагу здания ❓ не сделано; драгоценности — нет в таблице ❓ 0). */`
 - `port/src/economy/work.ts` — `/** Середина здания — цель похода (клетка людей в центре клетки (x + w/2, y + h/2)) ❓. */`
 - `port/src/economy/work.ts` — `*  ❓ (поиск пути cRouteSearch, обход препятствий — этап 8 подставит свою функцию). */`
-- `port/src/economy/work.ts` — `/** *_TRANSPORT_PERCENT (+0xbd) по производимому ресурсу (<Тип>_InitCommon) 📖; у прочих — 0 ❓ (Hall of Wonders и др.). */`
+- `port/src/economy/work.ts` — `*  (Armourer_InitCommon 0x827e9c0, носят дерево — этап 23) 📖; у прочих — 0 ❓. */`
 - `port/src/economy/work.ts` — `*  мастера (Building_DispatchCarriers) 📖. Числа — назначенные (+0xbe) ❓. */`
 - `port/src/economy/work.ts` — `*  d = (Δx)² + (Δ(y + h/2))² >> 2 📖. В порте — при входе в провинцию и по требованию (у оригинала — при Place и сносе) ❓. */`
 - `port/src/economy/work.ts` — `if (!ok(t) || consumes(t, r) || !(t.stock[r] !== 0 || produces(t, r))) continue; // темп выработки > 0 ❓ — «производит»`

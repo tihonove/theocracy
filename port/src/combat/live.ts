@@ -6,6 +6,8 @@
 
 import type { Man, Province } from '../core/index.ts';
 import { newRuntime, type ManRuntime } from './fighter.ts';
+import type { DragonUfo } from './dragon.ts';
+import type { LightningUfo } from './lightning.ts';
 
 /** Режимы cMan +0x104 (таблица 0x8317190) 📖. */
 export const MODE = { move: 0, toBuilding: 1, pickUp: 3, attack: 4, rest: 6, guard: 7, patrol: 8, teleport: 9, follow: 10, cast: 11 } as const; // число: коды mode
@@ -53,8 +55,11 @@ export interface ManMove {
   joinRetry: number;
   /** +0x1a6 счётчик ожидания отряда IsTeamReady (FUN_0809ec90: +1/+3 за вызов, ≥ 100 — готов; Move — 0). */
   teamWait?: number;
-  /** Строй (vslot17): кадров до нового осмотра строя (+0x22c, задержка 20), «есть назначения» (unk_211). */
-  formLook?: number; formBusy?: boolean;
+  /** Строй (vslot17): «есть назначения» (unk_211), «осмотр строя без задержки» (unk_212, vslot16), «сбросить путь, если
+   *  назначений нет» (unk_270). Осмотр строя — запрос +0x22c (ManFight.lookF). */
+  formBusy?: boolean; form212?: boolean; form270?: boolean;
+  /** Строй: состояние своего боя командира (attackState +0x274, Man_AttackInFormation 0x80b1570). */
+  formAttack?: number;
   /** Ключ цели шва экономики stepToward (смена цели — новый запрос). */
   goalKey: string;
   /** Кадр провинции, когда шов stepToward последний раз считал таймеры (для людей экономики). */
@@ -69,6 +74,8 @@ export interface LookReq {
   mask: number; flags: number; man: number;
   /** +0x40 задержка (short), +0x39 найденный (номер человека, 0 — никого), +0x38 «готов». */
   delay: number; found: number; ready: boolean;
+  /** Тип 5 (FUN_08065930, осмотр строя): найденные — номера людей в порядке обхода (tPtrSet командира +0x218). Этап 26. */
+  set?: number[];
   /** Тип 9 (FUN_08065e10): колбэк +0x30 — 'casting' (FUN_08244fa0 иезуита: каста ≠ 27 и currentSpell ≠ 0). Этап 9. */
   pred?: 'casting';
 }
@@ -88,6 +95,8 @@ export interface ManFight {
   look: LookReq;
   /** cMan_ChPriest +0x210 — второй запрос осмотра иезуита (свой, «кто колдует»; в очереди сервера — как −номер). Этап 9. */
   look2?: LookReq;
+  /** cFormationLeader +0x22c — осмотр строя (тип 5; в очереди сервера — как −(0x10000 + номер)). Этап 26. */
+  lookF?: LookReq;
   /** Биты tribeMask (+0x1a0), которые пишет cMan::Process: 18 «виден», 19 «не отравлен» (в .tsg — как были) 📖. */
   visible: boolean; clean: boolean;
 }
@@ -111,8 +120,12 @@ export interface Missile {
 /** Заклинание в ufoList провинции (cSpell — объект модуля магии, шов SpellCaster) 📖 этап 9: снаряды и заклинания идут в
  *  одном списке в порядке вставки. */
 export interface SpellUfo { spell: number }
-export type Ufo = Missile | SpellUfo;
+/** ufoList: снаряды, заклинания, семья дракона М6 (cDragon, cDragonBall, cDragonSplash — dragon.ts) и молния cLightningUFO
+ *  (lightning.ts) — этап 23. */
+export type Ufo = Missile | SpellUfo | DragonUfo | LightningUfo;
 export const isSpellUfo = (u: Ufo): u is SpellUfo => 'spell' in u;
+/** Снаряд cMissile (не заклинание, не дракон и не молния). */
+export const isMissile = (u: Ufo): u is Missile => !('spell' in u) && !('lightning' in u) && !('kind' in u && typeof u.kind === 'string');
 
 /** Состояние боя провинции (FUN_081d7e40, cProvince +0x40a4c…+0x40e7c) 📖. */
 export interface BattleState {

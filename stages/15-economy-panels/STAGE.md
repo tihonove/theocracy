@@ -92,6 +92,11 @@
 - 2026-11-25, **этап 21** (заход 3В): в ближнем виде клетка постройки «в руке» у оригинала — не под указателем, а точка минус
   половина высоты следа ((+0xa0 + +0xa4)·cellH1) >> 1 (FUN_081dcb50 📖); в порте оставлено «под указателем», т. к. точки
   `tests/economy-panels-play.test.ts` (SCHOOL_AT) и e2e подобраны под это. В дальнем виде сделано как у оригинала (`app/shell.ts ghostCell`).
+  При слиянии с `main` (этап 26, `placeCellUnder` ✅ W0) ближний вид тоже со сдвигом: `ghostCell` зовёт `placeCellUnder`.
+- 2026-11-25, от этапа 23 (Wonderbow): `app/economy-values.ts` — место `bld.daysLeft` теперь есть и у оружейной Hall of Wonders
+  (cBld_Armourer::vslot64 0x827f830 → `armouryDaysLeftOf` экономики: «----» без рабов или без дерева в провинции, иначе
+  (50 − woodUsed)·(480 ч / рабы)/сутки). Кадры `bld-a4-s6/bld-921`, `bld-a4-s3/bld-921` сошлись целиком: остаток 24 → 0,
+  запись в `RESIDUAL_ECON` (`tests/economy-panels-frames.test.ts`) убрана; ❓ «Days left оружейной» в `out/assumptions.md` устарел.
 - 2026-11-14, от этапа 8 (кусок Ж): с боем в `PLAY_MODULES` (`combat=original`) открытая провинция тратит ГСЧ каждый кадр
   (переминание стоящих), а ГСЧ в `.tsg` не пишется — `direct()` в `tests/economy-panels.test.ts` давал наместнику другую сытость
   (175 против 130), два теста «дворец: …» падали. Поправлено минимально (отдельный коммит ветки `stage/8-combat`): `snap()`

@@ -19,9 +19,13 @@ import { SPECIAL_STATES } from './special.ts';
 import { AI_STATES } from './ai.ts';
 import { AI_TACTICS_STATES } from './ai-tactics.ts';
 import { MISSION_STATES } from './missions.ts';
+import { DRAGON_STATES } from './dragon.ts';
 import { MISSION_WINDOW_STATES } from './mission-windows.ts';
 import { PLAYTHROUGH_STATES } from './playthrough.ts';
 import { SOUND_STATES } from './sound.ts';
+import { WONDERBOW_STATES } from './wonderbow.ts';
+import { PUNT_STATES } from './punt.ts';
+import { LIGHTNING_STATES } from './lightning.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -311,9 +315,13 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...AI_STATES, // этап 11: states/built/ai.ts
   ...AI_TACTICS_STATES, // этап 17: states/built/ai-tactics.ts (вид combat, modules=combat=original,ai=original)
   ...MISSION_STATES, // этап 12: states/built/missions.ts
+  ...DRAGON_STATES, // этап 23: states/built/dragon.ts (вид dragon, modules=combat=original,missions=original)
   ...MISSION_WINDOW_STATES, // этап 12, окна: states/built/mission-windows.ts
   ...PLAYTHROUGH_STATES, // этап 13: states/built/playthrough.ts (вид play, модули игры)
   ...SOUND_STATES, // этап 21: states/built/sound.ts (вид sound: сценарий звука — SOUND_SCRIPTS)
+  ...WONDERBOW_STATES, // этап 23: states/built/wonderbow.ts (вид armoury, economy=original)
+  ...PUNT_STATES, // этап 23: states/built/punt.ts (вид punt, missions=original)
+  ...LIGHTNING_STATES, // этап 23: states/built/lightning.ts (вид lightning, combat=original)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

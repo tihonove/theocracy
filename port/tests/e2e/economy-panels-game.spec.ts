@@ -40,7 +40,7 @@ const val = (page: Page, name: string) => page.evaluate(n => {
   const c = a.panelCtx(); const f = c?.values[n];
   return f ? f(c) : null;
 }, name);
-const shell = (page: Page) => page.evaluate(() => (window as never as { __theo: { shell(): { screen: string; prov: { selectedBuilding: number | null; selectedMen: number[]; panels?: { info: boolean; side: { child: string } } } | null } } }).__theo.shell());
+const shell = (page: Page) => page.evaluate(() => (window as never as { __theo: { shell(): { screen: string; prov: { view: { x: number; y: number }; selectedBuilding: number | null; selectedMen: number[]; panels?: { info: boolean; side: { child: string } } } | null } } }).__theo.shell());
 /** «Stored» Province Info провинции 25 — то же, что рисует панель (storedInStores: только готовые склады), а не provinceStock
  *  (весь запас провинции) — замечание валидатора этапа 15 (этап 16, В2). */
 const stock = (page: Page) => page.evaluate(() => (window as never as { __theo: { stored(i: number): number[] } }).__theo.stored(25));
@@ -53,6 +53,15 @@ const GRID_SCHOOL1 = { x: 646 + 0x1a, y: 36 + 4 * 0x2d + 0x17 }, GRID_FARM1 = { 
 // Места на карте (ближний вид, камера новой партии): проверка места оригинала (economy/place.ts) их пропускает — найдены
 // перебором точек экрана в node (как tests/economy-panels.test.ts «сетка: постройка + щелчок по карте»).
 const SCHOOL_AT = { x: 235, y: 370 }, FARM_AT = { x: 635, y: 540 };
+// Этап 26: щелчок постановки — ниже на полрамки постройки (placeCellUnder, mouseState 5: (w + h)·0x3c / 4): School1 3×2 —
+// 75, Farm1 4×3 — 105. Ферма (клетка (44, 83) под FARM_AT) тогда ниже края окна: камера прокручивается вниз (курсор у нижнего
+// края экрана, FUN_081e75b0), и все точки на карте дальше — в мире, через текущую камеру (mapAt).
+const SCHOOL_PLACE = { x: SCHOOL_AT.x, y: SCHOOL_AT.y + 75 }; // число: 75 — см. выше
+const FARM_DY = 105, SCROLL_MIN = 90; // число: полрамки Farm1; на сколько прокрутить вниз (щелчок фермы — выше края окна 576)
+let V0 = { x: 0, y: 0 }; // камера при входе: точки *_AT сняты при ней
+const viewOf = async (page: Page): Promise<{ x: number; y: number }> => (await shell(page)).prov!.view;
+/** Точка экрана, снятая при камере V0 → та же точка мира при текущей камере. */
+async function mapAt(page: Page, p: { x: number; y: number }) { const v = await viewOf(page); return { x: p.x - (v.x - V0.x), y: p.y - (v.y - V0.y) }; }
 // Панель постройки (боковая (640, 30)): cVOBldMIB (0, 0x9b), слоты по числу каст (palace.ts MIB_SLOTS), «+» — pg2 (+0x25, 0x5e):
 // две касты — места 15 и 73: мастер (x 640 + 15 + 0x25) и раб (640 + 73 + 0x25); одна каста (готовая школа:
 // касты [—, —, раб], bld-school.ts) — место 44.
@@ -74,7 +83,8 @@ const knobX = (keepSum: number) => Math.trunc((((Math.trunc((Math.trunc(keepSum 
  *  выделяется, только если человека нет). Рабы, отпущенные со стройки, стоят у здания — щелчок, бывает, попадает в них. */
 const hitMen: string[] = [];
 /** Выделить постройку щелчком по карте: точка на картинке; попал в человека — ещё раз рядом (как игрок). */
-async function selectBuilding(page: Page, p: { x: number; y: number }, index: number) {
+async function selectBuilding(page: Page, p0: { x: number; y: number }, index: number) {
+  const p = await mapAt(page, p0);
   await expect.poll(async () => (await shell(page)).prov?.panels?.info, { message: 'Province Info закрыто' }).toBe(false);
   for (const [dx, dy] of [[0, 0], [12, -8], [-12, -8], [0, -16], [16, 4], [-16, 4], [6, -24], [-6, 10]] as const) { // число: точки на картинке здания (своё)
     await clickAt(page, p.x + dx, p.y + dy);
@@ -118,14 +128,19 @@ test('play.html: стройка, рабы и мастер, выработка, �
   await page.waitForFunction(() => (window as never as { __theo?: { shell(): { prov: { panels?: unknown } | null } } }).__theo?.shell().prov?.panels != null, null, { timeout: 30_000 });
   const park = await at(page, 700, 590); await page.mouse.move(park.px, park.py); await page.waitForTimeout(200);
   const p0 = await prov(page);
+  V0 = await viewOf(page);
 
   // 1. сетка построек (b): School1 и Farm1 → щелчок по карте — фундаменты (Need = цена, стройка)
   await press(page, 'b');
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build');
   await clickAt(page, GRID_SCHOOL1.x, GRID_SCHOOL1.y);
-  await clickAt(page, SCHOOL_AT.x, SCHOOL_AT.y);
+  await clickAt(page, SCHOOL_PLACE.x, SCHOOL_PLACE.y);
   await clickAt(page, GRID_FARM1.x, GRID_FARM1.y);
-  await clickAt(page, FARM_AT.x, FARM_AT.y);
+  const edge = await at(page, 320, 599); await page.mouse.move(edge.px, edge.py); // число: нижний край экрана — прокрутка
+  await expect.poll(async () => (await viewOf(page)).y - V0.y, { timeout: 20_000, intervals: [50] }).toBeGreaterThanOrEqual(SCROLL_MIN);
+  await page.mouse.move(park.px, park.py); await page.waitForTimeout(200);
+  const farmAt = await mapAt(page, FARM_AT);
+  await clickAt(page, farmAt.x, farmAt.y + FARM_DY);
   await press(page, 'b'); // сетка закрыта, выбор постройки снят
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('men');
   await expect.poll(async () => (await prov(page)).buildings.length).toBe(p0.buildings.length + 2);

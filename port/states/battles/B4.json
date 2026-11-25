@@ -1,0 +1,19 @@
+{
+ "name": "battle/B4",
+ "description": "Этап 26: B4 — Load start.tsg эталона; вид battle-exact ведёт бой портом и сверяет каждый кадр с записью эталона (ГСЧ, позиции, жизни). Кадров в записи 935.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/26-battle-exact/src/rng_oracle.py run B4 && python3 -I stages/26-battle-exact/src/rng_oracle.py analyse work/26-battle-exact/rng/B4 && python3 -I stages/26-battle-exact/src/lab_slice.py B4",
+ "files": {
+  "X": {
+   "file": "26-battle-exact/rng/B4/start.tsg",
+   "sha256": "51c1a2cfdc6f78bac8f0568f0509df2fe0e92e344b40d8654a9796d0759fce0c"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "26-battle-exact/lab/B4.json",
+   "sha256": "af791346b053e6477ab83e0155f695d4a1a6761e9c96b2927932a1deee46498f"
+  }
+ },
+ "prov": 31
+}

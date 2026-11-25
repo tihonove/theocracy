@@ -212,7 +212,6 @@
 - `port/src/core/save/types.ts` — `unk19: number;               // u8 ❓`
 - `port/src/core/save/types.ts` — `unkB9: number;               // u8 ❓`
 - `port/src/core/save/types.ts` — `progress?: number;           // cProdBuilding u32 +0x185 📖; у шахт +0x18c ❓`
-- `port/src/core/save/types.ts` — `armoury?: number[];          // cArmouryBuilding 4 × u32 +0x184 ❓`
 - `port/src/core/save/types.ts` — `pyramid?: { unk230: number; victimsLeft: number[]; manaPerVictim: number[]; tail: number[] }; // ❓ порядок пар`
 - `port/src/core/save/types.ts` — `unkA4: number[];             // 0x1c байт ❓`
 - `port/src/core/save/types.ts` — `province: number;            // u32: 0 или номер провинции + 1 ❓`

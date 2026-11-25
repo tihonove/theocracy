@@ -240,6 +240,16 @@
   выделенные до исполнения), `manBlind` (`frame.ts` `liveTick`, blindTimer до уменьшения), `missileHit` (`missiles.ts`, ядро
   пушки и пуля мушкетёра по живой цели). Объявления — `live.ts` EventMap. Тесты боя (23 файла, 724) зелёные. Просьба: генератор
   `anims.gen.ts` мог бы класть номер группы звука (столбец 2 `.idx`) — звук сейчас берёт его по «смерть/прочее» ❓.
+- 2026-11-25, от этапа 23 (лодка испанцев): `src/app/combat-view.ts` `combatFiles` — файлы лодки
+  (`data/8/punt/punt_anim.spn`, `punt_shadow.spn`), когда в провинции есть лодка (`Province.punts`, missions/punt.ts); спрайты
+  лодки — в начале `ufoSprites` (`src/app/magic-view.ts`) и рисуются `paintMissiles` (корпус — ключ, тень — `sub`) ✅ кадрами.
+- 2026-11-25, от этапа 23 (дракон М6, `stages/23-mechanics/out/dragon.md`): в модуле боя — `combat/dragon.ts` (+ `dragon.gen.ts`)
+  и правки ваших файлов: `live.ts` — `Ufo` = снаряд | заклинание | семья дракона, `isMissile`; `missiles.ts` `ufoFrame` — обход
+  как cProvince::Do 0x81da420 («следующий» читается до шага; вставленное во время шага 11 шагает в том же кадре, если
+  вставивший не последний — раньше новые ждали кадра; из шага 11 вставляет только дракон); `frame.ts` `combatEnter` — из
+  старого ufoList остаётся дракон, поставленный миссией при этом входе (`freshDragons`); `fight.ts` — ссылки на людей только
+  у снарядов (`isMissile`); `index.ts` — команды `dragonSpawn`/`dragonDie`; тест констант — `dragon.gen.ts` в списке
+  сгенерированных. Сверка дракона с эталоном — 1482 шага, 0 расхождений (scenarios.md «Дракон»).
 - 2026-11-13, от этапа 7 (через менеджера спринта): ходьба людей в открытой провинции у экономики — жадный шаг через шов
   `moveToward` (носильщики, походы работников, `cMan::Process` со скоростью касты); настоящий поиск пути — ваш, замените шов.
   «Кто внутри здания» из-за этого расходится с эталоном (сценарии О1, О2 в `stages/7-economy/out/scenarios.md`).
@@ -338,3 +348,12 @@
   этапа 17) не ведутся ❓ — `stages/20-fixes/out/fixes-a.md`.
 - 2026-11-15, от этапа 19 (подробно — `stages/19-frame-pacing/out/timing.md`, «Причина тяжёлого такта»): `gridFor`/`buildGrid` (`port/src/combat/grid.ts`) перестраивает сетку людей 258×477 на каждом кадре провинции, объект на клетку в `manToMapCell` — 16–17 мс на кадр (≈ 40 мс под CPU ×4), то быстро, то медленно по состоянию JIT; из-за этого темп под ×4 — 10,0 к/с вместо 12. Код не правили; предложен этап в `sprints/sprint-3.md`. **Исправлено этапом 20 (кр. 8), коммит `bae905c`:** тип клеток — из кэша модуля по содержимому местности, на кадре только занятость; тест `tests/combat-grid-cache.test.ts`; подробно — `stages/20-fixes/out/fixes-c.md`.
 - 2026-11-25, от этапа 21-sound: `anims.gen.ts` хранит только номера кадров со звуком, без номера группы звука из столбца 2 `.idx` — звуку нужна группа (см. `stages/21-sound/out/events-gap.md`). Этап 21 дополняет сам, отдельным коммитом.
+- 2026-11-25, от этапа 23 (молния Spears of Lightning, `stages/23-mechanics/out/lightning.md`; закрывает I18): в модуль
+  добавлены `combat/lightning.ts` (+ `lightning.gen.ts`) и правки (коммит «Этап 23: молния — правка боя…»): `items.ts` — у
+  предмета 27 крючок `dealt` (vslot4 0x81fe700: молния в клетке цели, d как был), `ItemWorld.lightning`; `frame.ts` —
+  `itemWorld().lightning`; `live.ts` — `Ufo` += `LightningUfo`, `isMissile` не берёт молнию; `missiles.ts` — шаг молнии в
+  `ufoFrame`; `cast.ts` — телепорт кладёт молнию на старой и новой клетке (FUN_080a9bb0, mode 9); `index.ts` — экспорт;
+  `app/combat-view.ts` — `light.sp0` в `combatFiles`; `tests/balance-constants.test.ts` — `lightning.gen.ts` в списках.
+  Сверено боями эталона L1–L3 (люди и молнии кадр в кадр, урон тот же). В `out/assumptions.md` §5 строка «❓ `cLightningUFO`
+  (Spears of Lightning) — не сделано» и в `out/formulas.md` строка I18 («—», ❓) устарели — теперь `combat/lightning.ts`,
+  `tests/combat-lightning.test.ts`, ✅ (`stages/23-mechanics/out/scenarios.md` «Молния»).

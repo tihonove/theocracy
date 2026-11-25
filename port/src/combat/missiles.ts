@@ -10,8 +10,11 @@ import { combatOf } from './formulas.ts';
 import { heroDealt } from './heroes.ts';
 import { HIT_MISSILE, itemsDealt } from './items.ts';
 import { manAt, step } from './grid.ts';
-import { isSpellUfo, provLive, type Missile, type Ufo } from './live.ts';
+import { isMissile, isSpellUfo, provLive, type Missile, type Ufo } from './live.ts';
+import { dragonUfoStep } from './dragon.ts';
+import { noteRangeAttacker } from './refs.ts';
 import { spellUfoStep } from './cast.ts';
+import { isLightningUfo, lightningStep } from './lightning.ts';
 import { fighterFor, type MoveCtx } from './move.ts';
 
 const CELL_W = 32, CELL_H = 20; // число: пикселей клетки людей вида (cManMatrix +0x40 = 0x20, +0x44 = 0x14 — FUN_0814b2a0)
@@ -26,6 +29,12 @@ const FULL = 100; // число: процент попадания в цель
 type Offs = readonly (readonly [number, number])[];
 /** Смещение старта от точки стрелка по его направлению (таблицы .bss, заполняют статические инициализаторы классов) 📖. */
 const OFFS_ARROW: Offs = [[-8, -30], [9, -29], [22, -23], [21, -13], [7, -9], [-11, -9], [-23, -15], [-21, -25]]; // число: DAT_0866f220 (FUN_08257950)
+/** Стрела и копьё героя (cHeroArrow 0x8257a60 ← cMan_Archer_Hero, cHeroSpear ← cMan_Spearman_Hero): свои таблицы старта
+ *  (статические инициализаторы cHeroArrow.c, cHeroSpear.c), скорость — ARROW_SPEED / SPEAR_SPEED 📖, ✅ c2/B2 этапа 26 (копьё
+ *  героя №768 попадает на кадр позже, чем со стартом обычного копья). */
+const OFFS_HERO_ARROW: Offs = [[-7, -35], [11, -35], [27, -27], [25, -17], [9, -10], [-12, -11], [-27, -18], [-25, -29]]; // число: DAT_0866f2e0
+const OFFS_HERO_SPEAR: Offs = [[5, -46], [30, -29], [40, -25], [25, -11], [-6, -8], [-33, -15], [-39, -30], [-25, -44]]; // число: DAT_0866f760
+const C_SPEARMAN_HERO = 34, C_ARCHER_HERO = 35; // число: касты героев-стрелков (vslot11 → cHeroSpear / cHeroArrow)
 const OFFS_SPEAR: Offs = [[3, -37], [25, -32], [32, -20], [21, -8], [-4, -4], [-27, -12], [-33, -24], [-19, -32]]; // число: DAT_0866f6a0 (cSpear.c)
 const OFFS_ROCKET: Offs = [[0, -13], [9, -14], [12, -10], [5, -2], [0, 5], [-10, 0], [-13, -6], [-9, -10]]; // число: DAT_0866f820 (cRocket.c)
 const OFFS_BULLET: Offs = [[0, -40], [30, -30], [40, 0], [30, 30], [0, 40], [30, -30], [-40, 0], [30, 30]]; // число: DAT_0866f460 (cBullet.c)
@@ -36,8 +45,8 @@ const OFFS_FIRE: Readonly<Record<number, Offs>> = {
   [C_MAINMUSKETEER]: [[1, -28], [15, -20], [26, -14], [14, -4], [0, 0], [-15, -6], [-28, -15], [-21, -22]], // число: DAT_0866f3a0
 };
 
-/** Класс снаряда касты (vslot11): 0 cArrow, 1 cSpear, 2/3 cBullet, каста 40 — cRocket; герои — cHeroArrow/cHeroSpear ❓
- *  (смещения и скорость — как у cArrow/cSpear). */
+/** Класс снаряда касты (vslot11): 0 cArrow, 1 cSpear, 2/3 cBullet, каста 40 — cRocket; герои 34/35 — cHeroSpear/cHeroArrow
+ *  (свои смещения старта, скорость и попадание — как у cSpear/cArrow). */
 function kindOf(caste: number): number { const k = combatOf(caste)?.missile ?? ARROW; return caste === C_DRAGONKILLER ? BIG : k; }
 const isBullet = (k: number, caste: number) => k === BULLET || (k === BIG && caste !== C_DRAGONKILLER);
 function speedOf(k: number, caste: number, P: Params): number {
@@ -45,6 +54,8 @@ function speedOf(k: number, caste: number, P: Params): number {
   return k === SPEAR ? P.SPEAR_SPEED : k === BIG ? P.ROCKET_SPEED : P.ARROW_SPEED;
 }
 function offsOf(k: number, caste: number): Offs {
+  if (caste === C_SPEARMAN_HERO) return OFFS_HERO_SPEAR;
+  if (caste === C_ARCHER_HERO) return OFFS_HERO_ARROW;
   if (isBullet(k, caste)) return OFFS_BULLET;
   return k === SPEAR ? OFFS_SPEAR : k === BIG ? OFFS_ROCKET : OFFS_ARROW;
 }
@@ -97,6 +108,7 @@ const byIdx = (c: MoveCtx, i: number): Man | null => (i ? c.g.byIndex.get(i) ?? 
 
 function hit(c: MoveCtx, u: Missile, v: Man, pct: number): void {
   const s = byIdx(c, u.shooter);
+  noteRangeAttacker(c, v, s); // Man_TakeMissileHit: отряд жертвы запоминает стрелка (vslot15, cManREF; refs.ts) 📖
   const r = missileHit(fighterFor(c, v), s ? fighterFor(c, s) : null, pct, c.env, u.att, c.world);
   if (r) c.emit?.({ type: 'manHit', province: c.province, attacker: u.shooter, victim: v.index, damage: r.damage, kind: 'missile', killed: r.killed });
 }
@@ -137,16 +149,21 @@ function area(c: MoveCtx, u: Missile): void {
   }
 }
 
-/** Шаг 11 кадра: снаряды и заклинания (cSpell::Process — шов магии, этап 9) по порядку вставки; вернувшие true —
- *  удаляются 📖 (прочие cUFO — этап 12). */
+/** Шаг 11 кадра: снаряды, заклинания (cSpell::Process — шов магии, этап 9), дракон М6 с шаром и взрывом (dragon.ts) и
+ *  молнии (lightning.ts) — этап 23 — по порядку вставки; вернувшие true — удаляются 📖. Обход cProvince::Do (0x81da420): «следующий» читается ДО шага
+ *  текущего, новые встают в хвост — поэтому вставленный во время шага 11 (шар дракона, взрыв) шагает в этом же кадре,
+ *  если вставивший был не последним, и со следующего кадра — если последним 📖 (из шага 11 вставляют семья дракона и молния —
+ *  попаданием заклинания владельца Spears of Lightning). */
 export function ufoFrame(c: MoveCtx): void {
   const pc = provLive(c.p);
-  const list = pc.ufos ?? [];
-  const keep: Ufo[] = [];
+  const list = (pc.ufos ??= []);
+  const gone = new Set<Ufo>();
   for (let i = 0; i < list.length; i++) {
+    const last = i + 1 >= list.length; // «следующего» нет — вставленные сейчас ждут следующего кадра
     const u = list[i];
-    if (!(isSpellUfo(u) ? spellUfoStep(c, u.spell) : ufoStep(c, u))) keep.push(u);
+    const del = isSpellUfo(u) ? spellUfoStep(c, u.spell) : isLightningUfo(u) ? lightningStep(u) : isMissile(u) ? ufoStep(c, u) : dragonUfoStep(c, u);
+    if (del) gone.add(u);
+    if (last) break;
   }
-  // снаряды, выпущенные во время шага 11 (их нет: выстрел — из шага 9), сохраняются
-  pc.ufos = keep.concat((pc.ufos ?? []).slice(list.length));
+  pc.ufos = (pc.ufos ?? list).filter(u => !gone.has(u));
 }

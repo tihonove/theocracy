@@ -40,8 +40,9 @@ interface Graph {
 /** Волна (FUN_08151800 / FUN_0814f370): три корзины-стека — текущая, +1, +2; соседи 7, 5, 3, 1 (+1), затем 6, 4, 2, 0 (+2);
  *  цель кладётся всегда; найдена — dist[цели] := level. Возврат: найденная клетка и level или null 📖. */
 /** Уровень последней волны (TD — DAT_08641168, окно — DAT_086411c8): цена поиска в квоте очереди путей (FUN_081534f0:
- *  2·уровень² и 5·уровень²). Пишется при каждом запуске волны; ранний отказ (до волны) его не трогает — как у глобальных
- *  объектов поиска оригинала 📖. */
+ *  2·уровень² и 5·уровень²). Пишется при каждом запуске волны. Волна по карте (FUN_081520e0, FUN_081522b0) обнуляет свой
+ *  уровень первой строкой (+8 := 0) — и при раннем отказе (цель непроходима) цена 0 📖, ✅ трасса B1 этапа 26 (кадр 29:
+ *  жадный путь 9 клеток к скале — цена 19, без волны); окно при раннем отказе уровень не трогает ❓. */
 export const waveLevel = { last: 0 };
 function wave(g: Graph, dist: Int16Array, start: number, budget: number): { found: number; level: number } | null {
   let level = 0;
@@ -189,22 +190,26 @@ const budgetOf = (a: Cell, b: Cell) => BUDGET_BASE + BUDGET_K * Math.abs(a.x - b
 
 /** FUN_081520e0: волна по клеткам карты к клетке; цель непроходима — сразу отказ 📖. */
 export function waveMap(g: MenGrid, from: Cell, to: Cell): Path | null {
+  waveLevel.last = 0; // FUN_081520e0: param_1[2] := 0
   if (!inMap(g, to.x, to.y) || !inMap(g, from.x, from.y)) return null;
   const { graph, dist } = tdGraph(g);
   const t = mapIndex(g, to.x, to.y);
   if (dist[t] === BARRIER) return null;
   dist[t] = TARGET;
   const r = wave(graph, dist, mapIndex(g, from.x, from.y), budgetOf(from, to));
+  waveLevel.last++; // конец FUN_081520e0: param_1[2] + 1 (радиус очистки FUN_08154230) — по нему и цена 📖, ✅ B1 этапа 26
   return r ? backtrack(graph, dist, r.found) : null;
 }
 /** FUN_081522b0: волна по клеткам карты к любой клетке следа постройки 📖. */
 export function waveMapBuilding(g: MenGrid, from: Cell, b: Building): Path | null {
+  waveLevel.last = 0; // FUN_081522b0: param_1[2] := 0
   if (!inMap(g, from.x, from.y)) return null;
   const { graph, dist } = tdGraph(g);
   const fp = footprintOf(g, b);
   if (!fp.length) return null;
   for (const f of fp) dist[mapIndex(g, f.cell.x, f.cell.y)] = TARGET;
   const r = wave(graph, dist, mapIndex(g, from.x, from.y), budgetOf(from, { x: b.x, y: b.y }));
+  waveLevel.last++; // конец FUN_081522b0: param_1[2] + 1 📖
   return r ? backtrack(graph, dist, r.found) : null;
 }
 

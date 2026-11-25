@@ -1,0 +1,19 @@
+{
+ "name": "battle/C5",
+ "description": "Этап 26: C5 — Load start.tsg эталона; вид battle-exact ведёт бой портом и сверяет каждый кадр с записью эталона (ГСЧ, позиции, жизни). Кадров в записи 1764.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/26-battle-exact/src/rng_oracle.py run C5 && python3 -I stages/26-battle-exact/src/rng_oracle.py analyse work/26-battle-exact/rng/C5 && python3 -I stages/26-battle-exact/src/lab_slice.py C5",
+ "files": {
+  "X": {
+   "file": "26-battle-exact/rng/C5/start.tsg",
+   "sha256": "ba9ff27d0d5765d55eda30282420b37384f03033041d893af9c1335cdf44630c"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "26-battle-exact/lab/C5.json",
+   "sha256": "36d81b3869842b286d208dec25fa95b9ad415b6d26a46f7e79533bb23818b40f"
+  }
+ },
+ "prov": 32
+}

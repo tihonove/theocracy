@@ -173,3 +173,8 @@
   тест `port/tests/playthrough/c6-years.test.ts` держит расхождение как известное.
 - 2026-11-15, от этапа 18: `magic/geometry.ts` `walkOffset` теперь зовёт `walkShift` ядра (`core/walk.ts`) — формула
   `FUN_080997e0` одна на порт, сверена записью эталона (313 кадров, `stages/18-feedback/out/original.md`); поведение то же.
+- 2026-11-25, от этапа 23 (молния, `stages/23-mechanics/out/lightning.md`): в `app/magic-view.ts` `ufoSprites` рисует молнию
+  ufoList (`isLightningUfo` → `lightningSprite`, app/lightning-view.ts) — одна строка. В `out/assumptions.md`, блок
+  «несверенное» (`gen_unverified.py`), цитата `cast.ts` «(cLightningUFO — вид ❓, в ufoList не кладётся)» устарела: телепорт
+  теперь кладёт молнию в ufoList (старая и новая клетка) — пересобрать блок. `light.sp0` нужен и молнии: файл грузится с боем
+  (`combatFiles`), режим вывода — сложение, как у заклинаний (❓ у обоих).

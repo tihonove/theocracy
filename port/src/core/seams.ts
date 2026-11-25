@@ -31,6 +31,9 @@ export interface SimContext {
   readonly manOrdered?: (man: Man) => boolean;
   /** На человека провинции есть ссылки живых в памяти (manRefs ≠ 0; шов CombatModule.referenced, этап 20). Нет — ссылок нет. */
   readonly manReferenced?: (s: GameState, province: number, man: number) => boolean;
+  /** Сколько ссылок cManREF на человека провинции держат узлы ИИ (cAIMan боевого ИИ, +0xc; шов AiModule.refCount, этап 26).
+   *  Нет — ИИ ссылок не держит. Модуль боя прибавляет их к своим (счётчик manRefs). */
+  readonly aiRefs?: (s: GameState, province: number, man: number) => number;
   /** Описание племени data/descr/tribe/tribe%d.dsc (27 чисел по порядку TRIBE_FIELDS загрузчика этапа 2: цены мира/союза,
    *  армия, рост…); нет файла — null (правила, которым оно нужно, отвечают «нет»). Этап 10. */
   readonly tribeDescr?: (tribe: number) => TribeDescr | null;
@@ -50,6 +53,10 @@ export interface SimContext {
   /** Открытое содержимое текстового файла игры (RSA4096 расшифрован; data/mission/mancfg/misiNNN.man — расстановка людей
    *  миссий, этап 12); не загружен — null (правило пропускается). */
   readonly gameText?: (path: string) => Uint8Array | null;
+  /** Вход в провинцию: подготовка карты (cProvince::vslot1 между AISpawnArmy +0x1a4 и AIPlaceWorkers — анимации карты,
+   *  птицы, места выхода построек; CombatModule.mapPrep, EconomyModule.placeBuildings). Ядро даёт её модулю ИИ на время
+   *  AiModule.provinceEnter (зовёт между SpawnArmy и PlaceWorkers); не позвал — ядро зовёт после. Этап 26. */
+  readonly mapPrep?: () => void;
 }
 
 /** Клетка людей. */
@@ -266,6 +273,9 @@ export interface EconomyModule extends SimModule {
   /** Выход из провинции (часть cProvince::vslot2 0x81c9110): снесённые постройки (+0xb9) выселяются и удаляются из списка
    *  (Building_EvictMen 0x81b8a00, FUN_0813bd40), затем наместник Governor_Run ✅ e7-demolish. Нет — ничего. */
   provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
+  /** Вход в провинцию: Place всех построек (vslot1 +0xb27, FUN_0813c120 → FUN_081b3850 → FUN_081b0410 — порядок мест выхода
+   *  типа перемешивается, ГСЧ; SimContext.mapPrep, после анимаций и птиц). Нет — ничего. Этап 26. */
+  placeBuildings?(s: GameState, province: number, ctx: SimContext): void;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;
@@ -285,6 +295,9 @@ export interface RealmModule extends SimModule {
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */
 export interface CombatModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** Выход игрока из провинции — начало cProvince::vslot2 0x81c9110: FUN_081c9da0 → cMan::ChangeToEmuMode 0x80965a0 у всех
+   *  людей списков провинции (до удаления ufoList и экономики выхода). Нет — ничего. Этап 26. */
+  provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
   /** Шаг к цели настоящим путём для чужого модуля (SimContext.stepToward): см. StepGoal, STEP_WAIT. Нет — нет шва. */
   stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
   /** Человек занят приказом боя (SimContext.manOrdered). */
@@ -295,6 +308,12 @@ export interface CombatModule extends SimModule {
   spellBody?(s: GameState, province: number, ctx: SimContext): SpellBody | null;
   /** Действия и геометрия для тактического ИИ (SimContext.battleOps, этап 17). Нет карты — null. */
   battleOps?(s: GameState, province: number, ctx: SimContext): BattleOps | null;
+  /** Вход в провинцию, до cProvince::vslot1 (оболочка FUN_080bb590+0x103: боковая панель — 2 × cVOManInfo, ГСЧ). Этап 26. */
+  shellEnter?(s: GameState, province: number, ctx: SimContext): void;
+  /** Вход: анимации карты и птицы (vslot1 +0x3d1, +0xa7a — ГСЧ; SimContext.mapPrep). Этап 26. */
+  mapPrep?(s: GameState, province: number, ctx: SimContext): void;
+  /** Вход: земля радара (vslot1 +0xdd0, после MissionList_Start — ГСЧ). Этап 26. */
+  radarPrep?(s: GameState, province: number, ctx: SimContext): void;
 }
 
 /** Магия (этап 9): заклинания (команда cast) и их действие в кадре провинции. */
@@ -339,6 +358,8 @@ export interface AiModule extends SimModule {
   battleSetup?(s: GameState, province: number, ctx: SimContext): boolean;
   /** cBattleAI::Init 0x805f200 (после расстановки людей без места, до точек входа). Этап 17. */
   battleInit?(s: GameState, province: number, ctx: SimContext): void;
+  /** Ссылки cManREF на человека `man`, которые держит ИИ (узлы cAIMan боевого ИИ провинции; SimContext.aiRefs). Этап 26. */
+  refCount?(s: GameState, province: number, man: number): number;
 }
 
 /** Миссии Prophecy (этап 12): сценарий и обработчик миссий (iScenario/iMissionHandler). */

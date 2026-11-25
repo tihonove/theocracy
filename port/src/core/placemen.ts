@@ -38,6 +38,8 @@ export interface ProvinceTerrain {
   flags: Uint8Array;
   /** Номер тайла (u16 [2] & 0xfff). */
   tiles: Uint16Array;
+  /** Режимы старта записей анимаций карты mapNN.anim по порядку (1 — случайный кадр: ГСЧ при входе, FUN_0814d600). Этап 26. */
+  animStartModes?: readonly number[];
 }
 
 const VOID = 0xffff; // число: x = y = 0xffff — места нет (cMan +0xeb/+0xed, short −1)

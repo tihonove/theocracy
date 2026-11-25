@@ -6,6 +6,7 @@ import {
   M, SPAIN, T, T_FIRED, landingsLeft, mission, owns, setLandingsLeft, timer, COMPLETE, RESULT,
 } from './handler.ts';
 import { showInfo } from './windows.ts';
+import { puntCheck } from './punt.ts';
 
 /** Таблица провинций высадки DAT_084ca528 (.data) 📖 §4.4. */
 export const LANDING_PROVINCES: readonly number[] = [15, 25, 32, 5]; // число: DAT_084ca528 = {15, 25, 32, 5}
@@ -64,7 +65,7 @@ export function landUnit(s: GameState, town: number, force: number): number {
   return idx;
 }
 
-/** cMissionTimer_Spain0/1::Fire 📖 §4.3: место (1 Rnd), отряд в городе, окно первой высадки (только Spain0 при
+/** cMissionTimer_Spain0/1::Fire 📖 §4.3: место (1 Rnd), отряд в городе, лодка (FUN_081ed050), окно первой высадки (только Spain0 при
  *  landingsLeft = SPAIN_UNITS_BY_PROV: missionSpain_info_0, если М10 выиграна, иначе _1), сила, Rearm. */
 export function fireSpain(s: GameState, ctx: SimContext, k: number): void {
   const P = ctx.params, t = timer(s, k);
@@ -72,7 +73,7 @@ export function fireSpain(s: GameState, ctx: SimContext, k: number): void {
   const town = s.save.game.realm.provinces.items[prov].town;
   const force = k === T.spain0 ? P.SPAIN_UNIT1_FORCE : P.SPAIN_UNIT2_FORCE;
   const unit = landUnit(s, town, force);
-  // TODO(В2/Г): FUN_081ed050(p) — лодка cPunt в провинции 15/25/32 (картинка провинции; puntChecked ❓)
+  puntCheck(s, prov, ctx.emit); // FUN_081ed050: puntChecked := 1; лодка — если игрок в провинции (этап 23, punt.ts)
   const left = landingsLeft(t);
   const first = k === T.spain0 && left === P.SPAIN_UNITS_BY_PROV;
   if (first) showInfo(ctx, 0, mission(s, M.josda).flags[COMPLETE] === RESULT.success ? 'missionSpain_info_0' : 'missionSpain_info_1');

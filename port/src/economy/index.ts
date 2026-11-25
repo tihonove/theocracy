@@ -8,6 +8,7 @@ import { afterLoad, provincesPass } from './pass.ts';
 import { economyCommand } from './commands.ts';
 import { enterProvinceEconomy, leaveProvinceEconomy, provinceFrame } from './frame.ts';
 import { playerOnly, type EconomyRuns } from './runs.ts';
+import { placeBuildingsOnEnter } from './place.ts';
 import './events.ts';
 
 /** Параметры реализации: `runs` — чьи провинции ведёт экономика (runs.ts); умолчание — как в оригинале, только игрок. */
@@ -16,9 +17,9 @@ export interface EconomyOptions { runs?: EconomyRuns; impl?: string }
 /** Экономика оригинала (с умолчаниями — побитово оригинал). */
 export function originalEconomy(o: EconomyOptions = {}): EconomyModule {
   const runs = o.runs ?? playerOnly;
-  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad };
+  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter };
   return {
-    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad,
+    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter,
     provincesPass: (s, ctx) => provincesPass(s, ctx, runs),
     provinceEnter: (s, i, ctx) => enterProvinceEconomy(s, i, ctx, runs),
   };
@@ -40,4 +41,5 @@ export * from './place.ts';
 export { FOOTPRINTS, STANDABLE, type Footprint } from './footprints.gen.ts';
 export * from './events.ts';
 export * from './runs.ts';
+export * from './armoury.ts';
 export { C, R, DOING, STORED_RESOURCES } from './ids.ts';

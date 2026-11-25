@@ -49,7 +49,17 @@ export interface TribeCommands {
   trade: { tribe: number; province: number; resource: number; amount: number };
 }
 
-export interface CommandMap extends CoreCommands, TribeCommands {}
+/** Объекты миссий в ufoList провинции (этап 23): миссия ставит, модуль боя ведёт (stages/23-mechanics/out/dragon.md). Клетки —
+ *  клетки карты провинции (не людей). */
+export interface MissionObjectCommands {
+  /** cMission_Dragon::Start 0x821b390 (и консоль `dragon`): новый cDragon в клетке карты (x, y) — FUN_08176b70 — в ufoList. */
+  dragonSpawn: { province: number; x: number; y: number };
+  /** cMission_Dragon::Check 0x821b490 (кольцо в пещере): дракону — умереть в клетке карты (x, y) с направлением `dir`
+   *  (поля cDragon +0x2c, +0x30, +0x1c; +0x22 := 1). */
+  dragonDie: { province: number; x: number; y: number; dir: number };
+}
+
+export interface CommandMap extends CoreCommands, TribeCommands, MissionObjectCommands {}
 
 export type CommandType = keyof CommandMap;
 export type CommandOf<K extends CommandType> = { type: K } & CommandMap[K];

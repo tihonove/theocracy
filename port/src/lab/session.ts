@@ -8,7 +8,7 @@ import {
 } from '../core/index.ts';
 import type { LabAddress, TimedCommand } from './address.ts';
 import { enteredProvinces, labWorld, type LabWorld } from './world.ts';
-import { findEntry, type CatalogEntry, type StateSource } from './catalog.ts';
+import { findEntry, type CatalogEntry, type StateSource, type WorkFile } from './catalog.ts';
 import { REGISTRY } from '../registry.ts';
 
 /** Сколько записей журнала событий держать. */
@@ -38,6 +38,10 @@ export interface Session {
   cmds: TimedCommand[];
   /** Карта провинций для правил входа (шов World, как в приложении). */
   world: LabWorld;
+  /** Файлы work/ источника (записи эталона к состоянию — этап 26); нет источника — null. */
+  work(f: WorkFile): Promise<Uint8Array | null>;
+  /** Наблюдатели шага: зовутся после каждого такта (этап 26: сверка кадра с записью эталона). */
+  observers: ((s: Session) => void)[];
   /** Послать команду ядра перед следующим тактом (запоминается в cmds — адрес воспроизводит её). */
   send(c: Command): Promise<void>;
   /** Один такт. */
@@ -69,9 +73,11 @@ export async function loadParams(src: StateSource): Promise<Params> {
   return params;
 }
 
-/** Открыть сессию по адресу: состояние из каталога, модули, t тактов. */
+/** Открыть сессию по адресу: состояние из каталога, модули, t тактов. `before` — до первого такта (вид ставит наблюдателей
+ *  шага: этап 26 — сверка каждого кадра с записью эталона, включая первые t). */
 export async function openSession(
   cat: readonly CatalogEntry[], src: StateSource, a: LabAddress, registry: ModuleRegistry = REGISTRY,
+  before?: (s: Session) => Promise<void> | void,
 ): Promise<Session> {
   const { entry, variant } = findEntry(cat, a.state);
   const state = await entry.load(src, variant);
@@ -85,6 +91,7 @@ export async function openSession(
   runner.halted = true;
   const s: Session = {
     entry, variant, address: a, state, modules, params, files: src.files, src, runner, log: [], last: [], ticks: 0, cmds, world,
+    work: f => src.work(f), observers: [],
     async send(c) {
       for (const i of enteredProvinces([c])) await world.prepare(i);
       s.cmds.push({ tick: s.ticks, cmd: c });
@@ -99,6 +106,7 @@ export async function openSession(
         s.log.push({ tick: state.tick, events: ev });
         if (s.log.length > LOG_LIMIT) s.log.splice(0, s.log.length - LOG_LIMIT);
       }
+      for (const o of s.observers) o(s);
       return ev;
     },
     stepDay(limit = dayStepLimit(state, a.dt)) {
@@ -106,6 +114,7 @@ export async function openSession(
       return limit;
     },
   };
+  await before?.(s);
   for (let i = 0; i < a.t; i++) s.step();
   return s;
 }

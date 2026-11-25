@@ -35,6 +35,11 @@ declare module '../core/command.ts' {
     buildingPlaced: { province: number; building: number; btype: number; tribe: number; x: number; y: number };
     /** Снос принят (cVOBldPanel::Notify — demolish.wav; этап 21). */
     buildingDemolished: { province: number; building: number; tribe: number };
+    /** Hall of Wonders: раб ушёл на Wonderbow (Man_Die в cBld_Armourer::vslot12 0x827ec70; printf «Slave died...%ld left,
+     *  %ld needed»: left — ещё не хватает сверх назначенных, needed — ещё нужно рабов на изделие). */
+    armourySlaveDied: { province: number; building: number; man: number; left: number; needed: number };
+    /** Hall of Wonders выпустил Wonderbow (каста 40) — номер нового человека. */
+    wonderbowMade: { province: number; building: number; man: number };
   }
 }
 

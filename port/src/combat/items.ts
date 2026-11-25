@@ -22,6 +22,8 @@ export interface ItemWorld {
   around(f: Fighter, radius: number): Fighter[];
   dirTo(from: Fighter, to: Fighter): number;
   stop?(f: Fighter): void;
+  /** Молния cLightningUFO в клетке людей (x, y) — в хвост ufoList провинции (prov.vslot +0x9c; lightning.ts, этап 23). */
+  lightning?(x: number, y: number): void;
 }
 
 export interface ItemHooks {
@@ -131,9 +133,9 @@ export const ITEMS: Readonly<Record<number, ItemHooks>> = {
   23: { taken: (_o, _a, k, d, _e, _s, spell) => (k === HIT_SPELL && spell?.sphere === SPHERE_SUN ? 0 : d) }, // число: id предмета
   24: {}, 25: {}, // число: id предмета; RP1, RP2 Ring Piece 1, 2 — сюжетные
   26: stats([DEF, 'RT_DEF']), // число: id предмета; RPT Ring of Concordance (RT_DEF = 0 в selap)
-  /** SL Spears of Lightning: ATT +SL_ATT; при попадании — молния cLightningUFO в клетке цели (0x81fe700; что она делает —
-   *  ❓ не разобрано, урон не меняет). */
-  27: stats([ATT, 'SL_ATT']), // число: id предмета
+  /** SL Spears of Lightning: ATT +SL_ATT; vslot4 0x81fe700 — при любом своём ударе (ближний, бросок — при вылете, заклинание)
+   *  молния cLightningUFO в клетке цели (только вид: ни урона, ни ГСЧ — lightning.ts), урон возвращается как был 📖. */
+  27: { ...stats([ATT, 'SL_ATT']), dealt: (_o, t, _k, d, _env, w) => { w?.lightning?.(t.man.x, t.man.y); return d; } }, // число: id предмета
   28: stats([ATT, 'SP_ATT']), // число: id предмета; SP Spears of Thunder
   29: { dealt: (_o, t, _k, d, env, w) => { stun(t, env.params.SM_TIME, w?.stop); return d; } }, // число: id предмета; SM Moonstone Spears 0x81fe8b0
   30: stats([ATT, 'SJK_ATT']), // число: id предмета; SJK Jaguar Killer

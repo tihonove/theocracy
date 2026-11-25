@@ -1,0 +1,19 @@
+{
+ "name": "battle/B3",
+ "description": "Этап 26: бой B3 (провинция 31) — Load start.tsg эталона; вид battle-exact ведёт бой портом и сверяет каждый кадр с записью эталона (ГСЧ, позиции, жизни). Кадров в записи 624.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/26-battle-exact/src/rng_oracle.py run B3 && python3 -I stages/26-battle-exact/src/rng_oracle.py analyse work/26-battle-exact/rng/B3 && python3 -I stages/26-battle-exact/src/lab_slice.py B3",
+ "files": {
+  "X": {
+   "file": "26-battle-exact/rng/B3/start.tsg",
+   "sha256": "f23133e04ce0468d6cc019013b2f6b8e4a9228c18416910dcd6aeb650a1faf0b"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "26-battle-exact/lab/B3.json",
+   "sha256": "73c5818399be88cd8ff5716ff5d865f99bbafaf454c4c417fa1b4b3b67b8394e"
+  }
+ },
+ "prov": 31
+}

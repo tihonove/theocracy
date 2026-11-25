@@ -8,7 +8,10 @@
 // Снаряды — как у этапа 8 (combat-view.ts missileSprite), порядок — ufoList (снаряды и заклинания в одном списке).
 
 import type { Province } from '../core/index.ts';
-import { isSpellUfo } from '../combat/index.ts';
+import { isDragonUfo, isLightningUfo, isSpellUfo } from '../combat/index.ts';
+import { dragonSprite } from './dragon-view.ts';
+import { lightningSprite } from './lightning-view.ts';
+import { puntSprites } from './punt-view.ts';
 import { PHASE, SPELL_CLASSES, spriteFrames, type ActiveSpell, type SpellClasses } from '../magic/index.ts';
 import type { MissileSprite } from '../view/province/index.ts';
 import { missileSprite } from './combat-view.ts';
@@ -37,8 +40,10 @@ export function spellSprite(sp: ActiveSpell, classes: SpellClasses = SPELL_CLASS
 /** Снаряды и заклинания провинции в порядке ufoList. */
 export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES): MissileSprite[] {
   const spells = new Map((p.magic?.spells ?? []).map(sp => [sp.id, sp] as const));
-  const out: MissileSprite[] = [];
+  const out: MissileSprite[] = puntSprites(p); // этап 23: лодка испанцев (встаёт в ufoList в конце входа — первой)
   for (const u of p.combat?.ufos ?? []) {
+    if (isDragonUfo(u)) { const d = dragonSprite(u); if (d) out.push(d); continue; } // этап 23: дракон М6
+    if (isLightningUfo(u)) { out.push(lightningSprite(u)); continue; } // этап 23: молния Spears of Lightning, телепорт
     if (!isSpellUfo(u)) { out.push(missileSprite(u)); continue; }
     const sp = spells.get(u.spell), s = sp ? spellSprite(sp, classes) : null;
     if (s) out.push(s);

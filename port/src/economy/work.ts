@@ -129,12 +129,14 @@ export function framesPerStep(speed: number, dir: number): number {
 
 // ------------------------------------------------------------------ здания: носильщики
 
-/** *_TRANSPORT_PERCENT (+0xbd) по производимому ресурсу (<Тип>_InitCommon) 📖; у прочих — 0 ❓ (Hall of Wonders и др.). */
-function transportPercent(b: Building, ctx: SimContext): number {
+/** *_TRANSPORT_PERCENT (+0xbd) по производимому ресурсу (<Тип>_InitCommon) 📖; Hall of Wonders — WOOD_TRANSPORT_PERCENT
+ *  (Armourer_InitCommon 0x827e9c0, носят дерево — этап 23) 📖; у прочих — 0 ❓. */
+export function transportPercent(b: Building, ctx: SimContext): number {
   const P = ctx.params;
   if (b.underConstruction) return P.BUILD_TRANSPORT_PERCENT;
   const s = specOf(b.type);
   if (s.kind === 'jewelry') return P.JEWELRY_TRANSPORT_PERCENT;
+  if (s.kind === 'armoury') return P.WOOD_TRANSPORT_PERCENT;
   switch (s.prod?.resource) {
     case R.corn: return P.CORN_TRANSPORT_PERCENT;
     case R.meat: return P.MEAT_TRANSPORT_PERCENT;
@@ -293,7 +295,9 @@ function think(st: GameState, province: number, p: Province, m: Man, ctx: SimCon
   const w = workOf(m);
   if (w.leave && m.building !== 0) { leaveBuilding(st, province, p, m, ctx); }
   if (m.building !== 0) {
-    if (m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuilding(st, province, p, m, ctx);
+    // cWorker::vslot52 0x80b3000: «в чужом здании — выйти» только при заданном здании работы (+0x20c ≠ 0) 📖, ✅ трасса
+    // rndshim B2/B3 этапа 26 (рабочие PlaceWorkers без здания работы, укрытые cBattleAI Asylums в пирамиде, сидят там)
+    if (m.workBuilding && m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuilding(st, province, p, m, ctx);
     if (m.building !== 0) return;
   }
   if (w.goal) return;

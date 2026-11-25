@@ -14,6 +14,7 @@ import { freePositions } from './route.ts';
 import { goToWork, setDoing, type MoveCtx } from './move.ts';
 import { isAlive } from './fighter.ts';
 import { cmdAttack } from './fight.ts';
+import { formReset } from './formation-fight.ts';
 import { CMD_CAST, CMD_TELEPORT, castOrder, teleportOrder } from './cast.ts';
 import { dropLook } from './look.ts';
 import { provLive } from './live.ts';
@@ -244,6 +245,7 @@ export function processUserCommand(c: MoveCtx, m: Man): void {
       if (rt.stunTimer) break;
       rt.mode = MODE.move; rt.status = STATUS.needRoute;
       mv.destX = u.x!; mv.destY = u.y!; mv.unk17f = STUCK_FRAMES; mv.cmdFlag = u.flag; mv.teamWait = 0; // +0x1a6 := 0
+      formReset(c, m); // FUN_080a9960: строевому — vslot16
       if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»)
       break;
     case CMD.toBuilding: // FUN_080a9a30
@@ -267,6 +269,7 @@ export function processUserCommand(c: MoveCtx, m: Man): void {
       break;
     case CMD.guardHere: case CMD.guard: // FUN_080aa450 / Man_Guard 0x80aa530
       rt.mode = MODE.guard; rt.status = STATUS.stand; mv.guardX = m.x; mv.guardY = m.y; rt.guardFlag = u.cmd === CMD.guard ? 1 : 0;
+      formReset(c, m); // FUN_080aa450 / Man_Guard: строевому — vslot16
       break;
   }
   if (m.doing !== DOING.stand && m.doing !== DOING.walk) setDoing(c, m, DOING.stand);

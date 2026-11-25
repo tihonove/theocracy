@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { END, exactRun, hasRng, loadBattle, rngDirs } from './lib/rng-battles.ts';
 import {
   CASTES, loadGame, menOf, resolveModules, stepInPlace, PROVINCE_FRAME_US, type GameState, type Man, type World,
 } from '../src/core/index.ts';
@@ -188,8 +189,12 @@ describe('марш отряда против эталона (squad/march: Follow
 });
 
 // ------------------------------------------------------------------ бой отряда (vslot17) против эталона
-describe('бой отряда против эталона (squad/fight: командир + 5 мечников против 5, cFormationLeader::vslot17 ❓ упрощён)', () => {
-  it.each([1, 2])('rep%i: подчинённые дерутся в mode 4 по назначению строя, командир в охране; исход — Victory', async rep => {
+describe('бой отряда против эталона (squad/fight: командир + 5 мечников против 5, cFormationLeader::vslot17)', () => {
+  // rep2 этапа 8 заменён записью этапа 26 (SQ ниже): в старой записи нет кадра анимации и ГСЧ — враги, поставленные консолью,
+  // у эталона получают фазу стояния, которой в трассе нет; порт расходится с ней через 8 кадров после появления врагов
+  // (кадр 173: №311 status, появление @165) при любой правке правил — запись не воспроизводима (stages/26-battle-exact/out/
+  // scenarios.md). rep1 той же записи совпадает до конца и остаётся.
+  it.each([1])('rep%i: подчинённые дерутся в mode 4 по назначению строя, командир в охране; исход — Victory', async rep => {
     const dir = join(SQUAD, `fight/rep${rep}`);
     if (!existsSync(join(dir, 'trace.jsonl'))) return;
     const trace = readFileSync(join(dir, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
@@ -209,5 +214,18 @@ describe('бой отряда против эталона (squad/fight: кома
     expect(end?.victory).toBe(true); // ✅ Victory ×2
     for (const id of meta.swordsmen) expect(modes.get(id)!.has(MODE.attack)).toBe(true); // ✅ подчинённые — mode 4
     expect(modes.get(meta.commander[0])!.has(MODE.attack)).toBe(false); // ✅ командир стоит (mode 7/6)
+  }, 600_000);
+
+  // Этап 26: тот же бой (start.tsg этапа 8, консоль `man swordsman 1 5`), снятый с rndshim и кадром анимации каждого человека
+  // (stages/26-battle-exact/src/rng_oracle.py run SQ): порт с Load — кадр в кадр до конца (ГСЧ, люди, сервер шага 18), исход —
+  // как у эталона (живы 4 своих, врагов 0 — Victory).
+  it.skipIf(!hasRng(rngDirs().SQ))('SQ (замена rep2, с ГСЧ и фазами из памяти): кадр в кадр до конца, исход — как у эталона', async () => {
+    const b = loadBattle(rngDirs().SQ, HOME);
+    const r = await exactRun(b);
+    console.log(`squad SQ: ${r.why.join('; ') || 'кадр в кадр до конца'}`);
+    expect([r.enterPort, r.rng, r.men, r.srv]).toEqual([r.enterOracle, END, END, END]);
+    const last = b.trace.at(-1)!;
+    const alive = (t: number) => Object.values(last.men).filter(v => v.tribe === t && v.hp > 0).length;
+    expect([alive(0), alive(1)]).toEqual([4, 0]); // число: эталон — Victory, 4 своих живы
   }, 600_000);
 });

@@ -138,6 +138,20 @@
   `random.ts rndScaledOf(x, n, k)` — rndScaled по снятому значению x (звуку человека). `ASPECT_STAGE.sound = '21-sound'`.
   Блок «❓ в коде» вашего `out/assumptions.md` перегенерирован (ушла строка `unk2`). `scripts/gen-assumptions.ts` — FILE_STAGE
   для `src/app/sound.ts`, `src/platform/webaudio.ts` (этап 21).
+- 2026-11-25, от этапа 26: шов `combat.provinceLeave` в начале vslot2 и снятие underAttack с `unk5c0--`
+  (`FUN_081db1d0` → `FUN_081fcb20`), коммит `fd01965`.
+- 2026-11-25, от этапа 26 (ссылки `cManREF`): шов `AiModule.refCount` → `SimContext.aiRefs` (коммит `8701872`) — узлы
+  боевого ИИ держат ссылки на людей (`cAIMan` ctor 0x8054670); заглушка ИИ отвечает 0. Плюс шаги входа в провинцию с ГСЧ
+  вида и подготовки карты (коммит `85ce826`). Разбор — `stages/26-battle-exact/out/notes-manrefs.md`, `notes-rng.md`.
+- 2026-11-25, от этапа 23 (дракон М6): `core/command.ts` — новые команды ядра `MissionObjectCommands`: `dragonSpawn
+  {province, x, y}` и `dragonDie {province, x, y, dir}` (клетки карты) — шов «миссия ставит объект ufoList, бой его ведёт»
+  (cMission_Dragon::Start/Check пишут поля cDragon; модули друг друга не знают). Исполняет модуль боя (`combat/dragon.ts`),
+  на заглушке — `unhandled`. `scripts/gen-assumptions.ts`: в `FILE_STAGE` — файлы дракона этапа 23 (`src/combat/dragon.ts`,
+  `src/app/dragon-view.ts`, `src/app/dragon-lab.ts`, `states/built/dragon.ts`, `src/missions/descr/m06.ts`).
+- 2026-11-25, от этапа 23 (Wonderbow): `core/save/types.ts` — комментарий `Building.armoury` уточнён (поля [slavesUsed,
+  woodUsed, +0x18c = 1, workTime] — разбор `stages/23-mechanics/out/wonderbow.md`, ✅ сценарии wb-*), ❓ снят — блок «❓ в коде»
+  вашего `out/assumptions.md` перегенерирован (строка ушла). `scripts/gen-assumptions.ts`: в `FILE_STAGE` — файлы этапа 23
+  (`src/economy/armoury.ts`, `src/app/armoury-lab.ts`, `states/built/wonderbow.ts`).
 - 2026-11-14, от этапа 8 (кусок Ж): `port/scripts/gen-assumptions.ts` — в `FILE_STAGE` файлы этапа 8 в чужих модулях
   (`src/app/combat-*.ts`, `states/built/combat.ts`, `src/core/gameend.ts`, `src/view/province/missiles.ts`) — их ❓ теперь в
   `stages/8-combat/out/assumptions.md`; блок «❓ в коде» ваших `assumptions.md` перегенерирован (ушли строки `states/built/combat.ts`,
