@@ -12,6 +12,7 @@ import { realmCtx } from './daily.ts';
 
 const EXITS: Readonly<Record<string, number>> = { RoadStone_N: 0, RoadStone_S: 1, RoadStone_W: 2, RoadStone_E: 3, Tent: 4 }; // число: vslot 0x8c cRoadBld_N/S/W/E, cBld_Tent
 const STAY = 4; // число: направление «палатка» — только Wait
+const VOID = 0xffff, LEFT_BUILDING = 2, POS_HIGH = 0xf0; // число: место (−1, −1) как u16; voidPosReason 2 «вышел из постройки»; +0xf8 без подклетки
 
 export function provinceLeave(s: GameState, prov: number, ctx: SimContext): void {
   const rc = realmCtx(s, ctx);
@@ -28,20 +29,29 @@ export function provinceLeave(s: GameState, prov: number, ctx: SimContext): void
     if (dir !== STAY) u.cmds.items.push(newCmd(CMD.wait, -1));
     const l = p.men[tribe];
     const inside = (m: Man) => m.building === b.index && alive(m);
-    for (const g of [...l.groups]) {
-      if (!inside(g.leader)) continue;
-      l.groups.splice(l.groups.indexOf(g), 1);
-      const stay = g.members.filter(m => !inside(m));
-      g.members = g.members.filter(inside);
-      for (const m of [g.leader, ...g.members]) { m.building = 0; countIn(u, m, rc.params); }
-      u.men.groups.push(g);
-      l.singles.push(...stay); // FUN_080a7870 — член не в постройке выходит из отряда ❓
-    }
-    for (const m of [...l.singles]) {
-      if (!inside(m)) continue;
+    // vslot57 (cBld_Tent::vslot57 0x827b0f0): обход слотов людей постройки по порядку (tPtrStorage — порядок входа), живой
+    // командир или одиночка — в отряд (FUN_08147b60), командир — с подчинёнными в той же постройке; выход из постройки
+    // вне реального режима — cProvince::vslot36 0x81d2ca0: voidPosReason 2, место (−1, −1), подклетка 0 📖 ✅ c0.tsg
+    // эталона (порядок одиночек отряда — порядок входа в лагерь; x = y = 0xffff, voidPosReason 2)
+    const out = (m: Man) => { m.building = 0; m.x = VOID; m.y = VOID; m.voidPosReason = LEFT_BUILDING; m.unk100 = 0; m.unkF8 &= POS_HIGH; countIn(u, m, rc.params); };
+    // порядок — слоты постройки; люди «в постройке» без слота (состояния, собранные кодом) — следом, в порядке списков ❓
+    const listed = [...l.groups.map(g => g.leader), ...l.singles].filter(m => m.building === b.index).map(m => m.index);
+    for (const idx of [...b.workers, ...listed.filter(i => !b.workers.includes(i))]) {
+      const g = l.groups.find(x => x.leader.index === idx);
+      if (g) {
+        if (!inside(g.leader)) continue;
+        l.groups.splice(l.groups.indexOf(g), 1);
+        const stay = g.members.filter(m => !inside(m));
+        g.members = g.members.filter(inside);
+        for (const m of [g.leader, ...g.members]) out(m);
+        u.men.groups.push(g);
+        l.singles.push(...stay); // FUN_080a7870 — член не в постройке выходит из отряда ❓
+        continue;
+      }
+      const m = l.singles.find(x => x.index === idx);
+      if (!m || !inside(m)) continue;
       l.singles.splice(l.singles.indexOf(m), 1);
-      m.building = 0;
-      countIn(u, m, rc.params);
+      out(m);
       u.men.singles.push(m);
     }
     b.workers = [];
