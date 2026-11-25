@@ -290,7 +290,55 @@ for (const f of FNS) {
   buildings.push({ class: f.file.replace(/\.c$/, ''), file: byPtr.get(H(m[1])), ptr: hex(H(m[1])), src: fnSrc(f) });
 }
 const bctor = fnByAddr(0x081b4db0);
-const buildSound = { file: byObj.get(H(/this->buildSound = &DAT_([0-9a-f]{8})/.exec(bctor.text)![1])) ?? null, src: fnSrc(bctor), process: fnSrc(fnByAddr(0x081b4980)) };
+/** cBuilding::vslot61 0x81b5b50 (стройка): «рабочие есть» = assignedMen[a] || assignedMen[b] — касты строителей. */
+const v61 = fnByAddr(0x081b5b50);
+const builders = [...v61.text.matchAll(/assignedMen\[(\d+)\]/g)].map(m => Number(m[1]));
+/** cBuilding::vslot55 0x81b4980: тип (vslot3), при котором ветка «без проверки рабочих» (`iVar4 != 5`). */
+const v55 = fnByAddr(0x081b4980);
+const anyType = Number(/iVar\d+ = \(\*\*\(code \*\*\)\(this->vtable \+ 0x14\)\)\(\);\s*\n\s*if \(iVar\d+ != (\d+)\)/.exec(v55.text)![1]);
+/** Смещение ближнего вида по высоте постройки h (*(this+0xa0+4)): `(h·0x10 − h)·2` → h·rowPx. */
+const hm = /\(\*\(int \*\)\(iVar\d+ \+ 4\) \* (0x[0-9a-f]+) - \*\(int \*\)\(iVar\d+ \+ 4\)\) \* (\d+)/.exec(v55.text)!;
+const rowPx = (Number(hm[1]) - 1) * Number(hm[2]);
+/** cBld_Jaguarlair::vslot1 0x8281c20: тик очереди FUN_081a3280(this+0x238, громкость, приоритет). */
+const lairV1 = fnByAddr(0x08281c20);
+const lairTick = { priority: Number(/FUN_081a3280\(this \+ 0x[0-9a-f]+,local_8,(0x[0-9a-f]+|\d+)\)/.exec(lairV1.text)![1]), src: fnSrc(lairV1) };
+const buildSound = { file: byObj.get(H(/this->buildSound = &DAT_([0-9a-f]{8})/.exec(bctor.text)![1])) ?? null, src: fnSrc(bctor), process: fnSrc(v55),
+  builders, buildersSrc: fnSrc(v61), anyType, rowPx, lairTick };
+
+/**
+ * Классы построек для cBuilding::vslot55 (каждый кадр): по vtable класса (шапка readable — «[N] +0x… адрес имя») — слоты
+ * 3 (тип), 20 (каста мастера), 40/43/44 (флаги ветки), 61/62 («работает ли»), 52/67 (логово: каста, корм). Значение
+ * слота: константа, если тело — `return N;`, иначе имя функции. Каста мастера добывающих — 3-й аргумент
+ * ProdBuilding_SetProduction 0x081bde70 в функциях класса (push).
+ */
+const SLOT_NO = [3, 20, 40, 43, 44, 52, 55, 61, 62, 67];
+const constOf = (f: Fn | undefined): number | null => {
+  if (!f) return null;
+  const body = f.text.replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
+  const m = /^[^{}]*\{ return (0x[0-9a-f]+|\d+); \}\s*$/.exec(body); // всё тело — одна константа
+  return m ? Number(m[1]) : null;
+};
+const setProd = callsTo(0x081bde70);
+const bclasses: unknown[] = [];
+for (const file of readdirSync(READABLE).filter(f => /^cBld_.*\.c$/.test(f)).sort()) {
+  const head = readFileSync(join(READABLE, file), 'latin1').split('\n').slice(0, 80).join('\n');
+  const slots: Record<string, { fn: string; addr: string; value: number | null; men?: number[]; via?: string }> = {};
+  for (const n of SLOT_NO) {
+    const m = new RegExp(`^//   \\[ ?${n}\\] \\+0x[0-9a-f]+  ([0-9a-f]{8})  (\\S+)`, 'm').exec(head);
+    if (!m) continue;
+    const f = FNS.find(g => g.addr === H(m[1]));
+    // какие касты assignedMen читает функция (и вызванная ею FUN_…: vslot62 пирамиды/школы — обёртки)
+    const callee = f && /^\s*(?:\w+ )?(?:uVar\d+ = )?(FUN_[0-9a-f]{8})\(this\);/m.exec(f.text.split('{').slice(1).join('{'));
+    const g = callee ? FNS.find(x => x.addr === H(callee[1].slice(4))) : undefined;
+    const men = [...new Set([...(f?.text ?? '').matchAll(/assignedMen\[(\d+)\]/g), ...(g?.text ?? '').matchAll(/assignedMen\[(\d+)\]/g)].map(x => Number(x[1])))];
+    slots[n] = { fn: m[2].replace(/\(\)$/, ''), addr: hex(H(m[1])), value: constOf(f), ...(men.length ? { men } : {}), ...(g ? { via: fnSrc(g) } : {}) };
+  }
+  const cls = file.replace(/\.c$/, '');
+  const calls = setProd.filter(i => fnAt(OA[i]).file === file);
+  const master = calls.map(i => pushArgs(i, 3)[2]).map(a => (a && /^\$0x/.test(a) ? H(a.slice(3)) : null));
+  bclasses.push({ class: cls, slots, master: master.length && master.every(x => x !== null && x === master[0]) ? master[0] : null,
+    masterSrc: calls.length ? calls.map(i => where(OA[i])).join('; ') : null });
+}
 
 // ------------------------------------------------------------------ 10. положение → громкость (FUN_081a2900)
 const DIV_BASE = 0x084c9750;
@@ -422,7 +470,7 @@ const out = {
   samples, eventTable, eventCalls: eventCalls.map(c => ({ ...c, annotation: annots.get(c.call) ?? null })), messages: { table: messages, play: fnSrc(msgPlay) },
   men: { castePriority, classes: men, blind, play: fnSrc(fnByAddr(0x0809fec0)), priorityFn: fnSrc(fnByAddr(0x080a0150)), volumeFn: fnSrc(fnByAddr(0x080a0030)) },
   groups: (groups as any[]).map(g => ({ ...g, annotation: annots.get(g.where.slice(0, 10)) ?? null })), ambient, spells: { classes: spells, commonPhases, setPhase: fnSrc(fnByAddr(0x08158d30)), play: fnSrc(fnByAddr(0x08159430)) },
-  buildings: { work: buildings, construction: buildSound },
+  buildings: { work: buildings, construction: buildSound, classes: bclasses },
   positional: { fn: fnSrc(fnByAddr(0x081a2900)), pan: fnSrc(fnByAddr(0x081a2360)), calls: positional },
   ui, directPlays, codeFacts, annotations: Object.fromEntries(annots), wavs: wavTable,
   summary: {

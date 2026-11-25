@@ -4816,8 +4816,3256 @@
   "construction": {
    "file": "sounds/builds/epites2.wav",
    "src": "0x081b4db0 cBuilding::cBuilding(?) (cBuilding.c:1719)",
-   "process": "0x081b4980 cBuilding::vslot55() (cBuilding.c:1501)"
-  }
+   "process": "0x081b4980 cBuilding::vslot55() (cBuilding.c:1501)",
+   "builders": [
+    25,
+    8
+   ],
+   "buildersSrc": "0x081b5b50 cBuilding::vslot61() (cBuilding.c:2213)",
+   "anyType": 5,
+   "rowPx": 30,
+   "lairTick": {
+    "priority": 50,
+    "src": "0x08281c20 cBld_Jaguarlair::vslot1() (cBld_Jaguarlair.c:292)"
+   }
+  },
+  "classes": [
+   {
+    "class": "cBld_Armourer",
+    "slots": {
+     "3": {
+      "fn": "cBld_Armourer::vslot3",
+      "addr": "0x0827f8c0",
+      "value": 6
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cArmouryBuilding::vslot62",
+      "addr": "0x081bccf0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Barrack1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Barrack1::vslot3",
+      "addr": "0x082dd5d0",
+      "value": 9
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Barracka1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Barracka1::vslot3",
+      "addr": "0x082e3d60",
+      "value": 30
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Barracka2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Barracka2::vslot3",
+      "addr": "0x082e4c70",
+      "value": 31
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Barrackb1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Barrackb1::vslot3",
+      "addr": "0x082e2b80",
+      "value": 28
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Barrackb2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Barrackb2::vslot3",
+      "addr": "0x082df4b0",
+      "value": 20
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Barrackb3",
+    "slots": {
+     "3": {
+      "fn": "cBld_Barrackb3::vslot3",
+      "addr": "0x082e2e70",
+      "value": 29
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Blacksmith",
+    "slots": {
+     "3": {
+      "fn": "cBld_Blacksmith::vslot3",
+      "addr": "0x082dc730",
+      "value": 5
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBld_Blacksmith::vslot62",
+      "addr": "0x082dc700",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Boathouse",
+    "slots": {
+     "3": {
+      "fn": "cBld_Boathouse::vslot3",
+      "addr": "0x08280780",
+      "value": 7
+     },
+     "20": {
+      "fn": "cProdBuilding::vslot20",
+      "addr": "0x081be0e0",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cProdBuilding::vslot62",
+      "addr": "0x081bdeb0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": 15,
+    "masterSrc": "0x0827f9c6 cBld_Boathouse::ctorAt(?) (cBld_Boathouse.c:72); 0x0827faaf cBld_Boathouse::ctorLoad(?) (cBld_Boathouse.c:105)"
+   },
+   {
+    "class": "cBld_Bossbld",
+    "slots": {
+     "3": {
+      "fn": "cBld_Bossbld::vslot3",
+      "addr": "0x082909e0",
+      "value": 38
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Farm1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Farm1::vslot3",
+      "addr": "0x0827a8a0",
+      "value": 0
+     },
+     "20": {
+      "fn": "cProdBuilding::vslot20",
+      "addr": "0x081be0e0",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cProdBuilding::vslot62",
+      "addr": "0x081bdeb0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": 15,
+    "masterSrc": "0x0827a046 cBld_Farm1::ctorAt(?) (cBld_Farm1.c:72); 0x0827a12f cBld_Farm1::ctorLoad(?) (cBld_Farm1.c:105)"
+   },
+   {
+    "class": "cBld_Farm2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Farm2::vslot3",
+      "addr": "0x082df7b0",
+      "value": 21
+     },
+     "20": {
+      "fn": "cProdBuilding::vslot20",
+      "addr": "0x081be0e0",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cProdBuilding::vslot62",
+      "addr": "0x081bdeb0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Farm3",
+    "slots": {
+     "3": {
+      "fn": "cBld_Farm3::vslot3",
+      "addr": "0x082dfa40",
+      "value": 22
+     },
+     "20": {
+      "fn": "cProdBuilding::vslot20",
+      "addr": "0x081be0e0",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cProdBuilding::vslot62",
+      "addr": "0x081bdeb0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_GoldMine",
+    "slots": {
+     "3": {
+      "fn": "cBld_GoldMine::vslot3",
+      "addr": "0x08286430",
+      "value": 15
+     },
+     "20": {
+      "fn": "cMineBuilding::vslot20",
+      "addr": "0x081bdd60",
+      "value": 20
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cMineBuilding::vslot62",
+      "addr": "0x081bd8a0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Goldsmith1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Goldsmith1::vslot3",
+      "addr": "0x082dc6a0",
+      "value": 4
+     },
+     "20": {
+      "fn": "cProdBuilding::vslot20",
+      "addr": "0x081be0e0",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cProdBuilding::vslot62",
+      "addr": "0x081bdeb0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": 14,
+    "masterSrc": "0x0827d926 cBld_Goldsmith1::ctorAt(?) (cBld_Goldsmith1.c:72); 0x0827da3f cBld_Goldsmith1::ctorLoad(?) (cBld_Goldsmith1.c:108)"
+   },
+   {
+    "class": "cBld_Hosp1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Hosp1::vslot3",
+      "addr": "0x082dd8c0",
+      "value": 10
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBld_Hosp1::vslot43",
+      "addr": "0x082dd8b0",
+      "value": 1
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cHealBuilding::vslot62",
+      "addr": "0x081bd110",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Hosp2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Hosp2::vslot3",
+      "addr": "0x082ddad0",
+      "value": 16
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBld_Hosp2::vslot43",
+      "addr": "0x082ddac0",
+      "value": 1
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cHealBuilding::vslot62",
+      "addr": "0x081bd110",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Hosp3",
+    "slots": {
+     "3": {
+      "fn": "cBld_Hosp3::vslot3",
+      "addr": "0x082ddce0",
+      "value": 37
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBld_Hosp3::vslot43",
+      "addr": "0x082ddcd0",
+      "value": 1
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cHealBuilding::vslot62",
+      "addr": "0x081bd110",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Hut",
+    "slots": {
+     "3": {
+      "fn": "cBld_Hut::vslot3",
+      "addr": "0x08287210",
+      "value": 17
+     },
+     "20": {
+      "fn": "cProdBuilding::vslot20",
+      "addr": "0x081be0e0",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cProdBuilding::vslot62",
+      "addr": "0x081bdeb0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": 19,
+    "masterSrc": "0x08286506 cBld_Hut::ctorAt(?) (cBld_Hut.c:72); 0x082865ef cBld_Hut::ctorLoad(?) (cBld_Hut.c:105)"
+   },
+   {
+    "class": "cBld_JadeMine",
+    "slots": {
+     "3": {
+      "fn": "cBld_JadeMine::vslot3",
+      "addr": "0x08285710",
+      "value": 14
+     },
+     "20": {
+      "fn": "cMineBuilding::vslot20",
+      "addr": "0x081bdd60",
+      "value": 20
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cMineBuilding::vslot62",
+      "addr": "0x081bd8a0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Jaguarlair",
+    "slots": {
+     "3": {
+      "fn": "cBld_Jaguarlair::vslot3",
+      "addr": "0x08281d70",
+      "value": 8
+     },
+     "20": {
+      "fn": "cBld_Jaguarlair::vslot20",
+      "addr": "0x08281d80",
+      "value": 29
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cAnimalBuilding::vslot62",
+      "addr": "0x081b9a30",
+      "value": null
+     },
+     "67": {
+      "fn": "cBld_Jaguarlair::vslot67",
+      "addr": "0x08281c00",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Lamal",
+    "slots": {
+     "3": {
+      "fn": "cBld_Lamal::vslot3",
+      "addr": "0x082841c0",
+      "value": 12
+     },
+     "20": {
+      "fn": "cBld_Lamal::vslot20",
+      "addr": "0x082841d0",
+      "value": 30
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cAnimalBuilding::vslot62",
+      "addr": "0x081b9a30",
+      "value": null
+     },
+     "67": {
+      "fn": "cBld_Lamal::vslot67",
+      "addr": "0x08284190",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Mhut1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Mhut1::vslot3",
+      "addr": "0x082e7e20",
+      "value": 47
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Mhut2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Mhut2::vslot3",
+      "addr": "0x082e7fa0",
+      "value": 48
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Mhut3",
+    "slots": {
+     "3": {
+      "fn": "cBld_Mhut3::vslot3",
+      "addr": "0x082e8100",
+      "value": 49
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Mhut4",
+    "slots": {
+     "3": {
+      "fn": "cBld_Mhut4::vslot3",
+      "addr": "0x082e8260",
+      "value": 50
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Monsta",
+    "slots": {
+     "3": {
+      "fn": "cBld_Monsta::vslot3",
+      "addr": "0x082940f0",
+      "value": 45
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Mstore",
+    "slots": {
+     "3": {
+      "fn": "cBld_Mstore::vslot3",
+      "addr": "0x082de390",
+      "value": 18
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cStoreBuilding::vslot40",
+      "addr": "0x081bcfd0",
+      "value": 1
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cStoreBuilding::vslot62",
+      "addr": "0x081bcfc0",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Oracle",
+    "slots": {
+     "3": {
+      "fn": "cBld_Oracle::vslot3",
+      "addr": "0x082959c0",
+      "value": 56
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyrama2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyrama2::vslot3",
+      "addr": "0x082e5480",
+      "value": 34
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyrama2::vslot44",
+      "addr": "0x082e5470",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyrama2::vslot67",
+      "addr": "0x082e5440",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyramb1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyramb1::vslot3",
+      "addr": "0x082e58d0",
+      "value": 35
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyramb1::vslot44",
+      "addr": "0x082e58c0",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyramb1::vslot67",
+      "addr": "0x082e58a0",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyramb2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyramb2::vslot3",
+      "addr": "0x082e5d20",
+      "value": 36
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyramb2::vslot44",
+      "addr": "0x082e5d10",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyramb2::vslot67",
+      "addr": "0x082e5ce0",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyramc1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyramc1::vslot3",
+      "addr": "0x082e65c0",
+      "value": 40
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyramc1::vslot44",
+      "addr": "0x082e65b0",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyramc1::vslot67",
+      "addr": "0x082e6590",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyramc2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyramc2::vslot3",
+      "addr": "0x082e6170",
+      "value": 39
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyramc2::vslot44",
+      "addr": "0x082e6160",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyramc2::vslot67",
+      "addr": "0x082e6130",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyramd1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyramd1::vslot3",
+      "addr": "0x082e6e70",
+      "value": 42
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyramd1::vslot44",
+      "addr": "0x082e6e60",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyramd1::vslot67",
+      "addr": "0x082e6e40",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyramd2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyramd2::vslot3",
+      "addr": "0x082e6a20",
+      "value": 41
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyramd2::vslot44",
+      "addr": "0x082e6a10",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyramd2::vslot67",
+      "addr": "0x082e69e0",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyrame1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyrame1::vslot3",
+      "addr": "0x082e72c0",
+      "value": 43
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyrame1::vslot44",
+      "addr": "0x082e72b0",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyrame1::vslot67",
+      "addr": "0x082e7290",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Pyrame2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Pyrame2::vslot3",
+      "addr": "0x082e7720",
+      "value": 44
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_Pyrame2::vslot44",
+      "addr": "0x082e7710",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_Pyrame2::vslot67",
+      "addr": "0x082e76e0",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_PyramidA1",
+    "slots": {
+     "3": {
+      "fn": "cBld_PyramidA1::vslot3",
+      "addr": "0x082ddf20",
+      "value": 13
+     },
+     "20": {
+      "fn": "cPyramidBuilding::vslot20",
+      "addr": "0x081bc570",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBld_PyramidA1::vslot44",
+      "addr": "0x082ddf10",
+      "value": 1
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cPyramidBuilding::vslot62",
+      "addr": "0x081bc5e0",
+      "value": null,
+      "via": "0x081bc5c0 FUN_081bc5c0 (cPyramidBuilding.c:520)"
+     },
+     "67": {
+      "fn": "cBld_PyramidA1::vslot67",
+      "addr": "0x082ddef0",
+      "value": null
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Quarry",
+    "slots": {
+     "3": {
+      "fn": "cBld_Quarry::vslot3",
+      "addr": "0x0827d850",
+      "value": 3
+     },
+     "20": {
+      "fn": "cMineBuilding::vslot20",
+      "addr": "0x081bdd60",
+      "value": 20
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cMineBuilding::vslot62",
+      "addr": "0x081bd8a0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Ranch",
+    "slots": {
+     "3": {
+      "fn": "cBld_Ranch::vslot3",
+      "addr": "0x08281100",
+      "value": 11
+     },
+     "20": {
+      "fn": "cProdBuilding::vslot20",
+      "addr": "0x081be0e0",
+      "value": null
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cProdBuilding::vslot62",
+      "addr": "0x081bdeb0",
+      "value": null,
+      "men": [
+       25
+      ]
+     }
+    },
+    "master": 15,
+    "masterSrc": "0x08280856 cBld_Ranch::ctorAt(?) (cBld_Ranch.c:72); 0x0828093f cBld_Ranch::ctorLoad(?) (cBld_Ranch.c:105)"
+   },
+   {
+    "class": "cBld_Ring",
+    "slots": {
+     "3": {
+      "fn": "cBld_Ring::vslot3",
+      "addr": "0x08296070",
+      "value": 57
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_RoadStone",
+    "slots": {
+     "3": {
+      "fn": "cBldReg::~cBldReg(void)",
+      "addr": "0x082c8d90",
+      "value": null
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_School1",
+    "slots": {
+     "3": {
+      "fn": "cBld_School1::vslot3",
+      "addr": "0x082df1b0",
+      "value": 19
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_School2",
+    "slots": {
+     "3": {
+      "fn": "cBld_School2::vslot3",
+      "addr": "0x082e0cb0",
+      "value": 23
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_School3",
+    "slots": {
+     "3": {
+      "fn": "cBld_School3::vslot3",
+      "addr": "0x082e1fb0",
+      "value": 24
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Schoolb1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Schoolb1::vslot3",
+      "addr": "0x082e22d0",
+      "value": 25
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Schoolb2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Schoolb2::vslot3",
+      "addr": "0x082e25b0",
+      "value": 26
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Schoolb3",
+    "slots": {
+     "3": {
+      "fn": "cBld_Schoolb3::vslot3",
+      "addr": "0x082e2890",
+      "value": 27
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cSchoolBuilding::vslot52",
+      "addr": "0x081bd2c0",
+      "value": null
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cSchoolBuilding::vslot62",
+      "addr": "0x081bd300",
+      "value": null,
+      "men": [
+       25
+      ],
+      "via": "0x081bd290 FUN_081bd290 (cSchoolBuilding.c:375)"
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Scroll",
+    "slots": {
+     "3": {
+      "fn": "cBld_Scroll::vslot3",
+      "addr": "0x082e7bd0",
+      "value": 46
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Store1",
+    "slots": {
+     "3": {
+      "fn": "cBld_Store1::vslot3",
+      "addr": "0x082dc450",
+      "value": 1
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBld_Store1::vslot40",
+      "addr": "0x082dc440",
+      "value": 1
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cStoreBuilding::vslot62",
+      "addr": "0x081bcfc0",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Store2",
+    "slots": {
+     "3": {
+      "fn": "cBld_Store2::vslot3",
+      "addr": "0x082e4fb0",
+      "value": 32
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBld_Store2::vslot40",
+      "addr": "0x082e4fa0",
+      "value": 1
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cStoreBuilding::vslot62",
+      "addr": "0x081bcfc0",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Store3",
+    "slots": {
+     "3": {
+      "fn": "cBld_Store3::vslot3",
+      "addr": "0x082e5220",
+      "value": 33
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBld_Store3::vslot40",
+      "addr": "0x082e5210",
+      "value": 1
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cStoreBuilding::vslot62",
+      "addr": "0x081bcfc0",
+      "value": 1
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Tent",
+    "slots": {
+     "3": {
+      "fn": "cBld_Tent::vslot3",
+      "addr": "0x0827b0b0",
+      "value": 52
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   },
+   {
+    "class": "cBld_Vampire",
+    "slots": {
+     "3": {
+      "fn": "cBld_Vampire::vslot3",
+      "addr": "0x082e83c0",
+      "value": 51
+     },
+     "20": {
+      "fn": "cBuilding::vslot20",
+      "addr": "0x081be600",
+      "value": 42
+     },
+     "40": {
+      "fn": "cBuilding::vslot40",
+      "addr": "0x081be3a0",
+      "value": 0
+     },
+     "43": {
+      "fn": "cBuilding::vslot43",
+      "addr": "0x081be370",
+      "value": 0
+     },
+     "44": {
+      "fn": "cBuilding::vslot44",
+      "addr": "0x081be360",
+      "value": 0
+     },
+     "52": {
+      "fn": "cBuilding::vslot52",
+      "addr": "0x081be2a0",
+      "value": 42
+     },
+     "55": {
+      "fn": "cBuilding::vslot55",
+      "addr": "0x081b4980",
+      "value": null
+     },
+     "61": {
+      "fn": "cBuilding::vslot61",
+      "addr": "0x081b5b50",
+      "value": null,
+      "men": [
+       25,
+       8
+      ]
+     },
+     "62": {
+      "fn": "cBuilding::vslot62",
+      "addr": "0x081be160",
+      "value": 0
+     }
+    },
+    "master": null,
+    "masterSrc": null
+   }
+  ]
  },
  "positional": {
   "fn": "0x081a2900 FUN_081a2900 (_other/081a0000-081affff.c:507)",

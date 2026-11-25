@@ -117,7 +117,72 @@ export const ORDER_ACK = { files: ["data/sounds/events/parancs1.wav","data/sound
 /** Фон (FUN_081d5310): петля по типу местности DAT_0865a8e0[t]; тип клетки → местность (FUN_081e8b00). */
 export const AMBIENT = { loops: [null,"data/sounds/ambient/wind2.wav","data/sounds/ambient/siksag2.wav","data/sounds/ambient/erdo.wav","data/sounds/ambient/opart.wav","data/sounds/ambient/wind1.wav","data/sounds/ambient/mocsar2.wav","data/sounds/ambient/wind2.wav",null,null,null,null,null,null,null], terrainOf: {"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":4,"10":4} as Readonly<Record<string, number>> } as const; // 0x081ed430 FUN_081ed430 (cProvince.c:40377); 0x081d5310 FUN_081d5310 (cProvince.c:26343); 0x081e8b00 FUN_081e8b00 (cProvince.c:37390)
 /** Логово ягуаров: очередь FUN_081a3150 (сэмплы, пауза min…max кадров; при создании — Rnd звука на сэмпл); имя типа (core BUILDING_TYPES). */
-export const LAIR = { type: "Jaguarlair", files: ["data/sounds/builds/jaglair.wav"], min: 20, max: 200 } as const; // 0x08281271 cBld_Jaguarlair::ctorAt(?) (cBld_Jaguarlair.c:76); 0x0828141f cBld_Jaguarlair::ctorLoad(?) (cBld_Jaguarlair.c:127)
+export const LAIR = { type: "Jaguarlair", files: ["data/sounds/builds/jaglair.wav"], min: 20, max: 200, priority: 50 } as const; // 0x08281271 cBld_Jaguarlair::ctorAt(?) (cBld_Jaguarlair.c:76); 0x0828141f cBld_Jaguarlair::ctorLoad(?) (cBld_Jaguarlair.c:127); тик — 0x08281c20 cBld_Jaguarlair::vslot1() (cBld_Jaguarlair.c:292)
+
+/** Постройки, cBuilding::vslot55 (каждый кадр провинции): стройка — петля сэмпла AO +0x48, «рабочие есть» — assignedMen этих каст
+ *  (vslot61 при стройке); тип (vslot3), у которого ветка «без проверки рабочих»; смещение ближнего вида — высота постройки · rowPx. */
+export const BUILD = { construction: "data/sounds/builds/epites2.wav", builders: [25,8], anyType: 5, rowPx: 30 } as const; // 0x081b4db0 cBuilding::cBuilding(?) (cBuilding.c:1719); 0x081b4980 cBuilding::vslot55() (cBuilding.c:1501); 0x081b5b50 cBuilding::vslot61() (cBuilding.c:2213)
+/** Классы построек (vtable cBld_X, readable): сэмпл работы (+0x44), флаги ветки vslot40/43/44, тип (vslot3), условие «работает»
+ *  (vslot62: always / never / master / school / sacrificing / armoury / animal), раб (assignedMen условия), мастер (vslot20 или
+ *  ProdBuilding_SetProduction), корм логова (vslot67). Ключ — имя типа (core BUILDING_TYPES). */
+export const BUILDINGS: Readonly<Record<string, { work: string | null; v40: number; v43: number; v44: number; type: number | null;
+  run: string; slave: number | null; master: number | null; food: number | null }>> = {
+  "Armourer": { work: "data/sounds/builds/harmor.wav", v40: 0, v43: 0, v44: 0, type: 6, run: "armoury", slave: 25, master: null, food: null }, // cArmouryBuilding::vslot62 0x081bccf0; 0x0827e9c0
+  "Barrack1": { work: "data/sounds/builds/barmuk2.wav", v40: 0, v43: 0, v44: 0, type: 9, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300; 0x082dd670
+  "Barracka1": { work: "data/sounds/builds/barmuk2.wav", v40: 0, v43: 0, v44: 0, type: 30, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300; 0x082e3e00
+  "Barracka2": { work: "data/sounds/builds/barmuk2.wav", v40: 0, v43: 0, v44: 0, type: 31, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300; 0x082e4d10
+  "Barrackb1": { work: "data/sounds/builds/barmuk2.wav", v40: 0, v43: 0, v44: 0, type: 28, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300; 0x082e2c20
+  "Barrackb2": { work: "data/sounds/builds/barmuk2.wav", v40: 0, v43: 0, v44: 0, type: 20, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300; 0x082df550
+  "Barrackb3": { work: "data/sounds/builds/barmuk2.wav", v40: 0, v43: 0, v44: 0, type: 29, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300; 0x082e2f10
+  "Blacksmith": { work: "data/sounds/builds/kovacs.wav", v40: 0, v43: 0, v44: 0, type: 5, run: "always", slave: null, master: null, food: null }, // cBld_Blacksmith::vslot62 0x082dc700; 0x082dc760
+  "Boathouse": { work: "data/sounds/builds/boath.wav", v40: 0, v43: 0, v44: 0, type: 7, run: "master", slave: 25, master: 15, food: null }, // cProdBuilding::vslot62 0x081bdeb0; 0x0827fb20; мастер 0x0827f9c6
+  "Bossbld": { work: "data/sounds/builds/moraj2.wav", v40: 0, v43: 0, v44: 0, type: 38, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300; 0x08290ab0
+  "Farm1": { work: null, v40: 0, v43: 0, v44: 0, type: 0, run: "master", slave: 25, master: 15, food: null }, // cProdBuilding::vslot62 0x081bdeb0; мастер 0x0827a046
+  "Farm2": { work: null, v40: 0, v43: 0, v44: 0, type: 21, run: "master", slave: 25, master: null, food: null }, // cProdBuilding::vslot62 0x081bdeb0
+  "Farm3": { work: null, v40: 0, v43: 0, v44: 0, type: 22, run: "master", slave: 25, master: null, food: null }, // cProdBuilding::vslot62 0x081bdeb0
+  "GoldMine": { work: "data/sounds/builds/banya.wav", v40: 0, v43: 0, v44: 0, type: 15, run: "master", slave: 25, master: 20, food: null }, // cMineBuilding::vslot62 0x081bd8a0; 0x08285960
+  "Goldsmith1": { work: "data/sounds/builds/kovacs.wav", v40: 0, v43: 0, v44: 0, type: 4, run: "master", slave: 25, master: 14, food: null }, // cProdBuilding::vslot62 0x081bdeb0; 0x0827dae0; мастер 0x0827d926
+  "Hosp1": { work: "data/sounds/builds/hosp.wav", v40: 0, v43: 1, v44: 0, type: 10, run: "always", slave: null, master: null, food: null }, // cHealBuilding::vslot62 0x081bd110; 0x082dd8f0
+  "Hosp2": { work: "data/sounds/builds/hosp.wav", v40: 0, v43: 1, v44: 0, type: 16, run: "always", slave: null, master: null, food: null }, // cHealBuilding::vslot62 0x081bd110; 0x082ddb00
+  "Hosp3": { work: "data/sounds/builds/hosp.wav", v40: 0, v43: 1, v44: 0, type: 37, run: "always", slave: null, master: null, food: null }, // cHealBuilding::vslot62 0x081bd110; 0x082ddd10
+  "Hut": { work: "data/sounds/builds/fureszel.wav", v40: 0, v43: 0, v44: 0, type: 17, run: "master", slave: 25, master: 19, food: null }, // cProdBuilding::vslot62 0x081bdeb0; 0x08286660; мастер 0x08286506
+  "JadeMine": { work: "data/sounds/builds/banya.wav", v40: 0, v43: 0, v44: 0, type: 14, run: "master", slave: 25, master: 20, food: null }, // cMineBuilding::vslot62 0x081bd8a0; 0x08284c00
+  "Jaguarlair": { work: null, v40: 0, v43: 0, v44: 0, type: 8, run: "animal", slave: null, master: null, food: 1 }, // cAnimalBuilding::vslot62 0x081b9a30
+  "Lamal": { work: null, v40: 0, v43: 0, v44: 0, type: 12, run: "animal", slave: null, master: null, food: 0 }, // cAnimalBuilding::vslot62 0x081b9a30
+  "Mhut1": { work: null, v40: 0, v43: 0, v44: 0, type: 47, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "Mhut2": { work: null, v40: 0, v43: 0, v44: 0, type: 48, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "Mhut3": { work: null, v40: 0, v43: 0, v44: 0, type: 49, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "Mhut4": { work: null, v40: 0, v43: 0, v44: 0, type: 50, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "Monsta": { work: null, v40: 0, v43: 0, v44: 0, type: 45, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "Mstore": { work: "data/sounds/builds/store.wav", v40: 1, v43: 0, v44: 0, type: 18, run: "always", slave: null, master: null, food: null }, // cStoreBuilding::vslot62 0x081bcfc0; 0x082de3c0
+  "Oracle": { work: null, v40: 0, v43: 0, v44: 0, type: 56, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "Pyrama2": { work: "data/sounds/builds/p1muk.wav", v40: 0, v43: 0, v44: 1, type: 34, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e5630
+  "Pyramb1": { work: "data/sounds/builds/p2muk.wav", v40: 0, v43: 0, v44: 1, type: 35, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e5a80
+  "Pyramb2": { work: "data/sounds/builds/p2muk.wav", v40: 0, v43: 0, v44: 1, type: 36, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e5ed0
+  "Pyramc1": { work: "data/sounds/builds/p3muk.wav", v40: 0, v43: 0, v44: 1, type: 40, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e6770
+  "Pyramc2": { work: "data/sounds/builds/p3muk.wav", v40: 0, v43: 0, v44: 1, type: 39, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e6320
+  "Pyramd1": { work: "data/sounds/builds/p4muk.wav", v40: 0, v43: 0, v44: 1, type: 42, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e7020
+  "Pyramd2": { work: "data/sounds/builds/p4muk.wav", v40: 0, v43: 0, v44: 1, type: 41, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e6bd0
+  "Pyrame1": { work: "data/sounds/builds/p5muk.wav", v40: 0, v43: 0, v44: 1, type: 43, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e7470
+  "Pyrame2": { work: "data/sounds/builds/p5muk.wav", v40: 0, v43: 0, v44: 1, type: 44, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082e78d0
+  "PyramidA1": { work: "data/sounds/builds/p1muk.wav", v40: 0, v43: 0, v44: 1, type: 13, run: "sacrificing", slave: null, master: null, food: null }, // cPyramidBuilding::vslot62 0x081bc5e0; 0x082de0d0
+  "Quarry": { work: "data/sounds/builds/banya.wav", v40: 0, v43: 0, v44: 0, type: 3, run: "master", slave: 25, master: 20, food: null }, // cMineBuilding::vslot62 0x081bd8a0; 0x0827cdf0
+  "Ranch": { work: "data/sounds/builds/diszno.wav", v40: 0, v43: 0, v44: 0, type: 11, run: "master", slave: 25, master: 15, food: null }, // cProdBuilding::vslot62 0x081bdeb0; 0x082809b0; мастер 0x08280856
+  "Ring": { work: null, v40: 0, v43: 0, v44: 0, type: 57, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "RoadStone": { work: null, v40: 0, v43: 0, v44: 0, type: null, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "School1": { work: null, v40: 0, v43: 0, v44: 0, type: 19, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300
+  "School2": { work: null, v40: 0, v43: 0, v44: 0, type: 23, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300
+  "School3": { work: null, v40: 0, v43: 0, v44: 0, type: 24, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300
+  "Schoolb1": { work: null, v40: 0, v43: 0, v44: 0, type: 25, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300
+  "Schoolb2": { work: null, v40: 0, v43: 0, v44: 0, type: 26, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300
+  "Schoolb3": { work: null, v40: 0, v43: 0, v44: 0, type: 27, run: "school", slave: 25, master: null, food: null }, // cSchoolBuilding::vslot62 0x081bd300
+  "Scroll": { work: null, v40: 0, v43: 0, v44: 0, type: 46, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "Store1": { work: "data/sounds/builds/store.wav", v40: 1, v43: 0, v44: 0, type: 1, run: "always", slave: null, master: null, food: null }, // cStoreBuilding::vslot62 0x081bcfc0; 0x082dc480
+  "Store2": { work: "data/sounds/builds/store.wav", v40: 1, v43: 0, v44: 0, type: 32, run: "always", slave: null, master: null, food: null }, // cStoreBuilding::vslot62 0x081bcfc0; 0x082e4fe0
+  "Store3": { work: "data/sounds/builds/store.wav", v40: 1, v43: 0, v44: 0, type: 33, run: "always", slave: null, master: null, food: null }, // cStoreBuilding::vslot62 0x081bcfc0; 0x082e5250
+  "Tent": { work: null, v40: 0, v43: 0, v44: 0, type: 52, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160
+  "Vampire": { work: "data/sounds/ambient/wind2.wav", v40: 0, v43: 0, v44: 0, type: 51, run: "never", slave: null, master: null, food: null }, // cBuilding::vslot62 0x081be160; 0x082e83f0
+};
 
 /** Заклинания: номер (сфера·6 + номер класса) → 5 ячеек сэмплов и флаги петли (cSpell::cSpell → FUN_08159380). */
 export const SPELLS: Readonly<Record<number, { slots: readonly (string | null)[]; loop: readonly number[] }>> = {

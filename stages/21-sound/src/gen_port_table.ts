@@ -113,7 +113,38 @@ export function genTable(j: J): string {
   if (!lair.length || lair.some(g => q(g.files) !== q(lair[0].files) || g.min !== lair[0].min || g.max !== lair[0].max)) throw new Error('очереди логова');
   const cls = /cBld_([A-Za-z0-9]+)::/.exec(lair[0].where)![1];
   out(`/** Логово ягуаров: очередь FUN_081a3150 (сэмплы, пауза min…max кадров; при создании — Rnd звука на сэмпл); имя типа (core BUILDING_TYPES). */`);
-  out(`export const LAIR = { type: ${q(cls)}, files: ${q(lair[0].files.map(file))}, min: ${lair[0].min}, max: ${lair[0].max} } as const; // ${lair.map(g => g.where).join('; ')}`);
+  const lt = j.buildings.construction.lairTick;
+  out(`export const LAIR = { type: ${q(cls)}, files: ${q(lair[0].files.map(file))}, min: ${lair[0].min}, max: ${lair[0].max}, priority: ${lt.priority} } as const; // ${lair.map(g => g.where).join('; ')}; тик — ${lt.src}`);
+  // ---- постройки (cBuilding::vslot55)
+  out('');
+  const bc = j.buildings.construction;
+  out(`/** Постройки, cBuilding::vslot55 (каждый кадр провинции): стройка — петля сэмпла AO +0x48, «рабочие есть» — assignedMen этих каст`);
+  out(' *  (vslot61 при стройке); тип (vslot3), у которого ветка «без проверки рабочих»; смещение ближнего вида — высота постройки · rowPx. */');
+  out(`export const BUILD = { construction: ${q(file(bc.file))}, builders: ${q(bc.builders)}, anyType: ${bc.anyType}, rowPx: ${bc.rowPx} } as const; // ${bc.src}; ${bc.process}; ${bc.buildersSrc}`);
+  const work = new Map((j.buildings.work as J[]).map(w => [w.class, w]));
+  /** vslot62 («работает ли», зовёт vslot61 вне стройки) → вид условия: константа; master — assignedMen[раб] || assignedMen[мастер];
+   *  school — (educateForever || educateCount) && assignedMen[раб]; sacrificing — флаг жертвы пирамиды; armoury — дерево на
+   *  предмет, запас дерева провинции, assignedMen[раб]; animal — assignedMen[educatedCaste] && запас корма. */
+  const KIND: Record<string, string> = {
+    'cProdBuilding::vslot62': 'master', 'cMineBuilding::vslot62': 'master', 'cSchoolBuilding::vslot62': 'school',
+    'cPyramidBuilding::vslot62': 'sacrificing', 'cArmouryBuilding::vslot62': 'armoury', 'cAnimalBuilding::vslot62': 'animal',
+  };
+  out('/** Классы построек (vtable cBld_X, readable): сэмпл работы (+0x44), флаги ветки vslot40/43/44, тип (vslot3), условие «работает»');
+  out(' *  (vslot62: always / never / master / school / sacrificing / armoury / animal), раб (assignedMen условия), мастер (vslot20 или');
+  out(' *  ProdBuilding_SetProduction), корм логова (vslot67). Ключ — имя типа (core BUILDING_TYPES). */');
+  out('export const BUILDINGS: Readonly<Record<string, { work: string | null; v40: number; v43: number; v44: number; type: number | null;');
+  out('  run: string; slave: number | null; master: number | null; food: number | null }>> = {');
+  for (const c of j.buildings.classes as J[]) {
+    const s = c.slots, s62 = s['62'];
+    const run = s62.value === 1 ? 'always' : s62.value === 0 ? 'never' : KIND[s62.fn];
+    if (!run) throw new Error(`${c.class}: vslot62 ${s62.fn}`);
+    const master = s['20']?.value ?? c.master ?? null;
+    const name = c.class.replace(/^cBld_/, '');
+    const w = work.get(c.class);
+    out(`  ${q(name)}: { work: ${q(w ? file(w.file) : null)}, v40: ${s['40'].value}, v43: ${s['43'].value}, v44: ${s['44'].value}, type: ${s['3'].value}, run: ${q(run)}, `
+      + `slave: ${s62.men?.[0] ?? null}, master: ${run === 'master' ? master : null}, food: ${s['67']?.value ?? null} }, // ${s62.fn} ${s62.addr}${w ? `; ${w.src.split(' ')[0]}` : ''}${c.masterSrc && run === 'master' ? `; мастер ${c.masterSrc.split(' ')[0]}` : ''}`);
+  }
+  out('};');
   // ---- заклинания
   out('');
   const sp = (j.spells.classes as J[]).filter(c => c.slots);

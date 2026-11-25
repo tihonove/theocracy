@@ -7,12 +7,13 @@ import {
   BUILDING_TYPES, rndScaled, rndScaledOf, rngInit, type GameEvent, type GameState, type Province, type ProvinceTerrain,
   type RngState, type SoundFrame, type SoundListener, type SoundModule, type UiSound,
 } from '../core/index.ts';
-import { ambientStrips, ambientVolume, loudness, manPixel, positional, SILENT, type Vol } from './formulas.ts';
+import { ambientStrips, ambientVolume, cellPixel, loudness, manPixel, positional, SILENT, type Vol } from './formulas.ts';
+import { buildingClass, buildingOps, lairTicks, leaveOps, works, type BuildingOp } from './buildings.ts';
 import { muteMixer, type SoundMixer } from './mixer.ts';
 import { aoOf, advance, newMixing, play, setVolume, stop, type Ao, type Mixing } from './server.ts';
 import { formatLine, type SoundLogLine } from './log.ts';
 import {
-  AMBIENT, BLIND, CALLS, CASTE_PRIORITY, DEFAULTS, EVENT_AO, EVENT_FILES, LAIR, MEN, MESSAGES, ORDER_ACK, POSITIONAL, SERVERS,
+  AMBIENT, BLIND, BUILD, CALLS, CASTE_PRIORITY, DEFAULTS, EVENT_AO, EVENT_FILES, LAIR, MEN, MESSAGES, ORDER_ACK, POSITIONAL, SERVERS,
   SPELLS, UI_AO, UI_FILES,
 } from './table.gen.ts';
 
@@ -194,6 +195,57 @@ export function originalSound(o: SoundOptions = {}): Sound {
     s.save.game.realm.provinces.items.forEach((p, i) => { for (const b of p.buildings) if (b.type === lairType) lairCreate(i, b.index); });
   }
 
+  /** Тик очереди FUN_081a3280 📖: счётчик текущего сэмпла 0 — громкость, приоритет, Play, новый счётчик (Rnd звука), следующий
+   *  сэмпл; иначе счётчик − 1. */
+  function lairTick(province: number, building: number, v: Vol): void {
+    const key = `${province}:${building}`;
+    let q = lairs.get(key);
+    if (!q) { lairCreate(province, building); q = lairs.get(key)!; }
+    if (q.c[q.cur] !== 0) { q.c[q.cur]--; return; }
+    const a = aoOf(mx, `lair:${key}:${q.cur}`, LAIR.files[q.cur], SERVERS.game, SILENT, 0);
+    setVolume(mx, a, v);
+    a.pri = LAIR.priority;
+    play(mx, a, false);
+    q.c[q.cur] = rndScaled(rng, LAIR.max + 1, LAIR.min);
+    q.cur = (q.cur + 1) % LAIR.files.length;
+  }
+
+  // ---------------------------------------------------------------- постройки (cBuilding::vslot55, vslot54)
+  const bldAo = (province: number, b: { index: number; type: number }, op: BuildingOp): Ao | null => {
+    const build = op.endsWith('Build');
+    const f = build ? BUILD.construction : buildingClass(b.type).work;
+    return f ? aoOf(mx, `bld:${province}:${b.index}:${build ? 'c' : 'w'}`, f, SERVERS.game, SILENT, 0) : null;
+  };
+  function applyOp(province: number, b: { index: number; type: number }, op: BuildingOp, v: Vol): void {
+    const a = bldAo(province, b, op);
+    if (!a) return;
+    if (op === 'volBuild' || op === 'volWork') setVolume(mx, a, v);
+    else if (op === 'loopBuild' || op === 'loopWork') play(mx, a, true);
+    else stop(mx, a);
+  }
+  /** Кадр провинции: каждая постройка по порядку списка — vslot55, у логова ягуаров ещё тик очереди (cBld_Jaguarlair::vslot1). */
+  function buildings(s: Readonly<GameState>, province: number): void {
+    const p = provinceOf(s, province);
+    if (!p) return;
+    for (const b of p.buildings) {
+      const c = buildingClass(b.type);
+      const run = works(b, p, c);
+      const px = cellPixel(b.x, b.y);
+      const v = positional(px.x, px.y, POSITIONAL.building, here(), { x: 0, y: b.h * BUILD.rowPx });
+      const on = (op: BuildingOp) => (bldAo(province, b, op)?.ch ?? -1) >= 0;
+      for (const op of buildingOps(b, c, run, loudness(v) !== 0, on('volBuild'), on('volWork'))) applyOp(province, b, op, v);
+      if (b.type === lairType && lairTicks(b, run)) {
+        const lv = positional(px.x, px.y, POSITIONAL.lair, here(), { x: 0, y: b.h * BUILD.rowPx });
+        lairTick(province, b.index, lv);
+      }
+    }
+  }
+  /** Выход из провинции (0x81c9110 📖): vslot54 каждой постройки, затем стоп петель фона по местности (t = 0…14) ✅ s21-explore. */
+  function leave(s: Readonly<GameState>, province: number): void {
+    for (const b of provinceOf(s, province)?.buildings ?? []) for (const op of leaveOps(b)) applyOp(province, b, op, SILENT);
+    AMBIENT.loops.forEach((file, ter) => { const a = file ? mx.aos.get(`amb:${ter}`) : undefined; if (a) stop(mx, a); });
+  }
+
   // ---------------------------------------------------------------- фон по местности (FUN_081d5310)
   function ambient(s: Readonly<GameState>, province: number, f: SoundFrame): void {
     const l = here();
@@ -226,7 +278,11 @@ export function originalSound(o: SoundOptions = {}): Sound {
         break;
       case 'buildRefused': if (here().view < VIEW_MAP) byCall('buildRefused'); break; // ❓ племя не проверяется — команда игрока
       case 'buildingDemolished': if (e.tribe === player(s)) byCall('demolish'); break;
-      case 'enteredProvince': case 'leftProvince': { const c = call(e.type, 'stop'); if (c) evStop(c.index); break; }
+      case 'enteredProvince': case 'leftProvince': {
+        const c = call(e.type, 'stop'); if (c) evStop(c.index);
+        if (e.type === 'leftProvince') leave(s, e.province);
+        break;
+      }
       case 'wallDestroyed': byCall('wallDestroyed'); break;
       case 'manSound': manSound(e); break;
       case 'manBlind': blind(e); break;
@@ -270,6 +326,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       if (inProvince && sc.frames !== lastFrames) { // кадр провинции (cProvince::Do: фон до построек и людей)
         lastFrames = sc.frames;
         ambient(s, sc.province, f);
+        buildings(s, sc.province);
       }
       flush(s, 'post');
       pending = [];
