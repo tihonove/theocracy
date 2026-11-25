@@ -389,7 +389,11 @@ export type UiSound =
   /** Отладочная клавиша n в ближнем виде (FUN_081e2330 case 0x19) — button2; в порте клавиши нет. */
   | { kind: 'debugKeyN' }
   | { kind: 'slider'; on: boolean } | { kind: 'sidePanel'; on: boolean }
-  | { kind: 'governor' } | { kind: 'ceremony' } | { kind: 'demolish' };
+  | { kind: 'governor' } | { kind: 'ceremony' } | { kind: 'demolish' }
+  /** Кнопка паузы cVOTime (сообщения «timevo» FUN_081af410: 0 — Press, 1 — Release; шлют запирание/отпирание времени Realm
+   *  FUN_081f93f0 / FUN_081f9430 / FUN_081f9470): press — нажать (звук, если не нажата), release — отжать, click — щелчок
+   *  мышью (нажата — отжать без звука, иначе нажать). События ядра paused/resumed звук разбирает сам. */
+  | { kind: 'timeButton'; act: 'press' | 'release' | 'click' };
 
 /** Звук (этап 21): слушает события такта, кадр вида и интерфейс. Симуляцию не меняет; микшер платформы (WebAudio) — за швом
  *  модуля звука. */
