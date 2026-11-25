@@ -105,6 +105,7 @@ describe('движение — Road_MoveUnits, Town_UnitArrives (caravans.md §3
     const ep = r.provinces.items[NB].enterPositions.flatMap(e => [...e.men.singles, ...e.men.groups.flatMap(x => [x.leader, ...x.members])]);
     expect(ep.length).toBeGreaterThanOrEqual(2); // люди — в точку входа (cProvince::vslot4)
     expect(r.provinces.items[NB].underAttack).toBe(1);
+    expect(r.unk5c0).toBe(1); // счётчик осад Realm +0x5c0 (FUN_081db1a0 → FUN_081fcb00; ✅ c1/arr.tsg эталона: 1)
     expect(ev.some(e => e.type === 'realmMessage' && e.code === 1)).toBe(true);
   });
 
