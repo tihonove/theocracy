@@ -268,6 +268,8 @@ describe('команды миссии и ufoList', () => {
     expect(freshDragons(list)).toEqual([d]);
     expect(d.fresh).toBeUndefined();
     expect(list.map(u => [isDragonUfo(u), isSpellUfo(u), isMissile(u)])).toEqual([[true, false, false], [true, false, false], [false, true, false], [true, false, false]]);
+    const arrow = { kind: 0, shooter: 1, target: 2, caste: 6, tx: 0, ty: 0, bx: 0, by: 0, sx: 0, sy: 0, dx: 0, dy: 0, len: 1, done: 0, speed: 1, att: 0, first: false } as Ufo; // число: стрела (kind 0 — число)
+    expect([isDragonUfo(arrow), isMissile(arrow)]).toEqual([false, true]);
   });
   it('шаг 11: вставленный во время шага шагает в том же кадре, если вставивший не последний (обход cProvince::Do)', () => {
     const ball: DragonBall = { kind: 'ball', sx: 0, sy: 0, tx: 1, ty: 0, x: 0, y: 0, frame: 0, wait: 0, steps: 0 }; // число: шар у цели

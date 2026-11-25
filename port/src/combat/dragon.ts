@@ -52,7 +52,8 @@ export interface DragonBall { kind: 'ball'; sx: number; sy: number; tx: number; 
 /** cDragonSplash (0x20 байт) 📖: +0x14 место, +0x10 кадр, +0x1c ожидание. */
 export interface DragonSplash { kind: 'splash'; x: number; y: number; frame: number; wait: number }
 export type DragonUfo = Dragon | DragonBall | DragonSplash;
-export const isDragonUfo = (u: object): u is DragonUfo => 'kind' in u;
+/** Семья дракона: поле kind — строка (у снаряда cMissile kind — число 0…3). */
+export const isDragonUfo = (u: object): u is DragonUfo => 'kind' in u && typeof (u as { kind: unknown }).kind === 'string';
 
 declare module '../core/command.ts' {
   interface EventMap {
