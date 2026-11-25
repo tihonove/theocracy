@@ -112,8 +112,11 @@ describe('звук страницы: связка с оболочкой (app/sou
   it('звуки интерфейса: нажатие кнопки (взведена в фокусе), ползунок тянут/отпустили, выделение людей', () => {
     const a = createShell(1);
     const b: ShellState = { ...a, buttons: { focus: 'x', armed: 'x' } };
-    expect(soundInput(a, b)).toEqual([{ kind: 'button' }]);
+    expect(soundInput(a, b)).toEqual([{ kind: 'button', id: 'x' }]); // id — свой AO у каждой кнопки
     expect(soundInput(b, b)).toEqual([]);
+    // кнопка Pause Realm — cVOTime: щелчок (нажата — отжать без звука, иначе нажать)
+    const ra: ShellState = { ...a, screen: 'realm' }, rb: ShellState = { ...ra, buttons: { focus: 'pause', armed: 'pause' } };
+    expect(soundInput(ra, rb)).toEqual([{ kind: 'timeButton', act: 'click' }]);
     const c: ShellState = { ...a, sliderDrag: 50 };
     expect(soundInput(a, c)).toEqual([{ kind: 'slider', on: true }]);
     expect(soundInput(c, a)).toEqual([{ kind: 'slider', on: false }]);
@@ -121,6 +124,11 @@ describe('звук страницы: связка с оболочкой (app/sou
     const d: ShellState = { ...a, screen: 'game', prov }, e: ShellState = { ...d, prov: { ...prov, selectedMen: [3, 4] } };
     expect(soundInput(d, e)).toEqual([{ kind: 'select' }]);
     expect(soundInput(e, d)).toEqual([]);
+    // смена вида (FUN_080befe0 по 0x2d): нажатие кнопки нового вида; F1–F3 — всегда (функции вида шлют 0x2d и без смены)
+    const far: ShellState = { ...d, prov: { ...prov, viewId: 1 } };
+    expect(soundInput(d, far)).toEqual([{ kind: 'button', id: 'prov-far' }]);
+    expect(soundInput(far, far, { kind: 'key', code: 0x27, qualifier: 0 })).toEqual([{ kind: 'button', id: 'prov-far' }]);
+    expect(soundInput(d, d, { kind: 'key', code: 0x26, qualifier: 1 })).toEqual([]); // Shift+F1 — справка
   });
 });
 

@@ -38,16 +38,35 @@ export function soundListenerOf(s: ShellState): SoundListener | null {
 const sliding = (s: ShellState): boolean =>
   !!(s.realmPanels?.settings?.drag || s.windows?.settings?.drag || (s.sliderDrag !== undefined && s.sliderDrag !== null));
 
-/** Звуки интерфейса по переходу оболочки `a` → `b` 📖: кнопка нажата (взведена в фокусе — cVOAButton::Press, libmvos+0x46570;
- *  горячая клавиша не звучит ❓), ползунок начали / перестали тянуть (cVOSlider::vslot2 0x82ceee0), в провинции сменилось
- *  выделение людей на непустое (FUN_081de5d0 команды выбора 0xa…0x10 → button1 таблицы). */
-export function soundInput(a: ShellState, b: ShellState): UiSound[] {
+/** Кнопка вида провинции по номеру вида (cVOProvince: ближний +0x128bc, дальний +0x129ac, карта +0x12a9c — FUN_080befe0). */
+export const VIEW_BUTTONS = ['prov-near', 'prov-far', 'prov-provmap'] as const;
+/** Нажатие кнопки текущего вида — FUN_080befe0 0x80befe0 📖: Release всех трёх, затем cVOAButton::Press кнопки вида
+ *  (после Release она отжата — Press звучит всегда). Зовут: смена вида (FUN_081d8970 / FUN_081d8c30 / FUN_081d8ed0 →
+ *  сообщение 0x2d, cVOProvince::Notify), «в руке» постройка (mouseState 5, cVOProvince.c 0x80c0…: FUN_080befe0) и щелчок ею
+ *  (сообщение 0x2c). ✅ views-1: кнопка вида звучит на нажатие и ещё раз на отпускание (Notify → смена вида) — тот же AO. */
+export const viewButtonSound = (viewId: number): UiSound => ({ kind: 'button', id: VIEW_BUTTONS[viewId] ?? VIEW_BUTTONS[0] });
+
+const REALM_PAUSE = 'pause'; // id кнопки Pause cVOTime на экране Realm (view/realm PAUSE_BUTTON)
+const KEY_F1 = 0x26, KEY_F3 = 0x28, SHIFT = 1; // число: eKeyCode F1…F3 (FUN_081e2330 case 0x26…0x28), бит Shift
+
+/** Звуки интерфейса по переходу оболочки `a` → `b` 📖: кнопка нажата (взведена в фокусе — cVOAButton::Press, libmvos+0x46570:
+ *  звук, если кнопка ещё не нажата; AO свой у каждой кнопки — `id`; горячая клавиша не звучит ❓), ползунок начали /
+ *  перестали тянуть (cVOSlider::vslot2 0x82ceee0), в провинции сменилось выделение людей на непустое (FUN_081de5d0 команды
+ *  выбора 0xa…0x10 → button1 таблицы), смена вида (кнопкой, щелчком выбора точки, F1–F3 — функции вида шлют 0x2d всегда,
+ *  даже если вид тот же 📖) — нажатие кнопки текущего вида (viewButtonSound). */
+export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSound[] {
   const out: UiSound[] = [];
-  if (pressedOf(a.buttons) === null && pressedOf(b.buttons) !== null) out.push({ kind: 'button' });
+  const pb = pressedOf(b.buttons);
+  // кнопка паузы Realm — cVOTime: её нажатое состояние ведёт время (timeButton), щелчок по нажатой — Release без звука
+  if (pressedOf(a.buttons) === null && pb !== null) out.push(b.screen === 'realm' && pb === REALM_PAUSE ? { kind: 'timeButton', act: 'click' } : { kind: 'button', id: pb });
   const sa = sliding(a), sb = sliding(b);
   if (sa !== sb) out.push({ kind: 'slider', on: sb });
   const ma = a.prov?.selectedMen ?? [], mb = b.prov?.selectedMen ?? [];
   if (b.screen === 'game' && mb.length && (ma.length !== mb.length || mb.some((x, i) => ma[i] !== x))) out.push({ kind: 'select' });
+  if (b.screen === 'game' && a.prov && b.prov) {
+    const fkey = e?.kind === 'key' && e.code >= KEY_F1 && e.code <= KEY_F3 && !(e.code === KEY_F1 && (e.qualifier & SHIFT)) && !windowsOpen(a.windows);
+    if (a.prov.viewId !== b.prov.viewId || fkey) out.push(viewButtonSound(b.prov.viewId));
+  }
   return out;
 }
 

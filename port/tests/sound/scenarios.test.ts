@@ -21,6 +21,7 @@ const groupOf = (f: string): string => {
 
 interface Strict { name: string; save: string | null; srv1: number; shift?: (pf: number) => number; known?: (d: string[]) => void }
 const STRICT: Strict[] = [
+  { name: 'menu-click-1', save: null, srv1: 0 },
   { name: 'province-1', save: null, srv1: 3 },
   { name: 'enter-22-1', save: R4, srv1: 5 },
   { name: 'work-loops-1', save: S6, srv1: 9 },
@@ -39,8 +40,9 @@ describe('сценарии против эталона: сервер игры �
     expect(v.srv[1].oracle).toBe(sc.srv1);
     if (sc.known) sc.known(v.srv[1].diff); else expect(v.srv[1].diff).toEqual([]);
     expect(v.probes.port).toEqual(v.probes.oracle);
-    // интерфейс (сервер 0): у порта не больше нажатий, чем у эталона (двойные звуки смены экрана и переключателя вида — заход 3А)
-    expect(v.srv[0].port).toBeLessThanOrEqual(v.srv[0].oracle);
+    // интерфейс (сервер 0) — тоже строка в строку: кнопки (свой AO), кнопка вида при смене вида и входе (FUN_080befe0),
+    // кнопка паузы cVOTime при запирании времени (С12)
+    expect(v.srv[0].diff).toEqual([]);
   }, 120_000);
 });
 

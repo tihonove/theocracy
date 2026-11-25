@@ -50,7 +50,7 @@ import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
 import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
-import { realmClickSound, soundActions, soundInput, soundListenerOf } from './sound.ts';
+import { realmClickSound, soundActions, soundInput, soundListenerOf, viewButtonSound } from './sound.ts';
 import type { Sound } from '../sound/index.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
@@ -275,7 +275,7 @@ export class AppSession {
     const realmClick = !!this.sound && realmClickSound(this.shell, e, this.shell.screen === 'realm' ? this.realmPanelCtx() : null); // этап 21: button3
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
     if (this.sound) { // этап 21: звуки интерфейса (app/sound.ts)
-      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state), ...soundActions(r.actions)];
+      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions)];
       for (const u of ui) this.sound.ui?.(u, this.game?.state ?? null);
     }
     this.shell = r.state;
@@ -296,6 +296,10 @@ export class AppSession {
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
           this.missionWins.reset(this.log.length);
+          // этап 21: кнопка паузы cVOTime при старте партии — нажата дважды за кадр (тот же AO: ch 0, затем ch 1 was=0 ✅ все
+          // записи с Prophecy): запирание, отпирание, запирание времени при создании партии и заставке (iScenario 0x8225a50 —
+          // FUN_081f93f0) 📖, точная цепочка вызовов ❓
+          this.timeButtonStart(['release', 'press', 'release', 'press']);
         });
         break;
       case 'enterProvince':
@@ -362,7 +366,10 @@ export class AppSession {
       case 'loadSlot':
         this.pending = this.pending.then(async () => {
           const b = await this.saves.get(slotPath(a.slot));
-          if (b) this.startGame(b, (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
+          if (b) {
+            this.startGame(b, (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
+            this.timeButtonStart(['release', 'press']); // этап 21: загрузка — одно нажатие паузы cVOTime (запирание) ✅ enter-22, enter-31, work-loops
+          }
         });
         break;
     }
@@ -388,11 +395,19 @@ export class AppSession {
       const prov = provBoundCam(cam, { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
         playerTribe: sc.people?.playerTribe ?? 0, speed: this.game.state.save.game.settings51 });
       if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
+      // этап 21: вход — нажатие кнопки текущего вида (FUN_080befe0 по 0x2d функции вида при входе, cProvince ~0x81c… 📖) —
+      // у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓
+      for (let k = 0; k < 2; k++) this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state); // число: два нажатия ✅ записи этапа 21
       if (send) {
         this.game.runner.send({ type: 'enterProvince', province });
         this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
       }
     }).finally(() => { this.transits--; });
+  }
+
+  /** Этап 21: кнопка паузы Realm при старте партии (её звук; время ядра при старте уже заперто — событий paused нет). */
+  private timeButtonStart(acts: readonly ('press' | 'release')[]): void {
+    for (const act of acts) this.sound?.ui?.({ kind: 'timeButton', act }, this.game?.state ?? null);
   }
 
   /** Пуск/пауза Realm зависят от запирания времени: если вход/выход провинции ещё в очереди (вход грузит файлы) —
