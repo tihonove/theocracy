@@ -2,7 +2,7 @@
 // отрядом в провинцию ИИ и бой с боевым ИИ): Load c1/arr (подмостки: армия Axocopan в 32 = 6, иначе 91 против 45) → вход в 32
 // (ИИ ставит армию людьми, Comm1, боевой ИИ) → бой без приказов игрока до конца (эталон: «Enemy surrenders», «Battle situation
 // end», окно итогов → Continue → Realm) → won.tsg; ещё 3 суток → won2.tsg.
-// Кадры боя сверяет tests/combat-rng-exact.test.ts (этап 26: ГСЧ входа = эталону, бой кадр в кадр до ~1195). Здесь —
+// Кадры боя сверяет tests/combat-rng-exact.test.ts (этап 26: ГСЧ входа = эталону, бой кадр в кадр до конца). Здесь —
 // исход и устойчивые числа.
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../../src/core/index.ts';
@@ -41,21 +41,13 @@ describe.skipIf(!hasPlay('c2', 'before.tsg'))('c2: вход в 32, бой с б�
     expect(Math.abs(n - oracleFrames) / oracleFrames).toBeLessThan(0.1); // число: 10 % (порт 1451, эталон 1394)
   }, 600000);
 
-  it('«г»: после боя — известные расхождения (этап 26: бой кадр в кадр до кадра ~1195 из ~1434, дальше — назначения боя строем): живые — те же, призраков 10 из 13', async () => {
+  it('«г»: после боя (бой кадр в кадр с эталоном, этап 26) — won.tsg совпадает: живые, записи людей, 13 призраков', async () => {
     const { s } = await battle();
     const o = playSave('c2', 'won.tsg');
-    // всё, кроме провинции 32, — побитово (казна, владельцы, ИИ, 25, отношения, миссии)
-    const a = control(s.save), b = control(o);
-    const alive = (c: typeof a) => c.player[PROV].indices;
-    // живые номера — те же, что у эталона (сдавшиеся №280, №281; погибший №760)
-    expect(alive(a)).toEqual(alive(b));
-    a.player[PROV].indices = b.player[PROV].indices = [];
-    expect(diffPaths(a, b)).toEqual([
-      'player.32.records.0: 35 ≠ 38', // записи людей: эталон держит 13 призраков (HP 0, doing 10), порт — 10
-    ]);
+    expect(diffPaths(control(s.save), control(o))).toEqual([]); // всё, включая провинцию 32 (номера живых, число записей)
     const ghosts = (x: typeof o) => provinceMen(x.game.realm.provinces.items[PROV]).filter(m => m.doing === 10).map(m => m.index).sort((a, b) => a - b); // число: doing 10 — призрак
+    expect(ghosts(s.save)).toEqual(ghosts(o));
     expect(ghosts(o)).toEqual([275, 276, 284, 285, 286, 287, 298, 308, 311, 320, 321, 322, 760]); // число: won.tsg
-    expect(ghosts(s.save)).toEqual([275, 276, 284, 285, 286, 287, 298, 308, 311, 760]); // число: порт (нет №320, №321, №322)
   }, 600000);
 
   it('«г»: won → won2 (3 суток Realm): эталон убрал 5 призраков из 13, порт — все (ссылки manRefs эталона — в памяти, не в .tsg)', () => {

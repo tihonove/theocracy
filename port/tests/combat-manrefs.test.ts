@@ -189,9 +189,9 @@ describe.skipIf(!hasPlay('c2', 'won2.tsg'))('✅ c2: won → won2 в памят�
   });
 });
 
-// Сквозной: порт своим боем before → won → won2 (в памяти, без Load). Зависит от боя c2 кадр в кадр (реализатор А этапа 26:
-// ГСЧ входа и лишний ГСЧ боя) — до него состав погибших другой. Включить: THEO_MANREFS_E2E=1.
-describe.skipIf(!process.env.THEO_MANREFS_E2E || !hasPlay('c2', 'before.tsg'))('c2 сквозной: порт своим боем before → won → won2', () => {
+// Сквозной: порт своим боем before → won → won2 (в памяти, без Load). Бой c2 идёт кадр в кадр с эталоном (этап 26,
+// tests/combat-rng-exact.test.ts) — те же погибшие, повышения и держатели.
+describe.skipIf(!hasPlay('c2', 'before.tsg'))('c2 сквозной: порт своим боем before → won → won2', () => {
   it('после 3 суток в 32 — те же 8 призраков, что у эталона', async () => {
     const s = playState('c2', 'before.tsg');
     const w = await playWorld(s, [PROV]);
