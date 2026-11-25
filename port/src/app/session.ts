@@ -3,7 +3,7 @@
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
 import {
-  createRunner, defaultParams, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
+  createRunner, parseModuleSpec, defaultParams, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
   type Command, type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
@@ -50,6 +50,8 @@ import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
 import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
+import { soundInput, soundListenerOf } from './sound.ts';
+import type { Sound } from '../sound/index.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -109,6 +111,9 @@ export class AppSession {
   /** Панели провинции (этап 14): набор (этапы 7–10 расширяют через extendPanel) и источники расчётных чисел. */
   panels: SidePanels;
   panelValues: PanelValues = STUB_VALUES;
+  /** Этап 21: модуль звука страницы (null — немой) и реестр партий с ним. */
+  readonly sound: Sound | null;
+  private readonly gameRegistry: ModuleRegistry;
   /** Этап 9: выбранная кнопка заклинания жрецов (Man.spellNo — в .tsg нет; app/magic-orders.ts). */
   readonly spellSel: SpellSelection = new Map();
 
@@ -122,6 +127,11 @@ export class AppSession {
     modules: ModuleSpec | string, registry: ModuleRegistry, saves: FileStore) {
     this.files = files; this.res = res; this.lay = lay; this.params = params; this.frames = frames;
     this.modules = modules; this.registry = registry; this.saves = saves;
+    // этап 21: звук — один на страницу (меню и партии): та же реализация, что в наборе модулей, общая для всех партий
+    const spec = typeof modules === 'string' ? parseModuleSpec(modules) : modules;
+    const make = spec.sound ? registry.sound?.[spec.sound] : undefined;
+    this.sound = make ? (make() as Sound) : null;
+    this.gameRegistry = this.sound && spec.sound ? { ...registry, sound: { ...registry.sound, [spec.sound]: () => this.sound! } } : registry;
     this.shell = createShell(frames);
     this.panels = sidePanels(params);
   }
@@ -237,7 +247,8 @@ export class AppSession {
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
   startGame(bytes: Uint8Array, settings: Uint8Array | null = null): void {
     const state = loadGame(bytes, settings);
-    const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
+    const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
+    runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
     this.game = { state, runner };
     this.missionWins.reset(this.log.length); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
@@ -257,6 +268,7 @@ export class AppSession {
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
+    if (this.sound) for (const u of soundInput(this.shell, r.state)) this.sound.ui?.(u, this.game?.state ?? null); // этап 21: звуки интерфейса
     this.shell = r.state;
     for (const a of r.actions) this.act(a);
   }
@@ -271,7 +283,8 @@ export class AppSession {
           // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
           const state = newGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
           await this.res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc для ответа ИИ в Diplomacy
-          const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
+          const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
+          runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
           this.missionWins.reset(this.log.length);
         });
@@ -391,6 +404,7 @@ export class AppSession {
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
     }
+    else this.sound?.tick(dtUs); // этап 21: такта нет (меню, окно итогов) — часы звука идут (каналы кнопок освобождаются)
     this.afterEvents(from);
     this.missionTick(0); // этап 12: окна событий этого такта
     this.loadCombatFiles();

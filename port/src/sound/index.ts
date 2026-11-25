@@ -33,6 +33,8 @@ export interface Sound extends SoundModule {
   readonly log: readonly SoundLogLine[];
   /** Журнал строками (вид журнала эталона). */
   logText(): string[];
+  /** Часы без такта (меню, окно итогов): сэмплы доигрывают, каналы освобождаются. */
+  tick(dtUs: number): void;
   /** Что звучит сейчас: сервер, канал, сэмпл, громкость. */
   playing(): { srv: number; ch: number; file: string; L: number; R: number; pri: number; loop: boolean }[];
 }
@@ -245,6 +247,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       mx.servers.forEach((chs, srv) => chs.forEach((a, ch) => { if (a && a.ch === ch) out.push({ srv, ch, file: a.file, L: a.L, R: a.R, pri: a.pri, loop: a.loop }); }));
       return out;
     },
+    tick(dtUs) { advance(mx, dtUs); trim(); },
     play(events, s) {
       if (pending.length) { flush(s, 'pre'); flush(s, 'post'); pending = []; } // кадр не пришёл — события прошлого такта
       pending = [...events];

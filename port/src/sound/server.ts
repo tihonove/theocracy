@@ -13,8 +13,9 @@ export interface Ao {
   /** Канал, где звучит; −1 — не звучит (cAO +4 = 0). */
   ch: number;
   loop: boolean;
-  /** Время конца (мкс часов модуля) не-петли; Infinity — неизвестно/петля. */
-  endsAt: number;
+  /** Время запуска (мкс часов модуля): конец не-петли — запуск + длина сэмпла (длину спрашивают каждый ход: она может
+   *  стать известна позже — сэмпл грузится лениво). */
+  startedAt: number;
 }
 
 export interface Mixing {
@@ -40,7 +41,7 @@ export function newMixing(mixer: SoundMixer, lengthUs: (file: string) => number 
 /** AO по ключу: нет — создать (громкость и приоритет конструктора). */
 export function aoOf(m: Mixing, id: string, file: string, srv: number, v: Vol, pri: number): Ao {
   let a = m.aos.get(id);
-  if (!a) { a = { id, file, L: v.L, R: v.R, pri, srv, ch: -1, loop: false, endsAt: Infinity }; m.aos.set(id, a); }
+  if (!a) { a = { id, file, L: v.L, R: v.R, pri, srv, ch: -1, loop: false, startedAt: 0 }; m.aos.set(id, a); }
   return a;
 }
 
@@ -70,9 +71,7 @@ export function play(m: Mixing, a: Ao, loop: boolean): void {
   const old = bound(m, a.srv, k);
   if (old && old !== a) { old.ch = -1; line.evict = old.file; } else if (old === a) line.evict = 'self';
   if (a.ch >= 0 && a.ch !== k) { chs[a.ch] = null; m.mixer.stop(a.srv, a.ch); }
-  chs[k] = a; a.ch = k; a.loop = loop;
-  const len = loop ? null : m.lengthUs(a.file);
-  a.endsAt = len === null ? Infinity : m.now + len;
+  chs[k] = a; a.ch = k; a.loop = loop; a.startedAt = m.now;
   m.mixer.play(a.srv, k, a.file, a.L, a.R, loop);
   m.log.push(line);
 }
@@ -100,7 +99,9 @@ export function stop(m: Mixing, a: Ao): void {
 export function advance(m: Mixing, dtUs: number): void {
   m.now += dtUs;
   m.servers.forEach((chs, srv) => chs.forEach((a, k) => {
-    if (a && a.ch === k && !a.loop && a.endsAt <= m.now) {
+    if (!a || a.ch !== k || a.loop) return;
+    const len = m.lengthUs(a.file);
+    if (len !== null && a.startedAt + len <= m.now) {
       chs[k] = null; a.ch = -1;
       m.log.push({ pf: m.pf, ev: 'end', srv, ch: k, file: a.file });
     }

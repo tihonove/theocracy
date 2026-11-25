@@ -63,7 +63,7 @@ describe('серверы: 2 × 16 каналов, ключ pri·65536 + (L+R)/2,
     }
   });
   it('GetFreeChannel: первый свободный; иначе наименьший ключ строго меньше нового (при равенстве — первый); нет — −1', () => {
-    const ao = (key: number, ch: number): Ao => ({ id: String(ch), file: '', L: key, R: key, pri: 0, srv: 0, ch, loop: false, endsAt: Infinity });
+    const ao = (key: number, ch: number): Ao => ({ id: String(ch), file: '', L: key, R: key, pri: 0, srv: 0, ch, loop: false, startedAt: 0 });
     expect(freeChannel([ao(5, 0), null, ao(3, 2)], 100)).toBe(1);
     expect(freeChannel([ao(5, 0), ao(3, 1), ao(3, 2)], 100)).toBe(1);
     expect(freeChannel([ao(5, 0), ao(3, 1)], 3)).toBe(-1);

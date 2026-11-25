@@ -18,7 +18,7 @@ const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x 
 const FRAME = 83333; // число: кадр провинции, мкс (PROVINCE_FRAME_US)
 
 describe('play.html: набор модулей по умолчанию', () => {
-  it('PLAY_MODULES — экономика, бой, магия, Realm, ИИ и миссии оригинала (этапы 7–12), остальное заглушки; economy=stub — без неё', async () => {
+  it('PLAY_MODULES — экономика, бой, магия, Realm, ИИ, миссии (этапы 7–12) и звук (этап 21) оригинала, остальное заглушки; economy=stub — без неё', async () => {
     const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
     await newGame(app);
     const d = describeModules(app.game!.runner.modules);
@@ -28,7 +28,8 @@ describe('play.html: набор модулей по умолчанию', () => {
     expect(d.magic).toBe('original'); // этап 9
     expect(d.ai).toBe('original'); // этап 11
     expect(d.missions).toBe('original'); // этап 12
-    expect(Object.entries(d).filter(([k]) => !['economy', 'combat', 'realm', 'magic', 'ai', 'missions'].includes(k)).every(([, v]) => ['stub', 'mute', 'stopped'].includes(v ?? ''))).toBe(true);
+    expect(d.sound).toBe('original'); // этап 21
+    expect(Object.entries(d).filter(([k]) => !['economy', 'combat', 'realm', 'magic', 'ai', 'missions', 'sound'].includes(k)).every(([, v]) => ['stub', 'mute', 'stopped'].includes(v ?? ''))).toBe(true);
     const off = await AppSession.open(files, 'economy=stub', REGISTRY);
     await newGame(off);
     expect(describeModules(off.game!.runner.modules).economy).toBe('stub');

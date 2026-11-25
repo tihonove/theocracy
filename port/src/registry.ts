@@ -26,6 +26,6 @@ export const REGISTRY: ModuleRegistry = {
 };
 
 /** Набор модулей страницы игры (/play.html) по умолчанию: настоящие — что готово (экономика, этап 7; движение и бой,
- *  этап 8; мана и заклинания, этап 9; Realm, этап 10; ИИ державы, этап 11; миссии, этап 12), остальное — заглушки. Адрес `?modules=…`
+ *  этап 8; мана и заклинания, этап 9; Realm, этап 10; ИИ державы, этап 11; миссии, этап 12; звук, этап 21), остальное — заглушки. Адрес `?modules=…`
  *  заменяет его целиком (`?modules=economy=stub` — без экономики, боя и Realm). */
-export const PLAY_MODULES = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original';
+export const PLAY_MODULES = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
