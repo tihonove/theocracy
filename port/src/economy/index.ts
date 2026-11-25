@@ -40,4 +40,5 @@ export * from './place.ts';
 export { FOOTPRINTS, STANDABLE, type Footprint } from './footprints.gen.ts';
 export * from './events.ts';
 export * from './runs.ts';
+export * from './armoury.ts';
 export { C, R, DOING, STORED_RESOURCES } from './ids.ts';
