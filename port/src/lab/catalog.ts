@@ -29,6 +29,10 @@ export interface OracleDesc {
   files: Record<string, WorkFile>;
   runs?: Record<string, unknown>;
   shown?: Record<string, unknown>;
+  /** Записи эталона к состоянию (этап 26: покадровый срез боя `frames`) — тоже из work/, не варианты. */
+  records?: Record<string, WorkFile>;
+  /** Провинция боя (этап 26). */
+  prov?: number;
 }
 
 /** Откуда берутся байты состояний. */
@@ -41,7 +45,7 @@ export interface StateSource {
 }
 
 export interface CatalogEntry {
-  /** Имя в адресе: `init`, `oracle/s3-built`, `built/stores-full`, `human/<файл>`. */
+  /** Имя в адресе: `init`, `oracle/s3-built`, `built/stores-full`, `human/<файл>`, `battle/c2`. */
   id: string;
   title: string;
   description: string;
@@ -54,6 +58,10 @@ export interface CatalogEntry {
   recreate?: string;
   /** Файлы вне git, нужные состоянию (oracle). */
   work?: Record<string, WorkFile>;
+  /** Записи эталона к состоянию (этап 26: `frames` — покадровый срез боя; port/states/battles/*.json). */
+  records?: Record<string, WorkFile>;
+  /** Провинция боя записи (этап 26). */
+  prov?: number;
   load(src: StateSource, variant?: string): Promise<GameState>;
 }
 
@@ -89,7 +97,7 @@ export function oracleEntry(d: OracleDesc): CatalogEntry {
   const variants = oracleVariants(d);
   return {
     id: d.name, title: d.name.replace(/^oracle\//, ''), description: d.description, origin: 'oracle', variants,
-    recreate: d.recreate, work: d.files,
+    recreate: d.recreate, work: d.files, ...(d.records ? { records: d.records } : {}), ...(d.prov !== undefined ? { prov: d.prov } : {}),
     provenance: `эталон: work/${d.files[variants[0]]?.file ?? '?'}; пересоздать: ${d.recreate}`,
     async load(src, variant = variants[0]) {
       const f = d.files[variant];
@@ -117,11 +125,13 @@ export function humanEntry(name: string): CatalogEntry {
   };
 }
 
-/** Весь каталог: стартовое, эталон (по описаниям), собранные кодом, сохранения человека. */
-export function buildCatalog(oracle: readonly OracleDesc[], human: readonly string[] = []): CatalogEntry[] {
+/** Весь каталог: стартовое, эталон (по описаниям), собранные кодом, сохранения человека; бои эталона с покадровой записью
+ *  (этап 26, port/states/battles/*.json — тот же формат описания + records) — после сохранений эталона. */
+export function buildCatalog(oracle: readonly OracleDesc[], human: readonly string[] = [], battles: readonly OracleDesc[] = []): CatalogEntry[] {
   return [
     initEntry,
     ...[...oracle].sort((a, b) => a.name.localeCompare(b.name)).map(oracleEntry),
+    ...[...battles].sort((a, b) => a.name.localeCompare(b.name)).map(oracleEntry),
     ...BUILT_STATES.map(builtEntry),
     ...human.map(humanEntry),
   ];

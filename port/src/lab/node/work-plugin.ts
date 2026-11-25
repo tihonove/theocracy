@@ -1,6 +1,7 @@
-// Только node: плагин Vite — сохранения эталона для каталога состояний лаборатории.
+// Только node: плагин Vite — сохранения эталона для каталога состояний лаборатории (и бои с покадровой записью, этап 26).
 // Файлы лежат вне git, в work/ основного репозитория (THEO_WORK; по умолчанию ~/workspace/theocracy/work).
-// Раздаются только файлы, перечисленные в описаниях port/states/oracle/*.json, и только если sha256 совпал:
+// Раздаются только файлы, перечисленные в описаниях port/states/oracle/*.json и port/states/battles/*.json (files и records),
+// и только если sha256 совпал:
 //   GET /lab-work/index.json        — { "<путь от work/>": "ok" | "missing" | "sha256" } по всем описаниям;
 //   GET /lab-work/files/<путь>      — сам файл (иначе 404 с причиной).
 // Дев-сервер и `vite preview`; в сборку (dist/) ничего не попадает.
@@ -18,6 +19,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 /** port/states/oracle (src/lab/node → ../../../states/oracle). */
 export const oracleStatesDir = (): string => process.env.THEO_ORACLE_STATES ?? resolve(here, '../../../states/oracle');
 export const workDir = (): string => process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work');
+/** port/states/battles — бои эталона с покадровой записью (этап 26, пишет stages/26-battle-exact/src/lab_slice.py). */
+export const battleStatesDir = (): string => process.env.THEO_BATTLE_STATES ?? resolve(here, '../../../states/battles');
+export const readBattleDescs = (dir = battleStatesDir()): OracleDesc[] => readOracleDescs(dir);
 
 export function readOracleDescs(dir = oracleStatesDir()): OracleDesc[] {
   if (!existsSync(dir)) return [];
@@ -41,10 +45,10 @@ export function workFileStatus(f: WorkFile, root = workDir()): { status: WorkSta
   return { status: c.sha === f.sha256 ? 'ok' : 'sha256', path };
 }
 
-/** Все файлы из описаний: путь → WorkFile. */
-export function listedWorkFiles(descs = readOracleDescs()): Map<string, WorkFile> {
+/** Все файлы из описаний (сохранения и записи эталона; по умолчанию — и бои этапа 26): путь → WorkFile. */
+export function listedWorkFiles(descs: readonly OracleDesc[] = [...readOracleDescs(), ...readBattleDescs()]): Map<string, WorkFile> {
   const m = new Map<string, WorkFile>();
-  for (const d of descs) for (const f of Object.values(d.files)) m.set(f.file, f);
+  for (const d of descs) for (const f of [...Object.values(d.files), ...Object.values(d.records ?? {})]) m.set(f.file, f);
   return m;
 }
 
@@ -61,7 +65,7 @@ export function workPlugin(): Plugin {
     }
     const rel = url.startsWith('files/') ? url.slice('files/'.length) : '';
     const f = listed.get(rel);
-    if (!f) { res.statusCode = 404; res.end(`не в описаниях port/states/oracle: ${rel}`); return; }
+    if (!f) { res.statusCode = 404; res.end(`не в описаниях port/states/oracle, port/states/battles: ${rel}`); return; }
     const { status, path } = workFileStatus(f);
     if (status !== 'ok') { res.statusCode = 404; res.end(status === 'missing' ? `нет файла ${path}` : `sha256 не совпал: ${path}`); return; }
     res.setHeader('Content-Type', 'application/octet-stream');

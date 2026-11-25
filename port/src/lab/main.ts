@@ -16,6 +16,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 
 /** Описания состояний эталона (в git; сами .tsg раздаёт дев-сервер из work/). */
 const ORACLE: OracleDesc[] = Object.values(import.meta.glob<OracleDesc>('../../states/oracle/*.json', { eager: true, import: 'default' }));
+/** Бои эталона с покадровой записью (этап 26; start.tsg и срез раздаёт дев-сервер из work/). */
+const BATTLES: OracleDesc[] = Object.values(import.meta.glob<OracleDesc>('../../states/battles/*.json', { eager: true, import: 'default' }));
 
 // ---------------------------------------------------------------- сохранения человека (sessionStorage вкладки)
 
@@ -81,7 +83,7 @@ function viewPage(cat: CatalogEntry[], src: StateSource, a: LabAddress): Promise
  <button id="save">сохранить .tsg</button> <span id="status">открываю…</span></p>
 <p>адрес: <a id="address" href="#"></a></p><div id="view"></div>`;
   const $ = <T extends HTMLElement>(id: string) => out.querySelector<T>('#' + id)!;
-  return openSession(cat, src, a).then(s => {
+  return openSession(cat, src, a, undefined, view.open?.bind(view)).then(s => {
     let addr: LabAddress = { ...a };
     let timer: ReturnType<typeof setInterval> | undefined;
     const sync = () => {
@@ -129,7 +131,7 @@ function viewPage(cat: CatalogEntry[], src: StateSource, a: LabAddress): Promise
 async function main(): Promise<void> {
   const files = await bootGameFiles(document.getElementById('boot')!);
   const a = parseAddress(location.search);
-  const cat = buildCatalog(ORACLE, humanNames());
+  const cat = buildCatalog(ORACLE, humanNames(), BATTLES);
   const src: StateSource = { files, work: f => fetchWorkFile(f), human: humanBytes };
   if (!a.view) { listPage(cat, await fetchWorkIndex()); return; }
   await viewPage(cat, src, a);

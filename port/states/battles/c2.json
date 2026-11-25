@@ -1,0 +1,19 @@
+{
+ "name": "battle/c2",
+ "description": "Этап 26: бой c2 сквозной партии (провинция 32, сдача врага) — Load start.tsg эталона; вид battle-exact ведёт бой портом и сверяет каждый кадр с записью эталона (ГСЧ, позиции, жизни). Кадров в записи 1428.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/26-battle-exact/src/rng_oracle.py run c2 && python3 -I stages/26-battle-exact/src/rng_oracle.py analyse work/26-battle-exact/rng/c2 && python3 -I stages/26-battle-exact/src/lab_slice.py c2",
+ "files": {
+  "X": {
+   "file": "26-battle-exact/rng/c2/start.tsg",
+   "sha256": "f82551695aa8496a30684d81cff8eab9bc2275dabdd1487ac25c4cd13a9ee63f"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "26-battle-exact/lab/c2.json",
+   "sha256": "eb07286366da64b0ea4558a8a1250baa8eae471455fd63c589be8dc7f066a43e"
+  }
+ },
+ "prov": 32
+}
