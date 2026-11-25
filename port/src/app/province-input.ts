@@ -35,7 +35,7 @@ import type { Region } from '../input/index.ts';
 import { combatPose } from './combat-view.ts';
 import type { Resources } from '../view/resources.ts';
 import {
-  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAt, mapWindow, menInRect, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
+  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAt, mapWindow, menInRect, menInSelection, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
   VIEW_NEAR, worldPx, type Grid, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
@@ -187,9 +187,12 @@ export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, 
   const add = (qualifier & SHIFT) !== 0, own = (m: Man) => m.tribe === ctx.playerTribe && ALIVE(m);
   let men = c.selectedMen, bld = c.selectedBuilding;
   if (r.w >= thr && r.h >= thr) {
+    // ближний вид — обход матрицы FUN_081dde10 (порядок строк/клеток, пересечение рамок); дальний (FUN_081de1f0, своя рамка
+    // FUN_080992d0 — не разобрана) — по точкам людей в рамке, переведённой в ближний вид ❓
     const a = toNear(c, { x: r.x, y: r.y }), b = toNear(c, { x: r.x + r.w, y: r.y + r.h });
     const nr = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
-    const got = menInRect(nr, ctx.province, { x: nr.x, y: nr.y }, nr, { pose: combatPose }).filter(own).map(m => m.index);
+    const got = (c.viewId === VIEW_NEAR ? menInSelection(r, ctx.province, ctx.playerTribe, { pose: combatPose })
+      : menInRect(nr, ctx.province, { x: nr.x, y: nr.y }, nr, { pose: combatPose })).filter(own).map(m => m.index);
     men = add ? [...new Set([...men, ...got])] : got;
   } else {
     const win = winOf(c), w = toNear(c, { x: p.x - win.x + c.view.x, y: p.y - win.y + c.view.y });

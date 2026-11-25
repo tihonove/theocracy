@@ -192,13 +192,26 @@ describe('выделение (FUN_081e0510, команды трубы 8/10/0xb/0
   it('рамка ≥ 10×10 — свои в рамке; меньше — щелчок; рамка тянется в любую сторону (x = min)', async () => {
     const app = await inProvince();
     const win = mapWindow(cam(app).panel);
+    // в рамке — свои, чья рамка касты пересекается с рамкой выделения (FUN_081dde10: пересечение ≥ 1×1; обход матрицы людей
+    // от клетки угла рамки: −1…+((w+31)>>5)+1 клеток, −2…+(h+9)/10+3 строк — этап 21, С7): кого обход не достал — центр за окном
+    const inSel = (x0: number, y0: number, x1: number, y1: number) => own(app).filter(x => {
+      const b = manRect(x.man, x.c);
+      return Math.min(b.x + b.w, x1) - Math.max(b.x, x0) >= 1 && Math.min(b.y + b.h, y1) - Math.max(b.y, y0) >= 1;
+    });
+    const check = (x0: number, y0: number, x1: number, y1: number) => {
+      const exp = inSel(x0, y0, x1, y1), got = cam(app).selectedMen;
+      expect(got.length).toBeGreaterThan(0);
+      expect(got.every(i => exp.some(x => x.man.index === i))).toBe(true);
+      for (const x of exp) if (!got.includes(x.man.index)) expect(x.c.x >= win.x + win.w || x.c.y >= win.y + win.h).toBe(true);
+      return [...got].sort();
+    };
     drag(app, { x: win.x + 1, y: win.y + 1 }, { x: win.x + win.w - 2, y: win.y + win.h - 2 });
-    const all = own(app).filter(x => x.c.x >= win.x + 1 && x.c.y >= win.y + 1 && x.c.x < win.x + win.w - 1 && x.c.y < win.y + win.h - 1).map(x => x.man.index).sort();
-    expect(all.length).toBeGreaterThan(0);
-    expect([...cam(app).selectedMen].sort()).toEqual(all);
-    // вверх-влево — та же рамка (x = min, w = |разница|; ✅ кадр drag-back этапа 14): выделены те же
+    const all = check(win.x + 1, win.y + 1, win.x + win.w - 2, win.y + win.h - 2);
+    // вверх-влево — та же рамка (x = min, w = |разница|; ✅ кадр drag-back этапа 14); рамка на пиксель больше — обход матрицы
+    // от другой клетки угла может достать столбец за краем окна (как у оригинала: окно обхода — от клетки угла)
     drag(app, { x: win.x + win.w - 1, y: win.y + win.h - 1 }, { x: win.x, y: win.y });
-    expect([...cam(app).selectedMen].sort()).toEqual(all);
+    const back = check(win.x, win.y, win.x + win.w - 1, win.y + win.h - 1);
+    expect(all.every(i => back.includes(i))).toBe(true);
     // рамка в мире текущего вида
     const c = { ...cam(app), view: { x: 0, y: 0 }, input: { ...provInputIdle(), drag: { x: 100, y: 200 } } };
     expect(selRect(c, { x: win.x + 50, y: win.y + 150 })).toEqual({ x: 50, y: 150, w: 50, h: 50 }); // влево-вверх: x = min, w = |dx|
