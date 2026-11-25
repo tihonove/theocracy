@@ -392,7 +392,8 @@ describe('страница игры: тот же код (AppSession, PLAY_MODULE
   it('жрец: кнопка панели заклинаний → выбор (нажата), правая по врагу → cast; курсор spellcast', async () => {
     const app = await loaded('magic-sun');
     const p = homeProvince(app.game!.state.save), pr = menOf(p.men[0]).find(m => m.caste === 0)!, foe = menOf(p.men[1]!)[0]!; // число: каста Sun-жреца 0
-    const w = mapWindow(true), view = { x: pr.x * 32 - (w.w >> 1), y: pr.y * 10 - (w.h >> 1) }; // число: клетка людей 32×20 → центр окна
+    // окно — посередине между жрецом и врагом (враг с этапа 26 к этому такту уже отошёл от жреца на ~32 ряда)
+    const w = mapWindow(true), view = { x: ((pr.x + foe.x) >> 1) * 32 - (w.w >> 1), y: ((pr.y + foe.y) >> 1) * 10 - (w.h >> 1) }; // число: клетка людей 32×20 → центр окна
     const pv = app.shell.prov!;
     app.shell = { ...app.shell, prov: { ...pv, view, selectedMen: [pr.index], panel: true, panels: { ...pv.panels!, side: { open: true, child: 'men' } } } };
     expect(Object.keys(app.values())).toContain('man.spellNo');

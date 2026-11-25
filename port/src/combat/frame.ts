@@ -36,7 +36,6 @@ import { clearRoute, dequeue, inQueue, postRequest, serviceQueue } from './reque
 
 const CHECKSUM_N = 1000001; // число: контрольная сумма сети — trunc(1000001·Rnd) (FUN_081d7770), 1 Rnd каждый кадр
 const JOIN_NEAR = 30, JOIN_FAR = 10; // число: joinRetryCounter := 30 (командир в Rest/0xd), иначе 10 (cMan::Process Rest)
-const FORM_MODES: ReadonlySet<number> = new Set([MODE.move, MODE.guard, MODE.rest, MODE.attack, MODE.patrol]); // режимы с vslot17 (call *0x4c)
 const CMD_SIT = 0x12; // число: userCmd 0x12 — «сесть» (FUN_080a9030 → FUN_080aa810: Rest/Follow, status 0x10)
 const GATHER_K = 2; // число: смещение у командира trunc(Rnd·(2k+1) − k), k = 2√n (cMan::Process 0x80a46fc)
 const MODE_LT_BUILDING = 2; // число: mode < 2 (Move, MoveToBuilding)
@@ -189,15 +188,16 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   dropTargets(c, m);
   if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»
   const leader = c.leaderOf(m);
-  // строевой командир с подчинёнными — бой строем vslot17 (Move/Guard/Rest/AttackPerson/Patrol); в Move с назначениями не идёт
-  const formBusy = isFormationLeader(m) && FORM_MODES.has(rt.mode) ? formationAttack(c, m) : false;
+  // бой строем vslot17 (formation-fight.ts) — в ветках, где его зовёт cMan::Process: Move 0 и 1, AttackPerson 4, Guard 0xd,
+  // Patrol 0 (у командира с подчинёнными; в Move 1 — у любого строевого) 📖 0x80a1960, 0x80a191f, 0x80a2411, 0x80a4a30, 0x80a60e6
+  const team = isFormationLeader(m) && !!c.p.men[m.tribe]?.groups.find(g => g.leader === m)?.members.length;
   switch (rt.mode) {
     case MODE.move:
       if (rt.status === STATUS.walk) {
+        const formBusy = team && formationAttack(c, m);
         if (!formBusy && walkToTarget(c, m)) goToWork(c, m);
         // vslot13 осмотр — только не у строевого командира с подчинёнными (0x80a1940…0x80a1986: у него vslot17 и шаг, без
         // осмотра) 📖, ✅ трасса c2/B1 этапа 26 (Comm1 с отрядом идёт без запроса осмотра: тип 10)
-        const team = isFormationLeader(m) && !!c.p.men[m.tribe]?.groups.find(g => g.leader === m)?.members.length;
         if (!team && !mv.cmdFlag && rt.mode === MODE.move) lookAround(c, m);
         if (rt.mode === MODE.move && rt.status === STATUS.walk && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
           const x = mv.destX, y = mv.destY;
@@ -206,6 +206,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         }
       } else if (rt.status === STATUS.needRoute) {
         if (needRoute(c, m)) rt.status = STATUS.walk;
+        if (isFormationLeader(m)) formationAttack(c, m); // 0x80a190b: строевой — vslot17 и без подчинённых
       } else if (rt.status === FST.defend || rt.status === FST.defFace || rt.status === FST.defHit) {
         if (!defend(c, m)) { rt.status = STATUS.needRoute; mv.findRouteCounter = 0; }
       } else if (rt.status === FST.stand) {
@@ -249,7 +250,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       guard(c, m);
       break;
     case MODE.patrol: // mode 8 Patrol (этап 17, patrol.ts)
-      patrolMode(c, m, formBusy);
+      patrolMode(c, m, () => team && formationAttack(c, m));
       break;
     case MODE.cast: // mode 11 Cast (этап 9, cast.ts)
       castMode(c, m);

@@ -15,6 +15,7 @@ import {
 import { DOING, MODE, STATUS, liveOf, type ManCombat } from './live.ts';
 import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.ts';
 import { patrolTarget } from './patrol.ts';
+import { formReset } from './formation-fight.ts';
 import { waveWindowCell } from './route.ts';
 
 const STEP_FULL = 100, STEP_START = 50, STEP_SHIFT = 3, ODD_K = 2; // число: накопитель шага (cMan::Process: +(E·k·speed)>>3, кадр на 100; старт 0x32)
@@ -268,6 +269,7 @@ export function goToWork(c: MoveCtx, m: Man, random = false): void {
   else if (c.hooks.needGuard?.(m)) { // FUN_080aa450
     rt.mode = MODE.guard; rt.status = STATUS.stand; mv.guardX = m.x; mv.guardY = m.y; mv.findRouteCounter = 0; rt.guardFlag = 0; rt.shooter = 0;
     if (lv.ft) lv.ft.attackTarget = 0;
+    formReset(c, m); // FUN_080aa450: строевому — vslot16
   } else { rt.mode = MODE.rest; rt.status = STATUS.stand; mv.joinRetry = 0; mv.findRouteCounter = 0; } // FUN_080aa400
   setDoing(c, m, DOING.stand);
   if (random) mv.frame = rndScaled(c.rng, animOf(m, DOING.stand)?.n ?? 1);

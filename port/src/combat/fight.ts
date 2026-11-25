@@ -19,6 +19,7 @@ import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.
 import { launch } from './missiles.ts';
 import { dropItems } from './drop.ts';
 import { groupOf, removeFromTeam, unassignWork } from './squad.ts';
+import { formationAttack, formReset } from './formation-fight.ts';
 import { bloodThirstCast, bloodThirstCastEnd, guardAutoSpell, guardCast, guardCastEnd, lookAutoSpell, releaseSpell, spellEvent } from './cast.ts';
 
 /** Статусы нападения (+0x108) 📖: 4…8 — AttackPerson/Guard (решить, готов к удару, бьёт, готов стрелять, стреляет),
@@ -349,6 +350,7 @@ export function cmdAttack(c: MoveCtx, m: Man, t: Man, flag: boolean): void {
   ft.attackTarget = t.index; ft.targetX = t.x; ft.targetY = t.y;
   dropRoute(mv); dequeue(c.p, m, true);
   mv.findRouteCounter = 0; mv.cmdFlag = flag;
+  formReset(c, m); // Man_CmdAttackPerson 0x80a9ce0: строевому — vslot16
 }
 /** FUN_0809c5e0: стереть путь, rsDir 8, цель-точка (−1, −1), цель-здание 0 📖. */
 export function dropRoute(mv: ReturnType<typeof liveOf>['mv']): void { dropDest(mv); }
@@ -365,7 +367,9 @@ export function attackPerson(c: MoveCtx, m: Man): void {
       if (isShooter(m) && inShotRange(c, m, t)) { if (face(m, dirTo(m, t))) rt.status = FST.aim; return; }
       if (takeReady(m) && foundOf(m, i => byIdx(c, i)) === t) { ft.targetX = t.x; ft.targetY = t.y; }
       postFollowLook(provLive(c.p), m, t, LOOK_DELAY);
-      chase(c, m, ft.targetX, ft.targetY); // строевой командир с отрядом: цели подчинённым раздаёт vslot17 (formation-fight.ts) в кадре до режима
+      // строевой командир с подчинёнными: vslot17 (0x80a2411) вернул «есть назначения» — не догоняет
+      if (isFormationLeader(m) && groupOf(c, m)?.members.length && formationAttack(c, m)) return;
+      chase(c, m, ft.targetX, ft.targetY);
       return;
     case FST.ready:
       if (rt.cooldown) return;
@@ -485,9 +489,11 @@ export function guard(c: MoveCtx, m: Man): void {
 function guardIdle(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, mv = lv.mv, ft = fightOf(m), pc = provLive(c.p);
   if (speedOf(c, m) === 0) return;
-  if (isFormationLeader(m) && c.p.men[m.tribe]?.groups.some(g => g.leader === m && g.members.length)) return; // строевой командир с отрядом: vslot17 (formation-fight.ts)
+  // строевой командир с подчинёнными: vslot17 (0x80a4a30), затем только таймер unk_17f (0x80a519e) 📖
+  const team = isFormationLeader(m) && !!c.p.men[m.tribe]?.groups.some(g => g.leader === m && g.members.length);
+  if (team) formationAttack(c, m);
   let go = false;
-  if (!isCaster(m) || rt.cooldown === 0) {
+  if (!team && (!isCaster(m) || rt.cooldown === 0)) {
     const f = foundOf(m, i => byIdx(c, i));
     ft.attackTarget = f?.index ?? 0;
     let decided = false;
@@ -508,13 +514,15 @@ function guardIdle(c: MoveCtx, m: Man): void {
     onAttackedBy(c, t, m);
     return;
   }
-  // каста 40 (Wonderbow) — FUN_08065d00 (тип 8) ❓ не разобран; здесь — как у всех
-  void CASTE_DRAGONKILLER;
-  postEnemyLook(pc, m, engageRange(c, m), c.env, LOOK_DELAY);
-  if (!mv.route || mv.routePos + 1 === 0) {
-    if ((mv.guardX !== -1 || mv.guardY !== -1) && (m.x !== mv.guardX || m.y !== mv.guardY) && !inQueue(mv))
-      postRequest(c.g, c.p, m, { x: mv.guardX, y: mv.guardY });
-  } else walkToTarget(c, m);
+  if (!team) {
+    // каста 40 (Wonderbow) — FUN_08065d00 (тип 8) ❓ не разобран; здесь — как у всех
+    void CASTE_DRAGONKILLER;
+    postEnemyLook(pc, m, engageRange(c, m), c.env, LOOK_DELAY);
+    if (!mv.route || mv.routePos + 1 === 0) {
+      if ((mv.guardX !== -1 || mv.guardY !== -1) && (m.x !== mv.guardX || m.y !== mv.guardY) && !inQueue(mv))
+        postRequest(c.g, c.p, m, { x: mv.guardX, y: mv.guardY });
+    } else walkToTarget(c, m);
+  }
   if (mv.unk17f === 0) {
     if (mv.destBuilding) mv.userCmd = { cmd: 2, building: mv.destBuilding, flag: true }; // число: userCmd 2 — в здание
     else if (mv.destX !== -1 || mv.destY !== -1) mv.userCmd = { cmd: CMD_MOVE, x: mv.destX, y: mv.destY, flag: true };

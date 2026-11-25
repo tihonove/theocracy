@@ -78,9 +78,22 @@ class ProvTracer:
             lp = struct.unpack('<I', self.mem.read(p + LOOK_OFF, 4))[0]
             if lp:
                 men[i]['look'] = look_fields(self.mem.read(lp, LOOK_SIZE))
+                men[i]['lookPtr'] = lp
         ai = self.mem.u32(AI_PTR)
         st = self.mem.read(ai + 0x14, 5) if ai else None
-        return dict(prov=P, ai=[ai, st[0], struct.unpack('<i', st[1:5])[0]] if ai else None, men=men)
+        rs, la = struct.unpack('<ii', self.mem.read(0x865aa84, 8))   # цены шага 18: DAT_0865aa84 (пути), DAT_0865aa88 (осмотр)
+        srv = self.mem.read(LOOK_SERVER, 0x28)
+        queue, node, n = [], struct.unpack_from('<I', srv, 0)[0], 0
+        req2man = {v['lookPtr']: k for k, v in men.items() if v.get('lookPtr')}
+        while node and n < 4096:
+            nxt = struct.unpack('<I', self.mem.read(node, 4))[0]
+            if not nxt:
+                break
+            queue.append(req2man.get(node, f'0x{node:x}'))
+            node, n = nxt, n + 1
+        for v in men.values():
+            v.pop('lookPtr', None)
+        return dict(prov=P, ai=[ai, st[0], struct.unpack('<i', st[1:5])[0]] if ai else None, men=men, rs=rs, la=la, queue=queue)
 
     def _run(self):
         while not self.stop_ev.is_set():
@@ -101,7 +114,7 @@ class ProvTracer:
         with open(path, 'w') as fo:
             for f in sorted(self.frames):
                 t, g, s = self.frames[f]
-                fo.write(json.dumps({'f': f, 't': t, **g, 'ai': s['ai'], 'men': s['men']}, separators=(',', ':')) + '\n')
+                fo.write(json.dumps({'f': f, 't': t, **g, 'ai': s['ai'], 'rs': s['rs'], 'la': s['la'], 'queue': s['queue'], 'men': s['men']}, separators=(',', ':')) + '\n')
         return len(self.frames)
 
 
