@@ -146,3 +146,4 @@
   `src/assumptions-player.md` «Нет совсем» убран пункт «Молния копий», `out/assumptions-all.md` пересобран
   (`gen-assumptions-all.ts`). В `out/assumptions.md` строки «Нереализованные формулы: Spears of Lightning (I18 этапа 8)» и
   «8-combat I18 … не реализовано» устарели — I18 закрыт этапом 23 (бои L1–L3 эталона, `scenarios.md` «Молния»).
+- 2026-11-25, от этапа 23: в `src/assumptions-player.md` («Пусто или упрощено») устарело «у оружейной «Days left» пуст» — Days left сделан этапом 23 (`app/economy-values.ts`, vslot64 0x827f830, кадры bld-921 совпали); убрать и пересобрать сводку.
