@@ -364,10 +364,40 @@ export interface MissionsModule extends SimModule {
   ownerChanged?(s: GameState, province: number, from: number, to: number, ctx: SimContext): void;
 }
 
-/** Звук (поздний этап): слушает события такта. Платформа (WebAudio) — за швом. */
+/** Слушатель звука — камера вида провинции (этап 21; stages/21-sound/out/sound-code.md §4, §7). Камера — состояние вида, не
+ *  симуляции: её даёт приложение (Runner.listener); нет — звук берёт камеру из сохранения провинции (viewX/viewY/enterView). */
+export interface SoundListener {
+  /** cProvince+0x40b30: 0 ближний, 1 дальний, 2 карта провинции. */
+  view: number;
+  /** Камера cProvince+0x40dc0/+0x40dc4 — пиксели текущего вида. */
+  x: number; y: number;
+  /** Окно карты (+0x40dc8 → +0x30/+0x34): 800×546 или с боковой панелью 640×546. */
+  w: number; h: number;
+}
+
+/** Что такт даёт звуку на кадр (после play): камера вида (null — из сохранения) и статическая карта провинции (шов World). */
+export interface SoundFrame {
+  listener: SoundListener | null;
+  terrain(province: number): ProvinceTerrain | null;
+}
+
+/** Звуки вида и ввода — вне такта (stages/21-sound/out/events-gap.md §3): нажатие кнопки (cVOAButton::Press), ползунок тащат
+ *  (cVOSlider), выбор людей, щелчок по карте Realm / провинции, кнопки дворца и пирамиды, подтверждение сноса, боковая панель едет. */
+export type UiSound =
+  | { kind: 'button' } | { kind: 'select' } | { kind: 'realmClick' } | { kind: 'mapClick' }
+  | { kind: 'slider'; on: boolean } | { kind: 'sidePanel'; on: boolean }
+  | { kind: 'governor' } | { kind: 'ceremony' } | { kind: 'demolish' };
+
+/** Звук (этап 21): слушает события такта, кадр вида и интерфейс. Симуляцию не меняет; микшер платформы (WebAudio) — за швом
+ *  модуля звука. */
 export interface SoundModule {
   readonly impl: string;
   play(events: readonly GameEvent[], s: Readonly<GameState>): void;
+  /** Каждый такт прогона после play: dt мкс; кадр провинции (screen.frames вырос) — петли фона и построек, громкость по
+   *  положению. Нет — ничего. */
+  frame?(s: Readonly<GameState>, dtUs: number, f: SoundFrame): void;
+  /** Звук вида/ввода (кнопка, ползунок…). Нет — ничего. */
+  ui?(u: UiSound, s: Readonly<GameState> | null): void;
 }
 
 /** Все швы: аспекты симуляции + звук + часы. */
@@ -388,7 +418,7 @@ export const ASPECTS: readonly Aspect[] = [...SIM_ASPECTS, 'sound', 'clock'];
 /** Какой этап заменяет заглушку (sprints/sprint-3.md). */
 export const ASPECT_STAGE: Readonly<Record<Aspect, string>> = {
   economy: '7-economy', combat: '8-combat', magic: '9-magic', realm: '10-realm', ai: '11-ai',
-  missions: '12-missions', sound: 'звук — поздний этап (вне спринта 3)', clock: '5-core (real — src/platform/clock.ts)',
+  missions: '12-missions', sound: '21-sound', clock: '5-core (real — src/platform/clock.ts)',
 };
 
 // ------------------------------------------------------------------ заглушки

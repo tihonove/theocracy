@@ -56,7 +56,7 @@ const toU32 = (v: number) => (v < 0 ? v + U32 : v);
 export function defaultSettings(scroll: number): GameSettings {
   const slots = new Array<number>(17).fill(U32 - 1); // число: 17 слотов (gamesettings.ts SLOTS); −1 как u32
   slots[SLOT_OF(3)] = 0; // число: сообщение 3 «Starving» — стоп
-  return { mouse: 0, value51: scroll, volume: 0, unk2: 0, slots, unkLast: 1 };
+  return { mouse: 0, value51: scroll, volume: 0, ambient: 0, slots, unkLast: 1 };
 }
 
 /** Состояние окна (живёт в оболочке, пока окно открыто). trap — нажат ли флажок Trap Mouse: при открытии — только если мышь
@@ -77,7 +77,7 @@ export function settingsUiOf(s: GameState): SettingsUi {
 
 /** Значение ползунка из окна. */
 export function sliderValue(u: SettingsUi, id: SliderId): number {
-  return id === 'sfx' ? u.settings.volume : id === 'ambient' ? u.settings.unk2 : u.scroll;
+  return id === 'sfx' ? u.settings.volume : id === 'ambient' ? u.settings.ambient : u.scroll;
 }
 
 /** Нажатые кнопки окна: флажки и выбранный столбец каждой строки. */
@@ -105,7 +105,7 @@ export function settingsClick(u: SettingsUi, id: string): SettingsUi | null {
 /** Ползунок изменился (перетаскивание) — Soundfx/Ambient сразу в настройки (Notify id 2, 3), Scroll — в окне до OK. */
 export function settingsSlide(u: SettingsUi, id: SliderId, v: number): SettingsUi {
   if (id === 'sfx') return { ...u, settings: { ...u.settings, volume: v } };
-  if (id === 'ambient') return { ...u, settings: { ...u.settings, unk2: v } };
+  if (id === 'ambient') return { ...u, settings: { ...u.settings, ambient: v } };
   return { ...u, scroll: v };
 }
 
