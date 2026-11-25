@@ -52,8 +52,8 @@
 |---|---|---|
 | `events/button1.wav` — нажатие любой кнопки (182 места `SetSample`) | `cVOAButton::Press` `libmvos+0x46570` (на нажатие мыши, не на отпускание) | `port/src/input/buttons.ts` `buttonsInput`: переход «взведена и в фокусе» (`pressedOf` становится ≠ null) — сюда флаг «нажата кнопка X»; приложение (`port/src/app/shell.ts`, `province-input.ts`, `panels/input.ts`) передаёт в звук. Кнопки без сэмпла (23 вызова SetSoundSrv без интерфейсного сервера, `SetSample` у `cVOListReq`) — ❓ перечень |
 | `button1.wav` — выбор людей (команды провинции 0xa, 0xb, 0xd, 0xf, 0x10 своего племени, FUN_081de5d0) | симуляция оригинала (выбор там — команда) | в порте выбор — состояние ввода/вида (`app/province-input.ts`, `view/panels/province/men.ts` `menGroup`): звук при смене выбора |
-| `button3.wav` — щелчок по провинции на карте Realm (FUN_081a9500) | вид Realm | `port/src/app/shell.ts` / `view/realm` — обработчик щелчка по провинции |
-| `button2.wav` — щелчок по карте провинции в ближнем виде (FUN_081e2330 case 0x19) | ввод провинции | `port/src/app/province-input.ts` |
+| `button3.wav` — щелчок по провинции на карте Realm (FUN_081a9500) | вид Realm | подключено: `app/sound.ts realmClickSound` (режимы 0/3 — правая, 1/2 — левая) |
+| `button2.wav` — **не щелчок**: отладочная клавиша `n` (eKeyCode 0x19) в ближнем виде — FUN_081e2330 case 0x19 (обработчик клавиш cVOProvinceMap, сообщение 8) ставит человека под курсором (cProvince::vslot55, коды 0x14…0x18 по кругу) | ввод провинции | в порте клавиши нет — не подключено (заход 3А) |
 | `slider3.wav` — ползунки, пока тащат: Settings (Soundfx, Ambient, Scroll; FUN_08166950) и шкала времени Realm (`cVOTime`, FUN_081ae4d0) | `cVOSlider::vslot2` 0x82ceee0 | `view/panels/realm/settings.ts` (`SLIDERS`), `app/panels/prov-settings.ts`, шкала времени — `app/shell.ts` (`sliderDrag`) |
 | `slider3.wav` (100,100) — боковая панель выезжает/уезжает | `cVOSidePanel::vslot2` (+0x11d2c) | `view/panels/province/side.ts` — ❓ есть ли в порте анимация выезда |
 | `governor.wav`, `fopap.wav`, `demolish.wav` | кнопки панелей построек | `view/panels/province/palace.ts`, `bld-other.ts` (Ceremony 0xe8), окно сноса |
