@@ -48,6 +48,10 @@ describe.skipIf(!hasPlay('c2', 'before.tsg'))('c2: вход в 32, бой с б�
     const ghosts = (x: typeof o) => provinceMen(x.game.realm.provinces.items[PROV]).filter(m => m.doing === 10).map(m => m.index).sort((a, b) => a - b); // число: doing 10 — призрак
     expect(ghosts(s.save)).toEqual(ghosts(o));
     expect(ghosts(o)).toEqual([275, 276, 284, 285, 286, 287, 298, 308, 311, 320, 321, 322, 760]); // число: won.tsg
+    // выход: FUN_081db1d0 (cProvince::vslot2) снимает «под атакой» и счётчик осад (before.tsg: 1 и 32 — won.tsg: 0, нет)
+    const ua = (x: typeof o) => [x.game.realm.unk5c0, x.game.realm.provinces.items.flatMap((p, i) => p.underAttack ? [i] : [])];
+    expect(ua(playSave('c2', 'before.tsg'))).toEqual([1, [PROV]]);
+    expect(ua(s.save)).toEqual(ua(o));
   }, 600000);
 
   it('«г»: won → won2 (3 суток Realm): эталон убрал 5 призраков из 13, порт — все (ссылки manRefs эталона — в памяти, не в .tsg)', () => {

@@ -295,6 +295,9 @@ export interface RealmModule extends SimModule {
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */
 export interface CombatModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** Выход игрока из провинции — начало cProvince::vslot2 0x81c9110: FUN_081c9da0 → cMan::ChangeToEmuMode 0x80965a0 у всех
+   *  людей списков провинции (до удаления ufoList и экономики выхода). Нет — ничего. Этап 26. */
+  provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
   /** Шаг к цели настоящим путём для чужого модуля (SimContext.stepToward): см. StepGoal, STEP_WAIT. Нет — нет шва. */
   stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
   /** Человек занят приказом боя (SimContext.manOrdered). */

@@ -172,10 +172,15 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
       const p = s.screen.province;
       mods.missions.provinceLeave?.(s, p, ctx); // MissionList_OnLeaveProvince + FinishDecided — первыми (FUN_080bb590; этап 12)
+      mods.combat.provinceLeave?.(s, p, ctx); // cProvince::vslot2 → FUN_081c9da0: ChangeToEmuMode всех людей (этап 26)
       mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок
       const ownerAtEnter = s.screen.owner ?? s.save.game.realm.provinces.items[p].owner;
       mods.economy.provinceLeave?.(s, p, ctx); // cProvince::vslot2 0x81c9110: снесённые постройки, наместник
       mods.ai.provinceLeave?.(s, p, ownerAtEnter, ctx); // там же: AIMenToArmy владельца при входе (DAT_0865aa8c; этап 11)
+      // там же, следом: FUN_081db1d0 — снять флаг «под атакой» (+0x40a31) и счётчик осад Realm (+0x5c0, FUN_081fcb20) 📖
+      // ✅ c2/won.tsg: 0 и 0 (этап 26)
+      const pv = s.save.game.realm.provinces.items[p];
+      if (pv?.underAttack) { pv.underAttack = 0; s.save.game.realm.unk5c0--; }
       s.screen = { kind: 'realm' };
       delete s.edgeFramed;
       unlockRealm(s, ctx); // FUN_081f9430
