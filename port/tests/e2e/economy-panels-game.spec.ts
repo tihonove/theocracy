@@ -53,6 +53,9 @@ const GRID_SCHOOL1 = { x: 646 + 0x1a, y: 36 + 4 * 0x2d + 0x17 }, GRID_FARM1 = { 
 // Места на карте (ближний вид, камера новой партии): проверка места оригинала (economy/place.ts) их пропускает — найдены
 // перебором точек экрана в node (как tests/economy-panels.test.ts «сетка: постройка + щелчок по карте»).
 const SCHOOL_AT = { x: 235, y: 370 }, FARM_AT = { x: 635, y: 540 };
+// этап 26: щелчок постановки ниже на полрамки (placeCellUnder: (w + h)·0x3c / 4) — School1 3×2: 75 ❓ Farm1 4×3 (105) за край
+// экрана — место фермы не перепроверено в браузере
+const SCHOOL_PLACE = { x: SCHOOL_AT.x, y: SCHOOL_AT.y + 75 }; // число: 75 — см. выше
 // Панель постройки (боковая (640, 30)): cVOBldMIB (0, 0x9b), слоты по числу каст (palace.ts MIB_SLOTS), «+» — pg2 (+0x25, 0x5e):
 // две касты — места 15 и 73: мастер (x 640 + 15 + 0x25) и раб (640 + 73 + 0x25); одна каста (готовая школа:
 // касты [—, —, раб], bld-school.ts) — место 44.
@@ -123,7 +126,7 @@ test('play.html: стройка, рабы и мастер, выработка, �
   await press(page, 'b');
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build');
   await clickAt(page, GRID_SCHOOL1.x, GRID_SCHOOL1.y);
-  await clickAt(page, SCHOOL_AT.x, SCHOOL_AT.y);
+  await clickAt(page, SCHOOL_PLACE.x, SCHOOL_PLACE.y);
   await clickAt(page, GRID_FARM1.x, GRID_FARM1.y);
   await clickAt(page, FARM_AT.x, FARM_AT.y);
   await press(page, 'b'); // сетка закрыта, выбор постройки снят
