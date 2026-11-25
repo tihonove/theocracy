@@ -384,7 +384,10 @@ export interface SoundFrame {
 /** Звуки вида и ввода — вне такта (stages/21-sound/out/events-gap.md §3): нажатие кнопки (cVOAButton::Press), ползунок тащат
  *  (cVOSlider), выбор людей, щелчок по карте Realm / провинции, кнопки дворца и пирамиды, подтверждение сноса, боковая панель едет. */
 export type UiSound =
-  | { kind: 'button' } | { kind: 'select' } | { kind: 'realmClick' } | { kind: 'mapClick' }
+  /** id — какая кнопка: у каждой cVOAButton свой AO (повторное нажатие той же кнопки перезапускает её звук, другой — нет ✅). */
+  | { kind: 'button'; id?: string } | { kind: 'select' } | { kind: 'realmClick' }
+  /** Отладочная клавиша n в ближнем виде (FUN_081e2330 case 0x19) — button2; в порте клавиши нет. */
+  | { kind: 'debugKeyN' }
   | { kind: 'slider'; on: boolean } | { kind: 'sidePanel'; on: boolean }
   | { kind: 'governor' } | { kind: 'ceremony' } | { kind: 'demolish' };
 
