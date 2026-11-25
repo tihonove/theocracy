@@ -58,6 +58,8 @@ export interface ManMove {
   /** Строй (vslot17): «есть назначения» (unk_211), «осмотр строя без задержки» (unk_212, vslot16), «сбросить путь, если
    *  назначений нет» (unk_270). Осмотр строя — запрос +0x22c (ManFight.lookF). */
   formBusy?: boolean; form212?: boolean; form270?: boolean;
+  /** Строй: состояние своего боя командира (attackState +0x274, Man_AttackInFormation 0x80b1570). */
+  formAttack?: number;
   /** Ключ цели шва экономики stepToward (смена цели — новый запрос). */
   goalKey: string;
   /** Кадр провинции, когда шов stepToward последний раз считал таймеры (для людей экономики). */

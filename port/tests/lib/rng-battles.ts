@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGame, menOf, stepInPlace, PROVINCE_FRAME_US, type GameEvent, type GameState, type Man, type RngState, type World } from '../../src/core/index.ts';
-import { liveOf } from '../../src/combat/index.ts';
+import { liveOf, provLive } from '../../src/combat/index.ts';
 import { playMods, playWorld } from '../playthrough/lib/play.ts';
 import { selapParams } from './economy-oracle.ts';
 import { workDir } from './data.ts';
@@ -47,14 +47,19 @@ export function countAfter(calls: Call[]): Map<number, number> {
   return m;
 }
 
-export interface PortSim { s: GameState; world: World; mods: ReturnType<typeof playMods>; events: GameEvent[] }
+export interface PortSim { s: GameState; world: World; mods: ReturnType<typeof playMods>; events: GameEvent[]; enterCount?: number }
 export async function portEnter(b: OBattle, rng?: (r: RngState) => RngState): Promise<PortSim> {
   const s = loadGame(new Uint8Array(readFileSync(b.start)));
   if (rng) s.rng.main = rng(s.rng.main);
   const world = await playWorld(s, [b.prov]);
-  const mods = playMods();
+  const base = playMods();
+  let enterCount = -1;
+  const mods = { ...base, combat: { ...base.combat, provinceFrame: (st: GameState, pr: number, ctx: Parameters<typeof base.combat.provinceFrame>[2]) => {
+    if (enterCount < 0) enterCount = st.rng.main.count; // ГСЧ после входа (до контрольной суммы кадра 1)
+    base.combat.provinceFrame(st, pr, ctx);
+  } } };
   const events = stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: b.prov }] }, mods, selapParams(), world);
-  return { s, world, mods, events };
+  return { s, world, mods, events, enterCount };
 }
 export function portFrame(p: PortSim): GameEvent[] {
   const e = stepInPlace(p.s, { dtUs: PROVINCE_FRAME_US }, p.mods, selapParams(), p.world);
@@ -98,4 +103,38 @@ export function tracedRng(r: RngState, log: string[], depth = 4): RngState {
       return true;
     },
   });
+}
+
+/** Сервер шага 18 кадра: цены DAT_0865aa84/88 и очередь осмотра (запросы строя — 'F'). */
+export function srvDiff(s: GameState, prov: number, row: ORow & { rs?: number; la?: number; queue?: (number | string)[] }): string | null {
+  if (row.rs === undefined) return null;
+  const pc = provLive(s.save.game.realm.provinces.items[prov]);
+  const pq = (pc.looks ?? []).map(k => (k <= -0x10000 ? 'F' : String(k))).join(','); // число: ключ запроса строя
+  const oq = (row.queue ?? []).map(k => (typeof k === 'string' ? 'F' : String(k))).join(',');
+  return pc.routeSpent === row.rs && pc.lookSpent === row.la && pq === oq ? null : `rs/la ${pc.routeSpent}/${pc.lookSpent} ≠ ${row.rs}/${row.la}${pq === oq ? '' : ' очередь'}`;
+}
+
+export interface Exact { enterPort: number; enterOracle: number; last: number; rng: number; men: number; srv: number; why: string[] }
+/** Порт против записи: ГСЧ входа и первый кадр расхождения ГСЧ / людей / сервера шага 18 (last — кадр конца сверки). */
+export async function exactRun(b: OBattle): Promise<Exact> {
+  const ca = countAfter(b.calls);
+  const p = await portEnter(b); // вход + кадр 1
+  const enterOracle = ca.get(0)! - 1; // до контрольной суммы кадра 1
+  const byF = new Map(b.trace.map(r => [r.f, r]));
+  const last = b.trace.at(-1)!.f - 1; // последний снимок — во время выхода
+  let rng = 0, men = 0, srv = 0;
+  const why: string[] = [];
+  const enterPort = p.enterCount ?? -1;
+  for (;;) {
+    const f = portFrameNo(p.s);
+    if (f < 0 || f > last) break;
+    const o = ca.get(f);
+    if (!rng && o !== undefined && o !== p.s.rng.main.count + 1) { rng = f; why.push(`ГСЧ @${f}: ${p.s.rng.main.count + 1} ≠ ${o}`); }
+    const r = byF.get(f);
+    if (r && !men) { const d = menDiff(p.s, b.prov, r); if (d.length) { men = f; why.push(`люди @${f}: ${d.slice(0, 3).join(' | ')}`); } }
+    if (r && !srv) { const d = srvDiff(p.s, b.prov, r as never); if (d) { srv = f; why.push(`сервер @${f}: ${d}`); } }
+    if ((rng && men && srv) || f === last) break;
+    portFrame(p);
+  }
+  return { enterPort, enterOracle, last, rng: rng || last, men: men || last, srv: srv || last, why };
 }
