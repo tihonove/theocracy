@@ -22,6 +22,7 @@ const ME: readonly [number, number, number] = [119, 242, 2]; // число: ко
 const FOE1: Side = [[SW, 126, 241, 5]]; // число: L1
 const FOE3: Side = [[SW, 126, 241, 5], [SW, 126, 243, 3], [SW, 127, 243, 3]]; // число: L2
 const NEAR: Side = [[SW, 121, 242, 6]]; // число: вплотную (своё: соседняя клетка справа)
+const ME_NEAR: readonly [number, number, number] = [120, 242, 2]; // число: копейщик вплотную к NEAR (своё)
 
 function maxManIndex(s: GameState): number {
   const g = s.save.game;
@@ -80,6 +81,6 @@ export const LIGHTNING_STATES: readonly BuiltState[] = [
     title: 'молния: копейщик с Spears of Lightning вплотную к мечнику',
     description: 'Своё (не с эталона ❓ клетки): копейщик на (120,242), мечник племени 1 рядом на (121,242) — копья не бросаются ' +
       '(цель вплотную), молния — при каждом ударе в ближнем бою 📖 (Man_TakeMeleeHit → vslot4 0x81fe700).',
-    build: (s0, env) => duel(s0, env, NEAR, [120, 242, 2]),
+    build: (s0, env) => duel(s0, env, NEAR, ME_NEAR),
   },
 ];

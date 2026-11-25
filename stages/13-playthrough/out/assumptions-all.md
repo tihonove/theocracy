@@ -10,7 +10,6 @@
 **Нет совсем**
 - **Звук и музыка** — немой (звук — поздний этап). **Ролики** (`josda.mpg`, ролик и титры конца) не проигрываются — вместо них
   текст брифинга; после YOU WIN — Ok → меню (этапы 6, 12).
-- **Молния копий** Spears of Lightning (`cLightningUFO`) — нет; урон удара тот же (этап 8).
 - **Анимации** воды, построек, птиц и ящериц не идут; взрывы на кадре не рисуются (этапы 6, 8). Шаг идущего между клетками
   (плавный сдвиг) сделан этапом 18.
 - **Exit** главного меню ничего не делает; Tutorials, Chronicles, Multiplay, Help, Credits, Intro — тоже (так задумано: только
@@ -47,7 +46,7 @@
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 132 | 38 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 63 | 6 | 14 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 122 | 51 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 44 | 42 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 154 | 44 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 211 | 102 | 36 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 45 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -60,7 +59,7 @@
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| **всего** | 16 документов | 1080 | 345 | 269 |
+| **всего** | 16 документов | 1078 | 345 | 269 |
 
 <a id="этап-5-core"></a>
 
@@ -1039,8 +1038,7 @@
 - `port/src/combat/cast.ts` — `if (!inMen(c.g, x, y) || !freeCell(c.g, x, y)) return null; // CreateMan: занята или непроходима (клетка рамки — тоже ❓)`
 - `port/src/combat/cast.ts` — `leaveTeam(c, m); // Man_Die старого (FUN_080974d0): выход из отряда — как при смерти ❓ (прочее Man_Die не делается)`
 - `port/src/combat/cast.ts` — `if (x < 0 || y < 0) return null; // ❓ отрицательные: у оригинала индекс таблицы DAT_0865a420 вне её — не бывает в провинции`
-- `port/src/combat/cast.ts` — `*  старой клетке (cLightningUFO — вид ❓, в ufoList не кладётся), FUN_0809c5e0 (путь и цель-точка сняты), цель := клетка,`
-- `port/src/combat/cast.ts` — `*  is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */`
+- `port/src/combat/cast.ts` — `*  клетке (lightning.ts); нет — «Teleport is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */`
 - `port/src/combat/cast.ts` — `/** cMan_ChPriest::vslot29 0x8245040: convertTimer := *(u16*)0x84c8b4d (= 1 в .data, в selap нет ❓ — перезаписывается ли`
 - `port/src/combat/damage.ts` — `*  заклинателю (int)(d·SPELLHIT_TO_EXPERIENCE_PERCENT/100.0) (= 0) 📖. Без заклинателя проверка «враг» не делается ❓`
 - `port/src/combat/drop.ts` — `// для Man_CloneAsCaste). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
@@ -1082,7 +1080,6 @@
 - `port/src/combat/items.ts` — `*  строки), люди в радиусе (cLookAroundInterface FUN_08065e10; порядок обхода — как в оригинале ❓), направление от`
 - `port/src/combat/items.ts` — `/** MG Mask of GOD: свой урон ×10, урон по владельцу (любой) 0 ❓ отладочный. */`
 - `port/src/combat/items.ts` — `*  начальный флаг 0 ❓). */`
-- `port/src/combat/items.ts` — `*  ❓ не разобрано, урон не меняет). */`
 - `port/src/combat/items.ts` — `*  счётчик 0. Смысл fearTimer — ❓. */`
 - `port/src/combat/items.ts` — `/** Надет (cMagicItem +2 equipped; в сохранении — MagicItem.flag ❓ соответствие). */`
 - `port/src/combat/live.ts` — `/** Потери по ходу боя (смерти в кадре боя, счётчик порта ❓ — у оригинала его нет): игрок, враги. */`

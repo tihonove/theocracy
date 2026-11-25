@@ -46,3 +46,16 @@
 - В игре (`/play.html`): после первой высадки испанцев (1519/04/08 или раньше) войти в провинцию высадки — у берега лодка;
   она будет там при каждом входе. Звука у лодки нет (у оригинала тоже).
 - Проверки: `npx vitest run tests/punt.test.ts tests/punt-lab.test.ts tests/punt-oracle.test.ts`.
+
+## Молния Spears of Lightning
+Всё — из `port/` (`npm run dev`). Лаборатория `/`, вид `lightning` (кадр провинции 25 с камерой на последней молнии, таблицы
+владельцев предмета 27 и молний ufoList — кадр, точка, клетка; журнал ударов; бой — оригинала, остальное — заглушки):
+- `?view=lightning&state=built/lightning-duel&modules=combat=original&cmd=enterProvince:province=25&t=35` — копейщик с
+  Spears of Lightning бросил копьё: в клетке мечника вспышка (18 кадров, `t=35…52`); `t≈60…120` — ближний бой, вспышка на
+  каждом ударе. Пуск/шаг — по кадру.
+- `built/lightning-crowd` (против трёх мечников, копейщик гибнет), `built/lightning-melee` (вплотную — молнии только от ударов).
+- Без `modules=combat=original` (заглушка боя) — никто не дерётся, молний нет.
+- В игре (`/play.html`): Spears of Lightning носит герой-копейщик племени 1 в провинции 31; убить его, подобрать копья своим
+  копейщиком — и при каждом его ударе и броске в цели вспыхивает молния. Урон тот же (ATT +50 от предмета). Звука у молнии
+  нет (у оригинала тоже).
+- Проверки: `npx vitest run tests/combat-lightning.test.ts tests/combat-lightning-oracle.test.ts tests/lightning-lab.test.ts`.

@@ -66,3 +66,8 @@ Prophecy звучит как оригинал: интерфейс, постро�
   vslot2 0x817aa40, vslot3 0x817a490), `FUN_081ed050` 0x81ed050, `FUN_0817a380` и в высадке `cMissionTimer_Spain0/1::vslot3`
   (0x82138d0 / 0x8213ad0) вызовов `cSoundServer`/таблицы сэмплов нет (у высадки — окно MissionInfo и ролик `spain.mpg`). Событие
   порта `puntAdded` (missions/punt.ts) — только для журнала/вида.
+- 2026-11-25, от этапа 23 (молния Spears of Lightning, `stages/23-mechanics/out/lightning.md` §5): **звуков нет** — в
+  `cLightningUFO` (ctor 0x820dd80, vslot2 0x820e260, vslot3 0x820de60), `cMI_Spears_of_Lightning::vslot4` 0x81fe700 (только
+  `printf "MI_SOF:Special Hit"`), приказе телепорта FUN_080a9bb0 и ветке mode 9 `cMan::Process` вызовов `cAO`
+  (FUN_081a3030/FUN_081a30e0) и таблицы сэмплов нет. Звучат только сам удар/бросок (как без предмета) и заклинание телепорта
+  (Soul5). Своего события у молнии нет: объект в ufoList (`combat/lightning.ts`), удар — событие `manHit`.

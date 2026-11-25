@@ -340,3 +340,12 @@
   на человека провинции без кадра, те же поля, что `referenced`), коммит 5869343. Держатели ссылок узлов ИИ боя (R6
   этапа 17) не ведутся ❓ — `stages/20-fixes/out/fixes-a.md`.
 - 2026-11-15, от этапа 19 (подробно — `stages/19-frame-pacing/out/timing.md`, «Причина тяжёлого такта»): `gridFor`/`buildGrid` (`port/src/combat/grid.ts`) перестраивает сетку людей 258×477 на каждом кадре провинции, объект на клетку в `manToMapCell` — 16–17 мс на кадр (≈ 40 мс под CPU ×4), то быстро, то медленно по состоянию JIT; из-за этого темп под ×4 — 10,0 к/с вместо 12. Код не правили; предложен этап в `sprints/sprint-3.md`. **Исправлено этапом 20 (кр. 8), коммит `bae905c`:** тип клеток — из кэша модуля по содержимому местности, на кадре только занятость; тест `tests/combat-grid-cache.test.ts`; подробно — `stages/20-fixes/out/fixes-c.md`.
+- 2026-11-25, от этапа 23 (молния Spears of Lightning, `stages/23-mechanics/out/lightning.md`; закрывает I18): в модуль
+  добавлены `combat/lightning.ts` (+ `lightning.gen.ts`) и правки (коммит «Этап 23: молния — правка боя…»): `items.ts` — у
+  предмета 27 крючок `dealt` (vslot4 0x81fe700: молния в клетке цели, d как был), `ItemWorld.lightning`; `frame.ts` —
+  `itemWorld().lightning`; `live.ts` — `Ufo` += `LightningUfo`, `isMissile` не берёт молнию; `missiles.ts` — шаг молнии в
+  `ufoFrame`; `cast.ts` — телепорт кладёт молнию на старой и новой клетке (FUN_080a9bb0, mode 9); `index.ts` — экспорт;
+  `app/combat-view.ts` — `light.sp0` в `combatFiles`; `tests/balance-constants.test.ts` — `lightning.gen.ts` в списках.
+  Сверено боями эталона L1–L3 (люди и молнии кадр в кадр, урон тот же). В `out/assumptions.md` §5 строка «❓ `cLightningUFO`
+  (Spears of Lightning) — не сделано» и в `out/formulas.md` строка I18 («—», ❓) устарели — теперь `combat/lightning.ts`,
+  `tests/combat-lightning.test.ts`, ✅ (`stages/23-mechanics/out/scenarios.md` «Молния»).
