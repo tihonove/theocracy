@@ -9,7 +9,7 @@
 import type { Building, Man, Province } from '../../core/index.ts';
 import type { Resources } from '../resources.ts';
 import { buildingFile, buildingImagePos } from './buildings.ts';
-import { cellAt, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
+import { cellAt, CELL_H, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
 import { peopleOnScreen, type PeopleOptions } from './people.ts';
 import { MAN_RECTS } from './tables.gen.ts';
 
@@ -19,6 +19,12 @@ export const inWindow = (p: Pt, win: Rect): boolean => p.x >= win.x && p.y >= wi
 
 /** Клетка карты под точкой экрана (ближний вид). */
 export function cellUnder(p: Pt, view: Pt, win: Rect): Pt { const w = screenToWorld(p, view, win); return cellAt(w.x, w.y); }
+/** Клетка постановки постройки w×h (столбцы +0xa0, строки +0xa4) под курсором, ближний вид: движение мыши при mouseState 5
+ *  (cProvince 0x81dd0xx, ветка вида 0) — y курсора минус половина высоты рамки постройки FUN_081b0a10 ((w + h)·cellH1 / 2),
+ *  x без сдвига 📖 ✅ W0 эталона (лагерь 2×2 под (250, 450) — в (39, 78): люди входят из клеток над ним). */
+export function placeCellUnder(p: Pt, view: Pt, win: Rect, w: number, h: number): Pt {
+  return cellUnder({ x: p.x, y: p.y - ((((w + h) * CELL_H) >>> 1) >>> 1) }, view, win);
+}
 /** Клетка матрицы людей под точкой экрана. */
 export function manCellUnder(p: Pt, view: Pt, win: Rect): Pt { const w = screenToWorld(p, view, win); return cellAt(w.x, w.y, MAN_W, MAN_H); }
 
