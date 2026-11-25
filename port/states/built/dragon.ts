@@ -16,6 +16,8 @@ const F = { active: 1, initialized: 2, timeIsActive: 3 } as const; // число
 const RING = 0x15; // число: cMI_Dragon_Ring — тип предмета 0x15 (cBld_Monsta::vslot51 0x8294120)
 const CAVE_FLAG = 2; // число: bld+0xc & 2 — пещера Monsta, здание миссии (init.dat ✅ этап 12)
 const SQUAD = 10, CROWD = 30; // число: людей игрока в 43 (своё, показ)
+const BEARER_AT = { x: 166, y: 198 }; // число: клетка людей у пещеры — центр клетки карты (55,66) (своё; дошёл за 12 кадров в порте)
+const PLACED = 3; // число: cMan +0xfc = 3 «стоит на карте» (structs.md)
 
 /** Человек касты без места (встанет при входе — FUN_081ca040), статы новичка (как `man <каста> 0 <n>` эталона). */
 function mkMan(c: number, index: number, items: MagicItem[] = []): Man {
@@ -48,6 +50,7 @@ function m6(s0: GameState, n: number): { s: GameState; men: Man[]; idx: () => nu
   m.flags[F.active] = 1; m.flags[F.initialized] = 1; m.flags[F.timeIsActive] = 1;
   const p = s.save.game.realm.provinces.items[DRAGON_PROV];
   p.owner = PLAYER;
+  for (const b of p.buildings) b.tribe = PLAYER; // как после взятия 43 ❓ (постройки — игроку: в чужую пещеру человек не входит, а идёт захватывать)
   const idx = nextIndex(s), men = Array.from({ length: n }, () => mkMan(SWORD, idx()));
   p.men[PLAYER].singles.push(...men);
   s.save.game.realm.missions2 = structuredClone(s.save.game.missions);
@@ -75,14 +78,15 @@ export const DRAGON_STATES: readonly BuiltState[] = [
   {
     id: 'dragon-m6-ring',
     title: 'дракон М6: Dragon Ring в пещере — дракон убит, М6 засчитана',
-    description: 'Как dragon-m6, плюс мечник игрока с Dragon Ring (0x15) уже в пещере Monsta (здание с флагом 2, 777 у init.dat). ' +
-      'Порт смотрит кольцо в пещере на каждой проверке ❓ (у оригинала флаг ставит вход в пещеру): первая проверка → дракону ' +
-      'dragonDie (клетка пещеры − 1 по x, направление 3) — анимация die 26 кадров; следующая проверка — успех М6, через ' +
-      'MISSION_END_SHOW_DELAY — окно e0, 5 предметов, 43 игроку.',
+    description: 'Как dragon-m6, плюс мечник игрока №1653 с Dragon Ring (0x15) у пещеры Monsta (здание 777 с флагом 2, клетка ' +
+      'людей 166,198). Приказ войти в пещеру — команда адреса `cmd=1@manToBuilding:tribe=0,province=43,building=777,men=1653.` ' +
+      '(после первого кадра): вход в пещеру ставит флаг кольца (cBld_Monsta::vslot51 📖) → проверка М6 → дракону dragonDie ' +
+      '(клетка пещеры − 1 по x, направление 3) — анимация die 26 кадров; следующая проверка — успех М6, через ' +
+      'MISSION_END_SHOW_DELAY — окно e0, 5 предметов. Без приказа он стоит, и дракон его сожжёт.',
     build(s0) {
       const { s, idx } = m6(s0, SQUAD);
       const bearer = mkMan(SWORD, idx(), [{ type: RING, flag: 0, handle: 0 }]);
-      bearer.building = cave(s).index;
+      bearer.x = BEARER_AT.x; bearer.y = BEARER_AT.y; bearer.voidPosReason = PLACED;
       s.save.game.realm.provinces.items[DRAGON_PROV].men[PLAYER].singles.push(bearer);
       return s;
     },
@@ -95,7 +99,7 @@ export const DRAGON_STATES: readonly BuiltState[] = [
       'навсегда (prev не меняется — так в коде 📖).',
     build(s0) {
       const { s, men } = m6(s0, 1);
-      men[0].building = cave(s).index;
+      const c = cave(s); men[0].building = c.index; c.workers.push(men[0].index); c.menInside++;
       return s;
     },
   },

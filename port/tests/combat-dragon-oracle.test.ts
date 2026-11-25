@@ -20,7 +20,7 @@ async function mapSize(prov: number): Promise<{ W: number; H: number }> {
 const RECS = dragonRecords();
 const reports = new Map<string, Report>();
 async function report(id: string): Promise<Report> {
-  if (!reports.has(id)) { const r = RECS.find(x => x.id === id)!; const { W, H } = await mapSize(PROV[id]); reports.set(id, checkRecord(r, W, H)); }
+  if (!reports.has(id)) { const r = RECS.find(x => x.id === id)!; const { W, H } = await mapSize(PROV[id]); reports.set(id, checkRecord(r, W, H, PROV[id] === 43 ? { x: 35, y: 35 } : undefined)); } // число: М6 — дракон в (35,35)
   return reports.get(id)!;
 }
 const bad = (rep: Report) => rep.steps.filter(s => s.diff.length);
@@ -45,10 +45,9 @@ describe.skipIf(!RECS.length)('дракон против эталона', () => 
     const rep = await report(id);
     for (const b of rep.burns) expect({ f: b.f, dead: b.oracle }).toEqual({ f: b.f, dead: b.port });
   });
-  it.skipIf(!RECS.some(r => r.id === 'm6-enter'))('m6-enter: Start ставит дракона в клетку карты (35,35) = пиксель (3360, 1040)', async () => {
-    const r = RECS.find(x => x.id === 'm6-enter')!;
-    const first = r.frames.find(f => f.ufos.some(u => u.kind === 'dragon'))!;
-    const d = first.ufos.find(u => u.kind === 'dragon')!;
-    expect(d.state === 5 ? [d.x, d.y] : [d.showX === undefined ? 0 : 0, 0]).toEqual(d.state === 5 ? tilePx(35, 35) : [0, 0]); // число: клетка Start
+  it.skipIf(!RECS.some(r => r.id === 'm6-enter'))('m6-enter: Start ставит дракона в клетку карты (35,35) — первый кадр от newDragon(35,35) сошёлся', async () => {
+    const rep = await report('m6-enter');
+    expect(rep.steps[0]).toMatchObject({ note: 'появление', diff: [] });
+    expect(tilePx(35, 35)).toEqual([3360, 1040]); // число: клетка Start → пиксель
   });
 });

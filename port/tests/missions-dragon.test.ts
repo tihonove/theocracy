@@ -50,15 +50,24 @@ describe('М6: дракон в провинции 43 (бой и миссии —
     const alive = menOf(s.save.game.realm.provinces.items[PROV].men[0]).filter(m => m.cur[0] > 0).length;
     expect(mission(s, M.dragon).flags[COMPLETE]).toBe(alive ? RESULT.none : RESULT.fail); // кучу из 30 взрыв выжигает целиком
   });
-  it('Dragon Ring в пещере: проверка → dragonDie (смерть у пещеры, 26 кадров), следующая — успех; без гибели дракона успеха нет', async () => {
+  it('Dragon Ring: вошёл в пещеру → проверка → dragonDie (смерть у пещеры, 26 кадров), следующая — успех; без гибели дракона успеха нет', async () => {
     const { s, world } = await open('dragon-m6-ring');
-    const cave = s.save.game.realm.provinces.items[PROV].buildings.filter(b => b.unkC & 2).at(-1)!; // число: флаг здания миссии
-    const ev1 = tick(s, world, [{ type: 'enterProvince', province: PROV }]); // вход и кадр 1: дракон — заход; миссии — кольцо → dragonDie
+    const p = s.save.game.realm.provinces.items[PROV];
+    const cave = p.buildings.filter(b => b.unkC & 2).at(-1)!; // число: флаг здания миссии
+    const bearer = menOf(p.men[0]).find(m => m.items.length)!;
+    tick(s, world, [{ type: 'enterProvince', province: PROV }]); // вход и кадр 1 (живое состояние людей — заново)
+    const go: Command = { type: 'manToBuilding', tribe: 0, province: PROV, building: cave.index, men: [bearer.index] };
+    let ev1 = tick(s, world, [go], PROVINCE_FRAME_US);
+    for (let f = 0; f < 60 && !ev1.some(e => e.type === 'missionDragon'); f++) { // число: кадров ходьбы (дошёл за 12)
+      expect(mission(s, M.dragon).flags[COMPLETE]).toBe(RESULT.none); // кольцо снаружи — не в счёт
+      ev1 = tick(s, world, [], PROVINCE_FRAME_US);
+    }
+    expect(bearer.building).toBe(cave.index);
     expect(ev1.some(e => e.type === 'missionDragon' && (e as { action: string }).action === 'toCave')).toBe(true);
     const d = dragonOf(s)!;
     expect([d.dieReq, d.dieX, d.dieY, d.dieDir]).toEqual([true, cave.x - 1, cave.y, 3]); // число: направление 3
     expect(mission(s, M.dragon).flags[COMPLETE]).toBe(RESULT.none);
-    const ev2 = tick(s, world, [], PROVINCE_FRAME_US); // кадр 2: дракон — die; миссии — успех
+    const ev2 = tick(s, world, [], PROVINCE_FRAME_US); // следующий кадр: дракон — die; миссии — успех
     expect(dragonEv(ev2).map(e => e.action)).toEqual(['die']);
     expect([d.x, d.y]).toEqual(tilePx(cave.x - 1, cave.y));
     expect(mission(s, M.dragon).flags[COMPLETE]).toBe(RESULT.success);
@@ -68,6 +77,17 @@ describe('М6: дракон в провинции 43 (бой и миссии —
     expect(dragonOf(s)).toBeUndefined();
     expect(all.some(e => e.type === 'missionInfo' && (e as { text: string }).text === 'mission06_text_e0')).toBe(true);
     expect(s.save.game.realm.provinces.items[PROV].owner).toBe(0);
+  });
+  it('кольценосец уже в пещере при входе — не «вошёл»: дракон жив, М6 не засчитана (✅ эталон m6-ring)', async () => {
+    const { s, world } = await open('dragon-m6-ring');
+    const p = s.save.game.realm.provinces.items[PROV];
+    const cave = p.buildings.filter(b => b.unkC & 2).at(-1)!; // число: флаг здания миссии
+    const bearer = menOf(p.men[0]).find(m => m.items.length)!;
+    bearer.building = cave.index; cave.workers.push(bearer.index); cave.menInside++;
+    const all: GameEvent[] = tick(s, world, [{ type: 'enterProvince', province: PROV }]);
+    for (let f = 0; f < 20; f++) all.push(...tick(s, world, [], PROVINCE_FRAME_US)); // число: кадров
+    expect(all.some(e => e.type === 'missionDragon' && (e as { action: string }).action === 'toCave')).toBe(false);
+    expect(dragonOf(s)!.dieReq).toBe(false);
   });
   it('на карте никого: случайный сдвиг (2 Rnd), атаки нет, дракон висит у точки ухода', async () => {
     const { s, world } = await open('dragon-m6-alone');

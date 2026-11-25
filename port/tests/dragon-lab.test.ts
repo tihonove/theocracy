@@ -49,7 +49,7 @@ describe('состояния этапа 23 (dragon-m6*)', () => {
     expect(dragonOf(prov(show))!.state).toBe(DSTATE.show);
     const crowd = await real('dragon-m6-crowd', 160);
     expect(crowd.log.some(r => r.events.some(e => e.type === 'dragon' && e.action === 'burn'))).toBe(true);
-    const ring = await real('dragon-m6-ring', 3);
+    const ring = await open('view=dragon&state=built/dragon-m6-ring&modules=combat=original,missions=original&cmd=enterProvince:province=43&cmd=1@manToBuilding:tribe=0,province=43,building=777,men=1653.&t=16'); // число: адрес описания состояния
     expect(dragonOf(prov(ring))!.state).toBe(DSTATE.die);
     expect(ring.state.save.game.missions.missions[5].flags[0]).toBe(1); // число: М6 complete = 1
     const alone = await real('dragon-m6-alone', 300);
@@ -103,8 +103,8 @@ describe('вид dragon', () => {
 describe('снимки (регрессия)', () => {
   it('кадры вида dragon (sha256 пикселей): появился, летит, атака, взрыв, смерть', async () => {
     const out: Record<string, string> = {};
-    for (const [id, t] of [['dragon-m6', 1], ['dragon-m6', 40], ['dragon-m6-crowd', 100], ['dragon-m6-crowd', 125], ['dragon-m6-ring', 15]] as const) { // число: такты
-      const s = await real(id, t);
+    for (const [id, t] of [['dragon-m6', 1], ['dragon-m6', 40], ['dragon-m6-crowd', 100], ['dragon-m6-crowd', 125], ['dragon-m6-ring', 28]] as const) { // число: такты
+      const s = id === 'dragon-m6-ring' ? await open(`view=dragon&state=built/${id}&modules=combat=original,missions=original&cmd=enterProvince:province=43&cmd=1@manToBuilding:tribe=0,province=43,building=777,men=1653.&t=${t}`) : await real(id, t); // число: адрес описания состояния
       const f = await dragonLabFrame(s.files, s.state, PROV);
       out[`${id}@${t}`] = createHash('sha256').update(f.px).digest('hex');
     }

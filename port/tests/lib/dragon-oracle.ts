@@ -12,9 +12,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Man, RngState } from '../../src/core/index.ts';
-import { rngNext } from '../../src/core/index.ts';
+import { rngNext, RNG_A, RNG_C } from '../../src/core/index.ts';
 import {
-  ballStep, chooseTarget, dragonStep, DSTATE, pxToCell, splashStep, tileCounts, type Dragon, type DragonBall, type DragonEnv, type DragonSplash, type DragonUfo,
+  ballStep, chooseTarget, dragonStep, newDragon, DSTATE, pxToCell, splashStep, tileCounts, type Dragon, type DragonBall, type DragonEnv, type DragonSplash, type DragonUfo,
 } from '../../src/combat/index.ts';
 
 const RECORDS = resolve(dirname(fileURLToPath(import.meta.url)), '../../../stages/23-mechanics/out/records');
@@ -43,10 +43,11 @@ export function portDragon(o: ODragon): Dragon {
   for (const k of FLAGS) d[k] = o[k] !== 0;
   return d;
 }
-/** Отличия порта от эталона по полям (prev — только если эталон уже был в show/attack: до первого захода +0x14 не задан). */
+/** Отличия порта от эталона по полям (prev — только если эталон уже был в show/attack: до первого захода +0x14 не задан;
+ *  dieDir +0x1c ctor тоже не задаёт — сравнивается, только когда смерть велена). */
 export function dragonDiff(p: Dragon, o: ODragon, prevKnown: boolean): string[] {
   const out: string[] = [];
-  for (const k of FIELDS) if ((p as unknown as Record<string, number>)[k] !== o[k]) out.push(`${k}: порт ${(p as unknown as Record<string, number>)[k]}, эталон ${o[k]}`);
+  for (const k of FIELDS) if (!(k === 'dieDir' && !o.dieReq) && (p as unknown as Record<string, number>)[k] !== o[k]) out.push(`${k}: порт ${(p as unknown as Record<string, number>)[k]}, эталон ${o[k]}`);
   for (const k of FLAGS) if (p[k] !== (o[k] !== 0)) out.push(`${k}: порт ${p[k]}, эталон ${o[k]}`);
   if (prevKnown && p.prev !== o.prev) out.push(`prev: порт ${p.prev}, эталон ${o.prev}`);
   return out;
@@ -81,11 +82,37 @@ function logDecisions(r: ORecord): { total: number; td: [number, number] }[] {
   return out;
 }
 
-/** Сверка записи: W, H — размер карты провинции (клеток карты). */
-export function checkRecord(r: ORecord, W: number, H: number): Report {
+/** ГСЧ на k шагов назад (LCG обратим: A нечётно) — для кадра появления, где состояния «до» в записи нет. */
+const A_INV = (() => { let v = RNG_A; for (let i = 0; i < 5; i++) v = Math.imul(v, (2 - Math.imul(RNG_A, v)) | 0); return v >>> 0; })(); // число: итерации Ньютона для обратного по модулю 2^32
+const rngBack = (rng: [number, number], k: number): RngState => { let x = rng[1]; for (let i = 0; i < k; i++) x = Math.imul((x - RNG_C) | 0, A_INV) >>> 0; return { count: rng[0] - k, x }; };
+
+/** Сверка записи: W, H — размер карты провинции (клеток карты); spawn — клетка карты, где миссия ставит дракона (кадр
+ *  появления сверяется от newDragon: «до» в записи нет — вход в провинцию и первый кадр в одном шаге эталона). */
+export function checkRecord(r: ORecord, W: number, H: number, spawn?: { x: number; y: number }): Report {
   const rep: Report = { id: r.id, steps: [], decisions: [], burns: [], draws: [], compared: { dragon: 0, ball: 0, splash: 0 }, dieAt: null };
   const logs = logDecisions(r);
   let shown = false;
+  const first = r.frames.find(f => f.ufos.some(u => u.kind === 'dragon'));
+  const fd = first?.ufos.find((u): u is ODragon => u.kind === 'dragon');
+  if (spawn && first && fd && fd.state === DSTATE.show && fd.frame === 0) {
+    const men = menOfFrame(r, first);
+    let best: { k: number; diff: string[]; d: Dragon } | null = null;
+    for (let k = 1; k <= K_MAX; k++) { // Rnd дракона — где-то в первом кадре: от ГСЧ после кадра назад
+      const d = newDragon(spawn.x, spawn.y), e = envFor(W, H, men, rngBack(first.rng, k));
+      dragonStep(d, e);
+      const diff = dragonDiff(d, fd, false);
+      if (!best || diff.length < best.diff.length) best = { k, diff, d };
+      if (!diff.length) break;
+    }
+    rep.steps.push({ f: first.f, kind: 'dragon', diff: best!.diff, k: best!.k, note: 'появление' });
+    rep.draws.push({ f: first.f, what: 'заход (появление)', k: best!.diff.length ? null : best!.k });
+    const d = newDragon(spawn.x, spawn.y); d.dir = fd.dir;
+    const ch = chooseTarget(d, tileCounts(men, W, H), W, H, rngBack(first.rng, 0));
+    const lg = logs[0] ?? null;
+    rep.decisions.push({ f: first.f, td: [ch.tdX, ch.tdY], total: ch.total, C: ch.C, logTD: lg?.td ?? null, logTotal: lg?.total ?? null, random: ch.random, k: best!.diff.length ? null : best!.k });
+    rep.compared.dragon++;
+    shown = true;
+  }
   for (let i = 0; i + 1 < r.frames.length; i++) {
     const a = r.frames[i], b = r.frames[i + 1];
     if (b.f !== a.f + 1) continue;
@@ -110,7 +137,7 @@ export function checkRecord(r: ORecord, W: number, H: number): Report {
         const d = portDragon(ad);
         d.dir = bd.dir;
         const ch = chooseTarget(d, tileCounts(men, W, H), W, H, rngAt(a.rng, (best!.k ?? 0) + 1));
-        const lg = logs[rep.decisions.length] ?? null;
+        const lg = logs[rep.decisions.length] ?? null; // печать — по порядку заходов (появление — первым)
         rep.decisions.push({ f: b.f, td: [ch.tdX, ch.tdY], total: ch.total, C: ch.C, logTD: lg?.td ?? null, logTotal: lg?.total ?? null, random: ch.random, k: best!.diff.length ? null : best!.k });
       }
       const fired = best!.pushed.find((u): u is DragonBall => u.kind === 'ball');

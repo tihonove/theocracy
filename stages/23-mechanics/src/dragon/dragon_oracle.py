@@ -109,11 +109,23 @@ class DragonTracer:
 
 
 def wait_frames(s, n, timeout, until=None):
+    """Ждать n кадров провинции; окно (итог миссии, итог боя) останавливает кадры — через 4 с без кадров: Ok окна итога
+    (BRIEF_OK), затем Continue окна итога боя (400, 424) — так игра выходит на Realm (М6: провал — «Dragon Mission not stopped»)."""
     f0 = s.mem.frame()
     t0 = time.time()
+    last, tl = f0, time.time()
     while s.mem.frame() < f0 + n and time.time() - t0 < timeout:
         if until and until():
             break
+        f = s.mem.frame()
+        if f != last:
+            last, tl = f, time.time()
+        elif time.time() - tl > 4:
+            s.shot(f'stall-{f}', park=(400, 560))
+            s.live(f'move {mo.BRIEF_OK[0]} {mo.BRIEF_OK[1]}', 'sleep 0.3', f'click {mo.BRIEF_OK[0]} {mo.BRIEF_OK[1]}', 'sleep 2',
+                   'move 400 424', 'sleep 0.3', 'click 400 424', 'sleep 2')
+            s.ev('stall', frame=f)
+            tl = time.time()
         time.sleep(0.2)
     return s.mem.frame() - f0
 
@@ -165,7 +177,7 @@ M6_JS = ('const m6 = g.missions.missions[5]; m6.flags[1] = 1; m6.flags[2] = 1; m
          'm.voidPosReason = 0; m.items = []; m.doing = 0; return m; }; '
          'for (let i = 0; i < 10; i++) p.men[0].singles.push(mk()); ')
 RING_JS = ('const cave = p.buildings.filter(b => b.unkC & 2).at(-1); const b = mk(); b.items = [{ type: 0x15, flag: 0, handle: 0 }]; '
-           'b.building = cave.index; p.men[0].singles.push(b); ')
+           'b.building = cave.index; cave.workers.push(b.index); cave.menInside++; p.men[0].singles.push(b); ')
 
 
 def m6(sid, js, frames):
