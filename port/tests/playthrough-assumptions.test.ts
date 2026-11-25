@@ -14,6 +14,6 @@ describe('сводный список допущений (assumptions-all.md)', 
     for (const n of [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) expect(docs.some(d => d.n === n), `этап ${n}`).toBe(true); // число: этапы реализации
     expect(text.indexOf('## Самое важное для играющего')).toBeLessThan(text.indexOf('## Оглавление'));
     for (const d of docs) expect(text).toContain(`## Этап ${d.stage}`);
-    for (const w of ['Дракон', 'Лодка испанцев', 'Звук', 'Ролики', 'отскока лучника', 'Туман', 'Р-1', 'Р-2', 'Р-3', 'Р-4', 'Палатка лагеря']) expect(text).toContain(w);
+    for (const w of ['Дракон', 'Звук', 'Ролики', 'отскока лучника', 'Туман', 'Р-1', 'Р-2', 'Р-3', 'Р-4', 'Палатка лагеря']) expect(text).toContain(w);
   });
 });

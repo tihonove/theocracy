@@ -239,8 +239,7 @@
 - `port/src/combat/cast.ts` — `if (!inMen(c.g, x, y) || !freeCell(c.g, x, y)) return null; // CreateMan: занята или непроходима (клетка рамки — тоже ❓)`
 - `port/src/combat/cast.ts` — `leaveTeam(c, m); // Man_Die старого (FUN_080974d0): выход из отряда — как при смерти ❓ (прочее Man_Die не делается)`
 - `port/src/combat/cast.ts` — `if (x < 0 || y < 0) return null; // ❓ отрицательные: у оригинала индекс таблицы DAT_0865a420 вне её — не бывает в провинции`
-- `port/src/combat/cast.ts` — `*  старой клетке (cLightningUFO — вид ❓, в ufoList не кладётся), FUN_0809c5e0 (путь и цель-точка сняты), цель := клетка,`
-- `port/src/combat/cast.ts` — `*  is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */`
+- `port/src/combat/cast.ts` — `*  клетке (lightning.ts); нет — «Teleport is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */`
 - `port/src/combat/cast.ts` — `/** cMan_ChPriest::vslot29 0x8245040: convertTimer := *(u16*)0x84c8b4d (= 1 в .data, в selap нет ❓ — перезаписывается ли`
 - `port/src/combat/damage.ts` — `*  заклинателю (int)(d·SPELLHIT_TO_EXPERIENCE_PERCENT/100.0) (= 0) 📖. Без заклинателя проверка «враг» не делается ❓`
 - `port/src/combat/drop.ts` — `// для Man_CloneAsCaste). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
@@ -282,7 +281,6 @@
 - `port/src/combat/items.ts` — `*  строки), люди в радиусе (cLookAroundInterface FUN_08065e10; порядок обхода — как в оригинале ❓), направление от`
 - `port/src/combat/items.ts` — `/** MG Mask of GOD: свой урон ×10, урон по владельцу (любой) 0 ❓ отладочный. */`
 - `port/src/combat/items.ts` — `*  начальный флаг 0 ❓). */`
-- `port/src/combat/items.ts` — `*  ❓ не разобрано, урон не меняет). */`
 - `port/src/combat/items.ts` — `*  счётчик 0. Смысл fearTimer — ❓. */`
 - `port/src/combat/items.ts` — `/** Надет (cMagicItem +2 equipped; в сохранении — MagicItem.flag ❓ соответствие). */`
 - `port/src/combat/live.ts` — `/** Потери по ходу боя (смерти в кадре боя, счётчик порта ❓ — у оригинала его нет): игрок, враги. */`

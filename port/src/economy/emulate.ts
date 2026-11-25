@@ -1,6 +1,7 @@
 // Эмуляция зданий за прошедшие игровые секунды (Building_Emulate 0x81b6590): стройка (Building_ConstructStep 0x81b65f0),
 // выработка (ProdBuilding_Produce 0x81ba390, MineBuilding_Produce 0x81ba700, JewelryBuilding_Produce 0x81bb0a0),
-// обучение (School_EducationEmulation 0x81b8c60), логова (cAnimalBuilding::vslot15 0x81b9470) — school.ts.
+// обучение (School_EducationEmulation 0x81b8c60), логова (cAnimalBuilding::vslot15 0x81b9470) — school.ts,
+// оружейная Hall of Wonders (cBld_Armourer::vslot12 0x827ec70) — armoury.ts.
 // Ресурсы берутся из «кэша» прохода (Cache: have/added — local_3c/aiStack_20 Province_Emulate), а не со склада напрямую.
 // Пометки: 📖 код, ✅ эталон, ❓ предположение. construction.md, production.md.
 
@@ -12,6 +13,7 @@ import { limitOf, putStock, takeStock, type Cache, type Ledger } from './stock.t
 import { assignedTo, unassign, alive } from './men.ts';
 import { educationEmulation, animalEmulation } from './school.ts';
 import { msg, MSG } from './events.ts';
+import { armouryEmulate } from './armoury.ts';
 
 export interface EmuCtx {
   st: GameState;
@@ -34,6 +36,7 @@ export function emulateBuilding(e: EmuCtx, b: Building, sec: number): void {
   if (kind === 'prod') produce(e, b, sec);
   else if (kind === 'mine') mineProduce(e, b, sec);
   else if (kind === 'jewelry') jewelryProduce(e, b, sec);
+  else if (kind === 'armoury') armouryEmulate(e, b, sec); // cBld_Armourer::vslot12 0x827ec70 — цикл Wonderbow (armoury.ts)
   if (kind === 'school' || kind === 'animal' || kind === 'pyramid') educationEmulation(e, b, sec);
   if (kind === 'animal') animalEmulation(e, b, sec);
 }

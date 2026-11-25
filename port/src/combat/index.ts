@@ -3,12 +3,13 @@
 import type { CombatModule } from '../core/index.ts';
 import { combatFrame, ordered, spellBody, stepToward } from './frame.ts';
 import { combatCommand } from './orders.ts';
+import { dragonCommand } from './dragon.ts';
 import { battleOps } from './tactics-ops.ts';
 import { referencedIn } from './fight.ts';
 
 /** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
 export function originalCombat(): CombatModule {
-  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, spellBody, battleOps, referenced: referencedIn, command: combatCommand };
+  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, spellBody, battleOps, referenced: referencedIn, command: (s, c, ctx) => dragonCommand(s, c, ctx) || combatCommand(s, c, ctx) };
 }
 
 export * from './castes.gen.ts';
@@ -37,4 +38,8 @@ export * from './itemclass.gen.ts';
 export * from './pickup.ts';
 export * from './formation-fight.ts';
 export * from './cast.ts';
+export * from './dragon.ts';
+export * from './dragon.gen.ts';
+export * from './lightning.ts';
+export * from './lightning.gen.ts';
 export * from './tactics-ops.ts';

@@ -17,6 +17,7 @@ export const C = {
   JudasPriest3: caste('JudasPriest3'), JudasPriest4: caste('JudasPriest4'), JudasPriest5: caste('JudasPriest5'),
   Slave: caste('Slave'), Swordsman: caste('Swordsman'), Lama: caste('Lama'), MoJaguar: caste('MoJaguar'),
   LamaDriver: caste('LamaDriver'), Spy: caste('Spy'), Trader: caste('Trader'), Comm1: caste('Comm1'),
+  Dragonkiller: caste('Dragonkiller'), // Wonderbow (cMan_Dragonkiller) — изделие Hall of Wonders (armoury.ts)
   none: CASTES.length,
 } as const;
 

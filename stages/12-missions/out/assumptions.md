@@ -140,8 +140,6 @@
 - `port/src/missions/descr/m03.ts` — `const VISION_RANGE = 3; // число: дальность осмотра = 3·обзор (как cSpell::GetRange — база 3·обзор) ❓ замена тумана`
 - `port/src/missions/descr/m03.ts` — `/** Видит ли игрок человека (Man_IsVisibleToPlayer == 2 — не видит). Тумана войны в порте нет ❓: «видим» — в пределах`
 - `port/src/missions/descr/m04.ts` — `*  пустеет (люди — в точку входа) ❓. Возврат — число людей. */`
-- `port/src/missions/descr/m06.ts` — `// Дракона (cDragon / cDragonBall: ИИ, урон, ГСЧ) в порте нет ❓ — миссия создаёт событие; цель (кольцо в пещеру), успех и`
-- `port/src/missions/descr/m06.ts` — `*  забирается. Порт смотрит каждый Check, есть ли такой человек в здании (Man.building) ❓ (у оригинала — в момент входа). */`
 - `port/src/missions/descr/m07.ts` — `const ARMOURY = 6; // число: байт 0x865a766 = таблица[6] (Armoury ❓)`
 - `port/src/missions/descr/m08.ts` — `*  людей в здании (Man.building) ❓ (у оригинала — в момент входа). */`
 - `port/src/missions/descr/m09.ts` — `// в порте (бой этапа 8 их не держит) ❓: событие`
@@ -158,7 +156,6 @@
 - `port/src/missions/handler.ts` — `// stages/12-missions/out/formulas.md §1 (поля, номера), §3 (раскладка .tsg). Пометки: ✅ эталон / 📖 код / ❓ догадка.`
 - `port/src/missions/mancfg.ts` — `/** Путь файла миссии N (sprintf «misi%03d.man» ❓ формат — по именам файлов игры). */`
 - `port/src/missions/people.ts` — `const DOING_DYING = 2, DOING_GHOST = 10; // число: значения doing +0x11c (2 — умирает ❓, 10 — призрак)`
-- `port/src/missions/spain.ts` — `// TODO(В2/Г): FUN_081ed050(p) — лодка cPunt в провинции 15/25/32 (картинка провинции; puntChecked ❓)`
 - `port/src/missions/windows.ts` — `// Имена — файлы data/mission/<имя>.raw. Ветки *_e1/*_f1 у М1, М2, М7 — тем же вызовом, что e0/f0 ❓. Текст —`
 - `port/src/view/missions/info.ts` — `/** Путь картинки по имени из события ('' — нет картинки ❓: не разобрано в коде). */`
 - `port/src/view/missions/info.ts` — `/** Кадр окна миссии (cVOMissionInfo::vslot1). Нет картинки ('') — чёрный фон / без накладки ❓. */`

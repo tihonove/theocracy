@@ -1,0 +1,26 @@
+# пересоздать: cd port && WB_RECREATE=1 npx vitest run tests/wonderbow-oracle.test.ts; python3 -I stages/23-mechanics/src/wonderbow/oracle.py all  (живой эталон, ~10 мин)
+# game.log — не в манифесте (номер дисплея, адреса); вход — a4-s3 этапа 14
+b7878372a4766702a45139b5e9d15d0ca4fbcee0f25f1dbd01c89ab41e64e940  23-mechanics/wonderbow/wb-cycle/before.tsg
+ffc121855fc3d5085b533330ea267d951bce6e1cbef5bffcef50f37ee414e1ee  23-mechanics/wonderbow/wb-cycle/meta.json
+a4a9b82b853c6a70d271ca9c198770135ce7cc5fd5d6cb9423c7ba1249db47fb  23-mechanics/wonderbow/wb-cycle/panel.png
+f40dd2f6a0d6ac3dae2d8eebc1803ace758c2bda15587ae3333212fa5ccb2bb6  23-mechanics/wonderbow/wb-cycle/scenario.json
+07f6476ae969acc9e92c8db602cef1e942a23e9545877c4eedc004c2952575d7  23-mechanics/wonderbow/wb-cycle/t1.tsg
+f9ba8db2c7230d1f81b554f44533619277078eca12260599151d65cdcbe24c32  23-mechanics/wonderbow/wb-cycle/t2.tsg
+35c2723d6232f61bac878617e8a33c16d9d8094418c8bcb9688328c3046498f7  23-mechanics/wonderbow/wb-cycle/t3.tsg
+d72f315ef9c920d598bc434554d5685a94cc9abeff7173b86be26d2f20d2ba57  23-mechanics/wonderbow/wb-cycle/t4.tsg
+a5439ebc203650ec91fc059cf10c2c163f26f4f3d21080973842b6757d196634  23-mechanics/wonderbow/wb-cycle/t5.tsg
+bf210b2c0171d9a6c0abb8fc36213fd75b7377bb6f1f32b239744f76bb57f29f  23-mechanics/wonderbow/wb-nowood/before.tsg
+3c10a027fa2a404c7b3d2811fe98111483dac715c9a9bea88c2139ce24a03264  23-mechanics/wonderbow/wb-nowood/meta.json
+578e5aaa7c25cdcbfb003ac4b1b315d66a2c9385e21a355333369e9581a50595  23-mechanics/wonderbow/wb-nowood/panel.png
+0f666818b0316d9a166647484ad28ad1501a3e3c545f5f088db0e83361a65b1a  23-mechanics/wonderbow/wb-nowood/scenario.json
+702938a28f332b18249baf6a7eb3656c470a3eb3e5454b68c5a51fe399667f38  23-mechanics/wonderbow/wb-nowood/t1.tsg
+3194cefc3baf8c4283fd2a78735f04dcc2d5499546af82a711997d4fa3316b99  23-mechanics/wonderbow/wb-nowood/t2.tsg
+a8df2ebc7297cb85eebfcb0d8152dae8427640bc85a2a1fb293fbf10b7881224  23-mechanics/wonderbow/wb-nowood/t3.tsg
+bb8bfa50a962df5ec6ae2f1c933cd3af2906934b74906b06b8b7430dca918601  23-mechanics/wonderbow/wb-short/before.tsg
+216e11d1835a5688090d4d7a5b382d83cae9efa38c5fa86c7ef7684df4df887a  23-mechanics/wonderbow/wb-short/meta.json
+c50fd2dbdb69d15bf20e2d32bebed3a185f2092a9ffecc6616fbe9580b9789fb  23-mechanics/wonderbow/wb-short/panel.png
+6e6616a640b52b664a5dfdec3ffb6af40b4804ac066562f9b0913e0187fa9e6c  23-mechanics/wonderbow/wb-short/scenario.json
+386942627b24244d5b97e940f2330d4809f44e6650eaccb78d4e93c8637bb115  23-mechanics/wonderbow/wb-short/t1.tsg
+3e06bc333131b3682f1b5b0499f7d3f767ea3feccd68d21efb40b373fdab5f39  23-mechanics/wonderbow/wb-short/t2.tsg
+ad9c6f5ce2178550c7f12a597dad44193805ae1f2d2d047f4f170cc6c3b700b3  23-mechanics/wonderbow/wb-short/t3.tsg
+9a913fef2d650e61c57f45e4eb2401bd94142b95146907674944cd02ce744dbb  14-panels/a4/saves/a4-s3/X.tsg

@@ -12,7 +12,7 @@ import { isAlive, isEnemyTribe, reveal, type Fighter } from './fighter.ts';
 import { attackRange, combatOf, setAttackCooldown, updateSpeed } from './formulas.ts';
 import { heroRange } from './heroes.ts';
 import { dirTo, manAt, manDistance, menOfFrame, removeFromGrid, step } from './grid.ts';
-import { DOING, MODE, STATUS, fightOf, isSpellUfo, liveOf, provLive, type ManFight } from './live.ts';
+import { DOING, MODE, STATUS, fightOf, isMissile, liveOf, provLive, type ManFight } from './live.ts';
 import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, seeNow, serviceOne, takeReady } from './look.ts';
 import { animOf, cellType, fighterFor, goToWork, setDoing, walkToTarget, type MoveCtx } from './move.ts';
 import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.ts';
@@ -571,7 +571,7 @@ function refsTo(men: Iterable<Man>, p: Province, idx: number): boolean {
     if (rt.shooter === idx) return true;
     if (ft && (ft.target === idx || ft.attackTarget === idx || ft.look.found === idx || ft.look.man === idx)) return true;
   }
-  return (provLive(p).ufos ?? []).some(u => !isSpellUfo(u) && (u.shooter === idx || u.target === idx));
+  return (provLive(p).ufos ?? []).some(u => isMissile(u) && (u.shooter === idx || u.target === idx));
 }
 
 /** Шов ядра manReferenced (этап 20, Р-4): ссылки живых на человека в провинции без кадра (закрытой) — те же поля, что

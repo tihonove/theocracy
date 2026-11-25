@@ -7,7 +7,7 @@
 
 import { BUILDING_TYPES, CASTES, isAlive, menOf, RESOURCE_NAMES, storedInStores, SECONDS_PER_DAY, type Building, type GameState, type Params, type Province } from '../core/index.ts';
 import {
-  birthPeriod, birthsPerYear, buildPercent, C, costOf, countAdults, depositMaxOf, depositPercent, educatedCaste, educationLevel,
+  armouryDaysLeftOf, birthPeriod, birthsPerYear, buildPercent, C, costOf, countAdults, depositMaxOf, depositPercent, educatedCaste, educationLevel,
   finishInOf, hasGovernor, hospitalLevel, isDemolished, isHungry, jewelRecipe, learning, masterCasteOf, monthlyOf, producedOf, provinceRate, R,
   recount, roomOf, schoolDaysLeft, schoolSlavesNeeded, specOf, teachesForever, storageOf, termOf, workersPanel, type Ledger,
 } from '../economy/index.ts';
@@ -74,10 +74,13 @@ export const ECONOMY_VALUES = {
     const cost = costOf(b.type, q.params);
     return b.needLeft.map((n, r) => (cost[r] ? `${resName(r)} ${n}` : '')).filter(Boolean).join(', ');
   },
-  /** «Days left» школы (School_DaysLeft 0x81b90d0: при обучении — round(таймер/сутки), иначе −1) 📖 ✅ E1–E3. Без сброса
+  /** «Days left» оружейной (vslot64, armouryDaysLeftOf) и школы (School_DaysLeft 0x81b90d0: при обучении — round(таймер/сутки), иначе −1) 📖 ✅ E1–E3. Без сброса
    *  таймера, который делает функция оригинала (вид не меняет состояние). */
   'bld.daysLeft': (q: EconQuery): number | null => {
-    const b = buildingOfQuery(q);
+    const b = buildingOfQuery(q), p = provinceOfQuery(q);
+    // оружейная (Hall of Wonders): cBld_Armourer::vslot64 0x827f830 — дни до Wonderbow, «----» без рабов или без дерева
+    // в провинции (vslot68 resTotal[2] — Ledger.total) 📖 (этап 23, armoury.ts)
+    if (b?.armoury && p && !b.underConstruction) return armouryDaysLeftOf(b, q.params, ledgerOf(q, p).total[R.wood]);
     if (!b?.school) return null;
     return learning(b) ? schoolDaysLeft(b.school.learnTimer, true) : -1;
   },

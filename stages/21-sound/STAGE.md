@@ -47,4 +47,27 @@ Prophecy звучит как оригинал: интерфейс, постро�
 —
 
 ## Входящие
-—
+- 2026-11-25, от этапа 23 (дракон М6, `stages/23-mechanics/out/dragon.md` §6): звуки дракона — таблица сэмплов `cCDPlayer`
+  0x8648280 + 4·id (сверка id ↔ файл по `cWallDestruct` 0x1c walldest и `cBullet` 0xe gbullet): **0x1d `events/dattack.wav`,
+  0x1e `events/dragon.wav`, 0x1f `events/ddeath.wav`**. `FUN_081a3030(&0x8648274, id, громкость)` 0x81a3030 — громкость по месту
+  (`FUN_08178d80` → `FUN_081a2900`: место дракона, камера) и `cSoundServer::Play`; `FUN_081a30e0` 0x81a30e0 — только громкость.
+  В `cDragon::vslot2` 0x8178810: Play 0x1d — начало захода (none → show, возврат 0x81789a6) и начало ухода (fly → hide,
+  0x8178bcd); Play 0x1e — начало атаки (fly → attack, 0x8178b69); Play 0x1f — смерть (+0x22). Громкость каждый кадр: show —
+  0x1d, hide и die — 0x1f. Шар и взрыв звука не зовут. В порте — событие `dragon` (`port/src/combat/dragon.ts`) с полем
+  `sound` ('dattack' | 'dragon' | 'ddeath') и местом x, y в пикселях вида — слушать его; код `port/src/sound/` этап 23 не трогал.
+- 2026-11-25, от этапа 23 (Wonderbow, `stages/23-mechanics/out/wonderbow.md` «Звук»): в самом цикле оружейной Hall of
+  Wonders (`cBld_Armourer::vslot12` 0x827ec70, `vslot64` 0x827f830, `cArmouryBuilding::vslot62` 0x81bccf0) звук **не
+  вызывается**. У здания — звук работы `data/sounds/builds/harmor.wav`: `cData_Sample` в статическом инициализаторе
+  (`DAT_08672eec`, `_other/08270000-0827ffff.c`), `Armourer_InitCommon` 0x827e9c0 кладёт его в `workSound`; крутит общий код
+  постройки `cBuilding::vslot55` 0x81b4980 (`cSoundServer::PlayLoop`, открытая провинция, внутри есть люди, громкость по
+  месту здания). Гибель раба на Wonderbow (`Man_Die` → `FUN_080974d0`) только глушит канал человека (`cAO::Stop`).
+  События порта для вида/звука: `armourySlaveDied`, `wonderbowMade` (economy/events.ts) — своего сэмпла у оригинала нет.
+- 2026-11-25, от этапа 23 (лодка испанцев, `stages/23-mechanics/out/punt.md` §6): **звуков нет** — в `cPunt` (0x817a340,
+  vslot2 0x817aa40, vslot3 0x817a490), `FUN_081ed050` 0x81ed050, `FUN_0817a380` и в высадке `cMissionTimer_Spain0/1::vslot3`
+  (0x82138d0 / 0x8213ad0) вызовов `cSoundServer`/таблицы сэмплов нет (у высадки — окно MissionInfo и ролик `spain.mpg`). Событие
+  порта `puntAdded` (missions/punt.ts) — только для журнала/вида.
+- 2026-11-25, от этапа 23 (молния Spears of Lightning, `stages/23-mechanics/out/lightning.md` §5): **звуков нет** — в
+  `cLightningUFO` (ctor 0x820dd80, vslot2 0x820e260, vslot3 0x820de60), `cMI_Spears_of_Lightning::vslot4` 0x81fe700 (только
+  `printf "MI_SOF:Special Hit"`), приказе телепорта FUN_080a9bb0 и ветке mode 9 `cMan::Process` вызовов `cAO`
+  (FUN_081a3030/FUN_081a30e0) и таблицы сэмплов нет. Звучат только сам удар/бросок (как без предмета) и заклинание телепорта
+  (Soul5). Своего события у молнии нет: объект в ufoList (`combat/lightning.ts`), удар — событие `manHit`.

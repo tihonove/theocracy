@@ -10,8 +10,10 @@ import { combatOf } from './formulas.ts';
 import { heroDealt } from './heroes.ts';
 import { HIT_MISSILE, itemsDealt } from './items.ts';
 import { manAt, step } from './grid.ts';
-import { isSpellUfo, provLive, type Missile, type Ufo } from './live.ts';
+import { isMissile, isSpellUfo, provLive, type Missile, type Ufo } from './live.ts';
+import { dragonUfoStep } from './dragon.ts';
 import { spellUfoStep } from './cast.ts';
+import { isLightningUfo, lightningStep } from './lightning.ts';
 import { fighterFor, type MoveCtx } from './move.ts';
 
 const CELL_W = 32, CELL_H = 20; // число: пикселей клетки людей вида (cManMatrix +0x40 = 0x20, +0x44 = 0x14 — FUN_0814b2a0)
@@ -136,16 +138,21 @@ function area(c: MoveCtx, u: Missile): void {
   }
 }
 
-/** Шаг 11 кадра: снаряды и заклинания (cSpell::Process — шов магии, этап 9) по порядку вставки; вернувшие true —
- *  удаляются 📖 (прочие cUFO — этап 12). */
+/** Шаг 11 кадра: снаряды, заклинания (cSpell::Process — шов магии, этап 9), дракон М6 с шаром и взрывом (dragon.ts) и
+ *  молнии (lightning.ts) — этап 23 — по порядку вставки; вернувшие true — удаляются 📖. Обход cProvince::Do (0x81da420): «следующий» читается ДО шага
+ *  текущего, новые встают в хвост — поэтому вставленный во время шага 11 (шар дракона, взрыв) шагает в этом же кадре,
+ *  если вставивший был не последним, и со следующего кадра — если последним 📖 (из шага 11 вставляют семья дракона и молния —
+ *  попаданием заклинания владельца Spears of Lightning). */
 export function ufoFrame(c: MoveCtx): void {
   const pc = provLive(c.p);
-  const list = pc.ufos ?? [];
-  const keep: Ufo[] = [];
+  const list = (pc.ufos ??= []);
+  const gone = new Set<Ufo>();
   for (let i = 0; i < list.length; i++) {
+    const last = i + 1 >= list.length; // «следующего» нет — вставленные сейчас ждут следующего кадра
     const u = list[i];
-    if (!(isSpellUfo(u) ? spellUfoStep(c, u.spell) : ufoStep(c, u))) keep.push(u);
+    const del = isSpellUfo(u) ? spellUfoStep(c, u.spell) : isLightningUfo(u) ? lightningStep(u) : isMissile(u) ? ufoStep(c, u) : dragonUfoStep(c, u);
+    if (del) gone.add(u);
+    if (last) break;
   }
-  // снаряды, выпущенные во время шага 11 (их нет: выстрел — из шага 9), сохраняются
-  pc.ufos = keep.concat((pc.ufos ?? []).slice(list.length));
+  pc.ufos = (pc.ufos ?? list).filter(u => !gone.has(u));
 }

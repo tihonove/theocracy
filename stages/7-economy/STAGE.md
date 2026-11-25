@@ -181,6 +181,14 @@
   нейтралам, груз отряда (`out/assumptions.md`); путь людей — жадный шаг до этапа 8.
 
 ## Входящие
+- 2026-11-25, от этапа 23 (Wonderbow): E10 разобран и сделан — `port/src/economy/armoury.ts` (cBld_Armourer::vslot12
+  0x827ec70), вызов из `emulateBuilding` (kind `armoury`), разбор `stages/23-mechanics/out/wonderbow.md`, ✅ 3 сценария
+  (`stages/23-mechanics/out/scenarios.md` «Wonderbow»). Устарело в ваших `out/`: строка E10 `formulas.md` («вне … не
+  разобрал»), п. 10 «Вне этапа»/«Hall of Wonders» в `assumptions.md`. Ещё правки в `economy/`: `ids.ts` (+C.Dragonkiller),
+  `events.ts` (+`armourySlaveDied`, `wonderbowMade`), `commands.ts` (новое здание — `armoury` [0,0,1,0]: +0x18c = 1),
+  `pass.ts` (`afterLoad`: +0x18c = 1, как ctorLoad 0x827e8c0), `work.ts` (носильщики Hall of Wonders —
+  `WOOD_TRANSPORT_PERCENT`, Armourer_InitCommon 0x827e9c0; было 0 ❓; `transportPercent` экспортирован) — блок «❓ в коде»
+  вашего `assumptions.md` перегенерирован (строка work.ts).
 - 2026-11-15, **этап 20** (Р-1 этапа 13, коммит 3615e05): команда `build` принимает Tent (лагерь игрока, клавиша L): новый
   файл `economy/camp.ts` (`newCamp`: cBldReg_Tent::vslot1 / cBld_Tent::cBld_Tent 0x827af40 + vslot10 0x827b6d0 — 2×2, готов,
   needLeft пуст, первый свободный хэндл); в `commands.ts` — 2 строки (Tent мимо `sizeOf`, `newCamp` вместо `newBuilding`).

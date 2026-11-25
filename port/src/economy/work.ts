@@ -129,12 +129,14 @@ export function framesPerStep(speed: number, dir: number): number {
 
 // ------------------------------------------------------------------ здания: носильщики
 
-/** *_TRANSPORT_PERCENT (+0xbd) по производимому ресурсу (<Тип>_InitCommon) 📖; у прочих — 0 ❓ (Hall of Wonders и др.). */
-function transportPercent(b: Building, ctx: SimContext): number {
+/** *_TRANSPORT_PERCENT (+0xbd) по производимому ресурсу (<Тип>_InitCommon) 📖; Hall of Wonders — WOOD_TRANSPORT_PERCENT
+ *  (Armourer_InitCommon 0x827e9c0, носят дерево — этап 23) 📖; у прочих — 0 ❓. */
+export function transportPercent(b: Building, ctx: SimContext): number {
   const P = ctx.params;
   if (b.underConstruction) return P.BUILD_TRANSPORT_PERCENT;
   const s = specOf(b.type);
   if (s.kind === 'jewelry') return P.JEWELRY_TRANSPORT_PERCENT;
+  if (s.kind === 'armoury') return P.WOOD_TRANSPORT_PERCENT;
   switch (s.prod?.resource) {
     case R.corn: return P.CORN_TRANSPORT_PERCENT;
     case R.meat: return P.MEAT_TRANSPORT_PERCENT;

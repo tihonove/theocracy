@@ -55,10 +55,8 @@ export const RESIDUAL_ECON: Readonly<Record<string, number>> = { // число: 
   // (внутри 6…8). Назначено m — совпало
   'econ-build-t1/bld-464': 128, 'econ-build-t1/bld-474': 119, 'econ-build-t1/bld-629': 145, 'econ-build-t1/bld-714': 128,
   'econ-jewel-t2/bld-464': 145, 'econ-quarry-t2/bld-476': 155,
-  // оружейная (Hall of Wonders): «Next Wonderbow … Days left» у эталона «----»; цикла Wonderbow в экономике нет (formulas.md E10
-  // «вне», этап 8) — место bld.daysLeft у не-школы пустое
-  'bld-a4-s6/bld-921': 24,
-  'bld-a4-s3/bld-921': 24,
+  // оружейная (Hall of Wonders) bld-a4-s6/bld-921, bld-a4-s3/bld-921: «Next Wonderbow … Days left» у эталона «----» — у порта
+  // тоже (этап 23: cBld_Armourer::vslot64 0x827f830, рабов не назначено → −1) — остаток 0 (было 24: места не было)
 };
 
 const report: Record<string, unknown> = {};
