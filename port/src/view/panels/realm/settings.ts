@@ -48,15 +48,24 @@ export const speedToCol = (v: number): number => ((v | 0) === -1 ? 2 : (v | 0) =
 export const colToSpeed = (c: number): number => (c === 2 ? -1 : c); // число: столбцы 0/1/2 и скорости 0/1/−1 (FUN_08166900, FUN_081668b0)
 const toU32 = (v: number) => (v < 0 ? v + U32 : v);
 
+/** Громкости без файла .gamesettings (FUN_0817b410: local_28 = 0xb300cc — Soundfx 0xb3, Ambient 0xcc) 📖; этап 21. */
+export const DEFAULT_FX = 0xb3, DEFAULT_AMBIENT = 0xcc; // число: FUN_0817b410 local_28 = 0xb300cc (Soundfx 179, Ambient 204)
+
 /**
- * Настройки без файла .gamesettings (FUN_0817b410 «Using Default» ❓): scroll — поле сохранения +0x51; громкости 0
- * (звуковой карты в порте нет — как у эталона: «FX: 0 Ambient: 0» ✅); сообщения — все «не меняется», кроме
- * «Starving in a province» (стоп) ✅ .gamesettings эталона; CD Tracks — вкл ✅; Trap Mouse — 0 ✅.
+ * Настройки без файла .gamesettings (FUN_0817b410 «Using Default» ❓): scroll — поле сохранения +0x51; громкости — умолчание
+ * FUN_0817b410: Soundfx 179, Ambient 204 📖 (этап 21: звук без файла играет на них же; эталон с `--mute` запускается с файлом,
+ * где громкости 0, — кадры окна сняты так, поэтому тесты кадров задают настройки 0/0 явно: mutedSettings); сообщения — все «не меняется»,
+ * кроме «Starving in a province» (стоп) ✅ .gamesettings эталона; CD Tracks — вкл ✅; Trap Mouse — 0 ✅.
  */
 export function defaultSettings(scroll: number): GameSettings {
   const slots = new Array<number>(17).fill(U32 - 1); // число: 17 слотов (gamesettings.ts SLOTS); −1 как u32
   slots[SLOT_OF(3)] = 0; // число: сообщение 3 «Starving» — стоп
-  return { mouse: 0, value51: scroll, volume: 0, ambient: 0, slots, unkLast: 1 };
+  return { mouse: 0, value51: scroll, volume: DEFAULT_FX, ambient: DEFAULT_AMBIENT, slots, unkLast: 1 };
+}
+
+/** Настройки, как у эталона с `--mute` (файл .gamesettings с Soundfx 0 и Ambient 0 ✅ кадры этапа 14): для сверки кадров. */
+export function mutedSettings(scroll: number): GameSettings {
+  return { ...defaultSettings(scroll), volume: 0, ambient: 0 };
 }
 
 /** Состояние окна (живёт в оболочке, пока окно открыто). trap — нажат ли флажок Trap Mouse: при открытии — только если мышь
