@@ -181,6 +181,12 @@
   нейтралам, груз отряда (`out/assumptions.md`); путь людей — жадный шаг до этапа 8.
 
 ## Входящие
+- 2026-11-25, **этап 21** (звук, заход 3Б): звуку построек (`cBuilding::vslot55` → vslot62 классов) не хватает полей в
+  состоянии ядра: (1) `cSchoolBuilding +0x22c educateForever` (FUN_081bd290: школа «работает», если educateForever или
+  educateCount) — у `Building.school` его нет, звук считает 0; (2) флаг жертвы пирамиды `+0x230` (FUN_081bc5c0 `sacrificing`) —
+  звук берёт `pyramid.unk230`, подтвердите смысл; (3) `cArmouryBuilding` «дерево на предмет − истрачено» (FUN_081bcc70,
+  +0x178…) — в состоянии нет, звук считает ≠ 0. Просьба: добавить/назвать поля (без них — допущения ❓ в
+  `stages/21-sound/out/assumptions.md`, п. 5).
 - 2026-11-25, **этап 21** (звук): события для звука, только `ctx.emit` — логика не тронута: `buildingPlaced` (команда `build`
   прошла: хэндл, тип `btype`, клетка, племя) и `buildingDemolished` (`demolish` принят) — `commands.ts`, объявления `events.ts`.
   Тесты экономики (21 файл, 542) зелёные. Ещё: `tests/economy-play.test.ts` — в PLAY_MODULES теперь и `sound=original` (этап 21),
