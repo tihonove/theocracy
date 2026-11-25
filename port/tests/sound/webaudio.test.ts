@@ -123,3 +123,24 @@ describe('звук страницы: связка с оболочкой (app/sou
     expect(soundInput(e, d)).toEqual([]);
   });
 });
+
+describe('страница: модуль звука один на сессию, громкость меню — из .gamesettings', () => {
+  it('AppSession: звук из набора модулей, master из хранилища; в меню часы звука идут; партии — тот же модуль', async () => {
+    const { AppSession, GAMESETTINGS_PATH } = await import('../../src/app/session.ts');
+    const { memoryStore } = await import('../../src/platform/store.ts');
+    const { diskFiles } = await import('../../src/platform/node/disk.ts');
+    const { writeGameSettings } = await import('../../src/core/index.ts');
+    const { originalSound, recordingMixer } = await import('../../src/sound/index.ts');
+    const saves = memoryStore();
+    await saves.putMany([[GAMESETTINGS_PATH, writeGameSettings({ mouse: 0, value51: 80, volume: 77, ambient: 100, slots: new Array(17).fill(0), unkLast: 1 })]]);
+    const rec = recordingMixer();
+    const reg = { ...REGISTRY, sound: { original: () => originalSound({ mixer: rec }) } };
+    const app = await AppSession.open(diskFiles(), 'sound=original', reg, saves);
+    expect(rec.calls[0]).toEqual({ op: 'master', fx: 77 });
+    app.input({ kind: 'move', x: 60, y: 261 }); app.tick(1000); // фокус кнопки — по кадру оболочки
+    app.input({ kind: 'down', x: 60, y: 261, button: 0, qualifier: 0 });
+    expect(app.sound!.log.some(l => l.srv === 0 && /button1/.test(l.file))).toBe(true); // кнопка меню — сервер интерфейса
+    const noSound = await AppSession.open(diskFiles(), 'economy=stub', REGISTRY, saves);
+    expect(noSound.sound).toBeNull();
+  });
+});

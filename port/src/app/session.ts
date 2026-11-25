@@ -21,7 +21,7 @@ import {
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
-import { writeGameSettings } from '../core/index.ts';
+import { readGameSettings, writeGameSettings } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
@@ -142,7 +142,12 @@ export class AppSession {
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
-    return new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves);
+    const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves);
+    if (app.sound) { // этап 21: громкость меню — из .gamesettings (как при старте игры); без звука хранилище не трогаем
+      const gs = await saves.get(GAMESETTINGS_PATH).catch(() => undefined);
+      if (gs) { try { app.sound.master(readGameSettings(gs).volume); } catch { /* битый файл — по умолчанию */ } }
+    }
+    return app;
   }
 
   /** Вид Realm текущей партии (null — партии нет). */

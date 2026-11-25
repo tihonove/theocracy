@@ -33,8 +33,11 @@ export interface Sound extends SoundModule {
   readonly log: readonly SoundLogLine[];
   /** Журнал строками (вид журнала эталона). */
   logText(): string[];
-  /** Часы без такта (меню, окно итогов): сэмплы доигрывают, каналы освобождаются. */
+  /** Часы без такта (меню, окно итогов): сэмплы доигрывают, каналы освобождаются; мастер — последний известный (без партии —
+   *  из master() или по умолчанию). */
   tick(dtUs: number): void;
+  /** Мастер-громкость Soundfx без партии (меню: .gamesettings из хранилища). В партии — из её настроек. */
+  master(fx: number): void;
   /** Что звучит сейчас: сервер, канал, сэмпл, громкость. */
   playing(): { srv: number; ch: number; file: string; L: number; R: number; pri: number; loop: boolean }[];
 }
@@ -247,7 +250,8 @@ export function originalSound(o: SoundOptions = {}): Sound {
       mx.servers.forEach((chs, srv) => chs.forEach((a, ch) => { if (a && a.ch === ch) out.push({ srv, ch, file: a.file, L: a.L, R: a.R, pri: a.pri, loop: a.loop }); }));
       return out;
     },
-    tick(dtUs) { advance(mx, dtUs); trim(); },
+    tick(dtUs) { if (fx < 0) self.master(DEFAULTS.fx); advance(mx, dtUs); trim(); },
+    master(v) { if (v !== fx) { fx = v; mx.mixer.master(v); } },
     play(events, s) {
       if (pending.length) { flush(s, 'pre'); flush(s, 'post'); pending = []; } // кадр не пришёл — события прошлого такта
       pending = [...events];

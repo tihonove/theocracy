@@ -189,6 +189,11 @@ describe('микшер: немой, записывающий; мастер = Sou
     snd.frame!(s, 0, { listener: null, terrain: () => null });
     expect(rec.calls.at(-1)).toEqual({ op: 'master', fx: 40 });
   });
+  it('без партии: tick ставит мастер по умолчанию (179), master() — из хранилища; повтор того же — без вызова', () => {
+    const rec = recordingMixer(), snd = originalSound({ mixer: rec });
+    snd.tick(10); snd.master(60); snd.master(60); snd.tick(10);
+    expect(rec.calls).toEqual([{ op: 'master', fx: 179 }, { op: 'master', fx: 60 }]);
+  });
   it('длина сэмпла: канал освобождается по времени модуля', () => {
     const snd = originalSound({ lengthUs: () => 1000 });
     const s = newGame(gameFile(INIT), null);
