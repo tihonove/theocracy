@@ -10,7 +10,7 @@
 устойчивый снимок после кадра: счётчик кадров, ГСЧ RandomServer, все cUFO семьи дракона из ufoList провинции +0x40b80 с полями,
 люди провинции: номер, племя, клетка, HP, doing, здание, командир), game.log (печать дракона: «Found %d man … TD(x,y)»,
 «TargetPos in pixel», «Dragon SHOW/FLY/ATTACK/HIDE/NONE/DIE», «Attacking», «End of Splash»), meta.json, кадры *.png.
-Память игры только читается. Подмостки: консоль провинции `dragon` (дракон в клетке под курсором — cProvinceShell 0x81f2…,
+Память игры только читается. Подмостки: консоль провинции `dragon` (дракон в клетке под курсором — разбор команд консоли cProvinceShell,
 FUN_08176b70), правка .tsg кодеком порта (М6 идёт, 43 — игроку, люди без места).
 """
 import json, re, struct, sys, threading, time
