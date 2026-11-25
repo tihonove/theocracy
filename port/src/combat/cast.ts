@@ -18,6 +18,7 @@ import { construct, place, recalcNew } from './drop.ts';
 import { cmdStop, groupOf, kill, removeFromTeam } from './squad.ts';
 import { FST, attackTargetOf, chase, defend, dropRoute, face, isCaster } from './fight.ts';
 import { dirTo, manToMapCell, mapIndex } from './grid.ts';
+import { addLightning } from './lightning.ts';
 
 /** Коды приказа «колдовать» userCmd (FUN_080a90d0 / 080a9110 / 080a90a0) 📖. */
 export const CMD_CAST = { man: 0xa, point: 0xb, self: 0xc } as const; // число: коды userCmd
@@ -103,24 +104,25 @@ function leaveTeam(c: MoveCtx, m: Man): void {
   while (g && g.members.length) removeFromTeam(c, g.members[0]);
 }
 
-/** Команда Man_Teleport (userCmd 4) — Man_ProcessUserCommand case 4 → FUN_080a9bb0 📖 (cMan.c 0x80a9bb0): mode 9, молния на
- *  старой клетке (cLightningUFO — вид ❓, в ufoList не кладётся), FUN_0809c5e0 (путь и цель-точка сняты), цель := клетка,
- *  findRouteCounter := 0. */
+/** Команда Man_Teleport (userCmd 4) — Man_ProcessUserCommand case 4 → FUN_080a9bb0 📖 (cMan.c 0x80a9bb0): mode 9, молния
+ *  cLightningUFO на старой клетке (в хвост ufoList — lightning.ts, этап 23), FUN_0809c5e0 (путь и цель-точка сняты),
+ *  цель := клетка, findRouteCounter := 0. */
 export const CMD_TELEPORT = 4; // число: код userCmd «телепорт» (Man_Teleport 0x80a8b20)
 export function teleportOrder(c: MoveCtx, m: Man, x: number, y: number): void {
   const lv = liveOf(m), mv = lv.mv;
   lv.rt.mode = MODE.teleport;
+  addLightning(c, m.x, m.y);
   dropRoute(mv);
   mv.destX = x; mv.destY = y; mv.findRouteCounter = 0;
 }
 
 /** Ветка mode 9 cMan::Process (cMan.c ~11628) 📖: FUN_08151160(dest, need 1, mode 1, без построек) — первое свободное место
- *  волной от клетки (сама клетка не берётся); есть — prov.vslot34 (перенести, Step 0x81d20c0), молния (вид); нет — «Teleport
- *  is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */
+ *  волной от клетки (сама клетка не берётся); есть — prov.vslot34 (перенести, Step 0x81d20c0), молния cLightningUFO в новой
+ *  клетке (lightning.ts); нет — «Teleport is unsuccessful», остаётся. Затем Man_GoToWork(0). Шестой аргумент FUN_08151160 (0) — радиус по умолчанию ❓. */
 export function teleportMode(c: MoveCtx, m: Man): void {
   const mv = liveOf(m).mv;
   const at = freePositions(c.g, { x: mv.destX, y: mv.destY }, 1, 1, false)[0];
-  if (at) moveInGrid(c.g, m, at);
+  if (at) { moveInGrid(c.g, m, at); addLightning(c, at.x, at.y); }
   goToWork(c, m);
 }
 

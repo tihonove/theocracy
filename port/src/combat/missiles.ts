@@ -13,6 +13,7 @@ import { manAt, step } from './grid.ts';
 import { isMissile, isSpellUfo, provLive, type Missile, type Ufo } from './live.ts';
 import { dragonUfoStep } from './dragon.ts';
 import { spellUfoStep } from './cast.ts';
+import { isLightningUfo, lightningStep } from './lightning.ts';
 import { fighterFor, type MoveCtx } from './move.ts';
 
 const CELL_W = 32, CELL_H = 20; // число: пикселей клетки людей вида (cManMatrix +0x40 = 0x20, +0x44 = 0x14 — FUN_0814b2a0)
@@ -137,10 +138,11 @@ function area(c: MoveCtx, u: Missile): void {
   }
 }
 
-/** Шаг 11 кадра: снаряды, заклинания (cSpell::Process — шов магии, этап 9) и дракон М6 с шаром и взрывом (dragon.ts,
- *  этап 23) по порядку вставки; вернувшие true — удаляются 📖. Обход cProvince::Do (0x81da420): «следующий» читается ДО шага
+/** Шаг 11 кадра: снаряды, заклинания (cSpell::Process — шов магии, этап 9), дракон М6 с шаром и взрывом (dragon.ts) и
+ *  молнии (lightning.ts) — этап 23 — по порядку вставки; вернувшие true — удаляются 📖. Обход cProvince::Do (0x81da420): «следующий» читается ДО шага
  *  текущего, новые встают в хвост — поэтому вставленный во время шага 11 (шар дракона, взрыв) шагает в этом же кадре,
- *  если вставивший был не последним, и со следующего кадра — если последним 📖 (из шага 11 вставляет только семья дракона). */
+ *  если вставивший был не последним, и со следующего кадра — если последним 📖 (из шага 11 вставляют семья дракона и молния —
+ *  попаданием заклинания владельца Spears of Lightning). */
 export function ufoFrame(c: MoveCtx): void {
   const pc = provLive(c.p);
   const list = (pc.ufos ??= []);
@@ -148,7 +150,7 @@ export function ufoFrame(c: MoveCtx): void {
   for (let i = 0; i < list.length; i++) {
     const last = i + 1 >= list.length; // «следующего» нет — вставленные сейчас ждут следующего кадра
     const u = list[i];
-    const del = isSpellUfo(u) ? spellUfoStep(c, u.spell) : isMissile(u) ? ufoStep(c, u) : dragonUfoStep(c, u);
+    const del = isSpellUfo(u) ? spellUfoStep(c, u.spell) : isLightningUfo(u) ? lightningStep(u) : isMissile(u) ? ufoStep(c, u) : dragonUfoStep(c, u);
     if (del) gone.add(u);
     if (last) break;
   }

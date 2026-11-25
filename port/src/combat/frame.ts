@@ -18,6 +18,7 @@ import { dirTo, manAt, step } from './grid.ts';
 import { itemsTick, type ItemWorld } from './items.ts';
 import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
 import { ufoFrame } from './missiles.ts';
+import { addLightning } from './lightning.ts';
 import { freshDragons } from './dragon.ts';
 import { bodyOf, castMode, chPriestLook, teleportMode } from './cast.ts';
 import { CMD } from './orders.ts';
@@ -342,6 +343,7 @@ export function itemWorld(c: MoveCtx): ItemWorld {
     around: (f, r) => lookAll(c.g, f.man.x, f.man.y, r, FLAGS.seen).map(w => fighterFor(c, w)),
     dirTo: (a, b) => dirTo(a.man, b.man),
     stop: f => { liveOf(f.man).mv.userCmd = { cmd: CMD.stop, flag: true }; },
+    lightning: (x, y) => addLightning(c, x, y),
   };
 }
 

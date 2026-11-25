@@ -7,6 +7,7 @@
 import type { Man, Province } from '../core/index.ts';
 import { newRuntime, type ManRuntime } from './fighter.ts';
 import type { DragonUfo } from './dragon.ts';
+import type { LightningUfo } from './lightning.ts';
 
 /** Режимы cMan +0x104 (таблица 0x8317190) 📖. */
 export const MODE = { move: 0, toBuilding: 1, pickUp: 3, attack: 4, rest: 6, guard: 7, patrol: 8, teleport: 9, follow: 10, cast: 11 } as const; // число: коды mode
@@ -112,11 +113,12 @@ export interface Missile {
 /** Заклинание в ufoList провинции (cSpell — объект модуля магии, шов SpellCaster) 📖 этап 9: снаряды и заклинания идут в
  *  одном списке в порядке вставки. */
 export interface SpellUfo { spell: number }
-/** ufoList: снаряды, заклинания и семья дракона М6 (cDragon, cDragonBall, cDragonSplash — dragon.ts, этап 23). */
-export type Ufo = Missile | SpellUfo | DragonUfo;
+/** ufoList: снаряды, заклинания, семья дракона М6 (cDragon, cDragonBall, cDragonSplash — dragon.ts) и молния cLightningUFO
+ *  (lightning.ts) — этап 23. */
+export type Ufo = Missile | SpellUfo | DragonUfo | LightningUfo;
 export const isSpellUfo = (u: Ufo): u is SpellUfo => 'spell' in u;
-/** Снаряд cMissile (не заклинание и не дракон). */
-export const isMissile = (u: Ufo): u is Missile => !('spell' in u) && !('kind' in u && typeof u.kind === 'string');
+/** Снаряд cMissile (не заклинание, не дракон и не молния). */
+export const isMissile = (u: Ufo): u is Missile => !('spell' in u) && !('lightning' in u) && !('kind' in u && typeof u.kind === 'string');
 
 /** Состояние боя провинции (FUN_081d7e40, cProvince +0x40a4c…+0x40e7c) 📖. */
 export interface BattleState {

@@ -40,4 +40,6 @@ export * from './formation-fight.ts';
 export * from './cast.ts';
 export * from './dragon.ts';
 export * from './dragon.gen.ts';
+export * from './lightning.ts';
+export * from './lightning.gen.ts';
 export * from './tactics-ops.ts';
