@@ -15,10 +15,10 @@ import { END, exactRun, hasRng, loadBattle, rngDirs } from './lib/rng-battles.ts
 const EXPECT: Record<string, { prov: number; rng: number; men: number; srv: number }> = {
   c2: { prov: 32, rng: 1382, men: 1320, srv: 1243 }, // число: кадры (бой 1433 кадра, сдача врага)
   B1: { prov: 31, rng: END, men: END, srv: 630 }, // число: кадры (1066)
-  B2: { prov: 31, rng: 958, men: END, srv: END }, // число: кадры (1071)
-  B3: { prov: 31, rng: END, men: 476, srv: 88 }, // число: кадры (630)
-  B4: { prov: 31, rng: 642, men: END, srv: 95 }, // число: кадры
-  C5: { prov: 32, rng: 1435, men: 1678, srv: 136 }, // число: кадры
+  B2: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (1071)
+  B3: { prov: 31, rng: END, men: END, srv: END }, // число: кадры (630)
+  B4: { prov: 31, rng: END, men: END, srv: END }, // число: кадры
+  C5: { prov: 32, rng: 1687, men: 1678, srv: 1388 }, // число: кадры
 };
 
 const SLICE = join(repoRoot, 'stages/26-battle-exact/out/records/rng-battles.json');

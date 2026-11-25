@@ -198,7 +198,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         if (!formBusy && walkToTarget(c, m)) goToWork(c, m);
         // vslot13 осмотр — только не у строевого командира с подчинёнными (0x80a1940…0x80a1986: у него vslot17 и шаг, без
         // осмотра) 📖, ✅ трасса c2/B1 этапа 26 (Comm1 с отрядом идёт без запроса осмотра: тип 10)
-        if (!team && !mv.cmdFlag && rt.mode === MODE.move) lookAround(c, m);
+        if (!team && !mv.cmdFlag) lookAround(c, m); // 0x80a19a8: и после Man_GoToWork (дошёл) — vslot13 идёт ✅ B4 @96
         if (rt.mode === MODE.move && rt.status === STATUS.walk && c.hooks.needGuard?.(m) && mv.unk17f === 0 && mv.cmdFlag) { // «застрял» — в охрану, цель-точка сохраняется
           const x = mv.destX, y = mv.destY;
           goToWork(c, m);
