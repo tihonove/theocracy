@@ -35,7 +35,8 @@ describe.skipIf(!hasPlay('c0', 'c0.tsg'))('c0: новая партия → ла�
     expect(menOf(s.save.game.realm.realmUnits.items[0].men).map(m => m.index).sort((a, b) => a - b)).toEqual(unitMen);
     // этап 26: люди отряда вышли из палатки вне реального режима (cProvince::vslot36 0x81d2ca0) — место (−1, −1),
     // voidPosReason 2, подклетка 0; tribeMask (+0x1a0) с битами 18/19 из cMan::Process — как в c0.tsg у каждого
-    const fields = (m: { x: number; y: number; voidPosReason: number; unkF8: number; unk1a0: number; index: number }) => [m.index, m.x, m.y, m.voidPosReason, m.unkF8 & 0xf, m.unk1a0]; // число: младшие 4 бита +0xf8 — подклетка
+    // и выносливость: при выходе cMan::ChangeToEmuMode 0x80965a0 (FUN_081c9da0 в cProvince::vslot2) — st = maxSt
+    const fields = (m: { x: number; y: number; voidPosReason: number; unkF8: number; unk1a0: number; index: number; cur: number[] }) => [m.index, m.x, m.y, m.voidPosReason, m.unkF8 & 0xf, m.unk1a0, m.cur[1]]; // число: младшие 4 бита +0xf8 — подклетка; cur[1] — ST
     const byIdx = (l: ReturnType<typeof menOf>) => l.map(fields).sort((a, b) => a[0] - b[0]);
     expect(byIdx(menOf(s.save.game.realm.realmUnits.items[0].men))).toEqual(byIdx(menOf(o.game.realm.realmUnits.items[0].men)));
     const p25 = s.save.game.realm.provinces.items[HOME];

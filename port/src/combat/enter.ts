@@ -21,6 +21,7 @@ const BIRD_KINDS = 6; // число: cProvince::vslot1 — вид птицы ⌊
 const BIRD_AREA = 100; // число: птиц ⌊W·H/100⌋ (cProvince::vslot1)
 const BIRD_EXTRA = new Set([2, 5]); // число: cBird::cBird — case 2 ⌊2·Rnd⌋, case 5 ⌊8·Rnd⌋
 const BIRD_FIXED = 3; // число: фаза ⌊Rnd·кадров⌋ (1) + FUN_081762e0 место x, y (2)
+const DOING_2 = 2, DOING_GHOST = 10; // число: ChangeToEmuMode 0x80965a0 — «doing != 2 && doing != 10» (10 — призрак)
 const TYPE_MASK = 0x3f; // число: тип клетки — байт [0] & 0x3f (FUN_08125e80)
 const TYPE_11 = 11, TYPE_11_AS = 5; // число: FUN_08124330 — тип 11 как 5
 const DITHER_TYPES = new Set([2, 3, 6]); // число: FUN_08124330 — (тип − 2) < 2 или тип = 6
@@ -67,4 +68,20 @@ export const enterHooks = {
     if (t) mapPrepRng(t, ctx.rng);
   },
   radarPrep: (_s: GameState, p: number, ctx: SimContext): void => { const t = ctx.terrain?.(p); if (t) radarRng(t, ctx.rng); },
+  provinceLeave: (s: GameState, p: number): void => emuModeAll(s, p),
 };
+
+/** Выход из провинции: FUN_081c9da0 — по спискам каждого племени (командиры с подчинёнными, одиночки) cMan::ChangeToEmuMode
+ *  0x80965a0 📖: живой (hp > 0), не doing 2 и не призрак (10) — выносливость до полной (st = maxSt) ✅ c0.tsg и W0 эталона
+ *  (в лагере ST падает до 6738 из 8000, в .tsg после выхода — 8000). Остальное ChangeToEmuMode (vslot 0xfc у касты 25,
+ *  перенос идущего в клетку цели с voidPosReason 3, вход в постройку цели) не сделано — out/assumptions.md ❓. */
+export function emuModeAll(s: GameState, prov: number): void {
+  const p = s.save.game.realm.provinces.items[prov];
+  if (!p) return;
+  for (const l of p.men) {
+    if (!l) continue;
+    for (const m of [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]) {
+      if (m.cur[0] > 0 && m.doing !== DOING_2 && m.doing !== DOING_GHOST) m.cur[1] = m.max[1];
+    }
+  }
+}
