@@ -89,6 +89,10 @@
   замок работы наместника — этап 16.
 
 ## Входящие
+- 2026-11-25, от этапа 23 (Wonderbow): `app/economy-values.ts` — место `bld.daysLeft` теперь есть и у оружейной Hall of Wonders
+  (cBld_Armourer::vslot64 0x827f830 → `armouryDaysLeftOf` экономики: «----» без рабов или без дерева в провинции, иначе
+  (50 − woodUsed)·(480 ч / рабы)/сутки). Кадры `bld-a4-s6/bld-921`, `bld-a4-s3/bld-921` сошлись целиком: остаток 24 → 0,
+  запись в `RESIDUAL_ECON` (`tests/economy-panels-frames.test.ts`) убрана; ❓ «Days left оружейной» в `out/assumptions.md` устарел.
 - 2026-11-14, от этапа 8 (кусок Ж): с боем в `PLAY_MODULES` (`combat=original`) открытая провинция тратит ГСЧ каждый кадр
   (переминание стоящих), а ГСЧ в `.tsg` не пишется — `direct()` в `tests/economy-panels.test.ts` давал наместнику другую сытость
   (175 против 130), два теста «дворец: …» падали. Поправлено минимально (отдельный коммит ветки `stage/8-combat`): `snap()`
