@@ -73,6 +73,9 @@ export function originalSound(o: SoundOptions = {}): Sound {
   let lastState: Readonly<GameState> | null = null;
   let lastFrames = -1;
   let pending: GameEvent[] = [];
+  /** Выбор людей ждёт кадра провинции: команды выбора 0xa…0x10 идут «трубой» и исполняются в cProvince::Do (FUN_081de5d0) —
+   *  звук в следующем кадре после щелчка ✅ order-1 (button1 на pf+1). */
+  let selectPending = 0;
   let listener: SoundListener | null = null;
   let lastView: number | undefined;
   /** Кнопка паузы cVOTime нажата (+0xb6): Press звучит, только если не нажата (cVOAButton::Press libmvos+0x46570). */
@@ -352,6 +355,8 @@ export function originalSound(o: SoundOptions = {}): Sound {
       lastView = view;
       if (inProvince) mx.pf = sc.frames;
       flush(s, 'pre');
+      if (inProvince && sc.frames !== lastFrames) for (; selectPending > 0; selectPending--) byCall('UI:select');
+      if (!inProvince) selectPending = 0;
       if (inProvince && sc.frames !== lastFrames) { // кадр провинции (cProvince::Do: фон до построек и людей)
         lastFrames = sc.frames;
         ambient(s, sc.province, f);
@@ -379,7 +384,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
           break;
         }
         case 'timeButton': timeButton(u.act); break;
-        case 'select': byCall('UI:select'); break;
+        case 'select': selectPending++; break; // в ближайший кадр провинции (команда «трубы»)
         case 'realmClick': byCall('UI:realmClick'); break;
         case 'debugKeyN': byCall('UI:debugKeyN'); break;
         case 'governor': byCall('UI:buttonPress+buyGovernor'); break;

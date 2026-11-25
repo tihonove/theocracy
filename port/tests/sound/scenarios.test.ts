@@ -47,22 +47,21 @@ describe('сценарии против эталона: сервер игры �
 });
 
 describe('приказ отряду (order-1): отклики parancs', () => {
-  it('сэмплы по порядку = эталону (ГСЧ звука), громкости — тот же набор, кроме одного человека; порядок людей — выделение', async () => {
+  it('выделение рамкой (FUN_081dde10): те же 41 человек; сэмплы по порядку = эталону (ГСЧ звука), громкости — тот же набор; button1 выбора — в кадр после щелчка', async () => {
     const rec = readRec('order-1');
     const r = await replay(rec, null);
     const p = r.log.filter(l => l.srv === 1 && /parancs/.test(l.file) && l.ev === 'play');
     const o = rec.lines.filter(l => l.srv === 1 && /parancs/.test(l.file) && l.ev === 'play');
     expect(o.length).toBe(41);
-    expect(p.length).toBe(40);
-    // ГСЧ звука: сэмпл i-го отклика не зависит от человека — первые 40 совпадают
-    expect(p.map(l => l.file)).toEqual(o.slice(0, 40).map(l => l.file));
-    // у эталона выделен ещё один человек (17/0 — слева у края рамки); прочие громкости — тот же набор
+    expect(p.length).toBe(41); // человек у края рамки — по пересечению рамок (было 40)
+    // ГСЧ звука: сэмпл i-го отклика не зависит от человека
+    expect(p.map(l => l.file)).toEqual(o.map(l => l.file));
     const lr = (ls: readonly { L?: number; R?: number }[]) => ls.map(l => `${l.L}/${l.R}`).sort();
-    const extra = [...lr(o)];
-    for (const k of lr(p)) extra.splice(extra.indexOf(k), 1);
-    expect(extra).toEqual(['17/0']);
-    // порядок эталона — по клеткам (y, затем x) ✅ (scenarios.md, С7); у порта — по списку людей
-    expect(lineKey(o[0])).toMatch(/parancs13\.wav 26 0 20/);
+    expect(lr(p)).toEqual(lr(o));
+    // порядок людей в выделении у эталона другой (не обход матрицы по положениям порта) — scenarios.md, С7
+    expect(p.map(l => `${l.L}/${l.R}`)).not.toEqual(o.map(l => `${l.L}/${l.R}`));
+    const sel = (ls: readonly { srv: number; file: string; pf: number; ev: string }[]) => ls.filter(l => l.srv === 1 && /button1/.test(l.file) && l.ev === 'play').map(l => l.pf);
+    expect(sel(r.log)).toEqual(sel(rec.lines));
   }, 120_000);
 });
 

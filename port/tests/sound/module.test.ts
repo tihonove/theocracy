@@ -164,12 +164,15 @@ describe('звуки по событиям', () => {
   it('интерфейс: кнопка — сервер интерфейса (256,256); выбор людей — button1 таблицы на сервере игры (255,255) ✅; ползунок — петля', () => {
     const s = st(), snd = originalSound();
     snd.ui!({ kind: 'button' }, null);
-    snd.ui!({ kind: 'select' }, s);
+    snd.ui!({ kind: 'select' }, s); // выбор — команда «трубы»: звук в ближайший кадр провинции ✅ order-1
+    expect(snd.log.length).toBe(1);
+    const sp: GameState = { ...s, screen: { kind: 'province', province: 0, accUs: 0, frames: 1 } };
+    snd.frame!(sp, 0, { listener: { view: 2, x: 0, y: 0, w: 800, h: 546 }, terrain: () => null });
     snd.ui!({ kind: 'slider', on: true }, s); snd.ui!({ kind: 'slider', on: true }, s); snd.ui!({ kind: 'slider', on: false }, s);
     for (const k of ['realmClick', 'debugKeyN', 'governor', 'ceremony', 'demolish'] as const) snd.ui!({ kind: k }, s);
     expect(snd.logText().slice(0, 2)).toEqual([
       `pf=0 ev=play srv=0 ch=0 file=${UI_FILES.button} L=256 R=256 pri=0 key=256 evict=- was=-1`,
-      `pf=0 ev=play srv=1 ch=0 file=${UI_FILES.button} L=255 R=255 pri=0 key=255 evict=- was=-1`,
+      `pf=1 ev=play srv=1 ch=0 file=${UI_FILES.button} L=255 R=255 pri=0 key=255 evict=- was=-1`,
     ]);
     expect(snd.log.slice(2).map(x => `${x.ev} ${x.file.split('/').pop()}`)).toEqual(['loop slider3.wav', 'stop slider3.wav', 'play button3.wav',
       'play button2.wav', 'play governor.wav', 'play fopap.wav', 'play demolish.wav']);
