@@ -68,9 +68,9 @@ declare module '../core/command.ts' {
 
 const PX_FLY = 400; // число: путь fly — 400 − 400 % (кадров fly_left · 5) (FUN_08176cd0)
 const SPEED = 5; // число: шаг 5 пикселей — кадров до цели = ⌊√d²⌋ / 5 (FUN_08178780, ctor cDragonBall)
-const K_FLY_X = 0.8479983, K_FLY_Y = 0.52999896; // число: float-константы FUN_08176cd0 (наклон пути fly)
-const K_SHOW_X = 4.2399917, K_SHOW_Y = 2.6499949; // число: float-константы FUN_08176cd0 (шаг show на кадр анимации)
-const ATK_DX = 0x66, ATK_DY = 0x40; // число: точка атаки — цель ∓ (0x66, 0x40) по направлению (FUN_08176cd0)
+const DIR_X = 96, DIR_Y = 60; // число: вектор пути (96.0f, 60.0f) — 0x42c00000 и .rodata 0x835fb30 (FUN_08176cd0, дизассемблер 0x81772f0)
+const ATK_LEN = 120; // число: точка атаки — цель ∓ ⌊120·u⌋ (.rodata 0x835fb34; Ghidra свернула в 0x66/0x40 — неверно ✅ эталон: 101, 63)
+const SHOW_STEP = 5; // число: шаг show на кадр анимации — ⌊5·u · кадров show⌋ (.rodata 0x835fb38)
 const RAND_K = 18, RAND_A = 3; // число: случайный сдвиг ⌊18·Rnd + 3⌋ клеток карты (FUN_08176cd0)
 const DIRS_N = 4; // число: направление ⌊4·Rnd⌋ (FUN_08176c80)
 const DELAY_K = 131, DELAY_A = 30; // число: задержка ⌊30 + 131·Rnd⌋ кадров (FUN_08176c40)
@@ -180,16 +180,21 @@ export function chooseTarget(d: Dragon, counts: Uint32Array, W: number, H: numbe
     choice.random = true;
   }
   [d.tgtX, d.tgtY] = tilePx(bx, by);
+  // единичный вектор u = (96, 60)/|…| во float (x87 → fstps), отрезки — float-произведения, целые — fistp с отсечением 📖 ✅
+  const len = Math.fround(Math.sqrt(DIR_X * DIR_X + DIR_Y * DIR_Y));
+  const ux = Math.fround(DIR_X / len), uy = Math.fround(DIR_Y / len);
+  const at = (k: number, u: number) => Math.trunc(Math.fround(k * u));
+  const a1 = at(ATK_LEN, ux), a2 = at(ATK_LEN, uy);
   const dist = PX_FLY - (PX_FLY % (frames(DSTATE.fly, 0) * SPEED));
-  const f2 = Math.trunc(Math.fround(dist * Math.fround(K_FLY_X))), f3 = Math.trunc(Math.fround(dist * Math.fround(K_FLY_Y)));
-  const n0 = frames(DSTATE.show, 0);
-  const f4 = Math.trunc(Math.fround(n0 * Math.fround(K_SHOW_X))), f5 = Math.trunc(Math.fround(n0 * Math.fround(K_SHOW_Y)));
+  const f2 = at(dist, ux), f3 = at(dist, uy);
+  const n0 = frames(DSTATE.show, 0), sx5 = Math.fround(SHOW_STEP * ux), sy5 = Math.fround(SHOW_STEP * uy);
+  const f4 = at(n0, sx5), f5 = at(n0, sy5);
   // знаки по направлению: (sx, sy) — от цели к точке атаки; fly — дальше от неё на (f2, f3), show — ещё на (f4, f5)
   const SIGN: readonly (readonly [number, number])[] = [[-1, -1], [1, 1], [1, -1], [-1, 1]]; // число: знаки ветвей switch FUN_08176cd0 (dir 0…3)
   const sg = SIGN[d.dir];
   if (sg) {
     const [sx, sy] = sg;
-    d.atkX = d.tgtX + sx * ATK_DX; d.atkY = d.tgtY + sy * ATK_DY;
+    d.atkX = d.tgtX + sx * a1; d.atkY = d.tgtY + sy * a2;
     d.flyX = d.atkX + sx * f2; d.flyY = d.atkY + sy * f3;
     d.awayX = d.atkX * HALF - d.flyX; d.awayY = d.atkY * HALF - d.flyY;
     d.showX = d.flyX + sx * f4; d.showY = d.flyY + sy * f5;

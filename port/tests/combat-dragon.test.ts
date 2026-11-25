@@ -55,7 +55,7 @@ describe('выбор цели FUN_08176cd0', () => {
     expect([d.tgtX, d.tgtY]).toEqual(tilePx(10 + dx, 10 + dy));
     expect(d.found).toBe(false);
   });
-  it('точки полёта: fly 400 − 400 % 105 = 315 → (267, 166); show 41 кадр → (173, 108); атака ∓(0x66, 0x40) по направлению', () => {
+  it('точки полёта: fly 400 − 400 % 105 = 315 → (267, 166); show 41 кадр → (173, 108); атака ∓(⌊120·u⌋) = (101, 63), u = (96, 60)/|…| (дизассемблер, ✅ эталон) по направлению', () => {
     expect(DRAGON_ANIMS[1][0].length).toBe(21); // число: fly_left.spn ✅ файл
     expect(DRAGON_ANIMS[0][0].length).toBe(41); // число: show_left.spn ✅ файл
     const sign = [[-1, -1], [1, 1], [1, -1], [-1, 1]]; // число: ветви switch по +0x18
@@ -64,7 +64,7 @@ describe('выбор цели FUN_08176cd0', () => {
       d.dir = dir;
       chooseTarget(d, counts([[30, 30, 1]]), W, H, rngInit());
       const [sx, sy] = sign[dir];
-      expect([d.atkX - d.tgtX, d.atkY - d.tgtY]).toEqual([sx * 0x66, sy * 0x40]); // число: FUN_08176cd0
+      expect([d.atkX - d.tgtX, d.atkY - d.tgtY]).toEqual([sx * 101, sy * 63]); // число: ⌊120·0.848⌋, ⌊120·0.53⌋ (✅ console-25)
       expect([d.flyX - d.atkX, d.flyY - d.atkY]).toEqual([sx * 267, sy * 166]); // число: ⌊315·0.8479983⌋, ⌊315·0.52999896⌋
       expect([d.showX - d.flyX, d.showY - d.flyY]).toEqual([sx * 173, sy * 108]); // число: ⌊41·4.2399917⌋, ⌊41·2.6499949⌋
       expect([d.awayX, d.awayY]).toEqual([2 * d.atkX - d.flyX, 2 * d.atkY - d.flyY]);
