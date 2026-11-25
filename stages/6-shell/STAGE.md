@@ -173,6 +173,8 @@
   `sprints/sprint-3.md` (панели оболочки). В ветке `stage/6-shell` всё закоммичено; в `main` не влито, тег не ставился.
 
 ## Входящие
+- 2026-11-25, **этап 21** (заход 3А): `app/main.ts` — `__theo.audio()` дополнен сводкой микшера (`stats`: состояние
+  AudioContext, мастер, голоса) для Playwright `tests/e2e/sound-game.spec.ts`. Отдельный коммит.
 - 2026-11-25, **этап 21** (звук, заход 3А): `app/session.ts input` — ещё звуки интерфейса: щелчок по провинции на карте
   Realm → button3 (`app/sound.ts realmClickSound`, FUN_081a9500: режимы 0/3 — правая, 1/2 — левая) и кнопки панелей построек
   по командам действий оболочки (`soundActions`: Governor/Upgrade → governor.wav, Ceremony → fopap.wav). Отдельный коммит.

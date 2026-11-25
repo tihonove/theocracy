@@ -60,7 +60,7 @@ async function main(): Promise<void> {
     day: () => app.game?.state.save.game.realm.day ?? null,
     // этап 21: звук — журнал звуков (вид журнала эталона) и состояние микшера
     soundLog: () => app.sound?.logText() ?? [],
-    audio: () => ({ unlocked: snd.mixer.unlocked }),
+    audio: () => ({ unlocked: snd.mixer.unlocked, ...snd.mixer.stats() }), // этап 21: контекст, мастер, голоса (Playwright)
   };
 
   const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
