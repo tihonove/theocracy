@@ -125,6 +125,12 @@
   Остальные замечания — во «Входящие» ниже и этапам 10/12.
 
 ## Входящие
+- 2026-11-25, **этап 21** (звук), правка ядра отдельным коммитом: шов `SoundModule` — `frame?(s, dtUs, SoundFrame)` (камера
+  вида `SoundListener` + карта провинции) и `ui?(UiSound, s)`; `Runner.listener` (камеру ставит приложение) и вызов `frame`
+  в каждом такте после `play`; `.gamesettings` поле `unk2` → `ambient` (Ambient 0…500, FUN_0817b410/0x816a990 📖);
+  `random.ts rndScaledOf(x, n, k)` — rndScaled по снятому значению x (звуку человека). `ASPECT_STAGE.sound = '21-sound'`.
+  Блок «❓ в коде» вашего `out/assumptions.md` перегенерирован (ушла строка `unk2`). `scripts/gen-assumptions.ts` — FILE_STAGE
+  для `src/app/sound.ts`, `src/platform/webaudio.ts` (этап 21).
 - 2026-11-14, от этапа 8 (кусок Ж): `port/scripts/gen-assumptions.ts` — в `FILE_STAGE` файлы этапа 8 в чужих модулях
   (`src/app/combat-*.ts`, `states/built/combat.ts`, `src/core/gameend.ts`, `src/view/province/missiles.ts`) — их ❓ теперь в
   `stages/8-combat/out/assumptions.md`; блок «❓ в коде» ваших `assumptions.md` перегенерирован (ушли строки `states/built/combat.ts`,

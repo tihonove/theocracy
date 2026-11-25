@@ -172,7 +172,6 @@
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
 - `port/src/core/save/gamesettings.ts` — `mouse: number;        // u8 ❓ настройка мыши`
-- `port/src/core/save/gamesettings.ts` — `unk2: number;         // u16 ❓`
 - `port/src/core/save/gamesettings.ts` — `slots: number[];      // 17 × u32 ❓ (DAT_0859b984) — в эталоне все 0xffffffff, кроме первого`
 - `port/src/core/save/gamesettings.ts` — `unkLast: number;      // u8 ❓`
 - `port/src/core/save/types.ts` — `// Пометки: ✅ эталон, 📖 код, ❓ предположение. Поле unk* — структурно разобрано, смысла нет; переносится как есть.`
