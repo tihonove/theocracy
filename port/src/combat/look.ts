@@ -18,7 +18,7 @@ const SIDE = 2 * MAXRAD + 1; // число: таблица расстояний 
 const BORDER = 1; // число: край сетки в FUN_08149990 — годна клетка 1 < x < w − 1, 1 < y < h − 1
 const PAIR = 2; // число: строки парами (линейный индекс y·w + x + (y >> 1))
 
-export const LOOK = { enemy: 0, player: 1, one: 6, all: 9, none: 10 } as const; // число: типы запроса +0x18 (FUN_08065f20)
+export const LOOK = { enemy: 0, player: 1, form: 5, one: 6, all: 9, none: 10 } as const; // число: типы запроса +0x18 (FUN_08065f20)
 /** Требуемые биты tribeMask: 0xd0000 — жив, виден, не отравлен (не игрок), 0xf0000 — и боец (игрок), 0x50000 — жив и
  *  виден (проверка одного), 0x10000 — жив (FUN_08065310, 08065490, 08065bc0) 📖. */
 export const FLAGS = { enemy: 0xd0000, player: 0xf0000, seen: 0x50000, alive: 0x10000 } as const; // число: биты +0x1a0
@@ -154,7 +154,9 @@ export function seeNow(pc: ProvinceCombat, cx: number, cy: number, radius: numbe
 
 const queueOf = (pc: ProvinceCombat): number[] => (pc.looks ??= []);
 /** Запрос по ключу очереди: номер человека — +0x19c, −номер — второй запрос иезуита (+0x210) 📖. */
-const reqOf = (m: Man, key: number): LookReq => (key < 0 ? (fightOf(m).look2 ??= newLook()) : fightOf(m).look);
+const FORM_KEY = 0x10000; // число: ключ очереди осмотра строя — −(0x10000 + номер) (номера людей < 0x10000)
+const reqOf = (m: Man, key: number): LookReq => (key <= -FORM_KEY ? (fightOf(m).lookF ??= newLook()) : key < 0 ? (fightOf(m).look2 ??= newLook()) : fightOf(m).look);
+const manOfKey = (key: number): number => (key >= 0 ? key : (-key) & 0xffff); // число: номер человека — младшие 16 бит
 export const lookQueued = (pc: ProvinceCombat, m: Man): boolean => queueOf(pc).includes(m.index);
 
 /** Поставить отложенный запрос осмотра человека (FUN_08065310 / 08065490 / 08065610 / 08065790 / 08065bc0 + FUN_08065eb0):
@@ -198,12 +200,12 @@ export function takeCasting(m: Man, byIndex: (i: number) => Man | null): { ready
   return { ready, found: f };
 }
 
-/** FUN_08065090: снять запрос (из очереди; задержка 10, «готов» 0) 📖. */
+/** FUN_08065090: снять запрос (из очереди; тип +0x18 := 10 «пусто», «готов» 0; задержка не меняется) 📖, ✅ трасса B1 этапа 26. */
 export function dropLook(pc: ProvinceCombat, m: Man): void {
   const q = queueOf(pc), i = q.indexOf(m.index);
   if (i >= 0) q.splice(i, 1);
   const l = fightOf(m).look;
-  l.delay = LOOK.none; l.ready = false;
+  l.type = LOOK.none; l.ready = false; // +0x18 := 10 (тип «пусто»), «готов» 0; задержка прежняя
 }
 
 /** FUN_080650f0: прочитать и сбросить «готов» 📖. */
@@ -221,8 +223,80 @@ export function foundOf(m: Man, byIndex: (i: number) => Man | null): Man | null 
   return f;
 }
 
+/** FUN_08065930: осмотр строя (тип 5) — центр, радиус (байт), маска врагов племени, флаги 0xd0000, задержка (< 0 → 0);
+ *  в очереди и новая задержка не меньше — прежняя; не в очереди — в хвост 📖. */
+export function postFormLook(pc: ProvinceCombat, m: Man, cx: number, cy: number, radius: number, env: CombatEnv, delay: number): void {
+  const l = (fightOf(m).lookF ??= newLook());
+  Object.assign(l, { type: LOOK.form, cx, cy, radius: radius & 0xff, mask: enemyMask(m.tribe, env), flags: FLAGS.enemy, man: 0 }); // число: байт
+  const key = -(FORM_KEY + m.index), q = queueOf(pc), inq = q.includes(key);
+  if (delay < 0) l.delay = 0;
+  else if (!inq || delay < l.delay) l.delay = delay;
+  if (!inq) q.push(key);
+}
+/** FUN_08065090 для осмотра строя: вынуть из очереди, задержка 10, «готов» 0. */
+export function dropFormLook(pc: ProvinceCombat, m: Man): void {
+  const q = queueOf(pc), i = q.indexOf(-(FORM_KEY + m.index));
+  if (i >= 0) q.splice(i, 1);
+  const l = fightOf(m).lookF;
+  if (l) { l.type = LOOK.none; l.ready = false; }
+}
+/** FUN_080650f0(+0x22c): прочитать и сбросить «готов» осмотра строя; найденные (tPtrSet +0x218) — номера по порядку. */
+export function takeFormReady(m: Man): boolean {
+  const l = fightOf(m).lookF;
+  if (!l) return false;
+  const r = l.ready;
+  l.ready = false;
+  return r;
+}
+export const formFound = (m: Man): number[] => fightOf(m).lookF?.set ?? [];
+/** FUN_080b2000 (ClearManArrays) для набора найденных строя. */
+export function clearFormFound(m: Man): void { const l = fightOf(m).lookF; if (l) l.set = []; }
+
+/** Немедленный осмотр типа 4 (FUN_08065890 с задержкой −1 → FUN_0814ab30): все подходящие на спирали, по порядку обхода;
+ *  цена (+1 смещение, +1 занятая клетка — без +1 за подходящего, в отличие от типа 9) — в сервер 📖 (боевой ИИ: осмотр
+ *  жреца AI_PriestCastSpells, ✅ B3 этапа 26 — цена шага 18 кадра 11). */
+export function lookCollectNow(g: MenGrid, pc: ProvinceCombat, cx: number, cy: number, radius: number, mask: number = ALL_TRIBES, flags: number = FLAGS.seen): Man[] {
+  const ids: number[] = [];
+  pc.lookAcc = (pc.lookAcc ?? 0) + lookCollect(g, cx, cy, radius, mask, flags, ids);
+  return ids.map(i => g.byIndex.get(i)!).filter(Boolean);
+}
+
+/** FUN_0814ab30 (типы 4, 5): все люди на спирали d < радиуса, у кого (mask & tribeMask) ≠ 0 и все флаги есть, — в набор по
+ *  порядку обхода. Цена: +1 за смещение, +1 за занятую клетку. Край — как FUN_08149990 📖. */
+function lookCollect(g: MenGrid, cx: number, cy: number, radius: number, mask: number, flags: number, out: number[]): number {
+  const t = spiralTable();
+  const w = g.w, h = g.h, L = cy * w + cx + (cy >> 1);
+  const rowOf = (idx: number) => idx < 0 ? -1 : Math.floor((idx * PAIR + 1) / (w * PAIR + 1));
+  const xOf = (idx: number, y: number) => idx - (y * w + (y >> 1));
+  const span = (PAIR * w + 1) * MAXRAD;
+  const top = L - span, bot = L + span, yt = rowOf(top), yb = rowOf(bot);
+  const edge = yt < PAIR || xOf(top, yt) < PAIR || xOf(bot, yb) >= w - 1 || yb >= h - 1;
+  let cost = 0;
+  for (let k = 0; k < t.d.length && t.d[k] < radius; k++) {
+    cost++;
+    const idx = L + t.j[k] * (w + 1) + t.i[k] * w;
+    if (edge) {
+      const y = rowOf(idx), x = y < 0 ? -1 : xOf(idx, y);
+      if (!(x > BORDER && y > BORDER && x < w - 1 && y < h - 1)) continue;
+    }
+    const n = idx >= 0 && idx < g.occ.length ? g.occ[idx] : 0;
+    const m = n ? g.byIndex.get(n) : undefined;
+    if (!m) continue;
+    cost++;
+    const tm = tribeMask(m);
+    if ((mask & tm) !== 0 && (tm & flags) === flags) out.push(m.index);
+  }
+  return cost;
+}
+
 /** FUN_08065f20: исполнить запрос — найденный и «готов»; цена. */
 function handle(g: MenGrid, l: LookReq): number {
+  if (l.type === LOOK.form) {
+    l.set ??= [];
+    const cost = lookCollect(g, l.cx, l.cy, l.radius, l.mask, l.flags, l.set);
+    l.ready = true;
+    return cost;
+  }
   if (l.type === LOOK.enemy || l.type === LOOK.player) {
     const r = lookSpiral(g, l.cx, l.cy, l.radius, l.mask, l.flags);
     l.found = r.found?.index ?? 0;
@@ -253,7 +327,7 @@ export function serviceLooks(g: MenGrid, pc: ProvinceCombat, budget: number): nu
   let spent = pc.lookAcc ?? 0;
   const q = queueOf(pc);
   for (const idx of [...q]) {
-    const m = g.byIndex.get(Math.abs(idx));
+    const m = g.byIndex.get(manOfKey(idx));
     if (!m) { q.splice(q.indexOf(idx), 1); continue; }
     const l = reqOf(m, idx);
     if (spent < budget && l.delay < 1) {

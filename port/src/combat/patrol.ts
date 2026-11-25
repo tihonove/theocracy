@@ -12,7 +12,7 @@
 import { rndScaled, type Man } from '../core/index.ts';
 import { IS_LEADER_CASTE } from '../core/index.ts';
 import { bloodThirst, defend, FST, isFormationLeader, lookAround } from './fight.ts';
-import { formationAttack } from './formation-fight.ts';
+import { formReset } from './formation-fight.ts';
 import { manToMapCell, mapCellCenter, moveInGrid, step, type Cell } from './grid.ts';
 import { liveOf, MODE, STATUS } from './live.ts';
 import { goToWork, speedNow, walkToTarget, type MoveCtx } from './move.ts';
@@ -46,6 +46,7 @@ export function startPatrol(c: MoveCtx, m: Man, a: Cell, b: Cell): void {
   writeI32(m.patrol, PTS + PT_BYTES, b.x); writeI32(m.patrol, PTS + PT_BYTES + I32, b.y);
   m.patrol[0] = 1; m.patrol[IDX] = 1;
   mv.findRouteCounter = 0;
+  formReset(c, m); // Man_StartPatrol: строевому — vslot16
   goToWork(c, m);
 }
 
@@ -53,7 +54,7 @@ export function startPatrol(c: MoveCtx, m: Man, a: Cell, b: Cell): void {
  *  запрос к цели (FUN_0809c660), есть — идти (status 0); командиру — подчинённым «идти к цели» (нестроевой) или «в строй»
  *  (строевой); идёт (0) — WalkToTarget, дошёл до точки — смена цели, затем осмотр (vtable+0x3c); 9…0xb — защита,
  *  0x11…0x18 — BloodThirst; кончилось — 0xd и findRouteCounter 30. `formBusy` — бой строем (vslot17) уже занял кадр. */
-export function patrolMode(c: MoveCtx, m: Man, formBusy: boolean): void {
+export function patrolMode(c: MoveCtx, m: Man, formBusy: () => boolean): void {
   if (!m.patrol[0]) return; // patrol 0 — как «нет режима»
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt;
   const st = rt.status;
@@ -73,7 +74,7 @@ export function patrolMode(c: MoveCtx, m: Man, formBusy: boolean): void {
   if (st === STATUS.walk) {
     const arrived = () => { rt.status = STATUS.stand; const t = patrolTarget(m); if (m.x === t.x && m.y === t.y) flip(m); };
     if (isFormationLeader(m) && (groupOf(c, m)?.members.length ?? 0) > 0) {
-      if (formBusy) return; // vtable+0x4c вернул 1
+      if (formBusy()) return; // vtable+0x4c вернул 1 (вызов — только здесь, 0x80a60e6)
       if (walkToTarget(c, m)) arrived();
       return;
     }

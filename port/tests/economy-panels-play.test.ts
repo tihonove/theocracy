@@ -12,6 +12,8 @@ import { buildingFile } from '../src/view/province/index.ts';
 type Pt = { x: number; y: number };
 const PROV = 25; // число: Halls of Freedom — провинция новой партии
 const SCHOOL_AT = { x: 235, y: 370 }, GRID_SCHOOL1 = { x: 672, y: 239 }; // число: место School1 на карте и её кнопка в сетке (e2e)
+// щелчок постановки — ниже на полрамки School1 3×2 ((3 + 2)·0x3c / 4 = 75): клетка — та же, что под SCHOOL_AT (placeCellUnder, этап 26)
+const SCHOOL_PLACE = { x: SCHOOL_AT.x, y: SCHOOL_AT.y + 75 }; // число: 75 — см. выше
 
 describe('play.html: поставленная постройка нового типа', () => {
   it('School1 из сетки: картинка догружена, щелчок по ней — панель постройки', async () => {
@@ -25,7 +27,7 @@ describe('play.html: поставленная постройка нового т
     expect(p.buildings.some(b => b.type === BUILDING_TYPES.indexOf('School1'))).toBe(false);
     key(BUILD_HOTKEY);
     click(GRID_SCHOOL1);
-    click(SCHOOL_AT);
+    click(SCHOOL_PLACE);
     const school = p.buildings.find(b => b.type === BUILDING_TYPES.indexOf('School1'))!;
     expect(school, 'School1 поставлена').toBeDefined();
     key(BUILD_HOTKEY); // сетка закрыта, выбор постройки снят

@@ -181,6 +181,9 @@
   нейтралам, груз отряда (`out/assumptions.md`); путь людей — жадный шаг до этапа 8.
 
 ## Входящие
+- 2026-11-25, от этапа 26: рабы в стройке с +0x20c = 0 (№837…844, стройка №629, наборы `bld-s1-orders`, `bld-s2-days`)
+  не становятся носильщиками: эталон «4(8)», порт «8(8)» (`Building_DispatchCarriers`). Раньше было «0(8)» (1297
+  пикселей) из-за отсутствия `SetDoing(0)` при входе; теперь остаток 155 пикселей (`tests/panels-v2-nm.test.ts`).
 - 2026-11-25, от этапа 23 (Wonderbow): E10 разобран и сделан — `port/src/economy/armoury.ts` (cBld_Armourer::vslot12
   0x827ec70), вызов из `emulateBuilding` (kind `armoury`), разбор `stages/23-mechanics/out/wonderbow.md`, ✅ 3 сценария
   (`stages/23-mechanics/out/scenarios.md` «Wonderbow»). Устарело в ваших `out/`: строка E10 `formulas.md` («вне … не

@@ -7,7 +7,7 @@ import { IS_LEADER_CASTE, rndScaled, type Building, type GameEvent, type GameSta
 import type { ItemWorld } from './items.ts';
 import { MAN_ANIMS, type ManAnim } from './anims.gen.ts';
 import { isAlive, type CombatEnv, type Fighter } from './fighter.ts';
-import { isFighter, updateSpeed } from './formulas.ts';
+import { isFighter, terrainSpeed, updateSpeed } from './formulas.ts';
 import {
   CELL_FOREST, NO_DIR, inFootprintOf, inMen, manAt, passable, manToMapCell, menIndex, moveInGrid, removeFromGrid, freeCell, step,
   type MenGrid,
@@ -15,6 +15,7 @@ import {
 import { DOING, MODE, STATUS, liveOf, type ManCombat } from './live.ts';
 import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.ts';
 import { patrolTarget } from './patrol.ts';
+import { formReset } from './formation-fight.ts';
 import { waveWindowCell } from './route.ts';
 
 const STEP_FULL = 100, STEP_START = 50, STEP_SHIFT = 3, ODD_K = 2; // число: накопитель шага (cMan::Process: +(E·k·speed)>>3, кадр на 100; старт 0x32)
@@ -64,6 +65,8 @@ export interface MoveCtx {
   frame?: number;
   emit?(e: GameEvent): void;
   world?: ItemWorld;
+  /** Ссылки cManREF на номер, которые держит ИИ (шов SimContext.aiRefs, refs.ts; этап 26). Нет — 0. */
+  aiRefs?(idx: number): number;
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {
@@ -90,9 +93,24 @@ export function cellType(g: MenGrid, m: Man): number | null {
   return inMen(g, m.x, m.y) ? g.type[menIndex(g, m.x, m.y)] : null;
 }
 
-/** Man_UpdateSpeed (кусок Б) по клетке под человеком. */
+/** Man_UpdateSpeed 0x80995f0 (кусок Б) по клетке под человеком; у строевого командира (vslot 0x98, IS_LEADER_CASTE) —
+ *  не быстрее подчинённых в Follow/0xe (в ногу): их Man_GetTerrainSpeed, 0 — такому Man_GetTerrainSpeed(0) → Man_GoToWork(0)
+ *  (0x8099744…0x80997ad) 📖, ✅ трасса c2 (командир 285 и отряд — скорость 75, этап 26). */
+const FOLLOW_STEP_STATUS = 0xe; // число: status 0xe — Follow «в ногу»
 export function speedNow(c: MoveCtx, m: Man): number {
-  return updateSpeed(fighterFor(c, m), m.building ? null : cellType(c.g, m), c.params, c.hooks.runTarget?.(m));
+  const f = fighterFor(c, m);
+  let v = updateSpeed(f, m.building ? null : cellType(c.g, m), c.params, c.hooks.runTarget?.(m));
+  if (m.formationLeading && IS_LEADER_CASTE[m.caste]) {
+    for (const x of c.p.men[m.tribe]?.groups.find(g => g.leader === m)?.members ?? []) {
+      const rt = liveOf(x).rt;
+      if (rt.mode !== MODE.follow || rt.status !== FOLLOW_STEP_STATUS) continue;
+      const u = terrainSpeed(fighterFor(c, x), x.building ? null : cellType(c.g, x), c.params);
+      if (u === 0) goToWork(c, x);
+      else if (u < v) v = u;
+    }
+    f.rt.speed = v;
+  }
+  return v;
 }
 
 /** FUN_0809bef0: endFrame анимации (смерть в лесу — 12) 📖. */
@@ -251,6 +269,7 @@ export function goToWork(c: MoveCtx, m: Man, random = false): void {
   else if (c.hooks.needGuard?.(m)) { // FUN_080aa450
     rt.mode = MODE.guard; rt.status = STATUS.stand; mv.guardX = m.x; mv.guardY = m.y; mv.findRouteCounter = 0; rt.guardFlag = 0; rt.shooter = 0;
     if (lv.ft) lv.ft.attackTarget = 0;
+    formReset(c, m); // FUN_080aa450: строевому — vslot16
   } else { rt.mode = MODE.rest; rt.status = STATUS.stand; mv.joinRetry = 0; mv.findRouteCounter = 0; } // FUN_080aa400
   setDoing(c, m, DOING.stand);
   if (random) mv.frame = rndScaled(c.rng, animOf(m, DOING.stand)?.n ?? 1);

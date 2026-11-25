@@ -70,10 +70,12 @@ export function peopleFiles(p: Province): string[] {
   return [...s];
 }
 
-/** Матрица людей: клетка (x, y) → человек; в клетке один человек (последний из списков ❓ — совпадений в образцах нет). */
+/** Матрица людей: клетка (x, y) → человек; в клетке один человек (последний из списков ❓ — совпадений в образцах нет).
+ *  Призрака в матрице нет (Man_Vaporize 0x80989c0 снимает с карты, клетку x/y он хранит — ✅ c2: «мёртвые при появлении»
+ *  №286/287 в клетках Comm1; этап 26). */
 export function manMatrix(men: readonly Man[]): Map<number, Man> {
   const mm = new Map<number, Man>();
-  for (const m of men) mm.set(key(m.x, m.y), m);
+  for (const m of men) if (m.doing !== DOING_GHOST) mm.set(key(m.x, m.y), m);
   return mm;
 }
 const key = (x: number, y: number) => y * 0x10000 + x; // число: ключ клетки (x < 65536)

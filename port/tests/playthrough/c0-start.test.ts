@@ -3,6 +3,7 @@
 // → c0.tsg (518058). Порт: newGame (init.dat) → действия c0 (`lib/c0.ts`: лагерь теми же точками экрана, что у эталона —
 // клавиша L — команда build Tent в клетке под (250, 450); рамка (160, 180)–(300, 365) — выделение порта; правый клик по лагерю —
 // manToBuilding → build + assignWorkers ×2 → leaveProvince). Лагерь — этап 20 (Р-1 этапа 13 закрыт): сравнение без фильтра отряда.
+import { loadGame, saveGame } from '../../src/core/index.ts';
 import { describe, expect, it } from 'vitest';
 import { control, diffPaths, menOf } from './lib/control.ts';
 import { apply, chunkRecord, hasPlay, playMeta, playSave, playWorld } from './lib/play.ts';
@@ -23,6 +24,7 @@ describe.skipIf(!hasPlay('c0', 'c0.tsg'))('c0: новая партия → ла�
     const r = c0Actions(s, w);
     expect(r.ev.filter(e => e.type === 'buildRefused' || e.type === 'unhandled')).toEqual([]);
     expect([r.camp.type, r.camp.index, r.camp.underConstruction]).toEqual([TENT, playMeta('c0').steps[0].camp, 0]); // №629 — meta.json c0 (steps.camp)
+    expect([r.camp.x, r.camp.y]).toEqual([39, 78]); // число: клетка лагеря — курсор (250, 450) со сдвигом рамки 2×2 (placeCellUnder; ✅ W0 этапа 26: люди входят из клеток над ним)
     const o = playSave('c0', 'c0.tsg');
     const unitMen = menOf(o.game.realm.realmUnits.items[0].men).map(m => m.index).sort((a, b) => a - b);
     expect(r.sel.map(m => m.index).sort((a, b) => a - b)).toEqual(unitMen); // те же 24 воина
@@ -33,6 +35,17 @@ describe.skipIf(!hasPlay('c0', 'c0.tsg'))('c0: новая партия → ла�
     expect(control(s.save).units).toEqual([[0, 0, 24, 25]]); // число: отряд игрока 24 человека в 25
     expect(chunkRecord('c0').marks.find(m => m.file === 'c0.tsg')!.control.units).toEqual([[0, 0, 24, 25]]); // число: то же у эталона
     expect(menOf(s.save.game.realm.realmUnits.items[0].men).map(m => m.index).sort((a, b) => a - b)).toEqual(unitMen);
+    // этап 26: люди отряда вышли из палатки вне реального режима (cProvince::vslot36 0x81d2ca0) — место (−1, −1),
+    // voidPosReason 2, подклетка 0; tribeMask (+0x1a0) с битами 18/19 из cMan::Process — как в c0.tsg у каждого
+    // и выносливость: при выходе cMan::ChangeToEmuMode 0x80965a0 (FUN_081c9da0 в cProvince::vslot2) — st = maxSt
+    const fields = (m: { x: number; y: number; voidPosReason: number; unkF8: number; unk1a0: number; index: number; cur: number[] }) => [m.index, m.x, m.y, m.voidPosReason, m.unkF8 & 0xf, m.unk1a0, m.cur[1]]; // число: младшие 4 бита +0xf8 — подклетка; cur[1] — ST
+    const byIdx = (l: ReturnType<typeof menOf>) => l.map(fields).sort((a, b) => a[0] - b[0]);
+    expect(byIdx(menOf(s.save.game.realm.realmUnits.items[0].men))).toEqual(byIdx(menOf(o.game.realm.realmUnits.items[0].men)));
+    // порядок людей отряда (порядок входа в лагерь) и люди целиком (направление, ST, …) — как в c0.tsg при кадрах действий
+    // C0_AT (этап 26: поход кадр в кадр с W0, кадры c0 — подбор по плато, notes-rng.md §5)
+    const order = (u: typeof o.game.realm.realmUnits.items[0]) => [u.men.groups.map(g => g.leader.index), u.men.singles.map(m => m.index)];
+    expect(order(s.save.game.realm.realmUnits.items[0])).toEqual(order(o.game.realm.realmUnits.items[0]));
+    expect(loadGame(saveGame(s)).save.game.realm.realmUnits.items[0].men).toEqual(o.game.realm.realmUnits.items[0].men); // как в .tsg (без живых полей)
     const p25 = s.save.game.realm.provinces.items[HOME];
     expect(p25.buildings.some(x => x.type === TENT)).toBe(false); // палатка убрана при выходе (FUN_081fa220)
     expect(p25.buildings.some(x => x.index === BARRACK)).toBe(true);

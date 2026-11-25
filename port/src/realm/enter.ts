@@ -119,7 +119,8 @@ export function attackPlayer(rc: RealmCtx, u: RealmUnit, p: Province, i: number)
   rc.ctx.emit({ type: 'tribeMessage', from: ut, to: p.owner });
   enterPosition(rc, u, p);
   if (ut !== g.playerTribe) rc.ctx.emit({ type: 'realmMessage', code: MSG.enemyCame, province: i, tribe: ut });
-  if (!p.underAttack) { p.underAttack = 1; rc.ctx.emit({ type: 'provinceAttacked', province: i }); }
+  // FUN_081db1a0: флаг провинции и счётчик осад Realm (+0x5c0, FUN_081fcb00 — ++ и пауза) 📖 ✅ c1/arr.tsg (1, 32)
+  if (!p.underAttack) { p.underAttack = 1; g.realm.unk5c0++; rc.ctx.emit({ type: 'provinceAttacked', province: i }); }
 }
 
 /** cProvince::vslot4 0x81cfdb0: точка входа по направлению прихода — свободная этого направления, иначе любая этого

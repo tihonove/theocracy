@@ -14,7 +14,7 @@
 // Сетка (cMap 0x80781d0, 📖): индекс клетки (x, y) = W·y + x + (y >> 1); шаг столбца следа +W+1 (вправо-вниз), строки +W
 // (влево-вниз). Матрица людей (FUN_081495c0) — та же раскладка с W·3.
 
-import type { GameState, Man, Params, Province, ProvinceTerrain } from '../core/index.ts';
+import type { GameState, Man, Params, Province, ProvinceTerrain, SimContext } from '../core/index.ts';
 import { BUILDING_TYPES, menOf, rndScaled, type RngState } from '../core/index.ts';
 import { FOOTPRINTS, STANDABLE, type Footprint } from './footprints.gen.ts';
 
@@ -234,6 +234,17 @@ export function mixLeaveOrder(order: number[], rng: RngState): void {
   const rest = order.splice(0);
   while (rest.length) order.push(rest.splice(rndScaled(rng, rest.length), 1)[0]);
 }
+
+/** Вход в провинцию (cProvince::vslot1 +0xb27, FUN_0813c120): Place каждой постройки списка, кроме Tent (vslot 0x14 ≠ 0x34) —
+ *  FUN_081b3850 → FUN_081b0410: порядок мест выхода типа перемешивается (RandomServer) 📖, число вызовов ✅ rndshim
+ *  (stages/17-ai-tactics/out/notes-enter-rng.md: 970 в 31, 838 в 32). Предусловие FUN_081b0610 «можно поставить» — у
+ *  построек из сохранения считается выполненным ❓ (этап 26). */
+export function placeBuildingsOnEnter(s: GameState, province: number, ctx: SimContext): void {
+  const p = s.save.game.realm.provinces.items[province];
+  if (!p) return;
+  for (const b of p.buildings) if (b.type !== TENT) mixLeaveOrder(leaveOrder(s, b.type), ctx.rng);
+}
+const TENT = BUILDING_TYPES.indexOf('Tent');
 
 /** Направления по клетке людей (DAT_085c1060, по чётности строки): dx, dy; 3 — вправо-вниз, 5 — влево-вниз 📖. */
 const DIR3: readonly (readonly [number, number])[] = [[1, 1], [0, 1]]; // число: DAT_085c1060 направление 3 (чётная, нечётная)

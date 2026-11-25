@@ -64,6 +64,7 @@
 - `port/src/realm/diplomacy.ts` — `*  Цена — из tribe%d.dsc по номеру файла cEmpireAI+1 (нет файла — отказ ❓). */`
 - `port/src/realm/diplomacy.ts` — `*  решает игрок письмом-вопросом (FUN_08162390) — в порте ИИ таких предложений не делает (diplomacy.md §3), отказ ❓. */`
 - `port/src/realm/events.ts` — `// SpawnArmy, PlaceWorkers); без ИИ (заглушка) — событие unhandled, армия пропадает ❓ (assumptions.md).`
+- `port/src/realm/leave.ts` — `// порядок — слоты постройки; люди «в постройке» без слота (состояния, собранные кодом) — следом, в порядке списков ❓`
 - `port/src/realm/leave.ts` — `l.singles.push(...stay); // FUN_080a7870 — член не в постройке выходит из отряда ❓`
 - `port/src/realm/model.ts` — `// с ❓ там разобраны здесь по Load/Save оригинала и названы аксессорами (входящие этапу 5, 2026-11-14) 📖:`
 - `port/src/realm/model.ts` — `/** Номера 'RealmUnit.tail': +0x34 провинция A + 1, +0x38 провинция B + 1, +0x3c кормить в A, +0x3d кормить в B, +0x3e ❓. */`

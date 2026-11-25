@@ -11,7 +11,7 @@ import { CMD } from './orders.ts';
 import { DOING, fightOf, liveOf, MODE, provLive, type UserCmd } from './live.ts';
 import { bodyOf } from './cast.ts';
 import { canRetaliate, isCaster } from './fight.ts';
-import { FLAGS, lookAll } from './look.ts';
+import { lookCollectNow } from './look.ts';
 import { takeItem } from './pickup.ts';
 import { fighterFor } from './move.ts';
 import { moveCtx } from './frame.ts';
@@ -182,7 +182,7 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
     },
     isCaster: (m: Man) => isCaster(m),
     vision: (m: Man) => liveOf(m).rt.vision,
-    lookAll: (at: ManCell, r: number) => lookAll(g, at.x, at.y, r, FLAGS.seen, undefined, provLive(c.p)),
+    lookAll: (at: ManCell, r: number) => lookCollectNow(g, provLive(c.p), at.x, at.y, r), // FUN_08065890 (тип 4) с задержкой −1
     canRetaliate: (v: Man, a: Man) => canRetaliate(c, v, a),
     ownSpellOn: (m: Man) => !!c.spells?.ownSpellOn(s, province, m, bodyOf(c)),
     selectSpell(m: Man, button: number) { // FUN_080a9060: spellNo := кнопка; vslot32 == 1 → CastSelf FUN_080a90a0

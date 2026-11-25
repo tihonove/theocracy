@@ -24,6 +24,7 @@ import { armouryView } from '../app/armoury-lab.ts';
 import { dragonView } from '../app/dragon-lab.ts';
 import { puntView } from '../app/punt-lab.ts';
 import { lightningView } from '../app/lightning-lab.ts';
+import { battleExactView } from '../app/battle-exact-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -34,6 +35,8 @@ export interface LabView {
   accepts?(s: GameState): boolean;
   /** Нарисовать сессию в контейнер (вызывается заново после каждого шага). */
   render(el: HTMLElement, s: Session): void;
+  /** До первого такта сессии (openSession `before`): поставить наблюдателей шага (этап 26 — сверка с записью эталона). */
+  open?(s: Session): Promise<void> | void;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -245,6 +248,7 @@ export const VIEWS: LabView[] = [
   dragonView(renderFrameInto), // этап 23: src/app/dragon-lab.ts (дракон М6)
   puntView(renderFrameInto), // этап 23: src/app/punt-lab.ts (лодка испанцев у берега)
   lightningView(renderFrameInto), // этап 23: src/app/lightning-lab.ts (молния Spears of Lightning в бою)
+  battleExactView(renderFrameInto), // этап 26: src/app/battle-exact-lab.ts (бой против записи эталона кадр в кадр)
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }

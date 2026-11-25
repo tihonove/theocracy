@@ -295,7 +295,9 @@ function think(st: GameState, province: number, p: Province, m: Man, ctx: SimCon
   const w = workOf(m);
   if (w.leave && m.building !== 0) { leaveBuilding(st, province, p, m, ctx); }
   if (m.building !== 0) {
-    if (m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuilding(st, province, p, m, ctx);
+    // cWorker::vslot52 0x80b3000: «в чужом здании — выйти» только при заданном здании работы (+0x20c ≠ 0) 📖, ✅ трасса
+    // rndshim B2/B3 этапа 26 (рабочие PlaceWorkers без здания работы, укрытые cBattleAI Asylums в пирамиде, сидят там)
+    if (m.workBuilding && m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuilding(st, province, p, m, ctx);
     if (m.building !== 0) return;
   }
   if (w.goal) return;
