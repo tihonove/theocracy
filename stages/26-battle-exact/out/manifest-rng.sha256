@@ -46,6 +46,14 @@ c239a381aa392afd43290d67232b2ff0160c0f64b7e23cf1f40d537b2c0bf763  26-battle-exac
 8925b47f95d8c52f5ea3145a2e757556e2fb36ff21e44bb3820d41c0a1b7946a  26-battle-exact/rng/SQ/rnd.jsonl
 594bbcdd3973e50293f89b717f15e3490d608458f7cc413f6eaacbfe3e2e0e2a  26-battle-exact/rng/SQ/start.tsg
 ad49d63e114c391bc63c9702846d88e3c6426105bcc28042cb763c768d251cbe  26-battle-exact/rng/SQ/trace.jsonl
+f8fde8069d7f92af4b6d02445f02e81a720fb577e892d8696ab6e749a3252064  26-battle-exact/rng/W0/after.tsg
+6757b5ffd13425aeedbe3a306f96e5336cd395c6c02f77e442325ead912e1632  26-battle-exact/rng/W0/game.log
+a97f10a92495b249b2bcc8eba265efbaa13b4323934a5f884d72950261ead955  26-battle-exact/rng/W0/game.tlog
+303e5019dbabed7746b360294d5d407f1ce67c0618bd9f0cc5add14f0db07691  26-battle-exact/rng/W0/meta.json
+1c3a7d805d13b04e1da459905667f4e047f91899396f0808f68d2d9dd64fd9a2  26-battle-exact/rng/W0/rnd-check.json
+d86f6dfec107e944e128cf94bf7d8d5cd7c92922dd85d14e582250fab2903106  26-battle-exact/rng/W0/rnd.bin
+1b5ef2e1bd73fef24064a642af9f261d74d37ca842422cd990c8f26d803808ef  26-battle-exact/rng/W0/rnd.jsonl
+defe98abb9878cab20f35b317146b63649d883341ab6470e9b49b600363e382e  26-battle-exact/rng/W0/trace.jsonl
 81ace7136ec777f9737ac86b7a826b0fc867202dc816c6092a0e498157ad0a24  26-battle-exact/rng/c2/game.log
 a2b89c6ed6bf4f338e54ba47c612035796e20cfb7745d806a8593d87aa0a4c60  26-battle-exact/rng/c2/game.tlog
 c610f3870349e4e20f8f670f052cddc06c489d8c1ab3e5de6e41fea965d1af25  26-battle-exact/rng/c2/meta.json
