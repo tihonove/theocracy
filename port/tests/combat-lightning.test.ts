@@ -189,7 +189,7 @@ describe('вид (cLightningUFO::vslot3 0x820de60)', () => {
   it('спрайт: кадр +0xc light.sp0 в точке +0x10/+0x14; в ufoSprites — в порядке ufoList; файл — в файлах боя', () => {
     const u = newLightning(10, 20); // число: клетка
     u.lightning = 7; // число: кадр
-    expect(lightningSprite(u)).toEqual({ file: 'data/spell/light.sp0', frame: 7, x: 336, y: 190 }); // число: cellPx(10, 20)
+    expect(lightningSprite(u)).toEqual({ file: 'data/spell/light.sp0', frame: 7, x: 336, y: 190, mode: 'add' }); // число: cellPx(10, 20)
     const f = field();
     const p = f.s.save.game.realm.provinces.items[f.province];
     p.combat = { queue: [], ufos: [u] };
