@@ -19,9 +19,13 @@ const groupOf = (f: string): string => {
   return best.length ? `group:${[...new Set(best)].sort().join(',')}` : f;
 };
 
-interface Strict { name: string; save: string | null; srv1: number; shift?: (pf: number) => number; known?: (d: string[]) => void }
+interface Strict { name: string; save: string | null; srv1: number; shift?: (pf: number) => number; known?: (d: string[]) => void; known0?: string[] }
 const STRICT: Strict[] = [
   { name: 'menu-click-1', save: null, srv1: 0 },
+  // окно Settings провинции: Soundfx протащен до края — у эталона ползунок без звука (С13)
+  // кнопка sound.raw: у эталона звук нажатия в кадре f=397 (pf 99), а «down» в events.log лёг на f=398 — граница кадра записи
+  // (assumptions п. 29), порт — по записи, pf 100
+  { name: 'settings-1', save: null, srv1: 3, known0: ['− 99 play events/button1.wav 256 256 0 0 - -1', '+ 100 play events/button1.wav 256 256 0 0 - -1'] },
   { name: 'province-1', save: null, srv1: 3 },
   { name: 'enter-22-1', save: R4, srv1: 5 },
   { name: 'work-loops-1', save: S6, srv1: 9 },
@@ -42,7 +46,7 @@ describe('сценарии против эталона: сервер игры �
     expect(v.probes.port).toEqual(v.probes.oracle);
     // интерфейс (сервер 0) — тоже строка в строку: кнопки (свой AO), кнопка вида при смене вида и входе (FUN_080befe0),
     // кнопка паузы cVOTime при запирании времени (С12)
-    expect(v.srv[0].diff).toEqual([]);
+    expect(v.srv[0].diff).toEqual(sc.known0 ?? []);
   }, 120_000);
 });
 
@@ -62,6 +66,23 @@ describe('приказ отряду (order-1): отклики parancs', () => {
     expect(p.map(l => `${l.L}/${l.R}`)).not.toEqual(o.map(l => `${l.L}/${l.R}`));
     const sel = (ls: readonly { srv: number; file: string; pf: number; ev: string }[]) => ls.filter(l => l.srv === 1 && /button1/.test(l.file) && l.ev === 'play').map(l => l.pf);
     expect(sel(r.log)).toEqual(sel(rec.lines));
+  }, 120_000);
+});
+
+describe('постройка в дальнем виде (build-1): панель построек, лесопилка, «нельзя», «можно»', () => {
+  it('интерфейс строка в строку; cannot / place / button1 выбора рабов — есть; оставшиеся расхождения — выезд панели, приказ в дальнем виде', async () => {
+    const rec = readRec('build-1');
+    const r = await replay(rec, null);
+    const v = verdict(rec, r.log);
+    expect(v.srv[0].diff).toEqual([]); // кнопки, кнопка вида при открытии сетки (FUN_080fd5d0) и при постановке (0x2c)
+    const ev = (ls: readonly { srv: number; ev: string; file: string; pf: number }[], re: RegExp) => ls.filter(l => l.srv === 1 && l.ev === 'play' && re.test(l.file)).map(l => l.pf);
+    expect(ev(r.log, /place\.wav/)).toEqual(ev(rec.lines, /place\.wav/)); // [246]
+    // «нельзя»: у эталона — сразу в обработке нажатия (FUN_081e0510 case 5), у порта — отказ команды build в такте: кадр +1
+    expect(ev(r.log, /cannot\.wav/)).toEqual(ev(rec.lines, /cannot\.wav/).map(pf => pf + 1));
+    expect(ev(r.log, /button1\.wav/)).toEqual(ev(rec.lines, /button1\.wav/)); // выбор рабов рамкой в дальнем виде
+    // известное: slider3 выезда панели (нет анимации), parancs и epites2 (правый щелчок в дальнем виде — приказа в порте нет)
+    const left = new Set(v.srv[1].diff.filter(d => d.startsWith('−')).map(d => d.split(' ')[3].replace(/\d+\.wav$/, '')));
+    for (const f of left) expect(['gadgets/slider', 'ambient/siksag', 'ambient/wind', 'ambient/erdo.wav', 'events/cannot.wav', 'events/parancs', 'builds/store.wav', 'builds/epites']).toContain(f);
   }, 120_000);
 });
 

@@ -116,7 +116,7 @@ describe('критерий 9: громкость эффектов — Settings R
     expect(v).toBeLessThan(179);
     app.tick(83333); // такт — мастер из настроек партии
     expect(masters(rec.calls).at(-1)).toBe(v);
-    expect(app.sound!.log.some(l => /slider3/.test(l.file))).toBe(true); // ползунок тащат — slider3 (cVOSlider::vslot2)
+    expect(app.sound!.log.some(l => /slider3/.test(l.file))).toBe(false); // ползунки Settings без звука (нет сервера/AO у cVOSlider) ✅ settings-1
     expect(await saves.get(GAMESETTINGS_PATH)).toBeUndefined(); // до OK файла нет — как в оригинале
     key(app, KEY_RETURN); await app.settled(); app.tick(0);
     const file = await saves.get(GAMESETTINGS_PATH);

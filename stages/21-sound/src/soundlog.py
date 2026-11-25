@@ -81,6 +81,11 @@ SCENARIOS = {
     # рабы рамкой → правый клик по стройке; ждём 20 с, пока дойдут)
     'build': {'args': ['menu', 'prophecy', 'province', *[a for x in steps('work') for a in (
         ['click 300 450', '-c', 'sleep 1', '-c', x] if x == 'click 100 300' else [x])], '-c', 'sleep 20', '-c', 'shot b-built']},
+    # ползунок Soundfx окна Settings провинции (кнопка sound.raw 0x6c,3): тащим бегунок (179 → вправо), Return — закрыть
+    'settings': {'args': ['menu', 'prophecy', 'province', '-c', 'sleep 1', '-c', 'click 118 13', '-c', 'sleep 1',
+                          '-c', 'shot set-open', '-c', 'move 255 183', '-c', 'sleep 0.3', '-c', 'down', '-c', 'sleep 0.3', '-c', 'move 270 183',
+                          '-c', 'sleep 0.3', '-c', 'move 290 183', '-c', 'sleep 0.5', '-c', 'up', '-c', 'shot set-drag', '-c', 'sleep 1',
+                          '-c', 'key Return', '-c', 'sleep 2']},
     # работа построек: s6-year (год партии; лесопилка с рабами, склады) → провинция 25 (дальний вид из сохранения)
     'work-loops': {'saves': '5-core/saves/s6-year/X.tsg', 'args': [*LOAD, *ENTER(421, 352), '-c', 'sleep 6', *LEAVE]},
     # бой 1×1 (старт этапа 8, B1: свой мечник №280): враг-мечник консолью у (500,470) — удары и смерть (звуки людей)
