@@ -233,6 +233,9 @@
   возникает, пока врагов не приведёт ИИ. Менеджеру спринта сообщено.
 
 ## Входящие
+- 2026-11-25, от этапа 23 (лодка испанцев): `src/app/combat-view.ts` `combatFiles` — файлы лодки
+  (`data/8/punt/punt_anim.spn`, `punt_shadow.spn`), когда в провинции есть лодка (`Province.punts`, missions/punt.ts); спрайты
+  лодки — в начале `ufoSprites` (`src/app/magic-view.ts`) и рисуются `paintMissiles` (корпус — ключ, тень — `sub`) ✅ кадрами.
 - 2026-11-25, от этапа 23 (дракон М6, `stages/23-mechanics/out/dragon.md`): в модуле боя — `combat/dragon.ts` (+ `dragon.gen.ts`)
   и правки ваших файлов: `live.ts` — `Ufo` = снаряд | заклинание | семья дракона, `isMissile`; `missiles.ts` `ufoFrame` — обход
   как cProvince::Do 0x81da420 («следующий» читается до шага; вставленное во время шага 11 шагает в том же кадре, если

@@ -62,3 +62,7 @@ Prophecy звучит как оригинал: интерфейс, постро�
   постройки `cBuilding::vslot55` 0x81b4980 (`cSoundServer::PlayLoop`, открытая провинция, внутри есть люди, громкость по
   месту здания). Гибель раба на Wonderbow (`Man_Die` → `FUN_080974d0`) только глушит канал человека (`cAO::Stop`).
   События порта для вида/звука: `armourySlaveDied`, `wonderbowMade` (economy/events.ts) — своего сэмпла у оригинала нет.
+- 2026-11-25, от этапа 23 (лодка испанцев, `stages/23-mechanics/out/punt.md` §6): **звуков нет** — в `cPunt` (0x817a340,
+  vslot2 0x817aa40, vslot3 0x817a490), `FUN_081ed050` 0x81ed050, `FUN_0817a380` и в высадке `cMissionTimer_Spain0/1::vslot3`
+  (0x82138d0 / 0x8213ad0) вызовов `cSoundServer`/таблицы сэмплов нет (у высадки — окно MissionInfo и ролик `spain.mpg`). Событие
+  порта `puntAdded` (missions/punt.ts) — только для журнала/вида.

@@ -119,6 +119,12 @@ Prophecy доигрывается до конца: все миссии и цеп
   ветке (5b7d741, `E2E_PORT=5300 npm run e2e`, load ≈ 5,5): **50 passed (7,7 мин)**, упавших и пропущенных нет.
 
 ## Входящие
+- 2026-11-25, от этапа 23 (лодка испанцев, `stages/23-mechanics/out/punt.md`): в вашем модуле — `missions/spain.ts`: TODO
+  `FUN_081ed050` заменён вызовом `puntCheck` (puntChecked := 1 провинции высадки ✅ — ваши spain/L1-post, и наша запись
+  landing); новый файл `missions/punt.ts`; `missions/index.ts`: `provinceEnter`/`provinceFrame`/`provinceLeave` зовут лодку
+  (вне `run` — не только в Prophecy). Условие vslot +0xe0 = `cProvince::vslot54` → +0x400fb realMode (игрок внутри); ГСЧ не
+  тратится. Устарело в вашем `out/assumptions.md`: «Лодка cPunt … не рисуется: условие vslot +0xe0 не разобрано ❓» и
+  formulas §7.5/§9 про `puntChecked` ❓ (блок «❓ в коде» перегенерирован — строки TODO больше нет).
 - 2026-11-25, от этапа 23 (дракон М6): `missions/descr/m06.ts` — Start шлёт команду ядра `dragonSpawn` (35, 35), Check при
   кольце в пещере — `dragonDie` (пещера.x − 1, пещера.y, направление 3); событие `missionDragon` осталось. ❓ этого файла
   теперь в допущениях этапа 23 (`FILE_STAGE`). Успех М6 по-прежнему по коду (+0x44 := 0 вместе с гибелью дракона —
