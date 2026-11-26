@@ -293,7 +293,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y, st.prov?.slide?.off); // этап 24: посреди выезда — на своём месте
     // правая кнопка по карте в mouseState 5 (FUN_081e0510 событие 2, case 5): FUN_081e0460(0x2c) — постройка из руки снята, кнопки
     // build/sator отпущены, панель на место (session.ts, действие placeCancel); дальше — как обычно (приказ выделенным в виде < 2)
-    if (!info && e.kind === 'down' && e.button === RIGHT && pn.placing !== null && !covered(e.x, e.y) && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
+    if (!info && e.kind === 'down' && e.button === RIGHT && pn.placing !== null && !pn.choosing && !covered(e.x, e.y) && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
       pn = { ...pn, placing: null };
       actions.push({ type: 'placeCancel' });
     }
@@ -315,7 +315,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y)) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId !== VIEW_MAP && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ; этап 24 (кусок Е): и в дальнем виде (FUN_081e0510 событие 2: вид < 2)
-    else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && (st.prov.input?.mouse ?? 0) === 0
+    else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && !pn.choosing && (st.prov.input?.mouse ?? 0) === 0 // этап 31, Г2: выбор касты — mouseState 0
       && st.prov.viewId !== VIEW_MAP && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
       // постройка «в руке» (mouseState 5): щелчок по карте — на нажатие, в ближнем и дальнем виде (FUN_081e0510, событие 0, case 5:
       // view < 2): место годно (vtable+0x1c = cBuilding::vslot5) — поставить (команда build; из руки её снимает событие

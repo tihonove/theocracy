@@ -722,6 +722,10 @@ export class AppSession {
       // FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21); отказ — постройка остаётся в руке
       if (e.type === 'buildingPlaced' && this.shell.screen === 'game' && e.province === this.shell.province && this.shell.prov?.panels?.placing === e.btype
         && this.game && e.tribe === playerTribeOf(this.game.state)) {
+        // этап 31, Г2: каста, выбранная в cVOBuildingSelection (FUN_080fc760 — SetEducatedType ghost'а до постановки): порт ставит
+        // её поставленной постройке командой setEducation (экономика: educate) — в следующем такте ❓
+        const cs = this.shell.prov.panels.placingCaste;
+        if (cs !== null && cs !== undefined) for (const c of panelCommand({ type: 'setEducation', tribe: e.tribe, province: e.province, building: e.building, caste: cs }, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
         this.placeMessage();
       }
       if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
@@ -737,7 +741,7 @@ export class AppSession {
     const prov = this.shell.prov;
     if (!prov || !this.game) return;
     const vm = slideViewMessage(prov.panel, prov);
-    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...(prov.panels ?? panelsIdle(prov.panel)), placing: null } } };
+    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...(prov.panels ?? panelsIdle(prov.panel)), placing: null, choosing: false, placingCaste: null, gridReleased: false } } };
     this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
     for (const act of vm.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
   }
@@ -844,7 +848,7 @@ export class AppSession {
    *  клетка — FUN_081dcb50 по указателю; годность — vslot5). Нет — null. */
   private ghostOf(c: ProvCam): Ghost | null {
     const pn = c.panels, g = this.game;
-    if (!pn || pn.placing === null || pn.info || !g || c.viewId === VIEW_MAP) return null;
+    if (!pn || pn.placing === null || pn.choosing || pn.info || !g || c.viewId === VIEW_MAP) return null; // этап 31, Г2: выбор касты — mouseState 0, призрака нет ✅ кадры bldsel
     const win = mapWindow(c.panel, c.slide?.off), p = this.shell.pointer;
     if (p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
     const cell = ghostCell(pn.placing, p, c.view, win, c.viewId);

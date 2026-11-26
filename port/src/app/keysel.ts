@@ -44,19 +44,19 @@ type Pick = (m: Man) => boolean;
 interface KeySet { singles?: Pick; leaders?: Pick; inferiors?: Pick; leadersFirst?: boolean }
 export const KEY_SETS: Readonly<Record<number, KeySet>> = {
   0: { singles: () => true, leaders: () => true }, // FUN_081de5d0 case 0: одиночки, затем командиры — все живые
-  1: { leaders: () => true }, // case 1: командиры
-  2: { singles: m => m.casteField === SLAVE && !(m.workBuilding ?? 0) }, // case 2: рабы без места работы (vslot58 = 0)
-  3: { singles: m => worker(m) && m.casteField !== SLAVE && !PRIESTS.has(m.casteField) }, // case 3: работники, не рабы, не жрецы
-  4: { leaders: m => m.casteField === MOJAGUAR }, // case 4: каста 0x1d
-  5: { singles: m => m.casteField === DRAGONKILLER }, // case 5: каста 0x28
-  6: { singles: m => m.casteField === SPY }, // case 6: каста 0x1f
-  7: { singles: m => SOLDIERS.has(m.casteField) }, // case 7: касты 0x1a, 1, 6
-  8: { leaders: m => HEROES.has(m.casteField) }, // case 8: касты 0x21…0x23
-  9: { leaders: m => m.casteField === LAMADRIVER, singles: m => m.casteField === TRADER, leadersFirst: true }, // case 9: 0x1e, затем 0x20
-  10: { singles: m => m.sphere !== NO_SPHERE }, // case 10: сфера ≠ 5 — жрецы
-  0xb: { singles: m => m.casteField === SLAVE }, // case 0xb: рабы
-  0xc: { leaders: fighter, singles: fighter, leadersFirst: true }, // case 0xc: бойцы (vslot2), командиры, затем одиночки
-  0xd: { inferiors: m => fighter(m) && wounded(m), singles: m => fighter(m) && wounded(m), leadersFirst: true }, // case 0xd: раненые бойцы
+  1: { leaders: () => true }, // число: case 1: командиры
+  2: { singles: m => m.casteField === SLAVE && !(m.workBuilding ?? 0) }, // число: case 2: рабы без места работы (vslot58 = 0)
+  3: { singles: m => worker(m) && m.casteField !== SLAVE && !PRIESTS.has(m.casteField) }, // число: case 3 — работники, не рабы, не жрецы
+  4: { leaders: m => m.casteField === MOJAGUAR }, // число: case 4: каста 0x1d
+  5: { singles: m => m.casteField === DRAGONKILLER }, // число: case 5: каста 0x28
+  6: { singles: m => m.casteField === SPY }, // число: case 6: каста 0x1f
+  7: { singles: m => SOLDIERS.has(m.casteField) }, // число: case 7: касты 0x1a, 1, 6
+  8: { leaders: m => HEROES.has(m.casteField) }, // число: case 8: касты 0x21…0x23
+  9: { leaders: m => m.casteField === LAMADRIVER, singles: m => m.casteField === TRADER, leadersFirst: true }, // число: case 9: 0x1e, затем 0x20
+  10: { singles: m => m.sphere !== NO_SPHERE }, // число: case 10: сфера ≠ 5 — жрецы
+  0xb: { singles: m => m.casteField === SLAVE }, // число: case 0xb: рабы
+  0xc: { leaders: fighter, singles: fighter, leadersFirst: true }, // число: case 0xc: бойцы (vslot2), командиры, затем одиночки
+  0xd: { inferiors: m => fighter(m) && wounded(m), singles: m => fighter(m) && wounded(m), leadersFirst: true }, // число: case 0xd: раненые бойцы
 };
 
 /** FUN_081e1aa0: eKeyCode (Alt + клавиша) → набор «трубы» 0xe; shift — учитывать ли Shift (у a — нет). */

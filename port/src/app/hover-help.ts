@@ -149,7 +149,7 @@ export function mapHelp(res: Resources, s: HelpScreen, p: Pt): HelpRef {
 export function provinceHelp(res: Resources, s: HelpScreen, side: HelpPanels | null, p: Pt, modal?: { panel: Panel; ctx: PanelCtx } | null): HelpRef | null {
   // модальное окно (cVOProvExit, cConfirmVO …): фокус — его объекты; строка есть только у выключенной Emulate (exitvo_mission),
   // у прочих GetHelpText = 0 ❓ (родитель — окно без строки)
-  if (modal) { const h = panelHelpAt(p, { side: { open: true, child: 'men' }, ctx: modal.ctx, panels: { men: modal.panel, build: modal.panel, bld: modal.panel } }, 0); return h ?? null; }
+  if (modal) { const h = panelHelpAt(p, { side: { open: true, child: 'men' }, ctx: modal.ctx, panels: { men: modal.panel, build: modal.panel, bld: modal.panel, bldsel: modal.panel } }, 0); return h ?? null; }
   // верхняя полоса
   for (const b of TOP_BUTTONS) {
     if (!res.has(b.img)) continue;

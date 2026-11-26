@@ -20,7 +20,7 @@ import type { Rect } from '../../frame.ts';
 export const SIDE_RECT: Rect = { x: 0x280, y: 0x1e, w: 0xa0, h: 0x222 }; // число: cVOSidePanel (0x280, 0x1e, 0xa0, 0x222) — FUN_080bc060
 
 /** Ребёнок боковой панели. */
-export type SideChild = 'men' | 'build' | 'bld';
+export type SideChild = 'men' | 'build' | 'bld' | 'bldsel'; // bldsel — cVOBuildingSelection +0x7eb8 (этап 31, Г2: bld-select.ts)
 
 export interface SideState {
   /** Видна ли боковая панель (Province.panelToggle; cVOProvince +0x12205 = !видна). */
@@ -32,7 +32,7 @@ export const sideIdle = (open: boolean): SideState => ({ open, child: 'men' });
 
 /** Кнопка build / клавиша b (cVOProvince::Notify 0xb8): сетка ↔ панель людей; скрытая панель открывается. */
 export function sideBuild(s: SideState): SideState {
-  if (s.child === 'build') return { ...s, child: 'men' };
+  if (s.child === 'build' || s.child === 'bldsel') return { ...s, child: 'men' }; // 0xb8: +0x1039e = 1 и при панели выбора касты (FUN_080fd6c0 его не трогает) — FUN_080fd4f0
   return { open: true, child: 'build' };
 }
 

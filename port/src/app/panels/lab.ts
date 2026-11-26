@@ -18,32 +18,37 @@ import { AppSession } from '../session.ts';
 import { PROVINCE_PARK, provinceLabScreen, type ProvinceLabOpts } from '../lab-views.ts';
 import { PROPHECY_START_PROVINCE } from '../shell.ts';
 
-export type PanelLabView = 'panel-side' | 'panel-build' | 'panel-bld' | 'panel-men' | 'panel-man' | 'panel-info';
+export type PanelLabView = 'panel-side' | 'panel-build' | 'panel-bld' | 'panel-men' | 'panel-man' | 'panel-info' | 'panel-bldsel';
+/** Виды этапа 14 (перечень panels.md §2); panel-bldsel — этап 31, Г2 (в реестре src/lab/views.ts, документ — stages/31-ui-tails-2/out). */
 export const PANEL_LAB_VIEWS: readonly PanelLabView[] = ['panel-side', 'panel-build', 'panel-bld', 'panel-men', 'panel-man', 'panel-info'];
-const CHILD: Record<Exclude<PanelLabView, 'panel-info'>, SideChild> = { 'panel-side': 'men', 'panel-build': 'build', 'panel-bld': 'bld', 'panel-men': 'men', 'panel-man': 'men' };
+const CHILD: Record<Exclude<PanelLabView, 'panel-info'>, SideChild> = { 'panel-side': 'men', 'panel-build': 'build', 'panel-bld': 'bld', 'panel-men': 'men', 'panel-man': 'men', 'panel-bldsel': 'bldsel' };
 
 /** values — источники чисел (лаборатория: экономика набора модулей адреса, app/economy-panels.ts; нет — заглушка). */
 export interface PanelLabOpts extends ProvinceLabOpts { bld?: number; men?: number[]; page?: number; values?: PanelValues;
   /** Панель людей постройки cVOBldMen открыта на странице menpage (этап 16). */
   menPage?: number;
   /** Сдвиг боковой панели посреди выезда 0…0xa0 (этап 24, вид panel-slide: app/side-slide-lab.ts). */
-  slide?: number }
+  slide?: number;
+  /** Постройка «в руке» (тип) — вид panel-bldsel, выбор касты cVOBuildingSelection (этап 31, Г2); адрес place=<тип>. */
+  placing?: number }
 
 export function panelLabOpts(q: URLSearchParams, base: ProvinceLabOpts): PanelLabOpts {
-  const bld = q.get('bld'), men = q.get('men'), page = q.get('page'), menPage = q.get('menpage');
+  const bld = q.get('bld'), men = q.get('men'), page = q.get('page'), menPage = q.get('menpage'), place = q.get('place');
   return { ...base, bld: bld ? Number(bld) : undefined, men: men ? men.split(',').map(Number).filter(n => !Number.isNaN(n)) : undefined, page: page ? Number(page) : undefined,
-    menPage: menPage !== null && menPage !== '' && !Number.isNaN(Number(menPage)) ? Number(menPage) : undefined };
+    menPage: menPage !== null && menPage !== '' && !Number.isNaN(Number(menPage)) ? Number(menPage) : undefined,
+    placing: place !== null && place !== '' && !Number.isNaN(Number(place)) ? Number(place) : undefined };
 }
 
 const MEN_DEFAULT = 12; // число: сколько своих выделять по умолчанию (вид лаборатории ❓)
 const BOSSBLD = 38; // число: тип храма (BUILDING_TYPES: Bossbld)
+const SCHOOL1 = 0x13; // число: тип School1 — вид panel-bldsel по умолчанию
 
 /** Контекст панелей для состояния каталога: выделение — из адреса или по умолчанию. */
 export function panelLabCtx(app: AppSession, state: GameState, view: PanelLabView, o: PanelLabOpts): PanelCtx {
   const province = o.prov ?? PROPHECY_START_PROVINCE, g = state.save.game;
   const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
   const p = g.realm.provinces.items[province];
-  const ui = { ...panelUiIdle(), buildPage: o.page ? 1 : 0, ...(o.menPage !== undefined ? { bldMenPage: o.menPage } : {}) };
+  const ui = { ...panelUiIdle(), buildPage: o.page ? 1 : 0, ...(o.menPage !== undefined ? { bldMenPage: o.menPage } : {}), ...(view === 'panel-bldsel' ? { placing: o.placing ?? SCHOOL1 } : {}) };
   if (view === 'panel-bld' && p) {
     const own = p.buildings.filter(b => b.tribe === tribe);
     ui.selectedBuilding = o.bld ?? (own.find(b => b.type === BOSSBLD) ?? own[0] ?? p.buildings[0])?.index ?? null;
