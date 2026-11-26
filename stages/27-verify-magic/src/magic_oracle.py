@@ -446,6 +446,14 @@ def act_vampire_n(caste, n, timeout=60):
     return fn
 
 
+def act_self_alone(button, timeout=60):
+    """Заклинание на себя (кнопка), врагов нет — объект доживает до своего конца (Stars2: кадр Star2_EndTime фазы 3)."""
+    def fn(c, tr):
+        c.cast(button)
+        c.wait_quiet(tr, idle=60, timeout=timeout)
+    return fn
+
+
 def act_chpriest_own(timeout=40):
     """CHPRIEST_ANY_TRIBE: иезуит СВОЕГО племени (0) рядом со жрецом; всадник врага прижат каменным воином в ≈11 клетках —
     охрана жреца колдует Sun1; осмотр иезуита (маска всех племён) снимает ли заклинание своего жреца."""
@@ -531,6 +539,8 @@ SCENES = {
                       desc='ChPriest своего племени рядом со жрецом (CHPRIEST_ANY_TRIBE): охрана Sun1 по всаднику врага'),
     'soul2b': dict(base='soul', js=MAN_JS.format(i=PRIEST, set='m.missileRes = 30;'), act=act_self_then(1, 'archer', 2, (190, 60), 1.5, 50),
                    desc='Soul2 — родной missileRes жреца 30 (SOUL2_MISSILE): 30 → 100 → 20; 2 лучника врага'),
+    'stars2b': dict(base='stars', act=act_self_alone(1, 70),
+                    desc='Stars2 — на себя, врагов нет: кольцо искр доживает до конца (Star2_EndTime)'),
     'sun2b': dict(base='sun', js=MAN_JS.format(i=PRIEST, set='m.y = 241;'), act=act_self_melee(1),
                   desc='Sun2 — жрец на нечётной строке 241 (SUN2_PARITY): огни по кольцу, 2 мечника врага'),
 }

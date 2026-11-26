@@ -90,6 +90,7 @@ export const SCENES: Record<string, { no: number; buttons: Record<number, number
   chpriest2: { no: 33, buttons: {}, transient: 'cSpell_ChPriest::vslot8' }, // иезуит своего племени (CHPRIEST_ANY_TRIBE)
   soul2b: { no: 26, buttons: { 1: 26 } }, // родной missileRes жреца 30 (SOUL2_MISSILE)
   sun2b: { no: 2, buttons: { 1: 2 } }, // жрец на нечётной строке (SUN2_PARITY)
+  stars2b: { no: 14, buttons: { 1: 14 } }, // врагов нет: объект до Star2_EndTime
 };
 
 export const magicDir = (name: string): string => join(workDir(), '27-verify-magic/spells', name);
@@ -289,6 +290,7 @@ export const EXPECT: Record<string, { rng: number; men: number; spells: number; 
   chpriest2: { rng: END, men: END, spells: END, mana: END, srv: END },
   soul2b: { rng: END, men: END, spells: END, mana: END, srv: END },
   sun2b: { rng: END, men: END, spells: END, mana: END, srv: END },
+  stars2b: { rng: END, men: END, spells: END, mana: END, srv: END },
 };
 /** Сцены, которые сходятся с эталоном до конца записи по всему. */
 export const EXPECT_END = Object.entries(EXPECT).filter(([, e]) => Object.values(e).every(v => v === END)).map(([n]) => n);

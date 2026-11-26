@@ -24,6 +24,7 @@ bfa0ebfc2690675a6699871a9f4c1e6ea5764507fee5827fdbffa3f0eb6bc3e7  27-verify-magi
 dfef498d3e0325911eae054b89a07be0f0e043add704b33c3017ffffa8df9a14  27-verify-magic/lab/soul6.json
 c7104d4c7d1bd808397f03f713a183e98e71be82b6a8d7cb88568f120122a608  27-verify-magic/lab/stars1.json
 5dd587395c9fccbb0e44405e18b6acb821adad93d78c37b723a74bf64cdd6fa7  27-verify-magic/lab/stars2.json
+ef8ec51efe21511e78d5cc43ba1d10baf3898936a27d20a6171cda39161cf22c  27-verify-magic/lab/stars2b.json
 aaccaed4e4c58be9833f3fa4b1e247d585dc96b6acd227007ffc1e94ceafb7cb  27-verify-magic/lab/stars3.json
 4561370c2fef0f22952d7befa1d1b694c4858e0072931c77dc44befc8454ebc6  27-verify-magic/lab/stars4.json
 a8a2ecc064f6348569bcd9aeb4b6446e54239aba4542cd8e954ea341dfddb2f1  27-verify-magic/lab/stars5.json
@@ -65,6 +66,7 @@ b218ca2c7c95bbc44a4dde51f98c08d4898c0a8685dd820bc3e7fb66c8471011  27-verify-magi
 8264124786c70445de7c10ab0c5818f6c05c572e5b412b237bafa1f3468cba64  27-verify-magic/spells/soul6/start.tsg
 8f55ae252e3b5a8bf2c80762a3e97b974ee8809c6a835bc8b95409dd205f29dc  27-verify-magic/spells/stars1/start.tsg
 8f55ae252e3b5a8bf2c80762a3e97b974ee8809c6a835bc8b95409dd205f29dc  27-verify-magic/spells/stars2/start.tsg
+8f55ae252e3b5a8bf2c80762a3e97b974ee8809c6a835bc8b95409dd205f29dc  27-verify-magic/spells/stars2b/start.tsg
 8f55ae252e3b5a8bf2c80762a3e97b974ee8809c6a835bc8b95409dd205f29dc  27-verify-magic/spells/stars3/start.tsg
 8f55ae252e3b5a8bf2c80762a3e97b974ee8809c6a835bc8b95409dd205f29dc  27-verify-magic/spells/stars4/start.tsg
 f6b154996a56a5c1c470b9ecf5befc373773b121c0c17f62808d5d14489cdce8  27-verify-magic/spells/stars5/start.tsg
