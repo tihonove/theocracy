@@ -105,3 +105,6 @@
   готов; ползунок работ наместника — две команды `jobSlider` (нажатие — текущее положение, ведение — новое, проценты ×100);
   при слиянии 14 возможны конфликты в `app/session.ts`, `lab/views.ts`, `states/built/index.ts`.
 - 2026-11-26, от этапа 24 (кусок А): допущение «info.food.* пусто, маска полос еды» снято — расчёт FoodWindow_RecalcBalance сделан (`port/src/economy/food-window.ts`), маска `FOOD_LINES` в `tests/economy-panels-frames.test.ts` убрана, кадры e7-*/panels-* — 100 %.
+- 2026-11-26, от этапа 24 (кусок Г): отказ места постройки из сетки теперь — в обработке нажатия (FUN_081e0510 case 5:
+  предупреждение и cannot сразу, команда build не уходит); `tests/economy-panels.test.ts` «сетка…» ждёт warning_bldplace_* в полосе
+  вместо события buildRefused. Призрак постройки «в руке» под курсором рисуется (`view/province/buildings.ts` paintGhost).

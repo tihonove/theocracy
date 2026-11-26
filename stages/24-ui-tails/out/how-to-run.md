@@ -73,3 +73,15 @@
 - Тесты: `cd port && npx vitest run tests/hover-help.test.ts tests/help-frames.test.ts tests/msgbar.test.ts`.
 - Кадры эталона: `python3 -I stages/24-ui-tails/src/help_frames.py shoot` (под блокировкой этапа 0, ~3 мин, два сеанса),
   манифест — `manifest`.
+
+## Кусок Г — палатка лагеря «в руке»
+
+- Игра (`/play.html`, провинция): l — палатка под курсором, полупрозрачная: цвет племени — место годно, красная — нельзя.
+  Щелчок по негодному — сообщение в нижней полосе, звук «нельзя», палатка остаётся в руке; по годному — палатка встаёт.
+  Правая кнопка или l ещё раз — убрать. То же с постройкой из сетки (кнопка build). В дальнем виде (F2) — так же, мельче.
+- Лаборатория, вид `tent-hand` (строка — клетка, место, что сделает щелчок):
+  - `?view=tent-hand&state=built/tent-near&at=350,480` — годное место;
+  - `?view=tent-hand&state=built/tent-near&at=200,480` — «Cannot close down areas» (красная);
+  - `?view=tent-hand&state=built/tent-far&at=300,480` — дальний вид; `type=N` — другая постройка в руке.
+- Тесты: `cd port && npx vitest run tests/tent-hand.test.ts tests/tent-frames.test.ts tests/tent-lab.test.ts tests/camp.test.ts`.
+- Кадры эталона: `python3 -I stages/24-ui-tails/src/tent_frames.py shoot` (под блокировкой этапа 0, ~1 мин), манифест — `manifest`.
