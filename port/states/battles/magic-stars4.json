@@ -1,0 +1,19 @@
+{
+ "name": "magic/stars4",
+ "description": "Этап 27: сцена stars4 — Load start.tsg эталона (старт этапа 9 + мана), вход в 25; вид magic-exact ставит людей консоли и отдаёт приказы эталона в те же кадры, ведёт порт и сверяет каждый кадр с записью (ГСЧ, позиции, жизни, заклинания ufoList). Кадров в записи 565.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/27-verify-magic/src/magic_oracle.py run stars4 && (cd stages/27-verify-magic/src && node --import ./register.mjs lab-slice.ts stars4)",
+ "files": {
+  "X": {
+   "file": "27-verify-magic/spells/stars4/start.tsg",
+   "sha256": "8f55ae252e3b5a8bf2c80762a3e97b974ee8809c6a835bc8b95409dd205f29dc"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "27-verify-magic/lab/stars4.json",
+   "sha256": "4561370c2fef0f22952d7befa1d1b694c4858e0072931c77dc44befc8454ebc6"
+  }
+ },
+ "prov": 25
+}
