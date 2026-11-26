@@ -159,9 +159,15 @@ export function lamaCargo(c: PanelCtx, m: Man): number[] {
   return LAMA_GADGETS.map((_, k) => sub.reduce((a, x) => a + (x.cargo[k] ?? 0), 0));
 }
 
+const LAMA_HELP = ['panel_lama_corn', 'panel_lama_meat', 'panel_lama_wood', 'panel_lama_stone', 'panel_lama_gold', 'panel_lama_jade'];
 export function lamaElements(m: Man): Element[] {
   if (m.caste !== LAMA && m.caste !== DRIVER) return [];
-  return [{ kind: 'custom', files: () => [...LAMA_FILES], paint: (f, c, a) => {
+  // этап 24, кусок В2: +0x50 чисел груза — panel_lama_* (✅ память эталона a5 driver); прямоугольник — значок + фон × высота ❓
+  const help: Element[] = LAMA_GADGETS.map((g, k) => ({ kind: 'help', rect: (c: PanelCtx) => {
+    const bg = c.res.has(KK1) ? c.res.image(KK1) : { width: 0, height: 0 }, ic = c.res.has(g.icon) ? c.res.image(g.icon) : { width: 0, height: 0 };
+    return { x: LAMA_AT.x + g.x, y: LAMA_AT.y + g.y, w: ic.width + bg.width, h: Math.max(bg.height, ic.height) };
+  }, text: (c: PanelCtx) => c.res.str(LAMA_HELP[k]!) }));
+  return [...help, { kind: 'custom', files: () => [...LAMA_FILES], paint: (f, c, a) => {
     const v = lamaCargo(c, m), bg = c.res.image(KK1), font = c.res.font(FONT);
     LAMA_GADGETS.forEach((g, k) => {
       const ic = c.res.image(g.icon), H = Math.max(bg.height, ic.height);

@@ -52,6 +52,7 @@ export const SUM_LINES = [
   { key: 'BLDTEXT_gST', tx: 10, ty: 0xc9, x: 6, y: 0xd6, rgb: [0x78, 0xdc, 0x2d] }, // число: то же (10, 0xc9), (6, 0xd6)
   { key: 'BLDTEXT_gXP', tx: 10, ty: 0xe4, x: 6, y: 0xf1, rgb: [0xe7, 0xe7, 0xdb] }, // число: то же (10, 0xe4), (6, 0xf1)
 ] as const;
+const SUM_LABEL_W = 100, SUM_LABEL_H = 0xf; // число: FUN_080cdb10 — cTextBox (10, ty, 100, 0xf), +0x50 = +0x73c / +0x83c / +0x93c
 const SUM_HELP = ['HTLE_HealthofSelectedCharacters', 'HTLE_StaminaofSelectedCharacters', 'HTLE_ExperienceofSelectedCharacters'];
 const TEXTBOX_IN = 1; // число: cTextBox::vslot1 — текст на 1 пикс. правее левого края (как у cVODate этапа 6: … + 1) ✅ кадры men
 const SUM_LEN = 144, SUM_IN = 3; // число: FUN_080d4d90 — round(доля · 144); Paint — строки с (x + 3, y + 3…5)
@@ -110,8 +111,7 @@ export function menPanel(params: SumLineParams): Panel {
         out.push({ kind: 'text', x: GROUP_AT.x + s.tx + TEXTBOX_IN, y: GROUP_AT.y + s.ty, font: FONT, text: x => x.res.str(s.key) });
         out.push({ kind: 'custom', files: () => [SUM_FRAME], paint: (f, x, at) => paintSumLine(f, x, at.x + GROUP_AT.x + s.x, at.y + GROUP_AT.y + s.y, fr[i], s.rgb, params.LIGHT_INTENSITY, params.SHADOW_INTENSITY) });
         // этап 24, кусок В2: FUN_080cdb10 — полосы +0x73c / +0x83c / +0x93c: HTLE_HealthofSelectedCharacters, …Stamina…, …Experience…
-        out.push({ kind: 'help', rect: x => { const i = x.res.has(SUM_FRAME) ? x.res.image(SUM_FRAME) : { width: 0, height: 0 }; return { x: GROUP_AT.x + s.x, y: GROUP_AT.y + s.y, w: i.width, h: i.height }; },
-          text: x => x.res.str(SUM_HELP[i]!) });
+        out.push({ kind: 'help', rect: { x: GROUP_AT.x + s.tx, y: GROUP_AT.y + s.ty, w: SUM_LABEL_W, h: SUM_LABEL_H }, text: x => x.res.str(SUM_HELP[i]!) }); // строка — у подписи cTextBox (10, ty, 100, 0xf)
       });
       const g = groupButton(c, men, params);
       if (g) out.push(...g);
