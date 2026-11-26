@@ -40,7 +40,7 @@ export const DEFAULT_ADDRESS: LabAddress = {
   state: 'init', t: 0, dt: PROVINCE_FRAME_US, modules: {}, game: 'run', speed: 1, play: false, tribe: 0,
 };
 
-export const SPEEDS = [1, 2, 4, 12, 60, 240] as const;
+export const SPEEDS = [1, 2, 4, 12, 60, 240] as const; // число: множители скорости лаборатории (не игры)
 
 export class AddressError extends Error {}
 

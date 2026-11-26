@@ -342,3 +342,7 @@
   `stages/22-music/out/music-code.md` §4. Ядро этап 22 не менял: музыка — `port/src/sound/music.ts` (вид), ГСЧ — свой экземпляр
   генератора ядра (`rndScaled`), симуляцию не трогает.
 - 2026-11-26, от этапа 22-music (сборка): `lab/views.ts` — `musicView`; `states/built/index.ts` — `MUSIC_STATES`; `vitest.config.ts` — `music-page.ts` в BROWSER_ONLY; `playwright.config.ts` — `music-user.spec.ts` в проекте build-user; `scripts/gen-assumptions.ts` — файлы этапа 22.
+- 2026-11-26, от этапа 30 (критерий 2, решено без человека — правка комментариев): сторож `tests/balance-constants.test.ts` теперь
+  смотрит и `src/lab/**` и корневые `src/*.ts`; числа лаборатории помечены «число: …» (`lab/address.ts` SPEEDS, `session.ts`
+  LOG_LIMIT, `main.ts` CHUNK, `boot.ts` LIST_MAX, `views.ts` 40/25, `node/work-plugin.ts` 404) — код не менялся.
+  `src/platform/**` — вне сторожа с причиной (`NOT_CHECKED`: платформа не видит модуль параметров).

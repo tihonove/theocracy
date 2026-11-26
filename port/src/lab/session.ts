@@ -12,7 +12,7 @@ import { findEntry, type CatalogEntry, type StateSource, type WorkFile } from '.
 import { REGISTRY } from '../registry.ts';
 
 /** Сколько записей журнала событий держать. */
-export const LOG_LIMIT = 200;
+export const LOG_LIMIT = 200; // число: длина журнала лаборатории
 
 export interface LogRecord { tick: number; events: GameEvent[] }
 

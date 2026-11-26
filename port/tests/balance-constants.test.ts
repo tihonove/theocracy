@@ -8,7 +8,10 @@
 // selap.txt с тем же значением (вероятно, его и надо взять из модуля параметров).
 // Не проверяются (с причиной):
 //  - *.gen.ts — сгенерированные таблицы (таблица параметров и есть модуль параметров);
-//  - FORMAT_DIRS — кодеки родных форматов: числа там — раскладка файла (размеры, смещения, пределы проверок), не баланс.
+//  - FORMAT_DIRS — кодеки родных форматов: числа там — раскладка файла (размеры, смещения, пределы проверок), не баланс;
+//  - NOT_CHECKED — каталоги, где модуль параметров недоступен по правилам слоёв (платформа не знает игры).
+// Этап 30 (критерий 2): смотрит и лабораторию (src/lab/**) и корневые файлы src/*.ts; каждый файл port/src/** — проверяется
+// или подпадает под исключение с причиной (тест «весь port/src»); новые файлы спринта 4 (этапы 21–32) перечислены явно.
 import { describe, expect, it } from 'vitest';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +22,35 @@ import { numValue, readText, scan, tsFiles } from './lib/scan.ts';
 const port = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 export const FORMAT_DIRS = ['src/core/save/'];
+/** Каталоги вне сторожа — с причиной (этап 30). */
+export const NOT_CHECKED: Readonly<Record<string, string>> = {
+  'src/platform/': 'слой «платформа» не знает игры и не может импортировать модуль параметров (tests/boundaries.test.ts); числа — ' +
+    'форматы файлов (WAV/FLAC/CD-образ 2352, zip), коды HTTP, размеры буферов WebAudio — не величины selap.txt',
+};
+/** Новые файлы .ts спринта 4 (этапы 21–32: `git diff --diff-filter=A s3-20-fixes..s4-32-teamhandler -- port/src port/states`). */
+export const SPRINT4_FILES = [
+'src/ai/tactics/refs.ts', 'src/app/armoury-lab.ts', 'src/app/battle-exact-lab.ts', 'src/app/charinfo.ts', 'src/app/dragon-lab.ts',
+    'src/app/dragon-view.ts', 'src/app/far-orders-lab.ts', 'src/app/food-lab.ts', 'src/app/hover-help.ts', 'src/app/info-help-lab.ts',
+    'src/app/info-help.ts', 'src/app/keygroups.ts', 'src/app/keysel.ts', 'src/app/lightning-lab.ts', 'src/app/lightning-view.ts',
+    'src/app/magic-exact-lab.ts', 'src/app/msgbar-lab.ts', 'src/app/msgbar.ts', 'src/app/music-lab.ts', 'src/app/music-page.ts',
+    'src/app/music.ts', 'src/app/punt-lab.ts', 'src/app/punt-view.ts', 'src/app/selection.ts', 'src/app/side-slide-lab.ts',
+    'src/app/side-slide.ts', 'src/app/sound-lab.ts', 'src/app/sound.ts', 'src/app/teamhandler-lab.ts', 'src/app/teamhandler.ts',
+    'src/app/tent-lab.ts', 'src/app/warnings.ts', 'src/combat/animufo.ts', 'src/combat/dragon.gen.ts', 'src/combat/dragon.ts',
+    'src/combat/enter.ts', 'src/combat/lightning.gen.ts', 'src/combat/lightning.ts', 'src/combat/refs.ts', 'src/combat/team.ts',
+    'src/economy/armoury.ts', 'src/economy/food-window.ts', 'src/lab/anim-lab.ts', 'src/lab/battle-exact.ts', 'src/lab/magic-exact.ts',
+    'src/missions/punt.ts', 'src/platform/music-formats.ts', 'src/platform/music-idb.ts', 'src/platform/music-image.ts',
+    'src/platform/music-import.ts', 'src/platform/music-open.ts', 'src/platform/music.ts', 'src/platform/node/music-manifest.ts',
+    'src/platform/node/music-plugin.ts', 'src/platform/webaudio.ts', 'src/platform/webmusic.ts', 'src/sound/buildings.ts',
+    'src/sound/formulas.ts', 'src/sound/index.ts', 'src/sound/log.ts', 'src/sound/mixer.ts', 'src/sound/music.gen.ts',
+    'src/sound/music.ts', 'src/sound/server.ts', 'src/sound/table.gen.ts', 'src/view/panels/province/bld-select.ts',
+    'src/view/panels/province/help.ts', 'src/view/panels/province/info-help.ts', 'src/view/panels/windows/teamhandler.ts',
+    'src/view/province/anim-tables.gen.ts', 'src/view/province/anim.ts', 'src/view/province/birds.ts', 'src/view/province/bldanim.ts',
+    'src/view/province/msgbar.ts', 'src/view/province/ufoanim.ts', 'states/built/anim.ts', 'states/built/bldsel.ts',
+    'states/built/dragon.ts', 'states/built/far-select.ts', 'states/built/food-window.ts', 'states/built/help-spells.ts',
+    'states/built/help.ts', 'states/built/keysel.ts', 'states/built/landing.ts', 'states/built/lightning.ts', 'states/built/msgbar.ts',
+    'states/built/music.ts', 'states/built/punt.ts', 'states/built/slide.ts', 'states/built/sound.ts', 'states/built/team.ts',
+    'states/built/tent.ts', 'states/built/wonderbow.ts',
+];
 const MARK = /число:/;
 const FREE = new Set([0, 1]);
 
@@ -40,9 +72,14 @@ export function offending(src: string): { line: number; text: string; hint: stri
 
 describe('нет констант баланса в модулях симуляции', () => {
   // модули симуляции + модули этапа 6 (вид, ввод, приложение: числа там — раскладка экранов по коду оригинала)
-  const sim = MODULES.filter(m => m.layer === 'sim' || m.stage === '6-shell' || m.name === 'sound'); // этап 21: звук — тоже
-  const files = sim.flatMap(m => tsFiles(resolve(port, m.dir), port))
+  // этап 21: звук — тоже; этап 30: лаборатория (src/lab/**) и корневые файлы src/*.ts
+  const sim = MODULES.filter(m => m.layer === 'sim' || m.stage === '6-shell' || m.name === 'sound' || m.name === 'lab');
+  const rootFiles = tsFiles(resolve(port, 'src'), port).filter(f => /^src\/[^/]+\.ts$/.test(f));
+  const files = [...sim.flatMap(m => tsFiles(resolve(port, m.dir), port)), ...rootFiles]
     .filter(f => !f.endsWith('.gen.ts') && !FORMAT_DIRS.some(d => f.startsWith(d)));
+  /** Почему файл не проверяется: сгенерирован, кодек формата, каталог вне сторожа; '' — проверяется. */
+  const whyNot = (f: string): string => f.endsWith('.gen.ts') ? 'сгенерированная таблица' : FORMAT_DIRS.some(d => f.startsWith(d)) ? 'кодек формата'
+    : Object.entries(NOT_CHECKED).find(([d]) => f.startsWith(d))?.[1] ?? '';
 
   it('проверяемые файлы есть', () => { expect(files.length).toBeGreaterThan(0); });
 
@@ -100,6 +137,20 @@ describe('нет констант баланса в модулях симуля�
       expect(all.filter(f => !files.includes(f)), d).toEqual([]);
     }
     for (const f of ['src/missions/descr/m03.ts', 'states/built/missions.ts', 'states/built/mission-windows.ts']) expect(files, f).toContain(f);
+  });
+
+  it('весь port/src и port/states: каждый файл проверяется или подпадает под исключение с причиной (этап 30)', () => {
+    const all = [...tsFiles(resolve(port, 'src'), port), ...tsFiles(resolve(port, 'states'), port)];
+    expect(all.filter(f => !files.includes(f) && !whyNot(f))).toEqual([]);
+    expect(files.some(f => f.startsWith('src/lab/')) && files.includes('src/registry.ts')).toBe(true);
+  });
+
+  it('новые файлы спринта 4 (этапы 21–32) — проверяются, иначе исключение с причиной (этап 30, критерий 2)', () => {
+    const left = SPRINT4_FILES.filter(f => !files.includes(f));
+    for (const f of left) expect(whyNot(f), f).not.toBe('');
+    // сгенерированные таблицы и платформа (музыка этапа 22, WebAudio этапа 21) — всё, что вне сторожа
+    expect(left.filter(f => !f.endsWith('.gen.ts')).every(f => f.startsWith('src/platform/'))).toBe(true);
+    expect(SPRINT4_FILES.length - left.length).toBeGreaterThan(60); // число: проверяемых новых файлов спринта 4 (не меньше)
   });
 
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {
