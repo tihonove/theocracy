@@ -8,5 +8,5 @@ it('dbg', async () => {
   console.log(JSON.stringify(run.visits.map(v => ({ ...v, byPort: alive(v.byPort), byOracle: alive(v.byOracle ?? {}), mhInside: undefined, mhInsideOracle: undefined, mhAfter: undefined, mhAfterOracle: undefined, ownersAfter: undefined, ownersAfterOracle: undefined }))));
   console.log(run.ev.filter(e => ['unhandled', 'autobattle', 'missionInfo', 'enteredProvince', 'leftProvince', 'provinceOwner'].includes(e.type)).map(e => JSON.stringify(e).slice(0, 200)).join('\n'));
   console.log(JSON.stringify(run.rngTrace));
-  console.log(run.daily.slice(0, 2).map(d => d.day + ' ' + d.diff.join('; ')).join('\n'));
+  console.log(run.daily.slice(0, 8).map(d => d.day + ' ' + d.diff.join('; ')).join('\n'));
 }, 600000);

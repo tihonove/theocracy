@@ -23,6 +23,8 @@ import { selap } from './realm.ts';
 import { fnv, playWorld } from '../playthrough/lib/play.ts';
 import { diffPaths } from '../playthrough/lib/control.ts';
 
+/** Сдвиг счётчика кадров эталона относительно кадров провинции порта (0 — по окнам итога М9/М11, scenarios.md). */
+export const ENTRY_LAG = 0; // число: кадров сдвига счётчика эталона (не баланс)
 export const RECREATE = 'python3 -I stages/28-verify-late/src/late_oracle.py <сцена> && … slice <сцена> (живой эталон; stages/28-verify-late/out/scenarios.md)';
 export const sceneDir = (id: string): string => join(workDir(), '28-verify-late/scenes', id);
 export const hasScene = (id: string): boolean => existsSync(join(sceneDir(id), 'before.tsg'));
@@ -103,7 +105,7 @@ export interface SceneRun {
 }
 
 /** Повтор сцены портом. `fix` — правка состояния перед прогоном (подмостки, если нужны тесту). */
-export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: World } = {}): Promise<SceneRun> {
+export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: World; onEnter?: (s: GameState, prov: number) => void } = {}): Promise<SceneRun> {
   const rec = sceneRecord(id);
   const s = loadGame(new Uint8Array(readFileSync(join(sceneDir(id), 'before.tsg'))));
   const provs = [...new Set([...rec.events.filter(e => e.kind === 'inside0' || e.kind === 'enterClick').map(e => (e as any).prov ?? 0),
@@ -138,26 +140,35 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     if (s.screen.kind !== 'province') return;
     const prov = s.screen.province;
     const o = insides[visit], x = exits[visit], xd = exited[visit];
+    opts.onEnter?.(s, prov);
     const byPort = menBy(s, prov), mhInside = mhOf(s);
     // кадры провинции эталона от снимка после входа до выхода: окно выхода не модальное — кадры идут, пока игрок жмёт
     // Return; FailAll — в кадре окна итога (оно модальное); без окна выхода — до Escape
-    const after = rec.events.filter(e => x && e.frame >= x.frame && (!xd || e.day <= xd.day));
-    const end = after.find(e => e.kind === 'outcome' || e.kind === 'battlestat')?.frame ?? x?.frame ?? 0;
+    // Return; FailAll — в кадре окна итога (оно модальное); без окна выхода — до кадра выхода
+    const end = xd?.frame ?? x?.frame ?? 0;
     // кадр входа = счётчик кадров эталона в последнем событии на Realm перед входом (окно миссии и брифинг модальны)
     const oi = o ? rec.events.indexOf(o) : -1;
     const e0 = rec.events.slice(0, Math.max(0, oi)).reverse().find(e => ['enterClick', 'enterInfo', 'briefing'].includes(e.kind))?.frame ?? 0;
     out.rngTrace.push([`${prov}:enter@${e0}`, s.rng.main.count, -1]);
-    const frames = o && x ? end - e0 : 0;
+    // счётчик кадров эталона (0x84ca135, инкремент в начале cProvince::Do) = число кадров провинции порта (ENTRY_LAG = 0):
+    // М9/М11 — исход в Start, окно итога эталона на кадре 27 = 1 + MISSION_END_SHOW_DELAY (как порт)
+    const frames = o && x ? end - e0 + ENTRY_LAG : 0;
     const marks = rec.events.slice(Math.max(0, oi)).filter(e => ['inside0', 'inside1', 'exitStart', 'exitWindow', 'exitConfirm'].includes(e.kind));
+    let mhAt: Mh | undefined;
     for (let k = 1; k <= frames; k++) {
       tick([], PROVINCE_FRAME_US);
-      for (const at of marks.filter(e => e.frame === e0 + k)) out.rngTrace.push([`${prov}:${at.kind}@${at.frame}`, s.rng.main.count, at.rng.count]);
+      for (const at of marks.filter(e => e.frame === e0 + k - ENTRY_LAG)) {
+        out.rngTrace.push([`${prov}:${at.kind}@${at.frame}`, s.rng.main.count, at.rng.count]);
+      }
+      // снимок эталона со счётчиком f сделан посреди кадра f (счётчик растёт в начале cProvince::Do, проверка миссий — шаг 13):
+      // обработчик = порт после f − e0 − 1 кадров
+      if (o && k === o.frame - e0 - 1) mhAt = mhOf(s);
     }
     const escape = !!(x && exitWin.some(w => w.frame >= x.frame && (!xd || w.frame <= xd.frame)));
     const player = s.save.game.playerTribe;
     if (escape) tick([{ type: 'missionsFailAll', tribe: player } as Command, { type: 'provinceEscape', tribe: player, province: prov } as Command], 0);
     tick([{ type: 'leaveProvince' }], 0);
-    out.visits.push({ prov, auto, byPort, byOracle: o?.by, frames, mhInside, mhInsideOracle: o?.mh, mhAfter: mhOf(s), mhAfterOracle: xd?.mh,
+    out.visits.push({ prov, auto, byPort, byOracle: o?.by, frames, mhInside: mhAt ?? mhInside, mhInsideOracle: o?.mh, mhAfter: mhOf(s), mhAfterOracle: xd?.mh,
       ownersAfter: s.save.game.realm.provinces.items.map(p => p.owner), ownersAfterOracle: xd?.owners, escape });
     visit++;
   };

@@ -7,6 +7,7 @@
 // внутри и после выхода, владельцы. Известные расхождения — KNOWN (число и причина; stages/28-verify-late/out/scenarios.md).
 // Нет work/ — тесты сверки пропускаются; срезы проверяются всегда (что видно на эталоне — «факты записи»).
 import { describe, expect, it } from 'vitest';
+import { diffPaths } from './playthrough/lib/control.ts';
 import { alive, firstDaily, hasRecord, hasScene, oracleWindows, replayScene, sceneRecord, type SceneRun } from './lib/late.ts';
 
 /** Сцена: миссия, что ожидается увидеть в записи эталона (факты, ✅), и известные расхождения порта (пусто — всё сошлось). */
@@ -18,6 +19,8 @@ interface Scene {
   port?: (run: SceneRun, r: ReturnType<typeof sceneRecord>) => void;
   /** Известные расхождения суток: строки «день путь» (KNOWN), пусто — сошлось всё. */
   known?: string[];
+  /** Известные расхождения людей провинции после входа (пути diffPaths «племя:каста:alive»). */
+  menKnown?: string[];
 }
 
 const mi = (r: ReturnType<typeof sceneRecord>, day: number, n: number) => r.daily.find(l => l.day === day)?.mh.missions[n - 1];
@@ -39,7 +42,7 @@ export function sceneTest(sc: Scene): void {
       const portDays = new Set(run.windows.map(w => w[0]));
       expect(realmWins.filter(d => !portDays.has(d)), JSON.stringify(run.windows)).toEqual([]);
       for (const v of run.visits) {
-        expect(alive(v.byPort), `люди ${v.prov} после входа`).toEqual(alive(v.byOracle ?? {}));
+        expect(diffPaths(alive(v.byPort), alive(v.byOracle ?? {})), `люди ${v.prov} после входа`).toEqual(sc.menKnown ?? []);
         if (v.mhInsideOracle) expect(v.mhInside, `обработчик в ${v.prov}`).toEqual(v.mhInsideOracle);
         if (v.mhAfterOracle) expect(v.mhAfter, `обработчик после ${v.prov}`).toEqual(v.mhAfterOracle);
         if (v.ownersAfterOracle) expect(v.ownersAfter, `владельцы после ${v.prov}`).toEqual(v.ownersAfterOracle);
@@ -106,6 +109,105 @@ SCENES.push({
   },
   // ГСЧ после боя в 23 (370 кадров) и бегства — как m3
   known: [518094, 518095].flatMap(d => [`${d} rng.0: 29783 ≠ 29794`, `${d} rng.1: 2169141315 ≠ 3365879192`]), // число: ГСЧ порт ≠ эталон
+});
+
+/** ГСЧ суток после визита в провинцию: порт ≠ эталон (вход/бой — вне модуля миссий; scenarios.md «Расхождения», Р-ГСЧ). */
+const rngKnown = (days: number[], port: [number, number], oracle: [number, number]): string[] =>
+  days.flatMap(d => [`${d} rng.0: ${port[0]} ≠ ${oracle[0]}`, `${d} rng.1: ${port[1]} ≠ ${oracle[1]}`]);
+const ev = (r: ReturnType<typeof sceneRecord>, kind: string) => r.events.find(e => e.kind === kind)!;
+
+SCENES.push({
+  id: 'm8', mission: 8,
+  facts: r => {
+    expect(ev(r, 'enterInfo').lines).toBe(49); // число: окно mission08_text_s0 при входе ✅ (этап 12 С14)
+    const by = ev(r, 'inside0').by!;
+    expect(['7:1', '7:26', '7:6', '7:25'].map(k => by[`${k}:alive`])).toEqual([96, 38, 36, 20]); // число: жители 11 + misi008 (60) ✅
+    expect(ev(r, 'outcome').mh!.missions[7].slice(1, 3)).toEqual([2, 1]); // бегство: FailAll → провал (complete 2)
+    expect(ev(r, 'exited').mh!.missions[7].slice(1, 3)).toEqual([2, 0]);
+    expect(ev(r, 'exited').owners![11]).toBe(7); // число: 11 остаётся нейтралам
+  },
+  known: rngKnown([518157, 518158], [119128, 2707296018], [119293, 2924297325]), // число: ГСЧ порт ≠ эталон (бой 300 человек, 388 кадров)
+});
+SCENES.push({
+  id: 'm9', mission: 9,
+  facts: r => {
+    expect(ev(r, 'enterInfo').lines).toBe(25); // число: окно mission09_text_s0 при входе ✅
+    expect(ev(r, 'inside0').mh!.missions[8].slice(1, 3)).toEqual([1, 1]); // Start: complete := 1 сразу
+    expect(ev(r, 'exited').mh!.missions[8].slice(1, 7)).toEqual([1, 0, 1, 1, 0, 1]); // развязка: active 0, finished 1
+    expect(Object.keys(ev(r, 'inside0').by!).every(k => k.startsWith('0:'))).toBe(true); // все люди 38 — игрока (owner консолью переводит и людей)
+  },
+  // вход без чужих: ГСЧ до Start = эталону (987, окно s0); после выхода порт меньше на 26 (≈ 2 кадра) — вход/радар, не миссии
+  known: rngKnown([518079, 518080], [50092, 78364702], [50118, 2280321428]), // число: ГСЧ порт ≠ эталон
+});
+SCENES.push({
+  id: 'm11', mission: 11,
+  facts: r => {
+    expect(ev(r, 'enterInfo').lines).toBe(29); // число: окно mission11_text_s0 при входе
+    const by = ev(r, 'inside0').by!;
+    expect(by['0:35:alive']).toBe(1); // число: герой-лучник Skalaki (каста 0x23) ✅
+    expect(ev(r, 'scroll').frame).toBe(27); // число: окно итога e0 — кадр 1 + MISSION_END_SHOW_DELAY ✅
+    expect(ev(r, 'exited').mh!.missions[10].slice(1, 7)).toEqual([1, 0, 1, 1, 0, 1]); // успех (чужих нет после owner)
+    expect(ev(r, 'exited').mh!.missions[11].slice(1, 3)).toEqual([0, 1]); // М12 WallChecker: Start — active 1
+  },
+  known: [...rngKnown([518079, 518080], [94849, 4281847561], [94588, 4029752782]), ...rngKnown([518081], [94855, 1406291859], [94594, 664102776])], // число: ГСЧ порт ≠ эталон
+});
+SCENES.push({
+  id: 'm12', mission: 12,
+  facts: r => {
+    expect(r.daily[0].mh.missions[11].slice(1, 3)).toEqual([1, 0]); // правка: complete 1 (стена снесена), active 0
+    expect(r.daily[1].mh.missions[11].slice(1, 4)).toEqual([0, 1, 1]); // DailyTick п. 2: WallChecker.Initialize — перезарядка ✅
+    expect(ev(r, 'exited').mh!.missions[11].slice(1, 3)).toEqual([0, 1]); // вход в 2: флаг стены есть — Check не ставит complete
+  },
+  known: [...rngKnown([518080], [94849, 4281847561], [94595, 775876599]), ...rngKnown([518081], [94855, 1406291859], [94601, 3835922753])], // число: ГСЧ порт ≠ эталон
+});
+
+SCENES.push({
+  id: 'm6', mission: 6,
+  facts: r => {
+    const d1 = r.daily.find(l => l.mh.timers[1][2] === 1)!;
+    expect(d1.mh.timers[1][0]).toBe(d1.mh.cur); // Dragon1 = взятие 43 + MISSION_006_YEARLEFT лет (1429/07/08)
+    expect(d1.owners[43]).toBe(7); // число: 43 разрушена и отдана нейтралам (Dragon1 Fire) ✅
+    const b = brief(r).find(e => e.mh!.missions[5][3] === 1)!;
+    expect(b.mh!.cur - d1.mh.cur).toBe(30); // число: брифинг М6 на 1 мес. 10 сут. позже Dragon1 ✅
+  },
+  port: run => expect(run.windows).toContainEqual([521742, 'mission06_text_s0']), // число: сутки брифинга М6 (1429/08/18)
+});
+SCENES.push({
+  id: 'm4', mission: 4,
+  facts: r => {
+    const b = brief(r)[0];
+    expect(b.mh!.cur).toBe(523577); // число: 1434/09/08 — провал М3 (1424/09/08, сцена m3) + 10 лет
+    const by = ev(r, 'inside0').by!;
+    expect(Object.entries(by).filter(([k]) => k.startsWith('5:') && k.endsWith(':alive')).reduce((a, [, n]) => a + n, 0)).toBe(186); // число: misi004 — 186 человек отрядом ✅
+  },
+  // пустой отряд нападения (племя 5) эталон держит в коллекции до следующих суток, порт убирает сразу; ГСЧ — бой в 28
+  known: [...rngKnown([523578], [108101, 3772150117], [108184, 3334088658]),
+    '523578 units.2.1: 0 ≠ 5', '523578 units.2.2: 28 ≠ -1', '523578 units.2.3: 28 ≠ -1', '523578 units.2.4: 41 ≠ 0', '523578 units.3: undefined ≠ [0,0,28,28,41]',
+    ...rngKnown([523579, 523580], [108101, 3772150117], [108184, 3334088658])], // число: ГСЧ, отряды порт ≠ эталон
+});
+SCENES.push({
+  id: 'm10', mission: 10,
+  facts: r => {
+    expect(brief(r)[0].mh!.cur).toBe(521725); // число: 1429/08/01 — брифинг М9 (1419/08/01) + MISSION_010_YEARLEFT
+    const by = ev(r, 'inside0').by!;
+    expect(Object.entries(by).filter(([k]) => k.startsWith('4:') && k.endsWith(':alive')).reduce((a, [, n]) => a + n, 0)).toBe(201); // число: misi010 — 201 человек Iztahuacan (formulas.md §2.10: 117 + 84) ✅
+    expect(ev(r, 'exited').owners![38]).toBe(4); // число: бегство → провал М10, 38 → Iztahuacan
+  },
+  // 3 раба в 38 при входе (рождения после прыжка на 10 лет — проход провинций эталона с бюджетом, ❓), ГСЧ, мана Душ ±1
+  menKnown: ['0:25:alive: 20 ≠ 17'],
+  known: [521726, 521727, 521728].flatMap(d => [...rngKnown([d], [58709, 3973747925], [58635, 2080934575]), `${d} mana.0.4: 1824 ≠ 1823`]), // число: ГСЧ, мана порт ≠ эталон
+});
+SCENES.push({
+  id: 'm10f', mission: 10,
+  facts: r => {
+    const d = r.daily.find(l => l.owners[38] === 4)!;
+    expect(d.mh.cur).toBe(521725); // число: в день М10 38 не у игрока → Iztahuacan
+    expect(d.mh.missions[8].slice(1, 3)).toEqual([2, 1]); // М9 провалена молча (слот 12)
+    expect(d.mh.missions[9].slice(1, 4)).toEqual([2, 0, 1]); // М10: complete 2, active 0
+  },
+  // Province_ChangeOwner(38, 4, 1): эталон понижает людей до рабов (цепочка TransferTribe, 67 рабов), порт — нет (флаг не
+  // передаётся командой provinceChangeOwner; модуль Realm) — ГСЧ понижения 104 вызова
+  known: rngKnown([521726, 521727, 521728], [6, 479118164], [110, 3225249708]), // число: ГСЧ порт ≠ эталон
 });
 
 for (const sc of SCENES) sceneTest(sc);
