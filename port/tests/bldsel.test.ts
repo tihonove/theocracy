@@ -96,6 +96,18 @@ describe('ввод: сетка → выбор касты → постановк�
   }, 120_000);
 });
 
+describe('каталог: built/bldsel-blacksmith(-building) — кузница готова / строится (FUN_081ecad0(·, 5, 1))', () => {
+  it('готовая — у казармы три кнопки (лучник есть); строится — две (лучник бледный, _6_Not)', async () => {
+    const { BLDSEL_STATES } = await import('../states/built/bldsel.ts');
+    const ids = (id: string) => async () => {
+      const st = BLDSEL_STATES.find(x => x.id === id)!.build(loadGame(gameFile('data/campaign/init.dat')));
+      return panelRegions(BLDSEL_PANEL, await panelCtx(st, { placing: T('Barrack1') })).filter(r => r.id.startsWith('bldsel-')).map(r => r.id);
+    };
+    expect(await ids('bldsel-blacksmith')()).toEqual([bldselButtonId(6), bldselButtonId(0x1a), bldselButtonId(1)]);
+    expect(await ids('bldsel-blacksmith-building')()).toEqual([bldselButtonId(0x1a), bldselButtonId(1)]);
+  }, 60_000);
+});
+
 describe('лаборатория: вид panel-bldsel (place=тип)', () => {
   it('открывается на init, кадр не пустой; разные типы — разные кадры', async () => {
     const st = loadGame(gameFile('data/campaign/init.dat'));

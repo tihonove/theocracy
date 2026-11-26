@@ -79,7 +79,7 @@ this type of man». Панель людей (если боковая панел�
 кузницы — бледный, не нажимается.
 
 Лаборатория (`/lab.html`): `?view=panel-bldsel&state=init&place=19` (School1), `place=23` (School2), `place=9` (Barrack1 — лучник
-бледный; с готовой кузницей в провинции — обычный, проверяет `tests/bldsel.test.ts`).
+бледный); состояния каталога: `state=built/bldsel-blacksmith&place=9` — готовая кузница, лучник обычный; `state=built/bldsel-blacksmith-building&place=31` — кузница строится, лучник бледный.
 
 Тесты: `cd port && npx vitest run tests/bldsel.test.ts tests/bldsel-oracle.test.ts`.
 Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/bldsel_oracle.py shoot`.

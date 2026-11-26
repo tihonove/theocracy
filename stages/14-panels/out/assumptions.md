@@ -307,6 +307,7 @@
 - `port/src/view/panels/province/bld-other.ts` — `// объекты: числа — gadgetObjRect, полосы cVOGadgetValueLine — фон kcs1.raw, значки больницы — картинка ❓ размер объекта.`
 - `port/src/view/panels/province/bld-other.ts` — `*  байты +0x356, +0x357, +0x360 конструктор не пишет ❓ — считаем, что ни с кем не совпадают). */`
 - `port/src/view/panels/province/bld-other.ts` — `if (bg) out.push(helpArea(imgRect(bg, 0x14, 0x149), 'HTLE_GT_Bld_AnimalPic')); // число: cVOManPic (0x14, 0x149) — размер фона ❓`
+- `port/src/view/panels/province/bld-select.ts` — `//     без перестройки: что осталось с прошлого раза ❓ (порт — как после конструктора).`
 - `port/src/view/panels/province/bld-work.ts` — `//     w2; ничего — w4) — от правила, без источника не рисуется ❓. База: tkhg, dem.`
 - `port/src/view/panels/province/bld-work.ts` — `const cap = b.underConstruction ? 0 : b.capacity; // ❓ у стройки — Σ цены (нет в сохранении; склад-стройка показывает cVOBldConstr)`
 - `port/src/view/panels/province/build.ts` — `const GRID_HELP_H = 0x170; // число: ❓ высота области «Buildings» (память эталона: 0x168 < h ≤ 0x174)`
