@@ -7,7 +7,10 @@
 // Кусок В — подсказка под курсором (app/hover-help.ts, FUN_080bb590): at=x,y — курсор (подсказка объекта под ним ставится
 //   «курсор сдвинулся», затем ticks); bld=N — боковая панель с постройкой N (иначе, если панель открыта, — панель людей):
 //   view=msgbar&state=init&at=270,10                       — кнопка Province Info: «Province Info Panel (I)»
-//   view=msgbar&state=built/help-pyramid-nopriest&bld=714&at=708,473 — Ceremony: «No appropriate priest in the building»
+//   view=msgbar&state=built/help-pyramid-nopriest&bld=481&at=708,473&modules=magic=original — Ceremony: «No appropriate priest…»
+//   кусок В2: men=индексы — панель людей (один — панель одного человека):
+//   view=msgbar&state=init&bld=463&at=690,290 — блок людей фермы: «People in the Building»
+//   view=msgbar&state=init&men=<индекс раба>&at=720,200 — полоса HP одного: «HP: 100/100»
 
 import type { GameState } from '../core/index.ts';
 import type { FileSource, Frame } from '../view/index.ts';
@@ -28,12 +31,15 @@ import type { LabView } from '../lab/views.ts';
 
 export interface MsgBarLabOpts extends ProvinceLabOpts { msgs?: string[]; ticks?: number;
   /** Кусок В: курсор (подсказка объекта под ним), постройка боковой панели, числа панелей (модули адреса). */
-  at?: { x: number; y: number }; bld?: number; values?: PanelValues }
+  at?: { x: number; y: number }; bld?: number; values?: PanelValues;
+  /** Кусок В2: выделенные люди (панель людей / одного). */
+  men?: number[] }
 
 export function msgBarLabOpts(q: URLSearchParams, base: ProvinceLabOpts): MsgBarLabOpts {
   const m = q.get('msgs'), t = Number(q.get('ticks')), at = (q.get('at') ?? '').split(',').map(Number), bld = Number(q.get('bld'));
   return { ...base, msgs: m ? m.split(',').filter(Boolean) : undefined, ticks: q.get('ticks') !== null && !Number.isNaN(t) ? t : undefined,
-    at: at.length === 2 && at.every(Number.isFinite) && q.get('at') ? { x: at[0], y: at[1] } : undefined, bld: q.get('bld') && Number.isFinite(bld) ? bld : undefined }; // число: 2 — x,y
+    at: at.length === 2 && at.every(Number.isFinite) && q.get('at') ? { x: at[0], y: at[1] } : undefined, bld: q.get('bld') && Number.isFinite(bld) ? bld : undefined, // число: 2 — x,y
+    men: q.get('men') ? (q.get('men') ?? '').split(',').map(Number).filter(Number.isFinite) : undefined };
 }
 
 /** Сообщения по условиям состояния (вид без msgs): наместник (FUN_081d86d0 на первом рабе и первой постройке не-школе / школе),
@@ -72,9 +78,9 @@ export async function msgBarLabRender(files: FileSource, state: GameState, o: Ms
   const sc = await provinceLabScreen(app, state, o);
   let b = bar ?? msgBarLabBar(state, { ...o, ticks: o.at ? 0 : o.ticks });
   let side: ((f: Frame) => void) | undefined;
-  if (o.at || o.bld !== undefined) {
-    const open = o.bld !== undefined || sc.panel;
-    const c = panelLabCtx(app, state, o.bld !== undefined ? 'panel-bld' : 'panel-side', o);
+  if (o.at || o.bld !== undefined || o.men) {
+    const open = o.bld !== undefined || !!o.men || sc.panel;
+    const c = panelLabCtx(app, state, o.bld !== undefined ? 'panel-bld' : o.men ? 'panel-men' : 'panel-side', o);
     await app.res.load([...infoFiles(), ...provincePanelFiles(c, app.panels)]);
     const st = { open, child: o.bld !== undefined ? 'bld' as const : 'men' as const };
     if (open) side = fr => paintSide(fr, c, st, app.panels);

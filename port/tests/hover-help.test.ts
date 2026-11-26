@@ -215,3 +215,19 @@ describe('модальное окно выхода (cVOProvExit): выключе
     }
   }, 60_000);
 });
+
+describe('лаборатория, кусок В2: подсказки элементов панелей (bld=, men=)', () => {
+  it('ферма — блок людей «People in the Building» (+0x460 cVOBldProducer); один раб — «HP: v/max» (cVOManValue 0x80c56e0)', async () => {
+    const { msgBarLabRender, msgBarLabOpts } = await import('../src/app/msgbar-lab.ts');
+    const st = init(), p = st.save.game.realm.provinces.items[PROV]!;
+    const farm = p.buildings.find(b => b.tribe === 0 && b.type === BUILDING_TYPES.indexOf('Farm1'))!;
+    const r1 = await msgBarLabRender(diskFiles(), st, { bld: farm.index, at: { x: 0x280 + 0x50, y: 0x1e + 0x95 + 0x50 } }); // число: середина блока MIB (0, 0x95, 0xa0×0x74)
+    expect(msgBarShown(r1.bar)).toEqual({ help: 'People in the Building' });
+    const slave = p.men[0]!.singles.find(m => m.caste === 25 && (m.cur[0] ?? 0) > 0)!; // число: каста раба
+    const o = msgBarLabOpts(new URLSearchParams(`men=${slave.index}&at=710,220`), {});
+    expect(o.men).toEqual([slave.index]);
+    const r2 = await msgBarLabRender(diskFiles(), st, o);
+    const s2 = msgBarShown(r2.bar);
+    expect(s2 && 'help' in s2 ? s2.help : null).toBe(`${(await AppSession.open(diskFiles())).res.str('manpanel_manvalue_hp')}: ${slave.cur[0]}/${slave.max[0]}`);
+  }, 60_000);
+});
