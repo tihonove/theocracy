@@ -1,0 +1,231 @@
+# сжато из sound.log: ev=load 172 строк убрано; пары loop+stop в одном кадре убраны: нет
+# in f=81 pf=0 ms=384 move x=43 y=291
+# in f=113 pf=0 ms=434 down b=1
+# in f=143 pf=0 ms=484 up b=1
+# in f=4024 pf=0 ms=2161 move x=400 y=156
+# in f=4122 pf=0 ms=2211 down b=1
+# in f=4227 pf=0 ms=2261 up b=1
+# in f=7625 pf=0 ms=4363 move x=760 y=300
+# in f=10313 pf=0 ms=6033 move x=421 y=352
+# in f=10328 pf=0 ms=6083 down b=3
+# in f=10331 pf=1 ms=6133 up b=3
+# in f=10362 pf=32 ms=7159 move x=400 y=300
+# in f=10371 pf=41 ms=7460 console
+# in f=10371 pf=41 ms=7468 keydown k=m
+# in f=10373 pf=43 ms=7518 keyup k=m
+# in f=10375 pf=45 ms=7568 keydown k=a
+# in f=10376 pf=46 ms=7618 keyup k=a
+# in f=10377 pf=47 ms=7668 keydown k=n
+# in f=10378 pf=48 ms=7718 keyup k=n
+# in f=10380 pf=50 ms=7768 keydown k=n
+# in f=10382 pf=52 ms=7818 keyup k=n
+# in f=10384 pf=54 ms=7868 keydown k=a
+# in f=10385 pf=55 ms=7918 keyup k=a
+# in f=10387 pf=57 ms=7968 keydown k=k
+# in f=10388 pf=58 ms=8018 keyup k=k
+# in f=10390 pf=60 ms=8068 keydown k=i
+# in f=10391 pf=61 ms=8118 keyup k=i
+# in f=10393 pf=63 ms=8168 keydown k=n
+# in f=10394 pf=64 ms=8218 keyup k=n
+# in f=10396 pf=66 ms=8268 keydown k=g
+# in f=10397 pf=67 ms=8318 keyup k=g
+# in f=10399 pf=69 ms=8368 keydown k=space
+# in f=10400 pf=70 ms=8418 keyup k=space
+# in f=10402 pf=72 ms=8468 keydown k=1
+# in f=10403 pf=73 ms=8518 keyup k=1
+# in f=10405 pf=75 ms=8568 keydown k=0
+# in f=10406 pf=76 ms=8618 keyup k=0
+# in f=10408 pf=78 ms=8668 keydown k=0
+# in f=10409 pf=79 ms=8718 keyup k=0
+# in f=10411 pf=81 ms=8768 keydown k=0
+# in f=10412 pf=82 ms=8818 keyup k=0
+# in f=10415 pf=85 ms=8901 keydown k=Return
+# in f=10416 pf=86 ms=8951 keyup k=Return
+# in f=10431 pf=101 ms=9456 keydown k=Alt_L
+# in f=10431 pf=101 ms=9457 keydown k=c
+# in f=10433 pf=103 ms=9507 keyup k=c
+# in f=10433 pf=103 ms=9508 keyup k=Alt_L
+# in f=10433 pf=103 ms=9515 move x=600 y=470
+# in f=10443 pf=113 ms=9815 console
+# in f=10443 pf=113 ms=9822 keydown k=m
+# in f=10445 pf=115 ms=9872 keyup k=m
+# in f=10446 pf=116 ms=9922 keydown k=a
+# in f=10448 pf=118 ms=9972 keyup k=a
+# in f=10450 pf=120 ms=10022 keydown k=n
+# in f=10451 pf=121 ms=10072 keyup k=n
+# in f=10453 pf=123 ms=10122 keydown k=space
+# in f=10454 pf=124 ms=10172 keyup k=space
+# in f=10456 pf=126 ms=10222 keydown k=s
+# in f=10457 pf=127 ms=10272 keyup k=s
+# in f=10459 pf=129 ms=10322 keydown k=t
+# in f=10460 pf=130 ms=10372 keyup k=t
+# in f=10462 pf=132 ms=10422 keydown k=o
+# in f=10464 pf=134 ms=10472 keyup k=o
+# in f=10465 pf=135 ms=10522 keydown k=n
+# in f=10467 pf=137 ms=10572 keyup k=n
+# in f=10468 pf=138 ms=10622 keydown k=e
+# in f=10470 pf=140 ms=10672 keyup k=e
+# in f=10471 pf=141 ms=10722 keydown k=space
+# in f=10473 pf=143 ms=10772 keyup k=space
+# in f=10474 pf=144 ms=10822 keydown k=0
+# in f=10476 pf=146 ms=10872 keyup k=0
+# in f=10477 pf=147 ms=10922 keydown k=space
+# in f=10478 pf=148 ms=10972 keyup k=space
+# in f=10480 pf=150 ms=11022 keydown k=1
+# in f=10482 pf=152 ms=11072 keyup k=1
+# in f=10484 pf=154 ms=11148 keydown k=Return
+# in f=10486 pf=156 ms=11198 keyup k=Return
+# in f=10501 pf=171 ms=11699 keydown k=Alt_L
+# in f=10501 pf=171 ms=11699 keydown k=c
+# in f=10502 pf=172 ms=11749 keyup k=c
+# in f=10502 pf=172 ms=11751 keyup k=Alt_L
+# in f=10502 pf=172 ms=11757 move x=625 y=470
+# in f=10512 pf=182 ms=12057 console
+# in f=10512 pf=182 ms=12062 keydown k=m
+# in f=10514 pf=184 ms=12112 keyup k=m
+# in f=10516 pf=186 ms=12162 keydown k=a
+# in f=10517 pf=187 ms=12212 keyup k=a
+# in f=10518 pf=188 ms=12262 keydown k=n
+# in f=10520 pf=190 ms=12312 keyup k=n
+# in f=10522 pf=192 ms=12362 keydown k=space
+# in f=10523 pf=193 ms=12412 keyup k=space
+# in f=10525 pf=195 ms=12462 keydown k=k
+# in f=10526 pf=196 ms=12512 keyup k=k
+# in f=10528 pf=198 ms=12562 keydown k=n
+# in f=10529 pf=199 ms=12612 keyup k=n
+# in f=10531 pf=201 ms=12662 keydown k=i
+# in f=10532 pf=202 ms=12712 keyup k=i
+# in f=10534 pf=204 ms=12762 keydown k=g
+# in f=10535 pf=205 ms=12812 keyup k=g
+# in f=10537 pf=207 ms=12862 keydown k=h
+# in f=10538 pf=208 ms=12912 keyup k=h
+# in f=10540 pf=210 ms=12962 keydown k=t
+# in f=10541 pf=211 ms=13012 keyup k=t
+# in f=10543 pf=213 ms=13062 keydown k=space
+# in f=10544 pf=214 ms=13112 keyup k=space
+# in f=10546 pf=216 ms=13162 keydown k=1
+# in f=10548 pf=218 ms=13212 keyup k=1
+# in f=10549 pf=219 ms=13262 keydown k=space
+# in f=10551 pf=221 ms=13312 keyup k=space
+# in f=10552 pf=222 ms=13362 keydown k=1
+# in f=10554 pf=224 ms=13412 keyup k=1
+# in f=10556 pf=226 ms=13495 keydown k=Return
+# in f=10558 pf=228 ms=13545 keyup k=Return
+# in f=10573 pf=243 ms=14048 keydown k=Alt_L
+# in f=10573 pf=243 ms=14048 keydown k=c
+# in f=10574 pf=244 ms=14098 keyup k=c
+# in f=10574 pf=244 ms=14099 keyup k=Alt_L
+# last f=21454 pf=459
+f=117 pf=0 day=-1 rnd=2674 ms=443 ev=srv srv=0 n=16 obj=0979c3a8
+f=117 pf=0 day=-1 rnd=2674 ms=443 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0979e630 evict=- was=-1 ret=libmvos.so+0x46597
+f=119 pf=0 day=-1 rnd=2674 ms=449 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0979e630
+f=4127 pf=0 day=-1 rnd=0 ms=2215 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=097a0258 evict=- was=-1 ret=libmvos.so+0x46597
+f=4129 pf=0 day=-1 rnd=0 ms=2216 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=097a0258
+f=4233 pf=0 day=518058 rnd=0 ms=2345 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=097a4ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=4235 pf=0 day=518058 rnd=0 ms=2377 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=097a4ee8
+f=10329 pf=0 day=518058 rnd=0 ms=6099 ev=srv srv=1 n=16 obj=0971ad68
+f=10329 pf=0 day=518058 rnd=0 ms=6099 ev=play srv=1 ch=0 file=data/sounds/events/button3.wav L=255 R=255 pri=0 key=255 ao=09626ee0 evict=- was=-1 ret=0x081a3023
+f=10329 pf=0 day=518058 rnd=76689 ms=6159 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09bf8998 evict=- was=-1 ret=libmvos.so+0x46597
+f=10329 pf=0 day=518058 rnd=76689 ms=6159 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09bf8998 evict=- was=0 ret=libmvos.so+0x46597
+f=10330 pf=0 day=518058 rnd=76689 ms=6164 ev=cam view=0 x=3549 y=1978 w=800 h=546
+f=10330 pf=1 day=518058 rnd=76690 ms=6167 ev=loop srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=51 R=51 pri=0 key=51 ao=099686a0 evict=- was=-1 ret=0x081d5a24
+f=10330 pf=1 day=518058 rnd=76690 ms=6168 ev=loop srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=20 R=15 pri=0 key=17 ao=09968718 evict=- was=-1 ret=0x081d5a24
+f=10330 pf=1 day=518058 rnd=76690 ms=6170 ev=loop srv=1 ch=2 file=data/sounds/ambient/wind2.wav L=23 R=1 pri=0 key=12 ao=09968768 evict=- was=-1 ret=0x081d5a24
+f=10331 pf=1 day=518058 rnd=76690 ms=6184 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=09bf8998
+f=10556 pf=227 day=518058 rnd=77006 ms=13570 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09bf8998 evict=- was=-1 ret=libmvos.so+0x46597
+f=10558 pf=228 day=518058 rnd=77008 ms=13606 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09bf8998
+f=10565 pf=236 day=518058 rnd=77016 ms=13867 ev=play srv=1 ch=3 file=data/sounds/spells/su0conc.wav L=255 R=255 pri=0 key=255 ao=09d470c8 evict=- was=-1 ret=0x08159493
+f=10565 pf=236 day=518058 rnd=77016 ms=13867 ev=vol srv=1 ch=3 file=data/sounds/spells/su0conc.wav L=0 R=0 ao=09d470c8 ret=0x081594cb
+f=10567 pf=238 day=518058 rnd=77018 ms=13933 ev=vol srv=1 ch=3 file=data/sounds/spells/su0conc.wav L=54 R=28 ao=09d470c8 ret=0x081594cb
+f=10576 pf=247 day=518058 rnd=77029 ms=14230 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav L=12 R=44 pri=3200 key=209715228 ao=09d32690 evict=- was=-1 ret=0x080a0021
+f=10579 pf=249 day=518058 rnd=77031 ms=14300 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav ao=09d32690
+f=10584 pf=255 day=518058 rnd=77039 ms=14493 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10587 pf=257 day=518058 rnd=77041 ms=14565 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10588 pf=259 day=518058 rnd=77045 ms=14626 ev=play srv=1 ch=4 file=data/sounds/men/shadow/shadow.wav L=12 R=44 pri=3200 key=209715228 ao=09d326c0 evict=- was=-1 ret=0x080a0021
+f=10593 pf=263 day=518058 rnd=77049 ms=14761 ev=end srv=1 ch=4 file=data/sounds/men/shadow/shadow.wav ao=09d326c0
+f=10600 pf=271 day=518058 rnd=77059 ms=15022 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint4.wav L=12 R=44 pri=3200 key=209715228 ao=09d326f0 evict=- was=-1 ret=0x080a0021
+f=10604 pf=274 day=518058 rnd=77063 ms=15123 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/suhint4.wav ao=09d326f0
+f=10604 pf=275 day=518058 rnd=77066 ms=15154 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10607 pf=277 day=518058 rnd=77068 ms=15223 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10612 pf=283 day=518058 rnd=77076 ms=15418 ev=play srv=1 ch=4 file=data/sounds/men/shadow/shadow.wav L=12 R=44 pri=3200 key=209715228 ao=09d326a8 evict=- was=-1 ret=0x080a0021
+f=10617 pf=287 day=518058 rnd=77080 ms=15555 ev=end srv=1 ch=3 file=data/sounds/spells/su0conc.wav ao=09d470c8
+f=10617 pf=287 day=518058 rnd=77080 ms=15555 ev=end srv=1 ch=4 file=data/sounds/men/shadow/shadow.wav ao=09d326a8
+f=10617 pf=288 day=518058 rnd=77081 ms=15584 ev=play srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=255 R=255 pri=0 key=255 ao=09cb7740 evict=- was=-1 ret=0x08159493
+f=10617 pf=288 day=518058 rnd=77081 ms=15584 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=54 R=28 ao=09cb7740 ret=0x081594cb
+f=10619 pf=290 day=518058 rnd=77083 ms=15650 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=57 R=33 ao=09cb7740 ret=0x081594cb
+f=10620 pf=291 day=518058 rnd=77084 ms=15682 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=60 R=38 ao=09cb7740 ret=0x081594cb
+f=10621 pf=292 day=518058 rnd=77085 ms=15715 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=63 R=43 ao=09cb7740 ret=0x081594cb
+f=10622 pf=293 day=518058 rnd=77086 ms=15748 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=66 R=48 ao=09cb7740 ret=0x081594cb
+f=10623 pf=294 day=518058 rnd=77087 ms=15780 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=69 R=53 ao=09cb7740 ret=0x081594cb
+f=10624 pf=295 day=518058 rnd=77090 ms=15816 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint5.wav L=12 R=44 pri=3228 key=211550236 ao=09d32708 evict=- was=-1 ret=0x080a0021
+f=10624 pf=295 day=518058 rnd=77092 ms=15816 ev=play srv=1 ch=5 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10624 pf=295 day=518058 rnd=77092 ms=15816 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=72 R=58 ao=09cb7740 ret=0x081594cb
+f=10625 pf=296 day=518058 rnd=77093 ms=15851 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=75 R=63 ao=09cb7740 ret=0x081594cb
+f=10626 pf=297 day=518058 rnd=77094 ms=15879 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=78 R=68 ao=09cb7740 ret=0x081594cb
+f=10627 pf=297 day=518058 rnd=77094 ms=15884 ev=end srv=1 ch=5 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10627 pf=298 day=518058 rnd=77095 ms=15913 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=81 R=73 ao=09cb7740 ret=0x081594cb
+f=10628 pf=298 day=518058 rnd=77095 ms=15920 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/suhint5.wav ao=09d32708
+f=10628 pf=299 day=518058 rnd=77096 ms=15949 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=84 R=78 ao=09cb7740 ret=0x081594cb
+f=10629 pf=300 day=518058 rnd=77097 ms=15979 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=87 R=83 ao=09cb7740 ret=0x081594cb
+f=10631 pf=301 day=518058 rnd=77098 ms=16021 ev=end srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav ao=09cb7740
+f=10636 pf=307 day=518058 rnd=77106 ms=16210 ev=play srv=1 ch=3 file=data/sounds/men/shadow/shadow.wav L=12 R=44 pri=3228 key=211550236 ao=09d326a8 evict=- was=-1 ret=0x080a0021
+f=10641 pf=311 day=518058 rnd=77111 ms=16348 ev=end srv=1 ch=3 file=data/sounds/men/shadow/shadow.wav ao=09d326a8
+f=10644 pf=315 day=518058 rnd=77117 ms=16475 ev=play srv=1 ch=3 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10647 pf=317 day=518058 rnd=77119 ms=16546 ev=end srv=1 ch=3 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10647 pf=318 day=518058 rnd=77120 ms=16573 ev=play srv=1 ch=3 file=data/sounds/spells/su1/su1end.wav L=255 R=255 pri=0 key=255 ao=09d40458 evict=- was=-1 ret=0x08159493
+f=10647 pf=318 day=518058 rnd=77120 ms=16573 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1end.wav L=3 R=38 ao=09d40458 ret=0x081594cb
+f=10648 pf=319 day=518058 rnd=77123 ms=16606 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint3.wav L=12 R=44 pri=3228 key=211550236 ao=09d326d8 evict=- was=-1 ret=0x080a0021
+f=10651 pf=322 day=518058 rnd=77126 ms=16705 ev=play srv=1 ch=4 file=data/sounds/spells/su0conc.wav L=255 R=255 pri=0 key=255 ao=09d463b0 evict=- was=-1 ret=0x08159493
+f=10651 pf=322 day=518058 rnd=77126 ms=16705 ev=vol srv=1 ch=4 file=data/sounds/spells/su0conc.wav L=0 R=0 ao=09d463b0 ret=0x081594cb
+f=10652 pf=323 day=518058 rnd=77127 ms=16737 ev=vol srv=1 ch=4 file=data/sounds/spells/su0conc.wav L=54 R=28 ao=09d463b0 ret=0x081594cb
+f=10660 pf=330 day=518058 rnd=77134 ms=16973 ev=end srv=1 ch=3 file=data/sounds/spells/su1/su1end.wav ao=09d40458
+f=10660 pf=331 day=518058 rnd=77137 ms=17002 ev=play srv=1 ch=3 file=data/sounds/men/swordsm/suhint3.wav L=12 R=44 pri=3228 key=211550236 ao=09d326d8 evict=- was=-1 ret=0x080a0021
+f=10664 pf=334 day=518058 rnd=77140 ms=17109 ev=end srv=1 ch=3 file=data/sounds/men/swordsm/suhint3.wav ao=09d326d8
+f=10665 pf=336 day=518058 rnd=77144 ms=17167 ev=play srv=1 ch=3 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10668 pf=338 day=518058 rnd=77147 ms=17236 ev=end srv=1 ch=3 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10672 pf=343 day=518058 rnd=77154 ms=17398 ev=play srv=1 ch=3 file=data/sounds/men/shadow/shadow.wav L=12 R=44 pri=3228 key=211550236 ao=09d326a8 evict=- was=-1 ret=0x080a0021
+f=10677 pf=347 day=518058 rnd=77158 ms=17533 ev=end srv=1 ch=3 file=data/sounds/men/shadow/shadow.wav ao=09d326a8
+f=10684 pf=355 day=518058 rnd=77168 ms=17794 ev=play srv=1 ch=3 file=data/sounds/men/shadow/shadow.wav L=12 R=44 pri=3228 key=211550236 ao=09d326a8 evict=- was=-1 ret=0x080a0021
+f=10686 pf=357 day=518058 rnd=77172 ms=17860 ev=play srv=1 ch=5 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10689 pf=359 day=518058 rnd=77174 ms=17933 ev=end srv=1 ch=3 file=data/sounds/men/shadow/shadow.wav ao=09d326a8
+f=10689 pf=359 day=518058 rnd=77174 ms=17933 ev=end srv=1 ch=5 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10696 pf=367 day=518058 rnd=77185 ms=18191 ev=play srv=1 ch=3 file=data/sounds/men/swordsm/suhint2.wav L=12 R=44 pri=3228 key=211550236 ao=09d32690 evict=- was=-1 ret=0x080a0021
+f=10699 pf=369 day=518058 rnd=77187 ms=18282 ev=end srv=1 ch=3 file=data/sounds/men/swordsm/suhint2.wav ao=09d32690
+f=10702 pf=373 day=518058 rnd=77191 ms=18389 ev=play srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=255 R=255 pri=0 key=255 ao=09e23288 evict=- was=-1 ret=0x08159493
+f=10702 pf=373 day=518058 rnd=77191 ms=18389 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=54 R=28 ao=09e23288 ret=0x081594cb
+f=10703 pf=373 day=518058 rnd=77191 ms=18402 ev=end srv=1 ch=4 file=data/sounds/spells/su0conc.wav ao=09d463b0
+f=10704 pf=375 day=518058 rnd=77193 ms=18453 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=57 R=33 ao=09e23288 ret=0x081594cb
+f=10705 pf=376 day=518058 rnd=77194 ms=18487 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=60 R=38 ao=09e23288 ret=0x081594cb
+f=10706 pf=377 day=518058 rnd=77195 ms=18519 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=63 R=43 ao=09e23288 ret=0x081594cb
+f=10707 pf=378 day=518058 rnd=77198 ms=18553 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10707 pf=378 day=518058 rnd=77198 ms=18553 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=66 R=48 ao=09e23288 ret=0x081594cb
+f=10708 pf=379 day=518058 rnd=77201 ms=18587 ev=play srv=1 ch=5 file=data/sounds/men/shadow/shadow.wav L=12 R=44 pri=3228 key=211550236 ao=09d326a8 evict=- was=-1 ret=0x080a0021
+f=10708 pf=379 day=518058 rnd=77201 ms=18587 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=69 R=53 ao=09e23288 ret=0x081594cb
+f=10709 pf=380 day=518058 rnd=77202 ms=18618 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=72 R=58 ao=09e23288 ret=0x081594cb
+f=10710 pf=380 day=518058 rnd=77202 ms=18622 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10710 pf=381 day=518058 rnd=77203 ms=18651 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=75 R=63 ao=09e23288 ret=0x081594cb
+f=10711 pf=382 day=518058 rnd=77204 ms=18685 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=78 R=68 ao=09e23288 ret=0x081594cb
+f=10712 pf=383 day=518058 rnd=77205 ms=18718 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=81 R=73 ao=09e23288 ret=0x081594cb
+f=10713 pf=383 day=518058 rnd=77205 ms=18724 ev=end srv=1 ch=5 file=data/sounds/men/shadow/shadow.wav ao=09d326a8
+f=10713 pf=384 day=518058 rnd=77206 ms=18753 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=84 R=78 ao=09e23288 ret=0x081594cb
+f=10714 pf=385 day=518058 rnd=77207 ms=18783 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=87 R=83 ao=09e23288 ret=0x081594cb
+f=10716 pf=386 day=518058 rnd=77208 ms=18820 ev=end srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav ao=09e23288
+f=10720 pf=391 day=518058 rnd=77215 ms=18983 ev=play srv=1 ch=3 file=data/sounds/men/swordsm/suhint3.wav L=12 R=44 pri=3228 key=211550236 ao=09d326d8 evict=- was=-1 ret=0x080a0021
+f=10724 pf=394 day=518058 rnd=77218 ms=19084 ev=end srv=1 ch=3 file=data/sounds/men/swordsm/suhint3.wav ao=09d326d8
+f=10728 pf=399 day=518058 rnd=77225 ms=19246 ev=play srv=1 ch=3 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10731 pf=401 day=518058 rnd=77227 ms=19317 ev=end srv=1 ch=3 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10732 pf=403 day=518058 rnd=77231 ms=19379 ev=play srv=1 ch=3 file=data/sounds/men/shadow/shadow.wav L=12 R=44 pri=3228 key=211550236 ao=09d326c0 evict=- was=-1 ret=0x080a0021
+f=10732 pf=403 day=518058 rnd=77231 ms=19379 ev=play srv=1 ch=4 file=data/sounds/spells/su1/su1end.wav L=255 R=255 pri=0 key=255 ao=09e232a0 evict=- was=-1 ret=0x08159493
+f=10732 pf=403 day=518058 rnd=77231 ms=19379 ev=vol srv=1 ch=4 file=data/sounds/spells/su1/su1end.wav L=3 R=38 ao=09e232a0 ret=0x081594cb
+f=10736 pf=407 day=518058 rnd=77235 ms=19510 ev=play srv=1 ch=3 file=data/sounds/spells/su0conc.wav L=255 R=255 pri=0 key=255 ao=09d470c8 evict=- was=-1 ret=0x08159493
+f=10736 pf=407 day=518058 rnd=77235 ms=19510 ev=vol srv=1 ch=3 file=data/sounds/spells/su0conc.wav L=0 R=0 ao=09d470c8 ret=0x081594cb
+f=10737 pf=408 day=518058 rnd=77236 ms=19542 ev=vol srv=1 ch=3 file=data/sounds/spells/su0conc.wav L=54 R=28 ao=09d470c8 ret=0x081594cb
+f=10744 pf=415 day=518058 rnd=77245 ms=19774 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav L=12 R=44 pri=3228 key=211550236 ao=09d32690 evict=- was=-1 ret=0x080a0021
+f=10747 pf=417 day=518058 rnd=77247 ms=19845 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav ao=09d32690
+f=10750 pf=421 day=518058 rnd=77254 ms=19973 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f230 evict=- was=-1 ret=0x080a0021
+f=10753 pf=423 day=518058 rnd=77256 ms=20041 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/suhint2.wav ao=09d4f230
+f=10754 pf=425 day=518058 rnd=77262 ms=20104 ev=play srv=1 ch=4 file=data/sounds/men/swordsm/die21.wav L=3 R=38 pri=3020 key=197918740 ao=09d4f248 evict=- was=-1 ret=0x080a0021
+f=10763 pf=433 day=518058 rnd=77273 ms=20371 ev=end srv=1 ch=4 file=data/sounds/men/swordsm/die21.wav ao=09d4f248
+f=10787 pf=458 day=518058 rnd=77308 ms=21193 ev=play srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=255 R=255 pri=0 key=255 ao=09cb7740 evict=- was=-1 ret=0x08159493
+f=10787 pf=458 day=518058 rnd=77308 ms=21193 ev=vol srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav L=54 R=28 ao=09cb7740 ret=0x081594cb
+f=10801 pf=459 day=518058 rnd=77309 ms=21258 ev=end srv=1 ch=3 file=data/sounds/spells/su1/su1fly.wav ao=09cb7740

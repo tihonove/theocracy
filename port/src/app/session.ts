@@ -3,7 +3,7 @@
 // Тот же код гоняют тесты в node (tests/app-session.test.ts).
 
 import {
-  createRunner, defaultParams, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
+  createRunner, parseModuleSpec, defaultParams, provinceFrameDue, formatDay, loadGame, MS_PER_DAY_AT_SCALE_1, newGame, paramsFromSelap, resolveModules, saveGame, SELAP_PATH, timerLocked, withTitle,
   type Command, type GameEvent, type GameState, type ModuleRegistry, type ModuleSpec, type Params, type Runner, type World,
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
@@ -14,14 +14,14 @@ import {
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, shellFrame, shellInput, shellProvinceFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
-import { provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
+import { provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
-import { writeGameSettings } from '../core/index.ts';
+import { readGameSettings, writeGameSettings, type UiSound } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
@@ -52,6 +52,8 @@ import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
 import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
+import { realmClickSound, soundActions, soundInput, soundListenerOf, viewButtonSound } from './sound.ts';
+import type { Sound } from '../sound/index.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -111,6 +113,9 @@ export class AppSession {
   /** Панели провинции (этап 14): набор (этапы 7–10 расширяют через extendPanel) и источники расчётных чисел. */
   panels: SidePanels;
   panelValues: PanelValues = STUB_VALUES;
+  /** Этап 21: модуль звука страницы (null — немой) и реестр партий с ним. */
+  readonly sound: Sound | null;
+  private readonly gameRegistry: ModuleRegistry;
   /** Этап 9: выбранная кнопка заклинания жрецов (Man.spellNo — в .tsg нет; app/magic-orders.ts). */
   readonly spellSel: SpellSelection = new Map();
 
@@ -124,6 +129,11 @@ export class AppSession {
     modules: ModuleSpec | string, registry: ModuleRegistry, saves: FileStore) {
     this.files = files; this.res = res; this.lay = lay; this.params = params; this.frames = frames;
     this.modules = modules; this.registry = registry; this.saves = saves;
+    // этап 21: звук — один на страницу (меню и партии): та же реализация, что в наборе модулей, общая для всех партий
+    const spec = typeof modules === 'string' ? parseModuleSpec(modules) : modules;
+    const make = spec.sound ? registry.sound?.[spec.sound] : undefined;
+    this.sound = make ? (make() as Sound) : null;
+    this.gameRegistry = this.sound && spec.sound ? { ...registry, sound: { ...registry.sound, [spec.sound]: () => this.sound! } } : registry;
     this.shell = createShell(frames);
     this.panels = sidePanels(params);
   }
@@ -134,7 +144,12 @@ export class AppSession {
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
-    return new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves);
+    const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves);
+    if (app.sound) { // этап 21: громкость меню — из .gamesettings (как при старте игры); без звука хранилище не трогаем
+      const gs = await saves.get(GAMESETTINGS_PATH).catch(() => undefined);
+      if (gs) { try { app.sound.master(readGameSettings(gs).volume); } catch { /* битый файл — по умолчанию */ } }
+    }
+    return app;
   }
 
   /** Вид Realm текущей партии (null — партии нет). */
@@ -239,7 +254,8 @@ export class AppSession {
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
   startGame(bytes: Uint8Array, settings: Uint8Array | null = null): void {
     const state = loadGame(bytes, settings);
-    const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
+    const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
+    runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
     this.game = { state, runner };
     this.missionWins.reset(this.log.length); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
@@ -258,7 +274,12 @@ export class AppSession {
     this.inputs++; // этап 19: любой ввод — кадр мог измениться
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
+    const realmClick = !!this.sound && realmClickSound(this.shell, e, this.shell.screen === 'realm' ? this.realmPanelCtx() : null); // этап 21: button3
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
+    if (this.sound) { // этап 21: звуки интерфейса (app/sound.ts)
+      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions)];
+      for (const u of ui) this.sound.ui?.(u, this.game?.state ?? null);
+    }
     this.shell = r.state;
     for (const a of r.actions) this.act(a);
   }
@@ -273,9 +294,14 @@ export class AppSession {
           // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
           const state = newGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
           await this.res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc для ответа ИИ в Diplomacy
-          const runner = createRunner(state, resolveModules(this.modules, this.registry), this.params, ev => this.log.push(...ev), this.world(state));
+          const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
+          runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
           this.missionWins.reset(this.log.length);
+          // этап 21: кнопка паузы cVOTime при старте партии — нажата дважды за кадр (тот же AO: ch 0, затем ch 1 was=0 ✅ все
+          // записи с Prophecy): запирание, отпирание, запирание времени при создании партии и заставке (iScenario 0x8225a50 —
+          // FUN_081f93f0) 📖, точная цепочка вызовов ❓
+          this.timeButtonStart(['release', 'press', 'release', 'press']);
         });
         break;
       case 'enterProvince':
@@ -342,7 +368,10 @@ export class AppSession {
       case 'loadSlot':
         this.pending = this.pending.then(async () => {
           const b = await this.saves.get(slotPath(a.slot));
-          if (b) this.startGame(b, (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
+          if (b) {
+            this.startGame(b, (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
+            this.timeButtonStart(['release', 'press']); // этап 21: загрузка — одно нажатие паузы cVOTime (запирание) ✅ enter-22, enter-31, work-loops
+          }
         });
         break;
     }
@@ -357,18 +386,30 @@ export class AppSession {
       // файлы карты — до команды: вход расставляет людей без места по карте (FUN_081ca040, шов World — этап 7)
       const entered = screenOf(this.game.state, province).province;
       await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
-      if (send) {
-        this.game.runner.send({ type: 'enterProvince', province });
-        this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
-      }
-      // экран провинции: камера, вид и панель — из сохранения провинции (кусок В)
+      // экран провинции: камера, вид и панель — из сохранения провинции (кусок В; вход их не меняет — viewX/viewY, panelToggle)
       const sc = screenOf(this.game.state, province);
       await this.res.load([...infoFiles(), ...provincePanelFiles({ state: this.game.state, province, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
       this.lay.provinceBar = provinceBarRegions(this.res);
-      const prov: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
+      const cam: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
+      // камера сохранения может быть вне карты — в границы до первого кадра, и камера экрана — до команды входа: первый кадр
+      // провинции (в stepBy(0)) у звука уже с ней (как у оригинала: фон кадра 1 по камере в границах ✅ enter-31 этапа 21)
+      const prov = provBoundCam(cam, { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
+        playerTribe: sc.people?.playerTribe ?? 0, speed: this.game.state.save.game.settings51 });
       if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
+      // этап 21: вход — нажатие кнопки текущего вида (FUN_080befe0 по 0x2d функции вида при входе, cProvince ~0x81c… 📖) —
+      // у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓
+      for (let k = 0; k < 2; k++) this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state); // число: два нажатия ✅ записи этапа 21
+      if (send) {
+        this.game.runner.send({ type: 'enterProvince', province });
+        this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
+      }
     }).finally(() => { this.transits--; });
+  }
+
+  /** Этап 21: кнопка паузы Realm при старте партии (её звук; время ядра при старте уже заперто — событий paused нет). */
+  private timeButtonStart(acts: readonly ('press' | 'release')[]): void {
+    for (const act of acts) this.sound?.ui?.({ kind: 'timeButton', act }, this.game?.state ?? null);
   }
 
   /** Пуск/пауза Realm зависят от запирания времени: если вход/выход провинции ещё в очереди (вход грузит файлы) —
@@ -386,13 +427,18 @@ export class AppSession {
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) {
-      const f0 = provinceFrames(this.game.state);
+      const f0 = provinceFrames(this.game.state), sc = this.game.state.screen;
+      // кадр провинции ядра (люди) — в тот же такт кадр прокрутки оболочки (камера): одно решение, этап 18. Камера — ДО кадра
+      // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
+      // кадре (этап 21: scroll-1 ✅ ev=cam). Кадр ядра будет, если он уже в провинции и пришло время (provinceFrameDue).
+      const due = sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
+      if (due) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit());
       const ev = this.game.runner.stepBy(dtUs);
-      // кадр провинции ядра (люди) — в тот же такт кадр прокрутки оболочки (камера): одно решение, этап 18
-      if (provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit());
+      if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit()); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
     }
+    else this.sound?.tick(dtUs); // этап 21: такта нет (меню, окно итогов) — часы звука идут (каналы кнопок освобождаются)
     this.afterEvents(from);
     this.missionTick(0); // этап 12: окна событий этого такта
     this.loadCombatFiles();
@@ -414,6 +460,14 @@ export class AppSession {
       if (e.type === 'leftProvince' && this.shell.screen === 'game') this.shell = shellToRealm(this.shell, this.frames); // сама вышла (конец боя)
       // этап 12: партия сама вошла в провинцию (вход по требованию миссии: Ok брифинга М3 → 28 ✅ С2) — экран провинции
       if (e.type === 'enteredProvince' && this.shell.screen === 'realm') { this.shell = shellToProvince(this.shell, e.province, this.frames); this.enterScreen(e.province, false); }
+      // постройка «в руке» поставлена (FUN_081e0510 case 5, успех): mouseState 0 — постройки в руке больше нет, сообщение 0x2c →
+      // FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21); отказ — постройка остаётся в руке
+      if (e.type === 'buildingPlaced' && this.shell.screen === 'game' && e.province === this.shell.province && this.shell.prov?.panels?.placing === e.btype
+        && this.game && e.tribe === playerTribeOf(this.game.state)) {
+        const prov = this.shell.prov;
+        this.shell = { ...this.shell, prov: { ...prov, panels: { ...prov.panels!, placing: null } } };
+        this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
+      }
       if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
     }
     // окно конца партии — после окна итогов (оригинал: итоги в цикле провинции, выход в Realm, там Realm_CheckGameEnd)

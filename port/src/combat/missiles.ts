@@ -126,10 +126,11 @@ export function ufoStep(c: MoveCtx, u: Missile): boolean {
     if (fire) aim(u, [u.bx, u.by], fire[s.dir & 7]); // число: & 7 — направление стрелка сейчас
   }
   if (!advance(u)) return false;
-  if (isBullet(u.kind, u.caste) && u.caste === C_AGYUS) { area(c, u); return true; }
+  const bang = () => c.emit?.({ type: 'missileHit', province: c.province, caste: u.caste, x: u.tx, y: u.ty }); // этап 21: gbullet.wav
+  if (isBullet(u.kind, u.caste) && u.caste === C_AGYUS) { bang(); area(c, u); return true; }
   if (isBullet(u.kind, u.caste) && u.caste !== C_MUSKETEER && u.caste !== C_MAINMUSKETEER) return true;
   const t = byIdx(c, u.target);
-  if (t && t.doing !== GHOST) hit(c, u, t, FULL);
+  if (t && t.doing !== GHOST) { if (isBullet(u.kind, u.caste)) bang(); hit(c, u, t, FULL); }
   return true;
 }
 

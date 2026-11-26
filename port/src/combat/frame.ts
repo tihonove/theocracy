@@ -139,6 +139,7 @@ const C_SHADOW = 3, C_CHPRIEST = 27; // число: касты cMan_Shadow, cMan
 function liveTick(c: MoveCtx, m: Man, frame: number): void {
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt, ft = fightOf(m);
   const f = fighterFor(c, m);
+  if (rt.blindTimer !== 0 && isAlive(m)) c.emit?.({ type: 'manBlind', province: c.province, man: m.index, timer: rt.blindTimer, x: m.x, y: m.y }); // этап 21: звук para.wav
   frameTick(f, frame, m.building ? null : cellType(c.g, m), c.env, x => (isHero(x) ? heroRegen(x, c.env) // vslot53 по классу
     : x.man.caste === C_SHADOW ? shadowRegen(x, c.env) : x.man.caste === C_CHPRIEST ? chPriestTimer(x) : regenTick(x, c.env)));
   ft.visible = !(rt.hideTime !== 0 && rt.revealTime === 0);

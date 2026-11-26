@@ -73,6 +73,12 @@ export function rndScaled(r: RngState, n: number, k = 0): number {
   return scaleTrunc(rngNext(r), n | 0, k | 0);
 }
 
+/** То же, что rndScaled, по уже снятому значению x генератора (rngNext): (int)(x/4294967295·n + k) с отсечением. Нужен виду,
+ *  которому событие отдаёт значения ГСЧ симуляции (звук человека FUN_0809fec0 — этап 21), без доступа к самому ГСЧ. */
+export function rndScaledOf(x: number, n: number, k = 0): number {
+  return scaleTrunc(x >>> 0, n | 0, k | 0);
+}
+
 /** Random(u16 n) @0x806d0: (int64)(n·Rnd()) & 0xffff; n = 0 → 0x10000. */
 export function randomU16(r: RngState, n: number): number {
   const nn = (n & U16_MASK) || U16_ZERO_AS;

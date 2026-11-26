@@ -1,0 +1,209 @@
+# сжато из sound.log: ev=load 172 строк убрано; пары loop+stop в одном кадре убраны: data/sounds/builds/store.wav ×3522
+# in f=60 pf=0 ms=309 move x=60 y=261
+# in f=93 pf=0 ms=359 down b=1
+# in f=125 pf=0 ms=409 up b=1
+# in f=371 pf=0 ms=1206 move x=464 y=537
+# in f=394 pf=0 ms=1256 down b=1
+# in f=411 pf=0 ms=1306 up b=1
+# in f=480 pf=66 ms=3544 move x=186 y=13
+# in f=481 pf=67 ms=3594 down b=1
+# in f=483 pf=69 ms=3644 up b=1
+# in f=515 pf=101 ms=4700 move x=371 y=13
+# in f=516 pf=102 ms=4750 down b=1
+# in f=518 pf=104 ms=4800 up b=1
+# in f=563 pf=149 ms=6301 move x=672 y=58
+# in f=565 pf=151 ms=6351 down b=1
+# in f=566 pf=152 ms=6401 up b=1
+# in f=591 pf=177 ms=7206 move x=100 y=300
+# in f=625 pf=211 ms=8356 move x=300 y=450
+# in f=626 pf=212 ms=8406 down b=1
+# in f=628 pf=214 ms=8456 up b=1
+# in f=658 pf=244 ms=9458 move x=100 y=300
+# in f=659 pf=245 ms=9508 down b=1
+# in f=661 pf=247 ms=9558 up b=1
+# in f=706 pf=292 ms=11060 move x=436 y=256
+# in f=715 pf=301 ms=11368 down b=1
+# in f=721 pf=307 ms=11572 move x=470 y=280
+# in f=727 pf=313 ms=11773 move x=512 y=302
+# in f=739 pf=325 ms=12173 up b=1
+# in f=770 pf=356 ms=13176 move x=400 y=560
+# in f=788 pf=374 ms=13827 move x=92 y=292
+# in f=790 pf=376 ms=13877 down b=3
+# in f=791 pf=377 ms=13927 up b=3
+# in f=1034 pf=620 ms=21929 move x=400 y=560
+# last f=1660 pf=1246
+f=94 pf=0 day=-1 rnd=2674 ms=364 ev=srv srv=0 n=16 obj=0a2833a8
+f=94 pf=0 day=-1 rnd=2674 ms=364 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2855e8 evict=- was=-1 ret=libmvos.so+0x46597
+f=96 pf=0 day=-1 rnd=2674 ms=367 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2855e8
+f=126 pf=0 day=518058 rnd=0 ms=482 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2877e8 evict=- was=-1 ret=libmvos.so+0x46597
+f=126 pf=0 day=518058 rnd=0 ms=497 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2877e8 evict=- was=0 ret=libmvos.so+0x46597
+f=128 pf=0 day=518058 rnd=0 ms=540 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=0a2877e8
+f=396 pf=0 day=518058 rnd=0 ms=1270 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a5a2ac8 evict=- was=-1 ret=libmvos.so+0x46597
+f=398 pf=0 day=518058 rnd=0 ms=1277 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a5a2ac8
+f=413 pf=0 day=518058 rnd=76689 ms=1348 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a691a98 evict=- was=-1 ret=libmvos.so+0x46597
+f=413 pf=0 day=518058 rnd=76689 ms=1348 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a691a98 evict=- was=0 ret=libmvos.so+0x46597
+f=414 pf=0 day=518058 rnd=76689 ms=1349 ev=cam view=0 x=3549 y=1978 w=800 h=546
+f=414 pf=1 day=518058 rnd=76690 ms=1350 ev=srv srv=1 n=16 obj=0a201d68
+f=414 pf=1 day=518058 rnd=76690 ms=1351 ev=loop srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=51 R=51 pri=0 key=51 ao=0a4388c0 evict=- was=-1 ret=0x081d5a24
+f=414 pf=1 day=518058 rnd=76690 ms=1351 ev=loop srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=20 R=15 pri=0 key=17 ao=0a438938 evict=- was=-1 ret=0x081d5a24
+f=414 pf=1 day=518058 rnd=76690 ms=1353 ev=loop srv=1 ch=2 file=data/sounds/ambient/wind2.wav L=23 R=1 pri=0 key=12 ao=0a438988 evict=- was=-1 ret=0x081d5a24
+f=415 pf=1 day=518058 rnd=76719 ms=1363 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=0a691a98
+f=481 pf=67 day=518058 rnd=78922 ms=3635 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a691ab0 evict=- was=-1 ret=libmvos.so+0x46597
+f=483 pf=69 day=518058 rnd=78983 ms=3700 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a691ab0
+f=483 pf=69 day=518058 rnd=78983 ms=3700 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a691ab0 evict=- was=-1 ret=libmvos.so+0x46597
+f=483 pf=70 day=518058 rnd=78984 ms=3731 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=12 R=11 ao=0a4388c0 ret=0x081d60c2
+f=483 pf=70 day=518058 rnd=78984 ms=3733 ev=loop srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=5 pri=0 key=4 ao=0a4388e8 evict=- was=-1 ret=0x081d610f
+f=483 pf=70 day=518058 rnd=78984 ms=3733 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=2 R=2 ao=0a438938 ret=0x081d60c2
+f=483 pf=70 day=518058 rnd=78984 ms=3733 ev=vol srv=1 ch=2 file=data/sounds/ambient/wind2.wav L=0 R=0 ao=0a438988 ret=0x081d60c2
+f=484 pf=70 day=518058 rnd=79008 ms=3742 ev=cam view=1 x=340 y=192 w=800 h=546
+f=485 pf=71 day=518058 rnd=79038 ms=3767 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a691ab0
+f=516 pf=102 day=518058 rnd=80071 ms=4787 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a691b10 evict=- was=-1 ret=libmvos.so+0x46597
+f=518 pf=104 day=518058 rnd=80143 ms=4852 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a691b10
+f=518 pf=104 day=518058 rnd=80143 ms=4853 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a691ab0 evict=- was=-1 ret=libmvos.so+0x46597
+f=518 pf=104 day=518058 rnd=80143 ms=4854 ev=loop srv=1 ch=4 file=data/sounds/gadgets/slider3.wav L=100 R=100 pri=0 key=100 ao=0a10dfa0 evict=- was=-1 ret=0x081a30a4
+f=518 pf=104 day=518058 rnd=80143 ms=4854 ev=loop srv=1 ch=5 file=data/sounds/gadgets/slider3.wav L=100 R=100 pri=0 key=100 ao=0a10dfa0 evict=- was=4 ret=0x081a30a4
+f=518 pf=105 day=518058 rnd=80144 ms=4884 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=12 R=12 ao=0a4388c0 ret=0x081d60c2
+f=519 pf=105 day=518058 rnd=80218 ms=4887 ev=cam view=1 x=340 y=192 w=785 h=546
+f=520 pf=106 day=518058 rnd=80248 ms=4921 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a691ab0
+f=520 pf=106 day=518058 rnd=80248 ms=4921 ev=cam view=1 x=340 y=192 w=770 h=546
+f=520 pf=107 day=518058 rnd=80249 ms=4950 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=11 R=12 ao=0a4388c0 ret=0x081d60c2
+f=521 pf=107 day=518058 rnd=80281 ms=4953 ev=cam view=1 x=340 y=192 w=755 h=546
+f=522 pf=108 day=518058 rnd=80310 ms=4988 ev=cam view=1 x=340 y=192 w=740 h=546
+f=522 pf=109 day=518058 rnd=80311 ms=5015 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=4 ao=0a4388e8 ret=0x081d60c2
+f=523 pf=109 day=518058 rnd=80336 ms=5020 ev=cam view=1 x=340 y=192 w=725 h=546
+f=524 pf=110 day=518058 rnd=80366 ms=5052 ev=cam view=1 x=340 y=192 w=710 h=546
+f=524 pf=111 day=518058 rnd=80367 ms=5081 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=11 R=13 ao=0a4388c0 ret=0x081d60c2
+f=525 pf=111 day=518058 rnd=80396 ms=5084 ev=cam view=1 x=340 y=192 w=695 h=546
+f=525 pf=112 day=518058 rnd=80397 ms=5114 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=2 R=3 ao=0a438938 ret=0x081d60c2
+f=526 pf=112 day=518058 rnd=80440 ms=5118 ev=cam view=1 x=340 y=192 w=680 h=546
+f=527 pf=113 day=518058 rnd=80465 ms=5150 ev=cam view=1 x=340 y=192 w=665 h=546
+f=528 pf=114 day=518058 rnd=80495 ms=5183 ev=cam view=1 x=340 y=192 w=650 h=546
+f=528 pf=115 day=518058 rnd=80496 ms=5213 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=11 R=14 ao=0a4388c0 ret=0x081d60c2
+f=528 pf=115 day=518058 rnd=80496 ms=5213 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=3 ao=0a4388e8 ret=0x081d60c2
+f=528 pf=115 day=518058 rnd=80496 ms=5213 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=2 R=2 ao=0a438938 ret=0x081d60c2
+f=529 pf=115 day=518058 rnd=80525 ms=5218 ev=cam view=1 x=340 y=192 w=640 h=546
+f=529 pf=115 day=518058 rnd=80525 ms=5220 ev=stop srv=1 ch=5 file=data/sounds/gadgets/slider3.wav ao=0a10dfa0 ret=0x081a30cd
+f=565 pf=151 day=518058 rnd=81746 ms=6408 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a663bf0 evict=- was=-1 ret=libmvos.so+0x46597
+f=567 pf=153 day=518058 rnd=81822 ms=6472 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a663bf0
+f=626 pf=212 day=518058 rnd=83828 ms=8454 ev=play srv=1 ch=4 file=data/sounds/events/cannot.wav L=255 R=255 pri=0 key=255 ao=0a10df40 evict=- was=-1 ret=0x081a3023
+f=660 pf=246 day=518058 rnd=84969 ms=9573 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a691ab0 evict=- was=-1 ret=libmvos.so+0x46597
+f=660 pf=246 day=518058 rnd=84969 ms=9573 ev=play srv=1 ch=4 file=data/sounds/events/place.wav L=255 R=255 pri=0 key=255 ao=0a10df28 evict=- was=-1 ret=0x081a3023
+f=662 pf=248 day=518058 rnd=85045 ms=9638 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a691ab0
+f=739 pf=326 day=518058 rnd=87646 ms=12243 ev=play srv=1 ch=4 file=data/sounds/events/button1.wav L=255 R=255 pri=0 key=255 ao=0a10df10 evict=- was=-1 ret=0x081a3023
+f=790 pf=377 day=518058 rnd=89349 ms=13959 ev=play srv=1 ch=4 file=data/sounds/events/parancs13.wav L=9 R=12 pri=20 key=1310730 ao=0a1f5ad8 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13959 ev=play srv=1 ch=5 file=data/sounds/events/parancs17.wav L=9 R=12 pri=20 key=1310730 ao=0a1f5b38 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13960 ev=play srv=1 ch=6 file=data/sounds/events/parancs19.wav L=9 R=12 pri=20 key=1310730 ao=0a1f1938 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13960 ev=play srv=1 ch=7 file=data/sounds/events/parancs16.wav L=9 R=11 pri=20 key=1310730 ao=0a1f5b20 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13960 ev=play srv=1 ch=8 file=data/sounds/events/parancs2.wav L=10 R=12 pri=20 key=1310731 ao=0a1f59d0 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13960 ev=play srv=1 ch=9 file=data/sounds/events/parancs15.wav L=9 R=12 pri=20 key=1310730 ao=0a1f5b08 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13961 ev=play srv=1 ch=10 file=data/sounds/events/parancs7.wav L=10 R=12 pri=20 key=1310731 ao=0a1f5a48 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13961 ev=play srv=1 ch=11 file=data/sounds/events/parancs14.wav L=9 R=12 pri=20 key=1310730 ao=0a1f5af0 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13961 ev=vol srv=1 ch=8 file=data/sounds/events/parancs2.wav L=9 R=11 ao=0a1f59d0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13961 ev=play srv=1 ch=12 file=data/sounds/events/parancs2.wav L=9 R=11 pri=20 key=1310730 ao=0a1f59d0 evict=- was=8 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13961 ev=vol srv=1 ch=11 file=data/sounds/events/parancs14.wav L=10 R=12 ao=0a1f5af0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13961 ev=play srv=1 ch=8 file=data/sounds/events/parancs14.wav L=10 R=12 pri=20 key=1310731 ao=0a1f5af0 evict=- was=11 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13962 ev=play srv=1 ch=11 file=data/sounds/events/parancs4.wav L=9 R=12 pri=20 key=1310730 ao=0a1f5a00 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13962 ev=vol srv=1 ch=12 file=data/sounds/events/parancs2.wav L=9 R=12 ao=0a1f59d0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13962 ev=play srv=1 ch=13 file=data/sounds/events/parancs2.wav L=9 R=12 pri=20 key=1310730 ao=0a1f59d0 evict=- was=12 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13962 ev=vol srv=1 ch=8 file=data/sounds/events/parancs14.wav L=10 R=13 ao=0a1f5af0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13962 ev=play srv=1 ch=12 file=data/sounds/events/parancs14.wav L=10 R=13 pri=20 key=1310731 ao=0a1f5af0 evict=- was=8 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13962 ev=play srv=1 ch=8 file=data/sounds/events/parancs5.wav L=10 R=12 pri=20 key=1310731 ao=0a1f5a18 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13962 ev=play srv=1 ch=14 file=data/sounds/events/parancs17.wav L=9 R=12 pri=20 key=1310730 ao=0a1f5b38 evict=- was=5 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13963 ev=play srv=1 ch=5 file=data/sounds/events/parancs20.wav L=11 R=13 pri=20 key=1310732 ao=0a1f1950 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13963 ev=vol srv=1 ch=13 file=data/sounds/events/parancs2.wav L=10 R=12 ao=0a1f59d0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13963 ev=play srv=1 ch=15 file=data/sounds/events/parancs2.wav L=10 R=12 pri=20 key=1310731 ao=0a1f59d0 evict=- was=13 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13963 ev=play srv=1 ch=13 file=data/sounds/events/parancs1.wav L=9 R=12 pri=20 key=1310730 ao=0a1f59b8 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13963 ev=vol srv=1 ch=7 file=data/sounds/events/parancs16.wav L=11 R=13 ao=0a1f5b20 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13963 ev=play srv=1 ch=2 file=data/sounds/events/parancs16.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5b20 evict=data/sounds/ambient/wind2.wav was=7 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13963 ev=vol srv=1 ch=12 file=data/sounds/events/parancs14.wav L=10 R=12 ao=0a1f5af0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13964 ev=play srv=1 ch=7 file=data/sounds/events/parancs14.wav L=10 R=12 pri=20 key=1310731 ao=0a1f5af0 evict=- was=12 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13964 ev=vol srv=1 ch=7 file=data/sounds/events/parancs14.wav L=9 R=12 ao=0a1f5af0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13964 ev=play srv=1 ch=12 file=data/sounds/events/parancs14.wav L=9 R=12 pri=20 key=1310730 ao=0a1f5af0 evict=- was=7 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13964 ev=vol srv=1 ch=11 file=data/sounds/events/parancs4.wav L=11 R=13 ao=0a1f5a00 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13964 ev=play srv=1 ch=7 file=data/sounds/events/parancs4.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5a00 evict=- was=11 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13964 ev=play srv=1 ch=11 file=data/sounds/events/parancs3.wav L=10 R=13 pri=20 key=1310731 ao=0a1f59e8 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13965 ev=play srv=1 ch=1 file=data/sounds/events/parancs8.wav L=10 R=12 pri=20 key=1310731 ao=0a1f5a60 evict=data/sounds/ambient/wind1.wav was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13965 ev=vol srv=1 ch=8 file=data/sounds/events/parancs5.wav L=11 R=13 ao=0a1f5a18 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13965 ev=play srv=1 ch=3 file=data/sounds/events/parancs5.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5a18 evict=data/sounds/ambient/erdo.wav was=8 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13965 ev=play srv=1 ch=8 file=data/sounds/events/parancs9.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5a78 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13965 ev=play srv=1 ch=0 file=data/sounds/events/parancs6.wav L=10 R=12 pri=20 key=1310731 ao=0a1f5a30 evict=data/sounds/ambient/siksag2.wav was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13965 ev=vol srv=1 ch=11 file=data/sounds/events/parancs3.wav L=11 R=13 ao=0a1f59e8 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=play srv=1 ch=4 file=data/sounds/events/parancs3.wav L=11 R=13 pri=20 key=1310732 ao=0a1f59e8 evict=data/sounds/events/parancs13.wav was=11 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=vol srv=1 ch=14 file=data/sounds/events/parancs17.wav L=11 R=13 ao=0a1f5b38 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=play srv=1 ch=11 file=data/sounds/events/parancs17.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5b38 evict=- was=14 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=vol srv=1 ch=2 file=data/sounds/events/parancs16.wav L=10 R=13 ao=0a1f5b20 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=play srv=1 ch=14 file=data/sounds/events/parancs16.wav L=10 R=13 pri=20 key=1310731 ao=0a1f5b20 evict=- was=2 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=play srv=1 ch=2 file=data/sounds/events/parancs11.wav L=12 R=14 pri=20 key=1310733 ao=0a1f5aa8 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=vol srv=1 ch=12 file=data/sounds/events/parancs14.wav L=11 R=13 ao=0a1f5af0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=play srv=1 ch=6 file=data/sounds/events/parancs14.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5af0 evict=data/sounds/events/parancs19.wav was=12 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13966 ev=vol srv=1 ch=1 file=data/sounds/events/parancs8.wav L=10 R=13 ao=0a1f5a60 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13967 ev=play srv=1 ch=12 file=data/sounds/events/parancs8.wav L=10 R=13 pri=20 key=1310731 ao=0a1f5a60 evict=- was=1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13967 ev=vol srv=1 ch=14 file=data/sounds/events/parancs16.wav L=12 R=14 ao=0a1f5b20 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13967 ev=play srv=1 ch=1 file=data/sounds/events/parancs16.wav L=12 R=14 pri=20 key=1310733 ao=0a1f5b20 evict=- was=14 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13967 ev=play srv=1 ch=14 file=data/sounds/events/parancs13.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5ad8 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13967 ev=vol srv=1 ch=10 file=data/sounds/events/parancs7.wav L=11 R=13 ao=0a1f5a48 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13967 ev=play srv=1 ch=9 file=data/sounds/events/parancs7.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5a48 evict=data/sounds/events/parancs15.wav was=10 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13967 ev=vol srv=1 ch=0 file=data/sounds/events/parancs6.wav L=12 R=14 ao=0a1f5a30 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13967 ev=play srv=1 ch=10 file=data/sounds/events/parancs6.wav L=12 R=14 pri=20 key=1310733 ao=0a1f5a30 evict=- was=0 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13968 ev=play srv=1 ch=0 file=data/sounds/events/parancs15.wav L=12 R=13 pri=20 key=1310732 ao=0a1f5b08 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13968 ev=play srv=1 ch=13 file=data/sounds/events/parancs9.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5a78 evict=data/sounds/events/parancs1.wav was=8 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13968 ev=play srv=1 ch=8 file=data/sounds/events/parancs18.wav L=12 R=14 pri=20 key=1310733 ao=0a1f1920 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13968 ev=vol srv=1 ch=6 file=data/sounds/events/parancs14.wav L=12 R=13 ao=0a1f5af0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13968 ev=play srv=1 ch=12 file=data/sounds/events/parancs14.wav L=12 R=13 pri=20 key=1310732 ao=0a1f5af0 evict=data/sounds/events/parancs8.wav was=6 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13968 ev=play srv=1 ch=6 file=data/sounds/events/parancs4.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5a00 evict=- was=7 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13968 ev=vol srv=1 ch=14 file=data/sounds/events/parancs13.wav L=12 R=14 ao=0a1f5ad8 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13969 ev=play srv=1 ch=7 file=data/sounds/events/parancs13.wav L=12 R=14 pri=20 key=1310733 ao=0a1f5ad8 evict=- was=14 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13969 ev=vol srv=1 ch=6 file=data/sounds/events/parancs4.wav L=12 R=14 ao=0a1f5a00 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13969 ev=play srv=1 ch=14 file=data/sounds/events/parancs4.wav L=12 R=14 pri=20 key=1310733 ao=0a1f5a00 evict=- was=6 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13969 ev=play srv=1 ch=6 file=data/sounds/events/parancs17.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5b38 evict=- was=11 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13969 ev=play srv=1 ch=11 file=data/sounds/events/parancs6.wav L=12 R=14 pri=20 key=1310733 ao=0a1f5a30 evict=- was=10 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13969 ev=vol srv=1 ch=15 file=data/sounds/events/parancs2.wav L=12 R=14 ao=0a1f59d0 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13969 ev=play srv=1 ch=10 file=data/sounds/events/parancs2.wav L=12 R=14 pri=20 key=1310733 ao=0a1f59d0 evict=- was=15 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=play srv=1 ch=15 file=data/sounds/events/parancs9.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5a78 evict=- was=13 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=vol srv=1 ch=1 file=data/sounds/events/parancs16.wav L=13 R=14 ao=0a1f5b20 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=play srv=1 ch=13 file=data/sounds/events/parancs16.wav L=13 R=14 pri=20 key=1310733 ao=0a1f5b20 evict=- was=1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=vol srv=1 ch=4 file=data/sounds/events/parancs3.wav L=12 R=14 ao=0a1f59e8 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=play srv=1 ch=1 file=data/sounds/events/parancs3.wav L=12 R=14 pri=20 key=1310733 ao=0a1f59e8 evict=- was=4 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=vol srv=1 ch=7 file=data/sounds/events/parancs13.wav L=11 R=13 ao=0a1f5ad8 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=play srv=1 ch=4 file=data/sounds/events/parancs13.wav L=11 R=13 pri=20 key=1310732 ao=0a1f5ad8 evict=- was=7 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=play srv=1 ch=7 file=data/sounds/events/parancs16.wav L=13 R=14 pri=20 key=1310733 ao=0a1f5b20 evict=- was=13 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=vol srv=1 ch=7 file=data/sounds/events/parancs16.wav L=12 R=14 ao=0a1f5b20 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13970 ev=play srv=1 ch=13 file=data/sounds/events/parancs16.wav L=12 R=14 pri=20 key=1310733 ao=0a1f5b20 evict=- was=7 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13971 ev=play srv=1 ch=7 file=data/sounds/events/parancs1.wav L=11 R=13 pri=20 key=1310732 ao=0a1f59b8 evict=- was=-1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13971 ev=play srv=1 ch=0 file=data/sounds/events/parancs16.wav L=12 R=14 pri=20 key=1310733 ao=0a1f5b20 evict=data/sounds/events/parancs15.wav was=13 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13971 ev=vol srv=1 ch=1 file=data/sounds/events/parancs3.wav L=11 R=13 ao=0a1f59e8 ret=0x081a34fd
+f=790 pf=377 day=518058 rnd=89349 ms=13971 ev=play srv=1 ch=13 file=data/sounds/events/parancs3.wav L=11 R=13 pri=20 key=1310732 ao=0a1f59e8 evict=- was=1 ret=0x081a351c
+f=790 pf=377 day=518058 rnd=89349 ms=13971 ev=loop srv=1 ch=1 file=data/sounds/ambient/siksag2.wav L=11 R=14 pri=0 key=12 ao=0a4388c0 evict=- was=-1 ret=0x081d610f
+f=790 pf=377 day=518058 rnd=89349 ms=13971 ev=loop srv=1 ch=-1 file=data/sounds/ambient/erdo.wav L=3 R=3 pri=0 key=3 ao=0a4388e8 evict=- was=-1 ret=0x081d610f
+f=790 pf=377 day=518058 rnd=89349 ms=13971 ev=loop srv=1 ch=-1 file=data/sounds/ambient/wind1.wav L=2 R=2 pri=0 key=2 ao=0a438938 evict=- was=-1 ret=0x081d610f
+f=790 pf=377 day=518058 rnd=89349 ms=13972 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=0 R=2 pri=0 key=1 ao=0a451570 evict=- was=-1 ret=0x081b4c36
+f=790 pf=377 day=518058 rnd=89349 ms=13972 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=6 R=3 pri=0 key=4 ao=0a451808 evict=- was=-1 ret=0x081b4c36
+f=790 pf=377 day=518058 rnd=89349 ms=13972 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=0 R=2 pri=0 key=1 ao=0a451d88 evict=- was=-1 ret=0x081b4c36
+f=791 pf=378 day=518058 rnd=89360 ms=13992 ev=loop srv=1 ch=-1 file=data/sounds/ambient/erdo.wav L=3 R=3 pri=0 key=3 ao=0a4388e8 evict=- was=-1 ret=0x081d610f
+f=791 pf=378 day=518058 rnd=89360 ms=13992 ev=loop srv=1 ch=-1 file=data/sounds/ambient/wind1.wav L=2 R=2 pri=0 key=2 ao=0a438938 evict=- was=-1 ret=0x081d610f
+f=791 pf=378 day=518058 rnd=89360 ms=13992 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=0 R=2 pri=0 key=1 ao=0a451570 evict=- was=-1 ret=0x081b4c36
+f=791 pf=378 day=518058 rnd=89360 ms=13992 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=6 R=3 pri=0 key=4 ao=0a451808 evict=- was=-1 ret=0x081b4c36
+f=791 pf=378 day=518058 rnd=89360 ms=13992 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=0 R=2 pri=0 key=1 ao=0a451d88 evict=- was=-1 ret=0x081b4c36
+f=792 pf=379 day=518058 rnd=89380 ms=14024 ev=loop srv=1 ch=-1 file=data/sounds/ambient/erdo.wav L=3 R=3 pri=0 key=3 ao=0a4388e8 evict=- was=-1 ret=0x081d610f
+f=792 pf=379 day=518058 rnd=89380 ms=14024 ev=loop srv=1 ch=-1 file=data/sounds/ambient/wind1.wav L=2 R=2 pri=0 key=2 ao=0a438938 evict=- was=-1 ret=0x081d610f
+f=792 pf=379 day=518058 rnd=89380 ms=14024 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=0 R=2 pri=0 key=1 ao=0a451570 evict=- was=-1 ret=0x081b4c36
+f=792 pf=379 day=518058 rnd=89380 ms=14024 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=6 R=3 pri=0 key=4 ao=0a451808 evict=- was=-1 ret=0x081b4c36
+f=792 pf=379 day=518058 rnd=89380 ms=14024 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=0 R=2 pri=0 key=1 ao=0a451d88 evict=- was=-1 ret=0x081b4c36
+f=793 pf=380 day=518058 rnd=89396 ms=14057 ev=loop srv=1 ch=-1 file=data/sounds/ambient/erdo.wav L=3 R=3 pri=0 key=3 ao=0a4388e8 evict=- was=-1 ret=0x081d610f
+f=793 pf=380 day=518058 rnd=89396 ms=14057 ev=loop srv=1 ch=-1 file=data/sounds/ambient/wind1.wav L=2 R=2 pri=0 key=2 ao=0a438938 evict=- was=-1 ret=0x081d610f
+f=793 pf=380 day=518058 rnd=89396 ms=14057 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=0 R=2 pri=0 key=1 ao=0a451570 evict=- was=-1 ret=0x081b4c36
+f=793 pf=380 day=518058 rnd=89396 ms=14057 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=6 R=3 pri=0 key=4 ao=0a451808 evict=- was=-1 ret=0x081b4c36
+f=793 pf=380 day=518058 rnd=89396 ms=14057 ev=loop srv=1 ch=-1 file=data/sounds/builds/store.wav L=0 R=2 pri=0 key=1 ao=0a451d88 evict=- was=-1 ret=0x081b4c36
+f=794 pf=381 day=518058 rnd=89433 ms=14090 ev=loop srv=1 ch=2 file=data/sounds/ambient/erdo.wav L=3 R=3 pri=0 key=3 ao=0a4388e8 evict=- was=-1 ret=0x081d610f
+f=794 pf=381 day=518058 rnd=89433 ms=14090 ev=loop srv=1 ch=3 file=data/sounds/ambient/wind1.wav L=2 R=2 pri=0 key=2 ao=0a438938 evict=- was=-1 ret=0x081d610f
+f=796 pf=382 day=518058 rnd=89455 ms=14126 ev=end srv=1 ch=14 file=data/sounds/events/parancs4.wav ao=0a1f5a00
+f=797 pf=383 day=518058 rnd=89471 ms=14160 ev=end srv=1 ch=12 file=data/sounds/events/parancs14.wav ao=0a1f5af0
+f=797 pf=383 day=518058 rnd=89471 ms=14160 ev=end srv=1 ch=13 file=data/sounds/events/parancs3.wav ao=0a1f59e8
+f=798 pf=384 day=518058 rnd=89505 ms=14191 ev=end srv=1 ch=7 file=data/sounds/events/parancs1.wav ao=0a1f59b8
+f=798 pf=384 day=518058 rnd=89505 ms=14191 ev=end srv=1 ch=15 file=data/sounds/events/parancs9.wav ao=0a1f5a78
+f=799 pf=385 day=518058 rnd=89517 ms=14230 ev=end srv=1 ch=4 file=data/sounds/events/parancs13.wav ao=0a1f5ad8
+f=799 pf=385 day=518058 rnd=89517 ms=14230 ev=end srv=1 ch=5 file=data/sounds/events/parancs20.wav ao=0a1f1950
+f=799 pf=385 day=518058 rnd=89517 ms=14230 ev=end srv=1 ch=6 file=data/sounds/events/parancs17.wav ao=0a1f5b38
+f=800 pf=386 day=518058 rnd=89529 ms=14261 ev=end srv=1 ch=10 file=data/sounds/events/parancs2.wav ao=0a1f59d0
+f=802 pf=388 day=518058 rnd=89565 ms=14325 ev=end srv=1 ch=8 file=data/sounds/events/parancs18.wav ao=0a1f1920
+f=1418 pf=1005 day=518058 rnd=100386 ms=34822 ev=loop srv=1 ch=0 file=data/sounds/builds/epites2.wav L=4 R=0 pri=0 key=2 ao=0a8b5210 evict=- was=-1 ret=0x081b4d35

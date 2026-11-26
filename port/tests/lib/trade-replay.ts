@@ -13,6 +13,7 @@ import { diskFiles } from '../../src/platform/node/disk.ts';
 import type { Frame } from '../../src/view/index.ts';
 import type { GameState } from '../../src/core/index.ts';
 import { workDir } from './data.ts';
+import { mutedSettings } from '../../src/view/panels/index.ts';
 
 export const RECREATE_TRADE_FRAMES = 'python3 -I stages/16-panels-rest/src/trade_frames.py shoot  (из корня репозитория; живой эталон под блокировкой)';
 const SETTLE = 12; // число: кадров оболочки на «sleep» (как tests/lib/realm-replay.ts)
@@ -73,6 +74,9 @@ export async function tradeReplay(set: string, onShot: (s: TradeShot) => void, m
       const port = Array.from({ length: 7 }, (_, i) => { const b = u.unkA4, o = 4 * i; return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }); // число: 7 × u32 LE (+0xa4)
       marks.push({ line: n, unit, oracle: a.slice(2).map(Number), port });
     } else if (cmd === 'shot') { settle(); onShot({ name: a[0], frame: app.render(), app }); }
+    // эталон снят с `--mute`: запускатель кладёт .gamesettings с Soundfx 0 и Ambient 0 — в окне Settings нули (этап 21: без
+    // файла порт берёт умолчание игры 179/204, поэтому для сверки кадров настройки задаются явно, как у эталона)
+    if (app.game && app.game.state.settings === null) app.game.state.settings = mutedSettings(app.game.state.save.game.settings51);
   }
   return { app, marks, saves: saved };
 }

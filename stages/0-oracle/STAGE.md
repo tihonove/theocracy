@@ -106,3 +106,10 @@
   (3) Без действий игрока Prophecy кончается GAME OVER (Ацтеки берут Halls of Freedom) около 1420/14/10 (прогоны `s5-play-a1`, `-a3`).
 - 2026-11-12, от этапа 6: `out/prophecy.md` п. 2 — текст заставки «выезжает построчно справа»: неточно, свиток `cScrollTextVO` едет **вертикально** (снизу вверх, 1 пикс. за 1e6/INFO_SCROLL_PIXEL_PER_SEC мкс; `cScrollTextVO::vslot1` 0x81f4b80 рисует картинку в (x, y − scroll)). ✅ кадры `work/6-shell/frames/intro/` (intro-0, intro-3s, intro-8s: текст сдвинут вверх на 75…85 пикс.), сверка — `port/tests/view-intro.test.ts`. Предложение: поправить фразу.
 - 2026-11-12, от этапа 14: в провинции с боем строка журнала «Hide console.» приходит не с начала строки — `wait_log "^Hide console"` не срабатывает, ждать без `^` ✅.
+- 2026-11-25, от этапа 21 (сделано этапом 21, правка входа): журнал звуков эталона. `src/env/shim/dspshim.c` — перехваты
+  `__12cData_SamplePCc`, `Play__12cSoundServerR3cAO`, `PlayLoop__12cSoundServerR3cAO`, `SetVolume__3cAORC7cVolume`,
+  `Stop__3cAO`, `StopAll__12cSoundServer` (зовут настоящие через `dlsym(RTLD_NEXT)`; пишут, только если задан
+  `THEO_SOUNDLOG`), счётчик вызовов `BeginRefresh` и проверка «доиграл» в начале кадра; `src/oracle/run.py` — ключ
+  `--soundlog` (`THEO_SOUNDLOG=/tmp/sound.log`, файл сбрасывается перед прогоном и забирается в `sound.log` прогона).
+  Без ключа поведение прежнее; `out/check menu 1`, `out/check prophecy 1` — PASS. Описание — `out/README.md`
+  «Журнал звуков», подробно — `stages/21-sound/out/oracle-soundlog.md`. Зачем: критерий 3 этапа 21 (сверка звука порта с эталоном).

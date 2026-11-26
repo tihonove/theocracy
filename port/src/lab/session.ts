@@ -25,6 +25,8 @@ export interface Session {
   params: Params;
   /** Файлы игры (ресурсы видов-кадров: картинки, шрифты — этап 6). */
   files: StateSource['files'];
+  /** Источник состояний (этап 21: вид «звук» открывает по нему свой прогон того же адреса с первого такта). */
+  src: StateSource;
   runner: Runner;
   /** Журнал: такты, в которых были события (последние LOG_LIMIT). */
   log: LogRecord[];
@@ -88,7 +90,7 @@ export async function openSession(
   const runner = createRunner(state, modules, params, undefined, world);
   runner.halted = true;
   const s: Session = {
-    entry, variant, address: a, state, modules, params, files: src.files, runner, log: [], last: [], ticks: 0, cmds, world,
+    entry, variant, address: a, state, modules, params, files: src.files, src, runner, log: [], last: [], ticks: 0, cmds, world,
     work: f => src.work(f), observers: [],
     async send(c) {
       for (const i of enteredProvinces([c])) await world.prepare(i);

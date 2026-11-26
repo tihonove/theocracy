@@ -125,6 +125,19 @@
   Остальные замечания — во «Входящие» ниже и этапам 10/12.
 
 ## Входящие
+- 2026-11-25, **этап 21** (заход 3В): `core/seams.ts UiSound` — вид `timeButton` (`press`/`release`/`click`): кнопка паузы cVOTime
+  (сообщения «timevo» FUN_081af410 — Press/Release по запиранию времени FUN_081f93f0/FUN_081f9430). Только тип. Отдельный коммит.
+- 2026-11-25, **этап 21** (заход 3А): `tests/lab-frame-views.test.ts` — вид `sound` (HTML-таблицы, не кадр) исключён из
+  перебора видов-кадров, как realm-units/missions; его тест — `tests/sound/lab.test.ts`. Отдельный коммит.
+- 2026-11-25, **этап 21** (звук, заход 3А): лаборатория — `Session.src` (источник состояний сессии: вид «звук» открывает по
+  нему свой прогон того же адреса с первого такта, `src/app/sound-lab.ts`); строка вида `soundView()` в `VIEWS`
+  (`src/lab/views.ts`) и `SOUND_STATES` в `BUILT_STATES` (`states/built/index.ts`). Отдельные коммиты этапа 21.
+- 2026-11-25, **этап 21** (звук), правка ядра отдельным коммитом: шов `SoundModule` — `frame?(s, dtUs, SoundFrame)` (камера
+  вида `SoundListener` + карта провинции) и `ui?(UiSound, s)`; `Runner.listener` (камеру ставит приложение) и вызов `frame`
+  в каждом такте после `play`; `.gamesettings` поле `unk2` → `ambient` (Ambient 0…500, FUN_0817b410/0x816a990 📖);
+  `random.ts rndScaledOf(x, n, k)` — rndScaled по снятому значению x (звуку человека). `ASPECT_STAGE.sound = '21-sound'`.
+  Блок «❓ в коде» вашего `out/assumptions.md` перегенерирован (ушла строка `unk2`). `scripts/gen-assumptions.ts` — FILE_STAGE
+  для `src/app/sound.ts`, `src/platform/webaudio.ts` (этап 21).
 - 2026-11-25, от этапа 26: шов `combat.provinceLeave` в начале vslot2 и снятие underAttack с `unk5c0--`
   (`FUN_081db1d0` → `FUN_081fcb20`), коммит `fd01965`.
 - 2026-11-25, от этапа 26 (ссылки `cManREF`): шов `AiModule.refCount` → `SimContext.aiRefs` (коммит `8701872`) — узлы
@@ -295,3 +308,4 @@
   `SpellBody.anim` типизирован им) и `core/time.ts` `provinceFrameDue` (кадр провинции в ближайший такт: `acc + dt/2 ≥ F`,
   остаток со знаком, сброс при отставании ≥ кадра; при `dt = 83 333` — как раньше). `seams.md` про такт провинции стоит
   дополнить. Подробно — `stages/18-feedback/out/feedback.md`.
+- 2026-11-25, от этапа 21-sound: поле `unk2` в `core/save/gamesettings.ts` — громкость Ambient (FX u16 + Ambient u16; без файла 179 и 204), см. `stages/21-sound/out/sound-code.md`. Шов `SoundModule` расширяется (камера/кадр, точки интерфейса), недостающие события такта — см. `stages/21-sound/out/events-gap.md`. Этап 21 правит сам, отдельными коммитами.

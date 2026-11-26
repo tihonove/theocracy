@@ -62,8 +62,17 @@ export const arr = (sp: ActiveSpell, k: string): number[] => (sp.data[k] as numb
 
 // ------------------------------------------------------------------ база
 
-/** SetPhase FUN_08158d30: phase := n (+ звук — вид). */
-export function setPhase(sp: ActiveSpell, n: number): void { sp.phase = n; }
+/** Слушатель смены фазы на время шага объекта (cast.ts processSpell — событие spellPhase для звука, этап 21). */
+let phaseHook: ((sp: ActiveSpell, n: number) => void) | null = null;
+/** Выполнить f, сообщая о каждом SetPhase в hook (звук фаз FUN_08159430 — этап 21). */
+export function withPhaseHook<T>(hook: (sp: ActiveSpell, n: number) => void, f: () => T): T {
+  const prev = phaseHook;
+  phaseHook = hook;
+  try { return f(); } finally { phaseHook = prev; }
+}
+
+/** SetPhase FUN_08158d30: phase := n (+ звук — вид, событие spellPhase). */
+export function setPhase(sp: ActiveSpell, n: number): void { sp.phase = n; phaseHook?.(sp, n); }
 
 /** Заклинатель (manByIndex[casterIdx]); призрак — null. */
 export function casterOf(sp: ActiveSpell, w: SpellWorld): Man | null {

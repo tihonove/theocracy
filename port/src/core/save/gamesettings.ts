@@ -1,5 +1,5 @@
 // .gamesettings — настройки игры между запусками (Д-20, stages/3-cross-check/out/discrepancies.md#d-20).
-// Раскладка 📖 FUN_0817b230 (чтение) / FUN_0817b410 (запись): u8 мышь, u32 → cGameInfo+0x51, u16 громкость, u16,
+// Раскладка 📖 FUN_0817b230 (чтение) / FUN_0817b410 (запись): u8 мышь, u32 → cGameInfo+0x51, u16 Soundfx, u16 Ambient,
 // 17 × u32 (DAT_0859b984, шаг 0x44), u8 — 78 байт = файлу, записанному игрой ✅.
 // Игра читает его при старте и после загрузки партии перезаписывает gameInfo.settings51 значением value51.
 
@@ -12,8 +12,8 @@ const SLOTS = 17;
 export interface GameSettings {
   mouse: number;        // u8 ❓ настройка мыши
   value51: number;      // u32 → cGameInfo+0x51 📖 (✅ 80 в файлах эталона и в .tsg)
-  volume: number;       // u16 📖 громкость
-  unk2: number;         // u16 ❓
+  volume: number;       // u16 📖 Soundfx 0…255 — мастер-громкость микшера (cOptionsPanel::Notify 0x816a990 case 2)
+  ambient: number;      // u16 📖 Ambient 0…500 — громкость фона DAT_084c9754 (Notify case 3; этап 21: бывш. unk2)
   slots: number[];      // 17 × u32 ❓ (DAT_0859b984) — в эталоне все 0xffffffff, кроме первого
   unkLast: number;      // u8 ❓
 }
@@ -23,7 +23,7 @@ function codec(io: Io, v?: GameSettings): GameSettings {
     mouse: io.u8(v?.mouse, 'unknown'),
     value51: io.u32(v?.value51),
     volume: io.u16(v?.volume),
-    unk2: io.u16(v?.unk2, 'unknown'),
+    ambient: io.u16(v?.ambient),
     slots: nums(io, SLOTS, v?.slots, u32('unknown')),
     unkLast: io.u8(v?.unkLast, 'unknown'),
   };

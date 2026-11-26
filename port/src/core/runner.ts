@@ -7,7 +7,7 @@ import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
 import { clockDeltas } from './clock.ts';
 import { stepInPlace } from './step.ts';
-import type { ModuleSet, World } from './seams.ts';
+import type { ModuleSet, SoundListener, World } from './seams.ts';
 import { PROVINCE_FRAME_US } from './time.ts';
 
 export interface Runner {
@@ -23,6 +23,8 @@ export interface Runner {
   tick(): GameEvent[];
   /** Шаг вручную на dt мкс (по умолчанию — кадр провинции), даже если прогон остановлен. */
   stepBy(dtUs?: number): GameEvent[];
+  /** Камера вида для звука (SoundModule.frame); null — звук берёт её из сохранения провинции. Ставит приложение (этап 21). */
+  listener: (() => SoundListener | null) | null;
 }
 
 export function createRunner(state: GameState, modules: ModuleSet, params: Params, onEvents?: (e: GameEvent[]) => void, world?: World): Runner {
@@ -34,10 +36,11 @@ export function createRunner(state: GameState, modules: ModuleSet, params: Param
     queue = [];
     const ev = stepInPlace(state, { dtUs, commands }, modules, params, world);
     if (ev.length) { modules.sound.play(ev, state); onEvents?.(ev); }
+    modules.sound.frame?.(state, dtUs, { listener: r.listener?.() ?? null, terrain: p => world?.terrain(p) ?? null }); // этап 21
     return ev;
   };
   const r: Runner = {
-    state, modules, speed: 1, halted: false,
+    state, modules, speed: 1, halted: false, listener: null,
     send(c) { queue.push(c); },
     tick() {
       const d = delta();

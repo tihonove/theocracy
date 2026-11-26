@@ -31,6 +31,10 @@ declare module '../core/command.ts' {
     buildRefused: { province: number; building: number; x: number; y: number; code: number; warning: string };
     /** Провинция игрока опустела на 10 суток и ушла нейтралам (Province_ChangeOwner(prov, 7, 1)). */
     provinceLost: { province: number; to: number };
+    /** Постройка поставлена (FUN_081e0510 @0x81e13c5 — place.wav; этап 21): хэндл, тип, клетка, племя. */
+    buildingPlaced: { province: number; building: number; btype: number; tribe: number; x: number; y: number };
+    /** Снос принят (cVOBldPanel::Notify — demolish.wav; этап 21). */
+    buildingDemolished: { province: number; building: number; tribe: number };
     /** Hall of Wonders: раб ушёл на Wonderbow (Man_Die в cBld_Armourer::vslot12 0x827ec70; printf «Slave died...%ld left,
      *  %ld needed»: left — ещё не хватает сверх назначенных, needed — ещё нужно рабов на изделие). */
     armourySlaveDied: { province: number; building: number; man: number; left: number; needed: number };

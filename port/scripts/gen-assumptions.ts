@@ -48,6 +48,7 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/app/panels/job-lock.ts': '16-panels-rest', 'src/app/panels/patrol.ts': '16-panels-rest', 'src/app/panels/men-slider.ts': '16-panels-rest', // этап 16, кусок В1
   'states/built/ai.ts': '11-ai', 'src/app/ai-lab.ts': '11-ai',
   'states/built/playthrough.ts': '13-playthrough', 'src/app/playthrough-lab.ts': '13-playthrough', // этап 13
+  'src/app/sound.ts': '21-sound', 'src/platform/webaudio.ts': '21-sound', 'src/app/sound-lab.ts': '21-sound', 'states/built/sound.ts': '21-sound', // этап 21
   'src/economy/armoury.ts': '23-mechanics', 'src/app/armoury-lab.ts': '23-mechanics', 'states/built/wonderbow.ts': '23-mechanics', // этап 23: Wonderbow
   'src/combat/dragon.ts': '23-mechanics', 'src/app/dragon-view.ts': '23-mechanics', 'src/app/dragon-lab.ts': '23-mechanics', // этап 23: дракон М6
   'states/built/dragon.ts': '23-mechanics', 'src/missions/descr/m06.ts': '23-mechanics',
