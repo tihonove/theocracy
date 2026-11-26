@@ -26,11 +26,16 @@ export const CALLS: Readonly<Record<string, readonly { op: string; index: number
   "build": [{ op: "play", index: 10 }], // 0x081e13c5 FUN_081e0510 (cProvince.c:33443)
   "buildRefused": [{ op: "play", index: 11 }], // 0x081e1738 FUN_081e0510 (cProvince.c:33443)
   "demolish": [{ op: "play", index: 12 }], // 0x080fab76 cVOBldPanel::Notify(sVOMessage const &) (cVOBldPanel.c:2558)
+  "dragon:attack": [{ op: "playVolume", index: 30 }], // 0x08178b64 cDragon::vslot2() (cDragon.c:700)
+  "dragon:die": [{ op: "playVolume", index: 31 }], // 0x08178875 cDragon::vslot2() (cDragon.c:700)
+  "dragon:hide": [{ op: "playVolume", index: 29 }], // 0x08178bc8 cDragon::vslot2() (cDragon.c:700)
+  "dragon:show": [{ op: "playVolume", index: 29 }], // 0x081789a1 cDragon::vslot2() (cDragon.c:700)
+  "dragon:vol:hide|die": [{ op: "setVolume", index: 31 }], // 0x08178d3c cDragon::vslot2() (cDragon.c:700) ← 0x08178d35
+  "dragon:vol:show": [{ op: "setVolume", index: 29 }], // 0x08178d3c cDragon::vslot2() (cDragon.c:700) ← 0x08178acd
   "enteredProvince": [{ op: "stop", index: 15 }], // 0x081807bf FUN_08180230 (cProvince.c:9637)
   "formation": [{ op: "playVolume", index: 21 }, { op: "playVolume", index: 22 }, { op: "playVolume", index: 23 }, { op: "playVolume", index: 24 }, { op: "play", index: 6 }, { op: "playVolume", index: 18 }, { op: "playVolume", index: 19 }, { op: "playVolume", index: 20 }], // 0x081e0162 FUN_081dfdb0 (cProvince.c:33036); 0x081e018b FUN_081dfdb0 (cProvince.c:33036); 0x081e0408 FUN_081dfdb0 (cProvince.c:33036)
   "highPriest|ceremony": [{ op: "play", index: 25 }], // 0x080f12bc cVOBldPyramid::Notify(sVOMessage const &) (cVOBldPyramid.c:653)
   "leftProvince": [{ op: "stop", index: 15 }], // 0x081c917e cProvince::vslot2() (cProvince.c:19153)
-  "missionDragon (этап 23)": [{ op: "playVolume", index: 31 }, { op: "playVolume", index: 29 }, { op: "playVolume", index: 30 }, { op: "setVolume", index: 29 }, { op: "setVolume", index: 31 }], // 0x08178875 cDragon::vslot2() (cDragon.c:700); 0x081789a1 cDragon::vslot2() (cDragon.c:700); 0x08178b64 cDragon::vslot2() (cDragon.c:700); 0x08178d3c cDragon::vslot2() (cDragon.c:700)
   "NEW:missileHit": [{ op: "playVolume", index: 14 }], // 0x0825873f cBullet::vslot2() (cBullet.c:50)
   "NEW:orderAck": [{ op: "play", index: 7 }], // 0x081c1d57 FUN_081c1c30 (cProvince.c:15491)
   "UI:buttonPress+buyGovernor": [{ op: "play", index: 26 }], // 0x080edefe cVOBldPalace::Notify(sVOMessage const &) (cVOBldPalace.c:610)

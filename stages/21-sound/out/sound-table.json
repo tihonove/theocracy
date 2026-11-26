@@ -1277,6 +1277,7 @@
    "variable": true,
    "files": [],
    "where": "0x08069f9f FUN_08069f40 (_other/08060000-0806ffff.c:2381)",
+   "sources": [],
    "annotation": {
     "event": "realmMessage|economyMessage",
     "note": "сообщение панели (FUN_08069f40): индекс события — из таблицы FUN_0806b1a0 (+8 если скорость −1, иначе +0xc)"
@@ -1294,6 +1295,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x0807b8f7 FUN_0807b7e0 (_other/08070000-0807ffff.c:2688)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x0807b8f0",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "стоп петли 15 (slider3) — закрытие/смена боковой панели"
@@ -1311,6 +1319,13 @@
     "sounds/events/governor.wav"
    ],
    "where": "0x080edefe cVOBldPalace::Notify(sVOMessage const &) (cVOBldPalace.c:610)",
+   "sources": [
+    {
+     "index": 26,
+     "at": "0x080edef7",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:buttonPress+buyGovernor",
     "note": "дворец: кнопка 0xdf «купить наместника» → governor.wav (вместе с button1 кнопки)"
@@ -1328,6 +1343,13 @@
     "sounds/events/governor.wav"
    ],
    "where": "0x080edf2d cVOBldPalace::Notify(sVOMessage const &) (cVOBldPalace.c:610)",
+   "sources": [
+    {
+     "index": 26,
+     "at": "0x080edf26",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:buttonPress+upgradePalace",
     "note": "дворец: кнопка 0xe7 «улучшить» → governor.wav"
@@ -1345,6 +1367,13 @@
     "sounds/events/fopap.wav"
    ],
    "where": "0x080f12bc cVOBldPyramid::Notify(sVOMessage const &) (cVOBldPyramid.c:653)",
+   "sources": [
+    {
+     "index": 25,
+     "at": "0x080f12b5",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "highPriest|ceremony",
     "note": "пирамида: кнопка 0xe8 Ceremony → fopap.wav перед Pyramid_DoCeremony"
@@ -1362,6 +1391,13 @@
     "sounds/events/demolish.wav"
    ],
    "where": "0x080fab76 cVOBldPanel::Notify(sVOMessage const &) (cVOBldPanel.c:2558)",
+   "sources": [
+    {
+     "index": 12,
+     "at": "0x080fab6f",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "demolish",
     "note": "панель постройки: подтверждение сноса (сообщение 0xc4, ответ 0x29a) → demolish.wav"
@@ -1379,6 +1415,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x080fcfe0 FUN_080fcfd0 (cVOSidePanel.c:893)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x080fcfd9",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "стоп slider3 (FUN_080fcfd0)"
@@ -1396,6 +1439,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x080fd0f0 FUN_080fd0e0 (cVOSidePanel.c:937)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x080fd0e9",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "стоп slider3 (FUN_080fd0e0)"
@@ -1413,6 +1463,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x080fd2c4 cVOSidePanel::vslot2() (cVOSidePanel.c:983)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x080fd2bd",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "боковая панель выезжает/уезжает (+0x11d2c): играет ли slider3"
@@ -1430,6 +1487,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x080fd2e7 cVOSidePanel::vslot2() (cVOSidePanel.c:983)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x080fd2e0",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "петля slider3 (100,100) пока панель едет"
@@ -1447,6 +1511,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x080fd320 cVOSidePanel::vslot2() (cVOSidePanel.c:983)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x080fd319",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "петля slider3 (100,100) — панель доехала до края, перезапуск"
@@ -1464,6 +1535,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x080fd374 cVOSidePanel::vslot2() (cVOSidePanel.c:983)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x080fd36d",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "петля slider3 (100,100) — панель начала ехать обратно"
@@ -1481,6 +1559,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x080fd3c7 cVOSidePanel::vslot2() (cVOSidePanel.c:983)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x080fd3c0",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "стоп slider3 — панель остановилась"
@@ -1498,9 +1583,16 @@
     "sounds/events/ddeath.wav"
    ],
    "where": "0x08178875 cDragon::vslot2() (cDragon.c:700)",
+   "sources": [
+    {
+     "index": 31,
+     "at": "0x0817886e",
+     "annotation": null
+    }
+   ],
    "annotation": {
-    "event": "missionDragon (этап 23)",
-    "note": "дракон: ddeath.wav (31) по положению — механика этапа 23"
+    "event": "dragon:die",
+    "note": "дракон: «Dragon DIE» (+0x22, начало vslot2) — ddeath.wav (31) по месту (событие dragon, action die)"
    }
   },
   {
@@ -1515,9 +1607,16 @@
     "sounds/events/dattack.wav"
    ],
    "where": "0x081789a1 cDragon::vslot2() (cDragon.c:700)",
+   "sources": [
+    {
+     "index": 29,
+     "at": "0x0817899a",
+     "annotation": null
+    }
+   ],
    "annotation": {
-    "event": "missionDragon (этап 23)",
-    "note": "дракон: dattack.wav (29) — атака, механика этапа 23"
+    "event": "dragon:show",
+    "note": "дракон: none → show, начало захода — dattack.wav (29) по месту (событие dragon, action show)"
    }
   },
   {
@@ -1532,9 +1631,16 @@
     "sounds/events/dragon.wav"
    ],
    "where": "0x08178b64 cDragon::vslot2() (cDragon.c:700)",
+   "sources": [
+    {
+     "index": 30,
+     "at": "0x08178b5d",
+     "annotation": null
+    }
+   ],
    "annotation": {
-    "event": "missionDragon (этап 23)",
-    "note": "дракон: dragon.wav (30) — механика этапа 23"
+    "event": "dragon:attack",
+    "note": "дракон: fly → attack — dragon.wav (30) по месту (событие dragon, action attack)"
    }
   },
   {
@@ -1549,9 +1655,16 @@
     "sounds/events/dattack.wav"
    ],
    "where": "0x08178bc8 cDragon::vslot2() (cDragon.c:700)",
+   "sources": [
+    {
+     "index": 29,
+     "at": "0x08178bc1",
+     "annotation": null
+    }
+   ],
    "annotation": {
-    "event": "missionDragon (этап 23)",
-    "note": "дракон: dattack.wav (29) — механика этапа 23"
+    "event": "dragon:hide",
+    "note": "дракон: fly → hide, начало ухода — dattack.wav (29) по месту (событие dragon, action hide)"
    }
   },
   {
@@ -1568,9 +1681,27 @@
     "sounds/events/ddeath.wav"
    ],
    "where": "0x08178d3c cDragon::vslot2() (cDragon.c:700)",
+   "sources": [
+    {
+     "index": 29,
+     "at": "0x08178acd",
+     "annotation": {
+      "event": "dragon:vol:show",
+      "note": "дракон: кадр show (не последний) — громкость события 0x1d (push в ветке show, jmp 0x8178acf)"
+     }
+    },
+    {
+     "index": 31,
+     "at": "0x08178d35",
+     "annotation": {
+      "event": "dragon:vol:hide|die",
+      "note": "дракон: кадр hide и die (не последний) — громкость события 0x1f (hide — проход, die — jmp 0x8178a32)"
+     }
+    }
+   ],
    "annotation": {
-    "event": "missionDragon (этап 23)",
-    "note": "дракон: громкость 29/31 по положению — механика этапа 23"
+    "event": "dragon:vol",
+    "note": "дракон: громкость по месту каждый кадр (FUN_081a30e0) — ветки ниже"
    }
   },
   {
@@ -1585,6 +1716,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x081807bf FUN_08180230 (cProvince.c:9637)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x081807b8",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "enteredProvince",
     "note": "вход в провинцию (FUN_08180230): стоп slider3"
@@ -1602,6 +1740,13 @@
     "sounds/events/button3.wav"
    ],
    "where": "0x081a954a FUN_081a9500 (cBigMap.c:1234)",
+   "sources": [
+    {
+     "index": 7,
+     "at": "0x081a9541",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:realmClick",
     "note": "Realm: щелчок по провинции большой карты → button3.wav"
@@ -1619,6 +1764,13 @@
     "sounds/events/button3.wav"
    ],
    "where": "0x081c1d57 FUN_081c1c30 (cProvince.c:15491)",
+   "sources": [
+    {
+     "index": 7,
+     "at": "0x081c1d50",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "NEW:orderAck",
     "note": "приказ отряду (FUN_081c1c30): человек вне слышимости (громкость 0) → button3.wav"
@@ -1636,6 +1788,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x081c917e cProvince::vslot2() (cProvince.c:19153)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x081c9177",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "leftProvince",
     "note": "выход из провинции (cProvince::vslot2): стоп slider3"
@@ -1653,6 +1812,13 @@
     "sounds/events/button1.wav"
    ],
    "where": "0x081de7d1 FUN_081de5d0 (cProvince.c:32122)",
+   "sources": [
+    {
+     "index": 9,
+     "at": "0x081de7ca",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:select",
     "note": "команда провинции 0xa (выбор) игрока → button1.wav"
@@ -1670,6 +1836,13 @@
     "sounds/events/button1.wav"
    ],
    "where": "0x081de85b FUN_081de5d0 (cProvince.c:32122)",
+   "sources": [
+    {
+     "index": 9,
+     "at": "0x081de854",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:select",
     "note": "команда провинции 0xb (выбор) игрока → button1.wav"
@@ -1687,6 +1860,13 @@
     "sounds/events/button1.wav"
    ],
    "where": "0x081de8b6 FUN_081de5d0 (cProvince.c:32122)",
+   "sources": [
+    {
+     "index": 9,
+     "at": "0x081de8af",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:select",
     "note": "команда провинции 0xd (выбор рамкой) игрока → button1.wav"
@@ -1704,6 +1884,13 @@
     "sounds/events/button1.wav"
    ],
    "where": "0x081df69c FUN_081de5d0 (cProvince.c:32122)",
+   "sources": [
+    {
+     "index": 9,
+     "at": "0x081df695",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:select",
     "note": "команда провинции 0xf (снять выбор) игрока → button1.wav"
@@ -1721,6 +1908,13 @@
     "sounds/events/button1.wav"
    ],
    "where": "0x081df6dd FUN_081de5d0 (cProvince.c:32122)",
+   "sources": [
+    {
+     "index": 9,
+     "at": "0x081df6d6",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:select",
     "note": "команда провинции 0x10 (выбрать человека) игрока → button1.wav"
@@ -1744,6 +1938,28 @@
     "sounds/events/parancs8.wav"
    ],
    "where": "0x081e0162 FUN_081dfdb0 (cProvince.c:33036)",
+   "sources": [
+    {
+     "index": 21,
+     "at": "0x081e00fb",
+     "annotation": null
+    },
+    {
+     "index": 22,
+     "at": "0x081e011b",
+     "annotation": null
+    },
+    {
+     "index": 23,
+     "at": "0x081e013b",
+     "annotation": null
+    },
+    {
+     "index": 24,
+     "at": "0x081e015b",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "formation",
     "note": "команда 0x2f «построение k» (k 0…3 → parancs3/6/7/8) по положению вожака"
@@ -1761,6 +1977,13 @@
     "sounds/events/button2.wav"
    ],
    "where": "0x081e018b FUN_081dfdb0 (cProvince.c:33036)",
+   "sources": [
+    {
+     "index": 6,
+     "at": "0x081e0184",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "formation",
     "note": "команда 0x2f: вожак не слышен → button2.wav"
@@ -1782,6 +2005,23 @@
     "sounds/events/parancs1.wav"
    ],
    "where": "0x081e0408 FUN_081dfdb0 (cProvince.c:33036)",
+   "sources": [
+    {
+     "index": 18,
+     "at": "0x081e01e2",
+     "annotation": null
+    },
+    {
+     "index": 20,
+     "at": "0x081e0366",
+     "annotation": null
+    },
+    {
+     "index": 19,
+     "at": "0x081e0401",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "formation",
     "note": "команды 0x31/0x32 «повернуть построение» (+1 → parancs1, −1 → parancs4) по положению вожака; 18 — пустая ячейка"
@@ -1799,6 +2039,13 @@
     "sounds/events/place.wav"
    ],
    "where": "0x081e13c5 FUN_081e0510 (cProvince.c:33443)",
+   "sources": [
+    {
+     "index": 10,
+     "at": "0x081e13be",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "build",
     "note": "постройка поставлена (FUN_081e0510, mouseState → 0) → place.wav"
@@ -1816,6 +2063,13 @@
     "sounds/events/cannot.wav"
    ],
    "where": "0x081e1738 FUN_081e0510 (cProvince.c:33443)",
+   "sources": [
+    {
+     "index": 11,
+     "at": "0x081e1731",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "buildRefused",
     "note": "щелчок туда, где ставить нельзя (vslot 0x1c = 0, вид < 2) → cannot.wav"
@@ -1833,6 +2087,13 @@
     "sounds/events/button2.wav"
    ],
    "where": "0x081e3897 FUN_081e2330 (cProvince.c:34432)",
+   "sources": [
+    {
+     "index": 6,
+     "at": "0x081e3890",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:debugKeyN",
     "note": "отладочная клавиша n (eKeyCode 0x19) в ближнем виде: FUN_081e2330 case 0x19 (клавиши cVOProvinceMap, сообщение 8) ставит человека под курсором → button2.wav; в порте клавиши нет"
@@ -1850,6 +2111,13 @@
     "sounds/gadgets/slider3.wav"
    ],
    "where": "0x081e7484 FUN_081e72f0 (cProvince.c:36692)",
+   "sources": [
+    {
+     "index": 15,
+     "at": "0x081e747d",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "UI:sidePanel",
     "note": "стоп slider3 (FUN_081e72f0)"
@@ -1867,6 +2135,13 @@
     "sounds/events/walldest.wav"
    ],
    "where": "0x082156c2 cWallDestruct::cWallDestruct(?) (cWallDestruct.c:14)",
+   "sources": [
+    {
+     "index": 28,
+     "at": "0x082156bb",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "wallDestroyed",
     "note": "cWallDestruct создан → walldest.wav (полная громкость)"
@@ -1884,6 +2159,13 @@
     "sounds/events/walldest.wav"
    ],
    "where": "0x08215b99 cWallDestruct::vslot2() (cWallDestruct.c:226)",
+   "sources": [
+    {
+     "index": 28,
+     "at": "0x08215b92",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "wallDestroyed",
     "note": "cWallDestruct: громкость walldest по положению каждый кадр"
@@ -1901,6 +2183,13 @@
     "sounds/events/gbullet.wav"
    ],
    "where": "0x0825873f cBullet::vslot2() (cBullet.c:50)",
+   "sources": [
+    {
+     "index": 14,
+     "at": "0x08258738",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "NEW:missileHit",
     "note": "cBullet (снаряд касты с полем +0x51 = 0x10) долетел: взрыв cAnimUFO → gbullet.wav по положению"
@@ -1918,6 +2207,13 @@
     "sounds/events/gbullet.wav"
    ],
    "where": "0x08258ff0 cBullet::vslot2() (cBullet.c:50)",
+   "sources": [
+    {
+     "index": 14,
+     "at": "0x08258fe9",
+     "annotation": null
+    }
+   ],
    "annotation": {
     "event": "NEW:missileHit",
     "note": "cBullet попал в человека → gbullet.wav по положению"
@@ -8531,24 +8827,32 @@
    "note": "стоп slider3 — панель остановилась"
   },
   "0x08178875": {
-   "event": "missionDragon (этап 23)",
-   "note": "дракон: ddeath.wav (31) по положению — механика этапа 23"
+   "event": "dragon:die",
+   "note": "дракон: «Dragon DIE» (+0x22, начало vslot2) — ddeath.wav (31) по месту (событие dragon, action die)"
   },
   "0x081789a1": {
-   "event": "missionDragon (этап 23)",
-   "note": "дракон: dattack.wav (29) — атака, механика этапа 23"
+   "event": "dragon:show",
+   "note": "дракон: none → show, начало захода — dattack.wav (29) по месту (событие dragon, action show)"
   },
   "0x08178b64": {
-   "event": "missionDragon (этап 23)",
-   "note": "дракон: dragon.wav (30) — механика этапа 23"
+   "event": "dragon:attack",
+   "note": "дракон: fly → attack — dragon.wav (30) по месту (событие dragon, action attack)"
   },
   "0x08178bc8": {
-   "event": "missionDragon (этап 23)",
-   "note": "дракон: dattack.wav (29) — механика этапа 23"
+   "event": "dragon:hide",
+   "note": "дракон: fly → hide, начало ухода — dattack.wav (29) по месту (событие dragon, action hide)"
   },
   "0x08178d3c": {
-   "event": "missionDragon (этап 23)",
-   "note": "дракон: громкость 29/31 по положению — механика этапа 23"
+   "event": "dragon:vol",
+   "note": "дракон: громкость по месту каждый кадр (FUN_081a30e0) — ветки ниже"
+  },
+  "0x08178acd": {
+   "event": "dragon:vol:show",
+   "note": "дракон: кадр show (не последний) — громкость события 0x1d (push в ветке show, jmp 0x8178acf)"
+  },
+  "0x08178d35": {
+   "event": "dragon:vol:hide|die",
+   "note": "дракон: кадр hide и die (не последний) — громкость события 0x1f (hide — проход, die — jmp 0x8178a32)"
   },
   "0x081807bf": {
    "event": "enteredProvince",
@@ -9517,12 +9821,12 @@
     {
      "how": "событие 29 (playVolume)",
      "where": "0x081789a1 cDragon::vslot2() (cDragon.c:700)",
-     "event": "missionDragon (этап 23)"
+     "event": "dragon:show"
     },
     {
      "how": "событие 29 (playVolume)",
      "where": "0x08178bc8 cDragon::vslot2() (cDragon.c:700)",
-     "event": "missionDragon (этап 23)"
+     "event": "dragon:hide"
     }
    ]
   },
@@ -9538,7 +9842,7 @@
     {
      "how": "событие 31 (playVolume)",
      "where": "0x08178875 cDragon::vslot2() (cDragon.c:700)",
-     "event": "missionDragon (этап 23)"
+     "event": "dragon:die"
     }
    ]
   },
@@ -9570,7 +9874,7 @@
     {
      "how": "событие 30 (playVolume)",
      "where": "0x08178b64 cDragon::vslot2() (cDragon.c:700)",
-     "event": "missionDragon (этап 23)"
+     "event": "dragon:attack"
     }
    ]
   },

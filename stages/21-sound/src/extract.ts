@@ -106,9 +106,11 @@ const jumpsTo = new Map<number, number[]>();
 OL.forEach((l, i) => { const m = /\tj\w+\s+([0-9a-f]+) /.exec(l); if (m) { const t = H(m[1]); (jumpsTo.get(t) ?? jumpsTo.set(t, []).get(t)!).push(i); } });
 const callsTo = (target: number) => OL.flatMap((l, i) => (new RegExp(`\\tcall\\s+${target.toString(16)} `).test(l) ? [i] : []));
 /** `push $imm` перед инструкцией i (через mov/lea; до первого push/перехода/вызова). */
-function immBefore(i: number): number | null {
+function immBefore(i: number): number | null { return immAt(i)?.v ?? null; }
+/** То же с адресом самой инструкции push (источник значения ветки). */
+function immAt(i: number): { v: number; at: number } | null {
   for (let k = i - 1; k > i - 4; k--) {
-    const m = /\tpush\s+\$0x([0-9a-f]+)$/.exec(OL[k]); if (m) return H(m[1]);
+    const m = /\tpush\s+\$0x([0-9a-f]+)$/.exec(OL[k]); if (m) return { v: H(m[1]), at: OA[k] };
     if (/\t(push|call|j\w+|ret)/.test(OL[k])) return null;
   }
   return null;
@@ -155,7 +157,9 @@ const eventTable = Array.from({ length: 32 }, (_, i) => ({ index: i, file: evCel
 // ------------------------------------------------------------------ 3. вызовы обёрток таблицы событий
 const WRAP: Record<number, { op: string; fn: Fn }> = {};
 for (const [a, op] of [[0x081a3000, 'play'], [0x081a3030, 'playVolume'], [0x081a3070, 'playLoopVolume'], [0x081a30b0, 'stop'], [0x081a30e0, 'setVolume'], [0x081a3110, 'isPlaying']] as const) WRAP[a] = { op, fn: fnByAddr(a) };
-interface EvCall { push: string; call: string; op: string; indices: number[]; variable: boolean; files: (string | null)[]; where: string }
+/** sources — откуда номер по каждой ветке (адрес `push $imm`): на него можно поставить свою подпись (annotations.tsv), если
+ *  ветки одного вызова — разные события (cDragon::vslot2 0x08178d3c: громкость 0x1d в show, 0x1f в hide/die). */
+interface EvCall { push: string; call: string; op: string; indices: number[]; variable: boolean; files: (string | null)[]; where: string; sources: { index: number; at: string }[] }
 const eventCalls: EvCall[] = [];
 OL.forEach((l, i) => {
   if (!/\tpush\s+\$0x8648274$/.test(l)) return;
@@ -163,10 +167,13 @@ OL.forEach((l, i) => {
   const tgt = H(/call\s+([0-9a-f]+)/.exec(OL[c])![1]);
   if (!WRAP[tgt]) return;
   const vals = new Set<number | null>();
-  if (!/\tj\w+\s/.test(OL[i - 1])) vals.add(immBefore(i));
-  for (const j of jumpsTo.get(OA[i]) ?? []) vals.add(immBefore(j));
+  const src: { v: number; at: number }[] = [];
+  const add = (r: { v: number; at: number } | null) => { vals.add(r?.v ?? null); if (r) src.push(r); };
+  if (!/\tj\w+\s/.test(OL[i - 1])) add(immAt(i));
+  for (const j of jumpsTo.get(OA[i]) ?? []) add(immAt(j));
   const idx = [...vals].filter((v): v is number => v !== null).sort((a, b) => a - b);
-  eventCalls.push({ push: hex(OA[i]), call: hex(OA[c]), op: WRAP[tgt].op, indices: idx, variable: vals.has(null), files: idx.map(k => eventTable[k]?.file ?? null), where: where(OA[c]) });
+  const sources = src.sort((a, b) => a.at - b.at).map(r => ({ index: r.v, at: hex(r.at) }));
+  eventCalls.push({ push: hex(OA[i]), call: hex(OA[c]), op: WRAP[tgt].op, indices: idx, variable: vals.has(null), files: idx.map(k => eventTable[k]?.file ?? null), where: where(OA[c]), sources });
 });
 
 // ------------------------------------------------------------------ 4. сообщения (FUN_0806b1a0)
@@ -477,7 +484,7 @@ const out = {
     oracleFiles: relative(REPO, ORACLE_FILES), annotations: existsSync(ANNOT) ? relative(REPO, ANNOT) : null,
   },
   mixer: { channelsPerServer: 16, servers: ui.servers, divisors, settingsDefault, soundRng: { object: '0x0864826c', seedSetBy: fnSrc(evInit), calls: soundRng, ctorOrder }, gameRngInManSound: { object: 'RandomServer 0x08598718 (копия libmvos)', calls: simRngInSound } },
-  samples, eventTable, eventCalls: eventCalls.map(c => ({ ...c, annotation: annots.get(c.call) ?? null })), messages: { table: messages, play: fnSrc(msgPlay) },
+  samples, eventTable, eventCalls: eventCalls.map(c => ({ ...c, annotation: annots.get(c.call) ?? null, sources: c.sources.map(r => ({ ...r, annotation: annots.get(r.at) ?? null })) })), messages: { table: messages, play: fnSrc(msgPlay) },
   men: { castePriority, classes: men, blind, play: fnSrc(fnByAddr(0x0809fec0)), priorityFn: fnSrc(fnByAddr(0x080a0150)), volumeFn: fnSrc(fnByAddr(0x080a0030)) },
   groups: (groups as any[]).map(g => ({ ...g, annotation: annots.get(g.where.slice(0, 10)) ?? null })), ambient, spells: { classes: spells, commonPhases, setPhase: fnSrc(fnByAddr(0x08158d30)), play: fnSrc(fnByAddr(0x08159430)) },
   buildings: { work: buildings, construction: buildSound, classes: bclasses },

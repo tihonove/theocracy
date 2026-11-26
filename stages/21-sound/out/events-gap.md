@@ -30,7 +30,7 @@
 | конец заклинания (деструктор: Stop петель) | `spellEnded` | есть | нужен тот же id, что в `spellPhase` |
 | снаряд долетел → `gbullet.wav` (`cBullet::vslot2` ×2: взрыв cAnimUFO у касты-стрелка с полем 0x10, и попадание в человека) | `manHit` kind 'missile' (combat) — только попадание | частично | **NEW `missileHit` {province, x, y, caste}** в `combat/missiles.ts` (место вспышки cAnimUFO, 0x8258730 и 0x8258fe0) ❓ какие снаряды — проверить по касте +0x51 = 0x10 (16 — cMan_Agyus) |
 | стена М11/М12 → `walldest.wav` (cWallDestruct: создание — полная громкость, затем по положению) | `wallDestroyed` (missions) | есть | нужно положение стены (x, y) или брать из описания миссии; громкость — каждый кадр, пока жив объект ❓ сколько живёт |
-| дракон: `dragon`, `dattack`, `ddeath` (cDragon::vslot2) | `missionDragon` (missions) | частично | **механика этапа 23**: события атаки/смерти/рёва и положение дракона (`+0x24/+0x28`) породит этап 23 |
+| дракон: `dragon`, `dattack`, `ddeath` (cDragon::vslot2 0x8178810) | `dragon` (combat, этап 23: action + sound + x, y) | есть (заход 4) | Play по событию (show/hide — dattack, attack — dragon, die — ddeath); громкость каждый кадр (show — dattack, hide/die — ddeath) — по месту дракона из ufoList провинции (`Province.combat.ufos`); кадр смены — по событиям |
 | логово ягуаров `jaglair.wav` (очередь 20…220 кадров, `cBld_Jaguarlair::vslot1`) | — | нет (по состоянию) | по состоянию: есть ли постройка-логово в провинции и её клетка; очередь и звуковой ГСЧ — в звуке |
 | вход/выход из провинции: стоп `slider3` | `enteredProvince`, `leftProvince` | есть | — |
 
@@ -82,6 +82,6 @@
 | `spellPhase` | magic | province, id, spell, phase (+ id в `spellStarted/spellCast/spellEnded`) |
 | `missileHit` | combat | province, x, y, caste |
 | `manBlind` (или чтение `blindTimer`) | combat | province, man, timer |
-| дракон (`dragonRoar/Attack/Death`) | missions, этап 23 | province, x, y |
+| ~~дракон (`dragonRoar/Attack/Death`)~~ | combat, этап 23 — **есть**: событие `dragon` | province, action, x, y, sound |
 
 Девять; плюс доступ звука к камере вида и к состоянию построек/клеток (§2) и интерфейсные точки (§3).

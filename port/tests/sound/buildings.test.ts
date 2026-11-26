@@ -3,7 +3,7 @@
 // (vtable cBld_X, extract.ts). Сверено эталоном ✅: склады в дальнем виде — loop+stop каждый кадр (views-1: 279 пар = порту),
 // лесопилка с рабами — петля fureszel и стоп при выходе (work-loops-1).
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, newGame, type Building, type GameState } from '../../src/core/index.ts';
+import { BUILDING_TYPES, newGame, provinceStock, type Building, type GameState } from '../../src/core/index.ts';
 import { buildingClass, buildingOps, demolished, lairTicks, leaveOps, works } from '../../src/sound/buildings.ts';
 import { originalSound } from '../../src/sound/index.ts';
 import { BUILD, BUILDINGS, LAIR } from '../../src/sound/table.gen.ts';
@@ -56,6 +56,20 @@ describe('vslot61/62 — «работает»', () => {
     expect(works(bld('Barrack1', { assignedMen: a, school: { learnTimer: 0, educatedCaste: 1, educateCount: 3 } }), p)).toBe(true);
     expect(works(bld('Barrack1', { assignedMen: a, school: { learnTimer: 0, educatedCaste: 1, educateCount: 0 } }), p)).toBe(false);
     expect(works(bld('PyramidA1', { pyramid: { unk230: 1, victimsLeft: [], manaPerVictim: [], tail: [] } }), p)).toBe(true);
+  });
+});
+
+describe('оружейная Hall of Wonders (cBld_Armourer, этап 23 — Wonderbow)', () => {
+  const p = st().save.game.realm.provinces.items[25];
+  it('harmor.wav — петля работы vslot55 (Armourer_InitCommon 0x827e9c0 → workSound); работает (cArmouryBuilding::vslot62 0x81bccf0) — раб и дерево', () => {
+    const A = buildingClass(T('Armourer'));
+    expect(A).toMatchObject({ work: 'data/sounds/builds/harmor.wav', run: 'armoury', slave: 25 });
+    const a = new Array(42).fill(0); a[A.slave!] = 1;
+    const wood = provinceStock(p)[2] !== 0; // число: ресурс «дерево» (cArmouryBuilding::vslot62 Province_GetResource(2))
+    expect(wood).toBe(true);
+    expect(works(bld('Armourer', { assignedMen: a }), p)).toBe(wood);
+    expect(works(bld('Armourer'), p)).toBe(false);
+    expect(buildingOps(bld('Armourer', { workers: [5] }), A, true, true, false, false)).toEqual(['volWork', 'loopWork']);
   });
 });
 

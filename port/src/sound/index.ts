@@ -282,6 +282,32 @@ export function originalSound(o: SoundOptions = {}): Sound {
     });
   }
 
+  // ---------------------------------------------------------------- дракон М6 (cDragon::vslot2 0x8178810, этап 23)
+  /** Фаза дракона по провинции, в которой vslot2 каждый кадр зовёт FUN_081a30e0 (громкость по месту): show — событие 0x1d,
+   *  hide и die — 0x1f (CALLS dragon:vol:*); skip — кадр смены состояния (громкость в нём не ставится) 📖. */
+  const dragons = new Map<number, { phase: 'show' | 'hide' | 'die'; skip: boolean }>();
+  const dragonVol = (x: number, y: number): Vol => positional(x, y, POSITIONAL.dragon, here()); // FUN_08178d80 → FUN_081a2900
+  /** Смена состояния (событие dragon): Play с громкостью по месту (FUN_081a3030) — none → show и fly → hide: dattack,
+   *  fly → attack: dragon, «Dragon DIE»: ddeath; фаза покадровой громкости. В кадре смерти vslot2 после Play проходит в
+   *  case 4 и тут же ставит громкость (кадр анимации < последнего) — skip нет 📖. */
+  function dragon(e: Extract<GameEvent, { type: 'dragon' }>): void {
+    const c = call(`dragon:${e.action}`, 'playVolume');
+    if (c) evPlay(c.index, dragonVol(e.x, e.y));
+    if (e.action === 'show' || e.action === 'hide' || e.action === 'die') dragons.set(e.province, { phase: e.action, skip: e.action !== 'die' });
+    else if (e.action === 'fly' || e.action === 'attack' || e.action === 'none' || e.action === 'gone') dragons.delete(e.province);
+  }
+  /** Кадр провинции: громкость звучащего события фазы по месту дракона (объект ufoList провинции — состояние боя в ядре). */
+  function dragonFrame(s: Readonly<GameState>, province: number): void {
+    const t = dragons.get(province);
+    if (!t) return;
+    if (t.skip) { t.skip = false; return; }
+    const d = provinceOf(s, province)?.combat?.ufos?.find(u => 'kind' in u && u.kind === 'dragon');
+    if (!d || !('x' in d)) { dragons.delete(province); return; }
+    const VOL = 'dragon:vol:'; // подписи веток вызова 0x08178d3c (annotations.tsv): фазы через «|»
+    const c = Object.entries(CALLS).find(([k]) => k.startsWith(VOL) && k.slice(VOL.length).split('|').includes(t.phase))?.[1];
+    for (const x of c ?? []) { const a = ev(x.index); if (a) setVolume(mx, a, dragonVol(d.x, d.y)); }
+  }
+
   // ---------------------------------------------------------------- кнопка паузы Realm (cVOTime, «timevo»)
   function timeButton(act: 'press' | 'release' | 'click'): void {
     if (act === 'release' || (act === 'click' && timeHeld)) { timeHeld = false; return; } // Release — без звука
@@ -291,7 +317,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
 
   // ---------------------------------------------------------------- такт
   function apply(s: Readonly<GameState>, e: GameEvent, phase: 'pre' | 'post'): void {
-    const post = e.type === 'manSound' || e.type === 'manBlind' || e.type === 'missileHit' || e.type === 'spellPhase'
+    const post = e.type === 'manSound' || e.type === 'manBlind' || e.type === 'missileHit' || e.type === 'dragon' || e.type === 'spellPhase'
       || e.type === 'spellStarted' || e.type === 'spellCast' || e.type === 'spellEnded' || e.type === 'spellCancelled';
     if (post !== (phase === 'post')) return;
     switch (e.type) {
@@ -316,6 +342,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       case 'manSound': manSound(e); break;
       case 'manBlind': blind(e); break;
       case 'missileHit': { const p = manPixel(e.x, e.y); byCall('NEW:missileHit', positional(p.x, p.y, POSITIONAL.bullet, here())); break; }
+      case 'dragon': dragon(e); break; // ufoList (как снаряды) — после построек
       case 'spellStarted': if (e.id) spellPhase(s, e.province, e.id, e.spell, 0); break; // spellStarted = SetPhase(0) FUN_08157320 ✅ spell-moon1/sun1
       case 'spellCast': if (e.id) spellPhase(s, e.province, e.id, e.spell, 1); break;
       case 'spellPhase': spellPhase(s, e.province, e.id, e.spell, e.phase); break;
@@ -342,7 +369,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       pending = [...events];
     },
     frame(s, dtUs, f) {
-      if (s !== lastState) { lastState = s; lastFrames = -1; lairsOnLoad(s); terrains.clear(); } // новая партия/загрузка
+      if (s !== lastState) { lastState = s; lastFrames = -1; lairsOnLoad(s); terrains.clear(); dragons.clear(); } // новая партия/загрузка
       const v = s.settings?.volume ?? DEFAULTS.fx;
       if (v !== fx) { fx = v; mx.mixer.master(v); }
       advance(mx, o.frameClockUs ?? dtUs);
@@ -357,12 +384,14 @@ export function originalSound(o: SoundOptions = {}): Sound {
       flush(s, 'pre');
       if (inProvince && sc.frames !== lastFrames) for (; selectPending > 0; selectPending--) byCall('UI:select');
       if (!inProvince) selectPending = 0;
-      if (inProvince && sc.frames !== lastFrames) { // кадр провинции (cProvince::Do: фон до построек и людей)
+      const provinceFrame = inProvince && sc.frames !== lastFrames;
+      if (provinceFrame) { // кадр провинции (cProvince::Do: фон до построек и людей)
         lastFrames = sc.frames;
         ambient(s, sc.province, f);
         buildings(s, sc.province);
       }
       flush(s, 'post');
+      if (provinceFrame) dragonFrame(s, sc.province);
       pending = [];
       if (inProvince) spellVolumes(s, sc.province);
       fresh.clear();

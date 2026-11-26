@@ -58,10 +58,15 @@ cd port && npm run dev -- --port 5181   # дев-сервер ветки stage/2
 | `sound-blind` | ослепление: para.wav по таймеру |
 | `sound-build` | постройка: place, cannot, demolish; чужая — тихо |
 | `sound-spell` | Moon2 по фазам: mo0conc → петля mo2alive (фаза 2, 3) → фаза 4 → стоп; Soul1 — so1fly |
+| `sound-dragon` | дракон М6 по событиям сценария: заход и уход — dattack, атака — dragon, смерть — ddeath (громкость по месту) |
 | `sound-messages` | сообщения: message1, timestop1 (голод), повтор раньше 60 с — тихо, tamadas (Realm), чужому — тихо |
 | `sound-ui` | интерфейс: button1, slider3, button3 (карта Realm), выбор, governor, fopap, боковая панель |
 
 Пример: `/?view=sound&state=built/sound-orders20&t=5` — сразу после приказа; `&play=1` — проигрывать.
+
+Дракон на настоящем бое (этап 23): `/?view=sound&state=built/dragon-m6&modules=combat=original,missions=original&cmd=enterProvince:province=43&t=60`
+— заход (play dattack) и громкость по месту каждый кадр захода; `t=110` — атака (dragon.wav). Камера — из сохранения провинции 43
+(дракон может быть вне слышимости: громкость 0/0).
 
 ## 3. Проверки
 

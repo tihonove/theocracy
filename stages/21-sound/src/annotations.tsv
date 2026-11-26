@@ -22,11 +22,13 @@ ui:sounds/gadgets/slider3.wav	UI:sliderDrag	cVOSlider::vslot2 0x82ceee0: пет�
 0x080fd320	UI:sidePanel	петля slider3 (100,100) — панель доехала до края, перезапуск
 0x080fd374	UI:sidePanel	петля slider3 (100,100) — панель начала ехать обратно
 0x080fd3c7	UI:sidePanel	стоп slider3 — панель остановилась
-0x08178875	missionDragon (этап 23)	дракон: ddeath.wav (31) по положению — механика этапа 23
-0x081789a1	missionDragon (этап 23)	дракон: dattack.wav (29) — атака, механика этапа 23
-0x08178b64	missionDragon (этап 23)	дракон: dragon.wav (30) — механика этапа 23
-0x08178bc8	missionDragon (этап 23)	дракон: dattack.wav (29) — механика этапа 23
-0x08178d3c	missionDragon (этап 23)	дракон: громкость 29/31 по положению — механика этапа 23
+0x08178875	dragon:die	дракон: «Dragon DIE» (+0x22, начало vslot2) — ddeath.wav (31) по месту (событие dragon, action die)
+0x081789a1	dragon:show	дракон: none → show, начало захода — dattack.wav (29) по месту (событие dragon, action show)
+0x08178b64	dragon:attack	дракон: fly → attack — dragon.wav (30) по месту (событие dragon, action attack)
+0x08178bc8	dragon:hide	дракон: fly → hide, начало ухода — dattack.wav (29) по месту (событие dragon, action hide)
+0x08178d3c	dragon:vol	дракон: громкость по месту каждый кадр (FUN_081a30e0) — ветки ниже
+0x08178acd	dragon:vol:show	дракон: кадр show (не последний) — громкость события 0x1d (push в ветке show, jmp 0x8178acf)
+0x08178d35	dragon:vol:hide|die	дракон: кадр hide и die (не последний) — громкость события 0x1f (hide — проход, die — jmp 0x8178a32)
 0x081807bf	enteredProvince	вход в провинцию (FUN_08180230): стоп slider3
 0x081a954a	UI:realmClick	Realm: щелчок по провинции большой карты → button3.wav
 0x081c1d57	NEW:orderAck	приказ отряду (FUN_081c1c30): человек вне слышимости (громкость 0) → button3.wav

@@ -57,10 +57,10 @@
 | `events/button2.wav` |  |  | звучит | событие 6 (play)<br>событие 6 (play) | 0x081e018b FUN_081dfdb0 (cProvince.c:33036)<br>0x081e3897 FUN_081e2330 (cProvince.c:34432) | formation, UI:debugKeyN |
 | `events/button3.wav` | ✅ | ✅ combat-1, enter-22-1, enter-31-1 (+3) | звучит | событие 7 (play)<br>событие 7 (play) | 0x081a954a FUN_081a9500 (cBigMap.c:1234)<br>0x081c1d57 FUN_081c1c30 (cProvince.c:15491) | UI:realmClick, NEW:orderAck |
 | `events/cannot.wav` |  | ✅ build-1 | звучит | событие 11 (play) | 0x081e1738 FUN_081e0510 (cProvince.c:33443) | buildRefused |
-| `events/dattack.wav` |  |  | звучит | событие 29 (playVolume)<br>событие 29 (playVolume) | 0x081789a1 cDragon::vslot2() (cDragon.c:700)<br>0x08178bc8 cDragon::vslot2() (cDragon.c:700) | missionDragon (этап 23) |
-| `events/ddeath.wav` |  |  | звучит | событие 31 (playVolume) | 0x08178875 cDragon::vslot2() (cDragon.c:700) | missionDragon (этап 23) |
+| `events/dattack.wav` |  |  | звучит | событие 29 (playVolume)<br>событие 29 (playVolume) | 0x081789a1 cDragon::vslot2() (cDragon.c:700)<br>0x08178bc8 cDragon::vslot2() (cDragon.c:700) | dragon:show, dragon:hide |
+| `events/ddeath.wav` |  |  | звучит | событие 31 (playVolume) | 0x08178875 cDragon::vslot2() (cDragon.c:700) | dragon:die |
 | `events/demolish.wav` |  |  | звучит | событие 12 (play) | 0x080fab76 cVOBldPanel::Notify(sVOMessage const &) (cVOBldPanel.c:2558) | demolish |
-| `events/dragon.wav` |  |  | звучит | событие 30 (playVolume) | 0x08178b64 cDragon::vslot2() (cDragon.c:700) | missionDragon (этап 23) |
+| `events/dragon.wav` |  |  | звучит | событие 30 (playVolume) | 0x08178b64 cDragon::vslot2() (cDragon.c:700) | dragon:attack |
 | `events/fopap.wav` |  |  | звучит | событие 25 (play) | 0x080f12bc cVOBldPyramid::Notify(sVOMessage const &) (cVOBldPyramid.c:653) | highPriest\|ceremony |
 | `events/gbullet.wav` |  |  | звучит | событие 14 (playVolume)<br>событие 14 (playVolume) | 0x0825873f cBullet::vslot2() (cBullet.c:50)<br>0x08258ff0 cBullet::vslot2() (cBullet.c:50) | NEW:missileHit |
 | `events/governor.wav` |  |  | звучит | событие 26 (play)<br>событие 26 (play) | 0x080edefe cVOBldPalace::Notify(sVOMessage const &) (cVOBldPalace.c:610)<br>0x080edf2d cVOBldPalace::Notify(sVOMessage const &) (cVOBldPalace.c:610) | UI:buttonPress+buyGovernor, UI:buttonPress+upgradePalace |

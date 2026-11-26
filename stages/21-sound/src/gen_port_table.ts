@@ -58,11 +58,15 @@ export function genTable(j: J): string {
   const calls = new Map<string, { op: string; index: number; volume?: number[]; src: string }[]>();
   const vols = new Map((j.codeFacts.callVolumes as J[]).map(v => [v.call, v.volume]));
   for (const c of j.eventCalls as J[]) {
-    const ev = c.annotation?.event as string | undefined;
-    if (!ev || !c.indices.length) continue;
-    const list = calls.get(ev) ?? [];
-    for (const i of c.indices) if (!list.some(x => x.op === c.op && x.index === i)) list.push({ op: c.op, index: i, ...(vols.has(c.call) ? { volume: vols.get(c.call) } : {}), src: c.where });
-    calls.set(ev, list);
+    for (const i of c.indices) {
+      // подпись ветки (источник номера — push $imm) важнее подписи вызова
+      const s = (c.sources as J[] | undefined)?.find(r => r.index === i && r.annotation);
+      const ev = (s?.annotation?.event ?? c.annotation?.event) as string | undefined;
+      if (!ev) continue;
+      const list = calls.get(ev) ?? [];
+      if (!list.some(x => x.op === c.op && x.index === i)) list.push({ op: c.op, index: i, ...(vols.has(c.call) ? { volume: vols.get(c.call) } : {}), src: s ? `${c.where} ← ${s.at}` : c.where });
+      calls.set(ev, list);
+    }
   }
   out('/** Места вызова обёрток FUN_081a3000…3110 по событию (подписи — src/annotations.tsv): операция, номер события таблицы. */');
   out('export const CALLS: Readonly<Record<string, readonly { op: string; index: number; volume?: readonly number[] }[]>> = {');

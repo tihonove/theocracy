@@ -144,6 +144,15 @@ export const SOUND_STATES: readonly BuiltState[] = [
     build: s => startNewGame(s),
   },
   {
+    id: 'sound-dragon', title: 'звук: дракон М6 — заход, атака, уход, смерть',
+    description: 'Новая партия, провинция 25, ближний вид. Сценарий — события дракона (тип `dragon` боя, этап 23): заход (none → show) — ' +
+      'dattack.wav, атака — dragon.wav, уход (fly → hide) — dattack.wav, смерть — ddeath.wav; громкость по месту дракона, делитель 1 ' +
+      '(FUN_081a3030 → FUN_08178d80 → FUN_081a2900, cDragon::vslot2 0x8178810 📖). Покадровой громкости (FUN_081a30e0) на заглушках нет: ' +
+      'она читает дракона из ufoList провинции — его ставит только настоящий бой (адрес с modules=combat=original,missions=original и ' +
+      'состоянием built/dragon-m6).',
+    build: s => startNewGame(s),
+  },
+  {
     id: 'sound-messages', title: 'звук: сообщения панели',
     description: 'Новая партия, Realm. Сценарий: сообщения своему племени — «постройка готова» (2: message1), «голод» (3: скорость 0 — timestop1), ' +
       'повтор «склад полон» (4) раньше интервала 60 с — молчит (FUN_08069f40/FUN_08069fd0 📖), сообщения Realm 0/1 (tamadas), чужому племени — тихо.',
@@ -240,6 +249,26 @@ export const SOUND_SCRIPTS: Readonly<Record<string, (s: GameState) => SoundScrip
         { tick: 26, events: [{ type: 'spellEnded', ...base, spell: MOON2, id: 1, damage: 0 }] }, // число: такт сценария / условные номера (своё, для показа)
         { tick: 28, events: [{ type: 'spellStarted', ...base, spell: SOUL1, id: 2 }, { type: 'spellCast', ...base, spell: SOUL1, id: 2, cost: 0, xp: 0 }] }, // число: такт сценария / условные номера (своё, для показа)
         { tick: 34, events: [{ type: 'spellEnded', ...base, spell: SOUL1, id: 2, damage: 0 }] }, // число: такт сценария / условные номера (своё, для показа)
+      ],
+    };
+  },
+  'sound-dragon': s => {
+    const p = home(s);
+    const at = (dx: number, dy: number) => ({ x: p.viewX + (WIN.w >> 1) + dx, y: p.viewY + (WIN.h >> 1) + dy }); // пиксели вида от центра окна
+    const d = (action: Extract<GameEvent, { type: 'dragon' }>['action'], dx: number, dy: number, sound?: 'dattack' | 'dragon' | 'ddeath'): GameEvent =>
+      ({ type: 'dragon', province: PROV, action, ...at(dx, dy), ...(sound ? { sound } : {}) });
+    return {
+      note: 'дракон: заход слева сверху (dattack, тише и левее), атака у центра (dragon), уход справа (dattack), смерть у центра (ddeath)',
+      cmds: [ENTER],
+      events: [
+        { tick: 3, events: [d('show', -300, -150, 'dattack')] }, // число: такт сценария / смещение от центра, пикс. (своё, для показа)
+        { tick: 10, events: [d('fly', -150, -60)] }, // число: то же
+        { tick: 14, events: [d('attack', -40, -20, 'dragon')] }, // число: то же
+        { tick: 20, events: [d('fly', -40, -20)] }, // число: то же
+        { tick: 26, events: [d('hide', 250, 100, 'dattack')] }, // число: то же
+        { tick: 30, events: [d('none', 330, 140)] }, // число: то же
+        { tick: 33, events: [d('die', 0, 0, 'ddeath')] }, // число: то же
+        { tick: 37, events: [d('gone', 0, 0)] }, // число: то же
       ],
     };
   },

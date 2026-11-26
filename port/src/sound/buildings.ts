@@ -26,8 +26,8 @@ export const insideCount = (b: Building): number => b.workers.length;
  * always/never — константа; master (cProdBuilding/cMineBuilding::vslot62) — assignedMen[раб] || assignedMen[мастер (vslot20)];
  * school (FUN_081bd290) — (educateForever ❓ нет в состоянии — 0 || educateCount) && assignedMen[раб]; sacrificing (FUN_081bc5c0)
  * — флаг жертвы пирамиды +0x230 (у ядра pyramid.unk230 ❓); armoury (cArmouryBuilding::vslot62) — дерево на предмет − истрачено ≠ 0
- * ❓ (нет в состоянии — считаем ≠ 0) && запас дерева провинции && assignedMen[раб]; animal (cAnimalBuilding::vslot62) —
- * assignedMen[educatedCaste (vslot52)] && запас корма (vslot67) провинции (Province_GetResource 0x81d3320 = resTotal).
+ * ❓ (дерево на предмет — параметр selap, звуку недоступен — считаем ≠ 0) && запас дерева провинции && assignedMen[раб]; animal —
+ * (cAnimalBuilding::vslot62) assignedMen[educatedCaste (vslot52)] && запас корма (vslot67) провинции (Province_GetResource 0x81d3320 = resTotal).
  */
 export function works(b: Building, p: Province, c: BuildingClass = buildingClass(b.type)): boolean {
   if (b.underConstruction) return BUILD.builders.some(k => (b.assignedMen[k] ?? 0) !== 0);
