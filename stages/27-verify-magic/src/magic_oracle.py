@@ -290,12 +290,15 @@ def act_self_melee(button, foe='swordsman', n=2, delay=1.5):
     return fn
 
 
-def act_area(button, n=3, delay=1):
-    """n врагов прижаты каменными воинами; заклинание кнопки в клетку их центра (охрана кнопкой 0 тоже стреляет)."""
+def act_area(button, n=3, delay=1, select_first=False):
+    """n врагов прижаты каменными воинами; заклинание кнопки в клетку их центра (охрана кнопкой 0 тоже стреляет).
+    select_first: сначала выделить жреца — выделенный один колдун охраной сам не бьёт (0x80a4a38)."""
     def fn(c, tr):
+        if select_first:
+            c.select(PRIEST)
         f = pin(c, n)
         c.wait(delay)
-        c.cast(button, ('cell',) + center(c, f))
+        c.cast(button, ('cell',) + center(c, f), sel=not select_first)
         c.wait_quiet(tr, idle=60, timeout=50)
     return fn
 
@@ -412,11 +415,12 @@ SCENES = {
     'soul1': dict(base='soul', act=act_guard, desc='Soul1 Daemon of Blood — охрана: всадник прижат каменным воином'),
     'soul2': dict(base='soul', act=act_self_then(1, 'archer', 2, (190, 60), 1.5, 50),
                   desc='Soul2 Protecting Veil — на себя, затем 2 лучника врага (missileRes 80; охрана Soul1 по ним)'),
-    'soul3': dict(base='soul', act=act_area(2, 3), desc='Soul3 Charge of Souls — в центр 3 всадников (охрана Soul1 тоже)'),
+    'soul3': dict(base='soul', act=act_area(2, 3, select_first=True),
+                  desc='Soul3 Charge of Souls — жрец выделен (охрана молчит; 1-я съёмка: приказ съела охрана Soul1), в центр 3 всадников'),
     'soul4': dict(base='soul', act=act_friend(3), desc='Soul4 Spirit of Braveness — свой мечник (врагов нет)'),
     'soul5': dict(base='hsoul', act=act_point(4, 8, -10), desc='Soul5 Mouth of the Void (верх.) — телепорт в (+8, −10)'),
-    'soul6': dict(base='hsoul', act=act_icon(5, 10, ('near', 130, 20), select_first=True),
-                  desc='Soul6 Souls of Betrayal (верх.) — жрец выделен (охрана молчит), 10 всадников врага (прижаты) в ≈4 клетках'),
+    'soul6': dict(base='hsoul', act=act_icon(5, 8, ('near', 130, 20), 'swordsman', 'swordsman', select_first=True),
+                  desc='Soul6 Souls of Betrayal (верх.) — жрец выделен (охрана молчит), 8 мечников врага в ≈4 клетках (перешли 2)'),
     # Луна: кнопки 0 Moon1 (охрана, дальность 16), 1 Moon2 (на себя), 2 Moon3 (точка), 3 Moon4 (свой), 4 Moon5 (свой, верх.),
     # 5 Moon6 (без цели, верх.)
     'moon1': dict(base='moon', act=act_guard_n(3), desc='Moon1 Anger of the Moon — охрана: 3 всадника прижаты (клетка цели и 8 соседей)'),

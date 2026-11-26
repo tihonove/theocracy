@@ -90,7 +90,8 @@ export function loadScene(name: string, spells: Record<number, number> = SCENES[
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { prov: number; priest: number; steps: MStep[] };
   // кадры консоли: вызовы конструкторов вне Do, по кадру — по порядку шагов spawn
   const frames: number[] = [];
-  for (const c of calls) if (c.at.some(a => a?.startsWith(CTOR)) && !c.at.some(a => a?.startsWith(DO)) && frames.at(-1) !== c.pf) frames.push(c.pf);
+  // (создание из заклинания — Nature6, Moon6 — глубже Do: цепочка из 6 вызовов до Do не доходит, отсекается по cSpell_)
+  for (const c of calls) if (c.at.some(a => a?.startsWith(CTOR)) && !c.at.some(a => a?.startsWith(DO) || a?.startsWith('cSpell_')) && frames.at(-1) !== c.pf) frames.push(c.pf);
   const sp = meta.steps.filter(s => s.kind === 'spawn');
   if (frames.length !== sp.length) throw new Error(`${name}: кадров консоли ${frames.length}, шагов spawn ${sp.length}`);
   const spawns = sp.map((s, i) => spawnOf(trace, frames[i], [...(s.men ?? [])].sort((a, b) => a - b)));

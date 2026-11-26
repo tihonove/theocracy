@@ -3,7 +3,7 @@
 // RES_OVERWRITE, NATURE3_STAT, NATURE4_SQUAD, SOUL6_ANY_TRIBE, NATURE6_DEAD_CHECK, MOON6_SPIRAL_PARITY). Числа — selap.txt.
 import { describe, expect, it } from 'vitest';
 import { NO_LEAD_PCT, recalcStats, rndScaled, type Man, type RngState } from '../src/core/index.ts';
-import { fightOf } from '../src/combat/index.ts';
+import { fightOf, liveOf } from '../src/combat/index.ts';
 import { PHASE, cellOf, cellPix, magicOf, spellInfo, type ActiveSpell } from '../src/magic/index.ts';
 import { arena, make, NATURE, priestAt, put, rig, runSpell, selap, spellHits, type Field, type Rig } from './lib/magic.ts';
 
@@ -280,6 +280,18 @@ describe('Nature6 Yellow Death (vslot8 0x8271750, деструктор 0x8271c80
     expect(beasts.map(m => [m.x - 40, m.y - 60]).slice(0, 8)).toEqual([[1, -2], [2, 0], [1, 2], [0, 4], [-1, 2], [-2, 0], [-1, -2], [0, -4]]);
     expect(beasts.every(m => m.caste === 2 && m.tribe === 0 && m.cur[0] === 0)).toBe(true); // деструктор: Man_Die
     expect(sp.animFrames).toBe(7);
+  });
+  it('ягуар после CreateManAt — Man_PlaceOnMap 0x8095860 → Man_GoToWork: стоит (doing 0), кадр 0 анимации стояния (12 кадров), ГСЧ не тратит (этап 27, ✅ nature6 @249)', () => {
+    const f = arena(); mana(f);
+    const pr = priestAt(f, NATURE, 40, 60, { high: true }), r = rig(f);
+    make(f, r, pr, 24);
+    let st: number[] = [];
+    runSpell(f, r, 2000, (k, s) => {
+      if (k - 1 !== 101) return;
+      const j = r.body.man((s.data.beast as number[])[0])!, lv = liveOf(j);
+      st = [j.doing, lv.mv.frame, lv.mv.endFrame, lv.rt.mode];
+    });
+    expect(st).toEqual([0, 0, 12, 6]); // число: doing стоит, кадр 0, jaguar_stand 12 кадров, mode 6 Rest
   });
   // ошибка NATURE6_DEAD_CHECK (original-bugs.md): в фазе 2 vslot8 0x8271750 проверяет frame == 150 (→ фаза 3, frame 0), но
   // фаза 2 кончается на кадре 100 — проверка недостижима. Фазы: 2 (кадры 1…100) → 3 на кадре 100 → ягуары на 101 → 4 до EndTime.

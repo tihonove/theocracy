@@ -64,6 +64,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
       resetLive(m);
       place(c, m);
       c.relink?.();
+      goToWork(c, m); // Man_PlaceOnMap 0x8095860 (CreateManAt vslot55 0x81d79b0, realMode) → Man_GoToWork: SetDoing(0) — кадр 0 анимации стояния (этап 27, ✅ nature6: ягуары endFrame 12 с кадра создания)
       return m;
     },
     setDoing: (m, d) => { setDoing(c, m, d); },
