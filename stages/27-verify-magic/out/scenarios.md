@@ -2,6 +2,71 @@
 
 Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
+## Итог: 33 из 33
+Все 33 заклинания таблицы порта (`port/src/magic/spells.ts`, №1…33) сняты на эталоне с трассой ГСЧ и сошлись с портом
+**кадр в кадр до конца записи** по ГСЧ, всем людям провинции, объектам ufoList, мане и серверу осмотра — 43 сцены (33 + 10
+вторых). «Кадров сверено» — последний сверенный кадр записи (сверяется каждый снимок). Тест-перечень
+`port/tests/magic-exact-lab.test.ts` «33 из 33…» падает, если у какого-то номера нет сцены, сошедшейся до конца
+(`EXPECT_END`), или состояния лаборатории `magic/<сцена>`.
+
+| № | заклинание | сцены (`state=magic/<сцена>`) | кадров сверено (первая сцена; вторые) | результат | тест |
+|---|---|---|---|---|---|
+| 1 | Sun1 Sacred Fire | `sun1` | 474 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «sun1» |
+| 2 | Sun2 Arms of the Father | `sun2`, `sun2b` | 289; sun2b 296 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «sun2» |
+| 3 | Sun3 Daemon Ball | `sun3` | 546 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «sun3» |
+| 4 | Sun4 Cloud of the Dragon | `sun4` | 758 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «sun4» |
+| 5 | Sun5 Flash of Sun | `sun5` | 532 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «sun5» |
+| 6 | Sun6 Ring of Flame | `sun6` | 482 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «sun6» |
+| 7 | Moon1 Anger of the Moon | `moon1` | 601 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «moon1» |
+| 8 | Moon2 Shield of the Sky | `moon2`, `moon2b` | 609; moon2b 732 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «moon2» |
+| 9 | Moon3 White Wind | `moon3` | 591 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «moon3» |
+| 10 | Moon4 Skin of Stone | `moon4` | 971 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «moon4» |
+| 11 | Moon5 Shroud of the Moon | `moon5`, `moon5b` | 672; moon5b 670 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «moon5» |
+| 12 | Moon6 Grey Death | `moon6`, `moon6b` | 526; moon6b 3104 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «moon6» |
+| 13 | Stars1 Charge of the Stars | `stars1` | 632 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «stars1» |
+| 14 | Stars2 Cloud of Sparks | `stars2`, `stars2b` | 308; stars2b 936 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «stars2» |
+| 15 | Stars3 Night Vortex | `stars3` | 563 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «stars3» |
+| 16 | Stars4 Dark Flower | `stars4` | 577 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «stars4» |
+| 17 | Stars5 Eyes of the Snake | `stars5`, `stars5b` | 665; stars5b 702 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «stars5» |
+| 18 | Stars6 Black Death | `stars6` | 545 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «stars6» |
+| 19 | Nature1 Winged Eye | `nature1` | 510 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «nature1» |
+| 20 | Nature2 Ring of Love | `nature2` | 463 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «nature2» |
+| 21 | Nature3 Sprouting of Roots | `nature3` | 633 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «nature3» |
+| 22 | Nature4 White Collar | `nature4` | 692 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «nature4» |
+| 23 | Nature5 Help from Nature | `nature5` | 660 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «nature5» |
+| 24 | Nature6 Yellow Death | `nature6` | 944 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «nature6» |
+| 25 | Soul1 Daemon of Blood | `soul1` | 448 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «soul1» |
+| 26 | Soul2 Protecting Veil | `soul2`, `soul2b` | 668; soul2b 686 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «soul2» |
+| 27 | Soul3 Charge of Souls | `soul3` | 674 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «soul3» |
+| 28 | Soul4 Spirit of Braveness | `soul4` | 885 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «soul4» |
+| 29 | Soul5 Mouth of the Void | `soul5` | 265 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «soul5» |
+| 30 | Soul6 Souls of Betrayal | `soul6` | 709 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «soul6» |
+| 31 | Vampire1 Daemon Touch | `vampire1`, `vampire1b` | 489; vampire1b 551 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «vampire1» |
+| 32 | Vampire2 Advanced Daemon Touch | `vampire2` | 512 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «vampire2» |
+| 33 | ChPriest (иезуит) | `chpriest`, `chpriest2` | 1398; chpriest2 676 | ✅ кадр в кадр до конца записи | `port/tests/magic-exact.test.ts` «chpriest» |
+
+ChPriest (№33): объект создаётся телом иезуита и удаляется своим первым тактом внутри одного кадра — в снимках ufoList его
+нет; заклинание в записи доказывают вызовы ГСЧ `cSpell_ChPriest::vslot8` (15 в `chpriest`, 3 в `chpriest2`) и столько же
+отмен Sun1 жреца (тест проверяет оба числа, остальное — кадр в кадр, как у всех).
+
+## Исправления формул и правил по сверке (критерий 1) — у каждого юнит-тест
+| # | сцена, кадр | что | источник (оригинал) | где в порте | тест (`port/tests/`) |
+|---|---|---|---|---|---|
+| 1 | sun4 @323 | позиция Sun4 (и Moon4/Moon5) в фазах 2–3 — пиксель средней клетки живых в списке | `cSpell_Sun4::vslot8` 0x825f430 → FUN_08155070 | `magic/base.ts` `groupCentroid/groupTick` | `magic-sun.test.ts` «фазы 2/3: позиция…» |
+| 2 | sun2 @225, sun3/sun5 @335 | колдун, выделенный один в племени, охраной цель сам не ищет | 0x80a4a38, SelectedMen.Add 0x81c053b (posFlags +0xf8 бит 0x80) | `combat/live.ts`, `combat/orders.ts manSelect`, `combat/fight.ts guardIdle` | `magic-exact-rules.test.ts` «manSelect…», «выделенный один…», «смерть снимает выделение…» |
+| 3 | sun5 @428 | ослеплённый блуждает | `Man_BlindWander` 0x80a7fa0 | `combat/orders.ts blindWander` | `magic-exact-rules.test.ts` «ослеплённый: таймер кратен 10…» |
+| 4 | sun5 @437 | MoveTo: ранний выход «та же клетка», путь стёрт, из очереди, findRouteCounter 0 | FUN_080a9960 | `combat/orders.ts moveTo` | `magic-exact-rules.test.ts` «MoveTo: уже в пути…» |
+| 5 | sun3 @392 | √ в полёте — к нулю (fistpl, RC = 11), не округление | `Spell_SetFlightDistance` 0x8157530, FUN_08157ee0 | `magic/geometry.ts vecLen`, `spells/sun3.ts` | `magic-exact-rules.test.ts` «FUN_08157ee0…», «Spell_SetFlightDistance… 4112/2415» |
+| 6 | nature5 @343 | позиция групповых Nature5/Soul4/Soul5 | 0x8270060, 0x82768f0, 0x8277ec0 → FUN_08155070 | `magic/base.ts posToGroup` | `magic-nature.test.ts` «фазы 2/3: позиция…» |
+| 7 | nature6 @250 | CreateManAt заклинаний → Man_GoToWork (стоит, кадр 0 анимации) | `Man_PlaceOnMap` 0x8095860 | `combat/cast.ts` `createMan` | `magic-nature.test.ts` «ягуар после CreateManAt…» |
+| 8 | moon3 @455 | позиция Moon3 — середина прямоугольника клеток удара | `cSpell_Moon3::vslot8` 0x82640d0 | `magic/geometry.ts cellsMidPix`, `spells/moon3.ts` | `magic-moon.test.ts` «позиция posX/posY…» |
+| 9 | chpriest @146 | осмотр иезуита «никого не нашёл» → найденный 0 (порт держал прежнего) | FUN_0814aea0, хвост 0x814b1a0 | `combat/look.ts` (тип 9, `casting`) | `magic-vampire.test.ts` «осмотр иезуита: колдующих больше нет…» |
+
+Правки стенда (не формулы): кадр анимации людей консоли (`spawnOf`), клетка приказа из userCmd, `scr()` на нечётной строке,
+приём приказа только по userCmd 0xa/0xb/0xc, блокировка эталона на всю сцену, трасса мёртвых в очереди осмотра и второго
+запроса иезуита (+0x210) — подробности в разделах ниже. Констант баланса в правках нет (`tests/balance-constants.test.ts`).
+
+
 ## Как сверяется
 Сцена = старт `.tsg` (старт этапа 9 `work/9-magic/spells/setup/<sun|hsun>/start.tsg` + мана 1000 во всех сферах правкой
 кодеком порта) → Load → вход в провинцию 25 → люди консолью эталона (`man <каста> <племя> n`) → приказ как человек
@@ -109,11 +174,31 @@
 | sun3 @392 | пиксель цели Daemon Ball 4108 ≠ 4112 | `Spell_SetFlightDistance` 0x8157530 и FUN_08157ee0: `fistpl` при RC = 11 — √ **к нулю** (Ghidra пишет ROUND) | `magic/geometry.ts vecLen`, `spells/sun3.ts`; тест там же |
 | sun3 | клетка приказа «в точку» | клетка из userCmd (+0xa0/+0xa2), не из журнала MM | харнесс (`castsOf`) |
 
-## Не сверено (Sun) — см. `assumptions.md`
-Полная форма областей (только клетки с людьми), `SUN2_PARITY` (жрец на нечётной строке), `SUN3_DIV0`, `SUN5_NEUTRAL`, Sun4 на
-подчинённого/чужой отряд.
+## Итог вампиров, иезуита и вторых сцен (кусок Г)
+
+Вампиры и иезуит колдуют сами (не жрец 280): консоль ставит `vampire`/`vampireking` (касты 38/39) или `chpriest` (27).
+Сцены вампиров — жрец выделен до всех (охрана Sun1 молчит), всадник врага прижат каменным воином.
+
+| сцена | заклинание | что в сцене | кадров | результат |
+|---|---|---|---|---|
+| `vampire1` | Vampire1 Daemon Touch | вампир племени 0 в ≈6 клетках от всадника: охрана (0x19), удары 30 на кадрах 2/12/22 фазы 3 по цели и 8 соседям клетки приказа (каменный воин — сопр. 100), всадник гибнет | 489 | ✅ до конца, 3 удара заклинания |
+| `vampire2` | Vampire2 Advanced Daemon Touch | то же королём вампиров: удары 60 | 512 | ✅ до конца |
+| `vampire1b` | Vampire1, 2 всадника | второй каст через 53 кадра (анимация + `VAMPIRE_GUARD_DELAY` 40) | 551 | ✅ до конца |
+| `chpriest` | ChPriest | иезуит врага в ≈11 клетках: охрана жреца колдует Sun1, иезуит (осмотр раз в 10 кадров) приказ на него → бросок и отмена на первом такте; осмотр никого — CastAt(0) → простой; так 15 раз | 1398 | ✅ до конца после правки осмотра (№9 выше) |
+| `chpriest2` | ChPriest своего племени | иезуит племени 0 у жреца, всадник врага прижат: охрана Sun1 снята своим иезуитом (`CHPRIEST_ANY_TRIBE`) | 676 | ✅ до конца |
+| `soul2b` | Soul2, родной missileRes 30 | правка `.tsg`: 30 → 100 → **20** (`SOUL2_MISSILE`), 2 лучника | 686 | ✅ до конца |
+| `sun2b` | Sun2, жрец на нечётной строке | жрец (118,241) правкой `.tsg`: огни бьют мечников в (118,240) и (118,242) (`SUN2_PARITY`) | 296 | ✅ до конца |
+| `stars2b` | Stars2 без врагов | кольцо доживает до кадра 720 фазы 3 (`Star2_EndTime`) | 936 | ✅ до конца |
+
+Тупик: первая запись `chpriest` не называла второй запрос осмотра иезуита (+0x210) в очереди сервера — расхождение
+«сервер @121» было стендом; трасса дописана (`look2`, −номер), сцена переснята.
+
+## Не сверено — см. `assumptions.md`
+Полная форма областей (только клетки с людьми), `SUN3_DIV0`, `SUN5_NEUTRAL`, цели-отряды, жрец ИИ, снятие иезуитом после
+`Spell_Finish`, двойной удар вампира по ушедшей цели.
 
 ## Лаборатория
-Каждая сцена открывается видом `magic-exact` (`how-to-run.md`): `state=magic/sun1` … `magic/sun6`, `magic/moon1` …
-`magic/moon6`, `magic/stars1` … `magic/stars6`, `magic/moon2b`, `magic/moon5b`, `magic/moon6b`, `magic/stars5b` (и Nature/Soul);
-`port/tests/magic-exact-lab.test.ts` прогоняет их в node — сверены все кадры записи и заклинания ufoList.
+Каждая из 43 сцен открывается видом `magic-exact` (`how-to-run.md`, таблица 33 заклинаний): `state=magic/<сцена>`;
+`port/tests/magic-exact-lab.test.ts` прогоняет их в node — сверены все кадры записи и заклинания ufoList; там же тест-перечень
+«33 из 33». В браузере — `port/tests/e2e/magic-exact-lab.spec.ts` (по сцене на школу + вампир: кадр и заклинания совпадают,
+шаг кадра).
