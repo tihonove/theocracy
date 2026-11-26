@@ -129,6 +129,8 @@
   (FUN_081db1d0 → FUN_081fcb20) ещё и `timerUnlock` (FUN_081f9430): пара к запиранию осадой в `realm/enter.ts`.
 - 2026-11-26, **этап 28** (К2, решено без человека): команда `provinceChangeOwner` (объявлена в `realm/`, `missions/`, `ai/events.ts`)
   — необязательное поле `chain?: boolean` (флаг Province_ChangeOwner 0x81d6570 → TransferTribe с понижением). Ядро не правилось.
+- 2026-11-26, **этап 29** (баг человека №1): каталог — `states/built/landing.ts` (`built/land-paused`, `land-moving`,
+  `land-gates-32`: поход 25 → 32 командами всеми модулями игры) и строка `...LANDING_STATES` в `BUILT_STATES`. Только добавление.
 - 2026-11-26, **этап 25** (живая карта): `core/state.ts Screen` (провинция) — поле `prepRng?: RngState`; `core/step.ts`
   (вход) снимает копию `ctx.rng` в начале `mapPrep` (до `combat.mapPrep`). Виду — стартовые кадры анимаций карты (FUN_0814d600)
   и птиц тем же ГСЧ на копии; ГСЧ симуляции не тратится, в `.tsg` не пишется. Отдельный коммит.

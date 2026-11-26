@@ -37,6 +37,8 @@ test('блок «Музыка»: WAV-дорожки и .bin+.cue → отчёт 
     { name: 'disc.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(2352 * 60) }, // число: 60 секторов
   ]);
   await expect(page.locator('#music-progress')).toContainText(/готово|ошиб/, { timeout: 30_000 });
+  // сводка обновляется после записи — ждать её, а не читать сразу (было нестабильно): 2 дорожки + 4 и 5 из образа
+  await expect(page.locator('#music-summary')).toContainText('есть 4 из 7', { timeout: 30_000 });
   const afterImage = await page.locator('#music-summary').textContent();
   await page.waitForTimeout(500); // запись в IndexedDB
   await page.reload();
