@@ -215,7 +215,7 @@ const src: StateSource = {
   files,
   async work(f) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; },
 };
-const battles = readBattleDescs();
+const battles = readBattleDescs().filter(d => d.name.startsWith('battle/')); // magic/… — сцены заклинаний этапа 27 (tests/magic-exact-lab.test.ts)
 const ready = battles.filter(d => [...Object.values(d.files), ...Object.values(d.records ?? {})].every(f => workFileStatus(f).status === 'ok'));
 const cat = buildCatalog(readOracleDescs(), [], battles);
 const openBattle = (d: OracleDesc, t: number) => openSession(cat, src, parseAddress(

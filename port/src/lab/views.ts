@@ -25,6 +25,7 @@ import { dragonView } from '../app/dragon-lab.ts';
 import { puntView } from '../app/punt-lab.ts';
 import { lightningView } from '../app/lightning-lab.ts';
 import { battleExactView } from '../app/battle-exact-lab.ts';
+import { magicExactView } from '../app/magic-exact-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -249,6 +250,7 @@ export const VIEWS: LabView[] = [
   puntView(renderFrameInto), // этап 23: src/app/punt-lab.ts (лодка испанцев у берега)
   lightningView(renderFrameInto), // этап 23: src/app/lightning-lab.ts (молния Spears of Lightning в бою)
   battleExactView(renderFrameInto), // этап 26: src/app/battle-exact-lab.ts (бой против записи эталона кадр в кадр)
+  magicExactView(renderFrameInto), // этап 27: src/app/magic-exact-lab.ts (заклинание против записи эталона кадр в кадр)
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }

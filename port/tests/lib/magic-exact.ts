@@ -8,8 +8,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { menOf, type Command, type GameState, type Man } from '../../src/core/index.ts';
-import { isSpellUfo, liveOf, provLive } from '../../src/combat/index.ts';
-import { createMan } from '../../src/economy/index.ts';
+import { liveOf } from '../../src/combat/index.ts';
+import { applySpawn, portSpells, type MagicSpawn } from '../../src/lab/magic-exact.ts';
 import { ctxOf } from './economy.ts';
 import { selapParams } from './economy-oracle.ts';
 import { workDir } from './data.ts';
@@ -18,7 +18,7 @@ import { stepInPlace, PROVINCE_FRAME_US } from '../../src/core/index.ts';
 
 /** Поля человека в трассе эталона (olib27.py MAN_FIELDS). */
 export interface OMan {
-  x: number; y: number; hp: number; mhp: number; st: number; att: number; matt: number; def: number; mdef: number; xp: number;
+  x: number; y: number; hp: number; mhp: number; mst?: number; st: number; att: number; matt: number; def: number; mdef: number; xp: number;
   tribe: number; caste: number; doing: number; dir: number; mode: number; status: number; food: number; frame: number; endFrame: number;
   bonus: number[]; magicRes: number[]; meleeRes: number; missileRes: number; stun: number; blind: number; hide: number;
   curSpell: number; effSpell: number; spellNo: number; sphere: number; userCmd: string; target: number; atkTarget: number;
@@ -33,12 +33,23 @@ export interface MRow { f: number; rng: [number, number]; men: Record<string, OM
   rs?: number; la?: number; queue?: (number | string)[] }
 export interface MStep { kind: string; f: number; men?: number[]; button?: number; target?: { kind: string; ref: number | null; cell: number[] } | null;
   tries?: { actual: number[][]; accepted: boolean; frameKey: number[]; frameClick: number }[] }
-/** Люди, поставленные консолью: кадр (после тела которого), номера. */
-export interface MSpawn { frame: number; ids: number[] }
+/** Люди, поставленные консолью: кадр (после тела которого) и поля из записи (src/lab/magic-exact.ts). */
+export type MSpawn = MagicSpawn;
 /** Приказ каста: кадр (после тела которого порт отдаёт команду), окно возможных кадров [lo, hi] и команда. */
 export interface MCast { frame: number; lo: number; hi: number; cmd: Command; kind?: 'select' | 'cast' }
 export interface MScene { name: string; dir: string; prov: number; priest: number; calls: Call[]; trace: MRow[]; start: string;
   spawns: MSpawn[]; casts: MCast[] }
+
+/** Сцены этапа 27 (stages/27-verify-magic/src/magic_oracle.py SCENES): заклинание сцены и номера заклинаний по кнопкам
+ *  приказов (кнопка 0…5 жреца → номер 1…33; охрана кнопкой 0 приказа не требует). Новая сцена — строка здесь. */
+export const SCENES: Record<string, { no: number; buttons: Record<number, number> }> = {
+  sun1: { no: 1, buttons: {} },
+  sun2: { no: 2, buttons: { 1: 2 } },
+  sun3: { no: 3, buttons: { 2: 3 } },
+  sun4: { no: 4, buttons: { 3: 4 } },
+  sun5: { no: 5, buttons: { 4: 5 } },
+  sun6: { no: 6, buttons: { 5: 6 } },
+};
 
 export const magicDir = (name: string): string => join(workDir(), '27-verify-magic/spells', name);
 export const hasScene = (name: string): boolean => ['start.tsg', 'rnd.jsonl', 'trace.jsonl', 'meta.json'].every(f => existsSync(join(magicDir(name), f)));
@@ -47,7 +58,7 @@ const CTOR = 'FUN_081beb80'; // cProvince::CreateMan (консоль) — кон
 const DO = 'FUN_081da420'; // cProvince::Do
 
 /** Сцена эталона: трасса, ГСЧ, люди консоли и приказы каста по кадрам. */
-export function loadScene(name: string, spells: Record<number, number> = {}): MScene {
+export function loadScene(name: string, spells: Record<number, number> = SCENES[name]?.buttons ?? {}): MScene {
   const dir = magicDir(name);
   const trace = readFileSync(join(dir, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as MRow);
   const calls = oracleCalls(dir);
@@ -57,7 +68,7 @@ export function loadScene(name: string, spells: Record<number, number> = {}): MS
   for (const c of calls) if (c.at.some(a => a?.startsWith(CTOR)) && !c.at.some(a => a?.startsWith(DO)) && frames.at(-1) !== c.pf) frames.push(c.pf);
   const sp = meta.steps.filter(s => s.kind === 'spawn');
   if (frames.length !== sp.length) throw new Error(`${name}: кадров консоли ${frames.length}, шагов spawn ${sp.length}`);
-  const spawns = sp.map((s, i) => ({ frame: frames[i], ids: [...(s.men ?? [])].sort((a, b) => a - b) }));
+  const spawns = sp.map((s, i) => spawnOf(trace, frames[i], [...(s.men ?? [])].sort((a, b) => a - b)));
   const casts = [...castsOf(name, trace, meta, spells), ...selectsOf(trace)].sort((a, b) => a.lo - b.lo);
   return { name, dir, prov: meta.prov, priest: meta.priest, calls, trace, start: join(dir, 'start.tsg'), spawns, casts };
 }
@@ -119,25 +130,18 @@ function castsOf(name: string, trace: MRow[], meta: { priest: number; steps: MSt
   return out;
 }
 
-/** Консоль эталона после тела кадра: cProvince::CreateMan (конструктор cMan — 2 Rnd, ✅ rnd.jsonl SQ этапа 26); клетка,
- *  поля и живое состояние — из первого снимка с этим человеком (копия spawnConsole tests/lib/rng-battles.ts этапа 26 для
- *  нескольких консолей). */
-export function spawnAt(p: PortSim, sc: MScene, sp: MSpawn): void {
-  const pr = p.s.save.game.realm.provinces.items[sc.prov];
-  const ctx = ctxOf(p.s, selapParams());
-  for (const id of sp.ids) {
-    const row = sc.trace.find(r => r.men[String(id)])!;
-    const t = row.men[String(id)];
-    const m = createMan(p.s, pr, t.caste, t.tribe, 3, ctx); // число: причина 3 — стоит
-    m.index = id;
-    Object.assign(m, { x: t.x, y: t.y, dir: t.dir, xp: t.xp, food: t.food, cur: [t.hp, t.st, t.att, t.def], max: [t.mhp, (m.max[1]), t.matt, t.mdef] });
-    m.bonus = [...t.bonus];
-    const lv = liveOf(m);
-    lv.rt.mode = t.mode; lv.rt.status = t.status;
-    const e = t.endFrame || 1; // кадр анимации на момент создания (у этапа 26 «+ 256·8» — верно только при endFrame | 2048)
-    lv.mv.frame = (((t.frame - (row.f - sp.frame)) % e) + e) % e; lv.mv.endFrame = t.endFrame;
-    lv.mv.guardX = t.x; lv.mv.guardY = t.y; lv.mv.destX = -1; lv.mv.destY = -1;
-  }
+/** Люди консоли из записи: поля — из первого снимка с человеком, кадр анимации — на момент создания (снимок позже на
+ *  row.f − frame кадров; у этапа 26 «+ 256·8» — верно только при endFrame | 2048). */
+function spawnOf(trace: MRow[], frame: number, ids: number[]): MagicSpawn {
+  return {
+    frame, men: ids.map(id => {
+      const row = trace.find(r => r.men[String(id)])!;
+      const t = row.men[String(id)], e = t.endFrame || 1;
+      return { id, caste: t.caste, tribe: t.tribe, x: t.x, y: t.y, dir: t.dir, xp: t.xp, food: t.food, cur: [t.hp, t.st, t.att, t.def],
+        max: [t.mhp, t.mst ?? -1, t.matt, t.mdef], bonus: [...t.bonus], mode: t.mode, status: t.status,
+        frame: (((t.frame - (row.f - frame)) % e) + e) % e, endFrame: t.endFrame };
+    }),
+  };
 }
 
 const s16 = (v: number) => ((v & 0xffff) ^ 0x8000) - 0x8000;
@@ -181,13 +185,6 @@ export function menDiff(s: GameState, prov: number, row: MRow, keys: readonly st
   return out;
 }
 
-/** Заклинания в ufoList порта по порядку: [номер, фаза, кадр фазы, totalDamage, отменено, жрец, цель, пиксель цели, позиция, цена]. */
-export function portSpells(s: GameState, prov: number): string[] {
-  const p = s.save.game.realm.provinces.items[prov];
-  const byId = new Map((p.magic?.spells ?? []).map(x => [x.id, x]));
-  return (provLive(p).ufos ?? []).filter(isSpellUfo).map(u => byId.get(u.spell)).filter(x => !!x)
-    .map(x => [x.no, x.phase, x.frame, x.totalDamage, x.cancelled ? 1 : 0, x.caster, x.target, x.targetX, x.targetY, x.posX, x.posY, x.cost].join(','));
-}
 export const oracleSpells = (row: MRow): string[] =>
   row.ufo.filter(u => u.no).map(u => [u.no, u.phase, u.pf, u.total, u.cancelled, u.caster, u.target, u.tx, u.ty, u.px, u.py, u.cost].join(','));
 export function spellsDiff(s: GameState, prov: number, row: MRow): string | null {
@@ -203,6 +200,19 @@ export function manaDiff(s: GameState, row: MRow): string | null {
 
 /** «Расхождения нет до конца записи». */
 export const END = Number.POSITIVE_INFINITY;
+
+/** Сцена → кадры, до которых порт совпадает с эталоном (END — до конца записи; число — не раньше этого кадра). Номера
+ *  заклинаний сцен — SCENES (tests/lib/magic-exact.ts). */
+export const EXPECT: Record<string, { rng: number; men: number; spells: number; mana: number; srv: number }> = {
+  sun1: { rng: END, men: END, spells: END, mana: END, srv: END }, // охрана: приказов нет
+  sun2: { rng: END, men: END, spells: END, mana: END, srv: END },
+  sun3: { rng: END, men: END, spells: END, mana: END, srv: END },
+  sun4: { rng: END, men: END, spells: END, mana: END, srv: END },
+  sun5: { rng: END, men: END, spells: END, mana: END, srv: END },
+  sun6: { rng: END, men: END, spells: END, mana: END, srv: END },
+};
+/** Сцены, которые сходятся с эталоном до конца записи по всему. */
+export const EXPECT_END = Object.entries(EXPECT).filter(([, e]) => Object.values(e).every(v => v === END)).map(([n]) => n);
 export interface MagicExact { enterPort: number; enterOracle: number; last: number; rng: number; men: number; spells: number; mana: number; srv: number; why: string[];
   /** Сверено снимков; из них с заклинаниями в ufoList эталона; номера заклинаний, бывших в записи; ударов по людям (Δhp < 0). */
   frames: number; spellFrames: number; seen: number[]; hpDrops: number }
@@ -220,7 +230,7 @@ export async function magicRun(sc: MScene, until = Number.POSITIVE_INFINITY): Pr
   for (;;) {
     const f = portFrameNo(p.s);
     if (f < 0 || f > last) break;
-    for (const sp of sc.spawns) if (sp.frame === f) spawnAt(p, sc, sp); // консоль — после тела кадра, до контрольной суммы следующего
+    for (const sp of sc.spawns) if (sp.frame === f) applySpawn(p.s, sc.prov, sp, ctxOf(p.s, selapParams())); // консоль — после тела кадра, до контрольной суммы следующего
     const o = ca.get(f);
     if (!rng && o !== undefined && o !== p.s.rng.main.count + 1) { rng = f; why.push(`ГСЧ @${f}: ${p.s.rng.main.count + 1} ≠ ${o}`); }
     const r = byF.get(f);

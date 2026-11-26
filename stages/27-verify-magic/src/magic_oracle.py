@@ -35,7 +35,7 @@ RNG_SERVER = 0x8598718
 READABLE = MAIN / 'work/4-balance/readable/theocracy.real'
 NAMES = REPO / 'stages/4-balance/out/names'
 REC_SIZE = 48
-TFIELDS = {'x', 'y', 'mode', 'status', 'doing', 'hp', 'mhp', 'st', 'att', 'matt', 'def', 'mdef', 'xp', 'tribe', 'caste',
+TFIELDS = {'x', 'y', 'mode', 'status', 'doing', 'hp', 'mhp', 'st', 'mst', 'att', 'matt', 'def', 'mdef', 'xp', 'tribe', 'caste',
            'target', 'atkTarget', 'leader', 'dir', 'frame', 'endFrame', 'destX', 'destY', 'food', 'bonus', 'magicRes',
            'meleeRes', 'missileRes', 'stun', 'blind', 'hide', 'curSpell', 'effSpell', 'spellNo', 'sphere', 'userCmd',
            'speed', 'cooldown', 'tgtX', 'tgtY', 'tmask', 'shooter', 'posFlags'}
