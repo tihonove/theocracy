@@ -1,0 +1,16 @@
+# сжато из sound.log: ev=load 172 строк убрано; пары loop+stop в одном кадре убраны: нет
+f=64 pf=0 day=-1 rnd=2674 ms=287 ev=srv srv=0 n=16 obj=099613a8
+f=64 pf=0 day=-1 rnd=2674 ms=287 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099635e8 evict=- was=-1 ret=libmvos.so+0x46597
+f=66 pf=0 day=-1 rnd=2674 ms=291 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=099635e8
+f=89 pf=0 day=518058 rnd=0 ms=392 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099657e8 evict=- was=-1 ret=libmvos.so+0x46597
+f=89 pf=0 day=518058 rnd=0 ms=405 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099657e8 evict=- was=0 ret=libmvos.so+0x46597
+f=91 pf=0 day=518058 rnd=0 ms=416 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=099657e8
+f=282 pf=0 day=518058 rnd=0 ms=1120 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09c80ac8 evict=- was=-1 ret=libmvos.so+0x46597
+f=285 pf=0 day=518058 rnd=0 ms=1135 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09c80ac8
+f=292 pf=0 day=518058 rnd=76689 ms=1218 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09d6fa98 evict=- was=-1 ret=libmvos.so+0x46597
+f=292 pf=0 day=518058 rnd=76689 ms=1218 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09d6fa98 evict=- was=0 ret=libmvos.so+0x46597
+f=293 pf=1 day=518058 rnd=76690 ms=1221 ev=srv srv=1 n=16 obj=098dfd68
+f=293 pf=1 day=518058 rnd=76690 ms=1222 ev=loop srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=51 R=51 pri=0 key=51 ao=09b168c0 evict=- was=-1 ret=0x081d5a24
+f=293 pf=1 day=518058 rnd=76690 ms=1223 ev=loop srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=20 R=15 pri=0 key=17 ao=09b16938 evict=- was=-1 ret=0x081d5a24
+f=293 pf=1 day=518058 rnd=76690 ms=1225 ev=loop srv=1 ch=2 file=data/sounds/ambient/wind2.wav L=23 R=1 pri=0 key=12 ao=09b16988 evict=- was=-1 ret=0x081d5a24
+f=294 pf=1 day=518058 rnd=76719 ms=1238 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=09d6fa98

@@ -4,7 +4,7 @@
 // Команда cast (приказ игрока/ИИ) — проверка и приказ жрецу через тело (SpellBody.order). Пометки: ✅ эталон, 📖 код, ❓.
 
 import type { Command, GameState, Man, Params, Province, SimContext, SpellAim, SpellBody, SpellCaster } from '../core/index.ts';
-import { PHASE, casterOf, type ActiveSpell, type SpellClass, type SpellWorld } from './base.ts';
+import { PHASE, casterOf, withPhaseHook, type ActiveSpell, type SpellClass, type SpellWorld } from './base.ts';
 import { cellPix, manPix, spriteFrames, vecLen } from './geometry.ts';
 import { getMana, manaXp, spendMana } from './mana.ts';
 import { addXp, alive, DOING_GHOST, manByIndex } from './men.ts';
@@ -20,13 +20,15 @@ declare module '../core/save/types.ts' {
 declare module '../core/command.ts' {
   interface EventMap {
     /** Заклинание встало в ufoList: жрец начал анимацию doing 7. */
-    spellStarted: { province: number; spell: number; caster: number; tribe: number };
+    spellStarted: { province: number; spell: number; caster: number; tribe: number; id?: number };
     /** Spell_Finish: мана списана, жрецу опыт. */
-    spellCast: { province: number; spell: number; caster: number; tribe: number; cost: number; xp: number };
+    spellCast: { province: number; spell: number; caster: number; tribe: number; cost: number; xp: number; id?: number };
     /** Отмена (vslot10): не хватило маны в Spell_Finish, заклинатель погиб/ушёл. */
     spellCancelled: { province: number; spell: number; caster: number; tribe: number; reason: 'mana' | 'caster' };
     /** Объект удалён (деструктор): `damage` — totalDamage +0x34c. */
-    spellEnded: { province: number; spell: number; caster: number; tribe: number; damage: number };
+    spellEnded: { province: number; spell: number; caster: number; tribe: number; damage: number; id?: number };
+    /** SetPhase FUN_08158d30 в шаге объекта (vslot8 класса): звук фазы FUN_08159430 (этап 21). id — номер объекта. */
+    spellPhase: { province: number; spell: number; id: number; phase: number };
   }
 }
 
@@ -87,7 +89,7 @@ function destroySpell(w: SpellWorld, sp: ActiveSpell, classes: SpellClasses): vo
   if (c) w.body.detach(c, sp.id);
   const m = w.p.magic!;
   m.spells = m.spells.filter(x => x !== sp);
-  w.emit({ type: 'spellEnded', ...ev(w, sp), damage: sp.totalDamage });
+  w.emit({ type: 'spellEnded', ...ev(w, sp), damage: sp.totalDamage, id: sp.id });
 }
 
 /** FUN_081590e0 → FUN_08159320: stat[племя][номер] = {count + 1, damage + d} (u32, realm+0x854; в .tsg — 0xbb0 байт с
@@ -115,7 +117,7 @@ export function finishSpell(w: SpellWorld, sp: ActiveSpell): void {
     } else {
       const xp = alive(c) ? manaXp(sp.cost, w.P) : 0;
       if (alive(c)) addXp(w.s, w.p, c, xp, w.P);
-      w.emit({ type: 'spellCast', ...ev(w, sp), cost: sp.cost, xp });
+      w.emit({ type: 'spellCast', ...ev(w, sp), cost: sp.cost, xp, id: sp.id });
     }
   }
   sp.phase = PHASE.finished;
@@ -141,7 +143,8 @@ export function processSpell(w: SpellWorld, sp: ActiveSpell, cls: SpellClass | u
   const px = manPix(c, w.body);
   sp.startX = px.x; sp.startY = px.y;
   sp.frame++;
-  if (cls.tick(sp, w)) { destroySpell(w, sp, classes); return true; }
+  const phased = (x: ActiveSpell, n: number) => w.emit({ type: 'spellPhase', province: w.province, spell: x.no, id: x.id, phase: n }); // этап 21: звук
+  if (withPhaseHook(phased, () => cls.tick(sp, w))) { destroySpell(w, sp, classes); return true; }
   return false;
 }
 
@@ -176,7 +179,7 @@ export function spellCaster(ctx: Pick<SimContext, 'params' | 'rng' | 'emit'>, cl
       const sp = s.save.game.realm.provinces.items[province]?.magic?.spells.find(x => x.id === id);
       if (!sp) return;
       sp.inserted = true;
-      ctx.emit({ type: 'spellStarted', province, spell: sp.no, caster: sp.caster, tribe: sp.tribe });
+      ctx.emit({ type: 'spellStarted', province, spell: sp.no, caster: sp.caster, tribe: sp.tribe, id: sp.id });
     },
     finish(s, province, id, body) {
       const w = W(s, province, body);

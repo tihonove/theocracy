@@ -140,6 +140,7 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     if (!b) return reject('Out of Building Array');
     p.buildings.push(b); // FUN_0813bbf0: в конец списка построек провинции
     mixLeaveOrder(leaveOrder(s, b.type), ctx.rng); // Place FUN_081b3850 → FUN_081b0410 (RandomServer)
+    ctx.emit({ type: 'buildingPlaced', province: c.province, building: b.index, btype: b.type, tribe: c.tribe, x: c.x, y: c.y }); // этап 21: звук
     return true;
   }
   if (isCommand(c, 'demolish')) {
@@ -147,6 +148,7 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
     if (!p || !b || b.tribe !== c.tribe) return reject('нет здания');
     if (!canDemolish(b)) return reject('это здание не сносится');
     demolish(p, b);
+    ctx.emit({ type: 'buildingDemolished', province: c.province, building: b.index, tribe: c.tribe }); // этап 21: звук
     return true;
   }
   if (isCommand(c, 'assignWorkers')) {

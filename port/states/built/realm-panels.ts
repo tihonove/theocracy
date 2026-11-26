@@ -74,7 +74,7 @@ export const REALM_PANEL_STATES: readonly BuiltState[] = [
       'громкость 200, ambient 300, CD Tracks выкл., скорости сообщений 0/1/−1 по кругу — ползунки и кружки окна Settings.',
     build(s) {
       const slots = Array.from({ length: SLOTS }, (_, i) => [0, 1, 0xffffffff][i % 3]); // число: скорости 0 / 1 / −1 (u32) по кругу
-      const st = { mouse: 1, value51: 150, volume: 200, unk2: 300, slots, unkLast: 0 }; // число: свои значения показа
+      const st = { mouse: 1, value51: 150, volume: 200, ambient: 300, slots, unkLast: 0 }; // число: свои значения показа
       s.settings = st;
       s.save.game.settings51 = st.value51;
       return s;

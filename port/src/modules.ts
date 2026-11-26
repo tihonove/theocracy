@@ -57,8 +57,9 @@ export const MODULES: ModuleRule[] = [
    *  событий модуля миссий и виды лаборатории — приложение. Отдельные строки — для допущений этапа 12. */
   { name: 'mission-views', dir: 'src/view/missions', layer: 'view', deps: ['core', 'view', 'panels'], loaders: true, stage: '12-missions' },
   { name: 'app-missions', dir: 'src/app/missions', layer: 'app', deps: ['*'], loaders: true, stage: '12-missions' },
-  /** Звук: события такта → звуки (шов SoundModule); WebAudio — в platform. Слой «вид»: знает core, не правила. */
-  { name: 'sound', dir: 'src/sound', layer: 'view', deps: ['core'], loaders: true, stage: 'звук (поздний этап)' },
+  /** Звук (этап 21): события такта, кадр вида и интерфейс → звуки (шов SoundModule); WebAudio — в platform. Слой «вид»: знает
+   *  core, не правила. Сторож чисел и порог покрытия — как у модулей симуляции (balance-constants, vitest.config.ts). */
+  { name: 'sound', dir: 'src/sound', layer: 'view', deps: ['core'], loaders: true, stage: '21-sound' },
 ];
 
 /** Корневые файлы src/ (точки входа страниц) — слой app. */

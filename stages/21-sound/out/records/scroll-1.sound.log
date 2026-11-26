@@ -1,0 +1,489 @@
+# сжато из sound.log: ev=load 172 строк убрано; пары loop+stop в одном кадре убраны: data/sounds/builds/store.wav ×14
+# in f=59 pf=0 ms=613 move x=60 y=261
+# in f=74 pf=0 ms=663 down b=1
+# in f=85 pf=0 ms=713 up b=1
+# in f=207 pf=0 ms=1818 move x=464 y=537
+# in f=214 pf=0 ms=1868 down b=1
+# in f=220 pf=0 ms=1918 up b=1
+# in f=327 pf=104 ms=5481 move x=799 y=300
+# in f=387 pf=164 ms=7481 move x=400 y=300
+# in f=418 pf=195 ms=8482 move x=400 y=0
+# in f=478 pf=255 ms=10482 move x=400 y=300
+# in f=509 pf=286 ms=11486 move x=0 y=300
+# in f=630 pf=407 ms=15487 move x=400 y=300
+# last f=689 pf=466
+f=76 pf=0 day=-1 rnd=2674 ms=674 ev=srv srv=0 n=16 obj=099f53a8
+f=76 pf=0 day=-1 rnd=2674 ms=674 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099f75e8 evict=- was=-1 ret=libmvos.so+0x46597
+f=78 pf=0 day=-1 rnd=2674 ms=681 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=099f75e8
+f=88 pf=0 day=518058 rnd=0 ms=874 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099f97e8 evict=- was=-1 ret=libmvos.so+0x46597
+f=88 pf=0 day=518058 rnd=0 ms=906 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099f97e8 evict=- was=0 ret=libmvos.so+0x46597
+f=90 pf=0 day=518058 rnd=0 ms=941 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=099f97e8
+f=216 pf=0 day=518058 rnd=0 ms=1889 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09d14ac8 evict=- was=-1 ret=libmvos.so+0x46597
+f=218 pf=0 day=518058 rnd=0 ms=1905 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09d14ac8
+f=222 pf=0 day=518058 rnd=76689 ms=2065 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09e03a98 evict=- was=-1 ret=libmvos.so+0x46597
+f=222 pf=0 day=518058 rnd=76689 ms=2065 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09e03a98 evict=- was=0 ret=libmvos.so+0x46597
+f=223 pf=0 day=518058 rnd=76689 ms=2070 ev=cam view=0 x=3549 y=1978 w=800 h=546
+f=223 pf=1 day=518058 rnd=76690 ms=2071 ev=srv srv=1 n=16 obj=09973d68
+f=223 pf=1 day=518058 rnd=76690 ms=2072 ev=loop srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=51 R=51 pri=0 key=51 ao=09baa8c0 evict=- was=-1 ret=0x081d5a24
+f=223 pf=1 day=518058 rnd=76690 ms=2076 ev=loop srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=20 R=15 pri=0 key=17 ao=09baa938 evict=- was=-1 ret=0x081d5a24
+f=223 pf=1 day=518058 rnd=76690 ms=2078 ev=loop srv=1 ch=2 file=data/sounds/ambient/wind2.wav L=23 R=1 pri=0 key=12 ao=09baa988 evict=- was=-1 ret=0x081d5a24
+f=224 pf=1 day=518058 rnd=76719 ms=2105 ev=end srv=0 ch=1 file=data/sounds/events/button1.wav ao=09e03a98
+f=327 pf=105 day=518058 rnd=80144 ms=5567 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=56 R=56 ao=09baa8c0 ret=0x081d59c2
+f=327 pf=105 day=518058 rnd=80144 ms=5567 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=17 R=13 ao=09baa938 ret=0x081d59c2
+f=327 pf=105 day=518058 rnd=80144 ms=5567 ev=vol srv=1 ch=2 file=data/sounds/ambient/wind2.wav L=18 R=0 ao=09baa988 ret=0x081d59c2
+f=328 pf=105 day=518058 rnd=80218 ms=5575 ev=cam view=0 x=3589 y=1978 w=800 h=546
+f=329 pf=106 day=518058 rnd=80248 ms=5606 ev=cam view=0 x=3629 y=1978 w=800 h=546
+f=329 pf=107 day=518058 rnd=80249 ms=5633 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=64 R=66 ao=09baa8c0 ret=0x081d59c2
+f=329 pf=107 day=518058 rnd=80249 ms=5633 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=10 R=10 ao=09baa938 ret=0x081d59c2
+f=329 pf=107 day=518058 rnd=80249 ms=5633 ev=vol srv=1 ch=2 file=data/sounds/ambient/wind2.wav L=8 R=0 ao=09baa988 ret=0x081d59c2
+f=330 pf=107 day=518058 rnd=80281 ms=5637 ev=cam view=0 x=3669 y=1978 w=800 h=546
+f=331 pf=108 day=518058 rnd=80310 ms=5671 ev=cam view=0 x=3709 y=1978 w=800 h=546
+f=331 pf=109 day=518058 rnd=80311 ms=5700 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=56 R=64 ao=09baa8c0 ret=0x081d59c2
+f=331 pf=109 day=518058 rnd=80311 ms=5700 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=13 R=20 ao=09baa938 ret=0x081d59c2
+f=331 pf=109 day=518058 rnd=80311 ms=5700 ev=vol srv=1 ch=2 file=data/sounds/ambient/wind2.wav L=0 R=0 ao=09baa988 ret=0x081d59c2
+f=332 pf=109 day=518058 rnd=80336 ms=5705 ev=cam view=0 x=3749 y=1978 w=800 h=546
+f=333 pf=110 day=518058 rnd=80366 ms=5737 ev=cam view=0 x=3789 y=1978 w=800 h=546
+f=334 pf=111 day=518058 rnd=80396 ms=5772 ev=cam view=0 x=3829 y=1978 w=800 h=546
+f=334 pf=112 day=518058 rnd=80397 ms=5799 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=45 R=66 ao=09baa8c0 ret=0x081d59c2
+f=334 pf=112 day=518058 rnd=80397 ms=5799 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=13 R=23 ao=09baa938 ret=0x081d59c2
+f=335 pf=112 day=518058 rnd=80440 ms=5803 ev=cam view=0 x=3869 y=1978 w=800 h=546
+f=336 pf=113 day=518058 rnd=80465 ms=5842 ev=cam view=0 x=3909 y=1978 w=800 h=546
+f=336 pf=114 day=518058 rnd=80466 ms=5865 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=47 R=73 ao=09baa8c0 ret=0x081d59c2
+f=336 pf=114 day=518058 rnd=80466 ms=5865 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=17 R=23 ao=09baa938 ret=0x081d59c2
+f=337 pf=114 day=518058 rnd=80495 ms=5870 ev=cam view=0 x=3949 y=1978 w=800 h=546
+f=338 pf=115 day=518058 rnd=80525 ms=5905 ev=cam view=0 x=3989 y=1978 w=800 h=546
+f=338 pf=116 day=518058 rnd=80526 ms=5931 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=51 R=71 ao=09baa8c0 ret=0x081d59c2
+f=338 pf=116 day=518058 rnd=80526 ms=5931 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=18 R=27 ao=09baa938 ret=0x081d59c2
+f=339 pf=116 day=518058 rnd=80554 ms=5938 ev=cam view=0 x=4029 y=1978 w=800 h=546
+f=339 pf=117 day=518058 rnd=80555 ms=5965 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=61 R=71 ao=09baa8c0 ret=0x081d59c2
+f=339 pf=117 day=518058 rnd=80555 ms=5965 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=17 R=30 ao=09baa938 ret=0x081d59c2
+f=340 pf=117 day=518058 rnd=80580 ms=5973 ev=cam view=0 x=4069 y=1978 w=800 h=546
+f=341 pf=118 day=518058 rnd=80610 ms=6001 ev=cam view=0 x=4109 y=1978 w=800 h=546
+f=341 pf=119 day=518058 rnd=80611 ms=6031 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=76 R=66 ao=09baa8c0 ret=0x081d59c2
+f=341 pf=119 day=518058 rnd=80611 ms=6031 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=15 R=32 ao=09baa938 ret=0x081d59c2
+f=342 pf=119 day=518058 rnd=80640 ms=6042 ev=cam view=0 x=4149 y=1978 w=800 h=546
+f=343 pf=120 day=518058 rnd=80701 ms=6069 ev=cam view=0 x=4189 y=1978 w=800 h=546
+f=343 pf=121 day=518058 rnd=80702 ms=6095 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=78 R=74 ao=09baa8c0 ret=0x081d59c2
+f=343 pf=121 day=518058 rnd=80702 ms=6095 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=23 R=20 ao=09baa938 ret=0x081d59c2
+f=344 pf=121 day=518058 rnd=80726 ms=6099 ev=cam view=0 x=4229 y=1978 w=800 h=546
+f=345 pf=122 day=518058 rnd=80758 ms=6132 ev=cam view=0 x=4269 y=1978 w=800 h=546
+f=346 pf=123 day=518058 rnd=80788 ms=6166 ev=cam view=0 x=4309 y=1978 w=800 h=546
+f=346 pf=124 day=518058 rnd=80789 ms=6194 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=71 R=78 ao=09baa8c0 ret=0x081d59c2
+f=346 pf=124 day=518058 rnd=80789 ms=6194 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=30 R=11 ao=09baa938 ret=0x081d59c2
+f=347 pf=124 day=518058 rnd=80817 ms=6206 ev=cam view=0 x=4349 y=1978 w=800 h=546
+f=348 pf=125 day=518058 rnd=80843 ms=6231 ev=cam view=0 x=4389 y=1978 w=800 h=546
+f=348 pf=126 day=518058 rnd=80844 ms=6260 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=68 R=59 ao=09baa8c0 ret=0x081d59c2
+f=348 pf=126 day=518058 rnd=80844 ms=6260 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=32 R=27 ao=09baa938 ret=0x081d59c2
+f=349 pf=126 day=518058 rnd=80921 ms=6266 ev=cam view=0 x=4429 y=1978 w=800 h=546
+f=350 pf=127 day=518058 rnd=80953 ms=6300 ev=cam view=0 x=4469 y=1978 w=800 h=546
+f=350 pf=128 day=518058 rnd=80954 ms=6326 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=69 R=47 ao=09baa8c0 ret=0x081d59c2
+f=350 pf=128 day=518058 rnd=80954 ms=6326 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=30 R=40 ao=09baa938 ret=0x081d59c2
+f=351 pf=128 day=518058 rnd=80999 ms=6334 ev=cam view=0 x=4509 y=1978 w=800 h=546
+f=351 pf=129 day=518058 rnd=81000 ms=6359 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=69 R=40 ao=09baa8c0 ret=0x081d59c2
+f=351 pf=129 day=518058 rnd=81000 ms=6361 ev=loop srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=3 pri=0 key=1 ao=09baa8e8 evict=- was=-1 ret=0x081d5a24
+f=351 pf=129 day=518058 rnd=81000 ms=6361 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=28 R=42 ao=09baa938 ret=0x081d59c2
+f=352 pf=129 day=518058 rnd=81023 ms=6368 ev=cam view=0 x=4549 y=1978 w=800 h=546
+f=353 pf=130 day=518058 rnd=81049 ms=6408 ev=cam view=0 x=4589 y=1978 w=800 h=546
+f=353 pf=131 day=518058 rnd=81050 ms=6425 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=69 R=34 ao=09baa8c0 ret=0x081d59c2
+f=353 pf=131 day=518058 rnd=81050 ms=6425 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=1 R=1 ao=09baa8e8 ret=0x081d59c2
+f=353 pf=131 day=518058 rnd=81050 ms=6425 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=23 R=22 ao=09baa938 ret=0x081d59c2
+f=354 pf=131 day=518058 rnd=81081 ms=6432 ev=cam view=0 x=4629 y=1978 w=800 h=546
+f=355 pf=132 day=518058 rnd=81113 ms=6471 ev=cam view=0 x=4669 y=1978 w=800 h=546
+f=355 pf=133 day=518058 rnd=81114 ms=6491 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=69 R=25 ao=09baa8c0 ret=0x081d59c2
+f=355 pf=133 day=518058 rnd=81114 ms=6491 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=1 R=0 ao=09baa8e8 ret=0x081d59c2
+f=355 pf=133 day=518058 rnd=81114 ms=6491 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=17 R=6 ao=09baa938 ret=0x081d59c2
+f=356 pf=133 day=518058 rnd=81137 ms=6498 ev=cam view=0 x=4709 y=1978 w=800 h=546
+f=357 pf=134 day=518058 rnd=81163 ms=6534 ev=cam view=0 x=4749 y=1978 w=800 h=546
+f=358 pf=135 day=518058 rnd=81195 ms=6561 ev=cam view=0 x=4789 y=1978 w=800 h=546
+f=358 pf=136 day=518058 rnd=81196 ms=6590 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=62 R=28 ao=09baa8c0 ret=0x081d59c2
+f=358 pf=136 day=518058 rnd=81196 ms=6590 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=1 R=1 ao=09baa8e8 ret=0x081d59c2
+f=358 pf=136 day=518058 rnd=81196 ms=6590 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=18 R=18 ao=09baa938 ret=0x081d59c2
+f=359 pf=136 day=518058 rnd=81241 ms=6598 ev=cam view=0 x=4829 y=1978 w=800 h=546
+f=360 pf=137 day=518058 rnd=81265 ms=6628 ev=cam view=0 x=4869 y=1978 w=800 h=546
+f=360 pf=138 day=518058 rnd=81266 ms=6657 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=42 R=47 ao=09baa8c0 ret=0x081d59c2
+f=360 pf=138 day=518058 rnd=81266 ms=6657 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=1 R=0 ao=09baa8e8 ret=0x081d59c2
+f=360 pf=138 day=518058 rnd=81266 ms=6657 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=25 R=10 ao=09baa938 ret=0x081d59c2
+f=361 pf=138 day=518058 rnd=81291 ms=6661 ev=cam view=0 x=4909 y=1978 w=800 h=546
+f=362 pf=139 day=518058 rnd=81323 ms=6695 ev=cam view=0 x=4949 y=1978 w=800 h=546
+f=362 pf=140 day=518058 rnd=81324 ms=6723 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=27 R=51 ao=09baa8c0 ret=0x081d59c2
+f=362 pf=140 day=518058 rnd=81324 ms=6723 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=35 R=3 ao=09baa938 ret=0x081d59c2
+f=363 pf=140 day=518058 rnd=81372 ms=6727 ev=cam view=0 x=4989 y=1978 w=800 h=546
+f=363 pf=141 day=518058 rnd=81373 ms=6756 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=18 R=56 ao=09baa8c0 ret=0x081d59c2
+f=363 pf=141 day=518058 rnd=81373 ms=6756 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=0 ao=09baa8e8 ret=0x081d59c2
+f=363 pf=141 day=518058 rnd=81373 ms=6756 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=37 R=0 ao=09baa938 ret=0x081d59c2
+f=364 pf=141 day=518058 rnd=81396 ms=6762 ev=cam view=0 x=5029 y=1978 w=800 h=546
+f=365 pf=142 day=518058 rnd=81422 ms=6796 ev=cam view=0 x=5069 y=1978 w=800 h=546
+f=365 pf=143 day=518058 rnd=81423 ms=6822 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=17 R=69 ao=09baa8c0 ret=0x081d59c2
+f=365 pf=143 day=518058 rnd=81423 ms=6822 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=1 R=0 ao=09baa8e8 ret=0x081d59c2
+f=365 pf=143 day=518058 rnd=81423 ms=6822 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=22 R=0 ao=09baa938 ret=0x081d59c2
+f=366 pf=143 day=518058 rnd=81455 ms=6827 ev=cam view=0 x=5109 y=1978 w=800 h=546
+f=367 pf=144 day=518058 rnd=81501 ms=6863 ev=cam view=0 x=5149 y=1978 w=800 h=546
+f=367 pf=145 day=518058 rnd=81502 ms=6888 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=28 R=83 ao=09baa8c0 ret=0x081d59c2
+f=367 pf=145 day=518058 rnd=81502 ms=6888 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=0 ao=09baa8e8 ret=0x081d59c2
+f=367 pf=145 day=518058 rnd=81502 ms=6888 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=0 R=0 ao=09baa938 ret=0x081d59c2
+f=368 pf=145 day=518058 rnd=81525 ms=6893 ev=cam view=0 x=5189 y=1978 w=800 h=546
+f=369 pf=146 day=518058 rnd=81552 ms=6926 ev=cam view=0 x=5229 y=1978 w=800 h=546
+f=370 pf=147 day=518058 rnd=81631 ms=6959 ev=cam view=0 x=5269 y=1978 w=800 h=546
+f=370 pf=148 day=518058 rnd=81632 ms=6987 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=47 R=73 ao=09baa8c0 ret=0x081d59c2
+f=370 pf=148 day=518058 rnd=81632 ms=6987 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=11 ao=09baa8e8 ret=0x081d59c2
+f=371 pf=148 day=518058 rnd=81665 ms=6991 ev=cam view=0 x=5309 y=1978 w=800 h=546
+f=372 pf=149 day=518058 rnd=81693 ms=7025 ev=cam view=0 x=5349 y=1978 w=800 h=546
+f=372 pf=150 day=518058 rnd=81694 ms=7052 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=73 R=52 ao=09baa8c0 ret=0x081d59c2
+f=372 pf=150 day=518058 rnd=81694 ms=7052 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=40 ao=09baa8e8 ret=0x081d59c2
+f=373 pf=150 day=518058 rnd=81718 ms=7059 ev=cam view=0 x=5389 y=1978 w=800 h=546
+f=374 pf=151 day=518058 rnd=81746 ms=7094 ev=cam view=0 x=5429 y=1978 w=800 h=546
+f=374 pf=152 day=518058 rnd=81747 ms=7118 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=76 R=42 ao=09baa8c0 ret=0x081d59c2
+f=374 pf=152 day=518058 rnd=81747 ms=7118 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=52 ao=09baa8e8 ret=0x081d59c2
+f=375 pf=152 day=518058 rnd=81795 ms=7126 ev=cam view=0 x=5469 y=1978 w=800 h=546
+f=375 pf=153 day=518058 rnd=81796 ms=7151 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=83 R=39 ao=09baa8c0 ret=0x081d59c2
+f=375 pf=153 day=518058 rnd=81796 ms=7151 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=59 ao=09baa8e8 ret=0x081d59c2
+f=376 pf=153 day=518058 rnd=81822 ms=7158 ev=cam view=0 x=5509 y=1978 w=800 h=546
+f=377 pf=154 day=518058 rnd=81848 ms=7189 ev=cam view=0 x=5549 y=1978 w=800 h=546
+f=377 pf=155 day=518058 rnd=81849 ms=7217 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=83 R=30 ao=09baa8c0 ret=0x081d59c2
+f=377 pf=155 day=518058 rnd=81849 ms=7217 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=5 R=66 ao=09baa8e8 ret=0x081d59c2
+f=378 pf=155 day=518058 rnd=81876 ms=7224 ev=cam view=0 x=5589 y=1978 w=800 h=546
+f=379 pf=156 day=518058 rnd=81910 ms=7256 ev=cam view=0 x=5629 y=1978 w=800 h=546
+f=379 pf=157 day=518058 rnd=81911 ms=7283 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=73 R=20 ao=09baa8c0 ret=0x081d59c2
+f=379 pf=157 day=518058 rnd=81911 ms=7283 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=20 R=74 ao=09baa8e8 ret=0x081d59c2
+f=380 pf=157 day=518058 rnd=81937 ms=7289 ev=cam view=0 x=5669 y=1978 w=800 h=546
+f=381 pf=158 day=518058 rnd=81963 ms=7322 ev=cam view=0 x=5709 y=1978 w=800 h=546
+f=382 pf=159 day=518058 rnd=81992 ms=7365 ev=cam view=0 x=5749 y=1978 w=800 h=546
+f=382 pf=160 day=518058 rnd=81993 ms=7382 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=51 R=13 ao=09baa8c0 ret=0x081d59c2
+f=382 pf=160 day=518058 rnd=81993 ms=7382 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=40 R=79 ao=09baa8e8 ret=0x081d59c2
+f=383 pf=160 day=518058 rnd=82059 ms=7385 ev=cam view=0 x=5789 y=1978 w=800 h=546
+f=384 pf=161 day=518058 rnd=82086 ms=7420 ev=cam view=0 x=5829 y=1978 w=800 h=546
+f=384 pf=162 day=518058 rnd=82087 ms=7448 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=27 R=17 ao=09baa8c0 ret=0x081d59c2
+f=384 pf=162 day=518058 rnd=82087 ms=7448 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=71 R=83 ao=09baa8e8 ret=0x081d59c2
+f=385 pf=162 day=518058 rnd=82111 ms=7453 ev=cam view=0 x=5869 y=1978 w=800 h=546
+f=386 pf=163 day=518058 rnd=82139 ms=7486 ev=cam view=0 x=5872 y=1978 w=800 h=546
+f=418 pf=196 day=518058 rnd=83240 ms=8570 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=39 R=17 ao=09baa8c0 ret=0x081d59c2
+f=418 pf=196 day=518058 rnd=83240 ms=8570 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=56 R=79 ao=09baa8e8 ret=0x081d59c2
+f=419 pf=196 day=518058 rnd=83268 ms=8576 ev=cam view=0 x=5872 y=1938 w=800 h=546
+f=419 pf=197 day=518058 rnd=83269 ms=8603 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=42 R=17 ao=09baa8c0 ret=0x081d59c2
+f=419 pf=197 day=518058 rnd=83269 ms=8603 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=52 R=79 ao=09baa8e8 ret=0x081d59c2
+f=420 pf=197 day=518058 rnd=83294 ms=8611 ev=cam view=0 x=5872 y=1898 w=800 h=546
+f=420 pf=198 day=518058 rnd=83295 ms=8636 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=32 R=22 ao=09baa8c0 ret=0x081d59c2
+f=420 pf=198 day=518058 rnd=83295 ms=8636 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=64 R=76 ao=09baa8e8 ret=0x081d59c2
+f=421 pf=198 day=518058 rnd=83324 ms=8653 ev=cam view=0 x=5872 y=1858 w=800 h=546
+f=421 pf=199 day=518058 rnd=83325 ms=8671 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=44 R=23 ao=09baa8c0 ret=0x081d59c2
+f=421 pf=199 day=518058 rnd=83325 ms=8671 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=49 R=71 ao=09baa8e8 ret=0x081d59c2
+f=422 pf=199 day=518058 rnd=83354 ms=8676 ev=cam view=0 x=5872 y=1818 w=800 h=546
+f=422 pf=200 day=518058 rnd=83355 ms=8703 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=39 R=23 ao=09baa8c0 ret=0x081d59c2
+f=422 pf=200 day=518058 rnd=83355 ms=8703 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=54 R=73 ao=09baa8e8 ret=0x081d59c2
+f=423 pf=200 day=518058 rnd=83415 ms=8708 ev=cam view=0 x=5872 y=1778 w=800 h=546
+f=423 pf=201 day=518058 rnd=83416 ms=8736 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=27 R=25 ao=09baa8c0 ret=0x081d59c2
+f=423 pf=201 day=518058 rnd=83416 ms=8736 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=71 R=74 ao=09baa8e8 ret=0x081d59c2
+f=424 pf=201 day=518058 rnd=83440 ms=8743 ev=cam view=0 x=5872 y=1738 w=800 h=546
+f=424 pf=202 day=518058 rnd=83441 ms=8769 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=34 R=23 ao=09baa8c0 ret=0x081d59c2
+f=424 pf=202 day=518058 rnd=83441 ms=8769 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=59 R=73 ao=09baa8e8 ret=0x081d59c2
+f=425 pf=202 day=518058 rnd=83470 ms=8776 ev=cam view=0 x=5872 y=1698 w=800 h=546
+f=425 pf=203 day=518058 rnd=83471 ms=8802 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=27 R=22 ao=09baa8c0 ret=0x081d59c2
+f=425 pf=203 day=518058 rnd=83471 ms=8802 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=64 R=73 ao=09baa8e8 ret=0x081d59c2
+f=426 pf=203 day=518058 rnd=83502 ms=8810 ev=cam view=0 x=5872 y=1658 w=800 h=546
+f=426 pf=204 day=518058 rnd=83503 ms=8835 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=17 R=22 ao=09baa8c0 ret=0x081d59c2
+f=426 pf=204 day=518058 rnd=83503 ms=8835 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=79 R=76 ao=09baa8e8 ret=0x081d59c2
+f=427 pf=204 day=518058 rnd=83531 ms=8840 ev=cam view=0 x=5872 y=1618 w=800 h=546
+f=427 pf=205 day=518058 rnd=83532 ms=8868 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=22 R=20 ao=09baa8c0 ret=0x081d59c2
+f=427 pf=205 day=518058 rnd=83532 ms=8868 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=69 R=74 ao=09baa8e8 ret=0x081d59c2
+f=428 pf=205 day=518058 rnd=83556 ms=8876 ev=cam view=0 x=5872 y=1578 w=800 h=546
+f=428 pf=206 day=518058 rnd=83557 ms=8901 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=20 R=15 ao=09baa8c0 ret=0x081d59c2
+f=428 pf=206 day=518058 rnd=83557 ms=8901 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=71 R=79 ao=09baa8e8 ret=0x081d59c2
+f=429 pf=206 day=518058 rnd=83586 ms=8909 ev=cam view=0 x=5872 y=1538 w=800 h=546
+f=429 pf=207 day=518058 rnd=83587 ms=8934 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=15 R=13 ao=09baa8c0 ret=0x081d59c2
+f=429 pf=207 day=518058 rnd=83587 ms=8934 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=81 R=85 ao=09baa8e8 ret=0x081d59c2
+f=430 pf=207 day=518058 rnd=83617 ms=8941 ev=cam view=0 x=5872 y=1498 w=800 h=546
+f=430 pf=208 day=518058 rnd=83618 ms=8968 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=20 R=11 ao=09baa8c0 ret=0x081d59c2
+f=430 pf=208 day=518058 rnd=83618 ms=8968 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=73 R=85 ao=09baa8e8 ret=0x081d59c2
+f=431 pf=208 day=518058 rnd=83661 ms=8976 ev=cam view=0 x=5872 y=1458 w=800 h=546
+f=431 pf=209 day=518058 rnd=83662 ms=9004 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=18 R=10 ao=09baa8c0 ret=0x081d59c2
+f=431 pf=209 day=518058 rnd=83662 ms=9004 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=78 R=90 ao=09baa8e8 ret=0x081d59c2
+f=432 pf=209 day=518058 rnd=83686 ms=9018 ev=cam view=0 x=5872 y=1418 w=800 h=546
+f=432 pf=210 day=518058 rnd=83687 ms=9032 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=15 R=10 ao=09baa8c0 ret=0x081d59c2
+f=432 pf=210 day=518058 rnd=83687 ms=9032 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=85 R=90 ao=09baa8e8 ret=0x081d59c2
+f=433 pf=210 day=518058 rnd=83763 ms=9041 ev=cam view=0 x=5872 y=1378 w=800 h=546
+f=433 pf=211 day=518058 rnd=83764 ms=9065 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=18 R=10 ao=09baa8c0 ret=0x081d59c2
+f=433 pf=211 day=518058 rnd=83764 ms=9065 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=79 R=90 ao=09baa8e8 ret=0x081d59c2
+f=434 pf=211 day=518058 rnd=83796 ms=9069 ev=cam view=0 x=5872 y=1338 w=800 h=546
+f=434 pf=212 day=518058 rnd=83797 ms=9098 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=13 R=11 ao=09baa8c0 ret=0x081d59c2
+f=434 pf=212 day=518058 rnd=83797 ms=9098 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=85 R=88 ao=09baa8e8 ret=0x081d59c2
+f=435 pf=212 day=518058 rnd=83828 ms=9105 ev=cam view=0 x=5872 y=1298 w=800 h=546
+f=435 pf=213 day=518058 rnd=83829 ms=9131 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=10 R=8 ao=09baa8c0 ret=0x081d59c2
+f=435 pf=213 day=518058 rnd=83829 ms=9131 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=90 R=91 ao=09baa8e8 ret=0x081d59c2
+f=436 pf=213 day=518058 rnd=83852 ms=9142 ev=cam view=0 x=5872 y=1258 w=800 h=546
+f=436 pf=214 day=518058 rnd=83853 ms=9164 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=6 R=8 ao=09baa8c0 ret=0x081d59c2
+f=436 pf=214 day=518058 rnd=83853 ms=9164 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=91 R=91 ao=09baa8e8 ret=0x081d59c2
+f=437 pf=214 day=518058 rnd=83879 ms=9170 ev=cam view=0 x=5872 y=1218 w=800 h=546
+f=437 pf=215 day=518058 rnd=83880 ms=9197 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=5 R=10 ao=09baa8c0 ret=0x081d59c2
+f=437 pf=215 day=518058 rnd=83880 ms=9197 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=95 R=90 ao=09baa8e8 ret=0x081d59c2
+f=438 pf=215 day=518058 rnd=83911 ms=9214 ev=cam view=0 x=5872 y=1178 w=800 h=546
+f=438 pf=216 day=518058 rnd=83912 ms=9230 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=3 R=10 ao=09baa8c0 ret=0x081d59c2
+f=438 pf=216 day=518058 rnd=83912 ms=9230 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=96 R=90 ao=09baa8e8 ret=0x081d59c2
+f=439 pf=216 day=518058 rnd=83959 ms=9237 ev=cam view=0 x=5872 y=1138 w=800 h=546
+f=440 pf=217 day=518058 rnd=83983 ms=9273 ev=cam view=0 x=5872 y=1098 w=800 h=546
+f=441 pf=218 day=518058 rnd=84009 ms=9300 ev=cam view=0 x=5872 y=1058 w=800 h=546
+f=442 pf=219 day=518058 rnd=84041 ms=9334 ev=cam view=0 x=5872 y=1018 w=800 h=546
+f=442 pf=220 day=518058 rnd=84042 ms=9362 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=91 R=85 ao=09baa8e8 ret=0x081d59c2
+f=443 pf=220 day=518058 rnd=84090 ms=9369 ev=cam view=0 x=5872 y=978 w=800 h=546
+f=443 pf=221 day=518058 rnd=84091 ms=9395 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=86 R=79 ao=09baa8e8 ret=0x081d59c2
+f=444 pf=221 day=518058 rnd=84114 ms=9399 ev=cam view=0 x=5872 y=960 w=800 h=546
+f=509 pf=287 day=518058 rnd=86293 ms=11573 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=1 R=11 ao=09baa8c0 ret=0x081d59c2
+f=509 pf=287 day=518058 rnd=86293 ms=11573 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=88 R=78 ao=09baa8e8 ret=0x081d59c2
+f=510 pf=287 day=518058 rnd=86322 ms=11579 ev=cam view=0 x=5832 y=960 w=800 h=546
+f=511 pf=288 day=518058 rnd=86365 ms=11611 ev=cam view=0 x=5792 y=960 w=800 h=546
+f=511 pf=289 day=518058 rnd=86366 ms=11642 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=0 R=10 ao=09baa8c0 ret=0x081d59c2
+f=511 pf=289 day=518058 rnd=86366 ms=11642 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=91 R=81 ao=09baa8e8 ret=0x081d59c2
+f=512 pf=289 day=518058 rnd=86390 ms=11646 ev=cam view=0 x=5752 y=960 w=800 h=546
+f=513 pf=290 day=518058 rnd=86420 ms=11680 ev=cam view=0 x=5712 y=960 w=800 h=546
+f=514 pf=291 day=518058 rnd=86450 ms=11709 ev=cam view=0 x=5672 y=960 w=800 h=546
+f=514 pf=292 day=518058 rnd=86451 ms=11740 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=0 R=8 ao=09baa8c0 ret=0x081d59c2
+f=515 pf=292 day=518058 rnd=86479 ms=11744 ev=cam view=0 x=5632 y=960 w=800 h=546
+f=516 pf=293 day=518058 rnd=86504 ms=11776 ev=cam view=0 x=5592 y=960 w=800 h=546
+f=516 pf=294 day=518058 rnd=86505 ms=11805 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=1 R=5 ao=09baa8c0 ret=0x081d59c2
+f=516 pf=294 day=518058 rnd=86505 ms=11805 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=90 R=85 ao=09baa8e8 ret=0x081d59c2
+f=517 pf=294 day=518058 rnd=86580 ms=11809 ev=cam view=0 x=5552 y=960 w=800 h=546
+f=518 pf=295 day=518058 rnd=86612 ms=11843 ev=cam view=0 x=5512 y=960 w=800 h=546
+f=519 pf=296 day=518058 rnd=86658 ms=11875 ev=cam view=0 x=5472 y=960 w=800 h=546
+f=519 pf=297 day=518058 rnd=86659 ms=11904 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=6 R=0 ao=09baa8c0 ret=0x081d59c2
+f=519 pf=297 day=518058 rnd=86659 ms=11904 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=83 R=91 ao=09baa8e8 ret=0x081d59c2
+f=520 pf=297 day=518058 rnd=86682 ms=11908 ev=cam view=0 x=5432 y=960 w=800 h=546
+f=521 pf=298 day=518058 rnd=86709 ms=11941 ev=cam view=0 x=5392 y=960 w=800 h=546
+f=521 pf=299 day=518058 rnd=86710 ms=11970 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=10 R=0 ao=09baa8c0 ret=0x081d59c2
+f=521 pf=299 day=518058 rnd=86710 ms=11970 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=73 R=90 ao=09baa8e8 ret=0x081d59c2
+f=521 pf=299 day=518058 rnd=86710 ms=11971 ev=loop srv=1 ch=4 file=data/sounds/ambient/opart.wav L=6 R=0 pri=0 key=3 ao=09baa910 evict=- was=-1 ret=0x081d5a24
+f=522 pf=299 day=518058 rnd=86741 ms=11981 ev=cam view=0 x=5352 y=960 w=800 h=546
+f=523 pf=300 day=518058 rnd=86791 ms=12007 ev=cam view=0 x=5312 y=960 w=800 h=546
+f=523 pf=301 day=518058 rnd=86792 ms=12035 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=10 R=3 ao=09baa8c0 ret=0x081d59c2
+f=523 pf=301 day=518058 rnd=86792 ms=12035 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=68 R=86 ao=09baa8e8 ret=0x081d59c2
+f=523 pf=301 day=518058 rnd=86792 ms=12035 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=11 R=0 ao=09baa910 ret=0x081d59c2
+f=524 pf=301 day=518058 rnd=86815 ms=12042 ev=cam view=0 x=5272 y=960 w=800 h=546
+f=525 pf=302 day=518058 rnd=86841 ms=12072 ev=cam view=0 x=5232 y=960 w=800 h=546
+f=526 pf=303 day=518058 rnd=86873 ms=12106 ev=cam view=0 x=5192 y=960 w=800 h=546
+f=526 pf=304 day=518058 rnd=86874 ms=12134 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=13 R=5 ao=09baa8c0 ret=0x081d59c2
+f=526 pf=304 day=518058 rnd=86874 ms=12134 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=64 R=83 ao=09baa8e8 ret=0x081d59c2
+f=526 pf=304 day=518058 rnd=86874 ms=12134 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=13 R=3 ao=09baa910 ret=0x081d59c2
+f=527 pf=304 day=518058 rnd=86919 ms=12138 ev=cam view=0 x=5152 y=960 w=800 h=546
+f=528 pf=305 day=518058 rnd=86944 ms=12171 ev=cam view=0 x=5112 y=960 w=800 h=546
+f=528 pf=306 day=518058 rnd=86945 ms=12200 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=17 R=5 ao=09baa8c0 ret=0x081d59c2
+f=528 pf=306 day=518058 rnd=86945 ms=12200 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=61 R=79 ao=09baa8e8 ret=0x081d59c2
+f=528 pf=306 day=518058 rnd=86945 ms=12200 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=11 R=5 ao=09baa910 ret=0x081d59c2
+f=529 pf=306 day=518058 rnd=86970 ms=12205 ev=cam view=0 x=5072 y=960 w=800 h=546
+f=530 pf=307 day=518058 rnd=87002 ms=12237 ev=cam view=0 x=5032 y=960 w=800 h=546
+f=531 pf=308 day=518058 rnd=87034 ms=12274 ev=cam view=0 x=4992 y=960 w=800 h=546
+f=531 pf=309 day=518058 rnd=87035 ms=12300 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=15 R=10 ao=09baa8c0 ret=0x081d59c2
+f=531 pf=309 day=518058 rnd=87035 ms=12300 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=61 R=73 ao=09baa8e8 ret=0x081d59c2
+f=531 pf=309 day=518058 rnd=87035 ms=12300 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=13 R=6 ao=09baa910 ret=0x081d59c2
+f=532 pf=309 day=518058 rnd=87059 ms=12304 ev=cam view=0 x=4952 y=960 w=800 h=546
+f=533 pf=310 day=518058 rnd=87086 ms=12337 ev=cam view=0 x=4912 y=960 w=800 h=546
+f=533 pf=311 day=518058 rnd=87087 ms=12365 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=18 R=17 ao=09baa8c0 ret=0x081d59c2
+f=533 pf=311 day=518058 rnd=87087 ms=12365 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=57 R=64 ao=09baa8e8 ret=0x081d59c2
+f=533 pf=311 day=518058 rnd=87087 ms=12365 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=15 R=10 ao=09baa910 ret=0x081d59c2
+f=534 pf=311 day=518058 rnd=87119 ms=12370 ev=cam view=0 x=4872 y=960 w=800 h=546
+f=535 pf=312 day=518058 rnd=87166 ms=12402 ev=cam view=0 x=4832 y=960 w=800 h=546
+f=535 pf=313 day=518058 rnd=87167 ms=12431 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=25 R=11 ao=09baa8c0 ret=0x081d59c2
+f=535 pf=313 day=518058 rnd=87167 ms=12431 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=51 R=62 ao=09baa8e8 ret=0x081d59c2
+f=535 pf=313 day=518058 rnd=87167 ms=12431 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=13 R=15 ao=09baa910 ret=0x081d59c2
+f=536 pf=313 day=518058 rnd=87190 ms=12436 ev=cam view=0 x=4792 y=960 w=800 h=546
+f=537 pf=314 day=518058 rnd=87217 ms=12467 ev=cam view=0 x=4752 y=960 w=800 h=546
+f=538 pf=315 day=518058 rnd=87296 ms=12501 ev=cam view=0 x=4712 y=960 w=800 h=546
+f=538 pf=316 day=518058 rnd=87297 ms=12530 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=27 R=13 ao=09baa8c0 ret=0x081d59c2
+f=538 pf=316 day=518058 rnd=87297 ms=12530 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=47 R=61 ao=09baa8e8 ret=0x081d59c2
+f=539 pf=316 day=518058 rnd=87330 ms=12535 ev=cam view=0 x=4672 y=960 w=800 h=546
+f=540 pf=317 day=518058 rnd=87358 ms=12567 ev=cam view=0 x=4632 y=960 w=800 h=546
+f=540 pf=318 day=518058 rnd=87359 ms=12596 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=27 R=23 ao=09baa8c0 ret=0x081d59c2
+f=540 pf=318 day=518058 rnd=87359 ms=12596 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=49 R=56 ao=09baa8e8 ret=0x081d59c2
+f=540 pf=318 day=518058 rnd=87359 ms=12596 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=13 R=11 ao=09baa910 ret=0x081d59c2
+f=541 pf=318 day=518058 rnd=87383 ms=12601 ev=cam view=0 x=4592 y=960 w=800 h=546
+f=542 pf=319 day=518058 rnd=87411 ms=12633 ev=cam view=0 x=4552 y=960 w=800 h=546
+f=543 pf=320 day=518058 rnd=87476 ms=12668 ev=cam view=0 x=4512 y=960 w=800 h=546
+f=543 pf=321 day=518058 rnd=87477 ms=12697 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=25 R=22 ao=09baa8c0 ret=0x081d59c2
+f=543 pf=321 day=518058 rnd=87477 ms=12697 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=51 R=54 ao=09baa8e8 ret=0x081d59c2
+f=543 pf=321 day=518058 rnd=87477 ms=12697 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=10 R=11 ao=09baa910 ret=0x081d59c2
+f=544 pf=321 day=518058 rnd=87503 ms=12705 ev=cam view=0 x=4472 y=960 w=800 h=546
+f=545 pf=322 day=518058 rnd=87528 ms=12734 ev=cam view=0 x=4432 y=960 w=800 h=546
+f=545 pf=323 day=518058 rnd=87529 ms=12762 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=23 R=20 ao=09baa8c0 ret=0x081d59c2
+f=545 pf=323 day=518058 rnd=87529 ms=12762 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=52 R=54 ao=09baa8e8 ret=0x081d59c2
+f=545 pf=323 day=518058 rnd=87529 ms=12762 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=11 R=15 ao=09baa910 ret=0x081d59c2
+f=546 pf=323 day=518058 rnd=87556 ms=12773 ev=cam view=0 x=4392 y=960 w=800 h=546
+f=547 pf=324 day=518058 rnd=87590 ms=12801 ev=cam view=0 x=4352 y=960 w=800 h=546
+f=547 pf=325 day=518058 rnd=87591 ms=12828 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=28 R=27 ao=09baa8c0 ret=0x081d59c2
+f=547 pf=325 day=518058 rnd=87591 ms=12828 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=44 R=49 ao=09baa8e8 ret=0x081d59c2
+f=547 pf=325 day=518058 rnd=87591 ms=12828 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=13 R=13 ao=09baa910 ret=0x081d59c2
+f=548 pf=325 day=518058 rnd=87618 ms=12833 ev=cam view=0 x=4312 y=960 w=800 h=546
+f=549 pf=326 day=518058 rnd=87643 ms=12868 ev=cam view=0 x=4272 y=960 w=800 h=546
+f=550 pf=327 day=518058 rnd=87672 ms=12899 ev=cam view=0 x=4232 y=960 w=800 h=546
+f=550 pf=328 day=518058 rnd=87673 ms=12927 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=27 R=28 ao=09baa8c0 ret=0x081d59c2
+f=550 pf=328 day=518058 rnd=87673 ms=12927 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=35 R=45 ao=09baa8e8 ret=0x081d59c2
+f=550 pf=328 day=518058 rnd=87673 ms=12927 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=17 R=11 ao=09baa910 ret=0x081d59c2
+f=551 pf=328 day=518058 rnd=87721 ms=12933 ev=cam view=0 x=4192 y=960 w=800 h=546
+f=552 pf=329 day=518058 rnd=87748 ms=12982 ev=cam view=0 x=4152 y=960 w=800 h=546
+f=552 pf=330 day=518058 rnd=87749 ms=12994 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=23 R=27 ao=09baa8c0 ret=0x081d59c2
+f=552 pf=330 day=518058 rnd=87749 ms=12994 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=23 R=45 ao=09baa8e8 ret=0x081d59c2
+f=552 pf=330 day=518058 rnd=87749 ms=12994 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=25 R=13 ao=09baa910 ret=0x081d59c2
+f=553 pf=330 day=518058 rnd=87774 ms=13000 ev=cam view=0 x=4112 y=960 w=800 h=546
+f=554 pf=331 day=518058 rnd=87802 ms=13031 ev=cam view=0 x=4072 y=960 w=800 h=546
+f=555 pf=332 day=518058 rnd=87838 ms=13067 ev=cam view=0 x=4032 y=960 w=800 h=546
+f=555 pf=333 day=518058 rnd=87839 ms=13091 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=22 R=25 ao=09baa8c0 ret=0x081d59c2
+f=555 pf=333 day=518058 rnd=87839 ms=13091 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=10 R=45 ao=09baa8e8 ret=0x081d59c2
+f=555 pf=333 day=518058 rnd=87839 ms=13091 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=30 R=13 ao=09baa910 ret=0x081d59c2
+f=556 pf=333 day=518058 rnd=87866 ms=13099 ev=cam view=0 x=3992 y=960 w=800 h=546
+f=557 pf=334 day=518058 rnd=87891 ms=13131 ev=cam view=0 x=3952 y=960 w=800 h=546
+f=557 pf=335 day=518058 rnd=87892 ms=13157 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=17 R=22 ao=09baa8c0 ret=0x081d59c2
+f=557 pf=335 day=518058 rnd=87892 ms=13157 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=6 R=40 ao=09baa8e8 ret=0x081d59c2
+f=557 pf=335 day=518058 rnd=87892 ms=13157 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=32 R=18 ao=09baa910 ret=0x081d59c2
+f=557 pf=335 day=518058 rnd=87892 ms=13157 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=1 R=0 ao=09baa938 ret=0x081d59c2
+f=558 pf=335 day=518058 rnd=87919 ms=13162 ev=cam view=0 x=3912 y=960 w=800 h=546
+f=559 pf=336 day=518058 rnd=88014 ms=13199 ev=cam view=0 x=3872 y=960 w=800 h=546
+f=559 pf=337 day=518058 rnd=88015 ms=13223 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=11 R=27 ao=09baa8c0 ret=0x081d59c2
+f=559 pf=337 day=518058 rnd=88015 ms=13223 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=25 ao=09baa8e8 ret=0x081d59c2
+f=559 pf=337 day=518058 rnd=88015 ms=13223 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=32 R=22 ao=09baa910 ret=0x081d59c2
+f=559 pf=337 day=518058 rnd=88015 ms=13223 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=10 R=0 ao=09baa938 ret=0x081d59c2
+f=560 pf=337 day=518058 rnd=88044 ms=13229 ev=cam view=0 x=3832 y=960 w=800 h=546
+f=561 pf=338 day=518058 rnd=88072 ms=13261 ev=cam view=0 x=3792 y=960 w=800 h=546
+f=562 pf=339 day=518058 rnd=88099 ms=13292 ev=cam view=0 x=3752 y=960 w=800 h=546
+f=562 pf=340 day=518058 rnd=88100 ms=13322 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=13 R=25 ao=09baa8c0 ret=0x081d59c2
+f=562 pf=340 day=518058 rnd=88100 ms=13322 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=18 ao=09baa8e8 ret=0x081d59c2
+f=562 pf=340 day=518058 rnd=88100 ms=13322 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=30 R=23 ao=09baa910 ret=0x081d59c2
+f=562 pf=340 day=518058 rnd=88100 ms=13322 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=11 R=0 ao=09baa938 ret=0x081d59c2
+f=563 pf=340 day=518058 rnd=88146 ms=13328 ev=cam view=0 x=3712 y=960 w=800 h=546
+f=564 pf=341 day=518058 rnd=88175 ms=13363 ev=cam view=0 x=3672 y=960 w=800 h=546
+f=564 pf=342 day=518058 rnd=88176 ms=13388 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=15 R=17 ao=09baa8c0 ret=0x081d59c2
+f=564 pf=342 day=518058 rnd=88176 ms=13388 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=5 R=13 ao=09baa8e8 ret=0x081d59c2
+f=564 pf=342 day=518058 rnd=88176 ms=13388 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=32 R=30 ao=09baa910 ret=0x081d59c2
+f=564 pf=342 day=518058 rnd=88176 ms=13388 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=13 R=5 ao=09baa938 ret=0x081d59c2
+f=565 pf=342 day=518058 rnd=88203 ms=13393 ev=cam view=0 x=3632 y=960 w=800 h=546
+f=566 pf=343 day=518058 rnd=88230 ms=13428 ev=cam view=0 x=3592 y=960 w=800 h=546
+f=567 pf=344 day=518058 rnd=88274 ms=13458 ev=cam view=0 x=3552 y=960 w=800 h=546
+f=567 pf=345 day=518058 rnd=88275 ms=13487 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=15 R=15 ao=09baa8c0 ret=0x081d59c2
+f=567 pf=345 day=518058 rnd=88275 ms=13487 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=3 ao=09baa8e8 ret=0x081d59c2
+f=567 pf=345 day=518058 rnd=88275 ms=13487 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=32 R=34 ao=09baa910 ret=0x081d59c2
+f=567 pf=345 day=518058 rnd=88275 ms=13487 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=11 R=5 ao=09baa938 ret=0x081d59c2
+f=568 pf=345 day=518058 rnd=88303 ms=13493 ev=cam view=0 x=3512 y=960 w=800 h=546
+f=569 pf=346 day=518058 rnd=88331 ms=13527 ev=cam view=0 x=3472 y=960 w=800 h=546
+f=569 pf=347 day=518058 rnd=88332 ms=13553 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=20 R=15 ao=09baa8c0 ret=0x081d59c2
+f=569 pf=347 day=518058 rnd=88332 ms=13553 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=1 R=3 ao=09baa8e8 ret=0x081d59c2
+f=569 pf=347 day=518058 rnd=88332 ms=13553 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=27 R=32 ao=09baa910 ret=0x081d59c2
+f=569 pf=347 day=518058 rnd=88332 ms=13553 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=5 R=5 ao=09baa938 ret=0x081d59c2
+f=570 pf=347 day=518058 rnd=88359 ms=13558 ev=cam view=0 x=3432 y=960 w=800 h=546
+f=571 pf=348 day=518058 rnd=88390 ms=13595 ev=cam view=0 x=3392 y=960 w=800 h=546
+f=571 pf=349 day=518058 rnd=88391 ms=13621 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=25 R=11 ao=09baa8c0 ret=0x081d59c2
+f=571 pf=349 day=518058 rnd=88391 ms=13621 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=3 ao=09baa8e8 ret=0x081d59c2
+f=571 pf=349 day=518058 rnd=88391 ms=13621 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=23 R=30 ao=09baa910 ret=0x081d59c2
+f=571 pf=349 day=518058 rnd=88391 ms=13621 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=3 R=13 ao=09baa938 ret=0x081d59c2
+f=572 pf=349 day=518058 rnd=88419 ms=13629 ev=cam view=0 x=3352 y=960 w=800 h=546
+f=573 pf=350 day=518058 rnd=88447 ms=13658 ev=cam view=0 x=3312 y=960 w=800 h=546
+f=574 pf=351 day=518058 rnd=88474 ms=13695 ev=cam view=0 x=3272 y=960 w=800 h=546
+f=574 pf=352 day=518058 rnd=88475 ms=13719 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=34 R=15 ao=09baa8c0 ret=0x081d59c2
+f=574 pf=352 day=518058 rnd=88475 ms=13719 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=5 R=3 ao=09baa8e8 ret=0x081d59c2
+f=574 pf=352 day=518058 rnd=88475 ms=13719 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=18 R=28 ao=09baa910 ret=0x081d59c2
+f=574 pf=352 day=518058 rnd=88475 ms=13719 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=0 R=11 ao=09baa938 ret=0x081d59c2
+f=575 pf=352 day=518058 rnd=88518 ms=13724 ev=cam view=0 x=3232 y=960 w=800 h=546
+f=576 pf=353 day=518058 rnd=88548 ms=13758 ev=cam view=0 x=3192 y=960 w=800 h=546
+f=576 pf=354 day=518058 rnd=88549 ms=13785 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=35 R=22 ao=09baa8c0 ret=0x081d59c2
+f=576 pf=354 day=518058 rnd=88549 ms=13785 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=15 R=5 ao=09baa8e8 ret=0x081d59c2
+f=576 pf=354 day=518058 rnd=88549 ms=13785 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=10 R=28 ao=09baa910 ret=0x081d59c2
+f=576 pf=354 day=518058 rnd=88549 ms=13785 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=0 R=8 ao=09baa938 ret=0x081d59c2
+f=577 pf=354 day=518058 rnd=88576 ms=13792 ev=cam view=0 x=3152 y=960 w=800 h=546
+f=578 pf=355 day=518058 rnd=88603 ms=13824 ev=cam view=0 x=3112 y=960 w=800 h=546
+f=579 pf=356 day=518058 rnd=88634 ms=13856 ev=cam view=0 x=3072 y=960 w=800 h=546
+f=579 pf=357 day=518058 rnd=88635 ms=13884 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=32 R=25 ao=09baa8c0 ret=0x081d59c2
+f=579 pf=357 day=518058 rnd=88635 ms=13884 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=30 R=3 ao=09baa8e8 ret=0x081d59c2
+f=579 pf=357 day=518058 rnd=88635 ms=13884 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=5 R=27 ao=09baa910 ret=0x081d59c2
+f=579 pf=357 day=518058 rnd=88635 ms=13884 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=0 R=6 ao=09baa938 ret=0x081d59c2
+f=580 pf=357 day=518058 rnd=88709 ms=13890 ev=cam view=0 x=3032 y=960 w=800 h=546
+f=581 pf=358 day=518058 rnd=88741 ms=13921 ev=cam view=0 x=2992 y=960 w=800 h=546
+f=581 pf=359 day=518058 rnd=88742 ms=13950 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=27 R=27 ao=09baa8c0 ret=0x081d59c2
+f=581 pf=359 day=518058 rnd=88742 ms=13950 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=45 R=6 ao=09baa8e8 ret=0x081d59c2
+f=581 pf=359 day=518058 rnd=88742 ms=13950 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=1 R=18 ao=09baa910 ret=0x081d59c2
+f=581 pf=359 day=518058 rnd=88742 ms=13950 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=0 R=1 ao=09baa938 ret=0x081d59c2
+f=582 pf=359 day=518058 rnd=88771 ms=13955 ev=cam view=0 x=2952 y=960 w=800 h=546
+f=583 pf=360 day=518058 rnd=88831 ms=13987 ev=cam view=0 x=2912 y=960 w=800 h=546
+f=583 pf=361 day=518058 rnd=88832 ms=14015 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=20 R=28 ao=09baa8c0 ret=0x081d59c2
+f=583 pf=361 day=518058 rnd=88832 ms=14015 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=59 R=17 ao=09baa8e8 ret=0x081d59c2
+f=583 pf=361 day=518058 rnd=88832 ms=14015 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=0 R=13 ao=09baa910 ret=0x081d59c2
+f=583 pf=361 day=518058 rnd=88832 ms=14015 ev=vol srv=1 ch=1 file=data/sounds/ambient/wind1.wav L=0 R=0 ao=09baa938 ret=0x081d59c2
+f=584 pf=361 day=518058 rnd=88856 ms=14022 ev=cam view=0 x=2872 y=960 w=800 h=546
+f=585 pf=362 day=518058 rnd=88886 ms=14053 ev=cam view=0 x=2832 y=960 w=800 h=546
+f=586 pf=363 day=518058 rnd=88917 ms=14086 ev=cam view=0 x=2792 y=960 w=800 h=546
+f=586 pf=364 day=518058 rnd=88918 ms=14114 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=17 R=34 ao=09baa8c0 ret=0x081d59c2
+f=586 pf=364 day=518058 rnd=88918 ms=14114 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=57 R=23 ao=09baa8e8 ret=0x081d59c2
+f=586 pf=364 day=518058 rnd=88918 ms=14114 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=0 R=10 ao=09baa910 ret=0x081d59c2
+f=586 pf=364 day=518058 rnd=88918 ms=14115 ev=loop srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=8 R=0 pri=0 key=4 ao=09baa960 evict=- was=-1 ret=0x081d5a24
+f=587 pf=364 day=518058 rnd=88946 ms=14122 ev=cam view=0 x=2752 y=960 w=800 h=546
+f=588 pf=365 day=518058 rnd=88971 ms=14150 ev=cam view=0 x=2712 y=960 w=800 h=546
+f=588 pf=366 day=518058 rnd=88972 ms=14180 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=22 R=30 ao=09baa8c0 ret=0x081d59c2
+f=588 pf=366 day=518058 rnd=88972 ms=14180 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=40 R=35 ao=09baa8e8 ret=0x081d59c2
+f=588 pf=366 day=518058 rnd=88972 ms=14180 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=1 R=3 ao=09baa910 ret=0x081d59c2
+f=588 pf=366 day=518058 rnd=88972 ms=14180 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=13 R=0 ao=09baa960 ret=0x081d59c2
+f=589 pf=366 day=518058 rnd=89001 ms=14186 ev=cam view=0 x=2672 y=960 w=800 h=546
+f=590 pf=367 day=518058 rnd=89031 ms=14218 ev=cam view=0 x=2632 y=960 w=800 h=546
+f=591 pf=368 day=518058 rnd=89074 ms=14252 ev=cam view=0 x=2592 y=960 w=800 h=546
+f=591 pf=369 day=518058 rnd=89075 ms=14279 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=23 R=23 ao=09baa8c0 ret=0x081d59c2
+f=591 pf=369 day=518058 rnd=89075 ms=14279 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=30 R=47 ao=09baa8e8 ret=0x081d59c2
+f=591 pf=369 day=518058 rnd=89075 ms=14279 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=5 R=0 ao=09baa910 ret=0x081d59c2
+f=591 pf=369 day=518058 rnd=89075 ms=14279 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=11 R=3 ao=09baa960 ret=0x081d59c2
+f=592 pf=369 day=518058 rnd=89100 ms=14286 ev=cam view=0 x=2552 y=960 w=800 h=546
+f=593 pf=370 day=518058 rnd=89130 ms=14318 ev=cam view=0 x=2512 y=960 w=800 h=546
+f=593 pf=371 day=518058 rnd=89131 ms=14345 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=20 R=23 ao=09baa8c0 ret=0x081d59c2
+f=593 pf=371 day=518058 rnd=89131 ms=14345 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=22 R=47 ao=09baa8e8 ret=0x081d59c2
+f=593 pf=371 day=518058 rnd=89131 ms=14345 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=8 R=0 ao=09baa910 ret=0x081d59c2
+f=593 pf=371 day=518058 rnd=89131 ms=14345 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=8 R=6 ao=09baa960 ret=0x081d59c2
+f=594 pf=371 day=518058 rnd=89160 ms=14352 ev=cam view=0 x=2472 y=960 w=800 h=546
+f=595 pf=372 day=518058 rnd=89190 ms=14381 ev=cam view=0 x=2432 y=960 w=800 h=546
+f=595 pf=373 day=518058 rnd=89191 ms=14411 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=17 R=20 ao=09baa8c0 ret=0x081d59c2
+f=595 pf=373 day=518058 rnd=89191 ms=14411 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=13 R=51 ao=09baa8e8 ret=0x081d59c2
+f=595 pf=373 day=518058 rnd=89191 ms=14411 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=15 R=1 ao=09baa910 ret=0x081d59c2
+f=595 pf=373 day=518058 rnd=89191 ms=14411 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=3 R=5 ao=09baa960 ret=0x081d59c2
+f=596 pf=373 day=518058 rnd=89216 ms=14417 ev=cam view=0 x=2392 y=960 w=800 h=546
+f=597 pf=374 day=518058 rnd=89247 ms=14447 ev=cam view=0 x=2352 y=960 w=800 h=546
+f=598 pf=375 day=518058 rnd=89278 ms=14482 ev=cam view=0 x=2312 y=960 w=800 h=546
+f=598 pf=376 day=518058 rnd=89279 ms=14510 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=13 R=15 ao=09baa8c0 ret=0x081d59c2
+f=598 pf=376 day=518058 rnd=89279 ms=14510 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=17 R=45 ao=09baa8e8 ret=0x081d59c2
+f=598 pf=376 day=518058 rnd=89279 ms=14510 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=17 R=3 ao=09baa910 ret=0x081d59c2
+f=598 pf=376 day=518058 rnd=89279 ms=14510 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=6 R=8 ao=09baa960 ret=0x081d59c2
+f=599 pf=376 day=518058 rnd=89321 ms=14514 ev=cam view=0 x=2272 y=960 w=800 h=546
+f=600 pf=377 day=518058 rnd=89346 ms=14548 ev=cam view=0 x=2232 y=960 w=800 h=546
+f=600 pf=378 day=518058 rnd=89347 ms=14576 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=11 R=20 ao=09baa8c0 ret=0x081d59c2
+f=600 pf=378 day=518058 rnd=89347 ms=14576 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=11 R=22 ao=09baa8e8 ret=0x081d59c2
+f=600 pf=378 day=518058 rnd=89347 ms=14576 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=17 R=8 ao=09baa910 ret=0x081d59c2
+f=600 pf=378 day=518058 rnd=89347 ms=14576 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=20 R=13 ao=09baa960 ret=0x081d59c2
+f=601 pf=378 day=518058 rnd=89422 ms=14582 ev=cam view=0 x=2192 y=960 w=800 h=546
+f=602 pf=379 day=518058 rnd=89455 ms=14614 ev=cam view=0 x=2152 y=960 w=800 h=546
+f=603 pf=380 day=518058 rnd=89505 ms=14649 ev=cam view=0 x=2112 y=960 w=800 h=546
+f=603 pf=381 day=518058 rnd=89506 ms=14676 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=10 R=22 ao=09baa8c0 ret=0x081d59c2
+f=603 pf=381 day=518058 rnd=89506 ms=14676 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=6 R=17 ao=09baa8e8 ret=0x081d59c2
+f=603 pf=381 day=518058 rnd=89506 ms=14676 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=23 R=11 ao=09baa910 ret=0x081d59c2
+f=603 pf=381 day=518058 rnd=89506 ms=14676 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=28 R=11 ao=09baa960 ret=0x081d59c2
+f=604 pf=381 day=518058 rnd=89530 ms=14686 ev=cam view=0 x=2072 y=960 w=800 h=546
+f=605 pf=382 day=518058 rnd=89557 ms=14715 ev=cam view=0 x=2032 y=960 w=800 h=546
+f=605 pf=383 day=518058 rnd=89558 ms=14742 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=10 R=15 ao=09baa8c0 ret=0x081d59c2
+f=605 pf=383 day=518058 rnd=89558 ms=14742 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=3 R=17 ao=09baa8e8 ret=0x081d59c2
+f=605 pf=383 day=518058 rnd=89558 ms=14742 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=32 R=13 ao=09baa910 ret=0x081d59c2
+f=605 pf=383 day=518058 rnd=89558 ms=14742 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=32 R=11 ao=09baa960 ret=0x081d59c2
+f=606 pf=383 day=518058 rnd=89589 ms=14747 ev=cam view=0 x=1992 y=960 w=800 h=546
+f=607 pf=384 day=518058 rnd=89635 ms=14782 ev=cam view=0 x=1952 y=960 w=800 h=546
+f=607 pf=385 day=518058 rnd=89636 ms=14808 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=10 R=11 ao=09baa8c0 ret=0x081d59c2
+f=607 pf=385 day=518058 rnd=89636 ms=14808 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=8 ao=09baa8e8 ret=0x081d59c2
+f=607 pf=385 day=518058 rnd=89636 ms=14808 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=37 R=22 ao=09baa910 ret=0x081d59c2
+f=608 pf=385 day=518058 rnd=89660 ms=14813 ev=cam view=0 x=1912 y=960 w=800 h=546
+f=609 pf=386 day=518058 rnd=89686 ms=14847 ev=cam view=0 x=1872 y=960 w=800 h=546
+f=610 pf=387 day=518058 rnd=89718 ms=14879 ev=cam view=0 x=1832 y=960 w=800 h=546
+f=610 pf=388 day=518058 rnd=89719 ms=14907 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=8 R=11 ao=09baa8c0 ret=0x081d59c2
+f=610 pf=388 day=518058 rnd=89719 ms=14907 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=10 ao=09baa8e8 ret=0x081d59c2
+f=610 pf=388 day=518058 rnd=89719 ms=14907 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=42 R=27 ao=09baa910 ret=0x081d59c2
+f=610 pf=388 day=518058 rnd=89719 ms=14907 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=34 R=17 ao=09baa960 ret=0x081d59c2
+f=611 pf=388 day=518058 rnd=89750 ms=14912 ev=cam view=0 x=1792 y=960 w=800 h=546
+f=612 pf=389 day=518058 rnd=89774 ms=14946 ev=cam view=0 x=1752 y=960 w=800 h=546
+f=612 pf=390 day=518058 rnd=89775 ms=14973 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=6 R=11 ao=09baa8c0 ret=0x081d59c2
+f=612 pf=390 day=518058 rnd=89775 ms=14973 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=8 ao=09baa8e8 ret=0x081d59c2
+f=612 pf=390 day=518058 rnd=89775 ms=14973 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=47 R=23 ao=09baa910 ret=0x081d59c2
+f=612 pf=390 day=518058 rnd=89775 ms=14973 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=34 R=30 ao=09baa960 ret=0x081d59c2
+f=613 pf=390 day=518058 rnd=89800 ms=14979 ev=cam view=0 x=1712 y=960 w=800 h=546
+f=614 pf=391 day=518058 rnd=89832 ms=15011 ev=cam view=0 x=1672 y=960 w=800 h=546
+f=615 pf=392 day=518058 rnd=89878 ms=15043 ev=cam view=0 x=1632 y=960 w=800 h=546
+f=615 pf=393 day=518058 rnd=89879 ms=15071 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=3 R=8 ao=09baa8c0 ret=0x081d59c2
+f=615 pf=393 day=518058 rnd=89879 ms=15071 ev=vol srv=1 ch=3 file=data/sounds/ambient/erdo.wav L=0 R=1 ao=09baa8e8 ret=0x081d59c2
+f=615 pf=393 day=518058 rnd=89879 ms=15071 ev=vol srv=1 ch=4 file=data/sounds/ambient/opart.wav L=45 R=30 ao=09baa910 ret=0x081d59c2
+f=615 pf=393 day=518058 rnd=89879 ms=15071 ev=vol srv=1 ch=5 file=data/sounds/ambient/mocsar2.wav L=23 R=37 ao=09baa960 ret=0x081d59c2
+f=616 pf=393 day=518058 rnd=89903 ms=15078 ev=cam view=0 x=1592 y=960 w=800 h=546
+f=617 pf=394 day=518058 rnd=89929 ms=15109 ev=cam view=0 x=1552 y=960 w=800 h=546
+f=618 pf=395 day=518058 rnd=89961 ms=15142 ev=cam view=0 x=1536 y=960 w=800 h=546

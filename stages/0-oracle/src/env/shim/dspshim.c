@@ -17,6 +17,8 @@
  * 4. Консоль разработчика: SIGURG → cVOConsole::Edit в начале кадра; ответы консоли дублируются в stderr
  *    строками «console| …» (см. ниже и out/console.md).
  * 5. Падения: SIGSEGV/SIGBUS/… — печать адреса и цепочки кадров с именами (dladdr) строками «dspshim: CRASH».
+ * 6. Журнал звуков (этап 21): THEO_SOUNDLOG=путь — каждый запуск/остановка сэмпла строкой в файл (см. внизу).
+ *    Без переменной перехваты звука только зовут настоящие функции, поведение не меняется.
  */
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -364,11 +366,15 @@ static volatile sig_atomic_t want_console;
 static void on_urg(int sig) { want_console = 1; }
 
 static void mix_window(void);
+static void slog_frame(void);
+static struct timeval shim_t0;     /* старт процесса (журнал звуков: ms=) */
+static unsigned long shim_frame;   /* число вызовов cScreen::BeginRefresh с запуска (журнал звуков: f=) */
 
 void BeginRefresh__7cScreen(void *screen)
 {
     static void (*real)(void *);
     static void (*edit)(void *);
+    shim_frame++;
     if (!real) {
         real = dlsym(RTLD_NEXT, "BeginRefresh__7cScreen");
         edit = dlsym(RTLD_NEXT, "Edit__10cVOConsole");
@@ -381,6 +387,7 @@ void BeginRefresh__7cScreen(void *screen)
         fprintf(stderr, "dspshim: console: Edit__10cVOConsole(%p)\n", obj);
         if (edit) edit(obj);
     }
+    slog_frame();
     mix_window();
     if (real) real(screen);
 }
@@ -458,6 +465,7 @@ static void shim_ctor(void) __attribute__((constructor));
 static void shim_ctor(void)
 {
     struct sigaction sa;
+    gettimeofday(&shim_t0, NULL);
     memset(&sa, 0, sizeof sa);
     sa.sa_sigaction = on_crash;
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
@@ -578,4 +586,285 @@ ssize_t write(int fd, const void *buf, size_t n)
         else fprintf(stderr, "dspshim: mixer gate: no frame for 5 s, mixing without gate\n");
     }
     return r;
+}
+
+/* ------------------------------------------------------------------ журнал звуков (этап 21)
+ * THEO_SOUNDLOG=путь: каждый запуск сэмпла — строка в файл (write без буфера: kill не теряет хвост).
+ * Перехват — экспортные функции libmvos.so.0.9, которые игра (и кнопки самой libmvos — вызовы через перемещения
+ * R_386_PC32, LD_PRELOAD их тоже перехватывает) зовёт по имени:
+ *   __12cData_SamplePCc        cData_Sample::cData_Sample(const char *файл)  (libmvos 0x50640; имя → +0x30)
+ *   Play__12cSoundServerR3cAO  cSoundServer::Play(cAO&)                     (0x82b40)
+ *   PlayLoop__12cSoundServerR3cAO  cSoundServer::PlayLoop(cAO&)             (0x82ba0)
+ *   SetVolume__3cAORC7cVolume  cAO::SetVolume(const cVolume&)               (0x82840)
+ *   Stop__3cAO                 cAO::Stop()                                  (0x82820)
+ *   StopAll__12cSoundServer    cSoundServer::StopAll()                      (0x82c00)
+ * Раскладка (по дизассемблеру libmvos): cAO {+0 cSample*, +4 cSoundServerChannel* (0 — не играет), +8 u16 L,
+ * +0xa u16 R, +0xc short приоритет}; cSoundServer {+0 u32 число каналов, +4 cSoundServerChannel[] по 12 байт:
+ * +4 cSoundChannel*, +8 cAO*}. Канал выбирает GetFreeChannel: свободный, иначе с наименьшим ключом
+ * (приоритет<<16)+(L+R)/2, если он меньше ключа нового звука; нет такого — звук не играет (ch=-1).
+ * Счётчики (см. stages/0-oracle/out/README.md): f — вызовы cScreen::BeginRefresh с запуска; pf — счётчик кадров
+ * провинции *(int*)0x84ca135; day — дата Realm (год·365+месяц·20+день, realm 0x85c0b74 +0x83c), -1 — нет Realm;
+ * rnd — RandomServer.count *(u32*)0x8598718; ms — мс от старта процесса. */
+static int slog_fd = -2;           /* -2 — не открыт, -1 — выключен */
+static int safe_pipe[2] = {-1, -1};
+
+/* прочитать память, не падая на неотображённой: write в канал даёт EFAULT */
+static int safe_read(unsigned long a, void *dst, int n)
+{
+    if (safe_pipe[0] < 0) {
+        if (pipe(safe_pipe) != 0) return 0;
+        fcntl(safe_pipe[0], F_SETFL, O_NONBLOCK);
+        fcntl(safe_pipe[1], F_SETFL, O_NONBLOCK);
+    }
+    if (a < 0x1000 || write(safe_pipe[1], (void *)a, n) != n) return 0;
+    return read(safe_pipe[0], dst, n) == n;
+}
+
+static int slog_on(void)
+{
+    if (slog_fd == -2) {
+        const char *p = getenv("THEO_SOUNDLOG");
+        init();
+        slog_fd = p && *p ? real_open(p, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0644) : -1;
+        if (p && *p) {
+            struct timeval now;
+            gettimeofday(&now, NULL); /* ms= — та же шкала, что у строк журнала: сверка с временем game.tlog/events.log */
+            fprintf(stderr, "dspshim: sound log -> %s (fd %d) ms=%ld\n", p, slog_fd,
+                    (now.tv_sec - shim_t0.tv_sec) * 1000L + (now.tv_usec - shim_t0.tv_usec) / 1000L);
+        }
+        if (slog_fd >= 0) {
+            static const char hdr[] = "# dspshim sound log v1: f pf day rnd ms ev ... (stages/0-oracle/out/README.md)\n";
+            write(slog_fd, hdr, sizeof hdr - 1);
+        }
+    }
+    return slog_fd >= 0;
+}
+
+static void slog(const char *fmt, ...)
+{
+    char buf[1024];
+    int n, day = -1;
+    unsigned long realm = *(unsigned long *)0x85c0b74, ymd[3];
+    struct timeval now;
+    va_list ap;
+    if (realm && safe_read(realm + 0x83c, ymd, sizeof ymd)) day = ymd[0] * 365 + ymd[1] * 20 + ymd[2];
+    gettimeofday(&now, NULL);
+    n = snprintf(buf, sizeof buf, "f=%lu pf=%d day=%d rnd=%lu ms=%ld ", shim_frame, *(int *)0x84ca135, day,
+                 *(unsigned long *)0x8598718,
+                 (now.tv_sec - shim_t0.tv_sec) * 1000L + (now.tv_usec - shim_t0.tv_usec) / 1000L);
+    va_start(ap, fmt);
+    n += vsnprintf(buf + n, sizeof buf - n - 1, fmt, ap);
+    va_end(ap);
+    if (n > (int)sizeof buf - 2) n = sizeof buf - 2;
+    buf[n++] = '\n';
+    write(slog_fd, buf, n);
+}
+
+/* cData_Sample* → имя файла (копия строки из конструктора) */
+#define NSAMP 4096
+static struct { unsigned long obj; char name[72]; } samp[NSAMP];
+
+static const char *sample_name(unsigned long s)
+{
+    static char tmp[80];
+    unsigned i = (s >> 3) % NSAMP, k;
+    for (k = 0; k < NSAMP && samp[i].obj; k++, i = (i + 1) % NSAMP)
+        if (samp[i].obj == s) return samp[i].name;
+    sprintf(tmp, "?%08lx", s);
+    return tmp;
+}
+
+void *__12cData_SamplePCc(void *self, const char *name)
+{
+    static void *(*real)(void *, const char *);
+    void *r;
+    unsigned i, k;
+    if (!real) real = dlsym(RTLD_NEXT, "__12cData_SamplePCc");
+    r = real(self, name);
+    if (slog_on()) {
+        i = ((unsigned long)self >> 3) % NSAMP;
+        for (k = 0; k < NSAMP && samp[i].obj && samp[i].obj != (unsigned long)self; k++) i = (i + 1) % NSAMP;
+        if (k < NSAMP) {
+            const char *b = name ? name : "?";
+            samp[i].obj = (unsigned long)self;
+            strncpy(samp[i].name, b, sizeof samp[i].name - 1);
+            samp[i].name[sizeof samp[i].name - 1] = 0;
+        }
+        slog("ev=load obj=%08lx file=%s", (unsigned long)self, name ? name : "?");
+    }
+    return r;
+}
+
+/* серверы звука: номер по порядку появления; что, по нашим сведениям, играет на каждом канале (для ev=end) */
+#define NSRV 4
+#define NCH 64
+static unsigned long srv_ptr[NSRV];
+static unsigned long srv_ao[NSRV][NCH];
+static int nsrv;
+
+static int srv_id(unsigned long s)
+{
+    int i;
+    for (i = 0; i < nsrv; i++) if (srv_ptr[i] == s) return i;
+    if (nsrv < NSRV) {
+        unsigned long n = 0;
+        safe_read(s, &n, 4);
+        srv_ptr[nsrv] = s; memset(srv_ao[nsrv], 0, sizeof srv_ao[nsrv]);
+        slog("ev=srv srv=%d n=%lu obj=%08lx", nsrv, n, s);   /* новый сервер звука: число каналов */
+        return nsrv++;
+    }
+    return -1;
+}
+
+static const char *where(unsigned long a)
+{
+    static char buf[96];
+    Dl_info di;
+    const char *b;
+    if (a >= 0x8048000 && a < 0x9000000) { sprintf(buf, "0x%08lx", a); return buf; }
+    if (dladdr((void *)a, &di) && di.dli_fname) {
+        b = strrchr(di.dli_fname, '/');
+        sprintf(buf, "%.40s+0x%lx", b ? b + 1 : di.dli_fname, a - (unsigned long)di.dli_fbase);
+    } else sprintf(buf, "0x%08lx", a);
+    return buf;
+}
+
+static int ao_where(unsigned long ao, unsigned long chan);
+
+static void play_common(const char *ev, const char *sym, unsigned long srv, unsigned long ao, unsigned long ret)
+{
+    static void (*real[2])(unsigned long, unsigned long);
+    int k = ev[0] == 'l', id, ch = -1, was;
+    unsigned long n = 0, base = 0, before[NCH], chan, ev_ao = 0, ev_s;
+    unsigned short l, r;
+    short pri;
+    char evict[96];
+    if (!real[k]) real[k] = dlsym(RTLD_NEXT, sym);
+    if (!slog_on()) { real[k](srv, ao); return; }
+    srv_id(srv);
+    n = ((unsigned long *)srv)[0];
+    base = ((unsigned long *)srv)[1];
+    if (n > NCH) n = NCH;
+    memset(before, 0, sizeof before);
+    if (base) { unsigned long i; for (i = 0; i < n; i++) safe_read(base + i * 12 + 8, &before[i], 4); }
+    /* этот cAO уже звучит: Play сначала снимет его с прежнего канала (cAO::Stop внутри libmvos — мимо перехвата) */
+    was = ((unsigned long *)ao)[1] ? ao_where(ao, ((unsigned long *)ao)[1]) : -1;
+    if (was >= 0) srv_ao[was / 256][was % 256] = 0;
+    real[k](srv, ao);
+    l = *(unsigned short *)(ao + 8); r = *(unsigned short *)(ao + 0xa); pri = *(short *)(ao + 0xc);
+    chan = ((unsigned long *)ao)[1];
+    if (chan && base && chan >= base && (chan - base) % 12 == 0 && (chan - base) / 12 < n) ch = (chan - base) / 12;
+    strcpy(evict, "-");
+    if (ch >= 0) {
+        ev_ao = before[ch];
+        if (ev_ao && ev_ao != ao && safe_read(ev_ao, &ev_s, 4)) sprintf(evict, "%.80s", sample_name(ev_s));
+        else if (ev_ao == ao) strcpy(evict, "self");
+    }
+    id = srv_id(srv);
+    if (id >= 0 && ch >= 0 && ch < NCH) srv_ao[id][ch] = ao;
+    slog("ev=%s srv=%d ch=%d file=%s L=%u R=%u pri=%d key=%ld ao=%08lx evict=%s was=%d ret=%s", ev, id, ch,
+         sample_name(((unsigned long *)ao)[0]), l, r, pri, ((long)pri << 16) + ((l + r) >> 1), ao, evict,
+         was < 0 ? -1 : was % 256, where(ret));
+}
+
+void Play__12cSoundServerR3cAO(void *srv, void *ao)
+{
+    play_common("play", "Play__12cSoundServerR3cAO", (unsigned long)srv, (unsigned long)ao,
+                (unsigned long)__builtin_return_address(0));
+}
+
+void PlayLoop__12cSoundServerR3cAO(void *srv, void *ao)
+{
+    play_common("loop", "PlayLoop__12cSoundServerR3cAO", (unsigned long)srv, (unsigned long)ao,
+                (unsigned long)__builtin_return_address(0));
+}
+
+/* канал этого cAO на известном сервере: srv*256+ch, -1 — не нашли */
+static int ao_where(unsigned long ao, unsigned long chan)
+{
+    int i;
+    unsigned long base, n;
+    for (i = 0; i < nsrv; i++) {
+        if (!safe_read(srv_ptr[i], &n, 4) || !safe_read(srv_ptr[i] + 4, &base, 4)) continue;
+        if (chan >= base && (chan - base) % 12 == 0 && (chan - base) / 12 < n) return i * 256 + (chan - base) / 12;
+    }
+    return -1;
+}
+
+void SetVolume__3cAORC7cVolume(void *ao_, const unsigned short *vol)
+{
+    static void (*real)(void *, const unsigned short *);
+    unsigned long ao = (unsigned long)ao_, chan = ((unsigned long *)ao)[1];
+    unsigned short l0 = *(unsigned short *)(ao + 8), r0 = *(unsigned short *)(ao + 0xa);
+    int w;
+    if (!real) real = dlsym(RTLD_NEXT, "SetVolume__3cAORC7cVolume");
+    real(ao_, vol);
+    /* только громкость звучащего сэмпла, и только если поменялась (перед Play игра ставит громкость всегда) */
+    if (chan && slog_on() && (vol[0] != l0 || vol[1] != r0)) {
+        w = ao_where(ao, chan);
+        slog("ev=vol srv=%d ch=%d file=%s L=%u R=%u ao=%08lx ret=%s", w < 0 ? -1 : w / 256, w < 0 ? -1 : w % 256,
+             sample_name(((unsigned long *)ao)[0]), vol[0], vol[1], ao, where((unsigned long)__builtin_return_address(0)));
+    }
+}
+
+void Stop__3cAO(void *ao_)
+{
+    static void (*real)(void *);
+    unsigned long ao = (unsigned long)ao_, chan = ((unsigned long *)ao)[1];
+    int w;
+    if (!real) real = dlsym(RTLD_NEXT, "Stop__3cAO");
+    if (chan && slog_on()) {
+        w = ao_where(ao, chan);
+        if (w >= 0) srv_ao[w / 256][w % 256] = 0;
+        slog("ev=stop srv=%d ch=%d file=%s ao=%08lx ret=%s", w < 0 ? -1 : w / 256, w < 0 ? -1 : w % 256,
+             sample_name(((unsigned long *)ao)[0]), ao, where((unsigned long)__builtin_return_address(0)));
+    }
+    real(ao_);
+}
+
+void StopAll__12cSoundServer(void *srv)
+{
+    static void (*real)(void *);
+    int id;
+    if (!real) real = dlsym(RTLD_NEXT, "StopAll__12cSoundServer");
+    if (slog_on()) {
+        id = srv_id((unsigned long)srv);
+        if (id >= 0) memset(srv_ao[id], 0, sizeof srv_ao[id]);
+        slog("ev=stopall srv=%d ret=%s", id, where((unsigned long)__builtin_return_address(0)));
+    }
+    real(srv);
+}
+
+/* в начале кадра: каналы, где наш сэмпл больше не стоит (доиграл — микшер снял, или его сняли мимо перехватов) */
+static void slog_frame(void)
+{
+    int i, c;
+    unsigned long n, base, cur, s;
+    if (slog_fd < 0) return;
+    slog("ev=tick"); /* начало кадра f: счётчики f/pf/ms — шкала времени, по ней ввод сценария (events.log) кладётся на кадр */
+    for (i = 0; i < nsrv; i++) {
+        if (!safe_read(srv_ptr[i], &n, 4) || !safe_read(srv_ptr[i] + 4, &base, 4)) continue;
+        if (n > NCH) n = NCH;
+        for (c = 0; c < (int)n; c++) {
+            if (!srv_ao[i][c]) continue;
+            if (safe_read(base + c * 12 + 8, &cur, 4) && cur == srv_ao[i][c]) continue;
+            s = 0;
+            safe_read(srv_ao[i][c], &s, 4);
+            slog("ev=end srv=%d ch=%d file=%s ao=%08lx", i, c, sample_name(s), srv_ao[i][c]);
+            srv_ao[i][c] = 0;
+        }
+    }
+    /* камера провинции (слушатель звука, этап 21): curProvince 0x865aa80 → вид +0x40b30, viewX/Y +0x40dc0/4, окно карты
+     * +0x40dc8 → ширина/высота +0x30/+0x34; строка ev=cam — при смене. Снята в начале кадра f: действует с кадра провинции pf+1. */
+    {
+        static long last[5] = {-1, -1, -1, -1, -1};
+        unsigned long p = *(unsigned long *)0x865aa80, win = 0;
+        long v[5];
+        int ok = p && safe_read(p + 0x40b30, &v[0], 4) && safe_read(p + 0x40dc0, &v[1], 4) && safe_read(p + 0x40dc4, &v[2], 4)
+                 && safe_read(p + 0x40dc8, &win, 4) && win && safe_read(win + 0x30, &v[3], 4) && safe_read(win + 0x34, &v[4], 4);
+        if (ok && memcmp(v, last, sizeof v)) {
+            memcpy(last, v, sizeof v);
+            slog("ev=cam view=%ld x=%ld y=%ld w=%ld h=%ld", v[0], v[1], v[2], v[3], v[4]);
+        }
+    }
 }

@@ -1,0 +1,103 @@
+// Связка звука с оболочкой (этап 21): камера вида провинции → слушатель звука (Runner.listener), переходы состояния
+// оболочки → звуки интерфейса (SoundModule.ui). Точки оригинала — stages/21-sound/out/events-gap.md §3.
+import type { SoundListener, UiSound } from '../core/index.ts';
+import { pressedOf } from '../input/index.ts';
+import { mapWindow } from '../view/province/index.ts';
+import type { Action, ShellState } from './shell.ts';
+import type { InputEvent } from '../input/index.ts';
+import { MODE_INFO, MODE_STORAGE, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
+import { windowsOpen } from './panels/windows.ts';
+import { parseWav, wavChannel } from '@loaders/formats/wav.ts';
+import { webAudioMixer, type AudioCtx, type DecodedSample, type WebAudioMixer } from '../platform/webaudio.ts';
+import { originalSound, type Sound } from '../sound/index.ts';
+import type { ModuleRegistry } from '../core/index.ts';
+
+/** wav → отсчёты каналов (загрузчик этапа 2). */
+export function decodeWav(bytes: Uint8Array): DecodedSample {
+  const w = parseWav(bytes);
+  return { rate: w.fmt.sampleRate, channels: Array.from({ length: w.fmt.channels }, (_, i) => wavChannel(w, i)) };
+}
+
+/** Звук страницы: микшер WebAudio над файлами игры и реестр с ним (`sound=original` набора модулей). */
+export function pageSound(read: (path: string) => Promise<Uint8Array>, context: () => AudioCtx, registry: ModuleRegistry):
+  { mixer: WebAudioMixer; registry: ModuleRegistry } {
+  const mixer = webAudioMixer({ context, read, decode: decodeWav });
+  const make = (): Sound => originalSound({ mixer, lengthUs: f => mixer.lengthUs(f) });
+  return { mixer, registry: { ...registry, sound: { ...registry.sound, original: make } } };
+}
+
+/** Камера экрана провинции (ProvCam: положение, вид 0/1/2, окно карты с панелью или без); не провинция — null. */
+export function soundListenerOf(s: ShellState): SoundListener | null {
+  const c = s.prov;
+  if (s.screen !== 'game' || !c) return null;
+  const w = mapWindow(c.panel);
+  return { view: c.viewId, x: c.view.x, y: c.view.y, w: w.w, h: w.h };
+}
+
+/** Тянут ли ползунок со звуком: cVOSlider::vslot2 0x82ceee0 играет, только если ползунку задан сервер и AO (+0x94/+0x98).
+ *  Ползунки окна Settings (Realm и провинции, FUN_08166950) — без звука ✅ settings-1 этапа 21 (Soundfx протащен до края —
+ *  ни одной строки slider3); шкала времени Realm (cVOTime) — ❓ не сверено, звук оставлен. */
+const sliding = (s: ShellState): boolean => s.sliderDrag !== undefined && s.sliderDrag !== null;
+
+/** Кнопка вида провинции по номеру вида (cVOProvince: ближний +0x128bc, дальний +0x129ac, карта +0x12a9c — FUN_080befe0). */
+export const VIEW_BUTTONS = ['prov-near', 'prov-far', 'prov-provmap'] as const;
+/** Нажатие кнопки текущего вида — FUN_080befe0 0x80befe0 📖: Release всех трёх, затем cVOAButton::Press кнопки вида
+ *  (после Release она отжата — Press звучит всегда). Зовут: смена вида (FUN_081d8970 / FUN_081d8c30 / FUN_081d8ed0 →
+ *  сообщение 0x2d, cVOProvince::Notify), «в руке» постройка (mouseState 5, cVOProvince.c 0x80c0…: FUN_080befe0) и щелчок ею
+ *  (сообщение 0x2c). ✅ views-1: кнопка вида звучит на нажатие и ещё раз на отпускание (Notify → смена вида) — тот же AO. */
+export const viewButtonSound = (viewId: number): UiSound => ({ kind: 'button', id: VIEW_BUTTONS[viewId] ?? VIEW_BUTTONS[0] });
+
+const REALM_PAUSE = 'pause'; // id кнопки Pause cVOTime на экране Realm (view/realm PAUSE_BUTTON)
+const KEY_F1 = 0x26, KEY_F3 = 0x28, SHIFT = 1; // число: eKeyCode F1…F3 (FUN_081e2330 case 0x26…0x28), бит Shift
+
+/** Звуки интерфейса по переходу оболочки `a` → `b` 📖: кнопка нажата (взведена в фокусе — cVOAButton::Press, libmvos+0x46570:
+ *  звук, если кнопка ещё не нажата; AO свой у каждой кнопки — `id`; горячая клавиша не звучит ❓), ползунок начали /
+ *  перестали тянуть (cVOSlider::vslot2 0x82ceee0), в провинции сменилось выделение людей на непустое (FUN_081de5d0 команды
+ *  выбора 0xa…0x10 → button1 таблицы), смена вида (кнопкой, щелчком выбора точки, F1–F3 — функции вида шлют 0x2d всегда,
+ *  даже если вид тот же 📖), открытие сетки построек (FUN_080fd5d0) — нажатие кнопки текущего вида (viewButtonSound). */
+export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSound[] {
+  const out: UiSound[] = [];
+  const pb = pressedOf(b.buttons);
+  // кнопка паузы Realm — cVOTime: её нажатое состояние ведёт время (timeButton), щелчок по нажатой — Release без звука
+  if (pressedOf(a.buttons) === null && pb !== null) out.push(b.screen === 'realm' && pb === REALM_PAUSE ? { kind: 'timeButton', act: 'click' } : { kind: 'button', id: pb });
+  const sa = sliding(a), sb = sliding(b);
+  if (sa !== sb) out.push({ kind: 'slider', on: sb });
+  const ma = a.prov?.selectedMen ?? [], mb = b.prov?.selectedMen ?? [];
+  if (b.screen === 'game' && mb.length && (ma.length !== mb.length || mb.some((x, i) => ma[i] !== x))) out.push({ kind: 'select' });
+  if (b.screen === 'game' && a.prov && b.prov) {
+    const fkey = e?.kind === 'key' && e.code >= KEY_F1 && e.code <= KEY_F3 && !(e.code === KEY_F1 && (e.qualifier & SHIFT)) && !windowsOpen(a.windows);
+    // открыли сетку построек (FUN_080fd5d0 0x80fd615 зовёт FUN_080befe0) — тоже нажатие кнопки вида ✅ build-1
+    const grid = (c: ShellState['prov']) => !!c?.panels?.side.open && c.panels.side.child === 'build';
+    if (a.prov.viewId !== b.prov.viewId || fkey || (!grid(a.prov) && grid(b.prov))) out.push(viewButtonSound(b.prov.viewId));
+  }
+  return out;
+}
+
+const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.button; cBigMap::vslot2 — param_2[1] == 2)
+
+/** Щелчок по провинции на карте Realm — button3 (FUN_081a9500 0x81a954a 📖: звук до всех проверок, если под точкой провинция).
+ *  Кто зовёт FUN_081a9500 (cBigMap::vslot2): режим 0 и 3 — правая кнопка, режимы 1/2 (Storage / Info: выбор провинции) —
+ *  левая; окна Realm и модальные окна съедают ввод раньше карты. `c` — контекст панелей Realm (null — партии нет). */
+export function realmClickSound(s: ShellState, e: InputEvent, c: Pick<RealmPanelCtx, 'provinceAt' | 'onMap'> | null): boolean {
+  if (s.screen !== 'realm' || e.kind !== 'down' || !c || windowsOpen(s.windows)) return false;
+  const r = s.realmPanels;
+  if (r && realmPanelOpen(r)) return false;
+  const mode = r?.mode ?? 0;
+  const button = mode === MODE_STORAGE || mode === MODE_INFO ? 0 : RIGHT;
+  return e.button === button && c.onMap(e.x, e.y) && c.provinceAt(e.x, e.y) !== null;
+}
+
+/** Звуки кнопок панелей построек по сработавшей кнопке (её команда — в действиях оболочки) 📖: Governor / Upgrade дворца
+ *  (cVOBldPalace::Notify 0xdf / 0xe7 → governor.wav), Ceremony пирамиды (cVOBldPyramid::Notify 0xe8 → fopap.wav) — звук на
+ *  Notify кнопки, до исполнения (прошла ли церемония — не важно). Снос (demolish.wav на Yes окна cConfirmVO) — по событию
+ *  buildingDemolished модуля звука, здесь не задваивается. */
+export function soundActions(actions: readonly Action[]): UiSound[] {
+  const out: UiSound[] = [];
+  for (const a of actions) {
+    if (a.type !== 'command') continue;
+    const t = a.command.type;
+    if (t === 'buyGovernor' || t === 'upgradePalace') out.push({ kind: 'governor' });
+    else if (t === 'ceremony') out.push({ kind: 'ceremony' });
+  }
+  return out;
+}

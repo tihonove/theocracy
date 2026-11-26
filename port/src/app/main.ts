@@ -11,6 +11,8 @@ import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
 import { loadNormalize, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
 import { PLAY_MODULES, REGISTRY } from '../registry.ts';
+import { pageSound } from './sound.ts';
+import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -29,7 +31,12 @@ async function main(): Promise<void> {
   const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
   // набор модулей — из адреса страницы (?modules=economy=stub), как в лаборатории; без него — PLAY_MODULES (экономика оригинала)
   const modules = new URLSearchParams(location.search).get('modules') ?? PLAY_MODULES;
-  const app = await AppSession.open(files, modules, REGISTRY, saves);
+  // этап 21: звук — WebAudio 22050 Гц; контекст — после первого жеста пользователя (autoplay); ?mute — без звука
+  const snd = pageSound(p => files.read(p), () => new AudioContext({ sampleRate: MIX_RATE }) as unknown as AudioCtx, REGISTRY);
+  if (new URLSearchParams(location.search).has('mute')) snd.mixer.setMuted(true);
+  const unlock = () => snd.mixer.unlock();
+  for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, unlock, { capture: true });
+  const app = await AppSession.open(files, modules, snd.registry, saves);
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(SCREEN_W, SCREEN_H);
@@ -51,6 +58,9 @@ async function main(): Promise<void> {
     // «Stored» Province Info — то, что рисует панель (только готовые склады, info-windows.ts; этап 16, В2 — запись этапа 15)
     stored: (i: number) => app.game ? storedInStores(app.game.state.save.game.realm.provinces.items[i]) : null,
     day: () => app.game?.state.save.game.realm.day ?? null,
+    // этап 21: звук — журнал звуков (вид журнала эталона) и состояние микшера
+    soundLog: () => app.sound?.logText() ?? [],
+    audio: () => ({ unlocked: snd.mixer.unlocked, ...snd.mixer.stats() }), // этап 21: контекст, мастер, голоса (Playwright)
   };
 
   const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);

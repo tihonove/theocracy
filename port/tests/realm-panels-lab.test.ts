@@ -63,7 +63,7 @@ describe('свои состояния этапа 14, кусок Б (панели
     expect(relationTo(st('realm-allied'), 1, 0)).toBe(5);
     expect(knownTribes(st('realm-war'), 0)).toEqual([1, 3]);
     expect(knownTribes(st('realm-no-contact'), 0)).toEqual([]);
-    expect(st('realm-settings').settings).toMatchObject({ value51: 150, volume: 200, unk2: 300, unkLast: 0 });
+    expect(st('realm-settings').settings).toMatchObject({ value51: 150, volume: 200, ambient: 300, unkLast: 0 });
   });
   it('адрес вида: dialog, sel, jewels, mode, open, limit', () => {
     const s = st('realm-relations');
