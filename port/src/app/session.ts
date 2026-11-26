@@ -594,13 +594,14 @@ export class AppSession {
     const p = st.save.game.realm.provinces.items[i], tribe = playerTribeOf(st), n = Math.max(0, provinceFrames(st) - Math.max(0, f0));
     const help = n > 0 ? this.hoverHelp() : undefined;
     for (let k = 0; k < n; k++) {
-      // кусок В: FUN_080bb590 — подсказка под курсором до cProvince::Do и Process 0x40 этого кадра (❓ порядок с Process)
+      this.msgBar = msgBarTick(this.msgBar);
+      // кусок В: FUN_080bb590 — подсказка под курсором; после Process 0x40: между кадрами у эталона +0x7c = 10 (✅ 15 кадров
+      // help_frames.py — Process ставит 9 после неё, значит она — позже Process и до рисования ❓)
       if (help !== undefined) {
         const ptr = this.shell.pointer, moved = !this.helpPointer || ptr.x !== this.helpPointer.x || ptr.y !== this.helpPointer.y;
         this.msgBar = msgBarHover(this.msgBar, help, moved);
         this.helpPointer = { ...ptr };
       }
-      this.msgBar = msgBarTick(this.msgBar);
       if (tutorActive(st.save.game.scenarioId, i, hostilesPresent(p, tribe))) {
         const r = tutorStep(this.tutor);
         this.tutor = r.tutor;

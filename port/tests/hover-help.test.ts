@@ -137,7 +137,7 @@ describe('ввод → полоса (AppSession): движение мыши за
     const tick0 = app.game!.state.tick;
     app.tick(PROVINCE_FRAME_US);
     expect(msgBarShown(app.msgBar)).toEqual({ help: 'Province Info Panel (I)' });
-    expect(app.msgBar.helpT).toBe(9); // число: +0x7c = 10, затем Process −1
+    expect(app.msgBar.helpT).toBe(10); // число: +0x7c = 10 после Process кадра (как у эталона между кадрами)
     expect(app.game!.state.tick).toBe(tick0 + 1); // такт тот же, что без мыши: вид и ввод симуляцию не трогают
     app.input({ kind: 'move', x: 5, y: 10 }); // число: фон верхней полосы — «NULL»
     app.tick(PROVINCE_FRAME_US);
