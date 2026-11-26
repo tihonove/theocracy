@@ -1,0 +1,52 @@
+{
+ "mode": "cpu4",
+ "wallMs": 35002.3,
+ "rafCalls": 1584,
+ "province": {
+  "frames": 420,
+  "expected": 420,
+  "fps": 12,
+  "lostPct": 0,
+  "intervalMsRafTs": {
+   "n": 419,
+   "mean": 83.3,
+   "median": 83.3,
+   "p95": 83.4,
+   "sd": 1.6
+  }
+ },
+ "loopWorkMs": {
+  "n": 1584,
+  "mean": 11.3,
+  "median": 1.4,
+  "p95": 45.2,
+  "sd": 17.2
+ },
+ "tickOnProvinceFrameMs": {
+  "n": 420,
+  "mean": 4,
+  "median": 3.8,
+  "p95": 6.1,
+  "sd": 1.2
+ },
+ "renderOnCallMs": {
+  "n": 420,
+  "mean": 33.3,
+  "median": 31.5,
+  "p95": 46.2,
+  "sd": 6.5
+ },
+ "renderCalls": 420,
+ "load": {
+  "before": [
+   3.3,
+   3.3,
+   3.5
+  ],
+  "after": [
+   3.4,
+   3.3,
+   3.5
+  ]
+ }
+}

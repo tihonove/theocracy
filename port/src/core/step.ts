@@ -26,6 +26,7 @@
 import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
+import type { RngState } from './random.ts';
 import { SIM_ASPECTS, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
 import {
   PROVINCE_FRAME_US, clampTimeScale, provinceFrameDue, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
@@ -143,10 +144,11 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       aiManaOnProvinceEnter(s.save, ctx.params);
       // подготовка карты (vslot1 +0x3d1 анимации, +0xa7a птицы, +0xb27 Place построек — ГСЧ) — между AISpawnArmy и
       // AIPlaceWorkers: модуль ИИ зовёт её между ними (SimContext.mapPrep), иначе — сразу после него (этап 26)
-      let prepped = false;
+      let prepped = false, prepRng: RngState | undefined;
       const mapPrep = (): void => {
         if (prepped) return;
         prepped = true;
+        prepRng = { ...ctx.rng }; // виду: стартовые кадры анимаций карты и птиц (этап 25) — копия, ГСЧ не тратится
         mods.combat.mapPrep?.(s, c.province, ctx);
         mods.economy.placeBuildings?.(s, c.province, ctx);
       };
@@ -162,7 +164,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       if (battle) mods.ai.battleInit?.(s, c.province, ctx); // cBattleAI::Init 0x805f200 — до точек входа (этап 17)
       const ops = ctx.battleOps?.(s, c.province); // FUN_081c6500: люди точек входа — в провинцию (шов боя; этап 17)
       if (ops) placeEntryMen(s.save, c.province, ops);
-      s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0, owner: s.save.game.realm.provinces.items[c.province].owner };
+      s.screen = { kind: 'province', province: c.province, accUs: PROVINCE_FRAME_US, frames: 0, owner: s.save.game.realm.provinces.items[c.province].owner, prepRng };
       mods.missions.provinceEnter?.(s, c.province, ctx); // список миссий провинции и MissionList_Start (0x81c8f83, конец входа; этап 12)
       mods.combat.radarPrep?.(s, c.province, ctx); // земля радара FUN_08124a80 (vslot1+0xdd0, после MissionList_Start — ГСЧ; этап 26)
       ctx.emit({ type: 'enteredProvince', province: c.province });

@@ -12,9 +12,10 @@ import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
 import type { PeopleOptions } from './people.ts';
 import type { MissileSprite } from './missiles.ts';
-import { paintProvince, provinceFiles, sceneMap } from './scene.ts';
+import { paintProvince, provinceFiles, sceneMap, type ProvinceScene } from './scene.ts';
 import { paintRadar, radarFiles, radarTerrain, rngDither, type RadarImage } from './radar.ts';
 import type { ProvinceMap } from './terrain.ts';
+import { animClock, type AnimClock } from './anim.ts';
 
 export const SIDE_PANEL = 'data/panel/fopanel2.raw';
 /** Курсор провинции — cSprClick над data/pointer/move.spn (✅ этап 2 refs.md: cursor-move на кадре провинции). */
@@ -39,6 +40,10 @@ export interface ProvinceScreen {
   missiles?: readonly MissileSprite[];
   /** Поверх карты, до боковой панели и украшений рамки (этап 14: рамка выделения — конец cProvince::Paint 0x81d93b0). */
   over?: (f: Frame) => void;
+  /** Часы анимаций карты (этап 25, anim.ts): из состояния — screenFromState. */
+  anim?: AnimClock;
+  /** Анимации построек: подстановка включённости и фазы (сверка с эталоном, scene.ts). */
+  bldAnims?: ProvinceScene['bldAnims'];
 }
 
 export interface FogContext { tribes: readonly Tribe[]; playerTribe: number; forestPercent: number }
@@ -74,6 +79,7 @@ export function screenFromState(s: GameState, index: number, over: Partial<Provi
     province: p, index, view: { x: p.viewX, y: p.viewY }, viewId, panel: p.panelToggle !== 0,
     top: { day: g.realm.day, jewel: t.jewel, mana: t.mana, view: viewId }, people: { playerTribe: tribe },
     fog: { tribes: g.tribes, playerTribe: tribe, forestPercent: params.VRADIUS_PERCENT_IN_FOREST },
+    anim: animClock(s, index, viewId),
     ...over,
   };
 }
@@ -89,7 +95,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
     return;
   }
   const win = mapWindow(s.panel);
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles });
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles, anim: s.anim, bldAnims: s.bldAnims });
   s.over?.(f);
   if (s.panel) { paintSidePanel(f, res); s.side?.(f); }
   paintCorners(f, res);

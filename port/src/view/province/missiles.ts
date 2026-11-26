@@ -4,7 +4,7 @@
 //   cArrow::vslot3 0x8257690 (так же cSpear, cRocket): кадр data/bullet/<вид>.spn номер = направление +0x42 (32 направления,
 //     FUN_08146500), PutAnimBitmap (vslot 0x34, прозрачный 0) в (точка +0x20/+0x24 − камера + окно) + смещение кадра 📖;
 //   cBullet (мушкет, пушка): data/8/bullet/bullet.raw (2×2) в ту же точку ❓ (vslot3 cBullet не разобран — как cArrow
-//     без направления; вспышки gunshoot/musketshoot, взрыв gunboom/musketboom — cAnimUFO, не рисуются ❓).
+//     без направления); вспышки gunshoot/musketshoot, взрывы gunboom/musketboom — cAnimUFO, ufoanim.ts (этап 25).
 
 import { blit, type BlitMode, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
