@@ -28,18 +28,24 @@ import { withMagicValues } from './magic-values.ts';
 import { AppSession } from './session.ts';
 import { governorScan, governorWarning, govWarnIdle, TUTOR_DURATIONS } from './warnings.ts';
 import type { LabView } from '../lab/views.ts';
+import { keySelectTokens } from './keysel.ts';
+import { PROPHECY_START_PROVINCE } from './shell.ts';
+import { PROPHECY_TRIBE } from '../view/province/index.ts';
 
 export interface MsgBarLabOpts extends ProvinceLabOpts { msgs?: string[]; ticks?: number;
   /** Кусок В: курсор (подсказка объекта под ним), постройка боковой панели, числа панелей (модули адреса). */
   at?: { x: number; y: number }; bld?: number; values?: PanelValues;
   /** Кусок В2: выделенные люди (панель людей / одного). */
-  men?: number[] }
+  men?: number[];
+  /** Этап 31, Г1: Alt + буква по порядку (keysel=p,shift+y): выделенные — панель людей, никого — warning_nomantype в полосе. */
+  keysel?: string[] }
 
 export function msgBarLabOpts(q: URLSearchParams, base: ProvinceLabOpts): MsgBarLabOpts {
   const m = q.get('msgs'), t = Number(q.get('ticks')), at = (q.get('at') ?? '').split(',').map(Number), bld = Number(q.get('bld'));
   return { ...base, msgs: m ? m.split(',').filter(Boolean) : undefined, ticks: q.get('ticks') !== null && !Number.isNaN(t) ? t : undefined,
     at: at.length === 2 && at.every(Number.isFinite) && q.get('at') ? { x: at[0], y: at[1] } : undefined, bld: q.get('bld') && Number.isFinite(bld) ? bld : undefined, // число: 2 — x,y
-    men: q.get('men') ? (q.get('men') ?? '').split(',').map(Number).filter(Number.isFinite) : undefined };
+    men: q.get('men') ? (q.get('men') ?? '').split(',').map(Number).filter(Number.isFinite) : undefined,
+    keysel: q.get('keysel') ? (q.get('keysel') ?? '').split(',').filter(Boolean) : undefined };
 }
 
 /** Сообщения по условиям состояния (вид без msgs): наместник (FUN_081d86d0 на первом рабе и первой постройке не-школе / школе),
@@ -61,7 +67,17 @@ export function stateWarnings(state: GameState, prov: number): string[] {
 }
 
 /** Полоса вида: сообщения по порядку (часы 0), затем ticks кадров. С курсором (кусок В) сообщения — только из msgs. */
+/** keysel → men и предупреждения (по выделению в провинции адреса; app/keysel.ts). */
+export function withKeysel(state: GameState, o: MsgBarLabOpts): MsgBarLabOpts {
+  if (!o.keysel) return o;
+  const prov = o.prov ?? PROPHECY_START_PROVINCE, p = state.save.game.realm.provinces.items[prov];
+  if (!p) return o;
+  const r = keySelectTokens(p, PROPHECY_TRIBE, o.keysel);
+  return { ...o, keysel: undefined, men: r.men, msgs: [...(o.msgs ?? []), ...r.warnings] }; // keysel снят — второй вызов ничего не добавит
+}
+
 export function msgBarLabBar(state: GameState, o: MsgBarLabOpts): MsgBar {
+  o = withKeysel(state, o);
   let b = msgBarEmpty();
   for (const k of o.msgs ?? (o.at ? [] : stateWarnings(state, o.prov ?? 0x19))) b = msgBarPost(b, k, TUTOR_DURATIONS[k]); // число: провинция 25 по умолчанию
   for (let i = 0; i < (o.ticks ?? 0); i++) b = msgBarTick(b);
@@ -75,6 +91,7 @@ const apps = new WeakMap<FileSource, Promise<AppSession>>();
 export async function msgBarLabRender(files: FileSource, state: GameState, o: MsgBarLabOpts = {}, bar?: MsgBar): Promise<{ f: Frame; bar: MsgBar }> {
   if (!apps.has(files)) apps.set(files, AppSession.open(files));
   const app = await apps.get(files)!;
+  o = withKeysel(state, o);
   const sc = await provinceLabScreen(app, state, o);
   let b = bar ?? msgBarLabBar(state, { ...o, ticks: o.at ? 0 : o.ticks });
   let side: ((f: Frame) => void) | undefined;

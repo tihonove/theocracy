@@ -134,6 +134,10 @@ FUN_081e2120; иначе Alt (+0x77/+0x78) — FUN_081e1aa0; иначе FUN_081e
 (после правки: ползунок блока значков снимается при показе панели — было 927 точек), полоса 3/3 — 100 % при +0x84 из меток.
 Тесты без эталона — `port/tests/keysel.test.ts` (таблица клавиш, маршрут Ctrl/Alt, все 14 наборов на собранном поле, Shift,
 порядок, ввод AppSession → manSelect, warning_nomantype, Alt + m/F2/стрелка).
+Состояния каталога (без эталона, юнит-тест там же): `built/keysel-nospy` (Alt+y — warning_nomantype), `built/keysel-priests` (Alt+p — 3,
+Alt+w — никого), `built/keysel-wounded` (Alt+n — №775, №791), `built/keysel-rare` (Alt+j, Alt+t, Alt+d — наборы 4, 9, 5); лаборатория —
+вид `msgbar` с `keysel=`. Для Г2 новых состояний сверх `bldsel-blacksmith(-building)` нет: панель зависит только от типа постройки
+в руке (адрес `place=`) и готовой кузницы — от ресурсов не зависит (FUN_080fbb70, cVOManPic::Paint), иной вид панели дать нечем.
 
 ### Г2 — выбор касты для ставящейся постройки (cVOBuildingSelection 0x80fb1e0)
 

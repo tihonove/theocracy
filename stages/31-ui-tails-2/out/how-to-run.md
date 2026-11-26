@@ -67,7 +67,16 @@ f — солдаты без командира, h — герои, l — кома
 t — погонщики лам и торговцы, a — все. С Shift — добавить/снять (переключить). Никого — в нижней полосе красным «You do not have
 this type of man». Панель людей (если боковая панель показана — пробел) показывает выделенных.
 
-Лаборатория: полоса с предупреждением — `?view=msgbar&state=init&msgs=warning_nomantype`.
+Лаборатория (`/lab.html`), вид `msgbar` с `keysel=<буквы через запятую>` (Alt + буква по порядку от пустого выделения, `shift+y` — с
+Shift): выделенные — на панели людей, «никого» — `warning_nomantype` в полосе.
+
+| Адрес | Что видно |
+|---|---|
+| `?view=msgbar&state=init&keysel=y` | два шпиона на панели людей |
+| `?view=msgbar&state=built/keysel-nospy&keysel=y` | шпионов нет — «You do not have this type of man» |
+| `?view=msgbar&state=built/keysel-priests&keysel=p` | три жреца |
+| `?view=msgbar&state=built/keysel-wounded&keysel=n` | раненые бойцы (подчинённый Comm1 и лучник) |
+| `?view=msgbar&state=built/keysel-rare&keysel=t` | погонщик лам (командир) и торговец; `keysel=j` — ягуар, `keysel=d` — Wonderbow |
 
 Тесты: `cd port && npx vitest run tests/keysel.test.ts tests/keysel-oracle.test.ts`.
 Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/keysel_oracle.py shoot`.

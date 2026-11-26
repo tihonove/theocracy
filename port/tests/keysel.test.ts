@@ -2,9 +2,12 @@
 // FUN_081e1aa0 → «труба» 0xe, FUN_081de5d0 case 0xe), warning_nomantype. Источник 📖 — cProvince.c (адреса в src/app/keysel.ts).
 import { describe, expect, it } from 'vitest';
 import { AppSession } from '../src/app/session.ts';
-import { KEY_SELECT, KEY_SETS, keySelect, keySelectOf, provKeyRoute, WARNING_NOMANTYPE } from '../src/app/keysel.ts';
+import { KEY_SELECT, KEY_SETS, keySelect, keySelectOf, keySelectTokens, provKeyRoute, WARNING_NOMANTYPE } from '../src/app/keysel.ts';
+import { msgBarLabOpts, msgBarLabRender, withKeysel } from '../src/app/msgbar-lab.ts';
+import { KEYSEL_PRIESTS, KEYSEL_RARE, KEYSEL_SPIES, KEYSEL_WOUNDED } from '../states/built/keysel.ts';
+import { gameFile } from './lib/data.ts';
 import { manSelectOf } from '../src/app/shell.ts';
-import { CASTES, menOf, type Command, type Man } from '../src/core/index.ts';
+import { CASTES, loadGame, menOf, type Command, type GameState, type Man } from '../src/core/index.ts';
 import { KEY_TABLE } from '../src/input/keys.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
@@ -138,4 +141,40 @@ describe('ввод: Alt + клавиша в провинции (новая па�
     app.input({ kind: 'key', code: 0x33, qualifier: ALT }); // число: eKeyCode «вправо»
     expect(app.shell.prov!.input?.arrows[1]).toBe(true);
   });
+});
+
+describe('каталог built/keysel-* и лаборатория (вид msgbar, keysel=)', () => {
+  const init = () => loadGame(gameFile('data/campaign/init.dat'));
+  const st = async (id: string) => { const { KEYSEL_STATES } = await import('../states/built/keysel.ts'); return KEYSEL_STATES.find(x => x.id === id)!.build(init()); };
+  const sel = (s: GameState, keys: string[]) => keySelectTokens(s.save.game.realm.provinces.items[25]!, 0, keys);
+  it('keysel-nospy: Alt+y — никого, warning_nomantype; в init — два шпиона', async () => {
+    expect(sel(init(), ['y'])).toEqual({ men: KEYSEL_SPIES, warnings: [] });
+    expect(sel(await st('keysel-nospy'), ['y'])).toEqual({ men: [], warnings: [WARNING_NOMANTYPE] });
+  });
+  it('keysel-priests: Alt+p — три жреца (набор 10); Alt+w — никого (жрецы не «работники» набора 3)', async () => {
+    const s = await st('keysel-priests');
+    expect(sel(s, ['p']).men).toEqual(KEYSEL_PRIESTS.map(x => x[0]));
+    expect(sel(s, ['w'])).toEqual({ men: [], warnings: [WARNING_NOMANTYPE] });
+  });
+  it('keysel-wounded: Alt+n — раненый подчинённый Comm1 и раненый одиночка (набор 0xd)', async () => {
+    expect(sel(await st('keysel-wounded'), ['n']).men).toEqual(KEYSEL_WOUNDED);
+    expect(sel(init(), ['n'])).toEqual({ men: [], warnings: [WARNING_NOMANTYPE] });
+  });
+  it('keysel-rare: Alt+j — ягуар-командир (4), Alt+t — погонщик, затем торговец (9), Alt+d — Wonderbow (5); Shift+Alt+d — снять', async () => {
+    const s = await st('keysel-rare');
+    expect(sel(s, ['j']).men).toEqual([KEYSEL_RARE.mojaguar]);
+    expect(sel(s, ['t']).men).toEqual([KEYSEL_RARE.driver, KEYSEL_RARE.trader]);
+    expect(sel(s, ['d']).men).toEqual([KEYSEL_RARE.dragon]);
+    expect(sel(s, ['d', 'shift+j', 'shift+d']).men).toEqual([KEYSEL_RARE.mojaguar]);
+    for (const k of ['j', 't', 'd']) expect(sel(init(), [k]).warnings).toEqual([WARNING_NOMANTYPE]);
+  });
+  it('вид msgbar: keysel=y на keysel-nospy — warning_nomantype в полосе, выделения нет; keysel=p на keysel-priests — панель трёх жрецов', async () => {
+    const files = diskFiles();
+    const a = await msgBarLabRender(files, await st('keysel-nospy'), msgBarLabOpts(new URLSearchParams('keysel=y'), {}));
+    expect(a.bar.msgs.map(m => m.key)).toEqual([WARNING_NOMANTYPE]);
+    const b = await msgBarLabRender(files, await st('keysel-priests'), msgBarLabOpts(new URLSearchParams('keysel=p'), {}));
+    expect(b.bar.msgs).toEqual([]);
+    expect(Buffer.from(a.f.px.buffer).equals(Buffer.from(b.f.px.buffer))).toBe(false);
+    expect(withKeysel(await st('keysel-priests'), { keysel: ['p'] }).men).toEqual(KEYSEL_PRIESTS.map(x => x[0]));
+  }, 60_000);
 });

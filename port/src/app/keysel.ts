@@ -21,6 +21,7 @@ const NO_SPHERE = 5; // число: cMan +0x1b8 = 5 — не жрец (набо�
 import { CASTES, IS_LEADER_CASTE, type Man, type Province } from '../core/index.ts';
 import { FIGHTER } from '../economy/index.ts';
 import { selAdd, selRemove, type SelSlots } from './selection.ts';
+import { KEY_TABLE } from '../input/keys.ts';
 
 /** Каста по имени класса cMan_* (CASTES). */
 const caste = (n: string): number => CASTES.indexOf(n);
@@ -121,3 +122,19 @@ export const keySelectOf = (code: number, qualifier: number): { set: number; tog
 };
 
 export const WARNING_NOMANTYPE = 'warning_nomantype'; // ключ english.sdb (cLocaleEntry DAT_0865a5c0, cProvince.c ~40447)
+
+/** Лаборатория (вид msgbar, keysel=…): клавиши Alt + буква по порядку от пустого выделения — «shift+y» с Shift. Итог — выделенные
+ *  (порядок ячеек) и предупреждения warning_nomantype (по одному на клавишу, где никого). Состояние не меняется. */
+export function keySelectTokens(p: Province, tribe: number, tokens: readonly string[]): { men: number[]; warnings: string[] } {
+  let slots: (number | null)[] = [];
+  const warnings: string[] = [];
+  for (const t of tokens) {
+    const shift = t.startsWith('shift+'), ch = shift ? t.slice('shift+'.length) : t;
+    const k = keySelectOf(KEY_TABLE.indexOf(ch.charCodeAt(0)), ALT | (shift ? SHIFT : 0));
+    if (!k) continue;
+    const r = keySelect(p, tribe, k.set, k.toggle, slots);
+    slots = r.slots;
+    if (!r.count) warnings.push(WARNING_NOMANTYPE);
+  }
+  return { men: slots.filter((x): x is number => x !== null), warnings };
+}
