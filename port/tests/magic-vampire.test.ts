@@ -1,6 +1,7 @@
 // Заклинания вне сфер: Vampire1/2 (№31/32, вампир и король вампиров) и ChPriest (№33, иезуит) — src/magic/spells/vampire.ts,
 // chpriest.ts; stages/9-magic/out/mechanics.md §7.2.7, §7.2.8, §2.7 (автоцель, перезарядка), ошибки — original-bugs.md
-// (VAMPIRE_FREE, CHPRIEST_ALWAYS, CHPRIEST_IDLE_RESET, CHPRIEST_ANY_TRIBE). Эталоном не сняты (📖). Числа — selap.txt.
+// (VAMPIRE_FREE, CHPRIEST_ALWAYS, CHPRIEST_IDLE_RESET, CHPRIEST_ANY_TRIBE). ✅ эталон: этап 27, сцены vampire1/2, vampire1b,
+// chpriest, chpriest2 (tests/magic-exact.test.ts, кадр в кадр). Числа — selap.txt.
 import { describe, expect, it } from 'vitest';
 import { NO_LEAD_PCT, recalcStats, rngNext, type GameEvent, type Man } from '../src/core/index.ts';
 import { fightOf, liveOf } from '../src/combat/index.ts';
@@ -170,7 +171,7 @@ describe('ChPriest — снятие заклинания (cSpell_ChPriest::vslot
     expect(fightOf(j).look2?.found).toBe(0); // следующий осмотр никого — 0
     expect(liveOf(j).rt.mode).toBe(6); // CastAt(0) — простой
   });
-  it('ошибка CHPRIEST_IDLE_RESET: колдующих рядом нет — готовый осмотр (раз в ~10 кадров) даёт CastAt(никто) → userCmd 10 → FUN_080aa7d0 сбрасывает приказ в простой: иезуит не уходит, пока путь ищется дольше осмотра ❓ (по коду; эталоном не сверено)', () => {
+  it('ошибка CHPRIEST_IDLE_RESET: колдующих рядом нет — готовый осмотр (раз в ~10 кадров) даёт CastAt(никто) → userCmd 10 → FUN_080aa7d0 сбрасывает приказ в простой: иезуит не уходит, пока путь ищется дольше осмотра (✅ этап 27, сцена chpriest)', () => {
     const f = arena();
     const j = put(f, 'ChPriest', 40, 60, 1), s = put(f, 'Swordsman', 44, 60, 1);
     frame(f);
