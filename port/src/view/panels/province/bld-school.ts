@@ -13,7 +13,7 @@
 //   Notify 0xe0: обучать касту кнопки → vtable+0xdc (SetEducatedType) — команда setEducation. База: tkhg и dem (WORK_RULE).
 import type { Building } from '../../../core/index.ts';
 import type { Element, PanelCtx } from '../panel.ts';
-import { baseButtons, FONT, gadget, KK1, label, manPic, menByIndex, prov, WORK_RULE } from './bld-common.ts';
+import { baseButtons, FONT, gadget, helpText, KK1, label, manPic, menByIndex, prov, WORK_RULE } from './bld-common.ts';
 import { mibCastes, mibElements, PALACE_FILES } from './palace.ts';
 import { BLD_CLASSES, SCHOOL_CASTE_TEXT } from './tables.gen.ts';
 
@@ -47,8 +47,10 @@ export function schoolElements(c: PanelCtx, b: Building): Element[] {
   // дети
   const men = menByIndex(p);
   out.push(...mibElements(c, b, mibCastes(p, b, men), { x: 0, y: 0x9b }, cs => b.workers.filter(i => men.get(i)?.caste === cs).length)); // число: cVOBldMIB (0, 0x9b)
-  out.push(...manPic(0x3c, 0x14f, caste)); // число: cVOBldManPic (0x3c, 0x14f)
-  out.push(...gadget({ x: 0xf, y: 0x128, bg: KK1, value: 'bld.daysLeft' })); // число: cVOGadgetNumber (0xf, 0x128)
+  // этап 24, кусок В2 — cVOBldSchool 0x80eb370: +0x460 MIB, +0x50c портрет HTLE_SchoolManPic, +0x580 (0xf, 0x128) HTLE_DaysLeft;
+  // vslot6 0x80ec5f0: группы переключателей cVORadioB +0xec0 / +0xf40 — HTLE_Choosethetypeyouwanttotrainhere (кнопки — без своей)
+  out.push(...manPic(0x3c, 0x14f, caste, 'HTLE_SchoolManPic')); // число: cVOBldManPic (0x3c, 0x14f)
+  out.push(...gadget({ x: 0xf, y: 0x128, bg: KK1, value: 'bld.daysLeft', help: 'HTLE_DaysLeft' })); // число: cVOGadgetNumber (0xf, 0x128)
   const radios = SCHOOL_RADIOS[b.type];
   if (radios) {
     const first = radios[0]![0];
@@ -58,7 +60,7 @@ export function schoolElements(c: PanelCtx, b: Building): Element[] {
       const w = c.res.has(first) ? c.res.image(first).width : 0, h = c.res.has(first) ? c.res.image(first).height : 0; // cVORadioB: шаг — размер первой кнопки
       out.push({ kind: 'button', id: `bld-edu-${cs}`, x: RADIO.x + (i % RADIO.perRow) * w, y: RADIO.y + Math.floor(i / RADIO.perRow) * h,
         img: caste === cs && !barrack ? img1 : img, pressedImg: img1, msg: RADIO.msg, // казарма: нажатой нет ✅ кадры a4-s6/a4-s3 — FUN_080f9120 жмёт кнопку из списка School3 (+0x3d54), не своего (+0x3dd4)
-        disabled: i === ARCHER_SLOT && disabledArcher ? () => true : undefined,
+        disabled: i === ARCHER_SLOT && disabledArcher ? () => true : undefined, help: helpText('HTLE_Choosethetypeyouwanttotrainhere'),
         command: x => ({ type: 'setEducation', tribe: x.tribe, province: x.province, building: b.index, caste: cs }) });
     });
   }

@@ -73,6 +73,9 @@ export type Element =
   /** Расчётное число (правила этапов 7–10): место с именем; нет источника — не рисуется. */
   | { kind: 'value'; name: PanelValueName; x: number; y: number; w?: number; align?: Align; font: string; format?: (v: number | string) => string; when?: (c: PanelCtx) => boolean }
   | ButtonElement
+  /** Подсказка объекта без своей картинки в порте (поле, значок, блок): прямоугольник объекта cVObject и строка его
+   *  GetHelpText (+0x50) — полоса сообщений провинции под курсором (этап 24, кусок В2: app/hover-help.ts). Не рисуется. */
+  | { kind: 'help'; rect: Rect | ((c: PanelCtx) => Rect); text: (c: PanelCtx) => string | null; when?: (c: PanelCtx) => boolean }
   /** Своя отрисовка (сложные элементы: сетка, полоса здоровья по данным). */
   | { kind: 'custom'; paint: (f: Frame, c: PanelCtx, at: { x: number; y: number }) => void; files?: (c: PanelCtx) => string[]; when?: (c: PanelCtx) => boolean };
 

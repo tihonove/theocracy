@@ -77,7 +77,7 @@ export function bldMenElements(c: PanelCtx, b: Building, page: number): Element[
     }
   } });
   // дети: tkhg (конструктор), emv (не палатка), места с людьми (кнопка + число), next
-  out.push({ kind: 'button', ...BASE.tkhg, ui: 'bld-men-close', command: x => ({ type: 'leaveBuilding', tribe: x.tribe, province: x.province, building: b.index }) });
+  out.push({ kind: 'button', ...BASE.tkhg, help: x => x.res.str('HTLE_GT_Bld_Leave'), ui: 'bld-men-close', /* этап 24, кусок В2: FUN_080f5020 +0xf0 */ command: x => ({ type: 'leaveBuilding', tribe: x.tribe, province: x.province, building: b.index }) });
   if (b.type !== TENT) out.push({ kind: 'button', id: 'bld-men-back', x: 0x57, y: 0x1f5, img: BLD_MEN_FILES.emv, pressedImg: BLD_MEN_FILES.emvB, msg: 0xea, ui: 'bld-men-close', help: x => x.res.str('HTLE_GT_Bld_Back') }); // число: FUN_080f5020 (0x57, 0x1f5), 0xea
   for (let i = 0; i < SLOTS && page + i <= LAST; i++) {
     const e = at(page + i);
@@ -92,7 +92,7 @@ export function bldMenElements(c: PanelCtx, b: Building, page: number): Element[
       putText(f, font, s, a.x + gx + G.digits * w0 - (textLength(font, s) + G.margin), a.y + gy);
     } });
   }
-  if (at(page + SLOTS) || page !== 0) out.push({ kind: 'button', id: 'bld-men-next', x: 0x2f, y: 0x1f5, img: BLD_MEN_FILES.next, pressedImg: BLD_MEN_FILES.nextB, msg: 0xda, ui: 'bld-men-next' }); // число: FUN_080f5020 (0x2f, 0x1f5), 0xda
+  if (at(page + SLOTS) || page !== 0) out.push({ kind: 'button', id: 'bld-men-next', x: 0x2f, y: 0x1f5, img: BLD_MEN_FILES.next, pressedImg: BLD_MEN_FILES.nextB, msg: 0xda, ui: 'bld-men-next', help: x => x.res.str('HTLE_GT_Bld_Next') }); // этап 24, кусок В2: cVOBldMen 0x80f5ef0 +0x1e0 // число: FUN_080f5020 (0x2f, 0x1f5), 0xda
   return out;
 }
 

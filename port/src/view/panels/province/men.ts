@@ -52,6 +52,7 @@ export const SUM_LINES = [
   { key: 'BLDTEXT_gST', tx: 10, ty: 0xc9, x: 6, y: 0xd6, rgb: [0x78, 0xdc, 0x2d] }, // число: то же (10, 0xc9), (6, 0xd6)
   { key: 'BLDTEXT_gXP', tx: 10, ty: 0xe4, x: 6, y: 0xf1, rgb: [0xe7, 0xe7, 0xdb] }, // число: то же (10, 0xe4), (6, 0xf1)
 ] as const;
+const SUM_HELP = ['HTLE_HealthofSelectedCharacters', 'HTLE_StaminaofSelectedCharacters', 'HTLE_ExperienceofSelectedCharacters'];
 const TEXTBOX_IN = 1; // число: cTextBox::vslot1 — текст на 1 пикс. правее левого края (как у cVODate этапа 6: … + 1) ✅ кадры men
 const SUM_LEN = 144, SUM_IN = 3; // число: FUN_080d4d90 — round(доля · 144); Paint — строки с (x + 3, y + 3…5)
 const XP_MAX = 1000; // число: предел опыта Man.xp 0..1000 (stages/4-balance/out/structs.md) — знаменатель XP ❓
@@ -108,6 +109,9 @@ export function menPanel(params: SumLineParams): Panel {
       SUM_LINES.forEach((s, i) => {
         out.push({ kind: 'text', x: GROUP_AT.x + s.tx + TEXTBOX_IN, y: GROUP_AT.y + s.ty, font: FONT, text: x => x.res.str(s.key) });
         out.push({ kind: 'custom', files: () => [SUM_FRAME], paint: (f, x, at) => paintSumLine(f, x, at.x + GROUP_AT.x + s.x, at.y + GROUP_AT.y + s.y, fr[i], s.rgb, params.LIGHT_INTENSITY, params.SHADOW_INTENSITY) });
+        // этап 24, кусок В2: FUN_080cdb10 — полосы +0x73c / +0x83c / +0x93c: HTLE_HealthofSelectedCharacters, …Stamina…, …Experience…
+        out.push({ kind: 'help', rect: x => { const i = x.res.has(SUM_FRAME) ? x.res.image(SUM_FRAME) : { width: 0, height: 0 }; return { x: GROUP_AT.x + s.x, y: GROUP_AT.y + s.y, w: i.width, h: i.height }; },
+          text: x => x.res.str(SUM_HELP[i]!) });
       });
       const g = groupButton(c, men, params);
       if (g) out.push(...g);
@@ -156,9 +160,10 @@ function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
     if (i >= VISIBLE) return; // за пределами cVOManBar — отсечены
     const x = bx + i * ICON_W, y = by + QUEUE_Y;
     const bg = MAN_BG[tribe]!, icon = CASTE_ICONS[caste];
-    out.push({ kind: 'button', id: `men-caste-${caste}`, x, y, img: bg, pressedImg: MAN_BG_DOWN[tribe]!, msg: MSG_ONLY + caste, ui: `men-off:${caste}` });
+    // этап 24, кусок В2: cVOManIcon 0x80d5ea0 — портрет +0xc0 HTLE_PictureofMan, «−» +0x1b4 HTLE_DropMan
+    out.push({ kind: 'button', id: `men-caste-${caste}`, x, y, img: bg, pressedImg: MAN_BG_DOWN[tribe]!, msg: MSG_ONLY + caste, ui: `men-off:${caste}`, help: c => c.res.str('HTLE_PictureofMan') });
     if (icon) out.push({ kind: 'image', x, y, img: icon, mode: 'key', clip });
-    out.push({ kind: 'button', id: `men-drop-${caste}`, x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, pressedImg: EPM.pressedImg, msg: MSG_DROP + caste, ui: `men-dec:${caste}` });
+    out.push({ kind: 'button', id: `men-drop-${caste}`, x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, pressedImg: EPM.pressedImg, msg: MSG_DROP + caste, ui: `men-dec:${caste}`, help: c => c.res.str('HTLE_DropMan') });
     out.push({ kind: 'custom', files: () => [FONT], paint: (f, x2, at) => paintTextBox(f, x2.res.font(FONT), String(count), { x: at.x + x + NUMBER.x, y: at.y + y + NUMBER.y, w: NUMBER.w, h: NUMBER.h }, 1) });
   });
   // три пустых значка в хвосте очереди (FUN_080cb910, второй цикл: this + 0x12c + k·4 в (Σ ширин + k·ширина, 0)): фон
@@ -213,6 +218,7 @@ function groupButton(c: PanelCtx, men: readonly Man[], params: SumLineParams): E
   const x = GROUP_AT.x + GROUP_BTN.x, y = GROUP_AT.y + GROUP_BTN.y, key = kind === 'group' ? 'BLDTEXT_gGROUP' : 'BLDTEXT_gUNGROUP';
   return [
     { kind: 'button', id: `men-${kind}`, x, y, img: GUG.img, pressedImg: GUG.pressedImg, msg: kind === 'group' ? MSG_GROUP : MSG_UNGROUP,
+      help: x2 => x2.res.str(kind === 'group' ? 'HTLE_GT_Groupper' : 'HTLE_GT_Ungroupper'), // этап 24, кусок В2: cVOManPanel::vslot2 0x80c18a0 +0x4d28 / +0x4eac
       command: x2 => ({ type: 'menGroup', tribe: x2.tribe, province: x2.province, men: men.map(m => m.index), group: kind === 'group' }) },
     { kind: 'custom', files: () => [FONT, GUG.img], paint: (f, x2, at) => {
       const im = x2.res.image(GUG.img);

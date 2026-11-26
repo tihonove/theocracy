@@ -85,18 +85,30 @@ const inRect = (p: Pt, r: Rect): boolean => p.x >= r.x && p.y >= r.y && p.x < r.
 const entry = (res: Resources, key: string): HelpRef => ({ id: key, text: res.str(key) });
 const nullOf = (key: string): HelpRef => ({ id: key, text: NULL_HELP });
 
-/** Кнопка панели под точкой (с подсказкой или без): видимые (`when`), в т. ч. недоступные — у оригинала серая кнопка тоже в
- *  фокусе (✅ кадр этапа 16 pyr-empty-hint: серая Ceremony, подсказка NoPriest). Последняя в списке — сверху. */
-function panelButtonAt(p: Pt, side: HelpPanels, off: number): ButtonElement | null {
+/** Объект панели под точкой: кнопки (видимые `when`, в т. ч. недоступные — у оригинала серая кнопка тоже в фокусе: ✅ кадр
+ *  этапа 16 pyr-empty-hint) — сверху; иначе область подсказки (`kind: 'help'`) — наименьшая из накрывающих (дети меньше
+ *  родителей ❓ порядок дерева libmvos). Кнопка без `help` — строка её родителя: область, накрывающая её, или фон панели. */
+function panelHelpAt(p: Pt, side: HelpPanels, off: number): HelpRef | null | undefined {
   const sp = sidePanelOf(side.side, side.panels);
-  if (!sp) return null;
-  let hit: ButtonElement | null = null;
-  for (const e of sp.elements(side.ctx)) {
-    if (e.kind !== 'button' || (e.when && !e.when(side.ctx)) || !side.ctx.res.has(e.img)) continue;
-    const i = side.ctx.res.image(e.img);
-    if (inRect(p, { x: sp.rect.x + off + e.x, y: sp.rect.y + e.y, w: i.width, h: i.height })) hit = e;
+  if (!sp) return undefined;
+  const c = side.ctx, X = sp.rect.x + off, Y = sp.rect.y;
+  let btn: ButtonElement | null = null, area: { r: Rect; text: string | null; n: number } | null = null, k = 0;
+  for (const e of sp.elements(c)) {
+    k++;
+    if (e.when && !e.when(c)) continue;
+    if (e.kind === 'button') {
+      if (!c.res.has(e.img)) continue;
+      const i = c.res.image(e.img);
+      if (inRect(p, { x: X + e.x, y: Y + e.y, w: i.width, h: i.height })) btn = e;
+    } else if (e.kind === 'help') {
+      const r = typeof e.rect === 'function' ? e.rect(c) : e.rect;
+      if (inRect(p, { x: X + r.x, y: Y + r.y, w: r.w, h: r.h }) && (!area || r.w * r.h <= area.r.w * area.r.h)) area = { r, text: e.text(c), n: k };
+    }
   }
-  return hit;
+  const t = btn?.help?.(c);
+  if (t) return { id: `btn:${btn!.id}:${t}`, text: t };
+  if (area) return area.text === null ? null : { id: `help:${area.r.x},${area.r.y}:${area.text}`, text: area.text };
+  return undefined;
 }
 
 /** Имя человека (vslot44): ключ .sdb по касте (MAN_CLASSES.name), null — у класса нет строки. */
@@ -146,9 +158,8 @@ export function provinceHelp(res: Resources, s: HelpScreen, side: HelpPanels | n
   const win = mapWindow(s.panel, s.slide), off = win.x + win.w - SIDE_AT.x;
   if (inRect(p, win)) return mapHelp(res, s, p);
   if (inRect(p, { x: SIDE_AT.x + off, y: SIDE_AT.y, w: SIDE_W, h: SIDE_H })) {
-    const b = side ? panelButtonAt(p, side, off) : null;
-    const t = b?.help?.(side!.ctx);
-    return t ? { id: `btn:${b!.id}:${t}`, text: t } : nullOf('HTLE_SidePanel'); // без своей строки — родителя («NULL» панелей ❓)
+    const h = side ? panelHelpAt(p, side, off) : undefined;
+    return h === undefined ? nullOf('HTLE_SidePanel') : h; // нет объекта со строкой — фон панели («NULL»)
   }
   return null;
 }

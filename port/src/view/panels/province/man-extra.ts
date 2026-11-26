@@ -61,12 +61,14 @@ export function formationElements(m: Man): Element[] {
   const out: Element[] = [{ kind: 'image', x: o.x, y: o.y, img: FKER, mode: 'key' }];
   for (const b of FORMATION_BUTTONS) {
     out.push({ kind: 'button', id: b.id, x: o.x + b.x, y: o.y + b.y, img: b.img, pressedImg: b.pressedImg, msg: b.msg,
-      command: c => ({ type: 'formation', tribe: c.tribe, province: c.province, man: m.index, turn: b.turn, code: b.code }) });
+      command: c => ({ type: 'formation', tribe: c.tribe, province: c.province, man: m.index, turn: b.turn, code: b.code }),
+      help: c => c.res.str(b.turn === 'j' ? 'HTLE_TurnRight45degree' : 'HTLE_TurnLeft45degree') }); // этап 24, кусок В2: FUN_080de8d0 +0xc8 (j — вправо) / +0x1b8 (b — влево)
   }
   FORMATION_SWITCHES.forEach((s, i) => {
     const on = m.unk1bc === i; // FUN_080df830: нажат строй Man+0x1bc
     out.push({ kind: 'button', id: s.id, x: o.x + s.x, y: o.y + s.y, img: on ? s.pressedImg : s.img, pressedImg: s.pressedImg, msg: s.msg,
-      command: c => ({ type: 'formation', tribe: c.tribe, province: c.province, man: m.index, formation: i, code: s.code }) });
+      command: c => ({ type: 'formation', tribe: c.tribe, province: c.province, man: m.index, formation: i, code: s.code }),
+      help: c => c.res.str(`HTLE_Formation${i + 1}`) }); // этап 24, кусок В2: FUN_080de8d0 +0x2a8 / +0x398 / +0x488 / +0x578
   });
   return out;
 }
@@ -191,6 +193,7 @@ export function ungroupOneElements(c: PanelCtx, m: Man): Element[] {
   const men = LEADER_CASTE[m.caste] ? (q.members.get(m.index) ?? []).map(x => x.index) : [m.index];
   return [
     { kind: 'button', id: 'man-ungroup', x: UNGROUP_AT.x, y: UNGROUP_AT.y, img: GUG, pressedImg: GUGB, msg: MSG_UNGROUP1, hotkey: KEY_U,
+      help: x => x.res.str('HTLE_GT_Ungroupper'), // этап 24, кусок В2: FUN_080c7f40 +0x3208
       command: x => ({ type: 'leaveSquad', tribe: x.tribe, province: x.province, men }) },
     { kind: 'custom', files: () => [FONT, GUG], paint: (f, x, a) => {
       const im = x.res.image(GUG);

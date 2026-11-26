@@ -72,7 +72,7 @@ export const BUILD_PANEL: Panel = {
       out.push(b);
     }
     out.push({
-      kind: 'button', id: 'build-page', x: SWITCH_AT.x, y: SWITCH_AT.y, img: SWITCH_IMG, pressedImg: SWITCH_PRESSED, msg: 0x99, ui: 'build-page', // число: сообщение 0x99 переключателя (BuildPanel_Create)
+      kind: 'button', id: 'build-page', x: SWITCH_AT.x, y: SWITCH_AT.y, img: SWITCH_IMG, pressedImg: SWITCH_PRESSED, msg: 0x99, ui: 'build-page', help: (x: PanelCtx) => x.res.str('HTLE_BuildingChangeSwitch'), /* этап 24, кусок В2: FUN_080d6f20 +0x28a8 / +0x2998 */ // число: сообщение 0x99 переключателя (BuildPanel_Create)
       label: { font: FONT, text: x => x.res.str(SWITCH_TEXT[x.ui.buildPage] ?? SWITCH_TEXT[0]) },
     });
     return out;
