@@ -71,3 +71,15 @@ this type of man». Панель людей (если боковая панел�
 
 Тесты: `cd port && npx vitest run tests/keysel.test.ts tests/keysel-oracle.test.ts`.
 Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/keysel_oracle.py shoot`.
+
+### Г2 — выбор касты для ставящейся постройки
+
+В игре: b (сетка) → щелчок по School1 / School2 / казарме — вместо сетки панель «Select train type» с портретами каст; щелчок по
+портрету — каста выбрана, снова сетка, постройка «в руке»; поставленная постройка учит выбранную касту. Лучник казармы без
+кузницы — бледный, не нажимается.
+
+Лаборатория (`/lab.html`): `?view=panel-bldsel&state=init&place=19` (School1), `place=23` (School2), `place=9` (Barrack1 — лучник
+бледный; с готовой кузницей в провинции — обычный, проверяет `tests/bldsel.test.ts`).
+
+Тесты: `cd port && npx vitest run tests/bldsel.test.ts tests/bldsel-oracle.test.ts`.
+Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/bldsel_oracle.py shoot`.

@@ -134,3 +134,28 @@ FUN_081e2120; иначе Alt (+0x77/+0x78) — FUN_081e1aa0; иначе FUN_081e
 (после правки: ползунок блока значков снимается при показе панели — было 927 точек), полоса 3/3 — 100 % при +0x84 из меток.
 Тесты без эталона — `port/tests/keysel.test.ts` (таблица клавиш, маршрут Ctrl/Alt, все 14 наборов на собранном поле, Shift,
 порядок, ввод AppSession → manSelect, warning_nomantype, Alt + m/F2/стрелка).
+
+### Г2 — выбор касты для ставящейся постройки (cVOBuildingSelection 0x80fb1e0)
+
+**Как найдено (📖).** cVOBuildings::Notify 0x80da9e0 (кнопка сетки): постройка «в руке» (cProvince +0x40998), mouseState
+(+0x40dd4) = 5; у типов 9, 0x1f, 0x1c, 0x14, 0x13, 0x17, 0x19, 0x1a — 0xed боковой панели → FUN_080fd6c0: mouseState 0,
+FUN_080fbb70 (раскладка), панель +0x7eb8 вместо сетки, её +0x50 = HTLE_GT_Building_Selection. Кнопки cVOManPic (сообщения
+0xee…0xf2) → cVOSidePanel::Notify → FUN_080fc760: vtable+0xdc (SetEducatedType) и +0xba постройки «в руке», FUN_080fd5d0 —
+сетка, mouseState 5. Строки — cLocaleEntry (`_other/08060000-0806ffff.c` ~4441…4483), картинки — choose/v1.raw, v2.raw.
+
+**Сверка** — `stages/31-ui-tails-2/src/bldsel_oracle.py shoot` (новая партия Prophecy, провинция 25: пробел, b, кнопки сетки
+School1, School2, Barrack1, Barracka2; курсор на кнопках и фоне — строка +0x78; щелчок по касте; b), запись
+`work/31-ui-tails-2/bldsel/`, манифест `out/manifest-bldsel.sha256`; тест `port/tests/bldsel-oracle.test.ts` (оболочка порта после
+тех же щелчков).
+
+| Постройка | Панель (кадр) | Подсказки (память = порт) | Выбор: +0x224 / +0xba / mouseState (память = порт) | Сетка после выбора | b |
+|---|---|---|---|---|---|
+| School1 (0x13) | 100 % | Lumberjack, Miner, Farmer; фон 4 × «NULL» | B: 0x14 / 0x14 / 5 | 100 % | панель людей 100 %, в руке 0 |
+| School2 (0x17) | 100 % | Lumberjack, Miner, Farmer, Jeweller, Builder; фон «NULL» | E: 8 / 8 / 5 | 100 % | 100 % |
+| Barrack1 (9) | 100 % (лучник — Alfa) | «You need a weaponsmith's workshop to train archers.», Swordsman, Spearman | C: 1 / 1 / 5; щелчок по лучнику — ничего (mouseState 0), кадр 100 % | 100 % | 100 % |
+| Barracka2 (0x1f) | 100 % | как Barrack1 | — | — | 100 % |
+
+Итог: 14 кадров боковой панели — 100 % (сначала 3 кадра сетки расходились на ~1600 точек: у порта кнопка постройки оставалась
+нажатой — после выбора FUN_080fd5d0 создаёт кнопки сетки заново, нажатой нет; исправлено — `gridReleased`). Тесты без эталона —
+`port/tests/bldsel.test.ts` (типы 0xed, раскладки, места кнопок и сообщения, лучник/кузница, ввод: выбор → щелчок по карте не
+ставит, призрака нет → шахтёр → постановка → School1 с educatedCaste 0x14; b; лаборатория).
