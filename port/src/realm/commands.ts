@@ -133,7 +133,7 @@ export function realmCommand(s: GameState, c: Command, ctx: SimContext): boolean
     }
     case 'provinceChangeOwner':
       if (!g.realm.provinces.items[c.province]) return reject(ctx, c, 'нет провинции');
-      changeOwner(s, c.province, c.tribe, ctx, rc.dirty);
+      changeOwner(s, c.province, c.tribe, ctx, rc.dirty, !!c.chain);
       return true;
     default:
       return autobattleCommand(rc, c);

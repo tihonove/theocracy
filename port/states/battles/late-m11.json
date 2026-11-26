@@ -1,0 +1,16 @@
+{
+ "name": "late/m11",
+ "description": "Этап 28: М11 The Mountain Fortress: после брифинга М11 (m11-m9/after), 2 игроку консолью → вход: подкрепление, герой → выход. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m11 && python3 -I stages/28-verify-late/src/late_oracle.py lab m11",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m11/before.tsg",
+   "sha256": "382a806d4b2808374429812f01049be5579f5c415a988fd5afbb7f844ec19b60"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m11/after.tsg",
+   "sha256": "e3364000569686f8ed5f4d25522c5b8a9effaf7a3ea90815a6be7e13af38100b"
+  }
+ }
+}

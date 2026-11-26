@@ -171,7 +171,8 @@
 - `port/src/core/placemen.ts` — `/** FUN_081cd500: поставить человека (для человека без места — FUN_081ce810, ❓ не сделано). */`
 - `port/src/core/placemen.ts` — `if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓`
 - `port/src/core/placemen.ts` — `placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)`
-- `port/src/core/placemen.ts` — `*  misiNNN.man / героя → клетка (prov vslot +0x1c, аргумент 0xf ❓ — предел поиска 0xf не повторён, тот же поиск). */`
+- `port/src/core/placemen.ts` — `*  (оригинал ставит их на сырую точку и разводит при входе ❓); в открытой — ringFreeCell (cProvince::vslot5, этап 28). */`
+- `port/src/core/placemen.ts` — `* (DAT_084c9320). Нет — null (оригинал: (−1, −1), «VOID_POS»). Тип клетки — модель порта (байт карты под ней) ❓. 📖`
 - `port/src/core/placemen.ts` — `// тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней`
 - `port/src/core/placemen.ts` — `// люди с местом стоят до расстановки (❓ упрощение: у оригинала встают по очереди)`
 - `port/src/core/placemen.ts` — `if (!st) return null; // у оригинала кольца не кончаются (в провинции такого не бывает) ❓`
@@ -193,6 +194,7 @@
 - `port/src/economy/food.ts` — `p.owner = NEUTRAL_TRIBE; // Province_ChangeOwner — остальное (Realm, ИИ) не делается ❓ (этапы 10, 12)`
 - `port/src/economy/food.ts` — `*  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */`
 - `port/src/economy/food.ts` — `/** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓`
+- `port/src/economy/food.ts` — `*  ❓ (поиск клетки vslot52 без карты не делается; трасса суток мест не сверяет). Этап 28, решено без человека. */`
 - `port/src/economy/formulas.ts` — `// псевдокод work/4-balance/readable/theocracy.real). Пометки: ✅ эталон (verified.md), 📖 код, ❓ предположение.`
 - `port/src/economy/formulas.ts` — `*  3 — HOSPITAL3_Heals (Province_EatHealBirth) 📖 food.md. Лечение не умножается на сутки ❓ (так в коде: один раз за вызов) 📖. */`
 - `port/src/economy/frame.ts` — `*  Building_EvictMen 0x81b8a00 (люди внутри выходят; их место на карте — модуль людей ❓) и FUN_0813bd40 (удалить из списка);`

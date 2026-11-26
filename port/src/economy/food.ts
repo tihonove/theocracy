@@ -148,10 +148,25 @@ function addHp(e: FoodCtx, m: Man, d: number): void {
   if (!alive(m)) return;
   m.cur[0] = Math.max(0, Math.min(m.max[0], m.cur[0] + d));
   if (m.cur[0] === 0) {
+    dropItemsClosed(e, m);
     m.doing = DOING.ghost;
     unassign(e.p, m);
     e.ctx.emit({ type: 'starved', province: e.index, man: m.index });
   }
+}
+
+const ITEMS_TRIBE = 9; // число: племя предметов на земле (cMitemObj)
+/** Man_Die → FUN_080974d0 / FUN_080a83b0 + cProvince::vslot52 0x81d0150 📖: предметы умершего падают — сначала 2-й, потом
+ *  1-й; каждый — новый cMitemObj (каста 5, племя 9; конструктор cMan — 2 Rnd) с предметом ✅ эталон этапа 28 (famine:
+ *  1420/19/04 умер человек с 2 предметами — в 25 два объекта племени 9, ГСЧ +4). Место в закрытой провинции — без места
+ *  ❓ (поиск клетки vslot52 без карты не делается; трасса суток мест не сверяет). Этап 28, решено без человека. */
+function dropItemsClosed(e: FoodCtx, m: Man): void {
+  for (let k = m.items.length - 1; k >= 0; k--) {
+    const it = m.items[k];
+    const o = createMan(e.st, e.p, C.MitemObj, ITEMS_TRIBE, VOID_REASON.born, e.ctx);
+    o.mitem = { unk: 0, item: { ...it, flag: 0 } };
+  }
+  m.items = [];
 }
 
 /** «Births per year» провинции для панели (Province_UpdateBirthRate 0x81db530) — см. formulas.birthsPerYear 📖. */

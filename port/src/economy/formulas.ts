@@ -152,11 +152,14 @@ export function birthsPerYear(adults: number, hospital: number, p: Params): numb
   return div((P >>> 1) + DAYS_PER_YEAR * effectiveAdults(adults, p), P);
 }
 
-/** Накопитель рождений: acc += N·sec; пока acc ≥ P·86400 — родить раба, acc −= P·86400 (Province_EatHealBirth) 📖. */
+/** Накопитель рождений: acc += N·sec; пока acc ≥ P·86400 — родить раба, acc −= P·86400 (Province_EatHealBirth) 📖.
+ *  Арифметика — u32, как у оригинала (`uVar9 = local_a0 * uVar9 + birthAccumulator`, сравнение без знака, cProvince.c
+ *  Province_EatHealBirth 0x81db7e0): после прыжка консолью `date` на годы N·sec переполняется — рождений почти нет ✅ этап 28
+ *  (сцены m4, m6, m10: ГСЧ первых суток после прыжка на 10 лет = эталону). */
 export function birthStep(acc: number, adults: number, sec: number, hospital: number, p: Params): { acc: number; births: number } {
-  const unit = birthPeriod(hospital, p) * SECONDS_PER_DAY;
-  let a = effectiveAdults(adults, p) * sec + acc, births = 0;
-  while (a >= unit) { a -= unit; births++; }
+  const unit = (birthPeriod(hospital, p) * SECONDS_PER_DAY) >>> 0;
+  let a = (Math.imul(effectiveAdults(adults, p), sec >>> 0) + acc) >>> 0, births = 0;
+  while (a >= unit) { a = (a - unit) >>> 0; births++; }
   return { acc: a, births };
 }
 

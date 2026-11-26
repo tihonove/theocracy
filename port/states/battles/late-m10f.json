@@ -1,0 +1,16 @@
+{
+ "name": "late/m10f",
+ "description": "Этап 28: М10, ветка «38 не у игрока»: m11-m9/after → `date` → М9 провал молча, 38 → Iztahuacan. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m10f && python3 -I stages/28-verify-late/src/late_oracle.py lab m10f",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m10f/before.tsg",
+   "sha256": "dd7ada83ee111eac7398ee2f82093a44fd9c3f151958891f70547cbde164c40e"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m10f/after.tsg",
+   "sha256": "e1ec963aa7092304e616f0af9c5f5a7e96adcad5921358b4b5ec051715f0c4a0"
+  }
+ }
+}

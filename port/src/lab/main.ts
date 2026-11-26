@@ -107,7 +107,9 @@ function viewPage(cat: CatalogEntry[], src: StateSource, a: LabAddress): Promise
     $('view').addEventListener('lab:changed', () => sync()); // действие вида (команда — в адрес cmd=)
     $('step-day').addEventListener('click', () => {
       const n = s.stepDay();
-      status(s.last.some(e => e.type === 'days') ? `сутки за ${n} тактов` : `суток нет за ${n} тактов (время Realm заперто?)`);
+      // осада (счётчик Realm +0x5c0 ≠ 0): время заперто до входа игрока, кнопка паузы не действует (cVOTime::vslot2, этап 28)
+      const why = s.state.save.game.realm.unk5c0 !== 0 ? 'осада — провинция игрока атакована, время стоит до входа в неё' : 'время Realm заперто?';
+      status(s.last.some(e => e.type === 'days') ? `сутки за ${n} тактов` : `суток нет за ${n} тактов (${why})`);
       draw();
     });
     const sp = $<HTMLSelectElement>('speed');

@@ -4,7 +4,7 @@
 // Сравнение побитовое: ГСЧ {count, x}, шаг автомата, Σармий, отряды Realm — каждые сутки; полный снимок (владельцы, казна,
 // отношения, давность, у ИИ — шаг, lastGrowthTime и все свои провинции: армия, остаток, дни, таймер, отряд) — по датам среза.
 import { describe, expect, it } from 'vitest';
-import { rngNext, type GameState } from '../src/core/index.ts';
+import { type GameState } from '../src/core/index.ts';
 import { armyCap } from '../src/ai/index.ts';
 import { aiRecord, compactDay, fullDay, runTo } from './lib/ai-oracle.ts';
 import { start } from './lib/ai.ts';
@@ -13,12 +13,11 @@ import { diff, show } from './lib/realm-oracle.ts';
 interface Trace { days: Record<string, any>[]; full: Record<string, any>[]; events: unknown[][]; missedDays: number[][] | null }
 const DAILY = aiRecord<Trace>('trace-daily'), LONG = aiRecord<Trace>('trace-long');
 /** Смерть героя игрока (Spearman_Hero №768) от голода в закрытой провинции 25 на сутках 518661 → 518662: эталон тратит 4
- *  вызова ГСЧ, порт (экономика, этап 7) — 0. Не ИИ: в провинции 25 ИИ нет, шаг ИИ тех суток (3, дипломатия) ГСЧ не тратит;
- *  люди и постройки 25 после этого побитово равны (t600.tsg). Сверка «дальше» — с этой поправкой (scenarios.md, Д-В2-1). */
-const HERO_DEATH = { day: 518662, calls: 4 }; // число: сутки и вызовы ГСЧ эталона (trace-long, ai.jsonl)
-
+ *  вызова ГСЧ — предметы героя падают (2 × cMitemObj, Man_Die → FUN_080974d0); с этапа 28 так же и порт (economy/food.ts
+ *  dropItemsClosed, tests/late-fixes.test.ts) — прежняя поправка (Д-В2-1) не нужна. */
+const HERO_DEATH = { day: 518662 }; // число: сутки смерти героя (trace-long, ai.jsonl)
 /** Прогон от новой партии по суткам до `to`; на каждые сутки — compact_day, на даты среза — full_day. */
-function replay(t: Trace, to: number, fix = false): { bad: string[]; s: GameState } {
+function replay(t: Trace, to: number): { bad: string[]; s: GameState } {
   const s = start(), bad: string[] = [];
   const days = new Map(t.days.map(d => [d.day as number, d])), full = new Map(t.full.map(d => [d.day as number, d]));
   const check = (want: Record<string, any> | undefined, got: Record<string, unknown>, what: string) => {
@@ -29,7 +28,6 @@ function replay(t: Trace, to: number, fix = false): { bad: string[]; s: GameStat
   };
   runTo(s, to, undefined, st => {
     const day = st.save.game.realm.day;
-    if (fix && day === HERO_DEATH.day) for (let k = 0; k < HERO_DEATH.calls; k++) rngNext(st.rng.main);
     check(days.get(day), compactDay(st), 'сутки');
     check(full.get(day), fullDay(st), 'снимок');
   });
@@ -49,13 +47,8 @@ describe('С2 long: новая партия → 829 суток (до GAME OVER �
     const { bad } = replay(LONG, HERO_DEATH.day - 1);
     expect(bad.join('\n')).toBe('');
   });
-  it('без поправки первое расхождение — ГСЧ на сутках 518662, ровно на 4 вызова (эталон 762, порт 758), память ИИ равна', () => {
-    const { bad } = replay(LONG, HERO_DEATH.day);
-    expect(bad).toHaveLength(1);
-    expect(bad[0]).toBe('сутки 518662:\n.rng.0: порт 758 / эталон 762\n.rng.1: порт 827479268 / эталон 2321907776');
-  });
-  it('с поправкой на 4 вызова — побитово до конца трассы (518887): все сутки и 17 снимков, переброски, армии', () => {
-    const { bad, s } = replay(LONG, 518887, true); // число: последняя дата трассы
+  it('смерть героя (518662: предметы падают, 4 вызова ГСЧ) и дальше — побитово до конца трассы (518887): все сутки и 17 снимков', () => {
+    const { bad, s } = replay(LONG, 518887); // число: последняя дата трассы
     expect(bad.join('\n')).toBe('');
     expect(s.save.game.realm.day).toBe(518887); // число: последняя дата
   });
@@ -77,7 +70,6 @@ describe('критерий 7: армии всех провинций ИИ = aipr
   }));
   const marks = AIPROV.marks.map(m => m.day);
   runTo(s, marks[marks.length - 1], undefined, st => {
-    if (st.save.game.realm.day === HERO_DEATH.day) for (let k = 0; k < HERO_DEATH.calls; k++) rngNext(st.rng.main);
     if (marks.includes(st.save.game.realm.day)) at.set(st.save.game.realm.day, view(st));
   });
   it.each(AIPROV.marks.map(m => [m.day, m] as const))('отметка %i: 43 провинции ИИ — владелец, [дни, потолок, армия] (консоль = память), строки всех племён', (day, m) => {

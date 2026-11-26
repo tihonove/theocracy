@@ -1,0 +1,16 @@
+{
+ "name": "late/m2",
+ "description": "Этап 28: М2 Gardens of Death: поздняя партия этапа 13 (32 у игрока с 1419/09/13) — брифинг на 1424/09/13. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m2 && python3 -I stages/28-verify-late/src/late_oracle.py lab m2",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m2/before.tsg",
+   "sha256": "1f5e29406e0e20386dd24c5a7bd0daf57d0af1b87997712730cf64f75a86a8e6"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m2/after.tsg",
+   "sha256": "24cb0d2374b9e356a6c07a121b89422de787e913729b1e0724c4641a3dacd7b9"
+  }
+ }
+}

@@ -11,7 +11,7 @@ declare module '../core/command.ts' {
     /** То же, 4: войти в провинцию с боем (cUCMDEnter, маршрут режима 1). */
     unitEnter: { tribe: number; unit: number; province: number };
     /** Смена владельца провинции (Province_ChangeOwner 0x81d6570) — для ИИ и миссий. */
-    provinceChangeOwner: { province: number; tribe: number };
+    provinceChangeOwner: { province: number; tribe: number; /** Флаг Province_ChangeOwner (TransferTribe с понижением «до упора»). */ chain?: boolean };
     /** Шов ИИ: отряд-армия `armies` племени `attacker` вошёл в провинцию племени `tribe` (UCMDEnter_Enter → AttackedProvince
      *  у владельца, остаток — AddForce нападающему; attacker = tribe — только AddForce). */
     aiUnitEnters: { tribe: number; province: number; attacker: number; armies: number };

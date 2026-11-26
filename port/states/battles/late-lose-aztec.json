@@ -1,0 +1,12 @@
+{
+ "name": "late/lose-aztec",
+ "description": "Этап 28: Поражение AZTEC: в 25 все убиты (defeat-aztec/killed этапа 12) → 10 суток → 25 нейтралам → GAME OVER, Ok → меню. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py lose-aztec && python3 -I stages/28-verify-late/src/late_oracle.py lab lose-aztec",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/lose-aztec/before.tsg",
+   "sha256": "722076980b0d286a5c694b7c9c6290be3088cf61c598d8f4d606078f2fd83662"
+  }
+ }
+}

@@ -117,9 +117,11 @@ export function failOnLeave(c: MCtx): void {
   c.finish();
 }
 
-/** Province_ChangeOwner(prov, племя, флаг) — командой Realm (третий аргумент — флаг Province_TransferTribe ❓, не передаётся). */
-export function changeOwner(c: MCtx, prov: number, tribe: number): void {
-  c.ctx.dispatch({ type: 'provinceChangeOwner', province: prov, tribe });
+/** Province_ChangeOwner(prov, племя, флаг) 0x81d6570 — командой Realm; флаг — TransferTribe с понижением людей прежних
+ *  племён «до упора» (formulas.md §2: у Finish М1, М2, М5–М8, М10, М11 — 1, у М9 — 0) 📖; ✅ m10f этапа 28 (38 → Iztahuacan:
+ *  все 67 человек — рабы). */
+export function changeOwner(c: MCtx, prov: number, tribe: number, chain = true): void {
+  c.ctx.dispatch({ type: 'provinceChangeOwner', province: prov, tribe, chain });
 }
 
 /** Байт глобальной таблицы 0x865a760 + i := 1 («постройка открыта»); в .tsg — Province.globalTable[i] каждой провинции 📖 §2.0. */

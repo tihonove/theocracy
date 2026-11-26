@@ -1,0 +1,16 @@
+{
+ "name": "late/m5",
+ "description": "Этап 28: М5 Sons of Blood: чистый вход отрядом в 23 (arrived.tsg этапа 12) → выход Escape (провал выходом). X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m5 && python3 -I stages/28-verify-late/src/late_oracle.py lab m5",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m5/before.tsg",
+   "sha256": "135a3aa8ebd71e5e695cba9e389f89af545d86858ac74f7a64b2a47a5e5a382a"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m5/after.tsg",
+   "sha256": "2277101aea8df4b8a65efb2c6f499d01b80731149022ebf229cc09eb2095df04"
+  }
+ }
+}

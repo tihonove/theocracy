@@ -1,0 +1,16 @@
+{
+ "name": "late/m7",
+ "description": "Этап 28: М7 Arrows of Thunder: 15 игрока (conds/own15) → `date` → брифинг М7. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m7 && python3 -I stages/28-verify-late/src/late_oracle.py lab m7",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m7/before.tsg",
+   "sha256": "7f0553a6e8efbfc0191230ff2a639c39eeedc661c94cec1cdc9fca628c45feae"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m7/after.tsg",
+   "sha256": "10b1a2dba353aa3ddb3f4f1f5fa7988a7a6fc04378cef122d38d071f07a95e93"
+  }
+ }
+}

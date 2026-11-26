@@ -39,8 +39,14 @@ test('каждая пара «вид × состояние» открывает�
     await expect(page.locator('#modules')).toContainText('заглушка');
     const before = await page.locator('#date').textContent();
     await page.locator('#step-day').click();
-    await expect(page.locator('#date'), h).not.toHaveText(before!);
-    await expect(page.locator('#status')).toContainText('сутки за');
+    await expect(page.locator('#status')).toContainText(/сутки за|суток нет/);
+    if ((await page.locator('#status').textContent())!.includes('осада')) {
+      // состояние с осадой (провинция игрока атакована, игрок не входил): сутки стоят, game=run не пускает (этап 28, spain-closed ✅)
+      await expect(page.locator('#date'), h).toHaveText(before!);
+    } else {
+      await expect(page.locator('#date'), h).not.toHaveText(before!);
+      await expect(page.locator('#status')).toContainText('сутки за');
+    }
     expect(errors, h).toEqual([]);
     page.removeAllListeners('console');
     page.removeAllListeners('pageerror');

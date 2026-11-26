@@ -1,0 +1,16 @@
+{
+ "name": "late/lose-spain",
+ "description": "Этап 28: Поражение SPAIN: высадка 1 (spain-win/L1-pre) → вход в 25 → бегство (окно выхода, подтверждение). X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py lose-spain && python3 -I stages/28-verify-late/src/late_oracle.py lab lose-spain",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/lose-spain/before.tsg",
+   "sha256": "6e4a085639ee5aa23dd365b1c01f095484e02021a252b218ee714df4a0bb68ae"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/lose-spain/after.tsg",
+   "sha256": "67a610b240a51f95bbe681f96b8d5fc1da3748d84e82b6aebdf241f7bf16edcd"
+  }
+ }
+}

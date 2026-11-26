@@ -1,0 +1,16 @@
+{
+ "name": "late/m3",
+ "description": "Этап 28: М3 Hands of the Snake в поздней партии: 28 игроку + 10 мечников → окно активации → `date` → брифинг → автовход → выход. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m3 && python3 -I stages/28-verify-late/src/late_oracle.py lab m3",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m3/before.tsg",
+   "sha256": "7f3fa87da8d27a4d4628d66455f9f57033781b07aca7428f89b248670e7d7c11"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m3/after.tsg",
+   "sha256": "1ea876c3d295de8336407452218ab70703832c8b714b9a3e284beb3ebfbaff0a"
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "name": "late/m6",
+ "description": "Этап 28: М6 Rise of the Beast: 43 игрока (conds/own43) → `date` → таймер Dragon1 (43 разрушена) → `date` → брифинг М6. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m6 && python3 -I stages/28-verify-late/src/late_oracle.py lab m6",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m6/before.tsg",
+   "sha256": "6d0125b8d5a561a578b080627ac66fb79212a8a843a6c6a443b047c12bd7f738"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m6/after.tsg",
+   "sha256": "a32414c29bca4eb5d3cb8e34fe27ac113a8bca7c78a94182cd1b68fdbabc4f90"
+  }
+ }
+}
