@@ -308,8 +308,6 @@
 - `port/src/view/panels/province/building.ts` — `if (workersShown) counter(2, COUNTER_X[2], (b.assignedMen[SLAVE] ?? 0) - slaves); // число: перевозчики = назначенные рабы (+0xf0) − рабы внутри ❓ счёт по коду неполон`
 - `port/src/view/panels/province/hostiles.ts` — `* MissionList_AnyKeepsBattle) — у модуля миссий; списка миссий провинции (+0x40aa4) в сохранении ядра нет ❓ — не считаются.`
 - `port/src/view/panels/province/info-windows.ts` — `//     (small_red, cVONumberWindow +0x76) у Slaves/Workers — предупреждение работы cJob +0x1c (не в сохранении ❓ — чёрный).`
-- `port/src/view/panels/province/info-windows.ts` — `// полоса: у эталона (s6-year) начинается на 1 пикс. левее x + 2 из Paint — cGD::Frame не разобран ❓; поле — с x + 1`
-- `port/src/view/panels/province/info-windows.ts` — `if (n[i]) out.push({ name: FOOD_VALUES[i]!, rect: { x: FOOD.x + FOOD.lineX + FOOD_BAR.dx - 1, y: FOOD.y + ry + ((FOOD.h - lh) >> 1) + FOOD_BAR.dy, w: FOOD_BAR.max + 1, h: SUM_RGB.length } }); // число: 1 пикс. левее (кадр ✅, причина ❓)`
 - `port/src/view/panels/province/info.ts` — `//   заголовок cVOHeader (0x62, 8): PutText small_black.mft — имя провинции (FUN_081d4ee0; строка provincename_<номер> ❓);`
 - `port/src/view/panels/province/info.ts` — `//     prizebutton.raw / prizebuttondn.raw (0x1de, 2), provinfo_limit (окно Storage Limit — панели Realm, не здесь ❓);`
 - `port/src/view/panels/province/info.ts` — `// Не сделано (❓, out/assumptions.md): здоровье (FUN_08086cc0), cVOJobWindow, cVOStatisticPanel, cVOEducation,`

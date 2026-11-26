@@ -205,6 +205,8 @@ export const VALUE_BOX = { btnX: 0x31, plusY: 0, minusY: 9, nx: 0, ny: 1, digits
 const TRASH_Y = 2; // число: FUN_08080160(…, 0x158, 2, 1)
 const EDU = { x: 0x2a2, y: 0x117, dy: 0x1d, boxX: 0x1e, vbX: 0x1e, vbY: 3, on: 'data/provinfo/box2.raw', off: 'data/provinfo/box1.raw' }; // число: cVOEducation (0x2a2, 0x117), cVOEducationBox (0, i·0x1d), box в (0x1e, 0), cVOValueBox (0x1e, 3)
 const FOOD = { x: 0x226, y: 0x115, w: 0x78, th: 0x28, rows: [0x1e, 0x3c, 0x5a], h: 0x19, lineX: 0x14 }; // число: cVOFoodWindow3 (0x226, 0x115), cTextBox w 0x78, cVOFoodEntry y, высота 0x19, cVOFoodLine x 0x14
+/** Окно еды cVOFoodWindow3 на экране Province Info (0x226, 0x115; 0x82×0x78) — для вида лаборатории `food`. */
+export const FOOD_WINDOW: Rect = { x: FOOD.x, y: FOOD.y, w: 0x82, h: 0x78 }; // число: размер cVOFoodWindow3 (ctor 0x808a140)
 export const FOOD_ICONS = ['data/provinfo/kisember.raw', 'data/provinfo/lama.raw', 'data/provinfo/jaguar.raw'] as const;
 export const FOOD_LINE = 'data/provinfo/kijelzo.raw';
 const FOOD_VALUES: readonly PanelValueName[] = ['info.food.people', 'info.food.lama', 'info.food.jaguar'];

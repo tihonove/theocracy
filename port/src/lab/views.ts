@@ -25,6 +25,7 @@ import { musicView } from '../app/music-lab.ts';
 import { labMusicOut } from '../app/music-page.ts';
 import { GAME_FILES_MODE } from './boot.ts';
 import { armouryView } from '../app/armoury-lab.ts';
+import { foodView } from '../app/food-lab.ts';
 import { dragonView } from '../app/dragon-lab.ts';
 import { puntView } from '../app/punt-lab.ts';
 import { lightningView } from '../app/lightning-lab.ts';
@@ -252,6 +253,7 @@ export const VIEWS: LabView[] = [
   soundView(), // этап 21: src/app/sound-lab.ts (звук: события такта, журнал звуков, каналы)
   musicView(() => labMusicOut(GAME_FILES_MODE, (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/')), // этап 22: src/app/music-lab.ts (музыка: режим cCDPlayer, журнал CD)
   armouryView(renderFrameInto), // этап 23: src/app/armoury-lab.ts (оружейная в цикле, Wonderbow)
+  foodView(renderFrameInto), // этап 24, кусок А: src/app/food-lab.ts (окно еды Province Info отдельно)
   dragonView(renderFrameInto), // этап 23: src/app/dragon-lab.ts (дракон М6)
   puntView(renderFrameInto), // этап 23: src/app/punt-lab.ts (лодка испанцев у берега)
   lightningView(renderFrameInto), // этап 23: src/app/lightning-lab.ts (молния Spears of Lightning в бою)
