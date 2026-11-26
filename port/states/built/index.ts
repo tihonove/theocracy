@@ -32,6 +32,7 @@ import { SLIDE_STATES } from './slide.ts';
 import { FAR_SELECT_STATES } from './far-select.ts';
 import { MSGBAR_STATES } from './msgbar.ts';
 import { HELP_STATES } from './help.ts';
+import { TENT_STATES } from './tent.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -334,6 +335,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...MSGBAR_STATES, // этап 24, кусок Б: states/built/msgbar.ts (вид msgbar)
   ...HELP_STATES, // этап 24, кусок В: states/built/help.ts (вид msgbar, at=x,y — подсказка под курсором)
   ...FAR_SELECT_STATES, // этап 24, кусок Е: states/built/far-select.ts (вид far-orders; охрана жреца и выделение)
+  ...TENT_STATES, // этап 24, кусок Г: states/built/tent.ts (вид tent-hand, at=x,y — палатка в руке под курсором)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
