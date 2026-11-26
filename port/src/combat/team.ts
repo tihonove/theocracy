@@ -152,7 +152,7 @@ export function copyFormation(c: MoveCtx, leader: Man, from: number, to: number)
   if (from >= GRIDS || to >= GRIDS) return;
   for (const m of groupOf(c, leader)?.members ?? []) {
     const p = placeOf(m, from);
-    while (m.unk1be.length < 2 * GRIDS) m.unk1be.push(0);
+    while (m.unk1be.length < 2 * GRIDS) m.unk1be.push(0); // число: пара (x, y) на сетку
     m.unk1be[2 * to] = p.x >>> 0; m.unk1be[2 * to + 1] = p.y >>> 0; // число: пара (x, y) на сетку
   }
   const g = gridsOf(leader);
