@@ -62,8 +62,12 @@ PIN_DX = 25
 
 # ---------------------------------------------------------------- помощники провинции (копия spells.py этапа 9)
 def scr(m, x, y):
+    """Точка экрана у ступней человека в клетке (x, y). У этапа 9 сдвиг +16 по нечётным строкам был перевёрнут: на нечётной
+    строке щелчок уходил на 32 px вправо от фигуры — мимо рамки человека (наведение FUN_080991d0, cProvince 0x81dd6da), и
+    правый щелчок давал «идти в клетку» (этап 27, stars4: PP(4192,2390) при всаднике в (130,241) — пиксель 4160). Исправлено:
+    x — как cellPix (32x + 16 на чётной строке)."""
     P = m.prov()
-    return 32 * x - P['viewX'] + (16 if y % 2 else 0) + 16, 10 * y - P['viewY'] + 10
+    return 32 * x - P['viewX'] + (0 if y % 2 else 16), 10 * y - P['viewY'] + 10
 
 
 def scr_cell(m, x, y):
@@ -215,7 +219,9 @@ class Ctx:
             act = re.findall(r'Actual position: TD\((-?\d+),(-?\d+)\) MM\((-?\d+),(-?\d+)\) PP\((-?\d+),(-?\d+)\)', self.s.since())
             time.sleep(0.4)
             v = self.m.men({pr}, fields={'curSpell', 'mode', 'userCmd'})[pr]
-            ok = v['mode'] == 11 or v['curSpell'] != before['curSpell'] or v['userCmd'] != before['userCmd']
+            # приказ «колдовать» — userCmd 0xa/0xb/0xc (CastAt/CastAtPoint/CastSelf); «идти» (промах по фигуре) не в счёт
+            ok = v['mode'] == 11 or v['curSpell'] != before['curSpell'] or (
+                v['userCmd'] != before['userCmd'] and int(v['userCmd'][:2] or '0', 16) in (0xa, 0xb, 0xc))
             tries.append(dict(screen=list(pt) if pt else None, frameKey=[fk, fk2], frameClick=fc, accepted=ok,
                               actual=[list(map(int, a)) for a in act]))
             if ok or target is None or target[0] != 'man':
@@ -361,6 +367,10 @@ def act_self_then(button, foe, n, at, delay=1.5, timeout=50):
     return fn
 
 
+MAN_JS = ('for (const l of r.provinces.items[25].men) if (l) for (const m of [...l.singles, ...l.groups.flatMap(q => '
+          '[q.leader, ...q.members])]) if (m.index === {i}) {{ {set} }}')   # правка человека {i} провинции 25 (кодек порта)
+
+
 def act_guard_n(n, timeout=60):
     """Охрана (кнопка 0, без приказов): n всадников прижаты каменными воинами в ≈11 клетках."""
     def fn(c, tr):
@@ -379,13 +389,16 @@ def act_foe(button, n=1, delay=1, timeout=50):
     return fn
 
 
-def act_holders(button, n=5, delay=1, timeout=50):
+def act_holders(button, n=5, delay=1, timeout=50, select_first=False):
     """n всадников прижаты каменными воинами; заклинание кнопки в клетку центра **держателей** (всадники смотрят на них —
-    для Stars5: оглушает только смотрящих на центр, mechanics.md §7.3 Stars5)."""
+    для Stars5: оглушает только смотрящих на центр, mechanics.md §7.3 Stars5). select_first: жрец выделен до врагов —
+    охрана молчит (0x80a4a38), всадников не добивает до поля."""
     def fn(c, tr):
+        if select_first:
+            c.select(PRIEST)
         pin(c, n)
         c.wait(delay)
-        c.cast(button, ('cell',) + center(c, c.men['holder']))
+        c.cast(button, ('cell',) + center(c, c.men['holder']), sel=not select_first)
         c.wait_quiet(tr, idle=60, timeout=timeout)
     return fn
 
@@ -440,6 +453,16 @@ SCENES = {
                    desc='Stars5 Eyes of the Snake (верх.) — в центр каменных воинов: 5 всадников смотрят на них (оглушение, ГСЧ)'),
     'stars6': dict(base='hstars', act=act_icon(5, 3, ('near', 130, 20), timeout=40),
                    desc='Stars6 Black Death (верх.) — 5 теней; 3 всадника прижаты в ≈4 клетках (угасание, лечение от удара)'),
+    # вторые сцены для ❓ этапа 9: MOON2_MELEE_SUB (родной meleeRes жреца 30: щит 100 — ближний урон 0, после снятия 20),
+    # Moon5 — невидимый мечник рядом с врагом (убывание hideTime, засвет)
+    'moon2b': dict(base='moon', js=MAN_JS.format(i=PRIEST, set='m.meleeRes = 30;'), act=act_self_melee(1),
+                   desc='Moon2 — родной meleeRes жреца 30 (MOON2_MELEE_SUB): щит 100, снятие −80 → 20; 2 мечника врага рубят'),
+    'moon5b': dict(base='hmoon', act=act_heal_late(4, 2),
+                   desc='Moon5 — невидимый свой мечник, через 2 с всадник врага вплотную (невидимость, убывание, засвет)'),
+    'moon6b': dict(base='hmoon', act=act_icon(5, 0, timeout=200),
+                   desc='Moon6 — без врагов: 8 каменных воинов живут 2880 кадров, деструктор их убивает'),
+    'stars5b': dict(base='hstars', act=act_holders(4, 5, select_first=True),
+                    desc='Stars5 — жрец выделен до врагов (охрана молчит): 5 всадников живы к осмотрам поля (оглушение)'),
 }
 
 
@@ -451,7 +474,7 @@ def prepare(name):
     sc = SCENES[name]
     D = OUT / name
     D.mkdir(parents=True, exist_ok=True)
-    edit_tsg(SETUP9 / sc['base'] / 'start.tsg', D / 'start.tsg', mana_js(sc.get('mana', 1000)))
+    edit_tsg(SETUP9 / sc['base'] / 'start.tsg', D / 'start.tsg', mana_js(sc.get('mana', 1000)) + sc.get('js', ''))
 
 
 def scene(name, reprep=False):
