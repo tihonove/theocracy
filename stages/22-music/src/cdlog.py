@@ -10,7 +10,7 @@
 Формат строки — out/oracle-cdlog.md. Эталон — только через stages/0-oracle/out/run (блокировку берёт сам). Перед каждым
 прогоном проверяется стоп-файл sprints/STOP: есть — выход.
 """
-import hashlib, os, shutil, subprocess, sys
+import hashlib, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -67,7 +67,7 @@ SCENARIOS = {
     'settings': (['menu', 'prophecy', 'province', 'realm', *c(SETTINGS, 'sleep 1.5', CD_TRACKS, 'sleep 7', CD_TRACKS, 'sleep 3',
                                                               SETTINGS_OK, 'sleep 3')],
                  'menu briefing province realm off on', 'Settings: CD Tracks выкл (стоп, опрос молчит) → вкл (снова 8), OK'),
-    'battle': (['menu', 'prophecy', 'province', *c('sleep 2'), *console(500, 470, 'man swordsman 1 1'), *c('sleep 6')],
+    'battle': (['menu', 'prophecy', 'province', *c('sleep 2'), *console(500, 470, 'man swordsman 1 1', 'Hide console'), *c('sleep 6')],
                'menu briefing province battle', 'провинция → чужой воин (hostilesPresent): режим 2, дорожка 6/7'),
     'save': (['menu', 'prophecy', 'province', 'realm', 'save', *c('sleep 3')], 'menu briefing province realm',
              'Realm → Save (окно, слот 1, Ok): музыка не меняется'),
@@ -91,7 +91,7 @@ def run(name):
         if not (src / 'save00.tsg').exists():
             raise SystemExit(f'нет {src}/save00.tsg — сначала record save')
         args, extra = ['menu', 'load', *c('sleep 6')], ['--saves', str(src)]
-    rid = f's22-cd-{name}'
+    rid = f's22-cd-{name}-{time.strftime("%H%M%S")}'
     p = subprocess.run([str(ORACLE), *args, '--cdlog', '--env', 'THEO_CD_TIMEEND=1', '--id', rid, '--timeout', '400', *extra], capture_output=True, text=True)
     d = Path(p.stdout.strip().splitlines()[-1]) if p.stdout.strip() else None
     if p.returncode != 0 or not d or not (d / 'cd.log').exists():

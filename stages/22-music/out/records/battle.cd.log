@@ -1,0 +1,25 @@
+# record battle: провинция → чужой воин (hostilesPresent): режим 2, дорожка 6/7
+# steps menu briefing province battle
+# run s22-cd-battle-015427: out/run menu prophecy province -c sleep 2 -c move 500 470 -c sleep 0.3 -c console -c wait_log "Console: Show console for editing" 5 -c type man swordsman 1 1 -c key Return -c sleep 0.5 -c keydown Alt_L -c key c -c keyup Alt_L -c wait_log "Hide console" 5 -c sleep 6 --cdlog --env THEO_CD_TIMEEND=1
+# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)
+# tracks 1:data:226817 2:audio:18589 3:audio:9558 4:audio:12623 5:audio:21584 6:audio:9458 7:audio:8120 8:audio:18529
+f=0 pf=0 ms=53 th=main cat=-1 on=-1 rnd=0 ev=stop r=0
+f=1 pf=0 ms=62 th=main cat=4 on=1 rnd=0 ev=cat
+f=1 pf=0 ms=64 th=main cat=0 on=1 rnd=0 ev=subchnl st=0x15 trk=1 act=0 r=0
+f=1 pf=0 ms=64 th=main cat=0 on=1 rnd=1 ev=tochdr r=0
+f=1 pf=0 ms=65 th=main cat=0 on=1 rnd=1 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=2 pf=0 ms=65 th=main cat=0 on=1 rnd=1 ev=cat
+f=99 pf=0 ms=498 th=main cat=2 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=99 pf=0 ms=498 th=main cat=2 on=1 rnd=2 ev=tochdr r=0
+f=99 pf=0 ms=500 th=main cat=2 on=1 rnd=2 ev=play t0=7 i0=0 t1=7 i1=0 r=0
+f=100 pf=0 ms=500 th=main cat=2 on=1 rnd=2 ev=cat
+f=334 pf=1 ms=1351 th=main cat=3 on=1 rnd=2 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=334 pf=1 ms=1351 th=main cat=3 on=1 rnd=3 ev=tochdr r=0
+f=334 pf=1 ms=1352 th=main cat=3 on=1 rnd=3 ev=play t0=5 i0=0 t1=5 i1=0 r=0
+f=335 pf=1 ms=1352 th=main cat=3 on=1 rnd=3 ev=cat
+f=447 pf=113 ms=5059 th=cd cat=3 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=524 pf=191 ms=7595 th=main cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=524 pf=191 ms=7595 th=main cat=2 on=1 rnd=4 ev=tochdr r=0
+f=524 pf=191 ms=7598 th=main cat=2 on=1 rnd=4 ev=play t0=7 i0=0 t1=7 i1=0 r=0
+f=525 pf=191 ms=7598 th=main cat=2 on=1 rnd=4 ev=cat
+f=1547 pf=241 ms=10066 th=cd cat=2 on=1 rnd=4 ev=subchnl st=0x11 trk=7 act=7 r=0
