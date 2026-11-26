@@ -251,7 +251,7 @@ export class AppSession {
     if (!this.game || i === null || !this.shell.prov) return null;
     const sc = screenOf(this.game.state, i);
     return { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid, playerTribe: sc.people?.playerTribe ?? 0,
-      speed: this.game.state.save.game.settings51 };
+      speed: this.game.state.save.game.settings51, framed: this.game.state.edgeFramed ?? true };
   }
 
   /** Шов World ядра: карта провинции из загруженных файлов вида (нет файлов — null, правило пропускается). */

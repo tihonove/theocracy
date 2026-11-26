@@ -48,6 +48,10 @@ export interface ProvinceCtx {
   playerTribe: number;
   /** Скорость прокрутки — cGameInfo+0x51 (save.game.settings51). */
   speed: number;
+  /** Рамка края мира открытой провинции (cProvince +edgeMargin = GameState.edgeFramed): с ней BoundCoord (FUN_081d90a0 /
+   *  FUN_081d9190) не пускает камеру ближе 16 клеток к краю; в бою (враги и свои при входе) рамки нет — камера до края, где
+   *  точки входа. Нет поля — с рамкой. */
+  framed?: boolean;
 }
 
 /** Состояние ввода провинции (в оболочке; в .tsg не попадает). */
@@ -90,7 +94,7 @@ export function provinceBarRegions(res: Resources): Region[] {
 const winOf = (c: ProvCamLike): Rect => mapWindow(c.panel);
 const inWin = (p: Pt, w: Rect) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w && p.y < w.y + w.h;
 const bound = (c: ProvCamLike, v: Pt, ctx: ProvinceCtx, viewId = c.viewId): Pt =>
-  viewId === VIEW_MAP ? v : boundView(v, winOf(c), worldPx(ctx.grid, viewId === VIEW_FAR), viewId === VIEW_FAR);
+  viewId === VIEW_MAP ? v : boundView(v, winOf(c), worldPx(ctx.grid, viewId === VIEW_FAR), viewId === VIEW_FAR, ctx.framed ?? true);
 
 /** Камера при входе в провинцию — в границах вида сразу (BoundCoord до первого кадра: у эталона камера сохранения вне
  *  карты (495,146) уже в кадре 1 стоит в (1536,960) ✅ ev=cam enter-31 этапа 21). */
