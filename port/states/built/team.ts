@@ -5,10 +5,10 @@ import { menOf, type GameState, type Man, type Province } from '../../src/core/i
 import type { BuiltState } from './index.ts';
 
 const PROV_25 = 0x19; // число: провинция 25 (Halls of Freedom)
-export const TEAM_HERO = 768, TEAM_COMM = 1612; // число: герой Spearman_Hero №768, Comm1 №1612 (init.dat)
+export const TEAM_HERO = 768, TEAM_COMM = 1612, TEAM_MOJAGUAR = 838; // число: герой Spearman_Hero №768, Comm1 №1612, раб №838 (init.dat)
 const SIZE = 11, MID = 5, GRIDS = 4; // число: сетка 11 × 11, центр (5, 5), 4 сетки
 const NO_PLACE = 0xffffffff; // число: место (−1, −1) — u32
-const SPEARMAN = 1, SWORDSMAN = 26, ARCHER = 6, SLAVE = 25, PRIEST2 = 21; // число: касты (CASTES)
+const SPEARMAN = 1, SWORDSMAN = 26, ARCHER = 6, SLAVE = 25, PRIEST2 = 21, MOJAGUAR = 29; // число: касты (CASTES)
 const p25 = (s: GameState): Province => s.save.game.realm.provinces.items[PROV_25]!;
 function man(s: GameState, index: number): Man {
   const m = menOf(p25(s).men[0]!).find(x => x.index === index);
@@ -27,7 +27,7 @@ function squad(s: GameState, leaderIdx: number, ms: Man[], grid = 0, tpl: readon
   const cells = Array.from({ length: GRIDS }, () => new Array<number>(SIZE * SIZE).fill(0));
   const place = (m: Man, k: number, x: number, y: number) => {
     while (m.unk1be.length < 2 * GRIDS) m.unk1be.push(0); // число: пара (x, y) на сетку
-    if (y >= SIZE) { m.unk1be[2 * k] = NO_PLACE; m.unk1be[2 * k + 1] = NO_PLACE; return; } // не влез — места нет (−1, −1)
+    if (y >= SIZE) { m.unk1be[2 * k] = NO_PLACE; m.unk1be[2 * k + 1] = NO_PLACE; return; } // число: пара (x, y); не влез — места нет (−1, −1)
     cells[k]![x + y * SIZE] = m.index;
     m.unk1be[2 * k] = x; m.unk1be[2 * k + 1] = y; // число: пара (x, y)
   };
@@ -42,12 +42,22 @@ function squad(s: GameState, leaderIdx: number, ms: Man[], grid = 0, tpl: readon
 
 export const TEAM_STATES: readonly BuiltState[] = [
   {
-    id: 'team-lonely',
-    title: 'Окно построений: без лидера — «одинокие»; отряды распущены',
-    description: 'Подчинённые всех командиров провинции 25 — одиночки (отряды пусты): t без выделения — окно cVOInfWindow с одиночками-' +
-      'бойцами (0x11 в ряд), справа командиры (герой Jarakhi — с именем). Без правки (state=init) кадр = кадру эталона none ✅ ' +
-      '(tests/team-frames.test.ts). Адрес: view=teamhandler&state=built/team-lonely.',
-    build: s => { const l = p25(s).men[0]!; for (const g of l.groups) { l.singles.push(...g.members); g.members = []; } return s; },
+    id: 'team-mojaguar',
+    title: 'Окно построений: лидер-командир, не ведущий строй (MoJaguar), — его подчинённые в окне «одиноких»',
+    description: `Раб-одиночка №${TEAM_MOJAGUAR} — командир MoJaguar (каста 29, vtable+0x98 = 0: строй не ведёт) с 6 копейщиками. Окно с ` +
+      `leader=${TEAM_MOJAGUAR}: сетки и радио нет (FUN_08180090), в окне cVOInfWindow — его подчинённые (cVOInfWndClient: лидер есть — ` +
+      `его список), cVOLClub — lcsqrlk.raw. Без правки (state=init, без leader) кадр = кадру эталона none ✅ (tests/team-frames.test.ts). ` +
+      `Адрес: view=teamhandler&state=built/team-mojaguar&leader=${TEAM_MOJAGUAR}.`,
+    build: s => {
+      const l = p25(s).men[0]!, m = man(s, TEAM_MOJAGUAR);
+      if (m.caste !== SLAVE) throw new Error(`№${TEAM_MOJAGUAR} — не раб`);
+      m.workBuilding = 0; m.caste = MOJAGUAR; m.casteField = MOJAGUAR; // MoJaguar — cWorker (+workBuilding в .tsg)
+      l.singles = l.singles.filter(x => x !== m);
+      const ms = singles(s, SPEARMAN).slice(0, 6); // число: 6 копейщиков
+      l.singles = l.singles.filter(x => !ms.includes(x));
+      l.groups.push({ leader: m, members: ms });
+      return s;
+    },
   },
   {
     id: 'team-hero-squad',

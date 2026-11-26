@@ -9,8 +9,9 @@ exports[`вид teamhandler и состояния built/team-* > кадры ви
   "team-hero-squad?leader=768": "e44dce4171bd8323",
   "team-hero-squad?leader=768&drag=768&at=300,300": "6a5c809e7a651b32",
   "team-highpriest?": "c0ba475fd0c57f2a",
-  "team-lonely?": "d4d732a99fd5c20f",
-  "team-lonely?leader=768&at=100,12": "dea868f8c9753530",
+  "team-mojaguar?": "5f193b26de36be62",
+  "team-mojaguar?leader=768&at=100,12": "0fa4db1d97a35dd1",
+  "team-mojaguar?leader=838&at=100,200": "05be4ca767863f4b",
   "team-no-leaders?leader=768": "2e694421ce106811",
   "team-wounded?at=100,200": "a7d02e6503f3367d",
 }

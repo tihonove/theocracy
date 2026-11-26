@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { loadGame, type GameState } from '../src/core/index.ts';
-import { TEAM_COMM, TEAM_HERO, TEAM_STATES } from '../states/built/team.ts';
+import { TEAM_COMM, TEAM_HERO, TEAM_MOJAGUAR, TEAM_STATES } from '../states/built/team.ts';
 import { teamLabOpts, teamLabRender, teamLabStatus } from '../src/app/teamhandler-lab.ts';
 import { teamViewOf } from '../src/app/teamhandler.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
@@ -15,7 +15,7 @@ const W = (leader = 0) => ({ leader, drag: 0, blink: false, ldrScroll: 0, lonely
 const PROV = 0x19; // число: провинция 25
 /** Кадры вида: состояние × адрес. */
 const SHOTS: readonly [string, string][] = [
-  ['team-lonely', ''], ['team-lonely', `leader=${TEAM_HERO}&at=100,12`], ['team-hero-squad', `leader=${TEAM_HERO}`],
+  ['team-mojaguar', ''], ['team-mojaguar', `leader=${TEAM_MOJAGUAR}&at=100,200`], ['team-mojaguar', `leader=${TEAM_HERO}&at=100,12`], ['team-hero-squad', `leader=${TEAM_HERO}`],
   ['team-hero-grid3', `leader=${TEAM_HERO}&blink=1&at=430,12`], ['team-hero-overfull', `leader=${TEAM_HERO}`],
   ['team-comm-squad', `leader=${TEAM_COMM}`], ['team-comm-squad', `leader=${TEAM_COMM}&blink=1`], ['team-wounded', 'at=100,200'],
   ['team-highpriest', ''], ['team-no-leaders', `leader=${TEAM_HERO}`], ['team-hero-squad', `leader=${TEAM_HERO}&drag=${TEAM_HERO}&at=300,300`],
@@ -28,8 +28,10 @@ describe('вид teamhandler и состояния built/team-*', () => {
 
   it('состояния дают то, что обещают (данные окна)', () => {
     const v = (id: string, leader = 0) => teamViewOf(built(id), PROV, 0, W(leader));
-    expect(v('team-lonely').leader).toBeNull();
-    expect(v('team-lonely').leaders.map(m => m.index)).toContain(TEAM_HERO);
+    expect(v('team-mojaguar').leader).toBeNull();
+    expect(v('team-mojaguar').leaders.map(m => m.index)).toEqual(expect.arrayContaining([TEAM_HERO, TEAM_MOJAGUAR]));
+    const mj = v('team-mojaguar', TEAM_MOJAGUAR);
+    expect([mj.leads, mj.lonely.length]).toEqual([false, 6]); // число: 6 копейщиков в окне «одиноких»
     const sq = v('team-hero-squad', TEAM_HERO);
     expect(sq.leads && sq.inferiors).toBe(12); // число: 12 копейщиков
     expect(sq.grid.filter(Boolean).length).toBe(13); // число: 12 + герой
