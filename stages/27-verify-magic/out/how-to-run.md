@@ -12,6 +12,11 @@ http://localhost:5180/?view=magic-exact&state=magic/sun1&modules=economy=origina
 Сцены: `magic/sun1` … `magic/sun6` (что в каждой — `scenarios.md`). Сразу к кадру — `t=<кадр>` (сверка всё равно с кадра 1).
 Удобные кадры: sun1 `t=335` (Sun1 бьёт всадника и соседей), sun2 `t=200` (огни вокруг жреца), sun3 `t=400` (Daemon Ball
 летит), sun4 `t=400` (ATT +25 мечнику), sun5 `t=410` (вспышка, ослепление), sun6 `t=410` (Ring of Flame).
+Природа и Душа (`magic/nature1` … `magic/nature6`, `magic/soul1` … `magic/soul6`): nature1 `t=300` (глаз бродит), nature2
+`t=250` (Ring of Love, мечник рубит жреца — лечение), nature3 `t=450` (корни бьют всадников), nature4 `t=470` (всадник №327 стал
+ламой племени 0), nature5 `t=520` (лечение мечника, которого рубит всадник), nature6 `t=300` (12 ягуаров), soul1 `t=330`
+(Daemon of Blood), soul2 `t=300` (лучники по жрецу под Protecting Veil), soul4 `t=500` (ATT/DEF +10 мечнику), soul5 `t=175`
+(жрец перенесён), soul6 `t=470` (2 мечника перешли в племя 0).
 
 Что видно:
 - слева — кадр провинции (вид `combat`), расходящиеся люди помечены (красная рамка — порт, жёлтая — эталон);

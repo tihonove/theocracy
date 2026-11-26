@@ -2,7 +2,8 @@
 // (радиус Nature4_Range, d < 18) и отбор врагов с шансом Nature4_Percent против magicRes[3]; на кадре animFrames + 20
 // (soul6.sp0: 9 + 20 = 29) каждый живой отобранный → лама (Man_CloneAsCaste, каста 28: опыт теряется, предметы падают) и
 // в племя ЖРЕЦА (Man_SetTribe — ошибка SOUL6_ANY_TRIBE, NATURE4_SQUAD); живёт до Nature4_EndTime. 📖
-// Эталон: e-nature4, e-nature4-far — 0 лам из 20: в радиус спирали попали 2 и 0 живых всадников (tests/magic-oracle-nature-soul).
+// Эталон: e-nature4, e-nature4-far — 0 лам из 20: в радиус спирали попали 2 и 0 живых всадников (tests/magic-oracle-nature-soul);
+// ✅ этап 27, сцена nature4: всадник → лама племени жреца кадр в кадр (tests/magic-exact.test.ts).
 
 import { PHASE, arr, casterOf, endConc, setPhase, type SpellClass } from '../base.ts';
 import { DOING_GHOST, alive } from '../men.ts';
