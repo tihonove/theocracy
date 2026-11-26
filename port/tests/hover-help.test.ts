@@ -2,7 +2,7 @@
 // объектов экрана провинции, cVOProvinceMap::GetHelpText 0x80bf450) и когда она в полосе (app/msgbar.ts: цикл FUN_080bb590,
 // Process 0x818c640, Paint 0x818e4f0). Сверка с эталоном — tests/help-frames.test.ts.
 import { describe, expect, it } from 'vitest';
-import { loadGame, type GameState } from '../src/core/index.ts';
+import { BUILDING_TYPES, loadGame, type GameState } from '../src/core/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarShown, msgBarTick, NULL_HELP } from '../src/app/msgbar.ts';
 import { helpCellAt, mapHelp, provinceHelp, tileHelpKey, TOP_HELP, type HelpScreen } from '../src/app/hover-help.ts';
 import { AppSession } from '../src/app/session.ts';
@@ -175,4 +175,27 @@ describe('лаборатория: вид msgbar с курсором (at=, bld=) 
       expect(msgBarStatus(st, o, r.bar)).toContain(`подсказка «${text}»`);
     }
   }, 120_000);
+});
+
+describe('кнопки панели постройки с подсказкой (button.help)', () => {
+  it('cVOBldMIB 0x80e0b00: −/+ касты — HTLE_GT_Bld_SubType / HTLE_GT_Bld_AddType; курсор на кнопке — она в полосе', async () => {
+    const { panelLabCtx } = await import('../src/app/panels/lab.ts');
+    const { provincePanelFiles, sidePanelOf } = await import('../src/view/panels/index.ts');
+    const app = await AppSession.open(diskFiles());
+    const st = init(), p = st.save.game.realm.provinces.items[PROV]!;
+    const farm = p.buildings.find(b => b.tribe === 0 && b.type === BUILDING_TYPES.indexOf('Farm1'))!; // ферма игрока провинции 25
+    expect(farm).toBeDefined();
+    const c = panelLabCtx(app, st, 'panel-bld', { bld: farm.index });
+    await app.res.load(provincePanelFiles(c, app.panels));
+    const sc = screenFromState(st, PROV);
+    await app.res.load(screenFiles(sc.province));
+    const side = { open: true, child: 'bld' as const }, sp = sidePanelOf(side, app.panels)!;
+    const btns = sp.elements(c).filter(e => e.kind === 'button' && e.id.startsWith('mib-'));
+    expect(btns.length).toBeGreaterThanOrEqual(2); // число: −/+ хотя бы одной касты
+    const texts = btns.map(e => {
+      const pt = { x: sp.rect.x + e.x + 2, y: sp.rect.y + e.y + 2 }; // число: точка внутри кнопки
+      return provinceHelp(app.res, { province: sc.province, view: sc.view, viewId: sc.viewId, panel: true, people: sc.people, mana: sc.top.mana }, { side, ctx: c, panels: app.panels }, pt)?.text;
+    });
+    expect(new Set(texts)).toEqual(new Set(['Send this type of unit into the building', 'Send this type of unit out of the building']));
+  }, 60_000);
 });
