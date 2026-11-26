@@ -83,13 +83,17 @@ async function main(): Promise<void> {
   canvas.addEventListener('mousedown', e => { e.preventDefault(); send({ kind: 'down', ...at(e), button: e.button, qualifier: qualifierOf(e) }); });
   window.addEventListener('mouseup', e => send({ kind: 'up', ...at(e), button: e.button, qualifier: qualifierOf(e) }));
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+  const shiftSide = { ShiftLeft: false, ShiftRight: false }; // матрица клавиш cIntuition +0x73 / +0x74 — левый / правый Shift
+  window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = false; });
   window.addEventListener('keydown', e => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = true;
     const code = keyCodeOf(e.key, e.code);
     if (!code) return;
     e.preventDefault();
-    send({ kind: 'key', code, qualifier: qualifierOf(e) });
+    send({ kind: 'key', code, qualifier: qualifierOf(e), ...(shiftSide.ShiftRight && !shiftSide.ShiftLeft ? { rshift: true } : {}) });
   });
   window.addEventListener('keyup', e => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = false;
     const code = keyCodeOf(e.key, e.code);
     if (code) send({ kind: 'keyup', code });
   });

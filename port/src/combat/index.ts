@@ -3,6 +3,7 @@
 import type { CombatModule } from '../core/index.ts';
 import { combatFrame, ordered, spellBody, stepToward } from './frame.ts';
 import { combatCommand } from './orders.ts';
+import { teamCommand } from './team.ts';
 import { dragonCommand } from './dragon.ts';
 import { battleOps } from './tactics-ops.ts';
 import { referencedIn } from './refs.ts';
@@ -10,7 +11,7 @@ import { enterHooks } from './enter.ts';
 
 /** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
 export function originalCombat(): CombatModule {
-  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, spellBody, battleOps, referenced: referencedIn, ...enterHooks, command: (s, c, ctx) => dragonCommand(s, c, ctx) || combatCommand(s, c, ctx) };
+  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, spellBody, battleOps, referenced: referencedIn, ...enterHooks, command: (s, c, ctx) => dragonCommand(s, c, ctx) || teamCommand(s, c, ctx) || combatCommand(s, c, ctx) };
 }
 
 export * from './castes.gen.ts';
@@ -46,4 +47,5 @@ export * from './lightning.gen.ts';
 export * from './tactics-ops.ts';
 export { holders, refCount, referencedIn, swapRefs, noteRangeAttacker, clearRangeAttacker } from './refs.ts';
 export * from './enter.ts';
+export * from './team.ts';
 export * from './animufo.ts';

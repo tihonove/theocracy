@@ -36,6 +36,7 @@ import { HELP_STATES } from './help.ts';
 import { HELP_SPELL_STATES } from './help-spells.ts';
 import { BLDSEL_STATES } from './bldsel.ts';
 import { KEYSEL_STATES } from './keysel.ts';
+import { TEAM_STATES } from './team.ts';
 import { TENT_STATES } from './tent.ts';
 import { ANIM_STATES } from './anim.ts';
 
@@ -342,6 +343,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...HELP_STATES, // этап 24, кусок В: states/built/help.ts (вид msgbar, at=x,y — подсказка под курсором)
   ...HELP_SPELL_STATES, // этап 31, кусок А: states/built/help-spells.ts (вид msgbar, men=, at= — заклинания и предметы)
   ...KEYSEL_STATES, // этап 31, кусок Г1: states/built/keysel.ts (вид msgbar, keysel= — выбор по касте клавишами)
+  ...TEAM_STATES, // этап 32, кусок Б: states/built/team.ts (вид teamhandler — окно построений)
   ...BLDSEL_STATES, // этап 31, кусок Г2: states/built/bldsel.ts (вид panel-bldsel, place= — выбор касты ставящейся постройки)
   ...FAR_SELECT_STATES, // этап 24, кусок Е: states/built/far-select.ts (вид far-orders; охрана жреца и выделение)
   ...TENT_STATES, // этап 24, кусок Г: states/built/tent.ts (вид tent-hand, at=x,y — палатка в руке под курсором)

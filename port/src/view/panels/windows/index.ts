@@ -3,3 +3,4 @@ export * from './exit.ts';
 export * from './editrow.ts';
 export * from './selbox.ts';
 export * from './battlestat.ts';
+export * from './teamhandler.ts';

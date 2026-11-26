@@ -23,11 +23,15 @@ import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provK
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
-import { FAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
+import { FAR, NEAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
 import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './selection.ts';
 import { keySelect, keySelectOf, provKeyRoute } from './keysel.ts';
+import { cycleScroll, cycleStep, groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from './keygroups.ts';
+import { TEAM_KEY, teamCloseSelection, teamInput, teamOpen, teamViewOf, type TeamWin } from './teamhandler.ts';
+import { panelRegions } from '../view/panels/index.ts';
+import { teamPanel } from '../view/panels/windows/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
@@ -75,6 +79,8 @@ export interface ShellState {
   provPointer?: ProvPointer;
   /** Анимация указателей cSprABitmap по таймеру cIntuition (кадр при смене указателя не сбрасывается) — cursors.ts. */
   ptrAnim?: PointerAnim;
+  /** Окно построений TeamHandler открыто (этап 32, кусок Б: app/teamhandler.ts) — свой экран поверх провинции. */
+  team?: TeamWin;
 }
 
 /** Камера провинции в оболочке. Выделение оригинал хранит в объектах игры (cMan+0xf8 бит 7, у отряда — его +0xf8;
@@ -94,6 +100,8 @@ export interface ProvCam {
   input?: ProvInput;
   /** Панели провинции (этап 14): ребёнок боковой панели, Province Info, выбор постройки — src/app/panels.ts. */
   panels?: PanelsState;
+  /** Счётчик Ctrl + Tab (cProvince +0x40e40 — FUN_081bffc0; этап 32, app/keygroups.ts cycleStep): нет — 0. */
+  tabIdx?: number;
 }
 
 export type Action =
@@ -139,6 +147,10 @@ export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Reg
     const sl = lay.saveLoad;
     if (s.saveName !== null) return [{ id: 'name-ok', rect: sl.nameOk, hotkey: KEY_ENTER }, { id: 'name-cancel', rect: sl.nameCancel, hotkey: KEY_ESCAPE }];
     return [...sl.slots.map((r, i) => ({ id: `slot${i}`, rect: r })), { id: 'cancel', rect: sl.cancel, hotkey: KEY_ESCAPE }];
+  }
+  if (s.screen === 'game' && s.prov && s.team) { // окно построений — свой экран: только его кнопки (этап 32)
+    const pc = hit?.panels?.() ?? null;
+    return pc ? panelRegions(teamPanel(teamViewOf(pc.ctx.state, pc.ctx.province, pc.ctx.tribe, s.team)), pc.ctx) : [];
   }
   if (s.screen === 'game' && s.prov) {
     const pp = s.prov.panels, pc = hit?.panels?.() ?? null;
@@ -192,7 +204,7 @@ export interface ShellHit {
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
   // новый экран — новые кнопки (взвод сброшен), курсор заново (SetPointer → cSprClick::Init)
   // панели Realm (этап 14) — только пока на экране Realm
-  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined, provPointer: undefined };
+  return { ...s, screen, buttons: { focus: null, armed: null }, cursor: cursorInit(s.mouseDown, cursorFrames), realmPanels: undefined, windows: undefined, provPointer: undefined, team: undefined };
 }
 
 /** Партия сама вошла в провинцию (этап 12: вход по требованию миссии — FUN_081fa470 из Initialize М3/М4/М10): экран провинции. */
@@ -275,6 +287,21 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     st.windows = { provExit: { confirm: null, emulateOff: x.emulateOff } };
     return { state: st, actions };
   };
+  // окно построений TeamHandler (этап 32, кусок Б): свой цикл FUN_08180230 — ввод только окну; провинция идёт
+  if (st.screen === 'game' && st.prov && st.team) {
+    const ph = hit?.panels?.() ?? null;
+    if (ph) {
+      const t = teamInput(ph.ctx, st.team, e, r.fired);
+      for (const c of t.commands) actions.push({ type: 'command', command: c });
+      if (t.close) { // FUN_081e71e0 после окна: выделение — лидер окна (допущение — app/teamhandler.ts)
+        const sel = teamCloseSelection(ph.ctx.state, ph.ctx.province, t.win);
+        st.prov = { ...st.prov, selectedMen: sel, selSlots: sel, panels: selectionChanged(st.prov.panels ?? panelsIdle(st.prov.panel), null, true) };
+        st.team = undefined;
+        selSync(s.prov, st.prov, hit?.province?.() ?? null, st.province, actions);
+      } else st.team = t.win;
+    }
+    return { state: st, actions };
+  }
   if (st.screen === 'game' && e.kind === 'key' && e.code === KEY_ESCAPE && !st.prov?.panels?.info) return provExit();
   // провинция: камера, вид, выделение — состояние оболочки (province-input.ts); кнопка «выход в Realm» — как Escape
   const pc = st.screen === 'game' && st.prov ? hit?.province?.() ?? null : null;
@@ -286,6 +313,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     const info = pn.info;
     for (const id of r.fired) {
       if (id === 'prov-mo' && !info) actions.push({ type: 'missionObjectives' }); // этап 12: окно целей (доступность — у приложения)
+      if (id === 'prov-form' && !info) st.team = teamOpen(pc.province, st.prov.selectedMen); // cVOProvince::Notify 0xc1 → FUN_081e71e0 (этап 32)
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
       else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; if (res.mouse) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: res.mouse } }; }
     }
@@ -302,13 +330,34 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
     else if (e.kind === 'key') {
       const ks = keySelectOf(e.code, e.qualifier); // этап 31, кусок Г1: Alt + клавиша — выбор по касте (FUN_081e1aa0 → «труба» 0xe)
-      if (ks) {
+      const gk = groupKeyOf(e.code, e.qualifier); // этап 32: группы (Alt/Ctrl + цифра), Alt + i, Alt + пробел, Ctrl + d
+      if (gk && st.province !== null && st.province !== undefined) {
+        const base = { tribe: pc.playerTribe, province: st.province };
+        const cur = selSlotsOf(st.prov);
+        let next: SelSlots | null = null;
+        if (gk.kind === 'store') actions.push({ type: 'command', command: { type: 'manSetStore', ...base, set: gk.set, men: selCompact(cur) } });
+        else if (gk.kind === 'relayout') for (const c of relayoutCommands(pc.province, pc.playerTribe, st.province, cur)) actions.push({ type: 'command', command: c });
+        else if (gk.kind === 'kill') { if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menKill', ...base, men: selCompact(cur) } }); }
+        else if (gk.kind === 'recall') next = recallSlots(pc.province, pc.playerTribe, gk.set, cur);
+        else if (gk.kind === 'sameCaste') next = sameCasteSlots(pc.province, pc.playerTribe, cur);
+        else if (gk.kind === 'workers' && st.prov.selectedBuilding !== null) next = workersSlots(pc.province, pc.playerTribe, st.prov.selectedBuilding, cur, e.rshift === true);
+        else if (gk.kind === 'cycle') { // Ctrl + Tab: FUN_081bffc0 → FUN_081e74d0 — скорость прокрутки мышью к очередному выделенному
+          const c = cycleStep(pc.province, pc.playerTribe, cur, st.prov.tabIdx ?? 0);
+          const mv = c && cycleScroll(c.cell, st.prov.view, mapWindow(st.prov.panel, st.prov.slide?.off), st.prov.viewId !== 0, NEAR, FAR);
+          if (c) st.prov = { ...st.prov, tabIdx: c.idx, ...(mv ? { input: { ...(st.prov.input ?? provInputIdle()), mv } } : {}) };
+        }
+        if (next) {
+          st.prov = { ...st.prov, selSlots: next, selectedMen: selCompact(next) };
+          pn = selectionChanged(pn, null, true);
+        }
+      } else if (ks) {
         const r = keySelect(pc.province, pc.playerTribe, ks.set, ks.toggle, selSlotsOf(st.prov));
         st.prov = { ...st.prov, selSlots: r.slots, selectedMen: selCompact(r.slots) };
         pn = selectionChanged(pn, null, true); // FUN_081e0460(0x2b)
         if (!r.count) actions.push({ type: 'noManType' });
       } else if (provKeyRoute(e.qualifier) === 'plain') {
         if (e.code === KEY_MISSION_OBJECTIVES && !e.qualifier) actions.push({ type: 'missionObjectives' }); // этап 12
+        if (e.code === TEAM_KEY) st.team = teamOpen(pc.province, st.prov.selectedMen); // FUN_081e2330 case 0x1f → FUN_081e71e0 (этап 32)
         st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code);
       } else if (isArrowKey(e.code)) st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); // стрелки — матрица клавиш, не обработчик
     }
@@ -477,11 +526,16 @@ export function shellSlideFrame(s: ShellState): { state: ShellState; sound: Slid
 export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: ShellHit): ShellState {
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   // окно Settings модально (+0x6e): кадр 0x40 до карты не доходит (cVObject::ProcessTree) — прокрутки у края нет ✅ v2-modal
-  if (!pc || !s.prov || s.windows?.settings) return s;
+  if (!pc || !s.prov || s.windows?.settings || s.team) return s; // этап 32: окно построений — экран провинции не обрабатывается (своя ActivateScreen)
   const st = { ...s, prov: provScrollFrame(s.prov, s.pointer, pc) };
   if (st.prov.selectedMen.length) { // этап 24, кусок Е: умершие — из набора выделенных (дыры tPtrSet)
     const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)
-    st.prov = selPruneFrame(st.prov, i => { const m = live.get(i); return !!m && m.tribe === pc.playerTribe && selAlive(m); });
+    // этап 32: GROUP (0x29 FUN_081c4f40) — вступивший в отряд снимается с выделения (FUN_081c0570) ✅ team/group; у порта —
+    // по состоянию: выделенный подчинённый при выделенном командире (Add такого не даёт — так бывает только после GROUP)
+    const lead = new Map<number, number>();
+    for (const g of pc.province.men[pc.playerTribe]?.groups ?? []) for (const m of g.members) lead.set(m.index, g.leader.index);
+    const sel = new Set(st.prov.selectedMen);
+    st.prov = selPruneFrame(st.prov, i => { const m = live.get(i); const l = lead.get(i); return !!m && m.tribe === pc.playerTribe && selAlive(m) && !(l !== undefined && sel.has(l)); });
   }
   provPointerFrame(st, s, cursorFrames, hit);
   return st;

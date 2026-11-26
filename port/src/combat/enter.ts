@@ -13,6 +13,7 @@
 import type { GameState, ProvinceTerrain, RngState, SimContext } from '../core/index.ts';
 import { rngNext, rndScaled } from '../core/index.ts';
 import { combatEnter } from './frame.ts';
+import { manSetsClear, manSetsRebuild } from './team.ts';
 
 const MAN_INFO_PANELS = 2; // число: cVOManPanel — две cVOManInfo (сама и через FUN_080c7f40), ✅ rndshim B1–B3, Е1
 const MAN_INFO_PICS = 3; // число: cVOManInfo::cVOManInfo+0x492 — ⌊3·Rnd⌋ (вариант картинки cVOManPicOb)
@@ -64,11 +65,13 @@ export const enterHooks = {
   shellEnter: (_s: GameState, _p: number, ctx: SimContext): void => shellEnterRng(ctx.rng),
   mapPrep: (s: GameState, p: number, ctx: SimContext): void => {
     combatEnter(s, p); // живое состояние людей заново — до PlaceWorkers и cBattleAI::Init (их приказы и SetDoing остаются к кадру 1)
+    const pv = s.save.game.realm.provinces.items[p];
+    if (pv) manSetsRebuild(pv); // Man_PlaceOnMap: наборы-группы из битов +0xfa (этап 32)
     const t = ctx.terrain?.(p);
     if (t) mapPrepRng(t, ctx.rng);
   },
   radarPrep: (_s: GameState, p: number, ctx: SimContext): void => { const t = ctx.terrain?.(p); if (t) radarRng(t, ctx.rng); },
-  provinceLeave: (s: GameState, p: number): void => emuModeAll(s, p),
+  provinceLeave: (s: GameState, p: number): void => { emuModeAll(s, p); const pv = s.save.game.realm.provinces.items[p]; if (pv) manSetsClear(pv); }, // cProvince::vslot2: наборы пусты
 };
 
 /** Выход из провинции: FUN_081c9da0 — по спискам каждого племени (командиры с подчинёнными, одиночки) cMan::ChangeToEmuMode

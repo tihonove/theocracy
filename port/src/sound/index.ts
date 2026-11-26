@@ -137,6 +137,23 @@ export function originalSound(o: SoundOptions = {}): Sound {
     }
   }
 
+  /** Команды строя (FUN_081dfdb0 📖, места вызова — CALLS.formation): 0x2f исполнена со строем k < 4 — вне слышимости
+   *  ((L+R)/2 = 0) игроку событие 6, иначе событие 0x15 + k с громкостью по клетке (любому племени); затем игроку — 0x12
+   *  (и когда команда не исполнена). 0x31 / 0x32 — игроку 0x14 / 0x13 с громкостью. */
+  function teamSound(s: Readonly<GameState>, e: { tribe: number; x: number; y: number; act: string; formation?: number; done: boolean }): void {
+    const v = manVol(e.x, e.y), mine = e.tribe === player(s);
+    const F = CALLS.formation ?? [];
+    const idx = (i: number) => F[i]?.index; // порядок CALLS.formation: 0x15…0x18, 6, 0x12, 0x13, 0x14
+    const SET_FIRST = 0, FAR = 4, DONE = 5, LEFT = 6, RIGHT = 7; // число: позиции в CALLS.formation (table.gen.ts)
+    const GRIDS = 4; // число: строй 0…3 (≥ 4 — без строя)
+    const at = (i: number, vol?: Vol) => { const k = idx(i); if (k !== undefined) evPlay(k, vol); };
+    if (e.act === 'set') {
+      const k = e.formation ?? 0;
+      if (e.done && k < GRIDS) { if (loudness(v) === 0) { if (mine) at(FAR); } else at(SET_FIRST + k, v); }
+      if (mine) at(DONE, v);
+    } else if (mine) at(e.act === 'turnRight' ? RIGHT : LEFT, v);
+  }
+
   /** Звук кадра человека (FUN_0809fec0 📖): группа по виду анимации, сэмпл и «приоритет другого AO» — по значениям ГСЧ события. */
   function manSound(e: Extract<GameEvent, { type: 'manSound' }>): void {
     const cls = MEN[e.caste];
@@ -356,6 +373,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       case 'wallDestroyed': byCall('wallDestroyed'); break;
       case 'manSound': manSound(e); break;
       case 'manBlind': blind(e); break;
+      case 'teamSound': teamSound(s, e); break; // этап 32: команды строя 0x2f / 0x31 / 0x32
       case 'missileHit': { const p = manPixel(e.x, e.y); byCall('NEW:missileHit', positional(p.x, p.y, POSITIONAL.bullet, here())); break; }
       case 'dragon': dragon(e); break; // ufoList (как снаряды) — после построек
       case 'spellStarted': if (e.id) spellPhase(s, e.province, e.id, e.spell, 0); break; // spellStarted = SetPhase(0) FUN_08157320 ✅ spell-moon1/sun1

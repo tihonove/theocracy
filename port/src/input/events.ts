@@ -6,7 +6,9 @@ export type InputEvent =
   | { kind: 'move'; x: number; y: number }
   | { kind: 'down'; x: number; y: number; button: number; qualifier?: number }
   | { kind: 'up'; x: number; y: number; button: number; qualifier?: number }
-  | { kind: 'key'; code: number; qualifier: number }
+  /** rshift — «правый Shift нажат, левый нет» (матрица клавиш cIntuition +0x74 ≠ 0, +0x73 = 0; Alt + i FUN_081e1aa0 case 0x14);
+   *  квалификатор Shift сторон не различает. Нет поля — правый не нажат. */
+  | { kind: 'key'; code: number; qualifier: number; rshift?: boolean }
   /** Клавиша отпущена — для клавиш, которые держат (стрелки прокрутки: матрица клавиш cIntuition +0x3c + eKeyCode). */
   | { kind: 'keyup'; code: number };
 

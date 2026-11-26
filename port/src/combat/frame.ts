@@ -2,7 +2,7 @@
 // в части движения. Порядок шагов кадра — каркасом; шаги боя (флаг боя, снаряды и заклинания, боевой ИИ, капитуляция,
 // осмотр) — точки расширения куска Д (хуки MoveHooks и пометки «кусок Д» ниже). Пометки: ✅ / 📖 / ❓.
 
-import { rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepGoal } from '../core/index.ts';
+import { IS_LEADER_CASTE, rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepGoal } from '../core/index.ts';
 import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
 import { captureBuilding } from './capture.ts';
 import { pickUp } from './pickup.ts';
@@ -246,7 +246,12 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
         if (leader) memberRest(c, m, leader); else fidget(c, m);
       } else if (rt.status === STATUS.gather) { if (leader) gather(c, m, leader); else rt.status = STATUS.stand; }
       else if (rt.status === 0xf) { // число: status 0xf — идёт к месту у командира
-        if (!mv.route || !mv.routeLen) { if (!inQueue(mv)) needRoute(c, m); }
+        // cMan::Process Rest case 0xf (0x80a4930…) 📖: подчинённый (не командирская каста, есть командир) — WalkToTarget
+        // всегда (пути нет — «путь кончился, не дошёл»: Rest → 0x10, снять из очереди); дошёл или не подчинённый —
+        // LAB_080a69b1 (Man_GoToWork). Этап 32 (кусок В, «Входящие» этапа 8): у порта было «пути нет — запросить путь,
+        // оставаясь в 0xf» — после пустого обхода (FUN_08150570 нашёл путь длины 0) подчинённый не возвращался в 0x10 и
+        // тратил ST, стоя (✅ teamfight: №1618 @1437 — у эталона 0x10, rsState 0).
+        if (!leader || IS_LEADER_CASTE[m.caste]) goToWork(c, m);
         else if (walkToTarget(c, m)) goToWork(c, m);
       } else if (rt.status === FST.defend || rt.status === FST.defFace || rt.status === FST.defHit) {
         if (!defend(c, m)) { rt.status = STATUS.stand; mv.joinRetry = 0; }
