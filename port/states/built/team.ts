@@ -173,7 +173,8 @@ export const TEAM_STATES: readonly BuiltState[] = [
     build: s => {
       const l = p25(s).men[0]!;
       const ms = singles(s, SLAVE).slice(0, LEADERS_MANY - l.groups.length);
-      for (const m of ms) { delete m.workBuilding; m.caste = COMM1; m.casteField = COMM1; l.groups.push({ leader: m, members: [] }); }
+      const comm = menOf(l).find(x => x.caste === COMM1)!; // поля класса Comm1 в .tsg (formationLeading, heroId) — как у Comm1 провинции
+      for (const m of ms) { delete m.workBuilding; m.caste = COMM1; m.casteField = COMM1; m.formationLeading = comm.formationLeading; m.heroId = comm.heroId; l.groups.push({ leader: m, members: [] }); }
       l.singles = l.singles.filter(x => !ms.includes(x));
       return s;
     },
