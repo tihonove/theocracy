@@ -173,7 +173,7 @@ export function teamInput(c: PanelCtx, w: TeamWin, e: InputEvent, fired: readonl
 /** Выделение после окна (FUN_081e71e0: снять выделение, vtable+0x40 — лидер окна ❓). */
 export function teamCloseSelection(s: GameState, province: number, w: TeamWin): number[] {
   const L = windowLeader(s.save.game.realm.provinces.items[province], w);
-  return L ? [L.index] : [];
+  return alive(L) ? [L.index] : []; // неживого лидера цикл окна уже снял (DAT_0864684e := 0)
 }
 
 /** Кого тащат (указатель cSprMan) — живой человек или null. */
