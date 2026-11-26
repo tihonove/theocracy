@@ -4,7 +4,9 @@
 //     у light и stars2po её нет ❓ — палитра экрана) в точке posX/posY (+0x3b1) объекта, номер кадра — frame (+0x3d0) по
 //     модулю числа кадров. Рисование cSpell (vslot3/vslot9 классов) не разобрано (mechanics.md §1.2: «на симуляцию не
 //     влияют») — точка, номер кадра и режим вывода (ключ, как у снарядов) — ❓ out/assumptions.md этапа 9;
-//   заклинание в фазе 0 (жрец ещё колдует) не рисуется ❓; без анимации (Moon5, Soul5, ChPriest) — ничего.
+//   заклинание в фазе 0 (жрец ещё колдует) не рисуется 📖: cSpell::vslot3 0x8158790 в фазе 0 рисует только искры StartConc
+//     (в Prophecy их нет), жрец — doing 7 слоем людей; память эталона = порту (tests/anim-priest.test.ts этапа 25,
+//     stages/25-animations/out/anim-ufo.md §3); без анимации (Moon5, Soul5, ChPriest) — ничего.
 // Снаряды — как у этапа 8 (combat-view.ts missileSprite), порядок — ufoList (снаряды и заклинания в одном списке).
 
 import type { Province } from '../core/index.ts';
@@ -13,7 +15,7 @@ import { dragonSprite } from './dragon-view.ts';
 import { lightningSprite } from './lightning-view.ts';
 import { puntSprites } from './punt-view.ts';
 import { PHASE, SPELL_CLASSES, spriteFrames, type ActiveSpell, type SpellClasses } from '../magic/index.ts';
-import type { MissileSprite } from '../view/province/index.ts';
+import { animUfoSprites, type MissileSprite } from '../view/province/index.ts';
 import { missileSprite } from './combat-view.ts';
 
 const SPELL_DIR = 'data/spell/';
@@ -48,6 +50,7 @@ export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES): 
     const sp = spells.get(u.spell), s = sp ? spellSprite(sp, classes) : null;
     if (s) out.push(s);
   }
+  out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)
   return out;
 }
 
