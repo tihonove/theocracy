@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, shellFrame, shellInput, shellProvinceFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -52,7 +52,8 @@ import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
 import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
-import { realmClickSound, soundActions, soundInput, soundListenerOf, viewButtonSound } from './sound.ts';
+import { realmClickSound, soundActions, soundInput, soundListenerOf, viewButtonSound, viewMessage } from './sound.ts';
+import { slideViewMessage } from './side-slide.ts';
 import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
@@ -204,7 +205,7 @@ export class AppSession {
   provPointerOf(s: ShellState): ProvPointer | null {
     const c = s.prov, i = s.province;
     if (!this.game || !c || i === null) return null;
-    const sc = { ...screenOf(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel };
+    const sc = { ...screenOf(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off };
     return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: c.selectedMen, mouse: c.input?.mouse ?? 0,
       drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state,
       spellTarget: magicReal(this.game.runner.modules) ? spellTargetFor(this.spellSel) : undefined }); // этап 9: курсор spellcast по выбранному заклинанию
@@ -216,8 +217,8 @@ export class AppSession {
     if (!this.game || i === null) return [];
     const ctx = this.orderCtx(i);
     // этап 9: выбранное заклинание и курсор spellcast — приказ cast (app/magic-orders.ts), иначе — приказ этапа 8
-    const spell = magicReal(this.game.runner.modules) ? spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel), this.spellSel) : null;
-    return spell ?? ordersAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel));
+    const spell = magicReal(this.game.runner.modules) ? spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off), this.spellSel) : null;
+    return spell ?? ordersAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off));
   }
 
   private orderCtx(i: number): OrderCtx {
@@ -288,8 +289,12 @@ export class AppSession {
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
     const realmClick = !!this.sound && realmClickSound(this.shell, e, this.shell.screen === 'realm' ? this.realmPanelCtx() : null); // этап 21: button3
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
+    // этап 24: сообщение 0x2d (кнопка вида) ставит боковую панель на место без выезда (FUN_080befe0 → FUN_080bf130 / FUN_080bf100)
+    const vm = viewMessage(this.shell, r.state, e) && this.shell.prov && r.state.prov ? slideViewMessage(this.shell.prov.panel, r.state.prov) : null;
+    if (vm) r.state = { ...r.state, prov: vm.cam };
     if (this.sound) { // этап 21: звуки интерфейса (app/sound.ts)
-      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions)];
+      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions),
+        ...(vm?.sound ?? []).map(act => ({ kind: 'sidePanel', act }) as const)];
       for (const u of ui) this.sound.ui?.(u, this.game?.state ?? null);
     }
     this.shell = this.musicSlider(r.state);
@@ -489,7 +494,11 @@ export class AppSession {
       // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
       // кадре (этап 21: scroll-1 ✅ ev=cam). Кадр ядра будет, если он уже в провинции и пришло время (provinceFrameDue).
       const due = sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
-      if (due) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit());
+      if (due) { // этап 24: выезд боковой панели (0x40: панель и окно карты) — до прокрутки, звук slider3 — в этом кадре
+        const sl = shellSlideFrame(this.shell);
+        this.shell = shellProvinceFrame(sl.state, this.frames, this.hit());
+        for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
+      }
       const ev = this.game.runner.stepBy(dtUs);
       if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit()); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
@@ -521,9 +530,10 @@ export class AppSession {
       // FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21); отказ — постройка остаётся в руке
       if (e.type === 'buildingPlaced' && this.shell.screen === 'game' && e.province === this.shell.province && this.shell.prov?.panels?.placing === e.btype
         && this.game && e.tribe === playerTribeOf(this.game.state)) {
-        const prov = this.shell.prov;
-        this.shell = { ...this.shell, prov: { ...prov, panels: { ...prov.panels!, placing: null } } };
+        const prov = this.shell.prov, vm = slideViewMessage(prov.panel, prov); // 0x2c → FUN_080befe0: панель на место (этап 24)
+        this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...prov.panels!, placing: null } } };
         this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
+        for (const act of vm.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
       if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
     }
@@ -625,11 +635,11 @@ export class AppSession {
     const pressed = new Set<string>(pn.side.child === 'build' && pn.side.open ? ['build'] : []); // кнопка build нажата, пока открыта сетка (FUN_080fd5d0)
     if (placingCamp(pn)) pressed.add('sator'); // этап 20: лагерь «в руке» — кнопка sator нажата (cVOProvince::Notify 0xc5)
     // рамка выделения (этап 14): пока левая кнопка нажата — selRect в экран, отсечение окном карты, цвет SELECTBOX_*
-    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = mapWindow(c.panel), P = this.params;
+    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = mapWindow(c.panel, c.slide?.off), P = this.params;
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
-    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
+    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
       people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
   }
 

@@ -413,7 +413,12 @@ export function originalSound(o: SoundOptions = {}): Sound {
         case 'sidePanel': {
           const c = call('UI:sidePanel', 'playLoopVolume');
           if (!c) break;
-          if (u.on) { const a = ev(c.index); if (a && a.ch < 0) evPlay(c.index, c.volume ? { L: c.volume[0], R: c.volume[1] } : undefined, true); } else evStop(c.index);
+          // cVOSidePanel::vslot2 0x080fd1e0: ensure — FUN_081a3110 (звучит ли) + FUN_081a3070; play — FUN_081a3070 (первый кадр
+          // выезда — второй PlayLoop, ✅ build-1: loop ch 4, loop ch 5 was=4); stop — FUN_081a30b0 (этап 24)
+          const v = c.volume ? { L: c.volume[0], R: c.volume[1] } : undefined;
+          if (u.act === 'stop') evStop(c.index);
+          else if (u.act === 'play') evPlay(c.index, v, true);
+          else { const a = ev(c.index); if (a && a.ch < 0) evPlay(c.index, v, true); }
           break;
         }
         case 'timeButton': timeButton(u.act); break;

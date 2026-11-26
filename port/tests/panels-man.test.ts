@@ -10,6 +10,7 @@ import {
 } from '../src/view/panels/index.ts';
 import type { TextButton } from '../src/view/index.ts';
 import { CASTES } from '@loaders/formats/savestate/man.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 const man = (o: Partial<Man>): Man => ({ caste: 1, tribe: 0, index: 7, xp: 0, cur: [0, 0, 0, 0], max: [0, 0, 0, 0], ...o } as Man);
 
@@ -74,7 +75,7 @@ describe('кнопки панели одного → menOrder (критерий 
   const click = (app: AppSession, p: { x: number; y: number }) => {
     app.input({ kind: 'move', ...p }); app.tick(0);
     app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-    app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+    app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
   };
   it('щелчок по своему → панель одного; stop и holdpos шлют команду в такт; партия не меняется', async () => {
     const app = await AppSession.open(files);
@@ -82,7 +83,7 @@ describe('кнопки панели одного → menOrder (критерий 
     app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // число: Enter — Ok заставки
     await app.settled(); app.tick(0);
     const before = saveGame(app.game!.state);
-    app.input({ kind: 'key', code: 0x51, qualifier: 0 }); app.tick(0); // число: пробел — открыть боковую панель
+    app.input({ kind: 'key', code: 0x51, qualifier: 0 }); app.tick(0); restSide(app); // число: пробел — открыть боковую панель
     click(app, { x: 115, y: 182 }); // разведчик (targets.json panels-new, ✅ кадр man)
     expect(app.shell.prov!.selectedMen.length).toBe(1);
     const at = (b: { x: number; y: number }) => ({ x: SIDE_RECT.x + b.x + 10, y: SIDE_RECT.y + b.y + 10 }); // число: внутри кнопки

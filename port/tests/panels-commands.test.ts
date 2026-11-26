@@ -10,15 +10,16 @@ import { BUILD_AT, buildButtonId, BUILD_PANEL, INFO_BUTTONS, panelRegions } from
 import { confirmPanel } from '../src/view/panels/windows/index.ts';
 import { TOP_BUTTONS, type Pt } from '../src/view/province/index.ts';
 import type { TextButton } from '../src/view/index.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 const files = diskFiles();
 const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) });
 function click(app: AppSession, p: Pt) {
   app.input({ kind: 'move', ...p }); app.tick(0);
   app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
 }
-const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); };
+const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); restSide(app); };
 async function inProvince(): Promise<AppSession> {
   const app = await AppSession.open(files);
   click(app, center(app.lay.menu.buttons.find((b: TextButton) => b.id === 'single')!.rect));

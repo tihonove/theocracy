@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { MEN } from '../../src/sound/table.gen.ts';
 import { oracleConsole } from './console.ts';
-import { lineKey, looseVerdict, readRec, replay, verdict } from './replay.ts';
+import { compactPort, lineKey, looseVerdict, readRec, replay, verdict } from './replay.ts';
 
 const R4 = '10-realm/scenarios/m4-w-22-enter/before.tsg'; // у игрока 19, 22, 25, 31 (этап 10, M4)
 const S6 = '5-core/saves/s6-year/X.tsg'; // год партии: лесопилка с рабами, склады (этап 5)
@@ -95,19 +95,34 @@ describe('приказ отряду (order-1): отклики parancs', () => {
 });
 
 describe('постройка в дальнем виде (build-1): панель построек, лесопилка, «нельзя», «можно»', () => {
-  it('интерфейс строка в строку; cannot / place / button1 выбора рабов — есть; оставшиеся расхождения — выезд панели, приказ в дальнем виде', async () => {
+  it('интерфейс строка в строку; cannot / place / button1 выбора рабов — есть; выезд панели (pf 104–115) строго; оставшиеся расхождения — приказ в дальнем виде (pf ≥ 377)', async () => {
     const rec = readRec('build-1');
     const r = await replay(rec, null);
     const v = verdict(rec, r.log);
     expect(v.srv[0].diff).toEqual([]); // кнопки, кнопка вида при открытии сетки (FUN_080fd5d0) и при постановке (0x2c)
     const ev = (ls: readonly { srv: number; ev: string; file: string; pf: number }[], re: RegExp) => ls.filter(l => l.srv === 1 && l.ev === 'play' && re.test(l.file)).map(l => l.pf);
     expect(ev(r.log, /place\.wav/)).toEqual(ev(rec.lines, /place\.wav/)); // [246]
-    // «нельзя»: у эталона — сразу в обработке нажатия (FUN_081e0510 case 5), у порта — отказ команды build в такте: кадр +1
-    expect(ev(r.log, /cannot\.wav/)).toEqual(ev(rec.lines, /cannot\.wav/).map(pf => pf + 1));
     expect(ev(r.log, /button1\.wav/)).toEqual(ev(rec.lines, /button1\.wav/)); // выбор рабов рамкой в дальнем виде
-    // известное: slider3 выезда панели (нет анимации), parancs и epites2 (правый щелчок в дальнем виде — приказа в порте нет)
-    const left = new Set(v.srv[1].diff.filter(d => d.startsWith('−')).map(d => d.split(' ')[3].replace(/\d+\.wav$/, '')));
-    for (const f of left) expect(['gadgets/slider', 'ambient/siksag', 'ambient/wind', 'ambient/erdo.wav', 'events/cannot.wav', 'events/parancs', 'builds/store.wav', 'builds/epites']).toContain(f);
+    // этап 24, кусок Д: выезд боковой панели (cVOSidePanel::vslot2 0x080fd1e0, cVOProvinceMap::vslot2 0x080bfff0) — сервер игры
+    // строка в строку на кадрах 104–115: slider3 ×2 PlayLoop в кадре нажатия (ch 4, затем ch 5 was=4), громкость фона по
+    // ширине окна каждый кадр, Stop по приезде (pf 115); окно карты (ev=cam) — 785, 770 … 650, 640
+    const win = (pf: number) => pf >= 104 && pf <= 115; // число: кадры провинции выезда в записи build-1
+    const keys = (ls: readonly (typeof rec.lines[number])[]) => ls.filter(l => l.srv === 1 && win(l.pf)).map(lineKey);
+    const port = compactPort(r.log).lines.filter(l => l.srv === 1 && win(l.pf)).map(lineKey);
+    expect(port).toEqual(keys(rec.lines));
+    expect(port.filter(k => /slider3/.test(k))).toEqual(['104 loop gadgets/slider3.wav 100 100 0 4 - -1', '104 loop gadgets/slider3.wav 100 100 0 5 - 4', '115 stop gadgets/slider3.wav 5']);
+    const cw = (cs: readonly { pf: number; w: number }[]) => cs.filter(c => win(c.pf)).map(c => `${c.pf}:${c.w}`);
+    expect(cw(r.cams)).toEqual(cw(rec.cams));
+    expect(cw(rec.cams)).toHaveLength(11); // число: 11 кадров выезда (160 = 10·15 + 10)
+    // до приказа (pf < 377) сервер игры строка в строку, кроме «нельзя»: у эталона — сразу в обработке нажатия (FUN_081e0510
+    // case 5), у порта — отказ команды build в такте: кадр +1
+    const pfOf = (d: string) => Number(d.split(' ')[1]);
+    const ORDER_PF = 377; // число: кадр приказа правым щелчком в дальнем виде в записи build-1 (кусок Е этапа 24)
+    expect(v.srv[1].diff.filter(d => pfOf(d) < ORDER_PF)).toEqual(['− 212 play events/cannot.wav 255 255 0 4 - -1', '+ 213 play events/cannot.wav 255 255 0 4 - -1']);
+    // известное (кусок Е): parancs и epites2 (правый щелчок в дальнем виде — приказа в порте нет), вытеснение фона и складов
+    // откликами (377–381)
+    const left = new Set(v.srv[1].diff.filter(d => d.startsWith('−') && pfOf(d) >= ORDER_PF).map(d => d.split(' ')[3].replace(/\d+\.wav$/, '')));
+    for (const f of left) expect(['ambient/siksag', 'ambient/wind', 'ambient/erdo.wav', 'events/parancs', 'builds/store.wav', 'builds/epites']).toContain(f);
   }, 120_000);
 });
 

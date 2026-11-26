@@ -296,8 +296,8 @@ export const SOUND_SCRIPTS: Readonly<Record<string, (s: GameState) => SoundScrip
       { tick: 12, ui: [{ kind: 'select' }] }, // число: такт сценария / условные номера (своё, для показа)
       { tick: 14, ui: [{ kind: 'button' }, { kind: 'governor' }] }, // число: такт сценария / условные номера (своё, для показа)
       { tick: 16, ui: [{ kind: 'button' }, { kind: 'ceremony' }] }, // число: такт сценария / условные номера (своё, для показа)
-      { tick: 18, ui: [{ kind: 'sidePanel', on: true }] }, // число: такт сценария / условные номера (своё, для показа)
-      { tick: 22, ui: [{ kind: 'sidePanel', on: false }] }, // число: такт сценария / условные номера (своё, для показа)
+      { tick: 18, ui: [{ kind: 'sidePanel', act: 'ensure' }] }, // число: такт сценария / условные номера (своё, для показа)
+      { tick: 22, ui: [{ kind: 'sidePanel', act: 'stop' }] }, // число: такт сценария / условные номера (своё, для показа)
     ],
   }),
 };

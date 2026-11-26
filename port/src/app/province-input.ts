@@ -68,6 +68,8 @@ export const provInputIdle = (): ProvInput => ({ mv: { x: 0, y: 0 }, kv: { x: 0,
 /** Камера, вид, выделение экрана провинции (поля ShellState.prov). */
 export interface ProvCamLike {
   view: Pt; viewId: ViewId; panel: boolean; selectedMen: number[]; selectedBuilding: number | null; input?: ProvInput;
+  /** Выезд боковой панели (этап 24): окно карты — 640 + сдвиг. */
+  slide?: { off: number };
 }
 
 export const KEY_ESCAPE = 1; // число: eKeyCode Escape (KeyTableConvert)
@@ -87,7 +89,7 @@ export function provinceBarRegions(res: Resources): Region[] {
   return TOP_BUTTONS.filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height }, hotkey: b.hotkey }; });
 }
 
-const winOf = (c: ProvCamLike): Rect => mapWindow(c.panel);
+const winOf = (c: ProvCamLike): Rect => mapWindow(c.panel, c.slide?.off);
 const inWin = (p: Pt, w: Rect) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w && p.y < w.y + w.h;
 const bound = (c: ProvCamLike, v: Pt, ctx: ProvinceCtx, viewId = c.viewId): Pt =>
   viewId === VIEW_MAP ? v : boundView(v, winOf(c), worldPx(ctx.grid, viewId === VIEW_FAR), viewId === VIEW_FAR);

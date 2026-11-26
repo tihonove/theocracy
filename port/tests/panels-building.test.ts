@@ -12,6 +12,7 @@ import {
 } from '../src/view/panels/index.ts';
 import type { TextButton } from '../src/view/index.ts';
 import { BUILDING_TYPES } from '@loaders/formats/savestate/building.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 describe('таблицы постройки (panel_tables.py: vtable cBld_<Тип>, .data)', () => {
   it('типов столько же, сколько у загрузчика; дорожные камни без класса', () => {
@@ -86,7 +87,7 @@ describe('кнопки дворца → команды (критерий 11)', (
     const click = (p: { x: number; y: number }) => {
       app.input({ kind: 'move', ...p }); app.tick(0);
       app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-      app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+      app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
     };
     click((r => ({ x: r.x + 5, y: r.y + 5 }))(app.lay.menu.buttons.find((b: TextButton) => b.id === 'single')!.rect));
     app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // число: Enter — Ok заставки

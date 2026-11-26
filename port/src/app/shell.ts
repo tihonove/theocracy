@@ -24,6 +24,7 @@ import type { Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, placingCamp, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { FAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
+import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
@@ -81,6 +82,8 @@ export interface ProvCam {
   /** 0 ближний, 1 дальний, 2 карта провинции (cProvince+0x40b30). */
   viewId: 0 | 1 | 2; // число: виды 0/1/2 (cProvince+0x40b30)
   panel: boolean;
+  /** Выезд боковой панели (этап 24, кусок Д: app/side-slide.ts); нет — панель на месте по `panel`. */
+  slide?: SideSlide;
   selectedMen: number[];
   selectedBuilding: number | null;
   /** Ввод провинции (кусок Г): скорости прокрутки, стрелки, рамка, режим выбора точки — src/app/province-input.ts. */
@@ -130,7 +133,7 @@ export function regionsOf(s: ShellState, lay: ShellLayouts, hit?: ShellHit): Reg
   if (s.screen === 'game' && s.prov) {
     const pp = s.prov.panels, pc = hit?.panels?.() ?? null;
     if (pp?.info) return pc ? panelInputRegions(pp, pc.ctx, pc.panels) : []; // Province Info — отдельный экран: только его кнопки
-    return [...(lay.provinceBar ?? []), ...(pp && pc ? panelInputRegions(pp, pc.ctx, pc.panels) : [])];
+    return [...(lay.provinceBar ?? []), ...(pp && pc ? panelInputRegions(pp, pc.ctx, pc.panels, s.prov.slide?.off) : [])];
   }
   const btns = s.screen === 'menu' ? lay.menu.buttons : s.screen === 'intro' ? lay.intro.buttons : [];
   return btns.map(b => ({ id: b.id, rect: b.rect, hotkey: b.hotkey, hotkeyQualifier: b.hotkeyQualifier }));
@@ -267,8 +270,8 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
       else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; if (res.mouse) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: res.mouse } }; }
     }
-    if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; return { state: { ...st, prov: { ...st.prov, panel: pn.side.open, panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
-    const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y);
+    if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; return { state: { ...st, prov: { ...slideToggle(st.prov, pn.side.open), panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
+    const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y, st.prov?.slide?.off); // этап 24: посреди выезда — на своём месте
     if (info) { // Province Info — карта и клавиши провинции не работают; ползунки работ наместника (этап 15)
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
     }
@@ -280,10 +283,10 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y)) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId === 0 && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ (вид 0 — ближний)
     else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && (st.prov.input?.mouse ?? 0) === 0
-      && st.prov.viewId !== VIEW_MAP && inMapWindow(e, mapWindow(pn.side.open))) {
+      && st.prov.viewId !== VIEW_MAP && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
       // постройка «в руке» (mouseState 5): щелчок по карте — на нажатие, в ближнем и дальнем виде (FUN_081e0510, событие 0, case 5:
       // view < 2 → поставить — этап 21: С11 ✅ build-1, cannot на кадр нажатия); рамка не начинается
-      const cmd = placeCommand(pn, ph.ctx, ghostCell(pn.placing, e, st.prov.view, mapWindow(pn.side.open), st.prov.viewId));
+      const cmd = placeCommand(pn, ph.ctx, ghostCell(pn.placing, e, st.prov.view, mapWindow(st.prov.panel, st.prov.slide?.off), st.prov.viewId));
       if (cmd) actions.push({ type: 'command', command: cmd });
       if (placingCamp(pn)) pn = { ...pn, placing: null }; // этап 20: лагерь поставлен — кнопка sator отпущена
     }
@@ -300,7 +303,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
     if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });
     if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, !info && pn.info); // этап 16, В1: ползунок блока значков
-    st.prov = { ...st.prov, panel: pn.side.open, panels: pn };
+    st.prov = { ...slideToggle(st.prov, pn.side.open), panels: pn }; // показать/скрыть — выездом (FUN_080bf160, этап 24)
   }
   for (const id of r.fired) {
     if (st.screen === 'menu') {
@@ -404,6 +407,14 @@ function provPointerFrame(st: ShellState, s: ShellState, cursorFrames: number, h
 /** Кадр провинции (сообщение 0x40 кадра cProvince::Do, FUN_081e76e0): прокрутка камеры и указатель под ней. Зовёт
  *  приложение в тот такт, где ядро сделало кадр провинции (provinceFrameDue) — камера и люди сдвигаются вместе, своего
  *  накопителя у оболочки нет (этап 18). */
+/** Кадр выезда боковой панели (этап 24, кусок Д: сообщение 0x40 — cVOSidePanel::vslot2 0x080fd1e0 и cVOProvinceMap::vslot2
+ *  0x080bfff0) — до кадра прокрутки (окно карты зовёт её после шага). Окно Settings модально — 0x40 до панели не доходит. */
+export function shellSlideFrame(s: ShellState): { state: ShellState; sound: SlideSound[] } {
+  if (s.screen !== 'game' || !s.prov?.slide || s.windows?.settings) return { state: s, sound: [] };
+  const r = slideFrame(s.prov);
+  return { state: { ...s, prov: r.cam }, sound: r.sound };
+}
+
 export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: ShellHit): ShellState {
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   // окно Settings модально (+0x6e): кадр 0x40 до карты не доходит (cVObject::ProcessTree) — прокрутки у края нет ✅ v2-modal

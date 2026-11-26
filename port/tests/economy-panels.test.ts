@@ -35,6 +35,7 @@ import {
 import { confirmPanel } from '../src/view/panels/windows/index.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import type { Resources } from '../src/view/index.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 const files = diskFiles();
 const src: StateSource = {
@@ -184,9 +185,9 @@ const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x 
 function click(app: AppSession, p: { x: number; y: number }) {
   app.input({ kind: 'move', ...p }); app.tick(0);
   app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
 }
-const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); };
+const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); restSide(app); };
 async function play(modules: string = PLAY_MODULES): Promise<AppSession> {
   const app = await AppSession.open(files, modules, REGISTRY);
   click(app, center(app.lay.menu.buttons.find(b => b.id === 'single')!.rect));
@@ -224,7 +225,7 @@ function econ(st: GameState): string {
 /** Выделить постройку (как щелчок по ней на карте — FUN_080fd5d0; кнопки панели берутся с панели этой постройки). */
 function select(app: AppSession, building: number): void {
   const pr = app.shell.prov!;
-  app.shell = { ...app.shell, prov: { ...pr, selectedBuilding: building, selectedMen: [], panels: { ...pr.panels!, side: { open: true, child: 'bld' } } } };
+  app.shell = { ...app.shell, prov: { ...pr, selectedBuilding: building, selectedMen: [], panel: true, slide: undefined, panels: { ...pr.panels!, side: { open: true, child: 'bld' } } } };
 }
 const PALACE_AT = { x: 320, y: 282 }; // число: храм (дворец) новой партии — targets.json panels-new этапа 14
 const BOSSBLD = BUILDING_TYPES.indexOf('Bossbld');

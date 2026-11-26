@@ -30,7 +30,7 @@ export function pageSound(read: (path: string) => Promise<Uint8Array>, context: 
 export function soundListenerOf(s: ShellState): SoundListener | null {
   const c = s.prov;
   if (s.screen !== 'game' || !c) return null;
-  const w = mapWindow(c.panel);
+  const w = mapWindow(c.panel, c.slide?.off); // этап 24: во время выезда панели — окно по сдвигу (✅ build-1 pf 105–115)
   return { view: c.viewId, x: c.view.x, y: c.view.y, w: w.w, h: w.h };
 }
 
@@ -64,13 +64,18 @@ export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSoun
   if (sa !== sb) out.push({ kind: 'slider', on: sb });
   const ma = a.prov?.selectedMen ?? [], mb = b.prov?.selectedMen ?? [];
   if (b.screen === 'game' && mb.length && (ma.length !== mb.length || mb.some((x, i) => ma[i] !== x))) out.push({ kind: 'select' });
-  if (b.screen === 'game' && a.prov && b.prov) {
-    const fkey = e?.kind === 'key' && e.code >= KEY_F1 && e.code <= KEY_F3 && !(e.code === KEY_F1 && (e.qualifier & SHIFT)) && !windowsOpen(a.windows);
-    // открыли сетку построек (FUN_080fd5d0 0x80fd615 зовёт FUN_080befe0) — тоже нажатие кнопки вида ✅ build-1
-    const grid = (c: ShellState['prov']) => !!c?.panels?.side.open && c.panels.side.child === 'build';
-    if (a.prov.viewId !== b.prov.viewId || fkey || (!grid(a.prov) && grid(b.prov))) out.push(viewButtonSound(b.prov.viewId));
-  }
+  if (b.screen === 'game' && b.prov && viewMessage(a, b, e)) out.push(viewButtonSound(b.prov.viewId));
   return out;
+}
+
+/** Переход `a` → `b` шлёт сообщение 0x2d — FUN_080befe0 (кнопка текущего вида; она же ставит боковую панель на место без
+ *  выезда — app/side-slide.ts): смена вида, F1–F3 (функции вида шлют 0x2d всегда, даже если вид тот же 📖), открытие сетки
+ *  построек (FUN_080fd5d0 0x80fd615) ✅ build-1. */
+export function viewMessage(a: ShellState, b: ShellState, e?: InputEvent): boolean {
+  if (b.screen !== 'game' || !a.prov || !b.prov) return false;
+  const fkey = e?.kind === 'key' && e.code >= KEY_F1 && e.code <= KEY_F3 && !(e.code === KEY_F1 && (e.qualifier & SHIFT)) && !windowsOpen(a.windows);
+  const grid = (c: ShellState['prov']) => !!c?.panels?.side.open && c.panels.side.child === 'build';
+  return a.prov.viewId !== b.prov.viewId || fkey || (!grid(a.prov) && grid(b.prov));
 }
 
 const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.button; cBigMap::vslot2 — param_2[1] == 2)

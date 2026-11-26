@@ -26,9 +26,9 @@ const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x 
 function click(app: AppSession, p: { x: number; y: number }, button = 0) {
   app.input({ kind: 'move', ...p }); app.tick(0);
   app.input({ kind: 'down', ...p, button }); app.tick(0);
-  app.input({ kind: 'up', ...p, button }); app.tick(0);
+  app.input({ kind: 'up', ...p, button }); app.tick(0); restSide(app);
 }
-const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); };
+const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); restSide(app); };
 const prov = (st: GameState): Province => st.save.game.realm.provinces.items[PROV]!;
 const commands = (app: AppSession) => app.log.filter((a): a is { type: 'command'; command: Command } => a.type === 'command').map(a => a.command);
 const regionOf = (app: AppSession, panel: typeof INFO_PANEL, id: string) => panelRegions(panel, app.panelCtx()!).find(r => r.id === id)!;
@@ -193,6 +193,7 @@ describe('окно «понизить» и Storage Limit на AppSession', () =>
 });
 const storagePanelOf = (app: AppSession) => { const { storagePanel } = STORAGE; return storagePanel(app.shell.prov!.panels!.storage!); };
 import * as STORAGE from '../src/view/panels/index.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 describe('patrol: кнопка → mouseState 1 → указатель patrol → правая — manPatrol, mouseState 0; левая — сброс', () => {
   it('на AppSession (копейщик новой партии)', async () => {
