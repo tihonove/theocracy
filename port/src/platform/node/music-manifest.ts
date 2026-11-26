@@ -3,6 +3,7 @@
 //   THEO_MUSIC_MDS — разметка образа (.mds; рядом .mdf с тем же именем) — LBA и смещения дорожек в манифест;
 //                    по умолчанию ~/workspace/theocracy/raw/images/THEOCRACY_DISC2.mds
 //   THEO_MUSIC_DIR — куда класть сжатые дорожки (вне git и вне dist); по умолчанию ~/workspace/theocracy/work/22-music
+//   THEO_MUSIC_MANIFEST — манифест; по умолчанию stages/22-music/out/music-manifest.json (в git)
 // Манифест (в git) — stages/22-music/out/music-manifest.json. Сжатие — opusenc (opus-tools), Ogg Opus.
 
 import { createHash } from 'node:crypto';
@@ -19,7 +20,7 @@ const ws = join(homedir(), 'workspace/theocracy');
 export const rawAudioDir = (): string => process.env.THEO_RAW_AUDIO ?? join(ws, 'raw/audio');
 export const rawMdsPath = (): string => process.env.THEO_MUSIC_MDS ?? join(ws, 'raw/images/THEOCRACY_DISC2.mds');
 export const musicDir = (): string => process.env.THEO_MUSIC_DIR ?? join(ws, 'work/22-music');
-export const musicManifestPath = (): string => join(repoRoot, 'stages/22-music/out/music-manifest.json');
+export const musicManifestPath = (): string => process.env.THEO_MUSIC_MANIFEST ?? join(repoRoot, 'stages/22-music/out/music-manifest.json');
 
 /** Сжатие: Ogg Opus, VBR 96 кбит/с (стерео музыка — прозрачно на слух; ≈ 16 МБ на 22 мин). Серийный номер потока =
  *  номер дорожки — вывод opusenc воспроизводим (одна версия opus-tools/libopus → те же байты). */

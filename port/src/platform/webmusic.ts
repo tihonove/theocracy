@@ -105,6 +105,7 @@ export function webMusicPlayer(o: WebMusicOptions): WebMusicPlayer {
   };
   const release = () => { ref?.release(); ref = null; };
   const fail = (t: number, why: string) => { status = 'error'; missing.add(t); o.onMissing?.(t, why); };
+  const msg = (e: unknown) => e instanceof Error ? e.message : String(e);
 
   function element(): MediaLike {
     if (el) return el;
@@ -140,8 +141,8 @@ export function webMusicPlayer(o: WebMusicOptions): WebMusicPlayer {
       e.src = r.url;
       e.loop = loop;
       e.currentTime = 0;
-      if (status === 'playing') return e.play().catch(err => { if (id === gen) fail(t, String(err)); });
-    }).catch(err => { if (id === gen) fail(t, err instanceof Error ? err.message : String(err)); })]);
+      if (status === 'playing') return e.play().catch(err => { if (id === gen) fail(t, msg(err)); });
+    }).catch(err => { if (id === gen) fail(t, msg(err)); })]);
   }
 
   return {
@@ -168,7 +169,7 @@ export function webMusicPlayer(o: WebMusicOptions): WebMusicPlayer {
     resume() {
       if (status !== 'paused') return;
       status = 'playing';
-      if (el && ref) { const id = gen, t = track!; el.play().catch(err => { if (id === gen) fail(t, String(err)); }); }
+      if (el && ref) { const id = gen, t = track!; el.play().catch(err => { if (id === gen) fail(t, msg(err)); }); }
     },
     volume(v) { vol = v; applyVolume(); },
     setSource(s) { halt(); source = s; status = 'stopped'; track = null; missing.clear(); },
