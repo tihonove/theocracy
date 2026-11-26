@@ -123,7 +123,7 @@ export function srvDiff(s: GameState, prov: number, row: ORow & { rs?: number; l
   const pc = provLive(s.save.game.realm.provinces.items[prov]);
   const pq = (pc.looks ?? []).map(k => (k <= -0x10000 ? 'F' : String(k))).join(','); // число: ключ запроса строя
   const oq = (row.queue ?? []).map(k => (typeof k === 'string' ? 'F' : String(k))).join(',');
-  return pc.routeSpent === row.rs && pc.lookSpent === row.la && pq === oq ? null : `rs/la ${pc.routeSpent}/${pc.lookSpent} ≠ ${row.rs}/${row.la}${pq === oq ? '' : ' очередь'}`;
+  return pc.routeSpent === row.rs && pc.lookSpent === row.la && pq === oq ? null : `rs/la ${pc.routeSpent}/${pc.lookSpent} ≠ ${row.rs}/${row.la}${pq === oq ? '' : ` очередь [${pq}] ≠ [${oq}]`}`;
 }
 
 /** «Расхождения нет до конца записи». */

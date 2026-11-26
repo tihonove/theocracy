@@ -98,6 +98,10 @@ class MagicTracer:
                 continue
             v = men[i] = self.mem.man(p, TFIELDS)
             if v['hp'] <= 0:
+                # запрос осмотра погибшего ещё кадр стоит в очереди сервера (nature4 @369) — номер, а не адрес
+                lp = struct.unpack('<I', self.mem.read(p + LOOK_OFF, 4))[0]
+                if lp:
+                    v['lookPtr'] = lp
                 continue
             v['refs'] = struct.unpack('<i', self.mem.read(MANREFS + 4 * i, 4))[0]
             if v.get('caste') in LEADER_CASTES:
@@ -399,8 +403,9 @@ SCENES = {
     'nature2': dict(base='nature', act=act_self_then(1, 'swordsman', 1, (40, 20), 1.5, 50),
                     desc='Nature2 Ring of Love — на себя, затем мечник врага вплотную (лечение +20 раз в 10 кадров, −70 после)'),
     'nature3': dict(base='nature', act=act_area(2, 3), desc='Nature3 Sprouting of Roots — в центр 3 всадников'),
-    'nature4': dict(base='hnature', act=act_icon(4, 8, ('near', 130, 20), 'swordsman', 'swordsman'),
-                    desc='Nature4 White Collar (верх., кнопка 4) — 8 мечников врага в ≈4 клетках (превращение в лам)'),
+    'nature4': dict(base='hnature', act=act_icon(4, 10, ('near', 130, 20)),
+                    desc='Nature4 White Collar (верх., кнопка 4) — 10 всадников врага (прижаты каменными воинами) в ≈4 клетках: '
+                         'превращение в лам (мечники против мечников гибли до конца концентрации — 1-я съёмка: 0 лам)'),
     'nature5': dict(base='nature', act=act_heal_late(3), desc='Nature5 Help from Nature (кнопка 3) — свой мечник, затем всадник рубит его'),
     'nature6': dict(base='hnature', act=act_icon(5, 0, timeout=60), desc='Nature6 Yellow Death (верх.) — 12 ягуаров, врагов нет'),
     # Душа: кнопка 0 — охрана Soul1 (дальность 14)
@@ -410,8 +415,8 @@ SCENES = {
     'soul3': dict(base='soul', act=act_area(2, 3), desc='Soul3 Charge of Souls — в центр 3 всадников (охрана Soul1 тоже)'),
     'soul4': dict(base='soul', act=act_friend(3), desc='Soul4 Spirit of Braveness — свой мечник (врагов нет)'),
     'soul5': dict(base='hsoul', act=act_point(4, 8, -10), desc='Soul5 Mouth of the Void (верх.) — телепорт в (+8, −10)'),
-    'soul6': dict(base='hsoul', act=act_icon(5, 8, ('near', 130, 20), 'swordsman', 'swordsman', select_first=True),
-                  desc='Soul6 Souls of Betrayal (верх.) — жрец выделен (охрана молчит), 8 мечников врага в ≈4 клетках'),
+    'soul6': dict(base='hsoul', act=act_icon(5, 10, ('near', 130, 20), select_first=True),
+                  desc='Soul6 Souls of Betrayal (верх.) — жрец выделен (охрана молчит), 10 всадников врага (прижаты) в ≈4 клетках'),
     # Луна: кнопки 0 Moon1 (охрана, дальность 16), 1 Moon2 (на себя), 2 Moon3 (точка), 3 Moon4 (свой), 4 Moon5 (свой, верх.),
     # 5 Moon6 (без цели, верх.)
     'moon1': dict(base='moon', act=act_guard_n(3), desc='Moon1 Anger of the Moon — охрана: 3 всадника прижаты (клетка цели и 8 соседей)'),
@@ -629,7 +634,12 @@ def main():
     if a.task == 'run':
         for b in a.ids or list(SCENES):
             stop_check()
-            scene(b, a.reprep)
+            # блокировка эталона на всю сцену: rnd.bin лежит в save/ chroot и копируется после выхода игры — без этого
+            # следующий сеанс (другой этап/реализатор) успевал стереть его (2026-11-26, nature3: «нет rnd.bin»)
+            sys.path.insert(0, str(ORACLE.parent / 'src/oracle'))
+            from common import Lock  # noqa: E402
+            with Lock(f'magic_oracle {b}'):
+                scene(b, a.reprep)
     elif a.task == 'slice':
         slice_()
     elif a.task == 'manifest':
