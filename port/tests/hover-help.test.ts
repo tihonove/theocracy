@@ -145,3 +145,34 @@ describe('ввод → полоса (AppSession): движение мыши за
     expect(msgBarShown(app.msgBar)).toBeNull();
   }, 120_000);
 });
+
+describe('лаборатория: вид msgbar с курсором (at=, bld=) и состояния built/help-*', () => {
+  it('адрес: at=x,y и bld=N разбираются; без at — как раньше', async () => {
+    const { msgBarLabOpts } = await import('../src/app/msgbar-lab.ts');
+    expect(msgBarLabOpts(new URLSearchParams('at=708,473&bld=481'), {})).toMatchObject({ at: { x: 708, y: 473 }, bld: 481 }); // число: из адреса
+    expect(msgBarLabOpts(new URLSearchParams('msgs=provmsg_1'), {}).at).toBeUndefined();
+  });
+
+  it('состояния: не меньше 4; Circle of Birth, Ceremony NoPriest / NoXP / NoJewel — текст в полосе под курсором', async () => {
+    const { HELP_STATES } = await import('../states/built/help.ts');
+    const { msgBarLabRender, msgBarStatus } = await import('../src/app/msgbar-lab.ts');
+    const { magicPanelValues } = await import('../src/app/magic-values.ts');
+    expect(HELP_STATES.length).toBeGreaterThanOrEqual(4); // число: состояний куска
+    const app = await AppSession.open(diskFiles());
+    const env = { params: app.params } as Parameters<(typeof HELP_STATES)[number]['build']>[1];
+    const values = magicPanelValues(app.params);
+    const CER = { x: 708, y: 473 }; // число: кнопка Ceremony (640 + 0x12, 30 + 0x1b1) + середина — как кадры этапа 16
+    const cases: [string, Record<string, unknown>, string][] = [
+      ['help-birth', { at: { x: 320, y: 300 } }, 'Circle of Birth - Here you find your newborn and your newly educated people'], // число: точка состояния
+      ['help-pyramid-nopriest', { at: CER, bld: 481, values }, 'No appropriate priest in the building'], // число: №481
+      ['help-pyramid-noxp', { at: CER, bld: 481, values }, ' Inadequate experience of your priest'], // число: №481
+      ['help-pyramid-nojewel', { at: CER, bld: 481, values }, 'You need 200 jewels for the ceremony'], // число: №481, EGY_DB_FOPAP_ARA
+    ];
+    for (const [id, o, text] of cases) {
+      const st = HELP_STATES.find(x => x.id === id)!.build(init(), env);
+      const r = await msgBarLabRender(diskFiles(), st, o);
+      expect(msgBarShown(r.bar), id).toEqual({ help: text });
+      expect(msgBarStatus(st, o, r.bar)).toContain(`подсказка «${text}»`);
+    }
+  }, 120_000);
+});

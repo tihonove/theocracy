@@ -31,6 +31,7 @@ import { LIGHTNING_STATES } from './lightning.ts';
 import { SLIDE_STATES } from './slide.ts';
 import { FAR_SELECT_STATES } from './far-select.ts';
 import { MSGBAR_STATES } from './msgbar.ts';
+import { HELP_STATES } from './help.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -331,6 +332,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...LIGHTNING_STATES, // этап 23: states/built/lightning.ts (вид lightning, combat=original)
   ...SLIDE_STATES, // этап 24, кусок Д: states/built/slide.ts (вид panel-slide)
   ...MSGBAR_STATES, // этап 24, кусок Б: states/built/msgbar.ts (вид msgbar)
+  ...HELP_STATES, // этап 24, кусок В: states/built/help.ts (вид msgbar, at=x,y — подсказка под курсором)
   ...FAR_SELECT_STATES, // этап 24, кусок Е: states/built/far-select.ts (вид far-orders; охрана жреца и выделение)
 ];
 

@@ -21,6 +21,7 @@ import { panelLabCtx } from './panels/lab.ts';
 import { infoFiles, paintSide, provincePanelFiles, type PanelValues } from '../view/panels/index.ts';
 import { paintRealmPointer } from '../view/realm/realm.ts';
 import { panelValuesFor } from './economy-panels.ts';
+import { withMagicValues } from './magic-values.ts';
 import { AppSession } from './session.ts';
 import { governorScan, governorWarning, govWarnIdle, TUTOR_DURATIONS } from './warnings.ts';
 import type { LabView } from '../lab/views.ts';
@@ -32,7 +33,7 @@ export interface MsgBarLabOpts extends ProvinceLabOpts { msgs?: string[]; ticks?
 export function msgBarLabOpts(q: URLSearchParams, base: ProvinceLabOpts): MsgBarLabOpts {
   const m = q.get('msgs'), t = Number(q.get('ticks')), at = (q.get('at') ?? '').split(',').map(Number), bld = Number(q.get('bld'));
   return { ...base, msgs: m ? m.split(',').filter(Boolean) : undefined, ticks: q.get('ticks') !== null && !Number.isNaN(t) ? t : undefined,
-    at: at.length === 2 && at.every(Number.isFinite) && q.get('at') ? { x: at[0], y: at[1] } : undefined, bld: q.get('bld') && Number.isFinite(bld) ? bld : undefined };
+    at: at.length === 2 && at.every(Number.isFinite) && q.get('at') ? { x: at[0], y: at[1] } : undefined, bld: q.get('bld') && Number.isFinite(bld) ? bld : undefined }; // число: 2 — x,y
 }
 
 /** Сообщения по условиям состояния (вид без msgs): наместник (FUN_081d86d0 на первом рабе и первой постройке не-школе / школе),
@@ -113,7 +114,7 @@ export function msgBarView(frameInto: FrameInto, base: (q: URLSearchParams) => P
     id: 'msgbar',
     title: 'полоса сообщений провинции: предупреждения cWarningMsg (msgs=ключи, ticks=кадров), подсказка под курсором (at=x,y, bld=N) — этап 24',
     render(el, s) {
-      const o = { ...msgBarLabOpts(query(), base(query())), values: panelValuesFor(s.modules, s.params) };
+      const o = { ...msgBarLabOpts(query(), base(query())), values: withMagicValues(panelValuesFor(s.modules, s.params), s.modules, s.params) }; // числа и подсказки панелей (Ceremony — магия)
       void frameInto(el, async () => { const r = await msgBarLabRender(s.files, s.state, o); return { f: r.f, status: `${msgBarStatus(s.state, o, r.bar)}; такт ${s.state.tick}`, screen: 'msgbar' }; });
     },
   };
