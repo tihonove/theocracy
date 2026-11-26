@@ -21,6 +21,7 @@ import { MISSION_WINDOW_STATES } from '../states/built/mission-windows.ts';
 import { MISSION_STATES } from '../states/built/missions.ts';
 import { gameFile } from './lib/data.ts';
 import { click, key, newGame, OWN_PROVINCE_AT, toRealm } from './lib/port-saves.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 const files = diskFiles();
 const DT = 16667; // число: кадр монитора 60 Гц, мкс
@@ -163,7 +164,7 @@ describe('сторож эквивалентности: та же версия �
     w.move(up.x, up.y); w.input({ kind: 'down', ...up, button: 0, qualifier: 0 }); w.tick(60); w.input({ kind: 'up', ...up, button: 0, qualifier: 0 });
     w.key(0x1b); w.key(INFO_HOTKEY); w.tick(10); // число: p — Ok окна; i — закрыть Info
     // patrol
-    w.key(0x51); // число: пробел — боковая панель
+    w.key(0x51); restSide(app); // число: пробел — боковая панель (этап 24: сразу в покое — выезд не предмет теста)
     const sp = app.game!.state.save.game.realm.provinces.items[25].men[0]!.singles.find(m => m.caste === 1)!; // число: копейщик
     app.shell = { ...app.shell, prov: { ...app.shell.prov!, selectedMen: [sp.index] } };
     w.tick();

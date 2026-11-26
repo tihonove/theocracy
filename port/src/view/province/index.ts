@@ -9,6 +9,7 @@ export * from './camera.ts';
 export * from './screen.ts';
 export * from './hit.ts';
 export * from './fog.ts';
+export * from './msgbar.ts';
 export * from './radar.ts';
 export * from './tables.gen.ts';
 export * from './missiles.ts';

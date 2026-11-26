@@ -12,13 +12,15 @@ import { diskFiles } from '../src/platform/node/disk.ts';
 import { BUILT_STATES } from '../states/built/index.ts';
 import { WINDOW_STATES } from '../states/built/windows.ts';
 import { loadGame } from '../src/core/index.ts';
-import { compareRgba } from '../src/view/index.ts';
+import { compareRgba, createFrame } from '../src/view/index.ts';
 import { WINDOW_LAB_VIEWS, windowLabFrame, windowLabOpts } from '../src/app/panels/windows-lab.ts';
-import { hostilesPresent, emulateOff } from '../src/app/panels/windows.ts';
-import { EXIT_AT } from '../src/view/panels/windows/index.ts';
+import { hostilesPresent, emulateOff, paintWindows, windowStack } from '../src/app/panels/windows.ts';
+import { EXIT_AT, exitFiles } from '../src/view/panels/windows/index.ts';
 import { gameFile, workFile } from './lib/data.ts';
 import { realmPanelFrame, setState } from './lib/realm-panel-frames.ts';
-import { oracleFrame } from './lib/shell-frames.ts';
+import { oracleFrame, shellRes } from './lib/shell-frames.ts';
+import { V1, v1After, v1Frame, v1Has } from './lib/v1.ts';
+import { PROVINCE } from './lib/panel-frames.ts';
 
 const files = diskFiles();
 const src: StateSource = {
@@ -85,6 +87,27 @@ describe('кадр вида лаборатории = кадр эталона (о
     }
     expect(best).toBe(1);
   });
+});
+
+describe.runIf(v1Has('v1-new'))('окно «понизить» в лаборатории (этап 24, замечание 1 валидатора): win-exit-prov&confirm=demote|demote2', () => {
+  it('адрес confirm=demote2 разбирается', () => expect(windowLabOpts(new URLSearchParams('confirm=demote2')).confirm).toBe('demote2'));
+  // окно — не прямоугольник: в углах и по краю рамки (442 точки из 30 856) видна карта провинции, а она у эталона живёт (люди,
+  // анимации) — сверяются непрозрачные точки окна: те, что не зависят от фона (окно порта на чёрном = на белом)
+  for (const [kind, frame] of [['demote', 'demote-win'], ['demote2', 'demote2-win']] as const) {
+    it(`${kind}: непрозрачные точки окна = кадр эталона этапа 16 v1-new/${frame} (${V1})`, async () => {
+      const f = await windowLabFrame(files, 'win-exit-prov', v1After(), { prov: PROVINCE, confirm: kind });
+      const w = { confirm: { kind, command: { type: 'menOrder' as const, tribe: 0, province: PROVINCE, men: [], order: 'demote' as const, code: 0x24 } } }; // число: труба 0x24
+      const { res } = await shellRes();
+      await res.load(exitFiles());
+      const on = (c: number) => { const g = createFrame(); g.px.fill(c); paintWindows(g, w, res, null, null); return g; };
+      const black = on(0), white = on(0xffff); // число: RGB565 чёрный / белый
+      const rect = windowStack(w).at(-1)!.rect;
+      const bg = (x: number, y: number) => black.px[y * 800 + x] !== white.px[y * 800 + x]; // число: ширина кадра
+      const r = compareRgba(f, v1Frame('v1-new', frame), rect, bg);
+      expect(r.total, 'непрозрачных точек').toBeGreaterThan(rect.w * rect.h * 0.98); // число: углы и прозрачные точки рамки — меньше 2 %
+      expect(r.matched, JSON.stringify(r.firstDiff)).toBe(r.total);
+    });
+  }
 });
 
 describe('каждый вид окна × каждое состояние каталога — кадр в node на заглушках', () => {

@@ -180,7 +180,7 @@ function formatEvent(e: GameEvent): string {
   const f = Object.entries(rest).map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' ');
   return f ? `${type} ${f}` : type;
 }
-const uiText = (u: UiSound) => ('on' in u ? `${u.kind}:${u.on ? 'on' : 'off'}` : u.kind);
+const uiText = (u: UiSound) => ('on' in u ? `${u.kind}:${u.on ? 'on' : 'off'}` : 'act' in u ? `${u.kind}:${u.act}` : u.kind); // sidePanel — ensure/play/stop (этап 24)
 
 /** Каналы: строки — серверы, столбцы — каналы 0…15. */
 export function channelsHtml(lab: SoundLab): string {

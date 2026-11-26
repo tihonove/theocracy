@@ -13,6 +13,7 @@
 
 import { BUILDING_TYPES, type Command } from '../../core/index.ts';
 import type { InputEvent, Region } from '../../input/index.ts';
+import { SCREEN_W } from '../../view/frame.ts';
 import {
   BUILD_HOTKEY, jobKnobAt, jobKnobBound, jobSliderPercent, jobSliderWeight, JOB_FILES, JOB_WIN, buildTypeName, selectedMen, INFO_HOTKEY, INFO_PANEL, inPanel, panelAction, panelRegions, sideBuild, sideBuilding, sideMen,
   sidePanelOf, sideToggle, selectedBuilding, bldMenEntries, bldMenNextPage, trashCommands, trashStep, type PanelCtx, type PanelUi, type SidePanels, type SideState,
@@ -81,19 +82,22 @@ export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; s
     ...(p.trash ? { trash: p.trash } : {}) };
 }
 
-/** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. */
-export function panelInputRegions(p: PanelsState, c: PanelCtx, panels: SidePanels): Region[] {
+/** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. `off` — сдвиг боковой панели
+ *  посреди выезда (этап 24: дети едут с ней — cVObject::CalcAbsCoordTree в vslot2 0x080fd1e0); ушедшие за край экрана — нет. */
+export function panelInputRegions(p: PanelsState, c: PanelCtx, panels: SidePanels, off = 0): Region[] {
   if (p.storage) return panelRegions(storagePanel(p.storage), c); // верхнее окно — ему ввод
   if (p.info) return panelRegions(INFO_PANEL, c);
   const sp = sidePanelOf(p.side, panels);
-  return sp ? panelRegions(sp, c) : [];
+  if (!sp) return [];
+  const rs = panelRegions(sp, c);
+  return off ? rs.map(r => ({ ...r, rect: { ...r.rect, x: r.rect.x + off } })).filter(r => r.rect.x < SCREEN_W) : rs;
 }
 
 /** Точка занята панелью (клик не идёт на карту). */
-export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: number): boolean {
+export function panelCovers(p: PanelsState, panels: SidePanels, x: number, y: number, off = 0): boolean {
   if (p.info) return true;
   const sp = sidePanelOf(p.side, panels);
-  return !!sp && inPanel(sp, x, y);
+  return !!sp && inPanel(sp, x - off, y);
 }
 
 /** selection — новое выделение людей (блок значков каст группы, cVOManBar::Notify 0x80cc880 → труба 0x10 (каста, сколько;

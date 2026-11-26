@@ -165,6 +165,7 @@ vslot54 построек, затем петли по t), зонды складо
 - `port/src/sound/index.ts` — `/** Длина сэмпла, мкс (освобождение канала по окончании); нет — сэмплы не кончаются сами ❓. */`
 - `port/src/sound/index.ts` — `/** Камера из сохранения провинции (вход — как у оригинала: viewX/viewY/enterView; окно — без/с боковой панелью ❓). */`
 - `port/src/sound/index.ts` — `if (last !== undefined && m.interval && mx.now - last < m.interval * SEC_US) return; // ❓ единица — секунды реального времени`
+- `port/src/sound/index.ts` — `// кадре 1008, epites2 — 1009). Порт зовёт звук после всего кадра — берём число внутри на конец прошлого кадра ❓ (смены`
 - `port/src/sound/index.ts` — `case 'buildRefused': if (here().view < VIEW_MAP) byCall('buildRefused'); break; // ❓ племя не проверяется — команда игрока`
 - `port/src/sound/index.ts` — `case 'slider': { // cVOSlider::vslot2 0x82ceee0: PlayLoop, пока тащат ❓ громкость — как у кнопки`
 - `port/states/built/sound.ts` — `'петли ${a.file}.wav (Ambient 204 — умолчание FUN_0817b410 📖). Имя местности по файлу ❓.',`

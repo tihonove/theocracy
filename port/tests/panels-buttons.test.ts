@@ -18,6 +18,7 @@ import { realmPanelRegions, realmPanelsIdle } from '../src/app/panels/realm.ts';
 import { tradeUiOf } from '../src/view/panels/index.ts';
 import { BLD_CLASS_STATES } from '../states/built/bld-classes.ts';
 import { PROVINCE } from './lib/panel-frames.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 declare module '../src/view/panels/values.ts' {
   interface PanelValueMap { 'test.upkeep': true }
@@ -27,7 +28,7 @@ const PALACE_AT = { x: 320, y: 282 }; // число: храм (дворец) н�
 const click = (app: AppSession, p: { x: number; y: number }) => {
   app.input({ kind: 'move', ...p }); app.tick(0);
   app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
 };
 const inside = (r: { x: number; y: number }) => ({ x: r.x + 5, y: r.y + 5 }); // число: внутри кнопки
 const unhandled = (app: AppSession) => app.log.filter((e): e is Extract<GameEvent, { type: 'unhandled' }> => e.type === 'unhandled').map(e => e.command);
@@ -112,6 +113,7 @@ describe('кнопки панелей людей и торговли: щелчо
   const select = (app: AppSession, men: number[]) => {
     app.shell.prov!.selectedMen = men; // выделение — состояние оболочки (рамка/щелчок по карте — не предмет теста)
     app.shell.prov!.panels = { ...app.shell.prov!.panels!, side: { open: true, child: 'men' } };
+    app.shell.prov!.panel = true; // этап 24: панель видна и стоит (иначе оболочка начнёт её выезд — app/side-slide.ts)
     app.tick(0);
   };
   it('группа: GROUP → menGroup; один в отряде: UNGROUP → leaveSquad; жрец: кнопка заклинания → cast; партия не меняется', async () => {

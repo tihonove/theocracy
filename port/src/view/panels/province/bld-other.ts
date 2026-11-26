@@ -36,7 +36,7 @@
 import { provinceStock, type Building, type Man } from '../../../core/index.ts';
 import { blit, fill, rgb565, type Rect } from '../../frame.ts';
 import type { Element, PanelCtx } from '../panel.ts';
-import { baseButtons, FONT, gadget, KK1, label, manPic, menByIndex, prov, ruleField, STORE_RULE, SUPER_RULE, WORK_RULE } from './bld-common.ts';
+import { baseButtons, FONT, gadget, helpArea, helpText, KK1, label, manPic, menByIndex, prov, ruleField, STORE_RULE, SUPER_RULE, WORK_RULE } from './bld-common.ts';
 import { gadgetText, mibCastes, mibElements, PALACE_FILES } from './palace.ts';
 import { PROC_PICS } from './bld-work.ts';
 import { paintTextBox } from '../realm/common.ts';
@@ -53,14 +53,20 @@ const ANIMAL_ICON: Readonly<Record<number, string>> = { 8: 'data/panel/bldstat/n
 /** Поле, которое не сделано (маска сверки): прямоугольник картинки img в (x, y). */
 const todo = (name: string, x: number, y: number, img: string, extra: Partial<Rect> = {}): Element =>
   ruleField(`todo:${name}`, c => { const i = c.res.image(img); return { x, y, w: i.width, h: i.height, ...extra }; }, { kind: 'custom', files: () => [img], paint: () => {} });
-const mib = (c: PanelCtx, b: Building): Element[] => {
+const mib = (c: PanelCtx, b: Building, help?: string): Element[] => {
   const p = prov(c);
   if (!p) return [];
   const men = menByIndex(p);
-  return mibElements(c, b, mibCastes(p, b, men), { x: 0, y: 0x9b }, cs => b.workers.filter(i => men.get(i)?.caste === cs).length); // число: cVOBldMIB (0, 0x9b)
+  return mibElements(c, b, mibCastes(p, b, men), { x: 0, y: 0x9b }, cs => b.workers.filter(i => men.get(i)?.caste === cs).length, help); // число: cVOBldMIB (0, 0x9b)
 };
+// Подсказки (этап 24, кусок В2) — +0x50 детей в конструкторах и vslot6 подпанелей (адреса у функций ниже); прямоугольники —
+// объекты: числа — gadgetObjRect, полосы cVOGadgetValueLine — фон kcs1.raw, значки больницы — картинка ❓ размер объекта.
 const centered = (c: PanelCtx, img: string, cx: number, y: number): Element =>
   ({ kind: 'custom', files: () => [img], paint: (f, x, a) => { const i = x.res.image(img); blit(f, i, a.x + cx - (i.width >> 1), a.y + y, i.pal, 'copy'); } });
+const imgRect = (img: string, x: number, y: number, centerX = false) => (c: PanelCtx) => {
+  const i = c.res.has(img) ? c.res.image(img) : { width: 0, height: 0 };
+  return { x: centerX ? x - (i.width >> 1) : x, y, w: i.width, h: i.height };
+};
 const nextCaste = (b: Building, x: number): Element => {
   const name = SCHOOL_CASTE_TEXT[b.school?.educatedCaste ?? NONE];
   return { kind: 'text', x, y: 0x112, font: FONT, text: c => `${c.res.str('BLDTEXT_gNext')} ${name ? c.res.str(name) : ''}` }; // число: vslot1 (x, 0x112)
@@ -116,20 +122,27 @@ export function weapCounts(c: PanelCtx): [number, number, number, number] {
 function hosp(c: PanelCtx, b: Building): Element[] {
   const out: Element[] = [label('BLDTEXT_Birthes_in_province', 0x50, 0xb2, true), label('BLDTEXT_gYear', 0x76, 0xcc), label('BLDTEXT_Province_army', 0x50, 0xf3, true), // число: vslot1
     label('BLDTEXT_gHealth', 0x50, 0x10c, true), label('BLDTEXT_gCitizen', 0x50, 0x159, true), label('BLDTEXT_gHealth', 0x50, 0x172, true)]; // число: vslot1
-  out.push(...gadget({ x: 0x3e, y: 200, bg: KK1, value: 'info.birthsPerYear' })); // число: (0x3e, 200)
+  // FUN_080ee040: +0x460 число (0x3e, 200) HTLE_GT_Bld_Birthes, +0x4f8 полоса (0x35, 0x125) _PHealth, +0x588 (0x35, 0x18b) _CHealth
+  out.push(...gadget({ x: 0x3e, y: 200, bg: KK1, value: 'info.birthsPerYear', help: 'HTLE_GT_Bld_Birthes' })); // число: (0x3e, 200)
+  out.push(helpArea(imgRect(KCS1, 0x35, 0x125), 'HTLE_GT_Bld_PHealth'), helpArea(imgRect(KCS1, 0x35, 0x18b), 'HTLE_GT_Bld_CHealth')); // число: полосы
   // полосы здоровья (FUN_080ee040; цвета — FUN_08172820 в cVOBldPanel 0x80f9120): войско (0x35, 0x125) (0xfa, 0x14, 0x14), жители (0x35, 0x18b) (10, 0x96, 10)
   out.push(valueLine({ x: 0x35, y: 0x125, ...LINE, rgb: [0xfa, 0x14, 0x14] }, x => healthSum(x, ARMY_CASTES))); // число: (0x35, 0x125), цвет
   out.push(valueLine({ x: 0x35, y: 0x18b, ...LINE, rgb: [10, 0x96, 10] }, x => healthSum(x, CITIZEN_CASTES))); // число: (0x35, 0x18b), цвет
   const icons: (readonly [string, number])[] = b.type === 10 ? [[HOSP_ICONS.icon0, 0x50]] : b.type === 0x10 ? [[HOSP_ICONS.icon3, 0x50]] : [[HOSP_ICONS.icon1, 0x35], [HOSP_ICONS.icon3, 0x6a]]; // число: FUN_080eeea0 — типы 10 / 0x10 / 0x25, середины
   for (const [img, cx] of icons) out.push(centered(c, img, cx, 0x89)); // число: y 0x89
+  // vslot 0x80eeea0: тип 0x10 — значок +0x6b8 HTLE_GT_Bld_HIcon3; тип 10 — +0x5c8 _HIcon1; прочие (0x25) — +0x640 _HIcon2 и +0x6b8 _HIcon3
+  const iconHelp = b.type === 10 ? ['HTLE_GT_Bld_HIcon1'] : b.type === 0x10 ? ['HTLE_GT_Bld_HIcon3'] : ['HTLE_GT_Bld_HIcon2', 'HTLE_GT_Bld_HIcon3']; // число: типы 10 / 0x10
+  icons.forEach(([img, cx], i) => out.push(helpArea(imgRect(img, cx, 0x89, true), iconHelp[i]!))); // число: y 0x89
   return [...out, ...baseButtons(c, b, STORE_RULE)];
 }
 
 function weap(c: PanelCtx, b: Building): Element[] {
   const out: Element[] = [label('BLDTEXT_Province_army', 0x50, 0x9e, true), label('BLDTEXT_ghealth', 0x50, 0xb5, true)]; // число: vslot1
   out.push(valueLine({ x: 0x35, y: 0xcc, ...LINE, rgb: [0xff, 0x1e, 0x1e] }, x => healthSum(x, ARMY_CASTES))); // число: (0x35, 0xcc), цвет (ctor: FUN_08172820)
+  out.push(helpArea(imgRect(KCS1, 0x35, 0xcc), 'HTLE_GT_Bld_PHealth')); // число: cVOBldWeap 0x80f2d00 +0x45c
   const counts = weapCounts(c);
-  [0x115, 0x136, 0x158, 0x17a].forEach((y, i) => out.push(...gadget({ x: 0x32, y, bg: KK1, icon: WEAP_ICONS[i], value: () => gadgetText(counts[i]!, 0) }))); // число: (0x32, y)
+  const WEAP_HELP = ['HTLE_GT_Bld_Swordsman', 'HTLE_GT_Bld_Spearman', 'HTLE_GT_Bld_Archer', 'HTLE_GT_Bld_Hero']; // +0x4ec, +0x584, +0x61c, +0x6b4
+  [0x115, 0x136, 0x158, 0x17a].forEach((y, i) => out.push(...gadget({ x: 0x32, y, bg: KK1, icon: WEAP_ICONS[i], value: () => gadgetText(counts[i]!, 0), help: WEAP_HELP[i] }))); // число: (0x32, y)
   return [...out, ...baseButtons(c, b, STORE_RULE)];
 }
 
@@ -169,11 +182,11 @@ function hweap(c: PanelCtx, b: Building): Element[] {
   out.push({ kind: 'image', x: 0x53, y: 0x161, img: KATAPLT, mode: 'key' }); // число: vslot1 (0x53, 0x161)
   for (const img of hweapPics(n)) out.push({ kind: 'image', x: 0x48, y: 0x15d, img, mode: 'key' }); // число: vslot1 (0x48, 0x15d)
   out.push({ kind: 'custom', files: () => [FONT], paint: (f, x, a) => paintTextBox(f, x.res.font(FONT), x.res.str('BLDTEXT_InPStore'), { x: a.x, y: a.y + 0x1a8, w: 0xa0, h: 0x14 }, 0) }); // число: cTextBox (0, 0x1a8), по центру ✅ кадр
-  out.push(...mib(c, b));
-  out.push(...gadget({ x: 0x12, y: 0x128, bg: KK1, value: 'bld.daysLeft' })); // число: (0x12, 0x128)
+  out.push(...mib(c, b)); // cVOBldHWeap 0x80f13a0: +0x460 HTLE_GT_Bld_MIB, +0x50c _DaysLeft, +0x5a4 _ManNum, +0x63c _WoodNum, +0x6d4 HTLE_GT_Catapult_Wood, +0x76c _Catapult
+  out.push(...gadget({ x: 0x12, y: 0x128, bg: KK1, value: 'bld.daysLeft', help: 'HTLE_GT_Bld_DaysLeft' })); // число: (0x12, 0x128)
   const num = (v: number) => () => gadgetText(v, 0);
-  out.push(...gadget({ x: 10, y: 0x151, bg: KK1, icon: EIKON, value: num(n.slavesNeeded) }), ...gadget({ x: 3, y: 0x177, bg: KK1, icon: RES_ICONS[WOOD]!, value: num(n.woodLeft) }), // число: конструктор 0x80f13a0
-    ...gadget({ x: 0x2d, y: 0x1c2, bg: KK1, icon: RES_ICONS[WOOD]!, value: num(n.provinceWood) }), ...gadget({ x: 0x6e, y: 0x164, bg: KK1, value: num(n.working) })); // число: конструктор 0x80f13a0
+  out.push(...gadget({ x: 10, y: 0x151, bg: KK1, icon: EIKON, value: num(n.slavesNeeded), help: 'HTLE_GT_Bld_ManNum' }), ...gadget({ x: 3, y: 0x177, bg: KK1, icon: RES_ICONS[WOOD]!, value: num(n.woodLeft), help: 'HTLE_GT_Bld_WoodNum' }), // число: конструктор 0x80f13a0
+    ...gadget({ x: 0x2d, y: 0x1c2, bg: KK1, icon: RES_ICONS[WOOD]!, value: num(n.provinceWood), help: 'HTLE_GT_Catapult_Wood' }), ...gadget({ x: 0x6e, y: 0x164, bg: KK1, value: num(n.working), help: 'HTLE_GT_Bld_Catapult' })); // число: конструктор 0x80f13a0
   return [...out, ...baseButtons(c, b, WORK_RULE)];
 }
 
@@ -190,15 +203,16 @@ function animal(c: PanelCtx, b: Building): Element[] {
   if (!stock[food]) out.push(label(b.type === JAGUARLAIR ? 'BLDTEXT_No_meat' : 'BLDTEXT_No_corn', 0x14, 0x1b8)); // число: (0x14, 0x1b8)
   // число лам внутри (vslot2 0x80f4e60: люди +0x94 касты 0x1c) — cVOGadgetNumber (0x5a, 0xf6; kk1 + likon / jikon у логова
   // ягуаров, vslot6) входит в дерево в конструкторе, но лежит под блоком MIB (на кадрах не видно ✅): рисуем до MIB
-  out.push(...gadget({ x: 0x5a, y: 0xf6, bg: KK1, icon: ANIMAL_ICON[b.type === JAGUARLAIR ? JAGUARLAIR : LAMAL], value: () => gadgetText(b.workers.filter(i => men.get(i)?.caste === LAMA).length, 0) })); // число: (0x5a, 0xf6)
-  out.push(...mib(c, b));
+  out.push(...gadget({ x: 0x5a, y: 0xf6, bg: KK1, icon: ANIMAL_ICON[b.type === JAGUARLAIR ? JAGUARLAIR : LAMAL], value: () => gadgetText(b.workers.filter(i => men.get(i)?.caste === LAMA).length, 0), help: 'HTLE_GT_Bld_AnimalNum' })); // число: (0x5a, 0xf6)
+  out.push(...mib(c, b)); // cVOBldAnimal 0x80f3c20: +0x460 HTLE_GT_Bld_MIB, +0x50c портрет _AnimalPic, +0x600 _DaysLeft, +0x698 _AnimalNum
   // портрет cVOManPic (Paint 0x80d6450): фон data/icon/bg/<племя>.raw (MAN_BG, копия), поверх значок касты (CASTE_ICONS, AMask)
   const cs = b.school?.educatedCaste ?? NONE, bg = MAN_BG[Math.min(b.tribe, MAN_BG.length - 1)], ic = CASTE_ICONS[cs];
   out.push({ kind: 'custom', files: () => [bg, ic].filter((x): x is string => !!x), paint: (f, x, a) => {
     if (bg) { const i = x.res.image(bg); blit(f, i, a.x + 0x14, a.y + 0x149, i.pal, 'copy'); } // число: cVOManPic (0x14, 0x149)
     if (ic) { const i = x.res.image(ic); blit(f, i, a.x + 0x14, a.y + 0x149, i.pal, 'key'); } // число: (0x14, 0x149)
   } });
-  out.push(...gadget({ x: 0xf, y: 0x128, bg: KK1, value: 'bld.daysLeft' })); // число: (0xf, 0x128)
+  if (bg) out.push(helpArea(imgRect(bg, 0x14, 0x149), 'HTLE_GT_Bld_AnimalPic')); // число: cVOManPic (0x14, 0x149) — размер фона ❓
+  out.push(...gadget({ x: 0xf, y: 0x128, bg: KK1, value: 'bld.daysLeft', help: 'HTLE_GT_Bld_DaysLeft' })); // число: (0xf, 0x128)
   return [...out, ...baseButtons(c, b, WORK_RULE)];
 }
 const JAGUARLAIR = 8, LAMAL = 12, LAMA = 0x1c; // число: типы Jaguarlair / Lamal; каста ламы (vslot2 '\x1c')
@@ -242,7 +256,7 @@ function pyramidButtons(b: Building): Element[] {
       label: { font: FONT, text: x => x.res.str('BLDTEXT_gCeremony') }, when: x => num(x, 'bld.pyramid.ceremony') !== null,
       disabled: x => num(x, 'bld.pyramid.ceremony') === 0, command: x => ({ type: 'ceremony', ...at(x) }), help: ceremonyHelpText },
     { kind: 'button', id: 'bld-sacrifice', x: 0x12, y: 0x1cf, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xe9, // число: (0x12, 0x1cf), 0xe9
-      label: { font: FONT, text: x => x.res.str('BLDTEXT_gSacrifice') }, when: x => num(x, 'bld.pyramid.sacrifice') !== null, command: x => ({ type: 'sacrifice', ...at(x) }) },
+      label: { font: FONT, text: x => x.res.str('BLDTEXT_gSacrifice') }, when: x => num(x, 'bld.pyramid.sacrifice') !== null, command: x => ({ type: 'sacrifice', ...at(x) }), help: helpText('HTLE_GT_Bld_SacrificeB') },
   ];
 }
 
@@ -271,9 +285,12 @@ const KK1_TEXT_H = 0xc; // число: высота строки small_black.mft
 function pyramid(c: PanelCtx, b: Building): Element[] {
   const out: Element[] = [nextCaste(b, 10), label('BLDTEXT_days_left', 0x46, 0x12a), label('BLDTEXT_gEducate', 0x23, 400)]; // число: vslot1
   out.push({ kind: 'image', x: 0xf, y: 0x146, img: PALACE_FILES.emkeret, mode: 'key' }); // число: (0xf, 0x146)
-  out.push(...mib(c, b));
-  out.push(...manPic(0x12, 0x149, b.school?.educatedCaste ?? NONE)); // число: cVOBldManPic (0x12, 0x149)
-  out.push(...gadget({ x: 0xf, y: 0x128, bg: KK1, value: 'bld.daysLeft' })); // число: (0xf, 0x128)
+  // cVOBldPyramid 0x80efe60: +0x460 MIB HTLE_GT_Bld_PyrMIB, +0x50c портрет _PyramydManPic, +0x760 (0xf, 0x128) _DaysLeft, +0x7f8
+  // cVOAdjustableNumber (0x62, 0x18c, 0x2e×0x18) _EduCount; vslot6 0x80f0660: Sacrifice +0x670 _SacrificeB, Ceremony — ceremonyHelpText
+  out.push(...mib(c, b, 'HTLE_GT_Bld_PyrMIB'));
+  out.push(...manPic(0x12, 0x149, b.school?.educatedCaste ?? NONE, 'HTLE_GT_Bld_PyramydManPic')); // число: cVOBldManPic (0x12, 0x149)
+  out.push(...gadget({ x: 0xf, y: 0x128, bg: KK1, value: 'bld.daysLeft', help: 'HTLE_GT_Bld_DaysLeft' })); // число: (0xf, 0x128)
+  out.push(helpArea({ x: ADJ.x, y: ADJ.y, w: ADJ.w, h: ADJ.h }, 'HTLE_GT_Bld_EduCount'));
   // Ceremony / Sacrifice (этап 9): доступность — правила магии через места 'bld.pyramid.*' (нет источника — заглушка, поле todo)
   if (c.values['bld.pyramid.ceremony'] && c.values['bld.pyramid.sacrifice']) out.push(...pyramidButtons(b));
   else out.push(todo('pyramid.buttons', 0x12, 0x1b1, PALACE_FILES.tini, { h: 0x3c })); // число: Ceremony (0x12, 0x1b1), Sacrifice (0x12, 0x1cf)

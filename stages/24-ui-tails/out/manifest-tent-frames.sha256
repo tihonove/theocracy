@@ -1,0 +1,10 @@
+# кадры эталона палатки «в руке» (этап 24, кусок Г): src/tent_frames.py shoot; пути от work/
+f3475a277f6fe2e6a08122c9afb9c9aff860ed1ef86aaf48e7e409d6fbbfaf20  24-ui-tails/tent/00-start.png
+f1d22ee7f0fed857a83cac628c53a561c6d59cca8d734829d0eb950d1d5a0913  24-ui-tails/tent/01-near-ok.png
+96890662738034761a72c4fad979705fd361c78244f69f9388ce1e95547610d3  24-ui-tails/tent/02-near-bad.png
+4fe5d00e20b9d1e36268ff88a5fc55ddd74e914015cef71a13b487641bde6dff  24-ui-tails/tent/03-near-refused.png
+e6b18ff49dab951e7c56f3018f1ac7e992afd884959627ad18f91d666a14bf86  24-ui-tails/tent/04-near-moved.png
+b7214f202282260b39c44aff3cc011df1e991b892d98aeed0b41a3bd8da37cae  24-ui-tails/tent/05-far-ok.png
+cf12c1c3821bdb0547c2b08f964bd3baf991efdfe14e48a4fcd4274f1355b012  24-ui-tails/tent/06-far-bad.png
+4d4c3e943f10d96bd11c3e35767d84aa8486024e870925d14a09868d4a0e4d78  24-ui-tails/tent/07-far-placed.png
+3c05cd477a07bc2196c9776da4de1e3e4cdca946facebfa609dae2db2811d45f  24-ui-tails/tent/index.json

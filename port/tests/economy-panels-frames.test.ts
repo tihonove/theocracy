@@ -1,7 +1,7 @@
 // Этап 15, критерий 3: числа экономики на панелях против кадров эталона. Те же кадры, что у этапа 14
 // (work/14-panels/frames: подпанели построек bld-*, Province Info panels-*), но модуль экономики настоящий
 // (economy=original): места чисел (bldValueRects / infoValueRects) рисует связка app/economy-panels.ts — маски с них сняты.
-// Маски остаются только у мест без источника в экономике (info.food.* — FoodWindow_RecalcBalance нет; todo:* пирамиды) и у
+// Маски остаются только у мест без источника в экономике (todo:* пирамиды; полосы еды info.food.* — с этапа 24 без маски) и у
 // того, что не панель (бегущая строка полосы, курсор). Остаток — записанное число с объяснением (out/scenarios.md этапа 15).
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -106,10 +106,6 @@ const within = (a: Rect, z: Rect) => a.x >= z.x && a.y >= z.y && a.x + a.w <= z.
 
 const BAR: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: бегущая строка полосы (как panels-frames.test.ts)
 const CURSOR: Rect = { x: 700 - 16, y: 590 - 16, w: 64, h: 32 }; // число: курсор на нижней полосе
-/** Полосы еды Province Info целиком (cVOFoodWindow3 (0x226, 0x115), строки 0x1e/0x3c/0x5a, высота 0x19; полоса — x + 0x14):
- *  места info.food.* без источника в экономике (FoodWindow_RecalcBalance нет, assumptions.md); маска этапа 14 (infoValueRects)
- *  на кадрах этапа 7 захватывает полосу не целиком (красная полоса голода у эталона — на строку ниже поля маски). */
-const FOOD_LINES: Rect[] = [0x1e, 0x3c, 0x5a].map(ry => ({ x: 0x226 + 0x14, y: 0x115 + ry, w: 0x60 + 4, h: 0x19 })); // число: cVOFoodWindow3, cVOFoodEntry, cVOFoodLine
 const CURSOR7: Rect = { x: 0, y: 290, w: 64, h: 48 }; // число: курсор кадров этапа 7 — левый край у (25, 310) (не панель)
 
 describe('Province Info и дворец с числами экономики против кадров эталона', () => {
@@ -178,7 +174,7 @@ describe('Province Info с числами экономики против кад
       const f = infoFrame(c);
       dump(`econ-${id}-info-${k}`, f);
       const fields = infoValueRects(c);
-      const masks = [...fields.filter(v => !ECON.has(v.name)).map(v => v.rect), ...FOOD_LINES, BAR, CURSOR7];
+      const masks = [...fields.filter(v => !ECON.has(v.name)).map(v => v.rect), BAR, CURSOR7];
       const d = diffArea(f, png(join(SCEN, id, `info-${k}.png`)), { x: 0, y: 0, w: 800, h: 600 }, masks);
       const vals = shownValues(c, fields.map(v => v.name));
       report[key] = { residual: d.residual, box: d.box, vals };

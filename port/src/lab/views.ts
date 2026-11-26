@@ -25,11 +25,16 @@ import { musicView } from '../app/music-lab.ts';
 import { labMusicOut } from '../app/music-page.ts';
 import { GAME_FILES_MODE } from './boot.ts';
 import { armouryView } from '../app/armoury-lab.ts';
+import { foodView } from '../app/food-lab.ts';
 import { dragonView } from '../app/dragon-lab.ts';
 import { puntView } from '../app/punt-lab.ts';
 import { lightningView } from '../app/lightning-lab.ts';
 import { battleExactView } from '../app/battle-exact-lab.ts';
 import { magicExactView } from '../app/magic-exact-lab.ts';
+import { slideView } from '../app/side-slide-lab.ts';
+import { farOrdersView } from '../app/far-orders-lab.ts';
+import { msgBarView } from '../app/msgbar-lab.ts';
+import { tentView } from '../app/tent-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { animViews } from './anim-lab.ts';
 import { moduleRows, type Session } from './session.ts';
@@ -239,7 +244,7 @@ export const VIEWS: LabView[] = [
   realmPanelView('realm-unitreq', 'Realm: список отрядов в точке cUnitReq (prov=…, scroll=…) — этап 16'),
   realmPanelView('realm-unitcmd', 'Realm: Caravan Command Panel cUnitCMDReq (unit=…, dest=…) — этап 16'),
   windowView('win-exit-realm', 'окно выхода Realm (cVOExit)'),
-  windowView('win-exit-prov', 'окно выхода провинции (cVOProvExit; confirm=escape|emulate, off=1)'),
+  windowView('win-exit-prov', 'окно выхода провинции (cVOProvExit; confirm=escape|emulate, off=1; confirm=demote|demote2 — окно «понизить» этапа 16)'),
   windowView('win-exit-menu', 'окно выхода главного меню (cConfirmVO)'),
   windowView('win-editrow', 'окно имени сохранения: строка cVOEditRow (text, pos, first, ins=0, pulse)'),
   windowView('win-cursor', 'курсор провинции по ситуации (sel=…, px, py, mouse=2)'),
@@ -253,11 +258,16 @@ export const VIEWS: LabView[] = [
   soundView(), // этап 21: src/app/sound-lab.ts (звук: события такта, журнал звуков, каналы)
   musicView(() => labMusicOut(GAME_FILES_MODE, (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/')), // этап 22: src/app/music-lab.ts (музыка: режим cCDPlayer, журнал CD)
   armouryView(renderFrameInto), // этап 23: src/app/armoury-lab.ts (оружейная в цикле, Wonderbow)
+  foodView(renderFrameInto), // этап 24, кусок А: src/app/food-lab.ts (окно еды Province Info отдельно)
   dragonView(renderFrameInto), // этап 23: src/app/dragon-lab.ts (дракон М6)
   puntView(renderFrameInto), // этап 23: src/app/punt-lab.ts (лодка испанцев у берега)
   lightningView(renderFrameInto), // этап 23: src/app/lightning-lab.ts (молния Spears of Lightning в бою)
   battleExactView(renderFrameInto), // этап 26: src/app/battle-exact-lab.ts (бой против записи эталона кадр в кадр)
   magicExactView(renderFrameInto), // этап 27: src/app/magic-exact-lab.ts (заклинание против записи эталона кадр в кадр)
+  slideView(renderFrameInto), // этап 24: src/app/side-slide-lab.ts (выезд боковой панели)
+  farOrdersView(renderFrameInto), // этап 24, кусок Е: src/app/far-orders-lab.ts (выделение и приказ в дальнем виде)
+  msgBarView(renderFrameInto, provinceLabOpts), // этап 24, кусок Б: src/app/msgbar-lab.ts (полоса сообщений: предупреждения cWarningMsg)
+  tentView(renderFrameInto), // этап 24, кусок Г: src/app/tent-lab.ts (палатка/постройка «в руке» под курсором)
   ...animViews(renderFrameInto), // этап 25: src/lab/anim-lab.ts (живая карта: вода, cMapAnim, птицы, постройки, cAnimUFO, жрец)
 ];
 

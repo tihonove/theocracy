@@ -12,12 +12,13 @@ import type { TextButton } from '../src/view/index.ts';
 import { gameFile } from './lib/data.ts';
 import { PROVINCE } from './lib/panel-frames.ts';
 import { provRes } from './lib/province-frames.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 const HERO = 768; // число: Spearman_Hero init.dat — ведёт строй, два предмета (типы 9, 32)
 const click = (app: AppSession, p: { x: number; y: number }) => {
   app.input({ kind: 'move', ...p }); app.tick(0);
   app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
 };
 
 describe('строй и предметы героя → formation, dropItem в такте', () => {
@@ -27,7 +28,7 @@ describe('строй и предметы героя → formation, dropItem в �
     app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // число: Enter — Ok заставки
     await app.settled(); app.tick(0);
     const before = saveGame(app.game!.state);
-    app.input({ kind: 'key', code: 0x51, qualifier: 0 }); app.tick(0); // число: пробел — боковая панель
+    app.input({ kind: 'key', code: 0x51, qualifier: 0 }); app.tick(0); restSide(app); // число: пробел — боковая панель
     app.shell.prov!.selectedMen = [HERO]; // выделение — состояние оболочки (щелчок по герою на карте — не предмет теста)
     app.tick(0);
     const at = (x: number, y: number) => ({ x: SIDE_RECT.x + x + 10, y: SIDE_RECT.y + y + 10 }); // число: внутри кнопки

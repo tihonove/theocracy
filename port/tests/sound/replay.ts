@@ -16,6 +16,7 @@ import { PROVINCE_FRAME_US, type ModuleRegistry } from '../../src/core/index.ts'
 import { PLAY_MODULES, REGISTRY } from '../../src/registry.ts';
 import { originalSound, parseLine, type Sound, type SoundLogLine } from '../../src/sound/index.ts';
 import { gameFile, workFile } from '../lib/data.ts';
+import { mapWindow } from '../../src/view/province/index.ts';
 import { parseWav } from '@loaders/formats/wav.ts';
 import { STAGE21 } from './lib.ts';
 
@@ -92,7 +93,8 @@ export async function replay(rec: Rec, save: string | null, o: { until?: number;
   const cams: RecCam[] = [];
   let lastMs = 0, lastKey = '';
   const lastPf = o.until ?? (rec.last || Math.max(0, ...rec.lines.map(l => l.pf), ...rec.inputs.map(i => i.pf + 1)));
-  const camNow = () => { const c = app.shell.prov; if (!c || !inProvince(app)) return; const k = `${c.viewId},${c.view.x},${c.view.y}`; if (k !== lastKey) { lastKey = k; cams.push({ f: 0, pf: frames(app), view: c.viewId, x: c.view.x, y: c.view.y, w: 0, h: 0 }); } };
+  // окно карты — как ev=cam эталона (+0x40dc8: ширина/высота; этап 24 — выезд боковой панели меняет ширину по кадрам)
+  const camNow = () => { const c = app.shell.prov; if (!c || !inProvince(app)) return; const w = mapWindow(c.panel, c.slide?.off); const k = `${c.viewId},${c.view.x},${c.view.y},${w.w},${w.h}`; if (k !== lastKey) { lastKey = k; cams.push({ f: 0, pf: frames(app), view: c.viewId, x: c.view.x, y: c.view.y, w: w.w, h: w.h }); } };
   let typing: string | null = null;
   const send = async (i: RecInput) => {
     const x = i.x ?? mouse.x, y = i.y ?? mouse.y;

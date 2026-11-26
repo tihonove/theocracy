@@ -2,7 +2,7 @@
 // рабов и мастеров (стрелки панели здания), выбрать обучение школы, купить наместника, веса работ и квоты обучения
 // наместника. Команды ядра build/demolish/setJob/train (core/command.ts) + свои (слияние CommandMap, ниже).
 
-import { BUILDING_TYPES, isCommand, CASTE_COUNT, type Building, type Command, type GameState, type Params, type Province, type SimContext } from '../core/index.ts';
+import { BUILDING_TYPES, IS_LEADER_CASTE, isCommand, CASTE_COUNT, type Building, type Command, type GameState, type Params, type Province, type SimContext } from '../core/index.ts';
 import { canDemolish, capacityOf, costOf, sizeOf, specOf, isDemolished, learnTimeOf } from './buildings.ts';
 import { C, R } from './ids.ts';
 import { alive, assign, assignedTo, isWorker, unassign } from './men.ts';
@@ -118,10 +118,32 @@ export function assignWorkers(p: Province, b: Building, caste: number, count: nu
   return b.assignedMen[caste];
 }
 
+/** Приказ выделенным «в здание» (труба 0x1a → FUN_081c0d60 📖): каждому выделенному по порядку набора сначала
+ *  cProvince::vslot60 0x81d4140 — то же племя, работник, `workBuilding` ≠ здание → UnassignMan, AssignMan, `workBuilding` :=
+ *  здание (`assign`), — затем Man_CmdToBuilding (модуль боя, та же команда). Подчинённый (не командирская каста) при
+ *  командире в наборе пропускается (у оригинала ещё условие vtable+0x98 командира ❓ — здесь его нет). Только в открытой
+ *  провинции (иначе команду отвергнет модуль боя). Этап 24, кусок Е2. */
+function toBuildingAssign(s: GameState, c: Extract<Command, { type: 'manToBuilding' }>, params: Params): void {
+  if (s.screen.kind !== 'province' || s.screen.province !== c.province) return;
+  const p = s.save.game.realm.provinces.items[c.province], b = p && bld(p, c.building);
+  const l = p?.men[c.tribe];
+  if (!p || !b || !l) return;
+  const all = [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles];
+  const sel = new Set(c.men);
+  for (const i of c.men) {
+    const m = all.find(x => x.index === i);
+    if (!m || !alive(m)) continue;
+    const g = l.groups.find(x => x.members.includes(m));
+    if (g && !IS_LEADER_CASTE[m.caste] && sel.has(g.leader.index)) continue;
+    assign(p, m, b, params);
+  }
+}
+
 /** Исполнить команду экономики; не своя — false. */
 export function economyCommand(s: GameState, c: Command, ctx: SimContext): boolean {
   const params = ctx.params;
   const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `экономика: ${why}` }); return true; };
+  if (isCommand(c, 'manToBuilding')) { toBuildingAssign(s, c, params); return false; } // ведёт людей модуль боя (combat/orders.ts)
   if (isCommand(c, 'build')) {
     const p = provinceOf(s, c.tribe, c.province);
     if (!p) return reject('не своя провинция');
@@ -168,7 +190,9 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   if (isCommand(c, 'educationCount')) { // стрелки числа рабов пирамиды (cVOAdjustableNumber; команду шлёт панель, этап 16)
     const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
     if (!p || !b?.school || teachesForever(b)) return reject('нет пирамиды');
-    stepEducationCount(b, c.delta); // false — у оригинала предупреждение warning_noslaveedu (cWarningMsg); у порта его нет (stages/16-panels-rest/out/assumptions.md)
+    // FUN_081b92d0 IncEducationCount: рабов не больше числа — в открытой провинции (vslot54 realMode) cWarningMsg
+    // warning_noslaveedu в полосу сообщений (этап 24, кусок Б: событие → app/warnings.ts); команду шлёт панель открытой провинции
+    if (!stepEducationCount(b, c.delta) && c.delta > 0) ctx.emit({ type: 'warning', text: 'warning_noslaveedu' });
     return true;
   }
   if (isCommand(c, 'buyGovernor')) {

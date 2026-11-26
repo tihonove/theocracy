@@ -8,6 +8,7 @@ import {
   BLD_PANEL, constrRatio, mibPairSlots, panelAction, panelUiIdle, SCHOOL_RADIOS, STUB_VALUES, subPanelsOf, type Element, type PanelCtx,
 } from '../src/view/panels/index.ts';
 import { BUILDING_TYPES } from '@loaders/formats/savestate/building.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 const T = (n: string) => BUILDING_TYPES.indexOf(n);
 const bld = (type: number, o: Partial<Building> = {}): Building => ({ type, index: 7, tribe: 0, workers: [], assignedMen: new Array(42).fill(0), stock: [1, 2, 3, 4, 5, 6, 7],
@@ -105,7 +106,7 @@ describe('кнопки подпанелей → команды в такте (к
     const click = (p: { x: number; y: number }) => {
       app.input({ kind: 'move', ...p }); app.tick(0);
       app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-      app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+      app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
     };
     click((r => ({ x: r.x + 5, y: r.y + 5 }))(app.lay.menu.buttons.find((b: { id: string }) => b.id === 'single')!.rect));
     app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // число: Enter — Ok заставки

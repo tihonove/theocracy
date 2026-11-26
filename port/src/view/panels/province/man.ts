@@ -44,6 +44,8 @@ const KKER_AT = { x: 0, y: 0x15 }, NAME_AT = { x: 6, y: 5 }, PIC_AT = { x: 0xf, 
 const NO_CASTE = 0x2a; // число: vtable+0xe0/+0xe4 — «нельзя» ('*')
 const MITEM = 5; // число: каста cMitemObj — без HP (FUN_080c6080: caste == 5)
 const TRIBE_MAX = 7; // число: cVOManPicOb::Paint — племя > 6 → 7
+const ST_SCALE = 100; // число: ST хранится в сотых (Man.cur[1]; подсказка — целые)
+const VALUE_W = 200, VALUE_H = 0xf; // число: cVOManValue (0x3c, y, 200, 0xf) — FUN_080c6080
 const VALUE_X = 0x3c, LABEL_DX = 5, ERTEK_DX = 0x20, ERTEK_DY = 4, BAR_DX = 0x23, BAR_DY = 7, BAR_LEN = 0x30; // число: cVOManValue ctor/Paint 0x80c47e0
 const PCT = 100; // число: проценты (FUN_080c6080: v·100 / предел)
 /** Пределы полос (.data 0x84c861d…; balance/combat.md §2): не параметры selap — константы кода. */
@@ -132,12 +134,21 @@ export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
   out.push({ kind: 'image', ...at(KKER_AT.x, KKER_AT.y), img: KKER, mode: 'key' });
   const bg = MAN_BG[Math.min(m.tribe, TRIBE_MAX)]!;
   out.push({ kind: 'image', ...at(PIC_AT.x, PIC_AT.y), img: bg, mode: 'copy' });
+  // этап 24, кусок В2: портрет cVOManPicOb — manpanel_charinfo («%s - Click here…», имя vslot44); размер — фон портрета ❓
+  if (k.name) { const nk = k.name; out.push({ kind: 'help', rect: c2 => { const i = c2.res.has(bg) ? c2.res.image(bg) : { width: 0, height: 0 }; const p0 = at(PIC_AT.x, PIC_AT.y); return { ...p0, w: i.width, h: i.height }; },
+    text: c2 => c2.res.str('manpanel_charinfo').replace('%s', c2.res.str(nk)) }); }
   if (k.icon) out.push({ kind: 'image', ...at(PIC_AT.x, PIC_AT.y), img: k.icon, mode: 'key' });
   for (const v of MAN_VALUES) {
     const shown = v.stat === 'hp' ? m.caste !== MITEM : k.soldier;
     if (!shown) continue;
     const [cur, max] = manPercents(m, v.stat);
     const o = at(VALUE_X, v.y);
+    // этап 24, кусок В2: cVOManValue::GetHelpText 0x80c56e0 — «подпись: значение» (+0x81) и «/максимум» (+0x85 ≥ 0; у XP не
+    // пишется — −1); значения — FUN_080c6080 (XP — опыт; HP, ST, ATT, DEF — текущее и Man.max ❓ какое из полей — +0x17d / +0x181)
+    // подпись +0x74 — полная (manpanel_manvalue_*_full), ST — в сотых (FUN_080c6080: /100 ❓ по памяти эталона: 13000 → 130)
+    const div = v.stat === 'st' ? ST_SCALE : 1;
+    const raw = v.stat === 'xp' ? [m.xp, -1] : [Math.trunc((m.cur[STAT_INDEX[v.stat]] ?? 0) / div), Math.trunc((m.max[STAT_INDEX[v.stat]] ?? 0) / div)];
+    out.push({ kind: 'help', rect: { x: o.x, y: o.y, w: VALUE_W, h: VALUE_H }, text: c => `${c.res.str(`${v.key}_full`)}: ${raw[0]}${raw[1]! >= 0 ? `/${raw[1]}` : ''}` });
     out.push({ kind: 'text', x: o.x + LABEL_DX, y: o.y, font: FONT, text: c => c.res.str(v.key) });
     out.push({ kind: 'image', x: o.x + ERTEK_DX, y: o.y + ERTEK_DY, img: ERTEK, mode: 'copy' });
     out.push({ kind: 'custom', paint: (f, _c, a) => {
@@ -163,14 +174,17 @@ export function moteAndCommands(men: number[], promoteOff: boolean, demoteOff: b
   const order = (o: 'stop' | 'holdpos' | 'promote' | 'demote') => (c: PanelCtx) =>
     ({ type: 'menOrder' as const, tribe: c.tribe, province: c.province, men, order: o, code: MAN_BUTTONS[o].code });
   const b = MAN_BUTTONS;
+  // этап 24, кусок В2: FUN_080c7c50 (флаг — группа): +0xc0 promote — HTLE_Promotethisman / …thesemen, +0x1b0 demote — HTLE_Demotethisman / …thesemen
+  const one = confirm === 'demote';
   out.push({ kind: 'button', id: 'man-promote', x: b.promote.x, y: b.promote.y, img: b.promote.img[0], pressedImg: b.promote.img[1], msg: b.promote.msg,
-    disabled: () => promoteOff, command: order('promote') });
+    disabled: () => promoteOff, command: order('promote'), help: c => c.res.str(one ? 'HTLE_Promotethisman' : 'HTLE_Promotethesemen') });
   out.push({ kind: 'button', id: 'man-demote', x: b.demote.x, y: b.demote.y, img: b.demote.img[0], pressedImg: b.demote.img[1], msg: b.demote.msg,
-    disabled: () => demoteOff, ui: `confirm:${confirm}`, command: order('demote') }); // сообщение 0xe: окно cConfirmVO (BLDTEXT_DemoteConfirm — один, …2 — группа); команда — после Yes (этап 16, В1)
-  out.push({ kind: 'button', id: 'man-stop', x: b.stop.x, y: b.stop.y, img: b.stop.img[0], pressedImg: b.stop.img[1], msg: b.stop.msg, hotkey: b.stop.hotkey, command: order('stop') });
+    disabled: () => demoteOff, help: c => c.res.str(one ? 'HTLE_Demotethisman' : 'HTLE_Demotethesemen'), ui: `confirm:${confirm}`, command: order('demote') }); // сообщение 0xe: окно cConfirmVO (BLDTEXT_DemoteConfirm — один, …2 — группа); команда — после Yes (этап 16, В1)
+  out.push({ kind: 'button', id: 'man-stop', x: b.stop.x, y: b.stop.y, img: b.stop.img[0], pressedImg: b.stop.img[1], msg: b.stop.msg, hotkey: b.stop.hotkey, command: order('stop'),
+    help: c => c.res.str('manpanel_cmd_stop') }); // этап 24, кусок В2: manpanel_cmd_* (✅ память эталона)
   if (soldier) {
-    out.push({ kind: 'button', id: 'man-holdpos', x: b.holdpos.x, y: b.holdpos.y, img: b.holdpos.img[0], pressedImg: b.holdpos.img[1], msg: b.holdpos.msg, hotkey: b.holdpos.hotkey, command: order('holdpos') });
-    out.push({ kind: 'button', id: 'man-patrol', x: b.patrol.x, y: b.patrol.y, img: b.patrol.img[0], pressedImg: b.patrol.img[1], msg: b.patrol.msg, hotkey: b.patrol.hotkey, ui: 'man-patrol' });
+    out.push({ kind: 'button', id: 'man-holdpos', x: b.holdpos.x, y: b.holdpos.y, img: b.holdpos.img[0], pressedImg: b.holdpos.img[1], msg: b.holdpos.msg, hotkey: b.holdpos.hotkey, command: order('holdpos'), help: c => c.res.str('manpanel_cmd_holdpos') });
+    out.push({ kind: 'button', id: 'man-patrol', x: b.patrol.x, y: b.patrol.y, img: b.patrol.img[0], pressedImg: b.patrol.img[1], msg: b.patrol.msg, hotkey: b.patrol.hotkey, ui: 'man-patrol', help: c => c.res.str('manpanel_cmd_patrol') });
   }
   return out;
 }

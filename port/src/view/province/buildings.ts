@@ -43,7 +43,10 @@ export function buildingRect(b: Pick<Building, 'x' | 'y' | 'w' | 'h'>, s: Scale 
 
 /** FUN_081b0bf0: сдвиг картинки по маске занятых клеток (маска — w×h по строкам, размеры — у постройки). */
 export function maskOffset(mask: readonly number[], w: number, h: number, s: Scale = NEAR): Pt {
-  const d = DIAG[s.id];
+  return diagOffset(mask, w, h, DIAG[s.id]);
+}
+
+function diagOffset(mask: readonly number[], w: number, h: number, d: { sx: number; bx: number; sy: number }): Pt {
   const at = (row: number, col: number) => mask[row * w + col] ?? 0; // плоский индекс, как в коде: row·w + col
   let found = false, l1 = 1;
   if (h !== 0) {
@@ -111,6 +114,49 @@ export function animRects(res: Resources, b: Building, view: Pt, win: Rect): Rec
     for (const fr of res.sprite(file).sprite.frames) if (fr.width) out.push({ x: ox + fr.x, y: oy + fr.y, w: fr.width, h: fr.height });
   }
   return out;
+}
+
+/** Постройка «в руке» (cProvince+0x40998 placingBuilding: cBldReg_<тип>::CreateAt — cProvince::vslot10 0x81d0960 / лагерь
+ *  FUN_081afeb0 из cVOProvince::Notify 0xc5): тип, племя игрока (+0x3c), клетка под курсором (FUN_081dcb50 — app), годно ли
+ *  место (vtable+0x1c = cBuilding::vslot5 0x81b3900 — код места 0; считает app по экономике). Стадия +0xa8 — 0 (конструктор
+ *  cBuilding::cBuilding 0x81b4db0 и cBld_Tent). */
+export interface Ghost { type: number; tribe: number; x: number; y: number; ok: boolean }
+/** Палитра «нельзя» (GetPalette(картинка, 0x10) в FUN_081b10a0 / FUN_081b1ae0 при vslot5 = 0): 17-я палитра файла постройки. */
+const GHOST_BAD_PAL = 0x10; // число: FUN_081b10a0 — GetPalette(…, 0x10)
+/** Сдвиг картинки призрака в дальнем виде — FUN_081b1ae0: l1·9 − 0x15 (у FUN_081b16c0 обычной постройки − 0x13). */
+const GHOST_FAR = { sx: 9, bx: 0x15, sy: 6 }; // число: FUN_081b1ae0 — l1·9 − 0x15, (h − l2)·6 − 6
+
+/** Файлы картинки призрака (стадия 0: ближний и дальний). */
+export function ghostFiles(type: number): string[] {
+  const g = gfxOf(type);
+  return g ? [g.sets[0][0], g.sets[0][1]].filter((x): x is string => !!x) : [];
+}
+
+/** Призрак постройки «в руке» — cProvince::Paint 0x81d93b0 шаг 7 (после людей и снарядов; showPlacing +0x40e1d, placingOnMap
+ *  +0x40e1e — решает app): ближний FUN_081b10a0, дальний FUN_081b1ae0. Прямоугольник — FUN_081b0a10 / FUN_081b0b00 по клетке,
+ *  сдвиг по маске (как проход 1, в дальнем — свой), картинка набора [0 + дальний] (стадия 0), палитра — vslot5 ? 2·племя :
+ *  0x10, вывод — cGD vslot 0x3c (PutAnimBitmapAlfa_I: (экран + источник) >> 1), отсечение окном карты. */
+export function paintGhost(f: Frame, res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale = NEAR): void {
+  const at = ghostPlace(res, g, view, win, s);
+  if (!at) return;
+  const pal = at.sp.pal[g.ok ? 2 * g.tribe : GHOST_BAD_PAL] ?? at.sp.pal[0]; // число: 2·племя (+0x3c · 2), видима
+  blit(f, at.sp.sprite.frames[0], at.rect.x, at.rect.y, pal, 'alfa', win);
+}
+
+/** Прямоугольник картинки призрака на экране (до отсечения окном); нет картинки — null. */
+export function ghostRect(res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale = NEAR): Rect | null {
+  return ghostPlace(res, g, view, win, s)?.rect ?? null;
+}
+
+function ghostPlace(res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale): { sp: ReturnType<Resources['sprite']>; rect: Rect } | null {
+  const gfx = gfxOf(g.type);
+  if (!gfx) return null;
+  const far = s.id === 'far', file = gfx.sets[0][far ? 1 : 0];
+  if (!file || !res.has(file)) return null;
+  const r = buildingRect({ x: g.x, y: g.y, w: gfx.w, h: gfx.h }, s);
+  const o = far ? diagOffset(gfx.mask, gfx.w, gfx.h, GHOST_FAR) : maskOffset(gfx.mask, gfx.w, gfx.h, s);
+  const sp = res.sprite(file), fr = sp.sprite.frames[0];
+  return { sp, rect: { x: win.x + r.x + o.x - view.x + fr.x, y: win.y + r.y + o.y - view.y + fr.y, w: fr.width, h: fr.height } };
 }
 
 export function animFiles(bs: readonly Building[]): string[] {

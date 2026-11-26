@@ -43,21 +43,27 @@ declare module '../values.ts' {
 
 const NO_RESOURCE = 7; // число: vtable+0x18 = 7 — не производит
 const GOLD = 4, JADE = 5, JEWEL = 6; // число: ресурсы 4 — золото, 5 — нефрит, 6 — драгоценности
-const mib = (c: PanelCtx, b: Building, y: number): Element[] => {
+const mib = (c: PanelCtx, b: Building, y: number, help?: string): Element[] => {
   const p = prov(c);
   if (!p) return [];
   const men = menByIndex(p);
-  return mibElements(c, b, mibCastes(p, b, men), { x: 0, y }, cs => b.workers.filter(i => men.get(i)?.caste === cs).length);
+  return mibElements(c, b, mibCastes(p, b, men), { x: 0, y }, cs => b.workers.filter(i => men.get(i)?.caste === cs).length, help);
 };
+// Подсказки (этап 24, кусок В2) — +0x50 детей в конструкторах: cVOBldProducer 0x80e4570 (+0x460 MIB HTLE_ImportantMans,
+// +0x50c (0x28, 0x15c) HTLE_Ennyikajavaneghonapra, +0x5a4 (0x3a, 0x1a4) HTLE_Ennyikajavanahazban); cVOBldProcessor 0x80e4ec0
+// (+0x460 MIB HTLE_ManinBuilding, +0x50c (0x36, 300) _SJewel, +0x5a4 (5, 0x159) _Gold, +0x63c (5, 0x180) _Jade, +0x6d4
+// (0x55, 0x16c) _Jewel, +0x76c (0x2d, 0x1b4) _SGold, +0x804 (0x2d, 0x1d1) _SJade); cVOBldStore 0x80e66f0 (оба столбца ресурса r —
+// HTLE_<Corn|Meat|Wood|Stone|Gold|Jade>inBuilding, сумма (0x21, 0x1ae) — HTLE_SumofResources).
+const STORE_HELP = ['HTLE_CorninBuilding', 'HTLE_MeatinBuilding', 'HTLE_WoodinBuilding', 'HTLE_StoneinBuilding', 'HTLE_GoldinBuilding', 'HTLE_JadeinBuilding'];
 
 export const isProducer = (b: Building): boolean => { const k = BLD_CLASSES[b.type]; return !!k && (!!k.mine || !!k.farm || !!k.hut); };
 
 export function producerElements(c: PanelCtx, b: Building): Element[] {
   const res = BLD_CLASSES[b.type]?.resource ?? NO_RESOURCE;
   const out: Element[] = [label('BLDTEXT_gMonthlyProduction', 0x50, 0x13d, true), label('BLDTEXT_InProvince', 0x50, 0x18c, true)]; // число: vslot1 (0x50, …) — середина
-  out.push(...mib(c, b, 0x95)); // число: cVOBldMIB (0, 0x95)
-  out.push(...gadget({ x: 0x28, y: 0x15c, bg: KK1, icon: RES_ICONS[res] ?? null, value: 'bld.monthlyProduction' })); // число: cVOGadgetNumber (0x28, 0x15c)
-  out.push(...gadget({ x: 0x3a, y: 0x1a4, bg: KK1, value: 'bld.inStores' })); // число: cVOGadgetNumber (0x3a, 0x1a4)
+  out.push(...mib(c, b, 0x95, 'HTLE_ImportantMans')); // число: cVOBldMIB (0, 0x95)
+  out.push(...gadget({ x: 0x28, y: 0x15c, bg: KK1, icon: RES_ICONS[res] ?? null, value: 'bld.monthlyProduction', help: 'HTLE_Ennyikajavaneghonapra' })); // число: cVOGadgetNumber (0x28, 0x15c)
+  out.push(...gadget({ x: 0x3a, y: 0x1a4, bg: KK1, value: 'bld.inStores', help: 'HTLE_Ennyikajavanahazban' })); // число: cVOGadgetNumber (0x3a, 0x1a4)
   out.push(...baseButtons(c, b, WORK_RULE));
   return out;
 }
@@ -78,14 +84,14 @@ export function processorElements(c: PanelCtx, b: Building): Element[] {
     blit(f, i, a.x + 0x4a, a.y + 0x165, i.pal, 'key'); // число: vslot1 (0x4a, 0x165)
   } }));
   out.push(textBox('BLDTEXT_InPStore', 0x19f), textBox('BLDTEXT_gMonthlyProduction', 0x113)); // число: cTextBox (0, 0x19f) / (0, 0x113)
-  out.push(...mib(c, b, 0x9b)); // число: cVOBldMIB (0, 0x9b)
+  out.push(...mib(c, b, 0x9b, 'HTLE_ManinBuilding')); // число: cVOBldMIB (0, 0x9b)
   const stock = p ? provinceStock(p) : [];
-  out.push(...gadget({ x: 5, y: 0x159, bg: KK1, icon: RES_ICONS[GOLD], value: 'bld.recipe.gold' })); // число: (5, 0x159)
-  out.push(...gadget({ x: 0x36, y: 300, bg: KK1, value: 'bld.monthlyProduction' })); // число: (0x36, 300)
-  out.push(...gadget({ x: 5, y: 0x180, bg: KK1, icon: RES_ICONS[JADE], value: 'bld.recipe.jade' })); // число: (5, 0x180)
-  out.push(...gadget({ x: 0x55, y: 0x16c, bg: KK1, icon: RES_ICONS[JEWEL], value: 'bld.recipe.jewel' })); // число: (0x55, 0x16c)
-  out.push(...gadget({ x: 0x2d, y: 0x1b4, bg: KK1, icon: RES_ICONS[GOLD], value: () => String(stock[GOLD] ?? 0) })); // число: (0x2d, 0x1b4)
-  out.push(...gadget({ x: 0x2d, y: 0x1d1, bg: KK1, icon: RES_ICONS[JADE], value: () => String(stock[JADE] ?? 0) })); // число: (0x2d, 0x1d1)
+  out.push(...gadget({ x: 5, y: 0x159, bg: KK1, icon: RES_ICONS[GOLD], value: 'bld.recipe.gold', help: 'HTLE_GT_Bld_Gold' })); // число: (5, 0x159)
+  out.push(...gadget({ x: 0x36, y: 300, bg: KK1, value: 'bld.monthlyProduction', help: 'HTLE_GT_Bld_SJewel' })); // число: (0x36, 300)
+  out.push(...gadget({ x: 5, y: 0x180, bg: KK1, icon: RES_ICONS[JADE], value: 'bld.recipe.jade', help: 'HTLE_GT_Bld_Jade' })); // число: (5, 0x180)
+  out.push(...gadget({ x: 0x55, y: 0x16c, bg: KK1, icon: RES_ICONS[JEWEL], value: 'bld.recipe.jewel', help: 'HTLE_GT_Bld_Jewel' })); // число: (0x55, 0x16c)
+  out.push(...gadget({ x: 0x2d, y: 0x1b4, bg: KK1, icon: RES_ICONS[GOLD], value: () => String(stock[GOLD] ?? 0), help: 'HTLE_GT_Bld_SGold' })); // число: (0x2d, 0x1b4)
+  out.push(...gadget({ x: 0x2d, y: 0x1d1, bg: KK1, icon: RES_ICONS[JADE], value: () => String(stock[JADE] ?? 0), help: 'HTLE_GT_Bld_SJade' })); // число: (0x2d, 0x1d1)
   out.push(...baseButtons(c, b, WORK_RULE));
   return out;
 }
@@ -100,12 +106,12 @@ export function storeElements(c: PanelCtx, b: Building): Element[] {
   out.push(label('BLDTEXT_gStoreLoc', 0x28, 0x91, true), label('BLDTEXT_gStore', 0x28, 0xa0, true), label('BLDTEXT_gStoreMonthly', 0x78, 0x91, true), // число: vslot1
     label('BLDTEXT_gStoreProduction', 0x78, 0xa0, true), label('BLDTEXT_gStoreAvail', 0x50, 0x19a, true)); // число: vslot1
   for (let r = 0; r < STORE_ROWS; r++) {
-    out.push(...gadget({ x: 10, y: STORE_Y0 + STORE_DY * r, bg: KK1, icon: RES_ICONS[r], value: () => String(b.stock[r] ?? 0) })); // число: (10, y)
-    out.push(...gadget({ x: 100, y: STORE_Y0 + STORE_DY * r, bg: KK1, value: `bld.storeMonthly.${r}` as PanelValueName })); // число: (100, y)
+    out.push(...gadget({ x: 10, y: STORE_Y0 + STORE_DY * r, bg: KK1, icon: RES_ICONS[r], value: () => String(b.stock[r] ?? 0), help: STORE_HELP[r] })); // число: (10, y)
+    out.push(...gadget({ x: 100, y: STORE_Y0 + STORE_DY * r, bg: KK1, value: `bld.storeMonthly.${r}` as PanelValueName, help: STORE_HELP[r] })); // число: (100, y)
   }
   const sum = b.stock.slice(0, STORE_ALL).reduce((s, x) => s + x, 0);
   const cap = b.underConstruction ? 0 : b.capacity; // ❓ у стройки — Σ цены (нет в сохранении; склад-стройка показывает cVOBldConstr)
-  out.push(...gadget({ x: 0x21, y: 0x1ae, bg: STORE_SUM_BG, value: () => (sum < 0 ? '----' : `${sum}/${cap}`) })); // число: (0x21, 0x1ae), «%d/%d»
+  out.push(...gadget({ x: 0x21, y: 0x1ae, bg: STORE_SUM_BG, value: () => (sum < 0 ? '----' : `${sum}/${cap}`), help: 'HTLE_SumofResources' })); // число: (0x21, 0x1ae), «%d/%d»
   out.push(...baseButtons(c, b, STORE_RULE));
   return out;
 }

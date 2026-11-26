@@ -4,14 +4,16 @@
 // Чистый код: состояние → кадр. Камера, вид и выделение приходят снаружи (из состояния оболочки).
 
 import { defaultParams, type GameState, type Params, type Province, type Tribe } from '../../core/index.ts';
-import { blit, type Frame, type Rect } from '../frame.ts';
+import { blit, createFrame, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_MAP, VIEW_NEAR, WIN_FULL, WIN_PANEL, worldPx, type ViewId } from './camera.ts';
 import { computeVisibility, type Visibility } from './fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
+import { msgBarFiles } from './msgbar.ts';
 import type { PeopleOptions } from './people.ts';
 import type { MissileSprite } from './missiles.ts';
+import type { Ghost } from './buildings.ts';
 import { paintProvince, provinceFiles, sceneMap, type ProvinceScene } from './scene.ts';
 import { paintRadar, radarFiles, radarTerrain, rngDither, type RadarImage } from './radar.ts';
 import type { ProvinceMap } from './terrain.ts';
@@ -30,6 +32,9 @@ export interface ProvinceScreen {
   viewId: ViewId;
   /** Открыта ли боковая панель (окно карты 640 вместо 800). */
   panel: boolean;
+  /** Выезд боковой панели (этап 24, кусок Д): сдвиг панели вправо от её места 0…0xa0 (cVOSidePanel +0x11d32) — он же
+   *  прибавка к ширине окна карты (cVOProvinceMap +0x7e). Нет — панель на месте по `panel`. */
+  slide?: number;
   top: TopBarData;
   people?: PeopleOptions;
   /** Чей туман войны: племена (отношения) и племя игрока, VRADIUS_PERCENT_IN_FOREST. Нет — всё видно. */
@@ -38,8 +43,13 @@ export interface ProvinceScreen {
   side?: (f: Frame) => void;
   /** Снаряды на карте (этап 8: view/province/missiles.ts; считает приложение по живому состоянию боя). */
   missiles?: readonly MissileSprite[];
+  /** Постройка «в руке» под курсором (этап 24, кусок Г: buildings.ts paintGhost). */
+  ghost?: Ghost | null;
   /** Поверх карты, до боковой панели и украшений рамки (этап 14: рамка выделения — конец cProvince::Paint 0x81d93b0). */
   over?: (f: Frame) => void;
+  /** Текст нижней полосы сообщений (cVOProvMsgBar: предупреждения и подсказки — этап 24, view/province/msgbar.ts) — поверх
+   *  fopanel3.raw. */
+  bar?: (f: Frame) => void;
   /** Часы анимаций карты (этап 25, anim.ts): из состояния — screenFromState. */
   anim?: AnimClock;
   /** Анимации построек: подстановка включённости и фазы (сверка с эталоном, scene.ts). */
@@ -56,16 +66,22 @@ export const PROPHECY_TRIBE = 0;
  *  карты, куда кликнули после кнопки «ближний» в дальнем виде. Ресурс карты провинции должен быть загружен. */
 export function switchView(res: Resources, s: ProvinceScreen, to: ViewId, point?: Pt): ProvinceScreen {
   if (to === s.viewId) return s;
-  const win = mapWindow(s.panel), grid = sceneMap(res, s.province).grid;
+  const win = mapWindow(s.panel, s.slide), grid = sceneMap(res, s.province).grid;
   let view = s.view;
   if (to === VIEW_FAR && s.viewId === VIEW_NEAR) view = boundView(nearToFar(s.view, win), win, worldPx(grid, true), true);
   else if (to === VIEW_NEAR && s.viewId === VIEW_FAR) view = boundView(farToNear(s.view, point ?? { x: win.w >> 1, y: win.h >> 1 }, win), win, worldPx(grid, false), false);
   return { ...s, viewId: to, view, top: { ...s.top, view: to } };
 }
 
-export function screenFiles(p: Province): string[] { return [...provinceFiles(p), ...panelFiles(), SIDE_PANEL, ...radarFiles()]; }
+export function screenFiles(p: Province): string[] { return [...provinceFiles(p), ...panelFiles(), SIDE_PANEL, ...radarFiles(), ...msgBarFiles()]; }
 
-export const mapWindow = (panel: boolean): Rect => panel ? WIN_PANEL : WIN_FULL;
+/** Окно карты (cVOProvinceMap): с панелью 640, без — 800; во время выезда — 640 + сдвиг панели (vslot2 0x80bfff0: ширина
+ *  +0x70 + +0x7e). */
+export const mapWindow = (panel: boolean, slide?: number): Rect =>
+  slide === undefined ? (panel ? WIN_PANEL : WIN_FULL) : { ...WIN_PANEL, w: WIN_PANEL.w + slide };
+
+/** Сдвиг боковой панели: во время выезда — `slide`, иначе 0 (на месте) или ширина панели (уехала). */
+export const sideOffset = (panel: boolean, slide?: number): number => slide ?? (panel ? 0 : WIN_FULL.w - SIDE_AT.x);
 
 /** Экран провинции из состояния игры: камера и вид — из сохранения провинции (как при входе, «Coord1» ✅). */
 export function screenFromState(s: GameState, index: number, over: Partial<ProvinceScreen> = {},
@@ -92,15 +108,18 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
       playerTribe: s.fog?.playerTribe ?? s.people?.playerTribe ?? 0, tribes: s.fog?.tribes ?? [] });
     paintTopBar(f, res, s.top, params);
     paintBottomBar(f, res);
+    s.bar?.(f);
     return;
   }
-  const win = mapWindow(s.panel);
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles, anim: s.anim, bldAnims: s.bldAnims });
+  const win = mapWindow(s.panel, s.slide), off = sideOffset(s.panel, s.slide);
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost, anim: s.anim, bldAnims: s.bldAnims });
   s.over?.(f);
-  if (s.panel) { paintSidePanel(f, res); s.side?.(f); }
+  if (off === 0) { paintSidePanel(f, res); s.side?.(f); }
+  else if (SIDE_AT.x + off < WIN_FULL.w) paintSlidingPanel(f, res, s.side, off);
   paintCorners(f, res);
   paintTopBar(f, res, s.top, params);
   paintBottomBar(f, res);
+  s.bar?.(f);
 }
 
 const radarCache = new WeakMap<ProvinceMap, RadarImage>();
@@ -112,16 +131,30 @@ function radarImage(map: ProvinceMap): RadarImage {
 }
 
 const visCache = new WeakMap<object, { ctx: FogContext; vis: Visibility }>();
-/** Видимость экрана (fog.ts): считается при первом рисовании провинции и кэшируется по объекту провинции. */
+/** Видимость экрана (fog.ts): считается при первом рисовании провинции и кэшируется по объекту провинции; заново — когда
+ *  сменилось число построек (этап 24, кусок Г: поставленная постройка — Place FUN_081b3850 → свой обзор, у оригинала видима
+ *  сразу ✅ кадр tent 07-far-placed; без пересчёта у неё нет записи litBuilding — тёмная палитра). */
 export function screenVisibility(res: Resources, s: ProvinceScreen): Visibility | undefined {
   if (!s.fog) return undefined;
   const c = visCache.get(s.province);
-  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.playerTribe === s.fog.playerTribe && c.ctx.forestPercent === s.fog.forestPercent) return c.vis;
+  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.playerTribe === s.fog.playerTribe && c.ctx.forestPercent === s.fog.forestPercent
+    && c.vis.litBuilding.length === s.province.buildings.length) return c.vis;
   const m = sceneMap(res, s.province);
   const vis = computeVisibility({ province: s.province, terrain: m.flags, grid: m.grid, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe,
     params: { VRADIUS_PERCENT_IN_FOREST: s.fog.forestPercent } });
   visCache.set(s.province, { ctx: s.fog, vis });
   return vis;
+}
+
+/** Панель посреди выезда (cVOSidePanel на (0x280 + сдвиг, 0x1e), её дети — с ней, отсечение по экрану): панель с ребёнком
+ *  рисуется на своём месте в черновой кадр и переносится со сдвигом. */
+let slideScratch: Frame | null = null;
+function paintSlidingPanel(f: Frame, res: Resources, side: ((f: Frame) => void) | undefined, off: number): void {
+  const t = slideScratch && slideScratch.width === f.width && slideScratch.height === f.height ? slideScratch : (slideScratch = createFrame(f.width, f.height));
+  paintSidePanel(t, res);
+  side?.(t);
+  const x0 = SIDE_AT.x + off, w = WIN_FULL.w - x0, y1 = Math.min(f.height, SIDE_AT.y + WIN_FULL.h);
+  for (let y = SIDE_AT.y; y < y1; y++) f.px.set(t.px.subarray(y * t.width + SIDE_AT.x, y * t.width + SIDE_AT.x + w), y * f.width + x0);
 }
 
 export function paintSidePanel(f: Frame, res: Resources): void {

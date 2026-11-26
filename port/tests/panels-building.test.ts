@@ -12,6 +12,7 @@ import {
 } from '../src/view/panels/index.ts';
 import type { TextButton } from '../src/view/index.ts';
 import { BUILDING_TYPES } from '@loaders/formats/savestate/building.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 describe('таблицы постройки (panel_tables.py: vtable cBld_<Тип>, .data)', () => {
   it('типов столько же, сколько у загрузчика; дорожные камни без класса', () => {
@@ -72,11 +73,29 @@ describe('числа и видимость', () => {
     const ctx = (b: Building): PanelCtx => ({ state: { save: { game: { realm: { provinces: { items: [{ men: [], buildings: [b] }] } } } } } as never,
       province: 0, tribe: 0, res: {} as never, values: STUB_VALUES, params: defaultParams(), ui: panelUiIdle() });
     const bld = (type: number, o: Partial<Building> = {}) => ({ type, index: 1, tribe: 0, workers: [], assignedMen: new Array(42).fill(0), underConstruction: 0, unkB9: 0, ...o } as unknown as Building);
-    const n = (b: Building) => counterElements(ctx(b), b).length;
+    // этап 24 (кусок В2): к каждому счётчику добавлена область подсказки kind 'help' — рисуемые счётчики считаем без неё
+    const n = (b: Building) => counterElements(ctx(b), b).filter(e => e.kind !== 'help').length;
     expect(n(bld(17))).toBe(4); // Hut: mester, slave, szallito, max
     expect(n(bld(1))).toBe(0); // Store1: ресурса нет, vslot24 = 0 и cc = 5 → ни мастера, ни раба; тип 1 — без мест
     expect(n(bld(BOSSBLD))).toBe(2); // дворец: раб и места ✅ кадр bld
     expect(n(bld(17, { unkB9: 1 }))).toBe(0); // снос (+0xb9): все скрыты
+  });
+  it('подсказки счётчиков (этап 24, кусок В2): у каждого видимого счётчика — область +0x50 cVOBuildingInfo 0x80c2650', () => {
+    const keys = ['bldstat_worker', 'bldstat_slave', 'bldstat_transporter', 'bldstat_max']; // таблица В2, stages/24-ui-tails/out/scenarios.md
+    const res = { sdb: () => ({ entries: keys.map(key => ({ key })) }), str: (k: string) => k } as never;
+    const ctx = (b: Building): PanelCtx => ({ state: { save: { game: { realm: { provinces: { items: [{ men: [], buildings: [b] }] } } } } } as never,
+      province: 0, tribe: 0, res, values: STUB_VALUES, params: defaultParams(), ui: panelUiIdle() });
+    const bld = (type: number, o: Partial<Building> = {}) => ({ type, index: 1, tribe: 0, workers: [], assignedMen: new Array(42).fill(0), underConstruction: 0, unkB9: 0, ...o } as unknown as Building);
+    const helps = (b: Building) => {
+      const c = ctx(b), els = counterElements(c, b);
+      const h = els.filter(e => e.kind === 'help');
+      expect(h.length).toBe(els.length - h.length); // по одной на счётчик
+      return h.map(e => (e.kind === 'help' ? e.text(c) : null));
+    };
+    expect(helps(bld(17))).toEqual(keys); // Hut: все четыре
+    expect(helps(bld(BOSSBLD))).toEqual(['bldstat_slave', 'bldstat_max']);
+    expect(helps(bld(1))).toEqual([]);
+    expect(helps(bld(17, { unkB9: 1 }))).toEqual([]);
   });
 });
 
@@ -86,7 +105,7 @@ describe('кнопки дворца → команды (критерий 11)', (
     const click = (p: { x: number; y: number }) => {
       app.input({ kind: 'move', ...p }); app.tick(0);
       app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-      app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+      app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
     };
     click((r => ({ x: r.x + 5, y: r.y + 5 }))(app.lay.menu.buttons.find((b: TextButton) => b.id === 'single')!.rect));
     app.input({ kind: 'key', code: 0x48, qualifier: 0 }); app.tick(0); // число: Enter — Ok заставки

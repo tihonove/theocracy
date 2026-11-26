@@ -178,6 +178,7 @@
 - `port/src/economy/commands.ts` — `*  дворец — торговец (cBld_Bossbld: SetEducatedType(0x20)) 📖; логова и пирамиды — их единственная каста ❓. */`
 - `port/src/economy/commands.ts` — `b.pyramid = { unk230: 0, victimsLeft: new Array<number>(CASTE_COUNT).fill(0), manaPerVictim: new Array<number>(CASTE_COUNT).fill(0), tail: [0, 0, 0] }; // поля пирамиды — модуль магии ❓`
 - `port/src/economy/commands.ts` — `*  порядку списка одиночек ❓ (кого берёт стрелка панели — не разбирали). Мастер вытесняет раба (AssignMan) 📖 ✅ L9, L10. */`
+- `port/src/economy/commands.ts` — `*  командире в наборе пропускается (у оригинала ещё условие vtable+0x98 командира ❓ — здесь его нет). Только в открытой`
 - `port/src/economy/commands.ts` — `// проверка места (cBuilding::vslot5 и Hut/Boathouse) — по карте провинции; карты нет — без проверки ❓`
 - `port/src/economy/emulate.ts` — `// Пометки: 📖 код, ✅ эталон, ❓ предположение. construction.md, production.md.`
 - `port/src/economy/emulate.ts` — `*  vslot14 (мана пирамиды — модуль магии, этап 9: здесь не считается ❓), vslot15 (логово) 📖. */`

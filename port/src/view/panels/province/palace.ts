@@ -19,6 +19,7 @@ import { blit } from '../../frame.ts';
 import { putText, textLength } from '../../text.ts';
 import type { Element, PanelCtx } from '../panel.ts';
 import { BLD_CLASSES, CASTE_ICON_BG, CASTE_ICONS, MIB_SLOTS, SCHOOL_CASTE_TEXT } from './tables.gen.ts';
+import { helpArea, MIB_H, MIB_W } from './help.ts';
 
 declare module '../../../core/command.ts' {
   interface CommandMap {
@@ -80,8 +81,11 @@ const GADGET_MARGIN = 8, GADGET_FONT_H = 10; // число: cVOGadgetNumber +0x8
 const MIB_DIGITS = 3; // число: cVOBldMIB ctor — cVOGadgetNumber(…, 0, 3, …): 3 цифры
 
 /** Блок cVOBldMIB (0, 0x9b): фон, значки каст, числа «внутри(назначено)», кнопки −/+ (pg1/pg2) — vslot1 0x80e1020, FUN_080e16f0. */
-export function mibElements(c: PanelCtx, b: Building, castes: readonly number[], at: { x: number; y: number }, inside: (caste: number) => number): Element[] {
-  const out: Element[] = [];
+export function mibElements(c: PanelCtx, b: Building, castes: readonly number[], at: { x: number; y: number }, inside: (caste: number) => number,
+  helpKey = 'HTLE_GT_Bld_MIB'): Element[] {
+  // этап 24, кусок В2: объект cVOBldMIB (x, y, 0xa0×0x74 — все конструкторы подпанелей) — +0x50 подпанели (+0x460): обычно
+  // HTLE_GT_Bld_MIB; производство — HTLE_ImportantMans, переработка — HTLE_ManinBuilding, пирамида — HTLE_GT_Bld_PyrMIB
+  const out: Element[] = [helpArea({ x: at.x, y: at.y, w: MIB_W, h: MIB_H }, helpKey)];
   const pair = mibPairSlots(b, castes);
   out.push({ kind: 'image', x: at.x, y: at.y, img: PALACE_FILES.embk, mode: 'key' });
   out.push({ kind: 'image', x: at.x + 0xf, y: at.y + 0x16, img: PALACE_FILES.sz1, mode: 'key' }); // число: vslot1 (0xf, 0x16)
@@ -97,7 +101,9 @@ export function mibElements(c: PanelCtx, b: Building, castes: readonly number[],
     } });
     for (const [img, dy, msg] of [[PALACE_FILES.pg1, 0x54, 0xc6], [PALACE_FILES.pg2, 0x5e, 0xc7]] as const) // число: pg1 (+0x25, 0x54) 0xc6+2j, pg2 (+0x25, 0x5e) 0xc7+2j
       out.push({ kind: 'button', id: `mib-${msg + 2 * j}`, x: at.x + sx + 0x25, y: at.y + dy, img: img[0], pressedImg: img[1], msg: msg + 2 * j, // число: кнопки (+0x25, …), сообщения через 2 (ctor)
-        command: x => ({ type: 'assignMen', tribe: x.tribe, province: x.province, building: b.index, caste: cs, add: msg !== 0xc6 }) }); // число: 0xc6 — «убрать» (Notify: чётное)
+        command: x => ({ type: 'assignMen', tribe: x.tribe, province: x.province, building: b.index, caste: cs, add: msg !== 0xc6 }), // число: 0xc6 — «убрать» (Notify: чётное)
+        // этап 24, кусок В: +0x50 кнопок (конструктор cVOBldMIB 0x80e0b00): pg1 — HTLE_GT_Bld_SubType, pg2 — HTLE_GT_Bld_AddType 📖
+        help: x => x.res.str(msg === 0xc6 ? 'HTLE_GT_Bld_SubType' : 'HTLE_GT_Bld_AddType') }); // число: 0xc6 — pg1
   });
   void c;
   return out;
@@ -121,13 +127,20 @@ export function palaceElements(c: PanelCtx, b: Building, info: PalaceInfo): Elem
   out.push({ kind: 'text', x: 0x46, y: 0x12a, font: FONT, text: x => x.res.str('BLDTEXT_days_left') }); // число: (0x46, 0x12a)
   out.push({ kind: 'image', x: 0x12, y: 0x147, img: PALACE_FILES.emkeret, mode: 'key' }); // число: (0x12, 0x147)
   out.push(...mibElements(c, b, info.castes, { x: 0, y: 0x9b }, info.inside)); // число: cVOBldMIB (0, 0x9b)
+  // этап 24, кусок В2 — cVOBldPalace 0x80ecb10: +0x50c портрет (0x14, 0x149) HTLE_GT_Bld_SchoolManPic, +0x760 число (0x12, 0x128)
+  // HTLE_GT_Bld_DaysLeft, +0xdcc группа cVORadioB (0x44, 0x148) HTLE_GT_Bld_EduPullDown (кнопки шпион/торговец — её строка);
+  // vslot6 0x80ed640: кнопка наместника +0x580 — sprintf(HTLE_GT_Bld_GovB_JewN, EGY_DB_GOVERNOR_ARA) (HTLE_GT_Bld_GovB тут же затёрт)
+  const bg0 = CASTE_ICON_BG[0]!, kk1 = PALACE_FILES.kk1;
+  out.push(helpArea(x => { const i = x.res.has(bg0) ? x.res.image(bg0) : { width: 0, height: 0 }; return { x: 0x14, y: 0x149, w: i.width, h: i.height }; }, 'HTLE_GT_Bld_SchoolManPic')); // число: (0x14, 0x149) — размер фона ❓
+  out.push(helpArea(x => { const i = x.res.has(kk1) ? x.res.image(kk1) : { width: 0, height: 0 }; return { x: 0x12, y: 0x128, w: i.width, h: i.height }; }, 'HTLE_GT_Bld_DaysLeft')); // число: (0x12, 0x128)
   if (caste <= CASTE_MAX) out.push({ kind: 'custom', files: () => [CASTE_ICON_BG[caste % 3]!, CASTE_ICONS[caste]!].filter(Boolean), paint: (f: Frame, x, a) => { // число: % 3 — три фона 00bg1…3
     for (const img of [CASTE_ICON_BG[caste % 3], CASTE_ICONS[caste]]) if (img) { const i = x.res.image(img); blit(f, i, a.x + 0x14, a.y + 0x149, i.pal, 'key'); } // число: cVOBldManPic (0x14, 0x149)
   } });
   const jewels = info.jewels;
   const cmd = (type: 'buyGovernor' | 'upgradePalace') => (x: PanelCtx) => ({ type, tribe: x.tribe, province: x.province, building: b.index });
   if (!info.governor) out.push({ kind: 'button', id: 'bld-governor', x: 0x12, y: 0x1ab, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xdf, // число: (0x12, 0x1ab), 0xdf
-    label: { font: FONT, text: x => x.res.str('BLDTEXT_gGovernor') }, disabled: () => jewels !== null && jewels < info.params.governor, command: cmd('buyGovernor') });
+    label: { font: FONT, text: x => x.res.str('BLDTEXT_gGovernor') }, disabled: () => jewels !== null && jewels < info.params.governor, command: cmd('buyGovernor'),
+    help: x => (Number.isFinite(info.params.governor) ? x.res.str('HTLE_GT_Bld_GovB_JewN').replace('%d', String(info.params.governor)) : null) });
   if (!b.upgraded) out.push({ kind: 'button', id: 'bld-upgrade', x: 0x12, y: 0x1c7, img: PALACE_FILES.tini, pressedImg: PALACE_FILES.tiniB, msg: 0xe7, // число: (0x12, 0x1c7), 0xe7
     label: { font: FONT, text: x => x.res.str('BLDTEXT_gUpgrade') }, disabled: () => jewels !== null && jewels < info.params.ecenter, command: cmd('upgradePalace') });
   out.push({ kind: 'image', x: 0x12, y: 0x128, img: PALACE_FILES.kk1, mode: 'key' }); // число: cVOGadgetNumber (0x12, 0x128) — фон kk1.raw
@@ -138,7 +151,7 @@ export function palaceElements(c: PanelCtx, b: Building, info: PalaceInfo): Elem
   const spyW = c.res.has(PALACE_FILES.spy[0]) ? c.res.image(PALACE_FILES.spy[0]).width : 0; // cVORadioB: шаг = ширина первой кнопки (до загрузки — 0, только для списка файлов)
   ([[PALACE_FILES.spy, SPY, 0], [PALACE_FILES.trader, TRADER, spyW]] as const).forEach(([img, cs, dx]) => out.push({
     kind: 'button', id: `bld-edu-${cs}`, x: 0x44 + dx, y: 0x148, img: caste === cs ? img[1] : img[0], pressedImg: img[1], msg: 0xe0, // число: cVORadioB (0x44, 0x148), 0xe0
-    command: x => ({ type: 'setEducation', tribe: x.tribe, province: x.province, building: b.index, caste: cs }),
+    command: x => ({ type: 'setEducation', tribe: x.tribe, province: x.province, building: b.index, caste: cs }), help: (x: PanelCtx) => x.res.str('HTLE_GT_Bld_EduPullDown'),
   }));
   return out;
 }

@@ -8,7 +8,7 @@ import {
   type RngState, type SoundFrame, type SoundListener, type SoundModule, type UiSound,
 } from '../core/index.ts';
 import { ambientStrips, ambientVolume, cellPixel, loudness, manPixel, positional, SILENT, type Vol } from './formulas.ts';
-import { buildingClass, buildingOps, lairTicks, leaveOps, works, type BuildingOp } from './buildings.ts';
+import { buildingClass, buildingOps, insideCount, lairTicks, leaveOps, works, type BuildingOp } from './buildings.ts';
 import { muteMixer, type SoundMixer } from './mixer.ts';
 import { aoOf, advance, newMixing, play, setVolume, stop, type Ao, type Mixing } from './server.ts';
 import { formatLine, type SoundLogLine } from './log.ts';
@@ -242,24 +242,35 @@ export function originalSound(o: SoundOptions = {}): Sound {
     else stop(mx, a);
   }
   /** Кадр провинции: каждая постройка по порядку списка — vslot55, у логова ягуаров ещё тик очереди (cBld_Jaguarlair::vslot1). */
+  // этап 24, кусок Е2: люди внутри — как их видит vslot55: постройки (FUN_0813c1b0) идут в cProvince::Do раньше людей
+  // (FUN_08147c40, «-manlist»), поэтому вход человека в кадре f слышен в кадре f+1 ✅ трасса памяти build (вход №1279 в
+  // кадре 1008, epites2 — 1009). Порт зовёт звук после всего кадра — берём число внутри на конец прошлого кадра ❓ (смены
+  // внутри прохода построек того же кадра — выгон из здания экономикой — так не видны).
+  const insidePrev = new Map<string, number>();
   function buildings(s: Readonly<GameState>, province: number): void {
     const p = provinceOf(s, province);
     if (!p) return;
+    const now = new Map<string, number>();
+    for (const b of p.buildings) now.set(`${province}:${b.index}`, insideCount(b));
     for (const b of p.buildings) {
       const c = buildingClass(b.type);
       const run = works(b, p, c);
       const px = cellPixel(b.x, b.y);
       const v = positional(px.x, px.y, POSITIONAL.building, here(), { x: 0, y: b.h * BUILD.rowPx });
       const on = (op: BuildingOp) => (bldAo(province, b, op)?.ch ?? -1) >= 0;
-      for (const op of buildingOps(b, c, run, loudness(v) !== 0, on('volBuild'), on('volWork'))) applyOp(province, b, op, v);
+      const key = `${province}:${b.index}`;
+      for (const op of buildingOps(b, c, run, loudness(v) !== 0, on('volBuild'), on('volWork'), insidePrev.get(key) ?? now.get(key))) applyOp(province, b, op, v);
       if (b.type === lairType && lairTicks(b, run)) {
         const lv = positional(px.x, px.y, POSITIONAL.lair, here(), { x: 0, y: b.h * BUILD.rowPx });
         lairTick(province, b.index, lv);
       }
     }
+    insidePrev.clear();
+    for (const [k, n] of now) insidePrev.set(k, n);
   }
   /** Выход из провинции (0x81c9110 📖): vslot54 каждой постройки, затем стоп петель фона по местности (t = 0…14) ✅ s21-explore. */
   function leave(s: Readonly<GameState>, province: number): void {
+    insidePrev.clear();
     for (const b of provinceOf(s, province)?.buildings ?? []) for (const op of leaveOps(b)) applyOp(province, b, op, SILENT);
     stopAmbient();
   }
@@ -373,7 +384,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
       pending = [...events];
     },
     frame(s, dtUs, f) {
-      if (s !== lastState) { lastState = s; lastFrames = -1; lairsOnLoad(s); terrains.clear(); dragons.clear(); } // новая партия/загрузка
+      if (s !== lastState) { lastState = s; lastFrames = -1; lairsOnLoad(s); terrains.clear(); dragons.clear(); insidePrev.clear(); } // новая партия/загрузка
       const v = s.settings?.volume ?? DEFAULTS.fx;
       if (v !== fx) { fx = v; mx.mixer.master(v); }
       advance(mx, o.frameClockUs ?? dtUs);
@@ -413,7 +424,12 @@ export function originalSound(o: SoundOptions = {}): Sound {
         case 'sidePanel': {
           const c = call('UI:sidePanel', 'playLoopVolume');
           if (!c) break;
-          if (u.on) { const a = ev(c.index); if (a && a.ch < 0) evPlay(c.index, c.volume ? { L: c.volume[0], R: c.volume[1] } : undefined, true); } else evStop(c.index);
+          // cVOSidePanel::vslot2 0x080fd1e0: ensure — FUN_081a3110 (звучит ли) + FUN_081a3070; play — FUN_081a3070 (первый кадр
+          // выезда — второй PlayLoop, ✅ build-1: loop ch 4, loop ch 5 was=4); stop — FUN_081a30b0 (этап 24)
+          const v = c.volume ? { L: c.volume[0], R: c.volume[1] } : undefined;
+          if (u.act === 'stop') evStop(c.index);
+          else if (u.act === 'play') evPlay(c.index, v, true);
+          else { const a = ev(c.index); if (a && a.ch < 0) evPlay(c.index, v, true); }
           break;
         }
         case 'timeButton': timeButton(u.act); break;
@@ -423,6 +439,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
         case 'governor': byCall('UI:buttonPress+buyGovernor'); break;
         case 'ceremony': byCall('highPriest|ceremony'); break;
         case 'demolish': byCall('demolish'); break;
+        case 'cannot': byCall('buildRefused'); break; // FUN_081e0510 case 5 — отказ места на нажатие (этап 24, кусок Г)
       }
       void s;
       trim();

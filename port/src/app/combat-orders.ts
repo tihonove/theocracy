@@ -15,9 +15,11 @@
 // Как именно UI оригинала выбирает между «атаковать» и «идти» (курсор над человеком, FUN_081e0510 правая кнопка) — не
 // разобрано ❓; правило выше — по указателям этапа 14 (attack над врагом, enter над постройкой).
 
-import type { Command, Man, Province } from '../core/index.ts';
+import type { Building, Command, Man, Province, Tribe } from '../core/index.ts';
 import type { Resources } from '../view/resources.ts';
-import { buildingAt, inGrid, manCellToMapCell, manCellUnder, menOnMap, type Grid, type Pt, type Rect } from '../view/province/index.ts';
+import { buildingAt, CELL_H, CELL_W, FAR, inGrid, manAtFar, manCellToMapCell, manCellUnder, manToCell, menOnMap, sameSide, screenToWorld, type Grid, type Pt, type Rect } from '../view/province/index.ts';
+import { FOOTPRINTS, footprintCells } from '../economy/index.ts';
+import { combatPose } from './combat-view.ts';
 
 const TRIBE_ITEMS = 9, CASTE_MITEM = 5; // число: племя 9 — предметы на карте; каста 5 — cMitemObj
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing
@@ -31,12 +33,14 @@ export interface OrderCtx {
   playerTribe: number;
   /** Сетка карты (для проверки «цель на карте»); нет — без проверки. */
   grid?: Grid;
+  /** Племена партии (союз — отношение 5, дальний вид); нет — чужой всякий не игрок. */
+  tribes?: readonly Tribe[];
 }
 
 /** Выделенные свои живые на карте (как их видит приказ). */
 export function selectedOwn(c: OrderCtx, sel: readonly number[]): Man[] {
-  const want = new Set(sel);
-  return menOnMap(c.province).filter(m => want.has(m.index) && m.tribe === c.playerTribe && alive(m));
+  const on = new Map(menOnMap(c.province).map(m => [m.index, m]));
+  return sel.map(i => on.get(i)).filter((m): m is Man => !!m && m.tribe === c.playerTribe && alive(m));
 }
 
 /** Командир человека (отряд в списке племени), если есть. */
@@ -77,10 +81,12 @@ export function groupTargets(men: readonly Man[], cell: Pt, grid?: Grid): Map<nu
   return out;
 }
 
-/** Приказ правой кнопкой в точке экрана `pt` (окно карты `win`, камера `view`): команды (пусто — некому или некуда). */
-export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, win: Rect): Command[] {
+/** Приказ правой кнопкой в точке экрана `pt` (окно карты `win`, камера `view`): команды (пусто — некому или некуда).
+ *  `far` — дальний вид (ordersAtFar). Порядок выделенных — порядок ячеек набора (`sel`, app/selection.ts): по нему отклики. */
+export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, win: Rect, far = false): Command[] {
   const men = selectedOwn(c, sel);
   if (!men.length) return [];
+  if (far) return ordersAtFar(c, men, pt, view, win);
   const base = { tribe: c.playerTribe, province: c.index };
   const idx = men.map(m => m.index);
   const cell = manCellUnder(pt, view, win);
@@ -92,9 +98,47 @@ export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, 
   const b = buildingAt(pt, c.res, c.province, view, win);
   if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];
   if (c.grid) { const mc = manCellToMapCell(cell.x, cell.y); if (!inGrid(c.grid, mc.x, mc.y)) return []; }
-  const chosen = new Set(idx);
+  return moveOrders(c, men, cell);
+}
+
+/** «Идти» в клетку людей: один/отряд — одна команда, иначе групповой приказ FUN_081c0fb0 (каждому своя клетка). */
+function moveOrders(c: OrderCtx, men: readonly Man[], cell: Pt): Command[] {
+  const base = { tribe: c.playerTribe, province: c.index };
+  const chosen = new Set(men.map(m => m.index));
   const free = men.filter(m => { const l = leaderOf(c.province, m); return !l || !chosen.has(l.index); }); // член отряда с выделенным командиром — ведёт командир
   if (free.length === 1) return [{ type: 'manMove', ...base, men: [free[0].index], x: cell.x, y: cell.y }];
   const t = groupTargets(free, cell, c.grid);
   return free.map(m => ({ type: 'manMove', ...base, men: [m.index], x: t.get(m.index)!.x, y: t.get(m.index)!.y }));
+}
+
+/**
+ * Приказ правой кнопкой в дальнем виде (FUN_081e0510, событие 2, mouseState 0, вид < 2) 📖: точка мира дальнего вида → мир
+ * ближнего (× cellW1/cellW2, как toNear ввода), клетка людей ⌊(8Y ± 5X)/160⌋ (uvCell), клетка карты — DAT_0865a420.
+ *   человек под курсором (+0x40e44 — FUN_081dd990, рамка FUN_080992d0): предмет (каста 5) — «подобрать» (0x19); чужой — не
+ *     игрок, не союзник (отношение 5), не племя 9 — «атаковать» (0x1e) ❓ условие FUN_081c20c0 (набор выделенных) не разобрано;
+ *     иначе — «идти» в его клетку (0x12);
+ *   нет человека: постройка в клетке карты (FUN_0813bde0) — «в здание» (0x1a), иначе «идти» в клетку (0x12).
+ * Команды — те же, что в ближнем виде (manPickUp, manAttack, manToBuilding, manMove).
+ */
+export function ordersAtFar(c: OrderCtx, men: readonly Man[], pt: Pt, view: Pt, win: Rect): Command[] {
+  const base = { tribe: c.playerTribe, province: c.index }, idx = men.map(m => m.index);
+  const w = screenToWorld(pt, view, win);
+  const n = { x: Math.trunc((w.x * CELL_W) / FAR.cw), y: Math.trunc((w.y * CELL_H) / FAR.ch) }; // FUN_081e0510: x·cellW1/cellW2
+  const cell = uvCell(n.x, n.y);
+  const t = manAtFar(w, c.province, { pose: combatPose });
+  if (t) {
+    if (t.caste === CASTE_MITEM) return t.mitem?.item ? [{ type: 'manPickUp', ...base, men: idx, item: t.index }] : [];
+    const enemy = t.tribe !== TRIBE_ITEMS && !(c.tribes ? sameSide(c.tribes, c.playerTribe, t.tribe) : t.tribe === c.playerTribe);
+    if (enemy) return [{ type: 'manAttack', ...base, men: idx, target: t.index }];
+    return moveOrders(c, men, { x: t.x, y: t.y });
+  }
+  const b = buildingAtMapCell(c.province, manToCell(cell.x, cell.y));
+  if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];
+  if (c.grid) { const mc = manToCell(cell.x, cell.y); if (!inGrid(c.grid, mc.x, mc.y)) return []; }
+  return moveOrders(c, men, cell);
+}
+
+/** Постройка, чей след занимает клетку карты (FUN_0813bde0 по списку построек провинции) 📖; из нескольких — первая ❓. */
+export function buildingAtMapCell(prov: Province, cell: Pt): Building | null {
+  return prov.buildings.find(b => FOOTPRINTS[b.type] && footprintCells(b.type, b.x, b.y).some(q => q.x === cell.x && q.y === cell.y)) ?? null;
 }

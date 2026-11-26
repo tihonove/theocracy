@@ -13,6 +13,7 @@ import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import {
   BLD_PANEL, INFO_PANEL, JOB_FILES, JOB_WIN, jobKnobAt, jobKnobBound, jobKnobX, jobSliderPercent, jobSliderWeight, panelRegions,
 } from '../src/view/panels/index.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 const files = diskFiles();
 const PROV = 25; // число: Halls of Freedom — провинция новой партии
@@ -21,9 +22,9 @@ const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x 
 function click(app: AppSession, p: { x: number; y: number }) {
   app.input({ kind: 'move', ...p }); app.tick(0);
   app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
 }
-const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); };
+const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); restSide(app); };
 const prov = (st: GameState): Province => st.save.game.realm.provinces.items[PROV]!;
 const commands = (app: AppSession) => app.log.filter((a): a is { type: 'command'; command: Command } => a.type === 'command').map(a => a.command);
 const weights = (p: Province) => p.jobs.filter(j => j.unk10).map(j => [j.type, j.value]);

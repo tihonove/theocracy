@@ -25,7 +25,9 @@ const CHILD: Record<Exclude<PanelLabView, 'panel-info'>, SideChild> = { 'panel-s
 /** values — источники чисел (лаборатория: экономика набора модулей адреса, app/economy-panels.ts; нет — заглушка). */
 export interface PanelLabOpts extends ProvinceLabOpts { bld?: number; men?: number[]; page?: number; values?: PanelValues;
   /** Панель людей постройки cVOBldMen открыта на странице menpage (этап 16). */
-  menPage?: number }
+  menPage?: number;
+  /** Сдвиг боковой панели посреди выезда 0…0xa0 (этап 24, вид panel-slide: app/side-slide-lab.ts). */
+  slide?: number }
 
 export function panelLabOpts(q: URLSearchParams, base: ProvinceLabOpts): PanelLabOpts {
   const bld = q.get('bld'), men = q.get('men'), page = q.get('page'), menPage = q.get('menpage');
@@ -70,7 +72,7 @@ export async function panelLabFrame(files: FileSource, view: PanelLabView, state
   if (view === 'panel-info') paintPanel(f, INFO_PANEL, c);
   else {
     const side = { open: true, child: CHILD[view] };
-    paintProvinceScreen(f, app.res, { ...sc, panel: true, side: fr => paintSide(fr, c, side, app.panels),
+    paintProvinceScreen(f, app.res, { ...sc, panel: true, ...(o.slide !== undefined ? { slide: o.slide } : {}), side: fr => paintSide(fr, c, side, app.panels),
       people: { ...sc.people, selected: new Set(c.ui.selectedMen) }, top: { ...sc.top, pressed: new Set(view === 'panel-build' ? ['build'] : []) } }, app.params);
   }
   paintRealmPointer(f, app.res, o.px ?? PROVINCE_PARK.x, o.py ?? PROVINCE_PARK.y, 0);

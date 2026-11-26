@@ -13,7 +13,7 @@
 import type { Province } from '../../core/index.ts';
 import type { Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
-import { animFiles, buildingFiles, paintBuildings } from './buildings.ts';
+import { animFiles, buildingFiles, paintBuildings, paintGhost, type Ghost } from './buildings.ts';
 import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { paintPeople, paintPeopleFar, peopleFiles, type PeopleOptions } from './people.ts';
 import { fogFiles, type Visibility } from './fog.ts';
@@ -39,6 +39,8 @@ export interface ProvinceScene {
   vis?: Visibility;
   /** Снаряды ufoList (шаг 6, только ближний вид) — даёт приложение (этап 8, missiles.ts). */
   missiles?: readonly MissileSprite[];
+  /** Постройка «в руке» под курсором (шаг 7; этап 24, кусок Г — buildings.ts paintGhost); нет — не рисуется. */
+  ghost?: Ghost | null;
   /** Часы анимаций (anim.ts); нет — карта неподвижна (вода — тайл как есть, анимаций карты и построек нет). */
   anim?: AnimClock;
   /** Анимации построек: подстановка включённости и фазы слоёв (сверка с эталоном); нет — по коду (bldanim.ts). */
@@ -103,7 +105,10 @@ export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void 
     if (live) paintMapAnims(f, res, live.anims, s.anim!.frames, map.grid, s.view, win, s.vis);
     paintPeople(f, res, s.province, s.view, win, s.people);
     if (s.missiles) paintMissiles(f, res, s.missiles, s.view, win);
-    // 7. призрак ставимой постройки (FUN_081b10a0) — в порте не рисуется; 8. птицы (birds.ts)
-    if (live) paintBirds(f, res, live.birds, s.anim!.frames, map.grid, s.view, win, s.vis);
-  } else paintPeopleFar(f, s.province, s.view, win, s.people);
+    if (s.ghost) paintGhost(f, res, s.ghost, s.view, win, scale); // 7. призрак ставимой постройки (FUN_081b10a0; этап 24, кусок Г)
+    if (live) paintBirds(f, res, live.birds, s.anim!.frames, map.grid, s.view, win, s.vis); // 8. птицы (birds.ts)
+  } else {
+    paintPeopleFar(f, s.province, s.view, win, s.people);
+    if (s.ghost) paintGhost(f, res, s.ghost, s.view, win, scale); // шаг 7 (дальний вид: FUN_081b1ae0 сразу после людей FUN_08148d00)
+  }
 }

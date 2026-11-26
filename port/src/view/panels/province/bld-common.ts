@@ -20,6 +20,7 @@ import type { PanelValueName } from '../values.ts';
 import { hostilesPresent } from './hostiles.ts';
 import { BLD_CLASSES, CASTE_ICON_BG, CASTE_ICONS } from './tables.gen.ts';
 import { gadgetText } from './palace.ts';
+import { helpArea, helpText } from './help.ts';
 
 declare module '../../../core/command.ts' {
   interface CommandMap {
@@ -63,16 +64,22 @@ export function demolishShown(c: PanelCtx, b: Building): boolean {
 export function baseButtons(c: PanelCtx, b: Building, rule: BaseRule): Element[] {
   const out: Element[] = [];
   const n = insideCount(b);
-  if (rule.tkhg && n > 0) out.push({ kind: 'button', ...BASE.tkhg, command: x => ({ type: 'leaveBuilding', tribe: x.tribe, province: x.province, building: b.index }) });
-  if (rule.emp && n > 0 && BLD_CLASSES[b.type]?.pyramid) out.push({ kind: 'button', ...BASE.emp, ui: 'bld-men' });
-  if (rule.dem && demolishShown(c, b)) out.push({ kind: 'button', ...BASE.dem, ui: 'confirm:demolish', command: x => ({ type: 'demolish', tribe: x.tribe, province: x.province, building: b.index }) }); // команда — после Yes окна cConfirmVO (app/panels/windows.ts)
+  // этап 24, кусок В2: +0x50 кнопок базы ставит vslot6 подпанели (cVOBldSuper::vslot6 0x80e41e0 и наследники): tkhg (+0x2a8) —
+  // HTLE_GT_Bld_Leave, emp (+0x1b8) — HTLE_MeninBuilding, dem (+0xc8) — HTLE_GT_Bld_DemB
+  if (rule.tkhg && n > 0) out.push({ kind: 'button', ...BASE.tkhg, help: helpText('HTLE_GT_Bld_Leave'), command: x => ({ type: 'leaveBuilding', tribe: x.tribe, province: x.province, building: b.index }) });
+  if (rule.emp && n > 0 && BLD_CLASSES[b.type]?.pyramid) out.push({ kind: 'button', ...BASE.emp, help: helpText('HTLE_MeninBuilding'), ui: 'bld-men' });
+  if (rule.dem && demolishShown(c, b)) out.push({ kind: 'button', ...BASE.dem, help: helpText('HTLE_GT_Bld_DemB'), ui: 'confirm:demolish', command: x => ({ type: 'demolish', tribe: x.tribe, province: x.province, building: b.index }) }); // команда — после Yes окна cConfirmVO (app/panels/windows.ts)
   return out;
 }
 
-/** Число cVOGadgetNumber: значок (необязательно), фон, текст. value — из состояния (функция) или место правил (имя). */
-export interface GadgetDef { x: number; y: number; bg: string; icon?: string | null; value: ((c: PanelCtx) => string | null) | PanelValueName }
+export { helpArea, helpText } from './help.ts';
+
+/** Число cVOGadgetNumber: значок (необязательно), фон, текст. value — из состояния (функция) или место правил (имя);
+ *  help — ключ +0x50 объекта (конструктор подпанели; этап 24, кусок В2), прямоугольник — значок + фон × большая высота. */
+export interface GadgetDef { x: number; y: number; bg: string; icon?: string | null; value: ((c: PanelCtx) => string | null) | PanelValueName; help?: string }
 export function gadget(d: GadgetDef): Element[] {
   const out: Element[] = [];
+  if (d.help) out.push(helpArea(c => gadgetObjRect(c, d), d.help));
   const dims = (c: PanelCtx) => {
     const bg = c.res.has(d.bg) ? c.res.image(d.bg) : { width: 0, height: 0 };
     const ic = d.icon && c.res.has(d.icon) ? c.res.image(d.icon) : { width: 0, height: 0 };
@@ -116,6 +123,12 @@ export function ruleField(name: string, rect: (c: PanelCtx) => Rect, e: Element)
 export function ruleFieldsOf(els: readonly Element[], c: PanelCtx): { name: string; rect: Rect }[] {
   return els.flatMap(e => { const r = RULE_FIELDS.get(e); return r ? [{ name: r.name, rect: r.rect(c) }] : []; });
 }
+/** Прямоугольник объекта cVOGadgetNumber: (x, y), ширина значка + фона, высота — большая из двух ❓ (размер объекта
+ *  считает конструктор 0x81703f0 — не разобран; ✅ точки памяти эталона help_panels.py). */
+export function gadgetObjRect(c: PanelCtx, d: Pick<GadgetDef, 'x' | 'y' | 'bg' | 'icon'>): Rect {
+  const bg = c.res.has(d.bg) ? c.res.image(d.bg) : { width: 0, height: 0 }, ic = d.icon && c.res.has(d.icon) ? c.res.image(d.icon) : { width: 0, height: 0 };
+  return { x: d.x, y: d.y, w: bg.width + ic.width, h: Math.max(bg.height, ic.height) };
+}
 /** Поле текста числа gadget (для масок сверки и документа): от x до правого края фона, высота шрифта. */
 export function gadgetRect(c: PanelCtx, d: Pick<GadgetDef, 'x' | 'y' | 'bg' | 'icon'>): Rect {
   const bg = c.res.image(d.bg), ic = d.icon ? c.res.image(d.icon) : { width: 0, height: 0 }, H = Math.max(bg.height, ic.height);
@@ -124,10 +137,12 @@ export function gadgetRect(c: PanelCtx, d: Pick<GadgetDef, 'x' | 'y' | 'bg' | 'i
 
 const CASTE_MAX = 0x29; // число: cVOBldManPic::vslot1 — каста > 0x29 не рисуется
 /** Портрет касты cVOBldManPic (vslot1 0x80e0740): фон CASTE_ICON_BG[каста % 3] и CASTE_ICONS[каста] (AMask). */
-export function manPic(x: number, y: number, caste: number): Element[] {
-  if (caste > CASTE_MAX) return [];
+export function manPic(x: number, y: number, caste: number, help?: string): Element[] {
+  const bg0 = CASTE_ICON_BG[0]!;
+  const area = help ? [helpArea(c => { const i = c.res.has(bg0) ? c.res.image(bg0) : { width: 0, height: 0 }; return { x, y, w: i.width, h: i.height }; }, help)] : []; // размер — фон портрета ❓
+  if (caste > CASTE_MAX) return area;
   const files = [CASTE_ICON_BG[caste % 3], CASTE_ICONS[caste]].filter((s): s is string => !!s); // число: % 3 — три фона 00bg1…3
-  return [{ kind: 'custom', files: () => files, paint: (f, c, a) => {
+  return [...area, { kind: 'custom', files: () => files, paint: (f, c, a) => {
     for (const img of files) { const i = c.res.image(img); blit(f, i, a.x + x, a.y + y, i.pal, 'key'); }
   } }];
 }
