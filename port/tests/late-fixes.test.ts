@@ -73,3 +73,31 @@ describe('Province_ChangeOwner с флагом 1 — понижение до р�
     expect(living(s).map(m => m.caste).sort()).toEqual(before.map(m => m.caste).sort());
   });
 });
+
+// Man_Die в закрытой провинции (голод, Province_EatHealBirth 0x81db7e0 → Man_AddHP 0x80988c0 → Man_Die): предметы падают —
+// FUN_080974d0 (сначала 2-й, потом 1-й) → FUN_080a83b0 + cProvince::vslot52 0x81d0150: cMitemObj (каста 5, племя 9, 2 Rnd
+// конструктора) ✅ сцена famine (1420/19/04: два объекта племени 9 в 25, ГСЧ +4; дальше 828 суток побитово).
+describe('голод: предметы умершего падают cMitemObj (Man_Die, FUN_080974d0)', () => {
+  it('человек с 2 предметами умер от голода — в провинции 2 объекта племени 9 (2-й предмет первым), ГСЧ +4 сверх обычного', () => {
+    const P = selap();
+    const mods = resolveModules('economy=original', REGISTRY);
+    const prep = (items: boolean) => {
+      const s = start();
+      const p = s.save.game.realm.provinces.items[25]; // число: провинция игрока
+      const m = p.men[0].singles.find(x => x.cur[0] > 0)!;
+      m.food = 0; m.cur[0] = 1; // голод: HP −= STARVINGHPPERDAY — смерть в эти сутки
+      if (items) m.items = [{ type: 15, flag: 0, handle: 0 }, { type: 9, flag: 0, handle: 0 }]; // число: Axe of Nature, Immortal Shield
+      const r0 = s.rng.main.count;
+      const d = s.save.game.realm.day;
+      for (let k = 0; k < 10 && s.save.game.realm.day === d; k++) { s.timer.locks = 0; stepInPlace(s, { dtUs: s.save.game.realm.msPerDay * 1000 }, mods, P); } // число: предел тактов; мс → мкс
+      return { s, p, m, used: s.rng.main.count - r0 };
+    };
+    const a = prep(true), b = prep(false);
+    expect(a.m.cur[0]).toBe(0);
+    const objs = menOf(a.p.men[9]);
+    expect(objs.map(o => [o.caste, o.mitem?.item?.type])).toEqual([[5, 9], [5, 15]]); // число: cMitemObj; 2-й предмет первым
+    expect(a.m.items).toEqual([]);
+    expect(menOf(b.p.men[9]).length).toBe(0);
+    expect(a.used - b.used).toBe(4); // число: 2 × 2 Rnd конструктора cMan::cMan
+  });
+});
