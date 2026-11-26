@@ -80,5 +80,32 @@ SCENES.push({
   },
   port: run => { expect(run.windows).toContainEqual([518426, 'mission06_info']); expect(run.windows).toContainEqual([518425, 'mission07_info']); }, // число: сутки окон
 });
+SCENES.push({
+  id: 'm3', mission: 3,
+  facts: r => {
+    const b = brief(r);
+    expect(b[0].lines).toBe(18); // число: окно активации mission03_info ✅
+    expect(b[0].mh!.missions[2][0] - b[0].mh!.cur).toBe(40); // число: MISSION_003_MONTHLEFT = 2 мес. = 40 суток
+    const auto = r.events.find(e => e.kind === 'inside0')!;
+    expect(Object.entries(auto.by!).filter(([k]) => k.startsWith('5:')).reduce((a, [, n]) => a + n, 0)).toBe(39); // число: misi003 38 + вор
+  },
+  // ГСЧ после автовхода и выхода (бегство): бой в 28 кадр в кадр не сверяется — снимок эталона берётся посреди кадра,
+  // а бегство (Province_EmulatedEscape) тратит ГСЧ по живым на момент выхода (бой 369 кадров) — scenarios.md «Расхождения»
+  known: [519928, 519929, 519930].flatMap(d => [`${d} rng.0: 108360 ≠ 108294`, `${d} rng.1: 2512184226 ≠ 2335974484`]), // число: ГСЧ порт ≠ эталон
+});
+SCENES.push({
+  id: 'm5', mission: 5,
+  facts: r => {
+    const info = r.events.find(e => e.kind === 'enterInfo')!;
+    expect(info.lines).toBe(43); // число: окно mission05_text_s0 при входе ✅ (этап 12 С13)
+    const o = r.events.find(e => e.kind === 'outcome')!;
+    expect(o.mh!.missions[4].slice(1, 3)).toEqual([2, 1]); // провал выходом: complete 2 (окно f0 сразу, до бегства)
+    const x = r.events.find(e => e.kind === 'exited')!;
+    expect(x.mh!.missions[4].slice(1, 3)).toEqual([2, 0]); // после выхода: active 0
+    expect(x.owners![23]).toBe(7); // число: 23 остаётся нейтралам
+  },
+  // ГСЧ после боя в 23 (370 кадров) и бегства — как m3
+  known: [518094, 518095].flatMap(d => [`${d} rng.0: 29783 ≠ 29794`, `${d} rng.1: 2169141315 ≠ 3365879192`]), // число: ГСЧ порт ≠ эталон
+});
 
 for (const sc of SCENES) sceneTest(sc);

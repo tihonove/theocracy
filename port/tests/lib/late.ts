@@ -17,7 +17,8 @@ import {
 import { PLAY_MODULES, REGISTRY } from '../../src/registry.ts';
 import { landingsLeft, liveMission, timer } from '../../src/missions/index.ts';
 import { repoRoot } from '../../src/platform/node/gamedir.ts';
-import { workDir } from './data.ts';
+import { parseTextFile } from '@loaders/formats/rsa4096.ts';
+import { gameFile, workDir } from './data.ts';
 import { selap } from './realm.ts';
 import { fnv, playWorld } from '../playthrough/lib/play.ts';
 import { diffPaths } from '../playthrough/lib/control.ts';
@@ -93,6 +94,8 @@ export interface SceneRun {
   /** Расхождения суток: [день, пути «порт ≠ эталон»]. */
   daily: { day: number; diff: string[] }[];
   lines: number;
+  /** ГСЧ в провинции: [метка, порт, эталон]. */
+  rngTrace: [string, number, number][];
   /** Окна-свитки порта: [сутки обработчика миссий в момент, ключ текста]. */
   windows: [number, string][];
   /** Входы в провинцию: снимок порта после входа и после выхода. */
@@ -107,9 +110,10 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     ...rec.events.filter(e => e.kind === 'autoEnter').map(() => -1)].filter(p => p >= 0))];
   const enterProvs = rec.steps.filter(st => st.step[0] === 'enter').map(st => st.step[1] as number);
   const autoProvs = [28, 38]; // число: провинции автовхода М3/М4 (28) и М10 (38) — карты грузятся заранее
-  const world = opts.world ?? await playWorld(s, [...new Set([...provs, ...enterProvs, ...autoProvs])]);
+  // мир: карты провинций (вход), тексты игры (data/mission/mancfg/misiNNN.man — World.gameText, как /play.html)
+  const world = opts.world ?? { ...await playWorld(s, [...new Set([...provs, ...enterProvs, ...autoProvs])]), gameText: (p: string) => parseTextFile(gameFile(p)).data };
   const mods = opts.mods ?? resolveModules(PLAY_MODULES, REGISTRY), P = selap();
-  const out: SceneRun = { s, ev: [], daily: [], lines: 0, windows: [], visits: [] };
+  const out: SceneRun = { s, ev: [], daily: [], lines: 0, windows: [], visits: [], rngTrace: [] };
   const lines = new Map(rec.daily.map(l => [l.day, l]));
   const tick = (cmds: Command[], dt: number): GameEvent[] => {
     const e = stepInPlace(s, { dtUs: dt, commands: cmds }, mods, P, world);
@@ -135,8 +139,20 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     const prov = s.screen.province;
     const o = insides[visit], x = exits[visit], xd = exited[visit];
     const byPort = menBy(s, prov), mhInside = mhOf(s);
-    const frames = o && x ? x.frame - o.frame : 0;
-    for (let k = 0; k < frames; k++) tick([], PROVINCE_FRAME_US);
+    // кадры провинции эталона от снимка после входа до выхода: окно выхода не модальное — кадры идут, пока игрок жмёт
+    // Return; FailAll — в кадре окна итога (оно модальное); без окна выхода — до Escape
+    const after = rec.events.filter(e => x && e.frame >= x.frame && (!xd || e.day <= xd.day));
+    const end = after.find(e => e.kind === 'outcome' || e.kind === 'battlestat')?.frame ?? x?.frame ?? 0;
+    // кадр входа = счётчик кадров эталона в последнем событии на Realm перед входом (окно миссии и брифинг модальны)
+    const oi = o ? rec.events.indexOf(o) : -1;
+    const e0 = rec.events.slice(0, Math.max(0, oi)).reverse().find(e => ['enterClick', 'enterInfo', 'briefing'].includes(e.kind))?.frame ?? 0;
+    out.rngTrace.push([`${prov}:enter@${e0}`, s.rng.main.count, -1]);
+    const frames = o && x ? end - e0 : 0;
+    const marks = rec.events.slice(Math.max(0, oi)).filter(e => ['inside0', 'inside1', 'exitStart', 'exitWindow', 'exitConfirm'].includes(e.kind));
+    for (let k = 1; k <= frames; k++) {
+      tick([], PROVINCE_FRAME_US);
+      for (const at of marks.filter(e => e.frame === e0 + k)) out.rngTrace.push([`${prov}:${at.kind}@${at.frame}`, s.rng.main.count, at.rng.count]);
+    }
     const escape = !!(x && exitWin.some(w => w.frame >= x.frame && (!xd || w.frame <= xd.frame)));
     const player = s.save.game.playerTribe;
     if (escape) tick([{ type: 'missionsFailAll', tribe: player } as Command, { type: 'provinceEscape', tribe: player, province: prov } as Command], 0);

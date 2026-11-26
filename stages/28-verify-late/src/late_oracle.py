@@ -381,6 +381,16 @@ def exit_province(s):
         s.shot('exit-window', park=(400, 560))
         s.ev('exitWindow')
         s.live('key Return')
+        # в своей провинции поверх — «Do you really want to escape from this province?» (Yes / No): Return = Yes
+        for k in range(3):
+            if s.wait_re(r'(Shell Restored to Realm Shell|Show battlestat|LINES =|Emulated)', p0, 3):
+                break
+            s.shot(f'exit-confirm-{k}', park=(400, 560))
+            s.ev('exitConfirm', k=k)
+            if k < 2:
+                s.live('key Return')
+            else:
+                s.live('move 398 405', 'sleep 0.5', 'down', 'sleep 0.3', 'up')
     for k in range(8):
         ok = s.wait_re(r'(Shell Restored to Realm Shell|Show battlestat|LINES =)', p0, 25)
         s.live('sleep 0.5')
@@ -593,6 +603,14 @@ def session(sid, Dd, name, src, steps, trace):
 
 def run_scene(sid):
     sc = SCENES[sid]
+    reuse = os.environ.get('REUSE_PREP') and (SC / sid / 'before.tsg').exists() and (SC / sid / 'prep.json').exists()
+    if reuse:                       # REUSE_PREP=1 — только прогон от готового before.tsg (prep не трогаем)
+        Dd = SC / sid
+        for p in Dd.iterdir():
+            if p.name.startswith('run') or p.name.startswith('province-') or p.name in ('day.jsonl', 'after.tsg'):
+                p.unlink()
+        session(sid, Dd, 'run', Dd / 'before.tsg', sc['run'], True)
+        return
     Dd = fresh(sid)
     js = f'r.msPerDay = {MS_PER_DAY};' + (sc.get('js') or '')
     edit_tsg(sc['base'], Dd / 'base.tsg', js)
