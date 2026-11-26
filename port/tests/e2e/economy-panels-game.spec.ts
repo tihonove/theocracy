@@ -94,6 +94,8 @@ async function selectBuilding(page: Page, p0: { x: number; y: number }, index: n
   }
   await expect.poll(async () => (await shell(page)).prov?.selectedBuilding).toBe(index);
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('bld');
+  // этап 24: после входа в провинцию панель выезжает заново (12 кадров) — щелчки по ней только когда доехала
+  await expect.poll(async () => ((await shell(page)).prov as { slide?: unknown } | null)?.slide ?? null).toBeNull();
 }
 const infoIs = async (page: Page, open: boolean) =>
   expect.poll(async () => (await shell(page)).prov?.panels?.info, { message: `Province Info ${open ? 'открыто' : 'закрыто'}` }).toBe(open);
