@@ -125,11 +125,14 @@ function radarImage(map: ProvinceMap): RadarImage {
 }
 
 const visCache = new WeakMap<object, { ctx: FogContext; vis: Visibility }>();
-/** Видимость экрана (fog.ts): считается при первом рисовании провинции и кэшируется по объекту провинции. */
+/** Видимость экрана (fog.ts): считается при первом рисовании провинции и кэшируется по объекту провинции; заново — когда
+ *  сменилось число построек (этап 24, кусок Г: поставленная постройка — Place FUN_081b3850 → свой обзор, у оригинала видима
+ *  сразу ✅ кадр tent 07-far-placed; без пересчёта у неё нет записи litBuilding — тёмная палитра). */
 export function screenVisibility(res: Resources, s: ProvinceScreen): Visibility | undefined {
   if (!s.fog) return undefined;
   const c = visCache.get(s.province);
-  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.playerTribe === s.fog.playerTribe && c.ctx.forestPercent === s.fog.forestPercent) return c.vis;
+  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.playerTribe === s.fog.playerTribe && c.ctx.forestPercent === s.fog.forestPercent
+    && c.vis.litBuilding.length === s.province.buildings.length) return c.vis;
   const m = sceneMap(res, s.province);
   const vis = computeVisibility({ province: s.province, terrain: m.flags, grid: m.grid, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe,
     params: { VRADIUS_PERCENT_IN_FOREST: s.fog.forestPercent } });

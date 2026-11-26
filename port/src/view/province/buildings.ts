@@ -136,15 +136,26 @@ export function ghostFiles(type: number): string[] {
  *  сдвиг по маске (как проход 1, в дальнем — свой), картинка набора [0 + дальний] (стадия 0), палитра — vslot5 ? 2·племя :
  *  0x10, вывод — cGD vslot 0x3c (PutAnimBitmapAlfa_I: (экран + источник) >> 1), отсечение окном карты. */
 export function paintGhost(f: Frame, res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale = NEAR): void {
+  const at = ghostPlace(res, g, view, win, s);
+  if (!at) return;
+  const pal = at.sp.pal[g.ok ? 2 * g.tribe : GHOST_BAD_PAL] ?? at.sp.pal[0]; // число: 2·племя (+0x3c · 2), видима
+  blit(f, at.sp.sprite.frames[0], at.rect.x, at.rect.y, pal, 'alfa', win);
+}
+
+/** Прямоугольник картинки призрака на экране (до отсечения окном); нет картинки — null. */
+export function ghostRect(res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale = NEAR): Rect | null {
+  return ghostPlace(res, g, view, win, s)?.rect ?? null;
+}
+
+function ghostPlace(res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale): { sp: ReturnType<Resources['sprite']>; rect: Rect } | null {
   const gfx = gfxOf(g.type);
-  if (!gfx) return;
+  if (!gfx) return null;
   const far = s.id === 'far', file = gfx.sets[0][far ? 1 : 0];
-  if (!file || !res.has(file)) return;
-  const b = { x: g.x, y: g.y, w: gfx.w, h: gfx.h }, r = buildingRect(b, s);
+  if (!file || !res.has(file)) return null;
+  const r = buildingRect({ x: g.x, y: g.y, w: gfx.w, h: gfx.h }, s);
   const o = far ? diagOffset(gfx.mask, gfx.w, gfx.h, GHOST_FAR) : maskOffset(gfx.mask, gfx.w, gfx.h, s);
   const sp = res.sprite(file), fr = sp.sprite.frames[0];
-  const pal = sp.pal[g.ok ? 2 * g.tribe : GHOST_BAD_PAL] ?? sp.pal[0]; // число: 2·племя (+0x3c · 2), видима
-  blit(f, fr, win.x + r.x + o.x - view.x + fr.x, win.y + r.y + o.y - view.y + fr.y, pal, 'alfa', win);
+  return { sp, rect: { x: win.x + r.x + o.x - view.x + fr.x, y: win.y + r.y + o.y - view.y + fr.y, w: fr.width, h: fr.height } };
 }
 
 export function animFiles(bs: readonly Building[]): string[] {
