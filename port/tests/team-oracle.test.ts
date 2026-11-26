@@ -10,6 +10,9 @@
 // Сохранение team.tsg (снято после строя): .tsg читается и пишется без потерь; после входа в провинцию — наборы заново из
 // битов +0xfa (Man_PlaceOnMap) = эталону (шаг reentered).
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { repoRoot } from '../src/platform/node/gamedir.ts';
+import { parseManifest } from '../src/platform/files.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppSession, slotPath } from '../src/app/session.ts';
@@ -164,4 +167,14 @@ describe('после загрузки team.tsg и входа: наборы из 
     }
     expect(report).toEqual([]);
   }, 300_000);
+});
+
+describe('запись эталона = манифесту stages/32-teamhandler/out/manifest-team.sha256', () => {
+  const man = join(repoRoot, 'stages/32-teamhandler/out/manifest-team.sha256');
+  it.runIf(existsSync(join(DIR, 'steps.json')))('sha256 каждого файла', () => {
+    const m = parseManifest(readFileSync(man, 'utf8'));
+    expect(m.length).toBeGreaterThanOrEqual(3); // число: steps.json, team.tsg, кадры
+    const bad = m.filter(e => createHash('sha256').update(readFileSync(join(workDir(), e.path))).digest('hex') !== e.sha256).map(e => e.path);
+    expect(bad).toEqual([]);
+  });
 });
