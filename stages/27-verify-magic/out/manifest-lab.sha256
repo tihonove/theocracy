@@ -1,6 +1,7 @@
 015b1e106328c493cf9d98fa183fd7e4126477fbf399a51134cfbae89e5bd883  27-verify-magic/lab/nature1.json
 b0e02b49ca6417035932fb82aadbc0c4636c591616878d0e6c93c78122ab75c9  27-verify-magic/lab/nature2.json
 b5135eed5a0336331998e341230924cc79fbd0db9d9324455d3ce26e838851db  27-verify-magic/lab/nature3.json
+d1270dc60db904f26d48e4e992d3b3115b714d2ecab36e32107be6ddd374f5dc  27-verify-magic/lab/nature4.json
 90f0f23525d151016bbab0f53c7bfe2edace116e11e4364fe0f3d97c108609ae  27-verify-magic/lab/nature5.json
 435b19816688355ea8d588f91754f12e478a94ed5745d5521ba07d74efb19d1e  27-verify-magic/lab/nature6.json
 33df82625fb95e729a66f2b34925cb0da4ff321ec7d59b0ec258908340e484d3  27-verify-magic/lab/soul1.json
@@ -17,6 +18,7 @@ fac10d2f53ab0cc75a4ca98dc6dfe6e6eb29bcb0e59e7c473bfd145d1c635283  27-verify-magi
 554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab  27-verify-magic/spells/nature1/start.tsg
 554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab  27-verify-magic/spells/nature2/start.tsg
 554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab  27-verify-magic/spells/nature3/start.tsg
+06a2c1933535c03b32b2690f795e0230acb281413fc953080fc4c3f768185add  27-verify-magic/spells/nature4/start.tsg
 554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab  27-verify-magic/spells/nature5/start.tsg
 06a2c1933535c03b32b2690f795e0230acb281413fc953080fc4c3f768185add  27-verify-magic/spells/nature6/start.tsg
 254b9c24702e39b5abb1b1a6e3feb44ac6d8551aac0c87eab8a3229de6d931fb  27-verify-magic/spells/soul1/start.tsg
