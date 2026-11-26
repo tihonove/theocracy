@@ -105,7 +105,7 @@ def shoot():
             pts = []
             for y in GRID_Y:
                 for x in GRID_X:
-                    s.do(f'move {x} {y}', 'sleep 0.08')
+                    s.do(f'move {x} {y}', 'sleep 0.25')  # 0.08 — в 27 из 1850 точек строка прошлой точки (кадр окна не успел)
                     pts.append([x, y, s.mem.cstr(s.mem.u32(bar + TEXT))])
             (OUT / f'{scene}.json').write_text(json.dumps({'scene': scene, 'bar': hex(bar), 'points': pts}, ensure_ascii=False))
             log(' ', scene, len(pts), 'точек,', sorted({p[2] or '' for p in pts}))
