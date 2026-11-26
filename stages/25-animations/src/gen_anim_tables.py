@@ -6,9 +6,13 @@
 Источники (только чтение):
   theocracy.real (Linux 1.0, не PIE): .data DAT_084c76c2 (вода включена, консоль «water on/off» — cProvinceShell 0x81eed90),
     DAT_084c76c3[16] — шаг воды по счётчику кадров cMap+0x10 & 0xf (FUN_08075f40 0x8075f40);
-  install/data/campaign/map/realm/*.anim — какие спрайты data/mapanim/ нужны карте (формат — этап 2, mapanim.ts).
+  install/data/campaign/map/realm/*.anim — какие спрайты data/mapanim/ нужны карте (формат — этап 2, mapanim.ts);
+  анимации построек (out/anim.md §3): work/4-balance/theocracy.real.objdump — записи movw $n, 0x7a…0x82(this) в функциях
+    классов cBld_* (animGroupLen u16[5] +0x7a; cBuilding::cBuilding 0x81b505c их обнуляет); work/4-balance/readable — карта
+    «функция → класс» (// @ адрес), слоты vtable классов (шапки файлов), ресурс и каста мастера (Prod/MineBuilding_SetProduction);
+    .data DAT_084c8f62[7] — каста мастера по ресурсу; имя класса ↔ тип постройки — BUILDING_GFX (port/src/view/province/tables.gen.ts).
 """
-import struct, sys
+import bisect, json, re, struct, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -17,6 +21,64 @@ MAIN = Path.home() / 'workspace/theocracy'
 BIN = MAIN / 'raw/installers/linux/theocracy.real'
 ANIMS = MAIN / 'install/data/campaign/map/realm'
 OUT = REPO / 'port/src/view/province/anim-tables.gen.ts'
+READ = MAIN / 'work/4-balance/readable/theocracy.real'
+OBJD = MAIN / 'work/4-balance/theocracy.real.objdump'
+GFX = REPO / 'port/src/view/province/tables.gen.ts'
+SLOTS = (4, 6, 20, 44, 52, 62)   # vtable: +0x18 ресурс/7, +0x20 vslot6 (включён ли слой), +0x58 каста, +0xb8, +0xd8, +0x100
+
+
+def bld_tables():
+    """Тип постройки → группы слоёв (animGroupLen) и слоты vtable класса, ресурс/каста мастера."""
+    starts = []
+    for f in [*READ.glob('*.c'), *(READ / '_other').glob('*.c')]:
+        for m in re.finditer(r'^// @ ([0-9a-f]{8})', f.read_text(errors='replace'), re.M):
+            starts.append((int(m.group(1), 16), f.stem))
+    starts.sort()
+    keys = [a for a, _ in starts]
+    pat = re.compile(r'^ ([0-9a-f]+):\tmovw +\$0x([0-9a-f]+),0x(7a|7c|7e|80|82)\(%e[a-z]+\)')
+    groups = {}
+    for line in OBJD.open():
+        m = pat.match(line)
+        if not m:
+            continue
+        a = int(m.group(1), 16)
+        cls = starts[bisect.bisect_right(keys, a) - 1][1]
+        if cls.startswith('cBld_'):
+            groups.setdefault(cls, [0] * 5)[(int(m.group(3), 16) - 0x7a) // 2] = int(m.group(2), 16)
+    # места слоёв: статические инициализаторы «_DAT_<адрес> = n;» (таблица +0xb/+0xf, по 8 байт на слой)
+    init = {}
+    for f in [*READ.glob('cBldReg_*.c'), *(READ / '_other').glob('*.c')]:
+        for m in re.finditer(r'^\s+_?DAT_([0-9a-f]{8}) = (-?(?:0x[0-9a-f]+|\d+));', f.read_text(errors='replace'), re.M):
+            init[int(m.group(1), 16)] = int(m.group(2), 0)
+    fbin = BIN.read_bytes()
+    gfx = json.loads(re.search(r'BUILDING_GFX: BuildingGfx\[\] = (\[.*?\]);\n', GFX.read_text(), re.S).group(1))
+    out = []
+    for g in gfx:
+        f = READ / f'cBld_{g["name"]}.c'
+        if not f.exists():
+            out.append(None)
+            continue
+        t = f.read_text(errors='replace')
+        sl = {}
+        for k in SLOTS:
+            m = re.search(rf'^//   \[ ?{k}\] \+0x[0-9a-f]+  ([0-9a-f]{{8}})', t, re.M)
+            sl[k] = m.group(1) if m else None
+        pr = re.search(r'(Prod|Mine)Building_SetProduction\(this,(\w+)(?:,(\w+))?', t)
+        res = int(pr.group(2), 0) if pr else None
+        master = int(pr.group(3), 0) if pr and pr.group(1) == 'Prod' else None
+        layers = []
+        nm = re.search(r'this->animLayerCount = (\w+);', t)
+        pm = re.search(r'\(&PTR_s_\w*_([0-9a-f]{8})\)\[uVar\d+\]', t)
+        cm = re.search(r'\+ 0xb\) = \*\(undefined4 \*\)\(&DAT_([0-9a-f]{8}) \+ uVar\d+ \* 8\)', t)
+        if nm and pm and cm:
+            n, pa, ca = int(nm.group(1), 0), int(pm.group(1), 16), int(cm.group(1), 16)
+            for k in range(n):
+                sp = struct.unpack('<I', rd(fbin, pa + 4 * k, 4))[0]
+                name = rd(fbin, sp, 64).split(b'\0')[0].decode('latin1')
+                layers.append([name, init.get(ca + 8 * k), init.get(ca + 8 * k + 4)])
+        out.append(dict(type=g['type'], cls=f'cBld_{g["name"]}', groups=groups.get(f'cBld_{g["name"]}', [0] * 5), layers=layers,
+                        s4=sl[4], s6=sl[6], s20=sl[20], s44=sl[44], s52=sl[52], s62=sl[62], resource=res, master=master))
+    return out
 
 
 def segs(f):
@@ -52,6 +114,8 @@ def main():
     f = BIN.read_bytes()
     on = rd(f, 0x84c76c2, 1)[0]
     step = list(rd(f, 0x84c76c3, 16))
+    caste_by_res = list(rd(f, 0x84c8f62, 7))
+    blds = bld_tables()
     maps = {}
     for p in sorted(ANIMS.glob('*.anim')):
         maps[f'data/campaign/map/realm/{p.name}'] = sorted(set(anim_paths(p)))
@@ -66,6 +130,15 @@ def main():
         'export const MAP_ANIM_SPRITES: Readonly<Record<string, readonly string[]>> = {',
         *[f'  {k!r}: {v!r},'.replace("'", '"') for k, v in maps.items()],
         '};',
+        '/** DAT_084c8f62[ресурс]: каста мастера по ресурсу (cBuilding::vslot6 0x81b2f20 — счёт людей этой касты внутри). */',
+        f'export const MASTER_BY_RESOURCE: readonly number[] = {caste_by_res};',
+        '/** Постройка по типу (out/anim.md §3): groups — animGroupLen u16[5] (+0x7a, конструктор класса); s4…s62 — функции слотов',
+        ' *  vtable +0x18, +0x20 (vslot6), +0x58, +0xb8, +0xd8, +0x100; resource/master — Prod/MineBuilding_SetProduction; layers — слои',
+        ' *  [файл, x, y] (+0x14 из таблицы строк класса, +0xb/+0xf из таблицы мест — статический инициализатор). null — класса нет. */',
+        'export interface BldAnimClass { cls: string; groups: readonly number[]; layers: readonly (readonly [string, number | null, number | null])[]; s4: string; s6: string; s20: string; s44: string; s52: string; s62: string; resource: number | null; master: number | null }',
+        'export const BLD_ANIM_CLASSES: readonly (BldAnimClass | null)[] = [',
+        *[f'  {json.dumps({k: v for k, v in b.items() if k != "type"}, ensure_ascii=False)}, // {b["type"]}' if b else '  null,' for b in blds],
+        '];',
         '',
     ]
     text = '\n'.join(lines)

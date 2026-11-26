@@ -14,10 +14,12 @@ import { AppSession } from '../src/app/session.ts';
 import { provinceLabScreen } from '../src/app/lab-views.ts';
 import { createFrame as newFrame, type Frame } from '../src/view/frame.ts';
 import {
+  buildingImagePos, casteMap, layerEnabled, layerInWindow, type EnabledOf, type PhaseOf,
   birdAt, birdBounds, cellIndex, inGrid, mapAnimCell, mapAnimFrame, paintProvinceScreen, sceneLive, sceneMap, sceneMapAnims, walkCells, waterTables, WIN_FULL, NEAR,
 } from '../src/view/province/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { BLD_ANIM_CLASSES } from '../src/view/province/anim-tables.gen.ts';
 import { workDir } from './lib/data.ts';
 import { selap } from './lib/missions.ts';
 
@@ -44,10 +46,10 @@ function portAt(id: string, prov: number, pf: number): GameState {
 }
 
 let appP: Promise<AppSession> | undefined;
-async function frameOf(s: GameState, prov: number): Promise<{ f: Frame; app: AppSession; sc: Awaited<ReturnType<typeof provinceLabScreen>> }> {
+async function frameOf(s: GameState, prov: number, bldAnims?: { enabled: EnabledOf; phase: PhaseOf }): Promise<{ f: Frame; app: AppSession; sc: Awaited<ReturnType<typeof provinceLabScreen>> }> {
   appP ??= AppSession.open(diskFiles());
   const app = await appP;
-  const sc = await provinceLabScreen(app, s, { prov });
+  const sc = { ...await provinceLabScreen(app, s, { prov }), bldAnims };
   const f = newFrame();
   paintProvinceScreen(f, app.res, sc, app.params);
   return { f, app, sc };
@@ -135,4 +137,115 @@ describe.skipIf(!have('w25'))('w25: вода, анимации карты и п�
       expect([cnt.water[0], cnt.map[0]], 'вода и всё окно карты (с птицами) — точно').toEqual([0, 0]);
     }, 120_000); // число: шаги кадров провинции и загрузка
   }
+});
+
+// ---------------------------------------------------------------- анимации построек (h25, k25)
+// Запись: постройки провинции из памяти — номер (+0x17), адрес объекта (сдвиг фазы «адрес >> 4»), слои: счётчик +3 (после
+// рисования кадра — уже +1), кадров картинки. Слой «включён» в серии — счётчик менялся между стоп-кадрами (рисуется в окне).
+interface MemLayer { counter: number; frames: number | null }
+interface MemBld { index: number; ptr: number; groups: number[]; layers: (MemLayer | null)[]; inside?: number[] }
+type BSnap = Snap & { blds: MemBld[] };
+const bsnaps = (id: string) => snaps(id) as BSnap[];
+
+/** Слои, у которых счётчик менялся в серии: «бн:k». */
+function liveLayers(ss: BSnap[]): Set<string> {
+  const seen = new Map<string, Set<number>>();
+  for (const x of ss) for (const b of x.blds) b.layers.forEach((l, k) => { if (l) { const key = `${b.index}:${k}`; (seen.get(key) ?? seen.set(key, new Set()).get(key)!).add(l.counter); } });
+  return new Set([...seen].filter(([, v]) => v.size > 1).map(([k]) => k));
+}
+
+for (const id of ['h25', 'k25']) describe.skipIf(!have(id))(`${id}: анимации построек провинции 25 (e7-govjobs/t3, ближний вид)`, () => {
+  const ss = have(id) ? bsnaps(id) : [];
+  const live = liveLayers(ss);
+
+  it('группы слоёв animGroupLen (+0x7a) из памяти = BLD_ANIM_CLASSES (конструкторы) ✅', async () => {
+    const s = portAt(id, 25, 0), p = s.save.game.realm.provinces.items[25];
+    for (const b of ss[0].blds) {
+      const pb = p.buildings.find(x => x.index === b.index)!;
+      expect(b.groups, `постройка ${b.index} (тип ${pb.type})`).toEqual(BLD_ANIM_CLASSES[pb.type]!.groups);
+    }
+  });
+
+  it('включённые слои: порт (cBuilding::vslot6) = слои, что рисуются у эталона', () => {
+    expect(live.size).toBeGreaterThan(0);
+    const x = ss[ss.length - 1], s = portAt(id, 25, x.pf), p = s.save.game.realm.provinces.items[25];
+    const cOf = casteMap(p), on = new Set<string>(), unknown: string[] = [];
+    for (const b of p.buildings) (BLD_ANIM_CLASSES[b.type]?.layers ?? []).forEach((_, k) => {
+      const e = layerEnabled(b, k, cOf);
+      if (e === null) unknown.push(`${b.index}:${k}`); else if (e && layerInWindow(b, k, { x: x.view[0], y: x.view[1] }, WIN_FULL)) on.add(`${b.index}:${k}`);
+    });
+    console.log(`${id}: эталон ${[...live].join(' ')}; порт ${[...on].join(' ')}; не перенесено (класс со своим vslot6/62) ${unknown.length}`);
+    // расхождение — не в анимациях, а в людях внутри построек (следующий тест): слой без мастера в порте не включается
+    expect([...on].sort()).toEqual([...live].filter(k => !(LAYER_DIFF[id] ?? []).includes(k)).sort());
+  }, 120_000); // число: шаги кадров
+
+  it('люди внутри построек (касты): порт против памяти — известное расхождение экономики входа', () => {
+    const x = ss[ss.length - 1], s = portAt(id, 25, x.pf), p = s.save.game.realm.provinces.items[25], cOf = casteMap(p);
+    const port = p.buildings.filter(b => b.workers.length).map(b => `${b.index}:${b.workers.map(cOf).join(',')}`);
+    const mem = x.blds.filter(b => b.inside?.length).map(b => `${b.index}:${b.inside!.join(',')}`);
+    expect(mem.filter(k => !port.includes(k)).sort(), 'внутри у эталона, нет у порта').toEqual(INSIDE_ONLY_ORACLE);
+    expect(port.filter(k => !mem.includes(k)), 'внутри у порта, нет у эталона').toEqual([]);
+  }, 120_000); // число: шаги кадров
+
+  for (const x of ss) {
+    it(`кадр s${String(x.k).padStart(2, '0')} (pf ${x.pf}): анимации построек с фазой из памяти — пиксель в пиксель`, async () => {
+      const s = portAt(id, 25, x.pf), p = s.save.game.realm.provinces.items[25];
+      const mem = new Map(x.blds.map(b => [b.index, b]));
+      // счётчик в памяти — после рисования этого кадра (+1 по модулю кадров): рисовался counter − 1
+      const phase: PhaseOf = (b, _bi, k) => {
+        const m = mem.get(b.index)!, l = m.layers[k]!, n = l.frames ?? 1;
+        return { counter: (l.counter + n - 1) % n, shift: m.ptr >> 4 };
+      };
+      const enabled: EnabledOf = (b, _bi, k) => live.has(`${b.index}:${k}`);
+      const { f, app, sc } = await frameOf(s, 25, { enabled, phase });
+      expect([sc.view.x, sc.view.y]).toEqual(x.view);
+      const ref = decodePng(new Uint8Array(readFileSync(join(DIR, id, x.png))));
+      const win = WIN_FULL, mask = new Uint8Array(f.width * f.height);
+      for (const b of p.buildings) {
+        BLD_ANIM_CLASSES[b.type]?.layers.forEach(([file, lx, ly], k) => {
+          if (!live.has(`${b.index}:${k}`)) return;
+          const sp = app.res.sprite(file), fr = sp.sprite.frames[(phase(b, 0, k).counter + phase(b, 0, k).shift) % sp.sprite.frames.length];
+          const pos = buildingImagePos(b), ox = win.x + pos.x - sc.view.x + lx! + fr.x, oy = win.y + pos.y - sc.view.y + ly! + fr.y;
+          for (let j = 0; j < fr.height; j++) for (let i = 0; i < fr.width; i++) {
+            const px = ox + i, py = oy + j;
+            if (fr.pixels[j * fr.width + i] && px >= win.x && px < win.x + win.w && py >= win.y && py < win.y + win.h) mask[py * f.width + px] = 1;
+          }
+        });
+      }
+      const cnt = { anim: [0, 0], map: [0, 0] };
+      for (let y = win.y; y < win.y + win.h; y++) for (let px = win.x; px < win.x + win.w; px++) {
+        const i = y * f.width + px, bad = f.px[i] !== to565(ref.rgba, i) ? 1 : 0;
+        cnt.map[0] += bad; cnt.map[1]++;
+        if (mask[i]) { cnt.anim[0] += bad; cnt.anim[1]++; }
+      }
+      console.log(`${id}/s${x.k} pf ${x.pf}: анимации построек ${cnt.anim[0]}/${cnt.anim[1]}, окно ${cnt.map[0]}/${cnt.map[1]}`);
+      expect(cnt.anim[1]).toBeGreaterThan(0);
+      expect(cnt.anim[0], 'анимации построек — точно').toBe(0);
+    }, 120_000); // число: шаги кадров провинции и загрузка
+  }
+});
+
+/** Слои, что у эталона рисуются, а в порте выключены, — из-за людей внутри (INSIDE_ONLY_ORACLE): у фермы 465 мастер (каста
+ *  15) у эталона внутри, в порте — нет. Анимации построек не виноваты: при подстановке включённости кадр точный. */
+const LAYER_DIFF: Record<string, string[]> = { h25: ['465:6'] };
+/** e7-govjobs/t3 → вход: у эталона к pf 67…224 внутри 12 построек, у порта — 5 (464, 474, 475, 629, 714) и те же. Экономика
+ *  входа (этап 7: Governor/Emulate/AIPlaceWorkers при входе), «Входящие» stages/7-economy/STAGE.md. */
+const INSIDE_ONLY_ORACLE = ['462:25', '463:25', '465:15', '469:25', '471:25', '473:25', '479:25'];
+
+// Птицы в дальнем виде (g25: e7-govjobs/t3, вид сохранения — дальний): шаг cBird::vslot2 идёт из cProvince::Do и там ✅;
+// вода в дальнем виде стоит (счётчик cMap+0x10 = 0 — FUN_08075f40 не зовётся) ✅.
+describe.skipIf(!have('g25'))('g25: дальний вид — птицы шагают, вода стоит', () => {
+  const ss = have('g25') ? snaps('g25') : [];
+  it('птицы памяти = порт по pf; счётчик воды 0', async () => {
+    const s = portAt('g25', 25, 0);
+    const { app } = await frameOf(s, 25);
+    const p = s.save.game.realm.provinces.items[25];
+    const birds = sceneLive(app.res, p, { frames: 0, water: 0, prepRng: (s.screen as { prepRng?: never }).prepRng }).birds;
+    const edge = birdBounds(sceneMap(app.res, p).grid);
+    expect(ss.length).toBeGreaterThanOrEqual(10);
+    for (const x of ss) {
+      expect(x.water, `s${x.k}`).toBe(0);
+      expect(x.birds!.map(m => [m[0], m[3], m[4], m[5]]), `s${x.k}`).toEqual(birds.map(b => { const a = birdAt(b, x.pf, edge); return [b.kind, a.frame, a.x, a.y]; }));
+    }
+  }, 120_000); // число: загрузка файлов провинции
 });

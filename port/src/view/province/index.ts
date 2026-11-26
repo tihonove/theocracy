@@ -14,3 +14,4 @@ export * from './tables.gen.ts';
 export * from './missiles.ts';
 export * from './anim.ts';
 export * from './birds.ts';
+export * from './bldanim.ts';

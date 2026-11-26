@@ -44,7 +44,7 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 131 | 38 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 66 | 7 | 15 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 79 | 7 | 15 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 123 | 51 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 154 | 42 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
@@ -59,7 +59,7 @@
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| **всего** | 16 документов | 1061 | 334 | 349 |
+| **всего** | 16 документов | 1074 | 334 | 349 |
 
 <a id="этап-5-core"></a>
 
@@ -521,6 +521,21 @@
 - `port/src/app/session.ts` — `// у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓`
 - `port/src/app/session.ts` — `/** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,`
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
+- `port/src/view/province/anim.ts` — `//            вызова (в порте — кадров провинции в ближнем виде, out/anim.md §1 ❓);`
+- `port/src/view/province/anim.ts` — `/** RandomServer в начале подготовки карты при входе (Screen.prepRng); нет — стартовые кадры 0 ❓. */`
+- `port/src/view/province/anim.ts` — `*  пересчёт по людям провинции (живой не игрока и не племени 9 и живой игрока), как вход (core/step.ts) ❓. */`
+- `port/src/view/province/anim.ts` — `*  cMap+0x10 = pf после рисования). У оригинала счётчик — с создания cProvince, порт — с входа (out/anim.md §1 ❓). */`
+- `port/src/view/province/anim.ts` — `/** Есть живые враги и живые свои в провинции (списки людей; точки входа к этому кадру уже на карте) ❓. */`
+- `port/src/view/province/birds.ts` — `if (!fr || !fr.width) continue; // кадр ≥ числа кадров (Rnd = 1) — у оригинала чтение за таблицей ❓`
+- `port/src/view/province/bldanim.ts` — `//   Ветка +0x84 ≠ 0 (лодочная): у слоя пауза +5 (рисуется при +5 = 0), режим по +0/+2 — в порте ❓ (см. layerMode).`
+- `port/src/view/province/bldanim.ts` — `// Порт (решено без человека, out/assumptions.md ❓): у вида своего состояния нет, поэтому фаза — функция кадров провинции:`
+- `port/src/view/province/bldanim.ts` — `vslot6: '081b2f20', // cBuilding::vslot6 — общий; у 19 классов свой (казармы, школы, шахты, …) — не перенесён ❓`
+- `port/src/view/province/bldanim.ts` — `no44: '081be360', // +0xb8: 0 (у пирамид свой — ❓)`
+- `port/src/view/province/bldanim.ts` — `/** vtable +0x100 (vslot62) — «работает»; null — класс не перенесён ❓. */`
+- `port/src/view/province/bldanim.ts` — `/** cBuilding::vslot61 0x81b5b50: строится — назначены строители или рабы; иначе vslot62 (снос +0x? — в порте нет, 0 ❓). */`
+- `port/src/view/province/bldanim.ts` — `*  виртуальным методом ❓ (в порте не рисуется). */`
+- `port/src/view/province/bldanim.ts` — `if (C.s44 !== F.no44) return null; // vslot44 пирамид ❓`
+- `port/src/view/province/bldanim.ts` — `/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти. */`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
 - `port/src/view/province/hit.ts` — `//   нарисованный позже (ниже на экране) ❓.`
@@ -536,12 +551,10 @@
 - `port/src/view/province/radar.ts` — `//      (Man_IsVisibleToPlayer ≠ 2); племя 9 мигает (яркость ·2 в нечётных кадрах экрана — в порте не мигает ❓).`
 - `port/src/view/province/radar.ts` — `//     8 вызовов на клетку) — состояние ГСЧ при входе в провинцию в сохранении нет (assumptions.md ❓);`
 - `port/src/view/province/radar.ts` — `*  сколько вызовов было до входа в провинцию, оригинал не хранит (❓ порт берёт 0; кадры эталона: 1361 у новой партии,`
-- `port/src/view/province/scene.ts` — `//   4. объекты списка +0x40e08 (FUN_081da360: анимации карты, ❓ в порте нет);  5. люди FUN_08148720;`
 - `port/src/view/province/scene.ts` — `//   9. выделенный человек — красная рамка 0xff3030 (FUN_080991d0) — только пока тянут рамку (dragX = −1 — нет) ❓;`
 - `port/src/view/province/screen.ts` — `*  (значение редактора ❓), поэтому для кампании берём 0 всегда. */`
 - `port/src/view/province/screen.ts` — `// племя игрока: в .tsg — playerTribe (0 ✅); в init.dat поле = 7 (значение редактора ❓) — тогда Prophecy-племя 0`
 - `port/src/view/province/screen.ts` — `/** Земля радара строится один раз при входе (FUN_08124a80 → FUN_08125e80); ГСЧ-сдвиг — с зерна (❓ rngDither). */`
-- `port/src/view/province/terrain.ts` — `//   восстановлены: вода рисуется неподвижным тайлом (assumptions.md ❓; маски воды в тестах нет — в кадрах province-s1…s3/far`
 - `port/src/view/realm/map.ts` — `//     44 (✅ кадры), поэтому рисуем все (❓ какой из флагов включён — assumptions.md).`
 - `port/src/view/realm/realm.ts` — `/** Ползунок из мс на сутки: обратное к msPerDay = ⌊1000/шкала⌋ (ядро, time.ts) ❓ (assumptions.md). */`
 - `port/src/view/realm/realm.ts` — `/** Точка отряда Realm (+0x52/+0x56 объекта) — поля 10 и 11 записи cRealmUnit ❓ (по кадру s4-console ✅). */`
@@ -1198,7 +1211,7 @@
 - Кувшин маны `ROUND` — к чётному по x87 ❓ (только вид) **[В]**. √ в `Spell_SetFlightDistance` и `FUN_08157ee0` — **к нулю**
   (fistpl при RC = 11) ✅ этап 27 (сцена `sun3`: цель 4112, не 4108; порт исправлен).
 - Звуки заклинаний (`FUN_08158520`), `effectSpell` (+0x1b0, только рисование) и картинки-эффекты в симуляции не ведутся
-  (звук — отдельный этап; ГСЧ они не берут — ✅ этап 27: ГСЧ всех 43 сцен совпал с портом без них, `mechanics.md` §5).
+  (звук — отдельный этап; ГСЧ они не берут — ✅ этап 27: ГСЧ всех 42 сцен совпал с портом без них, `mechanics.md` §5).
 
 **Не разобрано в оригинале** (`mechanics.md` «Не разобрано» по разделам; на механику порта не влияет или выбран вариант):
 - смысл vslot7 у заклинаний; `doing 9` у тени и `*(u16*)0x84c891d` (перезарядка тени); `gameInfo.flag50` (отключает
@@ -1324,7 +1337,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 #### Почему не сверено (этап 27)
 Каждая оставшаяся строка перечня ниже помечена причиной (этап 27, 2026-11-26):
 - **[Н]** не наблюдаемо: внутреннее поле, смысл слота vtable, мёртвый код — на ГСЧ, людей, заклинания и ману не влияет
-  (в 43 сценах этапа 27 всё это сверено кадр в кадр); порт — как по коду.
+  (в 42 сценах этапа 27 всё это сверено кадр в кадр); порт — как по коду.
 - **[В]** только вид: рисование, туман, панель, курсор, звук — симуляцию не меняет; кадров эталона для них нет; порт — по коду.
 - **[П]** падение или неопределённость оригинала (деление на ноль, чтение/запись за массивом, разыменование null) — сцена
   невозможна или роняет оригинал; порт не падает, вариант — в строке.
@@ -1454,7 +1467,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `mechanics.md:427` — **не сохраняется** | `ufoList` (живые заклинания), `currentSpell`, `effectSpell`, `spellNo` (+0x1b4), `hideTime`, таймеры оглушения/слепоты, `sacrificePeriod` | после загрузки заклинаний нет, `spellNo… **[С]**
 - `mechanics.md:436` — же) или шов «шаг cUFO» у боя — решение за менеджером этапа (правка чужого модуля — через «Входящие») ❓. **[Р]**
 - `mechanics.md:445` — `cMan::ctorNew` призыва — 2 Rnd на человека (без третьего за сытость) — ✅ этап 27, `moon6`/`nature6`/`stars6` (ГСЧ кадр в кадр)
-- `mechanics.md:460` — звуки заклинаний ГСЧ не берут — ✅ этап 27: во всех 43 сценах ГСЧ порта (без звука в симуляции) совпал с эталоном
+- `mechanics.md:460` — звуки заклинаний ГСЧ не берут — ✅ этап 27: во всех 42 сценах ГСЧ порта (без звука в симуляции) совпал с эталоном
 - `mechanics.md:472` — `install/data/spell/sun*.sp0`; рамки кадров — `libmvos/LastChance_SPR0.c` (MakeAnimBitmap). Всё 📖, если не помечено ❓. **[Л]**
 - `mechanics.md:508` — 3. GetRange = `Sun1_Range`; vslot7 = 1 (❓ смысл). **[Н]**
 - `mechanics.md:553` — 3. GetRange = `Sun2_Range` (1); vslot7 = 1 ❓. **[Н]**

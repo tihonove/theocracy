@@ -12,7 +12,7 @@ import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
 import type { PeopleOptions } from './people.ts';
 import type { MissileSprite } from './missiles.ts';
-import { paintProvince, provinceFiles, sceneMap } from './scene.ts';
+import { paintProvince, provinceFiles, sceneMap, type ProvinceScene } from './scene.ts';
 import { paintRadar, radarFiles, radarTerrain, rngDither, type RadarImage } from './radar.ts';
 import type { ProvinceMap } from './terrain.ts';
 import { animClock, type AnimClock } from './anim.ts';
@@ -42,6 +42,8 @@ export interface ProvinceScreen {
   over?: (f: Frame) => void;
   /** Часы анимаций карты (этап 25, anim.ts): из состояния — screenFromState. */
   anim?: AnimClock;
+  /** Анимации построек: подстановка включённости и фазы (сверка с эталоном, scene.ts). */
+  bldAnims?: ProvinceScene['bldAnims'];
 }
 
 export interface FogContext { tribes: readonly Tribe[]; playerTribe: number; forestPercent: number }
@@ -93,7 +95,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
     return;
   }
   const win = mapWindow(s.panel);
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles, anim: s.anim });
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles, anim: s.anim, bldAnims: s.bldAnims });
   s.over?.(f);
   if (s.panel) { paintSidePanel(f, res); s.side?.(f); }
   paintCorners(f, res);

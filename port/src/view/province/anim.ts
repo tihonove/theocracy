@@ -9,7 +9,7 @@
 //            порт повторяет на копии, ГСЧ симуляции не трогает.
 // В сохранении ничего этого нет (как у оригинала: cMapAnim грузятся из .anim при входе, счётчик воды — живой).
 
-import { rndScaled, type GameState, type RngState } from '../../core/index.ts';
+import { menOf, rndScaled, type GameState, type RngState } from '../../core/index.ts';
 import type { MapAnim } from '@loaders/formats/mapanim.ts';
 import { blit, type BlitMode, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
@@ -25,6 +25,9 @@ export interface AnimClock {
   water: number;
   /** RandomServer в начале подготовки карты при входе (Screen.prepRng); нет — стартовые кадры 0 ❓. */
   prepRng?: RngState;
+  /** hostilesPresent (cProvince vslot43, +0x40e7c): при нём проход 2 построек (FUN_081b20f0) не рисует анимации. У вида —
+   *  пересчёт по людям провинции (живой не игрока и не племени 9 и живой игрока), как вход (core/step.ts) ❓. */
+  hostiles?: boolean;
 }
 
 /** Часы из состояния игры: только для открытой провинции `index` (иначе — неподвижная карта). Счётчик воды: рисование
@@ -33,7 +36,20 @@ export interface AnimClock {
 export function animClock(s: GameState, index: number, _view?: number): AnimClock | undefined {
   const sc = s.screen;
   if (sc.kind !== 'province' || sc.province !== index) return undefined;
-  return { frames: sc.frames, water: sc.frames > 0 ? sc.frames - 1 : 0, prepRng: sc.prepRng };
+  return { frames: sc.frames, water: sc.frames > 0 ? sc.frames - 1 : 0, prepRng: sc.prepRng, hostiles: hostilesNow(s, index) };
+}
+
+const NEUTRAL = 9, DYING = 2, GHOST = 10; // число: племя 9 (предметы), doing 2 (умирает), 10 (призрак) — как core/step.ts hostilesAtEntry
+
+/** Есть живые враги и живые свои в провинции (списки людей; точки входа к этому кадру уже на карте) ❓. */
+export function hostilesNow(s: GameState, index: number): boolean {
+  const p = s.save.game.realm.provinces.items[index], player = s.save.game.playerTribe;
+  let foe = false, mine = false;
+  for (const m of p.men.flatMap(menOf)) {
+    if (!(m.cur[0] > 0) || m.doing === DYING || m.doing === GHOST) continue;
+    if (m.tribe === player) mine = true; else if (m.tribe !== NEUTRAL) foe = true;
+  }
+  return foe && mine;
 }
 
 // ---------------------------------------------------------------- вода

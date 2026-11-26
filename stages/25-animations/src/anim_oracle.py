@@ -20,7 +20,9 @@
           +0x10 имя, +0x14/+0x18 точка, +0x1c режим, +0x20 старт, +0x24 кадр, +0x28, +0x29 пауза, +0x2d счётчик паузы
   blds    постройки текущей провинции (buildingByIndex 0x864a120, +0x38 провинция): адрес (кадр анимации = (счётчик +
           адрес>>4) % кадров — FUN_081b20f0), +0x15 видна, +0x84, +0x85/+0x89, слои +0x74[+0x78]: +0 +1 +2 байты, +3 счётчик,
-          +5/+7 пауза, +0xb/+0xf место, +0x14 картинка (+0x48 кадров)
+          +5/+7 пауза, +9, +0xb/+0xf место, адрес слоя, +0x14 cSharedData_AnimBitmap (+0x48 кадров — только если загружена:
+          +0x1c ≠ 0; не загруженная картинка — слой ещё не рисовался), группы слоёв +0x7a u16[5] (animGroupLen), племя +0x3c,
+          inside — касты (+0xb3) людей внутри (workers +0x94[+0x90])
   paused  DAT_084c9fa3 (панель паузы)
 → ~/workspace/theocracy/work/25-animations/oracle/<сцена>/{before.tsg, sNN.png, snaps.jsonl, meta.json, game.log}.
 """
@@ -55,6 +57,24 @@ SCENES = {
     'w25': dict(before=MAIN / 'work/23-mechanics/punt/p25/before.tsg', prov=25, town=(421, 352), n=14, gap=0.37),
     # постройки 25 (свой город, камера сохранения t01) — анимации построек
     'b25': dict(before=MAIN / 'work/12-missions/scenarios/start/t01.tsg', prov=25, town=(421, 352), n=10, gap=0.53),
+    # постройки 25: t01, камера провинции 25 правкой .tsg над фермами/складами (make_before: viewX/viewY)
+    'f25': dict(before=WORK / '_before/f25.tsg', prov=25, town=(421, 352), n=14, gap=0.37,
+                edit='r.provinces.items[25].viewX = 4900; r.provinces.items[25].viewY = 1500',
+                src=MAIN / 'work/12-missions/scenarios/start/t01.tsg'),
+    # e7-govjobs/t3 этапа 7 (фермы с назначенными, две стройки по 8 строителей); в сохранении — дальний вид (enterView 1):
+    # g25/c25 — дальний вид (птицы шагают и там, вода — нет), h25/k25 — те же места в ближнем виде (enterView 0)
+    'h25': dict(before=WORK / '_before/h25.tsg', prov=25, town=(421, 352), n=14, gap=0.37,
+                edit='const p = r.provinces.items[25]; p.viewX = 4900; p.viewY = 1500; p.enterView = 0',
+                src=MAIN / 'work/7-economy/scenarios/e7-govjobs/t3.tsg'),
+    'k25': dict(before=WORK / '_before/k25.tsg', prov=25, town=(421, 352), n=14, gap=0.37,
+                edit='const p = r.provinces.items[25]; p.viewX = 1900; p.viewY = 2000; p.enterView = 0',
+                src=MAIN / 'work/7-economy/scenarios/e7-govjobs/t3.tsg'),
+    'g25': dict(before=WORK / '_before/g25.tsg', prov=25, town=(421, 352), n=14, gap=0.37,
+                edit='r.provinces.items[25].viewX = 4900; r.provinces.items[25].viewY = 1500',
+                src=MAIN / 'work/7-economy/scenarios/e7-govjobs/t3.tsg'),
+    'c25': dict(before=WORK / '_before/c25.tsg', prov=25, town=(421, 352), n=14, gap=0.37,
+                edit='r.provinces.items[25].viewX = 1900; r.provinces.items[25].viewY = 2000',
+                src=MAIN / 'work/7-economy/scenarios/e7-govjobs/t3.tsg'),
 }
 
 
@@ -163,15 +183,20 @@ class Mem:
                     layers.append(None)
                     continue
                 L = self.read(a, 0x18)
-                bmp = struct.unpack_from('<I', L, 0x14)[0]
-                layers.append(dict(b0=L[0], b1=L[1], b2=L[2], counter=struct.unpack_from('<H', L, 3)[0],
+                sd = struct.unpack_from('<I', L, 0x14)[0]          # cSharedData_AnimBitmap: +0x10 картинка, +0x1c данные (0 — не загружена)
+                loaded = bool(sd) and self.u32(sd + 0x1c) != 0
+                layers.append(dict(addr=a, b0=L[0], b1=L[1], b2=L[2], counter=struct.unpack_from('<H', L, 3)[0],
                                    wait=struct.unpack_from('<h', L, 5)[0], reload=struct.unpack_from('<h', L, 7)[0],
+                                   f9=struct.unpack_from('<H', L, 9)[0],
                                    x=struct.unpack_from('<i', L, 0xb)[0], y=struct.unpack_from('<i', L, 0xf)[0],
-                                   frames=self.u32(bmp + 0x48) if bmp else None))
+                                   frames=self.u32(sd + 0x48) if loaded else None))
             blds.append(dict(index=i, ptr=p, vptr=struct.unpack_from('<I', b, 8)[0], visible=b[0x15],
                              bx=struct.unpack_from('<i', b, 0x98)[0], by=struct.unpack_from('<i', b, 0x9c)[0],
                              stage=struct.unpack_from('<H', b, 0xa8)[0], flag84=b[0x84],
                              off=[struct.unpack_from('<i', b, 0x85)[0], struct.unpack_from('<i', b, 0x89)[0]],
+                             groups=list(struct.unpack_from('<5H', b, 0x7a)), tribe=struct.unpack_from('<H', b, 0x3c)[0],
+                             inside=[self.u8(w + 0xb3) for w in (self.u32(struct.unpack_from('<I', b, 0x94)[0] + 4 * j)
+                                                                 for j in range(min(struct.unpack_from('<I', b, 0x90)[0], 64))) if w],
                              layers=layers))
         st['blds'] = blds
         return st
@@ -264,8 +289,18 @@ class Session:
             self.proc.kill()
 
 
+def make_before(cfg):
+    """«До» правкой сохранения кодеком порта (src/edit-tsg.ts)."""
+    if 'edit' not in cfg:
+        return
+    Path(cfg['before']).parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['node', '--import', str(HERE / 'register.mjs'), str(HERE / 'edit-tsg.ts'), str(cfg['src']), str(cfg['before']),
+                    cfg['edit']], check=True, cwd=REPO)
+
+
 def scene(name):
     cfg = SCENES[name]
+    make_before(cfg)
     D = WORK / name
     shutil.rmtree(D, ignore_errors=True)
     D.mkdir(parents=True)
@@ -314,7 +349,7 @@ def scene(name):
 
 def manifest():
     rows = [f'{sha(p)}  {p.relative_to(MAIN / "work")}' for p in sorted(WORK.rglob('*'))
-            if p.is_file() and '_in' not in p.parts and '_sessions' not in p.parts]
+            if p.is_file() and not {'_in', '_sessions', '_before'} & set(p.parts)]
     MANIFEST.write_text('# этап 25: кадры эталона по фазам анимации (путь от ~/workspace/theocracy/work), '
                         'src/anim_oracle.py\n' + '\n'.join(rows) + '\n')
     print(len(rows), 'файлов →', MANIFEST)

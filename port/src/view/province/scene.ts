@@ -1,6 +1,6 @@
 // Карта провинции целиком — cProvince::Paint 0x81d93b0 (вид 0, ближний), порядок (📖):
 //   1. земля FUN_08075f40;  2. постройки, проход 1 (FUN_0813c200 → FUN_081b0bf0);
-//   3. постройки, проход 2 — анимации (FUN_0813be20 → FUN_081b20f0; в порте не рисуются, Д-39);
+//   3. постройки, проход 2 — анимации (FUN_0813be20 → FUN_081b20f0; bldanim.ts, этап 25);
 //   4. анимации карты cMapAnim — список +0x40b64 (FUN_081da360; anim.ts, этап 25);  5. люди FUN_08148720;
 //   6. ufoList +0x40b80 (FUN_081da310: снаряды, вспышки/взрывы cAnimUFO, лодка cPunt);
 //   7. призрак ставимой постройки (FUN_081b10a0);  8. птицы cBird — список +0x40da8 (в readable назван paintList/+0x40e00,
@@ -22,6 +22,7 @@ import { markMapAnims, paintTerrain, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, typ
 import { mapAnimObjects, paintMapAnims, WATER_FILES, waterStep, waterTables, type AnimClock, type MapAnimObj } from './anim.ts';
 import { MAP_ANIM_SPRITES } from './anim-tables.gen.ts';
 import { birdFiles, birdObjects, paintBirds, type Bird } from './birds.ts';
+import { codeEnabled, paintBuildingAnims, portPhase, type EnabledOf, type PhaseOf } from './bldanim.ts';
 
 /** Окно карты ближнего вида: под верхней полосой (30) до нижней (576) ✅ кадры провинции. */
 export const MAP_WINDOW: Rect = { x: 0, y: 30, w: 800, h: 546 }; // число: окно карты — полосы 30 и 24 пикс. ✅ кадр province-new
@@ -38,8 +39,10 @@ export interface ProvinceScene {
   vis?: Visibility;
   /** Снаряды ufoList (шаг 6, только ближний вид) — даёт приложение (этап 8, missiles.ts). */
   missiles?: readonly MissileSprite[];
-  /** Часы анимаций (anim.ts); нет — карта неподвижна (вода — тайл как есть, анимаций карты нет). */
+  /** Часы анимаций (anim.ts); нет — карта неподвижна (вода — тайл как есть, анимаций карты и построек нет). */
   anim?: AnimClock;
+  /** Анимации построек: подстановка включённости и фазы слоёв (сверка с эталоном); нет — по коду (bldanim.ts). */
+  bldAnims?: { enabled: EnabledOf; phase: PhaseOf };
 }
 
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
@@ -91,6 +94,10 @@ export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void 
   const water = s.anim && near ? { tables: waterTables(res), step: waterStep(s.anim.water) } : undefined;
   paintTerrain(f, res, map, s.view, win, scale, false, s.vis, water);
   paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);
+  if (near && s.anim && !s.anim.hostiles) {
+    const a = s.bldAnims ?? { enabled: codeEnabled(s.province), phase: portPhase(s.anim.frames) };
+    paintBuildingAnims(f, res, s.province.buildings, s.view, win, a.enabled, a.phase, s.vis?.litBuilding);
+  }
   if (near) {
     const live = s.anim ? sceneLive(res, s.province, s.anim) : undefined;
     if (live) paintMapAnims(f, res, live.anims, s.anim!.frames, map.grid, s.view, win, s.vis);
