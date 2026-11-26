@@ -44,7 +44,9 @@ const READABLE = join(THEO, 'work/4-balance/readable/theocracy.real');
 const DATA = join(THEO, 'install/data');
 const ORACLE_FILES = join(REPO, 'stages/0-oracle/out/prophecy-files.txt');
 const ANNOT = join(HERE, 'annotations.tsv');
-const OUT = join(STAGE, 'out/sound-table.json');
+/** Куда писать выходы: по умолчанию out/ этапа; SOUND_OUT_DIR — другой каталог (тест «пересборка = файлы в git»). */
+const OUT_DIR = process.env.SOUND_OUT_DIR ?? join(STAGE, 'out');
+const OUT = join(OUT_DIR, 'sound-table.json');
 
 const hex = (n: number) => '0x' + (n >>> 0).toString(16).padStart(8, '0');
 const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
@@ -528,5 +530,5 @@ for (const d of dirs) {
   }
   md.push('');
 }
-writeFileSync(join(STAGE, 'out/sounds.md'), md.join('\n'));
+writeFileSync(join(OUT_DIR, 'sounds.md'), md.join('\n'));
 
