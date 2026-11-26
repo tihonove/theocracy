@@ -155,6 +155,14 @@ export function groupCentroid(sp: ActiveSpell, w: SpellWorld): Pt {
   return n ? { x: Math.trunc(x / n), y: Math.trunc(y / n) } : { x, y };
 }
 
+/** Позиция объекта := пиксель средней клетки отряда (FUN_08155070 → клетка в пиксель: posX = (A − B)·16, posY = (A + B)·10) 📖 —
+ *  Sun4/Moon4/Moon5 фазы 2/3 (groupTick), Nature5 0x8270060 фазы 2/3, Soul4 0x82768f0 фазы 2/3, Soul5 0x8277ec0 фаза 3
+ *  (этап 27, ✅ nature5 эталона — только рисование, но поле объекта сверяется). */
+export function posToGroup(sp: ActiveSpell, w: SpellWorld): void {
+  const g = groupCentroid(sp, w), c = cellPix(g.x, g.y);
+  sp.posX = c.x; sp.posY = c.y;
+}
+
 /** Кадр групповых (Sun4, Moon4, Moon5 — один код) 📖: цель-призрак — удалить (в любой фазе); 1 → фаза 3 (2 пропускается),
  *  EndConc, frame 0, Apply отряду; 2/3 — позиция := пиксель средней клетки отряда (FUN_08155070 → клетка в пиксель, как
  *  cellPix; 0x825f4f0…, у Moon4/Moon5 так же; `follow` = false — Stars4, у него этого нет), кадр `end` → фаза 4; 4 — удалить. */
@@ -167,7 +175,7 @@ export function groupTick(sp: ActiveSpell, w: SpellWorld, end: number, apply: (m
       applyGroup(sp, w, t, apply);
       break;
     case PHASE.act: case PHASE.act2: {
-      if (follow) { const g = groupCentroid(sp, w), c = cellPix(g.x, g.y); sp.posX = c.x; sp.posY = c.y; }
+      if (follow) posToGroup(sp, w);
       if (sp.frame === end) setPhase(sp, PHASE.end);
       break;
     }

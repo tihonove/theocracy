@@ -4,7 +4,7 @@
 // у клетки, автомат человека: mode 9); живёт до Soul5_EndTime. ✅ e-soul5: (118,240) → (125,230) при щелчке в (126,230). 📖
 
 import { IS_LEADER_CASTE, type Man } from '../../core/index.ts';
-import { PHASE, casterOf, endConc, removeGroup, setPhase, type ActiveSpell, type SpellClass } from '../base.ts';
+import { PHASE, casterOf, endConc, posToGroup, removeGroup, setPhase, type ActiveSpell, type SpellClass } from '../base.ts';
 import { cellOf } from '../geometry.ts';
 import { DOING_GHOST, alive, inferiorsOf, leaderOf } from '../men.ts';
 
@@ -35,7 +35,7 @@ export const Soul5: SpellClass = {
           }
         }
         break;
-      case PHASE.act2: if (sp.frame === w.P.Soul5_EndTime) setPhase(sp, PHASE.end); break;
+      case PHASE.act2: posToGroup(sp, w); if (sp.frame === w.P.Soul5_EndTime) setPhase(sp, PHASE.end); break; // рисование (0x8277ec0, case 3)
       case PHASE.end: return true;
     }
     return false;

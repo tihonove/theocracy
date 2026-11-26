@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_LEAD_PCT, recalcStats, rndScaled, type Man, type RngState } from '../src/core/index.ts';
 import { fightOf } from '../src/combat/index.ts';
-import { PHASE, cellOf, magicOf, spellInfo, type ActiveSpell } from '../src/magic/index.ts';
+import { PHASE, cellOf, cellPix, magicOf, spellInfo, type ActiveSpell } from '../src/magic/index.ts';
 import { arena, make, NATURE, priestAt, put, rig, runSpell, selap, spellHits, type Field, type Rig } from './lib/magic.ts';
 
 const P = selap();
@@ -234,6 +234,17 @@ describe('Nature5 Help from Nature (vslot8 0x8270060)', () => {
     const heals = hp.map((h, i) => (i && h > hp[i - 1] ? i : 0)).filter(Boolean);
     expect(heals).toEqual(Array.from({ length: 40 }, (_, i) => 1 + 6 * i));
     expect([a.cur[0], a.poisoned, lead.cur[0]]).toEqual([Math.min(a.max[0], 1 + 40 * P.Nature5_Heal), 0, Math.min(lead.max[0], 1 + 40 * P.Nature5_Heal)]);
+  });
+  it('фазы 2/3: позиция — пиксель средней клетки списка (FUN_08155070 ← 0x8270060 case 2/3; этап 27, ✅ запись nature5 @343)', () => {
+    const f = arena(); mana(f);
+    const pr = priestAt(f, NATURE, 30, 40), lead = dummy(f, 32, 40, 0, 'Comm1'), a = dummy(f, 35, 41, 0);
+    squad(f, lead, [a]);
+    const r = rig(f);
+    const sp = make(f, r, pr, 23, { man: lead.index })!;
+    const pos: number[][] = [];
+    runSpell(f, r, 1000, k => { if (k === 10) pos.push([sp.posX, sp.posY]); });
+    const c = cellPix(Math.trunc((32 + 35) / 2), Math.trunc((40 + 41) / 2));
+    expect(pos).toEqual([[c.x, c.y]]);
   });
   it('командир-цель стал призраком — заклинание кончается в тот же кадр (и в концентрации)', () => {
     const f = arena(); mana(f);
