@@ -46,6 +46,9 @@ declare module '../core/command.ts' {
     /** Окно построений (FUN_08180230, радио 4 строев DAT_08646850): +0x1bc := `grid` прямой записью, без «трубы» и без
      *  раскладки (с Shift окно перед этим шлёт 0x30 CopyFormation(текущая → `grid`)). */
     teamSetGrid: { tribe: number; province: number; leader: number; grid: number };
+    /** Окно построений, сетка строя (cVOInfWindowF::vslot2 0x81866a0, нажатие на клетке с человеком): шаблон активной
+     *  сетки лидера окна (+0xc сетки) := −1 прямой записью, без «трубы» (раскладка не меняется). */
+    teamGridCustom: { tribe: number; province: number; leader: number };
     /** 0x33 CCT_TEAM_AssembleFormation. */
     teamAssemble: { tribe: number; province: number; leader: number };
     /** «Труба» 6 (Ctrl + цифра): набор `set` (0…9) := выделенные `men` по ячейкам SelectedMen. */
@@ -71,6 +74,13 @@ const RESTORED_BITS = 9; // число: Man_PlaceOnMap — биты +0xfa & 0x1f
 const GRIDS = 4; // число: сеток строя (SetActFormation: «bad formation index» при > 3)
 const DOING_GHOST = 10; // число: cMan.doing 10 — призрак
 const U16 = 0xffff; // число: +0xfa — u16
+const NO_TEMPLATE = -1; // число: шаблон «свой» (+0xc сетки = 0xffffffff)
+
+/** Сетки командира для показа (окно построений): свои или те, что создал бы cFormationLeader (gridsOf) — без записи в
+ *  человека (копия). */
+export function gridsPeek(leader: Man): NonNullable<Man['grids']> {
+  return leader.grids ?? gridsOf({ ...leader, grids: null, unk1be: [...leader.unk1be] });
+}
 
 /** «Живой» команд трубы: HP > 0, doing ≠ 2 (умирает), ≠ 10 (призрак) 📖. */
 export const teamAlive = (m: Man | null | undefined): m is Man => !!m && m.cur[0] > 0 && m.doing !== DOING.dying && m.doing !== DOING_GHOST;
@@ -167,7 +177,7 @@ export function copyFormation(c: MoveCtx, leader: Man, from: number, to: number)
 /** Команды отряда, строя и наборов; true — команда этого модуля. */
 export function teamCommand(s: GameState, c: Command, ctx: SimContext): boolean {
   const known = isCommand(c, 'teamAdd') || isCommand(c, 'teamPlace') || isCommand(c, 'teamLayout') || isCommand(c, 'teamCopy')
-    || isCommand(c, 'teamAssemble') || isCommand(c, 'teamSetGrid') || isCommand(c, 'formation') || isCommand(c, 'leaveSquad') || isCommand(c, 'manSetStore') || isCommand(c, 'menKill');
+    || isCommand(c, 'teamAssemble') || isCommand(c, 'teamSetGrid') || isCommand(c, 'teamGridCustom') || isCommand(c, 'formation') || isCommand(c, 'leaveSquad') || isCommand(c, 'manSetStore') || isCommand(c, 'menKill');
   if (!known) return false;
   const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `отряд: ${why}` }); return true; };
   if (s.screen.kind !== 'province' || s.screen.province !== c.province) return reject('провинция не открыта');
@@ -206,6 +216,12 @@ export function teamCommand(s: GameState, c: Command, ctx: SimContext): boolean 
     if (!L || !IS_LEADER_CASTE[L.caste]) return reject('SetActFormation: not leader');
     if (c.grid < 0 || c.grid >= GRIDS) return reject('bad formation index');
     L.unk1bc = c.grid;
+    return true;
+  }
+  if (isCommand(c, 'teamGridCustom')) {
+    const L = by.get(c.leader);
+    if (!L || !IS_LEADER_CASTE[L.caste]) return reject('GetActFormation: not leader');
+    gridsOf(L).tail[L.unk1bc] = NO_TEMPLATE >>> 0; // +0xc сетки := 0xffffffff
     return true;
   }
   if (isCommand(c, 'teamAssemble')) { const L = man(c.leader); if (L) assemble(mc, L); return true; }
