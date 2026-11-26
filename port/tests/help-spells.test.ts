@@ -6,6 +6,8 @@
 //   Портрет — FUN_080c6810 (cVOManInfo.c): общий буфер DAT_085a5c60 (app/charinfo.ts).
 // Сверка с памятью эталона — tests/help-panels.test.ts (a5-new-priest, a5-new-items — 0 расхождений).
 import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defaultParams, loadGame, menOf, type GameState, type Man, type Params } from '../src/core/index.ts';
 import { spellPanelCost, magicPanelValues } from '../src/app/magic-values.ts';
 import { charinfoIdle, charinfoStep } from '../src/app/charinfo.ts';
@@ -14,7 +16,7 @@ import { msgBarShown } from '../src/app/msgbar.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { itemNameKey, MI_KEYS, MI_SMALL, spellDescKey, spellHelp, spellNameKey } from '../src/view/panels/province/man-extra.ts';
 import { manClass, type PanelCtx } from '../src/view/panels/index.ts';
-import { gameFile } from './lib/data.ts';
+import { gameFile, workDir } from './lib/data.ts';
 import { panelCtx } from './lib/panel-frames.ts';
 
 const init = (): GameState => loadGame(gameFile('data/campaign/init.dat'));
@@ -134,4 +136,42 @@ describe('лаборатория: состояния built/help-spell-*, help-it
     const r = await msgBarLabRender(diskFiles(), st, msgBarLabOpts(new URLSearchParams(`men=${HELP_PRIEST}&at=709,447`), {}));
     expect(msgBarShown(r.bar)).toBeNull();
   }, 120_000);
+});
+
+// Кадры полосы эталона (stages/31-ui-tails-2/src/help_spell_frames.py; приём — help_panels.py frames этапа 24): курсор на кнопке
+// заклинания / предмета / портрете — нижняя полоса 100 % при строке +0x78 из памяти и одном из +0x84 между метками до/после.
+describe('кадры полосы эталона: заклинания и предметы (help_spell_frames.py)', () => {
+  const FR = join(workDir(), '31-ui-tails-2/help-spells/frames'), idx = join(FR, 'index.json');
+  interface Shot { png: string; scene: string; at: [number, number]; before: { help?: string | null; same?: number }; after: { same?: number } }
+  it.skipIf(!existsSync(idx))('нижняя полоса — 100 % на каждом кадре; есть строка заклинания «… mana …» и предмета', async () => {
+    const { decodePng } = await import('@loaders/node/pngread.ts');
+    const { msgBarEmpty, msgBarHover, msgBarTick, paintMsgBar } = await import('../src/app/msgbar.ts');
+    const { msgBarLabFrame } = await import('../src/app/msgbar-lab.ts');
+    const { diffArea } = await import('./lib/panel-frames.ts');
+    const { LOCALE_SDB } = await import('../src/view/index.ts');
+    const { msgBarFiles } = await import('../src/view/province/index.ts');
+    const files = diskFiles(), app = await AppSession.open(files);
+    await app.res.load([LOCALE_SDB, ...msgBarFiles()]);
+    const base = await msgBarLabFrame(files, init(), {}, msgBarEmpty());
+    const BAR = { x: 0, y: 0x240, w: 800, h: 24 }; // число: cVOProvMsgBar (0, 0x240), 800×24
+    const shots = JSON.parse(readFileSync(idx, 'utf8')) as Shot[];
+    const out: string[] = [], texts: string[] = [];
+    for (const x of shots) {
+      const b = readFileSync(join(FR, x.png)), ref = decodePng(new Uint8Array(b.buffer, b.byteOffset, b.byteLength));
+      const raw = x.before.help ?? null, text = raw === 'NULL' ? null : raw;
+      const lo = Math.min(x.before.same ?? 0, x.after.same ?? 0), hi = Math.max(x.before.same ?? 0, x.after.same ?? 0);
+      let hit: number | null = null;
+      for (let s = (x.after.same ?? 0) < (x.before.same ?? 0) ? 0 : lo; s <= hi && hit === null; s++) {
+        const f = { ...base, px: new Uint16Array(base.px) };
+        paintMsgBar(f, app.res, { ...msgBarTick(msgBarHover(msgBarEmpty(), text ? { id: text, text } : null, true)), same: s });
+        if (diffArea(f, ref, BAR).residual === 0) hit = s;
+      }
+      out.push(`${x.png}: «${text}» +0x84 ${hit ?? 'нет'}`);
+      expect(hit, out.join('\n')).not.toBeNull();
+      if (text) texts.push(text);
+    }
+    if (process.env.THEO_HELP_LOG) console.log(out.join('\n'));
+    expect(texts.some(t => / - \d+ mana - /.test(t)), out.join('\n')).toBe(true);
+    expect(texts, out.join('\n')).toContain('Axe of Flame');
+  }, 300_000);
 });

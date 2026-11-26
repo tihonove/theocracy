@@ -25,7 +25,10 @@ vslot44 0x8242a90 — имя предмета.
 
 **Кадры полосы** — `stages/31-ui-tails-2/src/help_spell_frames.py frames` (сеанс a5-new — приём `help_panels.py frames` этапа 24,
 другие точки), `port/tests/help-spells.test.ts` («кадры полосы эталона»): нижняя полоса 100 % при строке +0x78 из памяти и одном из
-+0x84 между метками до/после снимка. Манифест — `out/manifest-help-spells.sha256`. Результат — ниже (журнал съёмки).
++0x84 между метками до/после снимка. Манифест — `out/manifest-help-spells.sha256`. **Результат: 5 кадров, полоса 100 % на каждом**:
+жрец Луны — «White Wind - 300 mana - …» (718, 456), «Anger of the Moon - 25 mana - …» (670, 456); Comm1 — «Mask of the Brave»
+(682, 396), «Axe of Flame» (754, 396), портрет — «Axe of Flame - Click here for more information about the unit» (670, 240; съёмка
+2026-11-26 — новый прогон сеанса a5-new подтвердил строку портрета).
 
 **Тесты без эталона** — `port/tests/help-spells.test.ts`: формула цены (все 30 кнопок × selap, перестановка Природы, другая selap →
 другая цена), ключи имён/описаний, таблица MI_* (51 запись, все есть в english.sdb), имя cMitemObj, буфер портрета (последовательности
