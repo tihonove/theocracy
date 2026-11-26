@@ -108,6 +108,8 @@ describe('предупреждения из событий такта', () => {
     expect(warningOfEvent(ev({ type: 'warning', text: 'cGameTimer::Unlock() : object is not locked' }), 25)).toBeNull(); // число: провинция
     expect(warningOfEvent(ev({ type: 'itemWarning', province: 25, warning: 'oneType' }), 25)).toBe('warning_mitemonetype'); // число: провинция
     expect(warningOfEvent(ev({ type: 'warning', text: GROUP_NOT_ALL }), 25)).toBe('warning_group_manypeople'); // число: провинция (FUN_081c4f40)
+    expect(warningOfEvent(ev({ type: 'surrender', province: 25, from: 0, to: 3 }), 25, 0)).toBe('warning_playersurrenders'); // число: провинция, племена (0x81da420)
+    expect(warningOfEvent(ev({ type: 'surrender', province: 25, from: 3, to: 0 }), 25, 0)).toBeNull(); // число: враг сдаётся — без предупреждения
   });
 });
 

@@ -90,9 +90,12 @@ const ITEM_KEYS: Readonly<Record<string, string>> = {
 export const WARNING_KEYS: ReadonlySet<string> = new Set(['warning_castmana', 'warning_noslaveedu']);
 
 /** Ключ строки для полосы по событию (null — не предупреждение полосы). */
-export function warningOfEvent(e: GameEvent, province: number): string | null {
-  const x = e as GameEvent & { province?: number; warning?: string; text?: string };
+export function warningOfEvent(e: GameEvent, province: number, player = 0): string | null {
+  const x = e as GameEvent & { province?: number; warning?: string; text?: string; from?: number };
   switch (e.type as string) {
+    // cProvince::Do 0x81da420 (шаг капитуляции): у игрока нет бойцов — cWarningMsg warning_playersurrenders, затем
+    // FUN_081d6340 (переход людей); враг сдаётся без предупреждения (combat/battle.ts surrenderFrame — событие surrender)
+    case 'surrender': return x.province === province && x.from === player ? 'warning_playersurrenders' : null;
     case 'buildRefused': return x.province === province && x.warning ? x.warning : null;
     case 'itemWarning': return x.province === province ? ITEM_KEYS[x.warning ?? ''] ?? null : null;
     case 'warning': return x.text === GROUP_NOT_ALL ? 'warning_group_manypeople' : x.text && WARNING_KEYS.has(x.text) ? x.text : null; // GROUP — племя в событии нет ❓

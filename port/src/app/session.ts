@@ -598,7 +598,7 @@ export class AppSession {
     }
     for (let k = from; k < this.log.length; k++) {
       const e = this.log[k] as GameEvent;
-      const key = warningOfEvent(e, i);
+      const key = warningOfEvent(e, i, tribe);
       if (key) this.msgBar = msgBarPost(this.msgBar, key);
       const x = e as GameEvent & { province?: number; btype?: number; tribe?: number };
       if (e.type === 'buildingPlaced' && x.province === i && x.tribe === tribe) this.tutor = tutorDone(this.tutor, { kind: 'placed', btype: x.btype ?? -1 });
