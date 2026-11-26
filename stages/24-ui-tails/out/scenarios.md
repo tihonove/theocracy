@@ -172,3 +172,79 @@ cVOProvince::Notify 0xc5 (FUN_081afeb0: постройка 0x34 в руке, mou
 
 Не сверено с эталоном (📖): правая кнопка (снять) и рамка после отказа — по коду; постройка из сетки «в руке» — тот же код
 (сверена только звуком build-1 и местом щелчка этапа 21), её призрак кадром не снимался.
+
+## Кусок В2 — подсказки элементов панелей провинции (критерии 3, 4, 7)
+
+**Как найдено.** Все записи .sdb, которые код кладёт в +0x50 объекта (cVObject::SetHelpText / прямая запись; поиск —
+`cLocaleEntry` строки и запись `+0x50` объекта в той же функции), и переопределения GetHelpText. Порт: кнопки — `button.help`,
+объекты без своей картинки (числа, блоки, полосы, портреты, значки) — область `kind: 'help'` (`view/panels/panel.ts`,
+`view/panels/province/help.ts`; прямоугольник объекта — из конструктора, у чисел — значок + фон, у портретов и полос — картинка ❓).
+Что выше в дереве: кнопка, затем наименьшая область, иначе фон панели («NULL») — `app/hover-help.ts`.
+**Сверка** — память эталона: `stages/24-ui-tails/src/help_panels.py scan` повторяет сцены наборов этапа 14 (сохранения и точки
+оттуда) и в каждой обходит сетку точек боковой панели (шаг 12, 585 точек) — строка +0x78 в каждой точке; `port/tests/help-panels.test.ts`
+сравнивает со строкой `provinceHelp` порта в той же точке (то же сохранение, та же постройка / выделение). Манифест —
+`out/manifest-help-panels.sha256`. Кадры полосы — `help_panels.py frames` (`tests/help-panels.test.ts`, кадры).
+
+| Объект (адрес) | Ключ (english.sdb) | Элемент порта | Условие | Сверено |
+|---|---|---|---|---|
+| cVOProvince FUN_080bc060 | HTLE_BacktotheRealm … HTLE_SidePanelSwitch (11) | кнопки верхней полосы (hover-help.ts TOP_HELP) | — | ✅ кадры В (info, sound, far, sp) |
+| cVODate 0x80bebf0 / cVOJewel 0x80be950 | HTLE_DateDisplay / HTLE_JewelDisplay | поля верхней полосы | — | ✅ кадры В |
+| cVOManaJug::GetHelpText 0x81a12c0 | manajug_* («%d mana of … sphere») | кувшины | +0xd8 = 0 (не сетевое окно) | ✅ кадр В (Sun) |
+| cVOProvinceMap::GetHelpText 0x80bf450 | manname_* (vslot44) / HTLE_BirthPoint / HTLE_CircleOfMagic | карта | человек под курсором; иначе тайл (вид 0) | ✅ кадры В; Circle of Magic 📖 |
+| фоны: cVOSidePanel, карта, верхняя полоса, cVOMsgBar, cVOBldPanel, cVOManPanel, cVOBuildings … | HTLE_SidePanel, HTLE_ProvinceMap, HTLE_MenuBar, HTLE_MessageBar, HTLE_GT_BldPanel, HTLE_GT_ManPanel, HTLE_Buildings(«Buildings»?), HTLE_BuildingFrame(s/x), HTLE_GT_Bld_<класс>, HTLE_ManBar, HTLE_ManQueue, HTLE_GT_ManIconi, HTLE_GT_SelectedSlider, HTLE_MotePanel, HTLE_MagicItemPanel, HTLE_FormationPanel, HTLE_LamaPanel, HTLE_MannaofSelectedCharacters, HTLE_NumberofMan, HTLE_GT_Bld_Current | фон («NULL» — рисуется сообщение) | — | ✅ память (все сцены) |
+| cVOBuildingInfo 0x80c2650 | bldstat_worker / _slave / _transporter / _max | счётчики шапки постройки (building.ts) | видимость — FUN_080c2ea0 | ✅ память |
+| vslot6 подпанелей (cVOBldSuper 0x80e41e0 и др.) | HTLE_GT_Bld_DemB / HTLE_GT_Bld_Leave / HTLE_MeninBuilding | кнопки dem / tkhg / emp (bld-common.ts) | кнопка видна | ✅ память |
+| cVOBldMIB 0x80e0b00 | HTLE_GT_Bld_SubType / HTLE_GT_Bld_AddType | кнопки −/+ касты | — | ✅ память |
+| +0x460 подпанелей | HTLE_GT_Bld_MIB; HTLE_ImportantMans (Producer); HTLE_ManinBuilding (Processor); HTLE_GT_Bld_PyrMIB (Pyramid) | блок MIB 0xa0×0x74 | — | ✅ память |
+| cVOBldProducer 0x80e4570 | HTLE_Ennyikajavaneghonapra / HTLE_Ennyikajavanahazban | числа (0x28, 0x15c), (0x3a, 0x1a4) | — | ✅ память |
+| cVOBldProcessor 0x80e4ec0 | HTLE_GT_Bld_Gold/_Jade/_Jewel/_SJewel/_SGold/_SJade | шесть чисел | — | память |
+| cVOBldStore 0x80e66f0 | HTLE_<Corn|Meat|Wood|Stone|Gold|Jade>inBuilding, HTLE_SumofResources | 12 чисел + сумма | — | память |
+| cVOBldPanel FUN_080e8af0 (стройка) | HTLE_GT_Bld_Wood/_Stone/_ReqJewel, _WoodLine/_StoneLine/_JewelLine, _NWood/_NStone/_NJewel, _Finish | значки, полосы, числа | строка ресурса есть | память |
+| cVOBldSchool 0x80eb370 / vslot6 0x80ec5f0 | HTLE_SchoolManPic, HTLE_DaysLeft, HTLE_Choosethetypeyouwanttotrainhere | портрет, число дней, переключатели касты | — | память |
+| cVOBldPalace 0x80ecb10 / vslot6 0x80ed640 | HTLE_GT_Bld_SchoolManPic, _DaysLeft, _EduPullDown; _GovB_JewN («%d» = EGY_DB_GOVERNOR_ARA) | портрет, дни, шпион/торговец, кнопка наместника | нет наместника — кнопка | память |
+| cVOBldPyramid 0x80efe60 / vslot6 0x80f0660 | HTLE_GT_Bld_PyrMIB, _PyramydManPic, _DaysLeft, _EduCount, _SacrificeB; Ceremony: _CeremonyB/_NoPriest/_NoXP/_NoJewel | блок, портрет, дни, число рабов, кнопки | Ceremony — ceremonyHelpKey | NoPriest ✅ кадры; прочее 📖 |
+| FUN_080ee040 (больница) / 0x80eeea0 | HTLE_GT_Bld_Birthes, _PHealth, _CHealth; _HIcon1/2/3 | число, полосы, значки | значки — по типу 10 / 0x10 / прочие | память |
+| cVOBldWeap 0x80f2d00 | HTLE_GT_Bld_PHealth, _Swordsman, _Spearman, _Archer, _Hero | полоса, 4 числа | — | память |
+| cVOBldHWeap 0x80f13a0 (оружейная) | HTLE_GT_Bld_MIB, _DaysLeft, _ManNum, _WoodNum, HTLE_GT_Catapult_Wood, _Catapult | блок, 5 чисел | — | память |
+| cVOBldAnimal 0x80f3c20 | HTLE_GT_Bld_MIB, _AnimalPic, _DaysLeft, _AnimalNum | блок, портрет, числа | — | память |
+| cVOBldMen 0x80f5ef0 / 0x80f6200 / FUN_080f5020 | HTLE_GT_Bld_Next / HTLE_GT_Bld_Back / HTLE_GT_Bld_Leave | кнопки next, emv, tkhg | — | emv ✅ кадр этапа 16; прочее 📖 |
+| cVOManIcon 0x80d5ea0 | HTLE_PictureofMan / HTLE_DropMan | портрет касты, «−» | — | память |
+| cVOManPanel 0x80c18a0 / FUN_080c7f40 | HTLE_GT_Groupper / HTLE_GT_Ungroupper | GROUP / UNGROUP группы и одного | видимость кнопки | память |
+| FUN_080cdb10 | HTLE_HealthofSelectedCharacters / Stamina… / Experience… | три полосы группы | — | память |
+| FUN_080c7c50 | HTLE_Promotethisman / …thesemen, HTLE_Demotethisman / …thesemen | promote / demote | один / группа | память |
+| cVOManValue::GetHelpText 0x80c56e0 | manpanel_manvalue_*_full + «: v/max» (ST — в сотых) | пять полос одного | XP — без «/max» | ✅ память |
+| cVOManPicOb, FUN_080c6dc0, cVOLamaPanel2 | manpanel_charinfo («%s - Click here…»), manpanel_cmd_stop/holdpos/patrol, panel_lama_* | портрет одного, кнопки команд, груз ламы | — | ✅ память |
+| FUN_080de8d0 | HTLE_TurnRight45degree / TurnLeft…, HTLE_Formation1…4 | кнопки строя | — | память |
+| FUN_080d6f20, cVOBuildings 0x80da9e0 | HTLE_BuildingChangeSwitch; кнопки — bhelptextcore1/2/3 (имя, цены selap); HTLE_Buildings, HTLE_BuildingFrame | переключатель, кнопки построек, сетка, рамки | формат — по ценам ❓ | ✅ память |
+| cVOProvExit (конструктор, +0x2a4) | exitvo_mission | серая Emulate окна выхода | Emulate выключена | ✅ память и кадр (глазами) |
+
+Не сделано / недостижимо:
+
+| Объект (адрес) | Ключи | Что это | Почему |
+|---|---|---|---|
+| cVOBuildingSelection 0x80fb1e0 | HTLE_GT_Bld_SelectManPic1…3 | выбор касты работников ставящейся постройки — панели в порте нет | не сделано: панели нет (этап 14 её не делал); те же ключи у кнопок школы — сделано |
+| FUN_080d0060 (заклинания), FUN_080d2430 (предметы) | BLDTEXT____manna «%s - %d mana - %s» (moonN, цена, moonN_desc); MI_* (имя предмета) | кнопки заклинаний и предметов | не сделано: цена заклинания — параметр магии, вид его не знает; таблица тип предмета → MI_* не разобрана (расхождение записано) |
+| Province Info FUN_0807b7e0 | provinfo_help_*, provinfo_edu_*, NV*_help, cVOGovernorEnabler::GetHelpText 0x807fc40 (provinfo_enable/disablegovernor) | свой экран и своя полоса (DAT_084c9134 на время Info), тот же цикл (стр. ~1502) | не сделано: механизм найден, элементы Info и его полоса — нет; маска HELP_BAR в realm-trade-frames остаётся |
+| Realm (cRealmMenu, cBigMap, cVOTime, окна Realm) | HTLE_Options, HTLE_Diplomacy, HTLE_TimeScale, Trade_*, diplomacy_* … | экран Realm — своя полоса DAT_084c9130 (cApplication 0x81a6c..) | не сделано: вне провинции (вид Realm этапа 6) |
+| cVOCharPanel 0x80c9a80, cVOSetMultiGame, cVOConn/TCP/IPX, HTLE_GS_* | персонажи, мультиплеер | недостижимо в Prophecy (мультиплеер, сценарии) | — |
+| cProvince FUN_08180230 (TeamHandler) | HTLE_Formation1…4, HTLE_Inferiorwindow, HTLE_Choosealeaderofyours … | окно построений (кнопка form, клавиша T) — свой цикл и cVOTHHelpBar | не сделано: окна TeamHandler в порте нет |
+
+
+**Результат сверки памятью** (`port/tests/help-panels.test.ts`, 28 сцен × 585 точек): **24 сцены — 100 % точек**:
+постройки a4-s6 — Boathouse, Hut, Farm1, Mstore, Store1, Barrack1, Quarry, Ranch, School3, Barracka1, Goldsmith1, Blacksmith,
+Mhut1, Armourer, Lamal (15) и Hosp1 (−2), a4-s3 — School1, Mhut2, Jaguarlair и Hosp2 (−2); сетка построек — обе страницы;
+люди a5-new — группа (grp3, grp5), ведущий со строем (lead-sq), погонщик с ламами (driver). Записанные расхождения
+(`HELP_MISMATCH`): значки больницы (2 точки верхней строки картинки, Hosp1 / Hosp2 ❓); жрец (56 точек — кнопки заклинаний
+«%s - %d mana - %s» не сделаны); Comm1 с предметами (44 точки — кнопки предметов MI_* не сделаны, портрет у эталона назван
+предметом ❓). По ходу сверки найдено и исправлено: подпись cVOManValue — полная (`manpanel_manvalue_*_full`), ST в сотых;
+портрет одного — `manpanel_charinfo`; stop / holdpos / patrol — `manpanel_cmd_*`; полосы группы — строка у подписи cTextBox;
+груз ламы — `panel_lama_*`; кнопки школы — имена каст (`HTLE_GT_Bld_SelectManPic*`), группа переключателей 3 × ряды;
+кнопки сетки — «имя /Wood:… Stone:… Jewel:… builder required/» (`bhelptextcore1–3`, cVOBuildings 0x80da9e0), область
+«Buildings» и рамки; порядок наложения — последний по дереву (число лам под блоком MIB).
+
+**Кадры** (`help_panels.py frames`, точки `src/help_panels_frames.json`, `work/24-ui-tails/help-panels/frames/`): нижняя полоса
+100 % на 7 кадрах — Boathouse («Resources per month»), Mstore («Corn»), Hosp1 («Number of births per year»), Armourer
+(«Number of people needed to build a Wonderbow»), вторая страница сетки (фон — пусто), жрец («Hit Points: 90/90»), погонщик
+(«Promote this man»); окно выхода с людьми Кортеса — «You must complete the mission!» ✅ память и глазами, полоса не
+сверялась попиксельно: у эталона в ней кнопка письма (cVOLetterButton — текст с 0xaf, Paint 0x818e4f0), писем в провинции
+порт не моделирует ❓. Тест-таблица «ключ → элемент» без эталона — `port/tests/help-panels-keys.test.ts`.

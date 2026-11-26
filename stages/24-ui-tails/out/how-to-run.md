@@ -85,3 +85,19 @@
   - `?view=tent-hand&state=built/tent-far&at=300,480` — дальний вид; `type=N` — другая постройка в руке.
 - Тесты: `cd port && npx vitest run tests/tent-hand.test.ts tests/tent-frames.test.ts tests/tent-lab.test.ts tests/camp.test.ts`.
 - Кадры эталона: `python3 -I stages/24-ui-tails/src/tent_frames.py shoot` (под блокировкой этапа 0, ~1 мин), манифест — `manifest`.
+
+## Кусок В2 — подсказки элементов панелей
+
+- Игра (`/play.html`, провинция): выделите постройку — курсор на счётчиках шапки («Number of workers in the building»…), на
+  блоке людей («People in the building»), на числах («Resources per month», «Corn», «Number of people needed to build a
+  Wonderbow»…), на кнопках сноса/выхода; выделите людей — портрет касты и «−» («Right click to select people…»), полосы группы
+  («Health status of selected people»), GROUP / UNGROUP, у одного — полосы «HP: 80/100», promote/demote («Promote this man»);
+  сетка построек — переключатель страниц «Other buildings». Escape при людях Кортеса в провинции — на серой Emulate «You must
+  complete the mission!».
+- Лаборатория, вид `msgbar` (`bld=`, `men=`, `at=`):
+  - `?view=msgbar&state=init&bld=463&at=720,250` — ферма, блок людей: «People in the Building»;
+  - `?view=msgbar&state=init&bld=477&at=670,462` — дворец, кнопка наместника: «Appointing a Governor: Costs 150 jewels»;
+  - `?view=msgbar&state=init&men=<индекс раба>&at=710,220` — один раб, полоса HP: «HP: …/…».
+- Тесты: `cd port && npx vitest run tests/help-panels-keys.test.ts tests/help-panels.test.ts tests/hover-help.test.ts`.
+- Память эталона: `python3 -I stages/24-ui-tails/src/help_panels.py scan [bld-a4-s6 bld-a4-s3 a5-new provexit]` (~1,5 ч),
+  кадры — `… frames`, манифест — `… manifest`.
