@@ -41,7 +41,7 @@ export const HELP_STATES: readonly BuiltState[] = [
     id: 'help-pyramid-noxp',
     title: 'Подсказка Ceremony: « Inadequate experience of your priest»',
     description: 'Как special-pyramid-priest (жрец Луны без опыта, сфера Луны, и 3 раба внутри): HTLE_GT_Bld_CeremonyB_NoXP (Pyramid_FindHighPriestCandidate ' +
-      '0x81ba150 — опыт < HIGHPRIEST_MINXP). Текст ✅ глазами (живой сеанс этапа 16 s16a-explore1 p6), полоса — 📖 кадром не сверена. ' +
+      '0x81ba150 — опыт < HIGHPRIEST_MINXP). Текст ✅ глазами (живой сеанс этапа 16 s16a-explore1 p6); панель и полоса ✅ кадры этапа 31 noxp (tests/ceremony-help-frames.test.ts). ' +
       'Адрес: view=msgbar&state=built/help-pyramid-noxp&bld=481&at=708,473&modules=magic=original.',
     build: (s, env) => moonSphere(special('special-pyramid-priest').build(s, env)),
   },
@@ -49,7 +49,7 @@ export const HELP_STATES: readonly BuiltState[] = [
     id: 'help-pyramid-nojewel',
     title: 'Подсказка Ceremony: «You need 200 jewels for the ceremony»',
     description: 'Как special-pyramid-ceremony (жрец Луны с опытом HIGHPRIEST_MINXP, сфера Луны), драгоценностей у племени 100 < EGY_DB_FOPAP_ARA: ' +
-      'cPyramidBuilding::JewelsMissing 0x81ba2c0 ≠ 0 — HTLE_GT_Bld_CeremonyB_NoJewel («%d» — цена). 📖 кадра эталона нет. ' +
+      'cPyramidBuilding::JewelsMissing 0x81ba2c0 ≠ 0 — HTLE_GT_Bld_CeremonyB_NoJewel («%d» — цена). ✅ кадры этапа 31 nojewel (selap HIGHPRIEST_MINXP=0, EGY_DB_FOPAP_ARA=1000; tests/ceremony-help-frames.test.ts). ' +
       'Адрес: view=msgbar&state=built/help-pyramid-nojewel&bld=481&at=708,473&modules=magic=original.',
     build: (s, env) => { moonSphere(special('special-pyramid-ceremony').build(s, env)); s.save.game.tribes[p25(s).owner]!.jewel = POOR; return s; },
   },
