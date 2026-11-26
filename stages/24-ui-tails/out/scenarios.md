@@ -12,6 +12,48 @@
 
 Расхождений в окне еды нет. Итого состояний с кадром: 81 Info без маски (e7-*, panels-*, f24-*): v = 0, 0 < v < 1, v ≥ 1, потолок, с ламами и без; ягуары — нет.
 
+## Кусок Б — предупреждения cWarningMsg, подтверждение «понизить» (критерии 3, 4, 7)
+
+**Главное (📖 по коду, ✅ памятью эталона):** cWarningMsg — не окно, а сообщение (cMsg, тип 4) в нижней полосе сообщений
+провинции cVOProvMsgBar (DAT_084c9134; у Realm — своя DAT_084c9130). Конструктор 0x818c210 = cMsg(текст, срок, шрифт): у всех
+`warning_*` срок 1000, шрифт DAT_085bfbc0 = `data/fonts/small_red.mft`; FUN_0818d720 кладёт в конец коллекции и делает
+текущим; Process 0x40 (каждый кадр провинции) — часы DAT_08646880 += 10, истёкшее убирается, текущим становится предыдущее;
+Paint 0x818e4f0 — строка с x = ширина gomb.raw + 0x96 + 5, y + 2, окно 0x1e0 − ширина gomb, длинная — «маятником» после 0x14
+кадров. Порт: `port/src/app/msgbar.ts` (модель, Paint), `view/province/msgbar.ts` (текст), `app/warnings.ts` (условия),
+`app/session.ts` (кадр, события, команды). Подсказка под курсором (+0x78) в той же полосе — кусок В.
+
+| Что | Чем | Тест | Результат |
+|---|---|---|---|
+| Полоса с сообщением: место, шрифт small_red, текст .sdb, прокрутка «маятником» | 21 кадр `stages/24-ui-tails/src/msgbar_frames.py` (новая партия, провинция 25; `work/24-ui-tails/msgbar/`, манифест `out/manifest-msgbar-frames.sha256`): provmsg_1…4 по 4 кадра в разное время показа (+0x84 = 0…131), отказ места лагеря `warning_bldplace_nonpassable`, `warning_bldplace_obstruct`, после истечения — снова подсказка (`place-019`, `place-021`: provmsg_4, provmsg_5), пустая полоса (`start`) | `tests/msgbar-frames.test.ts` | ✅ вся нижняя полоса (0, 0x240, 800×24) — 100 % на всех 21 кадрах; +0x84 — из промежутка меток памяти до/после снимка (сдвиги 31, 67, 124, 38, 74, 131… — длинные строки едут) |
+| Часы +10 за кадр провинции, сроки 1000 / 6000, моменты подсказок 300/900/1500/2100/2700, шрифт красный | метки памяти тех же кадров (`index.json`: часы, срок, шрифт +0x18 каждого сообщения, счётчик DAT_0865a664) | `tests/msgbar-frames.test.ts` «метки памяти» | ✅ часы = 10·кадр (±1 кадр чтения на ходу); сроки = часы поста + 6000 (provmsg), +1000 (warning); все сообщения — small_red |
+| Истечение и «текущее −1» | `place-018 → place-019` (предупреждение истекло через 100 кадров — снова provmsg_4), `place-020` (три сообщения, текущее 2) | `tests/msgbar.test.ts`, `tests/msgbar-lab.test.ts` | ✅ |
+| Окно «понизить» (cConfirmVO BLDTEXT_DemoteConfirm / …2) | сделано этапом 16 (кусок В1): кадры `v1-new/demote-win`, `demote2-win`, после No — без окна | `tests/panels-v1-frames.test.ts` | ✅ 2 окна × 100 % (этап 16, `scenarios.md` § В1); Yes → команда `menOrder demote`, No — ничего (`app/panels/input.ts`, `windows.ts`). Здесь не менялось |
+
+Все вызовы cWarningMsg в коде оригинала (скрипт поиска — по декомпиляту `work/1-code-map/decomp/theocracy.real`: вызов
+конструктора и cLocaleEntry строки перед ним):
+
+| Где (адрес) | Когда | Строка (english.sdb) | Порт | Сверено |
+|---|---|---|---|---|
+| FUN_081c7540 из начала cProvince::Do 0x81da420 | кампания (scenarioId 0), провинция 0x19, нет чужих (+0x40e7c); счётчик DAT_0865a664 = 300 / 900 / 1500 / 2100 / 2700 / 3300 / 4500, флаг подсказки ещё стоит; на 10000 — снова 0 | `provmsg_1`…`provmsg_6` (срок 6000; provmsg_5 второй раз 12000, provmsg_6 — 24000) | сделано: `tutorStep`, флаги — `tutorDone` (назначение на ферму/ранчо/рыбаков 0x81d4140, на лесопилку/каменоломню, Province Info 0x807b7e0, постройка/лагерь 0x81e0510, выход в Realm 0x80bb590) | ✅ кадры provmsg_1…5; флаги 📖 |
+| FUN_081d86d0 из cBuilding::AssignMan 0x81b5ca0 / UnassignMan 0x81b5fc0 (realMode +0x400fb, наместник не раздаёт +0x40f49) | не жрец (vslot42 ≠ 6, 7); не чаще раза в 100 кадров; обход раз в 100 кадров: живой наместник владельца + дворец (2 — улучшен); работник; не школа и не оружейная — 1; школа (не звериная) при Education Centre — 2 | `warning_governor1` / `warning_governor2` | сделано: `governorWarning` по изменениям назначений за кадр (`workChanges`) | 📖 (кадра нет) |
+| FUN_081b92d0 IncEducationCount | «+» рабов пирамиды при числе = назначенным рабам, realMode | `warning_noslaveedu` | сделано: экономика шлёт событие `warning` (команда `educationCount`) | 📖 |
+| FUN_081e0510 (case 5, постановка) | код места DAT_0865a120 1…8 | `warning_bldplace_*` (8 строк) | сделано: событие `buildRefused` (этап 20) → полоса | ✅ nonpassable, obstruct |
+| cMan.c 0x80a9e60 / 0x80aa030 / 0x80aa230 | заклинание, маны не хватает, у игрока | `warning_castmana` | сделано: событие `warning` модуля магии/боя | 📖 |
+| 0x80a0c60 (подбор), 0x80a8120, 0x80a81f0 | предмет: животное / не военный / нет места / не тот класс / уже такой | `warning_animalmitem`, `_harmlessmitem`, `_nomitemplace`, `_notallowedmitem`, `_mitemonetype` | сделано: событие `itemWarning` (этап 8) | 📖 |
+| FUN_081c4f40 (GROUP, труба 0x29) | не все выделенные вступили, у игрока | `warning_group_manypeople` («Group Limit: 120») | сделано: событие `warning` боя «cSelectedMen::Group: не все вступили» → ключ | 📖 (племя ❓) |
+| FUN_081c0d60 (выделенные «в постройку», труба из FUN_081de5d0) | мест +0xaa < внутри + посланных, у игрока | `warning_manytobld` | сделано: `tooManyToBuilding` при команде `manToBuilding` | 📖 |
+| cVOBldMIB::Notify 0x80e1f70 («+» касты) | нет живого свободного человека касты не внутри постройки | `warning_noman2assign` | сделано: `noManToAssign` при команде `assignMen` | 📖 |
+| FUN_0807b7e0 (Province Info) | провинция не игрока (gameInfo +0x50 = 0) | `warning_noprovinfo` | в провинции — сделано (окна и «догона» нет, `foreignInfo`); из Realm — в полосу Realm: окно и так не открывается, текста нет — полосу Realm порт не рисует (вид этапа 6) | 📖 |
+| cProvince::Do 0x81da420 (капитуляция) | у игрока нет бойцов | `warning_playersurrenders` | сделано: событие `surrender` (from = игрок) | 📖 |
+| FUN_081de5d0 труба 0xe (выбор по касте; клавиши FUN_081e1aa0) | никого не выбрано, у игрока | `warning_nomantype` | **не сделано**: выбора людей клавишами (FUN_081e1aa0) в порте нет — это ввод провинции, не полоса; предупреждать нечего | — |
+| cBigMap 0x81a9500 / 0x81ab710 (Realm, полоса Realm) | у провинции +0x400fa ≠ 0 | `warning_scnprotection` | не делается: +0x400fa пишут только сценарии S3–S7, в Prophecy 0 (этап 7, `assumptions.md` п. 8) — недостижимо | — |
+| cBld_Tent 0x827b0f0 | сценарий 6 | `warning_scen6` | не делается: только сценарий | — |
+| cMissionHandler_S3 0x822cd20 | сценарий 3 | `scenario_3_mission00_msg` | не делается: только сценарий | — |
+
+NoJewel (`HTLE_GT_Bld_CeremonyB_NoJewel`) — не cWarningMsg, а подсказка кнопки Ceremony (cVOBldPyramid::vslot6 0x80f0660,
+GetHelpText) в той же полосе: условие и ключ уже есть (`app/magic-values.ts` `ceremonyHelpKey`, тест
+`tests/panels-special.test.ts`), рисовать подсказки полосы — кусок В.
+
 ## Кусок Д — выезд боковой панели (критерий 9)
 
 Разбор по коду 📖 (`port/src/app/side-slide.ts`): панель cVOSidePanel (cVOProvince +0x4d8) и окно карты cVOProvinceMap

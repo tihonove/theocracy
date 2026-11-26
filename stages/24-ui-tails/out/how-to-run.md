@@ -13,6 +13,20 @@
 - В игре (`/play.html`): кнопка Province Info — полосы еды под «Food» справа.
 - Проверки: `npx vitest run tests/economy-food-window.test.ts tests/food-window-lab.test.ts tests/food-window-frames.test.ts tests/armoury-daysleft-frames.test.ts tests/economy-panels-frames.test.ts`.
 
+## Кусок Б — предупреждения в полосе сообщений провинции, «понизить»
+Всё — из `port/` (`npm run dev`).
+- Игра (`/play.html`): новая партия → Ok → провинция 25; через ~25 с (300 кадров) внизу красным бежит «Send your Slaves into
+  the Farms…», через ~75 с — следующая подсказка (до 6 штук). Поставить лагерь (L) на воду/камни — «You can only build on
+  grassed plain» на ~8 с. С наместником (купить во дворце) назначить раба стрелкой «+» постройки — «The Governor divides the
+  work…». Province Info в чужой провинции — «No information available…» вместо окна. «Понизить» — окно Are you sure… (этап 16).
+- Лаборатория, вид `msgbar` (строка состояния — сообщения, часы, что показано, кадров показа):
+  - `?view=msgbar&state=init&msgs=provmsg_1&ticks=60` — подсказка уехала «маятником» (60 кадров);
+  - `?view=msgbar&state=init&msgs=provmsg_4,warning_bldplace_nonpassable&ticks=101` — предупреждение истекло, снова provmsg_4;
+  - `?view=msgbar&state=built/msgbar-governor` (`msgbar-ecenter`, `msgbar-noslave`) — без msgs: предупреждение, которое дают
+    условия состояния (наместник, Education Centre, пирамида).
+- Тесты: `cd port && npx vitest run tests/msgbar.test.ts tests/msgbar-lab.test.ts tests/msgbar-session.test.ts tests/msgbar-frames.test.ts`.
+- Кадры эталона: `python3 -I stages/24-ui-tails/src/msgbar_frames.py shoot` (под блокировкой этапа 0, ~4 мин), манифест — `manifest`.
+
 ## Кусок Д — выезд боковой панели
 
 - Игра (`/play.html`, провинция): пробел, кнопка sp или b при скрытой панели — панель въезжает справа ~1 с (12 кадров провинции,

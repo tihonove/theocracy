@@ -270,3 +270,4 @@
   только без ссылок (шов ядра `manReferenced`, отвечает бой по живому состоянию в памяти). Подробно —
   `stages/20-fixes/out/fixes-a.md`.
 - 2026-11-26, от этапа 24 (кусок А): расчёт окна еды Province Info (`FoodWindow_RecalcBalance` 0x808a560, места `info.food.*`) сделан этапом 24 — `port/src/economy/food-window.ts` (`foodBalance`), тест `tests/economy-food-window.test.ts`, кадры e7-* — 100 % без маски; допущение этапа 15 «info.food.* пусто» снято.
+- 2026-11-26, от этапа 24 (кусок Б): допущение п. 20 «Предупреждения наместника не сделаны» (`out/assumptions.md`) снято: `warning_governor1/2` (FUN_081d86d0) — сообщения cWarningMsg в полосе сообщений провинции (`port/src/app/warnings.ts`, `msgbar.ts`); экономика шлёт событие `warning` «warning_noslaveedu» при «+» рабов пирамиды сверх назначенных (`economy/commands.ts`, FUN_081b92d0).

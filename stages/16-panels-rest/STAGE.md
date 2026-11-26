@@ -143,3 +143,4 @@
 - 2026-11-15, менеджер этапа 17: у команд patrol и «понизить» появились исполнители (`combat/patrol.ts`, `orders.ts`);
   `tests/panels-v1.test.ts` — вместо `unhandled` на `manPatrol` теперь ждёт исполнения.
 - 2026-11-26, от этапа 22-music (сборка): `tests/panels-v2-settings.test.ts` — пропуск области `MUSIC_AREA` (ползунок музыки порта, в оригинале скрыт).
+- 2026-11-26, от этапа 24 (кусок Б): сняты допущения `out/assumptions.md`: «warning_noslaveedu — нет» (сделано: событие экономики → полоса сообщений), «cWarningMsg вместо окна приказа при +0x400fa ≠ 0» (это `warning_scnprotection` cBigMap 0x81ab710 в полосу Realm; +0x400fa в Prophecy 0 — недостижимо, не делается). «_NoJewel — кадра нет»: это подсказка полосы (GetHelpText), не cWarningMsg — рисует кусок В этапа 24.
