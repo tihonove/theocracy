@@ -53,3 +53,6 @@
   (шаги — колдует); `state=built/guard-priest-selected` — не колдует; добавить `&cmd=1@manSelect:tribe=0,province=25,men=0.` —
   выделение снято, колдует.
 - Тесты: `cd port && npx vitest run tests/far-select.test.ts tests/far-orders-lab.test.ts tests/sound/scenarios.test.ts -t "order-1|build-1|far|manSelect|жрец|выделен"`.
+- Кусок Е2: трасса эталона по кадрам (рабы и стройка) — `python3 -I stages/24-ui-tails/src/build_trace.py record` (под блокировкой
+  этапа 0, ~1 мин), результат — `work/24-ui-tails/build-trace/<имя>/trace.jsonl` и `build.sound.log`; тесты —
+  `cd port && npx vitest run tests/far-order-e2.test.ts tests/sound/scenarios.test.ts -t "build-1|назнач|очеред|стройк"`.
