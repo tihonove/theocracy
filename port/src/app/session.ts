@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, manSelectOf, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -29,7 +29,7 @@ import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
 import { selRect } from './province-input.ts';
-import { mapWindow, menOnMap } from '../view/province/index.ts';
+import { mapWindow, menOnMap, VIEW_FAR } from '../view/province/index.ts';
 
 import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
 
@@ -217,13 +217,15 @@ export class AppSession {
     if (!this.game || i === null) return [];
     const ctx = this.orderCtx(i);
     // этап 9: выбранное заклинание и курсор spellcast — приказ cast (app/magic-orders.ts), иначе — приказ этапа 8
-    const spell = magicReal(this.game.runner.modules) ? spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off), this.spellSel) : null;
-    return spell ?? ordersAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off));
+    // этап 24 (кусок Е): дальний вид — приказ FUN_081e0510 по точке дальнего вида (заклинание в дальнем виде не разобрано ❓)
+    const far = c.viewId === VIEW_FAR;
+    const spell = magicReal(this.game.runner.modules) && !far ? spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off), this.spellSel) : null;
+    return spell ?? ordersAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off), far);
   }
 
   private orderCtx(i: number): OrderCtx {
     const sc = screenOf(this.game!.state, i);
-    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid };
+    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid, tribes: this.game!.state.save.game.tribes };
   }
 
   /** Открытая провинция для окна выхода (FUN_081e72f0): чужие есть — окно, Emulate выключена (этап 14, кусок В). */
@@ -523,7 +525,11 @@ export class AppSession {
         const d = battleStatOf(this.game.state, e.province);
         if (d) this.shell = { ...this.shell, windows: { ...this.shell.windows, battleStat: d } };
       }
-      if (e.type === 'leftProvince' && this.shell.screen === 'game') this.shell = shellToRealm(this.shell, this.frames); // сама вышла (конец боя)
+      if (e.type === 'leftProvince' && this.shell.screen === 'game') {
+        // сама вышла (конец боя): выход снимает выделение (cProvince::vslot2 → FUN_081c0300 — Clear наборов) — этап 24, кусок Е
+        if (this.shell.prov?.selectedMen.length && this.game) this.game.runner.send(manSelectOf(playerTribeOf(this.game.state), e.province, []));
+        this.shell = shellToRealm(this.shell, this.frames);
+      }
       // этап 12: партия сама вошла в провинцию (вход по требованию миссии: Ok брифинга М3 → 28 ✅ С2) — экран провинции
       if (e.type === 'enteredProvince' && this.shell.screen === 'realm') { this.shell = shellToProvince(this.shell, e.province, this.frames); this.enterScreen(e.province, false); }
       // постройка «в руке» поставлена (FUN_081e0510 case 5, успех): mouseState 0 — постройки в руке больше нет, сообщение 0x2c →

@@ -76,7 +76,7 @@ describe('сценарии против эталона: сервер игры �
 });
 
 describe('приказ отряду (order-1): отклики parancs', () => {
-  it('выделение рамкой (FUN_081dde10): те же 41 человек; сэмплы по порядку = эталону (ГСЧ звука), громкости — тот же набор; button1 выбора — в кадр после щелчка', async () => {
+  it('выделение рамкой (FUN_081dde10): те же 41 человек в том же порядке (ячейки tPtrSet), сэмплы и громкости по порядку = эталону; button1 выбора — в кадр после щелчка', async () => {
     const rec = readRec('order-1');
     const r = await replay(rec, null);
     const p = r.log.filter(l => l.srv === 1 && /parancs/.test(l.file) && l.ev === 'play');
@@ -87,15 +87,17 @@ describe('приказ отряду (order-1): отклики parancs', () => {
     expect(p.map(l => l.file)).toEqual(o.map(l => l.file));
     const lr = (ls: readonly { L?: number; R?: number }[]) => ls.map(l => `${l.L}/${l.R}`).sort();
     expect(lr(p)).toEqual(lr(o));
-    // порядок людей в выделении у эталона другой (не обход матрицы по положениям порта) — scenarios.md, С7
-    expect(p.map(l => `${l.L}/${l.R}`)).not.toEqual(o.map(l => `${l.L}/${l.R}`));
+    // этап 24, кусок Е: порядок откликов — порядок ячеек набора SelectedMen (FUN_081c1c30), а не списков провинции:
+    // приказ берёт выделенных в порядке выделения (app/selection.ts, app/combat-orders.ts selectedOwn) — строка в строку
+    expect(p.map(l => `${l.L}/${l.R}`)).toEqual(o.map(l => `${l.L}/${l.R}`));
+    expect(compactPort(r.log).lines.filter(l => l.srv === 1 && /parancs/.test(l.file)).map(lineKey)).toEqual(rec.lines.filter(l => l.srv === 1 && /parancs/.test(l.file)).map(lineKey));
     const sel = (ls: readonly { srv: number; file: string; pf: number; ev: string }[]) => ls.filter(l => l.srv === 1 && /button1/.test(l.file) && l.ev === 'play').map(l => l.pf);
     expect(sel(r.log)).toEqual(sel(rec.lines));
   }, 120_000);
 });
 
 describe('постройка в дальнем виде (build-1): панель построек, лесопилка, «нельзя», «можно»', () => {
-  it('интерфейс строка в строку; cannot / place / button1 выбора рабов — есть; выезд панели (pf 104–115) строго; оставшиеся расхождения — приказ в дальнем виде (pf ≥ 377)', async () => {
+  it('интерфейс строка в строку; cannot / place / button1 выбора рабов — есть; выезд панели (pf 104–115) строго; приказ в дальнем виде (pf 377) строго; остались «нельзя» +1 и стройка epites2', async () => {
     const rec = readRec('build-1');
     const r = await replay(rec, null);
     const v = verdict(rec, r.log);
@@ -119,10 +121,14 @@ describe('постройка в дальнем виде (build-1): панель 
     const pfOf = (d: string) => Number(d.split(' ')[1]);
     const ORDER_PF = 377; // число: кадр приказа правым щелчком в дальнем виде в записи build-1 (кусок Е этапа 24)
     expect(v.srv[1].diff.filter(d => pfOf(d) < ORDER_PF)).toEqual(['− 212 play events/cannot.wav 255 255 0 4 - -1', '+ 213 play events/cannot.wav 255 255 0 4 - -1']);
-    // известное (кусок Е): parancs и epites2 (правый щелчок в дальнем виде — приказа в порте нет), вытеснение фона и складов
-    // откликами (377–381)
-    const left = new Set(v.srv[1].diff.filter(d => d.startsWith('−') && pfOf(d) >= ORDER_PF).map(d => d.split(' ')[3].replace(/\d+\.wav$/, '')));
-    for (const f of left) expect(['ambient/siksag', 'ambient/wind', 'ambient/erdo.wav', 'events/parancs', 'builds/store.wav', 'builds/epites']).toContain(f);
+    // этап 24, кусок Е: приказ правой кнопкой в дальнем виде (FUN_081e0510 событие 2; рамка FUN_081de1f0 / FUN_080992d0 — те же
+    // 41 раб; цель — постройка в клетке карты FUN_0813bde0) — 56 строк parancs (41 отклик + переигрывания AO) и вытеснение фона и
+    // складов (pf 377–381) строка в строку. Осталась одна строка: стройка epites2 (pf 1005) — у порта её нет. Причина —
+    // симуляция, не ввод: приказ «в здание» выделенным (FUN_081c0d60) зовёт каждому cProvince::vslot60 0x81d4140 (AssignMan:
+    // рабы назначаются на стройку), а команда ядра manToBuilding (combat/orders.ts) только ведёт людей — AssignedMen стройки
+    // остаётся 0, и vslot55 стройки (звук, builders 25/8) молчит. Проверено: с назначением в manToBuilding epites2 у порта —
+    // pf 1014 (ещё +9 кадров — путь рабов; этап 8/7, «Входящие»). stages/24-ui-tails/out/scenarios.md, кусок Е.
+    expect(v.srv[1].diff.filter(d => pfOf(d) >= ORDER_PF)).toEqual(['− 1005 loop builds/epites2.wav 4 0 0 0 - -1']);
   }, 120_000);
 });
 

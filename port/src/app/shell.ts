@@ -20,12 +20,13 @@ import {
 } from '../view/index.ts';
 import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
 import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
-import type { Command } from '../core/index.ts';
+import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, placingCamp, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { FAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
+import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './selection.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
@@ -85,6 +86,8 @@ export interface ProvCam {
   /** Выезд боковой панели (этап 24, кусок Д: app/side-slide.ts); нет — панель на месте по `panel`. */
   slide?: SideSlide;
   selectedMen: number[];
+  /** Ячейки набора SelectedMen с дырами (этап 24, кусок Е: app/selection.ts) — порядок откликов на приказ. */
+  selSlots?: SelSlots;
   selectedBuilding: number | null;
   /** Ввод провинции (кусок Г): скорости прокрутки, стрелки, рамка, режим выбора точки — src/app/province-input.ts. */
   input?: ProvInput;
@@ -249,7 +252,12 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (e.kind === 'up') st.sliderDrag = null;
   }
   if (st.screen === 'realm' && e.kind === 'key' && REALM_SPEED_KEYS[e.code] !== undefined) actions.push({ type: 'speedKey', value: REALM_SPEED_KEYS[e.code] });
-  const leave = () => { st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' }); return { state: st, actions }; };
+  const leave = () => {
+    // выход: cProvince::vslot2 → FUN_081c0300 → FUN_081c0af0 — Clear наборов SelectedMen всех племён 📖 (этап 24, кусок Е)
+    const pc0 = st.prov?.selectedMen.length && st.province !== null ? hit?.province?.() ?? null : null;
+    if (pc0 && st.province !== null) actions.push({ type: 'command', command: manSelectOf(pc0.playerTribe, st.province, []) });
+    st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' }); return { state: st, actions };
+  };
   // выход из провинции (FUN_081e72f0): чужие есть — окно cVOProvExit, нет — сразу в Realm
   const provExit = () => {
     const x = hit?.provExit?.() ?? null;
@@ -270,7 +278,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (id.startsWith('prov-')) { if (!info) { st.prov = provButton(st.prov, id, pc); pn = topBarFired(pn, id); } }
       else if (ph) { const res = panelFired(pn, ph.ctx, ph.panels, id); pn = res.state; for (const c of res.commands) actions.push({ type: 'command', command: c }); if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection }; if (res.confirm) st.windows = { confirm: res.confirm }; if (res.mouse) st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: res.mouse } }; }
     }
-    if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; return { state: { ...st, prov: { ...slideToggle(st.prov, pn.side.open), panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
+    if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; selSync(s.prov, st.prov, pc, st.province, actions); return { state: { ...st, prov: { ...slideToggle(st.prov, pn.side.open), panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y, st.prov?.slide?.off); // этап 24: посреди выезда — на своём месте
     if (info) { // Province Info — карта и клавиши провинции не работают; ползунки работ наместника (этап 15)
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
@@ -281,7 +289,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y)) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
-    else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId === 0 && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ (вид 0 — ближний)
+    else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId !== VIEW_MAP && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ; этап 24 (кусок Е): и в дальнем виде (FUN_081e0510 событие 2: вид < 2)
     else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && (st.prov.input?.mouse ?? 0) === 0
       && st.prov.viewId !== VIEW_MAP && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
       // постройка «в руке» (mouseState 5): щелчок по карте — на нажатие, в ближнем и дальнем виде (FUN_081e0510, событие 0, case 5:
@@ -304,6 +312,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });
     if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, !info && pn.info); // этап 16, В1: ползунок блока значков
     st.prov = { ...slideToggle(st.prov, pn.side.open), panels: pn }; // показать/скрыть — выездом (FUN_080bf160, этап 24)
+    selSync(s.prov, st.prov, pc, st.province, actions);
   }
   for (const id of r.fired) {
     if (st.screen === 'menu') {
@@ -345,6 +354,27 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
   return { state: st, actions };
 }
 const cursorOf = (r: EditRow): Omit<EditRow, 'text'> => ({ pos: r.pos, first: r.first, insert: r.insert });
+
+/** Команда ядра «выделение» (этап 27: combat/orders.ts manSelect — флаг 0x80 у выделенных; охрана колдуна 0x80a4a38). */
+export const manSelectOf = (tribe: number, province: number, men: readonly number[]): Command => ({ type: 'manSelect', tribe, province, men: [...men] });
+
+/** Этап 24, кусок Е (критерий 11): выделение сменилось (щелчок, рамка ближнего/дальнего вида, снятие, панели) — команда
+ *  manSelect: оригинал меняет набор SelectedMen прямо в обработке ввода (cProvince «труба» 8/0xa/0xb/0xd/0xf, 0x81de7c1…),
+ *  а симуляция читает флаг 0x80 (колдун, выделенный один, охраной цель сам не ищет — 0x80a4a38 ✅ этап 27). */
+function selSync(before: ProvCam | null, after: ProvCam | null, pc: { playerTribe: number } | null, province: number | null, actions: Action[]): void {
+  if (!before || !after || !pc || province === null) return;
+  const a = before.selectedMen, b = after.selectedMen;
+  if (a === b || (a.length === b.length && a.every((x, i) => x === b[i]))) return;
+  actions.push({ type: 'command', command: manSelectOf(pc.playerTribe, province, b) });
+}
+
+/** Кадр провинции: выделенный умер (или пропал из списков провинции) — его ячейка набора пустеет (FUN_081c0570 из смерти человека; флаг 0x80
+ *  снимает симуляция сама — combat/fight.ts), команды нет. */
+export function selPruneFrame(c: ProvCam, alive: (index: number) => boolean): ProvCam {
+  if (!c.selectedMen.length || c.selectedMen.every(alive)) return c;
+  const slots = selPrune(selSlotsOf(c), alive);
+  return { ...c, selSlots: slots, selectedMen: selCompact(slots) };
+}
 const inside = (r: { x: number; y: number; w: number; h: number }, x: number, y: number) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 
 /** Правка имени клавишей с курсором в конце (cVOEditRow::Key, Raw2Char — view/panels/windows/editrow.ts). */
@@ -420,6 +450,10 @@ export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: Sh
   // окно Settings модально (+0x6e): кадр 0x40 до карты не доходит (cVObject::ProcessTree) — прокрутки у края нет ✅ v2-modal
   if (!pc || !s.prov || s.windows?.settings) return s;
   const st = { ...s, prov: provScrollFrame(s.prov, s.pointer, pc) };
+  if (st.prov.selectedMen.length) { // этап 24, кусок Е: умершие — из набора выделенных (дыры tPtrSet)
+    const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)
+    st.prov = selPruneFrame(st.prov, i => { const m = live.get(i); return !!m && m.tribe === pc.playerTribe && selAlive(m); });
+  }
   provPointerFrame(st, s, cursorFrames, hit);
   return st;
 }
