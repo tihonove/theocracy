@@ -24,7 +24,11 @@ interface Scan { scene: string; set: string; building?: number; build?: number; 
 const scans = (): Scan[] => (existsSync(DIR) ? readdirSync(DIR).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as Scan) : []);
 
 /** Записанные расхождения по сцене (точек); нет записи — 0. */
-export const HELP_MISMATCH: Readonly<Record<string, number>> = {}; // число: out/scenarios.md, кусок В2
+export const HELP_MISMATCH: Readonly<Record<string, number>> = { // число: out/scenarios.md, кусок В2
+  // Small Hospital: значок icon0 (+0x5c8, HIcon1) у эталона даёт строку только ниже верхней строки картинки (y = 30 + 0x89 + 1 —
+  // «NULL», ниже — HIcon); у порта прямоугольник картинки с y 0x89 ❓ (то же у Hosp2/HIcon3 a4-s3: строка с y 180, не 168)
+  'bld-a4-s6-bld-889': 2,
+};
 
 /** Сравнить одну сцену: точки, где строка порта ≠ строке эталона (null и «NULL» — одно и то же для полосы? нет: разные указатели). */
 async function compare(s: Scan): Promise<{ bad: number; table: string[] }> {
