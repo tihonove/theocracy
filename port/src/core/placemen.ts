@@ -170,8 +170,8 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
 }
 
 /** Свободная клетка людей у (x, y) — поиск FUN_08151160 (как у расстановки людей без места): сама клетка, если свободна,
- *  иначе ближайшая свободная; нет — null. Занятость — живые люди провинции с местом. Нужна миссиям (этап 12): точка карты из
- *  misiNNN.man / героя → клетка (prov vslot +0x1c, аргумент 0xf ❓ — предел поиска 0xf не повторён, тот же поиск). */
+ *  иначе ближайшая свободная; нет — null. Занятость — живые люди провинции с местом. Миссиям — для людей закрытой провинции
+ *  (оригинал ставит их на сырую точку и разводит при входе ❓); в открытой — ringFreeCell (cProvince::vslot5, этап 28). */
 export function freeCellNear(save: SaveData, province: number, t: ProvinceTerrain, x: number, y: number): { x: number; y: number } | null {
   const p = save.game.realm.provinces.items[province];
   const { inDiamond, free, search } = cellTools(p, t);
