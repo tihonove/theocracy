@@ -193,6 +193,7 @@
 - `port/src/economy/food.ts` — `p.owner = NEUTRAL_TRIBE; // Province_ChangeOwner — остальное (Realm, ИИ) не делается ❓ (этапы 10, 12)`
 - `port/src/economy/food.ts` — `*  если отряд пуст ❓ (смерть лидера с живыми членами — модуль людей, этап 8). */`
 - `port/src/economy/food.ts` — `/** Man_AddHP 0x80988c0: HP += d в [0, max]. HP 0 — смерть: в порте сразу призрак (doing = 10) и снятие с работы ❓`
+- `port/src/economy/food.ts` — `*  ❓ (поиск клетки vslot52 без карты не делается; трасса суток мест не сверяет). Этап 28, решено без человека. */`
 - `port/src/economy/formulas.ts` — `// псевдокод work/4-balance/readable/theocracy.real). Пометки: ✅ эталон (verified.md), 📖 код, ❓ предположение.`
 - `port/src/economy/formulas.ts` — `*  3 — HOSPITAL3_Heals (Province_EatHealBirth) 📖 food.md. Лечение не умножается на сутки ❓ (так в коде: один раз за вызов) 📖. */`
 - `port/src/economy/frame.ts` — `*  Building_EvictMen 0x81b8a00 (люди внутри выходят; их место на карте — модуль людей ❓) и FUN_0813bd40 (удалить из списка);`

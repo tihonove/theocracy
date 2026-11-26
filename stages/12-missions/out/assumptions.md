@@ -134,7 +134,6 @@
 - `port/src/missions/body.ts` — `/** prov vslot +0xd8: предмет на землю у точки карты — cMitemObj (каста 5, племя 9) с предметом ❓ (как выпадение`
 - `port/src/missions/daily.ts` — `*  70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓; люди внутри выходят); пещера (флаг 2)`
 - `port/src/missions/daily.ts` — `if (!isOpen(s, PROV.dragon)) { // закрытая провинция: призраки без ссылок исчезают (Man_Vaporize) ❓ когда`
-- `port/src/missions/descr/base.ts` — `/** Province_ChangeOwner(prov, племя, флаг) — командой Realm (третий аргумент — флаг Province_TransferTribe ❓, не передаётся). */`
 - `port/src/missions/descr/m02.ts` — `const JAGUAR_LAIR = 8; // число: байт 0x865a768 = таблица[8] (Jaguar Lair ❓)`
 - `port/src/missions/descr/m02.ts` — `// Man_Die + Man_Vaporize: живые одиночки касты 2 (ягуары ❓) племён 0…10, кроме 9 (списки одиночек +0x40bb0)`
 - `port/src/missions/descr/m03.ts` — `const VISION_RANGE = 3; // число: дальность осмотра = 3·обзор (как cSpell::GetRange — база 3·обзор) ❓ замена тумана`

@@ -1,0 +1,16 @@
+{
+ "name": "late/landing2",
+ "description": "Этап 28: Высадки испанцев при двух провинциях игрока из таблицы {15, 25, 32, 5}: spain-win/L1-pre → `owner 0` над 5 (155 человек) → высадка 1 → вход в атакованную, бегство → высадка 2. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py landing2 && python3 -I stages/28-verify-late/src/late_oracle.py lab landing2",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/landing2/before.tsg",
+   "sha256": "e3c22818c7332bc4b2810e714b8017b32473e2e48b4da59ca5eeda8f8b06da47"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/landing2/after.tsg",
+   "sha256": "0d17787386499df80fbfde4175a4402dac0002a72cfe724529cd862e87e01fa3"
+  }
+ }
+}

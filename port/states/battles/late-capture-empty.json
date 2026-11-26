@@ -1,0 +1,16 @@
+{
+ "name": "late/capture-empty",
+ "description": "Этап 28: Захват пустой провинции игрока ИИ: near.tsg этапа 11 (отряд Axocopan 295 в сутках от 25) → `owner 0` над 24 → в 25 `killtribe 0` → сутки. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py capture-empty && python3 -I stages/28-verify-late/src/late_oracle.py lab capture-empty",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/capture-empty/before.tsg",
+   "sha256": "34bc37879d0c62f9aeac83d6e0c672abd31e0d390af56169bd01bd88a3a96745"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/capture-empty/after.tsg",
+   "sha256": "f4a2a1deda6501ad071fc13dd44d90b2e09aa7b1bb8cc7c9cb90c0efc08c48ce"
+  }
+ }
+}

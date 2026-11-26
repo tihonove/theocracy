@@ -1,0 +1,12 @@
+{
+ "name": "late/lose-spain-end",
+ "description": "Этап 28: Поражение SPAIN естественным путём: после бегства из 25 (сцена lose-spain, after.tsg) у игрока только отряд Realm (114) — голод в пути до конца партии. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py lose-spain-end && python3 -I stages/28-verify-late/src/late_oracle.py lab lose-spain-end",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/lose-spain-end/before.tsg",
+   "sha256": "67a610b240a51f95bbe681f96b8d5fc1da3748d84e82b6aebdf241f7bf16edcd"
+  }
+ }
+}
