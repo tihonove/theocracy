@@ -86,8 +86,8 @@ const entry = (res: Resources, key: string): HelpRef => ({ id: key, text: res.st
 const nullOf = (key: string): HelpRef => ({ id: key, text: NULL_HELP });
 
 /** Объект панели под точкой: кнопки (видимые `when`, в т. ч. недоступные — у оригинала серая кнопка тоже в фокусе: ✅ кадр
- *  этапа 16 pyr-empty-hint) — сверху; иначе область подсказки (`kind: 'help'`) — наименьшая из накрывающих (дети меньше
- *  родителей ❓ порядок дерева libmvos). Кнопка без `help` — строка её родителя: область, накрывающая её, или фон панели. */
+ *  этапа 16 pyr-empty-hint) — сверху; иначе область подсказки (`kind: 'help'`) — последняя по списку элементов (порядок
+ *  вставки в дерево: у логова число лам лежит под блоком MIB — ✅ память эталона Lamal). Кнопка без `help` — строка её родителя: область, накрывающая её, или фон панели. */
 function panelHelpAt(p: Pt, side: HelpPanels, off: number): HelpRef | null | undefined {
   const sp = sidePanelOf(side.side, side.panels);
   if (!sp) return undefined;
@@ -102,7 +102,7 @@ function panelHelpAt(p: Pt, side: HelpPanels, off: number): HelpRef | null | und
       if (inRect(p, { x: X + e.x, y: Y + e.y, w: i.width, h: i.height })) btn = e;
     } else if (e.kind === 'help') {
       const r = typeof e.rect === 'function' ? e.rect(c) : e.rect;
-      if (inRect(p, { x: X + r.x, y: Y + r.y, w: r.w, h: r.h }) && (!area || r.w * r.h <= area.r.w * area.r.h)) area = { r, text: e.text(c), n: k };
+      if (inRect(p, { x: X + r.x, y: Y + r.y, w: r.w, h: r.h })) area = { r, text: e.text(c), n: k }; // позже в списке — выше в дереве
     }
   }
   const t = btn?.help?.(c);
