@@ -43,14 +43,14 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 140 | 43 | 26 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 141 | 43 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 88 | 8 | 16 |
-| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 125 | 51 | 42 |
+| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 126 | 52 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 43 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
-| [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 74 | 12 | 24 |
+| [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 73 | 12 | 24 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
 | [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 137 | 37 | 37 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
@@ -59,7 +59,7 @@
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| **всего** | 16 документов | 1112 | 341 | 351 |
+| **всего** | 16 документов | 1113 | 342 | 351 |
 
 <a id="этап-5-core"></a>
 
@@ -302,6 +302,7 @@
 - `port/src/core/state.ts` — `/** Партия идёт или кончилась (флаг «игра идёт» *(realm+0x140c)+0x4f4 и исход миссий ❓). */`
 - `port/src/core/state.ts` — `*  где именно ставится запирание при старте — ❓), экран Realm. */`
 - `port/src/core/step.ts` — `//        ai.provinceFrame — из кадра боя на шаге 14 (SimContext.provinceAi, этап 17; ❓ в порте раньше миссий).`
+- `port/src/core/step.ts` — `// осаде не отклоняется: время и так заперто осадой (кнопка в этот миг показана нажатой — оболочка шлёт 'resume') ❓.`
 - `port/src/core/step.ts` — `mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок`
 - `port/src/core/step.ts` — `*  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые). */`
 - `port/src/core/step.ts` — `// боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)`
@@ -764,7 +765,8 @@
 - `port/src/core/placemen.ts` — `/** FUN_081cd500: поставить человека (для человека без места — FUN_081ce810, ❓ не сделано). */`
 - `port/src/core/placemen.ts` — `if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓`
 - `port/src/core/placemen.ts` — `placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)`
-- `port/src/core/placemen.ts` — `*  misiNNN.man / героя → клетка (prov vslot +0x1c, аргумент 0xf ❓ — предел поиска 0xf не повторён, тот же поиск). */`
+- `port/src/core/placemen.ts` — `*  (оригинал ставит их на сырую точку и разводит при входе ❓); в открытой — ringFreeCell (cProvince::vslot5, этап 28). */`
+- `port/src/core/placemen.ts` — `* (DAT_084c9320). Нет — null (оригинал: (−1, −1), «VOID_POS»). Тип клетки — модель порта (байт карты под ней) ❓. 📖`
 - `port/src/core/placemen.ts` — `// тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней`
 - `port/src/core/placemen.ts` — `// люди с местом стоят до расстановки (❓ упрощение: у оригинала встают по очереди)`
 - `port/src/core/placemen.ts` — `if (!st) return null; // у оригинала кольца не кончаются (в провинции такого не бывает) ❓`
@@ -1962,8 +1964,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/app/missions/windows.ts` — `//     модальное (+0x6e) — провинция под ним стоит ❓ (у окна свой цикл не разобран; как у cVOBattleStat — стоит).`
 - `port/src/app/missions/windows.ts` — `//     таймер запирает, а отпирает ли — по коду ❓ (formulas.md §7.1) — порт не запирает (окно и так останавливает кадры).`
 - `port/src/missions/body.ts` — `// провинции (World.terrain); нет карты — сырая точка файла. Пометки: ✅ эталон / 📖 код / ❓ предположение.`
-- `port/src/missions/body.ts` — `/** Точка карты → клетка людей: поиск свободной у точки (prov vslot +0x1c(…, 0xf) ❓ — тот же поиск, что у людей без места);`
-- `port/src/missions/body.ts` — `*  людей при входе (FUN_081cd500) — порт разводит сразу (его расстановка при входе людей с местом не двигает) ❓. */`
+- `port/src/missions/body.ts` — `*  поиском FUN_08151160 (его расстановка при входе людей с местом не двигает) ❓. Нет карты — сама точка. */`
 - `port/src/missions/body.ts` — `*  модуля боя (combat/pickup.ts takeItem); миссия кладёт предмет НЕ надетым (flag 0) ❓ (assumptions.md, «Не реализовано»). */`
 - `port/src/missions/body.ts` — `/** prov vslot +0xd8: предмет на землю у точки карты — cMitemObj (каста 5, племя 9) с предметом ❓ (как выпадение`
 - `port/src/missions/daily.ts` — `*  70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓; люди внутри выходят); пещера (флаг 2)`

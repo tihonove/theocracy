@@ -103,10 +103,17 @@ describe.skipIf(!hasRecord('spain-closed'))('spain-closed: высадка без
     expect(s.save.game.realm.day).toBe(554503); // число: стоит в день высадки
     expect(s.save.game.realm.provinces.items[HOME].underAttack).toBe(1);
     expect(s.timer.locks).toBe(1);
+    // кнопка паузы при осаде не действует (cVOTime::vslot2 0x81af620 → FUN_081fcb40 ≠ 0) ✅ эталон: 6 нажатий — время стоит
+    const ev = tick([{ type: 'resume' }]);
+    expect(ev.some(e => e.type === 'unhandled')).toBe(true);
+    expect(s.save.game.realm.day).toBe(554503); // число: стоит
+    expect(s.timer.locks).toBe(1);
     tick([{ type: 'enterProvince', province: HOME }]);
     tick([{ type: 'leaveProvince' }]);
     expect(s.save.game.realm.provinces.items[HOME].underAttack).toBe(0);
-    s.timer.locks = 0; // пуск времени после выхода (выход ставит паузу — core/step.ts)
+    expect(s.save.game.realm.unk5c0).toBe(0); // осад нет — кнопка снова действует
+    tick([{ type: 'resume' }]); // пуск времени после выхода (выход ставит паузу — core/step.ts)
+    expect(s.timer.locks).toBe(0);
     tick(); tick();
     expect(s.save.game.realm.day).toBeGreaterThan(554503);
   });

@@ -147,3 +147,20 @@ describe('cProvince::vslot5 0x81d0400 и vslot52 0x81d0150 — клетка пр
     expect(searchFreeFrom(save([]), 0, t, 8, 20)).toEqual({ x: 8, y: 19 }); // число: чётная строка — направление 7 = (0, −1)
   });
 });
+
+// Кнопка времени при осаде (cVOTime::Notify 0x81af5a0 → FUN_081f93f0 / FUN_081f9470): пока счётчик осад Realm +0x5c0 ≠ 0
+// (FUN_081fcb40), cVOTime::vslot2 0x81af620 отвечает «занято» — кнопка не действует ✅ сцена spain-closed (6 нажатий паузы после
+// высадки — время стоит). Раньше `resume` порта снимал все запирания (FUN_081f9470), в том числе осаду.
+describe('кнопка паузы не снимает осаду (cVOTime::vslot2 0x81af620)', () => {
+  const P = selap(), mods = resolveModules('realm=original', REGISTRY);
+  const go = (s: GameState, type: 'pause' | 'resume') => stepInPlace(s, { dtUs: 0, commands: [{ type }] }, mods, P);
+  it('осада: resume отклонён, запирание осады на месте; без осады — как раньше', () => {
+    const s = start();
+    s.timer.locks = 1; s.save.game.realm.unk5c0 = 1; // осада заперла время (FUN_081fcb00)
+    expect(go(s, 'resume').some(e => e.type === 'unhandled')).toBe(true);
+    expect(s.timer.locks).toBe(1);
+    s.save.game.realm.unk5c0 = 0; // вход и выход игрока сняли осаду (FUN_081fcb20)
+    go(s, 'resume');
+    expect(s.timer.locks).toBe(0);
+  });
+});
