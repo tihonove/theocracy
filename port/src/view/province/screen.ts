@@ -10,6 +10,7 @@ import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_MAP, VIEW_NEAR, WIN_FUL
 import { computeVisibility, type Visibility } from './fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
+import { msgBarFiles } from './msgbar.ts';
 import type { PeopleOptions } from './people.ts';
 import type { MissileSprite } from './missiles.ts';
 import { paintProvince, provinceFiles, sceneMap } from './scene.ts';
@@ -42,6 +43,9 @@ export interface ProvinceScreen {
   missiles?: readonly MissileSprite[];
   /** Поверх карты, до боковой панели и украшений рамки (этап 14: рамка выделения — конец cProvince::Paint 0x81d93b0). */
   over?: (f: Frame) => void;
+  /** Текст нижней полосы сообщений (cVOProvMsgBar: предупреждения и подсказки — этап 24, view/province/msgbar.ts) — поверх
+   *  fopanel3.raw. */
+  bar?: (f: Frame) => void;
 }
 
 export interface FogContext { tribes: readonly Tribe[]; playerTribe: number; forestPercent: number }
@@ -61,7 +65,7 @@ export function switchView(res: Resources, s: ProvinceScreen, to: ViewId, point?
   return { ...s, viewId: to, view, top: { ...s.top, view: to } };
 }
 
-export function screenFiles(p: Province): string[] { return [...provinceFiles(p), ...panelFiles(), SIDE_PANEL, ...radarFiles()]; }
+export function screenFiles(p: Province): string[] { return [...provinceFiles(p), ...panelFiles(), SIDE_PANEL, ...radarFiles(), ...msgBarFiles()]; }
 
 /** Окно карты (cVOProvinceMap): с панелью 640, без — 800; во время выезда — 640 + сдвиг панели (vslot2 0x80bfff0: ширина
  *  +0x70 + +0x7e). */
@@ -95,6 +99,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
       playerTribe: s.fog?.playerTribe ?? s.people?.playerTribe ?? 0, tribes: s.fog?.tribes ?? [] });
     paintTopBar(f, res, s.top, params);
     paintBottomBar(f, res);
+    s.bar?.(f);
     return;
   }
   const win = mapWindow(s.panel, s.slide), off = sideOffset(s.panel, s.slide);
@@ -105,6 +110,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
   paintCorners(f, res);
   paintTopBar(f, res, s.top, params);
   paintBottomBar(f, res);
+  s.bar?.(f);
 }
 
 const radarCache = new WeakMap<ProvinceMap, RadarImage>();
