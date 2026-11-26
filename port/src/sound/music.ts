@@ -81,7 +81,8 @@ export interface MusicState {
 
 const MS = 1000; // число: мкс в мс
 const BYTE = 0xff; // число: индекс выбора — байт (and $0xff, 0x81a3c22: mov %al,%dl)
-const POLL_US = POLL.sleepUs * POLL.times;
+/** Период потока опроса cCDPlayer::vslot9: 50 × Sleep(100 000 мкс) 📖 §5. */
+export const POLL_US = POLL.sleepUs * POLL.times;
 
 /** Режим экрана (null — экран музыку не трогает). */
 export function modeOf(screen: MusicScreen | null): number | null {

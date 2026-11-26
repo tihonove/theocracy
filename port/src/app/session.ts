@@ -54,6 +54,9 @@ import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } 
 import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
 import { realmClickSound, soundActions, soundInput, soundListenerOf, viewButtonSound } from './sound.ts';
 import type { Sound } from '../sound/index.ts';
+import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
+import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
+import type { SettingsUi } from '../view/panels/index.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -116,6 +119,10 @@ export class AppSession {
   /** Этап 21: модуль звука страницы (null — немой) и реестр партий с ним. */
   readonly sound: Sound | null;
   private readonly gameRegistry: ModuleRegistry;
+  /** Этап 22: музыка — cCDPlayer (один на страницу, живёт с её запуска; свой ГСЧ) над проигрывателем страницы (немой — тесты). */
+  readonly music: CdMusic;
+  /** Этап 22: громкость музыки порта 0…255 (ползунок Settings порта; файл MUSIC_VOLUME_PATH — по OK). */
+  musicVolume: number;
   /** Этап 9: выбранная кнопка заклинания жрецов (Man.spellNo — в .tsg нет; app/magic-orders.ts). */
   readonly spellSel: SpellSelection = new Map();
 
@@ -126,8 +133,11 @@ export class AppSession {
   }
 
   private constructor(files: FileSource, res: Resources, lay: ShellLayouts, params: Params, frames: number,
-    modules: ModuleSpec | string, registry: ModuleRegistry, saves: FileStore) {
+    modules: ModuleSpec | string, registry: ModuleRegistry, saves: FileStore, music: MusicPlayer, musicVolume: number) {
     this.files = files; this.res = res; this.lay = lay; this.params = params; this.frames = frames;
+    this.music = new CdMusic(music); // конструктор cCDPlayer при старте программы (cApplication.c:4624): CDROMSTOP 📖 ✅
+    this.musicVolume = musicVolume;
+    this.music.volume(musicGain(musicVolume));
     this.modules = modules; this.registry = registry; this.saves = saves;
     // этап 21: звук — один на страницу (меню и партии): та же реализация, что в наборе модулей, общая для всех партий
     const spec = typeof modules === 'string' ? parseModuleSpec(modules) : modules;
@@ -139,12 +149,13 @@ export class AppSession {
   }
 
   static async open(files: FileSource, modules: ModuleSpec | string = {}, registry: ModuleRegistry = {},
-    saves: FileStore = memoryStore()): Promise<AppSession> {
+    saves: FileStore = memoryStore(), music: MusicPlayer = muteMusicPlayer()): Promise<AppSession> {
     const res = new CountedResources(files);
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
-    const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves);
+    const vol = readMusicVolume(await saves.get(MUSIC_VOLUME_PATH).catch(() => undefined)); // этап 22: громкость музыки порта
+    const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves, music, vol);
     if (app.sound) { // этап 21: громкость меню — из .gamesettings (как при старте игры); без звука хранилище не трогаем
       const gs = await saves.get(GAMESETTINGS_PATH).catch(() => undefined);
       if (gs) { try { app.sound.master(readGameSettings(gs).volume); } catch { /* битый файл — по умолчанию */ } }
@@ -280,8 +291,24 @@ export class AppSession {
       const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions)];
       for (const u of ui) this.sound.ui?.(u, this.game?.state ?? null);
     }
-    this.shell = r.state;
+    this.shell = this.musicSlider(r.state);
     for (const a of r.actions) this.act(a);
+  }
+
+  /** Этап 22: окно Settings (Realm или провинции) — ползунок музыки порта: открылось — показать громкость; тянут — сразу в
+   *  проигрыватель (как Soundfx — Notify сразу); хранится по OK (act 'settings', write). */
+  private musicSlider(s: ShellState): ShellState {
+    const fix = (u: SettingsUi | null | undefined): SettingsUi | null | undefined => {
+      if (!u) return u;
+      if (u.music === undefined) return { ...u, music: this.musicVolume };
+      if (u.music !== this.musicVolume) { this.musicVolume = u.music; this.music.volume(musicGain(u.music)); }
+      return u;
+    };
+    const rs = s.realmPanels?.settings, ws = s.windows?.settings;
+    const r2 = fix(rs), w2 = fix(ws);
+    if (r2 !== rs) s = { ...s, realmPanels: { ...s.realmPanels!, settings: r2 ?? null } };
+    if (w2 !== ws) s = { ...s, windows: { ...s.windows, settings: w2 } };
+    return s;
   }
 
   settled(): Promise<void> { return this.pending; }
@@ -298,6 +325,7 @@ export class AppSession {
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
           this.missionWins.reset(this.log.length);
+          this.music.enable(cdTracksOf(state.settings)); // этап 22: CD Tracks из .gamesettings при создании партии (FUN_0817b410) 📖 §4
           // этап 21: кнопка паузы cVOTime при старте партии — нажата дважды за кадр (тот же AO: ch 0, затем ch 1 was=0 ✅ все
           // записи с Prophecy): запирание, отпирание, запирание времени при создании партии и заставке (iScenario 0x8225a50 —
           // FUN_081f93f0) 📖, точная цепочка вызовов ❓
@@ -328,10 +356,12 @@ export class AppSession {
       case 'settings': // окно Settings Realm: настройки игрока — сразу в состояние; OK — ещё +0x51 и файл .gamesettings
         if (this.game) {
           this.game.state.settings = a.settings;
+          this.music.enable(a.settings.unkLast !== 0); // этап 22: флажок CD Tracks — сразу (Notify case 6 → FUN_081a3ae0) 📖 §4
           if (a.write) {
             this.game.state.save.game.settings51 = a.settings.value51;
             const bytes = writeGameSettings(a.settings);
-            this.pending = this.pending.then(() => this.saves.putMany([[GAMESETTINGS_PATH, bytes]]));
+            const music = writeMusicVolume(this.musicVolume); // этап 22: громкость музыки порта — свой файл рядом
+            this.pending = this.pending.then(() => this.saves.putMany([[GAMESETTINGS_PATH, bytes], [MUSIC_VOLUME_PATH, music]]));
           }
         }
         break;
@@ -370,6 +400,7 @@ export class AppSession {
           const b = await this.saves.get(slotPath(a.slot));
           if (b) {
             this.startGame(b, (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
+            this.music.enable(cdTracksOf(this.game!.state.settings)); // этап 22: CD Tracks из .gamesettings при загрузке (FUN_0817b410) 📖 §4
             this.timeButtonStart(['release', 'press']); // этап 21: загрузка — одно нажатие паузы cVOTime (запирание) ✅ enter-22, enter-31, work-loops
           }
         });
@@ -419,8 +450,31 @@ export class AppSession {
     else f();
   }
 
-  /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра). */
+  /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра); затем музыка (этап 22): каждый кадр
+   *  цикла экрана зовёт FUN_081a3a70(режим экрана) после EndRefresh, поток опроса cCDPlayer идёт по времени 📖 §2, §5. */
   tick(dtUs: number): void {
+    this.tickFrame(dtUs);
+    this.music.frame(this.musicScreen());
+    this.music.tick(dtUs);
+  }
+
+  /** Этап 22: экран для музыки (musicScreenOf, music-code.md §8): окно конца партии и окна FUN_0820f500 — своим циклом без
+   *  FUN_081a3a70 (null — музыку не трогают); окно миссии MissionInfo_Show — брифинг (режим 2); окно итогов боя, Load/Save —
+   *  null; провинция — бой (hostilesPresent ∨ battleSituation) или мир. */
+  musicScreen(): MusicScreen | null {
+    const w = this.missionWins;
+    if (this.gameOver || this.shell.windows?.battleStat) return null;
+    if (w.info) return musicScreenOf(this.shell.screen, { window: w.info.text });
+    if (w.modal) return null; // окно целей cVOMissionObjective / окно ещё грузится — свой цикл
+    const i = this.shell.province, g = this.game;
+    if (this.shell.screen === 'game' && g && i !== null) {
+      const p = g.state.save.game.realm.provinces.items[i];
+      return musicScreenOf('game', { hostiles: !!p && hostilesPresent(p, playerTribeOf(g.state)), battle: !!p?.combat?.battle?.situation });
+    }
+    return musicScreenOf(this.shell.screen);
+  }
+
+  private tickFrame(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
     if (this.missionTick(dtUs)) return; // этап 12: окно миссии открыто — партия стоит

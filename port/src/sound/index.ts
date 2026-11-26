@@ -20,7 +20,7 @@ import {
 export { formatLine, parseLine, type SoundLogLine } from './log.ts';
 export { muteMixer, recordingMixer, type MixerCall, type SoundMixer } from './mixer.ts';
 export {
-  CdMusic, formatCdLine, missionWindowScreen, modeOf, musicInit, musicScreenOf, muteMusicPlayer, parseCdLine, provinceScreen,
+  CdMusic, formatCdLine, missionWindowScreen, modeOf, musicInit, POLL_US, musicScreenOf, muteMusicPlayer, parseCdLine, provinceScreen,
   recordingMusicPlayer, CD_TRACKS_DEFAULT, TRACK_LISTS, type CdLogLine, type MusicCall, type MusicPlayer, type MusicScreen, type MusicState,
 } from './music.ts'; // этап 22: музыка (cCDPlayer)
 
