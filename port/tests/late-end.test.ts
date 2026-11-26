@@ -23,6 +23,7 @@ const W = 800, H = 600; // число: экран
 const POINTER_MAX = 40; // число: указатель мыши (move.spn) меньше 40×40
 const RETURN = 0x48; // число: eKeyCode Return
 const FRAME_US = 83333; // число: кадр оболочки, мкс
+const CREDITS = 9; // число: картинок титров data/credits/1…9.raw ✅ С17 этапа 12
 
 interface EndScene {
   id: string; code: number; result: 'won' | 'lost'; log: RegExp;
@@ -90,7 +91,12 @@ for (const sc of SCENES) {
       expect(g.log!.some(l => sc.log.test(l)), JSON.stringify(g.log)).toBe(true);
       const a = ev(r, 'afterEnd') as unknown as { menu: boolean; log: string[] };
       expect(a.menu).toBe(true); // ✅ после Ok — главное меню
-      expect(a.log.some(l => /credit/i.test(l) || /end\.mpg/.test(l))).toBe(sc.credits);
+      expect(a.log.at(-1)).toMatch(/Inint menu buttons/);
+    });
+
+    it.skipIf(!hasScene(sc.id))('эталон после Ok: титры (кадры run-after-end-N — по Space) у победы, у поражения — сразу меню', () => {
+      const n = readdirSync(sceneDir(sc.id)).filter(f => /^run-after-end-\d+\.png$/.test(f)).length;
+      if (sc.credits) expect(n).toBe(CREDITS); else expect(n).toBe(0);
     });
 
     it.skipIf(!hasRecord(sc.id) || !hasScene(sc.id))('порт = эталон: сутки до конца, конец в те же сутки с тем же кодом', { timeout: 900_000 }, async () => {
@@ -121,9 +127,9 @@ for (const sc of SCENES) {
       let day = 0;
       for (let i = 0; i < 20000 && !app.gameOver; i++) { // число: предел кадров
         if (app.missionWins.info) app.input({ kind: 'key', code: RETURN, qualifier: 0 }); // окна миссий по пути — Ok (как скрипт эталона)
-        day = app.game?.state.save.game.realm.day ?? day;
         app.tick(FRAME_US);
         await app.settled();
+        day = app.game?.state.save.game.realm.day ?? day;
       }
       expect(app.gameOver?.code).toBe(sc.code);
       expect(day).toBe(ev(r, 'gameEnd')!.day);
