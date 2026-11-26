@@ -142,7 +142,7 @@ describe.skipIf(!have('w25'))('w25: вода, анимации карты и п�
 // ---------------------------------------------------------------- анимации построек (h25, k25)
 // Запись: постройки провинции из памяти — номер (+0x17), адрес объекта (сдвиг фазы «адрес >> 4»), слои: счётчик +3 (после
 // рисования кадра — уже +1), кадров картинки. Слой «включён» в серии — счётчик менялся между стоп-кадрами (рисуется в окне).
-interface MemLayer { counter: number; frames: number | null }
+interface MemLayer { counter: number; frames: number | null; wait?: number; reload?: number }
 interface MemBld { index: number; ptr: number; groups: number[]; layers: (MemLayer | null)[]; inside?: number[] }
 type BSnap = Snap & { blds: MemBld[] };
 const bsnaps = (id: string) => snaps(id) as BSnap[];
@@ -189,7 +189,7 @@ for (const [id, prov, what] of BLD_SCENES) describe.skipIf(!have(id))(`${id}: а
     const port = p.buildings.filter(b => b.workers.length).map(b => `${b.index}:${b.workers.map(cOf).join(',')}`);
     const mem = x.blds.filter(b => b.inside?.length).map(b => `${b.index}:${b.inside!.join(',')}`);
     expect(mem.filter(k => !port.includes(k)).sort(), 'внутри у эталона, нет у порта').toEqual(INSIDE_ONLY_ORACLE[id] ?? []);
-    expect(port.filter(k => !mem.includes(k)), 'внутри у порта, нет у эталона').toEqual([]);
+    expect(port.filter(k => !mem.includes(k)), 'внутри у порта, нет у эталона').toEqual(PORT_ONLY_INSIDE[id] ?? []);
   }, 120_000); // число: шаги кадров
 
   for (const x of ss) {
@@ -199,7 +199,8 @@ for (const [id, prov, what] of BLD_SCENES) describe.skipIf(!have(id))(`${id}: а
       // счётчик в памяти — после рисования этого кадра (+1 по модулю кадров): рисовался counter − 1
       const phase: PhaseOf = (b, _bi, k) => {
         const m = mem.get(b.index)!, l = m.layers[k]!, n = l.frames ?? 1;
-        return { counter: (l.counter + n - 1) % n, shift: m.ptr >> 4 };
+        // пауза +5 (ветка +0x84): ≠ 0 и не только что взведена (+5 = +7 после последнего кадра круга) — слой не рисовался
+        return { counter: (l.counter + n - 1) % n, shift: m.ptr >> 4, raw: true, hold: !!l.wait && l.wait !== l.reload };
       };
       const enabled: EnabledOf = (b, _bi, k) => live.has(`${b.index}:${k}`);
       const { f, app, sc } = await frameOf(s, prov, { enabled, phase });
@@ -208,7 +209,7 @@ for (const [id, prov, what] of BLD_SCENES) describe.skipIf(!have(id))(`${id}: а
       const win = WIN_FULL, mask = new Uint8Array(f.width * f.height);
       for (const b of p.buildings) {
         BLD_ANIM_CLASSES[b.type]?.layers.forEach(([file, lx, ly], k) => {
-          if (!live.has(`${b.index}:${k}`)) return;
+          if (!live.has(`${b.index}:${k}`) || phase(b, 0, k).hold) return;
           const sp = app.res.sprite(file), fr = sp.sprite.frames[(phase(b, 0, k).counter + phase(b, 0, k).shift) % sp.sprite.frames.length];
           const pos = buildingImagePos(b), ox = win.x + pos.x - sc.view.x + lx! + fr.x, oy = win.y + pos.y - sc.view.y + ly! + fr.y;
           for (let j = 0; j < fr.height; j++) for (let i = 0; i < fr.width; i++) {
@@ -235,6 +236,9 @@ for (const [id, prov, what] of BLD_SCENES) describe.skipIf(!have(id))(`${id}: а
 const LAYER_DIFF: Record<string, string[]> = { h25: ['465:6'] };
 /** e7-govjobs/t3 → вход: у эталона к pf 67…224 внутри 12 построек, у порта — 5 (464, 474, 475, 629, 714) и те же. Экономика
  *  входа (этап 7: Governor/Emulate/AIPlaceWorkers при входе), «Входящие» stages/7-economy/STAGE.md. */
+/** Внутри у порта, нет у эталона: after-enter этапа 10 — палатка Tent №629 с 5 мечниками; у эталона при входе люди палатки
+ *  выходят (этап 16, frames_special.py shoot_tent), у порта — нет (вход в провинцию, этапы 10/16). Анимаций не касается. */
+const PORT_ONLY_INSIDE: Record<string, string[]> = { m22: ['629:26,26,26,26,26'] };
 const T3_INSIDE = ['462:25', '463:25', '465:15', '469:25', '471:25', '473:25', '479:25'];
 const INSIDE_ONLY_ORACLE: Record<string, string[]> = { h25: T3_INSIDE, k25: T3_INSIDE, r25: T3_INSIDE };
 

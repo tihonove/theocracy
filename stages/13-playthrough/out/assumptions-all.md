@@ -43,8 +43,8 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 139 | 43 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 79 | 7 | 15 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 140 | 43 | 26 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 74 | 7 | 15 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 123 | 51 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 154 | 42 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
@@ -59,7 +59,7 @@
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| **всего** | 16 документов | 1082 | 339 | 349 |
+| **всего** | 16 документов | 1078 | 339 | 349 |
 
 <a id="этап-5-core"></a>
 
@@ -312,6 +312,7 @@
 - `port/states/built/anim.ts` — `'(полупрозрачно) 📖; рядом mocsar (ключ). С эталоном не сверено ❓ (в сценах w25/h25/k25 роя в окне не было).',`
 - `port/states/built/anim.ts` — `'(5464, 1877) — Alfa и ключ вместе 📖. С эталоном не сверено ❓.',`
 - `port/states/built/anim.ts` — `'разные спрайты data/mapanim (ключ и Alfa) 📖. С эталоном не сверено ❓.',`
+- `port/states/built/anim.ts` — `'внутри (их нет). Племя построек провинции — как в новой партии (палитра слоя по племени) ❓.',`
 - `port/states/built/anim.ts` — `'кадров) в точке клетки цели (cBullet::vslot2 📖). С эталоном кадром не сверено ❓.',`
 - `port/states/built/anim.ts` — `'по живой цели — musketboom.spn (9 кадров) 📖. С эталоном не сверено ❓.',`
 - `port/states/built/anim.ts` — `'сверено ❓.',`
@@ -537,13 +538,8 @@
 - `port/src/view/province/birds.ts` — `if (!fr || !fr.width) continue; // кадр ≥ числа кадров (Rnd = 1) — у оригинала чтение за таблицей ❓`
 - `port/src/view/province/bldanim.ts` — `//   Ветка +0x84 ≠ 0 (лодочная): у слоя пауза +5 (рисуется при +5 = 0), режим по +0/+2 — в порте ❓ (см. layerMode).`
 - `port/src/view/province/bldanim.ts` — `// Порт (решено без человека, out/assumptions.md ❓): у вида своего состояния нет, поэтому фаза — функция кадров провинции:`
-- `port/src/view/province/bldanim.ts` — `vslot6: '081b2f20', // cBuilding::vslot6 — общий; у 19 классов свой (казармы, школы, шахты, …) — не перенесён ❓`
-- `port/src/view/province/bldanim.ts` — `no44: '081be360', // +0xb8: 0 (у пирамид свой — ❓)`
-- `port/src/view/province/bldanim.ts` — `/** vtable +0x100 (vslot62) — «работает»; null — класс не перенесён ❓. */`
-- `port/src/view/province/bldanim.ts` — `/** cBuilding::vslot61 0x81b5b50: строится — назначены строители или рабы; иначе vslot62 (снос +0x? — в порте нет, 0 ❓). */`
-- `port/src/view/province/bldanim.ts` — `*  виртуальным методом ❓ (в порте не рисуется). */`
-- `port/src/view/province/bldanim.ts` — `if (C.s44 !== F.no44) return null; // vslot44 пирамид ❓`
-- `port/src/view/province/bldanim.ts` — `/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти. */`
+- `port/src/view/province/bldanim.ts` — `/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти`
+- `port/src/view/province/bldanim.ts` — `*  слоя — замкнутая формула: цикл «кадров + пауза» по кадрам провинции, в паузе слой не рисуется ❓. */`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
 - `port/src/view/province/hit.ts` — `//   нарисованный позже (ниже на экране) ❓.`

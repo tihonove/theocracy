@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Building } from '../src/core/index.ts';
 import { BLD_ANIM_CLASSES, MASTER_BY_RESOURCE } from '../src/view/province/anim-tables.gen.ts';
-import { buildingImagePos, layerEnabled, layerInWindow, portPhase } from '../src/view/province/index.ts';
+import { buildingImagePos, layerEnabled, layerInWindow, layerMode, portPhase } from '../src/view/province/index.ts';
 
 const bld = (type: number, o: Partial<Building> = {}): Building => ({
   type, index: 500, tribe: 0, x: 50, y: 60, w: 3, h: 4, stage: 2, unkC: 0, unk19: 0, stock: [], needLeft: [],
@@ -127,6 +127,16 @@ describe('свои vslot6 классов (out/anim.md §3)', () => {
     const wood = (w: number) => ({ stock: [0, 0, w, 0, 0, 0, 0], woodPerItem: 200 });
     expect([layerEnabled(ar, 8, castes({ 1: SL }), wood(0)), layerEnabled(ar, 8, castes({ 1: SL }), wood(3))]).toEqual([false, true]);
     expect(layerEnabled({ ...ar, armoury: [0, 200, 1, 0] }, 8, castes({ 1: SL }), wood(3))).toBe(false); // дерево на изделие истрачено
+  });
+});
+
+describe('ветка +0x84 (FUN_081b20f0): режим и пауза слоя — байты +0/+1/+7 из конструкторов (генератор)', () => {
+  it('золото/нефрит — слой 0 сложением своей палитрой (✅ m22); огонь и дым пирамид — сложением; Vampire слой 1 — пауза 20', () => {
+    expect([15, 14].map(t => layerMode(BLD_ANIM_CLASSES[t]!, 0))).toEqual([{ add: true, pause: 0 }, { add: true, pause: 0 }]);
+    expect(layerMode(BLD_ANIM_CLASSES[15]!, 1)).toEqual({ add: false, pause: 0 });
+    expect([12, 13, 14].map(k => layerMode(BLD_ANIM_CLASSES[13]!, k).add)).toEqual([true, true, false]); // PyramidA1: fust, fust, soul
+    expect(layerMode(BLD_ANIM_CLASSES[51]!, 1)).toEqual({ add: true, pause: 20 });
+    expect(layerMode(BLD_ANIM_CLASSES[6]!, 0)).toEqual({ add: false, pause: 0 }); // Armourer: +0x84 = 0 — байты не читаются
   });
 });
 

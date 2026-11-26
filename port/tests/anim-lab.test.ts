@@ -45,6 +45,8 @@ const SHOT: Record<string, { kind: AnimKind; prov: number; mods: string; t: numb
   'anim-edge-25': { kind: 'birds', prov: 25, mods: 'combat=original', t: 12 },
   'anim-build-25': { kind: 'bld', prov: 25, mods: 'economy=original,combat=original', t: 12 },
   'anim-farms-25': { kind: 'bld', prov: 25, mods: 'combat=original', t: 12 },
+  'anim-barrack-25': { kind: 'bld', prov: 25, mods: 'combat=original', t: 12 },
+  'anim-mine-22': { kind: 'bld', prov: 22, mods: 'combat=original', t: 12 },
   'anim-cannon': { kind: 'boom', prov: 25, mods: 'combat=original', t: 272 },
   'anim-musket': { kind: 'boom', prov: 25, mods: 'combat=original', t: 243 },
   'anim-mainmusket': { kind: 'boom', prov: 25, mods: 'combat=original', t: 243 },
@@ -109,6 +111,8 @@ describe('виды anim-*', () => {
     expect(await html('anim-swarm-25')).toMatch(/raj1\.spn<\/td><td data-k="mode">Alfa/);
     expect(await html('anim-edge-25')).toMatch(/птиц всего <b>136<\/b>/);
     expect(await html('anim-build-25')).toMatch(/<td data-k="layer">0<\/td>[^]*<td data-k="layer">1<\/td>/);
+    expect(await html('anim-barrack-25')).toMatch(/<td data-k="type">9<\/td><td data-k="layer">9<\/td>[^]*<td data-k="type">9<\/td><td data-k="layer">10<\/td>/);
+    expect(await html('anim-mine-22')).toMatch(/<td data-k="type">15<\/td><td data-k="layer">0<\/td><td data-k="win">да/);
     expect(await html('anim-cannon')).toMatch(/gunshoot[^]*gunboom/);
     expect(await html('anim-musket')).toMatch(/musketshoot[^]*musketboom/);
     expect(await html('anim-priest')).toMatch(/doing <b>7<\/b> — колдует/);
@@ -159,5 +163,5 @@ describe('снимки (регрессия)', () => {
       out[id] = [a, sha(await frameOf(s, k))];
     }
     await expect(JSON.stringify(out, null, 1)).toMatchFileSnapshot('./__snapshots__/anim-lab/frames.json');
-  }, 300_000); // число: 12 сессий
+  }, 300_000); // число: 14 сессий
 });

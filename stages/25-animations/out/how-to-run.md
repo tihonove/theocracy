@@ -25,6 +25,10 @@
 - `view=anim-water&state=built/anim-water-25&…` с `x=…&y=…` — своя камера (у всех видов: `prov`, `x`, `y`, `v` — как у вида `province`);
 - `view=anim-bld&state=built/anim-farms-25&modules=combat=original&cmd=enterProvince:province=25&t=12` — фермы с рабами внутри
   (слои «работает» 6/7);
+- `view=anim-bld&state=built/anim-barrack-25&modules=combat=original&cmd=enterProvince:province=25&t=12` — казарма Barrack1
+  учит мечников, 2 раба внутри: слои 9, 10 (свой vslot6 казармы, как сцена эталона r25);
+- `view=anim-bld&state=built/anim-mine-22&modules=combat=original&cmd=enterProvince:province=22&t=12` — золотая шахта
+  провинции 22: слой gold.spn горит всегда (свой vslot6 шахт, как m22);
 - `view=anim-boom&state=built/anim-musket&modules=combat=original&cmd=enterProvince:province=25&t=243` — мушкетёр: вспышка
   musketshoot и взрыв musketboom; `state=built/anim-mainmusket` — ведущий мушкетёр (своя таблица смещений вспышки).
 
@@ -34,6 +38,8 @@
 ## Тесты
 ```
 cd port
+npx playwright test tests/e2e/anim-lab.spec.ts --project dev   # браузер: 6 видов anim-* (+ дальний вид, заглушки), кадр не пустой и меняется
+E2E_PORT=5346 npx playwright test -c playwright.anim-timing.config.ts   # темп на сцене с водой (2 × 35 с), out/timing.md
 npx vitest run tests/anim-lab.test.ts tests/anim-ufo.test.ts tests/anim-map.test.ts tests/anim-birds.test.ts tests/anim-bld.test.ts
 npx vitest run tests/anim-oracle.test.ts       # против эталона (нужен work/25-animations, манифест out/manifest-oracle.sha256)
 ```

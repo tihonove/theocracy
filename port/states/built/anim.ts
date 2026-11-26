@@ -132,6 +132,29 @@ export const ANIM_STATES: readonly BuiltState[] = [
     },
   },
   {
+    id: 'anim-barrack-25',
+    title: 'живая карта: казарма учит мечников (свой vslot6 Barrack1, как r25)',
+    description: 'Новая партия; в казарму Barrack1 провинции 25 — 2 раба внутрь, обучаемая каста — мечник (0x1a) (правка полей: ' +
+      'building, workers, assignedMen, school.educatedCaste 📖). Слои extraAnimGroupLen группы мечника (9…11): vslot61 → школьный ' +
+      'vslot62 (educateForever и назначен раб) и j < рабов внутри (cBld_Barrack1::vslot6 0x82dc9a0 📖, ✅ r25 — слой 9 казармы 475). ' +
+      'Камера (3200, 2400) — как r25.',
+    build(s0) {
+      const s = fresh(s0, 25, 3200, 2400), p = homeProvince(s.save); // число: камера сцены r25
+      const b = firstOf(p, 'Barrack1');
+      if (b.school) b.school.educatedCaste = CASTES.indexOf('Swordsman');
+      inside(p, b, 2); // число: 2 раба — слои 9 и 10
+      return s;
+    },
+  },
+  {
+    id: 'anim-mine-22',
+    title: 'живая карта: золотая шахта (свой vslot6 GoldMine, как m22)',
+    description: 'Новая партия, провинция 22 — своя (владелец — игрок), камера (3100, 3600) на золотой шахте №408. Слой 0 (gold.spn) ' +
+      'на стадиях 0/1 включён всегда (+0x190 = 1, cBld_GoldMine::vslot6 0x8286090 📖, ✅ m22); остальные — по рабам и рудокопам ' +
+      'внутри (их нет). Племя построек провинции — как в новой партии (палитра слоя по племени) ❓.',
+    build: s0 => fresh(s0, 22, 3100, 3600), // число: провинция 22 и камера сцены m22
+  },
+  {
     id: 'anim-cannon',
     title: 'живая карта: вспышка и взрыв пушки (cAnimUFO gunshoot / gunboom)',
     description: 'Состояние fight-cannon этапа 8 (своя пушка Agyus на (110, 240), семь мечников племени 1 у (126, 241)), камера на ' +

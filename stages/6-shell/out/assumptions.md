@@ -200,13 +200,8 @@
 - `port/src/view/province/birds.ts` — `if (!fr || !fr.width) continue; // кадр ≥ числа кадров (Rnd = 1) — у оригинала чтение за таблицей ❓`
 - `port/src/view/province/bldanim.ts` — `//   Ветка +0x84 ≠ 0 (лодочная): у слоя пауза +5 (рисуется при +5 = 0), режим по +0/+2 — в порте ❓ (см. layerMode).`
 - `port/src/view/province/bldanim.ts` — `// Порт (решено без человека, out/assumptions.md ❓): у вида своего состояния нет, поэтому фаза — функция кадров провинции:`
-- `port/src/view/province/bldanim.ts` — `vslot6: '081b2f20', // cBuilding::vslot6 — общий; у 19 классов свой (казармы, школы, шахты, …) — не перенесён ❓`
-- `port/src/view/province/bldanim.ts` — `no44: '081be360', // +0xb8: 0 (у пирамид свой — ❓)`
-- `port/src/view/province/bldanim.ts` — `/** vtable +0x100 (vslot62) — «работает»; null — класс не перенесён ❓. */`
-- `port/src/view/province/bldanim.ts` — `/** cBuilding::vslot61 0x81b5b50: строится — назначены строители или рабы; иначе vslot62 (снос +0x? — в порте нет, 0 ❓). */`
-- `port/src/view/province/bldanim.ts` — `*  виртуальным методом ❓ (в порте не рисуется). */`
-- `port/src/view/province/bldanim.ts` — `if (C.s44 !== F.no44) return null; // vslot44 пирамид ❓`
-- `port/src/view/province/bldanim.ts` — `/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти. */`
+- `port/src/view/province/bldanim.ts` — `/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти`
+- `port/src/view/province/bldanim.ts` — `*  слоя — замкнутая формула: цикл «кадров + пауза» по кадрам провинции, в паузе слой не рисуется ❓. */`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
 - `port/src/view/province/hit.ts` — `//   нарисованный позже (ниже на экране) ❓.`

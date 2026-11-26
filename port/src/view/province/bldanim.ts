@@ -186,15 +186,26 @@ export function layerEnabled(b: Building, k: number, casteOf: CasteOf, env?: Bld
   return C.v44 !== 0; // vslot44 (+0xb8): пирамиды — 1
 }
 
-/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти. */
-export interface LayerPhase { counter: number; shift: number }
+/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти
+ *  (`raw`: кадр = (счётчик + сдвиг) % кадров как есть, `hold` — слой в паузе +5 и не рисуется). */
+export interface LayerPhase { counter: number; shift: number; raw?: boolean; hold?: boolean }
 export type PhaseOf = (b: Building, bi: number, k: number) => LayerPhase;
 export const portPhase = (frames: number): PhaseOf => b => ({ counter: frames, shift: b.index });
 
 /** Включённость слоя: из кода (layerEnabled) или подстановка (сверка с эталоном). */
 export type EnabledOf = (b: Building, bi: number, k: number) => boolean;
 
-/** FUN_081b20f0 по всем постройкам (проход 2). `lit` — видимость построек (+0x15, fog.ts); нет — все видны. */
+const PAUSE_LEN = 3, MODE_BYTE = 0, PAUSE_BYTE = 1; // число: lay84 — [+0 режим, +1 пауза после круга, +2, u16 +7 длина паузы]
+
+/** Ветка +0x84 FUN_081b20f0 для слоя: режим (байт +0 ≠ 0 — cGD +0x40 сложение своей палитрой 0, иначе ключ палитрой
+ *  племени) и пауза после круга (+1 ≠ 0: +5 := +7, слой не рисуется +7 кадров). Без +0x84 — ключ, паузы нет. */
+export function layerMode(C: BldAnimClass, k: number): { add: boolean; pause: number } {
+  const l = C.u84 ? C.lay84[k] : undefined;
+  return { add: !!l?.[MODE_BYTE], pause: l?.[PAUSE_BYTE] ? l[PAUSE_LEN] : 0 };
+}
+
+/** FUN_081b20f0 по всем постройкам (проход 2). `lit` — видимость построек (+0x15, fog.ts); нет — все видны. В порте пауза
+ *  слоя — замкнутая формула: цикл «кадров + пауза» по кадрам провинции, в паузе слой не рисуется ❓. */
 export function paintBuildingAnims(f: Frame, res: Resources, bs: readonly Building[], view: Pt, win: Rect, enabled: EnabledOf, phase: PhaseOf, lit?: Uint8Array): void {
   for (const [bi, b] of bs.entries()) {
     if (lit && !lit[bi]) continue;
@@ -205,12 +216,16 @@ export function paintBuildingAnims(f: Frame, res: Resources, bs: readonly Buildi
       if (x === null || y === null || !res.has(file) || !enabled(b, bi, k)) return;
       const sp = res.sprite(file), n = sp.sprite.frames.length;
       if (!n) return;
-      const ph = phase(b, bi, k), fi = (ph.counter + ph.shift) % n;
+      const ph = phase(b, bi, k), m = layerMode(C, k);
+      if (ph.hold) return;
+      let fi = (ph.counter + ph.shift) % n;
+      if (!ph.raw && m.pause) { const t = (ph.counter + ph.shift) % (n + m.pause); if (t >= n) return; fi = t; }
       const fr = sp.sprite.frames[fi];
       if (!fr || !fr.width) return;
       // прямоугольник постройки − камера + место слоя + сдвиг маски (p − r) + окно
       const ox = win.x + p.x - view.x + x, oy = win.y + p.y - view.y + y;
-      blit(f, fr, ox + fr.x, oy + fr.y, sp.pal[b.tribe] ?? sp.pal[0], 'key', win);
+      if (m.add) blit(f, fr, ox + fr.x, oy + fr.y, sp.pal[0], 'add', win);
+      else blit(f, fr, ox + fr.x, oy + fr.y, sp.pal[b.tribe] ?? sp.pal[0], 'key', win);
     });
   }
 }

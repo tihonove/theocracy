@@ -98,6 +98,20 @@ def bld_tables():
                 sp = struct.unpack('<I', rd(fbin, pa + 4 * k, 4))[0]
                 name = rd(fbin, sp, 64).split(b'\0')[0].decode('latin1')
                 layers.append([name, init.get(ca + 8 * k), init.get(ca + 8 * k + 4)])
+        # ветка +0x84 (FUN_081b20f0): u8 +0x84 класса и байты слоя +0 (режим: 0 ключ, иначе Add своей палитрой), +1 (пауза
+        # после круга), +2 (флаг Create / вариант), u16 +7 (длина паузы) — константа или таблица .data по номеру слоя
+        m84 = re.search(r'this->unk_84 = (\w+);', t)
+        def lb(off):
+            pat = (r'\*\*\(undefined1? \*\*\)\(this->animLayers \+ uVar\d+ \* 4\) = ' if off == 0 else
+                   rf'\*\(undefined\d? \*\)\(\*\(int \*\)\(this->animLayers \+ uVar\d+ \* 4\) \+ {off}\) = ')
+            m = re.search(pat + r'(?:\(&DAT_([0-9a-f]{8})\)\[uVar\d+\]|(\w+));', t)
+            if not m:
+                return [0] * len(layers)
+            if m.group(1):
+                a = int(m.group(1), 16)
+                return list(rd(fbin, a, len(layers))) if off != 7 else [struct.unpack('<H', rd(fbin, a + 2 * k, 2))[0] for k in range(len(layers))]
+            return [int(m.group(2), 0)] * len(layers)
+        lay84 = [list(x) for x in zip(lb(0), lb(1), lb(2), lb(7))] if layers else []
         # extraAnimGroupLen u16[5] +0x230 (казармы, школы: конструктор класса), «первые слои шахты» u16 +0x190 (шахты),
         # educateForever u8 +0x22c (cBldReg_<класс> «+0x22c = n» или конструктор «educateForever = n»)
         extra = [0] * 5
@@ -108,7 +122,8 @@ def bld_tables():
         out.append(dict(type=g['type'], cls=f'cBld_{g["name"]}', groups=groups.get(f'cBld_{g["name"]}', [0] * 5), layers=layers,
                         s4=sl[4], s6=sl[6], s20=sl[20], s44=sl[44], s52=sl[52], s62=sl[62], resource=res, master=master,
                         extra=extra, mineFirst=int(mf.group(1), 0) if mf else 0, forever=int(fv[-1], 0) if fv else 0,
-                        v44=const_return(sl[44]) if sl[44] else None, food=const_return(sl[67]) if sl[67] else None))
+                        v44=const_return(sl[44]) if sl[44] else None, food=const_return(sl[67]) if sl[67] else None,
+                        u84=int(m84.group(1), 0) if m84 else 0, lay84=lay84))
     return out
 
 
@@ -168,8 +183,9 @@ def main():
         ' *  [файл, x, y] (+0x14 из таблицы строк класса, +0xb/+0xf из таблицы мест — статический инициализатор); extra —',
         ' *  extraAnimGroupLen u16[5] +0x230 (казармы, школы); mineFirst — u16 +0x190 (шахты: слои, включённые всегда на стадиях 0/1);',
         ' *  forever — educateForever u8 +0x22c (cBldReg_*); v44 — что возвращает vslot44 (+0xb8, «return n»); food — vslot67',
-        ' *  (+0x114, корм логова, «return n»). null — класса нет. */',
-        'export interface BldAnimClass { cls: string; groups: readonly number[]; layers: readonly (readonly [string, number | null, number | null])[]; s4: string; s6: string; s20: string; s44: string; s52: string; s62: string; resource: number | null; master: number | null; extra: readonly number[]; mineFirst: number; forever: number; v44: number | null; food: number | null }',
+        ' *  (+0x114, корм логова, «return n»); u84 — u8 +0x84 (ветка FUN_081b20f0), lay84 — по слоям [+0 режим, +1 пауза после круга,',
+        ' *  +2, u16 +7 длина паузы]. null — класса нет. */',
+        'export interface BldAnimClass { cls: string; groups: readonly number[]; layers: readonly (readonly [string, number | null, number | null])[]; s4: string; s6: string; s20: string; s44: string; s52: string; s62: string; resource: number | null; master: number | null; extra: readonly number[]; mineFirst: number; forever: number; v44: number | null; food: number | null; u84: number; lay84: readonly (readonly number[])[] }',
         'export const BLD_ANIM_CLASSES: readonly (BldAnimClass | null)[] = [',
         *[f'  {json.dumps({k: v for k, v in b.items() if k != "type"}, ensure_ascii=False)}, // {b["type"]}' if b else '  null,' for b in blds],
         '];',

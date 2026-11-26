@@ -90,11 +90,22 @@ function put(px: Uint16Array, i: number, c: number, mode: BlitMode): void {
  */
 export function blit(f: Frame, src: Indexed, x: number, y: number, pal: Uint16Array, mode: BlitMode = 'key', clip: Rect = fullRect(f)): void {
   const r = intersect(intersect({ x, y, w: src.width, h: src.height }, clip), fullRect(f));
+  if (mode === 'key' || mode === 'copy') { // быстрый путь (этап 25, темп): без вызова put на пиксель — результат тот же
+    const px = f.px, sp = src.pixels, key = mode === 'key';
+    for (let yy = r.y; yy < r.y + r.h; yy++) {
+      const so = (yy - y) * src.width - x, d = yy * f.width;
+      for (let xx = r.x; xx < r.x + r.w; xx++) {
+        const k = sp[so + xx];
+        if (k !== 0 || !key) px[d + xx] = pal[k];
+      }
+    }
+    return;
+  }
   for (let yy = r.y; yy < r.y + r.h; yy++) {
     const so = (yy - y) * src.width - x, d = yy * f.width;
     for (let xx = r.x; xx < r.x + r.w; xx++) {
       const k = src.pixels[so + xx];
-      if (k === 0 && mode !== 'copy') continue;
+      if (k === 0) continue;
       put(f.px, d + xx, pal[k], mode);
     }
   }
