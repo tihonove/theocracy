@@ -17,7 +17,7 @@ const day = (r: SceneRecord, d: number) => r.daily.find(l => l.day === d)!;
 const rngKnown = (days: number[], port: [number, number], oracle: [number, number]): string[] =>
   days.flatMap(d => [`${d} rng.0: ${port[0]} ≠ ${oracle[0]}`, `${d} rng.1: ${port[1]} ≠ ${oracle[1]}`]);
 
-interface Scene { id: string; facts: (r: SceneRecord) => void; known?: string[]; menKnown?: string[]; port?: (run: Awaited<ReturnType<typeof replayScene>>, r: SceneRecord) => void }
+interface Scene { id: string; facts: (r: SceneRecord) => void; known?: string[]; menKnown?: string[]; /** Сверять сутки только до этого дня (дальше — следствия Р-ГСЧ). */ until?: number; port?: (run: Awaited<ReturnType<typeof replayScene>>, r: SceneRecord) => void }
 const SCENES: Scene[] = [
   {
     // отряд Axocopan 295 (near.tsg этапа 11) входит в 25 игрока без живых людей (killtribe 0), у игрока есть 24 — партия идёт
@@ -49,6 +49,24 @@ const SCENES: Scene[] = [
     known: [...rngKnown([554504, 554505], [88930, 1927257752], [88872, 3617223874]), ...rngKnown([554506, 554507, 554508], [88936, 1560537730], [88878, 3376178924])]
       .concat([554504, 554505, 554506, 554507, 554508].map(d => `${d} extra.25.men.9: undefined ≠ 2`)).sort(),
   },
+  {
+    // у игрока 25 и 5 (обе в таблице высадки {15, 25, 32, 5}; `owner 0` над 5): высадка 1 — место 1 Rnd среди провинций игрока
+    // таблицы → 25 ✅; вход, бегство — 25 испанцам; высадка 2 (Spain1) — в 25 (испанская), к игроку не идёт («Unit Died»,
+    // окна осады нет) ✅. После боя бегства ГСЧ расходится (Р-ГСЧ) — ИИ и дальше по ГСЧ; сверка суток — до бегства.
+    id: 'landing2',
+    until: 554503, // число: 1519/04/09 — высадка 1, вход
+    facts: r => {
+      expect(r.err).toBeNull();
+      const att = r.events.filter(e => e.kind === 'attacked');
+      expect(att.map(e => e.prov)).toEqual([HOME, null]); // число: высадка 1 — в 25, высадка 2 — не к игроку
+      const d0 = day(r, 554501); // число: до высадки
+      expect([d0.owners[HOME], d0.owners[5]]).toEqual([PLAYER, PLAYER]); // число: провинция 5
+      const l = r.daily.at(-1)!;
+      expect(l.mh.spainEntered).toBe(2);
+      expect([l.owners[HOME], l.owners[5]]).toEqual([SPAIN, PLAYER]); // число: провинция 5 осталась игроку
+    },
+    port: run => expect(run.ev.filter(e => e.type === 'spainLanding').map(e => (e as unknown as { province: number }).province)).toEqual([HOME, HOME]),
+  },
 ];
 
 for (const sc of SCENES) {
@@ -58,7 +76,7 @@ for (const sc of SCENES) {
       const r = sceneRecord(sc.id);
       const run = await replayScene(sc.id);
       expect(run.lines).toBeGreaterThan(0);
-      const daily = run.daily.flatMap(d => d.diff.map(x => `${d.day} ${x}`)).sort();
+      const daily = run.daily.filter(d => sc.until === undefined || d.day <= sc.until).flatMap(d => d.diff.map(x => `${d.day} ${x}`)).sort();
       expect(daily, firstDaily(run)).toEqual(sc.known ?? []);
       for (const v of run.visits) expect(diffPaths(alive(v.byPort), alive(v.byOracle ?? {})), `люди ${v.prov} после входа`).toEqual(sc.menKnown ?? []);
       sc.port?.(run, r);

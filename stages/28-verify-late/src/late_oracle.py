@@ -620,6 +620,8 @@ SCENES = {
                 base=W12 / 'spain-win' / 'L6-pre.tsg', prep=None, run=[('until_end', 900)], watch=[25]),
     'lose-aztec': dict(desc='Поражение AZTEC: в 25 все убиты (defeat-aztec/killed этапа 12) → 10 суток → 25 нейтралам → GAME OVER, Ok → меню',
                        base=W12 / 'defeat-aztec' / 'killed.tsg', prep=None, run=[('until_end', 600)], watch=[25]),
+    'lose-spain-end': dict(desc='Поражение SPAIN естественным путём: после бегства из 25 (сцена lose-spain, after.tsg) у игрока только отряд Realm (114) — голод в пути до конца партии',
+                           base=SC / 'lose-spain' / 'after.tsg', prep=None, run=[('until_end', 2400)], watch=[25]),
     'spain-closed': dict(desc='Высадка 1 в 25 без входа игрока (spain-win/L1-pre): время стоит (осада запирает время) — прогон обрывается «время не идёт»',
                          base=W12 / 'spain-win' / 'L1-pre.tsg', prep=None, run=[('until_spain', 1), ('days', 30)], watch=[25]),
     'lose-spain': dict(desc='Поражение SPAIN: высадка 1 (spain-win/L1-pre) → вход в 25 → бегство (окно выхода, подтверждение)',

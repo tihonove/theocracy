@@ -5,7 +5,7 @@
 // 44 записи [армия, остаток, дни, армия столицы, затухание, отряд, таймер]; отряды Realm) и на датах вех — память ИИ из
 // .tsg целиком (+ запас героев, команды отрядов). Сравнение побитовое.
 import { describe, expect, it } from 'vitest';
-import { CASTES, rngNext, type GameEvent, type GameState, type ManList } from '../src/core/index.ts';
+import { CASTES, type GameEvent, type GameState, type ManList } from '../src/core/index.ts';
 import {
   aiLines, aiRecord, aiSave, aiView, asLine, hasAi, lineView, runTo, vehicle,
 } from './lib/ai-oracle.ts';
@@ -13,7 +13,8 @@ import { diff, flat, show } from './lib/realm-oracle.ts';
 
 const REC: Record<string, string> = { daily: 'trace-daily', long: 'trace-long' };
 const saves = (id: string) => aiRecord<{ saves: { file: string; day: number }[] }>(REC[id] ?? id).saves;
-const HERO_DEATH = { day: 518662, calls: 4 }; // число: смерть героя игрока от голода — 4 вызова ГСЧ эталона (ai-oracle-records)
+// Смерть героя игрока от голода (518662, 4 вызова ГСЧ эталона) — с этапа 28 порт тратит их сам: предметы умершего падают
+// cMitemObj (economy/food.ts dropItemsClosed; tests/late-fixes.test.ts) — поправка не нужна.
 
 /** Прогон от вехи `from` до `to` (по умолчанию — до конца трассы): расхождения со строками трассы и вехами. */
 function chain(id: string, from: string, to?: number, prep?: (s: GameState) => void): { bad: string[]; s: GameState; ev: GameEvent[]; lines: number; tsg: number } {
@@ -26,7 +27,6 @@ function chain(id: string, from: string, to?: number, prep?: (s: GameState) => v
   let nl = 0, nt = 0;
   const ev = runTo(s, end, undefined, st => {
     const d = st.save.game.realm.day;
-    if (id === 'long' && d === HERO_DEATH.day) for (let k = 0; k < HERO_DEATH.calls; k++) rngNext(st.rng.main);
     const l = lines.get(d);
     if (l) {
       nl++;
@@ -64,7 +64,7 @@ describe.skipIf(!has('long'))('С2 long: вехи по 50 суток (829 сут
     expect(r.bad.join('\n')).toBe('');
     expect(r.tsg).toBe(1);
   });
-  it('a001 → конец (518887) сплошь: одно расхождение ГСЧ — смерть героя игрока (518662, +4 вызова, не ИИ), с поправкой — побитово', () => {
+  it('a001 → конец (518887) сплошь — побитово (смерть героя 518662: предметы падают — 4 вызова ГСЧ, этап 28)', () => {
     const r = chain('long', 'a001.tsg');
     expect(r.bad.join('\n')).toBe('');
     expect(r.ev.filter(e => e.type === 'aiScout')).toHaveLength(11); // число: переброски С2 (scenarios.md С13)

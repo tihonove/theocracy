@@ -141,6 +141,9 @@
   19, 26, 38 после 4 суток (`notes-A.md` п. 7) — не ИИ, в допущения не вынесены. Менеджер спринта уведомлён.
 
 ## Входящие
+- 2026-11-26, **этап 28** (К2, решено без человека): Д-В2-1 (4 вызова ГСЧ эталона при смерти героя игрока 518662) — это
+  падение его 2 предметов (cMitemObj, Man_Die → FUN_080974d0), теперь делает экономика порта (`economy/food.ts dropItemsClosed`).
+  Поправка `HERO_DEATH.calls` убрана из `tests/ai-oracle-records.test.ts` и `ai-oracle-trace.test.ts` — трасса long побитово без неё.
 - 2026-11-14, от этапа 10: шов Realm → ИИ — команды `aiUnitEnters`, `aiAddForce`, `aiArmyToUnit`, `aiSpawnArmy`,
   `aiPlaceWorkers` (объявлены в `port/src/realm/`, шлются через `ctx.dispatch`; с заглушкой ИИ — `unhandled`, армия-число
   пропадает): исполнители — ваши. Сценарии Е1×2, Е2 этапа 10 (`stages/10-realm/out/scenarios.md`) сверены частично: порядок

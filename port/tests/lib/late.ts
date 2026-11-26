@@ -197,9 +197,17 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     visit++;
   };
   s.timer.locks = 0;
+  let attacked = 0;
   for (const st of rec.steps) {
     const kind = st.step[0] as string;
     if (kind.startsWith('date')) { s.save.game.realm.day = st.day; continue; }
+    if (kind === 'enter_attacked') { // вход в провинцию, где высадились испанцы (событие attacked эталона: какая; null — высадки к игроку нет)
+      const a = rec.events.filter(e => e.kind === 'attacked')[attacked++];
+      if (a?.prov == null) continue;
+      tick([{ type: 'enterProvince', province: a.prov as number }], 0);
+      handleProvince(false);
+      continue;
+    }
     if (kind === 'enter') {
       tick([{ type: 'enterProvince', province: st.step[1] as number }], 0);
       handleProvince(false);

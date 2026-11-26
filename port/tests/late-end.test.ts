@@ -1,5 +1,5 @@
 // Конец партии против эталона (этап 28, кусок К2; критерий 7): победа (YOU WIN) и поражение (GAME OVER AZTEC/SPAIN) — сцена
-// эталона от сохранения «накануне» (stages/28-verify-late/src/late_oracle.py: win, lose-aztec, lose-spain; записи
+// эталона от сохранения «накануне» (stages/28-verify-late/src/late_oracle.py: win, lose-aztec, famine, lose-spain-end; записи
 // work/28-verify-late/scenes/<сцена>/, срез stages/28-verify-late/out/records/<сцена>.json) до окна конца партии, кадр окна и
 // что после Ok. Порт от того же before.tsg со всеми настоящими модулями (tests/lib/late.ts): (1) те же сутки — ГСЧ, владельцы,
 // обработчик, ИИ — до конца; (2) конец партии в те же сутки с тем же кодом; (3) окно — тот же кадр (кадр эталона против
@@ -40,7 +40,7 @@ const SCENES: EndScene[] = [
   // критерий 8: новая партия без действий игрока (pt-famine) — голод в 25, пустая провинция → нейтралам, GAME OVER;
   // сверка по суткам — 828 суток (ГСЧ, владельцы, обработчик, ИИ, люди в списках и запасы 25)
   { id: 'famine', code: GAME_END.aztec, result: 'lost', log: /GAME OVER \(AZTEC\)/, credits: false, app: true },
-  { id: 'lose-spain', code: GAME_END.spain, result: 'lost', log: /GAME OVER \(SPAIN\)/, credits: false, app: false },
+  { id: 'lose-spain-end', code: GAME_END.spain, result: 'lost', log: /GAME OVER \(SPAIN\)/, credits: false, app: true },
 ];
 
 const ev = (r: SceneRecord, kind: string) => r.events.find(e => e.kind === kind);
