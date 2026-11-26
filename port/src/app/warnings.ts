@@ -72,7 +72,7 @@ export function tutorDone(t: Tutor, d: TutorDone): Tutor {
   const off = (i: number) => ({ ...t, flags: t.flags.map((f, k) => k === i ? false : f) });
   switch (d.kind) {
     case 'assigned': return FOOD_TYPES.has(d.btype) ? off(0) : RAW_TYPES.has(d.btype) ? off(1) : t;
-    case 'info': return off(2);
+    case 'info': return off(2); // число: байт +6
     case 'placed': return off(d.btype === CAMP_TYPE ? 5 : 3); // число: байты +9 / +7
     case 'exit': return off(4); // число: байт +8
   }
@@ -105,7 +105,7 @@ export const warningDuration = (): number => WARNING_DURATION;
 
 /** Глобальные FUN_081d86d0: _DAT_084ca124 — кадр последнего предупреждения, _DAT_084ca12c — кадр последнего обхода,
  *  DAT_084ca128 — итог обхода (0 — нет живого наместника или дворца, 1 — есть, 2 — дворец улучшен до Education Centre). */
-export interface GovWarn { lastWarn: number; lastScan: number; scan: 0 | 1 | 2 }
+export interface GovWarn { lastWarn: number; lastScan: number; scan: 0 | 1 | 2 } // число: итог обхода DAT_084ca128
 export const govWarnIdle = (): GovWarn => ({ lastWarn: -GOV_PERIOD - 1, lastScan: -GOV_PERIOD - 1, scan: 0 });
 const GOV_PERIOD = 100; // число: FUN_081d86d0 — VM_GetFrameCounter() − … < 100 / > 100
 
@@ -123,17 +123,17 @@ const NO_WARN_CASTES: ReadonlySet<number> = new Set([C.JudasPriest, C.JudasPries
 
 /** Обход FUN_081d86d0 (раз в 100 кадров): живой одиночка-наместник владельца (+0xb3 = 7, HP > 0, не умирает/призрак) —
  *  тогда по дворцам (тип 0x26): улучшен (vslot26) — 2, иначе 1 (2 не понижается). */
-export function governorScan(p: Province): 0 | 1 | 2 {
+export function governorScan(p: Province): 0 | 1 | 2 { // число: итог обхода DAT_084ca128
   const gov = (p.men[p.owner]?.singles ?? []).some(m => m.casteField === C.Governor && alive(m));
   if (!gov) return 0;
-  let r: 0 | 1 | 2 = 0;
-  for (const b of p.buildings) if (b.type === T_PALACE) r = b.upgraded ? 2 : r === 2 ? 2 : 1;
+  let r: 0 | 1 | 2 = 0; // число: итог обхода DAT_084ca128
+  for (const b of p.buildings) if (b.type === T_PALACE) r = b.upgraded ? 2 : r === 2 ? 2 : 1; // число: FUN_081d86d0 — 2 «Education Centre» не понижается
   return r;
 }
 
 /** FUN_081d86d0(провинция, человек, здание) в кадре `frame`: ключ предупреждения или null; новое состояние глобальных. */
 export function governorWarning(g: GovWarn, frame: number, p: Province, m: Man, b: Building): { g: GovWarn; key: string | null } {
-  if (NO_WARN_CASTES.has(m.casteField) || m.casteField === C.Governor) return { g, key: null }; // vslot42 6/7 (наместник — 2, но не работник)
+  if (NO_WARN_CASTES.has(m.casteField)) return { g, key: null }; // vslot42 6/7
   if (frame - g.lastWarn < GOV_PERIOD) return { g, key: null };
   let st = g;
   if (frame - g.lastScan > GOV_PERIOD) st = { ...st, lastScan: frame, scan: governorScan(p) };
@@ -142,7 +142,7 @@ export function governorWarning(g: GovWarn, frame: number, p: Province, m: Man, 
     if (b.type === T_ARMOURER) return { g: st, key: null };
     return { g: { ...st, lastWarn: frame }, key: 'warning_governor1' };
   }
-  if (ANIMAL_CLASS.has(b.type) || st.scan !== 2) return { g: st, key: null };
+  if (ANIMAL_CLASS.has(b.type) || st.scan !== 2) return { g: st, key: null }; // число: DAT_084ca128 != 2
   return { g: { ...st, lastWarn: frame }, key: 'warning_governor2' };
 }
 

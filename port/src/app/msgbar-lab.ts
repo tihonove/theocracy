@@ -6,12 +6,12 @@
 // msgs — ключи .sdb по порядку (provmsg_* — срок подсказки обучения, прочие — 1000); ticks — Process 0x40 после последнего.
 
 import type { GameState } from '../core/index.ts';
-import type { FileSource, Frame, Resources } from '../view/index.ts';
+import type { FileSource, Frame } from '../view/index.ts';
 import { createFrame } from '../view/index.ts';
-import { msgBarTextWidth, msgBarWindow, paintMsgBarText, paintProvinceScreen } from '../view/province/index.ts';
+import { paintProvinceScreen } from '../view/province/index.ts';
 import { C, teachesForever } from '../economy/index.ts';
 import { provinceLabScreen, type ProvinceLabOpts } from './lab-views.ts';
-import { msgBarEmpty, msgBarPost, msgBarScroll, msgBarShown, msgBarTick, type MsgBar } from './msgbar.ts';
+import { msgBarEmpty, msgBarPost, msgBarShown, msgBarTick, paintMsgBar, type MsgBar } from './msgbar.ts';
 import { AppSession } from './session.ts';
 import { governorScan, governorWarning, govWarnIdle, TUTOR_DURATIONS } from './warnings.ts';
 import type { LabView } from '../lab/views.ts';
@@ -21,15 +21,6 @@ export interface MsgBarLabOpts extends ProvinceLabOpts { msgs?: string[]; ticks?
 export function msgBarLabOpts(q: URLSearchParams, base: ProvinceLabOpts): MsgBarLabOpts {
   const m = q.get('msgs'), t = Number(q.get('ticks'));
   return { ...base, msgs: m ? m.split(',').filter(Boolean) : undefined, ticks: q.get('ticks') !== null && !Number.isNaN(t) ? t : undefined };
-}
-
-/** Нарисовать полосу (Paint 0x818e4f0): показываемое сообщение, сдвиг — только если строка та же, что в прошлый Process. */
-export function paintMsgBar(f: Frame, res: Resources, b: MsgBar): void {
-  const s = msgBarShown(b);
-  if (!s) return;
-  const text = 'help' in s ? s.help : res.str(s.msg.key), key = 'help' in s ? s.help : s.msg.id;
-  const dx = key === b.last ? msgBarScroll(b.same, msgBarTextWidth(res, text), msgBarWindow(res).w) : msgBarScroll(0, 0, 0);
-  paintMsgBarText(f, res, text, 'help' in s ? false : s.msg.red, dx);
 }
 
 /** Сообщения по условиям состояния (вид без msgs): наместник (FUN_081d86d0 на первом рабе и первой постройке не-школе / школе),

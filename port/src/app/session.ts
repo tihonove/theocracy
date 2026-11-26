@@ -58,6 +58,8 @@ import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import type { SettingsUi } from '../view/panels/index.ts';
+import { msgBarEmpty, msgBarPost, msgBarTick, paintMsgBar, type MsgBar } from './msgbar.ts';
+import { governorWarning, govWarnIdle, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -100,6 +102,11 @@ export class AppSession {
   readonly frame: Frame = createFrame();
   /** Журнал действий и событий ядра (для отладки и тестов). */
   readonly log: (Action | GameEvent)[] = [];
+  /** Этап 24, кусок Б: полоса сообщений открытой провинции (cVOProvMsgBar DAT_084c9134; при входе — новая), подсказки обучения
+   *  (DAT_0865a664 и флаги — глобальные, не в сохранении) и глобальные предупреждения наместника — app/msgbar.ts, warnings.ts. */
+  msgBar: MsgBar = msgBarEmpty();
+  tutor: Tutor = tutorOff();
+  private govWarn: GovWarn = govWarnIdle();
   private pending: Promise<void> = Promise.resolve();
   /** Входов/выходов провинции в очереди `pending` (ещё не посланы ядру). */
   private transits = 0;
@@ -334,6 +341,7 @@ export class AppSession {
           const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
+          this.tutor = tutorNew(); // этап 24: «Single Player» (cApplication::Start case 1) — DAT_0865a664 = 0, флаги 1
           this.missionWins.reset(this.log.length);
           this.music.enable(cdTracksOf(state.settings)); // этап 22: CD Tracks из .gamesettings при создании партии (FUN_0817b410) 📖 §4
           // этап 21: кнопка паузы cVOTime при старте партии — нажата дважды за кадр (тот же AO: ch 0, затем ch 1 was=0 ✅ все
@@ -346,6 +354,7 @@ export class AppSession {
         this.enterScreen(a.province, true);
         break;
       case 'quitGame':
+        this.tutor = tutorOff(); // этап 24: конец «Single Player» — DAT_0865a664 = −1
         this.missionWins.reset(this.log.length);
         this.pending = this.pending.then(() => { this.game = null; });
         break;
@@ -406,6 +415,7 @@ export class AppSession {
         });
         break;
       case 'loadSlot':
+        if (this.shell.slotsFrom === 'menu') this.tutor = tutorOff(); // этап 24: загрузка из главного меню (case 4) — счётчик −1; из партии — идёт дальше
         this.pending = this.pending.then(async () => {
           const b = await this.saves.get(slotPath(a.slot));
           if (b) {
@@ -438,6 +448,7 @@ export class AppSession {
       const prov = provBoundCam(cam, { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
         playerTribe: sc.people?.playerTribe ?? 0, speed: this.game.state.save.game.settings51 });
       if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
+      this.msgBar = msgBarEmpty(this.msgBar.clock); // этап 24: cVOProvince при входе — новая полоса (FUN_0818c8f0), часы DAT_08646880 общие
       // этап 21: вход — нажатие кнопки текущего вида (FUN_080befe0 по 0x2d функции вида при входе, cProvince ~0x81c… 📖) —
       // у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓
       for (let k = 0; k < 2; k++) this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state); // число: два нажатия ✅ записи этапа 21
@@ -501,7 +512,9 @@ export class AppSession {
         this.shell = shellProvinceFrame(sl.state, this.frames, this.hit());
         for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
+      const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
       const ev = this.game.runner.stepBy(dtUs);
+      this.msgFrame(f0, from, work);
       if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit()); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
@@ -516,6 +529,56 @@ export class AppSession {
   // ---------------------------------------------------------------- этап 8: итоги боя и конец партии
   /** Окно конца партии (cVOMissionInfo, код Realm_CheckGameEnd): поверх всего, партия стоит. */
   gameOver: { code: number; layout: IntroLayout; scroll: ScrollState; pressed: string | null } | null = null;
+
+  // ---------------------------------------------------------------- этап 24, кусок Б: полоса сообщений провинции
+  /** Открытая провинция (экран провинции, ядро в ней) и её номер; иначе null. */
+  private openProvince(): number | null {
+    const g = this.game, i = this.shell.province, sc = g?.state.screen;
+    return g && i !== null && this.shell.screen === 'game' && sc?.kind === 'province' && sc.province === i ? i : null;
+  }
+  private infoWas = false;
+
+  /** Назначения людей игрока открытой провинции до кадра (AssignMan/UnassignMan — по разнице, warnings.ts). */
+  private workBefore(): Map<number, number> | null {
+    const i = this.openProvince(), p = i !== null ? this.game!.state.save.game.realm.provinces.items[i] : undefined;
+    return p ? workSnapshot(p, playerTribeOf(this.game!.state)) : null;
+  }
+
+  /** Кадры провинции этого такта: Process 0x40 полосы, шаг подсказок обучения (начало cProvince::Do), затем предупреждения
+   *  событий такта и назначений (наместник), флаги обучения; Province Info открыт — флаг provmsg_3 (FUN_0807b7e0). */
+  private msgFrame(f0: number, from: number, work: Map<number, number> | null): void {
+    const g = this.game!, st = g.state;
+    const info = !!this.shell.prov?.panels?.info || (this.shell.realmPanels?.info ?? null) !== null;
+    if (info && !this.infoWas) this.tutor = tutorDone(this.tutor, { kind: 'info' });
+    this.infoWas = info;
+    for (let k = from; k < this.log.length; k++) if ((this.log[k] as GameEvent).type === 'leftProvince') this.tutor = tutorDone(this.tutor, { kind: 'exit' });
+    const i = this.openProvince();
+    if (i === null) return;
+    const p = st.save.game.realm.provinces.items[i], tribe = playerTribeOf(st), n = Math.max(0, provinceFrames(st) - Math.max(0, f0));
+    for (let k = 0; k < n; k++) {
+      this.msgBar = msgBarTick(this.msgBar);
+      if (tutorActive(st.save.game.scenarioId, i, hostilesPresent(p, tribe))) {
+        const r = tutorStep(this.tutor);
+        this.tutor = r.tutor;
+        if (r.post) this.msgBar = msgBarPost(this.msgBar, r.post.key, r.post.duration);
+      }
+    }
+    for (let k = from; k < this.log.length; k++) {
+      const e = this.log[k] as GameEvent;
+      const key = warningOfEvent(e, i);
+      if (key) this.msgBar = msgBarPost(this.msgBar, key);
+      const x = e as GameEvent & { province?: number; btype?: number; tribe?: number };
+      if (e.type === 'buildingPlaced' && x.province === i && x.tribe === tribe) this.tutor = tutorDone(this.tutor, { kind: 'placed', btype: x.btype ?? -1 });
+    }
+    if (work && p) {
+      for (const c of workChanges(work, p, tribe)) {
+        if (c.assigned) this.tutor = tutorDone(this.tutor, { kind: 'assigned', btype: c.building.type });
+        const r = governorWarning(this.govWarn, provinceFrames(st), p, c.man, c.building);
+        this.govWarn = r.g;
+        if (r.key) this.msgBar = msgBarPost(this.msgBar, r.key);
+      }
+    }
+  }
 
   /** События такта: конец боя в открытой провинции — окно итогов; исход партии — окно конца (этап 8). */
   private afterEvents(from: number): void {
@@ -646,6 +709,7 @@ export class AppSession {
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
+      bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
       people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 

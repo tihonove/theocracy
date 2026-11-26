@@ -168,7 +168,9 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   if (isCommand(c, 'educationCount')) { // стрелки числа рабов пирамиды (cVOAdjustableNumber; команду шлёт панель, этап 16)
     const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
     if (!p || !b?.school || teachesForever(b)) return reject('нет пирамиды');
-    stepEducationCount(b, c.delta); // false — у оригинала предупреждение warning_noslaveedu (cWarningMsg); у порта его нет (stages/16-panels-rest/out/assumptions.md)
+    // FUN_081b92d0 IncEducationCount: рабов не больше числа — в открытой провинции (vslot54 realMode) cWarningMsg
+    // warning_noslaveedu в полосу сообщений (этап 24, кусок Б: событие → app/warnings.ts); команду шлёт панель открытой провинции
+    if (!stepEducationCount(b, c.delta) && c.delta > 0) ctx.emit({ type: 'warning', text: 'warning_noslaveedu' });
     return true;
   }
   if (isCommand(c, 'buyGovernor')) {

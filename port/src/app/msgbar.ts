@@ -16,6 +16,9 @@
 //   чётный проход — 5 − m, нечётный — 5 − (период − m). Ширина строки — GetTextLength шрифта small_black (DAT_085bfba0).
 // Подсказку под курсором (+0x78, +0x7c, GetHelpText) рисует кусок В — здесь для неё оставлено поле `help` (тот же Paint).
 
+import type { Frame, Resources } from '../view/index.ts';
+import { msgBarTextWidth, msgBarWindow, paintMsgBarText } from '../view/province/index.ts';
+
 /** Сообщение полосы: ключ строки .sdb (cLocaleEntry), шрифт, срок по часам полосы; `id` — чтобы отличать одинаковые строки
  *  (оригинал сравнивает указатели строк, у каждого сообщения своя копия). */
 export interface BarMsg { id: number; key: string; red: boolean; expire: number }
@@ -78,4 +81,13 @@ export function msgBarScroll(same: number, w: number, win: number): number {
   if (same <= SCROLL_DELAY || w + TEXT_DX <= win) return TEXT_DX;
   const period = w + SCROLL_DELAY - win, t = same - SCROLL_DELAY, m = t % period;
   return Math.floor(t / period) % 2 === 0 ? TEXT_DX - m : TEXT_DX - (period - m); // число: чётный/нечётный проход
+}
+
+/** Нарисовать полосу (Paint 0x818e4f0): показываемое сообщение, сдвиг — только если строка та же, что в прошлый Process. */
+export function paintMsgBar(f: Frame, res: Resources, b: MsgBar): void {
+  const s = msgBarShown(b);
+  if (!s) return;
+  const text = 'help' in s ? s.help : res.str(s.msg.key), key = 'help' in s ? s.help : s.msg.id;
+  const dx = key === b.last ? msgBarScroll(b.same, msgBarTextWidth(res, text), msgBarWindow(res).w) : msgBarScroll(0, 0, 0);
+  paintMsgBarText(f, res, text, 'help' in s ? false : s.msg.red, dx);
 }
