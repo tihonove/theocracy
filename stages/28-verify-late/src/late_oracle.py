@@ -98,9 +98,9 @@ class DayTracer:
     """На каждую новую дату Realm — первый устойчивый снимок (два чтения подряд равны): ГСЧ + day_snap. Снимок с датой D —
     после суточного шага дня D−1 (этап 11)."""
 
-    def __init__(self, mem, path, period=0.003):
+    def __init__(self, mem, path, period=0.003, extra=None):
         import threading
-        self.mem, self.path, self.period = mem, Path(path), period
+        self.mem, self.path, self.period, self.extra = mem, Path(path), period, extra
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.fo = open(self.path, 'a')
         self.last_day, self.n, self.missed = None, 0, []
@@ -126,6 +126,8 @@ class DayTracer:
                         if self.last_day is not None and d1 != self.last_day + 1:
                             self.missed.append([self.last_day, d1])
                         self.last_day = d1
+                        if self.extra:
+                            a['extra'] = self.extra(self.mem)
                         self.fo.write(json.dumps({'day': d1, 't': round(time.time(), 3), 'rng': r1, **a},
                                                  separators=(',', ':')) + '\n')
                         self.fo.flush()
@@ -139,6 +141,26 @@ class DayTracer:
         self.th.join(5)
         self.fo.close()
         return self.n
+
+
+def prov_watch(provs):
+    """Трасса суток (К2): по провинции — число людей в списках по племенам (prov_lists: отряды с членами + одиночки, живые и
+    мёртвые) и запас построек провинции (Σ stock по 7 ресурсам). → fn(mem) для DayTracer(extra=…)."""
+    def f(m):
+        R = m.u32(REALM_PTR)
+        pp = coll(m, R + 0x1468)
+        bl = m.blds()
+        out = {}
+        for i in provs:
+            P = pp[i]
+            men = {str(t): sum(len(g) for g in v['groups']) + len(v['singles']) for t, v in prov_lists(m, P).items()}
+            st = [0] * 7
+            for b in bl.values():
+                if b['prov'] == P:
+                    st = [a + x for a, x in zip(st, b['stock'])]
+            out[str(i)] = dict(men=men, stock=st)
+        return out
+    return f
 
 
 # ---------------------------------------------------------------- сеанс
@@ -190,9 +212,7 @@ class LS(Session):
         cl = clean(txt)
         nl = self.log().count('LINES =')
         if 'YOU WIN' in txt or 'GAME OVER' in txt:
-            self.live('sleep 2')
-            self.shot(f'end-{last}')
-            self.ev('gameEnd', log=cl[-30:])
+            after_end(self, last, cl)
             raise GameEnd(last)
         if nl > self.lines_seen:
             self.lines_seen = nl
@@ -400,8 +420,7 @@ def exit_province(s):
             s.shot('stuck', park=(400, 560))
             raise RuntimeError('не вышли в Realm')
         if 'GAME OVER' in tail or 'YOU WIN' in tail:
-            s.shot(f'end-exit-{k}')
-            s.ev('gameEnd', log=clean(tail)[-30:])
+            after_end(s, s.day(), clean(tail))
             raise GameEnd(s.day())
         if 'LINES =' in tail and s.log().count('LINES =') > s.lines_seen:
             s.live('sleep 1.5')
@@ -448,6 +467,29 @@ def enter_province(s, i):
     return s.since()
 
 
+# ---------------------------------------------------------------- конец партии (К2, критерий 7)
+def after_end(s, tag, cl):
+    """Окно конца партии (YOU WIN / GAME OVER): два кадра (свиток едет — порт подбирает положение), событие gameEnd
+    (обработчик, владельцы), затем Ok и что дальше (ролик/титры — Space, до главного меню): кадры и журнал — событие afterEnd."""
+    s.live('sleep 2')
+    s.shot(f'end-{tag}', park=REALM_PARK)
+    s.live('sleep 3')
+    s.shot(f'end2-{tag}', park=REALM_PARK)
+    s.ev('gameEnd', log=cl[-30:], mh=s.mh(), owners=owners(s.mem))
+    p0 = len(s.log())
+    s.live(f'move {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 0.3', f'click {BRIEF_OK[0]} {BRIEF_OK[1]}', 'sleep 3')
+    if s.log()[p0:].count('LINES =') == 0 and not re.search('(Inint menu|credit|movie|mpg)', s.log()[p0:], re.I):
+        s.live('key Return', 'sleep 3')     # щелчок мимо — Return (кнопка по умолчанию Ok)
+    for k in range(14):
+        if 'Inint menu buttons' in s.log()[p0:]:
+            break
+        s.shot(f'after-end-{k}')
+        s.live('key space', 'sleep 2.5')
+    s.live('sleep 1')
+    s.shot('after-end-menu')
+    s.ev('afterEnd', log=clean(s.log()[p0:])[-40:], menu='Inint menu buttons' in s.log()[p0:])
+
+
 # ---------------------------------------------------------------- шаги
 def mission(h, i):
     return h['missions'][i - 1]
@@ -456,7 +498,7 @@ def mission(h, i):
 def do_step(s, st, meta):
     """Шаг сцены. ('days', n) | ('until_mission', i, поле, значение) | ('until_timer', k, поле, значение) | ('date', y, m, d) |
     ('date_rel', i, Δ) — дата = срок миссии i + Δ | ('date_timer', k, Δ) | ('owner', prov) | ('give', prov, каста, n) |
-    ('enter', prov)."""
+    ('enter', prov) | ('until_end', с) | ('until_spain', k) | ('kill', prov, племя)."""
     kind = st[0]
     d0 = s.day()
     if kind == 'days':
@@ -499,6 +541,18 @@ def do_step(s, st, meta):
     elif kind == 'enter':
         enter_province(s, st[1])
         inside(s, f'enter{st[1]}', wait=st[2] if len(st) > 2 else 3.0)
+    elif kind == 'until_end':           # время идёт до конца партии (GameEnd из handle_stop)
+        s.run_until(lambda x: False, timeout=st[1], label='end')
+    elif kind == 'until_spain':         # до k-й высадки испанцев (realm+0x838)
+        s.run_until(lambda x: s.mh()['spainEntered'] >= st[1], label=f'spain{st[1]}')
+    elif kind == 'kill':                # подмостки: вход в провинцию, `killtribe t`, выход
+        _, p, tribe = st
+        enter_province(s, p)
+        s.live('sleep 1.5')
+        dismiss_scrolls(s, f'kill{p}')
+        s.con_raw(f'killtribe {tribe}', at=(400, 300), wait=2.0)
+        s.live('sleep 2')
+        exit_province(s)
     else:
         raise ValueError(st)
     row = dict(step=list(st), day=s.day(), date=fmt_day(s.day()), rng=rng(s.mem), frame=s.mem.frame())
@@ -550,6 +604,23 @@ SCENES = {
                 base=W12 / 'm11-m9' / 'after.tsg', prep=[('owner', 2)], run=[('enter', 2), ('days', 2)]),
     'm12': dict(desc='М12 WallChecker: правка «стена разрушена» (complete 1, флаг 1) → сутки: перезарядка → вход в 2: стена сразу снесена',
                 base=W12 / 'm11-m9' / 'after.tsg', js=WALL_EDIT, prep=[('owner', 2)], run=[('days', 1), ('enter', 2), ('days', 2)]),
+    # ---- К2: победа и поражение (критерий 7), голод (8), испанцы и захват пустой провинции (9)
+    'win': dict(desc='Победа: 6-я высадка испанцев (spain-win/L6-pre этапа 12, испанцы перебиты на 1–5) → YOU WIN, Ok → титры → меню',
+                base=W12 / 'spain-win' / 'L6-pre.tsg', prep=None, run=[('until_end', 900)], watch=[25]),
+    'lose-aztec': dict(desc='Поражение AZTEC: в 25 все убиты (defeat-aztec/killed этапа 12) → 10 суток → 25 нейтралам → GAME OVER, Ok → меню',
+                       base=W12 / 'defeat-aztec' / 'killed.tsg', prep=None, run=[('until_end', 600)], watch=[25]),
+    'spain-closed': dict(desc='Высадка 1 в закрытую 25 без входа игрока (spain-win/L1-pre) — бой Emulate, 30 суток или конец партии',
+                         base=W12 / 'spain-win' / 'L1-pre.tsg', prep=None, run=[('until_spain', 1), ('days', 30)], watch=[25]),
+    'lose-spain': dict(desc='Поражение SPAIN: высадка 1 (spain-win/L1-pre) → вход в 25 → бегство (окно выхода, подтверждение)',
+                       base=W12 / 'spain-win' / 'L1-pre.tsg', prep=None, run=[('until_spain', 1), ('enter', 25), ('days', 5)], watch=[25]),
+    'famine': dict(desc='Голод (pt-famine): новая партия (start/t01 этапа 12) без действий игрока до конца партии',
+                   base=W12 / 'start' / 't01.tsg', prep=None, run=[('until_end', 3000)], watch=[25]),
+    'landing2': dict(desc='Высадки испанцев при двух провинциях игрока из таблицы {15, 25, 32, 5}: t01 → `owner 0` над 32 → `date` → высадки 1, 2',
+                     base=W12 / 'start' / 't01.tsg', prep=[('owner', 32), ('date', 1519, 4, 5)],
+                     run=[('until_spain', 1), ('days', 3), ('until_spain', 2), ('days', 3)], watch=[25, 32]),
+    'capture-empty': dict(desc='Захват пустой провинции игрока ИИ: near.tsg этапа 11 (отряд Axocopan 295 в сутках от 25) → `owner 0` над 24 → в 25 `killtribe 0` → сутки',
+                          base=MAIN / 'work/11-ai/scenarios/attack-player-empty2/near.tsg', prep=[('owner', 24), ('kill', 25, 0)],
+                          run=[('days', 4)], watch=[25, 24]),
 }
 
 
@@ -582,7 +653,8 @@ def session(sid, Dd, name, src, steps, trace):
     s.dir_scene = Dd
     meta = dict(id=sid, phase=name, src=str(Path(src).relative_to(MAIN)), err=None, steps=[])
     meta['loaded'] = dict(day=s.day(), date=fmt_day(s.day()), rng=rng(s.mem), mh=s.mh())
-    tr = DayTracer(s.mem, Dd / 'day.jsonl') if trace else None
+    w = SCENES[sid].get('watch')
+    tr = DayTracer(s.mem, Dd / 'day.jsonl', extra=prov_watch(w) if w else None) if trace else None
     try:
         for st in steps:
             stop_check()
@@ -662,12 +734,12 @@ def slice_scene(sid):
         r = json.loads(l)
         daily.append(dict(day=r['day'], rng=[r['rng']['count'], r['rng']['x']], owners=r['owners'],
                           jewel=[t['jewel'] for t in r['tribes'][:8]], mana=r['mana'], rel=rel_key(r['tribes']),
-                          ai=ai_key(r['tribes']), units=unit_rows(r['units']), mh=r['mh']))
+                          ai=ai_key(r['tribes']), units=unit_rows(r['units']), mh=r['mh'], **({'extra': r['extra']} if 'extra' in r else {})))
     def ev(e):
-        keep = {k: e[k] for k in ('kind', 'day', 'frame', 'pframe', 'rng', 'lines', 'where', 'prov', 'by', 'mh', 'owners', 'cmd') if k in e}
+        keep = {k: e[k] for k in ('kind', 'day', 'frame', 'pframe', 'rng', 'lines', 'where', 'prov', 'by', 'mh', 'owners', 'cmd', 'menu') if k in e}
         if 'log' in e:
             keep['log'] = [l for l in e['log'] if re.search(r'(?i)mission|initializ|activat|put |add man|dragon|destruct|'
-                                                         r'captur|lines|spain|escape|battle|surrend|lost|hero|wall|owner', l)][-25:]
+                                                         r'captur|lines|spain|escape|battle|surrend|lost|hero|wall|owner|win|game over|menu|credit|mpg|starv|unit', l)][-25:]
         return keep
     rec = dict(id=sid, desc=sc['desc'], base=sc['base'], edited=sc['edited'], prepSteps=prep and prep['steps'],
                prepEvents=prep and [ev(e) for e in prep['events'] if e['kind'] != 'console' or 'date' in e.get('cmd', '')],

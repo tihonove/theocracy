@@ -23,6 +23,10 @@ import { selap } from './realm.ts';
 import { fnv, playWorld } from '../playthrough/lib/play.ts';
 import { diffPaths } from '../playthrough/lib/control.ts';
 
+/** Суток сверх дня конца партии эталона, которые порт ещё может пройти (конец позже — расхождение видно в тесте). */
+const END_SLACK = 2; // число: сутки запаса
+/** Предел тактов «суток» одного шага (длинные сцены К2: голод — годы). */
+const MAX_TICKS = 4000; // число: предел тактов
 /** Сдвиг счётчика кадров эталона относительно кадров провинции порта (0 — по окнам итога М9/М11, scenarios.md). */
 export const ENTRY_LAG = 0; // число: кадров сдвига счётчика эталона (не баланс)
 export const RECREATE = 'python3 -I stages/28-verify-late/src/late_oracle.py <сцена> && … slice <сцена> (живой эталон; stages/28-verify-late/out/scenarios.md)';
@@ -33,7 +37,8 @@ export const hasRecord = (id: string): boolean => existsSync(recPath(id));
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Mh { cur: number; missions: number[][]; timers: (number | null)[][]; spainEntered: number }
-export interface Daily { day: number; rng: [number, number]; owners: number[]; jewel: number[]; mana: number[][]; rel: string; ai: string; units: number[][]; mh: Mh }
+export interface ProvWatch { men: Record<string, number>; stock: number[] }
+export interface Daily { day: number; rng: [number, number]; owners: number[]; jewel: number[]; mana: number[][]; rel: string; ai: string; units: number[][]; mh: Mh; extra?: Record<string, ProvWatch> }
 export interface Ev { kind: string; day: number; frame: number; rng: { count: number; x: number }; lines?: number; where?: string; prov?: any; by?: Record<string, number>; mh?: Mh; owners?: number[]; log?: string[] }
 export interface Step { step: any[]; day: number; date: string; rng: { count: number; x: number }; frame: number }
 export interface SceneRecord {
@@ -78,6 +83,20 @@ export function dailyOf(s: GameState): Daily {
   };
 }
 
+/** Трасса К2 (late_oracle.py prov_watch): люди в списках провинции по племенам (отряды с членами + одиночки, живые и мёртвые)
+ *  и Σ запаса построек провинции по 7 ресурсам. */
+export function watchOf(s: GameState, provs: number[]): Record<string, ProvWatch> {
+  const out: Record<string, ProvWatch> = {};
+  for (const i of provs) {
+    const p = s.save.game.realm.provinces.items[i], men: Record<string, number> = {};
+    p.men.forEach((l, t) => { const n = l ? menOf(l).length : 0; if (n) men[String(t)] = n; });
+    const stock = [0, 0, 0, 0, 0, 0, 0]; // число: 7 ресурсов
+    for (const b of p.buildings) b.stock.forEach((v, r) => { stock[r] += v; });
+    out[String(i)] = { men, stock };
+  }
+  return out;
+}
+
 /** Люди провинции по «племя:каста:alive|dead» (как prov_snapshot эталона: все, у кого prov — эта провинция). */
 export function menBy(s: GameState, i: number): Record<string, number> {
   const p = s.save.game.realm.provinces.items[i], by: Record<string, number> = {};
@@ -100,6 +119,8 @@ export interface SceneRun {
   rngTrace: [string, number, number][];
   /** Окна-свитки порта: [сутки обработчика миссий в момент, ключ текста]. */
   windows: [number, string][];
+  /** Конец партии у порта (событие outcome): сутки Realm, исход, код Realm_CheckGameEnd. */
+  end?: { day: number; result: string; code?: number };
   /** Входы в провинцию: снимок порта после входа и после выхода. */
   visits: { prov: number; auto: boolean; byPort: Record<string, number>; byOracle: Record<string, number> | undefined; frames: number; mhInside: Mh; mhInsideOracle?: Mh; mhAfter: Mh; mhAfterOracle?: Mh; ownersAfter: number[]; ownersAfterOracle?: number[]; escape: boolean }[];
 }
@@ -121,13 +142,16 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     const e = stepInPlace(s, { dtUs: dt, commands: cmds }, mods, P, world);
     out.ev.push(...e);
     for (const x of e) if (x.type === 'missionInfo') out.windows.push([s.save.game.missions.day, (x as any).text]); // сутки обработчика (DailyTick)
+    for (const x of e) if (x.type === 'outcome' && !out.end) out.end = { day: s.save.game.realm.day, result: (x as any).result, code: (x as any).code };
     return e;
   };
   const check = (): void => {
     const l = lines.get(s.save.game.realm.day);
     if (!l) return;
     out.lines++;
-    const d = diffPaths(dailyOf(s), l);
+    const port = dailyOf(s);
+    if (l.extra) port.extra = watchOf(s, Object.keys(l.extra).map(Number));
+    const d = diffPaths(port, l);
     if (d.length) out.daily.push({ day: l.day, diff: d });
   };
   // события эталона по порядку: входы (щелчком и автовход) — снимки и выход
@@ -182,8 +206,14 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
       continue;
     }
     // сутки по одной на такт до даты, на которой эталон остановился
+    days(st.day);
+  }
+  // конец партии у эталона (GameEnd: шаг не записан) — сутки до дня конца (+ запас), пока партия идёт
+  if (rec.gameEnd != null) days(rec.gameEnd + END_SLACK);
+  return out;
+  function days(until: number): void {
     let guard = 0;
-    while (s.save.game.realm.day < st.day && s.flow === 'playing' && guard++ < 4000) { // число: предел тактов
+    while (s.save.game.realm.day < until && s.flow === 'playing' && guard++ < MAX_TICKS) {
       const d = s.save.game.realm.day;
       s.timer.locks = 0;
       tick([], s.save.game.realm.msPerDay * 1000); // число: мс → мкс
@@ -191,7 +221,6 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
       if (s.save.game.realm.day !== d) check();
     }
   }
-  return out;
 }
 
 /** Окна эталона: [вид, сутки обработчика (или Realm), число строк] — свитки Realm (брифинги, окна миссий), окна при входе и итоги. */
