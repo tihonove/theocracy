@@ -28,7 +28,7 @@ import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side
 import { FOOTPRINTS } from '../economy/index.ts';
 import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './selection.ts';
 import { keySelect, keySelectOf, provKeyRoute } from './keysel.ts';
-import { groupKeyOf, recallSlots, sameCasteSlots, workersSlots } from './keygroups.ts';
+import { groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from './keygroups.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
@@ -309,6 +309,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
         const cur = selSlotsOf(st.prov);
         let next: SelSlots | null = null;
         if (gk.kind === 'store') actions.push({ type: 'command', command: { type: 'manSetStore', ...base, set: gk.set, men: selCompact(cur) } });
+        else if (gk.kind === 'relayout') for (const c of relayoutCommands(pc.province, pc.playerTribe, st.province, cur)) actions.push({ type: 'command', command: c });
         else if (gk.kind === 'kill') { if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menKill', ...base, men: selCompact(cur) } }); }
         else if (gk.kind === 'recall') next = recallSlots(pc.province, pc.playerTribe, gk.set, cur);
         else if (gk.kind === 'sameCaste') next = sameCasteSlots(pc.province, pc.playerTribe, cur);

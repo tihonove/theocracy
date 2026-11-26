@@ -43,6 +43,9 @@ declare module '../core/command.ts' {
     teamLayout: { tribe: number; province: number; leader: number; grid: number; template: number };
     /** 0x30 CCT_TEAM_CopyFormation: сетку `from` — в сетку `to`. */
     teamCopy: { tribe: number; province: number; leader: number; from: number; to: number };
+    /** Окно построений (FUN_08180230, радио 4 строев DAT_08646850): +0x1bc := `grid` прямой записью, без «трубы» и без
+     *  раскладки (с Shift окно перед этим шлёт 0x30 CopyFormation(текущая → `grid`)). */
+    teamSetGrid: { tribe: number; province: number; leader: number; grid: number };
     /** 0x33 CCT_TEAM_AssembleFormation. */
     teamAssemble: { tribe: number; province: number; leader: number };
     /** «Труба» 6 (Ctrl + цифра): набор `set` (0…9) := выделенные `men` по ячейкам SelectedMen. */
@@ -164,7 +167,7 @@ export function copyFormation(c: MoveCtx, leader: Man, from: number, to: number)
 /** Команды отряда, строя и наборов; true — команда этого модуля. */
 export function teamCommand(s: GameState, c: Command, ctx: SimContext): boolean {
   const known = isCommand(c, 'teamAdd') || isCommand(c, 'teamPlace') || isCommand(c, 'teamLayout') || isCommand(c, 'teamCopy')
-    || isCommand(c, 'teamAssemble') || isCommand(c, 'formation') || isCommand(c, 'leaveSquad') || isCommand(c, 'manSetStore') || isCommand(c, 'menKill');
+    || isCommand(c, 'teamAssemble') || isCommand(c, 'teamSetGrid') || isCommand(c, 'formation') || isCommand(c, 'leaveSquad') || isCommand(c, 'manSetStore') || isCommand(c, 'menKill');
   if (!known) return false;
   const reject = (why: string) => { ctx.emit({ type: 'unhandled', command: c, reason: `отряд: ${why}` }); return true; };
   if (s.screen.kind !== 'province' || s.screen.province !== c.province) return reject('провинция не открыта');
@@ -198,6 +201,13 @@ export function teamCommand(s: GameState, c: Command, ctx: SimContext): boolean 
     return true;
   }
   if (isCommand(c, 'teamLayout')) { const L = man(c.leader); if (L) layoutGrid(mc, L, c.grid, c.template, FORMATION_TEMPLATES); return true; }
+  if (isCommand(c, 'teamSetGrid')) {
+    const L = by.get(c.leader);
+    if (!L || !IS_LEADER_CASTE[L.caste]) return reject('SetActFormation: not leader');
+    if (c.grid < 0 || c.grid >= GRIDS) return reject('bad formation index');
+    L.unk1bc = c.grid;
+    return true;
+  }
   if (isCommand(c, 'teamAssemble')) { const L = man(c.leader); if (L) assemble(mc, L); return true; }
   if (isCommand(c, 'teamCopy')) {
     const L = man(c.leader);

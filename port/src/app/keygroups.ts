@@ -12,14 +12,16 @@
 //   0xf (d) — «труба» 0x25 → FUN_081c2ac0: Man_Die каждому выделенному (combat/team.ts menKill);
 //   0x45 (Tab) — центр камеры на очередном выделенном (FUN_081bffc0 → FUN_081e74d0) — в порте не сделан ❓;
 //   0x25 (z) при флаге отладки DAT_084c9124 — mouseState 6 (отладка, вне Prophecy).
+// FUN_081e2330 (без Alt/Ctrl), case 0x4c (обратная косая черта): выделен ровно один, ведущий строй (FUN_081c0bf0: vtable+0x98) — «труба» 0x2e
+//   (шаблон активной сетки, активная сетка: разложить заново) и 0x33 (собрать); printf «ActFormation:%d  Set:%d».
 
-import { IS_LEADER_CASTE, menOf, type Man, type Province } from '../core/index.ts';
+import { IS_LEADER_CASTE, menOf, type Command, type Man, type Province } from '../core/index.ts';
 import { manSetMembers } from '../combat/index.ts';
 import { provKeyRoute } from './keysel.ts';
 import { selAdd, selCompact, type SelSlots } from './selection.ts';
 
 const DIGIT_FIRST = 2, DIGITS = 10; // число: eKeyCode 2…11 — цифры 1…9, 0 (KeyTableConvert); набор = код − 2
-const KEY_I = 0x14, KEY_SPACE = 0x51, KEY_D = 0xf, KEY_TAB = 0x45; // число: eKeyCode (KeyTableConvert: i, пробел, d, Tab)
+const KEY_I = 0x14, KEY_SPACE = 0x51, KEY_D = 0xf, KEY_TAB = 0x45, KEY_BACKSLASH = 0x4c; // число: eKeyCode (KeyTableConvert: i, пробел, d, Tab, обратная косая черта)
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — не живой (FUN_081d0b30: +0x11c ≠ 2, ≠ 10)
 
 export type GroupKey =
@@ -28,7 +30,8 @@ export type GroupKey =
   | { kind: 'workers' }
   | { kind: 'sameCaste' }
   | { kind: 'kill' }
-  | { kind: 'cycle' };
+  | { kind: 'cycle' }
+  | { kind: 'relayout' };
 
 /** Что делает клавиша с квалификатором (null — не клавиша групп). */
 export function groupKeyOf(code: number, qualifier: number): GroupKey | null {
@@ -44,6 +47,7 @@ export function groupKeyOf(code: number, qualifier: number): GroupKey | null {
     if (code === KEY_D) return { kind: 'kill' };
     if (code === KEY_TAB) return { kind: 'cycle' };
   }
+  if (route === 'plain' && code === KEY_BACKSLASH) return { kind: 'relayout' };
   return null;
 }
 
@@ -82,4 +86,16 @@ export function sameCasteSlots(p: Province, tribe: number, slots: readonly (numb
   }
   for (const m of p.men[tribe]?.singles ?? []) if (alive(m) && m.casteField === caste) s = selAdd(s, m, p);
   return s;
+}
+
+/** Обратная косая черта (FUN_081e2330 case 0x4c): команды «разложить активную сетку по её шаблону и собрать» для единственного выделенного,
+ *  ведущего строй; иначе пусто. Шаблон — s16 +0xc сетки, нет сеток — −1. */
+export function relayoutCommands(p: Province, tribe: number, province: number, slots: readonly (number | null)[]): Command[] {
+  const sel = selCompact(slots);
+  if (sel.length !== 1) return [];
+  const m = menOf(p.men[tribe] ?? { groups: [], singles: [] }).find(x => x.index === sel[0]);
+  if (!m || !IS_LEADER_CASTE[m.caste] || !m.formationLeading) return [];
+  const t = m.grids?.tail[m.unk1bc];
+  const template = t === undefined ? -1 : (t << 16) >> 16; // число: s16 — сдвиг на 16 бит
+  return [{ type: 'teamLayout', tribe, province, leader: m.index, grid: m.unk1bc, template }, { type: 'teamAssemble', tribe, province, leader: m.index }];
 }

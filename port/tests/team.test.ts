@@ -6,7 +6,7 @@ import {
   FORMATION_TEMPLATES, copyFormation, formPos, gridFor, groupOf, manSetMembers, manSetStore, manSetsOf, manSetsRebuild, moveCtx, placeOf,
   rotate, templatePlaces, MAN_SETS,
 } from '../src/combat/index.ts';
-import { groupKeyOf, recallSlots, sameCasteSlots, workersSlots } from '../src/app/keygroups.ts';
+import { groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from '../src/app/keygroups.ts';
 import { field, frame, put, type Field } from './lib/move.ts';
 import { ctxOf } from './lib/economy.ts';
 
@@ -102,6 +102,20 @@ describe('строй: SetActFormation 0x2f, поворот 0x31/0x32, копия
   });
 });
 
+describe('окно построений: радио строя — прямая запись +0x1bc (FUN_08180230)', () => {
+  it('teamSetGrid: только активная сетка, без раскладки; не командир / индекс > 3 — отказ', () => {
+    const f = field(); const { L, a } = squad(f);
+    const before = JSON.stringify(L.grids), pa = placeOf(a, 3);
+    frame(f, [{ type: 'teamSetGrid', tribe: 0, province: f.province, leader: L.index, grid: 3 }]);
+    expect(L.unk1bc).toBe(3);
+    expect(JSON.stringify(L.grids)).toBe(before);
+    expect(placeOf(a, 3)).toEqual(pa);
+    frame(f, [{ type: 'teamSetGrid', tribe: 0, province: f.province, leader: L.index, grid: 4 }]);
+    frame(f, [{ type: 'teamSetGrid', tribe: 0, province: f.province, leader: a.index, grid: 1 }]);
+    expect(unhandled(f).length).toBe(2);
+  });
+});
+
 describe('состав отряда: 0x2b AddInferiorToLeader (CanLead), 0x2c RemoveInferiorFromTeam', () => {
   it('0x2b: каста в строке CanLead командира — вступает (место в 4 сетках); не может вести — ничего', () => {
     const f = field(); const { L } = squad(f);
@@ -191,6 +205,17 @@ describe('клавиши групп (FUN_081e1aa0 / FUN_081e2120): разбор 
     expect(groupKeyOf(0xf, CTRL)).toEqual({ kind: 'kill' });
     expect(groupKeyOf(0x45, CTRL)).toEqual({ kind: 'cycle' });
     expect(groupKeyOf(0xc, ALT)).toBeNull(); // Alt + a — выбор по касте (keysel.ts)
+    expect(groupKeyOf(0x4c, 0)).toEqual({ kind: 'relayout' });
+    expect(groupKeyOf(0x4c, ALT)).toBeNull();
+  });
+  it('обратная косая черта (FUN_081e2330 0x4c): один ведущий строй — 0x2e (шаблон активной сетки) и 0x33; иначе ничего', () => {
+    const f = field(); const { L, a } = squad(f);
+    const p = prov(f);
+    expect(relayoutCommands(p, 0, f.province, [L.index])).toEqual([
+      { type: 'teamLayout', tribe: 0, province: f.province, leader: L.index, grid: L.unk1bc, template: -1 }, // сетка 0 нового командира — шаблон −1
+      { type: 'teamAssemble', tribe: 0, province: f.province, leader: L.index }]);
+    expect(relayoutCommands(p, 0, f.province, [L.index, a.index])).toEqual([]);
+    expect(relayoutCommands(p, 0, f.province, [a.index])).toEqual([]);
   });
   it('Alt + пробел: выделен один — все живые его касты (подчинённые командиров, командиры, одиночки), без сброса', () => {
     const f = field(); const { L, a } = squad(f);
