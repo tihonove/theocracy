@@ -9187,6 +9187,7 @@
    "inRecords": [
     "build-1",
     "combat-1",
+    "dragon-1",
     "enter-22-1",
     "enter-31-1",
     "march-work-1",
@@ -9219,6 +9220,7 @@
    "inRecords": [
     "build-1",
     "combat-1",
+    "dragon-1",
     "enter-31-1",
     "march-work-1",
     "march-work-2",
@@ -9250,6 +9252,7 @@
    "inRecords": [
     "build-1",
     "combat-1",
+    "dragon-1",
     "march-work-1",
     "march-work-2",
     "order-1",
@@ -9689,6 +9692,7 @@
    "inRecords": [
     "build-1",
     "combat-1",
+    "dragon-1",
     "enter-22-1",
     "enter-31-1",
     "march-work-1",
@@ -9813,7 +9817,9 @@
    "file": "sounds/events/dattack.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x086482f4 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -9866,7 +9872,9 @@
    "file": "sounds/events/dragon.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x086482f8 0x081a3d30 FUN_081a3d30 (cCDPlayer.c:361)"
    ],
@@ -10738,7 +10746,9 @@
    "file": "sounds/men/archer/die24.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0800 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10866,7 +10876,9 @@
    "file": "sounds/men/death/death11.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0ac0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10892,7 +10904,9 @@
    "file": "sounds/men/death/death12.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0a80 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10918,7 +10932,9 @@
    "file": "sounds/men/death/death13.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0a40 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10944,7 +10960,9 @@
    "file": "sounds/men/death/death14.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0a00 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -10971,7 +10989,8 @@
    "status": "used",
    "openedByOracle": false,
    "inRecords": [
-    "combat-1"
+    "combat-1",
+    "dragon-1"
    ],
    "loaders": [
     "0x085c09c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
@@ -10998,7 +11017,9 @@
    "file": "sounds/men/death/death16.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0980 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11024,7 +11045,9 @@
    "file": "sounds/men/death/death17.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0940 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11050,7 +11073,9 @@
    "file": "sounds/men/death/death18.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0900 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11076,7 +11101,9 @@
    "file": "sounds/men/death/death19.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c08c0 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11102,7 +11129,9 @@
    "file": "sounds/men/death/die22.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0880 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11343,7 +11372,9 @@
    "file": "sounds/men/spearman/die23.wav",
    "status": "used",
    "openedByOracle": false,
-   "inRecords": [],
+   "inRecords": [
+    "dragon-1"
+   ],
    "loaders": [
     "0x085c0640 0x08141f30 FUN_08141f30 (_other/08140000-0814ffff.c:5)"
    ],
@@ -11420,6 +11451,7 @@
    "status": "used",
    "openedByOracle": false,
    "inRecords": [
+    "dragon-1",
     "spell-moon1-1",
     "spell-sun1-1"
    ],
