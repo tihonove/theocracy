@@ -52,6 +52,11 @@ describe('состояния куска А этапа 24 (food-*)', () => {
     expect(an[1]).toBeGreaterThan(0);
     expect(an[2]).toBe(0);
     expect((await vals('food-animals-only'))).toEqual([null, 0, 0]);
+    // этап 31: мясо — людям больше, чем без ранчо; с ламами и ягуарами — у ягуаров > 0
+    const [meat] = await vals('food-meat');
+    expect(meat).toBeGreaterThan(red!);
+    const ma = await vals('food-meat-animals');
+    expect(ma.every(v => typeof v === 'number' && v > 0), JSON.stringify(ma)).toBe(true);
     const arm = await real('food-armoury-days');
     expect(armouriesOf(homeProvince(arm.state.save))).toHaveLength(1);
     expect(armouryRows(arm)[0]).toMatchObject({ slaves: 5, daysLeft: 200 });

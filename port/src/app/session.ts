@@ -20,9 +20,10 @@ import {
 } from '../view/panels/index.ts';
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
-import { PROPHECY_TRIBE } from '../view/province/index.ts';
-import { readGameSettings, writeGameSettings, type UiSound } from '../core/index.ts';
-import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
+import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
+import { menOf, readGameSettings, writeGameSettings, type Province, type UiSound } from '../core/index.ts';
+import { paintModePointer, paintRealmPanels, realmPanelCtx, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
+import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
 import { emulateOff, hostilesPresent, paintWindows, windowCtx, windowsOpen, windowStack } from './panels/windows.ts';
@@ -60,9 +61,11 @@ import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import type { SettingsUi } from '../view/panels/index.ts';
-import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
-import { provinceHelp } from './hover-help.ts';
+import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
+import { manUnderPointer, provinceHelp } from './hover-help.ts';
+import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
+import { WARNING_NOMANTYPE } from './keysel.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -110,6 +113,8 @@ export class AppSession {
   msgBar: MsgBar = msgBarEmpty();
   /** Этап 24, кусок В: где был курсор в прошлый кадр провинции (Intuition +0xa0/+0xa4 в цикле FUN_080bb590). */
   private helpPointer: { x: number; y: number } | null = null;
+  /** Этап 31, кусок А: общий буфер подсказки портрета FUN_080c6810 (app/charinfo.ts). */
+  private charinfo: Charinfo = charinfoIdle();
   tutor: Tutor = tutorOff();
   private govWarn: GovWarn = govWarnIdle();
   private pending: Promise<void> = Promise.resolve();
@@ -142,7 +147,8 @@ export class AppSession {
   /** Источники чисел панелей: экономики партии (economy-panels.ts, этап 15; заглушка — пусто), поверх — panelValues. */
   values(): PanelValues {
     const econ = withMagicValues(panelValuesFor(this.game?.runner.modules, this.params), this.game?.runner.modules, this.params, this.spellSel); // этап 9: магия
-    return this.panelValues === STUB_VALUES ? econ : { ...econ, ...this.panelValues };
+    const ci = this.charinfo.name, withCi: PanelValues = ci ? { ...econ, 'man.charinfoName': () => ci } : econ; // этап 31, кусок А
+    return this.panelValues === STUB_VALUES ? withCi : { ...withCi, ...this.panelValues };
   }
 
   private constructor(files: FileSource, res: Resources, lay: ShellLayouts, params: Params, frames: number,
@@ -409,6 +415,7 @@ export class AppSession {
         break;
       }
       case 'placeCancel': this.placeMessage(); break; // правая кнопка в mouseState 5 — сообщение 0x2c
+      case 'noManType': this.msgBar = msgBarPost(this.msgBar, WARNING_NOMANTYPE); break; // этап 31, Г1: FUN_081de5d0 case 0xe — никого (cWarningMsg)
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
         if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
@@ -523,6 +530,7 @@ export class AppSession {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
     if (this.missionTick(dtUs)) return; // этап 12: окно миссии открыто — партия стоит
+    this.infoBarTick(); // этап 31, кусок Б: кадр экрана Province Info — его полоса
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) {
@@ -561,6 +569,35 @@ export class AppSession {
     return g && i !== null && this.shell.screen === 'game' && sc?.kind === 'province' && sc.province === i ? i : null;
   }
   private infoWas = false;
+  /** Этап 31, кусок Б: полоса Province Info (FUN_0807b7e0 — своя на время экрана, app/info-help.ts) и курсор прошлого кадра. */
+  infoBar: { bar: MsgBar; ptr: { x: number; y: number } | null } | null = null;
+
+  /** Этап 31, кусок Б: Province Info открыт (из провинции или Realm) — контекст окна и фокус у него (окно поверх — нет). */
+  infoHelpCtx(): { ctx: PanelCtx; focus: boolean } | null {
+    if (this.shell.screen === 'game') {
+      const c = this.shell.prov, pc = this.panelCtx();
+      return c?.panels?.info && pc ? { ctx: pc, focus: !c.panels.storage } : null;
+    }
+    const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
+    if (!rp || !rc) return null;
+    const st = realmPanelStack(rp), k = st.map(x => x.panel).lastIndexOf(INFO_PANEL);
+    return k < 0 ? null : { ctx: realmPanelCtx(rc, st[k]!.province, null, st[k]!.pressed, st[k]!.trash), focus: k === st.length - 1 };
+  }
+
+  /** Этап 31, кусок Б: кадр экрана Province Info — Process полосы и подсказка под курсором; закрыт — полоса снята (часы
+   *  сообщений DAT_08646880 общие — провинции остаются). */
+  private infoBarTick(): void {
+    const ic = this.infoHelpCtx();
+    if (!ic) {
+      if (this.infoBar) { this.msgBar = { ...this.msgBar, clock: Math.max(this.msgBar.clock, this.infoBar.bar.clock) }; this.infoBar = null; }
+      return;
+    }
+    const ib = this.infoBar ?? { bar: infoBarOpen(this.msgBar.clock), ptr: null }, ptr = this.shell.pointer;
+    const moved = !ib.ptr || ib.ptr.x !== ptr.x || ib.ptr.y !== ptr.y;
+    this.infoBar = { bar: infoBarFrame(ib.bar, ic.focus ? infoHelpAt(ic.ctx, ptr) : null, moved, ic.focus), ptr: { ...ptr } };
+  }
+  /** Этап 31, кусок Б: текст полосы Province Info поверх его нижней полосы (fopanel3.raw рисует сам экран). */
+  private paintInfoBar(f: Frame): void { if (this.infoBar && this.res.has(LETTER_BUTTON)) paintMsgBar(f, this.res, this.infoBar.bar); }
 
   /** FUN_0807b7e0 (Province Info) из провинции: провинция не игрока (+0x40aae ≠ playerTribe; gameInfo +0x50 — в Prophecy 0 📖) —
    *  окна нет, «догона» нет, cWarningMsg warning_noprovinfo в полосу провинции (cProvince vtable[0x38] ≠ 0 — в провинции);
@@ -611,6 +648,7 @@ export class AppSession {
     if (i === null) return;
     const p = st.save.game.realm.provinces.items[i], tribe = playerTribeOf(st), n = Math.max(0, provinceFrames(st) - Math.max(0, f0));
     const help = n > 0 ? this.hoverHelp() : undefined;
+    if (n > 0) this.charinfoFrame(p);
     for (let k = 0; k < n; k++) {
       this.msgBar = msgBarTick(this.msgBar);
       // кусок В: FUN_080bb590 — подсказка под курсором; после Process 0x40: между кадрами у эталона +0x7c = 10 (✅ 15 кадров
@@ -641,6 +679,16 @@ export class AppSession {
         if (r.key) this.msgBar = msgBarPost(this.msgBar, r.key);
       }
     }
+  }
+
+  /** Этап 31, кусок А: кадр cVOManPanel::vslot2 — выделенный один, затем человек под курсором (app/charinfo.ts). */
+  private charinfoFrame(p: Province | undefined): void {
+    const c = this.shell.prov, i = this.shell.province;
+    if (!this.game || !c || !p || i === null || this.shell.screen !== 'game') return;
+    const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null;
+    const sc = screenOf(this.game.state, i);
+    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
+    this.charinfo = charinfoStep(this.charinfo, one, hovered);
   }
 
   /** Этап 24, кусок В: GetHelpText объекта под курсором экрана провинции (hover-help.ts); undefined — фокуса провинции нет
@@ -674,6 +722,10 @@ export class AppSession {
       // FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21); отказ — постройка остаётся в руке
       if (e.type === 'buildingPlaced' && this.shell.screen === 'game' && e.province === this.shell.province && this.shell.prov?.panels?.placing === e.btype
         && this.game && e.tribe === playerTribeOf(this.game.state)) {
+        // этап 31, Г2: каста, выбранная в cVOBuildingSelection (FUN_080fc760 — SetEducatedType ghost'а до постановки): порт ставит
+        // её поставленной постройке командой setEducation (экономика: educate) — в следующем такте ❓
+        const cs = this.shell.prov.panels.placingCaste;
+        if (cs !== null && cs !== undefined) for (const c of panelCommand({ type: 'setEducation', tribe: e.tribe, province: e.province, building: e.building, caste: cs }, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
         this.placeMessage();
       }
       if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
@@ -689,7 +741,7 @@ export class AppSession {
     const prov = this.shell.prov;
     if (!prov || !this.game) return;
     const vm = slideViewMessage(prov.panel, prov);
-    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...(prov.panels ?? panelsIdle(prov.panel)), placing: null } } };
+    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...(prov.panels ?? panelsIdle(prov.panel)), placing: null, choosing: false, placingCaste: null, gridReleased: false } } };
     this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
     for (const act of vm.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
   }
@@ -796,7 +848,7 @@ export class AppSession {
    *  клетка — FUN_081dcb50 по указателю; годность — vslot5). Нет — null. */
   private ghostOf(c: ProvCam): Ghost | null {
     const pn = c.panels, g = this.game;
-    if (!pn || pn.placing === null || pn.info || !g || c.viewId === VIEW_MAP) return null;
+    if (!pn || pn.placing === null || pn.choosing || pn.info || !g || c.viewId === VIEW_MAP) return null; // этап 31, Г2: выбор касты — mouseState 0, призрака нет ✅ кадры bldsel
     const win = mapWindow(c.panel, c.slide?.off), p = this.shell.pointer;
     if (p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
     const cell = ghostCell(pn.placing, p, c.view, win, c.viewId);
@@ -827,8 +879,9 @@ export class AppSession {
     if (!c?.panels?.info || !pc) return null;
     const sto = c.panels.storage; // этап 16, В1: Storage Limit поверх (кнопка Limit)
     return f => { // под окном фокус Info застыл на Limit (LIMIT_FOCUS); фокус и нажатая — окну
-      if (!sto) { paintPanel(f, INFO_PANEL, pc); return; }
+      if (!sto) { paintPanel(f, INFO_PANEL, pc); this.paintInfoBar(f); return; }
       paintPanel(f, INFO_PANEL, { ...pc, ui: { ...pc.ui, focus: LIMIT_FOCUS, down: null } });
+      this.paintInfoBar(f);
       paintPanel(f, storagePanel(sto), { ...pc, ui: { ...pc.ui, focus: this.shell.buttons.focus } });
     };
   }
@@ -858,6 +911,7 @@ export class AppSession {
       this.idOf(g), s ? [sc!.kind, sc!.kind === 'province' ? sc!.frames : -1, s.save.game.realm.day, s.flow, s.timer.locks,
         s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
       go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0,
+      this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
     ]) + shellKey(this.shell);
   }
@@ -888,7 +942,7 @@ export class AppSession {
     const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
     const w = this.shell.windows;
     const overlay = rp && rc ? {
-      paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus) : undefined,
+      paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus, g => this.paintInfoBar(g)) : undefined,
       pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
     } : windowsOpen(w) || (this.shell.screen === 'game' && ps) ? {
       paint: windowsOpen(w) || this.missionWins.objectives ? (f: Frame) => {

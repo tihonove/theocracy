@@ -22,12 +22,11 @@ const STORAGE_T: Rect = { x: TRADE_AT.x + STORAGE_AT.x, y: TRADE_AT.y + STORAGE_
 
 /** Кадр → что сверяется (окна поверх Realm; карта под окнами — вид этапа 6/10, не наш) и записанный остаток (пикс.). */
 interface ShotSpec { areas: Rect[]; masks?: Rect[]; info?: boolean; residual?: number; why?: string }
-/** Province Info (весь экран): маска — строка подсказки под курсором в нижней полосе (help-текст элемента под (760, 300) —
- *  «Number of … being educated»; подсказки наведения в порте нет — оболочка, не окно торговли). */
-const HELP_BAR: Rect = { x: 0, y: 572, w: 800, h: 28 }; // число: нижняя полоса Province Info (FUN_0807b7e0)
-/** И поля чисел правил Province Info (infoValueRects: Births per year, Monthly, полосы еды — места экономики, этапы 7/15;
- *  полоса еды у эталона на 1–2 пикс. шире — известный остаток этапов 14/15). */
-const PI: ShotSpec = { areas: [SCREEN], masks: [HELP_BAR], info: true };
+/** Province Info (весь экран; полоса внизу — со строкой подсказки под курсором (760, 300): «Number of Farmers being educated»,
+ *  своя полоса Info — этап 31, кусок Б, app/info-help.ts; маска HELP_BAR снята). Маски — только поля чисел правил Province Info
+ *  (infoValueRects: Births per year, Monthly, полосы еды — места экономики, этапы 7/15; полоса еды у эталона на 1–2 пикс. шире —
+ *  известный остаток этапов 14/15). */
+const PI: ShotSpec = { areas: [SCREEN], masks: [], info: true };
 const T: ShotSpec = { areas: [TRADE] };
 const SHOTS: Record<string, Record<string, ShotSpec>> = {
   'trade-c0': {

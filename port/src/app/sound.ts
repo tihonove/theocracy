@@ -1,6 +1,7 @@
 // Связка звука с оболочкой (этап 21): камера вида провинции → слушатель звука (Runner.listener), переходы состояния
 // оболочки → звуки интерфейса (SoundModule.ui). Точки оригинала — stages/21-sound/out/events-gap.md §3.
 import type { SoundListener, UiSound } from '../core/index.ts';
+import { provKeyRoute } from './keysel.ts';
 import { pressedOf } from '../input/index.ts';
 import { mapWindow } from '../view/province/index.ts';
 import type { Action, ShellState } from './shell.ts';
@@ -73,7 +74,7 @@ export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSoun
  *  построек (FUN_080fd5d0 0x80fd615) ✅ build-1. */
 export function viewMessage(a: ShellState, b: ShellState, e?: InputEvent): boolean {
   if (b.screen !== 'game' || !a.prov || !b.prov) return false;
-  const fkey = e?.kind === 'key' && e.code >= KEY_F1 && e.code <= KEY_F3 && !(e.code === KEY_F1 && (e.qualifier & SHIFT)) && !windowsOpen(a.windows);
+  const fkey = e?.kind === 'key' && e.code >= KEY_F1 && e.code <= KEY_F3 && !(e.code === KEY_F1 && (e.qualifier & SHIFT)) && provKeyRoute(e.qualifier) === 'plain' && !windowsOpen(a.windows); // Alt / Ctrl — не FUN_081e2330 (этап 31, Г1)
   const grid = (c: ShellState['prov']) => !!c?.panels?.side.open && c.panels.side.child === 'build';
   return a.prov.viewId !== b.prov.viewId || fkey || (!grid(a.prov) && grid(b.prov));
 }

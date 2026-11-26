@@ -31,7 +31,8 @@ export const MSGBAR_STATES: readonly BuiltState[] = [
     id: 'msgbar-ecenter',
     title: 'Предупреждение наместника: «…if you do not start to educate…» (Education Centre)',
     description: 'Как msgbar-governor, дворец улучшен до Education Centre (upgraded = 1, cBld_Bossbld::vslot26) — обход = 2: ' +
-      'назначение в школу (cSchoolBuilding, кроме звериных) даёт warning_governor2; в прочие — warning_governor1.',
+      'назначение в школу (cSchoolBuilding, кроме звериных) даёт warning_governor2; в прочие — warning_governor1. ' +
+      '✅ кадры этапа 31 governor2 («+» рабов казармы, tests/warn-session.test.ts).',
     build: s => { governor(s); for (const b of p25(s).buildings) if (b.type === BUILDING_TYPES.indexOf('Bossbld')) b.upgraded = 1; return s; },
   },
   {

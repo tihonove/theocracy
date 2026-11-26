@@ -21,7 +21,7 @@ import {
 import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
 import type { MenSlider } from './men-slider.ts';
 import { MOUSE_PATROL } from './patrol.ts';
-import { storageClick, storageCommand, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
+import { BLDSEL_TYPES, bldselLayout, storageClick, storageCommand, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
 import type { ConfirmKind } from '../../view/panels/windows/index.ts';
 
 // Province Info при открытии догоняет провинцию (FUN_0807b7e0: Province_Emulate, EatHealBirth, UpdateBirthRate,
@@ -53,6 +53,13 @@ export interface PanelsState {
   /** Страница панели построек; выбранная для установки постройка (тип) или null. */
   buildPage: number;
   placing: number | null;
+  /** Этап 31, Г2: постройка «в руке», но каста ещё не выбрана — панель выбора cVOBuildingSelection, mouseState 0 (FUN_080fd6c0):
+   *  щелчок по карте не ставит. */
+  choosing?: boolean;
+  /** Этап 31, Г2: каста, выбранная для постройки «в руке» (FUN_080fc760: SetEducatedType ghost'а) — после постановки — команда setEducation. */
+  placingCaste?: number | null;
+  /** Этап 31, Г2: сетка после выбора касты — кнопки сетки заново, нажатой нет (FUN_080fd5d0 → FUN_080dcf10) ✅ кадры bldsel. */
+  gridReleased?: boolean;
   /** Province Info: взятый бегунок ползунка работы наместника (cVOLittleDragBox +0x89) — работа, точка взятия (+0x8a),
    *  последнее отправленное значение ползунка в процентах (act, cVOLittleSlider +0x118). Нет — не тянут. */
   jobDrag?: { job: number; grab: number; act: number } | null;
@@ -76,8 +83,8 @@ export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child
 
 /** PanelUi для вида из состояния оболочки. */
 export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; selectedBuilding: number | null }, down: string | null): PanelUi {
-  return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down,
-    pressed: p.placing !== null ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}),
+  return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down, placing: p.placing,
+    pressed: p.placing !== null && !p.gridReleased ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}),
     ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}), ...(p.menSlider && !p.menSlider.attached ? { menSliderGone: true } : {}),
     ...(p.trash ? { trash: p.trash } : {}) };
 }
@@ -142,7 +149,15 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
   }
   else if (a.ui?.startsWith('place:')) {
     const t = Number(a.ui.slice('place:'.length));
-    s = { ...s, placing: s.placing === t ? null : t };
+    // cVOBuildings::Notify: в руку (повторный щелчок у порта — снять); типы BLDSEL_TYPES — 0xed: панель выбора касты (FUN_080fd6c0)
+    const clear = { choosing: false, placingCaste: null, gridReleased: false };
+    s = s.placing === t && !s.gridReleased && !BLDSEL_TYPES.has(t) ? { ...s, ...clear, placing: null }
+      : BLDSEL_TYPES.has(t) ? { ...s, ...clear, placing: t, choosing: true, side: { ...s.side, child: 'bldsel' } }
+      : { ...s, ...clear, placing: t };
+  }
+  else if (a.ui?.startsWith('bldsel:') && s.placing !== null) { // FUN_080fc760: каста постройке «в руке» (у типов с раскладкой), FUN_080fd5d0 — сетка, mouseState 5
+    const cs = Number(a.ui.slice('bldsel:'.length));
+    s = { ...s, choosing: false, gridReleased: true, placingCaste: bldselLayout(s.placing).set ? cs : null, side: { ...s.side, child: 'build' } };
   }
   if (a.ui === 'man-patrol') return { state: s, commands: [], mouse: MOUSE_PATROL }; // cVOCommandPanel::Notify 0x12 (этап 16, В1)
   let selection: number[] | undefined;
@@ -162,7 +177,7 @@ export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: 
 /** Кнопки верхней полосы, относящиеся к панелям (id prov-…). */
 export function topBarFired(p: PanelsState, id: string): PanelsState {
   if (id === 'prov-info') return { ...p, info: true };
-  if (id === 'prov-build') return { ...p, side: sideBuild(p.side), placing: null };
+  if (id === 'prov-build') return { ...p, side: sideBuild(p.side), placing: null, choosing: false, placingCaste: null, gridReleased: false };
   if (id === 'prov-sator') return { ...p, placing: p.placing === TENT ? null : TENT }; // лагерь (этап 20): 0xc5 — переключатель
   if (id === 'prov-sp') return { ...p, side: sideToggle(p.side) };
   return p;

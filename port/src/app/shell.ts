@@ -19,7 +19,7 @@ import {
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
 import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
-import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
@@ -27,6 +27,7 @@ import { FAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/prov
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
 import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './selection.ts';
+import { keySelect, keySelectOf, provKeyRoute } from './keysel.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
@@ -116,7 +117,9 @@ export type Action =
   // --- постройка «в руке» (этап 24, кусок Г): FUN_081e0510 case 5 — отказ места (vslot5 ≠ 0: cWarningMsg warning_bldplace_* по
   //     коду DAT_0865a120 и звук 0xb — в обработке нажатия, постройка остаётся в руке); правая кнопка — сообщение 0x2c (снять)
   | { type: 'placeRefused'; code: number }
-  | { type: 'placeCancel' };
+  | { type: 'placeCancel' }
+  // --- выбор людей по касте клавишами (этап 31, кусок Г1): никого не нашлось — cWarningMsg warning_nomantype (FUN_081de5d0 case 0xe)
+  | { type: 'noManType' };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -279,6 +282,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (r.fired.includes('prov-exit')) return provExit();
     const ph = hit?.panels?.() ?? null;
     let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
+    const sideWasOpen = pn.side.open;
     const info = pn.info;
     for (const id of r.fired) {
       if (id === 'prov-mo' && !info) actions.push({ type: 'missionObjectives' }); // этап 12: окно целей (доступность — у приложения)
@@ -289,7 +293,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y, st.prov?.slide?.off); // этап 24: посреди выезда — на своём месте
     // правая кнопка по карте в mouseState 5 (FUN_081e0510 событие 2, case 5): FUN_081e0460(0x2c) — постройка из руки снята, кнопки
     // build/sator отпущены, панель на место (session.ts, действие placeCancel); дальше — как обычно (приказ выделенным в виде < 2)
-    if (!info && e.kind === 'down' && e.button === RIGHT && pn.placing !== null && !covered(e.x, e.y) && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
+    if (!info && e.kind === 'down' && e.button === RIGHT && pn.placing !== null && !pn.choosing && !covered(e.x, e.y) && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
       pn = { ...pn, placing: null };
       actions.push({ type: 'placeCancel' });
     }
@@ -297,13 +301,21 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
     }
     else if (e.kind === 'key') {
-      if (e.code === KEY_MISSION_OBJECTIVES && !e.qualifier) actions.push({ type: 'missionObjectives' }); // этап 12
-      st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code);
+      const ks = keySelectOf(e.code, e.qualifier); // этап 31, кусок Г1: Alt + клавиша — выбор по касте (FUN_081e1aa0 → «труба» 0xe)
+      if (ks) {
+        const r = keySelect(pc.province, pc.playerTribe, ks.set, ks.toggle, selSlotsOf(st.prov));
+        st.prov = { ...st.prov, selSlots: r.slots, selectedMen: selCompact(r.slots) };
+        pn = selectionChanged(pn, null, true); // FUN_081e0460(0x2b)
+        if (!r.count) actions.push({ type: 'noManType' });
+      } else if (provKeyRoute(e.qualifier) === 'plain') {
+        if (e.code === KEY_MISSION_OBJECTIVES && !e.qualifier) actions.push({ type: 'missionObjectives' }); // этап 12
+        st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code);
+      } else if (isArrowKey(e.code)) st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); // стрелки — матрица клавиш, не обработчик
     }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y)) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId !== VIEW_MAP && !covered(e.x, e.y)) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ; этап 24 (кусок Е): и в дальнем виде (FUN_081e0510 событие 2: вид < 2)
-    else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && (st.prov.input?.mouse ?? 0) === 0
+    else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && !pn.choosing && (st.prov.input?.mouse ?? 0) === 0 // этап 31, Г2: выбор касты — mouseState 0
       && st.prov.viewId !== VIEW_MAP && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
       // постройка «в руке» (mouseState 5): щелчок по карте — на нажатие, в ближнем и дальнем виде (FUN_081e0510, событие 0, case 5:
       // view < 2): место годно (vtable+0x1c = cBuilding::vslot5) — поставить (команда build; из руки её снимает событие
@@ -327,7 +339,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       }
     }
     if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });
-    if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, !info && pn.info); // этап 16, В1: ползунок блока значков
+    if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, !info && pn.info, !sideWasOpen && pn.side.open); // этап 16, В1: ползунок блока значков; этап 31, Г1: и при показе панели
     st.prov = { ...slideToggle(st.prov, pn.side.open), panels: pn }; // показать/скрыть — выездом (FUN_080bf160, этап 24)
     selSync(s.prov, st.prov, pc, st.province, actions);
   }

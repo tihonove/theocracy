@@ -27,7 +27,10 @@ import type { Man, Params } from '../../../core/index.ts';
 import { fill, rgb565, type Frame } from '../../frame.ts';
 import type { Element, PanelCtx } from '../panel.ts';
 import { HERO0, HERO_ICONS, HERO_NAMES, MAN_BG, MAN_CLASSES, MITEM_EMPTY } from './tables.gen.ts';
-import { formationElements, itemElements, lamaElements, MAN_EXTRA_FILES, spellElements, ungroupOneElements } from './man-extra.ts';
+import { formationElements, itemElements, itemNameKey, lamaElements, MAN_EXTRA_FILES, spellElements, ungroupOneElements } from './man-extra.ts';
+
+/** Место 'man.charinfoName' (имя последнего вызова FUN_080c6810 — общий буфер подсказки портрета); нет — null. */
+const charinfoName = (c: PanelCtx): string | null => { const v = c.values['man.charinfoName']?.(c); return typeof v === 'string' ? v : null; };
 
 declare module '../../../core/command.ts' {
   interface CommandMap {
@@ -77,6 +80,7 @@ export function manClass(m: Man): { name: string | null; icon: string | null; so
     [name, icon] = id ? [HERO_NAMES[id - 1] ?? null, HERO_ICONS[id - 1] ?? null] : HERO0[m.caste];
   }
   if (d.name === null && m.caste === MITEM && !m.mitem?.item) [name, icon] = MITEM_EMPTY; // с предметом — картинка предмета ❓
+  else if (d.name === null && m.caste === MITEM) name = itemNameKey(m.mitem!.item!.type); // этап 31, кусок А: cMitemObj::vslot44 0x8242a90 — текст item+0xc (MI_*)
   if (demote === null) demote = m.heroId ?? NO_CASTE; // Comm1: troopCaste (+0x27c — heroId загрузчика)
   const leads = d.leads === null ? !!m.formationLeading : !!d.leads;
   return { name, icon, soldier: !!d.soldier, leads, demote, promote: pick(d.promote, high) ?? NO_CASTE };
@@ -136,7 +140,7 @@ export function manElements(m: Man, p: ManParams, c?: PanelCtx): Element[] {
   out.push({ kind: 'image', ...at(PIC_AT.x, PIC_AT.y), img: bg, mode: 'copy' });
   // этап 24, кусок В2: портрет cVOManPicOb — manpanel_charinfo («%s - Click here…», имя vslot44); размер — фон портрета ❓
   if (k.name) { const nk = k.name; out.push({ kind: 'help', rect: c2 => { const i = c2.res.has(bg) ? c2.res.image(bg) : { width: 0, height: 0 }; const p0 = at(PIC_AT.x, PIC_AT.y); return { ...p0, w: i.width, h: i.height }; },
-    text: c2 => c2.res.str('manpanel_charinfo').replace('%s', c2.res.str(nk)) }); }
+    text: c2 => c2.res.str('manpanel_charinfo').replace('%s', c2.res.str(charinfoName(c2) ?? nk)) }); }
   if (k.icon) out.push({ kind: 'image', ...at(PIC_AT.x, PIC_AT.y), img: k.icon, mode: 'key' });
   for (const v of MAN_VALUES) {
     const shown = v.stat === 'hp' ? m.caste !== MITEM : k.soldier;

@@ -108,3 +108,6 @@
 - 2026-11-26, от этапа 24 (кусок Г): отказ места постройки из сетки теперь — в обработке нажатия (FUN_081e0510 case 5:
   предупреждение и cannot сразу, команда build не уходит); `tests/economy-panels.test.ts` «сетка…» ждёт warning_bldplace_* в полосе
   вместо события buildRefused. Призрак постройки «в руке» под курсором рисуется (`view/province/buildings.ts` paintGhost).
+- 2026-11-26, от этапа 31 (кусок Г2): School1/School2/казармы из сетки сначала открывают выбор касты (cVOBuildingSelection,
+  mouseState 0 — щелчок по карте не ставит); `tests/economy-panels-play.test.ts` «School1 из сетки…» нажимает кнопку касты
+  (крестьянин) перед постановкой. Выбранная каста — поставленной постройке командой setEducation (`app/session.ts`).

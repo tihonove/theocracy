@@ -101,7 +101,7 @@ export function mibElements(c: PanelCtx, b: Building, castes: readonly number[],
     } });
     for (const [img, dy, msg] of [[PALACE_FILES.pg1, 0x54, 0xc6], [PALACE_FILES.pg2, 0x5e, 0xc7]] as const) // число: pg1 (+0x25, 0x54) 0xc6+2j, pg2 (+0x25, 0x5e) 0xc7+2j
       out.push({ kind: 'button', id: `mib-${msg + 2 * j}`, x: at.x + sx + 0x25, y: at.y + dy, img: img[0], pressedImg: img[1], msg: msg + 2 * j, // число: кнопки (+0x25, …), сообщения через 2 (ctor)
-        command: x => ({ type: 'assignMen', tribe: x.tribe, province: x.province, building: b.index, caste: cs, add: msg !== 0xc6 }), // число: 0xc6 — «убрать» (Notify: чётное)
+        command: x => ({ type: 'assignMen', tribe: x.tribe, province: x.province, building: b.index, caste: cs, add: msg === 0xc6 }), // число: 0xc6 — «добавить»: cVOBldMIB::Notify 0x80e1f70 — чётное сообщение (pg1, верхняя) ищет свободного → труба 0x1d (AssignMan), нечётное (pg2) — убрать ✅ кадры warn/governor (этап 31, кусок В)
         // этап 24, кусок В: +0x50 кнопок (конструктор cVOBldMIB 0x80e0b00): pg1 — HTLE_GT_Bld_SubType, pg2 — HTLE_GT_Bld_AddType 📖
         help: x => x.res.str(msg === 0xc6 ? 'HTLE_GT_Bld_SubType' : 'HTLE_GT_Bld_AddType') }); // число: 0xc6 — pg1
   });

@@ -46,6 +46,8 @@ export interface PanelUi {
   down: string | null;
   /** Страница панели построек: 0 — постройки, 1 — пирамиды (BuildPanel +0x70). */
   buildPage: number;
+  /** Постройка «в руке» (тип; cProvince +0x40998) — панель выбора касты cVOBuildingSelection раскладывается по нему (этап 31, Г2). */
+  placing?: number | null;
   /** Кнопка в фокусе (под курсором; IsInFocus): светлее — Add палитры BPal (+0x98…+0x9a = 8, 8, 8) ✅ кадры Realm. Нет — без подсветки. */
   focus?: string | null;
   /** Панель людей постройки cVOBldMen открыта (кнопка emp, cVOBldPanel::Notify 0xd9) — страница (+0x3b8: 0, 9, 18…);

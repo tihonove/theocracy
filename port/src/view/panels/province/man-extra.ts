@@ -90,11 +90,34 @@ declare module '../values.ts' {
   interface PanelValueMap {
     /** Выбранная кнопка заклинания жреца Man.spellNo (+0x1b4, 0…5; в .tsg нет) — выделенного одного; нет источника — 0. Этап 9. */
     'man.spellNo': true;
+    /** Цена заклинания кнопки i панели выделенного жреца (SpellPanel_Build 0x80d14c0: таблица *_MannaCost по сфере и кнопке) —
+     *  модуль магии (app/magic-values.ts); нет источника — у кнопки своей строки нет. Этап 31, кусок А. */
+    'man.spellCost.0': true; 'man.spellCost.1': true; 'man.spellCost.2': true;
+    'man.spellCost.3': true; 'man.spellCost.4': true; 'man.spellCost.5': true;
+    /** Ключ .sdb имени (vslot44) человека, с которым последний раз вызвана FUN_080c6810 (общий буфер DAT_085a5c60 подсказки
+     *  портрета): выделение одного (cVOSelectedMan::vslot6) или смена человека под курсором (cVOManPanel::vslot2) — держит
+     *  приложение (app/charinfo.ts); нет источника — имя выделенного. Этап 31, кусок А. */
+    'man.charinfoName': true;
   }
 }
 
 /** Нажатая кнопка панели заклинаний: место 'man.spellNo' (модуль магии / приложение), нет — SPELL_NO. */
 const spellNoOf = (c: PanelCtx | undefined): number => { const v = c?.values['man.spellNo']?.(c); return typeof v === 'number' ? v : SPELL_NO; };
+
+/** Ключи .sdb имени и описания заклинания кнопки i сферы s (таблицы DAT_085b2980 / DAT_085b2620: 0x90 на сферу, 0x18 на кнопку;
+ *  записи — Locale_InitStaticTexts 0x8118910): у Природы на местах кнопок 3 и 4 — natural5 и natural4 (порядок записей). */
+const SPELL_KEY_STEM = ['sun', 'moon', 'star', 'natural', 'soul']; // число: префиксы ключей english.sdb по сфере 0…4
+const SPELL_KEY_NO: readonly (readonly number[])[] = [[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 5, 4, 6], [1, 2, 3, 4, 5, 6]]; // число: номер ключа кнопки 0…5 (DAT_085b2b78 — natural5, DAT_085b2b90 — natural4)
+export const spellNameKey = (sphere: number, i: number): string => `${SPELL_KEY_STEM[sphere]}${SPELL_KEY_NO[sphere]![i]}`;
+export const spellDescKey = (sphere: number, i: number): string => `${spellNameKey(sphere, i)}_desc`;
+
+/** Подсказка кнопки заклинания (SpellPanel_Build 0x80d14c0): sprintf(BLDTEXT____manna «%s - %d mana - %s», имя, цена, описание)
+ *  в буфер DAT_085bb900 + i·1000 → +0x50 кнопки. Цена — место 'man.spellCost.i'; нет — null (строка родителя). */
+export function spellHelp(c: PanelCtx, sphere: number, i: number): string | null {
+  const cost = c.values[`man.spellCost.${i}` as 'man.spellCost.0']?.(c);
+  if (typeof cost !== 'number') return null;
+  return c.res.str('BLDTEXT____manna').replace('%s', c.res.str(spellNameKey(sphere, i))).replace('%d', String(cost)).replace('%s', c.res.str(spellDescKey(sphere, i)));
+}
 
 export function spellElements(m: Man, c?: PanelCtx): Element[] {
   if (!hasSpells(m)) return [];
@@ -103,7 +126,8 @@ export function spellElements(m: Man, c?: PanelCtx): Element[] {
   const n = m.isHighPriest ? SPELLS : LOW_SPELLS;
   for (let i = 0; i < n; i++) {
     out.push({ kind: 'button', id: `spell-${i}`, x: o.x + SPELL_X[i >> 1]!, y: o.y + SPELL_Y[i & 1]!, img: spellImg(s, i, i === sel), pressedImg: spellImg(s, i, true),
-      msg: SPELL_MSG + s * SPELLS + i, command: c => ({ type: 'cast', tribe: c.tribe, province: c.province, spell: i }) }); // команда ядра cast (Notify 0x80d1c80: труба 0x20 — выбрать заклинание выделенным)
+      msg: SPELL_MSG + s * SPELLS + i, command: c => ({ type: 'cast', tribe: c.tribe, province: c.province, spell: i }), // команда ядра cast (Notify 0x80d1c80: труба 0x20 — выбрать заклинание выделенным)
+      help: c => spellHelp(c, s, i) }); // этап 31, кусок А: SpellPanel_Build 0x80d14c0 — строка +0x50 кнопки
   }
   return out;
 }
@@ -117,6 +141,12 @@ const ITEM_FRAME_X = [0, 0x46], ITEM_BTN = 3, ITEM_MSG = 0xeb; // число: FU
 export const MI_SMALL: readonly string[] = ['', 'masl', 'mash', 'masd', 'mase', 'maso', 'masp', 'masp', 'ship', 'shii', 'shiw', 'shif', 'shil', 'shig', 'axef', 'axen', 'axes', 'axed', 'axew', 'axeh', 'macs',
   'rind', 'rinr', 'rinf', 'rp1', 'rp2', 'roc', 'spel', 'spep', 'spem', 'spej', 'spef', 'speg', 'bowj', 'bows', 'bowa', 'swom', 'blah', 'blaa', 'svom', 'blaf', 'blan', 'blad', 'earl', 'earb', 'ears',
   'meda', 'symp', 'symm', 'poli', 'horb'];
+/** Имя предмета по типу 1…50 (cMI_<класс> ctor: +0xc — запись .sdb дескриптора, FUN_082004b0; тот же порядок, что MI_SMALL);
+ *  0 — MI_DEFAULT (cMI_Default). Подсказка кнопки предмета (cVOMagicItemPanel::vslot2 0x80d2a20: +0x50 = текст item+0xc). */
+export const MI_KEYS: readonly string[] = ['DEFAULT', 'ML', 'MH', 'MD', 'ME', 'MDL', 'MP', 'MG', 'SPT', 'SI', 'SFW', 'SFI', 'SLS', 'SGH', 'AF', 'AN', 'AS', 'AD', 'AW', 'AHC', 'ASM',
+  'RD', 'RR', 'RF', 'RP1', 'RP2', 'RPT', 'SL', 'SP', 'SM', 'SJK', 'SF', 'SG', 'BJ', 'BS', 'BA', 'SWM', 'SWHB', 'SWAB', 'SWMB', 'SWFB', 'SWNB', 'SWDB', 'ERL', 'ERB', 'ERS',
+  'MEA', 'MSP', 'MSM', 'MPI', 'MBH'].map(k => `MI_${k}`);
+export const itemNameKey = (type: number): string => MI_KEYS[type] ?? MI_KEYS[0]!;
 export const itemImg = (type: number, down = false): string => MI_SMALL[type] ? `data/mitem/small/${MI_SMALL[type]}${down ? 'b' : ''}.raw` : `data/mitem/mi_none${down ? 'b' : ''}.raw`;
 
 export function itemElements(m: Man): Element[] {
@@ -125,7 +155,8 @@ export function itemElements(m: Man): Element[] {
     const x = ITEMS_AT.x + ITEM_FRAME_X[k]!, y = ITEMS_AT.y;
     out.push({ kind: 'image', x, y, img: MIBOR, mode: 'copy' });
     out.push({ kind: 'button', id: `item-${k}`, x: x + ITEM_BTN, y: y + ITEM_BTN, img: itemImg(it.type), pressedImg: itemImg(it.type, true), msg: ITEM_MSG + k,
-      mode: it.flag ? 'copy' : 'alfa', command: c => ({ type: 'dropItem', tribe: c.tribe, province: c.province, man: m.index, slot: k }) });
+      mode: it.flag ? 'copy' : 'alfa', command: c => ({ type: 'dropItem', tribe: c.tribe, province: c.province, man: m.index, slot: k }),
+      help: c => c.res.str(itemNameKey(it.type)) }); // этап 31, кусок А: vslot2 0x80d2a20 — +0x50 кнопки = имя предмета (item+0xc)
   });
   return out;
 }
