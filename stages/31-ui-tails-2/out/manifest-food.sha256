@@ -1,0 +1,21 @@
+# пересоздать: python3 -I stages/31-ui-tails-2/src/food_frames.py all  (живой эталон; входы jag/jagmeat/all —
+# port/tests/tails-saves.test.ts c THEO_WRITE_SAVES=1, jagmeat/all — после f31-meat)
+# game.log — не в манифесте (номер дисплея, адреса)
+57d01bc9cf2b0e390f8cddabd24869d5170bd457e6d3988aec2b96f6b8ba47a1  31-ui-tails-2/food/f31-all/before.tsg
+dbac9ff01e107e75c9afc6d949c5dc774dbca87c8b93d8385eaf157368921d60  31-ui-tails-2/food/f31-all/info.png
+6b206f67d9ff94f84df4f78c4be754f9ddae84daf49cbeecefdf117f3c78014b  31-ui-tails-2/food/f31-all/meta.json
+7144c3c0307edf8ca3a12fbe895dafebfef83b09a172fe81a4b49fc452ca598b  31-ui-tails-2/food/f31-all/t1.tsg
+6e8916f8bcca11e5e5cf9c300bafa3aa040971394950a43c21f1d04cb6f975d9  31-ui-tails-2/food/f31-jag/before.tsg
+66a8aa92e46b9589d5ce66527bbe4c8315f4024b655ab528bd8435d4239eef8c  31-ui-tails-2/food/f31-jag/info.png
+b77e7f60683241e2000d5ed37f6350e63c462763c57b0b72b18a5ebab4e84af9  31-ui-tails-2/food/f31-jag/meta.json
+78f027c29ba25daffa40bd52713b352738160971e36f161b6770a8eb11825938  31-ui-tails-2/food/f31-jag/t1.tsg
+2bb3db6427d1e51391987d6918ba2321ec825534188ae1d5c353203605781954  31-ui-tails-2/food/f31-jagmeat/before.tsg
+069d889ee6e70ab2305ea0285f85eea7990156ab6eafbdcfcb5e60817355b6ca  31-ui-tails-2/food/f31-jagmeat/info.png
+94e5c113f225b3a3214bba5666c4364ca722753b055bf527fc55d42adfd0edd4  31-ui-tails-2/food/f31-jagmeat/meta.json
+40f46ea1827895e9c669b7af2824278e7fbc3ebfb8ec397d78013d1d31c9683c  31-ui-tails-2/food/f31-jagmeat/t1.tsg
+7cebe80ba32d47873f490dc428f22592d1dbf3600ed02edef5729c85368919fa  31-ui-tails-2/food/f31-meat/before.tsg
+27ae0b2db6ded288b5bc8cb271cb64eeab06a4896b6d6ff2ec7b9c0cc3f9fd27  31-ui-tails-2/food/f31-meat/info.png
+4ab51c7d0fb9c9d6ec7d5882866d45ad1f26da6776b26018fd0884aedc97bf7c  31-ui-tails-2/food/f31-meat/meta.json
+cef8dd3d15b80bc93754bd66b912aec885358b89a24563a2b7129933c3cf20d8  31-ui-tails-2/food/f31-meat/ranch-plus.png
+47d210422ee8577c59591f2b846798774206075893201e7893045410282bf939  31-ui-tails-2/food/f31-meat/ranch.png
+35ca9dbdb68f51b519a839a2b900f57998f29cc13813b29e11aad16a8443b312  31-ui-tails-2/food/f31-meat/t1.tsg

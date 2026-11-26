@@ -83,6 +83,8 @@ export interface ProvCamLike {
 export const KEY_ESCAPE = 1; // число: eKeyCode Escape (KeyTableConvert)
 export const KEY_F1 = 0x26, KEY_F2 = 0x27, KEY_F3 = 0x28; // число: eKeyCode F1…F3 (FUN_081e2330, case 0x26…0x28)
 const ARROW0 = 0x32, ARROWS = 4; // число: eKeyCode стрелки «вверх»; 0x33 вправо, 0x34 вниз, 0x35 влево (KeyTableConvert)
+/** Стрелка (матрица клавиш cIntuition, не обработчик клавиши карты) — работает при любом квалификаторе. */
+export const isArrowKey = (code: number): boolean => code >= ARROW0 && code < ARROW0 + ARROWS;
 const PATROL = 1, PICK_NEAR = 2, PICK_FAR = 3; // число: cProvince.mouseState «выбор точки» для ближнего / дальнего (0x80c1127, 0x80c11e0)
 const SHIFT = 1; // число: бит Shift квалификатора (cIntuition::SetQualifierState)
 const LEFT = 0; // число: левая кнопка мыши

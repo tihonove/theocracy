@@ -25,10 +25,16 @@ const CURSOR: Rect = { x: 0, y: 290, w: 64, h: 48 }; // число: курсор
 /** Ожидаемые строки окна (видна ли строка людей / лам / ягуаров) — по сценарию. */
 const ROWS: Record<string, [boolean, boolean, boolean]> = {
   'f24-green': [true, true, false], 'f24-cap': [true, true, false],
+  // этап 31, кусок В (stages/31-ui-tails-2/src/food_frames.py, work/31-ui-tails-2/food): мясо (ранчо №480, «+» рабов) и ягуары
+  // (рабы → ягуары правкой .tsg портом, tests/tails-saves.test.ts); selap исходный
+  'f31-meat': [true, false, false], 'f31-jag': [true, true, true], 'f31-jagmeat': [true, false, true], 'f31-all': [true, true, true],
 };
+const DIR31 = join(workDir(), '31-ui-tails-2/food');
+const dirOf = (id: string) => (id.startsWith('f31-') ? DIR31 : DIR);
 
 describe('окно еды Province Info против кадров эталона f24-*', () => {
   for (const id of Object.keys(ROWS)) {
+    const DIR = dirOf(id);
     it.skipIf(!existsSync(join(DIR, id, 'info.png')) || !existsSync(join(DIR, id, 't1.tsg')))(id, async () => {
       const meta = JSON.parse(readFileSync(join(DIR, id, 'meta.json'), 'utf8')) as { selap: Partial<Params> | null };
       const b = readFileSync(join(DIR, id, 't1.tsg'));
@@ -48,6 +54,7 @@ describe('окно еды Province Info против кадров эталона
       const v = (['info.food.people', 'info.food.lama', 'info.food.jaguar'] as const).map(n => c.values[n]!(c));
       console.log(`${id}: окно еды остаток ${win.residual}, экран ${all.residual} ${JSON.stringify(all.box)}; v ${JSON.stringify(v)}`);
       expect(v.map(y => typeof y === 'number' && y >= 0)).toEqual(ROWS[id]);
+      if (id.startsWith('f31-') && id !== 'f31-jag') expect(r.state.save.game.realm.provinces.items[PROVINCE]!.buildings.some(x => x.index === 480 && x.assignedMen[25]! > 0), 'рабы на ранчо — мясо').toBe(true); // число: ранчо №480, каста раба 25
       expect(win.residual).toBe(0);
       expect(all.residual).toBe(0);
     });
@@ -63,6 +70,19 @@ describe('manifest-food.sha256 этапа 24', () => {
       expect(rows.some(([, p]) => p === `24-ui-tails/food/${id}/${f}`), `${id}/${f}`).toBe(true);
   });
   it.skipIf(!existsSync(DIR))('sha256 совпадают', () => {
+    for (const [h, p] of rows) expect(createHash('sha256').update(readFileSync(join(workDir(), p))).digest('hex'), p).toBe(h);
+  });
+});
+
+// Этап 31, кусок В: манифест stages/31-ui-tails-2/out/manifest-food.sha256 — кадры и сохранения f31-* под ним, sha256 совпадают.
+describe('manifest-food.sha256 этапа 31', () => {
+  const man = fileURLToPath(new URL('../../stages/31-ui-tails-2/out/manifest-food.sha256', import.meta.url));
+  const rows = existsSync(man) ? readFileSync(man, 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split(/\s+/) as [string, string]) : [];
+  it('кадры и сохранения f31-* — под манифестом', () => {
+    for (const id of Object.keys(ROWS).filter(x => x.startsWith('f31-'))) for (const f of ['info.png', 't1.tsg'])
+      expect(rows.some(([, p]) => p === `31-ui-tails-2/food/${id}/${f}`), `${id}/${f}`).toBe(true);
+  });
+  it.skipIf(!existsSync(DIR31))('sha256 совпадают', () => {
     for (const [h, p] of rows) expect(createHash('sha256').update(readFileSync(join(workDir(), p))).digest('hex'), p).toBe(h);
   });
 });

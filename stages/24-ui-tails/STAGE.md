@@ -147,6 +147,7 @@
   `warning_governor2` — без кадра эталона 📖. Этап готов к приёмке; в `main` не слит, тег не ставился.
 
 ## Входящие
+- 2026-11-26, от этапа 31 (кусок В): сняты 📖 `out/assumptions.md` — warning_governor2, NoJewel (и NoXP — кадром), строка ягуаров и ветви с мясом окна еды: кадры эталона 100 % (`stages/31-ui-tails-2/out/scenarios.md`, кусок В). Замечания валидатора (заход 2) закрыты: `side-slide-frames` проверяет кадры пакета без панели; сценарии `warn_frames.py` идут сквозным прогоном в AppSession (`tests/warn-session.test.ts`). Находка по ходу: у cVOBldMIB «+»/«−» были перепутаны (верхняя — добавить, Notify 0x80e1f70) — исправлено в `view/panels/province/palace.ts`.
 (Все записи ниже закрыты доработкой 2026-11-26 — см. журнал; режим вывода заклинаний с выбором по полю остался ❓ в `out/assumptions.md`.)
 - 2026-11-26, от этапа 25 (вспышки выстрела и взрывы `cAnimUFO`, `stages/25-animations/out/anim-ufo.md` §2): узлы теперь
   есть в живом состоянии боя — `Province.combat.anims` (`combat/animufo.ts`, создаёт `cBullet::vslot2`: пушка gunshoot/gunboom,
@@ -169,3 +170,17 @@
   (stars3b / stars3s), Moon2 и Soul4 — Alfa и ключ; у Sun4, Moon4, Nature2, Nature5, Soul2, Stars4 — выбор Alfa/ключ/Add по полю ❓.
   Таблица — там же. Нужна таблица режима по классу вместо общего `SPELL_BLIT` (файл этапа 24, этап 25 его не правит).
 - 2026-11-25, от этапа 23: «Days left оружейной» уже сделан этапом 23 (коммит 5610e3e, `app/economy-values.ts`, `cBld_Armourer::vslot64` 0x827f830; кадры `bld-a4-*/bld-921` этапа 15 совпали полностью) — из работ этапа 24 можно вычеркнуть, остаётся только сверка.
+- 2026-11-26, от этапа 31 (кусок А): сняты допущения `out/assumptions.md`, кусок В2 — «Заклинания и предметы — не сделано» и
+  «портрет Comm1 у эталона назван предметом ❓» (буфер FUN_080c6810 общий: имя последнего наведённого — cMitemObj); расхождения
+  `HELP_MISMATCH` a5-new-priest 56 → 0, a5-new-items 44 → 0 (`stages/31-ui-tails-2/out/scenarios.md`, кусок А). Значки больницы
+  (2 + 2) остались.
+- 2026-11-26, от этапа 31 (кусок Б): снято допущение `out/assumptions.md`, кусок В / В2 — «Province Info — подсказок нет, маска
+  HELP_BAR в realm-trade-frames остаётся»: полоса Info своя на время экрана (`app/info-help.ts`, дерево объектов —
+  `view/panels/province/info-help.ts`), маска `HELP_BAR` снята (кадры t1-pinfo, t2-pinfo, t2-pinfo2 — 100 %); сверка — память и
+  кадры эталона (`stages/31-ui-tails-2/out/scenarios.md`, кусок Б).
+- 2026-11-26, от этапа 31 (кусок Г1): снято допущение `out/assumptions.md`, кусок Б — «`warning_nomantype`: выбора клавишами в
+  порте нет» и строка `out/scenarios.md` (труба 0xe): выбор по касте — Alt + буква (`app/keysel.ts`), набор и предупреждение
+  сверены с памятью и кадрами эталона (`stages/31-ui-tails-2/out/scenarios.md`, Г1). Клавиши групп (кусок Е) — не сделаны (там же).
+- 2026-11-26, от этапа 31 (кусок Г2): снято допущение `out/assumptions.md`, кусок В2 — «Выбор касты работников ставящейся постройки
+  (cVOBuildingSelection) — панели в порте нет»: панель сделана (`view/panels/province/bld-select.ts`), 14 кадров эталона 100 %,
+  подсказки и память = порту (`stages/31-ui-tails-2/out/scenarios.md`, Г2).

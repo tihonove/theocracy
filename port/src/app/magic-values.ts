@@ -9,7 +9,7 @@
 
 import { menOf, type Building, type GameState, type ModuleSet, type Params, type Province } from '../core/index.ts';
 import {
-  canCeremony, canSacrifice, getMana, highPriestCandidate, jewelsMissing, manaPeriod, pyramidKind, sacrificePeriod, slavesNeededOf, SPHERES,
+  canCeremony, canSacrifice, getMana, highPriestCandidate, jewelsMissing, manaPeriod, pyramidKind, sacrificePeriod, slavesNeededOf, SPELLS, SPELLS_PER_SPHERE, SPHERES,
 } from '../magic/index.ts';
 import { STUB_VALUES, type PanelCtx, type PanelValues } from '../view/panels/index.ts';
 import type { SpellSelection } from './magic-orders.ts';
@@ -20,6 +20,7 @@ export const magicReal = (m: Pick<ModuleSet, 'magic'> | null | undefined): boole
 export const SPHERE_NAMES: readonly string[] = ['Sun', 'Moon', 'Stars', 'Nature', 'Soul'];
 
 const provinceOf = (s: GameState, i: number): Province | undefined => s.save.game.realm.provinces.items[i];
+const selectedMan = (c: PanelCtx, index: number) => provinceOf(c.state, c.province)?.men.flatMap(menOf).find(m => m.index === index);
 const pyramidOf = (c: PanelCtx): { p: Province; b: Building } | null => {
   const p = provinceOf(c.state, c.province), b = p?.buildings.find(x => x.index === c.ui.selectedBuilding);
   return p && b && b.pyramid && pyramidKind(b.type) ? { p, b } : null;
@@ -48,6 +49,20 @@ export function ceremonyHelpKey(s: GameState, p: Province, b: Building, P: Param
   return null;
 }
 
+/** Заклинание кнопки i (0…5) панели жреца сферы s — SpellPanel_Build 0x80d14c0: локальная таблица 36 цен = *_MannaCost по порядку
+ *  адресов 0x84c7b28… (Sun1…Soul6), но места 21 и 22 (Природа, кнопки 3 и 4) — Nature5 и Nature4 (local_d0 ← 0x84c7b80,
+ *  local_cc ← 0x84c7b7c); имена этих кнопок — тоже natural5 / natural4 (вид, spellNameKey). Номер в сфере 1…6. */
+const PANEL_SPELL_NO: readonly (readonly number[])[] = [[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 5, 4, 6], [1, 2, 3, 4, 5, 6]]; // число: SpellPanel_Build — порядок чтения *_MannaCost
+
+/** Цена в подсказке кнопки заклинания (SpellPanel_Build 0x80d14c0, «%s - %d mana - %s»): selap `<Сфера><n>_MannaCost` (panelCostKey
+ *  модуля магии) для заклинания кнопки; не жрец (сфера ≥ 5) или нет кнопки — null. stages/4-balance/out/balance/params.tsv
+ *  (Spell_Cost_And_ConcTime, «080d14c0 SpellPanel_Build [r]»). */
+export function spellPanelCost(sphere: number, i: number, P: Params): number | null {
+  const n = PANEL_SPELL_NO[sphere]?.[i];
+  const key = n === undefined ? null : SPELLS[sphere * SPELLS_PER_SPHERE + n - 1]?.panelCostKey;
+  return key ? P[key] : null;
+}
+
 /** Источники мест магии; `spellNo` — выбранная кнопка жреца (нет — место пусто: панель берёт 0). */
 export function magicPanelValues(params: Params, spellNo?: (man: number) => number | undefined): PanelValues {
   const v: PanelValues = {
@@ -55,6 +70,12 @@ export function magicPanelValues(params: Params, spellNo?: (man: number) => numb
     'bld.pyramid.sacrifice': c => { const x = pyramidOf(c); return x && canSacrifice(x.p, x.b) ? 1 : null; },
     'bld.pyramid.ceremonyHelp': c => { const x = pyramidOf(c); return x ? ceremonyHelpKey(c.state, x.p, x.b, c.params ?? params) : null; },
   };
+  // этап 31, кусок А: цены кнопок заклинаний выделенного одного жреца (подсказка «%s - %d mana - %s»)
+  for (let i = 0; i < SPELLS_PER_SPHERE; i++)
+    v[`man.spellCost.${i}` as 'man.spellCost.0'] = c => {
+      const m = c.ui.selectedMen.length === 1 ? selectedMan(c, c.ui.selectedMen[0]!) : undefined;
+      return m ? spellPanelCost(m.sphere, i, c.params ?? params) : null;
+    };
   if (spellNo) v['man.spellNo'] = c => (c.ui.selectedMen.length === 1 ? spellNo(c.ui.selectedMen[0]!) ?? null : null);
   return v;
 }

@@ -351,7 +351,7 @@ describe('пирамида: кнопки панели и команды, при�
     expect(v['bld.pyramid.ceremony']!(c)).toBeNull();
     expect(v['bld.pyramid.sacrifice']!(c)).toBeNull();
     const e = { 'info.birthsPerYear': () => 1 };
-    expect(Object.keys(withMagicValues(e, s.modules, s.params, new Map()))).toEqual(['info.birthsPerYear', 'bld.pyramid.ceremony', 'bld.pyramid.sacrifice', 'bld.pyramid.ceremonyHelp', 'man.spellNo']); // этап 16: подсказка Ceremony
+    expect(Object.keys(withMagicValues(e, s.modules, s.params, new Map()))).toEqual(['info.birthsPerYear', 'bld.pyramid.ceremony', 'bld.pyramid.sacrifice', 'bld.pyramid.ceremonyHelp', ...[0, 1, 2, 3, 4, 5].map(i => `man.spellCost.${i}`), 'man.spellNo']); // этап 16: подсказка Ceremony; этап 31: цены кнопок заклинаний
   });
 });
 

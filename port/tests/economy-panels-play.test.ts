@@ -28,6 +28,7 @@ describe('play.html: поставленная постройка нового т
     expect(p.buildings.some(b => b.type === BUILDING_TYPES.indexOf('School1'))).toBe(false);
     key(BUILD_HOTKEY);
     click(GRID_SCHOOL1);
+    click({ x: 771, y: 207 }); // число: этап 31, Г2 — School1 открывает выбор касты (cVOBuildingSelection, mouseState 0): кнопка C (0x6f, 0x93) — крестьянин
     click(SCHOOL_PLACE);
     const school = p.buildings.find(b => b.type === BUILDING_TYPES.indexOf('School1'))!;
     expect(school, 'School1 поставлена').toBeDefined();

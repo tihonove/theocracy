@@ -33,6 +33,7 @@ import {
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
 } from '../../view/panels/index.ts';
 import { exitFiles, realmExitPanel } from '../../view/panels/windows/index.ts';
+import { msgBarFiles } from '../../view/province/index.ts';
 
 /** Режим карты cBigMap +0x70 (FUN_081a7ec0): 0 eUSelect, 1 ePricePanel (Storage), 2 eProvInfo, 3 eUnitCMD (отряд выделен). */
 export type MapMode = 0 | 1 | 2 | 3; // число: режимы FUN_081a7e70
@@ -134,11 +135,13 @@ export function realmPanelRegions(r: RealmPanelsState, c: RealmPanelCtx): Region
 }
 
 /** Нарисовать окна поверх Realm: верхнему — живой фокус, нижним — застывший. */
-export function paintRealmPanels(f: Frame, r: RealmPanelsState, c: RealmPanelCtx, down: string | null, focus: string | null = null): void {
+export function paintRealmPanels(f: Frame, r: RealmPanelsState, c: RealmPanelCtx, down: string | null, focus: string | null = null,
+  afterInfo?: (f: Frame) => void): void {
   const st = realmPanelStack(r);
   st.forEach((p, i) => {
     const pc = realmPanelCtx(c, p.province, down, p.pressed, p.trash);
     paintPanel(f, p.panel, { ...pc, ui: { ...pc.ui, focus: i === st.length - 1 ? focus : r.frozen?.[p.panel.id] ?? null } });
+    if (p.panel === INFO_PANEL) afterInfo?.(f); // этап 31, кусок Б: полоса Province Info (своя на время экрана) — на его нижней полосе
   });
 }
 /** Фокус кнопок верхней полосы Realm: окно открыто — застывший при открытии, иначе живой. */
@@ -167,7 +170,7 @@ export function paintModePointer(f: Frame, res: Resources, r: RealmPanelsState, 
 export function realmPanelFiles(): string[] {
   return [...new Set([...exitFiles(), ...storageFiles(), ...diplomacyFiles(), ...tradeFiles(), ...infoFiles(), ...unitCmdFiles(), ...unitReqFiles(), ...Object.values(MODE_POINTER),
     'data/realm/panel/options.raw', 'data/realm/trade/csik.raw', 'data/panel/opt/gomboc.raw', 'data/realm/panel/gombpi.raw',
-    'data/realm/panel/gomb6b.raw', 'data/realm/panel/gomb6k.raw'])];
+    'data/realm/panel/gomb6b.raw', 'data/realm/panel/gomb6k.raw', ...msgBarFiles()])]; // этап 31, кусок Б: полоса Province Info
 }
 /** Файлы конкретного окна по состоянию (проверка полноты realmPanelFiles в тестах). */
 export const realmStackFiles = (r: RealmPanelsState, c: RealmPanelCtx): string[] =>

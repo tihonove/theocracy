@@ -6,6 +6,7 @@ import { BUILD_FILES, BUILD_PANEL } from './build.ts';
 import { BLD_FILES, BLD_PANEL } from './building.ts';
 import { MAN_FILES, MAN_ICONS } from './man.ts';
 import { MEN_FILES, menPanel, type SumLineParams } from './men.ts';
+import { BLDSEL_FILES, BLDSEL_PANEL } from './bld-select.ts';
 import type { SideChild, SideState } from './side.ts';
 
 export * from './side.ts';
@@ -25,10 +26,11 @@ export * from './bld-men.ts';
 export * from './info.ts';
 export * from './info-windows.ts';
 export * from './tables.gen.ts';
+export * from './bld-select.ts';
 
 /** Панели боковой панели по ребёнку. Этапы 7–10 расширяют их через extendPanel (out/panels.md). */
 export type SidePanels = Record<SideChild, Panel>;
-export const sidePanels = (params: SumLineParams): SidePanels => ({ men: menPanel(params), build: BUILD_PANEL, bld: BLD_PANEL });
+export const sidePanels = (params: SumLineParams): SidePanels => ({ men: menPanel(params), build: BUILD_PANEL, bld: BLD_PANEL, bldsel: BLDSEL_PANEL });
 export const SIDE_PANELS: SidePanels = sidePanels(defaultParams());
 
 /** Панель, которую сейчас показывает боковая (null — боковая скрыта). */
@@ -42,5 +44,5 @@ export function paintSide(f: Frame, c: PanelCtx, s: SideState, panels: SidePanel
 
 /** Все файлы панелей провинции для предзагрузки при входе. */
 export function provincePanelFiles(c: PanelCtx, panels: SidePanels = SIDE_PANELS): string[] {
-  return [...new Set([...Object.values(panels).flatMap(p => panelFiles(p, c)), ...BUILD_FILES, ...BLD_FILES, ...MEN_FILES, ...MAN_FILES, ...MAN_ICONS])];
+  return [...new Set([...Object.values(panels).flatMap(p => panelFiles(p, c)), ...BUILD_FILES, ...BLDSEL_FILES, ...BLD_FILES, ...MEN_FILES, ...MAN_FILES, ...MAN_ICONS])];
 }

@@ -15,11 +15,13 @@ const SLIDER_CASTES = 3; // число: FUN_080cd200 — каст − 3 < 1: с�
 /** Ползунок блока значков (FUN_080cd200 0x80cd200 📖; когда снимается помеченный — по кадрам ✅, механизм RemoveTree libmvos):
  *  панель группы при каст > 3 — подключить; при ≤ 3 — пометить (если подключён); помеченный снимается (1) при модальном окне
  *  (консоль, Province Info — кадры a5 этапа 14) и (2) когда панель группы подключается заново после панели одного (кадры
- *  v1-new ms-a, ms-b; men.ts этапа 14 — «группа после одиночки»). `infoOpened` — Province Info открылся этим событием. */
-export function menSliderStep(p: PanelsState, c: PanelCtx, selected: readonly number[], infoOpened: boolean): PanelsState {
+ *  v1-new ms-a, ms-b; men.ts этапа 14 — «группа после одиночки»), (3) когда боковая панель показывается (пробел / кнопка sp:
+ *  подключение дерева панели) ❓ — этап 31, кусок Г1: после входа со скрытой панелью, пробела и Alt + клавиши ползунка нет ✅
+ *  4 кадра keysel (1…3 касты). `infoOpened` — Province Info открылся этим событием, `sideOpened` — боковая панель показана. */
+export function menSliderStep(p: PanelsState, c: PanelCtx, selected: readonly number[], infoOpened: boolean, sideOpened = false): PanelsState {
   let s = p.menSlider ?? MEN_SLIDER_ENTRY;
   const remove = (x: MenSlider): MenSlider => (x.flagged ? { ...x, attached: false, flagged: false } : x);
-  if (infoOpened) s = remove(s);
+  if (infoOpened || sideOpened) s = remove(s);
   const men = selectedMen({ ...c, ui: { ...c.ui, selectedMen: selected } });
   const kind = men.length === 0 ? 'none' : men.length === 1 ? 'one' : 'group';
   if (kind === 'group') {

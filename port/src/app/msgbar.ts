@@ -120,10 +120,16 @@ export function msgBarScroll(same: number, w: number, win: number): number {
 /** Нарисовать полосу (Paint 0x818e4f0): показываемое сообщение, сдвиг — только если строка та же, что в прошлый Process
  *  (при подсказке «NULL» сдвиг считается по ней — короткая, 5). */
 export function paintMsgBar(f: Frame, res: Resources, b: MsgBar): void {
+  const v = msgBarVisible(res, b);
+  if (v) paintMsgBarText(f, res, v.text, v.red, v.dx);
+}
+
+/** Что рисует Paint: текст, шрифт и сдвиг (null — ничего). Зависит только от нарисованного — годится в ключ кадра. */
+export function msgBarVisible(res: Resources, b: MsgBar): { text: string; red: boolean; dx: number } | null {
   const s = msgBarShown(b);
-  if (!s) return;
+  if (!s) return null;
   const text = 'help' in s ? s.help : res.str(s.msg.key);
   const measured = helpOn(b) ? b.help! : text, key = shownKey(b);
   const dx = key === b.last ? msgBarScroll(b.same, msgBarTextWidth(res, measured), msgBarWindow(res).w) : msgBarScroll(0, 0, 0);
-  paintMsgBarText(f, res, text, 'help' in s ? false : s.msg.red, dx);
+  return { text, red: 'help' in s ? false : s.msg.red, dx };
 }
