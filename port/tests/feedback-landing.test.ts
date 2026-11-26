@@ -16,6 +16,9 @@ import { memoryStore } from '../src/platform/store.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { mapWindow, peopleOnScreen } from '../src/view/province/index.ts';
 import { BUILT_STATES } from '../states/built/index.ts';
+import { parseAddress } from '../src/lab/address.ts';
+import { openSession } from '../src/lab/session.ts';
+import { playLabFrame } from '../src/app/playthrough-lab.ts';
 import { LANDING_STATES } from '../states/built/landing.ts';
 import { click, key } from './lib/port-saves.ts';
 import { chunkRecord, hasPlay, playBytes } from './playthrough/lib/play.ts';
@@ -61,6 +64,12 @@ describe('баг №1: высадка в соседней провинции', (
     for (const b of LANDING_STATES) expect(BUILT_STATES).toContain(b);
     expect(LANDING_STATES.map(b => b.id)).toEqual(['land-paused', 'land-moving', 'land-gates-32']);
   });
+
+  it.each(LANDING_STATES.map(b => b.id))('лаборатория: view=play&state=built/%s открывается (модули игры), кадр не пуст', async id => {
+    const s = await openSession(cat, src, parseAddress(`view=play&state=built/${id}&modules=${PLAY_MODULES}&t=2`));
+    const f = await playLabFrame(s.files, s.state);
+    expect(f.px.reduce((a, v) => a + (v ? 1 : 0), 0)).toBeGreaterThan(800 * 300); // число: кадр в основном не чёрный
+  }, 120_000);
 
   it('(0) так в оригинале: приказ отдан, Pause не нажата — дата и отряд стоят; land-gates-32 — отряд у входа 32', async () => {
     const paused = await stateOf('land-paused'), init = await stateOf('new-game');
