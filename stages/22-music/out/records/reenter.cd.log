@@ -1,0 +1,47 @@
+# record reenter: Realm ↔ провинция трижды: каждый вход — новый выбор 2/5
+# steps menu briefing province realm province realm province realm province
+# run s22-cd-reenter: out/run menu prophecy province realm -c rclick 421 352 -c wait_log "Shell Changed to Province Shell" 30 -c sleep 3 -c key Escape -c wait_log "Shell Restored to Realm Shell" 10 -c sleep 3 -c rclick 421 352 -c wait_log "Shell Changed to Province Shell" 30 -c sleep 3 -c key Escape -c wait_log "Shell Restored to Realm Shell" 10 -c sleep 3 -c rclick 421 352 -c wait_log "Shell Changed to Province Shell" 30 -c sleep 3 --cdlog --env THEO_CD_TIMEEND=1
+# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)
+# tracks 1:data:226817 2:audio:18589 3:audio:9558 4:audio:12623 5:audio:21584 6:audio:9458 7:audio:8120 8:audio:18529
+f=0 pf=0 ms=51 th=main cat=-1 on=-1 rnd=0 ev=stop r=0
+f=1 pf=0 ms=60 th=main cat=4 on=1 rnd=0 ev=cat
+f=1 pf=0 ms=64 th=main cat=0 on=1 rnd=0 ev=subchnl st=0x15 trk=1 act=0 r=0
+f=1 pf=0 ms=64 th=main cat=0 on=1 rnd=1 ev=tochdr r=0
+f=1 pf=0 ms=65 th=main cat=0 on=1 rnd=1 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=2 pf=0 ms=65 th=main cat=0 on=1 rnd=1 ev=cat
+f=111 pf=0 ms=466 th=main cat=2 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=111 pf=0 ms=466 th=main cat=2 on=1 rnd=2 ev=tochdr r=0
+f=111 pf=0 ms=468 th=main cat=2 on=1 rnd=2 ev=play t0=7 i0=0 t1=7 i1=0 r=0
+f=112 pf=0 ms=468 th=main cat=2 on=1 rnd=2 ev=cat
+f=331 pf=1 ms=1278 th=main cat=3 on=1 rnd=2 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=331 pf=1 ms=1278 th=main cat=3 on=1 rnd=3 ev=tochdr r=0
+f=331 pf=1 ms=1280 th=main cat=3 on=1 rnd=3 ev=play t0=5 i0=0 t1=5 i1=0 r=0
+f=332 pf=1 ms=1280 th=main cat=3 on=1 rnd=3 ev=cat
+f=401 pf=68 ms=3516 th=main cat=1 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=401 pf=68 ms=3516 th=main cat=1 on=1 rnd=4 ev=tochdr r=0
+f=401 pf=68 ms=3518 th=main cat=1 on=1 rnd=4 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=402 pf=68 ms=3518 th=main cat=1 on=1 rnd=4 ev=cat
+f=1860 pf=68 ms=5061 th=cd cat=1 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=3789 pf=69 ms=6715 th=main cat=3 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=3789 pf=69 ms=6715 th=main cat=3 on=1 rnd=5 ev=tochdr r=0
+f=3789 pf=69 ms=6717 th=main cat=3 on=1 rnd=5 ev=play t0=2 i0=0 t1=2 i1=0 r=0
+f=3790 pf=69 ms=6717 th=main cat=3 on=1 rnd=5 ev=cat
+f=3885 pf=163 ms=9810 th=main cat=1 on=1 rnd=5 ev=subchnl st=0x11 trk=2 act=2 r=0
+f=3885 pf=163 ms=9810 th=main cat=1 on=1 rnd=6 ev=tochdr r=0
+f=3885 pf=163 ms=9812 th=main cat=1 on=1 rnd=6 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=3886 pf=163 ms=9812 th=main cat=1 on=1 rnd=6 ev=cat
+f=4121 pf=163 ms=10070 th=cd cat=1 on=1 rnd=6 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=7295 pf=164 ms=12889 th=main cat=3 on=1 rnd=6 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=7295 pf=164 ms=12889 th=main cat=3 on=1 rnd=7 ev=tochdr r=0
+f=7295 pf=164 ms=12892 th=main cat=3 on=1 rnd=7 ev=play t0=2 i0=0 t1=2 i1=0 r=0
+f=7296 pf=164 ms=12892 th=main cat=3 on=1 rnd=7 ev=cat
+f=7362 pf=230 ms=15078 th=cd cat=3 on=1 rnd=7 ev=subchnl st=0x11 trk=2 act=2 r=0
+f=7390 pf=257 ms=15949 th=main cat=1 on=1 rnd=7 ev=subchnl st=0x11 trk=2 act=2 r=0
+f=7390 pf=257 ms=15949 th=main cat=1 on=1 rnd=8 ev=tochdr r=0
+f=7390 pf=257 ms=15953 th=main cat=1 on=1 rnd=8 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=7391 pf=257 ms=15953 th=main cat=1 on=1 rnd=8 ev=cat
+f=10860 pf=258 ms=19030 th=main cat=3 on=1 rnd=8 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=10860 pf=258 ms=19030 th=main cat=3 on=1 rnd=9 ev=tochdr r=0
+f=10860 pf=258 ms=19034 th=main cat=3 on=1 rnd=9 ev=play t0=5 i0=0 t1=5 i1=0 r=0
+f=10861 pf=258 ms=19034 th=main cat=3 on=1 rnd=9 ev=cat
+f=10893 pf=290 ms=20086 th=cd cat=3 on=1 rnd=9 ev=subchnl st=0x11 trk=5 act=5 r=0

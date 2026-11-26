@@ -113,3 +113,10 @@
   `--soundlog` (`THEO_SOUNDLOG=/tmp/sound.log`, файл сбрасывается перед прогоном и забирается в `sound.log` прогона).
   Без ключа поведение прежнее; `out/check menu 1`, `out/check prophecy 1` — PASS. Описание — `out/README.md`
   «Журнал звуков», подробно — `stages/21-sound/out/oracle-soundlog.md`. Зачем: критерий 3 этапа 21 (сверка звука порта с эталоном).
+- 2026-11-26, от этапа 22-music: `src/env/shim/dspshim.c` — (1) журнал CD: `THEO_CDLOG=путь` — строка на каждый ioctl привода CD
+  (после эмуляции, с ответом) и на смену режима/флажка `cCDPlayer` к началу кадра (`cdlog_ioctl`, `cdlog_frame`); без переменной не
+  пишет; `src/oracle/run.py` — ключ `--cdlog` (`THEO_CDLOG=/tmp/cd.log` → `cd.log` прогона). (2) **Ошибка эмуляции CD**: конец дорожки
+  не наступал никогда — PLAY зовёт главный поток (он родитель проигрывателя), SUBCHNL — поток `cCDPlayer` (LinuxThreads: свой процесс),
+  его `waitpid` чужого ребёнка не видит ✅ (`s22-probe-loop`: дорожка 3 «играла» 150 с из 127). `THEO_CD_TIMEEND=1` — `poll_player`
+  завершает дорожку ещё и по времени (`nsec·1000/75` мс); без переменной — как было. Предложение: включить по умолчанию (так ведёт себя
+  настоящий привод). Описание — `stages/22-music/out/oracle-cdlog.md`. В `out/README.md` стоит дописать `--cdlog`.

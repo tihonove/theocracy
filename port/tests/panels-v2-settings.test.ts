@@ -7,7 +7,7 @@
 // в прямоугольнике окна; у окна в провинции — без прозрачных пикселей options.raw (режим key: под ними люди провинции ходят).
 import { describe, expect, it } from 'vitest';
 import { frameToRgba, type Frame, type Rect } from '../src/view/index.ts';
-import { SETTINGS_AT, SETTINGS_BG, SETTINGS_SIZE, STORAGE_AT, STORAGE_SIZE, settingsUiOf, settingsKnobAt, SLIDERS, type PanelCtx } from '../src/view/panels/index.ts';
+import { MUSIC_AREA, SETTINGS_AT, SETTINGS_BG, SETTINGS_SIZE, STORAGE_AT, STORAGE_SIZE, settingsUiOf, settingsKnobAt, SLIDERS, type PanelCtx } from '../src/view/panels/index.ts';
 import { sliderKnobDx } from '../src/view/panels/realm/common.ts';
 import type { GameState } from '../src/core/index.ts';
 import { settingsWindowInput, PROV_SETTINGS_BUTTON } from '../src/app/panels/prov-settings.ts';
@@ -87,9 +87,14 @@ describe('Settings из провинции и модальность окон: �
       dump(`v2-${s.name}`, s.frame);
       spec.check(s.app);
       const ref = tradeFrame(SET, s.name);
+      // этап 22: ползунок музыки порта (MUSIC_AREA) — у оригинала его нет (создан, но не добавлен); область не сверяется
+      // (stages/22-music/out/assumptions.md); остальное окно — 100 %
+      const music = (x: number, y: number) => x >= SETTINGS_AT.x + MUSIC_AREA.x && x < SETTINGS_AT.x + MUSIC_AREA.x + MUSIC_AREA.w
+        && y >= SETTINGS_AT.y + MUSIC_AREA.y && y < SETTINGS_AT.y + MUSIC_AREA.y + MUSIC_AREA.h;
+      const key = keyMask(s.app);
       const d = spec.area === 'storage' ? diff(s.frame, ref, STORAGE)
-        : spec.area === 'settings' ? diff(s.frame, ref, SETTINGS)
-          : diff(s.frame, ref, SETTINGS, keyMask(s.app));
+        : spec.area === 'settings' ? diff(s.frame, ref, SETTINGS, music)
+          : diff(s.frame, ref, SETTINGS, (x, y) => key(x, y) || music(x, y));
       expect(d.bad, `${s.name}: ${d.bad} из ${d.n}`).toBe(0);
       seen.push(s.name);
     });

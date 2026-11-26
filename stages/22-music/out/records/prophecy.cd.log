@@ -1,0 +1,16 @@
+# record prophecy: меню → заставка Prophecy: режим 2, дорожка 6/7
+# steps menu briefing
+# run s22-cd-prophecy: out/run menu prophecy -c sleep 7 --cdlog --env THEO_CD_TIMEEND=1
+# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)
+# tracks 1:data:226817 2:audio:18589 3:audio:9558 4:audio:12623 5:audio:21584 6:audio:9458 7:audio:8120 8:audio:18529
+f=0 pf=0 ms=68 th=main cat=-1 on=-1 rnd=0 ev=stop r=0
+f=1 pf=0 ms=78 th=main cat=4 on=1 rnd=0 ev=cat
+f=1 pf=0 ms=80 th=main cat=0 on=1 rnd=0 ev=subchnl st=0x15 trk=1 act=0 r=0
+f=1 pf=0 ms=80 th=main cat=0 on=1 rnd=1 ev=tochdr r=0
+f=1 pf=0 ms=81 th=main cat=0 on=1 rnd=1 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=2 pf=0 ms=81 th=main cat=0 on=1 rnd=1 ev=cat
+f=83 pf=0 ms=473 th=main cat=2 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=83 pf=0 ms=474 th=main cat=2 on=1 rnd=2 ev=tochdr r=0
+f=83 pf=0 ms=476 th=main cat=2 on=1 rnd=2 ev=play t0=7 i0=0 t1=7 i1=0 r=0
+f=84 pf=0 ms=476 th=main cat=2 on=1 rnd=2 ev=cat
+f=1446 pf=0 ms=5073 th=cd cat=2 on=1 rnd=2 ev=subchnl st=0x11 trk=7 act=7 r=0

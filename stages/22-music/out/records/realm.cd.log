@@ -1,0 +1,25 @@
+# record realm: провинция → Realm: 8
+# steps menu briefing province realm
+# run s22-cd-realm: out/run menu prophecy province realm -c sleep 7 --cdlog --env THEO_CD_TIMEEND=1
+# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)
+# tracks 1:data:226817 2:audio:18589 3:audio:9558 4:audio:12623 5:audio:21584 6:audio:9458 7:audio:8120 8:audio:18529
+f=0 pf=0 ms=58 th=main cat=-1 on=-1 rnd=0 ev=stop r=0
+f=1 pf=0 ms=66 th=main cat=4 on=1 rnd=0 ev=cat
+f=1 pf=0 ms=68 th=main cat=0 on=1 rnd=0 ev=subchnl st=0x15 trk=1 act=0 r=0
+f=1 pf=0 ms=68 th=main cat=0 on=1 rnd=1 ev=tochdr r=0
+f=1 pf=0 ms=69 th=main cat=0 on=1 rnd=1 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=2 pf=0 ms=69 th=main cat=0 on=1 rnd=1 ev=cat
+f=86 pf=0 ms=471 th=main cat=2 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=86 pf=0 ms=471 th=main cat=2 on=1 rnd=2 ev=tochdr r=0
+f=86 pf=0 ms=473 th=main cat=2 on=1 rnd=2 ev=play t0=7 i0=0 t1=7 i1=0 r=0
+f=87 pf=0 ms=473 th=main cat=2 on=1 rnd=2 ev=cat
+f=304 pf=1 ms=1258 th=main cat=3 on=1 rnd=2 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=304 pf=1 ms=1258 th=main cat=3 on=1 rnd=3 ev=tochdr r=0
+f=304 pf=1 ms=1261 th=main cat=3 on=1 rnd=3 ev=play t0=5 i0=0 t1=5 i1=0 r=0
+f=305 pf=1 ms=1261 th=main cat=3 on=1 rnd=3 ev=cat
+f=374 pf=68 ms=3484 th=main cat=1 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=374 pf=68 ms=3484 th=main cat=1 on=1 rnd=4 ev=tochdr r=0
+f=374 pf=68 ms=3487 th=main cat=1 on=1 rnd=4 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=375 pf=68 ms=3487 th=main cat=1 on=1 rnd=4 ev=cat
+f=2361 pf=68 ms=5063 th=cd cat=1 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=8419 pf=68 ms=10068 th=cd cat=1 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0

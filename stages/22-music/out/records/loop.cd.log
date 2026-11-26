@@ -1,0 +1,42 @@
+# record loop: меню 140 с: дорожка 3 (127 с) кончается — опрос, новый выбор
+# steps menu
+# run s22-cd-loop-015514: out/run menu -c sleep 140 --cdlog --env THEO_CD_TIMEEND=1
+# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)
+# tracks 1:data:226817 2:audio:18589 3:audio:9558 4:audio:12623 5:audio:21584 6:audio:9458 7:audio:8120 8:audio:18529
+f=0 pf=0 ms=66 th=main cat=-1 on=-1 rnd=0 ev=stop r=0
+f=1 pf=0 ms=77 th=main cat=4 on=1 rnd=0 ev=cat
+f=1 pf=0 ms=79 th=main cat=0 on=1 rnd=0 ev=subchnl st=0x15 trk=1 act=0 r=0
+f=1 pf=0 ms=79 th=main cat=0 on=1 rnd=1 ev=tochdr r=0
+f=1 pf=0 ms=80 th=main cat=0 on=1 rnd=1 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=2 pf=0 ms=80 th=main cat=0 on=1 rnd=1 ev=cat
+f=2326 pf=0 ms=5072 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=4549 pf=0 ms=10077 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=6786 pf=0 ms=15083 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=8975 pf=0 ms=20088 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=11223 pf=0 ms=25094 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=13416 pf=0 ms=30099 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=15646 pf=0 ms=35104 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=17893 pf=0 ms=40109 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=20092 pf=0 ms=45115 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=22303 pf=0 ms=50120 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=24510 pf=0 ms=55125 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=26608 pf=0 ms=60131 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=28791 pf=0 ms=65136 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=30948 pf=0 ms=70142 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=33140 pf=0 ms=75148 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=35290 pf=0 ms=80153 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=37579 pf=0 ms=85158 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=39753 pf=0 ms=90165 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=41923 pf=0 ms=95171 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=44195 pf=0 ms=100176 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=46371 pf=0 ms=105181 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=48512 pf=0 ms=110187 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=50738 pf=0 ms=115192 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=52875 pf=0 ms=120197 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=55007 pf=0 ms=125203 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=57151 pf=0 ms=130209 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x13 trk=3 act=0 r=0
+f=57151 pf=0 ms=130209 th=cd cat=0 on=1 rnd=1 ev=subchnl st=0x15 trk=3 act=0 r=0
+f=57151 pf=0 ms=130209 th=cd cat=0 on=1 rnd=2 ev=tochdr r=0
+f=57151 pf=0 ms=130210 th=cd cat=0 on=1 rnd=2 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=59234 pf=0 ms=135218 th=cd cat=0 on=1 rnd=2 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=61342 pf=0 ms=140228 th=cd cat=0 on=1 rnd=2 ev=subchnl st=0x11 trk=3 act=3 r=0

@@ -164,6 +164,8 @@ class Run:
             shutil.copytree(save, os.path.join(self.dir, 'save'))
         if self.a.soundlog and os.path.exists(os.path.join(CHROOT, 'tmp', 'sound.log')):
             shutil.copy(os.path.join(CHROOT, 'tmp', 'sound.log'), self.dir)
+        if self.a.cdlog and os.path.exists(os.path.join(CHROOT, 'tmp', 'cd.log')):
+            shutil.copy(os.path.join(CHROOT, 'tmp', 'cd.log'), self.dir)
         x = os.path.join(CHROOT, 'tmp', 'xvfb.log')
         if os.path.exists(x):
             shutil.copy(x, self.dir)
@@ -200,6 +202,8 @@ class Run:
             game_env += f' THEO_SPEED={self.a.speed}'
         if self.a.soundlog:   # журнал звуков dspshim (этап 21): /tmp/sound.log в chroot → sound.log прогона
             game_env += ' THEO_SOUNDLOG=/tmp/sound.log'
+        if self.a.cdlog:      # журнал CD dspshim (этап 22): /tmp/cd.log в chroot → cd.log прогона
+            game_env += ' THEO_CDLOG=/tmp/cd.log'
         env = {'PATH': '/usr/bin:/bin', 'HOME': '/root', 'ORACLE_DISPLAY': str(DISPLAY),
                'ORACLE_GAME_ENV': game_env.strip(), 'TERM': 'dumb'}
         master, slave = pty.openpty()
@@ -536,6 +540,8 @@ def main():
     ap.add_argument('--strace', action='store_true', help='strace open/openat/creat/execve: по файлу на процесс strace/p.<pid> в каталоге прогона')
     ap.add_argument('--soundlog', action='store_true',
                     help='журнал звуков dspshim (запуск/остановка сэмплов) в sound.log прогона, см. out/README.md')
+    ap.add_argument('--cdlog', action='store_true',
+                    help='журнал CD dspshim (ioctl привода, режим cCDPlayer) в cd.log прогона, см. stages/22-music/out/oracle-cdlog.md')
     ap.add_argument('--mute', action='store_true', help='громкость эффектов и фона 0 (.gamesettings перед стартом)')
     ap.add_argument('--session', action='store_true', help='после сценария не выходить: ждать команды по сокету')
     ap.add_argument('--idle', type=float, default=600, help='сеанс: выйти после стольких секунд без команд')
