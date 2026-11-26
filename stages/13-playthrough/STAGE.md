@@ -150,3 +150,8 @@
   (`gen-assumptions-all.ts`). В `out/assumptions.md` строки «Нереализованные формулы: Spears of Lightning (I18 этапа 8)» и
   «8-combat I18 … не реализовано» устарели — I18 закрыт этапом 23 (бои L1–L3 эталона, `scenarios.md` «Молния»).
 - 2026-11-25, от этапа 23: в `src/assumptions-player.md` («Пусто или упрощено») устарело «у оружейной «Days left» пуст» — Days left сделан этапом 23 (`app/economy-values.ts`, vslot64 0x827f830, кадры bld-921 совпали); убрать и пересобрать сводку.
+- 2026-11-26, от этапа 30 (критерий 6, решено без человека): `src/gen-assumptions-all.ts` параметризован (`SummaryCfg`, `CFG13`;
+  без параметров — прежняя сводка 5–20, файл тот же). Сводка этапов 5–32 — `stages/30-playthrough-2/out/assumptions-all.md`
+  (`node stages/30-playthrough-2/src/gen-assumptions-all.ts`, свой раздел «Самое важное» — `stages/30-playthrough-2/src/assumptions-player.md`).
+  `port/tests/playthrough-assumptions.test.ts` теперь проверяет сводку этапа 30; `out/assumptions-all.md` этапа 13 — снимок спринта 3,
+  тестом больше не проверяется и не пересобирается.
