@@ -80,6 +80,6 @@ python3 -I stages/27-verify-magic/src/magic_oracle.py slice       # → out/reco
 python3 -I stages/27-verify-magic/src/magic_oracle.py manifest    # → out/manifest-magic.sha256
 python3 -I stages/27-verify-magic/src/magic_oracle.py check       # work/27-verify-magic/spells против манифеста
 ```
-Все 43 сцены: `run` без имён (≈2 мин на сцену, держит блокировку эталона). Срез лаборатории после пересъёмки —
+Все 42 сцены: `run` без имён (≈2 мин на сцену, держит блокировку эталона). Срез лаборатории после пересъёмки —
 `lab-slice.ts <сцена>` (выше); его манифест `out/manifest-lab.sha256` сверяет `tests/magic-exact-lab.test.ts` «описания сцен».
 Как добавить сцену следующей школы — `src/README.md`.
