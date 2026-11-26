@@ -269,3 +269,4 @@
   прохода у эталона 0 на всех вехах. (2) **Р-4 исправлено этапом 20, коммиты c095133, 5869343**: `food.ts` удаляет призрака
   только без ссылок (шов ядра `manReferenced`, отвечает бой по живому состоянию в памяти). Подробно —
   `stages/20-fixes/out/fixes-a.md`.
+- 2026-11-26, от этапа 24 (кусок А): расчёт окна еды Province Info (`FoodWindow_RecalcBalance` 0x808a560, места `info.food.*`) сделан этапом 24 — `port/src/economy/food-window.ts` (`foodBalance`), тест `tests/economy-food-window.test.ts`, кадры e7-* — 100 % без маски; допущение этапа 15 «info.food.* пусто» снято.

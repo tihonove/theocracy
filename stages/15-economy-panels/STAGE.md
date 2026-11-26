@@ -104,3 +104,4 @@
 - 2026-11-13, от этапа 7 (через менеджера спринта): адаптер чисел `port/src/app/economy-values.ts` (имена `PanelValueMap`)
   готов; ползунок работ наместника — две команды `jobSlider` (нажатие — текущее положение, ведение — новое, проценты ×100);
   при слиянии 14 возможны конфликты в `app/session.ts`, `lab/views.ts`, `states/built/index.ts`.
+- 2026-11-26, от этапа 24 (кусок А): допущение «info.food.* пусто, маска полос еды» снято — расчёт FoodWindow_RecalcBalance сделан (`port/src/economy/food-window.ts`), маска `FOOD_LINES` в `tests/economy-panels-frames.test.ts` убрана, кадры e7-*/panels-* — 100 %.
