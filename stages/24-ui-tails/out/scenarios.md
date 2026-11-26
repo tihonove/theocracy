@@ -197,24 +197,24 @@ cVOProvince::Notify 0xc5 (FUN_081afeb0: постройка 0x34 в руке, mou
 | cVOBldMIB 0x80e0b00 | HTLE_GT_Bld_SubType / HTLE_GT_Bld_AddType | кнопки −/+ касты | — | ✅ память |
 | +0x460 подпанелей | HTLE_GT_Bld_MIB; HTLE_ImportantMans (Producer); HTLE_ManinBuilding (Processor); HTLE_GT_Bld_PyrMIB (Pyramid) | блок MIB 0xa0×0x74 | — | ✅ память |
 | cVOBldProducer 0x80e4570 | HTLE_Ennyikajavaneghonapra / HTLE_Ennyikajavanahazban | числа (0x28, 0x15c), (0x3a, 0x1a4) | — | ✅ память |
-| cVOBldProcessor 0x80e4ec0 | HTLE_GT_Bld_Gold/_Jade/_Jewel/_SJewel/_SGold/_SJade | шесть чисел | — | память |
-| cVOBldStore 0x80e66f0 | HTLE_<Corn|Meat|Wood|Stone|Gold|Jade>inBuilding, HTLE_SumofResources | 12 чисел + сумма | — | память |
-| cVOBldPanel FUN_080e8af0 (стройка) | HTLE_GT_Bld_Wood/_Stone/_ReqJewel, _WoodLine/_StoneLine/_JewelLine, _NWood/_NStone/_NJewel, _Finish | значки, полосы, числа | строка ресурса есть | память |
-| cVOBldSchool 0x80eb370 / vslot6 0x80ec5f0 | HTLE_SchoolManPic, HTLE_DaysLeft, HTLE_Choosethetypeyouwanttotrainhere | портрет, число дней, переключатели касты | — | память |
-| cVOBldPalace 0x80ecb10 / vslot6 0x80ed640 | HTLE_GT_Bld_SchoolManPic, _DaysLeft, _EduPullDown; _GovB_JewN («%d» = EGY_DB_GOVERNOR_ARA) | портрет, дни, шпион/торговец, кнопка наместника | нет наместника — кнопка | память |
+| cVOBldProcessor 0x80e4ec0 | HTLE_GT_Bld_Gold/_Jade/_Jewel/_SJewel/_SGold/_SJade | шесть чисел | — | ✅ память |
+| cVOBldStore 0x80e66f0 | HTLE_<Corn|Meat|Wood|Stone|Gold|Jade>inBuilding, HTLE_SumofResources | 12 чисел + сумма | — | ✅ память |
+| cVOBldPanel FUN_080e8af0 (стройка) | HTLE_GT_Bld_Wood/_Stone/_ReqJewel, _WoodLine/_StoneLine/_JewelLine, _NWood/_NStone/_NJewel, _Finish | значки, полосы, числа | строка ресурса есть | ✅ память |
+| cVOBldSchool 0x80eb370 / vslot6 0x80ec5f0 | HTLE_SchoolManPic, HTLE_DaysLeft, HTLE_Choosethetypeyouwanttotrainhere; кнопки — HTLE_GT_Bld_SelectManPic1…8 (_6_Not) | портрет, число дней, переключатели касты | — | ✅ память |
+| cVOBldPalace 0x80ecb10 / vslot6 0x80ed640 | HTLE_GT_Bld_SchoolManPic, _DaysLeft, _EduPullDown; _GovB_JewN («%d» = EGY_DB_GOVERNOR_ARA) | портрет, дни, шпион/торговец, кнопка наместника | нет наместника — кнопка | ✅ память |
 | cVOBldPyramid 0x80efe60 / vslot6 0x80f0660 | HTLE_GT_Bld_PyrMIB, _PyramydManPic, _DaysLeft, _EduCount, _SacrificeB; Ceremony: _CeremonyB/_NoPriest/_NoXP/_NoJewel | блок, портрет, дни, число рабов, кнопки | Ceremony — ceremonyHelpKey | NoPriest ✅ кадры; прочее 📖 |
-| FUN_080ee040 (больница) / 0x80eeea0 | HTLE_GT_Bld_Birthes, _PHealth, _CHealth; _HIcon1/2/3 | число, полосы, значки | значки — по типу 10 / 0x10 / прочие | память |
-| cVOBldWeap 0x80f2d00 | HTLE_GT_Bld_PHealth, _Swordsman, _Spearman, _Archer, _Hero | полоса, 4 числа | — | память |
-| cVOBldHWeap 0x80f13a0 (оружейная) | HTLE_GT_Bld_MIB, _DaysLeft, _ManNum, _WoodNum, HTLE_GT_Catapult_Wood, _Catapult | блок, 5 чисел | — | память |
-| cVOBldAnimal 0x80f3c20 | HTLE_GT_Bld_MIB, _AnimalPic, _DaysLeft, _AnimalNum | блок, портрет, числа | — | память |
+| FUN_080ee040 (больница) / 0x80eeea0 | HTLE_GT_Bld_Birthes, _PHealth, _CHealth; _HIcon1/2/3 | число, полосы, значки | значки — по типу 10 / 0x10 / прочие | ✅ память |
+| cVOBldWeap 0x80f2d00 | HTLE_GT_Bld_PHealth, _Swordsman, _Spearman, _Archer, _Hero | полоса, 4 числа | — | ✅ память |
+| cVOBldHWeap 0x80f13a0 (оружейная) | HTLE_GT_Bld_MIB, _DaysLeft, _ManNum, _WoodNum, HTLE_GT_Catapult_Wood, _Catapult | блок, 5 чисел | — | ✅ память |
+| cVOBldAnimal 0x80f3c20 | HTLE_GT_Bld_MIB, _AnimalPic, _DaysLeft, _AnimalNum | блок, портрет, числа | — | ✅ память |
 | cVOBldMen 0x80f5ef0 / 0x80f6200 / FUN_080f5020 | HTLE_GT_Bld_Next / HTLE_GT_Bld_Back / HTLE_GT_Bld_Leave | кнопки next, emv, tkhg | — | emv ✅ кадр этапа 16; прочее 📖 |
-| cVOManIcon 0x80d5ea0 | HTLE_PictureofMan / HTLE_DropMan | портрет касты, «−» | — | память |
-| cVOManPanel 0x80c18a0 / FUN_080c7f40 | HTLE_GT_Groupper / HTLE_GT_Ungroupper | GROUP / UNGROUP группы и одного | видимость кнопки | память |
-| FUN_080cdb10 | HTLE_HealthofSelectedCharacters / Stamina… / Experience… | три полосы группы | — | память |
-| FUN_080c7c50 | HTLE_Promotethisman / …thesemen, HTLE_Demotethisman / …thesemen | promote / demote | один / группа | память |
+| cVOManIcon 0x80d5ea0 | HTLE_PictureofMan / HTLE_DropMan | портрет касты, «−» | — | ✅ память |
+| cVOManPanel 0x80c18a0 / FUN_080c7f40 | HTLE_GT_Groupper / HTLE_GT_Ungroupper | GROUP / UNGROUP группы и одного | видимость кнопки | ✅ память |
+| FUN_080cdb10 | HTLE_HealthofSelectedCharacters / Stamina… / Experience… | три полосы группы | — | ✅ память |
+| FUN_080c7c50 | HTLE_Promotethisman / …thesemen, HTLE_Demotethisman / …thesemen | promote / demote | один / группа | ✅ память |
 | cVOManValue::GetHelpText 0x80c56e0 | manpanel_manvalue_*_full + «: v/max» (ST — в сотых) | пять полос одного | XP — без «/max» | ✅ память |
 | cVOManPicOb, FUN_080c6dc0, cVOLamaPanel2 | manpanel_charinfo («%s - Click here…»), manpanel_cmd_stop/holdpos/patrol, panel_lama_* | портрет одного, кнопки команд, груз ламы | — | ✅ память |
-| FUN_080de8d0 | HTLE_TurnRight45degree / TurnLeft…, HTLE_Formation1…4 | кнопки строя | — | память |
+| FUN_080de8d0 | HTLE_TurnRight45degree / TurnLeft…, HTLE_Formation1…4 | кнопки строя | — | ✅ память |
 | FUN_080d6f20, cVOBuildings 0x80da9e0 | HTLE_BuildingChangeSwitch; кнопки — bhelptextcore1/2/3 (имя, цены selap); HTLE_Buildings, HTLE_BuildingFrame | переключатель, кнопки построек, сетка, рамки | формат — по ценам ❓ | ✅ память |
 | cVOProvExit (конструктор, +0x2a4) | exitvo_mission | серая Emulate окна выхода | Emulate выключена | ✅ память и кадр (глазами) |
 
