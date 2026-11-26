@@ -117,6 +117,15 @@ export function manHelp(res: Resources, m: Man): HelpRef | null {
   return k && res.sdb().entries.some(e => e.key === k) ? entry(res, k) : null;
 }
 
+/** Человек под точкой окна карты (cProvince +0x40e44: FUN_081dd510 ближний / FUN_081dd990 дальний вид); вне окна — null ❓
+ *  (у оригинала поле ставится при движении мыши над картой; сбрасывается ли вне карты — не разобрано). */
+export function manUnderPointer(s: HelpScreen, p: Pt): Man | null {
+  const win = mapWindow(s.panel, s.slide);
+  if (!inRect(p, win)) return null;
+  const w = screenToWorld(p, s.view, win);
+  return s.viewId === VIEW_NEAR ? manAt(p, s.province, s.view, win, s.people ?? {}) : s.viewId === VIEW_FAR ? manAtFar(w, s.province, s.people ?? {}) : null;
+}
+
 /** Строка карты под точкой окна (cVOProvinceMap::GetHelpText 0x80bf450). */
 export function mapHelp(res: Resources, s: HelpScreen, p: Pt): HelpRef {
   const win = mapWindow(s.panel, s.slide), w = screenToWorld(p, s.view, win);

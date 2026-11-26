@@ -15,7 +15,8 @@ import { economyPanelValues } from '../src/app/economy-panels.ts';
 import { magicPanelValues } from '../src/app/magic-values.ts';
 import { screenFiles, screenFromState } from '../src/view/province/index.ts';
 import { sidePanels, type SideChild } from '../src/view/panels/index.ts';
-import { defaultParams, loadGame } from '../src/core/index.ts';
+import { defaultParams, loadGame, menOf, type Man } from '../src/core/index.ts';
+import { itemNameKey } from '../src/view/panels/province/man-extra.ts';
 import { gameFile } from './lib/data.ts';
 import { picks } from './lib/a5-picks.ts';
 
@@ -29,12 +30,14 @@ export const HELP_MISMATCH: Readonly<Record<string, number>> = { // число: 
   // «NULL», ниже — HIcon); у порта прямоугольник картинки с y 0x89 ❓ (то же у Hosp2/HIcon3 a4-s3: строка с y 180, не 168)
   'bld-a4-s6-bld-889': 2,
   'bld-a4-s3-bld-889': 2, // то же у Medium-size Hospital (HIcon3)
-  // Кнопки заклинаний жреца: «%s - %d mana - %s» (BLDTEXT____manna: имя moon1…, цена заклинания, moon1_desc…) — у порта
-  // нет: цена — параметр модуля магии, вид её не знает (место панели не заведено) — не сделано
-  'a5-new-priest': 56,
-  // Comm1 с двумя предметами: кнопки предметов — имя предмета (MI_*: «Mask of the Brave», «Axe of Flame») — не сделано (таблица
-  // тип → ключ MI_* не разобрана); портрет у эталона — «Axe of Flame - Click here…» (vslot44 человека с предметом ❓), у порта — Commander
-  'a5-new-items': 44,
+  // этап 31, кусок А: жрец (кнопки заклинаний «%s - %d mana - %s») и Comm1 с предметами (MI_*, портрет) — 0 (было 56 и 44)
+};
+
+/** Этап 31, кусок А: имя последнего вызова FUN_080c6810 (общий буфер подсказки портрета, app/charinfo.ts) в сцене — из рецепта
+ *  сцены: a5_items (stages/14-panels/src/frames_province.py) подбирает два предмета правым щелчком, курсор последним стоит на
+ *  втором (cMitemObj, vslot44 — имя предмета); затем выделение не меняется — портрет Comm1 несёт имя второго предмета. */
+const CHARINFO: Readonly<Record<string, (m: Man) => string>> = {
+  'a5-new-items': m => itemNameKey(m.items[1]!.type), // число: второй подобранный предмет (слот 1)
 };
 
 /** Сравнить одну сцену: точки, где строка порта ≠ строке эталона (null и «NULL» — одно и то же для полосы? нет: разные указатели). */
@@ -50,6 +53,8 @@ async function compare(s: Scan): Promise<{ bad: number; table: string[] }> {
   const sel = a5 ? picks(state)[s.selection!] ?? [] : [];
   const c = await panelCtx(state, { selectedBuilding: s.building ?? null, buildPage: s.build ?? 0, selectedMen: sel, menSliderGone: a5 || undefined });
   c.values = { ...economyPanelValues(params), ...magicPanelValues(params) };
+  const ci = CHARINFO[s.scene];
+  if (ci) { const m = menOf(state.save.game.realm.provinces.items[c.province]!.men[0]!).find(x => x.index === sel[0])!; c.values['man.charinfoName'] = () => ci(m); }
   const sc = screenFromState(state, c.province);
   await c.res.load(screenFiles(sc.province));
   const hs = { province: sc.province, view: sc.view, viewId: sc.viewId, panel: true, people: sc.people, mana: sc.top.mana };

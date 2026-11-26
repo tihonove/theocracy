@@ -21,7 +21,7 @@ import {
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { PROPHECY_TRIBE } from '../view/province/index.ts';
-import { readGameSettings, writeGameSettings, type UiSound } from '../core/index.ts';
+import { menOf, readGameSettings, writeGameSettings, type Province, type UiSound } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
@@ -61,7 +61,8 @@ import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicSc
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import type { SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
-import { provinceHelp } from './hover-help.ts';
+import { manUnderPointer, provinceHelp } from './hover-help.ts';
+import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
@@ -110,6 +111,8 @@ export class AppSession {
   msgBar: MsgBar = msgBarEmpty();
   /** Этап 24, кусок В: где был курсор в прошлый кадр провинции (Intuition +0xa0/+0xa4 в цикле FUN_080bb590). */
   private helpPointer: { x: number; y: number } | null = null;
+  /** Этап 31, кусок А: общий буфер подсказки портрета FUN_080c6810 (app/charinfo.ts). */
+  private charinfo: Charinfo = charinfoIdle();
   tutor: Tutor = tutorOff();
   private govWarn: GovWarn = govWarnIdle();
   private pending: Promise<void> = Promise.resolve();
@@ -142,7 +145,8 @@ export class AppSession {
   /** Источники чисел панелей: экономики партии (economy-panels.ts, этап 15; заглушка — пусто), поверх — panelValues. */
   values(): PanelValues {
     const econ = withMagicValues(panelValuesFor(this.game?.runner.modules, this.params), this.game?.runner.modules, this.params, this.spellSel); // этап 9: магия
-    return this.panelValues === STUB_VALUES ? econ : { ...econ, ...this.panelValues };
+    const ci = this.charinfo.name, withCi: PanelValues = ci ? { ...econ, 'man.charinfoName': () => ci } : econ; // этап 31, кусок А
+    return this.panelValues === STUB_VALUES ? withCi : { ...withCi, ...this.panelValues };
   }
 
   private constructor(files: FileSource, res: Resources, lay: ShellLayouts, params: Params, frames: number,
@@ -611,6 +615,7 @@ export class AppSession {
     if (i === null) return;
     const p = st.save.game.realm.provinces.items[i], tribe = playerTribeOf(st), n = Math.max(0, provinceFrames(st) - Math.max(0, f0));
     const help = n > 0 ? this.hoverHelp() : undefined;
+    if (n > 0) this.charinfoFrame(p);
     for (let k = 0; k < n; k++) {
       this.msgBar = msgBarTick(this.msgBar);
       // кусок В: FUN_080bb590 — подсказка под курсором; после Process 0x40: между кадрами у эталона +0x7c = 10 (✅ 15 кадров
@@ -641,6 +646,16 @@ export class AppSession {
         if (r.key) this.msgBar = msgBarPost(this.msgBar, r.key);
       }
     }
+  }
+
+  /** Этап 31, кусок А: кадр cVOManPanel::vslot2 — выделенный один, затем человек под курсором (app/charinfo.ts). */
+  private charinfoFrame(p: Province | undefined): void {
+    const c = this.shell.prov, i = this.shell.province;
+    if (!this.game || !c || !p || i === null || this.shell.screen !== 'game') return;
+    const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null;
+    const sc = screenOf(this.game.state, i);
+    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
+    this.charinfo = charinfoStep(this.charinfo, one, hovered);
   }
 
   /** Этап 24, кусок В: GetHelpText объекта под курсором экрана провинции (hover-help.ts); undefined — фокуса провинции нет
