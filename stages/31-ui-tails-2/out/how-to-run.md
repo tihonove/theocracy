@@ -16,3 +16,23 @@
 курсор на другого человека на карте и вернуться на портрет выделенного — портрет назван последним наведённым (как у оригинала).
 
 Тесты: `cd port && npx vitest run tests/help-spells.test.ts tests/help-panels.test.ts`.
+
+## Кусок Б — полоса подсказок экрана Province Info
+
+Лаборатория (`cd port && npm run dev -- --port 5189`, страница `/lab.html`), вид `info-help` (Province Info со своей полосой,
+курсор `at=x,y`, `ticks` — кадров после наведения, `gov=0|1` — подменить governorOn):
+
+| Адрес | Что видно в нижней полосе |
+|---|---|
+| `?view=info-help&state=init&at=100,70` | «Health status of your villagers and army» |
+| `?view=info-help&state=init&at=720,290` | «Number of Farmers being educated» |
+| `?view=info-help&state=init&at=600,320&ticks=60` | строка людей окна еды — длинная, «маятник» |
+| `?view=info-help&state=built/panels-info-governor&at=55,257` | «Disable governor»; `at=60,330` — «Setting production rates» |
+| `?view=info-help&state=built/msgbar-governor&at=55,257` | «Enable governor» |
+| `?view=info-help&state=built/panels-man-squads&at=456,123` | «Slave» (первое место списка людей) |
+
+В игре: в провинции клавиша i (или кнопка Province Info), либо в Realm — кнопка Info и щелчок по провинции; водить курсором по
+экрану — внизу строка объекта под курсором.
+
+Тесты: `cd port && npx vitest run tests/info-help.test.ts tests/info-help-frames.test.ts tests/realm-trade-frames.test.ts`.
+Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/provinfo_help.py shoot new a5 scan`.

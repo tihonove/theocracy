@@ -22,7 +22,7 @@
 //     строка первой постройки места (cBuilding::vslot8 0x81be870 = +0xb4, имя типа) / первого человека места (vslot44 —
 //     имя касты; у лидера отряда — героя cHero (vslot21) кастой 0x21…0x23 — manname_hero_*);
 //   полоса cVOProvMsgBar FUN_0818c8f0 (0, 0x240; fopanel3.raw) — HTLE_MessageBar («NULL»).
-// Фокус — самый глубокий объект под курсором; ребёнок отсечён родителем (CalcAbsCoordTree с прямоугольником родителя) ❓.
+// Фокус — самый глубокий объект под курсором; среди соседей — подключённый раньше (InfoHelpNode); ребёнок отсечён родителем ❓.
 
 import { isBuilt, type Man, type Province } from '../../../core/index.ts';
 import type { Rect } from '../../frame.ts';
@@ -34,7 +34,9 @@ import { manClass } from './man.ts';
 import { BLD_NAME_KEYS, HERO0, INFO_BLD_ICONS, INFO_BLD_SLOT, INFO_MAN_SLOT, MAN_CLASSES } from './tables.gen.ts';
 
 /** Объект дерева: прямоугольник (относительно родителя), ключ +0x50 (null — нет своей строки: строка родителя), дети —
- *  верхний первым. */
+ *  верхний первым. Верхний — подключённый раньше: подключение — в голову списка детей (AddHead), а обход (рисование, фокус) —
+ *  от хвоста ✅ память эталона: заголовок окна еды cTextBox (подключён в конструкторе) закрывает начало строки людей
+ *  (подключена позже, FUN_0808a560) — в (552…664, 312) строки нет. */
 export interface InfoHelpNode { id: string; rect: Rect; key: string | null; kids?: InfoHelpNode[] }
 
 /** Ресурс строки таблицы работ → часть ключа provinfo_<…>_* (cVOStatisticPanel ctor, case 0…8). */
@@ -50,6 +52,8 @@ const STAT_HELP = { y: 3, w: 0x2a, h: 0x15 }; // число: cVOStatHelp (x, 3),
 const VALUE_BOX = { w: 0x3c, h: 0x14 }; // число: FUN_08080160 — cVOValueBox 0x3c×0x14
 const EDU_PANEL = { w: 100, h: 300, boxH: 0x19 }; // число: cVOEducation 100×300, cVOEducationBox 100×0x19
 const FOOD_WIN = { w: 0x82, h: 0x78 }; // число: cVOFoodWindow3 0x82×0x78, cVOFoodEntry 0x82×0x19
+const FOOD_TITLE = { w: 0x78, h: 0x28 }; // число: cTextBox (0, 0, 0x78, 0x28) окна еды (ctor 0x808a140) — подключён раньше строк
+const BIRTH_TITLE_W = 200; // число: cTextBox (0, 0, 200, 0x14) cVOBirthPanel
 const STORE_PANEL = { w: 400, h: 0x32, hx: 200, hy: 3, hw: 0x69, hh: 0x15 }; // число: cVOStorePanel (…, 400, 0x32), cVOStoreHelp (200, 3) 0x69×0x15
 const BIRTH_NUM = { cw: 7, h: 0xc }; // число: cVONumberWindow — ширина цифры 7, высота 0xc (ширина = цифр · 7)
 const HEADER = { x: 0x62, y: 8, w: 200, h: 0x2d }; // число: cVOHeader (0x62, 8, 200, 0x2d)
@@ -110,7 +114,7 @@ function listNode(c: PanelCtx, id: string, at: { x: number; y: number }, keys: M
   const items: InfoHelpNode[] = slots.map((s, i) => ({ id: `${id}:${s}`, key: keys.get(s) ?? null,
     rect: { x: Math.trunc(((i % L.cols) * bw) / L.cols), y: Math.trunc(i / L.cols) * L.itemH, w: Math.trunc(bw / L.cols), h: L.itemH } }));
   return { id, key: null, rect: { x: at.x, y: at.y, w: bw + LIST.extraW, h: LIST.h },
-    kids: [{ id: `${id}:area`, key: null, rect: { x: L.area.dx, y: L.area.dy, w: bw, h: L.listH }, kids: items.reverse() }] };
+    kids: [{ id: `${id}:area`, key: null, rect: { x: L.area.dx, y: L.area.dy, w: bw, h: L.listH }, kids: items }] };
 }
 
 /** Строка таблицы работ j: подключённые объекты по виду строки (cVOStatisticWindow ctor 0x80819c0). */
@@ -122,7 +126,7 @@ function statRow(j: number): InfoHelpNode {
   if (kind <= 1) kids.push(cell('monthly', col.monthly));
   if (kind <= 2) kids.push(cell('worker', col.workers), cell('building', col.capacity)); // число: виды 0…2 — Workers и Capacity
   kids.push(cell('slave', col.slaves));
-  return { id: `stat:${j}`, key: null, rect: { x: 0, y: W.stat.row0 + j * W.stat.dy, w: STAT_PANEL.w, h: STAT_PANEL.rowH }, kids: kids.reverse() };
+  return { id: `stat:${j}`, key: null, rect: { x: 0, y: W.stat.row0 + j * W.stat.dy, w: STAT_PANEL.w, h: STAT_PANEL.rowH }, kids };
 }
 
 /** Дерево объектов экрана Province Info (корень — фон 800×600 без строки). */
@@ -143,21 +147,21 @@ export function infoHelpTree(c: PanelCtx): InfoHelpNode {
   top.push({ id: 'ok', key: null, rect: imgRect(c, ok.x, ok.y, ok.img) });
   const b = W.birth;
   top.push({ id: 'birth', key: null, rect: { x: b.x, y: b.y, w: STORE_PANEL.w, h: b.h },
-    kids: [{ id: 'birth:num', key: 'provinfo_birthht', rect: { x: b.nx, y: 0, w: b.digits * BIRTH_NUM.cw, h: BIRTH_NUM.h } }] });
+    kids: [{ id: 'birth:title', key: null, rect: { x: 0, y: 0, w: BIRTH_TITLE_W, h: b.h } }, { id: 'birth:num', key: 'provinfo_birthht', rect: { x: b.nx, y: 0, w: b.digits * BIRTH_NUM.cw, h: BIRTH_NUM.h } }] });
   const s = W.store;
   top.push({ id: 'store', key: null, rect: { x: s.x, y: s.y, w: STORE_PANEL.w, h: STORE_PANEL.h },
-    kids: [{ id: 'store:stored', key: 'provinfo_help_storestore', rect: { x: STORE_PANEL.hx, y: STORE_PANEL.hy, w: STORE_PANEL.hw, h: STORE_PANEL.hh } }] });
+    kids: [{ id: 'store:title', key: null, rect: { x: 0, y: s.ty, w: s.tw, h: s.th } }, { id: 'store:stored', key: 'provinfo_help_storestore', rect: { x: STORE_PANEL.hx, y: STORE_PANEL.hy, w: STORE_PANEL.hw, h: STORE_PANEL.hh } }] });
   const fd = W.food, shown = foodRowsShown(c);
   top.push({ id: 'food', key: null, rect: { x: fd.x, y: fd.y, w: FOOD_WIN.w, h: FOOD_WIN.h },
-    kids: fd.rows.map((ry, i) => ({ id: `food:${i}`, key: FOOD_KEYS[i]!, rect: { x: 0, y: ry, w: FOOD_WIN.w, h: fd.h } })).filter((_, i) => shown[i]).reverse() });
+    kids: [{ id: 'food:title', key: null, rect: { x: 0, y: 0, w: FOOD_TITLE.w, h: FOOD_TITLE.h } }, ...fd.rows.map((ry, i) => ({ id: `food:${i}`, key: FOOD_KEYS[i]!, rect: { x: 0, y: ry, w: FOOD_WIN.w, h: fd.h } })).filter((_, i) => shown[i])] });
   const e = W.edu, edu = p ? education(p) : [];
   top.push({ id: 'edu', key: null, rect: { x: e.x, y: e.y, w: EDU_PANEL.w, h: EDU_PANEL.h },
-    kids: edu.map((x, i) => ({ id: `edu:${i}`, key: `provinfo_${x.enabled ? 'educenter' : 'edu'}_${INFO_EDU_KEYS[i]}`, rect: { x: 0, y: i * e.dy, w: EDU_PANEL.w, h: EDU_PANEL.boxH } })).reverse() });
+    kids: edu.map((x, i) => ({ id: `edu:${i}`, key: `provinfo_${x.enabled ? 'educenter' : 'edu'}_${INFO_EDU_KEYS[i]}`, rect: { x: 0, y: i * e.dy, w: EDU_PANEL.w, h: EDU_PANEL.boxH } })) });
   top.push({ id: 'stat', key: null, rect: { x: W.stat.x, y: W.stat.y, w: STAT_PANEL.w, h: STAT_PANEL.h },
-    kids: INFO_JOB_KEYS.map((_, j) => statRow(j)).reverse() });
+    kids: INFO_JOB_KEYS.map((_, j) => statRow(j)) });
   top.push({ id: 'health', key: 'provinfo_help_health', rect: { x: W.health.x, y: W.health.y, w: SUM.w, h: SUM.h } });
   top.push({ id: 'header', key: null, rect: HEADER });
-  return { id: 'root', key: null, rect: { x: 0, y: 0, w: SCREEN.w, h: SCREEN.h }, kids: top };
+  return { id: 'root', key: null, rect: { x: 0, y: 0, w: SCREEN.w, h: SCREEN.h }, kids: top.reverse() }; // построено от последнего подключённого — верхний первым
 }
 
 const inRect = (x: number, y: number, r: Rect): boolean => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;

@@ -33,3 +33,45 @@ vslot44 0x8242a90 — имя предмета.
 **Тесты без эталона** — `port/tests/help-spells.test.ts`: формула цены (все 30 кнопок × selap, перестановка Природы, другая selap →
 другая цена), ключи имён/описаний, таблица MI_* (51 запись, все есть в english.sdb), имя cMitemObj, буфер портрета (последовательности
 выделения и наведения), состояния лаборатории (полоса под курсором).
+
+## Кусок Б — полоса подсказок экрана Province Info (критерий 8)
+
+**Как устроено (📖 по коду, ✅ памятью и кадрами эталона).** Province Info (построитель и цикл FUN_0807b7e0) на время экрана
+создаёт свою полосу FUN_0818c8f0 ((0, 0x240), fopanel3.raw — та же cVOProvMsgBar, что у провинции; +0x50 HTLE_MessageBar
+«NULL») и подменяет ею DAT_084c9134 (при выходе — прежняя). Цикл экрана (стр. 4180…4205 `_other/08070000-0807ffff.c`): после
+RefreshTree — курсор сдвинулся или сообщений нет, фокус есть — +0x78 = GetHelpText фокуса, +0x7c = 10 (то же, что
+FUN_080bb590). Полоса из провинции и из Realm одна и та же. Порт: дерево объектов и строки — `port/src/view/panels/province/
+info-help.ts`, полоса — `port/src/app/info-help.ts` (Process, затем подсказка; Paint — `paintMsgBar`, место и «маятник» —
+как у провинции: отличий полосы Info от полосы провинции в коде нет — тот же конструктор, то же место, та же кнопка письма),
+сеанс — `AppSession.infoBarTick` / `paintInfoBar` (Info из провинции и из Realm, в т. ч. из окна торговли).
+
+| Объект (адрес) | Прямоугольник (экран / родитель) | Ключ english.sdb | Условие | Сверено |
+|---|---|---|---|---|
+| cVOSum FUN_08086cc0 (здоровье) | (0x2e, 0x2d) 0x96×0x32 | provinfo_help_health | — | ✅ память, кадры new/realm |
+| cVOStatisticPanel 0x8084860 → cVOStatisticWindow 0x80819c0 (9 строк (0, 0x13 + j·0x1d) 0x19a×0x14) | значок cVOResourceHelp (3, 0) 0x16×0x16; cVOStatHelp (0x23 / 0x5f / 0x9a / 0xe7 / 0x121, 3) 0x2a×0x15; Trash cVOValueBox (0x158, 2) 0x3c×0x14 | provinfo_<corn…rest>_icon / _slave / _worker / _building / _monthly / _stored / _trash (FUN_08082b00) | вид строки: 6 — без Stored/Trash, 7 — без Monthly, 8 — только Slaves | ✅ память (все строки, 3 состояния), кадры corn-slave, jade-trash, rest-slave |
+| cVOEducation 0x8080f70 → cVOEducationBox (0, i·0x1d) 100×0x19 | (0x2a2, 0x117) | доступно ? provinfo_educenter_<каста> : provinfo_edu_<каста> (FUN_08081380, касты FUN_08081310) | доступно — наместник, governorOn и школа касты (`education`) | ✅ edu_* память и кадры; educenter_* 📖 (в сценах доступных нет) |
+| cVOFoodWindow3 0x808a140 → cTextBox (0, 0, 0x78×0x28), cVOFoodEntry (0, 0x1e / 0x3c / 0x5a) 0x82×0x19 | (0x226, 0x115) | provinfo_manfoodline / _lamafoodline / _jaguarfoodline (+0x148 / +0x2b0 / +0x418); заголовок — без строки | строка видна (FoodWindow_RecalcBalance) | ✅ люди и ламы — память; заголовок закрывает начало строки людей ✅; ягуары 📖 |
+| cVOStorePanel 0x8085bd0 → cVOStoreHelp (200, 3) 0x69×0x15 | (0x154, 0x1fe) 400×0x32 | provinfo_help_storestore; второй cVOStoreHelp (200, 0x21) provinfo_help_storefull в дерево не подключён | — | ✅ (storefull нигде нет в памяти) |
+| cVOBirthPanel 0x8086610 → cVONumberWindow (0xcd, 0) 42×0xc | (0x1ea, 0x44) 400×0x14 | provinfo_birthht (+0xc0) | — | ✅ |
+| cVOAButton Limit (0x1de, 2) / OK (0x2a1, 2) | картинка кнопки | provinfo_limithelp (local_ee0) / нет | — | ✅ |
+| cVOGovernorEnabler::GetHelpText 0x807fc40 | (0x2d, 0xf7) govern0.raw | +0xb6 (нажата = governorOn) ? provinfo_disablegovernor : provinfo_enablegovernor | наместник есть (FUN_081d8610) | ✅ оба (a5-on / a5-off) |
+| cVOJobWindow (0x1e, 0x11b) 0x55×0xf7 | — | provinfo_help_sliders (local_100); ползунки — без строки | governorOn | ✅ |
+| списки FUN_0808c640 (0x29 / 0x1a1, 100) → область (0x13, 4) → cVOScrollItem (FUN_0808bf00 / FUN_0808bf90: +0x50 при создании места) | элемент ширина hatter / 3 × 0x26, отсечён областью 0x87 | постройка: cBuilding::vslot8 (+0xb4, имя типа) первой готовой постройки места; человек: vslot44 первого человека места (обход: члены отряда, затем лидер; затем одиночки); лидер-cHero (vslot21) кастой 0x21…0x23 — manname_hero_* | — | ✅ память (оба списка, 3 состояния; место героя-лидера init (manname_hero_spearman) — в сетке new сошлось) |
+| cVOHeader, корень cVOBitmapProvinf, cVOEducation, cVOFoodWindow3, cVOStatisticPanel, контейнеры списков | — | нет строки (GetHelpText = 0 — полоса не рисует подсказку) | — | ✅ |
+| полоса FUN_0818c8f0 | (0, 0x240) fopanel3.raw | HTLE_MessageBar («NULL») | — | ✅ |
+| NV*_help (NVL/NVJ/NVMM/NVMC) | — | — | **не Province Info**: c1NumberVO окна торговли cTradeVOCore (`_other/08190000-0819ffff.c` стр. 1278…1308) — экран Realm | — |
+
+**Порядок наложения** соседей: верхний — подключённый **раньше** (подключение — в голову списка, обход — от хвоста): ✅ заголовок
+окна еды (cTextBox, подключён в конструкторе) закрывает начало строки людей (подключается позже, FUN_0808a560) — в первом
+прогоне (порядок «позже — выше») 8 точек (552…664, 312) расходились, после смены порядка — 0.
+
+| Что | Чем | Тест | Результат |
+|---|---|---|---|
+| Строка +0x78 по сетке экрана Info | `stages/31-ui-tails-2/src/provinfo_help.py shoot new a5 scan` (сетка 8…792 × 8…584, шаг 16 — 1850 точек на сцену; строка полосы DAT_084c9134 +0x78 из памяти); 3 состояния: **new** (новая партия, провинция 25, наместника нет), **a5-on** (сохранение a5-new этапа 14: люди из консоли, наместник включён — окно работ), **a5-off** (там же кнопка наместника — выключен); манифест `out/manifest-provinfo-help.sha256` | `port/tests/info-help-frames.test.ts` (строка) | ✅ 5550 / 5550 точек (84, 92 и 91 разных строк) — расхождений нет |
+| Полоса в кадре: место, шрифт, текст, «маятник» длинной строки | 25 кадров тех же прогонов (метки памяти до и после снимка: +0x78, +0x7c, +0x84, сообщения): new 12 (здоровье, обучение, corn-slave, строка людей ×2 — короткая и длинная выдержка, склад, рождаемость, Limit, постройка, человек, полоса «NULL», OK — нет строки), a5-on 6 (Disable governor, ползунки, обучение, jade-trash, еда, человек), a5-off 4 (Enable governor, обучение, rest-slave, заголовок — нет строки), **realm** 3 (Info из Realm: кнопка Info → провинция 25) | там же (кадры) | ✅ нижняя полоса (0, 0x240, 800×24) — 100 % на всех 25 при +0x84 из меток (маска — курсор 40×40 только на кадре bar); строка памяти = строке порта во всех 25; сообщений в полосе Info нет во всех |
+| Info из Realm (окно торговли) | кадры этапа 16 t1-pinfo, t2-pinfo, t2-pinfo2 (курсор (760, 300) — «Number of Farmers being educated») | `port/tests/realm-trade-frames.test.ts` | ✅ весь экран 100 % без маски полосы (маска `HELP_BAR` снята) |
+| Условия ключа (вид строки, доступность обучения, кнопка наместника, герой-лидер, список) | код | `port/tests/info-help.test.ts` | ✅ юнит |
+| Ввод → полоса | AppSession: i в провинции, курсор на обучении — строка в полосе Info; Escape — полосы нет, часы провинции не отстают | там же | ✅ (📖 по коду) |
+
+Не сверено: частота Process полосы Info (раз в кадр экрана — как кадр оболочки порта ❓; в эталоне +0x84 за время снимка растёт
+на 60…190 — кадров экрана Info в секунду больше, чем кадров провинции, но в кадрах сверяется по меткам памяти).

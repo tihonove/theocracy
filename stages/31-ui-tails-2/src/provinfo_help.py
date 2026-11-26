@@ -159,7 +159,7 @@ def scene_a5(todo):
         s.frames('a5-off')
         # Info из Realm: OK → Realm → Info → провинция 25
         s.do(f'move {INFO_OK[0]} {INFO_OK[1]}', 'sleep 0.3', f'click {INFO_OK[0]} {INFO_OK[1]}', 'sleep 1.5',
-             f'move {EXIT[0]} {EXIT[1]}', 'sleep 0.3', f'click {EXIT[0]} {EXIT[1]}', 'wait_log "Shell Changed to Realm Shell" 30', 'sleep 2',
+             f'move {EXIT[0]} {EXIT[1]}', 'sleep 0.3', f'click {EXIT[0]} {EXIT[1]}', 'wait_log "Shell (Changed|Restored) to Realm Shell" 30', 'sleep 2',
              f'move {REALM_INFO[0]} {REALM_INFO[1]}', 'sleep 0.3', f'click {REALM_INFO[0]} {REALM_INFO[1]}', 'sleep 0.8',
              f'move {PROV_RCLICK[0]} {PROV_RCLICK[1]}', 'sleep 0.3', f'click {PROV_RCLICK[0]} {PROV_RCLICK[1]}', 'sleep 1.5')
         s.frames('realm')
