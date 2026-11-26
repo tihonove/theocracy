@@ -42,6 +42,6 @@ describe('сводный список допущений (stages/30-playthrough-
       expect(player).toContain(w);
     // закрытое в спринте 4 не числится в «Нет совсем»
     const none = player.slice(player.indexOf('**Нет совсем**'), player.indexOf('**Звук и музыка'));
-    for (const w of ['Дракон', 'Палатка лагеря', 'Анимации', 'отскока лучника']) expect(none).not.toContain(w);
+    for (const w of ['Дракон', 'Палатка лагеря', 'Анимации', 'отскока лучника', 'Титры']) expect(none).not.toContain(w);
   });
 });
