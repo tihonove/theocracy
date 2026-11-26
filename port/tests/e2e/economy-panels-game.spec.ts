@@ -57,18 +57,21 @@ const SCHOOL_AT = { x: 235, y: 370 }, FARM_AT = { x: 635, y: 540 };
 // 75, Farm1 4×3 — 105. Ферма (клетка (44, 83) под FARM_AT) тогда ниже края окна: камера прокручивается вниз (курсор у нижнего
 // края экрана, FUN_081e75b0), и все точки на карте дальше — в мире, через текущую камеру (mapAt).
 const SCHOOL_PLACE = { x: SCHOOL_AT.x, y: SCHOOL_AT.y + 75 }; // число: 75 — см. выше
+// этап 31 (Г2, ✅ кадры bldsel): School1 из сетки — сначала панель выбора касты (cVOBuildingSelection), щелчок по карте не ставит;
+// кнопка C — земледелец 0xf (FUN_080fbb70: A, B, C = 0x13, 0x14, 0xf), точка — bldsel_oracle.py (tests/bldsel-oracle.test.ts)
+const BLDSEL_C = { x: 771, y: 207 }; // число: кнопка C панели выбора (BTN.C bldsel-oracle.test.ts)
 const FARM_DY = 105, SCROLL_MIN = 90; // число: полрамки Farm1; на сколько прокрутить вниз (щелчок фермы — выше края окна 576)
 let V0 = { x: 0, y: 0 }; // камера при входе: точки *_AT сняты при ней
 const viewOf = async (page: Page): Promise<{ x: number; y: number }> => (await shell(page)).prov!.view;
 /** Точка экрана, снятая при камере V0 → та же точка мира при текущей камере. */
 async function mapAt(page: Page, p: { x: number; y: number }) { const v = await viewOf(page); return { x: p.x - (v.x - V0.x), y: p.y - (v.y - V0.y) }; }
-// Панель постройки (боковая (640, 30)): cVOBldMIB (0, 0x9b), слоты по числу каст (palace.ts MIB_SLOTS), «+» — pg2 (+0x25, 0x5e):
+// Панель постройки (боковая (640, 30)): cVOBldMIB (0, 0x9b), слоты по числу каст (palace.ts MIB_SLOTS), «+» — pg1 (+0x25, 0x54), верхняя (этап 31, кусок В: cVOBldMIB::Notify 0x80e1f70 — чётное 0xc6 «добавить» ✅ кадры warn/governor):
 // две касты — места 15 и 73: мастер (x 640 + 15 + 0x25) и раб (640 + 73 + 0x25); одна каста (готовая школа:
 // касты [—, —, раб], bld-school.ts) — место 44.
-const MIB_SLAVE_PLUS = { x: 640 + 73 + 0x25 + 5, y: 30 + 0x9b + 0x5e + 4 }; // число: стройка — cVOBldMIB (0, 0x9b) (bld-constr.ts)
-const MIB_ONE_PLUS = { x: 640 + 44 + 0x25 + 5, y: 30 + 0x9b + 0x5e + 4 }; // число: MIB_SLOTS[0] = [44]
+const MIB_SLAVE_PLUS = { x: 640 + 73 + 0x25 + 5, y: 30 + 0x9b + 0x54 + 4 }; // число: стройка — cVOBldMIB (0, 0x9b) (bld-constr.ts)
+const MIB_ONE_PLUS = { x: 640 + 44 + 0x25 + 5, y: 30 + 0x9b + 0x54 + 4 }; // число: MIB_SLOTS[0] = [44]
 // готовая производящая постройка (bld-work.ts, cVOBldProd): cVOBldMIB в (0, 0x95) — на 6 пикс. выше
-const MIB_PROD_MASTER_PLUS = { x: 640 + 15 + 0x25 + 5, y: 30 + 0x95 + 0x5e + 4 };
+const MIB_PROD_MASTER_PLUS = { x: 640 + 15 + 0x25 + 5, y: 30 + 0x95 + 0x54 + 4 };
 const PALACE_AT = { x: 320, y: 282 }; // число: храм (дворец) новой партии — targets.json panels-new этапа 14
 const GOVERNOR_BUY = { x: 640 + 0x12 + 50, y: 30 + 0x1ab + 10 }; // число: palace.ts — кнопка Governor (0x12, 0x1ab), tini.raw 101×21
 const INFO_GOVERNOR = { x: 0x2d + 27, y: 0xf7 + 16 }; // число: info-windows.ts GOVERNOR_BTN (0x2d, 0xf7), govern0.raw 55×33
@@ -137,6 +140,9 @@ test('play.html: стройка, рабы и мастер, выработка, �
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build');
   await expect.poll(async () => ((await shell(page)).prov as { slide?: unknown } | null)?.slide ?? null).toBeNull(); // этап 24: панель доехала (выезд 12 кадров провинции)
   await clickAt(page, GRID_SCHOOL1.x, GRID_SCHOOL1.y);
+  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('bldsel'); // панель выбора касты
+  await clickAt(page, BLDSEL_C.x, BLDSEL_C.y); // земледелец — та же каста, что обучение School1 по умолчанию
+  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build'); // сетка, School1 «в руке»
   await clickAt(page, SCHOOL_PLACE.x, SCHOOL_PLACE.y);
   await clickAt(page, GRID_FARM1.x, GRID_FARM1.y);
   const edge = await at(page, 320, 599); await page.mouse.move(edge.px, edge.py); // число: нижний край экрана — прокрутка
