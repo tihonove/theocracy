@@ -170,13 +170,44 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
 }
 
 /** Свободная клетка людей у (x, y) — поиск FUN_08151160 (как у расстановки людей без места): сама клетка, если свободна,
- *  иначе ближайшая свободная; нет — null. Занятость — живые люди провинции с местом. Нужна миссиям (этап 12): точка карты из
- *  misiNNN.man / героя → клетка (prov vslot +0x1c, аргумент 0xf ❓ — предел поиска 0xf не повторён, тот же поиск). */
+ *  иначе ближайшая свободная; нет — null. Занятость — живые люди провинции с местом. Миссиям — для людей закрытой провинции
+ *  (оригинал ставит их на сырую точку и разводит при входе ❓); в открытой — ringFreeCell (cProvince::vslot5, этап 28). */
 export function freeCellNear(save: SaveData, province: number, t: ProvinceTerrain, x: number, y: number): { x: number; y: number } | null {
   const p = save.game.realm.provinces.items[province];
   const { inDiamond, free, search } = cellTools(p, t);
   if (!inDiamond(x, y)) return null;
   return free(x, y) ? { x, y } : search(x, y);
+}
+
+/**
+ * cProvince::vslot5 0x81d0400 (prov vslot +0x1c(точка, предел)): квадратные кольца вокруг (x, y) в клетках людей, полуразмер
+ * r = 0, 1, … пока 2r < предел; на кольце — верхняя строка слева направо, левый столбец сверху вниз, нижняя строка справа
+ * налево, правый столбец снизу вверх; первая клетка внутри ромба, где нет человека (cManDiamond, vslot40) и тип годен
+ * (DAT_084c9320). Нет — null (оригинал: (−1, −1), «VOID_POS»). Тип клетки — модель порта (байт карты под ней) ❓. 📖
+ * Этап 28: ✅ М8 — половины кольца у эталона (141,200), (197,352) = это + vslot52 (searchFreeFrom).
+ */
+export function ringFreeCell(save: SaveData, province: number, t: ProvinceTerrain, x: number, y: number, limit: number): { x: number; y: number } | null {
+  const p = save.game.realm.provinces.items[province];
+  const { inDiamond, free } = cellTools(p, t);
+  const ok = (cx: number, cy: number) => inDiamond(cx, cy) && free(cx, cy);
+  for (let r = 0; 2 * r < limit; r++) { // число: local_5c += 2, r = local_5c / 2
+    for (let i = x - r; i <= x + r; i++) if (ok(i, y - r)) return { x: i, y: y - r };
+    for (let j = y - r; j <= y + r; j++) if (ok(x - r, j)) return { x: x - r, y: j };
+    for (let i = x + r; i >= x - r; i--) if (ok(i, y + r)) return { x: i, y: y + r };
+    for (let j = y + r; j >= y - r; j--) if (ok(x + r, j)) return { x: x + r, y: j };
+  }
+  return null;
+}
+
+/**
+ * cProvince::vslot52 0x81d0150 (предмет на землю) в реальном режиме: FUN_08151160(клетка, нужно 1, режим 1, через постройки 1)
+ * — первая свободная клетка волной от (x, y); сама начальная клетка в ответ не входит (как у placeVoidMen: ✅ s3-built, М8).
+ * Ничего не нашёл — сама точка (оригинал оставляет её как есть) 📖.
+ */
+export function searchFreeFrom(save: SaveData, province: number, t: ProvinceTerrain, x: number, y: number): { x: number; y: number } {
+  const p = save.game.realm.provinces.items[province];
+  const { inDiamond, search } = cellTools(p, t);
+  return (inDiamond(x, y) ? search(x, y) : null) ?? { x, y };
 }
 
 /** Клетки людей провинции: карта, занятость, поиск свободной (общее для placeVoidMen и freeCellNear). */

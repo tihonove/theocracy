@@ -9,7 +9,7 @@
 // провинции (World.terrain); нет карты — сырая точка файла. Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
 import {
-  addManToList, createManObject, freeCellNear, manIndexAllocator, recalcStats,
+  addManToList, createManObject, freeCellNear, manIndexAllocator, recalcStats, ringFreeCell, searchFreeFrom,
   type GameState, type Man, type ManList, type Params, type Province, type SimContext, type SpellBody,
 } from '../core/index.ts';
 import { alive } from './people.ts';
@@ -29,6 +29,7 @@ const MAX_ITEMS = 2; // число: предметов у человека (FUN_
 const CASTE_MITEM = 5, ITEMS_TRIBE = 9; // число: cMitemObj — каста 5, племя 9
 const JEWEL = 6; // число: ресурс 6 — драгоценности (Province_AddStock(prov, 6, …) → казна владельца, realm/province.ts)
 const PCT = 100; // число: проценты (качество племени по умолчанию)
+const RING_LIMIT = 0xf; // число: предел колец prov vslot +0x1c (литерал 0xf: ManCfg_PlaceMen, TwoRings::Start)
 
 /** Типы магических предметов (cMI_<имя> ctor: +8) 📖 — readable/cMI_*.c. */
 export const ITEM = {
@@ -69,12 +70,24 @@ export function manByIndex(p: Province, idx: number): Man | null {
   return null;
 }
 
-/** Точка карты → клетка людей: поиск свободной у точки (prov vslot +0x1c(…, 0xf) ❓ — тот же поиск, что у людей без места);
- *  нет карты — сама точка; места нет — null («VOID_POS»). У закрытой провинции оригинал ставит на сырую точку и разводит
- *  людей при входе (FUN_081cd500) — порт разводит сразу (его расстановка при входе людей с местом не двигает) ❓. */
+/** Точка карты → клетка людей. Открытая провинция (реальный режим): prov vslot +0x1c(точка, 0xf) — cProvince::vslot5 0x81d0400
+ *  (квадратные кольца, ядро `ringFreeCell`; ManCfg_PlaceMen 0x82144c0, герой — затем сразу vslot55); места нет — null
+ *  («VOID_POS»). Закрытая — оригинал ставит на сырую точку и разводит людей при входе (FUN_081cd500); порт разводит сразу
+ *  поиском FUN_08151160 (его расстановка при входе людей с местом не двигает) ❓. Нет карты — сама точка. */
 function cellFor(b: BodyCtx, prov: number, x: number, y: number): { x: number; y: number } | null {
   const t = b.ctx.terrain?.(prov) ?? null;
-  return t ? freeCellNear(b.s.save, prov, t, x, y) : { x, y };
+  if (!t) return { x, y };
+  return isOpen(b.s, prov) ? ringFreeCell(b.s.save, prov, t, x, y, RING_LIMIT) : freeCellNear(b.s.save, prov, t, x, y);
+}
+/** Клетка предмета: prov vslot +0x1c(точка, 0xf) (vslot5), затем prov vslot +0xd8 = cProvince::vslot52 0x81d0150 — в реальном
+ *  режиме волна FUN_08151160 от найденной клетки (сама она в ответ не входит), иначе — она же (ядро `searchFreeFrom`) 📖;
+ *  ✅ М8 (этап 28): половины кольца у эталона (141,200), (197,352) при точках файла (143,202), (199,354). */
+function itemCellFor(b: BodyCtx, prov: number, x: number, y: number): { x: number; y: number } | null {
+  const t = b.ctx.terrain?.(prov) ?? null;
+  if (!t) return { x, y };
+  const c = ringFreeCell(b.s.save, prov, t, x, y, RING_LIMIT);
+  if (!c) return null;
+  return isOpen(b.s, prov) ? searchFreeFrom(b.s.save, prov, t, c.x, c.y) : c;
 }
 
 const qualityOf = (s: GameState, tribe: number): readonly number[] => s.save.game.tribes[tribe]?.unkRect ?? [PCT, PCT, PCT, PCT];
@@ -82,7 +95,9 @@ const qualityOf = (s: GameState, tribe: number): readonly number[] => s.save.gam
 /** prov vslot +0xe4 (CreateMan в клетке): новый человек касты `caste` племени `tribe` у точки (x, y); места нет — null.
  *  `raw` — клетка как есть, без поиска (вор М3: «сырые координаты клетки, без +0x1c»). */
 export function createMan(b: BodyCtx, prov: number, caste: number, tribe: number, x: number, y: number, raw = false): Man | null {
-  const cell = raw ? { x, y } : cellFor(b, prov, x, y);
+  return createAt(b, prov, caste, tribe, x, y, raw ? { x, y } : cellFor(b, prov, x, y));
+}
+function createAt(b: BodyCtx, prov: number, caste: number, tribe: number, x: number, y: number, cell: { x: number; y: number } | null): Man | null {
   if (!cell) { warn(b, `Failed to place man to (${x},${y})`); return null; }
   const body = bodyOf(b, prov);
   if (body) {
@@ -170,7 +185,7 @@ export function placeHero(b: BodyCtx, prov: number, caste: number, x: number, y:
 /** prov vslot +0xd8: предмет на землю у точки карты — cMitemObj (каста 5, племя 9) с предметом ❓ (как выпадение
  *  cProvince::vslot52 → CreateManAt vslot55, combat/drop.ts). */
 export function dropItem(b: BodyCtx, prov: number, x: number, y: number, type: number): Man | null {
-  const o = createMan(b, prov, CASTE_MITEM, ITEMS_TRIBE, x, y);
+  const o = createAt(b, prov, CASTE_MITEM, ITEMS_TRIBE, x, y, itemCellFor(b, prov, x, y));
   if (o) o.mitem = { unk: 0, item: { type, flag: 0, handle: 0 } };
   return o;
 }

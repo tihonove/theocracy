@@ -146,7 +146,7 @@ describe('условия запуска и задержки миссий (§1.6 
     own(s, 43);
     dailyTick(s, c, today(s));
     dailyTick(s, c, timer(s, T.dragon1).day);
-    expect(c.dispatched).toContainEqual({ type: 'provinceChangeOwner', province: 43, tribe: NEUTRAL });
+    expect(c.dispatched).toContainEqual({ type: 'provinceChangeOwner', province: 43, tribe: NEUTRAL, chain: true }); // Province_ChangeOwner(43, 7, 1) (этап 28 К2)
     expect(s.save.game.realm.provinces.items[43].owner).toBe(NEUTRAL);
   });
   it.each([[15], [16], [3], [8]])('М7: P(%i) → + MISSION_007_YEARLEFT лет; в срок — окно mission07_info', prov => {
@@ -182,7 +182,7 @@ describe('условия запуска и задержки миссий (§1.6 
       if (mine) expect(flags(s, M.josda)).toBe('01111');
       else {
         expect(flags(s, M.josda)).toBe('20111');
-        expect(c.dispatched).toContainEqual({ type: 'provinceChangeOwner', province: 38, tribe: IZTAHUACAN });
+        expect(c.dispatched).toContainEqual({ type: 'provinceChangeOwner', province: 38, tribe: IZTAHUACAN, chain: true }); // Province_ChangeOwner(38, 4, 1) ✅ m10f этапа 28
       }
     }
   });

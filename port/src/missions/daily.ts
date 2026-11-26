@@ -202,5 +202,5 @@ function dragon1(s: GameState, ctx: SimContext): void {
       p.men[t].singles = p.men[t].singles.filter(m => m.doing !== DOING_GHOST);
     }
   }
-  ctx.dispatch({ type: 'provinceChangeOwner', province: PROV.dragon, tribe: NEUTRAL });
+  ctx.dispatch({ type: 'provinceChangeOwner', province: PROV.dragon, tribe: NEUTRAL, chain: true }); // Province_ChangeOwner(43, 7, 1) 📖
 }

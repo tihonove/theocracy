@@ -62,6 +62,14 @@ describe('каталог состояний', () => {
     expect(moduleRows(s.modules).every(r => r.stub)).toBe(true);
     const day0 = s.state.save.game.realm.day;
     const stock0 = JSON.stringify(sm.provinces.map(p => p.stock));
+    if (s.state.save.game.realm.unk5c0 !== 0) {
+      // осада (провинция игрока атакована, игрок не входил): время заперто, кнопка паузы (`game=run` → resume) не действует —
+      // cVOTime::vslot2 0x81af620 ✅ этап 28 spain-closed; сутки пойдут после входа и выхода игрока
+      s.stepDay();
+      expect(s.state.save.game.realm.day).toBe(day0);
+      expect(s.log.flatMap(r => r.events).some(x => x.type === 'unhandled'), `${e.id}: resume при осаде`).toBe(true);
+      return;
+    }
     const n = s.stepDay();
     expect(s.last.some(x => x.type === 'days'), `${e.id}: сутки за ${n} тактов`).toBe(true);
     expect(s.state.save.game.realm.day).toBeGreaterThan(day0);

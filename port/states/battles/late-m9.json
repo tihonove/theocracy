@@ -1,0 +1,16 @@
+{
+ "name": "late/m9",
+ "description": "Этап 28: М9 Defend the province: после брифинга М9 (m11-m9/after), 38 игроку консолью → вход в 38: провинция даром, успех. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m9 && python3 -I stages/28-verify-late/src/late_oracle.py lab m9",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m9/before.tsg",
+   "sha256": "37b9d30ac7e05b6d4a163e502fa7e690eaa537361ab9da8c13f25ae104ed6110"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m9/after.tsg",
+   "sha256": "2438e6c3f647d16800f71d6120e0969fa6502de6f77177b0fe742397a8fed100"
+  }
+ }
+}

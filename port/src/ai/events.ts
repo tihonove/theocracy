@@ -15,7 +15,7 @@ declare module '../core/command.ts' {
     aiSpawnArmy: { tribe: number; province: number };
     aiPlaceWorkers: { tribe: number; province: number };
     /** Province_ChangeOwner 0x81d6570 (исполняет Realm). */
-    provinceChangeOwner: { province: number; tribe: number };
+    provinceChangeOwner: { province: number; tribe: number; /** Флаг Province_ChangeOwner (TransferTribe с понижением «до упора»). */ chain?: boolean };
     /** Отряд ИИ державы (cEmpireAI::Attack 0x8052440, SendScouts 0x8052f90): армия-число `armies` встаёт в город
      *  провинции `from` с приказом cUCMDEnter в город провинции `to`. Отдаёт think ИИ, исполняет ИИ. */
     aiSendUnit: { tribe: number; from: number; to: number; armies: number };

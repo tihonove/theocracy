@@ -69,6 +69,11 @@
 - `port/src/realm/model.ts` — `// с ❓ там разобраны здесь по Load/Save оригинала и названы аксессорами (входящие этапу 5, 2026-11-14) 📖:`
 - `port/src/realm/model.ts` — `/** Номера 'RealmUnit.tail': +0x34 провинция A + 1, +0x38 провинция B + 1, +0x3c кормить в A, +0x3d кормить в B, +0x3e ❓. */`
 - `port/src/realm/province.ts` — `*  выводится vslot 0x98) 📖/❓ подробности vslot47 (переход каст, FUN_081bf000) не разобраны. */`
+- `port/src/realm/province.ts` — `*  из списка убирает сразу (как экономика ❓). Падение предметов у не-бойца (лама/ягуар/раб) — не делается ❓. */`
+- `port/src/realm/province.ts` — `if (m.caste === before) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
+- `port/src/realm/province.ts` — `*  стадия 3), запасы 0, needLeft := min(needLeft, 70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓`
+- `port/src/realm/province.ts` — `*  (как Dragon1 модуля миссий); люди внутри выходят. Подклассы (шахты, хижины миссий…) со своим vslot59 — как база ❓.`
+- `port/src/realm/province.ts` — `// этой командой нет ❓ (combat/capture.ts changeOwner — для захвата боем)`
 - `port/src/realm/units.ts` — `/** Человек (с членами отряда, если лидер) из провинции в отряд (FUN_081e9d90): из постройки, место пустое ❓, учёт. */`
 - `port/src/realm/units.ts` — `/** Man_AddHP 0x80988c0: HP в [0, max]; 0 — смерть: призрак (doing 10) ❓ (смерть — модуль боя). */`
 - `port/src/realm/units.ts` — `else if (!u.cmds.items.includes(cmd) && cmd.unk14 === 0) u.currentCmd++; // команды заменены — индекс сдвигается так же ❓`

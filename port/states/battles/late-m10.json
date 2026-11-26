@@ -1,0 +1,16 @@
+{
+ "name": "late/m10",
+ "description": "Этап 28: М10 Guardians of Time: 38 игрока (вход — М9 успех, 10 мечников) → `date` → нападение Iztahuacan, автовход. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m10 && python3 -I stages/28-verify-late/src/late_oracle.py lab m10",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m10/before.tsg",
+   "sha256": "d523280b984e4b9be6c04f759c46ec5c4ab8d2338246a9423ebafe44d4fe8047"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m10/after.tsg",
+   "sha256": "dfaa7875361a1225ddd5c9ff21b4322d636f63f9dcf2aac187fcb831f1bca7ba"
+  }
+ }
+}

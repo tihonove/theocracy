@@ -1,0 +1,16 @@
+{
+ "name": "late/m8",
+ "description": "Этап 28: М8 Violated Concordance: чистый вход отрядом в 11 (arrived.tsg этапа 12) → выход Escape. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m8 && python3 -I stages/28-verify-late/src/late_oracle.py lab m8",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m8/before.tsg",
+   "sha256": "6b352b8655e00ddbceedac0fe97324b3f106a44daa7a299d969bce5a654956d6"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m8/after.tsg",
+   "sha256": "72b7c14f3a2794a1bec009d677bbcc22631462588649ed4a59eddc1363362b82"
+  }
+ }
+}

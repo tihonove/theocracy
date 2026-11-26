@@ -1,0 +1,12 @@
+{
+ "name": "late/famine",
+ "description": "Этап 28: Голод (pt-famine): новая партия (start/t01 этапа 12) без действий игрока до конца партии. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py famine && python3 -I stages/28-verify-late/src/late_oracle.py lab famine",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/famine/before.tsg",
+   "sha256": "937542471d52c674e11d7c1655b6132cee26b0ba9aa03f20055f4cb8c8c8e286"
+  }
+ }
+}

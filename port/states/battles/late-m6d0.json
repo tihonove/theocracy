@@ -1,0 +1,16 @@
+{
+ "name": "late/m6d0",
+ "description": "Этап 28: М6, таймер Dragon0: 42 игрока (conds/own42) → `date` → окно mission06_info на 1420/07/07. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m6d0 && python3 -I stages/28-verify-late/src/late_oracle.py lab m6d0",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m6d0/before.tsg",
+   "sha256": "ec99d6e7e72be35f221d03584d03283f53eb43630a43a9c07376b1b1f566bfa0"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m6d0/after.tsg",
+   "sha256": "1084099989f762eb82e8c71831ac497e34baadb0ae69959f1af6e25248797f17"
+  }
+ }
+}

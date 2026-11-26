@@ -5,7 +5,7 @@
 declare module '../core/command.ts' {
   interface CommandMap {
     /** Province_ChangeOwner 0x81d6570 (исполняет Realm). */
-    provinceChangeOwner: { province: number; tribe: number };
+    provinceChangeOwner: { province: number; tribe: number; /** Флаг Province_ChangeOwner (TransferTribe с понижением «до упора»). */ chain?: boolean };
     /** Кнопка 0x7c0 окна выхода из провинции «бежать» — MissionList_FailAll 0x820f080: активным миссиям провинции
      *  complete := 2 и Finish (тексты провала) 📖 §1.4, §7.3. Окно выхода (этап 14) шлёт её до leaveProvince. */
     missionsFailAll: { tribe: number };

@@ -1,0 +1,12 @@
+{
+ "name": "late/win",
+ "description": "Этап 28: Победа: 6-я высадка испанцев (spain-win/L6-pre этапа 12, испанцы перебиты на 1–5) → YOU WIN, Ok → титры → меню. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py win && python3 -I stages/28-verify-late/src/late_oracle.py lab win",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/win/before.tsg",
+   "sha256": "511c90d8f948de27ca184898e70828d85a9d95ffd16d92e603fa8c8ac41a6b9f"
+  }
+ }
+}
