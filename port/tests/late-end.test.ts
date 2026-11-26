@@ -37,6 +37,9 @@ interface EndScene {
 const SCENES: EndScene[] = [
   { id: 'win', code: GAME_END.win, result: 'won', log: /YOU WIN/, credits: true, app: true },
   { id: 'lose-aztec', code: GAME_END.aztec, result: 'lost', log: /GAME OVER \(AZTEC\)/, credits: false, app: true },
+  // критерий 8: новая партия без действий игрока (pt-famine) — голод в 25, пустая провинция → нейтралам, GAME OVER;
+  // сверка по суткам — 828 суток (ГСЧ, владельцы, обработчик, ИИ, люди в списках и запасы 25)
+  { id: 'famine', code: GAME_END.aztec, result: 'lost', log: /GAME OVER \(AZTEC\)/, credits: false, app: true },
   { id: 'lose-spain', code: GAME_END.spain, result: 'lost', log: /GAME OVER \(SPAIN\)/, credits: false, app: false },
 ];
 
