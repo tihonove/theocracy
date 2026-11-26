@@ -61,7 +61,7 @@ import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import type { SettingsUi } from '../view/panels/index.ts';
-import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
+import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
@@ -905,7 +905,7 @@ export class AppSession {
       this.idOf(g), s ? [sc!.kind, sc!.kind === 'province' ? sc!.frames : -1, s.save.game.realm.day, s.flow, s.timer.locks,
         s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
       go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0,
-      this.infoBar ? [this.infoBar.bar.help ?? null, this.infoBar.bar.same, this.infoBar.bar.current] : 0, // этап 31, кусок Б
+      this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
     ]) + shellKey(this.shell);
   }

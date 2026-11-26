@@ -179,6 +179,7 @@
 - `port/src/app/hover-help.ts` — `//   несут её в 'button.help' (view/panels); прочие элементы панелей подсказки у порта не несут ❓ (out/assumptions.md, кусок В).`
 - `port/src/app/hover-help.ts` — `* панели ❓. null — вне всех объектов (не бывает внутри 800×600).`
 - `port/src/app/hover-help.ts` — `// у прочих GetHelpText = 0 ❓ (родитель — окно без строки)`
+- `port/src/app/info-help.ts` — `// +0x7c = 10: то же правило, что FUN_080bb590 провинции (msgBarHover). Process полосы (0x40) — раз в кадр экрана ❓.`
 - `port/src/app/lab-views.ts` — `* состояние (подпись — имя позиции из заголовка, у init.dat — мусор ✅), остальные пусты ❓ (вид лаборатории).`
 - `port/src/app/magic-orders.ts` — `// spellNo (Man +0x1b4) в .tsg нет и в живом состоянии ядра не хранится: его держит приложение (SpellSelection) ❓ — у`
 - `port/src/app/magic-orders.ts` — `// при одном выделенном (как курсор) ❓. Союзников (отношение 5) курсор не считает врагами — здесь «враг» = чужое племя ❓.`
