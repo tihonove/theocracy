@@ -2,7 +2,8 @@
 //  - /play.html: до жеста звука нет (контекст не создан); первый щелчок (Prophecy) — AudioContext запущен (autoplay); в
 //    провинции за N кадров звучат события — журнал звуков страницы (__theo.soundLog, тот же вид, что у эталона) несёт петли
 //    фона, микшер WebAudio запустил сэмплы; ошибок в консоли нет;
-//  - громкость эффектов из Settings Realm переживает перезагрузку страницы (OK пишет .gamesettings в IndexedDB);
+//  - громкость эффектов из Settings Realm и из Settings провинции переживает перезагрузку страницы (OK пишет .gamesettings в
+//    IndexedDB);
 //  - лаборатория, вид «звук» (состояние built/sound-amb-3): таблица каналов и журнал, после щелчка — WebAudio.
 import { expect, test, type Page } from '@playwright/test';
 import { SETTINGS_AT, SLIDERS, sliderKnobDx } from '../../src/view/panels/index.ts';
@@ -84,6 +85,45 @@ test('play.html: громкость эффектов из Settings пережи�
   const v = (await theo(page).audio()).fx;
   await page.keyboard.press('Enter'); // OK — записать .gamesettings (FUN_0817b230)
   await expect.poll(() => page.evaluate(() => !!(window as never as { __theo: { shell(): { realmPanels?: { settings?: unknown } } } }).__theo.shell().realmPanels?.settings)).toBe(false);
+  await page.waitForTimeout(500); // запись в IndexedDB
+  await page.reload();
+  await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 30_000 });
+  expect((await theo(page).audio()).fx).toBe(v); // меню после перезагрузки — громкость из файла
+  await newGame(page);
+  await expect.poll(async () => (await theo(page).audio()).fx).toBe(v); // и партия
+  expect(errors).toEqual([]);
+});
+
+type ShellWin = { __theo: { shell(): { windows?: { settings?: unknown } | null } } };
+const provSettingsOpen = (page: Page) => page.evaluate(() => !!(window as never as ShellWin).__theo.shell().windows?.settings);
+
+test('play.html: громкость эффектов из Settings провинции переживает перезагрузку (меню и партия)', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/play.html');
+  await newGame(page);
+  // провинция живёт (кадры идут — петли фона в журнале), панели готовы к вводу
+  await expect.poll(async () => (await theo(page).soundLog()).filter(l => / ev=loop .*ambient\//.test(l)).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  const c = await at(page, 400, 300); // число: указатель над картой провинции
+  await page.mouse.move(c.x, c.y); await page.waitForTimeout(200);
+  await page.keyboard.press('o'); // Settings провинции (cVOProvince::Notify 0xba; клавиша o)
+  await expect.poll(() => provSettingsOpen(page), { timeout: 5_000 }).toBe(true);
+  // окно то же, что в Realm (SETTINGS_AT, по центру); бегунок Soundfx — положение по значению 179
+  const w = await page.evaluate(([t, k]) => { const r = (window as never as { theo: { res: { image(p: string): { width: number } } } }).theo.res; return [r.image(t).width, r.image(k).width]; },
+    [SLIDERS.sfx.track, SLIDERS.sfx.knob] as const);
+  const fx0 = (await theo(page).audio()).fx;
+  expect(fx0).toBe(179); // умолчание FUN_0817b410
+  const kx = SETTINGS_AT.x + SLIDERS.sfx.x + sliderKnobDx(SLIDERS.sfx, fx0, w[0], w[1]) + 2, ky = SETTINGS_AT.y + SLIDERS.sfx.y + 2; // число: внутрь бегунка
+  const p0 = await at(page, kx, ky), p1 = await at(page, kx + 40, ky); // число: на 40 пикселей вправо
+  await page.mouse.move(p0.x, p0.y); await page.waitForTimeout(100);
+  await page.mouse.down(); await page.waitForTimeout(100);
+  await page.mouse.move(p1.x, p1.y, { steps: 5 }); await page.waitForTimeout(100);
+  await page.mouse.up(); await page.waitForTimeout(200);
+  await expect.poll(async () => (await theo(page).audio()).fx, { timeout: 5_000 }).toBeGreaterThan(fx0); // мастер — сразу
+  const v = (await theo(page).audio()).fx;
+  await page.keyboard.press('Enter'); // OK (Return) — записать +0x51 и .gamesettings, закрыть (cOptionsPanel::Process 0x816a930)
+  await expect.poll(() => provSettingsOpen(page)).toBe(false);
+  expect((await theo(page).audio()).fx).toBe(v);
   await page.waitForTimeout(500); // запись в IndexedDB
   await page.reload();
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 30_000 });
