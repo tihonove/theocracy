@@ -2,7 +2,7 @@
 // cVOFoodLine::Paint 0x80893d0 (foodBarSpan, src/view/panels/province/info-windows.ts). Источник — псевдокод
 // work/4-balance/readable/theocracy.real/_other/08080000-0808ffff.c (FoodWindow_RecalcBalance), cVOFoodLine.c;
 // параметры CORNSTRENGTH / MEATSTRENGTH — params.tsv (стр. 20–21), stages/4-balance/out/balance/food.md.
-// Кадры эталона — tests/economy-panels-frames.test.ts (e7-*, panels-*) и tests/food-window-frames.test.ts (f24-*).
+// Кадры эталона — tests/economy-panels-frames.test.ts (e7-*, panels-*) и tests/food-window-frames.test.ts (f24-green, f24-cap).
 import { describe, expect, it } from 'vitest';
 import type { Man, Province } from '../src/core/index.ts';
 import { C, FOOD_ROW_HIDDEN, foodBalance, foodBalanceOf, foodEaters, provinceRateExact, R } from '../src/economy/index.ts';
@@ -88,6 +88,8 @@ const VERIFIED: [string, number, { x0: number; w: number }][] = [
   ['e7-selap/info-t2', 0.32432432432432434, { x0: 0, w: 14 }], // число: то же
   ['e7-famine/info-t6', 0.48, { x0: 0, w: 22 }], // число: то же
   ['e7-famine/info-t7', 0.75, { x0: 0, w: 34 }], // число: то же
+  ['f24-green (CORNSTRENGTH 600; люди и ламы, зелёная)', 1.0810810810810811, { x0: 0, w: 49 }], // число: то же
+  ['f24-cap (CORNSTRENGTH 6000; потолок 0x5c)', 10.81081081081081, { x0: 0, w: 0x5c }], // число: то же
 ];
 
 describe('полоса cVOFoodLine::Paint 0x80893d0 — длина trunc(v·46) ≤ 0x5c, cGD::Frame (libmvos 0x88390)', () => {

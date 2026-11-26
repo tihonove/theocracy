@@ -1,7 +1,8 @@
 // Состояния каталога этапа 24, кусок А: окно еды Province Info (cVOFoodWindow3, FoodWindow_RecalcBalance 0x808a560) с разным
 // балансом еды и оружейная с числом «Days left» (cBld_Armourer::vslot64 0x827f830). Собраны поверх новой партии: команды
 // assignWorkers / build (исполняет модуль экономики из env) и подмостки — правка полей (сказаны в описании): люди меняют касту
-// на ламу (0x1c) или ягуара (2) — как консоль эталона `man lama|jaguar 0 N` (кадры f24-* этапа 24) ✅; «лишние» люди
+// на ламу (0x1c) или ягуара (2) — как консоль эталона `man lama|jaguar 0 N` (лама — e7-lama этапа 7 ✅; ягуары консолью
+// начинают бой в провинции — кадров нет, см. stages/24-ui-tails/out/assumptions.md); «лишние» люди
 // убраны из списков провинции. Смотреть: вид `food` (окно еды отдельно и таблица расчёта) или `panel-info`; для чисел —
 // modules=economy=original. Модуль `states` — слой sim: знает только ядро; модуль экономики приходит через env.
 
@@ -87,7 +88,7 @@ export const FOOD_WINDOW_STATES: readonly BuiltState[] = [
     id: 'food-green',
     title: 'Окно еды: еды вдоволь (зелёная полоса)',
     description: ORIGIN + FARMS + 'Подмостки: из провинции убраны все люди игрока, кроме работников ферм (как после голода): ' +
-      'на едока выработки ≥ месячной потребности — полоса зелёная, длина trunc(v·46) ≤ 0x5c 📖 (зелёная у эталона — f24-jaglama ✅).',
+      'на едока выработки ≥ месячной потребности — полоса зелёная, длина trunc(v·46) ≤ 0x5c 📖 (зелёная и потолок у эталона — f24-green, f24-cap ✅).',
     build(start, env) {
       const sc = new Script(start, env).farms().days(N.days);
       const farms = new Set(sc.p.buildings.filter(x => x.type === FARM).map(f => f.index));
@@ -99,7 +100,7 @@ export const FOOD_WINDOW_STATES: readonly BuiltState[] = [
     title: 'Окно еды: люди, ламы и ягуары (три строки)',
     description: ORIGIN + FARMS + 'Подмостки «man lama 0 3», «man jaguar 0 2»: три свободных раба стали ламами (0x1c), два — ' +
       'ягуарами (2). Мяса не добывают: ягуарам 0 (две точки Frame нулевой ширины), кукуруза делится людям и ламам ' +
-      '(FoodWindow_RecalcBalance, ветвь «все трое») 📖 ✅ f24-jag / f24-jaglama.',
+      '(FoodWindow_RecalcBalance, ветвь «все трое») 📖; люди + ламы ✅ e7-lama, строка ягуаров — только по коду (не сверено).',
     build: (start, env) => new Script(start, env).farms().days(N.days).recaste(LAMA, N.lamas).recaste(JAGUAR, N.jaguars).s,
   },
   {
