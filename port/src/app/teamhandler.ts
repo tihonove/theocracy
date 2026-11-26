@@ -20,7 +20,8 @@
 //     cVOLClub — тащат не командира → 0x2c RemoveInferiorFromTeam (leaveSquad);
 //   затем цикл окна (сообщение 4, 1 без объекта) — не тащат.
 //   Радио строев (DAT_08646850): с Shift (Intuition +0x73/+0x74) — 0x30 CopyFormation(лидер, текущая, новая) (teamCopy);
-//     затем «changeform» (cMsgSender ❓ — звук не сделан) и +0x1bc := новая (teamSetGrid).
+//     затем cMsgSender «changeform» (DAT_08645c28, номер строя) и +0x1bc := новая (teamSetGrid). «changeform» — не звук:
+//     подписчик — cVOManPanel (радио строя боковой панели, cVOManPanel.c Subscribe); панель порта берёт +0x1bc каждый кадр 📖.
 //   Радио шаблонов (DAT_08646854): 0x2e ChangeDefFormation(лидер, шаблон, активная сетка) (teamLayout); повторное нажатие
 //     нажатой — индекс 6 → шаблон нажатой (+0xf0) — то же.
 //   Ползунки окон (cVOSlider / cVODragBox) рисуются, но не тащатся — прокрутка списков (больше 7 командиров, 170

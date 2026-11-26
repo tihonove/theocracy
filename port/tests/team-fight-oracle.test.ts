@@ -15,6 +15,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppSession } from '../src/app/session.ts';
+import { loadNormalize, menOf, readSave, saveTitle, withTitle, writeSave, type Man } from '../src/core/index.ts';
+import { diffFrom } from './lib/oracle.ts';
 import { parseManifest } from '../src/platform/files.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
@@ -29,7 +31,7 @@ const HERO = 768, PROV = 25; // число: герой №768, провинци�
 /** Прямая запись цикла окна (не «труба»): радио строя — +0x1bc (FUN_08180230). */
 const DIRECT = new Set(['form-3']);
 interface Step { tag: string; keys: string[]; pf: number; pfBefore?: number }
-const have = existsSync(join(DIR, 'trace.jsonl')) && existsSync(join(DIR, 'steps.json'));
+const have = ['trace.jsonl', 'steps.json', 'teamfight.tsg'].every(f => existsSync(join(DIR, f)));
 
 describe.skipIf(!have)('построение из окна в деле: люди по кадрам = эталону', () => {
   const rows: Row[] = have ? readFileSync(join(DIR, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as Row) : [];
@@ -51,6 +53,31 @@ describe.skipIf(!have)('построение из окна в деле: люди
     expect(run.noSleep).toBeLessThanOrEqual(Math.ceil(rows.length / 100)); // число: не больше 1 % кадров
     expect(run.report).toEqual([]);
   }, 900_000);
+
+  it('teamfight.tsg (сохранение после действий окна: сетка 3 с шаблоном 2, поворот 1, места): readSave → writeSave побайтно; ' +
+    'строй героя в .tsg = памяти эталона перед сохранением; цикл загрузки порта не теряет полей строя (критерий 11)', () => {
+    const X = new Uint8Array(readFileSync(join(DIR, 'teamfight.tsg')));
+    const sv = readSave(X);
+    const out = writeSave(withTitle(sv, saveTitle(sv)));
+    expect(out.length).toBe(X.length);
+    expect(diffFrom(out, X)).toBe(0); // число: с 0x40 (заголовок — имя позиции)
+    const last = steps.at(-1) as Step & { men: Record<string, { grid: number; orient: number; places: number[]; leader?: number; formationLeading?: number; grids?: ({ template: number; cells: number[] } | null)[] }> };
+    const p = sv.game.realm.provinces.items[PROV]!, all = menOf(p.men[0]!), hero = all.find(m => m.index === HERO)!;
+    const oh = last.men[String(HERO)]!;
+    expect([hero.unk1bc, hero.unk1bd, hero.formationLeading]).toEqual([oh.grid, oh.orient, oh.formationLeading]);
+    expect([hero.unk1bc, hero.unk1bd]).toEqual([2, 1]); // число: строй 3 (окно), поворот j
+    oh.grids!.forEach((g, k) => {
+      expect(((hero.grids!.tail[k] ?? 0) << 16) >> 16).toBe(g!.template); // число: s16 шаблона
+      expect(hero.grids!.cells[k]).toEqual(g!.cells);
+    });
+    expect(((hero.grids!.tail[2] ?? 0) << 16) >> 16).toBe(2); // число: сетка 3 — шаблон 2 (кнопка шаблона окна)
+    const members = p.men[0]!.groups.find(g => g.leader === hero)!.members;
+    expect(members.length).toBe(42); // число: 42 бойца
+    for (const m of members) expect(m.unk1be.map(v => v | 0)).toEqual(last.men[String(m.index)]!.places);
+    const again = readSave(writeSave(withTitle(loadNormalize(readSave(X)), saveTitle(sv))));
+    const key = (m: Man) => JSON.stringify([m.index, m.unkFa, m.unk1bc, m.unk1bd, m.unk1be, m.formationLeading, m.grids]);
+    expect(menOf(again.game.realm.provinces.items[PROV]!.men[0]!).map(key).sort()).toEqual(all.map(key).sort());
+  });
 
   it('запись = манифесту stages/32-teamhandler/out/manifest-teamfight.sha256', () => {
     const m = parseManifest(readFileSync(join(repoRoot, 'stages/32-teamhandler/out/manifest-teamfight.sha256'), 'utf8'));

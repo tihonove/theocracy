@@ -8,7 +8,8 @@
   Alt + h, Shift + Alt + f — герой №768 и все бойцы; GROUP (0x29) — 42 бойца в отряд героя; пауза (собрались);
   t — окно построений героя; щелчок по радио строя 3 (+0x1bc := 2), по кнопке шаблона 2 (0x2e(2, 2) — раскладка сетки 2);
   Exit (0x33 — сбор строя); пауза (встали в новый строй); j на панели строя (0x31 — поворот); пауза; правый щелчок по карте
-  (приказ идти выделенному герою — отряд идёт строем); пауза.
+  (приказ идти выделенному герою — отряд идёт строем); пауза; Escape → Realm → сохранение в слот 0 (teamfight.tsg —
+  сетки, шаблоны, места и поворот после действий окна).
 Пока идут шаги, поток-трассировщик читает память каждые ~1 мс и на каждый кадр провинции (счётчик 0x84ca135) оставляет
 последний снимок, снятый, пока счётчик и ГСЧ стояли: ГСЧ RandomServer 0x8598718 {count, x}; у людей племени 0 (manByIndex
 DAT_085c1120) — клетка +0xeb/+0xed, doing +0x11c, mode +0x104, status +0x108, командир +0xc (номер), +0x1bc/+0x1bd, цель
@@ -138,6 +139,11 @@ def shoot():
             d = tor.dump(s, tag, keys)
             d['pfBefore'] = a
             steps.append(d)
+        tr.stop.set()
+        tr.join(5)
+        s.to_realm()                      # сохранение после действий окна (критерий 11: сетки, шаблоны, места, поворот)
+        f = s.save(0)
+        shutil.copyfile(f, OUT / 'teamfight.tsg')
     finally:
         tr.stop.set()
         tr.join(5)
@@ -150,7 +156,7 @@ def shoot():
 
 
 def manifest():
-    files = sorted(p for p in OUT.glob('*') if p.suffix in ('.json', '.jsonl'))
+    files = sorted(p for p in OUT.glob('*') if p.suffix in ('.json', '.jsonl', '.tsg'))
     lines = [f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}' for p in files]
     MANIFEST.write_text('# построение из окна в деле — люди по кадрам (этап 32, кусок В): src/teamfight_oracle.py shoot; пути от work/\n'
                         + '\n'.join(lines) + '\n')

@@ -36,6 +36,44 @@ const down = (p: { x: number; y: number }, qualifier = 0) => ({ kind: 'down' as 
 const up = (p: { x: number; y: number }, qualifier = 0) => ({ kind: 'up' as const, ...p, button: 0, qualifier });
 
 describe('окно построений: ввод → команды ядра (FUN_08180230 и клиенты окон)', () => {
+
+  it('«changeform» (cMsgSender::Send(&DAT_08645c28, строй) при радио строя, cProvince.c ~10674) — не звук: подписчик — ' +
+    'cVOManPanel (Subscribe «changeform», cVOManPanel.c ~3295) — радио строя боковой панели; у порта панель берёт +0x1bc каждый кадр', async () => {
+    const { formationElements, FORMATION_SWITCHES } = await import('../src/view/panels/province/man-extra.ts');
+    const { s } = await ctx();
+    const hero = structuredClone(men(s).find(m => m.index === HERO)!);
+    for (const g of [0, 1, 2, 3]) { // число: 4 строя
+      hero.unk1bc = g;
+      const els = formationElements(hero).filter(e => e.kind === 'button' && FORMATION_SWITCHES.some(sw => sw.id === (e as { id: string }).id));
+      expect(els.map((e, i) => (e as { img: string }).img === FORMATION_SWITCHES[i]!.pressedImg)).toEqual([0, 1, 2, 3].map(k => k === g));
+    }
+  });
+  it('поворота в окне нет — поворачивает только панель строя (0x31/0x32 j/b, tests/team.test.ts, team-oracle turn-*): ' +
+    'FUN_08180230 пишет в «трубу» только 0x30, 0x2e, 0x33 (readable cProvince.c ~10654, ~10710, ~11003), клиенты окон — ' +
+    '0x2b (cVOLdrWndClient), 0x2d (cVOInfWindowF), 0x2c (cVOLClub); 6 красных кнопок cVOADefButton — шаблоны (0x2e)', async () => {
+    const { TEAM_STATES } = await import('../states/built/team.ts');
+    const { c } = await ctx();
+    const s = TEAM_STATES.find(x => x.id === 'team-hero-squad')!.build(loadGame(gameFile('data/campaign/init.dat')));
+    const cc = { ...c, state: s };
+    const allowed = new Set(['teamAdd', 'teamPlace', 'teamLayout', 'teamCopy', 'teamSetGrid', 'leaveSquad', 'teamGridCustom', 'teamAssemble']);
+    const seen = new Set<string>();
+    const fired = ['th-exit', ...[0, 1, 2, 3].map(k => `th-form${k}`), ...[0, 1, 2, 3, 4, 5].map(k => `th-tpl${k}`)]; // число: 4 радио строев, 6 шаблонов
+    for (const leader of [0, HERO]) {
+      const w: TeamWin = { ...W0, leader };
+      for (const f of [[], ...fired.map(x => [x])]) for (const q of [0, SHIFT]) {
+        for (let y = 4; y < 600; y += 16) for (let x = 4; x < 800; x += 16) { // число: сетка точек экрана 800×600, шаг 16
+          const a = teamInput(cc, w, down({ x, y }, q), f);
+          for (const cm of a.commands) seen.add(cm.type);
+          const b = teamInput(cc, a.win, up({ x: (x + 300) % 800, y }, q), []); // отпускание в другом месте — перенос
+          for (const cm of b.commands) seen.add(cm.type);
+          if (a.win.drag) for (const cm of teamInput(cc, a.win, up({ x, y }, q), []).commands) seen.add(cm.type);
+        }
+        if (f.length) for (const cm of teamInput(cc, w, { kind: 'key', code: ESC, qualifier: q }, f).commands) seen.add(cm.type);
+      }
+    }
+    expect([...seen].filter(t => !allowed.has(t))).toEqual([]); // нет 'formation' (0x2f/0x31/0x32 — панель строя)
+    expect([...seen]).toEqual(expect.arrayContaining(['teamLayout', 'teamSetGrid', 'teamCopy', 'teamAssemble']));
+  }, 300_000);
   it('открытие (FUN_081e71e0): лидер — единственный выделенный командир; иначе нет', async () => {
     const { s } = await ctx();
     const p = s.save.game.realm.provinces.items[25];
