@@ -36,3 +36,17 @@
 
 Тесты: `cd port && npx vitest run tests/info-help.test.ts tests/info-help-frames.test.ts tests/realm-trade-frames.test.ts`.
 Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/provinfo_help.py shoot new a5 scan`.
+
+## Кусок Г — окна и ввод, которых не было в порте (критерий 9)
+
+### Г1 — выбор людей по касте клавишами
+
+В игре (провинция): Alt + буква — выделить своих по касте: y — шпионы, s — рабы, u — рабы без работы, w — работники, p — жрецы,
+f — солдаты без командира, h — герои, l — командиры, m — все бойцы, n — раненые бойцы, j — ягуары-командиры, d — Wonderbow,
+t — погонщики лам и торговцы, a — все. С Shift — добавить/снять (переключить). Никого — в нижней полосе красным «You do not have
+this type of man». Панель людей (если боковая панель показана — пробел) показывает выделенных.
+
+Лаборатория: полоса с предупреждением — `?view=msgbar&state=init&msgs=warning_nomantype`.
+
+Тесты: `cd port && npx vitest run tests/keysel.test.ts tests/keysel-oracle.test.ts`.
+Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/keysel_oracle.py shoot`.

@@ -177,3 +177,6 @@
   HELP_BAR в realm-trade-frames остаётся»: полоса Info своя на время экрана (`app/info-help.ts`, дерево объектов —
   `view/panels/province/info-help.ts`), маска `HELP_BAR` снята (кадры t1-pinfo, t2-pinfo, t2-pinfo2 — 100 %); сверка — память и
   кадры эталона (`stages/31-ui-tails-2/out/scenarios.md`, кусок Б).
+- 2026-11-26, от этапа 31 (кусок Г1): снято допущение `out/assumptions.md`, кусок Б — «`warning_nomantype`: выбора клавишами в
+  порте нет» и строка `out/scenarios.md` (труба 0xe): выбор по касте — Alt + буква (`app/keysel.ts`), набор и предупреждение
+  сверены с памятью и кадрами эталона (`stages/31-ui-tails-2/out/scenarios.md`, Г1). Клавиши групп (кусок Е) — не сделаны (там же).
