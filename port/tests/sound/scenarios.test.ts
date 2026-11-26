@@ -19,6 +19,24 @@ const groupOf = (f: string): string => {
   return best.length ? `group:${[...new Set(best)].sort().join(',')}` : f;
 };
 
+/** Пары «− эталон / + порт» строгой сверки (по порядку): событие play, сэмпл человека из той же группы класса (groupOf, как
+ *  looseVerdict С8–С10), L, R, приоритет, канал, вытесненный, прежний канал — те же; кадр — в пределах ±4. */
+function sameGroupPairs(d: readonly string[]): void {
+  const parse = (x: string) => { const [, pf, ev, file, ...rest] = x.split(' '); return { pf: Number(pf), ev, file: `data/sounds/${file}`, rest: rest.join(' ') }; };
+  const o = d.filter(x => x.startsWith('−')).map(parse), p = d.filter(x => x.startsWith('+')).map(parse);
+  expect(p.length).toBe(o.length);
+  o.forEach((a, i) => {
+    const b = p[i];
+    expect(a.ev, d.join('\n')).toBe('play');
+    expect(b.ev).toBe(a.ev);
+    expect(/^data\/sounds\/men\//.test(a.file), a.file).toBe(true);
+    expect(groupOf(b.file), `${a.file} → ${b.file}`).toBe(groupOf(a.file));
+    expect(groupOf(a.file).startsWith('group:'), a.file).toBe(true);
+    expect(b.rest).toBe(a.rest);
+    expect(Math.abs(b.pf - a.pf)).toBeLessThanOrEqual(4); // число: кадров — как нестрогая сверка С8–С10
+  });
+}
+
 interface Strict { name: string; save: string | null; srv1: number; shift?: (pf: number) => number; known?: (d: string[]) => void; known0?: string[] }
 const STRICT: Strict[] = [
   { name: 'menu-click-1', save: null, srv1: 0 },
@@ -35,10 +53,11 @@ const STRICT: Strict[] = [
   // вход: камера сохранения вне карты (495,146) — в границы (1536,960) до первого кадра (С3)
   { name: 'enter-31-1', save: R4, srv1: 7 },
   // дракон консолью (С14, cDragon::vslot2 0x8178810): все строки dattack/dragon/ddeath — строка в строку (Play по месту, громкость
-  // каждый кадр захода, hide без громкости dattack); расходится только сэмпл смерти людей во взрыве — игровой ГСЧ (как С8)
+  // каждый кадр захода, hide без громкости dattack); расходится только сэмпл смерти людей во взрыве — игровой ГСЧ (как С8):
+  // 4 смерти, у каждой сэмпл порта из той же группы класса, что у эталона, остальные поля те же, кадр ±4 (как нестрогая С8–С10)
   { name: 'dragon-1', save: null, srv1: 211, known: d => {
     expect(d).toHaveLength(8); // число: 4 смерти × (− эталон, + порт)
-    for (const x of d) expect(x).toMatch(/ play men\/(death\/death|swordsm\/die)\d+\.wav /);
+    sameGroupPairs(d);
   } },
 ];
 
