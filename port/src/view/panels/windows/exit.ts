@@ -73,7 +73,8 @@ export function provExitPanel(emulateOff: boolean): Panel {
     elements: () => [
       { kind: 'image', x: 0, y: 0, img: EXIT_BG_PROV, mode: 'key' },
       btn('pexit-escape', BTN_X[0], 'exitvo_escape', 0x7be, KEY_RETURN), // число: id Escape
-      btn('pexit-emulate', BTN_X[1], 'exitvo_emulate', 0x7ba, 0, () => emulateOff), // число: id Emulate (горячей клавиши нет)
+      // этап 24, кусок В2: выключенной Emulate конструктор ставит +0x2a4 (+0x50 кнопки +0x254) = exitvo_mission (0x823b… стр. 225)
+      { ...btn('pexit-emulate', BTN_X[1], 'exitvo_emulate', 0x7ba, 0, () => emulateOff), help: c => (emulateOff ? c.res.str('exitvo_mission') : null) } as Element, // число: id Emulate (горячей клавиши нет)
       btn('pexit-cancel', BTN_X[2], 'exitvo_cancel', 0x7c2, KEY_ESC), // число: id Cancel
       text('exitvo_prov', TEXT_W_PROV),
     ],

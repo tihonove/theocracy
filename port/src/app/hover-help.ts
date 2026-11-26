@@ -23,7 +23,7 @@ import {
   BOTTOM_AT, DATE_BOX, JUG_DX, JUG_X0, JUG_Y, manAt, manAtFar, mapWindow, sceneMap, screenToWorld, SIDE_AT, TOP_BAR, TOP_BUTTONS, VIEW_FAR, VIEW_NEAR,
   type PeopleOptions, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
-import { manClass, sidePanelOf, type ButtonElement, type PanelCtx, type SidePanels, type SideState } from '../view/panels/index.ts';
+import { manClass, sidePanelOf, type ButtonElement, type Panel, type PanelCtx, type SidePanels, type SideState } from '../view/panels/index.ts';
 import { NULL_HELP, type HelpRef } from './msgbar.ts';
 import { uvCell } from './combat-orders.ts';
 
@@ -137,7 +137,10 @@ export function mapHelp(res: Resources, s: HelpScreen, p: Pt): HelpRef {
  * со сдвигом выезда), полоса сообщений, карта. Строка «NULL» — фон (рисуется сообщение); кнопка панели без `help` — как фон
  * панели ❓. null — вне всех объектов (не бывает внутри 800×600).
  */
-export function provinceHelp(res: Resources, s: HelpScreen, side: HelpPanels | null, p: Pt): HelpRef | null {
+export function provinceHelp(res: Resources, s: HelpScreen, side: HelpPanels | null, p: Pt, modal?: { panel: Panel; ctx: PanelCtx } | null): HelpRef | null {
+  // модальное окно (cVOProvExit, cConfirmVO …): фокус — его объекты; строка есть только у выключенной Emulate (exitvo_mission),
+  // у прочих GetHelpText = 0 ❓ (родитель — окно без строки)
+  if (modal) { const h = panelHelpAt(p, { side: { open: true, child: 'men' }, ctx: modal.ctx, panels: { men: modal.panel, build: modal.panel, bld: modal.panel } }, 0); return h ?? null; }
   // верхняя полоса
   for (const b of TOP_BUTTONS) {
     if (!res.has(b.img)) continue;

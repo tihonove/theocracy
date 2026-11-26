@@ -15,7 +15,9 @@ import { economyPanelValues } from '../src/app/economy-panels.ts';
 import { magicPanelValues } from '../src/app/magic-values.ts';
 import { screenFiles, screenFromState } from '../src/view/province/index.ts';
 import { sidePanels, type SideChild } from '../src/view/panels/index.ts';
-import { defaultParams } from '../src/core/index.ts';
+import { defaultParams, loadGame } from '../src/core/index.ts';
+import { gameFile } from './lib/data.ts';
+import { picks } from './lib/a5-picks.ts';
 
 const DIR = join(workDir(), '24-ui-tails/help-panels');
 interface Scan { scene: string; set: string; building?: number; build?: number; selection?: string; points: [number, number, string | null][] }
@@ -26,12 +28,16 @@ export const HELP_MISMATCH: Readonly<Record<string, number>> = {}; // число
 
 /** Сравнить одну сцену: точки, где строка порта ≠ строке эталона (null и «NULL» — одно и то же для полосы? нет: разные указатели). */
 async function compare(s: Scan): Promise<{ bad: number; table: string[] }> {
+  if (s.set === 'provexit') return compareExit(s);
   const set = BLD_SETS.find(x => x.id === s.set);
-  if (!set) return { bad: 0, table: [`${s.scene}: набор ${s.set} порт не воспроизводит`] };
-  const state = loadSave(set.save);
+  const a5 = s.set === 'a5-new';
+  if (!set && !a5) return { bad: 0, table: [`${s.scene}: набор ${s.set} порт не воспроизводит`] };
+  // a5-new — сохранение конца прогона этапа 14 (люди из консоли), выделение — по признакам (picks теста кадров А5)
+  const state = a5 ? loadSave('14-panels/frames/a5-new/save.tsg') : loadSave(set!.save);
   const params = defaultParams();
-  const child: SideChild = s.build !== undefined ? 'build' : 'bld';
-  const c = await panelCtx(state, { selectedBuilding: s.building ?? null, buildPage: s.build ?? 0 });
+  const child: SideChild = a5 ? 'men' : s.build !== undefined ? 'build' : 'bld';
+  const sel = a5 ? picks(state)[s.selection!] ?? [] : [];
+  const c = await panelCtx(state, { selectedBuilding: s.building ?? null, buildPage: s.build ?? 0, selectedMen: sel, menSliderGone: a5 || undefined });
   c.values = { ...economyPanelValues(params), ...magicPanelValues(params) };
   const sc = screenFromState(state, c.province);
   await c.res.load(screenFiles(sc.province));
@@ -48,6 +54,28 @@ async function compare(s: Scan): Promise<{ bad: number; table: string[] }> {
     groups.set(k, g);
   }
   return { bad, table: [...groups].map(([k, g]) => `  ${k}: ${g.n} точ. (${g.x0},${g.y0})…(${g.x1},${g.y1})`) };
+}
+
+/** Окно выхода из провинции с выключенной Emulate (help_panels.py provexit: новая партия, консоль man cortes 6 3, Escape). */
+async function compareExit(s: Scan): Promise<{ bad: number; table: string[] }> {
+  const { provExitPanel, exitFiles } = await import('../src/view/panels/windows/index.ts');
+  const { windowCtx } = await import('../src/app/panels/windows.ts');
+  const state = loadGame(gameFile('data/campaign/init.dat'));
+  const c = await panelCtx(state);
+  await c.res.load(exitFiles());
+  const sc = screenFromState(state, c.province);
+  const hs = { province: sc.province, view: sc.view, viewId: sc.viewId, panel: sc.panel, people: sc.people, mana: sc.top.mana };
+  const panel = provExitPanel(true), ctx = windowCtx(c.res);
+  const groups = new Map<string, number>();
+  let bad = 0;
+  for (const [x, y, ref] of s.points) {
+    const got = provinceHelp(c.res, hs, null, { x, y }, { panel, ctx })?.text ?? null;
+    if (got === ref) continue;
+    bad++;
+    const k = `«${ref}» ← порт «${got}»`;
+    groups.set(k, (groups.get(k) ?? 0) + 1);
+  }
+  return { bad, table: [...groups].map(([k, n]) => `  ${k}: ${n} точ.`) };
 }
 
 describe('подсказки панелей провинции против памяти эталона (help_panels.py)', () => {

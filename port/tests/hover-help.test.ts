@@ -199,3 +199,19 @@ describe('кнопки панели постройки с подсказкой (
     expect(new Set(texts)).toEqual(new Set(['Send this type of unit into the building', 'Send this type of unit out of the building']));
   }, 60_000);
 });
+
+describe('модальное окно выхода (cVOProvExit): выключенная Emulate — exitvo_mission', () => {
+  it('курсор на серой Emulate — «You must complete the mission!»; на включённой и на Cancel — строки нет', async () => {
+    const { provExitPanel, exitFiles } = await import('../src/view/panels/windows/index.ts');
+    const { windowCtx } = await import('../src/app/panels/windows.ts');
+    const { app, s } = await setup();
+    await app.res.load(exitFiles());
+    for (const off of [true, false]) {
+      const panel = provExitPanel(off), ctx = windowCtx(app.res);
+      const btn = panel.elements(ctx).flatMap(e => (e.kind === 'button' ? [e] : []));
+      const at = (id: string) => { const b = btn.find(e => e.id === id)!; return { x: panel.rect.x + b.x + 3, y: panel.rect.y + b.y + 3 }; }; // число: точка внутри кнопки
+      expect(provinceHelp(app.res, s, null, at('pexit-emulate'), { panel, ctx })?.text ?? null).toBe(off ? 'You must complete the mission!' : null);
+      expect(provinceHelp(app.res, s, null, at('pexit-cancel'), { panel, ctx })).toBeNull();
+    }
+  }, 60_000);
+});

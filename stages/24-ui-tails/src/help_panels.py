@@ -72,11 +72,11 @@ class Session:
         if not hf.live(*lines):
             log('  сбой ввода:', lines[:3])
 
-    def scan(self, name, meta):
+    def scan(self, name, meta, gx=GRID_X, gy=GRID_Y):
         hf.stop_check()
         pts = []
-        for y in GRID_Y:
-            for x in GRID_X:
+        for y in gy:
+            for x in gx:
                 self.do(f'move {x} {y}', 'sleep 0.12')
                 pts.append([x, y, self.mem.state().get('help')])
         self.do(f'move {PARK[0]} {PARK[1]}', 'sleep 0.2')
@@ -144,6 +144,21 @@ def a5_new():
         s.close()
 
 
+def provexit():
+    """Окно выхода из провинции с выключенной Emulate (люди племени 6 в провинции — консоль `man cortes 6 3`, рецепт этапа 14):
+    новая партия → консоль → Escape → обход окна cVOProvExit (0x10b, 0xf2, 0x14d×0x74) с шагом 8."""
+    sys.path.insert(0, str(REPO / 'stages/14-panels/src'))
+    import frames_province as fp
+    s = Session('24-hp-provexit', ['menu', 'prophecy'])
+    try:
+        s.do(f'click {OK[0]} {OK[1]}', 'wait_log "Shell Changed to Province Shell" 30', 'sleep 1.5', 'move 320 300', 'sleep 0.3', *fp.con('man cortes 6 3'))
+        s.do('key Escape', 'sleep 1')
+        s.scan('provexit-cortes', {'set': 'provexit', 'emulateOff': True}, range(0x10b + 4, 0x10b + 0x14d, 8), range(0xf2 + 4, 0xf2 + 0x74, 8))
+        s.do('key Escape', 'sleep 0.5')
+    finally:
+        s.close()
+
+
 def manifest():
     lines = [f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}' for p in sorted(OUT.glob('*.json'))]
     MANIFEST.write_text('# строки подсказок панелей в эталоне (этап 24, кусок В2): src/help_panels.py scan; пути от work/\n' + '\n'.join(lines) + '\n')
@@ -161,6 +176,8 @@ if __name__ == '__main__':
                 bld_set('bld-a4-s3', S3_ONLY)
             elif sc == 'a5-new':
                 a5_new()
+            elif sc == 'provexit':
+                provexit()
     elif cmd == 'manifest':
         manifest()
     else:

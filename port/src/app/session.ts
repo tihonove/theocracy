@@ -25,7 +25,7 @@ import { readGameSettings, writeGameSettings, type UiSound } from '../core/index
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
-import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels/windows.ts';
+import { emulateOff, hostilesPresent, paintWindows, windowCtx, windowsOpen, windowStack } from './panels/windows.ts';
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
 import { selRect } from './province-input.ts';
@@ -638,10 +638,12 @@ export class AppSession {
    *  (модальное окно, Province Info — свой экран): полоса не меняется. */
   hoverHelp(): HelpRef | null | undefined {
     const c = this.shell.prov, i = this.shell.province;
-    if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info || windowsOpen(this.shell.windows)) return undefined;
+    if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info) return undefined;
     const sc = screenOf(this.game.state, i), pc = this.panelCtx();
+    const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
     const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana };
-    return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer);
+    return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer,
+      top ? { panel: top, ctx: windowCtx(this.res) } : null);
   }
 
   /** События такта: конец боя в открытой провинции — окно итогов; исход партии — окно конца (этап 8). */
