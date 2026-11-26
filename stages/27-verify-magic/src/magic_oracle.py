@@ -379,12 +379,16 @@ def act_guard_n(n, timeout=60):
     return fn
 
 
-def act_foe(button, n=1, delay=1, timeout=50):
-    """n врагов прижаты каменными воинами; заклинание кнопки — правый щелчок по первому врагу (тип цели 2 «враг»)."""
+def act_foe(button, n=1, delay=1, timeout=50, select_first=False):
+    """n врагов прижаты каменными воинами; заклинание кнопки — правый щелчок по первому врагу (тип цели 2 «враг»).
+    select_first: жрец выделен до врагов — охрана Stars1 молчит и не убивает цель до наложения (первая съёмка stars4:
+    всадник умирал (doing 2) к фазе 1 — Man_AddBonus* мёртвому ничего не делает)."""
     def fn(c, tr):
+        if select_first:
+            c.select(PRIEST)
         f = pin(c, n)
         c.wait(delay)
-        c.cast(button, ('man', f[0]))
+        c.cast(button, ('man', f[0]), sel=not select_first)
         c.wait_quiet(tr, idle=60, timeout=timeout)
     return fn
 
@@ -448,7 +452,8 @@ SCENES = {
     'stars1': dict(base='stars', act=act_guard_n(3), desc='Stars1 Charge of the Stars — охрана: 3 всадника прижаты'),
     'stars2': dict(base='stars', act=act_self_melee(1), desc='Stars2 Cloud of Sparks — на себя, затем 2 мечника врага вплотную'),
     'stars3': dict(base='stars', act=act_area(2, 3), desc='Stars3 Night Vortex — в центр 3 всадников (ГСЧ блуждания)'),
-    'stars4': dict(base='stars', act=act_foe(3), desc='Stars4 Dark Flower — правый щелчок по прижатому всаднику врага'),
+    'stars4': dict(base='stars', act=act_foe(3, timeout=70, select_first=True),
+                   desc='Stars4 Dark Flower — жрец выделен (охрана молчит), правый щелчок по прижатому всаднику врага'),
     'stars5': dict(base='hstars', act=act_holders(4, 5),
                    desc='Stars5 Eyes of the Snake (верх.) — в центр каменных воинов: 5 всадников смотрят на них (оглушение, ГСЧ)'),
     'stars6': dict(base='hstars', act=act_icon(5, 3, ('near', 130, 20), timeout=40),

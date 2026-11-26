@@ -76,6 +76,8 @@ export const SCENES: Record<string, { no: number; buttons: Record<number, number
   stars6: { no: 18, buttons: { 5: 18 } },
   moon2b: { no: 8, buttons: { 1: 8 } }, // родной meleeRes жреца 30 (MOON2_MELEE_SUB)
   moon5b: { no: 11, buttons: { 4: 11 } }, // невидимый мечник рядом с врагом
+  moon6b: { no: 12, buttons: { 5: 12 } }, // без врагов: воины живут 2880 кадров
+  stars5b: { no: 17, buttons: { 4: 17 } }, // жрец выделен до врагов: оглушение
 };
 
 export const magicDir = (name: string): string => join(workDir(), '27-verify-magic/spells', name);
@@ -266,6 +268,8 @@ export const EXPECT: Record<string, { rng: number; men: number; spells: number; 
   stars6: { rng: END, men: END, spells: END, mana: END, srv: END },
   moon2b: { rng: END, men: END, spells: END, mana: END, srv: END },
   moon5b: { rng: END, men: END, spells: END, mana: END, srv: END },
+  moon6b: { rng: END, men: END, spells: END, mana: END, srv: END },
+  stars5b: { rng: END, men: END, spells: END, mana: END, srv: END },
 };
 /** Сцены, которые сходятся с эталоном до конца записи по всему. */
 export const EXPECT_END = Object.entries(EXPECT).filter(([, e]) => Object.values(e).every(v => v === END)).map(([n]) => n);
@@ -310,7 +314,8 @@ export async function magicRun(sc: MScene, until = Number.POSITIVE_INFINITY): Pr
     frames, spellFrames, seen: [...seen].sort((a, b) => a - b), hpDrops };
 }
 
-/** Кадр каждого приказа из окна [lo, hi] (castsOf): первый, при котором порт совпадает с эталоном (ГСЧ, люди, заклинания)
+/** Кадр каждого приказа из окна [lo, hi] (castsOf): первый, при котором порт совпадает с эталоном (ГСЧ, люди, заклинания,
+ *  сервер осмотра — этап 27, stars4: выделение в 333 и 334 одинаково по людям, но очередь осмотра жреца — только при 334)
  *  до снимка, где приказ уже виден, + 5 кадров. Ни один не подошёл — остаётся hi (расхождение покажет сверка). */
 export async function fitCasts(sc: MScene): Promise<string[]> {
   const notes: string[] = [];
@@ -320,7 +325,7 @@ export async function fitCasts(sc: MScene): Promise<string[]> {
     for (let f = c.lo; f <= c.hi; f++) {
       c.frame = f;
       const r = await magicRun({ ...sc, casts: sc.casts.slice(0, k + 1) }, c.hi + 6); // число: 5 кадров после снимка со сменой
-      if (r.rng === END && r.men === END && r.spells === END) { pick = f; break; }
+      if (r.rng === END && r.men === END && r.spells === END && r.srv === END) { pick = f; break; }
     }
     c.frame = pick;
     notes.push(`${c.kind === 'select' ? 'выделение' : 'приказ'} ${k + 1}: окно ${c.lo}…${c.hi}, кадр ${pick}`);

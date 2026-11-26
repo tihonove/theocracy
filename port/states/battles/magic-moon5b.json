@@ -1,0 +1,19 @@
+{
+ "name": "magic/moon5b",
+ "description": "Этап 27: сцена moon5b — Load start.tsg эталона (старт этапа 9 + мана), вход в 25; вид magic-exact ставит людей консоли и отдаёт приказы эталона в те же кадры, ведёт порт и сверяет каждый кадр с записью (ГСЧ, позиции, жизни, заклинания ufoList). Кадров в записи 659.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/27-verify-magic/src/magic_oracle.py run moon5b && (cd stages/27-verify-magic/src && node --import ./register.mjs lab-slice.ts moon5b)",
+ "files": {
+  "X": {
+   "file": "27-verify-magic/spells/moon5b/start.tsg",
+   "sha256": "84db8666df46786344cae11852b973e1ad48ac0bece1d7134fdf26f18e5246cf"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "27-verify-magic/lab/moon5b.json",
+   "sha256": "a6c6e757ef6e1e18dd342f6c63639ffa9980ca6f552e7f84e0b3b79c234177ea"
+  }
+ },
+ "prov": 25
+}
