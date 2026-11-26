@@ -1,0 +1,39 @@
+# Этап 27 — что можно запустить и посмотреть
+
+## Заклинание против записи эталона кадр в кадр (лаборатория, критерий 4)
+Всё — из `port/`: `npm run dev` (у человека — окно tmux `play`, порт **5180**). Лаборатория `/`, вид `magic-exact`.
+Записи эталона — только с дев-сервера (он раздаёт `work/`); статическая сборка их не видит — вид так и пишет «записи нет».
+
+Адрес сцены (порт сам ведёт её от Load `start.tsg` эталона; один шаг лаборатории = один кадр провинции; людей консоли и
+приказы эталона вид отдаёт сам в те же кадры — в адресе они появляются как `cmd=<такт>@cast:…`, `manSelect`):
+```
+http://localhost:5180/?view=magic-exact&state=magic/sun1&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original&game=pause&cmd=enterProvince:province=25&t=0
+```
+Сцены: `magic/sun1` … `magic/sun6` (что в каждой — `scenarios.md`). Сразу к кадру — `t=<кадр>` (сверка всё равно с кадра 1).
+Удобные кадры: sun1 `t=335` (Sun1 бьёт всадника и соседей), sun2 `t=200` (огни вокруг жреца), sun3 `t=400` (Daemon Ball
+летит), sun4 `t=400` (ATT +25 мечнику), sun5 `t=410` (вспышка, ослепление), sun6 `t=410` (Ring of Flame).
+
+Что видно:
+- слева — кадр провинции (вид `combat`), расходящиеся люди помечены (красная рамка — порт, жёлтая — эталон);
+- справа — кадр порта, «совпадает / расходится», ГСЧ порта и эталона, первый расходящийся кадр (вид `battle-exact` этапа 26) и
+  **заклинания ufoList** порта и эталона текущего кадра (номер, фаза, кадр фазы, урон, отмена, жрец, цель, пиксель цели,
+  позиция, цена) — «совпадают / расходятся»; ввод эталона (кадр → команда) и кадры людей консоли.
+
+Срез для лаборатории (после каждой пересъёмки сцены):
+`cd stages/27-verify-magic/src && node --import ./register.mjs lab-slice.ts [<сцена> …]` → `work/27-verify-magic/lab/<сцена>.json`,
+описания `port/states/battles/magic-<сцена>.json`, манифест `out/manifest-lab.sha256`.
+
+## Проверки
+- Строгая сверка: `cd port && npx vitest run tests/magic-exact.test.ts --silent=false` — по сцене строка «ГСЧ / люди /
+  заклинания / мана / сервер осмотра до кадра …» и первое расхождение.
+- Лаборатория: `npx vitest run tests/magic-exact-lab.test.ts` (синтетика без work/ + сцены из work/, если есть).
+- Юнит: `npx vitest run tests/magic-sun.test.ts` (в т. ч. позиция Sun4 за отрядом), `tests/combat-*.test.ts` (выделенный колдун).
+
+## Пересъёмка (эталон, под его блокировкой — `out/run` берёт её сам)
+```
+python3 -I stages/27-verify-magic/src/magic_oracle.py list
+python3 -I stages/27-verify-magic/src/magic_oracle.py run sun1 sun2 sun3 sun4 sun5 sun6    # ~1,5 мин на сцену
+python3 -I stages/27-verify-magic/src/magic_oracle.py slice       # → out/records/magic-exact.json (в git)
+python3 -I stages/27-verify-magic/src/magic_oracle.py manifest    # → out/manifest-magic.sha256
+```
+Как добавить сцену следующей школы — `src/README.md`.

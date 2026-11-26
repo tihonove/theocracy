@@ -9,7 +9,7 @@ import { addInferior, arrange, formPos, groupOf, removeFromTeam, unassignWork } 
 import { FORMATION_TEMPLATES } from './formation.gen.ts';
 import { moveCtx } from './frame.ts';
 import { DOING, MODE, SELECTED, STATUS, liveOf, type UserCmd } from './live.ts';
-import { clearRoute, dequeue } from './requests.ts';
+import { clearRoute, dequeue, dropDest } from './requests.ts';
 import { freePositions } from './route.ts';
 import { goToWork, setDoing, type MoveCtx } from './move.ts';
 import { isAlive } from './fighter.ts';
@@ -122,7 +122,7 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
       for (const x of [man, ...group]) order(x, { cmd, flag: true }); // «всем» — рекурсивно подчинённым (Man_CmdStop, 0xe, 0xf)
     return true;
   }
-  if (isCommand(c, 'manSelect')) { // SelectedMen.Clear + Add (флаг 0x80 у каждого) 📖 — порядок набора не нужен (❓)
+  if (isCommand(c, 'manSelect')) { // SelectedMen.Clear + Add (флаг 0x80 у каждого) 📖 — порядок набора не ведётся (stages/27-verify-magic/out/assumptions.md)
     const p = s.save.game.realm.provinces.items[c.province];
     const l = p?.men[c.tribe];
     if (!l) return reject('нет людей племени');
@@ -192,6 +192,33 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
   return false;
 }
 
+/** FUN_080a9960 MoveTo 📖: оглушённому — ничего; уже идёт (mode 0) в ту же клетку — ничего; mode 0, status 1, unk_17f := 20,
+ *  +0x1a6 := 0, путь и цель стёрты (FUN_0809c5e0), dest, из очереди пути (FUN_08153f70(…, 1)), флаг; строевому — vslot16;
+ *  findRouteCounter := 0. Ранний выход, стирание пути и очередь — этап 27 (✅ запись sun5: слепой шагает MoveTo раз в 10 кадров). */
+export function moveTo(c: MoveCtx, m: Man, x: number, y: number, flag: boolean): void {
+  const lv = liveOf(m), rt = lv.rt, mv = lv.mv;
+  if (rt.stunTimer) return;
+  if (rt.mode === MODE.move && mv.destX === x && mv.destY === y) return;
+  rt.mode = MODE.move; rt.status = STATUS.needRoute;
+  mv.unk17f = STUCK_FRAMES; mv.teamWait = 0; // +0x1a6 := 0
+  dropDest(mv); dequeue(c.p, m, true);
+  mv.destX = x; mv.destY = y; mv.cmdFlag = flag;
+  formReset(c, m); // FUN_080a9960: строевому — vslot16
+  mv.findRouteCounter = 0;
+  if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»)
+}
+
+const BLIND_STEP = 10; // число: Man_BlindWander — шаг раз в 10 кадров таймера (div $0xa)
+const BLIND_SPREAD = 5, BLIND_FROM = -2; // число: trunc(5·Rnd − 2) по x и по y (.rodata 0x8317808/0x8317810, RC=11 — к нулю)
+/** Man_BlindWander 0x80a7fa0 📖 (cMan::Process после Man_ProcessUserCommand, если blindTimer ≠ 0; этап 27, ✅ запись sun5):
+ *  таймер (u16) кратен 10 или mode ≠ 0 — MoveTo(x + trunc(5·Rnd − 2), y + trunc(5·Rnd − 2), флаг 1). */
+export function blindWander(c: MoveCtx, m: Man): void {
+  const rt = liveOf(m).rt;
+  if (!rt.blindTimer || ((rt.blindTimer & 0xffff) % BLIND_STEP !== 0 && rt.mode === MODE.move)) return; // число: u16
+  const dx = rndScaled(c.rng, BLIND_SPREAD, BLIND_FROM), dy = rndScaled(c.rng, BLIND_SPREAD, BLIND_FROM);
+  moveTo(c, m, m.x + dx, m.y + dy, true);
+}
+
 /** Выделенные люди племени в провинции по номерам, в порядке номеров команды (набор выделения cSelectedMen ❓ — порядок). */
 function selected(s: GameState, province: number, tribe: number, idx: readonly number[]): Man[] {
   const p = s.save.game.realm.provinces.items[province];
@@ -252,11 +279,7 @@ export function processUserCommand(c: MoveCtx, m: Man): void {
       break;
     }
     case CMD.move: // FUN_080a9960
-      if (rt.stunTimer) break;
-      rt.mode = MODE.move; rt.status = STATUS.needRoute;
-      mv.destX = u.x!; mv.destY = u.y!; mv.unk17f = STUCK_FRAMES; mv.cmdFlag = u.flag; mv.teamWait = 0; // +0x1a6 := 0
-      formReset(c, m); // FUN_080a9960: строевому — vslot16
-      if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»)
+      moveTo(c, m, u.x!, u.y!, u.flag);
       break;
     case CMD.toBuilding: // FUN_080a9a30
       rt.mode = MODE.toBuilding; rt.status = STATUS.needRouteBld; mv.destBuilding = u.building!; mv.cmdFlag = u.flag;

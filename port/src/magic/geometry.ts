@@ -41,9 +41,9 @@ export function manPix(m: Man, body: SpellBody): Pt {
   return { x: c.x + o.x, y: c.y + o.y };
 }
 
-/** Длина вектора FUN_08157ee0: round(√(dx² + dy²)) (беззнаково, x87 к ближайшему), 0 → 1 📖. */
+/** Длина вектора FUN_08157ee0: ⌊√(dx² + dy²)⌋ (беззнаково; fistpll при RC = 11 — к нулю, а не «ROUND» Ghidra), 0 → 1 📖 ✅. */
 export function vecLen(dx: number, dy: number): number {
-  return Math.round(Math.sqrt((dx * dx + dy * dy) >>> 0)) || 1;
+  return Math.trunc(Math.sqrt((dx * dx + dy * dy) >>> 0)) || 1; // fistpll при RC = 11 (mov $0xc,%bh) — к нулю, этап 27 ✅ sun3
 }
 
 /** Клетки прямоугольника между cellOf(P1) и cellOf(P2): внешний цикл x, внутренний y (порядок — для ГСЧ и смертей) 📖 §7.1. */

@@ -542,7 +542,7 @@ function guardIdle(c: MoveCtx, m: Man): void {
 export function manDie(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
   if (m.items.length) { c.emit?.({ type: 'itemsLost', province: c.province, man: m.index, items: m.items.length }); dropItems(c, m); }
-  m.unkF8 &= ~SELECTED; // выделенный — из набора SelectedMen (prov vslot 0xc4, 0x80974d0+…; условие prov vslot 0xe0 ❓) — этап 27
+  m.unkF8 &= ~SELECTED; // выделенный — из набора SelectedMen (prov vslot 0xc4, 0x80974d0+…; условие prov vslot 0xe0 не разобрано — stages/27-verify-magic/out/assumptions.md) — этап 27
   leaveSquad(c, m);
   releaseSpell(c, m); // FUN_080a6cc0(currentSpell, 1) — этап 9
   if (rt.mode === MODE.guard && rt.status !== FST.stand) { const t = attackTargetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }

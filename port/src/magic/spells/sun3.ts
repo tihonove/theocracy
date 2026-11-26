@@ -10,9 +10,10 @@ const V_NUM = 9216, V_DEN = 3600; // число: метрика ×1,6 по ве�
 export const Sun3: SpellClass = {
   sprite: 'sun3', aim: 'point',
   init(sp, w) {
-    // Spell_SetFlightDistance(Sun3_Dist) 0x8157530: L = round√(dirX² + ⌊dirY²·9216/3600⌋); dir = dir·32·n/L (к нулю)
+    // Spell_SetFlightDistance(Sun3_Dist) 0x8157530: L = ⌊√(dirX² + ⌊dirY²·9216/3600⌋)⌋ (fistpl при RC = 11 — к нулю; этап 27,
+    // ✅ запись sun3: цель 4112, не 4108); dir = dir·32·n/L (к нулю)
     const n = w.P.Sun3_Dist;
-    const L = Math.round(Math.sqrt(sp.dirX * sp.dirX + Math.trunc((sp.dirY * V_NUM * sp.dirY) / V_DEN)));
+    const L = Math.trunc(Math.sqrt(sp.dirX * sp.dirX + Math.trunc((sp.dirY * V_NUM * sp.dirY) / V_DEN)));
     if (L === 0) return; // ❓ SUN3_DIV0: точка — клетка жреца → у оригинала деление на ноль (падение); порт — шар стоит на месте
     sp.dirX = Math.trunc((sp.dirX * CELL * n) / L);
     sp.dirY = Math.trunc((n * sp.dirY * CELL) / L);
