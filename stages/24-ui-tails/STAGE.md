@@ -51,6 +51,18 @@
 - 2026-11-26. Менеджер спринта: добавлены критерии 9, 10 — хвосты оболочки, предложенные этапом 21 (`sprints/sprint-4.md`, «Предложенные этапы»).
 
 ## Входящие
+- 2026-11-26, от этапа 25 (вспышки выстрела и взрывы `cAnimUFO`, `stages/25-animations/out/anim-ufo.md` §2): узлы теперь
+  есть в живом состоянии боя — `Province.combat.anims` (`combat/animufo.ts`, создаёт `cBullet::vslot2`: пушка gunshoot/gunboom,
+  мушкетёры musketshoot/musketboom), рисование — `animUfoSprites` из `view/province/ufoanim.ts`. В игре они **не видны**, пока
+  не подключены в файлах этапа 24 (этап 25 их не правит; в лаборатории — вид `anim-boom`, `src/lab/anim-lab.ts`). Вставить:
+  1. `port/src/app/magic-view.ts`, функция `ufoSprites`, перед `return out;`:
+     `out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)`
+     и в импорт из `'../view/province/index.ts'` добавить `animUfoSprites`.
+  2. `port/src/app/combat-view.ts`, функция `combatFiles`: после `const s = new Set<string>(missileFiles());` —
+     `for (const f of animUfoFiles()) s.add(f); // этап 25: gunshoot/musketshoot/gunboom/musketboom.spn`
+     и в импорт из `'../view/province/index.ts'` добавить `animUfoFiles`.
+  После этого снимки лабораторий боя (`combat-lab`, `battle-exact-lab`, возможно `magic-lab`/`lightning-lab`) поменяются в
+  кадрах с выстрелами пушки/мушкета — обновить с этим объяснением. Звук не меняется (взрыв уже звучит событием `missileHit`).
 - 2026-11-26, от этапа 25 (разбор `stages/25-animations/out/anim-ufo.md` §3, «Режим вывода заклинаний в фазах ≥ 1»): в
   `port/src/app/magic-view.ts` всем заклинаниям задан `SPELL_BLIT = 'add'`, а по вызовам cGD в vslot9 классов 📖 **Moon1
   (0x8262120), Nature1 (0x826c8e0), Nature3 (0x826de90) рисуются ключом** (+0x34 PutAnimBitmap), Stars3 — ключом и Add
