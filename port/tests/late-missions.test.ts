@@ -34,10 +34,10 @@ export function sceneTest(sc: Scene): void {
       expect(run.lines).toBeGreaterThan(0);
       const daily = run.daily.flatMap(d => d.diff.map(x => `${d.day} ${x}`));
       expect(daily, firstDaily(run)).toEqual(sc.known ?? []);
-      // окна: сутки Realm каждого окна-свитка Realm (брифинг/окно таймера) — у порта окно в те же сутки
-      const realmWins = oracleWindows(r).filter(w => w[0] === 'briefing').map(w => w[1]);
-      expect(run.windows.filter(w => !w[1].includes('_text_e') && !w[1].includes('_text_f')).map(w => w[0]).filter((d, i, a) => a.indexOf(d) === i))
-        .toEqual(expect.arrayContaining(realmWins.map(d => d)));
+      // окна: каждое окно-свиток Realm эталона (брифинг/окно таймера) — у порта окно в те же сутки обработчика
+      const realmWins = [...new Set(oracleWindows(r).filter(w => w[0] === 'briefing').map(w => w[1]))];
+      const portDays = new Set(run.windows.map(w => w[0]));
+      expect(realmWins.filter(d => !portDays.has(d)), JSON.stringify(run.windows)).toEqual([]);
       for (const v of run.visits) {
         expect(alive(v.byPort), `люди ${v.prov} после входа`).toEqual(alive(v.byOracle ?? {}));
         if (v.mhInsideOracle) expect(v.mhInside, `обработчик в ${v.prov}`).toEqual(v.mhInsideOracle);
@@ -58,6 +58,7 @@ SCENES.push({
     expect(b[0].mh!.missions[1][0]).toBe(519932); // число: М2 — 1424/09/13 (взятие 32 1419/09/13 + 5 лет, этап 13 c6)
     expect(mi(r, 519933, 2)?.slice(1, 4)).toEqual([0, 1, 1]); // complete 0, active 1, initialized 1
   },
+  port: run => expect(run.windows).toContainEqual([519932, 'mission02_info']), // число: сутки брифинга М2
 });
 
 for (const sc of SCENES) sceneTest(sc);

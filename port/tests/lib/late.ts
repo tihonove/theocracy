@@ -93,7 +93,7 @@ export interface SceneRun {
   /** Расхождения суток: [день, пути «порт ≠ эталон»]. */
   daily: { day: number; diff: string[] }[];
   lines: number;
-  /** Окна-свитки порта: [сутки Realm в момент, ключ текста]. */
+  /** Окна-свитки порта: [сутки обработчика миссий в момент, ключ текста]. */
   windows: [number, string][];
   /** Входы в провинцию: снимок порта после входа и после выхода. */
   visits: { prov: number; auto: boolean; byPort: Record<string, number>; byOracle: Record<string, number> | undefined; frames: number; mhInside: Mh; mhInsideOracle?: Mh; mhAfter: Mh; mhAfterOracle?: Mh; ownersAfter: number[]; ownersAfterOracle?: number[]; escape: boolean }[];
@@ -114,7 +114,7 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
   const tick = (cmds: Command[], dt: number): GameEvent[] => {
     const e = stepInPlace(s, { dtUs: dt, commands: cmds }, mods, P, world);
     out.ev.push(...e);
-    for (const x of e) if (x.type === 'missionInfo') out.windows.push([s.save.game.realm.day, (x as any).text]);
+    for (const x of e) if (x.type === 'missionInfo') out.windows.push([s.save.game.missions.day, (x as any).text]); // сутки обработчика (DailyTick)
     return e;
   };
   const check = (): void => {
@@ -167,7 +167,7 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
   return out;
 }
 
-/** Окна эталона: [сутки Realm, число строк] — свитки Realm (брифинги, окна миссий), окна при входе и итоги. */
+/** Окна эталона: [вид, сутки обработчика (или Realm), число строк] — свитки Realm (брифинги, окна миссий), окна при входе и итоги. */
 export const oracleWindows = (rec: SceneRecord): [string, number, number | undefined][] =>
-  rec.events.filter(e => ['briefing', 'enterInfo', 'scroll', 'outcome'].includes(e.kind)).map(e => [e.kind, e.day, e.lines]);
+  rec.events.filter(e => ['briefing', 'enterInfo', 'scroll', 'outcome'].includes(e.kind)).map(e => [e.kind, e.mh?.cur ?? e.day, e.lines]);
 export const firstDaily = (r: SceneRun): string => r.daily.length ? `${r.daily[0].day}: ${r.daily[0].diff.slice(0, 10).join('; ')}` : ''; // число: первые 10 путей
