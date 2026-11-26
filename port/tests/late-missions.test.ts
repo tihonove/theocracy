@@ -8,7 +8,7 @@
 // Нет work/ — тесты сверки пропускаются; срезы проверяются всегда (что видно на эталоне — «факты записи»).
 import { describe, expect, it } from 'vitest';
 import { diffPaths } from './playthrough/lib/control.ts';
-import { alive, firstDaily, hasRecord, hasScene, oracleWindows, replayScene, sceneRecord, type SceneRun } from './lib/late.ts';
+import { alive, firstDaily, hasRecord, hasScene, menBy, oracleWindows, replayScene, sceneRecord, type SceneRun } from './lib/late.ts';
 
 /** Сцена: миссия, что ожидается увидеть в записи эталона (факты, ✅), и известные расхождения порта (пусто — всё сошлось). */
 interface Scene {
@@ -205,9 +205,10 @@ SCENES.push({
     expect(d.mh.missions[8].slice(1, 3)).toEqual([2, 1]); // М9 провалена молча (слот 12)
     expect(d.mh.missions[9].slice(1, 4)).toEqual([2, 0, 1]); // М10: complete 2, active 0
   },
-  // Province_ChangeOwner(38, 4, 1): эталон понижает людей до рабов (цепочка TransferTribe, 67 рабов), порт — нет (флаг не
-  // передаётся командой provinceChangeOwner; модуль Realm) — ГСЧ понижения 104 вызова
-  known: rngKnown([521726, 521727, 521728], [6, 479118164], [110, 3225249708]), // число: ГСЧ порт ≠ эталон
+  // Province_ChangeOwner(38, 4, 1): понижение людей до рабов (TransferTribe с цепочкой, 2 Rnd на клон — 104 вызова ГСЧ) —
+  // исправлено этапом 28 К2 (realm/province.ts transferTribeChain, тест late-fixes): ГСЧ побитово. Живые в 38 после — как в
+  // after.tsg эталона: 67 рабов Iztahuacan (призраки старых эталон держит в списке, порт убирает сразу ❓)
+  port: run => expect(alive(menBy(run.s, 38))).toEqual({ '4:25:alive': 67 }), // число: провинция 38, рабы племени 4 (after.tsg)
 });
 
 for (const sc of SCENES) sceneTest(sc);

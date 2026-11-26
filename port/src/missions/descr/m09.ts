@@ -10,7 +10,7 @@ export const m09: MissionDescr = {
     // Province_ResetBattle(prov) 0x81d7e10: +0x40e7c, +0x40a4c, +0x40a9c := 0, +0x40aa0 := DAT_084c80c4 — полей нет в .tsg и
     // в порте (бой этапа 8 их не держит) ❓: событие
     c.ctx.emit({ type: 'provinceBattleReset', province: c.prov });
-    changeOwner(c, c.prov, player(c));
+    changeOwner(c, c.prov, player(c), false); // Province_ChangeOwner(prov, игрок, 0) — провинция даром 📖 §2.9
     setFlag(c.m, COMPLETE, RESULT.success);
   },
   check: c => c.m.flags[COMPLETE],

@@ -21,3 +21,55 @@ describe('Province_EatHealBirth 0x81db7e0 (cProvince.c): накопитель р
     expect(r).toEqual({ acc: 6 * 86400, births: 0 }); // число: 6 чел.·суток < FUCK_PER_BIRTH
   });
 });
+
+// Province_ChangeOwner(prov, new, 1) 0x81d6570 → Province_TransferTribe(prov, t, new, 1) 0x81d6340: каждый живой человек
+// прежних племён понижается «до упора» (FUN_081bf000 → Man_CloneAsCaste 0x81bed40, 2 Rnd конструктора) ✅ сцена m10f
+// (М10: 38 → Iztahuacan, все 67 — рабы, ГСЧ +104 побитово). Исполняет Realm (realm/province.ts transferTribeChain).
+import { resolveModules, stepInPlace, menOf, type GameState } from '../src/core/index.ts';
+import { REGISTRY } from '../src/registry.ts';
+import { DEMOTE } from '../src/combat/capture.ts';
+import { FIGHTER } from '../src/economy/men.ts';
+import { DEMOTE_CASTE, FIGHTER_CASTES } from '../src/realm/province.ts';
+import { start } from './lib/economy.ts';
+
+describe('Province_ChangeOwner с флагом 1 — понижение до рабов в закрытой провинции (TransferTribe 0x81d6340)', () => {
+  const P = selap();
+  const HOME = 25, TO = 4, SLAVE = 25, NO = 42; // число: провинция игрока, Iztahuacan, каста раба, «нельзя»
+  const mods = resolveModules('realm=original', REGISTRY);
+  const living = (s: GameState) => menOf(s.save.game.realm.provinces.items[HOME].men[TO]).filter(m => m.cur[0] > 0 && m.doing !== 10); // число: призрак
+  const run = (chain: boolean) => {
+    const s = start();
+    const before = menOf(s.save.game.realm.provinces.items[HOME].men[0]).filter(m => m.cur[0] > 0).map(m => ({ ...m }));
+    const r0 = s.rng.main.count;
+    stepInPlace(s, { dtUs: 0, commands: [{ type: 'provinceChangeOwner', province: HOME, tribe: TO, chain }] }, mods, P);
+    return { s, before, rngUsed: s.rng.main.count - r0 };
+  };
+  it('таблицы — копии модулей боя (DEMOTE) и экономики (FIGHTER)', () => {
+    expect(DEMOTE_CASTE).toEqual(DEMOTE);
+    expect([...FIGHTER_CASTES].sort((a, b) => a - b)).toEqual([...FIGHTER].sort((a, b) => a - b));
+  });
+  it('с флагом: все живые — рабы нового племени (кроме тех, кого понижать некуда), номера сохранены; 2 Rnd на шаг понижения', () => {
+    const { s, before, rngUsed } = run(true);
+    expect(s.save.game.realm.provinces.items[HOME].owner).toBe(TO);
+    const after = living(s);
+    expect(after.length).toBe(before.length);
+    // шаги понижения: по таблице до '*' (Comm1 — сначала каста подчинённых heroId) — 2 Rnd на шаг
+    const steps = (m: { caste: number; isHighPriest?: number; heroId?: number }): number => {
+      let n = 0, c = m.caste;
+      for (;;) {
+        const d = DEMOTE[c];
+        const next = d === undefined ? NO : d === null ? (n === 0 ? m.heroId ?? NO : NO) : typeof d === 'number' ? d : d[m.isHighPriest ? 1 : 0];
+        if (next === NO) return n;
+        n++; c = next;
+      }
+    };
+    expect(rngUsed).toBe(2 * before.reduce((a, m) => a + steps(m), 0)); // число: 2 Rnd конструктора cMan::cMan на клон
+    for (const m of after) expect(DEMOTE[m.caste] === NO || m.caste === SLAVE, `каста ${m.caste}`).toBe(true);
+    expect(new Set(after.map(m => m.index))).toEqual(new Set(before.map(m => m.index)));
+  });
+  it('без флага — касты прежние, ГСЧ не тратится (захват ИИ, М9: Province_ChangeOwner(prov, игрок, 0))', () => {
+    const { s, before, rngUsed } = run(false);
+    expect(rngUsed).toBe(0);
+    expect(living(s).map(m => m.caste).sort()).toEqual(before.map(m => m.caste).sort());
+  });
+});

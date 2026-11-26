@@ -153,3 +153,5 @@ Prophecy доигрывается до конца: все миссии и цеп
   в порте раньше `missions.provinceFrame` (в оригинале миссии — шаг 13, до ИИ) ❓ — ГСЧ миссии в кадре не тратят.
 - 2026-11-26, этап 28 (К1): миссии шлют `provinceChangeOwner` без флага `Province_ChangeOwner(…, 1)` (formulas.md §2: «третий
   аргумент не передаётся») — у эталона флаг 1 понижает людей прежнего владельца до рабов ✅ (m10f). См. Входящие этапа 10.
+  **Исправлено этапом 28 (К2):** `missions/descr/base.ts changeOwner(c, prov, tribe, chain = true)` шлёт флаг; М9 — `false`
+  (§2.9: `Province_ChangeOwner(prov, игрок, 0)`), Dragon1 — `chain: true`. Тесты missions-machine/daily дополнены полем.

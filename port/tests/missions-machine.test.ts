@@ -249,7 +249,7 @@ describe('каждая миссия: слоты на собранном сост
       const s = day1(), c = mctx(s), x = slot(s, c, n);
       x.live.finished = false; setFlag(x.m, ACTIVE, 1); setFlag(x.m, COMPLETE, RESULT.success);
       finish(x);
-      expect(c.dispatched).toContainEqual({ type: 'provinceChangeOwner', province: x.prov, tribe: 0 });
+      expect(c.dispatched).toContainEqual({ type: 'provinceChangeOwner', province: x.prov, tribe: 0, chain: true }); // флаг 1 — formulas.md §2.1, §2.2, §2.7 (этап 28 К2)
       expect(s.save.game.realm.provinces.items.every(p => p.globalTable[i] === 1)).toBe(true);
     }
   });

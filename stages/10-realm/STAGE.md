@@ -131,5 +131,10 @@
   67 человек — рабы, ~104 вызова ГСЧ). `realm/province.ts changeOwner` (команда `provinceChangeOwner`) переводит людей без
   понижения и без флага; понижение есть только в бою (`combat/capture.ts changeOwner(c, to, chain)`). Нужны флаг в команде
   ядра и понижение для закрытой провинции. Запись — `work/28-verify-late/scenes/m10f/`, срез `stages/28-verify-late/out/records/m10f.json`.
+  **Исправлено этапом 28 (К2), решено без человека:** команда `provinceChangeOwner` получила `chain?: boolean` (флаг);
+  `realm/province.ts changeOwner(…, chain)` в закрытой провинции зовёт `transferTribeChain` (TransferTribe 0x81d6340 с флагом:
+  отряд распадается, понижение «до упора» Man_CloneAsCaste — 2 Rnd на клон; таблица понижения `DEMOTE_CASTE` и бойцы
+  `FIGHTER_CASTES` — копии combat/economy, сверка в `tests/late-fixes.test.ts`). Без флага (ИИ, экономика, автобой, enter)
+  — как раньше. Открытая провинция (игрок внутри) — без понижения этой командой ❓. m10f — ГСЧ побитово.
 - 2026-11-26, этап 28 (сцена m4): пустой отряд Realm (армия 0, людей 0) после входа в провинцию отрядом миссии (М4,
   `cProvince::EnterUnit`) у эталона остаётся в коллекции до следующих суток ✅, порт убирает сразу (sweep).
