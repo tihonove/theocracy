@@ -26,7 +26,8 @@
 //   Ползунки окон (cVOSlider / cVODragBox) рисуются, но не тащатся — прокрутка списков (больше 7 командиров, 170
 //     «одиноких») в порте не сделана ❓.
 //   Выход: Exit, Escape (eKeyCode 1), t (0x1f) — у живого лидера, ведущего строй, 0x33 AssembleFormation (teamAssemble);
-//     после окна FUN_081e71e0: «труба» {4, 1, племя} и cProvince vtable+0x40(лидер) ❓ — порт: выделение := лидер окна.
+//     после окна FUN_081e71e0: «труба» {4, 1, племя} и cProvince vtable+0x40(лидер) — порт: выделение := лидер окна (✅ память
+//     эталона после Exit: SelectedMen = [герой], tests/team-window-oracle.test.ts; разбор «трубы» 1 не сделан).
 
 import type { Command, GameState, Man, Province } from '../core/index.ts';
 import { IS_LEADER_CASTE, menOf } from '../core/index.ts';
@@ -170,7 +171,7 @@ export function teamInput(c: PanelCtx, w: TeamWin, e: InputEvent, fired: readonl
   return { win, commands, close };
 }
 
-/** Выделение после окна (FUN_081e71e0: снять выделение, vtable+0x40 — лидер окна ❓). */
+/** Выделение после окна (FUN_081e71e0: снять выделение, vtable+0x40 — лидер окна ✅ память эталона после Exit). */
 export function teamCloseSelection(s: GameState, province: number, w: TeamWin): number[] {
   const L = windowLeader(s.save.game.realm.provinces.items[province], w);
   return alive(L) ? [L.index] : []; // неживого лидера цикл окна уже снял (DAT_0864684e := 0)
