@@ -77,7 +77,7 @@ export const BUILD_PANEL: Panel = {
   elements: c => {
     // этап 24, кусок В2: сетка — HTLE_Buildings (BuildPanel_Create +0xc8), рамки — HTLE_BuildingFrame («NULL»); высота области сетки
     // ❓ — между 0x168 и 0x174 по памяти эталона (ниже — фон «NULL»)
-    const out: Element[] = [helpArea({ x: 0, y: 0, w: 0xa0, h: GRID_HELP_H }, 'HTLE_Buildings')];
+    const out: Element[] = [helpArea({ x: 0, y: 0, w: 0xa0, h: GRID_HELP_H }, 'HTLE_Buildings')]; // число: ширина панели 0xa0
     const pg = c.ui.buildPage ? 1 : 0;
     for (let i = 0; i < (pg ? PYR_FRAMES : FRAMES); i++) {
       const p = framePos(i, pg);

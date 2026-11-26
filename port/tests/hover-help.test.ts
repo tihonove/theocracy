@@ -228,6 +228,6 @@ describe('лаборатория, кусок В2: подсказки элеме�
     expect(o.men).toEqual([slave.index]);
     const r2 = await msgBarLabRender(diskFiles(), st, o);
     const s2 = msgBarShown(r2.bar);
-    expect(s2 && 'help' in s2 ? s2.help : null).toBe(`${(await AppSession.open(diskFiles())).res.str('manpanel_manvalue_hp')}: ${slave.cur[0]}/${slave.max[0]}`);
+    expect(s2 && 'help' in s2 ? s2.help : null).toBe(`${(await AppSession.open(diskFiles())).res.str('manpanel_manvalue_hp_full')}: ${slave.cur[0]}/${slave.max[0]}`);
   }, 60_000);
 });

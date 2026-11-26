@@ -43,7 +43,7 @@ describe('подсказки элементов панелей (ключи +0x50
     const c = await panelCtx(st, { selectedMen: [slave.index] });
     const men = sidePanels(defaultParams()).men;
     const t = men.elements(c).flatMap(e => (e.kind === 'help' ? [e.text(c)] : e.kind === 'button' && e.help ? [e.help(c)] : []));
-    expect(t).toContain(`${c.res.str('manpanel_manvalue_hp')}: ${slave.cur[0]}/${slave.max[0]}`);
+    expect(t).toContain(`${c.res.str('manpanel_manvalue_hp_full')}: ${slave.cur[0]}/${slave.max[0]}`);
     expect(t).toContain('Promote this man');
     expect(t).toContain('Demote this man');
   });
