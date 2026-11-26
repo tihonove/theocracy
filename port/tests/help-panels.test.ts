@@ -28,6 +28,7 @@ export const HELP_MISMATCH: Readonly<Record<string, number>> = { // число: 
   // Small Hospital: значок icon0 (+0x5c8, HIcon1) у эталона даёт строку только ниже верхней строки картинки (y = 30 + 0x89 + 1 —
   // «NULL», ниже — HIcon); у порта прямоугольник картинки с y 0x89 ❓ (то же у Hosp2/HIcon3 a4-s3: строка с y 180, не 168)
   'bld-a4-s6-bld-889': 2,
+  'bld-a4-s3-bld-889': 2, // то же у Medium-size Hospital (HIcon3)
   // Кнопки заклинаний жреца: «%s - %d mana - %s» (BLDTEXT____manna: имя moon1…, цена заклинания, moon1_desc…) — у порта
   // нет: цена — параметр модуля магии, вид её не знает (место панели не заведено) — не сделано
   'a5-new-priest': 56,
