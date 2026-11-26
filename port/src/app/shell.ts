@@ -19,7 +19,7 @@ import {
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
 import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
-import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
@@ -27,6 +27,7 @@ import { FAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/prov
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
 import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './selection.ts';
+import { keySelect, keySelectOf, provKeyRoute } from './keysel.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
@@ -116,7 +117,9 @@ export type Action =
   // --- постройка «в руке» (этап 24, кусок Г): FUN_081e0510 case 5 — отказ места (vslot5 ≠ 0: cWarningMsg warning_bldplace_* по
   //     коду DAT_0865a120 и звук 0xb — в обработке нажатия, постройка остаётся в руке); правая кнопка — сообщение 0x2c (снять)
   | { type: 'placeRefused'; code: number }
-  | { type: 'placeCancel' };
+  | { type: 'placeCancel' }
+  // --- выбор людей по касте клавишами (этап 31, кусок Г1): никого не нашлось — cWarningMsg warning_nomantype (FUN_081de5d0 case 0xe)
+  | { type: 'noManType' };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -297,8 +300,16 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
     }
     else if (e.kind === 'key') {
-      if (e.code === KEY_MISSION_OBJECTIVES && !e.qualifier) actions.push({ type: 'missionObjectives' }); // этап 12
-      st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code);
+      const ks = keySelectOf(e.code, e.qualifier); // этап 31, кусок Г1: Alt + клавиша — выбор по касте (FUN_081e1aa0 → «труба» 0xe)
+      if (ks) {
+        const r = keySelect(pc.province, pc.playerTribe, ks.set, ks.toggle, selSlotsOf(st.prov));
+        st.prov = { ...st.prov, selSlots: r.slots, selectedMen: selCompact(r.slots) };
+        pn = selectionChanged(pn, null, true); // FUN_081e0460(0x2b)
+        if (!r.count) actions.push({ type: 'noManType' });
+      } else if (provKeyRoute(e.qualifier) === 'plain') {
+        if (e.code === KEY_MISSION_OBJECTIVES && !e.qualifier) actions.push({ type: 'missionObjectives' }); // этап 12
+        st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); pn = panelKey(pn, e.code);
+      } else if (isArrowKey(e.code)) st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); // стрелки — матрица клавиш, не обработчик
     }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y)) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol

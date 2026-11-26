@@ -65,6 +65,7 @@ import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintM
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
+import { WARNING_NOMANTYPE } from './keysel.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -414,6 +415,7 @@ export class AppSession {
         break;
       }
       case 'placeCancel': this.placeMessage(); break; // правая кнопка в mouseState 5 — сообщение 0x2c
+      case 'noManType': this.msgBar = msgBarPost(this.msgBar, WARNING_NOMANTYPE); break; // этап 31, Г1: FUN_081de5d0 case 0xe — никого (cWarningMsg)
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
         if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
