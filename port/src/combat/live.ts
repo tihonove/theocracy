@@ -115,6 +115,18 @@ export interface Missile {
   att: number;
   /** cBullet +0x50: первый кадр полёта ещё не был (пересчёт старта по таблице выстрела). */
   first: boolean;
+  /** Номер вставки в ufoList (общий со вспышками cAnimUFO — animufo.ts; этап 25). */
+  seq?: number;
+}
+
+/** Спрайт вспышки/взрыва cAnimUFO (data/bullet/<fx>.spn) — этап 25. */
+export type AnimFx = 'gunshoot' | 'musketshoot' | 'gunboom' | 'musketboom';
+/** Вспышка выстрела или взрыв cAnimUFO (0x24 байт: +0xc кадр, +0x10 шаг, +0x14 спрайт, +0x18 режим, +0x1c/+0x20 точка мира) 📖
+ *  этап 25 (animufo.ts). */
+export interface AnimUfo {
+  fx: AnimFx; frame: number; step: number; mode: number; x: number; y: number;
+  /** Номер вставки в ufoList; hold — вставлен в этом кадре за последним узлом обхода (шагнёт со следующего кадра). */
+  seq: number; hold?: boolean;
 }
 
 /** Заклинание в ufoList провинции (cSpell — объект модуля магии, шов SpellCaster) 📖 этап 9: снаряды и заклинания идут в
@@ -157,6 +169,8 @@ export interface ProvinceCombat {
   /** Последний уровень волны TD (DAT_08641168) и окна (DAT_086411c8) — цена в квоте пути. */
   tdLevel?: number; winLevel?: number;
   ufos?: Ufo[]; battle?: BattleState;
+  /** Вспышки и взрывы cAnimUFO (у оригинала — в ufoList; animufo.ts) и счётчик вставок ufoList — этап 25. */
+  anims?: AnimUfo[]; seq?: number;
   /** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —
    *  у оригинала счётчик идёт с запуска игры; в .tsg его нет, порт считает от входа (0). */
   vmBase?: number;

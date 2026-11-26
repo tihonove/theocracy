@@ -16,6 +16,8 @@ import { noteRangeAttacker } from './refs.ts';
 import { spellUfoStep } from './cast.ts';
 import { isLightningUfo, lightningStep } from './lightning.ts';
 import { fighterFor, type MoveCtx } from './move.ts';
+import { addAnim, animFrame, BOOM_STEP, FLASH_STEP, holdNew, nextSeq } from './animufo.ts';
+import type { AnimFx } from './live.ts';
 
 const CELL_W = 32, CELL_H = 20; // число: пикселей клетки людей вида (cManMatrix +0x40 = 0x20, +0x44 = 0x14 — FUN_0814b2a0)
 const HALF = 2; // число: половина клетки
@@ -44,6 +46,10 @@ const OFFS_FIRE: Readonly<Record<number, Offs>> = {
   [C_MUSKETEER]: [[0, -22], [17, -20], [23, -11], [17, -1], [0, 2], [-17, -2], [-24, -15], [-16, -20]], // число: DAT_0866f3e0
   [C_MAINMUSKETEER]: [[1, -28], [15, -20], [26, -14], [14, -4], [0, 0], [-15, -6], [-28, -15], [-21, -22]], // число: DAT_0866f3a0
 };
+/** Вспышка выстрела касты (cAnimUFO: DAT_0866f500 gunshoot, DAT_0866f4a0 musketshoot) и взрыв (DAT_0866f5c0 gunboom,
+ *  DAT_0866f560 musketboom) — cBullet::vslot2 📖 (этап 25, anim-ufo.md §2). */
+const FLASH: Readonly<Record<number, AnimFx>> = { [C_AGYUS]: 'gunshoot', [C_MUSKETEER]: 'musketshoot', [C_MAINMUSKETEER]: 'musketshoot' };
+const BOOM: Readonly<Record<number, AnimFx>> = { [C_AGYUS]: 'gunboom', [C_MUSKETEER]: 'musketboom', [C_MAINMUSKETEER]: 'musketboom' };
 
 /** Класс снаряда касты (vslot11): 0 cArrow, 1 cSpear, 2/3 cBullet, каста 40 — cRocket; герои 34/35 — cHeroSpear/cHeroArrow
  *  (свои смещения старта, скорость и попадание — как у cSpear/cArrow). */
@@ -101,7 +107,9 @@ export function launch(c: MoveCtx, m: Man, t: Man | null): void {
   }
   [u.bx, u.by] = shooterPx(m.x, m.y);
   aim(u, [u.bx, u.by], offsOf(k, m.caste)[m.dir & 7]); // число: & 7 — направление
-  (provLive(c.p).ufos ??= []).push(u);
+  const pc = provLive(c.p);
+  u.seq = nextSeq(pc); // этап 25: номер вставки (вспышки cAnimUFO — animufo.ts)
+  (pc.ufos ??= []).push(u);
 }
 
 const byIdx = (c: MoveCtx, i: number): Man | null => (i ? c.g.byIndex.get(i) ?? null : null);
@@ -123,14 +131,21 @@ export function ufoStep(c: MoveCtx, u: Missile): boolean {
     const s = byIdx(c, u.shooter);
     if (!s || s.doing === GHOST || !isAlive(s)) return true;
     const fire = OFFS_FIRE[u.caste];
-    if (fire) aim(u, [u.bx, u.by], fire[s.dir & 7]); // число: & 7 — направление стрелка сейчас
+    if (fire) {
+      // этап 25: вспышка cAnimUFO (Add, кадр0 = направление, шаг 8) в точке клетки стрелка сейчас + смещение выстрела 📖
+      const d = s.dir & 7, [px, py] = cellPx(s.x, s.y); // число: & 7 — направление
+      addAnim(provLive(c.p), FLASH[u.caste], px + fire[d][0], py + fire[d][1], d, FLASH_STEP);
+      aim(u, [u.bx, u.by], fire[d]);
+    }
   }
   if (!advance(u)) return false;
   const bang = () => c.emit?.({ type: 'missileHit', province: c.province, caste: u.caste, x: u.tx, y: u.ty }); // этап 21: gbullet.wav
-  if (isBullet(u.kind, u.caste) && u.caste === C_AGYUS) { bang(); area(c, u); return true; }
+  // этап 25: взрыв cAnimUFO в точке клетки цели (Add, кадр0 0, шаг 1) — до попаданий 📖
+  const boom = () => { const [px, py] = cellPx(u.tx, u.ty); addAnim(provLive(c.p), BOOM[u.caste], px, py, 0, BOOM_STEP); };
+  if (isBullet(u.kind, u.caste) && u.caste === C_AGYUS) { boom(); bang(); area(c, u); return true; }
   if (isBullet(u.kind, u.caste) && u.caste !== C_MUSKETEER && u.caste !== C_MAINMUSKETEER) return true;
   const t = byIdx(c, u.target);
-  if (t && t.doing !== GHOST) { if (isBullet(u.kind, u.caste)) bang(); hit(c, u, t, FULL); }
+  if (t && t.doing !== GHOST) { if (isBullet(u.kind, u.caste)) { boom(); bang(); } hit(c, u, t, FULL); }
   return true;
 }
 
@@ -161,9 +176,12 @@ export function ufoFrame(c: MoveCtx): void {
   for (let i = 0; i < list.length; i++) {
     const last = i + 1 >= list.length; // «следующего» нет — вставленные сейчас ждут следующего кадра
     const u = list[i];
+    const from = pc.anims?.length ?? 0;
     const del = isSpellUfo(u) ? spellUfoStep(c, u.spell) : isLightningUfo(u) ? lightningStep(u) : isMissile(u) ? ufoStep(c, u) : dragonUfoStep(c, u);
+    if (isMissile(u)) holdNew(pc, u, from, last); // этап 25: вспышки, вставленные этим снарядом
     if (del) gone.add(u);
     if (last) break;
   }
   pc.ufos = (pc.ufos ?? list).filter(u => !gone.has(u));
+  animFrame(pc); // этап 25: cAnimUFO::vslot2 (animufo.ts)
 }
