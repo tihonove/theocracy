@@ -24,7 +24,26 @@ OUT = REPO / 'port/src/view/province/anim-tables.gen.ts'
 READ = MAIN / 'work/4-balance/readable/theocracy.real'
 OBJD = MAIN / 'work/4-balance/theocracy.real.objdump'
 GFX = REPO / 'port/src/view/province/tables.gen.ts'
-SLOTS = (4, 6, 20, 44, 52, 62)   # vtable: +0x18 ресурс/7, +0x20 vslot6 (включён ли слой), +0x58 каста, +0xb8, +0xd8, +0x100
+SLOTS = (4, 6, 20, 44, 52, 62, 67)   # vtable: +0x18 ресурс/7, +0x20 vslot6 (включён ли слой), +0x58 каста, +0xb8, +0xd8, +0x100, +0x114 корм
+
+
+def func_text(addr, cache={}):
+    """Текст функции readable по адресу («// @ адрес» … «}»)."""
+    if not cache:
+        for f in [*READ.glob('*.c'), *(READ / '_other').glob('*.c')]:
+            t = f.read_text(errors='replace')
+            for m in re.finditer(r'^// @ ([0-9a-f]{8})', t, re.M):
+                cache[m.group(1)] = (t, m.start())
+    if addr not in cache:
+        return ''
+    t, i = cache[addr]
+    return t[i:t.find('\n}\n', i) + 3]
+
+
+def const_return(addr):
+    """Функция вида «return n;» (vslot44 пирамид, vslot67 корма логова) → n; иначе None."""
+    rs = re.findall(r'^\s+return (\w+);', func_text(addr), re.M)
+    return int(rs[0], 0) if len(rs) == 1 else None
 
 
 def bld_tables():
@@ -63,7 +82,10 @@ def bld_tables():
         for k in SLOTS:
             m = re.search(rf'^//   \[ ?{k}\] \+0x[0-9a-f]+  ([0-9a-f]{{8}})', t, re.M)
             sl[k] = m.group(1) if m else None
-        pr = re.search(r'(Prod|Mine)Building_SetProduction\(this,(\w+)(?:,(\w+))?', t)
+        reg = READ / f'cBldReg_{g["name"]}.c'
+        rt = reg.read_text(errors='replace') if reg.exists() else ''
+        # ресурс/мастер: конструктор класса или (Farm2/Farm3) cBldReg_<класс>::CreateAt/LoadFromStream
+        pr = re.search(r'(Prod|Mine)Building_SetProduction\(\w+,(\w+)(?:,(\w+))?', t + rt)
         res = int(pr.group(2), 0) if pr else None
         master = int(pr.group(3), 0) if pr and pr.group(1) == 'Prod' else None
         layers = []
@@ -76,8 +98,17 @@ def bld_tables():
                 sp = struct.unpack('<I', rd(fbin, pa + 4 * k, 4))[0]
                 name = rd(fbin, sp, 64).split(b'\0')[0].decode('latin1')
                 layers.append([name, init.get(ca + 8 * k), init.get(ca + 8 * k + 4)])
+        # extraAnimGroupLen u16[5] +0x230 (казармы, школы: конструктор класса), «первые слои шахты» u16 +0x190 (шахты),
+        # educateForever u8 +0x22c (cBldReg_<класс> «+0x22c = n» или конструктор «educateForever = n»)
+        extra = [0] * 5
+        for m in re.finditer(r'this->extraAnimGroupLen(?:\[(\d)\])? = (\w+);', t):
+            extra[int(m.group(1) or 0)] = int(m.group(2), 0)
+        mf = re.search(r'\(this \+ 400\) = (\w+);', t)
+        fv = re.findall(r'(?:0x22c\) = |educateForever = )(\w+);', t + rt)
         out.append(dict(type=g['type'], cls=f'cBld_{g["name"]}', groups=groups.get(f'cBld_{g["name"]}', [0] * 5), layers=layers,
-                        s4=sl[4], s6=sl[6], s20=sl[20], s44=sl[44], s52=sl[52], s62=sl[62], resource=res, master=master))
+                        s4=sl[4], s6=sl[6], s20=sl[20], s44=sl[44], s52=sl[52], s62=sl[62], resource=res, master=master,
+                        extra=extra, mineFirst=int(mf.group(1), 0) if mf else 0, forever=int(fv[-1], 0) if fv else 0,
+                        v44=const_return(sl[44]) if sl[44] else None, food=const_return(sl[67]) if sl[67] else None))
     return out
 
 
@@ -134,8 +165,11 @@ def main():
         f'export const MASTER_BY_RESOURCE: readonly number[] = {caste_by_res};',
         '/** Постройка по типу (out/anim.md §3): groups — animGroupLen u16[5] (+0x7a, конструктор класса); s4…s62 — функции слотов',
         ' *  vtable +0x18, +0x20 (vslot6), +0x58, +0xb8, +0xd8, +0x100; resource/master — Prod/MineBuilding_SetProduction; layers — слои',
-        ' *  [файл, x, y] (+0x14 из таблицы строк класса, +0xb/+0xf из таблицы мест — статический инициализатор). null — класса нет. */',
-        'export interface BldAnimClass { cls: string; groups: readonly number[]; layers: readonly (readonly [string, number | null, number | null])[]; s4: string; s6: string; s20: string; s44: string; s52: string; s62: string; resource: number | null; master: number | null }',
+        ' *  [файл, x, y] (+0x14 из таблицы строк класса, +0xb/+0xf из таблицы мест — статический инициализатор); extra —',
+        ' *  extraAnimGroupLen u16[5] +0x230 (казармы, школы); mineFirst — u16 +0x190 (шахты: слои, включённые всегда на стадиях 0/1);',
+        ' *  forever — educateForever u8 +0x22c (cBldReg_*); v44 — что возвращает vslot44 (+0xb8, «return n»); food — vslot67',
+        ' *  (+0x114, корм логова, «return n»). null — класса нет. */',
+        'export interface BldAnimClass { cls: string; groups: readonly number[]; layers: readonly (readonly [string, number | null, number | null])[]; s4: string; s6: string; s20: string; s44: string; s52: string; s62: string; resource: number | null; master: number | null; extra: readonly number[]; mineFirst: number; forever: number; v44: number | null; food: number | null }',
         'export const BLD_ANIM_CLASSES: readonly (BldAnimClass | null)[] = [',
         *[f'  {json.dumps({k: v for k, v in b.items() if k != "type"}, ensure_ascii=False)}, // {b["type"]}' if b else '  null,' for b in blds],
         '];',

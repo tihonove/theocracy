@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodePng } from '@loaders/node/pngread.ts';
-import { createRunner, loadGame, PROVINCE_FRAME_US, resolveModules, type GameState } from '../src/core/index.ts';
+import { createRunner, loadGame, PROVINCE_FRAME_US, provinceStock, resolveModules, type GameState } from '../src/core/index.ts';
 import { AppSession } from '../src/app/session.ts';
 import { provinceLabScreen } from '../src/app/lab-views.ts';
 import { createFrame as newFrame, type Frame } from '../src/view/frame.ts';
@@ -154,42 +154,47 @@ function liveLayers(ss: BSnap[]): Set<string> {
   return new Set([...seen].filter(([, v]) => v.size > 1).map(([k]) => k));
 }
 
-for (const id of ['h25', 'k25']) describe.skipIf(!have(id))(`${id}: анимации построек провинции 25 (e7-govjobs/t3, ближний вид)`, () => {
+// h25, k25 — e7-govjobs/t3, провинция 25 (фермы, стройка); кусок D — свои vslot6 классов: r25 — то же t3, казарма Barrack1
+// №475 (раб внутри, учит мечников) и дворец; m22 — after-enter этапа 10, провинция 22: золотая шахта №408 (слой 0 — всегда).
+const BLD_SCENES: [string, number, string][] = [['h25', 25, 'e7-govjobs/t3'], ['k25', 25, 'e7-govjobs/t3'], ['r25', 25, 'e7-govjobs/t3, казарма'], ['m22', 22, 'after-enter, золотая шахта']];
+for (const [id, prov, what] of BLD_SCENES) describe.skipIf(!have(id))(`${id}: анимации построек провинции ${prov} (${what}, ближний вид)`, () => {
   const ss = have(id) ? bsnaps(id) : [];
   const live = liveLayers(ss);
 
   it('группы слоёв animGroupLen (+0x7a) из памяти = BLD_ANIM_CLASSES (конструкторы) ✅', async () => {
-    const s = portAt(id, 25, 0), p = s.save.game.realm.provinces.items[25];
+    const s = portAt(id, prov, 0), p = s.save.game.realm.provinces.items[prov];
     for (const b of ss[0].blds) {
       const pb = p.buildings.find(x => x.index === b.index)!;
       expect(b.groups, `постройка ${b.index} (тип ${pb.type})`).toEqual(BLD_ANIM_CLASSES[pb.type]!.groups);
     }
   });
 
-  it('включённые слои: порт (cBuilding::vslot6) = слои, что рисуются у эталона', () => {
+  it('включённые слои: порт (cBuilding::vslot6 и свои vslot6 классов) = слои, что рисуются у эталона', () => {
     expect(live.size).toBeGreaterThan(0);
-    const x = ss[ss.length - 1], s = portAt(id, 25, x.pf), p = s.save.game.realm.provinces.items[25];
+    const x = ss[ss.length - 1], s = portAt(id, prov, x.pf), p = s.save.game.realm.provinces.items[prov];
     const cOf = casteMap(p), on = new Set<string>(), unknown: string[] = [];
+    const env = { stock: provinceStock(p), woodPerItem: P.H_ARMOURER_WoodToCatapult };
     for (const b of p.buildings) (BLD_ANIM_CLASSES[b.type]?.layers ?? []).forEach((_, k) => {
-      const e = layerEnabled(b, k, cOf);
+      const e = layerEnabled(b, k, cOf, env);
       if (e === null) unknown.push(`${b.index}:${k}`); else if (e && layerInWindow(b, k, { x: x.view[0], y: x.view[1] }, WIN_FULL)) on.add(`${b.index}:${k}`);
     });
-    console.log(`${id}: эталон ${[...live].join(' ')}; порт ${[...on].join(' ')}; не перенесено (класс со своим vslot6/62) ${unknown.length}`);
+    console.log(`${id}: эталон ${[...live].join(' ')}; порт ${[...on].join(' ')}; не решается ${unknown.length}`);
+    expect(unknown, 'все классы перенесены').toEqual([]);
     // расхождение — не в анимациях, а в людях внутри построек (следующий тест): слой без мастера в порте не включается
     expect([...on].sort()).toEqual([...live].filter(k => !(LAYER_DIFF[id] ?? []).includes(k)).sort());
   }, 120_000); // число: шаги кадров
 
   it('люди внутри построек (касты): порт против памяти — известное расхождение экономики входа', () => {
-    const x = ss[ss.length - 1], s = portAt(id, 25, x.pf), p = s.save.game.realm.provinces.items[25], cOf = casteMap(p);
+    const x = ss[ss.length - 1], s = portAt(id, prov, x.pf), p = s.save.game.realm.provinces.items[prov], cOf = casteMap(p);
     const port = p.buildings.filter(b => b.workers.length).map(b => `${b.index}:${b.workers.map(cOf).join(',')}`);
     const mem = x.blds.filter(b => b.inside?.length).map(b => `${b.index}:${b.inside!.join(',')}`);
-    expect(mem.filter(k => !port.includes(k)).sort(), 'внутри у эталона, нет у порта').toEqual(INSIDE_ONLY_ORACLE);
+    expect(mem.filter(k => !port.includes(k)).sort(), 'внутри у эталона, нет у порта').toEqual(INSIDE_ONLY_ORACLE[id] ?? []);
     expect(port.filter(k => !mem.includes(k)), 'внутри у порта, нет у эталона').toEqual([]);
   }, 120_000); // число: шаги кадров
 
   for (const x of ss) {
     it(`кадр s${String(x.k).padStart(2, '0')} (pf ${x.pf}): анимации построек с фазой из памяти — пиксель в пиксель`, async () => {
-      const s = portAt(id, 25, x.pf), p = s.save.game.realm.provinces.items[25];
+      const s = portAt(id, prov, x.pf), p = s.save.game.realm.provinces.items[prov];
       const mem = new Map(x.blds.map(b => [b.index, b]));
       // счётчик в памяти — после рисования этого кадра (+1 по модулю кадров): рисовался counter − 1
       const phase: PhaseOf = (b, _bi, k) => {
@@ -197,7 +202,7 @@ for (const id of ['h25', 'k25']) describe.skipIf(!have(id))(`${id}: анимац
         return { counter: (l.counter + n - 1) % n, shift: m.ptr >> 4 };
       };
       const enabled: EnabledOf = (b, _bi, k) => live.has(`${b.index}:${k}`);
-      const { f, app, sc } = await frameOf(s, 25, { enabled, phase });
+      const { f, app, sc } = await frameOf(s, prov, { enabled, phase });
       expect([sc.view.x, sc.view.y]).toEqual(x.view);
       const ref = decodePng(new Uint8Array(readFileSync(join(DIR, id, x.png))));
       const win = WIN_FULL, mask = new Uint8Array(f.width * f.height);
@@ -230,7 +235,8 @@ for (const id of ['h25', 'k25']) describe.skipIf(!have(id))(`${id}: анимац
 const LAYER_DIFF: Record<string, string[]> = { h25: ['465:6'] };
 /** e7-govjobs/t3 → вход: у эталона к pf 67…224 внутри 12 построек, у порта — 5 (464, 474, 475, 629, 714) и те же. Экономика
  *  входа (этап 7: Governor/Emulate/AIPlaceWorkers при входе), «Входящие» stages/7-economy/STAGE.md. */
-const INSIDE_ONLY_ORACLE = ['462:25', '463:25', '465:15', '469:25', '471:25', '473:25', '479:25'];
+const T3_INSIDE = ['462:25', '463:25', '465:15', '469:25', '471:25', '473:25', '479:25'];
+const INSIDE_ONLY_ORACLE: Record<string, string[]> = { h25: T3_INSIDE, k25: T3_INSIDE, r25: T3_INSIDE };
 
 // Птицы в дальнем виде (g25: e7-govjobs/t3, вид сохранения — дальний): шаг cBird::vslot2 идёт из cProvince::Do и там ✅;
 // вода в дальнем виде стоит (счётчик cMap+0x10 = 0 — FUN_08075f40 не зовётся) ✅.

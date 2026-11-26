@@ -75,6 +75,14 @@ SCENES = {
     'c25': dict(before=WORK / '_before/c25.tsg', prov=25, town=(421, 352), n=14, gap=0.37,
                 edit='r.provinces.items[25].viewX = 1900; r.provinces.items[25].viewY = 2000',
                 src=MAIN / 'work/7-economy/scenarios/e7-govjobs/t3.tsg'),
+    # кусок D — свои vslot6 классов: r25 — казарма Barrack1 №475 (раб внутри, учит мечников → слой 9), Bossbld №477;
+    # m22 — провинция 22 (after-enter этапа 10): золотая шахта №408 (слой 0 gold.spn — всегда, +0x190 = 1), школы, казармы
+    'r25': dict(before=WORK / '_before/r25.tsg', prov=25, town=(421, 352), n=14, gap=0.37,
+                edit='const p = r.provinces.items[25]; p.viewX = 3200; p.viewY = 2400; p.enterView = 0',
+                src=MAIN / 'work/7-economy/scenarios/e7-govjobs/t3.tsg'),
+    'm22': dict(before=WORK / '_before/m22.tsg', prov=22, town=(372, 348), n=14, gap=0.37,
+                edit='const p = r.provinces.items[22]; p.viewX = 3100; p.viewY = 3600; p.enterView = 0',
+                src=MAIN / 'work/10-realm/scenarios/m4-w-22-enter/after-enter.tsg'),
 }
 
 
