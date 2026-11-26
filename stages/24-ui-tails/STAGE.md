@@ -173,3 +173,7 @@
   «портрет Comm1 у эталона назван предметом ❓» (буфер FUN_080c6810 общий: имя последнего наведённого — cMitemObj); расхождения
   `HELP_MISMATCH` a5-new-priest 56 → 0, a5-new-items 44 → 0 (`stages/31-ui-tails-2/out/scenarios.md`, кусок А). Значки больницы
   (2 + 2) остались.
+- 2026-11-26, от этапа 31 (кусок Б): снято допущение `out/assumptions.md`, кусок В / В2 — «Province Info — подсказок нет, маска
+  HELP_BAR в realm-trade-frames остаётся»: полоса Info своя на время экрана (`app/info-help.ts`, дерево объектов —
+  `view/panels/province/info-help.ts`), маска `HELP_BAR` снята (кадры t1-pinfo, t2-pinfo, t2-pinfo2 — 100 %); сверка — память и
+  кадры эталона (`stages/31-ui-tails-2/out/scenarios.md`, кусок Б).
