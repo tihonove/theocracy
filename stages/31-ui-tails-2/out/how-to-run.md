@@ -37,6 +37,27 @@
 Тесты: `cd port && npx vitest run tests/info-help.test.ts tests/info-help-frames.test.ts tests/realm-trade-frames.test.ts`.
 Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/provinfo_help.py shoot new a5 scan`.
 
+## Кусок В — кадры эталона для сверенного по коду
+
+Лаборатория (`cd port && npm run dev -- --port 5189`, страница `/lab.html`):
+
+| Адрес | Что видно |
+|---|---|
+| `?view=msgbar&state=built/msgbar-ecenter&msgs=warning_governor2` | «The Governor sends your slaves to work if you do not start to educate…» (длиннее окна — `ticks=60` — «маятник») |
+| `?view=msgbar&state=built/help-pyramid-noxp&bld=481&at=708,473&modules=magic=original` | « Inadequate experience of your priest» |
+| `?view=msgbar&state=built/help-pyramid-nojewel&bld=481&at=708,473&modules=magic=original` | «You need 200 jewels for the ceremony» |
+| `?view=food&state=built/food-meat&modules=economy=original` | окно еды: люди с мясом (ранчо) |
+| `?view=food&state=built/food-meat-animals&modules=economy=original` | окно еды: люди, ламы, ягуары; мясо есть |
+| `?view=food&state=built/food-animals&modules=economy=original` | три строки, ягуарам 0 |
+
+В игре: в провинции щелчок по постройке — в блоке людей верхняя стрелка касты добавляет, нижняя убирает (исправлено).
+
+Тесты: `cd port && npx vitest run tests/warn-session.test.ts tests/ceremony-help-frames.test.ts tests/food-window-frames.test.ts
+tests/side-slide-frames.test.ts tests/tails-saves.test.ts tests/food-window-lab.test.ts`.
+Эталон: `python3 -I stages/31-ui-tails-2/src/tails_frames.py shoot` и `python3 -I stages/31-ui-tails-2/src/food_frames.py f31-meat f31-jag`,
+затем `cd port && THEO_WRITE_SAVES=1 npx vitest run tests/tails-saves.test.ts` и `food_frames.py f31-jagmeat f31-all` (каждый набор —
+под блокировкой этапа 0, `ORACLE_LOCK_TIMEOUT=10800`).
+
 ## Кусок Г — окна и ввод, которых не было в порте (критерий 9)
 
 ### Г1 — выбор людей по касте клавишами
