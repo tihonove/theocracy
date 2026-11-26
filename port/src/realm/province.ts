@@ -148,6 +148,20 @@ function transferTribeChain(s: GameState, p: Province, from: number, to: number,
   for (const b of p.buildings) if (b.tribe === from) b.tribe = to;
 }
 
+const RUIN_STAGE = 3; // число: стадия картинки «развалины» (cBuilding::vslot59)
+/** К испанцам — каждое здание bld vslot +0xf4 (cBuilding::vslot59 0x81b8600) 📖: стройка заново (underConstruction 1, снос 0,
+ *  стадия 3), запасы 0, needLeft := min(needLeft, 70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓
+ *  (как Dragon1 модуля миссий); люди внутри выходят. Подклассы (шахты, хижины миссий…) со своим vslot59 — как база ❓.
+ *  ✅ сцена lose-spain этапа 28: после бегства из 25 запасы 25 — 0. */
+function ruinBuilding(p: Province, b: Building): void {
+  b.underConstruction = 1;
+  b.unkB9 = 0;
+  b.stage = RUIN_STAGE;
+  b.stock = b.stock.map(() => 0);
+  for (const l of p.men) for (const m of [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]) if (m.building === b.index) m.building = 0;
+  b.workers = []; b.menInside = 0;
+}
+
 /** Province_ChangeOwner(prov, new, flag) 0x81d6570 📖: сообщение «потеряна нейтралам»; захват между державами < 6 — победитель берёт
  *  казна_побеждённого / число_его_провинций (побеждённый теряет столько же); владелец, постройки — новому; люди нового
  *  племени — Man_CmdStop (тактика, этап 8 — не делается); люди прочих племён 0…7 — новому (TransferTribe); к испанцам —
@@ -167,7 +181,7 @@ export function changeOwner(s: GameState, prov: number, to: number, ctx: SimCont
     }
   }
   p.owner = to;
-  for (const b of p.buildings) b.tribe = to;
+  for (const b of p.buildings) { b.tribe = to; if (to === SPAIN) ruinBuilding(p, b); }
   // флаг (третий аргумент) — TransferTribe с понижением; открытую провинцию (игрок внутри) ведёт модуль боя — там понижения
   // этой командой нет ❓ (combat/capture.ts changeOwner — для захвата боем)
   const closed = !(s.screen.kind === 'province' && s.screen.province === prov);

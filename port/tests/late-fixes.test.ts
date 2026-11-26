@@ -101,3 +101,20 @@ describe('голод: предметы умершего падают cMitemObj (
     expect(a.used - b.used).toBe(4); // число: 2 × 2 Rnd конструктора cMan::cMan
   });
 });
+
+// Province_ChangeOwner(prov, 6, …) 0x81d6570: к испанцам — каждое здание bld vslot +0xf4 (cBuilding::vslot59 0x81b8600):
+// стройка заново, стадия 3, запасы 0 ✅ сцена lose-spain (после бегства запасы 25 — 0).
+describe('к испанцам — здания в развалины (cBuilding::vslot59)', () => {
+  it('provinceChangeOwner → 6: underConstruction 1, стадия 3, запасы 0; к другому племени — без изменений', () => {
+    const P = selap(), mods = resolveModules('realm=original', REGISTRY);
+    for (const [to, ruin] of [[6, true], [4, false]] as const) { // число: испанцы, Iztahuacan
+      const s = start();
+      const p = s.save.game.realm.provinces.items[25]; // число: провинция игрока
+      const before = p.buildings.map(b => b.stock.reduce((a, v) => a + v, 0)).reduce((a, v) => a + v, 0);
+      stepInPlace(s, { dtUs: 0, commands: [{ type: 'provinceChangeOwner', province: 25, tribe: to }] }, mods, P); // число: провинция
+      const after = p.buildings.map(b => b.stock.reduce((a, v) => a + v, 0)).reduce((a, v) => a + v, 0);
+      if (ruin) { expect(after).toBe(0); expect(p.buildings.every(b => b.underConstruction === 1 && b.stage === 3)).toBe(true); } // число: стадия развалин
+      else expect(after).toBe(before);
+    }
+  });
+});

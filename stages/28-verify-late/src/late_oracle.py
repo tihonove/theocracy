@@ -544,7 +544,18 @@ def do_step(s, st, meta):
     elif kind == 'until_end':           # время идёт до конца партии (GameEnd из handle_stop)
         s.run_until(lambda x: False, timeout=st[1], label='end')
     elif kind == 'until_spain':         # до k-й высадки испанцев (realm+0x838)
+        s.spain_p0 = len(s.log())
         s.run_until(lambda x: s.mh()['spainEntered'] >= st[1], label=f'spain{st[1]}')
+    elif kind == 'enter_attacked':      # вход в провинцию игрока, где высадились испанцы (по сообщению журнала): 25 или другая
+        _, home, other = st
+        txt = s.log()[getattr(s, 'spain_p0', 0):]
+        k = txt.rfind('Under attack by the Spanish')
+        name = txt[txt.rfind('[', 0, k) + 1:k] if k >= 0 else ''
+        p = None if k < 0 else home if 'Halls of Freedom' in name else other
+        s.ev('attacked', prov=p, name=name)
+        if p is not None:
+            enter_province(s, p)
+            inside(s, f'enter{p}')
     elif kind == 'kill':                # подмостки: вход в провинцию, `killtribe t`, выход
         _, p, tribe = st
         enter_province(s, p)
@@ -609,15 +620,16 @@ SCENES = {
                 base=W12 / 'spain-win' / 'L6-pre.tsg', prep=None, run=[('until_end', 900)], watch=[25]),
     'lose-aztec': dict(desc='Поражение AZTEC: в 25 все убиты (defeat-aztec/killed этапа 12) → 10 суток → 25 нейтралам → GAME OVER, Ok → меню',
                        base=W12 / 'defeat-aztec' / 'killed.tsg', prep=None, run=[('until_end', 600)], watch=[25]),
-    'spain-closed': dict(desc='Высадка 1 в закрытую 25 без входа игрока (spain-win/L1-pre) — бой Emulate, 30 суток или конец партии',
+    'spain-closed': dict(desc='Высадка 1 в 25 без входа игрока (spain-win/L1-pre): время стоит (осада запирает время) — прогон обрывается «время не идёт»',
                          base=W12 / 'spain-win' / 'L1-pre.tsg', prep=None, run=[('until_spain', 1), ('days', 30)], watch=[25]),
     'lose-spain': dict(desc='Поражение SPAIN: высадка 1 (spain-win/L1-pre) → вход в 25 → бегство (окно выхода, подтверждение)',
                        base=W12 / 'spain-win' / 'L1-pre.tsg', prep=None, run=[('until_spain', 1), ('enter', 25), ('days', 5)], watch=[25]),
     'famine': dict(desc='Голод (pt-famine): новая партия (start/t01 этапа 12) без действий игрока до конца партии',
                    base=W12 / 'start' / 't01.tsg', prep=None, run=[('until_end', 3000)], watch=[25]),
-    'landing2': dict(desc='Высадки испанцев при двух провинциях игрока из таблицы {15, 25, 32, 5}: t01 → `owner 0` над 32 → `date` → высадки 1, 2',
-                     base=W12 / 'start' / 't01.tsg', prep=[('owner', 32), ('date', 1519, 4, 5)],
-                     run=[('until_spain', 1), ('days', 3), ('until_spain', 2), ('days', 3)], watch=[25, 32]),
+    'landing2': dict(desc='Высадки испанцев при двух провинциях игрока из таблицы {15, 25, 32, 5}: spain-win/L1-pre → `owner 0` над 5 (155 человек) → высадка 1 → вход в атакованную, бегство → высадка 2',
+                     base=W12 / 'spain-win' / 'L1-pre.tsg', prep=[('owner', 5)],
+                     run=[('until_spain', 1), ('enter_attacked', 25, 5), ('days', 2), ('until_spain', 2), ('enter_attacked', 25, 5),
+                          ('days', 2)], watch=[25, 5]),
     'capture-empty': dict(desc='Захват пустой провинции игрока ИИ: near.tsg этапа 11 (отряд Axocopan 295 в сутках от 25) → `owner 0` над 24 → в 25 `killtribe 0` → сутки',
                           base=MAIN / 'work/11-ai/scenarios/attack-player-empty2/near.tsg', prep=[('owner', 24), ('kill', 25, 0)],
                           run=[('days', 4)], watch=[25, 24]),

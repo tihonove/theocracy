@@ -5,7 +5,7 @@
 //   cProvince::vslot4 0x81cfdb0 — люди отряда встают в точку входа провинции по направлению прихода.
 // Решения ИИ (армия-число, AttackedProvince, AddForce, ArmyToUnit) — шов: команды ai* (исполнит модуль ИИ, этап 11).
 
-import { BUILDING_TYPES, CASTE_COUNT, RESOURCES, rndScaled, type Building, type Man, type Province, type RealmUnit } from '../core/index.ts';
+import { BUILDING_TYPES, CASTE_COUNT, RESOURCES, rndScaled, timerLock, timerLocked, type Building, type Man, type Province, type RealmUnit } from '../core/index.ts';
 import { isFighter } from './castes.ts';
 import { DIP_TRIBES, isKnown, isNeutral, noConsent } from './diplomacy.ts';
 import { alive, F, unitArmy, unitCross, unitTribe } from './model.ts';
@@ -120,7 +120,15 @@ export function attackPlayer(rc: RealmCtx, u: RealmUnit, p: Province, i: number)
   enterPosition(rc, u, p);
   if (ut !== g.playerTribe) rc.ctx.emit({ type: 'realmMessage', code: MSG.enemyCame, province: i, tribe: ut });
   // FUN_081db1a0: флаг провинции и счётчик осад Realm (+0x5c0, FUN_081fcb00 — ++ и пауза) 📖 ✅ c1/arr.tsg (1, 32)
-  if (!p.underAttack) { p.underAttack = 1; g.realm.unk5c0++; rc.ctx.emit({ type: 'provinceAttacked', province: i }); }
+  // FUN_081fcb00 после ++ зовёт FUN_081f93f0 — запирает время: пока игрок не вошёл в атакованную провинцию, сутки не идут
+  // ✅ этап 28 (spain-closed, landing2: после высадки испанцев в 25 время стоит, кнопка паузы не помогает; снимает выход из
+  // провинции — FUN_081db1d0 → FUN_081fcb20, core/step.ts)
+  if (!p.underAttack) {
+    p.underAttack = 1; g.realm.unk5c0++;
+    if (!timerLocked(rc.s.timer)) rc.ctx.emit({ type: 'paused' });
+    timerLock(rc.s.timer);
+    rc.ctx.emit({ type: 'provinceAttacked', province: i });
+  }
 }
 
 /** cProvince::vslot4 0x81cfdb0: точка входа по направлению прихода — свободная этого направления, иначе любая этого
