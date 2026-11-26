@@ -28,6 +28,7 @@ import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side
 import { FOOTPRINTS } from '../economy/index.ts';
 import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './selection.ts';
 import { keySelect, keySelectOf, provKeyRoute } from './keysel.ts';
+import { groupKeyOf, recallSlots, sameCasteSlots, workersSlots } from './keygroups.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
@@ -302,7 +303,21 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
     else if (e.kind === 'key') {
       const ks = keySelectOf(e.code, e.qualifier); // этап 31, кусок Г1: Alt + клавиша — выбор по касте (FUN_081e1aa0 → «труба» 0xe)
-      if (ks) {
+      const gk = groupKeyOf(e.code, e.qualifier); // этап 32: группы (Alt/Ctrl + цифра), Alt + i, Alt + пробел, Ctrl + d
+      if (gk && st.province !== null && st.province !== undefined) {
+        const base = { tribe: pc.playerTribe, province: st.province };
+        const cur = selSlotsOf(st.prov);
+        let next: SelSlots | null = null;
+        if (gk.kind === 'store') actions.push({ type: 'command', command: { type: 'manSetStore', ...base, set: gk.set, men: selCompact(cur) } });
+        else if (gk.kind === 'kill') { if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menKill', ...base, men: selCompact(cur) } }); }
+        else if (gk.kind === 'recall') next = recallSlots(pc.province, pc.playerTribe, gk.set, cur);
+        else if (gk.kind === 'sameCaste') next = sameCasteSlots(pc.province, pc.playerTribe, cur);
+        else if (gk.kind === 'workers' && st.prov.selectedBuilding !== null) next = workersSlots(pc.province, pc.playerTribe, st.prov.selectedBuilding, cur, (e.qualifier & 1) !== 0); // число: бит Shift
+        if (next) {
+          st.prov = { ...st.prov, selSlots: next, selectedMen: selCompact(next) };
+          pn = selectionChanged(pn, null, true);
+        }
+      } else if (ks) {
         const r = keySelect(pc.province, pc.playerTribe, ks.set, ks.toggle, selSlotsOf(st.prov));
         st.prov = { ...st.prov, selSlots: r.slots, selectedMen: selCompact(r.slots) };
         pn = selectionChanged(pn, null, true); // FUN_081e0460(0x2b)

@@ -35,6 +35,8 @@ const LEADS: ReadonlyMap<number, readonly number[]> = new Map([ // число: �
   [10, [6, 1, 26, 0, 21, 22, 23, 24, 31]], [13, [17, 18, 27]], [29, [2]], [30, [28]], [33, [6, 1, 26, 0, 21, 22, 23, 24, 31]], // число: касты (CanLead)
   [34, [6, 1, 26, 0, 21, 22, 23, 24, 31]], [35, [6, 1, 26, 0, 21, 22, 23, 24, 31]], [36, [17, 27]], [37, [18, 27]], // число: касты (CanLead)
 ]);
+/** CanLead FUN_08099190: ведёт ли командир `leader` касту `caste` (+0xb3). */
+export const canLead = (leader: Man, caste: number): boolean => (LEADS.get(leader.caste) ?? []).includes(caste);
 const SLAVE = 25, FARMER = 15, MINER = 20, WOODC = 19, KEZMUVES = 14, LAMA = 28, LAMADRIVER = 30, MOJAGUAR = 29, JAGUAR = 2; // число: касты
 /** cBuilding::vslot11 0x81be720 (= 1) и переопределения (cBld_*::vslot11, notes-battleai.md §3.3) 📖: 0 — не пускает; иначе
  *  касты, которым нужно место работы = это здание («work»), или «любой» из списка. */
