@@ -94,6 +94,8 @@ async function selectBuilding(page: Page, p0: { x: number; y: number }, index: n
   }
   await expect.poll(async () => (await shell(page)).prov?.selectedBuilding).toBe(index);
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('bld');
+  // этап 24: после входа в провинцию панель выезжает заново (12 кадров) — щелчки по ней только когда доехала
+  await expect.poll(async () => ((await shell(page)).prov as { slide?: unknown } | null)?.slide ?? null).toBeNull();
 }
 const infoIs = async (page: Page, open: boolean) =>
   expect.poll(async () => (await shell(page)).prov?.panels?.info, { message: `Province Info ${open ? 'открыто' : 'закрыто'}` }).toBe(open);
@@ -133,6 +135,7 @@ test('play.html: стройка, рабы и мастер, выработка, �
   // 1. сетка построек (b): School1 и Farm1 → щелчок по карте — фундаменты (Need = цена, стройка)
   await press(page, 'b');
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build');
+  await expect.poll(async () => ((await shell(page)).prov as { slide?: unknown } | null)?.slide ?? null).toBeNull(); // этап 24: панель доехала (выезд 12 кадров провинции)
   await clickAt(page, GRID_SCHOOL1.x, GRID_SCHOOL1.y);
   await clickAt(page, SCHOOL_PLACE.x, SCHOOL_PLACE.y);
   await clickAt(page, GRID_FARM1.x, GRID_FARM1.y);

@@ -44,22 +44,22 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 140 | 43 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 74 | 7 | 15 |
-| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 123 | 51 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 154 | 42 | 42 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 87 | 8 | 15 |
+| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 124 | 51 | 42 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 43 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 46 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
 | [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 75 | 12 | 24 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
-| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 126 | 37 | 36 |
+| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 137 | 37 | 37 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
 | [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 41 | 14 | 13 |
 | [17-ai-tactics](#этап-17-ai-tactics) | [`stages/17-ai-tactics/out/assumptions.md`](../../../stages/17-ai-tactics/out/assumptions.md) | 31 | 9 | 10 |
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| **всего** | 16 документов | 1078 | 339 | 349 |
+| **всего** | 16 документов | 1105 | 341 | 350 |
 
 <a id="этап-5-core"></a>
 
@@ -514,22 +514,34 @@
 
 #### ❓ в коде
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
+- `port/src/app/hover-help.ts` — `//   несут её в 'button.help' (view/panels); прочие элементы панелей подсказки у порта не несут ❓ (out/assumptions.md, кусок В).`
+- `port/src/app/hover-help.ts` — `* панели ❓. null — вне всех объектов (не бывает внутри 800×600).`
+- `port/src/app/hover-help.ts` — `// у прочих GetHelpText = 0 ❓ (родитель — окно без строки)`
 - `port/src/app/lab-views.ts` — `* состояние (подпись — имя позиции из заголовка, у init.dat — мусор ✅), остальные пусты ❓ (вид лаборатории).`
 - `port/src/app/magic-orders.ts` — `// spellNo (Man +0x1b4) в .tsg нет и в живом состоянии ядра не хранится: его держит приложение (SpellSelection) ❓ — у`
 - `port/src/app/magic-orders.ts` — `// при одном выделенном (как курсор) ❓. Союзников (отношение 5) курсор не считает врагами — здесь «враг» = чужое племя ❓.`
 - `port/src/app/magic-view.ts` — `//     у light и stars2po её нет ❓ — палитра экрана) в точке posX/posY (+0x3b1) объекта, номер кадра — frame (+0x3d0) по`
-- `port/src/app/magic-view.ts` — `//     влияют») — точка, номер кадра и режим вывода (ключ, как у снарядов) — ❓ out/assumptions.md этапа 9;`
-- `port/src/app/magic-view.ts` — `//   заклинание в фазе 0 (жрец ещё колдует) не рисуется ❓; без анимации (Moon5, Soul5, ChPriest) — ничего.`
-- `port/src/app/magic-view.ts` — `/** Режим вывода кадра заклинания: сложение ❓ (фон кадров .sp0 — тёмные ненулевые цвета; ключ даёт тёмный прямоугольник). */`
+- `port/src/app/magic-view.ts` — `//     влияют») — точка и номер кадра — ❓ out/assumptions.md этапа 9; режим вывода — по классу (spellBlit, ниже);`
+- `port/src/app/magic-view.ts` — `*  stars3b.sp0 — +0x34; stars3s.sp0 — +0x40 Add, порт его не рисует ❓). Только +0x40 Add 📖 — Sun1, Sun3, Sun5, Sun6, Moon3,`
+- `port/src/app/magic-view.ts` — `*  Nature4, Nature6, Soul1, Soul3, Soul6, Stars1, Stars2, Stars5, Vampire1/2. Выбор Alfa/ключ/Add по полю ❓ (Sun4, Moon4, Nature2,`
+- `port/src/app/magic-view.ts` — `*  Nature5, Soul2, Stars4; Moon2 и Soul4 — vslot9 пуст, рисуют vslot13/14/15 +0x3c/+0x34/+0x40) и без вызовов cGD ❓ — сложение`
+- `port/src/app/magic-view.ts` — `out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)`
+- `port/src/app/msgbar.ts` — `// Process (сообщение 0x40, раз в кадр провинции ❓ — тот же 0x40, что прокрутка FUN_081e76e0): FUN_0818c590 — часы += 10,`
 - `port/src/app/province-input.ts` — `//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).`
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `const R = 0x100; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, рамки людей меньше)`
 - `port/src/app/province-input.ts` — `const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)`
-- `port/src/app/province-input.ts` — `// FUN_080992d0 — не разобрана) — по точкам людей в рамке, переведённой в ближний вид ❓`
+- `port/src/app/session.ts` — `// этап 24 (кусок Е): дальний вид — приказ FUN_081e0510 по точке дальнего вида (заклинание в дальнем виде не разобрано ❓)`
 - `port/src/app/session.ts` — `// FUN_081f93f0) 📖, точная цепочка вызовов ❓`
 - `port/src/app/session.ts` — `// у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓`
+- `port/src/app/session.ts` — `*  DAT_0865a66a = 0 — до проверки. true — команда съедена. В Realm — полоса Realm (DAT_084c9130), её порт не рисует ❓. */`
+- `port/src/app/session.ts` — `// help_frames.py — Process ставит 9 после неё, значит она — позже Process и до рисования ❓)`
 - `port/src/app/session.ts` — `/** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,`
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
+- `port/src/app/shell.ts` — `const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)`
+- `port/src/app/warnings.ts` — `case 'warning': return x.text === GROUP_NOT_ALL ? 'warning_group_manypeople' : x.text && WARNING_KEYS.has(x.text) ? x.text : null; // GROUP — племя в событии нет ❓`
+- `port/src/app/warnings.ts` — `*  warning_noman2assign. Порт: одиночки игрока ❓ (обход отрядов перед ними — FUN_080e1f70 ранее — не разобран). */`
+- `port/src/app/warnings.ts` — `*  посланных (кроме тех, кто уже здесь) — у игрока warning_manytobld. Посланные — выделенные, не внутри этой постройки ❓`
 - `port/src/view/province/anim.ts` — `//            вызова (в порте — кадров провинции в ближнем виде, out/anim.md §1 ❓);`
 - `port/src/view/province/anim.ts` — `/** RandomServer в начале подготовки карты при входе (Screen.prepRng); нет — стартовые кадры 0 ❓. */`
 - `port/src/view/province/anim.ts` — `*  пересчёт по людям провинции (живой не игрока и не племени 9 и живой игрока), как вход (core/step.ts) ❓. */`
@@ -546,6 +558,7 @@
 - `port/src/view/province/hit.ts` — `//   Постройка — непрозрачный пиксель её картинки (кадр 0) под точкой; из нескольких — нарисованная позже ❓`
 - `port/src/view/province/hit.ts` — `//   Клетка — ромб, содержащий точку (geometry.cellAt, ❓ своё обращение проекции, проверено тестом как обратная).`
 - `port/src/view/province/hit.ts` — `*  у оригинала — пересечение рамки человека FUN_080991d0 с рамкой выделения ❓ в порте не так). */`
+- `port/src/view/province/hit.ts` — `* (туман, ≠ 2) и клетки вне карты не делается ❓ (как manAt ближнего вида).`
 - `port/src/view/province/panel.ts` — `export const BAR_TEXT: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: внутренность полосы между украшениями (по кадру fopanel3.raw) ❓`
 - `port/src/view/province/panel.ts` — `*  если у обработчика миссий есть что показать, FUN_0820f1f0 — ❓ в порте не считается; ✅ в кадрах — недоступна). */`
 - `port/src/view/province/people.ts` — `// карте (так строит матрицу ❓ — проверено кадрами: люди в постройках не видны); призрак (doing = 10) — не рисуется.`
@@ -757,6 +770,7 @@
 - `port/src/economy/commands.ts` — `*  дворец — торговец (cBld_Bossbld: SetEducatedType(0x20)) 📖; логова и пирамиды — их единственная каста ❓. */`
 - `port/src/economy/commands.ts` — `b.pyramid = { unk230: 0, victimsLeft: new Array<number>(CASTE_COUNT).fill(0), manaPerVictim: new Array<number>(CASTE_COUNT).fill(0), tail: [0, 0, 0] }; // поля пирамиды — модуль магии ❓`
 - `port/src/economy/commands.ts` — `*  порядку списка одиночек ❓ (кого берёт стрелка панели — не разбирали). Мастер вытесняет раба (AssignMan) 📖 ✅ L9, L10. */`
+- `port/src/economy/commands.ts` — `*  командире в наборе пропускается (у оригинала ещё условие vtable+0x98 командира ❓ — здесь его нет). Только в открытой`
 - `port/src/economy/commands.ts` — `// проверка места (cBuilding::vslot5 и Hut/Boathouse) — по карте провинции; карты нет — без проверки ❓`
 - `port/src/economy/emulate.ts` — `// Пометки: 📖 код, ✅ эталон, ❓ предположение. construction.md, production.md.`
 - `port/src/economy/emulate.ts` — `*  vslot14 (мана пирамиды — модуль магии, этап 9: здесь не считается ❓), vslot15 (логово) 📖. */`
@@ -1042,6 +1056,8 @@
 - `port/src/app/combat-orders.ts` — `//     0x80a8a80 → FUN_080a9ad0) 📖; кто из выделенных идёт — решает модуль боя (первый, FUN_081c0b20 не разобран ❓);`
 - `port/src/app/combat-orders.ts` — `//     «вне карты» ❓ (тип клетки DAT_084c9320 в виде не хранится).`
 - `port/src/app/combat-orders.ts` — `// разобрано ❓; правило выше — по указателям этапа 14 (attack над врагом, enter над постройкой).`
+- `port/src/app/combat-orders.ts` — `*     игрок, не союзник (отношение 5), не племя 9 — «атаковать» (0x1e) ❓ условие FUN_081c20c0 (набор выделенных) не разобрано;`
+- `port/src/app/combat-orders.ts` — `/** Постройка, чей след занимает клетку карты (FUN_0813bde0 по списку построек провинции) 📖; из нескольких — первая ❓. */`
 - `port/src/app/combat-view.ts` — `//     точки к новой на 32 направления (угол от «вверх» по часовой; округление ⌊n·θ/2π + 0.5⌋ ❓ — режим FPU не задан явно).`
 - `port/src/app/combat-view.ts` — `/** FUN_08146500: направление от a к b (0 — вверх, по часовой), 32 доли ❓ округление. */`
 - `port/src/combat/animufo.ts` — `//   считается без вспышек — как было до этапа 25 ❓). Правило «шагает ли узел в кадре создания» (обход берёт следующий ДО`
@@ -2383,25 +2399,35 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/app/panels/realm.ts` — `const NO_PARAMS = { CORNSTRENGTH: 1, MEATSTRENGTH: 1 }; // ❓ лаборатория без параметров`
 - `port/src/app/panels/realm.ts` — `// режим 2: построитель FUN_0807b7e0 — timeLock до проверки владельца; чужая — «No information…» в полосу (❓ не рисуем)`
 - `port/src/app/panels/windows.ts` — `/** Emulate выключена (cVOProvExit, Disable) 📖: Prophecy (scenarioId 0) и есть люди племени 6 (❓ смысл; миссии — ❓ см. выше). */`
+- `port/src/view/panels/province/bld-common.ts` — `/** Прямоугольник объекта cVOGadgetNumber: (x, y), ширина значка + фона, высота — большая из двух ❓ (размер объекта`
+- `port/src/view/panels/province/bld-common.ts` — `const area = help ? [helpArea(c => { const i = c.res.has(bg0) ? c.res.image(bg0) : { width: 0, height: 0 }; return { x, y, w: i.width, h: i.height }; }, help)] : []; // размер — фон портрета ❓`
+- `port/src/view/panels/province/bld-constr.ts` — `if (h) out.push(helpArea(imgAt(RES_ICONS[k]!, ICON_X, ny), h[0]), helpArea(imgAt(CONSTR_LINE, LINE_X, ly), h[1])); // размер объектов — по картинкам ❓`
 - `port/src/view/panels/province/bld-other.ts` — `// доступностью (пирамида) — поля «todo:…» (маски сверки, out/assumptions.md ❓). Расчётные числа правил — места 'bld.*' / 'info.*'.`
+- `port/src/view/panels/province/bld-other.ts` — `// объекты: числа — gadgetObjRect, полосы cVOGadgetValueLine — фон kcs1.raw, значки больницы — картинка ❓ размер объекта.`
 - `port/src/view/panels/province/bld-other.ts` — `*  байты +0x356, +0x357, +0x360 конструктор не пишет ❓ — считаем, что ни с кем не совпадают). */`
+- `port/src/view/panels/province/bld-other.ts` — `if (bg) out.push(helpArea(imgRect(bg, 0x14, 0x149), 'HTLE_GT_Bld_AnimalPic')); // число: cVOManPic (0x14, 0x149) — размер фона ❓`
 - `port/src/view/panels/province/bld-work.ts` — `//     w2; ничего — w4) — от правила, без источника не рисуется ❓. База: tkhg, dem.`
 - `port/src/view/panels/province/bld-work.ts` — `const cap = b.underConstruction ? 0 : b.capacity; // ❓ у стройки — Σ цены (нет в сохранении; склад-стройка показывает cVOBldConstr)`
+- `port/src/view/panels/province/build.ts` — `const GRID_HELP_H = 0x170; // число: ❓ высота области «Buildings» (память эталона: 0x168 < h ≤ 0x174)`
+- `port/src/view/panels/province/build.ts` — `*  оригинала — по кнопке; здесь — по ценам selap ❓ ✅ память эталона на 31 кнопке). */`
+- `port/src/view/panels/province/build.ts` — `// ❓ — между 0x168 и 0x174 по памяти эталона (ниже — фон «NULL»)`
 - `port/src/view/panels/province/building.ts` — `/** Готовность постройки, %: у готовой 100; у стройки — нужна цена (selap *_WOOD…) — место правил 'bld.buildPercent' ❓. */`
 - `port/src/view/panels/province/building.ts` — `if (workersShown) counter(2, COUNTER_X[2], (b.assignedMen[SLAVE] ?? 0) - slaves); // число: перевозчики = назначенные рабы (+0xf0) − рабы внутри ❓ счёт по коду неполон`
 - `port/src/view/panels/province/hostiles.ts` — `* MissionList_AnyKeepsBattle) — у модуля миссий; списка миссий провинции (+0x40aa4) в сохранении ядра нет ❓ — не считаются.`
 - `port/src/view/panels/province/info-windows.ts` — `//     (small_red, cVONumberWindow +0x76) у Slaves/Workers — предупреждение работы cJob +0x1c (не в сохранении ❓ — чёрный).`
-- `port/src/view/panels/province/info-windows.ts` — `// полоса: у эталона (s6-year) начинается на 1 пикс. левее x + 2 из Paint — cGD::Frame не разобран ❓; поле — с x + 1`
-- `port/src/view/panels/province/info-windows.ts` — `if (n[i]) out.push({ name: FOOD_VALUES[i]!, rect: { x: FOOD.x + FOOD.lineX + FOOD_BAR.dx - 1, y: FOOD.y + ry + ((FOOD.h - lh) >> 1) + FOOD_BAR.dy, w: FOOD_BAR.max + 1, h: SUM_RGB.length } }); // число: 1 пикс. левее (кадр ✅, причина ❓)`
 - `port/src/view/panels/province/info.ts` — `//   заголовок cVOHeader (0x62, 8): PutText small_black.mft — имя провинции (FUN_081d4ee0; строка provincename_<номер> ❓);`
 - `port/src/view/panels/province/info.ts` — `//     prizebutton.raw / prizebuttondn.raw (0x1de, 2), provinfo_limit (окно Storage Limit — панели Realm, не здесь ❓);`
 - `port/src/view/panels/province/info.ts` — `// Не сделано (❓, out/assumptions.md): здоровье (FUN_08086cc0), cVOJobWindow, cVOStatisticPanel, cVOEducation,`
 - `port/src/view/panels/province/man-extra.ts` — `//     нового жреца — 0 ✅ кадр priest; после загрузки — 0 ❓ (память объекта не разобрана). Полоса маны cVOSelectedShortSumLine построена, но в дерево не`
 - `port/src/view/panels/province/man-extra.ts` — `//     Paint 0x80d1e20 — без флага item+2 (MagicItem.flag ❓) Alfa, иначе copy; сообщения 0xeb / 0xec — бросить предмет.`
+- `port/src/view/panels/province/man-extra.ts` — `// этап 24, кусок В2: +0x50 чисел груза — panel_lama_* (✅ память эталона a5 driver); прямоугольник — значок + фон × высота ❓`
 - `port/src/view/panels/province/man.ts` — `//       кадр недетерминирован; порт рисует фазу 0 = исходный цвет ❓).`
 - `port/src/view/panels/province/man.ts` — `//   cVOMagicItemPanel FUN_080d2430 (0x16, 0xcf): рамки mibor.raw появляются только с предметами (vslot2 0x80d2a20) ❓ не сделано.`
 - `port/src/view/panels/province/man.ts` — `if (d.name === null && m.caste === MITEM && !m.mitem?.item) [name, icon] = MITEM_EMPTY; // с предметом — картинка предмета ❓`
 - `port/src/view/panels/province/man.ts` — `*  без отсечения — 608 пикс.): дети cVObject отсекаются прямоугольниками соседей поверх ❓ (механизм отсечения не разобран). */`
+- `port/src/view/panels/province/man.ts` — `// этап 24, кусок В2: портрет cVOManPicOb — manpanel_charinfo («%s - Click here…», имя vslot44); размер — фон портрета ❓`
+- `port/src/view/panels/province/man.ts` — `// пишется — −1); значения — FUN_080c6080 (XP — опыт; HP, ST, ATT, DEF — текущее и Man.max ❓ какое из полей — +0x17d / +0x181)`
+- `port/src/view/panels/province/man.ts` — `// подпись +0x74 — полная (manpanel_manvalue_*_full), ST — в сотых (FUN_080c6080: /100 ❓ по памяти эталона: 13000 → 130)`
 - `port/src/view/panels/province/man.ts` — `out.push(...lamaElements(m)); // хвост списка детей cVOSelectedMan (+0x1c) ❓ порядок`
 - `port/src/view/panels/province/men.ts` — `//     при каст > 3 (FUN_080cd200: иначе снят); ширина бегунка и стрелки epsj/epsb — ❓ (кадров нет, порт рисует бегунок`
 - `port/src/view/panels/province/men.ts` — `//     (FUN_081c3f70 / FUN_081c42a0), XP — Σ опыта / FUN_081c43b0 ❓ (знаменатель не разобран — берём n·1000, предел`
@@ -2411,6 +2437,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/view/panels/province/palace.ts` — `//   база FUN_080e3ab0: dem.raw (0x2f, 0x1f5) — если не шахта (+0x7c), не +0xc8 и не провинция +0xb4 ❓; tkhg.raw (7, 0x1f5)`
 - `port/src/view/panels/province/palace.ts` — `//     — если внутри есть люди (vslot6: счётчик по +0x94) ❓ условие счёта не разобрано — берём «есть кто-то».`
 - `port/src/view/panels/province/palace.ts` — `// Не сделано (❓): cVOAdjustableNumber (0x62, 0x1a0) и cVOGadgetValueLine (0x61, 0x172) создаются, но в дерево не входят.`
+- `port/src/view/panels/province/palace.ts` — `out.push(helpArea(x => { const i = x.res.has(bg0) ? x.res.image(bg0) : { width: 0, height: 0 }; return { x: 0x14, y: 0x149, w: i.width, h: i.height }; }, 'HTLE_GT_Bld_SchoolManPic')); // число: (0x14, 0x149) — размер фона ❓`
 - `port/src/view/panels/province/side.ts` — `// Выезд панели (FUN_080fd0e0 / FUN_080fcfd0, vslot2: по 0xf пикс. за кадр) порт не рисует — сразу конечное место ❓.`
 - `port/src/view/panels/realm/common.ts` — `*  PutText в (+0x122, +0x126); у нажатой — ещё сдвиг +0x118/+0x11c (аргумент конструктора ❓ не разобран — не рисуем). */`
 - `port/src/view/panels/realm/diplomacy.ts` — `// ядра 'diplomacy' / 'diplomacyOffer' (исполнит этап 10/11; ответ ИИ — окно cDipTextBox — по событию, ❓ не сделано).`

@@ -25,8 +25,14 @@ import { PLAYTHROUGH_STATES } from './playthrough.ts';
 import { SOUND_STATES } from './sound.ts';
 import { MUSIC_STATES } from './music.ts';
 import { WONDERBOW_STATES } from './wonderbow.ts';
+import { FOOD_WINDOW_STATES } from './food-window.ts';
 import { PUNT_STATES } from './punt.ts';
 import { LIGHTNING_STATES } from './lightning.ts';
+import { SLIDE_STATES } from './slide.ts';
+import { FAR_SELECT_STATES } from './far-select.ts';
+import { MSGBAR_STATES } from './msgbar.ts';
+import { HELP_STATES } from './help.ts';
+import { TENT_STATES } from './tent.ts';
 import { ANIM_STATES } from './anim.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
@@ -323,8 +329,14 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...SOUND_STATES, // этап 21: states/built/sound.ts (вид sound: сценарий звука — SOUND_SCRIPTS)
   ...MUSIC_STATES, // этап 22: states/built/music.ts (вид music: сценарий музыки — MUSIC_SCRIPTS)
   ...WONDERBOW_STATES, // этап 23: states/built/wonderbow.ts (вид armoury, economy=original)
+  ...FOOD_WINDOW_STATES, // этап 24, кусок А: states/built/food-window.ts (вид food, economy=original)
   ...PUNT_STATES, // этап 23: states/built/punt.ts (вид punt, missions=original)
   ...LIGHTNING_STATES, // этап 23: states/built/lightning.ts (вид lightning, combat=original)
+  ...SLIDE_STATES, // этап 24, кусок Д: states/built/slide.ts (вид panel-slide)
+  ...MSGBAR_STATES, // этап 24, кусок Б: states/built/msgbar.ts (вид msgbar)
+  ...HELP_STATES, // этап 24, кусок В: states/built/help.ts (вид msgbar, at=x,y — подсказка под курсором)
+  ...FAR_SELECT_STATES, // этап 24, кусок Е: states/built/far-select.ts (вид far-orders; охрана жреца и выделение)
+  ...TENT_STATES, // этап 24, кусок Г: states/built/tent.ts (вид tent-hand, at=x,y — палатка в руке под курсором)
   ...ANIM_STATES, // этап 25: states/built/anim.ts (виды anim-*)
 ];
 

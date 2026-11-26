@@ -181,6 +181,15 @@
   нейтралам, груз отряда (`out/assumptions.md`); путь людей — жадный шаг до этапа 8.
 
 ## Входящие
+- 2026-11-26, от этапа 24 (доработка, «Days left» оружейной против кадров `work/23-mechanics/wonderbow/wb-*/panel.png`):
+  после Load вехи и входа в провинцию 25 у эталона рабочие оружейной 921 (Hall of Wonders, клетка 41,109) **внутри**:
+  wb-cycle (t5.tsg) — MIB «3(5)» и кнопка человека внутри; wb-nowood (t3.tsg) — «10(10)». В сохранениях все назначенные
+  (`workBuilding` 921: wb-cycle 837…841, wb-nowood 794, 834, 835, 837…843) снаружи, `menInside` 0, `workers` []. Порт
+  (PLAY_MODULES: Load → `enterProvince` 25 → 600 кадров провинции) — `menInside` 0 все 600 кадров: люди стоят у постройки
+  (837 @ 74,226 → 75,226, doing 1) и не входят. Похоже на то же, что запись этапа 25 ниже (вход в постройку / вторые проходы
+  расстановки FUN_081ca040 — работники, Building_CanTakeWorker). Тест `tests/armoury-daysleft-frames.test.ts` держит остаток
+  панели вне поля Days left числом (1192 / 1172 пикс.).
+- 2026-11-26, от этапа 24 (кусок Е2, коммит b7aa10d, решено менеджером этапа 24 без человека): `economyCommand` на `manToBuilding` (приказ выделенным «в здание», FUN_081c0d60) делает каждому по порядку cProvince::vslot60 0x81d4140 (`assign`) и возвращает `false` — людей ведёт модуль боя. ✅ трасса эталона build (assigned 0 → 8 на кадре приказа); economy-* зелёные.
 - 2026-11-26, от этапа 25 (`port/tests/anim-oracle.test.ts`, сцены h25/k25 `stages/25-animations/src/anim_oracle.py`):
   после входа в 25 из `work/7-economy/scenarios/e7-govjobs/t3.tsg` у эталона внутри построек (workers +0x94) к pf 67…224 —
   12 построек: 462, 463, 464, 469, 471, 473, 475, 479 (по строителю 25), 465 и 474 (по мастеру 15), 629 и 714 (по 4 строителя);
@@ -275,3 +284,5 @@
   прохода у эталона 0 на всех вехах. (2) **Р-4 исправлено этапом 20, коммиты c095133, 5869343**: `food.ts` удаляет призрака
   только без ссылок (шов ядра `manReferenced`, отвечает бой по живому состоянию в памяти). Подробно —
   `stages/20-fixes/out/fixes-a.md`.
+- 2026-11-26, от этапа 24 (кусок А): расчёт окна еды Province Info (`FoodWindow_RecalcBalance` 0x808a560, места `info.food.*`) сделан этапом 24 — `port/src/economy/food-window.ts` (`foodBalance`), тест `tests/economy-food-window.test.ts`, кадры e7-* — 100 % без маски; допущение этапа 15 «info.food.* пусто» снято.
+- 2026-11-26, от этапа 24 (кусок Б): допущение п. 20 «Предупреждения наместника не сделаны» (`out/assumptions.md`) снято: `warning_governor1/2` (FUN_081d86d0) — сообщения cWarningMsg в полосе сообщений провинции (`port/src/app/warnings.ts`, `msgbar.ts`); экономика шлёт событие `warning` «warning_noslaveedu» при «+» рабов пирамиды сверх назначенных (`economy/commands.ts`, FUN_081b92d0).

@@ -58,7 +58,7 @@ test('панели провинции открываются и закрываю
 
   // сетка построек: b — открыть (боковая открывается сама), страница пирамид, кнопка build — закрыть
   await page.keyboard.press('b');
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(1200); // этап 24: панель выезжает 12 кадров провинции (~1 с), кнопки — на конечном месте после выезда
   expect((await panels(page)).side).toEqual({ open: true, child: 'build' });
   await clickAt(page, 646 + 60, 36 + 0x17c + 10); // переключатель «Pyramids»
   expect((await panels(page)).buildPage).toBe(1);

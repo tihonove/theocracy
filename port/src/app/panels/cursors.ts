@@ -63,7 +63,7 @@ export interface PointerCtx {
 
 /** Указатель провинции; null — не трогать (оставить прежний). */
 export function provincePointerOf(res: Resources, c: PointerCtx): ProvPointer | null {
-  const sc = c.screen, win = mapWindow(sc.panel);
+  const sc = c.screen, win = mapWindow(sc.panel, sc.slide);
   if (!inWindow(c.pointer, win)) return 'move';
   const thr = sc.viewId === VIEW_FAR ? DRAG_MIN_FAR : DRAG_MIN_NEAR;
   if (c.drag && c.drag.w >= thr && c.drag.h >= thr) return 'move';

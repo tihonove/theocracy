@@ -149,7 +149,7 @@ describe('звуки по событиям', () => {
     run(snd, s, [{ type: 'buildingPlaced', province: 0, building: 1, btype: 0, tribe: pl, x: 1, y: 1 }, { type: 'buildingDemolished', province: 0, building: 1, tribe: pl },
       { type: 'buildRefused', province: 0, building: 0, x: 0, y: 0, code: 1, warning: '' }]);
     expect(snd.log.map(x => x.file.split('/').pop())).toEqual(['place.wav', 'demolish.wav', 'cannot.wav']);
-    snd.ui!({ kind: 'sidePanel', on: true }, s);
+    snd.ui!({ kind: 'sidePanel', act: 'ensure' }, s);
     run(snd, s, [{ type: 'enteredProvince', province: 0 }]);
     expect(snd.log.slice(-2).map(x => `${x.ev} ${x.file.split('/').pop()} ${x.L ?? ''}`)).toEqual(['loop slider3.wav 100', 'stop slider3.wav ']);
   });

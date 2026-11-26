@@ -268,3 +268,6 @@
   `screenFromState`/сессия) берёт камеру как есть. В игре сохранённая камера всегда уже в границах — видно только на
   подмостках; не правил (вид — ваш модуль).
 - 2026-11-26, от этапа 22-music (сборка): `port/src/app/session.ts` — музыка (`CdMusic` каждый кадр и такт, 5-й необязательный параметр `open()` — проигрыватель, `musicSlider`, файл `.musicvolume`), `app/main.ts`, `play.html` (`#music-note`, `#music`), новые `app/music.ts`, `app/music-page.ts`, `app/music-lab.ts`; `tests/lab-frame-views.test.ts` — вид music исключён, как sound.
+- 2026-11-26, от этапа 24 (кусок Г): `port/src/view/province/screen.ts` `screenVisibility` — видимость пересчитывается и при смене
+  числа построек (поставленная в провинции постройка была тёмной: нет записи litBuilding; у оригинала Place даёт ей обзор сразу —
+  ✅ кадр `work/24-ui-tails/tent/07-far-placed.png`).

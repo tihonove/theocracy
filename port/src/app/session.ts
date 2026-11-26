@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, shellFrame, shellInput, shellProvinceFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, ghostCell, manSelectOf, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -25,17 +25,19 @@ import { readGameSettings, writeGameSettings, type UiSound } from '../core/index
 import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
-import { emulateOff, hostilesPresent, paintWindows, windowsOpen } from './panels/windows.ts';
+import { emulateOff, hostilesPresent, paintWindows, windowCtx, windowsOpen, windowStack } from './panels/windows.ts';
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
 import { selRect } from './province-input.ts';
-import { mapWindow, menOnMap } from '../view/province/index.ts';
+import { mapWindow, menOnMap, VIEW_FAR } from '../view/province/index.ts';
 
 import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
 
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
 import { provinceTerrain } from './terrain.ts';
+import { mapFlags, placeError, PLACE_WARNING } from '../economy/index.ts';
+import { ghostFiles, VIEW_MAP, type Ghost } from '../view/province/index.ts';
 import { combatFiles, combatPose } from './combat-view.ts';
 import { hasDragon } from './dragon-view.ts';
 import { hasPunt } from './punt-view.ts';
@@ -47,16 +49,20 @@ import {
 } from '../view/index.ts';
 import { paintRealmPointer } from '../view/realm/realm.ts';
 import { battleStatFiles } from '../view/panels/windows/index.ts';
-import { panelCommand, panelValuesFor } from './economy-panels.ts';
+import { economyReal, panelCommand, panelValuesFor } from './economy-panels.ts';
 import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
 import { gameTextFrom, MAN_CFG_FILES } from './missions/world.ts';
-import { realmClickSound, soundActions, soundInput, soundListenerOf, viewButtonSound } from './sound.ts';
+import { realmClickSound, soundActions, soundInput, soundListenerOf, viewButtonSound, viewMessage } from './sound.ts';
+import { slideViewMessage } from './side-slide.ts';
 import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import type { SettingsUi } from '../view/panels/index.ts';
+import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
+import { provinceHelp } from './hover-help.ts';
+import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -99,6 +105,13 @@ export class AppSession {
   readonly frame: Frame = createFrame();
   /** Журнал действий и событий ядра (для отладки и тестов). */
   readonly log: (Action | GameEvent)[] = [];
+  /** Этап 24, кусок Б: полоса сообщений открытой провинции (cVOProvMsgBar DAT_084c9134; при входе — новая), подсказки обучения
+   *  (DAT_0865a664 и флаги — глобальные, не в сохранении) и глобальные предупреждения наместника — app/msgbar.ts, warnings.ts. */
+  msgBar: MsgBar = msgBarEmpty();
+  /** Этап 24, кусок В: где был курсор в прошлый кадр провинции (Intuition +0xa0/+0xa4 в цикле FUN_080bb590). */
+  private helpPointer: { x: number; y: number } | null = null;
+  tutor: Tutor = tutorOff();
+  private govWarn: GovWarn = govWarnIdle();
   private pending: Promise<void> = Promise.resolve();
   /** Входов/выходов провинции в очереди `pending` (ещё не посланы ядру). */
   private transits = 0;
@@ -185,6 +198,7 @@ export class AppSession {
       provExit: () => this.provExitInfo(),
       provPointer: s => this.provPointerOf(s),
       orders: (c, x, y) => this.ordersOf(c, x, y),
+      placeError: (type, cell) => this.placeErrorAt(type, cell),
     };
   }
 
@@ -204,7 +218,7 @@ export class AppSession {
   provPointerOf(s: ShellState): ProvPointer | null {
     const c = s.prov, i = s.province;
     if (!this.game || !c || i === null) return null;
-    const sc = { ...screenOf(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel };
+    const sc = { ...screenOf(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off };
     return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: c.selectedMen, mouse: c.input?.mouse ?? 0,
       drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state,
       spellTarget: magicReal(this.game.runner.modules) ? spellTargetFor(this.spellSel) : undefined }); // этап 9: курсор spellcast по выбранному заклинанию
@@ -216,13 +230,15 @@ export class AppSession {
     if (!this.game || i === null) return [];
     const ctx = this.orderCtx(i);
     // этап 9: выбранное заклинание и курсор spellcast — приказ cast (app/magic-orders.ts), иначе — приказ этапа 8
-    const spell = magicReal(this.game.runner.modules) ? spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel), this.spellSel) : null;
-    return spell ?? ordersAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel));
+    // этап 24 (кусок Е): дальний вид — приказ FUN_081e0510 по точке дальнего вида (заклинание в дальнем виде не разобрано ❓)
+    const far = c.viewId === VIEW_FAR;
+    const spell = magicReal(this.game.runner.modules) && !far ? spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off), this.spellSel) : null;
+    return spell ?? ordersAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off), far);
   }
 
   private orderCtx(i: number): OrderCtx {
     const sc = screenOf(this.game!.state, i);
-    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid };
+    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid, tribes: this.game!.state.save.game.tribes };
   }
 
   /** Открытая провинция для окна выхода (FUN_081e72f0): чужие есть — окно, Emulate выключена (этап 14, кусок В). */
@@ -288,8 +304,12 @@ export class AppSession {
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
     const realmClick = !!this.sound && realmClickSound(this.shell, e, this.shell.screen === 'realm' ? this.realmPanelCtx() : null); // этап 21: button3
     const r = shellInput(this.shell, e, this.lay, this.frames, this.hit());
+    // этап 24: сообщение 0x2d (кнопка вида) ставит боковую панель на место без выезда (FUN_080befe0 → FUN_080bf130 / FUN_080bf100)
+    const vm = viewMessage(this.shell, r.state, e) && this.shell.prov && r.state.prov ? slideViewMessage(this.shell.prov.panel, r.state.prov) : null;
+    if (vm) r.state = { ...r.state, prov: vm.cam };
     if (this.sound) { // этап 21: звуки интерфейса (app/sound.ts)
-      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions)];
+      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions),
+        ...(vm?.sound ?? []).map(act => ({ kind: 'sidePanel', act }) as const)];
       for (const u of ui) this.sound.ui?.(u, this.game?.state ?? null);
     }
     this.shell = this.musicSlider(r.state);
@@ -327,6 +347,7 @@ export class AppSession {
           const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
+          this.tutor = tutorNew(); // этап 24: «Single Player» (cApplication::Start case 1) — DAT_0865a664 = 0, флаги 1
           this.missionWins.reset(this.log.length);
           this.music.enable(cdTracksOf(state.settings)); // этап 22: CD Tracks из .gamesettings при создании партии (FUN_0817b410) 📖 §4
           // этап 21: кнопка паузы cVOTime при старте партии — нажата дважды за кадр (тот же AO: ch 0, затем ch 1 was=0 ✅ все
@@ -339,6 +360,7 @@ export class AppSession {
         this.enterScreen(a.province, true);
         break;
       case 'quitGame':
+        this.tutor = tutorOff(); // этап 24: конец «Single Player» — DAT_0865a664 = −1
         this.missionWins.reset(this.log.length);
         this.pending = this.pending.then(() => { this.game = null; });
         break;
@@ -376,9 +398,17 @@ export class AppSession {
             ? panelSpellCommand(a.command, this.orderCtx(i), this.shell.prov?.selectedMen ?? [], this.spellSel) : null;
           // этап 12: «бежать» окна выхода (0x7c0) — сначала MissionList_FailAll (провал активных миссий провинции с текстом провала)
           if (a.command.type === 'provinceEscape' && missionsReal(this.game.runner.modules)) this.game.runner.send({ type: 'missionsFailAll', tribe: a.command.tribe });
+          if (this.foreignInfo(a.command)) break; // этап 24: Province Info чужой провинции — предупреждение вместо окна (FUN_0807b7e0)
+          this.commandWarning(a.command); // этап 24: предупреждения, которые оригинал даёт до исполнения (cVOBldMIB, FUN_081c0d60)
           for (const c of spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
         }
         break;
+      case 'placeRefused': { // этап 24, кусок Г: отказ места в обработке нажатия (FUN_081e0510 case 5) — cWarningMsg по коду DAT_0865a120
+        const w = PLACE_WARNING[a.code]?.key; // звук 0xb — soundActions (app/sound.ts)
+        if (w) this.msgBar = msgBarPost(this.msgBar, w);
+        break;
+      }
+      case 'placeCancel': this.placeMessage(); break; // правая кнопка в mouseState 5 — сообщение 0x2c
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
         if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
@@ -399,6 +429,7 @@ export class AppSession {
         });
         break;
       case 'loadSlot':
+        if (this.shell.slotsFrom === 'menu') this.tutor = tutorOff(); // этап 24: загрузка из главного меню (case 4) — счётчик −1; из партии — идёт дальше
         this.pending = this.pending.then(async () => {
           const b = await this.saves.get(slotPath(a.slot));
           if (b) {
@@ -431,6 +462,8 @@ export class AppSession {
       const prov = provBoundCam(cam, { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
         playerTribe: sc.people?.playerTribe ?? 0, speed: this.game.state.save.game.settings51 });
       if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
+      this.helpPointer = null; // кусок В: прошлого положения курсора нет — первый кадр ставит подсказку
+      this.msgBar = msgBarEmpty(this.msgBar.clock); // этап 24: cVOProvince при входе — новая полоса (FUN_0818c8f0), часы DAT_08646880 общие
       // этап 21: вход — нажатие кнопки текущего вида (FUN_080befe0 по 0x2d функции вида при входе, cProvince ~0x81c… 📖) —
       // у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓
       for (let k = 0; k < 2; k++) this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state); // число: два нажатия ✅ записи этапа 21
@@ -489,8 +522,14 @@ export class AppSession {
       // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
       // кадре (этап 21: scroll-1 ✅ ev=cam). Кадр ядра будет, если он уже в провинции и пришло время (provinceFrameDue).
       const due = sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
-      if (due) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit());
+      if (due) { // этап 24: выезд боковой панели (0x40: панель и окно карты) — до прокрутки, звук slider3 — в этом кадре
+        const sl = shellSlideFrame(this.shell);
+        this.shell = shellProvinceFrame(sl.state, this.frames, this.hit());
+        for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
+      }
+      const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
       const ev = this.game.runner.stepBy(dtUs);
+      this.msgFrame(f0, from, work);
       if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit()); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
@@ -506,6 +545,107 @@ export class AppSession {
   /** Окно конца партии (cVOMissionInfo, код Realm_CheckGameEnd): поверх всего, партия стоит. */
   gameOver: { code: number; layout: IntroLayout; scroll: ScrollState; pressed: string | null } | null = null;
 
+  // ---------------------------------------------------------------- этап 24, кусок Б: полоса сообщений провинции
+  /** Открытая провинция (экран провинции, ядро в ней) и её номер; иначе null. */
+  private openProvince(): number | null {
+    const g = this.game, i = this.shell.province, sc = g?.state.screen;
+    return g && i !== null && this.shell.screen === 'game' && sc?.kind === 'province' && sc.province === i ? i : null;
+  }
+  private infoWas = false;
+
+  /** FUN_0807b7e0 (Province Info) из провинции: провинция не игрока (+0x40aae ≠ playerTribe; gameInfo +0x50 — в Prophecy 0 📖) —
+   *  окна нет, «догона» нет, cWarningMsg warning_noprovinfo в полосу провинции (cProvince vtable[0x38] ≠ 0 — в провинции);
+   *  DAT_0865a66a = 0 — до проверки. true — команда съедена. В Realm — полоса Realm (DAT_084c9130), её порт не рисует ❓. */
+  private foreignInfo(c: Command): boolean {
+    const i = this.openProvince(), g = this.game;
+    if (c.type !== 'openProvinceInfo' || i === null || !g || (c as Command & { province: number }).province !== i) return false;
+    const p = g.state.save.game.realm.provinces.items[i];
+    if (!p || p.owner === playerTribeOf(g.state)) return false;
+    this.tutor = tutorDone(this.tutor, { kind: 'info' });
+    this.msgBar = msgBarPost(this.msgBar, 'warning_noprovinfo');
+    const prov = this.shell.prov;
+    if (prov?.panels) this.shell = { ...this.shell, prov: { ...prov, panels: { ...prov.panels, info: false } } };
+    return true;
+  }
+
+  /** Команда игрока в открытой провинции: «+» панели людей постройки без свободного человека касты (warning_noman2assign) и
+   *  «в постройку» сверх мест (warning_manytobld) — условия warnings.ts по состоянию до исполнения. */
+  private commandWarning(c: Command): void {
+    const i = this.openProvince(), g = this.game;
+    if (i === null || !g) return;
+    const st = g.state, p = st.save.game.realm.provinces.items[i], tribe = playerTribeOf(st);
+    const x = c as Command & { province?: number; tribe?: number; building?: number; caste?: number; add?: boolean; men?: number[] };
+    if (!p || x.province !== i || x.tribe !== tribe) return;
+    if (c.type === 'assignMen' && x.add && noManToAssign(p, tribe, x.caste ?? -1)) this.msgBar = msgBarPost(this.msgBar, 'warning_noman2assign');
+    if (c.type === 'manToBuilding') {
+      const b = p.buildings.find(y => y.index === x.building), sel = new Set(x.men ?? []);
+      const men = (p.men[tribe]?.singles ?? []).filter(m => sel.has(m.index));
+      if (b && tooManyToBuilding(p, b, men, this.params)) this.msgBar = msgBarPost(this.msgBar, 'warning_manytobld');
+    }
+  }
+
+  /** Назначения людей игрока открытой провинции до кадра (AssignMan/UnassignMan — по разнице, warnings.ts). */
+  private workBefore(): Map<number, number> | null {
+    const i = this.openProvince(), p = i !== null ? this.game!.state.save.game.realm.provinces.items[i] : undefined;
+    return p ? workSnapshot(p, playerTribeOf(this.game!.state)) : null;
+  }
+
+  /** Кадры провинции этого такта: Process 0x40 полосы, шаг подсказок обучения (начало cProvince::Do), затем предупреждения
+   *  событий такта и назначений (наместник), флаги обучения; Province Info открыт — флаг provmsg_3 (FUN_0807b7e0). */
+  private msgFrame(f0: number, from: number, work: Map<number, number> | null): void {
+    const g = this.game!, st = g.state;
+    const info = !!this.shell.prov?.panels?.info || (this.shell.realmPanels?.info ?? null) !== null;
+    if (info && !this.infoWas) this.tutor = tutorDone(this.tutor, { kind: 'info' });
+    this.infoWas = info;
+    for (let k = from; k < this.log.length; k++) if ((this.log[k] as GameEvent).type === 'leftProvince') this.tutor = tutorDone(this.tutor, { kind: 'exit' });
+    const i = this.openProvince();
+    if (i === null) return;
+    const p = st.save.game.realm.provinces.items[i], tribe = playerTribeOf(st), n = Math.max(0, provinceFrames(st) - Math.max(0, f0));
+    const help = n > 0 ? this.hoverHelp() : undefined;
+    for (let k = 0; k < n; k++) {
+      this.msgBar = msgBarTick(this.msgBar);
+      // кусок В: FUN_080bb590 — подсказка под курсором; после Process 0x40: между кадрами у эталона +0x7c = 10 (✅ 15 кадров
+      // help_frames.py — Process ставит 9 после неё, значит она — позже Process и до рисования ❓)
+      if (help !== undefined) {
+        const ptr = this.shell.pointer, moved = !this.helpPointer || ptr.x !== this.helpPointer.x || ptr.y !== this.helpPointer.y;
+        this.msgBar = msgBarHover(this.msgBar, help, moved);
+        this.helpPointer = { ...ptr };
+      }
+      if (tutorActive(st.save.game.scenarioId, i, hostilesPresent(p, tribe))) {
+        const r = tutorStep(this.tutor);
+        this.tutor = r.tutor;
+        if (r.post) this.msgBar = msgBarPost(this.msgBar, r.post.key, r.post.duration);
+      }
+    }
+    for (let k = from; k < this.log.length; k++) {
+      const e = this.log[k] as GameEvent;
+      const key = warningOfEvent(e, i, tribe);
+      if (key) this.msgBar = msgBarPost(this.msgBar, key);
+      const x = e as GameEvent & { province?: number; btype?: number; tribe?: number };
+      if (e.type === 'buildingPlaced' && x.province === i && x.tribe === tribe) this.tutor = tutorDone(this.tutor, { kind: 'placed', btype: x.btype ?? -1 });
+    }
+    if (work && p) {
+      for (const c of workChanges(work, p, tribe)) {
+        if (c.assigned) this.tutor = tutorDone(this.tutor, { kind: 'assigned', btype: c.building.type });
+        const r = governorWarning(this.govWarn, provinceFrames(st), p, c.man, c.building);
+        this.govWarn = r.g;
+        if (r.key) this.msgBar = msgBarPost(this.msgBar, r.key);
+      }
+    }
+  }
+
+  /** Этап 24, кусок В: GetHelpText объекта под курсором экрана провинции (hover-help.ts); undefined — фокуса провинции нет
+   *  (модальное окно, Province Info — свой экран): полоса не меняется. */
+  hoverHelp(): HelpRef | null | undefined {
+    const c = this.shell.prov, i = this.shell.province;
+    if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info) return undefined;
+    const sc = screenOf(this.game.state, i), pc = this.panelCtx();
+    const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
+    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana };
+    return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer,
+      top ? { panel: top, ctx: windowCtx(this.res) } : null);
+  }
+
   /** События такта: конец боя в открытой провинции — окно итогов; исход партии — окно конца (этап 8). */
   private afterEvents(from: number): void {
     for (let k = from; k < this.log.length; k++) {
@@ -514,16 +654,18 @@ export class AppSession {
         const d = battleStatOf(this.game.state, e.province);
         if (d) this.shell = { ...this.shell, windows: { ...this.shell.windows, battleStat: d } };
       }
-      if (e.type === 'leftProvince' && this.shell.screen === 'game') this.shell = shellToRealm(this.shell, this.frames); // сама вышла (конец боя)
+      if (e.type === 'leftProvince' && this.shell.screen === 'game') {
+        // сама вышла (конец боя): выход снимает выделение (cProvince::vslot2 → FUN_081c0300 — Clear наборов) — этап 24, кусок Е
+        if (this.shell.prov?.selectedMen.length && this.game) this.game.runner.send(manSelectOf(playerTribeOf(this.game.state), e.province, []));
+        this.shell = shellToRealm(this.shell, this.frames);
+      }
       // этап 12: партия сама вошла в провинцию (вход по требованию миссии: Ok брифинга М3 → 28 ✅ С2) — экран провинции
       if (e.type === 'enteredProvince' && this.shell.screen === 'realm') { this.shell = shellToProvince(this.shell, e.province, this.frames); this.enterScreen(e.province, false); }
       // постройка «в руке» поставлена (FUN_081e0510 case 5, успех): mouseState 0 — постройки в руке больше нет, сообщение 0x2c →
       // FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21); отказ — постройка остаётся в руке
       if (e.type === 'buildingPlaced' && this.shell.screen === 'game' && e.province === this.shell.province && this.shell.prov?.panels?.placing === e.btype
         && this.game && e.tribe === playerTribeOf(this.game.state)) {
-        const prov = this.shell.prov;
-        this.shell = { ...this.shell, prov: { ...prov, panels: { ...prov.panels!, placing: null } } };
-        this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
+        this.placeMessage();
       }
       if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
     }
@@ -531,6 +673,17 @@ export class AppSession {
     if (this.outcomeCode !== null && !this.shell.windows?.battleStat) { this.openGameOver(this.outcomeCode); this.outcomeCode = null; }
   }
   private outcomeCode: number | null = null;
+
+  /** Сообщение 0x2c провинции (FUN_081e0460 → cVOProvince::Notify 0xc2): постройки «в руке» больше нет (mouseState 0, кнопки
+   *  build/sator отпущены), FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21) и панель на место (этап 24). */
+  private placeMessage(): void {
+    const prov = this.shell.prov;
+    if (!prov || !this.game) return;
+    const vm = slideViewMessage(prov.panel, prov);
+    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...(prov.panels ?? panelsIdle(prov.panel)), placing: null } } };
+    this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
+    for (const act of vm.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
+  }
 
   /** Открыть окно конца партии (файлы грузятся; до загрузки окно не рисуется). */
   openGameOver(code: number): void {
@@ -603,17 +756,42 @@ export class AppSession {
     const i = this.shell.province;
     if (!this.game || i === null || !this.shell.prov || this.shell.screen !== 'game') { this.filesKey = null; return; }
     const p = this.game.state.save.game.realm.provinces.items[i];
-    const key = p ? p.buildings.map(b => `${b.type}.${b.stage}.${b.upgraded ?? 0}`).join(',') : '';
+    const pl = this.shell.prov.panels?.placing ?? null; // этап 24, кусок Г: картинка постройки «в руке» (стадия 0)
+    const key = (p ? p.buildings.map(b => `${b.type}.${b.stage}.${b.upgraded ?? 0}`).join(',') : '') + `|${pl ?? ''}`;
     if (key === this.filesKey) return;
     const entered = this.filesKey === null; // экран провинции только что открыт — файлы загрузил вход (enterProvince)
     this.filesKey = key;
     if (entered) return;
     const state = this.game.state;
     this.pending = this.pending.then(async () => {
-      await this.res.load(screenFiles(screenOf(state, i).province));
+      await this.res.load([...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl) : [])]);
       await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));
     });
+  }
+
+  /** Код места постройки «в руке» в клетке открытой провинции — cBuilding::vslot5 0x81b3900 (экономика: placeError; племя —
+   *  игрока, как у FUN_081afeb0 / vslot10). Нет карты — 0 (проверит экономика в такте). Этап 24, кусок Г.
+   *  Экономика партии — заглушка: 0 (шов: правила места — модуль экономики; заглушка постановку не запрещает, команда build
+   *  уходит ядру как есть — событие unhandled). Этап 24, доводка. */
+  private placeErrorAt(type: number, cell: { x: number; y: number }): number {
+    const i = this.shell.province, g = this.game;
+    if (i === null || !g || !economyReal(g.runner.modules)) return 0;
+    const st = g.state, p = st.save.game.realm.provinces.items[i];
+    const t = p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p, true) : null;
+    if (!p || !t) return 0;
+    return placeError(st, p, { type, x: cell.x, y: cell.y, tribe: playerTribeOf(st) }, t, mapFlags(t, p), this.params);
+  }
+
+  /** Постройка «в руке» под курсором (cProvince::Paint шаг 7: showPlacing и placingOnMap — указатель в окне карты FUN_081e76a0;
+   *  клетка — FUN_081dcb50 по указателю; годность — vslot5). Нет — null. */
+  private ghostOf(c: ProvCam): Ghost | null {
+    const pn = c.panels, g = this.game;
+    if (!pn || pn.placing === null || pn.info || !g || c.viewId === VIEW_MAP) return null;
+    const win = mapWindow(c.panel, c.slide?.off), p = this.shell.pointer;
+    if (p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
+    const cell = ghostCell(pn.placing, p, c.view, win, c.viewId);
+    return { type: pn.placing, tribe: playerTribeOf(g.state), ...cell, ok: this.placeErrorAt(pn.placing, cell) === 0 };
   }
 
   /** Экран провинции для вида (null — провинция не открыта или её файлы ещё грузятся). */
@@ -625,12 +803,13 @@ export class AppSession {
     const pressed = new Set<string>(pn.side.child === 'build' && pn.side.open ? ['build'] : []); // кнопка build нажата, пока открыта сетка (FUN_080fd5d0)
     if (placingCamp(pn)) pressed.add('sator'); // этап 20: лагерь «в руке» — кнопка sator нажата (cVOProvince::Notify 0xc5)
     // рамка выделения (этап 14): пока левая кнопка нажата — selRect в экран, отсечение окном карты, цвет SELECTBOX_*
-    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = mapWindow(c.panel), P = this.params;
+    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = mapWindow(c.panel, c.slide?.off), P = this.params;
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
-    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
-      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), side: pc ? f => paintSide(f, pc, pn.side, this.panels) : undefined, over };
+    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
+      bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
+      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 
   /** Province Info открыт — рисовать его вместо провинции (FUN_0807b7e0 — отдельный экран). */

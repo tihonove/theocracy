@@ -1,0 +1,13 @@
+# пересоздать: python3 -I stages/24-ui-tails/src/food_oracle.py all  (живой эталон, ~6 мин)
+# game.log — не в манифесте (номер дисплея, адреса); вход — e7-lama этапа 7
+92c9abb01797d801289ac407a17b8eec19d456a2e845f0fce92769f92034b717  24-ui-tails/food/f24-cap/before.tsg
+3b2085a1527ff47720f1d660ae9639b152e1041285f6aca7ef87718757b84067  24-ui-tails/food/f24-cap/info.png
+a503e9fbe629f5c88202cc77b5e4799e2d98616a9c448fd39fc355e99971a325  24-ui-tails/food/f24-cap/meta.json
+4eb3c5beb5afb18ace4beac3dc14459e88adf3de1ef737830470875352c33b98  24-ui-tails/food/f24-cap/t1.tsg
+92c9abb01797d801289ac407a17b8eec19d456a2e845f0fce92769f92034b717  24-ui-tails/food/f24-green/before.tsg
+95a9e315f14250f62b3a7cb7c312bcf972dcf837fa5ae70f059bc7845f70e2d7  24-ui-tails/food/f24-green/info.png
+d192be97c3d9678384ea64ab4cf70a52de2e6b38551958b6eb9930720390358b  24-ui-tails/food/f24-green/meta.json
+13b3ac07d18198833e74ed9feed3ed1173bfab25135ea092e1183393f29b4e6d  24-ui-tails/food/f24-green/t1.tsg
+4ba6b4709f4492fc8dc8f99eb83fd4c236bbf03b05d85a1d0fc44ba5dd33c3ee  24-ui-tails/food/f24-jag/before.tsg
+a96bf5879d6883d08f2c0fea36d74756828922bfbc296911483f0849a45db459  24-ui-tails/food/f24-jag/meta.json
+0d1d2fc087d1e0b87c7e76b0361b52d3a32b350987e620183ca57b1394b75968  24-ui-tails/food/f24-jag/prov.png

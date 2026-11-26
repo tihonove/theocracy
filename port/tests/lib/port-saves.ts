@@ -29,6 +29,7 @@ import { compareRgba } from '../../src/view/index.ts';
 import { workDir } from './data.ts';
 import { diffFrom } from './oracle.ts';
 import { oracleFrame } from './shell-frames.ts';
+import { restSide } from './side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 type Pt = { x: number; y: number };
 const center = (r: { x: number; y: number; w: number; h: number }): Pt => ({ x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) });
@@ -37,8 +38,9 @@ export function click(app: AppSession, p: Pt, button = 0, qualifier = 0): void {
   app.input({ kind: 'move', ...p }); app.tick(0);
   app.input({ kind: 'down', ...p, button, qualifier }); app.tick(0);
   app.input({ kind: 'up', ...p, button, qualifier }); app.tick(0);
+  restSide(app);
 }
-export const key = (app: AppSession, code: number, qualifier = 0): void => { app.input({ kind: 'key', code, qualifier }); app.tick(0); };
+export const key = (app: AppSession, code: number, qualifier = 0): void => { app.input({ kind: 'key', code, qualifier }); app.tick(0); restSide(app); };
 const ESC = 1, ENTER = 0x48, RIGHT_ARROW = 0x33; // число: eKeyCode (KeyTableConvert)
 /** Своя провинция на карте Realm (сценарий play этапа 0: rclick 421 352 — Halls of Freedom). */
 export const OWN_PROVINCE_AT: Pt = { x: 421, y: 352 };

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { MEN } from '../../src/sound/table.gen.ts';
 import { oracleConsole } from './console.ts';
-import { lineKey, looseVerdict, readRec, replay, verdict } from './replay.ts';
+import { compactPort, lineKey, looseVerdict, readRec, replay, verdict } from './replay.ts';
 
 const R4 = '10-realm/scenarios/m4-w-22-enter/before.tsg'; // у игрока 19, 22, 25, 31 (этап 10, M4)
 const S6 = '5-core/saves/s6-year/X.tsg'; // год партии: лесопилка с рабами, склады (этап 5)
@@ -76,7 +76,7 @@ describe('сценарии против эталона: сервер игры �
 });
 
 describe('приказ отряду (order-1): отклики parancs', () => {
-  it('выделение рамкой (FUN_081dde10): те же 41 человек; сэмплы по порядку = эталону (ГСЧ звука), громкости — тот же набор; button1 выбора — в кадр после щелчка', async () => {
+  it('выделение рамкой (FUN_081dde10): те же 41 человек в том же порядке (ячейки tPtrSet), сэмплы и громкости по порядку = эталону; button1 выбора — в кадр после щелчка', async () => {
     const rec = readRec('order-1');
     const r = await replay(rec, null);
     const p = r.log.filter(l => l.srv === 1 && /parancs/.test(l.file) && l.ev === 'play');
@@ -87,27 +87,49 @@ describe('приказ отряду (order-1): отклики parancs', () => {
     expect(p.map(l => l.file)).toEqual(o.map(l => l.file));
     const lr = (ls: readonly { L?: number; R?: number }[]) => ls.map(l => `${l.L}/${l.R}`).sort();
     expect(lr(p)).toEqual(lr(o));
-    // порядок людей в выделении у эталона другой (не обход матрицы по положениям порта) — scenarios.md, С7
-    expect(p.map(l => `${l.L}/${l.R}`)).not.toEqual(o.map(l => `${l.L}/${l.R}`));
+    // этап 24, кусок Е: порядок откликов — порядок ячеек набора SelectedMen (FUN_081c1c30), а не списков провинции:
+    // приказ берёт выделенных в порядке выделения (app/selection.ts, app/combat-orders.ts selectedOwn) — строка в строку
+    expect(p.map(l => `${l.L}/${l.R}`)).toEqual(o.map(l => `${l.L}/${l.R}`));
+    expect(compactPort(r.log).lines.filter(l => l.srv === 1 && /parancs/.test(l.file)).map(lineKey)).toEqual(rec.lines.filter(l => l.srv === 1 && /parancs/.test(l.file)).map(lineKey));
     const sel = (ls: readonly { srv: number; file: string; pf: number; ev: string }[]) => ls.filter(l => l.srv === 1 && /button1/.test(l.file) && l.ev === 'play').map(l => l.pf);
     expect(sel(r.log)).toEqual(sel(rec.lines));
   }, 120_000);
 });
 
 describe('постройка в дальнем виде (build-1): панель построек, лесопилка, «нельзя», «можно»', () => {
-  it('интерфейс строка в строку; cannot / place / button1 выбора рабов — есть; оставшиеся расхождения — выезд панели, приказ в дальнем виде', async () => {
+  it('интерфейс строка в строку; cannot / place / button1 выбора рабов — есть; выезд панели (pf 104–115) строго; приказ в дальнем виде (pf 377) и стройка epites2 (pf 1005) строго; «нельзя» (pf 212) строго', async () => {
     const rec = readRec('build-1');
     const r = await replay(rec, null);
     const v = verdict(rec, r.log);
     expect(v.srv[0].diff).toEqual([]); // кнопки, кнопка вида при открытии сетки (FUN_080fd5d0) и при постановке (0x2c)
     const ev = (ls: readonly { srv: number; ev: string; file: string; pf: number }[], re: RegExp) => ls.filter(l => l.srv === 1 && l.ev === 'play' && re.test(l.file)).map(l => l.pf);
     expect(ev(r.log, /place\.wav/)).toEqual(ev(rec.lines, /place\.wav/)); // [246]
-    // «нельзя»: у эталона — сразу в обработке нажатия (FUN_081e0510 case 5), у порта — отказ команды build в такте: кадр +1
-    expect(ev(r.log, /cannot\.wav/)).toEqual(ev(rec.lines, /cannot\.wav/).map(pf => pf + 1));
     expect(ev(r.log, /button1\.wav/)).toEqual(ev(rec.lines, /button1\.wav/)); // выбор рабов рамкой в дальнем виде
-    // известное: slider3 выезда панели (нет анимации), parancs и epites2 (правый щелчок в дальнем виде — приказа в порте нет)
-    const left = new Set(v.srv[1].diff.filter(d => d.startsWith('−')).map(d => d.split(' ')[3].replace(/\d+\.wav$/, '')));
-    for (const f of left) expect(['gadgets/slider', 'ambient/siksag', 'ambient/wind', 'ambient/erdo.wav', 'events/cannot.wav', 'events/parancs', 'builds/store.wav', 'builds/epites']).toContain(f);
+    // этап 24, кусок Д: выезд боковой панели (cVOSidePanel::vslot2 0x080fd1e0, cVOProvinceMap::vslot2 0x080bfff0) — сервер игры
+    // строка в строку на кадрах 104–115: slider3 ×2 PlayLoop в кадре нажатия (ch 4, затем ch 5 was=4), громкость фона по
+    // ширине окна каждый кадр, Stop по приезде (pf 115); окно карты (ev=cam) — 785, 770 … 650, 640
+    const win = (pf: number) => pf >= 104 && pf <= 115; // число: кадры провинции выезда в записи build-1
+    const keys = (ls: readonly (typeof rec.lines[number])[]) => ls.filter(l => l.srv === 1 && win(l.pf)).map(lineKey);
+    const port = compactPort(r.log).lines.filter(l => l.srv === 1 && win(l.pf)).map(lineKey);
+    expect(port).toEqual(keys(rec.lines));
+    expect(port.filter(k => /slider3/.test(k))).toEqual(['104 loop gadgets/slider3.wav 100 100 0 4 - -1', '104 loop gadgets/slider3.wav 100 100 0 5 - 4', '115 stop gadgets/slider3.wav 5']);
+    const cw = (cs: readonly { pf: number; w: number }[]) => cs.filter(c => win(c.pf)).map(c => `${c.pf}:${c.w}`);
+    expect(cw(r.cams)).toEqual(cw(rec.cams));
+    expect(cw(rec.cams)).toHaveLength(11); // число: 11 кадров выезда (160 = 10·15 + 10)
+    // до приказа (pf < 377) сервер игры строка в строку, и «нельзя» (pf 212) тоже: отказ места — в обработке нажатия (FUN_081e0510
+    // case 5: vslot5 до команды, звук 0xb сразу), у порта — проверка места экономики в оболочке (действие placeRefused, этап 24,
+    // кусок Г; до него — отказ команды build в такте, кадр +1)
+    const pfOf = (d: string) => Number(d.split(' ')[1]);
+    const ORDER_PF = 377; // число: кадр приказа правым щелчком в дальнем виде в записи build-1 (кусок Е этапа 24)
+    expect(v.srv[1].diff.filter(d => pfOf(d) < ORDER_PF)).toEqual([]);
+    expect(rec.lines.filter(l => l.srv === 1 && /cannot\.wav/.test(l.file)).map(l => l.pf)).toEqual([212]); // число: кадр отказа в записи
+    // этап 24, кусок Е: приказ правой кнопкой в дальнем виде (FUN_081e0510 событие 2; рамка FUN_081de1f0 / FUN_080992d0 — те же
+    // 56 рабов; цель — постройка в клетке карты FUN_0813bde0) — 56 строк parancs (56 откликов, из них 35 — переигрывание AO) и
+    // вытеснение фона и складов (pf 377–381) строка в строку. Кусок Е2: стройка epites2 на pf 1005 — тоже: приказ «в здание»
+    // назначает рабов (FUN_081c0d60 → cProvince::vslot60, economy/commands.ts), очередь путей не теряет запросы сверх квоты
+    // (FUN_081534f0, combat/requests.ts), звук постройки видит людей внутри на начало кадра (постройки раньше людей в
+    // cProvince::Do, sound/index.ts) — stages/24-ui-tails/out/scenarios.md, кусок Е2.
+    expect(v.srv[1].diff.filter(d => pfOf(d) >= ORDER_PF)).toEqual([]);
   }, 120_000);
 });
 

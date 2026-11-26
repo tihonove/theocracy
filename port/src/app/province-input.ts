@@ -34,8 +34,10 @@ import { type Building, type Man, type Province } from '../core/index.ts';
 import type { Region } from '../input/index.ts';
 import { combatPose } from './combat-view.ts';
 import type { Resources } from '../view/resources.ts';
+import { buildingAtMapCell, uvCell } from './combat-orders.ts';
+import { selAdd, selAlive, selCompact, selRemove, selSet, selSlotsOf, type SelSlots } from './selection.ts';
 import {
-  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAt, mapWindow, menInRect, menInSelection, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
+  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAt, manAtFar, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
   VIEW_NEAR, worldPx, type Grid, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
@@ -68,6 +70,10 @@ export const provInputIdle = (): ProvInput => ({ mv: { x: 0, y: 0 }, kv: { x: 0,
 /** Камера, вид, выделение экрана провинции (поля ShellState.prov). */
 export interface ProvCamLike {
   view: Pt; viewId: ViewId; panel: boolean; selectedMen: number[]; selectedBuilding: number | null; input?: ProvInput;
+  /** Ячейки набора SelectedMen с дырами (app/selection.ts); нет или не согласованы с selectedMen — по selectedMen. */
+  selSlots?: SelSlots;
+  /** Выезд боковой панели (этап 24): окно карты — 640 + сдвиг. */
+  slide?: { off: number };
 }
 
 export const KEY_ESCAPE = 1; // число: eKeyCode Escape (KeyTableConvert)
@@ -78,7 +84,6 @@ const SHIFT = 1; // число: бит Shift квалификатора (cIntuit
 const LEFT = 0; // число: левая кнопка мыши
 const DRAG_MIN_NEAR = 10, DRAG_MIN_FAR = 4; // число: FUN_081e0510 — порог рамки (uVar12 = 10 ближний, 4 дальний)
 const KEY_X_MUL = 32, KEY_X_DIV = 100, KEY_Y_DIV = 5; // число: FUN_081e75b0 — (S << 5) / 100 и S / 5
-const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — пропуск при выделении (обработчик команд 8/10, ~0x81de7c1)
 
 const half = (v: number) => Math.trunc(v / 2); // число: деление C на 2 (к нулю)
 
@@ -87,7 +92,7 @@ export function provinceBarRegions(res: Resources): Region[] {
   return TOP_BUTTONS.filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height }, hotkey: b.hotkey }; });
 }
 
-const winOf = (c: ProvCamLike): Rect => mapWindow(c.panel);
+const winOf = (c: ProvCamLike): Rect => mapWindow(c.panel, c.slide?.off);
 const inWin = (p: Pt, w: Rect) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w && p.y < w.y + w.h;
 const bound = (c: ProvCamLike, v: Pt, ctx: ProvinceCtx, viewId = c.viewId): Pt =>
   viewId === VIEW_MAP ? v : boundView(v, winOf(c), worldPx(ctx.grid, viewId === VIEW_FAR), viewId === VIEW_FAR);
@@ -137,7 +142,7 @@ export function provButton<T extends ProvCamLike>(c: T, id: string, ctx: Provinc
 
 /** Нажатие мыши над картой провинции (FUN_081e0510, событие 0). */
 export function provMouseDown<T extends ProvCamLike>(c: T, p: Pt, button: number, ctx: ProvinceCtx): T {
-  if (button !== LEFT) return c; // правая — приказы людям (бой, экономика: этапы 7, 8) — в порте нет
+  if (button !== LEFT) return c; // правая — приказы людям: оболочка (shell.ts → combat-orders.ts ordersAt, ближний и дальний вид)
   const win = winOf(c);
   if (!inWin(p, win)) return c;
   const i = c.input ?? provInputIdle(), wp = { x: p.x - win.x, y: p.y - win.y };
@@ -164,7 +169,6 @@ function toNear(c: ProvCamLike, p: Pt): Pt {
   return c.viewId === VIEW_FAR ? { x: Math.trunc((p.x * CELL_W) / FAR.cw), y: Math.trunc((p.y * CELL_H) / FAR.ch) } : p;
 }
 
-const ALIVE = (m: Man) => (m.cur[0] ?? 0) > 0 && m.doing !== DOING_DYING && m.doing !== DOING_GHOST;
 
 /** Человек под точкой мира ближнего вида (рамка касты — view/province/hit.ts). */
 function manAtWorld(prov: Province, w: Pt): Man | null {
@@ -178,35 +182,44 @@ function buildingAtWorld(res: Resources, prov: Province, w: Pt): Building | null
   return buildingAt(w, res, prov, { x: win.x, y: win.y }, win);
 }
 
-/** Отпускание мыши (FUN_081e0510, событие 1): рамка или щелчок → выделение. */
+/** Отпускание мыши (FUN_081e0510, событие 1): рамка или щелчок → выделение (набор SelectedMen — app/selection.ts). */
 export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, qualifier: number, ctx: ProvinceCtx): T {
   if (button !== LEFT) return c;
   const i = c.input ?? provInputIdle();
   if (c.viewId === VIEW_MAP || i.mouse !== 0 || !i.drag) return withInput(c, x => ({ ...x, drag: null }));
   const r = selRect(c, p)!, thr = c.viewId === VIEW_FAR ? DRAG_MIN_FAR : DRAG_MIN_NEAR;
-  const add = (qualifier & SHIFT) !== 0, own = (m: Man) => m.tribe === ctx.playerTribe && ALIVE(m);
-  let men = c.selectedMen, bld = c.selectedBuilding;
+  const add = (qualifier & SHIFT) !== 0, far = c.viewId === VIEW_FAR, prov = ctx.province, pose = { pose: combatPose };
+  let slots = selSlotsOf(c), bld = c.selectedBuilding;
   if (r.w >= thr && r.h >= thr) {
-    // ближний вид — обход матрицы FUN_081dde10 (порядок строк/клеток, пересечение рамок); дальний (FUN_081de1f0, своя рамка
-    // FUN_080992d0 — не разобрана) — по точкам людей в рамке, переведённой в ближний вид ❓
-    const a = toNear(c, { x: r.x, y: r.y }), b = toNear(c, { x: r.x + r.w, y: r.y + r.h });
-    const nr = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
-    const got = (c.viewId === VIEW_NEAR ? menInSelection(r, ctx.province, ctx.playerTribe, { pose: combatPose })
-      : menInRect(nr, ctx.province, { x: nr.x, y: nr.y }, nr, { pose: combatPose })).filter(own).map(m => m.index);
-    men = add ? [...new Set([...men, ...got])] : got;
+    // рамка (команда 0xb — Clear, затем обход; с Shift 0xd — без Clear): ближний — FUN_081dde10, дальний — FUN_081de1f0 📖;
+    // каждый — Add (FUN_081c03f0) по порядку обхода
+    const got = far ? menInSelectionFar(r, prov, ctx.playerTribe, pose) : menInSelection(r, prov, ctx.playerTribe, pose);
+    if (!add) slots = [];
+    for (const m of got) slots = selAdd(slots, m, prov);
   } else {
-    const win = winOf(c), w = toNear(c, { x: p.x - win.x + c.view.x, y: p.y - win.y + c.view.y });
-    const m = manAtWorld(ctx.province, w);
+    // щелчок: человек под курсором (+0x40e44: ближний — рамка касты, дальний — FUN_081dd990) своего племени — команда 8
+    // (Clear + Add), с Shift — 10 (снять, если выделен, иначе Add); иначе своя постройка в клетке — выделить её и снять людей
+    const win = winOf(c), wv = { x: p.x - win.x + c.view.x, y: p.y - win.y + c.view.y }, w = toNear(c, wv);
+    const m = far ? manAtFar(wv, prov, pose) : manAtWorld(prov, w);
     if (m && m.tribe === ctx.playerTribe) {
-      if (ALIVE(m)) men = add ? (men.includes(m.index) ? men.filter(x => x !== m.index) : [...men, m.index]) : [m.index];
-      else if (!add) men = [];
+      if (selAlive(m)) slots = add ? (slots.includes(m.index) ? selRemove(slots, m.index) : selAdd(slots, m, prov)) : selSet([m], prov);
+      else if (!add) slots = [];
     } else {
-      const bd = buildingAtWorld(ctx.res, ctx.province, w);
-      men = [];
+      const bd = far ? buildingAtMapCell(prov, farClickCell(wv)) : buildingAtWorld(ctx.res, prov, w);
+      slots = [];
       bld = bd && bd.tribe === ctx.playerTribe ? bd.index : null;
     }
   }
-  return withInput({ ...c, selectedMen: men, selectedBuilding: bld }, x => ({ ...x, drag: null }));
+  const men = selCompact(slots);
+  const same = men.length === c.selectedMen.length && men.every((x, k) => x === c.selectedMen[k]);
+  return withInput({ ...c, selectedMen: same ? c.selectedMen : men, selSlots: slots, selectedBuilding: bld }, x => ({ ...x, drag: null }));
+}
+
+/** Клетка карты под точкой мира дальнего вида (FUN_081e0510, начало: точка → мир ближнего (× cellW1/cellW2), клетка людей
+ *  ⌊(8Y ± 5X)/160⌋, клетка карты — таблица DAT_0865a420) 📖. */
+export function farClickCell(w: Pt): Pt {
+  const n = toNear({ viewId: VIEW_FAR } as ProvCamLike, w), mc = uvCell(n.x, n.y);
+  return manToCell(mc.x, mc.y);
 }
 
 /** Один кадр прокрутки (FUN_081e75b0 + FUN_081e76e0 при сообщении 0x40, режим 1). */

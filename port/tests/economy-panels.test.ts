@@ -35,6 +35,7 @@ import {
 import { confirmPanel } from '../src/view/panels/windows/index.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import type { Resources } from '../src/view/index.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 const files = diskFiles();
 const src: StateSource = {
@@ -65,13 +66,12 @@ const text = (v: number | string | null) => (v === null ? '' : String(v));
 const ECON = ECONOMY_STATES.map(b => b.id);
 
 describe('числа панелей = числа вида economy лаборатории (критерий 1)', () => {
-  it('места экономики — все места §4 этапа 14, которые наполняет этап 7 (кроме health и food — см. assumptions.md)', () => {
-    const want = VALUE_NAMES.filter(n => !n.startsWith('info.health.') && !n.startsWith('info.food.'));
+  it('места экономики — все места §4 этапа 14, которые наполняет этап 7 (кроме health — см. assumptions.md; food — этап 24)', () => {
+    const want = VALUE_NAMES.filter(n => !n.startsWith('info.health.'));
     for (const n of want) expect(ECONOMY_PLACES, n).toContain(n);
     for (const n of ['bld.recipe.gold', 'bld.recipe.jade', 'bld.recipe.jewel', ...[0, 1, 2, 3, 4, 5].map(r => `bld.storeMonthly.${r}`)])
       expect(ECONOMY_PLACES, n).toContain(n);
-    for (const n of ['info.health.villagers', 'info.health.army', 'info.food.people', 'info.food.lama', 'info.food.jaguar'])
-      expect(ECONOMY_PLACES, n).not.toContain(n);
+    for (const n of ['info.health.villagers', 'info.health.army']) expect(ECONOMY_PLACES, n).not.toContain(n);
   });
 
   it.each(ECON)('%s: здания (Monthly, In province stores, готово %, Finish in), школы (Days left), Births per year', async id => {
@@ -185,9 +185,9 @@ const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x 
 function click(app: AppSession, p: { x: number; y: number }) {
   app.input({ kind: 'move', ...p }); app.tick(0);
   app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
-  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+  app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); restSide(app);
 }
-const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); };
+const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); restSide(app); };
 async function play(modules: string = PLAY_MODULES): Promise<AppSession> {
   const app = await AppSession.open(files, modules, REGISTRY);
   click(app, center(app.lay.menu.buttons.find(b => b.id === 'single')!.rect));
@@ -225,7 +225,7 @@ function econ(st: GameState): string {
 /** Выделить постройку (как щелчок по ней на карте — FUN_080fd5d0; кнопки панели берутся с панели этой постройки). */
 function select(app: AppSession, building: number): void {
   const pr = app.shell.prov!;
-  app.shell = { ...app.shell, prov: { ...pr, selectedBuilding: building, selectedMen: [], panels: { ...pr.panels!, side: { open: true, child: 'bld' } } } };
+  app.shell = { ...app.shell, prov: { ...pr, selectedBuilding: building, selectedMen: [], panel: true, slide: undefined, panels: { ...pr.panels!, side: { open: true, child: 'bld' } } } };
 }
 const PALACE_AT = { x: 320, y: 282 }; // число: храм (дворец) новой партии — targets.json panels-new этапа 14
 const BOSSBLD = BUILDING_TYPES.indexOf('Bossbld');
@@ -339,8 +339,10 @@ describe('кнопки панелей → команды экономики (eco
     expect(nb.underConstruction).toBe(1);
     expect(app.game!.state.save.game.realm.provinces.items[PROV]!.buildings.length).toBe(n0 + 1);
     expect(unhandled(app).map(e => e.command.type)).toEqual([]);
-    // неподходящие точки перебора — ответ исполнителя (buildRefused, проверка места), а не unhandled
-    expect(app.log.filter(e => e.type === 'buildRefused').length).toBeGreaterThan(0);
+    // неподходящие точки перебора — отказ в обработке нажатия (FUN_081e0510 case 5 — проверка места vslot5 до команды; этап 24,
+    // кусок Г): команды build нет, в полосе — warning_bldplace_* (до этапа 24 — ответ исполнителя buildRefused в такте)
+    expect(commands(app).filter(c => c.type === 'build')).toHaveLength(1);
+    expect(app.msgBar.msgs.some(m => m.key.startsWith('warning_bldplace_'))).toBe(true);
     // снос фундамента: панель постройки → dem → окно → Yes
     if (app.shell.prov!.panels!.placing !== null) key(app, BUILD_HOTKEY);
     select(app, nb.index);

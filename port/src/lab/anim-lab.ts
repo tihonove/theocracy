@@ -1,7 +1,6 @@
 // Виды лаборатории этапа 25 «живая карта»: по виду на каждую анимацию — вода, анимации карты (cMapAnim), птицы (cBird),
 // анимации построек, вспышки и взрывы (cAnimUFO), жрец в фазе 0 заклинания. Кадр — экран провинции (тот же код, что
-// provinceLabFrame) плюс узлы cAnimUFO живого состояния боя (в игру их подключает этап 24 — app/magic-view.ts ufoSprites;
-// здесь — без правки app/), рядом таблица того, что анимирует вид, в этом такте. Часы — кадры провинции (Screen.frames):
+// provinceLabFrame; узлы cAnimUFO живого состояния боя в нём — app/magic-view.ts ufoSprites, подключил этап 24), рядом таблица того, что анимирует вид, в этом такте. Часы — кадры провинции (Screen.frames):
 // шаг лаборатории с dt = 83 333 мкс — один кадр; пауза/шаг/скорость — общие кнопки лаборатории. Вид состояние не меняет.
 // Адрес: `view=anim-<вид>&state=built/anim-…&modules=…&cmd=enterProvince:province=<p>&t=<такты>`; `prov`, `x`, `y`, `v` — как
 // у вида province (нет x/y — камера из сохранения; у видов bld/boom/priest — на том, что анимируется).
@@ -11,7 +10,7 @@ import { cellPx, provLive } from '../combat/index.ts';
 import type { FileSource, Frame } from '../view/index.ts';
 import { createFrame } from '../view/frame.ts';
 import {
-  animUfoFiles, animUfoSprites, birdAt, birdBounds, buildingImagePos, codeEnabled, layerInWindow, mapAnimFrame, paintProvinceScreen,
+  animUfoFiles, birdAt, birdBounds, buildingImagePos, codeEnabled, layerInWindow, mapAnimFrame, paintProvinceScreen,
   sceneLive, sceneMap, waterStep, type ProvinceScreen,
 } from '../view/province/index.ts';
 import { BLD_ANIM_CLASSES } from '../view/province/anim-tables.gen.ts';
@@ -74,8 +73,7 @@ export async function animLabScreen(files: FileSource, state: GameState, kind: A
   const app = await apps.get(files)!;
   const prov = animProvince(state, o);
   let sc = await provinceLabScreen(app, state, { ...o, prov });
-  await app.res.load(animUfoFiles());
-  sc = { ...sc, missiles: [...(sc.missiles ?? []), ...animUfoSprites(sc.province.combat?.anims)] };
+  await app.res.load(animUfoFiles()); // узлы cAnimUFO уже в sc.missiles (ufoSprites, этап 24) — второй раз не добавлять
   if (o.x === undefined && o.y === undefined) {
     const at = focus(kind, sc.province, sc);
     if (at) sc = { ...sc, view: { x: Math.max(0, at.x - HALF_W), y: Math.max(0, at.y - HALF_H) } };

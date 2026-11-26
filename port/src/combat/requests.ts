@@ -71,6 +71,7 @@ export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) =>
   const pc = provLive(p), q = pc.queue;
   const men = q.map(i => g.byIndex.get(i)).filter((m): m is Man => !!m);
   let spent = 0;
+  const served = new Set<number>();
   for (const m of men) { // фаза 1
     const mv = liveOf(m).mv;
     mv.rsDelay++;
@@ -80,8 +81,9 @@ export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) =>
     mv.rsDir = 8; mv.rsRepeat = 0; mv.rsCoarse = 1; // число: rsDir 8 — взять из пути
     if (path) setRoute(mv, path); else setRoute(mv, null); // и неполный: волна откажет — человек пойдёт по нему ✅ R7
     spent += path?.length ?? 0;
-    if (!ok) { mv.rsState = RS.wave; continue; }
+    if (!ok) { mv.rsState = RS.wave; continue; } // остаётся в очереди — волна
     mv.rsState = RS.done;
+    served.add(m.index); // FUN_081534f0: обслуженный — из списка (unlink), прочие ждут
     if ((path?.length ?? 0) < GREEDY_FINE_MAX) { const fine = greedyMen(g, from, to); if (fine) { setRoute(mv, fine); mv.rsCoarse = 0; } }
   }
   for (const m of men) { // фаза 2
@@ -95,6 +97,7 @@ export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) =>
     pc.tdLevel = waveLevel.last;
     spent += TD_COST * pc.tdLevel * pc.tdLevel;
     mv.rsState = path ? RS.done : RS.fail;
+    served.add(m.index); // волна посчитана (путь есть или нет) — из списка
     if (path) {
       mv.rsDir = 8; mv.rsRepeat = 0; mv.rsCoarse = 1; // число: rsDir 8
       setRoute(mv, path);
@@ -107,6 +110,10 @@ export function serviceQueue(g: MenGrid, p: Province, bldByIndex: (i: number) =>
       }
     }
   }
-  q.length = 0;
+  // этап 24, кусок Е2: из очереди уходят только обслуженные (FUN_081534f0 — unlink после жадного пути и после волны);
+  // не дошедшие до квоты ждут следующего вызова (добор 10000) или кадра. Было: очередь чистилась целиком — запросы сверх квоты
+  // терялись (люди со state «волна» вне очереди больше не вставали в неё: inQueue), ✅ build-1: 48 из 56 рабов без пути.
+  const live = new Set(men.map(m => m.index)), left = q.filter(i => live.has(i) && !served.has(i));
+  q.length = 0; q.push(...left);
   return spent;
 }

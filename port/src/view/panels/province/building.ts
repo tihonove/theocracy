@@ -23,7 +23,7 @@
 //   cVOBldMen (кнопка emp) и …Men палатки — bld-men.ts; cVOBldSacrifice в дерево не вставляется (bld-other.ts) — этап 16.
 
 import type { Building, Province } from '../../../core/index.ts';
-import { menByIndex, ruleFieldsOf } from './bld-common.ts';
+import { helpArea, menByIndex, ruleFieldsOf } from './bld-common.ts';
 import { BLD_SUB_FILES, subPanelElements } from './bld-classes.ts';
 import { bldMenElements } from './bld-men.ts';
 export { menByIndex };
@@ -92,6 +92,9 @@ export function slavesInside(p: Province, b: Building): number {
 const NO_RESOURCE = 7, BUILDER = 8, SLAVE_WORK = 5; // число: vtable+0x18 = 7 — не производит; assignedMen[8] — строители; vtable+0xcc = 5
 /** Типы без счётчика «мест» (FUN_080c2ea0: switch по vtable+0x14). */
 const NO_ROOM_COUNTER = new Set([1, 5, 10, 0x10, 0x12, 0x20, 0x21, 0x25, 0x2d, 0x2e, 0x33, 0x38, 0x39]); // число: case-метки FUN_080c2ea0
+/** Строки +0x50 счётчиков шапки (cVOBuildingInfo 0x80c2650: +0x2e4, +0x35c, +0x3d4, +0x44c). */
+const COUNTER_HELP = ['bldstat_worker', 'bldstat_slave', 'bldstat_transporter', 'bldstat_max'];
+const COUNTER_W = 0x21; // число: cVOLittleManCounter 0x21×0xf
 const COUNTER_H = 0xf, COUNTER_GAP = 2, MAX_AT_SHORT = 0x67; // число: cVOLittleManCounter (0x21×0xf), текст + 2 за значком; max в (0x67, 0x6e) без szallito
 const TENT_TYPE = 0x34, TENT_ROOM = 500; // число: тип Tent; cBld_Tent::cBld_Tent 0x827af40 / 0x827afe0 — cBuilding(this, …, 500)
 /** Мест в постройке (+0xaa = <ТИП>_ROOM_FOR_PEOPLE из selap; у палатки — 500 из конструктора). */
@@ -114,6 +117,7 @@ export function counterElements(c: PanelCtx, b: Building): Element[] {
   const out: Element[] = [];
   const counter = (i: number, x: number, value: number | null) => {
     const img = COUNTER_ICONS[i];
+    out.push(helpArea({ x, y: COUNTER_Y, w: COUNTER_W, h: COUNTER_H }, COUNTER_HELP[i]!)); // этап 24, кусок В2: +0x50 счётчиков (cVOBuildingInfo 0x80c2650)
     out.push({ kind: 'custom', files: () => [img, FONT], paint: (f, x0, a) => {
       const im = x0.res.image(img);
       // (высота − h) / 2 со знаком (cVOLittleManCounter::vslot1 — деление к нулю: значок выше 0xf сдвинут на 1 пикс. ниже) ✅ кадры bld-*

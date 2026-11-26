@@ -8,7 +8,7 @@
 import { BUILDING_TYPES, CASTES, isAlive, menOf, RESOURCE_NAMES, storedInStores, SECONDS_PER_DAY, type Building, type GameState, type Params, type Province } from '../core/index.ts';
 import {
   armouryDaysLeftOf, birthPeriod, birthsPerYear, buildPercent, C, costOf, countAdults, depositMaxOf, depositPercent, educatedCaste, educationLevel,
-  finishInOf, hasGovernor, hospitalLevel, isDemolished, isHungry, jewelRecipe, learning, masterCasteOf, monthlyOf, producedOf, provinceRate, R,
+  finishInOf, foodBalance, hasGovernor, hospitalLevel, isDemolished, isHungry, jewelRecipe, learning, masterCasteOf, monthlyOf, producedOf, provinceRate, R,
   recount, roomOf, schoolDaysLeft, schoolSlavesNeeded, specOf, teachesForever, storageOf, termOf, workersPanel, type Ledger,
 } from '../economy/index.ts';
 
@@ -28,6 +28,12 @@ export const ledgerOf = (q: EconQuery, p: Province): Ledger => recount(q.state.s
 const rateOf = (r: number) => (q: EconQuery): number | null => {
   const p = provinceOfQuery(q);
   return p ? provinceRate(p, r, q.params, ledgerOf(q, p)) : null;
+};
+
+/** Строка i окна еды (0 люди, 1 ламы, 2 ягуары) — foodBalance; провинции нет — null. */
+const foodOf = (i: number) => (q: EconQuery): number | null => {
+  const p = provinceOfQuery(q);
+  return p ? foodBalance(p, q.params, ledgerOf(q, p))[i]! : null;
 };
 
 /** Рецепт ювелирки (JewelRecipe 0x81bb5b0 из cVOBldProcessor::vslot2 0x80e6610) — функция экономики jewelRecipe по запасам
@@ -97,6 +103,9 @@ export const ECONOMY_VALUES = {
   /** Province Info, таблица работ: «Monthly» строки j = ресурс j (Province_RatePerPeriod — provinceRate) 📖. */
   'info.monthly.0': rateOf(R.corn), 'info.monthly.1': rateOf(R.meat), 'info.monthly.2': rateOf(R.wood), 'info.monthly.3': rateOf(R.stone),
   'info.monthly.4': rateOf(R.gold), 'info.monthly.5': rateOf(R.jade), 'info.monthly.6': rateOf(R.jewel),
+  /** Province Info, окно еды (cVOFoodWindow3): «выработка / потребность» людей, лам, ягуаров за месяц, −1 — строки нет
+   *  (FoodWindow_RecalcBalance 0x808a560 — foodBalance) 📖; этап 24. */
+  'info.food.people': foodOf(0), 'info.food.lama': foodOf(1), 'info.food.jaguar': foodOf(2), // число: строки окна еды
   /** Склад (cVOBldStore FUN_080e7e20): выработка провинции за месяц по ресурсу r (Province_RatePerPeriod — provinceRate) 📖 ✅. */
   'bld.storeMonthly.0': rateOf(R.corn), 'bld.storeMonthly.1': rateOf(R.meat), 'bld.storeMonthly.2': rateOf(R.wood),
   'bld.storeMonthly.3': rateOf(R.stone), 'bld.storeMonthly.4': rateOf(R.gold), 'bld.storeMonthly.5': rateOf(R.jade),

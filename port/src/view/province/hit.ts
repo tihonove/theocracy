@@ -9,7 +9,7 @@
 import type { Building, Man, Province } from '../../core/index.ts';
 import type { Resources } from '../resources.ts';
 import { buildingFile, buildingImagePos } from './buildings.ts';
-import { cellAt, cellCenter, CELL_H, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
+import { cellAt, cellCenter, CELL_H, FAR, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
 import { manMatrix, manShift, menOnMap, peopleOnScreen, type PeopleOptions } from './people.ts';
 import { MAN_RECTS } from './tables.gen.ts';
 
@@ -63,15 +63,10 @@ export function buildingAt(p: Pt, res: Resources, prov: Province, view: Pt, win:
   return hit;
 }
 
-/**
- * Выделение рамкой в ближнем виде — FUN_081dde10 (команда 0xb/0xd, режим 0) 📖: клетка матрицы людей под левым верхним углом
- * рамки (разбор полуклеток с диагоналями ромба), затем обход матрицы — строки от неё −2, (h+9)/10 + 6 строк; в строке клетки
- * от неё −1, (w+31)/32 + 2 клеток; человек клетки своего `tribe` берётся, если его рамка (FUN_080991d0 — рамка касты от центра
- * клетки со сдвигом идущего) пересекается с рамкой выделения (пересечение не меньше 1×1). Порядок — строки, затем клетки
- * в строке (y, затем x) ✅ order-1 этапа 21. `r` — рамка в мире ближнего вида.
- */
-export function menInSelection(r: Rect, prov: Province, tribe: number, o: PeopleOptions = {}): Man[] {
-  const cw = MAN_W, ch = MAN_H, hw = cw >> 1, hh = ch >> 1;
+/** Клетка матрицы людей (cw × ch) под точкой мира `r` — разбор полуклеток с диагоналями ромба: начало FUN_081dde10 /
+ *  FUN_081de1f0 / FUN_081dd510 / FUN_081dd990 (один и тот же разбор, сетка ближнего или дальнего вида) 📖. */
+export function selCornerCell(r: Pt, cw: number, ch: number): Pt {
+  const hw = cw >> 1, hh = ch >> 1;
   const q = Math.floor(r.x / hw), rx = r.x - q * hw, rq = Math.floor(r.y / hh), ry = r.y - rq * hh;
   let col = q >> 1, row = rq;
   if ((q & 1) === 0) {
@@ -81,17 +76,84 @@ export function menInSelection(r: Rect, prov: Province, tribe: number, o: People
     if (ch * (hw - rx) < cw * ry) { col++; row = rq + 1; }
   } else if (cw * ry <= ch * rx) col++;
   else row = rq + 1;
-  const ROWS_ABOVE = 2, COLS_LEFT = 1, ROWS_EXTRA = 6, COLS_EXTRA = 2; // число: FUN_081dde10 — local_70 = row − 2, iVar7 = col − 1, +6 строк, +2 клетки
-  const rows = Math.trunc((r.h + hh - 1) / hh) + ROWS_EXTRA, cols = ((r.w + cw - 1) >> 5) + COLS_EXTRA; // число: (h+9)/10, (w+0x1f)>>5
+  return { x: col, y: row };
+}
+
+const overlaps = (b: Rect, r: Rect) => Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x) >= 1 && Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y) >= 1;
+
+/** Обход матрицы людей для рамки (общий для FUN_081dde10 и FUN_081de1f0): строки от клетки угла − 2, `rows` строк; в строке
+ *  клетки от неё − 1, `cols` клеток; берётся человек клетки своего `tribe`, чья рамка `rectOf` пересекает рамку `r`. */
+function walkSelection(r: Rect, prov: Province, tribe: number, cw: number, ch: number, rows: number, cols: number, rectOf: (m: Man) => Rect): Man[] {
+  const c0 = selCornerCell(r, cw, ch);
+  const ROWS_ABOVE = 2, COLS_LEFT = 1; // число: FUN_081dde10 / FUN_081de1f0 — local_70 = row − 2, iVar7 = col − 1
   const mm = manMatrix(menOnMap(prov)), out: Man[] = [];
-  for (let y = row - ROWS_ABOVE, i = 0; i < rows; i++, y++) {
-    for (let x = col - COLS_LEFT, j = 0; j < cols; j++, x++) {
+  for (let y = c0.y - ROWS_ABOVE, i = 0; i < rows; i++, y++) {
+    for (let x = c0.x - COLS_LEFT, j = 0; j < cols; j++, x++) {
       const m = mm.get(y * 0x10000 + x); // число: ключ клетки manMatrix
-      if (!m || m.tribe !== tribe) continue;
-      const c = cellCenter(m.x, m.y, MAN_W, MAN_H), sh = manShift(m, o.pose?.(m)), b = manRect(m, { x: c.x + sh.x, y: c.y + sh.y });
-      const w = Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x), h = Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y);
-      if (w >= 1 && h >= 1) out.push(m);
+      if (m && m.tribe === tribe && overlaps(rectOf(m), r)) out.push(m);
     }
   }
   return out;
+}
+
+/**
+ * Выделение рамкой в ближнем виде — FUN_081dde10 (команда 0xb/0xd, режим 0) 📖: клетка матрицы людей под левым верхним углом
+ * рамки (selCornerCell), затем обход матрицы — строки от неё −2, (h+9)/10 + 6 строк; в строке клетки от неё −1,
+ * (w+31)/32 + 2 клеток; человек клетки своего `tribe` берётся, если его рамка (FUN_080991d0 — рамка касты от центра
+ * клетки со сдвигом идущего) пересекается с рамкой выделения (пересечение не меньше 1×1). Порядок — строки, затем клетки
+ * в строке (y, затем x) ✅ order-1 этапа 21. `r` — рамка в мире ближнего вида.
+ */
+export function menInSelection(r: Rect, prov: Province, tribe: number, o: PeopleOptions = {}): Man[] {
+  const ROWS_EXTRA = 6, COLS_EXTRA = 2; // число: FUN_081dde10 — +6 строк, +2 клетки
+  const rows = Math.trunc((r.h + (MAN_H >> 1) - 1) / (MAN_H >> 1)) + ROWS_EXTRA, cols = ((r.w + MAN_W - 1) >> 5) + COLS_EXTRA; // число: (h+9)/10, (w+0x1f)>>5
+  return walkSelection(r, prov, tribe, MAN_W, MAN_H, rows, cols, m => {
+    const c = cellCenter(m.x, m.y, MAN_W, MAN_H), sh = manShift(m, o.pose?.(m));
+    return manRect(m, { x: c.x + sh.x, y: c.y + sh.y });
+  });
+}
+
+const FAR_SHIFT = 5, FAR_BOX = 4, FAR_BOX_DX = 2, FAR_BOX_DY = 3; // число: FUN_080992d0 — сдвиг идущего / 5, рамка 4×4, −2 / −3
+/** Рамка человека в мире дальнего вида — FUN_080992d0 📖: x = mx·mw − (my нечётная ? mw/2 : 0) + mw/2 + sx/5 − 2,
+ *  y = my·(mh/2) + sy/5 − 3, 4×4 (деление C — к нулю; sx, sy — сдвиг идущего FUN_080997e0). Та же рамка — кольцо точки
+ *  человека на дальнем виде (FUN_0809b6e0). */
+export function manRectFar(m: Pick<Man, 'x' | 'y'>, sh: Pt): Rect {
+  const hw = FAR.mw >> 1;
+  return {
+    x: m.x * FAR.mw - (m.y & 1 ? hw : 0) + hw + Math.trunc(sh.x / FAR_SHIFT) - FAR_BOX_DX,
+    y: m.y * (FAR.mh >> 1) + Math.trunc(sh.y / FAR_SHIFT) - FAR_BOX_DY, w: FAR_BOX, h: FAR_BOX,
+  };
+}
+
+/**
+ * Выделение рамкой в дальнем виде — FUN_081de1f0 (команда 0xb/0xd, режим 1) 📖: как FUN_081dde10, но по сетке людей дальнего
+ * вида (FAR.mw × FAR.mh, cProvince +0x400e4/+0x400e8), (w+5)/6 + 2 клеток в строке, ((h+1)>>1) + 4 строк; рамка человека —
+ * FUN_080992d0 (manRectFar). `r` — рамка в мире дальнего вида.
+ */
+export function menInSelectionFar(r: Rect, prov: Province, tribe: number, o: PeopleOptions = {}): Man[] {
+  const ROWS_EXTRA = 4, COLS_EXTRA = 2; // число: FUN_081de1f0 — +4 строки, +2 клетки
+  const rows = ((r.h + 1) >> 1) + ROWS_EXTRA, cols = Math.trunc((r.w + FAR.mw - 1) / FAR.mw) + COLS_EXTRA; // число: (h+1)>>1, (w+5)/6
+  return walkSelection(r, prov, tribe, FAR.mw, FAR.mh, rows, cols, m => manRectFar(m, manShift(m, o.pose?.(m))));
+}
+
+/**
+ * Человек под точкой мира дальнего вида — FUN_081dd990 (движение мыши, вид 1 → cProvince +0x40e44) 📖: клетка людей под
+ * точкой (selCornerCell), обход 7 строк от неё −2 × 3 клеток от неё −1; живой (HP > 0, действие ≠ 2, ≠ 10) человек любого
+ * племени, в чью рамку FUN_080992d0 попала точка; из нескольких — последний по обходу. Проверка видимости FUN_08099a30
+ * (туман, ≠ 2) и клетки вне карты не делается ❓ (как manAt ближнего вида).
+ */
+export function manAtFar(w: Pt, prov: Province, o: PeopleOptions = {}): Man | null {
+  const c0 = selCornerCell(w, FAR.mw, FAR.mh);
+  const ROWS = 7, COLS = 3, ROWS_ABOVE = 2, COLS_LEFT = 1; // число: FUN_081dd990 — 7 строк × 3 клетки от (col − 1, row − 2)
+  const DYING = 2, GHOST = 10; // число: cMan.doing — пропуск (FUN_081dd990)
+  const mm = manMatrix(menOnMap(prov));
+  let hit: Man | null = null;
+  for (let i = 0, y = c0.y - ROWS_ABOVE; i < ROWS; i++, y++) {
+    for (let j = 0, x = c0.x - COLS_LEFT; j < COLS; j++, x++) {
+      const m = mm.get(y * 0x10000 + x); // число: ключ клетки manMatrix
+      if (!m || (m.cur[0] ?? 0) <= 0 || m.doing === DYING || m.doing === GHOST) continue;
+      const b = manRectFar(m, manShift(m, o.pose?.(m)));
+      if (w.x >= b.x && w.y >= b.y && w.x < b.x + b.w && w.y < b.y + b.h) hit = m;
+    }
+  }
+  return hit;
 }

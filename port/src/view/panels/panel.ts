@@ -73,6 +73,9 @@ export type Element =
   /** Расчётное число (правила этапов 7–10): место с именем; нет источника — не рисуется. */
   | { kind: 'value'; name: PanelValueName; x: number; y: number; w?: number; align?: Align; font: string; format?: (v: number | string) => string; when?: (c: PanelCtx) => boolean }
   | ButtonElement
+  /** Подсказка объекта без своей картинки в порте (поле, значок, блок): прямоугольник объекта cVObject и строка его
+   *  GetHelpText (+0x50) — полоса сообщений провинции под курсором (этап 24, кусок В2: app/hover-help.ts). Не рисуется. */
+  | { kind: 'help'; rect: Rect | ((c: PanelCtx) => Rect); text: (c: PanelCtx) => string | null; when?: (c: PanelCtx) => boolean }
   /** Своя отрисовка (сложные элементы: сетка, полоса здоровья по данным). */
   | { kind: 'custom'; paint: (f: Frame, c: PanelCtx, at: { x: number; y: number }) => void; files?: (c: PanelCtx) => string[]; when?: (c: PanelCtx) => boolean };
 
@@ -100,8 +103,8 @@ export interface ButtonElement {
   command?: (c: PanelCtx) => Command | null;
   /** Действие оболочки по нажатию (имя — его разбирает приложение). */
   ui?: string;
-  /** Подсказка кнопки (cVObject::GetHelpText — строка +0x2xx, её пишет vslot6 панели): что покажет полоса подсказок под
-   *  курсором. Нет — подсказки нет (этап 16; полоса подсказок провинции у порта текст не рисует). */
+  /** Подсказка кнопки (cVObject::GetHelpText — строка +0x50, её пишет конструктор или vslot6 панели): что покажет полоса
+   *  сообщений провинции под курсором (этап 24, кусок В: app/hover-help.ts). Нет — как у фона панели («NULL»). */
   help?: (c: PanelCtx) => string | null;
   when?: (c: PanelCtx) => boolean;
 }

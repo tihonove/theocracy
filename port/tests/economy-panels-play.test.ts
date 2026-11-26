@@ -8,6 +8,7 @@ import { BUILD_HOTKEY } from '../src/app/panels.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { buildingFile } from '../src/view/province/index.ts';
+import { restSide } from './lib/side-rest.ts'; // этап 24: панель в покое (выезд — 12 кадров провинции)
 
 type Pt = { x: number; y: number };
 const PROV = 25; // число: Halls of Freedom — провинция новой партии
@@ -19,7 +20,7 @@ describe('play.html: поставленная постройка нового т
   it('School1 из сетки: картинка догружена, щелчок по ней — панель постройки', async () => {
     const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY);
     const click = (p: Pt) => { app.input({ kind: 'move', ...p }); app.tick(0); app.input({ kind: 'down', ...p, button: 0 }); app.tick(0); app.input({ kind: 'up', ...p, button: 0 }); app.tick(0); };
-    const key = (code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); };
+    const key = (code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); restSide(app); };
     click(app.lay.menu.buttons.find(b => b.id === 'single')!.rect);
     key(0x48); // число: Enter — Ok заставки
     await app.settled(); app.tick(0);

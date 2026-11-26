@@ -2,7 +2,8 @@
 // кадр считается в node (tests/windows-lab.test.ts) тем же кодом, что страница игры.
 //   win-exit-realm  — Realm + cVOExit;
 //   win-exit-prov   — провинция prov (по умолчанию 25) + cVOProvExit; confirm=escape|emulate — подтверждение; off=1 — Emulate
-//                     выключена (по умолчанию — как в состоянии: люди племени 6);
+//                     выключена (по умолчанию — как в состоянии: люди племени 6); confirm=demote|demote2 — вместо окна выхода
+//                     подтверждение «понизить» cConfirmVO BLDTEXT_DemoteConfirm / …2 (этап 16; Yes — команда menOrder demote);
 //   win-exit-menu   — главное меню + cConfirmVO;
 //   win-editrow     — экран Save + окно имени: text (по умолчанию дата партии), pos, first, ins=0 (замена), pulse (0…155);
 //   win-cursor      — провинция prov + курсор по ситуации (src/app/panels/cursors.ts): sel=<Man.index,…>, px, py, mouse=2|3.
@@ -27,6 +28,7 @@ export const WINDOW_LAB_VIEWS: readonly WindowLabView[] = ['win-exit-realm', 'wi
 export interface WindowLabOpts extends ProvinceLabOpts { confirm?: string; off?: number; text?: string; pos?: number; first?: number; ins?: number; pulse?: number; sel?: number[]; mouse?: number }
 const PARK = { realm: { x: 760, y: 300 }, prov: { x: 700, y: 590 }, menu: { x: 760, y: 560 }, save: { x: 60, y: 560 } }; // число: курсор кадров эталона (frames_realm.py)
 const PROV_25 = 0x19; // число: Halls of Freedom
+const DEMOTE_CODE = 0x24; // число: труба приказа «понизить» (как panels-v1-frames; окно её не показывает)
 
 export function windowLabOpts(q: URLSearchParams): WindowLabOpts {
   const n = (k: string) => { const v = q.get(k); return v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v); };
@@ -65,7 +67,9 @@ export async function windowLabFrame(files: FileSource, view: WindowLabView, sta
       }
       paintProvinceScreen(f, app.res, sc, app.params);
       const c = o.confirm === 'escape' || o.confirm === 'emulate' ? o.confirm : null;
-      const w: WindowsState = { provExit: { confirm: c, emulateOff: o.off !== undefined ? o.off !== 0 : emulateOff(state, state.save.game.realm.provinces.items[prov]) } };
+      const w: WindowsState = o.confirm === 'demote' || o.confirm === 'demote2'
+        ? { confirm: { kind: o.confirm, command: { type: 'menOrder', tribe: 0, province: prov, men: [], order: 'demote', code: DEMOTE_CODE } } }
+        : { provExit: { confirm: c, emulateOff: o.off !== undefined ? o.off !== 0 : emulateOff(state, state.save.game.realm.provinces.items[prov]) } };
       paintWindows(f, w, app.res, null, null);
       paintRealmPointer(f, app.res, p.x, p.y, 0);
       return f;

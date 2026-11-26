@@ -102,6 +102,8 @@
   до снимка указателя ❓, `menSliderGone` ❓; исполнителей понижения и patrol нет (этап 17).
 
 ## Входящие
+- 2026-11-26, от этапа 24 (кусок В2): подсказки всех элементов панелей построек (шапка, MIB, числа, полосы, значки, кнопки базы, cVOBldMen next/tkhg) и людей заполнены (`button.help`, области `kind: 'help'`), сверены памятью эталона по сетке точек (`port/tests/help-panels.test.ts`); таблица — `stages/24-ui-tails/out/scenarios.md`, кусок В2.
+- 2026-11-26, от этапа 24 (кусок В): полоса подсказок провинции рисует `button.help` (`port/src/app/hover-help.ts`): допущения «Полосу подсказок провинции порт не рисует» и «Подсказки наведения … не рисуются» (для экрана провинции; Province Info — нет) сняты — кадры `pyr-empty-hint`, `pyr-in-hint`, `men-back-hint` теперь сверяются и по нижней полосе, 100 % (`port/tests/help-frames.test.ts`). NoXP/NoJewel — состояния `built/help-pyramid-noxp/-nojewel`, кадра нет (📖). Найдено: в `states/built/special.ts` раб, ставший жрецом (`setCaste`), остаётся со сферой 5 (+0x1b8 «нет») — `special-pyramid-ceremony` из-за этого не даёт Ceremony (Pyramid_FindHighPriestCandidate 0x81ba150 сверяет сферу); в состояниях этапа 24 сфера ставится поверх.
 - 2026-11-25, **этап 21** (звук, заход 3А): `tests/lib/trade-replay.ts` — после каждой строки сценария партия без настроек
   получает `mutedSettings` (Soundfx/Ambient 0 — как файл .gamesettings эталона с `--mute`): умолчание без файла теперь 179/204
   (FUN_0817b410 📖), а кадры окна Settings сняты с нулями. Отдельный коммит этапа 21; `panels-v2-settings`, `panels-v2-trash`,
@@ -143,3 +145,4 @@
 - 2026-11-15, менеджер этапа 17: у команд patrol и «понизить» появились исполнители (`combat/patrol.ts`, `orders.ts`);
   `tests/panels-v1.test.ts` — вместо `unhandled` на `manPatrol` теперь ждёт исполнения.
 - 2026-11-26, от этапа 22-music (сборка): `tests/panels-v2-settings.test.ts` — пропуск области `MUSIC_AREA` (ползунок музыки порта, в оригинале скрыт).
+- 2026-11-26, от этапа 24 (кусок Б): сняты допущения `out/assumptions.md`: «warning_noslaveedu — нет» (сделано: событие экономики → полоса сообщений), «cWarningMsg вместо окна приказа при +0x400fa ≠ 0» (это `warning_scnprotection` cBigMap 0x81ab710 в полосу Realm; +0x400fa в Prophecy 0 — недостижимо, не делается). «_NoJewel — кадра нет»: это подсказка полосы (GetHelpText), не cWarningMsg — рисует кусок В этапа 24.

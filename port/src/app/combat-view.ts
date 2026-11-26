@@ -16,7 +16,7 @@ import { dragonFiles, hasDragon } from './dragon-view.ts';
 import { hasPunt, puntFiles } from './punt-view.ts';
 import { lightningFiles } from './lightning-view.ts';
 import { workWalkAnim } from '../economy/index.ts';
-import { ARROW_SPN, BULLET_RAW, CASTE_ANIMS, menOnMap, missileFiles, ROCKET_SPN, SPEAR_SPN, type ManPose, type MissileSprite } from '../view/province/index.ts';
+import { animUfoFiles, ARROW_SPN, BULLET_RAW, CASTE_ANIMS, menOnMap, missileFiles, ROCKET_SPN, SPEAR_SPN, type ManPose, type MissileSprite } from '../view/province/index.ts';
 
 const DOING_WALK = 1; // число: cMan.doing 1 — идёт
 
@@ -70,6 +70,7 @@ export const missileSprites = (p: Province): MissileSprite[] => (p.combat?.ufos 
 /** Файлы боя на кадре: все действия анимаций каст, что есть на карте (смена действия не ждёт загрузки), и снаряды. */
 export function combatFiles(p: Province): string[] {
   const s = new Set<string>(missileFiles());
+  for (const f of animUfoFiles()) s.add(f); // этап 25: gunshoot/musketshoot/gunboom/musketboom.spn
   if (hasDragon(p)) for (const f of dragonFiles()) s.add(f); // этап 23: дракон М6
   if (hasPunt(p)) for (const f of puntFiles()) s.add(f); // этап 23: лодка испанцев
   for (const f of lightningFiles()) s.add(f); // этап 23: молния (Spears of Lightning, телепорт) — посреди боя
