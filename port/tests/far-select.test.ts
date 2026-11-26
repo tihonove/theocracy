@@ -16,6 +16,7 @@ import { BUILDING_TYPES, CASTES, PROVINCE_FRAME_US, type Command, type GameEvent
 import { createMan, footprintCells } from '../src/economy/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { panelRegions } from '../src/view/panels/index.ts';
 import { FAR, manAtFar, manRectFar, mapWindow, menInSelectionFar, VIEW_FAR, type Rect } from '../src/view/province/index.ts';
 import { ctxOf } from './lib/economy.ts';
 import { field, put, type Field } from './lib/move.ts';
@@ -188,6 +189,45 @@ describe('ввод: выделение → manSelect (критерий 11)', () 
     expect(tail.filter(a => 'type' in a && (a.type === 'command' || a.type === 'leaveProvince')).map(a => (a.type === 'command' ? (a as { command: Command }).command : a.type)))
       .toEqual([manSelectOf(0, 25, []), 'leaveProvince']);
     expect(app.shell.screen).toBe('realm');
+  });
+});
+
+describe('ввод: смена выделения из боковой панели → manSelect (критерий 11, замечание 4 валидатора)', () => {
+  it('«−» касты (men-drop, cVOManIcon +0x1b4) и правый щелчок по портрету («только каста», +0xc0) — manSelect с новым списком', async () => {
+    const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
+    await newGame(app);
+    if (!app.shell.prov!.panel) key(app, 0x51); // число: пробел — боковая панель
+    key(app, F2);
+    const w = mapWindow(app.shell.prov!.panel);
+    drag(app, { x: w.x + 5, y: w.y + 5 }, { x: w.x + w.w - 5, y: w.y + w.h - 5 });
+    const all = app.shell.prov!.selectedMen;
+    const st = app.game!.state, p = st.save.game.realm.provinces.items[25];
+    const casteOf = new Map(p.men.flatMap(l => [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]).map(m => [m.index, m.caste]));
+    const castes = [...new Set(all.map(i => casteOf.get(i)!))];
+    expect(castes.length).toBeGreaterThan(1);
+    const regions = () => panelRegions(app.panels.men, app.panelCtx()!);
+    const mid = (r: Rect) => ({ x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) });
+    // «−» первой касты — из набора уходит один её человек (FUN_080cb910 → «труба» 0xb), оболочка шлёт manSelect
+    const n0 = selects(app).length;
+    const shown = () => regions().filter(g => g.id.startsWith('men-caste-')).map(g => Number(g.id.slice('men-caste-'.length)));
+    const c0 = shown()[0]!;
+    const drop = regions().find(g => g.id === `men-drop-${c0}`)!;
+    expect(drop, `men-drop-${c0}`).toBeTruthy();
+    click(app, mid(drop.rect));
+    const after = app.shell.prov!.selectedMen;
+    expect(after.length).toBe(all.length - 1);
+    expect(selects(app)).toHaveLength(n0 + 1);
+    expect(selects(app).at(-1)).toEqual(manSelectOf(0, 25, after));
+    // правый щелчок по портрету второй показанной касты — остаётся только она (сообщение 0xd)
+    const c1 = shown()[1]!;
+    const icon = regions().find(g => g.id === `men-caste-${c1}`)!;
+    app.input({ kind: 'move', ...mid(icon.rect) }); app.tick(0);
+    app.input({ kind: 'down', ...mid(icon.rect), button: 2, qualifier: 0 }); app.input({ kind: 'up', ...mid(icon.rect), button: 2, qualifier: 0 }); app.tick(0); // число: правая кнопка
+    const only = app.shell.prov!.selectedMen;
+    expect(only.length).toBeGreaterThan(0);
+    expect(only.every(i => casteOf.get(i) === c1)).toBe(true);
+    expect(selects(app)).toHaveLength(n0 + 2);
+    expect(selects(app).at(-1)).toEqual(manSelectOf(0, 25, only));
   });
 });
 
