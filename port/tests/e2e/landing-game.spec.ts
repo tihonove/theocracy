@@ -32,6 +32,15 @@ const TARGET = 32; // число: Mirror of Kauni (Axocopan) — c1 эталон
 const ATTACK = { x: 393, y: 165 }; // число: кнопка Attack окна команды отряду (play_oracle.py ATTACK_BTN)
 const PAUSE = { x: 277, y: 13 }; // число: кнопка Pause Realm (play_oracle.py PAUSE_BTN)
 const ARRIVED_DAY = 518107; // число: 1419/09/13 — приход к входу 32 у эталона c1 (arr.tsg)
+// Длина боя (этап 30, К1). Кадр провинции у оригинала — фиксированный, 83 333 мкс (cProvince::Do, 12 кадров/с; ускорить бой в
+// провинции оригинал не даёт — шкала времени действует только в Realm). Бой 24 против 117 от прихода: в node от
+// repro/arrived.tsg этапа 29 — 2958 кадров (одинаково на тегах s4-29, s4-28 и после s4-32: бой не менялся); свои ~1500 кадров
+// стоят у точки входа, пока дойдёт армия Axocopan. День прихода в браузере плавает (шкала 100, опрос) — длина боя 2221…3467
+// кадров = 185…289 с темпом оригинала; порт в браузере держит темп 100 %. Прежний предел 240 с был короче самого боя.
+// Предел — 9000 кадров (×2,6 от 3467) по времени оригинала = 750 с.
+const BATTLE_FRAMES_MAX = 9000; // число: ×2,6 от 3467 кадров боя (самый длинный замер, браузер)
+const FRAME_MS = 1000 / 12; // число: кадр провинции, мс (PROVINCE_FRAME_US = 83 333 мкс, cProvince::Do)
+const MIN_PACE = 0.5; // число: темп порта в бою — не ниже половины оригинала (этап 18: под CPU ×4 — 10,3 из 12 кадров/с)
 
 /** Свои живые в окне карты провинции (ближний вид: клетка людей 32×20, окно — по боковой панели). */
 const ownOnScreen = (page: Page) => ev<number>(page, `(() => { const t = (${W}).theo, c = t.shell.prov, p = t.game.state.save.game.realm.provinces.items[t.shell.province];
@@ -39,7 +48,7 @@ const ownOnScreen = (page: Page) => ev<number>(page, `(() => { const t = (${W}).
   return all(p.men[0]).filter(m => m.cur[0] > 0 && m.x * 32 >= c.view.x && m.x * 32 < c.view.x + w && m.y * 10 >= c.view.y && m.y * 10 < c.view.y + h).length; })()`);
 
 test('play.html: высадка — лагерь, приказ Attack на 32, Pause, поход, вход, свои на карте, бой до конца', async ({ page }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(1_200_000); // число: путь до боя ~1,5 мин + бой до BATTLE_FRAMES_MAX кадров (750 с)
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -90,14 +99,28 @@ test('play.html: высадка — лагерь, приказ Attack на 32, P
   expect(await ev(page, `(${W}).theo.game.state.edgeFramed`)).toBe(false); // бой: рамки края нет
   expect(await ev<number>(page, `(${W}).theo.game.state.save.game.realm.provinces.items[${TARGET}].men[0].singles.length + (${W}).theo.game.state.save.game.realm.provinces.items[${TARGET}].men[0].groups.length`)).toBeGreaterThan(0);
   await page.screenshot({ path: test.info().outputPath('entered.png') });
+  const frames = () => ev<number>(page, `(${W}).theo.game.state.screen.kind === 'province' ? (${W}).theo.game.state.screen.frames : -1`);
+  const f0 = await frames(), t0 = Date.now();
   // к своим: стрелка вверх, пока они не в окне (камера входа — у нижнего края, свои — выше, как у эталона c2)
   await page.keyboard.down('ArrowUp');
   await expect.poll(() => ownOnScreen(page), { timeout: 30_000, intervals: [100] }).toBeGreaterThan(10); // число: большая часть отряда
   await page.keyboard.up('ArrowUp');
   await page.screenshot({ path: test.info().outputPath('own-men.png') });
   // бой идёт сам (боевой ИИ; приказов не даём) до конца: окно итогов, Return — Realm
-  await expect.poll(() => ev(page, `(${W}).theo.shell.screen === 'realm' || !!(${W}).theo.shell.windows?.battleStat`), { timeout: 240_000, intervals: [1000] }).toBe(true);
+  let f1 = f0, t1 = t0; // последний кадр боя и его время
+  await expect.poll(async () => {
+    const f = await frames();
+    if (f >= 0) { f1 = f; t1 = Date.now(); }
+    return ev(page, `(${W}).theo.shell.screen === 'realm' || !!(${W}).theo.shell.windows?.battleStat`);
+  }, { timeout: BATTLE_FRAMES_MAX * FRAME_MS, intervals: [1000] }).toBe(true);
   await page.screenshot({ path: test.info().outputPath('battle-end.png') });
+  // темп: кадров провинции за настенное время боя против 12 кадров/с оригинала (замедление порта — красный, а не «бой не кончился»)
+  const pace = (f1 - f0) * FRAME_MS / Math.max(1, t1 - t0);
+  const note = `кадров ${f1 - f0}, ${((t1 - t0) / 1000).toFixed(1)} с, темп ${(pace * 100).toFixed(0)} % оригинала`;
+  test.info().annotations.push({ type: 'battle', description: note });
+  console.log(`бой: ${note}`);
+  expect(f1 - f0).toBeGreaterThan(0);
+  expect(pace).toBeGreaterThanOrEqual(MIN_PACE);
   if (await ev(page, `!!(${W}).theo.shell.windows?.battleStat`)) await page.keyboard.press('Enter');
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
   // 24 против армии Axocopan (у эталона c2 без подмостков — «91 против 45, поражение»): исход любой, партия идёт
