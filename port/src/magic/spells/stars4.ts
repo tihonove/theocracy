@@ -12,7 +12,7 @@ export const Stars4: SpellClass = {
   init: groupTargetInit,
   tick: (sp, w) => groupTick(sp, w, w.P.Star4_EndTime, m => { // ApplyToTarget 0x826a830: DEF, затем ATT
     w.body.addBonus(m, DEF, w.P.Star4_ModifyDef); w.body.addBonus(m, ATT, w.P.Star4_ModifyAtt);
-  }),
+  }, false), // позицию за отрядом не ведёт (в cSpell_Stars4::vslot8 нет FUN_08155070 — этап 27, по коду)
   destroy: (sp, w) => removeGroup(sp, w, m => { // RemoveFromTarget 0x826a570
     w.body.addBonus(m, DEF, -w.P.Star4_ModifyDef); w.body.addBonus(m, ATT, -w.P.Star4_ModifyAtt);
   }),

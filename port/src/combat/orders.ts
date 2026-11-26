@@ -3,12 +3,12 @@
 // щелчок игрока (ставящие функции FUN_080a85d0, Man_CmdToBuilding 0x80a89b0, FUN_080a8b60, Man_CmdStop 0x80a8dd0,
 // FUN_080a8e50, FUN_080a8ed0). Ядро команд не исполняет — модуль боя (command()).
 
-import { IS_LEADER_CASTE, isCommand, rndScaled, type Command, type GameState, type Man, type SimContext } from '../core/index.ts';
+import { IS_LEADER_CASTE, isCommand, menOf, rndScaled, type Command, type GameState, type Man, type SimContext } from '../core/index.ts';
 import { gridFor, menIndex, menOfFrame, onMap } from './grid.ts';
 import { addInferior, arrange, formPos, groupOf, removeFromTeam, unassignWork } from './squad.ts';
 import { FORMATION_TEMPLATES } from './formation.gen.ts';
 import { moveCtx } from './frame.ts';
-import { DOING, MODE, STATUS, liveOf, type UserCmd } from './live.ts';
+import { DOING, MODE, SELECTED, STATUS, liveOf, type UserCmd } from './live.ts';
 import { clearRoute, dequeue } from './requests.ts';
 import { freePositions } from './route.ts';
 import { goToWork, setDoing, type MoveCtx } from './move.ts';
@@ -38,8 +38,13 @@ declare module '../core/command.ts' {
     /** Атаковать человека (FUN_080a8be0, userCmd 7 → Man_CmdAttackPerson 0x80a9ce0): `target` — Man.index цели (любого
      *  племени); подчинённым — тот же приказ (FUN_080a8be0 с рекурсией 0 — щелчок игрока). */
     manAttack: { tribe: number; province: number; men: number[]; target: number; flag?: boolean };
+    /** Выделение (этап 27): набор SelectedMen провинции (+0x40de4) для племени `tribe` := `men` — Clear, затем Add каждому
+     *  (cProvince 0x81c0430…0x81c053b: posFlags +0xf8 |= 0x80). Выделение — состояние интерфейса, но оригинал читает его в
+     *  симуляции (охрана колдуна, fight.ts guardIdle), поэтому ввод шлёт его командой. */
+    manSelect: { tribe: number; province: number; men: number[] };
   }
 }
+
 
 export const CMD = { move: 1, toBuilding: 2, pickUp: 3, leave: 5, team: 6, attack: 7, stop: 0xd, guardHere: 0xe, guard: 0xf, sit: 0x12 } as const; // число: коды userCmd (§4.3)
 const FOLLOW_STEP = 0xe; // число: Follow, status 0xe — в ногу
@@ -115,6 +120,14 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
     const cmd = isCommand(c, 'manStop') ? CMD.stop : c.strict ? CMD.guard : CMD.guardHere;
     for (const { man, group } of members(s, c.province, c.tribe, c.men))
       for (const x of [man, ...group]) order(x, { cmd, flag: true }); // «всем» — рекурсивно подчинённым (Man_CmdStop, 0xe, 0xf)
+    return true;
+  }
+  if (isCommand(c, 'manSelect')) { // SelectedMen.Clear + Add (флаг 0x80 у каждого) 📖 — порядок набора не нужен (❓)
+    const p = s.save.game.realm.provinces.items[c.province];
+    const l = p?.men[c.tribe];
+    if (!l) return reject('нет людей племени');
+    for (const m of menOf(l)) m.unkF8 &= ~SELECTED;
+    for (const m of selected(s, c.province, c.tribe, c.men)) m.unkF8 |= SELECTED;
     return true;
   }
   if (isCommand(c, 'manPatrol')) { // FUN_081c3910 (труба 0x18, mouseState 1) — patrol.ts

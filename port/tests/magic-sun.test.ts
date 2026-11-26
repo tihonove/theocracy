@@ -148,6 +148,22 @@ describe('Sun4 Cloud of the Dragon (0x825f430; Apply 0x825f900, Remove 0x825f660
     expect(mid).toEqual(att0.map(x => x + P.Sun4_ModifyAttack));
     expect([L.bonus[2], a.bonus[2], b.bonus[2]]).toEqual(att0);
   });
+  it('фазы 2/3: позиция — пиксель средней клетки живых из списка (FUN_08155070 ← 0x825f430; этап 27, ✅ запись sun4)', () => {
+    const f = arena(); mana(f);
+    const pr = priestAt(f, SUN, 38, 40), { L, a, b } = squad(f); // клетки (40,40), (41,40), (42,40)
+    const r = rig(f);
+    const sp = make(f, r, pr, 4, { man: L.index })!;
+    const pos: number[][] = [];
+    runSpell(f, r, 1000, k => {
+      if (k === 10) pos.push([sp.posX, sp.posY]);
+      if (k === 11) { b.cur[0] = 0; b.doing = 2; } // умирающий не считается
+      if (k === 13) pos.push([sp.posX, sp.posY]);
+      if (k === 14) a.y = 43; // ⌊(40 + 41)/2⌋ = 40, ⌊(40 + 43)/2⌋ = 41 — деление к нулю, нечётная строка
+      if (k === 16) pos.push([sp.posX, sp.posY]);
+    });
+    const px = (x: number, y: number) => { const c = cellPix(x, y); return [c.x, c.y]; };
+    expect(pos).toEqual([px(41, 40), px(40, 40), px(40, 41)]);
+  });
   it('командир погиб — досрочный конец, бонус снят с живых; мёртвая цель при приказе — отмена', () => {
     const f = arena(); mana(f);
     const pr = priestAt(f, SUN, 38, 40), { L, a } = squad(f);

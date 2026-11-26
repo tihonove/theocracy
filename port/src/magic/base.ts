@@ -3,8 +3,8 @@
 // поверх этого. Живое состояние — Province.magic (в .tsg не пишется). Пометки: ✅ эталон, 📖 код, ❓ предположение.
 
 import { IS_LEADER_CASTE, type GameEvent, type GameState, type Man, type Params, type Province, type RngState, type SpellBody } from '../core/index.ts';
-import { NB, cellOf, frameCells, manPix, nb, type Frame, type Pt } from './geometry.ts';
-import { DOING_GHOST, inferiorsOf, leaderOf } from './men.ts';
+import { NB, cellOf, cellPix, frameCells, manPix, nb, type Frame, type Pt } from './geometry.ts';
+import { DOING_DYING, DOING_GHOST, inferiorsOf, leaderOf } from './men.ts';
 
 /** Фазы cSpell +0x3c4 📖 §1.4: 0 ждёт (жрец колдует), 1 Spell_Finish (мана списана), 2/3 действие, 4 конец. */
 export const PHASE = { wait: 0, finished: 1, act: 2, act2: 3, end: 4 } as const; // число: коды фазы cSpell +0x3c4
@@ -143,9 +143,22 @@ export function removeGroup(sp: ActiveSpell, w: SpellWorld, remove: (m: Man) => 
     if (m && m.doing !== DOING_GHOST) remove(m);
   }
 }
+/** FUN_08155070 📖 (этап 27, ✅ sun4 эталона): средняя клетка списка +0x388 — по живым (hp > 0, doing ≠ 2, ≠ 10), деление
+ *  к нулю; призраки в списке обнуляются (номер 0); живых нет — (0, 0). */
+export function groupCentroid(sp: ActiveSpell, w: SpellWorld): Pt {
+  let x = 0, y = 0, n = 0;
+  sp.men.forEach((id, k) => {
+    const m = w.body.man(id);
+    if (m && m.doing === DOING_GHOST) { sp.men[k] = 0; return; }
+    if (m && m.cur[0] > 0 && m.doing !== DOING_DYING) { x += m.x; y += m.y; n++; }
+  });
+  return n ? { x: Math.trunc(x / n), y: Math.trunc(y / n) } : { x, y };
+}
+
 /** Кадр групповых (Sun4, Moon4, Moon5 — один код) 📖: цель-призрак — удалить (в любой фазе); 1 → фаза 3 (2 пропускается),
- *  EndConc, frame 0, Apply отряду; 2/3 — кадр `end` → фаза 4; 4 — удалить. */
-export function groupTick(sp: ActiveSpell, w: SpellWorld, end: number, apply: (m: Man) => void): boolean {
+ *  EndConc, frame 0, Apply отряду; 2/3 — позиция := пиксель средней клетки отряда (FUN_08155070 → клетка в пиксель, как
+ *  cellPix; 0x825f4f0…, у Moon4/Moon5 так же; `follow` = false — Stars4, у него этого нет), кадр `end` → фаза 4; 4 — удалить. */
+export function groupTick(sp: ActiveSpell, w: SpellWorld, end: number, apply: (m: Man) => void, follow = true): boolean {
   const t = liveTarget(sp, w);
   if (!t) return true;
   switch (sp.phase) {
@@ -153,9 +166,11 @@ export function groupTick(sp: ActiveSpell, w: SpellWorld, end: number, apply: (m
       setPhase(sp, PHASE.act2); endConc(sp, w); sp.frame = 0;
       applyGroup(sp, w, t, apply);
       break;
-    case PHASE.act: case PHASE.act2:
+    case PHASE.act: case PHASE.act2: {
+      if (follow) { const g = groupCentroid(sp, w), c = cellPix(g.x, g.y); sp.posX = c.x; sp.posY = c.y; }
       if (sp.frame === end) setPhase(sp, PHASE.end);
       break;
+    }
     case PHASE.end: return true;
   }
   return false;
