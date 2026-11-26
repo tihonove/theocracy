@@ -3,7 +3,7 @@
 // захода (none → show, 0x081789a1) и ухода (fly → hide, 0x08178bc8), 0x1e dragon.wav в начале атаки (0x08178b64), 0x1f ddeath.wav
 // при смерти (0x08178875); громкость каждый кадр (FUN_081a30e0, 0x08178d3c): show — 0x1d (ветка 0x08178acd), hide и die — 0x1f
 // (0x08178d35); в кадре смены состояния громкость не ставится, в кадре смерти — ставится (vslot2 после Play проходит в case 4).
-// Сверки с эталоном нет (запись дракона без журнала звуков) — assumptions.md.
+// Сверка с эталоном — С14 (`dragon-1`, tests/sound/scenarios.test.ts): строки дракона строка в строку.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { GameEvent, SoundListener } from '../../src/core/index.ts';
@@ -80,7 +80,7 @@ describe('дракон на настоящем бое (dragon-m6, камера �
     const play = steps[iShow].lines.filter(l => l.ev === 'play' && l.file === DATTACK);
     expect(play).toHaveLength(1);
     expect({ L: play[0].L, R: play[0].R }).toEqual(vol(e.x, e.y));
-    expect(play[0].L + play[0].R).toBeGreaterThan(0);
+    expect(play[0]!.L! + play[0]!.R!).toBeGreaterThan(0);
     expect(steps[iShow].lines.some(l => l.ev === 'vol')).toBe(false); // кадр смены: громкость не ставится
     let prev = vol(e.x, e.y), n = 0;
     for (let i = iShow + 1; i < iFly; i++) { // кадры show: громкость = по месту дракона после шага (журнал — только при смене)
@@ -99,7 +99,7 @@ describe('дракон на настоящем бое (dragon-m6, камера �
     const a = dragonEv(steps[iAtk], 'attack')!, pa = steps[iAtk].lines.filter(l => l.ev === 'play' && l.file === DRAGON);
     expect(a.sound).toBe('dragon');
     expect(pa.map(l => ({ L: l.L, R: l.R }))).toEqual([vol(a.x, a.y)]);
-    expect(pa[0].L + pa[0].R).toBeGreaterThan(0);
+    expect(pa[0]!.L! + pa[0]!.R!).toBeGreaterThan(0);
     expect(steps.flatMap(st => st.lines).filter(l => l.ev === 'vol' && l.file === DRAGON)).toEqual([]);
   }, 120_000);
 

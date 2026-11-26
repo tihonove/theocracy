@@ -12,6 +12,10 @@ const CASTE: Record<string, number> = { swordsman: 26, stone: 4, knight: 17, sla
  *  входа 3549,1978): battles B1 (500,470) → (126,241); spells c-moon1 (600,470) → (129,240), (625,470) → (130,241) ✅. Расчёт
  *  «клетка людей под точкой» порта даёт y на 1–2 больше — правило консоли (editor `man`) не разобрано ❓. */
 const AT: Record<string, [number, number]> = { '500,470': [126, 241], '600,470': [129, 240], '625,470': [130, 241] };
+/** Клетка карты, куда консоль `dragon` (cProvinceShell, «Adding Dragon to province.») ставит дракона для точки экрана, — по записи
+ *  console-25 этапа 23 (stages/23-mechanics/out/records/dragon-console-25.json: место (3792, 2150) = клетка карты (39, 72) по
+ *  FUN_08176b70) ✅; та же камера входа, что у soundlog `dragon`. */
+const DRAGON_AT: Record<string, [number, number]> = { '250,230': [39, 72] };
 const REASON_STAND = 3; // число: причина появления 3 — стоит (createMan, battles.ts)
 
 export function oracleConsole(app: AppSession, cmd: string, at: { x: number; y: number }): void {
@@ -26,6 +30,12 @@ export function oracleConsole(app: AppSession, cmd: string, at: { x: number; y: 
       const m = createMan(s, p, CASTE[a[1]], Number(a[2]), REASON_STAND, ctxOf(s, selapParams()));
       m.x = cell.x; m.y = cell.y;
     }
+    return;
+  }
+  if (a[0] === 'dragon') { // команда ядра dragonSpawn (шов миссии → бой, этап 23) — в начале следующего такта
+    const k = DRAGON_AT[`${at.x},${at.y}`];
+    if (!k) throw new Error(`консоль dragon: клетка для (${at.x}, ${at.y}) не снята`);
+    app.game!.runner.send({ type: 'dragonSpawn', province: app.shell.province!, x: k[0], y: k[1] });
     return;
   }
   throw new Error(`консоль: ${cmd}`);

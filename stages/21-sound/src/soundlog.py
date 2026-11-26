@@ -48,11 +48,12 @@ def steps(name):
     return out
 
 
-def console(x, y, cmd):
-    """Консоль разработчика (подмостки, как у этапов 8, 9): указатель в точку экрана, команда, Alt+C."""
+def console(x, y, cmd, hide='^Hide console'):
+    """Консоль разработчика (подмостки, как у этапов 8, 9): указатель в точку экрана, команда, Alt+C. hide — строка game.log
+    после закрытия (у дракона печать «Dragon SHOW » без перевода строки — «Hide console» в той же строке)."""
     return ['-c', f'move {x} {y}', '-c', 'sleep 0.3', '-c', 'console', '-c', 'wait_log "Console: Show console for editing" 5',
             '-c', f'type {cmd}', '-c', 'key Return', '-c', 'sleep 0.5', '-c', 'keydown Alt_L', '-c', 'key c', '-c', 'keyup Alt_L',
-            '-c', 'wait_log "^Hide console" 5']
+            '-c', f'wait_log "{hide}" 5']
 
 
 R4 = '10-realm/scenarios/m4-w-22-enter/before.tsg'   # у игрока 19, 22, 25, 31 (этап 10, маршрут M4: старт R0)
@@ -99,6 +100,9 @@ SCENARIOS = {
     'spell-sun1': {'saves': '9-magic/spells/setup/sun/start.tsg', 'args': [*LOAD, *ENTER(421, 352), '-c', 'sleep 1',
                    *console(400, 300, 'mannaking 1000'), *console(600, 470, 'man stone 0 1'), *console(625, 470, 'man knight 1 1'),
                    '-c', 'sleep 15']},
+    # дракон М6 консолью (как console-25 этапа 23: новая партия → провинция 25 → «dragon» под (250, 230)): заход, атака, уход
+    # (звуки cDragon::vslot2 — dattack / dragon / ddeath, громкость по месту каждый кадр)
+    'dragon': {'args': ['menu', 'prophecy', 'province', '-c', 'sleep 1', *console(250, 230, 'dragon', 'Hide console'), '-c', 'sleep 60']},
 }
 
 LINE = re.compile(r'(\w+)=(\S*)')

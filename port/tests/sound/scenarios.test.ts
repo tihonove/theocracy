@@ -34,12 +34,18 @@ const STRICT: Strict[] = [
   { name: 'scroll-1', save: null, srv1: 268 },
   // вход: камера сохранения вне карты (495,146) — в границы (1536,960) до первого кадра (С3)
   { name: 'enter-31-1', save: R4, srv1: 7 },
+  // дракон консолью (С14, cDragon::vslot2 0x8178810): все строки dattack/dragon/ddeath — строка в строку (Play по месту, громкость
+  // каждый кадр захода, hide без громкости dattack); расходится только сэмпл смерти людей во взрыве — игровой ГСЧ (как С8)
+  { name: 'dragon-1', save: null, srv1: 211, known: d => {
+    expect(d).toHaveLength(8); // число: 4 смерти × (− эталон, + порт)
+    for (const x of d) expect(x).toMatch(/ play men\/(death\/death|swordsm\/die)\d+\.wav /);
+  } },
 ];
 
 describe('сценарии против эталона: сервер игры — строка в строку', () => {
   it.each(STRICT.map(s => [s.name, s] as const))('%s', async (_n, sc) => {
     const rec = readRec(sc.name);
-    const r = await replay(rec, sc.save);
+    const r = await replay(rec, sc.save, { console: oracleConsole });
     const v = verdict(rec, r.log, { shift: sc.shift });
     expect(v.srv[1].oracle).toBe(sc.srv1);
     if (sc.known) sc.known(v.srv[1].diff); else expect(v.srv[1].diff).toEqual([]);
