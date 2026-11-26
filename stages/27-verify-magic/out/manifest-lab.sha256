@@ -1,4 +1,5 @@
 3f8cff98e7a91ab072d401c77abadb9016c8af4668bc0e8d5ed46361a5d418c1  27-verify-magic/lab/chpriest.json
+3794a5505ab67ec4630aefd8faff44ab5a473603d854b5dc1f51b6578e865fe1  27-verify-magic/lab/chpriest2.json
 c928e38cb153d426f313f39c91f29b4e3c2aec1aa7a8cb75f563b5ab513b97c8  27-verify-magic/lab/moon1.json
 e2d7dd052a097bb019d5ee8294073237696ad8278ecfc05a233ae4e93be36b9d  27-verify-magic/lab/moon2.json
 aee9ed54f88693b27e01084b5db6b35ff426cfe588585d9071410c84ff32eb15  27-verify-magic/lab/moon2b.json
@@ -16,6 +17,7 @@ d1270dc60db904f26d48e4e992d3b3115b714d2ecab36e32107be6ddd374f5dc  27-verify-magi
 435b19816688355ea8d588f91754f12e478a94ed5745d5521ba07d74efb19d1e  27-verify-magic/lab/nature6.json
 33df82625fb95e729a66f2b34925cb0da4ff321ec7d59b0ec258908340e484d3  27-verify-magic/lab/soul1.json
 6e03cf28c5f63590cd8412e0c6238bd5516b72fedc2eb42796690659faef98d4  27-verify-magic/lab/soul2.json
+06e3d91e14df5fd8ded9362032839cfed6fb87d1f938e84f33c622fff2d9e479  27-verify-magic/lab/soul2b.json
 107ee5da475f12bfdc2bd795895e8318647713317a829973762f43292ebda03f  27-verify-magic/lab/soul3.json
 b3e5a5c4b66d4b70694483e4a6444289ccc0d21808e46768e164d0719a5a440c  27-verify-magic/lab/soul4.json
 bfa0ebfc2690675a6699871a9f4c1e6ea5764507fee5827fdbffa3f0eb6bc3e7  27-verify-magic/lab/soul5.json
@@ -29,13 +31,16 @@ a8a2ecc064f6348569bcd9aeb4b6446e54239aba4542cd8e954ea341dfddb2f1  27-verify-magi
 4b47e3c14ac5a2f81f467b726708ef6a3c5cb109db7f1acadace547fe206355d  27-verify-magic/lab/stars6.json
 3d91ce3005a6e9a1bd6708031527e9be1c59fbe3e6f69465ee84ccd1dea50524  27-verify-magic/lab/sun1.json
 57064420818e68bdf9c0ab8ff57d1add6501b4eb2db3841506500ad026d8221a  27-verify-magic/lab/sun2.json
+acda0473c22502f2a233a331a400e4a4430b98c6f46a833232df271b065a9295  27-verify-magic/lab/sun2b.json
 9bdd8e26ca9360c107ae29f6849ecbe629ba597c5818ee0d6cd1403a9b5dbac7  27-verify-magic/lab/sun3.json
 fac10d2f53ab0cc75a4ca98dc6dfe6e6eb29bcb0e59e7c473bfd145d1c635283  27-verify-magic/lab/sun4.json
 88f7350bcf9149327d7ce310f749bceb6f88cbe2d73b00e5f4546bcdd78ea6bb  27-verify-magic/lab/sun5.json
 4f382f78907b49709417ad29e20652a4edda0db2e35530d5bdb552e1755ac246  27-verify-magic/lab/sun6.json
 ace95bbb60502b492df9c63815261738e6891b1230a941bf825f0b2ddb718109  27-verify-magic/lab/vampire1.json
+d8aeaa67bbc220e43dd2c4592a4268cb449a959a58a56ff1a48c004a8d6ed672  27-verify-magic/lab/vampire1b.json
 3af94fa8c65551634e99051e707791a6137177ecce01708193662c59e8cdb58f  27-verify-magic/lab/vampire2.json
 566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/chpriest/start.tsg
+566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/chpriest2/start.tsg
 e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magic/spells/moon1/start.tsg
 e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magic/spells/moon2/start.tsg
 8c15c0856010939a19842817131449b833104e44b3c25ef16297844ba77253a1  27-verify-magic/spells/moon2b/start.tsg
@@ -53,6 +58,7 @@ e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magi
 06a2c1933535c03b32b2690f795e0230acb281413fc953080fc4c3f768185add  27-verify-magic/spells/nature6/start.tsg
 254b9c24702e39b5abb1b1a6e3feb44ac6d8551aac0c87eab8a3229de6d931fb  27-verify-magic/spells/soul1/start.tsg
 254b9c24702e39b5abb1b1a6e3feb44ac6d8551aac0c87eab8a3229de6d931fb  27-verify-magic/spells/soul2/start.tsg
+b218ca2c7c95bbc44a4dde51f98c08d4898c0a8685dd820bc3e7fb66c8471011  27-verify-magic/spells/soul2b/start.tsg
 254b9c24702e39b5abb1b1a6e3feb44ac6d8551aac0c87eab8a3229de6d931fb  27-verify-magic/spells/soul3/start.tsg
 254b9c24702e39b5abb1b1a6e3feb44ac6d8551aac0c87eab8a3229de6d931fb  27-verify-magic/spells/soul4/start.tsg
 8264124786c70445de7c10ab0c5818f6c05c572e5b412b237bafa1f3468cba64  27-verify-magic/spells/soul5/start.tsg
@@ -66,9 +72,11 @@ f6b154996a56a5c1c470b9ecf5befc373773b121c0c17f62808d5d14489cdce8  27-verify-magi
 f6b154996a56a5c1c470b9ecf5befc373773b121c0c17f62808d5d14489cdce8  27-verify-magic/spells/stars6/start.tsg
 566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/sun1/start.tsg
 566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/sun2/start.tsg
+1d62b825353ef826920deaa96939c3340638fc95b80d70aed321788a0780337c  27-verify-magic/spells/sun2b/start.tsg
 566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/sun3/start.tsg
 566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/sun4/start.tsg
 fbc1203301afb800fc01903fb3653f5b6102bc5b4d2d51fe29792b7002ffd0c0  27-verify-magic/spells/sun5/start.tsg
 fbc1203301afb800fc01903fb3653f5b6102bc5b4d2d51fe29792b7002ffd0c0  27-verify-magic/spells/sun6/start.tsg
 566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/vampire1/start.tsg
+566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/vampire1b/start.tsg
 566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/vampire2/start.tsg

@@ -85,6 +85,11 @@ export const SCENES: Record<string, { no: number; buttons: Record<number, number
   vampire1: { no: 31, buttons: {} },
   vampire2: { no: 32, buttons: {} },
   chpriest: { no: 33, buttons: {}, transient: 'cSpell_ChPriest::vslot8' },
+  // вторые сцены куска Г (❓ этапа 9)
+  vampire1b: { no: 31, buttons: {} }, // 2 всадника: второй каст после VAMPIRE_GUARD_DELAY
+  chpriest2: { no: 33, buttons: {}, transient: 'cSpell_ChPriest::vslot8' }, // иезуит своего племени (CHPRIEST_ANY_TRIBE)
+  soul2b: { no: 26, buttons: { 1: 26 } }, // родной missileRes жреца 30 (SOUL2_MISSILE)
+  sun2b: { no: 2, buttons: { 1: 2 } }, // жрец на нечётной строке (SUN2_PARITY)
 };
 
 export const magicDir = (name: string): string => join(workDir(), '27-verify-magic/spells', name);
@@ -280,6 +285,10 @@ export const EXPECT: Record<string, { rng: number; men: number; spells: number; 
   vampire1: { rng: END, men: END, spells: END, mana: END, srv: END },
   vampire2: { rng: END, men: END, spells: END, mana: END, srv: END },
   chpriest: { rng: END, men: END, spells: END, mana: END, srv: END },
+  vampire1b: { rng: END, men: END, spells: END, mana: END, srv: END },
+  chpriest2: { rng: END, men: END, spells: END, mana: END, srv: END },
+  soul2b: { rng: END, men: END, spells: END, mana: END, srv: END },
+  sun2b: { rng: END, men: END, spells: END, mana: END, srv: END },
 };
 /** Сцены, которые сходятся с эталоном до конца записи по всему. */
 export const EXPECT_END = Object.entries(EXPECT).filter(([, e]) => Object.values(e).every(v => v === END)).map(([n]) => n);

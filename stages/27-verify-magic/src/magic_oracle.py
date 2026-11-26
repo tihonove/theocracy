@@ -6,6 +6,7 @@
   python3 -I stages/27-verify-magic/src/magic_oracle.py analyse <каталог>        # rnd.bin → rnd.jsonl
   python3 -I stages/27-verify-magic/src/magic_oracle.py slice                    # → out/records/magic-exact.json (в git)
   python3 -I stages/27-verify-magic/src/magic_oracle.py manifest                 # → out/manifest-magic.sha256
+  python3 -I stages/27-verify-magic/src/magic_oracle.py check                    # work/ против манифеста (код 1 — расхождение)
   python3 -I stages/27-verify-magic/src/magic_oracle.py list
 
 Сцена (SCENES): один сеанс эталона с rndshim.
@@ -721,9 +722,28 @@ def manifest():
     log(len(lines), 'файлов')
 
 
+def check():
+    """Сверить work/27-verify-magic/spells/ с out/manifest-magic.sha256: нет файла / другой sha256 / файл вне манифеста."""
+    want = {}
+    for line in (REPO / 'stages/27-verify-magic/out/manifest-magic.sha256').read_text().splitlines():
+        h, path = line.split('  ', 1)
+        want[path] = h
+    bad = []
+    for path, h in want.items():
+        p = MAIN / 'work' / path
+        if not p.is_file():
+            bad.append(f'нет: {path}')
+        elif hashlib.sha256(p.read_bytes()).hexdigest() != h:
+            bad.append(f'sha256: {path}')
+    have = {str(p.relative_to(MAIN / 'work')) for p in OUT.rglob('*') if p.is_file() and '/in/' not in str(p)}
+    bad += [f'вне манифеста: {x}' for x in sorted(have - set(want))]
+    log(f'{len(want)} файлов в манифесте, расхождений {len(bad)}', *bad[:20])
+    return not bad
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('task', choices=['run', 'analyse', 'slice', 'manifest', 'list'])
+    ap.add_argument('task', choices=['run', 'analyse', 'slice', 'manifest', 'check', 'list'])
     ap.add_argument('ids', nargs='*')
     ap.add_argument('--reprep', action='store_true', help='заново подготовить start.tsg')
     a = ap.parse_args()
@@ -740,6 +760,8 @@ def main():
         slice_()
     elif a.task == 'manifest':
         manifest()
+    elif a.task == 'check':
+        sys.exit(0 if check() else 1)
     elif a.task == 'list':
         for k, v in SCENES.items():
             print(k, v['base'], v['desc'])
