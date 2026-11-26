@@ -13,7 +13,7 @@
 //   Notify 0xe0: обучать касту кнопки → vtable+0xdc (SetEducatedType) — команда setEducation. База: tkhg и dem (WORK_RULE).
 import type { Building } from '../../../core/index.ts';
 import type { Element, PanelCtx } from '../panel.ts';
-import { baseButtons, FONT, gadget, helpText, KK1, label, manPic, menByIndex, prov, WORK_RULE } from './bld-common.ts';
+import { baseButtons, FONT, gadget, helpArea, helpText, KK1, label, manPic, menByIndex, prov, WORK_RULE } from './bld-common.ts';
 import { mibCastes, mibElements, PALACE_FILES } from './palace.ts';
 import { BLD_CLASSES, SCHOOL_CASTE_TEXT } from './tables.gen.ts';
 
@@ -27,6 +27,11 @@ export const SCHOOL_RADIOS: Readonly<Record<number, readonly (readonly [string, 
   [BARRACKA1]: [[`${R}kardos0.raw`, `${R}kardos1.raw`, 0x1a], [`${R}dardas0.raw`, `${R}dardas1.raw`, 1], [`${R}nyilas0.raw`, `${R}nyilas1.raw`, 6]], // число: тип 0x1e: 0→0x1a, 1→1, 2→6
 };
 const RADIO = { x: 0x28, y: 0x1a2, perRow: 3, msg: 0xe0 }; // число: cVORadioB (0x28, 0x1a2), 3 в ряд, сообщение 0xe0
+/** Строки кнопок касты (FUN_080fbb70: +0x50 кнопок группы cVORadioB = HTLE_GT_Bld_SelectManPic1…8; лучник без
+ *  оружейной — _SelectManPic6_Not); группа — HTLE_Choosethetypeyouwanttotrainhere (vslot6 0x80ec5f0), 3×2 кнопки ❓. */
+const SELECT_MAN_PIC: Readonly<Record<number, string>> = { 0x13: 'HTLE_GT_Bld_SelectManPic1', 0x14: 'HTLE_GT_Bld_SelectManPic2', 0xf: 'HTLE_GT_Bld_SelectManPic3', // число: касты
+  0xe: 'HTLE_GT_Bld_SelectManPic4', 8: 'HTLE_GT_Bld_SelectManPic5', 6: 'HTLE_GT_Bld_SelectManPic6', 0x1a: 'HTLE_GT_Bld_SelectManPic7', 1: 'HTLE_GT_Bld_SelectManPic8' }; // число: касты
+const ARCHER_CASTE = 6, RADIO_ROWS = 2; // число: каста лучника; строк группы
 const ARCHER_SLOT = 2; // число: третья кнопка радио казармы (FUN_080f9120: this + 0x3dd4, шаг 2)
 
 export const isSchool = (b: Building): boolean => { const k = BLD_CLASSES[b.type]; return !!k?.school || !!k?.barrack; };
@@ -56,11 +61,13 @@ export function schoolElements(c: PanelCtx, b: Building): Element[] {
     const first = radios[0]![0];
     const barrack = !!BLD_CLASSES[b.type]?.barrack;
     const disabledArcher = barrack && !hasBlacksmith(c);
+    out.push(helpArea(x => { const i0 = x.res.has(first) ? x.res.image(first) : { width: 0, height: 0 };
+      return { x: RADIO.x, y: RADIO.y, w: i0.width * RADIO.perRow, h: i0.height * RADIO_ROWS }; }, 'HTLE_Choosethetypeyouwanttotrainhere'));
     radios.forEach(([img, img1, cs], i) => {
       const w = c.res.has(first) ? c.res.image(first).width : 0, h = c.res.has(first) ? c.res.image(first).height : 0; // cVORadioB: шаг — размер первой кнопки
       out.push({ kind: 'button', id: `bld-edu-${cs}`, x: RADIO.x + (i % RADIO.perRow) * w, y: RADIO.y + Math.floor(i / RADIO.perRow) * h,
         img: caste === cs && !barrack ? img1 : img, pressedImg: img1, msg: RADIO.msg, // казарма: нажатой нет ✅ кадры a4-s6/a4-s3 — FUN_080f9120 жмёт кнопку из списка School3 (+0x3d54), не своего (+0x3dd4)
-        disabled: i === ARCHER_SLOT && disabledArcher ? () => true : undefined, help: helpText('HTLE_Choosethetypeyouwanttotrainhere'),
+        disabled: i === ARCHER_SLOT && disabledArcher ? () => true : undefined, help: helpText(cs === ARCHER_CASTE && disabledArcher ? 'HTLE_GT_Bld_SelectManPic6_Not' : SELECT_MAN_PIC[cs] ?? 'HTLE_Choosethetypeyouwanttotrainhere'),
         command: x => ({ type: 'setEducation', tribe: x.tribe, province: x.province, building: b.index, caste: cs }) });
     });
   }
