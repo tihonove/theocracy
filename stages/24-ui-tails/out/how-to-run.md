@@ -36,6 +36,11 @@
   - `?view=msgbar&state=init&msgs=provmsg_4,warning_bldplace_nonpassable&ticks=101` — предупреждение истекло, снова provmsg_4;
   - `?view=msgbar&state=built/msgbar-governor` (`msgbar-ecenter`, `msgbar-noslave`) — без msgs: предупреждение, которое дают
     условия состояния (наместник, Education Centre, пирамида).
+- Окно «понизить» (cConfirmVO, этап 16) отдельно — вид окна выхода провинции с `confirm=demote|demote2`:
+  - `?view=win-exit-prov&state=init&confirm=demote` — «Are you sure…» для одного человека (BLDTEXT_DemoteConfirm);
+  - `?view=win-exit-prov&state=init&confirm=demote2` — для группы (BLDTEXT_DemoteConfirm2).
+  Проверка: `npx vitest run tests/windows-lab.test.ts -t "понизить"` — непрозрачные точки окна вида = кадры эталона
+  этапа 16 `v1-new/demote-win`, `demote2-win` (100 %).
 - Тесты: `cd port && npx vitest run tests/msgbar.test.ts tests/msgbar-lab.test.ts tests/msgbar-session.test.ts tests/msgbar-frames.test.ts`.
 - Кадры эталона: `python3 -I stages/24-ui-tails/src/msgbar_frames.py shoot` (под блокировкой этапа 0, ~4 мин), манифест — `manifest`.
 
