@@ -33,6 +33,7 @@ import { SLIDE_STATES } from './slide.ts';
 import { FAR_SELECT_STATES } from './far-select.ts';
 import { MSGBAR_STATES } from './msgbar.ts';
 import { HELP_STATES } from './help.ts';
+import { HELP_SPELL_STATES } from './help-spells.ts';
 import { TENT_STATES } from './tent.ts';
 import { ANIM_STATES } from './anim.ts';
 
@@ -337,6 +338,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...SLIDE_STATES, // этап 24, кусок Д: states/built/slide.ts (вид panel-slide)
   ...MSGBAR_STATES, // этап 24, кусок Б: states/built/msgbar.ts (вид msgbar)
   ...HELP_STATES, // этап 24, кусок В: states/built/help.ts (вид msgbar, at=x,y — подсказка под курсором)
+  ...HELP_SPELL_STATES, // этап 31, кусок А: states/built/help-spells.ts (вид msgbar, men=, at= — заклинания и предметы)
   ...FAR_SELECT_STATES, // этап 24, кусок Е: states/built/far-select.ts (вид far-orders; охрана жреца и выделение)
   ...TENT_STATES, // этап 24, кусок Г: states/built/tent.ts (вид tent-hand, at=x,y — палатка в руке под курсором)
   ...ANIM_STATES, // этап 25: states/built/anim.ts (виды anim-*)
