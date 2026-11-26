@@ -30,6 +30,8 @@ CONTROL = ('wait_log', 'wait_frame', 'Shell Changed', 'Shell Restored', 'Hide co
 PROV_PTR = 0x865aa80       # cProvince открытой провинции
 FRAME_ADDR = 0x84ca135     # счётчик кадров провинции (cProvince::Do)
 BAR_ADDR = 0x84c9134       # полоса сообщений провинции
+CLOCK_ADDR = 0x8646880     # часы сообщений (+10 за Process 0x40; msgbar_frames.py этапа 24)
+GOV_ADDR = 0x84ca124       # FUN_081d86d0: +0 кадр VM последнего предупреждения, +4 итог обхода, +8 кадр VM последнего обхода
 
 PROV_RCLICK = (421, 352)   # своя провинция на карте Realm (Halls of Freedom)
 NEAR, FAR = (160, 13), (183, 13)
@@ -87,7 +89,8 @@ class Mem:
 
     def state(self):
         bar = self.u32(BAR_ADDR)
-        d = {'pf': self.i32(FRAME_ADDR)}
+        d = {'pf': self.i32(FRAME_ADDR), 'clock': self.u32(CLOCK_ADDR),
+             'gov': [self.u32(GOV_ADDR), self.read(GOV_ADDR + 4, 1)[0], self.u32(GOV_ADDR + 8)]}
         if not bar:
             return d
         n, data = self.i32(bar + 0x90), self.u32(bar + 0x8c)

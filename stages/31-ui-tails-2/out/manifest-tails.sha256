@@ -1,0 +1,28 @@
+# кадры эталона куска В этапа 31 (NoXP, NoJewel, governor2): src/tails_frames.py shoot; пути от work/
+# game.log — не в манифесте (номер дисплея, адреса)
+57d01bc9cf2b0e390f8cddabd24869d5170bd457e6d3988aec2b96f6b8ba47a1  31-ui-tails-2/saves/all.tsg
+ceed5a1109675622b2618e6d58c2b1f87bb6e4e4e8c96bd94751daba1c7b92f1  31-ui-tails-2/saves/gov2.tsg
+6e8916f8bcca11e5e5cf9c300bafa3aa040971394950a43c21f1d04cb6f975d9  31-ui-tails-2/saves/jag.tsg
+2bb3db6427d1e51391987d6918ba2321ec825534188ae1d5c353203605781954  31-ui-tails-2/saves/jagmeat.tsg
+d5d8f999b446eb98416b34b0d60905cf9b11a617c9a0f518da77977b52712b8e  31-ui-tails-2/tails/governor2/after.tsg
+94d5ebf623e030ec382fab7b2625327cb525d830cbfa0c5a25355ae5a87e8bcd  31-ui-tails-2/tails/governor2/barrack.png
+5e6ef0a560f5afc70f2a8c7298b05f0ceb8d82bcc6bcfcfba7f425d91733dba0  31-ui-tails-2/tails/governor2/enter.png
+4122add2ebcf19c38c85bcca95ed1cb31de4ee77319b95675139f6fbc45e82cf  31-ui-tails-2/tails/governor2/gov2-0.png
+d2e2cf0699671f7b83a772f9af14dc8e348f20fbc9db49a6272aa6ca7d618d93  31-ui-tails-2/tails/governor2/gov2-1.png
+8977377bc4070a12ebbe8e8f77f3fa46ffc226c0efe0f91e3212ecb5951eb460  31-ui-tails-2/tails/governor2/run.json
+04a18b03cb820ff2fd0ace5f85cc916c71f8e133ec9772800c94859fc7a9f605  31-ui-tails-2/tails/nojewel/after.tsg
+16a36d74ac20b586aeffeed9a27eda3ede1fd5bfc76177ee7c124337fbe3fa89  31-ui-tails-2/tails/nojewel/enter.png
+44ea72c4104fc7660a8747455c3197a76a295c39b5e2d246011b52efa9ae951f  31-ui-tails-2/tails/nojewel/hint.png
+b514d92564a7594fa0b34348d49fa71f16e73f6fcc632559fb6925e086fa2eee  31-ui-tails-2/tails/nojewel/hint2.png
+f5a391ea96391c0e6912434ad0cdf182d5e54411954b7f592d502547feffa48e  31-ui-tails-2/tails/nojewel/inside.png
+e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  31-ui-tails-2/tails/nojewel/menu.png
+e02c25f591213212f003909148cf3f3bc4445530ce0ae7faf6640001455286f4  31-ui-tails-2/tails/nojewel/pyr.png
+90ffe630c547e9d3a3b89bb61f0673026a5ed9c831d7ad59ab75462baddc089f  31-ui-tails-2/tails/nojewel/run.json
+9a5172e83d482ced7939c232c594e2d96e9e80e69fee409134fbdcff440d2997  31-ui-tails-2/tails/noxp/after.tsg
+143cb9abe76965108d8ab76323ca80f84710fb8fe68515f800ebe03bfb92715b  31-ui-tails-2/tails/noxp/enter.png
+9455076557ff774b661025e746c2df12fdbb43cd2a5fa6bfd632a922b5c4156e  31-ui-tails-2/tails/noxp/hint.png
+924e8d324c66357876b43e4d9e3e3cc7b1d01942479c1188226f3b9d4051a561  31-ui-tails-2/tails/noxp/hint2.png
+cc9c2a4c13fd445030d6b47fae79f390cc36a1ffb2b3931b4a46b013ab6951c8  31-ui-tails-2/tails/noxp/inside.png
+e3209a39cdaca2b190339ea1e9ac6304e86b55d1521828eaaebd6972fc90350f  31-ui-tails-2/tails/noxp/menu.png
+b0ddabcd6ea0bdfe2110aabd4274f5f01bcd9f2cc8f90a6a4c655e98b207586b  31-ui-tails-2/tails/noxp/pyr.png
+444e42d7e50066a83e4b45e3a1b1771055ce706f45d3f9cdc5b5c52c26978152  31-ui-tails-2/tails/noxp/run.json
