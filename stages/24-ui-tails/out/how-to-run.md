@@ -56,3 +56,20 @@
 - Кусок Е2: трасса эталона по кадрам (рабы и стройка) — `python3 -I stages/24-ui-tails/src/build_trace.py record` (под блокировкой
   этапа 0, ~1 мин), результат — `work/24-ui-tails/build-trace/<имя>/trace.jsonl` и `build.sound.log`; тесты —
   `cd port && npx vitest run tests/far-order-e2.test.ts tests/sound/scenarios.test.ts -t "build-1|назнач|очеред|стройк"`.
+
+## Кусок В — подсказка под курсором в полосе сообщений провинции
+
+- Игра (`/play.html`, провинция): наведите курсор на кнопку верхней полосы — внизу чёрным «Province Info Panel (I)», «Game
+  Settings (O)»…; на кувшин маны — «0 mana of Sun sphere»; на дату, драгоценности; на человека — имя касты («Slave»,
+  «Commander», «Jarakhi»); на Circle of Birth — длинная строка едет «маятником». При сообщении в полосе подсказка видна ~1 с
+  после движения мыши (10 кадров), потом снова сообщение. Кнопки −/+ касты в панели постройки, Ceremony пирамиды, «назад» cVOBldMen —
+  свои строки.
+- Лаборатория, вид `msgbar` (`at=x,y` — курсор, `bld=N` — панель постройки N, `ticks` — кадров после наведения; строка
+  состояния — подсказка и +0x7c):
+  - `?view=msgbar&state=init&at=250,10` — «Province Info Panel (I)»;
+  - `?view=msgbar&state=built/help-birth&at=320,300&ticks=60` — Circle of Birth, строка едет;
+  - `?view=msgbar&state=built/help-pyramid-nopriest&bld=481&at=708,473&modules=magic=original` — Ceremony: NoPriest;
+    `help-pyramid-noxp`, `help-pyramid-nojewel` — то же место, NoXP / «You need 200 jewels for the ceremony».
+- Тесты: `cd port && npx vitest run tests/hover-help.test.ts tests/help-frames.test.ts tests/msgbar.test.ts`.
+- Кадры эталона: `python3 -I stages/24-ui-tails/src/help_frames.py shoot` (под блокировкой этапа 0, ~3 мин, два сеанса),
+  манифест — `manifest`.

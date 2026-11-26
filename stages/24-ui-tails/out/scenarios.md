@@ -125,3 +125,26 @@ cProvince::vslot60 — AssignMan, затем Man_CmdToBuilding). Новых за
 
 Пути отдельных рабов у порта и эталона расходятся на клетку уже с pf 398 (например, №839 (133,231) у эталона, (132,232) у порта),
 но вход первого (№1279) — кадр в кадр. Не разбиралось ❓.
+
+## Кусок В — подсказка под курсором в полосе сообщений провинции (критерии 3, 4, 7)
+
+**Как устроено (📖 по коду, ✅ памятью и кадрами эталона).** Цикл экрана провинции FUN_080bb590 (0x80bbb30…0x80bbbb0) каждый
+кадр: курсор сдвинулся (Intuition +0xa0/+0xa4) или в полосе нет сообщений (+0x90 = 0), и фокус есть (Intuition +0xac) —
+полоса +0x78 = фокус->GetHelpText(), +0x7c = 10. GetHelpText (libmvos 0x8fb60) — своя строка +0x50 или родителя. Process
+0x818c640: показывается подсказка, если +0x78 ≠ 0 и (+0x7c ≠ 0 или текущего сообщения нет); +0x7c −1. Paint 0x818e4f0 —
+small_black, то же место и «маятник», что у сообщений; строка «NULL» (фоны) не рисуется — рисуется текущее сообщение.
+Что под курсором — конструктор cVOProvince FUN_080bc060 (строки кнопок верхней полосы, фонов), cVODate, cVOJewel,
+cVOManaJug::GetHelpText 0x81a12c0, cVOProvinceMap::GetHelpText 0x80bf450 (человек под курсором — имя касты vslot44; в ближнем
+виде — тайл клетки: 0x2aa/0x299 Circle of Birth, 0x3e4…0x3e7 Circle of Magic), кнопки панелей — `button.help`.
+Порт: `port/src/app/hover-help.ts` (что под курсором), `app/msgbar.ts` (`msgBarHover`, Process/Paint с «NULL»),
+`app/session.ts` (кадр провинции: Process, затем подсказка), `app/msgbar-lab.ts` (вид `msgbar`: `at=`, `bld=`).
+
+| Что | Чем | Тест | Результат |
+|---|---|---|---|
+| Подсказка в полосе: место, шрифт small_black, текст, «маятник» длинной строки | 15 кадров `stages/24-ui-tails/src/help_frames.py` (новая партия, провинция 25, до первой подсказки обучения — сообщений нет; два сеанса; `work/24-ui-tails/help/`, манифест `out/manifest-help-frames.sha256`): Circle of Birth ×3 (+0x84 = 3, 50, 105), кнопки info, sound, far, sp, кувшин маны Sun, дата, драгоценности, нижняя полоса и фон верхней («NULL» — пусто), трое людей (Jarakhi, Commander, Swordsman) | `tests/help-frames.test.ts` | ✅ вся нижняя полоса (0, 0x240, 800×24) — 100 % на всех 15 (маска — только курсор 40×40 на кадре `bar`, курсор на самой полосе); Circle of Birth на +0x84 = 50 и 105 сходится только со сдвигом «маятника» |
+| Что под курсором = GetHelpText оригинала | строка +0x78 из памяти игры на тех же 15 кадрах против `provinceHelp` порта в той же точке (камера — из памяти cProvince +0x40dc0) | `tests/help-frames.test.ts` «строка в памяти» | ✅ 15/15 (кнопки, поля, «NULL», тайл, имена людей; человек под курсором в памяти +0x40e44 ≠ 0 ровно на кадрах `man-*`) |
+| +0x7c между кадрами = 10 | метки памяти тех же кадров | там же | ✅ 15/15 → подсказка ставится после Process 0x40 кадра (порт: `msgFrame` — Process, затем `msgBarHover`) |
+| Подсказка кнопки панели постройки (Ceremony серая — NoPriest; emv cVOBldMen) | кадры этапа 16 `a-pyr-empty/pyr-empty-hint`, `a-pyr/pyr-in-hint`, `a-pyr/men-back-hint` (`work/16-panels-rest/a/frames`, манифест этапа 16): тест этапа 16 сверял только боковую панель | `tests/help-frames.test.ts` «кадры этапа 16» | ✅ нижняя полоса 100 % на 3 кадрах («No appropriate priest in the building», «Back to the building info») |
+| Ввод → полоса | AppSession: движение мыши на кнопку Province Info → в полосе её строка, +0x7c = 10; на фон — «NULL», пусто | `tests/hover-help.test.ts` «ввод → полоса» | ✅ |
+| Кнопки верхней полосы (11), дата, драгоценности, кувшины (5 сфер, «%d mana of … sphere»), фоны, тайлы, клетка под точкой, −/+ cVOBldMIB | код FUN_080bc060, 0x80bebf0, 0x80be950, 0x81a12c0, 0x80bf450, 0x80e0b00; english.sdb | `tests/hover-help.test.ts` | ✅ юнит; кадрами — кнопки info/sound/far/sp, кувшин Sun, дата, драгоценности (остальные кнопки — тот же код, 📖) |
+| NoXP / NoJewel (Ceremony) | состояния `built/help-pyramid-noxp`, `-nojewel` (лаборатория); кадра нет | `tests/hover-help.test.ts` «лаборатория» | 📖 (NoXP — текст ✅ глазами этапом 16; NoJewel — кадра нет, см. assumptions) |
