@@ -117,7 +117,7 @@ export function manHelp(res: Resources, m: Man): HelpRef | null {
   return k && res.sdb().entries.some(e => e.key === k) ? entry(res, k) : null;
 }
 
-/** Человек под точкой окна карты (cProvince +0x40e44: FUN_081dd510 ближний / FUN_081dd990 дальний вид); вне окна — null ❓
+/** Человек под точкой окна карты (cProvince +0x40e44: FUN_081dd510 ближний / FUN_081dd990 дальний вид); вне окна — null (допущение этапа 31, assumptions.md)
  *  (у оригинала поле ставится при движении мыши над картой; сбрасывается ли вне карты — не разобрано). */
 export function manUnderPointer(s: HelpScreen, p: Pt): Man | null {
   const win = mapWindow(s.panel, s.slide);

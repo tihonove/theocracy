@@ -24,8 +24,8 @@ import { tsFiles } from './lib/scan.ts';
 
 const OUT = join(repoRoot, 'stages/14-panels/out');
 const PORT = join(repoRoot, 'port');
-// этап 16 дописывает свои строки §2–§4 в stages/16-panels-rest/out/panels.md (те же таблицы); номера строк — от начала склейки
-const doc = [join(OUT, 'panels.md'), join(repoRoot, 'stages/16-panels-rest/out/panels.md')].filter(f => existsSync(f)).map(f => readFileSync(f, 'utf8')).join('\n');
+// этап 16 дописывает свои строки §2–§4 в stages/16-panels-rest/out/panels.md (те же таблицы), этап 31 — в stages/31-ui-tails-2/out/panels.md; номера строк — от начала склейки
+const doc = [join(OUT, 'panels.md'), join(repoRoot, 'stages/16-panels-rest/out/panels.md'), join(repoRoot, 'stages/31-ui-tails-2/out/panels.md')].filter(f => existsSync(f)).map(f => readFileSync(f, 'utf8')).join('\n');
 /** Источник: функция/адрес оригинала, класс вида или файл данных. */
 const SOURCE = /FUN_[0-9a-f]{8}|0x[0-9a-f]{5,}|DAT_[0-9a-f]+|\bc[A-Z][A-Za-z0-9]+(::\w+)?|\.c:\d+/;
 /** Действия приложения (не команды ядра): кнопки шлют их тем же путём. */

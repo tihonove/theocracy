@@ -9,7 +9,7 @@ const PROV_25 = 0x19; // число: провинция 25 (Halls of Freedom)
 const SLAVE = 25; // число: каста раба
 /** Первый раб провинции 25 init.dat — №794 (становится жрецом). */
 export const HELP_PRIEST = 794; // число: индекс человека init.dat
-/** Герой init.dat с двумя предметами (Spearman_Hero №768: Immortal Shield — тип 9, Grappling Spears — тип 32). */
+/** Герой init.dat с двумя предметами (Spearman_Hero №768: Immortal Shield — тип 9, Grappling Spears — тип 32; второй заменяется). */
 export const HELP_HERO = 768; // число: индекс человека init.dat
 const p25 = (s: GameState): Province => s.save.game.realm.provinces.items[PROV_25]!;
 
@@ -24,6 +24,7 @@ function priest(s: GameState, caste: number, sphere: number, high: boolean): Gam
 
 const SUN_PRIEST = 0, MOON_PRIEST = 21, NATURE_PRIEST = 23; // число: касты жрецов сфер 0, 1, 3 (как panels-man-priests этапа 14)
 const SUN = 0, MOON = 1, NATURE = 3; // число: сферы (SPHERE)
+const AXE_OF_FLAME = 14; // число: тип предмета (heroes-items.md §2, MI_AF)
 
 export const HELP_SPELL_STATES: readonly BuiltState[] = [
   {
@@ -54,10 +55,10 @@ export const HELP_SPELL_STATES: readonly BuiltState[] = [
   {
     id: 'help-item-hero',
     title: 'Подсказка кнопки предмета: герой с двумя предметами',
-    description: `init.dat как есть: герой №${HELP_HERO} (Spearman_Hero) несёт Immortal Shield (тип 9) и Grappling Spears (тип 32). Курсор на кнопке ` +
-      'первого предмета — «Immortal Shield» (MI_SI: cVOMagicItemPanel::vslot2 0x80d2a20 — +0x50 кнопки = текст записи item+0xc), второго — ' +
-      '«Grappling Spears» (MI_SG). Те же кнопки ✅ память эталона (a5-new-items: Mask of the Brave, Axe of Flame). ' +
+    description: `init.dat: герой №${HELP_HERO} (Spearman_Hero) несёт Immortal Shield (тип 9), второй предмет (Grappling Spears) заменён на Axe of ` +
+      'Flame (тип 14). Курсор на кнопке первого предмета — «Immortal Shield» (MI_SI: cVOMagicItemPanel::vslot2 0x80d2a20 — +0x50 кнопки = текст ' +
+      'записи item+0xc), второго — «Axe of Flame» (MI_AF, ✅ память и кадр эталона a5-new-items). ' +
       `Адрес: view=msgbar&state=built/help-item-hero&men=${HELP_HERO}&at=680,390 (второй — at=750,390).`,
-    build: s => s,
+    build: s => { const h = menOf(p25(s).men[0]!).find((x: Man) => x.index === HELP_HERO)!; h.items[1] = { ...h.items[1]!, type: AXE_OF_FLAME }; return s; },
   },
 ];

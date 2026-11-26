@@ -122,7 +122,7 @@ describe('лаборатория: состояния built/help-spell-*, help-it
       ['help-spell-sun-high', `men=${HELP_PRIEST}&at=756,489`, 'Ring of Flame - 500 mana - Attack spell - Select a region to cast this spell'],
       ['help-spell-nature-high', `men=${HELP_PRIEST}&at=709,489`, 'Help from Nature - 400 mana - Defence spell that works on your units - Select one of your units to cast this spell'],
       ['help-item-hero', `men=${HELP_HERO}&at=680,390`, 'Immortal Shield'],
-      ['help-item-hero', `men=${HELP_HERO}&at=750,390`, 'Grappling Spears'],
+      ['help-item-hero', `men=${HELP_HERO}&at=750,390`, 'Axe of Flame'],
     ];
     for (const [id, q, text] of cases) {
       const st = HELP_SPELL_STATES.find(x => x.id === id)!.build(init(), env);

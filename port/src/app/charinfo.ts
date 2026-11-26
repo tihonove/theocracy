@@ -8,7 +8,7 @@
 //      наведённого (FUN_080c6810 на +0x70 панели).
 // Отсюда у эталона портрет Comm1 после подбора предмета — «Axe of Flame - Click here…» (курсор последним стоял на предмете —
 // cMitemObj::vslot44 — имя предмета) ✅ память (help-panels, a5-new-items).
-// Состояние — сеанс (не сохранение): после загрузки — пусто (имя выделенного) ❓.
+// Состояние — сеанс (не сохранение): после загрузки — пусто (имя выделенного) — допущение, stages/31-ui-tails-2/out/assumptions.md.
 
 import type { Man } from '../core/index.ts';
 import { manClass } from '../view/panels/index.ts';
