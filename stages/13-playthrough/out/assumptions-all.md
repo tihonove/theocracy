@@ -43,7 +43,7 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 131 | 38 | 26 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 139 | 43 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 79 | 7 | 15 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 123 | 51 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 154 | 42 | 42 |
@@ -59,7 +59,7 @@
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| **всего** | 16 документов | 1074 | 334 | 349 |
+| **всего** | 16 документов | 1082 | 339 | 349 |
 
 <a id="этап-5-core"></a>
 
@@ -307,6 +307,14 @@
 - `port/src/core/step.ts` — `// боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)`
 - `port/states/built/ai-tactics.ts` — `const PCT = 100; // число: качество 100 %, если у племени нет записи ❓`
 - `port/states/built/ai-tactics.ts` — `*  cMan::cMan (manExtraOf), характеристики — Man_RecalcStats новичка с качеством племени ❓ (сытость, направление — раба). */`
+- `port/states/built/anim.ts` — `*  характеристики — как у консольного человека этой касты (Man_RecalcStats, новичок) ❓. */`
+- `port/states/built/anim.ts` — `recalcStats(m, s.save.game.tribes[PLAYER]?.unkRect ?? [100, 100, 100, 100], env!.params); // число: качество 100 %, если записи нет ❓`
+- `port/states/built/anim.ts` — `'(полупрозрачно) 📖; рядом mocsar (ключ). С эталоном не сверено ❓ (в сценах w25/h25/k25 роя в окне не было).',`
+- `port/states/built/anim.ts` — `'(5464, 1877) — Alfa и ключ вместе 📖. С эталоном не сверено ❓.',`
+- `port/states/built/anim.ts` — `'разные спрайты data/mapanim (ключ и Alfa) 📖. С эталоном не сверено ❓.',`
+- `port/states/built/anim.ts` — `'кадров) в точке клетки цели (cBullet::vslot2 📖). С эталоном кадром не сверено ❓.',`
+- `port/states/built/anim.ts` — `'по живой цели — musketboom.spn (9 кадров) 📖. С эталоном не сверено ❓.',`
+- `port/states/built/anim.ts` — `'сверено ❓.',`
 - `port/states/built/index.ts` — `// и комментарии src/core/save/types.ts; пометки ✅ эталон / 📖 код / ❓ предположение). Каждое состояние проходит`
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
 - `port/states/built/index.ts` — `'(iMissionHandler, 📖 = день Realm − 1 по образцам ❓) сдвинута на столько же. Прочие даты (события, отношения) не тронуты ❓.',`
@@ -1040,6 +1048,7 @@
 - `port/src/app/combat-orders.ts` — `// разобрано ❓; правило выше — по указателям этапа 14 (attack над врагом, enter над постройкой).`
 - `port/src/app/combat-view.ts` — `//     точки к новой на 32 направления (угол от «вверх» по часовой; округление ⌊n·θ/2π + 0.5⌋ ❓ — режим FPU не задан явно).`
 - `port/src/app/combat-view.ts` — `/** FUN_08146500: направление от a к b (0 — вверх, по часовой), 32 доли ❓ округление. */`
+- `port/src/combat/animufo.ts` — `//   считается без вспышек — как было до этапа 25 ❓). Правило «шагает ли узел в кадре создания» (обход берёт следующий ДО`
 - `port/src/combat/battle.ts` — `// переход людей — capture.ts; GAME OVER — ядро (core/gameend.ts) при выходе в Realm. Пометки: ✅ эталон / 📖 код / ❓.`
 - `port/src/combat/battle.ts` — `// точки входа (cEnterPosition с людьми) и миссии (№43, MissionList_AnyKeepsBattle) — этап 12 ❓`
 - `port/src/combat/battle.ts` — `*  игрока начинается с DAT_0865a980 (бежавшие из автобоя — в тактическом бою 0). Строка People — сумма ❓ (рисует вид).`
@@ -1134,7 +1143,6 @@
 - `port/src/combat/tactics-ops.ts` — `if (w) return w.includes(m.caste) && (m.workBuilding ?? 0) === b.index && b.index !== 0; // место работы (vslot 0xf0) ❓ = workBuilding`
 - `port/src/core/gameend.ts` — `// миссий (этап 12) — реагирует на исход (у оригинала — vslot +0x18 обработчика миссий с кодом). Пометки: ✅ / 📖 / ❓.`
 - `port/src/view/province/missiles.ts` — `//   cBullet (мушкет, пушка): data/8/bullet/bullet.raw (2×2) в ту же точку ❓ (vslot3 cBullet не разобран — как cArrow`
-- `port/src/view/province/missiles.ts` — `//     без направления; вспышки gunshoot/musketshoot, взрыв gunboom/musketboom — cAnimUFO, не рисуются ❓).`
 - `port/src/view/province/missiles.ts` — `/** Палитра экрана — у спрайтов снарядов своей нет (SPR1 ❓ как у знаков жрецов) — people.ts SCREEN_PALETTE. */`
 - `port/states/built/combat.ts` — `/** Наибольший номер человека в сохранении — новые «консольные» люди берут следующие ❓ (как states/built/economy.ts). */`
 - `port/states/built/combat.ts` — `*  (сфера, обзор, сопротивление, лишние поля класса — manExtraOf), характеристики — Man_RecalcStats (новичок) ❓. */`

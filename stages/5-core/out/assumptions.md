@@ -238,6 +238,14 @@
 - `port/src/core/step.ts` — `// боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)`
 - `port/states/built/ai-tactics.ts` — `const PCT = 100; // число: качество 100 %, если у племени нет записи ❓`
 - `port/states/built/ai-tactics.ts` — `*  cMan::cMan (manExtraOf), характеристики — Man_RecalcStats новичка с качеством племени ❓ (сытость, направление — раба). */`
+- `port/states/built/anim.ts` — `*  характеристики — как у консольного человека этой касты (Man_RecalcStats, новичок) ❓. */`
+- `port/states/built/anim.ts` — `recalcStats(m, s.save.game.tribes[PLAYER]?.unkRect ?? [100, 100, 100, 100], env!.params); // число: качество 100 %, если записи нет ❓`
+- `port/states/built/anim.ts` — `'(полупрозрачно) 📖; рядом mocsar (ключ). С эталоном не сверено ❓ (в сценах w25/h25/k25 роя в окне не было).',`
+- `port/states/built/anim.ts` — `'(5464, 1877) — Alfa и ключ вместе 📖. С эталоном не сверено ❓.',`
+- `port/states/built/anim.ts` — `'разные спрайты data/mapanim (ключ и Alfa) 📖. С эталоном не сверено ❓.',`
+- `port/states/built/anim.ts` — `'кадров) в точке клетки цели (cBullet::vslot2 📖). С эталоном кадром не сверено ❓.',`
+- `port/states/built/anim.ts` — `'по живой цели — musketboom.spn (9 кадров) 📖. С эталоном не сверено ❓.',`
+- `port/states/built/anim.ts` — `'сверено ❓.',`
 - `port/states/built/index.ts` — `// и комментарии src/core/save/types.ts; пометки ✅ эталон / 📖 код / ❓ предположение). Каждое состояние проходит`
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
 - `port/states/built/index.ts` — `'(iMissionHandler, 📖 = день Realm − 1 по образцам ❓) сдвинута на столько же. Прочие даты (события, отношения) не тронуты ❓.',`
