@@ -12,3 +12,4 @@ export * from './fog.ts';
 export * from './radar.ts';
 export * from './tables.gen.ts';
 export * from './missiles.ts';
+export * from './anim.ts';
