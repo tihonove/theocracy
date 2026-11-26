@@ -30,7 +30,7 @@
 // Escape (eKeyCode 1, FUN_081e72f0): без врагов в провинции (vslot43 = hostilesPresent = 0) — выход в Realm; с врагами
 //   оригинал спрашивает (окно cVOProvExit) — этап 14: src/app/panels/windows.ts, решает оболочка (shell.ts).
 
-import { type Building, type Man, type Province } from '../core/index.ts';
+import { menOf, type Building, type GameState, type Man, type Province } from '../core/index.ts';
 import type { Region } from '../input/index.ts';
 import { combatPose } from './combat-view.ts';
 import type { Resources } from '../view/resources.ts';
@@ -114,6 +114,38 @@ export function setView<T extends ProvCamLike>(c: T, to: ViewId, ctx: ProvinceCt
   else if (to === c.viewId) return c;
   // с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же
   return withInput({ ...c, viewId: to, view }, i => ({ ...i, drag: null, mouse: 0 }));
+}
+
+const ENTRY_DIV = 3; // число: cProvince::vslot1 — piVar6[3] / 3, piVar6[4] / 3 (клетка людей → клетка карты)
+
+/**
+ * Камера входа к своим у точки входа (cProvince::vslot1 0x81c81d0, после FUN_081ca040 и cBattleAI::Init) 📖: на каждую
+ * непустую точку входа, где люди игрока (FUN_081c6470 — пуста ли, FUN_081c64a0 — племя её людей), — вид 0 (enterView = 0),
+ * камера на точку: x = (ex/3)·CELL_W − w/2, y = ((ey/3)·CELL_H >> 1) − h/2 (ex, ey — клетка людей), BoundCoord1
+ * (FUN_081d90a0). Затем конец входа: enterView 0 → FUN_081d8970(точка (0, 0)) от текущего вида провинции (prev): из
+ * дальнего — «Change View to 1 from 2» (farToNear от точки (0, 0), BoundCoord1); из ближнего — ничего; с карты (вид 2, по
+ * радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,
+ * won.tsg — viewX 0, viewY 3714, enterView 0. `at` — точка входа (последняя по порядку с людьми игрока).
+ */
+/** Точка входа провинции, на которую оригинал поставит камеру при входе (последняя по порядку непустая точка, первый человек
+ *  которой — племени игрока; cProvince::vslot1); нет — null. Читать ДО команды входа: вход переводит людей точек в провинцию. */
+export function playerEntryPoint(s: GameState, province: number, player: number): Pt | null {
+  let at: Pt | null = null;
+  for (const e of s.save.game.realm.provinces.items[province]?.enterPositions ?? []) {
+    const first = menOf(e.men)[0];
+    if (first && first.tribe === player) at = { x: e.x, y: e.y };
+  }
+  return at;
+}
+
+export function entryCamera<T extends ProvCamLike>(c: T, prev: ViewId, at: Pt, ctx: ProvinceCtx): T {
+  const win = winOf(c);
+  let view = bound(c, {
+    x: Math.trunc(at.x / ENTRY_DIV) * CELL_W - (win.w >> 1),
+    y: ((Math.trunc(at.y / ENTRY_DIV) * CELL_H) >>> 1) - (win.h >> 1),
+  }, ctx, VIEW_NEAR);
+  if (prev === VIEW_FAR) view = bound(c, farToNear(view, { x: 0, y: 0 }, win), ctx, VIEW_NEAR);
+  return withInput({ ...c, viewId: VIEW_NEAR, view }, i => ({ ...i, drag: null, mouse: 0 }));
 }
 
 /** Клавиша на экране провинции (кроме Escape — его обрабатывает оболочка). */
