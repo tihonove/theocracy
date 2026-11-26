@@ -34,6 +34,7 @@ import { magicExactView } from '../app/magic-exact-lab.ts';
 import { slideView } from '../app/side-slide-lab.ts';
 import { farOrdersView } from '../app/far-orders-lab.ts';
 import { msgBarView } from '../app/msgbar-lab.ts';
+import { infoHelpView } from '../app/info-help-lab.ts';
 import { tentView } from '../app/tent-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { animViews } from './anim-lab.ts';
@@ -267,6 +268,7 @@ export const VIEWS: LabView[] = [
   slideView(renderFrameInto), // этап 24: src/app/side-slide-lab.ts (выезд боковой панели)
   farOrdersView(renderFrameInto), // этап 24, кусок Е: src/app/far-orders-lab.ts (выделение и приказ в дальнем виде)
   msgBarView(renderFrameInto, provinceLabOpts), // этап 24, кусок Б: src/app/msgbar-lab.ts (полоса сообщений: предупреждения cWarningMsg)
+  infoHelpView(renderFrameInto), // этап 31, кусок Б: src/app/info-help-lab.ts (полоса подсказок Province Info)
   tentView(renderFrameInto), // этап 24, кусок Г: src/app/tent-lab.ts (палатка/постройка «в руке» под курсором)
   ...animViews(renderFrameInto), // этап 25: src/lab/anim-lab.ts (живая карта: вода, cMapAnim, птицы, постройки, cAnimUFO, жрец)
 ];

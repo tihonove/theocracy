@@ -50,6 +50,8 @@ const GHOST = 10, DYING = 2, NO_MAN_SLOT = 0x2a; // число: Man.doing 10/2 �
 const LIST_H = 0x87; // число: FUN_0808c640 — высота области (+0xa4 = 0x87)
 const ITEM_H = 0x26, ICON_DX = 10, COLS = 3; // число: cVOScrollItem — высота 0x26; значок + 10; FUN_0808c020 — 3 в ряд
 const NO_SLOT = 0x3a; // число: FUN_0807f6c0 — default 0x3a (не показывать)
+/** Раскладка списков (этап 31, кусок Б — объекты подсказок info-help.ts): места FUN_0808c640, область, высота, элемент. */
+export const INFO_LIST_LAYOUT = { lists: LISTS, area: AREA, listH: LIST_H, itemH: ITEM_H, cols: COLS, noSlot: NO_SLOT, noManSlot: NO_MAN_SLOT } as const;
 
 export const INFO_BUTTONS = [
   { id: 'info-ok', x: 0x2a1, y: 2, img: 'data/provinfo/g1.raw', pressedImg: 'data/provinfo/g1b.raw', key: 'provinfo_exit', ui: 'info-close', hotkeys: [0x48, 1, 0x14] }, // число: FUN_0807b7e0 (0x2a1, 2); выход — Enter, Escape, i (notes/realm-info.md 📖)

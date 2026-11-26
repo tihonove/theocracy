@@ -215,6 +215,15 @@ const FOOD_OK = [[0x80, 0xc0, 0x80], [0x40, 0xc0, 0x40], [0, 0xc0, 0]] as const,
 const STORE = { x: 0x154, y: 0x1fe, tw: 0xc3, th: 0x14, ty: 5, hx: 200, hy: 3, n1: 10, n2: 0x3c, ny: 2, digits: 6, slashX: 0xff, slashY: 5 }; // число: cVOStorePanel ctor / vslot1
 export const GOVERNOR_BTN = { x: 0x2d, y: 0xf7, img: 'data/provinfo/govern0.raw', pressedImg: 'data/provinfo/govern1.raw', msg: 0x802 }; // число: FUN_0807b7e0 — cVOAButton (0x2d, 0xf7), 0x802
 const MSG_PLUS = 0x2000, MSG_MINUS = 0x2001; // число: FUN_08080160 — сообщения кнопок cVOValueBox
+/** Раскладка окон (этап 31, кусок Б — объекты подсказок info-help.ts). */
+export const INFO_WIN_LAYOUT = { health: HEALTH, birth: BIRTH, stat: STAT, col: COL, rowKind: ROW_KIND, trashY: TRASH_Y, edu: EDU, food: FOOD, store: STORE, nw: NW } as const;
+/** Строки окна еды видны (FoodWindow_RecalcBalance убирает строку без едоков): люди, ламы, ягуары. */
+export function foodRowsShown(c: PanelCtx): boolean[] {
+  const p = prov(c);
+  if (!p) return [false, false, false];
+  const n = eaters(p);
+  return FOOD_VALUES.map((name, i) => foodRowShown(valueNum(name)(c), n[i]!));
+}
 
 export function infoWindowFiles(): string[] {
   return [FONT, RED, EDU.on, EDU.off, VALUE_BOX.plus, VALUE_BOX.plusDown, VALUE_BOX.minus, VALUE_BOX.minusDown, ...FOOD_ICONS, FOOD_LINE, GOVERNOR_BTN.img, GOVERNOR_BTN.pressedImg, JOB_FILES.track, JOB_FILES.knob];

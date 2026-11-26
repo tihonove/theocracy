@@ -20,9 +20,10 @@ import {
 } from '../view/panels/index.ts';
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
-import { PROPHECY_TRIBE } from '../view/province/index.ts';
+import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
 import { menOf, readGameSettings, writeGameSettings, type Province, type UiSound } from '../core/index.ts';
-import { paintModePointer, paintRealmPanels, realmPanelFiles, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
+import { paintModePointer, paintRealmPanels, realmPanelCtx, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
+import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
 import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
 import { emulateOff, hostilesPresent, paintWindows, windowCtx, windowsOpen, windowStack } from './panels/windows.ts';
@@ -527,6 +528,7 @@ export class AppSession {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
     if (this.missionTick(dtUs)) return; // этап 12: окно миссии открыто — партия стоит
+    this.infoBarTick(); // этап 31, кусок Б: кадр экрана Province Info — его полоса
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
     if (this.game && (this.shell.screen === 'game' || this.shell.screen === 'realm') && !this.shell.windows?.battleStat) {
@@ -565,6 +567,35 @@ export class AppSession {
     return g && i !== null && this.shell.screen === 'game' && sc?.kind === 'province' && sc.province === i ? i : null;
   }
   private infoWas = false;
+  /** Этап 31, кусок Б: полоса Province Info (FUN_0807b7e0 — своя на время экрана, app/info-help.ts) и курсор прошлого кадра. */
+  infoBar: { bar: MsgBar; ptr: { x: number; y: number } | null } | null = null;
+
+  /** Этап 31, кусок Б: Province Info открыт (из провинции или Realm) — контекст окна и фокус у него (окно поверх — нет). */
+  infoHelpCtx(): { ctx: PanelCtx; focus: boolean } | null {
+    if (this.shell.screen === 'game') {
+      const c = this.shell.prov, pc = this.panelCtx();
+      return c?.panels?.info && pc ? { ctx: pc, focus: !c.panels.storage } : null;
+    }
+    const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
+    if (!rp || !rc) return null;
+    const st = realmPanelStack(rp), k = st.map(x => x.panel).lastIndexOf(INFO_PANEL);
+    return k < 0 ? null : { ctx: realmPanelCtx(rc, st[k]!.province, null, st[k]!.pressed, st[k]!.trash), focus: k === st.length - 1 };
+  }
+
+  /** Этап 31, кусок Б: кадр экрана Province Info — Process полосы и подсказка под курсором; закрыт — полоса снята (часы
+   *  сообщений DAT_08646880 общие — провинции остаются). */
+  private infoBarTick(): void {
+    const ic = this.infoHelpCtx();
+    if (!ic) {
+      if (this.infoBar) { this.msgBar = { ...this.msgBar, clock: Math.max(this.msgBar.clock, this.infoBar.bar.clock) }; this.infoBar = null; }
+      return;
+    }
+    const ib = this.infoBar ?? { bar: infoBarOpen(this.msgBar.clock), ptr: null }, ptr = this.shell.pointer;
+    const moved = !ib.ptr || ib.ptr.x !== ptr.x || ib.ptr.y !== ptr.y;
+    this.infoBar = { bar: infoBarFrame(ib.bar, ic.focus ? infoHelpAt(ic.ctx, ptr) : null, moved, ic.focus), ptr: { ...ptr } };
+  }
+  /** Этап 31, кусок Б: текст полосы Province Info поверх его нижней полосы (fopanel3.raw рисует сам экран). */
+  private paintInfoBar(f: Frame): void { if (this.infoBar && this.res.has(LETTER_BUTTON)) paintMsgBar(f, this.res, this.infoBar.bar); }
 
   /** FUN_0807b7e0 (Province Info) из провинции: провинция не игрока (+0x40aae ≠ playerTribe; gameInfo +0x50 — в Prophecy 0 📖) —
    *  окна нет, «догона» нет, cWarningMsg warning_noprovinfo в полосу провинции (cProvince vtable[0x38] ≠ 0 — в провинции);
@@ -842,8 +873,9 @@ export class AppSession {
     if (!c?.panels?.info || !pc) return null;
     const sto = c.panels.storage; // этап 16, В1: Storage Limit поверх (кнопка Limit)
     return f => { // под окном фокус Info застыл на Limit (LIMIT_FOCUS); фокус и нажатая — окну
-      if (!sto) { paintPanel(f, INFO_PANEL, pc); return; }
+      if (!sto) { paintPanel(f, INFO_PANEL, pc); this.paintInfoBar(f); return; }
       paintPanel(f, INFO_PANEL, { ...pc, ui: { ...pc.ui, focus: LIMIT_FOCUS, down: null } });
+      this.paintInfoBar(f);
       paintPanel(f, storagePanel(sto), { ...pc, ui: { ...pc.ui, focus: this.shell.buttons.focus } });
     };
   }
@@ -873,6 +905,7 @@ export class AppSession {
       this.idOf(g), s ? [sc!.kind, sc!.kind === 'province' ? sc!.frames : -1, s.save.game.realm.day, s.flow, s.timer.locks,
         s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
       go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0,
+      this.infoBar ? [this.infoBar.bar.help ?? null, this.infoBar.bar.same, this.infoBar.bar.current] : 0, // этап 31, кусок Б
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
     ]) + shellKey(this.shell);
   }
@@ -903,7 +936,7 @@ export class AppSession {
     const rp = this.shell.screen === 'realm' ? this.shell.realmPanels : undefined, rc = rp ? this.realmPanelCtx() : null;
     const w = this.shell.windows;
     const overlay = rp && rc ? {
-      paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus) : undefined,
+      paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus, g => this.paintInfoBar(g)) : undefined,
       pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
     } : windowsOpen(w) || (this.shell.screen === 'game' && ps) ? {
       paint: windowsOpen(w) || this.missionWins.objectives ? (f: Frame) => {
