@@ -48,7 +48,7 @@ describe('кнопки без теста клика → команды-заго�
     const before0 = saveGame(app.game!.state);
     click(app, PALACE_AT);
     expect(app.shell.prov!.panels!.side.child).toBe('bld');
-    const mib = panelRegions(BLD_PANEL, app.panelCtx()!).find(r => /^mib-\d+$/.test(r.id) && Number(r.id.slice(4)) % 2 === 1); // число: нечётное — «добавить»
+    const mib = panelRegions(BLD_PANEL, app.panelCtx()!).find(r => /^mib-\d+$/.test(r.id) && Number(r.id.slice(4)) % 2 === 0); // число: чётное — «добавить» (cVOBldMIB::Notify 0x80e1f70)
     expect(mib, 'кнопка + касты в cVOBldMIB дворца').toBeDefined();
     click(app, inside(mib!.rect));
     app.tick(100_000);

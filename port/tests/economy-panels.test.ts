@@ -259,7 +259,7 @@ describe('кнопки панелей → команды экономики (eco
     const palace = prov(app.game!.state).buildings.find(b => b.index === app.shell.prov!.selectedBuilding)!;
     expect(palace.type).toBe(BOSSBLD);
     const steps: [string, (before: GameState) => Command][] = [
-      ['mib-203', st => ({ type: 'assignWorkers', tribe: 0, province: PROV, building: palace.index, caste: C.Slave,
+      ['mib-202', st => ({ type: 'assignWorkers', tribe: 0, province: PROV, building: palace.index, caste: C.Slave,
         count: workersPanel(prov(st), prov(st).buildings.find(b => b.index === palace.index)!, C.Slave).assigned + 1 })],
       ['bld-edu-31', () => ({ type: 'educate', tribe: 0, province: PROV, building: palace.index, caste: 31, count: palace.school!.educateCount })],
       ['bld-governor', () => ({ type: 'buyGovernor', tribe: 0, province: PROV, building: palace.index })],
@@ -420,7 +420,7 @@ describe('кнопки панелей → команды экономики (eco
   it('заглушка экономики: щелчок → команда панели как есть (unhandled), числа пусты', async () => {
     const app = await play('economy=stub');
     click(app, PALACE_AT);
-    click(app, center(region(app, BLD_PANEL, 'mib-203')!.rect)); app.tick(0);
+    click(app, center(region(app, BLD_PANEL, 'mib-202')!.rect)); app.tick(0);
     expect(unhandled(app).map(e => e.command.type)).toEqual(['assignMen']);
     expect(app.values()).toBe(STUB_VALUES);
     expect(app.panelCtx()!.values).toBe(STUB_VALUES);
