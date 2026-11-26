@@ -414,6 +414,8 @@ export type UiSound =
    *  FUN_081a3070); play — PlayLoop (тот же cAO — на новый канал); stop — Stop (FUN_081a30b0). Этап 24. */
   | { kind: 'sidePanel'; act: 'ensure' | 'play' | 'stop' }
   | { kind: 'governor' } | { kind: 'ceremony' } | { kind: 'demolish' }
+  /** Отказ места постройки «в руке» — в обработке нажатия (FUN_081e0510 case 5: FUN_081a3000(…, 0xb)); этап 24, кусок Г. */
+  | { kind: 'cannot' }
   /** Кнопка паузы cVOTime (сообщения «timevo» FUN_081af410: 0 — Press, 1 — Release; шлют запирание/отпирание времени Realm
    *  FUN_081f93f0 / FUN_081f9430 / FUN_081f9470): press — нажать (звук, если не нажата), release — отжать, click — щелчок
    *  мышью (нажата — отжать без звука, иначе нажать). События ядра paused/resumed звук разбирает сам. */

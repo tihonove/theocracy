@@ -22,7 +22,7 @@ import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
 import { KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
-import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, placingCamp, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { FAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
@@ -112,7 +112,11 @@ export type Action =
   // --- Settings Realm (этап 14): настройки игрока — сразу в состояние; write — OK: ещё +0x51 и файл .gamesettings
   | { type: 'settings'; settings: GameSettings; write: boolean }
   // --- миссии (этап 12): кнопка «mo» верхней полосы провинции (0x124, 3; сообщение 0xbf) / клавиша m — окно целей
-  | { type: 'missionObjectives' };
+  | { type: 'missionObjectives' }
+  // --- постройка «в руке» (этап 24, кусок Г): FUN_081e0510 case 5 — отказ места (vslot5 ≠ 0: cWarningMsg warning_bldplace_* по
+  //     коду DAT_0865a120 и звук 0xb — в обработке нажатия, постройка остаётся в руке); правая кнопка — сообщение 0x2c (снять)
+  | { type: 'placeRefused'; code: number }
+  | { type: 'placeCancel' };
 
 export function createShell(cursorFrames: number): ShellState {
   return {
@@ -177,6 +181,9 @@ export interface ShellHit {
   provPointer?(s: ShellState): ProvPointer | null;
   /** Приказ выделенным правой кнопкой в точке экрана (этап 8: app/combat-orders.ts) — команды ядра. */
   orders?(prov: ProvCam, x: number, y: number): Command[];
+  /** Код места постройки «в руке» в клетке (cBuilding::vslot5 0x81b3900 — DAT_0865a120; 0 — можно; этап 24, кусок Г). Нет —
+   *  проверяет только экономика в такте. */
+  placeError?(type: number, cell: { x: number; y: number }): number;
 }
 
 function goto(s: ShellState, screen: ScreenId, cursorFrames: number): ShellState {
@@ -280,6 +287,12 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
     if (!info && ph && r.fired.includes(PROV_SETTINGS_BUTTON)) { st.windows = { ...st.windows, settings: settingsUiOf(ph.ctx.state) }; selSync(s.prov, st.prov, pc, st.province, actions); return { state: { ...st, prov: { ...slideToggle(st.prov, pn.side.open), panels: pn } }, actions }; } // cVOProvince::Notify 0xba (этап 16, В2)
     const covered = (x: number, y: number) => !!ph && panelCovers(pn, ph.panels, x, y, st.prov?.slide?.off); // этап 24: посреди выезда — на своём месте
+    // правая кнопка по карте в mouseState 5 (FUN_081e0510 событие 2, case 5): FUN_081e0460(0x2c) — постройка из руки снята, кнопки
+    // build/sator отпущены, панель на место (session.ts, действие placeCancel); дальше — как обычно (приказ выделенным в виде < 2)
+    if (!info && e.kind === 'down' && e.button === RIGHT && pn.placing !== null && !covered(e.x, e.y) && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
+      pn = { ...pn, placing: null };
+      actions.push({ type: 'placeCancel' });
+    }
     if (info) { // Province Info — карта и клавиши провинции не работают; ползунки работ наместника (этап 15)
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
     }
@@ -293,10 +306,14 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && (st.prov.input?.mouse ?? 0) === 0
       && st.prov.viewId !== VIEW_MAP && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
       // постройка «в руке» (mouseState 5): щелчок по карте — на нажатие, в ближнем и дальнем виде (FUN_081e0510, событие 0, case 5:
-      // view < 2 → поставить — этап 21: С11 ✅ build-1, cannot на кадр нажатия); рамка не начинается
-      const cmd = placeCommand(pn, ph.ctx, ghostCell(pn.placing, e, st.prov.view, mapWindow(st.prov.panel, st.prov.slide?.off), st.prov.viewId));
-      if (cmd) actions.push({ type: 'command', command: cmd });
-      if (placingCamp(pn)) pn = { ...pn, placing: null }; // этап 20: лагерь поставлен — кнопка sator отпущена
+      // view < 2): место годно (vtable+0x1c = cBuilding::vslot5) — поставить (команда build; из руки её снимает событие
+      // buildingPlaced — session.ts), рамка не начинается. Негодно — отказ сразу (cWarningMsg + звук 0xb, действие placeRefused),
+      // постройка (и палатка лагеря) остаётся в руке, а щелчок идёт дальше как в mouseState 0 (switchD_081e1290_caseD_0: рамка
+      // dragX/dragY, сообщение 0x2b). Этап 24, кусок Г.
+      const cell = ghostCell(pn.placing, e, st.prov.view, mapWindow(st.prov.panel, st.prov.slide?.off), st.prov.viewId);
+      const code = hit?.placeError?.(pn.placing, cell) ?? 0;
+      if (code === 0) { const cmd = placeCommand(pn, ph.ctx, cell); if (cmd) actions.push({ type: 'command', command: cmd }); }
+      else { actions.push({ type: 'placeRefused', code }); st.prov = provMouseDown(st.prov, e, e.button, pc); }
     }
     else if (e.kind === 'down' && !s.buttons.focus && !covered(e.x, e.y)) st.prov = provMouseDown(st.prov, e, e.button, pc);
     else if (e.kind === 'up' && e.button === RIGHT && ph && covered(e.x, e.y)) { const sel = panelRightUp(pn, ph.ctx, ph.panels, e.x, e.y); if (sel) st.prov = { ...st.prov, selectedMen: sel }; } // этап 16, В1: только каста
@@ -386,7 +403,7 @@ const inMapWindow = (p: { x: number; y: number }, w: { x: number; y: number; w: 
 /** Клетка постройки «в руке» под точкой экрана — FUN_081dcb50 (событие 1 карты, mouseState 5) 📖: точка мира вида минус
  *  половина высоты следа (FUN_081b0a10 / FUN_081b0b00: ((+0xa0 + +0xa4)·cellH) >> 1), разбор полуклеток сетки вида (ближний —
  *  cellW1/H1, дальний — cellW2/H2) с диагоналями ромба. Щелчок ставит постройку в эту клетку (событие 0, case 5). */
-function ghostCell(type: number, p: { x: number; y: number }, view: { x: number; y: number }, win: { x: number; y: number; w: number; h: number }, viewId: number): { x: number; y: number } {
+export function ghostCell(type: number, p: { x: number; y: number }, view: { x: number; y: number }, win: { x: number; y: number; w: number; h: number }, viewId: number): { x: number; y: number } {
   // ближний вид — курсор со сдвигом на полвысоты рамки (placeCellUnder, этап 26 ✅ W0); дальний — как FUN_081dcb50
   const f = FOOTPRINTS[type];
   if (viewId !== VIEW_FAR) return placeCellUnder(p, view, win, f?.w ?? 0, f?.h ?? 0);

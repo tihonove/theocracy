@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, manSelectOf, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, ghostCell, manSelectOf, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
 import { provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -36,6 +36,8 @@ import { MissionWindows, missionsReal, objectivesEnabled } from './missions/wind
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
 import { provinceTerrain } from './terrain.ts';
+import { mapFlags, placeError, PLACE_WARNING } from '../economy/index.ts';
+import { ghostFiles, VIEW_MAP, type Ghost } from '../view/province/index.ts';
 import { combatFiles, combatPose } from './combat-view.ts';
 import { hasDragon } from './dragon-view.ts';
 import { hasPunt } from './punt-view.ts';
@@ -196,6 +198,7 @@ export class AppSession {
       provExit: () => this.provExitInfo(),
       provPointer: s => this.provPointerOf(s),
       orders: (c, x, y) => this.ordersOf(c, x, y),
+      placeError: (type, cell) => this.placeErrorAt(type, cell),
     };
   }
 
@@ -400,6 +403,12 @@ export class AppSession {
           for (const c of spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
         }
         break;
+      case 'placeRefused': { // этап 24, кусок Г: отказ места в обработке нажатия (FUN_081e0510 case 5) — cWarningMsg по коду DAT_0865a120
+        const w = PLACE_WARNING[a.code]?.key; // звук 0xb — soundActions (app/sound.ts)
+        if (w) this.msgBar = msgBarPost(this.msgBar, w);
+        break;
+      }
+      case 'placeCancel': this.placeMessage(); break; // правая кнопка в mouseState 5 — сообщение 0x2c
       case 'missionObjectives': { // этап 12: окно целей по первой миссии списка провинции (cVOMissionObjective)
         const g = this.game, i = this.shell.province;
         if (g && i !== null && objectivesEnabled(g.state, g.runner.modules, i)) this.pending = this.pending.then(() => this.missionWins.openObjectives(this.res, g.state, i));
@@ -654,10 +663,7 @@ export class AppSession {
       // FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21); отказ — постройка остаётся в руке
       if (e.type === 'buildingPlaced' && this.shell.screen === 'game' && e.province === this.shell.province && this.shell.prov?.panels?.placing === e.btype
         && this.game && e.tribe === playerTribeOf(this.game.state)) {
-        const prov = this.shell.prov, vm = slideViewMessage(prov.panel, prov); // 0x2c → FUN_080befe0: панель на место (этап 24)
-        this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...prov.panels!, placing: null } } };
-        this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
-        for (const act of vm.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
+        this.placeMessage();
       }
       if (e.type === 'outcome') this.outcomeCode = (e as GameEvent & { code?: number }).code ?? (e.result === 'won' ? GAME_WIN : GAME_AZTEC);
     }
@@ -665,6 +671,17 @@ export class AppSession {
     if (this.outcomeCode !== null && !this.shell.windows?.battleStat) { this.openGameOver(this.outcomeCode); this.outcomeCode = null; }
   }
   private outcomeCode: number | null = null;
+
+  /** Сообщение 0x2c провинции (FUN_081e0460 → cVOProvince::Notify 0xc2): постройки «в руке» больше нет (mouseState 0, кнопки
+   *  build/sator отпущены), FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ build-1 (этап 21) и панель на место (этап 24). */
+  private placeMessage(): void {
+    const prov = this.shell.prov;
+    if (!prov || !this.game) return;
+    const vm = slideViewMessage(prov.panel, prov);
+    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...(prov.panels ?? panelsIdle(prov.panel)), placing: null } } };
+    this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
+    for (const act of vm.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
+  }
 
   /** Открыть окно конца партии (файлы грузятся; до загрузки окно не рисуется). */
   openGameOver(code: number): void {
@@ -737,17 +754,40 @@ export class AppSession {
     const i = this.shell.province;
     if (!this.game || i === null || !this.shell.prov || this.shell.screen !== 'game') { this.filesKey = null; return; }
     const p = this.game.state.save.game.realm.provinces.items[i];
-    const key = p ? p.buildings.map(b => `${b.type}.${b.stage}.${b.upgraded ?? 0}`).join(',') : '';
+    const pl = this.shell.prov.panels?.placing ?? null; // этап 24, кусок Г: картинка постройки «в руке» (стадия 0)
+    const key = (p ? p.buildings.map(b => `${b.type}.${b.stage}.${b.upgraded ?? 0}`).join(',') : '') + `|${pl ?? ''}`;
     if (key === this.filesKey) return;
     const entered = this.filesKey === null; // экран провинции только что открыт — файлы загрузил вход (enterProvince)
     this.filesKey = key;
     if (entered) return;
     const state = this.game.state;
     this.pending = this.pending.then(async () => {
-      await this.res.load(screenFiles(screenOf(state, i).province));
+      await this.res.load([...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl) : [])]);
       await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));
     });
+  }
+
+  /** Код места постройки «в руке» в клетке открытой провинции — cBuilding::vslot5 0x81b3900 (экономика: placeError; племя —
+   *  игрока, как у FUN_081afeb0 / vslot10). Нет карты — 0 (проверит экономика в такте). Этап 24, кусок Г. */
+  private placeErrorAt(type: number, cell: { x: number; y: number }): number {
+    const i = this.shell.province, g = this.game;
+    if (i === null || !g) return 0;
+    const st = g.state, p = st.save.game.realm.provinces.items[i];
+    const t = p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p, true) : null;
+    if (!p || !t) return 0;
+    return placeError(st, p, { type, x: cell.x, y: cell.y, tribe: playerTribeOf(st) }, t, mapFlags(t, p), this.params);
+  }
+
+  /** Постройка «в руке» под курсором (cProvince::Paint шаг 7: showPlacing и placingOnMap — указатель в окне карты FUN_081e76a0;
+   *  клетка — FUN_081dcb50 по указателю; годность — vslot5). Нет — null. */
+  private ghostOf(c: ProvCam): Ghost | null {
+    const pn = c.panels, g = this.game;
+    if (!pn || pn.placing === null || pn.info || !g || c.viewId === VIEW_MAP) return null;
+    const win = mapWindow(c.panel, c.slide?.off), p = this.shell.pointer;
+    if (p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
+    const cell = ghostCell(pn.placing, p, c.view, win, c.viewId);
+    return { type: pn.placing, tribe: playerTribeOf(g.state), ...cell, ok: this.placeErrorAt(pn.placing, cell) === 0 };
   }
 
   /** Экран провинции для вида (null — провинция не открыта или её файлы ещё грузятся). */
@@ -765,7 +805,7 @@ export class AppSession {
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
       bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
-      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
+      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 
   /** Province Info открыт — рисовать его вместо провинции (FUN_0807b7e0 — отдельный экран). */

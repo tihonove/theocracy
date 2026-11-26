@@ -439,6 +439,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
         case 'governor': byCall('UI:buttonPress+buyGovernor'); break;
         case 'ceremony': byCall('highPriest|ceremony'); break;
         case 'demolish': byCall('demolish'); break;
+        case 'cannot': byCall('buildRefused'); break; // FUN_081e0510 case 5 — отказ места на нажатие (этап 24, кусок Г)
       }
       void s;
       trim();

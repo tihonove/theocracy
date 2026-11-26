@@ -12,7 +12,7 @@
 import type { Province } from '../../core/index.ts';
 import type { Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
-import { animFiles, buildingFiles, paintBuildings } from './buildings.ts';
+import { animFiles, buildingFiles, paintBuildings, paintGhost, type Ghost } from './buildings.ts';
 import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { paintPeople, paintPeopleFar, peopleFiles, type PeopleOptions } from './people.ts';
 import { fogFiles, type Visibility } from './fog.ts';
@@ -34,6 +34,8 @@ export interface ProvinceScene {
   vis?: Visibility;
   /** Снаряды ufoList (шаг 6, только ближний вид) — даёт приложение (этап 8, missiles.ts). */
   missiles?: readonly MissileSprite[];
+  /** Постройка «в руке» под курсором (шаг 7; этап 24, кусок Г — buildings.ts paintGhost); нет — не рисуется. */
+  ghost?: Ghost | null;
 }
 
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
@@ -65,4 +67,5 @@ export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void 
   paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);
   if (scale.id === 'near') { paintPeople(f, res, s.province, s.view, win, s.people); if (s.missiles) paintMissiles(f, res, s.missiles, s.view, win); }
   else paintPeopleFar(f, s.province, s.view, win, s.people);
+  if (s.ghost) paintGhost(f, res, s.ghost, s.view, win, scale); // шаг 7 (дальний вид: FUN_081b1ae0 сразу после людей FUN_08148d00)
 }

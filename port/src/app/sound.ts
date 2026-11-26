@@ -99,6 +99,7 @@ export function realmClickSound(s: ShellState, e: InputEvent, c: Pick<RealmPanel
 export function soundActions(actions: readonly Action[]): UiSound[] {
   const out: UiSound[] = [];
   for (const a of actions) {
+    if (a.type === 'placeRefused') out.push({ kind: 'cannot' }); // FUN_081e0510 case 5: звук 0xb в обработке нажатия (этап 24, кусок Г)
     if (a.type !== 'command') continue;
     const t = a.command.type;
     if (t === 'buyGovernor' || t === 'upgradePalace') out.push({ kind: 'governor' });

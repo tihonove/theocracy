@@ -13,6 +13,7 @@ import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData 
 import { msgBarFiles } from './msgbar.ts';
 import type { PeopleOptions } from './people.ts';
 import type { MissileSprite } from './missiles.ts';
+import type { Ghost } from './buildings.ts';
 import { paintProvince, provinceFiles, sceneMap } from './scene.ts';
 import { paintRadar, radarFiles, radarTerrain, rngDither, type RadarImage } from './radar.ts';
 import type { ProvinceMap } from './terrain.ts';
@@ -41,6 +42,8 @@ export interface ProvinceScreen {
   side?: (f: Frame) => void;
   /** Снаряды на карте (этап 8: view/province/missiles.ts; считает приложение по живому состоянию боя). */
   missiles?: readonly MissileSprite[];
+  /** Постройка «в руке» под курсором (этап 24, кусок Г: buildings.ts paintGhost). */
+  ghost?: Ghost | null;
   /** Поверх карты, до боковой панели и украшений рамки (этап 14: рамка выделения — конец cProvince::Paint 0x81d93b0). */
   over?: (f: Frame) => void;
   /** Текст нижней полосы сообщений (cVOProvMsgBar: предупреждения и подсказки — этап 24, view/province/msgbar.ts) — поверх
@@ -103,7 +106,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
     return;
   }
   const win = mapWindow(s.panel, s.slide), off = sideOffset(s.panel, s.slide);
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles });
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost });
   s.over?.(f);
   if (off === 0) { paintSidePanel(f, res); s.side?.(f); }
   else if (SIDE_AT.x + off < WIN_FULL.w) paintSlidingPanel(f, res, s.side, off);

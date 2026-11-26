@@ -339,8 +339,10 @@ describe('кнопки панелей → команды экономики (eco
     expect(nb.underConstruction).toBe(1);
     expect(app.game!.state.save.game.realm.provinces.items[PROV]!.buildings.length).toBe(n0 + 1);
     expect(unhandled(app).map(e => e.command.type)).toEqual([]);
-    // неподходящие точки перебора — ответ исполнителя (buildRefused, проверка места), а не unhandled
-    expect(app.log.filter(e => e.type === 'buildRefused').length).toBeGreaterThan(0);
+    // неподходящие точки перебора — отказ в обработке нажатия (FUN_081e0510 case 5 — проверка места vslot5 до команды; этап 24,
+    // кусок Г): команды build нет, в полосе — warning_bldplace_* (до этапа 24 — ответ исполнителя buildRefused в такте)
+    expect(commands(app).filter(c => c.type === 'build')).toHaveLength(1);
+    expect(app.msgBar.msgs.some(m => m.key.startsWith('warning_bldplace_'))).toBe(true);
     // снос фундамента: панель постройки → dem → окно → Yes
     if (app.shell.prov!.panels!.placing !== null) key(app, BUILD_HOTKEY);
     select(app, nb.index);
