@@ -56,8 +56,8 @@ export type BuildingOp = 'volBuild' | 'loopBuild' | 'stopBuild' | 'volWork' | 'l
  * без проверки людей; vslot44 (пирамиды) — без проверок. Затем: звучит, а людей нет (или снесена) и не vslot44 — стоп.
  * Так склады (vslot40, людей нет) каждый кадр делают петлю и тут же стоп — в журнале эталона пары loop+stop ✅ march-work.
  */
-export function buildingOps(b: Building, c: BuildingClass, run: boolean, loud: boolean, buildOn: boolean, workOn: boolean): BuildingOp[] {
-  const W = insideCount(b);
+export function buildingOps(b: Building, c: BuildingClass, run: boolean, loud: boolean, buildOn: boolean, workOn: boolean, inside = insideCount(b)): BuildingOp[] {
+  const W = inside;
   if (demolished(b)) return [...(buildOn ? ['stopBuild' as const] : []), ...(c.work && workOn ? ['stopWork' as const] : [])];
   if (!b.underConstruction && !c.work) return [];
   if (b.underConstruction) {
