@@ -58,7 +58,8 @@ import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import type { SettingsUi } from '../view/panels/index.ts';
-import { msgBarEmpty, msgBarPost, msgBarTick, paintMsgBar, type MsgBar } from './msgbar.ts';
+import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
+import { provinceHelp } from './hover-help.ts';
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
@@ -105,6 +106,8 @@ export class AppSession {
   /** Этап 24, кусок Б: полоса сообщений открытой провинции (cVOProvMsgBar DAT_084c9134; при входе — новая), подсказки обучения
    *  (DAT_0865a664 и флаги — глобальные, не в сохранении) и глобальные предупреждения наместника — app/msgbar.ts, warnings.ts. */
   msgBar: MsgBar = msgBarEmpty();
+  /** Этап 24, кусок В: где был курсор в прошлый кадр провинции (Intuition +0xa0/+0xa4 в цикле FUN_080bb590). */
+  private helpPointer: { x: number; y: number } | null = null;
   tutor: Tutor = tutorOff();
   private govWarn: GovWarn = govWarnIdle();
   private pending: Promise<void> = Promise.resolve();
@@ -450,6 +453,7 @@ export class AppSession {
       const prov = provBoundCam(cam, { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
         playerTribe: sc.people?.playerTribe ?? 0, speed: this.game.state.save.game.settings51 });
       if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
+      this.helpPointer = null; // кусок В: прошлого положения курсора нет — первый кадр ставит подсказку
       this.msgBar = msgBarEmpty(this.msgBar.clock); // этап 24: cVOProvince при входе — новая полоса (FUN_0818c8f0), часы DAT_08646880 общие
       // этап 21: вход — нажатие кнопки текущего вида (FUN_080befe0 по 0x2d функции вида при входе, cProvince ~0x81c… 📖) —
       // у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓
@@ -588,7 +592,14 @@ export class AppSession {
     const i = this.openProvince();
     if (i === null) return;
     const p = st.save.game.realm.provinces.items[i], tribe = playerTribeOf(st), n = Math.max(0, provinceFrames(st) - Math.max(0, f0));
+    const help = n > 0 ? this.hoverHelp() : undefined;
     for (let k = 0; k < n; k++) {
+      // кусок В: FUN_080bb590 — подсказка под курсором до cProvince::Do и Process 0x40 этого кадра (❓ порядок с Process)
+      if (help !== undefined) {
+        const ptr = this.shell.pointer, moved = !this.helpPointer || ptr.x !== this.helpPointer.x || ptr.y !== this.helpPointer.y;
+        this.msgBar = msgBarHover(this.msgBar, help, moved);
+        this.helpPointer = { ...ptr };
+      }
       this.msgBar = msgBarTick(this.msgBar);
       if (tutorActive(st.save.game.scenarioId, i, hostilesPresent(p, tribe))) {
         const r = tutorStep(this.tutor);
@@ -611,6 +622,16 @@ export class AppSession {
         if (r.key) this.msgBar = msgBarPost(this.msgBar, r.key);
       }
     }
+  }
+
+  /** Этап 24, кусок В: GetHelpText объекта под курсором экрана провинции (hover-help.ts); undefined — фокуса провинции нет
+   *  (модальное окно, Province Info — свой экран): полоса не меняется. */
+  hoverHelp(): HelpRef | null | undefined {
+    const c = this.shell.prov, i = this.shell.province;
+    if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info || windowsOpen(this.shell.windows)) return undefined;
+    const sc = screenOf(this.game.state, i), pc = this.panelCtx();
+    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana };
+    return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer);
   }
 
   /** События такта: конец боя в открытой провинции — окно итогов; исход партии — окно конца (этап 8). */

@@ -4,6 +4,10 @@
 //   view=msgbar&state=init&msgs=provmsg_4,warning_bldplace_nonpassable&ticks=101 — предупреждение истекло, снова provmsg_4
 //   view=msgbar&state=built/msgbar-governor          — без msgs: что дают условия состояния (наместник, обучение пирамиды)
 // msgs — ключи .sdb по порядку (provmsg_* — срок подсказки обучения, прочие — 1000); ticks — Process 0x40 после последнего.
+// Кусок В — подсказка под курсором (app/hover-help.ts, FUN_080bb590): at=x,y — курсор (подсказка объекта под ним ставится
+//   «курсор сдвинулся», затем ticks); bld=N — боковая панель с постройкой N (иначе, если панель открыта, — панель людей):
+//   view=msgbar&state=init&at=270,10                       — кнопка Province Info: «Province Info Panel (I)»
+//   view=msgbar&state=built/help-pyramid-nopriest&bld=714&at=708,473 — Ceremony: «No appropriate priest in the building»
 
 import type { GameState } from '../core/index.ts';
 import type { FileSource, Frame } from '../view/index.ts';
@@ -11,16 +15,24 @@ import { createFrame } from '../view/index.ts';
 import { paintProvinceScreen } from '../view/province/index.ts';
 import { C, teachesForever } from '../economy/index.ts';
 import { provinceLabScreen, type ProvinceLabOpts } from './lab-views.ts';
-import { msgBarEmpty, msgBarPost, msgBarShown, msgBarTick, paintMsgBar, type MsgBar } from './msgbar.ts';
+import { msgBarEmpty, msgBarHover, msgBarPost, msgBarShown, msgBarTick, paintMsgBar, type MsgBar } from './msgbar.ts';
+import { provinceHelp } from './hover-help.ts';
+import { panelLabCtx } from './panels/lab.ts';
+import { infoFiles, paintSide, provincePanelFiles, type PanelValues } from '../view/panels/index.ts';
+import { paintRealmPointer } from '../view/realm/realm.ts';
+import { panelValuesFor } from './economy-panels.ts';
 import { AppSession } from './session.ts';
 import { governorScan, governorWarning, govWarnIdle, TUTOR_DURATIONS } from './warnings.ts';
 import type { LabView } from '../lab/views.ts';
 
-export interface MsgBarLabOpts extends ProvinceLabOpts { msgs?: string[]; ticks?: number }
+export interface MsgBarLabOpts extends ProvinceLabOpts { msgs?: string[]; ticks?: number;
+  /** Кусок В: курсор (подсказка объекта под ним), постройка боковой панели, числа панелей (модули адреса). */
+  at?: { x: number; y: number }; bld?: number; values?: PanelValues }
 
 export function msgBarLabOpts(q: URLSearchParams, base: ProvinceLabOpts): MsgBarLabOpts {
-  const m = q.get('msgs'), t = Number(q.get('ticks'));
-  return { ...base, msgs: m ? m.split(',').filter(Boolean) : undefined, ticks: q.get('ticks') !== null && !Number.isNaN(t) ? t : undefined };
+  const m = q.get('msgs'), t = Number(q.get('ticks')), at = (q.get('at') ?? '').split(',').map(Number), bld = Number(q.get('bld'));
+  return { ...base, msgs: m ? m.split(',').filter(Boolean) : undefined, ticks: q.get('ticks') !== null && !Number.isNaN(t) ? t : undefined,
+    at: at.length === 2 && at.every(Number.isFinite) && q.get('at') ? { x: at[0], y: at[1] } : undefined, bld: q.get('bld') && Number.isFinite(bld) ? bld : undefined };
 }
 
 /** Сообщения по условиям состояния (вид без msgs): наместник (FUN_081d86d0 на первом рабе и первой постройке не-школе / школе),
@@ -41,32 +53,55 @@ export function stateWarnings(state: GameState, prov: number): string[] {
   return out.length ? out : ['provmsg_1'];
 }
 
-/** Полоса вида: сообщения по порядку (часы 0), затем ticks кадров. */
+/** Полоса вида: сообщения по порядку (часы 0), затем ticks кадров. С курсором (кусок В) сообщения — только из msgs. */
 export function msgBarLabBar(state: GameState, o: MsgBarLabOpts): MsgBar {
   let b = msgBarEmpty();
-  for (const k of o.msgs ?? stateWarnings(state, o.prov ?? 0x19)) b = msgBarPost(b, k, TUTOR_DURATIONS[k]); // число: провинция 25 по умолчанию
+  for (const k of o.msgs ?? (o.at ? [] : stateWarnings(state, o.prov ?? 0x19))) b = msgBarPost(b, k, TUTOR_DURATIONS[k]); // число: провинция 25 по умолчанию
   for (let i = 0; i < (o.ticks ?? 0); i++) b = msgBarTick(b);
   return b;
 }
 
 const apps = new WeakMap<FileSource, Promise<AppSession>>();
 
-/** Кадр вида (состояние не меняется). */
-export async function msgBarLabFrame(files: FileSource, state: GameState, o: MsgBarLabOpts = {}, bar?: MsgBar): Promise<Frame> {
+/** Кадр вида и полоса (состояние не меняется). С курсором `at` (кусок В): сообщения msgs, затем кадр FUN_080bb590 «курсор
+ *  сдвинулся» (подсказка объекта под курсором, +0x7c = 10), затем ticks кадров Process. */
+export async function msgBarLabRender(files: FileSource, state: GameState, o: MsgBarLabOpts = {}, bar?: MsgBar): Promise<{ f: Frame; bar: MsgBar }> {
   if (!apps.has(files)) apps.set(files, AppSession.open(files));
   const app = await apps.get(files)!;
   const sc = await provinceLabScreen(app, state, o);
-  const b = bar ?? msgBarLabBar(state, o);
+  let b = bar ?? msgBarLabBar(state, { ...o, ticks: o.at ? 0 : o.ticks });
+  let side: ((f: Frame) => void) | undefined;
+  if (o.at || o.bld !== undefined) {
+    const open = o.bld !== undefined || sc.panel;
+    const c = panelLabCtx(app, state, o.bld !== undefined ? 'panel-bld' : 'panel-side', o);
+    await app.res.load([...infoFiles(), ...provincePanelFiles(c, app.panels)]);
+    const st = { open, child: o.bld !== undefined ? 'bld' as const : 'men' as const };
+    if (open) side = fr => paintSide(fr, c, st, app.panels);
+    if (o.at && !bar) {
+      const help = provinceHelp(app.res, { province: sc.province, view: sc.view, viewId: sc.viewId, panel: open, people: sc.people, mana: sc.top.mana },
+        { side: st, ctx: c, panels: app.panels }, o.at);
+      b = msgBarHover(b, help, true);
+      for (let i = 0; i < (o.ticks ?? 0); i++) b = msgBarTick(b);
+    }
+    sc.panel = open;
+  }
   const f = createFrame();
-  paintProvinceScreen(f, app.res, { ...sc, bar: g => paintMsgBar(g, app.res, b) }, app.params);
-  return f;
+  paintProvinceScreen(f, app.res, { ...sc, ...(side ? { side } : {}), bar: g => paintMsgBar(g, app.res, b) }, app.params);
+  if (o.at) paintRealmPointer(f, app.res, o.at.x, o.at.y, 0);
+  return { f, bar: b };
 }
 
-/** Строка состояния вида (чистая функция). */
-export function msgBarStatus(state: GameState, o: MsgBarLabOpts): string {
-  const b = msgBarLabBar(state, o), s = msgBarShown(b);
+/** Кадр вида (состояние не меняется). */
+export async function msgBarLabFrame(files: FileSource, state: GameState, o: MsgBarLabOpts = {}, bar?: MsgBar): Promise<Frame> {
+  return (await msgBarLabRender(files, state, o, bar)).f;
+}
+
+/** Строка состояния вида (чистая функция; полоса — из кадра, если есть). */
+export function msgBarStatus(state: GameState, o: MsgBarLabOpts, bar?: MsgBar): string {
+  const b = bar ?? msgBarLabBar(state, o), s = msgBarShown(b);
   return `экран: msgbar; сообщений ${b.msgs.length} [${b.msgs.map(m => `${m.key}@${m.expire}`).join(', ')}], часы ${b.clock}; ` +
-    `показ: ${s ? ('help' in s ? `подсказка «${s.help}»` : s.msg.key) : '—'}, кадров ${b.same}`;
+    `показ: ${s ? ('help' in s ? `подсказка «${s.help}»` : s.msg.key) : '—'}, кадров ${b.same}` +
+    (o.at ? `; курсор ${o.at.x},${o.at.y}: подсказка ${b.help === undefined || b.help === null ? 'нет' : `«${b.help}»`} (+0x7c ${b.helpT ?? 0})` : '');
 }
 
 type FrameInto = (el: HTMLElement, frame: () => Promise<{ f: Frame; status: string; screen: string }>) => Promise<void>;
@@ -76,10 +111,10 @@ const query = (): URLSearchParams => new URLSearchParams(globalThis.location?.se
 export function msgBarView(frameInto: FrameInto, base: (q: URLSearchParams) => ProvinceLabOpts): LabView {
   return {
     id: 'msgbar',
-    title: 'полоса сообщений провинции: предупреждения cWarningMsg (msgs=ключи, ticks=кадров) — этап 24',
+    title: 'полоса сообщений провинции: предупреждения cWarningMsg (msgs=ключи, ticks=кадров), подсказка под курсором (at=x,y, bld=N) — этап 24',
     render(el, s) {
-      const o = msgBarLabOpts(query(), base(query()));
-      void frameInto(el, async () => ({ f: await msgBarLabFrame(s.files, s.state, o), status: `${msgBarStatus(s.state, o)}; такт ${s.state.tick}`, screen: 'msgbar' }));
+      const o = { ...msgBarLabOpts(query(), base(query())), values: panelValuesFor(s.modules, s.params) };
+      void frameInto(el, async () => { const r = await msgBarLabRender(s.files, s.state, o); return { f: r.f, status: `${msgBarStatus(s.state, o, r.bar)}; такт ${s.state.tick}`, screen: 'msgbar' }; });
     },
   };
 }
