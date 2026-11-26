@@ -8,7 +8,13 @@ const PROV_25 = 0x19; // число: провинция 25 (Halls of Freedom)
 export const TEAM_HERO = 768, TEAM_COMM = 1612, TEAM_MOJAGUAR = 838; // число: герой Spearman_Hero №768, Comm1 №1612, раб №838 (init.dat)
 const SIZE = 11, MID = 5, GRIDS = 4; // число: сетка 11 × 11, центр (5, 5), 4 сетки
 const NO_PLACE = 0xffffffff; // число: место (−1, −1) — u32
-const SPEARMAN = 1, SWORDSMAN = 26, ARCHER = 6, SLAVE = 25, PRIEST2 = 21, MOJAGUAR = 29; // число: касты (CASTES)
+const SPEARMAN = 1, SWORDSMAN = 26, ARCHER = 6, SLAVE = 25, PRIEST2 = 21, MOJAGUAR = 29, COMM1 = 10, SPY = 31; // число: касты (CASTES)
+const SOLDIERS = [SPEARMAN, ARCHER, SWORDSMAN]; // число: касты бойцов провинции 25 (Shift + Alt + f эталона)
+/** Биты наборов +0xfa по Ctrl + цифра эталона (team_oracle.py, шаг store-soldiers ✅): шпионы — Ctrl+1 (набор 0), герой —
+ *  Ctrl+2 и Ctrl+3 (наборы 1, 2), командиры — Ctrl+3 (набор 2), бойцы — Ctrl+0 (набор 9). */
+const FA_SPY = 1 << 0, FA_HERO = (1 << 1) | (1 << 2), FA_COMM = 1 << 2, FA_SOLDIER = 1 << 9; // число: бит k — набор k
+const LONELY_MANY = 180; // число: «одиноких» больше 170 (10 рядов по 0x11 — окно cVOInfWindow без прокрутки)
+const LEADERS_MANY = 9; // число: командиров больше 7 (окно лидеров 0x14c / 0x2e)
 const p25 = (s: GameState): Province => s.save.game.realm.provinces.items[PROV_25]!;
 function man(s: GameState, index: number): Man {
   const m = menOf(p25(s).men[0]!).find(x => x.index === index);
@@ -16,6 +22,8 @@ function man(s: GameState, index: number): Man {
   return m;
 }
 const singles = (s: GameState, caste: number): Man[] => p25(s).men[0]!.singles.filter(m => m.caste === caste);
+const soldiers = (s: GameState): Man[] => p25(s).men[0]!.singles.filter(m => SOLDIERS.includes(m.caste));
+const maxIndex = (s: GameState): number => s.save.game.realm.provinces.items.flatMap(p => p.men.flatMap(menOf)).reduce((a, m) => Math.max(a, m.index), 0);
 
 /** Отряд командира: `ms` — из одиночек в подчинённые; сетки заново (командир в центре всех 4; подчинённые сетки 0…3 —
  *  ряды под командиром слева направо), шаблоны `tpl`, активная сетка `grid`. */
@@ -117,5 +125,69 @@ export const TEAM_STATES: readonly BuiltState[] = [
     description: 'У всех командиров провинции 25 HP 0 (их подчинённые остаются в отрядах): список лидеров пуст, лидера окна нет ' +
       '(с leader=768 — тоже: мёртвый лидер окна снимается, FUN_08180090). Адрес: view=teamhandler&state=built/team-no-leaders&leader=768.',
     build: s => { for (const g of p25(s).men[0]!.groups) g.leader.cur[0] = 0; return s; },
+  },
+  // ---------------------------------------------------------------- кусок В: механика строя и групп (критерий 4 — 10 состояний)
+  {
+    id: 'team-groups',
+    title: 'Группы клавишами: биты +0xfa (Ctrl + 1, 2, 3, 0 эталона)',
+    description: 'Биты наборов +0xfa у людей провинции 25 — как после Ctrl+1 (шпионы), Ctrl+2 (герой), Ctrl+3 (командиры и герой), ' +
+      'Ctrl+0 (бойцы) в эталоне (team_oracle.py, шаг store-soldiers ✅). При входе в провинцию наборы cProvince +0x400fc собираются ' +
+      'из битов (Man_PlaceOnMap → FUN_081bf6c0; combat/team.ts manSetsRebuild), Alt + цифра их вызывает. ' +
+      'Адрес: view=combat&state=built/team-groups (люди с битами — в таблице, поле +0xfa).',
+    build: s => {
+      for (const m of menOf(p25(s).men[0]!)) {
+        m.unkFa = m.index === TEAM_HERO ? FA_HERO : m.caste === SPY ? FA_SPY : m.caste === COMM1 ? FA_COMM : SOLDIERS.includes(m.caste) ? FA_SOLDIER : 0;
+      }
+      return s;
+    },
+  },
+  {
+    id: 'team-squad-all',
+    title: 'Отряд героя из всех бойцов провинции (GROUP, 42 человека) — сетка строя заполнена',
+    description: `Все бойцы-одиночки провинции 25 (копейщики, лучники, мечники) — подчинённые героя №${TEAM_HERO}, строй ведёт ` +
+      '(formationLeading 1), шаблоны −1, 0, 1, 4. Окно: сетка с 43 значками; бой — отряд идёт строем за героем (сценарий ' +
+      `tests/team-fight-oracle.test.ts). Адрес: view=teamhandler&state=built/team-squad-all&leader=${TEAM_HERO}.`,
+    build: s => { const L = squad(s, TEAM_HERO, soldiers(s)); L.formationLeading = 1; return s; },
+  },
+  {
+    id: 'team-hero-turned',
+    title: 'Повёрнутый строй: отряд героя, поворот +0x1bd = 3 (три раза j — 0x31)',
+    description: `Отряд героя №${TEAM_HERO} из 12 копейщиков, строй ведёт, +0x1bd = 3: место подчинённого на карте — клетка героя + ` +
+      'повёрнутое (место − место героя) (GetFormPosOnMap FUN_080a79b0, combat/squad.ts formPos/rotate). Окно сетку показывает ' +
+      `неповёрнутой (как оригинал: сетка — +0x1e8, поворот — только на карте). Адрес: view=teamhandler&state=built/team-hero-turned&leader=${TEAM_HERO}.`,
+    build: s => { const L = squad(s, TEAM_HERO, singles(s, SPEARMAN).slice(0, 12)); L.formationLeading = 1; L.unk1bd = 3; return s; }, // число: 12 копейщиков, поворот 3
+  },
+  {
+    id: 'team-leader-changed',
+    title: 'Смена лидера: 12 копейщиков у командира Comm1 №1612 (перенесены от героя, 0x2c + 0x2b)',
+    description: `Копейщики, которые в team-hero-squad были у героя, — подчинённые Comm1 №${TEAM_COMM} (как перетаскивание в окне: уход ` +
+      `из отряда 0x2c, вступление к другому 0x2b). Окно с leader=${TEAM_COMM}: 13 значков в сетке, у героя — пусто. ` +
+      `Адрес: view=teamhandler&state=built/team-leader-changed&leader=${TEAM_COMM}.`,
+    build: s => { squad(s, TEAM_COMM, singles(s, SPEARMAN).slice(0, 12)); return s; }, // число: 12 копейщиков
+  },
+  {
+    id: 'team-many-leaders',
+    title: `Командиров больше 7 — список лидеров прокручивается (ползунок окна лидеров)`,
+    description: `${LEADERS_MANY - 2} рабов-одиночек — командиры Comm1 без отряда: в списке лидеров ${LEADERS_MANY} командиров при 7 видимых ` +
+      '(0x14c / 0x2e) — список длиннее окна (ползунок cVOSlider / cVODragBox, FUN_08185e20). Адрес: view=teamhandler&state=built/team-many-leaders.',
+    build: s => {
+      const l = p25(s).men[0]!;
+      const ms = singles(s, SLAVE).slice(0, LEADERS_MANY - l.groups.length);
+      for (const m of ms) { delete m.workBuilding; m.caste = COMM1; m.casteField = COMM1; l.groups.push({ leader: m, members: [] }); }
+      l.singles = l.singles.filter(x => !ms.includes(x));
+      return s;
+    },
+  },
+  {
+    id: 'team-many-lonely',
+    title: 'Больше 170 «одиноких» — окно cVOInfWindow прокручивается (ползунок)',
+    description: `Бойцы-одиночки провинции 25 дополнены копиями копейщика до ${LONELY_MANY} (новые номера, клетки рядом — консоль эталона ` +
+      '`man 1 0 n`): 11 рядов по 0x11 при 10 видимых — список длиннее окна (ползунок cVOSlider). Адрес: view=teamhandler&state=built/team-many-lonely.',
+    build: s => {
+      const l = p25(s).men[0]!, proto = singles(s, SPEARMAN)[0]!;
+      let next = maxIndex(s) + 1;
+      for (let i = soldiers(s).length; i < LONELY_MANY; i++) l.singles.push({ ...structuredClone(proto), index: next++, x: proto.x + (i % 8), y: proto.y + ((2 * Math.trunc(i / 8)) % 40) }); // число: 8 в ряд, шаг строки 2, 40 строк
+      return s;
+    },
   },
 ];

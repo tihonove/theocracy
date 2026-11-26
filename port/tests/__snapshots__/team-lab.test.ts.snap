@@ -4,15 +4,21 @@ exports[`вид teamhandler и состояния built/team-* > кадры ви
 {
   "team-comm-squad?leader=1612": "d9c7a1c070d54611",
   "team-comm-squad?leader=1612&blink=1": "6bbc1da459b6a625",
+  "team-groups?": "d4d732a99fd5c20f",
   "team-hero-grid3?leader=768&blink=1&at=430,12": "a1a21e80ca9d627f",
   "team-hero-overfull?leader=768": "f89d5709f5ac03f1",
   "team-hero-squad?leader=768": "e44dce4171bd8323",
   "team-hero-squad?leader=768&drag=768&at=300,300": "6a5c809e7a651b32",
+  "team-hero-turned?leader=768&blink=1": "f4b875cf0ae04c8a",
   "team-highpriest?": "c0ba475fd0c57f2a",
+  "team-leader-changed?leader=1612": "8ed90f04d0fe87d8",
+  "team-many-leaders?": "7bf3bdeadd3151a7",
+  "team-many-lonely?": "866f3dd18d1afc98",
   "team-mojaguar?": "5f193b26de36be62",
   "team-mojaguar?leader=768&at=100,12": "0fa4db1d97a35dd1",
   "team-mojaguar?leader=838&at=100,200": "05be4ca767863f4b",
   "team-no-leaders?leader=768": "2e694421ce106811",
+  "team-squad-all?leader=768": "10b5637e9067a918",
   "team-wounded?at=100,200": "a7d02e6503f3367d",
 }
 `;

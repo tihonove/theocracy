@@ -23,12 +23,12 @@ import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provK
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
-import { FAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
+import { FAR, NEAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
 import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './selection.ts';
 import { keySelect, keySelectOf, provKeyRoute } from './keysel.ts';
-import { groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from './keygroups.ts';
+import { cycleScroll, cycleStep, groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from './keygroups.ts';
 import { TEAM_KEY, teamCloseSelection, teamInput, teamOpen, teamViewOf, type TeamWin } from './teamhandler.ts';
 import { panelRegions } from '../view/panels/index.ts';
 import { teamPanel } from '../view/panels/windows/index.ts';
@@ -100,6 +100,8 @@ export interface ProvCam {
   input?: ProvInput;
   /** Панели провинции (этап 14): ребёнок боковой панели, Province Info, выбор постройки — src/app/panels.ts. */
   panels?: PanelsState;
+  /** Счётчик Ctrl + Tab (cProvince +0x40e40 — FUN_081bffc0; этап 32): нет — 0 ❓ (начальное значение конструктора не разобрано). */
+  tabIdx?: number;
 }
 
 export type Action =
@@ -338,7 +340,12 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
         else if (gk.kind === 'kill') { if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menKill', ...base, men: selCompact(cur) } }); }
         else if (gk.kind === 'recall') next = recallSlots(pc.province, pc.playerTribe, gk.set, cur);
         else if (gk.kind === 'sameCaste') next = sameCasteSlots(pc.province, pc.playerTribe, cur);
-        else if (gk.kind === 'workers' && st.prov.selectedBuilding !== null) next = workersSlots(pc.province, pc.playerTribe, st.prov.selectedBuilding, cur, (e.qualifier & 1) !== 0); // число: бит Shift
+        else if (gk.kind === 'workers' && st.prov.selectedBuilding !== null) next = workersSlots(pc.province, pc.playerTribe, st.prov.selectedBuilding, cur, e.rshift === true);
+        else if (gk.kind === 'cycle') { // Ctrl + Tab: FUN_081bffc0 → FUN_081e74d0 — скорость прокрутки мышью к очередному выделенному
+          const c = cycleStep(pc.province, pc.playerTribe, cur, st.prov.tabIdx ?? 0);
+          const mv = c && cycleScroll(c.cell, st.prov.view, mapWindow(st.prov.panel, st.prov.slide?.off), st.prov.viewId !== 0, NEAR, FAR);
+          if (c) st.prov = { ...st.prov, tabIdx: c.idx, ...(mv ? { input: { ...(st.prov.input ?? provInputIdle()), mv } } : {}) };
+        }
         if (next) {
           st.prov = { ...st.prov, selSlots: next, selectedMen: selCompact(next) };
           pn = selectionChanged(pn, null, true);

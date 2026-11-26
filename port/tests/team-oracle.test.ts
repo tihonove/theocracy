@@ -6,7 +6,9 @@
 //   2) наборы cManSet (cProvince +0x400fc) и биты +0xfa у людей племени 0;
 //   3) отряды: командир подчинённого (+0xc), активная сетка (+0x1bc), поворот (+0x1bd), formationLeading (+0x20c), места
 //      в 4 сетках (+0x1be) у членов отрядов, клетки и шаблон сеток (+0x1e8);
-//   4) после паузы «settled» — клетки людей отряда (строй в деле: стоят на местах строя, как в эталоне).
+//   4) после паузы «settled» — клетки людей отряда (строй в деле) — все = эталону;
+//   5) каждый кадр трассы trace.jsonl (снимок на кадр провинции до сохранения) — клетки и ГСЧ: ввод шагов строя — в кадр
+//      исполнения команды у эталона (след в трассе), люди на барьерах init.dat — как у эталона (tests/lib/team-trace.ts).
 // Сохранение team.tsg (снято после строя): .tsg читается и пишется без потерь; после входа в провинцию — наборы заново из
 // битов +0xfa (Man_PlaceOnMap) = эталону (шаг reentered).
 import { describe, expect, it } from 'vitest';
@@ -26,17 +28,16 @@ import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { workDir } from './lib/data.ts';
 import { click, key, newGame, OWN_PROVINCE_AT } from './lib/port-saves.ts';
 import { diffFrom } from './lib/oracle.ts';
+import { fixBarrierMen, planOf, TraceRun, type Row } from './lib/team-trace.ts';
 
 const DIR = join(workDir(), '32-teamhandler/team');
 const RECREATE = 'ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/32-teamhandler/src/team_oracle.py shoot';
 const SHIFT = 1, ALT = 2, CTRL = 4; // число: биты квалификатора (cIntuition +0xb0)
 const SPACE = 0x51; // число: eKeyCode пробела
-/** Доля клеток подчинённых, совпавших с эталоном после паузы. Остальные — разница хода (обход занятых клеток, очередь пути
- *  модуля боя, этап 8): и у эталона ~20 % подчинённых не стоят ровно на месте строя (клетка занята) — см. out/assumptions.md. */
-const CELLS_SHARE = 0.85;
+const HERO = 768; // число: герой №768
 interface OMan { caste: number; hp: number; doing: number; x: number; y: number; fa: number; f8: number; grid: number; orient: number;
   places: number[]; leader?: number; formationLeading?: number; grids?: ({ w: number; h: number; template: number; cells: number[] } | null)[] }
-interface Step { tag: string; keys: string[]; pf: number; slots?: (number | null)[]; count?: number; sets?: number[][]; men?: Record<string, OMan> }
+interface Step { tag: string; keys: string[]; pf: number; pfBefore?: number | null; slots?: (number | null)[]; count?: number; sets?: number[][]; men?: Record<string, OMan> }
 const steps = (): Step[] => (existsSync(join(DIR, 'steps.json')) ? JSON.parse(readFileSync(join(DIR, 'steps.json'), 'utf8')) as Step[] : []);
 const trim = (s: readonly (number | null)[]) => { const a = [...s]; while (a.length && a.at(-1) === null) a.pop(); return a; };
 const MOD: Record<string, number> = { Shift_L: SHIFT, Alt_L: ALT, Control_L: CTRL };
@@ -99,29 +100,37 @@ function compare(app: AppSession, s: Step, cells = { total: 0, off: [] as string
 
 describe('группы клавишами и строй: память эталона = порту', () => {
   const all = steps();
-  it.runIf(all.length > 0)('после каждого шага: выделение, наборы, биты +0xfa, отряды, сетки строя, клетки строя', async () => {
+  const rows: Row[] = existsSync(join(DIR, 'trace.jsonl')) ? readFileSync(join(DIR, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as Row) : [];
+  it.runIf(all.length > 0 && rows.length > 0)('после каждого шага: выделение, наборы, биты +0xfa, отряды, сетки строя, клетки строя; каждый кадр — люди и ГСЧ', async () => {
     const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY);
     await newGame(app);
     if (!app.shell.prov!.panel) key(app, SPACE);
+    expect(fixBarrierMen(app, rows, 25)).toEqual([55, 56, 762]); // число: провинция 25; люди на барьерах init.dat (tests/lib/team-trace.ts)
+    const before = all.slice(1, all.findIndex(s => s.tag === 'reentered'));
+    const plan = planOf(before, rows, HERO);
+    for (const t of ['group', 'form-2', 'form-3', 'form-4', 'turn-j', 'turn-b', 'turn-b2', 'form-1']) expect(plan.find(p => p.tag === t)?.e ?? null).not.toBeNull();
+    const run = new TraceRun(app, rows, plan, 25, HERO); // число: провинция 25
     const report: string[] = [];
     let ok = 0;
     for (const s of all) {
       if (s.tag === 'reentered') break; // после сохранения — отдельный тест по team.tsg
-      if (s.tag !== 'start') replay(app, s.keys);
+      run.advance(Math.min(s.pf, rows.at(-1)!.f));
       toFrame(app, s.pf);
       const cells = { total: 0, off: [] as string[] };
       const bad = compare(app, s, cells);
       if (bad.length) report.push(`${s.tag} (pf ${s.pf}, порт ${frames(app)}): ${bad.slice(0, 8).join('; ')}${bad.length > 8 ? ` … ещё ${bad.length - 8}` : ''}`);
       else ok++;
-      if (cells.total) { // строй в деле: клетки подчинённых после паузы — не меньше 85 % (CELLS_SHARE) совпадают с эталоном
-        console.log(`${s.tag}: клетки отряда — ${cells.total - cells.off.length} из ${cells.total}; иначе: ${cells.off.join('; ')}`);
-        if (cells.total - cells.off.length < CELLS_SHARE * cells.total) report.push(`${s.tag}: клеток совпало ${cells.total - cells.off.length} из ${cells.total}`);
+      if (cells.total) { // строй в деле: клетки подчинённых после паузы — все = эталону
+        console.log(`${s.tag}: клетки отряда — ${cells.total - cells.off.length} из ${cells.total}${cells.off.length ? `; иначе: ${cells.off.join('; ')}` : ''}`);
+        if (cells.off.length) report.push(`${s.tag}: клеток совпало ${cells.total - cells.off.length} из ${cells.total}`);
       }
     }
-    console.log(`шагов совпало: ${ok} из ${all.findIndex(s => s.tag === 'reentered')}`);
-    expect(report).toEqual([]);
+    console.log(`шагов совпало: ${ok} из ${all.findIndex(s => s.tag === 'reentered')}; кадров трассы сверено: ${run.checked}, первый с расхождением: ${run.firstBad < 0 ? 'нет' : run.firstBad}; снимков до контрольной суммы: ${run.noSleep}`);
+    expect(run.checked).toBe(rows.length);
+    expect(run.noSleep).toBeLessThanOrEqual(Math.ceil(rows.length / 100)); // число: не больше 1 % кадров
+    expect([...run.report, ...report]).toEqual([]);
   }, 600_000);
-  it('запись есть', () => { if (!all.length) console.warn(`нет записи ${DIR} — снять: ${RECREATE}`); });
+  it('запись есть', () => { if (!all.length || !rows.length) console.warn(`нет записи ${DIR} — снять: ${RECREATE}`); });
 });
 
 describe('team.tsg эталона (группы +0xfa и строй): без потерь и наборы после входа', () => {

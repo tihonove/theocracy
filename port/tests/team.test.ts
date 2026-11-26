@@ -6,7 +6,8 @@ import {
   FORMATION_TEMPLATES, copyFormation, formPos, gridFor, groupOf, manSetMembers, manSetStore, manSetsOf, manSetsRebuild, moveCtx, placeOf,
   rotate, templatePlaces, MAN_SETS,
 } from '../src/combat/index.ts';
-import { groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from '../src/app/keygroups.ts';
+import { cycleScroll, cycleStep, groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from '../src/app/keygroups.ts';
+import { FAR, NEAR } from '../src/view/province/index.ts';
 import { field, frame, put, type Field } from './lib/move.ts';
 import { ctxOf } from './lib/economy.ts';
 
@@ -227,6 +228,29 @@ describe('клавиши групп (FUN_081e1aa0 / FUN_081e2120): разбор 
     expect(sameCasteSlots(p, 0, [L.index])).toEqual([L.index]);
     expect(C('Swordsman')).toBe(x.casteField);
   });
+  it('Ctrl + Tab, FUN_081bffc0: счётчик − 1 (меньше нуля — последний выделенный), дыры набора пропускаются; пусто — ничего', () => {
+    const f = field(); const a = put(f, 'Swordsman', 50, 50), b = put(f, 'Archer', 52, 51), c = put(f, 'Spearman', 54, 52);
+    const p = prov(f), slots = [a.index, null, b.index, c.index];
+    expect(cycleStep(p, 0, [], 0)).toBeNull();
+    expect(cycleStep(p, 0, slots, 0)).toEqual({ idx: 2, cell: { x: 54, y: 52 } }); // 0 − 1 < 0 → n − 1 = 2: третий непустой (c)
+    expect(cycleStep(p, 0, slots, 2)).toEqual({ idx: 1, cell: { x: 52, y: 51 } }); // b (дыра пропущена)
+    expect(cycleStep(p, 0, slots, 1)).toEqual({ idx: 0, cell: { x: 50, y: 50 } });
+  });
+  it('Ctrl + Tab, FUN_081e2120 case 0x45 + FUN_081e74d0: клетка → точка мира → скорость прокрутки (точка − камера)/2 − окно/4', () => {
+    // клетка (54, 52): X = 54 + 26 = 80, c = 26 − 54 = −28 → точка ((80 + 29)·16, (80 − 29)·10) = (1744, 510)
+    const win = { w: 640, h: 546 };
+    expect(cycleScroll({ x: 54, y: 52 }, { x: 1000, y: 200 }, win, false, NEAR, FAR)).toEqual({ x: (1744 - 1000) / 2 - 160, y: (510 - 200) / 2 - 136 });
+    // нечётная строка (51, 51): X = 51 + 25 = 76, c = 26 − 51 = −25 → (76 + 26)·16 = 1632, (76 − 26)·10 = 500
+    expect(cycleScroll({ x: 51, y: 51 }, { x: 0, y: 0 }, win, false, NEAR, FAR)).toEqual({ x: 816 - 160, y: 250 - 136 });
+    // дальний вид: ×0x12/0x60 и ×0xc/0x3c (деление C): 1632·18/96 = 306, 500·12/60 = 100
+    expect(cycleScroll({ x: 51, y: 51 }, { x: 0, y: 0 }, win, true, NEAR, FAR)).toEqual({ x: 153 - 160, y: 50 - 136 });
+    expect(cycleScroll({ x: -1, y: -1 }, { x: 0, y: 0 }, win, false, NEAR, FAR)).toBeNull();
+    // камера после прокрутки (FUN_081e76e0: += скорость, скорость /2 к нулю) подходит к «точка − окно/2»; деление к нулю
+    // теряет до 1 пикс. за кадр — не больше ⌈log2 |скорость|⌉
+    let v = 1000, mv = (1744 - v) / 2 - 160;
+    for (let i = 0; i < 20; i++) { v += mv; mv = Math.trunc(mv / 2); }
+    expect(Math.abs(v - (1744 - 320))).toBeLessThanOrEqual(Math.ceil(Math.log2(212)));
+  });
   it('Alt + i: одиночки-работники выбранной постройки вне построек; Shift — сначала сброс', () => {
     const f = field();
     const w1 = put(f, 'Farmer', 50, 50), w2 = put(f, 'Farmer', 52, 50), other = put(f, 'Farmer', 54, 50), sw = put(f, 'Swordsman', 56, 50);
@@ -236,4 +260,52 @@ describe('клавиши групп (FUN_081e1aa0 / FUN_081e2120): разбор 
     expect(workersSlots(p, 0, 7, [sw.index], false)).toEqual([sw.index, w1.index]);
     expect(workersSlots(p, 0, 7, [sw.index], true)).toEqual([w1.index]);
   });
+  it('Alt + i: сброс — только «правый Shift нажат, левый нет» (событие rshift; FUN_081e1aa0 case 0x14, Intuition +0x73/+0x74)', async () => {
+    const { AppSession } = await import('../src/app/session.ts');
+    const { diskFiles } = await import('../src/platform/node/disk.ts');
+    const { PLAY_MODULES, REGISTRY } = await import('../src/registry.ts');
+    const { newGame } = await import('./lib/port-saves.ts');
+    const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY);
+    await newGame(app);
+    const pv = app.game!.state.save.game.realm.provinces.items[25]!;
+    const w = pv.men[0]!.singles.find(m => m.workBuilding !== undefined && !m.building)!;
+    const other = pv.men[0]!.singles.find(m => m.workBuilding === undefined)!;
+    const sel = (slots: number[], bld: number) => { app.shell.prov = { ...app.shell.prov!, selectedMen: slots, selSlots: slots, selectedBuilding: bld }; };
+    const press = (rshift?: boolean) => { app.input({ kind: 'key', code: 0x14, qualifier: ALT | (rshift === undefined ? 0 : SHIFT), ...(rshift ? { rshift } : {}) }); app.tick(0); };
+    sel([other.index], w.workBuilding!); press(); // без Shift — добавить
+    expect(app.shell.prov!.selectedMen).toEqual(expect.arrayContaining([other.index, w.index]));
+    sel([other.index], w.workBuilding!); press(false); // Shift без rshift (левый) — тоже без сброса
+    expect(app.shell.prov!.selectedMen).toContain(other.index);
+    sel([other.index], w.workBuilding!); press(true); // правый Shift — сброс
+    expect(app.shell.prov!.selectedMen).not.toContain(other.index);
+    expect(app.shell.prov!.selectedMen).toContain(w.index);
+  }, 120_000);
+  it('Ctrl + Tab в оболочке: камера идёт к выделенному — после кадров прокрутки он в середине окна карты', async () => {
+    const { AppSession } = await import('../src/app/session.ts');
+    const { diskFiles } = await import('../src/platform/node/disk.ts');
+    const { PLAY_MODULES, REGISTRY } = await import('../src/registry.ts');
+    const { newGame } = await import('./lib/port-saves.ts');
+    const { PROVINCE_FRAME_US } = await import('../src/core/index.ts');
+    const { mapWindow } = await import('../src/view/province/index.ts');
+    const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY);
+    await newGame(app);
+    const pv = app.game!.state.save.game.realm.provinces.items[25]!;
+    const a = pv.men[0]!.singles[0], b = pv.men[0]!.singles[5];
+    app.shell.prov = { ...app.shell.prov!, selectedMen: [a.index, b.index], selSlots: [a.index, b.index] };
+    const v0 = { ...app.shell.prov!.view }, win = mapWindow(app.shell.prov!.panel, app.shell.prov!.slide?.off);
+    app.input({ kind: 'key', code: 0x45, qualifier: CTRL }); app.tick(0);
+    expect(app.shell.prov!.tabIdx).toBe(1); // 0 − 1 → последний (b)
+    const mv0 = cycleScroll({ x: b.x, y: b.y }, v0, win, false, NEAR, FAR)!;
+    expect(app.shell.prov!.input!.mv).toEqual(mv0);
+    for (let i = 0; i < 30; i++) app.tick(PROVINCE_FRAME_US);
+    // ожидаемая камера: v0 + скорость + скорость/2 + … (деление к нулю), если BoundCoord не упёрся
+    const sum = (m: number) => { let t = 0; for (; m; m = Math.trunc(m / 2)) t += m; return t; };
+    const v = app.shell.prov!.view;
+    expect(v).toEqual({ x: v0.x + sum(mv0.x), y: v0.y + sum(mv0.y) });
+    const X = b.x + Math.trunc(b.y / 2), c = Math.trunc((b.y + 1) / 2) - b.x, px = (X - (c - 1)) * 16, py = (X + c - 1) * 10;
+    expect(Math.abs(v.x + (win.w >> 1) - px)).toBeLessThanOrEqual(10); // число: потеря деления к нулю ≤ log2 |скорость|
+    expect(Math.abs(v.y + (win.h >> 1) - py)).toBeLessThanOrEqual(10); // число: то же
+    app.input({ kind: 'key', code: 0x45, qualifier: CTRL }); app.tick(0);
+    expect(app.shell.prov!.tabIdx).toBe(0);
+  }, 120_000);
 });

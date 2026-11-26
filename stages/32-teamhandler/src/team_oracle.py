@@ -15,7 +15,9 @@
 После шага — память: SelectedMen племени 0 (ячейки), наборы cManSet (cProvince +0x400fc, 10 × 0x14: +4 число, +0x10 u16[]),
 люди племени 0 (manByIndex DAT_085c1120): +0x96 номер, +0xb3 каста, +0x60 HP, +0x11c doing, +0xeb/+0xed клетка, +0xfa биты
 наборов, +0xc командир (номер), +0x1bc активная сетка, +0x1bd поворот, +0x1be места 4 × (x, y), у командирских каст —
-+0x20c formationLeading и сетки +0x1e8[4] (w, h, u16[w·h], шаблон s16 +0xc). Итог — work/32-teamhandler/team/steps.json.
++0x20c formationLeading и сетки +0x1e8[4] (w, h, u16[w·h], шаблон s16 +0xc). Итог — work/32-teamhandler/team/steps.json
+(pfBefore — кадр до ввода шага) и trace.jsonl до сохранения — снимок на каждый кадр провинции (Tracer из teamfight_oracle.py:
+ГСЧ, клетки, режимы, командир, сетка, поворот людей племени 0) — по нему тест находит кадр исполнения команд строя.
 """
 import hashlib, json, shutil, struct, sys
 from pathlib import Path
@@ -160,11 +162,14 @@ def dump(s, tag, keys):
 def run_steps(s, steps, out):
     for tag, keys in steps:
         osn.stop_check()
+        before = s.mem.i32(osn.FRAME_ADDR) if s.mem.u32(osn.PROV_PTR) else None
         if keys == ['settle']:
             s.do(f'sleep {SETTLE}')
         elif keys:
             s.do(*keys)
-        out.append(dump(s, tag, keys))
+        d = dump(s, tag, keys)
+        d['pfBefore'] = before
+        out.append(d)
 
 
 def shoot():
@@ -172,11 +177,19 @@ def shoot():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     s = osn.LiveSession('32-team', ['menu', 'prophecy', 'province'], mem=True, outdir=OUT, idle=900, timeout=5400)
+    import teamfight_oracle as tfo  # трассировщик по кадрам (кусок В): кадр исполнения команд строя и клетки людей
+    tr = tfo.Tracer(osn.find_game_pid())
     steps = []
     try:
+        tr.start()
         s.do(f'move {PARK[0]} {PARK[1]}', 'sleep 0.3', 'key space', 'sleep 1.5')
         steps.append(dump(s, 'start', []))
         run_steps(s, STEPS, steps)
+        tr.stop.set()
+        tr.join(5)
+        with open(OUT / 'trace.jsonl', 'w') as f:
+            for k in sorted(tr.rows):
+                f.write(json.dumps(tr.rows[k], separators=(',', ':')) + '\n')
         s.to_realm()
         f = s.save(0)
         shutil.copyfile(f, OUT / 'team.tsg')
@@ -195,7 +208,7 @@ def shoot():
 
 
 def manifest():
-    files = sorted(p for p in OUT.glob('*') if p.suffix in ('.json', '.png', '.tsg'))
+    files = sorted(p for p in OUT.glob('*') if p.suffix in ('.json', '.jsonl', '.png', '.tsg'))
     lines = [f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}' for p in files]
     MANIFEST.write_text('# группы клавишами и строй в эталоне (этап 32, кусок А): src/team_oracle.py shoot; пути от work/\n'
                         + '\n'.join(lines) + '\n')
