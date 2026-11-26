@@ -4,7 +4,7 @@
   ORACLE_LOCK_TIMEOUT=10800 python3 -I stages/31-ui-tails-2/src/help_spell_frames.py frames   # эталон (out/run берёт блокировку)
   python3 -I stages/31-ui-tails-2/src/help_spell_frames.py manifest  # work/31-ui-tails-2/help-spells → out/manifest-help-spells.sha256
 
-Приём — как `stages/24-ui-tails/src/help_panels.py frames` (его сеанс a5-new: новая партия, люди из консоли — рецепт этапа 14
+Приём — как `stages/24-ui-tails/src/help_panels.py frames` (сеанс — общий модуль `oracle_session.py` этапа 31, копия; сеанс a5-new: новая партия, люди из консоли — рецепт этапа 14
 frames_province.py): тот же модуль, другие точки курсора и другой каталог. Точки — по записям памяти этапа 24 (help-panels
 a5-new-priest / a5-new-items): кнопки заклинаний жреца Луны (Anger of the Moon, White Wind), кнопки предметов Comm1 (Mask of
 the Brave, Axe of Flame) и портрет Comm1 («Axe of Flame - Click here…» — общий буфер FUN_080c6810). Кадр помечен памятью до и
@@ -25,16 +25,13 @@ FRAME_AT = {
 
 
 def frames():
-    sys.path.insert(0, str(REPO / 'stages/24-ui-tails/src'))
-    import help_panels as hp  # noqa: E402 — сеанс a5-new и съёмка кадра (образец приёма этапа 24)
-    hp.OUT = OUT
-    hp.FRAMES_ONLY = True
-    hp.FRAME_AT.clear()
-    hp.FRAME_AT.update(FRAME_AT)
+    sys.path.insert(0, str(HERE))
+    import oracle_session as osn  # noqa: E402 — общий модуль сеанса этапа 31 (рецепт a5-new этапов 14 и 24, скопирован)
+    index = []
     (OUT / 'frames').mkdir(parents=True, exist_ok=True)
-    hp.a5_new()
-    (OUT / 'frames' / 'index.json').write_text(json.dumps(hp.FRAMES_INDEX, ensure_ascii=False, indent=1))
-    print('кадров:', len(hp.FRAMES_INDEX), flush=True)
+    osn.a5_new_frames('24-hp-a5-new', OUT, FRAME_AT, index)
+    (OUT / 'frames' / 'index.json').write_text(json.dumps(index, ensure_ascii=False, indent=1))
+    print('кадров:', len(index), flush=True)
 
 
 def manifest():
