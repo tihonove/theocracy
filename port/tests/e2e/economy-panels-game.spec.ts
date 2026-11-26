@@ -133,6 +133,7 @@ test('play.html: стройка, рабы и мастер, выработка, �
   // 1. сетка построек (b): School1 и Farm1 → щелчок по карте — фундаменты (Need = цена, стройка)
   await press(page, 'b');
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build');
+  await expect.poll(async () => ((await shell(page)).prov as { slide?: unknown } | null)?.slide ?? null).toBeNull(); // этап 24: панель доехала (выезд 12 кадров провинции)
   await clickAt(page, GRID_SCHOOL1.x, GRID_SCHOOL1.y);
   await clickAt(page, SCHOOL_PLACE.x, SCHOOL_PLACE.y);
   await clickAt(page, GRID_FARM1.x, GRID_FARM1.y);
