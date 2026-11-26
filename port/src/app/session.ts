@@ -14,7 +14,7 @@ import {
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
-import { provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
+import { entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
@@ -267,7 +267,7 @@ export class AppSession {
     if (!this.game || i === null || !this.shell.prov) return null;
     const sc = screenOf(this.game.state, i);
     return { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid, playerTribe: sc.people?.playerTribe ?? 0,
-      speed: this.game.state.save.game.settings51 };
+      speed: this.game.state.save.game.settings51, framed: this.game.state.edgeFramed ?? true };
   }
 
   /** Шов World ядра: карта провинции из загруженных файлов вида (нет файлов — null, правило пропускается). */
@@ -459,8 +459,12 @@ export class AppSession {
       const cam: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
       // камера сохранения может быть вне карты — в границы до первого кадра, и камера экрана — до команды входа: первый кадр
       // провинции (в stepBy(0)) у звука уже с ней (как у оригинала: фон кадра 1 по камере в границах ✅ enter-31 этапа 21)
-      const prov = provBoundCam(cam, { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
-        playerTribe: sc.people?.playerTribe ?? 0, speed: this.game.state.save.game.settings51 });
+      const pctx: ProvinceCtx = { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
+        playerTribe: sc.people?.playerTribe ?? 0, speed: this.game.state.save.game.settings51 };
+      // свои у точки входа (поход в чужую провинцию) — камера на них, ближний вид (cProvince::vslot1, entryCamera); рамка края
+      // станет известна после входа (враги — армия ИИ людьми), до входа — без рамки (бой), после — по GameState.edgeFramed
+      const at = send ? playerEntryPoint(this.game.state, province, pctx.playerTribe) : null;
+      let prov = at ? entryCamera(cam, sc.viewId, at, { ...pctx, framed: false }) : provBoundCam(cam, pctx);
       if (this.shell.screen === 'game' && this.shell.province === province) this.shell = { ...this.shell, prov };
       this.helpPointer = null; // кусок В: прошлого положения курсора нет — первый кадр ставит подсказку
       this.msgBar = msgBarEmpty(this.msgBar.clock); // этап 24: cVOProvince при входе — новая полоса (FUN_0818c8f0), часы DAT_08646880 общие
@@ -470,6 +474,11 @@ export class AppSession {
       if (send) {
         this.game.runner.send({ type: 'enterProvince', province });
         this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
+        const framed = this.game.state.edgeFramed ?? true;
+        if (at && framed && this.shell.screen === 'game' && this.shell.province === province && this.shell.prov) {
+          prov = entryCamera(cam, sc.viewId, at, { ...pctx, framed }); // врагов нет — рамка есть: камера в её границах
+          this.shell = { ...this.shell, prov: { ...this.shell.prov, view: prov.view, viewId: prov.viewId } };
+        }
       }
     }).finally(() => { this.transits--; });
   }

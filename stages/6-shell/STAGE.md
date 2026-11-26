@@ -173,6 +173,11 @@
   `sprints/sprint-3.md` (панели оболочки). В ветке `stage/6-shell` всё закоммичено; в `main` не влито, тег не ставился.
 
 ## Входящие
+- 2026-11-26, **этап 29** (баг человека №1): камера провинции — (1) `app/province-input.ts`: `ProvinceCtx.framed`
+  (= `GameState.edgeFramed`, `session.ts provinceCtx`) — границы камеры `bound` → `boundView(…, framed)`: в бою рамки края нет
+  (FUN_081d90a0 / FUN_081d9190 читают edgeMargin), камера доходит до точек входа (было: рамка всегда — свои у входа недостижимы);
+  (2) `entryCamera` / `playerEntryPoint` + вызов в `session.ts enterScreen`: при входе к своим у точки входа — ближний вид и камера
+  на точку (cProvince::vslot1), ✅ c2 этапа 13 «Coord1 0;3714». Тест — `tests/feedback-landing.test.ts`. Отдельные коммиты.
 - 2026-11-26, от этапа 25: в `port/src/view/province/tables.gen.ts` (`BUILDING_GFX[тип].anims`, генератор
   `src/province_tables.py`) места слоёв анимаций построек **сдвинуты на одно поле**: записано (x_k, y_k) = (y_{k−1}, x_k) таблицы
   класса (у Hut: таблица `(80,114),(96,106)…`, память эталона и статический инициализатор `_DAT_08676080 = 0x41, …84 = 0x50` —
