@@ -1,0 +1,106 @@
+{
+ "format": 1,
+ "source": "raw/audio/track02..08.wav (CD2, = дорожки образа THEOCRACY_DISC2.mdf); сжатие — port/scripts/gen-music.ts",
+ "codec": {
+  "name": "opus",
+  "container": "ogg",
+  "bitrateKbps": 96,
+  "encoder": "opusenc opus-tools 0.2 (using libopus 1.6.1)"
+ },
+ "pcm": {
+  "rate": 44100,
+  "channels": 2,
+  "bits": 16
+ },
+ "image": {
+  "name": "THEOCRACY_DISC2.mdf",
+  "size": 765053856,
+  "sectorSize": 2352
+ },
+ "tracks": [
+  {
+   "track": 2,
+   "samples": 10930332,
+   "sectors": 18589,
+   "pcmSha256": "e9d8d194a7d0cfb610c3bbfcf52f48390876baf1221de0be7ccd256edcade9f0",
+   "pcmMd5": "037513de129c8836edb60ee1e6cade1f",
+   "lba": 226967,
+   "imageOffset": 533473584,
+   "file": "track02.opus",
+   "size": 3217218,
+   "sha256": "af63f7099c0363393ff452fc0b562e59f06f80198465b07fbc3e03d434e1b414"
+  },
+  {
+   "track": 3,
+   "samples": 5620104,
+   "sectors": 9558,
+   "pcmSha256": "45a5d6885eba1453dc36a858579d392cf369549db33c447b463af9186c4acabb",
+   "pcmMd5": "1cab944b56d9d186012e0197ff5648be",
+   "lba": 245556,
+   "imageOffset": 577194912,
+   "file": "track03.opus",
+   "size": 1602918,
+   "sha256": "bddbebe2e0c9403bdada6297f430ac590bcb91b66290e645fb3080d2af09b6d1"
+  },
+  {
+   "track": 4,
+   "samples": 7422324,
+   "sectors": 12623,
+   "pcmSha256": "e98011a222bf5de1c7d8593434bbd362231291eff33fc13f9c0ab5b4432c5966",
+   "pcmMd5": "1e790c25e2b75ae0de1d389ad6db355b",
+   "lba": 255114,
+   "imageOffset": 599675328,
+   "file": "track04.opus",
+   "size": 2037610,
+   "sha256": "ae179c5b07e8b1b461a3aec3810a1d53e8480d696a4a5875a80e5ce37af2bf65"
+  },
+  {
+   "track": 5,
+   "samples": 12691392,
+   "sectors": 21584,
+   "pcmSha256": "4ce1d761f18eb715628c6b2e7c413d549a627031839b6d9c6549e0377ccc08bc",
+   "pcmMd5": "220d98e263448b97e4c3c9c073d0623c",
+   "lba": 267737,
+   "imageOffset": 629364624,
+   "file": "track05.opus",
+   "size": 3751893,
+   "sha256": "50cdff317913be3d0f23376d86d14feff4ec161b976bbb4d768f96a41913ff16"
+  },
+  {
+   "track": 6,
+   "samples": 5561304,
+   "sectors": 9458,
+   "pcmSha256": "8e64d4e75fecf2b16e1f7bf08398c4850f1d99f377ebec964896266334b179db",
+   "pcmMd5": "f57b8d8ca3a75aed9f8cf7a84405a8f7",
+   "lba": 289321,
+   "imageOffset": 680130192,
+   "file": "track06.opus",
+   "size": 1548223,
+   "sha256": "f614fbc704a45cd4994f718d690b0be049903bf75cddfeec4c2f6eeec031222e"
+  },
+  {
+   "track": 7,
+   "samples": 4774560,
+   "sectors": 8120,
+   "pcmSha256": "c8f88b20463068f2be0a71b022f7922b84d914efcffd0eea5c0e85c5b791cb79",
+   "pcmMd5": "a37a182b087621d9a1e15bd54a17f862",
+   "lba": 298779,
+   "imageOffset": 702375408,
+   "file": "track07.opus",
+   "size": 1311529,
+   "sha256": "816ffa693f8ef41b62c18813dedf3cc5ccfa3e89e43f17cd3e8401e3b882c89e"
+  },
+  {
+   "track": 8,
+   "samples": 10895052,
+   "sectors": 18529,
+   "pcmSha256": "d8e0202fb64670a5e575dcc2605ab045484eab9fd67ed9aa25c9059ea97f3f97",
+   "pcmMd5": "dfe35f693bcc2857321488638795b46b",
+   "lba": 306899,
+   "imageOffset": 721473648,
+   "file": "track08.opus",
+   "size": 2935465,
+   "sha256": "14174cf005449e8c42d0654a3b372efae0290940924075eb261525aa71236082"
+  }
+ ]
+}

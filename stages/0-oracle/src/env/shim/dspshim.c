@@ -19,6 +19,8 @@
  * 5. Падения: SIGSEGV/SIGBUS/… — печать адреса и цепочки кадров с именами (dladdr) строками «dspshim: CRASH».
  * 6. Журнал звуков (этап 21): THEO_SOUNDLOG=путь — каждый запуск/остановка сэмпла строкой в файл (см. внизу).
  *    Без переменной перехваты звука только зовут настоящие функции, поведение не меняется.
+ * 7. Журнал CD (этап 22): THEO_CDLOG=путь — каждый ioctl привода CD и смена режима cCDPlayer строкой в файл (см. внизу).
+ *    Без переменной ничего не пишется, поведение не меняется.
  */
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -168,11 +170,21 @@ static long elapsed_ms(void)
     return (now.tv_sec - play_t0.tv_sec) * 1000L + (now.tv_usec - play_t0.tv_usec) / 1000L;
 }
 
-/* проверить, не доиграл ли проигрыватель */
+/* проверить, не доиграл ли проигрыватель.
+ * Дочерний процесс запускает тот поток игры, что позвал PLAY (главный), а SUBCHNL чаще зовёт поток cCDPlayer: в LinuxThreads
+ * чужого ребёнка waitpid не видит (ECHILD), и «завершено» не наступало никогда (этап 22, журнал CD). THEO_CD_TIMEEND=1 —
+ * завершать ещё и по времени: длина диапазона nsec/75 с с поправкой на паузы, как настоящий привод. Без переменной — как было. */
 static void poll_player(void)
 {
+    static int timeend = -1;
+    if (timeend < 0) timeend = getenv("THEO_CD_TIMEEND") != 0;
     if (player > 0 && cd_status == CDROM_AUDIO_PLAY) {
         if (waitpid(player, NULL, WNOHANG) == player) {
+            player = 0;
+            cd_status = CDROM_AUDIO_COMPLETED;
+        } else if (timeend && elapsed_ms() >= (play_lba_end - play_lba0) * 1000L / 75) {
+            kill(player, SIGKILL);
+            waitpid(player, NULL, WNOHANG);
             player = 0;
             cd_status = CDROM_AUDIO_COMPLETED;
         }
@@ -228,12 +240,16 @@ static int start_play(long lba0, long lba_end, int t0, int t1)
 
 static int cd_debug = -1;
 static int cd_ioctl2(unsigned long req, void *arg);
+static void cdlog_ioctl(unsigned long req, void *arg, int r);   /* журнал CD (этап 22), внизу */
+static void cdlog_frame(void);
+static long cdl_main_pid;   /* главный поток (shim_ctor) — для поля th журнала CD */
 static int cd_ioctl(unsigned long req, void *arg)
 {
     int r;
     if (cd_debug < 0) cd_debug = getenv("THEO_SHIM_DEBUG") != 0;
     r = cd_ioctl2(req, arg);
     if (cd_debug) fprintf(stderr, "dspshim: cd ioctl 0x%lx -> %d\n", req, r);
+    cdlog_ioctl(req, arg, r);
     return r;
 }
 
@@ -388,6 +404,7 @@ void BeginRefresh__7cScreen(void *screen)
         if (edit) edit(obj);
     }
     slog_frame();
+    cdlog_frame();
     mix_window();
     if (real) real(screen);
 }
@@ -466,6 +483,7 @@ static void shim_ctor(void)
 {
     struct sigaction sa;
     gettimeofday(&shim_t0, NULL);
+    cdl_main_pid = syscall(20);
     memset(&sa, 0, sizeof sa);
     sa.sa_sigaction = on_crash;
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
@@ -866,5 +884,116 @@ static void slog_frame(void)
             memcpy(last, v, sizeof v);
             slog("ev=cam view=%ld x=%ld y=%ld w=%ld h=%ld", v[0], v[1], v[2], v[3], v[4]);
         }
+    }
+}
+
+/* ------------------------------------------------------------------ журнал CD (этап 22)
+ * THEO_CDLOG=путь: строка на каждый ioctl привода CD (после эмуляции выше: с результатом) и на смену режима cCDPlayer,
+ * замеченную в начале кадра. Формат и смысл — stages/22-music/out/oracle-cdlog.md. Поля счётчиков:
+ *   f, pf, ms — как у журнала звуков; th — поток: main (главный) или cd (поток cCDPlayer::vslot9 и прочие);
+ *   cat — режим cCDPlayer +0x18 (0 меню, 1 Realm, 2 бой/брифинг, 3 провинция, 4 стоп), on — +0x90 (CD Tracks),
+ *   rnd — счётчик ГСЧ cCDPlayer (cRandom +0x7c, зерно 0x7b9f846 в +0x80). Объект — *(u32*)0x84c9764 (theocracy.real Linux 1.0). */
+static int cdl_fd = -2;
+
+static int cdl_on(void)
+{
+    if (cdl_fd == -2) {
+        const char *p = getenv("THEO_CDLOG");
+        init();
+        cdl_fd = p && *p ? real_open(p, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0644) : -1;
+        if (cdl_fd >= 0) {
+            char hdr[512];
+            int n, t;
+            load_tracks();
+            n = snprintf(hdr, sizeof hdr, "# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)\n# tracks");
+            for (t = 1; t <= ntrk && n < (int)sizeof hdr - 40; t++)
+                n += snprintf(hdr + n, sizeof hdr - n, " %d:%s:%ld", t, trk[t].audio ? "audio" : "data", trk[t].nsec);
+            hdr[n++] = '\n';
+            write(cdl_fd, hdr, n);
+            fprintf(stderr, "dspshim: cd log -> %s (fd %d)\n", p, cdl_fd);
+        }
+    }
+    return cdl_fd >= 0;
+}
+
+static void cdl(const char *fmt, ...)
+{
+    char buf[512];
+    int n, cat = -1, on = -1;
+    unsigned long p = *(unsigned long *)0x84c9764, cnt = 0;
+    unsigned char b = 0;
+    long pid = syscall(20);   /* getpid: в LinuxThreads у каждого потока свой */
+    struct timeval now;
+    va_list ap;
+    if (p) {
+        if (!safe_read(p + 0x18, &cat, 4)) cat = -1;
+        if (safe_read(p + 0x90, &b, 1)) on = b;
+        safe_read(p + 0x7c, &cnt, 4);
+    }
+    gettimeofday(&now, NULL);
+    n = snprintf(buf, sizeof buf, "f=%lu pf=%d ms=%ld th=%s cat=%d on=%d rnd=%lu ", shim_frame, *(int *)0x84ca135,
+                 (now.tv_sec - shim_t0.tv_sec) * 1000L + (now.tv_usec - shim_t0.tv_usec) / 1000L,
+                 pid == cdl_main_pid ? "main" : "cd", cat, on, cnt);
+    va_start(ap, fmt);
+    n += vsnprintf(buf + n, sizeof buf - n - 1, fmt, ap);
+    va_end(ap);
+    if (n > (int)sizeof buf - 2) n = sizeof buf - 2;
+    buf[n++] = '\n';
+    write(cdl_fd, buf, n);
+}
+
+static void cdlog_ioctl(unsigned long req, void *arg, int r)
+{
+    if (!cdl_on()) return;
+    switch (req) {
+    case CDROMPLAYTRKIND: {
+        struct cdrom_ti *ti = arg;
+        cdl("ev=play t0=%d i0=%d t1=%d i1=%d r=%d", ti->cdti_trk0, ti->cdti_ind0, ti->cdti_trk1, ti->cdti_ind1, r);
+        break;
+    }
+    case CDROMSTOP:   cdl("ev=stop r=%d", r); break;
+    case CDROMPAUSE:  cdl("ev=pause r=%d", r); break;
+    case CDROMRESUME: cdl("ev=resume r=%d", r); break;
+    case CDROMVOLCTRL: {
+        struct cdrom_volctrl *v = arg;
+        cdl("ev=volctrl c0=%d c1=%d c2=%d c3=%d r=%d", v->channel0, v->channel1, v->channel2, v->channel3, r);
+        break;
+    }
+    case CDROMVOLREAD: cdl("ev=volread r=%d", r); break;
+    case CDROMSUBCHNL: {
+        struct cdrom_subchnl *sc = arg;
+        int st = sc->cdsc_audiostatus;
+        /* act — что вернёт cCD_Linux::GetActualTrack: дорожка при PLAY/PAUSED, иначе 0 */
+        cdl("ev=subchnl st=0x%x trk=%d act=%d r=%d", st, sc->cdsc_trk,
+            st == CDROM_AUDIO_PLAY || st == CDROM_AUDIO_PAUSED ? sc->cdsc_trk : 0, r);
+        break;
+    }
+    case CDROMREADTOCHDR: cdl("ev=tochdr r=%d", r); break;
+    case CDROMREADTOCENTRY: break;   /* таблица дорожек: игра читает её при старте, для музыки не нужна */
+    case CDROMPLAYMSF: {
+        struct cdrom_msf *m = arg;
+        cdl("ev=playmsf from=%d:%d:%d to=%d:%d:%d r=%d", m->cdmsf_min0, m->cdmsf_sec0, m->cdmsf_frame0,
+            m->cdmsf_min1, m->cdmsf_sec1, m->cdmsf_frame1, r);
+        break;
+    }
+    default: cdl("ev=ioctl req=0x%lx r=%d", req, r); break;
+    }
+}
+
+/* начало кадра (главный поток): смена режима/включения cCDPlayer */
+static void cdlog_frame(void)
+{
+    static int last_cat = -2, last_on = -2;
+    unsigned long p;
+    int cat = -1, on = -1;
+    unsigned char b;
+    if (!cdl_on()) return;
+    p = *(unsigned long *)0x84c9764;
+    if (!p) return;
+    if (!safe_read(p + 0x18, &cat, 4)) return;
+    if (safe_read(p + 0x90, &b, 1)) on = b;
+    if (cat != last_cat || on != last_on) {
+        last_cat = cat; last_on = on;
+        cdl("ev=cat");
     }
 }

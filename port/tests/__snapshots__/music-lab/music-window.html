@@ -1,0 +1,14 @@
+<p id="mus-head">такт <b id="mus-tick">80</b> (Realm); экран музыки: <b id="mus-screen">realm</b>; режим cCDPlayer <b id="mus-mode">1</b> (дорожки 8); играет дорожка <b id="mus-track">8</b>; CD Tracks: <b id="mus-on">вкл.</b>; громкость: <b id="mus-volume">255</b>/255; ГСЧ cCDPlayer: счётчик <b id="mus-rnd">3</b>; до опроса 3.333 с</p>
+<p id="mus-source">источник музыки: нет (node) — вид считается без звука; дорожки «бесконечны», если сценарий не задал длины</p>
+<p id="mus-script">сценарий музыки: Realm (8) → такт 10 окно mission03_info (не меняет) → такт 20 Realm → такт 30 брифинг (6/7) → такт 40 Realm (8)</p>
+<h2>журнал CD по тактам</h2><table id="mus-ticks"><tr><th>такт</th><th>экран</th><th>журнал CD (вид журнала эталона)</th></tr><tr data-tick="60"><td>60</td><td>realm</td><td><pre>ms=5000 th=cd cat=1 on=1 rnd=3 ev=subchnl act=8</pre></td></tr><tr data-tick="40"><td>40</td><td>realm</td><td><pre>ms=3333 th=main cat=1 on=1 rnd=2 ev=cat
+ms=3333 th=main cat=1 on=1 rnd=2 ev=subchnl act=7
+ms=3333 th=main cat=1 on=1 rnd=3 ev=tochdr
+ms=3333 th=main cat=1 on=1 rnd=3 ev=play t0=8 t1=8</pre></td></tr><tr data-tick="30"><td>30</td><td>briefing</td><td><pre>ms=2499 th=main cat=2 on=1 rnd=1 ev=cat
+ms=2499 th=main cat=2 on=1 rnd=1 ev=subchnl act=8
+ms=2499 th=main cat=2 on=1 rnd=2 ev=tochdr
+ms=2499 th=main cat=2 on=1 rnd=2 ev=play t0=7 t1=7</pre></td></tr><tr data-tick="0"><td>0</td><td>realm</td><td><pre>ms=0 th=main cat=4 on=1 rnd=0 ev=stop
+ms=0 th=main cat=1 on=1 rnd=0 ev=cat
+ms=0 th=main cat=1 on=1 rnd=0 ev=subchnl act=0
+ms=0 th=main cat=1 on=1 rnd=1 ev=tochdr
+ms=0 th=main cat=1 on=1 rnd=1 ev=play t0=8 t1=8</pre></td></tr></table>

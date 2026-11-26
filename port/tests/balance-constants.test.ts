@@ -59,7 +59,7 @@ describe('нет констант баланса в модулях симуля�
     // не смотрит только сгенерированные таблицы: params (сам модуль параметров), castes и footprints (.data бинарника —
     // свойства каст и маски следов зданий, в selap.txt их нет; генераторы stages/7-economy/src/gen_*.py)
     expect(sim.flatMap(m => tsFiles(resolve(port, m.dir), port)).filter(f => !files.includes(f) && !FORMAT_DIRS.some(d => f.startsWith(d))).sort())
-      .toEqual(['src/combat/anims.gen.ts', 'src/combat/castes.gen.ts', 'src/combat/dragon.gen.ts', 'src/combat/formation.gen.ts', 'src/combat/itemclass.gen.ts', 'src/combat/lightning.gen.ts', 'src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/magic/sprites.gen.ts', 'src/sound/table.gen.ts', 'src/view/panels/province/tables.gen.ts',
+      .toEqual(['src/combat/anims.gen.ts', 'src/combat/castes.gen.ts', 'src/combat/dragon.gen.ts', 'src/combat/formation.gen.ts', 'src/combat/itemclass.gen.ts', 'src/combat/lightning.gen.ts', 'src/core/castes.gen.ts', 'src/core/params/table.gen.ts', 'src/economy/footprints.gen.ts', 'src/magic/sprites.gen.ts', 'src/sound/music.gen.ts', 'src/sound/table.gen.ts', 'src/view/panels/province/tables.gen.ts',
         'src/view/province/tables.gen.ts']); // tables.gen — этап 6 (province_tables.py) и этап 14 (panels/province: panel_tables.py)
   });
 
@@ -86,10 +86,11 @@ describe('нет констант баланса в модулях симуля�
     expect(magic.filter(f => !files.includes(f))).toEqual(['src/magic/sprites.gen.ts']); // рамки кадров .sp0 из файлов игры (stages/9-magic/src/gen_sprites.ts)
   });
 
-  it('смотрит файлы этапа 21: звук (src/sound/**, кроме table.gen.ts — его выводит stages/21-sound/src/gen_port_table.ts)', () => {
+  it('смотрит файлы этапов 21, 22: звук и музыка (src/sound/**, кроме table.gen.ts — stages/21-sound/src/gen_port_table.ts, и music.gen.ts — stages/22-music/src/gen_music.ts)', () => {
     const sound = tsFiles(resolve(port, 'src/sound'), port);
     expect(sound.length).toBeGreaterThan(1);
-    expect(sound.filter(f => !files.includes(f))).toEqual(['src/sound/table.gen.ts']);
+    expect(sound.filter(f => !files.includes(f))).toEqual(['src/sound/music.gen.ts', 'src/sound/table.gen.ts']);
+    expect(files).toContain('src/sound/music.ts');
   });
 
   it('смотрит файлы этапа 12: миссии (src/missions/**), их окна (src/view/missions/), приложение (src/app/missions/), состояния', () => {

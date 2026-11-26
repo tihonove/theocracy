@@ -1,0 +1,14 @@
+<p id="mus-head">такт <b id="mus-tick">80</b> (провинция 25); экран музыки: <b id="mus-screen">province</b>; режим cCDPlayer <b id="mus-mode">3</b> (дорожки 2, 5); играет дорожка <b id="mus-track">5</b>; CD Tracks: <b id="mus-on">вкл.</b>; громкость: <b id="mus-volume">255</b>/255; ГСЧ cCDPlayer: счётчик <b id="mus-rnd">3</b>; до опроса 3.333 с</p>
+<p id="mus-source">источник музыки: нет (node) — вид считается без звука; дорожки «бесконечны», если сценарий не задал длины</p>
+<p id="mus-script">сценарий музыки: меню (3) → такт 12 заставка (6/7) → такт 36 Ok: провинция 25 (2/5)</p>
+<h2>журнал CD по тактам</h2><table id="mus-ticks"><tr><th>такт</th><th>экран</th><th>журнал CD (вид журнала эталона)</th></tr><tr data-tick="60"><td>60</td><td>province</td><td><pre>ms=5000 th=cd cat=3 on=1 rnd=3 ev=subchnl act=5</pre></td></tr><tr data-tick="36"><td>36</td><td>province</td><td><pre>ms=2999 th=main cat=3 on=1 rnd=2 ev=cat
+ms=2999 th=main cat=3 on=1 rnd=2 ev=subchnl act=7
+ms=2999 th=main cat=3 on=1 rnd=3 ev=tochdr
+ms=2999 th=main cat=3 on=1 rnd=3 ev=play t0=5 t1=5</pre></td></tr><tr data-tick="12"><td>12</td><td>briefing</td><td><pre>ms=999 th=main cat=2 on=1 rnd=1 ev=cat
+ms=999 th=main cat=2 on=1 rnd=1 ev=subchnl act=3
+ms=999 th=main cat=2 on=1 rnd=2 ev=tochdr
+ms=999 th=main cat=2 on=1 rnd=2 ev=play t0=7 t1=7</pre></td></tr><tr data-tick="0"><td>0</td><td>menu</td><td><pre>ms=0 th=main cat=4 on=1 rnd=0 ev=stop
+ms=0 th=main cat=0 on=1 rnd=0 ev=cat
+ms=0 th=main cat=0 on=1 rnd=0 ev=subchnl act=0
+ms=0 th=main cat=0 on=1 rnd=1 ev=tochdr
+ms=0 th=main cat=0 on=1 rnd=1 ev=play t0=3 t1=3</pre></td></tr></table>

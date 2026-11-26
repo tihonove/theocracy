@@ -21,6 +21,9 @@ import { aiView } from '../app/ai-lab.ts';
 import { missionViews } from '../app/missions/lab.ts';
 import { playView } from '../app/playthrough-lab.ts';
 import { soundView } from '../app/sound-lab.ts';
+import { musicView } from '../app/music-lab.ts';
+import { labMusicOut } from '../app/music-page.ts';
+import { GAME_FILES_MODE } from './boot.ts';
 import { armouryView } from '../app/armoury-lab.ts';
 import { dragonView } from '../app/dragon-lab.ts';
 import { puntView } from '../app/punt-lab.ts';
@@ -247,6 +250,7 @@ export const VIEWS: LabView[] = [
   ...missionViews(renderFrameInto), // этап 12: src/app/missions/lab.ts
   playView(renderFrameInto), // этап 13: src/app/playthrough-lab.ts (полная игра)
   soundView(), // этап 21: src/app/sound-lab.ts (звук: события такта, журнал звуков, каналы)
+  musicView(() => labMusicOut(GAME_FILES_MODE, (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/')), // этап 22: src/app/music-lab.ts (музыка: режим cCDPlayer, журнал CD)
   armouryView(renderFrameInto), // этап 23: src/app/armoury-lab.ts (оружейная в цикле, Wonderbow)
   dragonView(renderFrameInto), // этап 23: src/app/dragon-lab.ts (дракон М6)
   puntView(renderFrameInto), // этап 23: src/app/punt-lab.ts (лодка испанцев у берега)

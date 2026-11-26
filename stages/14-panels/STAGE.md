@@ -266,3 +266,4 @@
   `panels.md`/`assumptions.md` «не модальны ❓» устарела; Trash: команда `trashResource {resource, amount}` при закрытии
   окна (вместо `delta`), тесты `panels-info-windows`, `economy-panels` поправлены.
 - 2026-11-15, от этапа 11: `tests/e2e/windows.spec.ts:27` нестабилен под нагрузкой — после клика по слоту Save `nameEdit.pos` читается раньше, чем появляется (undefined вместо 0); в одиночку проходит. Нужен `expect.poll`/ожидание вместо разового чтения.
+- 2026-11-26, от этапа 22-music (сборка): `view/panels/realm/settings.ts` — ползунок музыки порта (`MUSIC_SLIDER`, `MUSIC_AREA`, `SettingsUi.music?`, `SliderId` += `music`); рисуется только когда приложение передало громкость, кадры этапа прежние; `tests/realm-panels-frames.test.ts` — маска `MUSIC_AREA`.

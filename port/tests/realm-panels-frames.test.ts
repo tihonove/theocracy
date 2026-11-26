@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGame, MS_PER_DAY_AT_SCALE_1, paramsFromSelap, SELAP_PATH } from '../src/core/index.ts';
 import { compareRgba, createFrame, LOCALE_SDB, paintRealm, paintRealmPointer, realmViewOf, type Rect } from '../src/view/index.ts';
-import { answerKey, diplomacyPanel, dialogPanel, diplomacyFiles, diplomacyPressed, knownTribes, paintPanel, panelUiIdle, relationTo, STUB_VALUES, type DiplomacyUi, type PanelCtx } from '../src/view/panels/index.ts';
+import { MUSIC_AREA, SETTINGS_AT, answerKey, diplomacyPanel, dialogPanel, diplomacyFiles, diplomacyPressed, knownTribes, paintPanel, panelUiIdle, relationTo, STUB_VALUES, type DiplomacyUi, type PanelCtx } from '../src/view/panels/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { diffArea } from './lib/panel-frames.ts';
 import { realmPanelFrame, setState } from './lib/realm-panel-frames.ts';
@@ -49,7 +49,9 @@ describe('сценарии съёмки на порте: кадр в кадр', 
       await replay(set, s => {
         const ex = EXPECT[s.name] ?? {};
         if (ex === 'skip') return;
-        const d = diffArea(s.frame, realmPanelFrame(set, s.name), ex.area ?? AREA, ex.masks ?? []);
+        // этап 22: окно Settings приложения — с ползунком музыки порта (MUSIC_AREA; у оригинала его нет — stages/22-music/out/assumptions.md)
+        const music = s.app.shell.realmPanels?.settings ? [{ x: SETTINGS_AT.x + MUSIC_AREA.x, y: SETTINGS_AT.y + MUSIC_AREA.y, w: MUSIC_AREA.w, h: MUSIC_AREA.h }] : [];
+        const d = diffArea(s.frame, realmPanelFrame(set, s.name), ex.area ?? AREA, [...(ex.masks ?? []), ...music]);
         expect(d.residual, `${set}/${s.name}: расхождение ${JSON.stringify(d.box)}`).toBe(0);
         got.push(s.name);
       }, settingsFrom);

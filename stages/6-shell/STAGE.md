@@ -259,3 +259,4 @@
   `.tsg`: 25 y 626 → 960, 32 y 827 → 960, 5 y 24 → 120 (провинция 5 без рамки: y ≥ 2·60). Порт (экран провинции из сохранения,
   `screenFromState`/сессия) берёт камеру как есть. В игре сохранённая камера всегда уже в границах — видно только на
   подмостках; не правил (вид — ваш модуль).
+- 2026-11-26, от этапа 22-music (сборка): `port/src/app/session.ts` — музыка (`CdMusic` каждый кадр и такт, 5-й необязательный параметр `open()` — проигрыватель, `musicSlider`, файл `.musicvolume`), `app/main.ts`, `play.html` (`#music-note`, `#music`), новые `app/music.ts`, `app/music-page.ts`, `app/music-lab.ts`; `tests/lab-frame-views.test.ts` — вид music исключён, как sound.

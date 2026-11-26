@@ -29,7 +29,18 @@ export const SLIDERS = {
   ambient: { track: TRACK, knob: KNOB, min: 0, max: 500, step: 1, x: 0x58, y: 0x74 }, // число: то же
   scroll: { track: TRACK, knob: KNOB, min: 0x32, max: 200, step: 1, x: 0x58, y: 0x9a }, // число: то же
 } as const satisfies Record<string, Slider & { x: number; y: number }>;
-export type SliderId = keyof typeof SLIDERS;
+/** Этап 22 (порт): ползунок громкости музыки. В оригинале «CD volume» создан, но не добавлен в окно: FUN_08166950 ставит его в
+ *  (0x58, 1) (0x8167cd4 — на рамке окна, заготовка), SetRange 0…0xff (0x816820b); подпись gamesettings_cd («CD volume») в локали
+ *  есть, Paint 0x816ae10 её не рисует 📖. Порт показывает его под флажком CD Tracks, в стиле соседних ползунков (x как у них,
+ *  подписи — как у Soundfx: заголовок на 15 выше, Low/High — в строке ползунка); место — допущение этапа 22 (stages/22-music/out/assumptions.md). */
+export const MUSIC_SLIDER = { track: TRACK, knob: KNOB, min: 0, max: 0xff, step: 1, x: 0x58, y: 0xe2 } as const satisfies Slider & { x: number; y: number }; // число: x и предел — FUN_08166950 (0x8167cd4, 0x816820b); y — место порта (допущение этапа 22)
+const MUSIC_TEXT_DY = 15; // число: заголовок ползунка выше на 15 (Soundfx: текст y 65, ползунок 0x50 — Paint 0x816ae10)
+const LOW_X = 39, HIGH_X = 177; // число: Low/High — x как у трёх ползунков (Paint 0x816ae10)
+/** Область ползунка музыки порта в окне (подпись, Low/High, ползунок; до столбца строк сообщений ROW.x): кадры эталона её не
+ *  содержат — сверка окна с эталоном её пропускает (tests/panels-v2-settings.test.ts). */
+export const MUSIC_AREA = { x: LOW_X, y: MUSIC_SLIDER.y - MUSIC_TEXT_DY, w: 0xeb - LOW_X, h: 32 }; // число: до ROW.x = 0xeb; высота — подпись 15 + ползунок < 17
+export type SliderId = keyof typeof SLIDERS | 'music';
+const sliderOf = (id: SliderId): Slider & { x: number; y: number } => (id === 'music' ? MUSIC_SLIDER : SLIDERS[id]);
 
 /** Строки сообщений: номер сообщения k по порядку строк — DAT_084c95c0 (15 × u32, .data) ✅ подписи на кадре. */
 export const MSG_ROWS = [2, 3, 4, 5, 17, 7, 8, 9, 10, 11, 14, 15, 16, 13, 6] as const; // число: DAT_084c95c0
@@ -77,6 +88,8 @@ export interface SettingsUi {
   trap: boolean;
   /** Тянут бегунок: какой ползунок и смещение точки захвата от левого края бегунка. */
   drag: { slider: SliderId; grab: number } | null;
+  /** Этап 22: громкость музыки порта 0…255 (MUSIC_SLIDER); нет — ползунка нет (как у оригинала: кадры эталона, лаборатория). */
+  music?: number;
 }
 
 export function settingsUiOf(s: GameState): SettingsUi {
@@ -86,7 +99,7 @@ export function settingsUiOf(s: GameState): SettingsUi {
 
 /** Значение ползунка из окна. */
 export function sliderValue(u: SettingsUi, id: SliderId): number {
-  return id === 'sfx' ? u.settings.volume : id === 'ambient' ? u.settings.ambient : u.scroll;
+  return id === 'sfx' ? u.settings.volume : id === 'ambient' ? u.settings.ambient : id === 'music' ? (u.music ?? MUSIC_SLIDER.max) : u.scroll;
 }
 
 /** Нажатые кнопки окна: флажки и выбранный столбец каждой строки. */
@@ -115,6 +128,7 @@ export function settingsClick(u: SettingsUi, id: string): SettingsUi | null {
 export function settingsSlide(u: SettingsUi, id: SliderId, v: number): SettingsUi {
   if (id === 'sfx') return { ...u, settings: { ...u.settings, volume: v } };
   if (id === 'ambient') return { ...u, settings: { ...u.settings, ambient: v } };
+  if (id === 'music') return { ...u, music: v }; // этап 22: громкость музыки порта — сразу (приложение), хранится по OK
   return { ...u, scroll: v };
 }
 
@@ -124,8 +138,9 @@ export const settingsCommit = (u: SettingsUi): GameSettings => ({ ...u.settings,
 /** Ползунок под точкой (на бегунке) — для перетаскивания; точка — экранная. */
 export function settingsKnobAt(c: PanelCtx, u: SettingsUi, x: number, y: number): { slider: SliderId; grab: number } | null {
   const t = c.res.image(TRACK), k = c.res.image(KNOB);
-  for (const id of Object.keys(SLIDERS) as SliderId[]) {
-    const s = SLIDERS[id];
+  const ids: SliderId[] = [...Object.keys(SLIDERS) as SliderId[], ...(u.music === undefined ? [] : ['music' as const])];
+  for (const id of ids) {
+    const s = sliderOf(id);
     const kx = SETTINGS_AT.x + s.x + sliderKnobDx(s, sliderValue(u, id), t.width, k.width), ky = SETTINGS_AT.y + s.y;
     if (x >= kx && x < kx + k.width && y >= ky && y < ky + k.height) return { slider: id, grab: x - kx };
   }
@@ -134,7 +149,7 @@ export function settingsKnobAt(c: PanelCtx, u: SettingsUi, x: number, y: number)
 
 /** Значение ползунка при курсоре в x (тянут бегунок, захват grab). */
 export function settingsDragValue(c: PanelCtx, d: { slider: SliderId; grab: number }, x: number): number {
-  const s = SLIDERS[d.slider], t = c.res.image(TRACK), k = c.res.image(KNOB);
+  const s = sliderOf(d.slider), t = c.res.image(TRACK), k = c.res.image(KNOB);
   return sliderValueAt(s, x - d.grab - (SETTINGS_AT.x + s.x), t.width, k.width);
 }
 
@@ -157,7 +172,7 @@ export function settingsPanel(u: SettingsUi): Panel {
       for (const t of TEXTS) out.push({ kind: 'text', x: t.x, y: t.y, align: t.big ? 'mid' : 'left', font: t.big ? BIG_BLACK : SMALL_BLACK, text: x => x.res.str(t.key) });
       const slider = (id: SliderId): Element => ({
         kind: 'custom', files: () => [TRACK, KNOB],
-        paint: (f, x, at) => paintSlider(f, x.res, SLIDERS[id], sliderValue(u, id), at.x + SLIDERS[id].x, at.y + SLIDERS[id].y),
+        paint: (f, x, at) => paintSlider(f, x.res, sliderOf(id), sliderValue(u, id), at.x + sliderOf(id).x, at.y + sliderOf(id).y),
       });
       out.push(slider('sfx'), slider('ambient'));
       out.push({ kind: 'button', id: 'set-ok', x: 0xfa, y: 0x16f, img: G1, pressedImg: G1B, msg: 0, ui: 'settings-ok', // число: FUN_08166950 (0xfa, 0x16f)
@@ -165,6 +180,12 @@ export function settingsPanel(u: SettingsUi): Panel {
       out.push({ kind: 'button', id: 'set-trap', x: 0x26, y: 0x124, img: CHECK_OFF, pressedImg: CHECK_ON, mode: 'key', msg: 5, toggle: true, ui: 'settings-click' }); // число: (0x26, 0x124)
       out.push({ kind: 'button', id: 'set-cd', x: 0x26, y: 0xb9, img: CHECK_OFF, pressedImg: CHECK_ON, mode: 'key', msg: 6, toggle: true, ui: 'settings-click' }); // число: (0x26, 0xb9)
       out.push(slider('scroll'));
+      if (u.music !== undefined) { // этап 22: ползунок музыки порта (MUSIC_SLIDER) — с подписями в стиле соседних
+        const y = MUSIC_SLIDER.y;
+        out.push({ kind: 'text', x: LOW_X, y: y - MUSIC_TEXT_DY, align: 'left', font: SMALL_BLACK, text: x => x.res.str('gamesettings_cd') },
+          { kind: 'text', x: LOW_X, y, align: 'left', font: SMALL_BLACK, text: x => x.res.str('gamesettings_low') },
+          { kind: 'text', x: HIGH_X, y, align: 'left', font: SMALL_BLACK, text: x => x.res.str('gamesettings_high') }, slider('music'));
+      }
       MSG_ROWS.forEach((k, i) => {
         const y = ROW.y + ROW.step * i;
         for (let col = 0; col < 3; col++) { // число: три столбца cVORadioB

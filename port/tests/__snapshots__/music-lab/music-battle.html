@@ -1,0 +1,8 @@
+<p id="mus-head">такт <b id="mus-tick">80</b> (провинция 25); экран музыки: <b id="mus-screen">battle</b>; режим cCDPlayer <b id="mus-mode">2</b> (дорожки 6, 7); играет дорожка <b id="mus-track">6</b>; CD Tracks: <b id="mus-on">вкл.</b>; громкость: <b id="mus-volume">255</b>/255; ГСЧ cCDPlayer: счётчик <b id="mus-rnd">1</b>; до опроса 3.333 с</p>
+<p id="mus-source">источник музыки: нет (node) — вид считается без звука; дорожки «бесконечны», если сценарий не задал длины</p>
+<p id="mus-script">сценарий музыки: провинция 25, свой и чужой мечник: бой — 6 или 7</p>
+<h2>журнал CD по тактам</h2><table id="mus-ticks"><tr><th>такт</th><th>экран</th><th>журнал CD (вид журнала эталона)</th></tr><tr data-tick="60"><td>60</td><td>battle</td><td><pre>ms=5000 th=cd cat=2 on=1 rnd=1 ev=subchnl act=6</pre></td></tr><tr data-tick="0"><td>0</td><td>battle</td><td><pre>ms=0 th=main cat=4 on=1 rnd=0 ev=stop
+ms=0 th=main cat=2 on=1 rnd=0 ev=cat
+ms=0 th=main cat=2 on=1 rnd=0 ev=subchnl act=0
+ms=0 th=main cat=2 on=1 rnd=1 ev=tochdr
+ms=0 th=main cat=2 on=1 rnd=1 ev=play t0=6 t1=6</pre></td></tr></table>

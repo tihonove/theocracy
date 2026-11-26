@@ -3,7 +3,7 @@
 // Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, метка rAF → dt, кадр —
 // одним putImageData, только если сменилась версия кадра (AppSession.frameVersion, этап 19) и пиксели. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
 
-import { bootGameFiles } from '../lab/boot.ts';
+import { bootGameFiles, GAME_FILES_MODE } from '../lab/boot.ts';
 import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
@@ -13,6 +13,8 @@ import { AppSession, slotPath } from './session.ts';
 import { PLAY_MODULES, REGISTRY } from '../registry.ts';
 import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
+import { bootMusic } from './music-page.ts';
+import { formatCdLine } from '../sound/index.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -26,6 +28,11 @@ function samePixels(a: Uint32Array, b: Uint32Array): boolean {
 }
 
 async function main(): Promise<void> {
+  // этап 22: музыка — источник по настройке сборки (server: /music/; user: IndexedDB + блок «Музыка» — и рядом с экраном загрузки
+  // файлов игры); нет — игра идёт, строка #music-note говорит об этом один раз; ?mute — без звука (журнал CD идёт)
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
+  const musicP = bootMusic({ mode: GAME_FILES_MODE, base: env.BASE_URL ?? '/', block: document.getElementById('music')!,
+    note: document.getElementById('music-note')!, mute: new URLSearchParams(location.search).has('mute') });
   const files = await bootGameFiles(document.getElementById('boot')!);
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
   const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
@@ -36,7 +43,8 @@ async function main(): Promise<void> {
   if (new URLSearchParams(location.search).has('mute')) snd.mixer.setMuted(true);
   const unlock = () => snd.mixer.unlock();
   for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, unlock, { capture: true });
-  const app = await AppSession.open(files, modules, snd.registry, saves);
+  const mus = await musicP;
+  const app = await AppSession.open(files, modules, snd.registry, saves, mus.player);
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(SCREEN_W, SCREEN_H);
@@ -61,6 +69,10 @@ async function main(): Promise<void> {
     // этап 21: звук — журнал звуков (вид журнала эталона) и состояние микшера
     soundLog: () => app.sound?.logText() ?? [],
     audio: () => ({ unlocked: snd.mixer.unlocked, ...snd.mixer.stats() }), // этап 21: контекст, мастер, голоса (Playwright)
+    // этап 22: музыка — журнал CD порта (вид журнала эталона) и состояние: режим cCDPlayer, CD Tracks, громкость, проигрыватель
+    musicLog: () => app.music.log.map(formatCdLine),
+    music: () => ({ mode: app.music.state.mode, on: app.music.state.on, rnd: app.music.state.rng.count, volume: app.musicVolume,
+      actual: app.music.player.actualTrack(), player: mus.web.state(), notice: mus.notice.said, tracks: mus.opened.source.tracks() }),
   };
 
   const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
