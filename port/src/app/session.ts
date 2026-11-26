@@ -154,8 +154,9 @@ export class AppSession {
     await loadShellResources(res);
     const params = paramsFromSelap(await files.read(SELAP_PATH));
     await res.load([...realmPanelFiles(), ...pointerFiles()]); // окна Realm, указатели провинции (этап 14)
-    const vol = readMusicVolume(await saves.get(MUSIC_VOLUME_PATH).catch(() => undefined)); // этап 22: громкость музыки порта
-    const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves, music, vol);
+    const app = new AppSession(files, res, shellLayouts(res), params, cursorFrames(res), modules, registry, saves, music, readMusicVolume(null));
+    // этап 22: громкость музыки порта из хранилища — в очереди (settled), не задерживая открытие (хранилище может ждать)
+    app.pending = app.pending.then(async () => app.setMusicVolume(readMusicVolume(await saves.get(MUSIC_VOLUME_PATH).catch(() => undefined))));
     if (app.sound) { // этап 21: громкость меню — из .gamesettings (как при старте игры); без звука хранилище не трогаем
       const gs = await saves.get(GAMESETTINGS_PATH).catch(() => undefined);
       if (gs) { try { app.sound.master(readGameSettings(gs).volume); } catch { /* битый файл — по умолчанию */ } }
@@ -297,11 +298,13 @@ export class AppSession {
 
   /** Этап 22: окно Settings (Realm или провинции) — ползунок музыки порта: открылось — показать громкость; тянут — сразу в
    *  проигрыватель (как Soundfx — Notify сразу); хранится по OK (act 'settings', write). */
+  setMusicVolume(v: number): void { if (v === this.musicVolume) return; this.musicVolume = v; this.music.volume(musicGain(v)); }
+
   private musicSlider(s: ShellState): ShellState {
     const fix = (u: SettingsUi | null | undefined): SettingsUi | null | undefined => {
       if (!u) return u;
       if (u.music === undefined) return { ...u, music: this.musicVolume };
-      if (u.music !== this.musicVolume) { this.musicVolume = u.music; this.music.volume(musicGain(u.music)); }
+      if (u.music !== this.musicVolume) this.setMusicVolume(u.music);
       return u;
     };
     const rs = s.realmPanels?.settings, ws = s.windows?.settings;

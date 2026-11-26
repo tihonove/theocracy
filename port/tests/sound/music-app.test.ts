@@ -146,8 +146,9 @@ describe('критерий 9: громкость музыки в Settings — р
     expect(readMusicVolume(await saves.get(MUSIC_VOLUME_PATH))).toBe(v);
     expect((await saves.get(GAMESETTINGS_PATH))!.length).toBe(78); // родной файл — родного размера
     const again = await openApp(saves);
+    await again.app.settled(); // громкость читается в очереди открытия
     expect(again.app.musicVolume).toBe(v);
-    expect(vols(again.rec)).toEqual([musicGain(v)]);
+    expect(vols(again.rec)).toEqual([1, musicGain(v)]);
     await newGame(again.app);
     key(again.app, KEY_O); await again.app.settled(); again.app.tick(0);
     expect(again.app.shell.windows!.settings!.music).toBe(v); // провинция: то же окно, та же громкость

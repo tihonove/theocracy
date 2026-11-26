@@ -13,7 +13,7 @@ export default defineConfig({
   projects: [
     { name: 'dev', testMatch: /(smoke|lab|game|realm|province|flow|windows)\.spec\.ts/, use: { baseURL: url(port) } },
     { name: 'build-server', testMatch: /build-server\.spec\.ts/, use: { baseURL: url(port + 1) } },
-    { name: 'build-user', testMatch: /build-user\.spec\.ts/, use: { baseURL: url(port + 2) } },
+    { name: 'build-user', testMatch: /(build-user|music-user)\.spec\.ts/, use: { baseURL: url(port + 2) } },
   ],
   webServer: [
     { command: `npx vite --port ${port} --strictPort`, url: url(port), reuseExistingServer: false },
