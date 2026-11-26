@@ -190,7 +190,7 @@ describe('кнопки панели постройки с подсказкой (
     const sc = screenFromState(st, PROV);
     await app.res.load(screenFiles(sc.province));
     const side = { open: true, child: 'bld' as const }, sp = sidePanelOf(side, app.panels)!;
-    const btns = sp.elements(c).filter(e => e.kind === 'button' && e.id.startsWith('mib-'));
+    const btns = sp.elements(c).flatMap(e => (e.kind === 'button' && e.id.startsWith('mib-') ? [e] : []));
     expect(btns.length).toBeGreaterThanOrEqual(2); // число: −/+ хотя бы одной касты
     const texts = btns.map(e => {
       const pt = { x: sp.rect.x + e.x + 2, y: sp.rect.y + e.y + 2 }; // число: точка внутри кнопки
