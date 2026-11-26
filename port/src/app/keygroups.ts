@@ -91,7 +91,8 @@ export function sameCasteSlots(p: Province, tribe: number, slots: readonly (numb
 
 /** Ctrl + Tab, шаг 1 — FUN_081bffc0(cProvince +0x40de4) 📖: выделенных нет — (−1, −1), счётчик не меняется; иначе счётчик
  *  (+0x5c от +0x40de4, т. е. cProvince +0x40e40) := счётчик − 1, меньше нуля — число выделенных − 1; итератор tPtrSet
- *  пропускает пустые ячейки — человек = idx-й из непустых (selCompact). Итог — новый счётчик и клетка человека (+0xeb, +0xed). */
+ *  пропускает пустые ячейки — человек = idx-й из непустых (selCompact). Итог — новый счётчик и клетка человека (+0xeb, +0xed).
+ *  Начальное значение счётчика (до первого Ctrl + Tab) у порта 0 ❓ — запись +0x40e40 в конструкторе cProvince не найдена. */
 export function cycleStep(p: Province, tribe: number, slots: readonly (number | null)[], idx: number): { idx: number; cell: { x: number; y: number } } | null {
   const sel = selCompact(slots);
   if (!sel.length) return null;

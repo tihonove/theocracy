@@ -100,7 +100,7 @@ export interface ProvCam {
   input?: ProvInput;
   /** Панели провинции (этап 14): ребёнок боковой панели, Province Info, выбор постройки — src/app/panels.ts. */
   panels?: PanelsState;
-  /** Счётчик Ctrl + Tab (cProvince +0x40e40 — FUN_081bffc0; этап 32): нет — 0 ❓ (начальное значение конструктора не разобрано). */
+  /** Счётчик Ctrl + Tab (cProvince +0x40e40 — FUN_081bffc0; этап 32, app/keygroups.ts cycleStep): нет — 0. */
   tabIdx?: number;
 }
 
