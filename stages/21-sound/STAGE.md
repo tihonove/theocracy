@@ -142,6 +142,7 @@ Prophecy звучит как оригинал: интерфейс, постро�
   защитная ветка `pan` при нулевом делителе.
 
 ## Входящие
+- 2026-11-26, от этапа 24 (кусок Д): выезд боковой панели сделан (`port/src/app/side-slide.ts`, cVOSidePanel::vslot2 0x080fd1e0) — **С11 `build-1`, кадры 104–115 закрыты**: сервер игры строка в строку (slider3 ×2 PlayLoop, громкость фона по ширине окна каждый кадр, Stop на 115), окно карты (ev=cam) 785…640 совпало; белый список С11 в `tests/sound/scenarios.test.ts` сужен до pf ≥ 377 (приказ в дальнем виде — кусок Е). Снято допущение п. 24 (assumptions: «анимации нет — звук не подключён»); `UiSound sidePanel` теперь `act: ensure|play|stop`.
 - 2026-11-25, от этапа 23 (дракон М6, `stages/23-mechanics/out/dragon.md` §6): звуки дракона — таблица сэмплов `cCDPlayer`
   0x8648280 + 4·id (сверка id ↔ файл по `cWallDestruct` 0x1c walldest и `cBullet` 0xe gbullet): **0x1d `events/dattack.wav`,
   0x1e `events/dragon.wav`, 0x1f `events/ddeath.wav`**. `FUN_081a3030(&0x8648274, id, громкость)` 0x81a3030 — громкость по месту
