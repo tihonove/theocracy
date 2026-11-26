@@ -25,3 +25,17 @@
   - `slide=N` — сдвиг напрямую, `dir=open|close` — направление.
 - Тесты: `cd port && npx vitest run tests/side-slide.test.ts tests/side-slide-lab.test.ts tests/side-slide-frames.test.ts tests/sound/scenarios.test.ts -t "build-1|выезд|panel-slide"`.
 - Кадры эталона: `python3 -I stages/24-ui-tails/src/slide_frames.py shoot` (под блокировкой этапа 0), манифест — `manifest`.
+
+## Кусок Е — приказы и выделение в дальнем виде, `manSelect`
+
+- Игра (`/play.html`, провинция): F2 — дальний вид; рамка левой кнопкой выделяет своих (подсвечены), щелчок — одного,
+  правая кнопка — приказ: по постройке — «в здание» (рабы на стройку), по чужому — атака, по месту — идти; слышны отклики
+  `parancs` в порядке выделения. Выделите жреца одного — охраной он сам не колдует; снимите выделение — колдует. Выход из
+  провинции снимает выделение.
+- Лаборатория, вид `far-orders` (строка — выделенные по порядку набора, manSelect, команды приказа):
+  - `?view=far-orders&state=built/far-select&sel=436,256,512,302&order=92,292` — рамка и приказ, как в записи build-1;
+  - `sel=x0,y0,x1,y1` — рамка (меньше 4×4 — щелчок), `add=1` — с Shift, `order=x,y` — правая кнопка, `v=0` — ближний вид.
+- Охрана жреца: `?view=province&state=built/guard-priest&modules=combat=original,magic=original&cmd=enterProvince:province=25`
+  (шаги — колдует); `state=built/guard-priest-selected` — не колдует; добавить `&cmd=1@manSelect:tribe=0,province=25,men=0.` —
+  выделение снято, колдует.
+- Тесты: `cd port && npx vitest run tests/far-select.test.ts tests/far-orders-lab.test.ts tests/sound/scenarios.test.ts -t "order-1|build-1|far|manSelect|жрец|выделен"`.

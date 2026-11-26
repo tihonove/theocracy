@@ -142,7 +142,7 @@ export function provButton<T extends ProvCamLike>(c: T, id: string, ctx: Provinc
 
 /** Нажатие мыши над картой провинции (FUN_081e0510, событие 0). */
 export function provMouseDown<T extends ProvCamLike>(c: T, p: Pt, button: number, ctx: ProvinceCtx): T {
-  if (button !== LEFT) return c; // правая — приказы людям (бой, экономика: этапы 7, 8) — в порте нет
+  if (button !== LEFT) return c; // правая — приказы людям: оболочка (shell.ts → combat-orders.ts ordersAt, ближний и дальний вид)
   const win = winOf(c);
   if (!inWin(p, win)) return c;
   const i = c.input ?? provInputIdle(), wp = { x: p.x - win.x, y: p.y - win.y };
