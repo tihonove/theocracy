@@ -89,3 +89,45 @@ describe('подсказки панелей провинции против па
     }, 120_000);
   }
 });
+
+// Кадры полосы (help_panels.py frames, точки src/help_panels_frames.json): курсор на элементе панели — полоса 100 % при
+// строке +0x78 из памяти и одном из +0x84 между метками до/после снимка (как tests/help-frames.test.ts).
+const FR = join(DIR, 'frames');
+interface FrameShot { png: string; scene: string; at: [number, number]; before: { help?: string | null; same?: number; msgs?: unknown[] }; after: { same?: number } }
+describe('подсказки панелей: кадры полосы эталона (help_panels.py frames)', () => {
+  const idx = join(FR, 'index.json');
+  it.skipIf(!existsSync(idx))('нижняя полоса — 100 % на каждом кадре; строки разные (не меньше 6 панелей)', async () => {
+    const { decodePng } = await import('@loaders/node/pngread.ts');
+    const { msgBarEmpty, msgBarHover, msgBarTick, paintMsgBar } = await import('../src/app/msgbar.ts');
+    const { msgBarLabFrame } = await import('../src/app/msgbar-lab.ts');
+    const { diffArea } = await import('./lib/panel-frames.ts');
+    const { diskFiles } = await import('../src/platform/node/disk.ts');
+    const { AppSession } = await import('../src/app/session.ts');
+    const { LOCALE_SDB } = await import('../src/view/index.ts');
+    const { msgBarFiles } = await import('../src/view/province/index.ts');
+    const files = diskFiles(), app = await AppSession.open(files);
+    await app.res.load([LOCALE_SDB, ...msgBarFiles()]);
+    const base = await msgBarLabFrame(files, loadGame(gameFile('data/campaign/init.dat')), {}, msgBarEmpty());
+    const BAR = { x: 0, y: 0x240, w: 800, h: 24 }; // число: cVOProvMsgBar (0, 0x240), 800×24
+    const shots = JSON.parse(readFileSync(idx, 'utf8')) as FrameShot[];
+    const out: string[] = [], scenes = new Set<string>();
+    for (const x of shots) {
+      const b = readFileSync(join(FR, x.png)), ref = decodePng(new Uint8Array(b.buffer, b.byteOffset, b.byteLength));
+      const text = x.before.help ?? null;
+      expect(text && text !== 'NULL', `${x.png}: строки нет`).toBeTruthy();
+      const lo = Math.min(x.before.same ?? 0, x.after.same ?? 0), hi = Math.max(x.before.same ?? 0, x.after.same ?? 0);
+      let hit: number | null = null;
+      for (let s = (x.after.same ?? 0) < (x.before.same ?? 0) ? 0 : lo; s <= hi && hit === null; s++) {
+        const f = { ...base, px: new Uint16Array(base.px) };
+        const bar = { ...msgBarTick(msgBarHover(msgBarEmpty(), { id: text!, text: text! }, true)), same: s };
+        paintMsgBar(f, app.res, bar);
+        if (diffArea(f, ref, BAR).residual === 0) hit = s;
+      }
+      out.push(`${x.png}: «${text}» +0x84 ${hit ?? 'нет'}`);
+      expect(hit, out.join('\n')).not.toBeNull();
+      scenes.add(x.scene);
+    }
+    if (process.env.THEO_HELP_LOG) console.log(out.join('\n'));
+    expect(scenes.size).toBeGreaterThanOrEqual(6); // число: панелей с кадром (критерий 3, кусок В2)
+  }, 300_000);
+});

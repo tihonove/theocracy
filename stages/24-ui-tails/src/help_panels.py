@@ -2,6 +2,7 @@
 """Строки подсказок под курсором на панелях провинции в эталоне — по памяти игры (этап 24, кусок В2).
 
   python3 -I stages/24-ui-tails/src/help_panels.py scan [сцена…]   # эталон (блокировку out/run берёт сам)
+  python3 -I stages/24-ui-tails/src/help_panels.py frames [сцена…] # кадры полосы в точках src/help_panels_frames.json
   python3 -I stages/24-ui-tails/src/help_panels.py manifest         # work/24-ui-tails/help-panels → out/manifest-help-panels.sha256
 
 Сцены повторяют наборы кадров этапа 14 (stages/14-panels/src/frames_buildings.py, frames_province.py — сохранения и точки
@@ -32,7 +33,11 @@ FAR = (183, 13)
 PYRAMIDS = (646 + 60, 36 + 0x17c + 10)   # переключатель страниц сетки (frames_province.py)
 OK = (464, 537)
 SAVES = {'bld-a4-s6': W14 / 'a4/saves/a4-s6/X.tsg', 'bld-a4-s3': W14 / 'a4/saves/a4-s3/X.tsg'}
-S3_ONLY = {714, 889, 920, 922}          # в a4-s3 — постройки других типов, чем в a4-s6
+S3_ONLY = {714, 889, 920, 922}
+FRAMES_ONLY = False
+FRAMES_INDEX = []
+# кадры (режим frames): сцена → точки курсора (элемент с подсказкой; выбраны по записям scan)
+FRAME_AT = {}          # в a4-s3 — постройки других типов, чем в a4-s6
 
 
 def log(*a):
@@ -74,6 +79,10 @@ class Session:
 
     def scan(self, name, meta, gx=GRID_X, gy=GRID_Y):
         hf.stop_check()
+        if FRAMES_ONLY:
+            for (x, y) in FRAME_AT.get(name, []):
+                self.frame(name, x, y)
+            return
         pts = []
         for y in gy:
             for x in gx:
@@ -82,6 +91,21 @@ class Session:
         self.do(f'move {PARK[0]} {PARK[1]}', 'sleep 0.2')
         (OUT / f'{name}.json').write_text(json.dumps({'scene': name, **meta, 'points': pts}, ensure_ascii=False))
         log(' ', name, len(pts), 'точек,', len({p[2] for p in pts}), 'строк')
+
+    def frame(self, name, x, y):
+        """Кадр полосы с подсказкой под курсором (x, y): метки памяти до и после снимка (как help_frames.py)."""
+        # подсказка поверх сообщения видна 10 кадров после сдвига курсора (FUN_080bb590) — снимок сразу (a5: подсказки обучения)
+        self.do(f'move {x - 2} {y}', 'sleep 0.3', f'move {x} {y}', 'sleep 0.12')
+        a = self.mem.state()
+        p = hf.shot(f'hp-{name}-{x}-{y}')
+        b = self.mem.state()
+        d = OUT / 'frames'
+        d.mkdir(parents=True, exist_ok=True)
+        if p:
+            png = f'{name}-{x}-{y}.png'
+            shutil.copyfile(p, d / png)
+            FRAMES_INDEX.append({'png': png, 'scene': name, 'at': [x, y], 'before': a, 'after': b})
+            log('   кадр', png, repr(a.get('help')), 'same', a.get('same'), '→', b.get('same'))
 
     def close(self):
         hf.live('quit')
@@ -160,7 +184,8 @@ def provexit():
 
 
 def manifest():
-    lines = [f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}' for p in sorted(OUT.glob('*.json'))]
+    files = sorted(OUT.glob('*.json')) + sorted((OUT / 'frames').glob('*')) if (OUT / 'frames').is_dir() else sorted(OUT.glob('*.json'))
+    lines = [f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(MAIN / "work")}' for p in files]
     MANIFEST.write_text('# строки подсказок панелей в эталоне (этап 24, кусок В2): src/help_panels.py scan; пути от work/\n' + '\n'.join(lines) + '\n')
     log(MANIFEST, len(lines))
 
@@ -178,6 +203,18 @@ if __name__ == '__main__':
                 a5_new()
             elif sc == 'provexit':
                 provexit()
+    elif cmd == 'frames':
+        FRAMES_ONLY = True
+        FRAME_AT.update(json.loads((HERE / 'help_panels_frames.json').read_text()))
+        todo = args or ['bld-a4-s6', 'a5-new']
+        for sc in todo:
+            if sc == 'bld-a4-s6':
+                bld_set('bld-a4-s6')
+            elif sc == 'a5-new':
+                a5_new()
+            elif sc == 'provexit':
+                provexit()
+        (OUT / 'frames' / 'index.json').write_text(json.dumps(FRAMES_INDEX, ensure_ascii=False, indent=1))
     elif cmd == 'manifest':
         manifest()
     else:
