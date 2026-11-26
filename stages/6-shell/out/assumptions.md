@@ -194,7 +194,7 @@
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
 - `port/src/view/province/anim.ts` — `//            вызова (в порте — кадров провинции в ближнем виде, out/anim.md §1 ❓);`
 - `port/src/view/province/anim.ts` — `/** RandomServer в начале подготовки карты при входе (Screen.prepRng); нет — стартовые кадры 0 ❓. */`
-- `port/src/view/province/anim.ts` — `*  равным кадрам с входа (out/anim.md §1: у оригинала — вызовы рисования ближнего вида с создания cProvince ❓). */`
+- `port/src/view/province/anim.ts` — `*  cMap+0x10 = pf после рисования). У оригинала счётчик — с создания cProvince, порт — с входа (out/anim.md §1 ❓). */`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
 - `port/src/view/province/hit.ts` — `//   нарисованный позже (ниже на экране) ❓.`

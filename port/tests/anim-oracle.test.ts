@@ -2,7 +2,7 @@
 // (stages/25-animations/src/anim_oracle.py): «до» (.tsg), серия стоп-кадров (игра остановлена, пока спит между кадрами):
 // кадр экрана sNN.png и память — pf (кадров провинции), счётчик воды cMap+0x10, объекты cMapAnim (+0x40b64: кадр, пауза).
 // Порт: то же «до» → вход в провинцию (настоящие модули) → pf кадров → сверка:
-//   1) часы: счётчик воды = pf (порт берёт water = кадрам с входа) и кадр каждого cMapAnim = mapAnimFrame(старт порта, pf);
+//   1) часы: счётчик воды в памяти = pf (кадр рисуется значением pf − 1 — до ++) и кадр каждого cMapAnim = mapAnimFrame(старт порта, pf);
 //   2) кадр: пиксели воды (клетки с тайлами из таблиц tablejo) и анимаций карты — точно; всё окно карты — счёт (остаток —
 //      птицы, люди, анимации построек: не этот кусок).
 import { describe, expect, it } from 'vitest';
@@ -17,6 +17,7 @@ import {
   cellIndex, inGrid, mapAnimCell, mapAnimFrame, paintProvinceScreen, sceneMap, sceneMapAnims, walkCells, waterTables, WIN_FULL, NEAR,
 } from '../src/view/province/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
+import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { workDir } from './lib/data.ts';
 import { selap } from './lib/missions.ts';
 
@@ -33,7 +34,7 @@ const to565 = (rgba: Uint8Array, i: number) => // RGB888 кадра эталон
 /** Порт: «до» → вход в провинцию → `pf` кадров провинции. */
 function portAt(id: string, prov: number, pf: number): GameState {
   const s = loadGame(new Uint8Array(readFileSync(join(DIR, id, 'before.tsg'))));
-  const r = createRunner(s, resolveModules(), P);
+  const r = createRunner(s, resolveModules(PLAY_MODULES, REGISTRY), P);
   r.send({ type: 'enterProvince', province: prov });
   r.stepBy(0);
   while (s.screen.kind === 'province' && s.screen.frames < pf) r.stepBy(PROVINCE_FRAME_US);
@@ -111,10 +112,17 @@ describe.skipIf(!have('w25'))('w25: вода и анимации карты пр
       }
       console.log(`w25/s${x.k} pf ${x.pf} вода ${x.water & 0xf}: вода ${cnt.water[0]}/${cnt.water[1]}, анимации карты ${cnt.anim[0]}/${cnt.anim[1]}, окно ${cnt.map[0]}/${cnt.map[1]}`);
       expect(cnt.water[1]).toBeGreaterThan(0);
-      expect({ water: cnt.water[0], anim: cnt.anim[0] }).toEqual(RESIDUAL[x.k] ?? { water: 0, anim: 0 });
+      expect(cnt.anim[0], 'анимации карты — точно').toBe(0);
+      expect(cnt.anim[1] + cnt.water[1]).toBeGreaterThan(0);
+      expect([cnt.water[0], cnt.map[0]], 'остаток — птицы (кусок B)').toEqual(RESIDUAL[x.k]);
     }, 120_000); // число: шаги кадров провинции и загрузка
   }
 });
 
-/** Объяснённый остаток по кадрам (птицы, люди над водой) — scenarios.md; пусто — 0. */
-const RESIDUAL: Record<number, { water: number; anim: number }> = {};
+/** Объяснённый остаток кадра [в пикселях воды, во всём окне карты]: птицы cBird (их в порте ещё нет — кусок B этапа 25;
+ *  на картах разности — только силуэты птиц, scenarios.md); в s11…s13 одна птица — над сушей (остаток вне воды).
+ *  Число — точное (кадры эталона и порт детерминированы), не порог. */
+const RESIDUAL: Record<number, [number, number]> = {
+  0: [247, 247], 1: [195, 195], 2: [226, 226], 3: [247, 247], 4: [195, 195], 5: [140, 140], 6: [93, 93],
+  7: [87, 87], 8: [89, 89], 9: [89, 89], 10: [89, 89], 11: [193, 277], 12: [185, 272], 13: [166, 251],
+};

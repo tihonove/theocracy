@@ -21,18 +21,19 @@ import { WATER_ON, WATER_STEP } from './anim-tables.gen.ts';
 export interface AnimClock {
   /** Кадров провинции с входа (Screen.frames). */
   frames: number;
-  /** Счётчик воды cMap+0x10 (вызовов рисования земли ближнего вида). */
+  /** Счётчик воды cMap+0x10, которым рисуется кадр (значение до ++ в конце FUN_08075f40). */
   water: number;
   /** RandomServer в начале подготовки карты при входе (Screen.prepRng); нет — стартовые кадры 0 ❓. */
   prepRng?: RngState;
 }
 
-/** Часы из состояния игры: только для открытой провинции `index` (иначе — неподвижная карта). Счётчик воды порт берёт
- *  равным кадрам с входа (out/anim.md §1: у оригинала — вызовы рисования ближнего вида с создания cProvince ❓). */
+/** Часы из состояния игры: только для открытой провинции `index` (иначе — неподвижная карта). Счётчик воды: рисование
+ *  после k-го кадра провинции — k-й вызов FUN_08075f40, он берёт значение до своего ++ (k − 1) ✅ (стоп-кадры w25: память
+ *  cMap+0x10 = pf после рисования). У оригинала счётчик — с создания cProvince, порт — с входа (out/anim.md §1 ❓). */
 export function animClock(s: GameState, index: number, _view?: number): AnimClock | undefined {
   const sc = s.screen;
   if (sc.kind !== 'province' || sc.province !== index) return undefined;
-  return { frames: sc.frames, water: sc.frames, prepRng: sc.prepRng };
+  return { frames: sc.frames, water: sc.frames > 0 ? sc.frames - 1 : 0, prepRng: sc.prepRng };
 }
 
 // ---------------------------------------------------------------- вода
