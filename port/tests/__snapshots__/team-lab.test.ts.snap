@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`вид teamhandler и состояния built/team-* > кадры вида (снимки — регрессия картинки), строка состояния 1`] = `
+{
+  "team-comm-squad?leader=1612": "d9c7a1c070d54611",
+  "team-comm-squad?leader=1612&blink=1": "6bbc1da459b6a625",
+  "team-hero-grid3?leader=768&blink=1&at=430,12": "a1a21e80ca9d627f",
+  "team-hero-overfull?leader=768": "f89d5709f5ac03f1",
+  "team-hero-squad?leader=768": "e44dce4171bd8323",
+  "team-hero-squad?leader=768&drag=768&at=300,300": "6a5c809e7a651b32",
+  "team-highpriest?": "c0ba475fd0c57f2a",
+  "team-lonely?": "d4d732a99fd5c20f",
+  "team-lonely?leader=768&at=100,12": "dea868f8c9753530",
+  "team-no-leaders?leader=768": "2e694421ce106811",
+  "team-wounded?at=100,200": "a7d02e6503f3367d",
+}
+`;

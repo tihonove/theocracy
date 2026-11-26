@@ -64,6 +64,8 @@ import type { SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
+import { teamDragMan, teamFrame, teamHelpText, teamViewOf } from './teamhandler.ts';
+import { paintManPointer, teamFiles, teamPanel, teamPressed } from '../view/panels/windows/index.ts';
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 import { WARNING_NOMANTYPE } from './keysel.ts';
 
@@ -460,7 +462,7 @@ export class AppSession {
       await this.res.load([...screenFiles(entered), ...combatFiles(entered), ...battleStatFiles(), ...spellFiles()]); // этап 8: все действия каст, снаряды, окно итогов; этап 9: анимации заклинаний
       // экран провинции: камера, вид и панель — из сохранения провинции (кусок В; вход их не меняет — viewX/viewY, panelToggle)
       const sc = screenOf(this.game.state, province);
-      await this.res.load([...infoFiles(), ...provincePanelFiles({ state: this.game.state, province, tribe: 0, res: this.res, values: STUB_VALUES,
+      await this.res.load([...infoFiles(), ...teamFiles(), ...provincePanelFiles({ state: this.game.state, province, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
       this.lay.provinceBar = provinceBarRegions(this.res);
       const cam: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
@@ -539,6 +541,7 @@ export class AppSession {
       // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
       // кадре (этап 21: scroll-1 ✅ ev=cam). Кадр ядра будет, если он уже в провинции и пришло время (provinceFrameDue).
       const due = sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
+      if (due && this.shell.team) this.shell = { ...this.shell, team: teamFrame(this.shell.team) }; // этап 32: окно построений — кадр цикла FUN_08180230 (мигание выделения лидера)
       if (due) { // этап 24: выезд боковой панели (0x40: панель и окно карты) — до прокрутки, звук slider3 — в этом кадре
         const sl = shellSlideFrame(this.shell);
         this.shell = shellProvinceFrame(sl.state, this.frames, this.hit());
@@ -684,7 +687,7 @@ export class AppSession {
   /** Этап 31, кусок А: кадр cVOManPanel::vslot2 — выделенный один, затем человек под курсором (app/charinfo.ts). */
   private charinfoFrame(p: Province | undefined): void {
     const c = this.shell.prov, i = this.shell.province;
-    if (!this.game || !c || !p || i === null || this.shell.screen !== 'game') return;
+    if (!this.game || !c || !p || i === null || this.shell.screen !== 'game' || this.shell.team) return;
     const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null;
     const sc = screenOf(this.game.state, i);
     const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
@@ -695,7 +698,7 @@ export class AppSession {
    *  (модальное окно, Province Info — свой экран): полоса не меняется. */
   hoverHelp(): HelpRef | null | undefined {
     const c = this.shell.prov, i = this.shell.province;
-    if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info) return undefined;
+    if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info || this.shell.team) return undefined;
     const sc = screenOf(this.game.state, i), pc = this.panelCtx();
     const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
     const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana };
@@ -873,8 +876,18 @@ export class AppSession {
       people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 
+  /** Этап 32, кусок Б: окно построений TeamHandler (FUN_08180230 — свой экран): вид и строка полосы под курсором. */
+  teamPainter(): ((f: Frame) => void) | null {
+    const w = this.shell.team, pc = this.panelCtx();
+    if (!w || !pc || !teamFiles().every(p => this.res.has(p))) return null;
+    const v0 = teamViewOf(pc.state, pc.province, pc.tribe, w), p = this.shell.pointer;
+    const v = { ...v0, help: teamHelpText(pc, v0, p.x, p.y) };
+    return f => paintPanel(f, teamPanel(v), { ...pc, ui: { ...pc.ui, pressed: teamPressed(v), focus: this.shell.buttons.focus } });
+  }
+
   /** Province Info открыт — рисовать его вместо провинции (FUN_0807b7e0 — отдельный экран). */
   infoPainter(): ((f: Frame) => void) | null {
+    if (this.shell.team) return this.teamPainter();
     const c = this.shell.prov, pc = this.panelCtx();
     if (!c?.panels?.info || !pc) return null;
     const sto = c.panels.storage; // этап 16, В1: Storage Limit поверх (кнопка Limit)
@@ -944,6 +957,12 @@ export class AppSession {
     const overlay = rp && rc ? {
       paint: realmPanelOpen(rp) ? (f: Frame) => paintRealmPanels(f, rp, rc, pressedOf(this.shell.buttons), this.shell.buttons.focus, g => this.paintInfoBar(g)) : undefined,
       pointer: (f: Frame, x: number, y: number) => paintModePointer(f, this.res, rp, x, y),
+    } : this.shell.team && full ? { // этап 32: окно построений — тащат человека: указатель cSprMan (DAT_08645c40), иначе move.spn
+      pointer: (f: Frame, x: number, y: number) => {
+        const pc = this.panelCtx(), m = pc && this.shell.team ? teamDragMan(pc.state, pc.province, this.shell.team) : null;
+        if (!m || !pc) return false;
+        paintManPointer(f, pc, m, x, y); return true;
+      },
     } : windowsOpen(w) || (this.shell.screen === 'game' && ps) ? {
       paint: windowsOpen(w) || this.missionWins.objectives ? (f: Frame) => {
         if (windowsOpen(w)) paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons));
