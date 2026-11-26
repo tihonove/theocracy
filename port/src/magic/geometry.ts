@@ -41,9 +41,9 @@ export function manPix(m: Man, body: SpellBody): Pt {
   return { x: c.x + o.x, y: c.y + o.y };
 }
 
-/** Длина вектора FUN_08157ee0: round(√(dx² + dy²)) (беззнаково, x87 к ближайшему), 0 → 1 📖. */
+/** Длина вектора FUN_08157ee0: ⌊√(dx² + dy²)⌋ (беззнаково; fistpll при RC = 11 — к нулю, а не «ROUND» Ghidra), 0 → 1 📖 ✅. */
 export function vecLen(dx: number, dy: number): number {
-  return Math.round(Math.sqrt((dx * dx + dy * dy) >>> 0)) || 1;
+  return Math.trunc(Math.sqrt((dx * dx + dy * dy) >>> 0)) || 1; // fistpll при RC = 11 (mov $0xc,%bh) — к нулю, этап 27 ✅ sun3
 }
 
 /** Клетки прямоугольника между cellOf(P1) и cellOf(P2): внешний цикл x, внутренний y (порядок — для ГСЧ и смертей) 📖 §7.1. */
@@ -55,6 +55,16 @@ export function* rectCells(x1: number, y1: number, x2: number, y2: number): Gene
 /** Клетки рамки кадра `f` вокруг точки (px, py) (+ сдвиг dy) — «прямоугольник рамки» areas.md 📖. */
 export function frameCells(px: number, py: number, f: Frame, dy = 0): Generator<Pt> {
   return rectCells(px + f[0], py + f[1] + dy, px + f[0] + f[2], py + f[1] + f[3] + dy);
+}
+
+/** «Середина» прямоугольника клеток a…b в пикселях (cSpell_Moon3::vslot8 0x82640d0, woundHit: posX/posY) 📖 ✅ этап 27
+ *  (сцена moon3): sy = ya + yb, sx = xa + xb; A = ⌊sy/2⌋ + sx; B = (sy + 1 < 0 ? trunc(sy/2) : trunc((sy + 1)/2)) − sx − 1;
+ *  x = trunc(16(A − B)/2), y = trunc(10(A + B)/2) (деление C — к нулю). */
+export function cellsMidPix(a: Pt, b: Pt): Pt {
+  const sy = a.y + b.y, sx = a.x + b.x;
+  const A = Math.floor(sy / 2) + sx; // число: (sy >> 1) — к −∞
+  const B = (sy + 1 < 0 ? Math.trunc(sy / 2) : Math.trunc((sy + 1) / 2)) - sx - 1; // число: деление C на 2
+  return { x: Math.trunc(((A - B) * PX_HALF) / 2), y: Math.trunc(((A + B) * PX_H) / 2) }; // число: /2 — середина
 }
 
 /** Рамки кадров анимации заклинания (файл без расширения; таблица из файлов игры — sprites.gen.ts). */

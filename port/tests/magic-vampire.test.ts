@@ -1,6 +1,7 @@
 // Заклинания вне сфер: Vampire1/2 (№31/32, вампир и король вампиров) и ChPriest (№33, иезуит) — src/magic/spells/vampire.ts,
 // chpriest.ts; stages/9-magic/out/mechanics.md §7.2.7, §7.2.8, §2.7 (автоцель, перезарядка), ошибки — original-bugs.md
-// (VAMPIRE_FREE, CHPRIEST_ALWAYS, CHPRIEST_IDLE_RESET, CHPRIEST_ANY_TRIBE). Эталоном не сняты (📖). Числа — selap.txt.
+// (VAMPIRE_FREE, CHPRIEST_ALWAYS, CHPRIEST_IDLE_RESET, CHPRIEST_ANY_TRIBE). ✅ эталон: этап 27, сцены vampire1/2, vampire1b,
+// chpriest, chpriest2 (tests/magic-exact.test.ts, кадр в кадр). Числа — selap.txt.
 import { describe, expect, it } from 'vitest';
 import { NO_LEAD_PCT, recalcStats, rngNext, type GameEvent, type Man } from '../src/core/index.ts';
 import { fightOf, liveOf } from '../src/combat/index.ts';
@@ -154,7 +155,23 @@ describe('ChPriest — снятие заклинания (cSpell_ChPriest::vslot
     expect(ev(f, 'spellCast').some(e => e.spell === 8)).toBe(false); // мана не списана
     expect(f.s.save.game.tribes[0].mana[MOON]).toBe(10000);
   });
-  it('ошибка CHPRIEST_IDLE_RESET: колдующих рядом нет — готовый осмотр (раз в ~10 кадров) даёт CastAt(никто) → userCmd 10 → FUN_080aa7d0 сбрасывает приказ в простой: иезуит не уходит, пока путь ищется дольше осмотра ❓ (по коду; эталоном не сверено)', () => {
+  // FUN_0814aea0 (тип 9 с колбэком иезуита) 0x814b1a0: никого не нашёл — найденный (+0x5) := 0, manRefs − 1. Порт держал
+  // прежнего — иезуит снова шёл на жреца, уже без заклинания. ✅ эталон: этап 27, сцена chpriest (look2 +0x210, кадр 144).
+  it('осмотр иезуита: колдующих больше нет — найденный := 0 (FUN_0814aea0, хвост 0x814b1a0); CastAt(0) → простой', () => {
+    const f = arena(); mana(f);
+    const pr = priestAt(f, MOON, 44, 60);
+    const j = put(f, 'ChPriest', 40, 60, 1);
+    frame(f);
+    frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 8, caster: pr.index }]);
+    let k = 0;
+    for (; k < 120 && !ev(f, 'spellEnded').some(e => e.spell === 8); k++) frame(f);
+    expect(fightOf(j).look2?.found).toBe(pr.index); // нашёл колдующего жреца
+    for (let n = 0; n < 40; n++) frame(f);
+    expect(fightOf(pr).spell ?? 0).toBe(0);
+    expect(fightOf(j).look2?.found).toBe(0); // следующий осмотр никого — 0
+    expect(liveOf(j).rt.mode).toBe(6); // CastAt(0) — простой
+  });
+  it('ошибка CHPRIEST_IDLE_RESET: колдующих рядом нет — готовый осмотр (раз в ~10 кадров) даёт CastAt(никто) → userCmd 10 → FUN_080aa7d0 сбрасывает приказ в простой: иезуит не уходит, пока путь ищется дольше осмотра (✅ этап 27, сцена chpriest)', () => {
     const f = arena();
     const j = put(f, 'ChPriest', 40, 60, 1), s = put(f, 'Swordsman', 44, 60, 1);
     frame(f);

@@ -1,0 +1,19 @@
+{
+ "name": "magic/sun2b",
+ "description": "Этап 27: сцена sun2b — Load start.tsg эталона (старт этапа 9 + мана), вход в 25; вид magic-exact ставит людей консоли и отдаёт приказы эталона в те же кадры, ведёт порт и сверяет каждый кадр с записью (ГСЧ, позиции, жизни, заклинания ufoList). Кадров в записи 285.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/27-verify-magic/src/magic_oracle.py run sun2b && (cd stages/27-verify-magic/src && node --import ./register.mjs lab-slice.ts sun2b)",
+ "files": {
+  "X": {
+   "file": "27-verify-magic/spells/sun2b/start.tsg",
+   "sha256": "1d62b825353ef826920deaa96939c3340638fc95b80d70aed321788a0780337c"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "27-verify-magic/lab/sun2b.json",
+   "sha256": "acda0473c22502f2a233a331a400e4a4430b98c6f46a833232df271b065a9295"
+  }
+ },
+ "prov": 25
+}

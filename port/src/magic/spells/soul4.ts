@@ -3,7 +3,7 @@
 // цель-призрак или гибель жреца — объект удаляется БЕЗ снятия бонусов (SOUL4_LEAK, CASTER_DEATH_NO_UNDO).
 // ✅ e-soul4: +10/+10 с кадра 240 по 481 (241 кадр). 📖
 
-import { PHASE, applyGroup, endConc, groupTargetInit, liveTarget, removeGroup, setPhase, type ActiveSpell, type SpellClass, type SpellWorld } from '../base.ts';
+import { PHASE, applyGroup, endConc, groupTargetInit, liveTarget, posToGroup, removeGroup, setPhase, type ActiveSpell, type SpellClass, type SpellWorld } from '../base.ts';
 import { DOING_GHOST } from '../men.ts';
 
 const ATT = 2, DEF = 3; // число: индексы ATT, DEF в bonus (Man_AddBonusATT 0x8098e40, Man_AddBonusDEF 0x8098e80)
@@ -21,9 +21,10 @@ export const Soul4: SpellClass = {
         applyGroup(sp, w, t, () => {}); // vslot11: в список, effectSpell — рисование
         break;
       case PHASE.act:
+        posToGroup(sp, w); // рисование: средняя клетка списка (0x82768f0, case 2/3)
         if (sp.frame === Math.trunc(w.P.Soul4_EndTime / HALF)) { setPhase(sp, PHASE.act2); bonus(sp, w, 1); }
         break;
-      case PHASE.act2: if (sp.frame === w.P.Soul4_EndTime) setPhase(sp, PHASE.end); break;
+      case PHASE.act2: posToGroup(sp, w); if (sp.frame === w.P.Soul4_EndTime) setPhase(sp, PHASE.end); break;
       case PHASE.end: bonus(sp, w, -1); return true;
     }
     return false;

@@ -121,9 +121,13 @@ export function tracedRng(r: RngState, log: string[], depth = 4): RngState {
 export function srvDiff(s: GameState, prov: number, row: ORow & { rs?: number; la?: number; queue?: (number | string)[] }): string | null {
   if (row.rs === undefined) return null;
   const pc = provLive(s.save.game.realm.provinces.items[prov]);
-  const pq = (pc.looks ?? []).map(k => (k <= -0x10000 ? 'F' : String(k))).join(','); // число: ключ запроса строя
+  // запрос строя — 'F'; запрос человека, мёртвого в снимке эталона, — тоже 'F': трасса не называет его по номеру (снимок
+  // пишет указатель запроса только у живых: magic_oracle.py/rng_oracle.py _snap), у эталона он — строка-указатель (этап 27, moon3 @458)
+  const dead = (k: number) => ((row.men as Record<string, { hp: number }>)[String(k)]?.hp ?? 1) <= 0;
+  // запрос мёртвого — 'F' только там, где у эталона на этом месте строка (записи этапа 26 и этапа 27 с 2026-11-26 пишут номер)
+  const pq = (pc.looks ?? []).map((k, i) => (k <= -0x10000 || (dead(k) && typeof row.queue?.[i] === 'string') ? 'F' : String(k))).join(','); // число: ключ запроса строя
   const oq = (row.queue ?? []).map(k => (typeof k === 'string' ? 'F' : String(k))).join(',');
-  return pc.routeSpent === row.rs && pc.lookSpent === row.la && pq === oq ? null : `rs/la ${pc.routeSpent}/${pc.lookSpent} ≠ ${row.rs}/${row.la}${pq === oq ? '' : ' очередь'}`;
+  return pc.routeSpent === row.rs && pc.lookSpent === row.la && pq === oq ? null : `rs/la ${pc.routeSpent}/${pc.lookSpent} ≠ ${row.rs}/${row.la}${pq === oq ? '' : ` очередь [${pq}] ≠ [${oq}]`}`;
 }
 
 /** «Расхождения нет до конца записи». */

@@ -215,6 +215,19 @@ export function resetLive(m: Man): ManCombat {
   return (m.combat = { rt, mv: newMove() });
 }
 export const liveOf = (m: Man): ManCombat => m.combat ?? resetLive(m);
+/** posFlags +0xf8 (Man.unkF8): бит 0x80 — человек в наборе выделения SelectedMen провинции (FUN_080ac9d0; Add 0x81c053b,
+ *  смерть FUN_080974d0 снимает) 📖 этап 27. */
+export const SELECTED = 0x80; // число: бит posFlags «выделен»
+/** FUN_081c03d0(SelectedMen, племя): сколько выделено людей племени (у порта — по флагу 0x80). */
+export function selectedCount(p: Province, tribe: number): number {
+  const l = p.men[tribe];
+  if (!l) return 0;
+  let n = 0;
+  for (const g of l.groups) { if (g.leader.unkF8 & SELECTED) n++; for (const m of g.members) if (m.unkF8 & SELECTED) n++; }
+  for (const m of l.singles) if (m.unkF8 & SELECTED) n++;
+  return n;
+}
+
 export const provLive = (p: Province): ProvinceCombat => (p.combat ??= { queue: [] });
 
 const LOOK_NONE = 10; // число: тип осмотра 10 — «пусто» (FUN_08065090: +0x18 := 10)
