@@ -21,8 +21,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 MAIN = Path.home() / 'workspace/theocracy'
-sys.path.insert(0, str(REPO / 'stages/24-ui-tails/src'))
-import help_frames as hf  # noqa: E402  (помощники памяти и ввода этапа 24: Mem, live, shot, find_game_pid)
+sys.path.insert(0, str(HERE))
+import oracle_session as hf  # noqa: E402  (общий модуль этапа: Mem, live, shot, find_game_pid, ORACLE, RUNS)
 
 OUT = MAIN / 'work/31-ui-tails-2/provinfo-help'
 FRAMES = OUT / 'frames'
