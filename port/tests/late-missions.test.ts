@@ -61,4 +61,24 @@ SCENES.push({
   port: run => expect(run.windows).toContainEqual([519932, 'mission02_info']), // число: сутки брифинга М2
 });
 
+SCENES.push({
+  id: 'm7', mission: 7,
+  facts: r => {
+    const b = brief(r);
+    expect(b[0].mh!.cur).toBe(518425); // число: 1420/07/06 — взятие 15 (1419/07/06) + 1 год (MISSION_007_YEARLEFT)
+    expect(b[0].lines).toBe(25); // число: строк окна mission07_info ✅
+  },
+  port: run => expect(run.windows).toContainEqual([518425, 'mission07_info']), // число: сутки брифинга М7
+});
+SCENES.push({
+  id: 'm6d0', mission: 6,
+  facts: r => {
+    const b = brief(r).find(e => e.mh!.timers[0][2] === 1)!;
+    expect(b.mh!.cur).toBe(518426); // число: 1420/07/07 — Dragon0 = взятие 42 (1419/07/07) + 1 год (литерал 0x8216ca8)
+    expect(b.lines).toBe(33); // число: строк окна mission06_info ✅
+    expect(b.mh!.timers[0].slice(1, 4)).toEqual([6, 1, 1]); // число: missionNo 6, fired, armed
+  },
+  port: run => { expect(run.windows).toContainEqual([518426, 'mission06_info']); expect(run.windows).toContainEqual([518425, 'mission07_info']); }, // число: сутки окон
+});
+
 for (const sc of SCENES) sceneTest(sc);
