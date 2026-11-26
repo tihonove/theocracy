@@ -59,7 +59,7 @@ import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicSc
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
 import type { SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarPost, msgBarTick, paintMsgBar, type MsgBar } from './msgbar.ts';
-import { governorWarning, govWarnIdle, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
+import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -392,6 +392,8 @@ export class AppSession {
             ? panelSpellCommand(a.command, this.orderCtx(i), this.shell.prov?.selectedMen ?? [], this.spellSel) : null;
           // этап 12: «бежать» окна выхода (0x7c0) — сначала MissionList_FailAll (провал активных миссий провинции с текстом провала)
           if (a.command.type === 'provinceEscape' && missionsReal(this.game.runner.modules)) this.game.runner.send({ type: 'missionsFailAll', tribe: a.command.tribe });
+          if (this.foreignInfo(a.command)) break; // этап 24: Province Info чужой провинции — предупреждение вместо окна (FUN_0807b7e0)
+          this.commandWarning(a.command); // этап 24: предупреждения, которые оригинал даёт до исполнения (cVOBldMIB, FUN_081c0d60)
           for (const c of spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
         }
         break;
@@ -537,6 +539,37 @@ export class AppSession {
     return g && i !== null && this.shell.screen === 'game' && sc?.kind === 'province' && sc.province === i ? i : null;
   }
   private infoWas = false;
+
+  /** FUN_0807b7e0 (Province Info) из провинции: провинция не игрока (+0x40aae ≠ playerTribe; gameInfo +0x50 — в Prophecy 0 📖) —
+   *  окна нет, «догона» нет, cWarningMsg warning_noprovinfo в полосу провинции (cProvince vtable[0x38] ≠ 0 — в провинции);
+   *  DAT_0865a66a = 0 — до проверки. true — команда съедена. В Realm — полоса Realm (DAT_084c9130), её порт не рисует ❓. */
+  private foreignInfo(c: Command): boolean {
+    const i = this.openProvince(), g = this.game;
+    if (c.type !== 'openProvinceInfo' || i === null || !g || (c as Command & { province: number }).province !== i) return false;
+    const p = g.state.save.game.realm.provinces.items[i];
+    if (!p || p.owner === playerTribeOf(g.state)) return false;
+    this.tutor = tutorDone(this.tutor, { kind: 'info' });
+    this.msgBar = msgBarPost(this.msgBar, 'warning_noprovinfo');
+    const prov = this.shell.prov;
+    if (prov?.panels) this.shell = { ...this.shell, prov: { ...prov, panels: { ...prov.panels, info: false } } };
+    return true;
+  }
+
+  /** Команда игрока в открытой провинции: «+» панели людей постройки без свободного человека касты (warning_noman2assign) и
+   *  «в постройку» сверх мест (warning_manytobld) — условия warnings.ts по состоянию до исполнения. */
+  private commandWarning(c: Command): void {
+    const i = this.openProvince(), g = this.game;
+    if (i === null || !g) return;
+    const st = g.state, p = st.save.game.realm.provinces.items[i], tribe = playerTribeOf(st);
+    const x = c as Command & { province?: number; tribe?: number; building?: number; caste?: number; add?: boolean; men?: number[] };
+    if (!p || x.province !== i || x.tribe !== tribe) return;
+    if (c.type === 'assignMen' && x.add && noManToAssign(p, tribe, x.caste ?? -1)) this.msgBar = msgBarPost(this.msgBar, 'warning_noman2assign');
+    if (c.type === 'manToBuilding') {
+      const b = p.buildings.find(y => y.index === x.building), sel = new Set(x.men ?? []);
+      const men = (p.men[tribe]?.singles ?? []).filter(m => sel.has(m.index));
+      if (b && tooManyToBuilding(p, b, men, this.params)) this.msgBar = msgBarPost(this.msgBar, 'warning_manytobld');
+    }
+  }
 
   /** Назначения людей игрока открытой провинции до кадра (AssignMan/UnassignMan — по разнице, warnings.ts). */
   private workBefore(): Map<number, number> | null {

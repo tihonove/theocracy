@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { msgBarEmpty, msgBarPost, msgBarScroll, msgBarShown, msgBarTick, SCROLL_DELAY, TEXT_DX, WARNING_DURATION } from '../src/app/msgbar.ts';
 import {
-  governorScan, governorWarning, govWarnIdle, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot,
+  governorScan, governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, GROUP_NOT_ALL, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot,
   TUTOR_PROVINCE, type Tutor,
 } from '../src/app/warnings.ts';
 import { BUILDING_TYPES, loadGame, type GameEvent, type Man, type Province } from '../src/core/index.ts';
@@ -107,6 +107,28 @@ describe('предупреждения из событий такта', () => {
     expect(warningOfEvent(ev({ type: 'warning', text: 'warning_noslaveedu' }), 25)).toBe('warning_noslaveedu'); // число: провинция
     expect(warningOfEvent(ev({ type: 'warning', text: 'cGameTimer::Unlock() : object is not locked' }), 25)).toBeNull(); // число: провинция
     expect(warningOfEvent(ev({ type: 'itemWarning', province: 25, warning: 'oneType' }), 25)).toBe('warning_mitemonetype'); // число: провинция
+    expect(warningOfEvent(ev({ type: 'warning', text: GROUP_NOT_ALL }), 25)).toBe('warning_group_manypeople'); // число: провинция (FUN_081c4f40)
+  });
+});
+
+describe('предупреждения команд игрока (до исполнения)', () => {
+  const p = (): Province => loadGame(gameFile('data/campaign/init.dat')).save.game.realm.provinces.items[TUTOR_PROVINCE];
+  it('cVOBldMIB::Notify 0x80e1f70: «+» касты без свободного живого человека — warning_noman2assign', () => {
+    const q = p();
+    expect(noManToAssign(q, 0, C.Slave)).toBe(false); // свободные рабы есть
+    expect(noManToAssign(q, 0, C.Miner)).toBe(true); // шахтёров нет
+    for (const m of q.men[0]!.singles) if (m.casteField === C.Slave) m.building = 1; // все внутри построек (+0xe9 ≠ 0)
+    expect(noManToAssign(q, 0, C.Slave)).toBe(true);
+  });
+  it('FUN_081c0d60: мест меньше, чем внутри + посланных — warning_manytobld', async () => {
+    const q = p();
+    const { defaultParams } = await import('../src/core/index.ts');
+    const P = defaultParams();
+    const farm = q.buildings.find(b => b.type === BUILDING_TYPES.indexOf('Farm1'))!;
+    const men = q.men[0]!.singles.filter(m => m.casteField === C.Slave);
+    const room = P.FARM1_ROOM_FOR_PEOPLE;
+    expect(tooManyToBuilding(q, farm, men.slice(0, room - farm.workers.length), P)).toBe(false);
+    expect(tooManyToBuilding(q, farm, men.slice(0, room - farm.workers.length + 1), P)).toBe(true);
   });
 });
 

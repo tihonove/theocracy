@@ -33,6 +33,7 @@ import { battleExactView } from '../app/battle-exact-lab.ts';
 import { magicExactView } from '../app/magic-exact-lab.ts';
 import { slideView } from '../app/side-slide-lab.ts';
 import { farOrdersView } from '../app/far-orders-lab.ts';
+import { msgBarView } from '../app/msgbar-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
 import { moduleRows, type Session } from './session.ts';
 
@@ -263,6 +264,7 @@ export const VIEWS: LabView[] = [
   magicExactView(renderFrameInto), // этап 27: src/app/magic-exact-lab.ts (заклинание против записи эталона кадр в кадр)
   slideView(renderFrameInto), // этап 24: src/app/side-slide-lab.ts (выезд боковой панели)
   farOrdersView(renderFrameInto), // этап 24, кусок Е: src/app/far-orders-lab.ts (выделение и приказ в дальнем виде)
+  msgBarView(renderFrameInto, provinceLabOpts), // этап 24, кусок Б: src/app/msgbar-lab.ts (полоса сообщений: предупреждения cWarningMsg)
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }

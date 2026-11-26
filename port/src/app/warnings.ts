@@ -14,7 +14,8 @@
 
 import type { Building, Man, Province } from '../core/index.ts';
 import { BUILDING_TYPES } from '../core/index.ts';
-import { alive, C, isWorker } from '../economy/index.ts';
+import { alive, C, isWorker, roomOf } from '../economy/index.ts';
+import type { Params } from '../core/index.ts';
 import type { GameEvent } from '../core/index.ts';
 import { WARNING_DURATION } from './msgbar.ts';
 
@@ -94,12 +95,32 @@ export function warningOfEvent(e: GameEvent, province: number): string | null {
   switch (e.type as string) {
     case 'buildRefused': return x.province === province && x.warning ? x.warning : null;
     case 'itemWarning': return x.province === province ? ITEM_KEYS[x.warning ?? ''] ?? null : null;
-    case 'warning': return x.text && WARNING_KEYS.has(x.text) ? x.text : null;
+    case 'warning': return x.text === GROUP_NOT_ALL ? 'warning_group_manypeople' : x.text && WARNING_KEYS.has(x.text) ? x.text : null; // GROUP — племя в событии нет ❓
     default: return null;
   }
 }
 
 export const warningDuration = (): number => WARNING_DURATION;
+
+/** Текст события warning модуля боя при GROUP, где не все вступили (combat/orders.ts) → строка cWarningMsg FUN_081c4f40. */
+export const GROUP_NOT_ALL = 'cSelectedMen::Group: не все вступили в отряд';
+
+// ---------------------------------------------------------------- 2а. команды игрока (условие — до исполнения, по состоянию)
+
+/** cVOBldMIB::Notify 0x80e1f70, кнопка «+» касты (0xc7 + 2k): ищет живого человека игрока этой касты (+0xb3), не работника
+ *  или без работы (vslot59/vslot58 = 0) и не внутри постройки (+0xe9 = 0) — нашёл: труба 0x1d (назначить); нет —
+ *  warning_noman2assign. Порт: одиночки игрока ❓ (обход отрядов перед ними — FUN_080e1f70 ранее — не разобран). */
+export function noManToAssign(p: Province, tribe: number, caste: number): boolean {
+  return !(p.men[tribe]?.singles ?? []).some(m => alive(m) && m.casteField === caste && (!isWorker(m) || !m.workBuilding) && !m.building);
+}
+
+/** FUN_081c0d60 (приказ выделенным «в постройку», труба FUN_081de5d0): мест (+0xaa) меньше, чем людей внутри (+0x90/+0x94) и
+ *  посланных (кроме тех, кто уже здесь) — у игрока warning_manytobld. Посланные — выделенные, не внутри этой постройки ❓
+ *  (пропуск «уже идёт сюда» — по цели приказа, полей нет). */
+export function tooManyToBuilding(p: Province, b: Building, men: readonly Man[], params: Params): boolean {
+  const sent = men.filter(m => m.building !== b.index).length;
+  return roomOf(b.type, params) < b.workers.length + sent;
+}
 
 // ---------------------------------------------------------------- 3. наместник (FUN_081d86d0)
 

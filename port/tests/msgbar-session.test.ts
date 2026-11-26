@@ -7,7 +7,8 @@ import { PROVINCE_FRAME_US, BUILDING_TYPES } from '../src/core/index.ts';
 import { C } from '../src/economy/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryStore } from '../src/platform/store.ts';
-import { newGame } from './lib/port-saves.ts';
+import { key, newGame } from './lib/port-saves.ts';
+import { INFO_HOTKEY } from '../src/app/panels.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 
 const shown = (app: AppSession) => { const s = msgBarShown(app.msgBar); return s && 'msg' in s ? s.msg.key : null; };
@@ -44,5 +45,19 @@ describe('полоса сообщений в игре', () => {
     g.runner.send({ type: 'assignWorkers', tribe: 0, province: 25, building: farm.index, caste: C.Slave, count: now + 2 }); // число: +2
     app.tick(PROVINCE_FRAME_US);
     expect(app.msgBar.msgs.length).toBe(1);
+  }, 120_000);
+
+  it('Province Info чужой провинции (FUN_0807b7e0): окна нет — warning_noprovinfo; своей — окно', async () => {
+    const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY, memoryStore());
+    await newGame(app);
+    const p = app.game!.state.save.game.realm.provinces.items[25]; // число: провинция
+    p.owner = 1; // число: чужое племя (как вход в чужую провинцию с боем)
+    key(app, INFO_HOTKEY);
+    expect(app.shell.prov!.panels!.info).toBe(false);
+    expect(shown(app)).toBe('warning_noprovinfo');
+    expect(app.tutor.flags[2]).toBe(false); // DAT_0865a66a = 0 — до проверки владельца
+    p.owner = 0;
+    key(app, INFO_HOTKEY);
+    expect(app.shell.prov!.panels!.info).toBe(true);
   }, 120_000);
 });
