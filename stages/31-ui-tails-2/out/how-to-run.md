@@ -83,3 +83,8 @@ this type of man». Панель людей (если боковая панел�
 
 Тесты: `cd port && npx vitest run tests/bldsel.test.ts tests/bldsel-oracle.test.ts`.
 Эталон: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I stages/31-ui-tails-2/src/bldsel_oracle.py shoot`.
+
+### Г3 — окно построений TeamHandler
+
+Не сделано (окна в порте нет). Кадры эталона: `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I
+stages/31-ui-tails-2/src/teamhandler_oracle.py shoot` → `~/workspace/theocracy/work/31-ui-tails-2/teamhandler/*.png`.
