@@ -61,6 +61,8 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/platform/music.ts': '22-music', 'src/platform/music-formats.ts': '22-music', 'src/platform/music-image.ts': '22-music', // этап 22: источник музыки
   'src/platform/music-import.ts': '22-music', 'src/platform/music-idb.ts': '22-music', 'src/platform/music-open.ts': '22-music',
   'src/combat/team.ts': '32-teamhandler', 'src/app/keygroups.ts': '32-teamhandler', // этап 32: команды строя и клавиши групп
+  'src/app/teamhandler.ts': '32-teamhandler', 'src/app/teamhandler-lab.ts': '32-teamhandler', 'states/built/team.ts': '32-teamhandler', // этап 32, кусок Б: окно построений
+  'src/view/panels/windows/teamhandler.ts': '32-teamhandler',
   'src/platform/webmusic.ts': '22-music', 'src/platform/node/music-manifest.ts': '22-music', 'src/platform/node/music-plugin.ts': '22-music',
 };
 

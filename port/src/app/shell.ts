@@ -291,7 +291,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (ph) {
       const t = teamInput(ph.ctx, st.team, e, r.fired);
       for (const c of t.commands) actions.push({ type: 'command', command: c });
-      if (t.close) { // FUN_081e71e0 после окна: выделение — лидер окна ❓
+      if (t.close) { // FUN_081e71e0 после окна: выделение — лидер окна (допущение — app/teamhandler.ts)
         const sel = teamCloseSelection(ph.ctx.state, ph.ctx.province, t.win);
         st.prov = { ...st.prov, selectedMen: sel, selSlots: sel, panels: selectionChanged(st.prov.panels ?? panelsIdle(st.prov.panel), null, true) };
         st.team = undefined;

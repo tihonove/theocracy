@@ -23,6 +23,8 @@
 //     затем «changeform» (cMsgSender ❓ — звук не сделан) и +0x1bc := новая (teamSetGrid).
 //   Радио шаблонов (DAT_08646854): 0x2e ChangeDefFormation(лидер, шаблон, активная сетка) (teamLayout); повторное нажатие
 //     нажатой — индекс 6 → шаблон нажатой (+0xf0) — то же.
+//   Ползунки окон (cVOSlider / cVODragBox) рисуются, но не тащатся — прокрутка списков (больше 7 командиров, 170
+//     «одиноких») в порте не сделана ❓.
 //   Выход: Exit, Escape (eKeyCode 1), t (0x1f) — у живого лидера, ведущего строй, 0x33 AssembleFormation (teamAssemble);
 //     после окна FUN_081e71e0: «труба» {4, 1, племя} и cProvince vtable+0x40(лидер) ❓ — порт: выделение := лидер окна.
 
@@ -105,7 +107,8 @@ export function teamHelpText(c: PanelCtx, v: TeamView, x: number, y: number): st
   return t === 'NULL' ? null : t;
 }
 
-/** Кадр окна (цикл FUN_08180230): мигание выделения лидера — каждый Paint клиента лидеров. */
+/** Кадр окна (цикл FUN_08180230): мигание выделения лидера — каждый Paint клиента лидеров (у порта — раз в кадр провинции:
+ *  частота цикла окна у оригинала — кадр cProvince::Do ❓; ✅ кадры эталона — одна из двух фаз). */
 export const teamFrame = (w: TeamWin): TeamWin => ({ ...w, blink: !w.blink });
 
 export interface TeamInputResult { win: TeamWin; commands: Command[]; close: boolean }

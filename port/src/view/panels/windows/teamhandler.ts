@@ -349,7 +349,8 @@ export function teamFiles(): string[] {
   return [...Object.values(TH_FILES), ...TH_FORM_IMGS.flat(), TH_FONT];
 }
 
-/** Указатель-человек cSprMan (DAT_08645c40): кадр people.spn человека (vtable+0xac), у верховного жреца — highpriests.spn. */
+/** Указатель-человек cSprMan (DAT_08645c40): кадр people.spn человека (vtable+0xac), у верховного жреца — highpriests.spn
+ *  (_DAT_08645ca0 = 100 + номер кадра); кадр — в точку курсора со своим сдвигом, как значок (cSprMan не разобран ❓). */
 export function paintManPointer(f: Frame, c: PanelCtx, m: Man, x: number, y: number): void {
   const [spr, k] = manIconFrame(m);
   const s = c.res.sprite(spr), fr = s.sprite.frames[k];
