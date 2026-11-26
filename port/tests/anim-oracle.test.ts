@@ -3,8 +3,8 @@
 // кадр экрана sNN.png и память — pf (кадров провинции), счётчик воды cMap+0x10, объекты cMapAnim (+0x40b64: кадр, пауза).
 // Порт: то же «до» → вход в провинцию (настоящие модули) → pf кадров → сверка:
 //   1) часы: счётчик воды в памяти = pf (кадр рисуется значением pf − 1 — до ++) и кадр каждого cMapAnim = mapAnimFrame(старт порта, pf);
-//   2) кадр: пиксели воды (клетки с тайлами из таблиц tablejo) и анимаций карты — точно; всё окно карты — счёт (остаток —
-//      птицы, люди, анимации построек: не этот кусок).
+//   2) птицы cBird (+0x40da8): вид, направление, кадр, место из памяти = порт (birds.ts: ГСЧ входа + pf шагов);
+//   3) кадр: пиксели воды (клетки с тайлами из таблиц tablejo), анимаций карты и всё окно карты (с птицами) — точно.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +14,7 @@ import { AppSession } from '../src/app/session.ts';
 import { provinceLabScreen } from '../src/app/lab-views.ts';
 import { createFrame as newFrame, type Frame } from '../src/view/frame.ts';
 import {
-  cellIndex, inGrid, mapAnimCell, mapAnimFrame, paintProvinceScreen, sceneMap, sceneMapAnims, walkCells, waterTables, WIN_FULL, NEAR,
+  birdAt, birdBounds, cellIndex, inGrid, mapAnimCell, mapAnimFrame, paintProvinceScreen, sceneLive, sceneMap, sceneMapAnims, walkCells, waterTables, WIN_FULL, NEAR,
 } from '../src/view/province/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
@@ -24,7 +24,9 @@ import { selap } from './lib/missions.ts';
 const DIR = join(workDir(), '25-animations/oracle');
 const have = (id: string) => existsSync(join(DIR, id, 'snaps.jsonl'));
 interface MemAnim { name: string; x: number; y: number; frame: number; wait: number; frames: number }
-interface Snap { k: number; pf: number; water: number; same: boolean; png: string; view: [number, number]; anims: MemAnim[] }
+/** Птица из памяти: [вид, направление, кадров петли, кадр, x, y, начало петли] (stand: cBird +0x18 +0x14 +0xd +0xe +0x10 +0x12 +0xc). */
+type MemBird = [number, number, number, number, number, number, number];
+interface Snap { k: number; pf: number; water: number; same: boolean; png: string; view: [number, number]; anims: MemAnim[]; birds?: MemBird[]; edge?: [number, number] }
 const snaps = (id: string): Snap[] => readFileSync(join(DIR, id, 'snaps.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
 const P = selap();
 
@@ -51,7 +53,7 @@ async function frameOf(s: GameState, prov: number): Promise<{ f: Frame; app: App
   return { f, app, sc };
 }
 
-describe.skipIf(!have('w25'))('w25: вода и анимации карты провинции 25 (камера на воде)', () => {
+describe.skipIf(!have('w25'))('w25: вода, анимации карты и птицы провинции 25 (камера на воде)', () => {
   const ss = have('w25') ? snaps('w25') : [];
 
   it('стоп-кадры целы: память до и после кадра одна и та же, серия — разные фазы', () => {
@@ -75,8 +77,24 @@ describe.skipIf(!have('w25'))('w25: вода и анимации карты пр
     }
   }, 120_000); // число: загрузка файлов провинции
 
+  it('птицы: память эталона (вид, направление, кадров, кадр, x, y) = порт по ГСЧ входа и pf ✅', async () => {
+    const s = portAt('w25', 25, 0);
+    const { app } = await frameOf(s, 25);
+    const p = s.save.game.realm.provinces.items[25];
+    const birds = sceneLive(app.res, p, { frames: 0, water: 0, prepRng: (s.screen as { prepRng?: never }).prepRng }).birds;
+    const edge = birdBounds(sceneMap(app.res, p).grid);
+    for (const x of ss) {
+      expect(x.edge, `s${x.k}: края`).toEqual([edge.x, edge.y]);
+      expect(x.birds!.length, `s${x.k}: птиц`).toBe(birds.length);
+      x.birds!.forEach((m, i) => {
+        const b = birds[i], at = birdAt(b, x.pf, edge);
+        expect(m, `s${x.k} птица ${i}`).toEqual([b.kind, b.dir, b.count, at.frame, at.x, at.y, 0]);
+      });
+    }
+  }, 120_000); // число: загрузка файлов провинции
+
   for (const x of ss) {
-    it(`кадр s${String(x.k).padStart(2, '0')} (pf ${x.pf}): вода и анимации карты — пиксель в пиксель`, async () => {
+    it(`кадр s${String(x.k).padStart(2, '0')} (pf ${x.pf}): вода, анимации карты, птицы — всё окно карты пиксель в пиксель`, async () => {
       const s = portAt('w25', 25, x.pf);
       const { f, app, sc } = await frameOf(s, 25);
       expect([sc.view.x, sc.view.y]).toEqual(x.view);
@@ -114,15 +132,7 @@ describe.skipIf(!have('w25'))('w25: вода и анимации карты пр
       expect(cnt.water[1]).toBeGreaterThan(0);
       expect(cnt.anim[0], 'анимации карты — точно').toBe(0);
       expect(cnt.anim[1] + cnt.water[1]).toBeGreaterThan(0);
-      expect([cnt.water[0], cnt.map[0]], 'остаток — птицы (кусок B)').toEqual(RESIDUAL[x.k]);
+      expect([cnt.water[0], cnt.map[0]], 'вода и всё окно карты (с птицами) — точно').toEqual([0, 0]);
     }, 120_000); // число: шаги кадров провинции и загрузка
   }
 });
-
-/** Объяснённый остаток кадра [в пикселях воды, во всём окне карты]: птицы cBird (их в порте ещё нет — кусок B этапа 25;
- *  на картах разности — только силуэты птиц, scenarios.md); в s11…s13 одна птица — над сушей (остаток вне воды).
- *  Число — точное (кадры эталона и порт детерминированы), не порог. */
-const RESIDUAL: Record<number, [number, number]> = {
-  0: [247, 247], 1: [195, 195], 2: [226, 226], 3: [247, 247], 4: [195, 195], 5: [140, 140], 6: [93, 93],
-  7: [87, 87], 8: [89, 89], 9: [89, 89], 10: [89, 89], 11: [193, 277], 12: [185, 272], 13: [166, 251],
-};

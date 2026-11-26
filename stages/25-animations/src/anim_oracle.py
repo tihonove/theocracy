@@ -15,6 +15,7 @@
   water   *(curMap 0x84c943c)+0x10 — счётчик вызовов FUN_08075f40 (шаг воды = DAT_084c76c3[water & 0xf])
   rng     RandomServer 0x8598718 {count, x}
   view    камера curProvince+0x40dc0/+0x40dc4, вид +0x40b30
+  birds   птицы cBird (*(prov+0x40da8)): [вид, направление, кадров петли, кадр, x, y, начало петли]; edge — края мира птиц
   anims   список cMapAnim (*(prov+0x40b64) — дизассемблер FUN_081da360; в readable назван paintObjList +0x40e08 ошибочно, узлы cNode {next, prev, vptr}): cMapAnim — +0xc картинка (+0x38 число кадров),
           +0x10 имя, +0x14/+0x18 точка, +0x1c режим, +0x20 старт, +0x24 кадр, +0x28, +0x29 пауза, +0x2d счётчик паузы
   blds    постройки текущей провинции (buildingByIndex 0x864a120, +0x38 провинция): адрес (кадр анимации = (счётчик +
@@ -132,6 +133,16 @@ class Mem:
                               pause=struct.unpack_from('<i', b, 0x29)[0], wait=struct.unpack_from('<i', b, 0x2d)[0],
                               mos=b[0x31], frames=self.u32(bmp + 0x38) if bmp else None))
         st['anims'] = anims
+        # птицы cBird (список +0x40da8, anim-ufo.md §1): +0xc кадр начала петли, +0xd кадров петли, +0xe кадр (u16),
+        # +0x10/+0x12 x, y (s16), +0x14 направление, +0x18 вид; края мира cMap+0x4004c/+0x40050 (curMap = провинция + 4)
+        birds = []
+        for nd in self.nodes(P + 0x40da8):
+            b = self.read(nd, 0x1c)
+            birds.append([b[0x18], b[0x14], b[0xd], struct.unpack_from('<H', b, 0xe)[0],
+                          struct.unpack_from('<h', b, 0x10)[0], struct.unpack_from('<h', b, 0x12)[0], b[0xc]])
+        st['birds'] = birds
+        cm = self.u32(CURMAP_ADDR)
+        st['edge'] = [self.i32(cm + 0x4004c), self.i32(cm + 0x40050)] if cm else None
         blds = []
         ptrs = struct.unpack('<8192I', self.read(BLDS_ADDR, 4 * 8192))
         for i, p in enumerate(ptrs):

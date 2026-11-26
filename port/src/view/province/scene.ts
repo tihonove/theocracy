@@ -3,8 +3,8 @@
 //   3. постройки, проход 2 — анимации (FUN_0813be20 → FUN_081b20f0; в порте не рисуются, Д-39);
 //   4. анимации карты cMapAnim — список +0x40b64 (FUN_081da360; anim.ts, этап 25);  5. люди FUN_08148720;
 //   6. ufoList +0x40b80 (FUN_081da310: снаряды, вспышки/взрывы cAnimUFO, лодка cPunt);
-//   7. призрак ставимой постройки (FUN_081b10a0);  8. птицы — список +0x40da8 (в readable назван paintList/+0x40e00,
-//      смещение — по дизассемблеру; stages/25-animations/out/anim-ufo.md);
+//   7. призрак ставимой постройки (FUN_081b10a0);  8. птицы cBird — список +0x40da8 (в readable назван paintList/+0x40e00,
+//      смещение — по дизассемблеру; birds.ts, stages/25-animations/out/anim-ufo.md);
 //   9. выделенный человек — красная рамка 0xff3030 (FUN_080991d0) — только пока тянут рамку (dragX = −1 — нет) ❓;
 //  10. рамка выделения (SELECTBOX_R/G/B), рамка видимой области на мини-карте (VIEWBOX_*).
 // Окно карты — объект вида provinceMapVO (+0x28: x, y, w, h); у ближнего вида — от 30-й строки (под верхней полосой)
@@ -21,7 +21,7 @@ import { paintMissiles, type MissileSprite } from './missiles.ts';
 import { markMapAnims, paintTerrain, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
 import { mapAnimObjects, paintMapAnims, WATER_FILES, waterStep, waterTables, type AnimClock, type MapAnimObj } from './anim.ts';
 import { MAP_ANIM_SPRITES } from './anim-tables.gen.ts';
-import type { MapAnim } from '@loaders/formats/mapanim.ts';
+import { birdFiles, birdObjects, paintBirds, type Bird } from './birds.ts';
 
 /** Окно карты ближнего вида: под верхней полосой (30) до нижней (576) ✅ кадры провинции. */
 export const MAP_WINDOW: Rect = { x: 0, y: 30, w: 800, h: 546 }; // число: окно карты — полосы 30 и 24 пикс. ✅ кадр province-new
@@ -51,7 +51,7 @@ export const animPath = (p: Province): string => mapPath(p).replace(/\.[^.]*$/, 
 /** Все файлы, нужные для рисования провинции. */
 export function provinceFiles(p: Province): string[] {
   return [mapPath(p), animPath(p), TERRAIN_NEAR, TERRAIN_FAR, ...buildingFiles(p.buildings), ...animFiles(p.buildings), ...peopleFiles(p), ...fogFiles(),
-    ...WATER_FILES, ...(MAP_ANIM_SPRITES[animPath(p)] ?? [])];
+    ...WATER_FILES, ...(MAP_ANIM_SPRITES[animPath(p)] ?? []), ...birdFiles()];
 }
 
 const maps = new WeakMap<object, ProvinceMap>();
@@ -66,18 +66,25 @@ export function sceneMap(res: Resources, p: Province): ProvinceMap {
   return pm;
 }
 
-const animObjs = new WeakMap<MapAnim, Map<string, MapAnimObj[]>>();
-/** Объекты анимаций карты провинции (кэш по файлу .anim и состоянию ГСЧ входа). */
-export function sceneMapAnims(res: Resources, p: Province, clock?: AnimClock): MapAnimObj[] {
-  const a = animPath(p), anim = res.has(a) ? res.mapAnim(a) : null;
-  if (!anim) return [];
-  let m = animObjs.get(anim);
-  if (!m) { m = new Map(); animObjs.set(anim, m); }
-  const r = clock?.prepRng, key = r ? `${r.count}:${r.x}` : '-';
+/** Живые объекты входа: анимации карты и птицы — один розыгрыш на копии ГСЧ входа (cProvince::vslot1: +0x3d1, затем +0xa7a). */
+export interface SceneLive { anims: MapAnimObj[]; birds: Bird[] }
+const liveObjs = new WeakMap<ProvinceMap, Map<string, SceneLive>>();
+/** Объекты входа провинции (кэш по карте и состоянию ГСЧ входа). Без ГСЧ входа — старты анимаций 0, птиц нет. */
+export function sceneLive(res: Resources, p: Province, clock?: AnimClock): SceneLive {
+  const pm = sceneMap(res, p), a = animPath(p), anim = res.has(a) ? res.mapAnim(a) : null;
+  let m = liveObjs.get(pm);
+  if (!m) { m = new Map(); liveObjs.set(pm, m); }
+  const r = clock?.prepRng, key = `${a}|${r ? `${r.count}:${r.x}` : '-'}`;
   let o = m.get(key);
-  if (!o) { o = mapAnimObjects(res, anim, r ? { ...r } : undefined); m.set(key, o); }
+  if (!o) {
+    const rng = r ? { ...r } : undefined;
+    o = { anims: mapAnimObjects(res, anim, rng), birds: rng ? birdObjects(res, pm.grid, rng) : [] };
+    m.set(key, o);
+  }
   return o;
 }
+/** Объекты анимаций карты провинции (sceneLive). */
+export const sceneMapAnims = (res: Resources, p: Province, clock?: AnimClock): MapAnimObj[] => sceneLive(res, p, clock).anims;
 
 export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void {
   const win = s.win ?? MAP_WINDOW, scale = s.scale ?? NEAR, map = sceneMap(res, s.province), near = scale.id === 'near';
@@ -85,8 +92,11 @@ export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void 
   paintTerrain(f, res, map, s.view, win, scale, false, s.vis, water);
   paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);
   if (near) {
-    if (s.anim) paintMapAnims(f, res, sceneMapAnims(res, s.province, s.anim), s.anim.frames, map.grid, s.view, win, s.vis);
+    const live = s.anim ? sceneLive(res, s.province, s.anim) : undefined;
+    if (live) paintMapAnims(f, res, live.anims, s.anim!.frames, map.grid, s.view, win, s.vis);
     paintPeople(f, res, s.province, s.view, win, s.people);
     if (s.missiles) paintMissiles(f, res, s.missiles, s.view, win);
+    // 7. призрак ставимой постройки (FUN_081b10a0) — в порте не рисуется; 8. птицы (birds.ts)
+    if (live) paintBirds(f, res, live.birds, s.anim!.frames, map.grid, s.view, win, s.vis);
   } else paintPeopleFar(f, s.province, s.view, win, s.people);
 }
