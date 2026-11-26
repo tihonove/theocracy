@@ -111,16 +111,21 @@ export function birdAt(b: Bird, k: number, edge: Pt): { x: number; y: number; fr
   return { x: wrapAxis(b.x, dx, edge.x, k), y: wrapAxis(b.y, dy, edge.y, k), frame: birdFrame(b.frame, b.count, k) };
 }
 
+/** Прямоугольник (x, y, w, h) не задевает окно (вывод с отсечением по окну ничего бы не нарисовал). */
+export const outside = (x: number, y: number, w: number, h: number, win: Rect): boolean => x + w <= win.x || y + h <= win.y || x >= win.x + win.w || y >= win.y + win.h;
+
 /** Paint шаг 8: все птицы по порядку создания — cBird::vslot1. */
 export function paintBirds(f: Frame, res: Resources, birds: readonly Bird[], k: number, grid: Grid, view: Pt, win: Rect, vis?: Visibility): void {
   const edge = birdBounds(grid);
   for (const b of birds) {
     if (!b.count || !res.has(b.file)) continue;
-    const p = birdAt(b, k, edge), c = mapAnimCell(p.x, p.y);
-    if (c.x < 0 || c.x >= grid.w || c.y < 0 || c.y >= grid.h) continue;
-    if (!cellVisible(vis, cellIndex(grid, c.x, c.y))) continue;
+    const p = birdAt(b, k, edge);
     const K = BIRD_KINDS[b.kind], sp = res.sprite(b.file), fr = sp.sprite.frames[b.dir * (K.dirs > 1 ? 1 : 0) + K.dirs * p.frame];
     if (!fr || !fr.width) continue; // кадр ≥ числа кадров (Rnd = 1) — у оригинала чтение за таблицей ❓
+    if (outside(p.x - view.x + win.x + fr.x, p.y - view.y + win.y + fr.y, fr.width, fr.height, win)) continue; // вне окна — вывод ничего не даёт (темп, этап 25)
+    const c = mapAnimCell(p.x, p.y);
+    if (c.x < 0 || c.x >= grid.w || c.y < 0 || c.y >= grid.h) continue;
+    if (!cellVisible(vis, cellIndex(grid, c.x, c.y))) continue;
     const pal = K.pal && res.has(K.pal) ? res.image(K.pal).pal : sp.pal[0] ?? (res.has(SCREEN_PALETTE) ? res.image(SCREEN_PALETTE).pal : undefined);
     if (pal) blit(f, fr, p.x - view.x + win.x + fr.x, p.y - view.y + win.y + fr.y, pal, 'key', win);
   }

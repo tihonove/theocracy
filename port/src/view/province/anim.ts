@@ -163,11 +163,13 @@ export function paintMapAnims(f: Frame, res: Resources, objs: readonly MapAnimOb
   for (const o of objs) {
     const fi = mapAnimFrame(o, k);
     if (fi < 0) continue;
+    const sp = res.sprite(o.file), fr = sp.sprite.frames[fi];
+    if (!fr || !fr.width) continue;
+    const x = o.x - view.x + win.x + fr.x, y = o.y - view.y + win.y + fr.y;
+    if (x + fr.width <= win.x || y + fr.height <= win.y || x >= win.x + win.w || y >= win.y + win.h) continue; // вне окна (темп)
     const c = mapAnimCell(o.x, o.y);
     if (c.x < 0 || c.x >= grid.w || c.y < 0 || c.y >= grid.h) continue;
     if (!cellVisible(vis, cellIndex(grid, c.x, c.y))) continue;
-    const sp = res.sprite(o.file), fr = sp.sprite.frames[fi];
-    if (!fr || !fr.width) continue;
     blit(f, fr, o.x - view.x + win.x + fr.x, o.y - view.y + win.y + fr.y, sp.pal[0], MAP_ANIM_MODE[o.mode] ?? 'key', win);
   }
 }

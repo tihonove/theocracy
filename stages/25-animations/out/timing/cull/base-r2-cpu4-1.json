@@ -1,0 +1,176 @@
+{
+ "mode": "cpu4",
+ "wallMs": 35674.6,
+ "rafCalls": 1117,
+ "rafPeriodMs": 16.7,
+ "raf": {
+  "byTimestamp": {
+   "n": 1116,
+   "mean": 32,
+   "median": 16.7,
+   "min": 16.5,
+   "max": 183.3,
+   "p5": 16.6,
+   "p95": 66.7,
+   "p99": 116.7,
+   "sd": 23.3
+  },
+  "byPerfNow": {
+   "n": 1116,
+   "mean": 32,
+   "median": 17.2,
+   "min": 1.2,
+   "max": 179,
+   "p5": 6.5,
+   "p95": 73.7,
+   "p99": 120,
+   "sd": 26.5
+  }
+ },
+ "loopWorkMs": {
+  "n": 1117,
+  "mean": 22.3,
+  "median": 2.8,
+  "min": 0.2,
+  "max": 161.4,
+  "p5": 0.6,
+  "p95": 65.8,
+  "p99": 107.5,
+  "sd": 27.6
+ },
+ "tickMs": {
+  "n": 1117,
+  "mean": 3.4,
+  "median": 2,
+  "min": 0.1,
+  "max": 59.7,
+  "p5": 0.4,
+  "p95": 9.3,
+  "p99": 16.6,
+  "sd": 3.6
+ },
+ "renderMs": {
+  "n": 1117,
+  "mean": 15.7,
+  "median": 0,
+  "min": 0,
+  "max": 131.3,
+  "p5": 0,
+  "p95": 49.9,
+  "p99": 78.3,
+  "sd": 21.3
+ },
+ "tickOnProvinceFrameMs": {
+  "n": 419,
+  "mean": 6.4,
+  "median": 5.6,
+  "min": 0.9,
+  "max": 59.7,
+  "p5": 1.8,
+  "p95": 12.3,
+  "p99": 20.2,
+  "sd": 4.3
+ },
+ "tickOffProvinceFrameMs": {
+  "n": 697,
+  "mean": 1.6,
+  "median": 1.4,
+  "min": 0.1,
+  "max": 12.5,
+  "p5": 0.3,
+  "p95": 3,
+  "p99": 6.5,
+  "sd": 1.1
+ },
+ "replayRule": "new",
+ "renderCalls": {
+  "calls": 440,
+  "perSec": 12.3
+ },
+ "renderOnCallMs": {
+  "n": 440,
+  "mean": 39.9,
+  "median": 36.7,
+  "min": 11.2,
+  "max": 131.3,
+  "p5": 25.7,
+  "p95": 66,
+  "p99": 99.3,
+  "sd": 13.8
+ },
+ "putImageData": {
+  "calls": 435,
+  "perSec": 12.2
+ },
+ "province": {
+  "frames": 419,
+  "expected": 428.1,
+  "fps": 11.7,
+  "multiPerCall": 0,
+  "intervalMsPerfNow": {
+   "n": 418,
+   "mean": 85.2,
+   "median": 83.4,
+   "min": 37.2,
+   "max": 179,
+   "p5": 60.1,
+   "p95": 115.5,
+   "p99": 146.7,
+   "sd": 16.2
+  },
+  "intervalMsRafTs": {
+   "n": 418,
+   "mean": 85.2,
+   "median": 83.3,
+   "min": 49.9,
+   "max": 183.3,
+   "p5": 66.6,
+   "p95": 116.6,
+   "p99": 133.4,
+   "sd": 16.4
+  },
+  "histRafFrames": {
+   "3": 17,
+   "4": 50,
+   "5": 269,
+   "6": 53,
+   "7": 18,
+   "8": 7,
+   "9": 1,
+   "10": 2,
+   "11": 1
+  },
+  "callsPerFrame": {
+   "1": 109,
+   "2": 22,
+   "3": 194,
+   "4": 87,
+   "5": 6
+  },
+  "offHalfFramePct": 35.6,
+  "offOneFramePct": 11
+ },
+ "accumulator": {
+  "replayFrames": 419,
+  "portFrames": 419,
+  "resets": 7,
+  "lostMs": 765.7,
+  "clampMs": 0,
+  "lostPctOfWall": 2.1
+ },
+ "man": {
+  "cellChanges": 34
+ },
+ "load": {
+  "before": [
+   5.2,
+   4.7,
+   4.3
+  ],
+  "after": [
+   4.8,
+   4.7,
+   4.3
+  ]
+ }
+}

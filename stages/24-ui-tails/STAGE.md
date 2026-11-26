@@ -63,6 +63,9 @@
      и в импорт из `'../view/province/index.ts'` добавить `animUfoFiles`.
   После этого снимки лабораторий боя (`combat-lab`, `battle-exact-lab`, возможно `magic-lab`/`lightning-lab`) поменяются в
   кадрах с выстрелами пушки/мушкета — обновить с этим объяснением. Звук не меняется (взрыв уже звучит событием `missileHit`).
+  3. `port/src/app/magic-view.ts`, строка 7 «заклинание в фазе 0 (жрец ещё колдует) не рисуется ❓» — заменить ❓ на 📖 со
+     ссылкой: `cSpell::vslot3` 0x8158790 в фазе 0 рисует только искры `StartConc` (в Prophecy их нет), жрец — doing 7 слоем
+     людей; память эталона = порту (`tests/anim-priest.test.ts` этапа 25, `stages/25-animations/out/anim-ufo.md` §3).
 - 2026-11-26, от этапа 25 (разбор `stages/25-animations/out/anim-ufo.md` §3, «Режим вывода заклинаний в фазах ≥ 1»): в
   `port/src/app/magic-view.ts` всем заклинаниям задан `SPELL_BLIT = 'add'`, а по вызовам cGD в vslot9 классов 📖 **Moon1
   (0x8262120), Nature1 (0x826c8e0), Nature3 (0x826de90) рисуются ключом** (+0x34 PutAnimBitmap), Stars3 — ключом и Add
