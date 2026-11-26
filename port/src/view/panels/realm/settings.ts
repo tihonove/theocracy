@@ -32,8 +32,8 @@ export const SLIDERS = {
 /** Этап 22 (порт): ползунок громкости музыки. В оригинале «CD volume» создан, но не добавлен в окно: FUN_08166950 ставит его в
  *  (0x58, 1) (0x8167cd4 — на рамке окна, заготовка), SetRange 0…0xff (0x816820b); подпись gamesettings_cd («CD volume») в локали
  *  есть, Paint 0x816ae10 её не рисует 📖. Порт показывает его под флажком CD Tracks, в стиле соседних ползунков (x как у них,
- *  подписи — как у Soundfx: заголовок на 15 выше, Low/High — в строке ползунка) ❓ место — stages/22-music/out/assumptions.md. */
-export const MUSIC_SLIDER = { track: TRACK, knob: KNOB, min: 0, max: 0xff, step: 1, x: 0x58, y: 0xe2 } as const satisfies Slider & { x: number; y: number }; // число: x и предел — FUN_08166950 (0x8167cd4, 0x816820b); y — место порта ❓
+ *  подписи — как у Soundfx: заголовок на 15 выше, Low/High — в строке ползунка); место — допущение этапа 22 (stages/22-music/out/assumptions.md). */
+export const MUSIC_SLIDER = { track: TRACK, knob: KNOB, min: 0, max: 0xff, step: 1, x: 0x58, y: 0xe2 } as const satisfies Slider & { x: number; y: number }; // число: x и предел — FUN_08166950 (0x8167cd4, 0x816820b); y — место порта (допущение этапа 22)
 const MUSIC_TEXT_DY = 15; // число: заголовок ползунка выше на 15 (Soundfx: текст y 65, ползунок 0x50 — Paint 0x816ae10)
 const LOW_X = 39, HIGH_X = 177; // число: Low/High — x как у трёх ползунков (Paint 0x816ae10)
 /** Область ползунка музыки порта в окне (подпись, Low/High, ползунок; до столбца строк сообщений ROW.x): кадры эталона её не

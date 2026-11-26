@@ -11,6 +11,9 @@ import { browserMusicPlayer, type MusicCtx, type WebMusicPlayer } from '../platf
 import type { GameFilesMode } from '../platform/open.ts';
 import { cdPlayerOf, musicReportHtml, MusicNotice } from './music.ts';
 import type { MusicPlayer } from '../sound/index.ts';
+import type { LabMusicOut } from './music-lab.ts';
+
+const US_PER_S = 1e6; // число: мкс в секунде
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -72,4 +75,31 @@ function musicBlock(el: HTMLElement, opened: OpenedMusic, web: WebMusicPlayer): 
     $('music-progress').textContent = 'музыка забыта';
     await origin();
   });
+}
+
+// ---------------------------------------------------------------- лаборатория: вид «музыка» звучит (music-lab.ts)
+
+let labOut: Promise<LabMusicOut | null> | undefined;
+/** Звучащая часть вида «музыка»: источник сборки, проигрыватель страницы (один на страницу), разблокировка первым жестом;
+ *  адрес `mute` — без звука. Не браузер (node) — null. */
+export function labMusicOut(mode: GameFilesMode, base: string): Promise<LabMusicOut | null> {
+  if (labOut) return labOut;
+  const g = globalThis as unknown as { Audio?: unknown; location?: { search: string } };
+  if (!g.Audio) return (labOut = Promise.resolve(null));
+  labOut = (async () => {
+    const opened = mode === 'server'
+      ? await openMusic({ mode: 'server', base: base + 'music/' })
+      : await openMusic({ mode: 'user', manifestUrl: base + 'music-manifest.json', store: await idbMusicStore().catch(() => memoryMusicStore()) });
+    let ctx: MusicCtx | null = null;
+    const web = browserMusicPlayer(opened.source, { context: () => (ctx ??= new AudioContext() as unknown as MusicCtx) });
+    const mute = new URLSearchParams(g.location?.search ?? '').has('mute');
+    if (!mute) for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, () => web.unlock(), { capture: true });
+    const rate = opened.manifest?.json.pcm.rate;
+    return {
+      player: cdPlayerOf(web), origin: () => opened.source.origin, tracks: () => opened.source.tracks(),
+      lengthUs: t => { const m = opened.manifest?.byTrack.get(t); return m && rate && opened.source.has(t) ? Math.round((m.samples / rate) * US_PER_S) : null; },
+      status: () => mute ? 'выкл. (адрес mute)' : web.unlocked ? `играет (${web.state().status})` : 'щёлкните по странице, чтобы включить (autoplay)',
+    } satisfies LabMusicOut;
+  })();
+  return labOut;
 }

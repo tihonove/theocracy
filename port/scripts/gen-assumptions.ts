@@ -57,6 +57,10 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'src/combat/lightning.ts': '23-mechanics', 'src/app/lightning-view.ts': '23-mechanics', 'src/app/lightning-lab.ts': '23-mechanics', // этап 23: молния
   'states/built/lightning.ts': '23-mechanics',
   'src/sound/music.ts': '22-music', 'src/sound/music.gen.ts': '22-music', // этап 22: музыка (cCDPlayer)
+  'src/app/music.ts': '22-music', 'src/app/music-lab.ts': '22-music', 'src/app/music-page.ts': '22-music', 'states/built/music.ts': '22-music', // этап 22: сборка
+  'src/platform/music.ts': '22-music', 'src/platform/music-formats.ts': '22-music', 'src/platform/music-image.ts': '22-music', // этап 22: источник музыки
+  'src/platform/music-import.ts': '22-music', 'src/platform/music-idb.ts': '22-music', 'src/platform/music-open.ts': '22-music',
+  'src/platform/webmusic.ts': '22-music', 'src/platform/node/music-manifest.ts': '22-music', 'src/platform/node/music-plugin.ts': '22-music',
 };
 
 export function stageOf(rel: string): string {
