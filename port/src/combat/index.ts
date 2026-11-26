@@ -46,3 +46,4 @@ export * from './lightning.gen.ts';
 export * from './tactics-ops.ts';
 export { holders, refCount, referencedIn, swapRefs, noteRangeAttacker, clearRangeAttacker } from './refs.ts';
 export * from './enter.ts';
+export * from './animufo.ts';

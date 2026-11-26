@@ -8,8 +8,8 @@
 //     картинка — кадр 0 набора +0x6c[стадия·2] (стадия +0xa8 = Building.stage), палитра GetPalette(картинка,
 //     2·племя + (видима ? 0 : 1)) (племя +0x3c = Building.tribe; «видима» +0x15 — состояние видимости, в сохранении нет:
 //     порт пересчитывает его — fog.ts, litBuilding ✅ дальний вид), режим cGD vslot 0x34 (ключ 0);
-//   FUN_081b20f0 — проход 2: анимации постройки (bldanims) поверх, кадр — счётчик кадров экрана, по настоящему
-//     времени (Д-39); в порте не рисуются, их места — маска анимаций тестов (animRects).
+//   FUN_081b20f0 — проход 2: анимации постройки (bldanims) поверх — bldanim.ts (этап 25); места слоёв для масок тестов —
+//     animRects.
 // Порядок: все постройки списка провинции (+0x40b34 — порядок списка сохранения) проходом 1, потом проходом 2
 // (cProvince::Paint 0x81d93b0: FUN_0813c200, затем FUN_0813be20); люди — после построек.
 
@@ -18,6 +18,7 @@ import { blit, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { BUILDING_GFX, type BuildingGfx } from './tables.gen.ts';
+import { BLD_ANIM_CLASSES } from './anim-tables.gen.ts';
 
 /** Сдвиг картинки по маске: ближний вид FUN_081b0bf0 (0x30, 0x60, 0x1e), дальний FUN_081b16c0 (9, 0x13, 6). */
 const DIAG = {
@@ -100,17 +101,17 @@ export function paintBuildings(f: Frame, res: Resources, bs: readonly Building[]
   }
 }
 
-/** Где рисуются анимации постройки (проход 2): прямоугольники на экране по всем кадрам каждой анимации (для маски). */
+/** Где рисуются анимации постройки (проход 2): прямоугольники на экране по всем кадрам каждого слоя (для маски тестов). Места
+ *  слоёв — BLD_ANIM_CLASSES (таблицы классов, этап 25 ✅ память эталона); у BUILDING_GFX.anims места сдвинуты на поле. */
 export function animRects(res: Resources, b: Building, view: Pt, win: Rect): Rect[] {
-  const g = gfxOf(b.type);
-  if (!g) return [];
+  const C = BLD_ANIM_CLASSES[b.type];
+  if (!C) return [];
   const p = buildingImagePos(b), out: Rect[] = [];
-  const r = buildingRect(b);
-  for (const a of g.anims) {
-    if (!a.file || !res.has(a.file)) continue;
-    // FUN_081b20f0: прямоугольник постройки − камера + место анимации (+0xb, +0xf) + сдвиг маски (+0x85, +0x89)
-    const ox = win.x + r.x - view.x + (a.x ?? 0) + (p.x - r.x), oy = win.y + r.y - view.y + (a.y ?? 0) + (p.y - r.y);
-    for (const fr of res.sprite(a.file).sprite.frames) if (fr.width) out.push({ x: ox + fr.x, y: oy + fr.y, w: fr.width, h: fr.height });
+  for (const [file, x, y] of C.layers) {
+    if (x === null || y === null || !res.has(file)) continue;
+    // FUN_081b20f0: прямоугольник постройки − камера + место слоя (+0xb, +0xf) + сдвиг маски (+0x85, +0x89)
+    const ox = win.x + p.x - view.x + x, oy = win.y + p.y - view.y + y;
+    for (const fr of res.sprite(file).sprite.frames) if (fr.width) out.push({ x: ox + fr.x, y: oy + fr.y, w: fr.width, h: fr.height });
   }
   return out;
 }
@@ -159,5 +160,5 @@ function ghostPlace(res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale): { 
 }
 
 export function animFiles(bs: readonly Building[]): string[] {
-  return [...new Set(bs.flatMap(b => gfxOf(b.type)?.anims.map(a => a.file) ?? []).filter((x): x is string => !!x))];
+  return [...new Set(bs.flatMap(b => BLD_ANIM_CLASSES[b.type]?.layers.map(l => l[0]) ?? []))];
 }

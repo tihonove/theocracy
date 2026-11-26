@@ -36,6 +36,7 @@ import { farOrdersView } from '../app/far-orders-lab.ts';
 import { msgBarView } from '../app/msgbar-lab.ts';
 import { tentView } from '../app/tent-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
+import { animViews } from './anim-lab.ts';
 import { moduleRows, type Session } from './session.ts';
 
 export interface LabView {
@@ -267,6 +268,7 @@ export const VIEWS: LabView[] = [
   farOrdersView(renderFrameInto), // этап 24, кусок Е: src/app/far-orders-lab.ts (выделение и приказ в дальнем виде)
   msgBarView(renderFrameInto, provinceLabOpts), // этап 24, кусок Б: src/app/msgbar-lab.ts (полоса сообщений: предупреждения cWarningMsg)
   tentView(renderFrameInto), // этап 24, кусок Г: src/app/tent-lab.ts (палатка/постройка «в руке» под курсором)
+  ...animViews(renderFrameInto), // этап 25: src/lab/anim-lab.ts (живая карта: вода, cMapAnim, птицы, постройки, cAnimUFO, жрец)
 ];
 
 export function findView(id: string): LabView | undefined { return VIEWS.find(v => v.id === id); }
