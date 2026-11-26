@@ -306,6 +306,83 @@ def act_friend(button, delay=1):
     return fn
 
 
+def act_point(button, dx, dy, timeout=50):
+    """Заклинание кнопки в клетку (жрец + dx, dy клеток людей); врагов нет."""
+    def fn(c, tr):
+        x, y = man_xy(c.m, PRIEST)
+        c.cast(button, ('cell', x + dx, y + dy))
+        c.wait_quiet(tr, idle=60, timeout=timeout)
+    return fn
+
+
+def act_icon(button, n, at=None, holder='stone', foe='knight', select_first=False, timeout=60):
+    """«Нажать иконку» кнопки (без цели); n врагов прижаты держателями у at (экран; None — FOE_FAR; ('near', dx, dy) — от
+    жреца). select_first: сначала выделить жреца (выделенный один колдун охраной сам не бьёт, 0x80a4a38), потом враги."""
+    def fn(c, tr):
+        if select_first:
+            c.select(PRIEST)
+        if n:
+            p = c.near_priest(at[1], at[2]) if at and at[0] == 'near' else (at or FOE_FAR)
+            pin(c, n, p, holder, foe)
+            c.wait(1)
+        c.cast(button, sel=not select_first)
+        c.wait_quiet(tr, idle=60, timeout=timeout)
+    return fn
+
+
+def act_heal_late(button, delay=4):
+    """Свой мечник рядом; заклинание кнопки по нему (вне боя — в бою щелчок по фигуре не принимается, этап 9), через delay с
+    — враг-всадник вплотную к мечнику: рубятся, лечение видно."""
+    def fn(c, tr):
+        o = c.spawn('own', 'swordsman', 0, 1, c.near_priest(80, 40))
+        c.wait(1)
+        c.cast(button, ('man', o[0]))
+        c.wait(delay)
+        x, y = scr(c.m, *man_xy(c.m, o[0]))
+        c.spawn('foe', 'knight', 1, 1, (x + PIN_DX, y))
+        c.wait_quiet(tr, idle=60, timeout=50)
+    return fn
+
+
+def act_self_then(button, foe, n, at, delay=1.5, timeout=50):
+    """Заклинание на себя, через delay с — n врагов у точки экрана at (от жреца, dx, dy)."""
+    def fn(c, tr):
+        c.cast(button)
+        c.wait(delay)
+        c.spawn('foe', foe, 1, n, c.near_priest(*at))
+        c.wait_quiet(tr, idle=60, timeout=timeout)
+    return fn
+
+
+def act_guard_n(n, timeout=60):
+    """Охрана (кнопка 0, без приказов): n всадников прижаты каменными воинами в ≈11 клетках."""
+    def fn(c, tr):
+        pin(c, n)
+        c.wait_quiet(tr, idle=90, timeout=timeout)
+    return fn
+
+
+def act_foe(button, n=1, delay=1, timeout=50):
+    """n врагов прижаты каменными воинами; заклинание кнопки — правый щелчок по первому врагу (тип цели 2 «враг»)."""
+    def fn(c, tr):
+        f = pin(c, n)
+        c.wait(delay)
+        c.cast(button, ('man', f[0]))
+        c.wait_quiet(tr, idle=60, timeout=timeout)
+    return fn
+
+
+def act_holders(button, n=5, delay=1, timeout=50):
+    """n всадников прижаты каменными воинами; заклинание кнопки в клетку центра **держателей** (всадники смотрят на них —
+    для Stars5: оглушает только смотрящих на центр, mechanics.md §7.3 Stars5)."""
+    def fn(c, tr):
+        pin(c, n)
+        c.wait(delay)
+        c.cast(button, ('cell',) + center(c, c.men['holder']))
+        c.wait_quiet(tr, idle=60, timeout=timeout)
+    return fn
+
+
 # имя → base (старт этапа 9: sun … / hsun … — верховный), mana (племени 0 во всех сферах, по умолчанию 1000), act (шаги после
 # входа: люди консолью, приказы), desc
 SCENES = {
@@ -316,6 +393,44 @@ SCENES = {
     'sun4': dict(base='sun', act=act_friend(3), desc='Sun4 Cloud of the Dragon — свой мечник (врагов нет)'),
     'sun5': dict(base='hsun', act=act_area(4, 5), desc='Sun5 Flash of Sun (верховный) — в центр 5 всадников (ослепление, ГСЧ)'),
     'sun6': dict(base='hsun', act=act_area(5, 5), desc='Sun6 Ring of Flame (верховный) — в центр 5 всадников'),
+    # Природа: кнопки 0 Nature1, 1 Nature2, 2 Nature3, 3 — класс Nature5, 4 — класс Nature4 (верх.), 5 Nature6 (верх.);
+    # жрец Природы охраной не бьёт (Man_GetAttackRange: каста 23 → 0)
+    'nature1': dict(base='nature', act=act_point(0, 8, -10), desc='Nature1 Winged Eye — в точку (+8, −10 клеток): 260 кадров ГСЧ'),
+    'nature2': dict(base='nature', act=act_self_then(1, 'swordsman', 1, (40, 20), 1.5, 50),
+                    desc='Nature2 Ring of Love — на себя, затем мечник врага вплотную (лечение +20 раз в 10 кадров, −70 после)'),
+    'nature3': dict(base='nature', act=act_area(2, 3), desc='Nature3 Sprouting of Roots — в центр 3 всадников'),
+    'nature4': dict(base='hnature', act=act_icon(4, 8, ('near', 130, 20), 'swordsman', 'swordsman'),
+                    desc='Nature4 White Collar (верх., кнопка 4) — 8 мечников врага в ≈4 клетках (превращение в лам)'),
+    'nature5': dict(base='nature', act=act_heal_late(3), desc='Nature5 Help from Nature (кнопка 3) — свой мечник, затем всадник рубит его'),
+    'nature6': dict(base='hnature', act=act_icon(5, 0, timeout=60), desc='Nature6 Yellow Death (верх.) — 12 ягуаров, врагов нет'),
+    # Душа: кнопка 0 — охрана Soul1 (дальность 14)
+    'soul1': dict(base='soul', act=act_guard, desc='Soul1 Daemon of Blood — охрана: всадник прижат каменным воином'),
+    'soul2': dict(base='soul', act=act_self_then(1, 'archer', 2, (190, 60), 1.5, 50),
+                  desc='Soul2 Protecting Veil — на себя, затем 2 лучника врага (missileRes 80; охрана Soul1 по ним)'),
+    'soul3': dict(base='soul', act=act_area(2, 3), desc='Soul3 Charge of Souls — в центр 3 всадников (охрана Soul1 тоже)'),
+    'soul4': dict(base='soul', act=act_friend(3), desc='Soul4 Spirit of Braveness — свой мечник (врагов нет)'),
+    'soul5': dict(base='hsoul', act=act_point(4, 8, -10), desc='Soul5 Mouth of the Void (верх.) — телепорт в (+8, −10)'),
+    'soul6': dict(base='hsoul', act=act_icon(5, 8, ('near', 130, 20), 'swordsman', 'swordsman', select_first=True),
+                  desc='Soul6 Souls of Betrayal (верх.) — жрец выделен (охрана молчит), 8 мечников врага в ≈4 клетках'),
+    # Луна: кнопки 0 Moon1 (охрана, дальность 16), 1 Moon2 (на себя), 2 Moon3 (точка), 3 Moon4 (свой), 4 Moon5 (свой, верх.),
+    # 5 Moon6 (без цели, верх.)
+    'moon1': dict(base='moon', act=act_guard_n(3), desc='Moon1 Anger of the Moon — охрана: 3 всадника прижаты (клетка цели и 8 соседей)'),
+    'moon2': dict(base='moon', act=act_self_melee(1), desc='Moon2 Shield of the Sky — на себя, затем 2 мечника врага вплотную'),
+    'moon3': dict(base='moon', act=act_area(2, 3), desc='Moon3 White Wind — в центр 3 всадников, прижатых каменными воинами'),
+    'moon4': dict(base='moon', act=act_friend(3), desc='Moon4 Skin of Stone — свой мечник (врагов нет)'),
+    'moon5': dict(base='hmoon', act=act_friend(4), desc='Moon5 Shroud of the Moon (верх.) — свой мечник: hideTime +240 и убывание'),
+    'moon6': dict(base='hmoon', act=act_icon(5, 3, timeout=200),
+                  desc='Moon6 Grey Death (верх.) — 8 каменных воинов на 2880 кадров; 3 всадника прижаты в ≈11 клетках'),
+    # Звёзды: 0 Stars1 (охрана, дальность 20), 1 Stars2 (на себя), 2 Stars3 (точка), 3 Stars4 (враг), 4 Stars5 (точка, верх.),
+    # 5 Stars6 (без цели, верх.; само не кончается — запись по таймауту)
+    'stars1': dict(base='stars', act=act_guard_n(3), desc='Stars1 Charge of the Stars — охрана: 3 всадника прижаты'),
+    'stars2': dict(base='stars', act=act_self_melee(1), desc='Stars2 Cloud of Sparks — на себя, затем 2 мечника врага вплотную'),
+    'stars3': dict(base='stars', act=act_area(2, 3), desc='Stars3 Night Vortex — в центр 3 всадников (ГСЧ блуждания)'),
+    'stars4': dict(base='stars', act=act_foe(3), desc='Stars4 Dark Flower — правый щелчок по прижатому всаднику врага'),
+    'stars5': dict(base='hstars', act=act_holders(4, 5),
+                   desc='Stars5 Eyes of the Snake (верх.) — в центр каменных воинов: 5 всадников смотрят на них (оглушение, ГСЧ)'),
+    'stars6': dict(base='hstars', act=act_icon(5, 3, ('near', 130, 20), timeout=40),
+                   desc='Stars6 Black Death (верх.) — 5 теней; 3 всадника прижаты в ≈4 клетках (угасание, лечение от удара)'),
 }
 
 

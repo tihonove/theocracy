@@ -1,0 +1,19 @@
+{
+ "name": "magic/nature1",
+ "description": "Этап 27: сцена nature1 — Load start.tsg эталона (старт этапа 9 + мана), вход в 25; вид magic-exact ставит людей консоли и отдаёт приказы эталона в те же кадры, ведёт порт и сверяет каждый кадр с записью (ГСЧ, позиции, жизни, заклинания ufoList). Кадров в записи 508.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/27-verify-magic/src/magic_oracle.py run nature1 && (cd stages/27-verify-magic/src && node --import ./register.mjs lab-slice.ts nature1)",
+ "files": {
+  "X": {
+   "file": "27-verify-magic/spells/nature1/start.tsg",
+   "sha256": "554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "27-verify-magic/lab/nature1.json",
+   "sha256": "015b1e106328c493cf9d98fa183fd7e4126477fbf399a51134cfbae89e5bd883"
+  }
+ },
+ "prov": 25
+}
