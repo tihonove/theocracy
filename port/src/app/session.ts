@@ -49,7 +49,7 @@ import {
 } from '../view/index.ts';
 import { paintRealmPointer } from '../view/realm/realm.ts';
 import { battleStatFiles } from '../view/panels/windows/index.ts';
-import { panelCommand, panelValuesFor } from './economy-panels.ts';
+import { economyReal, panelCommand, panelValuesFor } from './economy-panels.ts';
 import { magicReal, withMagicValues } from './magic-values.ts';
 import { panelSpellCommand, spellOrderAt, spellTargetFor, type SpellSelection } from './magic-orders.ts';
 import { realmPanelsOnEvents, TRIBE_DSC_FILES, tribeDescrFrom, tribeFormsFrom } from './realm-world.ts';
@@ -771,10 +771,12 @@ export class AppSession {
   }
 
   /** Код места постройки «в руке» в клетке открытой провинции — cBuilding::vslot5 0x81b3900 (экономика: placeError; племя —
-   *  игрока, как у FUN_081afeb0 / vslot10). Нет карты — 0 (проверит экономика в такте). Этап 24, кусок Г. */
+   *  игрока, как у FUN_081afeb0 / vslot10). Нет карты — 0 (проверит экономика в такте). Этап 24, кусок Г.
+   *  Экономика партии — заглушка: 0 (шов: правила места — модуль экономики; заглушка постановку не запрещает, команда build
+   *  уходит ядру как есть — событие unhandled). Этап 24, доводка. */
   private placeErrorAt(type: number, cell: { x: number; y: number }): number {
     const i = this.shell.province, g = this.game;
-    if (i === null || !g) return 0;
+    if (i === null || !g || !economyReal(g.runner.modules)) return 0;
     const st = g.state, p = st.save.game.realm.provinces.items[i];
     const t = p && this.res.has(mapPath(p)) ? provinceTerrain(this.res, p, true) : null;
     if (!p || !t) return 0;
