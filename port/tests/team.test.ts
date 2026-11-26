@@ -67,6 +67,15 @@ describe('строй: SetActFormation 0x2f, поворот 0x31/0x32, копия
     frame(f, [{ type: 'formation', tribe: 0, province: f.province, man: L.index, turn: 'j', code: 0x31 }]);
     expect(L.unk1bd).toBe(0);
   });
+  it('поворот места строя — таблица GetFormPosOnMap FUN_080a79b0 (switch +0x1bd, readable cMan.c): dx = места x, dy = места y', () => {
+    // case 0: (dx, dy); 1: (dx − dy, dx + dy); 2: (−dy, dx); 3: (−dy − dx, dx − dy); 4: (−dx, −dy); 5: (dy − dx, −dx − dy);
+    // 6: (dy, −dx); 7: (dy + dx, dy − dx) — диагонали не нормированы
+    const t: [number, number, number, number, number][] = [ // число: поворот, dx, dy → x, y
+      [0, 2, 1, 2, 1], [1, 2, 1, 1, 3], [2, 2, 1, -1, 2], [3, 2, 1, -3, 1], [4, 2, 1, -2, -1], [5, 2, 1, -1, -3], [6, 2, 1, 1, -2], [7, 2, 1, 3, -1],
+      [1, 0, -2, 2, -2], [3, -1, 0, 1, -1], [5, 0, 1, 1, -1], [9, 2, 1, 1, 3], // 9 & 7 = 1
+    ];
+    for (const [o, dx, dy, x, y] of t) expect(rotate(o, dx, dy)).toEqual({ x, y });
+  });
   it('0x30 CopyFormation: места подчинённых и клетки сетки from → to; место командира и шаблон сетки to — как были', () => {
     const f = field(); const { L, a, b } = squad(f);
     const tailTo = L.grids!.tail[3], lead3 = placeOf(L, 3);

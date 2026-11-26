@@ -7,7 +7,7 @@
 // Порт — оболочка AppSession с теми же событиями мыши и клавиш; кадры провинции догоняют кадр эталона каждой записи.
 // После шага: командир каждого человека, сетка/поворот/formationLeading, места в 4 сетках у героя и его отряда, клетки и
 // шаблоны сеток героя; лидер окна и кого тащат (DAT_0864684e / DAT_0864684c); после Exit — выделение; после паузы — клетки
-// людей отряда (строй в деле, доля как у куска А).
+// людей отряда (строй в деле) — все; построение из окна в бою кадр в кадр — tests/team-fight-oracle.test.ts.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,7 +24,6 @@ const RECREATE = 'ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock python3 -I 
 const SHIFT = 1, ALT = 2, CTRL = 4; // число: биты квалификатора
 const ESC = 1, SPACE = 0x51; // число: eKeyCode
 const HERO = 768; // число: герой №768
-const CELLS_SHARE = 0.85; // число: доля клеток строя в деле (как кусок А, tests/team-oracle.test.ts)
 interface OMan { caste: number; hp: number; doing: number; x: number; y: number; grid: number; orient: number; places: number[];
   leader?: number; formationLeading?: number; grids?: ({ template: number; cells: number[] } | null)[] }
 interface Step { tag: string; keys: string[]; pf: number; slots?: (number | null)[]; men?: Record<string, OMan>; win?: { leader: number; drag: number } }
@@ -110,7 +109,7 @@ describe('окно построений: действия мышью — пам�
       else ok++;
       if (cells.total) {
         console.log(`${s.tag}: клетки отряда — ${cells.total - cells.off.length} из ${cells.total}; иначе: ${cells.off.join('; ')}`);
-        if (cells.total - cells.off.length < CELLS_SHARE * cells.total) report.push(`${s.tag}: клеток совпало ${cells.total - cells.off.length} из ${cells.total}`);
+        if (cells.off.length) report.push(`${s.tag}: клеток совпало ${cells.total - cells.off.length} из ${cells.total}`); // все (кадр в кадр — tests/team-fight-oracle.test.ts)
       }
     }
     console.log(`шагов совпало: ${ok} из ${all.length}; ${all.map(s => s.tag).join(', ')}`);

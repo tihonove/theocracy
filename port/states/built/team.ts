@@ -168,7 +168,7 @@ export const TEAM_STATES: readonly BuiltState[] = [
   {
     id: 'team-many-leaders',
     title: `Командиров больше 7 — список лидеров прокручивается (ползунок окна лидеров)`,
-    description: `${LEADERS_MANY - 2} рабов-одиночек — командиры Comm1 без отряда: в списке лидеров ${LEADERS_MANY} командиров при 7 видимых ` +
+    description: `Рабы-одиночки — командиры Comm1 без отряда: в списке лидеров ${LEADERS_MANY} командиров при 7 видимых ` +
       '(0x14c / 0x2e) — список длиннее окна (ползунок cVOSlider / cVODragBox, FUN_08185e20). Адрес: view=teamhandler&state=built/team-many-leaders.',
     build: s => {
       const l = p25(s).men[0]!;

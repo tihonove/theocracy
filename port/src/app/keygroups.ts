@@ -115,11 +115,11 @@ export function cycleScroll(cell: { x: number; y: number }, view: { x: number; y
   near: { cw: number; ch: number }, farScale: { cw: number; ch: number }): { x: number; y: number } | null {
   if (cell.x === -1 && cell.y === -1) return null;
   const { x, y } = cell;
-  const X = x + cDiv(y < 0 ? y - 1 : y, 2);
-  const c = y + 1 < 0 ? cDiv(y, 2) - x : cDiv(y + 1, 2) - x;
+  const X = x + cDiv(y < 0 ? y - 1 : y, 2); // число: FUN_081e2120 — y/2 (y < 0 — (y − 1)/2)
+  const c = y + 1 < 0 ? cDiv(y, 2) - x : cDiv(y + 1, 2) - x; // число: FUN_081e2120 — (y + 1)/2 − x
   let px = (X - (c - 1)) * TAB_PX_X, py = (X + c - 1) * TAB_PX_Y;
   if (far) { px = cDiv(farScale.cw * px, near.cw); py = cDiv(farScale.ch * py, near.ch); }
-  return { x: cDiv(px - view.x, 2) - (win.w >> TAB_WIN_SHIFT), y: cDiv(py - view.y, 2) - (win.h >> TAB_WIN_SHIFT) };
+  return { x: cDiv(px - view.x, 2) - (win.w >> TAB_WIN_SHIFT), y: cDiv(py - view.y, 2) - (win.h >> TAB_WIN_SHIFT) }; // число: FUN_081e74d0 — (точка − камера)/2
 }
 
 /** Обратная косая черта (FUN_081e2330 case 0x4c): команды «разложить активную сетку по её шаблону и собрать» для единственного выделенного,
