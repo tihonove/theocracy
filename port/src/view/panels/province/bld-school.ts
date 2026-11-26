@@ -28,10 +28,10 @@ export const SCHOOL_RADIOS: Readonly<Record<number, readonly (readonly [string, 
 };
 const RADIO = { x: 0x28, y: 0x1a2, perRow: 3, msg: 0xe0 }; // число: cVORadioB (0x28, 0x1a2), 3 в ряд, сообщение 0xe0
 /** Строки кнопок касты (FUN_080fbb70: +0x50 кнопок группы cVORadioB = HTLE_GT_Bld_SelectManPic1…8; лучник без
- *  оружейной — _SelectManPic6_Not); группа — HTLE_Choosethetypeyouwanttotrainhere (vslot6 0x80ec5f0), 3×2 кнопки ❓. */
+ *  оружейной — _SelectManPic6_Not); группа — HTLE_Choosethetypeyouwanttotrainhere (vslot6 0x80ec5f0): 3 в ряд × строк по числу кнопок (✅ память: School3 — 3×2, казарма — 3×1). */
 const SELECT_MAN_PIC: Readonly<Record<number, string>> = { 0x13: 'HTLE_GT_Bld_SelectManPic1', 0x14: 'HTLE_GT_Bld_SelectManPic2', 0xf: 'HTLE_GT_Bld_SelectManPic3', // число: касты
   0xe: 'HTLE_GT_Bld_SelectManPic4', 8: 'HTLE_GT_Bld_SelectManPic5', 6: 'HTLE_GT_Bld_SelectManPic6', 0x1a: 'HTLE_GT_Bld_SelectManPic7', 1: 'HTLE_GT_Bld_SelectManPic8' }; // число: касты
-const ARCHER_CASTE = 6, RADIO_ROWS = 2; // число: каста лучника; строк группы
+const ARCHER_CASTE = 6; // число: каста лучника
 const ARCHER_SLOT = 2; // число: третья кнопка радио казармы (FUN_080f9120: this + 0x3dd4, шаг 2)
 
 export const isSchool = (b: Building): boolean => { const k = BLD_CLASSES[b.type]; return !!k?.school || !!k?.barrack; };
@@ -62,7 +62,7 @@ export function schoolElements(c: PanelCtx, b: Building): Element[] {
     const barrack = !!BLD_CLASSES[b.type]?.barrack;
     const disabledArcher = barrack && !hasBlacksmith(c);
     out.push(helpArea(x => { const i0 = x.res.has(first) ? x.res.image(first) : { width: 0, height: 0 };
-      return { x: RADIO.x, y: RADIO.y, w: i0.width * RADIO.perRow, h: i0.height * RADIO_ROWS }; }, 'HTLE_Choosethetypeyouwanttotrainhere'));
+      return { x: RADIO.x, y: RADIO.y, w: i0.width * RADIO.perRow, h: i0.height * Math.ceil(radios.length / RADIO.perRow) }; }, 'HTLE_Choosethetypeyouwanttotrainhere'));
     radios.forEach(([img, img1, cs], i) => {
       const w = c.res.has(first) ? c.res.image(first).width : 0, h = c.res.has(first) ? c.res.image(first).height : 0; // cVORadioB: шаг — размер первой кнопки
       out.push({ kind: 'button', id: `bld-edu-${cs}`, x: RADIO.x + (i % RADIO.perRow) * w, y: RADIO.y + Math.floor(i / RADIO.perRow) * h,
