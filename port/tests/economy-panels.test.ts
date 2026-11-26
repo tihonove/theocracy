@@ -65,13 +65,12 @@ const text = (v: number | string | null) => (v === null ? '' : String(v));
 const ECON = ECONOMY_STATES.map(b => b.id);
 
 describe('числа панелей = числа вида economy лаборатории (критерий 1)', () => {
-  it('места экономики — все места §4 этапа 14, которые наполняет этап 7 (кроме health и food — см. assumptions.md)', () => {
-    const want = VALUE_NAMES.filter(n => !n.startsWith('info.health.') && !n.startsWith('info.food.'));
+  it('места экономики — все места §4 этапа 14, которые наполняет этап 7 (кроме health — см. assumptions.md; food — этап 24)', () => {
+    const want = VALUE_NAMES.filter(n => !n.startsWith('info.health.'));
     for (const n of want) expect(ECONOMY_PLACES, n).toContain(n);
     for (const n of ['bld.recipe.gold', 'bld.recipe.jade', 'bld.recipe.jewel', ...[0, 1, 2, 3, 4, 5].map(r => `bld.storeMonthly.${r}`)])
       expect(ECONOMY_PLACES, n).toContain(n);
-    for (const n of ['info.health.villagers', 'info.health.army', 'info.food.people', 'info.food.lama', 'info.food.jaguar'])
-      expect(ECONOMY_PLACES, n).not.toContain(n);
+    for (const n of ['info.health.villagers', 'info.health.army']) expect(ECONOMY_PLACES, n).not.toContain(n);
   });
 
   it.each(ECON)('%s: здания (Monthly, In province stores, готово %, Finish in), школы (Days left), Births per year', async id => {

@@ -163,15 +163,31 @@ export function education(p: Province): { value: number; enabled: boolean }[] {
   return EDU_CASTES.map(k => ({ value: schools.filter(b => b.school!.educatedCaste === k).reduce((a, b) => a + (b.assignedMen[SLAVE] ?? 0), 0), enabled: false }));
 }
 
-/** Едоки окна еды: люди, ламы (0x1c), ягуары (2) — FoodWindow_RecalcBalance. */
+/** Едоки окна еды: люди, ламы (0x1c), ягуары (2) — FoodWindow_RecalcBalance 0x808a560: живые (hp > 0, doing ≠ 2, 10) лидеры
+ *  отрядов с членами (члены — только у живого лидера) и одиночки владельца; каста — поле объекта +0xb3 (casteField). */
 export function eaters(p: Province): [number, number, number] {
   const n: [number, number, number] = [0, 0, 0];
   const l = p.men[p.owner];
-  for (const m of l ? [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles] : []) {
-    if (!infoAlive(m)) continue;
-    n[m.caste === 0x1c ? 1 : m.caste === 2 ? 2 : 0]++; // число: каста 0x1c Lama, 2 Jaguar
+  const add = (m: Man) => { n[m.casteField === 0x1c ? 1 : m.casteField === 2 ? 2 : 0]++; }; // число: каста 0x1c Lama, 2 Jaguar
+  for (const g of l?.groups ?? []) {
+    if (!infoAlive(g.leader)) continue;
+    for (const m of g.members) if (infoAlive(m)) add(m);
+    add(g.leader);
   }
+  for (const m of l?.singles ?? []) if (infoAlive(m)) add(m);
   return n;
+}
+/** Строка окна еды видна: место экономики дало число — не −1 (FoodWindow_RecalcBalance убирает строку без едоков);
+ *  места нет (заглушка экономики) — есть едоки. */
+const foodRowShown = (v: number | null, n: number): boolean => (v === null ? n > 0 : v >= 0 || Number.isNaN(v));
+/** Отрезки полосы cVOFoodLine::Paint 0x80893d0: три cGD::Frame (x + 2, y + 3 + k, len × 1) — Frame (libmvos 0x88390) рисует
+ *  HLine (x, y, len) дважды и VLine (x, y, 1), (x + len − 1, y, 1): при len = 0 — две точки x − 1 и x, иначе x … x + len − 1. */
+/** Длина — ROUND(v · 46) декомпиляции, но fistp идёт при RC = 11 (Paint ставит в слово управления FPU 0xc..): к нулю ✅
+ *  (кадры e7-*: 0,214 → 9, 0,108 → 4, 0,324 → 14). */
+export function foodBarSpan(v: number): { x0: number; w: number } | null {
+  if (v < 0) return null; // число: Paint рисует при v ≥ 0 (и NaN)
+  const r = Math.trunc(v * FOOD_BAR.k), len = r < FOOD_BAR.max + 1 ? r : FOOD_BAR.max;
+  return len === 0 ? { x0: -1, w: 2 } : { x0: 0, w: len }; // число: Frame нулевой ширины — точки x − 1 и x
 }
 
 // ---------------------------------------------------------------- раскладка
@@ -192,7 +208,7 @@ const FOOD = { x: 0x226, y: 0x115, w: 0x78, th: 0x28, rows: [0x1e, 0x3c, 0x5a], 
 export const FOOD_ICONS = ['data/provinfo/kisember.raw', 'data/provinfo/lama.raw', 'data/provinfo/jaguar.raw'] as const;
 export const FOOD_LINE = 'data/provinfo/kijelzo.raw';
 const FOOD_VALUES: readonly PanelValueName[] = ['info.food.people', 'info.food.lama', 'info.food.jaguar'];
-const FOOD_BAR = { dx: 2, dy: 3, k: 46, max: 0x5c }; // число: cVOFoodLine::Paint — (x + 2, y + 3…5), round(v · 46), не больше 0x5c
+const FOOD_BAR = { dx: 2, dy: 3, k: 46, max: 0x5c }; // число: cVOFoodLine::Paint — (x + 2, y + 3…5), ROUND(v · 46) к нулю, не больше 0x5c
 const FOOD_OK = [[0x80, 0xc0, 0x80], [0x40, 0xc0, 0x40], [0, 0xc0, 0]] as const, FOOD_LOW = [[0xff, 0x64, 0x64], [0xff, 0x40, 0x40], [0xff, 0, 0]] as const; // число: Paint — цвета при v ≥ 1 / v < 1
 const STORE = { x: 0x154, y: 0x1fe, tw: 0xc3, th: 0x14, ty: 5, hx: 200, hy: 3, n1: 10, n2: 0x3c, ny: 2, digits: 6, slashX: 0xff, slashY: 5 }; // число: cVOStorePanel ctor / vslot1
 export const GOVERNOR_BTN = { x: 0x2d, y: 0xf7, img: 'data/provinfo/govern0.raw', pressedImg: 'data/provinfo/govern1.raw', msg: 0x802 }; // число: FUN_0807b7e0 — cVOAButton (0x2d, 0xf7), 0x802
@@ -277,17 +293,17 @@ export function infoWindows(c: PanelCtx): Element[] {
   out.push(textBox(FOOD.x, FOOD.y, FOOD.w, FOOD.th, 0, 'provinfo_food'));
   const n = eaters(p);
   FOOD.rows.forEach((ry, i) => {
-    if (!n[i]) return;
     out.push({ kind: 'custom', files: () => [FOOD_ICONS[i]!, FOOD_LINE], paint: (f, x) => {
+      const v = valueNum(FOOD_VALUES[i]!)(x);
+      if (!foodRowShown(v, n[i]!)) return;
       const icon = x.res.image(FOOD_ICONS[i]!), line = x.res.image(FOOD_LINE);
       const ex = FOOD.x, ey = FOOD.y + ry;
       blit(f, icon, ex, ey + ((FOOD.h - icon.height) >> 1), icon.pal, 'key');
       const lx = ex + FOOD.lineX, ly = ey + ((FOOD.h - line.height) >> 1);
       blit(f, line, lx, ly, line.pal, 'key');
-      const v = valueNum(FOOD_VALUES[i]!)(x);
-      if (v === null || !(v > 0)) return;
-      const len = Math.min(Math.round(v * FOOD_BAR.k), FOOD_BAR.max);
-      (v >= 1 ? FOOD_OK : FOOD_LOW).forEach(([r, g, b], k) => fill(f, rgb565(r, g, b), { x: lx + FOOD_BAR.dx, y: ly + FOOD_BAR.dy + k, w: len, h: 1 }));
+      const sp = v === null ? null : foodBarSpan(v);
+      if (!sp) return;
+      (v! >= 1 ? FOOD_OK : FOOD_LOW).forEach(([r, g, b], k) => fill(f, rgb565(r, g, b), { x: lx + FOOD_BAR.dx + sp.x0, y: ly + FOOD_BAR.dy + k, w: sp.w, h: 1 }));
     } });
   });
   // склады
@@ -406,8 +422,8 @@ export function infoValueRects(c: PanelCtx): { name: PanelValueName; rect: Rect 
   const n = p ? eaters(p) : [0, 0, 0];
   const lh = c.res.image(FOOD_LINE).height;
   FOOD.rows.forEach((ry, i) => {
-    // полоса: у эталона (s6-year) начинается на 1 пикс. левее x + 2 из Paint — cGD::Frame не разобран ❓; поле — с x + 1
-    if (n[i]) out.push({ name: FOOD_VALUES[i]!, rect: { x: FOOD.x + FOOD.lineX + FOOD_BAR.dx - 1, y: FOOD.y + ry + ((FOOD.h - lh) >> 1) + FOOD_BAR.dy, w: FOOD_BAR.max + 1, h: SUM_RGB.length } }); // число: 1 пикс. левее (кадр ✅, причина ❓)
+    // полоса: с x + 2 из Paint, но при длине 0 cGD::Frame ставит точку и в x + 1 (foodBarSpan) — поле с x + 1
+    if (n[i]) out.push({ name: FOOD_VALUES[i]!, rect: { x: FOOD.x + FOOD.lineX + FOOD_BAR.dx - 1, y: FOOD.y + ry + ((FOOD.h - lh) >> 1) + FOOD_BAR.dy, w: FOOD_BAR.max + 1, h: SUM_RGB.length } }); // число: точка x − 1 у Frame нулевой ширины
   });
   return out;
 }
