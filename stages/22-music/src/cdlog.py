@@ -92,7 +92,7 @@ def run(name):
             raise SystemExit(f'нет {src}/save00.tsg — сначала record save')
         args, extra = ['menu', 'load', *c('sleep 6')], ['--saves', str(src)]
     rid = f's22-cd-{name}'
-    p = subprocess.run([str(ORACLE), *args, '--cdlog', '--id', rid, '--timeout', '400', *extra], capture_output=True, text=True)
+    p = subprocess.run([str(ORACLE), *args, '--cdlog', '--env', 'THEO_CD_TIMEEND=1', '--id', rid, '--timeout', '400', *extra], capture_output=True, text=True)
     d = Path(p.stdout.strip().splitlines()[-1]) if p.stdout.strip() else None
     if p.returncode != 0 or not d or not (d / 'cd.log').exists():
         print(p.stdout[-2000:], p.stderr[-2000:], file=sys.stderr)
@@ -107,7 +107,10 @@ def run(name):
     if (d / 'save').is_dir():
         shutil.copytree(d / 'save', dst / 'save')
     OUT.mkdir(parents=True, exist_ok=True)
-    shutil.copy(dst / 'cd.log', OUT / f'{name}.cd.log')
+    _, steps, what = SCENARIOS[name]
+    body = (dst / 'cd.log').read_text()
+    head = f'# record {name}: {what}\n# steps {steps}\n# run {d.name}: out/run {" ".join(args)}{" " + " ".join(extra) if extra else ""} --cdlog --env THEO_CD_TIMEEND=1\n'
+    (OUT / f'{name}.cd.log').write_text(head + body)
     n = sum(1 for ln in open(dst / 'cd.log') if not ln.startswith('#'))
     print(f'{name}: {n} строк → {OUT / (name + ".cd.log")}')
 

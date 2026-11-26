@@ -310,3 +310,7 @@
   дополнить. Подробно — `stages/18-feedback/out/feedback.md`.
 - 2026-11-25, от этапа 21-sound: поле `unk2` в `core/save/gamesettings.ts` — громкость Ambient (FX u16 + Ambient u16; без файла 179 и 204), см. `stages/21-sound/out/sound-code.md`. Шов `SoundModule` расширяется (камера/кадр, точки интерфейса), недостающие события такта — см. `stages/21-sound/out/events-gap.md`. Этап 21 правит сам, отдельными коммитами.
 - 2026-11-26, этап 22-music: шов файлов игры не менялся; добавлен отдельный набор «музыка» (`port/src/platform/music*.ts`), в `vite.config.ts` подключён `musicPlugin()`, в `package.json` — `gen:music`, в `tests/build.test.ts` — `music-manifest.json` в списке сборки и проверка «дорожек в сборке нет».
+- 2026-11-26, от этапа 22-music (реализатор А): `core/save/gamesettings.ts` — поле `unkLast` (последний u8) — флажок **CD Tracks**
+  (`cCDPlayer +0x90`; `FUN_0817b230` пишет, `FUN_0817b410` читает при создании партии/загрузке, без файла 1) 📖, см.
+  `stages/22-music/out/music-code.md` §4. Ядро этап 22 не менял: музыка — `port/src/sound/music.ts` (вид), ГСЧ — свой экземпляр
+  генератора ядра (`rndScaled`), симуляцию не трогает.

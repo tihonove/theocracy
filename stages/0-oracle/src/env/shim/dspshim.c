@@ -170,11 +170,21 @@ static long elapsed_ms(void)
     return (now.tv_sec - play_t0.tv_sec) * 1000L + (now.tv_usec - play_t0.tv_usec) / 1000L;
 }
 
-/* проверить, не доиграл ли проигрыватель */
+/* проверить, не доиграл ли проигрыватель.
+ * Дочерний процесс запускает тот поток игры, что позвал PLAY (главный), а SUBCHNL чаще зовёт поток cCDPlayer: в LinuxThreads
+ * чужого ребёнка waitpid не видит (ECHILD), и «завершено» не наступало никогда (этап 22, журнал CD). THEO_CD_TIMEEND=1 —
+ * завершать ещё и по времени: длина диапазона nsec/75 с с поправкой на паузы, как настоящий привод. Без переменной — как было. */
 static void poll_player(void)
 {
+    static int timeend = -1;
+    if (timeend < 0) timeend = getenv("THEO_CD_TIMEEND") != 0;
     if (player > 0 && cd_status == CDROM_AUDIO_PLAY) {
         if (waitpid(player, NULL, WNOHANG) == player) {
+            player = 0;
+            cd_status = CDROM_AUDIO_COMPLETED;
+        } else if (timeend && elapsed_ms() >= (play_lba_end - play_lba0) * 1000L / 75) {
+            kill(player, SIGKILL);
+            waitpid(player, NULL, WNOHANG);
             player = 0;
             cd_status = CDROM_AUDIO_COMPLETED;
         }

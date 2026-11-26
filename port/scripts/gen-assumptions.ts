@@ -56,6 +56,7 @@ export const FILE_STAGE: Readonly<Record<string, string>> = {
   'states/built/punt.ts': '23-mechanics',
   'src/combat/lightning.ts': '23-mechanics', 'src/app/lightning-view.ts': '23-mechanics', 'src/app/lightning-lab.ts': '23-mechanics', // этап 23: молния
   'states/built/lightning.ts': '23-mechanics',
+  'src/sound/music.ts': '22-music', 'src/sound/music.gen.ts': '22-music', // этап 22: музыка (cCDPlayer)
 };
 
 export function stageOf(rel: string): string {
