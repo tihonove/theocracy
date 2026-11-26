@@ -22,7 +22,7 @@ export interface FarOrdersOpts extends ProvinceLabOpts { sel?: [number, number, 
 export function farOrdersOpts(q: URLSearchParams): FarOrdersOpts {
   const base = provinceLabOpts(q);
   const nums = (k: string, n: number) => { const v = q.get(k)?.split(',').map(Number); return v && v.length === n && v.every(Number.isFinite) ? v : undefined; };
-  const sel = nums('sel', 4) as FarOrdersOpts['sel'], order = nums('order', 2) as FarOrdersOpts['order'];
+  const sel = nums('sel', 4) as FarOrdersOpts['sel'], order = nums('order', 2) as FarOrdersOpts['order']; // число: 4 и 2 — координаты рамки и точки адреса
   return { ...base, v: base.v ?? 1, ...(sel ? { sel } : {}), ...(order ? { order } : {}), ...(q.get('add') === '1' ? { add: true } : {}) }; // число: вид 1 — дальний
 }
 
