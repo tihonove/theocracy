@@ -7,14 +7,21 @@ import type { BuiltState } from './index.ts';
 const PROV = 25; // число: провинция игрока в Prophecy (Halls of Freedom)
 const FAR = 1; // число: Province.enterView — 1 дальний
 const FAR_CAM = { x: 340, y: 192 }; // число: камера дальнего вида записи build-1 этапа 21 (ev=cam x=340 y=192 ✅)
+const PANEL_W = 0xa0; // число: ширина боковой панели (cVOSidePanel +0x11d2e = 0xa0 📖) — сдвиг камеры состояния slide-hidden
 
 export const SLIDE_STATES: readonly BuiltState[] = [
   {
     id: 'slide-hidden',
     title: 'выезд панели: скрыта → приезжает (ближний вид)',
-    description: 'Провинция 25, боковая панель скрыта (panelToggle +0x400f9 = 0 📖), ближний вид. Вид panel-slide: phase=k — ' +
-      'кадр k после пробела: сдвиг 160 − 15·k (не меньше 0), окно карты 640 + сдвиг; на кадре 12 — стоп slider3.',
-    build(s) { s.save.game.realm.provinces.items[PROV].panelToggle = 0; return s; },
+    description: 'Провинция 25, боковая панель скрыта (panelToggle +0x400f9 = 0 📖), ближний вид; камера (viewX +0x40dc0 📖) ' +
+      'сдвинута на ширину панели вправо от стартовой (3549 → 3709) — у init.dat панель и так скрыта, а под въезжающей панелью ' +
+      'так видны люди у храма. Вид panel-slide: phase=k — кадр k после пробела: сдвиг 160 − 15·k (не меньше 0), окно карты ' +
+      '640 + сдвиг; на кадре 12 — стоп slider3.',
+    build(s) {
+      const p = s.save.game.realm.provinces.items[PROV];
+      p.panelToggle = 0; p.enterView = 0; p.viewX += PANEL_W; // число: enterView 0 — ближний
+      return s;
+    },
   },
   {
     id: 'slide-shown',
