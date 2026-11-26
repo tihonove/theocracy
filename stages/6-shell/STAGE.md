@@ -173,6 +173,11 @@
   `sprints/sprint-3.md` (панели оболочки). В ветке `stage/6-shell` всё закоммичено; в `main` не влито, тег не ставился.
 
 ## Входящие
+- 2026-11-26, **этап 29** (баг человека №1): камера провинции — (1) `app/province-input.ts`: `ProvinceCtx.framed`
+  (= `GameState.edgeFramed`, `session.ts provinceCtx`) — границы камеры `bound` → `boundView(…, framed)`: в бою рамки края нет
+  (FUN_081d90a0 / FUN_081d9190 читают edgeMargin), камера доходит до точек входа (было: рамка всегда — свои у входа недостижимы);
+  (2) `entryCamera` / `playerEntryPoint` + вызов в `session.ts enterScreen`: при входе к своим у точки входа — ближний вид и камера
+  на точку (cProvince::vslot1), ✅ c2 этапа 13 «Coord1 0;3714». Тест — `tests/feedback-landing.test.ts`. Отдельные коммиты.
 - 2026-11-25, **этап 21** (заход 3В): выделение рамкой в ближнем виде — как FUN_081dde10 📖 (`view/province/hit.ts menInSelection`,
   `app/province-input.ts provMouseUp`): обход матрицы людей от клетки угла рамки (строки −2…+(h+9)/10+3, клетки −1…+(w+31)/32+1),
   порядок — строки, затем клетки; человек берётся, если его рамка касты пересекается с рамкой выделения (было: центр в рамке).

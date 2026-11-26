@@ -125,6 +125,8 @@
   Остальные замечания — во «Входящие» ниже и этапам 10/12.
 
 ## Входящие
+- 2026-11-26, **этап 29** (баг человека №1): каталог — `states/built/landing.ts` (`built/land-paused`, `land-moving`,
+  `land-gates-32`: поход 25 → 32 командами всеми модулями игры) и строка `...LANDING_STATES` в `BUILT_STATES`. Только добавление.
 - 2026-11-25, **этап 21** (заход 3В): `core/seams.ts UiSound` — вид `timeButton` (`press`/`release`/`click`): кнопка паузы cVOTime
   (сообщения «timevo» FUN_081af410 — Press/Release по запиранию времени FUN_081f93f0/FUN_081f9430). Только тип. Отдельный коммит.
 - 2026-11-25, **этап 21** (заход 3А): `tests/lab-frame-views.test.ts` — вид `sound` (HTML-таблицы, не кадр) исключён из
