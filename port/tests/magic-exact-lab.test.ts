@@ -18,7 +18,8 @@ import { portFrameOf } from '../src/lab/battle-exact.ts';
 import { menByIndex, parseMagicRecord, portSpells, recordSpells, type MagicRecord } from '../src/lab/magic-exact.ts';
 import { attachMagic, magicSpellsHtml, MAGIC_VIEW, replayObserver } from '../src/app/magic-exact-lab.ts';
 import { PLAY_MODULES } from '../src/registry.ts';
-import { EXPECT_END } from './lib/magic-exact.ts';
+import { EXPECT, EXPECT_END, SCENES } from './lib/magic-exact.ts';
+import { SPELL_COUNT, spellInfo } from '../src/magic/index.ts';
 
 const files = diskFiles();
 const view = findView(MAGIC_VIEW)!;
@@ -82,6 +83,23 @@ describe('описания сцен (port/states/battles/magic-*.json, lab-slice
     }
     const manifest = parseManifest(readFileSync(join(repoRoot, 'stages/27-verify-magic/out/manifest-lab.sha256'), 'utf8'));
     expect(manifest.map(e => `${e.sha256} ${e.path}`).sort()).toEqual(descs.flatMap(d => [d.files.X, d.records!.frames]).map(f => `${f.sha256} ${f.file}`).sort());
+  });
+});
+
+// Критерии 3 и 4 этапа 27: каждое из 33 заклинаний таблицы порта (spells.ts, №1…33) снято сценой со строгим тестом
+// (EXPECT → magic-exact.test.ts, до конца записи) и открывается в лаборатории состоянием magic/<сцена> (описание в git).
+describe('33 из 33: заклинание → сцена строгого теста → состояние лаборатории', () => {
+  it('у каждого номера 1…SPELL_COUNT есть сцена, сошедшаяся до конца записи, и состояние magic/<сцена>', () => {
+    const lab = new Set(descs.map(d => d.name));
+    const covered = new Map<number, string[]>();
+    for (const [n, sc] of Object.entries(SCENES)) {
+      if (!EXPECT[n] || !EXPECT_END.includes(n) || !lab.has(`magic/${n}`)) continue;
+      covered.set(sc.no, [...(covered.get(sc.no) ?? []), n]);
+    }
+    const missing = Array.from({ length: SPELL_COUNT }, (_, k) => k + 1).filter(no => !covered.has(no)).map(no => `${no} ${spellInfo(no)?.cls}`);
+    expect(missing).toEqual([]);
+    expect(covered.size).toBe(SPELL_COUNT);
+    for (const n of Object.keys(SCENES)) expect(lab.has(`magic/${n}`), n).toBe(true); // и у каждой сцены — состояние
   });
 });
 

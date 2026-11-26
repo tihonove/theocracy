@@ -42,7 +42,10 @@ export interface MScene { name: string; dir: string; prov: number; priest: numbe
 
 /** Сцены этапа 27 (stages/27-verify-magic/src/magic_oracle.py SCENES): заклинание сцены и номера заклинаний по кнопкам
  *  приказов (кнопка 0…5 жреца → номер 1…33; охрана кнопкой 0 приказа не требует). Новая сцена — строка здесь. */
-export const SCENES: Record<string, { no: number; buttons: Record<number, number> }> = {
+export const SCENES: Record<string, { no: number; buttons: Record<number, number>;
+  /** Объект живёт внутри одного кадра (ChPriest: создан BloodThirst/Cast и удалён своим же первым тактом — в снимках его нет):
+   *  заклинание в записи доказывают вызовы ГСЧ этой функции (бросок) и отмены (`cancelled`) чужих заклинаний. */
+  transient?: string }> = {
   sun1: { no: 1, buttons: {} },
   sun2: { no: 2, buttons: { 1: 2 } },
   sun3: { no: 3, buttons: { 2: 3 } },
@@ -78,6 +81,10 @@ export const SCENES: Record<string, { no: number; buttons: Record<number, number
   moon5b: { no: 11, buttons: { 4: 11 } }, // невидимый мечник рядом с врагом
   moon6b: { no: 12, buttons: { 5: 12 } }, // без врагов: воины живут 2880 кадров
   stars5b: { no: 17, buttons: { 4: 17 } }, // жрец выделен до врагов: оглушение
+  // вне сфер: колдуют сами (вампир/король вампиров племени 0, иезуит врага) — приказов нет
+  vampire1: { no: 31, buttons: {} },
+  vampire2: { no: 32, buttons: {} },
+  chpriest: { no: 33, buttons: {}, transient: 'cSpell_ChPriest::vslot8' },
 };
 
 export const magicDir = (name: string): string => join(workDir(), '27-verify-magic/spells', name);
@@ -270,6 +277,9 @@ export const EXPECT: Record<string, { rng: number; men: number; spells: number; 
   moon5b: { rng: END, men: END, spells: END, mana: END, srv: END },
   moon6b: { rng: END, men: END, spells: END, mana: END, srv: END },
   stars5b: { rng: END, men: END, spells: END, mana: END, srv: END },
+  vampire1: { rng: END, men: END, spells: END, mana: END, srv: END },
+  vampire2: { rng: END, men: END, spells: END, mana: END, srv: END },
+  chpriest: { rng: END, men: END, spells: END, mana: END, srv: END },
 };
 /** Сцены, которые сходятся с эталоном до конца записи по всему. */
 export const EXPECT_END = Object.entries(EXPECT).filter(([, e]) => Object.values(e).every(v => v === END)).map(([n]) => n);

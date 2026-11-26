@@ -1,0 +1,19 @@
+{
+ "name": "magic/chpriest",
+ "description": "Этап 27: сцена chpriest — Load start.tsg эталона (старт этапа 9 + мана), вход в 25; вид magic-exact ставит людей консоли и отдаёт приказы эталона в те же кадры, ведёт порт и сверяет каждый кадр с записью (ГСЧ, позиции, жизни, заклинания ufoList). Кадров в записи 1373.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/27-verify-magic/src/magic_oracle.py run chpriest && (cd stages/27-verify-magic/src && node --import ./register.mjs lab-slice.ts chpriest)",
+ "files": {
+  "X": {
+   "file": "27-verify-magic/spells/chpriest/start.tsg",
+   "sha256": "566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "27-verify-magic/lab/chpriest.json",
+   "sha256": "3f8cff98e7a91ab072d401c77abadb9016c8af4668bc0e8d5ed46361a5d418c1"
+  }
+ },
+ "prov": 25
+}

@@ -1,3 +1,4 @@
+3f8cff98e7a91ab072d401c77abadb9016c8af4668bc0e8d5ed46361a5d418c1  27-verify-magic/lab/chpriest.json
 c928e38cb153d426f313f39c91f29b4e3c2aec1aa7a8cb75f563b5ab513b97c8  27-verify-magic/lab/moon1.json
 e2d7dd052a097bb019d5ee8294073237696ad8278ecfc05a233ae4e93be36b9d  27-verify-magic/lab/moon2.json
 aee9ed54f88693b27e01084b5db6b35ff426cfe588585d9071410c84ff32eb15  27-verify-magic/lab/moon2b.json
@@ -32,6 +33,9 @@ a8a2ecc064f6348569bcd9aeb4b6446e54239aba4542cd8e954ea341dfddb2f1  27-verify-magi
 fac10d2f53ab0cc75a4ca98dc6dfe6e6eb29bcb0e59e7c473bfd145d1c635283  27-verify-magic/lab/sun4.json
 88f7350bcf9149327d7ce310f749bceb6f88cbe2d73b00e5f4546bcdd78ea6bb  27-verify-magic/lab/sun5.json
 4f382f78907b49709417ad29e20652a4edda0db2e35530d5bdb552e1755ac246  27-verify-magic/lab/sun6.json
+ace95bbb60502b492df9c63815261738e6891b1230a941bf825f0b2ddb718109  27-verify-magic/lab/vampire1.json
+3af94fa8c65551634e99051e707791a6137177ecce01708193662c59e8cdb58f  27-verify-magic/lab/vampire2.json
+566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/chpriest/start.tsg
 e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magic/spells/moon1/start.tsg
 e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magic/spells/moon2/start.tsg
 8c15c0856010939a19842817131449b833104e44b3c25ef16297844ba77253a1  27-verify-magic/spells/moon2b/start.tsg
@@ -66,3 +70,5 @@ f6b154996a56a5c1c470b9ecf5befc373773b121c0c17f62808d5d14489cdce8  27-verify-magi
 566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/sun4/start.tsg
 fbc1203301afb800fc01903fb3653f5b6102bc5b4d2d51fe29792b7002ffd0c0  27-verify-magic/spells/sun5/start.tsg
 fbc1203301afb800fc01903fb3653f5b6102bc5b4d2d51fe29792b7002ffd0c0  27-verify-magic/spells/sun6/start.tsg
+566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/vampire1/start.tsg
+566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa  27-verify-magic/spells/vampire2/start.tsg

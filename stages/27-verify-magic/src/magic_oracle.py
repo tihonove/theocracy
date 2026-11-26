@@ -45,6 +45,7 @@ LOOK_OFF, LOOK_SIZE = 0x19c, 0x44
 LOOK_SERVER = 0x859ae40
 MANREFS = 0x8601108
 LEADER_CASTES = {10, 13, 29, 30, 33, 34, 35, 36, 37, 39}
+CHPRIEST, CHPRIEST_LOOK = 27, 0x210   # cMan_ChPriest: +0x210 встроенный запрос осмотра «кто колдует» (structs.md этапа 4)
 MAN_FIELDS.update(tgtX=(0x111, '<i'), tgtY=(0x115, '<i'), tmask=(0x1a0, '<I'), shooter=(0x187, '<H'),
                   posFlags=(0xf8, '<H'))   # +0xf8 posFlags: бит 0x80 — выделен (SelectedMen.Add 0x81c053b, FUN_080ac9d0)
 
@@ -94,7 +95,7 @@ class MagicTracer:
         P = self.mem.u32(CURPROV_ADDR)
         if not P:
             return None
-        men = {}
+        men, look2 = {}, {}
         for i, p in enumerate(self.mem.man_ptrs()):
             if not p:
                 continue
@@ -114,10 +115,15 @@ class MagicTracer:
             if lp:
                 v['look'] = look_fields(self.mem.read(lp, LOOK_SIZE))
                 v['lookPtr'] = lp
+            if v.get('caste') == CHPRIEST:
+                # второй запрос иезуита — встроенный cLookAroundInterface +0x210 (структуры этапа 4); в очереди — −номер (как порт)
+                v['look2'] = look_fields(self.mem.read(p + CHPRIEST_LOOK, LOOK_SIZE))
+                look2[p + CHPRIEST_LOOK] = -i
         rs, la = struct.unpack('<ii', self.mem.read(0x865aa84, 8))
         srv = self.mem.read(LOOK_SERVER, 0x28)
         queue, node, n = [], struct.unpack_from('<I', srv, 0)[0], 0
         req2man = {v['lookPtr']: k for k, v in men.items() if v.get('lookPtr')}
+        req2man.update(look2)
         while node and n < 4096:
             nxt = struct.unpack('<I', self.mem.read(node, 4))[0]
             if not nxt:
@@ -407,6 +413,48 @@ def act_holders(button, n=5, delay=1, timeout=50, select_first=False):
     return fn
 
 
+def act_vampire(caste, at=(-160, 0), timeout=60):
+    """Вампир (каста 38 vampire / 39 vampireking) племени 0 сам бьёт своим заклинанием (Vampire1/2): жрец выделен до всех
+    (выделенный один колдун охраной сам не бьёт, 0x80a4a38 — Sun1 не мешает), всадник врага прижат каменным воином в ≈11
+    клетках, вампир — в at (px от каменного воина). Осмотр cMan::vslot13 находит всадника → заклинание vslot29, BloodThirst."""
+    def fn(c, tr):
+        c.select(PRIEST)
+        pin(c, 1)
+        c.spawn('vamp', caste, 0, 1, (FOE_FAR[0] + at[0], FOE_FAR[1] + at[1]))
+        c.wait_quiet(tr, idle=90, timeout=timeout)
+    return fn
+
+
+def act_chpriest(at=FOE_FAR, timeout=40):
+    """Иезуит (каста 27 chpriest) врага в ≈11 клетках от жреца Солнца: охрана жреца (Sun1, кнопка 0) видит врага и колдует;
+    иезуит своим осмотром (vslot52, раз в 10 кадров: кто держит currentSpell) находит жреца → userCmd 10 → cSpell_ChPriest →
+    отмена Sun1 жреца на первом такте (бросок trunc(101·Rnd))."""
+    def fn(c, tr):
+        c.spawn('jesuit', 'chpriest', 1, 1, at)
+        c.wait_quiet(tr, idle=90, timeout=timeout)
+    return fn
+
+
+def act_vampire_n(caste, n, timeout=60):
+    """Как act_vampire, но n всадников прижаты: вампир бьёт второго после перезарядки VAMPIRE_GUARD_DELAY (кадр второго каста)."""
+    def fn(c, tr):
+        c.select(PRIEST)
+        pin(c, n)
+        c.spawn('vamp', caste, 0, 1, (FOE_FAR[0] - 160, FOE_FAR[1]))
+        c.wait_quiet(tr, idle=90, timeout=timeout)
+    return fn
+
+
+def act_chpriest_own(timeout=40):
+    """CHPRIEST_ANY_TRIBE: иезуит СВОЕГО племени (0) рядом со жрецом; всадник врага прижат каменным воином в ≈11 клетках —
+    охрана жреца колдует Sun1; осмотр иезуита (маска всех племён) снимает ли заклинание своего жреца."""
+    def fn(c, tr):
+        c.spawn('jesuit', 'chpriest', 0, 1, c.near_priest(60, 20))
+        pin(c, 1)
+        c.wait_quiet(tr, idle=90, timeout=timeout)
+    return fn
+
+
 # имя → base (старт этапа 9: sun … / hsun … — верховный), mana (племени 0 во всех сферах, по умолчанию 1000), act (шаги после
 # входа: люди консолью, приказы), desc
 SCENES = {
@@ -468,6 +516,22 @@ SCENES = {
                    desc='Moon6 — без врагов: 8 каменных воинов живут 2880 кадров, деструктор их убивает'),
     'stars5b': dict(base='hstars', act=act_holders(4, 5, select_first=True),
                     desc='Stars5 — жрец выделен до врагов (охрана молчит): 5 всадников живы к осмотрам поля (оглушение)'),
+    # вне сфер (сфера 5): вампиры и иезуит — колдуют сами (не жрец 280)
+    'vampire1': dict(base='sun', act=act_vampire('vampire'),
+                     desc='Vampire1 Daemon Touch — вампир племени 0 сам бьёт прижатого всадника врага (жрец выделен — охрана молчит)'),
+    'vampire2': dict(base='sun', act=act_vampire('vampireking'),
+                     desc='Vampire2 Advanced Daemon Touch — король вампиров племени 0 сам бьёт прижатого всадника врага'),
+    'chpriest': dict(base='sun', act=act_chpriest(),
+                     desc='ChPriest — иезуит врага в ≈11 клетках: снимает Sun1 охраны жреца Солнца'),
+    # вторые сцены куска Г для ❓ этапа 9
+    'vampire1b': dict(base='sun', act=act_vampire_n('vampire', 2),
+                      desc='Vampire1 — 2 всадника прижаты: второй каст после перезарядки VAMPIRE_GUARD_DELAY'),
+    'chpriest2': dict(base='sun', act=act_chpriest_own(),
+                      desc='ChPriest своего племени рядом со жрецом (CHPRIEST_ANY_TRIBE): охрана Sun1 по всаднику врага'),
+    'soul2b': dict(base='soul', js=MAN_JS.format(i=PRIEST, set='m.missileRes = 30;'), act=act_self_then(1, 'archer', 2, (190, 60), 1.5, 50),
+                   desc='Soul2 — родной missileRes жреца 30 (SOUL2_MISSILE): 30 → 100 → 20; 2 лучника врага'),
+    'sun2b': dict(base='sun', js=MAN_JS.format(i=PRIEST, set='m.y = 241;'), act=act_self_melee(1),
+                  desc='Sun2 — жрец на нечётной строке 241 (SUN2_PARITY): огни по кольцу, 2 мечника врага'),
 }
 
 

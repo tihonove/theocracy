@@ -1,0 +1,19 @@
+{
+ "name": "magic/vampire2",
+ "description": "Этап 27: сцена vampire2 — Load start.tsg эталона (старт этапа 9 + мана), вход в 25; вид magic-exact ставит людей консоли и отдаёт приказы эталона в те же кадры, ведёт порт и сверяет каждый кадр с записью (ГСЧ, позиции, жизни, заклинания ufoList). Кадров в записи 498.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/27-verify-magic/src/magic_oracle.py run vampire2 && (cd stages/27-verify-magic/src && node --import ./register.mjs lab-slice.ts vampire2)",
+ "files": {
+  "X": {
+   "file": "27-verify-magic/spells/vampire2/start.tsg",
+   "sha256": "566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "27-verify-magic/lab/vampire2.json",
+   "sha256": "3af94fa8c65551634e99051e707791a6137177ecce01708193662c59e8cdb58f"
+  }
+ },
+ "prov": 25
+}
