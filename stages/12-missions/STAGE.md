@@ -119,6 +119,9 @@ Prophecy доигрывается до конца: все миссии и цеп
   ветке (5b7d741, `E2E_PORT=5300 npm run e2e`, load ≈ 5,5): **50 passed (7,7 мин)**, упавших и пропущенных нет.
 
 ## Входящие
+- 2026-11-26, **этап 28** (К2б): `missions/body.ts` — клетка людей/героев миссии в открытой провинции — cProvince::vslot5 (квадратные
+  кольца, ядро `ringFreeCell`), предмета — vslot5 → vslot52 (волна без начальной клетки, `searchFreeFrom`). ✅ М8 (141,200), (197,352);
+  М5 (150,149), (150,151), (151,151) — снимки вашей С13 enter-23-win. Ваш assumptions «точка кода / ближайшая» (М5) устарел.
 - 2026-11-25, от этапа 23 (лодка испанцев, `stages/23-mechanics/out/punt.md`): в вашем модуле — `missions/spain.ts`: TODO
   `FUN_081ed050` заменён вызовом `puntCheck` (puntChecked := 1 провинции высадки ✅ — ваши spain/L1-post, и наша запись
   landing); новый файл `missions/punt.ts`; `missions/index.ts`: `provinceEnter`/`provinceFrame`/`provinceLeave` зовут лодку

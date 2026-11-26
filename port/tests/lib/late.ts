@@ -39,7 +39,7 @@ export const hasRecord = (id: string): boolean => existsSync(recPath(id));
 export interface Mh { cur: number; missions: number[][]; timers: (number | null)[][]; spainEntered: number }
 export interface ProvWatch { men: Record<string, number>; stock: number[] }
 export interface Daily { day: number; rng: [number, number]; owners: number[]; jewel: number[]; mana: number[][]; rel: string; ai: string; units: number[][]; mh: Mh; extra?: Record<string, ProvWatch> }
-export interface Ev { kind: string; day: number; frame: number; rng: { count: number; x: number }; lines?: number; where?: string; prov?: any; by?: Record<string, number>; mh?: Mh; owners?: number[]; log?: string[] }
+export interface Ev { kind: string; day: number; frame: number; rng: { count: number; x: number }; lines?: number; where?: string; prov?: any; by?: Record<string, number>; mh?: Mh; owners?: number[]; log?: string[]; items?: number[][] }
 export interface Step { step: any[]; day: number; date: string; rng: { count: number; x: number }; frame: number }
 export interface SceneRecord {
   id: string; desc: string; base: string; edited: string; prepSteps: Step[] | null; loaded: { day: number; rng: { count: number; x: number }; mh: Mh };
@@ -107,6 +107,12 @@ export function menBy(s: GameState, i: number): Record<string, number> {
   }
   return by;
 }
+/** Предметы на земле провинции (cMitemObj, племя 9, живые): клетки [x, y] по порядку (как `items` среза эталона). */
+export function itemsOn(s: GameState, i: number): number[][] {
+  const p = s.save.game.realm.provinces.items[i];
+  const l = p.men[9]; // число: племя 9 — предметы
+  return (l ? menOf(l) : []).filter(m => m.cur[0] > 0).map(m => [m.x, m.y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+}
 export const alive = (by: Record<string, number>): Record<string, number> =>
   Object.fromEntries(Object.entries(by).filter(([k]) => k.endsWith(':alive')).sort());
 
@@ -122,7 +128,7 @@ export interface SceneRun {
   /** Конец партии у порта (событие outcome): сутки Realm, исход, код Realm_CheckGameEnd. */
   end?: { day: number; result: string; code?: number };
   /** Входы в провинцию: снимок порта после входа и после выхода. */
-  visits: { prov: number; auto: boolean; byPort: Record<string, number>; byOracle: Record<string, number> | undefined; frames: number; mhInside: Mh; mhInsideOracle?: Mh; mhAfter: Mh; mhAfterOracle?: Mh; ownersAfter: number[]; ownersAfterOracle?: number[]; escape: boolean }[];
+  visits: { prov: number; auto: boolean; itemsPort: number[][]; itemsOracle?: number[][]; byPort: Record<string, number>; byOracle: Record<string, number> | undefined; frames: number; mhInside: Mh; mhInsideOracle?: Mh; mhAfter: Mh; mhAfterOracle?: Mh; ownersAfter: number[]; ownersAfterOracle?: number[]; escape: boolean }[];
 }
 
 /** Повтор сцены портом. `fix` — правка состояния перед прогоном (подмостки, если нужны тесту). */
@@ -165,7 +171,7 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     const prov = s.screen.province;
     const o = insides[visit], x = exits[visit], xd = exited[visit];
     opts.onEnter?.(s, prov);
-    const byPort = menBy(s, prov), mhInside = mhOf(s);
+    const byPort = menBy(s, prov), mhInside = mhOf(s), itemsPort = itemsOn(s, prov);
     // кадры провинции эталона от снимка после входа до выхода: окно выхода не модальное — кадры идут, пока игрок жмёт
     // Return; FailAll — в кадре окна итога (оно модальное); без окна выхода — до Escape
     // Return; FailAll — в кадре окна итога (оно модальное); без окна выхода — до кадра выхода
@@ -192,7 +198,7 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     const player = s.save.game.playerTribe;
     if (escape) tick([{ type: 'missionsFailAll', tribe: player } as Command, { type: 'provinceEscape', tribe: player, province: prov } as Command], 0);
     tick([{ type: 'leaveProvince' }], 0);
-    out.visits.push({ prov, auto, byPort, byOracle: o?.by, frames, mhInside: mhAt ?? mhInside, mhInsideOracle: o?.mh, mhAfter: mhOf(s), mhAfterOracle: xd?.mh,
+    out.visits.push({ prov, auto, itemsPort, itemsOracle: o?.items, byPort, byOracle: o?.by, frames, mhInside: mhAt ?? mhInside, mhInsideOracle: o?.mh, mhAfter: mhOf(s), mhAfterOracle: xd?.mh,
       ownersAfter: s.save.game.realm.provinces.items.map(p => p.owner), ownersAfterOracle: xd?.owners, escape });
     visit++;
   };

@@ -43,6 +43,7 @@ export function sceneTest(sc: Scene): void {
       expect(realmWins.filter(d => !portDays.has(d)), JSON.stringify(run.windows)).toEqual([]);
       for (const v of run.visits) {
         expect(diffPaths(alive(v.byPort), alive(v.byOracle ?? {})), `люди ${v.prov} после входа`).toEqual(sc.menKnown ?? []);
+        if (v.itemsOracle) expect(v.itemsPort, `предметы на земле ${v.prov} после входа`).toEqual(v.itemsOracle);
         if (v.mhInsideOracle) expect(v.mhInside, `обработчик в ${v.prov}`).toEqual(v.mhInsideOracle);
         if (v.mhAfterOracle) expect(v.mhAfter, `обработчик после ${v.prov}`).toEqual(v.mhAfterOracle);
         if (v.ownersAfterOracle) expect(v.ownersAfter, `владельцы после ${v.prov}`).toEqual(v.ownersAfterOracle);
@@ -125,6 +126,9 @@ SCENES.push({
     expect(ev(r, 'outcome').mh!.missions[7].slice(1, 3)).toEqual([2, 1]); // бегство: FailAll → провал (complete 2)
     expect(ev(r, 'exited').mh!.missions[7].slice(1, 3)).toEqual([2, 0]);
     expect(ev(r, 'exited').owners![11]).toBe(7); // число: 11 остаётся нейтралам
+    // половины кольца: точки файла (143,202), (199,354) — заняты людьми misi008; cProvince::vslot5 0x81d0400 (кольцо 1: первая
+    // свободная (142,201) / (198,353)) → vslot52 0x81d0150 (волна FUN_08151160 без начальной клетки: направление 7) ✅
+    expect((ev(r, 'inside0') as { items?: number[][] }).items).toEqual([[141, 200], [197, 352]]); // число: клетки предметов у эталона
   },
   known: rngKnown([518157, 518158], [119128, 2707296018], [119293, 2924297325]), // число: ГСЧ порт ≠ эталон (бой 300 человек, 388 кадров)
 });

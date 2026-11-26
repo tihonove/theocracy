@@ -111,3 +111,42 @@ describe.skipIf(!hasRecord('spain-closed'))('spain-closed: высадка без
     expect(s.save.game.realm.day).toBeGreaterThan(554503);
   });
 });
+
+// Сдвиг предметов М5 (cMission_Vampire::Finish: 3 предмета у (150,150) — prov vslot +0x1c(…, 0xf) → vslot +0xd8): снимки эталона
+// этапа 12 С13 enter-23-win (вход отрядом в 23, консоль `killtribe all`, `win` → успех) — срез out/records/m5-loot.json
+// (late_oracle.py loot). Эталон ✅: (150,149), (150,151), (151,151) — точка свободна (vslot5 = она же), волна vslot52 без
+// начальной клетки: направления 7, 5, 3 чётной строки; порт до исправления клал первый на саму (150,150). Четвёртый предмет
+// эталона (177,179) выпал у убитого консолью `killtribe` (Man_Die) — подмостки порта ставят HP 0 без выпадения (не миссия).
+// Люди игрока при входе (misi005 + отряд, 44) — клетки = эталону (prov vslot +0x1c → vslot55 у ManCfg_PlaceMen 0x82144c0).
+import { menOf, PROVINCE_FRAME_US, type Command } from '../src/core/index.ts';
+import { parseTextFile } from '@loaders/formats/rsa4096.ts';
+import { existsSync } from 'node:fs';
+import { gameFile, workDir } from './lib/data.ts';
+
+describe('М5: клетки предметов победы и людей при входе против эталона (enter-23-win этапа 12)', () => {
+  const rec = JSON.parse(readFileSync(join(import.meta.dirname, '../../stages/28-verify-late/out/records/m5-loot.json'), 'utf8')) as {
+    base: string; menAtEnter: number[][]; items: number[][];
+  };
+  const LOOT = [[150, 149], [150, 151], [151, 151]]; // число: клетки предметов М5 у эталона ✅
+  it('срез эталона: 3 предмета у (150,150) и предмет убитого консолью', () => {
+    expect(rec.items.map(i => [i[0], i[1]]).filter(i => !(i[0] === 177 && i[1] === 179)).sort()).toEqual(LOOT); // число: (177,179) — выпал у убитого
+    expect(rec.menAtEnter.length).toBe(44); // число: люди игрока при входе
+  });
+  const tsg = join(workDir(), '..', rec.base);
+  it.skipIf(!existsSync(tsg))('порт: те же клетки людей при входе и предметов после победы', { timeout: 300_000 }, async () => {
+    const s = loadGame(new Uint8Array(readFileSync(tsg)));
+    const w = { ...await playWorld(s, [23]), gameText: (p: string) => parseTextFile(gameFile(p)).data }; // число: провинция М5
+    const mods = resolveModules(PLAY_MODULES, REGISTRY), P = selap();
+    const tick = (c: Command[], dt = 0) => stepInPlace(s, { dtUs: dt, commands: c }, mods, P, w);
+    tick([{ type: 'enterProvince', province: 23 }]); // число: провинция М5
+    const p = s.save.game.realm.provinces.items[23]; // число: провинция М5
+    expect(menOf(p.men[PLAYER]).map(m => [m.x, m.y, m.caste]).sort()).toEqual([...rec.menAtEnter].sort());
+    tick([], PROVINCE_FRAME_US);
+    p.men.forEach((l, t) => { if (t !== PLAYER) for (const m of menOf(l)) m.cur[0] = 0; }); // подмостки `killtribe all`
+    for (const b of p.buildings) b.tribe = PLAYER; // подмостки `win`
+    for (let k = 0; k < 2 * P.MISSION_END_SHOW_DELAY; k++) tick([], PROVINCE_FRAME_US); // до развязки (Finish)
+    expect(s.save.game.missions.missions[4].flags[0]).toBe(1); // число: М5 — успех
+    const items = menOf(p.men[9]).filter(m => m.cur[0] > 0).map(m => [m.x, m.y]).sort(); // число: племя 9 — предметы
+    expect(items).toEqual(LOOT);
+  });
+});

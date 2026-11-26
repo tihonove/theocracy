@@ -751,6 +751,11 @@ def slice_scene(sid):
                           ai=ai_key(r['tribes']), units=unit_rows(r['units']), mh=r['mh'], **({'extra': r['extra']} if 'extra' in r else {})))
     def ev(e):
         keep = {k: e[k] for k in ('kind', 'day', 'frame', 'pframe', 'rng', 'lines', 'where', 'prov', 'by', 'mh', 'owners', 'cmd', 'menu') if k in e}
+        if e['kind'] in ('inside0', 'inside1'):  # предметы на земле (cMitemObj, племя 9): клетки из снимка провинции
+            pj = Dd / f"province-{e['where']}-{e['kind'][-1]}.json"
+            if pj.exists():
+                men = json.loads(pj.read_text())['men'].values()
+                keep['items'] = sorted([m['x'], m['y']] for m in men if m['tribe'] == 9 and m['hp'] > 0)
         if 'log' in e:
             keep['log'] = [l for l in e['log'] if re.search(r'(?i)mission|initializ|activat|put |add man|dragon|destruct|'
                                                          r'captur|lines|spain|escape|battle|surrend|lost|hero|wall|owner|win|game over|menu|credit|mpg|starv|unit', l)][-25:]
@@ -793,10 +798,28 @@ def manifest():
     log(f'{len(rows)} файлов → {MANIFEST}')
 
 
+def loot_m5():
+    """М5 (предметы победы у (150,150)): снимки эталона этапа 12 С13 enter-23-win (вход отрядом, консоль `killtribe all`, `win`)
+    — клетки людей игрока при входе (кадр 1, misi005 + отряд) и предметы на земле после Ok → out/records/m5-loot.json."""
+    D = W12 / 'enter-23-win'
+    pe = json.loads((D / 'province-enter.json').read_text())
+    pa = json.loads((D / 'province-after-ok.json').read_text())
+    pos = lambda d, t: sorted([m['x'], m['y'], m['caste']] for m in d['men'].values() if m['tribe'] == t and m['hp'] > 0)
+    rec = dict(id='m5-loot', src={f: sha(D / f) for f in ('arrived.tsg', 'province-enter.json', 'province-after-ok.json')},
+               base=str((D / 'arrived.tsg').relative_to(MAIN)), cmds=['killtribe all', 'win'],
+               enterFrame=pe['frame'], menAtEnter=pos(pe, 0), afterOkFrame=pa['frame'],
+               items=[[m['x'], m['y'], m['index']] for m in pa['men'].values() if m['tribe'] == 9 and m['hp'] > 0])
+    p = OUT / 'records' / 'm5-loot.json'
+    p.write_text(json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + '\n')
+    log(f'{p}: {len(rec["menAtEnter"])} людей игрока, {len(rec["items"])} предметов')
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     if not args or args == ['list']:
         print('\n'.join(f'{k}: {v["desc"]}' for k, v in SCENES.items()))
+    elif args[0] == 'loot':
+        loot_m5()
     elif args[0] == 'manifest':
         manifest()
     elif args[0] == 'lab':
