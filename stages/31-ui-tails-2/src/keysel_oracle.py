@@ -5,7 +5,7 @@
   python3 -I stages/31-ui-tails-2/src/keysel_oracle.py manifest   # work/31-ui-tails-2/keysel → out/manifest-keysel.sha256
 
 Новая партия Prophecy (menu prophecy province: провинция 25, init.dat) — до первой подсказки обучения (кадр провинции 300)
-полоса пуста. Шаги (ШАГИ): Alt / Shift+Alt + буква; после каждого — память: набор SelectedMen племени 0 (tPtrSet
+полоса пуста. Пробел — боковая панель (в новой партии скрыта). Шаги (STEPS): Alt / Shift+Alt + буква; после каждого — память: набор SelectedMen племени 0 (tPtrSet
 cProvince +0x40de4: [+4 + 4·племя] → {ёмкость, данные, число}; ячейки — указатели cMan, номер +0x96; дыры — 0), флаг 0x80
 (+0xf8) у людей (manByIndex DAT_085c1120), сообщения полосы DAT_084c9134; кадр (курсор на карте). Итог —
 work/31-ui-tails-2/keysel/: steps.json [{tag, keys, before, after, slots, flagged, png}], *.png.
@@ -72,7 +72,7 @@ def shoot():
     s = osn.LiveSession('31-keysel', ['menu', 'prophecy', 'province'], mem=True, outdir=OUT)
     steps = []
     try:
-        s.do(f'move {PARK[0]} {PARK[1]}', 'sleep 0.5')
+        s.do(f'move {PARK[0]} {PARK[1]}', 'sleep 0.3', 'key space', 'sleep 1.5')   # боковая панель (в новой партии скрыта)
         log('кадр', s.mem.state()['pf'], 'выделено', selection(s.mem)['count'])
         for tag, keys, take in STEPS:
             osn.stop_check()

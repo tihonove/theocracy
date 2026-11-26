@@ -282,6 +282,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (r.fired.includes('prov-exit')) return provExit();
     const ph = hit?.panels?.() ?? null;
     let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
+    const sideWasOpen = pn.side.open;
     const info = pn.info;
     for (const id of r.fired) {
       if (id === 'prov-mo' && !info) actions.push({ type: 'missionObjectives' }); // этап 12: окно целей (доступность — у приложения)
@@ -338,7 +339,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       }
     }
     if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });
-    if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, !info && pn.info); // этап 16, В1: ползунок блока значков
+    if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, !info && pn.info, !sideWasOpen && pn.side.open); // этап 16, В1: ползунок блока значков; этап 31, Г1: и при показе панели
     st.prov = { ...slideToggle(st.prov, pn.side.open), panels: pn }; // показать/скрыть — выездом (FUN_080bf160, этап 24)
     selSync(s.prov, st.prov, pc, st.province, actions);
   }
