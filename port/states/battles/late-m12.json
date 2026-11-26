@@ -1,0 +1,16 @@
+{
+ "name": "late/m12",
+ "description": "Этап 28: М12 WallChecker: правка «стена разрушена» (complete 1, флаг 1) → сутки: перезарядка → вход в 2: стена сразу снесена. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m12 && python3 -I stages/28-verify-late/src/late_oracle.py lab m12",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m12/before.tsg",
+   "sha256": "2b3a24312e506e63e6faf4b004db27b0fd57c1b542e5b929662c64a743f684c4"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m12/after.tsg",
+   "sha256": "11d79ed4ae5c02c517e6e0a18f69451c2bee751fcd93e91240dbc32adaae4d41"
+  }
+ }
+}

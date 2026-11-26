@@ -1,0 +1,16 @@
+{
+ "name": "late/m4",
+ "description": "Этап 28: М4 The Unexpected Attack: после провала М3 (сцена m3), 28 у игрока (правка) → `date` → нападение Teotitlan, автовход. X — сохранение эталона перед событием миссии (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/28-verify-late/src/late_oracle.py m4 && python3 -I stages/28-verify-late/src/late_oracle.py lab m4",
+ "files": {
+  "X": {
+   "file": "28-verify-late/scenes/m4/before.tsg",
+   "sha256": "1b70b063cdc88671f384c0bb6a3d1b47db082725771a4b3296e867a44e60a355"
+  },
+  "after": {
+   "file": "28-verify-late/scenes/m4/after.tsg",
+   "sha256": "87b689a191ee500ec52b2ec9a1e993cb7338daf0e8e4e32e69db9b86bc2f9a82"
+  }
+ }
+}

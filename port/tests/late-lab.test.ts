@@ -51,3 +51,12 @@ describe.skipIf(!ready.length)('состояния открываются в л�
     expect(missionTablesHtml(s.state)).toContain('id="missions-list"');
   });
 });
+
+describe.skipIf(!ready.some(d => d.name === 'late/m2'))('сутки адресом доводят до события миссии', () => {
+  it('late/m2 (1424/09/10, 200 мс/сутки): t=15 — брифинг М2 mission02_info в журнале сессии', { timeout: 300_000 }, async () => {
+    const s = await openSession(cat, src, parseAddress(`view=missions&state=late/m2&modules=${PLAY_MODULES}&t=15`)); // число: 15 тактов по 83 333 мкс ≈ 6 суток
+    const ev = s.log.flatMap(r => r.events);
+    expect(ev.some(e => e.type === 'missionInfo' && (e as { text: string }).text === 'mission02_info')).toBe(true);
+    expect(s.state.save.game.missions.missions[1].flags.slice(0, 3)).toEqual([0, 1, 1]); // М2: active, initialized
+  });
+});
