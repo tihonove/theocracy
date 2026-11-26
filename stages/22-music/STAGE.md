@@ -47,6 +47,12 @@
   `port/src/sound/`, сценарии) и **Б** (источник музыки в шве файлов: манифест, скрипт сжатия Opus, «принеси свои» —
   WAV/FLAC/OGG и образ, IndexedDB; проигрыватель WebAudio). Затем сборка: вид «музыка» лаборатории, Settings, сообщение
   «нет музыки», Playwright. Шов между А и Б — интерфейс проигрывателя (play/stop/pause/resume/volume), решено без человека.
+- 2026-11-26. Реализатор Б сдал источник музыки (коммиты 6177a02, d504656, 7805c5a): `port/src/platform/music*.ts`,
+  `webmusic.ts`, `scripts/gen-music.ts`, `out/music-manifest.json`, `out/music-source.md`. Сжатие — `opusenc` 96 кбит/с, 16,4 МБ
+  в `work/22-music/`. `raw/audio` побитно = дорожкам `THEOCRACY_DISC2.mdf`. Проигрыватель — `<audio>` (потоково), свой
+  AudioContext. **В системе:** `sudo apt-get install -y opus-tools`; откат — `sudo apt-get remove opus-tools`.
+  Правки общих файлов порта: `vite.config.ts` (musicPlugin), `package.json` (`gen:music`), `tests/build.test.ts` — записаны
+  во «Входящие» 5-core. Тесты платформы 52 зелёные, покрытие новых файлов 96–100 %. Ждём реализатора А, затем сборка.
 
 ## Входящие
 —

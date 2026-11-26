@@ -309,3 +309,4 @@
   остаток со знаком, сброс при отставании ≥ кадра; при `dt = 83 333` — как раньше). `seams.md` про такт провинции стоит
   дополнить. Подробно — `stages/18-feedback/out/feedback.md`.
 - 2026-11-25, от этапа 21-sound: поле `unk2` в `core/save/gamesettings.ts` — громкость Ambient (FX u16 + Ambient u16; без файла 179 и 204), см. `stages/21-sound/out/sound-code.md`. Шов `SoundModule` расширяется (камера/кадр, точки интерфейса), недостающие события такта — см. `stages/21-sound/out/events-gap.md`. Этап 21 правит сам, отдельными коммитами.
+- 2026-11-26, этап 22-music: шов файлов игры не менялся; добавлен отдельный набор «музыка» (`port/src/platform/music*.ts`), в `vite.config.ts` подключён `musicPlugin()`, в `package.json` — `gen:music`, в `tests/build.test.ts` — `music-manifest.json` в списке сборки и проверка «дорожек в сборке нет».
