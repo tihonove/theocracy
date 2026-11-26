@@ -118,7 +118,15 @@ function grids(io: Io, v?: ManGrids): ManGrids {
   const w = io.u32(v?.w, S), h = io.u32(v?.h, S);
   io.check(w * h <= 0x10000, `сетка человека ${w}×${h}`);
   const cells: number[][] = [], tail: number[] = [];
-  for (let g = 0; g < 4; g++) { cells.push(fixed(io, w * h, v?.cells[g], u16(X))); tail.push(io.u32(v?.tail[g], X)); }
+  // FUN_08190160 / FUN_08190270: обход x (внешний, < w), y (внутренний, < h), клетка (x, y) — data[x + y·w] (FUN_0818fda0) —
+  // в файле клетки по столбцам (x·h + y), в памяти (и у порта, cells) — по строкам (x + y·w). Этап 32 ✅ team.tsg = память эталона.
+  const toFile = (c: readonly number[]) => Array.from({ length: w * h }, (_, j) => c[Math.floor(j / h) + (j % h) * w]);
+  const fromFile = (f: readonly number[]) => Array.from({ length: w * h }, (_, i) => f[(i % w) * h + Math.floor(i / w)]);
+  for (let g = 0; g < 4; g++) {
+    const c = v?.cells[g];
+    cells.push(fromFile(fixed(io, w * h, c ? toFile(c) : undefined, u16(X))));
+    tail.push(io.u32(v?.tail[g], X));
+  }
   return { w, h, cells, tail };
 }
 

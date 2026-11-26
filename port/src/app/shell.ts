@@ -497,7 +497,12 @@ export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: Sh
   const st = { ...s, prov: provScrollFrame(s.prov, s.pointer, pc) };
   if (st.prov.selectedMen.length) { // этап 24, кусок Е: умершие — из набора выделенных (дыры tPtrSet)
     const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)
-    st.prov = selPruneFrame(st.prov, i => { const m = live.get(i); return !!m && m.tribe === pc.playerTribe && selAlive(m); });
+    // этап 32: GROUP (0x29 FUN_081c4f40) — вступивший в отряд снимается с выделения (FUN_081c0570) ✅ team/group; у порта —
+    // по состоянию: выделенный подчинённый при выделенном командире (Add такого не даёт — так бывает только после GROUP)
+    const lead = new Map<number, number>();
+    for (const g of pc.province.men[pc.playerTribe]?.groups ?? []) for (const m of g.members) lead.set(m.index, g.leader.index);
+    const sel = new Set(st.prov.selectedMen);
+    st.prov = selPruneFrame(st.prov, i => { const m = live.get(i); const l = lead.get(i); return !!m && m.tribe === pc.playerTribe && selAlive(m) && !(l !== undefined && sel.has(l)); });
   }
   provPointerFrame(st, s, cursorFrames, hit);
   return st;

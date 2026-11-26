@@ -5,7 +5,8 @@
 import { IS_LEADER_CASTE, type Man } from '../core/index.ts';
 import { isAlive, recalc } from './fighter.ts';
 import { liveOf, MODE } from './live.ts';
-import { fighterFor, type MoveCtx } from './move.ts';
+import { fighterFor, goToWork, type MoveCtx } from './move.ts';
+import { dequeue, dropDest } from './requests.ts';
 
 const CMD_STOP = 0xd; // число: userCmd 0xd — стоп (Man_CmdStop)
 const ST_STEP = 0xe; // число: Follow, status 0xe — шаг в ногу с командиром
@@ -212,7 +213,8 @@ export function assemble(c: MoveCtx, leader: Man): void {
     const rt = liveOf(m).rt;
     if (rt.mode !== MODE.follow && rt.mode !== MODE.rest) continue;
     if (rt.mode === MODE.follow && rt.status === ST_STEP) continue;
-    rt.mode = MODE.follow; rt.status = 0xd; liveOf(m).mv.findRouteCounter = 0; // число: status 0xd
+    // FUN_080a9c80: Follow/0xd, FUN_0809c5e0 (цель и путь стёрты), FUN_08153f70 (из очереди пути) — этап 32 ✅ team/form-*
+    rt.mode = MODE.follow; rt.status = 0xd; dropDest(liveOf(m).mv); dequeue(c.p, m, true); liveOf(m).mv.findRouteCounter = 0; // число: status 0xd
   }
 }
 
@@ -304,10 +306,12 @@ export function teamArrived(c: MoveCtx, leader: Man, goToWork: (m: Man) => void)
  *  командира. 0x10 — догнать: командир идёт (Move) — MoveTo к месту строя у его цели; иначе цель := место строя сейчас и
  *  путь. 0xf — идти; дошёл — 0xd. 0x11…0x18 — 0xd. */
 export function follow(c: MoveCtx, m: Man, step: { setDoing(d: number): void; walk(): number; route(): boolean; speed(): number; defend(): boolean }): void {
+  // выход LAB_080a69b1 (лидер-каста, нет командира, командир нестроевой, в Rest/0xd или в здании) — Man_GoToWork(0) 📖
+  // (cMan::Process 0x80a2850…); этап 32 ✅ team/form-*-settled: подчинённый уходит в Rest и встаёт на место строя сам
   const l = c.leaderOf(m);
-  if (!l || !l.formationLeading || l.building) return;
+  if (IS_LEADER_CASTE[m.caste] || !l || !l.formationLeading || l.building) { goToWork(c, m); return; }
   const lr = liveOf(l).rt, lv = liveOf(m), rt = lv.rt, mv = lv.mv;
-  if (lr.mode === MODE.rest && lr.status === ST_REST) return;
+  if (lr.mode === MODE.rest && lr.status === ST_REST) { goToWork(c, m); return; }
   switch (rt.status) {
     case ST_REST:
       if (step.speed() === 0) return;
