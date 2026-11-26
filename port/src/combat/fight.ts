@@ -12,7 +12,7 @@ import { isAlive, isEnemyTribe, reveal, type Fighter } from './fighter.ts';
 import { attackRange, combatOf, setAttackCooldown, updateSpeed } from './formulas.ts';
 import { heroRange } from './heroes.ts';
 import { dirTo, manAt, manDistance, removeFromGrid, step } from './grid.ts';
-import { DOING, MODE, STATUS, fightOf, liveOf, provLive, type ManFight } from './live.ts';
+import { DOING, MODE, SELECTED, STATUS, fightOf, liveOf, provLive, selectedCount, type ManFight } from './live.ts';
 import { FLAGS, MAXRAD, dropLook, foundOf, lookQueued, postEnemyLook, postFollowLook, seeNow, serviceOne, takeReady } from './look.ts';
 import { animOf, cellType, fighterFor, goToWork, setDoing, walkToTarget, type MoveCtx } from './move.ts';
 import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.ts';
@@ -492,8 +492,11 @@ function guardIdle(c: MoveCtx, m: Man): void {
   // строевой командир с подчинёнными: vslot17 (0x80a4a30), затем только таймер unk_17f (0x80a519e) 📖
   const team = isFormationLeader(m) && !!c.p.men[m.tribe]?.groups.some(g => g.leader === m && g.members.length);
   if (team) formationAttack(c, m);
+  // колдун, выделенный один в своём племени (posFlags & 0x80, SelectedMen.count == 1 — 0x80a4a38…0x80a4a6e): тоже только
+  // таймер — цель сам не ищет (игрок ведёт его) 📖 этап 27, ✅ записи sun3/sun5 (выделенный жрец не бьёт охраной)
+  const skip = team || (isCaster(m) && (m.unkF8 & SELECTED) !== 0 && selectedCount(c.p, m.tribe) === 1);
   let go = false;
-  if (!team && (!isCaster(m) || rt.cooldown === 0)) {
+  if (!skip && (!isCaster(m) || rt.cooldown === 0)) {
     const f = foundOf(m, i => byIdx(c, i));
     ft.attackTarget = f?.index ?? 0;
     let decided = false;
@@ -514,7 +517,7 @@ function guardIdle(c: MoveCtx, m: Man): void {
     onAttackedBy(c, t, m);
     return;
   }
-  if (!team) {
+  if (!skip) {
     // каста 40 (Wonderbow) — FUN_08065d00 (тип 8) ❓ не разобран; здесь — как у всех
     void CASTE_DRAGONKILLER;
     postEnemyLook(pc, m, engageRange(c, m), c.env, LOOK_DELAY);
@@ -539,6 +542,7 @@ function guardIdle(c: MoveCtx, m: Man): void {
 export function manDie(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), rt = lv.rt, ft = fightOf(m);
   if (m.items.length) { c.emit?.({ type: 'itemsLost', province: c.province, man: m.index, items: m.items.length }); dropItems(c, m); }
+  m.unkF8 &= ~SELECTED; // выделенный — из набора SelectedMen (prov vslot 0xc4, 0x80974d0+…; условие prov vslot 0xe0 не разобрано — stages/27-verify-magic/out/assumptions.md) — этап 27
   leaveSquad(c, m);
   releaseSpell(c, m); // FUN_080a6cc0(currentSpell, 1) — этап 9
   if (rt.mode === MODE.guard && rt.status !== FST.stand) { const t = attackTargetOf(c, m); if (t && isAlive(t) && fightOf(t).attackers) fightOf(t).attackers--; }

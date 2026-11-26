@@ -30,7 +30,7 @@ import { DOING, MODE, STATUS, fightOf, liveOf, provLive, resetLive } from './liv
 import {
   animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
-import { processUserCommand } from './orders.ts';
+import { blindWander, processUserCommand } from './orders.ts';
 import { patrolMode, patrolPlace } from './patrol.ts';
 import { clearRoute, dequeue, inQueue, postRequest, serviceQueue } from './requests.ts';
 
@@ -190,6 +190,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   setDoing(c, m, DOING.stand);
   if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)
   processUserCommand(c, m);
+  blindWander(c, m); // Man_BlindWander, если ослеплён (0x80a15bd) — этап 27
   dropTargets(c, m);
   if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»
   const leader = c.leaderOf(m);

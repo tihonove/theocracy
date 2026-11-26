@@ -3,7 +3,7 @@
 // Nature5_EndTime; гибель командира-цели обрывает заклинание в любой фазе (проверка до switch). Свой/чужой не проверяется. 📖
 // ✅ e-nature5-heal2: +2 каждые 6 кадров, объект 240 кадров.
 
-import { PHASE, applyGroup, endConc, groupTargetInit, liveTarget, num, removeGroup, setPhase, type SpellClass } from '../base.ts';
+import { PHASE, applyGroup, endConc, groupTargetInit, liveTarget, num, posToGroup, removeGroup, setPhase, type SpellClass } from '../base.ts';
 import { DOING_GHOST } from '../men.ts';
 
 const TIMER0 = -1; // число: healTimer +0x3d8 := −1 (конструктор 0x826fed0)
@@ -20,6 +20,7 @@ export const Nature5: SpellClass = {
         applyGroup(sp, w, t, () => {}); // vslot11: в список, effectSpell — рисование
         break;
       case PHASE.act: case PHASE.act2: {
+        posToGroup(sp, w); // рисование: средняя клетка списка (0x8270060, case 2/3)
         let k = num(sp, 'timer');
         if (k <= 0) {
           for (const i of sp.men) {

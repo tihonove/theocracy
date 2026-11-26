@@ -3,7 +3,7 @@
 // рамки кадра moon3.sp0[возраст] у прежней точки частицы (у новой — (0,0): MOON3_ORIGIN), кроме жреца. 📖
 
 import { PHASE, arr, endConc, hitFrame, num, setPhase, type ActiveSpell, type SpellClass, type SpellWorld } from '../base.ts';
-import { spriteFrames } from '../geometry.ts';
+import { cellOf, cellsMidPix, spriteFrames } from '../geometry.ts';
 
 const N = 25; // число: частиц 0x19 (vslot8 0x82640d0)
 const ACC0 = -5000, SPEED0 = 11250; // число: ускорение 0xffffec78 и скорость 0x2bf2 новой частицы
@@ -56,6 +56,9 @@ function spawn(sp: ActiveSpell, x: number, y: number): void {
 
 /** Удар частицы i: рамка кадра moon3.sp0[возраст] у её прежней точки P[i]; середина — pos (рисование). */
 function woundHit(sp: ActiveSpell, w: SpellWorld, i: number): void {
-  const f = spriteFrames('moon3')[arr(sp, 'd')[i]];
-  hitFrame(sp, w, arr(sp, 'px')[i], arr(sp, 'py')[i], f, w.P.Moon3_Wound);
+  const f = spriteFrames('moon3')[arr(sp, 'd')[i]], x = arr(sp, 'px')[i], y = arr(sp, 'py')[i];
+  // pos := «середина» прямоугольника клеток удара (0x82640d0, до цикла по клеткам) — ✅ этап 27, сцена moon3 (кадр 455: (−8, −5))
+  const m = cellsMidPix(cellOf(x + f[0], y + f[1]), cellOf(x + f[0] + f[2], y + f[1] + f[3]));
+  sp.posX = m.x; sp.posY = m.y;
+  hitFrame(sp, w, x, y, f, w.P.Moon3_Wound);
 }

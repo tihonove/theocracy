@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_LEAD_PCT, recalcStats, rngNext, type Man } from '../src/core/index.ts';
 import { combatFrame, fightOf, liveOf, sbyte } from '../src/combat/index.ts';
-import { cellPix, findFreeCell, spiralStart } from '../src/magic/index.ts';
+import { cellOf, cellPix, cellsMidPix, findFreeCell, spiralStart } from '../src/magic/index.ts';
 import { arena, ctxOf, frame, make, MOON, priestAt, put, rig, runSpell, selap, spellHits, type Field } from './lib/magic.ts';
 
 const P = selap();
@@ -106,6 +106,19 @@ describe('Moon3 White Wind (0x82640d0)', () => {
     runSpell(f, r, 200);
     const frames = r.cells.map((c, i) => (c.length ? i - 1 : -1)).filter(k => k > 0);
     expect(frames).toEqual([...new Set(SCHEDULE)]);
+  });
+  it('позиция posX/posY — «середина» прямоугольника клеток удара (0x82640d0, cellsMidPix; ✅ этап 27, сцена moon3: удар кадра 1 по (0,0) → (−8, −5))', () => {
+    // кадр 0 moon3.sp0 {−16, −11, 31, 23} у точки (0, 0): клетки (−1, −2)…(0, 2) → (−8, −5) (запись moon3, кадр 455 = фаза 2, кадр 1)
+    expect([cellOf(-16, -11), cellOf(15, 12)]).toEqual([{ x: -1, y: -2 }, { x: 0, y: 2 }]);
+    expect(cellsMidPix({ x: -1, y: -2 }, { x: 0, y: 2 })).toEqual({ x: -8, y: -5 });
+    expect(cellsMidPix({ x: 10, y: 20 }, { x: 10, y: 20 })).toEqual({ x: 328, y: 195 }); // sy 40, sx 20: A 40, B −1
+    const f = arena(); mana(f);
+    const pr = priestAt(f, MOON, 30, 30);
+    const r = rig(f);
+    make(f, r, pr, 9, { x: 36, y: 30 });
+    const pos: number[][] = [];
+    runSpell(f, r, 2, (_, sp) => pos.push([sp.posX, sp.posY]));
+    expect(pos[1]).toEqual([-8, -5]);
   });
 });
 

@@ -310,9 +310,10 @@ function handle(g: MenGrid, l: LookReq): number {
     l.ready = true;
     return r.cost;
   }
-  if (l.type === LOOK.all && l.pred === 'casting') { // FUN_0814aea0 с колбэком иезуита: нашёл — заменить, не нашёл — прежний
+  if (l.type === LOOK.all && l.pred === 'casting') { // FUN_0814aea0 с колбэком иезуита: нашёл — заменить, не нашёл — 0 (хвост
+    // 0x814b1a0: найденный +0x5 := 0 и manRefs − 1) ✅ эталон, этап 27 сцена chpriest (look2 +0x210: found 280 → 0 на кадре 144)
     const r = lookType9(g, l.cx, l.cy, l.radius, l.flags, l.mask, m => m.caste !== C_CHPRIEST && (fightOf(m).spell ?? 0) !== 0);
-    if (r.found) l.found = r.found.index;
+    l.found = r.found?.index ?? 0;
     l.ready = true;
     return r.cost;
   }

@@ -1,0 +1,19 @@
+{
+ "name": "magic/sun5",
+ "description": "Этап 27: сцена sun5 — Load start.tsg эталона (старт этапа 9 + мана), вход в 25; вид magic-exact ставит людей консоли и отдаёт приказы эталона в те же кадры, ведёт порт и сверяет каждый кадр с записью (ГСЧ, позиции, жизни, заклинания ufoList). Кадров в записи 518.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/27-verify-magic/src/magic_oracle.py run sun5 && (cd stages/27-verify-magic/src && node --import ./register.mjs lab-slice.ts sun5)",
+ "files": {
+  "X": {
+   "file": "27-verify-magic/spells/sun5/start.tsg",
+   "sha256": "fbc1203301afb800fc01903fb3653f5b6102bc5b4d2d51fe29792b7002ffd0c0"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "27-verify-magic/lab/sun5.json",
+   "sha256": "88f7350bcf9149327d7ce310f749bceb6f88cbe2d73b00e5f4546bcdd78ea6bb"
+  }
+ },
+ "prov": 25
+}
