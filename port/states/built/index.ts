@@ -28,6 +28,7 @@ import { WONDERBOW_STATES } from './wonderbow.ts';
 import { FOOD_WINDOW_STATES } from './food-window.ts';
 import { PUNT_STATES } from './punt.ts';
 import { LIGHTNING_STATES } from './lightning.ts';
+import { SLIDE_STATES } from './slide.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -326,6 +327,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FOOD_WINDOW_STATES, // этап 24, кусок А: states/built/food-window.ts (вид food, economy=original)
   ...PUNT_STATES, // этап 23: states/built/punt.ts (вид punt, missions=original)
   ...LIGHTNING_STATES, // этап 23: states/built/lightning.ts (вид lightning, combat=original)
+  ...SLIDE_STATES, // этап 24, кусок Д: states/built/slide.ts (вид panel-slide)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
