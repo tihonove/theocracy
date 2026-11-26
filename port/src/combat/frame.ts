@@ -416,5 +416,5 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
   const pc = provLive(p);
   pc.queue = pc.queue.filter(i => [...menOfFrame(p)].some(x => x.man.index === i && frame !== undefined && x.man.combat?.mv.seenFrame === frame));
   // ufoList заново; дракон, поставленный миссией при этом входе (Start — в конце vslot1, после очистки), остаётся (этап 23)
-  resetLooks(pc); pc.ufos = freshDragons(pc.ufos ?? []); pc.battle = undefined; pc.routeSpent = 0; pc.lookSpent = 0; // vslot1: бой и очереди заново
+  resetLooks(pc); pc.ufos = freshDragons(pc.ufos ?? []); pc.anims = undefined; pc.battle = undefined; pc.routeSpent = 0; pc.lookSpent = 0; // vslot1: бой и очереди заново
 }

@@ -357,3 +357,13 @@
   Сверено боями эталона L1–L3 (люди и молнии кадр в кадр, урон тот же). В `out/assumptions.md` §5 строка «❓ `cLightningUFO`
   (Spears of Lightning) — не сделано» и в `out/formulas.md` строка I18 («—», ❓) устарели — теперь `combat/lightning.ts`,
   `tests/combat-lightning.test.ts`, ✅ (`stages/23-mechanics/out/scenarios.md` «Молния»).
+- 2026-11-26, **этап 25** (живая карта): вспышки выстрела и взрывы `cAnimUFO` (создаёт только `cBullet::vslot2` 0x8257fc0;
+  `stages/25-animations/out/anim-ufo.md` §2) — правка боя отдельным коммитом «Этап 25: cAnimUFO…»: новый `combat/animufo.ts`
+  (узел, шаг `vslot2` 0x814ca70, удаление по концу, правило «шагает ли в кадре создания»); `live.ts` — `AnimUfo`, `AnimFx`,
+  `ProvinceCombat.anims` и `.seq` (номер вставки ufoList), `Missile.seq`; `missiles.ts` — `launch` ставит `seq`, `ufoStep`
+  создаёт вспышку (пушка/мушкетёры, первый кадр) и взрыв (по прилёте, до попаданий), `ufoFrame` — `holdNew` и `animFrame`;
+  `frame.ts` — при входе `pc.anims` заново; `index.ts` — экспорт. Узлы — **отдельным списком**, не в `ufos`: порядок ufoList
+  снарядов/заклинаний/дракона/молнии и ГСЧ не тронуты (combat-rng-exact, magic-exact, play-chain, оракулы молнии и дракона —
+  зелёные). Остаток (❓, не исправлял): у оригинала вспышка стоит в ufoList, поэтому снаряд, за которым в списке только
+  вспышка, — «не последний», и вставленное им же в этом кадре (молния владельца Spears of Lightning) шагает сразу; в порте —
+  со следующего кадра. В .tsg узлы не пишутся (как у оригинала).

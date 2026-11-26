@@ -1,0 +1,24 @@
+2026-11-26T06:46:04+00:00 base r1 start load 3.35 4.20 3.99
+exit 0
+{"mode":"cpu4","wallMs":34980.8,"rafCalls":1554,"province":{"frames":420,"expected":419.8,"fps":12,"lostPct":-0.1,"intervalMsRafTs":{"n":419,"mean":83.3,"median":83.3,"p95":83.4,"sd":3.8}},"loopWorkMs":{"n":1554,"mean":11.8,"median":1.5,"p95":46,"sd":17.9},"tickOnProvinceFrameMs":{"n":420,"mean":4.4,"median":4.1,"p95":6.2,"sd":2},"renderOnCallMs":{"n":420,"mean":33.9,"median":32.7,"p95":49.8,"sd":7.2},"renderCalls":420,"load":{"before":[3.3,4,3.9],"after":[3.3,3.9,3.9]}}
+
+  2 passed (1.4m)
+2026-11-26T06:47:26+00:00 base r1 end load 3.30 3.92 3.90
+2026-11-26T06:47:26+00:00 s25 r1 start load 3.30 3.92 3.90
+exit 0
+{"mode":"cpu4","wallMs":34964.9,"rafCalls":701,"province":{"frames":416,"expected":419.6,"fps":11.9,"lostPct":0.9,"intervalMsRafTs":{"n":415,"mean":84.1,"median":83.3,"p95":100.1,"sd":14.8}},"loopWorkMs":{"n":701,"mean":42,"median":57.6,"p95":89.7,"sd":35.4},"tickOnProvinceFrameMs":{"n":416,"mean":3.8,"median":3.7,"p95":6.3,"sd":1.5},"renderOnCallMs":{"n":417,"mean":59.6,"median":58.4,"p95":85.5,"sd":14},"renderCalls":417,"load":{"before":[3.3,3.9,3.9],"after":[3.1,3.8,3.9]}}
+
+  2 passed (1.3m)
+2026-11-26T06:48:48+00:00 s25 r1 end load 3.08 3.79 3.87
+2026-11-26T06:48:48+00:00 s25 r2 start load 3.08 3.79 3.87
+exit 0
+{"mode":"cpu4","wallMs":34936.7,"rafCalls":644,"province":{"frames":415,"expected":419.2,"fps":11.9,"lostPct":1,"intervalMsRafTs":{"n":414,"mean":84.2,"median":83.3,"p95":100.1,"sd":13.2}},"loopWorkMs":{"n":644,"mean":46.7,"median":61.4,"p95":90,"sd":35.4},"tickOnProvinceFrameMs":{"n":415,"mean":3.7,"median":3.6,"p95":6.3,"sd":1.5},"renderOnCallMs":{"n":416,"mean":61.5,"median":62.4,"p95":82.8,"sd":14},"renderCalls":416,"load":{"before":[2.3,3.5,3.8],"after":[2.3,3.3,3.7]}}
+
+  2 passed (1.3m)
+2026-11-26T06:50:09+00:00 s25 r2 end load 2.30 3.34 3.70
+2026-11-26T06:50:09+00:00 base r2 start load 2.30 3.34 3.70
+exit 0
+{"mode":"cpu4","wallMs":34998,"rafCalls":1580,"province":{"frames":420,"expected":420,"fps":12,"lostPct":0,"intervalMsRafTs":{"n":419,"mean":83.3,"median":83.3,"p95":83.4,"sd":2.6}},"loopWorkMs":{"n":1580,"mean":11.5,"median":1.5,"p95":46.1,"sd":17.4},"tickOnProvinceFrameMs":{"n":420,"mean":4,"median":3.9,"p95":6,"sd":1.2},"renderOnCallMs":{"n":420,"mean":33.6,"median":31.8,"p95":48.5,"sd":7.2},"renderCalls":420,"load":{"before":[2.5,3.2,3.6],"after":[3.3,3.3,3.6]}}
+
+  2 passed (1.3m)
+2026-11-26T06:51:30+00:00 base r2 end load 3.28 3.30 3.64

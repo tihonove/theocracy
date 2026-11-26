@@ -40,14 +40,18 @@ export const setPlaceVoid = (v: boolean): void => { PLACE_VOID = v; };
 export interface Case { set: string; frame: string; screen: () => Promise<ProvinceScreen>; residual: number; why: string }
 /** Предел «тумана» в остатке ближних кадров: в них тумана нет (камера в обжитой части) — всё, что тёмное, — НЛО. */
 export const UFO = 400; // число: «НЛО» — одна-две ящерицы/змеи по 60–200 пикс.
-const UFO_WHY = 'НЛО: ящерицы/змеи (ufoList, FUN_081da310)';
+const UFO_WHY = 'НЛО: птицы cBird (+0x40da8; склейка их не рисует — этап 25)';
 const WALK_WHY = 'идущие люди и их обзор (Man.doing = 1)';
 /** Остаток каждого кадра (пикс.) — прогон 2026-11-12, кадры work/6-shell/frames (manifest-frames.sha256). s3-built и s6-year —
- *  после расстановки людей без места при входе (этап 7, core/placemen.ts): было 1846/487/1839 и 3275/1643/3275. */
+ *  после расстановки людей без места при входе (этап 7, core/placemen.ts): было 1846/487/1839 и 3275/1643/3275.
+ *  Этап 25 (2026-11-26): маска анимаций построек (animRects) — по верным местам слоёв (таблица классов; у BUILDING_GFX.anims
+ *  места были сдвинуты на поле) — province-new near-a/near-b и province-select/select: 200/236/236 → 155/156/156 (слои,
+ *  что раньше были вне маски). «НЛО» ближних кадров — это птицы cBird (список +0x40da8, view/province/birds.ts): эта склейка
+ *  их не рисует. */
 export const RESIDUAL: Readonly<Record<string, number>> = { // число: записанные остатки кадров (scenarios.md)
-  'province-new/near-a': 200, 'province-new/near-b': 236, 'province-new/far': 974, 'province-new/near-c': 364,
+  'province-new/near-a': 155, 'province-new/near-b': 156, 'province-new/far': 974, 'province-new/near-c': 364,
   'province-s0-start/near-a': 200, 'province-s0-start/near-b': 236, 'province-s0-start/far': 0,
-  'province-select/near': 236, 'province-select/select': 236, 'province-select/select-far': 974,
+  'province-select/near': 236, 'province-select/select': 156, 'province-select/select-far': 974,
   'province-s1-orders/enter': 1815, 'province-s1-orders/near-a': 64, 'province-s1-orders/far': 1807,
   'province-s2-days/enter': 1815, 'province-s2-days/near-a': 62, 'province-s2-days/far': 1807,
   'province-s3-built/enter': 1814, 'province-s3-built/near-a': 62, 'province-s3-built/far': 1807,

@@ -6,9 +6,8 @@
 //     палитра 0 — видимая клетка, 1 — тёмная (u32 [4] & 0x1fff — счётчик «сколько глаз видят клетку» = 0).
 //     Мягкий край тумана: байт [0xe] (стороны тьмы, FUN_08075040) → маска data/8/visible/vv*.raw (cGD vslot 0x38).
 //   Анимированные тайлы (вода): если счётчик кадров (cMap+0x10) & 0xf даёт ненулевой шаг (таблица 0x84c76c3) и тайл есть
-//   в таблице 0x85a0760 — номер тайла сдвигается (таблица 0x85a06e0). Таблицы строятся при запуске — в порте не
-//   восстановлены: вода рисуется неподвижным тайлом (assumptions.md ❓; маски воды в тестах нет — в кадрах province-s1…s3/far
-//   вода у верхнего края совпала: остаток этих кадров — в прямоугольнике (102, 231, 469×253), stages/6-shell/out/scenarios.md).
+//   в таблице 0x85a0760 — номер тайла сдвигается (таблица 0x85a06e0; обе строятся при запуске из data/tdanim/tablejo2…5.txt)
+//   — anim.ts (этап 25, stages/25-animations/out/anim.md §1). Дальний вид (FUN_08076d50) воду не двигает.
 // Счётчик видимости и стороны тьмы — состояние времени выполнения (видимость от людей и построек, FUN_080759b0), в
 // сохранении их нет: порт пересчитывает их при рисовании (fog.ts, computeVisibility) ✅ кадры дальнего вида.
 
@@ -17,6 +16,8 @@ import { blit, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { blitLMask, cellVisible, edgeMask, manToCell, type Visibility } from './fog.ts';
 import { MAP_ANIM_SKIP, PASSABLE } from './tables.gen.ts';
+import type { WaterTables } from './anim.ts';
+import { waterTile } from './anim.ts';
 import type { MapAnim } from '@loaders/formats/mapanim.ts';
 import { CELL_H, CELL_W, cellIndex, inGrid, NEAR, walkCells, type Grid, type Pt, type Rect, type Scale } from './geometry.ts';
 
@@ -90,13 +91,15 @@ export const terrainAtlas = (s: Scale): string => s.id === 'near' ? TERRAIN_NEAR
 
 /** `dark` — все клетки невидимы (палитра 1 атласа: счётчик видимости = 0) — для проверки тумана. `vis` — видимость
  *  (fog.ts): клетка без глаз — палитра 1, видимая с невидимым соседом — маска края (FUN_08075f40 / FUN_08076d50). */
-export function paintTerrain(f: Frame, res: Resources, map: ProvinceMap, view: Pt, win: Rect, scale: Scale = NEAR, dark = false, vis?: Visibility): void {
+/** `water` — таблицы воды и шаг (anim.ts waterStep; только ближний вид). */
+export function paintTerrain(f: Frame, res: Resources, map: ProvinceMap, view: Pt, win: Rect, scale: Scale = NEAR, dark = false, vis?: Visibility,
+  water?: { tables: WaterTables | null; step: number }): void {
   const atlas = res.sprite(terrainAtlas(scale)), far = scale.id === 'far';
   walkCells(view, win, scale.cw, scale.ch, (x, y, sx, sy) => {
     if (!inGrid(map.grid, x, y)) return;
     const i = cellIndex(map.grid, x, y);
     if (map.flags[i] & SKIP_FLAG || (vis && vis.owner[i] >= 0)) return; // клетки построек: FUN_081b2c30 ставит 0x40
-    const fr = atlas.sprite.frames[map.tiles[i]];
+    const fr = atlas.sprite.frames[water && !far ? waterTile(water.tables, map.tiles[i], water.step) : map.tiles[i]];
     if (!fr || !fr.width) return;
     const pal = atlas.pal[dark || !cellVisible(vis, i) ? 1 : 0];
     const m = dark ? null : edgeMask(vis, i, far);

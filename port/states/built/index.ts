@@ -28,6 +28,7 @@ import { MUSIC_STATES } from './music.ts';
 import { WONDERBOW_STATES } from './wonderbow.ts';
 import { PUNT_STATES } from './punt.ts';
 import { LIGHTNING_STATES } from './lightning.ts';
+import { ANIM_STATES } from './anim.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -326,6 +327,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...WONDERBOW_STATES, // этап 23: states/built/wonderbow.ts (вид armoury, economy=original)
   ...PUNT_STATES, // этап 23: states/built/punt.ts (вид punt, missions=original)
   ...LIGHTNING_STATES, // этап 23: states/built/lightning.ts (вид lightning, combat=original)
+  ...ANIM_STATES, // этап 25: states/built/anim.ts (виды anim-*)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
