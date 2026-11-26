@@ -173,6 +173,11 @@
   `sprints/sprint-3.md` (панели оболочки). В ветке `stage/6-shell` всё закоммичено; в `main` не влито, тег не ставился.
 
 ## Входящие
+- 2026-11-26, **этап 30** (критерий 8): титры после YOU WIN в оболочке. Новые `port/src/view/credits.ts` (`CREDITS_FILES`,
+  `paintCredits` — `data/credits/1…9.raw` в (0,0)) и `port/src/app/credits.ts` (листание по `cCreditBitmap::vslot2`: Space и
+  левая — следующая, Escape и правая — выход, после 9-й — меню); `app/session.ts`: `credits`, Ok окна YOU WIN → титры
+  (`openCredits`), прочие коды → меню (`toMenu`); в титрах партия стоит, `musicScreen` → null, курсор move.spn. Кадры = эталону
+  побитово (`tests/credits.test.ts`). Допущения — `stages/30-playthrough-2/out/assumptions.md`.
 - 2026-11-26, **этап 29** (баг человека №1): камера провинции — (1) `app/province-input.ts`: `ProvinceCtx.framed`
   (= `GameState.edgeFramed`, `session.ts provinceCtx`) — границы камеры `bound` → `boundView(…, framed)`: в бою рамки края нет
   (FUN_081d90a0 / FUN_081d9190 читают edgeMargin), камера доходит до точек входа (было: рамка всегда — свои у входа недостижимы);

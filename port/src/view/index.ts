@@ -6,6 +6,7 @@ export * from './button.ts';
 export * from './menu.ts';
 export * from './intro.ts';
 export * from './gameover.ts';
+export * from './credits.ts';
 export * from './shell.ts';
 export * from './realm/map.ts';
 export * from './realm/realm.ts';

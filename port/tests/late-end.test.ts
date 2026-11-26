@@ -21,7 +21,7 @@ import { firstDaily, hasRecord, hasScene, replayScene, sceneDir, sceneRecord, ty
 
 const W = 800, H = 600; // число: экран
 const POINTER_MAX = 40; // число: указатель мыши (move.spn) меньше 40×40
-const RETURN = 0x48; // число: eKeyCode Return
+const RETURN = 0x48, SPACE = 0x51; // число: eKeyCode Return, Space
 const FRAME_US = 83333; // число: кадр оболочки, мкс
 const CREDITS = 9; // число: картинок титров data/credits/1…9.raw ✅ С17 этапа 12
 
@@ -137,7 +137,10 @@ for (const sc of SCENES) {
       expect(app.gameOver?.code).toBe(sc.code);
       expect(day).toBe(ev(r, 'gameEnd')!.day);
       app.input({ kind: 'key', code: RETURN, qualifier: 0 });
-      expect(app.shell.screen).toBe('menu'); // ✅ эталон: Ok → (у победы — ролик и титры) → главное меню
+      // ✅ эталон: Ok → (у победы — ролик и титры) → главное меню; этап 30: ролик не играем, титры — 9 картинок по Space
+      expect(app.credits?.index ?? null).toBe(sc.credits ? 0 : null);
+      if (sc.credits) for (let i = 0; i < CREDITS; i++) app.input({ kind: 'key', code: SPACE, qualifier: 0 });
+      expect(app.shell.screen).toBe('menu');
       expect(app.game).toBeNull();
     });
   });

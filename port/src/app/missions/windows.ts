@@ -11,8 +11,8 @@
 //     модальное (+0x6e) — провинция под ним стоит ❓ (у окна свой цикл не разобран; как у cVOBattleStat — стоит).
 //   • после Ok время Realm идёт дальше ✅ (С3: после брифинга М11 1419/07/20 сутки дошли до брифинга М9 08/01); MissionInfo_Show
 //     таймер запирает, а отпирает ли — по коду ❓ (formulas.md §7.1) — порт не запирает (окно и так останавливает кадры).
-//   • конец партии (gameEnd/outcome) — окно view/gameover.ts в AppSession (этап 8); Ok → главное меню ✅ (С16, С17; титры и
-//     ролик end.mpg не показываются — «Вне этапа»).
+//   • конец партии (gameEnd/outcome) — окно view/gameover.ts в AppSession (этап 8); Ok → главное меню ✅ (С16, С17); у YOU WIN
+//     перед меню — титры (этап 30: app/credits.ts), ролик end.mpg не играем.
 
 import type { GameEvent, GameState, ModuleSet } from '../../core/index.ts';
 import { buttonsFrame, buttonsIdle, buttonsInput, pressedOf, type ButtonsState, type InputEvent, type Region } from '../../input/index.ts';
