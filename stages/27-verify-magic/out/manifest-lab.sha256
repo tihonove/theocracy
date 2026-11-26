@@ -1,3 +1,8 @@
+c928e38cb153d426f313f39c91f29b4e3c2aec1aa7a8cb75f563b5ab513b97c8  27-verify-magic/lab/moon1.json
+e2d7dd052a097bb019d5ee8294073237696ad8278ecfc05a233ae4e93be36b9d  27-verify-magic/lab/moon2.json
+8d317ee2f8aa41aad841cf822942fc07e07d1bdd1ed9d64bd84e5caef0bcffd0  27-verify-magic/lab/moon3.json
+dfa915faaa98c00c5c49413cd7ab363c557b2e812d7e6d218be697389574e809  27-verify-magic/lab/moon4.json
+bce17d47a8012c9e42ee78b0c9944de56b616642bed089f6f8150e7505e23be2  27-verify-magic/lab/moon5.json
 015b1e106328c493cf9d98fa183fd7e4126477fbf399a51134cfbae89e5bd883  27-verify-magic/lab/nature1.json
 b0e02b49ca6417035932fb82aadbc0c4636c591616878d0e6c93c78122ab75c9  27-verify-magic/lab/nature2.json
 b5135eed5a0336331998e341230924cc79fbd0db9d9324455d3ce26e838851db  27-verify-magic/lab/nature3.json
@@ -15,6 +20,11 @@ dfef498d3e0325911eae054b89a07be0f0e043add704b33c3017ffffa8df9a14  27-verify-magi
 fac10d2f53ab0cc75a4ca98dc6dfe6e6eb29bcb0e59e7c473bfd145d1c635283  27-verify-magic/lab/sun4.json
 88f7350bcf9149327d7ce310f749bceb6f88cbe2d73b00e5f4546bcdd78ea6bb  27-verify-magic/lab/sun5.json
 4f382f78907b49709417ad29e20652a4edda0db2e35530d5bdb552e1755ac246  27-verify-magic/lab/sun6.json
+e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magic/spells/moon1/start.tsg
+e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magic/spells/moon2/start.tsg
+e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magic/spells/moon3/start.tsg
+e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520  27-verify-magic/spells/moon4/start.tsg
+84db8666df46786344cae11852b973e1ad48ac0bece1d7134fdf26f18e5246cf  27-verify-magic/spells/moon5/start.tsg
 554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab  27-verify-magic/spells/nature1/start.tsg
 554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab  27-verify-magic/spells/nature2/start.tsg
 554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab  27-verify-magic/spells/nature3/start.tsg

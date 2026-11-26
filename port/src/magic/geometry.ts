@@ -57,6 +57,16 @@ export function frameCells(px: number, py: number, f: Frame, dy = 0): Generator<
   return rectCells(px + f[0], py + f[1] + dy, px + f[0] + f[2], py + f[1] + f[3] + dy);
 }
 
+/** «Середина» прямоугольника клеток a…b в пикселях (cSpell_Moon3::vslot8 0x82640d0, woundHit: posX/posY) 📖 ✅ этап 27
+ *  (сцена moon3): sy = ya + yb, sx = xa + xb; A = ⌊sy/2⌋ + sx; B = (sy + 1 < 0 ? trunc(sy/2) : trunc((sy + 1)/2)) − sx − 1;
+ *  x = trunc(16(A − B)/2), y = trunc(10(A + B)/2) (деление C — к нулю). */
+export function cellsMidPix(a: Pt, b: Pt): Pt {
+  const sy = a.y + b.y, sx = a.x + b.x;
+  const A = Math.floor(sy / 2) + sx; // число: (sy >> 1) — к −∞
+  const B = (sy + 1 < 0 ? Math.trunc(sy / 2) : Math.trunc((sy + 1) / 2)) - sx - 1; // число: деление C на 2
+  return { x: Math.trunc(((A - B) * PX_HALF) / 2), y: Math.trunc(((A + B) * PX_H) / 2) }; // число: /2 — середина
+}
+
 /** Рамки кадров анимации заклинания (файл без расширения; таблица из файлов игры — sprites.gen.ts). */
 export function spriteFrames(name: string): readonly Frame[] {
   const f = SPELL_SPRITES[name];
