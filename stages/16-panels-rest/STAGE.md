@@ -142,3 +142,4 @@
   `stages/11-ai/out/scenarios.md` (в ветке `stage/11-ai`, пока не принят).
 - 2026-11-15, менеджер этапа 17: у команд patrol и «понизить» появились исполнители (`combat/patrol.ts`, `orders.ts`);
   `tests/panels-v1.test.ts` — вместо `unhandled` на `manPatrol` теперь ждёт исполнения.
+- 2026-11-26, от этапа 22-music (сборка): `tests/panels-v2-settings.test.ts` — пропуск области `MUSIC_AREA` (ползунок музыки порта, в оригинале скрыт).

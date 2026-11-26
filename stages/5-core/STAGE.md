@@ -314,3 +314,4 @@
   (`cCDPlayer +0x90`; `FUN_0817b230` пишет, `FUN_0817b410` читает при создании партии/загрузке, без файла 1) 📖, см.
   `stages/22-music/out/music-code.md` §4. Ядро этап 22 не менял: музыка — `port/src/sound/music.ts` (вид), ГСЧ — свой экземпляр
   генератора ядра (`rndScaled`), симуляцию не трогает.
+- 2026-11-26, от этапа 22-music (сборка): `lab/views.ts` — `musicView`; `states/built/index.ts` — `MUSIC_STATES`; `vitest.config.ts` — `music-page.ts` в BROWSER_ONLY; `playwright.config.ts` — `music-user.spec.ts` в проекте build-user; `scripts/gen-assumptions.ts` — файлы этапа 22.
