@@ -109,6 +109,10 @@ node stages/30-playthrough-2/src/gen-assumptions-all.ts           # из кор�
 4,7 мин); повтор `lab.spec` + `playthrough-lab.spec` — 10/10 ✅ (`e2e-rerun.log`). В полном прогоне `landing-game` — тоже ✅
 (3465 кадров, 288,7 с, темп 100 %).
 
+После К6 (2026-11-27): полный прогон e2e — **101 из 101 с первого раза за 12,6 мин** (2 воркера, `e2e-final-2.log`); `lab.spec:27`
+ждёт открытия состояния 60 с и при зависании вкладки повторяет адрес в новой (замеры и причина — `assumptions.md`, К6), в этом
+прогоне повторов не было.
+
 Тяжёлое (Playwright, час автопрогона, полный `npm run check`) — по одному, под блокировкой эталона:
 `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock sh -c "cd port && <команда>"`.
 
