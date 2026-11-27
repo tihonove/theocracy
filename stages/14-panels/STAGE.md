@@ -272,3 +272,6 @@
 - 2026-11-15, от этапа 11: `tests/e2e/windows.spec.ts:27` нестабилен под нагрузкой — после клика по слоту Save `nameEdit.pos` читается раньше, чем появляется (undefined вместо 0); в одиночку проходит. Нужен `expect.poll`/ожидание вместо разового чтения.
 - 2026-11-26, от этапа 22-music (сборка): `view/panels/realm/settings.ts` — ползунок музыки порта (`MUSIC_SLIDER`, `MUSIC_AREA`, `SettingsUi.music?`, `SliderId` += `music`); рисуется только когда приложение передало громкость, кадры этапа прежние; `tests/realm-panels-frames.test.ts` — маска `MUSIC_AREA`.
 - 2026-11-26, от этапа 24 (кусок Б): строки `out/assumptions.md` «Окно подтверждения понизить — шлётся сразу» (таблица и раздел команд) устарели — окно сделано этапом 16 (В1, 2 кадра 100 %). Предупреждения cWarningMsg — не окна, а сообщения нижней полосы провинции (cVOProvMsgBar): сделаны этапом 24 (`port/src/app/msgbar.ts`, `warnings.ts`; кадры `work/24-ui-tails/msgbar`).
+- 2026-11-26, этап 30 (К4, исправлено): кнопки заклинаний панели человека (`view/panels/province/man-extra.ts`) — горячие клавиши
+  Insert, Delete, Home, End, PgUp, PgDn → кнопки 0…5 (✅ этапы 3, 9; c3 партии: Delete = Sun2); в порте их не было — заклинание
+  с клавиатуры не работало. Тест `tests/playthrough/p2-fixes.test.ts`. `stages/30-playthrough-2/out/scenarios.md`.

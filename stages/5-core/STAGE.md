@@ -346,3 +346,7 @@
   смотрит и `src/lab/**` и корневые `src/*.ts`; числа лаборатории помечены «число: …» (`lab/address.ts` SPEEDS, `session.ts`
   LOG_LIMIT, `main.ts` CHUNK, `boot.ts` LIST_MAX, `views.ts` 40/25, `node/work-plugin.ts` 404) — код не менялся.
   `src/platform/**` — вне сторожа с причиной (`NOT_CHECKED`: платформа не видит модуль параметров).
+- 2026-11-26, этап 30 (К4, исправлено): команда ядра `leaveProvince` — необязательное поле `camera` (x, y, вид, боковая панель):
+  `core/step.ts` пишет её в провинцию (viewX/viewY, enterView, panelToggle) — у оригинала камера живёт в cProvince (+0x40dc0…),
+  ✅ c3 (prespell.tsg — камера визита). `core/runner.ts`: `terrain` звуку — с рамкой края такта (`state.edgeFramed`, как step.ts):
+  в бою фон звучал по карте с рамкой (молчал весь визит). Тесты `tests/playthrough/p2-fixes.test.ts`, `p2-sound`; `stages/30-playthrough-2/out/scenarios.md`.
