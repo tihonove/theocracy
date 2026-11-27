@@ -176,6 +176,8 @@ const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.b
 /** Что оболочке нужно знать о карте Realm (провинция под точкой) — даёт приложение (вид по маске карты). */
 export interface ShellHit {
   provinceAt(x: number, y: number): number | null;
+  /** Пускает ли правый клик по карте в провинцию (FUN_081a9500, app/realm-enter.ts); нет — пускает (лаборатория, тесты). */
+  canEnter?(province: number): boolean;
   /** Значение шкалы времени, если точка — на ползунке. */
   scaleAt?(x: number, y: number): number | null;
   /** Дата партии — имя позиции по умолчанию (✅ кадр save-name). */
@@ -255,11 +257,12 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (rr.actions.some(a => a.type === 'quitGame')) st = goto(st, 'menu', cursorFrames); // Yes окна выхода cVOExit
     if (rr.handled) return { state: st, actions };
   }
-  // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::Notify), клик по ползунку — шкала
+  // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::vslot2 → FUN_081a9500(…, 1)): только в свою без
+  // осад или «под атакой», иначе ничего (этап 30, К6 ✅ эталон: чужие 11 и 22 новой партии); клик по ползунку — шкала
   if (st.screen === 'realm' && e.kind === 'down' && hit) {
     if (e.button === RIGHT) {
       const p = hit.provinceAt(e.x, e.y);
-      if (p !== null) { st = goto(st, 'game', cursorFrames); st.province = p; actions.push({ type: 'enterProvince', province: p }); return { state: st, actions }; }
+      if (p !== null && (hit.canEnter?.(p) ?? true)) { st = goto(st, 'game', cursorFrames); st.province = p; actions.push({ type: 'enterProvince', province: p }); return { state: st, actions }; }
     } else if (e.button === 0) {
       const v = hit.scaleAt?.(e.x, e.y) ?? null;
       if (v !== null) { actions.push({ type: 'timeScale', value: v }); st.sliderDrag = v; }

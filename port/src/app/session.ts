@@ -70,6 +70,7 @@ import { teamDragMan, teamFrame, teamHelpText, teamViewOf } from './teamhandler.
 import { paintManPointer, teamFiles, teamPanel, teamPressed } from '../view/panels/windows/index.ts';
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 import { WARNING_NOMANTYPE } from './keysel.ts';
+import { mapEnterAllowed } from './realm-enter.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -195,6 +196,7 @@ export class AppSession {
   private hit(): ShellHit {
     return {
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
+      canEnter: p => !!this.game && mapEnterAllowed(this.game.state.save, p), // FUN_081a9500 (этап 30, К6)
       scaleAt: (x, y) => realmSliderAt(this.res, x, y),
       scaleAtX: x => {
         const w = this.res.image(SLIDER.img).width;
