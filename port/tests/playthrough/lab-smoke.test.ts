@@ -1,0 +1,96 @@
+// Этап 30, К5 (критерий 4): дымовой прогон лаборатории в node — КАЖДЫЙ вид реестра (src/lab/views.ts VIEWS) открывается
+// по своему адресу (tests/playthrough/lib/lab-smoke.ts; нет строки — state=init): сессия (openSession, как main.ts лаборатории,
+// с крючком open вида), render вида в подставной контейнер (тот же код, что в браузере), кадры выведены, ошибок нет.
+// Новый вид в реестре прогоняется сам. Браузерный двойник — tests/e2e/playthrough-lab.spec.ts («все виды»).
+import { readFileSync } from 'node:fs';
+import { afterAll, describe, expect, it } from 'vitest';
+import { buildCatalog, type StateSource } from '../../src/lab/catalog.ts';
+import { parseAddress } from '../../src/lab/address.ts';
+import { openSession } from '../../src/lab/session.ts';
+import { findView, VIEWS } from '../../src/lab/views.ts';
+import { readBattleDescs, readOracleDescs, workFileStatus } from '../../src/lab/node/work-plugin.ts';
+import { diskFiles } from '../../src/platform/node/disk.ts';
+import { SMOKE_ADDRESS, smokeAddress } from './lib/lab-smoke.ts';
+
+/** Подставной элемент: innerHTML создаёт по элементу на каждый id="…" (и canvas), querySelector находит их рекурсивно. */
+class FakeEl {
+  readonly kids: FakeEl[] = [];
+  dataset: Record<string, string> = {};
+  textContent = '';
+  className = '';
+  puts = 0;
+  private html = '';
+  readonly tag: string;
+  readonly id: string;
+  readonly all: FakeEl[];
+  constructor(tag: string, id: string, all: FakeEl[]) { this.tag = tag; this.id = id; this.all = all; all.push(this); }
+  get innerHTML() { return this.html; }
+  set innerHTML(v: string) {
+    this.html = v;
+    this.kids.length = 0;
+    for (const m of v.matchAll(/<([a-z0-9]+)\b([^>]*)>/gi)) {
+      const id = /\bid="([^"]+)"/.exec(m[2])?.[1] ?? '';
+      if (id || m[1].toLowerCase() === 'canvas') this.kids.push(new FakeEl(m[1].toLowerCase(), id, this.all));
+    }
+  }
+  querySelector(sel: string): FakeEl | null {
+    const [, tag, id] = /^([a-z0-9]*)(?:#([\w-]+))?$/i.exec(sel) ?? [];
+    for (const k of this.kids) {
+      if ((!tag || k.tag === tag.toLowerCase()) && (!id || k.id === id)) return k;
+      const d = k.querySelector(sel);
+      if (d) return d;
+    }
+    return null;
+  }
+  querySelectorAll(): FakeEl[] { return []; }
+  addEventListener(): void {}
+  dispatchEvent(): boolean { return true; }
+  contains(): boolean { return false; }
+  insertAdjacentHTML(_where: string, h: string): void { const keep = [...this.kids]; this.innerHTML = this.html + h; this.kids.unshift(...keep.filter(k => !this.kids.includes(k))); }
+  getContext() {
+    return { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => { this.puts++; }, drawImage() {}, fillRect() {}, clearRect() {} };
+  }
+}
+
+const src: StateSource = {
+  files: diskFiles(),
+  async work(f) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; },
+  human: () => null,
+};
+const cat = buildCatalog(readOracleDescs(), [], readBattleDescs()); // как main.ts лаборатории: ORACLE + BATTLES (late/*, battle/*, magic/*)
+const g = globalThis as unknown as { location?: { search: string } };
+const saved = g.location;
+afterAll(() => { g.location = saved; });
+
+const SETTLE_MS = 120_000; // число: предел ожидания кадра вида (тяжёлые — бой с записью эталона)
+
+describe('лаборатория: дымовой прогон всех видов реестра (node)', () => {
+  it('у каждой строки таблицы адресов есть вид в реестре (нет мёртвых строк)', () => {
+    expect(Object.keys(SMOKE_ADDRESS).filter(v => !findView(v))).toEqual([]);
+    expect(VIEWS.length).toBeGreaterThanOrEqual(64); // число: видов в реестре на конец спринта 4
+  });
+
+  it.each(VIEWS.map(v => [v.id]))('%s: открывается, render без ошибок, кадры выведены', async id => {
+    const q = smokeAddress(id);
+    g.location = { search: `?${q}` }; // параметры вида (page, prov, at, …) — из адреса страницы, как в браузере
+    const view = findView(id)!;
+    const s = await openSession(cat, src, parseAddress(q), undefined, view.open?.bind(view));
+    const all: FakeEl[] = [];
+    const root = new FakeEl('div', 'view', all);
+    view.render(root as unknown as HTMLElement, s);
+    const statuses = () => all.filter(e => e.id === 'frame-status');
+    const t0 = Date.now();
+    const pending = () => !root.innerHTML || statuses().some(e => !e.textContent && !e.className); // таблицы (sound, music) — асинхронно
+    while (pending() && Date.now() - t0 < SETTLE_MS) await new Promise(r => setTimeout(r, 20)); // число: опрос, мс
+    const errs = statuses().filter(e => e.className === 'err').map(e => e.textContent);
+    expect(errs, q).toEqual([]);
+    expect(all.filter(e => /error$/.test(e.id)).map(e => e.id), `${q}: ${root.innerHTML.slice(0, 300)}`).toEqual([]); // snd-error, mus-error, …
+    expect(statuses().filter(e => !e.textContent), `${q}: кадр не выведен`).toEqual([]);
+    const canvases = all.filter(e => e.tag === 'canvas' && e.id === 'frame');
+    for (const c of canvases) expect(c.puts, `${q}: canvas#frame`).toBeGreaterThan(0);
+    expect(root.innerHTML.length + canvases.length, `${q}: пусто`).toBeGreaterThan(0);
+    // второй render (после шага) — тоже без исключений
+    s.step();
+    view.render(root as unknown as HTMLElement, s);
+  }, 300_000);
+});

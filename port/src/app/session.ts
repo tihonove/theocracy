@@ -21,7 +21,7 @@ import {
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
-import { menOf, readGameSettings, writeGameSettings, type Province, type UiSound } from '../core/index.ts';
+import { menOf, readGameSettings, readSave, writeGameSettings, type Province, type UiSound } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelCtx, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
 import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
@@ -306,6 +306,23 @@ export class AppSession {
     const out: (string | null)[] = [];
     for (let i = 0; i < SAVE_SLOTS; i++) out.push(slotTitle((await this.saves.get(slotPath(i))) ?? null));
     return out;
+  }
+
+  /** Этап 30 (мостик страницы игры, не правило игры): положить свой .tsg (сохранённый лабораторией, снятый с эталона) в слот
+   *  хранилища — дальше Load главного меню, как своё сохранение. slot не задан — первый пустой; пустых нет — ошибка.
+   *  Не читается ядром (readSave) — ошибка, слот не трогается. → номер слота (0…9). */
+  async importSave(bytes: Uint8Array, slot?: number): Promise<number> {
+    readSave(bytes); // бросает на чужом файле
+    let i = slot;
+    if (i === undefined) {
+      const slots = await this.listSlots();
+      i = slots.indexOf(null);
+      if (i < 0) throw new Error(`все ${SAVE_SLOTS} слотов заняты — выбери слот`);
+    }
+    if (!Number.isInteger(i) || i < 0 || i >= SAVE_SLOTS) throw new Error(`нет слота ${i}`);
+    await this.saves.putMany([[slotPath(i), bytes]]);
+    if (this.shell.screen === 'load' || this.shell.screen === 'save') this.shell = { ...this.shell, slots: await this.listSlots() }; // экран слотов открыт — подписи заново
+    return i;
   }
 
   /** Событие ввода. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */

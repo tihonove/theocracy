@@ -7,7 +7,7 @@ import { bootGameFiles, GAME_FILES_MODE } from '../lab/boot.ts';
 import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
-import { frameToRgba, SCREEN_H, SCREEN_W } from '../view/index.ts';
+import { frameToRgba, SAVE_SLOTS, SCREEN_H, SCREEN_W } from '../view/index.ts';
 import { loadNormalize, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
 import { PLAY_MODULES, REGISTRY } from '../registry.ts';
@@ -74,6 +74,24 @@ async function main(): Promise<void> {
     music: () => ({ mode: app.music.state.mode, on: app.music.state.on, rnd: app.music.state.rng.count, volume: app.musicVolume,
       actual: app.music.player.actualTrack(), player: mus.web.state(), notice: mus.notice.said, tracks: mus.opened.source.tracks() }),
   };
+
+  // этап 30: мостик «свой .tsg в слот» (сохранение лаборатории, эталона) — затем Load главного меню (AppSession.importSave)
+  const openSlot = document.getElementById('open-slot') as HTMLSelectElement, openStatus = document.getElementById('open-status')!;
+  for (let i = 0; i < SAVE_SLOTS; i++) openSlot.insertAdjacentHTML('beforeend', `<option value="${i}">${i + 1}</option>`);
+  document.getElementById('open-tsg')!.addEventListener('change', async ev => {
+    const inp = ev.target as HTMLInputElement, f = inp.files?.[0];
+    if (!f) return;
+    try {
+      const i = await app.importSave(new Uint8Array(await f.arrayBuffer()), openSlot.value === '' ? undefined : Number(openSlot.value));
+      openStatus.textContent = `${f.name} → слот ${i + 1}`;
+      openStatus.className = '';
+    } catch (e) {
+      openStatus.textContent = `${f.name}: ${e instanceof Error ? e.message : String(e)}`;
+      openStatus.className = 'err';
+    }
+    inp.value = '';
+    inp.blur(); // клавиши (Space — титры) — игре, не полю файла (mousedown по canvas фокус не забирает)
+  });
 
   const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
   const send = (e: InputEvent) => app.input(e);
