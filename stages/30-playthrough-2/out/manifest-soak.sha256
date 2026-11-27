@@ -10,3 +10,13 @@ b016064f209ea49edbec10829410446a21d7aa30c0d943dd92fd8b64a67f373a  work/30-playth
 7cb25ca79c08b6db5fabf2ef8982295d3597569aa5791caa8526835443aeeb10  work/30-playthrough-2/logs/soak-node.log
 0bde5838f63aefd50ccf41d95ad02155d51af39d4913edab04298f9aee8e86d6  work/30-playthrough-2/logs/soak-browser.log
 ece1c2c31eaea54f8e95086086b1c985fcfe6996f0adca7d871b8b14777f76e1  work/30-playthrough-2/logs/soak-browser-dump.log
+075b2a7c7e4edd318d8dcebd2d6c78fac19b5581471fc4caac9421cb5f812ef3  work/30-playthrough-2/soak/browser-hour-k6.json
+2a06e583d82299fd3671bd9691fd45c1d2e7ed0124af7f9ca91a1829f6584a70  work/30-playthrough-2/logs/soak-browser-k6.log
+1015a9c4cded96d326e42b8c4023b25bbde5bcc397c07c460c1c0d66b19a592f  work/0-oracle/runs/k6-new-11/game.tlog
+26f7546b29e86eb95877623484f009bbf5a5534d9c487175b571b7e1eb5b3eaf  work/0-oracle/runs/k6-new-11/r11.png
+bde6b0c6cf927cc307e8f20e486f9281852f30e59e2e3fe3489f7d2a2f13373a  work/0-oracle/runs/k6-new-11/r22.png
+84baefa4195c82c3b76bbe89e80a0d34251aa50a0704dcb4e7a542e96a7c55f2  work/0-oracle/runs/k6-new-11/p25.png
+307cc728928dff48b69e134ca7fc3e77a349156b72b530cc3e6d86116060c14e  work/0-oracle/runs/k6-crash-11/game.tlog
+f5510580f31023ef95a4b9f6beb39b0be1506a2b4ff92e6aa6cd0869848ded85  work/0-oracle/runs/k6-crash-11/r11.png
+a8aa2fe84081a5838dfb9f9f8089d8a5213627c42a6f3d3033f177a54f1d26e3  work/0-oracle/runs/k6-crash-11/p25.png
+0adc8e91f6a926c0f92b8411628f1151ef51032a2d5fee438570a86bf548ac01  work/30-playthrough-2/k6/zz-timing-lab.spec.ts
