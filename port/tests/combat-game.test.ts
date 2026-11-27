@@ -153,6 +153,10 @@ describe('страница игры: бой, окно итогов, конец �
     app.input({ kind: 'down', x: ok.x + 5, y: ok.y + 5, button: 0, qualifier: 0 });
     app.input({ kind: 'up', x: ok.x + 5, y: ok.y + 5, button: 0, qualifier: 0 });
     expect(app.gameOver).toBeNull();
+    // YOU WIN: Ok → титры (этап 30, FUN_08145920), Escape (код 1, cCreditBitmap::vslot2) — в меню
+    expect(app.credits?.index).toBe(0);
+    app.input({ kind: 'key', code: 1, qualifier: 0 }); // число: eKeyCode Escape
+    expect(app.credits).toBeNull();
     expect(app.shell.screen).toBe('menu');
   });
 });
