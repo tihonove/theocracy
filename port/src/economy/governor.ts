@@ -88,7 +88,7 @@ export function setJobKeepSum(p: Province, job: number, value: number): boolean 
     if (!x.unk10) continue;
     if (x.type === job || x.flag) left -= x.value; else rest += x.value;
   }
-  if (left < 0) { j.value += left; left = 0; }
+  if (left < 0) { j.value = (j.value + left) & U16; left = 0; } // (short)(+0x12) += (short)iVar6 — ushort, как у оригинала 📖
   for (const x of p.jobs)
     if (x.type !== job && x.unk10 && !x.flag) x.value = rest === 0 ? 1 : Math.trunc((x.value * left) / rest) & U16;
   return true;

@@ -3,7 +3,8 @@
 // приказы людям, строй, заклинания, жертвы пирамиды, вход/выход провинции, время, поход, приказы отрядам, караван,
 // лимиты склада, дипломатия; плюс действие прогона «сохранить → загрузить» (байты .tsg, как слот).
 // «Допустимая» — команда игрока над тем, что у него есть (свои провинция, постройка, люди, отряд; цель — существующая),
-// с полями в пределах, которые даёт интерфейс. Исполнитель вправе отказать (unhandled, buildRefused) — как серой кнопке
+// с полями в пределах, которые даёт интерфейс. Этап 30: setJob (cJobHandler::SetJob) убран — интерфейс игрока его не шлёт
+// (только ползунок SetJobKeepSum); с замком работ он давал недостижимое игроком Σзапертых > 10000 (вес за 15 бит .tsg). Исполнитель вправе отказать (unhandled, buildRefused) — как серой кнопке
 // или занятому месту в оригинале; прогон считает такие отказы, но не падает.
 // Свой генератор случайных чисел (mulberry32) — у партии свой ГСЧ (RandomServer), прогон его не трогает.
 import {
@@ -44,13 +45,17 @@ const PLACE_TRIES = 40; // число: попыток найти место (с�
 /** Типы команд, которые генератор умеет давать (для отчёта и исключений). */
 export const GEN_KINDS = [
   // провинция
-  'build', 'demolish', 'assignWorkers', 'educate', 'educationCount', 'setJob', 'jobSlider', 'jobLock', 'governor', 'buyGovernor',
+  'build', 'demolish', 'assignWorkers', 'educate', 'educationCount', 'jobSlider', 'jobLock', 'governor', 'buyGovernor',
   'upgradePalace', 'provinceInfo', 'trashResource', 'leaveBuilding', 'manMove', 'manToBuilding', 'manLeave', 'manStop', 'manGuard',
   'manAttack', 'manPatrol', 'menGroup', 'leaveSquad', 'formation', 'menOrder', 'cast', 'sacrifice', 'ceremony', 'dropItem',
   'manPickUp', 'provinceEmulate', 'provinceEscape', 'leaveProvince',
+  // этап 30, К5: команды спринта 4 — окно построений TeamHandler (этап 32), наборы Ctrl+цифра, Ctrl+d, выделение,
+  // кнопка дворца (этапы 14–16); setEducation и setGovernor — команды окон панелей, исполнитель ядра их не берёт (unhandled)
+  'teamAdd', 'teamPlace', 'teamLayout', 'teamCopy', 'teamSetGrid', 'teamGridCustom', 'teamAssemble', 'manSetStore', 'menKill',
+  'manSelect', 'assignMen',
   // Realm
   'enterProvince', 'resume', 'pause', 'timeScale', 'speedKey', 'march', 'unitGo', 'unitTent', 'unitEnter', 'caravanTrade',
-  'caravanCargo', 'setStoreLimit', 'diplomacy', 'diplomacyOffer',
+  'caravanCargo', 'setStoreLimit', 'diplomacy', 'diplomacyOffer', 'caravanDump',
   // прогон
   'saveLoad',
 ] as const;
@@ -71,6 +76,10 @@ const SQUAD_MAX = 12; // число: сколько людей брать в п�
 const NEAR = 6; // число: разброс клетки приказа вокруг человека (своё)
 const DIP_NO_CONSENT = ['declareWar', 'breakAlliance', 'terminateTradeTreaty', 'closeBorders'] as const; // realm/diplomacy.ts NO_CONSENT
 const DIP_OFFERS = ['requestPeace', 'offerAlliance', 'offerTradeTreaty', 'openBorders', 'requestAid'] as const; // realm/diplomacy.ts OFFERS
+const GRIDS = 4; // число: сеток строя командира (combat/team.ts GRIDS: SetActFormation «bad formation index» при > 3)
+const GRID_SIZE = 11; // число: сетка строя 11×11 (combat/squad.ts SIZE, cFormationLeader +0x1e0/+0x1e4)
+const TEMPLATES = 6; // число: шаблоны раскладки 0…5, −1 — «свой» (combat/team.ts teamLayout)
+const MAN_SETS = 10; // число: наборов Ctrl+цифра (combat/team.ts MAN_SETS)
 const ORDERS = [['stop', 0x14], ['holdpos', 0x16], ['promote', 0x23], ['demote', 0x24]] as const; // число: коды трубы команд провинции (panels/province/man.ts)
 
 const alive = (m: Man): boolean => m.cur[0] > 0;
@@ -97,25 +106,31 @@ function choose(r: Rand, kinds: readonly (readonly [GenKind, number])[], exclude
 
 // число: веса — своё распределение прогона (не баланс): приказы людям и стройка чаще, выход и сохранение реже
 const PROV_KINDS: readonly (readonly [GenKind, number])[] = [
-  ['build', 8], ['demolish', 1], ['assignWorkers', 4], ['educate', 3], ['educationCount', 1], ['setJob', 2], ['jobSlider', 2], // число: веса
+  ['build', 8], ['demolish', 1], ['assignWorkers', 4], ['educate', 3], ['educationCount', 1], ['jobSlider', 4], // число: веса
   ['jobLock', 1], ['governor', 1], ['buyGovernor', 1], ['upgradePalace', 1], ['provinceInfo', 1], ['trashResource', 1], // число: веса
   ['leaveBuilding', 1], ['manMove', 8], ['manToBuilding', 3], ['manLeave', 2], ['manStop', 1], ['manGuard', 1], ['manAttack', 4], // число: веса
   ['manPatrol', 1], ['menGroup', 2], ['leaveSquad', 1], ['formation', 1], ['menOrder', 2], ['cast', 4], ['sacrifice', 1], // число: веса
   ['ceremony', 1], ['dropItem', 1], ['manPickUp', 1], ['provinceEmulate', 1], ['provinceEscape', 1], ['leaveProvince', 3], // число: веса
+  ['teamAdd', 1], ['teamPlace', 1], ['teamLayout', 1], ['teamCopy', 1], ['teamSetGrid', 1], ['teamGridCustom', 1], ['teamAssemble', 1], // число: веса
+  ['manSetStore', 1], ['menKill', 1], ['manSelect', 2], ['assignMen', 1], // число: веса
 ];
 const REALM_KINDS: readonly (readonly [GenKind, number])[] = [
   ['enterProvince', 10], ['resume', 6], ['pause', 1], ['timeScale', 2], ['speedKey', 2], ['march', 2], ['unitGo', 3], ['unitTent', 3], // число: веса
-  ['unitEnter', 3], ['caravanTrade', 2], ['caravanCargo', 1], ['setStoreLimit', 1], ['diplomacy', 2], ['diplomacyOffer', 2], ['saveLoad', 2], // число: веса
+  ['unitEnter', 3], ['caravanTrade', 2], ['caravanCargo', 1], ['setStoreLimit', 1], ['diplomacy', 2], ['diplomacyOffer', 2], ['saveLoad', 2], ['caravanDump', 1], // число: веса
 ];
 
 /** Одно случайное действие игрока по состоянию (null — подходящего нет: например, нет людей). */
 export function genAction(s: GameState, r: Rand, w: GenWorld, exclude: ReadonlySet<string> = new Set()): SoakAction | null {
-  const kind = choose(r, s.screen.kind === 'province' ? PROV_KINDS : REALM_KINDS, exclude);
-  if (!kind) return null;
-  if (kind === 'saveLoad') return { kind: 'saveLoad' };
-  const c = s.screen.kind === 'province' ? provinceCommand(s, s.screen.province, kind, r, w) : realmCommand(s, kind, r);
-  return c ? { kind: 'command', command: c } : null;
+  for (let k = 0; k < GEN_TRIES; k++) { // этап 30: неподходящий тип (нет отрядов, жрецов) — ещё попытка, как игрок выбрал бы другое
+    const kind = choose(r, s.screen.kind === 'province' ? PROV_KINDS : REALM_KINDS, exclude);
+    if (!kind) return null;
+    if (kind === 'saveLoad') return { kind: 'saveLoad' };
+    const c = s.screen.kind === 'province' ? provinceCommand(s, s.screen.province, kind, r, w) : realmCommand(s, kind, r);
+    if (c) return { kind: 'command', command: c };
+  }
+  return null;
 }
+const GEN_TRIES = 3; // число: попыток выбрать подходящее действие (своё, этап 30)
 
 function provinceCommand(s: GameState, province: number, kind: GenKind, r: Rand, w: GenWorld): Command | null {
   const g = s.save.game, p = g.realm.provinces.items[province], tribe = PLAYER;
@@ -152,7 +167,6 @@ function provinceCommand(s: GameState, province: number, kind: GenKind, r: Rand,
       return { type: 'educate', ...base, building: b.index, caste: int(r, CASTES.length), count: int(r, 10) }; // число: до 9 (своё)
     }
     case 'educationCount': { const b = bld(x => !!x.pyramid); return b && own ? { type: 'educationCount', ...base, building: b.index, delta: r() < 0.5 ? 1 : -1 } : null; } // число: доля
-    case 'setJob': { const j = pick(r, p.jobs); return j && own ? { type: 'setJob', ...base, job: j.type, value: int(r, JOB_MAX + 1) } : null; }
     case 'jobSlider': { const j = pick(r, p.jobs); return j && own ? { type: 'jobSlider', ...base, job: j.type, value: int(r, JOB_MAX + 1) } : null; }
     case 'jobLock': { const j = pick(r, p.jobs); return j && own ? { type: 'jobLock', ...base, jobs: [j.type] } : null; }
     case 'governor': return own ? { type: 'governor', ...base, on: r() < 0.5 } : null; // число: доля
@@ -212,6 +226,28 @@ function provinceCommand(s: GameState, province: number, kind: GenKind, r: Rand,
       const it = pick(r, items);
       return it && placed.length ? { type: 'manPickUp', ...base, men: someMen(r, placed), item: it.index } : null;
     }
+    case 'teamAdd': case 'teamPlace': case 'teamLayout': case 'teamCopy': case 'teamSetGrid': case 'teamGridCustom': case 'teamAssemble': {
+      const l = p.men[tribe], grs = l ? l.groups.filter(gr => alive(gr.leader)) : [];
+      const gr = pick(r, grs);
+      if (!gr) return null;
+      const leader = gr.leader.index, grid = int(r, GRIDS);
+      switch (kind) {
+        case 'teamAdd': { const m = pick(r, placed.filter(x => x !== gr.leader)); return m ? { type: 'teamAdd', ...base, leader, man: m.index } : null; }
+        case 'teamPlace': { const m = pick(r, gr.members.filter(alive)); return m ? { type: 'teamPlace', ...base, man: m.index, x: int(r, GRID_SIZE), y: int(r, GRID_SIZE) } : null; }
+        case 'teamLayout': return { type: 'teamLayout', ...base, leader, grid, template: int(r, TEMPLATES + 1) - 1 };
+        case 'teamCopy': return { type: 'teamCopy', ...base, leader, from: grid, to: int(r, GRIDS) };
+        case 'teamSetGrid': return { type: 'teamSetGrid', ...base, leader, grid };
+        case 'teamGridCustom': return { type: 'teamGridCustom', ...base, leader };
+        default: return { type: 'teamAssemble', ...base, leader };
+      }
+    }
+    case 'manSetStore': return placed.length ? { type: 'manSetStore', ...base, set: int(r, MAN_SETS), men: someMen(r, placed) } : null;
+    case 'menKill': return placed.length ? { type: 'menKill', ...base, men: [pick(r, placed)!.index] } : null; // Ctrl+d — по одному (иначе партия кончается сразу)
+    case 'manSelect': return placed.length ? { type: 'manSelect', ...base, men: someMen(r, placed) } : null;
+    case 'assignMen': {
+      const b = bld(x => !x.underConstruction); if (!b || !own) return null;
+      return { type: 'assignMen', ...base, building: b.index, caste: pick(r, [...new Set(men.map(m => m.caste))]) ?? 0, add: r() < 0.6 }; // число: доля
+    }
     case 'provinceEmulate': return { type: 'provinceEmulate', ...base };
     case 'provinceEscape': return { type: 'provinceEscape', ...base };
     case 'leaveProvince': return { type: 'leaveProvince' };
@@ -250,6 +286,10 @@ function realmCommand(s: GameState, kind: GenKind, r: Rand): Command | null {
     case 'caravanCargo': {
       const u = pick(r, units); if (u === undefined) return null;
       return { type: 'caravanCargo', tribe, unit: u, resource: int(r, RESOURCES_CARGO), delta: r() < 0.6 ? 1 : -1 }; // число: доля
+    }
+    case 'caravanDump': {
+      const u = pick(r, units); if (u === undefined) return null;
+      return { type: 'caravanDump', tribe, unit: u, resource: int(r, RESOURCES_CARGO) };
     }
     case 'setStoreLimit': {
       const i = pick(r, ownIdx); if (i === undefined) return null;
