@@ -86,7 +86,9 @@ npx vitest run tests/playthrough/soak.test.ts                     # укороч
 THEO_FULL=1 SOAK_SEEDS=1,2,3 npx vitest run tests/full/soak-hour.test.ts   # час игры (43 200 тактов) на сид
 SOAK_MS=3600000 SOAK_SEED=30 SOAK_OUT=<файл> E2E_PORT=5289 npx playwright test tests/e2e/soak-game.spec.ts --project dev   # час в браузере
 ```
-Результаты, сиды, что гонялось — [`soak.md`](soak.md).
+Результаты, сиды, что гонялось — [`soak.md`](soak.md). Итог К5: Node — 3 сида × час, **0 падений**; браузер — час, игровой
+цикл жив, но **одна ошибка** (69 раз): правый клик по провинции 11 новой партии (там два чужих племени) — исключение боевого ИИ
+«More than one tribe on the province», вход не состоялся. Не исправлено (нужно правило входа оригинала) — `soak.md`.
 
 ## (ж) Проверки этапа
 
@@ -101,7 +103,10 @@ node stages/30-playthrough-2/src/gen-assumptions-all.ts           # из кор�
 ```
 Итог на дереве К5 (2026-11-27, журналы `work/30-playthrough-2/logs/`): `win-game` + `credits-lab` — 3/3 ✅ (`e2e-win.log`);
 `landing-game` отдельно — ✅ 5,2 мин, бой 3466 кадров = 288,8 с, темп 100 % оригинала (`e2e-landing.log`); полный прогон e2e —
-E2E_RESULT
+**99 из 101 за 12,8 мин** (2 воркера, `e2e-final.log`): `lab.spec:27` — переход на `built/punt-32` не кончился за 30 с
+под нагрузкой (отдельно — ✅ 1,9 мин), дым всех видов — адрес `magic-exact` без записи эталона (исправлен адрес, отдельно ✅
+4,7 мин); повтор `lab.spec` + `playthrough-lab.spec` — 10/10 ✅ (`e2e-rerun.log`). В полном прогоне `landing-game` — тоже ✅
+(3465 кадров, 288,7 с, темп 100 %).
 
 Тяжёлое (Playwright, час автопрогона, полный `npm run check`) — по одному, под блокировкой эталона:
 `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock sh -c "cd port && <команда>"`.
@@ -118,5 +123,6 @@ E2E_RESULT
 
 - Звуковые расхождения З-1, З-2, З-4, З-5, З-7, З-11 и хвост боя b32 (Б-1) — `scenarios.md`, «Расхождения»; предложены этапом
   (`sprints/sprint-4.md`, «Предложенные этапы»).
+- Вход правым кликом в провинцию 11 новой партии — ошибка боевого ИИ (`soak.md`, «Найдено и не исправлено»).
 - Что в порте заметно отличается от оригинала или не сверено — [`assumptions-all.md`](assumptions-all.md), «Самое важное для
   играющего»; допущения этого этапа — [`assumptions.md`](assumptions.md).

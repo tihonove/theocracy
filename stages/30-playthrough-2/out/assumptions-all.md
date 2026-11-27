@@ -85,10 +85,10 @@
 | [27-verify-magic](#этап-27-verify-magic) | [`stages/27-verify-magic/out/assumptions.md`](../../../stages/27-verify-magic/out/assumptions.md) | 15 | 15 | 12 |
 | [28-verify-late](#этап-28-verify-late) | [`stages/28-verify-late/out/assumptions.md`](../../../stages/28-verify-late/out/assumptions.md) | 9 | 2 | 10 |
 | [29-feedback-2](#этап-29-feedback-2) | [`stages/29-feedback-2/out/assumptions.md`](../../../stages/29-feedback-2/out/assumptions.md) | 6 | 2 | 0 |
-| [30-playthrough-2](#этап-30-playthrough-2) | [`stages/30-playthrough-2/out/assumptions.md`](../../../stages/30-playthrough-2/out/assumptions.md) | 6 | 3 | 6 |
+| [30-playthrough-2](#этап-30-playthrough-2) | [`stages/30-playthrough-2/out/assumptions.md`](../../../stages/30-playthrough-2/out/assumptions.md) | 6 | 4 | 6 |
 | [31-ui-tails-2](#этап-31-ui-tails-2) | [`stages/31-ui-tails-2/out/assumptions.md`](../../../stages/31-ui-tails-2/out/assumptions.md) | 30 | 21 | 32 |
 | [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 24 | 19 | 39 |
-| **всего** | 28 документов | 1402 | 500 | 559 |
+| **всего** | 28 документов | 1402 | 501 | 559 |
 
 <a id="этап-5-core"></a>
 
@@ -4062,6 +4062,10 @@ VLine (x + w − 1) ставит точку в x − 1. Маска полос е
 | автопрогон: `setJob` убран | `cJobHandler::SetJob` интерфейс игрока не шлёт (только ползунок `SetJobKeepSum`); вместе с замком работ давал Σзапертых > 10000 — вес ползунка за 15 бит `.tsg`, сохранение → загрузка не те же байты (сид 2 укороченного) | у оригинала так же (15 бит веса в файле) — не сверено |
 | `SetJobKeepSum`: сдвиг веса | `(short)(+0x12) += (short)остаток` — ushort (`& 0xffff`), было: отрицательный вес (0x80b8e50 📖) | эталоном не проверялось (состояние почти недостижимо) |
 | браузерный автопрогон: клавиши | добавлены l, t, Alt+h, F9–F12, Insert/Home/End/PgUp/PgDn, Ctrl+1/2/d | — |
+| вход в провинцию 11 новой партии (два чужих племени) | исключение SetupBattleAI (как Fatal оригинала 📖), вход не состоялся; не исправлено | войти туда у оригинала нельзя или боевой ИИ не ставится — не разобрано, эталоном не проверено (`soak.md`) |
+
+Не сделано (К5): падение входа в 11 (выше) — во «Входящих» этапов 6 и 17; e2e `lab.spec:27` на грани под нагрузкой полного
+прогона (2 воркера: переход на `built/punt-32` > 30 с; отдельно 1,9 мин) — тест не менялся.
 
 <a id="этап-31-ui-tails-2"></a>
 
