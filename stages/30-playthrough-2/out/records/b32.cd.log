@@ -1,0 +1,41 @@
+# record b32: сквозная партия этапа 30, кусок b32 (play2_oracle.py)
+# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)
+# tracks 1:data:226817 2:audio:18589 3:audio:9558 4:audio:12623 5:audio:21584 6:audio:9458 7:audio:8120 8:audio:18529
+f=0 pf=0 ms=75 th=main cat=-1 on=-1 rnd=0 ev=stop r=0
+f=1 pf=0 ms=85 th=main cat=4 on=1 rnd=0 ev=cat
+f=1 pf=0 ms=87 th=main cat=0 on=1 rnd=0 ev=subchnl st=0x15 trk=1 act=0 r=0
+f=1 pf=0 ms=87 th=main cat=0 on=1 rnd=1 ev=tochdr r=0
+f=1 pf=0 ms=88 th=main cat=0 on=1 rnd=1 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=2 pf=0 ms=88 th=main cat=0 on=1 rnd=1 ev=cat
+f=2282 pf=0 ms=2549 th=main cat=1 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=2282 pf=0 ms=2549 th=main cat=1 on=1 rnd=2 ev=tochdr r=0
+f=2282 pf=0 ms=2550 th=main cat=1 on=1 rnd=2 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=2283 pf=0 ms=2550 th=main cat=1 on=1 rnd=2 ev=cat
+f=4209 pf=0 ms=5081 th=cd cat=1 on=1 rnd=2 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=4948 pf=1 ms=5994 th=main cat=2 on=1 rnd=2 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=4948 pf=1 ms=5994 th=main cat=2 on=1 rnd=3 ev=tochdr r=0
+f=4948 pf=1 ms=5996 th=main cat=2 on=1 rnd=3 ev=play t0=7 i0=0 t1=7 i1=0 r=0
+f=4949 pf=1 ms=5996 th=main cat=2 on=1 rnd=3 ev=cat
+f=5073 pf=125 ms=10088 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=5224 pf=277 ms=15098 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=5376 pf=428 ms=20111 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=5528 pf=580 ms=25118 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=5680 pf=732 ms=30128 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=5832 pf=884 ms=35137 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=5984 pf=1036 ms=40146 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=6135 pf=1187 ms=45152 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=6287 pf=1339 ms=50160 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=6439 pf=1491 ms=55175 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=6591 pf=1643 ms=60185 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=6742 pf=1795 ms=65192 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=6894 pf=1946 ms=70202 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=7046 pf=2098 ms=75208 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=7199 pf=2251 ms=80245 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=8986 pf=2358 ms=85260 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=14034 pf=2358 ms=90267 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=19389 pf=2358 ms=95273 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=22079 pf=2358 ms=98071 th=main cat=1 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=22079 pf=2358 ms=98071 th=main cat=1 on=1 rnd=4 ev=tochdr r=0
+f=22079 pf=2358 ms=98074 th=main cat=1 on=1 rnd=4 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=22080 pf=2358 ms=98074 th=main cat=1 on=1 rnd=4 ev=cat
+f=24064 pf=2358 ms=100282 th=cd cat=1 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0
