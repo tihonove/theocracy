@@ -99,6 +99,10 @@ E2E_PORT=5289 npx playwright test tests/e2e/win-game.spec.ts tests/e2e/credits-l
 E2E_PORT=5289 npx playwright test tests/e2e/landing-game.spec.ts --project dev          # бой в 32 от новой партии (≈ 5 мин)
 node stages/30-playthrough-2/src/gen-assumptions-all.ts           # из корня репозитория: пересобрать out/assumptions-all.md
 ```
+Итог на дереве К5 (2026-11-27, журналы `work/30-playthrough-2/logs/`): `win-game` + `credits-lab` — 3/3 ✅ (`e2e-win.log`);
+`landing-game` отдельно — ✅ 5,2 мин, бой 3466 кадров = 288,8 с, темп 100 % оригинала (`e2e-landing.log`); полный прогон e2e —
+E2E_RESULT
+
 Тяжёлое (Playwright, час автопрогона, полный `npm run check`) — по одному, под блокировкой эталона:
 `ORACLE_LOCK_TIMEOUT=10800 stages/0-oracle/out/lock sh -c "cd port && <команда>"`.
 

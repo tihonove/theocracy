@@ -25,7 +25,13 @@ interface SoakResult { seed: number; ms: number; actions: number; byKind: Record
 async function soak(page: Page, ms: number): Promise<SoakResult> {
   const r = rand(SEED), int = (n: number) => Math.floor(r() * n);
   const res: SoakResult = { seed: SEED, ms, actions: 0, byKind: {}, screens: {}, restarts: 0, daysFirst: null, daysLast: null, errors: [], resourceErrors: 0, hangs: 0 };
-  page.on('pageerror', e => res.errors.push(`pageerror: ${String(e)}`));
+  // этап 30, К5: SOAK_DUMP=<файл> — снимок партии (байты saveGame, base64) на каждой проверке; первая ошибка страницы — снимок
+  // предыдущей проверки и ошибка в файл, прогон кончается (состояние перед падением, как soak-dump node)
+  let snap: { save: string | null; screen: string; day: number | null; at: number } | null = null, dumped = false;
+  page.on('pageerror', e => {
+    res.errors.push(`pageerror: ${String(e)}`);
+    if (process.env.SOAK_DUMP && !dumped) { dumped = true; writeFileSync(process.env.SOAK_DUMP, JSON.stringify({ error: String(e), stack: e.stack, actions: res.actions, before: snap }, null, 1)); }
+  });
   page.on('console', m => { if (m.type() !== 'error') return; if (m.text().includes('ERR_INSUFFICIENT_RESOURCES')) res.resourceErrors++; else res.errors.push(m.text()); });
   await page.goto('/play.html');
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
@@ -58,6 +64,8 @@ async function soak(page: Page, ms: number): Promise<SoakResult> {
       res.screens[scr] = (res.screens[scr] ?? 0) + 1;
       const d = await theo<number | null>('day');
       if (d !== null) { res.daysFirst ??= d; res.daysLast = d; }
+      if (process.env.SOAK_DUMP) snap = { save: await theo<string | null>('save'), screen: scr, day: d, at: res.actions };
+      if (dumped) break;
       if (scr === 'menu') await start(); // вышли в меню (Exit, конец партии) — новая партия
     }
   }

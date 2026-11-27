@@ -173,6 +173,12 @@
   `sprints/sprint-3.md` (панели оболочки). В ветке `stage/6-shell` всё закоммичено; в `main` не влито, тег не ставился.
 
 ## Входящие
+- 2026-11-27, **этап 30** (К5, браузерный автопрогон, не исправлено): правый клик по провинции 11 новой партии (в ней живые
+  люди племён 6 и 7) → вход → `battleSetup` (`src/ai/tactics/init.ts`, SetupBattleAI 0x8060ec0) бросает «More than one tribe on
+  the province» (у оригинала — Fatal 📖). Неясно: у оригинала в такую провинцию войти нельзя (`cBigMap::Notify`, оболочка) или
+  боевой ИИ здесь не ставится (флаги `gameInfo->flag50`, `DAT_084c75b2`, `FUN_08147e70`). Снимок —
+  `work/30-playthrough-2/soak/browser-crash-before.tsg`, воспроизведение — `tests/playthrough/soak-browser-known.test.ts`;
+  подробно — `stages/30-playthrough-2/out/soak.md`.
 - 2026-11-27, **этап 30** (К5, путь человека до победы): мостик страницы игры «свой .tsg в слот» — `port/play.html`
   (`#open-tsg`, `#open-slot`, `#open-status`), `port/src/app/main.ts` (обработчик), `port/src/app/session.ts`
   `AppSession.importSave(bytes, slot?)` (readSave проверяет файл; слот — первый пустой или заданный; дальше — Load меню).
