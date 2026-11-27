@@ -85,6 +85,8 @@ describe('лаборатория: дымовой прогон всех видо�
     const errs = statuses().filter(e => e.className === 'err').map(e => e.textContent);
     expect(errs, q).toEqual([]);
     expect(all.filter(e => /error$/.test(e.id)).map(e => e.id), `${q}: ${root.innerHTML.slice(0, 300)}`).toEqual([]); // snd-error, mus-error, …
+    const errHtml = all.map(e => e.innerHTML).filter(h => /class="err"/.test(h)); // ошибка внутри таблиц вида (как .err в браузере)
+    expect(errHtml.map(h => h.slice(0, 300)), q).toEqual([]);
     expect(statuses().filter(e => !e.textContent), `${q}: кадр не выведен`).toEqual([]);
     const canvases = all.filter(e => e.tag === 'canvas' && e.id === 'frame');
     for (const c of canvases) expect(c.puts, `${q}: canvas#frame`).toBeGreaterThan(0);
