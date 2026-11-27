@@ -297,13 +297,16 @@ describe('вид не меняет состояние игры сам: толь�
       () => click(app, center(app.lay.realm.find(b => b.id === 'pause')!.rect)), // pause — команда
       () => app.input({ kind: 'key', code: 0x19, qualifier: 0 }), // speedKey — команда (время пущено: дальше не тикаем)
     ];
-    let changedWithout = 0, changedWith = 0;
+    let changedWithout = 0, changedWith = 0, seen = 0;
     for (const step of steps) {
-      const before = saveGame(app.game!.state), n0 = sent;
+      const before = saveGame(app.game!.state);
       step();
       expect(saveGame(app.game!.state)).toEqual(before); // ввод сам ничего не меняет (команды — в очереди ядра)
       for (let t = 0; t < (step === steps[steps.length - 1] ? 1 : 3); t++) {
-        const b = saveGame(app.game!.state), had = sent > n0 && t === 0;
+        // команда в очереди с прошлого такта (в т. ч. отправленная после settled() прошлого шага: leaveProvince ждёт
+        // загрузок — этап 30, камера при выходе пишется в провинцию)
+        const b = saveGame(app.game!.state), had = sent > seen;
+        seen = sent;
         app.tick(t === 0 ? 0 : PROVINCE_FRAME_US);
         const same = Buffer.from(saveGame(app.game!.state)).equals(Buffer.from(b));
         if (!same) { if (had) changedWith++; else changedWithout++; }

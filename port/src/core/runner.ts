@@ -36,7 +36,7 @@ export function createRunner(state: GameState, modules: ModuleSet, params: Param
     queue = [];
     const ev = stepInPlace(state, { dtUs, commands }, modules, params, world);
     if (ev.length) { modules.sound.play(ev, state); onEvents?.(ev); }
-    modules.sound.frame?.(state, dtUs, { listener: r.listener?.() ?? null, terrain: p => world?.terrain(p) ?? null }); // этап 21
+    modules.sound.frame?.(state, dtUs, { listener: r.listener?.() ?? null, terrain: p => world?.terrain(p, state.edgeFramed ?? true) ?? null }); // этап 21; этап 30: край мира — как у такта (step.ts: бой без рамки)
     return ev;
   };
   const r: Runner = {

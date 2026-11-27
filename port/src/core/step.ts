@@ -187,6 +187,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       // там же, следом: FUN_081db1d0 — снять флаг «под атакой» (+0x40a31) и счётчик осад Realm (+0x5c0, FUN_081fcb20) 📖
       // ✅ c2/won.tsg: 0 и 0 (этап 26)
       const pv = s.save.game.realm.provinces.items[p];
+      if (pv && c.camera) { pv.viewX = c.camera.x >>> 0; pv.viewY = c.camera.y >>> 0; pv.enterView = c.camera.view; pv.panelToggle = c.camera.panel ? 1 : 0; } // этап 30: камера — в провинции (command.ts)
       // FUN_081fcb20 после −− зовёт FUN_081f9430 — снимает запирание осады (FUN_081fcb00, realm/enter.ts) ✅ этап 28
       if (pv?.underAttack) { pv.underAttack = 0; s.save.game.realm.unk5c0--; timerUnlock(s.timer); }
       s.screen = { kind: 'realm' };

@@ -115,7 +115,7 @@ export type Action =
   | { type: 'listSlots' }       // прочитать подписи 10 слотов из хранилища (FUN_0819ea00)
   | { type: 'saveSlot'; slot: number; name: string } // записать партию в слот с именем позиции
   | { type: 'loadSlot'; slot: number }  // загрузить слот → Realm
-  | { type: 'leaveProvince' }  // выход из провинции в Realm (Escape)
+  | { type: 'leaveProvince'; camera?: { x: number; y: number; view: number; panel: boolean } }  // выход из провинции в Realm (Escape); камера — в провинцию (этап 30)
   // --- панели (этап 14): команда ядра от кнопки панели или клика с выбранной постройкой (исполняет не панель — ядро в такте)
   | { type: 'command'; command: Command }
   // --- Settings Realm (этап 14): настройки игрока — сразу в состояние; write — OK: ещё +0x51 и файл .gamesettings
@@ -278,7 +278,9 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     // выход: cProvince::vslot2 → FUN_081c0300 → FUN_081c0af0 — Clear наборов SelectedMen всех племён 📖 (этап 24, кусок Е)
     const pc0 = st.prov?.selectedMen.length && st.province !== null ? hit?.province?.() ?? null : null;
     if (pc0 && st.province !== null) actions.push({ type: 'command', command: manSelectOf(pc0.playerTribe, st.province, []) });
-    st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' }); return { state: st, actions };
+    const c = st.prov; // этап 30: камера экрана — в провинцию при выходе (core command.ts leaveProvince.camera)
+    const camera = c ? { x: c.view.x, y: c.view.y, view: c.viewId, panel: c.panel } : undefined;
+    st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince', camera }); return { state: st, actions };
   };
   // выход из провинции (FUN_081e72f0): чужие есть — окно cVOProvExit, нет — сразу в Realm
   const provExit = () => {

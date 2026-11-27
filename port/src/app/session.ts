@@ -376,10 +376,12 @@ export class AppSession {
         this.missionWins.reset(this.log.length);
         this.pending = this.pending.then(() => { this.game = null; });
         break;
-      case 'leaveProvince':
+      case 'leaveProvince': {
         this.transits++;
-        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince' }); }).finally(() => { this.transits--; });
+        const camera = a.camera; // этап 30: камера экрана при выходе — в провинцию (cProvince +0x40dc0…, core command.ts)
+        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince', camera }); }).finally(() => { this.transits--; });
         break;
+      }
       case 'togglePause':
         // кнопка Pause (cVOTime::Notify): время заперто — пуск, иначе пауза 📖 (этап 0: «повторный клик — снова пауза» ✅)
         this.afterProvince(() => { if (this.game) this.game.runner.send({ type: timerLocked(this.game.state.timer) ? 'resume' : 'pause' }); });

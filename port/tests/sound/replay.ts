@@ -20,7 +20,9 @@ import { mapWindow } from '../../src/view/province/index.ts';
 import { parseWav } from '@loaders/formats/wav.ts';
 import { STAGE21 } from './lib.ts';
 
-export interface RecInput { f: number; pf: number; ms: number; kind: string; x?: number; y?: number; b?: number; k?: string }
+export interface RecInput { f: number; pf: number; ms: number; kind: string; x?: number; y?: number; b?: number; k?: string;
+  /** Этап 30: дата Realm кадра ввода (срезы сквозной партии, «D=»; −1 — Realm нет). */
+  D?: number }
 export interface RecLine extends SoundLogLine { f: number; ms: number; ao?: string; ret?: string; day?: number }
 export interface RecCam { f: number; pf: number; view: number; x: number; y: number; w: number; h: number }
 export interface Rec { name: string; lines: RecLine[]; inputs: RecInput[]; cams: RecCam[]; probes: Map<string, number>; last: number }
@@ -52,7 +54,9 @@ export function readRec(name: string, dir = join(STAGE21, 'out/records')): Rec {
 }
 
 /** Клавиша записи (keysym X) → eKeyCode порта. */
-const KEYS: Record<string, string> = { Escape: 'Escape', Return: 'Enter', space: ' ' };
+const KEYS: Record<string, string> = { Escape: 'Escape', Return: 'Enter', space: ' ',
+  // этап 30: keysym сценария числом (play2_oracle.py KEYS — кнопки заклинаний 0…5)
+  '0xff63': 'Insert', '0xffff': 'Delete', '0xff50': 'Home', '0xff57': 'End', '0xff55': 'PageUp', '0xff56': 'PageDown' };
 const keyOf = (k: string) => keyCodeOf(KEYS[k] ?? k);
 
 /** Длина сэмпла для порта: у эталона микшер работает «затвором» — кусок 2205 отсчётов (0,1 с при 22050 Гц) на кадр
@@ -87,7 +91,7 @@ export type ConsoleHook = (app: AppSession, cmd: string, at: { x: number; y: num
 
 /** Консоль эталона (подмостки: SIGURG → cVOConsole::Edit, набор, Return, Alt+C) — в порте консоли нет: набранная строка
  *  исполняется хуком сценария в кадре Return, клавиши консоли игре не подаются. */
-export async function replay(rec: Rec, save: string | null, o: { until?: number; console?: ConsoleHook } = {}): Promise<Replay> {
+export async function replay(rec: Rec, save: string | null, o: { until?: number; console?: ConsoleHook; days?: ReadonlyMap<number, number> } = {}): Promise<Replay> {
   const snd = originalSound({ lengthUs: oracleLengthUs, frameClockUs: PROVINCE_FRAME_US });
   const app = await open(save, snd);
   const cams: RecCam[] = [];
@@ -114,16 +118,46 @@ export async function replay(rec: Rec, save: string | null, o: { until?: number;
   let mouse = { x: 0, y: 0 };
   const STEP = 50_000; // число: мкс — шаг часов вне провинции (меню, Realm: курсор, анимации окон)
   const until = (ms: number) => { while (lastMs + STEP / 1000 <= ms && !inProvince(app)) { app.tick(STEP); lastMs += STEP / 1000; } lastMs = Math.max(lastMs, ms); };
+  // этап 30 (o.days — сквозная партия: дата → мс её первого кадра у эталона): часы Realm по дате ввода эталона (D), а не по мс: долгие отрезки Realm у эталона
+  // идут по реальному времени (сутки ≥ мс_на_сутки, кадры неровные), и порт по мс уходит на сутки-другие. До ввода с датой D
+  // порт догоняет до D такими же шагами и дальше D не идёт (шаг — не дальше конца суток: timer.elapsedUs, time.ts).
+  const day = () => app.game?.state.save.game.realm.day ?? -1;
+  // окно, вставшее посреди суточного шага (брифинг, «Starving»), у эталона держит дату D (снимок — до конца шага), у порта —
+  // после шага D (дата уже D+1): если эталон стоит на дате D дольше трёх суток своего темпа, а у порта время идёт, — шаг D
+  // порт делает (до D+1 или до запирания окном)
+  const untilDay = (d: number, ms: number) => {
+    const g0 = app.game, since = o.days?.get(d);
+    if (g0 && since !== undefined && !inProvince(app) && day() === d && !g0.state.timer.locks && ms - since > 3 * g0.state.save.game.realm.msPerDay) { // число: трое суток темпа
+      for (let k = 0; k < 1e5 && !inProvince(app) && !g0.state.timer.locks && day() === d; k++) { app.tick(STEP); lastMs += STEP / 1000; } // число: предел шагов
+      lastMs = Math.max(lastMs, ms);
+      return;
+    }
+    for (let k = 0; k < 1e5 && !inProvince(app) && app.game && !app.game.state.timer.locks && day() < d; k++) { app.tick(STEP); lastMs += STEP / 1000; } // число: предел шагов (время стоит — не ждать)
+    const g = app.game;
+    if (g && !inProvince(app) && day() === d) {
+      for (let k = 0; k < 1e5 && lastMs + STEP / 1000 <= ms && !inProvince(app) && day() === d; k++) { // число: предел шагов
+        const left = g.state.save.game.realm.msPerDay * 1000 - g.state.timer.elapsedUs; // число: мс → мкс
+        const dt = g.state.timer.locks > 0 ? STEP : Math.min(STEP, left - 1);
+        if (dt <= 0) break;
+        app.tick(dt); lastMs += dt / 1000;
+      }
+    }
+    lastMs = Math.max(lastMs, ms);
+  };
   for (const i of rec.inputs) {
     if (inProvince(app)) {
       // кадры провинции до pf ввода: ввод — перед кадром pf+1
       while (inProvince(app) && frames(app) < i.pf) { app.tick(PROVINCE_FRAME_US); camNow(); }
       lastMs = i.ms;
-    } else until(i.ms);
+    } else if (o.days && i.D !== undefined && i.D >= 0 && app.game) untilDay(i.D, i.ms); else until(i.ms);
     await send(i);
     // вне провинции — такт длиной в кадр: часы звука идут, как у эталона кусок микшера за кадр f (короткий сэмпл кнопки
     // Realm доигрывает до первого кадра провинции ✅ enter-22); вход в провинцию — её кадр 1 в этом же такте
-    if (!inProvince(app)) { app.tick(PROVINCE_FRAME_US); lastMs += PROVINCE_FRAME_US / 1000; camNow(); }
+    if (!inProvince(app)) {
+      const g = app.game, left = g && o.days && !g.state.timer.locks && g.state.screen.kind === 'realm' ? g.state.save.game.realm.msPerDay * 1000 - g.state.timer.elapsedUs - 1 : Infinity; // число: мс → мкс
+      const dt = Math.max(0, Math.min(PROVINCE_FRAME_US, left)); // этап 30 (o.days): такт после ввода — не через конец суток
+      app.tick(dt); lastMs += dt / 1000; camNow();
+    }
   }
   while (inProvince(app) && frames(app) < lastPf) { app.tick(PROVINCE_FRAME_US); camNow(); }
   return { app, snd, log: snd.log as SoundLogLine[], cams };

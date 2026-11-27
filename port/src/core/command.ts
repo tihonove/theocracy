@@ -24,8 +24,10 @@ export interface CoreCommands {
   speedKey: { value: number };
   /** Войти в провинцию: FUN_081fa470 (время Realm заперто, пока игрок в провинции). */
   enterProvince: { province: number };
-  /** Выйти из провинции в Realm: продолжение FUN_081fa470 — Realm остаётся на паузе. */
-  leaveProvince: {};
+  /** Выйти из провинции в Realm: продолжение FUN_081fa470 — Realm остаётся на паузе. `camera` — камера экрана при выходе:
+   *  у оригинала она живёт в самой cProvince (+0x40dc0/+0x40dc4 положение, +0x40dd0 вид, +0x400f9 боковая панель) и при
+   *  следующем входе та же ✅ этап 30 (c3: prespell.tsg после визита — камера визита; второй вход — без смены камеры). */
+  leaveProvince: { camera?: { x: number; y: number; view: number; panel: boolean } };
 }
 
 /** Действия племени — те, что доступны игроку; их же отдаёт ИИ. ЗАГОТОВКИ: поля уточняют этапы 6–11
