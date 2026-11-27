@@ -24,22 +24,39 @@ test('главная: список «вид × состояние», не мен
   expect(errors).toEqual([]);
 });
 
-test('каждая пара «вид × состояние» открывается без ошибок; шаг «сутки» меняет дату', async ({ page }) => {
+test('каждая пара «вид × состояние» открывается без ошибок; шаг «сутки» меняет дату', async ({ page: first, context }) => {
+  let page = first;
   await page.goto('/');
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   const hrefs = await page.locator('#catalog a.cell[data-view="table"]').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).getAttribute('href')!));
   expect(hrefs.length).toBeGreaterThanOrEqual(10);
-  // время — от размера каталога: ~1–1,5 с на состояние в одиночку (143 состояния — ~2,6 мин), запас ×2 под параллельные прогоны
-  test.setTimeout(60_000 + hrefs.length * 3_000);
+  // время — от размера каталога: ~0,7 с на состояние в одиночку (354 состояния — ~4 мин), запас ×4 под параллельные прогоны
+  test.setTimeout(120_000 + hrefs.length * 3_000);
+  // Этап 30, К6 (замеры — stages/30-playthrough-2/out/assumptions.md, К6): открытие состояния — ~0,2–2 с (549 модулей дев-сервера
+  // + сборка состояния); под нагрузкой полного прогона — до 25 с (обе страницы стоят одновременно — машина); изредка вкладка
+  // Chromium виснет насовсем (страница «загрузка…» или главный поток не отвечает даже Debugger.pause, сетевых запросов нет; на
+  // разных состояниях, повтор того же адреса открывается за секунду). Поэтому: ждём 60 с, не дождались — тот же адрес в новой
+  // вкладке ещё раз (60 с); проверки состояния те же, второй раз не открылось — падение.
   for (const h of hrefs) {
-    const errors = watchErrors(page);
-    await page.goto('/' + h);
-    await expect(page.locator('#date'), h).toHaveText(/^\d{4}\/\d{2}\/\d{2}$/, { timeout: 30_000 });
+    let errors = watchErrors(page);
+    const open = async () => {
+      await page.goto('/' + h, { timeout: 60_000 });
+      await expect(page.locator('#date'), h).toHaveText(/^\d{4}\/\d{2}\/\d{2}$/, { timeout: 60_000 });
+    };
+    try {
+      await open();
+    } catch {
+      console.log(`lab.spec: ${h} не открылся за 60 с — новая вкладка, повтор`);
+      void page.close({ runBeforeUnload: false }).catch(() => {}); // зависшую вкладку не ждём
+      page = await context.newPage();
+      errors = watchErrors(page);
+      await open();
+    }
     await expect(page.locator('#error')).toHaveCount(0);
     await expect(page.locator('#modules')).toContainText('заглушка');
     const before = await page.locator('#date').textContent();
     await page.locator('#step-day').click();
-    await expect(page.locator('#status')).toContainText(/сутки за|суток нет/);
+    await expect(page.locator('#status')).toContainText(/сутки за|суток нет/, { timeout: 30_000 });
     if ((await page.locator('#status').textContent())!.includes('осада')) {
       // состояние с осадой (провинция игрока атакована, игрок не входил): сутки стоят, game=run не пускает (этап 28, spain-closed ✅)
       await expect(page.locator('#date'), h).toHaveText(before!);
