@@ -1,5 +1,6 @@
 // Автопрогон в браузере (этап 13, критерий 9): /play.html (все модули игры), Prophecy → Ok, дальше случайные клики (левый,
-// правый, рамка), клавиши (Escape, Return, Backspace, F1–F3, F5, b/n/m, стрелки, цифры, пробел) и движения мыши с зерном
+// правый, рамка), клавиши (Escape, Return, Backspace, F1–F3, F5, b/n/m, стрелки, цифры, пробел; с этапа 30 — l, t, Alt+h,
+// F9–F12, Insert/Home/End/PgUp/PgDn, Ctrl+1/2/d) и движения мыши с зерном
 // SOAK_SEED; длительность SOAK_MS (по умолчанию 2 минуты — дымовой в e2e; час — SOAK_MS=3600000, тест «час» ниже).
 // Проверки: нет ошибок страницы и консоли (кроме ERR_INSUFFICIENT_RESOURCES — известная догрузка анимаций этапа 6, считается
 // отдельно), игровой цикл жив (кадры идут, крючок отвечает); партия кончилась или вышли в меню — снова Prophecy.
@@ -9,6 +10,9 @@ import { writeFileSync } from 'node:fs';
 
 const SEED = Number(process.env.SOAK_SEED ?? 13);
 const KEYS = ['Escape', 'Enter', 'Backspace', 'F1', 'F2', 'F3', 'F5', 'b', 'n', 'm', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '1', '2', ' ', 'Shift', 'Delete'];
+// этап 30, К5: клавиши спринта 4 — лагерь (l), окно построений (t), герой (Alt+h), строй F9…F12, заклинания Insert/Home/End/PgUp/PgDn,
+// наборы Ctrl+цифра и вызов набора цифрой (1, 2 — выше), Ctrl+d (убрать выделенных)
+KEYS.push('l', 't', 'Alt+h', 'F9', 'F10', 'F11', 'F12', 'Insert', 'Home', 'End', 'PageUp', 'PageDown', 'Control+1', 'Control+2', 'Control+d');
 
 function rand(seed: number): () => number {
   let a = seed >>> 0;
