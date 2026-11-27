@@ -173,6 +173,11 @@
   `sprints/sprint-3.md` (панели оболочки). В ветке `stage/6-shell` всё закоммичено; в `main` не влито, тег не ставился.
 
 ## Входящие
+- 2026-11-27, **этап 30** (К5, путь человека до победы): мостик страницы игры «свой .tsg в слот» — `port/play.html`
+  (`#open-tsg`, `#open-slot`, `#open-status`), `port/src/app/main.ts` (обработчик), `port/src/app/session.ts`
+  `AppSession.importSave(bytes, slot?)` (readSave проверяет файл; слот — первый пустой или заданный; дальше — Load меню).
+  Не правило игры: без него сохранение лаборатории/эталона не попасть в Load. Тесты `tests/playthrough/win-path.test.ts`,
+  `tests/e2e/win-game.spec.ts`.
 - 2026-11-26, **этап 30** (критерий 8): титры после YOU WIN в оболочке. Новые `port/src/view/credits.ts` (`CREDITS_FILES`,
   `paintCredits` — `data/credits/1…9.raw` в (0,0)) и `port/src/app/credits.ts` (листание по `cCreditBitmap::vslot2`: Space и
   левая — следующая, Escape и правая — выход, после 9-й — меню); `app/session.ts`: `credits`, Ok окна YOU WIN → титры
