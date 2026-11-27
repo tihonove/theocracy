@@ -5,6 +5,8 @@
 // перечень «❓ в коде» внутрь документа каждого этапа; здесь эти документы только собираются вместе.
 // Запуск (из корня репозитория или откуда угодно): node stages/13-playthrough/src/gen-assumptions-all.ts
 // Проверка «документ актуален»: port/tests/playthrough-assumptions.test.ts (пересборка = файл).
+// Этап 30: сборка параметризована (SummaryCfg: этапы, файл, раздел «Самое важное», имя скрипта) — сводку этапов 5–32 собирает
+// stages/30-playthrough-2/src/gen-assumptions-all.ts этим же кодом; без параметров — прежняя сводка этапа 13 (5–20).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,15 +17,20 @@ export const OUT = join(ROOT, 'stages/13-playthrough/out/assumptions-all.md');
 const PLAYER = join(here, 'assumptions-player.md');
 const FIRST = 5, LAST = 20; // этапы реализации порта: 5…20
 
+/** Что собирать и куда (пути — от корня репозитория). */
+export interface SummaryCfg { first: number; last: number; out: string; player: string; script: string }
+export const CFG13: SummaryCfg = { first: FIRST, last: LAST, out: 'stages/13-playthrough/out/assumptions-all.md',
+  player: 'stages/13-playthrough/src/assumptions-player.md', script: 'stages/13-playthrough/src/gen-assumptions-all.ts' };
+
 export interface StageDoc { stage: string; n: number; path: string; text: string; marks: { q: number; book: number; ok: number } }
 
 const count = (t: string, s: string): number => t.split(s).length - 1;
 
 /** Документы допущений этапов FIRST…LAST, которые есть (этапа без файла — нет в списке). */
-export function stageDocs(root = ROOT): StageDoc[] {
+export function stageDocs(root = ROOT, first = FIRST, last = LAST): StageDoc[] {
   return readdirSync(join(root, 'stages'))
     .map(stage => ({ stage, n: Number(/^(\d+)-/.exec(stage)?.[1] ?? NaN) }))
-    .filter(x => x.n >= FIRST && x.n <= LAST && existsSync(join(root, 'stages', x.stage, 'out/assumptions.md')))
+    .filter(x => x.n >= first && x.n <= last && existsSync(join(root, 'stages', x.stage, 'out/assumptions.md')))
     .sort((a, b) => a.n - b.n || a.stage.localeCompare(b.stage))
     .map(({ stage, n }) => {
       const path = `stages/${stage}/out/assumptions.md`, text = readFileSync(join(root, path), 'utf8');
@@ -38,9 +45,10 @@ const relink = (t: string, stage: string): string =>
   t.replace(/\]\((?!https?:|#|\/)([^)]+)\)/g, (_m, p: string) => `](${p.startsWith('../') ? `../../${stage}/${p.slice(3)}` : `../../${stage}/out/${p}`})`);
 const anchor = (stage: string): string => `этап-${stage}`;
 
-export function buildAll(root = ROOT): string {
-  const docs = stageDocs(root);
-  const player = readFileSync(join(root, 'stages/13-playthrough/src/assumptions-player.md'), 'utf8').trim();
+export function buildAll(root = ROOT, cfg: SummaryCfg = CFG13): string {
+  const { first: FIRST, last: LAST } = cfg;
+  const docs = stageDocs(root, FIRST, LAST);
+  const player = readFileSync(join(root, cfg.player), 'utf8').trim();
   const sum = docs.reduce((a, d) => ({ q: a.q + d.marks.q, book: a.book + d.marks.book, ok: a.ok + d.marks.ok }), { q: 0, book: 0, ok: 0 });
   const missing = Array.from({ length: LAST - FIRST + 1 }, (_, k) => FIRST + k).filter(n => !docs.some(d => d.n === n));
   const toc = [
@@ -52,8 +60,8 @@ export function buildAll(root = ROOT): string {
   return [
     '# Допущения всех этапов — сводный список',
     '',
-    `Собрано скриптом \`stages/13-playthrough/src/gen-assumptions-all.ts\` из \`out/assumptions.md\` этапов ${FIRST}–${LAST} — не править руками ` +
-      '(раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; ' +
+    `Собрано скриптом \`${cfg.script}\` из \`out/assumptions.md\` этапов ${FIRST}–${LAST} — не править руками ` +
+      `(раздел «Самое важное» — \`${cfg.player.replace(/^stages\/[^/]+\//, '')}\`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; ` +
       'счётчики — число пометок в документе этапа.' + (missing.length ? ` Документа нет у этапов: ${missing.join(', ')}.` : ''),
     '',
     player,

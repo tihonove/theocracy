@@ -111,7 +111,8 @@ export function stateTablesHtml(s: Session): string {
     }).filter(r => r[2] !== '' || r[3] !== ''));
 
   const last = s.last.length ? s.last.map(formatEvent).join('; ') : '—';
-  const log = s.log.slice(-40).reverse().map(r => `<li>такт ${r.tick}: ${esc(r.events.map(formatEvent).join('; '))}</li>`).join('');
+  const log = s.log.slice(-40).reverse() // число: строк журнала на странице
+    .map(r => `<li>такт ${r.tick}: ${esc(r.events.map(formatEvent).join('; '))}</li>`).join('');
   return `${head}
 <h2>модули</h2>${mods}
 <h2>племена</h2>${tribes}
@@ -182,7 +183,7 @@ function provinceFrameView(id: ProvinceLabView, title: string): LabView {
     render(el, s) {
       const o = provinceLabOpts(query());
       void renderFrameInto(el, async () => ({
-        f: await provinceLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id,
+        f: await provinceLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id, // число: 25 — провинция строки статуса по умолчанию
       }));
     },
   };
@@ -194,7 +195,7 @@ function panelFrameView(id: PanelLabView, title: string): LabView {
     id, title,
     render(el, s) {
       const q = query(), o = { ...panelLabOpts(q, provinceLabOpts(q)), values: panelValuesFor(s.modules, s.params) };
-      void renderFrameInto(el, async () => ({ f: await panelLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id }));
+      void renderFrameInto(el, async () => ({ f: await panelLabFrame(s.files, id, s.state, o), status: `экран: ${id}; провинция ${o.prov ?? 25}; такт ${s.state.tick}`, screen: id })); // число: 25 — провинция строки статуса по умолчанию
     },
   };
 }

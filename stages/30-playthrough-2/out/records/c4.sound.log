@@ -1,0 +1,225 @@
+# сжато из sound.log: ev=load 172 строк убрано; пары loop+stop в одном кадре убраны: нет
+# in f=234 pf=0 ms=760 move x=43 y=291 D=-1
+# in f=256 pf=0 ms=810 down b=1 D=-1
+# in f=273 pf=0 ms=860 up b=1 D=-1
+# in f=276 pf=0 ms=869 move x=60 y=560 D=-1
+# in f=1993 pf=0 ms=2371 move x=400 y=156 D=-1
+# in f=2052 pf=0 ms=2421 down b=1 D=-1
+# in f=2112 pf=0 ms=2471 up b=1 D=-1
+# in f=3836 pf=0 ms=4544 move x=760 y=300 D=518109
+# in f=4882 pf=0 ms=5602 move x=760 y=300 D=518109
+# in f=4882 pf=0 ms=5602 move x=277 y=13 D=518109
+# in f=4937 pf=0 ms=5652 down b=1 D=518109
+# in f=5003 pf=0 ms=5702 up b=1 D=518109
+# in f=12780 pf=0 ms=13771 move x=277 y=13 D=518149
+# in f=12816 pf=0 ms=13821 down b=1 D=518149
+# in f=12880 pf=0 ms=13871 up b=1 D=518149
+# in f=13854 pf=0 ms=15029 move x=120 y=13 D=518149
+# in f=13892 pf=0 ms=15079 down b=1 D=518149
+# in f=13935 pf=0 ms=15129 up b=1 D=518149
+# in f=15160 pf=0 ms=16132 move x=400 y=218 D=518149
+# in f=15216 pf=0 ms=16182 down b=1 D=518149
+# in f=15268 pf=0 ms=16232 up b=1 D=518149
+# in f=16437 pf=0 ms=17234 move x=364 y=330 D=518149
+# in f=16490 pf=0 ms=17284 down b=1 D=518149
+# in f=16542 pf=0 ms=17334 up b=1 D=518149
+# in f=17626 pf=0 ms=18470 move x=760 y=300 D=518149
+# in f=18177 pf=0 ms=19052 move x=760 y=300 D=518149
+# in f=18178 pf=0 ms=19053 move x=277 y=13 D=518149
+# in f=18224 pf=0 ms=19103 down b=1 D=518149
+# in f=18260 pf=0 ms=19153 up b=1 D=518149
+# in f=25401 pf=0 ms=27081 move x=277 y=13 D=518189
+# in f=25447 pf=0 ms=27131 down b=1 D=518189
+# in f=25496 pf=0 ms=27181 up b=1 D=518189
+# in f=26661 pf=0 ms=28361 move x=120 y=13 D=518189
+# in f=26708 pf=0 ms=28411 down b=1 D=518189
+# in f=26742 pf=0 ms=28461 up b=1 D=518189
+# in f=27878 pf=0 ms=29464 move x=400 y=249 D=518189
+# in f=27943 pf=0 ms=29514 down b=1 D=518189
+# in f=28006 pf=0 ms=29564 up b=1 D=518189
+# in f=29250 pf=0 ms=30566 move x=364 y=330 D=518189
+# in f=29297 pf=0 ms=30616 down b=1 D=518189
+# in f=29362 pf=0 ms=30666 up b=1 D=518189
+# in f=30209 pf=0 ms=31773 move x=760 y=300 D=518189
+# in f=30713 pf=0 ms=32345 move x=760 y=300 D=518189
+# in f=30714 pf=0 ms=32346 move x=277 y=13 D=518189
+# in f=30748 pf=0 ms=32396 down b=1 D=518189
+# in f=30779 pf=0 ms=32446 up b=1 D=518189
+# in f=37547 pf=0 ms=40365 move x=277 y=13 D=518229
+# in f=37577 pf=0 ms=40415 down b=1 D=518229
+# in f=37610 pf=0 ms=40465 up b=1 D=518229
+# in f=38674 pf=0 ms=41658 move x=120 y=13 D=518229
+# in f=38714 pf=0 ms=41708 down b=1 D=518229
+# in f=38750 pf=0 ms=41758 up b=1 D=518229
+# in f=39843 pf=0 ms=42763 move x=400 y=280 D=518229
+# in f=39906 pf=0 ms=42813 down b=1 D=518229
+# in f=39952 pf=0 ms=42863 up b=1 D=518229
+# in f=41128 pf=0 ms=43865 move x=364 y=330 D=518229
+# in f=41186 pf=0 ms=43915 down b=1 D=518229
+# in f=41234 pf=0 ms=43965 up b=1 D=518229
+# in f=42132 pf=0 ms=45084 move x=760 y=300 D=518229
+# in f=42586 pf=0 ms=45654 move x=760 y=300 D=518229
+# in f=42586 pf=0 ms=45654 move x=277 y=13 D=518229
+# in f=42634 pf=0 ms=45704 down b=1 D=518229
+# in f=42681 pf=0 ms=45754 up b=1 D=518229
+# in f=49694 pf=0 ms=53649 move x=277 y=13 D=518269
+# in f=49750 pf=0 ms=53699 down b=1 D=518269
+# in f=49786 pf=0 ms=53749 up b=1 D=518269
+# in f=50808 pf=0 ms=54916 move x=120 y=13 D=518269
+# in f=50860 pf=0 ms=54966 down b=1 D=518269
+# in f=50916 pf=0 ms=55016 up b=1 D=518269
+# in f=52261 pf=0 ms=56020 move x=400 y=311 D=518269
+# in f=52330 pf=0 ms=56070 down b=1 D=518269
+# in f=52403 pf=0 ms=56120 up b=1 D=518269
+# in f=53638 pf=0 ms=57122 move x=364 y=330 D=518269
+# in f=53702 pf=0 ms=57172 down b=1 D=518269
+# in f=53751 pf=0 ms=57222 up b=1 D=518269
+# in f=54846 pf=0 ms=58364 move x=760 y=300 D=518269
+# in f=55387 pf=0 ms=58943 move x=760 y=300 D=518269
+# in f=55387 pf=0 ms=58943 move x=277 y=13 D=518269
+# in f=55447 pf=0 ms=58993 down b=1 D=518269
+# in f=55505 pf=0 ms=59043 up b=1 D=518269
+# in f=63234 pf=0 ms=66943 move x=277 y=13 D=518309
+# in f=63286 pf=0 ms=66993 down b=1 D=518309
+# in f=63326 pf=0 ms=67043 up b=1 D=518309
+# in f=64590 pf=0 ms=68207 move x=120 y=13 D=518309
+# in f=64656 pf=0 ms=68257 down b=1 D=518309
+# in f=64722 pf=0 ms=68307 up b=1 D=518309
+# in f=66178 pf=0 ms=69310 move x=400 y=342 D=518309
+# in f=66265 pf=0 ms=69360 down b=1 D=518309
+# in f=66340 pf=0 ms=69410 up b=1 D=518309
+# in f=67633 pf=0 ms=70411 move x=364 y=330 D=518309
+# in f=67676 pf=0 ms=70461 down b=1 D=518309
+# in f=67730 pf=0 ms=70511 up b=1 D=518309
+# in f=68783 pf=0 ms=71627 move x=760 y=300 D=518309
+# in f=69390 pf=0 ms=72185 move x=760 y=300 D=518309
+# in f=69390 pf=0 ms=72186 move x=277 y=13 D=518309
+# in f=69437 pf=0 ms=72236 down b=1 D=518309
+# in f=69490 pf=0 ms=72286 up b=1 D=518309
+# in f=76888 pf=0 ms=80187 move x=277 y=13 D=518349
+# in f=76931 pf=0 ms=80237 down b=1 D=518349
+# in f=76972 pf=0 ms=80287 up b=1 D=518349
+# in f=78068 pf=0 ms=81463 move x=120 y=13 D=518349
+# in f=78108 pf=0 ms=81513 down b=1 D=518349
+# in f=78155 pf=0 ms=81563 up b=1 D=518349
+# in f=79650 pf=0 ms=82568 move x=400 y=373 D=518349
+# in f=79712 pf=0 ms=82618 down b=1 D=518349
+# in f=79795 pf=0 ms=82668 up b=1 D=518349
+# in f=81106 pf=0 ms=83670 move x=364 y=330 D=518349
+# in f=81177 pf=0 ms=83720 down b=1 D=518349
+# in f=81217 pf=0 ms=83770 up b=1 D=518349
+# in f=82271 pf=0 ms=84913 move x=760 y=300 D=518349
+# in f=82845 pf=0 ms=85480 move x=760 y=300 D=518349
+# in f=82845 pf=0 ms=85480 move x=277 y=13 D=518349
+# in f=82904 pf=0 ms=85530 down b=1 D=518349
+# in f=82959 pf=0 ms=85580 up b=1 D=518349
+# in f=90493 pf=0 ms=93494 move x=277 y=13 D=518389
+# in f=90550 pf=0 ms=93544 down b=1 D=518389
+# in f=90601 pf=0 ms=93594 up b=1 D=518389
+# in f=91587 pf=0 ms=94759 move x=120 y=13 D=518389
+# in f=91638 pf=0 ms=94809 down b=1 D=518389
+# in f=91683 pf=0 ms=94859 up b=1 D=518389
+# in f=92871 pf=0 ms=95866 move x=400 y=404 D=518389
+# in f=92931 pf=0 ms=95916 down b=1 D=518389
+# in f=92993 pf=0 ms=95966 up b=1 D=518389
+# in f=93945 pf=0 ms=96968 move x=364 y=330 D=518389
+# in f=93994 pf=0 ms=97018 down b=1 D=518389
+# in f=94045 pf=0 ms=97068 up b=1 D=518389
+# in f=94961 pf=0 ms=98207 move x=760 y=300 D=518389
+# in f=95551 pf=0 ms=98789 move x=760 y=300 D=518389
+# in f=95551 pf=0 ms=98789 move x=277 y=13 D=518389
+# in f=95588 pf=0 ms=98839 down b=1 D=518389
+# in f=95624 pf=0 ms=98889 up b=1 D=518389
+# in f=101738 pf=0 ms=105607 move x=277 y=13 D=518423
+# in f=101787 pf=0 ms=105657 down b=1 D=518423
+# in f=101827 pf=0 ms=105707 up b=1 D=518423
+# in f=102974 pf=0 ms=106876 move x=120 y=13 D=518423
+# in f=103016 pf=0 ms=106926 down b=1 D=518423
+# in f=103089 pf=0 ms=106976 up b=1 D=518423
+# in f=104267 pf=0 ms=107978 move x=400 y=435 D=518423
+# in f=104330 pf=0 ms=108028 down b=1 D=518423
+# in f=104372 pf=0 ms=108078 up b=1 D=518423
+# in f=105276 pf=0 ms=109081 move x=364 y=330 D=518423
+# in f=105323 pf=0 ms=109131 down b=1 D=518423
+# in f=105382 pf=0 ms=109181 up b=1 D=518423
+# in f=106318 pf=0 ms=110318 move x=760 y=300 D=518423
+# days 518109:2543 518110:5913 518111:6111 518112:6311 518113:6512 518114:6713 518115:6913 518116:7111 518117:7312 518118:7512 518119:7715 518120:7914 518121:8113 518122:8313 518123:8513 518124:8716 518125:8916 518126:9116 518127:9316 518128:9516 518129:9718 518130:9918 518131:10117 518132:10319 518133:10523 518134:10720 518135:10921 518136:11120 518137:11320 518138:11522 518139:11722 518140:11924 518141:12121 518142:12323 518143:12521 518144:12723 518145:12923 518146:13122 518147:13322 518148:13521 518149:13722 518150:19206 518151:19406 518152:19605 518153:19808 518154:20008 518155:20208 518156:20407 518157:20607 518158:20808 518159:21007 518160:21206 518161:21408 518162:21608 518163:21808 518164:22008 518165:22208 518166:22407 518167:22608 518168:22809 518169:23008 518170:23208 518171:23407 518172:23608 518173:23810 518174:24008 518175:24208 518176:24408 518177:24609 518178:24810 518179:25009 518180:25208 518181:25409 518182:25610 518183:25810 518184:26009 518185:26210 518186:26410 518187:26611 518188:26813 518189:27011 518190:32479 518191:32679 518192:32880 518193:33081 518194:33280 518195:33481 518196:33682 518197:33885 518198:34085 518199:34285 518200:34484 518201:34683 518202:34885 518203:35085 518204:35285 518205:35486 518206:35686 518207:35888 518208:36086 518209:36287 518210:36487 518211:36687 518212:36889 518213:37087 518214:37287 518215:37487 518216:37687 518217:37888 518218:38087 518219:38288 518220:38487 518221:38687 518222:38888 518223:39089 518224:39288 518225:39488 518226:39688 518227:39889 518228:40088 518229:40288 518230:45775 518231:45975 518232:46174 518233:46374 518234:46573 518235:46774 518236:46973 518237:47173 518238:47373 518239:47572 518240:47775 518241:47975 518242:48173 518243:48373 518244:48573 518245:48774 518246:48975 518247:49175 518248:49374 518249:49574 518250:49776 518251:49976 518252:50175 518253:50377 518254:50577 518255:50779 518256:50979 518257:51178 518258:51378 518259:51578 518260:51779 518261:51979 518262:52178 518263:52377 518264:52578 518265:52779 518266:52979 518267:53177 518268:53378 518269:53579 518270:59068 518271:59269 518272:59469 518273:59669 518274:59870 518275:60070 518276:60268 518277:60469 518278:60669 518279:60869 518280:61069 518281:61269 518282:61469 518283:61669 518284:61871 518285:62071 518286:62271 518287:62472 518288:62672 518289:62873 518290:63072 518291:63272 518292:63472 518293:63672 518294:63876 518295:64076 518296:64276 518297:64478 518298:64677 518299:64878 518300:65078 518301:65277 518302:65477 518303:65679 518304:65880 518305:66080 518306:66279 518307:66480 518308:66681 518309:66881 518310:72323 518311:72523 518312:72725 518313:72924 518314:73126 518315:73326 518316:73527 518317:73728 518318:73928 518319:74128 518320:74327 518321:74527 518322:74727 518323:74927 518324:75127 518325:75328 518326:75527 518327:75729 518328:75929 518329:76128 518330:76328 518331:76529 518332:76730 518333:76931 518334:77130 518335:77329 518336:77530 518337:77733 518338:77931 518339:78130 518340:78330 518341:78532 518342:78733 518343:78931 518344:79131 518345:79332 518346:79534 518347:79736 518348:79934 518349:80133 518350:85624 518351:85825 518352:86023 518353:86223 518354:86423 518355:86624 518356:86826 518357:87025 518358:87226 518359:87426 518360:87626 518361:87827 518362:88028 518363:88227 518364:88428 518365:88627 518366:88828 518367:89028 518368:89228 518369:89428 518370:89628 518371:89830 518372:90028 518373:90228 518374:90431 518375:90629 518376:90831 518377:91030 518378:91229 518379:91430 518380:91630 518381:91832 518382:92031 518383:92232 518384:92433 518385:92633 518386:92835 518387:93034 518388:93234 518389:93435 518390:98927 518391:99125 518392:99325 518393:99527 518394:99727 518395:99928 518396:100127 518397:100326 518398:100527 518399:100727 518400:100928 518401:101126 518402:101326 518403:101527 518404:101727 518405:101927 518406:102126 518407:102327 518408:102527 518409:102728 518410:102930 518411:103128 518412:103329 518413:103529 518414:103730 518415:103932 518416:104130 518417:104331 518418:104530 518419:104731 518420:104931 518421:105130 518422:105331 518423:105531
+# last f=106829 pf=0
+f=257 pf=0 day=-1 rnd=2674 ms=818 ev=srv srv=0 n=16 obj=09f813a8
+f=257 pf=0 day=-1 rnd=2674 ms=818 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f83630 evict=- was=-1 ret=libmvos.so+0x46597
+f=259 pf=0 day=-1 rnd=2674 ms=825 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f83630
+f=2052 pf=0 day=-1 rnd=0 ms=2423 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f85258 evict=- was=-1 ret=libmvos.so+0x46597
+f=2054 pf=0 day=-1 rnd=0 ms=2425 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f85258
+f=2113 pf=0 day=518109 rnd=0 ms=2530 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=2115 pf=0 day=518109 rnd=0 ms=2558 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=5239 pf=0 day=518110 rnd=0 ms=5911 ev=srv srv=1 n=16 obj=09effd68
+f=5239 pf=0 day=518110 rnd=0 ms=5912 ev=play srv=1 ch=0 file=data/sounds/events/message1.wav L=255 R=255 pri=0 key=255 ao=09e0be50 evict=- was=-1 ret=0x081a3023
+f=5262 pf=0 day=518110 rnd=0 ms=5936 ev=end srv=1 ch=0 file=data/sounds/events/message1.wav ao=09e0be50
+f=12817 pf=0 day=518149 rnd=50 ms=13825 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=12819 pf=0 day=518149 rnd=50 ms=13826 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=13892 pf=0 day=518149 rnd=50 ms=15082 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2be800 evict=- was=-1 ret=libmvos.so+0x46597
+f=13894 pf=0 day=518149 rnd=50 ms=15085 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2be800
+f=15216 pf=0 day=518149 rnd=50 ms=16184 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a363b70 evict=- was=-1 ret=libmvos.so+0x46597
+f=15218 pf=0 day=518149 rnd=50 ms=16186 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a363b70
+f=16490 pf=0 day=518149 rnd=50 ms=17287 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a363eb0 evict=- was=-1 ret=libmvos.so+0x46597
+f=16492 pf=0 day=518149 rnd=50 ms=17290 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a363eb0
+f=25448 pf=0 day=518189 rnd=100 ms=27136 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=25450 pf=0 day=518189 rnd=100 ms=27139 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=26708 pf=0 day=518189 rnd=100 ms=28414 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2be800 evict=- was=-1 ret=libmvos.so+0x46597
+f=26710 pf=0 day=518189 rnd=100 ms=28417 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2be800
+f=27943 pf=0 day=518189 rnd=100 ms=29518 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a1a9fd8 evict=- was=-1 ret=libmvos.so+0x46597
+f=27945 pf=0 day=518189 rnd=100 ms=29520 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a1a9fd8
+f=29298 pf=0 day=518189 rnd=100 ms=30622 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a35eed0 evict=- was=-1 ret=libmvos.so+0x46597
+f=29300 pf=0 day=518189 rnd=100 ms=30625 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a35eed0
+f=32356 pf=0 day=518199 rnd=112 ms=34282 ev=play srv=1 ch=0 file=data/sounds/events/message1.wav L=255 R=255 pri=0 key=255 ao=09e0be50 evict=- was=-1 ret=0x081a3023
+f=32379 pf=0 day=518199 rnd=112 ms=34314 ev=end srv=1 ch=0 file=data/sounds/events/message1.wav ao=09e0be50
+f=37577 pf=0 day=518229 rnd=152 ms=40419 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=37579 pf=0 day=518229 rnd=152 ms=40422 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=38715 pf=0 day=518229 rnd=152 ms=41714 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2be800 evict=- was=-1 ret=libmvos.so+0x46597
+f=38717 pf=0 day=518229 rnd=152 ms=41718 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2be800
+f=39908 pf=0 day=518229 rnd=152 ms=42818 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a1a9fc0 evict=- was=-1 ret=libmvos.so+0x46597
+f=39910 pf=0 day=518229 rnd=152 ms=42819 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a1a9fc0
+f=41187 pf=0 day=518229 rnd=152 ms=43921 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a35eed0 evict=- was=-1 ret=libmvos.so+0x46597
+f=41189 pf=0 day=518229 rnd=152 ms=43923 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a35eed0
+f=49751 pf=0 day=518269 rnd=200 ms=53707 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=49753 pf=0 day=518269 rnd=200 ms=53710 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=50861 pf=0 day=518269 rnd=200 ms=54970 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2be800 evict=- was=-1 ret=libmvos.so+0x46597
+f=50863 pf=0 day=518269 rnd=200 ms=54972 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2be800
+f=52331 pf=0 day=518269 rnd=200 ms=56073 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a1a9fa8 evict=- was=-1 ret=libmvos.so+0x46597
+f=52333 pf=0 day=518269 rnd=200 ms=56074 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a1a9fa8
+f=53702 pf=0 day=518269 rnd=200 ms=57174 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a35eed0 evict=- was=-1 ret=libmvos.so+0x46597
+f=53704 pf=0 day=518269 rnd=200 ms=57176 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a35eed0
+f=62190 pf=0 day=518304 rnd=246 ms=65878 ev=play srv=1 ch=0 file=data/sounds/events/message1.wav L=255 R=255 pri=0 key=255 ao=09e0be50 evict=- was=-1 ret=0x081a3023
+f=62214 pf=0 day=518304 rnd=246 ms=65902 ev=end srv=1 ch=0 file=data/sounds/events/message1.wav ao=09e0be50
+f=63288 pf=0 day=518309 rnd=252 ms=66996 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=63290 pf=0 day=518309 rnd=252 ms=66997 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=64656 pf=0 day=518309 rnd=252 ms=68259 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2be800 evict=- was=-1 ret=libmvos.so+0x46597
+f=64658 pf=0 day=518309 rnd=252 ms=68260 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2be800
+f=66264 pf=0 day=518309 rnd=252 ms=69361 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a1a9f90 evict=- was=-1 ret=libmvos.so+0x46597
+f=66266 pf=0 day=518309 rnd=252 ms=69362 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a1a9f90
+f=67676 pf=0 day=518309 rnd=252 ms=70463 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a35eed0 evict=- was=-1 ret=libmvos.so+0x46597
+f=67678 pf=0 day=518309 rnd=252 ms=70465 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a35eed0
+f=76931 pf=0 day=518349 rnd=304 ms=80240 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=76933 pf=0 day=518349 rnd=304 ms=80242 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=78109 pf=0 day=518349 rnd=304 ms=81516 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2be800 evict=- was=-1 ret=libmvos.so+0x46597
+f=78111 pf=0 day=518349 rnd=304 ms=81518 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2be800
+f=79713 pf=0 day=518349 rnd=304 ms=82622 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a364070 evict=- was=-1 ret=libmvos.so+0x46597
+f=79715 pf=0 day=518349 rnd=304 ms=82624 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a364070
+f=81178 pf=0 day=518349 rnd=304 ms=83724 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a35eed0 evict=- was=-1 ret=libmvos.so+0x46597
+f=81180 pf=0 day=518349 rnd=304 ms=83726 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a35eed0
+f=90554 pf=0 day=518389 rnd=354 ms=93549 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=90556 pf=0 day=518389 rnd=354 ms=93550 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=91639 pf=0 day=518389 rnd=354 ms=94813 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2be800 evict=- was=-1 ret=libmvos.so+0x46597
+f=91641 pf=0 day=518389 rnd=354 ms=94815 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2be800
+f=92933 pf=0 day=518389 rnd=354 ms=95920 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a1aa1b0 evict=- was=-1 ret=libmvos.so+0x46597
+f=92935 pf=0 day=518389 rnd=354 ms=95922 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a1aa1b0
+f=93996 pf=0 day=518389 rnd=354 ms=97021 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a1b06b8 evict=- was=-1 ret=libmvos.so+0x46597
+f=93998 pf=0 day=518389 rnd=354 ms=97022 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a1b06b8
+f=101788 pf=0 day=518423 rnd=398 ms=105660 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09f89ee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=101790 pf=0 day=518423 rnd=398 ms=105662 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09f89ee8
+f=103016 pf=0 day=518423 rnd=398 ms=106928 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a2be800 evict=- was=-1 ret=libmvos.so+0x46597
+f=103018 pf=0 day=518423 rnd=398 ms=106929 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a2be800
+f=104331 pf=0 day=518423 rnd=398 ms=108032 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a364170 evict=- was=-1 ret=libmvos.so+0x46597
+f=104333 pf=0 day=518423 rnd=398 ms=108033 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a364170
+f=105324 pf=0 day=518423 rnd=398 ms=109134 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=0a35ef00 evict=- was=-1 ret=libmvos.so+0x46597
+f=105326 pf=0 day=518423 rnd=398 ms=109136 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=0a35ef00

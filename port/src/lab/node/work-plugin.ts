@@ -65,9 +65,11 @@ export function workPlugin(): Plugin {
     }
     const rel = url.startsWith('files/') ? url.slice('files/'.length) : '';
     const f = listed.get(rel);
-    if (!f) { res.statusCode = 404; res.end(`не в описаниях port/states/oracle, port/states/battles: ${rel}`); return; }
+    if (!f) { res.statusCode = 404; // число: код HTTP
+      res.end(`не в описаниях port/states/oracle, port/states/battles: ${rel}`); return; }
     const { status, path } = workFileStatus(f);
-    if (status !== 'ok') { res.statusCode = 404; res.end(status === 'missing' ? `нет файла ${path}` : `sha256 не совпал: ${path}`); return; }
+    if (status !== 'ok') { res.statusCode = 404; // число: код HTTP
+      res.end(status === 'missing' ? `нет файла ${path}` : `sha256 не совпал: ${path}`); return; }
     res.setHeader('Content-Type', 'application/octet-stream');
     res.end(readFileSync(path));
   };

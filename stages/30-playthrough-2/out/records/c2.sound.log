@@ -1,0 +1,218 @@
+# сжато из sound.log: ev=load 172 строк убрано; пары loop+stop в одном кадре убраны: нет
+# visits f=5154:base=0
+# in f=229 pf=0 ms=798 move x=43 y=291 D=-1
+# in f=249 pf=0 ms=848 down b=1 D=-1
+# in f=271 pf=0 ms=898 up b=1 D=-1
+# in f=274 pf=0 ms=908 move x=60 y=560 D=-1
+# in f=2187 pf=0 ms=2409 move x=400 y=156 D=-1
+# in f=2241 pf=0 ms=2459 down b=1 D=-1
+# in f=2292 pf=0 ms=2509 up b=1 D=-1
+# in f=3937 pf=0 ms=4585 move x=760 y=300 D=518107
+# in f=4817 pf=0 ms=5649 move x=450 y=379 D=518107
+# in f=5110 pf=0 ms=5950 move x=450 y=379 D=518107
+# in f=5152 pf=0 ms=6000 down b=3 D=518107
+# in f=5157 pf=3 ms=6050 up b=3 D=518107
+# in f=19816 pf=1458 ms=66981 move x=400 y=560 D=518107
+# in f=20712 pf=1458 ms=67933 move x=400 y=424 D=518107
+# in f=21028 pf=1458 ms=68233 move x=400 y=424 D=518107
+# in f=21080 pf=1458 ms=68283 down b=1 D=518107
+# in f=21129 pf=1458 ms=68333 up b=1 D=518107
+# in f=22658 pf=1458 ms=69998 move x=120 y=13 D=518107
+# in f=22701 pf=1458 ms=70048 down b=1 D=518107
+# in f=22760 pf=1458 ms=70098 up b=1 D=518107
+# in f=23998 pf=1458 ms=71101 move x=400 y=373 D=518107
+# in f=24043 pf=1458 ms=71151 down b=1 D=518107
+# in f=24085 pf=1458 ms=71201 up b=1 D=518107
+# in f=25242 pf=1458 ms=72203 move x=364 y=330 D=518107
+# in f=25289 pf=1458 ms=72253 down b=1 D=518107
+# in f=25331 pf=1458 ms=72303 up b=1 D=518107
+# in f=26298 pf=1458 ms=73450 move x=760 y=300 D=518107
+# in f=26749 pf=1458 ms=74026 move x=760 y=300 D=518107
+# in f=26750 pf=1458 ms=74027 move x=277 y=13 D=518107
+# in f=26786 pf=1458 ms=74077 down b=1 D=518107
+# in f=26820 pf=1458 ms=74127 up b=1 D=518107
+# in f=27177 pf=1458 ms=74616 move x=277 y=13 D=518109
+# in f=27210 pf=1458 ms=74666 down b=1 D=518109
+# in f=27245 pf=1458 ms=74716 up b=1 D=518109
+# in f=28117 pf=1458 ms=75884 move x=120 y=13 D=518109
+# in f=28178 pf=1458 ms=75934 down b=1 D=518109
+# in f=28229 pf=1458 ms=75984 up b=1 D=518109
+# in f=29394 pf=1458 ms=76989 move x=400 y=404 D=518109
+# in f=29450 pf=1458 ms=77039 down b=1 D=518109
+# in f=29508 pf=1458 ms=77089 up b=1 D=518109
+# in f=30548 pf=1458 ms=78091 move x=364 y=330 D=518109
+# in f=30595 pf=1458 ms=78141 down b=1 D=518109
+# in f=30638 pf=1458 ms=78191 up b=1 D=518109
+# in f=31535 pf=1458 ms=79331 move x=760 y=300 D=518109
+# days 518107:2585 518108:74336 518109:74536
+# last f=32128 pf=1458
+f=250 pf=0 day=-1 rnd=2674 ms=855 ev=srv srv=0 n=16 obj=099a53a8
+f=250 pf=0 day=-1 rnd=2674 ms=855 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099a7630 evict=- was=-1 ret=libmvos.so+0x46597
+f=252 pf=0 day=-1 rnd=2674 ms=859 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=099a7630
+f=2242 pf=0 day=-1 rnd=0 ms=2463 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099a9258 evict=- was=-1 ret=libmvos.so+0x46597
+f=2244 pf=0 day=-1 rnd=0 ms=2465 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=099a9258
+f=2294 pf=0 day=518107 rnd=0 ms=2574 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099adee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=2296 pf=0 day=518107 rnd=0 ms=2592 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=099adee8
+f=5153 pf=0 day=518107 rnd=0 ms=6003 ev=srv srv=1 n=16 obj=09923d68
+f=5153 pf=0 day=518107 rnd=0 ms=6004 ev=play srv=1 ch=0 file=data/sounds/events/button3.wav L=255 R=255 pri=0 key=255 ao=0982fee0 evict=- was=-1 ret=0x081a3023
+f=5153 pf=0 day=518107 rnd=65479 ms=6038 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09e03448 evict=- was=-1 ret=libmvos.so+0x46597
+f=5153 pf=0 day=518107 rnd=65479 ms=6039 ev=play srv=0 ch=1 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09e03448 evict=- was=0 ret=libmvos.so+0x46597
+f=5153 pf=0 day=518107 rnd=65479 ms=6039 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09e03448 evict=- was=1 ret=libmvos.so+0x46597
+f=5154 pf=0 day=518107 rnd=65479 ms=6040 ev=cam view=0 x=0 y=3714 w=640 h=546
+f=5154 pf=1 day=518107 rnd=65480 ms=6041 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09e03448 evict=- was=-1 ret=libmvos.so+0x46597
+f=5154 pf=1 day=518107 rnd=65480 ms=6042 ev=loop srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=25 R=22 pri=0 key=23 ao=09bc5380 evict=- was=-1 ret=0x081d5a24
+f=5154 pf=1 day=518107 rnd=65480 ms=6043 ev=loop srv=1 ch=1 file=data/sounds/ambient/erdo.wav L=20 R=61 pri=0 key=40 ao=09bc53a8 evict=- was=-1 ret=0x081d5a24
+f=5154 pf=1 day=518107 rnd=65480 ms=6044 ev=loop srv=1 ch=2 file=data/sounds/ambient/wind1.wav L=13 R=6 pri=0 key=9 ao=09bc53f8 evict=- was=-1 ret=0x081d5a24
+f=5156 pf=2 day=518107 rnd=65482 ms=6064 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09e03448
+f=6378 pf=1225 day=518107 rnd=69032 ms=46421 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bd05f0 evict=- was=-1 ret=0x080a0021
+f=6381 pf=1227 day=518107 rnd=69058 ms=46490 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bd05f0
+f=6403 pf=1250 day=518107 rnd=69107 ms=47246 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bd05f0 evict=- was=-1 ret=0x080a0021
+f=6406 pf=1252 day=518107 rnd=69133 ms=47315 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bd05f0
+f=6407 pf=1254 day=518107 rnd=69137 ms=47378 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=300 key=19660800 ao=09bca018 evict=- was=-1 ret=0x080a0021
+f=6412 pf=1258 day=518107 rnd=69141 ms=47513 ev=end srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav ao=09bca018
+f=6427 pf=1274 day=518107 rnd=69183 ms=48036 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=300 key=19660800 ao=09bca018 evict=- was=-1 ret=0x080a0021
+f=6428 pf=1275 day=518107 rnd=69186 ms=48071 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bd05f0 evict=- was=-1 ret=0x080a0021
+f=6429 pf=1276 day=518107 rnd=69190 ms=48104 ev=play srv=1 ch=5 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09e01640 evict=- was=-1 ret=0x080a0021
+f=6431 pf=1277 day=518107 rnd=69215 ms=48140 ev=end srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav ao=09bd05f0
+f=6432 pf=1278 day=518107 rnd=69216 ms=48174 ev=end srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav ao=09bca018
+f=6432 pf=1279 day=518107 rnd=69219 ms=48203 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09bcce88 evict=- was=-1 ret=0x080a0021
+f=6433 pf=1280 day=518107 rnd=69222 ms=48236 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09e02ca0 evict=- was=-1 ret=0x080a0021
+f=6434 pf=1280 day=518107 rnd=69222 ms=48241 ev=end srv=1 ch=5 file=data/sounds/men/spearman/darda2.wav ao=09e01640
+f=6435 pf=1282 day=518107 rnd=69228 ms=48302 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09ee3e60 evict=- was=-1 ret=0x080a0021
+f=6436 pf=1283 day=518107 rnd=69231 ms=48336 ev=play srv=1 ch=3 file=data/sounds/men/spearman/die23.wav L=0 R=0 pri=800 key=52428800 ao=09ee3e78 evict=- was=-1 ret=0x080a0021
+f=6440 pf=1286 day=518107 rnd=69234 ms=48437 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09ee3e60
+f=6447 pf=1294 day=518107 rnd=69268 ms=48697 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcf008 evict=- was=-1 ret=0x080a0021
+f=6450 pf=1296 day=518107 rnd=69270 ms=48767 ev=end srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav ao=09bcf008
+f=6455 pf=1302 day=518107 rnd=69278 ms=48961 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09bcce88 evict=- was=-1 ret=0x080a0021
+f=6456 pf=1303 day=518107 rnd=69282 ms=48994 ev=play srv=1 ch=5 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=300 key=19660800 ao=09bca018 evict=- was=-1 ret=0x080a0021
+f=6458 pf=1305 day=518107 rnd=69309 ms=49060 ev=play srv=1 ch=6 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcfab8 evict=- was=-1 ret=0x080a0021
+f=6458 pf=1305 day=518107 rnd=69311 ms=49060 ev=play srv=1 ch=7 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09e02ca0 evict=- was=-1 ret=0x080a0021
+f=6460 pf=1306 day=518107 rnd=69312 ms=49099 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09bcce88
+f=6461 pf=1307 day=518107 rnd=69313 ms=49131 ev=end srv=1 ch=5 file=data/sounds/men/spearman/darda2.wav ao=09bca018
+f=6461 pf=1307 day=518107 rnd=69313 ms=49131 ev=end srv=1 ch=6 file=data/sounds/men/archer/ijpend3.wav ao=09bcfab8
+f=6461 pf=1307 day=518107 rnd=69313 ms=49131 ev=end srv=1 ch=7 file=data/sounds/men/archer/ijpend3.wav ao=09e02ca0
+f=6463 pf=1310 day=518107 rnd=69319 ms=49225 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcf728 evict=- was=-1 ret=0x080a0021
+f=6464 pf=1311 day=518107 rnd=69322 ms=49258 ev=play srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bce558 evict=- was=-1 ret=0x080a0021
+f=6466 pf=1312 day=518107 rnd=69323 ms=49296 ev=end srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav ao=09bcf728
+f=6466 pf=1313 day=518107 rnd=69326 ms=49325 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bd05f0 evict=- was=-1 ret=0x080a0021
+f=6467 pf=1313 day=518107 rnd=69326 ms=49328 ev=end srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav ao=09bce558
+f=6469 pf=1315 day=518107 rnd=69329 ms=49395 ev=end srv=1 ch=3 file=data/sounds/men/spearman/die23.wav ao=09ee3e78
+f=6469 pf=1315 day=518107 rnd=69329 ms=49395 ev=end srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav ao=09bd05f0
+f=6471 pf=1318 day=518107 rnd=69356 ms=49490 ev=play srv=1 ch=3 file=data/sounds/men/death/death11.wav L=0 R=0 pri=1700 key=111411200 ao=09bd0638 evict=- was=-1 ret=0x080a0021
+f=6472 pf=1319 day=518107 rnd=69359 ms=49523 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcf008 evict=- was=-1 ret=0x080a0021
+f=6475 pf=1321 day=518107 rnd=69361 ms=49593 ev=end srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav ao=09bcf008
+f=6475 pf=1322 day=518107 rnd=69364 ms=49622 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09bcce88 evict=- was=-1 ret=0x080a0021
+f=6475 pf=1322 day=518107 rnd=69366 ms=49622 ev=play srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bce8e8 evict=- was=-1 ret=0x080a0021
+f=6475 pf=1322 day=518107 rnd=69368 ms=49622 ev=play srv=1 ch=6 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09e01640 evict=- was=-1 ret=0x080a0021
+f=6476 pf=1323 day=518107 rnd=69371 ms=49655 ev=play srv=1 ch=7 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=300 key=19660800 ao=09bca018 evict=- was=-1 ret=0x080a0021
+f=6478 pf=1324 day=518107 rnd=69372 ms=49692 ev=end srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav ao=09bce8e8
+f=6480 pf=1326 day=518107 rnd=69374 ms=49757 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09bcce88
+f=6480 pf=1326 day=518107 rnd=69374 ms=49757 ev=end srv=1 ch=6 file=data/sounds/men/spearman/darda2.wav ao=09e01640
+f=6481 pf=1327 day=518107 rnd=69375 ms=49790 ev=end srv=1 ch=7 file=data/sounds/men/spearman/darda2.wav ao=09bca018
+f=6481 pf=1328 day=518107 rnd=69378 ms=49819 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09bd0980 evict=- was=-1 ret=0x080a0021
+f=6483 pf=1330 day=518107 rnd=69405 ms=49885 ev=play srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcfab8 evict=- was=-1 ret=0x080a0021
+f=6483 pf=1330 day=518107 rnd=69407 ms=49886 ev=play srv=1 ch=6 file=data/sounds/men/spearman/die23.wav L=0 R=0 pri=800 key=52428800 ao=09edfb20 evict=- was=-1 ret=0x080a0021
+f=6483 pf=1330 day=518107 rnd=69409 ms=49886 ev=play srv=1 ch=7 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09e02ca0 evict=- was=-1 ret=0x080a0021
+f=6486 pf=1332 day=518107 rnd=69411 ms=49954 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09bd0980
+f=6486 pf=1332 day=518107 rnd=69411 ms=49954 ev=end srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav ao=09bcfab8
+f=6486 pf=1332 day=518107 rnd=69411 ms=49954 ev=end srv=1 ch=7 file=data/sounds/men/archer/ijpend3.wav ao=09e02ca0
+f=6486 pf=1333 day=518107 rnd=69414 ms=49985 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09bd0260 evict=- was=-1 ret=0x080a0021
+f=6488 pf=1335 day=518107 rnd=69421 ms=50050 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcf728 evict=- was=-1 ret=0x080a0021
+f=6489 pf=1336 day=518107 rnd=69424 ms=50083 ev=play srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bce558 evict=- was=-1 ret=0x080a0021
+f=6489 pf=1336 day=518107 rnd=69426 ms=50083 ev=play srv=1 ch=7 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bd10a0 evict=- was=-1 ret=0x080a0021
+f=6491 pf=1337 day=518107 rnd=69427 ms=50121 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bcf728
+f=6491 pf=1337 day=518107 rnd=69427 ms=50121 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09bd0260
+f=6492 pf=1338 day=518107 rnd=69428 ms=50153 ev=end srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav ao=09bce558
+f=6492 pf=1338 day=518107 rnd=69428 ms=50153 ev=end srv=1 ch=7 file=data/sounds/men/archer/ijpend3.wav ao=09bd10a0
+f=6497 pf=1344 day=518107 rnd=69459 ms=50347 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcf008 evict=- was=-1 ret=0x080a0021
+f=6500 pf=1346 day=518107 rnd=69461 ms=50417 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bcf008
+f=6500 pf=1347 day=518107 rnd=69464 ms=50446 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bce8e8 evict=- was=-1 ret=0x080a0021
+f=6503 pf=1349 day=518107 rnd=69469 ms=50517 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bce8e8
+f=6504 pf=1351 day=518107 rnd=69473 ms=50578 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=300 key=19660800 ao=09bca018 evict=- was=-1 ret=0x080a0021
+f=6504 pf=1351 day=518107 rnd=69475 ms=50579 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09bcce88 evict=- was=-1 ret=0x080a0021
+f=6509 pf=1355 day=518107 rnd=69502 ms=50714 ev=end srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav ao=09bca018
+f=6509 pf=1355 day=518107 rnd=69502 ms=50714 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09bcce88
+f=6514 pf=1361 day=518107 rnd=69510 ms=50908 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bd10a0 evict=- was=-1 ret=0x080a0021
+f=6516 pf=1362 day=518107 rnd=69511 ms=50946 ev=end srv=1 ch=6 file=data/sounds/men/spearman/die23.wav ao=09edfb20
+f=6517 pf=1363 day=518107 rnd=69513 ms=50978 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bd10a0
+f=6517 pf=1364 day=518107 rnd=69516 ms=51007 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09bcec78 evict=- was=-1 ret=0x080a0021
+f=6518 pf=1365 day=518107 rnd=69519 ms=51040 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09f63138 evict=- was=-1 ret=0x080a0021
+f=6519 pf=1366 day=518107 rnd=69522 ms=51074 ev=play srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcfab8 evict=- was=-1 ret=0x080a0021
+f=6521 pf=1368 day=518107 rnd=69527 ms=51139 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09bd0980 evict=- was=-1 ret=0x080a0021
+f=6522 pf=1368 day=518107 rnd=69549 ms=51143 ev=end srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav ao=09bcfab8
+f=6522 pf=1369 day=518107 rnd=69552 ms=51172 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcf008 evict=- was=-1 ret=0x080a0021
+f=6522 pf=1369 day=518107 rnd=69554 ms=51173 ev=play srv=1 ch=5 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09e01640 evict=- was=-1 ret=0x080a0021
+f=6523 pf=1370 day=518107 rnd=69557 ms=51205 ev=play srv=1 ch=6 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=300 key=19660800 ao=09bca018 evict=- was=-1 ret=0x080a0021
+f=6524 pf=1371 day=518107 rnd=69560 ms=51238 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09bcce88 evict=- was=-1 ret=0x080a0021
+f=6525 pf=1372 day=518107 rnd=69563 ms=51272 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bce8e8 evict=- was=-1 ret=0x080a0021
+f=6526 pf=1373 day=518107 rnd=69566 ms=51305 ev=play srv=1 ch=5 file=data/sounds/men/death/death14.wav L=0 R=0 pri=1600 key=104857600 ao=09e00bc8 evict=- was=-1 ret=0x080a0021
+f=6528 pf=1374 day=518107 rnd=69567 ms=51342 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bce8e8
+f=6528 pf=1374 day=518107 rnd=69567 ms=51342 ev=end srv=1 ch=6 file=data/sounds/men/spearman/darda2.wav ao=09bca018
+f=6529 pf=1375 day=518107 rnd=69568 ms=51374 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09bcce88
+f=6532 pf=1378 day=518107 rnd=69571 ms=51474 ev=end srv=1 ch=5 file=data/sounds/men/death/death14.wav ao=09e00bc8
+f=6533 pf=1380 day=518107 rnd=69575 ms=51536 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bce558 evict=- was=-1 ret=0x080a0021
+f=6534 pf=1381 day=518107 rnd=69579 ms=51568 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09f58800 evict=- was=-1 ret=0x080a0021
+f=6534 pf=1381 day=518107 rnd=69581 ms=51569 ev=play srv=1 ch=5 file=data/sounds/men/death/death12.wav L=0 R=0 pri=1500 key=98304000 ao=09e03880 evict=- was=-1 ret=0x080a0021
+f=6535 pf=1382 day=518107 rnd=69606 ms=51602 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09f63138 evict=- was=-1 ret=0x080a0021
+f=6536 pf=1383 day=518107 rnd=69609 ms=51635 ev=play srv=1 ch=6 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09bd0260 evict=- was=-1 ret=0x080a0021
+f=6537 pf=1384 day=518107 rnd=69612 ms=51668 ev=play srv=1 ch=7 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcf398 evict=- was=-1 ret=0x080a0021
+f=6539 pf=1385 day=518107 rnd=69613 ms=51706 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09f58800
+f=6540 pf=1386 day=518107 rnd=69614 ms=51739 ev=end srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav ao=09f63138
+f=6540 pf=1386 day=518107 rnd=69614 ms=51739 ev=end srv=1 ch=7 file=data/sounds/men/archer/ijpend3.wav ao=09bcf398
+f=6541 pf=1387 day=518107 rnd=69615 ms=51771 ev=end srv=1 ch=6 file=data/sounds/men/spearman/darda2.wav ao=09bd0260
+f=6544 pf=1390 day=518107 rnd=69618 ms=51870 ev=end srv=1 ch=5 file=data/sounds/men/death/death12.wav ao=09e03880
+f=6544 pf=1391 day=518107 rnd=69621 ms=51899 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcfab8 evict=- was=-1 ret=0x080a0021
+f=6547 pf=1393 day=518107 rnd=69624 ms=51968 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bcfab8
+f=6550 pf=1397 day=518107 rnd=69652 ms=52096 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=300 key=19660800 ao=09bca018 evict=- was=-1 ret=0x080a0021
+f=6551 pf=1398 day=518107 rnd=69655 ms=52129 ev=play srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09bcce88 evict=- was=-1 ret=0x080a0021
+f=6552 pf=1399 day=518107 rnd=69658 ms=52163 ev=play srv=1 ch=5 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09f63138 evict=- was=-1 ret=0x080a0021
+f=6552 pf=1399 day=518107 rnd=69660 ms=52163 ev=play srv=1 ch=6 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=800 key=52428800 ao=09f58800 evict=- was=-1 ret=0x080a0021
+f=6555 pf=1401 day=518107 rnd=69662 ms=52235 ev=end srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav ao=09bca018
+f=6556 pf=1402 day=518107 rnd=69663 ms=52266 ev=end srv=1 ch=4 file=data/sounds/men/spearman/darda2.wav ao=09bcce88
+f=6557 pf=1403 day=518107 rnd=69664 ms=52300 ev=end srv=1 ch=5 file=data/sounds/men/spearman/darda2.wav ao=09f63138
+f=6557 pf=1403 day=518107 rnd=69664 ms=52300 ev=end srv=1 ch=6 file=data/sounds/men/spearman/darda2.wav ao=09f58800
+f=6559 pf=1406 day=518107 rnd=69669 ms=52394 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09bcec78 evict=- was=-1 ret=0x080a0021
+f=6561 pf=1408 day=518107 rnd=69696 ms=52459 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bd10a0 evict=- was=-1 ret=0x080a0021
+f=6564 pf=1410 day=518107 rnd=69708 ms=52531 ev=end srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav ao=09bcec78
+f=6564 pf=1410 day=518107 rnd=69708 ms=52531 ev=end srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav ao=09bd10a0
+f=6564 pf=1411 day=518107 rnd=69713 ms=52559 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcf008 evict=- was=-1 ret=0x080a0021
+f=6564 pf=1411 day=518107 rnd=69718 ms=52559 ev=play srv=1 ch=4 file=data/sounds/men/archer/die24.wav L=0 R=0 pri=2400 key=157286400 ao=09f5b338 evict=- was=-1 ret=0x080a0021
+f=6567 pf=1413 day=518107 rnd=69726 ms=52629 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bcf008
+f=6567 pf=1414 day=518107 rnd=69730 ms=52657 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09bd0d10 evict=- was=-1 ret=0x080a0021
+f=6568 pf=1415 day=518107 rnd=69734 ms=52691 ev=play srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bce8e8 evict=- was=-1 ret=0x080a0021
+f=6571 pf=1417 day=518107 rnd=69753 ms=52762 ev=end srv=1 ch=5 file=data/sounds/men/archer/ijpend3.wav ao=09bce8e8
+f=6572 pf=1418 day=518107 rnd=69758 ms=52793 ev=end srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav ao=09bd0d10
+f=6572 pf=1418 day=518107 rnd=69758 ms=52793 ev=end srv=1 ch=4 file=data/sounds/men/archer/die24.wav ao=09f5b338
+f=6572 pf=1419 day=518107 rnd=69762 ms=52823 ev=play srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bce558 evict=- was=-1 ret=0x080a0021
+f=6575 pf=1421 day=518107 rnd=69786 ms=52893 ev=end srv=1 ch=3 file=data/sounds/men/archer/ijpend3.wav ao=09bce558
+f=6576 pf=1423 day=518107 rnd=69795 ms=52955 ev=play srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav L=0 R=0 pri=1600 key=104857600 ao=09bd0260 evict=- was=-1 ret=0x080a0021
+f=6579 pf=1426 day=518107 rnd=69819 ms=53052 ev=play srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav L=0 R=0 pri=1700 key=111411200 ao=09bcfab8 evict=- was=-1 ret=0x080a0021
+f=6581 pf=1427 day=518107 rnd=69830 ms=53092 ev=end srv=1 ch=3 file=data/sounds/men/spearman/darda2.wav ao=09bd0260
+f=6582 pf=1428 day=518107 rnd=69841 ms=53125 ev=end srv=1 ch=4 file=data/sounds/men/archer/ijpend3.wav ao=09bcfab8
+f=6612 pf=1458 day=518107 rnd=70076 ms=54114 ev=cam view=0 x=0 y=3714 w=800 h=546
+f=21081 pf=1458 day=518107 rnd=70076 ms=68287 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09e44410 evict=- was=-1 ret=libmvos.so+0x46597
+f=21083 pf=1458 day=518107 rnd=70076 ms=68289 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09e44410
+f=21132 pf=1458 day=518107 rnd=70076 ms=68337 ev=vol srv=1 ch=0 file=data/sounds/ambient/siksag2.wav L=25 R=32 ao=09bc5380 ret=0x081d59c2
+f=21132 pf=1458 day=518107 rnd=70076 ms=68337 ev=vol srv=1 ch=1 file=data/sounds/ambient/erdo.wav L=20 R=52 ao=09bc53a8 ret=0x081d59c2
+f=21132 pf=1458 day=518107 rnd=70076 ms=68337 ev=vol srv=1 ch=2 file=data/sounds/ambient/wind1.wav L=13 R=5 ao=09bc53f8 ret=0x081d59c2
+f=21133 pf=1458 day=518107 rnd=70100 ms=68341 ev=stop srv=1 ch=0 file=data/sounds/ambient/siksag2.wav ao=09bc5380 ret=0x081c932f
+f=21133 pf=1458 day=518107 rnd=70100 ms=68341 ev=stop srv=1 ch=1 file=data/sounds/ambient/erdo.wav ao=09bc53a8 ret=0x081c932f
+f=21133 pf=1458 day=518107 rnd=70100 ms=68341 ev=stop srv=1 ch=2 file=data/sounds/ambient/wind1.wav ao=09bc53f8 ret=0x081c932f
+f=21133 pf=1458 day=518107 rnd=70100 ms=68341 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099adee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=21135 pf=1458 day=518107 rnd=70100 ms=68349 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=099adee8
+f=22701 pf=1458 day=518107 rnd=70100 ms=70050 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09cdc980 evict=- was=-1 ret=libmvos.so+0x46597
+f=22703 pf=1458 day=518107 rnd=70100 ms=70053 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09cdc980
+f=24044 pf=1458 day=518107 rnd=70100 ms=71156 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09df24c0 evict=- was=-1 ret=libmvos.so+0x46597
+f=24046 pf=1458 day=518107 rnd=70100 ms=71158 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09df24c0
+f=25290 pf=1458 day=518107 rnd=70100 ms=72256 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09e03520 evict=- was=-1 ret=libmvos.so+0x46597
+f=25292 pf=1458 day=518107 rnd=70100 ms=72259 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09e03520
+f=26982 pf=1458 day=518108 rnd=70100 ms=74335 ev=play srv=1 ch=0 file=data/sounds/events/message1.wav L=255 R=255 pri=0 key=255 ao=0982fe50 evict=- was=-1 ret=0x081a3023
+f=27005 pf=1458 day=518108 rnd=70100 ms=74367 ev=end srv=1 ch=0 file=data/sounds/events/message1.wav ao=0982fe50
+f=27212 pf=1458 day=518109 rnd=70100 ms=74672 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=099adee8 evict=- was=-1 ret=libmvos.so+0x46597
+f=27214 pf=1458 day=518109 rnd=70100 ms=74675 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=099adee8
+f=28180 pf=1458 day=518109 rnd=70100 ms=75938 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09cdc980 evict=- was=-1 ret=libmvos.so+0x46597
+f=28182 pf=1458 day=518109 rnd=70100 ms=75940 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09cdc980
+f=29451 pf=1458 day=518109 rnd=70100 ms=77042 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09df24c0 evict=- was=-1 ret=libmvos.so+0x46597
+f=29453 pf=1458 day=518109 rnd=70100 ms=77044 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09df24c0
+f=30596 pf=1458 day=518109 rnd=70100 ms=78146 ev=play srv=0 ch=0 file=data/sounds/events/button1.wav L=256 R=256 pri=0 key=256 ao=09eb9ef8 evict=- was=-1 ret=libmvos.so+0x46597
+f=30598 pf=1458 day=518109 rnd=70100 ms=78148 ev=end srv=0 ch=0 file=data/sounds/events/button1.wav ao=09eb9ef8

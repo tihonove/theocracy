@@ -75,7 +75,7 @@ describe('генератор: каждая команда даётся и доп
     tryAll(s); // Realm
     s.screen = { kind: 'province', province: 25, accUs: 0, frames: 0 }; // число: провинция 25 — своя
     tryAll(s);
-    for (const k of ['build', 'assignWorkers', 'setJob', 'manMove', 'manAttack', 'menOrder', 'leaveProvince', 'enterProvince', 'march', 'resume', 'timeScale', 'diplomacy', 'diplomacyOffer', 'saveLoad'])
+    for (const k of ['build', 'assignWorkers', 'jobSlider', 'manMove', 'manAttack', 'menOrder', 'leaveProvince', 'enterProvince', 'march', 'resume', 'timeScale', 'diplomacy', 'diplomacyOffer', 'saveLoad'])
       expect(made[k] ?? 0, k).toBeGreaterThan(0);
     expect(BUILDABLE.length).toBeGreaterThan(20); // число: строящихся типов в Prophecy больше 20
     expect(genAction(s, r, w, new Set(GEN_KINDS))).toBeNull(); // всё исключено — действия нет

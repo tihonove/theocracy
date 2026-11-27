@@ -15,7 +15,7 @@ export const GAME_FILES_MODE: GameFilesMode = gameFilesMode(env.VITE_GAME_FILES)
 const BASE = env.BASE_URL ?? '/';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const LIST_MAX = 40;
+const LIST_MAX = 40; // число: строк списка на странице лаборатории
 const list = (xs: string[]) => xs.length === 0 ? '' :
   `<ul>${xs.slice(0, LIST_MAX).map(x => `<li>${esc(x)}</li>`).join('')}${xs.length > LIST_MAX ? `<li>… и ещё ${xs.length - LIST_MAX}</li>` : ''}</ul>`;
 

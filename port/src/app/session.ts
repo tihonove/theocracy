@@ -21,7 +21,7 @@ import {
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
-import { menOf, readGameSettings, writeGameSettings, type Province, type UiSound } from '../core/index.ts';
+import { menOf, readGameSettings, readSave, writeGameSettings, type Province, type UiSound } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelCtx, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
 import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
@@ -33,6 +33,8 @@ import { selRect } from './province-input.ts';
 import { mapWindow, menOnMap, VIEW_FAR } from '../view/province/index.ts';
 
 import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
+import { creditsInput, creditsStart, type Credits } from './credits.ts';
+import { CREDITS_FILES, paintCredits } from '../view/index.ts';
 
 /** Файл настроек в хранилище (оригинал: .gamesettings — FUN_0817b230 пишет, FUN_0817b410 читает при старте; Д-20). */
 export const GAMESETTINGS_PATH = '.gamesettings';
@@ -68,6 +70,7 @@ import { teamDragMan, teamFrame, teamHelpText, teamViewOf } from './teamhandler.
 import { paintManPointer, teamFiles, teamPanel, teamPressed } from '../view/panels/windows/index.ts';
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 import { WARNING_NOMANTYPE } from './keysel.ts';
+import { mapEnterAllowed } from './realm-enter.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -193,6 +196,7 @@ export class AppSession {
   private hit(): ShellHit {
     return {
       provinceAt: (x, y) => { const v = this.realmView(); return v ? realmProvinceAt(this.res, v, x, y) : null; },
+      canEnter: p => !!this.game && mapEnterAllowed(this.game.state.save, p), // FUN_081a9500 (этап 30, К6)
       scaleAt: (x, y) => realmSliderAt(this.res, x, y),
       scaleAtX: x => {
         const w = this.res.image(SLIDER.img).width;
@@ -293,6 +297,7 @@ export class AppSession {
     const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
     runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
     this.game = { state, runner };
+    this.credits = null; // этап 30: титры прошлой партии — закрыть
     this.missionWins.reset(this.log.length); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
     this.pending = this.pending.then(() => this.res.load(MAN_CFG_FILES)).catch(() => {}); // этап 12: нет файлов — людей миссий нет
@@ -305,9 +310,27 @@ export class AppSession {
     return out;
   }
 
+  /** Этап 30 (мостик страницы игры, не правило игры): положить свой .tsg (сохранённый лабораторией, снятый с эталона) в слот
+   *  хранилища — дальше Load главного меню, как своё сохранение. slot не задан — первый пустой; пустых нет — ошибка.
+   *  Не читается ядром (readSave) — ошибка, слот не трогается. → номер слота (0…9). */
+  async importSave(bytes: Uint8Array, slot?: number): Promise<number> {
+    readSave(bytes); // бросает на чужом файле
+    let i = slot;
+    if (i === undefined) {
+      const slots = await this.listSlots();
+      i = slots.indexOf(null);
+      if (i < 0) throw new Error(`все ${SAVE_SLOTS} слотов заняты — выбери слот`);
+    }
+    if (!Number.isInteger(i) || i < 0 || i >= SAVE_SLOTS) throw new Error(`нет слота ${i}`);
+    await this.saves.putMany([[slotPath(i), bytes]]);
+    if (this.shell.screen === 'load' || this.shell.screen === 'save') this.shell = { ...this.shell, slots: await this.listSlots() }; // экран слотов открыт — подписи заново
+    return i;
+  }
+
   /** Событие ввода. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
   input(e: InputEvent): void {
     this.inputs++; // этап 19: любой ввод — кадр мог измениться
+    if (this.credits) { this.creditsInput(e); return; } // этап 30: титры после YOU WIN
     if (this.gameOver) { this.gameOverInput(e); return; }
     if (this.missionWins.modal) { this.missionInput(e); return; } // этап 12: окно миссии модально
     const realmClick = !!this.sound && realmClickSound(this.shell, e, this.shell.screen === 'realm' ? this.realmPanelCtx() : null); // этап 21: button3
@@ -372,10 +395,12 @@ export class AppSession {
         this.missionWins.reset(this.log.length);
         this.pending = this.pending.then(() => { this.game = null; });
         break;
-      case 'leaveProvince':
+      case 'leaveProvince': {
         this.transits++;
-        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince' }); }).finally(() => { this.transits--; });
+        const camera = a.camera; // этап 30: камера экрана при выходе — в провинцию (cProvince +0x40dc0…, core command.ts)
+        this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince', camera }); }).finally(() => { this.transits--; });
         break;
+      }
       case 'togglePause':
         // кнопка Pause (cVOTime::Notify): время заперто — пуск, иначе пауза 📖 (этап 0: «повторный клик — снова пауза» ✅)
         this.afterProvince(() => { if (this.game) this.game.runner.send({ type: timerLocked(this.game.state.timer) ? 'resume' : 'pause' }); });
@@ -517,7 +542,7 @@ export class AppSession {
    *  null; провинция — бой (hostilesPresent ∨ battleSituation) или мир. */
   musicScreen(): MusicScreen | null {
     const w = this.missionWins;
-    if (this.gameOver || this.shell.windows?.battleStat) return null;
+    if (this.gameOver || this.credits || this.shell.windows?.battleStat) return null; // этап 30: цикл титров FUN_08145920 музыку не трогает
     if (w.info) return musicScreenOf(this.shell.screen, { window: w.info.text });
     if (w.modal) return null; // окно целей cVOMissionObjective / окно ещё грузится — свой цикл
     const i = this.shell.province, g = this.game;
@@ -530,6 +555,7 @@ export class AppSession {
 
   private tickFrame(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
+    if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
     if (this.missionTick(dtUs)) return; // этап 12: окно миссии открыто — партия стоит
     this.infoBarTick(); // этап 31, кусок Б: кадр экрана Province Info — его полоса
@@ -770,7 +796,31 @@ export class AppSession {
     else if (e.kind === 'key') fired = g.layout.buttons.find(b => b.hotkey === e.code)?.id ?? null;
     if (fired === 'pause') g.scroll = scrollPause(g.scroll);
     else if (fired === 'replay') g.scroll = scrollReplay(g.scroll);
-    else if (fired === 'ok') { this.gameOver = null; this.game = null; this.shell = createShell(this.frames); this.missionWins.reset(this.log.length); } // ✅ С16, С17: Ok → главное меню
+    else if (fired === 'ok') { // ✅ С16, С17: Ok → (YOU WIN: ролик end.mpg не играем, титры FUN_08145920) → главное меню
+      const win = g.code === GAME_WIN;
+      this.gameOver = null;
+      if (win) this.openCredits();
+      else this.toMenu();
+    }
+  }
+
+  // ---------------------------------------------------------------- этап 30: титры после победы (app/credits.ts, view/credits.ts)
+  /** Экран титров (cCreditBitmap): открыт — партия стоит, ввод — ему; null — нет. */
+  credits: Credits | null = null;
+
+  /** Главное меню: партия освобождена (оригинал — после выхода из vslot4 ✅ С17: «Units Count 0», меню). */
+  private toMenu(): void { this.credits = null; this.game = null; this.shell = createShell(this.frames); this.missionWins.reset(this.log.length); }
+
+  private openCredits(): void {
+    this.credits = creditsStart();
+    this.pending = this.pending.then(() => this.res.load(CREDITS_FILES)).catch(() => {}); // нет файлов — экран без картинки, листается так же
+  }
+
+  private creditsInput(e: InputEvent): void {
+    if (e.kind !== 'key' && e.kind !== 'keyup') this.shell = { ...this.shell, pointer: { x: e.x, y: e.y } };
+    const c = creditsInput(this.credits!, e);
+    if (c) this.credits = c;
+    else this.toMenu();
   }
 
   // ---------------------------------------------------------------- этап 12: окна миссий (src/app/missions/windows.ts)
@@ -923,7 +973,7 @@ export class AppSession {
       this.inputs, (this.res as CountedResources).loads ?? 0, this.log.length, this.idOf(this.panelValues), this.idOf(this.lay.provinceBar),
       this.idOf(g), s ? [sc!.kind, sc!.kind === 'province' ? sc!.frames : -1, s.save.game.realm.day, s.flow, s.timer.locks,
         s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
-      go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0,
+      go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0, this.credits?.index ?? -1,
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
     ]) + shellKey(this.shell);
@@ -939,6 +989,11 @@ export class AppSession {
 
   /** Нарисовать текущий кадр в this.frame. */
   render(): Frame {
+    if (this.credits) { // этап 30: титры — свой экран 800×600, курсор move.spn (cScreen::SetPointer DAT_086456a0)
+      paintCredits(this.frame, this.res, this.credits.index);
+      paintRealmPointer(this.frame, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
+      return this.frame;
+    }
     if (this.gameOver) {
       const g = this.gameOver;
       paintGameOver(this.frame, this.res, g.code, g.layout, g.scroll, g.pressed);

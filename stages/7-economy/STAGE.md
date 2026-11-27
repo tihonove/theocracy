@@ -181,6 +181,10 @@
   нейтралам, груз отряда (`out/assumptions.md`); путь людей — жадный шаг до этапа 8.
 
 ## Входящие
+- 2026-11-27, **этап 30** (К5, автопрогон): `economy/governor.ts` `setJobKeepSum` — при Σзапертых > 10000 вес ползунка
+  `+= остаток` давал отрицательный вес; у оригинала `*(short *)(+0x12) += (short)iVar6` (0x80b8e50) — ushort, исправлено
+  `& U16` 📖 (тест `tests/playthrough/p2-fixes.test.ts`). Такое состояние игроку почти недостижимо (давал `setJob` автопрогона
+  с замком работ); вес > 0x7fff всё равно не переживает .tsg (15 бит) — как у оригинала ❓ (не сверено).
 - 2026-11-26, **этап 28** (К2, решено без человека): `economy/food.ts` — смерть от голода в закрытой провинции: предметы
   умершего падают cMitemObj (Man_Die → FUN_080974d0 / FUN_080a83b0 + vslot52; 2 Rnd на объект; место — без места ❓). Сцена
   famine этапа 28 (pt-famine: 828 суток побитово до GAME OVER), тест `tests/late-fixes.test.ts`. Отдельный коммит.
@@ -289,3 +293,6 @@
   `stages/20-fixes/out/fixes-a.md`.
 - 2026-11-26, от этапа 24 (кусок А): расчёт окна еды Province Info (`FoodWindow_RecalcBalance` 0x808a560, места `info.food.*`) сделан этапом 24 — `port/src/economy/food-window.ts` (`foodBalance`), тест `tests/economy-food-window.test.ts`, кадры e7-* — 100 % без маски; допущение этапа 15 «info.food.* пусто» снято.
 - 2026-11-26, от этапа 24 (кусок Б): допущение п. 20 «Предупреждения наместника не сделаны» (`out/assumptions.md`) снято: `warning_governor1/2` (FUN_081d86d0) — сообщения cWarningMsg в полосе сообщений провинции (`port/src/app/warnings.ts`, `msgbar.ts`); экономика шлёт событие `warning` «warning_noslaveedu» при «+» рабов пирамиды сверх назначенных (`economy/commands.ts`, FUN_081b92d0).
+- 2026-11-27, этап 30 (К4): записи `work/7-economy/port-saves/*` пересняты (`RECREATE_STAGE7=1 THEO_FULL=1 … oracle-newgame`) — P.tsg
+  порта хранит камеру провинции при выходе (этап 30). Независимая проверка: эталон, загрузив P (камера 3700, 1978), входит в 25 и
+  выходит — R хранит ту же камеру; Н3 без разницы viewX, Н4 99,95 % / 99,97 %. Манифест `out/manifest-port-saves.sha256` обновлён.

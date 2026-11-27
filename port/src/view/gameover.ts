@@ -5,7 +5,7 @@
 //   код 1 GAME OVER (AZTEC) — gameover_2, data/mission/gameover_3.raw + gameover_3b.raw (objdump 0x8217c27: 0x8662d40, 0x8662c20);
 //   код 0 GAME OVER (SPAIN) — gameover_1, gameover_2.raw + gameover_2b.raw (0x8217c00: 0x8662da0, 0x8662c80);
 //   код 2 YOU WIN — gameover_0, gameover_1.raw + gameover_1b.raw (0x8217c55: 0x8662e00, 0x8662ce0); затем ролик end.mpg
-//     (не проигрываем) и выход в меню (FUN_08145920).
+//     (не проигрываем), титры FUN_08145920 (этап 30: view/credits.ts) и главное меню.
 // Кадры ✅ work/8-combat/gameover/rep1/g-18*.png (tests/combat-gameover-frames.test.ts).
 
 import type { Frame } from './frame.ts';

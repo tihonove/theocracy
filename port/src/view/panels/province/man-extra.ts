@@ -119,6 +119,9 @@ export function spellHelp(c: PanelCtx, sphere: number, i: number): string | null
   return c.res.str('BLDTEXT____manna').replace('%s', c.res.str(spellNameKey(sphere, i))).replace('%d', String(cost)).replace('%s', c.res.str(spellDescKey(sphere, i)));
 }
 
+/** eKeyCode горячих клавиш кнопок заклинаний 0…5: Insert, Delete, Home, End, PgUp, PgDn (индексы KeyTableConvert — input/keys.ts). */
+const SPELL_HOTKEYS: readonly number[] = [97, 98, 70, 71, 95, 96]; // число: eKeyCode (KEY_TABLE: 0xff63, 0xffff, 0xff50, 0xff57, 0xff55, 0xff56)
+
 export function spellElements(m: Man, c?: PanelCtx): Element[] {
   if (!hasSpells(m)) return [];
   const o = SPELL_AT, s = m.sphere, sel = spellNoOf(c);
@@ -127,6 +130,7 @@ export function spellElements(m: Man, c?: PanelCtx): Element[] {
   for (let i = 0; i < n; i++) {
     out.push({ kind: 'button', id: `spell-${i}`, x: o.x + SPELL_X[i >> 1]!, y: o.y + SPELL_Y[i & 1]!, img: spellImg(s, i, i === sel), pressedImg: spellImg(s, i, true),
       msg: SPELL_MSG + s * SPELLS + i, command: c => ({ type: 'cast', tribe: c.tribe, province: c.province, spell: i }), // команда ядра cast (Notify 0x80d1c80: труба 0x20 — выбрать заклинание выделенным)
+      hotkey: SPELL_HOTKEYS[i], // этап 30: горячие клавиши кнопок 0…5 (stages/9-magic/out/scenarios.md ✅ этап 3; c3 этапов 13 и 30 — Delete = кнопка 1)
       help: c => spellHelp(c, s, i) }); // этап 31, кусок А: SpellPanel_Build 0x80d14c0 — строка +0x50 кнопки
   }
   return out;

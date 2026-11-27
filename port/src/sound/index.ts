@@ -91,7 +91,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
   /** Заклинания, начатые в этом кадре (фаза 0): громкость по месту — со следующего кадра. */
   const fresh = new Set<string>();
   const lairType = BUILDING_TYPES.indexOf(LAIR.type);
-  const terrains = new Map<number, ProvinceTerrain | null>();
+  const terrains = new Map<string, ProvinceTerrain | null>();
 
   const ev = (k: number): Ao | null => {
     const f = EVENT_FILES[k];
@@ -301,8 +301,9 @@ export function originalSound(o: SoundOptions = {}): Sound {
   function ambient(s: Readonly<GameState>, province: number, f: SoundFrame): void {
     const l = here();
     if (l.view !== 0 && l.view !== 1) return; // число: виды 0/1 (FUN_081d5310)
-    let t = terrains.get(province);
-    if (t === undefined) { t = f.terrain(province); terrains.set(province, t); }
+    const key = `${province}:${s.edgeFramed === false ? 0 : 1}`; // этап 30: карта с рамкой края и без (бой — без, GameState.edgeFramed) — разные
+    let t = terrains.get(key);
+    if (t === undefined) { t = f.terrain(province); terrains.set(key, t); }
     if (!t) return;
     const amb = s.settings?.ambient ?? DEFAULTS.ambient;
     const strips = ambientStrips(l, t);

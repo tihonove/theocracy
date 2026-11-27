@@ -173,6 +173,30 @@
   `sprints/sprint-3.md` (панели оболочки). В ветке `stage/6-shell` всё закоммичено; в `main` не влито, тег не ставился.
 
 ## Входящие
+- 2026-11-27, **этап 30** (К6, исправлено — итог записи ниже): у оригинала правый клик по карте Realm (cBigMap::vslot2, режим 0,
+  правая кнопка → `FUN_081a9500(…, 1)` 0x81a9f16) входит (`FUN_081fa470`) **только** в свою провинцию при `realm+0x5c0 = 0`
+  (`FUN_081fcb40`, осад нет) или в провинцию «под атакой» (+0x40a31 ≠ 0) (или flag50 — сеть); иначе — ничего (звук button3 есть)
+  📖. ✅ эталон: новая партия и Load снимка падения порта — правый клик по 11 (владелец 7) и 22 (владелец 1) — Realm, Fatal нет;
+  по 25 — вход (`work/0-oracle/runs/k6-new-11`, `k6-crash-11`). Порт: новое `port/src/app/realm-enter.ts` (`mapEnterAllowed`),
+  `ShellHit.canEnter` в `app/shell.ts` (нет — пускает, для лаборатории), сеанс даёт его (`app/session.ts`). Тест —
+  `tests/playthrough/soak-browser-known.test.ts` (перевёрнут: правый клик по каждой провинции новой партии и снимка — исключений
+  нет, вход только в свои).
+- 2026-11-27, **этап 30** (К5, браузерный автопрогон, не исправлено): правый клик по провинции 11 новой партии (в ней живые
+  люди племён 6 и 7) → вход → `battleSetup` (`src/ai/tactics/init.ts`, SetupBattleAI 0x8060ec0) бросает «More than one tribe on
+  the province» (у оригинала — Fatal 📖). Неясно: у оригинала в такую провинцию войти нельзя (`cBigMap::Notify`, оболочка) или
+  боевой ИИ здесь не ставится (флаги `gameInfo->flag50`, `DAT_084c75b2`, `FUN_08147e70`). Снимок —
+  `work/30-playthrough-2/soak/browser-crash-before.tsg`, воспроизведение — `tests/playthrough/soak-browser-known.test.ts`;
+  подробно — `stages/30-playthrough-2/out/soak.md`.
+- 2026-11-27, **этап 30** (К5, путь человека до победы): мостик страницы игры «свой .tsg в слот» — `port/play.html`
+  (`#open-tsg`, `#open-slot`, `#open-status`), `port/src/app/main.ts` (обработчик), `port/src/app/session.ts`
+  `AppSession.importSave(bytes, slot?)` (readSave проверяет файл; слот — первый пустой или заданный; дальше — Load меню).
+  Не правило игры: без него сохранение лаборатории/эталона не попасть в Load. Тесты `tests/playthrough/win-path.test.ts`,
+  `tests/e2e/win-game.spec.ts`.
+- 2026-11-26, **этап 30** (критерий 8): титры после YOU WIN в оболочке. Новые `port/src/view/credits.ts` (`CREDITS_FILES`,
+  `paintCredits` — `data/credits/1…9.raw` в (0,0)) и `port/src/app/credits.ts` (листание по `cCreditBitmap::vslot2`: Space и
+  левая — следующая, Escape и правая — выход, после 9-й — меню); `app/session.ts`: `credits`, Ok окна YOU WIN → титры
+  (`openCredits`), прочие коды → меню (`toMenu`); в титрах партия стоит, `musicScreen` → null, курсор move.spn. Кадры = эталону
+  побитово (`tests/credits.test.ts`). Допущения — `stages/30-playthrough-2/out/assumptions.md`.
 - 2026-11-26, **этап 29** (баг человека №1): камера провинции — (1) `app/province-input.ts`: `ProvinceCtx.framed`
   (= `GameState.edgeFramed`, `session.ts provinceCtx`) — границы камеры `bound` → `boundView(…, framed)`: в бою рамки края нет
   (FUN_081d90a0 / FUN_081d9190 читают edgeMargin), камера доходит до точек входа (было: рамка всегда — свои у входа недостижимы);
@@ -276,3 +300,10 @@
 - 2026-11-26, от этапа 24 (кусок Г): `port/src/view/province/screen.ts` `screenVisibility` — видимость пересчитывается и при смене
   числа построек (поставленная в провинции постройка была тёмной: нет записи litBuilding; у оригинала Place даёт ей обзор сразу —
   ✅ кадр `work/24-ui-tails/tent/07-far-placed.png`).
+- 2026-11-26, этап 30 (К4, исправлено): выход из провинции (`app/shell.ts` leave → действие `leaveProvince.camera`, `app/session.ts`)
+  передаёт камеру экрана ядру — второй вход в провинцию с той же камерой, как у эталона (c3 ✅; было — камера «до» визита).
+  `tests/input-province.test.ts` «вид не меняет состояние сам»: команда, отправленная после `settled()` прошлого шага, теперь
+  засчитывается как команда (leaveProvince меняет сохранение). `stages/30-playthrough-2/out/scenarios.md`.
+- 2026-11-27, этап 30 (К4): записи `work/6-shell/port-saves/*` пересняты эталоном (`port_saves.py shoot`, все 4) — P.tsg порта теперь
+  хранит камеру провинции при выходе (этап 30: `leaveProvince.camera`); манифесты `out/manifest-port-saves*.sha256` обновлены;
+  `tests/port-saves.test.ts` зелёный (Loading OK, кадр Realm = порт, пересохранение = порт).

@@ -90,7 +90,7 @@ export async function animLabFrame(files: FileSource, state: GameState, kind: An
   return f;
 }
 
-const inWin = (x: number, y: number, v: { x: number; y: number }) => x >= v.x && y >= v.y && x < v.x + 2 * HALF_W && y < v.y + 2 * HALF_H;
+const inWin = (x: number, y: number, v: { x: number; y: number }) => x >= v.x && y >= v.y && x < v.x + 2 * HALF_W && y < v.y + 2 * HALF_H; // число: 2 — окно = две половины
 
 /** Таблица вида — что анимируется в этом такте (чистая функция от экрана; тестируется в node). */
 export function animTablesHtml(s: Session, kind: AnimKind, scr: { app: AppSession; sc: ProvinceScreen } | null, prov: number): string {

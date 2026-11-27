@@ -7,11 +7,12 @@
 //   mission-objectives — провинция prov + окно целей по первой миссии её списка (objectives модуля миссий); нет — только провинция;
 //   mission-landing    — Realm: отряды на карте (испанцы — палитра 6 спрайта отряда); таблица испанских отрядов — вид missions;
 //   mission-gameend    — окно конца партии code=0 (SPAIN) | 1 (AZTEC) | 2 (YOU WIN);
+//   mission-credits    — этап 30: титры после YOU WIN, картинка page=1…9 (1) с указателем там, где он на кадрах эталона;
 //   missions           — таблицы: 12 миссий обработчика, таймеры, испанцы, списки провинций.
 
 import { formatDay, MS_PER_DAY_AT_SCALE_1, type GameEvent, type GameState } from '../../core/index.ts';
 import {
-  createFrame, gameOverFiles, gameOverLayout, LOCALE_SDB, paintGameOver, paintRealm, paintRealmPointer, realmViewOf, scrollStart, type FileSource, type Frame,
+  createFrame, CREDITS_FILES, gameOverFiles, gameOverLayout, LOCALE_SDB, paintCredits, paintGameOver, paintRealm, paintRealmPointer, realmViewOf, scrollStart, type FileSource, type Frame,
 } from '../../view/index.ts';
 import { paintProvinceScreen } from '../../view/province/index.ts';
 import { paintPanel } from '../../view/panels/index.ts';
@@ -29,7 +30,7 @@ import type { Session } from '../../lab/session.ts';
 export type MissionLabView = 'mission-info' | 'mission-outcome' | 'mission-objectives' | 'mission-landing' | 'mission-gameend';
 export const MISSION_LAB_VIEWS: readonly MissionLabView[] = ['mission-info', 'mission-outcome', 'mission-objectives', 'mission-landing', 'mission-gameend'];
 
-export interface MissionLabOpts extends ProvinceLabOpts { text?: string; m?: number; kind?: string; early?: number; result?: number; code?: number; scroll?: number }
+export interface MissionLabOpts extends ProvinceLabOpts { text?: string; m?: number; kind?: string; early?: number; result?: number; code?: number; scroll?: number; page?: number }
 const SCROLL_DEFAULT = 50; // число: пикс. от начала свитка — видны первые строки (как кадры брифингов эталона: свиток −286…−308)
 const PROV_DEFAULT = 11; // число: провинция 11 — М8 активна с первых суток
 const REALM_PARK = { x: 760, y: 300 }; // число: курсор кадров эталона Realm (frames_realm.py)
@@ -37,7 +38,7 @@ const INFO_PARK = { x: 760, y: 300 }; // число: то же место — в
 
 export function missionLabOpts(q: URLSearchParams): MissionLabOpts {
   const n = (k: string) => { const v = q.get(k); return v === null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v); };
-  return { ...provinceLabOpts(q), text: q.get('text') ?? undefined, m: n('m'), kind: q.get('kind') ?? undefined, early: n('early'), result: n('result'), code: n('code'), scroll: n('scroll') };
+  return { ...provinceLabOpts(q), text: q.get('text') ?? undefined, m: n('m'), kind: q.get('kind') ?? undefined, early: n('early'), result: n('result'), code: n('code'), scroll: n('scroll'), page: n('page') };
 }
 
 /** Ключ текста окна по адресу (и журналу сессии для mission-info). */
@@ -93,6 +94,18 @@ export async function missionLabFrame(files: FileSource, view: MissionLabView, s
   }
 }
 
+const CREDITS_PARK = { x: 463, y: 537 }; // число: указатель на кадрах титров эталона (work/28-verify-late/scenes/win/run-after-end-*.png)
+
+/** Этап 30: кадр титров — картинка page (1…9; вне — ближайшая) во весь экран и указатель (app/credits.ts, view/credits.ts). */
+export async function creditsLabFrame(files: FileSource, o: MissionLabOpts = {}): Promise<Frame> {
+  const app = await appOf(files), res = app.res, f = createFrame();
+  await res.load(CREDITS_FILES);
+  const i = Math.min(CREDITS_FILES.length, Math.max(1, Math.trunc(o.page ?? 1))) - 1;
+  paintCredits(f, res, i);
+  paintRealmPointer(f, res, o.px ?? CREDITS_PARK.x, o.py ?? CREDITS_PARK.y, 0);
+  return f;
+}
+
 // ---------------------------------------------------------------- таблицы обработчика (вид missions)
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const table = (id: string, head: string[], rows: (string | number)[][]) =>
@@ -145,6 +158,13 @@ export function missionViews(frameInto: FrameInto): LabView[] {
       }));
     },
   }));
+  const credits: LabView = { // этап 30: титры после YOU WIN (в игре: окно YOU WIN → Ok → 9 картинок по Space → меню)
+    id: 'mission-credits', title: 'миссии: титры после победы (page=1…9)',
+    render(el: HTMLElement, s: Session) {
+      const o = missionLabOpts(query());
+      void frameInto(el, async () => ({ f: await creditsLabFrame(s.files, o), status: `экран: mission-credits; картинка ${Math.min(CREDITS_FILES.length, Math.max(1, o.page ?? 1))} из ${CREDITS_FILES.length}`, screen: 'mission-credits' }));
+    },
+  };
   const list: LabView = { id: 'missions', title: 'миссии: список миссий, таймеры, испанцы (таблицы)', render(el, s) { el.innerHTML = missionTablesHtml(s.state); } };
-  return [list, ...frames];
+  return [list, ...frames, credits];
 }

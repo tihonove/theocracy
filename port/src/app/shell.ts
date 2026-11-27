@@ -115,7 +115,7 @@ export type Action =
   | { type: 'listSlots' }       // прочитать подписи 10 слотов из хранилища (FUN_0819ea00)
   | { type: 'saveSlot'; slot: number; name: string } // записать партию в слот с именем позиции
   | { type: 'loadSlot'; slot: number }  // загрузить слот → Realm
-  | { type: 'leaveProvince' }  // выход из провинции в Realm (Escape)
+  | { type: 'leaveProvince'; camera?: { x: number; y: number; view: number; panel: boolean } }  // выход из провинции в Realm (Escape); камера — в провинцию (этап 30)
   // --- панели (этап 14): команда ядра от кнопки панели или клика с выбранной постройкой (исполняет не панель — ядро в такте)
   | { type: 'command'; command: Command }
   // --- Settings Realm (этап 14): настройки игрока — сразу в состояние; write — OK: ещё +0x51 и файл .gamesettings
@@ -176,6 +176,8 @@ const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.b
 /** Что оболочке нужно знать о карте Realm (провинция под точкой) — даёт приложение (вид по маске карты). */
 export interface ShellHit {
   provinceAt(x: number, y: number): number | null;
+  /** Пускает ли правый клик по карте в провинцию (FUN_081a9500, app/realm-enter.ts); нет — пускает (лаборатория, тесты). */
+  canEnter?(province: number): boolean;
   /** Значение шкалы времени, если точка — на ползунке. */
   scaleAt?(x: number, y: number): number | null;
   /** Дата партии — имя позиции по умолчанию (✅ кадр save-name). */
@@ -255,11 +257,12 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (rr.actions.some(a => a.type === 'quitGame')) st = goto(st, 'menu', cursorFrames); // Yes окна выхода cVOExit
     if (rr.handled) return { state: st, actions };
   }
-  // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::Notify), клик по ползунку — шкала
+  // Realm: правый клик по провинции — вход (сценарий play этапа 0 ✅; cBigMap::vslot2 → FUN_081a9500(…, 1)): только в свою без
+  // осад или «под атакой», иначе ничего (этап 30, К6 ✅ эталон: чужие 11 и 22 новой партии); клик по ползунку — шкала
   if (st.screen === 'realm' && e.kind === 'down' && hit) {
     if (e.button === RIGHT) {
       const p = hit.provinceAt(e.x, e.y);
-      if (p !== null) { st = goto(st, 'game', cursorFrames); st.province = p; actions.push({ type: 'enterProvince', province: p }); return { state: st, actions }; }
+      if (p !== null && (hit.canEnter?.(p) ?? true)) { st = goto(st, 'game', cursorFrames); st.province = p; actions.push({ type: 'enterProvince', province: p }); return { state: st, actions }; }
     } else if (e.button === 0) {
       const v = hit.scaleAt?.(e.x, e.y) ?? null;
       if (v !== null) { actions.push({ type: 'timeScale', value: v }); st.sliderDrag = v; }
@@ -278,7 +281,9 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     // выход: cProvince::vslot2 → FUN_081c0300 → FUN_081c0af0 — Clear наборов SelectedMen всех племён 📖 (этап 24, кусок Е)
     const pc0 = st.prov?.selectedMen.length && st.province !== null ? hit?.province?.() ?? null : null;
     if (pc0 && st.province !== null) actions.push({ type: 'command', command: manSelectOf(pc0.playerTribe, st.province, []) });
-    st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince' }); return { state: st, actions };
+    const c = st.prov; // этап 30: камера экрана — в провинцию при выходе (core command.ts leaveProvince.camera)
+    const camera = c ? { x: c.view.x, y: c.view.y, view: c.viewId, panel: c.panel } : undefined;
+    st = goto(st, 'realm', cursorFrames); st.province = null; st.prov = null; actions.push({ type: 'leaveProvince', camera }); return { state: st, actions };
   };
   // выход из провинции (FUN_081e72f0): чужие есть — окно cVOProvExit, нет — сразу в Realm
   const provExit = () => {

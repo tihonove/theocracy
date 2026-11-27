@@ -20,13 +20,21 @@ import { formsOf } from '../../lib/ai-tactics.ts';
 import { provRes } from '../../lib/province-frames.ts';
 import { control, diffPaths, type Control } from './control.ts';
 
-export const RECREATE = 'python3 -I stages/13-playthrough/src/play_oracle.py c0 c1 c2 c3 c4 c6 (живой эталон; stages/13-playthrough/out/scenarios.md)';
-export const playDir = (chunk: string): string => join(workDir(), '13-playthrough/play', chunk);
+/** Чья партия: записи в work/ и срезы в git. По умолчанию — этап 13 (без звука); этап 30 (со звуком, своя съёмка той же
+ *  партии) переключает источник в начале своего файла теста (`setPlaySource(PLAY30)`; у vitest модуль — на файл). */
+export interface PlaySource { work: string; records: string; recreate: string }
+export const PLAY13: PlaySource = { work: '13-playthrough/play', records: 'stages/13-playthrough/out/records', recreate: 'python3 -I stages/13-playthrough/src/play_oracle.py c0 c1 c2 c3 c4 c6 (живой эталон; stages/13-playthrough/out/scenarios.md)' };
+export const PLAY30: PlaySource = { work: '30-playthrough-2/play', records: 'stages/30-playthrough-2/out/records', recreate: 'python3 -I stages/30-playthrough-2/src/play2_oracle.py c0 c1 c2 c3 c4 c6 c7 b32 (живой эталон; stages/30-playthrough-2/out/scenarios.md)' };
+let SRC = PLAY13;
+export function setPlaySource(s: PlaySource): void { SRC = s; recCache = undefined; }
+export const playSource = (): PlaySource => SRC;
+export const RECREATE = PLAY13.recreate;
+export const playDir = (chunk: string): string => join(workDir(), SRC.work, chunk);
 export const hasPlay = (chunk: string, f = 'meta.json'): boolean => existsSync(join(playDir(chunk), f));
 
 export function playBytes(chunk: string, f: string): Uint8Array {
   const p = join(playDir(chunk), f);
-  if (!existsSync(p)) throw new Error(`нет ${p} — пересоздать: ${RECREATE}`);
+  if (!existsSync(p)) throw new Error(`нет ${p} — пересоздать: ${SRC.recreate}`);
   const b = readFileSync(p);
   return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
 }
@@ -34,9 +42,9 @@ export const playSave = (chunk: string, f: string): SaveData => readSave(playByt
 export const playMeta = <T = any>(chunk: string): T => JSON.parse(new TextDecoder().decode(playBytes(chunk, 'meta.json'))) as T;
 export const playJson = <T = any>(chunk: string, f: string): T => JSON.parse(new TextDecoder().decode(playBytes(chunk, f))) as T;
 
-/** Срез из stages/13-playthrough/out/records/ (в git). */
+/** Срез из out/records/ этапа-источника (в git). */
 export const playRecord = <T = any>(name: string): T =>
-  JSON.parse(readFileSync(join(repoRoot, `stages/13-playthrough/out/records/${name}.json`), 'utf8')) as T;
+  JSON.parse(readFileSync(join(repoRoot, SRC.records, `${name}.json`), 'utf8')) as T;
 
 /** Веха куска: день, ГСЧ из памяти в момент сохранения. */
 export interface Mark { file: string; day: number; rng: { count: number; x: number } }
@@ -140,7 +148,7 @@ let recCache: { chunks: Record<string, ChunkRecord> } | undefined;
 export function chunkRecord(chunk: string): ChunkRecord {
   recCache ??= playRecord<{ chunks: Record<string, ChunkRecord> }>('play');
   const r = recCache.chunks[chunk];
-  if (!r) throw new Error(`нет куска ${chunk} в out/records/play.json — python3 -I stages/13-playthrough/src/play_oracle.py ${chunk}, затем src/analyze.ts`);
+  if (!r) throw new Error(`нет куска ${chunk} в ${SRC.records}/play.json — ${SRC.recreate}, затем src/analyze.ts`);
   return r;
 }
 

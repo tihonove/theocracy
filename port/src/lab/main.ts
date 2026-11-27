@@ -36,7 +36,7 @@ function humanBytes(name: string): Uint8Array | null {
 }
 function putHuman(name: string, b: Uint8Array): void {
   let bin = '';
-  const CHUNK = 0x8000;
+  const CHUNK = 0x8000; // число: кусок для String.fromCharCode (предел аргументов)
   for (let i = 0; i < b.length; i += CHUNK) bin += String.fromCharCode(...b.subarray(i, i + CHUNK));
   sessionStorage.setItem(HUMAN_KEY + name, btoa(bin));
 }

@@ -32,3 +32,33 @@ test('play: pt-gates + вход в 31 — провинция, «пуск» — �
   // ERR_INSUFFICIENT_RESOURCES — догрузка анимаций новых каст (известное этапа 6, см. tests/e2e/ai-tactics-lab.spec.ts)
   expect(errors.filter(e => !e.includes('ERR_INSUFFICIENT_RESOURCES'))).toEqual([]);
 });
+
+// Этап 30, К5 (критерий 4): каждый вид реестра (ссылки главной лаборатории — по VIEWS) открывается в браузере по своему адресу
+// (tests/playthrough/lib/lab-smoke.ts; node-двойник — tests/playthrough/lab-smoke.test.ts): нет #error, кадры выведены, без .err.
+test('все виды реестра: открываются по адресу дымового прогона', async ({ page }) => {
+  test.setTimeout(900_000);
+  const { smokeAddress } = await import('../playthrough/lib/lab-smoke.ts');
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.locator('#catalog')).toBeVisible({ timeout: 60_000 });
+  const ids = await page.locator('#catalog tr:nth-child(2) a.cell').evaluateAll(as => as.map(a => (a as HTMLElement).dataset.view!));
+  expect(ids.length).toBeGreaterThanOrEqual(64); // число: видов в реестре на конец спринта 4
+  const bad: string[] = [];
+  for (const id of ids) {
+    const q = smokeAddress(id);
+    await page.goto(`/?${q}`);
+    const done = await page.waitForFunction(() => {
+      if (document.getElementById('error')) return 'error';
+      if (!/открыто/.test(document.getElementById('status')?.textContent ?? '')) return false;
+      const v = document.getElementById('view');
+      if (!v || !v.innerHTML) return false;
+      const st = Array.from(v.querySelectorAll('[id="frame-status"]'));
+      if (st.some(e => e.classList.contains('err'))) return 'err';
+      if (v.querySelector('[id$="error"]')) return 'err';
+      return st.every(e => (e.textContent ?? '') !== '') ? 'ok' : false;
+    }, null, { timeout: 120_000 }).then(h => h.jsonValue()).catch(e => `timeout: ${String(e).slice(0, 80)}`);
+    if (done !== 'ok') bad.push(`${id} (${q}): ${done} ${await page.locator('#error, .err').allTextContents().catch(() => [])}`);
+  }
+  expect(bad).toEqual([]);
+  expect(errors.filter(e => !e.includes('ERR_INSUFFICIENT_RESOURCES'))).toEqual([]);
+});
