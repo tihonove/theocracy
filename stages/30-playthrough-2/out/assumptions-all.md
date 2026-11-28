@@ -83,7 +83,7 @@
 | [21-sound](#этап-21-sound) | [`stages/21-sound/out/assumptions.md`](../../../stages/21-sound/out/assumptions.md) | 59 | 24 | 25 |
 | [22-music](#этап-22-music) | [`stages/22-music/out/assumptions.md`](../../../stages/22-music/out/assumptions.md) | 21 | 8 | 10 |
 | [23-mechanics](#этап-23-mechanics) | [`stages/23-mechanics/out/assumptions.md`](../../../stages/23-mechanics/out/assumptions.md) | 26 | 12 | 15 |
-| [24-ui-tails](#этап-24-ui-tails) | [`stages/24-ui-tails/out/assumptions.md`](../../../stages/24-ui-tails/out/assumptions.md) | 41 | 33 | 42 |
+| [24-ui-tails](#этап-24-ui-tails) | [`stages/24-ui-tails/out/assumptions.md`](../../../stages/24-ui-tails/out/assumptions.md) | 41 | 33 | 43 |
 | [25-animations](#этап-25-animations) | [`stages/25-animations/out/assumptions.md`](../../../stages/25-animations/out/assumptions.md) | 31 | 15 | 11 |
 | [26-battle-exact](#этап-26-battle-exact) | [`stages/26-battle-exact/out/assumptions.md`](../../../stages/26-battle-exact/out/assumptions.md) | 15 | 4 | 5 |
 | [27-verify-magic](#этап-27-verify-magic) | [`stages/27-verify-magic/out/assumptions.md`](../../../stages/27-verify-magic/out/assumptions.md) | 15 | 15 | 12 |
@@ -92,9 +92,9 @@
 | [30-playthrough-2](#этап-30-playthrough-2) | [`stages/30-playthrough-2/out/assumptions.md`](../../../stages/30-playthrough-2/out/assumptions.md) | 8 | 5 | 8 |
 | [31-ui-tails-2](#этап-31-ui-tails-2) | [`stages/31-ui-tails-2/out/assumptions.md`](../../../stages/31-ui-tails-2/out/assumptions.md) | 30 | 21 | 32 |
 | [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 24 | 19 | 39 |
-| [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 10 | 6 | 3 |
+| [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 11 | 7 | 3 |
 | [34-feedback-4](#этап-34-feedback-4) | [`stages/34-feedback-4/out/assumptions.md`](../../../stages/34-feedback-4/out/assumptions.md) | 11 | 3 | 5 |
-| **всего** | 30 документов | 1431 | 510 | 569 |
+| **всего** | 30 документов | 1432 | 511 | 570 |
 
 <a id="этап-5-core"></a>
 
@@ -3529,7 +3529,7 @@ VLine (x + w − 1) ставит точку в x − 1. Маска полос е
 |---|---|---|
 | Рамка человека в дальнем виде: x = mx·6 − (my нечётн. ? 3 : 0) + 3 + ⌊sx/5⌋ − 2, y = my·2 + ⌊sy/5⌋ − 3, 4×4 | `manRectFar` (FUN_080992d0) | 📖; ✅ косвенно: build-1 — те же 56 рабов, что у эталона (отклики строка в строку) |
 | Рамка выделения в дальнем виде: клетка угла по полуклеткам сетки людей 6×4, строки от неё −2 ((h+1)>>1)+4, клетки от неё −1 (w+5)/6+2, пересечение ≥ 1×1 | `menInSelectionFar` (FUN_081de1f0); общий обход с ближним (`walkSelection`) | ✅ build-1 (состав и порядок откликов) |
-| Человек под курсором в дальнем виде: 7×3 клеток от (col−1, row−2), живой, точка в рамке FUN_080992d0, последний по обходу | `manAtFar` (FUN_081dd990); видимость FUN_08099a30 (туман) и клетка вне карты не проверяются | 📖 / ❓ туман (как и `manAt` ближнего вида) |
+| Человек под курсором в дальнем виде: 7×3 клеток от (col−1, row−2), живой, точка в рамке FUN_080992d0, последний по обходу | `manAtFar` (FUN_081dd990); видимость Man_IsVisibleToPlayer (туман, ≠ 2) — проверяется с этапа 33 (`sight`); клетка вне карты не проверяется ❓ | 📖; ✅ этап 33: сетка 8 × 8 вокруг мечника = эталону (`stages/33-feedback-3/out/records/oracle-hit.json`) |
 | Набор SelectedMen: Add — в первую пустую ячейку, Remove — дыра, Clear; подчинённый при выделенном командире не добавляется, командирская каста снимает своих выделенных подчинённых; в постройке и мёртвые не добавляются; ёмкость 0x400 | `selAdd/selRemove/selSet` (FUN_081c03f0, FUN_081c0570, FUN_081c0840, FUN_081c0100) | 📖; порядок ячеек ✅ order-1, build-1 |
 | Отклики на приказ — по ячейкам набора | приказ берёт выделенных в порядке набора (`selectedOwn` — по `sel`, а не по спискам провинции) | ✅ order-1: 41/41 по порядку (было: тот же состав, другой порядок — причина была в порте: порядок списков провинции, не положения людей) |
 | Правый щелчок в дальнем виде: точка → мир ближнего (× 0x60/0x12, × 0x3c/0xc), клетка людей ⌊(8Y ± 5X)/160⌋, клетка карты DAT_0865a420; человек под курсором: предмет — подобрать, чужой (не игрок, не союзник 5, не 9) — атака, иначе — идти в его клетку; нет человека: постройка в клетке карты — «в здание», иначе — идти | `ordersAtFar` (FUN_081e0510 событие 2 → «труба» 0x19/0x1e/0x12/0x1a) | ✅ build-1: manToBuilding на стройку, 56 откликов; ветки «атака», «подобрать», «к своему» — 📖 |
@@ -4374,6 +4374,12 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
 13. ❓ **Строка 12**: ошибки порта, из-за которой приказ в дальнем виде не уходит, не найдено; объяснение «выделение щелчком
     мимо точки 4 × 4 / свои за краем окна» — предположение. Вопрос человеку — в `sprints/sprint-4.md`.
 14. ❓ Новых состояний каталога для тумана нет: `built/land-gates-32` + команды в адресе лаборатории (бой в `.tsg` не пишется) — решено без человека.
+15. 📖 Курсор провинции берёт того же человека под курсором, что приказ (FUN_081e76e0 → +0x40e44): видимый, со сдвигом идущего
+    (`session.ts provPointerOf` — `sight` и поза с этапа 33). Без магии над врагом при выделенных «не бьющих» — указатель не
+    трогается (null), как у оригинала.
+16. ❓ (производительность, не правило) `AppSession.sightOf` заводит ленивую функцию на каждый вызов: курсор зовёт её каждый
+    кадр, приказ — на каждый щелчок; пересчёт тумана при этом берётся из кэша `screenVisibility` (ключ — места и обзор своих),
+    заново считается только `screenPeople`. Не трогал (без замеров — правка без пользы и с риском).
 
 <a id="этап-34-feedback-4"></a>
 
