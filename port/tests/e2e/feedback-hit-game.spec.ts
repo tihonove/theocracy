@@ -20,13 +20,15 @@ async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right
   await page.mouse.down({ button }); await page.waitForTimeout(50);
   await page.mouse.up({ button }); await page.waitForTimeout(150);
 }
+async function hover(page: Page, x: number, y: number) { const p = await pt(page, x, y); await page.mouse.move(p.x, p.y); await page.waitForTimeout(150); }
+const pointer = (page: Page) => page.evaluate(() => (window as never as { theo: { shell: { provPointer?: string | null } } }).theo.shell.provPointer ?? null);
 type M = { index: number; tribe: number; caste: number; x: number; y: number; cur: number[] };
 type T = { theo: { log: { type: string; command?: { type: string } }[]; shell: { prov: { view: { x: number; y: number }; viewId: number; selectedMen: number[] } | null };
   game: { state: { save: { game: { realm: { provinces: { items: { men: ({ groups: { leader: M; members: M[] }[]; singles: M[] } | null)[] }[] } } } } } } } };
 const look = (page: Page) => page.evaluate(() => {
   const t = (window as never as T).theo, c = t.shell.prov!, p = t.game.state.save.game.realm.provinces.items[25];
   const men = p.men.flatMap(l => l ? [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles] : []).filter(m => m.cur[0] > 0);
-  return { view: c.view, viewId: c.viewId, sel: c.selectedMen, n: t.log.length, men: men.map(m => ({ index: m.index, tribe: m.tribe, x: m.x, y: m.y })) };
+  return { view: c.view, viewId: c.viewId, sel: c.selectedMen, n: t.log.length, men: men.map(m => ({ index: m.index, tribe: m.tribe, caste: m.caste, x: m.x, y: m.y })) };
 });
 const cmdsSince = (page: Page, n: number) => page.evaluate(k => (window as never as T).theo.log.slice(k).filter(e => e.type === 'command').map(e => e.command!.type), n);
 /** Центр клетки людей на экране: ближний (x·32 − (y нечётная ? 16 : 0) + 16, y·10), дальний (x·6 − (y нечётная ? 3 : 0) + 3, y·2). */
@@ -59,7 +61,7 @@ test('замечания 11, 12: правый щелчок по телу вра�
 
   let s = await look(page);
   expect(s.viewId).toBe(0);
-  const own = s.men.find(m => m.tribe === 0)!, foe = s.men.find(m => m.tribe === 1 && m.x === 117 && m.y === 206)!; // число: клетка врага built/hit-foe
+  const own = s.men.find(m => m.tribe === 0 && m.caste === 26)!, foe = s.men.find(m => m.tribe === 1 && m.x === 117 && m.y === 206)!; // число: каста мечника 26; клетка врага built/hit-foe
   const o = scr(own, s.view, false);
   await clickAt(page, o.x, o.y - 15); // число: тело своего — выделить
   expect((await look(page)).sel).toEqual([own.index]);
@@ -67,6 +69,8 @@ test('замечания 11, 12: правый щелчок по телу вра�
   // 11: правый по телу врага — атака (до этапа 33 — «идти»: атака только по клетке ног)
   s = await look(page);
   const f = scr(s.men.find(m => m.index === foe.index)!, s.view, false);
+  // курсор над телом и головой врага — «атака» (FUN_081e76e0: человек под курсором +0x40e44)
+  for (const dy of [-15, -25]) { await hover(page, f.x, f.y + dy); expect(await pointer(page)).toBe('attack'); } // число: тело, голова
   await clickAt(page, f.x, f.y - 15, 'right'); // число: 15 пикс. выше ног
   expect(await cmdsSince(page, s.n)).toEqual(['manAttack']);
   await page.locator('#screen').screenshot({ path: info.outputPath('11-attack.png') });
@@ -80,6 +84,9 @@ test('замечания 11, 12: правый щелчок по телу вра�
   expect(s.viewId).toBe(1);
   expect(s.sel).toEqual([own.index]);
   const ff = scr(s.men.find(m => m.index === foe.index)!, s.view, true);
+  await hover(page, ff.x, ff.y - 1); // число: точка врага
+  expect(await pointer(page)).toBe('attack'); // курсор дальнего вида над врагом — «атака» (до этапа 33 — «идти»)
+  s = await look(page);
   await clickAt(page, ff.x, ff.y - 1, 'right'); // число: рамка 4×4 точки врага (FUN_080992d0: от (−2, −3))
   expect(await cmdsSince(page, s.n)).toEqual(['manAttack']);
   s = await look(page);
