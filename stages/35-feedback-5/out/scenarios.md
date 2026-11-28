@@ -83,3 +83,24 @@
 `ai-tactics-enter-rng`, `economy-place`, `feedback-landing`, `playthrough/play-chain`, `playthrough/p2-chain`, `magic-exact`,
 `missions-province`, `missions-records-province`, `panels-v2-tent`, `tent-hand`, `lab-catalog`, `balance-constants`,
 `boundaries`, `assumptions` — зелёные. E2E (`--workers=1`, свой дев-сервер 5192): `feedback-35b-game` (18,7 с), `camp-game`, `landing-game` (3,5 мин, темп 100 %), `win-game` — зелёные; `tests/sound/*`, `province-view`, `tent-frames`, `view-frame` — зелёные.
+
+## Сдвиг ГСЧ в `late-missions` (m9, m10, m11, m12) — разбор Б по check №1
+**Причина — правка строки 13** (`34351279`, `realm/province.ts changeOwner`), не правка строки 14: откат кода Б (`place.ts`,
+`placemen.ts`) числа не меняет, откат `realm/province.ts` возвращает прежние. Province_ChangeOwner в **открытой** провинции
+(игрок внутри: Start/Finish миссии, бегство) теперь идёт кодом боя (шов `BattleOps.changeOwnerMen`), как у оригинала 📖
+0x81d6570 шаг (4): живым людям нового владельца — `Man_CmdStop(1)` (userCmd 0xd → Man_GoToWork, режим «отдых»), остальным
+племенам 0…7 — Province_TransferTribe (выход из построек, vslot45). До этапа 35 Realm только переносил людей между списками,
+а стоп помечал «не делается». Без стопа (мутация) m9, m11, m12 возвращаются к прежним числам; m10 сдвигает перенос людей.
+
+Сверка по меткам эталона внутри провинции (`replayScene().rngTrace`, порт / эталон):
+| Сцена | Было (до 35) | Стало | Вывод |
+|---|---|---|---|
+| m9 (Start: ChangeOwner(38, игрок, 0), 67 людей игрока) | inside0 −28, после выхода −26 | inside0 +12, после выхода +13 | ближе к эталону |
+| m10 (бегство: ChangeOwner(38, 4)) | от exitConfirm до суток порт 27 чисел, эталон 167; итог +74 | порт 147 (эталон 167); итог +194 | на своём отрезке ближе; итог дальше — разрыв +214 копился раньше, в бою |
+| m11, m12 (Finish М11: ChangeOwner(2, игрок, 1), 227 людей игрока) | отрезок inside0 → inside1 (35 кадров): порт 1896, эталон 1877 (+19) | порт 2048 (+171) | **дальше** ❓ |
+
+Решено (Б, без человека): код оставлен — он повторяет Province_ChangeOwner оригинала, а откат стопа ради счётчика был бы
+подгонкой (и ухудшил бы m9). `known` m9, m10, m11, m12 обновлены с этим объяснением в `port/tests/late-missions.test.ts`.
+Остаток m11/m12 ❓: у оригинала тот же вызов; порт после стопа 227 людей тянет на ~0,7 числа на человека больше за 24 кадра —
+поведение «стоп → отдых» в бою (combat/orders.ts CMD.stop, FUN_080aa400; Man_GoToWork) — кандидат на разбор с покадровой
+записью эталона. Тест на правку — сами `known`: откат `realm/province.ts` к `34351279^` → 4 красных.
