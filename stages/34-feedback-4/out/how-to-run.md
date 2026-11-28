@@ -1,0 +1,40 @@
+# Этап 34 — как посмотреть
+
+Дев-сервер этапа: `cd port && npx vite --port 5188` → игра `http://localhost:5188/play.html`, лаборатория `http://localhost:5188/`.
+
+## Строка 6 — значок отряда на Realm по составу
+**В игре** (`/play.html`): Prophecy → Ok (провинция 25) → **L**, щелчок по земле (палатка) → рамкой выделить воинов →
+правый клик по палатке → **Escape** → Realm. На своём отряде у 25 поверх фигурки — **корона** (в отряде воины).
+Щелчок по отряду — под ним голубое кольцо выделения. Отряд из рабов — синий значок; жрецы — фиолетовая дуга; ламы —
+золото; торговец — посох; несколько каст — несколько значков сразу. У чужих отрядов значков нет (так у оригинала).
+
+**Лаборатория** (вид Realm, состояния собраны командами из новой партии):
+- `/?view=realm&state=built/realm-marks-warriors` — 24 воина: корона;
+- `/?view=realm&state=built/realm-marks-slaves` — 10 рабов: синий значок;
+- `/?view=realm&state=built/realm-marks-mixed` — мечники, рабы, шпион: корона и синий;
+- `/?view=realm&state=built/realm-marks-spies` — два шпиона: значка нет, только фигурка.
+
+**Тесты:** `cd port && npx vitest run tests/realm-unit-marks.test.ts` (кадры эталона m2-sl-31, m3-l-22 — весь кадр;
+выделение — unit-click1); `E2E_PORT=5188 npx playwright test tests/e2e/realm-icons-game.spec.ts --project=dev`.
+
+<!-- строки 4, 5, 8 — ниже -->
+
+## Строка 3 — наместник выходит из дворца
+**В игре** (`/play.html`): Prophecy → Ok (провинция 25) → щелчок по **дворцу** (большое здание справа) → в боковой панели
+кнопка **Governor** (150 драгоценностей; на старте их 450). Сразу у лестницы дворца появляется наместник (у правого угла),
+в панели дворца слота наместника нет — он снаружи. Так у оригинала (кадр эталона `work/0-oracle/runs/b34-gov/gov-t05.png`).
+
+**Лаборатория:** `/?view=play&state=built/fb34-gov-bought&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original&cmd=enterProvince:province=25&play=1`
+— наместник уже куплен, стоит у дворца. Купить на глазах: `state=built/new-game&…&cmd=enterProvince:province=25&cmd=1@buyGovernor:tribe=0,province=25,building=477&play=1`.
+
+## Строка 7 — выход из провинции, пока войско идёт в лагерь
+**В игре:** Prophecy → Ok → курсор на землю под войском, **L**, щелчок — лагерь → рамкой обвести воинов → правый клик по
+лагерю и **сразу Escape**, не дожидаясь. В Realm у 25 — отряд из **всех 24** (ждать, пока войдут, не нужно — как у оригинала).
+Так же: кто шёл в точку — после выхода оказывается в точке назначения (видно при следующем входе).
+
+**Лаборатория** (от состояния `built/fb34-camp` — новая партия после выхода из 25):
+`/?view=play&state=built/fb34-camp&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original&cmd=enterProvince:province=25&cmd=1@build:tribe=0,province=25,building=52,x=39,y=80&cmd=2@manToBuilding:tribe=0,province=25,men=1609.775.759.778.761.779.791.790.780.1622.766.781.792.1624.773.772.1618.777.770.764.1619.769.789.1620.,building=629&cmd=7@leaveProvince&t=8`
+— вход, лагерь, 24 бойца в лагерь, через 5 тактов выход: в Realm отряд 24.
+
+**Тесты:** `cd port && npx vitest run tests/feedback-34b.test.ts`; `E2E_PORT=5188 npx playwright test tests/e2e/feedback-34b-game.spec.ts --project=dev`.
+Воспроизведение со снимками: `cd port && node ../stages/34-feedback-4/src/repro-b.mjs gov|camp http://localhost:5188`.

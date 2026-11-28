@@ -23,6 +23,7 @@ import { DRAGON_STATES } from './dragon.ts';
 import { MISSION_WINDOW_STATES } from './mission-windows.ts';
 import { PLAYTHROUGH_STATES } from './playthrough.ts';
 import { LANDING_STATES } from './landing.ts';
+import { FB34B_STATES } from './feedback-34b.ts';
 import { SOUND_STATES } from './sound.ts';
 import { MUSIC_STATES } from './music.ts';
 import { WONDERBOW_STATES } from './wonderbow.ts';
@@ -333,6 +334,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...MISSION_WINDOW_STATES, // этап 12, окна: states/built/mission-windows.ts
   ...PLAYTHROUGH_STATES, // этап 13: states/built/playthrough.ts (вид play, модули игры)
   ...LANDING_STATES, // этап 29: states/built/landing.ts (баг №1 — высадка в 32; вид play, модули игры)
+  ...FB34B_STATES, // этап 34, строки 3 и 7: states/built/feedback-34b.ts (наместник из дворца, выход при идущих в лагерь; вид play)
   ...SOUND_STATES, // этап 21: states/built/sound.ts (вид sound: сценарий звука — SOUND_SCRIPTS)
   ...MUSIC_STATES, // этап 22: states/built/music.ts (вид music: сценарий музыки — MUSIC_SCRIPTS)
   ...WONDERBOW_STATES, // этап 23: states/built/wonderbow.ts (вид armoury, economy=original)

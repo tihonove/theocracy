@@ -1,0 +1,22 @@
+# Строка 7 (этап 34), mode 0: после menu prophecy province — рамка вокруг воинов (как march.txt), правый клик вниз-вправо
+# (450, 470) и через 0,5 с Escape (идут, не дошли). Затем save: где воины в сохранении (у оригинала — в клетках цели).
+move 400 560
+sleep 0.5
+move 25 185
+sleep 0.3
+down
+sleep 0.2
+move 100 250
+sleep 0.2
+move 200 320
+sleep 0.2
+move 310 375
+sleep 0.5
+up
+sleep 1
+rclick 450 470
+sleep 0.5
+shot march-going
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
