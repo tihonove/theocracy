@@ -1,3 +1,53 @@
+# Этап 33 — вердикт валидатора (заход 4, узкий: критерий 3)
+
+Дата: 2026-11-28. Проверен коммит `cbe222e1c8898188b5a16d65af33c0306d769ec6` (ветка `stage/33-feedback-3`).
+Свежий контекст. Мутации — на временном `git worktree --detach` в scratch (симлинк `port/node_modules`; после проверки удалён,
+worktree этапа чистый).
+
+**Критерии 1, 2, 4–8 — по заходу 3 (85aa9565): `port/src` с тех пор не менялся** — `git diff --stat 85aa9565 HEAD -- port/src`
+пусто; всего после 85aa9565 изменены только `port/tests/feedback-fog.test.ts` (+29), `port/tests/feedback-hit.test.ts` (+20/−2),
+`sprints/sprint-4.md`, `stages/30-playthrough-2/out/assumptions-all.md`, `stages/33-feedback-3/{STAGE.md, out/assumptions.md,
+out/feedback-b.md, out/validation.md}`.
+
+## Итог: критерий 3 — ✅
+
+Оба пробела захода 3 закрыты: (а) круги Nature1 в игре — новый тест краснеет при откате каждого из трёх мест проводки;
+(б) патруль по полосам — новый тест защищает поведение «правый по полосе в режиме патруля точки не даёт». Сама мутация (б)
+эквивалентна (см. ниже), но заявленное исправление тестом защищено.
+
+| # | Мутация (что откатил) | Прогон | Результат |
+|---|---|---|---|
+| а | `magic-view.ts fogEyes` → всегда `undefined` | `feedback-fog` | ❌ 1: «круг Nature1 доходит до видимости» |
+| а1 | `session.ts sightOf` (приказ) без `eyes: fogEyes(…)` | `feedback-fog` | ❌ 1 (тот же) |
+| а2 | `session.ts` кадр провинции без `eyes` | `feedback-fog` | ❌ 1 (тот же) |
+| а3 | `lab-views.ts` вид лаборатории без `eyes` | `feedback-fog` | ❌ 1 (тот же) |
+| б | `shell.ts` ветка `MOUSE_PATROL` без `inMapWindow` | `feedback-hit` | ✅ 11/11 — **эквивалентна** |
+| б+ | то же + `patrol.ts patrolCommandAt` без проверки окна (строка 39) | `feedback-hit` | ❌ 1: «патруль … по полосе — точки нет» (`expected [manPatrol] to deeply equal []`) |
+| б0 | только `patrol.ts` без проверки окна (`shell.ts` цел) | `feedback-hit` | ✅ 11/11 — держит проверка `shell.ts` |
+| з3 | `orderCtx` без `sight` | `feedback-hit` + `feedback-fog` | ❌ 2: «туман у приказа», «круг Nature1» |
+| з3 | `view/province/radar.ts` из `main` | то же | ❌ 1: «радар (F3)» |
+| з3 | `app/combat-orders.ts` из `main` | то же | ❌ 3: №11 (рамка), №11 (идущий), «туман у приказа» — как в заходе 3 |
+| з3 | `shell.ts` ветка приказа без `inMapWindow` | то же | ❌ 2: «12 … вне окна карты», «патруль … по полосе» |
+
+Почему (б) эквивалентна: `patrolCommandAt` (`port/src/app/panels/patrol.ts:39`) сам возвращает `null` для точки вне
+`mapWindow` — проверка есть с коммита 1e5a25f3 (до этапа 33; этап файл не менял). Без проверки в `shell.ts` ветка патруля
+всё равно берётся и даёт `null`; с проверкой — ветка не берётся, а следующая (приказ) тоже отсекает полосы `inMapWindow`.
+Для игрока поведение то же. Снятие обеих проверок (б+) тест краснит — значит, свойство «правый по полосам в патруле не даёт
+точки» защищено тестом `feedback-hit` «патруль (mouseState 1 …)»; заодно его краснит и откат проверки ветки приказа (з3, последняя строка).
+
+На HEAD (без мутаций): 12 файлов из списка (`feedback-fog`, `feedback-hit`, `far-select`, `combat-lab`, `magic-lab`,
+`windows-cursors`, `input-province`, `province-radar`, `assumptions`, `playthrough-assumptions`, `balance-constants`,
+`boundaries`) — **12/12 файлов, 199/199 тестов зелёные**; `npx tsc --noEmit` — код 0.
+
+`out/assumptions.md` п. 17 («✅ по коду порта … откат любого из трёх мест — красный. С эталоном круг не сверялся») —
+**соответствует факту** (мутации а1–а3). Пометка честная: с эталоном не сверено, сказано явно.
+
+Замечания (не влияют на вердикт):
+1. Проверка `inMapWindow` в ветке `MOUSE_PATROL` в `shell.ts` избыточна (дублирует `patrolCommandAt`); вреда нет.
+2. Полный `npm run check`, эталон и e2e в этом заходе не запускались (узкий заход; `port/src` не менялся).
+
+---
+
 # Этап 33 — вердикт валидатора (заход 3)
 
 Дата: 2026-11-28. Проверен коммит `85aa95659cdf3731f648e0fdb7ed4105360f2142` (ветка `stage/33-feedback-3`, слита с `main` d75d926).
