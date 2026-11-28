@@ -6,7 +6,7 @@
 //   строка 7 — выход из провинции доигрывает приказы (cMan::ChangeToEmuMode 0x80965a0): идущие в палатку входят в неё —
 //     в отряде все ✅ b34-camp (24); идущие в клетку — в клетке цели ✅ b34-march-esc.
 // Записи эталона — work/0-oracle/runs/b34-* (сценарии stages/34-feedback-4/src/oracle/, манифест —
-// stages/34-feedback-4/out/manifest-oracle.sha256); нет записи — сверка с ней пропускается.
+// stages/34-feedback-4/out/manifest-oracle-b.sha256); нет записи — сверка с ней пропускается.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
