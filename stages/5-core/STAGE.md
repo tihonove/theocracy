@@ -350,3 +350,6 @@
   `core/step.ts` пишет её в провинцию (viewX/viewY, enterView, panelToggle) — у оригинала камера живёт в cProvince (+0x40dc0…),
   ✅ c3 (prespell.tsg — камера визита). `core/runner.ts`: `terrain` звуку — с рамкой края такта (`state.edgeFramed`, как step.ts):
   в бою фон звучал по карте с рамкой (молчал весь визит). Тесты `tests/playthrough/p2-fixes.test.ts`, `p2-sound`; `stages/30-playthrough-2/out/scenarios.md`.
+- 2026-11-28, **этап 35** (замечание 13): `core/seams.ts` — в `BattleOps` необязательный `changeOwnerMen?(to, chain)`
+  (Province_ChangeOwner 0x81d6570, люди открытой провинции: Man_CmdStop своим, Province_TransferTribe прочим 0…7 с флагом).
+  Реализует бой (`combat/tactics-ops.ts`), зовёт Realm (`realm/province.ts changeOwner`). `stages/35-feedback-5/out/feedback.md`.
