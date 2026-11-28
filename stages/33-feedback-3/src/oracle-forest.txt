@@ -1,0 +1,45 @@
+# Эталон для замечаний 2, 9, 10: arrived.tsg (этап 29; отряд игрока у входа 32) → Load → вход в 32 (правый клик по кресту
+# (450, 356 + 23)) → дальний вид у своих → рамка вокруг своих → идти вправо () → в лес
+# → ближний вид в лесу (флажки). oracle-forest.txt — то же, но сразу в лесок (62, 200) дальнего вида.
+#   out/run menu stages/33-feedback-3/src/oracle-fog.txt --saves ~/workspace/theocracy/work/33-feedback-3/oracle-saves
+rclick 450 379
+sleep 10
+shot enter
+move 200 300
+key F2
+sleep 1
+keydown Up
+sleep 1.5
+keyup Up
+move 300 150
+sleep 0.5
+shot far0
+move 20 240
+sleep 0.3
+down
+sleep 0.2
+move 40 255
+sleep 0.2
+move 60 275
+sleep 0.2
+move 80 290
+sleep 0.5
+up
+sleep 1
+shot sel
+rclick 62 200
+sleep 8
+shot f-far1
+sleep 4
+shot f-far2
+move 62 205
+key F1
+sleep 1.5
+move 400 560
+sleep 0.5
+shot f-near1
+sleep 3
+shot f-near2
+key F2
+sleep 1
+shot f-far3

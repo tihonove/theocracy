@@ -20,10 +20,17 @@
 //      кадр = idx[шаг +0x120]·8 + направление +0xf7 (FUN_08099990); палитра — племя +0xb2 (не больше 7);
 //      сдвиг идущего между клетками (FUN_080997e0) — от шага +0x120/+0x121/+0x168 (поза: step, endFrame, stepAcc);
 //   4. магический предмет (+0xd8 ≠ 0) — data/8/jel.raw в (центр − (5, 45)), ключ 0.
+// Видимость (этап 33, замечания 9 и 10; cMan::Paint 0x8099c00, uVar3 = Man_IsVisibleToPlayer, fog.ts manSight): 2 — человек
+//   не рисуется вовсе (и знак, и предмет); 0 — картинка vslot46 (cGD +0x34, ключ); 1 — vslot47 (cGD +0x3c, Alfa:
+//   (экран + источник) >> 1). Человек в лесу (+0xe8 — клетка карты под ним == 3, cProvince::Appear) рисуется не своей
+//   анимацией, а флажком: data/mananim/flag.spn (командирские касты IS_LEADER_CASTE — flag_c.spn), палитра племени,
+//   кадр — у умирающего (doing 2) шаг +0x120 + 6, иначе ((адрес объекта >> 4) + DAT_084c76e4) % 6; DAT_084c76e4 — счётчик
+//   кадров провинции по модулю 6 (cProvince::Do, конец такта); адреса объекта у порта нет — фаза по номеру человека ❓.
+//   ✅ кадр эталона f-near2 (stages/33-feedback-3/out/feedback-a.md): свои в леске — флажки племени с рамками выделения.
 // Шаг анимации +0x120, длина +0x121 и прогресс шага +0x168 — состояние времени выполнения (в сохранении нет): в порте их
 // даёт поза снаружи (по умолчанию шаг 0 и без сдвига, ❓ assumptions.md); тесты кадров ищут шаг перебором (Д-39).
 
-import { menOf, walkShift, type Man, type Province } from '../../core/index.ts';
+import { IS_LEADER_CASTE, menOf, walkShift, type Man, type Province } from '../../core/index.ts';
 import { blit, intersect, type Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { cellCenter, FAR, MAN_H, MAN_W, type Pt, type Rect } from './geometry.ts';
@@ -36,6 +43,12 @@ export const ITEM_RAW = 'data/8/jel.raw';
 export const SPHERE_GLYPHS = ['data/8/glsun.sp1', 'data/8/glmoon.sp1', 'data/8/glstar.sp1', 'data/8/glnature.sp1', 'data/8/glsoul.sp1'];
 /** Палитра экрана — у спрайтов без своей палитры (SPR1), этап 2 refs.md ✅. */
 export const SCREEN_PALETTE = 'data/8/pointer.raw';
+/** Флажок человека в лесу (cMan.c: статическая инициализация 0x85a2560 / 0x85a2500 — командирские касты). */
+export const FLAG_SPN = 'data/mananim/flag.spn';
+export const FLAG_C_SPN = 'data/mananim/flag_c.spn';
+const FLAG_FRAMES = 6; // число: cMan::Paint — кадр флажка % 6, у умирающего шаг + 6
+const DOING_DYING = 2; // число: cMan.doing 2 — умирает (cMan::Paint: кадр флажка = шаг + 6)
+const SIGHT_NONE = 2, SIGHT_HIDDEN = 1; // число: Man_IsVisibleToPlayer 0x8099a30 — 2 не виден, 1 «скрыт» (fog.ts manSight)
 
 const DOING_GHOST = 10; // число: cMan.doing призрака (cMan::Paint: return)
 const DIRS = 8; // число: направлений в наборе кадров (FUN_08099990: ·8)
@@ -65,7 +78,7 @@ export function menOnMap(p: Province): Man[] {
 }
 
 export function peopleFiles(p: Province): string[] {
-  const s = new Set<string>([SELECT_RAW, SELECT_DK_RAW, ITEM_RAW, SCREEN_PALETTE, ...SPHERE_GLYPHS]);
+  const s = new Set<string>([SELECT_RAW, SELECT_DK_RAW, ITEM_RAW, SCREEN_PALETTE, FLAG_SPN, FLAG_C_SPN, ...SPHERE_GLYPHS]);
   for (const m of menOnMap(p)) { const a = manAnim(m); if (a) { s.add(a.spn); s.add(a.idx); } }
   return [...s];
 }
@@ -94,7 +107,11 @@ export function manFrame(res: Resources, m: Man, step = 0, dir = m.dir): number 
 
 /** Поза человека: шаг анимации +0x120, направление +0xf7; у идущего — длина анимации +0x121 и накопитель шага +0x168
  *  (для сдвига FUN_080997e0; нет endFrame — сдвига нет). */
-export interface ManPose { step: number; dir: number; endFrame?: number; stepAcc?: number }
+export interface ManPose {
+  step: number; dir: number; endFrame?: number; stepAcc?: number;
+  /** Невидимость: hideTime +0xe0, revealTime +0xe4 (живое состояние боя); нет — как ставит Appear (fog.ts appearHide). */
+  hide?: { hideTime: number; revealTime: number };
+}
 
 export interface PeopleOptions {
   /** Поза каждого человека: шаг анимации +0x120 (нет — 0) и направление +0xf7 (нет — из сохранения); у идущего — поля
@@ -107,6 +124,13 @@ export interface PeopleOptions {
   playerTribe?: number;
   /** Рисовать только внутри этого прямоугольника (обход — по окну): для быстрой перерисовки части кадра. */
   clip?: Rect;
+  /** Видит ли игрок человека — Man_IsVisibleToPlayer (fog.ts manSight): 0, 1 (полупрозрачно), 2 (не рисуется, не
+   *  выбирается). Нет — 0 (всё видно). Даёт экран провинции (screen.ts) по туману. */
+  sight?: (m: Man) => number;
+  /** Человек в лесу (+0xe8) — рисуется флажком. Нет — не в лесу. */
+  forest?: (m: Man) => boolean;
+  /** Счётчик кадров провинции (для кадра флажка: DAT_084c76e4). */
+  tick?: number;
 }
 
 /** Сдвиг идущего между клетками (FUN_080997e0, core walkShift) по позе; без полей шага — (0, 0). */
@@ -118,6 +142,9 @@ export function manShift(m: Man, pose: ManPose | undefined): Pt {
 /** Нарисовать одного человека: центр клетки на экране — `cell` (cMan::Paint 0x8099c00: точка = центр + сдвиг идущего). */
 export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, o: PeopleOptions = {}): void {
   if (m.doing === DOING_GHOST) return;
+  const sight = o.sight?.(m) ?? 0;
+  if (sight >= SIGHT_NONE) return; // cMan::Paint: uVar3 = 2 — ничего (выделение — только у своих, они всегда видны)
+  const mode = sight === SIGHT_HIDDEN ? 'alfa' : 'key'; // vslot47 (cGD +0x3c) / vslot46 (+0x34)
   const pose = o.pose?.(m), sh = manShift(m, pose), c = { x: cell.x + sh.x, y: cell.y + sh.y };
   if (o.selected?.has(m.index) && m.tribe === (o.playerTribe ?? m.tribe) && m.cur[0] > 0) {
     const dk = m.caste === CASTE_DRAGONKILLER, file = dk ? SELECT_DK_RAW : SELECT_RAW, off = dk ? SELECT_DK_OFF : SELECT_OFF;
@@ -127,10 +154,19 @@ export function paintMan(f: Frame, res: Resources, m: Man, cell: Pt, win: Rect, 
     const g = res.sprite(SPHERE_GLYPHS[m.sphere]), fr = g.sprite.frames[0];
     blit(f, fr, c.x + fr.x, c.y - GLYPH_DY + fr.y, g.pal[0] ?? res.image(SCREEN_PALETTE).pal, 'add', win); // палитра — своя у .sp1 ✅ кадр v1-hp/hp этапа 16 (палитрой экрана — 3 из 1209 пикс.)
   }
-  const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir);
-  if (a && k !== null && res.has(a.spn)) {
-    const s = res.sprite(a.spn), fr = s.sprite.frames[k];
-    if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, s.pal[Math.min(m.tribe, MAX_TRIBE_PAL)] ?? s.pal[0], 'key', win);
+  if (o.forest?.(m)) { // +0xe8: флажок вместо человека (cMan::Paint, ветка unk_e8 ≠ 0)
+    const file = IS_LEADER_CASTE[m.caste] ? FLAG_C_SPN : FLAG_SPN;
+    const k = m.doing === DOING_DYING ? (pose?.step ?? 0) + FLAG_FRAMES : (m.index + (o.tick ?? 0)) % FLAG_FRAMES;
+    if (res.has(file)) {
+      const s = res.sprite(file), fr = s.sprite.frames[k];
+      if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, s.pal[Math.min(m.tribe, MAX_TRIBE_PAL)] ?? s.pal[0], mode, win);
+    }
+  } else {
+    const a = manAnim(m), k = manFrame(res, m, pose?.step ?? 0, pose?.dir ?? m.dir);
+    if (a && k !== null && res.has(a.spn)) {
+      const s = res.sprite(a.spn), fr = s.sprite.frames[k];
+      if (fr) blit(f, fr, c.x + fr.x, c.y + fr.y, s.pal[Math.min(m.tribe, MAX_TRIBE_PAL)] ?? s.pal[0], mode, win);
+    }
   }
   if (m.items.length && res.has(ITEM_RAW)) { const img = res.image(ITEM_RAW); blit(f, img, c.x - ITEM_OFF.x, c.y - ITEM_OFF.y, img.pal, 'key', win); }
 }
@@ -225,6 +261,7 @@ export function paintPeopleFar(f: Frame, p: Province, view: Pt, win: Rect, o: Pe
     if (x >= win.x && y >= win.y && x < win.x + win.w && y < win.y + win.h && x < f.width && y < f.height && x >= 0 && y >= 0) f.px[y * f.width + x] = c;
   };
   for (const m of menFarOrder(p)) {
+    if ((o.sight?.(m) ?? 0) >= SIGHT_NONE) continue; // FUN_0809b6e0: Man_IsVisibleToPlayer > 1 — не рисуется
     const sh = manShift(m, o.pose?.(m)); // FUN_0809b6e0: сдвиг идущего FUN_080997e0 / 5 (к нулю) 📖
     const x = win.x + m.x * FAR.mw - (m.y & 1 ? FAR.mw >> 1 : 0) - view.x + FAR_DX + ((sh.x / FAR_SHIFT_DIV) | 0);
     const y = win.y + (FAR.mh >> 1) * m.y - view.y - FAR_DY + ((sh.y / FAR_SHIFT_DIV) | 0);

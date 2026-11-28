@@ -25,7 +25,7 @@ import { menOf, rngInit, rngNext, type Man, type Province, type Tribe } from '..
 import { blit, fill, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { cellIndex, type Grid } from './geometry.ts';
-import { manToCell, sameSide, type Visibility } from './fog.ts';
+import { manToCell, sameSide, SIGHT_NONE, type Visibility } from './fog.ts';
 import { paintCorners } from './panel.ts';
 import { edgeOfWorld, type ProvinceMap } from './terrain.ts';
 import { FOG_ENABLED } from './tables.gen.ts';
@@ -117,6 +117,8 @@ export interface RadarInput {
   vis?: Visibility;
   playerTribe: number;
   tribes: readonly Tribe[];
+  /** Man_IsVisibleToPlayer человека (fog.ts manSight, с невидимостью); нет — по клетке и стороне (без hideTime). */
+  sight?: (m: Man) => number;
 }
 
 /** Показ радара (FUN_08124490 по всем клеткам). */
@@ -185,7 +187,7 @@ export function paintRadar(f: Frame, res: Resources, inp: RadarInput & { radar?:
   blit(f, { width: img.w, height: img.h, pixels: img.px }, pos.x, pos.y, pal, 'copy', RADAR_WIN);
   for (const m of onMapMen(inp.province)) {
     if (m.cur[0] <= 0 || m.doing === DOING_DYING) continue;
-    if (FOG_ENABLED && !sameSide(inp.tribes, inp.playerTribe, m.tribe) && !cellSeen(inp, m)) continue; // Man_IsVisibleToPlayer = 2
+    if (inp.sight ? inp.sight(m) >= SIGHT_NONE : FOG_ENABLED && !sameSide(inp.tribes, inp.playerTribe, m.tribe) && !cellSeen(inp, m)) continue; // Man_IsVisibleToPlayer = 2
     const x = pos.x + MAN_OFF + Math.trunc((m.x * MAN_PX - (m.y & 1 ? MAN_ODD : 0)) / MAN_DIV);
     const y = pos.y + MAN_OFF + Math.trunc((m.y * MAN_PY) / MAN_DIV);
     if (x >= 0 && y >= 0 && x < f.width && y < f.height) f.px[y * f.width + x] = pal[Math.min(m.tribe, MAX_TRIBE)];

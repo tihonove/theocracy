@@ -15,7 +15,7 @@ import { dragonSprite } from './dragon-view.ts';
 import { lightningSprite } from './lightning-view.ts';
 import { puntSprites } from './punt-view.ts';
 import { PHASE, SPELL_CLASSES, spriteFrames, type ActiveSpell, type SpellClasses } from '../magic/index.ts';
-import { animUfoSprites, type MissileSprite } from '../view/province/index.ts';
+import { animUfoSprites, type FogEye, type MissileSprite } from '../view/province/index.ts';
 import type { BlitMode } from '../view/index.ts';
 import { missileSprite } from './combat-view.ts';
 
@@ -73,3 +73,8 @@ export function spellFiles(classes: SpellClasses = SPELL_CLASSES): string[] {
   }
   return [...out];
 }
+
+/** Круги тумана Nature1 (живое состояние магии ProvinceMagic.fog: клетка людей глаза, радиус, сколько раз открыт) — виду
+ *  (screen.ts FogContext.eyes → fog.ts computeVisibility). Этап 33: до этапа вид их не читал ❓ — шапка nature1.ts говорила
+ *  «вид читает его». */
+export const fogEyes = (p: Province): FogEye[] | undefined => p.magic?.fog?.length ? p.magic.fog : undefined;

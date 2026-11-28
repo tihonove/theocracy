@@ -3,11 +3,11 @@
 // +0x400f9 ≠ 0, FUN_080bb590 → FUN_080bf130), украшения рамки, верхняя и нижняя полосы. Курсор рисует оболочка.
 // Чистый код: состояние → кадр. Камера, вид и выделение приходят снаружи (из состояния оболочки).
 
-import { defaultParams, type GameState, type Params, type Province, type Tribe } from '../../core/index.ts';
+import { defaultParams, type GameState, type Man, type Params, type Province, type Tribe } from '../../core/index.ts';
 import { blit, createFrame, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_MAP, VIEW_NEAR, WIN_FULL, WIN_PANEL, worldPx, type ViewId } from './camera.ts';
-import { computeVisibility, type Visibility } from './fog.ts';
+import { appearHide, computeVisibility, fogKey, manInForest, manSight, type FogEye, type Visibility } from './fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
 import { msgBarFiles } from './msgbar.ts';
@@ -56,7 +56,11 @@ export interface ProvinceScreen {
   bldAnims?: ProvinceScene['bldAnims'];
 }
 
-export interface FogContext { tribes: readonly Tribe[]; playerTribe: number; forestPercent: number }
+export interface FogContext {
+  tribes: readonly Tribe[]; playerTribe: number; forestPercent: number;
+  /** Круги Nature1 (живое состояние магии; кладёт приложение). */
+  eyes?: readonly FogEye[];
+}
 
 /** Племя игрока Prophecy (кампания, scenarioId = 0): 0 — в .tsg эталона playerTribe = 0 ✅; в init.dat поле = 7
  *  (значение редактора ❓), поэтому для кампании берём 0 всегда. */
@@ -105,14 +109,14 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
   if (s.viewId === VIEW_MAP) { // вид 2: cRadarVO вместо карты и боковой панели (FUN_081d8ed0)
     const map = sceneMap(res, s.province);
     paintRadar(f, res, { map, terrain: radarImage(map), province: s.province, vis: screenVisibility(res, s),
-      playerTribe: s.fog?.playerTribe ?? s.people?.playerTribe ?? 0, tribes: s.fog?.tribes ?? [] });
+      playerTribe: s.fog?.playerTribe ?? s.people?.playerTribe ?? 0, tribes: s.fog?.tribes ?? [], sight: screenPeople(res, s)?.sight });
     paintTopBar(f, res, s.top, params);
     paintBottomBar(f, res);
     s.bar?.(f);
     return;
   }
   const win = mapWindow(s.panel, s.slide), off = sideOffset(s.panel, s.slide);
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: s.people, vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost, anim: s.anim, bldAnims: s.bldAnims });
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: screenPeople(res, s), vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost, anim: s.anim, bldAnims: s.bldAnims });
   s.over?.(f);
   if (off === 0) { paintSidePanel(f, res); s.side?.(f); }
   else if (SIDE_AT.x + off < WIN_FULL.w) paintSlidingPanel(f, res, s.side, off);
@@ -130,20 +134,31 @@ function radarImage(map: ProvinceMap): RadarImage {
   return r;
 }
 
-const visCache = new WeakMap<object, { ctx: FogContext; vis: Visibility }>();
-/** Видимость экрана (fog.ts): считается при первом рисовании провинции и кэшируется по объекту провинции; заново — когда
- *  сменилось число построек (этап 24, кусок Г: поставленная постройка — Place FUN_081b3850 → свой обзор, у оригинала видима
- *  сразу ✅ кадр tent 07-far-placed; без пересчёта у неё нет записи litBuilding — тёмная палитра). */
+const visCache = new WeakMap<object, { ctx: FogContext; key: string; vis: Visibility }>();
+/** Видимость экрана (fog.ts): кэш по объекту провинции, пересчёт — когда сменился ключ fogKey (места и обзор своих, постройки,
+ *  круги Nature1). У оригинала счётчики меняются по событиям (шаг человека — снятие и постановка, FUN_080759b0 ±1); порт
+ *  пересчитывает сумму кругов по текущим местам — этап 33, замечание 2 (до этапа кэш жил до смены числа построек, и туман
+ *  не менялся, пока свои шли). Поставленная постройка видима сразу ✅ кадр tent 07-far-placed (этап 24). */
 export function screenVisibility(res: Resources, s: ProvinceScreen): Visibility | undefined {
   if (!s.fog) return undefined;
-  const c = visCache.get(s.province);
-  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.playerTribe === s.fog.playerTribe && c.ctx.forestPercent === s.fog.forestPercent
-    && c.vis.litBuilding.length === s.province.buildings.length) return c.vis;
+  const c = visCache.get(s.province), key = fogKey({ province: s.province, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe, eyes: s.fog.eyes });
+  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.forestPercent === s.fog.forestPercent && c.key === key) return c.vis;
   const m = sceneMap(res, s.province);
   const vis = computeVisibility({ province: s.province, terrain: m.flags, grid: m.grid, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe,
-    params: { VRADIUS_PERCENT_IN_FOREST: s.fog.forestPercent } });
-  visCache.set(s.province, { ctx: s.fog, vis });
+    params: { VRADIUS_PERCENT_IN_FOREST: s.fog.forestPercent }, eyes: s.fog.eyes });
+  visCache.set(s.province, { ctx: s.fog, key, vis });
   return vis;
+}
+
+/** Люди экрана с видимостью (этап 33, замечания 9 и 10): кто виден игроку (Man_IsVisibleToPlayer — fog.ts manSight;
+ *  невидимость — из позы, нет — как при Appear), кто в лесу (+0xe8 — флажок), счётчик кадров для флажков. Без тумана — как есть. */
+export function screenPeople(res: Resources, s: ProvinceScreen): PeopleOptions | undefined {
+  const fog = s.fog;
+  if (!fog) return s.people;
+  const vis = screenVisibility(res, s), map = sceneMap(res, s.province), pose = s.people?.pose;
+  const forest = (m: Man) => manInForest(m, map.flags, map.grid);
+  const sight = (m: Man) => manSight(m, pose?.(m)?.hide ?? appearHide(m, forest(m)), vis, fog.tribes, fog.playerTribe);
+  return { ...s.people, sight, forest, tick: s.anim?.frames ?? 0 };
 }
 
 /** Панель посреди выезда (cVOSidePanel на (0x280 + сдвиг, 0x1e), её дети — с ней, отсечение по экрану): панель с ребёнком
