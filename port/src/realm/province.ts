@@ -182,10 +182,14 @@ export function changeOwner(s: GameState, prov: number, to: number, ctx: SimCont
   }
   p.owner = to;
   for (const b of p.buildings) { b.tribe = to; if (to === SPAIN) ruinBuilding(p, b); }
-  // флаг (третий аргумент) — TransferTribe с понижением; открытую провинцию (игрок внутри) ведёт модуль боя — там понижения
-  // этой командой нет ❓ (combat/capture.ts changeOwner — для захвата боем)
+  // флаг (третий аргумент) — TransferTribe с понижением «до упора». Открытую провинцию (игрок внутри: Finish миссии в кадре
+  // провинции) ведёт модуль боя — люди переходят его кодом (шов BattleOps.changeOwnerMen: vslot45, выход из здания,
+  // Man_CloneAsCaste); нет шва (бой — заглушка или нет карты) — только перенос в список без понижения ❓ (как до этапа 35).
+  // Этап 35: М1 «9 холмов» — воины и погонщики Pueblo (племя 7) → рабы ✅ e35-capture.
   const closed = !(s.screen.kind === 'province' && s.screen.province === prov);
-  for (let t = 0; t < CHANGE_OWNER_TRIBES; t++) if (t !== to) { if (chain && closed) transferTribeChain(s, p, t, to, ctx); else transferTribe(p, t, to); }
+  const ops = closed ? null : ctx.battleOps?.(s, prov);
+  if (ops?.changeOwnerMen) ops.changeOwnerMen(to, chain);
+  else for (let t = 0; t < CHANGE_OWNER_TRIBES; t++) if (t !== to) { if (chain && closed) transferTribeChain(s, p, t, to, ctx); else transferTribe(p, t, to); }
   if (to === SPAIN) ctx.emit({ type: 'provinceToSpain', province: prov });
   dirty();
   p.emptyDays = 0;
