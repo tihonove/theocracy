@@ -30,10 +30,11 @@ const src: StateSource = {
 const cat = buildCatalog(readOracleDescs());
 // без ИИ: враг стоит (с ИИ при входе он становится командиром и идёт к своим — сетка «двигалась бы»)
 const MODS = 'economy=original,combat=original,magic=original,realm=original,missions=original';
-const RIGHT = 2, F2 = 0x27; // число: правая кнопка; eKeyCode F2 (KeyTableConvert)
+const RIGHT = 2, F2 = 0x27, F1 = 0x26; // число: правая кнопка; eKeyCode F2 (KeyTableConvert)
 const TOWN25 = { x: 421, y: 358 }; // число: город 25 на карте Realm (tests/e2e/trade-realm.spec.ts)
 const FOE_AT = { x: 117, y: 206 }; // число: клетка врага состояния built/hit-foe (A1 эталона этапа 8)
-const SWORDSMAN = 26; // число: каста Swordsman (CASTES)
+const SWORDSMAN = 26, SLAVE = 25; // число: касты Swordsman, Slave (CASTES)
+const FOG_AT = { x: 80, y: 130 }; // число: враг в тумане состояния built/hit-foe
 const FRAME = 83333; // число: кадр провинции, мкс
 
 async function enter(id: string): Promise<AppSession> {
@@ -170,5 +171,38 @@ describe('замечания 11, 12: правый щелчок по врагу',
       expect(rclick(app, { x: 300, y: 590 })).toEqual([]); // число: нижняя полоса
       expect(rclick(app, { x: 300, y: 300 }).map(c => c.type)).toEqual(['manMove']); // число: поле
     }
+  });
+
+  // Курсор (этап 33, валидатор №1): у оригинала FUN_081e76e0 берёт того же человека под курсором +0x40e44 (FUN_081dd510 /
+  // FUN_081dd990, видимый, рамка спрайта со сдвигом идущего): враг и кто-то из выделенных бьёт (FUN_081c20c0) — attack;
+  // враг, но никто не бьёт — курсор не трогать (null); никого — клетка (move2 / no). До этапа дальний вид человека не искал
+  // (над врагом — move2), ближний брал всех на экране без тумана.
+  it('курсор: ближний — «атака» по телу и голове врага, мимо — нет; дальний — «атака» над видимым врагом, не над землёй и не в тумане; раб — не «атака»', async () => {
+    const app = await enter('hit-foe');
+    const ptr = (p: { x: number; y: number }) => { app.input({ kind: 'move', ...p }); app.tick(0); return app.provPointerOf(app.shell); };
+    const own = ownOf(app), slave = men(app).find(m => m.tribe === 0 && m.caste === SLAVE)!, fogFoe = men(app).find(m => m.tribe === 1 && m.x === FOG_AT.x && m.y === FOG_AT.y)!;
+    // выделен раб (не бьёт): над врагом — не «атака» (null — указатель не трогать), ближний и дальний вид
+    click(app, { ...screenOf(app, slave), y: screenOf(app, slave).y - 15 }); // число: тело раба
+    expect(app.shell.prov!.selectedMen).toEqual([slave.index]);
+    const c0 = screenOf(app, foeOf(app));
+    expect.soft(ptr({ x: c0.x, y: c0.y - 15 })).toBeNull();
+    key(app, F2);
+    const cf = screenOf(app, foeOf(app));
+    expect.soft(ptr({ x: cf.x, y: cf.y - 1 })).toBeNull();
+    key(app, F1);
+    expect(app.shell.prov!.viewId).toBe(0);
+    app.shell.prov!.view = { x: 3472, y: 1960 }; // число: камера состояния (F1 ставит её по курсору) — подмостки теста
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: тело своего — выделить
+    expect(app.shell.prov!.selectedMen).toEqual([own.index]);
+    const c = screenOf(app, foeOf(app));
+    const near = { feet: ptr(c), body: ptr({ x: c.x, y: c.y - 15 }), head: ptr({ x: c.x, y: c.y - 25 }), aside: ptr({ x: c.x - 16, y: c.y - 15 }) }; // число: ноги, тело, голова (рамка мечника до −26), мимо по x
+    expect.soft(near).toEqual({ feet: 'attack', body: 'attack', head: 'attack', aside: 'move2' });
+    key(app, F2);
+    expect(app.shell.prov!.viewId).toBe(1);
+    const f = screenOf(app, foeOf(app)), fg = screenOf(app, fogFoe), g = screenOf(app, own);
+    const far = { foe: ptr({ x: f.x, y: f.y - 1 }), ground: ptr({ x: g.x - 30, y: g.y }), fog: ptr({ x: fg.x, y: fg.y - 1 }) }; // число: точка 4 × 4 от (−2, −3); земля левее своего
+    expect.soft(far.foe).toBe('attack');
+    expect.soft(far.ground).not.toBe('attack');
+    expect.soft(far.fog).not.toBe('attack'); // враг в тумане (Man_IsVisibleToPlayer = 2) — не под курсором
   });
 });

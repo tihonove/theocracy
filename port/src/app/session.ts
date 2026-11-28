@@ -231,7 +231,9 @@ export class AppSession {
   provPointerOf(s: ShellState): ProvPointer | null {
     const c = s.prov, i = s.province;
     if (!this.game || !c || i === null) return null;
-    const sc = { ...screenOf(this.game.state, i), view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off };
+    const s0 = screenOf(this.game.state, i), sight = this.sightOf(s0);
+    // этап 33: человек под курсором — со сдвигом идущего и только видимый (как приказ: FUN_081dd510 / FUN_081dd990)
+    const sc = { ...s0, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...s0.people, pose: combatPose, ...(sight ? { sight } : {}) } };
     return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: c.selectedMen, mouse: c.input?.mouse ?? 0,
       drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state,
       spellTarget: magicReal(this.game.runner.modules) ? spellTargetFor(this.spellSel) : undefined }); // этап 9: курсор spellcast по выбранному заклинанию
