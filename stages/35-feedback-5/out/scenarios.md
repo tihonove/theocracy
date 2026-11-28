@@ -32,3 +32,16 @@
 
 Не сломаны (точечные прогоны после правки): см. раздел «Проверки» отчёта; записи и снимки существующих сценариев правка не
 меняет (захват боем шёл кодом боя и раньше; Realm в закрытой провинции — как было).
+
+## Проверки «нельзя ломать» (реализатор А, 2026-11-28)
+- vitest (рабочая копия с правкой А): `combat-rng-exact`, `playthrough/play-chain`, `magic-exact`, `tests/sound/*`,
+  `playthrough/p2-chain`, `c2-battle`, `win-path` — 21 файл, 248 из 248; кадровые `tests/*frames*`, `playthrough-lab`,
+  `combat-game`, `app-frame-version` — 25 файлов, 467 из 467; `lab-catalog` — 597 из 597; `boundaries`, `balance-constants`,
+  `combat-capture*`, `combat-owner-oracle`, `missions-*` (province, records-province, machine, daily), `late-fixes` — 147 из 147.
+- e2e (`E2E_PORT=5188 --project=dev --workers=1`): `camp-game` ✅, `win-game` ✅; `landing-game` — ✅ на чистом worktree
+  `34351279` (main + правка А, 4,1 мин); в общей рабочей копии вместе с правкой строки 14 (реализатор Б, `98771342` + его
+  незакоммиченные `core/placemen.ts`, `economy/place.ts`) — ❌ (страница ушла в меню во время боя за 32, `theo.game` = null) —
+  на стороне Б, передано менеджеру.
+- `playthrough-assumptions` (сводка `stages/30-playthrough-2/out/assumptions-all.md`) отстаёт — пересобрать
+  (`node --import stages/35-feedback-5/src/alias.mjs stages/30-playthrough-2/src/gen-assumptions-all.ts` из `port/`) после
+  коммитов обоих реализаторов; сам не пересобирал, чтобы не втянуть незакоммиченное Б.
