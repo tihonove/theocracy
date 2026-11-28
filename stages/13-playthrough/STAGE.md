@@ -155,3 +155,5 @@
   (`node stages/30-playthrough-2/src/gen-assumptions-all.ts`, свой раздел «Самое важное» — `stages/30-playthrough-2/src/assumptions-player.md`).
   `port/tests/playthrough-assumptions.test.ts` теперь проверяет сводку этапа 30; `out/assumptions-all.md` этапа 13 — снимок спринта 3,
   тестом больше не проверяется и не пересобирается.
+- 2026-11-28, от этапа 34 (строка 6): снимок `tests/__snapshots__/playthrough-lab/frames.json` — `pt-march` 88191fe8… → a03aff04…:
+  на отряде Realm своего племени теперь значок состава (корона воинов, FUN_0812cc80; 99 пикс.), остальные pt-* прежние.

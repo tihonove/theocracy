@@ -1,0 +1,28 @@
+# Строка 7 (этап 34): после menu prophecy province — лагерь (L у (250, 450), щелчок), рамка вокруг войска, правый клик по
+# палатке и почти сразу Escape (не дожидаясь, пока войдут). Затем сохранение (save.txt без Realm-перехода).
+move 250 450
+sleep 0.5
+key l
+sleep 0.5
+click 250 450
+sleep 1
+move 160 180
+sleep 0.2
+down
+sleep 0.2
+move 230 270
+sleep 0.2
+move 300 365
+sleep 0.2
+up
+sleep 1
+shot camp-selected
+rclick 240 440
+sleep 0.4
+shot camp-going
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot camp-realm

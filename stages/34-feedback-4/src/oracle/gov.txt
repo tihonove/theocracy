@@ -1,0 +1,19 @@
+# Строка 3 (этап 34): после menu prophecy province — дворец (320, 282) → Governor; кадры по времени; затем Realm и сохранение.
+move 320 282
+sleep 0.5
+click 320 282
+sleep 1.5
+shot gov-panel
+click 708 467
+sleep 0.05
+shot gov-t005
+sleep 0.15
+shot gov-t02
+sleep 0.3
+shot gov-t05
+sleep 0.5
+shot gov-t1
+sleep 1
+shot gov-t2
+sleep 3
+shot gov-t5

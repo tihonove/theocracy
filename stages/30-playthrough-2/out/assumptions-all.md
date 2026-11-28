@@ -62,10 +62,10 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 141 | 43 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 91 | 8 | 16 |
-| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 126 | 52 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 43 | 42 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 142 | 43 | 26 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 92 | 8 | 16 |
+| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 127 | 52 | 42 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 43 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -90,7 +90,7 @@
 | [30-playthrough-2](#этап-30-playthrough-2) | [`stages/30-playthrough-2/out/assumptions.md`](../../../stages/30-playthrough-2/out/assumptions.md) | 8 | 5 | 8 |
 | [31-ui-tails-2](#этап-31-ui-tails-2) | [`stages/31-ui-tails-2/out/assumptions.md`](../../../stages/31-ui-tails-2/out/assumptions.md) | 30 | 21 | 32 |
 | [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 24 | 19 | 39 |
-| **всего** | 28 документов | 1404 | 502 | 561 |
+| **всего** | 28 документов | 1408 | 502 | 561 |
 
 <a id="этап-5-core"></a>
 
@@ -348,6 +348,7 @@
 - `port/states/built/anim.ts` — `'кадров) в точке клетки цели (cBullet::vslot2 📖). С эталоном кадром не сверено ❓.',`
 - `port/states/built/anim.ts` — `'по живой цели — musketboom.spn (9 кадров) 📖. С эталоном не сверено ❓.',`
 - `port/states/built/anim.ts` — `'сверено ❓.',`
+- `port/states/built/feedback-34b.ts` — `'мест выхода (сборка без карты ❓). Смотреть: view=play&cmd=enterProvince:province=25 — у дворца; на странице игры — ' +`
 - `port/states/built/index.ts` — `// и комментарии src/core/save/types.ts; пометки ✅ эталон / 📖 код / ❓ предположение). Каждое состояние проходит`
 - `port/states/built/index.ts` — `/** Племя игрока в Prophecy: 0 (✅ .tsg эталона: playerTribe = 0; в init.dat поле = 7 ❓ — значение редактора). */`
 - `port/states/built/index.ts` — `'(iMissionHandler, 📖 = день Realm − 1 по образцам ❓) сдвинута на столько же. Прочие даты (события, отношения) не тронуты ❓.',`
@@ -578,6 +579,7 @@
 - `port/src/app/warnings.ts` — `case 'warning': return x.text === GROUP_NOT_ALL ? 'warning_group_manypeople' : x.text && WARNING_KEYS.has(x.text) ? x.text : null; // GROUP — племя в событии нет ❓`
 - `port/src/app/warnings.ts` — `*  warning_noman2assign. Порт: одиночки игрока ❓ (обход отрядов перед ними — FUN_080e1f70 ранее — не разобран). */`
 - `port/src/app/warnings.ts` — `*  посланных (кроме тех, кто уже здесь) — у игрока warning_manytobld. Посланные — выделенные, не внутри этой постройки ❓`
+- `port/src/input/keys.ts` — `* молчала (этап 34, замечания человека 4, 5, 8). Своё порта: в оригинале (X) keysym зависит от раскладки ❓ — порт берёт место`
 - `port/src/view/province/anim.ts` — `//            вызова (в порте — кадров провинции в ближнем виде, out/anim.md §1 ❓);`
 - `port/src/view/province/anim.ts` — `/** RandomServer в начале подготовки карты при входе (Screen.prepRng); нет — стартовые кадры 0 ❓. */`
 - `port/src/view/province/anim.ts` — `*  пересчёт по людям провинции (живой не игрока и не племени 9 и живой игрока), как вход (core/step.ts) ❓. */`
@@ -826,6 +828,7 @@
 - `port/src/economy/formulas.ts` — `// псевдокод work/4-balance/readable/theocracy.real). Пометки: ✅ эталон (verified.md), 📖 код, ❓ предположение.`
 - `port/src/economy/formulas.ts` — `*  3 — HOSPITAL3_Heals (Province_EatHealBirth) 📖 food.md. Лечение не умножается на сутки ❓ (так в коде: один раз за вызов) 📖. */`
 - `port/src/economy/frame.ts` — `*  Building_EvictMen 0x81b8a00 (люди внутри выходят; их место на карте — модуль людей ❓) и FUN_0813bd40 (удалить из списка);`
+- `port/src/economy/governor.ts` — `if (st.screen.kind === 'province' && st.screen.province === index) leaveBuildingOpen(st, index, p, gov, ctx); // userCmd 5 ❓ кадр`
 - `port/src/economy/governor.ts` — `*  и нажимается при vslot27 📖 — порт отказывает и улучшенному. В эталоне не сверено ❓ (assumptions.md). */`
 - `port/src/economy/governor.ts` — `*  назначен (vslot 0xf0 = 0) 📖. Проверка «идёт в Tent/RoadStone» (mode 1, +0x174) — поля нет в сохранении ❓ (не делается). */`
 - `port/src/economy/governor.ts` — `*  ближайшему свободному месту у неё (FUN_08151160; в порте — к самой клетке ❓, поиск места — этап 8). Закрытая: поле`
@@ -853,7 +856,7 @@
 - `port/src/economy/work.ts` — `*  мастера (Building_DispatchCarriers) 📖. Числа — назначенные (+0xbe) ❓. */`
 - `port/src/economy/work.ts` — `*  d = (Δx)² + (Δ(y + h/2))² >> 2 📖. В порте — при входе в провинцию и по требованию (у оригинала — при Place и сносе) ❓. */`
 - `port/src/economy/work.ts` — `if (!ok(t) || consumes(t, r) || !(t.stock[r] !== 0 || produces(t, r))) continue; // темп выработки > 0 ❓ — «производит»`
-- `port/src/economy/work.ts` — `*  +0xfc = 3 «стоит», +0x100 = 0 📖. Места нет — остаётся внутри (оригинал: return 0). Нет карты — «можно встать» везде ❓. */`
+- `port/src/economy/work.ts` — `*  +0xfc = 3 «стоит», +0x100 = 0 📖. Места нет — остаётся внутри (оригинал: return 0), false. Нет карты — «можно встать» везде ❓.`
 - `port/src/economy/work.ts` — `const q = manToMapCell(c.x, c.y); // тип клетки людей = байт клетки карты под ней ❓ (как core/placemen.ts)`
 - `port/src/economy/work.ts` — `*  следующий шаг к цели 📖 (путь — шов moveToward ❓). */`
 - `port/src/economy/work.ts` — `/** Идти к клетке (FUN_080a85d0; «скучающие» наместника) — к самой клетке ❓ (поиск свободного места FUN_08151160 — этап 8). */`
@@ -1117,7 +1120,8 @@
 - `port/src/combat/cast.ts` — `/** cMan_ChPriest::vslot29 0x8245040: convertTimer := *(u16*)0x84c8b4d (= 1 в .data, в selap нет ❓ — перезаписывается ли`
 - `port/src/combat/damage.ts` — `*  заклинателю (int)(d·SPELLHIT_TO_EXPERIENCE_PERCENT/100.0) (= 0) 📖. Без заклинателя проверка «враг» не делается ❓`
 - `port/src/combat/drop.ts` — `// для Man_CloneAsCaste). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
-- `port/src/combat/enter.ts` — `*  перенос идущего в клетку цели с voidPosReason 3, вход в постройку цели) не сделано — out/assumptions.md ❓. */`
+- `port/src/combat/enter.ts` — `*  Не сделано (out/assumptions.md ❓): mode 3 (подобрать предмет — перенос и подбор), vslot 0xfc у касты 25 и prov.vslot61`
+- `port/src/combat/enter.ts` — `*  постройка — выход (vslot34 = 1: палатка, дорожный камень) — отказ; вместимость (vslot 0x24 → vslot7) — не проверяется ❓;`
 - `port/src/combat/fight.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/fight.ts` — `const CASTE_DRAGONKILLER = 40; // число: каста Wonderbow — свой осмотр охраны FUN_08065d00 (тип 8) ❓`
 - `port/src/combat/fight.ts` — `// каста 40 (Wonderbow) — FUN_08065d00 (тип 8) ❓ не разобран; здесь — как у всех`

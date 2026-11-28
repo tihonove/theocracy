@@ -15,7 +15,7 @@ import { alive, assign, buildingByIndex, createMan, putInBuilding, isWorker, lea
 import { governorJewelsMissing, schoolSlavesNeeded } from './formulas.ts';
 import { subResource, recount } from './stock.ts';
 import { educatedCaste, teachesForever } from './school.ts';
-import { goToWork, sendToCell } from './work.ts';
+import { goToWork, leaveBuildingOpen, sendToCell } from './work.ts';
 
 /** Province_HasGovernor 0x81d8610: живой одиночка касты 7 у владельца и здание типа 0x26 (дворец) 📖. */
 export function hasGovernor(p: Province): boolean {
@@ -28,16 +28,21 @@ const palaceHasGovernor = (p: Province, tribe: number): boolean =>
   (p.men[tribe]?.singles ?? []).some(m => m.casteField === C.Governor && alive(m));
 
 /** Palace_BuyGovernor 0x828f7a0: наместника ещё нет и драгоценностей хватает (Palace_GovernorJewelsMissing = 0) — создать
- *  человека касты 7 в дворце (cProvince::CreateMan vslot56 → Man_InitInBuilding; затем userCmd 5 «выйти» — живое поле,
- *  в закрытой провинции не исполняется) и списать EGY_DB_GOVERNOR_ARA из казны (FUN_081d4770(prov, 6,
- *  цена)) 📖 ✅ G1, B7. */
+ *  человека касты 7 в дворце (cProvince::CreateMan vslot56 → Man_InitInBuilding), приказ «выйти» (FUN_080a8b60: userCmd 5)
+ *  и списать EGY_DB_GOVERNOR_ARA из казны (FUN_081d4770(prov, 6, цена)) 📖 ✅ G1, B7. Выход: в открытой провинции приказ
+ *  исполняет первый же кадр человека (Man_ProcessUserCommand → cProvince::LeaveBuilding vslot36: место выхода дворца
+ *  FUN_081b4360, +0xfc = 3) — порт выводит сразу (этап 34, строка 3 bugs.md) ✅ b34-gov и _setup/chain/3 эталона: после
+ *  покупки наместник вне дворца, на месте выхода, +0xfc = 3; в кадре через 0,5 с — у дворца, в дворце никого. В закрытой
+ *  провинции приказ не исполняется (живое поле) — остаётся в дворце. */
 export function buyGovernor(st: GameState, index: number, building: number, ctx: SimContext): boolean {
   const p = st.save.game.realm.provinces.items[index];
   const b = p.buildings.find(x => x.index === building && x.type === T.Bossbld);
   if (!b || palaceHasGovernor(p, b.tribe)) return false;
   const treasury = st.save.game.tribes[p.owner].jewel;
   if (governorJewelsMissing(treasury, ctx.params) !== 0) return false;
-  putInBuilding(b, createMan(st, p, C.Governor, b.tribe, VOID_REASON.born, ctx));
+  const gov = createMan(st, p, C.Governor, b.tribe, VOID_REASON.born, ctx);
+  putInBuilding(b, gov);
+  if (st.screen.kind === 'province' && st.screen.province === index) leaveBuildingOpen(st, index, p, gov, ctx); // userCmd 5 ❓ кадр
   subResource(st.save.game, p, recount(st.save.game, p, ctx.params), R.jewel, ctx.params.EGY_DB_GOVERNOR_ARA);
   return true;
 }

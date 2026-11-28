@@ -231,10 +231,11 @@ function menOfProvince(p: Province): Map<number, Man> {
 
 /** Выйти из здания (cProvince::LeaveBuilding vslot36 0x81d2ca0 в открытой провинции): место — FUN_081b4360 (предпочтение —
  *  клетка до входа: EnterBuilding пишет +0xef/+0xf3 = x, y, а x, y в здании не обнуляются); подклетка по DAT_0865a360,
- *  +0xfc = 3 «стоит», +0x100 = 0 📖. Места нет — остаётся внутри (оригинал: return 0). Нет карты — «можно встать» везде ❓. */
-function leaveBuilding(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
+ *  +0xfc = 3 «стоит», +0x100 = 0 📖. Места нет — остаётся внутри (оригинал: return 0), false. Нет карты — «можно встать» везде ❓.
+ *  Зовёт и наместник (Palace_BuyGovernor → userCmd 5 «выйти», этап 34). */
+export function leaveBuildingOpen(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): boolean {
   const b = buildingByIndex(p, m.building);
-  if (!b) { workOf(m).leave = false; m.building = 0; return; }
+  if (!b) { workOf(m).leave = false; m.building = 0; return true; }
   const t = ctx.terrain?.(province) ?? null;
   const W = t ? t.w : NO_MAP, H = t ? t.h : NO_MAP, w3 = W * MX, h3 = H * MX;
   const flags = t ? mapFlags(t, p) : null;
@@ -244,13 +245,14 @@ function leaveBuilding(st: GameState, province: number, p: Province, m: Man, ctx
     return q.x >= 0 && q.y >= 0 && q.y < H && q.x < W && STANDABLE[flags[W * q.y + q.x + (q.y >> 1)]] !== 0;
   };
   const e = leavingPos(st, b.type, b.x, b.y, { x: m.x, y: m.y }, w3, h3, standable, menCells(p, w3));
-  if (!e) return; // места нет — остаётся внутри, «выйти» — в следующий раз
+  if (!e) return false; // места нет — остаётся внутри, «выйти» — в следующий раз
   workOf(m).leave = false;
   const i = b.workers.indexOf(m.index);
   if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
   const s = SUBCELL[(e.x % MX) + (e.y % MROWS) * ROW4];
   m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED; m.unk100 = 0;
   m.unkF8 = (m.unkF8 & F8_HIGH) | ((s[1] << SUB_SHIFT) | s[0]);
+  return true;
 }
 const VOID_PLACED = 3; // число: +0xfc — 3 «стоит на карте»
 const NO_MAP = 0x10000; // число: без карты — матрица людей «без границ» (u16 координат)
@@ -293,11 +295,11 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
  *  к своему зданию 📖. */
 function think(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
   const w = workOf(m);
-  if (w.leave && m.building !== 0) { leaveBuilding(st, province, p, m, ctx); }
+  if (w.leave && m.building !== 0) { leaveBuildingOpen(st, province, p, m, ctx); }
   if (m.building !== 0) {
     // cWorker::vslot52 0x80b3000: «в чужом здании — выйти» только при заданном здании работы (+0x20c ≠ 0) 📖, ✅ трасса
     // rndshim B2/B3 этапа 26 (рабочие PlaceWorkers без здания работы, укрытые cBattleAI Asylums в пирамиде, сидят там)
-    if (m.workBuilding && m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuilding(st, province, p, m, ctx);
+    if (m.workBuilding && m.building !== m.workBuilding && !(w.cmd && m.building === w.cmd.target)) leaveBuildingOpen(st, province, p, m, ctx);
     if (m.building !== 0) return;
   }
   if (w.goal) return;
