@@ -31,6 +31,7 @@ import { parseAddress } from '../src/lab/address.ts';
 import { openSession } from '../src/lab/session.ts';
 import { playLabFrame } from '../src/app/playthrough-lab.ts';
 import { screenFromState } from '../src/view/province/index.ts';
+import { provinceLabScreen } from '../src/app/lab-views.ts';
 
 const files = diskFiles();
 const src: StateSource = {
@@ -288,4 +289,32 @@ describe('лаборатория: адреса воспроизведения о
     }
     expect([...vis.enter].filter(i => !vis.walk.has(i)).length).toBeGreaterThan(vis.enter.size / 4); // число: позади закрылось
   }, 600_000);
+});
+
+// Круги Nature1 в игре и в лаборатории (валидатор №3): живое состояние магии Province.magic.fog (FogMark — клетка людей глаза,
+// радиус, сколько раз открыт; magic/spells/nature1.ts) доходит до видимости вида через fogEyes (app/magic-view.ts) — кадр
+// провинции, приказ (orderCtx) и вид лаборатории (lab-views.ts provinceLabScreen). Круг ставится в тест (подмостки).
+describe('круг Nature1 доходит до видимости: игра (AppSession) и лаборатория', () => {
+  const EYE_R = 5; // число: радиус круга (клеток) — подмостки теста
+  it('враг в тумане вдали от своих: без круга — 2, с кругом на нём — виден (кадр и приказ); в лаборатории — то же', async () => {
+    const st = await stateOf('land-gates-32');
+    const app = await loaded(saveGame(st));
+    await enter(app);
+    const p = prov(app);
+    const seen = (m: Man) => screenPeople(app.res, screen(app))!.sight!(m);
+    const order = (m: Man) => (app as never as { orderCtx(i: number): { sight?: (m: Man) => number } }).orderCtx(TARGET).sight!(m);
+    const e = alive(app).find(m => m.tribe !== PLAYER && seen(m) === SIGHT_NONE)!;
+    expect(e).toBeDefined();
+    expect(order(e)).toBe(SIGHT_NONE);
+    (p as { magic?: { spells: unknown[]; fog?: { x: number; y: number; r: number; n: number }[] } }).magic = { spells: [], ...p.magic, fog: [{ x: e.x, y: e.y, r: EYE_R, n: 1 }] };
+    expect(seen(e)).not.toBe(SIGHT_NONE); // кадр провинции (provinceScreen → fogEyes)
+    expect(order(e)).not.toBe(SIGHT_NONE); // приказ правой (orderCtx → sightOf → fogEyes)
+    // лаборатория: тот же круг в состоянии — вид provinceLabScreen
+    const s2 = app.game!.state;
+    const lab = await provinceLabScreen(app, s2, { prov: TARGET });
+    expect(screenPeople(app.res, lab)!.sight!(e)).not.toBe(SIGHT_NONE);
+    (p as { magic?: { fog?: unknown[] } }).magic!.fog = [];
+    const lab0 = await provinceLabScreen(app, s2, { prov: TARGET });
+    expect(screenPeople(app.res, lab0)!.sight!(e)).toBe(SIGHT_NONE);
+  }, 120_000);
 });

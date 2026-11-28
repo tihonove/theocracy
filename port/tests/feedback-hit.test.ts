@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { AppSession, slotPath } from '../src/app/session.ts';
 import { combatPose } from '../src/app/combat-view.ts';
-import { saveGame, type Command, type Man } from '../src/core/index.ts';
+import { defaultParams, saveGame, type Command, type Man } from '../src/core/index.ts';
+import { panelRegions, sidePanels } from '../src/view/panels/index.ts';
 import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
 import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
@@ -30,7 +31,7 @@ const src: StateSource = {
 const cat = buildCatalog(readOracleDescs());
 // без ИИ: враг стоит (с ИИ при входе он становится командиром и идёт к своим — сетка «двигалась бы»)
 const MODS = 'economy=original,combat=original,magic=original,realm=original,missions=original';
-const RIGHT = 2, F2 = 0x27, F1 = 0x26, F3 = 0x28; // число: правая кнопка; eKeyCode F2 (KeyTableConvert)
+const RIGHT = 2, F2 = 0x27, F1 = 0x26, F3 = 0x28, SPACE = 0x51; // число: правая кнопка; eKeyCode F2 (KeyTableConvert)
 const TOWN25 = { x: 421, y: 358 }; // число: город 25 на карте Realm (tests/e2e/trade-realm.spec.ts)
 const FOE_AT = { x: 117, y: 206 }; // число: клетка врага состояния built/hit-foe (A1 эталона этапа 8)
 const SWORDSMAN = 26, SLAVE = 25; // число: касты Swordsman, Slave (CASTES)
@@ -262,5 +263,20 @@ describe('замечания 11, 12: правый щелчок по врагу',
     expect(drawn(fogFoe)).toBe(false);
     ambush(foe);
     expect(drawn(foe)).toBe(false);
+  });
+
+  it('патруль (mouseState 1, кнопка patrol): правый по верхней и нижней полосе — точки нет (FUN_081e0510 событие 2 case 1: FUN_081e76a0), в окне карты — есть', async () => {
+    const app = await enter('hit-foe');
+    if (!app.shell.prov!.panel) key(app, SPACE); // боковая панель (кнопка sp, пробел)
+    const own = ownOf(app);
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: тело своего — выделить
+    const btn = panelRegions(sidePanels(defaultParams()).men, app.panelCtx()!).find(g => g.id === 'man-patrol')!.rect;
+    click(app, { x: btn.x + (btn.w >> 1), y: btn.y + (btn.h >> 1) });
+    expect(app.shell.prov!.input?.mouse).toBe(1); // число: mouseState 1 — патруль
+    expect(rclick(app, { x: 300, y: 10 })).toEqual([]); // число: верхняя полоса
+    expect(rclick(app, { x: 300, y: 590 })).toEqual([]); // число: нижняя полоса
+    expect(app.shell.prov!.input?.mouse).toBe(1); // режим не снят
+    expect(rclick(app, { x: 300, y: 300 }).length).toBe(1); // число: поле — точка патруля
+    expect(app.shell.prov!.input?.mouse).toBe(0); // LAB_081e107a: mouseState := 0
   });
 });
