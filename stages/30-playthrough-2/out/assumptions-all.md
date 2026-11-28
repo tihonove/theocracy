@@ -92,9 +92,9 @@
 | [30-playthrough-2](#этап-30-playthrough-2) | [`stages/30-playthrough-2/out/assumptions.md`](../../../stages/30-playthrough-2/out/assumptions.md) | 8 | 5 | 8 |
 | [31-ui-tails-2](#этап-31-ui-tails-2) | [`stages/31-ui-tails-2/out/assumptions.md`](../../../stages/31-ui-tails-2/out/assumptions.md) | 30 | 21 | 32 |
 | [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 24 | 19 | 39 |
-| [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 11 | 7 | 3 |
+| [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 12 | 7 | 3 |
 | [34-feedback-4](#этап-34-feedback-4) | [`stages/34-feedback-4/out/assumptions.md`](../../../stages/34-feedback-4/out/assumptions.md) | 11 | 3 | 5 |
-| **всего** | 30 документов | 1432 | 511 | 570 |
+| **всего** | 30 документов | 1433 | 511 | 570 |
 
 <a id="этап-5-core"></a>
 
@@ -4380,6 +4380,7 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
 16. ❓ (производительность, не правило) `AppSession.sightOf` заводит ленивую функцию на каждый вызов: курсор зовёт её каждый
     кадр, приказ — на каждый щелчок; пересчёт тумана при этом берётся из кэша `screenVisibility` (ключ — места и обзор своих),
     заново считается только `screenPeople`. Не трогал (без замеров — правка без пользы и с риском).
+17. ❓ `app/lab-views.ts` (круги Nature1 в `FogContext.eyes` вида лаборатории) — отдельного регрессионного теста нет: только лаборатория; тот же путь в игре (`app/magic-view.ts fogEyes`) покрыт `feedback-fog.test.ts` («круг Nature1»).
 
 <a id="этап-34-feedback-4"></a>
 
