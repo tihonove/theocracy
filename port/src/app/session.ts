@@ -21,7 +21,7 @@ import {
 import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
-import { menOf, readGameSettings, readSave, writeGameSettings, type Province, type UiSound } from '../core/index.ts';
+import { menOf, readGameSettings, readSave, writeGameSettings, type Man, type Province, type UiSound } from '../core/index.ts';
 import { paintModePointer, paintRealmPanels, realmPanelCtx, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
 import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
@@ -251,8 +251,17 @@ export class AppSession {
   private orderCtx(i: number): OrderCtx {
     const sc = screenOf(this.game!.state, i);
     // этап 33: человек под курсором — только видимый игроку (Man_IsVisibleToPlayer ≠ 2: туман, как у кадра провинции)
-    const sight = screenPeople(this.res, { ...sc, people: { ...sc.people, pose: combatPose }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) } })?.sight;
+    const sight = this.sightOf(sc);
     return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid, tribes: this.game!.state.save.game.tribes, ...(sight ? { sight } : {}) };
+  }
+
+  /** Этап 33: видимость людей игроку (Man_IsVisibleToPlayer — fog.ts manSight, тем же туманом, что кадр провинции): для
+   *  выбора под курсором (FUN_081dd510 / FUN_081dd990 — ≠ 2), курсора и подсказки. Считается при первом вызове (файлы карты
+   *  к нему загружены — щелчок по карте). */
+  private sightOf(sc: ProvinceScreen): ((m: Man) => number) | undefined {
+    if (!sc.fog) return undefined;
+    let f: ((m: Man) => number) | undefined;
+    return m => (f ??= screenPeople(this.res, { ...sc, people: { ...sc.people, pose: combatPose }, fog: { ...sc.fog!, eyes: fogEyes(sc.province) } })?.sight ?? (() => 0))(m);
   }
 
   /** Открытая провинция для окна выхода (FUN_081e72f0): чужие есть — окно, Emulate выключена (этап 14, кусок В). */
@@ -280,8 +289,9 @@ export class AppSession {
     const i = this.shell.province;
     if (!this.game || i === null || !this.shell.prov) return null;
     const sc = screenOf(this.game.state, i);
+    const sight = this.sightOf(sc); // этап 33: невидимый игроку под щелчок не попадает
     return { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid, playerTribe: sc.people?.playerTribe ?? 0,
-      speed: this.game.state.save.game.settings51, framed: this.game.state.edgeFramed ?? true };
+      speed: this.game.state.save.game.settings51, framed: this.game.state.edgeFramed ?? true, ...(sight ? { sight } : {}) };
   }
 
   /** Шов World ядра: карта провинции из загруженных файлов вида (нет файлов — null, правило пропускается). */
@@ -925,7 +935,7 @@ export class AppSession {
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
       bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
-      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
+      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose, sight: this.sightOf(sc) }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 
   /** Этап 32, кусок Б: окно построений TeamHandler (FUN_08180230 — свой экран): вид и строка полосы под курсором. */

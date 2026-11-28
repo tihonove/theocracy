@@ -20,7 +20,7 @@ import { memoryStore } from '../src/platform/store.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { createFrame } from '../src/view/index.ts';
 import {
-  appearHide, cellIndex, computeVisibility, FAR_COLORS, FLAG_C_SPN, FLAG_SPN, fogKey, manInForest, manSight, manToCell, paintMan,
+  appearHide, cellIndex, manAtFar, computeVisibility, FAR_COLORS, FLAG_C_SPN, FLAG_SPN, fogKey, manInForest, manSight, manToCell, paintMan,
   peopleFiles, sceneMap, screenFiles, screenPeople, screenVisibility, SIGHT_HIDDEN, SIGHT_NONE, SIGHT_SEEN, type ProvinceScreen, type Visibility,
 } from '../src/view/province/index.ts';
 import { click, key } from './lib/port-saves.ts';
@@ -176,6 +176,11 @@ describe('замечания 2, 9, 10 вводом (AppSession): built/land-gate
     const axoPixels = () => app.render().px.reduce((a, v) => a + (v === axo ? 1 : 0), 0);
     expect(axoPixels()).toBe(0);
     void res;
+    // невидимый под щелчок и курсор не попадает (FUN_081dd990: Man_IsVisibleToPlayer ≠ 2): та же видимость у ввода и подсказки
+    const foe = hiddenFoes[0], w = { x: foe.x * 6 - (foe.y & 1 ? 3 : 0) + 3, y: foe.y * 2 - 1 }; // число: точка дальнего вида у квадрата (FUN_0809b6e0: +2, −2)
+    expect(manAtFar(w, prov(app), { pose: combatPose })).toBe(foe); // без видимости — попал бы
+    expect(manAtFar(w, prov(app), { pose: combatPose, sight: app.provinceCtx()!.sight })).toBeNull();
+    expect(app.provinceScreen()!.people!.sight!(foe)).toBe(SIGHT_NONE);
     // (2) рамка вокруг своих, правый клик вправо (как сценарий эталона: rclick 266 263), 20 с
     selectAndGo(app, SEL, { x: 266, y: 263 }); // число: точка приказа
     expect(app.shell.prov!.selectedMen.length).toBe(24); // число: 24 бойца
