@@ -1,0 +1,76 @@
+# Строки 4, 5, 8 (этап 34, реализатор А): после menu prophecy province — клавиши групп и Province Info у оригинала.
+# Запуск: ORACLE_LOCK_TIMEOUT=3600 stages/0-oracle/out/run menu prophecy province stages/34-feedback-4/src/oracle-a/keys.txt --id 34a-keys --mute
+move 320 330
+sleep 0.3
+key space
+sleep 1.5
+shot k0-start
+# Alt + f — бойцы (набор 7)
+keydown Alt_L
+sleep 0.15
+key f
+sleep 0.15
+keyup Alt_L
+sleep 0.8
+shot k1-altf
+# Ctrl + 1 — запомнить группу 1
+keydown Control_L
+sleep 0.15
+key 1
+sleep 0.15
+keyup Control_L
+sleep 0.8
+# Alt + u — рабы без работы (выделение заново)
+keydown Alt_L
+sleep 0.15
+key u
+sleep 0.15
+keyup Alt_L
+sleep 0.8
+shot k2-altu
+# 1 без модификаторов — по коду FUN_081e2330: Clear + группа 1 (ждём: только бойцы)
+key 1
+sleep 0.8
+shot k3-plain1
+# Alt + u, затем Ctrl + Shift + 2 — запомнить группу 2 (Shift при Ctrl не проверяется?)
+keydown Alt_L
+sleep 0.15
+key u
+sleep 0.15
+keyup Alt_L
+sleep 0.8
+keydown Control_L
+keydown Shift_L
+sleep 0.15
+key 2
+sleep 0.15
+keyup Shift_L
+keyup Control_L
+sleep 0.8
+# 9 — пустая группа: снять выделение
+key 9
+sleep 0.8
+shot k4-plain9
+# 2 — группа 2 (если Ctrl + Shift + 2 запомнил — рабы)
+key 2
+sleep 0.8
+shot k5-plain2
+# 1, затем Alt + Shift + 2 — добавить группу 2 к выделению
+key 1
+sleep 0.8
+keydown Shift_L
+keydown Alt_L
+sleep 0.15
+key 2
+sleep 0.15
+keyup Alt_L
+keyup Shift_L
+sleep 0.8
+shot k6-1-altshift2
+# i — Province Info
+key i
+sleep 1.5
+shot k7-info
+key Escape
+sleep 1.0
+shot k8-closed

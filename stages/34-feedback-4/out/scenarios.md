@@ -12,7 +12,21 @@
 
 Тест — `port/tests/realm-unit-marks.test.ts` (10 тестов, зелёный).
 
-<!-- строки 4, 5, 8 — ниже -->
+## Строки 4, 5, 8 — клавиши у оригинала (живой эталон)
+Сценарий `stages/34-feedback-4/src/oracle-a/keys.txt` (после `menu prophecy province`), прогон `work/0-oracle/runs/34a-keys`,
+манифест `out/manifest-oracle-a.sha256`. Выделение — по портретам боковой панели людей (касты выделенных).
+
+| Шаг | Эталон | Порт (e2e `keys-layout-game`, английская раскладка) | Итог |
+|---|---|---|---|
+| Alt+f | `k1-altf`: мечник, лучник, копейщик | 42 бойца | ✅ |
+| Ctrl+1, Alt+u | `k2-altu`: раб (выделение заново) | рабы без работы | ✅ |
+| 1 | `k3-plain1`: только бойцы (рабы сняты) | ровно группа (до правки — молчала) | ✅ после правки |
+| Alt+u, Ctrl+Shift+2, 9 | `k4-plain9`: никого | 0 | ✅ после правки |
+| 2 | `k5-plain2`: раб (Ctrl+Shift+2 запомнил) | группа 2 | ✅ после правки (до — Shift-цифра молчала) |
+| 1, Alt+Shift+2 | `k6-1-altshift2`: бойцы и раб | 42 + рабы | ✅ после правки |
+| i | `k7-info`: Province Info | окно открыто | ✅ |
+Числа людей с эталона не снимались (память не читалась) — сравнивались касты на панели; числа порта — из e2e.
+
 
 ## Строки 3 и 7 — живой эталон (сценарии `stages/34-feedback-4/src/oracle/`, записи `work/0-oracle/runs/b34-*`, манифест `out/manifest-oracle-b.sha256`)
 Запуск: `cd stages/0-oracle && out/run menu prophecy province ../34-feedback-4/src/oracle/<сц>.txt [realm] save --id b34-<…>`.
