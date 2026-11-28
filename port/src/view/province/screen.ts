@@ -157,7 +157,10 @@ export function screenPeople(res: Resources, s: ProvinceScreen): PeopleOptions |
   if (!fog) return s.people;
   const vis = screenVisibility(res, s), map = sceneMap(res, s.province), pose = s.people?.pose;
   const forest = (m: Man) => manInForest(m, map.flags, map.grid);
-  const sight = (m: Man) => manSight(m, pose?.(m)?.hide ?? appearHide(m, forest(m)), vis, fog.tribes, fog.playerTribe);
+  // hideTime: живое состояние боя; на клетке леса у оригинала не меньше 1 (cMan::Process каждый кадр: hideTime = 0 и лес →
+  // 1, кроме касты 5 — formulas.ts hideTick) — тот же инвариант и для тех, кого такт боя не ведёт (работник экономики)
+  const hideOf = (m: Man) => { const a = appearHide(m, forest(m)), h = pose?.(m)?.hide; return h ? { hideTime: Math.max(h.hideTime, a.hideTime), revealTime: h.revealTime } : a; };
+  const sight = (m: Man) => manSight(m, hideOf(m), vis, fog.tribes, fog.playerTribe);
   return { ...s.people, sight, forest, tick: s.anim?.frames ?? 0 };
 }
 
