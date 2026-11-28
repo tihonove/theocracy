@@ -86,12 +86,12 @@ const apps = new WeakMap<FileSource, Promise<AppSession>>();
 export async function realmPanelLabFrame(files: FileSource, view: RealmPanelLabView, state: GameState, o: RealmPanelLabOpts = {}): Promise<Frame> {
   if (!apps.has(files)) apps.set(files, AppSession.open(files));
   const app = await apps.get(files)!;
-  const v = realmViewOf(state, { manaGradient: app.params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1 });
+  const r = realmPanelLabState(view, state, o, app.params);
+  const v = realmViewOf(state, { manaGradient: app.params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1, sel: r.sel }); // этап 34: выделение
   const c: RealmPanelCtx = {
     state, res: app.res, tribe: playerTribeOf(state), params: app.params, values: o.values,
     provinceAt: (x, y) => realmProvinceAt(app.res, v, x, y), onMap: () => true,
   };
-  const r = realmPanelLabState(view, state, o, app.params);
   if (r.trade) await app.res.load(tradeFiles(r.trade)); // этап 10: иконки каст отряда (data/icon/*) — по составу
   const f = createFrame();
   paintRealm(f, app.res, v);
