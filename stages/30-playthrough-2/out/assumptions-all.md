@@ -1,6 +1,6 @@
 # Допущения всех этапов — сводный список
 
-Собрано скриптом `stages/30-playthrough-2/src/gen-assumptions-all.ts` из `out/assumptions.md` этапов 5–32 — не править руками (раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; счётчики — число пометок в документе этапа.
+Собрано скриптом `stages/30-playthrough-2/src/gen-assumptions-all.ts` из `out/assumptions.md` этапов 5–33 — не править руками (раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; счётчики — число пометок в документе этапа.
 
 ## Самое важное для играющего
 
@@ -37,13 +37,15 @@
   музыки» под игрой. Safari старше 18.4 музыку с сервера (Ogg Opus) не играет ❓.
 
 **Упрощено**
-- Туман войны пересчитывается при рисовании, а не живёт в клетках по ходу; туман Nature1 — только живое состояние (этапы 6, 9, 12, 27).
+- Туман войны (этап 33): идёт со своими, позади снова туман; враги в тумане не рисуются и не выбираются; в лесу — флажки ✅.
+  Пересчёт — суммой кругов по местам, а не счётчиками по событиям (засветка построек по кольцу может разойтись ❓); фаза
+  флажка — по номеру человека ❓; в симуляции (миссии М3, М11) тумана нет ❓.
 - Автоповтор стрелок Tharm1, прокрутка списка больше 5 отрядов, `menSliderGone` — нет или ❓ (этап 16). В окне TeamHandler
   ползунки рисуются, но не тащатся — списки длиннее 7 командиров не прокрутить (этап 32).
 - Анимации (этап 25): фаза слоёв построек в игре другая (картинка та же — решено без человека); фаза воды при повторном входе и
   после дальнего вида может сдвинуться; вспышки пушки и мушкетёра кадром эталона не сверены ❓.
-- Дальний вид: заклинание правой кнопкой не делается, атака — без проверки набора выделенных ❓ (этап 24). Alt + буква на macOS
-  может не сработать ❓ (этап 31).
+- Дальний вид: заклинание правой кнопкой не делается (этап 24). Человек под курсором — по рамке спрайта, атака — если кто-то
+  из выделенных бьёт (FUN_081c20c0, этап 33) 📖. Alt + буква на macOS может не сработать ❓ (этап 31).
 
 **Может играться иначе (с эталоном не сверено или расходится)**
 - **Бой**: держатели ссылок части объектов не ведутся ❓ (заклинания, хозяин ягуара) — ягуары Nature6 не идут за ушедшим
@@ -63,15 +65,15 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 141 | 43 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 91 | 8 | 16 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 94 | 8 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 126 | 52 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 43 | 42 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 42 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
 | [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 73 | 12 | 24 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
-| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 139 | 37 | 37 |
+| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 138 | 37 | 37 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
 | [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 42 | 14 | 14 |
 | [17-ai-tactics](#этап-17-ai-tactics) | [`stages/17-ai-tactics/out/assumptions.md`](../../../stages/17-ai-tactics/out/assumptions.md) | 31 | 9 | 10 |
@@ -90,7 +92,8 @@
 | [30-playthrough-2](#этап-30-playthrough-2) | [`stages/30-playthrough-2/out/assumptions.md`](../../../stages/30-playthrough-2/out/assumptions.md) | 8 | 5 | 8 |
 | [31-ui-tails-2](#этап-31-ui-tails-2) | [`stages/31-ui-tails-2/out/assumptions.md`](../../../stages/31-ui-tails-2/out/assumptions.md) | 30 | 21 | 32 |
 | [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 24 | 19 | 39 |
-| **всего** | 28 документов | 1404 | 502 | 561 |
+| [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 10 | 5 | 3 |
+| **всего** | 29 документов | 1416 | 506 | 564 |
 
 <a id="этап-5-core"></a>
 
@@ -560,11 +563,11 @@
 - `port/src/app/magic-view.ts` — `*  Nature4, Nature6, Soul1, Soul3, Soul6, Stars1, Stars2, Stars5, Vampire1/2. Выбор Alfa/ключ/Add по полю ❓ (Sun4, Moon4, Nature2,`
 - `port/src/app/magic-view.ts` — `*  Nature5, Soul2, Stars4; Moon2 и Soul4 — vslot9 пуст, рисуют vslot13/14/15 +0x3c/+0x34/+0x40) и без вызовов cGD ❓ — сложение`
 - `port/src/app/magic-view.ts` — `out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)`
+- `port/src/app/magic-view.ts` — `*  (screen.ts FogContext.eyes → fog.ts computeVisibility). Этап 33: до этапа вид их не читал ❓ — шапка nature1.ts говорила`
 - `port/src/app/msgbar.ts` — `// Process (сообщение 0x40, раз в кадр провинции ❓ — тот же 0x40, что прокрутка FUN_081e76e0): FUN_0818c590 — часы += 10,`
 - `port/src/app/province-input.ts` — `//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).`
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `* радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,`
-- `port/src/app/province-input.ts` — `const R = 0x100; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, рамки людей меньше)`
 - `port/src/app/province-input.ts` — `const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)`
 - `port/src/app/session.ts` — `// этап 24 (кусок Е): дальний вид — приказ FUN_081e0510 по точке дальнего вида (заклинание в дальнем виде не разобрано ❓)`
 - `port/src/app/session.ts` — `// FUN_081f93f0) 📖, точная цепочка вызовов ❓`
@@ -588,16 +591,19 @@
 - `port/src/view/province/bldanim.ts` — `// Порт (решено без человека, out/assumptions.md ❓): у вида своего состояния нет, поэтому фаза — функция кадров провинции:`
 - `port/src/view/province/bldanim.ts` — `/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти`
 - `port/src/view/province/bldanim.ts` — `*  слоя — замкнутая формула: цикл «кадров + пауза» по кадрам провинции, в паузе слой не рисуется ❓. */`
+- `port/src/view/province/fog.ts` — `//   кроме «засветки» построек по кольцу (FUN_081b6310), которая зависит от порядка ❓.`
+- `port/src/view/province/fog.ts` — `/** Круги Nature1 (FogEye) — после людей ❓ порядок. */`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`
 - `port/src/view/province/hit.ts` — `//   нарисованный позже (ниже на экране) ❓.`
 - `port/src/view/province/hit.ts` — `//   Постройка — непрозрачный пиксель её картинки (кадр 0) под точкой; из нескольких — нарисованная позже ❓`
 - `port/src/view/province/hit.ts` — `//   Клетка — ромб, содержащий точку (geometry.cellAt, ❓ своё обращение проекции, проверено тестом как обратная).`
 - `port/src/view/province/hit.ts` — `*  у оригинала — пересечение рамки человека FUN_080991d0 с рамкой выделения ❓ в порте не так). */`
-- `port/src/view/province/hit.ts` — `* (туман, ≠ 2) и клетки вне карты не делается ❓ (как manAt ближнего вида).`
+- `port/src/view/province/hit.ts` — `* (туман, ≠ 2) — 'o.sight' (этап 33); клетки вне карты не проверяются ❓.`
 - `port/src/view/province/panel.ts` — `export const BAR_TEXT: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: внутренность полосы между украшениями (по кадру fopanel3.raw) ❓`
 - `port/src/view/province/panel.ts` — `*  если у обработчика миссий есть что показать, FUN_0820f1f0 — ❓ в порте не считается; ✅ в кадрах — недоступна). */`
 - `port/src/view/province/people.ts` — `// карте (так строит матрицу ❓ — проверено кадрами: люди в постройках не видны); призрак (doing = 10) — не рисуется.`
+- `port/src/view/province/people.ts` — `//   кадров провинции по модулю 6 (cProvince::Do, конец такта); адреса объекта у порта нет — фаза по номеру человека ❓.`
 - `port/src/view/province/people.ts` — `// даёт поза снаружи (по умолчанию шаг 0 и без сдвига, ❓ assumptions.md); тесты кадров ищут шаг перебором (Д-39).`
 - `port/src/view/province/people.ts` — `/** Анимация человека: .spn и .idx для касты, варианта, действия (действия нет — стоит ❓). */`
 - `port/src/view/province/people.ts` — `/** Матрица людей: клетка (x, y) → человек; в клетке один человек (последний из списков ❓ — совпадений в образцах нет).`
@@ -1091,9 +1097,9 @@
   маршруты.
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
-- `port/src/app/combat-orders.ts` — `//     0x80a8a80 → FUN_080a9ad0) 📖; кто из выделенных идёт — решает модуль боя (первый, FUN_081c0b20 не разобран ❓);`
+- `port/src/app/combat-orders.ts` — `//   по постройке (картинка под точкой — ближний вид ❓, у оригинала FUN_0813bde0 — след в клетке карты) — «в здание»`
 - `port/src/app/combat-orders.ts` — `//     «вне карты» ❓ (тип клетки DAT_084c9320 в виде не хранится).`
-- `port/src/app/combat-orders.ts` — `// разобрано ❓; правило выше — по указателям этапа 14 (attack над врагом, enter над постройкой).`
+- `port/src/app/combat-orders.ts` — `*  «подобрать» (0x19; пустой cMitemObj — у порта «идти» в его клетку ❓: что делает 0x19 без предмета, не разобрано); чужой — не игрок, не союзник (отношение 5), не племя 9 — и кто-то из выделенных`
 - `port/src/app/combat-orders.ts` — `*     игрок, не союзник (отношение 5), не племя 9 — «атаковать» (0x1e) ❓ условие FUN_081c20c0 (набор выделенных) не разобрано;`
 - `port/src/app/combat-orders.ts` — `/** Постройка, чей след занимает клетку карты (FUN_0813bde0 по списку построек провинции) 📖; из нескольких — первая ❓. */`
 - `port/src/app/combat-view.ts` — `//     точки к новой на 32 направления (угол от «вверх» по часовой; округление ⌊n·θ/2π + 0.5⌋ ❓ — режим FPU не задан явно).`
@@ -2428,7 +2434,6 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/app/panels/cursors.ts` — `*  (spellNo в сохранении ядра не разобран ❓ — 0, пока модуль магии не даст своё через spellTarget); прочие — 0. */`
-- `port/src/app/panels/cursors.ts` — `const under = sc.viewId === VIEW_FAR ? null : manAt(c.pointer, sc.province, sc.view, win, sc.people); // дальний вид: попадание по людям не разобрано ❓`
 - `port/src/app/panels/cursors.ts` — `if (kind === 'spellcast') { // cSprABitmapAdd: вторая картинка — сложением, тем же кадром +0x60 (пиксели сложения с кадром не сверены ❓)`
 - `port/src/app/panels/input.ts` — `// обучения — это правила (этап 7), поэтому открытие и закрытие — команды-заготовки ядра (поля уточнит этап 7) ❓ имена.`
 - `port/src/app/panels/input.ts` — `/** Клавиша i (FUN_081e2330 case 0x14 → FUN_0807b7e0). Province Info открыт — клавиши провинции молчат ❓. */`
@@ -4329,3 +4334,35 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
 - `port/src/view/panels/windows/teamhandler.ts` — `const max = t.reduce((a, b) => Math.max(a, b), 0); // FUN_081a6150 — +0 объекта шаблона (наибольший номер места) ❓`
 - `port/src/view/panels/windows/teamhandler.ts` — `*  (_DAT_08645ca0 = 100 + номер кадра); кадр — в точку курсора со своим сдвигом, как значок (cSprMan не разобран ❓). */`
 <!-- ❓ в коде: конец -->
+
+<a id="этап-33-feedback-3"></a>
+
+## Этап 33-feedback-3
+
+Источник: [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md).
+
+### Этап 33 — допущения
+
+✅ сверено в эталоне / 📖 только по коду / ❓ предположение. Подробности — [feedback-a.md](../../33-feedback-3/out/feedback-a.md), [feedback-b.md](../../33-feedback-3/out/feedback-b.md).
+Блоки «❓ в коде» этапов-владельцев пересобраны (`npm run gen:assumptions`).
+
+#### Туман и видимость (строки 2, 9, 10)
+1. ✅ Круг видимости идёт со своими, «разведанного» нет; враг в тумане не рисуется; флажки в лесу, меньший круг в лесу — кадры эталона far0, walk1…4, f-near2, f-far3.
+2. ❓ Туман — пересчёт суммой кругов по текущим местам (у оригинала — счётчики клеток по событиям Appear/Disappear). Расходится
+   для «засветки» построек по кольцу (FUN_081b6310, зависит от порядка) и на один кадр при входе в лес (радиус у оригинала
+   меняется после шага).
+3. ❓ Фаза флажка — по номеру человека (у оригинала — по адресу объекта); место счётчика кадров в такте не сверено.
+4. ❓ Круги Nature1 считаются после людей.
+5. 📖 Сетевая ветка Man_IsVisibleToPlayer не делается. Радар берёт то же правило видимости (сам FUN_08124490 на это не сверялся).
+6. 📖 Туман живёт в слое вида (как и раньше; в `.tsg` его нет и у оригинала). Миссии (М3, М11) его не видят — входящее этапу 12.
+7. ❓ Скорость пересчёта на больших провинциях не мерялась отдельно (`province-frame-pace` зелёный).
+
+#### Щелчок и приказы (строки 11, 12)
+8. ✅ Рамки попадания ближнего ([0,4,20,30] мечника) и дальнего (4 × 4) вида, «атака / идти», приказ на нажатие, клетка приказа при 4 положениях камеры, нет приказа по полосам — `records/oracle-hit.json`, прогоны `oracle_hit.py`.
+9. 📖 Жрец без магии по врагу — «идти» (FUN_081c20c0 = 0): эталон даёт заклинание, ветку без магии им не проверить.
+10. ❓ Постройка под правым щелчком в ближнем виде — по пикселю картинки (у оригинала FUN_0813bde0 — след в клетке); не менялось.
+11. ❓ Посылка 0x21 после приказа и «подобрать» по пустому предмету — не разобраны.
+12. 📖 Видимость цели приказа — по туману порта; случаи 1б, 1в, 5а–д, 7, 7б матрицы строки 12 — по коду.
+13. ❓ **Строка 12**: ошибки порта, из-за которой приказ в дальнем виде не уходит, не найдено; объяснение «выделение щелчком
+    мимо точки 4 × 4 / свои за краем окна» — предположение. Вопрос человеку — в `sprints/sprint-4.md`.
+14. ❓ Новых состояний каталога для тумана нет: `built/land-gates-32` + команды в адресе лаборатории (бой в `.tsg` не пишется) — решено без человека.
