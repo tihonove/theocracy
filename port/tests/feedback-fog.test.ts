@@ -27,6 +27,10 @@ import { click, key } from './lib/port-saves.ts';
 import { workDir } from './lib/data.ts';
 import { provRes } from './lib/province-frames.ts';
 import { combatPose } from '../src/app/combat-view.ts';
+import { parseAddress } from '../src/lab/address.ts';
+import { openSession } from '../src/lab/session.ts';
+import { playLabFrame } from '../src/app/playthrough-lab.ts';
+import { screenFromState } from '../src/view/province/index.ts';
 
 const files = diskFiles();
 const src: StateSource = {
@@ -251,5 +255,32 @@ describe.skipIf(!haveOracle)('✅ эталон: дальний вид у вхо�
     expect(axoO).toBe(0);
     expect(axoP).toBe(0);
     expect(diff / n).toBeLessThan(0.02); // число: свои (квадраты) и туман по краю — меньше 2 %
+  }, 600_000);
+});
+
+// Лаборатория (адреса — feedback-a.md): land-gates-32 → вход в 32 → приказ своим (manMove, такт 3) → t тактов.
+const OWN_32 = '775.778.779.780.781.56.762.1458.1605.1608.55.1609.1621.774.785.786.787.788.764.767.771.776.757.789.'; // число: Man.index 24 бойцов land-gates-32
+const FOG_LAB = {
+  enter: `view=play&state=built/land-gates-32&modules=${PLAY_MODULES}&cmd=enterProvince:province=32&t=3`,
+  walk: `view=play&state=built/land-gates-32&modules=${PLAY_MODULES}&cmd=enterProvince:province=32&cmd=3@manMove:tribe=0,province=32,men=${OWN_32},x=44,y=129&t=243`,
+  forest: `view=play&state=built/land-gates-32&modules=${PLAY_MODULES}&cmd=enterProvince:province=32&cmd=3@manMove:tribe=0,province=32,men=${OWN_32},x=10,y=98&t=183`,
+};
+describe('лаборатория: адреса воспроизведения открываются', () => {
+  it('enter / walk / forest: кадр рисуется; после похода видимость другая, враги в тумане — 2; в леске — флажки', async () => {
+    const { res } = await provRes();
+    const vis: Record<string, Set<number>> = {};
+    for (const [k, a] of Object.entries(FOG_LAB)) {
+      const s = await openSession(cat, src, parseAddress(a));
+      const f = await playLabFrame(s.files, s.state);
+      expect(f.px.reduce((n, v) => n + (v ? 1 : 0), 0)).toBeGreaterThan(800 * 300); // число: кадр в основном не чёрный
+      const sc = { ...screenFromState(s.state, TARGET), people: { pose: combatPose } };
+      await res.load(screenFiles(sc.province));
+      vis[k] = visibleCells(screenVisibility(res, sc)!);
+      const pe = screenPeople(res, sc)!, men = sc.province.men.flatMap(menOf).filter(m => m.building === 0 && m.doing !== 10); // число: призрак
+      const foes = men.filter(m => m.tribe !== PLAYER);
+      expect(foes.filter(m => pe.sight!(m) === SIGHT_NONE).length).toBeGreaterThan(50); // число: армия Axocopan в тумане
+      if (k === 'forest') expect(men.filter(m => m.tribe === PLAYER && pe.forest!(m)).length).toBeGreaterThanOrEqual(10); // число: свои в леске
+    }
+    expect([...vis.enter].filter(i => !vis.walk.has(i)).length).toBeGreaterThan(vis.enter.size / 4); // число: позади закрылось
   }, 600_000);
 });
