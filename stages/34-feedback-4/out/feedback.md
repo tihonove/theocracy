@@ -113,3 +113,10 @@ Escape / входа — `b 477, x 65535`; снимки `work/34-feedback-4/b/rep
   mode 0 — 30 перенесённых = b34-march-esc; состояния каталога и адрес лаборатории. **Красный до правки:** `git stash push`
   трёх файлов `src/` — 4 из 8 падают, после — 8 из 8.
 - `port/tests/e2e/feedback-34b-game.spec.ts` (Playwright, `/play.html`, мышь и клавиши) — обе строки, 2 из 2.
+
+### Снимок `playthrough-lab` (pt-march) — след строки 6, не 3/7
+`tests/playthrough-lab.test.ts` «кадр на заглушках»: хэш `pt-march` 88191fe8… → a03aff04…. Проверено отключением правок:
+без правок строк 3 и 7 (`governor.ts`, `work.ts`, `enter.ts` на `83368af^`) хэш тот же новый; без `view/realm/realm.ts` строки 6
+(`7d17f4a^`) — прежний. Разница — 99 пикселей в рамке (413…427, 345…353): корона на отряде 6 бойцов в походе (значок состава,
+✅ кадры эталона m2/m3 строки 6). Состояние `pt-march` собирается без карты — `emuModeAll` его не трогает. Снимок обновлён;
+кадры `work/34-feedback-4/b/pt-march/before-line6.png`, `after.png`.
