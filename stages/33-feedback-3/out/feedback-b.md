@@ -100,6 +100,18 @@ hideTime = 1, revealTime = 0 у врага, подмостки теста; вр�
 | `screen.ts` — радару не передаётся `sight` | «радар» |
 | `combat-view.ts combatPose` без `hide` | «туман у приказа», «левый щелчок», «радар» |
 | `session.ts provPointerOf` без `sight` | «курсор» |
+| `magic-view.ts fogEyes` → всегда `undefined` (валидатор №3) | `feedback-fog`: «круг Nature1 доходит до видимости» |
+| `lab-views.ts` — вид лаборатории без `eyes` | то же |
+| `session.ts sightOf` без `eyes` (приказ) | то же |
+| `shell.ts` — ветка патруля без `inMapWindow` | **ничего**: мутация эквивалентна — `patrolCommandAt` (`app/panels/patrol.ts:39`) сам отвергает точку вне окна карты |
+| `patrol.ts:39` без проверки окна (shell.ts с проверкой) | ничего — то же, вторая проверка в `shell.ts` |
+| обе проверки сразу (`shell.ts` и `patrol.ts`) | `feedback-hit`: «патруль … правый по полосе — точки нет» |
+
+Тесты захода 3 (валидатор №3): `feedback-fog.test.ts` «круг Nature1 доходит до видимости: игра (AppSession) и лаборатория»
+(`built/land-gates-32`, враг 32 в тумане: без круга — 2; круг Nature1 на нём в `Province.magic.fog` — виден в кадре провинции
+и для приказа; вид лаборатории `provinceLabScreen` — то же); `feedback-hit.test.ts` «патруль» (кнопка patrol → правый по
+верхней и нижней полосе — точки нет, режим не снят; по полю — точка, mouseState 0). Проверка окна карты у патруля стоит в двух
+местах (`shell.ts` с этапа 33 и `patrol.ts` с этапа 16) — порознь мутации эквивалентны, вместе — ловятся; `port/src` не менял.
 
 Прочие правки этапа в `port/src` (`git diff main...HEAD --stat`): `combat-orders.ts`, `hit.ts`, `cursors.ts`, `shell.ts` —
 ловят тесты, перечисленные выше (сетка, идущий враг, курсор, «вне окна карты»); `fog.ts`, `people.ts`, `screen.ts` (кэш),
