@@ -26,9 +26,13 @@
   Если браузер на Ctrl/Alt+цифру переключает вкладки — **Ctrl+Shift+1** и **Alt+Shift+1** (у игры — то же действие).
   Подсказка — «Клавиши» под экраном.
 
-**Лаборатория:** изъян был в переводе событий браузера, лаборатория (команды и коды клавиш) его не показывает; состояние —
-`built/new-game` (провинция 25: 42 бойца-одиночки, 63 раба), выбор по касте — состояния этапа 31 `built/keysel-*`
-(`/?view=msgbar&state=built/keysel-nospy&keysel=y`).
+**Состояние `built/fb34-keys`** (новая партия, у людей 25 запомнены группа 1 — 42 бойца и группа 2 — рабы без работы):
+- лаборатория: `/?view=play&state=built/fb34-keys&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original&cmd=enterProvince:province=25&play=1`
+  — открытая 25; клавиши в лаборатории идут кодами в обход перевода событий браузера (сам изъян там не виден);
+- как человек: файл `.tsg` — кнопкой сохранения лаборатории на `/?view=realm&state=built/fb34-keys` → в `/play.html` поле
+  «свой .tsg в слот» под экраном → Load → правый клик по своей провинции → **1** — бойцы, **2** — рабы, **1** и **Alt+Shift+2** — все,
+  **9** — никого, **Alt+f** / **Alt+u** — по касте, **i** — Province Info; при русской раскладке — то же.
+Выбор по касте во всех наборах — состояния этапа 31 `built/keysel-*` (`/?view=msgbar&state=built/keysel-nospy&keysel=y`).
 
 **Тесты:** `cd port && npx vitest run tests/keys-layout.test.ts tests/team.test.ts`;
 `E2E_PORT=5188 npx playwright test tests/e2e/keys-layout-game.spec.ts --project=dev` (в журнале теста — по строке на проверку).
