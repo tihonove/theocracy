@@ -32,4 +32,4 @@
 `tsc --noEmit` (чисто, кроме чужого `feedback-35a.test.ts` в момент прогона); vitest: `placemen`, `camp`, `combat-rng-exact`,
 `ai-tactics-enter-rng`, `economy-place`, `feedback-landing`, `playthrough/play-chain`, `playthrough/p2-chain`, `magic-exact`,
 `missions-province`, `missions-records-province`, `panels-v2-tent`, `tent-hand`, `lab-catalog`, `balance-constants`,
-`boundaries`, `assumptions` — зелёные. E2E (`--workers=1`, свой дев-сервер 5192): `feedback-35b-game` — см. отчёт этапа.
+`boundaries`, `assumptions` — зелёные. E2E (`--workers=1`, свой дев-сервер 5192): `feedback-35b-game` (18,7 с), `camp-game`, `landing-game` (3,5 мин, темп 100 %), `win-game` — зелёные; `tests/sound/*`, `province-view`, `tent-frames`, `view-frame` — зелёные.
