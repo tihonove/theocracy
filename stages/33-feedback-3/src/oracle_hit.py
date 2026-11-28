@@ -223,6 +223,78 @@ def far(s, m, res, foe):
     s.shot('far-after')
 
 
+def cam(s, m, res, own_scr):
+    """Замечание 12, второй заход: дальний вид, свой выделен рамкой в ближнем; правые щелчки при разных положениях камеры
+    (стрелки, углы карты), по верхней и нижней полосе, «только нажатие» правой. Для каждого — камера, клетка MM строки
+    «Actual position» (клетка под курсором у оригинала) и dest своего."""
+    sx, sy = own_scr
+    s.live(f'move {sx - 22} {sy - 48}', 'sleep 0.2', 'down', 'sleep 0.2', f'move {sx} {sy - 20}', 'sleep 0.2',
+           f'move {sx + 22} {sy + 10}', 'sleep 0.3', 'up', 'sleep 0.5')
+    s.live('move 300 300', 'sleep 0.2', 'key F2', 'sleep 1')
+    out = []
+
+    def rc(tag, x, y, how='rclick'):
+        stop_check()
+        p0 = m.prov()
+        s.mark()
+        if how == 'rclick':
+            s.live(f'move {x} {y}', 'sleep 0.3', f'rclick {x} {y}', 'sleep 0.6')
+        else:  # только нажатие правой; отпускание — после чтения
+            s.live(f'move {x} {y}', 'sleep 0.3', 'down 3', 'sleep 0.4')
+        mm = re.findall(r'Actual position: TD\((-?\d+),(-?\d+)\) MM\((-?\d+),(-?\d+)\) PP\((-?\d+),(-?\d+)\)', s.since())
+        a = m.man(OWN)
+        r = {'tag': tag, 'at': [x, y], 'view': [p0['viewX'], p0['viewY']], 'mm': list(map(int, mm[-1][2:4])) if mm else None,
+             'pp': list(map(int, mm[-1][4:6])) if mm else None, 'dest': [a['destX'], a['destY']], 'mode': a['mode']}
+        if how != 'rclick':
+            s.live('up 3', 'sleep 0.6')
+            a = m.man(OWN)
+            r['destAfterUp'] = [a['destX'], a['destY']]
+        log(r)
+        out.append(r)
+        s.shot(f'cam-{tag}')
+
+    def hold(k, sec):
+        s.live(f'keydown {k}', f'sleep {sec}', f'keyup {k}', 'sleep 0.3')
+
+    rc('cam0', 300, 300)
+    hold('Right', 1.2); hold('Down', 0.8)
+    rc('arrows', 400, 250)
+    hold('Left', 5); hold('Up', 5)
+    rc('corner-tl', 30, 60)
+    hold('Right', 9); hold('Down', 9)
+    rc('corner-br', 600, 560)
+    rc('topbar', 400, 10)
+    rc('bottom', 300, 590)
+    rc('rdown', 250, 250, how='down')
+    res['cam'] = out
+
+
+def priest(s, m, res, foe, off):
+    """magic-lab (второй заход): выделен один жрец Sun (cMan_JudasPriest: vslot18/19 — cMan, return 0 → FUN_081c20c0 = 0),
+    правый щелчок по телу врага — у оригинала «идти» (0x12) или атака (0x1e)? Читаем mode / atkTarget / dest жреца."""
+    a = m.man(OWN)
+    px, py = center_near(a['x'] + 5, a['y'])  # число: жрец — на 5 клеток правее своего (рамкой берём только его)
+    known = m.men()
+    s.console('man sunpriest 0 1', 'created', at=(px - off[0], py - off[1]))
+    pr = sorted(m.men() - known)[0]
+    pm = m.man(pr)
+    res['priest'] = {'index': pr, **pm}
+    qx, qy = center_near(pm['x'], pm['y'])
+    qx, qy = qx - off[0], qy - off[1]
+    s.live(f'move {qx - 14} {qy - 40}', 'sleep 0.2', 'down', 'sleep 0.2', f'move {qx} {qy - 15}', 'sleep 0.2',
+           f'move {qx + 14} {qy + 8}', 'sleep 0.3', 'up', 'sleep 0.5')
+    e = m.man(foe)
+    fx, fy = center_near(e['x'], e['y'])
+    fx, fy = fx - off[0], fy - off[1] - 15
+    s.live(f'move {fx} {fy}', 'sleep 0.3')
+    m.wait(2)
+    sel = m.prov()['selMan']
+    s.live(f'rclick {fx} {fy}', 'sleep 0.6')
+    res['priestClick'] = {'at': [fx, fy], 'selMan': sel, 'priest': m.man(pr), 'own': m.man(OWN), 'foe': m.man(foe)}
+    log('жрец, правый по телу врага:', res['priestClick'])
+    s.shot('priest')
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -251,13 +323,21 @@ def main():
         tx, ty = a['x'], a['y'] - 32  # число: A1 этапа 8 — враг на 32 ряда выше
         ex, ey = center_near(tx, ty)
         known = m.men()
-        s.console('man swordsman 1 1', 'created', at=(ex - off[0], ey - off[1]))
-        foe = sorted(m.men() - known)[0]
-        res['foe'] = {'index': foe, **m.man(foe)}
+        if MODE != 'cam':
+            s.console('man swordsman 1 1', 'created', at=(ex - off[0], ey - off[1]))
+        new = sorted(m.men() - known)
+        foe = new[0] if new else None
+        res['foe'] = {'index': foe, **m.man(foe)} if foe else None
         log('свой', a, 'враг', res['foe'], 'калибровка', off)
         s.live('sleep 1')
         s.shot('near')
         sx, sy = ax - off[0], ay - off[1]
+        if MODE == 'cam':
+            cam(s, m, res, (sx, sy))
+            raise StopIteration
+        if MODE == 'priest':
+            priest(s, m, res, foe, off)
+            raise StopIteration
         if MODE == 'far':
             far(s, m, res, foe)
             raise StopIteration
