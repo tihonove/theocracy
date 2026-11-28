@@ -5,6 +5,7 @@
 //     у идущего — ещё длина анимации +0x121 и накопитель шага +0x168: вид рисует его со сдвигом между клетками
 //     (FUN_080997e0, core walkShift; ✅ запись эталона stages/18-feedback/out/original.md); работника, которого ведёт
 //     экономика (шов stepToward, driven = false), шагает модуль экономики — поля шага из его живого состояния (workWalkAnim);
+//   невидимость hideTime/revealTime (+0xe0/+0xe4) — в позе, для Man_IsVisibleToPlayer вида (этап 33, fog.ts manSight);
 //   снаряды ufoList — место по cMissile FUN_0814c860 📖: точка = старт + пройдено·вектор/длина − высота дуги; дуга: v0 =
 //     ⌊⌊длина/скорость⌋/2⌋·3 (+0x45), за вызов высота += v, v −= 3 (+0x47 = 3); направление кадра — FUN_08146500 от прошлой
 //     точки к новой на 32 направления (угол от «вверх» по часовой; округление ⌊n·θ/2π + 0.5⌋ ❓ — режим FPU не задан явно).
@@ -23,12 +24,13 @@ const DOING_WALK = 1; // число: cMan.doing 1 — идёт
 /** Поза человека для вида (people.ts PeopleOptions.pose): шаг анимации и поля шага из живого состояния (бой; идущий
  *  работник экономики — экономика); нет его — как в сохранении (без сдвига). */
 export function combatPose(m: Man): ManPose | undefined {
-  const mv = m.combat?.mv;
+  const mv = m.combat?.mv, rt = m.combat?.rt;
+  const hide = rt ? { hideTime: rt.hideTime, revealTime: rt.revealTime } : undefined; // этап 33: невидимость +0xe0/+0xe4 (засада в лесу, Moon5)
   if (m.doing === DOING_WALK && m.work && (!mv || !driven(m))) {
     const a = workWalkAnim(m)!;
-    return { step: a.frame, dir: m.dir, endFrame: a.endFrame, stepAcc: a.stepAcc };
+    return { step: a.frame, dir: m.dir, endFrame: a.endFrame, stepAcc: a.stepAcc, hide };
   }
-  return mv ? { step: mv.frame, dir: m.dir, endFrame: mv.endFrame, stepAcc: mv.stepAcc } : undefined;
+  return mv ? { step: mv.frame, dir: m.dir, endFrame: mv.endFrame, stepAcc: mv.stepAcc, hide } : undefined;
 }
 
 const DIRS = 32; // число: FUN_08146500(…, 0x20) — направлений у снаряда

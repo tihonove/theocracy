@@ -234,7 +234,12 @@ describe('приказ заклинания: кнопка → выбор → п�
     const foe = allMen(s).find(m => m.tribe === 1)!;
     const fp = await screenOf(s, sel, foe);
     const r = await magicFrameClick(s, PROV, sel, sp, fp.pt, 2, false); // число: правая кнопка
-    expect(r.cmds[0]?.type).toBe('manAttack');
+    // выделен один жрец Sun: cMan_JudasPriest vslot18/vslot19 = cMan::vslot18/19 (0x80ad2a0 / 0x80ad290: return 0) — FUN_081c20c0
+    // «кто-то бьёт» = 0, и FUN_081e0510 (событие 2) даёт не атаку 0x1e, а «идти» 0x12 в клетку врага 📖 (этап 33, feedback-b.md)
+    // (под точкой — последний по обходу FUN_081dd510 из врагов, чьи рамки её накрывают: тут сосед ниже)
+    const c0 = r.cmds[0] as { type: string; x: number; y: number };
+    expect(c0.type).toBe('manMove');
+    expect(allMen(s).some(m => m.tribe === 1 && m.x === c0.x && m.y === c0.y)).toBe(true);
     expect(panelSpellCommand({ type: 'manStop', tribe: 0, province: PROV, men: sel }, null, sel, sp)).toBeNull();
     expect(panelSpellCommand({ type: 'cast', tribe: 0, province: PROV, spell: 0 }, null, sel, sp)).toEqual([]);
   });

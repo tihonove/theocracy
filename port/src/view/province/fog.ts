@@ -18,6 +18,15 @@
 //     постройка (cBuilding::Place 0x81b3850 → FUN_081b0880) — из её средней клетки (x + w/2 вправо-вниз, h/2 влево-вниз),
 //       радиус +0x72 (= 11, FUN_081b5000) + max(w, h)/2. Постройка, у которой видна хоть одна клетка, «засвечивает»
 //       клетки вокруг себя (FUN_081b6310: маска (w+2)×(h+2), бит 1 — FUN_081aff40) и рисуется светлой (+0x15).
+// Живёт ли туман по ходу (этап 33, замечание 2): у оригинала счётчики — в клетках карты и меняются по событиям: человек
+//   своей стороны при каждом шаге снимается с клетки (cProvince::vslot33 0x81d1ea0 → FUN_080759b0(…, −1)) и ставится на новую
+//   (vslot32 Appear 0x81d1a80 → FUN_080759b0(…, +1)); Man_UpdateVision 0x8093cd0 при смене радиуса (зашёл в лес / вышел) —
+//   то же снятие и постановка. «Разведанного» состояния нет: ушёл — клетка снова в тумане ✅ кадры эталона walk1…walk4
+//   (stages/33-feedback-3/out/feedback-a.md). Поэтому счётчики = сумма кругов по текущим местам: порт пересчитывает их,
+//   когда сменились места/обзор своих (ключ fogKey), — результат тот же, что у счёта по событиям (сумма коммутативна),
+//   кроме «засветки» построек по кольцу (FUN_081b6310), которая зависит от порядка ❓.
+// Видит ли игрок человека — Man_IsVisibleToPlayer 0x8099a30 (manSight): 0 — виден, 1 — «скрыт» (свой в засаде, рисуется
+//   полупрозрачно), 2 — не виден (не рисуется ни в ближнем, ни в дальнем виде, ни на радаре; щелчком не выбирается).
 // Как рисует: FUN_08075f40 / FUN_08076d50 — палитра тайла 1 у клетки без глаз; у видимой клетки с невидимым соседом —
 //   маска края FOG_MASKS[стороны] (vv*.raw / svv*.raw), режим LMask (cGD_LFB16::PutAnimBitmapLMask_I →
 //   LFB16_PutBitmap8C1_LAMask: каждый канал 565 · (маска + 1) >> 8). Постройка — палитра 2·племя + (+0x15 ? 0 : 1).
@@ -26,7 +35,7 @@
 import { menOf, type Building, type Man, type Params, type Province, type Tribe } from '../../core/index.ts';
 import { intersect, type Frame, type Indexed, type Rect } from '../frame.ts';
 import { cellIndex, type Grid } from './geometry.ts';
-import { BUILDING_GFX, BUILDING_VISION, CAP_VISION, FOG_MASKS, MAN_TO_CELL } from './tables.gen.ts';
+import { BUILDING_GFX, BUILDING_VISION, CAP_VISION, FOG_ENABLED, FOG_MASKS, MAN_TO_CELL } from './tables.gen.ts';
 
 const RADIUS_MAX = 0x20; // число: MaxVisibleRadius (FUN_080759b0: Fatal « radius > MaxVisibleRadius»)
 const SIDE = 0x41; // число: таблица круга 65×65 (FUN_080746e0: 0x41 записей в строке, строк 0x41)
@@ -105,8 +114,14 @@ export function ringMask(mask: readonly number[], w: number, h: number): Uint8Ar
 const stepDR = (x: number, y: number) => ({ x: x + (y & 1 ? 0 : 1), y: y + 1 });
 const stepDL = (x: number, y: number) => ({ x: x - (y & 1 ? 1 : 0), y: y + 1 });
 
+/** Круг тумана, открытый заклинанием Nature1 (Nature1_RevealFog 0x826cd10 → FUN_080759b0): клетка людей центра, радиус,
+ *  сколько раз открыт (n). Живое состояние модуля магии; приложение передаёт его виду. */
+export interface FogEye { x: number; y: number; r: number; n: number }
+
 export interface FogInput {
   province: Pick<Province, 'buildings' | 'men'>;
+  /** Круги Nature1 (FogEye) — после людей ❓ порядок. */
+  eyes?: readonly FogEye[];
   /** Тип клетки (байт [0]) — ProvinceMap.flags. */
   terrain: Uint8Array;
   grid: Grid;
@@ -204,7 +219,60 @@ export function computeVisibility(inp: FogInput): Visibility {
     const terr = c.x >= 0 && c.y >= 0 && c.y < H && c.x < W + (c.y & 1) ? inp.terrain[cellIndex(grid, c.x, c.y)] : 0;
     see(m.x, m.y, manVision(m.visionBase, terr, inp.params), 1);
   }
+  for (const e of inp.eyes ?? []) if (e.n) see(e.x, e.y, e.r, e.n); // Nature1_RevealFog: FUN_080759b0(…, Nature1_VRADIUS, ±1)
   return { grid, count, sides, litBuilding, owner };
+}
+
+/** Ключ видимости: всё, от чего зависят счётчики (постройки — места и племена; свои на карте — клетка и обзор; круги
+ *  Nature1). Сменился — счётчики пересчитываются (у оригинала — снятие и постановка по событиям, см. шапку). */
+export function fogKey(inp: Pick<FogInput, 'province' | 'tribes' | 'playerTribe' | 'eyes'>): string {
+  const k: (string | number)[] = [inp.playerTribe];
+  for (const b of inp.province.buildings) k.push(b.type, b.tribe, b.x, b.y);
+  k.push('m');
+  for (const l of inp.province.men) for (const m of menOf(l)) {
+    if (onMap(m) && sameSide(inp.tribes, inp.playerTribe, m.tribe)) k.push(m.x, m.y, m.visionBase);
+  }
+  k.push('e');
+  for (const e of inp.eyes ?? []) k.push(e.x, e.y, e.r, e.n);
+  return k.join(',');
+}
+
+const CASTE_NO_HIDE = 5; // число: cProvince::Appear 0x81d1a80 — каста 5 (+0xb3) в лесу hideTime не получает
+export const SIGHT_SEEN = 0, SIGHT_HIDDEN = 1, SIGHT_NONE = 2; // число: коды Man_IsVisibleToPlayer 0x8099a30
+
+/** Живые поля невидимости человека: hideTime +0xe0, revealTime +0xe4 (модуль боя; приложение отдаёт через позу). */
+export interface ManHide { hideTime: number; revealTime: number }
+
+/** Человек стоит на клетке леса — cMan +0xe8 (cProvince::Appear: клетка карты под человеком == 3). */
+export function manInForest(m: Pick<Man, 'x' | 'y'>, terrain: Uint8Array, grid: Grid): boolean {
+  const c = manToCell(m.x, m.y);
+  if (c.x < 0 || c.y < 0 || c.y >= grid.h || c.x >= grid.w + (c.y & 1)) return false;
+  return terrain[cellIndex(grid, c.x, c.y)] === FOREST;
+}
+
+/** Невидимость по умолчанию — как её ставит Appear при входе/загрузке (живого состояния боя ещё нет): в лесу hideTime = 1
+ *  (кроме касты 5), revealTime = 0 📖. */
+export const appearHide = (m: Pick<Man, 'caste'>, forest: boolean): ManHide =>
+  ({ hideTime: forest && m.caste !== CASTE_NO_HIDE ? 1 : 0, revealTime: 0 });
+
+/**
+ * Man_IsVisibleToPlayer 0x8099a30 (одиночная игра): свой (то же племя или cTribe::IsSameSide) или клетка под ним видна
+ * (cProvince::vslot46 0x81d3f20: счётчик глаз ≠ 0) → hideTime = 0 — 0; чужой в засаде (revealTime = 0) при включённом
+ * тумане (DAT_084c76e7) — 2; иначе 1. Не свой и клетка в тумане — 2 (без тумана — 1). Нет видимости (`vis`) — клетка видна.
+ */
+export function manSight(m: Pick<Man, 'x' | 'y' | 'tribe'>, hide: ManHide, vis: Visibility | undefined, tribes: readonly Tribe[], player: number): number {
+  const own = m.tribe === player || sameSide(tribes, player, m.tribe);
+  let seen = !vis;
+  if (vis) {
+    const c = manToCell(m.x, m.y), g = vis.grid;
+    seen = c.x >= 0 && c.y >= 0 && c.y < g.h && c.x < g.w + (c.y & 1) && vis.count[cellIndex(g, c.x, c.y)] !== 0;
+  }
+  if (own || seen) {
+    if (hide.hideTime === 0) return SIGHT_SEEN;
+    if (hide.revealTime === 0 && !own && FOG_ENABLED) return SIGHT_NONE;
+    return SIGHT_HIDDEN;
+  }
+  return FOG_ENABLED ? SIGHT_NONE : SIGHT_HIDDEN;
 }
 
 const DOING_GHOST = 10; // число: cMan.doing призрака — на карте его нет

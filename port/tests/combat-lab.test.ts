@@ -212,8 +212,11 @@ describe('действия вида → команды модуля боя → �
     await app.res.load(combatFiles(prov(s)));
     const cam = combatCamera(s.state, PROV, sel, sceneMap(app.res, prov(s)).grid);
     const at = peopleOnScreen(prov(s), cam, WIN_PANEL).find(x => x.man === foe)!.c;
-    const above = await frameClick(s, PROV, sel, { x: at.x, y: at.y - 25 }, 2, false); // число: правая кнопка по спрайту выше клетки ног
-    expect(above.cmds[0]?.type).toBe('manMove'); // ✅ досъёмка В2: атака — только по клетке ног
+    // этап 33 (замечание 11): человек под курсором — рамка FUN_080991d0 (мечник: 20×30 от (−10, −26) к центру клетки), FUN_081dd510
+    const above = await frameClick(s, PROV, sel, { x: at.x, y: at.y - 25 }, 2, false); // число: правая кнопка по телу — в рамке
+    expect(above.cmds[0]?.type).toBe('manAttack');
+    const aside = await frameClick(s, PROV, sel, { x: at.x - 16, y: at.y - 15 }, 2, false); // число: мимо рамки по x — как probe-move-not-attack этапа 8 ✅
+    expect(aside.cmds[0]?.type).toBe('manMove');
     const r = await frameClick(s, PROV, sel, { x: at.x, y: at.y }, 2, false); // число: правая кнопка; клетка ног
     expect(r.cmds).toEqual([{ type: 'manAttack', tribe: 0, province: PROV, men: sel, target: foe.index }]);
     await sendAndStep(s, r.cmds);
@@ -307,7 +310,8 @@ describe('приказы (combat-orders.ts) и бой на кадре (combat-vi
     const s = await real('fight-1v1', 30);
     const m = manOf(s, defaultSelection(s.state, PROV)[0]);
     const mv = m.combat!.mv; // этап 18: и поля шага для сдвига идущего (FUN_080997e0)
-    expect(combatPose(m)).toEqual({ step: mv.frame, dir: m.dir, endFrame: mv.endFrame, stepAcc: mv.stepAcc });
+    expect(combatPose(m)).toEqual({ step: mv.frame, dir: m.dir, endFrame: mv.endFrame, stepAcc: mv.stepAcc,
+      hide: { hideTime: m.combat!.rt.hideTime, revealTime: m.combat!.rt.revealTime } }); // этап 33: невидимость — для Man_IsVisibleToPlayer вида
     expect(combatPose({ ...m, combat: undefined })).toBeUndefined();
   });
   it('снаряды: стрела — кадр по направлению (32), дуга, путь; файлы анимаций всех действий каст', async () => {

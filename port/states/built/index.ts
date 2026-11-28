@@ -40,6 +40,7 @@ import { KEYSEL_STATES } from './keysel.ts';
 import { TEAM_STATES } from './team.ts';
 import { TENT_STATES } from './tent.ts';
 import { ANIM_STATES } from './anim.ts';
+import { HIT_FOE_STATES } from './hit-foe.ts';
 import { REALM_MARK_STATES } from './realm-marks.ts';
 import { KEYS34_STATES } from './keys-34.ts';
 
@@ -352,6 +353,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FAR_SELECT_STATES, // этап 24, кусок Е: states/built/far-select.ts (вид far-orders; охрана жреца и выделение)
   ...TENT_STATES, // этап 24, кусок Г: states/built/tent.ts (вид tent-hand, at=x,y — палатка в руке под курсором)
   ...ANIM_STATES, // этап 25: states/built/anim.ts (виды anim-*)
+  ...HIT_FOE_STATES, // этап 33, кусок Б: states/built/hit-foe.ts (вид play — правый щелчок по врагу, ближний и дальний вид)
   ...REALM_MARK_STATES, // этап 34, замечание 6: states/built/realm-marks.ts (вид realm — значок отряда по составу)
   ...KEYS34_STATES, // этап 34, замечания 4, 5, 8: states/built/keys-34.ts (вид play — группы 1, 2 запомнены; клавиши — на /play.html)
 ];

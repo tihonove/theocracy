@@ -37,7 +37,7 @@ import type { Resources } from '../view/resources.ts';
 import { buildingAtMapCell, uvCell } from './combat-orders.ts';
 import { selAdd, selAlive, selCompact, selRemove, selSet, selSlotsOf, type SelSlots } from './selection.ts';
 import {
-  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAt, manAtFar, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
+  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAtFar, manAtNear, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
   VIEW_NEAR, worldPx, type Grid, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
@@ -50,6 +50,8 @@ export interface ProvinceCtx {
   playerTribe: number;
   /** Скорость прокрутки — cGameInfo+0x51 (save.game.settings51). */
   speed: number;
+  /** Видимость человека игроку (Man_IsVisibleToPlayer, fog.ts manSight; 2 — под щелчок не попадает); нет — видны все. */
+  sight?: (m: Man) => number;
   /** Рамка края мира открытой провинции (cProvince +edgeMargin = GameState.edgeFramed): с ней BoundCoord (FUN_081d90a0 /
    *  FUN_081d9190) не пускает камеру ближе 16 клеток к краю; в бою (враги и свои при входе) рамки нет — камера до края, где
    *  точки входа. Нет поля — с рамкой. */
@@ -208,11 +210,10 @@ function toNear(c: ProvCamLike, p: Pt): Pt {
 }
 
 
-/** Человек под точкой мира ближнего вида (рамка касты — view/province/hit.ts). */
-function manAtWorld(prov: Province, w: Pt): Man | null {
-  const R = 0x100; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, рамки людей меньше)
-  const win = { x: w.x - R, y: w.y - R, w: R + R, h: R + R };
-  return manAt(w, prov, { x: win.x, y: win.y }, win, { pose: combatPose }); // рамка от точки со сдвигом идущего (FUN_080991d0)
+/** Человек под точкой мира ближнего вида — cProvince +0x40e44 (FUN_081dd510: обход 7 × 3 клеток, рамка FUN_080991d0 — hit.ts
+ *  manAtNear); его же берут правая кнопка (combat-orders.ts) и курсор (этап 33). */
+function manAtWorld(prov: Province, w: Pt, sight?: (m: Man) => number): Man | null {
+  return manAtNear(w, prov, { pose: combatPose, sight }); // рамка от точки со сдвигом идущего (FUN_080991d0)
 }
 function buildingAtWorld(res: Resources, prov: Province, w: Pt): Building | null {
   const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)
@@ -226,7 +227,7 @@ export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, 
   const i = c.input ?? provInputIdle();
   if (c.viewId === VIEW_MAP || i.mouse !== 0 || !i.drag) return withInput(c, x => ({ ...x, drag: null }));
   const r = selRect(c, p)!, thr = c.viewId === VIEW_FAR ? DRAG_MIN_FAR : DRAG_MIN_NEAR;
-  const add = (qualifier & SHIFT) !== 0, far = c.viewId === VIEW_FAR, prov = ctx.province, pose = { pose: combatPose };
+  const add = (qualifier & SHIFT) !== 0, far = c.viewId === VIEW_FAR, prov = ctx.province, pose = { pose: combatPose, sight: ctx.sight };
   let slots = selSlotsOf(c), bld = c.selectedBuilding;
   if (r.w >= thr && r.h >= thr) {
     // рамка (команда 0xb — Clear, затем обход; с Shift 0xd — без Clear): ближний — FUN_081dde10, дальний — FUN_081de1f0 📖;
@@ -238,7 +239,7 @@ export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, 
     // щелчок: человек под курсором (+0x40e44: ближний — рамка касты, дальний — FUN_081dd990) своего племени — команда 8
     // (Clear + Add), с Shift — 10 (снять, если выделен, иначе Add); иначе своя постройка в клетке — выделить её и снять людей
     const win = winOf(c), wv = { x: p.x - win.x + c.view.x, y: p.y - win.y + c.view.y }, w = toNear(c, wv);
-    const m = far ? manAtFar(wv, prov, pose) : manAtWorld(prov, w);
+    const m = far ? manAtFar(wv, prov, pose) : manAtWorld(prov, w, ctx.sight);
     if (m && m.tribe === ctx.playerTribe) {
       if (selAlive(m)) slots = add ? (slots.includes(m.index) ? selRemove(slots, m.index) : selAdd(slots, m, prov)) : selSet([m], prov);
       else if (!add) slots = [];

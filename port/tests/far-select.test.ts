@@ -139,11 +139,14 @@ describe('приказ правой кнопкой в дальнем виде (F
   });
   it('чужой под курсором — manAttack; свой — manMove в его клетку; союзник (отношение 5) — как свой', () => {
     const { f, a, c } = setup();
-    const e = put(f, 'Swordsman', 30, 40, 1), o = put(f, 'Slave', 34, 40, 0);
-    expect(ordersAt(c, [a.index], at(manRectFar(e, ZERO)), ZERO, WIN, true)).toEqual([{ type: 'manAttack', tribe: 0, province: c.index, men: [a.index], target: e.index }]);
-    expect(ordersAt(c, [a.index], at(manRectFar(o, ZERO)), ZERO, WIN, true)).toEqual([{ type: 'manMove', tribe: 0, province: c.index, men: [a.index], x: o.x, y: o.y }]);
+    const e = put(f, 'Swordsman', 30, 40, 1), o = put(f, 'Slave', 34, 40, 0), w = put(f, 'Swordsman', 24, 30, 0);
+    expect(ordersAt(c, [w.index], at(manRectFar(e, ZERO)), ZERO, WIN, true)).toEqual([{ type: 'manAttack', tribe: 0, province: c.index, men: [w.index], target: e.index }]);
+    expect(ordersAt(c, [w.index], at(manRectFar(o, ZERO)), ZERO, WIN, true)).toEqual([{ type: 'manMove', tribe: 0, province: c.index, men: [w.index], x: o.x, y: o.y }]);
+    // этап 33: атака — только если кто-то из выделенных бьёт (FUN_081c20c0: vslot18/19); раб — «идти» в клетку врага 📖
+    expect(ordersAt(c, [a.index], at(manRectFar(e, ZERO)), ZERO, WIN, true)).toEqual([{ type: 'manMove', tribe: 0, province: c.index, men: [a.index], x: e.x, y: e.y }]);
+    expect(ordersAt(c, [a.index, w.index], at(manRectFar(e, ZERO)), ZERO, WIN, true)[0].type).toBe('manAttack');
     f.s.save.game.tribes[0].relation[1] = 5;
-    expect(ordersAt(c, [a.index], at(manRectFar(e, ZERO)), ZERO, WIN, true)[0].type).toBe('manMove');
+    expect(ordersAt(c, [w.index], at(manRectFar(e, ZERO)), ZERO, WIN, true)[0].type).toBe('manMove');
   });
 });
 

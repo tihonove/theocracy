@@ -138,21 +138,40 @@ export function menInSelectionFar(r: Rect, prov: Province, tribe: number, o: Peo
 /**
  * Человек под точкой мира дальнего вида — FUN_081dd990 (движение мыши, вид 1 → cProvince +0x40e44) 📖: клетка людей под
  * точкой (selCornerCell), обход 7 строк от неё −2 × 3 клеток от неё −1; живой (HP > 0, действие ≠ 2, ≠ 10) человек любого
- * племени, в чью рамку FUN_080992d0 попала точка; из нескольких — последний по обходу. Проверка видимости FUN_08099a30
- * (туман, ≠ 2) и клетки вне карты не делается ❓ (как manAt ближнего вида).
+ * племени, в чью рамку FUN_080992d0 попала точка; из нескольких — последний по обходу. Видимость Man_IsVisibleToPlayer
+ * (туман, ≠ 2) — `o.sight` (этап 33); клетки вне карты не проверяются ❓.
  */
 export function manAtFar(w: Pt, prov: Province, o: PeopleOptions = {}): Man | null {
-  const c0 = selCornerCell(w, FAR.mw, FAR.mh);
-  const ROWS = 7, COLS = 3, ROWS_ABOVE = 2, COLS_LEFT = 1; // число: FUN_081dd990 — 7 строк × 3 клетки от (col − 1, row − 2)
-  const DYING = 2, GHOST = 10; // число: cMan.doing — пропуск (FUN_081dd990)
+  return manUnderWalk(w, prov, FAR.mw, FAR.mh, m => manRectFar(m, manShift(m, o.pose?.(m))), o.sight);
+}
+
+/**
+ * Человек под точкой мира ближнего вида — FUN_081dd510 (кадр провинции FUN_081e76e0, вид 0 → cProvince +0x40e44; его берут
+ * правая кнопка FUN_081e0510 событие 2 — приказ, и курсор) 📖: тот же обход, что FUN_081dd990, по сетке людей ближнего вида
+ * (MAN_W × MAN_H, cMap +0x400d8/+0x400dc); рамка человека — FUN_080991d0 (рамка касты от центра клетки со сдвигом идущего,
+ * manRect). Видимость Man_IsVisibleToPlayer ≠ 2 — `o.sight` (fog.ts manSight; нет — видны все).
+ */
+export function manAtNear(w: Pt, prov: Province, o: PeopleOptions = {}): Man | null {
+  return manUnderWalk(w, prov, MAN_W, MAN_H, m => {
+    const c = cellCenter(m.x, m.y, MAN_W, MAN_H), sh = manShift(m, o.pose?.(m));
+    return manRect(m, { x: c.x + sh.x, y: c.y + sh.y });
+  }, o.sight);
+}
+
+/** Обход FUN_081dd510 / FUN_081dd990: клетка людей под точкой (selCornerCell), 7 строк от неё −2 × 3 клетки от неё −1; живой
+ *  (HP > 0, действие ≠ 2, ≠ 10) человек любого племени, в чью рамку попала точка; из нескольких — последний по обходу. */
+function manUnderWalk(w: Pt, prov: Province, cw: number, ch: number, rectOf: (m: Man) => Rect, sight?: (m: Man) => number): Man | null {
+  const c0 = selCornerCell(w, cw, ch);
+  const ROWS = 7, COLS = 3, ROWS_ABOVE = 2, COLS_LEFT = 1; // число: FUN_081dd510 / FUN_081dd990 — 7 строк × 3 клетки от (col − 1, row − 2)
+  const DYING = 2, GHOST = 10, UNSEEN = 2; // число: cMan.doing — пропуск (+0x11c ≠ 2, ≠ 10); Man_IsVisibleToPlayer = 2 — не виден
   const mm = manMatrix(menOnMap(prov));
   let hit: Man | null = null;
   for (let i = 0, y = c0.y - ROWS_ABOVE; i < ROWS; i++, y++) {
     for (let j = 0, x = c0.x - COLS_LEFT; j < COLS; j++, x++) {
       const m = mm.get(y * 0x10000 + x); // число: ключ клетки manMatrix
       if (!m || (m.cur[0] ?? 0) <= 0 || m.doing === DYING || m.doing === GHOST) continue;
-      const b = manRectFar(m, manShift(m, o.pose?.(m)));
-      if (w.x >= b.x && w.y >= b.y && w.x < b.x + b.w && w.y < b.y + b.h) hit = m;
+      const b = rectOf(m);
+      if (w.x >= b.x && w.y >= b.y && w.x < b.x + b.w && w.y < b.y + b.h && (sight?.(m) ?? 0) !== UNSEEN) hit = m;
     }
   }
   return hit;
