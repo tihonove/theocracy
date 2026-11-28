@@ -1,0 +1,51 @@
+# Строка 13 (этап 35): М1 «Mystery of Nine Hills» — Finish без консоли (захват зданий, жители Pueblo живы).
+# Запуск: cd stages/0-oracle && out/run menu load ../35-feedback-5/src/oracle/capture.txt --saves <work/35-feedback-5/e35-capture> --id e35-capture
+# Сохранение «до» (save00.tsg) — src/make-saves.ts: arrived.tsg С12 (отряд у ворот 19) + 5 Lamal (флаг 2) у игрока.
+# Вход → первый Check М1: «You are captured a mission building.» ×5 → «Mission complete» → окно итога → Finish
+# (Province_ChangeOwner(19, игрок, 1) 0x8218383) → Ok → конец боя: окно Victory (battlestat.png) → Ok → Realm → сохранение в слот 2 (save01.tsg).
+move 400 327
+sleep 0.3
+rclick 400 327
+wait_log "^LINES = " 30
+sleep 1.5
+shot enter-info-19
+move 463 537
+sleep 0.3
+click 463 537
+wait_log "Shell Changed to Province Shell" 30
+sleep 1
+move 400 560
+sleep 0.5
+shot inside-19
+wait_log "Mission complete" 30
+wait_log "^LINES = " 30
+sleep 1.5
+shot outcome
+move 463 537
+sleep 0.3
+click 463 537
+sleep 0.3
+move 400 560
+sleep 0.5
+shot after-ok
+wait_log "^Battle situation end" 40
+sleep 1.5
+shot battlestat
+move 400 424
+sleep 0.3
+click 400 424
+wait_log "Shell Restored to Realm Shell" 20
+sleep 2
+move 760 300
+sleep 1
+shot realm-after
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 187
+sleep 1
+shot save-name
+click 364 330
+wait_log "^save: save/save01.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1

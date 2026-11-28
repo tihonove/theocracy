@@ -43,6 +43,7 @@ import { ANIM_STATES } from './anim.ts';
 import { HIT_FOE_STATES } from './hit-foe.ts';
 import { REALM_MARK_STATES } from './realm-marks.ts';
 import { KEYS34_STATES } from './keys-34.ts';
+import { FB35A_STATES } from './feedback-35a.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -356,6 +357,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...HIT_FOE_STATES, // этап 33, кусок Б: states/built/hit-foe.ts (вид play — правый щелчок по врагу, ближний и дальний вид)
   ...REALM_MARK_STATES, // этап 34, замечание 6: states/built/realm-marks.ts (вид realm — значок отряда по составу)
   ...KEYS34_STATES, // этап 34, замечания 4, 5, 8: states/built/keys-34.ts (вид play — группы 1, 2 запомнены; клавиши — на /play.html)
+  ...FB35A_STATES, // этап 35, строка 13: states/built/feedback-35a.ts (у ворот 19; 5 Lamal у игрока — после входа жители Pueblo — рабы)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
