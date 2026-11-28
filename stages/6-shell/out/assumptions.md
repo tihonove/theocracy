@@ -208,6 +208,7 @@
 - `port/src/app/warnings.ts` — `case 'warning': return x.text === GROUP_NOT_ALL ? 'warning_group_manypeople' : x.text && WARNING_KEYS.has(x.text) ? x.text : null; // GROUP — племя в событии нет ❓`
 - `port/src/app/warnings.ts` — `*  warning_noman2assign. Порт: одиночки игрока ❓ (обход отрядов перед ними — FUN_080e1f70 ранее — не разобран). */`
 - `port/src/app/warnings.ts` — `*  посланных (кроме тех, кто уже здесь) — у игрока warning_manytobld. Посланные — выделенные, не внутри этой постройки ❓`
+- `port/src/input/keys.ts` — `* молчала (этап 34, замечания человека 4, 5, 8). Своё порта: в оригинале (X) keysym зависит от раскладки ❓ — порт берёт место`
 - `port/src/view/province/anim.ts` — `//            вызова (в порте — кадров провинции в ближнем виде, out/anim.md §1 ❓);`
 - `port/src/view/province/anim.ts` — `/** RandomServer в начале подготовки карты при входе (Screen.prepRng); нет — стартовые кадры 0 ❓. */`
 - `port/src/view/province/anim.ts` — `*  пересчёт по людям провинции (живой не игрока и не племени 9 и живой игрока), как вход (core/step.ts) ❓. */`
