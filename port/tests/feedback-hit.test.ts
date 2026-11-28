@@ -158,4 +158,17 @@ describe('замечания 11, 12: правый щелчок по врагу',
     // приказы эталона: правый по телу (ближний) и по точке врага (дальний) — атака (mode 4), по земле — идти (mode 0)
     expect([REC.near.bodyClick.own.mode, REC.far.foeClick.own.mode, REC.far.groundClick.own.mode]).toEqual([4, 4, 0]); // число: cMan.mode — 4 атака, 0 идти
   });
+
+  it('12 (второй заход): правая кнопка вне окна карты (верхняя полоса y < 30, нижняя y ≥ 576) — приказа нет (FUN_081e76a0), в окне — есть', async () => {
+    const app = await enter('hit-foe');
+    const own = ownOf(app);
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: тело своего
+    for (const far of [false, true]) {
+      if (far) key(app, F2);
+      expect(app.shell.prov!.viewId).toBe(far ? 1 : 0);
+      expect(rclick(app, { x: 400, y: 10 })).toEqual([]); // число: верхняя полоса
+      expect(rclick(app, { x: 300, y: 590 })).toEqual([]); // число: нижняя полоса
+      expect(rclick(app, { x: 300, y: 300 }).map(c => c.type)).toEqual(['manMove']); // число: поле
+    }
+  });
 });

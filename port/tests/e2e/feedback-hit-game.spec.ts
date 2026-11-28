@@ -83,6 +83,10 @@ test('замечания 11, 12: правый щелчок по телу вра�
   await clickAt(page, ff.x, ff.y - 1, 'right'); // число: рамка 4×4 точки врага (FUN_080992d0: от (−2, −3))
   expect(await cmdsSince(page, s.n)).toEqual(['manAttack']);
   s = await look(page);
+  await clickAt(page, 400, 10, 'right'); // число: верхняя полоса — не карта (FUN_081e76a0): приказа нет
+  await clickAt(page, 300, 590, 'right'); // число: нижняя полоса
+  expect(await cmdsSince(page, s.n)).toEqual([]);
+  s = await look(page);
   const og = scr(s.men.find(m => m.index === own.index)!, s.view, true);
   await clickAt(page, og.x - 40, og.y, 'right'); // число: земля левее своего
   expect(await cmdsSince(page, s.n)).toEqual(['manMove']);
