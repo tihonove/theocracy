@@ -85,8 +85,9 @@
 - Прогнаны: `tsc` (чисто, кроме чужого `tests/e2e/fog-game.spec.ts` — см. «Входящие»), `boundaries`, `balance-constants`,
   `assumptions`, `combat-rng-exact`, `magic-exact`, `lab-catalog`, `hover-help`, `msgbar-frames`, `help-frames`,
   `combat-panels-frames`, `far-*`, `input-province`, `panels-targets`, `windows-cursors` — зелёные (у `combat-lab` два
-  падения «поза» и «кадры» — от тумана куска А, без моих правок тоже; А их поправил в `65ca939`); e2e `camp-game` — зелёный.
-  `landing-game`, `win-game`, `play-chain`, `tests/sound` — см. итог в конце.
+  падения «поза» и «кадры» были от тумана куска А, без моих правок тоже; после `65ca939` — 38 / 38). e2e на `/play.html`:
+  `feedback-hit-game`, `camp-game`, `landing-game` (4,7 мин), `win-game` — зелёные. `play-chain` + `tests/sound` — 16 файлов,
+  186 тестов, зелёные. Полный `npm run check` не запускал (его запускает менеджер).
 
 ## Как человеку проверить на `/play.html`
 1. Лаборатория: `http://localhost:5180/?view=play&state=built/hit-foe&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original`
