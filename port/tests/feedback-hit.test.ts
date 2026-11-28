@@ -1,0 +1,161 @@
+// Этап 33, кусок Б — замечания человека 11 («герой по правому щелчку по врагу чаще идёт к нему, а не атакует — неверный
+// хитбокс») и 12 (приказы в дальнем виде, F2). Разбор — stages/33-feedback-3/out/feedback-b.md. Вся цепочка — в node тем же
+// кодом страницы игры (AppSession, ввод — события мыши и клавиш; время не идёт: tick(0)):
+//   у оригинала правая кнопка (FUN_081e0510, событие 2) берёт человека под курсором cProvince +0x40e44 — его ставит кадр
+//   FUN_081e76e0: ближний вид — FUN_081dd510, дальний — FUN_081dd990 (обход 7 × 3 клеток, точка в рамке человека
+//   FUN_080991d0 / FUN_080992d0 — спрайт, со сдвигом идущего); атака — если кто-то из выделенных бьёт (FUN_081c20c0) 📖.
+//   Порт до этапа брал в ближнем виде только человека в клетке ног — щелчок по телу давал «идти».
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { AppSession, slotPath } from '../src/app/session.ts';
+import { combatPose } from '../src/app/combat-view.ts';
+import { saveGame, type Command, type Man } from '../src/core/index.ts';
+import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
+import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
+import { diskFiles } from '../src/platform/node/disk.ts';
+import { memoryStore } from '../src/platform/store.ts';
+import { REGISTRY } from '../src/registry.ts';
+import { cellCenter, FAR, MAN_H, MAN_W, MAN_RECTS, manAtFar, manAtNear, manShift, mapWindow, menOnMap } from '../src/view/province/index.ts';
+import { BUILT_STATES } from '../states/built/index.ts';
+import { HIT_FOE_STATES } from '../states/built/hit-foe.ts';
+import { parseAddress } from '../src/lab/address.ts';
+import { openSession } from '../src/lab/session.ts';
+import { playLabFrame } from '../src/app/playthrough-lab.ts';
+import { click, key } from './lib/port-saves.ts';
+
+const files = diskFiles();
+const src: StateSource = {
+  files, async work(f) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; }, human: () => null,
+};
+const cat = buildCatalog(readOracleDescs());
+// без ИИ: враг стоит (с ИИ при входе он становится командиром и идёт к своим — сетка «двигалась бы»)
+const MODS = 'economy=original,combat=original,magic=original,realm=original,missions=original';
+const RIGHT = 2, F2 = 0x27; // число: правая кнопка; eKeyCode F2 (KeyTableConvert)
+const TOWN25 = { x: 421, y: 358 }; // число: город 25 на карте Realm (tests/e2e/trade-realm.spec.ts)
+const FOE_AT = { x: 117, y: 206 }; // число: клетка врага состояния built/hit-foe (A1 эталона этапа 8)
+const SWORDSMAN = 26; // число: каста Swordsman (CASTES)
+const FRAME = 83333; // число: кадр провинции, мкс
+
+async function enter(id: string): Promise<AppSession> {
+  const s = await cat.find(e => e.id === `built/${id}`)!.load(src);
+  const saves = memoryStore();
+  await saves.putMany([[slotPath(0), saveGame(s)]]);
+  const app = await AppSession.open(files, MODS, REGISTRY, saves);
+  const b = app.lay.menu.buttons.find(x => x.id === 'load')!.rect;
+  click(app, { x: b.x + 5, y: b.y + 5 }); await app.settled(); // число: внутри кнопки
+  click(app, { x: app.lay.saveLoad.slots[0].x + 5, y: app.lay.saveLoad.slots[0].y + 5 }); await app.settled(); app.tick(0); // число: внутри слота
+  click(app, TOWN25, RIGHT); await app.settled(); app.tick(0);
+  expect(app.shell).toMatchObject({ screen: 'game', province: 25 });
+  return app;
+}
+const prov = (app: AppSession) => app.game!.state.save.game.realm.provinces.items[25];
+const men = (app: AppSession) => menOnMap(prov(app));
+const foeOf = (app: AppSession) => men(app).find(m => m.tribe === 1 && m.x === FOE_AT.x && m.y === FOE_AT.y)!;
+const ownOf = (app: AppSession) => men(app).find(m => m.tribe === 0 && m.caste === SWORDSMAN)!;
+/** Точка человека на экране: центр клетки (+ сдвиг идущего) − камера + окно. */
+function screenOf(app: AppSession, m: Man): { x: number; y: number } {
+  const c = app.shell.prov!, win = mapWindow(c.panel, c.slide?.off), sh = manShift(m, combatPose(m));
+  if (c.viewId === 1) { const hw = FAR.mw >> 1; return { x: m.x * FAR.mw - (m.y & 1 ? hw : 0) + hw + Math.trunc(sh.x / 5) - c.view.x + win.x, y: m.y * (FAR.mh >> 1) + Math.trunc(sh.y / 5) - c.view.y + win.y }; } // число: FUN_080992d0 — сдвиг / 5
+  const q = cellCenter(m.x, m.y, MAN_W, MAN_H);
+  return { x: q.x + sh.x - c.view.x + win.x, y: q.y + sh.y - c.view.y + win.y };
+}
+/** Правый щелчок мышью — команды, что ушли (журнал страницы). */
+function rclick(app: AppSession, p: { x: number; y: number }): Command[] {
+  const n = app.log.length;
+  click(app, p, RIGHT);
+  return app.log.slice(n).flatMap(a => (a as { type: string }).type === 'command' ? [(a as { command: Command }).command] : []);
+}
+const REC = JSON.parse(readFileSync(new URL('../../stages/33-feedback-3/out/records/oracle-hit.json', import.meta.url), 'utf8')) as {
+  foe: { x: number; y: number }; near: { dx: number[]; grid: { dy: number; row: string[] }[]; bodyClick: { own: { mode: number; atkTarget: number } } };
+  far: { foe: { x: number; y: number }; dx: number[]; grid: { dy: number; row: string[] }[]; foeClick: { own: { mode: number } }; groundClick: { own: { mode: number } } } };
+const kind = (cmds: Command[]) => cmds.some(c => c.type === 'manAttack') ? 'A' : cmds.some(c => c.type === 'manMove') ? 'm' : '-';
+
+describe('замечания 11, 12: правый щелчок по врагу', () => {
+  it('состояния воспроизведения — в каталоге (built/hit-foe, built/hit-foe-far) и открываются в лаборатории', async () => {
+    for (const b of HIT_FOE_STATES) expect(BUILT_STATES).toContain(b);
+    for (const id of ['hit-foe', 'hit-foe-far']) {
+      const s = await openSession(cat, src, parseAddress(`view=play&state=built/${id}&modules=${MODS}&t=1`));
+      const f = await playLabFrame(s.files, s.state);
+      expect(f.px.reduce((a, v) => a + (v ? 1 : 0), 0)).toBeGreaterThan(800 * 300); // число: кадр в основном не чёрный
+    }
+  }, 180_000);
+
+  it('11: ближний вид — атака по всей рамке спрайта врага (FUN_080991d0, мечник 20×30 от (−10, −26)), мимо — «идти»', async () => {
+    const app = await enter('hit-foe');
+    expect(app.shell.prov!.viewId).toBe(0);
+    const own = ownOf(app), foe = foeOf(app);
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: щелчок по телу своего — выделить
+    expect(app.shell.prov!.selectedMen).toEqual([own.index]);
+    const r = MAN_RECTS[SWORDSMAN]!; // [0, 4, 20, 30] — таблица 0x85a2000
+    expect(r).toEqual([0, 4, 20, 30]); // число: рамка касты мечника (FUN_080991d0)
+    const c = screenOf(app, foe), DX = [-12, -11, -10, -5, 0, 5, 9, 10], DY = [-30, -27, -26, -20, -15, -10, -5, 0, 3, 4];
+    const got: string[] = [], want: string[] = [];
+    for (const dy of DY) for (const dx of DX) {
+      got.push(kind(rclick(app, { x: c.x + dx, y: c.y + dy })));
+      // в рамке: x ∈ [c − w/2 + r0, c + w/2), y ∈ [c − h + r1, c + r1) — у мечника dx ∈ [−10, 10), dy ∈ [−26, 4)
+      want.push(dx >= -(r[2] >> 1) + r[0] && dx < (r[2] >> 1) + r[0] && dy >= -r[3] + r[1] && dy < r[1] ? 'A' : 'm');
+    }
+    expect(got).toEqual(want);
+    // до этапа 33 «атака» была только в клетке ног (ромб 32×20 вокруг (c.x, c.y)): тело (dy −15) давало «идти»
+    expect(kind(rclick(app, { x: c.x, y: c.y - 15 }))).toBe('A'); // число: 15 пикс. выше ног
+    expect(rclick(app, { x: c.x, y: c.y - 15 })).toEqual([{ type: 'manAttack', tribe: 0, province: 25, men: [own.index], target: foe.index }]);
+  }, 120_000);
+
+  it('11: идущий враг — рамка со сдвигом идущего (FUN_080997e0): атака по нарисованному спрайту', async () => {
+    const app = await enter('hit-foe');
+    const own = ownOf(app), foe = foeOf(app);
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: тело своего
+    app.game!.runner.send({ type: 'manMove', tribe: 1, province: 25, men: [foe.index], x: foe.x - 6, y: foe.y }); // число: враг уходит влево (подмостки)
+    let shifted = false;
+    for (let i = 0; i < 60 && !shifted; i++) { app.tick(FRAME); const f = foeOf(app) ?? men(app).find(m => m.index === foe.index)!; shifted = manShift(f, combatPose(f)).x !== 0; } // число: предел кадров
+    const f = men(app).find(m => m.index === foe.index)!;
+    const sh = manShift(f, combatPose(f));
+    expect(sh.x).not.toBe(0);
+    const c = screenOf(app, f);
+    expect(kind(rclick(app, { x: c.x, y: c.y - 15 }))).toBe('A'); // число: тело нарисованного (сдвинутого) спрайта
+  }, 120_000);
+
+  it('12: дальний вид — F2, выделение рамкой, правый по точке врага — атака, по земле — «идти»; рамка в дальнем виде', async () => {
+    const app = await enter('hit-foe');
+    const own = ownOf(app);
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: тело своего — выделить в ближнем
+    key(app, F2);
+    expect(app.shell.prov!.viewId).toBe(1);
+    expect(app.shell.prov!.selectedMen).toEqual([own.index]); // выделение переживает смену вида
+    const foe = foeOf(app), c = screenOf(app, foe);
+    expect(kind(rclick(app, { x: c.x, y: c.y - 1 }))).toBe('A'); // число: рамка 4×4 FUN_080992d0 — от (−2, −3)
+    expect(kind(rclick(app, { x: c.x - 3, y: c.y - 1 }))).toBe('m'); // число: мимо рамки по x
+    const g = screenOf(app, own);
+    const cmds = rclick(app, { x: g.x - 30, y: g.y }); // число: земля левее своего
+    expect(cmds.map(x => x.type)).toEqual(['manMove']);
+    // рамка в дальнем виде (FUN_081de1f0) — тот же свой
+    click(app, { x: 700, y: 500 }); // число: пустое место — снять выделение
+    expect(app.shell.prov!.selectedMen).toEqual([]);
+    const a = screenOf(app, own);
+    app.input({ kind: 'move', x: a.x - 6, y: a.y - 6 }); app.tick(0); // число: рамка вокруг точки своего
+    app.input({ kind: 'down', x: a.x - 6, y: a.y - 6, button: 0 }); app.tick(0);
+    app.input({ kind: 'move', x: a.x + 6, y: a.y + 6 }); app.tick(0);
+    app.input({ kind: 'up', x: a.x + 6, y: a.y + 6, button: 0 }); app.tick(0);
+    expect(app.shell.prov!.selectedMen).toEqual([own.index]);
+    expect(kind(rclick(app, { x: c.x, y: c.y - 1 }))).toBe('A');
+  }, 120_000);
+
+  it('✅ эталон: человек под курсором (+0x40e44) по сетке вокруг мечника — ближний (FUN_081dd510) и дальний (FUN_081dd990) вид = записи', async () => {
+    const st = await cat.find(e => e.id === 'built/hit-foe')!.load(src);
+    const p = st.save.game.realm.provinces.items[25];
+    const foe = menOnMap(p).find(m => m.tribe === 1 && m.x === FOE_AT.x && m.y === FOE_AT.y)!;
+    for (const [rec, far] of [[REC.near, false], [REC.far, true]] as const) {
+      const at = far ? REC.far.foe : REC.foe;
+      foe.x = at.x; foe.y = at.y; // клетка врага эталона
+      const got = rec.grid.map(g => ({ dy: g.dy, row: rec.dx.map(dx => {
+        const hw = FAR.mw >> 1;
+        const c = far ? { x: at.x * FAR.mw - (at.y & 1 ? hw : 0) + hw, y: at.y * (FAR.mh >> 1) } : cellCenter(at.x, at.y, MAN_W, MAN_H);
+        const w = { x: c.x + dx, y: c.y + g.dy };
+        return (far ? manAtFar(w, p) : manAtNear(w, p))?.index === foe.index ? 'F' : '-';
+      }) }));
+      expect(got).toEqual(rec.grid);
+    }
+    // приказы эталона: правый по телу (ближний) и по точке врага (дальний) — атака (mode 4), по земле — идти (mode 0)
+    expect([REC.near.bodyClick.own.mode, REC.far.foeClick.own.mode, REC.far.groundClick.own.mode]).toEqual([4, 4, 0]); // число: cMan.mode — 4 атака, 0 идти
+  });
+});

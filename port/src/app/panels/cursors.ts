@@ -16,7 +16,7 @@ import type { GameState, Man } from '../../core/index.ts';
 import { CASTES } from '../../core/index.ts';
 import type { Frame, Resources } from '../../view/index.ts';
 import { blit } from '../../view/index.ts';
-import { cellAt, cellIndex, CELL_H, CELL_W, FAR, inGrid, inWindow, manAt, mapWindow, PASSABLE, sceneMap, screenToWorld, VIEW_FAR, VIEW_MAP, type ProvinceScreen, type Pt, type Rect } from '../../view/province/index.ts';
+import { cellAt, cellIndex, CELL_H, CELL_W, FAR, inGrid, inWindow, manAtFar, manAtNear, mapWindow, PASSABLE, sceneMap, screenToWorld, VIEW_FAR, VIEW_MAP, type ProvinceScreen, type Pt, type Rect } from '../../view/province/index.ts';
 
 export type ProvPointer = 'move' | 'move2' | 'lens' | 'no' | 'attack' | 'spellcast' | 'patrol';
 const DIR = 'data/pointer/';
@@ -77,7 +77,8 @@ export function provincePointerOf(res: Resources, c: PointerCtx): ProvPointer | 
   if (!sel.length) return 'move2';
   const target = c.spellTarget ?? spellTargetOf;
   const single = sel.length === 1 ? target(sel[0]) : 0;
-  const under = sc.viewId === VIEW_FAR ? null : manAt(c.pointer, sc.province, sc.view, win, sc.people); // дальний вид: попадание по людям не разобрано ❓
+  const wp = screenToWorld(c.pointer, sc.view, win); // человек под курсором +0x40e44 (этап 33): FUN_081dd510 ближний / FUN_081dd990 дальний
+  const under = sc.viewId === VIEW_FAR ? manAtFar(wp, sc.province, sc.people) : manAtNear(wp, sc.province, sc.people);
   if (under) {
     const rel = c.state.save.game.tribes[player]?.relation[under.tribe] ?? 0;
     if (under.tribe !== player && rel !== ALLIED && under.tribe !== SKIP_TRIBE) {

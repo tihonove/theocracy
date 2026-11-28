@@ -13,7 +13,7 @@ import {
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
-import { mapPath, sceneMap, screenFiles, screenFromState, type ProvinceScreen } from '../view/province/index.ts';
+import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
@@ -250,7 +250,9 @@ export class AppSession {
 
   private orderCtx(i: number): OrderCtx {
     const sc = screenOf(this.game!.state, i);
-    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid, tribes: this.game!.state.save.game.tribes };
+    // этап 33: человек под курсором — только видимый игроку (Man_IsVisibleToPlayer ≠ 2: туман, как у кадра провинции)
+    const sight = screenPeople(this.res, { ...sc, people: { ...sc.people, pose: combatPose }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) } })?.sight;
+    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid, tribes: this.game!.state.save.game.tribes, ...(sight ? { sight } : {}) };
   }
 
   /** Открытая провинция для окна выхода (FUN_081e72f0): чужие есть — окно, Emulate выключена (этап 14, кусок В). */

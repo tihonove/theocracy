@@ -1,25 +1,26 @@
 // Приказы людям правой кнопкой на карте провинции (этап 8): щелчок → команды модуля боя (manAttack, manPickUp, manToBuilding,
 // manMove).
 // Чистый код (страница игры и лаборатория). Что под точкой — попадание вида этапа 6 (view/province/hit.ts).
-//   по чужому живому человеку (не игрок, не племя 9 — предметы) — «атаковать» (FUN_080a8be0, userCmd 7) всем выделенным;
-//     человек — тот, кто стоит в клетке людей под точкой (клетка ног): щелчок по спрайту выше клетки — «идти» ✅ досъёмка В2
-//     (stages/8-combat/out/scenarios.md: атакой правый клик становится только по клетке ног врага);
-//   по лежащему предмету (cMitemObj: племя 9, каста 5, с предметом) в клетке ног — «подобрать» (userCmd 3, Man_CmdToMan
-//     0x80a8a80 → FUN_080a9ad0) 📖; кто из выделенных идёт — решает модуль боя (первый, FUN_081c0b20 не разобран ❓);
-//   по постройке — «в здание» (Man_CmdToBuilding 0x80a89b0, userCmd 2): своя — войти, чужая — боец её захватит (6.4);
+//   человек под курсором (cProvince +0x40e44: ближний вид — FUN_081dd510, дальний — FUN_081dd990; точка в рамке человека
+//     FUN_080991d0 / FUN_080992d0 — спрайт, со сдвигом идущего; обход 7 строк × 3 клетки вокруг клетки под точкой) — manOrder:
+//     предмет (каста 5) — «подобрать» (userCmd 3); чужой (не игрок, не союзник, не племя 9) и кто-то из выделенных бьёт
+//     (FUN_081c20c0) — «атаковать» (FUN_080a8be0, userCmd 7) всем выделенным; иначе — «идти» в его клетку 📖 (FUN_081e0510,
+//     событие 2). Этап 33 (замечание 11): до него ближний вид брал только человека в клетке ног — щелчок по телу давал «идти».
+//     ✅ досъёмка В2 этапа 8 (probe-move-not-attack: щелчок мимо рамки по x — «идти») этому не противоречит;
+//   по постройке (картинка под точкой — ближний вид ❓, у оригинала FUN_0813bde0 — след в клетке карты) — «в здание»
+//     (Man_CmdToBuilding 0x80a89b0, userCmd 2): своя — войти, чужая — боец её захватит (6.4);
 //   иначе — «идти» в клетку людей под точкой (FUN_080a85d0, userCmd 1). Один или отряд (командир ведёт подчинённых сам —
 //     модуль боя) — одна команда; несколько без общего командира — групповой приказ FUN_081c0fb0 (mechanics.md §5.6 📖):
 //     каждому своя клетка со смещением от центра рамки выделенных (n ≥ 11 — рамка 64k×40k, k = ⌊√n⌋); щелчок внутри
 //     рамки выделенных — все в точку щелчка. Проверка «клетка карты цели непроходима — смещение 0» — по сетке карты только
 //     «вне карты» ❓ (тип клетки DAT_084c9320 в виде не хранится).
-// Как именно UI оригинала выбирает между «атаковать» и «идти» (курсор над человеком, FUN_081e0510 правая кнопка) — не
-// разобрано ❓; правило выше — по указателям этапа 14 (attack над врагом, enter над постройкой).
 
 import type { Building, Command, Man, Province, Tribe } from '../core/index.ts';
 import type { Resources } from '../view/resources.ts';
-import { buildingAt, CELL_H, CELL_W, FAR, inGrid, manAtFar, manCellToMapCell, manCellUnder, manToCell, menOnMap, sameSide, screenToWorld, type Grid, type Pt, type Rect } from '../view/province/index.ts';
+import { buildingAt, CELL_H, CELL_W, FAR, inGrid, manAtFar, manAtNear, manCellToMapCell, manCellUnder, manToCell, menOnMap, sameSide, screenToWorld, type Grid, type Pt, type Rect } from '../view/province/index.ts';
 import { FOOTPRINTS, footprintCells } from '../economy/index.ts';
 import { combatPose } from './combat-view.ts';
+import { canAttack } from './panels/cursors.ts';
 
 const TRIBE_ITEMS = 9, CASTE_MITEM = 5; // число: племя 9 — предметы на карте; каста 5 — cMitemObj
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing
@@ -33,8 +34,11 @@ export interface OrderCtx {
   playerTribe: number;
   /** Сетка карты (для проверки «цель на карте»); нет — без проверки. */
   grid?: Grid;
-  /** Племена партии (союз — отношение 5, дальний вид); нет — чужой всякий не игрок. */
+  /** Племена партии (союз — отношение 5); нет — чужой всякий не игрок. */
   tribes?: readonly Tribe[];
+  /** Видимость человека игроку — Man_IsVisibleToPlayer (fog.ts manSight; 2 — не виден: не под курсором, FUN_081dd510 /
+   *  FUN_081dd990); нет — видны все. */
+  sight?: (m: Man) => number;
 }
 
 /** Выделенные свои живые на карте (как их видит приказ). */
@@ -89,16 +93,24 @@ export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, 
   if (far) return ordersAtFar(c, men, pt, view, win);
   const base = { tribe: c.playerTribe, province: c.index };
   const idx = men.map(m => m.index);
+  const t = manAtNear(screenToWorld(pt, view, win), c.province, { pose: combatPose, sight: c.sight }); // +0x40e44 — FUN_081dd510
+  if (t) return manOrder(c, men, t);
   const cell = manCellUnder(pt, view, win);
-  const foe = menOnMap(c.province).find(m => m.x === cell.x && m.y === cell.y) ?? null;
-  if (foe && foe.tribe !== c.playerTribe && foe.tribe !== TRIBE_ITEMS && alive(foe)) return [{ type: 'manAttack', ...base, men: idx, target: foe.index }];
-  const item = menOnMap(c.province).find(m => m.x === cell.x && m.y === cell.y && m.tribe === TRIBE_ITEMS && m.caste === CASTE_MITEM
-    && m.doing !== DOING_GHOST && m.mitem?.item);
-  if (item) return [{ type: 'manPickUp', ...base, men: idx, item: item.index }];
   const b = buildingAt(pt, c.res, c.province, view, win);
   if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];
   if (c.grid) { const mc = manCellToMapCell(cell.x, cell.y); if (!inGrid(c.grid, mc.x, mc.y)) return []; }
   return moveOrders(c, men, cell);
+}
+
+/** Приказ по человеку под курсором (FUN_081e0510, событие 2, mouseState 0, ближний и дальний вид) 📖: каста 5 (cMitemObj) —
+ *  «подобрать» (0x19; пустой cMitemObj — у порта «идти» в его клетку ❓: что делает 0x19 без предмета, не разобрано); чужой — не игрок, не союзник (отношение 5), не племя 9 — и кто-то из выделенных
+ *  бьёт (FUN_081c20c0: cMan vslot18 / vslot19 — canAttack) — «атаковать» (0x1e); иначе — «идти» в его клетку (0x12). */
+function manOrder(c: OrderCtx, men: readonly Man[], t: Man): Command[] {
+  const base = { tribe: c.playerTribe, province: c.index }, idx = men.map(m => m.index);
+  if (t.caste === CASTE_MITEM && t.mitem?.item) return [{ type: 'manPickUp', ...base, men: idx, item: t.index }];
+  const enemy = t.tribe !== TRIBE_ITEMS && !(c.tribes ? sameSide(c.tribes, c.playerTribe, t.tribe) : t.tribe === c.playerTribe);
+  if (enemy && men.some(canAttack)) return [{ type: 'manAttack', ...base, men: idx, target: t.index }];
+  return moveOrders(c, men, { x: t.x, y: t.y });
 }
 
 /** «Идти» в клетку людей: один/отряд — одна команда, иначе групповой приказ FUN_081c0fb0 (каждому своя клетка). */
@@ -125,13 +137,8 @@ export function ordersAtFar(c: OrderCtx, men: readonly Man[], pt: Pt, view: Pt, 
   const w = screenToWorld(pt, view, win);
   const n = { x: Math.trunc((w.x * CELL_W) / FAR.cw), y: Math.trunc((w.y * CELL_H) / FAR.ch) }; // FUN_081e0510: x·cellW1/cellW2
   const cell = uvCell(n.x, n.y);
-  const t = manAtFar(w, c.province, { pose: combatPose });
-  if (t) {
-    if (t.caste === CASTE_MITEM) return t.mitem?.item ? [{ type: 'manPickUp', ...base, men: idx, item: t.index }] : [];
-    const enemy = t.tribe !== TRIBE_ITEMS && !(c.tribes ? sameSide(c.tribes, c.playerTribe, t.tribe) : t.tribe === c.playerTribe);
-    if (enemy) return [{ type: 'manAttack', ...base, men: idx, target: t.index }];
-    return moveOrders(c, men, { x: t.x, y: t.y });
-  }
+  const t = manAtFar(w, c.province, { pose: combatPose, sight: c.sight }); // +0x40e44 — FUN_081dd990
+  if (t) return manOrder(c, men, t);
   const b = buildingAtMapCell(c.province, manToCell(cell.x, cell.y));
   if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];
   if (c.grid) { const mc = manToCell(cell.x, cell.y); if (!inGrid(c.grid, mc.x, mc.y)) return []; }

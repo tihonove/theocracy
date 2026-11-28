@@ -39,6 +39,7 @@ import { KEYSEL_STATES } from './keysel.ts';
 import { TEAM_STATES } from './team.ts';
 import { TENT_STATES } from './tent.ts';
 import { ANIM_STATES } from './anim.ts';
+import { HIT_FOE_STATES } from './hit-foe.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -348,6 +349,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FAR_SELECT_STATES, // этап 24, кусок Е: states/built/far-select.ts (вид far-orders; охрана жреца и выделение)
   ...TENT_STATES, // этап 24, кусок Г: states/built/tent.ts (вид tent-hand, at=x,y — палатка в руке под курсором)
   ...ANIM_STATES, // этап 25: states/built/anim.ts (виды anim-*)
+  ...HIT_FOE_STATES, // этап 33, кусок Б: states/built/hit-foe.ts (вид play — правый щелчок по врагу, ближний и дальний вид)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

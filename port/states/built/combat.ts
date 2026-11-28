@@ -57,7 +57,7 @@ function tribeMan(s: GameState, P: Params, p: Province, name: string, tribe: num
 type Side = readonly (readonly [string, number, number, number])[]; // каста, x, y, dir
 /** Бой как у эталона (stages/8-combat/src/battles.py): провинция 25 без своих людей (консоль `killtribe 0`), своя сторона
  *  и враги (племя 1) на клетках и направлениях из трассы на кадр появления врагов. */
-function battle(start: GameState, env: BuildEnv | undefined, own: Side, foe: Side): GameState {
+export function battle(start: GameState, env: BuildEnv | undefined, own: Side, foe: Side): GameState {
   const { s, P, p } = begin(start, env);
   const made = new Set<Man>();
   for (const [n, x, y, d] of own) made.add(tribeMan(s, P, p, n, 0, x, y, d));

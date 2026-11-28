@@ -37,7 +37,7 @@ import type { Resources } from '../view/resources.ts';
 import { buildingAtMapCell, uvCell } from './combat-orders.ts';
 import { selAdd, selAlive, selCompact, selRemove, selSet, selSlotsOf, type SelSlots } from './selection.ts';
 import {
-  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAt, manAtFar, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
+  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAtFar, manAtNear, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
   VIEW_NEAR, worldPx, type Grid, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
@@ -208,11 +208,10 @@ function toNear(c: ProvCamLike, p: Pt): Pt {
 }
 
 
-/** Человек под точкой мира ближнего вида (рамка касты — view/province/hit.ts). */
+/** Человек под точкой мира ближнего вида — cProvince +0x40e44 (FUN_081dd510: обход 7 × 3 клеток, рамка FUN_080991d0 — hit.ts
+ *  manAtNear); его же берут правая кнопка (combat-orders.ts) и курсор (этап 33). */
 function manAtWorld(prov: Province, w: Pt): Man | null {
-  const R = 0x100; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, рамки людей меньше)
-  const win = { x: w.x - R, y: w.y - R, w: R + R, h: R + R };
-  return manAt(w, prov, { x: win.x, y: win.y }, win, { pose: combatPose }); // рамка от точки со сдвигом идущего (FUN_080991d0)
+  return manAtNear(w, prov, { pose: combatPose }); // рамка от точки со сдвигом идущего (FUN_080991d0)
 }
 function buildingAtWorld(res: Resources, prov: Province, w: Pt): Building | null {
   const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)
