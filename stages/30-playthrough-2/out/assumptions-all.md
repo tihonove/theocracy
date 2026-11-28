@@ -92,8 +92,8 @@
 | [30-playthrough-2](#этап-30-playthrough-2) | [`stages/30-playthrough-2/out/assumptions.md`](../../../stages/30-playthrough-2/out/assumptions.md) | 8 | 5 | 8 |
 | [31-ui-tails-2](#этап-31-ui-tails-2) | [`stages/31-ui-tails-2/out/assumptions.md`](../../../stages/31-ui-tails-2/out/assumptions.md) | 30 | 21 | 32 |
 | [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 24 | 19 | 39 |
-| [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 10 | 5 | 3 |
-| **всего** | 29 документов | 1416 | 506 | 564 |
+| [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 10 | 6 | 3 |
+| **всего** | 29 документов | 1416 | 507 | 564 |
 
 <a id="этап-5-core"></a>
 
@@ -4356,6 +4356,9 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
 5. 📖 Сетевая ветка Man_IsVisibleToPlayer не делается. Радар берёт то же правило видимости (сам FUN_08124490 на это не сверялся).
 6. 📖 Туман живёт в слое вида (как и раньше; в `.tsg` его нет и у оригинала). Миссии (М3, М11) его не видят — входящее этапу 12.
 7. ❓ Скорость пересчёта на больших провинциях не мерялась отдельно (`province-frame-pace` зелёный).
+7б. 📖 Засада на клетке леса: hideTime не меньше 1 (инвариант cMan::Process — hideTick); вид берёт его и для тех, кого не ведёт
+   такт боя (работник экономики), — свой в лесу всегда полупрозрачный флажок. k25 (anim-oracle): лишний у порта раб №1292 в
+   лесу (у эталона он внутри постройки — экономика входа) стал флажком, остаток −23/−20 пикс., вне его рамки кадр не менялся.
 
 #### Щелчок и приказы (строки 11, 12)
 8. ✅ Рамки попадания ближнего ([0,4,20,30] мечника) и дальнего (4 × 4) вида, «атака / идти», приказ на нажатие, клетка приказа при 4 положениях камеры, нет приказа по полосам — `records/oracle-hit.json`, прогоны `oracle_hit.py`.
