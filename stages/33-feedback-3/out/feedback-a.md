@@ -75,6 +75,8 @@ FUN_081dd990 (≠ 2). hideTime/revealTime — живое состояние бо
   ближнем и дальнем виде, флажок, Alfa), `radar.ts` (`sight`), `app/combat-view.ts` (`ManPose.hide`), `app/magic-view.ts`
   (`fogEyes`), `app/session.ts`, `app/lab-views.ts` (круги Nature1 в `FogContext.eyes`). Скрипты — `stages/33-feedback-3/src/`.
 - `ce24343`, `367de01` — `port/tests/feedback-fog.test.ts`; `82c9a4a` — `port/tests/e2e/fog-game.spec.ts`.
+- `4397a54` — видимость у ввода: левый щелчок (`province-input.ts` ProvinceCtx.sight), курсор и подсказка (`session.ts`
+  people экрана) — невидимого не выбрать и не навести.
 - `65ca939`, `f3634e8` — законно изменившиеся снимки (ниже) и ожидание позы в `combat-lab.test.ts` (поза теперь несёт `hide`).
 
 ## Тесты
@@ -132,8 +134,10 @@ FUN_081dd990 (≠ 2). hideTime/revealTime — живое состояние бо
 - 📖 Сетевая ветка Man_IsVisibleToPlayer (DAT_084c9ffc при isMultiplayer) не делается — одиночная игра.
 - 📖 Радар теперь берёт ту же `manSight` (с hideTime): чужой в засаде на радаре не виден; сам радар FUN_08124490 на это не
   сверялся.
-- 📖 Выбор щелчком невидимого (≠ 2, FUN_081dd510/FUN_081dd990): обход `hit.ts` с `o.sight` делает кусок Б (строка 11);
-  вызывающим надо передать `sight: screenPeople(res, screen).sight` — см. «Не сделано».
+- 📖 Выбор под курсором невидимого (≠ 2, FUN_081dd510 / FUN_081dd990): обход `hit.ts` с `o.sight` — кусок Б (строка 11);
+  видимость передаётся всем вызывающим — `4397a54` (`session.sightOf`: ProvinceCtx — левый щелчок, people экрана — курсор и
+  подсказка; OrderCtx — правая кнопка, кусок Б). Тест: (2) в `feedback-fog.test.ts` — без видимости `manAtFar` попал бы во
+  врага в тумане, с ней — null.
 
 ## Входящие другим этапам
 - **Этап 6 (вид провинции):** допущение «Люди-враги в тумане (Man_IsVisibleToPlayer = 1/2) в ближнем и дальнем виде
@@ -146,11 +150,12 @@ FUN_081dd990 (≠ 2). hideTime/revealTime — живое состояние бо
   М3 должна брать Man_IsVisibleToPlayer, видимость надо вынести в ядро (чистая функция над картой и людьми) — вне этого этапа.
 
 ## Не сделано / для менеджера
-- Выбор под курсором невидимого врага: в рабочей копии кусок Б уже добавил `o.sight` в `hit.ts` (`manUnderWalk`), но
-  вызывающие (`province-input.ts manAtWorld`/`manAtFar`, `combat-orders.ts`, `panels/cursors.ts`) передают только
-  `{ pose: combatPose }`. Нужна одна строка у каждого: `sight` из `screenPeople(res, screen)`. Файлы — куска Б; не трогал,
-  чтобы не смешать коммиты.
-- `npm run gen:assumptions` — после слияния обоих кусков.
+- `npm run gen:assumptions` — после слияния кусков (перечни ❓ отстали и от А, и от Б).
+- `magic-lab` «на заглушке магии кнопка панели… правая — приказ этапа 8» (`expected 'manMove' to be 'manAttack'`) падает
+  после коммита куска Б `3386ea7` (правило «атаковать, если кто-то из выделенных бьёт» — canAttack): в чистой копии с
+  одними правками А тест зелёный, враг в этом состоянии виден (sight 0) — не туман. Входящее куску Б / менеджеру.
+- Оптимизация пересчёта (перебор круга 65×65 на каждого своего при каждой смене ключа) не делалась: `province-frame-pace`
+  зелёный; если на больших провинциях темп просядет — перебирать записи круга, отсортированные по расстоянию ❓.
 
 ## Прогоны (vitest подмножествами; полный `npm run check` — менеджер)
 Чистая копия ветки (только коммиты куска А, без рабочих правок куска Б), `scratchpad/clean`:
@@ -168,6 +173,9 @@ FUN_081dd990 (≠ 2). hideTime/revealTime — живое состояние бо
 - `boundaries` ✅; `balance-constants` — падает только на файле куска Б `states/built/hit-foe.ts` (не закоммичен);
   `assumptions` — перечни ❓ отстали (и от куска Б): `npm run gen:assumptions` после слияния кусков (менеджеру);
 - `npx tsc --noEmit` ✅.
+- после `4397a54` (с кусками А и Б): `feedback-fog` 16/16, `input-province`, `far-select`, `combat-lab`, `feedback-hit`,
+  `feedback-landing`, `hover-help`, `windows-cursors` — зелёные, кроме `magic-lab` (см. «Не сделано»; два таймаута 60 с при
+  нагрузке 12 — повтор `combat-lab` 38/38); `fog-game` на дев-сервере ветки 5187 ✅ 56 с.
 - e2e (дев-сервер чистой копии, свой конфиг с `baseURL`): **`camp-game`** ✅ 20 с, **`landing-game`** ✅ 4,4 мин (бой 2837
   кадров, темп 100 %), **`win-game`** ✅ 12 с, `fog-game` ✅ 1,2 мин (в общем прогоне один раз упал «worker SIGKILL» —
   нехватка памяти на машине, рядом этап 34; повтор — зелёный).
