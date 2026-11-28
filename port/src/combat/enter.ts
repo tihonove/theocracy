@@ -10,9 +10,14 @@
 //     (+0xb27, FUN_0813c120) — модуль экономики (EconomyModule.placeBuildings), он хранит их порядок;
 //  3. radarRng — vslot1+0xdd0 (после MissionList_Start): FUN_08124a80 → FUN_08125e80 → FUN_08124330 — земля радара: по
 //     каждой клетке (строки H, в строке W + (y & 1)) типа (байт & 0x3f; 11 → 5) 2, 3 или 6 — 8 Rnd (крапинки ⌊2·Rnd⌋).
-import type { GameState, ProvinceTerrain, RngState, SimContext } from '../core/index.ts';
-import { rngNext, rndScaled } from '../core/index.ts';
-import { combatEnter } from './frame.ts';
+import type { Building, GameState, Man, ProvinceTerrain, RngState, SimContext } from '../core/index.ts';
+import { BUILDING_TYPES, rngNext, rndScaled, subcellBits } from '../core/index.ts';
+import { combatEnter, moveCtx } from './frame.ts';
+import { gridFor, inMen, NO_POS } from './grid.ts';
+import { MODE, STATUS, provLive } from './live.ts';
+import type { MoveCtx } from './move.ts';
+import { CMD } from './orders.ts';
+import { cellOf, waveMap, waveMapBuilding } from './route.ts';
 import { manSetsClear, manSetsRebuild } from './team.ts';
 
 const MAN_INFO_PANELS = 2; // число: cVOManPanel — две cVOManInfo (сама и через FUN_080c7f40), ✅ rndshim B1–B3, Е1
@@ -71,20 +76,74 @@ export const enterHooks = {
     if (t) mapPrepRng(t, ctx.rng);
   },
   radarPrep: (_s: GameState, p: number, ctx: SimContext): void => { const t = ctx.terrain?.(p); if (t) radarRng(t, ctx.rng); },
-  provinceLeave: (s: GameState, p: number): void => { emuModeAll(s, p); const pv = s.save.game.realm.provinces.items[p]; if (pv) manSetsClear(pv); }, // cProvince::vslot2: наборы пусты
+  provinceLeave: (s: GameState, p: number, ctx: SimContext): void => { emuModeAll(s, p, ctx); const pv = s.save.game.realm.provinces.items[p]; if (pv) manSetsClear(pv); }, // cProvince::vslot2: наборы пусты
 };
 
-/** Выход из провинции: FUN_081c9da0 — по спискам каждого племени (командиры с подчинёнными, одиночки) cMan::ChangeToEmuMode
- *  0x80965a0 📖: живой (hp > 0), не doing 2 и не призрак (10) — выносливость до полной (st = maxSt) ✅ c0.tsg и W0 эталона
- *  (в лагере ST падает до 6738 из 8000, в .tsg после выхода — 8000). Остальное ChangeToEmuMode (vslot 0xfc у касты 25,
- *  перенос идущего в клетку цели с voidPosReason 3, вход в постройку цели) не сделано — out/assumptions.md ❓. */
-export function emuModeAll(s: GameState, prov: number): void {
+/** Выход из провинции: FUN_081c9da0 — по спискам каждого племени (командир, затем его подчинённые; затем одиночки)
+ *  cMan::ChangeToEmuMode 0x80965a0 (cMan.c ~1220) 📖. Живой (hp > 0), не doing 2 и не призрак (10):
+ *   1. выносливость до полной (st = maxSt) ✅ c0.tsg и W0 эталона (в лагере ST падает до 6738 из 8000, в .tsg — 8000);
+ *   2. не в постройке (+0xe9 = 0) — приказы доигрываются мгновенно (этап 34, строка 7 bugs.md):
+ *      а) mode 0 (идти), status < 2: есть путь TD по клеткам карты к цели (FUN_081520e0) — перенос в клетку цели, подклетка,
+ *         +0xfc = 3, +0x100 = 0;
+ *      б) командир или одиночка, mode 1 (в постройку), status 2/3: есть путь TD к следу цели (FUN_081522b0) — войти
+ *         (cProvince::EnterBuilding vslot35 0x81d2b70);
+ *      в) подчинённый, чей командир уже в постройке (командир обходится раньше): путь к ней есть — войти туда же;
+ *      ✅ b34-camp эталона: правый клик по палатке и через 0,4 с Escape — в отряде Realm все 24 (никто ещё не дошёл);
+ *   3. в постройке с приказом «выйти» (userCmd 5) — cProvince::LeaveBuilding vslot36 вне реального режима: +0xfc = 2,
+ *      +0x100 = постройка, место (−1, −1).
+ *  Не сделано (out/assumptions.md ❓): mode 3 (подобрать предмет — перенос и подбор), vslot 0xfc у касты 25 и prov.vslot61
+ *  (vtbl+0xb0 = 6/7), vtbl+0x98 → +0x44, ReplaceToSmallMap FUN_081c98d0 (стоящих у края карты — внутрь), вместимость vslot7.
+ *  Без карты (ctx без terrain) — только п. 1. */
+export function emuModeAll(s: GameState, prov: number, ctx?: SimContext): void {
   const p = s.save.game.realm.provinces.items[prov];
   if (!p) return;
+  const g = ctx ? gridFor(s, prov, ctx.terrain) : null;
+  const c = g && ctx ? moveCtx(s, prov, g, ctx) : null;
   for (const l of p.men) {
     if (!l) continue;
-    for (const m of [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]) {
-      if (m.cur[0] > 0 && m.doing !== DOING_2 && m.doing !== DOING_GHOST) m.cur[1] = m.max[1];
-    }
+    for (const gr of [...l.groups]) { emuMode(c, gr.leader, null); for (const m of [...gr.members]) emuMode(c, m, gr.leader); }
+    for (const m of [...l.singles]) emuMode(c, m, null);
   }
+}
+
+const isExitBuilding = (b: Building): boolean => EXIT_TYPES.has(BUILDING_TYPES[b.type] ?? ''); // vslot34 = 1: cBld_Tent, cBld_RoadStone
+const EXIT_TYPES = new Set(['Tent', 'RoadStone_N', 'RoadStone_S', 'RoadStone_W', 'RoadStone_E']);
+const VOID_PLACED = 3, VOID_LEFT = 2, F8_HIGH = 0xf0; // число: +0xfc — 3 «стоит», 2 «вышел из постройки»; +0xf8 без подклетки
+
+/** cMan::ChangeToEmuMode одного человека (см. emuModeAll); `leader` — командир подчинённого, иначе null. */
+function emuMode(c: MoveCtx | null, m: Man, leader: Man | null): void {
+  if (!(m.cur[0] > 0 && m.doing !== DOING_2 && m.doing !== DOING_GHOST)) return;
+  m.cur[1] = m.max[1];
+  if (!c || !m.combat) return; // живого состояния нет — приказов нет
+  const { rt, mv } = m.combat;
+  if (m.building === 0) {
+    if (rt.mode === MODE.move && rt.status < STATUS.walkBld && inMen(c.g, mv.destX, mv.destY)
+      && waveMap(c.g, cellOf(m), cellOf({ x: mv.destX, y: mv.destY }))) {
+      m.x = mv.destX; m.y = mv.destY;
+      m.unkF8 = (m.unkF8 & F8_HIGH) | subcellBits(m.x, m.y);
+      m.voidPosReason = VOID_PLACED; m.unk100 = 0;
+      mv.rsFromX = mv.destX; mv.rsFromY = mv.destY;
+    }
+    if (!leader && rt.mode === MODE.toBuilding && (rt.status === STATUS.walkBld || rt.status === STATUS.needRouteBld)) {
+      const b = c.building(mv.destBuilding);
+      if (b && waveMapBuilding(c.g, cellOf(m), b)) enterEmu(c, m, b);
+    }
+    if (leader && leader.building !== 0 && m.building === 0) {
+      const b = c.building(leader.building);
+      if (b && waveMapBuilding(c.g, cellOf(m), b)) enterEmu(c, m, b);
+    }
+  } else if (mv.userCmd?.cmd === CMD.leave) {
+    const b = c.building(m.building);
+    if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
+    m.voidPosReason = VOID_LEFT; m.unk100 = m.building; m.building = 0; m.x = NO_POS; m.y = NO_POS;
+  }
+}
+
+/** cProvince::EnterBuilding vslot35 0x81d2b70 для человека вне реального режима: провинция ещё реальная, враги есть и
+ *  постройка — выход (vslot34 = 1: палатка, дорожный камень) — отказ; вместимость (vslot 0x24 → vslot7) — не проверяется ❓;
+ *  иначе +0xe9 := постройка (x, y не меняются). */
+function enterEmu(c: MoveCtx, m: Man, b: Building): void {
+  if (provLive(c.p).battle?.hostiles && isExitBuilding(b)) return;
+  m.building = b.index;
+  if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
 }
