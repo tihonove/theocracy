@@ -75,6 +75,7 @@ FUN_081dd990 (≠ 2). hideTime/revealTime — живое состояние бо
   ближнем и дальнем виде, флажок, Alfa), `radar.ts` (`sight`), `app/combat-view.ts` (`ManPose.hide`), `app/magic-view.ts`
   (`fogEyes`), `app/session.ts`, `app/lab-views.ts` (круги Nature1 в `FogContext.eyes`). Скрипты — `stages/33-feedback-3/src/`.
 - `ce24343`, `367de01` — `port/tests/feedback-fog.test.ts`; `82c9a4a` — `port/tests/e2e/fog-game.spec.ts`.
+- `65ca939`, `f3634e8` — законно изменившиеся снимки (ниже) и ожидание позы в `combat-lab.test.ts` (поза теперь несёт `hide`).
 
 ## Тесты
 - `port/tests/feedback-fog.test.ts` (16): таблица Man_IsVisibleToPlayer (7 случаев + без тумана + Appear), `fogKey`, круг
@@ -87,15 +88,10 @@ FUN_081dd990 (≠ 2). hideTime/revealTime — живое состояние бо
   function», (10) «pe.forest is not a function», эталон far0 «expected 191 to be 0» (квадраты Axocopan); только старый кэш при
   новой видимости людей — (2) «expected 0 to be greater than 46» (позади ничего не закрылось).
 - `port/tests/e2e/fog-game.spec.ts` (Playwright, `/play.html`, только мышь и клавиши; пропускается без arrived.tsg) —
-  1 passed, 55 с: врагов в тумане 0, сменилось > 8000 пикс. окна карты за 10 с похода, в леске ≥ 10 своих флажками и
+  1 passed, 55 с … 1,2 мин (на загруженной машине отряд доходит до леска дольше — ждём до 60 с): врагов в тумане 0, сменилось > 8000 пикс. окна карты за 10 с похода, в леске ≥ 10 своих флажками и
   есть «скрытые». Прогон: `E2E_PORT=5330 npx playwright test --project=dev tests/e2e/fog-game.spec.ts` (или своим конфигом
   с `baseURL` дев-сервера).
-- Не сломаны (прогнаны подмножествами после правки): `province-fog`, `province-radar`, `province-unit` (40), `province-view`
-  (27, кадры против эталона — без изменений снимков), `province-walk`, `province-frame-pace`, `province-panel`, `tent-frames`,
-  `lab-frame-views`, `view-frame`, `input-province`, `missions-province`, `combat-panels-frames`, `app-frame-version` (145);
-  `boundaries` ✅; `balance-constants` — падает только на чужом `states/built/hit-foe.ts` (кусок Б, не закоммичен);
-  `assumptions` — перечни ❓ отстали (и от куска Б): нужен `npm run gen:assumptions` после слияния кусков (менеджеру).
-  Остальное — см. «Прогоны» в конце.
+- Не сломаны / изменённые снимки — раздел «Прогоны» ниже.
 
 ## Как человеку проверить на /play.html
 1. Новая партия или своё сохранение с отрядом у чужой провинции; войти в бой (правый клик по провинции на карте Realm).
@@ -113,6 +109,7 @@ FUN_081dd990 (≠ 2). hideTime/revealTime — живое состояние бо
   (снимок `work/33-feedback-3/lab-walk.png`: край тумана за своими);
 - лесок: `/?view=combat&prov=32&v=0&x=10&y=722&state=built/land-gates-32&modules=M&cmd=enterProvince:province=32&cmd=3@manMove:tribe=0,province=32,men=OWN,x=10,y=98&t=183`
   (снимок `work/33-feedback-3/lab-forest.png`: флажки).
+Те же состояние и команды с `view=play` открывает тест «лаборатория: адреса воспроизведения открываются».
 Новых состояний каталога не заведено: бой — внутри провинции, а сохранение (`.tsg`) у оригинала только из Realm; состояние
 входа — `built/land-gates-32`, дальше — команды адреса. **Решено без человека** (так же этапы 13 и 29).
 
@@ -154,3 +151,32 @@ FUN_081dd990 (≠ 2). hideTime/revealTime — живое состояние бо
   `{ pose: combatPose }`. Нужна одна строка у каждого: `sight` из `screenPeople(res, screen)`. Файлы — куска Б; не трогал,
   чтобы не смешать коммиты.
 - `npm run gen:assumptions` — после слияния обоих кусков.
+
+## Прогоны (vitest подмножествами; полный `npm run check` — менеджер)
+Чистая копия ветки (только коммиты куска А, без рабочих правок куска Б), `scratchpad/clean`:
+- `feedback-fog` 16/16; `province-fog`, `province-radar`, `province-unit` 40/40; `province-view` 27/27 (кадры против эталона —
+  снимки **не менялись**); `province-walk`, `province-frame-pace`, `province-panel`, `tent-frames`, `lab-frame-views`,
+  `view-frame`, `input-province`, `missions-province`, `combat-panels-frames`, `app-frame-version` 145/145;
+- `magic-nature`, `magic-lab`, `magic-exact-lab`, `magic-exact`, **`combat-rng-exact`**, `combat-lab`, `tent-lab`,
+  **`playthrough/p2-chain`** (play-chain), **`tests/sound/*`**, `lab-catalog` — 982 теста: зелёные, кроме двух `combat-lab`
+  (исправлены, ниже) и одного `magic-lab` «на заглушке магии… правая — приказ этапа 8» — он падает **только с рабочими
+  правками куска Б** (в чистой копии `magic-lab` зелёный; `combat-lab` + `magic-lab` после правок снимков — 91/91);
+- 20 лабораторных (`ai-lab`, `ai-tactics-lab`, `anim-lab`, `battle-exact-lab`, `dragon-lab`, `economy-lab`, `far-orders-lab`,
+  `late-lab`, `lightning-lab`, `missions-lab`, `punt-lab`, `team-lab`, `wonderbow-lab`, `playthrough-lab`, `panels-lab`,
+  `side-slide-lab`, `far-select`, `msgbar-lab`, `food-window-lab`, `realm-lab`, `windows-lab`) — 809, изменились 2 снимка (ниже);
+- все остальные кадровые (`*frames*`, `*-frame*`) + `panels-lab`, `lab`, `missions-records-province` — 23 файла, 734/734;
+- `boundaries` ✅; `balance-constants` — падает только на файле куска Б `states/built/hit-foe.ts` (не закоммичен);
+  `assumptions` — перечни ❓ отстали (и от куска Б): `npm run gen:assumptions` после слияния кусков (менеджеру);
+- `npx tsc --noEmit` ✅.
+- e2e (дев-сервер чистой копии, свой конфиг с `baseURL`): **`camp-game`** ✅ 20 с, **`landing-game`** ✅ 4,4 мин (бой 2837
+  кадров, темп 100 %), **`win-game`** ✅ 12 с, `fog-game` ✅ 1,2 мин (в общем прогоне один раз упал «worker SIGKILL» —
+  нехватка памяти на машине, рядом этап 34; повтор — зелёный).
+
+**Изменённые снимки (каждый объяснён, правило сверено с кадрами эталона far0 / walk4 / f-near2):**
+| Снимок | Что изменилось | Почему |
+|---|---|---|
+| `combat-lab/frames.json` `fight-cannon` | своя пушка (Agyus) на клетке леса (109, 244) | флажок (ветка +0xe8 — для всех каст), засада hideTime 1 → Alfa |
+| `anim-lab/frames.json` `anim-build-25` | свой работник (каста 25) на клетке леса (150, 138) | флажок |
+| `anim-lab/frames.json` `anim-mainmusket` | мечник Axocopan в лесу (124, 262), засвечен соседством | флажок, Man_IsVisibleToPlayer 1 → Alfa |
+| `missions-lab/frames.json` `m5-enter`, `m3-eve` (mission-objectives) | 28 / 44 чужих в тумане пропали; в m3-eve трое племени 7 в лесу | Man_IsVisibleToPlayer 2 — не рисуются; флажки |
+| `combat-lab.test.ts` «поза» | `combatPose` теперь несёт `hide` (hideTime, revealTime) | ожидание дополнено |

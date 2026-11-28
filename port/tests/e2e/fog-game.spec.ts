@@ -88,8 +88,9 @@ test('play.html: туман идёт со своими, враги в туман
   await page.keyboard.press('F1'); await page.waitForTimeout(1000);
   expect((await prov(page))!.viewId).toBe(0); // ближний вид
   // флажки: видимость и «в лесу» — тем же кодом вида, что рисует кадр (модуль страницы с дев-сервера)
-  const flags = await page.evaluate(async () => {
-    const v = await import(/* @vite-ignore */ '/src/view/province/index.ts') as typeof import('../../src/view/province/index.ts');
+  const flagsNow = () => page.evaluate(async () => {
+    const url: string = '/src/view/province/index.ts'; // модуль вида с дев-сервера — тот же экземпляр, что рисует страница
+    const v = await import(/* @vite-ignore */ url) as typeof import('../../src/view/province/index.ts');
     const app = (window as never as { theo: { res: never; provinceScreen(): never; game: { state: { save: { game: { realm: { provinces: { items: { men: { groups: { leader: unknown; members: unknown[] }[]; singles: unknown[] }[] }[] } } } } } } } }).theo;
     const sc = app.provinceScreen(), pe = v.screenPeople(app.res, sc)!;
     const p = app.game.state.save.game.realm.provinces.items[32]; // число: провинция 32
@@ -97,8 +98,9 @@ test('play.html: туман идёт со своими, враги в туман
     const inForest = men.filter(m => pe.forest!(m));
     return { forest: inForest.length, hidden: inForest.filter(m => pe.sight!(m) === v.SIGHT_HIDDEN).length };
   });
-  expect(flags.forest).toBeGreaterThanOrEqual(10); // число: свои в леске
-  expect(flags.hidden).toBeGreaterThan(0); // засада: hideTime ≠ 0 — полупрозрачный флажок (vslot47)
+  // темп страницы на слабой машине плавает — ждём, пока отряд дойдёт (до 60 с)
+  await expect.poll(async () => (await flagsNow()).forest, { timeout: 60_000 }).toBeGreaterThanOrEqual(10); // число: свои в леске
+  await expect.poll(async () => (await flagsNow()).hidden, { timeout: 10_000 }).toBeGreaterThan(0); // засада: hideTime ≠ 0 — полупрозрачный флажок (vslot47)
   await page.locator('#screen').screenshot({ path: join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '33-feedback-3/e2e-fog-forest.png') });
   expect(errors).toEqual([]);
 });
