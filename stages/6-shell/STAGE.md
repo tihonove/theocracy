@@ -307,3 +307,4 @@
 - 2026-11-27, этап 30 (К4): записи `work/6-shell/port-saves/*` пересняты эталоном (`port_saves.py shoot`, все 4) — P.tsg порта теперь
   хранит камеру провинции при выходе (этап 30: `leaveProvince.camera`); манифесты `out/manifest-port-saves*.sha256` обновлены;
   `tests/port-saves.test.ts` зелёный (Loading OK, кадр Realm = порт, пересохранение = порт).
+- 2026-11-28, этап 33: допущение «люди-враги в тумане (Man_IsVisibleToPlayer = 1/2) рисуются, как свои» — неверно (✅ кадры эталона far0, walk4: 2 — не рисуется, 1 — Alfa); «видимость пересчитывается при рисовании» давала стоячий туман (кэш до смены числа построек). **Исправлено этапом 33** (`view/province/fog.ts`: `fogKey`, `manSight`; флажки в лесу — ветка +0xe8 cMan::Paint). `stages/33-feedback-3/out/feedback-a.md`.
