@@ -22,13 +22,13 @@
 //     начало поиска сдвигается на кольцо 2 (110, 210) (FUN_081508e0) → первые свободные соседи — 7 (СЗ) и 5 (ЮЗ);
 //   - люди С местом считаются уже стоящими (занимают клетки до расстановки) и не двигаются; у оригинала они встают по
 //     очереди тем же FUN_081cd500 и при занятой клетке тоже ищут свободную;
-//   - причина 2 («из постройки», FUN_081ce810 — выход у постройки), выселение из построек (+0xe9) и вторые проходы
-//     (работники, Building_CanTakeWorker, FUN_081cdb20 — члены отрядов) не сделаны;
+//   - выселение из построек (+0xe9) — только из палаток; причина 2 («из постройки», FUN_081ce810 — у постройки) — сделана
+//     (этап 35, ✅ b35-tent-own2); вторые проходы (работники, Building_CanTakeWorker, FUN_081cdb20 — члены отрядов) не сделаны;
 //   - проходы k = 1…5 у одиночек — по коду лидеров (таблица переходов проверена только для k = 0).
 
 import type { Man, Province, SaveData } from './save/index.ts';
 import type { BattleOps } from './seams.ts';
-import { menOf } from './query.ts';
+import { BUILDING_TYPES, menOf } from './query.ts';
 
 /** Клетки карты провинции, нужные правилам (статические данные карты — шов SimContext.terrain). */
 export interface ProvinceTerrain {
@@ -114,10 +114,30 @@ export function specialCell(t: ProvinceTerrain): { x: number; y: number } | null
  */
 export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrain, skip?: (tribe: number) => boolean): PlaceResult {
   const p = save.game.realm.provinces.items[province];
+  evictFromTents(p, skip);
   const res: PlaceResult = { placed: 0, moved: 0, notFound: 0, special: specialCell(t) };
   const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = cellTools(p, t);
 
-  /** FUN_081cd500: поставить человека (для человека без места — FUN_081ce810, ❓ не сделано). */
+  /** FUN_081ce810, причина 2 («вышел из постройки», +0x100 — постройка): клетка людей (3x + (~ly & 1), 3·ly), ly = y + h/2
+   *  постройки; FUN_08151160(клетка, 1, 1, 1) — первая свободная (сама клетка не в счёт); место, подклетка, причина 3,
+   *  +0x100 := 0. Не нашлось — «Couldn't find place for man leaved building», человек остаётся без места. Постройки нет —
+   *  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. */
+  const placeFromBuilding = (m: Man) => {
+    const b = p.buildings.find(x => x.index === m.unk100);
+    if (!b || !alive(m)) return;
+    const ly = b.y + (b.h >> 1);
+    const f = search(b.x * MAN_X + (~ly & 1), ly * MAN_X);
+    if (!f) { res.notFound++; return; }
+    m.x = f.x; m.y = f.y;
+    setSub(m, f.x, f.y);
+    m.voidPosReason = REASON_PLACED;
+    m.unk100 = 0;
+    occupy(f.x, f.y); // Man_PlaceOnMap
+    res.placed++;
+  };
+  const fromBuilding = (m: Man) => m.x === VOID && m.y === VOID && m.voidPosReason === REASON_FROM_BUILDING;
+
+  /** FUN_081cd500: поставить человека (без места из Realm — FUN_081ce810 причина 1, ❓ не сделано). */
   const placeMan = (m: Man) => {
     if (!alive(m)) return; // мёртвый: место поставлено, на карту не встаёт (Man_PlaceOnMap проверяет то же)
     if (!inDiamond(m.x, m.y)) return; // оригинал: причина 1, место пусто — у людей с местом не бывает
@@ -162,11 +182,36 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
           m.unk100 = 0;
           res.placed++;
           placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)
-        }
+        } else if (fromBuilding(m)) placeFromBuilding(m); // FUN_081cd500 → FUN_081ce810 (этап 35)
+        // подчинённые «из постройки» — сразу за командиром (у оригинала их ставит FUN_081cdb20 — не разобран ❓)
+        for (const x of list.groups.find(g => g.leader === m)?.members ?? []) if (fromBuilding(x)) placeFromBuilding(x);
       }
     }
   }
   return res;
+}
+
+const TENT = BUILDING_TYPES.indexOf('Tent');
+/** FUN_081ca040, первая часть 📖: у каждого человека племени (подчинённые отряда, затем командир; затем одиночки) в постройке
+ *  (+0xe9): +0xfc := 2, +0x100 := постройка, места нет (Man_SetPos(−1, −1)), из людей постройки (FUN_081b4220), +0xe9 := 0.
+ *  Порт делает это только для палаток ❓ (этап 35): работников оригинал дальше возвращает в их постройки (проходы с
+ *  Building_CanTakeWorker / FUN_081b78e0) — порт держит их внутри, как было; вышедших из палатки ставит FUN_081ce810. */
+function evictFromTents(p: Province, skip?: (tribe: number) => boolean): void {
+  const tents = new Map(p.buildings.filter(b => b.type === TENT).map(b => [b.index, b]));
+  if (!tents.size) return;
+  const out = (m: Man) => {
+    const b = tents.get(m.building);
+    if (!b) return;
+    m.voidPosReason = REASON_FROM_BUILDING; m.unk100 = b.index; m.x = VOID; m.y = VOID; m.building = 0;
+    const i = b.workers.indexOf(m.index);
+    if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
+  };
+  for (let tribe = 0; tribe < p.men.length; tribe++) {
+    if (skip?.(tribe)) continue;
+    const l = p.men[tribe];
+    for (const g of l.groups) { for (const m of g.members) out(m); out(g.leader); }
+    for (const m of l.singles) out(m);
+  }
 }
 
 /** Свободная клетка людей у (x, y) — поиск FUN_08151160 (как у расстановки людей без места): сама клетка, если свободна,

@@ -238,13 +238,66 @@ export function mixLeaveOrder(order: number[], rng: RngState): void {
 /** Вход в провинцию (cProvince::vslot1 +0xb27, FUN_0813c120): Place каждой постройки списка, кроме Tent (vslot 0x14 ≠ 0x34) —
  *  FUN_081b3850 → FUN_081b0410: порядок мест выхода типа перемешивается (RandomServer) 📖, число вызовов ✅ rndshim
  *  (stages/17-ai-tactics/out/notes-enter-rng.md: 970 в 31, 838 в 32). Предусловие FUN_081b0610 «можно поставить» — у
- *  построек из сохранения считается выполненным ❓ (этап 26). */
+ *  построек из сохранения считается выполненным ❓ (этап 26). Затем палатки — FUN_0813c010 (placeTents, этап 35). */
 export function placeBuildingsOnEnter(s: GameState, province: number, ctx: SimContext): void {
   const p = s.save.game.realm.provinces.items[province];
   if (!p) return;
   for (const b of p.buildings) if (b.type !== TENT) mixLeaveOrder(leaveOrder(s, b.type), ctx.rng);
+  const t = ctx.terrain?.(province);
+  if (t) placeTents(s, p, t, ctx); // без карты место не проверить — палатки остаются, где были (только тесты без мира)
 }
 const TENT = BUILDING_TYPES.indexOf('Tent');
+
+/** Сдвиги линейного индекса клетки по направлениям cMap+0x40074 (FUN_080781d0) 📖, раскладка — view/province/fog.ts:
+ *  1 — вправо-вверх −W, 3 — вправо-вниз W+1, 5 — влево-вниз W, 7 — влево-вверх −(W+1); 6 — влево −1. */
+const spiralSteps = (w: number): { ring: number[]; next: number } => ({ ring: [-w, w + 1, w, -(w + 1)], next: -1 }); // число: направления 1, 3, 5, 7 и 6
+const SPIRAL_RINGS = 0x65; // число: FUN_0813be60 — local_20 < 0x65
+
+/** FUN_0813c010 «Tent-Placer» (конец FUN_0813c120 при входе в провинцию, после Place остальных построек) 📖: центр —
+ *  среднее (W/2, H/2) карты и (x, y) всех построек списка, кроме палаток (беззнаковое деление на их число + 1); каждой
+ *  палатке по порядку списка — этот центр и FUN_0813be60: квадратная спираль по линейному индексу клетки (кольцо r — по 2r
+ *  клеток направлениями 1, 3, 5, 7, проверка до шага; затем шаг 6; при r = 0 проверок нет), клетка годится, если индекс в
+ *  [начало карты, клетка (W−1, H−1)); индекс → (x, y) — FUN_08074fb0; первая, где cBuilding::vslot5 разрешает (у Tent
+ *  своего нет), — Place FUN_081b3850 (след — для следующих палаток; перемешивание мест выхода типа FUN_081b0410). Нет такой —
+ *  Fatal «Tent: NoPlaced». Так встаёт на карту палатка отряда, вошедшего в свою провинцию (Realm_EnterOwnProvince ставит
+ *  её в (0, 0), realm/enter.ts) — и любая палатка провинции при каждом входе. */
+export function placeTents(s: GameState, p: Province, t: ProvinceTerrain, ctx: Pick<SimContext, 'params' | 'rng'>): void {
+  const tents = p.buildings.filter(b => b.type === TENT);
+  if (!tents.length) return;
+  const { x: cx, y: cy } = tentCenter(p, t);
+  if (!(cx < t.w && cy < t.h)) throw new Error('Tent: NoPlaced'); // uVar7 = 0: ни одна клетка не в пределах
+  const { ring, next } = spiralSteps(t.w), last = cellIndex(t.w, { x: t.w - 1, y: t.h - 1 });
+  const placed = new Set<number>();
+  for (const tent of tents) {
+    const flags = mapFlags(t, { ...p, buildings: p.buildings.filter(b => b.type !== TENT || placed.has(b.index)) });
+    const at = spiral(cellIndex(t.w, { x: cx, y: cy }), ring, next, last, i => {
+      const y = Math.trunc((2 * i + 1) / (2 * t.w + 1)), x = i - t.w * y - (y >> 1); // число: FUN_08074fb0
+      return placeError(s, p, { type: TENT, x, y, tribe: tent.tribe, index: tent.index }, t, flags, ctx.params) === PLACE.ok ? { x, y } : null;
+    });
+    if (!at) throw new Error('Tent: NoPlaced');
+    tent.x = at.x; tent.y = at.y;
+    placed.add(tent.index);
+    mixLeaveOrder(leaveOrder(s, TENT), ctx.rng); // Place → FUN_081b0410
+  }
+}
+/** Центр палаток FUN_0813c010 (печать «Tent-Placer: center: (x;y)»): (W/2 + Σx) / (n + 1), (H/2 + Σy) / (n + 1) по n
+ *  постройкам списка, кроме палаток, беззнаково 📖. */
+export function tentCenter(p: Province, t: { w: number; h: number }): { x: number; y: number } {
+  let sx = t.w >>> 1, sy = t.h >>> 1, n = 1; // число: центр карты — первое слагаемое (uVar3 = 1)
+  for (const b of p.buildings) if (b.type !== TENT) { sx += b.x; sy += b.y; n++; }
+  return { x: Math.trunc((sx >>> 0) / n), y: Math.trunc((sy >>> 0) / n) };
+}
+/** Спираль FUN_0813be60 от индекса `i`: первая клетка, где `fits` даёт место. */
+function spiral<T>(i: number, ring: readonly number[], next: number, last: number, fits: (i: number) => T | null): T | null {
+  for (let r = 0; r < SPIRAL_RINGS; r++) {
+    for (const d of ring) for (let k = 0; k < 2 * r; k++) { // число: 2r клеток на сторону кольца
+      if (i >= 0 && i < last) { const v = fits(i); if (v) return v; }
+      i += d;
+    }
+    i += next;
+  }
+  return null;
+}
 
 /** Направления по клетке людей (DAT_085c1060, по чётности строки): dx, dy; 3 — вправо-вниз, 5 — влево-вниз 📖. */
 const DIR3: readonly (readonly [number, number])[] = [[1, 1], [0, 1]]; // число: DAT_085c1060 направление 3 (чётная, нечётная)
