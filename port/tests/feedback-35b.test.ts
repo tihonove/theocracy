@@ -127,6 +127,7 @@ describe('строка 14: после миссии 1 отряд входит в 
     expect(ids.size).toBe(FB35_ARMY);
     await rclickTown(app, FB35_M1);
     expect(app.shell).toMatchObject({ screen: 'game', province: FB35_M1 });
+    expect(app.log.filter(e => e.type === 'missionStarted' && (e as { mission?: number }).mission === 1)).toEqual([]); // М1 выполнена — не запускается
     const p = prov(app, FB35_M1), [t] = tents(app, FB35_M1);
     expect([t.x, t.y]).not.toEqual([0, 0]);
     const c = tentCenter(p, provinceTerrain(app.res, p));
