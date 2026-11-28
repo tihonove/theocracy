@@ -35,7 +35,7 @@
 `stages/35-feedback-5/src/oracle-b/` (сценарии `out/run`): `tent-own.txt` (лагерь в 25 → Realm → отряд → правый клик по 25 →
 Tent → вход до Pause → выход → Pause → вход → выход), `tent-own2.txt` (то же без входа до Pause, сохранения до входа и после
 выхода). Прогоны `b35-tent-own`, `b35-tent-own2`; кадры, журналы, `before.tsg`/`after.tsg`/`end.tsg` —
-`work/35-feedback-5/b/oracle/` (манифест `manifest-oracle-b.sha256`). Подробно — [scenarios-b.md](scenarios-b.md).
+`work/35-feedback-5/b/oracle/` (манифест `manifest-oracle-b.sha256`). Подробно — [scenarios.md](scenarios.md).
 
 Миссию 1 вводом в эталоне не проходил: М1 на захват (5 Llama Lair) — бой на десятки минут; механизм от миссии не зависит, а
 итог миссии (19 — игроку) — запись С12 этапа 12 (✅ `enter-19-win/after2.tsg`: у игрока 158 человек в 19, отряда нет). В порте
