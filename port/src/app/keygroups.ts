@@ -8,6 +8,7 @@
 //   не внутри постройки (+0xe9) — Add; FUN_081e0460(0x2b).
 //   0x51 (пробел) — выделен ровно один: «труба» 0xc с его кастой (+0xb3) → FUN_081d0b30: командиры племени (живые) — их
 //   живые подчинённые этой касты, затем сам командир этой касты; затем одиночки этой касты — Add (без Clear).
+// FUN_081e2330 (без Alt/Ctrl): eKeyCode 2…11 — Clear (cProvince::vslot18, «труба» 0xf), затем FUN_081d0e20 — «pick» (этап 34).
 // FUN_081e2120 (Ctrl): eKeyCode 2…11 — FUN_081d0ed0 → «труба» 6 (набор := выделенные; combat/team.ts manSetStore);
 //   0xf (d) — «труба» 0x25 → FUN_081c2ac0: Man_Die каждому выделенному (combat/team.ts menKill);
 //   0x45 (Tab) — камера к очередному выделенному (FUN_081bffc0 → FUN_081e74d0): cycleStep / cycleScroll ниже;
@@ -26,6 +27,7 @@ const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — не жи
 
 export type GroupKey =
   | { kind: 'recall'; set: number }
+  | { kind: 'pick'; set: number }
   | { kind: 'store'; set: number }
   | { kind: 'workers' }
   | { kind: 'sameCaste' }
@@ -48,6 +50,9 @@ export function groupKeyOf(code: number, qualifier: number): GroupKey | null {
     if (code === KEY_TAB) return { kind: 'cycle' };
   }
   if (route === 'plain' && code === KEY_BACKSLASH) return { kind: 'relayout' };
+  // этап 34 (замечание 5): FUN_081e2330 (без Alt/Ctrl, до switch): eKeyCode 2…11 — cProvince::vslot18 («труба» 0xf, Clear
+  // выделения FUN_081c0840), затем FUN_081d0e20 — набор (как Alt + цифра): выделены ровно члены набора. Shift не проверяется.
+  if (route === 'plain' && digit >= 0) return { kind: 'pick', set: digit };
   return null;
 }
 

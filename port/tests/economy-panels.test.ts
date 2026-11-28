@@ -204,6 +204,9 @@ function direct(before: Uint8Array, app: AppSession, cmds: Command[]): GameState
   const st = loadGame(before);
   const rng = RNG.get(before); // ГСЧ в .tsg не пишется: открытая провинция с боем (combat=original) тратит его каждый кадр
   if (rng) st.rng = structuredClone(rng);
+  // этап 34 (строка 3): купленный наместник в открытой провинции сразу выходит из дворца (userCmd 5) — копия для buyGovernor
+  // тоже «в открытой провинции» (экран как у игры); остальные команды — в закрытой, как было
+  if (cmds.some(c => c.type === 'buyGovernor') && app.game!.state.screen.kind === 'province') st.screen = structuredClone(app.game!.state.screen);
   const r = createRunner(st, resolveModules(PLAY_MODULES, REGISTRY), app.params);
   for (const c of cmds) r.send(c);
   r.stepBy(0);

@@ -119,3 +119,8 @@
   порт 2369 / эталон 2358 (свои перебиты 2319 / 2309), исход тот же. Записи: `work/30-playthrough-2/play/b32/` (frames.jsonl —
   снимки, без rndshim); для кадр-в-кадр нужна съёмка rng_oracle.py этапа 26 от b32/before.tsg. З-6: c2 — battleEnd порта на кадр
   раньше battleSituation → 0 эталона (1457 / 1458; кнопки окна итогов — в 1458).
+- 2026-11-28, от этапа 34 (строка 7 `sprints/bugs.md`): `cMan::ChangeToEmuMode` при выходе дополнен (`port/src/combat/enter.ts`
+  `emuModeAll`, коммит «Этап 34, строка 7»): идущие в постройку (mode 1, status 2/3) входят, подчинённые — к командиру в
+  постройке, идущие в клетку (mode 0) — в клетке цели, userCmd 5 — выход вне реального режима; путь — волна TD. ✅ b34-camp,
+  b34-march-esc (30 перенесённых = эталону). Допущение «ChangeToEmuMode сделан частично» сужено: не сделаны mode 3, vslot 0xfc /
+  prov.vslot61, ReplaceToSmallMap (`stages/34-feedback-4/out/assumptions.md`).

@@ -344,6 +344,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
         else if (gk.kind === 'relayout') for (const c of relayoutCommands(pc.province, pc.playerTribe, st.province, cur)) actions.push({ type: 'command', command: c });
         else if (gk.kind === 'kill') { if (selCompact(cur).length) actions.push({ type: 'command', command: { type: 'menKill', ...base, men: selCompact(cur) } }); }
         else if (gk.kind === 'recall') next = recallSlots(pc.province, pc.playerTribe, gk.set, cur);
+        else if (gk.kind === 'pick') next = recallSlots(pc.province, pc.playerTribe, gk.set, []); // этап 34: цифра — Clear + набор (FUN_081e2330)
         else if (gk.kind === 'sameCaste') next = sameCasteSlots(pc.province, pc.playerTribe, cur);
         else if (gk.kind === 'workers' && st.prov.selectedBuilding !== null) next = workersSlots(pc.province, pc.playerTribe, st.prov.selectedBuilding, cur, e.rshift === true);
         else if (gk.kind === 'cycle') { // Ctrl + Tab: FUN_081bffc0 → FUN_081e74d0 — скорость прокрутки мышью к очередному выделенному

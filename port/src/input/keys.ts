@@ -28,8 +28,18 @@ const BY_CODE: Readonly<Record<string, number>> = {
   MetaLeft: 0xffe7, MetaRight: 0xffe8, // число: то же
 };
 
+/**
+ * Буквы и цифры верхнего ряда — по KeyboardEvent.code (место клавиши), не по key (символу): при русской раскладке key = «ш»
+ * вместо «i», с Option на macOS — «ƒ» вместо «f», с Shift — «!» вместо «1»; таких keysym в KeyTableConvert нет, и клавиша
+ * молчала (этап 34, замечания человека 4, 5, 8). Своё порта: в оригинале (X) keysym зависит от раскладки ❓ — порт берёт место
+ * клавиши, как у английской раскладки, под которую игра и сделана (подсказки «(I)», «(L)» … — латиница).
+ */
+const CODE_KEYSYM = /^(?:Key([A-Z])|Digit([0-9]))$/;
+
 export function keysymOf(key: string, code = ''): number {
   if (BY_CODE[code] !== undefined) return BY_CODE[code];
+  const c = CODE_KEYSYM.exec(code);
+  if (c) return (c[1] ?? c[2]).toLowerCase().charCodeAt(0);
   if (NAMED[key] !== undefined) return NAMED[key];
   if (key.length === 1) return key.toLowerCase().charCodeAt(0);
   return 0;

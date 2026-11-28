@@ -24,7 +24,7 @@
 //  • курсор data/pointer/move.spn (в Realm, ✅ этап 2 refs.md).
 // Вид ничего не меняет: всё берёт из RealmView (realmViewOf — из состояния ядра).
 
-import { formatDay, timerLocked, type GameState } from '../../core/index.ts';
+import { CASTES, DOING_GHOST, formatDay, timerLocked, type GameState, type Man, type ManList } from '../../core/index.ts';
 import { blit, rgb565, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { putText } from '../text.ts';
@@ -73,14 +73,14 @@ export const MAP_FRAME: readonly { img: string; x: number; y: number }[] = [
 export function realmResources(): string[] {
   return [REALM_TOPBAR, REALM_BOTTOM, REALM_FONT, REALM_POINTER, SCREEN_PALETTE, REALM_MASK, REALM_MAP, TOWN_IMAGE,
     ...REALM_BUTTONS.flatMap(b => [b.img, b.down]), PAUSE_BUTTON.img, PAUSE_BUTTON.down, SLIDER.img, SLIDER.knob,
-    MANA_JUG.glass, ...MANA_SPRITES, UNIT_SPRITE, ...MAP_FRAME.map(m => m.img)];
+    MANA_JUG.glass, ...MANA_SPRITES, UNIT_SPRITE, ...UNIT_MARKS.map(m => m.img), UNIT_SELECT.img, ...MAP_FRAME.map(m => m.img)];
 }
 
 /** Что рисует Realm (из состояния ядра — realmViewOf). */
 export interface RealmView {
   provinces: (MapProvince & { highlight: boolean })[];
-  /** Отряды Realm на карте (точка на карте; племя — палитра). */
-  units: { x: number; y: number; tribe: number }[];
+  /** Отряды Realm на карте (точка на карте; племя — палитра; marks — номера UNIT_MARKS, только у своих; selected — +0x4d). */
+  units: { x: number; y: number; tribe: number; marks?: number[]; selected?: boolean }[];
   crosses: { x: number; y: number }[];
   date: string;
   jewels: number;
@@ -118,7 +118,41 @@ const UNIT_TRIBE = 4; // число: номер поля записи cRealmUnit
 export const UNIT_SPRITE = 'data/realm/caravanbabu/nepeseg.spn';
 export const UNIT_HOTSPOT = { x: 9, y: 0x11 }; // число: FUN_0812e010 (DAT_085bd37c, DAT_085bd380)
 
-export interface RealmViewOpts { manaGradient: number; msAtScale1: number; pressed?: string | null }
+/**
+ * Значки состава отряда (этап 34, замечание человека 6). cRealmUnit +0xcc..+0xd0 — пять флагов «в отряде есть …»: FUN_0812bfd0
+ * обнуляет их и для каждого живого (HP > 0, doing ≠ 2, ≠ 10) лидера, его членов и одиночек зовёт FUN_0812bf60 — switch по касте
+ * (cMan +0xb3); зовут его загрузка, конструктор и ежесуточное кормление отряда. FUN_0812cc80 у отряда **своего** племени рисует
+ * поверх фигурки картинку каждого поднятого флага (cData_Bitmap DAT_085bd200 + 0x4c·i, FUN_0812e010) в ту же точку (точка −
+ * привязка UNIT_HOTSPOT), по порядку флагов. Касты — по именам CASTES (номера — в switch FUN_0812bf60). ✅ кадры эталона
+ * (work/10-realm/scenarios/m2-sl-31, m3-l-22: after.png; c1 этапа 13: cmd.png).
+ */
+export const UNIT_MARKS: readonly { img: string; castes: readonly string[] }[] = [
+  { img: 'data/realm/caravanbabu/nepesegp.raw', castes: ['JudasPriest', 'JudasPriest2', 'JudasPriest3', 'JudasPriest4', 'JudasPriest5'] }, // +0xcc: 0, 0x15–0x18
+  { img: 'data/realm/caravanbabu/nepesegh.raw', castes: ['Spearman', 'Jaguar', 'Archer', 'Comm1', 'Swordsman', 'Swordsman_Hero', 'Spearman_Hero', 'Archer_Hero', 'Dragonkiller'] }, // +0xcd: 1, 2, 6, 10, 0x1a, 0x21–0x23, 0x28
+  { img: 'data/realm/caravanbabu/nepesegl.raw', castes: ['Lama'] }, // +0xce: 0x1c
+  { img: 'data/realm/caravanbabu/nepesegs.raw', castes: ['Governor', 'Builder', 'Kezmuves', 'Woodc', 'Miner', 'Slave'] }, // +0xcf: 7, 8, 0xe, 0x13, 0x14, 0x19
+  { img: 'data/realm/caravanbabu/nepesegt.raw', castes: ['Trader'] }, // +0xd0: 0x20
+];
+const MAN_DYING = 2; // число: cMan +0x11c doing «умирает» (FUN_0812bfd0: такие не в счёт)
+/** Выделенный отряд (+0x4d): data/8/select.raw в (точка − (0xd, 0x19)) до фигурки (FUN_0812cc80; DAT_085becec/f0 —
+ *  FUN_08140… в _other/08140000: 0xd, 0x19). ✅ кадр c1 этапа 13 (cmd.png — выделенный отряд под окном команды). */
+export const UNIT_SELECT = { img: 'data/8/select.raw', x: 0xd, y: 0x19 }; // число: DAT_085becec, DAT_085becf0
+
+/** Номера значков UNIT_MARKS у людей отряда (FUN_0812bfd0 + FUN_0812bf60), по возрастанию. */
+export function unitMarks(men: ManList): number[] {
+  const on = new Set<number>();
+  const put = (m: Man) => {
+    if (!(m.cur[0] > 0 && m.doing !== MAN_DYING && m.doing !== DOING_GHOST)) return;
+    const name = CASTES[m.casteField];
+    const i = UNIT_MARKS.findIndex(k => name !== null && name !== undefined && k.castes.includes(name));
+    if (i >= 0) on.add(i);
+  };
+  for (const g of men.groups) { put(g.leader); g.members.forEach(put); }
+  men.singles.forEach(put);
+  return [...on].sort((a, b) => a - b);
+}
+
+export interface RealmViewOpts { manaGradient: number; msAtScale1: number; pressed?: string | null; /** выделенные отряды (номера) */ sel?: readonly number[] }
 
 /**
  * Племя игрока для верхней полосы: в Prophecy (scenarioId 0) — 0 (✅ .tsg эталона: +0x2d = 0, казна 450 на старте —
@@ -136,7 +170,10 @@ export function realmViewOf(s: GameState, o: RealmViewOpts): RealmView {
       owner: p.owner, town: crosses[p.town] ?? null,
       highlight: p.underAttack !== 0 || p.unk40aa8 !== 0, // FUN_081d6300 (+0x40aac в сохранении нет ❓)
     })),
-    units: r.realmUnits.items.map(u => ({ x: u.fields[UNIT_X], y: u.fields[UNIT_Y], tribe: u.fields[UNIT_TRIBE] })),
+    units: r.realmUnits.items.map((u, i) => ({
+      x: u.fields[UNIT_X], y: u.fields[UNIT_Y], tribe: u.fields[UNIT_TRIBE],
+      marks: u.fields[UNIT_TRIBE] === playerTribeOf(s) ? unitMarks(u.men) : [], selected: !!o.sel?.includes(i),
+    })),
     crosses, date: formatDay(r.day), jewels: tribe.jewel,
     jugs: tribe.mana.map(m => jugLevel(m, o.manaGradient)),
     paused: timerLocked(s.timer), scale: scaleOf(r.msPerDay, o.msAtScale1), pressed: o.pressed ?? null,
@@ -231,11 +268,14 @@ export function paintRealm(f: Frame, res: Resources, v: RealmView): void {
   const o = mapOrigin(res), m = realmMap(res, v);
   f.px.set(m.map.px.subarray(0, Math.min(m.map.px.length, (f.height - o.y) * f.width)), o.y * f.width);
   v.provinces.forEach((p, i) => { if (p.highlight) paintHighlight(f, m.mask, i, p.owner, o.x, o.y); });
-  // отряды — FUN_0812cc80: кадр 0 спрайта отряда (PutAnimBitmap_I) в точке − привязка
+  // отряды — FUN_0812cc80: выделение (+0x4d), кадр 0 спрайта отряда (PutAnimBitmap_I) в точке − привязка, значки состава
   const us = res.sprite(UNIT_SPRITE);
   for (const u of v.units) {
+    const x = o.x + u.x - UNIT_HOTSPOT.x, y = o.y + u.y - UNIT_HOTSPOT.y;
+    if (u.selected) { const im = res.image(UNIT_SELECT.img); blit(f, im, o.x + u.x - UNIT_SELECT.x, o.y + u.y - UNIT_SELECT.y, im.pal, 'key'); }
     const fr = us.sprite.frames[0];
-    blit(f, fr, o.x + u.x - UNIT_HOTSPOT.x + fr.x, o.y + u.y - UNIT_HOTSPOT.y + fr.y, us.pal[u.tribe] ?? us.pal[0], 'key');
+    blit(f, fr, x + fr.x, y + fr.y, us.pal[u.tribe] ?? us.pal[0], 'key');
+    for (const k of u.marks ?? []) { const im = res.image(UNIT_MARKS[k].img); blit(f, im, x, y, im.pal, 'key'); }
   }
   for (const d of MAP_FRAME) { const im = res.image(d.img); blit(f, im, d.x, d.y, im.pal, 'key'); }
   // нижняя полоса

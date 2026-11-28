@@ -308,3 +308,11 @@
   хранит камеру провинции при выходе (этап 30: `leaveProvince.camera`); манифесты `out/manifest-port-saves*.sha256` обновлены;
   `tests/port-saves.test.ts` зелёный (Loading OK, кадр Realm = порт, пересохранение = порт).
 - 2026-11-28, этап 33: допущение «люди-враги в тумане (Man_IsVisibleToPlayer = 1/2) рисуются, как свои» — неверно (✅ кадры эталона far0, walk4: 2 — не рисуется, 1 — Alfa); «видимость пересчитывается при рисовании» давала стоячий туман (кэш до смены числа построек). **Исправлено этапом 33** (`view/province/fog.ts`: `fogKey`, `manSight`; флажки в лесу — ветка +0xe8 cMan::Paint). `stages/33-feedback-3/out/feedback-a.md`.
+- 2026-11-28, **этап 34** (замечание 6, исправлено): Realm рисовал у отряда только фигурку `nepeseg.spn`. У оригинала
+  (`FUN_0812bfd0`/`FUN_0812bf60`/`FUN_0812cc80` 📖, ✅ кадры m2-sl-31, m3-l-22 этапа 10) у своих поверх — значки состава
+  `nepeseg{p,h,l,s,t}.raw`, у выделенного — `data/8/select.raw`. Правка: `port/src/view/realm/realm.ts` (`UNIT_MARKS`,
+  `unitMarks`, `UNIT_SELECT`, опция `sel` у `realmViewOf`), `app/session.ts` (выделение Realm в вид). Тест — `tests/realm-unit-marks.test.ts`.
+- 2026-11-28, **этап 34** (замечания 4, 5, 8, исправлено): `port/src/input/keys.ts` — буквы и цифры переводятся в eKeyCode по
+  `KeyboardEvent.code` (при русской раскладке, Option на macOS, Shift + цифра `key` давал символ вне KeyTableConvert — клавиши
+  молчали); `app/shell.ts` — цифра без Alt/Ctrl: Clear + набор (FUN_081e2330). Тесты — `tests/keys-layout.test.ts`,
+  e2e `keys-layout-game.spec.ts`.

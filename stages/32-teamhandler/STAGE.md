@@ -103,4 +103,6 @@ FUN_08180230) и клавиши групп.
   окон не тащатся. В `main` не слит, тег не ставился.
 
 ## Входящие
-—
+- 2026-11-28, **этап 34** (замечание 5, исправлено): цифра **без** Alt/Ctrl у оригинала — `FUN_081e2330` до switch:
+  `cProvince::vslot18` («труба» 0xf, Clear) и `FUN_081d0e20` (набор) 📖; в порте не было. `port/src/app/keygroups.ts`
+  (`GroupKey` `pick`), `app/shell.ts`; `tests/team.test.ts` — `groupKeyOf(5, 0)` теперь `pick`, не `null`.

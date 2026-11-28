@@ -190,7 +190,8 @@ export class AppSession {
 
   /** Вид Realm текущей партии (null — партии нет). */
   realmView(): RealmView | null {
-    return this.game ? realmViewOf(this.game.state, { manaGradient: this.params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1 }) : null;
+    return this.game ? realmViewOf(this.game.state, { manaGradient: this.params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1,
+      sel: this.shell.realmPanels?.sel }) : null; // этап 34: выделенный отряд — select.raw (FUN_0812cc80, +0x4d)
   }
 
   private hit(): ShellHit {

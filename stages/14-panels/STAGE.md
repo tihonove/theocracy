@@ -213,6 +213,9 @@
   no/attack/lens и выход из меню — на одном состоянии (второе — этап 16). Этап готов к приёмке менеджером спринта.
 
 ## Входящие
+- 2026-11-28, от этапа 34 (замечание 6): `port/src/app/panels/realm-lab.ts` — `realmPanelLabState` теперь считается до
+  `realmViewOf`, и вид получает выделение `sel: r.sel` (у выделенного отряда Realm — `data/8/select.raw`, `FUN_0812cc80` +0x4d;
+  ✅ кадр `work/14-panels/frames/trade-s5-days/unit-click1.png` — карта 100 %). Тесты `realm-panels-*` — зелёные.
 - 2026-11-26, от этапа 31 (кусок В): кнопки cVOBldMIB «+»/«−» в порте были перепутаны (`add: msg !== 0xc6`); по cVOBldMIB::Notify 0x80e1f70 чётное сообщение (pg1, верхняя, 0xc6 + 2j) ищет свободного человека касты → труба 0x1d (назначить), нечётное (pg2, нижняя) — убрать. Исправлено в `port/src/view/panels/province/palace.ts` (подсказки SubType/AddType были верные), тесты `panels-buttons`, `economy-panels` — на чётную кнопку; ✅ кадры `work/24-ui-tails/warn/governor` (нижняя — UnassignMan) и `work/31-ui-tails-2/tails/governor2` (верхняя — AssignMan).
 - 2026-11-26, от этапа 24 (кусок В2): «подсказка „You must complete the mission!“ в нижней полосе не рисуется» снято — серая Emulate окна выхода даёт `exitvo_mission` (конструктор cVOProvExit, +0x2a4), модальное окно в фокусе подсказки (`port/src/app/hover-help.ts`); сверено памятью эталона (`stages/24-ui-tails/src/help_panels.py provexit`). Подсказки элементов панелей людей и построек — `stages/24-ui-tails/out/scenarios.md`, кусок В2.
 - 2026-11-26, от этапа 24 (кусок В): подсказки наведения в нижней полосе экрана провинции рисуются (`port/src/app/hover-help.ts`, цикл FUN_080bb590; кадры эталона 100 % — `stages/24-ui-tails/out/scenarios.md`, кусок В): допущение «Подсказки нижней полосы … не реализованы» для провинции снято (Realm — нет). «„You must complete the mission!“ не рисуется» — **не снято** (окно выхода модально, строк кнопок окна нет).
