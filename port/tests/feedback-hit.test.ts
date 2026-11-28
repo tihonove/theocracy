@@ -15,7 +15,7 @@ import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts'
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryStore } from '../src/platform/store.ts';
 import { REGISTRY } from '../src/registry.ts';
-import { cellCenter, FAR, MAN_H, MAN_W, MAN_RECTS, manAtFar, manAtNear, manShift, mapWindow, menOnMap } from '../src/view/province/index.ts';
+import { cellCenter, FAR, radarPos, sceneMap, MAN_H, MAN_W, MAN_RECTS, manAtFar, manAtNear, manShift, mapWindow, menOnMap } from '../src/view/province/index.ts';
 import { BUILT_STATES } from '../states/built/index.ts';
 import { HIT_FOE_STATES } from '../states/built/hit-foe.ts';
 import { parseAddress } from '../src/lab/address.ts';
@@ -30,7 +30,7 @@ const src: StateSource = {
 const cat = buildCatalog(readOracleDescs());
 // без ИИ: враг стоит (с ИИ при входе он становится командиром и идёт к своим — сетка «двигалась бы»)
 const MODS = 'economy=original,combat=original,magic=original,realm=original,missions=original';
-const RIGHT = 2, F2 = 0x27, F1 = 0x26; // число: правая кнопка; eKeyCode F2 (KeyTableConvert)
+const RIGHT = 2, F2 = 0x27, F1 = 0x26, F3 = 0x28; // число: правая кнопка; eKeyCode F2 (KeyTableConvert)
 const TOWN25 = { x: 421, y: 358 }; // число: город 25 на карте Realm (tests/e2e/trade-realm.spec.ts)
 const FOE_AT = { x: 117, y: 206 }; // число: клетка врага состояния built/hit-foe (A1 эталона этапа 8)
 const SWORDSMAN = 26, SLAVE = 25; // число: касты Swordsman, Slave (CASTES)
@@ -204,5 +204,63 @@ describe('замечания 11, 12: правый щелчок по врагу',
     expect.soft(far.foe).toBe('attack');
     expect.soft(far.ground).not.toBe('attack');
     expect.soft(far.fog).not.toBe('attack'); // враг в тумане (Man_IsVisibleToPlayer = 2) — не под курсором
+  });
+
+  // Видимость (Man_IsVisibleToPlayer ≠ 2) у человека под курсором — FUN_081dd510 / FUN_081dd990 (валидатор №2): приказ правой,
+  // выделение левой, радар. Засада — живое состояние боя: hideTime ≠ 0, revealTime = 0 (fog.ts manSight) — подмостки теста.
+  const ambush = (m: Man) => { const rt = (m as { combat?: { rt?: { hideTime: number; revealTime: number } } }).combat?.rt; expect(rt).toBeDefined(); rt!.hideTime = 1; rt!.revealTime = 0; };
+
+  it('туман у приказа: правый по врагу в тумане (дальний) и в засаде (ближний) — «идти», по видимому — «атаковать»', async () => {
+    const app = await enter('hit-foe');
+    const own = ownOf(app), foe = foeOf(app), fogFoe = men(app).find(m => m.tribe === 1 && m.x === FOG_AT.x && m.y === FOG_AT.y)!;
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: тело своего — выделить
+    const c = screenOf(app, foe);
+    expect(rclick(app, { x: c.x, y: c.y - 15 }).map(x => x.type)).toEqual(['manAttack']); // число: тело видимого
+    ambush(foe);
+    expect(rclick(app, { x: c.x, y: c.y - 15 }).map(x => x.type)).toEqual(['manMove']); // засада — не под курсором
+    key(app, F2);
+    const fg = screenOf(app, fogFoe);
+    expect(rclick(app, { x: fg.x, y: fg.y - 1 }).map(x => x.type)).toEqual(['manMove']); // число: точка врага в тумане
+    const g = screenOf(app, men(app).find(m => m.tribe === 1 && m.x === 125 && m.y === 200)!); // число: видимый враг в стороне
+    expect(rclick(app, { x: g.x, y: g.y - 1 }).map(x => x.type)).toEqual(['manAttack']);
+  });
+
+  it('левый щелчок: свой по телу и голове выделяется; враг в засаде поверх своего не перехватывает щелчок (FUN_081dd510 + видимость)', async () => {
+    const app = await enter('hit-foe');
+    const own = ownOf(app), foe = foeOf(app);
+    for (const dy of [-15, -25]) { // число: тело, голова (выше клетки ног)
+      click(app, { x: 700, y: 500 }); // число: пустое место — снять
+      click(app, { ...screenOf(app, own), y: screenOf(app, own).y + dy });
+      expect(app.shell.prov!.selectedMen).toEqual([own.index]);
+    }
+    // свой — на 2 ряда выше врага в том же столбце: у ног своего (−3) рамки обоих накрывают точку, враг — позже по обходу
+    own.x = foe.x; own.y = foe.y - 2; // число: подмостки — свой вплотную над врагом
+    click(app, { x: 700, y: 500 }); // число: снять
+    const q = screenOf(app, own);
+    click(app, { x: q.x, y: q.y - 3 }); // число: у ног своего
+    expect(app.shell.prov!.selectedMen).toEqual([]); // видимый враг — под курсором он (последний по обходу), своего не выделить
+    ambush(foe);
+    click(app, { x: q.x, y: q.y - 3 });
+    expect(app.shell.prov!.selectedMen).toEqual([own.index]); // враг в засаде не под курсором — выделен свой
+  });
+
+  it('радар (F3): видимый враг — точка есть; в тумане и в засаде — точки нет', async () => {
+    const app = await enter('hit-foe');
+    key(app, F3);
+    expect(app.shell.prov!.viewId).toBe(2);
+    const p = prov(app), grid = sceneMap(app.res, p).grid, pos = radarPos(grid);
+    // точка человека на радаре — cRealRadarVO::vslot1: (x·4 − (y нечётн. ? 2 : 0))/3 + 2, 2y/3 + 2 (radar.ts)
+    const dot = (m: Man) => ({ x: pos.x + 2 + Math.trunc((m.x * 4 - (m.y & 1 ? 2 : 0)) / 3), y: pos.y + 2 + Math.trunc((m.y * 2) / 3) }); // число: radar.ts MAN_*
+    const drawn = (m: Man) => { // точка есть, если без человека пиксель другой
+      const at = dot(m), i = at.y * app.frame.width + at.x;
+      const a = app.render().px[i];
+      const hp = m.cur[0]; m.cur[0] = 0; const b = app.render().px[i]; m.cur[0] = hp;
+      return a !== b;
+    };
+    const foe = foeOf(app), fogFoe = men(app).find(m => m.tribe === 1 && m.x === FOG_AT.x && m.y === FOG_AT.y)!;
+    expect(drawn(foe)).toBe(true);
+    expect(drawn(fogFoe)).toBe(false);
+    ambush(foe);
+    expect(drawn(foe)).toBe(false);
   });
 });
