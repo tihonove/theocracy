@@ -94,8 +94,8 @@
 | [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 24 | 19 | 39 |
 | [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 11 | 7 | 4 |
 | [34-feedback-4](#этап-34-feedback-4) | [`stages/34-feedback-4/out/assumptions.md`](../../../stages/34-feedback-4/out/assumptions.md) | 11 | 3 | 5 |
-| [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 10 | 5 | 2 |
-| **всего** | 31 документов | 1445 | 517 | 573 |
+| [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 11 | 5 | 2 |
+| **всего** | 31 документов | 1446 | 517 | 573 |
 
 <a id="этап-5-core"></a>
 
@@ -4474,3 +4474,6 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
   входа или «с рамкой»): палатки ставятся у центра, до края спираль не доходит.
 - Не ❓, но не сверено эталоном: миссию 1 вводом в эталоне не проходил (бой на захват 5 Llama Lair); итог М1 в состояниях
   `fb35-m1-*` — правкой полей по записи С12 (✅ `enter-19-win`: 19 и жители — игроку, флаги М1 после выхода).
+- ❓ (разбор check №1, Б) После Province_ChangeOwner в открытой провинции (Man_CmdStop(1) людям нового владельца) порт в
+  m11/m12 тянет ГСЧ больше эталона (+171 против +19 за 35 кадров): поведение «стоп → отдых» в бою не сверено покадрово.
+  Код оставлен как у оригинала; `known` late-missions обновлены — `scenarios.md`, раздел «Сдвиг ГСЧ в late-missions».
