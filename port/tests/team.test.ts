@@ -209,7 +209,8 @@ describe('клавиши групп (FUN_081e1aa0 / FUN_081e2120): разбор 
     expect(groupKeyOf(2, ALT)).toEqual({ kind: 'recall', set: 0 });
     expect(groupKeyOf(11, ALT)).toEqual({ kind: 'recall', set: 9 });
     expect(groupKeyOf(11, CTRL | ALT)).toEqual({ kind: 'store', set: 9 }); // Ctrl — раньше Alt
-    expect(groupKeyOf(5, 0)).toBeNull();
+    expect(groupKeyOf(5, 0)).toEqual({ kind: 'pick', set: 3 }); // этап 34: цифра без Alt/Ctrl — Clear + набор (FUN_081e2330)
+    expect(groupKeyOf(5, SHIFT)).toEqual({ kind: 'pick', set: 3 }); // Shift не проверяется
     expect(groupKeyOf(0x14, ALT)).toEqual({ kind: 'workers' });
     expect(groupKeyOf(0x51, ALT | SHIFT)).toEqual({ kind: 'sameCaste' });
     expect(groupKeyOf(0xf, CTRL)).toEqual({ kind: 'kill' });
