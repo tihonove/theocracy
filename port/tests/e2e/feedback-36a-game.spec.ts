@@ -121,3 +121,61 @@ test('play.html: стройка выбирается щелчком по кле�
   await page.locator('#screen').screenshot({ path: info.outputPath('3-far.png') });
   expect(errors).toEqual([]);
 });
+
+// Кусок В (попутно к строке 15): правая кнопка в ближнем виде — постройка по клетке следа (FUN_081e0510, событие 2:
+// FUN_0813bde0 по клетке карты под точкой, как у левой и в дальнем виде) 📖. До правки — пиксель картинки стадии: сразу после
+// постановки (картинка грузится) правый щелчок рабом по стройке давал «идти». Проверка: раб назначен на стройку (workBuilding,
+// FUN_081c0d60 → AssignMan) и идёт к ней.
+test('play.html: правый щелчок выделенным рабом по только что поставленной стройке — раб идёт строить', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto('/play.html?mute');
+  await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+  await clickAt(page, 60, 261); // Prophecy
+  await expect(screen(page)).toHaveAttribute('data-screen', 'intro');
+  await clickAt(page, 464, 537); // Ok → провинция 25
+  await expect(screen(page)).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
+  await expect.poll(() => ev(page, `!!(${W}).theo.shell.prov`), { timeout: 60_000 }).toBe(true);
+  await page.waitForTimeout(800);
+  const n0 = await ev<number>(page, `(${W}).theo.game.state.save.game.realm.provinces.items[25].buildings.length`);
+  await clickAt(page, 371, 13); // Building Panel
+  await expect.poll(async () => (await prov(page)).child).toBe('build');
+  await expect.poll(() => ev(page, `!!(${W}).theo.shell.prov.slide?.anim`)).toBe(false);
+  await page.waitForTimeout(500);
+  await clickAt(page, 672, 58); // Lumberyard
+  await expect.poll(() => ev(page, `(${W}).theo.shell.prov.panels.placing`)).toBe(17); // число: тип Hut (Lumberyard)
+  const g = await pt(page, 320, 500);
+  await page.mouse.move(g.x, g.y); await page.waitForTimeout(300);
+  await clickAt(page, 320, 500); // поставить
+  await expect.poll(() => ev<number>(page, `(${W}).theo.game.state.save.game.realm.provinces.items[25].buildings.length`), { timeout: 10_000 }).toBe(n0 + 1);
+  const site = await ev<{ index: number; x: number; y: number }>(page,
+    `(() => { const b = (${W}).theo.game.state.save.game.realm.provinces.items[25].buildings.at(-1); return { index: b.index, x: b.x, y: b.y }; })()`);
+  expect(site).toMatchObject({ x: 40, y: 80 }); // число: как у эталона (oracle_bld: placed)
+  const v = (await prov(page)).view;
+
+  // свой незанятый раб на экране, подальше от стройки — выделить щелчком по телу
+  const cands = await ev<{ i: number; x: number; y: number }[]>(page, `(() => { const t = (${W}).theo, c = t.shell.prov, p = t.game.state.save.game.realm.provinces.items[25];
+    const out = [];
+    for (const m of p.men[0].singles) { if (m.building !== 0 || m.cur[0] <= 0 || m.x === 0xffff || m.workBuilding !== 0) continue; // работник без места работы
+      const x = m.x * 32 - (m.y & 1 ? 16 : 0) + 16 - c.view.x, y = m.y * 10 - c.view.y + ${WIN_Y} - 12;
+      if (x > 20 && x < 600 && y > 60 && y < 540 && Math.abs(x - 320) > 100) out.push({ i: m.index, x, y }); }
+    return out.slice(0, 12); })()`);
+  let slave = -1;
+  for (const m of cands) {
+    await clickAt(page, m.x, m.y);
+    const men = (await prov(page)).men;
+    if (men.length === 1 && men[0] === m.i) { slave = m.i; break; }
+  }
+  expect(slave).toBeGreaterThan(0);
+  expect((await prov(page)).view).toEqual(v); // камера не сдвинулась
+  // правый щелчок по правому углу ромба следа — мир (3983, 2430): клетка (41, 81) следа, но у картинки стадии 0 там нет
+  // пикселя (сверено в node: buildingAtMapCell против hit.ts buildingAt) — до правки было бы «идти»
+  const C = { x: 3983, y: 2430 }; // число: мир ближнего вида, угол следа стройки (40, 80)
+  await clickAt(page, C.x - v.x, C.y - v.y + WIN_Y, 'right');
+  const work = () => ev<number>(page, `(() => { const p = (${W}).theo.game.state.save.game.realm.provinces.items[25];
+    const all = [...p.men[0].groups.flatMap(g => [g.leader, ...g.members]), ...p.men[0].singles];
+    const m = all.find(m => m.index === ${slave}); return m ? m.workBuilding : -1; })()`);
+  await expect.poll(work, { timeout: 10_000 }).toBe(site.index);
+  expect(errors).toEqual([]);
+});

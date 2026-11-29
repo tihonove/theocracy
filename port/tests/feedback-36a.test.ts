@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { AppSession } from '../src/app/session.ts';
 import { nearClickCell, provInputIdle, provMouseDown, provMouseUpHit, type ProvCamLike, type ProvinceCtx } from '../src/app/province-input.ts';
-import { buildingAtMapCell } from '../src/app/combat-orders.ts';
+import { buildingAtMapCell, ordersAt, selectedOwn, type OrderCtx } from '../src/app/combat-orders.ts';
 import { BUILDING_TYPES, type Province } from '../src/core/index.ts';
 import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
 import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
@@ -22,7 +22,8 @@ import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { Resources } from '../src/view/index.ts';
 import { sideBuilding, sidePlaced } from '../src/view/panels/index.ts';
-import { buildingAt, buildingFile, buildingRect, cellCenter, mapWindow, sceneMap, screenFiles } from '../src/view/province/index.ts';
+import { buildingAt, buildingFile, buildingRect, cellCenter, manAtNear, mapWindow, menOnMap, sceneMap, screenFiles } from '../src/view/province/index.ts';
+import { combatPose } from '../src/app/combat-view.ts';
 import { footprintCells, footprintOf } from '../src/economy/place.ts';
 import { BUILT_STATES } from '../states/built/index.ts';
 import { FB36A_STATES, FB36_SITE } from '../states/built/feedback-36a.ts';
@@ -271,4 +272,68 @@ describe('боковая панель: 0x2a и 0x2c (cVOProvince::Notify 0xc2)',
     expect(sidePlaced({ open: true, child: 'build' })).toEqual({ open: true, child: 'men' });
     for (const child of ['men', 'bld', 'bldsel'] as const) expect(sidePlaced({ open: true, child })).toEqual({ open: true, child });
   });
+});
+
+// Правая кнопка в ближнем виде (FUN_081e0510, событие 2, mouseState 0) 📖: человек под курсором (+0x40e44) — раньше постройки;
+// иначе постройка, чей след занимает клетку карты под точкой (FUN_0813bde0(this + 0x102cd, &local_6c) — та же клетка local_6c,
+// что у левой кнопки и в дальнем виде) — «в здание» (0x1a); иначе «идти» (0x12). До правки куска В ближний вид брал пиксель
+// картинки стадии (hit.ts buildingAt): картинка не загружена / нет пикселя — «идти».
+describe('правая кнопка в ближнем виде: постройка — по клетке следа (кусок В)', () => {
+  async function setup(load: boolean) {
+    const s = await cat.find(e => e.id === 'built/fb36-site')!.load(src);
+    const p = s.save.game.realm.provinces.items[25]!;
+    const site = p.buildings.find(x => x.x === FB36_SITE.x && x.y === FB36_SITE.y)!;
+    const res = new Resources(files);
+    await res.load(screenFiles(p).filter(f => load || f !== buildingFile(site))); // без картинки стройки — как на странице до догрузки
+    const c: OrderCtx = { res, province: p, index: 25, playerTribe: 0, grid: sceneMap(res, p).grid }; // число: провинция 25, племя игрока 0
+    const slave = selectedOwn(c, menOnMap(p).filter(m => m.tribe === 0).map(m => m.index)).find(m => m.building === 0)!;
+    expect(slave).toBeTruthy();
+    return { p, res, site, c, slave };
+  }
+  /** Приказ правой по точке мира w (окно карты, камера — точка в середине окна); null — под точкой человек (он раньше постройки). */
+  function order(c: OrderCtx, sel: number, w: { x: number; y: number }) {
+    if (manAtNear(w, c.province, { pose: combatPose })) return null;
+    const win = mapWindow(false), view = { x: w.x - 300, y: w.y - 250 }; // число: точка — в середине окна
+    return ordersAt(c, [sel], { x: w.x - view.x + win.x, y: w.y - view.y + win.y }, view, win);
+  }
+
+  it('картинка стройки не загружена: правый щелчок по клеткам следа (центр и края ромба) — «в здание»', async () => {
+    const { p, res, site, c, slave } = await setup(false);
+    expect(res.has(buildingFile(site)!)).toBe(false);
+    let n = 0;
+    for (const q of footprintCells(site.type, site.x, site.y)) {
+      const m = cellCenter(q.x, q.y);
+      for (const [dx, dy] of [[0, 0], [-36, 0], [36, 0], [0, -11], [0, 11]]) { // число: центр и края ромба клетки 96 × 30
+        const w = { x: m.x + dx, y: m.y + dy };
+        expect(buildingAtMapCell(p, nearClickCell(w))?.index).toBe(site.index);
+        const o = order(c, slave.index, w);
+        if (!o) continue;
+        n++;
+        expect.soft(o, `(${w.x}, ${w.y})`).toEqual([{ type: 'manToBuilding', tribe: 0, province: 25, men: [slave.index], building: site.index }]);
+      }
+    }
+    expect(n).toBeGreaterThan(10); // число: проверено точек без людей
+    // мимо следа — «идти»
+    const away = cellCenter(FB36_SITE.x - 6, FB36_SITE.y + 4); // число: пустая клетка левее и ниже стройки
+    expect(order(c, slave.index, away)?.[0]?.type).toBe('manMove');
+  }, 120_000);
+
+  it('картинка загружена: где картинка и след расходятся — решает след (пиксель картинки вне следа — не постройка)', async () => {
+    const { p, res, site, c, slave } = await setup(true);
+    expect(res.has(buildingFile(site)!)).toBe(true);
+    const big = { x: 0, y: 0, w: 1 << 15, h: 1 << 15 }; // число: окно «весь мир» для проверки по картинке
+    const r = buildingRect(site);
+    let byCell = 0, byPicture = 0;
+    for (let y = r.y - 4; y < r.y + r.h + 4; y++) for (let x = r.x - 4; x < r.x + r.w + 4; x++) { // число: запас 4 пикс. вокруг
+      const cell = buildingAtMapCell(p, nearClickCell({ x, y }));
+      const pic = buildingAt({ x, y }, res, p, { x: 0, y: 0 }, big);
+      if ((cell?.index ?? null) === (pic?.index ?? null)) continue;
+      const o = order(c, slave.index, { x, y });
+      if (!o) continue;
+      if (cell) { byCell++; expect.soft(o, `след (${x}, ${y})`).toEqual([{ type: 'manToBuilding', tribe: 0, province: 25, men: [slave.index], building: cell.index }]); }
+      else { byPicture++; expect.soft(o[0]?.type, `картинка (${x}, ${y})`).toBe('manMove'); }
+    }
+    expect(byCell).toBeGreaterThan(0); // есть точки «след, но не картинка»
+    expect(byPicture).toBeGreaterThan(0); // и «картинка, но не след»
+  }, 120_000);
 });

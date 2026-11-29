@@ -7,7 +7,7 @@
 //     (FUN_081c20c0) — «атаковать» (FUN_080a8be0, userCmd 7) всем выделенным; иначе — «идти» в его клетку 📖 (FUN_081e0510,
 //     событие 2). Этап 33 (замечание 11): до него ближний вид брал только человека в клетке ног — щелчок по телу давал «идти».
 //     ✅ досъёмка В2 этапа 8 (probe-move-not-attack: щелчок мимо рамки по x — «идти») этому не противоречит;
-//   по постройке (картинка под точкой — ближний вид ❓, у оригинала FUN_0813bde0 — след в клетке карты) — «в здание»
+//   по постройке (след в клетке карты под точкой — FUN_0813bde0, ближний и дальний вид; этап 36: было — пиксель картинки) — «в здание»
 //     (Man_CmdToBuilding 0x80a89b0, userCmd 2): своя — войти, чужая — боец её захватит (6.4);
 //   иначе — «идти» в клетку людей под точкой (FUN_080a85d0, userCmd 1). Один или отряд (командир ведёт подчинённых сам —
 //     модуль боя) — одна команда; несколько без общего командира — групповой приказ FUN_081c0fb0 (mechanics.md §5.6 📖):
@@ -18,7 +18,7 @@
 
 import type { Building, Command, Man, Province, ProvinceTerrain, Tribe } from '../core/index.ts';
 import type { Resources } from '../view/resources.ts';
-import { buildingAt, CELL_H, CELL_W, cellIndex, FAR, inGrid, manAtFar, manAtNear, manCellToMapCell, manCellUnder, manToCell, menOnMap, sameSide, screenToWorld, type Grid, type Pt, type Rect } from '../view/province/index.ts';
+import { CELL_H, CELL_W, cellIndex, FAR, inGrid, manAtFar, manAtNear, manCellToMapCell, manCellUnder, manToCell, menOnMap, sameSide, screenToWorld, type Grid, type Pt, type Rect } from '../view/province/index.ts';
 import { FOOTPRINTS, footprintCells } from '../economy/index.ts';
 import { passable } from '../combat/index.ts';
 import { combatPose } from './combat-view.ts';
@@ -103,10 +103,13 @@ export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, 
   if (far) return ordersAtFar(c, men, pt, view, win);
   const base = { tribe: c.playerTribe, province: c.index };
   const idx = men.map(m => m.index);
-  const t = manAtNear(screenToWorld(pt, view, win), c.province, { pose: combatPose, sight: c.sight }); // +0x40e44 — FUN_081dd510
+  const w = screenToWorld(pt, view, win);
+  const t = manAtNear(w, c.province, { pose: combatPose, sight: c.sight }); // +0x40e44 — FUN_081dd510
   if (t) return manOrder(c, men, t);
-  const cell = manCellUnder(pt, view, win);
-  const b = buildingAt(pt, c.res, c.province, view, win);
+  const cell = manCellUnder(pt, view, win), uv = uvCell(w.x, w.y);
+  // постройка — по клетке карты под точкой (FUN_0813bde0 → FUN_081b4770, как в дальнем виде и у левой кнопки), не по пикселю
+  // картинки стадии 📖 (этап 36: картинка новой стройки грузится асинхронно — щелчок давал «идти»)
+  const b = uv.x >= 0 && uv.y >= 0 ? buildingAtMapCell(c.province, manToCell(uv.x, uv.y)) : null; // за картой построек нет
   if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];
   if (c.grid) { const mc = manCellToMapCell(cell.x, cell.y); if (!inGrid(c.grid, mc.x, mc.y)) return []; }
   return moveOrders(c, men, cell);
