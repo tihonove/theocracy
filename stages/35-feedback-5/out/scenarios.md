@@ -104,3 +104,28 @@
 Остаток m11/m12 ❓: у оригинала тот же вызов; порт после стопа 227 людей тянет на ~0,7 числа на человека больше за 24 кадра —
 поведение «стоп → отдых» в бою (combat/orders.ts CMD.stop, FUN_080aa400; Man_GoToWork) — кандидат на разбор с покадровой
 записью эталона. Тест на правку — сами `known`: откат `realm/province.ts` к `34351279^` → 4 красных.
+
+## Строка 14 — выжившие мутации валидатора №1 (заход 2, Б)
+Код поведения не менялся; в `port/src/economy/place.ts` только `export` у `spiralSteps` и `spiral` (для теста формы спирали).
+Новые тесты: `port/tests/feedback-35b-place.test.ts` (по коду оригинала 📖) и тест «Finish М1 … Man_CmdStop» в
+`port/tests/feedback-35a.test.ts`. Каждая мутация внесена, прогон `feedback-35b-place` + `feedback-35b` (A1 — `feedback-35a`),
+затем откат:
+| Мутация | Тест | Откат |
+|---|---|---|
+| C7 нет `mixLeaveOrder` у Place палатки | «C7: … по одному Rnd на место выхода, на каждую палатку» (FUN_081b0410: n = числу мест выхода Tent; две палатки — 2n) | 1 красный |
+| C8 место палатки без следа поставленных | «C8: две палатки встают в разные места» | 1 красный |
+| C10 сторона кольца `2r + 1` | «C10, C6: спираль…» — первые 12 клеток FUN_0813be60: r = 1 от c − 1: −W, −W, +(W+1), +(W+1), +W, +W, −(W+1), −(W+1); r = 2 от c − 2; центр не проверяется | 1 красный |
+| C6 `i <= last` | тот же тест: клетка с индексом `last` (local_1c) не проверяется | 1 красный |
+| B8 нет `skip(tribe)` в выселении | «B8: племя, пропущенное расстановкой, из палатки не выселяется» | 1 красный |
+| B11 мёртвые встают | «B11: мёртвый в палатке выселяется, но на карту не встаёт» | 1 красный |
+| B5 нет `unk100 = 0` | «B5, B7: … +0x100 0, placed = 24» | 1 красный |
+| B7 нет `placed++` | тот же тест (`r.placed`) | 1 красный |
+| B12 нет `notFound++` | «B12: встать негде — notFound = 24» | 1 красный |
+| A1 (строка 13) нет `Man_CmdStop` своим в `changeOwnerMen` | `feedback-35a`: «Finish М1 … своим людям в 19 — userCmd 0xd в кадре смены владельца» | 1 красный |
+
+Манифест `manifest-oracle-b.sha256`: пути — от `~/workspace/theocracy/work/` (как `workDir()` тестов); тесты его не читают,
+`before.tsg`/`after.tsg`/`game.log` берутся из `work/35-feedback-5/b/oracle/tent-own2/`.
+
+Прогнано после: `tsc` (чисто); vitest — `feedback-35a`, `feedback-35b`, `feedback-35b-place`, `placemen`, `economy-place`,
+`camp`, `tent-frames`, `tent-hand`, `tent-lab`, `combat-rng-exact`, `playthrough/play-chain`, `magic-exact`, `late-missions`,
+`balance-constants`, `boundaries`, `assumptions`, `playthrough-assumptions`: 17 файлов, 199 тестов, зелёные.

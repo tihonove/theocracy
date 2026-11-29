@@ -15,6 +15,7 @@ import { CASTES, loadGame, menOf, saveGame, type Province, type SimContext } fro
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { changeOwner } from '../src/realm/province.ts';
+import { liveOf } from '../src/combat/live.ts';
 import { workDir } from './lib/data.ts';
 import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
 import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
@@ -32,6 +33,7 @@ const LOAD = { x: 43, y: 291 }, SLOT1 = { x: 400, y: 156 }; // число: кн�
 const TOWN19 = { x: 400, y: 327 }; // число: город 19 на карте Realm (С12 enter-19-win, src/oracle/capture.txt)
 const WIN_OK = { x: 463, y: 537 }, STAT_OK = { x: 400, y: 424 }; // число: Ok окна миссии/итога, Ok окна Victory (capture.txt)
 const MAX_FRAMES = 600; // число: предел кадров провинции
+const STOP = 0xd; // число: userCmd «стоп» (Man_CmdStop 📖)
 const ORACLE_BEFORE = join(workDir(), '35-feedback-5/e35-capture/save00.tsg');
 const ORACLE_AFTER = join(workDir(), '0-oracle/runs/e35-capture/save/save01.tsg');
 
@@ -101,6 +103,27 @@ describe('строка 13: М1 «9 холмов» — Finish → Province_Change
     expect(own.Lama).toBe(BEFORE_7.Lama);
     expect(own.LamaDriver).toBeUndefined();
     expect((own.Spearman ?? 0) + (own.Archer ?? 0) + (own.Swordsman ?? 0)).toBeLessThanOrEqual(24); // число: только свой отряд (24)
+  }, 240_000);
+
+  it('Finish М1 (Province_ChangeOwner шаг 4): своим людям в 19 — Man_CmdStop(1) (userCmd 0xd) в кадре смены владельца', async () => {
+    const s0 = await buildCatalog(readOracleDescs()).find(e => e.id === 'built/fb35-m1-won')!.load(src);
+    const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
+    await app.importSave(saveGame(s0), 0);
+    click(app, LOAD); await app.settled(); app.tick(0);
+    click(app, SLOT1); await app.settled(); app.tick(0);
+    click(app, TOWN19, RIGHT); await app.settled(); app.tick(0);
+    const p = () => app.game!.state.save.game.realm.provinces.items[NINE_HILLS];
+    const own = new Set(menOf(p().men[0]).map(m => m.index)); // свой отряд у входа (24)
+    expect(own.size).toBeGreaterThan(0);
+    let stops: number[] | null = null;
+    for (let k = 0; k < MAX_FRAMES && stops === null && app.shell.screen === 'game'; k++) {
+      if (app.missionWins.modal) { click(app, WIN_OK); await app.settled(); continue; }
+      app.tick(FRAME);
+      if (p().owner === 0) stops = menOf(p().men[0]).filter(m => own.has(m.index) && m.cur[0] > 0).map(m => liveOf(m).mv.userCmd?.cmd ?? -1); // число: игрок 0
+    }
+    expect(stops).not.toBeNull();
+    expect(stops!.length).toBeGreaterThan(0);
+    expect(new Set(stops)).toEqual(new Set([STOP])); // до правки строки 13 (Realm без шва) — стопа не было
   }, 240_000);
 
   it('шов: Realm changeOwner открытой провинции отдаёт людей модулю боя (BattleOps.changeOwnerMen с флагом); закрытой — нет', async () => {

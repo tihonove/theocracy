@@ -250,7 +250,7 @@ const TENT = BUILDING_TYPES.indexOf('Tent');
 
 /** Сдвиги линейного индекса клетки по направлениям cMap+0x40074 (FUN_080781d0) 📖, раскладка — view/province/fog.ts:
  *  1 — вправо-вверх −W, 3 — вправо-вниз W+1, 5 — влево-вниз W, 7 — влево-вверх −(W+1); 6 — влево −1. */
-const spiralSteps = (w: number): { ring: number[]; next: number } => ({ ring: [-w, w + 1, w, -(w + 1)], next: -1 }); // число: направления 1, 3, 5, 7 и 6
+export const spiralSteps = (w: number): { ring: number[]; next: number } => ({ ring: [-w, w + 1, w, -(w + 1)], next: -1 }); // число: направления 1, 3, 5, 7 и 6
 const SPIRAL_RINGS = 0x65; // число: FUN_0813be60 — local_20 < 0x65
 
 /** FUN_0813c010 «Tent-Placer» (конец FUN_0813c120 при входе в провинцию, после Place остальных построек) 📖: центр —
@@ -288,7 +288,7 @@ export function tentCenter(p: Province, t: { w: number; h: number }): { x: numbe
   return { x: Math.trunc((sx >>> 0) / n), y: Math.trunc((sy >>> 0) / n) };
 }
 /** Спираль FUN_0813be60 от индекса `i`: первая клетка, где `fits` даёт место. */
-function spiral<T>(i: number, ring: readonly number[], next: number, last: number, fits: (i: number) => T | null): T | null {
+export function spiral<T>(i: number, ring: readonly number[], next: number, last: number, fits: (i: number) => T | null): T | null {
   for (let r = 0; r < SPIRAL_RINGS; r++) {
     for (const d of ring) for (let k = 0; k < 2 * r; k++) { // число: 2r клеток на сторону кольца
       if (i >= 0 && i < last) { const v = fits(i); if (v) return v; }
