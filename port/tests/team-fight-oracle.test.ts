@@ -41,7 +41,7 @@ describe.skipIf(!have)('построение из окна в деле: люди
     const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY);
     await newGame(app);
     if (!app.shell.prov!.panel) replay(app, ['key space']);
-    expect(fixBarrierMen(app, rows, PROV)).toEqual([55, 56, 762]); // число: люди на барьерах init.dat
+    expect(fixBarrierMen(app, rows, PROV)).toEqual([]); // этап 36: 55, 56, 762 на барьерах init.dat при входе переносит FUN_081cd500 — в клетки первого снимка эталона (до этапа 36 — [55, 56, 762])
     const plan = planOf(steps.slice(1), rows, HERO, DIRECT);
     console.log('кадры ввода:', plan.map(p => `${p.tag}@${p.at}`).join(', '));
     // у каждого шага окна и приказа — след в трассе (иначе план не по эталону)

@@ -1,0 +1,22 @@
+# Строка 16 (этап 36, Б): рамка march, правый клик ВНУТРИ рамки выделенных (200, 300) — все в одну клетку (FUN_081c0fb0),
+# через 0,5 с Escape, save: в сохранении все в клетке щелчка (cMan::ChangeToEmuMode).
+move 400 560
+sleep 0.5
+move 25 185
+sleep 0.3
+down
+sleep 0.2
+move 100 250
+sleep 0.2
+move 200 320
+sleep 0.2
+move 310 375
+sleep 0.5
+up
+sleep 1
+rclick 200 300
+sleep 0.5
+shot going
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2

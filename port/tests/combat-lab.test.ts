@@ -149,15 +149,15 @@ describe('действия вида → команды модуля боя → �
     const app = await AppSession.open(s.files);
     const p = prov(s), store = p.buildings.find(b => b.index === 468)!; // число: Small Store (маршрут R8)
     expect(store).toBeTruthy();
-    const { buildingImagePos, buildingFile } = await import('../src/view/province/index.ts');
+    const { buildingFile, cellCenter } = await import('../src/view/province/index.ts');
+    const { footprintCells } = await import('../src/economy/index.ts');
     await app.res.load([buildingFile(store)!, p.mapFile.replace(/[\s\0]+$/, '')]);
     const cam = combatCamera(s.state, PROV, [], sceneMap(app.res, p).grid);
     void cam;
-    // точка внутри картинки склада при камере на складе
-    const fr = app.res.sprite(buildingFile(store)!).sprite.frames[0], q = buildingImagePos(store);
-    let hit: { x: number; y: number } | null = null;
-    for (let y = 0; y < fr.height && !hit; y += 2) for (let x = 0; x < fr.width && !hit; x += 2) if (fr.pixels[y * fr.width + x]) hit = { x, y };
-    const view = { x: q.x + fr.x + hit!.x - 300, y: q.y + fr.y + hit!.y - 200 }; // число: точка склада в (300, 230) кадра
+    // точка — центр клетки следа склада (этап 36: правая кнопка ищет постройку по клетке следа, FUN_0813bde0, а не по
+    // пикселю картинки — первый пиксель картинки сверху, крыша, лежит вне следа)
+    const hit = cellCenter(footprintCells(store.type, store.x, store.y)[0].x, footprintCells(store.type, store.x, store.y)[0].y);
+    const view = { x: hit.x - 300, y: hit.y - 200 }; // число: точка склада в (300, 230) кадра
     const r = await frameClick(s, PROV, sel, { x: 300, y: 230 }, 2, false, { x: view.x, y: view.y }); // число: правая кнопка; точка
     expect(r.cmds).toEqual([{ type: 'manToBuilding', tribe: 0, province: PROV, men: sel, building: 468 }]);
     await sendAndStep(s, r.cmds);

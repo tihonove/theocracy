@@ -1,0 +1,32 @@
+# Строка 16 (этап 36, Б): малая группа (рамка (180,270)–(240,320), меньше 11 человек), правый клик (450, 470), через 2 с
+# Escape, снова в провинцию, кадры, Escape и save.
+move 400 560
+sleep 0.5
+move 180 270
+sleep 0.3
+down
+sleep 0.2
+move 210 295
+sleep 0.2
+move 240 320
+sleep 0.5
+up
+sleep 1
+rclick 450 470
+sleep 2
+shot going
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+shot realm-1
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 0.5
+shot reenter-0
+sleep 2
+shot reenter-2
+sleep 3
+shot reenter-5
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2

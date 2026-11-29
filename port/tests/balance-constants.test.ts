@@ -45,7 +45,7 @@ export const SPRINT4_FILES = [
     'src/sound/music.ts', 'src/sound/server.ts', 'src/sound/table.gen.ts', 'src/view/panels/province/bld-select.ts',
     'src/view/panels/province/help.ts', 'src/view/panels/province/info-help.ts', 'src/view/panels/windows/teamhandler.ts',
     'src/view/province/anim-tables.gen.ts', 'src/view/province/anim.ts', 'src/view/province/birds.ts', 'src/view/province/bldanim.ts',
-    'src/view/province/msgbar.ts', 'src/view/province/ufoanim.ts', 'states/built/anim.ts', 'states/built/feedback-34b.ts', 'states/built/feedback-35a.ts', 'states/built/feedback-35b.ts', 'states/built/keys-34.ts', 'states/built/realm-marks.ts', 'states/built/bldsel.ts',
+    'src/view/province/msgbar.ts', 'src/view/province/ufoanim.ts', 'states/built/anim.ts', 'states/built/feedback-34b.ts', 'states/built/feedback-35a.ts', 'states/built/feedback-35b.ts', 'states/built/feedback-36a.ts', 'states/built/feedback-36b.ts', 'states/built/keys-34.ts', 'states/built/realm-marks.ts', 'states/built/bldsel.ts',
     'states/built/dragon.ts', 'states/built/far-select.ts', 'states/built/food-window.ts', 'states/built/help-spells.ts',
     'states/built/help.ts', 'states/built/keysel.ts', 'states/built/landing.ts', 'states/built/lightning.ts', 'states/built/msgbar.ts',
     'states/built/music.ts', 'states/built/punt.ts', 'states/built/slide.ts', 'states/built/sound.ts', 'states/built/team.ts',

@@ -122,7 +122,11 @@ describe('FUN_081ca040 (начало) + FUN_081ce810: люди палатки п
   });
   it('B12: встать негде — «Couldn\'t find place for man leaved building»: notFound = 24, люди без места', async () => {
     const { s, r } = await placed(undefined, undefined, true);
-    expect(r.notFound).toBe(FB35_ARMY);
+    // этап 36: люди с местом (командиры и одиночки без места работы) тоже встают по очереди (FUN_081cd500) — встать негде,
+    // «cProvince::PlaceMan : Couldn't find place for man»: каждый из них — тоже в счётчике
+    const standing = prov(s).men.flatMap(l => (l ? [...l.groups.map(g => g.leader), ...l.singles] : []))
+      .filter(m => m.x !== VOID && m.building === 0 && m.cur[0] > 0 && m.doing !== 2 && m.doing !== 10 && !(m.workBuilding && prov(s).buildings.some(b => b.index === m.workBuilding))); // число: doing 2 умирает, 10 призрак
+    expect(r.notFound).toBe(FB35_ARMY + standing.length);
     const tent = tentsOf(s)[0];
     expect(menOf(prov(s).men[0]).filter(m => m.unk100 === tent.index && m.x === VOID && m.voidPosReason === FROM_BUILDING).length).toBe(FB35_ARMY);
   });

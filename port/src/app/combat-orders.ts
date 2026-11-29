@@ -7,18 +7,20 @@
 //     (FUN_081c20c0) — «атаковать» (FUN_080a8be0, userCmd 7) всем выделенным; иначе — «идти» в его клетку 📖 (FUN_081e0510,
 //     событие 2). Этап 33 (замечание 11): до него ближний вид брал только человека в клетке ног — щелчок по телу давал «идти».
 //     ✅ досъёмка В2 этапа 8 (probe-move-not-attack: щелчок мимо рамки по x — «идти») этому не противоречит;
-//   по постройке (картинка под точкой — ближний вид ❓, у оригинала FUN_0813bde0 — след в клетке карты) — «в здание»
+//   по постройке (след в клетке карты под точкой — FUN_0813bde0, ближний и дальний вид; этап 36: было — пиксель картинки) — «в здание»
 //     (Man_CmdToBuilding 0x80a89b0, userCmd 2): своя — войти, чужая — боец её захватит (6.4);
 //   иначе — «идти» в клетку людей под точкой (FUN_080a85d0, userCmd 1). Один или отряд (командир ведёт подчинённых сам —
 //     модуль боя) — одна команда; несколько без общего командира — групповой приказ FUN_081c0fb0 (mechanics.md §5.6 📖):
 //     каждому своя клетка со смещением от центра рамки выделенных (n ≥ 11 — рамка 64k×40k, k = ⌊√n⌋); щелчок внутри
-//     рамки выделенных — все в точку щелчка. Проверка «клетка карты цели непроходима — смещение 0» — по сетке карты только
-//     «вне карты» ❓ (тип клетки DAT_084c9320 в виде не хранится).
+//     рамки выделенных — все в точку щелчка; клетка карты цели вне карты или непроходима (байт клетки с флагами построек и
+//     края — DAT_084c9320) — смещение 0, в клетку щелчка (этап 36, замечание 16: ✅ b34-march-esc — 11 из 41 у эталона в
+//     клетке щелчка).
 
-import type { Building, Command, Man, Province, Tribe } from '../core/index.ts';
+import type { Building, Command, Man, Province, ProvinceTerrain, Tribe } from '../core/index.ts';
 import type { Resources } from '../view/resources.ts';
-import { buildingAt, CELL_H, CELL_W, FAR, inGrid, manAtFar, manAtNear, manCellToMapCell, manCellUnder, manToCell, menOnMap, sameSide, screenToWorld, type Grid, type Pt, type Rect } from '../view/province/index.ts';
+import { CELL_H, CELL_W, cellIndex, FAR, inGrid, manAtFar, manAtNear, manCellToMapCell, manCellUnder, manToCell, menOnMap, sameSide, screenToWorld, type Grid, type Pt, type Rect } from '../view/province/index.ts';
 import { FOOTPRINTS, footprintCells } from '../economy/index.ts';
+import { passable } from '../combat/index.ts';
 import { combatPose } from './combat-view.ts';
 import { canAttack } from './panels/cursors.ts';
 
@@ -34,6 +36,9 @@ export interface OrderCtx {
   playerTribe: number;
   /** Сетка карты (для проверки «цель на карте»); нет — без проверки. */
   grid?: Grid;
+  /** Клетки карты с флагами (постройки 0x40, край 0x80 — app/terrain.ts): групповой приказ — «клетка цели непроходима»
+   *  (FUN_081c0fb0, DAT_084c9320); нет — только «вне карты». */
+  terrain?: ProvinceTerrain;
   /** Племена партии (союз — отношение 5); нет — чужой всякий не игрок. */
   tribes?: readonly Tribe[];
   /** Видимость человека игроку — Man_IsVisibleToPlayer (fog.ts manSight; 2 — не виден: не под курсором, FUN_081dd510 /
@@ -63,8 +68,9 @@ export function uvCell(X: number, Y: number): Pt {
   return { x: Math.floor((a - b) / 2), y: a + b + 1 }; // число: FUN_081c0fb0 — x = ⌊(a−b)/2⌋
 }
 
-/** FUN_081c0fb0: клетки назначения группе по клетке щелчка (x, y). */
-export function groupTargets(men: readonly Man[], cell: Pt, grid?: Grid): Map<number, Pt> {
+/** FUN_081c0fb0: клетки назначения группе по клетке щелчка (x, y). `terrain` — байты клеток карты: цель в непроходимой
+ *  клетке (DAT_084c9320 по байту с флагами) — смещение 0 (клетка щелчка) 📖 ✅ b34-march-esc. */
+export function groupTargets(men: readonly Man[], cell: Pt, grid?: Grid, terrain?: ProvinceTerrain): Map<number, Pt> {
   const out = new Map<number, Pt>();
   const pts = men.map(m => uvPx(m.x, m.y));
   const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
@@ -79,7 +85,11 @@ export function groupTargets(men: readonly Man[], cell: Pt, grid?: Grid): Map<nu
     if (W) dx = Math.trunc((dx * W2) / W);
     if (H) dy = Math.trunc((dy * H2) / H);
     let t = inside ? cell : uvCell(click.x + dx, click.y + dy);
-    if (grid) { const mc = manCellToMapCell(t.x, t.y); if (!inGrid(grid, mc.x, mc.y)) t = cell; }
+    if (grid) {
+      const mc = manCellToMapCell(t.x, t.y);
+      if (!inGrid(grid, mc.x, mc.y)) t = cell;
+      else if (terrain && !passable(terrain.flags[cellIndex(grid, mc.x, mc.y)])) t = cell; // этап 36: непроходимая — смещение 0
+    }
     out.set(m.index, t);
   });
   return out;
@@ -93,10 +103,13 @@ export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, 
   if (far) return ordersAtFar(c, men, pt, view, win);
   const base = { tribe: c.playerTribe, province: c.index };
   const idx = men.map(m => m.index);
-  const t = manAtNear(screenToWorld(pt, view, win), c.province, { pose: combatPose, sight: c.sight }); // +0x40e44 — FUN_081dd510
+  const w = screenToWorld(pt, view, win);
+  const t = manAtNear(w, c.province, { pose: combatPose, sight: c.sight }); // +0x40e44 — FUN_081dd510
   if (t) return manOrder(c, men, t);
-  const cell = manCellUnder(pt, view, win);
-  const b = buildingAt(pt, c.res, c.province, view, win);
+  const cell = manCellUnder(pt, view, win), uv = uvCell(w.x, w.y);
+  // постройка — по клетке карты под точкой (FUN_0813bde0 → FUN_081b4770, как в дальнем виде и у левой кнопки), не по пикселю
+  // картинки стадии 📖 (этап 36: картинка новой стройки грузится асинхронно — щелчок давал «идти»)
+  const b = uv.x >= 0 && uv.y >= 0 ? buildingAtMapCell(c.province, manToCell(uv.x, uv.y)) : null; // за картой построек нет
   if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];
   if (c.grid) { const mc = manCellToMapCell(cell.x, cell.y); if (!inGrid(c.grid, mc.x, mc.y)) return []; }
   return moveOrders(c, men, cell);
@@ -119,7 +132,7 @@ function moveOrders(c: OrderCtx, men: readonly Man[], cell: Pt): Command[] {
   const chosen = new Set(men.map(m => m.index));
   const free = men.filter(m => { const l = leaderOf(c.province, m); return !l || !chosen.has(l.index); }); // член отряда с выделенным командиром — ведёт командир
   if (free.length === 1) return [{ type: 'manMove', ...base, men: [free[0].index], x: cell.x, y: cell.y }];
-  const t = groupTargets(free, cell, c.grid);
+  const t = groupTargets(free, cell, c.grid, c.terrain);
   return free.map(m => ({ type: 'manMove', ...base, men: [m.index], x: t.get(m.index)!.x, y: t.get(m.index)!.y }));
 }
 

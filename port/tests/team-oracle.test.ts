@@ -105,7 +105,7 @@ describe('группы клавишами и строй: память этало
     const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY);
     await newGame(app);
     if (!app.shell.prov!.panel) key(app, SPACE);
-    expect(fixBarrierMen(app, rows, 25)).toEqual([55, 56, 762]); // число: провинция 25; люди на барьерах init.dat (tests/lib/team-trace.ts)
+    expect(fixBarrierMen(app, rows, 25)).toEqual([]); // этап 36: 55, 56, 762 на барьерах init.dat при входе переносит FUN_081cd500 — в клетки первого снимка эталона (до этапа 36 — [55, 56, 762])
     const before = all.slice(1, all.findIndex(s => s.tag === 'reentered'));
     const plan = planOf(before, rows, HERO);
     for (const t of ['group', 'form-2', 'form-3', 'form-4', 'turn-j', 'turn-b', 'turn-b2', 'form-1']) expect(plan.find(p => p.tag === t)?.e ?? null).not.toBeNull();

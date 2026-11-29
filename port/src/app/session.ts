@@ -62,7 +62,7 @@ import { slideViewMessage } from './side-slide.ts';
 import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
-import type { SettingsUi } from '../view/panels/index.ts';
+import { sidePlaced, type SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
@@ -255,7 +255,9 @@ export class AppSession {
     const sc = screenOf(this.game!.state, i);
     // этап 33: человек под курсором — только видимый игроку (Man_IsVisibleToPlayer ≠ 2: туман, как у кадра провинции)
     const sight = this.sightOf(sc);
-    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid, tribes: this.game!.state.save.game.tribes, ...(sight ? { sight } : {}) };
+    // этап 36: клетки карты с флагами (постройки, край) — групповой приказ не шлёт в непроходимую клетку (FUN_081c0fb0)
+    const terrain = this.res.has(mapPath(sc.province)) ? provinceTerrain(this.res, sc.province, this.game!.state.edgeFramed ?? true) : undefined;
+    return { res: this.res, province: sc.province, index: i, playerTribe: sc.people?.playerTribe ?? 0, grid: sceneMap(this.res, sc.province).grid, tribes: this.game!.state.save.game.tribes, ...(terrain ? { terrain } : {}), ...(sight ? { sight } : {}) };
   }
 
   /** Этап 33: видимость людей игроку (Man_IsVisibleToPlayer — fog.ts manSight, тем же туманом, что кадр провинции): для
@@ -785,7 +787,8 @@ export class AppSession {
     const prov = this.shell.prov;
     if (!prov || !this.game) return;
     const vm = slideViewMessage(prov.panel, prov);
-    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...(prov.panels ?? panelsIdle(prov.panel)), placing: null, choosing: false, placingCaste: null, gridReleased: false } } };
+    const pn = prov.panels ?? panelsIdle(prov.panel);
+    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...pn, side: sidePlaced(pn.side), placing: null, choosing: false, placingCaste: null, gridReleased: false } } };
     this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
     for (const act of vm.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
   }

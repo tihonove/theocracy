@@ -30,14 +30,14 @@
 // Escape (eKeyCode 1, FUN_081e72f0): без врагов в провинции (vslot43 = hostilesPresent = 0) — выход в Realm; с врагами
 //   оригинал спрашивает (окно cVOProvExit) — этап 14: src/app/panels/windows.ts, решает оболочка (shell.ts).
 
-import { menOf, type Building, type GameState, type Man, type Province } from '../core/index.ts';
+import { menOf, type GameState, type Man, type Province } from '../core/index.ts';
 import type { Region } from '../input/index.ts';
 import { combatPose } from './combat-view.ts';
 import type { Resources } from '../view/resources.ts';
 import { buildingAtMapCell, uvCell } from './combat-orders.ts';
 import { selAdd, selAlive, selCompact, selRemove, selSet, selSlotsOf, type SelSlots } from './selection.ts';
 import {
-  boundView, buildingAt, CELL_H, CELL_W, FAR, farToNear, manAtFar, manAtNear, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
+  boundView, CELL_H, CELL_W, FAR, farToNear, manAtFar, manAtNear, manToCell, mapWindow, menInSelection, menInSelectionFar, nearToFar, TOP_BUTTONS, VIEW_FAR, VIEW_MAP,
   VIEW_NEAR, worldPx, type Grid, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
@@ -215,20 +215,21 @@ function toNear(c: ProvCamLike, p: Pt): Pt {
 function manAtWorld(prov: Province, w: Pt, sight?: (m: Man) => number): Man | null {
   return manAtNear(w, prov, { pose: combatPose, sight }); // рамка от точки со сдвигом идущего (FUN_080991d0)
 }
-function buildingAtWorld(res: Resources, prov: Province, w: Pt): Building | null {
-  const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)
-  const win = { x: w.x - R, y: w.y - R, w: R + R, h: R + R };
-  return buildingAt(w, res, prov, { x: win.x, y: win.y }, win);
-}
 
 /** Отпускание мыши (FUN_081e0510, событие 1): рамка или щелчок → выделение (набор SelectedMen — app/selection.ts). */
 export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, qualifier: number, ctx: ProvinceCtx): T {
-  if (button !== LEFT) return c;
+  return provMouseUpHit(c, p, button, qualifier, ctx).cam;
+}
+
+/** То же, что provMouseUp, и `bldClick` — щелчок пришёлся на свою постройку (FUN_081e0510, событие 1: FUN_080bb1c0 и
+ *  сообщение 0x2a боковой панели — при каждом таком щелчке, даже если постройка уже выбрана 📖; этап 36, строка 15). */
+export function provMouseUpHit<T extends ProvCamLike>(c: T, p: Pt, button: number, qualifier: number, ctx: ProvinceCtx): { cam: T; bldClick: boolean } {
+  if (button !== LEFT) return { cam: c, bldClick: false };
   const i = c.input ?? provInputIdle();
-  if (c.viewId === VIEW_MAP || i.mouse !== 0 || !i.drag) return withInput(c, x => ({ ...x, drag: null }));
+  if (c.viewId === VIEW_MAP || i.mouse !== 0 || !i.drag) return { cam: withInput(c, x => ({ ...x, drag: null })), bldClick: false };
   const r = selRect(c, p)!, thr = c.viewId === VIEW_FAR ? DRAG_MIN_FAR : DRAG_MIN_NEAR;
   const add = (qualifier & SHIFT) !== 0, far = c.viewId === VIEW_FAR, prov = ctx.province, pose = { pose: combatPose, sight: ctx.sight };
-  let slots = selSlotsOf(c), bld = c.selectedBuilding;
+  let slots = selSlotsOf(c), bld = c.selectedBuilding, bldClick = false;
   if (r.w >= thr && r.h >= thr) {
     // рамка (команда 0xb — Clear, затем обход; с Shift 0xd — без Clear): ближний — FUN_081dde10, дальний — FUN_081de1f0 📖;
     // каждый — Add (FUN_081c03f0) по порядку обхода
@@ -237,28 +238,36 @@ export function provMouseUp<T extends ProvCamLike>(c: T, p: Pt, button: number, 
     for (const m of got) slots = selAdd(slots, m, prov);
   } else {
     // щелчок: человек под курсором (+0x40e44: ближний — рамка касты, дальний — FUN_081dd990) своего племени — команда 8
-    // (Clear + Add), с Shift — 10 (снять, если выделен, иначе Add); иначе своя постройка в клетке — выделить её и снять людей
+    // (Clear + Add), с Shift — 10 (снять, если выделен, иначе Add); иначе своя постройка в клетке карты под точкой
+    // (FUN_0813bde0 → FUN_081b4770: клетка в маске следа; в ближнем и дальнем виде одинаково, картинка и стадия стройки ни при
+    // чём) — выделить её (FUN_080bb1c0) и снять людей; не своя или нет — только снять людей (vslot 0x50), выбор постройки
+    // остаётся 📖 ✅ этап 36 (oracle_bld: сетка щелчков, храм → земля → храм)
     const win = winOf(c), wv = { x: p.x - win.x + c.view.x, y: p.y - win.y + c.view.y }, w = toNear(c, wv);
     const m = far ? manAtFar(wv, prov, pose) : manAtWorld(prov, w, ctx.sight);
     if (m && m.tribe === ctx.playerTribe) {
       if (selAlive(m)) slots = add ? (slots.includes(m.index) ? selRemove(slots, m.index) : selAdd(slots, m, prov)) : selSet([m], prov);
       else if (!add) slots = [];
     } else {
-      const bd = far ? buildingAtMapCell(prov, farClickCell(wv)) : buildingAtWorld(ctx.res, prov, w);
+      const bd = buildingAtMapCell(prov, nearClickCell(w));
       slots = [];
-      bld = bd && bd.tribe === ctx.playerTribe ? bd.index : null;
+      if (bd && bd.tribe === ctx.playerTribe) { bld = bd.index; bldClick = true; }
     }
   }
   const men = selCompact(slots);
   const same = men.length === c.selectedMen.length && men.every((x, k) => x === c.selectedMen[k]);
-  return withInput({ ...c, selectedMen: same ? c.selectedMen : men, selSlots: slots, selectedBuilding: bld }, x => ({ ...x, drag: null }));
+  return { cam: withInput({ ...c, selectedMen: same ? c.selectedMen : men, selSlots: slots, selectedBuilding: bld }, x => ({ ...x, drag: null })), bldClick };
 }
 
-/** Клетка карты под точкой мира дальнего вида (FUN_081e0510, начало: точка → мир ближнего (× cellW1/cellW2), клетка людей
- *  ⌊(8Y ± 5X)/160⌋, клетка карты — таблица DAT_0865a420) 📖. */
-export function farClickCell(w: Pt): Pt {
-  const n = toNear({ viewId: VIEW_FAR } as ProvCamLike, w), mc = uvCell(n.x, n.y);
+/** Клетка карты под точкой мира ближнего вида (FUN_081e0510, начало: клетка людей ⌊(8Y ± 5X)/160⌋, клетка карты — таблица
+ *  DAT_0865a420) 📖. */
+export function nearClickCell(w: Pt): Pt {
+  const mc = uvCell(w.x, w.y);
   return manToCell(mc.x, mc.y);
+}
+
+/** Клетка карты под точкой мира дальнего вида (FUN_081e0510: сначала точка → мир ближнего, × cellW1/cellW2) 📖. */
+export function farClickCell(w: Pt): Pt {
+  return nearClickCell(toNear({ viewId: VIEW_FAR } as ProvCamLike, w));
 }
 
 /** Один кадр прокрутки (FUN_081e75b0 + FUN_081e76e0 при сообщении 0x40, режим 1). */

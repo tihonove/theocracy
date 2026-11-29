@@ -19,7 +19,7 @@ import {
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
 import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
-import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUp, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
@@ -388,10 +388,11 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y)) {
       {
         const before = st.prov;
-        st.prov = provMouseUp(st.prov, e, e.button, e.qualifier ?? 0, pc);
-        const bChanged = st.prov.selectedBuilding !== before.selectedBuilding && st.prov.selectedBuilding !== null;
+        const up = provMouseUpHit(st.prov, e, e.button, e.qualifier ?? 0, pc);
+        st.prov = up.cam;
+        // щелчок по своей постройке — сообщение 0x2a боковой панели при каждом щелчке, и по уже выбранной (FUN_081e0510) 📖
         const mChanged = st.prov.selectedMen !== before.selectedMen;
-        pn = selectionChanged(pn, bChanged ? st.prov.selectedBuilding : null, mChanged);
+        pn = selectionChanged(pn, up.bldClick ? st.prov.selectedBuilding : null, mChanged);
       }
     }
     if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });

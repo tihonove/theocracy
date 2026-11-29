@@ -32,7 +32,9 @@ describe('play.html: поставленная постройка нового т
     click(SCHOOL_PLACE);
     const school = p.buildings.find(b => b.type === BUILDING_TYPES.indexOf('School1'))!;
     expect(school, 'School1 поставлена').toBeDefined();
-    key(BUILD_HOTKEY); // сетка закрыта, выбор постройки снят
+    // постановка (0x2c) сама закрыла сетку — панель людей (этап 36, строка 15 ✅ кадр placed эталона; раньше здесь закрывали
+    // сетку клавишей b — теперь b открыла бы её снова, и щелчок по постройке панель не сменил бы, как и у оригинала)
+    expect(app.shell.prov!.panels!.side.child).toBe('men');
     await app.settled(); app.tick(0);
     expect(app.res.has(buildingFile(school)!)).toBe(true);
     click(SCHOOL_AT);

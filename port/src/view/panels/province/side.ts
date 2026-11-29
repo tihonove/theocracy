@@ -39,10 +39,16 @@ export function sideBuild(s: SideState): SideState {
 /** Кнопка sp / пробел (0xc0, FUN_080bf160). */
 export const sideToggle = (s: SideState): SideState => ({ ...s, open: !s.open });
 
-/** Щелчок по своей постройке: панель открывается; панель людей/постройки → панель постройки (FUN_080fd7a0). */
+/** Щелчок по своей постройке: панель открывается; панель людей/постройки → панель постройки (FUN_080fd7a0); сетка построек и
+ *  выбор касты остаются (cVOProvince::Notify 0xc2, сообщение 0x2a: только при ребёнке +0x70 или +0x83ec) 📖. */
 export function sideBuilding(s: SideState): SideState {
-  return { open: true, child: s.child === 'build' ? 'build' : 'bld' };
+  return { open: true, child: s.child === 'men' || s.child === 'bld' ? 'bld' : s.child };
 }
+
+/** Постройки «в руке» больше нет — поставлена или снята (сообщение 0x2c, cVOProvince::Notify 0xc2): если показана сетка
+ *  построек (ребёнок +0x5480) — панель людей (FUN_080fd4f0) 📖; этап 36, строка 15 — до этого сетка оставалась, и щелчок по
+ *  только что поставленной стройке не показывал её панель. */
+export const sidePlaced = (s: SideState): SideState => (s.child === 'build' ? { ...s, child: 'men' } : s);
 
 /** Выделены люди (или выделение снято): не панель людей → панель людей (FUN_080fd4f0 по «sidepanel» 0x2a). */
 export const sideMen = (s: SideState): SideState => (s.child === 'men' ? s : { ...s, child: 'men' });

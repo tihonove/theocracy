@@ -20,8 +20,11 @@
 //     (110, 209) и (110, 211) — их место в кадре эталона province-s3-built и в сохранении s6-year (стоят там через год);
 //     порт с этой моделью даёт ровно это: особая клетка (112, 210) и всё кольцо 1 вокруг — под статуей (тип 0xb) →
 //     начало поиска сдвигается на кольцо 2 (110, 210) (FUN_081508e0) → первые свободные соседи — 7 (СЗ) и 5 (ЮЗ);
-//   - люди С местом считаются уже стоящими (занимают клетки до расстановки) и не двигаются; у оригинала они встают по
-//     очереди тем же FUN_081cd500 и при занятой клетке тоже ищут свободную;
+//   - люди С местом — командиры отрядов и одиночки без места работы — встают по очереди тем же FUN_081cd500 и при занятой
+//     клетке ищут свободную (этап 36, замечание 16: после выхода из провинции идущие в одну клетку стоят в ней —
+//     cMan::ChangeToEmuMode — и при входе расходятся ✅ b36-march-reenter). Подчинённые отрядов (у оригинала — позже,
+//     FUN_081cdb20 PlaceInferior: место в строю у командира FUN_080a79b0, затем поиск) и одиночки с местом работы в этой
+//     провинции (позже: в постройку FUN_081b78e0 / Building_CanTakeWorker или у выхода) считаются уже стоящими ❓;
 //   - выселение из построек (+0xe9) — только из палаток; причина 2 («из постройки», FUN_081ce810 — у постройки) — сделана
 //     (этап 35, ✅ b35-tent-own2); вторые проходы (работники, Building_CanTakeWorker, FUN_081cdb20 — члены отрядов) не сделаны;
 //   - проходы k = 1…5 у одиночек — по коду лидеров (таблица переходов проверена только для k = 0).
@@ -116,7 +119,17 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
   const p = save.game.realm.provinces.items[province];
   evictFromTents(p, skip);
   const res: PlaceResult = { placed: 0, moved: 0, notFound: 0, special: specialCell(t) };
-  const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = cellTools(p, t);
+  // FUN_081ca040 ставит по очереди командиров и одиночек без места работы (FUN_081cd500); подчинённые и работники встают
+  // позже (❓ порт: стоят на своих местах заранее); племена `skip` ставит cBattleAI::Init после — их людей в матрице ещё нет
+  const bldIdx = new Set(p.buildings.map(b => b.index));
+  const working = (m: Man) => !!m.workBuilding && bldIdx.has(m.workBuilding); // cMan vslot 0xf4 / 0xf0: место работы здесь
+  const later = new Set<Man>();
+  p.men.forEach((l, tribe) => {
+    if (!l || skip?.(tribe)) return;
+    for (const g of l.groups) for (const m of g.members) later.add(m);
+    for (const m of l.singles) if (working(m)) later.add(m);
+  });
+  const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = cellTools(p, t, m => later.has(m) && m.building === 0); // в постройке — не на карте (у оригинала выселен, места нет)
 
   /** FUN_081ce810, причина 2 («вышел из постройки», +0x100 — постройка): клетка людей (3x + (~ly & 1), 3·ly), ly = y + h/2
    *  постройки; FUN_08151160(клетка, 1, 1, 1) — первая свободная (сама клетка не в счёт); место, подклетка, причина 3,
@@ -181,8 +194,9 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
           m.voidPosReason = REASON_PLACED;
           m.unk100 = 0;
           res.placed++;
-          placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)
+          placeMan(m); // FUN_081cd500
         } else if (fromBuilding(m)) placeFromBuilding(m); // FUN_081cd500 → FUN_081ce810 (этап 35)
+        else if (m.x !== VOID && m.building === 0 && !later.has(m)) placeMan(m); // FUN_081cd500: с местом — занята клетка → ближайшая свободная (этап 36)
         // подчинённые «из постройки» — сразу за командиром (у оригинала их ставит FUN_081cdb20 — не разобран ❓)
         for (const x of list.groups.find(g => g.leader === m)?.members ?? []) if (fromBuilding(x)) placeFromBuilding(x);
       }
@@ -255,8 +269,9 @@ export function searchFreeFrom(save: SaveData, province: number, t: ProvinceTerr
   return (inDiamond(x, y) ? search(x, y) : null) ?? { x, y };
 }
 
-/** Клетки людей провинции: карта, занятость, поиск свободной (общее для placeVoidMen и freeCellNear). */
-function cellTools(p: Province, t: ProvinceTerrain) {
+/** Клетки людей провинции: карта, занятость, поиск свободной (общее для placeVoidMen и freeCellNear). `standing` — кто
+ *  из людей с местом уже стоит (занимает клетку); по умолчанию — все. */
+function cellTools(p: Province, t: ProvinceTerrain, standing: (m: Man) => boolean = () => true) {
   const W3 = t.w * MAN_X, H3 = t.h * MAN_X; // FUN_081495c0(матрица, (W·3, H·3))
   const inDiamond = (x: number, y: number) => x >= 0 && x < W3 && y >= 0 && y < H3; // FUN_0814b3e0
   const key = (x: number, y: number) => y * (W3 + 1) + x;
@@ -282,8 +297,8 @@ function cellTools(p: Province, t: ProvinceTerrain) {
     m.unkF8 = (m.unkF8 & F8_LOW) | ((s[1] << SUB_SHIFT) | s[0]);
   };
 
-  // люди с местом стоят до расстановки (❓ упрощение: у оригинала встают по очереди)
-  for (const l of p.men) for (const m of menOf(l)) if (m.x !== VOID && alive(m) && inDiamond(m.x, m.y)) occupied.add(key(m.x, m.y));
+  // люди с местом, которые уже стоят (placeVoidMen: кого FUN_081ca040 ставит позже — шапка)
+  for (const l of p.men) for (const m of menOf(l)) if (m.x !== VOID && alive(m) && inDiamond(m.x, m.y) && standing(m)) occupied.add(key(m.x, m.y));
 
   /** FUN_08151160(поиск, клетка, нужно 1, режим 1, через постройки 1, 0): первая найденная свободная клетка. */
   /** FUN_081508e0: начало поиска — сама клетка, если на неё можно встать (или постройка 0x40 без 0x80); иначе первая такая
