@@ -1,6 +1,6 @@
 # Допущения всех этапов — сводный список
 
-Собрано скриптом `stages/30-playthrough-2/src/gen-assumptions-all.ts` из `out/assumptions.md` этапов 5–36 — не править руками (раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; счётчики — число пометок в документе этапа.
+Собрано скриптом `stages/30-playthrough-2/src/gen-assumptions-all.ts` из `out/assumptions.md` этапов 5–37 — не править руками (раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; счётчики — число пометок в документе этапа.
 
 ## Самое важное для играющего
 
@@ -66,8 +66,8 @@
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 142 | 43 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 94 | 8 | 16 |
-| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 130 | 53 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 155 | 42 | 42 |
+| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 131 | 53 | 42 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 42 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -82,7 +82,7 @@
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
 | [21-sound](#этап-21-sound) | [`stages/21-sound/out/assumptions.md`](../../../stages/21-sound/out/assumptions.md) | 59 | 24 | 25 |
 | [22-music](#этап-22-music) | [`stages/22-music/out/assumptions.md`](../../../stages/22-music/out/assumptions.md) | 21 | 8 | 10 |
-| [23-mechanics](#этап-23-mechanics) | [`stages/23-mechanics/out/assumptions.md`](../../../stages/23-mechanics/out/assumptions.md) | 26 | 12 | 15 |
+| [23-mechanics](#этап-23-mechanics) | [`stages/23-mechanics/out/assumptions.md`](../../../stages/23-mechanics/out/assumptions.md) | 26 | 11 | 15 |
 | [24-ui-tails](#этап-24-ui-tails) | [`stages/24-ui-tails/out/assumptions.md`](../../../stages/24-ui-tails/out/assumptions.md) | 41 | 33 | 43 |
 | [25-animations](#этап-25-animations) | [`stages/25-animations/out/assumptions.md`](../../../stages/25-animations/out/assumptions.md) | 31 | 15 | 11 |
 | [26-battle-exact](#этап-26-battle-exact) | [`stages/26-battle-exact/out/assumptions.md`](../../../stages/26-battle-exact/out/assumptions.md) | 15 | 4 | 5 |
@@ -96,7 +96,8 @@
 | [34-feedback-4](#этап-34-feedback-4) | [`stages/34-feedback-4/out/assumptions.md`](../../../stages/34-feedback-4/out/assumptions.md) | 11 | 3 | 5 |
 | [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 11 | 5 | 2 |
 | [36-feedback-6](#этап-36-feedback-6) | [`stages/36-feedback-6/out/assumptions.md`](../../../stages/36-feedback-6/out/assumptions.md) | 7 | 8 | 3 |
-| **всего** | 32 документов | 1450 | 525 | 576 |
+| [37-feedback-7](#этап-37-feedback-7) | [`stages/37-feedback-7/out/assumptions.md`](../../../stages/37-feedback-7/out/assumptions.md) | 5 | 0 | 0 |
+| **всего** | 33 документов | 1458 | 524 | 576 |
 
 <a id="этап-5-core"></a>
 
@@ -806,13 +807,14 @@
 - `port/src/core/placemen.ts` — `// проверен objdump: тот же код, что у лидеров отрядов). Пометки: ✅ эталон, 📖 код, ❓ предположение.`
 - `port/src/core/placemen.ts` — `// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):`
 - `port/src/core/placemen.ts` — `//     провинции (позже: в постройку FUN_081b78e0 / Building_CanTakeWorker или у выхода) считаются уже стоящими ❓;`
+- `port/src/core/placemen.ts` — `//     Building_CanTakeWorker, не разобраны ❓ — порт держит их, где были, как до этапа 37); причина 2 («из постройки», FUN_081ce810 — у постройки) — сделана`
 - `port/src/core/placemen.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
 - `port/src/core/placemen.ts` — `// позже (❓ порт: стоят на своих местах заранее); племена 'skip' ставит cBattleAI::Init после — их людей в матрице ещё нет`
 - `port/src/core/placemen.ts` — `*  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. */`
 - `port/src/core/placemen.ts` — `/** FUN_081cd500: поставить человека (без места из Realm — FUN_081ce810 причина 1, ❓ не сделано). */`
 - `port/src/core/placemen.ts` — `if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓`
 - `port/src/core/placemen.ts` — `// подчинённые «из постройки» — сразу за командиром (у оригинала их ставит FUN_081cdb20 — не разобран ❓)`
-- `port/src/core/placemen.ts` — `*  Порт делает это только для палаток ❓ (этап 35): работников оригинал дальше возвращает в их постройки (проходы с`
+- `port/src/core/placemen.ts` — `*  порт держит работников с местом работы здесь ('stays'), где были ❓; выселенных ставит FUN_081ce810 у постройки. До этапа 37`
 - `port/src/core/placemen.ts` — `*  (оригинал ставит их на сырую точку и разводит при входе ❓); в открытой — ringFreeCell (cProvince::vslot5, этап 28). */`
 - `port/src/core/placemen.ts` — `* (DAT_084c9320). Нет — null (оригинал: (−1, −1), «VOID_POS»). Тип клетки — модель порта (байт карты под ней) ❓. 📖`
 - `port/src/core/placemen.ts` — `// тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней`
@@ -1170,6 +1172,7 @@
 - `port/src/combat/items.ts` — `*  начальный флаг 0 ❓). */`
 - `port/src/combat/items.ts` — `*  счётчик 0. Смысл fearTimer — ❓. */`
 - `port/src/combat/items.ts` — `/** Надет (cMagicItem +2 equipped; в сохранении — MagicItem.flag ❓ соответствие). */`
+- `port/src/combat/live.ts` — `/** Выход (5), поставленный самим MoveTo порта (идти из здания ❓, orders.ts moveTo), — с работы не снимает. */`
 - `port/src/combat/live.ts` — `/** Потери по ходу боя (смерти в кадре боя, счётчик порта ❓ — у оригинала его нет): игрок, враги. */`
 - `port/src/combat/live.ts` — `/** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —`
 - `port/src/combat/look.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
@@ -1182,10 +1185,11 @@
 - `port/src/combat/move.ts` — `/** Анимация касты по (shape, doing) — таблица anims.gen.ts; нет такого doing у касты — анимация стояния ❓. */`
 - `port/src/combat/move.ts` — `*  не проверяются ❓. */`
 - `port/src/combat/orders.ts` — `*  командира не в атаке (mode 4) — PrepareTeamMove (userCmd 6), иначе тот же приказ 📖 (рекурсия у этих приказов не сверена ❓). */`
-- `port/src/combat/orders.ts` — `if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»)`
+- `port/src/combat/orders.ts` — `// (FUN_080a8b60(1) — «выйти» с флагом: вышел — снят с работы), затем 0xf (снять выделение) — выделение не трогаем ❓`
+- `port/src/combat/orders.ts` — `if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true, keepWork: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»); с работы не снимает, как до этапа 37`
 - `port/src/combat/orders.ts` — `/** Выделенные люди племени в провинции по номерам, в порядке номеров команды (набор выделения cSelectedMen ❓ — порядок). */`
 - `port/src/combat/orders.ts` — `*  входа (x, y не обнуляются), FUN_08151160 (need 1, через постройки) ❓ — у оригинала FUN_081b4360 (места выхода типа;`
-- `port/src/combat/orders.ts` — `*  trunc(21·Rnd) кадров (приказ остаётся ❓). */`
+- `port/src/combat/orders.ts` — `*  trunc(21·Rnd) кадров (приказ остаётся ❓); вышел и флаг (+0xad) — prov vslot 0xfc (cProvince::vslot61 0x81d41f0: снять с`
 - `port/src/combat/patrol.ts` — `*  строевой — vtable+0x48 (сброс боя строем ❓ — в порте нет), Man_GoToWork(0) → mode 8 (status 0xd, findRouteCounter 30). */`
 - `port/src/combat/patrol.ts` — `if (IS_LEADER_CASTE[m.caste]) for (const x of groupOf(c, m)?.members ?? []) { sx += x.x; sy += x.y; n++; } // флаг +0xf8 & 0x80 ❓ — не проверяется`
 - `port/src/combat/pickup.ts` — `// FUN_080a8120 (не больше 2), надеть — FUN_080a81f0 (класс предмета cMI_* +4 и маска касты vslot7). Пометки: ✅ / 📖 / ❓.`
@@ -3440,7 +3444,7 @@ I18 этапа 8 («`cLightningUFO` — не сделано») и «Молния
 - `port/src/missions/descr/m06.ts` — `// камера на пещеру (prov vslot +0xd4, FUN_081d8970, FUN_081e74d0) — вид, в порте нет ❓`
 - `port/src/missions/punt.ts` — `/** Объект cPunt: +0x10/+0x14 точка, +0xc кадр (конструктор его не ставит ❓ — в порте 0). */`
 - `port/states/built/dragon.ts` — `for (const b of p.buildings) b.tribe = PLAYER; // как после взятия 43 ❓ (постройки — игроку: в чужую пещеру человек не входит, а идёт захватывать)`
-- `port/states/built/dragon.ts` — `'навсегда (prev не меняется — так в коде 📖). Оговорка ❓: у оригинала человек, лежащий в .tsg внутри пещеры, при входе ' +`
+- `port/states/built/dragon.ts` — `'возвращая внутрь только работников (Building_CanTakeWorker ❓ — порт держит работника, где был), — с этапа 37 так и порт.',`
 - `port/states/built/lightning.ts` — `*  Man_RecalcStats (новичок, качество племени) ❓ — как states/built/combat.ts. */`
 - `port/states/built/lightning.ts` — `recalcStats(m, s.save.game.tribes[tribe]?.unkRect ?? [100, 100, 100, 100], P); // число: качество 100 %, если записи нет ❓`
 - `port/states/built/lightning.ts` — `description: 'Своё (не с эталона ❓ клетки): копейщик на (120,242), мечник племени 1 рядом на (121,242) — копья не бросаются ' +`
@@ -4531,3 +4535,26 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
 - ✅/❓ Приказ, отданный в последнем кадре перед Escape (тот же такт), у порта применяется со следующего кадра провинции — с 0
   кадров между щелчком и Escape люди стоят. У эталона «сразу» — 0,25 с (≈ 3 кадра), это сходится с портом при ≥ 1 кадре
   (b36-march0-reenter 41 из 41). Как оригинал ведёт себя, если Escape в том же кадре, что щелчок, — не проверено.
+
+<a id="этап-37-feedback-7"></a>
+
+## Этап 37-feedback-7
+
+Источник: [`stages/37-feedback-7/out/assumptions.md`](../../../stages/37-feedback-7/out/assumptions.md).
+
+### Этап 37 — допущения
+
+- ❓ **Работники с местом работы в этой провинции** при входе не выселяются (держатся, где были). У оригинала выселяются все,
+  а проход работников возвращает их в постройку работы (`FUN_081b78e0` / `Building_CanTakeWorker`) или ставит у неё
+  (`FUN_081ce810`) — не разобрано. Так было и до этапа. Известное расхождение: s6-year, работник 1637 в чужом складе 468 —
+  у эталона после входа в своей лесопилке 629, у порта в 468.
+- ❓ Выход, который порт ставит сам перед «идти» из здания (`moveTo`, этап 8), **с работы не снимает** (как до этапа); какой
+  флаг шлёт UI оригинала перед «идти» — не разобрано (решено без человека, `feedback.md`).
+- ❓ Кнопка выхода всех (0xdb) у оригинала ещё выделяет каждого (труба 8) и снимает выделение (0xf) — порт выделение не трогает.
+- ❓ Снятие с работы (prov vslot 0xfc) у раба оригинала сбрасывает и команду носильщика (`cMan_Slave::vslot61` 0x8251e20) —
+  порт её не сбрасывает (модуль боя не трогает живое состояние экономики); после выхода снятый раб без места работы никуда
+  не идёт, кроме случая, когда он был носильщиком в пути, — не сверено.
+- ❓ «+» касты: кого берёт оригинал (у эталона «+» ×3 взял 838, 842, 1282; порт — первых свободных по списку) — не разбиралось;
+  число назначенных и вошедших сходится.
+- Не замечание 17, но видно на его сценарии: носильщики стройки, шедшие к складу при выходе из провинции, у порта оказываются
+  в складе (у эталона все 20 строителей после готовности — у школы). Ход носильщиков — допущения этапа 7.

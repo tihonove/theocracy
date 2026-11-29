@@ -22,8 +22,8 @@ describe('сводный список допущений (stages/30-playthrough-
     expect(readFileSync(OUT, 'utf8') === buildAll(), 'отстал — node stages/30-playthrough-2/src/gen-assumptions-all.ts').toBe(true);
   });
 
-  it('этапы 5–36: собраны все, у кого есть out/assumptions.md; этапы реализации 5–29, 31–34 — все с документом', () => {
-    expect([CFG30.first, CFG30.last]).toEqual([5, 36]); // число: этапы реализации порта (33, 34 — замечания человека)
+  it('этапы 5–37: собраны все, у кого есть out/assumptions.md; этапы реализации 5–29, 31–34 — все с документом', () => {
+    expect([CFG30.first, CFG30.last]).toEqual([5, 37]); // число: этапы реализации порта (33, 34 — замечания человека)
     const docs = stageDocs().map(d => d.n);
     expect(docs).toEqual(withDoc());
     // у этапа 30 документ может ещё писаться — его наличие не требуем, остальные обязаны быть
