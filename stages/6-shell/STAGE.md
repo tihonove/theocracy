@@ -316,3 +316,7 @@
   `KeyboardEvent.code` (при русской раскладке, Option на macOS, Shift + цифра `key` давал символ вне KeyTableConvert — клавиши
   молчали); `app/shell.ts` — цифра без Alt/Ctrl: Clear + набор (FUN_081e2330). Тесты — `tests/keys-layout.test.ts`,
   e2e `keys-layout-game.spec.ts`.
+- 2026-11-29, от этапа 36 (строка 15, исправлено): щелчок левой по постройке (`app/province-input.ts` `provMouseUpHit`) — по
+  клетке следа под точкой (FUN_0813bde0 → FUN_081b4770) и в ближнем виде (было — пиксель картинки стадии); мимо — выбор
+  постройки не снимается; `bldClick` — сообщение 0x2a при каждом щелчке по своей постройке (`app/shell.ts`, было — только при
+  смене номера). ✅ сетка эталона `stages/36-feedback-6/src/oracle_bld.py`. Тест `tests/feedback-36a.test.ts`.

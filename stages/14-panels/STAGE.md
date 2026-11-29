@@ -278,3 +278,6 @@
 - 2026-11-26, этап 30 (К4, исправлено): кнопки заклинаний панели человека (`view/panels/province/man-extra.ts`) — горячие клавиши
   Insert, Delete, Home, End, PgUp, PgDn → кнопки 0…5 (✅ этапы 3, 9; c3 партии: Delete = Sun2); в порте их не было — заклинание
   с клавиатуры не работало. Тест `tests/playthrough/p2-fixes.test.ts`. `stages/30-playthrough-2/out/scenarios.md`.
+- 2026-11-29, от этапа 36 (строка 15, исправлено): `view/panels/province/side.ts` — `sidePlaced` (0x2c: сетка построек → панель
+  людей, FUN_080fd4f0; вызывает `session.placeMessage`) и `sideBuilding` меняет только панель людей/постройки (0x2a →
+  FUN_080fd7a0), сетка и выбор касты остаются. ✅ кадр `placed` эталона. Тест `tests/feedback-36a.test.ts`.

@@ -62,7 +62,7 @@ import { slideViewMessage } from './side-slide.ts';
 import type { Sound } from '../sound/index.ts';
 import { CdMusic, musicScreenOf, muteMusicPlayer, type MusicPlayer, type MusicScreen } from '../sound/index.ts';
 import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVolume } from './music.ts';
-import type { SettingsUi } from '../view/panels/index.ts';
+import { sidePlaced, type SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
@@ -785,7 +785,8 @@ export class AppSession {
     const prov = this.shell.prov;
     if (!prov || !this.game) return;
     const vm = slideViewMessage(prov.panel, prov);
-    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...(prov.panels ?? panelsIdle(prov.panel)), placing: null, choosing: false, placingCaste: null, gridReleased: false } } };
+    const pn = prov.panels ?? panelsIdle(prov.panel);
+    this.shell = { ...this.shell, prov: { ...vm.cam, panels: { ...pn, side: sidePlaced(pn.side), placing: null, choosing: false, placingCaste: null, gridReleased: false } } };
     this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
     for (const act of vm.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
   }
