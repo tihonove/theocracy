@@ -222,7 +222,7 @@ describe('замечания 11, 12: правый щелчок по врагу',
     key(app, F2);
     const fg = screenOf(app, fogFoe);
     expect(rclick(app, { x: fg.x, y: fg.y - 1 }).map(x => x.type)).toEqual(['manMove']); // число: точка врага в тумане
-    const g = screenOf(app, men(app).find(m => m.tribe === 1 && m.x === 125 && m.y === 200)!); // число: видимый враг в стороне
+    const g = screenOf(app, men(app).find(m => m.tribe === 1 && m.x >= 120)!); // число: видимый враг в стороне (x ≥ 120; этап 36: при входе их клетки (125…126, 200…202), где встать нельзя, — FUN_081cd500 переносит рядом)
     expect(rclick(app, { x: g.x, y: g.y - 1 }).map(x => x.type)).toEqual(['manAttack']);
   });
 
