@@ -14,12 +14,12 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppSession } from '../src/app/session.ts';
-import { groupTargets } from '../src/app/combat-orders.ts';
-import { menOf, placeVoidMen, readSave, type GameState, type Man, type Province, type ProvinceTerrain, type SaveData } from '../src/core/index.ts';
+import { groupTargets, ordersAt, type OrderCtx } from '../src/app/combat-orders.ts';
+import { menOf, placeVoidMen, readSave, type Command, type GameState, type Man, type Province, type ProvinceTerrain, type SaveData } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { provinceTerrain } from '../src/app/terrain.ts';
-import { manCellToMapCell, screenFiles, screenFromState, type Grid } from '../src/view/province/index.ts';
+import { manCellToMapCell, manCellUnder, mapWindow, sceneMap, screenFiles, screenFromState, type Grid } from '../src/view/province/index.ts';
 import type { TextButton } from '../src/view/index.ts';
 import { workDir } from './lib/data.ts';
 import { loadSave, provRes } from './lib/province-frames.ts';
@@ -43,6 +43,10 @@ const SMALL: [Pt, Pt] = [{ x: 180, y: 270 }, { x: 240, y: 320 }]; // число:
 const FAR_CLICK = { x: 450, y: 470 }, INSIDE_CLICK = { x: 200, y: 300 }; // число: правые щелчки сценариев эталона
 const HOME_ON_REALM = { x: 421, y: 352 }; // число: 25 на карте Realm (play.txt эталона)
 const CLICK_CELL = { x: 125, y: 241 }; // число: клетка людей под (450, 470) ✅ b34-march-esc
+const ARROWS_UL = [0x32, 0x35]; // число: eKeyCode стрелки вверх и влево (KeyTableConvert)
+const SCROLL_FRAMES = 60; // число: кадров прокрутки до упора (камера встаёт на 43-м)
+const EDGE_VIEW = { x: 1536, y: 960 }; // число: камера 25 в верхнем левом упоре (BoundCoord1, с рамкой — клетка·16)
+const EDGE_CLICK = { x: 405, y: 135 }; // число: правый щелчок у верхнего края мира (8 целей строя — в клетках рамки)
 const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) });
 function click(app: AppSession, p: Pt, button = 0) {
   app.input({ kind: 'move', ...p }); app.tick(0);
@@ -130,6 +134,32 @@ describe('групповой приказ (FUN_081c0fb0): клетка цели 
     expect(mine.filter(m => m.x === CLICK_CELL.x && m.y === CLICK_CELL.y).length).toBe(11); // число: до правки — 0 (стояли на месте)
     const same = sameAsOracle(prov(app), sel, 'b34-march-esc');
     if (same !== null) expect(same).toBe(41); // число: до правки — 30
+  }, 120_000);
+
+  it('рамка края мира (edgeFramed — при входе без боя): цель строя в клетке рамки непроходима — в клетку щелчка', async () => {
+    const app = await inProvince();
+    drag(app, MARCH[0], MARCH[1]);
+    const sel = [...app.shell.prov!.selectedMen];
+    for (const code of ARROWS_UL) app.input({ kind: 'key', code, qualifier: 0 });
+    for (let k = 0; k < SCROLL_FRAMES; k++) app.tick(FRAME); // стрелки вверх и влево — камера в верхний левый угол (BoundCoord)
+    for (const code of ARROWS_UL) app.input({ kind: 'keyup', code });
+    app.tick(0);
+    const c = app.shell.prov!, p = prov(app), win = mapWindow(c.panel, c.slide?.off);
+    expect(app.game!.state.edgeFramed).toBe(true);
+    expect(c.view).toEqual(EDGE_VIEW);
+    const cell = manCellUnder(EDGE_CLICK, c.view, win);
+    const ctx = (framed: boolean): OrderCtx => ({ res: app.res, province: p, index: HOME, playerTribe: 0, grid: sceneMap(app.res, p).grid, terrain: provinceTerrain(app.res, p, framed) });
+    const to = (cs: Command[]) => new Map(cs.map(q => { const m = q as Extract<Command, { type: 'manMove' }>; return [m.men[0], `${m.x},${m.y}`]; }));
+    const framed = to(ordersAt(ctx(true), sel, EDGE_CLICK, c.view, win)), plain = to(ordersAt(ctx(false), sel, EDGE_CLICK, c.view, win));
+    const onFrame = [...framed.keys()].filter(i => framed.get(i) !== plain.get(i)); // цель строя — в клетке рамки
+    expect(onFrame.length).toBe(8); // число: у этой точки 8 из 41
+    expect(onFrame.every(i => framed.get(i) === `${cell.x},${cell.y}`)).toBe(true);
+    click(app, EDGE_CLICK, 2);
+    for (let k = 0; k < 6; k++) app.tick(FRAME); // число: 6 кадров ≈ 0,5 с
+    key(app, KEY_ESC); await app.settled(); app.tick(0); // выход переносит идущих в клетку цели (ChangeToEmuMode)
+    const pos = new Map(allMen(prov(app)).map(m => [m.index, `${m.x},${m.y}`]));
+    expect(onFrame.map(i => pos.get(i))).toEqual(onFrame.map(() => `${cell.x},${cell.y}`)); // без рамки — клетки строя
+    expect(onFrame.filter(i => pos.get(i) === plain.get(i))).toEqual([]);
   }, 120_000);
 });
 
@@ -240,6 +270,38 @@ describe('расстановка при входе (FUN_081ca040 → FUN_081cd50
     placeVoidMen(s.save, P, t, tr => tr === AI);
     expect({ x: a.x, y: a.y }).toEqual(was);
     expect({ x: foe.x, y: foe.y }).toEqual(was); // его не трогали
+  });
+
+  it('подчинённый и работник пропущенного племени клеток тоже не занимают: одиночки в их клетках — на месте', async () => {
+    const s = s3(), t = await terrainOf(s);
+    const AI = 3; // число: племя ИИ для примера
+    const [a, b, leader, member, worker] = await stable(s, t);
+    const p = p3(s), moved = [leader, member, worker];
+    p.men[0].singles = p.men[0].singles.filter(m => !moved.includes(m));
+    for (const m of moved) m.tribe = AI;
+    p.men[AI] = { groups: [{ leader, members: [member] }], singles: [worker] };
+    worker.workBuilding = p.buildings[0].index; // место работы — в этой провинции (иначе он и так не «стоит»)
+    member.x = a.x; member.y = a.y;
+    worker.x = b.x; worker.y = b.y;
+    const wasA = { x: a.x, y: a.y }, wasB = { x: b.x, y: b.y };
+    placeVoidMen(s.save, P, t, tr => tr === AI);
+    expect({ x: a.x, y: a.y }).toEqual(wasA); // без пропуска при сборе «стоящих» — уходит
+    expect({ x: b.x, y: b.y }).toEqual(wasB);
+  });
+
+  it('место работы в другой провинции — не «работник здесь»: встаёт по очереди, одиночка раньше по списку — на месте', async () => {
+    const s = s3(), t = await terrainOf(s);
+    const st = await stable(s, t), other = st[0], worker = st.find(m => m !== other && m.casteField === other.casteField)!; // тот же проход, одиночка раньше по списку
+    const here = new Set(p3(s).buildings.map(b => b.index));
+    const away = s.save.game.realm.provinces.items.flatMap((q, i) => (i === P ? [] : q.buildings)).find(b => !here.has(b.index))!;
+    expect(away).toBeDefined();
+    worker.workBuilding = away.index; // постройка другой провинции
+    other.x = worker.x; other.y = worker.y;
+    const was = { x: other.x, y: other.y };
+    placeVoidMen(s.save, P, t);
+    expect({ x: other.x, y: other.y }).toEqual(was); // с местом работы «где угодно» — работник стоит раньше, уходит одиночка
+    expect({ x: worker.x, y: worker.y }).not.toEqual(was);
+    expect(stacked(p3(s))).toEqual([]);
   });
 
   it('✅ place-s3-built R (этап 7: вход → выход → сохранение): все командиры и одиночки на карте вне построек — места эталона', async () => {

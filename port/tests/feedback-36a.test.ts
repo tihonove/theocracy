@@ -49,6 +49,7 @@ const BUILD_PANEL = { x: 371, y: 13 }, HUT_ICON = { x: 672, y: 58 }, PLACE_AT = 
 const OFF = { x: 330, y: 560 }; // число: «увести курсор» — как у эталона
 const WIN_Y = 30; // число: окно карты провинции — с y = 30
 const TEMPLE = 477, TEMPLE_CELL = { x: 43, y: 69 }; // число: храм провинции 25 (init.dat) и клетка его следа — как у эталона
+const FOREIGN = 3; // число: чужое племя для примера
 const F2 = 0x27, RIGHT = 2; // число: eKeyCode F2 (KeyTableConvert); правая кнопка
 const FAR_CW = 18, FAR_CH = 12, NEAR_CW = 96, NEAR_CH = 60; // число: клетки ближнего / дальнего вида (как oracle_bld.cell_world)
 
@@ -256,6 +257,11 @@ describe('строка 15: попадание по клетке следа (FUN_
     const away = cellCenter(FB36_SITE.x - 6, FB36_SITE.y + 4); // число: пустая клетка левее и ниже стройки
     expect(buildingAtMapCell(p, nearClickCell(away))).toBeNull();
     expect(pick(ctx, away, site.index)).toMatchObject({ bldClick: false, cam: { selectedBuilding: site.index } });
+    const temple = p.buildings.find(b => b.index === TEMPLE)!;
+    temple.tribe = FOREIGN; // храм — чужой (копия состояния каталога)
+    const foreign = cellCenter(TEMPLE_CELL.x, TEMPLE_CELL.y);
+    expect(buildingAtMapCell(p, nearClickCell(foreign))?.index).toBe(TEMPLE);
+    expect(pick(ctx, foreign, site.index)).toMatchObject({ bldClick: false, cam: { selectedBuilding: site.index } });
     const again = pick(ctx, cellCenter(site.x, site.y + 1), site.index);
     expect(again).toMatchObject({ bldClick: true, cam: { selectedBuilding: site.index } });
   }, 120_000);
