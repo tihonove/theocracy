@@ -1,20 +1,20 @@
 # пересоздать: cd port && THEO_FULL=1 npx vitest run tests/full/oracle-newgame.test.ts
 # (run.json, game.log — только наличие; .tsg эталона — sha256 байт с 0x40)
 cc1ec0dada8e40a5bd1295021f7c1d28c4fd819a55f0062cd07f7e61a92a553e  7-economy/port-saves/new-province/P.json
-ac3976fcc63531c253892d1bf013d54ed2741a782ee63bdbc34c9961bdfaf921  7-economy/port-saves/new-province/P.tsg
-17baed96ae0f6a705fccf3bfcaf33a36973478b6745113914f44b8f3d343f282  7-economy/port-saves/new-province/Q.tsg  # тело с 0x40
+83f2ebdaf751de230c42df958981a2206b9691dcd6e11e7535c675d47f295015  7-economy/port-saves/new-province/P.tsg
+afc3e29f265bddc74f01a3381bf83426ddad1f6152de8a7d724acc46eb328c42  7-economy/port-saves/new-province/Q.tsg  # тело с 0x40
 f7607832bd39addedcad2b3404a53429cec3db0520b8b7636e12919b7f9496de  7-economy/port-saves/new-province/R.tsg  # тело с 0x40
 a6b5d869602c4b7a04a6e1f6018a38232c924fcb326e3e9c1815d253dc3da50a  7-economy/port-saves/new-province/gamesettings
-4dfd2dcf837caf47e990c6196ecb49002066711daece14df2096149034116178  7-economy/port-saves/new-province/province-b.png
-172ce73405b5ea5b5aa68c1db7d5eec39ea092c15e287545b9fb8cdca714e023  7-economy/port-saves/new-province/province.png
+bdece1faa6eda2cce5fdcc92263a77b6da1c65e714b569ddf09daaecd47b3227  7-economy/port-saves/new-province/province-b.png
+768ff78405fa2d10b33529fe331e2e1d3b60120dda13a1c5f88cc0f03c318201  7-economy/port-saves/new-province/province.png
 da8a9e01809d3b5a574f9f8d0ae6a0b6b746dac54fac6446dfa788b1f7cb63d8  7-economy/port-saves/new-province/realm.png
 ed13eb962ecf61e286d3af7bfd42a802792e3cd1e4e6af8fa4e17091bace2cf4  7-economy/port-saves/place-s3-built/P.json
 afa5ad687f733fe0358d703225fcdfef8c6988de54e55ad7e1e506389ede81df  7-economy/port-saves/place-s3-built/P.tsg
 75da67998aa19d8a4d99c7a1eb663210fdda0bf0591d95c7be8d4fa3b7459474  7-economy/port-saves/place-s3-built/Q.tsg  # тело с 0x40
 ca37c625affae99021c5c2b2e6791de68ce1e15bddc08b84f4ffc3db8f2577b3  7-economy/port-saves/place-s3-built/R.tsg  # тело с 0x40
 a6b5d869602c4b7a04a6e1f6018a38232c924fcb326e3e9c1815d253dc3da50a  7-economy/port-saves/place-s3-built/gamesettings
-69334dc386dfb35e6a1cea99d990f2478dbd5ba42e18c84e6ca4f6a487e7a9ae  7-economy/port-saves/place-s3-built/province-b.png
-4d98cdd841c246ea1a132ff8a729af4029b85635861155655289a17931d77534  7-economy/port-saves/place-s3-built/province.png
+ae33152ec18dc9b5543329e7ccc20d68f4316e41aa515d318ba82197bfddfde6  7-economy/port-saves/place-s3-built/province-b.png
+f2dc57d2037065cb5551f05aca126e461c17c5b47ab72c448a2b1b6da87d1e01  7-economy/port-saves/place-s3-built/province.png
 8711cf02ed5fdadacf9e3da76fbf8e54e54fcb61174303974527ec9f5d31b1dd  7-economy/port-saves/place-s3-built/realm.png
 7dcf41a277ee61d254be02fb897aaf7f799483b3f4640ae96301efa2e229c890  7-economy/port-saves/place-s6-year/P.json
 da2fc49793362379ce8b69e23f056408cb2c0bf3f4a8fa6dde142c1790e955f4  7-economy/port-saves/place-s6-year/P.tsg
@@ -25,10 +25,10 @@ a6b5d869602c4b7a04a6e1f6018a38232c924fcb326e3e9c1815d253dc3da50a  7-economy/port
 79a46073b59fd87b0a9dd48a7f9ae3cb786c93d9c0a3fe9463873b6bf349ef57  7-economy/port-saves/place-s6-year/province.png
 926cda84b33f7c5c25df76ea243f0e2d46508e4fad5a2bb4804e08144194c8c8  7-economy/port-saves/place-s6-year/realm.png
 be53cdec865603706fdfc0f7f716da74040ab0ba5601540201738f3c3d01272a  7-economy/port-saves/s6-year-enter/P.json
-6c899491bb4134e27ce56ea39fe6e2d2c3c022301c155e5f176ebb7d2a191623  7-economy/port-saves/s6-year-enter/P.tsg
-6ac52067bffa9d2d642727c2b3cd7911c66578f34b9e603a1c4b78c5965cf9fc  7-economy/port-saves/s6-year-enter/Q.tsg  # тело с 0x40
-e738c1a83f145a4c631792f1a8a03b91848b34cd6d6bbedb8ab90afd9eaf9fdd  7-economy/port-saves/s6-year-enter/R.tsg  # тело с 0x40
+4a038accbde2de1784034735690e5273d55f54076183fe5f488806f215a10f81  7-economy/port-saves/s6-year-enter/P.tsg
+d2f38ffff676ef95838d9d12c2ed5a29dcb3722f9bce8dcb9828c282c4d7f9b8  7-economy/port-saves/s6-year-enter/Q.tsg  # тело с 0x40
+2ceb0c1f107867f06c50000bef15ffaba08b81856e9133117faca4416347663e  7-economy/port-saves/s6-year-enter/R.tsg  # тело с 0x40
 a6b5d869602c4b7a04a6e1f6018a38232c924fcb326e3e9c1815d253dc3da50a  7-economy/port-saves/s6-year-enter/gamesettings
-5424733c7abc2ca3bf70273af12c13f9ec916588ec66afd9567966045f17f3a4  7-economy/port-saves/s6-year-enter/province-b.png
-17184de3bbb717a3896006e263ccc33cf069d68f7b9094f818cf44b70ad0a3d6  7-economy/port-saves/s6-year-enter/province.png
+07e50062ccf9307b6f404b85ad0782619a07f368ee7875d0fbf60b1a2187e069  7-economy/port-saves/s6-year-enter/province-b.png
+7a4c6b89d5ecf2547685485b5bf46ea8f45ff979a5bade257996fd158a2f1aa0  7-economy/port-saves/s6-year-enter/province.png
 926cda84b33f7c5c25df76ea243f0e2d46508e4fad5a2bb4804e08144194c8c8  7-economy/port-saves/s6-year-enter/realm.png
