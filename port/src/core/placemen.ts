@@ -25,13 +25,16 @@
 //     cMan::ChangeToEmuMode — и при входе расходятся ✅ b36-march-reenter). Подчинённые отрядов (у оригинала — позже,
 //     FUN_081cdb20 PlaceInferior: место в строю у командира FUN_080a79b0, затем поиск) и одиночки с местом работы в этой
 //     провинции (позже: в постройку FUN_081b78e0 / Building_CanTakeWorker или у выхода) считаются уже стоящими ❓;
-//   - выселение из построек (+0xe9) — только из палаток; причина 2 («из постройки», FUN_081ce810 — у постройки) — сделана
-//     (этап 35, ✅ b35-tent-own2); вторые проходы (работники, Building_CanTakeWorker, FUN_081cdb20 — члены отрядов) не сделаны;
+//   - выселение из построек (+0xe9) — из всех построек, кроме работников с местом работы в этой провинции (этап 37, замечание
+//     17: у оригинала выселяются и они, а потом проход работников возвращает их в постройку работы — FUN_081b78e0 /
+//     Building_CanTakeWorker, не разобраны ❓ — порт держит их, где были, как до этапа 37); причина 2 («из постройки», FUN_081ce810 — у постройки) — сделана
+//     (этап 35, ✅ b35-tent-own2; этап 37, ✅ place-s3-built R: 8 рабов без работы из лесопилки — у неё); вторые проходы
+//     (работники, Building_CanTakeWorker, FUN_081cdb20 — члены отрядов) не сделаны;
 //   - проходы k = 1…5 у одиночек — по коду лидеров (таблица переходов проверена только для k = 0).
 
 import type { Man, Province, SaveData } from './save/index.ts';
 import type { BattleOps } from './seams.ts';
-import { BUILDING_TYPES, menOf } from './query.ts';
+import { menOf } from './query.ts';
 
 /** Клетки карты провинции, нужные правилам (статические данные карты — шов SimContext.terrain). */
 export interface ProvinceTerrain {
@@ -117,12 +120,12 @@ export function specialCell(t: ProvinceTerrain): { x: number; y: number } | null
  */
 export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrain, skip?: (tribe: number) => boolean): PlaceResult {
   const p = save.game.realm.provinces.items[province];
-  evictFromTents(p, skip);
   const res: PlaceResult = { placed: 0, moved: 0, notFound: 0, special: specialCell(t) };
   // FUN_081ca040 ставит по очереди командиров и одиночек без места работы (FUN_081cd500); подчинённые и работники встают
   // позже (❓ порт: стоят на своих местах заранее); племена `skip` ставит cBattleAI::Init после — их людей в матрице ещё нет
   const bldIdx = new Set(p.buildings.map(b => b.index));
   const working = (m: Man) => !!m.workBuilding && bldIdx.has(m.workBuilding); // cMan vslot 0xf4 / 0xf0: место работы здесь
+  evictFromBuildings(p, working, skip);
   const later = new Set<Man>();
   p.men.forEach((l, tribe) => {
     if (!l || skip?.(tribe)) return;
@@ -205,20 +208,20 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
   return res;
 }
 
-const TENT = BUILDING_TYPES.indexOf('Tent');
 /** FUN_081ca040, первая часть 📖: у каждого человека племени (подчинённые отряда, затем командир; затем одиночки) в постройке
- *  (+0xe9): +0xfc := 2, +0x100 := постройка, места нет (Man_SetPos(−1, −1)), из людей постройки (FUN_081b4220), +0xe9 := 0.
- *  Порт делает это только для палаток ❓ (этап 35): работников оригинал дальше возвращает в их постройки (проходы с
- *  Building_CanTakeWorker / FUN_081b78e0) — порт держит их внутри, как было; вышедших из палатки ставит FUN_081ce810. */
-function evictFromTents(p: Province, skip?: (tribe: number) => boolean): void {
-  const tents = new Map(p.buildings.filter(b => b.type === TENT).map(b => [b.index, b]));
-  if (!tents.size) return;
+ *  (+0xe9): +0xfc := 2, +0x100 := постройка, места нет (Man_SetPos(−1, −1)), из людей постройки (FUN_081b4220), +0xe9 := 0 —
+ *  у всех построек. Работников оригинал дальше возвращает в их постройки (проходы с Building_CanTakeWorker / FUN_081b78e0) —
+ *  порт держит работников с местом работы здесь (`stays`), где были ❓; выселенных ставит FUN_081ce810 у постройки. До этапа 37
+ *  выселение было только из палаток (этап 35) — снятые с работы (строители готовой стройки, вытесненные) так и сидели внутри
+ *  (замечание 17) ✅ place-s3-built R: 8 рабов без работы в лесопилке — после входа у неё. */
+function evictFromBuildings(p: Province, stays: (m: Man) => boolean, skip?: (tribe: number) => boolean): void {
+  const byIndex = new Map(p.buildings.map(b => [b.index, b]));
   const out = (m: Man) => {
-    const b = tents.get(m.building);
-    if (!b) return;
-    m.voidPosReason = REASON_FROM_BUILDING; m.unk100 = b.index; m.x = VOID; m.y = VOID; m.building = 0;
-    const i = b.workers.indexOf(m.index);
-    if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
+    if (!m.building || stays(m)) return;
+    const b = byIndex.get(m.building);
+    m.voidPosReason = REASON_FROM_BUILDING; m.unk100 = m.building; m.x = VOID; m.y = VOID; m.building = 0;
+    const i = b ? b.workers.indexOf(m.index) : -1;
+    if (b && i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
   };
   for (let tribe = 0; tribe < p.men.length; tribe++) {
     if (skip?.(tribe)) continue;
