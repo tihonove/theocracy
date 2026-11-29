@@ -136,7 +136,7 @@ describe('строка 7: выход из провинции доигрывае�
     if (o) expect(unitSizes(o)).toEqual([24]); // число: эталон — 24
   }, 120_000);
 
-  it('идущие в клетку (mode 0): в сохранении — в клетке цели, +0xfc = 3 ✅ b34-march-esc (перенесённые — в клетках эталона, 30 из 41)', async () => {
+  it('идущие в клетку (mode 0): в сохранении — в клетке цели, +0xfc = 3 ✅ b34-march-esc (все 41 — в клетках эталона; этап 36)', async () => {
     const app = await inProvince();
     drag(app, { x: 25, y: 185 }, { x: 310, y: 375 }); // число: рамка march.txt эталона
     const sel = [...app.shell.prov!.selectedMen];
@@ -155,13 +155,11 @@ describe('строка 7: выход из провинции доигрывае�
     if (!o) return;
     const om = new Map(allMen(o.game.realm.provinces.items[HOME]).map(m => [m.index, m]));
     const at = (m: Man) => [m.index, m.x, m.y, m.unkF8 & 0xf]; // число: подклетка — младшие 4 бита +0xf8
-    // ✅ перенесённые портом (путь TD к цели есть) — в той же клетке и подклетке, что у эталона (30 из 41). Остальные 11 у порта
-    // стоят: их клетка цели непроходима — у эталона цель у них другая: клетка щелчка (125, 241) — FUN_081c0fb0 при
-    // непроходимой клетке смещения даёт смещение 0; у порта этой проверки нет (app/combat-orders.ts ❓, вне строки 7)
+    // ✅ перенесённые — в той же клетке и подклетке, что у эталона: все 41. До этапа 36 — 30: у 11 клетка цели от группового
+    // приказа непроходима, FUN_081c0fb0 даёт им смещение 0 (клетка щелчка (125, 241)), порт проверял только «вне карты»
+    // (stages/36-feedback-6/out/feedback-b.md; тест этапа 36 — tests/feedback-36b.test.ts)
     expect(moved.map(at)).toEqual(moved.map(m => at(om.get(m.index)!)));
-    expect(moved.length).toBe(30); // число: из 41 выделенных
-    const CLICK_CELL = [125, 241]; // число: клетка людей под (450, 470) у эталона
-    for (const m of port.filter(x => !moved.includes(x))) expect([om.get(m.index)!.x, om.get(m.index)!.y]).toEqual(CLICK_CELL);
+    expect(moved.length).toBe(41); // число: из 41 выделенных
   }, 120_000);
 });
 

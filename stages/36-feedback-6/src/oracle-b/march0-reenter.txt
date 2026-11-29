@@ -1,0 +1,32 @@
+# Строка 16 (этап 36, Б): рамка march, правый клик (450, 470) и СРАЗУ Escape (0 с), снова в провинцию, кадры, Escape и save.
+move 400 560
+sleep 0.5
+move 25 185
+sleep 0.3
+down
+sleep 0.2
+move 100 250
+sleep 0.2
+move 200 320
+sleep 0.2
+move 310 375
+sleep 0.5
+up
+sleep 1
+rclick 450 470
+shot going
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+shot realm-1
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 0.5
+shot reenter-0
+sleep 2
+shot reenter-2
+sleep 3
+shot reenter-5
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
