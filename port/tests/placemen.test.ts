@@ -58,10 +58,18 @@ describe('✅ s3-built: два раба без места — как у ориг
       const o = byIndex(y6, m.index);
       expect([o.x, o.y, o.unkF8 & 0xf]).toEqual([m.x, m.y, m.unkF8 & 0xf]); // число: младшие 4 бита — подклетка
     }
-    // остальные люди — как были
+    // остальные люди — как были, кроме стоявших в одной клетке с другим (этап 36: FUN_081cd500 — занята клетка → ближайшая
+    // свободная); те — на местах записи эталона place-s3-built R (вход → выход → сохранение)
     const after = s.save.game.realm.provinces.items[P25].men.flatMap(l => menOf(l)).filter(m => m.index !== 275 && m.index !== 276);
-    const was = before.flatMap(l => menOf(l)).filter(m => m.index !== 275 && m.index !== 276);
-    expect(after).toEqual(was);
+    const was = new Map(before.flatMap(l => menOf(l)).map(m => [m.index, m]));
+    const moved = after.filter(m => m.x !== was.get(m.index)!.x || m.y !== was.get(m.index)!.y);
+    expect(after.filter(m => !moved.includes(m))).toEqual(after.filter(m => !moved.includes(m)).map(m => was.get(m.index)));
+    expect(moved.length).toBe(17); // число: 10 из 11 в (125, 241), трое из пар и четверо цепочкой (их клетку занял сдвинутый) — s3-built после march эталона
+    const R = readSave(stage7File('place-s3-built', 'R.tsg'));
+    for (const m of moved) {
+      const o = byIndex(R, m.index);
+      expect([m.x, m.y, m.unkF8 & 0xf]).toEqual([o.x, o.y, o.unkF8 & 0xf]); // число: младшие 4 бита — подклетка
+    }
   });
 
   it('через ядро: enterProvince с картой (шов World) — то же', async () => {
