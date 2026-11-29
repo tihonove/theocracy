@@ -5,18 +5,20 @@
 //
 // Команды-заготовки панелей (stages/14-panels/out/panels.md §3) → экономика:
 //   build, demolish, buyGovernor, upgradePalace, train — те же имена и поля (исполняет экономика как есть);
-//   assignMen {caste, add}            → assignWorkers {caste, count = назначено (workersPanel) ± 1} — стрелки cVOBldMIB;
+//   assignMen {caste, add: true}      → assignWorkers {caste, count = назначено (workersPanel) + 1} — «+» cVOBldMIB;
+//   assignMen {caste, add: false}     → manDismiss {man} (модуль боя, труба 0x1c) — «−» cVOBldMIB: кого — mibDismissMan
+//                                        (этап 37, замечание 18; до него — assignWorkers −1: снятый оставался внутри);
 //   setEducation {caste}              → educate {caste, count = прежний счётчик школы} — радио школы / дворца;
 //   educationCount (стрелки числа рабов пирамиды, этап 16) — исполняет экономика как есть;
 //   setGovernor {on}                  → governor {on} — кнопка наместника Province Info;
 //   openProvinceInfo                  → provinceInfo — «догон» провинции при открытии Info (Emulate + EatHealBirth);
 //   trashResource (Trash Province Info при закрытии, этап 16) — исполняет экономика как есть;
-//   остальные (leaveBuilding, menOrder promote/demote, closeProvinceInfo, setStoreLimit) — исполнителя
-//   в экономике нет (out/assumptions.md этапа 15): идут как есть.
+//   остальные (leaveBuilding — исполняет модуль боя с этапа 37, menOrder promote/demote, closeProvinceInfo, setStoreLimit) —
+//   исполнителя в экономике нет (out/assumptions.md этапа 15): идут как есть.
 
-import type { Command, ModuleSet, Params } from '../core/index.ts';
-import { isCommand, type GameState } from '../core/index.ts';
-import { buildingByIndex, workersPanel } from '../economy/index.ts';
+import type { Building, Command, ModuleSet, Params, Province } from '../core/index.ts';
+import { isCommand, menOf, type GameState } from '../core/index.ts';
+import { alive, buildingByIndex, workersPanel } from '../economy/index.ts';
 import { STUB_VALUES, type PanelCtx, type PanelValueName, type PanelValues } from '../view/panels/index.ts';
 import { ECONOMY_VALUES, type EconQuery } from './economy-values.ts';
 
@@ -48,6 +50,17 @@ export function panelValuesFor(m: Pick<ModuleSet, 'economy'> | null | undefined,
 }
 const cache = new WeakMap<object, { params: Params; values: PanelValues }>();
 
+/** Кого убирает «−» касты cVOBldMIB (cVOBldMIB::Notify 0x80e1f70, нечётное сообщение) 📖: первый внутри постройки (список
+ *  +0x94 — Building.workers, по порядку) этой касты; нет — cProvince::vslot63 0x81d4310: первый одиночка племени постройки,
+ *  живой, этой касты, с местом работы — она, и не внутри неё; нет никого — ничего (null). */
+export function mibDismissMan(p: Province, b: Building, caste: number): number | null {
+  const all = new Map(p.men.flatMap(l => (l ? menOf(l) : [])).map(m => [m.index, m]));
+  const inside = b.workers.find(i => all.get(i)?.caste === caste);
+  if (inside !== undefined) return inside;
+  const m = (p.men[b.tribe]?.singles ?? []).find(x => alive(x) && x.caste === caste && x.workBuilding === b.index && x.building !== b.index);
+  return m ? m.index : null;
+}
+
 /** Команда кнопки панели → команды ядра для экономики (состояние — только чтение: «назначено сейчас», счётчик школы). */
 export function panelCommand(c: Command, state: GameState, m: Pick<ModuleSet, 'economy'> | null | undefined): Command[] {
   if (!economyReal(m)) return [c];
@@ -55,9 +68,13 @@ export function panelCommand(c: Command, state: GameState, m: Pick<ModuleSet, 'e
   if (isCommand(c, 'assignMen')) {
     const b = p && buildingByIndex(p, c.building);
     if (!p || !b) return [c];
-    // стрелка cVOBldMIB — одного человека касты добавить/снять (cProvince vslot60/61); ниже нуля assignWorkers не опускает
+    if (!c.add) { // «−»: труба 0x1c — человек выходит (и снимается с работы) или, если он вне постройки, снимается и стоит
+      const man = mibDismissMan(p, b, c.caste);
+      return man === null ? [] : [{ type: 'manDismiss', tribe: c.tribe, province: c.province, man }];
+    }
+    // «+» cVOBldMIB — одного человека касты добавить (cProvince vslot60)
     const now = workersPanel(p, b, c.caste).assigned;
-    return [{ type: 'assignWorkers', tribe: c.tribe, province: c.province, building: c.building, caste: c.caste, count: c.add ? now + 1 : now - 1 }];
+    return [{ type: 'assignWorkers', tribe: c.tribe, province: c.province, building: c.building, caste: c.caste, count: now + 1 }];
   }
   if (isCommand(c, 'setEducation')) {
     const b = p && buildingByIndex(p, c.building);

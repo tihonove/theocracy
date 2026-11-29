@@ -24,7 +24,8 @@ import { helpArea, helpText } from './help.ts';
 
 declare module '../../../core/command.ts' {
   interface CommandMap {
-    /** Панель постройки: все люди выходят (tkhg.raw, сообщение 0xdb: труба 8 + 0x1b по каждому, затем 3/0xf). Этап 7. */
+    /** Панель постройки: все люди выходят (tkhg.raw, сообщение 0xdb: труба 8 + 0x1b по каждому, затем 3/0xf). Исполняет модуль
+     *  боя (combat/orders.ts, этап 37: до него исполнителя не было — кнопка не работала, замечание 18). */
     leaveBuilding: { tribe: number; province: number; building: number };
   }
 }

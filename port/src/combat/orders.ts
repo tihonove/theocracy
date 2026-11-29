@@ -31,6 +31,10 @@ declare module '../core/command.ts' {
     manToBuilding: { tribe: number; province: number; men: number[]; building: number; flag?: boolean };
     /** Выйти из здания (FUN_080a8b60, userCmd 5). */
     manLeave: { tribe: number; province: number; men: number[]; flag?: boolean };
+    /** Труба 0x1c (обработчик труб FUN_081de5d0, «−» людей постройки cVOBldMIB, этап 37): живой работник, чьё место работы задано и
+     *  он не в нём, — снять с работы (prov vslot 0xfc) и Man_CmdStop(1); иначе (внутри места работы или без работы) —
+     *  «выйти» с флагом (FUN_080a8b60(1): вышел — снят с работы) 📖. Кого — выбирает панель (app/economy-panels.ts). */
+    manDismiss: { tribe: number; province: number; man: number };
     /** Стоп (Man_CmdStop 0x80a8dd0, userCmd 0xd) — Rest. */
     manStop: { tribe: number; province: number; men: number[] };
     /** Охранять на месте (FUN_080a8e50 userCmd 0xe; `strict` — Guard FUN_080a8ed0, userCmd 0xf, guardFlag 1). */
@@ -108,6 +112,28 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
   if (isCommand(c, 'manLeave')) {
     if (!inProvince(c.province)) return reject('провинция не открыта');
     for (const { man } of members(s, c.province, c.tribe, c.men)) order(man, { cmd: CMD.leave, flag: c.flag ?? true });
+    return true;
+  }
+  if (isCommand(c, 'leaveBuilding')) { // tkhg панели постройки (этап 37, замечание 18): до этапа — без исполнителя (unhandled)
+    // cVOBldPanel::Notify 0x80fab50, сообщение 0xdb 📖: каждому внутри (список +0x94) труба 8 (выделить его) и 0x1b
+    // (FUN_080a8b60(1) — «выйти» с флагом: вышел — снят с работы), затем 0xf (снять выделение) — выделение не трогаем ❓
+    if (!inProvince(c.province)) return reject('провинция не открыта');
+    const p = s.save.game.realm.provinces.items[c.province];
+    const b = p.buildings.find(x => x.index === c.building);
+    if (!b) return reject(`нет здания ${c.building}`);
+    const byIndex = new Map([...menOfFrame(p)].map(x => [x.man.index, x.man]));
+    for (const i of b.workers) { const m = byIndex.get(i); if (m) order(m, { cmd: CMD.leave, flag: true }); }
+    return true;
+  }
+  if (isCommand(c, 'manDismiss')) {
+    if (!inProvince(c.province)) return reject('провинция не открыта');
+    const mc = ctxFor(s, c.province, ctx);
+    const m = selected(s, c.province, c.tribe, [c.man])[0];
+    if (!m || !isAlive(m)) return true;
+    if (m.workBuilding && m.building !== m.workBuilding) { // в пути к работе или в чужом здании
+      if (mc) unassignWork(mc, m); // prov vslot 0xfc
+      order(m, { cmd: CMD.stop, flag: true }); // Man_CmdStop(1)
+    } else order(m, { cmd: CMD.leave, flag: true }); // FUN_080a8b60(1)
     return true;
   }
   if (isCommand(c, 'manAttack')) {
@@ -208,7 +234,7 @@ export function moveTo(c: MoveCtx, m: Man, x: number, y: number, flag: boolean):
   mv.destX = x; mv.destY = y; mv.cmdFlag = flag;
   formReset(c, m); // FUN_080a9960: строевому — vslot16
   mv.findRouteCounter = 0;
-  if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»)
+  if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true, keepWork: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»); с работы не снимает, как до этапа 37
 }
 
 const BLIND_STEP = 10; // число: Man_BlindWander — шаг раз в 10 кадров таймера (div $0xa)
@@ -254,14 +280,21 @@ export function leaveBuilding(c: MoveCtx, m: Man): boolean {
 
 /** Man_ProcessUserCommand 0x80a9260 📖: перед любой командой FUN_080aa7d0 (стереть путь, снять запрос, patrol 0,
  *  Man_GoToWork(0)); затем исполнитель; UserCmd_Clear. Выход (5): таймер ≠ 0 — ждать; не вышел — при флаге повтор через
- *  trunc(21·Rnd) кадров (приказ остаётся ❓). */
+ *  trunc(21·Rnd) кадров (приказ остаётся ❓); вышел и флаг (+0xad) — prov vslot 0xfc (cProvince::vslot61 0x81d41f0: снять с
+ *  работы) 📖 0x80a9461 — этап 37, замечание 18: «выйти» кнопок панели постройки (трубы 0x1b, 0x1c) снимает работника, и он
+ *  не идёт обратно. */
 export function processUserCommand(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), mv = lv.mv, u = mv.userCmd;
   if (!u) return;
   if (u.cmd === CMD.leave) {
     if (!m.building) { mv.userCmd = null; return; }
     if (mv.findRouteCounter !== 0) return;
-    if (leaveBuilding(c, m)) { mv.userCmd = null; goToWork(c, m); return; }
+    if (leaveBuilding(c, m)) {
+      mv.userCmd = null;
+      if (u.flag && !u.keepWork && m.workBuilding) unassignWork(c, m); // prov vslot 0xfc
+      goToWork(c, m);
+      return;
+    }
     if (u.flag) mv.findRouteCounter = rndScaled(c.rng, LEAVE_RETRY);
     return;
   }
