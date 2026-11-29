@@ -63,6 +63,7 @@
 | `port/src/app/session.ts` | `placeMessage` (постановка и правая кнопка с постройкой в руке): `sidePlaced` |
 | `port/states/built/feedback-36a.ts`, `index.ts` | состояния `fb36-site`, `fb36-site-half`, `fb36-sites` |
 | `port/tests/balance-constants.test.ts` | новый файл состояний — в `SPRINT4_FILES` |
+| `port/tests/economy-panels-play.test.ts` | после постановки School1 сетку больше не закрывают клавишей b (её закрывает 0x2c) — проверяется панель людей; запись во «Входящие» этапа 15 |
 
 ## Тесты и мутации
 - `port/tests/feedback-36a.test.ts` (9): каталог/лаборатория; ход эталона (постановка → панель людей; стройка; раб; стройка;
