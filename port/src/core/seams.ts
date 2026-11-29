@@ -80,6 +80,10 @@ export interface BattleOps {
   canLead(leader: Man, caste: number): boolean;
   /** Man_CloneAsCaste 0x81bed40 (DemoteMan/PromoteMan): возврат — новый человек (с номером прежнего). */
   cloneAsCaste(m: Man, caste: number): Man;
+  /** Province_ChangeOwner 0x81d6570, люди открытой провинции (после владельца и зданий): люди племени `to` — Man_CmdStop(1),
+   *  люди прочих племён 0…7 → `to` (Province_TransferTribe 0x81d6340 с флагом `chain` — понижение «до упора»). Зовёт Realm,
+   *  когда владельца меняет команда (Finish миссии, ИИ), а игрок внутри (этап 35). Нет — Realm переводит людей сам. */
+  changeOwnerMen?(to: number, chain: boolean): void;
   /** Man_AddInferior 0x80a7470 / RemoveFromTeam FUN_080a7870 / командир. */
   addInferior(leader: Man, m: Man): boolean;
   removeFromTeam(m: Man): void;

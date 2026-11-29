@@ -1,0 +1,68 @@
+# Строка 14 (этап 35, Б): лагерь в 25 (как camp.txt этапа 34), все в палатке → Escape → Realm: отряд → правый клик по своей 25 →
+# Caravan Command Panel → кнопка 2 (Tent, cUCMDTenting) → вход до Pause (время стоит) → выход → Pause, время → Pause → вход в 25:
+# где палатка с людьми (журнал «Tent-Placer: center», «Tent Placed», «Arrive : there are …»).
+move 250 450
+sleep 0.5
+key l
+sleep 0.5
+click 250 450
+sleep 1
+move 160 180
+sleep 0.2
+down
+sleep 0.2
+move 230 270
+sleep 0.2
+move 300 365
+sleep 0.2
+up
+sleep 1
+rclick 240 440
+sleep 25
+shot camp-in
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot realm-unit
+click 421 352
+sleep 0.7
+shot unit-selected
+rclick 421 355
+sleep 0.7
+shot unitcmd
+click 285 165
+sleep 0.7
+shot tent-ordered
+sleep 3
+shot tent-paused
+mark enter-before-pause
+rclick 421 352
+wait_log "Shell Changed to Province|Battle situation|Province" 20
+sleep 3
+shot enter1
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot realm-back1
+mark pause-run
+click 277 13
+sleep 3
+click 277 13
+sleep 1
+move 760 300
+sleep 1
+shot realm-after-time
+rclick 421 352
+wait_log "Tent-Placer" 20
+sleep 3
+shot enter2
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 760 300
+sleep 1
+shot realm-back2

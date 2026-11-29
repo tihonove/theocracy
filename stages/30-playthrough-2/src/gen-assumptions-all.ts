@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { buildAll as build, ROOT, stageDocs as docs, type StageDoc, type SummaryCfg } from '../../13-playthrough/src/gen-assumptions-all.ts';
 
 /** Этапы реализации порта: 5…34 (этапы 33, 34 — замечания человека, спринт 4; этапы 0–4 — разбор игры, у них допущений-документов этого вида нет). */
-export const CFG30: SummaryCfg = { first: 5, last: 34, out: 'stages/30-playthrough-2/out/assumptions-all.md', // число: номера этапов
+export const CFG30: SummaryCfg = { first: 5, last: 35, out: 'stages/30-playthrough-2/out/assumptions-all.md', // число: номера этапов
   player: 'stages/30-playthrough-2/src/assumptions-player.md', script: 'stages/30-playthrough-2/src/gen-assumptions-all.ts' };
 export const OUT = join(ROOT, CFG30.out);
 export const buildAll = (root = ROOT): string => build(root, CFG30);

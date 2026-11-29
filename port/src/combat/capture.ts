@@ -163,13 +163,20 @@ export function changeOwner(c: MoveCtx, to: number, chain: boolean): void {
   }
   p.owner = to;
   for (const b of p.buildings) setBuildingTribe(c, b, to);
-  for (let t = 0; t < TRIBES_REAL; t++) {
-    if (t === to) {
-      for (const m of menOf(p.men[t] ?? { groups: [], singles: [] })) if (isAlive(m)) liveOf(m).mv.userCmd = { cmd: CMD_STOP, flag: true };
-    } else transferTribe(c, t, to, chain);
-  }
+  changeOwnerMen(c, to, chain);
   p.emptyDays = 0;
   c.emit?.({ type: 'provinceOwner', province: c.province, from, to });
+}
+
+/** Province_ChangeOwner 0x81d6570, шаг (4) 📖: люди племени `to` — Man_CmdStop(1); люди прочих племён 0…7 → `to`
+ *  (Province_TransferTribe с флагом `chain`: отряды распадаются, каждый живой понижается «до упора»). Шов BattleOps.changeOwnerMen:
+ *  Realm зовёт его, когда владельца меняет команда (Finish миссии 1 — флаг 1, 0x8218383), а игрок внутри (этап 35). */
+export function changeOwnerMen(c: MoveCtx, to: number, chain: boolean): void {
+  for (let t = 0; t < TRIBES_REAL; t++) {
+    if (t === to) {
+      for (const m of menOf(c.p.men[t] ?? { groups: [], singles: [] })) if (isAlive(m)) liveOf(m).mv.userCmd = { cmd: CMD_STOP, flag: true };
+    } else transferTribe(c, t, to, chain);
+  }
 }
 
 /** FUN_081c94c0 (конец боя, одиночная игра) 📖: бойцы по племенам 0…10 (FUN_080aaa00: каста ≠ 5, жив, vslot2); среди
