@@ -65,9 +65,9 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 142 | 43 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 95 | 8 | 16 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 94 | 8 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 130 | 53 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 42 | 42 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 155 | 42 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -96,7 +96,7 @@
 | [34-feedback-4](#этап-34-feedback-4) | [`stages/34-feedback-4/out/assumptions.md`](../../../stages/34-feedback-4/out/assumptions.md) | 11 | 3 | 5 |
 | [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 11 | 5 | 2 |
 | [36-feedback-6](#этап-36-feedback-6) | [`stages/36-feedback-6/out/assumptions.md`](../../../stages/36-feedback-6/out/assumptions.md) | 7 | 8 | 3 |
-| **всего** | 32 документов | 1453 | 525 | 576 |
+| **всего** | 32 документов | 1450 | 525 | 576 |
 
 <a id="этап-5-core"></a>
 
@@ -572,7 +572,6 @@
 - `port/src/app/province-input.ts` — `//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).`
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `* радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,`
-- `port/src/app/province-input.ts` — `const R = 0x200; // число: окно поиска вокруг точки ❓ (своё: функции попадания оригинала не разобраны; окно лишь ограничивает перебор, картинки построек меньше)`
 - `port/src/app/session.ts` — `// этап 24 (кусок Е): дальний вид — приказ FUN_081e0510 по точке дальнего вида (заклинание в дальнем виде не разобрано ❓)`
 - `port/src/app/session.ts` — `// FUN_081f93f0) 📖, точная цепочка вызовов ❓`
 - `port/src/app/session.ts` — `// у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓`
@@ -806,17 +805,17 @@
 - `port/src/core/newgame.ts` — `*  3) провинция, где стоит отряд Realm игрока (FUN_0812c1e0 +0x20 — племя, FUN_0812c490 +0x24 — провинция ❓ номер).`
 - `port/src/core/placemen.ts` — `// проверен objdump: тот же код, что у лидеров отрядов). Пометки: ✅ эталон, 📖 код, ❓ предположение.`
 - `port/src/core/placemen.ts` — `// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):`
+- `port/src/core/placemen.ts` — `//     провинции (позже: в постройку FUN_081b78e0 / Building_CanTakeWorker или у выхода) считаются уже стоящими ❓;`
 - `port/src/core/placemen.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
+- `port/src/core/placemen.ts` — `// позже (❓ порт: стоят на своих местах заранее); племена 'skip' ставит cBattleAI::Init после — их людей в матрице ещё нет`
 - `port/src/core/placemen.ts` — `*  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. */`
 - `port/src/core/placemen.ts` — `/** FUN_081cd500: поставить человека (без места из Realm — FUN_081ce810 причина 1, ❓ не сделано). */`
 - `port/src/core/placemen.ts` — `if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓`
-- `port/src/core/placemen.ts` — `placeMan(m); // FUN_081cd500 (люди с местом уже стоят — ❓ упрощение, см. шапку)`
 - `port/src/core/placemen.ts` — `// подчинённые «из постройки» — сразу за командиром (у оригинала их ставит FUN_081cdb20 — не разобран ❓)`
 - `port/src/core/placemen.ts` — `*  Порт делает это только для палаток ❓ (этап 35): работников оригинал дальше возвращает в их постройки (проходы с`
 - `port/src/core/placemen.ts` — `*  (оригинал ставит их на сырую точку и разводит при входе ❓); в открытой — ringFreeCell (cProvince::vslot5, этап 28). */`
 - `port/src/core/placemen.ts` — `* (DAT_084c9320). Нет — null (оригинал: (−1, −1), «VOID_POS»). Тип клетки — модель порта (байт карты под ней) ❓. 📖`
 - `port/src/core/placemen.ts` — `// тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней`
-- `port/src/core/placemen.ts` — `// люди с местом стоят до расстановки (❓ упрощение: у оригинала встают по очереди)`
 - `port/src/core/placemen.ts` — `if (!st) return null; // у оригинала кольца не кончаются (в провинции такого не бывает) ❓`
 - `port/src/economy/commands.ts` — `*  дворец — торговец (cBld_Bossbld: SetEducatedType(0x20)) 📖; логова и пирамиды — их единственная каста ❓. */`
 - `port/src/economy/commands.ts` — `b.pyramid = { unk230: 0, victimsLeft: new Array<number>(CASTE_COUNT).fill(0), manaPerVictim: new Array<number>(CASTE_COUNT).fill(0), tail: [0, 0, 0] }; // поля пирамиды — модуль магии ❓`
@@ -1106,8 +1105,6 @@
   маршруты.
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
-- `port/src/app/combat-orders.ts` — `//   по постройке (картинка под точкой — ближний вид ❓, у оригинала FUN_0813bde0 — след в клетке карты) — «в здание»`
-- `port/src/app/combat-orders.ts` — `//     «вне карты» ❓ (тип клетки DAT_084c9320 в виде не хранится).`
 - `port/src/app/combat-orders.ts` — `*  «подобрать» (0x19; пустой cMitemObj — у порта «идти» в его клетку ❓: что делает 0x19 без предмета, не разобрано); чужой — не игрок, не союзник (отношение 5), не племя 9 — и кто-то из выделенных`
 - `port/src/app/combat-orders.ts` — `*     игрок, не союзник (отношение 5), не племя 9 — «атаковать» (0x1e) ❓ условие FUN_081c20c0 (набор выделенных) не разобрано;`
 - `port/src/app/combat-orders.ts` — `/** Постройка, чей след занимает клетку карты (FUN_0813bde0 по списку построек провинции) 📖; из нескольких — первая ❓. */`
