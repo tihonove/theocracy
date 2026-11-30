@@ -363,3 +363,7 @@
     пропускать племена с настоящими людьми (Н-8б). При `ai=original` — без изменений.
   - Правка реестра (`registry.ts`, этап 43 и далее): `ai: { own }` и для `ai=own` — `runs` экономики «игрок + племена `ai2`,
     кроме запертых миссией» (отдельным коммитом).
+- 2026-11-30, от этапа 43 (сделано в ветке `stage/43-ai2-design`, отдельным коммитом): строка модуля `ai2` в `port/src/modules.ts`;
+  `ai.own` в `port/src/registry.ts` (`withTactics(ownAi(originalAi(missionAllows)), battleAiAllowed)`); `AppSession.aiForNewGame`
+  и `newGameModules()` в `port/src/app/session.ts`, переключатель `#ai-select` и `?ai=` в `port/src/app/main.ts`, `port/play.html`;
+  тест `ai-toy.test.ts` — список ключей реестра. `seams.ts` не менялся.
