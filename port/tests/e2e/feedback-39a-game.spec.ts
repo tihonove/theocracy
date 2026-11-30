@@ -34,10 +34,14 @@ const errorsOf = (page: Page) => {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   return errors;
 };
+const inProvince = async (page: Page) => {
+  await expect(screen(page)).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
+  await page.waitForFunction(() => !!(window as never as { theo: { shell: { prov: unknown } } }).theo.shell.prov, null, { timeout: 90_000 }); // вход исполнен
+  await page.waitForTimeout(500);
+};
 async function enterHome(page: Page) {
   await clickAt(page, ...HOME_ON_REALM, 'right');
-  await expect(screen(page)).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
-  await page.waitForTimeout(500);
+  await inProvince(page);
 }
 
 test('строка 9: лесопилка с 8 рабами — при входе часть внутри, остальные носильщики на пути (FUN_081ca040)', async ({ page }, info: TestInfo) => {
@@ -77,7 +81,7 @@ test('строка 11: новая партия → Escape — копейщики
   await clickAt(page, 60, 261); // Prophecy
   await expect(screen(page)).toHaveAttribute('data-screen', 'intro');
   await clickAt(page, 464, 537); // Ok → провинция 25
-  await expect(screen(page)).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
+  await inProvince(page);
   const pos = async () => Object.fromEntries((await men(page)).filter(m => m.index === 55 || m.index === 1458).map(m => [m.index, `${m.x},${m.y}`])); // число: копейщики
   expect(await pos()).toEqual({ 55: '71,114', 1458: '58,332' }); // число: после входа ✅ трасса этапа 32
   await page.waitForTimeout(2000); // число: мс — ≈ 2 с, как у эталона (Y.tsg)
