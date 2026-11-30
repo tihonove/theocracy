@@ -19,7 +19,7 @@ r = random.Random(43)
 tail = b'AI2TAIL\0' + bytes(r.randrange(256) for _ in range(65536 - 8))
 open(sys.argv[1], 'ab').write(tail)
 EOF
-sha256sum "$SRC" "$W/in/save00.tsg" > "$W/in.sha256"
+sha256sum "$SRC" "$W/in/save00.tsg" | sed "s/save00.tsg$/save00.tsg-tailed/" > "$W/in.sha256"
 SLOT2_Y=$((156 + 31))
 RUN=$($MAIN/stages/0-oracle/out/lock $MAIN/stages/0-oracle/out/run menu load --saves "$W/in" --id ai2-tail --timeout 300 \
   -c 'click 277 13' -c 'sleep 6' -c 'click 277 13' -c 'sleep 1' -c 'shot after-time' \
@@ -27,16 +27,21 @@ RUN=$($MAIN/stages/0-oracle/out/lock $MAIN/stages/0-oracle/out/run menu load --s
   -c 'wait_log "^save: save/save01.tsg" 30' -c 'wait_log "^Saving OK" 30' -c 'sleep 1' | tail -1) || true
 echo "run: $RUN" | tee "$W/result.txt"
 cp -r "$RUN" "$W/run" 2>/dev/null || true
+# Файл с хвостом — не родной .tsg: общий тест порта tests/save.test.ts читает ВСЕ *.tsg из work/ и на хвосте падает.
+# Поэтому после прогона эталона все копии с хвостом переименовываются (эталону при загрузке нужно имя save00.tsg).
+TAILED=$W/in/save00.tsg-tailed
+mv "$W/in/save00.tsg" "$TAILED"
+for f in "$RUN/save/save00.tsg" "$W/run/save/save00.tsg"; do [ -e "$f" ] && mv "$f" "$f-tailed"; done
 {
   echo "--- журнал (загрузка/сохранение)"
   grep -E "load:|Loading|save:|Saving|Shell Changed|rror|atal" "$W/run/game.log" || true
   echo "--- result.json"; cat "$W/run/result.json" 2>/dev/null; echo
   echo "--- порт: файл с хвостом как есть"
-  node --import "$HERE/register.mjs" "$HERE/peek-tsg.ts" "$W/in/save00.tsg"
+  node --import "$HERE/register.mjs" "$HERE/peek-tsg.ts" "$TAILED"
   echo "--- порт: файл с хвостом без 65536 байт"
-  node --import "$HERE/register.mjs" "$HERE/peek-tsg.ts" "$W/in/save00.tsg" --tail 65536
+  node --import "$HERE/register.mjs" "$HERE/peek-tsg.ts" "$TAILED" --tail 65536
   echo "--- порт: пересохранённый оригиналом save01.tsg"
   node --import "$HERE/register.mjs" "$HERE/peek-tsg.ts" "$W/run/save/save01.tsg"
-  echo "--- размеры"; ls -l "$SRC" "$W/in/save00.tsg" "$W/run/save/"*.tsg
+  echo "--- размеры"; ls -l "$SRC" "$TAILED" "$W/run/save/"*.tsg
   echo "--- AI2TAIL в пересохранённом:"; grep -c AI2TAIL "$W/run/save/save01.tsg" || true
 } 2>&1 | tee -a "$W/result.txt"
