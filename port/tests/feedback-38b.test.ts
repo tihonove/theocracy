@@ -97,16 +97,23 @@ describe('М1: «+/−» раба cVOBldMIB — при нажатии и пов�
       expect(assigned(app), `F = ${F}`).toBe(want); // до правки — +1 за удержание
     }
     expect(want).toBe(12); // число: 1 + 1 + 2 + 8
-    // «−»: 7 кадров → 3 сообщения (assignMen add: false → труба 0x1c). Снят из них 1: «−» берёт первого ВНУТРИ (mibDismissMan),
-    // а выход вошедшего у порта идёт приказом по кадрам — следующий повтор находит того же ❓ (у оригинала 10 «−» подряд сняли 10 —
-    // research-20 §4, «− 1200»): расхождение исполнителя трубы 0x1c, не повтора — out/feedback-20.md, Входящие этапа 37
+    // «−» по вошедшим: F = 9 кадров → 5 сообщений (assignMen add: false → труба 0x1c), каждое — РАЗНЫЙ человек: cVOBldMIB::Notify
+    // берёт первого внутри (+0x94), вышедший сразу не внутри. ✅ эталон b20/inside (research-20 §4а): 4 внутри из 8, «−» 300 мс
+    // (F = 9) → 0 внутри, назначено 3. До правки этапа 38 (combat/frame.ts: счётчик findRouteCounter работника) первый
+    // вошедший не выходил вовсе — все повторы находили его же
+    for (let k = 0; k < 24; k++) app.tick(FRAME); // число: 2 с — назначенные входят
+    const in0 = schoolOf(prov(app)).workers.slice(), a0 = assigned(app);
+    expect(in0.length).toBeGreaterThanOrEqual(3); // число: вошедших достаточно
     const minus = center(bldRegion(app, MIB_SUB)!.rect);
     const c0 = commands(app).length;
-    expect(schoolOf(prov(app)).workers.length).toBeGreaterThan(0); // вошедшие есть
-    expect(hold(app, minus, 7, FRAME)).toBe(7); // число: кадров
+    expect(hold(app, minus, 9, FRAME)).toBe(9); // число: кадров
     app.tick(FRAME);
-    expect(commands(app).slice(c0).filter(c => c.type === 'assignMen')).toEqual(Array(m1(7)).fill(expect.objectContaining({ type: 'assignMen', add: false })));
-    expect(assigned(app)).toBeLessThan(want);
+    expect(commands(app).slice(c0).filter(c => c.type === 'assignMen')).toEqual(Array(m1(9)).fill(expect.objectContaining({ type: 'assignMen', add: false })));
+    const left = in0.slice(0, Math.min(in0.length, m1(9))); // первые по списку постройки
+    const all = prov(app).men.flatMap(l => (l ? menOf(l) : []));
+    for (const i of left) expect(all.find(m => m.index === i), `вышел ${i}`).toMatchObject({ building: 0, workBuilding: 0 });
+    expect(in0.filter(i => schoolOf(prov(app)).workers.includes(i))).toEqual(in0.slice(left.length)); // остальные — внутри
+    expect(assigned(app)).toBe(a0 - m1(9)); // назначено −5
   }, 600_000);
   it('кадры оболочки без кадра провинции повтор не двигают (кадр повтора — кадр провинции); ушли с кнопки — повтор стоит', async () => {
     const app = await atSchool();
@@ -145,7 +152,7 @@ describe('М1: «−» касты в панели выделенных (cVOManIc
 
 const PYR = join(workDir(), '16-panels-rest/a/saves/a-pyr/X.tsg');
 describe('М1: «выгнать» epm cVOBldMen ((5, 750, 40, 3000) FUN_080f5020) 📖', () => {
-  it.runIf(existsSync(PYR))('пирамида a-pyr (6 рабов): удержание 7 кадров — manLeave 1 + 2', async () => {
+  it.runIf(existsSync(PYR))('пирамида a-pyr (6 рабов): удержание 7 кадров — manLeave 1 + 2, трое разных вышли', async () => {
     const MOON = 714; // число: Building.index пирамиды Луны (этап 16)
     const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
     click(app, center(app.lay.menu.buttons.find((b: TextButton) => b.id === 'single')!.rect));
@@ -157,8 +164,22 @@ describe('М1: «выгнать» epm cVOBldMen ((5, 750, 40, 3000) FUN_080f5020
     const r = panelRegions(BLD_PANEL, app.panelCtx()!).find(g => g.id === 'bld-men-out-0')!;
     expect(r.repeat).toBe('bld');
     const n0 = commands(app).length;
+    const pyr = () => prov(app).buildings.find(b => b.index === MOON)!;
+    const all0 = prov(app).men.flatMap(l => (l ? menOf(l) : []));
+    const slaves0 = pyr().workers.filter(i => all0.find(m => m.index === i)?.caste === SLAVE);
+    expect(slaves0.length).toBeGreaterThanOrEqual(m1(7));
+    // как у вошедших недавно (feedback-38b «−» по вошедшим: счётчик 3…9 «замёрз» на входе, 30 кадров назад) — состояние людей
+    // загруженного a-pyr такого не несёт; без догона счётчика (combat/frame.ts) выходил бы один
+    for (let k = 0; k < 40; k++) app.tick(FRAME); // число: кадров — чтобы «30 кадров назад» было в провинции
+    const fr = pframes(app);
+    for (const i of slaves0) { const mv = all0.find(m => m.index === i)!.combat?.mv; expect(mv, `живое состояние ${i}`).toBeDefined(); mv!.findRouteCounter = 8; mv!.seenFrame = fr - 30; mv!.goalKey = `b${MOON}`; } // число: счётчик и кадры
     expect(hold(app, center(r.rect), 7, FRAME)).toBe(7); // число: кадров
-    expect(commands(app).slice(n0).filter(c => c.type === 'manLeave')).toHaveLength(m1(7));
+    app.tick(FRAME);
+    const sent = commands(app).slice(n0).filter(c => c.type === 'manLeave') as { men: number[] }[];
+    expect(sent).toHaveLength(m1(7));
+    expect(new Set(sent.map(c => c.men[0])).size).toBe(m1(7)); // каждый раз — другой (вышедший сразу не внутри); до правки — один
+    expect(sent.map(c => c.men[0])).toEqual(slaves0.slice(0, m1(7)));
+    for (const i of slaves0.slice(0, m1(7))) expect(pyr().workers.includes(i), `вышел ${i}`).toBe(false);
   }, 600_000);
 });
 

@@ -13,7 +13,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const SCHOOL1 = 19, SLAVE = 25; // число: тип School1, каста раба
-const PLUS = { x: 726, y: 273 }; // число: «+» раба cVOBldMIB — как у эталона (stages/37-feedback-7/src/oracle/school.txt)
+const PLUS = { x: 726, y: 273 }, MINUS = { x: 726, y: 283 }; // число: «+» раба cVOBldMIB — как у эталона (stages/37-feedback-7/src/oracle/school.txt)
 const STO_UP0 = { x: 469, y: 221 }; // число: ▲ строки 0 Storage Limit: окно (245, 119) + ящик (0xab + 0x31, 99) + середина plus0.raw
 
 const pt = async (page: Page, x: number, y: number) => {
@@ -53,9 +53,9 @@ async function holdAt(page: Page, x: number, y: number, ms: number, during?: () 
 }
 const school = (page: Page) => page.evaluate(([type, slave]) => {
   const t = (window as never as { theo: { shell: { prov: { view: { x: number; y: number }; selectedBuilding: number | null } | null };
-    game: { state: { save: { game: { realm: { provinces: { items: { buildings: { index: number; type: number; x: number; y: number; assignedMen: number[] }[] }[] } } } } } } } }).theo;
+    game: { state: { save: { game: { realm: { provinces: { items: { buildings: { index: number; type: number; x: number; y: number; assignedMen: number[]; workers: number[] }[] }[] } } } } } } } }).theo;
   const b = t.game.state.save.game.realm.provinces.items[25].buildings.find(x => x.type === type)!;
-  return { index: b.index, x: b.x, y: b.y, assigned: b.assignedMen[slave] ?? 0, view: t.shell.prov?.view ?? { x: 0, y: 0 }, sel: t.shell.prov?.selectedBuilding ?? null };
+  return { index: b.index, x: b.x, y: b.y, assigned: b.assignedMen[slave] ?? 0, workers: [...b.workers], view: t.shell.prov?.view ?? { x: 0, y: 0 }, sel: t.shell.prov?.selectedBuilding ?? null };
 }, [SCHOOL1, SLAVE] as const);
 
 async function loadToRealm(page: Page, info: TestInfo, state: string) {
@@ -113,6 +113,17 @@ test('строка 20, М1: «+» раба — первое при нажати�
   expect(F).toBeGreaterThanOrEqual(10); // число: 1 с при кадре 83,3 мс — 12 ± 2 (браузер под нагрузкой)
   expect(got).toBe(m1(F)); // до правки — 1
   await info.attach('school-after-hold', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
+  // «−» зажат ~1 с по вошедшим: каждое сообщение — другой человек (первый внутри), вышедший сразу не внутри ✅ эталон b20/inside
+  await page.waitForTimeout(4000); // назначенные входят
+  const s0 = await school(page);
+  expect(s0.workers.length).toBeGreaterThan(0);
+  await holdAt(page, MINUS.x, MINUS.y, 1000);
+  await page.waitForTimeout(500);
+  const mm = await marks(page), Fm = mm.upF - mm.downF, n = Math.min(s0.assigned, m1(Fm)), s1 = await school(page);
+  info.annotations.push({ type: 'М1 «−»', description: `F = ${Fm}, внутри было ${s0.workers.length}, назначено ${s0.assigned} → ${s1.assigned}` });
+  expect(s1.assigned).toBe(s0.assigned - n); // до правки этапа 38 — вошедший не выходил: −1 за удержание
+  expect(s0.workers.filter(i => s1.workers.includes(i))).toEqual(s0.workers.slice(Math.min(s0.workers.length, n))); // вышли первые n
+  await info.attach('school-after-minus', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   expect(errors).toEqual([]);
 });
 
