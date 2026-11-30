@@ -295,6 +295,10 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
  *  к своему зданию 📖. */
 function think(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
   const w = workOf(m);
+  // cMan_Slave::vslot61 0x8251e20 (man vslot 0xfc из cProvince::vslot61 — снять с работы: Stop, «идти», «−», выход с флагом):
+  // команда носильщика сброшена, картинка груза 0, к цели не идёт 📖 ✅ b39-carrier (этап 39). Снимает модуль боя (картинку —
+  // сам), команду — здесь: раб с командой, но без места работы, бывает только после vslot61
+  if (m.caste === C.Slave && w.cmd && !m.workBuilding) { w.cmd = null; w.goal = null; m.unkB1 = SHAPE[RES_NONE]; }
   if (w.leave && m.building !== 0) { leaveBuildingOpen(st, province, p, m, ctx); }
   if (m.building !== 0) {
     // cWorker::vslot52 0x80b3000: «в чужом здании — выйти» только при заданном здании работы (+0x20c ≠ 0) 📖, ✅ трасса
