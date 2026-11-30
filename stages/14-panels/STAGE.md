@@ -213,6 +213,10 @@
   no/attack/lens и выход из меню — на одном состоянии (второе — этап 16). Этап готов к приёмке менеджером спринта.
 
 ## Входящие
+- 2026-11-30, от этапа 38 (замечание 20): автоповтор Storage Limit перенесён в общий модуль `port/src/input/repeat.ts`
+  (`valueBoxFrame`, вызов — `app/shell.ts shellBoxFrame`); убраны `storageHoldStart` / `storageHoldTick` / `infoStorageFrame` и
+  `StorageUi.hold`. Исправлено: кадр нажатия уже уменьшает счётчик — первый шаг на 5-м кадре ✅ (research-20). Кнопки cVOAButton
+  с b3 = 1 («+/−» каст, epm, «−» касты) срабатывают при НАЖАТИИ (`Region.onPress`, `input/buttons.ts`). `out/assumptions.md` дополнен.
 - 2026-11-30, от этапа 38 (замечание 19): `port/src/view/panels/province/men.ts` — блок значков каст прокручивается: очередь
   сдвинута на значение ползунка (`PanelUi.menScroll`), бегунок — по x из состояния; формулы `menScrollValue` / `menThumbOf` /
   `menThumbBound` / `menThumbAt` (cVODragBox, cVOSlider::Notify, FUN_080cd200). ❓ «ширина бегунка и стрелки epsj/epsb» снят
