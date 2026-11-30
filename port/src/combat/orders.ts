@@ -97,6 +97,9 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
         else if (liveOf(x).rt.mode === MODE.attack && mc) { const p = formPos(mc, x, { x: c.x, y: c.y }); order(x, { ...u, x: p.x, y: p.y }); }
         else order(x, { cmd: CMD.team, flag: true });
       }
+      // FUN_081c0fb0 (труба 0x12) — каждому выделенному, кроме подчинённого при выделенном командире: prov vslot 0xfc (снять с
+      // работы; рабу — и команду носильщика), затем FUN_080a85d0 📖 ✅ b39-carrier (этап 39: «идти» носильщику — снят с работы)
+      if (mc) unassignWork(mc, man);
       order(man, u);
     }
     return true;
