@@ -5,7 +5,8 @@
 //   panel-men   — выделенные люди (men=<i,i,…>; нет — до 12 своих живых провинции);   panel-info — Province Info;
 //   panel-man   — один человек cVOSelectedMan (men=<i>; нет — первый свой живой боец, иначе первый свой живой).
 // Адрес: как у вида провинции (prov, v, x, y, px, py) + bld, men, page; menpage — панель людей постройки cVOBldMen (этап 16);
-// mscroll, mthumb — прокрутка блока значков каст панели группы (этап 38).
+// mscroll, mthumb — прокрутка блока значков каст панели группы (этап 38); down — нажатая (зажатая) кнопка панели (этап 38,
+// строка 20: автоповтор — например, down=mib-202 — «+» раба).
 
 import { menOf, type GameState } from '../../core/index.ts';
 import type { FileSource, Frame } from '../../view/index.ts';
@@ -33,14 +34,17 @@ export interface PanelLabOpts extends ProvinceLabOpts { bld?: number; men?: numb
   /** Постройка «в руке» (тип) — вид panel-bldsel, выбор касты cVOBuildingSelection (этап 31, Г2); адрес place=<тип>. */
   placing?: number;
   /** Прокрутка блока значков каст (этап 38, строка 19): значение ползунка mscroll=<0…каст − 3> и x бегунка mthumb=<0…104>. */
-  menScroll?: { value: number; thumb: number } }
+  menScroll?: { value: number; thumb: number };
+  /** Нажатая кнопка панели (id элемента; этап 38, строка 20 — зажатая «+»/«−»): картинка нажатия. */
+  down?: string }
 
 export function panelLabOpts(q: URLSearchParams, base: ProvinceLabOpts): PanelLabOpts {
   const bld = q.get('bld'), men = q.get('men'), page = q.get('page'), menPage = q.get('menpage'), place = q.get('place');
   return { ...base, bld: bld ? Number(bld) : undefined, men: men ? men.split(',').map(Number).filter(n => !Number.isNaN(n)) : undefined, page: page ? Number(page) : undefined,
     menPage: menPage !== null && menPage !== '' && !Number.isNaN(Number(menPage)) ? Number(menPage) : undefined,
     placing: place !== null && place !== '' && !Number.isNaN(Number(place)) ? Number(place) : undefined,
-    menScroll: q.get('mscroll') || q.get('mthumb') ? { value: Number(q.get('mscroll')) || 0, thumb: Number(q.get('mthumb')) || 0 } : undefined };
+    menScroll: q.get('mscroll') || q.get('mthumb') ? { value: Number(q.get('mscroll')) || 0, thumb: Number(q.get('mthumb')) || 0 } : undefined,
+    down: q.get('down') || undefined };
 }
 
 const MEN_DEFAULT = 12; // число: сколько своих выделять по умолчанию (вид лаборатории ❓)
@@ -52,7 +56,7 @@ export function panelLabCtx(app: AppSession, state: GameState, view: PanelLabVie
   const province = o.prov ?? PROPHECY_START_PROVINCE, g = state.save.game;
   const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
   const p = g.realm.provinces.items[province];
-  const ui = { ...panelUiIdle(), buildPage: o.page ? 1 : 0, ...(o.menPage !== undefined ? { bldMenPage: o.menPage } : {}), ...(view === 'panel-bldsel' ? { placing: o.placing ?? SCHOOL1 } : {}), ...(o.menScroll ? { menScroll: o.menScroll } : {}) };
+  const ui = { ...panelUiIdle(), buildPage: o.page ? 1 : 0, ...(o.menPage !== undefined ? { bldMenPage: o.menPage } : {}), ...(view === 'panel-bldsel' ? { placing: o.placing ?? SCHOOL1 } : {}), ...(o.menScroll ? { menScroll: o.menScroll } : {}), ...(o.down ? { down: o.down } : {}) };
   if (view === 'panel-bld' && p) {
     const own = p.buildings.filter(b => b.tribe === tribe);
     ui.selectedBuilding = o.bld ?? (own.find(b => b.type === BOSSBLD) ?? own[0] ?? p.buildings[0])?.index ?? null;
