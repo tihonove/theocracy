@@ -34,7 +34,7 @@ import {
 } from './time.ts';
 import { addDays } from './calendar.ts';
 import { aiManaOnProvinceEnter } from './newgame.ts';
-import { placeEntryMen, placeVoidMen } from './placemen.ts';
+import { placeEntryMen, placeVoidMen, type EnterHooks } from './placemen.ts';
 import { realmGameEnd } from './gameend.ts';
 
 /** Племена с ИИ державы: 0…7 кроме игрока (FUN_081f94a0: `bVar7 < 8`). */
@@ -165,7 +165,16 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const battle = mods.ai.battleSetup?.(s, c.province, ctx) ?? false;
       const terrain = ctx.terrain?.(c.province);
       const player = s.save.game.playerTribe;
-      if (terrain) placeVoidMen(s.save, c.province, terrain, battle ? t => t < AI_TRIBES && t !== player : undefined);
+      if (terrain) {
+        const ops = ctx.battleOps?.(s, c.province) ?? null, eco = mods.economy;
+        const hooks: EnterHooks | undefined = eco.takeWorker ? { // этап 39: проходы работников, подчинённые — швы экономики и боя
+          takeWorker: (b, m, cells) => eco.takeWorker!(s, c.province, b, m, cells, ctx),
+          addMan: eco.addMan ? (b, m) => eco.addMan!(s, c.province, b, m, ctx) : undefined,
+          formPos: ops ? m => ops.formPos(m) : undefined,
+          menReach: ops?.menReach ? (a, b, f) => ops.menReach!(a, b, f) : undefined,
+        } : undefined;
+        placeVoidMen(s.save, c.province, terrain, battle ? t => t < AI_TRIBES && t !== player : undefined, hooks);
+      }
       if (battle) mods.ai.battleInit?.(s, c.province, ctx); // cBattleAI::Init 0x805f200 — до точек входа (этап 17)
       const ops = ctx.battleOps?.(s, c.province); // FUN_081c6500: люди точек входа — в провинцию (шов боя; этап 17)
       if (ops) placeEntryMen(s.save, c.province, ops);

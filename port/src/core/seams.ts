@@ -62,6 +62,14 @@ export interface SimContext {
 /** Клетка людей. */
 export interface ManCell { x: number; y: number }
 
+/** Матрица людей расстановки при входе (core/placemen.ts) для чужих модулей: свободна ли клетка (нет человека и тип годен),
+ *  в ромбе ли она, поиск свободной FUN_08151160(клетка, 1, 1, 1) — сама клетка не в счёт. */
+export interface EnterCells {
+  inMen(x: number, y: number): boolean;
+  free(x: number, y: number): boolean;
+  search(x: number, y: number): ManCell | null;
+}
+
 /** Что даёт модуль боя тактическому ИИ (cBattleAI, этап 17; stages/17-ai-tactics/out/notes-battleai.md §13). Всё — над
  *  людьми открытой провинции; приказы исполняет автомат человека (модуль боя). */
 export interface BattleOps {
@@ -119,6 +127,11 @@ export interface BattleOps {
   buildingAt(X: number, Y: number): Building | null;
   /** FUN_081520e0: путь TD по клеткам карты — направления от `from` к `to` по порядку; нет — null. */
   tdRoute(from: ManCell, to: ManCell): number[] | null;
+  /** FUN_081522b0: путь TD по клеткам карты от `from` к следу постройки — направления по порядку; нет — null (этап 39). */
+  bldRoute?(from: ManCell, b: Building): number[] | null;
+  /** FUN_0814fd20: есть ли точный путь по клеткам людей (окно 96×96) от `from` к `to`; свободу клеток задаёт `free` —
+   *  матрица людей вызывающего (расстановка при входе, этап 39). */
+  menReach?(from: ManCell, to: ManCell, free: (x: number, y: number) => boolean): boolean;
   /** Человек в клетке людей (manByIndex[клетка]) или null. */
   manAt(x: number, y: number): Man | null;
   /** FUN_080a8120 (взять предмет cMitemObj) + prov.vslot 0xdc (убрать объект с карты). true — взят. */
@@ -280,6 +293,13 @@ export interface EconomyModule extends SimModule {
   /** Вход в провинцию: Place всех построек (vslot1 +0xb27, FUN_0813c120 → FUN_081b3850 → FUN_081b0410 — порядок мест выхода
    *  типа перемешивается, ГСЧ; SimContext.mapPrep, после анимаций и птиц). Нет — ничего. Этап 26. */
   placeBuildings?(s: GameState, province: number, ctx: SimContext): void;
+  /** Расстановка при входе (FUN_081ca040, проходы работников, этап 39): вернуть работника `m` в постройку его работы `b` —
+   *  FUN_081b78e0 (не раб) или Building_CanTakeWorker 0x81b7930 (раб: внутрь по квоте носильщиков, иначе носильщиком на путь
+   *  FUN_081b7c40 — место на карте и команда раба). true — взят (внутри или носильщиком); false — ядро ставит его у постройки
+   *  (FUN_081ce810). `cells` — матрица людей расстановки. Нет — работники остаются, где были (как до этапа 39). */
+  takeWorker?(s: GameState, province: number, b: Building, m: Man, cells: EnterCells, ctx: SimContext): boolean;
+  /** cBuilding::vslot7 (AddMan): есть место (menInside < room) — в список людей постройки, true. Нет — ядро не впускает. */
+  addMan?(s: GameState, province: number, b: Building, m: Man, ctx: SimContext): boolean;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;

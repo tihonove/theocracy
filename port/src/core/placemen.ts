@@ -20,20 +20,19 @@
 //     (110, 209) и (110, 211) — их место в кадре эталона province-s3-built и в сохранении s6-year (стоят там через год);
 //     порт с этой моделью даёт ровно это: особая клетка (112, 210) и всё кольцо 1 вокруг — под статуей (тип 0xb) →
 //     начало поиска сдвигается на кольцо 2 (110, 210) (FUN_081508e0) → первые свободные соседи — 7 (СЗ) и 5 (ЮЗ);
-//   - люди С местом — командиры отрядов и одиночки без места работы — встают по очереди тем же FUN_081cd500 и при занятой
-//     клетке ищут свободную (этап 36, замечание 16: после выхода из провинции идущие в одну клетку стоят в ней —
-//     cMan::ChangeToEmuMode — и при входе расходятся ✅ b36-march-reenter). Подчинённые отрядов (у оригинала — позже,
-//     FUN_081cdb20 PlaceInferior: место в строю у командира FUN_080a79b0, затем поиск) и одиночки с местом работы в этой
-//     провинции (позже: в постройку FUN_081b78e0 / Building_CanTakeWorker или у выхода) считаются уже стоящими ❓;
-//   - выселение из построек (+0xe9) — из всех построек, кроме работников с местом работы в этой провинции (этап 37, замечание
-//     17: у оригинала выселяются и они, а потом проход работников возвращает их в постройку работы — FUN_081b78e0 /
-//     Building_CanTakeWorker, не разобраны ❓ — порт держит их, где были, как до этапа 37); причина 2 («из постройки», FUN_081ce810 — у постройки) — сделана
-//     (этап 35, ✅ b35-tent-own2; этап 37, ✅ place-s3-built R: 8 рабов без работы из лесопилки — у неё); вторые проходы
-//     (работники, Building_CanTakeWorker, FUN_081cdb20 — члены отрядов) не сделаны;
+//   - люди С местом — командиры отрядов и одиночки — встают по очереди тем же FUN_081cd500 и при занятой клетке ищут
+//     свободную (этап 36 ✅ b36-march-reenter); матрица людей в начале пуста — никто не «стоит заранее» (этап 39);
+//   - выселение из построек (+0xe9) — у всех людей племени, работников потом возвращают проходы работников (этап 39):
+//     FUN_081b78e0 (не раб) и Building_CanTakeWorker (раб: внутрь по квоте носильщиков или носильщиком на путь — FUN_081b7c40,
+//     ГСЧ) — шов EconomyModule.takeWorker; подчинённые — FUN_081cdb20 PlaceInferior (строй у командира — BattleOps.formPos,
+//     путь FUN_0814fd20 — BattleOps.menReach); в конце — prov.vslot35 командиров-работников и подчинённых командира в постройке.
+//     ✅ place-s3-built R 112 из 112, place-s6-year R 98 из 98 (по постройке, по клетке и подклетке), ✅ rndshim этапа 39
+//     (work/39-province-enter/a/s3: кадр 0 — все 112 по клетке, носильщики и ГСЧ = эталону). Причина 2 («из постройки»,
+//     FUN_081ce810 — у постройки) — этап 35 ✅ b35-tent-own2, этап 37 ✅ place-s3-built R;
 //   - проходы k = 1…5 у одиночек — по коду лидеров (таблица переходов проверена только для k = 0).
 
-import type { Man, Province, SaveData } from './save/index.ts';
-import type { BattleOps } from './seams.ts';
+import type { Building, Man, Province, SaveData } from './save/index.ts';
+import type { BattleOps, EnterCells } from './seams.ts';
 import { menOf } from './query.ts';
 
 /** Клетки карты провинции, нужные правилам (статические данные карты — шов SimContext.terrain). */
@@ -114,41 +113,65 @@ export function specialCell(t: ProvinceTerrain): { x: number; y: number } | null
   return sp;
 }
 
+/** Что расстановке дают другие модули (step.ts собирает из EconomyModule и BattleOps). Нет — старое поведение порта:
+ *  работники с местом работы здесь не выселяются и стоят заранее (до этапа 39). */
+export interface EnterHooks {
+  /** FUN_081b78e0 / Building_CanTakeWorker (EconomyModule.takeWorker). */
+  takeWorker?(b: Building, m: Man, cells: EnterCells): boolean;
+  /** cBuilding::vslot7 AddMan (EconomyModule.addMan) — для prov.vslot35 в конце FUN_081ca040. */
+  addMan?(b: Building, m: Man): boolean;
+  /** GetFormPosOnMap FUN_080a79b0 (BattleOps.formPos). Нет — клетка командира (так у нестроевого 📖). */
+  formPos?(m: Man): { x: number; y: number };
+  /** FUN_0814fd20 (BattleOps.menReach). Нет — путь считается найденным ❓. */
+  menReach?(from: { x: number; y: number }, to: { x: number; y: number }, free: (x: number, y: number) => boolean): boolean;
+}
+
 /**
- * FUN_081ca040 для провинции `province`: расставить людей без места (см. шапку). Меняет `save` на месте. `skip` — племена,
- * которых не трогать (при боевом ИИ — 0…7, кроме игрока: их ставит cBattleAI::Init, этап 17).
+ * FUN_081ca040 для провинции `province`: расставить людей (см. шапку). Меняет `save` на месте. `skip` — племена,
+ * которых не трогать (при боевом ИИ — 0…7, кроме игрока: их ставит cBattleAI::Init, этап 17). `hooks` — швы других модулей.
+ * Порядок (📖 cProvince.c 0x81ca040…0x81cd4c1, этап 39):
+ *   1. выселение (+0xe9) всех людей племени из построек: +0xfc = 2, +0x100 = постройка, место (−1, −1), FUN_081b4220;
+ *   2. по племенам — 6 проходов по кастам: командиры, затем одиночки, кроме работников с постройкой работы в этой
+ *      провинции (cWorker vslot 0xf4/0xf0; постройка работы в другой провинции — снять с работы её prov.vslot61 и ставить как
+ *      всех); FUN_081cd500;
+ *   3. все племена: подчинённые живых командиров — FUN_081cdb20 PlaceInferior;
+ *   4. все племена: работники-не-рабы — FUN_081b78e0 (в постройку), иначе +0xfc = 2 и FUN_081ce810 (у постройки); Man_PlaceOnMap;
+ *   5. все племена: рабы с постройкой работы — Building_CanTakeWorker, иначе так же; Man_PlaceOnMap;
+ *   6. все племена (и пропущенные): командир-работник вне постройки — prov.vslot35 в постройку работы; подчинённые командира
+ *      в постройке — туда же (prov.vslot35).
+ * Матрица людей в начале пуста — встают по очереди (Man_PlaceOnMap). Без `hooks.takeWorker` работники — как до этапа 39.
  */
-export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrain, skip?: (tribe: number) => boolean): PlaceResult {
+export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrain, skip?: (tribe: number) => boolean, hooks?: EnterHooks): PlaceResult {
   const p = save.game.realm.provinces.items[province];
   const res: PlaceResult = { placed: 0, moved: 0, notFound: 0, special: specialCell(t) };
-  // FUN_081ca040 ставит по очереди командиров и одиночек без места работы (FUN_081cd500); подчинённые и работники встают
-  // позже (❓ порт: стоят на своих местах заранее); племена `skip` ставит cBattleAI::Init после — их людей в матрице ещё нет
-  const bldIdx = new Set(p.buildings.map(b => b.index));
-  const working = (m: Man) => !!m.workBuilding && bldIdx.has(m.workBuilding); // cMan vslot 0xf4 / 0xf0: место работы здесь
-  evictFromBuildings(p, working, skip);
+  const bld = new Map(p.buildings.map(b => [b.index, b]));
+  const full = !!hooks?.takeWorker; // проходы работников (этап 39); нет шва экономики — работники стоят, где были
+  const working = (m: Man) => !!m.workBuilding && bld.has(m.workBuilding); // cMan vslot 0xf4 / 0xf0: место работы здесь
+  if (full) fireAway(save, province, skip);
+  evictFromBuildings(p, full ? () => false : working, skip);
   const later = new Set<Man>();
-  p.men.forEach((l, tribe) => {
+  if (!full) p.men.forEach((l, tribe) => {
     if (!l || skip?.(tribe)) return;
     for (const g of l.groups) for (const m of g.members) later.add(m);
     for (const m of l.singles) if (working(m)) later.add(m);
   });
-  const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = cellTools(p, t, m => later.has(m) && m.building === 0); // в постройке — не на карте (у оригинала выселен, места нет)
+  const tools = cellTools(p, t, m => later.has(m) && m.building === 0); // в постройке — не на карте (у оригинала выселен, места нет)
+  const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = tools;
+  /** Man_PlaceOnMap: живой вне постройки с местом — занимает клетку матрицы. */
+  const onMap = (m: Man) => { if (alive(m) && m.building === 0 && m.x !== VOID && inDiamond(m.x, m.y)) occupy(m.x, m.y); };
+  const put = (m: Man, f: { x: number; y: number }) => { m.x = f.x; m.y = f.y; setSub(m, f.x, f.y); m.voidPosReason = REASON_PLACED; m.unk100 = 0; };
 
   /** FUN_081ce810, причина 2 («вышел из постройки», +0x100 — постройка): клетка людей (3x + (~ly & 1), 3·ly), ly = y + h/2
    *  постройки; FUN_08151160(клетка, 1, 1, 1) — первая свободная (сама клетка не в счёт); место, подклетка, причина 3,
    *  +0x100 := 0. Не нашлось — «Couldn't find place for man leaved building», человек остаётся без места. Постройки нет —
-   *  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. */
+   *  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. На карту не ставит. */
   const placeFromBuilding = (m: Man) => {
-    const b = p.buildings.find(x => x.index === m.unk100);
+    const b = bld.get(m.unk100);
     if (!b || !alive(m)) return;
     const ly = b.y + (b.h >> 1);
     const f = search(b.x * MAN_X + (~ly & 1), ly * MAN_X);
     if (!f) { res.notFound++; return; }
-    m.x = f.x; m.y = f.y;
-    setSub(m, f.x, f.y);
-    m.voidPosReason = REASON_PLACED;
-    m.unk100 = 0;
-    occupy(f.x, f.y); // Man_PlaceOnMap
+    put(m, f);
     res.placed++;
   };
   const fromBuilding = (m: Man) => m.x === VOID && m.y === VOID && m.voidPosReason === REASON_FROM_BUILDING;
@@ -156,23 +179,21 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
   /** FUN_081cd500: поставить человека (без места из Realm — FUN_081ce810 причина 1, ❓ не сделано). */
   const placeMan = (m: Man) => {
     if (!alive(m)) return; // мёртвый: место поставлено, на карту не встаёт (Man_PlaceOnMap проверяет то же)
+    if (fromBuilding(m)) { placeFromBuilding(m); onMap(m); return; } // место пусто → FUN_081ce810
     if (!inDiamond(m.x, m.y)) return; // оригинал: причина 1, место пусто — у людей с местом не бывает
     if (!free(m.x, m.y)) {
       const f = search(m.x, m.y);
       if (!f) { res.notFound++; return; } // «cProvince::PlaceMan : Couldn't find place for man»
-      m.x = f.x; m.y = f.y;
-      setSub(m, f.x, f.y);
-      m.voidPosReason = REASON_PLACED;
-      m.unk100 = 0;
+      put(m, f);
       res.moved++;
     }
-    occupy(m.x, m.y); // Man_PlaceOnMap
+    onMap(m);
   };
 
   for (let tribe = 0; tribe < p.men.length; tribe++) {
     if (skip?.(tribe)) continue; // при боевом ИИ племена 0…7 ≠ игрок пропускаются (FUN_081ca040: DAT_084c75b4 ≠ 0) 📖 этап 17
     const list = p.men[tribe];
-    const order = [...list.groups.map(g => g.leader), ...list.singles]; // лидеры отрядов, затем одиночки
+    const order = [...list.groups.map(g => g.leader), ...list.singles.filter(m => !full || !working(m))]; // лидеры отрядов, затем одиночки
     for (let k = 0; k < PASS_DIR.length; k++) {
       let start = res.special;
       if (start && PASS_DIR[k] >= 0) { // шаг от особой клетки
@@ -192,28 +213,90 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
       for (const m of order) {
         if (!inPass(k, m.casteField)) continue;
         if (m.x === VOID && m.y === VOID && m.voidPosReason !== REASON_FROM_BUILDING && start) {
-          m.x = start.x; m.y = start.y;
-          setSub(m, start.x, start.y);
-          m.voidPosReason = REASON_PLACED;
-          m.unk100 = 0;
+          put(m, start);
           res.placed++;
           placeMan(m); // FUN_081cd500
-        } else if (fromBuilding(m)) placeFromBuilding(m); // FUN_081cd500 → FUN_081ce810 (этап 35)
-        else if (m.x !== VOID && m.building === 0 && !later.has(m)) placeMan(m); // FUN_081cd500: с местом — занята клетка → ближайшая свободная (этап 36)
-        // подчинённые «из постройки» — сразу за командиром (у оригинала их ставит FUN_081cdb20 — не разобран ❓)
-        for (const x of list.groups.find(g => g.leader === m)?.members ?? []) if (fromBuilding(x)) placeFromBuilding(x);
+        } else if (m.x !== VOID || fromBuilding(m)) {
+          if (m.building === 0 && !later.has(m)) placeMan(m); // FUN_081cd500 (из постройки — FUN_081ce810, этап 35; с местом — занята клетка → ближайшая свободная, этап 36)
+        }
+        if (!full) for (const x of list.groups.find(g => g.leader === m)?.members ?? []) if (fromBuilding(x)) { placeFromBuilding(x); onMap(x); } // до этапа 39
       }
     }
   }
+  if (!full) return res;
+
+  const tribes = p.men.map((_, i) => i).filter(i => !skip?.(i));
+  // 3. FUN_081cdb20 PlaceInferior — подчинённые живых командиров (по племенам, по отрядам)
+  for (const tribe of tribes) for (const g of p.men[tribe].groups) {
+    if (!alive(g.leader)) continue;
+    for (const m of g.members) placeInferior(m, g.leader);
+  }
+  // 4–5. работники: не рабы (FUN_081b78e0), затем рабы (Building_CanTakeWorker)
+  const cells: EnterCells = { inMen: inDiamond, free, search };
+  for (const slaves of [false, true]) for (const tribe of tribes) for (const m of p.men[tribe].singles) {
+    if ((m.caste === SLAVE) !== slaves || !m.workBuilding) continue;
+    const b = bld.get(m.workBuilding);
+    if (!b) continue; // постройки работы в провинции нет (снесена) — vslot 0xf0 = 0
+    if (!hooks!.takeWorker!(b, m, cells)) {
+      m.voidPosReason = REASON_FROM_BUILDING; m.unk100 = b.index; m.x = VOID; m.y = VOID; // +0xfc = 2, +0x100, Man_SetPos(−1, −1)
+      placeFromBuilding(m); // FUN_081ce810
+    }
+    onMap(m); // Man_PlaceOnMap
+  }
+  // 6. prov.vslot35 (EnterBuilding вне реального режима: AddMan и +0xe9) — у всех племён
+  const enter = (m: Man, b: Building | undefined) => {
+    if (!b || m.building !== 0 || m.doing === DOING_GHOST || !hooks!.addMan?.(b, m)) return;
+    m.building = b.index;
+  };
+  for (const l of p.men) {
+    for (const g of l.groups) if (g.leader.workBuilding && g.leader.building === 0) enter(g.leader, bld.get(g.leader.workBuilding));
+    for (const g of l.groups) if (g.leader.building) for (const m of g.members) enter(m, bld.get(g.leader.building));
+  }
   return res;
+
+  /** FUN_081cdb20 PlaceInferior 📖: место — клетка строя у командира (GetFormPosOnMap FUN_080a79b0), причина 3; вне ромба, занята
+   *  или нельзя встать — FUN_08151160 от неё; затем точный путь от командира к месту (FUN_0814fd20) — нет пути: FUN_08151160 от
+   *  клетки командира; Man_PlaceOnMap. Мёртвый подчинённый — только Man_PlaceOnMap (на карту не встаёт). */
+  function placeInferior(m: Man, leader: Man): void {
+    if (!alive(m)) return;
+    const fp = hooks?.formPos ? hooks.formPos(m) : { x: leader.x, y: leader.y };
+    put(m, fp);
+    if (!inDiamond(m.x, m.y) || !free(m.x, m.y)) {
+      const f = search(m.x, m.y);
+      if (f) put(m, f); else res.notFound++; // «PlaceInferior : Couldn't find place for man»
+    }
+    const reach = hooks?.menReach ? hooks.menReach({ x: leader.x, y: leader.y }, { x: m.x, y: m.y }, free) : true;
+    if (!reach) {
+      const f = search(leader.x, leader.y);
+      if (f) put(m, f); else res.notFound++; // «… near to the leader»
+    }
+    res.placed++;
+    onMap(m);
+  }
+}
+
+/** FUN_081ca040, проход одиночек 📖: работник (vslot 0xf4), у которого постройка работы (vslot 0xf0) в другой провинции, —
+ *  снимается с работы той провинцией (prov.vslot61 0x81d41f0: cBuilding::UnassignMan — назначенных касты −1, постройка
+ *  работы := 0; у раба ещё сброс команды — живого состояния вне открытой провинции у порта нет) и ставится как все. */
+function fireAway(save: SaveData, province: number, skip?: (tribe: number) => boolean): void {
+  const p = save.game.realm.provinces.items[province];
+  const here = new Set(p.buildings.map(b => b.index));
+  p.men.forEach((l, tribe) => {
+    if (!l || skip?.(tribe)) return;
+    for (const m of l.singles) {
+      if (!m.workBuilding || here.has(m.workBuilding)) continue;
+      const b = save.game.realm.provinces.items.flatMap(q => q.buildings).find(x => x.index === m.workBuilding);
+      if (!b) continue; // постройки нет — vslot 0xf0 = 0, работник ставится как все
+      if (b.assignedMen[m.caste] > 0) b.assignedMen[m.caste]--;
+      m.workBuilding = 0;
+    }
+  });
 }
 
 /** FUN_081ca040, первая часть 📖: у каждого человека племени (подчинённые отряда, затем командир; затем одиночки) в постройке
  *  (+0xe9): +0xfc := 2, +0x100 := постройка, места нет (Man_SetPos(−1, −1)), из людей постройки (FUN_081b4220), +0xe9 := 0 —
- *  у всех построек. Работников оригинал дальше возвращает в их постройки (проходы с Building_CanTakeWorker / FUN_081b78e0) —
- *  порт держит работников с местом работы здесь (`stays`), где были ❓; выселенных ставит FUN_081ce810 у постройки. До этапа 37
- *  выселение было только из палаток (этап 35) — снятые с работы (строители готовой стройки, вытесненные) так и сидели внутри
- *  (замечание 17) ✅ place-s3-built R: 8 рабов без работы в лесопилке — после входа у неё. */
+ *  у всех построек; работников потом возвращают проходы 4–5 (этап 39). `stays` — кого не трогать (без шва экономики —
+ *  работники с местом работы здесь, как до этапа 39). ✅ place-s3-built R: 8 рабов без работы в лесопилке — после входа у неё. */
 function evictFromBuildings(p: Province, stays: (m: Man) => boolean, skip?: (tribe: number) => boolean): void {
   const byIndex = new Map(p.buildings.map(b => [b.index, b]));
   const out = (m: Man) => {
