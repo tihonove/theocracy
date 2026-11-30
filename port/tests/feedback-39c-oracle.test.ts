@@ -246,3 +246,27 @@ describe('п. 12б: «подобрать» и Escape ✅ c/mitem', () => {
     expect(!oItem || oItem.doing === 10).toBe(allMen(prov(app)).find(m => m.index === meta.item)?.doing === 10); // число: призрак
   }, 600_000);
 });
+
+describe('п. 12в: вход в постройку при выходе — места (cBuilding::vslot7) ✅ c/hut', () => {
+  it('рамка march (41) → в хижину 462 (8 мест) → Escape до того, как дошли: внутри те же 8, что у эталона', async () => {
+    const tr = trace(c39('hut/trace.jsonl')), o = read(c39('hut/exit.tsg'));
+    if (!tr || !o) return;
+    const app = await newGame();
+    drag(app, MARCH[0], MARCH[1]);
+    const sel = [...app.shell.prov!.selectedMen];
+    const first = tr.find(f => Object.values(f.men).some(m => m.tribe === 0 && m.mode === 1))!; // число: mode 1 — в постройку
+    app.game!.runner.send({ type: 'manToBuilding', tribe: 0, province: HOME, men: sel, building: 462 }); // число: хижина 462
+    frames(app, tr[tr.length - 1].f - first.f + 1);
+    await leave(app);
+    const inside = (p: Province) => allMen(p).filter(m => m.building === 462).map(m => m.index).sort((a, b) => a - b); // число: хижина 462
+    const mine = inside(prov(app)), theirs = inside(o.game.realm.provinces.items[HOME]);
+    const d = diff(prov(app), o, sel);
+    log(`С-hut: в хижине порт [${mine}] эталон [${theirs}]; остальные посланные по клетке: расхождений ${d.length} из ${sel.length} ${d.slice(0, 4).join(' ')}`);
+    expect(theirs.length).toBe(8); // число: ✅ HUT_ROOM_FOR_PEOPLE
+    expect(mine).toEqual(theirs); // до правки — все 41
+    // остальные 33 стоят там, куда дошли за 18 кадров: клетки расходятся на 1–2 у 29 при любом числе кадров ±3 — ход группы к
+    // постройке (путь, этап 8), не выход; при выходе у обоих — не в постройке (scenarios-c.md)
+    expect(allMen(o.game.realm.provinces.items[HOME]).filter(m => sel.includes(m.index) && !theirs.includes(m.index)).every(m => m.building === 0)).toBe(true);
+    expect(d.length).toBeLessThan(sel.length - mine.length); // число: расходятся только не вошедшие
+  }, 300_000);
+});
