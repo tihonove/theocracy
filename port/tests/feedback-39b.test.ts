@@ -386,10 +386,28 @@ describe('пункт 14: «зажат ли» — запрос к точке у �
     expect(liveOf(m).mv.rsState).toBe(RS.fail); // N8/N9 (след не преграда и для точки) — RS.greedy
   });
 
-  it('к самой этой постройке — не зажат: шаг в её след — приход (правка этапа 37, ✅ e37-plus1)', async () => {
+  it('к самой этой постройке — тоже отказ: у FUN_08153360 исключения для цели нет ✅ b39-boxed (правка этапа 37 снята)', async () => {
     const { postRequest, RS, liveOf } = await import('../src/combat/index.ts');
     const { p, g, m, b } = await boxedField();
     postRequest(g, p, m, { building: b });
-    expect(liveOf(m).mv.rsState).toBe(RS.wave);
+    expect(liveOf(m).mv.rsState).toBe(RS.fail);
   });
+
+  const BOXED = join(workDir(), '39-province-enter/b/b39-boxed.json');
+  it.skipIf(!existsSync(E37_SAVE00))('сценарий против эталона b39-boxed: Load save00 e37-school → «+» ×1 — 794 зажат, назначен, 30 с стоит', async () => {
+    const { app, school, region } = await schoolFromE37();
+    const m = allMen(provOf(app)).find(x => x.index === 794)!;
+    const at = { x: m.x, y: m.y };
+    if (existsSync(BOXED)) { // ✅ матрица эталона: 3 соседа — след (байт 0x42, DAT_084c9320 = 0), 5 — люди
+      const o = JSON.parse(readFileSync(BOXED, 'utf8'));
+      expect(o.nbr['794'].boxed).toBe(true);
+      expect(o.nbr['794'].at.slice(0, 2)).toEqual([at.x, at.y]);
+      expect(o.passTable).toEqual({ 1: 1, 2: 1, 3: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1 }); // число: DAT_084c9320 из памяти = PASS_TYPES порта
+    }
+    click(app, center(region(MIB_ADD)!.rect));
+    frames(app, 360); // число: кадров — 30 с, как track794 эталона
+    expect([m.building, m.workBuilding, m.x, m.y]).toEqual([0, school.index, at.x, at.y]);
+    const { liveOf, RS } = await import('../src/combat/index.ts');
+    expect(liveOf(m).mv.rsState).toBe(RS.fail); // ✅ +0x14c = 4
+  }, 600_000);
 });

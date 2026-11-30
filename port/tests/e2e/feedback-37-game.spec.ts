@@ -4,7 +4,7 @@
 // 1) Лаборатория: built/fb37-school-built (школа достроена в Realm, 20 строителей внутри и сняты с работы) → «сохранить .tsg».
 //    /play.html: свой .tsg → Load → слот 1 → Realm; правый щелчок по 25 → провинция: школа пуста, строители у неё
 //    (FUN_081ca040 ✅ эталон e37-school save00); щелчок по школе — её панель, кнопки выхода нет (внутри никого); «+» раба —
-//    первый свободный из кучи у школы входит (✅ e37-plus1).
+//    первый свободный (794) из кучи у школы назначен, но зажат и стоит (✅ b39-boxed, этап 39).
 // 2) built/fb37-school-students (3 ученика внутри): Load → 25 → щелчок по школе → «−» раба (726, 283) — один вышел и снят с
 //    работы (3 → 2); кнопка выхода (667, 545) — вышли все (2 → 0), никто не назначен и не возвращается ✅ кадры эталона
 //    plus3 / minus1 / tkhg. Точки — как у эталона (stages/37-feedback-7/src/oracle/school.txt). node-двойник —
@@ -83,10 +83,15 @@ test('строка 17: школа достроена — при входе ст�
   await clickSchool(page);
   await page.mouse.move(400, 560);
   await info.attach('school-panel', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
-  // «+» раба: первый свободный — из кучи бывших строителей у школы, зажатый людьми и следом школы, — входит (✅ e37-plus1);
-  // до захода 2 этапа 37 стоял навсегда
+  // «+» раба: первый свободный — 794 из кучи бывших строителей у школы, зажатый людьми и следом школы, — назначен, но стоит:
+  // запрос пути — отказ, как у оригинала ✅ b39-boxed (этап 39, п. 14: 30 с на месте; было ✅ e37-plus1 «входит» — по save01
+  // после выхода из провинции)
   await clickAt(page, PLUS.x, PLUS.y);
-  await expect.poll(async () => { const x = await look(page); return [x.workers.length, x.assigned]; }, { timeout: 20_000 }).toEqual([1, 1]); // число: один вошёл
+  await expect.poll(async () => (await look(page)).assigned, { timeout: 10_000 }).toBe(1); // число: один назначен
+  await page.waitForTimeout(5000);
+  const p1 = await look(page);
+  expect([p1.workers.length, p1.assigned]).toEqual([0, 1]); // число: назначен, не вошёл
+  expect(p1.men.find(m => m.index === 794)).toMatchObject({ building: 0, work: p1.index }); // число: раб 794
   expect(errors).toEqual([]);
 });
 
