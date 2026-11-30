@@ -286,7 +286,8 @@ describe('выход с флагом снимает с работы (Man_Process
     const b = schoolOf(prov(app));
     expect(school(app)).toEqual({ inside: FB37_STUDENTS, assigned: FB37_STUDENTS });
     const m = allMen(prov(app)).find(x => x.index === b.workers[0])!;
-    app.game!.runner.send({ type: 'manMove', tribe: 0, province: HOME, men: [m.index], x: m.x + 6, y: m.y + 6 }); // число: клетка рядом
+    // этап 39: вернувшийся при входе в постройку проходом работников стоит «нигде» (−1, −1) ✅ трасса s6 — цель от клетки школы
+    app.game!.runner.send({ type: 'manMove', tribe: 0, province: HOME, men: [m.index], x: b.x * 3 + 6, y: b.y * 3 + 12 }); // число: клетка людей рядом со школой
     frames(app, 2);
     expect(m.building).toBe(0); // вышел
     expect(m.workBuilding).toBe(0); // снят приказом «идти» (до этапа 39 — оставался назначен)
