@@ -67,7 +67,7 @@
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 142 | 43 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 94 | 8 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 131 | 53 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 42 | 42 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 158 | 42 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 10 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -96,8 +96,8 @@
 | [34-feedback-4](#этап-34-feedback-4) | [`stages/34-feedback-4/out/assumptions.md`](../../../stages/34-feedback-4/out/assumptions.md) | 11 | 3 | 5 |
 | [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 11 | 5 | 2 |
 | [36-feedback-6](#этап-36-feedback-6) | [`stages/36-feedback-6/out/assumptions.md`](../../../stages/36-feedback-6/out/assumptions.md) | 7 | 8 | 3 |
-| [37-feedback-7](#этап-37-feedback-7) | [`stages/37-feedback-7/out/assumptions.md`](../../../stages/37-feedback-7/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 33 документов | 1458 | 524 | 576 |
+| [37-feedback-7](#этап-37-feedback-7) | [`stages/37-feedback-7/out/assumptions.md`](../../../stages/37-feedback-7/out/assumptions.md) | 6 | 0 | 1 |
+| **всего** | 33 документов | 1460 | 524 | 577 |
 
 <a id="этап-5-core"></a>
 
@@ -1195,6 +1195,7 @@
 - `port/src/combat/pickup.ts` — `// FUN_080a8120 (не больше 2), надеть — FUN_080a81f0 (класс предмета cMI_* +4 и маска касты vslot7). Пометки: ✅ / 📖 / ❓.`
 - `port/src/combat/pickup.ts` — `*  иначе взять и убрать предмет с карты (cProvince vslot53, cMitemObj без предмета — Man_Vaporize). Предмета нет — в простой ❓. */`
 - `port/src/combat/pickup.ts` — `*  cMitemObj (племя 9, каста 5); идёт первый из выделенных 'men' ❓ (FUN_081c0b20 — выбор не разобран). */`
+- `port/src/combat/requests.ts` — `*  преграда (шаг в след цели — приход, FUN_0809c890) ❓ — у оригинала проверка смотрит байт типа матрицы людей (DAT_084c9320),`
 - `port/src/combat/route.ts` — `// читается с конца: шаг = path[i] ^ 4 (как у оригинала). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/route.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
 - `port/src/combat/route.ts` — `*  жадный путь 9 клеток к скале — цена 19, без волны); окно при раннем отказе уровень не трогает ❓. */`
@@ -4558,3 +4559,7 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
   число назначенных и вошедших сходится.
 - Не замечание 17, но видно на его сценарии: носильщики стройки, шедшие к складу при выходе из провинции, у порта оказываются
   в складе (у эталона все 20 строителей после готовности — у школы). Ход носильщиков — допущения этапа 7.
+- ❓ Проверка «зажат» перед поиском пути (FUN_08153360) к постройке: клетки следа самой цели порт считает не преградой
+  (`combat/requests.ts` `boxedIn`). У оригинала проверка смотрит байт типа матрицы людей (DAT_084c9320), а кто пишет его под
+  постройками — не разобрано (этап 7); порт берёт байт карты с флагом постройки — «непроходимо». Сверено одним случаем:
+  ✅ e37-plus1 — раб 794, окружённый людьми и следом школы, по «+» входит в неё. Для запросов к точке — как было.
