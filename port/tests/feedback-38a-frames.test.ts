@@ -40,3 +40,21 @@ describe('строка 19: прокрутка блока значков прот
     });
   }
 });
+
+describe('строка 19: лаборатория panel-men с mscroll / mthumb (адрес → кадр)', () => {
+  it.runIf(have)('view=panel-men&state=init&men=…&mscroll=2&mthumb=61 — боковая панель = кадр mid эталона', async () => {
+    const { parseAddress } = await import('../src/lab/address.ts');
+    const { panelLabFrame, panelLabOpts } = await import('../src/app/panel-lab.ts');
+    const { provinceLabOpts } = await import('../src/app/lab-views.ts');
+    const { diskFiles } = await import('../src/platform/node/disk.ts');
+    const a = `view=panel-men&state=init&men=${SEL_ALL.join(',')}&mscroll=2&mthumb=61`;
+    expect(parseAddress(a).view).toBe('panel-men');
+    const q = new URLSearchParams(a);
+    const o = panelLabOpts(q, provinceLabOpts(q));
+    expect(o.menScroll).toEqual({ value: 2, thumb: 61 });
+    const f = await panelLabFrame(diskFiles(), 'panel-men', loadGame(gameFile('data/campaign/init.dat')), o);
+    const b = readFileSync(join(DIR, 'mid.png'));
+    const d = diffArea(f, decodePng(new Uint8Array(b.buffer, b.byteOffset, b.byteLength)), { x: 0x280, y: 0x87, w: 0xa0, h: 0x90 }); // число: блок значков и ползунок (y 135…279)
+    expect(d.residual).toBe(0);
+  }, 120_000);
+});
