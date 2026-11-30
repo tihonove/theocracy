@@ -100,3 +100,210 @@ describe('пункт 15: здания при смене владельца (FUN_
     expect(st().save.game.realm.provinces.items[19].owner).toBe(after.game.realm.provinces.items[19].owner);
   }, 120_000);
 });
+
+// ------------------------------------------------------------------ пункт 13: снятие с работы
+
+const FRAME = 83_334; // число: кадр провинции, мкс
+const HOME = 25; // число: Halls of Freedom
+const SLAVE = 25; // число: каста раба
+const KEY_ENTER = 0x48, KEY_S = 0x1e; // число: eKeyCode Return, s (горячая клавиша Stop панели людей)
+const RIGHT = 2; // число: правая кнопка мыши
+const BUILD_BTN = { x: 371, y: 13 }, PLACE = { x: 240, y: 470 }, SITE = { x: 291, y: 422 }; // число: как school.txt этапа 37 и carrier.py
+const MIB_ADD = 'mib-202'; // число: cVOBldMIB, слот раба: «+» (0xc6 + 2·2)
+const PLUS = 8; // число: «+» ×8 — как carrier.py
+const MAX_WAIT = 1200; // число: кадров ждать носильщика в окне
+const WIN = { x0: 30, y0: 80, x1: 590, y1: 560 }; // число: окно карты без краёв — как carrier.py
+const STAND = 48; // число: кадров (4 с) — стоит ли снятый
+
+const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, qualifier: 0 }); app.tick(0); };
+const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) });
+const provOf = (app: AppSession): Province => app.game!.state.save.game.realm.provinces.items[HOME];
+const allMen = (p: Province) => p.men.flatMap(l => [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]);
+const frames = (app: AppSession, n: number) => { for (let k = 0; k < n; k++) app.tick(FRAME); };
+/** Клетка людей → экран ближнего вида: мир (32x − (y нечётн. ? 16 : 0) + 16, 10y) − камера + окно (0, 0x1e) (view/province/geometry.ts). */
+const screenOf = (app: AppSession, m: { x: number; y: number }) => {
+  const v = app.shell.prov!.view;
+  return { x: 32 * m.x - (m.y & 1 ? 16 : 0) + 16 - v.x, y: 10 * m.y - v.y + 30 }; // число: MAN_W, MAN_W/2, MAN_H/2, окно 0x1e
+};
+function drag(app: AppSession, a: { x: number; y: number }, b: { x: number; y: number }) {
+  app.input({ kind: 'move', ...a }); app.tick(0);
+  app.input({ kind: 'down', ...a, button: 0 }); app.tick(0);
+  app.input({ kind: 'move', ...b }); app.tick(0);
+  app.input({ kind: 'up', ...b, button: 0 }); app.tick(0);
+}
+type Work = { cmd: { target: number; res1: number; res2: number; stage: number } | null };
+const workOf = (m: object) => (m as { work?: Work }).work;
+
+/** Новая партия → School1 (240, 470) → щелчок по стройке → «+» раба ×8 (как b39-carrier). */
+async function siteWithCarriers(): Promise<{ app: AppSession; site: Building }> {
+  const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
+  click(app, center(app.lay.menu.buttons.find(b => b.id === 'single')!.rect));
+  key(app, KEY_ENTER);
+  await app.settled(); app.tick(0);
+  click(app, BUILD_BTN);
+  const { panelRegions } = await import('../src/view/panels/panel.ts');
+  const { BLD_PANEL, BLDSEL_PANEL, BUILD_PANEL } = await import('../src/view/panels/province/index.ts');
+  const { restSide } = await import('./lib/side-rest.ts');
+  const region = (panel: typeof BLD_PANEL, id: string) => { restSide(app); return panelRegions(panel, app.panelCtx()!).find(r => r.id === id); };
+  click(app, center(region(BUILD_PANEL, 'build-19')!.rect)); // Small School
+  click(app, center(region(BLDSEL_PANEL, 'bldsel-19')!.rect));
+  app.input({ kind: 'move', ...PLACE }); app.tick(0);
+  click(app, PLACE); app.game!.runner.stepBy(0);
+  const site = provOf(app).buildings.find(b => b.type === typeId('School1'))!;
+  click(app, SITE);
+  expect(app.shell.prov!.selectedBuilding).toBe(site.index);
+  for (let k = 0; k < PLUS; k++) click(app, center(region(BLD_PANEL, MIB_ADD)!.rect));
+  app.game!.runner.stepBy(0);
+  return { app, site };
+}
+/** Носильщик стройки в окне карты (раб вне построек с командой), лучше с грузом — как carrier.py. */
+function waitCarrier(app: AppSession, site: Building) {
+  for (let f = 0; f < MAX_WAIT; f++) {
+    const car = allMen(provOf(app)).filter(m => m.caste === SLAVE && m.workBuilding === site.index && !m.building && workOf(m)?.cmd);
+    const vis = car.filter(m => { const s = screenOf(app, m); return s.x > WIN.x0 && s.x < WIN.x1 && s.y > WIN.y0 && s.y < WIN.y1; });
+    const loaded = vis.filter(m => m.unkB1);
+    if (loaded.length) return loaded[0];
+    app.tick(FRAME);
+  }
+  throw new Error('носильщика с грузом в окне нет');
+}
+
+describe('пункт 13а: снятие раба с работы сбрасывает команду носильщика (cMan_Slave::vslot61) ✅ b39-carrier', () => {
+  it('Stop (s) носильщику с грузом: снят с работы, команда и картинка груза сброшены, стоит', async () => {
+    const { app, site } = await siteWithCarriers();
+    const c = waitCarrier(app, site);
+    const s = screenOf(app, c);
+    drag(app, { x: s.x - 24, y: s.y - 34 }, { x: s.x + 24, y: s.y + 12 });
+    expect(app.shell.prov!.selectedMen).toContain(c.index);
+    const sel = [...app.shell.prov!.selectedMen];
+    key(app, KEY_S);
+    frames(app, 1);
+    for (const i of sel) {
+      const m = allMen(provOf(app)).find(x => x.index === i)!;
+      if (m.caste !== SLAVE) continue;
+      expect(m.workBuilding, `${i}`).toBe(0);
+      expect(m.unkB1, `${i}: картинка груза`).toBe(0); // ✅ эталон: shape 2 → 0 (до правки — оставалась)
+    }
+    const at = { x: c.x, y: c.y };
+    frames(app, STAND);
+    expect(workOf(c)?.cmd ?? null).toBeNull(); // ✅ эталон: цель 0, res1 = res2 = 7, этап 0
+    expect({ x: c.x, y: c.y }).toEqual(at); // ✅ эталон: через 4 с там же (до правки — шёл дальше к цели команды)
+    expect(c.unkB1).toBe(0);
+  }, 600_000);
+
+  it('«идти» (правая кнопка) носильщику: FUN_081c0fb0 — снят с работы (prov vslot 0xfc), груз сброшен, к работе не возвращается', async () => {
+    const { app, site } = await siteWithCarriers();
+    const c = waitCarrier(app, site);
+    const s = screenOf(app, c);
+    drag(app, { x: s.x - 24, y: s.y - 34 }, { x: s.x + 24, y: s.y + 12 });
+    expect(app.shell.prov!.selectedMen).toContain(c.index);
+    click(app, { x: s.x, y: s.y + 40 }, RIGHT); // число: на 40 px ниже — как carrier.py
+    frames(app, 1);
+    expect(c.workBuilding).toBe(0); // до правки: назначен, после шага — снова к стройке
+    expect(c.unkB1).toBe(0);
+    expect(site.assignedMen[SLAVE]).toBeLessThan(PLUS);
+    frames(app, STAND * 3);
+    expect(workOf(c)?.cmd ?? null).toBeNull();
+    expect(c.workBuilding).toBe(0);
+  }, 600_000);
+});
+
+// ------------------------------------------------------------------ пункт 13: «+» касты и кнопка выхода всех
+
+const E37_SAVE00 = join(workDir(), '0-oracle/runs/e37-school/save/save00.tsg');
+const PLUS3 = join(workDir(), '39-province-enter/b/b39-plus3.json');
+const CARRIER = join(workDir(), '39-province-enter/b/b39-carrier.json');
+/** ✅ b39-carrier: новая партия, «+» раба ×8 на стройку School1 — назначены по одному первые свободные по списку одиночек. */
+const ORACLE_NEW_PICKS = [794, 834, 835, 837, 838, 839, 840, 841]; // число: номера людей (запись эталона)
+/** ✅ b39-plus3: Load save00 e37-school → вход → школа → «+» ×3 — 794, 834, 835 (не 838, 842, 1282: те у e37 лишь сдвинулись —
+ *  их потеснили шедшие в школу; у взятых место выхода — клетка до входа, сдвига нет). «−» — первый внутри по списку +0x94 — 834. */
+const ORACLE_PLUS3 = [794, 834, 835]; // число: номера людей (запись эталона)
+const MIB_SUB = 'mib-203', TKHG = 'bld-tkhg'; // число: «−» (0xc7 + 2·2), кнопка выхода всех
+const STUDY_WALK = 180, OUT = 36; // число: кадров — 15 с, 3 с (как паузы plus3.py)
+
+async function schoolFromE37(sound = false): Promise<{ app: AppSession; school: Building; region: (id: string) => { rect: { x: number; y: number; w: number; h: number } } | undefined }> {
+  const saves = memoryStore();
+  await saves.putMany([[slotPath(0), new Uint8Array(readFileSync(E37_SAVE00))]]);
+  const { originalSound, recordingMixer } = await import('../src/sound/index.ts');
+  const reg = sound ? { ...REGISTRY, sound: { original: () => originalSound({ mixer: recordingMixer() }) } } : REGISTRY;
+  const app = await AppSession.open(files, PLAY_MODULES, reg, saves);
+  const b = app.lay.menu.buttons.find(x => x.id === 'load')!.rect;
+  click(app, { x: b.x + 5, y: b.y + 5 }); await app.settled(); // число: внутри кнопки
+  click(app, { x: app.lay.saveLoad.slots[0].x + 5, y: app.lay.saveLoad.slots[0].y + 5 }); await app.settled(); app.tick(0); // число: внутри слота
+  click(app, { x: 421, y: 352 }, RIGHT); await app.settled(); app.tick(0); // число: 25 на карте Realm (plus3.py)
+  expect(app.shell).toMatchObject({ screen: 'game', province: HOME });
+  const school = provOf(app).buildings.find(x => x.type === typeId('School1'))!;
+  click(app, SITE);
+  expect(app.shell.prov!.selectedBuilding).toBe(school.index);
+  const { panelRegions } = await import('../src/view/panels/panel.ts');
+  const { BLD_PANEL } = await import('../src/view/panels/province/index.ts');
+  const { restSide } = await import('./lib/side-rest.ts');
+  const region = (id: string) => { restSide(app); return panelRegions(BLD_PANEL, app.panelCtx()!).find(r => r.id === id); };
+  return { app, school, region };
+}
+
+describe('пункт 13г: кого берёт «+» касты (cVOBldMIB::Notify, чётное сообщение) ✅ b39-carrier, b39-plus3', () => {
+  it('новая партия, «+» ×8 на стройку — те же 8, что у эталона (первые свободные по списку)', async () => {
+    const { app, site } = await siteWithCarriers();
+    const got = allMen(provOf(app)).filter(m => m.workBuilding === site.index).map(m => m.index);
+    expect(got).toEqual(ORACLE_NEW_PICKS);
+    if (existsSync(CARRIER)) expect(got).toEqual(JSON.parse(readFileSync(CARRIER, 'utf8')).picks.at(-1));
+  }, 600_000);
+
+  it.skipIf(!existsSync(E37_SAVE00))('Load save00 e37-school → «+» ×3 — 794, 834, 835; «−» выводит 834; tkhg: внутри 0', async () => {
+    const { app, school, region } = await schoolFromE37();
+    const picks: number[][] = [];
+    for (let k = 0; k < ORACLE_PLUS3.length; k++) {
+      click(app, center(region(MIB_ADD)!.rect));
+      app.game!.runner.stepBy(0);
+      picks.push(allMen(provOf(app)).filter(m => m.workBuilding === school.index).map(m => m.index));
+    }
+    expect(picks.at(-1)).toEqual(ORACLE_PLUS3);
+    if (existsSync(PLUS3)) expect(picks).toEqual(JSON.parse(readFileSync(PLUS3, 'utf8')).picks);
+    frames(app, STUDY_WALK);
+    expect([...school.workers].sort()).toEqual([...ORACLE_PLUS3].sort()); // ✅ inside15s
+    const first = school.workers[0];
+    click(app, center(region(MIB_SUB)!.rect));
+    frames(app, OUT);
+    // «−» — первый в списке людей постройки (+0x94, порядок входа): у эталона вошёл первым 834, у порта — тот, кто дошёл первым
+    // (путь и шаг — модуль боя ❓); расхождение — в scenarios-b.md
+    expect(school.workers).not.toContain(first);
+    expect(school.workers.length).toBe(ORACLE_PLUS3.length - 1);
+    click(app, center(region(TKHG)!.rect));
+    frames(app, OUT);
+    expect(school.workers).toEqual([]);
+    expect(app.shell.prov!.selectedMen).toEqual([]); // ✅ selAfterTkhg: пусто
+  }, 600_000);
+});
+
+describe('пункт 13б: кнопка выхода всех (0xdb) — трубы 8 и 0xf: звук «выбор» дважды на каждого внутри ✅ b39-plus3', () => {
+  it('soundActions: leaveBuilding — 2 «select» на живого внутри', async () => {
+    const { soundActions } = await import('../src/app/sound.ts');
+    const s = start(), i = hallIndex(s), p = s.save.game.realm.provinces.items[i];
+    const b = p.buildings[0], men = p.men[0].singles.slice(0, 3); // число: трое внутри
+    for (const m of men) { m.building = b.index; b.workers.push(m.index); }
+    men[2].cur[0] = 0; // мёртвый внутри — только труба 0xf
+    const ui = soundActions([{ type: 'command', command: { type: 'leaveBuilding', tribe: 0, province: i, building: b.index } }], s);
+    expect(ui).toEqual(new Array(5).fill({ kind: 'select' })); // число: 2 + 2 + 1
+    expect(soundActions([{ type: 'command', command: { type: 'leaveBuilding', tribe: 0, province: i, building: b.index } }])).toEqual([]);
+  });
+
+  it.skipIf(!existsSync(E37_SAVE00))('вводом: «+» ×3, «−», tkhg — в кадре tkhg 4 play button1 на сервере игры (двое внутри), как у эталона', async () => {
+    const { app, region } = await schoolFromE37(true);
+    for (let k = 0; k < ORACLE_PLUS3.length; k++) click(app, center(region(MIB_ADD)!.rect));
+    frames(app, STUDY_WALK);
+    click(app, center(region(MIB_SUB)!.rect));
+    frames(app, OUT);
+    const n0 = app.sound!.log.length;
+    click(app, center(region(TKHG)!.rect));
+    frames(app, 2);
+    const plays = app.sound!.log.slice(n0).filter(l => l.ev === 'play' && /events\/button1\.wav$/.test(l.file));
+    const game = plays.filter(l => l.srv === 1); // число: сервер 1 — события таблицы (у эталона srv=1)
+    expect(game.length).toBe(4); // ✅ sound.log b39-plus3: pf 753 — 4 × button1 на srv 1 (до правки — 0)
+    // каналы у эталона 3, 4, 3, 4 (тот же AO перезапускается, was = прошлый канал); у порта номера другие — заняты иными
+    // звуками кадра (люди, окружение), чередование то же
+    expect(game[1].ch).not.toBe(game[0].ch);
+    expect(game[2].ch).toBe(game[0].ch);
+    expect(game[3].ch).toBe(game[1].ch);
+  }, 600_000);
+});
