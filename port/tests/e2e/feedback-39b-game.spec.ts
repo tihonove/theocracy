@@ -164,14 +164,24 @@ test('п. 13б: кнопка выхода всех на ферме — все в
   await expect(screen(page)).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
   await page.waitForTimeout(1500);
   const FARM1 = 0; // число: тип Farm1
-  const f0 = await page.evaluate(() => {
+  const farm = () => page.evaluate(() => {
     const t = (window as never as { theo: { shell: { prov: { view: { x: number; y: number } } }; game: { state: { save: { game: { realm: { provinces: { items: { buildings: { index: number; type: number; x: number; y: number; workers: number[] }[] }[] } } } } } } } }).theo;
     const b = t.game.state.save.game.realm.provinces.items[25].buildings.find(x => x.type === 0 && x.workers.length > 0)!; // число: Farm1 с людьми
-    return { index: b.index, x: b.x, y: b.y, n: b.workers.length, view: t.shell.prov.view };
+    const cx = b.x + 1, cy = b.y + 1; // число: клетка следа (x + 1, y + 1)
+    const v = t.shell.prov.view;
+    return { index: b.index, n: b.workers.length, sx: cx * 96 - (cy & 1 ? 48 : 0) + 48 - v.x, sy: cy * 30 - v.y + 30 }; // число: центр клетки ближнего вида (96 × 30, окно y = 30)
   });
+  let f0 = await farm();
   expect(f0.n).toBeGreaterThan(0);
-  const cx = f0.x + 1, cy = f0.y + 1; // число: клетка следа (x + 1, y + 1)
-  await clickAt(page, cx * 96 - (cy & 1 ? 48 : 0) + 48 - f0.view.x, cy * 30 - f0.view.y + 30); // число: центр клетки ближнего вида
+  // ферма вне кадра старта — стрелкой вправо, пока не окажется в окне карты (как человек)
+  if (f0.sx > 540) { // число: правый край окна с запасом
+    await page.keyboard.down('ArrowRight');
+    await expect.poll(async () => (f0 = await farm()).sx, { timeout: 30_000, intervals: [50] }).toBeLessThan(500); // число: в окне
+    await page.keyboard.up('ArrowRight');
+    await page.waitForTimeout(300);
+    f0 = await farm();
+  }
+  await clickAt(page, f0.sx, f0.sy);
   await expect.poll(async () => (await look(page, FARM1)).bld).toBe(f0.index);
   await page.waitForTimeout(1200); // выезд боковой панели
   await info.attach('1-farm', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
