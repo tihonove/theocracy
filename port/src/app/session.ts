@@ -357,7 +357,7 @@ export class AppSession {
     const vm = viewMessage(this.shell, r.state, e) && this.shell.prov && r.state.prov ? slideViewMessage(this.shell.prov.panel, r.state.prov) : null;
     if (vm) r.state = { ...r.state, prov: vm.cam };
     if (this.sound) { // этап 21: звуки интерфейса (app/sound.ts)
-      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions),
+      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions, this.game?.state ?? null),
         ...(vm?.sound ?? []).map(act => ({ kind: 'sidePanel', act }) as const)];
       for (const u of ui) this.sound.ui?.(u, this.game?.state ?? null);
     }
@@ -575,7 +575,7 @@ export class AppSession {
    *  нажатия нет — кнопка не нажимается заново) и действия (команды ядра — в такт). */
   private repeatActions(r: { state: ShellState; actions: Action[] }): void {
     if (r.state === this.shell && !r.actions.length) return;
-    if (this.sound) for (const u of [...soundInput(this.shell, r.state), ...soundActions(r.actions)]) this.sound.ui?.(u, this.game?.state ?? null);
+    if (this.sound) for (const u of [...soundInput(this.shell, r.state), ...soundActions(r.actions, this.game?.state ?? null)]) this.sound.ui?.(u, this.game?.state ?? null);
     this.shell = r.state;
     for (const a of r.actions) this.act(a);
   }

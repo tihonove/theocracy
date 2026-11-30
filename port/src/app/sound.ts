@@ -1,6 +1,6 @@
 // Связка звука с оболочкой (этап 21): камера вида провинции → слушатель звука (Runner.listener), переходы состояния
 // оболочки → звуки интерфейса (SoundModule.ui). Точки оригинала — stages/21-sound/out/events-gap.md §3.
-import type { SoundListener, UiSound } from '../core/index.ts';
+import type { GameState, SoundListener, UiSound } from '../core/index.ts';
 import { provKeyRoute } from './keysel.ts';
 import { pressedOf } from '../input/index.ts';
 import { mapWindow } from '../view/province/index.ts';
@@ -97,7 +97,7 @@ export function realmClickSound(s: ShellState, e: InputEvent, c: Pick<RealmPanel
  *  (cVOBldPalace::Notify 0xdf / 0xe7 → governor.wav), Ceremony пирамиды (cVOBldPyramid::Notify 0xe8 → fopap.wav) — звук на
  *  Notify кнопки, до исполнения (прошла ли церемония — не важно). Снос (demolish.wav на Yes окна cConfirmVO) — по событию
  *  buildingDemolished модуля звука, здесь не задваивается. */
-export function soundActions(actions: readonly Action[]): UiSound[] {
+export function soundActions(actions: readonly Action[], state: GameState | null = null): UiSound[] {
   const out: UiSound[] = [];
   for (const a of actions) {
     if (a.type === 'placeRefused') out.push({ kind: 'cannot' }); // FUN_081e0510 case 5: звук 0xb в обработке нажатия (этап 24, кусок Г)
@@ -105,6 +105,22 @@ export function soundActions(actions: readonly Action[]): UiSound[] {
     const t = a.command.type;
     if (t === 'buyGovernor' || t === 'upgradePalace') out.push({ kind: 'governor' });
     else if (t === 'ceremony') out.push({ kind: 'ceremony' });
+    else if (t === 'leaveBuilding') for (let k = 0; k < leaveAllSelects(state, a.command); k++) out.push({ kind: 'select' });
   }
   return out;
 }
+
+/** Кнопка выхода всех (tkhg, cVOBldPanel::Notify 0x80fab50, сообщение 0xdb) 📖: по каждому внутри (список +0x94) трубы 8
+ *  (Clear + Add выделения, звук 9 «button1» — если жив) и 0x1b (выйти с флагом), затем 0xf (Clear, звук 9 всегда) — итог:
+ *  выделение людей пусто (у панели постройки оно и так пусто), звук «выбор» 2 раза на живого внутри ✅ b39-plus3 (этап 39:
+ *  двое внутри — 4 play button1 в одном кадре, выделение до и после пусто). */
+function leaveAllSelects(s: GameState | null, c: { province: number; building: number }): number {
+  const p = s?.save.game.realm.provinces.items[c.province];
+  const b = p?.buildings.find(x => x.index === c.building);
+  if (!p || !b) return 0;
+  const byIndex = new Map(p.men.flatMap(l => [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]).map(m => [m.index, m]));
+  let n = 0;
+  for (const i of b.workers) { const m = byIndex.get(i); if (m) n += m.cur[0] > 0 && m.doing !== DOING_DYING && m.doing !== DOING_GHOST ? 2 : 1; } // число: трубы 8 и 0xf
+  return n;
+}
+const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — умирает, призрак (FUN_081de5d0 case 8: hp > 0 && doing ∉ {2, 10})
