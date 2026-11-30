@@ -349,3 +349,47 @@ describe('состояния этапа 39 (Б) — каталог и лабор
     expect(f.px.reduce((a, v) => a + (v ? 1 : 0), 0)).toBeGreaterThan(800 * 300); // число: кадр в основном не чёрный
   }, 300_000);
 });
+
+// ------------------------------------------------------------------ пункт 14: «зажат ли» (FUN_08153360)
+
+describe('пункт 14: «зажат ли» — запрос к точке у зажатого людьми и следом постройки (мутации N8/N9 этапа 37)', () => {
+  /** Человек в (30, 30); соседи, попавшие в одну клетку карты C, — след постройки (байт 0x40|2, постройка 1×1 в C — первая
+   *  в списке провинции, готовая), остальные соседи — заняты рабами. */
+  async function boxedField() {
+    const { field, put, setCell, BLD } = await import('./lib/move.ts');
+    const { buildGrid, refreshOccupancy, step, manToMapCell } = await import('../src/combat/index.ts');
+    const f = field(30, 30);
+    const at = { x: 30, y: 30 }, own = manToMapCell(at.x, at.y);
+    const nb = Array.from({ length: 8 }, (_, d) => step(at.x, at.y, d)); // число: 8 соседей
+    const key = (c: { x: number; y: number }) => `${c.x},${c.y}`;
+    const count = new Map<string, number>();
+    for (const n of nb) { const c = manToMapCell(n.x, n.y); if (key(c) !== key(own)) count.set(key(c), (count.get(key(c)) ?? 0) + 1); }
+    const best = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const [cx, cy] = best.split(',').map(Number);
+    setCell(f, cx, cy, BLD);
+    const p = f.s.save.game.realm.provinces.items[f.province];
+    const b = { ...(p.buildings[0] ?? {}), index: 0x1f00, type: typeId('Store1'), x: cx, y: cy, w: 1, h: 1, tribe: 0, underConstruction: 0, unkB9: 0, workers: [], menInside: 0 } as Building; // число: свободный хэндл
+    p.buildings.unshift(b);
+    const m = put(f, 'Slave', at.x, at.y);
+    const inFp = nb.filter(n => key(manToMapCell(n.x, n.y)) === best);
+    for (const n of nb) if (key(manToMapCell(n.x, n.y)) !== best) put(f, 'Slave', n.x, n.y);
+    const g = buildGrid(f.t); refreshOccupancy(g, p);
+    return { f, p, g, m, b, inFp };
+  }
+
+  it('к точке: соседи — люди и след готовой постройки → сразу отказ (RS.fail): след — преграда (DAT_084c9320[тип | 0x40] = 0)', async () => {
+    const { postRequest, RS, liveOf } = await import('../src/combat/index.ts');
+    const { p, g, m, inFp } = await boxedField();
+    expect(inFp.length).toBeGreaterThan(0); // часть соседей — в следе (иначе тест — про людей, как этапа 8)
+    expect(inFp.length).toBeLessThan(8); // число: и часть — люди
+    postRequest(g, p, m, { x: 60, y: 60 }); // число: точка вдали
+    expect(liveOf(m).mv.rsState).toBe(RS.fail); // N8/N9 (след не преграда и для точки) — RS.greedy
+  });
+
+  it('к самой этой постройке — не зажат: шаг в её след — приход (правка этапа 37, ✅ e37-plus1)', async () => {
+    const { postRequest, RS, liveOf } = await import('../src/combat/index.ts');
+    const { p, g, m, b } = await boxedField();
+    postRequest(g, p, m, { building: b });
+    expect(liveOf(m).mv.rsState).toBe(RS.wave);
+  });
+});
