@@ -48,7 +48,7 @@ describe('✅ s3-built: два раба без места — как у ориг
     const s = loadSave('5-core/saves/s3-built/X.tsg');
     const before = structuredClone(s.save.game.realm.provinces.items[P25].men);
     const r = placeVoidMen(s.save, P25, await terrainOf(s));
-    expect(r).toMatchObject({ placed: 2, notFound: 0 }); // число: два раба
+    expect(r).toMatchObject({ placed: 10, notFound: 0 }); // число: два раба без места и 8 выселенных из лесопилки 629 (этап 37)
     const a = byIndex(s.save, 275), b = byIndex(s.save, 276); // число: Man.index рабов без места s3-built
     expect([a.x, a.y, b.x, b.y]).toEqual([110, 209, 110, 211]); // число: места у оригинала (s6-year.tsg, place-s3-built R)
     expect([a.voidPosReason, b.voidPosReason]).toEqual([3, 3]); // число: «стоит»
@@ -64,7 +64,7 @@ describe('✅ s3-built: два раба без места — как у ориг
     const was = new Map(before.flatMap(l => menOf(l)).map(m => [m.index, m]));
     const moved = after.filter(m => m.x !== was.get(m.index)!.x || m.y !== was.get(m.index)!.y);
     expect(after.filter(m => !moved.includes(m))).toEqual(after.filter(m => !moved.includes(m)).map(m => was.get(m.index)));
-    expect(moved.length).toBe(17); // число: 10 из 11 в (125, 241), трое из пар и четверо цепочкой (их клетку занял сдвинутый) — s3-built после march эталона
+    expect(moved.length).toBe(25); // число: 10 из 11 в (125, 241), трое из пар и четверо цепочкой (их клетку занял сдвинутый) — s3-built после march эталона; + 8 выселенных (этап 37)
     const R = readSave(stage7File('place-s3-built', 'R.tsg'));
     for (const m of moved) {
       const o = byIndex(R, m.index);
@@ -78,6 +78,38 @@ describe('✅ s3-built: два раба без места — как у ориг
     stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: P25 }] }, resolveModules({}), params, { terrain: () => t });
     expect(voidMen(s).length).toBe(0);
     expect([byIndex(s.save, 275).x, byIndex(s.save, 275).y]).toEqual([110, 209]); // число: см. выше
+  });
+});
+
+describe('этап 37, замечание 17: при входе снятые с работы выходят из построек (FUN_081ca040, первая часть) ✅ place-s3-built R', () => {
+  it('s3-built: 8 рабов без работы в лесопилке 629 — после входа у неё, клетка и подклетка как у эталона; все на карте — как у эталона', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg');
+    const p = s.save.game.realm.provinces.items[P25];
+    const idle = p.men.flatMap(l => menOf(l)).filter(m => m.building && !m.workBuilding);
+    expect(idle.map(m => m.index)).toEqual([837, 838, 839, 840, 841, 842, 843, 844]); // число: Man.index — в 629 без работы (s1-orders…s3-built)
+    const hut = p.buildings.find(b => b.index === 629)!; // число: хэндл лесопилки
+    const workers0 = hut.workers.length;
+    placeVoidMen(s.save, P25, await terrainOf(s));
+    const R = readSave(stage7File('place-s3-built', 'R.tsg'));
+    for (const m of idle) {
+      const o = byIndex(R, m.index);
+      expect([m.building, m.x, m.y, m.unkF8 & 0xf, m.voidPosReason]).toEqual([0, o.x, o.y, o.unkF8 & 0xf, 3]); // число: 3 — «стоит»
+    }
+    expect(hut.workers.length).toBe(workers0 - idle.length);
+    // все на карте и у эталона на карте — на тех же клетках (до правки — 96 из 96: без этих восьми, они были внутри)
+    const onMap = p.men.flatMap(l => menOf(l)).filter(m => !m.building && m.x !== VOID && byIndex(R, m.index)?.building === 0);
+    expect(onMap.length).toBe(104); // число: людей на карте после входа (и у эталона)
+    expect(onMap.filter(m => { const o = byIndex(R, m.index); return o.x === m.x && o.y === m.y && (o.unkF8 & 0xf) === (m.unkF8 & 0xf); }).length).toBe(104); // число: все
+  });
+  it('племена, которых при бое ставит cBattleAI::Init (skip), не выселяются — FUN_081ca040 их пропускает (DAT_084c75b4 ≠ 0)', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg');
+    placeVoidMen(s.save, P25, await terrainOf(s), t => t === 0); // число: племя 0 — пропустить (пример)
+    for (const i of [837, 838, 839, 840, 841, 842, 843, 844]) expect(byIndex(s.save, i).building).toBe(629); // число: Man.index, хэндл лесопилки
+  });
+  it('работник с местом работы в этой провинции не выселяется (проход работников оригинала не разобран ❓): s6-year 1637 в 468', async () => {
+    const s = loadSave('5-core/saves/s6-year/X.tsg');
+    placeVoidMen(s.save, P25, await terrainOf(s));
+    expect(byIndex(s.save, 1637).building).toBe(468); // число: Man.index и хэндл склада s6-year (эталон: в своей 629 ❓)
   });
 });
 

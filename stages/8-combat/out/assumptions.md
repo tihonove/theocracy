@@ -285,6 +285,7 @@
 - `port/src/combat/items.ts` — `*  начальный флаг 0 ❓). */`
 - `port/src/combat/items.ts` — `*  счётчик 0. Смысл fearTimer — ❓. */`
 - `port/src/combat/items.ts` — `/** Надет (cMagicItem +2 equipped; в сохранении — MagicItem.flag ❓ соответствие). */`
+- `port/src/combat/live.ts` — `/** Выход (5), поставленный самим MoveTo порта (идти из здания ❓, orders.ts moveTo), — с работы не снимает. */`
 - `port/src/combat/live.ts` — `/** Потери по ходу боя (смерти в кадре боя, счётчик порта ❓ — у оригинала его нет): игрок, враги. */`
 - `port/src/combat/live.ts` — `/** Сдвиг общего счётчика кадров игры (VM_GetFrameCounter: яд раз в 10 кадров, attackers раз в 100) от кадров провинции ❓ —`
 - `port/src/combat/look.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
@@ -297,15 +298,17 @@
 - `port/src/combat/move.ts` — `/** Анимация касты по (shape, doing) — таблица anims.gen.ts; нет такого doing у касты — анимация стояния ❓. */`
 - `port/src/combat/move.ts` — `*  не проверяются ❓. */`
 - `port/src/combat/orders.ts` — `*  командира не в атаке (mode 4) — PrepareTeamMove (userCmd 6), иначе тот же приказ 📖 (рекурсия у этих приказов не сверена ❓). */`
-- `port/src/combat/orders.ts` — `if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»)`
+- `port/src/combat/orders.ts` — `// (FUN_080a8b60(1) — «выйти» с флагом: вышел — снят с работы), затем 0xf (снять выделение) — выделение не трогаем ❓`
+- `port/src/combat/orders.ts` — `if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true, keepWork: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»); с работы не снимает, как до этапа 37`
 - `port/src/combat/orders.ts` — `/** Выделенные люди племени в провинции по номерам, в порядке номеров команды (набор выделения cSelectedMen ❓ — порядок). */`
 - `port/src/combat/orders.ts` — `*  входа (x, y не обнуляются), FUN_08151160 (need 1, через постройки) ❓ — у оригинала FUN_081b4360 (места выхода типа;`
-- `port/src/combat/orders.ts` — `*  trunc(21·Rnd) кадров (приказ остаётся ❓). */`
+- `port/src/combat/orders.ts` — `*  trunc(21·Rnd) кадров (приказ остаётся ❓); вышел и флаг (+0xad) — prov vslot 0xfc (cProvince::vslot61 0x81d41f0: снять с`
 - `port/src/combat/patrol.ts` — `*  строевой — vtable+0x48 (сброс боя строем ❓ — в порте нет), Man_GoToWork(0) → mode 8 (status 0xd, findRouteCounter 30). */`
 - `port/src/combat/patrol.ts` — `if (IS_LEADER_CASTE[m.caste]) for (const x of groupOf(c, m)?.members ?? []) { sx += x.x; sy += x.y; n++; } // флаг +0xf8 & 0x80 ❓ — не проверяется`
 - `port/src/combat/pickup.ts` — `// FUN_080a8120 (не больше 2), надеть — FUN_080a81f0 (класс предмета cMI_* +4 и маска касты vslot7). Пометки: ✅ / 📖 / ❓.`
 - `port/src/combat/pickup.ts` — `*  иначе взять и убрать предмет с карты (cProvince vslot53, cMitemObj без предмета — Man_Vaporize). Предмета нет — в простой ❓. */`
 - `port/src/combat/pickup.ts` — `*  cMitemObj (племя 9, каста 5); идёт первый из выделенных 'men' ❓ (FUN_081c0b20 — выбор не разобран). */`
+- `port/src/combat/requests.ts` — `*  преграда (шаг в след цели — приход, FUN_0809c890) ❓ — у оригинала проверка смотрит байт типа матрицы людей (DAT_084c9320),`
 - `port/src/combat/route.ts` — `// читается с конца: шаг = path[i] ^ 4 (как у оригинала). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/route.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
 - `port/src/combat/route.ts` — `*  жадный путь 9 клеток к скале — цена 19, без волны); окно при раннем отказе уровень не трогает ❓. */`

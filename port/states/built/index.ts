@@ -47,6 +47,7 @@ import { FB35A_STATES } from './feedback-35a.ts';
 import { FB35B_STATES } from './feedback-35b.ts';
 import { FB36A_STATES } from './feedback-36a.ts';
 import { FB36B_STATES } from './feedback-36b.ts';
+import { FB37_STATES } from './feedback-37.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -364,6 +365,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB35B_STATES, // этап 35, строка 14: states/built/feedback-35b.ts (М1 выиграна: караван в 19; палатка отряда в (0, 0) — при входе у центра)
   ...FB36A_STATES, // этап 36, строка 15: states/built/feedback-36a.ts (стройки в 25: щелчок по клетке следа выбирает стройку)
   ...FB36B_STATES, // этап 36, строка 16: states/built/feedback-36b.ts (шли в одну точку и сразу выход — в одной клетке; при входе расходятся)
+  ...FB37_STATES, // этап 37, строки 17–18: states/built/feedback-37.ts (школа достроена — строители внутри; при входе выходят; «−» и выход всех)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

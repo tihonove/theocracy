@@ -402,3 +402,11 @@
   `transferTribe` с понижением прочим 0…7) вынесен в `changeOwnerMen(c, to, chain)`; `changeOwner` боя зовёт его же (поведение
   не изменилось). `combat/tactics-ops.ts` — `BattleOps.changeOwnerMen`: им Realm переводит людей открытой провинции, когда
   владельца меняет команда (Finish М1). ✅ e35-capture. `stages/35-feedback-5/out/feedback.md`.
+- 2026-11-29, от этапа 37 (строка 18): `port/src/combat/orders.ts` — «выйти» (userCmd 5) с флагом: вышел → `unassignWork`
+  (Man_ProcessUserCommand 0x80a9461, prov vslot 0xfc) ✅ `e37-school`, a-pyr after.tsg этапа 16; выход, который ставит сам
+  `moveTo`, — с флагом `keepWork` (как раньше ❓). Новые исполнители: `manDismiss` (труба 0x1c, «−» людей постройки) и
+  `leaveBuilding` (0xdb, кнопка выхода всех; было unhandled).
+- 2026-11-30, от этапа 37 (заход 2): `port/src/combat/requests.ts` `boxedIn` — у запроса пути к постройке клетки следа самой
+  цели не считаются преградой (❓: у оригинала проверка FUN_08153360 смотрит байт типа матрицы людей, под постройками не
+  разобран). ✅ e37-plus1: раб 794, зажатый людьми и следом школы, по «+» входит; у порта стоял навсегда. `manDismiss`: лишняя
+  проверка «жив» убрана (её делает `selected()`).

@@ -168,13 +168,14 @@
 - `port/src/core/placemen.ts` — `// проверен objdump: тот же код, что у лидеров отрядов). Пометки: ✅ эталон, 📖 код, ❓ предположение.`
 - `port/src/core/placemen.ts` — `// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):`
 - `port/src/core/placemen.ts` — `//     провинции (позже: в постройку FUN_081b78e0 / Building_CanTakeWorker или у выхода) считаются уже стоящими ❓;`
+- `port/src/core/placemen.ts` — `//     Building_CanTakeWorker, не разобраны ❓ — порт держит их, где были, как до этапа 37); причина 2 («из постройки», FUN_081ce810 — у постройки) — сделана`
 - `port/src/core/placemen.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
 - `port/src/core/placemen.ts` — `// позже (❓ порт: стоят на своих местах заранее); племена 'skip' ставит cBattleAI::Init после — их людей в матрице ещё нет`
 - `port/src/core/placemen.ts` — `*  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. */`
 - `port/src/core/placemen.ts` — `/** FUN_081cd500: поставить человека (без места из Realm — FUN_081ce810 причина 1, ❓ не сделано). */`
 - `port/src/core/placemen.ts` — `if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓`
 - `port/src/core/placemen.ts` — `// подчинённые «из постройки» — сразу за командиром (у оригинала их ставит FUN_081cdb20 — не разобран ❓)`
-- `port/src/core/placemen.ts` — `*  Порт делает это только для палаток ❓ (этап 35): работников оригинал дальше возвращает в их постройки (проходы с`
+- `port/src/core/placemen.ts` — `*  порт держит работников с местом работы здесь ('stays'), где были ❓; выселенных ставит FUN_081ce810 у постройки. До этапа 37`
 - `port/src/core/placemen.ts` — `*  (оригинал ставит их на сырую точку и разводит при входе ❓); в открытой — ringFreeCell (cProvince::vslot5, этап 28). */`
 - `port/src/core/placemen.ts` — `* (DAT_084c9320). Нет — null (оригинал: (−1, −1), «VOID_POS»). Тип клетки — модель порта (байт карты под ней) ❓. 📖`
 - `port/src/core/placemen.ts` — `// тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней`

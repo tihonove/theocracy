@@ -50,14 +50,18 @@ const WALK_WHY = 'идущие люди и их обзор (Man.doing = 1)';
  *  их не рисует.
  *  Этап 36 (замечание 16): при входе люди с местом встают по очереди (FUN_081cd500 — занятая клетка или та, где встать нельзя,
  *  → ближайшая свободная): дальние кадры 974/1815/1807/1814/2120/2115/3181 → 0/290/282/289/61/56/32 — остаток «идущие люди»
- *  был в основном людьми, стоявшими у порта на барьерах и в общих клетках (55, 56, 762 новой партии и др.). */
+ *  был в основном людьми, стоявшими у порта на барьерах и в общих клетках (55, 56, 762 новой партии и др.).
+ *  Этап 37 (замечание 17): при входе выселяются из построек снятые с работы (FUN_081ca040) — 8 рабов 837–844, сидевших без
+ *  работы в лесопилке 629 (s1-orders, s2-days, s3-built), нарисованы у неё, как у эталона: enter 290/290/289 → 176/176/175,
+ *  far 282 → 172 — изменилось 114 пикс. (8 точек с кольцом), из них как у эталона 114 (enter) / 110 (far: 4 — перекрытие
+ *  двух соседей, порядок рисования); прочие кадры не изменились. */
 export const RESIDUAL: Readonly<Record<string, number>> = { // число: записанные остатки кадров (scenarios.md)
   'province-new/near-a': 155, 'province-new/near-b': 156, 'province-new/far': 0, 'province-new/near-c': 364,
   'province-s0-start/near-a': 200, 'province-s0-start/near-b': 236, 'province-s0-start/far': 0,
   'province-select/near': 236, 'province-select/select': 156, 'province-select/select-far': 0,
-  'province-s1-orders/enter': 290, 'province-s1-orders/near-a': 64, 'province-s1-orders/far': 282,
-  'province-s2-days/enter': 290, 'province-s2-days/near-a': 62, 'province-s2-days/far': 282,
-  'province-s3-built/enter': 289, 'province-s3-built/near-a': 62, 'province-s3-built/far': 282,
+  'province-s1-orders/enter': 176, 'province-s1-orders/near-a': 64, 'province-s1-orders/far': 172,
+  'province-s2-days/enter': 176, 'province-s2-days/near-a': 62, 'province-s2-days/far': 172,
+  'province-s3-built/enter': 175, 'province-s3-built/near-a': 62, 'province-s3-built/far': 172,
   'province-s4-console/enter': 61, 'province-s4-console/near-a': 62, 'province-s4-console/far': 56,
   'province-s6-year/enter': 32, 'province-s6-year/near-a': 80, 'province-s6-year/far': 32,
 };

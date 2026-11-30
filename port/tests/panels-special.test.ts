@@ -188,14 +188,20 @@ describe('кнопки → команды в такте', () => {
     expect(b().school!.educateCount).toBe(2);
     click(app, inside(region(app, 'bld-men').rect));
     const out = (app.panelCtx() && firstInside(app.panelCtx()!, b(), 0x19))!;
-    click(app, inside(region(app, 'bld-men-out-1').rect));
-    // вышел (building = 0) — в какой-то такт; дальше порт ведёт его обратно на работу (goToWork), эталон снимает назначение
-    // (after.tsg: назначено рабов 6 → 5) — расхождение модуля боя/экономики, out/assumptions.md (А) ❓
+    // этап 37: при входе жрец луны (без места работы) выселен из пирамиды (FUN_081ca040) ✅ кадр pyr-in эталона: жрецов 0,
+    // рабов 6 — в панели людей одна запись (рабы), место 0
+    click(app, inside(region(app, 'bld-men-out-0').rect));
+    // вышел (building = 0) — в какой-то такт и снят с работы (выход с флагом: prov vslot 0xfc, этап 37) — как у эталона
+    // (after.tsg этапа 16: назначено рабов 6 → 5); до этапа 37 порт вёл его обратно на работу
     const man = () => menOf(app.game!.state.save.game.realm.provinces.items[25]!.men[0]!).find(m => m.index === out)!;
     let left = false;
     for (let i = 0; i < 40 && !left; i++) { app.tick(50_000); left = man().building === 0; } // число: до 2 с по 50 мс
     expect(unhandled(app).some(c => c.type === 'manLeave')).toBe(false);
     expect(left).toBe(true);
+    expect(man().workBuilding).toBe(0);
+    expect(b().assignedMen[0x19]).toBe(5); // число: назначено рабов 6 → 5 (after.tsg этапа 16)
+    for (let i = 0; i < 40; i++) app.tick(50_000); // число: ещё 2 с — назад не идёт
+    expect(man().building).toBe(0);
   });
 });
 

@@ -119,3 +119,7 @@
   игры): наместник выходит из дворца сразу, иначе постройки дворца расходились (workers/menInside).
 - 2026-11-29, от этапа 36 (строка 15): `tests/economy-panels-play.test.ts` — после постановки School1 сетку больше не закрывают
   клавишей b: постановка (0x2c) сама закрывает её (✅ кадр `placed` эталона этапа 36), b открыла бы снова.
+- 2026-11-29, от этапа 37 (строка 18): `port/src/app/economy-panels.ts` — `assignMen {add: false}` («−» cVOBldMIB) теперь
+  `manDismiss` с человеком из `mibDismissMan` (cVOBldMIB::Notify 0x80e1f70: первый внутри касты, иначе cProvince::vslot63), а не
+  `assignWorkers −1` (снятый оставался внутри). `tests/economy-panels.test.ts` поправлен (сторож арифметики: только `now + 1`;
+  `leaveBuilding` больше не unhandled).

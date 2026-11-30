@@ -141,7 +141,7 @@ I18 этапа 8 («`cLightningUFO` — не сделано») и «Молния
 - `port/src/missions/descr/m06.ts` — `// камера на пещеру (prov vslot +0xd4, FUN_081d8970, FUN_081e74d0) — вид, в порте нет ❓`
 - `port/src/missions/punt.ts` — `/** Объект cPunt: +0x10/+0x14 точка, +0xc кадр (конструктор его не ставит ❓ — в порте 0). */`
 - `port/states/built/dragon.ts` — `for (const b of p.buildings) b.tribe = PLAYER; // как после взятия 43 ❓ (постройки — игроку: в чужую пещеру человек не входит, а идёт захватывать)`
-- `port/states/built/dragon.ts` — `'навсегда (prev не меняется — так в коде 📖). Оговорка ❓: у оригинала человек, лежащий в .tsg внутри пещеры, при входе ' +`
+- `port/states/built/dragon.ts` — `'возвращая внутрь только работников (Building_CanTakeWorker ❓ — порт держит работника, где был), — с этапа 37 так и порт.',`
 - `port/states/built/lightning.ts` — `*  Man_RecalcStats (новичок, качество племени) ❓ — как states/built/combat.ts. */`
 - `port/states/built/lightning.ts` — `recalcStats(m, s.save.game.tribes[tribe]?.unkRect ?? [100, 100, 100, 100], P); // число: качество 100 %, если записи нет ❓`
 - `port/states/built/lightning.ts` — `description: 'Своё (не с эталона ❓ клетки): копейщик на (120,242), мечник племени 1 рядом на (121,242) — копья не бросаются ' +`

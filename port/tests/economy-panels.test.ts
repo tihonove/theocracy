@@ -20,7 +20,7 @@ import { diskFiles } from '../src/platform/node/disk.ts';
 import { ECONOMY_STATES } from '../states/built/economy.ts';
 import { economyTablesHtml } from '../src/app/economy-lab.ts';
 import { ECONOMY_VALUES } from '../src/app/economy-values.ts';
-import { ECONOMY_PLACES, economyPanelValues, economyReal, panelCommand, panelValuesFor, queryOf } from '../src/app/economy-panels.ts';
+import { ECONOMY_PLACES, economyPanelValues, economyReal, mibDismissMan, panelCommand, panelValuesFor, queryOf } from '../src/app/economy-panels.ts';
 import { AppSession } from '../src/app/session.ts';
 import { BUILD_HOTKEY, INFO_HOTKEY } from '../src/app/panels.ts';
 import { panelLabCtx, panelLabFrame } from '../src/app/panel-lab.ts';
@@ -156,14 +156,14 @@ describe('сторож: в связке нет своих формул (всё �
   const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/'[^'\n]*'|`[^`]*`/g, "''");
   const body = (t: string, from: string, to: string) => { const i = t.indexOf(from); return t.slice(i, t.indexOf(to, i)); };
 
-  it('economy-panels.ts: нет арифметики и Math, кроме стрелки ±1 касты (assignMen); импорт правил — только economy/index.ts', () => {
+  it('economy-panels.ts: нет арифметики и Math, кроме стрелки «+» касты (assignMen; «−» с этапа 37 — manDismiss); импорт правил — только economy/index.ts', () => {
     const t = readFileSync(resolve(app, 'economy-panels.ts'), 'utf8');
     const code = strip(t);
     expect(code).not.toMatch(/Math\./);
     expect(code).not.toMatch(/[^/*]\s*[*%]\s*[^/*=]/);
     expect(code.replace(/import[^;]*;/g, '')).not.toMatch(/[\w)\]]\s*\/\s*[\w(]/);
     const pm = code.match(/[\w)\]]+\s*[-+]\s*\d/g) ?? [];
-    expect(pm).toEqual(['now + 1', 'now - 1']);
+    expect(pm).toEqual(['now + 1']);
     const imports = [...t.matchAll(/from '([^']+)'/g)].map(m => m[1]);
     expect(imports.filter(i => i.includes('economy/'))).toEqual(['../economy/index.ts']);
     expect(imports.every(i => ['../core/index.ts', '../economy/index.ts', '../view/panels/index.ts', './economy-values.ts'].includes(i))).toBe(true);
@@ -241,8 +241,12 @@ describe('кнопки панелей → команды экономики (eco
     const m = s.modules, base = { tribe: 0, province: PROV };
     expect(panelCommand({ type: 'assignMen', ...base, building: hut.index, caste: C.Slave, add: true }, s.state, m))
       .toEqual([{ type: 'assignWorkers', ...base, building: hut.index, caste: C.Slave, count: n + 1 }]);
+    // «−» (этап 37, замечание 18): труба 0x1c модулю боя — кого, решает mibDismissMan (cVOBldMIB::Notify 0x80e1f70)
+    const out = mibDismissMan(p, hut, C.Slave);
+    expect(out).not.toBeNull();
     expect(panelCommand({ type: 'assignMen', ...base, building: hut.index, caste: C.Slave, add: false }, s.state, m))
-      .toEqual([{ type: 'assignWorkers', ...base, building: hut.index, caste: C.Slave, count: n - 1 }]);
+      .toEqual([{ type: 'manDismiss', ...base, man: out }]);
+    expect(panelCommand({ type: 'assignMen', ...base, building: hut.index, caste: C.Builder, add: false }, s.state, m)).toEqual([]); // некого
     const bad: Command = { type: 'assignMen', ...base, building: 99999, caste: C.Slave, add: true };
     expect(panelCommand(bad, s.state, m)).toEqual([bad]);
     expect(panelCommand({ type: 'setEducation', ...base, building: 99999, caste: 31 }, s.state, m))
@@ -408,7 +412,7 @@ describe('кнопки панелей → команды экономики (eco
     expect(shown(c, 'info.monthly.0')).toBe(provinceRate(p, R.corn, app.params));
   });
 
-  it('без исполнителя в экономике: leaveBuilding, menOrder promote — unhandled, партия не меняется (setStoreLimit — Realm, этап 10; trashResource — экономика, этап 16)', async () => {
+  it('без исполнителя в экономике: menOrder promote — unhandled, партия не меняется (leaveBuilding — модуль боя с этапа 37; setStoreLimit — Realm, этап 10; trashResource — экономика, этап 16)', async () => {
     const app = await play();
     const before = snap(app.game!.state);
     for (const c of [
@@ -416,7 +420,7 @@ describe('кнопки панелей → команды экономики (eco
       { type: 'menOrder', tribe: 0, province: PROV, men: [1], order: 'promote', code: 0x23 },
     ] as Command[]) (app as unknown as { act(a: { type: 'command'; command: Command }): void }).act({ type: 'command', command: c });
     app.tick(0);
-    expect(unhandled(app).map(e => e.command.type)).toEqual(['leaveBuilding', 'menOrder']);
+    expect(unhandled(app).map(e => e.command.type)).toEqual(['menOrder']);
     expect(econ(app.game!.state) === econ(loadGame(before))).toBe(true);
   });
 

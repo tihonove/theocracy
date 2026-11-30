@@ -1,0 +1,151 @@
+# Этап 37, строки 17–18: школа строителей. После menu prophecy province (камера старта 25).
+# Запуск: cd stages/0-oracle && out/run menu prophecy province ../37-feedback-7/src/oracle/school.txt --id e37-school
+# 1) Building Panel → School1 (iskola3, (672, 239)) → выбор касты (673, 207) → поставить (240, 470) → клетка (39, 78).
+# 2) Щелчок по стройке (291, 422) → её панель; «+» раба cVOBldMIB (755, 273) ×20 (мест 20) → 20 рабов идут; 30 с.
+# 3) Escape → Realm, шкала времени до упора, время до «… has built in the Halls of Freedom», пауза.
+# 4) Вход (правый по 25): кадр enter; Escape → Realm → сохранение в слот 1 (save00.tsg) — места людей после входа.
+# 5) Снова вход, щелчок по школе (291, 422): панель; «+» (726, 273) ×3, 15 с; «−» (726, 283), 3 с; tkhg (667, 545), 3 с;
+#    кадры; Escape → сохранение в слот 2 (save01.tsg).
+click 371 13
+sleep 1.5
+click 672 239
+sleep 1
+shot bldsel
+click 673 207
+sleep 1
+move 240 470
+sleep 1
+shot ghost
+click 240 470
+sleep 1.5
+click 291 422
+sleep 1.5
+move 400 560
+sleep 0.5
+shot site
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.3
+click 755 273
+sleep 0.5
+move 400 560
+sleep 0.5
+shot site-plus
+sleep 30
+shot site-30s
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+move 310 14
+down
+sleep 0.2
+move 350 14
+sleep 0.2
+move 395 14
+sleep 0.2
+up
+sleep 0.5
+click 277 13
+wait_log "has built in the Halls of Freedom" 120
+click 277 13
+sleep 1
+move 760 300
+sleep 1
+shot built-realm
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+move 400 560
+sleep 0.5
+shot enter
+click 291 422
+sleep 1.5
+move 400 560
+sleep 0.5
+shot school-panel
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 156
+sleep 1
+click 364 330
+wait_log "^save: save/save00.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+click 291 422
+sleep 1.5
+move 400 560
+sleep 0.5
+shot school-panel-2
+click 726 273
+sleep 0.3
+click 726 273
+sleep 0.3
+click 726 273
+sleep 0.5
+move 400 560
+sleep 15
+shot plus3
+click 726 283
+sleep 0.5
+move 400 560
+sleep 3
+shot minus1
+click 667 545
+sleep 0.5
+move 400 560
+sleep 3
+shot tkhg
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 187
+sleep 1
+click 364 330
+wait_log "^save: save/save01.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1

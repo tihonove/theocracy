@@ -10,6 +10,8 @@ import type { BuiltState } from './index.ts';
 
 const PLAYER = 0; // число: племя игрока Prophecy (✅ .tsg эталона)
 const SWORD = 26; // число: каста Swordsman (CASTES)
+const SLAVE = 25; // число: каста Slave (CASTES)
+const FARM = 258; // число: хэндл Farm1 в 43 (init.dat)
 const DRAGON_PROV = 43; // число: провинция М6 (formulas.md §1.1)
 const M6 = 6; // число: номер миссии Rise of the Beast
 const F = { active: 1, initialized: 2, timeIsActive: 3 } as const; // число: байты Mission.flags (formulas.md §3.2)
@@ -94,13 +96,17 @@ export const DRAGON_STATES: readonly BuiltState[] = [
   {
     id: 'dragon-m6-alone',
     title: 'дракон М6: на карте никого — летает наугад и зависает',
-    description: 'М6 идёт, 43 у игрока, единственный мечник игрока — в пещере (без кольца): на карте людей нет, счётчики клеток ' +
-      'пусты → «Not Found Man On Province RANDOM Move» (2 Rnd: сдвиг ⌊18·Rnd + 3⌋), без атаки улетает к точке ухода и висит там ' +
-      'навсегда (prev не меняется — так в коде 📖). Оговорка ❓: у оригинала человек, лежащий в .tsg внутри пещеры, при входе ' +
-      'в провинцию оказывается на карте у пещеры (✅ эталон m6-ring) — у порта остаётся внутри; ветка «людей нет» — по коду.',
+    description: 'М6 идёт, 43 у игрока, единственный человек игрока — раб, работающий внутри фермы 258: на карте людей нет, ' +
+      'счётчики клеток пусты → «Not Found Man On Province RANDOM Move» (2 Rnd: сдвиг ⌊18·Rnd + 3⌋), без атаки улетает к точке ' +
+      'ухода и висит там навсегда (prev не меняется — так в коде 📖). До этапа 37 здесь был мечник внутри пещеры; но при входе ' +
+      'оригинал выселяет из построек всех (FUN_081ca040; ✅ эталон m6-ring — человек из .tsg в пещере оказывается у неё), ' +
+      'возвращая внутрь только работников (Building_CanTakeWorker ❓ — порт держит работника, где был), — с этапа 37 так и порт.',
     build(s0) {
-      const { s, men } = m6(s0, 1);
-      const c = cave(s); men[0].building = c.index; c.workers.push(men[0].index); c.menInside++;
+      const { s, idx } = m6(s0, 0);
+      const p = s.save.game.realm.provinces.items[DRAGON_PROV], farm = p.buildings.find(b => b.index === FARM)!;
+      const m = mkMan(SLAVE, idx());
+      m.building = farm.index; m.workBuilding = farm.index; farm.workers.push(m.index); farm.menInside++; farm.assignedMen[SLAVE]++;
+      p.men[PLAYER].singles.push(m);
       return s;
     },
   },

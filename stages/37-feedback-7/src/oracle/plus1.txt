@@ -1,0 +1,26 @@
+# Этап 37, заход 2: «+» ×1 от save00 e37-school — кого берёт оригинал и доходит ли он (рабы кучей у школы после входа).
+# Запуск: cd stages/0-oracle && out/run menu load ../37-feedback-7/src/oracle/plus1.txt --saves ~/workspace/theocracy/work/37-feedback-7/e37-plus1 --id e37-plus1 --mute
+rclick 421 352
+wait_log "Shell Changed to Province Shell" 30
+sleep 2
+click 291 422
+sleep 1.5
+click 726 273
+sleep 0.5
+move 400 560
+sleep 1
+shot plus1-1s
+sleep 14
+shot plus1-15s
+key Escape
+wait_log "Shell Restored to Realm Shell" 10
+sleep 2
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 187
+sleep 1
+click 364 330
+wait_log "^save: save/save01.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1

@@ -31,6 +31,8 @@ export interface UserCmd {
   man?: number;
   /** +0xad «флаг команды» (cmdFlag после исполнения). */
   flag: boolean;
+  /** Выход (5), поставленный самим MoveTo порта (идти из здания ❓, orders.ts moveTo), — с работы не снимает. */
+  keepWork?: boolean;
 }
 
 /** Поля движения cMan (не в .tsg). */
