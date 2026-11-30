@@ -48,6 +48,8 @@ import { FB35B_STATES } from './feedback-35b.ts';
 import { FB36A_STATES } from './feedback-36a.ts';
 import { FB36B_STATES } from './feedback-36b.ts';
 import { FB37_STATES } from './feedback-37.ts';
+import { FB39A_STATES } from './feedback-39a.ts';
+import { FB39B_STATES } from './feedback-39b.ts';
 import { FB38B_STATES } from './feedback-38b.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
@@ -366,8 +368,10 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB35B_STATES, // этап 35, строка 14: states/built/feedback-35b.ts (М1 выиграна: караван в 19; палатка отряда в (0, 0) — при входе у центра)
   ...FB36A_STATES, // этап 36, строка 15: states/built/feedback-36a.ts (стройки в 25: щелчок по клетке следа выбирает стройку)
   ...FB36B_STATES, // этап 36, строка 16: states/built/feedback-36b.ts (шли в одну точку и сразу выход — в одной клетке; при входе расходятся)
+  ...FB39A_STATES, // этап 39, А: states/built/feedback-39a.ts (расстановка при входе — FUN_081ca040; ReplaceToSmallMap при выходе)
   ...FB37_STATES, // этап 37, строки 17–18: states/built/feedback-37.ts (школа достроена — строители внутри; при входе выходят; «−» и выход всех)
   ...FB38B_STATES, // этап 38, строка 20: states/built/feedback-38b.ts (стройка школы — зажать «+»/«−» раба: автоповтор по кадрам)
+  ...FB39B_STATES, // этап 39, Б: states/built/feedback-39b.ts (палатка при смене владельца — 10; носильщики; выход всех)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

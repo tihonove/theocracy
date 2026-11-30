@@ -11,6 +11,13 @@ import { memoryStore } from '../src/platform/store.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { changeOwner, setBuildingTribe, transferTribe } from '../src/realm/province.ts';
 import { click } from './lib/port-saves.ts';
+import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
+import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
+import { parseAddress } from '../src/lab/address.ts';
+import { openSession } from '../src/lab/session.ts';
+import { playLabFrame } from '../src/app/playthrough-lab.ts';
+import { BUILT_STATES } from '../states/built/index.ts';
+import { FB39B_INSIDE, FB39B_STATES } from '../states/built/feedback-39b.ts';
 import { workDir } from './lib/data.ts';
 import { ctxOf, hallIndex, start, typeId } from './lib/economy.ts';
 
@@ -306,4 +313,39 @@ describe('пункт 13б: кнопка выхода всех (0xdb) — тру�
     expect(game[2].ch).toBe(game[0].ch);
     expect(game[3].ch).toBe(game[1].ch);
   }, 600_000);
+});
+
+// ------------------------------------------------------------------ состояния каталога и лаборатория
+
+describe('состояния этапа 39 (Б) — каталог и лаборатория', () => {
+  const src: StateSource = {
+    files, async work(f) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; }, human: () => null,
+  };
+  const cat = buildCatalog(readOracleDescs());
+  const load = (id: string) => cat.find(e => e.id === `built/${id}`)!.load(src);
+  it('в каталоге', () => { for (const b of FB39B_STATES) expect(BUILT_STATES).toContain(b); expect(FB39B_STATES.length).toBeGreaterThanOrEqual(4); });
+  it('fb39b-owner-tent / -road: 25 у племени 1, палатка и дорожный камень — 10, прочие — 1', async () => {
+    for (const id of ['fb39b-owner-tent', 'fb39b-owner-road']) {
+      const p = (await load(id)).save.game.realm.provinces.items[HOME];
+      expect(p.owner).toBe(1);
+      for (const b of p.buildings) expect(b.tribe, `${id} ${BUILDING_TYPES[b.type]}`).toBe(/^(Tent|RoadStone)/.test(BUILDING_TYPES[b.type]) ? NEUTRAL_BLD : 1);
+    }
+  }, 120_000);
+  it('fb39b-site-8: назначены те же 8, что у эталона b39-carrier', async () => {
+    const p = (await load('fb39b-site-8')).save.game.realm.provinces.items[HOME];
+    const site = p.buildings.find(b => b.type === typeId('School1'))!;
+    expect(allMen(p).filter(m => m.workBuilding === site.index).map(m => m.index)).toEqual(ORACLE_NEW_PICKS);
+  }, 120_000);
+  it('fb39b-farm-inside: на ферме трое рабов внутри и назначены', async () => {
+    const p = (await load('fb39b-farm-inside')).save.game.realm.provinces.items[HOME];
+    const farm = p.buildings.find(b => b.workers.length === FB39B_INSIDE)!;
+    expect(farm).toBeDefined();
+    expect(farm.assignedMen[SLAVE]).toBe(FB39B_INSIDE);
+    for (const i of farm.workers) expect(allMen(p).find(m => m.index === i)).toMatchObject({ building: farm.index, workBuilding: farm.index });
+  }, 120_000);
+  it.each(FB39B_STATES.map(b => b.id))('%s открывается в лаборатории (view=play), кадр не пуст', async id => {
+    const s = await openSession(cat, src, parseAddress(`view=play&state=built/${id}&modules=${PLAY_MODULES}&t=2`));
+    const f = await playLabFrame(s.files, s.state);
+    expect(f.px.reduce((a, v) => a + (v ? 1 : 0), 0)).toBeGreaterThan(800 * 300); // число: кадр в основном не чёрный
+  }, 300_000);
 });
