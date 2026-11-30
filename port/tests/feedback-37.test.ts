@@ -278,8 +278,10 @@ describe('кого убирает «−» (cVOBldMIB::Notify 0x80e1f70 → mibDi
   });
 });
 
-describe('выход с флагом снимает с работы (Man_ProcessUserCommand 0x80a9461), «идти» из здания — нет', () => {
-  it('ученик внутри (fb37-school-students): «идти» (manMove — MoveTo порта ставит выход сам ❓) — выходит, но остаётся назначен', async () => {
+describe('выход с флагом снимает с работы (Man_ProcessUserCommand 0x80a9461), «идти» — тоже (FUN_081c0fb0, этап 39)', () => {
+  // этап 39 (Б, п. 13в): «идти» — труба 0x12 FUN_081c0fb0: каждому выделенному prov vslot 0xfc (снять с работы) ДО приказа 📖
+  // ✅ b39-carrier (носильщик после «идти» — без работы); было ❓ «остаётся назначен»
+  it('ученик внутри (fb37-school-students): «идти» (manMove; выход ставит MoveTo порта) — выходит и снят с работы (FUN_081c0fb0)', async () => {
     const app = await before18('fb37-school-students');
     const b = schoolOf(prov(app));
     expect(school(app)).toEqual({ inside: FB37_STUDENTS, assigned: FB37_STUDENTS });
@@ -287,8 +289,8 @@ describe('выход с флагом снимает с работы (Man_Process
     app.game!.runner.send({ type: 'manMove', tribe: 0, province: HOME, men: [m.index], x: m.x + 6, y: m.y + 6 }); // число: клетка рядом
     frames(app, 2);
     expect(m.building).toBe(0); // вышел
-    expect(m.workBuilding).toBe(b.index); // с работы не снят
-    expect(b.assignedMen[SLAVE]).toBe(FB37_STUDENTS);
+    expect(m.workBuilding).toBe(0); // снят приказом «идти» (до этапа 39 — оставался назначен)
+    expect(b.assignedMen[SLAVE]).toBe(FB37_STUDENTS - 1);
   }, 600_000);
   it('выход без флага (manLeave flag: false) — вышел, но с работы не снят (0x80a9461: vslot 0xfc только при флаге)', async () => {
     const app = await before18('fb37-school-students');
