@@ -144,14 +144,20 @@ test('play.html: стройка, рабы и мастер, выработка, �
   await clickAt(page, BLDSEL_C.x, BLDSEL_C.y); // земледелец — та же каста, что обучение School1 по умолчанию
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build'); // сетка, School1 «в руке»
   await clickAt(page, SCHOOL_PLACE.x, SCHOOL_PLACE.y);
+  // постановка: сообщение 0x2c (FUN_081e0460) закрывает сетку и снимает постройку из руки — панель людей (этап 36, строка 15:
+  // sidePlaced ✅ эталон); тест не обновили на этапе 36 (нашёл этап 38) — сетку для Farm1 открываем снова клавишей b
+  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('men');
+  await press(page, 'b');
+  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('build');
+  await expect.poll(async () => ((await shell(page)).prov as { slide?: unknown } | null)?.slide ?? null).toBeNull(); // выезд панели
   await clickAt(page, GRID_FARM1.x, GRID_FARM1.y);
   const edge = await at(page, 320, 599); await page.mouse.move(edge.px, edge.py); // число: нижний край экрана — прокрутка
   await expect.poll(async () => (await viewOf(page)).y - V0.y, { timeout: 20_000, intervals: [50] }).toBeGreaterThanOrEqual(SCROLL_MIN);
   await page.mouse.move(park.px, park.py); await page.waitForTimeout(200);
   const farmAt = await mapAt(page, FARM_AT);
   await clickAt(page, farmAt.x, farmAt.y + FARM_DY);
-  await press(page, 'b'); // сетка закрыта, выбор постройки снят
-  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('men');
+  await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('men'); // 0x2c — сетка закрыта
+  expect((await shell(page)).prov?.panels?.placing ?? null).toBeNull();
   await expect.poll(async () => (await prov(page)).buildings.length).toBe(p0.buildings.length + 2);
   const p1 = await prov(page);
   const added = p1.buildings.filter(b => !p0.buildings.some(x => x.index === b.index));
