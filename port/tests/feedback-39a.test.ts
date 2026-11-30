@@ -229,13 +229,35 @@ describe('строка 9: части FUN_081ca040 (ядро — placeVoidMen с 
 
   it('работники: сначала не рабы (FUN_081b78e0), потом рабы (Building_CanTakeWorker); не взят — у постройки (FUN_081ce810), +0x100 = 0, причина 3', async () => {
     const s = loadSave('5-core/saves/s6-year/X.tsg'), t = await terrainOf(s), p = s.save.game.realm.provinces.items[HOME];
+    const free = p.men[0].singles.filter(m => m.caste !== 25 && !m.workBuilding && !m.building).slice(-2); // число: двое не рабов — последними по списку
+    for (const m of free) m.workBuilding = 629; // число: лесопилка — работники-не-рабы (пример)
     const seen: number[] = [];
     placeVoidMen(s.save, HOME, t, undefined, { takeWorker: (_b, m) => { seen.push(m.caste); return false; }, menReach: () => true });
     const firstSlave = seen.indexOf(25); // число: каста раба
-    expect(firstSlave).toBeGreaterThanOrEqual(0);
+    expect(firstSlave).toBe(2); // число: сначала двое не рабов, хоть они и последние в списке
     expect(seen.slice(firstSlave).every(c => c === 25)).toBe(true); // число: после первого раба — только рабы
     const ws = allMen(p).filter(m => m.workBuilding === 629); // число: работники лесопилки
     expect(ws.every(m => m.building === 0 && m.x !== 0xffff && m.voidPosReason === 3 && m.unk100 === 0)).toBe(true); // число: 3 — «стоит»
+  });
+});
+
+describe('строка 9: Man_PlaceOnMap после возврата работника', () => {
+  it('вошедший в постройку (x, y остаются) клетку на матрице не занимает — следующий встаёт в неё', async () => {
+    const run = async (at: { x: number; y: number } | null) => {
+      const s = loadSave('5-core/saves/s6-year/X.tsg'), t = await terrainOf(s), p = s.save.game.realm.provinces.items[HOME];
+      const w = p.men[0].singles.filter(m => m.caste !== 25 && !m.workBuilding && !m.building).at(-1)!; // число: не раб, последний
+      if (at) w.workBuilding = 629; // число: лесопилка
+      const first = p.men[0].singles.find(m => m.caste === 25 && m.workBuilding === 629)!; // число: первый раб лесопилки
+      placeVoidMen(s.save, HOME, t, undefined, {
+        menReach: () => true,
+        takeWorker: (b, m) => { if (m !== w || !at) return false; m.building = b.index; m.x = at.x; m.y = at.y; return true; },
+      });
+      return { w, cell: { x: first.x, y: first.y } };
+    };
+    const base = await run(null); // без него: первый раб лесопилки — в клетке T у неё
+    const r = await run(base.cell); // он вошёл в лесопилку, его место — T
+    expect(r.w.building).toBe(629); // число: лесопилка
+    expect(r.cell).toEqual(base.cell); // T не занята: Man_PlaceOnMap не ставит на матрицу того, кто в постройке
   });
 });
 
