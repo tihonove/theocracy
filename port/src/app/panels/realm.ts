@@ -27,7 +27,7 @@ import {
   answerKey, dialogCommand, dialogPanel, diplomacyPressed, relationTo, DIP_HOTKEY, diplomacyClick, diplomacyFiles, diplomacyPanel, diplomacyUiOf, INFO_HOTKEY, INFO_PANEL, infoFiles,
   KEY_ESCAPE, KEY_RETURN, paintPanel, panelAction, panelFiles, panelRegions, panelUiIdle, SETTINGS_HOTKEY, settingsClick, settingsCommit,
   settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
-  storageFiles, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
+  storageFiles, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
   STORAGE_AT, TRADE_AT, tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
   inUnitReq, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
@@ -352,9 +352,9 @@ function unitReqDown(s: RealmPanelsState, e: InputEvent & { kind: 'down' }, c: R
 }
 
 /** Действие оболочки кнопки окна (ui из элемента панели). */
-function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
+function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPanelCtx, actions: RealmAction[], n = 1): RealmPanelsState {
   const ip = s[infoKey(s)];
-  const t = ip != null ? trashStep(realmPanelCtx(c, ip, null), ui, s.trash) : null; // Trash ± Province Info — только окно
+  const t = ip != null ? trashStep(realmPanelCtx(c, ip, null), ui, s.trash, n) : null; // Trash ± Province Info — только окно (n — шаг разгона, этап 38)
   if (t) return { ...s, trash: t };
   switch (ui) {
     case 'settings-ok': return closeSettings(s, actions);
@@ -364,7 +364,7 @@ function firedUi(s: RealmPanelsState, ui: string | null, id: string, c: RealmPan
       actions.push({ type: 'settings', settings: n.settings, write: false }); // флажки и скорости — сразу (Notify 0x816a990)
       return { ...s, settings: n };
     }
-    case 'storage-click': { const k = storageKey(s), st = s[k], n = st ? storageClick(st, id) : null; return n ? { ...s, [k]: n } : s; }
+    case 'storage-click': { const k = storageKey(s), st = s[k], u = st ? storageClick(st, id, n) : null; return u ? { ...s, [k]: u } : s; }
     case 'storage-ok': return closeStorage(s, c, actions, true);
     case 'info-close': return closeInfo(s, c, actions);
     case 'info-limit': { // кнопка Limit (0x801): FUN_081ac4b0(&{200,200}, shownProvince, 0) — timeLock
@@ -434,16 +434,20 @@ function panelKey(s: RealmPanelsState, code: number, c: RealmPanelCtx, actions: 
 /** Горячие клавиши верхней полосы — id кнопки (ввод Realm берёт их из REALM_HOTKEYS; здесь — для лаборатории и тестов). */
 export const hotkeyButton = (code: number): string | null => HOTKEY_BUTTON[code] ?? null;
 
-/** Кадр (сообщение 0x40): автоповтор зажатой стрелки Storage (cVOValueBox vslot2 0x8080740); поле суммы JewelBox
- *  (cViewedSlider::Process) — казна из состояния (c). */
+/** Кадр (сообщение 0x40): поле суммы JewelBox (cViewedSlider::Process) — казна из состояния (c). Разгон зажатых стрелок ящиков
+ *  cVOValueBox (Storage, Tharm1, Province Info) — общий (этап 38: app/shell.ts shellBoxFrame → realmPanelsRepeat). */
 export function realmPanelsFrame(r: RealmPanelsState, down: string | null, c?: RealmPanelCtx | null): RealmPanelsState {
   if (r.diplomacy?.dialog && c) r = { ...r, diplomacy: jewelTick(r.diplomacy, down === 'dip-j-up', down === 'dip-j-down', treasury(c.state, c.tribe)) };
-  const k = storageKey(r), st = r[k];
-  if (!st) return r;
-  const m = down ? /^sto-(up|down)-(\d)$/.exec(down) : null;
-  if (!m) return st.hold ? { ...r, [k]: { ...st, hold: null } } : r;
-  const row = Number(m[2]), dir = m[1] === 'up' ? 1 : -1;
-  const h = st.hold;
-  if (!h || h.row !== row || h.dir !== dir) return { ...r, [k]: storageHoldStart(st, row, dir) };
-  return { ...r, [k]: storageHoldTick(st) };
+  return r;
+}
+
+/** Этап 38, М2: шаг разгона зажатой стрелки ящика верхнего окна (кнопка id, шаг n кадра cVOValueBox::vslot2) — тот же путь,
+ *  что щелчок (команда кнопки и действие оболочки), с шагом n вместо 1. */
+export function realmPanelsRepeat(r: RealmPanelsState, id: string, n: number, c: RealmPanelCtx): { state: RealmPanelsState; actions: RealmAction[] } {
+  const top = realmPanelStack(r).at(-1);
+  if (!top) return { state: r, actions: [] };
+  const a = panelAction(top.panel, realmPanelCtx(c, top.province, null, top.pressed), id, n);
+  if (!a) return { state: r, actions: [] };
+  const actions: RealmAction[] = a.command ? [cmd(a.command)] : [];
+  return { state: firedUi(r, a.ui, id, c, actions, n), actions };
 }

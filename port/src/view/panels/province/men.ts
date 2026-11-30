@@ -166,7 +166,7 @@ function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
     // этап 24, кусок В2: cVOManIcon 0x80d5ea0 — портрет +0xc0 HTLE_PictureofMan, «−» +0x1b4 HTLE_DropMan
     out.push({ kind: 'button', id: `men-caste-${caste}`, x, y, img: bg, pressedImg: MAN_BG_DOWN[tribe]!, msg: MSG_ONLY + caste, ui: `men-off:${caste}`, help: c => c.res.str('HTLE_PictureofMan') });
     if (icon) out.push({ kind: 'image', x, y, img: icon, mode: 'key', clip });
-    out.push({ kind: 'button', id: `men-drop-${caste}`, x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, pressedImg: EPM.pressedImg, msg: MSG_DROP + caste, ui: `men-dec:${caste}`, help: c => c.res.str('HTLE_DropMan') });
+    out.push({ kind: 'button', id: `men-drop-${caste}`, x: x + MINUS.x, y: y + MINUS.y, img: EPM.img, pressedImg: EPM.pressedImg, msg: MSG_DROP + caste, ui: `men-dec:${caste}`, repeat: 'icon', /* этап 38: cVOManIcon ctor 0x80d5ea0 — SetRepeatMode, значения конструктора cVOAButton */ help: c => c.res.str('HTLE_DropMan') });
     out.push({ kind: 'custom', files: () => [FONT], paint: (f, x2, at) => paintTextBox(f, x2.res.font(FONT), String(count), { x: at.x + x + NUMBER.x, y: at.y + y + NUMBER.y, w: NUMBER.w, h: NUMBER.h }, 1) });
   });
   // три пустых значка в хвосте очереди (FUN_080cb910, второй цикл: this + 0x12c + k·4 в (Σ ширин + k·ширина, 0)): фон

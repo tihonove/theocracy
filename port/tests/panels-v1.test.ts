@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES, type Command, type GameState, type Job, type Province } from '../src/core/index.ts';
 import { R } from '../src/economy/index.ts';
 import { AppSession } from '../src/app/session.ts';
-import { INFO_HOTKEY, infoStorageFrame, menSliderStep, panelRightUp, panelsIdle, panelUi } from '../src/app/panels.ts';
+import { INFO_HOTKEY, menSliderStep, panelRightUp, panelsIdle, panelUi } from '../src/app/panels.ts';
 import { JOB_NONE, jobLockIdle, jobLockToggle } from '../src/app/panels/job-lock.ts';
 import { MOUSE_PATROL, patrolCell, patrolCommandAt } from '../src/app/panels/patrol.ts';
 import { windowsOpen } from '../src/app/panels/windows.ts';
@@ -170,7 +170,7 @@ describe('окно «понизить» и Storage Limit на AppSession', () =>
     for (let i = 0; i < 12; i++) app.tick(0); // число: кадров удержания
     app.input({ kind: 'up', ...pt, button: 0 }); app.tick(0);
     expect(app.shell.prov!.panels!.storage!.limits[0]).toBeGreaterThan(s0.limits[0]! + 2);
-    expect(app.shell.prov!.panels!.storage!.hold).toBeNull();
+    expect(app.shell.buttons.box ?? null).toBeNull(); // отпущена — ящик в покое (этап 38: общий М2, input/repeat.ts)
     app.render(); // Info под окном — фокус застыл на Limit
     const n0 = commands(app).length;
     key(app, 0x1b); // число: p — Ok
@@ -188,7 +188,6 @@ describe('окно «понизить» и Storage Limit на AppSession', () =>
     click(app, center(regionOf(app, INFO_PANEL, 'info-limit').rect));
     key(app, 0x20); // число: u
     expect(app.shell.prov!.panels!.storage).toBeTruthy();
-    expect(infoStorageFrame(panelsIdle(true), null)).toEqual(panelsIdle(true));
   });
 });
 const storagePanelOf = (app: AppSession) => { const { storagePanel } = STORAGE; return storagePanel(app.shell.prov!.panels!.storage!); };

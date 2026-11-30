@@ -13,7 +13,7 @@
 //   Exit — окно cConfirmVO «Are you sure…» (этап 14; Yes в оригинале — выход из программы, в браузере — закрыть окно:
 //   stages/14-panels/out/assumptions.md, «Окна»).
 
-import { buttonsFrame, buttonsIdle, buttonsInput, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
+import { buttonsBoxFrame, buttonsFrame, buttonsIdle, buttonsInput, buttonsRepeatFrame, pressedOf, type ButtonsState, type InputEvent, type Region } from '../input/index.ts';
 import {
   cursorInit, cursorProcess, MENU_PROPHECY, SAVE_SLOTS, scrollPause, scrollReplay, scrollStart, scrollTick,
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
@@ -22,7 +22,7 @@ import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
 import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
-import { infoCommands, infoStorageFrame, menSliderInput, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { infoCommands, menSliderInput, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { FAR, NEAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
@@ -32,7 +32,7 @@ import { cycleScroll, cycleStep, groupKeyOf, recallSlots, relayoutCommands, same
 import { TEAM_KEY, teamCloseSelection, teamInput, teamOpen, teamViewOf, type TeamWin } from './teamhandler.ts';
 import { panelRegions, sidePanelOf } from '../view/panels/index.ts';
 import { teamPanel } from '../view/panels/windows/index.ts';
-import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
+import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, realmPanelsRepeat, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import { windowRegions, windowsFired, windowsOpen, type WindowsState } from './panels/windows.ts';
@@ -506,12 +506,58 @@ export function shellFrame(s: ShellState, dtUs: number, lay: ShellLayouts, curso
   }
   // провинция: кадр прокрутки — не здесь, а в кадр провинции ядра (shellProvinceFrame: тот же такт, что сдвиг людей)
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
-  if (st.prov?.panels?.storage) st.prov = { ...st.prov, panels: infoStorageFrame(st.prov.panels, pressedOf(st.buttons)) }; // этап 16, В1: автоповтор ▲/▼
   if (pc && s.prov) provPointerFrame(st, s, cursorFrames, hit);
   // таймер cIntuition (0x21 мс) — Process текущего указателя: patrol / spellcast идут кадрами (этап 16, В1)
   if (pc && s.prov) st.ptrAnim = pointerAnimTick(s.ptrAnim ?? pointerAnimIdle(), st.provPointer ?? 'move', dtUs);
   if (s.screen === 'realm' && s.realmPanels) st.realmPanels = realmPanelsFrame(s.realmPanels, pressedOf(st.buttons), hit?.realmPanels?.());
   return st;
+}
+
+/** Этап 38, М2 (строка 20): кадр экрана ящиков cVOValueBox — разгон зажатой стрелки (cVOValueBox::vslot2 0x8080740 на 0x40;
+ *  input/repeat.ts valueBoxFrame). Окна ящиков (Storage Limit, Tharm1, Province Info: Trash, обучение) у оригинала — циклы без
+ *  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — кадр оболочки (такт приложения, кадр браузера) ❓
+ *  (stages/38-feedback-8/out/assumptions.md). Шаг — тот же путь, что щелчок кнопки, с шагом n: Storage — значение окна,
+ *  Trash — окна, обучение — команда train, Tharm1 — команда caravanCargo. Зовёт приложение сразу после shellFrame. */
+export function shellBoxFrame(s: ShellState, lay: ShellLayouts, hit?: ShellHit): { state: ShellState; actions: Action[] } {
+  const r = buttonsBoxFrame(s.buttons, regionsOf(s, lay, hit));
+  const st: ShellState = r.state === s.buttons ? s : { ...s, buttons: r.state };
+  const actions: Action[] = [];
+  if (r.id === null || !r.step) return { state: st, actions };
+  if (st.screen === 'realm' && st.realmPanels) {
+    const rc = hit?.realmPanels?.() ?? null;
+    if (rc) { const rr = realmPanelsRepeat(st.realmPanels, r.id, r.step, rc); st.realmPanels = rr.state; actions.push(...rr.actions); }
+  } else if (st.screen === 'game' && st.prov?.panels) {
+    const ph = hit?.panels?.() ?? null;
+    if (ph) {
+      const res = panelFired(st.prov.panels, ph.ctx, ph.panels, r.id, r.step);
+      st.prov = { ...st.prov, panels: res.state };
+      for (const c of res.commands) actions.push({ type: 'command', command: c });
+    }
+  }
+  return { state: st, actions };
+}
+
+/** Этап 38, М1 (строка 20): кадр провинции (0x40 цикла cProvince::Do) — повтор зажатых кнопок cVOAButton боковой панели с
+ *  SetRepeatMode («+/−» каст cVOBldMIB, «выгнать» cVOBldMen, «−» касты cVOManIcon; input/repeat.ts abuttonFrame). Сообщение
+ *  повтора — тот же путь, что щелчок (panelFired: assignMen / manLeave / снять одного из выделения). Зовёт приложение в тот
+ *  такт, где кадр провинции (как shellProvinceFrame). */
+export function shellRepeatFrame(s: ShellState, lay: ShellLayouts, hit?: ShellHit): { state: ShellState; actions: Action[] } {
+  const r = buttonsRepeatFrame(s.buttons, regionsOf(s, lay, hit));
+  const st: ShellState = r.state === s.buttons ? s : { ...s, buttons: r.state };
+  const actions: Action[] = [];
+  const ph = r.fired.length && st.screen === 'game' && st.prov ? hit?.panels?.() ?? null : null;
+  if (!ph || !st.prov) return { state: st, actions };
+  let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
+  for (const id of r.fired) {
+    const res = panelFired(pn, ph.ctx, ph.panels, id);
+    pn = res.state;
+    for (const c of res.commands) actions.push({ type: 'command', command: c });
+    if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection };
+  }
+  pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, false, false); // ползунок блока значков — как после щелчка (shellInput)
+  st.prov = { ...st.prov, panels: pn };
+  selSync(s.prov, st.prov, hit?.province?.() ?? null, st.province, actions);
+  return { state: st, actions };
 }
 
 /** Указатель провинции (FUN_081e76e0; окно поверх — move, FUN_081e72f0): смена — SetPointer → Init анимации нажатия.

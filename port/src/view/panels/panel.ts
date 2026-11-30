@@ -104,8 +104,13 @@ export interface ButtonElement {
   /** Подпись поверх картинки (cVOAButton с текстом: середина по ширине и высоте). */
   label?: { font: string; text: (c: PanelCtx) => string };
   disabled?: (c: PanelCtx) => boolean;
-  /** Команда ядра по нажатию (не исполняется здесь). */
-  command?: (c: PanelCtx) => Command | null;
+  /** Команда ядра по нажатию (не исполняется здесь). n — шаг ящика cVOValueBox за кадр разгона (этап 38, М2; щелчок — 1). */
+  command?: (c: PanelCtx, n?: number) => Command | null;
+  /** Этап 38, М1: автоповтор cVOAButton (SetRepeatMode; сообщение при нажатии, +0xb3 = 1): bld — SetRepeatValues(5, 750, 40, 3000),
+   *  icon — значения конструктора (4, 50, 20, 10000); input/repeat.ts. */
+  repeat?: 'bld' | 'icon';
+  /** Этап 38, М2: стрелка ящика cVOValueBox — ключ ящика (▲ и ▼ одного ящика — один); разгон vslot2 0x8080740 (input/repeat.ts). */
+  box?: string;
   /** Действие оболочки по нажатию (имя — его разбирает приложение). */
   ui?: string;
   /** Подсказка кнопки (cVObject::GetHelpText — строка +0x50, её пишет конструктор или vslot6 панели): что покажет полоса
@@ -201,7 +206,7 @@ export function paintPanel(f: Frame, p: Panel, c: PanelCtx): void {
 }
 
 /** Кнопка панели на экране — для ввода (input/buttons.ts: Region). */
-export interface PanelRegion { id: string; rect: Rect; hotkey?: number; hotkeyQualifier?: number }
+export interface PanelRegion { id: string; rect: Rect; hotkey?: number; hotkeyQualifier?: number; onPress?: boolean; repeat?: 'bld' | 'icon'; box?: string }
 
 /** Кнопки панели (видимые и доступные) с прямоугольниками на экране — по размеру картинки. */
 export function panelRegions(p: Panel, c: PanelCtx): PanelRegion[] {
@@ -209,17 +214,18 @@ export function panelRegions(p: Panel, c: PanelCtx): PanelRegion[] {
   for (const e of p.elements(c)) {
     if (e.kind !== 'button' || !shown(e, c) || e.disabled?.(c)) continue;
     const i = c.res.image(e.img);
-    out.push({ id: e.id, rect: { x: p.rect.x + e.x, y: p.rect.y + e.y, w: i.width, h: i.height }, hotkey: e.hotkey, hotkeyQualifier: e.hotkeyQualifier });
+    out.push({ id: e.id, rect: { x: p.rect.x + e.x, y: p.rect.y + e.y, w: i.width, h: i.height }, hotkey: e.hotkey, hotkeyQualifier: e.hotkeyQualifier,
+      ...(e.repeat ? { repeat: e.repeat, onPress: true } : {}), ...(e.box ? { box: e.box } : {}) }); // этап 38: повтор М1 — у кнопок b3 = 1
     for (const k of e.extraHotkeys ?? []) out.push({ id: e.id, rect: { x: p.rect.x + e.x, y: p.rect.y + e.y, w: 0, h: 0 }, hotkey: k });
   }
   return out;
 }
 
 /** Что делает сработавшая кнопка: команда ядра и/или действие оболочки (null — такой кнопки нет). */
-export function panelAction(p: Panel, c: PanelCtx, id: string): { command: Command | null; ui: string | null; toggle: boolean } | null {
+export function panelAction(p: Panel, c: PanelCtx, id: string, n = 1): { command: Command | null; ui: string | null; toggle: boolean } | null {
   const e = p.elements(c).find((x): x is ButtonElement => x.kind === 'button' && x.id === id);
   if (!e || !shown(e, c) || e.disabled?.(c)) return null;
-  return { command: e.command?.(c) ?? null, ui: e.ui ?? null, toggle: !!e.toggle };
+  return { command: e.command?.(c, n) ?? null, ui: e.ui ?? null, toggle: !!e.toggle };
 }
 
 /** Точка — внутри панели (клик по панели не уходит на карту). */

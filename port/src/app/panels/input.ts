@@ -21,7 +21,7 @@ import {
 import { jobLockAt, jobLockIdle, type JobLockUi } from './job-lock.ts';
 import type { MenSlider } from './men-slider.ts';
 import { MOUSE_PATROL } from './patrol.ts';
-import { BLDSEL_TYPES, bldselLayout, storageClick, storageCommand, storageHoldStart, storageHoldTick, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
+import { BLDSEL_TYPES, bldselLayout, storageClick, storageCommand, storagePanel, storageUiOf, STORAGE_HOTKEY, type StorageUi } from '../../view/panels/index.ts';
 import type { ConfirmKind } from '../../view/panels/windows/index.ts';
 
 // Province Info при открытии догоняет провинцию (FUN_0807b7e0: Province_Emulate, EatHealBirth, UpdateBirthRate,
@@ -125,17 +125,18 @@ export function panelRightUp(p: PanelsState, c: PanelCtx, panels: SidePanels, x:
   return selectedMen(c).filter(m => m.caste === caste).map(m => m.index);
 }
 
-/** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. */
-export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: string): PanelResult {
+/** Сработала кнопка панели (id элемента) → новое состояние и команды ядра. n — шаг ящика cVOValueBox за кадр разгона
+ *  зажатой стрелки (этап 38, М2: app/shell.ts shellBoxFrame); щелчок — 1. */
+export function panelFired(p: PanelsState, c: PanelCtx, panels: SidePanels, id: string, n = 1): PanelResult {
   const panel = p.storage ? storagePanel(p.storage) : p.info ? INFO_PANEL : sidePanelOf(p.side, panels);
-  const a = panel ? panelAction(panel, c, id) : null;
+  const a = panel ? panelAction(panel, c, id, n) : null;
   if (!a) return { state: p, commands: [] };
   let s = p;
   // Storage Limit (cPricesPanel, view/panels/realm/storage.ts): Limit — открыть по провинции; ▲/▼ — ящик; Ok — лимиты и закрыть
   if (a.ui === 'info-limit') return { state: { ...s, storage: storageUiOf(c.state, c.province) }, commands: [] };
-  if (a.ui === 'storage-click' && s.storage) return { state: { ...s, storage: storageClick(s.storage, id) ?? s.storage }, commands: [] };
+  if (a.ui === 'storage-click' && s.storage) return { state: { ...s, storage: storageClick(s.storage, id, n) ?? s.storage }, commands: [] };
   if (a.ui === 'storage-ok' && s.storage) return { state: { ...s, storage: null }, commands: [storageCommand(s.storage, c.tribe)] };
-  const t = trashStep(c, a.ui, s.trash); // Trash ± — только окно (cVOValueBox::Notify)
+  const t = trashStep(c, a.ui, s.trash, n); // Trash ± — только окно (cVOValueBox::Notify; разгон — шаг n)
   if (t) return { state: { ...s, trash: t }, commands: [] };
   if (a.ui === 'info-close') { // окно работ — локальный объект Province Info; Trash — при закрытии (FUN_080853f0)
     s = { ...s, info: false, jobLock: null, trash: null };
@@ -212,18 +213,6 @@ export const TENT = BUILDING_TYPES.indexOf('Tent');
 export const placingCamp = (p: PanelsState): boolean => p.placing === TENT;
 
 export const placingName = (p: PanelsState): string | null => (p.placing === null ? null : buildTypeName(p.placing));
-
-/** Кадр при открытом Storage Limit провинции: автоповтор зажатой стрелки (cVOValueBox vslot2 0x8080740, сообщение 0x40) —
- *  как у окна Realm (app/panels/realm.ts realmPanelsFrame). */
-export function infoStorageFrame(p: PanelsState, down: string | null): PanelsState {
-  const st = p.storage;
-  if (!st) return p;
-  const m = down ? /^sto-(up|down)-(\d)$/.exec(down) : null;
-  if (!m) return st.hold ? { ...p, storage: { ...st, hold: null } } : p;
-  const row = Number(m[2]), dir = m[1] === 'up' ? 1 : -1;
-  const h = st.hold;
-  return { ...p, storage: !h || h.row !== row || h.dir !== dir ? storageHoldStart(st, row, dir) : storageHoldTick(st) };
-}
 
 /** Под окном Storage Limit Province Info не обновляет фокус: кнопка Limit, которой окно открыли, остаётся светлой (Add
  *  8, 8, 8) ✅ кадры v1-new/limit, limit-up (без фокуса — 2075 пикс. кнопки). */

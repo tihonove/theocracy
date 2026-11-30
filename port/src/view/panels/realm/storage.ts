@@ -34,19 +34,15 @@ const ROW = { y: 99, step: 29, stored: 0x76, box: 0xab }; // число: FUN_081
 const BOX = { arrows: 0x31, down: 9, numY: 1, cell: 7, digits: 6 }; // число: FUN_08080160 — ▲ (0x31, 0), ▼ (0x31, 9); cVONumberWindow(шаг 7, 6 разрядов) в (0, 1)
 /** Пределы ящика: DAT_084c8fa1[i] (u16) = 0, DAT_084c8fad[i] (u32) = 99999 — байты .data 📖. */
 export const LIMIT_MIN = 0, LIMIT_MAX = 99999; // число: DAT_084c8fa1 / DAT_084c8fad
-/** Автоповтор (cVOValueBox vslot2 0x8080740): начальная задержка d = 0x28, счётчик 4. */
-const REPEAT = { d: 0x28, wait: 4 }; // число: vslot2 0x8080740
 
 export interface StorageUi {
   province: number;
   limits: number[];
-  /** Автоповтор зажатой стрелки (cVOValueBox +0x2d0 d, +0x2d4 счётчик). */
-  hold: { row: number; dir: 1 | -1; d: number; wait: number } | null;
 }
 
 export function storageUiOf(s: GameState, province: number): StorageUi {
   const p = s.save.game.realm.provinces.items[province];
-  return { province, limits: Array.from({ length: STORAGE_ROWS }, (_, i) => p?.storageLimit[i] ?? 0), hold: null };
+  return { province, limits: Array.from({ length: STORAGE_ROWS }, (_, i) => p?.storageLimit[i] ?? 0) };
 }
 
 /** «Stored» строки i: FUN_081d45c0(prov, i, 1) — Σ stock складов (vslot 0xa8; Store1/2/3, Mstore ❓), готовых (+0xb8 = 0) и +0xb9 = 0.
@@ -72,26 +68,15 @@ export function stepLimit(v: number, dir: 1 | -1, n = 1): number {
   return v - n > LIMIT_MIN ? v - n : LIMIT_MIN;
 }
 
-export function storageClick(u: StorageUi, id: string): StorageUi | null {
+/** ▲/▼ ящика строки: щелчок (n = 1) или шаг разгона зажатой стрелки (n — шаг кадра cVOValueBox::vslot2; этап 38: общий
+ *  механизм input/repeat.ts valueBoxFrame, кадр — кадр оболочки). */
+export function storageClick(u: StorageUi, id: string, n = 1): StorageUi | null {
   const m = /^sto-(up|down)-(\d)$/.exec(id);
   if (!m) return null;
   const i = Number(m[2]), limits = [...u.limits];
-  limits[i] = stepLimit(limits[i], m[1] === 'up' ? 1 : -1);
+  limits[i] = stepLimit(limits[i], m[1] === 'up' ? 1 : -1, n);
   return { ...u, limits };
 }
-
-/** Кадр при зажатой стрелке (vslot2, событие 0x40): счётчик −1; на 0 — d = max(1, ⌊9d/10⌋), счётчик = ⌊d/10⌋, шаг ⌊20/(d+1)⌋ + 1. */
-export function storageHoldTick(u: StorageUi): StorageUi {
-  const h = u.hold;
-  if (!h) return u;
-  if (h.wait > 0) return { ...u, hold: { ...h, wait: h.wait - 1 } };
-  const d = Math.max(1, Math.floor((h.d * 9) / 10)); // число: vslot2 0x8080740 (·9/10)
-  const n = Math.floor(20 / (d + 1)) + 1; // число: то же (20/(d+1) + 1)
-  const limits = [...u.limits];
-  limits[h.row] = stepLimit(limits[h.row], h.dir, n);
-  return { ...u, limits, hold: { ...h, d, wait: Math.floor(d / 10) } }; // число: то же (d/10)
-}
-export const storageHoldStart = (u: StorageUi, row: number, dir: 1 | -1): StorageUi => ({ ...u, hold: { row, dir, d: REPEAT.d, wait: REPEAT.wait } });
 
 /** Число cVONumberWindow (vslot1 0x8080000): цифры от младшей, разряд k в x = (6 − k)·7 − 7, без ведущих нулей. */
 export function paintNumber(f: Frame, res: Resources, v: number, x: number, y: number): void {
@@ -122,8 +107,8 @@ export function storagePanel(u: StorageUi, at: { x: number; y: number } = STORAG
       // Cancel (0x125, 0x14a) выходит за окно (293 + 55 > 311): отсечён окном ❓ — на кадре полоска 18 пикс. — резьба рамки (не рисуем)
       for (let i = 0; i < STORAGE_ROWS; i++) {
         const y = ROW.y + ROW.step * i;
-        out.push({ kind: 'button', id: `sto-up-${i}`, x: ROW.box + BOX.arrows, y, img: PLUS[0], pressedImg: PLUS[1], msg: 0x2000, ui: 'storage-click' }); // число: сообщения ▲/▼ cVOValueBox (FUN_08080160)
-        out.push({ kind: 'button', id: `sto-down-${i}`, x: ROW.box + BOX.arrows, y: y + BOX.down, img: MINUS[0], pressedImg: MINUS[1], msg: 0x2001, ui: 'storage-click' }); // число: сообщения ▲/▼ cVOValueBox (FUN_08080160)
+        out.push({ kind: 'button', id: `sto-up-${i}`, x: ROW.box + BOX.arrows, y, img: PLUS[0], pressedImg: PLUS[1], msg: 0x2000, ui: 'storage-click', box: `sto-${i}` }); // число: сообщения ▲/▼ cVOValueBox (FUN_08080160)
+        out.push({ kind: 'button', id: `sto-down-${i}`, x: ROW.box + BOX.arrows, y: y + BOX.down, img: MINUS[0], pressedImg: MINUS[1], msg: 0x2001, ui: 'storage-click', box: `sto-${i}` }); // число: сообщения ▲/▼ cVOValueBox (FUN_08080160)
         out.push({ kind: 'custom', paint: (f, x, at) => paintNumber(f, x.res, u.limits[i], at.x + ROW.box, at.y + y + BOX.numY) });
       }
       out.push({ kind: 'button', id: 'sto-ok', x: 0x89, y: 0x14b, img: G1, pressedImg: G1B, msg: 0x2a, ui: 'storage-ok', // число: FUN_081ac4b0 (0x89, 0x14b)
