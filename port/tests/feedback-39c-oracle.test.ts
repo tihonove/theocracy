@@ -184,11 +184,65 @@ describe('п. 12а: раб при выходе — картинка груза 0
     frames(app, walk);
     const loaded = allMen(prov(app)).filter(m => m.caste === 25 && m.unkB1 !== 0).length; // число: каста раба
     expect(loaded).toBeGreaterThan(0); // носильщики несут камень/дерево (картинка ≠ 0)
+    expect(allMen(prov(app)).filter(m => m.caste === 25 && m.work?.cmd).length).toBeGreaterThan(0); // число: каста раба; команды носильщиков есть
     await leave(app);
+    // ✅ трасса a/school, кадр выхода 1501: у всех 20 рабов стройки цель 0, res1 = res2 = 7, стадия 0 (в 1498 — 10 со стадией 1)
+    expect(allMen(prov(app)).filter(m => m.caste === 25 && m.work?.cmd).map(m => m.index)).toEqual([]); // число: каста раба
     const shapes = allMen(prov(app)).filter(m => m.caste === 25).map(m => m.unkB1); // число: каста раба
     log(`С-slave: перед выходом с грузом ${loaded}; после — ненулевых картинок ${shapes.filter(x => x).length} из ${shapes.length}`);
     expect(shapes.filter(x => x !== 0)).toEqual([]); // до правки — у носильщиков картинка оставалась
     const o = read(join(workDir(), '39-province-enter/a', rec));
     if (o) expect(allMen(o.game.realm.provinces.items[HOME]).filter(m => m.caste === 25 && m.unkB1 !== 0).length).toBe(0); // число: ✅ все 63 — 0
   }, 900_000);
+});
+
+// ------------------------------------------------------------------ записи с Load (эталон: свой процесс на каждую запись)
+const LOAD = { x: 43, y: 291 }, SLOT1 = { x: 400, y: 156 }; // число: меню Load и слот 1
+async function loadAndEnter(bytes: Uint8Array): Promise<AppSession> {
+  const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
+  await app.importSave(bytes, 0);
+  click(app, LOAD); await app.settled(); app.tick(0);
+  click(app, SLOT1); await app.settled(); app.tick(0);
+  expect(app.shell.screen).toBe('realm');
+  await reenter(app);
+  return app;
+}
+/** Кадров провинции у эталона от первого кадра трассы после входа до последнего (выход). */
+const traceFrames = (tr: { f: number }[]) => tr[tr.length - 1].f - tr[0].f + 1;
+
+describe('п. 12г: шедшие работники в момент выхода (❓ этапа 26) ✅ c/walk', () => {
+  it('s3-built: Load → вход → 0,3 с → Escape — люди 25 по клетке и постройке, как у эталона: 111 из 112 (976 — ход носильщика, не выход)', async () => {
+    const tr = trace(c39('walk/trace.jsonl')), o = read(c39('walk/exit.tsg'));
+    if (!tr || !o) return;
+    const app = await loadAndEnter(new Uint8Array(readFileSync(join(workDir(), '5-core/saves/s3-built/X.tsg'))));
+    frames(app, traceFrames(tr) - 1); // число: первый кадр трассы — кадр входа (расстановка), дальше — кадры провинции
+    await leave(app);
+    const d = diff(prov(app), o);
+    log(`С-walk: расхождений ${d.length} из ${allMen(prov(app)).length} ${d.slice(0, 6).join(' ')}`);
+    // 111 из 112. 976 (носильщик, стадия 1 — к лесопилке 629): у порта дошёл на кадре 12 и Building_DispatchCarriersFor послал его
+    // к складу 468 (при выходе вошёл туда); у эталона на кадре 15 ещё шёл к 629, на 17–18 — mode 6 (вход не удался: Man_GoToWork) и
+    // при выходе стоит. Не выход, а ход и решение носильщика экономики (этап 7; ❓ реализатора А «трогаются раньше») — scenarios-c.md
+    expect(d.filter(x => !x.startsWith('976:'))).toEqual([]);
+  }, 600_000);
+});
+
+describe('п. 12б: «подобрать» и Escape ✅ c/mitem', () => {
+  it('Load mitem-setup → вход → рамка вокруг копейщика → правый щелчок по предмету → 0,3 с → Escape: копейщик у предмета и с ним', async () => {
+    const tr = trace(c39('mitem/trace.jsonl')), o = read(c39('mitem/after.tsg'));
+    const meta = existsSync(c39('mitem/meta.json')) ? JSON.parse(readFileSync(c39('mitem/meta.json'), 'utf8')) as { spear: number; item: number; scrSpear: [number, number]; scrItem: [number, number] } : null;
+    if (!tr || !o || !meta) return;
+    const app = await loadAndEnter(new Uint8Array(readFileSync(c39('mitem-setup/start.tsg'))));
+    const first = tr.findIndex(f => f.men[meta.spear]?.mode === 3); // число: mode 3 — «подобрать»
+    expect(first).toBeGreaterThan(0);
+    frames(app, tr[first].f - tr[0].f); // до кадра исполнения приказа — как у эталона
+    app.game!.runner.send({ type: 'manPickUp', tribe: 0, province: HOME, men: [meta.spear], item: meta.item });
+    frames(app, tr[tr.length - 1].f - tr[first].f + 1);
+    await leave(app);
+    const sp = allMen(prov(app)).find(m => m.index === meta.spear)!, osp = allMen(o.game.realm.provinces.items[HOME]).find(m => m.index === meta.spear)!;
+    log(`С-mitem: порт ${at(sp)} предметы ${sp.items.map(x => x.type)}; эталон ${at(osp)} предметы ${osp.items.map(x => x.type)}`);
+    expect(at(sp)).toBe(at(osp));
+    expect(sp.items.map(x => [x.type, x.flag])).toEqual(osp.items.map(x => [x.type, x.flag]));
+    const oItem = allMen(o.game.realm.provinces.items[HOME]).find(m => m.index === meta.item);
+    expect(!oItem || oItem.doing === 10).toBe(allMen(prov(app)).find(m => m.index === meta.item)?.doing === 10); // число: призрак
+  }, 600_000);
 });
