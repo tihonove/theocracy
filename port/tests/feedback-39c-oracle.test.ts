@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppSession } from '../src/app/session.ts';
-import { menOf, readSave, type Man, type Province, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, menOf, readSave, type Man, type Province, type SaveData } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import type { TextButton } from '../src/view/index.ts';
@@ -109,5 +109,51 @@ describe('п. 12, контроль mode 0: «идти» и Escape (✅ c/hut-mis
     await leave(app);
     const o = read(c39('hut-miss/exit.tsg'));
     if (o) { const d = diff(prov(app), o, sel); log(`С-move: расхождений ${d.length} из ${sel.length} ${d.slice(0, 5).join(' ')}`); expect(d).toEqual([]); }
+  }, 300_000);
+});
+
+describe('п. 16: «труба» оболочки — приказ правой кнопкой ждёт кадра провинции (session.ts)', () => {
+  /** Новая партия, School1 в (39, 78) и 8 рабов на неё (как b39-carrier), 6 кадров — рабы идут; рамка вокруг первого на экране. */
+  async function walkingSlave() {
+    const app = await newGame();
+    app.game!.runner.send({ type: 'build', tribe: 0, province: HOME, building: BUILDING_TYPES.indexOf('School1'), x: 39, y: 78 }); // число: клетка e37-school
+    app.tick(0);
+    const site = prov(app).buildings.find(b => b.type === BUILDING_TYPES.indexOf('School1'))!;
+    app.game!.runner.send({ type: 'assignWorkers', tribe: 0, province: HOME, building: site.index, caste: 25, count: 8 }); // число: раб, «+» ×8
+    frames(app, 40); // число: кадров — вышли и идут к стройке
+    const v = app.shell.prov!.view;
+    const scr = (m: Man) => ({ x: 32 * m.x - (m.y & 1 ? 16 : 0) + 16 - v.x, y: 10 * m.y - v.y + 30 }); // число: клетка людей → экран ближнего вида
+    const m = allMen(prov(app)).find(x => x.workBuilding === site.index && x.building === 0 && scr(x).x > 60 && scr(x).x < 560 && scr(x).y > 90 && scr(x).y < 520)!; // число: окно карты с запасом
+    if (!m) log(JSON.stringify(allMen(prov(app)).filter(x => x.workBuilding === site.index).map(x => [x.index, x.building, scr(x)])));
+    expect(m).toBeDefined();
+    const p = scr(m);
+    drag(app, { x: p.x - 14, y: p.y - 30 }, { x: p.x + 14, y: p.y + 8 }); // число: рамка вокруг фигурки
+    expect(app.shell.prov!.selectedMen).toEqual([m.index]);
+    return { app, m, site };
+  }
+  const order = (app: AppSession) => { app.input({ kind: 'move', ...FAR }); app.tick(0); app.input({ kind: 'down', ...FAR, button: 2 }); app.tick(0); app.input({ kind: 'up', ...FAR, button: 2 }); app.tick(0); };
+  it('правый щелчок и Escape без кадра между ними: раб остался на работе (приказ не исполнен — FUN_081c0fb0 не звался)', async () => {
+    const { app, m, site } = await walkingSlave();
+    order(app);
+    expect(m.workBuilding).toBe(site.index); // до кадра — в «трубе»; до этапа 39 (В) — сразу снят (unassignWork)
+    await leave(app);
+    expect(m.workBuilding).toBe(site.index);
+  }, 300_000);
+  it('правый щелчок, затем Escape в такте с кадром провинции: приказ всё равно выброшен (Escape — до cProvince::Do)', async () => {
+    const { app, m, site } = await walkingSlave();
+    order(app);
+    app.input({ kind: 'key', code: KEY_ESC, qualifier: 0 }); app.tick(FRAME); // такт с кадром: «труба» уже пуста
+    await app.settled(); app.tick(0);
+    expect(app.shell.screen).toBe('realm');
+    expect(m.workBuilding).toBe(site.index);
+  }, 300_000);
+  it('правый щелчок, кадр, Escape: приказ исполнен в кадре — снят с работы (b39-carrier, этап 39 Б) и перенесён в клетку цели', async () => {
+    const { app, m, site } = await walkingSlave();
+    order(app);
+    frames(app, 1);
+    expect(m.workBuilding).toBe(0);
+    await leave(app);
+    expect([m.workBuilding, m.voidPosReason]).toEqual([0, 3]); // число: «стоит» — перенесён ChangeToEmuMode
+    expect(site.assignedMen[25]).toBe(7); // число: 8 − 1
   }, 300_000);
 });
