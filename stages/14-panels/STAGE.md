@@ -213,6 +213,11 @@
   no/attack/lens и выход из меню — на одном состоянии (второе — этап 16). Этап готов к приёмке менеджером спринта.
 
 ## Входящие
+- 2026-11-30, от этапа 38 (замечание 19): `port/src/view/panels/province/men.ts` — блок значков каст прокручивается: очередь
+  сдвинута на значение ползунка (`PanelUi.menScroll`), бегунок — по x из состояния; формулы `menScrollValue` / `menThumbOf` /
+  `menThumbBound` / `menThumbAt` (cVODragBox, cVOSlider::Notify, FUN_080cd200). ❓ «ширина бегунка и стрелки epsj/epsb» снят
+  (✅ кадры e38-slider 7 из 7 — `port/tests/feedback-38a-frames.test.ts`); перечень `out/assumptions.md` пересчитан
+  (`npm run gen:assumptions`). Подробно — `stages/38-feedback-8/out/feedback-19.md`.
 - 2026-11-28, от этапа 34 (замечание 6): `port/src/app/panels/realm-lab.ts` — `realmPanelLabState` теперь считается до
   `realmViewOf`, и вид получает выделение `sel: r.sel` (у выделенного отряда Realm — `data/8/select.raw`, `FUN_0812cc80` +0x4d;
   ✅ кадр `work/14-panels/frames/trade-s5-days/unit-click1.png` — карта 100 %). Тесты `realm-panels-*` — зелёные.
