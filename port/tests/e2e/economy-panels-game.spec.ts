@@ -157,7 +157,7 @@ test('play.html: стройка, рабы и мастер, выработка, �
   const farmAt = await mapAt(page, FARM_AT);
   await clickAt(page, farmAt.x, farmAt.y + FARM_DY);
   await expect.poll(async () => (await shell(page)).prov?.panels?.side.child).toBe('men'); // 0x2c — сетка закрыта
-  expect((await shell(page)).prov?.panels?.placing ?? null).toBeNull();
+  expect(((await shell(page)).prov?.panels as { placing?: number | null } | undefined)?.placing ?? null).toBeNull();
   await expect.poll(async () => (await prov(page)).buildings.length).toBe(p0.buildings.length + 2);
   const p1 = await prov(page);
   const added = p1.buildings.filter(b => !p0.buildings.some(x => x.index === b.index));

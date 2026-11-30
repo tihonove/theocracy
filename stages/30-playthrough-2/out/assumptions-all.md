@@ -65,7 +65,7 @@
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 142 | 43 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 94 | 8 | 16 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 96 | 9 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 131 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 158 | 42 | 42 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
@@ -73,9 +73,9 @@
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
 | [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 73 | 12 | 24 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
-| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 138 | 37 | 37 |
+| [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 138 | 37 | 38 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
-| [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 42 | 14 | 14 |
+| [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 42 | 15 | 15 |
 | [17-ai-tactics](#этап-17-ai-tactics) | [`stages/17-ai-tactics/out/assumptions.md`](../../../stages/17-ai-tactics/out/assumptions.md) | 31 | 9 | 10 |
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
@@ -97,7 +97,7 @@
 | [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 11 | 5 | 2 |
 | [36-feedback-6](#этап-36-feedback-6) | [`stages/36-feedback-6/out/assumptions.md`](../../../stages/36-feedback-6/out/assumptions.md) | 7 | 8 | 3 |
 | [37-feedback-7](#этап-37-feedback-7) | [`stages/37-feedback-7/out/assumptions.md`](../../../stages/37-feedback-7/out/assumptions.md) | 6 | 0 | 1 |
-| **всего** | 33 документов | 1460 | 524 | 577 |
+| **всего** | 33 документов | 1462 | 526 | 579 |
 
 <a id="этап-5-core"></a>
 
@@ -581,10 +581,12 @@
 - `port/src/app/session.ts` — `// её поставленной постройке командой setEducation (экономика: educate) — в следующем такте ❓`
 - `port/src/app/session.ts` — `/** Ввод окна конца партии: Ok (Return) — в главное меню ❓ (у оригинала после кода 0/1 — не разобрано; код 2 — FUN_08145920,`
 - `port/src/app/shell.ts` — `*  n (0x19) → 50, m (0x18) → 100 — если realm+0x5c0 = 0 (FUN_081fcb40; ❓ флаг сетевой игры — в Prophecy 0). */`
+- `port/src/app/shell.ts` — `*  ограничителя кадра (Realm FUN_081a67a0, Province Info) 📖, у порта — кадр оболочки (такт приложения, кадр браузера) ❓`
 - `port/src/app/shell.ts` — `const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)`
 - `port/src/app/warnings.ts` — `case 'warning': return x.text === GROUP_NOT_ALL ? 'warning_group_manypeople' : x.text && WARNING_KEYS.has(x.text) ? x.text : null; // GROUP — племя в событии нет ❓`
 - `port/src/app/warnings.ts` — `*  warning_noman2assign. Порт: одиночки игрока ❓ (обход отрядов перед ними — FUN_080e1f70 ранее — не разобран). */`
 - `port/src/app/warnings.ts` — `*  посланных (кроме тех, кто уже здесь) — у игрока warning_manytobld. Посланные — выделенные, не внутри этой постройки ❓`
+- `port/src/input/buttons.ts` — `/** Этап 38, М1: кнопка с повтором и её счётчик удержания k (+0xe5); накопитель acc (+0xe9) — по кнопке, живёт с экраном ❓. */`
 - `port/src/input/keys.ts` — `* молчала (этап 34, замечания человека 4, 5, 8). Своё порта: в оригинале (X) keysym зависит от раскладки ❓ — порт берёт место`
 - `port/src/view/province/anim.ts` — `//            вызова (в порте — кадров провинции в ближнем виде, out/anim.md §1 ❓);`
 - `port/src/view/province/anim.ts` — `/** RandomServer в начале подготовки карты при входе (Screen.prepRng); нет — стартовые кадры 0 ❓. */`
@@ -2358,7 +2360,9 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - 📖 Cancel (0x125, 0x14a) — за краем окна (293 + 55 > 311): не рисуется и не нажимается; кадр окна без неё — 100 % ✅.
 - ❓ «Stored» — Σ stock складов (тип Store1/2/3, Mstore — `isStore` ядра) готовых, `unkB9 = 0`; в оригинале — vslot 0xa8 ≠ 0
   (не разобран). ✅ числа на двух состояниях.
-- ❓ Автоповтор ▲/▼ (vslot2 0x8080740) — раз в кадр оболочки, пока кнопка нажата (событие 0x40 — кадр экрана).
+- ❓ Автоповтор ▲/▼ (vslot2 0x8080740) — раз в кадр оболочки, пока кнопка нажата (событие 0x40 — кадр экрана). Этап 38:
+  общий М2 (`port/src/input/repeat.ts`), последовательность шагов ✅ эталон, первый шаг на 5-м кадре (было — на 6-м); частота
+  кадра оболочки — ❓ (`stages/38-feedback-8/out/assumptions.md`).
 - 📖 Escape и Return тоже записывают лимиты (Process 0x82d86a0).
 
 ###### Info
@@ -2489,7 +2493,6 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/view/panels/province/man.ts` — `// пишется — −1); значения — FUN_080c6080 (XP — опыт; HP, ST, ATT, DEF — текущее и Man.max ❓ какое из полей — +0x17d / +0x181)`
 - `port/src/view/panels/province/man.ts` — `// подпись +0x74 — полная (manpanel_manvalue_*_full), ST — в сотых (FUN_080c6080: /100 ❓ по памяти эталона: 13000 → 130)`
 - `port/src/view/panels/province/man.ts` — `out.push(...lamaElements(m)); // хвост списка детей cVOSelectedMan (+0x1c) ❓ порядок`
-- `port/src/view/panels/province/men.ts` — `//     при каст > 3 (FUN_080cd200: иначе снят); ширина бегунка и стрелки epsj/epsb — ❓ (кадров нет, порт рисует бегунок`
 - `port/src/view/panels/province/men.ts` — `//     (FUN_081c3f70 / FUN_081c42a0), XP — Σ опыта / FUN_081c43b0 ❓ (знаменатель не разобран — берём n·1000, предел`
 - `port/src/view/panels/province/men.ts` — `//     длиннее эталона — +0x70 в живом оригинале, видимо, пересчитан после загрузки ❓);`
 - `port/src/view/panels/province/men.ts` — `const XP_MAX = 1000; // число: предел опыта Man.xp 0..1000 (stages/4-balance/out/structs.md) — знаменатель XP ❓`
@@ -2657,9 +2660,8 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - Правый клик в режиме 3: FUN_081a9500(…, 0) — окно приказа (вход в свою провинцию — только в режиме 0), затем снять выделение, режим 0.
 
 ##### Не сделано / предположения ❓
-- **Автоповтор стрелок ящика Tharm1** (cVOValueBox vslot2 0x8080740 — при удержании прибавляет всё быстрее): в порте одно
-  нажатие = ±1 (`caravanCargo delta ±1`); удержание не повторяет. У Storage Limit автоповтор есть (этап 14) — для ящиков груза
-  нужен шаг команды на кадр (`realmPanelsFrame` команд не шлёт).
+- ~~**Автоповтор стрелок ящика Tharm1**~~ — **снято этапом 38** (строка 20): ящики груза разгоняются общим М2
+  (`port/src/input/repeat.ts`, кадр оболочки ❓ — `stages/38-feedback-8/out/assumptions.md`), шаг кадра — `caravanCargo delta ±n`.
 - **Ползунок cUnitReq при > 5 отрядах**: высота бегунка (h − 4)·5/n (FUN_082cf1b0) и место при прокрутке не сверены; прокрутка
   перетаскиванием бегунка (сообщение ползунка → +0x130) не сделана — `scroll` только в лаборатории.
 - **Предупреждение cWarningMsg** вместо окна приказа, если у провинции +0x400fa ≠ 0 — флага нет в сохранении, не делается.
@@ -2726,7 +2728,8 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
   таймером 0x21 мс 📖 — во «Входящие» этапа 6.
 - **Маски кадров В1:** бегущая строка нижней полосы, курсор на полосе, поля чисел правил Province Info (`infoValueRects`);
   кадры провинции — не весь экран (люди ходят): окна, боковая панель или пиксели указателя (`scenarios.md` § В1).
-- **Storage Limit в провинции**: автоповтор ▲/▼ при удержании — как у окна Realm (кадр оболочки); `click` сценария держит
+- **Storage Limit в провинции**: автоповтор ▲/▼ при удержании — как у окна Realm (кадр оболочки; этап 38: общий М2, первый шаг на
+  5-м кадре ✅ research-20); `click` сценария держит
   кнопку 50 мс — у эталона два щелчка дали +10 (автоповтор), у порта счёт по кадрам браузера ❓. Окно модально (немодальность —
   кусок В2). timeLock окна (FUN_081f93f0) в провинции не моделируется (время Realm в провинции и так стоит) ❓.
 - **Понизить**: исполнителя нет ни у экономики, ни у боя (`combat/capture.ts` понижает только при сдаче) — `menOrder demote`
@@ -2764,7 +2767,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 
 ##### Только по коду 📖 / не сверено ❓
 - Предел Trash сверху = Stored строки: FUN_08082a80 пишет в +0x834 (max cVOValueBox +0x2cc) тот же параметр, что в число Stored
-  (+0x408) 📖; сверху на кадрах не упирались. Нижний предел 0 — ✅. Автоповтора ± при удержании у порта нет (щелчок = ±1) ❓.
+  (+0x408) 📖; сверху на кадрах не упирались. Нижний предел 0 — ✅. Автоповтор ± при удержании — **есть с этапа 38** (общий М2 по кадру оболочки, 📖 для Trash).
 - Порядок при закрытии Info: Trash (FUN_080853f0), затем квоты наместника (`closeProvinceInfo`) — по коду 📖; закрытие
   Province Info в Realm время не отпирает (`app/panels/realm.ts` closeInfo) — по коду 📖, кадром не проверял.
 - Остальные модальные окна провинции (cVOProvExit, cConfirmVO, итоги боя) по тому же механизму (+0x6e) тоже должны глушить
