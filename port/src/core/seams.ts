@@ -57,6 +57,10 @@ export interface SimContext {
    *  птицы, места выхода построек; CombatModule.mapPrep, EconomyModule.placeBuildings). Ядро даёт её модулю ИИ на время
    *  AiModule.provinceEnter (зовёт между SpawnArmy и PlaceWorkers); не позвал — ядро зовёт после. Этап 26. */
   readonly mapPrep?: () => void;
+  /** cBuilding::vslot7 AddMan (шов экономики EconomyModule.addMan): есть место (menInside < room) — человек в списке людей
+   *  постройки, true; нет — false. Для cProvince::EnterBuilding vslot35 вне реального режима (выход из провинции,
+   *  ChangeToEmuMode — модуль боя; этап 39). Нет — места не считаются. */
+  readonly addMan?: (s: GameState, province: number, b: Building, m: Man) => boolean;
 }
 
 /** Клетка людей. */

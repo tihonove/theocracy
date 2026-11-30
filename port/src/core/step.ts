@@ -77,6 +77,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     battleOps: mods.combat.battleOps ? (st, p) => mods.combat.battleOps!(st, p, ctx) : undefined,
     tribeForms: world?.tribeForms ? t => world.tribeForms!(t) : undefined,
     provinceAi: mods.ai.provinceFrame ? (st, p) => mods.ai.provinceFrame!(st, p, ctx) : undefined,
+    addMan: mods.economy.addMan ? (st, p, b, m) => mods.economy.addMan!(st, p, b, m, ctx) : undefined, // этап 39: vslot7 при выходе
   };
   (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
