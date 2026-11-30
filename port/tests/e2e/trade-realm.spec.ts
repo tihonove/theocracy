@@ -79,9 +79,22 @@ test('торговля: отряд → Caravan Command Panel → Tharm2 → ма
   await clickAt(page, TOWN25.x, TOWN25.y); // выделить
   await clickAt(page, TOWN25.x, TOWN25.y); // выделенный — Transportation Panel без провинции: Tharm1
   expect((await rp(page)).trade).toMatchObject({ unit: i, mode: 1 });
+  // этап 38 (строка 20): ▲ ящика груза — cVOValueBox, разгон зажатой стрелки по кадрам оболочки (cVOValueBox::vslot2): щелчок
+  // 100 мс — F кадров с нажатой; груз = сумма шагов за F кадров + 1 при отпускании (1…4 кадра → 1, 5…8 → 2) — F считаем в странице
+  await page.evaluate(() => {
+    const w = window as never as { theo: { tick(dt: number): void }; __t: number; __m: Record<string, number> };
+    w.__t = 0; w.__m = {};
+    const orig = w.theo.tick.bind(w.theo);
+    w.theo.tick = (dt: number) => { w.__t++; orig(dt); };
+    window.addEventListener('mousedown', () => { w.__m.down = w.__t; }, true);
+    window.addEventListener('mouseup', () => { w.__m.up = w.__t; }, true);
+  });
   await clickAt(page, UP_CORN.x, UP_CORN.y);
   await page.waitForTimeout(300);
-  expect((await unitOf(page, i)).corn).toBe(1);
+  const F = await page.evaluate(() => { const m = (window as never as { __m: Record<string, number> }).__m; return m.up - m.down; });
+  let d = 40, w = 4, want = 1; // число: vslot2 0x8080740 — d = 0x28, w = 4; +1 — отпускание (Notify 0x80806a0)
+  for (let k = 0; k < F; k++) { const old = w; w -= 1; if (old === 0) { d = Math.max(1, Math.floor(9 * d / 10)); w = Math.floor(d / 10); want += Math.floor(20 / (d + 1)) + 1; } } // число: то же
+  expect((await unitOf(page, i)).corn).toBe(want); // до этапа 38 — всегда 1 (повтора не было)
   await clickAt(page, EXIT.x, EXIT.y);
   expect((await rp(page)).trade ?? null).toBeNull();
   expect(errors).toEqual([]);
