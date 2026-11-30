@@ -107,6 +107,20 @@ describe('п. 12в: вход в постройку при выходе — ме�
   });
 });
 
+describe('вместимость при входе в кадре (реальный режим): TryStep → vslot35 → vslot7, мест нет — Man_GoToWork', () => {
+  it('10 мечников дошли до хижины (8 мест): внутри 8, двое — в простое у следа (Rest)', () => {
+    const f = withEconomy(field(BIG_W, BIG_H));
+    const hut = building(f, 900, T('Hut'), 48, 64); // число: клетка карты хижины рядом с мечниками
+    const men = Array.from({ length: 10 }, (_, k) => put(f, 'Swordsman', MX + 2 * (k % 5), MY + 2 * Math.trunc(k / 5))); // число: 10 мечников сеткой
+    frame(f, [{ type: 'manToBuilding', tribe: 0, province: f.province, men: men.map(m => m.index), building: hut.index }]);
+    for (let i = 0; i < 600 && men.some(m => m.building === 0 && liveOf(m).rt.mode === MODE.toBuilding); i++) frame(f); // число: предел кадров
+    const inside = men.filter(m => m.building === hut.index);
+    expect([inside.length, hut.menInside]).toEqual([8, 8]); // число: HUT_ROOM_FOR_PEOPLE; до правки — 10
+    const out = men.filter(m => m.building === 0);
+    expect(out.map(m => liveOf(m).rt.mode)).toEqual([MODE.rest, MODE.rest]); // Man_GoToWork
+  });
+});
+
 describe('п. 12г: места палатки и дорожного камня — числа конструкторов', () => {
   it('Tent 500, RoadStone_* 50000, Hut — HUT_ROOM_FOR_PEOPLE (8)', () => {
     const p = paramsFromSelap(gameFile(SELAP_PATH));

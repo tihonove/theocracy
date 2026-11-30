@@ -11,6 +11,7 @@
                (mode 3 «подобрать» при выходе: перенос и подбор)
   hut          новая партия → рамка march (41) → стрелкой вправо до хижины 462 → правый щелчок по ней → 0,5 с → Escape → exit.tsg
                (вход в постройку при выходе: вместимость, Hut — 8 мест)
+  hut-wait     то же, но 45 с до Escape — дошли (вход в кадре: вместимость, мест нет — Man_GoToWork)
   slave        новая партия → School1, «+» ×20 (как a/school) → 12 с → Escape → exit.tsg (картинка груза рабов, img = +0xb1)
   walk         Load s3-built X.tsg → 25 → 0,3 с → Escape → exit.tsg (шедшие работники и носильщики в момент выхода)
   esc          новая партия → рамка march → правая кнопка (450, 470) вниз, Escape, вверх — одной пачкой → exit.tsg →
@@ -135,8 +136,8 @@ def mitem():
         finish(D, s, meta)
 
 
-def hut():
-    D, s, meta = begin('hut', ('menu', 'prophecy', 'province'))
+def hut(name='hut', wait=0.5):
+    D, s, meta = begin(name, ('menu', 'prophecy', 'province'), idle=600)
     tr = None
     try:
         s.live('sleep 1')
@@ -152,7 +153,7 @@ def hut():
         p = scr_bld(b, v)
         meta.update(view=v, hut=HUT, scrHut=p)
         meta['fOrder'] = s.mem.frame()
-        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'rclick {p[0]} {p[1]}', 'sleep 0.5')
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'rclick {p[0]} {p[1]}', f'sleep {wait}')
         escape(s, meta, tr, D)
         tr = None
         put(s.save(1), D / 'exit.tsg')
@@ -241,7 +242,7 @@ def esc():
         finish(D, s, meta)
 
 
-RUNS = {'mitem-setup': mitem_setup, 'mitem': mitem, 'hut': hut, 'slave': slave, 'walk': walk, 'esc': esc}
+RUNS = {'mitem-setup': mitem_setup, 'mitem': mitem, 'hut': hut, 'hut-wait': lambda: hut('hut-wait', 45), 'slave': slave, 'walk': walk, 'esc': esc}
 
 
 def manifest():
