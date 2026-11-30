@@ -1,6 +1,7 @@
 // Панели Realm (этап 14, кусок Б; критерии 1, 8, 10, 11): раскладка по коду вида (адреса — в тестах), открытие кнопкой
 // и горячей клавишей как в оригинале, команды кнопок (клик → команда в такте; модуль-заглушка отвечает unhandled;
 // saveGame не меняется), запись настроек. Разбор — stages/14-panels/src/notes/realm-*.md.
+import { valueBoxFrame, valueBoxIdle } from '../src/input/index.ts';
 import { describe, expect, it } from 'vitest';
 import { AppSession, GAMESETTINGS_PATH, slotPath } from '../src/app/session.ts';
 import { MODE_INFO, MODE_STORAGE, realmPanelFiles, realmPanelsIdle, realmStackFiles, type RealmPanelsState } from '../src/app/panels/realm.ts';
@@ -10,7 +11,7 @@ import { diskFiles } from '../src/platform/node/disk.ts';
 import { createFrame, frameToRgba, Resources, LOCALE_SDB, putText } from '../src/view/index.ts';
 import {
   boxTextLength, centered, colToSpeed, defaultSettings, DIP_AT, knownTribes, MSG_ROWS, paintNumber, paintTextBox, SETTINGS_AT, SLIDERS,
-  sliderKnobDx, sliderValueAt, speedToCol, stepLimit, storageHoldStart, storageHoldTick, STORAGE_AT, storedOf, storageUiOf, visibleActions, LIMIT_MAX,
+  sliderKnobDx, sliderValueAt, speedToCol, stepLimit, storageClick, STORAGE_AT, storedOf, storageUiOf, visibleActions, LIMIT_MAX,
   BIG_BLACK, SMALL_BLACK, TRADE_AT, TRADE_EXIT,
 } from '../src/view/panels/index.ts';
 import { catalogState } from './lib/realm-data.ts';
@@ -75,10 +76,11 @@ describe('раскладка по коду вида', () => {
     expect(stepLimit(100, 1)).toBe(101);
     expect(stepLimit(LIMIT_MAX - 1, 1)).toBe(LIMIT_MAX);
     expect(stepLimit(LIMIT_MAX, 1, 5)).toBe(LIMIT_MAX);
-    let u = storageHoldStart(storageUiOf(catalogState('s3-built'), 25), 0, 1);
+    // этап 38: разгон — общий М2 (input/repeat.ts valueBoxFrame); кадр нажатия — первый (первый шаг на 5-м ✅ research-20 §2)
+    let u = storageUiOf(catalogState('s3-built'), 25), h = valueBoxIdle();
     const seq: number[] = [];
-    for (let i = 0; i < 40; i++) { u = storageHoldTick(u); seq.push(u.limits[0]); }
-    expect(seq.slice(0, 5)).toEqual([100, 100, 100, 100, 101]); // 4 кадра ожидания, затем d = 36 → шаг ⌊20/37⌋ + 1 = 1
+    for (let i = 0; i < 40; i++) { const o = valueBoxFrame(h, true); h = o.st; if (o.step) u = storageClick(u, 'sto-up-0', o.step)!; seq.push(u.limits[0]); }
+    expect(seq.slice(0, 5)).toEqual([100, 100, 100, 100, 101]); // 4 кадра ожидания, на 5-м d = 36 → шаг ⌊20/37⌋ + 1 = 1
     expect(seq[39]).toBeGreaterThan(seq[20]); // ускоряется
   });
   it('«Stored» Storage Limit = Σ stock складов (FUN_081d45c0(prov, i, 1)) ✅ s3-built и s6-year — как на кадрах', () => {

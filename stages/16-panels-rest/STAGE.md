@@ -102,6 +102,13 @@
   до снимка указателя ❓, `menSliderGone` ❓; исполнителей понижения и patrol нет (этап 17).
 
 ## Входящие
+- 2026-11-30, от этапа 38 (замечание 20): ❓ «Автоповтор стрелок Tharm1» и «Автоповтора Trash нет» сняты — ящики груза
+  Tharm1, Trash и обучение Province Info разгоняются общим М2 (`port/src/input/repeat.ts`, `box` у кнопок; команда кнопки
+  принимает шаг n). `out/assumptions.md` дополнен.
+- 2026-11-30, от этапа 38 (замечание 19): `port/src/app/panels/men-slider.ts` — `MenSlider` хранит значение ползунка, x бегунка
+  и взятие (`value`, `thumb`, `drag`): 1 при входе (FUN_080cbc40), бегунок к краю при подключении панели группы, прижим к
+  диапазону (FUN_080cd200); `menSliderInput` — перетаскивание (вызов — `app/shell.ts`). Правило «снят историей» не менялось.
+  Подробно — `stages/38-feedback-8/out/feedback-19.md`.
 - 2026-11-26, от этапа 24 (кусок В2): подсказки всех элементов панелей построек (шапка, MIB, числа, полосы, значки, кнопки базы, cVOBldMen next/tkhg) и людей заполнены (`button.help`, области `kind: 'help'`), сверены памятью эталона по сетке точек (`port/tests/help-panels.test.ts`); таблица — `stages/24-ui-tails/out/scenarios.md`, кусок В2.
 - 2026-11-26, от этапа 24 (кусок В): полоса подсказок провинции рисует `button.help` (`port/src/app/hover-help.ts`): допущения «Полосу подсказок провинции порт не рисует» и «Подсказки наведения … не рисуются» (для экрана провинции; Province Info — нет) сняты — кадры `pyr-empty-hint`, `pyr-in-hint`, `men-back-hint` теперь сверяются и по нижней полосе, 100 % (`port/tests/help-frames.test.ts`). NoXP/NoJewel — состояния `built/help-pyramid-noxp/-nojewel`, кадра нет (📖). Найдено: в `states/built/special.ts` раб, ставший жрецом (`setCaste`), остаётся со сферой 5 (+0x1b8 «нет») — `special-pyramid-ceremony` из-за этого не даёт Ceremony (Pyramid_FindHighPriestCandidate 0x81ba150 сверяет сферу); в состояниях этапа 24 сфера ставится поверх.
 - 2026-11-25, **этап 21** (звук, заход 3А): `tests/lib/trade-replay.ts` — после каждой строки сценария партия без настроек

@@ -178,6 +178,11 @@ function epilogue(c: MoveCtx, m: Man): void {
 export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   if (m.doing === DOING.ghost) return;
   const lv = liveOf(m), mv = lv.mv, rt = lv.rt;
+  // этап 38 (строка 20): у оригинала один автомат cMan — findRouteCounter убывает каждый кадр у всех (cMan::Process). Работника,
+  // которого вела экономика (stepToward догоняет счётчик по seenFrame), а теперь ведёт бой (приказ), догоняем за пропущенные
+  // кадры: иначе вошедший в постройку держит «замёрзший» счётчик и приказ «выйти» (Man_ProcessUserCommand case 5: ждёт
+  // findRouteCounter == 0) не исполняется — зажатый «−» находил того же ✅ эталон inside (4 внутри → 5 «−» → 0 внутри)
+  if (mv.seenFrame >= 0 && c.frame !== undefined) { mv.findRouteCounter = Math.max(0, mv.findRouteCounter - Math.max(0, c.frame - mv.seenFrame - 1)); mv.seenFrame = c.frame; }
   if (isAlive(m)) liveTick(c, m, frame);
   if (m.items.length && c.world) itemsTick(fighterFor(c, m), c.env, c.world);
   if (!animate(c, m)) return;

@@ -1,0 +1,62 @@
+# Этап 38, строка 19: значение ползунка блока значков после повторного входа. После menu prophecy province.
+# Запуск: cd stages/0-oracle && out/run menu prophecy province ../38-feedback-8/src/oracle/reentry.txt --id e38-reentry
+# Escape → Realm → правый по 25 → пробел → рамка на всё окно (7 каст) → кадр reentry (прокрутка 1 — значит, панель людей
+# создаётся при каждом входе, +0xf4 = 1 конструктора FUN_080cbc40); затем бегунок вправо до упора, Escape, вход снова,
+# рамка → кадр reentry2 (прокрутка снова 1 — значение не живёт между входами).
+key Escape
+wait_log "to Realm Shell" 30
+sleep 2
+rclick 421 352
+wait_log "to Province Shell" 30
+sleep 2
+key space
+sleep 2
+move 2 32
+sleep 0.3
+down
+sleep 0.2
+move 200 200
+sleep 0.2
+move 450 400
+sleep 0.2
+move 636 566
+sleep 0.5
+up
+sleep 1
+move 400 560
+sleep 0.5
+shot reentry
+move 669 201
+sleep 0.3
+down
+sleep 0.3
+move 720 201
+sleep 0.3
+move 790 201
+sleep 0.4
+up
+sleep 0.5
+move 400 560
+sleep 0.5
+shot reentry-right
+key Escape
+wait_log "to Realm Shell" 30
+sleep 2
+rclick 421 352
+wait_log "to Province Shell" 30
+sleep 2
+move 2 32
+sleep 0.3
+down
+sleep 0.2
+move 200 200
+sleep 0.2
+move 450 400
+sleep 0.2
+move 636 566
+sleep 0.5
+up
+sleep 1
+move 400 560
+sleep 0.5
+shot reentry2

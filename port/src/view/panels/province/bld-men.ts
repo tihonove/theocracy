@@ -84,7 +84,7 @@ export function bldMenElements(c: PanelCtx, b: Building, page: number): Element[
     if (!e) continue;
     const { col, row } = slotAt(i);
     const man = firstInside(c, b, e.caste);
-    out.push({ kind: 'button', id: `bld-men-out-${i}`, x: G.x0 + G.btnDx + G.dx * col, y: G.btnY + G.dy * row, img: BLD_MEN_FILES.epm, pressedImg: BLD_MEN_FILES.epmB, msg: 0xc6 + i, // число: сообщение 0xc6 + место
+    out.push({ kind: 'button', id: `bld-men-out-${i}`, x: G.x0 + G.btnDx + G.dx * col, y: G.btnY + G.dy * row, img: BLD_MEN_FILES.epm, pressedImg: BLD_MEN_FILES.epmB, msg: 0xc6 + i, repeat: 'bld', // число: сообщение 0xc6 + место; повтор — SetRepeatValues(5, 750, 40, 3000) FUN_080f5020 (этап 38)
       command: x => (man === null ? null : { type: 'manLeave', tribe: x.tribe, province: x.province, men: [man], flag: true }) });
     const gx = G.x0 + G.numDx + G.dx * col, gy = G.btnY + G.dy * row;
     out.push({ kind: 'custom', files: () => [FONT], paint: (f, x, a) => {

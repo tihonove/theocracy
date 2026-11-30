@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, ghostCell, manSelectOf, shellFrame, shellInput, shellProvinceFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, ghostCell, manSelectOf, shellBoxFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
@@ -97,13 +97,14 @@ class CountedResources extends Resources {
 
 /** Ключ оболочки для версии кадра: состояние оболочки как есть (JSON), кроме счётчиков, которые тикают каждый вызов, а картинку
  *  меняют реже, — от них берётся только видимое: курсор — кадр (phase — счётчик cSprClick::Process), указатель провинции —
- *  шаги кадров (us/count — таймер 33 мс), свиток — строка (accUs — накопитель), автоповтор Storage — строка и направление
- *  (d/wait — задержка; видны пределы limits). Лишнее поле в ключе — лишняя перерисовка, пропущенное — застывший экран. */
+ *  шаги кадров (us/count — таймер 33 мс), свиток — строка (accUs — накопитель), автоповтор зажатых кнопок (этап 38: buttons.rep
+ *  k / acc, buttons.box d / w — счётчики задержки; видно только то, что они меняют в состоянии). Лишнее поле в ключе — лишняя
+ *  перерисовка, пропущенное — застывший экран. */
 const shellKey = (s: ShellState): string => JSON.stringify(s, (k, v: unknown) => {
   if (k === 'cursor') return (v as ShellState['cursor']).frame;
   if (k === 'ptrAnim') return (v as NonNullable<ShellState['ptrAnim']>).steps;
   if (k === 'accUs') return undefined;
-  if (k === 'hold' && v) { const h = v as { row: number; dir: number }; return [h.row, h.dir]; }
+  if (k === 'rep' || k === 'acc' || k === 'box') return undefined; // этап 38: счётчики повтора (input/repeat.ts)
   return v;
 });
 
@@ -570,8 +571,18 @@ export class AppSession {
     return musicScreenOf(this.shell.screen);
   }
 
+  /** Этап 38 (строка 20): итог кадра повтора зажатой кнопки — состояние, звуки интерфейса (как у щелчка: выделение и пр.; звука
+   *  нажатия нет — кнопка не нажимается заново) и действия (команды ядра — в такт). */
+  private repeatActions(r: { state: ShellState; actions: Action[] }): void {
+    if (r.state === this.shell && !r.actions.length) return;
+    if (this.sound) for (const u of [...soundInput(this.shell, r.state), ...soundActions(r.actions)]) this.sound.ui?.(u, this.game?.state ?? null);
+    this.shell = r.state;
+    for (const a of r.actions) this.act(a);
+  }
+
   private tickFrame(dtUs: number): void {
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
+    this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit())); // этап 38, М2: разгон зажатой стрелки ящика — кадр оболочки
     if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
     if (this.missionTick(dtUs)) return; // этап 12: окно миссии открыто — партия стоит
@@ -588,6 +599,7 @@ export class AppSession {
       if (due) { // этап 24: выезд боковой панели (0x40: панель и окно карты) — до прокрутки, звук slider3 — в этом кадре
         const sl = shellSlideFrame(this.shell);
         this.shell = shellProvinceFrame(sl.state, this.frames, this.hit());
+        this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit())); // этап 38, М1: повтор зажатой кнопки — кадр провинции
         for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
       const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)

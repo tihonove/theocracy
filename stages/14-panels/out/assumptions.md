@@ -200,7 +200,9 @@
 - 📖 Cancel (0x125, 0x14a) — за краем окна (293 + 55 > 311): не рисуется и не нажимается; кадр окна без неё — 100 % ✅.
 - ❓ «Stored» — Σ stock складов (тип Store1/2/3, Mstore — `isStore` ядра) готовых, `unkB9 = 0`; в оригинале — vslot 0xa8 ≠ 0
   (не разобран). ✅ числа на двух состояниях.
-- ❓ Автоповтор ▲/▼ (vslot2 0x8080740) — раз в кадр оболочки, пока кнопка нажата (событие 0x40 — кадр экрана).
+- ❓ Автоповтор ▲/▼ (vslot2 0x8080740) — раз в кадр оболочки, пока кнопка нажата (событие 0x40 — кадр экрана). Этап 38:
+  общий М2 (`port/src/input/repeat.ts`), последовательность шагов ✅ эталон, первый шаг на 5-м кадре (было — на 6-м); частота
+  кадра оболочки — ❓ (`stages/38-feedback-8/out/assumptions.md`).
 - 📖 Escape и Return тоже записывают лимиты (Process 0x82d86a0).
 
 #### Info
@@ -331,7 +333,6 @@
 - `port/src/view/panels/province/man.ts` — `// пишется — −1); значения — FUN_080c6080 (XP — опыт; HP, ST, ATT, DEF — текущее и Man.max ❓ какое из полей — +0x17d / +0x181)`
 - `port/src/view/panels/province/man.ts` — `// подпись +0x74 — полная (manpanel_manvalue_*_full), ST — в сотых (FUN_080c6080: /100 ❓ по памяти эталона: 13000 → 130)`
 - `port/src/view/panels/province/man.ts` — `out.push(...lamaElements(m)); // хвост списка детей cVOSelectedMan (+0x1c) ❓ порядок`
-- `port/src/view/panels/province/men.ts` — `//     при каст > 3 (FUN_080cd200: иначе снят); ширина бегунка и стрелки epsj/epsb — ❓ (кадров нет, порт рисует бегунок`
 - `port/src/view/panels/province/men.ts` — `//     (FUN_081c3f70 / FUN_081c42a0), XP — Σ опыта / FUN_081c43b0 ❓ (знаменатель не разобран — берём n·1000, предел`
 - `port/src/view/panels/province/men.ts` — `//     длиннее эталона — +0x70 в живом оригинале, видимо, пересчитан после загрузки ❓);`
 - `port/src/view/panels/province/men.ts` — `const XP_MAX = 1000; // число: предел опыта Man.xp 0..1000 (stages/4-balance/out/structs.md) — знаменатель XP ❓`

@@ -1,0 +1,33 @@
+# Этап 38, строка 19: первая группа после входа в загруженной НОВОЙ партии (сохранение этапа 0 prophecy-1419-07-08 —
+# menu prophecy province realm save; боковая панель при входе скрыта — пробел). Сравнить с s6load.txt (s6-year: прокрутка 0) и slider.txt (новая партия: 1).
+# Запуск: mkdir -p W/save && cp work/0-oracle/saves/prophecy-1419-07-08/save00.tsg W/save/;
+#   cd stages/0-oracle && out/run menu ../38-feedback-8/src/oracle/newload.txt --saves W/save --id e38-newload
+click 43 291
+wait_log "^Load Game" 5
+sleep 1.5
+click 400 156
+wait_log "^Loading OK" 20
+wait_log "to Realm Shell" 10
+sleep 2
+rclick 421 352
+wait_log "to Province Shell" 30
+move 700 590
+sleep 1.5
+shot enter
+key space
+sleep 2
+move 2 32
+sleep 0.3
+down
+sleep 0.2
+move 200 200
+sleep 0.2
+move 450 400
+sleep 0.2
+move 636 566
+sleep 0.5
+up
+sleep 1
+move 700 590
+sleep 1
+shot b1

@@ -11,14 +11,29 @@
 // Фокус — кнопка под курсором (прямоугольник; кнопки не пересекаются).
 
 import type { InputEvent } from './events.ts';
+import { abuttonFrame, REPEAT_SPECS, valueBoxFrame, valueBoxIdle, type RepeatKind } from './repeat.ts';
 
-export interface Region { id: string; rect: { x: number; y: number; w: number; h: number }; hotkey?: number; hotkeyQualifier?: number }
+export interface Region { id: string; rect: { x: number; y: number; w: number; h: number }; hotkey?: number; hotkeyQualifier?: number;
+  /** Этап 38: сообщение при нажатии (cVOAButton +0xb3 = 1, аргумент 6 конструктора) — при отпускании тогда сообщения нет. */
+  onPress?: boolean;
+  /** Этап 38: автоповтор М1 (SetRepeatMode + SetRepeatValues; input/repeat.ts) — шаг buttonsRepeatFrame по кадру экрана кнопки. */
+  repeat?: RepeatKind;
+  /** Этап 38: стрелка ящика cVOValueBox (ключ ящика: ▲ и ▼ одного ящика — один ключ) — разгон М2, шаг buttonsBoxFrame. */
+  box?: string;
+}
 
 export interface ButtonsState {
   /** Кнопка под курсором (IsInFocus). */
   focus: string | null;
   /** Взведённая кнопка (+0xb8): нажали над ней и ещё не отпустили. */
   armed: string | null;
+  /** Этап 38: взведённая кнопка уже послала сообщение при нажатии (+0xb3 = 1) — при отпускании не шлёт. */
+  pressFired?: boolean;
+  /** Этап 38, М1: кнопка с повтором и её счётчик удержания k (+0xe5); накопитель acc (+0xe9) — по кнопке, живёт с экраном ❓. */
+  rep?: { id: string; k: number } | null;
+  acc?: Readonly<Record<string, number>>;
+  /** Этап 38, М2: ящик с нажатой стрелкой (ключ) и его d (+0x2d0), w (+0x2d4); нет — d, w как в покое. */
+  box?: { key: string; d: number; w: number } | null;
 }
 
 export const buttonsIdle = (): ButtonsState => ({ focus: null, armed: null });
@@ -42,16 +57,40 @@ export function buttonsFrame(s: ButtonsState, x: number, y: number, regions: rea
 export function buttonsInput(s: ButtonsState, e: InputEvent, regions: readonly Region[]): { state: ButtonsState; fired: string[] } {
   switch (e.kind) {
     case 'move': case 'keyup': return { state: s, fired: [] };
-    case 'down':
-      return { state: { ...s, armed: e.button === LEFT && s.focus !== null ? s.focus : s.armed }, fired: [] };
+    case 'down': {
+      if (e.button !== LEFT || s.focus === null) return { state: s, fired: [] };
+      // этап 38: кнопка «сообщение при нажатии» (+0xb3 = 1) — сообщение сразу (cVOAButton::Process, событие 4, параметр 0)
+      const press = regions.some(r => r.id === s.focus && r.onPress);
+      return { state: { ...s, armed: s.focus, pressFired: press }, fired: press ? [s.focus] : [] };
+    }
     case 'up': {
       if (e.button !== LEFT) return { state: s, fired: [] };
-      const fired = s.armed !== null && s.armed === s.focus ? [s.armed] : [];
-      return { state: { ...s, armed: null }, fired };
+      const fired = s.armed !== null && s.armed === s.focus && !s.pressFired ? [s.armed] : [];
+      return { state: { ...s, armed: null, pressFired: false }, fired };
     }
     case 'key': {
       const hit = regions.filter(r => r.hotkey && r.hotkey === e.code && (r.hotkeyQualifier ?? 0) === e.qualifier).map(r => r.id);
       return { state: s, fired: hit };
     }
   }
+}
+
+/** Этап 38, М1: кадр экрана кнопок с повтором (cVOAButton::Process, событие 0x40) — нажатая (в фокусе и взведённая) кнопка с
+ *  `repeat` шагает abuttonFrame; fired — её id, если на этом кадре сообщение. Остальные — k = 0. */
+export function buttonsRepeatFrame(s: ButtonsState, regions: readonly Region[]): { state: ButtonsState; fired: string[] } {
+  const id = pressedOf(s), r = id !== null ? regions.find(g => g.id === id && g.repeat) : undefined;
+  if (!r || id === null) return { state: s.rep ? { ...s, rep: null } : s, fired: [] };
+  const k = s.rep?.id === id ? s.rep.k : 0;
+  const o = abuttonFrame({ k, acc: s.acc?.[id] ?? 0 }, true, REPEAT_SPECS[r.repeat!]);
+  return { state: { ...s, rep: { id, k: o.st.k }, acc: { ...s.acc, [id]: o.st.acc } }, fired: o.fire > 0 ? [id] : [] };
+}
+
+/** Этап 38, М2: кадр экрана ящиков cVOValueBox (vslot2, событие 0x40) — нажатая стрелка ящика шагает valueBoxFrame; step > 0 —
+ *  сдвинуть значение ящика кнопкой id на step (направление — у кнопки). Нет нажатой стрелки — ящик в покое. */
+export function buttonsBoxFrame(s: ButtonsState, regions: readonly Region[]): { state: ButtonsState; id: string | null; step: number } {
+  const id = pressedOf(s), r = id !== null ? regions.find(g => g.id === id && g.box) : undefined;
+  if (!r || id === null) return { state: s.box ? { ...s, box: null } : s, id: null, step: 0 };
+  const key = r.box!, cur = s.box?.key === key ? s.box : { key, ...valueBoxIdle() };
+  const o = valueBoxFrame(cur, true);
+  return { state: { ...s, box: { key, ...o.st } }, id, step: o.step };
 }

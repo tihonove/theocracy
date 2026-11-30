@@ -1,0 +1,137 @@
+# Этап 38, строка 19: прокрутка блока значков каст группы (cVOManBar: cVOSlider + бегунок cVODragBox). После menu prophecy province.
+# Запуск: cd stages/0-oracle && out/run menu prophecy province ../38-feedback-8/src/oracle/slider.txt --id e38-slider
+# Ползунок eps.raw (117×8): (663, 197) … (779, 204); бегунок gomboc.raw 13×13 — видна полоса 13×8. Стрелки cVOAButton
+# (0, 0) / (0x72, 0) блока → (655, 171) / (769, 171). Значки — (655 + 44·i, 210), «−» (683 + 44·i, 274).
+# 1) пробел — боковая панель; рамка на всё окно карты — все свои на экране (≥ 4 каст) → sel (первая группа после входа).
+# 2) щелчок по дорожке справа; по месту стрелок. Колеса у оригинала нет (libmvos_vvc_x: X-кнопки 4/5 не в MouseButtons; Xvfb
+#    прогона их и не принимает — XTest BadValue).
+# 3) перетаскивание бегунка вправо шагами по 8 пикс. — кадр после каждого шага (видно, когда сменяется прокрутка).
+# 4) влево до упора; на середину; щелчок по пустой земле (снять выделение) → снова рамка (бегунок на место? прокрутка?).
+key space
+sleep 2
+move 2 32
+sleep 0.3
+down
+sleep 0.2
+move 200 200
+sleep 0.2
+move 450 400
+sleep 0.2
+move 636 566
+sleep 0.5
+up
+sleep 1
+move 400 560
+sleep 0.5
+shot sel
+click 763 201
+sleep 0.5
+move 400 560
+sleep 0.5
+shot track-right
+click 655 175
+sleep 0.5
+click 773 175
+sleep 0.5
+move 400 560
+sleep 0.5
+shot arrows
+move 669 201
+sleep 0.3
+down
+sleep 0.3
+move 677 201
+sleep 0.4
+shot d08
+move 685 201
+sleep 0.4
+shot d16
+move 693 201
+sleep 0.4
+shot d24
+move 701 201
+sleep 0.4
+shot d32
+move 709 201
+sleep 0.4
+shot d40
+move 717 201
+sleep 0.4
+shot d48
+move 725 201
+sleep 0.4
+shot d56
+move 733 201
+sleep 0.4
+shot d64
+move 741 201
+sleep 0.4
+shot d72
+move 749 201
+sleep 0.4
+shot d80
+move 757 201
+sleep 0.4
+shot d88
+move 765 201
+sleep 0.4
+shot d96
+move 773 230
+sleep 0.4
+shot d104
+move 790 201
+sleep 0.4
+shot d121
+up
+sleep 0.5
+move 400 560
+sleep 0.5
+shot right-end
+move 773 201
+sleep 0.3
+down
+sleep 0.3
+move 720 201
+sleep 0.3
+move 669 201
+sleep 0.3
+move 600 201
+sleep 0.4
+up
+sleep 0.5
+move 400 560
+sleep 0.5
+shot left-end
+move 669 201
+sleep 0.3
+down
+sleep 0.3
+move 700 201
+sleep 0.3
+move 730 201
+sleep 0.4
+up
+sleep 0.5
+move 400 560
+sleep 0.5
+shot mid
+click 300 520
+sleep 1
+move 400 560
+sleep 0.5
+shot none
+move 2 32
+sleep 0.3
+down
+sleep 0.2
+move 200 200
+sleep 0.2
+move 450 400
+sleep 0.2
+move 636 566
+sleep 0.5
+up
+sleep 1
+move 400 560
+sleep 0.5
+shot resel

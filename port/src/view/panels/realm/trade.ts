@@ -268,10 +268,10 @@ function tharm(c0: PanelCtx, u: TradeUi): Element[] {
       out.push(number1({ x: X + T1.num.x, y: Y + T1.num.y + dy, w: T1.num.w, h: T1.num.h }, c => storedOf(c.state, u.subject, i))); // Process 0x82d67b0: FUN_081d45c0(prov, i, 1)
       const bx = X + T1.box.x, by = Y + T1.box.y + dy;
       // ящик cVOValueBox: ▲ / ▼ (Notify 0x80806a0: v ± 1 в пределах) — перенос делает Process (caravanCargo, исполнитель realm)
-      out.push({ kind: 'button', id: `trade-up-${i}`, x: bx + VBOX.arrows, y: by, img: PLUS[0], pressedImg: PLUS[1], msg: TRADE_MSG.up, disabled: grey,
-        command: c => ({ type: 'caravanCargo', tribe: tribe(c), unit: u.unit, resource: i, delta: 1 }) });
-      out.push({ kind: 'button', id: `trade-down-${i}`, x: bx + VBOX.arrows, y: by + VBOX.down, img: MINUS[0], pressedImg: MINUS[1], msg: TRADE_MSG.down, disabled: grey,
-        command: c => ({ type: 'caravanCargo', tribe: tribe(c), unit: u.unit, resource: i, delta: -1 }) });
+      out.push({ kind: 'button', id: `trade-up-${i}`, x: bx + VBOX.arrows, y: by, img: PLUS[0], pressedImg: PLUS[1], msg: TRADE_MSG.up, disabled: grey, box: `trade-${i}`, // этап 38: разгон зажатой стрелки — шаг n (vslot2)
+        command: (c, n = 1) => ({ type: 'caravanCargo', tribe: tribe(c), unit: u.unit, resource: i, delta: n }) });
+      out.push({ kind: 'button', id: `trade-down-${i}`, x: bx + VBOX.arrows, y: by + VBOX.down, img: MINUS[0], pressedImg: MINUS[1], msg: TRADE_MSG.down, disabled: grey, box: `trade-${i}`,
+        command: (c, n = 1) => ({ type: 'caravanCargo', tribe: tribe(c), unit: u.unit, resource: i, delta: -n }) });
       out.push({ kind: 'custom', paint: (f, c, o) => paintNumber(f, c.res, u.cargo[i], o.x + bx, o.y + by + VBOX.numY) }); // значение ящика = груз (Process)
       out.push({ kind: 'button', id: `trade-dump-${i}`, x: X + T1.dump.x, y: Y + T1.dump.y + dy, img: DUMP[0], pressedImg: DUMP[1], msg: TRADE_MSG.dump + i,
         command: c => ({ type: 'caravanDump', tribe: tribe(c), unit: u.unit, resource: i }) });

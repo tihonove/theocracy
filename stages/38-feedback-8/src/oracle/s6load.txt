@@ -1,0 +1,60 @@
+# Этап 38, строка 19: первая группа после входа в загруженной партии (s6-year@X, как набор a5-s6-year этапа 14).
+# Запуск: mkdir -p W/save && cp work/5-core/saves/s6-year/X.tsg W/save/save00.tsg;
+#   cd stages/0-oracle && out/run menu ../38-feedback-8/src/oracle/s6load.txt --saves W/save --id e38-s6load
+# Load → слот 1 → Realm → правый по 25 → вход (боковая панель открыта) → ближний вид → рамка группы a5 (220, 470)–(340, 560), 4 касты →
+# кадр b1. Вход — в дальнем виде: сначала, как у a5, кнопка «ближний» (160, 13) и щелчок (416, 270) → near.
+click 43 291
+wait_log "^Load Game" 5
+sleep 1.5
+click 400 156
+wait_log "^Loading OK" 20
+wait_log "to Realm Shell" 10
+sleep 2
+rclick 421 352
+wait_log "to Province Shell" 30
+move 700 590
+sleep 1.5
+shot enter
+click 160 13
+sleep 0.5
+move 416 270
+sleep 0.5
+click 416 270
+move 700 590
+sleep 1.5
+shot near
+move 220 470
+sleep 0.3
+down
+sleep 0.2
+move 280 515
+sleep 0.2
+move 340 560
+sleep 0.3
+up
+sleep 0.3
+move 700 590
+sleep 1
+shot b1
+# повторный вход в той же загруженной партии: Escape → Realm → правый по 25 → та же рамка → b2
+key Escape
+wait_log "to Realm Shell" 30
+sleep 2
+rclick 421 352
+wait_log "to Province Shell" 30
+move 700 590
+sleep 1.5
+shot enter2
+move 220 470
+sleep 0.3
+down
+sleep 0.2
+move 280 515
+sleep 0.2
+move 340 560
+sleep 0.3
+up
+sleep 0.3
+move 700 590
+sleep 1
+shot b2

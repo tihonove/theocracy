@@ -154,6 +154,8 @@ export function jobRow(c: PanelCtx, p: Province, j: number): JobRow {
 }
 
 /** Обучение: [значение, доступно] по касте (FUN_0807b7e0 стр. 3820–3925, FUN_08081380). */
+/** Пределы ящика обучения: FUN_08080d50 — +0x338 = 0, +0x33c = 999999 (этап 38: разгон зажатой стрелки до него доходит). */
+export const EDU_MAX = 999999; // число: FUN_08080d50 (+0x33c)
 export const EDU_CASTES = [0xf, 0x13, 0x14, 8, 0xe, 0x1a, 1, 6]; // число: FUN_08081310 — строка → каста
 export function education(p: Province): { value: number; enabled: boolean }[] {
   const schools = p.buildings.filter(b => !b.underConstruction && !b.unkB9 && b.school && b.school.educatedCaste !== NONE);
@@ -240,21 +242,22 @@ function valueBox(id: string, x: number, y: number, value: (c: PanelCtx) => numb
   cmd: ((c: PanelCtx, d: number) => import('../../../core/index.ts').Command | null) | null, ui?: (d: number) => string): Element[] {
   return [
     num(x + VALUE_BOX.nx, y + VALUE_BOX.ny, VALUE_BOX.digits, value),
-    { kind: 'button', id: `${id}-plus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.plusY, img: VALUE_BOX.plus, pressedImg: VALUE_BOX.plusDown, msg: MSG_PLUS, when: enabled, ...(cmd ? { command: (c: PanelCtx) => cmd(c, 1) } : {}), ...(ui ? { ui: ui(1) } : {}) },
-    { kind: 'button', id: `${id}-minus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.minusY, img: VALUE_BOX.minus, pressedImg: VALUE_BOX.minusDown, msg: MSG_MINUS, when: enabled, ...(cmd ? { command: (c: PanelCtx) => cmd(c, -1) } : {}), ...(ui ? { ui: ui(-1) } : {}) },
+    // этап 38: ▲/▼ — стрелки одного ящика (box): разгон зажатой — шаг n кадра (cVOValueBox::vslot2; input/repeat.ts)
+    { kind: 'button', id: `${id}-plus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.plusY, img: VALUE_BOX.plus, pressedImg: VALUE_BOX.plusDown, msg: MSG_PLUS, when: enabled, box: id, ...(cmd ? { command: (c: PanelCtx, n = 1) => cmd(c, n) } : {}), ...(ui ? { ui: ui(1) } : {}) },
+    { kind: 'button', id: `${id}-minus`, x: x + VALUE_BOX.btnX, y: y + VALUE_BOX.minusY, img: VALUE_BOX.minus, pressedImg: VALUE_BOX.minusDown, msg: MSG_MINUS, when: enabled, box: id, ...(cmd ? { command: (c: PanelCtx, n = 1) => cmd(c, -n) } : {}), ...(ui ? { ui: ui(-1) } : {}) },
   ];
 }
 
 /** Trash строки j: значение окна (ui.trash) ± 1 в пределах [0, Stored строки] — cVOValueBox::Notify 0x80806a0 (+0x2c0 ± 1,
  *  пределы +0x2c8 / +0x2cc); верхний — Stored (FUN_08082a80: +0x834 = тот же параметр, что число Stored +0x408) 📖; нижний 0 ✅
  *  v2-trash (− ×4 от 3 → 0). ui-строка кнопки — `trash:<j>:<±1>`; null — не кнопка Trash. */
-export function trashStep(c: PanelCtx, ui: string | null | undefined, cur: readonly number[] | null | undefined): number[] | null {
+export function trashStep(c: PanelCtx, ui: string | null | undefined, cur: readonly number[] | null | undefined, n = 1): number[] | null {
   const m = /^trash:(\d):(-?1)$/.exec(ui ?? '');
   const p = prov(c);
   if (!m || !p) return null;
   const j = Number(m[1]), t = Array.from({ length: JOBS }, (_, i) => cur?.[i] ?? 0);
   const max = storedInStores(p)[JOB_RESOURCE[j]!] ?? 0;
-  t[j] = Math.min(max, Math.max(0, t[j]! + Number(m[2])));
+  t[j] = Math.min(max, Math.max(0, t[j]! + Number(m[2]) * n)); // этап 38: n — шаг разгона зажатой стрелки (vslot2)
   return t;
 }
 /** Закрытие Province Info: команды trashResource по строкам с Trash > 0 (FUN_080853f0: работы 0…8, ресурс ≠ 7). */
@@ -298,7 +301,7 @@ export function infoWindows(c: PanelCtx): Element[] {
     const y = EDU.y + i * EDU.dy;
     out.push({ kind: 'image', x: EDU.x + EDU.boxX, y, img: e.enabled ? EDU.on : EDU.off, mode: 'copy' });
     out.push(...valueBox(`info-edu-${i}`, EDU.x + EDU.vbX, y + EDU.vbY, () => e.value, () => e.enabled,
-      (x, d) => ({ type: 'train', tribe: x.tribe, province: x.province, caste: EDU_CASTES[i]!, count: Math.max(0, e.value + d) })));
+      (x, d) => ({ type: 'train', tribe: x.tribe, province: x.province, caste: EDU_CASTES[i]!, count: Math.min(EDU_MAX, Math.max(0, e.value + d)) })));
   });
   // еда
   out.push(textBox(FOOD.x, FOOD.y, FOOD.w, FOOD.th, 0, 'provinfo_food'));
