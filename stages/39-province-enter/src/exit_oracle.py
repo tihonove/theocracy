@@ -44,8 +44,9 @@ def scr_man(m, v):
 
 
 def scr_bld(b, v):
-    """Клетка (bx + 1, by + 1) постройки → экран ближнего вида (96 × 30)."""
-    cx, cy = b['bx'] + 1, b['by'] + 1
+    """Клетка (bx, by + 1) следа постройки (2×2: строки «влево-вниз», столбцы «вправо-вниз» — FUN_081b2c30) → экран ближнего
+    вида (96 × 30). Первая съёмка брала (bx + 1, by + 1) — вне следа хижины, приказ стал «идти» (hut-miss)."""
+    cx, cy = b['bx'], b['by'] + 1
     return (cx * 96 - (48 if cy & 1 else 0) + 48 - v[0], cy * 30 - v[1] + 30)
 
 
@@ -144,7 +145,7 @@ def hut():
         b = s.mem.blds()[HUT]
         s.live('keydown Right')
         t0 = time.time()
-        while scr_bld(b, view(s))[0] > 470 and time.time() - t0 < 20:
+        while scr_bld(b, view(s))[0] > 470 and time.time() - t0 < 60:
             time.sleep(0.02)
         s.live('keyup Right', 'sleep 0.5')
         v = view(s)
