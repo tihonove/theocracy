@@ -5,7 +5,7 @@
 // путей DAT_0865aa84 в каждом кадре = порту).
 
 import type { Building, Man, Province } from '../core/index.ts';
-import { freeCell, step, type MenGrid } from './grid.ts';
+import { footprintOf, freeCell, step, type MenGrid } from './grid.ts';
 import { liveOf, provLive, RS, type ManMove } from './live.ts';
 import { cellOf, greedyMap, greedyMen, waveLevel, waveMap, waveMapBuilding, waveWindow, waveWindowBuilding, type Path } from './route.ts';
 
@@ -39,9 +39,18 @@ export function dequeue(p: Province, m: Man, resetTarget = false): void {
   if (resetTarget) { mv.rsState = RS.none; mv.rsFromX = mv.rsFromY = mv.rsToX = mv.rsToY = -1; }
 }
 
-/** «Все 8 соседних клеток людей заняты или непроходимы» (проверка FUN_08153360) 📖. */
-function boxedIn(g: MenGrid, m: Man): boolean {
-  for (let d = 0; d < NDIR; d++) { const n = step(m.x, m.y, d); if (freeCell(g, n.x, n.y)) return false; }
+/** «Все 8 соседних клеток людей заняты или непроходимы» (проверка FUN_08153360) 📖. К постройке: клетка её следа — не
+ *  преграда (шаг в след цели — приход, FUN_0809c890) ❓ — у оригинала проверка смотрит байт типа матрицы людей (DAT_084c9320),
+ *  а кто пишет его под постройками, не разобрано (этап 7); порт берёт байт карты с флагом постройки 0x40 — «непроходимо».
+ *  ✅ e37-plus1 (этап 37): раб 794, со всех сторон зажатый людьми и следом школы, по «+» входит в неё; у порта без этого —
+ *  «зажат», путь не ищется, стоит навсегда. */
+function boxedIn(g: MenGrid, m: Man, target: Building | null): boolean {
+  const fp = target ? new Set(footprintOf(g, target).map(f => `${f.cell.x},${f.cell.y}`)) : null;
+  for (let d = 0; d < NDIR; d++) {
+    const n = step(m.x, m.y, d);
+    if (freeCell(g, n.x, n.y)) return false;
+    if (fp) { const c = cellOf(n); if (fp.has(`${c.x},${c.y}`)) return false; }
+  }
   return true;
 }
 
@@ -57,7 +66,7 @@ export function postRequest(g: MenGrid, p: Province, m: Man, to: { x: number; y:
   mv.rsFromX = m.x; mv.rsFromY = m.y;
   if (inQueue(mv)) return;
   mv.rsToX = tx; mv.rsToY = ty; mv.rsBuilding = bIndex;
-  if (check && boxedIn(g, m)) { mv.rsState = RS.fail; return; }
+  if (check && boxedIn(g, m, bld)) { mv.rsState = RS.fail; return; }
   clearRoute(mv);
   mv.rsState = bld ? RS.wave : RS.greedy;
   mv.rsDelay = 0;

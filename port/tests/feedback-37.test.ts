@@ -212,6 +212,43 @@ describe('строка 18: «−» и выход всех из школы ✅ e3
     expect(school(app)).toEqual({ inside: 0, assigned: 0 });
   }, 600_000);
 
+  it('«−» у назначенного, который идёт к школе (правый щелчок «в здание» — Man_CmdToBuilding): снят с работы и остановлен — дальше не идёт (Man_CmdStop(1))', async () => {
+    const app = await before18();
+    const b = schoolOf(prov(app));
+    const cx = b.x * 3, cy = b.y * 3; // число: клетка людей у школы (клетка карты = 3 клетки людей)
+    const far = allMen(prov(app)).filter(x => x.caste === SLAVE && x.building === 0 && x.x !== VOID && !x.workBuilding && x.cur[0] > 0)
+      .sort((a, c) => (Math.abs(c.x - cx) + Math.abs(c.y - cy)) - (Math.abs(a.x - cx) + Math.abs(a.y - cy)))[0]!;
+    app.game!.runner.send({ type: 'manToBuilding', tribe: 0, province: HOME, men: [far.index], building: b.index }); // приказ «в здание»
+    frames(app, OUT);
+    const p0 = { x: far.x, y: far.y };
+    frames(app, OUT);
+    expect({ x: far.x, y: far.y }).not.toEqual(p0); // идёт
+    expect([far.building, far.workBuilding, school(app).assigned]).toEqual([0, b.index, 1]);
+    press(app, MIB_SUB); // vslot63: назначенный не внутри → труба 0x1c: снять (vslot 0xfc) и стоп
+    frames(app, 2);
+    expect([far.workBuilding, school(app).assigned]).toEqual([0, 0]);
+    const p1 = { x: far.x, y: far.y };
+    frames(app, STUDY_WALK);
+    expect(far.building).toBe(0);
+    expect(Math.abs(far.x - p1.x) + Math.abs(far.y - p1.y)).toBeLessThanOrEqual(2); // число: стоит (не больше шага, начатого до стопа)
+  }, 600_000);
+
+  it('«+» ×1: раб 794, со всех сторон зажатый людьми и следом школы, входит в неё ✅ e37-plus1 (до правки — стоял навсегда)', async () => {
+    const app = await before18();
+    press(app, MIB_ADD);
+    app.game!.runner.stepBy(0);
+    const b = schoolOf(prov(app));
+    const m = allMen(prov(app)).find(x => x.workBuilding === b.index)!;
+    expect(m.index).toBe(794); // число: первый свободный по списку — как у эталона e37-plus1
+    for (let k = 0; k < STUDY_WALK && !m.building; k++) app.tick(FRAME);
+    expect(m.building).toBe(b.index);
+    const o = join(workDir(), '0-oracle/runs/e37-plus1/save/save01.tsg');
+    if (existsSync(o)) {
+      const os = schoolOf(readSave(new Uint8Array(readFileSync(o))).game.realm.provinces.items[HOME]);
+      expect([os.workers, os.assignedMen[SLAVE]]).toEqual([[794], 1]); // число: у эталона — тот же раб внутри
+    }
+  }, 600_000);
+
   it('«−», когда некого убирать, — ничего (у оригинала Notify просто выходит)', async () => {
     const app = await before18();
     const before = JSON.stringify(schoolOf(prov(app)));
@@ -252,6 +289,34 @@ describe('выход с флагом снимает с работы (Man_Process
     expect(m.building).toBe(0); // вышел
     expect(m.workBuilding).toBe(b.index); // с работы не снят
     expect(b.assignedMen[SLAVE]).toBe(FB37_STUDENTS);
+  }, 600_000);
+  it('выход без флага (manLeave flag: false) — вышел, но с работы не снят (0x80a9461: vslot 0xfc только при флаге)', async () => {
+    const app = await before18('fb37-school-students');
+    const b = schoolOf(prov(app));
+    const m = allMen(prov(app)).find(x => x.index === b.workers[0])!;
+    app.game!.runner.send({ type: 'manLeave', tribe: 0, province: HOME, men: [m.index], flag: false });
+    frames(app, 2);
+    expect([m.building, m.workBuilding, b.assignedMen[SLAVE]]).toEqual([0, b.index, FB37_STUDENTS]);
+  }, 600_000);
+  it('manDismiss мёртвого — ничего (труба 0x1c: только живой, hp > 0 и не умирает)', async () => {
+    const app = await before18();
+    const b = schoolOf(prov(app));
+    const m = allMen(prov(app)).find(x => x.caste === SLAVE && x.building === 0 && x.x !== VOID && !x.workBuilding && x.cur[0] > 0)!;
+    m.workBuilding = b.index; b.assignedMen[SLAVE]++; m.cur[0] = 0; // правка полей: назначенный, вне школы, мёртвый
+    app.game!.runner.send({ type: 'manDismiss', tribe: 0, province: HOME, man: m.index });
+    app.game!.runner.stepBy(0);
+    expect([m.workBuilding, b.assignedMen[SLAVE]]).toEqual([b.index, 1]);
+  }, 600_000);
+  it('leaveBuilding в Realm (провинция не открыта) — отвергнут, ученики внутри', async () => {
+    const app = await before18('fb37-school-students');
+    key(app, KEY_ESC); await app.settled(); app.tick(0);
+    expect(app.shell.screen).toBe('realm');
+    const b = schoolOf(prov(app));
+    const n0 = unhandled(app).length;
+    app.game!.runner.send({ type: 'leaveBuilding', tribe: 0, province: HOME, building: b.index });
+    app.game!.runner.stepBy(0);
+    expect(unhandled(app).slice(n0).map(e => (e as { reason?: string }).reason)).toEqual(['бой: провинция не открыта']);
+    expect(b.workers.length).toBe(FB37_STUDENTS);
   }, 600_000);
   it('выход с флагом (manLeave, кнопка человека в панели людей cVOBldMen) — вышел и снят с работы', async () => {
     const app = await before18('fb37-school-students');

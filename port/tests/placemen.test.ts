@@ -101,6 +101,11 @@ describe('этап 37, замечание 17: при входе снятые с 
     expect(onMap.length).toBe(104); // число: людей на карте после входа (и у эталона)
     expect(onMap.filter(m => { const o = byIndex(R, m.index); return o.x === m.x && o.y === m.y && (o.unkF8 & 0xf) === (m.unkF8 & 0xf); }).length).toBe(104); // число: все
   });
+  it('племена, которых при бое ставит cBattleAI::Init (skip), не выселяются — FUN_081ca040 их пропускает (DAT_084c75b4 ≠ 0)', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg');
+    placeVoidMen(s.save, P25, await terrainOf(s), t => t === 0); // число: племя 0 — пропустить (пример)
+    for (const i of [837, 838, 839, 840, 841, 842, 843, 844]) expect(byIndex(s.save, i).building).toBe(629); // число: Man.index, хэндл лесопилки
+  });
   it('работник с местом работы в этой провинции не выселяется (проход работников оригинала не разобран ❓): s6-year 1637 в 468', async () => {
     const s = loadSave('5-core/saves/s6-year/X.tsg');
     placeVoidMen(s.save, P25, await terrainOf(s));

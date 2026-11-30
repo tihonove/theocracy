@@ -3,7 +3,8 @@
 // здания / уменьшения числа рабов». Крючок theo — только чтение (экран, камера, школа, люди).
 // 1) Лаборатория: built/fb37-school-built (школа достроена в Realm, 20 строителей внутри и сняты с работы) → «сохранить .tsg».
 //    /play.html: свой .tsg → Load → слот 1 → Realm; правый щелчок по 25 → провинция: школа пуста, строители у неё
-//    (FUN_081ca040 ✅ эталон e37-school save00); щелчок по школе — её панель, кнопки выхода нет (внутри никого).
+//    (FUN_081ca040 ✅ эталон e37-school save00); щелчок по школе — её панель, кнопки выхода нет (внутри никого); «+» раба —
+//    первый свободный из кучи у школы входит (✅ e37-plus1).
 // 2) built/fb37-school-students (3 ученика внутри): Load → 25 → щелчок по школе → «−» раба (726, 283) — один вышел и снят с
 //    работы (3 → 2); кнопка выхода (667, 545) — вышли все (2 → 0), никто не назначен и не возвращается ✅ кадры эталона
 //    plus3 / minus1 / tkhg. Точки — как у эталона (stages/37-feedback-7/src/oracle/school.txt). node-двойник —
@@ -12,7 +13,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const SCHOOL1 = 19, SLAVE = 25; // число: тип School1, каста раба
-const MINUS = { x: 726, y: 283 }, LEAVE_ALL = { x: 667, y: 545 }; // число: «−» раба cVOBldMIB и tkhg — как у эталона
+const PLUS = { x: 726, y: 273 }, MINUS = { x: 726, y: 283 }, LEAVE_ALL = { x: 667, y: 545 }; // число: «−» раба cVOBldMIB и tkhg — как у эталона
 
 async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right' = 'left') {
   const b = (await page.locator('#screen').boundingBox())!;
@@ -82,6 +83,10 @@ test('строка 17: школа достроена — при входе ст�
   await clickSchool(page);
   await page.mouse.move(400, 560);
   await info.attach('school-panel', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
+  // «+» раба: первый свободный — из кучи бывших строителей у школы, зажатый людьми и следом школы, — входит (✅ e37-plus1);
+  // до захода 2 этапа 37 стоял навсегда
+  await clickAt(page, PLUS.x, PLUS.y);
+  await expect.poll(async () => { const x = await look(page); return [x.workers.length, x.assigned]; }, { timeout: 20_000 }).toEqual([1, 1]); // число: один вошёл
   expect(errors).toEqual([]);
 });
 

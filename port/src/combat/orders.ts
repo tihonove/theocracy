@@ -128,8 +128,8 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
   if (isCommand(c, 'manDismiss')) {
     if (!inProvince(c.province)) return reject('провинция не открыта');
     const mc = ctxFor(s, c.province, ctx);
-    const m = selected(s, c.province, c.tribe, [c.man])[0];
-    if (!m || !isAlive(m)) return true;
+    const m = selected(s, c.province, c.tribe, [c.man])[0]; // только живой (hp > 0, не умирает и не призрак) — проверка трубы 0x1c
+    if (!m) return true;
     if (m.workBuilding && m.building !== m.workBuilding) { // в пути к работе или в чужом здании
       if (mc) unassignWork(mc, m); // prov vslot 0xfc
       order(m, { cmd: CMD.stop, flag: true }); // Man_CmdStop(1)
