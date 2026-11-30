@@ -31,3 +31,9 @@
 - Браузер: `cd port && E2E_PORT=5189 npx playwright test tests/e2e/feedback-39b-game.spec.ts --project=dev --workers=1`.
 - Эталон (под блокировкой, сам): `cd ~/workspace/theocracy/stages/0-oracle && out/run menu <worktree>/stages/39-province-enter/src/oracle-b/owner-tent.txt --saves ~/workspace/theocracy/work/39-province-enter/b/owner-tent-saves --id b39-owner-tent --mute`;
   `python3 -I stages/39-province-enter/src/oracle-b/{carrier,plus3,boxed}.py` (живые сеансы, память только читается).
+
+## «Зажат ли» (пункт 14)
+
+Лаборатория `/?view=play&state=built/fb37-school-built&cmd=enterProvince:province=25` → щелчок по школе → «+» раба один раз:
+назначен первый свободный (794 в записи эталона), но он стоит — со всех сторон люди и стена школы (как в оригинале: 30 с не трогается).
+«+» ещё два раза — соседи уходят в школу, и он идёт следом.
