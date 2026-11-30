@@ -13,7 +13,8 @@
 import type { Building, GameState, Man, ProvinceTerrain, RngState, SimContext } from '../core/index.ts';
 import { BUILDING_TYPES, rngNext, rndScaled, subcellBits } from '../core/index.ts';
 import { combatEnter, moveCtx } from './frame.ts';
-import { gridFor, inMen, NO_POS } from './grid.ts';
+import { freeCell, gridFor, inMap, inMen, manToMapCell, mapCellCenter, mapIndex, NO_POS, passable, removeFromGrid, step, type Cell, type MenGrid } from './grid.ts';
+import { kill } from './squad.ts';
 import { MODE, STATUS, provLive } from './live.ts';
 import type { MoveCtx } from './move.ts';
 import { CMD } from './orders.ts';
@@ -99,12 +100,90 @@ export function emuModeAll(s: GameState, prov: number, ctx?: SimContext): void {
   if (!p) return;
   const g = ctx ? gridFor(s, prov, ctx.terrain) : null;
   const c = g && ctx ? moveCtx(s, prov, g, ctx) : null;
+  // FUN_081c9da0: каждому — ChangeToEmuMode, затем, если место есть, ReplaceToSmallMap FUN_081c98d0 (этап 39, строка 11)
+  const one = (m: Man, leader: Man | null) => {
+    if (g) removeFromGrid(g, m); // ChangeToEmuMode: posFlags & 0x80 → prov vtbl+0xc4 — с матрицы людей до всего прочего 📖
+    emuMode(c, m, leader);
+    if (g && m.x !== NO_POS) replaceToSmallMap(g, m, c);
+  };
   for (const l of p.men) {
     if (!l) continue;
-    for (const gr of [...l.groups]) { emuMode(c, gr.leader, null); for (const m of [...gr.members]) emuMode(c, m, gr.leader); }
-    for (const m of [...l.singles]) emuMode(c, m, null);
+    for (const gr of [...l.groups]) { one(gr.leader, null); for (const m of [...gr.members]) one(m, gr.leader); }
+    for (const m of [...l.singles]) one(m, null);
   }
 }
+
+const SMALL_X = 0x14, SMALL_Y = 0x28; // число: FUN_081c98d0 — рамка «малой карты»: x ∈ [0x14, W − 0x14), y ∈ [0x28, H − 0x28)
+const ODD_DIRS = [7, 5, 3, 1], EVEN_DIRS = [6, 4, 2, 0]; // число: FUN_081529f0 — нечётные (+1), затем чётные (+2)
+const RING_SIDES = [1, 3, 5, 7]; // число: FUN_081525c0 — стороны кольца
+const RING_LIMIT = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓
+
+/** cProvince::ReplaceToSmallMap FUN_081c98d0 (выход, после ChangeToEmuMode) 📖: живой вне постройки (gameInfo+0x50 = 0 —
+ *  одиночная игра), чья клетка карты вне рамки [0x14, W − 0x14) × [0x28, H − 0x28), переносится в центр клетки
+ *  (3X + (~Y & 1), 3Y), которую нашла волна FUN_081529f0 по клеткам карты с проверкой FUN_081c9700: клетка в рамке и
+ *  свободна (нет человека на матрице и тип годен, DAT_084c9320) сама или хоть один из 8 соседей её центра. Матрица — люди
+ *  ещё не ушедшие в emu (ушедшие сняты ChangeToEmuMode — поэтому переносимые встают в одну клетку). Подклетка, +0xfc = 3,
+ *  +0x100 = 0. Не нашлось — «Couldn't find place for this man ... he's dead» (Man_Die).
+ *  ✅ init → Y эталона: копейщики 55 (71, 114) → (73, 120), 1458 (58, 332) → (60, 327); ✅ place-s6-year R: трое → (76, 120). */
+export function replaceToSmallMap(g: MenGrid, m: Man, c: MoveCtx | null): void {
+  if (!(m.cur[0] > 0 && m.doing !== DOING_2 && m.doing !== DOING_GHOST) || m.building !== 0) return;
+  const at = manToMapCell(m.x, m.y);
+  const rw = g.W - 2 * SMALL_X, rh = g.H - 2 * SMALL_Y; // DAT_0865a65c = W − 0x28, DAT_0865a660 = H − 0x50
+  const inRect = (q: Cell) => q.x >= SMALL_X && q.y >= SMALL_Y && q.x < SMALL_X + rw && q.y < SMALL_Y + rh;
+  if (at.x > SMALL_X - 1 && at.y > SMALL_Y - 1 && at.x < g.W - SMALL_X && at.y < g.H - SMALL_Y) return;
+  const fits = (q: Cell) => { // FUN_081c9700
+    if (!inRect(q)) return false;
+    const ctr = mapCellCenter(q.x, q.y);
+    if (freeCell(g, ctr.x, ctr.y)) return true;
+    for (let d = 0; d < 8; d++) { const n = step(ctr.x, ctr.y, d); if (freeCell(g, n.x, n.y)) return true; } // число: 8 соседей
+    return false;
+  };
+  const f = smallMapSearch(g, at, fits);
+  if (!inRect(f)) {
+    if (c) kill(c, m); else m.cur[0] = 0; // Man_Die
+    return;
+  }
+  const ctr = mapCellCenter(f.x, f.y);
+  m.x = ctr.x; m.y = ctr.y;
+  m.unkF8 = (m.unkF8 & F8_HIGH) | subcellBits(m.x, m.y);
+  m.voidPosReason = VOID_PLACED; m.unk100 = 0;
+  if (m.combat) { m.combat.mv.rsFromX = ctr.x; m.combat.mv.rsFromY = ctr.y; }
+}
+
+/** FUN_081529f0 (волна по клеткам карты cRouteSearchTD с проверкой) 📖: начало — FUN_081525c0 (сама клетка, если тип годен,
+ *  иначе первая годная на кольцах r = 1, 2, … от (x − r, y) по 2r шагов направлениями 1, 3, 5, 7); список — стек (берётся
+ *  последний), снятая клетка проверяется, затем соседи: нечётные 7, 5, 3, 1 (+1), чётные 6, 4, 2, 0 (+2) — в свои списки,
+ *  если не барьер и цена меньше (начальная клетка цены не получает); переход уровня — не больше двух сдвигов (FUN_082d2290).
+ *  Не нашлось — начальная клетка. */
+function smallMapSearch(g: MenGrid, from: Cell, fits: (c: Cell) => boolean): Cell {
+  const ok = (x: number, y: number) => inMap(g, x, y) && passable(g.map[mapIndex(g, x, y)]);
+  let st: Cell | null = ok(from.x, from.y) ? from : null;
+  for (let r = 1; !st && r < RING_LIMIT; r++) {
+    let q = { x: from.x - r, y: from.y };
+    for (const d of RING_SIDES) for (let i = 0; i < 2 * r && !st; i++) { if (ok(q.x, q.y)) st = q; else q = step(q.x, q.y, d); } // число: 2r шагов на сторону
+  }
+  if (!st) return from;
+  const dist = new Map<number, number>();
+  const cost = (q: Cell) => { if (!ok(q.x, q.y)) return -1; return dist.get(mapIndex(g, q.x, q.y)) ?? FREE_COST; };
+  let cur: Cell[] = [st], p1: Cell[] = [], p2: Cell[] = [], level = 0;
+  while (cur.length) {
+    while (cur.length) {
+      const q = cur.pop()!;
+      if (fits(q)) return q;
+      for (const [dirs, add, into] of [[ODD_DIRS, 1, p1], [EVEN_DIRS, 2, p2]] as const) { // число: цена +1 / +2
+        for (const d of dirs) {
+          const n = step(q.x, q.y, d), w = cost(n), nd = level + add;
+          if (w < 0 || !(nd < w)) continue;
+          dist.set(mapIndex(g, n.x, n.y), nd);
+          (into as Cell[]).push(n);
+        }
+      }
+    }
+    for (let k = 0; k < 2; k++) { cur = p1; p1 = p2; p2 = []; level++; if (cur.length) break; } // число: FUN_082d2290 — не больше двух сдвигов
+  }
+  return st;
+}
+const FREE_COST = 0x7fff; // число: «не посещено» сетки расстояний cRouteSearchTD
 
 const isExitBuilding = (b: Building): boolean => EXIT_TYPES.has(BUILDING_TYPES[b.type] ?? ''); // vslot34 = 1: cBld_Tent, cBld_RoadStone
 const EXIT_TYPES = new Set(['Tent', 'RoadStone_N', 'RoadStone_S', 'RoadStone_W', 'RoadStone_E']);
