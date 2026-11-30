@@ -62,6 +62,12 @@ gomboc.raw (13×13, видна полоса 13×8). Ползунок есть, �
 - Ввод (node, AppSession — те же события мыши, что у эталона): `port/tests/feedback-38a.test.ts` — 4 теста: ход e38-slider
   (значение и x бегунка после каждого шага — таблица из кадров d08…d121), значок прокрученной очереди, вход ×2, формулы.
 - e2e мышью на `/play.html`: `port/tests/e2e/feedback-38a-game.spec.ts`.
+- Лаборатория: `/?view=panel-men&state=init&men=<рамка>&mscroll=2&mthumb=61` (адрес → кадр = кадр mid эталона, тот же тест кадров).
+
+### Проверки (запускал)
+- `npx tsc --noEmit` — чисто; vitest: feedback-38a*, boundaries, balance-constants, assumptions, panels*, feedback*, app-shell, side*, keysel*, team*, slide*, help*, lab* — 61 файл, 1575 тестов зелёные.
+- e2e (`E2E_PORT=5188 … --project=dev --workers=1`): feedback-38a-game, landing-game, win-game, camp-game, panels-province (2), feedback-36a-game (2) — 8 из 8.
+- Полный `npm run check`, combat-rng-exact / play-chain / magic-exact / tests/sound — не запускал (правка их не касается: только вид и ввод панели людей).
 
 ### Мутации (откат правки → красное)
 
@@ -73,6 +79,7 @@ gomboc.raw (13×13, видна полоса 13×8). Ползунок есть, �
 | M4: нет «бегунок к краю» при подключении панели группы | feedback-38a: ход e38-slider (resel) |
 | M5: нет прижима значения к диапазону | feedback-38a: «значок прокрученной очереди» |
 | M6: бегунок всегда у края (вид) | кадры: right-end, mid |
+| M7: лаборатория не передаёт mscroll/mthumb | feedback-38a-frames: «лаборатория panel-men» |
 
 ## Для строки 20 (автоповтор)
 
