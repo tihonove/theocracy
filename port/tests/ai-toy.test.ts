@@ -53,7 +53,7 @@ afterAll(() => { if (Object.keys(RESULT).length) console.log('toy withPeople:', 
 
 describe('игрушечный ИИ через реестр (ai=toy)', () => {
   it('подключён строкой реестра: resolveModules даёт реализацию toy', () => {
-    expect(Object.keys(REGISTRY.ai ?? {})).toEqual(['original', 'toy']);
+    expect(Object.keys(REGISTRY.ai ?? {})).toEqual(['original', 'toy', 'own']); // own — свой ИИ (этап 43)
     expect(resolveModules(SPEC, REGISTRY).ai.impl).toBe('toy');
     expect(toyAi().think).toBeTypeOf('function');
   });
