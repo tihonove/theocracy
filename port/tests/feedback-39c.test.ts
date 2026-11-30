@@ -64,8 +64,8 @@ describe('п. 12б: mode 3 «подобрать» при выходе — пер
     expect(o.mitem!.item).toBeNull();
     expect(f.events.some(e => e.type === 'itemPicked')).toBe(true);
   });
-  it('раб (не боец, vslot2 = 0) и лама — переносятся, но не берут; предмет лежит', () => {
-    for (const caste of ['Slave', 'Lama']) {
+  it('раб (не боец, vslot2 = 0), лама и ягуар (каста 0x1c и 2) — переносятся, но не берут; предмет лежит', () => {
+    for (const caste of ['Slave', 'Lama', 'Jaguar']) {
       const f = field(BIG_W, BIG_H);
       const o = drop(f, AXE, IX, IY);
       const m = put(f, caste, MX, MY);
