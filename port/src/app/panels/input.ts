@@ -77,7 +77,8 @@ export interface PanelsState {
   trash?: number[] | null;
 }
 
-export { menSliderStep, type MenSlider } from './men-slider.ts';
+export { menSliderInput, menSliderStep, type MenSlider } from './men-slider.ts';
+import { MEN_ENTRY_VALUE } from './men-slider.ts';
 
 export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child: 'men' }, info: false, buildPage: 0, placing: null });
 
@@ -86,6 +87,7 @@ export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; s
   return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down, placing: p.placing,
     pressed: p.placing !== null && !p.gridReleased ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}),
     ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}), ...(p.menSlider && !p.menSlider.attached ? { menSliderGone: true } : {}),
+    menScroll: { value: p.menSlider?.value ?? MEN_ENTRY_VALUE, thumb: p.menSlider?.thumb ?? 0 }, // этап 38: прокрутка блока значков
     ...(p.trash ? { trash: p.trash } : {}) };
 }
 

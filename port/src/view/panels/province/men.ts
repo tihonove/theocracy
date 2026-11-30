@@ -10,8 +10,8 @@
 //     (PutBitmap_I), поверх CASTE_ICONS[каста] (AMask); сообщение 0x14 + каста (щелчок — снять касту из выделения ✅);
 //     кнопка «−» epm.raw / epmb.raw (0x1c, 0x40), сообщение 0x45 + каста (снять одного человека касты); число cVOManNumber
 //     — cTextBox (0, 0x40, 0x1c, 0xf) вправо, «%d». Ползунок cVOSlider (8, 0x1c) eps.raw + бегунок gomboc.raw — только
-//     при каст > 3 (FUN_080cd200: иначе снят); ширина бегунка и стрелки epsj/epsb — ❓ (кадров нет, порт рисует бегунок
-//     картинкой у левого края — прокрутка 0);
+//     при каст > 3 (FUN_080cd200: иначе снят); бегунок — картинкой (размер gomboc.raw), стрелки epsj/epsb не в дереве;
+//     прокрутка (этап 38) — перетаскиванием бегунка (menScroll*, ниже) ✅ эталон e38-slider;
 //   подписи cTextBox small_black.mft: BLDTEXT_gHP (10, 0xae), BLDTEXT_gST (10, 0xc9), BLDTEXT_gXP (10, 0xe4);
 //   полосы cVOSelectedSumLine (Paint 0x80d4e00) в (6, 0xbb), (6, 0xd6), (6, 0xf1): рамка data/panel/efker.raw
 //     (PutBitmap_I), три строки по 1 пикс. длиной round(доля·144) с (3, 3): цвет·LIGHT_INTENSITY, цвет,
@@ -152,13 +152,16 @@ function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
   if (slider) out.push({ kind: 'image', x: bx + SLIDER.x, y: by + SLIDER.y, img: EPS, mode: 'key', clip });
   // бегунок cVODragBox (gomboc.raw) — ребёнок ползунка, отсекается его прямоугольником (размер eps.raw); место прижато к
   // границам (FUN_080cd200: если низ бегунка ниже границы — y = высота границ − высота бегунка) ✅ кадры
+  // этап 38: x бегунка — из состояния (перетаскивание, menScroll*), прижат к границам тем же Bound
+  const sc = menScrollOf(c, castes.length);
   if (slider) out.push({ kind: 'custom', files: () => [EPS, GOMBOC], paint: (f, x2, at) => {
     const t = x2.res.image(EPS), k = x2.res.image(GOMBOC), sx = at.x + bx + SLIDER.x, sy = at.y + by + SLIDER.y;
-    blit(f, k, sx + Math.min(0, t.width - k.width), sy + Math.min(0, t.height - k.height), k.pal, 'key', { x: sx, y: sy, w: t.width, h: t.height });
+    blit(f, k, sx + menThumbBound(sc.thumb, t.width - k.width), sy + Math.min(0, t.height - k.height), k.pal, 'key', { x: sx, y: sy, w: t.width, h: t.height });
   } });
   castes.forEach(([caste, count], i) => {
-    if (i >= VISIBLE) return; // за пределами cVOManBar — отсечены
-    const x = bx + i * ICON_W, y = by + QUEUE_Y;
+    const j = i - sc.value; // очередь сдвинута на −значение·0x2c (FUN_080cd200) ✅ эталон e38-slider
+    if (j < 0 || j >= VISIBLE) return; // за пределами cVOManBar — отсечены
+    const x = bx + j * ICON_W, y = by + QUEUE_Y;
     const bg = MAN_BG[tribe]!, icon = CASTE_ICONS[caste];
     // этап 24, кусок В2: cVOManIcon 0x80d5ea0 — портрет +0xc0 HTLE_PictureofMan, «−» +0x1b4 HTLE_DropMan
     out.push({ kind: 'button', id: `men-caste-${caste}`, x, y, img: bg, pressedImg: MAN_BG_DOWN[tribe]!, msg: MSG_ONLY + caste, ui: `men-off:${caste}`, help: c => c.res.str('HTLE_PictureofMan') });
@@ -175,6 +178,58 @@ function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
     out.push({ kind: 'custom', files: () => [FONT], paint: (f, x2, at) => paintTextBox(f, x2.res.font(FONT), '0', { x: at.x + x + NUMBER.x, y: at.y + y + NUMBER.y, w: NUMBER.w, h: NUMBER.h }, 1) });
   }
   return out;
+}
+
+// ---------------------------------------------------------------- прокрутка блока значков (этап 38, строка 19)
+// Ползунок cVOSlider (cVOManBar +0x70; FUN_080cbc40: горизонтальный (+0xfc = 0), страница +0xf8 = 1, бегунок не растягивается
+// (+0xff = 0), Notify бегунок не ставит (+0x100 = 0); значение +0xf4 = 1 в конструкторе), бегунок cVODragBox (границы — весь
+// ползунок (0, 0, ширина eps, высота eps)) 📖 readable/theocracy.real/cVOManPanel.c, cVOSlider.c, libmvos cVODragBox.c:
+//   нажатие левой (sInput 4/0) на видимой части бегунка (IsInFocus — прямоугольник, отсечённый ползунком) — взят, точка взятия;
+//   движение (sInput 1) взятого — x = указатель − точка взятия (y не важен), Bound: 0 … ширина eps − ширина gomboc;
+//   GetXX = x·0xffff / (ширина eps − ширина gomboc) & 0xffff; cVOSlider::Notify: значение = 0 + GetXX·(диапазон − (1 − 1)) / 0xffff
+//   (диапазон = каст − 3, FUN_080cd200); отпускание (sInput 4/1) — отпущен. Каждый кадр FUN_080cd200 ставит очередь в
+//   (−значение·0x2c, 0x29); значение > диапазона — значение = диапазон и бегунок на место по значению (как Notify 2/3:
+//   ((v·0xffff / диапазон) & 0xffff)·(ширина eps − ширина gomboc) / 0xffff; диапазон 0 — к левому краю). Подключение панели
+//   группы (cVOManPanel::vslot2) ставит бегунок к левому краю, значение не трогает. Щелчок по дорожке и колесо — ничего
+//   (у cVOSlider нет Process; X-кнопки 4/5 libmvos_vvc_x не берёт); стрелки epsj/epsb в дерево не входят.
+const SCALE = 0xffff; // число: доля 0…0xffff (cVODragBox::GetXX, cVOSlider::Notify)
+
+/** Ползунок на экране: боковая панель + панель группы + cVOManBar + cVOSlider (663, 197). */
+export const MEN_SLIDER_AT = { x: SIDE_RECT.x + GROUP_AT.x + MAN_BAR.x + SLIDER.x, y: SIDE_RECT.y + GROUP_AT.y + MAN_BAR.y + SLIDER.y };
+
+/** Значение ползунка и x бегунка для вида: из PanelUi.menScroll, значение — не больше диапазона (каст − 3). */
+export function menScrollOf(c: PanelCtx, castes: number): { value: number; thumb: number } {
+  const s = c.ui.menScroll ?? { value: 0, thumb: 0 };
+  return { value: Math.max(0, Math.min(s.value, menScrollRange(castes))), thumb: s.thumb };
+}
+/** Диапазон прокрутки (FUN_080cd200): каст − 3, не меньше 0. */
+export const menScrollRange = (castes: number): number => Math.max(0, castes - VISIBLE);
+/** Ход бегунка: ширина eps.raw − ширина gomboc.raw (границы cVODragBox — весь ползунок). */
+export const menThumbSpan = (c: { res: PanelCtx['res'] }): number => c.res.image(EPS).width - c.res.image(GOMBOC).width;
+/** cVODragBox::Bound: x бегунка в пределах 0 … ход. */
+export const menThumbBound = (x: number, span: number): number => Math.max(0, Math.min(x, span));
+/** cVODragBox::GetXX + cVOSlider::Notify: x бегунка → значение ползунка (0 … диапазон). */
+export function menScrollValue(thumb: number, range: number, span: number): number {
+  const xx = span <= 0 ? 0 : Math.trunc((thumb * SCALE) / span) & SCALE;
+  return Math.trunc((xx * range) / SCALE);
+}
+/** Бегунок по значению (FUN_080cd200 / cVOManBar::Notify 2, 3): диапазон 0 — левый край. */
+export function menThumbOf(value: number, range: number, span: number): number {
+  if (range <= 0) return 0;
+  return Math.trunc(((Math.trunc((value * SCALE) / range) & SCALE) * span) / SCALE);
+}
+/** Видимая часть бегунка под точкой экрана (cVODragBox::Process, IsInFocus): ползунок виден (каст > 3 или не снят), панель
+ *  группы; null — нет. grab — x указателя относительно бегунка. Координаты — экрана (панель людей на месте SIDE_RECT). */
+export function menThumbAt(c: PanelCtx, x: number, y: number): { grab: number } | null {
+  const men = selectedMen(c);
+  if (men.length < 2) return null; // число: панель группы — 2 и больше
+  const castes = selectedCastes(men).length;
+  if (!(castes > VISIBLE || !c.ui.menSliderGone)) return null;
+  const t = c.res.image(EPS), k = c.res.image(GOMBOC);
+  const sx = MEN_SLIDER_AT.x, sy = MEN_SLIDER_AT.y;
+  const kx = sx + menThumbBound(menScrollOf(c, castes).thumb, t.width - k.width);
+  const inSlider = x >= sx && y >= sy && x < sx + t.width && y < sy + t.height; // бегунок отсечён ползунком
+  return inSlider && x >= kx && x < kx + k.width ? { grab: x - kx } : null;
 }
 
 const DRIVER = 0x1e, MOJAGUAR = 0x1d, JAGUAR = 2, LEAD_MAX = 0x78; // число: каста LamaDriver 0x1e, MoJaguar 0x1d, Jaguar 2; 120 подчинённых (CanFormSquad)

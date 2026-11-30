@@ -22,7 +22,7 @@ import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
 import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
-import { infoCommands, infoStorageFrame, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
+import { infoCommands, infoStorageFrame, menSliderInput, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
 import { FAR, NEAR, mapWindow, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';
 import { slideFrame, slideToggle, type SideSlide, type SlideSound } from './side-slide.ts';
 import { FOOTPRINTS } from '../economy/index.ts';
@@ -30,7 +30,7 @@ import { selAlive, selCompact, selPrune, selSlotsOf, type SelSlots } from './sel
 import { keySelect, keySelectOf, provKeyRoute } from './keysel.ts';
 import { cycleScroll, cycleStep, groupKeyOf, recallSlots, relayoutCommands, sameCasteSlots, workersSlots } from './keygroups.ts';
 import { TEAM_KEY, teamCloseSelection, teamInput, teamOpen, teamViewOf, type TeamWin } from './teamhandler.ts';
-import { panelRegions } from '../view/panels/index.ts';
+import { panelRegions, sidePanelOf } from '../view/panels/index.ts';
 import { teamPanel } from '../view/panels/windows/index.ts';
 import { realmBarFocus, realmPanelOpen, realmPanelRegions, realmPanelsFrame, realmPanelsIdle, realmPanelsInput, type RealmPanelCtx, type RealmPanelsState } from './panels/realm.ts';
 import type { GameSettings } from '../core/index.ts';
@@ -330,6 +330,8 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       pn = { ...pn, placing: null };
       actions.push({ type: 'placeCancel' });
     }
+    // этап 38, строка 19: бегунок прокрутки блока значков каст (cVODragBox::Process) — панель людей открыта и на месте
+    if (!info && ph && (e.kind === 'down' || e.kind === 'up' || e.kind === 'move')) pn = menSliderInput(pn, ph.ctx, e, pn.side.open && !st.prov.slide?.off && sidePanelOf(pn.side, ph.panels)?.id === 'men');
     if (info) { // Province Info — карта и клавиши провинции не работают; ползунки работ наместника (этап 15)
       if (ph && (pn.info || pn.jobDrag)) { const js = jobSliderInput(pn, ph.ctx, e); pn = js.state; for (const c of js.commands) actions.push({ type: 'command', command: c }); }
     }
