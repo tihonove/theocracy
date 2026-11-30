@@ -71,26 +71,27 @@ export const FB39B_STATES: readonly BuiltState[] = [
   },
   {
     id: 'fb39b-site-8',
-    title: 'Стройка школы, 8 рабов назначено, провинция открыта — носильщики (п. 13а, 13в, 13г)',
+    title: 'Стройка школы, 8 рабов назначено — носильщики (п. 13а, 13в, 13г)',
     description: 'Новая партия → 25: School1 в клетке (39, 78) (как e37-school), assignWorkers ×8 — как «+» ×8 у эталона ' +
       'b39-carrier: назначены 794, 834, 835, 837, 838, 839, 840, 841 — первые свободные по списку одиночек ✅. В провинции рабы ' +
-      'идут на стройку и носят камень и дерево со склада 468. Рамка вокруг носильщика с грузом, клавиша s (Stop) или правый ' +
-      'щелчок (идти): снят с работы, груз и команда носильщика сброшены (cMan_Slave::vslot61), стоит ✅ эталон. ' +
-      'Смотреть: view=play.',
+      'идут на стройку и носят камень и дерево со склада 468. Выход в Realm (состояния каталога — в Realm). В провинции: рамка ' +
+      'вокруг носильщика с грузом, клавиша s (Stop) или правый щелчок (идти): снят с работы, груз и команда носильщика ' +
+      'сброшены (cMan_Slave::vslot61), стоит ✅ эталон. Смотреть: view=play&cmd=enterProvince:province=25.',
     build(s, env) {
       const run = new Run(s, env).do({ type: 'enterProvince', province: HOME });
       run.do({ type: 'build', tribe: TRIBE, province: HOME, building: BUILDING_TYPES.indexOf('School1'), ...FB37_SCHOOL });
       const b = run.p.buildings.find(x => x.type === BUILDING_TYPES.indexOf('School1'))!;
-      return run.do({ type: 'assignWorkers', tribe: TRIBE, province: HOME, building: b.index, caste: SLAVE, count: FB39B_PLUS }).done;
+      return run.do({ type: 'assignWorkers', tribe: TRIBE, province: HOME, building: b.index, caste: SLAVE, count: FB39B_PLUS }, { type: 'leaveProvince' }).done;
     },
   },
   {
     id: 'fb39b-farm-inside',
-    title: 'Ферма с тремя рабами внутри, провинция открыта — кнопка выхода всех (п. 13б)',
-    description: 'Новая партия → 25: первая ферма Farm1, assignWorkers ×3 рабов, «вошли» (правка полей). Щелчок по ферме → ' +
+    title: 'Ферма с тремя рабами внутри — кнопка выхода всех (п. 13б)',
+    description: 'Новая партия → 25: первая ферма Farm1, assignWorkers ×3 рабов, «вошли» (правка полей), выход в Realm. При ' +
+      'входе работников возвращает FUN_081ca040 (Building_CanTakeWorker: часть — внутрь, часть — носильщики). Щелчок по ферме → ' +
       'кнопка выхода всех (tkhg, 0xdb): по каждому внутри трубы 8 и 0x1b, затем 0xf — все выходят и сняты с работы, выделение ' +
       'людей пусто, звук «выбор» (button1) — дважды на каждого ✅ эталон b39-plus3 (двое внутри — 4 раза в кадре). ' +
-      'Смотреть: view=play.',
+      'Смотреть: view=play&cmd=enterProvince:province=25.',
     build(s, env) {
       const run = new Run(s, env).do({ type: 'enterProvince', province: HOME });
       const b = run.p.buildings.find(x => x.type === BUILDING_TYPES.indexOf('Farm1') && !x.underConstruction)!;
@@ -99,7 +100,7 @@ export const FB39B_STATES: readonly BuiltState[] = [
         if (m.workBuilding !== b.index || m.building) continue;
         m.building = b.index; b.workers.push(m.index); b.menInside++;
       }
-      return run.done;
+      return run.do({ type: 'leaveProvince' }).done;
     },
   },
 ];
