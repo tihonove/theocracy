@@ -13,8 +13,11 @@
 import type { Building, GameState, Man, ProvinceTerrain, RngState, SimContext } from '../core/index.ts';
 import { BUILDING_TYPES, rngNext, rndScaled, subcellBits } from '../core/index.ts';
 import { combatEnter, moveCtx } from './frame.ts';
-import { freeCell, gridFor, inMap, inMen, manToMapCell, mapCellCenter, mapIndex, NO_POS, passable, removeFromGrid, step, type Cell, type MenGrid } from './grid.ts';
+import { freeCell, gridFor, inMap, inMen, manAt, manToMapCell, mapCellCenter, mapIndex, NO_POS, passable, removeFromGrid, step, type Cell, type MenGrid } from './grid.ts';
 import { kill } from './squad.ts';
+import { isFighter } from './formulas.ts';
+import { takeItem } from './pickup.ts';
+import { fighterFor } from './move.ts';
 import { MODE, STATUS, provLive } from './live.ts';
 import type { MoveCtx } from './move.ts';
 import { CMD } from './orders.ts';
@@ -92,18 +95,20 @@ export const enterHooks = {
  *      ✅ b34-camp эталона: правый клик по палатке и через 0,4 с Escape — в отряде Realm все 24 (никто ещё не дошёл);
  *   3. в постройке с приказом «выйти» (userCmd 5) — cProvince::LeaveBuilding vslot36 вне реального режима: +0xfc = 2,
  *      +0x100 = постройка, место (−1, −1).
- *  Не сделано (out/assumptions.md ❓): mode 3 (подобрать предмет — перенос и подбор), vslot 0xfc у касты 25 и prov.vslot61
- *  (vtbl+0xb0 = 6/7), vtbl+0x98 → +0x44, ReplaceToSmallMap FUN_081c98d0 (стоящих у края карты — внутрь), вместимость vslot7.
- *  Без карты (ctx без terrain) — только п. 1. */
+ *  Этап 39 (реализатор В, out/feedback-c.md): у раба (каста 0x19) до всего — man vslot 0xfc (cMan_Slave::vslot61 0x8251e20:
+ *  команда носильщика сброшена, картинка груза +0xb1 := 0); mode 3 (подобрать предмет) — как mode 0 и подбор (FUN_080a8120,
+ *  cProvince::vslot53); вход vslot35 — с проверкой мест vslot7 (AddMan, шов экономики SimContext.addMan).
+ *  Без карты (ctx без terrain) — только п. 1 и раб. */
 export function emuModeAll(s: GameState, prov: number, ctx?: SimContext): void {
   const p = s.save.game.realm.provinces.items[prov];
   if (!p) return;
   const g = ctx ? gridFor(s, prov, ctx.terrain) : null;
   const c = g && ctx ? moveCtx(s, prov, g, ctx) : null;
+  const addMan = ctx?.addMan ? (b: Building, m: Man) => ctx.addMan!(s, prov, b, m) : null; // cBuilding::vslot7 — шов экономики
   // FUN_081c9da0: каждому — ChangeToEmuMode, затем, если место есть, ReplaceToSmallMap FUN_081c98d0 (этап 39, строка 11)
   const one = (m: Man, leader: Man | null) => {
     if (g) removeFromGrid(g, m); // ChangeToEmuMode: posFlags & 0x80 → prov vtbl+0xc4 — с матрицы людей до всего прочего 📖
-    emuMode(c, m, leader);
+    emuMode(c, m, leader, addMan);
     if (g && m.x !== NO_POS) replaceToSmallMap(g, m, c);
   };
   for (const l of p.men) {
@@ -128,7 +133,7 @@ const RING_LIMIT = 0x100; // число: предел колец порта (у 
 export function replaceToSmallMap(g: MenGrid, m: Man, c: MoveCtx | null): void {
   if (!(m.cur[0] > 0 && m.doing !== DOING_2 && m.doing !== DOING_GHOST) || m.building !== 0) return;
   const at = manToMapCell(m.x, m.y);
-  const rw = g.W - 2 * SMALL_X, rh = g.H - 2 * SMALL_Y; // DAT_0865a65c = W − 0x28, DAT_0865a660 = H − 0x50
+  const rw = g.W - 2 * SMALL_X, rh = g.H - 2 * SMALL_Y; // число: рамка с двух сторон — DAT_0865a65c = W − 0x28, DAT_0865a660 = H − 0x50
   const inRect = (q: Cell) => q.x >= SMALL_X && q.y >= SMALL_Y && q.x < SMALL_X + rw && q.y < SMALL_Y + rh;
   if (at.x > SMALL_X - 1 && at.y > SMALL_Y - 1 && at.x < g.W - SMALL_X && at.y < g.H - SMALL_Y) return;
   const fits = (q: Cell) => { // FUN_081c9700
@@ -189,27 +194,54 @@ const isExitBuilding = (b: Building): boolean => EXIT_TYPES.has(BUILDING_TYPES[b
 const EXIT_TYPES = new Set(['Tent', 'RoadStone_N', 'RoadStone_S', 'RoadStone_W', 'RoadStone_E']);
 const VOID_PLACED = 3, VOID_LEFT = 2, F8_HIGH = 0xf0; // число: +0xfc — 3 «стоит», 2 «вышел из постройки»; +0xf8 без подклетки
 
+const SLAVE = 25; // число: каста раба (0x19 в ChangeToEmuMode)
+const NO_LOAD_SHAPE = 0; // число: картинка груза ресурса 7 «нет» (FUN_082509d0(this, 7) в cMan_Slave::vslot61)
+const CASTE_MITEM = 5, CASTE_LAMA = 28, CASTE_JAGUAR = 2; // число: ChangeToEmuMode mode 3 — предмет каста 5; лама 0x1c и ягуар 2 не берут
+type AddMan = ((b: Building, m: Man) => boolean) | null;
+
+/** Перенос в клетку цели (ChangeToEmuMode, mode 0 и mode 3, status < 2): цель в ромбе и путь TD к ней есть (FUN_081520e0) —
+ *  x, y := цель, подклетка, +0xfc = 3, +0x100 = 0; rsFrom := цель. */
+function carryToDest(c: MoveCtx, m: Man): boolean {
+  const mv = m.combat!.mv;
+  if (!inMen(c.g, mv.destX, mv.destY) || !waveMap(c.g, cellOf(m), cellOf({ x: mv.destX, y: mv.destY }))) return false;
+  m.x = mv.destX; m.y = mv.destY;
+  m.unkF8 = (m.unkF8 & F8_HIGH) | subcellBits(m.x, m.y);
+  m.voidPosReason = VOID_PLACED; m.unk100 = 0;
+  mv.rsFromX = mv.destX; mv.rsFromY = mv.destY;
+  return true;
+}
+
 /** cMan::ChangeToEmuMode одного человека (см. emuModeAll); `leader` — командир подчинённого, иначе null. */
-function emuMode(c: MoveCtx | null, m: Man, leader: Man | null): void {
+function emuMode(c: MoveCtx | null, m: Man, leader: Man | null, addMan: AddMan = null): void {
   if (!(m.cur[0] > 0 && m.doing !== DOING_2 && m.doing !== DOING_GHOST)) return;
   m.cur[1] = m.max[1];
+  // man vslot 0xfc у касты 0x19 — cMan_Slave::vslot61 0x8251e20: цель +0x210 := 0, res1/res2 := 7, стадия := 0, картинка груза
+  // FUN_082509d0(this, 7) = 0 📖. Команду носильщика порта (живое поле экономики m.work, в .tsg его нет) модуль экономики
+  // стирает при следующем входе (resetWork) — здесь только картинка (поле сохранения).
+  if (m.caste === SLAVE) m.unkB1 = NO_LOAD_SHAPE;
   if (!c || !m.combat) return; // живого состояния нет — приказов нет
   const { rt, mv } = m.combat;
   if (m.building === 0) {
-    if (rt.mode === MODE.move && rt.status < STATUS.walkBld && inMen(c.g, mv.destX, mv.destY)
-      && waveMap(c.g, cellOf(m), cellOf({ x: mv.destX, y: mv.destY }))) {
-      m.x = mv.destX; m.y = mv.destY;
-      m.unkF8 = (m.unkF8 & F8_HIGH) | subcellBits(m.x, m.y);
-      m.voidPosReason = VOID_PLACED; m.unk100 = 0;
-      mv.rsFromX = mv.destX; mv.rsFromY = mv.destY;
+    if (rt.mode === MODE.move && rt.status < STATUS.walkBld) carryToDest(c, m);
+    // mode 3 «подобрать» (cMan.c 1367…1455): перенос, как mode 0, и в клетке цели (prov.vslot40 — матрица людей) предмет:
+    // cMitemObj (каста 5) с предметом (vtbl+0xa4); не лама (0x1c) и не ягуар (2), боец (vslot2) — FUN_080a8120 (взять, надеть
+    // FUN_080a81f0; нет места — предупреждение) и prov.vslot53 0x81d0370 (Man_Vaporize предмета, предмет := 0)
+    if (rt.mode === MODE.pickUp && rt.status < STATUS.walkBld && carryToDest(c, m)) {
+      const o = manAt(c.g, mv.destX, mv.destY);
+      if (o && o.caste === CASTE_MITEM && o.mitem?.item && m.caste !== CASTE_LAMA && m.caste !== CASTE_JAGUAR
+        && isFighter(fighterFor(c, m)) && takeItem(c, m, o.mitem.item)) {
+        c.emit?.({ type: 'itemPicked', province: c.province, man: m.index, item: o.mitem.item.type, obj: o.index });
+        o.mitem.item = null;
+        o.doing = DOING_GHOST; removeFromGrid(c.g, o);
+      }
     }
     if (!leader && rt.mode === MODE.toBuilding && (rt.status === STATUS.walkBld || rt.status === STATUS.needRouteBld)) {
       const b = c.building(mv.destBuilding);
-      if (b && waveMapBuilding(c.g, cellOf(m), b)) enterEmu(c, m, b);
+      if (b && waveMapBuilding(c.g, cellOf(m), b)) enterEmu(c, m, b, addMan);
     }
     if (leader && leader.building !== 0 && m.building === 0) {
       const b = c.building(leader.building);
-      if (b && waveMapBuilding(c.g, cellOf(m), b)) enterEmu(c, m, b);
+      if (b && waveMapBuilding(c.g, cellOf(m), b)) enterEmu(c, m, b, addMan);
     }
   } else if (mv.userCmd?.cmd === CMD.leave) {
     const b = c.building(m.building);
@@ -219,10 +251,12 @@ function emuMode(c: MoveCtx | null, m: Man, leader: Man | null): void {
 }
 
 /** cProvince::EnterBuilding vslot35 0x81d2b70 для человека вне реального режима: провинция ещё реальная, враги есть и
- *  постройка — выход (vslot34 = 1: палатка, дорожный камень) — отказ; вместимость (vslot 0x24 → vslot7) — не проверяется ❓;
- *  иначе +0xe9 := постройка (x, y не меняются). */
-function enterEmu(c: MoveCtx, m: Man, b: Building): void {
+ *  постройка — выход (vslot34 = 1: палатка, дорожный камень) — отказ; мест нет (cBuilding::vslot7 AddMan: menInside < room,
+ *  шов экономики SimContext.addMan) — отказ; иначе +0xe9 := постройка (x, y не меняются). Без шва экономики — мест не
+ *  считает (как до этапа 39). */
+function enterEmu(c: MoveCtx, m: Man, b: Building, addMan: AddMan): void {
   if (provLive(c.p).battle?.hostiles && isExitBuilding(b)) return;
+  if (addMan) { if (!addMan(b, m)) return; }
+  else if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
   m.building = b.index;
-  if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
 }
