@@ -15,6 +15,9 @@ import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import type { TextButton } from '../src/view/index.ts';
 import { workDir } from './lib/data.ts';
+import { restSide } from './lib/side-rest.ts';
+import { panelRegions } from '../src/view/panels/panel.ts';
+import { BLD_PANEL, BLDSEL_PANEL, BUILD_PANEL } from '../src/view/panels/province/index.ts';
 
 const files = diskFiles();
 type Pt = { x: number; y: number };
@@ -156,4 +159,36 @@ describe('п. 16: «труба» оболочки — приказ правой 
     expect([m.workBuilding, m.voidPosReason]).toEqual([0, 3]); // число: «стоит» — перенесён ChangeToEmuMode
     expect(site.assignedMen[25]).toBe(7); // число: 8 − 1
   }, 300_000);
+});
+
+describe('п. 12а: раб при выходе — картинка груза 0 (cMan_Slave::vslot61) ✅ a/school, c/slave', () => {
+  // ввод — как у эталона a/school (stages/37-feedback-7/src/oracle/school.txt; tests/feedback-39a-school.test.ts реализатора А)
+  const BUILD_BTN = { x: 371, y: 13 }, PLACE = { x: 240, y: 470 }, SITE = { x: 291, y: 422 }; // число: экран 800 × 600
+  const MIB_ADD = 'mib-202'; // число: «+» раба (третий слот cVOBldMIB)
+  const region = (app: AppSession, panel: typeof BLD_PANEL, id: string) => { restSide(app); return panelRegions(panel, app.panelCtx()!).find(r => r.id === id); };
+  async function school(n: number): Promise<{ app: AppSession; shapesBefore: number[] }> {
+    const app = await newGame();
+    click(app, BUILD_BTN);
+    click(app, center(region(app, BUILD_PANEL, 'build-19')!.rect)); // Small School
+    click(app, center(region(app, BLDSEL_PANEL, 'bldsel-19')!.rect));
+    app.input({ kind: 'move', ...PLACE }); app.tick(0);
+    click(app, PLACE); app.game!.runner.stepBy(0);
+    click(app, SITE);
+    for (let k = 0; k < n; k++) { const r = region(app, BLD_PANEL, MIB_ADD)!; click(app, center(r.rect)); }
+    return { app, shapesBefore: [] };
+  }
+  it.each([
+    ['a/school', 'school/exit.tsg', 20, 909 + 200], // число: «+» ×20; кадров — как tests/feedback-39a-school.test.ts (трасса + щелчки)
+  ] as const)('%s: перед Escape у носильщиков груз в руках; после выхода у всех рабов 25 картинка 0, как в exit.tsg', async (_id, rec, n, walk) => {
+    const { app } = await school(n);
+    frames(app, walk);
+    const loaded = allMen(prov(app)).filter(m => m.caste === 25 && m.unkB1 !== 0).length; // число: каста раба
+    expect(loaded).toBeGreaterThan(0); // носильщики несут камень/дерево (картинка ≠ 0)
+    await leave(app);
+    const shapes = allMen(prov(app)).filter(m => m.caste === 25).map(m => m.unkB1); // число: каста раба
+    log(`С-slave: перед выходом с грузом ${loaded}; после — ненулевых картинок ${shapes.filter(x => x).length} из ${shapes.length}`);
+    expect(shapes.filter(x => x !== 0)).toEqual([]); // до правки — у носильщиков картинка оставалась
+    const o = read(join(workDir(), '39-province-enter/a', rec));
+    if (o) expect(allMen(o.game.realm.provinces.items[HOME]).filter(m => m.caste === 25 && m.unkB1 !== 0).length).toBe(0); // число: ✅ все 63 — 0
+  }, 900_000);
 });
