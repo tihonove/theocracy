@@ -33,7 +33,7 @@ export const FB38B_STATES: readonly BuiltState[] = [
       'В провинции: щелчок по стройке → зажать «+» раба (726, 273): первое назначение — при нажатии, дальше по одному за кадр ' +
       'провинции после 5 кадров (cVOAButton, SetRepeatValues(5, 750, 40, 3000)) — за 1 с ≈ 12 кадров → 8 ✅ эталон: ' +
       '1 + max(0, F − 5). Смотреть: view=play&cmd=enterProvince:province=25; вид панели с нажатой «+» — ' +
-      'view=panel-bld&state=built/fb38-hold-site&bld=<стройка>&down=mib-202.',
+      'view=panel-bld&state=built/fb38-hold-site&bld=629&down=mib-202.',
     build: (s, env) => site(s, env),
   },
 ];

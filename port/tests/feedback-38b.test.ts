@@ -17,7 +17,7 @@ import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import type { TextButton } from '../src/view/index.ts';
 import { panelRegions } from '../src/view/panels/panel.ts';
-import { BLD_PANEL, INFO_HOTKEY, INFO_PANEL, provincePanelFiles, sidePanelOf, storagePanel, tradePanel, tradeUiOf, type ButtonElement, type PanelCtx } from '../src/view/panels/index.ts';
+import { BLD_PANEL, INFO_HOTKEY, INFO_PANEL, provincePanelFiles, sidePanelOf, storagePanel, trashStep, tradePanel, tradeUiOf, type ButtonElement, type PanelCtx } from '../src/view/panels/index.ts';
 import { realmPanelRegions, realmPanelsRepeat, realmPanelCtx } from '../src/app/panels/realm.ts';
 import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
 import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
@@ -178,15 +178,19 @@ describe('М2: ящики cVOValueBox — разгон по кадрам обо�
     hold(app, reg('sto-down-1'), 20, 0);
     expect(st().limits[1]! - v0).toBe(-Math.min(v0, M2[20]!));
   }, 600_000);
-  it('Province Info → Trash (окно): ▲ 10 кадров → +3 (не выше Stored); обучение — команда train с шагом n, ящик', async () => {
+  it('Province Info → Trash (окно): ▲ 30 кадров → +16 (не выше Stored); обучение — команда train с шагом n, ящик', async () => {
     const app = await atSchool();
     key(app, INFO_HOTKEY);
     const c = app.panelCtx()!;
-    const plus = panelRegions(INFO_PANEL, c).find(r => /^info-trash-\d-plus$/.test(r.id))!;
+    // строка Trash с наибольшим Stored (предел ящика сверху — trashStep с огромным шагом)
+    const rows = panelRegions(INFO_PANEL, c).filter(r => /^info-trash-\d-plus$/.test(r.id))
+      .map(r => { const j = Number(/info-trash-(\d)/.exec(r.id)![1]); return { r, j, max: trashStep(c, `trash:${j}:1`, null, 1e9)![j]! }; }) // число: «бесконечный» шаг
+      .sort((a, b) => b.max - a.max);
+    const { r: plus, j, max } = rows[0]!;
     expect(plus.box).toBe(plus.id.replace(/-plus$/, ''));
-    const j = Number(/info-trash-(\d)/.exec(plus.id)![1]);
-    hold(app, center(plus.rect), 10, 0); // число: кадров
-    expect(app.shell.prov!.panels!.trash![j]).toBe(M2[10]); // до правки — 1 (щелчок при отпускании)
+    expect(max).toBeGreaterThanOrEqual(M2[30]!); // предел выше суммы — проверяется разгон
+    hold(app, center(plus.rect), 30, 0); // число: кадров (шаги +2 с 22-го кадра)
+    expect(app.shell.prov!.panels!.trash![j]).toBe(M2[30]); // до правки — 1 (щелчок при отпускании)
     // обучение: та же кнопка ящика (box), команда — квота value ± n (cVOEducationBox: пределы 0…999999, FUN_08080d50)
     const els = INFO_PANEL.elements(c).filter((e): e is ButtonElement => e.kind === 'button' && /^info-edu-\d-(plus|minus)$/.test(e.id));
     expect(els).toHaveLength(16); // число: 8 каст × ▲▼
