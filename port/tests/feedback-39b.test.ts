@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppSession, slotPath } from '../src/app/session.ts';
-import { BUILDING_TYPES, readSave, type Building, type GameState, type Province, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, insideOf, readSave, type Building, type GameState, type Province, type SaveData } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryStore } from '../src/platform/store.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
@@ -269,13 +269,13 @@ describe('пункт 13г: кого берёт «+» касты (cVOBldMIB::Noti
     if (existsSync(PLUS3)) expect(picks).toEqual(JSON.parse(readFileSync(PLUS3, 'utf8')).picks);
     frames(app, STUDY_WALK);
     expect([...school.workers].sort()).toEqual([...ORACLE_PLUS3].sort()); // ✅ inside15s
-    const first = school.workers[0];
+    const first = insideOf(school)[0];
     click(app, center(region(MIB_SUB)!.rect));
     frames(app, OUT);
     // «−» — первый в списке людей постройки (+0x94, порядок входа): у эталона вошёл первым 834, у порта — тот, кто дошёл первым
     // (путь и шаг — модуль боя ❓); расхождение — в scenarios-b.md
     expect(school.workers).not.toContain(first);
-    expect(school.workers.length).toBe(ORACLE_PLUS3.length - 1);
+    expect(insideOf(school).length).toBe(ORACLE_PLUS3.length - 1); // этап 50, п. 16: слоты с дырами — ушедший оставил 0
     click(app, center(region(TKHG)!.rect));
     frames(app, OUT);
     expect(school.workers).toEqual([]);

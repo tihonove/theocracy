@@ -18,6 +18,7 @@ import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.
 import { patrolTarget } from './patrol.ts';
 import { formReset } from './formation-fight.ts';
 import { waveWindowCell } from './route.ts';
+import { addToSlots } from '../core/index.ts';
 
 const STEP_FULL = 100, STEP_START = 50, STEP_SHIFT = 3, ODD_K = 2; // число: накопитель шага (cMan::Process: +(E·k·speed)>>3, кадр на 100; старт 0x32)
 const FOREST_DIE_FRAMES = 0xc; // число: endFrame смерти в лесу (FUN_0809bef0: doing 2 и +0xe8)
@@ -187,7 +188,7 @@ export function animate(c: MoveCtx, m: Man): boolean {
 export function enterBuilding(c: MoveCtx, m: Man, b: Building): boolean {
   if (provLive(c.p).battle?.hostiles && isExitBuilding(b)) return false;
   if (c.addMan) { if (!c.addMan(b, m)) return false; }
-  else if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+  else if (!b.workers.includes(m.index)) { addToSlots(b, m.index); b.menInside++; }
   removeFromGrid(c.g, m);
   m.building = b.index;
   return true;

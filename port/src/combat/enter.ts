@@ -24,6 +24,7 @@ import { CMD } from './orders.ts';
 import { isExitBuilding } from './stay.ts';
 import { cellOf, waveMap, waveMapBuilding } from './route.ts';
 import { manSetsClear, manSetsRebuild } from './team.ts';
+import { addToSlots, removeFromSlots } from '../core/index.ts';
 
 const MAN_INFO_PANELS = 2; // число: cVOManPanel — две cVOManInfo (сама и через FUN_080c7f40), ✅ rndshim B1–B3, Е1
 const MAN_INFO_PICS = 3; // число: cVOManInfo::cVOManInfo+0x492 — ⌊3·Rnd⌋ (вариант картинки cVOManPicOb)
@@ -251,7 +252,7 @@ function emuMode(c: MoveCtx | null, m: Man, leader: Man | null, addMan: AddMan =
     }
   } else if (mv.userCmd?.cmd === CMD.leave) {
     const b = c.building(m.building);
-    if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
+    if (b) { if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; } // FUN_081b4220: слот — дыра (этап 50, п. 16)
     m.voidPosReason = VOID_LEFT; m.unk100 = m.building; m.building = 0; m.x = NO_POS; m.y = NO_POS;
   }
 }
@@ -263,6 +264,6 @@ function emuMode(c: MoveCtx | null, m: Man, leader: Man | null, addMan: AddMan =
 function enterEmu(c: MoveCtx, m: Man, b: Building, addMan: AddMan): void {
   if (provLive(c.p).battle?.hostiles && isExitBuilding(b)) return;
   if (addMan) { if (!addMan(b, m)) return; }
-  else if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+  else if (!b.workers.includes(m.index)) { addToSlots(b, m.index); b.menInside++; }
   m.building = b.index;
 }

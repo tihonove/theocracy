@@ -20,6 +20,7 @@ import { dropLook } from './look.ts';
 import { provLive } from './live.ts';
 import { CMD_PATROL, patrolOrder, startPatrol } from './patrol.ts';
 import { cloneAsCaste, demoteOf } from './capture.ts';
+import { removeFromSlots } from '../core/index.ts';
 const NO_DEMOTE = 42; // число: '*' (0x2a) — понижать некуда (vtable +0xe0)
 
 declare module '../core/command.ts' {
@@ -315,7 +316,7 @@ export function leaveBuilding(c: MoveCtx, m: Man): boolean {
   // FUN_081b4360 толкает стоящего на первом занятом месте выхода (FUN_0809c070, направление места | 1) — до выбора места
   const at = b && c.leavingPos ? c.leavingPos(b, m, (p, d) => { const w = manAt(c.g, p.x, p.y); if (w) pushAside(c, w, d); }) : leaveNear(c, m, b);
   if (!at) return false;
-  if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
+  if (b) { if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; } // FUN_081b4220: слот — дыра (этап 50, п. 16)
   m.building = 0;
   m.x = at.x; m.y = at.y;
   const i = menIndex(c.g, at.x, at.y);

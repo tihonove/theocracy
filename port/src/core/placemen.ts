@@ -34,6 +34,7 @@
 import type { Building, Man, Province, SaveData } from './save/index.ts';
 import type { BattleOps, EnterCells } from './seams.ts';
 import { menOf } from './query.ts';
+import { removeFromSlots } from './slots.ts';
 
 /** Клетки карты провинции, нужные правилам (статические данные карты — шов SimContext.terrain). */
 export interface ProvinceTerrain {
@@ -305,8 +306,7 @@ function evictFromBuildings(p: Province, stays: (m: Man) => boolean, skip?: (tri
     if (!m.building || stays(m)) return;
     const b = byIndex.get(m.building);
     m.voidPosReason = REASON_FROM_BUILDING; m.unk100 = m.building; m.x = VOID; m.y = VOID; m.building = 0;
-    const i = b ? b.workers.indexOf(m.index) : -1;
-    if (b && i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
+    if (b && removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; // FUN_081b4220: слот — дыра (этап 50, п. 16)
   };
   for (let tribe = 0; tribe < p.men.length; tribe++) {
     if (skip?.(tribe)) continue;

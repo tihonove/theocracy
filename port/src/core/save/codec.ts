@@ -237,9 +237,11 @@ export function building(io: Io, v?: Building): Building {
     menInside: io.u16(v?.menInside),
     workers: [], underConstruction: 0, unkB9: 0,
   };
-  const n = io.u32(v?.workers.length, S);
+  // слоты с дырами (этап 50, п. 16): пишутся только занятые по порядку слотов — как у оригинала (0x81b5900…: n — ненулевых)
+  const inside = v ? v.workers.filter(i => i !== 0) : undefined;
+  const n = io.u32(inside?.length, S);
   io.check(n < 1000, `постройка: людей ${n}`);
-  b.workers = list(io, n, v?.workers, z => io.u16(z));
+  b.workers = list(io, n, inside, z => io.u16(z));
   b.underConstruction = io.u8(v?.underConstruction);
   b.unkB9 = io.u8(v?.unkB9, X);
   switch (B_KIND[type]) {

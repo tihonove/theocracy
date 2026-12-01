@@ -13,6 +13,7 @@ import {
 } from '../magic/index.ts';
 import { STUB_VALUES, type PanelCtx, type PanelValues } from '../view/panels/index.ts';
 import type { SpellSelection } from './magic-orders.ts';
+import { insideCountOf } from '../core/index.ts';
 
 /** Магия набора модулей настоящая. */
 export const magicReal = (m: Pick<ModuleSet, 'magic'> | null | undefined): boolean => !!m && m.magic.impl !== 'stub';
@@ -116,7 +117,7 @@ export function pyramidRows(s: GameState, prov: number, P: Params, typeName: (t:
       index: b.index, type: typeName(b.type), sphere: SPHERE_NAMES[k.sphere] ?? String(k.sphere), high: k.high, ready: !b.underConstruction && !b.unkB9,
       manaPeriod: manaPeriod(k, P), manaClock: py.tail[2] ?? 0, // число: tail[2] — manaClock +0x389 (pyramid.ts)
       sacrificing: !!py.unk230, queue, sacrificeClock: py.tail[0] ?? 0, sacrificePeriod: sacrificePeriod(P), // число: tail[0] — sacrificeClock +0x381
-      inside: b.workers.length, slavesNeeded: slavesNeededOf(b), canSacrifice: canSacrifice(p, b),
+      inside: insideCountOf(b), slavesNeeded: slavesNeededOf(b), canSacrifice: canSacrifice(p, b),
       candidate: highPriestCandidate(p, b, P)?.index ?? null, jewelsMissing: jewelsMissing(s, p, P), ceremony: ceremonyButton(s, p, b, P),
     };
   });

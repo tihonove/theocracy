@@ -23,6 +23,7 @@ import { consumes, isDemolished, masterCasteOf, produces, roomOf, specOf, isStor
 import { alive, buildingByIndex, isWorker } from './men.ts';
 import { footprintCells, leaveCell, leaveOrder, leavePositions, leavingPos, mapFlags, menCells, mixLeaveOrder } from './place.ts';
 import { STANDABLE } from './footprints.gen.ts';
+import { addToSlots, removeFromSlots } from '../core/index.ts';
 
 /** Живое состояние человека в открытой провинции (в .tsg нет). */
 export interface ManWork {
@@ -253,8 +254,7 @@ export function leaveBuildingOpen(st: GameState, province: number, p: Province, 
   const e = leavingCell(st, province, b, m, ctx, (at, d) => ctx.battleOps?.(st, province)?.pushAside?.(at, d)); // FUN_0809c070 — шов боя
   if (!e) return false; // места нет — остаётся внутри, «выйти» — в следующий раз
   workOf(m).leave = false;
-  const i = b.workers.indexOf(m.index);
-  if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
+  if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; // FUN_081b4220: слот — дыра (этап 50, п. 16)
   const s = SUBCELL[(e.x % MX) + (e.y % MROWS) * ROW4];
   m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED; m.unk100 = 0;
   m.unkF8 = (m.unkF8 & F8_HIGH) | ((s[1] << SUB_SHIFT) | s[0]);
@@ -445,7 +445,7 @@ const STAGES = 2; // число: FUN_081b7c40 — стадия ⌊2·Rnd⌋ ≠ 
 /** cBuilding::vslot7 AddMan 0x81b40d0 📖: menInside < room — в первое свободное место списка людей, menInside + 1. */
 export function addMan(b: Building, m: Man, ctx: SimContext): boolean {
   if (!(b.menInside < roomOf(b.type, ctx.params))) return false;
-  b.workers.push(m.index); // у оригинала проверки «уже в списке» нет (0x81b40d0); вход — только не из постройки (vslot35: Fatal)
+  addToSlots(b, m.index); // первый пустой слот (этап 50, п. 16); проверки «уже в списке» у оригинала нет (0x81b40d0)
   b.menInside++;
   return true;
 }

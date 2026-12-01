@@ -19,6 +19,7 @@ import { fighterFor } from './move.ts';
 import { moveCtx } from './frame.ts';
 import { freePositions, TARGET, tdGraph, waveMap, waveMapBuilding, waveWindow } from './route.ts';
 import { addInferior, formPos, gridsOf, groupOf, kill, moveToPlace, removeFromTeam } from './squad.ts';
+import { removeFromSlots } from '../core/index.ts';
 
 const order = (m: Man, u: UserCmd) => { if (m.cur[0] > 0 && m.doing !== 2 && m.doing !== DOING.ghost) liveOf(m).mv.userCmd = u; }; // число: doing 2 — умирает
 const NONE = 42; // число: '*' (0x2a) — касты нет (vtable +0xe0/+0xe4)
@@ -128,7 +129,7 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
     kill(m: Man) { kill(c, m); m.doing = DOING.ghost; vacate(m); }, // Man_Die + Man_Vaporize (doing 10)
     leaveBuilding(m: Man) {
       const b = c.building(m.building);
-      if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
+      if (b) { if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; } // FUN_081b4220: слот — дыра (этап 50, п. 16)
       m.building = 0; // место у выхода (FUN_081b4360) не ставится ❓ — человека без места ставит Init
     },
     // prov.vslot35 0x81d2b70 — тот же вход, что TryStep в кадре (move.ts enterBuilding): при врагах постройка-выход не пускает,

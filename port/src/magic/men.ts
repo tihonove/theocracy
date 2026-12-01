@@ -4,6 +4,7 @@
 import {
   CASTE_PROPS, MAX_XP, NO_LEAD_PCT, recalcStats, type Building, type GameState, type Man, type ManGroup, type Params, type Province,
 } from '../core/index.ts';
+import { removeFromSlots } from '../core/index.ts';
 
 /** doing +0x11c 📖: 2 умирает, 10 призрак. */
 export const DOING_DYING = 2, DOING_GHOST = 10; // число: коды doing (combat/live.ts DOING)
@@ -51,8 +52,7 @@ export function addXp(s: GameState, p: Province, m: Man, n: number, P: Params): 
 
 /** Убрать человека из здания: список людей внутри (+0x90…) и счётчик +0xac. */
 function outOfBuilding(b: Building, m: Man): void {
-  const k = b.workers.indexOf(m.index);
-  if (k >= 0) { b.workers.splice(k, 1); if (b.menInside > 0) b.menInside--; }
+  if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; // FUN_081b4220: слот — дыра (этап 50, п. 16)
   m.building = 0;
 }
 

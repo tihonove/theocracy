@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodePng } from '@loaders/node/pngread.ts';
-import { createRunner, loadGame, PROVINCE_FRAME_US, provinceStock, resolveModules, type GameState } from '../src/core/index.ts';
+import { createRunner, insideOf, loadGame, PROVINCE_FRAME_US, provinceStock, resolveModules, type GameState } from '../src/core/index.ts';
 import { AppSession } from '../src/app/session.ts';
 import { provinceLabScreen } from '../src/app/lab-views.ts';
 import { createFrame as newFrame, type Frame } from '../src/view/frame.ts';
@@ -186,7 +186,7 @@ for (const [id, prov, what] of BLD_SCENES) describe.skipIf(!have(id))(`${id}: а
 
   it('люди внутри построек (касты): порт против памяти — известное расхождение экономики входа', () => {
     const x = ss[ss.length - 1], s = portAt(id, prov, x.pf), p = s.save.game.realm.provinces.items[prov], cOf = casteMap(p);
-    const port = p.buildings.filter(b => b.workers.length).map(b => `${b.index}:${b.workers.map(cOf).join(',')}`);
+    const port = p.buildings.filter(b => insideOf(b).length).map(b => `${b.index}:${insideOf(b).map(cOf).join(',')}`); // этап 50: слоты с дырами — занятые по порядку
     const mem = x.blds.filter(b => b.inside?.length).map(b => `${b.index}:${b.inside!.join(',')}`);
     expect(mem.filter(k => !port.includes(k)).sort(), 'внутри у эталона, нет у порта').toEqual(INSIDE_ONLY_ORACLE[id] ?? []);
     expect(port.filter(k => !mem.includes(k)), 'внутри у порта, нет у эталона').toEqual(PORT_ONLY_INSIDE[id] ?? []);
