@@ -139,10 +139,10 @@ fb39b-farm-inside, пока они сохранялись в провинции 
 
 | Модуль (владелец) | Файл | Коммит | Что |
 |---|---|---|---|
-| realm (этап 10) | `src/realm/province.ts` | 81c2db0a | `setBuildingTribe` (FUN_081b0680) в changeOwner / transferTribe / transferTribeChain |
+| realm (этап 10) | `src/realm/province.ts` | 81c2db0a, 03715265 | `setBuildingTribe` (FUN_081b0680) в changeOwner / transferTribe; в transferTribeChain строка построек удалена как мёртвая (их переводит changeOwner) |
 | economy (этап 7) | `src/economy/work.ts` | aefe6fb6 | `think`: раб с командой без места работы — сброс (cMan_Slave::vslot61) |
 | combat (этап 8) | `src/combat/squad.ts`, `src/combat/orders.ts` | a833c9e8 | `unassignWork`: картинка груза раба 0, только при месте работы; `manMove`: снять с работы (FUN_081c0fb0) |
-| app / sound (этапы 6, 21) | `src/app/sound.ts`, `src/app/session.ts` | e998a21a | `soundActions(actions, state)`: tkhg — «select» на каждого внутри |
+| app / sound (этапы 6, 21) | `src/app/sound.ts`, `src/app/session.ts` | e998a21a, 03715265 (повтор кнопок — без состояния, как было) | `soundActions(actions, state)`: tkhg — «select» на каждого внутри |
 | тест этапа 37 | `tests/feedback-37.test.ts` | 4fe27a7e, abe886a3 | «идти» из здания — снят с работы (было ❓ «остаётся назначен»); «+» ×1 — 794 зажат и стоит (было «входит», ✅ e37-plus1 по save01 после выхода) |
 | combat (этап 8; правка этапа 37) | `src/combat/requests.ts` | b3582523 | `boxedIn` без исключения для постройки-цели (FUN_08153360, ✅ b39-boxed) |
 | e2e этапа 37 | `tests/e2e/feedback-37-game.spec.ts` | abe886a3 | «+» в новой школе: назначен 1, внутри 0 (было [1, 1]) |
