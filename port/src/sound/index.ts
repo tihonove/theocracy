@@ -310,7 +310,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
   function ambient(s: Readonly<GameState>, province: number, f: SoundFrame): void {
     const l = here();
     if (l.view !== 0 && l.view !== 1) return; // число: виды 0/1 (FUN_081d5310)
-    const key = `${province}:${s.edgeFramed === false ? 0 : 1}`; // этап 30: карта с рамкой края и без (бой — без, GameState.edgeFramed) — разные
+    const key = `${province}:${s.edgeFramed === false ? 0 : 1}:${s.mapEdits?.province === province ? s.mapEdits.cells.length : 0}`; // этап 30: карта с рамкой края и без (бой — без, GameState.edgeFramed) — разные; этап 41: и с правками карты (стена М11)
     let t = terrains.get(key);
     if (t === undefined) { t = f.terrain(province); terrains.set(key, t); }
     if (!t) return;

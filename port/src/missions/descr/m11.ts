@@ -4,7 +4,7 @@ import { alive } from '../people.ts';
 import { CASTE, ITEM, dropItem, manByIndex, menIn, placeHero, placeManCfg } from '../body.ts';
 import { BASE, activate, briefing, changeOwner, failOnLeave, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
 import { buildTargets, captureTargets, targetsLeft } from './targets.ts';
-import { fogOnMap, manToCell } from '../../core/index.ts';
+import { editMap, fogOnMap, manToCell, type MapCellEdit } from '../../core/index.ts';
 
 const HERO = { x: 0x47, y: 0x13a, id: 0x11 }; // число: герой каста 0x23 игрока в (0x47, 0x13a), имя 0x11 (Start 0x821dac0)
 const MARK = 1; // число: man+0x28 & 1 — отмеченные люди (метка карты: жрецы Pyrama2 в init.dat ✅ сохранение)
@@ -33,10 +33,19 @@ function keyAtWall(c: MCtx): boolean {
 }
 const sameTile = (c: { x: number; y: number }, tx: number, ty: number): boolean => c.x === tx && c.y === ty;
 
-/** FUN_08215c30: тайлы стены → проход (М12 видит тайл (0x28, 0x60) = 0x19e). Карта в порте статическая — помечается у
- *  М12 (живое поле `tiles`) и событием для вида ❓. */
+/** FUN_08215c30 (cWallDestruct): три клетки карты провинции — байт [0] и тайл u16 [2] пишутся целиком (байт [5] |= 0x80 —
+ *  «перерисовать клетку», FUN_08075040; порт рисует кадр целиком) 📖: (0x28, 0x5f) := 5 / 0x6c, (0x28, 0x60) := 2 / 0x19e,
+ *  (0x29, 0x61) := 5 / 0x65. Затем клетки людей (121, 288) — центр тайла (0x28, 0x60) — и 8 соседей (prov+0x400bc) := тип 2 и
+ *  запись таблицы маршрутов тайла (0x28, 0x60) := 0x7fff («свободно»). Эти 9 клеток людей — ровно клетки людей тайла
+ *  (0x28, 0x60) (таблица DAT_0865a420), а тип клетки людей и барьер TD у порта берутся из байта [0] карты (combat/grid.ts) —
+ *  поэтому правка карты (core/mapedit.ts) даёт и проходимость, и путь ✅ этап 41 d-wall (память эталона до/после). */
+export const WALL_DOWN: readonly MapCellEdit[] = [ // число: FUN_08215c30 — клетки, тип, тайл
+  { x: 0x28, y: 0x5f, type: 5, tile: 0x6c }, // число: FUN_08215c30
+  { x: 0x28, y: 0x60, type: 2, tile: 0x19e }, // число: FUN_08215c30
+  { x: 0x29, y: 0x61, type: 5, tile: 0x65 }, // число: FUN_08215c30
+];
 export function wallDown(c: { s: MCtx['s']; P: MCtx['P']; ctx: MCtx['ctx'] }, prov: number, animated: boolean): void {
-  liveMission(c.s, c.P, M.wallChecker).sub.tiles = 1;
+  editMap(c.s, prov, WALL_DOWN);
   c.ctx.emit({ type: 'wallDestroyed', province: prov, animated });
 }
 

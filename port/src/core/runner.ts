@@ -7,6 +7,7 @@ import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
 import { clockDeltas } from './clock.ts';
 import { stepInPlace } from './step.ts';
+import { mapEditsOf, withMapEdits } from './mapedit.ts';
 import type { ModuleSet, SoundListener, World } from './seams.ts';
 import { PROVINCE_FRAME_US } from './time.ts';
 
@@ -36,7 +37,7 @@ export function createRunner(state: GameState, modules: ModuleSet, params: Param
     queue = [];
     const ev = stepInPlace(state, { dtUs, commands }, modules, params, world);
     if (ev.length) { modules.sound.play(ev, state); onEvents?.(ev); }
-    modules.sound.frame?.(state, dtUs, { listener: r.listener?.() ?? null, terrain: p => world?.terrain(p, state.edgeFramed ?? true) ?? null }); // этап 21; этап 30: край мира — как у такта (step.ts: бой без рамки)
+    modules.sound.frame?.(state, dtUs, { listener: r.listener?.() ?? null, terrain: p => withMapEdits(world?.terrain(p, state.edgeFramed ?? true) ?? null, mapEditsOf(state, p)) }); // этап 21; этап 30: край мира — как у такта (step.ts: бой без рамки)
     return ev;
   };
   const r: Runner = {

@@ -17,7 +17,7 @@
 //      0x3e4…0x3e7 — HTLE_CircleOfMagic;
 //   3) иначе — строка карты (HTLE_ProvinceMap «NULL»).
 
-import type { Man, Province } from '../core/index.ts';
+import type { Man, MapCellEdit, Province } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import {
   BOTTOM_AT, DATE_BOX, JUG_DX, JUG_X0, JUG_Y, manAt, manAtFar, mapWindow, sceneMap, screenToWorld, SIDE_AT, TOP_BAR, TOP_BUTTONS, VIEW_FAR, VIEW_NEAR,
@@ -78,6 +78,8 @@ export interface HelpScreen {
   people?: PeopleOptions;
   /** Мана сфер игрока (кувшины) — племя игрока +0x34 + сфера·4 (FUN_0815a080). */
   mana: readonly number[];
+  /** Правки карты открытой провинции (стена М11; ProvinceScreen.mapEdits, этап 41). */
+  mapEdits?: readonly MapCellEdit[];
 }
 export interface HelpPanels { side: SideState; ctx: PanelCtx; panels: SidePanels }
 
@@ -132,7 +134,7 @@ export function mapHelp(res: Resources, s: HelpScreen, p: Pt): HelpRef {
   const man = s.viewId === VIEW_NEAR ? manAt(p, s.province, s.view, win, s.people ?? {}) : s.viewId === VIEW_FAR ? manAtFar(w, s.province, s.people ?? {}) : null;
   if (man) { const h = manHelp(res, man); if (h) return h; }
   if (s.viewId === VIEW_NEAR) {
-    const c = helpCellAt(w), pm = sceneMap(res, s.province);
+    const c = helpCellAt(w), pm = sceneMap(res, s.province, s.mapEdits);
     if (c && c.x < pm.grid.w && c.y < pm.grid.h) { // число: 0x80bf450 — x < W (+0x10011), y < H (+0x10012)
       const key = tileHelpKey(pm.tiles[pm.grid.w * c.y + c.x + (c.y >> 1)]);
       if (key) return entry(res, key);

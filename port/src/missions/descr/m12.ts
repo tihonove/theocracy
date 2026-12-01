@@ -3,14 +3,17 @@
 import { ACTIVE, COMPLETE, INITIALIZED, M, RESULT, setFlag } from '../handler.ts';
 import { BASE, type MCtx, type MissionDescr } from './base.ts';
 import { wallDown } from './m11.ts';
+import { mapEditsOf } from '../../core/index.ts';
 
 const WALL_TILE = { x: 0x28, y: 0x60 }; // число: тайл (0x28, 0x60) (Check 0x821ed80; в missions.md ошибочно (0x58, 0x60))
 const OPEN_TILE = 0x19e; // число: номер тайла прохода (FUN_08215c30)
 const TILE_MASK = 0xfff; // число: u16 +2 & 0xfff — номер тайла
 
-/** Тайл (0x28, 0x60) = 0x19e: по карте провинции (World.terrain) или по отметке FUN_08215c30 модуля (карта статическая). */
+/** Тайл (0x28, 0x60) = 0x19e — по карте открытой провинции: файл карты (World.terrain) с правками FUN_08215c30
+ *  (core/mapedit.ts; нет карты — только правки). */
 function wallOpen(c: MCtx): boolean {
-  if (c.live.sub.tiles === 1) return true;
+  const e = mapEditsOf(c.s, c.prov).filter(x => x.x === WALL_TILE.x && x.y === WALL_TILE.y).pop();
+  if (e) return (e.tile & TILE_MASK) === OPEN_TILE;
   const t = c.ctx.terrain?.(c.prov);
   if (!t || WALL_TILE.x >= t.w + (WALL_TILE.y & 1) || WALL_TILE.y >= t.h) return false;
   return (t.tiles[t.w * WALL_TILE.y + WALL_TILE.x + (WALL_TILE.y >> 1)] & TILE_MASK) === OPEN_TILE;

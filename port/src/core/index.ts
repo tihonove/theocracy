@@ -20,3 +20,4 @@ export * from './man.ts';
 export * from './walk.ts';
 export * from './gameend.ts';
 export * from './fog.ts';
+export * from './mapedit.ts';
