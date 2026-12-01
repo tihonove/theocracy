@@ -56,6 +56,7 @@ import { FB38B_STATES } from './feedback-38b.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
 import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
+import { VERIFY41G_STATES } from './verify-41g.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -381,6 +382,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...TAILS3_MAGIC_STATES, // этап 40, кусок Г: states/built/tails3-magic.ts (заклинание правой кнопкой в дальнем виде)
   ...FB38B_STATES, // этап 38, строка 20: states/built/feedback-38b.ts (стройка школы — зажать «+»/«−» раба: автоповтор по кадрам)
   ...FB39B_STATES, // этап 39, Б: states/built/feedback-39b.ts (палатка при смене владельца — 10; носильщики; выход всех)
+  ...VERIFY41G_STATES, // этап 41, кусок Г: states/built/verify-41g.ts (чужие постройки у стройки — кольцо засветки; М11 — ключ у чужого)
   ...FB39C_STATES, // этап 39, В: states/built/feedback-39c.ts (выход: mode 3 — предмет, вместимость хижины; приказ и Escape в одном такте — стройка)
 ];
 

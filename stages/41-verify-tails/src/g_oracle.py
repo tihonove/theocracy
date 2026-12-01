@@ -413,6 +413,18 @@ def slice_all():
         log('m3.json')
 
 
+def lab_desc(sid='g-m3'):
+    Dd = L.SC / sid
+    sc = json.loads((Dd / 'scene.json').read_text())
+    files = {'X': Dd / 'before.tsg', 'after': Dd / 'after.tsg'}
+    d = dict(name=f'g41/{sid}', description=f'Этап 41 (кусок Г): {sc["desc"]}. X — сохранение эталона перед сценой (before.tsg), '
+                                             f'after — после прогона эталона (М3 выполнена: 4 видимых Teotitlan живы).',
+             origin='oracle', recreate=f'python3 -I stages/41-verify-tails/src/g_oracle.py m3 && python3 -I stages/41-verify-tails/src/g_oracle.py lab',
+             files={k: dict(file=str(p.relative_to(MAIN / 'work')), sha256=L.sha(p)) for k, p in files.items() if p.exists()})
+    (REPO / 'port/states/battles' / f'g41-{sid}.json').write_text(json.dumps(d, ensure_ascii=False, indent=1) + '\n')
+    log(f'g41/{sid}: {list(d["files"])}')
+
+
 def manifest():
     rows = [f'{L.sha(p)}  {p.relative_to(MAIN)}' for p in sorted(WG.rglob('*')) if p.is_file() and '_in' not in p.parts
             and '_sessions' not in p.parts]
@@ -428,6 +440,8 @@ if __name__ == '__main__':
         run_scene('g-m3')
     elif cmd == 'slice':
         slice_all()
+    elif cmd == 'lab':
+        lab_desc()
     elif cmd == 'manifest':
         manifest()
     else:
