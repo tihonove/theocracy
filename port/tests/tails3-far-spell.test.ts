@@ -10,7 +10,11 @@ import { loadGame, menOf, type Command, type GameState, type Man } from '../src/
 import { buildEnv } from '../src/lab/build-env.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { AppSession } from '../src/app/session.ts';
-import { farOrdersOpts, farOrdersRun } from '../src/app/far-orders-lab.ts';
+import { farOrdersFrame, farOrdersOpts, farOrdersRun } from '../src/app/far-orders-lab.ts';
+import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
+import { parseAddress } from '../src/lab/address.ts';
+import { openSession } from '../src/lab/session.ts';
+import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
 import { ordersAt, rightClickTarget, type OrderCtx } from '../src/app/combat-orders.ts';
 import { spellOrderAt } from '../src/app/magic-orders.ts';
 import { mapWindow, sceneMap, screenFiles, type Pt } from '../src/view/province/index.ts';
@@ -51,6 +55,20 @@ function hoverPt(ctx: OrderCtx, st: GameState, m: Man): Pt {
 const run = (app: AppSession, st: GameState, spell: number, pt: Pt) => farOrdersRun(app, st, farOrdersOpts(new URLSearchParams(`spell=${spell}&order=${pt.x},${pt.y}`)));
 
 describe('дальний вид: заклинание правой кнопкой (FUN_081e0510 → 0x21/0x22)', () => {
+  it('лаборатория: адрес view=far-orders&state=built/<id>&spell=n&order=x,y — кадр и строка с заклинанием (оба состояния)', async () => {
+    const src: StateSource = { files, async work(f) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; }, human: () => null };
+    const cat = buildCatalog(readOracleDescs());
+    for (const id of TAILS3_MAGIC_STATES.map(b => b.id)) {
+      const s = await openSession(cat, src, parseAddress(`view=far-orders&state=built/${id}`));
+      const { ctx } = await scene(id);
+      const foe = s.state.save.game.realm.provinces.items[PROV]!.men[1]!.singles[0]!;
+      const pt = hoverPt(ctx, s.state, foe);
+      const r = await farOrdersFrame(files, s.state, farOrdersOpts(new URLSearchParams(`spell=0&order=${pt.x},${pt.y}`)));
+      expect(r.status).toMatch(new RegExp(`приказ: \\d+ × manMove/cast; заклинание: \\d+: \\d+ → ${foe.index}`));
+      expect(r.f.px.some(v => v !== 0)).toBe(true);
+    }
+  }, 120_000);
+
   it('состояния этапа — в каталоге, дальний вид, жрецы выделены', async () => {
     for (const b of TAILS3_MAGIC_STATES) expect(BUILT_STATES).toContain(b);
     const { st, men } = await scene('t40-far-moon');
