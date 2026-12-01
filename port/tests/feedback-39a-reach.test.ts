@@ -1,0 +1,75 @@
+// Этап 39, реализатор А: FUN_0814fd20 со своей матрицей расстановки — BattleOps.menReach (combat/tactics-ops.ts, waveWindow с
+// isFree, combat/route.ts windowGraph) и связка в ядре (core/step.ts → placeVoidMen → PlaceInferior FUN_081cdb20): нет точного
+// пути от командира к клетке строя — подчинённый встаёт у командира (FUN_08151160 от его клетки) 📖 cProvince.c 0x81cdb20.
+import { describe, expect, it } from 'vitest';
+import {
+  menOf, paramsFromSelap, resolveModules, rngInit, SELAP_PATH, stepInPlace, type BattleOps, type GameState, type Man, type ProvinceTerrain, type SimContext,
+} from '../src/core/index.ts';
+import { battleOps, originalCombat, step } from '../src/combat/index.ts';
+import { originalEconomy } from '../src/economy/index.ts';
+import { provinceTerrain } from '../src/app/terrain.ts';
+import { screenFiles, screenFromState } from '../src/view/province/index.ts';
+import { loadSave, provRes } from './lib/province-frames.ts';
+import { gameFile } from './lib/data.ts';
+
+const HOME = 25; // число: Halls of Freedom
+const params = paramsFromSelap(gameFile(SELAP_PATH));
+async function terrainOf(s: GameState): Promise<ProvinceTerrain> {
+  const { res } = await provRes();
+  await res.load(screenFiles(screenFromState(s, HOME).province));
+  return provinceTerrain(res, s.save.game.realm.provinces.items[HOME]);
+}
+const ctxOf = (t: ProvinceTerrain): SimContext => ({ params, rng: rngInit(), terrain: () => t, emit: () => {} } as unknown as SimContext);
+const ring = (c: { x: number; y: number }) => Array.from({ length: 8 }, (_, d) => step(c.x, c.y, d)); // число: 8 соседей
+
+describe('BattleOps.menReach (FUN_0814fd20, окно 96×96) — настоящий модуль боя', () => {
+  it('путь есть / нет — по СВОЕЙ матрице вызывающего, а не по сетке боя', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrainOf(s);
+    const ops = battleOps(s, HOME, ctxOf(t))!;
+    const leader = s.save.game.realm.provinces.items[HOME].men[0].groups[0].leader;
+    const from = { x: leader.x, y: leader.y };
+    const cells = ops.freePlaces(from, 40, 1, true); // число: свободных клеток сетки боя вокруг командира
+    const dist = (c: { x: number; y: number }) => Math.abs(c.x - from.x) + Math.abs(c.y - from.y);
+    const to = cells.reduce((a, c) => (dist(c) > dist(a) ? c : a));
+    expect(Math.abs(to.x - from.x) + Math.abs(to.y - from.y)).toBeGreaterThan(4); // число: не соседи
+    const all = () => true;
+    expect(ops.menReach!(from, to, all)).toBe(true); // своя матрица пуста — путь есть
+    expect(ops.menReach!(from, to, () => false)).toBe(false); // всё занято — пути нет
+    const wall = new Set(ring(to).map(c => `${c.x},${c.y}`));
+    for (const c of ring(to)) expect(ops.freePlaces(c, 1, 1, true).length).toBeGreaterThan(0); // сетка боя у цели не пуста
+    expect(ops.menReach!(from, to, (x, y) => !wall.has(`${x},${y}`))).toBe(false); // цель окружена людьми своей матрицы
+    // сетка боя (занятость по нынешним местам людей) при этом не мешает: та же цель без стены — путь есть
+    expect(ops.menReach!(from, to, (x, y) => all() && !(x === from.x && y === from.y))).toBe(true);
+  }, 120_000);
+});
+
+describe('связка ядра (step.ts): вход в провинцию — PlaceInferior спрашивает menReach модуля боя', () => {
+  async function enter(reach: boolean | null) {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrainOf(s), p = s.save.game.realm.provinces.items[HOME];
+    const l = p.men[0], g = l.groups[0];
+    const member = l.singles.find(m => !m.workBuilding && !m.building && m.caste !== 25)!; // число: не раб
+    l.singles.splice(l.singles.indexOf(member), 1); g.members.push(member);
+    const far = { x: 60, y: 300 }; // число: клетка строя далеко от командира (подставная GetFormPosOnMap)
+    const asked: [number, number, number, number][] = [];
+    const combat = () => {
+      const c = originalCombat();
+      return { ...c, battleOps: (st: GameState, pr: number, ctx: SimContext): BattleOps | null => {
+        const o = c.battleOps!(st, pr, ctx);
+        return o && { ...o, formPos: (m: Man) => (m === member ? far : o.formPos(m)),
+          menReach: (a, b, f) => { asked.push([a.x, a.y, b.x, b.y]); return reach === null ? o.menReach!(a, b, f) : reach; } };
+      } };
+    };
+    const mods = resolveModules({ combat: 'x', economy: 'original' }, { combat: { x: combat }, economy: { original: originalEconomy } });
+    stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: HOME }] }, mods, params, { terrain: () => t });
+    return { member, leader: g.leader, asked, far };
+  }
+  it('нет пути — у командира; путь есть — у клетки строя; спрошен путь от командира к месту подчинённого', async () => {
+    const no = await enter(false), yes = await enter(true), real = await enter(null);
+    expect(no.asked.length).toBe(1); // число: один подчинённый
+    expect(no.asked[0].slice(0, 2)).toEqual([no.leader.x, no.leader.y]);
+    expect(Math.abs(no.member.x - no.leader.x) + Math.abs(no.member.y - no.leader.y)).toBeLessThan(8); // число: у командира
+    expect(Math.abs(yes.member.x - yes.far.x) + Math.abs(yes.member.y - yes.far.y)).toBeLessThan(8); // число: у клетки строя
+    // настоящий FUN_0814fd20: (60, 300) — вне окна 96×96 от командира → пути нет → у командира
+    expect([real.member.x, real.member.y]).toEqual([no.member.x, no.member.y]);
+  }, 120_000);
+});

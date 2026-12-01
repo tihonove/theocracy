@@ -310,6 +310,9 @@ describe('строка 9: порядок мест выхода', () => {
   it('начальный — статическая инициализация: 55 списков в порядке конструкторов, длины = вызовам ГСЧ эталона до Load ✅ rndshim', () => {
     expect(LEAVE_STATIC_INIT.length).toBe(55); // число: списков (дорожные камни — один)
     const lens = LEAVE_STATIC_INIT.map(n => leavePositions(BUILDING_TYPES.indexOf(n)).length);
+    // ряд серий FUN_081b0410 < FUN_081b0060 до Load у эталона (a/s3/rnd.jsonl, по конструкторам cBldReg_* в порядке вызова)
+    expect(lens).toEqual([28, 40, 88, 16, 16, 16, 16, 46, 52, 100, 76, 64, 88, 76, 106, 76, 64, 64, 88, 76, 64, 46, 52, 64, 40, 58, 40, // число: длины серий эталона
+      34, 52, 40, 46, 58, 52, 34, 28, 28, 64, 52, 64, 34, 46, 34, 28, 34, 28, 28, 34, 46, 34, 28, 64, 16, 28, 34, 46]); // число: длины серий эталона
     expect(lens.reduce((a, b) => a + b, 0)).toBe(2674); // число: вызовов RandomServer до Load у эталона (rnd.jsonl: count 1…2674)
     const o = initialLeaveOrders(), rng = rngInit();
     for (const n of LEAVE_STATIC_INIT) { const t = BUILDING_TYPES.indexOf(n), a = leavePositions(t).map((_, i) => i); mixLeaveOrder(a, rng); expect(o.get(t)).toEqual(a); }
