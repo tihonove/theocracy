@@ -411,3 +411,70 @@ describe('пункт 14: «зажат ли» — запрос к точке у �
     expect(liveOf(m).mv.rsState).toBe(RS.fail); // ✅ +0x14c = 4
   }, 600_000);
 });
+
+// ------------------------------------------------------------------ сплошной проход мутациями (заход 3): границы и ветки
+
+describe('п. 13а: unassignWork — cProvince::vslot61 только при месте работы; cMan_Slave::vslot61 — только у раба', () => {
+  const ctxWith = (b: Building | null) => ({ building: (i: number) => (b && b.index === i ? b : null) }) as never;
+  const bld = (caste: number, n: number) => ({ index: 7, assignedMen: Object.assign(new Array(42).fill(0), { [caste]: n }) }) as unknown as Building; // число: хэндл, каст
+  const man = (caste: number, work: number, shape: number) => ({ caste, workBuilding: work, unkB1: shape }) as never as import('../src/core/index.ts').Man;
+  it('раб без места работы: ничего (картинка груза остаётся)', async () => {
+    const { unassignWork } = await import('../src/combat/index.ts');
+    const m = man(SLAVE, 0, 3); // число: картинка 3 (кукуруза)
+    unassignWork(ctxWith(null), m);
+    expect([m.workBuilding, m.unkB1]).toEqual([0, 3]); // число: без проверки «есть место» картинка стала бы 0 (W19)
+  });
+  it('раб с местом работы: снят, назначенных −1, картинка 0', async () => {
+    const { unassignWork } = await import('../src/combat/index.ts');
+    const b = bld(SLAVE, 2), m = man(SLAVE, 7, 2); // число: двое назначено, картинка 2
+    unassignWork(ctxWith(b), m);
+    expect([m.workBuilding, m.unkB1, b.assignedMen[SLAVE]]).toEqual([0, 0, 1]); // число: 2 − 1
+  });
+  it('назначенных 0 — не уходит в минус; не раб — картинка не трогается', async () => {
+    const { unassignWork } = await import('../src/combat/index.ts');
+    const WOODC = 19; // число: каста лесоруба (cWorker)
+    const b = bld(WOODC, 0), m = man(WOODC, 7, 1); // число: картинка 1
+    unassignWork(ctxWith(b), m);
+    expect([m.workBuilding, m.unkB1, b.assignedMen[WOODC]]).toEqual([0, 1, 0]);
+  });
+});
+
+describe('п. 13а: экономика не трогает раба без работы и без команды', () => {
+  it('свободный раб с картинкой груза ≠ 0 (правка полей) — через 48 кадров картинка та же', async () => {
+    const { app } = await siteWithCarriers();
+    const free = allMen(provOf(app)).find(m => m.caste === SLAVE && !m.workBuilding && !m.building && m.x !== 0xffff)!; // число: на карте
+    free.unkB1 = 3; // число: кукуруза
+    frames(app, STAND);
+    expect(free.unkB1).toBe(3); // без «и есть команда» экономика сбрасывала бы его каждый кадр
+  }, 600_000);
+});
+
+describe('п. 14: boxedIn — свободен хоть один из 8 соседей → не зажат', () => {
+  it.each([0, 1, 2, 3, 4, 5, 6, 7])('свободен только сосед %i — запрос к точке ставится (RS.greedy)', async d => {
+    const { field, put } = await import('./lib/move.ts');
+    const { buildGrid, refreshOccupancy, step, postRequest, RS, liveOf } = await import('../src/combat/index.ts');
+    const f = field(30, 30);
+    const m = put(f, 'Slave', 30, 30);
+    for (let k = 0; k < 8; k++) if (k !== d) { const n = step(30, 30, k); put(f, 'Slave', n.x, n.y); } // число: 8 направлений
+    const p = f.s.save.game.realm.provinces.items[f.province];
+    const g = buildGrid(f.t); refreshOccupancy(g, p);
+    postRequest(g, p, m, { x: 60, y: 60 }); // число: точка вдали
+    expect(liveOf(m).mv.rsState).toBe(RS.greedy);
+  });
+});
+
+describe('п. 13б: звук tkhg — границы «жив»', () => {
+  it('hp 0, умирает (doing 2), призрак (doing 10) — по одному звуку; нет постройки — ни одного', async () => {
+    const { soundActions } = await import('../src/app/sound.ts');
+    const s = start(), i = hallIndex(s), p = s.save.game.realm.provinces.items[i];
+    const b = p.buildings[0], men = p.men[0].singles.slice(0, 4); // число: четверо внутри
+    for (const m of men) { m.building = b.index; b.workers.push(m.index); }
+    men[0].cur[0] = 1; // число: hp 1 — жив
+    men[1].cur[0] = 0; // число: hp 0 — мёртв
+    men[2].doing = 2; // число: умирает
+    men[3].doing = 10; // число: призрак
+    const cmd = (building: number) => ({ type: 'command', command: { type: 'leaveBuilding', tribe: 0, province: i, building } }) as never;
+    expect(soundActions([cmd(b.index)], s).length).toBe(2 + 1 + 1 + 1); // число: живой 2, остальные по 1
+    expect(soundActions([cmd(0x1fff)], s)).toEqual([]); // число: хэндла нет
+  });
+});
