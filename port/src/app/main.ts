@@ -8,10 +8,11 @@ import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SAVE_SLOTS, SCREEN_H, SCREEN_W } from '../view/index.ts';
-import { loadNormalize, parseModuleSpec, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
+import { loadNormalize, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
 import { PLAY_MODULES, REGISTRY } from '../registry.ts';
 import { pageSound } from './sound.ts';
+import { aiChoice, applyAiChoice } from './ai-choice.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { formatCdLine } from '../sound/index.ts';
@@ -53,14 +54,9 @@ async function main(): Promise<void> {
   // этап 43: переключатель ИИ новой партии под экраном (вне canvas) и ?ai=own; не трогали — ИИ набора модулей страницы
   const aiSel = document.getElementById('ai-select') as HTMLSelectElement;
   const aiImpls = Object.keys(REGISTRY.ai ?? {});
-  const aiParam = new URLSearchParams(location.search).get('ai');
-  const pageAi = parseModuleSpec(modules).ai ?? 'stub';
-  if (![...aiSel.options].some(o => o.value === pageAi)) aiSel.insertAdjacentHTML('beforeend', `<option value="${pageAi}">${pageAi} (набор страницы)</option>`);
-  aiSel.value = pageAi;
-  if (aiParam !== null) {
-    if (aiImpls.includes(aiParam)) { app.aiForNewGame = aiParam; aiSel.value = aiParam; }
-    else console.warn(`?ai=${aiParam}: нет такой реализации ИИ (есть: ${aiImpls.join(', ')})`);
-  }
+  const choice = aiChoice(modules, new URLSearchParams(location.search).get('ai'), aiImpls, [...aiSel.options].map(o => o.value));
+  const chosen = applyAiChoice(aiSel, choice, m => console.warn(m), (t, v) => new Option(t, v)); // этап 44: Option, не HTML
+  if (chosen !== null) app.aiForNewGame = chosen;
   aiSel.addEventListener('change', () => { app.aiForNewGame = aiSel.value; aiSel.blur(); }); // клавиши — игре
   // отладочный крючок для Playwright (tests/e2e/flow.spec.ts): только чтение — байты saveGame текущей партии и слотов
   (window as unknown as { __theo: unknown }).__theo = {

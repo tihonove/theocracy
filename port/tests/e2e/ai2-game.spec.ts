@@ -47,3 +47,15 @@ test('play.html без переключателя — ai=original; ?ai=own — �
   await prophecy(page);
   expect((await modules(page))!.ai).toBe('own');
 });
+
+// Этап 44 («Входящие» п. 1): опция «набор страницы» — через Option (текст как есть); неизвестный ?ai= — предупреждение.
+test('play.html: ИИ набора страницы не из списка — опция «(набор страницы)»; неизвестный ?ai= — предупреждение в консоли', async ({ page }) => {
+  const warnings: string[] = [];
+  page.on('console', m => { if (m.type() === 'warning') warnings.push(m.text()); });
+  await menu(page, '/play.html?modules=economy=original,realm=original,ai=toy&ai=nope');
+  const sel = page.locator('#ai-select');
+  await expect(sel).toHaveValue('toy');
+  await expect(sel.locator('option[value="toy"]')).toHaveText('toy (набор страницы)');
+  expect(await sel.locator('option').count()).toBe(3);
+  expect(warnings.some(w => w.startsWith('?ai=nope: нет такой реализации ИИ'))).toBe(true);
+});
