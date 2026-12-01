@@ -346,9 +346,12 @@ describe('этап 50 (К), п. 10: выход по приказу в реаль
     const blocker = put(f, 'Swordsman', first.x, first.y); // число: стоит на первом месте
     const wc = put(f, 'Woodc', 0xffff, 0xffff); // число: без места; работник чужой постройки — выйдет сам (cWorker::vslot52)
     wc.workBuilding = 999; wc.building = hut.index; hut.workers.push(wc.index); hut.menInside = 1; // число: место работы — другая
-    frame(f);
+    // этап 50, п. 13: cWorker::vslot52 — за воротами cMan::Process ((номер + кадр) & 3 = 0, cMan.c 8765) — выходит в кадр ворот
+    for (let k = 0; k < 4 && wc.building; k++) frame(f); // число: ворота — раз в 4 кадра
     expect(wc.building).toBe(0);
-    // экономика — до людей (cProvince::Do): приказ толчка исполнен в том же кадре — MoveTo к соседней клетке
+    // приказ толчка (userCmd «идти» без флага) исполняет кадр стоящего: в том же кадре, если выход — раньше него в обходе людей,
+    // иначе в следующем (этап 50: выход теперь в кадр ворот — его может провести и модуль боя, inBuilding → «выйти»)
+    if (liveOf(blocker).rt.mode !== MODE.move) frame(f);
     expect([liveOf(blocker).rt.mode, Math.abs(liveOf(blocker).mv.destX - first.x) <= 1, Math.abs(liveOf(blocker).mv.destY - first.y) <= 2]).toEqual([MODE.move, true, true]); // число: соседняя клетка
   });
 });

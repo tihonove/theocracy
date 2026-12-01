@@ -71,6 +71,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     dispatch: c => { applyCommand(s, c, mods, ctx); },
     stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
     manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
+    animLength: mods.combat.animLength ? (m, d) => mods.combat.animLength!(m, d) : undefined, // этап 50: ворота cMan::Process у экономики
     manReferenced: mods.combat.referenced ? (st, p, m) => mods.combat.referenced!(st, p, m) : undefined,
     aiRefs: mods.ai.refCount ? (st, p, m) => mods.ai.refCount!(st, p, m) : undefined,
     spellBody: mods.combat.spellBody ? (st, p) => mods.combat.spellBody!(st, p, ctx) : undefined,

@@ -124,6 +124,9 @@ export function speedNow(c: MoveCtx, m: Man): number {
   return v;
 }
 
+/** Шов ядра SimContext.animLength (этап 50): длина анимации (FUN_0809bef0 без ветки «смерть в лесу») — нет — 1. */
+export const animLength = (m: Man, d: number): number => animOf(m, d)?.n ?? 1;
+
 /** FUN_0809bef0: endFrame анимации (смерть в лесу — 12) 📖. */
 function endFrameOf(m: Man, lv: ManCombat, d: number): number {
   if (d === DOING.dying && lv.rt.inForest) return FOREST_DIE_FRAMES;

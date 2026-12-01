@@ -30,8 +30,11 @@ export interface ManWork {
   cmd: { target: number; res1: number; res2: number; stage: number } | null;
   /** Куда идёт: здание (хэндл) или клетка людей; null — стоит. */
   goal: { building: number } | { x: number; y: number } | null;
-  /** Шаг: накопитель +0x168 и кадр анимации +0x120 (шаг кончается при frame ≥ E). */
+  /** Шаг: накопитель +0x168 и кадр анимации +0x120 (шаг кончается при frame ≥ E; стоящий — +1 за кадр). */
   stepAcc: number; frame: number;
+  /** Длина текущей анимации +0x121 (endFrame): у идущего — E, у стоящего — анимация стояния касты (шов animLength);
+   *  нет — ещё не считана (этап 50: ворота логики cMan::Process). */
+  end?: number;
   /** Скорость шага (+0x166), считается перед шагом (Man_UpdateSpeed). */
   speed: number;
   /** «Выйти из здания» (userCmd 5). */
@@ -106,7 +109,16 @@ let moveToward: MoveToward = greedyToward;
 /** Подставить свой поиск пути (этап 8). */
 export function setMoveToward(f: MoveToward): void { moveToward = f; }
 
-const workOf = (m: Man): ManWork => (m.work ??= { cmd: null, goal: null, stepAcc: 0, frame: E, speed: 0, leave: false });
+// Вход (Man_PlaceOnMap → Man_GoToWork → SetDoing(0)): кадр анимации 0, длина — анимации стояния (ставится в первом кадре)
+const workOf = (m: Man): ManWork => (m.work ??= { cmd: null, goal: null, stepAcc: 0, frame: 0, speed: 0, leave: false });
+const GATE_MASK = 3; // число: (index + кадр) & 3 — ворота cMan::Process (cMan.c 8765)
+/** FUN_0809bf60 SetDoing(0) 📖: длина — анимации стояния; кадр := 0, если старая кончилась, человек шёл или длина сменилась. */
+function standUp(m: Man, w: ManWork, ctx: SimContext): void {
+  const old = w.end ?? 0;
+  w.end = ctx.animLength?.(m, 0) ?? 1; // число: doing 0 — стоит; нет шва — длина 1
+  if (old <= w.frame || m.doing !== 0 || old !== w.end) w.frame = 0;
+  m.doing = 0;
+}
 
 /** Скорость: байт касты +0x34 × местность (SPEED_PERCENT_IN_FOREST/SWAMP/DESERT) / 100 (Man_GetTerrainSpeed 0x8099400,
  *  у работников бонуса бега нет) 📖. Нет карты — по касте. */
@@ -326,12 +338,19 @@ function think(st: GameState, province: number, p: Province, m: Man, ctx: SimCon
  *  следующий шаг к цели 📖 (путь — шов moveToward ❓). */
 function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
   const w = workOf(m);
+  w.end ??= ctx.animLength?.(m, 0) ?? 1; // число: doing 0 — стоит; нет шва — 1
   if (m.doing === DOING_WALK) {
     w.stepAcc += (E * ((m.dir & 1) ? ODD_STEP : 1) * w.speed) >> STEP_SHIFT;
     while (w.stepAcc >= STEP_FULL) { w.stepAcc -= STEP_FULL; w.frame++; }
     if (w.frame < E) return;
-    m.doing = 0;
+  } else {
+    // ворота cMan::Process 0x80a0c60 (cMan.c 8749…8769) 📖, ✅ a/s3, c/walk (этап 50, п. 13): стоящий — кадр анимации +1; в простое
+    // (mode 6 status 0xd — цели нет) без приказа (userCmd — здесь «выйти») логика только в кадр, где (номер + кадр) & 3 = 0,
+    // или когда анимация стояния кончилась
+    w.frame++;
+    if (w.frame < w.end && !w.goal && !w.leave && ((m.index + w.frame) & GATE_MASK) !== 0) return;
   }
+  standUp(m, w, ctx); // FUN_0809bf60(this, 0) в начале логики
   think(st, province, p, m, ctx);
   if (!w.goal || m.building !== 0 || m.x === NO_POS) return;
   const g = w.goal;
@@ -346,7 +365,7 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
   w.speed = speedOf(m, province, ctx);
   if (w.speed <= 0) { w.goal = null; return; }
   m.x += dx; m.y += dy; m.dir = dir; m.doing = DOING_WALK;
-  w.stepAcc = STEP_START; w.frame = 0;
+  w.stepAcc = STEP_START; w.frame = 0; w.end = E;
 }
 
 /** Шаг идущего работника для вида (сдвиг между клетками FUN_080997e0, кадр анимации): кадр +0x120, длина E (константа

@@ -2,6 +2,7 @@
 // движение, поиск пути, приказы Move/MoveToBuilding/Leave/Stop/Guard и кадр людей провинции (кусок Г); бой в кадре, конец боя, захват, капитуляция, отряд и строй, предметы — кусок Д.
 import type { CombatModule } from '../core/index.ts';
 import { combatFrame, ordered, spellBody, stepToward } from './frame.ts';
+import { animLength } from './move.ts';
 import { combatCommand } from './orders.ts';
 import { teamCommand } from './team.ts';
 import { dragonCommand } from './dragon.ts';
@@ -11,7 +12,7 @@ import { enterHooks } from './enter.ts';
 
 /** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
 export function originalCombat(): CombatModule {
-  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, spellBody, battleOps, referenced: referencedIn, ...enterHooks, command: (s, c, ctx) => dragonCommand(s, c, ctx) || teamCommand(s, c, ctx) || combatCommand(s, c, ctx) };
+  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx), stepToward, ordered, animLength, spellBody, battleOps, referenced: referencedIn, ...enterHooks, command: (s, c, ctx) => dragonCommand(s, c, ctx) || teamCommand(s, c, ctx) || combatCommand(s, c, ctx) };
 }
 
 export * from './castes.gen.ts';

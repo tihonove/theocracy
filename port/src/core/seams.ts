@@ -29,6 +29,10 @@ export interface SimContext {
   /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
    *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
   readonly manOrdered?: (man: Man) => boolean;
+  /** Длина анимации (endFrame +0x121, FUN_0809bef0: строк .idx касты по shape +0xb1 и doing) — шов модуля боя
+   *  CombatModule.animLength (таблица анимаций у него), этап 50: ворота логики cMan::Process у людей экономики. Нет — 1
+   *  (анимация кончается каждый кадр, логика идёт каждый кадр). */
+  readonly animLength?: (man: Man, doing: number) => number;
   /** На человека провинции есть ссылки живых в памяти (manRefs ≠ 0; шов CombatModule.referenced, этап 20). Нет — ссылок нет. */
   readonly manReferenced?: (s: GameState, province: number, man: number) => boolean;
   /** Сколько ссылок cManREF на человека провинции держат узлы ИИ (cAIMan боевого ИИ, +0xc; шов AiModule.refCount, этап 26).
@@ -341,6 +345,8 @@ export interface CombatModule extends SimModule {
   stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
   /** Человек занят приказом боя (SimContext.manOrdered). */
   ordered?(man: Man): boolean;
+  /** Длина анимации человека (SimContext.animLength, этап 50). */
+  animLength?(man: Man, doing: number): number;
   /** Ссылки живых на человека провинции (SimContext.manReferenced): призрак со ссылками не удаляется. */
   referenced?(s: GameState, province: number, man: number): boolean;
   /** Люди провинции для заклинаний (SimContext.spellBody, этап 9). Нет карты — null. */
