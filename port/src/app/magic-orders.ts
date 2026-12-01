@@ -5,7 +5,9 @@
 //   правая кнопка (ближний и дальний вид, FUN_081e0510 событие 2) — обычный приказ этапа 8 (combat-orders.ts) и за ним команда
 //     заклинания 0x21/0x22 всем выделенным колдунам с подходящим типом цели (spellOrderAt; этап 40, кусок Г — до него: только
 //     ближний вид, только один выделенный, вместо обычного приказа, цель — человек в клетке под точкой);
-//   после каждого приказа spellNo := 0 (vslot31) — выбор возвращается на первую кнопку.
+//   после каждого приказа vslot31: spellNo := 0 — выбор возвращается на первую кнопку; у жреца Природы (cMan_JudasPriest4::vslot31
+//     0x824f7c0) spellNo := 0xff — выбора нет, правая кнопка дальше — только «идти» ✅ v41-jag-follow (spellNo −1 после Nature6, правый
+//     щелчок — userCmd 1); этап 41, кусок В.
 // spellNo (Man +0x1b4) в .tsg нет и в живом состоянии ядра не хранится: его держит приложение (SpellSelection) ❓ — у
 // оригинала поле человека; после загрузки — 0 (как у нового жреца ✅ кадр priest этапа 14).
 // Несколько выделенных: кнопка выбирает всем знающим это заклинание, без цели — колдуют все; правая кнопка — тоже все (FUN_081c23c0 /
@@ -16,8 +18,14 @@ import { AIM, aimOf, knowsSpell, spellInfo, spellOfButton } from '../magic/index
 import { inGrid, manCellToMapCell, menOnMap, sameSide, type Pt, type Rect } from '../view/province/index.ts';
 import { rightClickTarget, selectedOwn, type OrderCtx } from './combat-orders.ts';
 
-/** Выбранная кнопка заклинания по человеку (Man.index → 0…5); нет — 0. */
+/** Выбранная кнопка заклинания по человеку (Man.index → 0…5; −1 — нет выбора, spellNo 0xff); нет записи — 0. */
 export type SpellSelection = Map<number, number>;
+
+const C_NATURE_PRIEST = 23; // число: каста cMan_JudasPriest4 (жрец Природы)
+const NO_SPELL = -1; // число: spellNo 0xff (signed char) — нет выбора
+/** vslot31 после приказа: cMan::vslot31 0x80ad1c0 — 0xff, но жрецы Солнца, Луны, Звёзд, Души, вампиры, иезуит переопределяют —
+ *  0; жрец Природы (cMan_JudasPriest4::vslot31 0x824f7c0) — 0xff 📖 ✅ v41-jag-follow. Прочие касты не колдуют. */
+export const afterOrder = (m: Man): number => (m.caste === C_NATURE_PRIEST ? NO_SPELL : 0);
 
 const TRIBE_ITEMS = 9, CASTE_MITEM = 5; // число: племя 9 — предметы на карте; каста 5 — cMitemObj
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing
@@ -44,7 +52,7 @@ export function spellButton(c: OrderCtx, men: readonly number[], button: number,
     sel.set(m.index, button);
     if (aimOf(no) === AIM.none) {
       out.push({ type: 'cast', tribe: c.playerTribe, province: c.index, caster: m.index, spell: no });
-      sel.set(m.index, 0); // vslot31: spellNo := 0 после приказа
+      sel.set(m.index, afterOrder(m)); // vslot31 после приказа
     }
   }
   return out;
@@ -88,7 +96,7 @@ export function spellOrderAt(c: OrderCtx, men: readonly number[], pt: Pt, view: 
       else if (aim === AIM.point) cmd = { ...base, x: under.x, y: under.y };
     } else if (aim === AIM.point) cmd = { ...base, x: cell.x, y: cell.y };
     if (!cmd) continue;
-    sel.set(m.index, 0); // vslot31
+    sel.set(m.index, afterOrder(m)); // vslot31
     out.push(cmd);
   }
   return out;
