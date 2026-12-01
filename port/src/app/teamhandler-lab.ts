@@ -16,13 +16,13 @@ import type { LabView } from '../lab/views.ts';
 import { panelLabCtx, panelLabOpts, type PanelLabOpts } from './panels/lab.ts';
 import { provinceLabOpts } from './lab-views.ts';
 import { AppSession } from './session.ts';
-import { teamDragMan, teamHelpText, teamViewOf, type TeamWin } from './teamhandler.ts';
+import { teamDragMan, teamHelpText, teamThumbsAt, teamViewOf, type TeamWin } from './teamhandler.ts';
 
-export interface TeamLabOpts extends PanelLabOpts { leader?: number; at?: { x: number; y: number }; blink?: boolean; drag?: number }
+export interface TeamLabOpts extends PanelLabOpts { leader?: number; at?: { x: number; y: number }; blink?: boolean; drag?: number; ldrY?: number; lonelyY?: number }
 
 export function teamLabOpts(q: URLSearchParams): TeamLabOpts {
   const at = (q.get('at') ?? '').split(',').map(Number), num = (k: string) => { const v = Number(q.get(k)); return q.get(k) !== null && Number.isFinite(v) ? v : undefined; };
-  return { ...panelLabOpts(q, provinceLabOpts(q)), leader: num('leader'), drag: num('drag'), blink: q.get('blink') === '1',
+  return { ...panelLabOpts(q, provinceLabOpts(q)), leader: num('leader'), drag: num('drag'), blink: q.get('blink') === '1', ldrY: num('ldry'), lonelyY: num('lonelyy'),
     at: q.get('at') && at.length === 2 && at.every(Number.isFinite) ? { x: at[0]!, y: at[1]! } : undefined }; // число: 2 — x,y
 }
 
@@ -34,7 +34,8 @@ export async function teamLabRender(files: FileSource, state: GameState, o: Team
   const app = await apps.get(files)!;
   const c = panelLabCtx(app, state, 'panel-info', o);
   await app.res.load(teamFiles());
-  const win: TeamWin = { leader: o.leader ?? 0, drag: o.drag ?? 0, blink: !!o.blink, ldrScroll: 0, lonelyScroll: 0 };
+  const win0: TeamWin = { leader: o.leader ?? 0, drag: o.drag ?? 0, blink: !!o.blink, ldrScroll: 0, lonelyScroll: 0 };
+  const win = teamThumbsAt(c, state, win0, o.ldrY, o.lonelyY); // этап 40: бегунки ползунков (ldry=, lonelyy= — y бегунка)
   const v0 = teamViewOf(state, c.province, c.tribe, win), help = o.at ? teamHelpText(c, v0, o.at.x, o.at.y) : null;
   const v = { ...v0, help };
   const f = createFrame();
@@ -62,7 +63,7 @@ const query = (): URLSearchParams => new URLSearchParams(globalThis.location?.se
 export function teamLabView(frameInto: FrameInto): LabView {
   return {
     id: 'teamhandler',
-    title: 'окно построений TeamHandler (leader=№, at=x,y, blink=0|1, drag=№) — этап 32',
+    title: 'окно построений TeamHandler (leader=№, at=x,y, blink=0|1, drag=№, ldry=y, lonelyy=y — бегунки) — этапы 32, 40',
     render(el, s) {
       const o = teamLabOpts(query());
       void frameInto(el, async () => {

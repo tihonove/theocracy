@@ -24,8 +24,10 @@
 //     подписчик — cVOManPanel (радио строя боковой панели, cVOManPanel.c Subscribe); панель порта берёт +0x1bc каждый кадр 📖.
 //   Радио шаблонов (DAT_08646854): 0x2e ChangeDefFormation(лидер, шаблон, активная сетка) (teamLayout); повторное нажатие
 //     нажатой — индекс 6 → шаблон нажатой (+0xf0) — то же.
-//   Ползунки окон (cVOSlider / cVODragBox) рисуются, но не тащатся — прокрутка списков (больше 7 командиров, 170
-//     «одиноких») в порте не сделана ❓.
+//   Ползунки окон (cVOSlider / cVODragBox; этап 40): бегунок тащится — нажатие левой в бегунке (cVODragBox::Process), движение —
+//     y бегунка в [0, высота ползунка − высота бегунка], значение = YY·max/0xffff пикселей, клиент окна в y = −значение (окно
+//     лидеров — cVOLdrWindow::Notify 0x8185d50, «одиноких» — cVOInfWindow::Notify 0x8187ed0); отпускание — не взят. Формулы —
+//     view/panels/windows/teamhandler.ts (teamSlideValue, teamScrollMax) ✅ память эталона e40-team.
 //   Выход: Exit, Escape (eKeyCode 1), t (0x1f) — у живого лидера, ведущего строй, 0x33 AssembleFormation (teamAssemble);
 //     после окна FUN_081e71e0: «труба» {4, 1, племя} и cProvince vtable+0x40(лидер) — порт: выделение := лидер окна (✅ память
 //     эталона после Exit: SelectedMen = [герой], tests/team-window-oracle.test.ts; разбор «трубы» 1 не сделан).
@@ -37,7 +39,7 @@ import type { InputEvent } from '../input/index.ts';
 import type { PanelCtx } from '../view/panels/index.ts';
 import { manClass } from '../view/panels/province/man.ts';
 import { MAN_CLASSES } from '../view/panels/province/tables.gen.ts';
-import { TH_GRID, TH_INF, TH_LDR, teamFocusPath, teamRects, teamTree, type TeamView } from '../view/panels/windows/index.ts';
+import { TH_FILES, TH_GRID, TH_INF, TH_LDR, teamFocusPath, teamRects, teamScrollMax, teamSlideValue, teamThumbAt, teamThumbBound, teamTree, type TeamView } from '../view/panels/windows/index.ts';
 
 export const TEAM_KEY = 0x1f; // число: eKeyCode t (FUN_081e2330 case 0x1f)
 const KEY_ESC = 1; // число: eKeyCode Escape (цикл FUN_08180230: сообщение 8, код 1 или 0x1f)
@@ -46,13 +48,17 @@ const LEFT = 0; // число: левая кнопка
 const DYING = 2, GHOST = 10; // число: doing 2 / 10
 const LONELY_PAD = 3; // число: cVOInfWndClient::vslot2 — (x − 3), (y − 3)
 
-/** Состояние окна (оболочка): лидер окна и кого тащат (Man.index; 0 — нет), фаза мигания, прокрутки. */
+/** Состояние окна (оболочка): лидер окна и кого тащат (Man.index; 0 — нет), фаза мигания, прокрутки; бегунки ползунков (y) и
+ *  взятый бегунок (этап 40; нет — вверху, не взят). */
 export interface TeamWin {
   leader: number;
   drag: number;
   blink: boolean;
   ldrScroll: number;
   lonelyScroll: number;
+  ldrThumb?: number;
+  lonelyThumb?: number;
+  slide?: { which: 'ldr' | 'lonely'; grab: number } | null;
 }
 
 const alive = (m: Man | null | undefined): m is Man => !!m && (m.cur[0] ?? 0) > 0 && m.doing !== DYING && m.doing !== GHOST;
@@ -98,6 +104,7 @@ export function teamViewOf(s: GameState, province: number, tribe: number, w: Tea
     leaders: (list?.groups ?? []).map(g => g.leader).filter(m => alive(m) && soldier(m)),
     leader, leads, lonely, grid, gridNo, template, inferiors: group?.members.length ?? 0,
     templates: FORMATION_TEMPLATES, blink: w.blink, help, ldrScroll: w.ldrScroll, lonelyScroll: w.lonelyScroll,
+    ldrThumb: w.ldrThumb ?? 0, lonelyThumb: w.lonelyThumb ?? 0,
   };
 }
 
@@ -136,6 +143,10 @@ export function teamInput(c: PanelCtx, w: TeamWin, e: InputEvent, fired: readonl
     }
   }
   if (e.kind === 'key' && (e.code === KEY_ESC || e.code === TEAM_KEY)) close = true;
+  // этап 40: бегунки ползунков (cVODragBox::Process): взять / тащить / отпустить
+  if (e.kind === 'down' && e.button === LEFT) { const t = teamThumbAt(c, v, e.x, e.y); if (t) win.slide = { which: t.which, grab: t.grab }; }
+  else if (e.kind === 'move' && win.slide) win = teamSlide(c, v, win, e.y);
+  else if (e.kind === 'up' && e.button === LEFT && win.slide) win.slide = null;
   const path = e.kind === 'down' || e.kind === 'up' ? teamFocusPath(teamTree(c, v), e.x, e.y).map(n => n.id) : [];
   const focus = path.at(-1);
   const R = teamRects(c, v);
@@ -170,6 +181,26 @@ export function teamInput(c: PanelCtx, w: TeamWin, e: InputEvent, fired: readonl
   }
   if (close && L && alive(L) && v.leads) commands.push({ type: 'teamAssemble', ...base, leader: L.index });
   return { win, commands, close };
+}
+
+/** Движение взятого бегунка: y бегунка (Bound), значение ползунка — прокрутка клиента (этап 40). */
+function teamSlide(c: PanelCtx, v: TeamView, w: TeamWin, y: number): TeamWin {
+  const sl = w.slide!, R = teamRects(c, v), r = sl.which === 'ldr' ? R.ldrSlider : R.lonelySlider;
+  const db = c.res.image(TH_FILES.dragbox), span = r.h - db.height;
+  const t = teamThumbBound(y - r.y - sl.grab, span), value = teamSlideValue(t, span, teamScrollMax(v, sl.which));
+  return sl.which === 'ldr' ? { ...w, ldrThumb: t, ldrScroll: value } : { ...w, lonelyThumb: t, lonelyScroll: value };
+}
+
+/** Окно с бегунками в y (лаборатория, этап 40): бегунок прижат к ползунку, прокрутка — по нему (как после перетаскивания). */
+export function teamThumbsAt(c: PanelCtx, s: GameState, w: TeamWin, ldrY?: number, lonelyY?: number): TeamWin {
+  let out = w;
+  for (const [which, y] of [['ldr', ldrY], ['lonely', lonelyY]] as const) {
+    if (y === undefined) continue;
+    const v = teamViewOf(s, c.province, c.tribe, out), R = teamRects(c, v), r = which === 'ldr' ? R.ldrSlider : R.lonelySlider;
+    out = teamSlide(c, v, { ...out, slide: { which, grab: 0 } }, r.y + y);
+    out = { ...out, slide: null };
+  }
+  return out;
 }
 
 /** Выделение после окна (FUN_081e71e0: снять выделение, vtable+0x40 — лидер окна ✅ память эталона после Exit). */
