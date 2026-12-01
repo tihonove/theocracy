@@ -289,8 +289,9 @@ describe('ReplaceToSmallMap: ещё ветки', () => {
     }
   });
   it('рамка пуста (поле 40 × 40) — Man_Die: HP 0 (без контекста боя)', () => {
-    const m = run(10, 10, undefined, 40, 40); // число: клетки, поле
-    expect([m.cur[0], m.x, m.y]).toEqual([0, at(10, 10).x, at(10, 10).y]); // число: мёртв и на месте
+    const f = field(40, 40), m = put(f, 'Swordsman', 30, 30); // число: поле; клетка людей не в центре клетки карты (10, 10)
+    replaceToSmallMap(gridFor(f.s, f.province, f.world.terrain)!, m, null);
+    expect([m.cur[0], m.x, m.y]).toEqual([0, 30, 30]); // число: мёртв и на месте (в центр (31, 30) не переносится)
   });
   it('перенесённый: подклетка по новой клетке, +0x100 = 0', () => {
     const m = run(10, 100, (_f, x) => { x.unk100 = 629; x.unkF8 = 0xff; x.voidPosReason = 2; }); // число: прежние значения
@@ -332,18 +333,16 @@ describe('расстановка: матрица людей пуста в нач
     placeVoidMen(s.save, HOME, t, undefined, { takeWorker: (b, m) => { m.building = b.index; return true; }, menReach: () => true });
     expect([lone.x, lone.y]).toEqual([w.x, w.y]); // проходы ставят одиночку первым — клетка свободна
   });
-  it('мёртвый работник, не взятый в постройку, клетку не занимает (Man_PlaceOnMap: только живой)', async () => {
-    const run = async (dead: { x: number; y: number } | null) => {
-      const s = loadSave('5-core/saves/s6-year/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
-      const slaves = p.men[0].singles.filter(m => m.caste === SLAVE && m.workBuilding === 629); // число: рабы лесопилки
-      const d = slaves[0], first = slaves[1];
-      d.cur[0] = 0; d.building = 0; d.x = dead?.x ?? 0xffff; d.y = dead?.y ?? 0xffff; // число: мёртвый; без места — 0xffff
-      placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => false, menReach: () => true });
-      return { x: first.x, y: first.y };
-    };
-    const base = await run(null); // мёртвый без места: второй раб — в клетке T у лесопилки
-    expect(await run(base)).toEqual(base); // мёртвый лежит в T — T не занята
+  it('мёртвый работник, не взятый в постройку, клетку не занимает (Man_PlaceOnMap: только живой) — следующий встаёт в ту же', async () => {
+    const s = loadSave('5-core/saves/s6-year/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const slaves = p.men[0].singles.filter(m => m.caste === SLAVE && m.workBuilding === 629); // число: рабы лесопилки
+    const d = slaves[0], next = slaves[1];
+    d.cur[0] = 0; d.building = 629; // число: мёртвый внутри — выселяется, FUN_081ce810 ставит и его
+    placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => false, menReach: () => true });
+    expect(d.x).not.toBe(0xffff); // число: место есть
+    expect([next.x, next.y]).toEqual([d.x, d.y]); // его клетка на матрице свободна
   });
+
 });
 
 describe('расстановка: ещё ветки ядра (мёртвые, режим без шва экономики, подчинённые из постройки)', () => {
@@ -362,6 +361,15 @@ describe('расстановка: ещё ветки ядра (мёртвые, р
     placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => false, menReach: () => true });
     expect(d.x).not.toBe(0xffff); // число: место есть
     expect([d.voidPosReason, d.unk100]).toEqual([3, 0]); // число: «стоит»
+  });
+  it('без шва экономики (по-старому): мёртвый подчинённый из постройки места не получает', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const l = p.men[0], g = l.groups[0];
+    const member = l.singles.find(m => !m.workBuilding && !m.building && m.caste !== SLAVE)!;
+    l.singles.splice(l.singles.indexOf(member), 1); g.members.push(member);
+    member.building = 629; member.cur[0] = 0; // число: мёртвый внутри лесопилки
+    placeVoidMen(s.save, HOME, t);
+    expect([member.x, member.y]).toEqual([0xffff, 0xffff]); // число: без места
   });
   it('без шва экономики (по-старому): работник этой провинции без места (из Realm, причина 1) ставится проходом по касте', async () => {
     const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
