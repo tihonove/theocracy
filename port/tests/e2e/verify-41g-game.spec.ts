@@ -3,10 +3,13 @@
 //     эталона, g_oracle.py start); Building Panel → Lumberyard → (320, 500): стройка светлая (21). Щелчок по стройке — её
 //     панель; по рабу — панель людей; правый по земле и по стройке — панель людей остаётся (0x2a шлёт только левая), раб
 //     назначен на стройку (0x1a — «в здание», сетка эталона rclick.json).
-//  2) g41/g-m3 (before.tsg эталона): время → брифинг М3 (Ok) → автовход в 28 → рамка вокруг своих мечников → правый щелчок по
+//  2) g41/g-m3 (before.tsg эталона; подмостки — 10 мечников у начала пути вора): время → брифинг М3 (Ok) → автовход в 28 → F2,
+//     рамка вокруг своих мечников → правый щелчок по
 //     вору (повторно, пока жив) → успех М3: Teotitlan, которых игрок не видит (туман ядра, засада), гибнут, видимые живы — как
 //     у эталона (34 / 4 при его расстановке; здесь места свои — проверяем, что погибли только невидимые в кадре успеха).
+import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { loadGame, saveGame } from '../../src/core/index.ts';
 
 const W = 'window';
 const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
@@ -147,6 +150,14 @@ test('кр. 14, g41/g-m3: М3 — вор убит, невидимые Teotitlan 
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
   const file = info.outputPath('g-m3.tsg');
   await dl.saveAs(file);
+  { // подмостки входа (не правка порта): 10 мечников игрока в 28 — у начала пути вора (158, 248), иначе по пути их перебивают
+    // воины Teotitlan, и вор доходит (М3 — провал); места в сохранении расстановка при входе не меняет
+    const s = loadGame(new Uint8Array(readFileSync(file)));
+    const p = s.save.game.realm.provinces.items[28]; // число: провинция М3
+    const sw = p.men[0].singles.filter(m => m.caste === 26).slice(-10); // число: мечники, добавленные `man swordsman 0 10` (в конце)
+    sw.forEach((m, i) => { m.x = 154 + (i % 5) * 2; m.y = 250 + Math.trunc(i / 5) * 2; m.building = 0; }); // число: клетки у (158, 248)
+    writeFileSync(file, saveGame(s));
+  }
   await page.goto('/play.html?mute');
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
   await page.locator('#open-tsg').setInputFiles(file);
@@ -170,25 +181,32 @@ test('кр. 14, g41/g-m3: М3 — вор убит, невидимые Teotitlan 
   expect(l.where).toBe(28);
   const foes0 = l.foes.length;
   expect(foes0).toBe(38); // ✅ misi003: 38 воинов Teotitlan (С2 этапа 12)
-  // рамка вокруг своих мечников (их место у входа — на экране после автовхода), правый щелчок по вору
-  for (let k = 0; k < 40 && l.complete === 0; k++) { // число: до ≈ 6 мин погони
-    const v = l.view!, xs = l.own.map(o => o[1] * 32 - 16 * (o[2] & 1) + 16 - v.x), ys = l.own.map(o => o[2] * 10 - v.y + WIN_Y); // число: клетка людей → экран
-    const on = xs.map((x, i) => [x, ys[i]]).filter(([x, y]) => x > 10 && x < 620 && y > 50 && y < 560);
-    if (on.length) {
-      const x0 = Math.max(5, Math.min(...on.map(o => o[0])) - 20), x1 = Math.min(625, Math.max(...on.map(o => o[0])) + 20); // число: запас рамки
-      const y0 = Math.max(45, Math.min(...on.map(o => o[1])) - 40), y1 = Math.min(565, Math.max(...on.map(o => o[1])) + 10); // число: запас рамки
+  // дальний вид (видно и мечников у входа, и вора): рамка вокруг своих мечников, правый щелчок по вору — пока жив
+  { const c = await pt(page, 300, 300); await page.mouse.move(c.x, c.y); }
+  await page.keyboard.press('F2');
+  await expect.poll(async () => ev<number>(page, `(${W}).theo.shell.prov.viewId`)).toBe(1);
+  const far = (x: number, y: number, v: { x: number; y: number }) => ({ // число: клетка людей → мир ближнего (32 × 10) → дальнего (× 18/96, × 12/60)
+    x: Math.trunc(((x * 32 - 16 * (y & 1) + 16) * 18) / 96) - v.x, y: Math.trunc((y * 10 * 12) / 60) - v.y + WIN_Y });
+  let picked = false;
+  for (let k = 0; k < 90 && l.complete === 0; k++) { // число: до ≈ 4 мин погони
+    l = await m3look(page);
+    const v = (await prov(page)).view;
+    if (!picked) {
+      const sw0 = await page.evaluate(() => { const t = (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: { men: { singles: M[]; groups: { leader: M; members: M[] }[] }[] }[] } } } } } } } }).theo;
+        const p = t.game.state.save.game.realm.provinces.items[28]; // число: провинция М3
+        return [...p.men[0].singles, ...p.men[0].groups.flatMap(g => [g.leader, ...g.members])].filter(m => m.caste === 26 && m.cur[0] > 0 && m.building === 0).map(m => [m.x, m.y]); }); // число: мечники игрока
+      const on = sw0.map(([x, y]) => far(x, y, v));
+      const x0 = Math.max(5, Math.min(...on.map(o => o.x)) - 6), x1 = Math.min(625, Math.max(...on.map(o => o.x)) + 6); // число: запас рамки
+      const y0 = Math.max(45, Math.min(...on.map(o => o.y)) - 8), y1 = Math.min(565, Math.max(...on.map(o => o.y)) + 4); // число: запас рамки
       await dragAt(page, x0, y0, x1, y1);
+      picked = (await prov(page)).men.length > 0;
     }
     const th = l.thief[0];
-    if (th) {
-      const tx = th[1] * 32 - 16 * (th[2] & 1) + 16 - v.x, ty = th[2] * 10 - v.y + WIN_Y - 12; // число: тело — 12 пикс. выше ног
-      if (tx > 10 && tx < 620 && ty > 50 && ty < 560) await clickAt(page, tx, ty, 'right');
-      else { // вор за краем — камера к нему стрелками
-        const key = tx < 10 ? 'ArrowLeft' : tx >= 620 ? 'ArrowRight' : ty < 50 ? 'ArrowUp' : 'ArrowDown';
-        await page.keyboard.down(key); await page.waitForTimeout(400); await page.keyboard.up(key);
-      }
+    if (th && picked) {
+      const q = far(th[1], th[2], v);
+      if (q.x > 4 && q.x < 625 && q.y > 40 && q.y < 565) await clickAt(page, q.x, q.y - 1, 'right');
     }
-    await page.waitForTimeout(8000);
+    await page.waitForTimeout(2500);
     l = await m3look(page);
   }
   expect(l.complete).toBe(1); // успех М3
