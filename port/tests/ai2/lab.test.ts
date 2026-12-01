@@ -5,7 +5,7 @@
 // Снимки (регрессия картинки): таблицы вида и sha256 кадра — tests/__snapshots__/ai2-lab/.
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { loadGame, saveGame } from '../../src/core/index.ts';
+import { buildingName, loadGame, saveGame } from '../../src/core/index.ts';
 import { ai2Camera, ai2Journal, ai2Province, ai2TablesHtml, ai2Tribe, commandText, ownProvinceList } from '../../src/app/ai2-lab.ts';
 import { provinceLabFrame } from '../../src/app/lab-views.ts';
 import { buildCatalog, type StateSource } from '../../src/lab/catalog.ts';
@@ -40,6 +40,13 @@ describe('состояния своего ИИ в каталоге (states/built
       if (b.id !== 'ai2-start') expect(AI2_STATE_TRIBE[b.id], b.id).toBeGreaterThan(0);
     }
   });
+  it('ai2-no-stores: у племени 4 нет ни одного неснесённого склада; у прочих склады есть', async () => {
+    const s = await open('ai2-no-stores');
+    const P = s.state.save.game.realm.provinces.items;
+    const stores = (t: number) => P.filter(p => p.owner === t).reduce((a, p) => a + p.buildings.filter(b => b.tribe === t && !b.unkB9 && /^(Store[123]|Mstore)$/.test(buildingName(b.type))).length, 0);
+    expect(stores(AI2_STATE_TRIBE['ai2-no-stores'])).toBe(0);
+    expect(stores(3)).toBeGreaterThan(0); // число: соседнее племя не тронуто
+  }, 120_000);
   it('вид ai2 — в реестре лаборатории', () => {
     expect(VIEWS.map(v => v.id)).toContain('ai2');
   });
