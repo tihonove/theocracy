@@ -271,7 +271,6 @@
 - `port/src/combat/frame.ts` — `*  у командира trunc(Rnd·(2k+1) − k) по x и y, k = ⌊2√n⌋ ❓ (у оригинала 2√n в x87 без округления); затем идти (0xf). */`
 - `port/src/combat/frame.ts` — `/** Конец логики кадра (0x80a6ac0) 📖: Man_UpdateVision; не в здании — у соседей другой стороны засвет 20 (cTribe::IsSameSide ❓`
 - `port/src/combat/frame.ts` — `if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)`
-- `port/src/combat/frame.ts` — `if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»`
 - `port/src/combat/frame.ts` — `if (leader && leader.building && m.caste !== 28 && m.caste !== 2) break; // число: лама, ягуар; вслед в здание (Man_CmdToBuilding) — не сделано ❓`
 - `port/src/combat/frame.ts` — `*  стоп (Man_CmdStop — приказ 0xd) 📖 / ❓ (порядок «вокруг»). */`
 - `port/src/combat/frame.ts` — `if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра`
@@ -299,8 +298,10 @@
 - `port/src/combat/orders.ts` — `// (FUN_080a8b60(1) — «выйти» с флагом: вышел — снят с работы), затем 0xf (снять выделение) — выделение не трогаем ❓`
 - `port/src/combat/orders.ts` — `if (m.building) mv.userCmd = { cmd: CMD.leave, flag: true, keepWork: true }; // из здания — сначала выйти ❓ (оригинал: UI шлёт «выйти»); с работы не снимает, как до этапа 37`
 - `port/src/combat/orders.ts` — `/** Выделенные люди племени в провинции по номерам, в порядке номеров команды (набор выделения cSelectedMen ❓ — порядок). */`
-- `port/src/combat/orders.ts` — `*  входа (x, y не обнуляются), FUN_08151160 (need 1, через постройки) ❓ — у оригинала FUN_081b4360 (места выхода типа;`
-- `port/src/combat/orders.ts` — `// ✅ трасса s6 этапа 39: 1616, 1632, 1633) — от клетки постройки (3x + (~ly & 1), 3·ly), ly = y + h/2, как FUN_081ce810 ❓`
+- `port/src/combat/orders.ts` — `*  (vslot40 у всех классов 0 — «не ниже» всегда), отходит сам (рекурсия с тем же dir). Вне карты — «занято» ❓ (у оригинала`
+- `port/src/combat/orders.ts` — `*  клетки человека FUN_08151160 (need 1, через постройки) ❓, как до этапа 50. */`
+- `port/src/combat/orders.ts` — `/** Место выхода без шва экономики: первое свободное у клетки человека (FUN_08151160) ❓; места нет (−1, −1): так у вернувшихся`
+- `port/src/combat/orders.ts` — `*  1633) — от клетки постройки (3x + (~ly & 1), 3·ly), ly = y + h/2, как FUN_081ce810 ❓. */`
 - `port/src/combat/orders.ts` — `*  trunc(21·Rnd) кадров (приказ остаётся ❓); вышел и флаг (+0xad) — prov vslot 0xfc (cProvince::vslot61 0x81d41f0: снять с`
 - `port/src/combat/patrol.ts` — `*  строевой — vtable+0x48 (сброс боя строем ❓ — в порте нет), Man_GoToWork(0) → mode 8 (status 0xd, findRouteCounter 30). */`
 - `port/src/combat/patrol.ts` — `if (IS_LEADER_CASTE[m.caste]) for (const x of groupOf(c, m)?.members ?? []) { sx += x.x; sy += x.y; n++; } // флаг +0xf8 & 0x80 ❓ — не проверяется`
@@ -316,10 +317,10 @@
 - `port/src/combat/squad.ts` — `// ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/squad.ts` — `if (isAlive(m)) recalc(fighterFor(c, m), c.env); // мёртвому пересчёт снова позвал бы смерть ❓ (у оригинала — Man_RecalcStats без смерти при hp 0)`
 - `port/src/combat/squad.ts` — `/** Man_GoToWork вне открытой провинции — живое состояние создаётся заново при входе (Rest) ❓. */`
-- `port/src/combat/stay.ts` — `// (cProvince::vslot35 EnterBuilding). Чистые функции над типами ядра. Пометки: ✅ эталон / 📖 код / ❓ предположение.`
+- `port/src/combat/stay.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
+- `port/src/combat/stay.ts` — `/** cBuilding::vslot11 — пускает ли постройка 'b' человека 'm' (место работы — vslot 0xf0 ❓ = workBuilding). */`
 - `port/src/combat/tactics-ops.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/tactics-ops.ts` — `m.building = 0; // место у выхода (FUN_081b4360) не ставится ❓ — человека без места ставит Init`
-- `port/src/combat/tactics-ops.ts` — `if (w) return w.includes(m.caste) && (m.workBuilding ?? 0) === b.index && b.index !== 0; // место работы (vslot 0xf0) ❓ = workBuilding`
 - `port/src/core/gameend.ts` — `// миссий (этап 12) — реагирует на исход (у оригинала — vslot +0x18 обработчика миссий с кодом). Пометки: ✅ / 📖 / ❓.`
 - `port/src/view/province/missiles.ts` — `//   cBullet (мушкет, пушка): data/8/bullet/bullet.raw (2×2) в ту же точку ❓ (vslot3 cBullet не разобран — как cArrow`
 - `port/src/view/province/missiles.ts` — `/** Палитра экрана — у спрайтов снарядов своей нет (SPR1 ❓ как у знаков жрецов) — people.ts SCREEN_PALETTE. */`

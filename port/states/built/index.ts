@@ -375,7 +375,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB38B_STATES, // этап 38, строка 20: states/built/feedback-38b.ts (стройка школы — зажать «+»/«−» раба: автоповтор по кадрам)
   ...FB39B_STATES, // этап 39, Б: states/built/feedback-39b.ts (палатка при смене владельца — 10; носильщики; выход всех)
   ...FB39C_STATES, // этап 39, В: states/built/feedback-39c.ts (выход: mode 3 — предмет, вместимость хижины; приказ и Escape в одном такте — стройка)
-  ...FB50_STATES, // этап 50, К: states/built/feedback-50.ts (вход экономики по местам)
+  ...FB50_STATES, // этап 50, К: states/built/feedback-50.ts (солдат в чужой хижине выходит сам; вход экономики по местам)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */

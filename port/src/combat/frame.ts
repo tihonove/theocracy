@@ -22,6 +22,8 @@ import { addLightning } from './lightning.ts';
 import { freshDragons } from './dragon.ts';
 import { bodyOf, castMode, chPriestLook, teleportMode } from './cast.ts';
 import { CMD } from './orders.ts';
+import { mayStay } from './stay.ts';
+import { isFighter } from './formulas.ts';
 import { isAlive, type CombatEnv } from './fighter.ts';
 import { frameTick } from './formulas.ts';
 import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './heroes.ts';
@@ -62,7 +64,8 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   const env: CombatEnv = envOf(s, ctx);
   const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, spells: ctx.spells, leaderOf: m => leaders.get(m) ?? null, relink,
     building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e),
-    aiRefs: ctx.aiRefs ? i => ctx.aiRefs!(s, province, i) : undefined, addMan: ctx.addMan ? (b, m) => ctx.addMan!(s, province, b, m) : undefined };
+    aiRefs: ctx.aiRefs ? i => ctx.aiRefs!(s, province, i) : undefined, addMan: ctx.addMan ? (b, m) => ctx.addMan!(s, province, b, m) : undefined,
+    leavingPos: ctx.leavingPos ? (b, m, push) => ctx.leavingPos!(s, province, b, m, push) : undefined };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
   (env as { die?: CombatEnv['die'] }).die = f => manDie(c, f.man);
@@ -174,6 +177,25 @@ function epilogue(c: MoveCtx, m: Man): void {
   }
 }
 
+/** cMan::Process, человек в постройке (0x80a1740…0x80a1863, после Man_ProcessUserCommand, BlindWander и сброса целей) 📖, ✅
+ *  c/hut-wait (этап 50, п. 10: солдат, вошедший в чужую хижину, выходит через кадр после конца анимации шага): vslot51 (у всех
+ *  классов 0) не держит; подчинённый (не командирская каста) с командиром — остаться можно, только если командир в той же
+ *  постройке или идёт в неё (mode 1, destBld +0x174); иначе и командир/одиночка — FUN_081b4140 «может ли остаться»
+ *  (stay.ts mayStay). Нельзя — FUN_080a8b60(this, 1): приказ «выйти» (userCmd 5, флаг +0xad), исполнит Man_ProcessUserCommand
+ *  в следующем кадре. Switch по mode не идёт. */
+export function inBuilding(c: MoveCtx, m: Man): void {
+  const b = c.building(m.building);
+  if (!b) return;
+  const leader = c.leaderOf(m);
+  if (leader && !IS_LEADER_CASTE[m.caste]) {
+    const lr = liveOf(leader);
+    const withLeader = (leader.building !== 0 && leader.building === m.building)
+      || (lr.rt.mode === MODE.toBuilding && lr.mv.destBuilding === m.building);
+    if (!withLeader) { liveOf(m).mv.userCmd = { cmd: CMD.leave, flag: true }; return; }
+  }
+  if (!mayStay(b, m, isFighter(fighterFor(c, m)), !!provLive(c.p).battle?.hostiles)) liveOf(m).mv.userCmd = { cmd: CMD.leave, flag: true };
+}
+
 /** cMan::Process 0x80a0c60 📖 (mechanics.md §4.1). */
 export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   if (m.doing === DOING.ghost) return;
@@ -197,7 +219,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   processUserCommand(c, m);
   blindWander(c, m); // Man_BlindWander, если ослеплён (0x80a15bd) — этап 27
   dropTargets(c, m);
-  if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»
+  if (m.building) { inBuilding(c, m); return; } // в здании: режимы не идут — кроме приказа «выйти»
   const leader = c.leaderOf(m);
   // бой строем vslot17 (formation-fight.ts) — в ветках, где его зовёт cMan::Process: Move 0 и 1, AttackPerson 4, Guard 0xd,
   // Patrol 0 (у командира с подчинёнными; в Move 1 — у любого строевого) 📖 0x80a1960, 0x80a191f, 0x80a2411, 0x80a4a30, 0x80a60e6

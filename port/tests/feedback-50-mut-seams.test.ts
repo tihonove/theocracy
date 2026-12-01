@@ -33,7 +33,8 @@ describe('этап 50 (М): шов AddMan получает провинцию п
     expect(f.province).not.toBe(0); // иначе подмена на 0 не видна
     const seen = spy(f);
     const hut = building(f, 900, T('Hut'), 48, 64); // число: клетка карты хижины рядом с мечниками
-    const men = Array.from({ length: 3 }, (_, k) => put(f, 'Swordsman', MX + 2 * k, MY)); // число: трое
+    const men = Array.from({ length: 3 }, (_, k) => put(f, 'Woodc', MX + 2 * k, MY)); // число: трое
+    for (const m of men) m.workBuilding = hut.index; // этап 50 (К): свои для хижины остаются (мечники — выходят, FUN_081b4140)
     frame(f, [{ type: 'manToBuilding', tribe: 0, province: f.province, men: men.map(m => m.index), building: hut.index }]);
     for (let i = 0; i < 600 && men.some(m => m.building === 0 && liveOf(m).rt.mode === MODE.toBuilding); i++) frame(f); // число: предел кадров
     expect(men.every(m => m.building === hut.index)).toBe(true);

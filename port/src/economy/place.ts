@@ -345,7 +345,7 @@ export function leaveCell(x: number, y: number, l: Cell): Cell {
  *  не сделано); выбранное место уходит в конец списка (предшествующие — за ним в обратном порядке). Нет — null.
  *  `standable(клетка людей)` — можно встать (DAT_084c9320 по байту клетки); `occupied` — индексы клеток людей. */
 export function leavingPos(s: GameState, type: number, x: number, y: number, prefer: Cell, w3: number, h3: number,
-  standable: (c: Cell) => boolean, occupied: Set<number>): Cell | null {
+  standable: (c: Cell) => boolean, occupied: Set<number>, push?: (c: Cell, dir: number) => void): Cell | null {
   const pos = leavePositions(type), order = leaveOrder(s, type);
   let exact = -1, free = -1, busy = -1;
   for (let k = 0; k < order.length; k++) {
@@ -355,11 +355,30 @@ export function leavingPos(s: GameState, type: number, x: number, y: number, pre
     if (st && !man) {
       if (c.x === prefer.x && c.y === prefer.y) { exact = k; break; }
       if (free < 0) free = k;
-    } else if (st && busy < 0) busy = k;
+    } else if (st && busy < 0) { busy = k; push?.(c, leaveDir(type, order[k]) | 1); } // FUN_0809c070(человек, +0x14 места | 1)
   }
   const k = exact >= 0 ? exact : free >= 0 ? free : busy;
   if (k < 0) return null;
   const chosen = order[k], before = order.slice(0, k).reverse(), after = order.slice(k + 1);
   order.splice(0, order.length, ...after, ...before, chosen);
-  return leaveCell(x, y, pos[chosen]);
+  // только занятые: порядок повёрнут по занятому, но место — (−1, −1): vslot36 вернёт 0, человек остаётся внутри (этап 50 📖)
+  return exact >= 0 || free >= 0 ? leaveCell(x, y, pos[chosen]) : null;
 }
+
+/** Направление места выхода (cLeavePosition +0x14, FUN_081b0060): FUN_0820dc00 от центра сетки мест (GW >> 1, GH >> 1) к месту
+ *  (таблица 0x84ca50a — та же, что у combat/grid.ts dirTo) 📖. */
+export function leaveDir(type: number, k: number): number {
+  const f = footprintOf(type), p = leavePositions(type)[k];
+  const cx = (f.w * MAN_X + 2) >> 1, cy = (f.h * MAN_X + 2) >> 1; // число: +2 — рамка сетки
+  const dy = p.y - cy, dx = p.x - cx;
+  let a = (dy >> 1) + dx, b = (dy >> 1) - dx;
+  if (dy & 1) { if ((cy & 1) === 0) b++; else a++; }
+  let fl = 0;
+  if (a < 0) fl |= 1;
+  if (b < 0) fl |= 2; // число: флаг 2
+  const aa = Math.abs(a), ab = Math.abs(b);
+  if (aa < ab) fl |= 4; // число: флаг 4
+  if (Math.max(aa, ab) > 2 * Math.min(aa, ab)) fl |= 8; // число: флаг 8
+  return DIR_TABLE[fl];
+}
+const DIR_TABLE = [4, 6, 2, 0, 4, 6, 2, 0, 3, 7, 3, 7, 5, 5, 1, 1]; // число: таблица 0x84ca50a (FUN_0820dc00)

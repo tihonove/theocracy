@@ -3,13 +3,14 @@
 // над уже сделанным (свободные места, отряд и строй, Man_CloneAsCaste) и две таблицы из бинарника.
 // Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { BUILDING_TYPES, subcellBits, type BattleOps, type Building, type GameState, type Man, type ManCell, type SimContext } from '../core/index.ts';
+import { subcellBits, type BattleOps, type Building, type GameState, type Man, type ManCell, type SimContext } from '../core/index.ts';
 import { changeOwnerMen, cloneAsCaste, demoteOf } from './capture.ts';
 import { isFighter } from './formulas.ts';
 import { BUILDING_FLAG, footprintOf, gridFor, inMap, manAt, mapIndex, NO_POS, passable, removeFromGrid, step as stepCell } from './grid.ts';
-import { CMD } from './orders.ts';
+import { CMD, pushAside } from './orders.ts';
 import { DOING, fightOf, liveOf, MODE, provLive, type UserCmd } from './live.ts';
 import { bodyOf } from './cast.ts';
+import { buildingAccepts } from './stay.ts';
 import { enterBuilding as enterInFrame } from './move.ts';
 import { canRetaliate, isCaster } from './fight.ts';
 import { lookCollectNow } from './look.ts';
@@ -38,21 +39,6 @@ const LEADS: ReadonlyMap<number, readonly number[]> = new Map([ // число: �
 ]);
 /** CanLead FUN_08099190: ведёт ли командир `leader` касту `caste` (+0xb3). */
 export const canLead = (leader: Man, caste: number): boolean => (LEADS.get(leader.caste) ?? []).includes(caste);
-const SLAVE = 25, FARMER = 15, MINER = 20, WOODC = 19, KEZMUVES = 14, LAMA = 28, LAMADRIVER = 30, MOJAGUAR = 29, JAGUAR = 2; // число: касты
-/** cBuilding::vslot11 0x81be720 (= 1) и переопределения (cBld_*::vslot11, notes-battleai.md §3.3) 📖: 0 — не пускает; иначе
- *  касты, которым нужно место работы = это здание («work»), или «любой» из списка. */
-const NEVER = new Set(['Monsta', 'Oracle', 'Ring', 'Blacksmith', 'Hosp1', 'Hosp2', 'Hosp3', 'Scroll', 'Mhut1', 'Mhut2', 'Mhut3', 'Mhut4', 'Vampire']);
-const WORK: ReadonlyMap<string, readonly number[]> = new Map([
-  ['Farm1', [SLAVE, FARMER]], ['Farm2', [SLAVE, FARMER]], ['Farm3', [SLAVE, FARMER]], ['Boathouse', [SLAVE, FARMER]], ['Ranch', [SLAVE, FARMER]],
-  ['Quarry', [SLAVE, MINER]], ['JadeMine', [SLAVE, MINER]], ['GoldMine', [SLAVE, MINER]], ['Hut', [SLAVE, WOODC]], ['Goldsmith1', [SLAVE, KEZMUVES]],
-  ['Armourer', [SLAVE]], ['Bossbld', [SLAVE]], ['Barrack1', [SLAVE]], ['Barrackb1', [SLAVE]], ['Barrackb2', [SLAVE]], ['Barrackb3', [SLAVE]],
-  ['Barracka1', [SLAVE]], ['Barracka2', [SLAVE]], ['School1', [SLAVE]], ['School2', [SLAVE]], ['School3', [SLAVE]], ['Schoolb1', [SLAVE]],
-  ['Schoolb2', [SLAVE]], ['Schoolb3', [SLAVE]], ['Store1', [SLAVE]], ['Store2', [SLAVE]], ['Store3', [SLAVE]], ['Mstore', [SLAVE]],
-]);
-const ANY: ReadonlyMap<string, readonly number[]> = new Map([
-  ['Jaguarlair', [SLAVE, MOJAGUAR, JAGUAR]], ['Lamal', [SLAVE, LAMADRIVER, LAMA]], ['Store1', [LAMA]], ['Store2', [LAMA]], ['Store3', [LAMA]], ['Mstore', [LAMA]],
-]);
-
 /** Шов SimContext.battleOps над открытой провинцией (нет карты — null). */
 export function battleOps(s: GameState, province: number, ctx: SimContext): BattleOps | null {
   const g = gridFor(s, province, ctx.terrain);
@@ -159,6 +145,7 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       order(m, u);
     },
     leaveOrder: (m: Man) => order(m, { cmd: CMD.leave, flag: true }),
+    pushAside(at: ManCell, dir: number) { const w = manAt(g, at.x, at.y); if (w) pushAside(c, w, dir); }, // FUN_0809c070 (этап 50)
     toBuilding(m: Man, b: Building) {
       for (const x of groupOf(c, m)?.members ?? []) order(x, m.formationLeading && liveOf(x).rt.mode !== MODE.attack ? { cmd: CMD.team, flag: true } : { cmd: CMD.toBuilding, building: b.index, flag: true });
       order(m, { cmd: CMD.toBuilding, building: b.index, flag: true });
@@ -197,14 +184,7 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
     },
     castAt: (m: Man, t: Man) => bodyOf(c).order(m, fightOf(m).spellNo ?? 0, 'man', { man: t.index, x: t.x, y: t.y }),
     castAtPoint: (m: Man, at: ManCell) => bodyOf(c).order(m, fightOf(m).spellNo ?? 0, 'point', { man: 0, x: at.x, y: at.y }),
-    buildingAccepts(b: Building, m: Man) {
-      const name = BUILDING_TYPES[b.type] ?? '';
-      if (NEVER.has(name)) return false;
-      if (ANY.get(name)?.includes(m.caste)) return true;
-      const w = WORK.get(name);
-      if (w) return w.includes(m.caste) && (m.workBuilding ?? 0) === b.index && b.index !== 0; // место работы (vslot 0xf0) ❓ = workBuilding
-      return !ANY.has(name);
-    },
+    buildingAccepts: (b: Building, m: Man) => buildingAccepts(b, m),
   };
 }
 

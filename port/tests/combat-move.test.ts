@@ -134,7 +134,9 @@ describe('§4.3 приказы (userCmd), §2.4 здание', () => {
     expect(m.building).toBe(77);
     expect(b.workers).toEqual([m.index]);
     frame(f, [{ type: 'manLeave', tribe: 0, province: f.province, men: [m.index] }]);
-    for (let i = 0; i < 5; i++) frame(f);
+    // этап 50 (п. 10): вход — шаг TryStep → 1, анимация ходьбы доигрывает внутри (✅ c/hut-wait: 5…21 кадр), приказ «выйти»
+    // исполняется после неё (было: 5 кадров — вход без шага)
+    for (let i = 0; i < 40 && m.building; i++) frame(f); // число: предел кадров
     expect(m.building).toBe(0);
     expect(b.workers).toEqual([]);
     expect(menOnMap(f.s, f.province, 0)).toContain(m);

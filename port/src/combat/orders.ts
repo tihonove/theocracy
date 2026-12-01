@@ -3,8 +3,8 @@
 // щелчок игрока (ставящие функции FUN_080a85d0, Man_CmdToBuilding 0x80a89b0, FUN_080a8b60, Man_CmdStop 0x80a8dd0,
 // FUN_080a8e50, FUN_080a8ed0). Ядро команд не исполняет — модуль боя (command()).
 
-import { IS_LEADER_CASTE, isCommand, menOf, rndScaled, type Command, type GameState, type Man, type SimContext } from '../core/index.ts';
-import { gridFor, menIndex, menOfFrame, NO_POS, onMap } from './grid.ts';
+import { IS_LEADER_CASTE, isCommand, menOf, rndScaled, type Building, type Command, type GameState, type Man, type SimContext } from '../core/index.ts';
+import { freeCell, gridFor, manAt, menIndex, menOfFrame, NO_POS, onMap, step } from './grid.ts';
 import { addInferior, arrange, formPos, groupOf, removeFromTeam, unassignWork } from './squad.ts';
 import { FORMATION_TEMPLATES } from './formation.gen.ts';
 import { moveCtx } from './frame.ts';
@@ -268,16 +268,52 @@ function ctxFor(s: GameState, province: number, ctx: SimContext): MoveCtx | null
   return g ? moveCtx(s, province, g, ctx) : null;
 }
 
-/** Выйти из здания (cProvince::LeaveBuilding vslot36 0x81d2ca0) — место: первое свободное у клетки, где человек стоял до
- *  входа (x, y не обнуляются), FUN_08151160 (need 1, через постройки) ❓ — у оригинала FUN_081b4360 (места выхода типа;
- *  в порте — у экономики, place.ts). Нет места — остаётся внутри. */
+/** FUN_080a85d0 «идти в клетку» (userCmd 1) 📖: командирской касте — подчинённым по списку: нестроевой — им то же только с
+ *  «рекурсией»; строевой — без «рекурсии» или подчинённому в AttackPerson (mode 4) — в его клетку строя у цели (FUN_080a79b0
+ *  при командире в цели), иначе PrepareTeamMove (userCmd 6); затем свой приказ: UserCmd_Clear, userCmd 1, клетка, флаг. */
+export function orderMove(c: MoveCtx, m: Man, at: { x: number; y: number }, flag: boolean, recursion: boolean): void {
+  if (IS_LEADER_CASTE[m.caste]) for (const x of groupOf(c, m)?.members ?? []) {
+    if (!m.formationLeading) { if (recursion) orderMove(c, x, at, flag, recursion); }
+    else if (!recursion || liveOf(x).rt.mode === MODE.attack) orderMove(c, x, formPos(c, x, at), flag, recursion);
+    else liveOf(x).mv.userCmd = { cmd: CMD.team, flag: true };
+  }
+  liveOf(m).mv.userCmd = { cmd: CMD.move, x: at.x, y: at.y, flag };
+}
+
+/** FUN_0809c070 «отойти с места выхода» (из FUN_081b4360 cBuilding::GetLeavingPos: первое по порядку место выхода, где стоит
+ *  человек) 📖: только стоящего в Rest/Guard (mode 6, 7) со status 0xd; помеченный уже (+0x28 бит 4) — Fatal. Соседи
+ *  направлений dir, dir+2, dir+4, dir+6: первый без человека, где можно встать (у Guard — не его цель охраны dest) —
+ *  FUN_080a85d0(клетка, флаг 0, без рекурсии); нет — первый сосед в тех же направлениях, у кого mode ≠ 0 и кто не помечен
+ *  (vslot40 у всех классов 0 — «не ниже» всегда), отходит сам (рекурсия с тем же dir). Вне карты — «занято» ❓ (у оригинала
+ *  Fatal «GetManDiamond: Wrong position»). */
+export function pushAside(c: MoveCtx, m: Man, dir: number, marked: Set<Man> = new Set()): void {
+  const lv = liveOf(m), rt = lv.rt, mv = lv.mv;
+  if (!((rt.mode === MODE.rest || rt.mode === MODE.guard) && rt.status === STATUS.stand)) return;
+  if (marked.has(m)) throw new Error(' Engem mar elkuldtek Yol!');
+  marked.add(m);
+  for (let k = 0; k < PUSH_DIRS; k += 2) { // число: шаг 2 — dir, dir+2, dir+4, dir+6
+    const n = step(m.x, m.y, (dir + k) & 7); // число: & 7 — по модулю 8
+    if (rt.mode !== MODE.rest && mv.destX === n.x && mv.destY === n.y) continue;
+    if (freeCell(c.g, n.x, n.y)) { marked.delete(m); orderMove(c, m, n, false, false); return; }
+  }
+  for (let k = 0; k < PUSH_DIRS; k += 2) { // число: шаг 2
+    const n = step(m.x, m.y, (dir + k) & 7); // число: & 7 — по модулю 8
+    const w = manAt(c.g, n.x, n.y);
+    if (w && liveOf(w).rt.mode !== MODE.move && !marked.has(w)) { pushAside(c, w, dir, marked); break; }
+  }
+  marked.delete(m);
+}
+const PUSH_DIRS = 8; // число: local_35 < 8
+
+/** Выйти из здания (cProvince::LeaveBuilding vslot36 0x81d2ca0, реальный режим) — место FUN_081b4360 cBuilding::GetLeavingPos:
+ *  места выхода типа постройки, предпочтение — клетка до входа (+0xef; x, y в постройке не обнуляются), шов экономики
+ *  `c.leavingPos` (economy/work.ts leavingCell) 📖, ✅ c/hut-wait (этап 50, п. 10: клетки выхода 27 солдат из хижины 462).
+ *  Нет места — остаётся внутри. Без шва экономики (только модуль боя: тесты, лаборатория на заглушках) — первое свободное у
+ *  клетки человека FUN_08151160 (need 1, через постройки) ❓, как до этапа 50. */
 export function leaveBuilding(c: MoveCtx, m: Man): boolean {
   const b = c.building(m.building);
-  // места нет (−1, −1): так у вернувшихся в постройку проходами работников при входе (FUN_081ca040 — выселены, затем AddMan;
-  // ✅ трасса s6 этапа 39: 1616, 1632, 1633) — от клетки постройки (3x + (~ly & 1), 3·ly), ly = y + h/2, как FUN_081ce810 ❓
-  const ly = b ? b.y + (b.h >> 1) : 0;
-  const from = m.x !== NO_POS || !b ? { x: m.x, y: m.y } : { x: b.x * MAN_X + (~ly & 1), y: ly * MAN_X };
-  const at = freePositions(c.g, from, 1)[0];
+  // FUN_081b4360 толкает стоящего на первом занятом месте выхода (FUN_0809c070, направление места | 1) — до выбора места
+  const at = b && c.leavingPos ? c.leavingPos(b, m, (p, d) => { const w = manAt(c.g, p.x, p.y); if (w) pushAside(c, w, d); }) : leaveNear(c, m, b);
   if (!at) return false;
   if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
   m.building = 0;
@@ -285,6 +321,15 @@ export function leaveBuilding(c: MoveCtx, m: Man): boolean {
   const i = menIndex(c.g, at.x, at.y);
   c.g.occ[i] = m.index; c.g.used.push(i);
   return true;
+}
+
+/** Место выхода без шва экономики: первое свободное у клетки человека (FUN_08151160) ❓; места нет (−1, −1): так у вернувшихся
+ *  в постройку проходами работников при входе (FUN_081ca040 — выселены, затем AddMan; ✅ трасса s6 этапа 39: 1616, 1632,
+ *  1633) — от клетки постройки (3x + (~ly & 1), 3·ly), ly = y + h/2, как FUN_081ce810 ❓. */
+function leaveNear(c: MoveCtx, m: Man, b: Building | null): { x: number; y: number } | null {
+  const ly = b ? b.y + (b.h >> 1) : 0;
+  const from = m.x !== NO_POS || !b ? { x: m.x, y: m.y } : { x: b.x * MAN_X + (~ly & 1), y: ly * MAN_X };
+  return freePositions(c.g, from, 1)[0] ?? null;
 }
 
 /** Man_ProcessUserCommand 0x80a9260 📖: перед любой командой FUN_080aa7d0 (стереть путь, снять запрос, patrol 0,

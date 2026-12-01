@@ -1,6 +1,6 @@
-// Состояния каталога этапа 50, реализатор К (stages/50-province-enter-2/out/feedback-11.md): вход в постройку в кадре по местам у
-// экономики (vslot35 → vslot7, п. 11). Собраны КОМАНДАМИ из новой партии прогоном ядра со всеми модулями игры (env.play) и
-// правкой полей (лесорубы). Приказы —
+// Состояния каталога этапа 50, реализатор К (stages/50-province-enter-2/out/feedback-10.md, feedback-11.md): человек в постройке
+// (FUN_081b4140 «может ли остаться», п. 10) и вход в постройку в кадре по местам у экономики (vslot35 → vslot7, п. 11). Собраны
+// КОМАНДАМИ из новой партии прогоном ядра со всеми модулями игры (env.play) и правкой полей (клетка солдата; лесорубы). Приказы —
 // в адресе лаборатории (cmd=…). Модуль `states` — слой sim: знает только ядро.
 import { CASTES, createRunner, menOf, readSave, saveGame, startNewGame, type Command, type GameState, type Man, type Runner } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
@@ -8,6 +8,8 @@ import type { BuildEnv, BuiltState } from './index.ts';
 const HOME = 25; // число: Halls of Freedom — своя на старте Prophecy
 const TRIBE = 0; // число: племя игрока
 export const FB50_HUT = 462; // число: хижина (Hut, 8 мест) провинции 25 новой партии — запись эталона c/hut-wait
+export const FB50_SOLDIER = 759; // число: копейщик из рамки march (c/hut-wait)
+export const FB50_DOOR = { x: 195, y: 205 }; // число: клетка людей у следа хижины — отсюда входили 1622, 785, 768 (✅ c/hut-wait)
 export const FB50_WOODC = 10; // число: лесорубов хижины (мест 8)
 const SLAVE = CASTES.indexOf('Slave'), WOODC = CASTES.indexOf('Woodc');
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
@@ -33,6 +35,23 @@ class Run {
 }
 
 export const FB50_STATES: readonly BuiltState[] = [
+  {
+    id: 'fb50-hut-soldier',
+    title: 'Копейщик у двери чужой хижины 462, Realm: «в хижину» — войдёт и через кадр после шага выйдет сам (п. 10)',
+    description: `Новая партия → 25: копейщик ${FB50_SOLDIER} (из рамки march эталона c/hut-wait) переставлен в клетку (${FB50_DOOR.x}, ` +
+      `${FB50_DOOR.y}) у следа хижины ${FB50_HUT} (правка полей; оттуда у эталона входили 1622, 785, 768), выход в Realm. Вход, правый ` +
+      'щелчок копейщиком по хижине (manToBuilding): шаг в след — вход (TryStep → vslot35 = 1, анимация шага доигрывает внутри), ' +
+      'затем cMan::Process → FUN_081b4140: хижина держит только раба/лесоруба с местом работы — приказ «выйти» (userCmd 5), ' +
+      'в следующем кадре — на место выхода типа FUN_081b4360 (клетка до входа) 📖 ✅ c/hut-wait (27 входов и 27 выходов по кадрам). ' +
+      `До этапа 50 сидел внутри. Смотреть: view=play&state=built/fb50-hut-soldier&modules=${ALL}&cmd=enterProvince:province=25` +
+      `&cmd=1@manToBuilding:tribe=0,province=25,men=${FB50_SOLDIER}.,building=${FB50_HUT}&t=40 (номера тактов — tests/feedback-50-states.test.ts).`,
+    build(s, env) {
+      const run = new Run(s, env);
+      const m = run.men.find(x => x.index === FB50_SOLDIER)!;
+      m.x = FB50_DOOR.x; m.y = FB50_DOOR.y; m.dir = 2; // число: направление 2 — к хижине (вправо)
+      return run.do({ type: 'leaveProvince' }).done;
+    },
+  },
   {
     id: 'fb50-hut-woodc',
     title: `Хижина 462 (8 мест) и ${FB50_WOODC} её лесорубов, Realm: внутри не больше 8 — двое у следа, снова и снова к хижине (п. 11)`,

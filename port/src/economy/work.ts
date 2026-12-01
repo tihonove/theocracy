@@ -236,15 +236,7 @@ function menOfProvince(p: Province): Map<number, Man> {
 export function leaveBuildingOpen(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): boolean {
   const b = buildingByIndex(p, m.building);
   if (!b) { workOf(m).leave = false; m.building = 0; return true; }
-  const t = ctx.terrain?.(province) ?? null;
-  const W = t ? t.w : NO_MAP, H = t ? t.h : NO_MAP, w3 = W * MX, h3 = H * MX;
-  const flags = t ? mapFlags(t, p) : null;
-  const standable = (c: { x: number; y: number }) => {
-    if (!flags) return true;
-    const q = manToMapCell(c.x, c.y); // тип клетки людей = байт клетки карты под ней ❓ (как core/placemen.ts)
-    return q.x >= 0 && q.y >= 0 && q.y < H && q.x < W && STANDABLE[flags[W * q.y + q.x + (q.y >> 1)]] !== 0;
-  };
-  const e = leavingPos(st, b.type, b.x, b.y, { x: m.x, y: m.y }, w3, h3, standable, menCells(p, w3));
+  const e = leavingCell(st, province, b, m, ctx, (at, d) => ctx.battleOps?.(st, province)?.pushAside?.(at, d)); // FUN_0809c070 — шов боя
   if (!e) return false; // места нет — остаётся внутри, «выйти» — в следующий раз
   workOf(m).leave = false;
   const i = b.workers.indexOf(m.index);
@@ -253,6 +245,23 @@ export function leaveBuildingOpen(st: GameState, province: number, p: Province, 
   m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED; m.unk100 = 0;
   m.unkF8 = (m.unkF8 & F8_HIGH) | ((s[1] << SUB_SHIFT) | s[0]);
   return true;
+}
+/** FUN_081b4360 cBuilding::GetLeavingPos для человека `m` в постройке `b` открытой провинции (шов EconomyModule.leavingPos —
+ *  его зовёт и модуль боя, cProvince::LeaveBuilding vslot36 по приказу «выйти», этап 50): матрица людей — люди провинции на
+ *  карте, «можно встать» — байт клетки карты (нет карты — везде ❓); предпочтение — x, y человека (+0xef/+0xf3 = место до входа:
+ *  x, y в постройке не обнуляются). Порядок мест типа поворачивается (leavingPos). Нет места — null. */
+export function leavingCell(st: GameState, province: number, b: Building, m: Man, ctx: SimContext,
+  push?: (at: { x: number; y: number }, dir: number) => void): { x: number; y: number } | null {
+  const p = st.save.game.realm.provinces.items[province];
+  const t = ctx.terrain?.(province) ?? null;
+  const W = t ? t.w : NO_MAP, H = t ? t.h : NO_MAP, w3 = W * MX, h3 = H * MX;
+  const flags = t ? mapFlags(t, p) : null;
+  const standable = (c: { x: number; y: number }) => {
+    if (!flags) return true;
+    const q = manToMapCell(c.x, c.y); // тип клетки людей = байт клетки карты под ней ❓ (как core/placemen.ts)
+    return q.x >= 0 && q.y >= 0 && q.y < H && q.x < W && STANDABLE[flags[W * q.y + q.x + (q.y >> 1)]] !== 0;
+  };
+  return leavingPos(st, b.type, b.x, b.y, { x: m.x, y: m.y }, w3, h3, standable, menCells(p, w3), push);
 }
 const VOID_PLACED = 3; // число: +0xfc — 3 «стоит на карте»
 const NO_MAP = 0x10000; // число: без карты — матрица людей «без границ» (u16 координат)

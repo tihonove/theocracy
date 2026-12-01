@@ -71,6 +71,9 @@ export interface MoveCtx {
   /** cBuilding::vslot7 AddMan (шов SimContext.addMan, экономика; этап 39): есть место — в список людей постройки, true. Нет шва —
    *  места не считаются. */
   addMan?(b: Building, m: Man): boolean;
+  /** cBuilding::GetLeavingPos FUN_081b4360 (шов SimContext.leavingPos, экономика; этап 50): место выхода из постройки по местам
+   *  выхода её типа; null — места нет. Нет шва — orders.ts leaveBuilding ищет место сам. */
+  leavingPos?(b: Building, m: Man, push?: (at: { x: number; y: number }, dir: number) => void): { x: number; y: number } | null;
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {
@@ -208,6 +211,7 @@ export function tryStep(c: MoveCtx, m: Man, move = true): boolean {
       if (!move) return true;
       if (b.tribe !== m.tribe && c.hooks.capture && isFighter(fighterFor(c, m))) c.hooks.capture(m, b);
       else if (!enterBuilding(c, m, b)) goToWork(c, m); // TryStep (cMan.c 5577): vslot35 вернул 0 — Man_GoToWork (этап 39)
+      else return true; // vslot35 = 1 → TryStep 1: SetDoing(1) идёт дальше — шаг (анимация ходьбы) уже в постройке 📖, ✅ c/hut-wait (этап 50, п. 10)
       return false;
     }
   }

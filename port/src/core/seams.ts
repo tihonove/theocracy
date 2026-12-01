@@ -61,6 +61,12 @@ export interface SimContext {
    *  постройки, true; нет — false. Для cProvince::EnterBuilding vslot35 вне реального режима (выход из провинции,
    *  ChangeToEmuMode — модуль боя; этап 39). Нет — места не считаются. */
   readonly addMan?: (s: GameState, province: number, b: Building, m: Man) => boolean;
+  /** cBuilding::GetLeavingPos FUN_081b4360 (шов экономики EconomyModule.leavingPos): место выхода человека `m` из постройки `b`
+   *  открытой провинции — по порядку мест выхода типа, предпочтение — клетка до входа; выбранное уходит в конец порядка.
+   *  null — места нет (остаётся внутри). `push` — FUN_0809c070 «отойти»: человеку на первом по порядку занятом месте (клетка,
+   *  направление места | 1), во время перебора. Для cProvince::LeaveBuilding vslot36 в реальном режиме (модуль боя; этап 50).
+   *  Нет — модуль боя ищет место сам (первое свободное у клетки человека). */
+  readonly leavingPos?: (s: GameState, province: number, b: Building, m: Man, push?: (at: ManCell, dir: number) => void) => ManCell | null;
 }
 
 /** Клетка людей. */
@@ -108,6 +114,9 @@ export interface BattleOps {
   placeMan(leader: Man, x: number, y: number): number;
   /** Man_Die + Man_Vaporize. */
   kill(m: Man): void;
+  /** FUN_0809c070: стоящему в клетке `at` (Rest/Guard, status 0xd) — отойти в соседнюю свободную по направлениям dir, dir+2…
+   *  (FUN_081b4360 при выходе из постройки; этап 50). Нет — никто не отходит. */
+  pushAside?(at: ManCell, dir: number): void;
   /** prov.vslot36 (выйти из здания сразу) / prov.vslot35 (войти сразу; false — не вошёл). */
   leaveBuilding(m: Man): void;
   enterBuilding(m: Man, b: Building): boolean;
@@ -304,6 +313,8 @@ export interface EconomyModule extends SimModule {
   takeWorker?(s: GameState, province: number, b: Building, m: Man, cells: EnterCells, ctx: SimContext): boolean;
   /** cBuilding::vslot7 (AddMan): есть место (menInside < room) — в список людей постройки, true. Нет — ядро не впускает. */
   addMan?(s: GameState, province: number, b: Building, m: Man, ctx: SimContext): boolean;
+  /** cBuilding::GetLeavingPos FUN_081b4360 (места выхода типа постройки; см. SimContext.leavingPos). Нет — модуль боя ищет сам. */
+  leavingPos?(s: GameState, province: number, b: Building, m: Man, ctx: SimContext, push?: (at: ManCell, dir: number) => void): ManCell | null;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;
