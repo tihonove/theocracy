@@ -592,7 +592,9 @@ export class AppSession {
     this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit())); // этап 38, М2: разгон зажатой стрелки ящика — кадр оболочки
     if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
     if (this.gameOver) { this.gameOver.scroll = scrollTick(this.gameOver.scroll, dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.gameOver.layout.scrollEnd); return; }
-    if (this.missionTick(dtUs)) return; // этап 12: окно миссии открыто — партия стоит
+    // этап 40: окно миссии — свой цикл (партия стоит), часы звука идут: каналы кнопок окна и кнопки паузы освобождаются, как у
+    // эталона (микшер — реального времени) ✅ c7 этапа 30
+    if (this.missionTick(dtUs)) { this.sound?.tick(dtUs); return; } // этап 12: окно миссии открыто — партия стоит
     this.infoBarTick(); // этап 31, кусок Б: кадр экрана Province Info — его полоса
     const from = this.log.length;
     // окно итогов боя — свой цикл (FUN_081d81d0): провинция стоит, пока его не закроют (этап 8)
@@ -869,6 +871,7 @@ export class AppSession {
   /** Новые события → очередь окон; открыто или ждёт — свиток идёт, партия стоит (true). */
   private missionTick(dtUs: number): boolean {
     const w = this.missionWins;
+    this.missionTimeButton();
     w.scan(this.log);
     if (!w.modal) return false;
     w.tick(dtUs, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC));
@@ -876,10 +879,28 @@ export class AppSession {
     return true;
   }
 
+  /** Этап 40: окно брифинга открылось / закрылось. MissionInfo_Show 0x820e7f0 в начале — FUN_081f93f0 (запереть время Realm: не
+   *  заперто — сообщение «pauser» 0 → cVOTime нажата, звук), при закрытии — FUN_081f9430 (отпереть: сообщение 1 — Release без
+   *  звука) 📖 ✅ c7 этапа 30 (button1 кнопки паузы при открытии брифинга миссии 2). Время уже заперто (провинция, пауза) — молчит. */
+  private infoShown = false;
+  private missionTimeButton(): void {
+    const open = !!this.missionWins.info;
+    if (open === this.infoShown) return;
+    this.infoShown = open;
+    if (this.game && !timerLocked(this.game.state.timer)) this.sound?.ui?.({ kind: 'timeButton', act: open ? 'press' : 'release' }, this.game.state);
+  }
+
   /** Ввод окна миссии: курсор — оболочке (кадр указателя), кнопки — окну. */
   private missionInput(e: InputEvent): void {
     if (e.kind !== 'key' && e.kind !== 'keyup') this.shell = { ...this.shell, pointer: { x: e.x, y: e.y }, mouseDown: e.kind === 'down' ? true : e.kind === 'up' ? false : this.shell.mouseDown };
+    this.missionTimeButton(); // окно могло открыться (файлы загружены) после прошлого кадра — запирание времени раньше ввода окна
+    const was = this.missionWins.pressedButton;
     this.missionWins.input(e, this.shell.pointer, this.res);
+    // этап 40: кнопки окна брифинга (cVOMissionInfo 0x82110e0) и окна целей (cVOMissionObjective) звучат на нажатие, как кнопки
+    // оболочки — SetSoundSrv/SetSample в конструкторах 📖 ✅ c7 этапа 30 (два button1 у эталона); горячие клавиши — обычные
+    // кнопки (+0xb2 = 0), без звука
+    const now = this.missionWins.pressedButton;
+    if (was === null && now !== null) this.sound?.ui?.({ kind: 'button', id: `mission-${now}` }, this.game?.state ?? null);
   }
 
   /** Этап 8: на карте появились касты, чьих анимаций нет (пришли враги, родился человек) — догрузить (кадр без них — пропуск). */

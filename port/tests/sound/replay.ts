@@ -126,13 +126,15 @@ export async function replay(rec: Rec, save: string | null, o: { until?: number;
   // после шага D (дата уже D+1): если эталон стоит на дате D дольше трёх суток своего темпа, а у порта время идёт, — шаг D
   // порт делает (до D+1 или до запирания окном)
   const untilDay = (d: number, ms: number) => {
+    for (let k = 0; k < 1e5 && !inProvince(app) && app.game && !app.game.state.timer.locks && day() < d; k++) { app.tick(STEP); lastMs += STEP / 1000; } // число: предел шагов (время стоит — не ждать)
+    // этап 40: проверка «эталон стоит на D» — после догона до D (раньше — только если порт уже был на D: окно, вставшее на D, у
+    // порта открывалось лишь со следующим вводом — брифинг c7)
     const g0 = app.game, since = o.days?.get(d);
     if (g0 && since !== undefined && !inProvince(app) && day() === d && !g0.state.timer.locks && ms - since > 3 * g0.state.save.game.realm.msPerDay) { // число: трое суток темпа
       for (let k = 0; k < 1e5 && !inProvince(app) && !g0.state.timer.locks && day() === d; k++) { app.tick(STEP); lastMs += STEP / 1000; } // число: предел шагов
       lastMs = Math.max(lastMs, ms);
       return;
     }
-    for (let k = 0; k < 1e5 && !inProvince(app) && app.game && !app.game.state.timer.locks && day() < d; k++) { app.tick(STEP); lastMs += STEP / 1000; } // число: предел шагов (время стоит — не ждать)
     const g = app.game;
     if (g && !inProvince(app) && day() === d) {
       for (let k = 0; k < 1e5 && lastMs + STEP / 1000 <= ms && !inProvince(app) && day() === d; k++) { // число: предел шагов
@@ -149,6 +151,12 @@ export async function replay(rec: Rec, save: string | null, o: { until?: number;
       // кадры провинции до pf ввода: ввод — перед кадром pf+1
       while (inProvince(app) && frames(app) < i.pf) { app.tick(PROVINCE_FRAME_US); camNow(); }
       lastMs = i.ms;
+    } else if (app.missionWins.modal) {
+      // этап 40: окно миссии открыто (партия стоит — session.missionTick): часы звука идут до ввода, сначала окно открывается
+      // (файлы — settled), чтобы его звуки (запирание времени — кнопка паузы) прозвучали в своё время, а не вместе с вводом
+      await app.settled();
+      while (lastMs + STEP / 1000 <= i.ms) { app.tick(STEP); lastMs += STEP / 1000; await app.settled(); } // окно открывается в такте (openNext) — дождаться
+      lastMs = Math.max(lastMs, i.ms);
     } else if (o.days && i.D !== undefined && i.D >= 0 && app.game) untilDay(i.D, i.ms); else until(i.ms);
     await send(i);
     // вне провинции — такт длиной в кадр: часы звука идут, как у эталона кусок микшера за кадр f (короткий сэмпл кнопки

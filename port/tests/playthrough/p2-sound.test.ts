@@ -60,13 +60,14 @@ const EXPECT: Record<string, Expect> = {
   // c5 (Load сохранения порта эталоном, 30 суток)
   c5: { oracle: [7, 1], known0: [], known1: [], cd: 10 },
   // c6 (date, «Starving», брифинг миссии 1): у порта нет двух сообщений «Starving» из четырёх (интервал показа — как c4) и OK
-  // окон к ним (3 button1); журнал CD: в одном опросе потока у эталона флажок CD Tracks 0 (снимок памяти посреди кадра: оба
-  // соседних ev=cat главного потока — on=1) — не порт
-  c6: { oracle: [35, 5], known0: ['− 0 play events/button1.wav 256 256 0 0 - -1', '− 0 play events/button1.wav 256 256 0 0 - -1', '− 0 play events/button1.wav 256 256 0 0 - -1'],
+  // окна к одному из них (button1; этап 40: кнопки брифинга и кнопка паузы при его открытии — сошлись); журнал CD: в одном опросе
+  // потока у эталона флажок CD Tracks 0 (снимок памяти посреди кадра: оба соседних ev=cat главного потока — on=1) — не порт
+  c6: { oracle: [35, 5], known0: ['− 0 play events/button1.wav 256 256 0 0 - -1'],
     known1: ['− 0 play events/message1.wav 255 255 0 0 - -1', '− 0 play events/timestop1.wav 255 255 0 0 - -1', '− 0 play events/message1.wav 255 255 0 1 - -1'], cd: 33,
     cdKnown: ['cd subchnl:8 cat=1 on=0 rnd=4 ≠ cd subchnl:8 cat=1 on=1 rnd=4'] },
-  // c7 (брифинг миссии 2 без date): 2 нажатия (button1) окна брифинга у эталона — у порта окна брифинга два щелчка не звучат ❓
-  c7: { oracle: [13, 1], known0: ['− 0 play events/button1.wav 256 256 0 0 - -1', '− 0 play events/button1.wav 256 256 0 0 - -1'], known1: [], cd: 20 },
+  // c7 (брифинг миссии 2 без date): этап 40 — кнопка паузы при открытии брифинга (MissionInfo_Show → FUN_081f93f0) и кнопка Ok
+  // окна (cVOMissionInfo: SetSoundSrv) — сошлись
+  c7: { oracle: [13, 1], known0: [], known1: [], cd: 20 },
   // b32 (бой без подмостков): строка в строку до pf 1987 (бой порта за эталоном до ~2000 кадров — p2-b32), дальше — нестрого;
   // конец боя порта позже на 11 кадров (окно итогов — после конца записи), поэтому журнал CD после боя (Realm, 8) не сверяется
   b32: { oracle: [12, 430], strictBefore: 1987, known0: B32_KNOWN0, known1: [], loose: 405, cd: 29, cdTail: true },

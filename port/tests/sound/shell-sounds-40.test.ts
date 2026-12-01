@@ -7,7 +7,14 @@ import { soundInput, viewMessage } from '../../src/app/sound.ts';
 import { panelsIdle, TENT } from '../../src/app/panels/input.ts';
 import { provInputIdle } from '../../src/app/province-input.ts';
 import type { InputEvent } from '../../src/input/index.ts';
-import { readRec, replay, verdict } from './replay.ts';
+import { oracleLengthUs, readRec, replay, verdict } from './replay.ts';
+import { AppSession } from '../../src/app/session.ts';
+import { loadGame, PROVINCE_FRAME_US, saveGame, type ModuleRegistry } from '../../src/core/index.ts';
+import { originalSound } from '../../src/sound/index.ts';
+import { REGISTRY } from '../../src/registry.ts';
+import { diskFiles } from '../../src/platform/node/disk.ts';
+import { MISSION_WINDOW_STATES } from '../../states/built/mission-windows.ts';
+import { gameFile } from '../lib/data.ts';
 import { oracleConsole } from './console.ts';
 
 const KEY_L = 0x17, KEY_B = 0xd, KEY_O = 0x1a; // число: eKeyCode l, b, o (KeyTableConvert)
@@ -65,4 +72,30 @@ describe('начало боя в открытой провинции — соо�
     expect(v.srv[0].diff).toEqual([]);
     expect(rec.lines.filter(l => l.srv === 0 && l.ev === 'play').map(l => l.pf)).toContain(95); // число: кадр начала боя в записи
   }, 120_000);
+});
+
+describe('окно брифинга (MissionInfo_Show): кнопка паузы при открытии и кнопки окна звучат', () => {
+  it('mw-m1-eve: открытие при идущем времени — нажатие кнопки паузы (FUN_081f93f0 → «pauser» 0); Ok мышью — button1 окна ✅ c7', { timeout: 120_000 }, async () => {
+    const snd = originalSound({ lengthUs: oracleLengthUs, frameClockUs: PROVINCE_FRAME_US });
+    const reg: ModuleRegistry = { ...REGISTRY, sound: { ...REGISTRY.sound, test: () => snd } };
+    const app = await AppSession.open(diskFiles(), 'missions=original,sound=test', reg);
+    app.startGame(saveGame(MISSION_WINDOW_STATES.find(x => x.id === 'mw-m1-eve')!.build(loadGame(gameFile('data/campaign/init.dat')))));
+    await app.settled();
+    app.shell = { ...app.shell, screen: 'realm' };
+    app.game!.runner.send({ type: 'resume' });
+    app.tick(PROVINCE_FRAME_US);
+    const plays = () => (snd.log as { srv: number; ev: string; file: string }[]).filter(l => l.srv === 0 && l.ev === 'play' && /button1/.test(l.file)).length;
+    const before = plays();
+    for (let i = 0; i < 40 && !app.missionWins.info; i++) { app.tick(PROVINCE_FRAME_US); await app.settled(); } // число: предел тактов
+    for (let i = 0; i < 3; i++) app.tick(PROVINCE_FRAME_US); // число: кадры — окно замечено (missionTick), звук кнопки доиграл
+    expect(app.missionWins.info).not.toBeNull();
+    expect(plays() - before).toBe(1); // кнопка паузы cVOTime
+    const ok = app.missionWins.info!.layout.buttons.find(b => b.id === 'ok')!.rect;
+    const at = { x: ok.x + (ok.w >> 1), y: ok.y + (ok.h >> 1) };
+    app.input({ kind: 'move', ...at });
+    app.input({ kind: 'down', ...at, button: 0 });
+    expect(plays() - before).toBe(2); // кнопка Ok окна
+    app.input({ kind: 'up', ...at, button: 0 });
+    expect(app.missionWins.info).toBeNull();
+  });
 });
