@@ -44,9 +44,8 @@ const EXPECT: Record<string, Expect> = {
   // (команда 0xf «трубы») — сошлись
   c0: { oracle: [28, 67], known0: ['− 166 play events/button1.wav 256 256 0 0 - -1', '+ 167 play events/button1.wav 256 256 0 0 - -1', '− 798 play events/button1.wav 256 256 0 0 - -1', '+ 799 play events/button1.wav 256 256 0 0 - -1'],
     known1: ['− 166 play events/place.wav 255 255 0 3 - -1', '− 167 vol ambient/siksag2.wav 47 47 0', '+ 167 play events/place.wav 255 255 0 3 - -1', '− 798 play events/place.wav 255 255 0 3 - -1', '+ 799 play events/place.wav 255 255 0 3 - -1'], cd: 22 },
-  // c1 (поход): «You have attacked …» при приходе к 32 — у эталона tamadas (сообщение Realm), у порта события сообщения нет
-  // (economyMessage/realmMessage) → Входящие этапа 21 (и 10: событие прихода)
-  c1: { oracle: [27, 3], known0: [], known1: ['− 0 play events/tamadas.wav 255 255 0 0 - -1'], cd: 17 },
+  // c1 (поход): «You have attacked …» при приходе к 32 — tamadas (этап 40: событие несёт племя отряда — сошлось)
+  c1: { oracle: [27, 3], known0: [], known1: [], cd: 17 },
   // c2 (бой, армия 6): бой строка в строку (71 строка: кадр, сэмпл, громкость, канал); конец боя у порта на кадр раньше
   // (battleEnd в кадре отсчёта 0 — p2-b32 «мерка c2») — сдвиг pf ≥ 1457 на +1; в кадре конца боя у эталона громкость фона по окну
   // 800 (боковая панель закрылась) до стопа петель — у порта стоп без громкости → там же
