@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES, type Building, type Man } from '../src/core/index.ts';
 import {
-  CMD, dirTo, gridFor, inBuilding, leaveBuilding, liveOf, mayStay, MODE, moveCtx, orderMove, provLive, pushAside, STATUS, step,
+  CMD, dirTo, formPos, gridFor, inBuilding, leaveBuilding, liveOf, mayStay, MODE, moveCtx, orderMove, provLive, pushAside, STATUS, step,
 } from '../src/combat/index.ts';
 import { footprintOf, leaveCell, leaveDir, leaveOrder, leavePositions, leavingCell, leavingPos } from '../src/economy/index.ts';
 import { ctxOf } from './lib/economy.ts';
@@ -131,6 +131,23 @@ describe('этап 50 (К), п. 10: cMan::Process в постройке — по
     inBuilding(c, ghost);
     expect(liveOf(ghost).mv.userCmd).toBeNull();
   });
+  it('командирская каста в чужом отряде (+0x20 ≠ 0) — сама по FUN_081b4140: в палатке остаётся, хоть «командир» и снаружи', () => {
+    const { f, tent, lead } = setup();
+    const top = put(f, 'Comm1', 60, 50); // число: клетка людей
+    group(f, top, [lead]); // командир в подчинённых (так оригинал проверяет IS_LEADER_CASTE до +0x20)
+    lead.building = tent.index;
+    inBuilding(ctxFor(f).c, lead);
+    expect(left(lead)).toBe(false);
+  });
+  it('флаг +0xad: работник чужой постройки, выйдя по приказу FUN_080a8b60(this, 1), снят с работы (prov vslot 0xfc)', () => {
+    const f = field(40, 40); // число: клеток карты
+    const hut = building(f, 900, T('Hut'), 10, 10), own = building(f, 901, T('Hut'), 20, 10); // число: хижины
+    const wc = put(f, 'Woodc', 50, 50); // число: клетка людей
+    wc.workBuilding = own.index; own.assignedMen[wc.caste] = 1;
+    wc.building = hut.index; hut.workers.push(wc.index); hut.menInside = 1;
+    for (let i = 0; i < 5 && wc.building; i++) frame(f); // число: кадров
+    expect([wc.building, wc.workBuilding ?? 0]).toEqual([0, 0]);
+  });
   it('в кадре: солдат в чужой хижине — приказ «выйти» в кадре конца шага, выход — в следующем (Man_ProcessUserCommand)', () => {
     const f = field(40, 40); // число: клеток карты
     const hut = building(f, 900, T('Hut'), 10, 10); // число: хижина
@@ -208,6 +225,14 @@ describe('этап 50 (К): FUN_0809c070 «отойти» и FUN_080a85d0 «ид
     const to = step(60, 60, 5); // число: dir 3 + 2
     expect(liveOf(m).mv.userCmd).toEqual({ cmd: CMD.move, x: to.x, y: to.y, flag: false });
   });
+  it('толчок — FUN_080a85d0 без рекурсии: нестроевому командиру — себе, подчинённым ничего', () => {
+    const f = field(40, 40); // число: клеток карты
+    const lead = put(f, 'Comm1', 60, 60), mem = put(f, 'Swordsman', 70, 60); // число: клетки людей
+    group(f, lead, [mem]);
+    lead.formationLeading = 0;
+    pushAside(ctxFor(f).c, lead, 1); // число: направление
+    expect([liveOf(lead).mv.userCmd?.cmd, liveOf(mem).mv.userCmd]).toEqual([CMD.move, null]);
+  });
   it('идущего (mode 0) и стоящего не в 0xd — не трогает', () => {
     const f = field(40, 40); // число: клеток карты
     const a = put(f, 'Swordsman', 60, 60), b = put(f, 'Swordsman', 70, 60); // число: клетки людей
@@ -267,6 +292,15 @@ describe('этап 50 (К): FUN_0809c070 «отойти» и FUN_080a85d0 «ид
     expect(liveOf(mem).mv.userCmd).toEqual({ cmd: CMD.team, flag: true });
     orderMove(c, lead, { x: 74, y: 70 }, false, false); // число: строевой без рекурсии — клетка строя
     expect(liveOf(mem).mv.userCmd?.cmd).toBe(CMD.move);
+    // настоящий строй (menGroup — сетка строя): подчинённому — его клетка строя у цели (FUN_080a79b0), не клетка цели
+    const g = field(40, 40); // число: клеток карты
+    const L = put(g, 'Comm1', 60, 60), a = put(g, 'Swordsman', 62, 60); // число: клетки людей
+    frame(g, [{ type: 'menGroup', tribe: 0, province: g.province, men: [L.index, a.index], group: true }]);
+    const cg = ctxFor(g).c;
+    const fp = formPos(cg, a, { x: 74, y: 70 }); // число: цель
+    expect([fp.x, fp.y]).not.toEqual([74, 70]); // число: клетка строя ≠ клетке цели
+    orderMove(cg, L, { x: 74, y: 70 }, false, false); // число: цель
+    expect(liveOf(a).mv.userCmd).toEqual({ cmd: CMD.move, x: fp.x, y: fp.y, flag: false });
     liveOf(mem).rt.mode = MODE.attack; liveOf(mem).mv.userCmd = null;
     orderMove(c, lead, { x: 74, y: 70 }, false, true); // число: с рекурсией, подчинённый в AttackPerson — клетка строя
     expect(liveOf(mem).mv.userCmd?.cmd).toBe(CMD.move);
