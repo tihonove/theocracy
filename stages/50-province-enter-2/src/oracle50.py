@@ -96,32 +96,47 @@ def scr_bld(b, v):
     return (cx * 96 - (48 if cy & 1 else 0) + 48 - v[0], cy * 30 - v[1] + 30)
 
 
+EDGE = {'Right': (799, 300), 'Left': (0, 300), 'Down': (320, 599), 'Up': (320, 0)}
+BRING_LOG = []
+
+
+def _scroll(s, b, key, ok):
+    """Держать клавишу (или, если вид не сдвинулся за 2 с, мышь у края экрана), пока ok(клетка на экране)."""
+    v0 = view(s)
+    s.live('move 320 300', 'sleep 0.2', f'keydown {key}')
+    t0, moved, edge = time.time(), False, False
+    while time.time() - t0 < 40:
+        p = scr_bld(b, view(s))
+        if ok(p):
+            break
+        if not moved and view(s) != v0:
+            moved = True
+        if not moved and not edge and time.time() - t0 > 2:
+            s.live(f'keyup {key}', f'move {EDGE[key][0]} {EDGE[key][1]}')
+            edge = True
+        time.sleep(0.02)
+    s.live('move 320 300' if edge else f'keyup {key}', 'sleep 0.3')
+    BRING_LOG.append([key, list(v0), list(view(s)), 'edge' if edge else 'key'])
+
+
 def bring(s, b, box=(120, 100, 520, 430)):
-    """Прокрутить вид клавишами, пока клетка постройки не в рамке экрана."""
-    for _ in range(4):
+    """Прокрутить вид, пока клетка постройки не в рамке экрана (клавиши; не двигают — край экрана мышью)."""
+    for _ in range(3):
         p = scr_bld(b, view(s))
-        key = ('Right' if p[0] > box[2] else 'Left' if p[0] < box[0] else None)
-        if key:
-            s.live(f'keydown {key}')
-            t0 = time.time()
-            while time.time() - t0 < 30:
-                p = scr_bld(b, view(s))
-                if box[0] <= p[0] <= box[2]:
-                    break
-                time.sleep(0.02)
-            s.live(f'keyup {key}', 'sleep 0.3')
+        if p[0] > box[2] or p[0] < box[0]:
+            _scroll(s, b, 'Right' if p[0] > box[2] else 'Left', lambda q: box[0] <= q[0] <= box[2])
         p = scr_bld(b, view(s))
-        key = ('Down' if p[1] > box[3] else 'Up' if p[1] < box[1] else None)
-        if key:
-            s.live(f'keydown {key}')
-            t0 = time.time()
-            while time.time() - t0 < 30:
-                p = scr_bld(b, view(s))
-                if box[1] <= p[1] <= box[3]:
-                    break
-                time.sleep(0.02)
-            s.live(f'keyup {key}', 'sleep 0.3')
+        if p[1] > box[3] or p[1] < box[1]:
+            _scroll(s, b, 'Down' if p[1] > box[3] else 'Up', lambda q: box[1] <= q[1] <= box[3])
+        p = scr_bld(b, view(s))
+        if box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]:
+            break
     return scr_bld(b, view(s))
+
+
+def prov_blds(s):
+    P = s.mem.u32(CURPROV_ADDR)
+    return {i: b for i, b in s.mem.blds().items() if b['prov'] == P}
 
 
 def begin(name, start=None, scen=('menu',), idle=600):
@@ -249,7 +264,117 @@ def sqenter():
         finish(D, s, meta)
 
 
-RUNS = {'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter}
+def boxsel(s, pts):
+    x0, y0 = min(p[0] for p in pts) - 30, min(p[1] for p in pts) - 50
+    x1, y1 = max(p[0] for p in pts) + 30, max(p[1] for p in pts) + 15
+    s.live(f'move {x0} {y0}', 'sleep 0.2', 'down', 'sleep 0.2', f'move {(x0 + x1) // 2} {(y0 + y1) // 2}', 'sleep 0.2',
+           f'move {x1} {y1}', 'sleep 0.3', 'up', 'sleep 0.8')
+
+
+def storefull():
+    """п. 11: склад заполнить ламами (cBld_Store*::vslot11 пускает ламу — остаются), затем «+» раба — назначенный идёт в полный склад."""
+    D, s, meta = begin('storefull', scen=('menu', 'prophecy', 'province'))
+    tr = None
+    try:
+        s.live('sleep 1')
+        bl = prov_blds(s)
+        meta['blds'] = {i: [b['name'], b['bx'], b['by'], b['bw'], b['bh'], b['menInside']] for i, b in bl.items()}
+        stores = [i for i, b in bl.items() if b['name'] and 'stor' in b['name'].lower()]
+        if not stores:
+            raise RuntimeError('склада нет')
+        bi = min(stores, key=lambda i: len(bld_slots(s.mem, i)['slots']))
+        b = bl[bi]
+        meta['store'] = bi
+        tr = Tracer(s.mem, TF, blds=[bi])
+        p = bring(s, b)
+        meta['scrStore'] = p
+        meta['bring'] = list(BRING_LOG)
+        s.shot('store', park=(600, 590))
+        sl = bld_slots(s.mem, bi)
+        room = len(sl['slots']) - 1
+        meta.update(room=room, inside0=sl['inside'])
+        need = room - sl['inside']
+        at = (p[0], min(p[1] + 80, 500))
+        before = set(s.mem.men())
+        s.console(f'man lama 0 {need + 3}', 'created', at=at)
+        lamas = sorted(set(s.mem.men()) - before)
+        meta['lamas'] = lamas
+        v = view(s)
+        pts = [scr_man(m, v) for m in s.mem.men(idx=set(lamas), fields={'x', 'y'}).values()]
+        boxsel(s, pts)
+        meta['fLamaOrder'] = s.mem.frame()
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'rclick {p[0]} {p[1]}', 'sleep 0.5', 'move 600 590')
+        t0 = time.time()
+        while time.time() - t0 < 60 and bld_slots(s.mem, bi)['inside'] < room:
+            time.sleep(0.5)
+        meta['fFull'] = s.mem.frame()
+        meta['slotsFull'] = bld_slots(s.mem, bi)
+        s.shot('full', park=(600, 590))
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'click {p[0]} {p[1]}', 'sleep 1.5')
+        s.shot('panel')
+        meta['work0'] = workers_of(s, bi)
+        picks, fr = [], []
+        for _ in range(3):
+            s.live(f'click {PLUS[0]} {PLUS[1]}', 'sleep 0.3')
+            fr.append(s.mem.frame())
+            picks.append(workers_of(s, bi))
+        meta.update(picks=picks, fPlus=fr)
+        s.live('move 400 560', 'sleep 40')
+        meta['slotsEnd'] = bld_slots(s.mem, bi)
+        escape(s, meta, tr, D)
+        tr = None
+        put(s.save(1), D / 'exit.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        for f in ('store.png', 'full.png', 'panel.png'):
+            if (s.dir / f).exists():
+                put(s.dir / f, D / f)
+        finish(D, s, meta)
+
+
+def sqblock():
+    """п. 15, ветка «клетка строя занята»: как sqenter, но перед Escape консолью 6 мечников у цели — при входе они стоят
+    (одиночки ставятся до PlaceInferior) в клетках строя у новой клетки командира."""
+    D, s, meta = begin('sqblock', SQ)
+    tr = None
+    try:
+        s.load(0)
+        tr = Tracer(s.mem, TF)
+        enter(s)
+        s.live('sleep 1.5')
+        men = s.mem.men(idx={280, 281, 284, 285, 286, 287}, fields={'x', 'y'})
+        v = view(s)
+        boxsel(s, [scr_man(m, v) for m in men.values()])
+        meta['fOrder'] = s.mem.frame()
+        meta['target'] = s.rclick_cell(*MARCH_TO)
+        s.live('move 600 590', 'sleep 0.3')
+        before = set(s.mem.men())
+        s.console('man swordsman 0 6', 'created', at=(MARCH_TO[0], MARCH_TO[1] + 10))
+        bl = sorted(set(s.mem.men()) - before)
+        meta['blockers'] = {i: [m['x'], m['y']] for i, m in s.mem.men(idx=set(bl), fields={'x', 'y'}).items()}
+        escape(s, meta, tr, D)
+        tr = None
+        put(s.save(1), D / 'exit.tsg')
+        tr = Tracer(s.mem, TF)
+        enter(s)
+        s.live('sleep 1.5')
+        escape(s, meta, tr, D, 'trace2.jsonl', 'fEsc2')
+        tr = None
+        put(s.save(2), D / 'after.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        finish(D, s, meta)
+
+
+RUNS = {'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
 
 
 def manifest():
