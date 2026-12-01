@@ -93,6 +93,16 @@ describe('материализация (design.md §2.3)', () => {
     materialize(s2, 4, { impl: 'x', think: () => [] }, neverLocked, ctx); // делегат без command: людей нет, память обнулена
     expect(isMaterialized(s2, 4)).toBe(true);
     materialize(s2, 99, d, neverLocked, ctx); // число: памяти нет — ничего
+    // сохранение партии оригинала: автомат не на шаге 0, у армий остатки — шаг 0 не делается, остатки тоже обнуляются
+    const s3 = start(), ai3 = s3.save.game.empireAI[5]!; // число: Teotitlan
+    ai3.state = 2; ai3.provinces.forEach(p => { p.army = 10; p.armyRemainder = 7; }); // число: шаг «поход», армии, остатки
+    calls.length = 0;
+    const ev: GameEvent[] = [];
+    materialize(s3, 5, d, neverLocked, { ...ctx, emit: e => { ev.push(e); } }); // число: то же племя
+    expect(calls.includes('aiEmpireStep')).toBe(false);
+    expect(calls.filter(c => c === 'aiSpawnArmy').length).toBe(ownProvinces(s3, 5, neverLocked).length); // число: то же
+    expect(ev).toEqual([expect.objectContaining({ type: 'ai2Materialized', tribe: 5, step0: false })]); // число: то же
+    expect(isMaterialized(s3, 5)).toBe(true); // число: то же
   });
   it('в такте: первые сутки ai=own — материализация всех своих племён; при ai=original — ничего этого нет', async () => {
     const s = start(), o = start();

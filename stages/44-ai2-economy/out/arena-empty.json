@@ -1,0 +1,6899 @@
+[
+ {
+  "years": 3,
+  "ai": "own",
+  "seed": 42,
+  "modules": "economy=original,combat=original,magic=original,realm=original,missions=original,sound=original,ai=own",
+  "wallMs": 14116,
+  "outcomes": [
+   "lost (код 1) на день 864"
+  ],
+  "harness": {
+   "resume": 1
+  },
+  "rows": [
+   {
+    "year": 0,
+    "day": 518058,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 110,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 63,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 310,
+       "meat": 180,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 2,
+      "castes": {
+       "Spearman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 5040,
+       "meat": 2470,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2750,
+       "meat": 1900,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Archer_Hero": 1,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14880,
+       "meat": 12900,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Spearman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2170,
+       "meat": 4015,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 214,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 6,
+       "Swordsman": 30,
+       "Spearman": 61,
+       "Archer": 86,
+       "JudasPriest5": 7,
+       "Slave": 20,
+       "Spy": 2,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 8492,
+       "meat": 7628,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 1,
+    "day": 518423,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 115,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 68,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 5,
+       "meat": 3,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 945,
+      "castes": {
+       "Spearman": 324,
+       "Swordsman": 243,
+       "Archer": 148,
+       "JudasPriest2": 5,
+       "JudasPriest3": 5,
+       "Spy": 5,
+       "JudasPriest": 1,
+       "Miner": 11,
+       "Slave": 132,
+       "Farmer": 45,
+       "Woodc": 20,
+       "Kezmuves": 4,
+       "Spearman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2444,
+       "meat": 1259,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 771,
+      "castes": {
+       "MoJaguar": 21,
+       "Swordsman": 377,
+       "Spearman": 121,
+       "Jaguar": 88,
+       "JudasPriest4": 6,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 143,
+       "Farmer": 5,
+       "Swordsman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1170,
+       "meat": 584,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 986,
+      "castes": {
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 204,
+       "Farmer": 9,
+       "Swordsman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14835,
+       "meat": 10031,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 750,
+      "castes": {
+       "Swordsman": 396,
+       "Spearman": 201,
+       "JudasPriest": 9,
+       "JudasPriest5": 5,
+       "JudasPriest3": 4,
+       "Spy": 4,
+       "Slave": 107,
+       "Woodc": 5,
+       "Farmer": 13,
+       "Swordsman_Hero": 1,
+       "Spearman_Hero": 1,
+       "Miner": 4
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1710,
+       "meat": 2075,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1517,
+      "castes": {
+       "Spearman": 571,
+       "Archer": 412,
+       "Swordsman": 185,
+       "Dragonkiller": 52,
+       "JudasPriest5": 23,
+       "Spy": 18,
+       "JudasPriest2": 5,
+       "Miner": 18,
+       "Slave": 112,
+       "Farmer": 86,
+       "Woodc": 24,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Spearman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 6290,
+       "meat": 4964,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 645,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 2,
+    "day": 518788,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 2,
+      "castes": {
+       "Slave": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 5,
+      "people": 629,
+      "castes": {
+       "Swordsman": 155,
+       "Spearman": 205,
+       "Archer": 88,
+       "JudasPriest2": 3,
+       "JudasPriest3": 3,
+       "Spy": 3,
+       "Slave": 123,
+       "Miner": 4,
+       "Farmer": 28,
+       "Woodc": 14,
+       "Kezmuves": 2,
+       "Spearman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 706,
+       "meat": 353,
+       "wood": 2470,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 3,
+      "people": 381,
+      "castes": {
+       "MoJaguar": 10,
+       "Swordsman": 169,
+       "Spearman": 55,
+       "Jaguar": 37,
+       "JudasPriest4": 3,
+       "Spy": 3,
+       "Miner": 3,
+       "Slave": 96,
+       "Farmer": 5
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 219,
+       "meat": 109,
+       "wood": 1440,
+       "stone": 1620,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1045,
+      "castes": {
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 263,
+       "Farmer": 9,
+       "Swordsman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 13843,
+       "meat": 7498,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 3,
+      "people": 635,
+      "castes": {
+       "Swordsman": 309,
+       "Spearman": 157,
+       "JudasPriest": 7,
+       "JudasPriest5": 4,
+       "JudasPriest3": 3,
+       "Spy": 3,
+       "Slave": 130,
+       "Woodc": 5,
+       "Farmer": 11,
+       "Swordsman_Hero": 1,
+       "Spearman_Hero": 1,
+       "Miner": 4
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1150,
+       "meat": 894,
+       "wood": 1460,
+       "stone": 1250,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1351,
+      "castes": {
+       "Spearman": 478,
+       "Archer": 352,
+       "Swordsman": 157,
+       "Dragonkiller": 43,
+       "JudasPriest5": 20,
+       "Spy": 15,
+       "JudasPriest2": 4,
+       "Miner": 14,
+       "Slave": 166,
+       "Farmer": 72,
+       "Woodc": 20,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 4151,
+       "meat": 2923,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 21,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 690,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 3880,
+       "stone": 910,
+       "gold": 10,
+       "jade": 410
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 3,
+    "day": 519153,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 0,
+      "people": 0,
+      "castes": {},
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": false
+     },
+     {
+      "tribe": 1,
+      "provinces": 2,
+      "people": 285,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Spearman": 89,
+       "Swordsman": 66,
+       "Archer": 40,
+       "JudasPriest2": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Farmer": 12,
+       "Slave": 67,
+       "Woodc": 7
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 940,
+       "stone": 360,
+       "gold": 0,
+       "jade": 530
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 1,
+      "people": 25,
+      "castes": {
+       "MoJaguar": 1,
+       "Swordsman": 8,
+       "Spearman": 3,
+       "Jaguar": 6,
+       "JudasPriest4": 1,
+       "Slave": 6
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 1130,
+       "stone": 1150,
+       "gold": 0,
+       "jade": 380
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1106,
+      "castes": {
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 324,
+       "Farmer": 9,
+       "Swordsman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 11205,
+       "meat": 5602,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 1,
+      "people": 241,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Spearman_Hero": 1,
+       "Swordsman": 104,
+       "Spearman": 52,
+       "JudasPriest": 2,
+       "JudasPriest5": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Miner": 2,
+       "Slave": 69,
+       "Farmer": 6,
+       "Woodc": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 791,
+       "meat": 396,
+       "wood": 590,
+       "stone": 510,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 4,
+      "people": 621,
+      "castes": {
+       "Spearman": 196,
+       "Archer": 167,
+       "Swordsman": 68,
+       "Dragonkiller": 18,
+       "JudasPriest5": 12,
+       "Spy": 7,
+       "JudasPriest2": 1,
+       "Miner": 10,
+       "Slave": 101,
+       "Farmer": 26,
+       "Woodc": 6,
+       "Kezmuves": 2,
+       "Comm1": 6,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3307,
+       "meat": 2031,
+       "wood": 8070,
+       "stone": 1320,
+       "gold": 1085,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 31,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 750,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 8970,
+       "stone": 4310,
+       "gold": 780,
+       "jade": 1090
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   }
+  ],
+  "metrics": {
+   "start": {
+    "label": "старт",
+    "day": 518059,
+    "tribes": [
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 905,
+      "food": 7504,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 799,
+      "food": 4644,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 933,
+      "food": 27775,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 869,
+      "food": 6178,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1439,
+      "food": 16111,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     }
+    ]
+   },
+   "years": [
+    {
+     "label": "год 1",
+     "day": 518423,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 7,
+       "people": 945,
+       "food": 3703,
+       "starved": 15,
+       "born": 55,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 5,
+       "people": 771,
+       "food": 1754,
+       "starved": 65,
+       "born": 37,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 986,
+       "food": 24866,
+       "starved": 0,
+       "born": 53,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 5,
+       "people": 750,
+       "food": 3785,
+       "starved": 168,
+       "born": 49,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1517,
+       "food": 11254,
+       "starved": 0,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 2",
+     "day": 518788,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 5,
+       "people": 629,
+       "food": 1059,
+       "starved": 366,
+       "born": 50,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 3,
+       "people": 381,
+       "food": 328,
+       "starved": 419,
+       "born": 29,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1045,
+       "food": 21341,
+       "starved": 0,
+       "born": 59,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 3,
+       "people": 635,
+       "food": 2044,
+       "starved": 155,
+       "born": 40,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1351,
+       "food": 7074,
+       "starved": 244,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 3",
+     "day": 519153,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 2,
+       "people": 285,
+       "food": 0,
+       "starved": 367,
+       "born": 23,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 1,
+       "people": 25,
+       "food": 0,
+       "starved": 369,
+       "born": 13,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1106,
+       "food": 16807,
+       "starved": 0,
+       "born": 61,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 1,
+       "people": 241,
+       "food": 1187,
+       "starved": 415,
+       "born": 21,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 4,
+       "people": 621,
+       "food": 5338,
+       "starved": 782,
+       "born": 52,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "years": 3,
+  "ai": "own",
+  "seed": 7,
+  "modules": "economy=original,combat=original,magic=original,realm=original,missions=original,sound=original,ai=own",
+  "wallMs": 14480,
+  "outcomes": [
+   "lost (код 1) на день 677"
+  ],
+  "harness": {
+   "resume": 1
+  },
+  "rows": [
+   {
+    "year": 0,
+    "day": 518058,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 110,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 63,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 310,
+       "meat": 180,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 2,
+      "castes": {
+       "Spearman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 5040,
+       "meat": 2470,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2750,
+       "meat": 1900,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Archer_Hero": 1,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14880,
+       "meat": 12900,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Spearman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2170,
+       "meat": 4015,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 214,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 6,
+       "Swordsman": 30,
+       "Spearman": 61,
+       "Archer": 86,
+       "JudasPriest5": 7,
+       "Slave": 20,
+       "Spy": 2,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 8492,
+       "meat": 7628,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 1,
+    "day": 518423,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 115,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 68,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 7,
+       "meat": 3,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 942,
+      "castes": {
+       "Spearman": 324,
+       "Swordsman": 244,
+       "Archer": 147,
+       "JudasPriest2": 5,
+       "JudasPriest3": 5,
+       "Spy": 5,
+       "JudasPriest": 1,
+       "Miner": 10,
+       "Slave": 130,
+       "Farmer": 45,
+       "Woodc": 20,
+       "Kezmuves": 4,
+       "Spearman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2432,
+       "meat": 1259,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 780,
+      "castes": {
+       "MoJaguar": 24,
+       "Swordsman_Hero": 2,
+       "Swordsman": 382,
+       "Spearman": 121,
+       "Jaguar": 88,
+       "JudasPriest4": 5,
+       "Spy": 6,
+       "Miner": 3,
+       "Slave": 143,
+       "Farmer": 6
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1176,
+       "meat": 588,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 986,
+      "castes": {
+       "Archer_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 204,
+       "Farmer": 9,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14836,
+       "meat": 10029,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 743,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Swordsman": 396,
+       "Spearman": 200,
+       "JudasPriest": 9,
+       "JudasPriest5": 5,
+       "JudasPriest3": 4,
+       "Spy": 4,
+       "Slave": 104,
+       "Woodc": 5,
+       "Farmer": 11,
+       "Swordsman_Hero": 1,
+       "Miner": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1709,
+       "meat": 2099,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1517,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Spearman": 571,
+       "Archer": 412,
+       "Swordsman": 185,
+       "Dragonkiller": 52,
+       "JudasPriest5": 23,
+       "Spy": 18,
+       "JudasPriest2": 5,
+       "Miner": 18,
+       "Slave": 112,
+       "Farmer": 86,
+       "Woodc": 24,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 6311,
+       "meat": 4974,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 645,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 2,
+    "day": 518788,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 0,
+      "people": 0,
+      "castes": {},
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": false
+     },
+     {
+      "tribe": 1,
+      "provinces": 5,
+      "people": 633,
+      "castes": {
+       "Swordsman": 155,
+       "Spearman": 205,
+       "Archer": 95,
+       "Spy": 3,
+       "JudasPriest3": 3,
+       "Slave": 121,
+       "Farmer": 31,
+       "Woodc": 13,
+       "Spearman_Hero": 2,
+       "JudasPriest2": 2,
+       "Miner": 2,
+       "Kezmuves": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 672,
+       "meat": 335,
+       "wood": 2470,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 3,
+      "people": 381,
+      "castes": {
+       "MoJaguar": 10,
+       "Swordsman_Hero": 1,
+       "Swordsman": 166,
+       "Spearman": 55,
+       "Jaguar": 37,
+       "JudasPriest4": 3,
+       "Spy": 3,
+       "Miner": 3,
+       "Slave": 98,
+       "Farmer": 5
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 220,
+       "meat": 110,
+       "wood": 2040,
+       "stone": 1620,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1045,
+      "castes": {
+       "Archer_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 263,
+       "Farmer": 9,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 13865,
+       "meat": 7490,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 3,
+      "people": 629,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Swordsman": 309,
+       "Spearman": 157,
+       "JudasPriest": 7,
+       "JudasPriest5": 4,
+       "JudasPriest3": 3,
+       "Spy": 3,
+       "Slave": 127,
+       "Woodc": 5,
+       "Farmer": 9,
+       "Swordsman_Hero": 1,
+       "Miner": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1150,
+       "meat": 945,
+       "wood": 1460,
+       "stone": 1250,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1351,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Spearman": 478,
+       "Archer": 352,
+       "Swordsman": 157,
+       "Dragonkiller": 43,
+       "JudasPriest5": 20,
+       "Spy": 15,
+       "JudasPriest2": 4,
+       "Miner": 14,
+       "Slave": 165,
+       "Farmer": 72,
+       "Woodc": 20,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 4149,
+       "meat": 2928,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 22,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 690,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 4060,
+       "stone": 1590,
+       "gold": 10,
+       "jade": 410
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 3,
+    "day": 519153,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 0,
+      "people": 0,
+      "castes": {},
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": false
+     },
+     {
+      "tribe": 1,
+      "provinces": 2,
+      "people": 291,
+      "castes": {
+       "Spearman_Hero": 2,
+       "Spearman": 89,
+       "Swordsman": 66,
+       "Archer": 40,
+       "JudasPriest2": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Farmer": 14,
+       "Slave": 70,
+       "Woodc": 7
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 940,
+       "stone": 360,
+       "gold": 0,
+       "jade": 530
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 1,
+      "people": 23,
+      "castes": {
+       "MoJaguar": 2,
+       "Swordsman": 9,
+       "Spearman": 1,
+       "Jaguar": 5,
+       "Slave": 6
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 1130,
+       "stone": 1150,
+       "gold": 0,
+       "jade": 380
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1106,
+      "castes": {
+       "Archer_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 324,
+       "Farmer": 9,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 11212,
+       "meat": 5607,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 1,
+      "people": 233,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Swordsman": 104,
+       "Spearman": 52,
+       "JudasPriest": 2,
+       "JudasPriest5": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Miner": 1,
+       "Slave": 65,
+       "Farmer": 4,
+       "Woodc": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 864,
+       "meat": 432,
+       "wood": 590,
+       "stone": 510,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 4,
+      "people": 621,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Spearman": 195,
+       "Archer": 174,
+       "Swordsman": 70,
+       "Dragonkiller": 14,
+       "JudasPriest5": 11,
+       "Spy": 7,
+       "JudasPriest2": 2,
+       "Miner": 9,
+       "Slave": 101,
+       "Farmer": 20,
+       "Woodc": 9,
+       "Kezmuves": 2,
+       "Comm1": 6
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3302,
+       "meat": 2028,
+       "wood": 8070,
+       "stone": 1320,
+       "gold": 1085,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 31,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 750,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 8970,
+       "stone": 4310,
+       "gold": 780,
+       "jade": 1090
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   }
+  ],
+  "metrics": {
+   "start": {
+    "label": "старт",
+    "day": 518059,
+    "tribes": [
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 905,
+      "food": 7506,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 799,
+      "food": 4643,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 933,
+      "food": 27772,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 863,
+      "food": 6177,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1439,
+      "food": 16112,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     }
+    ]
+   },
+   "years": [
+    {
+     "label": "год 1",
+     "day": 518423,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 7,
+       "people": 942,
+       "food": 3691,
+       "starved": 17,
+       "born": 54,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 5,
+       "people": 780,
+       "food": 1764,
+       "starved": 56,
+       "born": 37,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 986,
+       "food": 24865,
+       "starved": 0,
+       "born": 53,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 5,
+       "people": 743,
+       "food": 3808,
+       "starved": 169,
+       "born": 49,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1517,
+       "food": 11285,
+       "starved": 0,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 2",
+     "day": 518788,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 5,
+       "people": 633,
+       "food": 1007,
+       "starved": 361,
+       "born": 52,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 3,
+       "people": 381,
+       "food": 330,
+       "starved": 428,
+       "born": 29,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1045,
+       "food": 21355,
+       "starved": 0,
+       "born": 59,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 3,
+       "people": 629,
+       "food": 2095,
+       "starved": 154,
+       "born": 40,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1351,
+       "food": 7077,
+       "starved": 244,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 3",
+     "day": 519153,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 2,
+       "people": 291,
+       "food": 0,
+       "starved": 365,
+       "born": 23,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 1,
+       "people": 23,
+       "food": 0,
+       "starved": 371,
+       "born": 13,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1106,
+       "food": 16819,
+       "starved": 0,
+       "born": 61,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 1,
+       "people": 233,
+       "food": 1296,
+       "starved": 416,
+       "born": 20,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 4,
+       "people": 621,
+       "food": 5330,
+       "starved": 782,
+       "born": 52,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "years": 3,
+  "ai": "own",
+  "seed": 1001,
+  "modules": "economy=original,combat=original,magic=original,realm=original,missions=original,sound=original,ai=own",
+  "wallMs": 13623,
+  "outcomes": [
+   "lost (код 1) на день 868"
+  ],
+  "harness": {
+   "resume": 1
+  },
+  "rows": [
+   {
+    "year": 0,
+    "day": 518058,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 110,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 63,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 310,
+       "meat": 180,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 2,
+      "castes": {
+       "Spearman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 5040,
+       "meat": 2470,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2750,
+       "meat": 1900,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Archer_Hero": 1,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14880,
+       "meat": 12900,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Spearman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2170,
+       "meat": 4015,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 214,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 6,
+       "Swordsman": 30,
+       "Spearman": 61,
+       "Archer": 86,
+       "JudasPriest5": 7,
+       "Slave": 20,
+       "Spy": 2,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 8492,
+       "meat": 7628,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 1,
+    "day": 518423,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 115,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 68,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 7,
+       "meat": 4,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 946,
+      "castes": {
+       "Spearman_Hero": 2,
+       "Spearman": 326,
+       "Swordsman": 243,
+       "Archer": 145,
+       "JudasPriest2": 5,
+       "JudasPriest3": 5,
+       "Spy": 5,
+       "JudasPriest": 1,
+       "Miner": 12,
+       "Slave": 135,
+       "Farmer": 43,
+       "Woodc": 20,
+       "Kezmuves": 4
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2416,
+       "meat": 1239,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 790,
+      "castes": {
+       "MoJaguar": 22,
+       "Swordsman_Hero": 2,
+       "Swordsman": 389,
+       "Spearman": 122,
+       "Jaguar": 89,
+       "JudasPriest4": 6,
+       "Spy": 6,
+       "Miner": 3,
+       "Slave": 145,
+       "Farmer": 6
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1175,
+       "meat": 587,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 986,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 204,
+       "Farmer": 9,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14833,
+       "meat": 10032,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 749,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Swordsman": 401,
+       "Spearman": 201,
+       "JudasPriest": 9,
+       "JudasPriest5": 5,
+       "JudasPriest3": 4,
+       "Spy": 4,
+       "Slave": 105,
+       "Woodc": 5,
+       "Farmer": 11,
+       "Miner": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1706,
+       "meat": 2098,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1517,
+      "castes": {
+       "Spearman": 571,
+       "Archer": 412,
+       "Swordsman": 185,
+       "Dragonkiller": 52,
+       "JudasPriest5": 23,
+       "Spy": 18,
+       "JudasPriest2": 5,
+       "Miner": 18,
+       "Slave": 112,
+       "Farmer": 86,
+       "Woodc": 24,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Spearman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 6303,
+       "meat": 4967,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 645,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 2,
+    "day": 518788,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 1,
+      "castes": {
+       "Slave": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 5,
+      "people": 590,
+      "castes": {
+       "Spearman_Hero": 2,
+       "Spearman": 188,
+       "Archer": 89,
+       "Swordsman": 144,
+       "JudasPriest2": 3,
+       "JudasPriest3": 3,
+       "Spy": 3,
+       "Miner": 3,
+       "Farmer": 27,
+       "Slave": 115,
+       "Woodc": 12,
+       "Kezmuves": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 705,
+       "meat": 353,
+       "wood": 2470,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 3,
+      "people": 379,
+      "castes": {
+       "MoJaguar": 10,
+       "Swordsman_Hero": 1,
+       "Swordsman": 169,
+       "Spearman": 54,
+       "Jaguar": 37,
+       "JudasPriest4": 3,
+       "Spy": 3,
+       "Miner": 3,
+       "Slave": 94,
+       "Farmer": 5
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 221,
+       "meat": 110,
+       "wood": 1440,
+       "stone": 1620,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1045,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 263,
+       "Farmer": 9,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 13857,
+       "meat": 7491,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 3,
+      "people": 628,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Swordsman": 309,
+       "Spearman": 157,
+       "JudasPriest": 7,
+       "JudasPriest5": 4,
+       "JudasPriest3": 3,
+       "Spy": 3,
+       "Slave": 127,
+       "Woodc": 5,
+       "Farmer": 9,
+       "Miner": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1150,
+       "meat": 942,
+       "wood": 1460,
+       "stone": 1250,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1350,
+      "castes": {
+       "Spearman": 478,
+       "Archer": 352,
+       "Swordsman": 157,
+       "Dragonkiller": 43,
+       "JudasPriest5": 20,
+       "Spy": 15,
+       "JudasPriest2": 4,
+       "Miner": 14,
+       "Slave": 165,
+       "Farmer": 72,
+       "Woodc": 20,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 4155,
+       "meat": 2932,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 21,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 690,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 3880,
+       "stone": 910,
+       "gold": 10,
+       "jade": 410
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 3,
+    "day": 519153,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 0,
+      "people": 0,
+      "castes": {},
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": false
+     },
+     {
+      "tribe": 1,
+      "provinces": 2,
+      "people": 285,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Spearman": 89,
+       "Swordsman": 66,
+       "Archer": 40,
+       "JudasPriest2": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Farmer": 12,
+       "Slave": 67,
+       "Woodc": 7
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 940,
+       "stone": 360,
+       "gold": 0,
+       "jade": 530
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 1,
+      "people": 27,
+      "castes": {
+       "Swordsman": 8,
+       "Spearman": 8,
+       "Jaguar": 4,
+       "Slave": 6,
+       "Farmer": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 1130,
+       "stone": 1150,
+       "gold": 0,
+       "jade": 380
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1106,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 324,
+       "Farmer": 9,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 11233,
+       "meat": 5616,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 1,
+      "people": 231,
+      "castes": {
+       "Swordsman": 104,
+       "Spearman": 52,
+       "JudasPriest": 2,
+       "JudasPriest5": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Miner": 1,
+       "Slave": 64,
+       "Farmer": 4,
+       "Woodc": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 871,
+       "meat": 436,
+       "wood": 590,
+       "stone": 510,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 4,
+      "people": 619,
+      "castes": {
+       "Spearman": 192,
+       "Archer": 171,
+       "Swordsman": 72,
+       "Dragonkiller": 16,
+       "JudasPriest5": 11,
+       "Spy": 7,
+       "JudasPriest2": 1,
+       "Miner": 9,
+       "Slave": 103,
+       "Farmer": 22,
+       "Woodc": 7,
+       "Kezmuves": 2,
+       "Comm1": 6
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3328,
+       "meat": 2041,
+       "wood": 8040,
+       "stone": 1430,
+       "gold": 1075,
+       "jade": 480
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 31,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 750,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 9000,
+       "stone": 4200,
+       "gold": 790,
+       "jade": 1095
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   }
+  ],
+  "metrics": {
+   "start": {
+    "label": "старт",
+    "day": 518059,
+    "tribes": [
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 909,
+      "food": 7506,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 799,
+      "food": 4646,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 933,
+      "food": 27772,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 863,
+      "food": 6178,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1439,
+      "food": 16112,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     }
+    ]
+   },
+   "years": [
+    {
+     "label": "год 1",
+     "day": 518423,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 7,
+       "people": 946,
+       "food": 3655,
+       "starved": 18,
+       "born": 55,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 5,
+       "people": 790,
+       "food": 1762,
+       "starved": 46,
+       "born": 37,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 986,
+       "food": 24865,
+       "starved": 0,
+       "born": 53,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 5,
+       "people": 749,
+       "food": 3804,
+       "starved": 163,
+       "born": 49,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1517,
+       "food": 11270,
+       "starved": 0,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 2",
+     "day": 518788,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 5,
+       "people": 590,
+       "food": 1058,
+       "starved": 407,
+       "born": 51,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 3,
+       "people": 379,
+       "food": 331,
+       "starved": 440,
+       "born": 29,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1045,
+       "food": 21348,
+       "starved": 0,
+       "born": 59,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 3,
+       "people": 628,
+       "food": 2092,
+       "starved": 161,
+       "born": 40,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1350,
+       "food": 7087,
+       "starved": 245,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 3",
+     "day": 519153,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 2,
+       "people": 285,
+       "food": 0,
+       "starved": 327,
+       "born": 22,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 1,
+       "people": 27,
+       "food": 0,
+       "starved": 365,
+       "born": 13,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1106,
+       "food": 16849,
+       "starved": 0,
+       "born": 61,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 1,
+       "people": 231,
+       "food": 1307,
+       "starved": 416,
+       "born": 19,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 4,
+       "people": 619,
+       "food": 5369,
+       "starved": 783,
+       "born": 52,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "years": 3,
+  "ai": "own",
+  "seed": 2024,
+  "modules": "economy=original,combat=original,magic=original,realm=original,missions=original,sound=original,ai=own",
+  "wallMs": 13630,
+  "outcomes": [
+   "lost (код 1) на день 828"
+  ],
+  "harness": {
+   "resume": 1
+  },
+  "rows": [
+   {
+    "year": 0,
+    "day": 518058,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 110,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 63,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 310,
+       "meat": 180,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 2,
+      "castes": {
+       "Spearman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 5040,
+       "meat": 2470,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2750,
+       "meat": 1900,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Archer_Hero": 1,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14880,
+       "meat": 12900,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Spearman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2170,
+       "meat": 4015,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 214,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 6,
+       "Swordsman": 30,
+       "Spearman": 61,
+       "Archer": 86,
+       "JudasPriest5": 7,
+       "Slave": 20,
+       "Spy": 2,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 8492,
+       "meat": 7628,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 1,
+    "day": 518423,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 115,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 68,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 6,
+       "meat": 3,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 947,
+      "castes": {
+       "Spearman_Hero": 2,
+       "Spearman": 326,
+       "Swordsman": 244,
+       "Archer": 145,
+       "JudasPriest2": 5,
+       "JudasPriest3": 5,
+       "Spy": 5,
+       "JudasPriest": 1,
+       "Miner": 12,
+       "Slave": 135,
+       "Farmer": 44,
+       "Woodc": 19,
+       "Kezmuves": 4
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2429,
+       "meat": 1242,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 770,
+      "castes": {
+       "MoJaguar": 21,
+       "Swordsman": 376,
+       "Spearman": 121,
+       "Jaguar": 87,
+       "JudasPriest4": 6,
+       "Spy": 6,
+       "Miner": 3,
+       "Slave": 143,
+       "Farmer": 5,
+       "Swordsman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1176,
+       "meat": 587,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 986,
+      "castes": {
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 204,
+       "Farmer": 9,
+       "Archer_Hero": 1,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14836,
+       "meat": 10032,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 743,
+      "castes": {
+       "Swordsman": 395,
+       "Spearman": 201,
+       "JudasPriest": 9,
+       "JudasPriest5": 6,
+       "JudasPriest3": 4,
+       "Spy": 4,
+       "Slave": 105,
+       "Woodc": 5,
+       "Farmer": 11,
+       "Miner": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1703,
+       "meat": 2089,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1517,
+      "castes": {
+       "Spearman": 571,
+       "Archer": 412,
+       "Swordsman": 185,
+       "Dragonkiller": 52,
+       "JudasPriest5": 23,
+       "Spy": 18,
+       "JudasPriest2": 5,
+       "Miner": 18,
+       "Slave": 112,
+       "Farmer": 86,
+       "Woodc": 24,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Spearman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 6303,
+       "meat": 4964,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 645,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 2,
+    "day": 518788,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 1,
+      "castes": {
+       "Slave": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 5,
+      "people": 595,
+      "castes": {
+       "Spearman": 194,
+       "Swordsman": 145,
+       "Archer": 84,
+       "JudasPriest3": 3,
+       "Spy": 3,
+       "Slave": 116,
+       "Miner": 4,
+       "Farmer": 28,
+       "Woodc": 13,
+       "Kezmuves": 2,
+       "Spearman_Hero": 1,
+       "JudasPriest2": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 706,
+       "meat": 353,
+       "wood": 2470,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 2,
+      "people": 380,
+      "castes": {
+       "MoJaguar": 10,
+       "Swordsman": 169,
+       "Spearman": 54,
+       "Jaguar": 37,
+       "JudasPriest4": 3,
+       "Spy": 3,
+       "Slave": 98,
+       "Farmer": 4,
+       "Miner": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 223,
+       "meat": 111,
+       "wood": 1360,
+       "stone": 1620,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1045,
+      "castes": {
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 263,
+       "Farmer": 9,
+       "Archer_Hero": 1,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 13859,
+       "meat": 7498,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 3,
+      "people": 626,
+      "castes": {
+       "Swordsman": 309,
+       "Spearman": 157,
+       "JudasPriest": 7,
+       "JudasPriest5": 4,
+       "JudasPriest3": 3,
+       "Spy": 3,
+       "Slave": 126,
+       "Woodc": 5,
+       "Farmer": 9,
+       "Miner": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1150,
+       "meat": 944,
+       "wood": 1460,
+       "stone": 1250,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1350,
+      "castes": {
+       "Spearman": 478,
+       "Archer": 352,
+       "Swordsman": 157,
+       "Dragonkiller": 43,
+       "JudasPriest5": 20,
+       "Spy": 15,
+       "JudasPriest2": 4,
+       "Miner": 14,
+       "Slave": 164,
+       "Farmer": 72,
+       "Woodc": 20,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Spearman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 4153,
+       "meat": 2935,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 22,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 690,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 3960,
+       "stone": 910,
+       "gold": 10,
+       "jade": 410
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 3,
+    "day": 519153,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 0,
+      "people": 0,
+      "castes": {},
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": false
+     },
+     {
+      "tribe": 1,
+      "provinces": 2,
+      "people": 285,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Spearman": 89,
+       "Swordsman": 66,
+       "Archer": 40,
+       "JudasPriest2": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Farmer": 12,
+       "Slave": 67,
+       "Woodc": 7
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 940,
+       "stone": 360,
+       "gold": 0,
+       "jade": 530
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 1,
+      "people": 28,
+      "castes": {
+       "Jaguar": 7,
+       "Swordsman": 11,
+       "Slave": 10
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 1130,
+       "stone": 1150,
+       "gold": 0,
+       "jade": 380
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1106,
+      "castes": {
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 324,
+       "Farmer": 9,
+       "Archer_Hero": 1,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 11227,
+       "meat": 5613,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 1,
+      "people": 231,
+      "castes": {
+       "Swordsman": 104,
+       "Spearman": 52,
+       "JudasPriest": 2,
+       "JudasPriest5": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Miner": 1,
+       "Slave": 64,
+       "Farmer": 4,
+       "Woodc": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 861,
+       "meat": 431,
+       "wood": 590,
+       "stone": 510,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 4,
+      "people": 621,
+      "castes": {
+       "Spearman": 195,
+       "Archer": 172,
+       "Swordsman": 69,
+       "Dragonkiller": 16,
+       "JudasPriest5": 11,
+       "Spy": 8,
+       "JudasPriest2": 1,
+       "Miner": 8,
+       "Slave": 101,
+       "Farmer": 24,
+       "Woodc": 8,
+       "Kezmuves": 2,
+       "Comm1": 6
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3327,
+       "meat": 2040,
+       "wood": 8040,
+       "stone": 1430,
+       "gold": 1075,
+       "jade": 480
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 31,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 750,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 9000,
+       "stone": 4200,
+       "gold": 790,
+       "jade": 1095
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   }
+  ],
+  "metrics": {
+   "start": {
+    "label": "старт",
+    "day": 518059,
+    "tribes": [
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 909,
+      "food": 7505,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 799,
+      "food": 4641,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 933,
+      "food": 27769,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 865,
+      "food": 6175,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1439,
+      "food": 16107,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     }
+    ]
+   },
+   "years": [
+    {
+     "label": "год 1",
+     "day": 518423,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 7,
+       "people": 947,
+       "food": 3671,
+       "starved": 17,
+       "born": 55,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 5,
+       "people": 770,
+       "food": 1763,
+       "starved": 66,
+       "born": 37,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 986,
+       "food": 24868,
+       "starved": 0,
+       "born": 53,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 5,
+       "people": 743,
+       "food": 3792,
+       "starved": 171,
+       "born": 49,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1517,
+       "food": 11267,
+       "starved": 0,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 2",
+     "day": 518788,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 5,
+       "people": 595,
+       "food": 1059,
+       "starved": 402,
+       "born": 50,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 2,
+       "people": 380,
+       "food": 334,
+       "starved": 419,
+       "born": 29,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1045,
+       "food": 21357,
+       "starved": 0,
+       "born": 59,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 3,
+       "people": 626,
+       "food": 2094,
+       "starved": 156,
+       "born": 39,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1350,
+       "food": 7088,
+       "starved": 245,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 3",
+     "day": 519153,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 2,
+       "people": 285,
+       "food": 0,
+       "starved": 332,
+       "born": 22,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 1,
+       "people": 28,
+       "food": 0,
+       "starved": 365,
+       "born": 13,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1106,
+       "food": 16840,
+       "starved": 0,
+       "born": 61,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 1,
+       "people": 231,
+       "food": 1292,
+       "starved": 415,
+       "born": 20,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 4,
+       "people": 621,
+       "food": 5367,
+       "starved": 781,
+       "born": 52,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "years": 3,
+  "ai": "own",
+  "seed": 31337,
+  "modules": "economy=original,combat=original,magic=original,realm=original,missions=original,sound=original,ai=own",
+  "wallMs": 13458,
+  "outcomes": [
+   "lost (код 1) на день 880"
+  ],
+  "harness": {
+   "resume": 1
+  },
+  "rows": [
+   {
+    "year": 0,
+    "day": 518058,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 110,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 63,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 310,
+       "meat": 180,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 2,
+      "castes": {
+       "Spearman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 5040,
+       "meat": 2470,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2750,
+       "meat": 1900,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Archer_Hero": 1,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14880,
+       "meat": 12900,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 2,
+      "castes": {
+       "Swordsman_Hero": 1,
+       "Spearman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2170,
+       "meat": 4015,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 214,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 6,
+       "Swordsman": 30,
+       "Spearman": 61,
+       "Archer": 86,
+       "JudasPriest5": 7,
+       "Slave": 20,
+       "Spy": 2,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 8492,
+       "meat": 7628,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 1,
+    "day": 518423,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 115,
+      "castes": {
+       "Spearman_Hero": 1,
+       "Comm1": 2,
+       "Swordsman": 12,
+       "Slave": 68,
+       "Spearman": 18,
+       "Archer": 12,
+       "Spy": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 7,
+       "meat": 3,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 946,
+      "castes": {
+       "Spearman_Hero": 2,
+       "Spearman": 323,
+       "Swordsman": 244,
+       "Archer": 147,
+       "JudasPriest2": 5,
+       "JudasPriest3": 5,
+       "Spy": 5,
+       "JudasPriest": 1,
+       "Miner": 12,
+       "Slave": 132,
+       "Farmer": 46,
+       "Woodc": 20,
+       "Kezmuves": 4
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 2434,
+       "meat": 1245,
+       "wood": 2910,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 760,
+      "castes": {
+       "MoJaguar": 24,
+       "Swordsman": 372,
+       "Spearman": 119,
+       "Jaguar": 89,
+       "JudasPriest4": 6,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 136,
+       "Farmer": 5,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1173,
+       "meat": 584,
+       "wood": 2340,
+       "stone": 2100,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 986,
+      "castes": {
+       "Archer_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 204,
+       "Farmer": 9,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 14833,
+       "meat": 10024,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 741,
+      "castes": {
+       "Swordsman": 395,
+       "Spearman": 201,
+       "JudasPriest": 9,
+       "JudasPriest5": 5,
+       "JudasPriest3": 4,
+       "Spy": 4,
+       "Slave": 104,
+       "Woodc": 5,
+       "Farmer": 11,
+       "Miner": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1711,
+       "meat": 2095,
+       "wood": 1570,
+       "stone": 1260,
+       "gold": 10,
+       "jade": 860
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1517,
+      "castes": {
+       "Spearman": 571,
+       "Archer": 412,
+       "Swordsman": 185,
+       "Dragonkiller": 52,
+       "JudasPriest5": 23,
+       "Spy": 18,
+       "JudasPriest2": 5,
+       "Miner": 18,
+       "Slave": 112,
+       "Farmer": 86,
+       "Woodc": 24,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Spearman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 6316,
+       "meat": 4970,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 15,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 645,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 2430,
+       "stone": 420,
+       "gold": 0,
+       "jade": 400
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 2,
+    "day": 518788,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 1,
+      "people": 2,
+      "castes": {
+       "Slave": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 780,
+       "stone": 680,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 1,
+      "provinces": 5,
+      "people": 592,
+      "castes": {
+       "Spearman_Hero": 2,
+       "Swordsman": 142,
+       "Spearman": 196,
+       "Archer": 88,
+       "Slave": 113,
+       "Farmer": 29,
+       "Kezmuves": 2,
+       "JudasPriest2": 2,
+       "JudasPriest3": 2,
+       "Spy": 2,
+       "Woodc": 12,
+       "Miner": 2
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 715,
+       "meat": 357,
+       "wood": 2470,
+       "stone": 1580,
+       "gold": 520,
+       "jade": 770
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 4,
+      "people": 377,
+      "castes": {
+       "MoJaguar": 10,
+       "Swordsman": 167,
+       "Spearman": 53,
+       "Jaguar": 37,
+       "JudasPriest4": 3,
+       "Spy": 3,
+       "Miner": 3,
+       "Slave": 96,
+       "Farmer": 5
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 225,
+       "meat": 113,
+       "wood": 2120,
+       "stone": 1620,
+       "gold": 0,
+       "jade": 820
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1045,
+      "castes": {
+       "Archer_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 263,
+       "Farmer": 9,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 13871,
+       "meat": 7497,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 3,
+      "people": 626,
+      "castes": {
+       "Swordsman": 309,
+       "Spearman": 157,
+       "JudasPriest": 7,
+       "JudasPriest5": 4,
+       "JudasPriest3": 3,
+       "Spy": 3,
+       "Slave": 126,
+       "Woodc": 5,
+       "Farmer": 9,
+       "Miner": 3
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 1150,
+       "meat": 952,
+       "wood": 1460,
+       "stone": 1250,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1350,
+      "castes": {
+       "Spearman": 478,
+       "Archer": 352,
+       "Swordsman": 157,
+       "Dragonkiller": 43,
+       "JudasPriest5": 20,
+       "Spy": 15,
+       "JudasPriest2": 4,
+       "Miner": 14,
+       "Slave": 164,
+       "Farmer": 72,
+       "Woodc": 20,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Spearman_Hero": 1,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 4156,
+       "meat": 2943,
+       "wood": 9670,
+       "stone": 1610,
+       "gold": 1335,
+       "jade": 485
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 20,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 690,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 3200,
+       "stone": 910,
+       "gold": 10,
+       "jade": 410
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   },
+   {
+    "year": 3,
+    "day": 519153,
+    "tribes": [
+     {
+      "tribe": 0,
+      "provinces": 0,
+      "people": 0,
+      "castes": {},
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 450,
+      "mana": 0,
+      "alive": false
+     },
+     {
+      "tribe": 1,
+      "provinces": 2,
+      "people": 284,
+      "castes": {
+       "Spearman": 89,
+       "Swordsman": 66,
+       "Archer": 40,
+       "JudasPriest2": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Farmer": 12,
+       "Slave": 67,
+       "Woodc": 7
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 940,
+       "stone": 360,
+       "gold": 0,
+       "jade": 530
+      },
+      "jewel": 2833,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 2,
+      "provinces": 1,
+      "people": 27,
+      "castes": {
+       "MoJaguar": 1,
+       "Swordsman": 7,
+       "Spearman": 2,
+       "Jaguar": 8,
+       "Slave": 9
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 1130,
+       "stone": 1150,
+       "gold": 0,
+       "jade": 380
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 1106,
+      "castes": {
+       "Archer_Hero": 1,
+       "Archer": 322,
+       "Spearman": 322,
+       "Swordsman": 104,
+       "JudasPriest2": 10,
+       "JudasPriest4": 5,
+       "Spy": 5,
+       "Miner": 3,
+       "Slave": 324,
+       "Farmer": 9,
+       "Swordsman_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 11221,
+       "meat": 5609,
+       "wood": 10230,
+       "stone": 4000,
+       "gold": 1420,
+       "jade": 935
+      },
+      "jewel": 800,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 4,
+      "provinces": 1,
+      "people": 231,
+      "castes": {
+       "Swordsman": 104,
+       "Spearman": 52,
+       "JudasPriest": 2,
+       "JudasPriest5": 1,
+       "JudasPriest3": 1,
+       "Spy": 1,
+       "Miner": 1,
+       "Slave": 64,
+       "Farmer": 4,
+       "Woodc": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 877,
+       "meat": 439,
+       "wood": 590,
+       "stone": 510,
+       "gold": 0,
+       "jade": 850
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 5,
+      "provinces": 3,
+      "people": 622,
+      "castes": {
+       "Spearman": 194,
+       "Archer": 174,
+       "Swordsman": 74,
+       "Dragonkiller": 16,
+       "JudasPriest5": 11,
+       "Spy": 6,
+       "JudasPriest2": 1,
+       "Miner": 8,
+       "Slave": 97,
+       "Farmer": 25,
+       "Woodc": 6,
+       "Kezmuves": 3,
+       "Comm1": 6,
+       "Archer_Hero": 1
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3325,
+       "meat": 2040,
+       "wood": 7210,
+       "stone": 1250,
+       "gold": 1055,
+       "jade": 480
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 6,
+      "provinces": 0,
+      "people": 80,
+      "castes": {
+       "Comm1": 3,
+       "Swordsman": 20,
+       "Spearman": 37,
+       "Archer": 20
+      },
+      "units": 0,
+      "armyNumber": 0,
+      "aiMen": 0,
+      "stock": {
+       "corn": 0,
+       "meat": 0,
+       "wood": 0,
+       "stone": 0,
+       "gold": 0,
+       "jade": 0
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     },
+     {
+      "tribe": 7,
+      "provinces": 32,
+      "people": 821,
+      "castes": {
+       "Comm1": 16,
+       "Swordsman": 132,
+       "Spearman": 177,
+       "Archer": 150,
+       "JudasPriest": 1,
+       "Dragonkiller": 14,
+       "Slave": 122,
+       "Swordsman_Hero": 1,
+       "LamaDriver": 4,
+       "Lama": 16,
+       "BigVampire": 1,
+       "Vampire": 27,
+       "MoJaguar": 30,
+       "Jaguar": 114,
+       "Farmer": 12,
+       "Woodc": 1,
+       "JudasPriest5": 3
+      },
+      "units": 0,
+      "armyNumber": 750,
+      "aiMen": 0,
+      "stock": {
+       "corn": 3030,
+       "meat": 3070,
+       "wood": 9830,
+       "stone": 4380,
+       "gold": 810,
+       "jade": 1095
+      },
+      "jewel": 0,
+      "mana": 0,
+      "alive": true
+     }
+    ]
+   }
+  ],
+  "metrics": {
+   "start": {
+    "label": "старт",
+    "day": 518059,
+    "tribes": [
+     {
+      "tribe": 1,
+      "provinces": 7,
+      "people": 909,
+      "food": 7505,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 2,
+      "provinces": 5,
+      "people": 799,
+      "food": 4644,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 3,
+      "provinces": 5,
+      "people": 933,
+      "food": 27772,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 4,
+      "provinces": 5,
+      "people": 865,
+      "food": 6176,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     },
+     {
+      "tribe": 5,
+      "provinces": 6,
+      "people": 1439,
+      "food": 16109,
+      "starved": 0,
+      "born": 0,
+      "staffed": {
+       "food": 0,
+       "wood": 0,
+       "stone": 0
+      },
+      "schoolsWithStudents": 0,
+      "capped": {
+       "num": 0,
+       "den": 0
+      }
+     }
+    ]
+   },
+   "years": [
+    {
+     "label": "год 1",
+     "day": 518423,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 7,
+       "people": 946,
+       "food": 3679,
+       "starved": 18,
+       "born": 55,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 5,
+       "people": 760,
+       "food": 1757,
+       "starved": 76,
+       "born": 37,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 986,
+       "food": 24857,
+       "starved": 0,
+       "born": 53,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 5,
+       "people": 741,
+       "food": 3806,
+       "starved": 173,
+       "born": 49,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1517,
+       "food": 11286,
+       "starved": 0,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 2",
+     "day": 518788,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 5,
+       "people": 592,
+       "food": 1072,
+       "starved": 405,
+       "born": 51,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 4,
+       "people": 377,
+       "food": 338,
+       "starved": 412,
+       "born": 29,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1045,
+       "food": 21368,
+       "starved": 0,
+       "born": 59,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 3,
+       "people": 626,
+       "food": 2102,
+       "starved": 154,
+       "born": 39,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 6,
+       "people": 1350,
+       "food": 7099,
+       "starved": 245,
+       "born": 78,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    },
+    {
+     "label": "год 3",
+     "day": 519153,
+     "tribes": [
+      {
+       "tribe": 1,
+       "provinces": 2,
+       "people": 284,
+       "food": 0,
+       "starved": 330,
+       "born": 22,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 2,
+       "provinces": 1,
+       "people": 27,
+       "food": 0,
+       "starved": 363,
+       "born": 13,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 3,
+       "provinces": 5,
+       "people": 1106,
+       "food": 16830,
+       "starved": 0,
+       "born": 61,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 4,
+       "provinces": 1,
+       "people": 231,
+       "food": 1316,
+       "starved": 415,
+       "born": 20,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      },
+      {
+       "tribe": 5,
+       "provinces": 3,
+       "people": 622,
+       "food": 5365,
+       "starved": 780,
+       "born": 52,
+       "staffed": {
+        "food": 0,
+        "wood": 0,
+        "stone": 0
+       },
+       "schoolsWithStudents": 0,
+       "capped": {
+        "num": 0,
+        "den": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+]
