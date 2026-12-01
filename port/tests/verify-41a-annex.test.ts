@@ -119,12 +119,13 @@ const src: StateSource = {
 const cat = buildCatalog(readOracleDescs(), [], descs);
 
 describe('кр. 9: состояния a41/* в каталоге и лаборатории', () => {
-  it('a41/a-annex (X, annexed, after) и a41/a-m9 (X, after): файлы с sha256 манифеста куска А, их раздаёт дев-сервер', () => {
-    expect(descs.map(d => d.name).sort()).toEqual(['a41/a-annex', 'a41/a-m9']);
+  it('a41/a-annex (X, annexed, after), a41/a-m9 (X, after), a41/win-19 (X, after — С12 этапа 12): файлы с sha256 манифеста куска А, их раздаёт дев-сервер', () => {
+    expect(descs.map(d => d.name).sort()).toEqual(['a41/a-annex', 'a41/a-m9', 'a41/win-19']);
     const listed = listedWorkFiles();
-    const manifest = new Map(parseManifest(readFileSync(join(repoRoot, 'stages/41-verify-tails/out/manifest-part-a.sha256'), 'utf8')).map(e => [e.path, e.sha256]));
+    const man = (f: string) => parseManifest(readFileSync(join(repoRoot, f), 'utf8')).map(e => [e.path, e.sha256] as const);
+    const manifest = new Map([...man('stages/41-verify-tails/out/manifest-part-a.sha256'), ...man('stages/12-missions/out/manifest-scenarios.sha256')]);
     for (const d of descs) {
-      expect(d.recreate, d.name).toMatch(/annex_oracle\.py/);
+      expect(d.recreate, d.name).toMatch(d.name === 'a41/win-19' ? /mission_oracle\.py/ : /annex_oracle\.py/);
       for (const f of Object.values(d.files)) {
         expect(listed.get(f.file), f.file).toEqual(f);
         expect(manifest.get(`work/${f.file}`), f.file).toBe(f.sha256);
@@ -145,5 +146,9 @@ describe('кр. 9: состояния a41/* в каталоге и лабора�
     const p = x.state.save.game.realm.provinces.items[38];
     expect(p.owner).toBe(0);
     expect(menOf(p.men[7]).filter(m => m.cur[0] > 0).length).toBe(67); // число: живых нейтралов 38
+  });
+  it.skipIf(!ready.some(d => d.name === 'a41/win-19'))('a41/win-19@after — в 19 у игрока 118 рабов (Pueblo понижены консольным win эталона)', { timeout: 120_000 }, async () => {
+    const x = await openSession(cat, src, parseAddress(`view=missions&state=a41/win-19@after&modules=${PLAY_MODULES}`));
+    expect(castesOf(peopleOf(x.state, 19))['0:25']).toBe(118); // число: рабов (35 + 23 + 56 + 4)
   });
 });
