@@ -158,8 +158,8 @@ function pulse(us: number, k: typeof PULSE[keyof typeof PULSE]): number {
  *  us — микросекунды системного времени (cDayTime::SetBySys). */
 export function realmPulseRgb(state: ProvPalEfx, us: number): [number, number, number] {
   const t = ((us % US_PER_S) + US_PER_S) % US_PER_S;
-  if (state === 1) return [0, 0, pulse(t, PULSE.blue)];
-  if (state === 2) return [pulse(t, PULSE.red), 0, 0];
+  if (state === 1) return [0, 0, pulse(t, PULSE.blue)]; // число: состояние 1 (+0x40aa8) — синий
+  if (state === 2) return [pulse(t, PULSE.red), 0, 0]; // число: состояние 2 (+0x40a31) — красный
   const g = pulse(t, PULSE.gray);
   return [g, g, g];
 }
