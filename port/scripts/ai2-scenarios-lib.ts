@@ -165,10 +165,14 @@ export const CHECK_SCENARIOS: readonly Scenario[] = [
   { id: 'каталог B', states: ['ai2-few-people', 'ai2-poor', 'ai2-stores-food'], seed: SEEDS[0] },
 ];
 
+/** Состояния каталога только для лаборатории (кусок В): в пороги сценариев не входят — сценарии этапа заданы журналом до
+ *  реализации (8 состояний); «нет складов» вдобавок за 3 года порогов не держит (out/scenarios.md, «Только лаборатория»). */
+export const LAB_ONLY: ReadonlySet<string> = new Set(['ai2-no-stores']);
+
 /** Полный набор (THEO_FULL и отчёт): 5 сидов со старта и каждое состояние каталога отдельной партией. */
 export const FULL_SCENARIOS: readonly Scenario[] = [
   ...SEEDS.map(seed => ({ id: `старт, сид ${seed}`, states: [], seed })),
-  ...Object.keys(AI2_STATE_TRIBE).map(id => ({ id, states: [id], seed: SEEDS[0] })),
+  ...Object.keys(AI2_STATE_TRIBE).filter(id => !LAB_ONLY.has(id)).map(id => ({ id, states: [id], seed: SEEDS[0] })),
 ];
 
 /** Медиана. */

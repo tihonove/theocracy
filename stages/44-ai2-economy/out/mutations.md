@@ -100,3 +100,24 @@
 | Б54 | честность (г): сброс меняет не только свой ресурс | `src/economy/commands.ts` | красный: (а) только команды игрока своего племени; — AssertionError: expected [ …(5) ] to deeply equal [] |
 | Б55 | замер think ≤ 5 мс | `src/ai2/province.ts` | красный: (а) только команды игрока своего племени; — AssertionError: expected 97.54516942027398 to be less than or equal to 5 |
 | Б56 | арена не грузит карты своих провинций при ai=own (Б-2) | `scripts/arena-lib.ts` | красный: каталог A (нет лесопилок, нет школ, нет ферм — не строят) |
+
+## Кусок В (2026-12-01): лаборатория, `/play.html`, честность
+
+Портили временным скриптом (замена строки → тест → возврат; в git не кладётся). Все — красные; после возврата зелёные.
+
+| № | Мутация | Где | Что упало |
+|---|---|---|---|
+| В1 | карты своих провинций не грузятся при ai=own | `src/app/session.ts` `ownAiMaps` | `tests/ai2/play-maps.test.ts` — оба |
+| В2 | карты грузятся и при ai=original | `session.ts` `ownAiMaps` | `play-maps.test.ts` — «с оригинальным ИИ — карт нет» |
+| В3 | вид `ai2` не грузит карты своих провинций | `src/app/ai2-lab.ts` `openAi2` | `tests/ai2/lab.test.ts` — все 10 состояний (maps) |
+| В4 | шпион и карты и при ai=original | `ai2-lab.ts` `openAi2` | `lab.test.ts` — «ai=original: журнал пуст» |
+| В5 | отказ ядра (`unhandled`) не виден в журнале (итог наоборот) | `ai2-lab.ts` | `lab.test.ts` — все 10 состояний |
+| В6 | в журнал идут команды и чужих племён | `ai2-lab.ts` | `lab.test.ts` — снимок таблиц |
+| В7 | камера кадра не на последней стройке | `ai2-lab.ts` `ai2Camera` | `lab.test.ts` — снимок кадра |
+| В8 | племя вида не по состоянию каталога | `ai2-lab.ts` `ai2Tribe` | `lab.test.ts` — no-wood, снимок |
+| В9 | `ai2-no-stores` не сносит склады | `states/built/ai2.ts` | `lab.test.ts` — «ai2-no-stores: складов нет» |
+| В10 | бонус в проходе: люди не-игрока не тратят сытость | `src/economy/food.ts` | `tests/ai2/honesty-pass.test.ts` (д) |
+| В11 | запертые миссией провинции своего ИИ живут (`ownRuns` без `missionLocked`) | `src/registry.ts` | `honesty-pass.test.ts` (д) — «заморожены» |
+| В12 | `think` меняет запас постройки | `src/ai2/province.ts` | `honesty-pass.test.ts` (е) — think / где-то ещё |
+| В13 | сутки Realm дарят кукурузу племени 2 («где-то ещё») | `src/core/step.ts` `dailyTasks` | `honesty-pass.test.ts` (е) — где-то ещё |
+| В14 | кадр вида без защиты от наложения (каждый шаг заново грузит файлы) | `ai2-lab.ts` `ai2View` | e2e `tests/e2e/ai2-lab.spec.ts` (ERR_INSUFFICIENT_RESOURCES в консоли) |
