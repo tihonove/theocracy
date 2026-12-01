@@ -4,14 +4,16 @@
 // клетку — 4/5) или 0x22 (земля/постройка: FUN_081c28e0 в клетку щелчка) — всем выделенным колдунам. Разбор —
 // stages/40-shell-tails-3/out/part-d-magic.md; сверка с эталоном — прогон e40-farspell (m_farspell.py, ниже).
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { hasT3, T3 } from './lib/tails3.ts';
 import { loadGame, menOf, type Command, type GameState, type Man } from '../src/core/index.ts';
 import { buildEnv } from '../src/lab/build-env.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { AppSession } from '../src/app/session.ts';
 import { farOrdersOpts, farOrdersRun } from '../src/app/far-orders-lab.ts';
-import { rightClickTarget, type OrderCtx } from '../src/app/combat-orders.ts';
+import { ordersAt, rightClickTarget, type OrderCtx } from '../src/app/combat-orders.ts';
 import { spellOrderAt } from '../src/app/magic-orders.ts';
-import { mapWindow, sceneMap, type Pt } from '../src/view/province/index.ts';
+import { mapWindow, sceneMap, screenFiles, type Pt } from '../src/view/province/index.ts';
 import { TAILS3_MAGIC_STATES } from '../states/built/tails3-magic.ts';
 import { BUILT_STATES } from '../states/built/index.ts';
 import { gameFile } from './lib/data.ts';
@@ -152,5 +154,46 @@ describe('дальний вид: заклинание правой кнопко�
     expect(got.map(x => x.type)).toEqual(['manMove', 'cast']);
     expect(got[1]).toEqual({ type: 'cast', tribe: 0, province: PROV, caster: pr.index, spell: MOON1, target: foe.index });
     expect(app.spellSel.get(pr.index)).toBe(0); // vslot31
+  });
+});
+
+// Сверка с эталоном (прогон e40-farspell, m_farspell.py; срез — tests/data/tails3-farspell.json): то же сохранение (saves/moon-start),
+// жрец и камни на клетках эталона в момент щелчка, та же камера и точка правого щелчка → команды порта = тому, что сделал эталон
+// (mode 11 + цель/клетка заклинания, или «идти» в клетку).
+interface FarRec {
+  name: string; key: string; view: number; cam: [number, number]; pt: [number, number];
+  priest: { i: number; x: number; y: number }; target: { i: number; tribe: number; caste: number; x: number; y: number } | null;
+  result: { mode: number; atk: number; dest: [number, number]; spell: number; userCmdXY: [number, number] };
+}
+const REC = JSON.parse(readFileSync(new URL('./data/tails3-farspell.json', import.meta.url), 'utf8')) as { cases: FarRec[] };
+const BUTTON: Record<string, number> = { Insert: 0, Home: 2, End: 3 }; // число: горячие клавиши кнопок 0, 2, 3 (этап 3)
+const MODE_CAST = 11; // число: cMan.mode — Cast
+
+describe.runIf(hasT3('saves', 'moon-start', 'save00.tsg'))('сверка с эталоном e40-farspell: правый щелчок с заклинанием в дальнем и ближнем виде ✅', () => {
+  it.each(REC.cases.map(r => [r.name, r] as const))('%s', async (_n, r) => {
+    const st = loadGame(new Uint8Array(readFileSync(T3('saves', 'moon-start', 'save00.tsg'))));
+    const p = st.save.game.realm.provinces.items[PROV]!;
+    const pr = p.men.flatMap(menOf).find(m => m.index === r.priest.i)!;
+    pr.x = r.priest.x; pr.y = r.priest.y;
+    if (r.target && r.target.i !== pr.index) { // камень эталона (консоль man stone <племя> 1) — та же клетка и номер
+      const t: Man = { ...structuredClone(pr), index: r.target.i, caste: r.target.caste, casteField: r.target.caste, tribe: r.target.tribe, x: r.target.x, y: r.target.y };
+      (p.men[r.target.tribe] ??= { groups: [], singles: [] }).singles.push(t);
+    }
+    const app = await AppSession.open(files);
+    await app.res.load(screenFiles(p));
+    const ctx: OrderCtx = { res: app.res, province: p, index: PROV, playerTribe: 0, grid: sceneMap(app.res, p).grid, tribes: st.save.game.tribes };
+    const far = r.view === 1, cam = { x: r.cam[0], y: r.cam[1] }, pt = { x: r.pt[0], y: r.pt[1] }, win = mapWindow(true);
+    expect(rightClickTarget(ctx, pt, cam, win, far).man?.index ?? null).toBe(r.target?.i ?? null); // под курсором — тот же (+0x40e44 эталона)
+    const sel = new Map([[pr.index, BUTTON[r.key]!]]);
+    const cmds = [...ordersAt(ctx, [pr.index], pt, cam, win, far), ...spellOrderAt(ctx, [pr.index], pt, cam, win, sel, far)];
+    const casts = cmds.filter(c => c.type === 'cast');
+    if (r.result.mode === MODE_CAST) {
+      const want = r.result.atk ? { target: r.result.atk } : { x: r.result.userCmdXY[0], y: r.result.userCmdXY[1] };
+      expect(casts).toEqual([{ type: 'cast', tribe: 0, province: PROV, caster: pr.index, spell: r.result.spell, ...want }]);
+      expect(cmds.at(-1)?.type).toBe('cast'); // после обычного приказа (orderAck parancs у эталона в том же кадре)
+    } else {
+      expect(casts).toEqual([]);
+      expect(cmds).toEqual([{ type: 'manMove', tribe: 0, province: PROV, men: [pr.index], x: r.result.dest[0], y: r.result.dest[1] }]);
+    }
   });
 });

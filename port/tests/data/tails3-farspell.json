@@ -1,0 +1,246 @@
+{
+ "source": "эталон e40-farspell (stages/40-shell-tails-3/src/m_farspell.py; сохранение saves/moon-start = work/9-magic/spells/setup/moon/start.tsg): жрец Луны №280, консоль mannaking 1000, man stone 0 1 / man stone 1 1; дальний вид — F2. До/после правого щелчка — память жреца (mode +0x104, status +0x108, attackTarget +0x10f, dest +0x16c/+0x170, currentSpell → номер +0x3cc, userCmd +0x98).",
+ "orderAck": "parancs* в кадре щелчка у всех шести (sound.log прогона)",
+ "cases": [
+  {
+   "name": "A-moon1-stone",
+   "key": "Insert",
+   "view": 1,
+   "cam": [
+    311,
+    207
+   ],
+   "pt": [
+    415,
+    261
+   ],
+   "pf": 1873,
+   "priest": {
+    "i": 280,
+    "x": 118,
+    "y": 240,
+    "mode": 7
+   },
+   "target": {
+    "i": 298,
+    "tribe": 1,
+    "caste": 4,
+    "x": 121,
+    "y": 219
+   },
+   "result": {
+    "mode": 11,
+    "status": 25,
+    "atk": 298,
+    "dest": [
+     121,
+     219
+    ],
+    "spell": 7,
+    "userCmdXY": [
+     121,
+     219
+    ]
+   },
+   "manaBefore": 925
+  },
+  {
+   "name": "B-moon3-ground",
+   "key": "Home",
+   "view": 1,
+   "cam": [
+    311,
+    207
+   ],
+   "pt": [
+    330,
+    340
+   ],
+   "pf": 2297,
+   "priest": {
+    "i": 280,
+    "x": 118,
+    "y": 240,
+    "mode": 7
+   },
+   "target": null,
+   "result": {
+    "mode": 11,
+    "status": 4,
+    "atk": 0,
+    "dest": [
+     107,
+     259
+    ],
+    "spell": 9,
+    "userCmdXY": [
+     107,
+     259
+    ]
+   },
+   "manaBefore": 900
+  },
+  {
+   "name": "C-moon4-ownstone",
+   "key": "End",
+   "view": 1,
+   "cam": [
+    311,
+    207
+   ],
+   "pt": [
+    448,
+    299
+   ],
+   "pf": 2635,
+   "priest": {
+    "i": 280,
+    "x": 118,
+    "y": 240,
+    "mode": 7
+   },
+   "target": {
+    "i": 281,
+    "tribe": 0,
+    "caste": 4,
+    "x": 126,
+    "y": 238
+   },
+   "result": {
+    "mode": 11,
+    "status": 4,
+    "atk": 281,
+    "dest": [
+     126,
+     238
+    ],
+    "spell": 10,
+    "userCmdXY": [
+     126,
+     238
+    ]
+   },
+   "manaBefore": 600
+  },
+  {
+   "name": "D-moon1-ground",
+   "key": "Insert",
+   "view": 1,
+   "cam": [
+    311,
+    207
+   ],
+   "pt": [
+    300,
+    300
+   ],
+   "pf": 2890,
+   "priest": {
+    "i": 280,
+    "x": 123,
+    "y": 236,
+    "mode": 7
+   },
+   "target": null,
+   "result": {
+    "mode": 0,
+    "status": 1,
+    "atk": 0,
+    "dest": [
+     102,
+     239
+    ],
+    "spell": 0,
+    "userCmdXY": [
+     102,
+     239
+    ]
+   },
+   "manaBefore": 300
+  },
+  {
+   "name": "E-moon1-ownstone",
+   "key": "Insert",
+   "view": 1,
+   "cam": [
+    311,
+    207
+   ],
+   "pt": [
+    427,
+    285
+   ],
+   "pf": 3027,
+   "priest": {
+    "i": 280,
+    "x": 131,
+    "y": 251,
+    "mode": 0
+   },
+   "target": {
+    "i": 281,
+    "tribe": 0,
+    "caste": 4,
+    "x": 123,
+    "y": 231
+   },
+   "result": {
+    "mode": 0,
+    "status": 1,
+    "atk": 0,
+    "dest": [
+     123,
+     231
+    ],
+    "spell": 0,
+    "userCmdXY": [
+     123,
+     231
+    ]
+   },
+   "manaBefore": 300
+  },
+  {
+   "name": "F-near-moon1-stone",
+   "key": "Insert",
+   "view": 0,
+   "cam": [
+    3536,
+    2037
+   ],
+   "pt": [
+    384,
+    293
+   ],
+   "pf": 3372,
+   "priest": {
+    "i": 280,
+    "x": 123,
+    "y": 233,
+    "mode": 0
+   },
+   "target": {
+    "i": 298,
+    "tribe": 1,
+    "caste": 4,
+    "x": 122,
+    "y": 230
+   },
+   "result": {
+    "mode": 11,
+    "status": 25,
+    "atk": 298,
+    "dest": [
+     122,
+     230
+    ],
+    "spell": 7,
+    "userCmdXY": [
+     122,
+     230
+    ]
+   },
+   "manaBefore": 300
+  }
+ ]
+}
