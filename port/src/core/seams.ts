@@ -221,6 +221,9 @@ export interface SpellBody {
   stun(m: Man, frames: number): void;
   clearStun(m: Man): void;
   addHideTime(m: Man, n: number): void;
+  /** Живые hideTime +0xe0 / revealTime +0xe4 (Man_IsVisibleToPlayer 0x8099a30 — миссия М3, Finish 0x82195c0). Нет — как при
+   *  Appear (0, 0). Этап 41. */
+  hide?(m: Man): { hideTime: number; revealTime: number };
   /** cProvince::CreateMan vslot55 0x81d79b0 (реальный режим): клетка вне сетки, занята или непроходима — null; иначе новый
    *  человек касты в клетке (cMan::cMan — 2 Rnd), на карте и в списке племени. */
   createMan(x: number, y: number, caste: number, tribe: number): Man | null;

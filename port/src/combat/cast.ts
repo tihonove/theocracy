@@ -57,6 +57,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
     stun: (m, n) => stun(f(m), n, stop),
     clearStun: m => clearStun(f(m)),
     addHideTime: (m, n) => addHideTime(f(m), n),
+    hide: m => { const rt = liveOf(m).rt; return { hideTime: rt.hideTime, revealTime: rt.revealTime }; }, // +0xe0 / +0xe4 (М3, этап 41)
     createMan: (x, y, caste, tribe) => {
       if (!inMen(c.g, x, y) || !freeCell(c.g, x, y)) return null; // CreateMan: занята или непроходима (клетка рамки — тоже ❓)
       const m = construct(c, caste, tribe, x, y);
