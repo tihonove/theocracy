@@ -164,10 +164,12 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
   /** FUN_081ce810, причина 2 («вышел из постройки», +0x100 — постройка): клетка людей (3x + (~ly & 1), 3·ly), ly = y + h/2
    *  постройки; FUN_08151160(клетка, 1, 1, 1) — первая свободная (сама клетка не в счёт); место, подклетка, причина 3,
    *  +0x100 := 0. Не нашлось — «Couldn't find place for man leaved building», человек остаётся без места. Постройки нет —
-   *  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. На карту не ставит. */
+   *  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. На карту не ставит.
+   *  Жив ли — не смотрит (у оригинала проверка — у FUN_081cd500; в проходах работников FUN_081ce810 зовётся и у мёртвого, а на
+   *  матрицу его не ставит Man_PlaceOnMap) 📖 этап 39. */
   const placeFromBuilding = (m: Man) => {
     const b = bld.get(m.unk100);
-    if (!b || !alive(m)) return;
+    if (!b) return;
     const ly = b.y + (b.h >> 1);
     const f = search(b.x * MAN_X + (~ly & 1), ly * MAN_X);
     if (!f) { res.notFound++; return; }
@@ -219,7 +221,7 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
         } else if (m.x !== VOID || fromBuilding(m)) {
           if (m.building === 0 && !later.has(m)) placeMan(m); // FUN_081cd500 (из постройки — FUN_081ce810, этап 35; с местом — занята клетка → ближайшая свободная, этап 36)
         }
-        if (!full) for (const x of list.groups.find(g => g.leader === m)?.members ?? []) if (fromBuilding(x)) { placeFromBuilding(x); onMap(x); } // до этапа 39
+        if (!full) for (const x of list.groups.find(g => g.leader === m)?.members ?? []) if (fromBuilding(x) && alive(x)) { placeFromBuilding(x); onMap(x); } // до этапа 39
       }
     }
   }
