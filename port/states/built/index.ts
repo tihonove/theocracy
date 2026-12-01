@@ -49,6 +49,7 @@ import { FB36A_STATES } from './feedback-36a.ts';
 import { FB36B_STATES } from './feedback-36b.ts';
 import { FB37_STATES } from './feedback-37.ts';
 import { FB38B_STATES } from './feedback-38b.ts';
+import { AI2_STATES } from './ai2.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -60,6 +61,8 @@ export interface BuildEnv {
   ai?: ModuleSet;
   /** Набор игры (PLAY_MODULES — все модули настоящие; этап 13: состояния сквозной партии). */
   play?: ModuleSet;
+  /** Набор игры со своим ИИ (PLAY_MODULES c ai=own; этап 44: состояния своего ИИ — после материализации). */
+  own?: ModuleSet;
   world?: World;
 }
 
@@ -367,6 +370,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB36A_STATES, // этап 36, строка 15: states/built/feedback-36a.ts (стройки в 25: щелчок по клетке следа выбирает стройку)
   ...FB36B_STATES, // этап 36, строка 16: states/built/feedback-36b.ts (шли в одну точку и сразу выход — в одной клетке; при входе расходятся)
   ...FB37_STATES, // этап 37, строки 17–18: states/built/feedback-37.ts (школа достроена — строители внутри; при входе выходят; «−» и выход всех)
+  ...AI2_STATES, // этап 44: states/built/ai2.ts (свой ИИ: трудный старт хозяйства одного племени)
   ...FB38B_STATES, // этап 38, строка 20: states/built/feedback-38b.ts (стройка школы — зажать «+»/«−» раба: автоповтор по кадрам)
 ];
 

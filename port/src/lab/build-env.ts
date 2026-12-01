@@ -25,6 +25,7 @@ export function buildEnv(files: GameFiles): Promise<BuildEnv> {
       realm: resolveModules(REALM_BUILD_MODULES, REGISTRY), // этап 10: состояния Realm собираются его командами
       ai: resolveModules(AI_BUILD_MODULES, REGISTRY), // этап 11: состояния ИИ — ходом ИИ
       play: resolveModules(PLAY_MODULES, REGISTRY), // этап 13: состояния сквозной партии — всеми модулями игры
+      own: resolveModules(PLAY_MODULES.replace('ai=original', 'ai=own'), REGISTRY), // этап 44: состояния своего ИИ
       world: { terrain: () => null, tribeDescr: tribeDescrFrom(res) }, // этап 11: tribe%d.dsc (описания ИИ); карт не нужно
     }));
     cache.set(files, e);

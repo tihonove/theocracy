@@ -22,6 +22,7 @@ import { F } from '../src/realm/model.ts';
 import { STATE } from '../src/ai/index.ts';
 import type { FileSource } from '../src/view/index.ts';
 import { soakWorld } from '../tests/playthrough/lib/soak-world.ts';
+import type { BuildEnv } from '../states/built/index.ts';
 
 /** Племена сводки: 0…7 (6 — испанцы, 7 — нейтралы). */
 export const ARENA_TRIBES = 8;
@@ -199,8 +200,9 @@ export interface ArenaOptions {
   onDay?(s: GameState, ev: readonly GameEvent[], mods: ModuleSet): void;
   /** Метрики хозяйства (этап 44): срез «старт» и по годам. */
   metrics?: boolean;
-  /** Правка стартового состояния до первого такта (этап 44: состояния каталога для сценариев своего ИИ). */
-  start?(s: GameState): GameState | void;
+  /** Правка стартового состояния до первого такта (этап 44: состояния каталога states/built/ai2.ts для сценариев своего ИИ;
+   *  env — как у каталога лаборатории: параметры, набор арены, набор со своим ИИ, мир такта). */
+  start?(s: GameState, env: BuildEnv): GameState | void;
   /** Загрузить карты провинций своих племён до первого такта (этап 44: свой ИИ ставит постройки по правилу места игрока —
    *  без карты не строит). По умолчанию — при ai=own; при ai=original карт нет, как у этапа 43. */
   maps?: boolean;
@@ -224,9 +226,9 @@ const STUCK_STEPS = 16;
 /** Партия без игрока `years` лет; сводка — на старте (год 0) и в конце каждого года (365 суток). */
 export async function runArena(o: ArenaOptions): Promise<ArenaReport> {
   const t0 = Date.now(), seed = o.seed ?? DEFAULT_SEED, modules = arenaModules(o.ai, o.modules);
-  const s0 = arenaStart(await o.files.read(INIT_DAT), seed);
-  const s = o.start?.(s0) ?? s0;
+  let s = arenaStart(await o.files.read(INIT_DAT), seed);
   const sw = await soakWorld(o.files, () => s);
+  if (o.start) s = o.start(s, { params: sw.params, modules: resolveModules(modules, REGISTRY), own: resolveModules(arenaModules('own', o.modules), REGISTRY), world: sw.world }) ?? s;
   if (o.maps ?? o.ai === 'own') {
     const provs = s.save.game.realm.provinces.items;
     for (let i = 0; i < provs.length; i++) if (ECON_TRIBES.includes(provs[i].owner)) await sw.prepare(s, i);
