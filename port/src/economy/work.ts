@@ -363,15 +363,28 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
   const to = b ? centerOf(b) : (g as { x: number; y: number });
   const order = w.order ? { order: true as const } : {};
   w.order = false;
-  const dir = ctx.stepToward?.(st, province, m, b ? { building: b.index, ...order } : { ...to, ...order }) ?? moveToward({ x: m.x, y: m.y }, to); // шов ядра (этап 8)
-  if (dir === STEP_WAIT) return;
+  let touched = false;
+  const touch = b ? () => { touched = true; return enterStep(p, m, b, province, ctx); } : undefined; // TryStep в след цели (этап 50)
+  const dir = ctx.stepToward?.(st, province, m, b ? { building: b.index, ...order } : { ...to, ...order }, touch) ?? moveToward({ x: m.x, y: m.y }, to); // шов ядра (этап 8)
+  if (touched || dir === STEP_WAIT) return;
   if (dir < 0) { if (b) arrive(p, m, b, ctx); else w.goal = null; return; }
   const [dx, dy] = DIRS[m.y & 1][dir];
-  if (b && inFootprint(b, m.x + dx, m.y + dy)) { m.dir = dir; arrive(p, m, b, ctx); return; }
+  if (b && inFootprint(b, m.x + dx, m.y + dy)) { m.dir = dir; enterStep(p, m, b, province, ctx); return; }
   w.speed = speedOf(m, province, ctx);
   if (w.speed <= 0) { w.goal = null; return; }
   m.x += dx; m.y += dy; m.dir = dir; m.doing = DOING_WALK;
   w.stepAcc = STEP_START; w.frame = 0; w.end = E;
+}
+
+/** FUN_0809c890 TryStep в след целевой постройки 📖: носильщик касается / вошёл / отказ (arrive). Вошёл — TryStep 1: SetDoing(1)
+ *  идёт дальше — шаг (анимация ходьбы доигрывает внутри, логика — после неё; как у модуля боя, этап 50 п. 10), true. */
+function enterStep(p: Province, m: Man, b: Building, province: number, ctx: SimContext): boolean {
+  const w = workOf(m);
+  w.speed = speedOf(m, province, ctx); // Man_UpdateSpeed в начале WalkToTarget — по клетке до входа
+  arrive(p, m, b, ctx);
+  if (m.building === 0) return false;
+  m.doing = DOING_WALK; w.stepAcc = STEP_START; w.frame = 0; w.end = E;
+  return true;
 }
 
 /** Шаг идущего работника для вида (сдвиг между клетками FUN_080997e0, кадр анимации): кадр +0x120, длина E (константа

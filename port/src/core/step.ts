@@ -69,7 +69,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
       if (e.type === 'provinceOwner') mods.missions.ownerChanged?.(s, e.province, e.from, e.to, ctx); // Province_ChangeOwner 0x81d68c1 → миссии
     },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
-    stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
+    stepToward: mods.combat.stepToward ? (st, p, m, g, a) => mods.combat.stepToward!(st, p, m, g, ctx, a) : undefined,
     manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
     animLength: mods.combat.animLength ? (m, d) => mods.combat.animLength!(m, d) : undefined, // этап 50: ворота cMan::Process у экономики
     manReferenced: mods.combat.referenced ? (st, p, m) => mods.combat.referenced!(st, p, m) : undefined,

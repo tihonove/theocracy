@@ -2,7 +2,7 @@
 // в части движения. Порядок шагов кадра — каркасом; шаги боя (флаг боя, снаряды и заклинания, боевой ИИ, капитуляция,
 // осмотр) — точки расширения куска Д (хуки MoveHooks и пометки «кусок Д» ниже). Пометки: ✅ / 📖 / ❓.
 
-import { IS_LEADER_CASTE, rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepGoal } from '../core/index.ts';
+import { IS_LEADER_CASTE, rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepArrive, type StepGoal } from '../core/index.ts';
 import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
 import { captureBuilding } from './capture.ts';
 import { pickUp } from './pickup.ts';
@@ -14,7 +14,7 @@ import {
 } from './fight.ts';
 import { isEnemyTribe, REVEAL_FRAMES } from './fighter.ts';
 import { updateVision } from './formulas.ts';
-import { dirTo, manAt, step } from './grid.ts';
+import { dirTo, freeCell, inFootprintOf, manAt, step } from './grid.ts';
 import { itemsTick, type ItemWorld } from './items.ts';
 import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
 import { ufoFrame } from './missiles.ts';
@@ -315,7 +315,7 @@ export function spellBody(s: GameState, province: number, ctx: SimContext) {
 /** Шов экономики (SimContext.stepToward): работник идёт к цели настоящим путём — запрос в очереди, WalkToTarget с
  *  поворотами, ожиданием и объездом; шагает сам модуль экономики. Возврат: направление шага, −1 — дошёл (точка), STEP_WAIT
  *  — стоять в этом кадре; null — карты нет (жадный шаг экономики). */
-export function stepToward(s: GameState, province: number, m: Man, goal: StepGoal, ctx: SimContext): number | null {
+export function stepToward(s: GameState, province: number, m: Man, goal: StepGoal, ctx: SimContext, arrive?: StepArrive): number | null {
   const wait = STEP_WAIT;
   const g = gridFor(s, province, ctx.terrain);
   if (!g) return null;
@@ -348,8 +348,21 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
     return wait;
   }
   let dir = -1;
-  // TryStep без переноса (шагает экономика): свободна или след цели — шаг; иначе обход у грубого пути
-  const r = walkToTarget(c, m, x => { if (!tryStep(c, x, false)) return false; dir = x.dir; return true; });
+  // TryStep без переноса (шагает экономика): свободна или след цели — шаг; иначе обход у грубого пути. След цели при `arrive` —
+  // решает экономика (FUN_0809c890: FUN_08250cd0 / FUN_08250d40 / vslot35); не вошёл — TryStep 0, упор (unk_164 + 1) 📖, ✅ a/s3
+  // (этап 50, п. 13: 1634 коснулся склада 468 в кадре 66 — 1636 за ним сразу перезапросил путь, а не ждал)
+  const b = bld ? c.building(goal.building) : null;
+  const r = walkToTarget(c, m, x => {
+    if (!tryStep(c, x, false)) return false;
+    const n = step(x.x, x.y, x.dir);
+    if (!arrive || !b || freeCell(c.g, n.x, n.y) || !inFootprintOf(c.g, b, n.x, n.y)) { dir = x.dir; return true; }
+    if (arrive()) return true;
+    // TryStep 0: коснулся (FUN_08250cd0 / FUN_08250d40) или не вошёл (vslot35 = 0) — Man_GoToWork (mode 6 status 0xd, цель стёрта)
+    // ✅ a/s3 after.tsg (этап 50: 976, коснувшись склада, при выходе входит в 629 — цель нового приказа, не в 468). Ключ цели
+    // остаётся: человека ведёт экономика (новый приказ — StepGoal.order)
+    goToWork(c, x); mv.goalKey = key;
+    return false;
+  });
   if (dir >= 0) return dir;
   if (r && !bld) return done();
   return wait;

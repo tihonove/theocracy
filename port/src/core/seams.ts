@@ -25,7 +25,7 @@ export interface SimContext {
   readonly terrain?: (province: number) => ProvinceTerrain | null;
   /** Шаг к цели настоящим поиском пути (шов модуля боя CombatModule.stepToward, этап 8) — для модулей, которые водят
    *  людей сами (экономика: носильщики, походы работников). Нет — свой жадный шаг. */
-  readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal) => number | null;
+  readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal, arrive?: StepArrive) => number | null;
   /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
    *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
   readonly manOrdered?: (man: Man) => boolean;
@@ -271,6 +271,10 @@ export type TribeDescr = readonly number[];
 /** Цель шага: клетка людей или здание (хэндл Building.index). `order` — цель выдана в этом кадре приказом (Man_CmdToBuilding,
  *  FUN_080a85d0): прежний путь сброшен, запрос заново, даже если цель та же (этап 50). */
 export type StepGoal = ({ x: number; y: number } | { building: number }) & { order?: true };
+/** Шаг в след целевой постройки (TryStep FUN_0809c890, status 2): модуль, который водит человека, решает сам — коснуться
+ *  (носильщик), войти (prov.vslot35) или отказ; true — вошёл (TryStep 1: шаг удался), false — нет (TryStep 0: WalkToTarget
+ *  считает это упором — unk_164 + 1). Этап 50. */
+export type StepArrive = () => boolean;
 /** Ответ stepToward «стоять в этом кадре» (ждёт путь, поворачивается, упёрся). Направление 0…7 — шагнуть; −1 — дошёл
  *  (точка); null — шов не может (нет карты). */
 export const STEP_WAIT = -2; // число: код ответа шва (не направление 0…7 и не −1)
@@ -343,7 +347,7 @@ export interface CombatModule extends SimModule {
    *  людей списков провинции (до удаления ufoList и экономики выхода). Нет — ничего. Этап 26. */
   provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
   /** Шаг к цели настоящим путём для чужого модуля (SimContext.stepToward): см. StepGoal, STEP_WAIT. Нет — нет шва. */
-  stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
+  stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext, arrive?: StepArrive): number | null;
   /** Человек занят приказом боя (SimContext.manOrdered). */
   ordered?(man: Man): boolean;
   /** Длина анимации человека (SimContext.animLength, этап 50). */
