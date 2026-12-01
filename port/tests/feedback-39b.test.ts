@@ -439,6 +439,17 @@ describe('п. 13а: unassignWork — cProvince::vslot61 только при ме
   });
 });
 
+describe('п. 13а: снос стройки (Building_Demolish → снять с работы, экономика) — носильщик с грузом бросает груз', () => {
+  it('носильщик с грузом, стройку снесли — место работы 0, команда сброшена, картинка 0 (снимает экономика, не бой)', async () => {
+    const { app, site } = await siteWithCarriers();
+    const c = waitCarrier(app, site);
+    expect(c.unkB1).not.toBe(0);
+    app.game!.runner.send({ type: 'demolish', tribe: 0, province: HOME, building: site.index });
+    frames(app, STAND);
+    expect([c.workBuilding, c.unkB1, workOf(c)?.cmd ?? null]).toEqual([0, 0, null]); // без сброса в экономике картинка оставалась бы
+  }, 600_000);
+});
+
 describe('п. 13а: экономика не трогает раба без работы и без команды', () => {
   it('свободный раб с картинкой груза ≠ 0 (правка полей) — через 48 кадров картинка та же', async () => {
     const { app } = await siteWithCarriers();
