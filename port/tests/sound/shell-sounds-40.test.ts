@@ -84,7 +84,7 @@ describe('окно брифинга (MissionInfo_Show): кнопка паузы 
     app.shell = { ...app.shell, screen: 'realm' };
     app.game!.runner.send({ type: 'resume' });
     app.tick(PROVINCE_FRAME_US);
-    const plays = () => (snd.log as { srv: number; ev: string; file: string }[]).filter(l => l.srv === 0 && l.ev === 'play' && /button1/.test(l.file)).length;
+    const plays = () => (snd.log as readonly { srv: number; ev: string; file: string }[]).filter(l => l.srv === 0 && l.ev === 'play' && /button1/.test(l.file)).length;
     const before = plays();
     for (let i = 0; i < 40 && !app.missionWins.info; i++) { app.tick(PROVINCE_FRAME_US); await app.settled(); } // число: предел тактов
     for (let i = 0; i < 3; i++) app.tick(PROVINCE_FRAME_US); // число: кадры — окно замечено (missionTick), звук кнопки доиграл
