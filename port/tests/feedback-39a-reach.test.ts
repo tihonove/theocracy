@@ -108,3 +108,32 @@ describe('связка ядра (step.ts): prov.vslot35 в конце FUN_081ca0
     expect(p.buildings.find(b => b.index === 629)!.workers).toContain(leader.index); // число: лесопилка
   }, 120_000);
 });
+
+describe('экономика withPeople (реестр модулей, адрес лаборатории): те же швы входа — takeWorker и addMan', () => {
+  const WITH_PEOPLE = 'economy=withPeople,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
+  it('s3-built: вход → 110 кадров → выход — все люди 25 = записи place-s3-built R (как с economy=original) ✅', async () => {
+    const { REGISTRY } = await import('../src/registry.ts');
+    const { readSave, menOf: men, PROVINCE_FRAME_US } = await import('../src/core/index.ts');
+    const { stage7File } = await import('./lib/newgame-oracle.ts');
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrainOf(s);
+    const mods = resolveModules(WITH_PEOPLE, REGISTRY);
+    const world = { terrain: (i: number) => (i === HOME ? t : null) };
+    stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: HOME }] }, mods, params, world);
+    for (let k = 0; k < 110; k++) stepInPlace(s, { dtUs: PROVINCE_FRAME_US, commands: [] }, mods, params, world); // число: кадров (≈ 3,5 с)
+    stepInPlace(s, { dtUs: 0, commands: [{ type: 'leaveProvince' }] }, mods, params, world);
+    const R = readSave(stage7File('place-s3-built', 'R.tsg'));
+    const at = (m: Man) => (m.building ? `b${m.building}` : `${m.x},${m.y},${m.unkF8 & 0xf}`); // число: подклетка
+    const om = new Map(R.game.realm.provinces.items[HOME].men.flatMap(l => (l ? men(l) : [])).map(m => [m.index, at(m)]));
+    const mine = s.save.game.realm.provinces.items[HOME].men.flatMap(l => (l ? men(l) : []));
+    expect(mine.length).toBe(112); // число: людей 25
+    expect(mine.filter(m => om.get(m.index) !== at(m)).map(m => `${m.index}:${at(m)}≠${om.get(m.index)}`)).toEqual([]);
+  }, 180_000);
+  it('командир-работник при входе — в постройку работы (prov.vslot35 → AddMan экономики withPeople)', async () => {
+    const { REGISTRY } = await import('../src/registry.ts');
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrainOf(s), p = s.save.game.realm.provinces.items[HOME];
+    const leader = p.men[0].groups[0].leader;
+    leader.workBuilding = 629; // число: лесопилка (правка поля)
+    stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: HOME }] }, resolveModules(WITH_PEOPLE, REGISTRY), params, { terrain: () => t });
+    expect(leader.building).toBe(629); // число: лесопилка
+  }, 120_000);
+});

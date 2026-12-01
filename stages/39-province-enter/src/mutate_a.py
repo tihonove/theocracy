@@ -15,6 +15,7 @@ A = ['tests/feedback-39a.test.ts', 'tests/feedback-39a-branches.test.ts', 'tests
 X = A + ['tests/combat-lightning.test.ts', 'tests/magic-cast.test.ts', 'tests/economy-place.test.ts']
 R = A + ['tests/combat-route.test.ts', 'tests/combat-walk-exact.test.ts', 'tests/combat-move.test.ts']
 S37 = A + ['tests/feedback-37.test.ts']
+EI = 'src/economy/index.ts'
 PM, ST, WK, PL, EN, OR, TO, RT = ('src/core/placemen.ts', 'src/core/step.ts', 'src/economy/work.ts', 'src/economy/place.ts',
                                   'src/combat/enter.ts', 'src/combat/orders.ts', 'src/combat/tactics-ops.ts', 'src/combat/route.ts')
 EQ = 'EQ'
@@ -79,6 +80,12 @@ M = [
     ('S02', ST, "          addMan: eco.addMan ? (b, m) => eco.addMan!(s, c.province, b, m, ctx) : undefined,", '          addMan: undefined,', A),
     ('S03', ST, '          formPos: ops ? m => ops.formPos(m) : undefined,', '          formPos: undefined,', A),
     ('S04', ST, '          menReach: ops?.menReach ? (a, b, f) => ops.menReach!(a, b, f) : undefined,', '          menReach: undefined,', A),
+    # ---- economy/index.ts — связки швов в обоих вариантах сборки (original / withPeople — реестр registry.ts)
+    ('X01', EI, 'placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan };', 'placeBuildings: placeBuildingsOnEnter, addMan: enterAddMan };', A),
+    ('X02', EI, 'placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan };', 'placeBuildings: placeBuildingsOnEnter, takeWorker };', A),
+    ('X03', EI, 'placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan,\n', 'placeBuildings: placeBuildingsOnEnter, addMan: enterAddMan,\n', A),
+    ('X04', EI, 'placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan,\n', 'placeBuildings: placeBuildingsOnEnter, takeWorker,\n', A),
+    ('X05', EI, '(_s, _p, b, m, ctx) => addMan(b, m, ctx);', '(_s, _p, _b, _m, _ctx) => false;', A),
     # ---- economy/work.ts — AddMan, Building_CanTakeWorker, FUN_081b7c40
     ('E01', WK, '  if (!(b.menInside < roomOf(b.type, ctx.params))) return false;', '  if (!(b.menInside <= roomOf(b.type, ctx.params))) return false;', A),
     ('E02', WK, '  if (!b.workers.includes(m.index)) b.workers.push(m.index);\n  b.menInside++;', '  b.workers.push(m.index);\n  b.menInside++;',
