@@ -48,4 +48,5 @@ export * from './tactics-ops.ts';
 export { holders, refCount, referencedIn, swapRefs, noteRangeAttacker, clearRangeAttacker } from './refs.ts';
 export * from './enter.ts';
 export * from './team.ts';
+export * from './stay.ts';
 export * from './animufo.ts';

@@ -10,6 +10,7 @@ import { BUILDING_FLAG, footprintOf, gridFor, inMap, manAt, mapIndex, NO_POS, pa
 import { CMD } from './orders.ts';
 import { DOING, fightOf, liveOf, MODE, provLive, type UserCmd } from './live.ts';
 import { bodyOf } from './cast.ts';
+import { enterBuilding as enterInFrame } from './move.ts';
 import { canRetaliate, isCaster } from './fight.ts';
 import { lookCollectNow } from './look.ts';
 import { takeItem } from './pickup.ts';
@@ -144,12 +145,9 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
       m.building = 0; // место у выхода (FUN_081b4360) не ставится ❓ — человека без места ставит Init
     },
-    enterBuilding(m: Man, b: Building) {
-      vacate(m);
-      m.building = b.index;
-      if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
-      return true; // проверка вместимости prov.vslot35 не сделана ❓
-    },
+    // prov.vslot35 0x81d2b70 — тот же вход, что TryStep в кадре (move.ts enterBuilding): при врагах постройка-выход не пускает,
+    // места — cBuilding::vslot7 AddMan (шов экономики); отказ — false, Asylums идёт к следующей (этап 50, п. 11) 📖
+    enterBuilding: (m: Man, b: Building) => enterInFrame(c, m, b),
     hostiles: () => !!provLive(c.p).battle?.hostiles,
     moveTo(m: Man, at: ManCell, cmdFlag: boolean, recursion: boolean) { // FUN_080a85d0 (этап 8 §5.4)
       const u: UserCmd = { cmd: CMD.move, x: at.x, y: at.y, flag: cmdFlag };

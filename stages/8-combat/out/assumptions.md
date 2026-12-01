@@ -316,9 +316,9 @@
 - `port/src/combat/squad.ts` — `// ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/squad.ts` — `if (isAlive(m)) recalc(fighterFor(c, m), c.env); // мёртвому пересчёт снова позвал бы смерть ❓ (у оригинала — Man_RecalcStats без смерти при hp 0)`
 - `port/src/combat/squad.ts` — `/** Man_GoToWork вне открытой провинции — живое состояние создаётся заново при входе (Rest) ❓. */`
+- `port/src/combat/stay.ts` — `// (cProvince::vslot35 EnterBuilding). Чистые функции над типами ядра. Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/tactics-ops.ts` — `// Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/tactics-ops.ts` — `m.building = 0; // место у выхода (FUN_081b4360) не ставится ❓ — человека без места ставит Init`
-- `port/src/combat/tactics-ops.ts` — `return true; // проверка вместимости prov.vslot35 не сделана ❓`
 - `port/src/combat/tactics-ops.ts` — `if (w) return w.includes(m.caste) && (m.workBuilding ?? 0) === b.index && b.index !== 0; // место работы (vslot 0xf0) ❓ = workBuilding`
 - `port/src/core/gameend.ts` — `// миссий (этап 12) — реагирует на исход (у оригинала — vslot +0x18 обработчика миссий с кодом). Пометки: ✅ / 📖 / ❓.`
 - `port/src/view/province/missiles.ts` — `//   cBullet (мушкет, пушка): data/8/bullet/bullet.raw (2×2) в ту же точку ❓ (vslot3 cBullet не разобран — как cArrow`

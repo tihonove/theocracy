@@ -263,11 +263,13 @@ const SUBCELL: readonly (readonly [number, number])[] = [ // число: таб�
   [1, 1], [2, 0], [0, 2], [0, 0], [2, 1], [0, 0], [1, 2], [0, 0], [2, 2], [0, 1], [1, 0], [0, 0], // число: DAT_0865a360
 ];
 
-/** cProvince::EnterBuilding (vslot35 0x81d2b70): убрать с карты, +0xe9 = здание (x, y не обнуляются) 📖. */
-function enterBuilding(b: Building, m: Man): void {
-  m.building = b.index;
-  if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+/** cProvince::EnterBuilding (vslot35 0x81d2b70): мест нет (cBuilding::vslot7 AddMan: menInside < room) — 0, и TryStep зовёт
+ *  Man_GoToWork (стоит у следа, простой снова ведёт к постройке); есть — убрать с карты, +0xe9 = здание (x, y не обнуляются) 📖.
+ *  Этап 50 (п. 11): до него экономика входила без мест (у оригинала вход в кадре один для всех — TryStep → vslot35 → vslot7). */
+function enterBuilding(b: Building, m: Man, ctx: SimContext): void {
   workOf(m).goal = null;
+  if (!addMan(b, m, ctx)) { m.doing = 0; return; } // Man_GoToWork: FUN_0809bf60(this, 0) — doing 0, цель снята
+  m.building = b.index;
 }
 
 /** Дошёл до здания-цели (FUN_0809c890: следующая клетка — в следе здания) 📖. */
@@ -288,7 +290,7 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
     }
     if (b.assignedMen[C.Slave] <= q && sendCarrier(p, b, m)) { w.leave = false; w.goal = { building: w.cmd!.target }; return; }
   }
-  enterBuilding(b, m);
+  enterBuilding(b, m, ctx);
 }
 
 /** Логика простоя работника (cWorker::vslot52 0x80b3000 / cMan_Slave::vslot52 0x8250a90): выйти, идти к цели команды или
