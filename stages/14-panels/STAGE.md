@@ -290,3 +290,7 @@
 - 2026-11-29, от этапа 36 (строка 15, исправлено): `view/panels/province/side.ts` — `sidePlaced` (0x2c: сетка построек → панель
   людей, FUN_080fd4f0; вызывает `session.placeMessage`) и `sideBuilding` меняет только панель людей/постройки (0x2a →
   FUN_080fd7a0), сетка и выбор касты остаются. ✅ кадр `placed` эталона. Тест `tests/feedback-36a.test.ts`.
+- 2026-12-01, от этапа 40 (кусок В): выделения кадров men наборов panels-new / panels-s3-built / panels-s6-year сняты из памяти
+  эталона при повторе того же хода — у эталона **4, 4 и 6 каст**, значение ползунка 1 (первая каста за левым краем), а не 3 касты
+  с «неснятым» ползунком. `tests/panels-frames.test.ts` — `MEN_TRUE` вместо `MEN_SHOWN`/`frameSelection`; пробы a5-s6-year —
+  на том же выделении (остатки only-comm / only-sword 3 / 3 пикс.). `PanelUi.menSliderGone` убран. Разбор — `stages/40-shell-tails-3/out/part-c-scroll.md`.
