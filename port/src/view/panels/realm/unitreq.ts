@@ -62,6 +62,10 @@ export interface UnitReqUi {
   units: number[];
   /** Прокрутка (+0x130, сообщение ползунка). */
   scroll: number;
+  /** y бегунка cVODragBox в ползунке (+0x2c; от 2 — границы (2, 2, w − 4, h − 4)); нет — по прокрутке (этап 40). */
+  thumb?: number;
+  /** Бегунок взят: точка взятия по y (+0x8e, GetRelPointerPos); null / нет — не взят (этап 40). */
+  drag?: number | null;
 }
 
 /** Строка под точкой экрана (null — мимо строк). */
@@ -110,17 +114,59 @@ export function unitReqPanel(u: UnitReqUi): Panel {
 }
 
 /** Вертикальный cVOSlider (vslot1 0x82cef60, +0x8d = 0): Box(rect, фактура, 1) + FrameAlpha(rect − 1, inv); бегунок —
- *  Box(slitext, 2). Высота бегунка (FUN_082cf1b0, +0x8c = 1): n ≤ 1 — вся (h − 4), иначе (h − 4)·5 / n, не меньше w − 4 и не
- *  больше h − 4; место — сверху (прокрутка 0, ветка построителя). */
+ *  Box(slitext, 2) в точке unitReqThumb (этап 40 ✅ эталон e40-unitreq). */
 function paintVSlider(f: Frame, c: PanelCtx, u: UnitReqUi, o: { x: number; y: number }, win: Rect): void {
   const r = { x: o.x + SLIDER.x, y: o.y + SLIDER.y, w: SLIDER.w, h: SLIDER.h }, clip = intersect(r, { ...win, x: o.x, y: o.y });
   box(f, c, TRACK, r, 1, clip);
   frameAlpha(f, { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, 1, BEVEL, true, clip); // число: rect − 1 с каждой стороны
-  const kw = SLIDER.w - 2 * KNOB_IN, full = SLIDER.h - 2 * KNOB_IN, n = u.units.length; // число: отступ бегунка с двух сторон
-  const kh = n <= 1 ? full : Math.min(full, Math.max(kw, Math.floor((full * UNITREQ_ROWS) / n)));
-  const k = { x: r.x + KNOB_IN, y: r.y + KNOB_IN, w: kw, h: kh }; // ❓ бегунок при прокрутке ≠ 0 (n > 5) не сверен
+  const t = unitReqThumb(u);
+  const k = { x: r.x + KNOB_IN, y: r.y + t.y, w: t.w, h: t.h };
   box(f, c, KNOB, k, KNOB_IN, intersect(k, clip));
 }
+
+// ---------------------------------------------------------------- ползунок (этап 40)
+// cVOSlider списка (FUN_081aa540): min 0, max n − 1 (FUN_082cf1b0), страница +0x88 = 5, вертикальный (+0x8c = 1), бегунок по
+// числу строк (+0x8f = 1), бегунок за значением (+0x90 = 1). Бегунок cVODragBox: границы (2, 2, w − 4, h − 4).
+//   Высота (FUN_082cf1b0): n ≤ 1 — вся (h − 4), иначе (h − 4)·5 / n, не меньше w − 4 и не больше h − 4.
+//   Перетаскивание (cVODragBox::Process libmvos 0x97ed0): нажатие в бегунке — взят, точка взятия; движение — y = указатель −
+//     ползунок − точка взятия, Bound — [2, 2 + (h − 4) − высота]; GetYY = (y − 2)·0xffff / ((h − 4) − высота) & 0xffff (равны — 0);
+//     сообщение ползунку на каждое движение взятого. cVOSlider::Notify 0x82cea60: значение = YY·((n − 1) − (5 − 1)) / 0xffff
+//     (без знака; n ≤ 5 — бегунок во всю высоту, YY = 0); изменилось — cUnitReq::Notify 0x82d9440: прокрутка +0x130 = значение
+//     («UNIT CMD NOTIFY %d» в журнале ✅ эталон); затем (+0x90) бегунок по значению: n − 1 = 4 — вверху, иначе
+//     y = ((значение·0xffff / (n − 5)) & 0xffff)·((h − 4) − высота) / 0xffff + 2. Отпускание — не взят.
+//   ✅ эталон e40-unitreq (7 отрядов): y указателя 250…268 — 0, 270…286 — 1, 290 и ниже — 2; назад 270 — 1, 230 — 0.
+const SCALE = 0xffff; // число: GetYY / cVOSlider::Notify — 0xffff
+const PAGE = UNITREQ_ROWS; // число: +0x88 = 5
+
+/** Бегунок: y (+0x2c, от верха ползунка) и размер. */
+export function unitReqThumb(u: UnitReqUi): { y: number; w: number; h: number } {
+  const w = SLIDER.w - 2 * KNOB_IN, full = SLIDER.h - 2 * KNOB_IN, n = u.units.length; // число: отступ бегунка с двух сторон
+  const h = n <= 1 ? full : Math.min(full, Math.max(w, Math.floor((full * UNITREQ_ROWS) / n)));
+  return { y: u.thumb ?? thumbOfValue(u.scroll, n, full - h), w, h };
+}
+/** Бегунок по значению (cVOSlider::Notify, ветка +0x90; построитель FUN_081aa540 — значение 0). */
+function thumbOfValue(v: number, n: number, span: number): number {
+  const range = n - 1 - (PAGE - 1);
+  if (range <= 0) return KNOB_IN; // число: n − 1 = 4 (и меньше) — вверху
+  return Math.trunc(((Math.trunc((v * SCALE) / range) & SCALE) * span) / SCALE) + KNOB_IN;
+}
+/** Нажатие в бегунке (cVODragBox::Process: IsInFocus — бегунок в окне): точка взятия по y или null. */
+export function unitReqThumbAt(u: UnitReqUi, x: number, y: number): number | null {
+  const t = unitReqThumb(u), kx = UNITREQ_AT.x + SLIDER.x + KNOB_IN, ky = UNITREQ_AT.y + SLIDER.y + t.y;
+  return x >= kx && y >= ky && x < kx + t.w && y < ky + t.h ? y - ky : null;
+}
+/** Движение взятого бегунка: новое состояние (прокрутка и бегунок). */
+export function unitReqDragTo(u: UnitReqUi, y: number): UnitReqUi {
+  if (u.drag === undefined || u.drag === null) return u;
+  const t = unitReqThumb(u), full = SLIDER.h - 2 * KNOB_IN, span = full - t.h, n = u.units.length;
+  const ty = Math.min(Math.max(y - UNITREQ_AT.y - SLIDER.y - u.drag, KNOB_IN), KNOB_IN + span); // Bound
+  const yy = span === 0 ? 0 : Math.trunc(((ty - KNOB_IN) * SCALE) / span) & SCALE;
+  const range = n - 1 - (PAGE - 1);
+  const v = range > 0 ? Math.trunc((yy * range) / SCALE) : 0;
+  const scroll = v; // Notify: значение (изменилось — cUnitReq +0x130)
+  return { ...u, scroll, thumb: thumbOfValue(scroll, n, span) };
+}
+
 function box(f: Frame, c: PanelCtx, img: string, r: Rect, n: number, clip: Rect): void {
   const i = c.res.image(img), cl = intersect(r, clip);
   for (let y = r.y; y < r.y + r.h; y += i.height) for (let x = r.x; x < r.x + r.w; x += i.width) blit(f, i, x, y, i.pal, 'copy', cl);
