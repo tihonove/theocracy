@@ -1,7 +1,0 @@
-# Жирное этапа 43 (не в git, ~/workspace/theocracy/work/43-ai2-design/). Пересоздать: stages/43-ai2-design/src/tail-probe.sh;
-# перепись: node --import ./stages/43-ai2-design/src/register.mjs stages/43-ai2-design/src/init-census.ts <init.dat> > census/init.jsonl
-2df966832cf6bd6c253c8458c66ab45bd93d0d6eda2ff9ff87099f3fec43916e  work/43-ai2-design/tail/in/save00.tsg-tailed
-3f7ddefe8e75ec6f76e54d3d69fd0b41872f56385a4ac9d9613bd1e572f512a7  work/43-ai2-design/tail/run/save/save01.tsg
-1ecae2daf7fd91baaef9f129bb4d6389c50481096280e84dec97a3ad12681700  work/43-ai2-design/tail/run/after-time.png
-2aedef5d232f21677aa3d03024ab044e39869bd841bb9f61d75ea6e21b484906  work/43-ai2-design/tail/run/loaded.png
-2f42153cce588de9379e1aa36b9ba5cbef0b7afb486dbf06ae1ff9c97f035cc1  work/43-ai2-design/census/init.jsonl

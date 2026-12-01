@@ -43,9 +43,6 @@ export const MODULES: ModuleRule[] = [
   { name: 'ai', dir: 'src/ai', layer: 'sim', deps: ['core'], stage: '11-ai' },
   /** Тактический ИИ боя (cBattleAI, этап 17): отдельный модуль — собирается с ИИ державы в реестре (withTactics). */
   { name: 'ai-tactics', dir: 'src/ai/tactics', layer: 'sim', deps: ['core'], stage: '17-ai-tactics' },
-  /** Свой ИИ (этапы 43–46): вторая реализация шва `ai` (`ai=own`), живёт своими провинциями и ресурсами; оригинальный ИИ
-   *  (src/ai) получает только делегатом типа ядра AiModule — сборка в src/registry.ts. */
-  { name: 'ai2', dir: 'src/ai2', layer: 'sim', deps: ['core'], stage: '43-ai2-design' },
   { name: 'missions', dir: 'src/missions', layer: 'sim', deps: ['core'], stage: '12-missions' },
   { name: 'view', dir: 'src/view', layer: 'view', deps: ['core'], loaders: true, stage: '6-shell' },
   { name: 'input', dir: 'src/input', layer: 'input', deps: ['core'], stage: '6-shell' },

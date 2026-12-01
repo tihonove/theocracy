@@ -8,7 +8,7 @@ import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
 import { frameToRgba, SAVE_SLOTS, SCREEN_H, SCREEN_W } from '../view/index.ts';
-import { loadNormalize, parseModuleSpec, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
+import { loadNormalize, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
 import { PLAY_MODULES, REGISTRY } from '../registry.ts';
 import { pageSound } from './sound.ts';
@@ -50,18 +50,6 @@ async function main(): Promise<void> {
   const img = ctx.createImageData(SCREEN_W, SCREEN_H);
   const state = document.getElementById('state')!;
   (window as unknown as { theo: AppSession }).theo = app;
-  // этап 43: переключатель ИИ новой партии под экраном (вне canvas) и ?ai=own; не трогали — ИИ набора модулей страницы
-  const aiSel = document.getElementById('ai-select') as HTMLSelectElement;
-  const aiImpls = Object.keys(REGISTRY.ai ?? {});
-  const aiParam = new URLSearchParams(location.search).get('ai');
-  const pageAi = parseModuleSpec(modules).ai ?? 'stub';
-  if (![...aiSel.options].some(o => o.value === pageAi)) aiSel.insertAdjacentHTML('beforeend', `<option value="${pageAi}">${pageAi} (набор страницы)</option>`);
-  aiSel.value = pageAi;
-  if (aiParam !== null) {
-    if (aiImpls.includes(aiParam)) { app.aiForNewGame = aiParam; aiSel.value = aiParam; }
-    else console.warn(`?ai=${aiParam}: нет такой реализации ИИ (есть: ${aiImpls.join(', ')})`);
-  }
-  aiSel.addEventListener('change', () => { app.aiForNewGame = aiSel.value; aiSel.blur(); }); // клавиши — игре
   // отладочный крючок для Playwright (tests/e2e/flow.spec.ts): только чтение — байты saveGame текущей партии и слотов
   (window as unknown as { __theo: unknown }).__theo = {
     screen: () => app.shell.screen,

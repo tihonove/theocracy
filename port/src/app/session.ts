@@ -135,9 +135,6 @@ export class AppSession {
   readonly frames: number;
   readonly modules: ModuleSpec | string;
   readonly registry: ModuleRegistry;
-  /** Этап 43: реализация шва `ai` для новой партии (New → Prophecy) — переключатель под экраном play.html (`original`,
-   *  `own`); null — как в наборе модулей страницы. Загрузка сохранения идёт с набором страницы (выбор ИИ в сохранении — этап 46). */
-  aiForNewGame: string | null = null;
   /** Хранилище сохранений (браузер — IndexedDB, тесты — память): байты saveGame ядра по пути save/saveNN.tsg. */
   readonly saves: FileStore;
   /** Панели провинции (этап 14): набор (этапы 7–10 расширяют через extendPanel) и источники расчётных чисел. */
@@ -312,12 +309,6 @@ export class AppSession {
     gameText: gameTextFrom(this.res) }; // этап 12: misiNNN.man (расстановка людей миссий)
   }
 
-  /** Набор модулей новой партии: страницы, с `ai` из переключателя (этап 43). */
-  newGameModules(): ModuleSpec | string {
-    if (!this.aiForNewGame) return this.modules;
-    return { ...(typeof this.modules === 'string' ? parseModuleSpec(this.modules) : this.modules), ai: this.aiForNewGame };
-  }
-
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
   startGame(bytes: Uint8Array, settings: Uint8Array | null = null): void {
     const state = loadGame(bytes, settings);
@@ -402,7 +393,7 @@ export class AppSession {
           // старт кампании как у оригинала (FUN_081457e0(2) и далее — core/newgame.ts): init.dat + playerTribe 0 и др.
           const state = newGame(await this.files.read(INIT_DAT), (await this.saves.get(GAMESETTINGS_PATH)) ?? null);
           await this.res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc для ответа ИИ в Diplomacy
-          const runner = createRunner(state, resolveModules(this.newGameModules(), this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
+          const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
           this.tutor = tutorNew(); // этап 24: «Single Player» (cApplication::Start case 1) — DAT_0865a664 = 0, флаги 1
