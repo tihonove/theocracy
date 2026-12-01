@@ -57,6 +57,7 @@ M = [
     ('E32', E, "        o.mitem.item = null;\n", "", 'предмет у cMitemObj не снят', UNIT),
     ('E33', E, "        o.doing = DOING_GHOST; removeFromGrid(c.g, o);", "        removeFromGrid(c.g, o);", 'без Man_Vaporize (doing 10)', UNIT),
     ('E34', E, "        o.doing = DOING_GHOST; removeFromGrid(c.g, o);", "        o.doing = DOING_GHOST;", 'предмет не снят с матрицы', None),
+    ('E42', E, "  if (m.caste === SLAVE) m.unkB1 = NO_LOAD_SHAPE;\n  if (!c || !m.combat) return;", "  if (!c || !m.combat) return;\n  if (m.caste === SLAVE) m.unkB1 = NO_LOAD_SHAPE;", 'картинка раба — только с картой и живым состоянием (X31, W17)', UNIT),
     # emuMode: вход
     ('E35', E, "      if (b && waveMapBuilding(c.g, cellOf(m), b)) enterEmu(c, m, b, addMan);\n    }\n    if (leader",
      "      if (b && waveMapBuilding(c.g, cellOf(m), b)) enterEmu(c, m, b, null);\n    }\n    if (leader", 'командир/одиночка: места не переданы', UNIT),

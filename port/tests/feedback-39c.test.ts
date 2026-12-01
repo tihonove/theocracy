@@ -7,7 +7,7 @@
 //   г) мест у палатки 500 и дорожного камня 50000 — числа конструкторов (cBld_Tent 0x827af40, cBld_RoadStone).
 import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES, paramsFromSelap, SELAP_PATH, subcellBits, type Building } from '../src/core/index.ts';
-import { gridFor, liveOf, manDie, MODE, moveCtx, STATUS } from '../src/combat/index.ts';
+import { emuModeAll, gridFor, liveOf, manDie, MODE, moveCtx, STATUS, step } from '../src/combat/index.ts';
 import { roomOf } from '../src/economy/index.ts';
 import { BLD, field, frame, put, setCell, withEconomy, type Field } from './lib/move.ts';
 import { ctxOf } from './lib/economy.ts';
@@ -47,6 +47,17 @@ describe('п. 12а: раб при выходе — cMan_Slave::vslot61 (карт
   });
 });
 
+describe('п. 12а: раб без живого состояния и без карты (X31, W17)', () => {
+  it('ChangeToEmuMode зовёт man vslot 0xfc у раба до приказов (cMan.c 1302…1307) — картинка 0 и без карты, и без живого состояния', () => {
+    const f = field(BIG_W, BIG_H);
+    const sl = put(f, 'Slave', MX, MY);
+    sl.unkB1 = 2; // число: картинка «камень»
+    expect(sl.combat).toBeUndefined(); // живого состояния нет (кадров не было)
+    emuModeAll(f.s, f.province); // без SimContext — без карты
+    expect(sl.unkB1).toBe(0);
+  });
+});
+
 describe('п. 12б: mode 3 «подобрать» при выходе — перенос и подбор', () => {
   it('мечник шёл к предмету: в клетке предмета, предмет взят и надет, cMitemObj — призрак, +0xfc 3', () => {
     const f = field(BIG_W, BIG_H);
@@ -83,6 +94,35 @@ describe('п. 12б: mode 3 «подобрать» при выходе — пер
     frame(f);
     leave(f);
     expect([mj.x, mj.y, mj.items.map(x => x.type)]).toEqual([o.x, o.y, [AXE]]);
+  });
+  it('подобранный предмет снят с матрицы людей сразу (prov.vslot53 → Man_Vaporize → prov.vslot33): человек племени 1, обходимый позже, встаёт в его клетку', () => {
+    // Порядок у оригинала: FUN_081c9da0 (cProvince.c 19629…) — по племенам с 0: каждому ChangeToEmuMode 0x80965a0, затем
+    // ReplaceToSmallMap FUN_081c98d0. Подобравший (племя 0, mode 3) → FUN_080a8120 и prov.vslot53 0x81d0370 → Man_Vaporize
+    // (cMan.c 2595: вне постройки, на карте — prov vtbl+0x8c = cProvince::vslot33 0x81d1ea0 пишет в клетку матрицы пусто) —
+    // cMitemObj (племя 9) уходит с матрицы до обхода племени 1. Поле 41 × 81 клеток карты: рамка малой карты
+    // [0x14, W − 0x14) × [0x28, H − 0x28) — одна клетка (20, 40), её центр (61, 120) — клетка предмета; 8 соседних клеток
+    // людей заняты другими предметами (племя 9 — их обойдут позже). Раб племени 1 вне рамки — ReplaceToSmallMap: FUN_081c9700 годится
+    // только центр (соседи заняты) → встаёт в (61, 120). Без снятия предмета с матрицы — места нет, Man_Die.
+    const f = field(41, 81); // число: клеток карты — рамка из одной клетки
+    const C = { x: 61, y: 120 }; // число: центр клетки рамки (3·20 + (~40 & 1), 3·40)
+    const o = drop(f, AXE, C.x, C.y);
+    o.x = C.x; o.y = C.y;
+    const sw = put(f, 'Swordsman', C.x, C.y + 12); // число: ниже, вне соседей
+    // 8 соседей заняты другими лежащими предметами (cMitemObj, племя 9 — их обойдут после племени 1)
+    const walls = Array.from({ length: 8 }, (_, d) => { // число: 8 соседей
+      const q = step(C.x, C.y, d), had = new Set(prov(f).men[9].singles);
+      drop(f, AXE, q.x, q.y);
+      const w = prov(f).men[9].singles.find(x => !had.has(x))!; // новый cMitemObj (drop находит первый с этим предметом)
+      w.x = q.x; w.y = q.y;
+      return w;
+    });
+    const out = put(f, 'Slave', C.x, C.y + 40, 1); // число: вне рамки (клетка карты y ≈ 53)
+    frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [sw.index], item: o.index }]);
+    expect(liveOf(sw).rt.mode).toBe(MODE.pickUp);
+    leave(f);
+    expect([sw.x, sw.y, sw.items.length, o.doing]).toEqual([C.x, C.y, 1, 10]); // число: подобрал, предмет — призрак
+    expect(walls.every(w => w.doing !== 10 && w.x !== 0xffff)).toBe(true); // число: лежат (не призраки)
+    expect([out.x, out.y, out.cur[0] > 0]).toEqual([C.x, C.y, true]); // без removeFromGrid предмета — Man_Die
   });
   it('в клетке цели пустой cMitemObj (предмет уже взят) — перенос есть, подбора нет', () => {
     const f = field(BIG_W, BIG_H);
