@@ -93,7 +93,7 @@ export function ownAi(delegate: AiModule, think: OwnThink = ownThink, env: Ai2En
 export { AI2_PARAMS, OWN_TRIBES, PCT, type Ai2Params, type BuildChain } from './params.ts';
 export { foodNeed, foodPerDay, planLabour, PRIO, wantedCaste, WORKERS, type LabourPlan, type Planned } from './labour.ts';
 export { chainNeeded, findPlace, planBuild, planTrash, type Placer } from './build.ts';
-export { isDue, provinceLayer, select, type LayerEnv } from './province.ts';
+export { isDue, lackingExtraction, provinceLayer, select, type LayerEnv } from './province.ts';
 export { dishonest, NUMBER_COMMANDS, PLAYER_COMMANDS } from './honesty.ts';
 export { isMaterialized, liveMen, materialize, neverLocked, ownProvinces, type Locked } from './materialize.ts';
 export { observe, observeProvince, type BuildingObservation, type Observation, type ObserveOptions, type ProvinceObservation } from './observe.ts';

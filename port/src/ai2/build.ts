@@ -33,7 +33,7 @@ export function chainNeeded(chain: BuildChain, o: ProvinceObservation, P: Readon
 
 /** Место для постройки `type`: кольца вокруг своих построек (шаг PLACE_STEP, по y вдвое — ромбическая сетка), не больше
  *  PLACE_TRIES проверок; первое, где правило места игры говорит «можно». */
-export function findPlace(o: ProvinceObservation, type: number, tribe: number, place: Placer, P: Readonly<Ai2Params>,
+export function findPlace(type: number, tribe: number, place: Placer, P: Readonly<Ai2Params>,
   anchors: readonly { x: number; y: number }[]): { x: number; y: number } | null {
   let tries = 0;
   for (let r = P.PLACE_STEP; r <= P.PLACE_RADIUS; r += P.PLACE_STEP)
@@ -61,7 +61,7 @@ export function planBuild(o: ProvinceObservation, tribe: number, P: Readonly<Ai2
       if (type < 0 || !o.enabled.includes(type)) continue;
       const cost = rules.building(type, params).cost;
       if ((cost[JEWEL] ?? 0) > 0 || cost.some((n, r) => n > (o.stock[r] ?? 0))) continue;
-      const at = findPlace(o, type, tribe, place, P, anchors);
+      const at = findPlace(type, tribe, place, P, anchors);
       if (at) return { cmd: { type: 'build', tribe, province: o.index, building: type, x: at.x, y: at.y }, prio: 'build', phase: 1 };
     }
   }

@@ -120,7 +120,7 @@ export function planLabour(o: ProvinceObservation, tribe: number, P: Readonly<Ai
     }
   };
   const constructionCrews = () => {
-    for (const b of B.filter(x => x.construction && (!bare || x.chain === 'food' || x.chain === 'store'))) {
+    for (const b of B.filter(x => x.construction && (!bare || x.chain === 'food'))) {
       const material = b.needLeft.some((n, r) => n > 0 && (o.stock[r] ?? 0) > 0);
       const needsBuilder = (rules.building(b.type, params).cost[JEWEL] ?? 0) > 0;
       if (!material || (needsBuilder && pool[BUILDER] + get(b, BUILDER) === 0)) continue;
