@@ -3,7 +3,7 @@
 // (FUN_081d45c0, FUN_081d4770, Province_AddStock 0x81d4a10 с флагом 1 — только готовые неснесённые склады) 📖.
 
 import {
-  createManObject, IS_LEADER_CASTE, isStore, manIndexAllocator, recalcStats,
+  BUILDING_TYPES, createManObject, IS_LEADER_CASTE, isStore, manIndexAllocator, recalcStats,
   type Building, type GameState, type Man, type ManList, type Province, type SimContext,
 } from '../core/index.ts';
 import { DIP_TRIBES, provincesOf } from './diplomacy.ts';
@@ -57,6 +57,17 @@ export function addToStores(s: GameState, p: Province, r: number, n: number): nu
 
 // ------------------------------------------------------------------ люди племени, владелец
 
+const NEUTRAL_BLD_TRIBE = 10; // число: здание с bld vslot 0x90 = 1 (cBld_Tent/cBld_RoadStone::vslot34) — всегда племени 10
+/** Здания с bld vslot 0x90 = 1: Tent и RoadStone_N/S/W/E (cBld_Tent::vslot34 0x827b940, cBld_RoadStone::vslot34 0x827cbc0;
+ *  у прочих — cBuilding::vslot34 = 0) 📖. */
+const ALWAYS_NEUTRAL: ReadonlySet<number> = new Set(['Tent', 'RoadStone_N', 'RoadStone_S', 'RoadStone_W', 'RoadStone_E'].map(n => BUILDING_TYPES.indexOf(n)));
+/** FUN_081b0680(bld, tribe) — здание в племя 📖: у Tent и RoadStone (vslot 0x90 = 1) племя всегда 10; остальное (обзор,
+ *  клетки карты открытой провинции) — вид. Конструктор (cBuilding::cBuilding) пишет племя напрямую, мимо этой функции:
+ *  новая палатка — племени отряда (✅ b35-tent-own2 before.tsg: палатка 714 племени 0). */
+export function setBuildingTribe(b: Building, tribe: number): void {
+  b.tribe = ALWAYS_NEUTRAL.has(b.type) ? NEUTRAL_BLD_TRIBE : tribe;
+}
+
 /** Перевести человека (и его членов) в список племени `to` (cProvince::vslot47 0x81d1520 — смена племени; из постройки
  *  выводится vslot 0x98) 📖/❓ подробности vslot47 (переход каст, FUN_081bf000) не разобраны. */
 function retribe(m: Man, to: number): void {
@@ -73,7 +84,7 @@ export function transferTribe(p: Province, from: number, to: number): void {
   for (const g of src.groups) { retribe(g.leader, to); for (const m of g.members) retribe(m, to); dst.groups.push(g); }
   for (const m of src.singles) { retribe(m, to); dst.singles.push(m); }
   src.groups = []; src.singles = [];
-  for (const b of p.buildings) if (b.tribe === from) b.tribe = to;
+  for (const b of p.buildings) if (b.tribe === from) setBuildingTribe(b, to);
 }
 
 // ------------------------------------------------------------------ понижение «до упора» в закрытой провинции (флаг ChangeOwner)
@@ -120,7 +131,7 @@ function cloneClosed(s: GameState, p: Province, old: Man, caste: number, ctx: Si
 /** Province_TransferTribe(prov, from, to, 1) 0x81d6340 в закрытой провинции 📖: командиры (каждый раз голова списка) — отряд
  *  распадается (vslot 0xbc с keepSquad = 0: подчинённые — в конец одиночек `from`, пересчёт без процентов командира), командир
  *  → `to`, затем понижается «до упора» (пока жив и vtable +0xe0 ≠ '*' — Man_CloneAsCaste); затем одиночки так же; постройки
- *  `from` → `to`. Мёртвые (призраки) переходят без понижения. */
+ *  `from` → `to` — у вызывающего (changeOwner). Мёртвые (призраки) переходят без понижения. */
 function transferTribeChain(s: GameState, p: Province, from: number, to: number, ctx: SimContext): void {
   if (from === to) return;
   const src = p.men[from], dst = p.men[to];
@@ -145,7 +156,8 @@ function transferTribeChain(s: GameState, p: Province, from: number, to: number,
     dst.singles.push(m);
     demoteAll(m);
   }
-  for (const b of p.buildings) if (b.tribe === from) b.tribe = to;
+  // постройки from → to (FUN_081b0680) здесь не переводятся: единственный вызывающий — changeOwner, который уже перевёл все
+  // постройки провинции в `to` (палатки и дорожные камни — в 10); у Province_TransferTribe это та же строка (этап 39: мёртвая — убрана)
 }
 
 const RUIN_STAGE = 3; // число: стадия картинки «развалины» (cBuilding::vslot59)
@@ -181,7 +193,7 @@ export function changeOwner(s: GameState, prov: number, to: number, ctx: SimCont
     }
   }
   p.owner = to;
-  for (const b of p.buildings) { b.tribe = to; if (to === SPAIN) ruinBuilding(p, b); }
+  for (const b of p.buildings) { setBuildingTribe(b, to); if (to === SPAIN) ruinBuilding(p, b); }
   // флаг (третий аргумент) — TransferTribe с понижением «до упора». Открытую провинцию (игрок внутри: Finish миссии в кадре
   // провинции) ведёт модуль боя — люди переходят его кодом (шов BattleOps.changeOwnerMen: vslot45, выход из здания,
   // Man_CloneAsCaste); нет шва (бой — заглушка или нет карты) — только перенос в список без понижения ❓ (как до этапа 35).

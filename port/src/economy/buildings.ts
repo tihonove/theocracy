@@ -26,6 +26,8 @@ export interface BuildingSpec {
   kind: BuildingKind;
   /** Ключ *_ROOM_FOR_PEOPLE (cBuilding::cBuilding(…, room)); нет — 0 мест. */
   room?: ParamKey;
+  /** Мест — число в коде конструктора, не из selap (cBld_Tent, cBld_RoadStone; этап 39). */
+  roomFixed?: number;
   /** Ключ *_STORING_CAPACITY (InitCommon: capacity +0xae). */
   capacity?: ParamKey;
   /** Цена стройки по ресурсам (CreateAt: needLeft, InitCommon: cost +0x15c). */
@@ -59,6 +61,7 @@ const pyr = (n: string, caste: number, learn: ParamKey): BuildingSpec => ({
 
 /** Таблица по имени типа (BUILDING_TYPES). Ключи — как в коде оригинала, в т. ч. его странности (Barrackb* — места
  *  BARRACKA*, Barracka1 — ключи BARRACKA3, Pyrame1 — срок PAP5) 📖 construction.md, education.md. */
+const TENT_ROOM = 500, ROADSTONE_ROOM = 50000; // число: мест палатки и дорожного камня — литералы конструкторов (0x827af40, cBld_RoadStone)
 const SPECS: Record<string, BuildingSpec> = {
   Farm1: { kind: 'prod', room: 'FARM1_ROOM_FOR_PEOPLE', capacity: 'FARM1_STORING_CAPACITY', cost: wood('FARM1_WOOD'),
     prod: { resource: R.corn, master: C.Farmer, slaveHours: 'SLAVE_CORN_HOURS', masterHours: 'FARMER_CORN_HOURS' } },
@@ -129,8 +132,10 @@ const SPECS: Record<string, BuildingSpec> = {
   Vampire: { kind: 'plain', room: 'VAMPIREHOUSE_ROOM_FOR_PEOPLE' },
   Oracle: { kind: 'plain', room: 'ORACLE_ROOM_FOR_PEOPLE' },
   Ring: { kind: 'plain', room: 'RINGBLD_ROOM_FOR_PEOPLE' },
-  Tent: { kind: 'plain' }, RoadStone_N: { kind: 'plain' }, RoadStone_S: { kind: 'plain' },
-  RoadStone_W: { kind: 'plain' }, RoadStone_E: { kind: 'plain' },
+  // мест — число конструктора: cBld_Tent::cBld_Tent 0x827af40 — cBuilding::cBuilding(this, …, 500), cBld_RoadStone — 50000 📖
+  Tent: { kind: 'plain', roomFixed: TENT_ROOM }, RoadStone_N: { kind: 'plain', roomFixed: ROADSTONE_ROOM },
+  RoadStone_S: { kind: 'plain', roomFixed: ROADSTONE_ROOM }, RoadStone_W: { kind: 'plain', roomFixed: ROADSTONE_ROOM },
+  RoadStone_E: { kind: 'plain', roomFixed: ROADSTONE_ROOM },
 };
 
 const BY_TYPE: readonly BuildingSpec[] = BUILDING_TYPES.map(n => SPECS[n]);
@@ -153,7 +158,7 @@ export const T = {
 const val = (p: Params, k: ParamKey | undefined): number => (k ? p[k] : 0);
 
 /** Мест `*_ROOM_FOR_PEOPLE` (+0xaa) 📖. */
-export const roomOf = (type: number, p: Params): number => val(p, specOf(type).room);
+export const roomOf = (type: number, p: Params): number => specOf(type).roomFixed ?? val(p, specOf(type).room);
 /** Вместимость `*_STORING_CAPACITY` (+0xae; после загрузки — из selap, Store1_InitCommon 0x82dc480) 📖 ✅ B2. */
 export const capacityOf = (type: number, p: Params): number => val(p, specOf(type).capacity);
 

@@ -125,6 +125,11 @@ export class AppSession {
   tutor: Tutor = tutorOff();
   private govWarn: GovWarn = govWarnIdle();
   private pending: Promise<void> = Promise.resolve();
+  /** Этап 39 (п. 16): «труба» DAT_08645360 — приказы правой кнопкой ждут кадра провинции. У оригинала FUN_081e0510 кладёт
+   *  сообщение в трубу, исполняет его только cProvince::Do (FUN_0817c030) в начале кадра; Escape (FUN_081e72f0: +0x40aad := 1)
+   *  прерывает цикл кадров до Do — приказ того же кадра не исполняется вовсе (и на работе не снимает, и из постройки не
+   *  выводит) ✅ c/esc. Здесь: копятся до такта с кадром провинции, Escape (leaveProvince) — выбрасывает. */
+  private pipe: Command[] = [];
   /** Входов/выходов провинции в очереди `pending` (ещё не посланы ядру). */
   private transits = 0;
 
@@ -414,7 +419,7 @@ export class AppSession {
     const vm = viewMessage(this.shell, r.state, e) && this.shell.prov && r.state.prov ? slideViewMessage(this.shell.prov.panel, r.state.prov) : null;
     if (vm) r.state = { ...r.state, prov: vm.cam };
     if (this.sound) { // этап 21: звуки интерфейса (app/sound.ts)
-      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions),
+      const ui: UiSound[] = [...(realmClick ? [{ kind: 'realmClick' } as const] : []), ...soundInput(this.shell, r.state, e), ...soundActions(r.actions, this.game?.state ?? null),
         ...(vm?.sound ?? []).map(act => ({ kind: 'sidePanel', act }) as const)];
       for (const u of ui) this.sound.ui?.(u, this.game?.state ?? null);
     }
@@ -471,6 +476,7 @@ export class AppSession {
         this.pending = this.pending.then(() => { this.game = null; });
         break;
       case 'leaveProvince': {
+        this.pipe = []; // этап 39: Escape до кадра — приказы «трубы» не исполнены (cProvince::Do их уже не прочтёт)
         this.transits++;
         const camera = a.camera; // этап 30: камера экрана при выходе — в провинцию (cProvince +0x40dc0…, core command.ts)
         this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince', camera }); }).finally(() => { this.transits--; });
@@ -508,7 +514,9 @@ export class AppSession {
           if (a.command.type === 'provinceEscape' && missionsReal(this.game.runner.modules)) this.game.runner.send({ type: 'missionsFailAll', tribe: a.command.tribe });
           if (this.foreignInfo(a.command)) break; // этап 24: Province Info чужой провинции — предупреждение вместо окна (FUN_0807b7e0)
           this.commandWarning(a.command); // этап 24: предупреждения, которые оригинал даёт до исполнения (cVOBldMIB, FUN_081c0d60)
-          for (const c of spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules)) this.game.runner.send(c);
+          const cs = spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules);
+          if (a.pipe) this.pipe.push(...cs); // этап 39: приказ правой кнопкой — в «трубу», ядру — в такт кадра провинции
+          else for (const c of cs) this.game.runner.send(c);
         }
         break;
       case 'placeRefused': { // этап 24, кусок Г: отказ места в обработке нажатия (FUN_081e0510 case 5) — cWarningMsg по коду DAT_0865a120
@@ -669,6 +677,7 @@ export class AppSession {
         this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit())); // этап 38, М1: повтор зажатой кнопки — кадр провинции
         for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
+      if (due && this.pipe.length) { for (const c of this.pipe) this.game.runner.send(c); this.pipe = []; } // этап 39: «труба» — в кадр (FUN_0817c030)
       const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
       const ev = this.game.runner.stepBy(dtUs);
       this.msgFrame(f0, from, work);

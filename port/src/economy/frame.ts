@@ -10,6 +10,7 @@
 import type { GameState, SimContext } from '../core/index.ts';
 import { C } from './ids.ts';
 import { isDemolished, masterCasteOf, specOf } from './buildings.ts';
+import { alive } from './men.ts';
 import { emulateProvince } from './pass.ts';
 import { eatHealBirth } from './food.ts';
 import { governorRun, hasGovernor } from './governor.ts';
@@ -36,6 +37,10 @@ export function leaveProvinceEconomy(s: GameState, index: number, ctx: SimContex
     p.buildings = p.buildings.filter(b => !gone.has(b.index));
   }
   if (p.owner === s.save.game.playerTribe && hasGovernor(p)) governorRun(s, index, ctx);
+  // этап 39: FUN_081c9da0 → ChangeToEmuMode — у живого раба man vslot 0xfc (cMan_Slave::vslot61 0x8251e20): команда носильщика
+  // сброшена (цель 0, res1 = res2 = 7, стадия 0) ✅ трассы a/school (кадр 1498 → 1501) и c/slave (964 → 965): все 20 рабов стройки.
+  // Картинку груза (поле .tsg) сбрасывает модуль боя в своём ChangeToEmuMode; здесь — живое поле экономики.
+  for (const l of p.men) for (const m of l ? l.singles : []) if (m.caste === C.Slave && m.work?.cmd && alive(m)) m.work.cmd = null;
 }
 
 /** Кадр экономики открытой провинции (часть cProvince::Do FUN_081da420) 📖: здания — у шахты (cMineBuilding::vslot1

@@ -158,7 +158,10 @@ describe('групповой приказ (FUN_081c0fb0): клетка цели 
     for (let k = 0; k < 6; k++) app.tick(FRAME); // число: 6 кадров ≈ 0,5 с
     key(app, KEY_ESC); await app.settled(); app.tick(0); // выход переносит идущих в клетку цели (ChangeToEmuMode)
     const pos = new Map(allMen(prov(app)).map(m => [m.index, `${m.x},${m.y}`]));
-    expect(onFrame.map(i => pos.get(i))).toEqual(onFrame.map(() => `${cell.x},${cell.y}`)); // без рамки — клетки строя
+    // этап 39: клетка щелчка — вне рамки «малой карты» (клетка карты y < 0x28), и после ChangeToEmuMode ReplaceToSmallMap
+    // (FUN_081c98d0) переносит всех восьмерых в одну клетку рамки (73, 120) — ушедшие в emu с матрицы сняты ✅ init → Y.tsg
+    expect(cell.y).toBeLessThan(0x28 * 3); // число: строка 0x28 клеток карты = 120 клеток людей
+    expect(onFrame.map(i => pos.get(i))).toEqual(onFrame.map(() => '73,120')); // число: клетка (24, 40) рамки
     expect(onFrame.filter(i => pos.get(i) === plain.get(i))).toEqual([]);
   }, 120_000);
 });

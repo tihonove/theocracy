@@ -233,19 +233,24 @@ describe('строка 18: «−» и выход всех из школы ✅ e3
     expect(Math.abs(far.x - p1.x) + Math.abs(far.y - p1.y)).toBeLessThanOrEqual(2); // число: стоит (не больше шага, начатого до стопа)
   }, 600_000);
 
-  it('«+» ×1: раб 794, со всех сторон зажатый людьми и следом школы, входит в неё ✅ e37-plus1 (до правки — стоял навсегда)', async () => {
+  // этап 39 (Б, п. 14): у оригинала 794, зажатый пятью людьми и тремя клетками следа школы, по «+» назначен, но запрос пути —
+  // отказ (FUN_08153360: след цели — тоже преграда), и 30 с стоит ✅ b39-boxed (память игры). «Внутри» в save01 e37-plus1 — после
+  // выхода из провинции (доигрывание приказа «в здание» при выходе), не в провинции; было ✅-утверждение этапа 37 «входит за 15 с».
+  it('«+» ×1: раб 794, со всех сторон зажатый людьми и следом школы, назначен, но стоит (запрос пути — отказ) ✅ b39-boxed', async () => {
     const app = await before18();
     press(app, MIB_ADD);
     app.game!.runner.stepBy(0);
     const b = schoolOf(prov(app));
     const m = allMen(prov(app)).find(x => x.workBuilding === b.index)!;
     expect(m.index).toBe(794); // число: первый свободный по списку — как у эталона e37-plus1
-    for (let k = 0; k < STUDY_WALK && !m.building; k++) app.tick(FRAME);
-    expect(m.building).toBe(b.index);
-    const o = join(workDir(), '0-oracle/runs/e37-plus1/save/save01.tsg');
+    const at = { x: m.x, y: m.y };
+    frames(app, STUDY_WALK);
+    expect([m.building, m.workBuilding, m.x, m.y]).toEqual([0, b.index, at.x, at.y]); // ✅ b39-boxed: 30 с на (116, 239)
+    const o = join(workDir(), '39-province-enter/b/b39-boxed.json');
     if (existsSync(o)) {
-      const os = schoolOf(readSave(new Uint8Array(readFileSync(o))).game.realm.provinces.items[HOME]);
-      expect([os.workers, os.assignedMen[SLAVE]]).toEqual([[794], 1]); // число: у эталона — тот же раб внутри
+      const t = JSON.parse(readFileSync(o, 'utf8')).track794 as unknown[][];
+      expect(t.at(-1)!.slice(2, 6)).toEqual([at.x, at.y, 0, b.index]); // x, y, в постройке, место работы — через 30 с
+      expect(t.every(r => r[8] === 4)).toBe(true); // число: состояние запроса пути (+0x14c) — 4, отказ
     }
   }, 600_000);
 
@@ -278,17 +283,20 @@ describe('кого убирает «−» (cVOBldMIB::Notify 0x80e1f70 → mibDi
   });
 });
 
-describe('выход с флагом снимает с работы (Man_ProcessUserCommand 0x80a9461), «идти» из здания — нет', () => {
-  it('ученик внутри (fb37-school-students): «идти» (manMove — MoveTo порта ставит выход сам ❓) — выходит, но остаётся назначен', async () => {
+describe('выход с флагом снимает с работы (Man_ProcessUserCommand 0x80a9461), «идти» — тоже (FUN_081c0fb0, этап 39)', () => {
+  // этап 39 (Б, п. 13в): «идти» — труба 0x12 FUN_081c0fb0: каждому выделенному prov vslot 0xfc (снять с работы) ДО приказа 📖
+  // ✅ b39-carrier (носильщик после «идти» — без работы); было ❓ «остаётся назначен»
+  it('ученик внутри (fb37-school-students): «идти» (manMove; выход ставит MoveTo порта) — выходит и снят с работы (FUN_081c0fb0)', async () => {
     const app = await before18('fb37-school-students');
     const b = schoolOf(prov(app));
     expect(school(app)).toEqual({ inside: FB37_STUDENTS, assigned: FB37_STUDENTS });
     const m = allMen(prov(app)).find(x => x.index === b.workers[0])!;
-    app.game!.runner.send({ type: 'manMove', tribe: 0, province: HOME, men: [m.index], x: m.x + 6, y: m.y + 6 }); // число: клетка рядом
+    // этап 39: вернувшийся при входе в постройку проходом работников стоит «нигде» (−1, −1) ✅ трасса s6 — цель от клетки школы
+    app.game!.runner.send({ type: 'manMove', tribe: 0, province: HOME, men: [m.index], x: b.x * 3 + 6, y: b.y * 3 + 12 }); // число: клетка людей рядом со школой
     frames(app, 2);
     expect(m.building).toBe(0); // вышел
-    expect(m.workBuilding).toBe(b.index); // с работы не снят
-    expect(b.assignedMen[SLAVE]).toBe(FB37_STUDENTS);
+    expect(m.workBuilding).toBe(0); // снят приказом «идти» (до этапа 39 — оставался назначен)
+    expect(b.assignedMen[SLAVE]).toBe(FB37_STUDENTS - 1);
   }, 600_000);
   it('выход без флага (manLeave flag: false) — вышел, но с работы не снят (0x80a9461: vslot 0xfc только при флаге)', async () => {
     const app = await before18('fb37-school-students');

@@ -119,7 +119,7 @@ export type Action =
   | { type: 'loadSlot'; slot: number }  // загрузить слот → Realm
   | { type: 'leaveProvince'; camera?: { x: number; y: number; view: number; panel: boolean } }  // выход из провинции в Realm (Escape); камера — в провинцию (этап 30)
   // --- панели (этап 14): команда ядра от кнопки панели или клика с выбранной постройкой (исполняет не панель — ядро в такте)
-  | { type: 'command'; command: Command }
+  | { type: 'command'; command: Command; pipe?: true } // pipe — приказ правой кнопкой: «труба» до кадра (session.ts, этап 39)
   // --- Settings Realm (этап 14): настройки игрока — сразу в состояние; write — OK: ещё +0x51 и файл .gamesettings
   | { type: 'settings'; settings: GameSettings; write: boolean }
   // --- миссии (этап 12): кнопка «mo» верхней полосы провинции (0x124, 3; сообщение 0xbf) / клавиша m — окно целей
@@ -371,9 +371,9 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       } else if (isArrowKey(e.code)) st.prov = provKey(st.prov, e.code, e.qualifier, st.pointer, pc); // стрелки — матрица клавиш, не обработчик
     }
     else if (e.kind === 'keyup') st.prov = provKeyUp(st.prov, e.code);
-    else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y) && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
+    else if (e.kind === 'down' && e.button === RIGHT && st.prov.input?.mouse === MOUSE_PATROL && ph && !covered(e.x, e.y) && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) { const c = patrolCommandAt(st.prov, e, { tribe: ph.ctx.tribe, province: ph.ctx.province }); if (c) { actions.push({ type: 'command', command: c, pipe: true }); st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), mouse: 0 } }; } } // mouseState := 0 (LAB_081e107a) // этап 16, В1: patrol
     else if (e.kind === 'down' && e.button === RIGHT && st.prov.viewId !== VIEW_MAP && !covered(e.x, e.y)
-      && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c }); } // этап 8: приказ; этап 24 (кусок Е): и в дальнем виде (FUN_081e0510 событие 2: вид < 2); этап 33: только в окне карты (FUN_081e76a0 — верхняя и нижняя полосы не карта)
+      && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) { for (const c of hit?.orders?.(st.prov, e.x, e.y) ?? []) actions.push({ type: 'command', command: c, pipe: true }); } // этап 8: приказ; этап 24 (кусок Е): и в дальнем виде (FUN_081e0510 событие 2: вид < 2); этап 33: только в окне карты (FUN_081e76a0 — верхняя и нижняя полосы не карта)
     else if (e.kind === 'down' && e.button === 0 && !s.buttons.focus && !covered(e.x, e.y) && ph && pn.placing !== null && !pn.choosing && (st.prov.input?.mouse ?? 0) === 0 // этап 31, Г2: выбор касты — mouseState 0
       && st.prov.viewId !== VIEW_MAP && inMapWindow(e, mapWindow(st.prov.panel, st.prov.slide?.off))) {
       // постройка «в руке» (mouseState 5): щелчок по карте — на нажатие, в ближнем и дальнем виде (FUN_081e0510, событие 0, case 5:

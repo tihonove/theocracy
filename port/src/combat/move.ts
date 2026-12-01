@@ -67,6 +67,9 @@ export interface MoveCtx {
   world?: ItemWorld;
   /** Ссылки cManREF на номер, которые держит ИИ (шов SimContext.aiRefs, refs.ts; этап 26). Нет — 0. */
   aiRefs?(idx: number): number;
+  /** cBuilding::vslot7 AddMan (шов SimContext.addMan, экономика; этап 39): есть место — в список людей постройки, true. Нет шва —
+   *  места не считаются. */
+  addMan?(b: Building, m: Man): boolean;
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {
@@ -170,12 +173,14 @@ export function animate(c: MoveCtx, m: Man): boolean {
     || (lv.rt.status === STATUS.stand && !mv.userCmd && ((m.index + mv.frame) & 3) !== 0))); // число: & 3 — раз в 4 кадра
 }
 
-/** Войти в здание (cProvince::vslot37 EnterBuilding: убрать с карты, +0xe9 := здание; x, y не обнуляются) 📖. Места (vslot7)
- *  не проверяются ❓. */
-export function enterBuilding(c: MoveCtx, m: Man, b: Building): void {
+/** Войти в здание (cProvince::vslot35 EnterBuilding 0x81d2b70: места — cBuilding::vslot7 AddMan, menInside < room; нет — 0;
+ *  есть — убрать с карты, +0xe9 := здание; x, y не обнуляются) 📖. Без шва экономики (`c.addMan`) мест не считает. */
+export function enterBuilding(c: MoveCtx, m: Man, b: Building): boolean {
+  if (c.addMan) { if (!c.addMan(b, m)) return false; }
+  else if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
   removeFromGrid(c.g, m);
   m.building = b.index;
-  if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+  return true;
 }
 
 /** FUN_0809c890 TryStep 📖: клетка впереди по dir вне сетки или занята человеком → 0; проходима → перенос (cProvince::Step:
@@ -198,7 +203,7 @@ export function tryStep(c: MoveCtx, m: Man, move = true): boolean {
     if (b && inFootprintOf(c.g, b, n.x, n.y)) {
       if (!move) return true;
       if (b.tribe !== m.tribe && c.hooks.capture && isFighter(fighterFor(c, m))) c.hooks.capture(m, b);
-      else enterBuilding(c, m, b);
+      else if (!enterBuilding(c, m, b)) goToWork(c, m); // TryStep (cMan.c 5577): vslot35 вернул 0 — Man_GoToWork (этап 39)
       return false;
     }
   }

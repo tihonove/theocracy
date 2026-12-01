@@ -17,11 +17,11 @@
 //   • состояние команды раба (+0x210…+0x21c), шаг (+0x120, +0x168), источники/склад здания (+0x114, +0x130, +0x134) —
 //     живые поля оригинала, в .tsg их нет: в порте — поле `work` у человека и здания (не пишется в сохранение).
 
-import { CASTE_PROPS, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type WalkAnim } from '../core/index.ts';
+import { CASTE_PROPS, rndScaled, STEP_WAIT, type Building, type EnterCells, type GameState, type Man, type Province, type SimContext, type WalkAnim } from '../core/index.ts';
 import { C, R } from './ids.ts';
-import { consumes, isDemolished, masterCasteOf, produces, specOf, isStoreType } from './buildings.ts';
+import { consumes, isDemolished, masterCasteOf, produces, roomOf, specOf, isStoreType } from './buildings.ts';
 import { alive, buildingByIndex, isWorker } from './men.ts';
-import { footprintCells, leavingPos, mapFlags, menCells } from './place.ts';
+import { footprintCells, leaveCell, leaveOrder, leavePositions, leavingPos, mapFlags, menCells, mixLeaveOrder } from './place.ts';
 import { STANDABLE } from './footprints.gen.ts';
 
 /** Живое состояние человека в открытой провинции (в .tsg нет). */
@@ -295,6 +295,10 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
  *  к своему зданию 📖. */
 function think(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
   const w = workOf(m);
+  // cMan_Slave::vslot61 0x8251e20 (man vslot 0xfc из cProvince::vslot61 — снять с работы: Stop, «идти», «−», выход с флагом):
+  // команда носильщика сброшена, картинка груза 0, к цели не идёт 📖 ✅ b39-carrier (этап 39). Снимает модуль боя (картинку —
+  // сам), команду — здесь: раб с командой, но без места работы, бывает только после vslot61
+  if (m.caste === C.Slave && w.cmd && !m.workBuilding) { w.cmd = null; w.goal = null; m.unkB1 = SHAPE[RES_NONE]; }
   if (w.leave && m.building !== 0) { leaveBuildingOpen(st, province, p, m, ctx); }
   if (m.building !== 0) {
     // cWorker::vslot52 0x80b3000: «в чужом здании — выйти» только при заданном здании работы (+0x20c ≠ 0) 📖, ✅ трасса
@@ -377,4 +381,90 @@ export function buildingsCarriersFrame(st: GameState, province: number, ctx: Sim
 export function resetWork(p: Province): void {
   for (const l of p.men) for (const m of l.singles) delete m.work;
   for (const b of p.buildings) b.work = findNearestSources(p, b);
+}
+
+// ------------------------------------------------------------------ вход в провинцию: работники обратно (этап 39)
+
+const MAX_CURSOR = 6; // число: Building_CanTakeWorker — курсор переноски 0…6 (++, > 6 → 0)
+const CARRY_TRIES = 7; // число: local_19 > 7 — восемь попыток (0…7)
+const MIN_ROUTE = 2; // число: FUN_081b7c40 — путь короче 2 шагов не годится
+const STAGES = 2; // число: FUN_081b7c40 — стадия ⌊2·Rnd⌋ ≠ 0 → 1 (идёт обратно)
+
+/** cBuilding::vslot7 AddMan 0x81b40d0 📖: menInside < room — в первое свободное место списка людей, menInside + 1. */
+export function addMan(b: Building, m: Man, ctx: SimContext): boolean {
+  if (!(b.menInside < roomOf(b.type, ctx.params))) return false;
+  if (!b.workers.includes(m.index)) b.workers.push(m.index);
+  b.menInside++;
+  return true;
+}
+
+/** Расстановка при входе (FUN_081ca040, проходы работников) 📖: вернуть работника `m` в постройку работы `b`.
+ *  Не раб — FUN_081b78e0: menInside + 1 < room и AddMan → внутрь (+0xe9; место x, y не меняется).
+ *  Раб — Building_CanTakeWorker 0x81b7930: q = min(⌊(рабы + строители (стройка) + мастера) · pct / 100⌋, рабы) по назначенным
+ *  (+0xbe), pct — BUILD_TRANSPORT_PERCENT у стройки, иначе +0xbd; при menInside + 1 < room и q + рабов внутри < рабов
+ *  назначено — AddMan, внутрь. Иначе до 8 попыток: курсор переноски +0x134 (++, > 6 → 0); у постройки — нужное сырьё
+ *  (vslot 0x50) без запаса — за ним к источнику (+0x114), иначе своя продукция (vslot 0x54) — на склад (+0x130); у стройки —
+ *  недостающий материал; FUN_081b7c40 ставит носильщиком — true. Не вышло — AddMan (вошёл или нет) и false: ядро ставит его
+ *  у постройки (FUN_081ce810), хоть он и внутри. */
+export function takeWorker(s: GameState, province: number, b: Building, m: Man, cells: EnterCells, ctx: SimContext): boolean {
+  const p = s.save.game.realm.provinces.items[province];
+  const room = roomOf(b.type, ctx.params);
+  const enter = () => { if (!addMan(b, m, ctx)) return false; m.building = b.index; return true; };
+  if (m.caste !== C.Slave) return b.menInside + 1 < room && enter(); // FUN_081b78e0
+  const n = b.assignedMen[C.Slave];
+  const master = masterCasteOf(b);
+  const base = n + (b.underConstruction ? b.assignedMen[C.Builder] : 0) + (master !== C.none ? b.assignedMen[master] : 0);
+  const q = Math.min(Math.trunc((base * transportPercent(b, ctx)) / PERCENT), n);
+  if (b.menInside + 1 < room) {
+    const all = menOfProvince(p);
+    const inside = b.workers.filter(i => all.get(i)?.caste === C.Slave).length;
+    if (q + inside < n && enter()) return true;
+  }
+  const w = bwork(p, b);
+  for (let k = 0; k <= CARRY_TRIES; k++) {
+    w.cursor = w.cursor + 1 > MAX_CURSOR ? 0 : w.cursor + 1;
+    const r = w.cursor;
+    let ok: boolean | null = null;
+    if (!b.underConstruction) {
+      if (consumes(b, r) && b.stock[r] === 0) { if (w.sources[r]) ok = carrierOnRoute(s, province, b, m, w.sources[r], RES_NONE, r, cells, ctx); }
+      else if (produces(b, r) && w.store) ok = carrierOnRoute(s, province, b, m, w.store, r, RES_NONE, cells, ctx);
+    } else if (b.needLeft[r] !== 0 && b.stock[r] === 0 && w.sources[r]) ok = carrierOnRoute(s, province, b, m, w.sources[r], RES_NONE, r, cells, ctx);
+    if (ok) return true;
+  }
+  enter();
+  return false;
+}
+
+/** FUN_081b7c40 📖: носильщик сразу «на пути». Место выхода постройки — первое по порядку типа, где никого и можно встать
+ *  (матрица расстановки); затем порядок мест перемешивается (FUN_081b0410, ГСЧ). Нет места — false. Путь TD от клетки карты
+ *  места к следу цели (FUN_081522b0); короче 2 — false; шагов по нему ⌊Rnd·(длина − 1)⌋; от центра клетки — первая свободная
+ *  (FUN_08151160) — место человека, +0xfc = 3; стадия ⌊2·Rnd⌋ ≠ 0 (идёт обратно с res2, иначе — к цели с res1), картинка
+ *  груза (FUN_082509d0), команда раба (vslot60 0xf8). */
+function carrierOnRoute(s: GameState, province: number, b: Building, m: Man, target: number, res1: number, res2: number, cells: EnterCells, ctx: SimContext): boolean {
+  const p = s.save.game.realm.provinces.items[province];
+  const pos = leavePositions(b.type), order = leaveOrder(s, b.type);
+  let at: { x: number; y: number } | null = null;
+  for (const k of order) {
+    const c = leaveCell(b.x, b.y, pos[k]);
+    if (cells.inMen(c.x, c.y) && cells.free(c.x, c.y)) { at = c; break; }
+  }
+  mixLeaveOrder(order, ctx.rng);
+  const tb = buildingByIndex(p, target);
+  if (!at || !tb) return false;
+  const route = ctx.battleOps?.(s, province)?.bldRoute?.(manToMapCell(at.x, at.y), tb) ?? null;
+  if (!route || route.length < MIN_ROUTE) return false;
+  let c = manToMapCell(at.x, at.y);
+  for (let i = 0, k = rndScaled(ctx.rng, route.length - 1); i < k; i++) { const d = DIRS[c.y & 1][route[i]]; c = { x: c.x + d[0], y: c.y + d[1] }; }
+  const ctr = mapCellCenter(c.x, c.y);
+  const f = cells.search(ctr.x, ctr.y);
+  if (!f) return false;
+  const sub = SUBCELL[(f.x % MX) + (f.y % MROWS) * ROW4];
+  m.x = f.x; m.y = f.y; m.voidPosReason = VOID_PLACED; m.unk100 = 0;
+  m.unkF8 = (m.unkF8 & F8_HIGH) | ((sub[1] << SUB_SHIFT) | sub[0]);
+  const stage = rndScaled(ctx.rng, STAGES) !== 0 ? 1 : 0;
+  const w = workOf(m);
+  w.cmd = { target, res1, res2, stage };
+  w.goal = null; w.leave = false;
+  m.unkB1 = SHAPE[stage ? res2 : res1];
+  return true;
 }

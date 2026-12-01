@@ -15,7 +15,7 @@
 // (влево-вниз). Матрица людей (FUN_081495c0) — та же раскладка с W·3.
 
 import type { GameState, Man, Params, Province, ProvinceTerrain, SimContext } from '../core/index.ts';
-import { BUILDING_TYPES, menOf, rndScaled, type RngState } from '../core/index.ts';
+import { BUILDING_TYPES, menOf, rngInit, rndScaled, type RngState } from '../core/index.ts';
 import { FOOTPRINTS, STANDABLE, type Footprint } from './footprints.gen.ts';
 
 /** Код ошибки места DAT_0865a120 и строка локали cWarningMsg (cProvince.c: cLocaleEntry «warning_bldplace_*»; текст — sdb). */
@@ -220,11 +220,38 @@ const NEIGHBOURS = [[-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1]
 declare module '../core/state.ts' {
   interface GameState { leaveOrder?: Record<number, number[]> }
 }
-/** Текущий порядок мест выхода типа: номера в leavePositions(type). Начальный — порядок построения ❓ (у оригинала список
- *  перемешан FUN_081b0410 при статической инициализации и каждым Place с начала процесса — в сохранении этого нет). */
+/** Порядок статической инициализации списков мест выхода (конструкторы cBldReg_<тип>: FUN_081b0060 строит список и сразу
+ *  перемешивает FUN_081b0410 ГСЧ RandomServer с зерна (0, 0x2a)) ✅ rndshim этапа 39 (work/39-province-enter/a/s3: 55 серий
+ *  до Load, 2674 вызова, длины = числу мест). RoadStone_N/S/W/E — один список cBld_RoadStone (DAT_08671f68). Этап 39. */
+export const LEAVE_STATIC_INIT: readonly string[] = [
+  'Ring', 'Oracle', 'Vampire', 'Mhut4', 'Mhut3', 'Mhut2', 'Mhut1', 'Scroll', 'Monsta', 'Pyrame2', 'Pyrame1', 'Pyramd1', 'Pyramd2',
+  'Pyramc1', 'Pyramc2', 'Bossbld', 'Pyramb2', 'Pyramb1', 'Pyrama2', 'Store3', 'Store2', 'Barracka2', 'Barracka1', 'Barrackb3',
+  'Barrackb1', 'Schoolb3', 'Schoolb2', 'Schoolb1', 'School3', 'School2', 'Farm3', 'Farm2', 'Barrackb2', 'School1', 'Mstore', 'Hut',
+  'GoldMine', 'JadeMine', 'PyramidA1', 'Lamal', 'Hosp3', 'Hosp2', 'Hosp1', 'Barrack1', 'Jaguarlair', 'Ranch', 'Boathouse',
+  'Armourer', 'Blacksmith', 'Goldsmith1', 'Quarry', 'RoadStone_E', 'Tent', 'Store1', 'Farm1',
+];
+const ROADSTONES = new Set(['RoadStone_N', 'RoadStone_S', 'RoadStone_W', 'RoadStone_E']);
+/** Ключ списка мест выхода типа: у дорожных камней — общий (RoadStone_E). */
+export const leaveListKey = (type: number): number => (ROADSTONES.has(BUILDING_TYPES[type] ?? '') ? BUILDING_TYPES.indexOf('RoadStone_E') : type);
+let staticOrders: Map<number, readonly number[]> | null = null;
+/** Начальные порядки мест выхода всех типов — после статической инициализации процесса оригинала (см. LEAVE_STATIC_INIT). */
+export function initialLeaveOrders(): Map<number, readonly number[]> {
+  if (staticOrders) return staticOrders;
+  const rng = rngInit(), out = new Map<number, readonly number[]>();
+  for (const name of LEAVE_STATIC_INIT) {
+    const type = BUILDING_TYPES.indexOf(name), order = leavePositions(type).map((_, i) => i);
+    mixLeaveOrder(order, rng);
+    out.set(type, order);
+  }
+  return (staticOrders = out);
+}
+/** Текущий порядок мест выхода типа: номера в leavePositions(type). Живой список оригинала, общий для всех построек типа
+ *  (у дорожных камней — один на четыре типа); в сохранении его нет. Начальный — после статической инициализации процесса
+ *  (initialLeaveOrders) — так у эталона, запущенного заново (Load / новая партия); дальше каждый Place перемешивает. Этап 39:
+ *  до него начальным был порядок построения (допущение, закрыто этапом 39). */
 export function leaveOrder(s: GameState, type: number): number[] {
-  const o = (s.leaveOrder ??= {});
-  return (o[type] ??= leavePositions(type).map((_, i) => i));
+  const o = (s.leaveOrder ??= {}), k = leaveListKey(type);
+  return (o[k] ??= [...(initialLeaveOrders().get(k) ?? leavePositions(type).map((_, i) => i))]);
 }
 
 /** cBuildingLeavePositions::Mix FUN_081b0410 (Place): при n > 1 — n раз взять случайный (ROUND(0 + Rnd()·осталось),

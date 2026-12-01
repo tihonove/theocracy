@@ -150,11 +150,18 @@ describe('кадр боя: молния в ufoList (prov.vslot +0x9c — в хв
         born += ls.filter(u => u.lightning === 1).length; // число: родилась в шаге 9 этого кадра и шагнула в шаге 11
       }
       const hits = f.events.filter((e): e is Extract<GameEvent, { type: 'manHit' }> => e.type === 'manHit').map(e => [e.attacker === a.index ? 'a' : 'v', e.kind, e.damage]);
-      return { hits, rng: f.s.rng.main.count, born, v };
+      const dropped = f.events.filter(e => e.type === 'itemDropped').length;
+      return { hits, rng: f.s.rng.main.count, born, v, dropped, left: f.events.some(e => e.type === 'leftProvince') };
     };
     const w = run(true), wo = run(false);
     expect(w.hits).toEqual(wo.hits);
-    expect(w.rng).toBe(wo.rng); // молния ГСЧ не тратит
+    // Бой кончается капитуляцией и выходом из провинции (FUN_081c9da0). Поле 40 × 40 клеток карты: рамка «малой карты»
+    // ReplaceToSmallMap FUN_081c98d0 ([0x14, W − 0x14) × [0x28, H − 0x28)) пуста — оба «Couldn't find place … he's dead»
+    // (Man_Die), и у копейщика падает предмет: cMitemObj — 2 Rnd (✅ rndshim этапа 17, находка 1: «4 = 2 предмета × 2»).
+    // Этап 39: до правки выхода никто не умирал, и ГСЧ сходился «в лоб». Молния ГСЧ не тратит — разница ровно в падении предмета.
+    expect([w.left, wo.left, w.v.cur[0], wo.v.cur[0]]).toEqual([true, true, 0, 0]);
+    expect([w.dropped, wo.dropped]).toEqual([1, 0]); // число: один предмет у копейщика, без предмета — нечему падать
+    expect(w.rng).toBe(wo.rng + 2 * w.dropped); // число: 2 Rnd на cMitemObj (направление ⌊8·Rnd⌋, сытость)
     const own = w.hits.filter(h => h[0] === 'a').length;
     expect(own).toBeGreaterThan(0);
     expect(w.born).toBeGreaterThanOrEqual(own); // молния на каждый свой удар (бросок — при вылете, долетел ли — неважно)

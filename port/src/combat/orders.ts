@@ -4,7 +4,7 @@
 // FUN_080a8e50, FUN_080a8ed0). Ядро команд не исполняет — модуль боя (command()).
 
 import { IS_LEADER_CASTE, isCommand, menOf, rndScaled, type Command, type GameState, type Man, type SimContext } from '../core/index.ts';
-import { gridFor, menIndex, menOfFrame, onMap } from './grid.ts';
+import { gridFor, menIndex, menOfFrame, NO_POS, onMap } from './grid.ts';
 import { addInferior, arrange, formPos, groupOf, removeFromTeam, unassignWork } from './squad.ts';
 import { FORMATION_TEMPLATES } from './formation.gen.ts';
 import { moveCtx } from './frame.ts';
@@ -97,6 +97,9 @@ export function combatCommand(s: GameState, c: Command, ctx: SimContext): boolea
         else if (liveOf(x).rt.mode === MODE.attack && mc) { const p = formPos(mc, x, { x: c.x, y: c.y }); order(x, { ...u, x: p.x, y: p.y }); }
         else order(x, { cmd: CMD.team, flag: true });
       }
+      // FUN_081c0fb0 (труба 0x12) — каждому выделенному, кроме подчинённого при выделенном командире: prov vslot 0xfc (снять с
+      // работы; рабу — и команду носильщика), затем FUN_080a85d0 📖 ✅ b39-carrier (этап 39: «идти» носильщику — снят с работы)
+      if (mc) unassignWork(mc, man);
       order(man, u);
     }
     return true;
@@ -257,6 +260,8 @@ function selected(s: GameState, province: number, tribe: number, idx: readonly n
   return idx.map(i => all.find(m => m.index === i)).filter((m): m is Man => !!m && isAlive(m));
 }
 
+const MAN_X = 3; // число: клетка карты = 3 клетки людей по x и y (FUN_081ce810)
+
 /** Контекст кадра для команды (сетка провинции — шов terrain). */
 function ctxFor(s: GameState, province: number, ctx: SimContext): MoveCtx | null {
   const g = gridFor(s, province, ctx.terrain);
@@ -268,7 +273,11 @@ function ctxFor(s: GameState, province: number, ctx: SimContext): MoveCtx | null
  *  в порте — у экономики, place.ts). Нет места — остаётся внутри. */
 export function leaveBuilding(c: MoveCtx, m: Man): boolean {
   const b = c.building(m.building);
-  const at = freePositions(c.g, { x: m.x, y: m.y }, 1)[0];
+  // места нет (−1, −1): так у вернувшихся в постройку проходами работников при входе (FUN_081ca040 — выселены, затем AddMan;
+  // ✅ трасса s6 этапа 39: 1616, 1632, 1633) — от клетки постройки (3x + (~ly & 1), 3·ly), ly = y + h/2, как FUN_081ce810 ❓
+  const ly = b ? b.y + (b.h >> 1) : 0;
+  const from = m.x !== NO_POS || !b ? { x: m.x, y: m.y } : { x: b.x * MAN_X + (~ly & 1), y: ly * MAN_X };
+  const at = freePositions(c.g, from, 1)[0];
   if (!at) return false;
   if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
   m.building = 0;
