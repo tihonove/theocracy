@@ -442,3 +442,14 @@ describe('FUN_081525c0: начало волны ReplaceToSmallMap', () => {
     }
   });
 });
+
+describe('волна FUN_081529f0: переход уровня — до двух сдвигов (FUN_082d2290)', () => {
+  it('коридор в одну строку карты: только «прямые» шаги (+2) — волна идёт и находит рамку (20, 100) 📖', async () => {
+    const { setCell } = await import('./lib/move.ts');
+    const f = field(100, 200); // число: клеток карты
+    for (let y = 0; y < 200; y++) for (let x = 0; x < 100; x++) if (y !== 100) setCell(f, x, y, 0); // число: всё непроходимо, кроме строки 100
+    const m = put(f, 'Swordsman', 30, 300); // число: клетка карты (10, 100)
+    replaceToSmallMap(gridFor(f.s, f.province, f.world.terrain)!, m, null);
+    expect([manToMapCell(m.x, m.y), m.cur[0] > 0]).toEqual([{ x: 20, y: 100 }, true]); // число: клетка; жив
+  });
+});
