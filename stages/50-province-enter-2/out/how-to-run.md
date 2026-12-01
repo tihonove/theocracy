@@ -35,6 +35,6 @@
 ближайшая свободная к ней.
 
 ### Тесты
-- `cd port && npx vitest run tests/feedback-50-hutwait.test.ts tests/feedback-50-squad.test.ts tests/feedback-50-k.test.ts tests/feedback-50-k-wave.test.ts tests/feedback-50-states.test.ts --maxWorkers=2`
+- `cd port && npx vitest run tests/feedback-50-hutwait.test.ts tests/feedback-50-ranchfull.test.ts tests/feedback-50-squad.test.ts tests/feedback-50-k.test.ts tests/feedback-50-k11.test.ts tests/feedback-50-k-tail.test.ts tests/feedback-50-k-wave.test.ts tests/feedback-50-states.test.ts --maxWorkers=2`
 - e2e: `cd port && E2E_PORT=5188 npx playwright test -c playwright.k50.config.ts`
 - Мутации: `python3 -I stages/50-province-enter-2/src/mutate_k.py . [id…]` (таблица — `out/mutations-k.md`).
