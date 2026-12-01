@@ -193,3 +193,29 @@ describe('п. 16: «труба» — каждый вид приказа прав
     }, 300_000);
   }
 });
+
+describe('п. 16: «труба» — только приказы правой кнопкой, и каждый уходит ядру один раз', () => {
+  it('приказ уходит ядру ровно один раз (в такте с кадром), в следующих кадрах — не повторяется', async () => {
+    const { app, order } = await CASES[1].setup(); // «идти» одному
+    const r = app.game!.runner, send = r.send.bind(r);
+    const sent: string[] = [];
+    r.send = (c: Command) => { sent.push(c.type); send(c); };
+    order();
+    app.tick(0);
+    expect(sent.filter(t => t === 'manMove')).toEqual([]); // ждёт кадра
+    for (let k = 0; k < 3; k++) app.tick(FRAME); // число: три кадра
+    expect(sent.filter(t => t === 'manMove')).toEqual(['manMove']);
+  }, 300_000);
+  it('кнопка панели (не правая кнопка мыши) — мимо «трубы»: ядро получает её в том же такте, без кадра', async () => {
+    const app = await enter('hit-foe');
+    if (!app.shell.prov!.panel) key(app, SPACE);
+    const own = men(app).find(m => m.tribe === 0 && m.caste === SWORDSMAN)!;
+    selectOwn(app, own);
+    const r = app.game!.runner, send = r.send.bind(r);
+    const sent: string[] = [];
+    r.send = (c: Command) => { sent.push(c.type); send(c); };
+    const btn = panelRegions(sidePanels(defaultParams()).men, app.panelCtx()!).find(g => g.id === 'man-stop')!.rect;
+    click(app, { x: btn.x + (btn.w >> 1), y: btn.y + (btn.h >> 1) }); // такты без кадра провинции
+    expect(sent.length).toBeGreaterThan(0); // команда Stop ушла ядру сразу
+  }, 300_000);
+});

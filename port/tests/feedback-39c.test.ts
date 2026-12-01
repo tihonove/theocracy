@@ -6,7 +6,7 @@
 //   в) вход в постройку вне реального режима (cProvince::vslot35) — с проверкой мест cBuilding::vslot7 (menInside < room);
 //   г) мест у палатки 500 и дорожного камня 50000 — числа конструкторов (cBld_Tent 0x827af40, cBld_RoadStone).
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, paramsFromSelap, SELAP_PATH, type Building } from '../src/core/index.ts';
+import { BUILDING_TYPES, paramsFromSelap, SELAP_PATH, subcellBits, type Building } from '../src/core/index.ts';
 import { gridFor, liveOf, manDie, MODE, moveCtx, STATUS } from '../src/combat/index.ts';
 import { roomOf } from '../src/economy/index.ts';
 import { BLD, field, frame, put, setCell, withEconomy, type Field } from './lib/move.ts';
@@ -102,8 +102,91 @@ describe('п. 12в: вход в постройку при выходе — ме�
     expect(r.inside).toEqual(r.first); // до правки — все 10
     expect([r.hut.menInside, r.hut.workers.length]).toEqual([8, 8]); // число: HUT_ROOM_FOR_PEOPLE
   });
-  it('без модуля экономики (заглушка) — мест не считает, как до этапа 39', () => {
-    expect(run(false).inside.length).toBe(10); // число: все
+  it('без модуля экономики (заглушка) — мест не считает, как до этапа 39: все 10 внутри и в списке людей постройки', () => {
+    const r = run(false);
+    expect([r.inside.length, r.hut.workers.length, r.hut.menInside]).toEqual([10, 10, 10]); // число: все
+  });
+  it('подчинённый за командиром в постройку (ветка «командир уже внутри»): полная — не входит, есть место — входит', () => {
+    for (const [inside, expectIn] of [[7, false], [6, true]] as const) { // число: занято мест до командира
+      const f = withEconomy(field(BIG_W, BIG_H));
+      const hut = building(f, 900, T('Hut'), 40, 60);
+      const lead = put(f, 'Comm1', MX, MY), mem = put(f, 'Swordsman', MX + 2, MY); // число: соседняя клетка
+      const l = prov(f).men[0];
+      l.singles.splice(l.singles.indexOf(lead), 1); l.singles.splice(l.singles.indexOf(mem), 1);
+      l.groups.push({ leader: lead, members: [mem] } as never);
+      frame(f);
+      const fill = Array.from({ length: inside }, (_, k) => put(f, 'Swordsman', MX + 10 + 2 * k, MY + 10)); // число: в стороне
+      for (const m of [...fill, lead]) { m.building = hut.index; hut.workers.push(m.index); hut.menInside++; }
+      leave(f);
+      expect(mem.building === hut.index).toBe(expectIn); // число: Hut — 8 мест
+      expect(hut.menInside).toBe(expectIn ? 8 : 8); // число: полная — 8 (7 + командир), иначе 6 + командир + подчинённый
+    }
+  });
+});
+
+describe('п. 12: перенос в клетку цели при выходе (mode 0 и mode 3) — условия и поля', () => {
+  it('подклетка — младшие 4 бита +0xf8, старшие сохраняются; +0xfc 3; +0x100 := 0', () => {
+    for (const cmd of ['manMove', 'manPickUp'] as const) {
+      const f = field(BIG_W, BIG_H);
+      const o = drop(f, AXE, IX, IY);
+      const sw = put(f, 'Swordsman', MX, MY);
+      frame(f, [cmd === 'manMove' ? { type: 'manMove', tribe: 0, province: f.province, men: [sw.index], x: o.x, y: o.y } : { type: 'manPickUp', tribe: 0, province: f.province, men: [sw.index], item: o.index }]);
+      frame(f);
+      sw.unkF8 = 0xa0 | 0xf; sw.unk100 = 77; sw.voidPosReason = 0; // число: старшие биты, мусорная подклетка, +0x100, +0xfc
+      leave(f);
+      expect([sw.x, sw.y]).toEqual([o.x, o.y]);
+      expect([sw.unkF8 & 0xf0, sw.unkF8 & 0xf, sw.unk100, sw.voidPosReason]).toEqual([0xa0, subcellBits(o.x, o.y), 0, 3]); // число: биты +0xf8, «стоит»
+    }
+  });
+  it('пути к цели нет (клетка цели обнесена следами построек) — не переносится, предмет не взят', () => {
+    for (const cmd of ['manMove', 'manPickUp'] as const) {
+      const f = field(BIG_W, BIG_H);
+      const o = drop(f, AXE, IX, IY);
+      const sw = put(f, 'Swordsman', MX, MY);
+      frame(f, [cmd === 'manMove' ? { type: 'manMove', tribe: 0, province: f.province, men: [sw.index], x: o.x, y: o.y } : { type: 'manPickUp', tribe: 0, province: f.province, men: [sw.index], item: o.index }]);
+      frame(f);
+      const X = Math.trunc(o.x / 3), Y = Math.trunc(o.y / 3); // число: клетка карты предмета ≈ (x / 3, y / 3)
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.abs(dx) >= 2 || Math.abs(dy) >= 3) setCell(f, X + dx, Y + dy, BLD); // число: кольцо следов вокруг
+      const at = [sw.x, sw.y];
+      leave(f);
+      expect([sw.x, sw.y, sw.items.length]).toEqual([...at, 0]);
+    }
+  });
+  it('цель вне ромба людей (destX за картой) — не переносится', () => {
+    const f = field(BIG_W, BIG_H);
+    const sw = put(f, 'Swordsman', MX, MY);
+    frame(f, [{ type: 'manMove', tribe: 0, province: f.province, men: [sw.index], x: MX - 20, y: MY }]); // число: точка левее
+    frame(f);
+    liveOf(sw).mv.destX = -5; // число: вне ромба (x < 0)
+    leave(f);
+    expect([sw.x, sw.y]).not.toEqual([-5, MY]);
+    expect(sw.x).toBeGreaterThan(0);
+  });
+  it('status ≥ 2 (mode 0, «шёл в постройку» — status 2) — не переносится; mode 3 status 2 — тоже', () => {
+    for (const cmd of ['manMove', 'manPickUp'] as const) {
+      const f = field(BIG_W, BIG_H);
+      const o = drop(f, AXE, IX, IY);
+      const sw = put(f, 'Swordsman', MX, MY);
+      frame(f, [cmd === 'manMove' ? { type: 'manMove', tribe: 0, province: f.province, men: [sw.index], x: o.x, y: o.y } : { type: 'manPickUp', tribe: 0, province: f.province, men: [sw.index], item: o.index }]);
+      frame(f);
+      liveOf(sw).rt.status = STATUS.walkBld;
+      const at = [sw.x, sw.y];
+      leave(f);
+      expect([sw.x, sw.y]).toEqual(at);
+    }
+  });
+});
+
+describe('п. 12а: команда носильщика сброшена при выходе только у живого раба (economy/frame.ts)', () => {
+  it('живой раб — команда null; мёртвый — как была; не раб с командой — как была', () => {
+    const f = withEconomy(field(BIG_W, BIG_H));
+    const a = put(f, 'Slave', MX, MY), d = put(f, 'Slave', MX + 4, MY), w = put(f, 'Swordsman', MX + 8, MY);
+    frame(f);
+    const cmd = () => ({ target: 1, res1: 2, res2: 7, stage: 0 }); // число: команда носильщика
+    for (const m of [a, d, w]) m.work = { cmd: cmd(), goal: null, stepAcc: 0, frame: 8, speed: 0, leave: false }; // число: длина шага E
+    d.cur[0] = 0;
+    leave(f);
+    expect([a.work!.cmd, d.work!.cmd, w.work!.cmd]).toEqual([null, cmd(), cmd()]);
   });
 });
 
@@ -118,6 +201,15 @@ describe('вместимость при входе в кадре (реальны
     expect([inside.length, hut.menInside]).toEqual([8, 8]); // число: HUT_ROOM_FOR_PEOPLE; до правки — 10
     const out = men.filter(m => m.building === 0);
     expect(out.map(m => liveOf(m).rt.mode)).toEqual([MODE.rest, MODE.rest]); // Man_GoToWork
+    expect(inside.filter(m => liveOf(m).rt.mode === MODE.rest)).toEqual([]); // вошедшим — не GoToWork
+  });
+  it('без модуля экономики: в кадре входят все 10 и все — в списке людей постройки', () => {
+    const f = field(BIG_W, BIG_H);
+    const hut = building(f, 900, T('Hut'), 48, 64); // число: клетка карты хижины рядом с мечниками
+    const men = Array.from({ length: 10 }, (_, k) => put(f, 'Swordsman', MX + 2 * (k % 5), MY + 2 * Math.trunc(k / 5))); // число: 10 мечников сеткой
+    frame(f, [{ type: 'manToBuilding', tribe: 0, province: f.province, men: men.map(m => m.index), building: hut.index }]);
+    for (let i = 0; i < 600 && men.some(m => m.building === 0 && liveOf(m).rt.mode === MODE.toBuilding); i++) frame(f); // число: предел кадров
+    expect([men.filter(m => m.building === hut.index).length, hut.workers.length, hut.menInside]).toEqual([10, 10, 10]); // число: все
   });
 });
 
