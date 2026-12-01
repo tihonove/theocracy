@@ -374,11 +374,15 @@ def run_scene(sid):
 
 
 # ---------------------------------------------------------------- срезы для тестов порта
+MANF_OUT = ('index', 'tribe', 'caste', 'hp', 'building', 'x', 'y', 'doing', 'visionBase', 'vision', 'hideTime', 'revealTime',
+            'inForest', 'mode')
+
+
 def fog_rec(d):
     c = d['cells']
     return dict(tag=d['tag'], frame=d['frame'], prov=d['prov'], W=c['W'], H=c['H'], count=rle(c['count']), sides=rle(c['sides']),
                 tribeMen={str(k): v for k, v in c['tribeMen'].items()},
-                men={str(i): v for i, v in d['men'].items()},
+                menKeys=list(MANF_OUT), men=[[v[k] for k in MANF_OUT] for v in d['men'].values()],
                 blds={str(i): {k: v for k, v in b.items()} for i, b in d['blds'].items()})
 
 
@@ -389,7 +393,7 @@ def slice_all():
         r = json.loads((st / 'result.json').read_text())
         (RECS / 'rclick.json').write_text(json.dumps(r, separators=(',', ':')) + '\n')
         dumps = {}
-        for tag in ('start-0', 'placed', 'grids', *[f'walk-{k}' for k in range(8)]):
+        for tag in ('start-0', 'placed', 'grids', *[f'walk-{k}' for k in range(0, 8, 2)]):
             p = WG / 'dumps' / f'{tag}.json'
             if p.exists():
                 dumps[tag] = fog_rec(json.loads(p.read_text()))
