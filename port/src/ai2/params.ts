@@ -42,6 +42,8 @@ export interface Ai2Params {
   readonly CONSTRUCTION_SLAVES: number;
   /** Строек в провинции одновременно не больше. */
   readonly MAX_CONSTRUCTIONS: number;
+  /** Х-5а: строек еды одновременно не больше, когда провинция голодна, еды мало из-за мест и есть рабы без дела. */
+  readonly FOOD_CONSTRUCTIONS: number;
   /** Порядок цепочек стройки и типы построек каждой. */
   readonly BUILD_ORDER: readonly BuildChain[];
   readonly BUILD_TYPES: Readonly<Record<BuildChain, readonly string[]>>;
@@ -74,6 +76,7 @@ export const AI2_PARAMS: Readonly<Ai2Params> = Object.freeze<Ai2Params>({
   BUILDERS_WANT: 2, // число: строителей на провинцию
   CONSTRUCTION_SLAVES: 8, // число: рабов на стройку
   MAX_CONSTRUCTIONS: 1, // число: строек одновременно
+  FOOD_CONSTRUCTIONS: 3, // число: строек еды одновременно в голод (Х-5а)
   BUILD_ORDER: ['food', 'wood', 'stone', 'school', 'store', 'heal'],
   BUILD_TYPES: {
     food: ['Farm2', 'Ranch', 'Farm1', 'Boathouse'],

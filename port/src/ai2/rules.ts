@@ -28,6 +28,8 @@ export interface BuildingRule {
   cost: readonly number[];
   /** Касты, которым здесь учат. */
   learns: readonly number[];
+  /** Срок обучения касты здесь, суток (learnTime[каста] / сутки; *_LEARN_IN_DAYS_IN_*): каста → сутки. */
+  learnDays: Readonly<Record<number, number>>;
 }
 
 export interface Rules {
@@ -46,7 +48,7 @@ export interface Rules {
 
 /** Без знания правил (тесты на заглушках): всё «прочее», мест 0, едят 0. */
 export const noRules: Rules = {
-  building: () => ({ chain: 'other', resource: null, master: null, room: 0, cost: [], learns: [] }),
+  building: () => ({ chain: 'other', resource: null, master: null, room: 0, cost: [], learns: [], learnDays: {} }),
   eatPerDay: () => 0,
   storeFree: () => 0,
   rate: () => 0,

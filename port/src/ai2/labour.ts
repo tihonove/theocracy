@@ -29,6 +29,10 @@ export interface LabourPlan {
   hungry: boolean;
   /** Цель выработки еды (сытость в сутки; Infinity — «все руки») и оценка выработки по плану. */
   foodNeed: number; foodPlan: number;
+  /** Руки, которым не хватило мест в постройках еды (для выбора типа новой постройки еды, Х-5а). */
+  handsLeft: { slaves: number; farmers: number };
+  /** Рабов без дела после всей расстановки (Х-5а: ещё одна стройка еды в голод). */
+  idleSlaves: number;
 }
 
 /** Сытость в сутки от постройки `b` при nS рабах и nM мастерах (выработка правил × сытость единицы). */
@@ -47,11 +51,18 @@ export function foodNeed(o: Pick<ProvinceObservation, 'food'>, P: Readonly<Ai2Pa
 }
 
 /** Х-3: какую касту учить — земледельцев, пока их меньше FARMERS_PER_FOOD на постройку еды; потом строителей; потом
- *  лесорубов и рудокопов по числу хижин и каменоломен; иначе земледельцев. Голодная провинция (`hungry`) учит только
- *  земледельцев: прочие мастера на еде не работают, а не работник постройки еды от голода умирает (food.ts). */
-export function wantedCaste(o: ProvinceObservation, P: Readonly<Ai2Params>, learns: readonly number[], hungry = false): number | null {
-  if (hungry && learns.includes(FARMER)) return FARMER;
-  const have = (c: number) => o.byCaste[c] ?? 0;
+ *  лесорубов и рудокопов по числу хижин и каменоломен; иначе земледельцев. Голодная провинция (`hungry`, Х-3а) учит
+ *  земледельцев, пока им есть места в постройках еды (готовых и строящихся; одно место — рабу-носильщику), — прочие мастера
+ *  на еде не работают, а не работник постройки еды от голода умирает (food.ts); мест нет — строителей до BUILDERS_WANT
+ *  (строитель встраивает дерево втрое быстрее раба — BUILDINTIME_*: постройки еды встают раньше). `pending` — кого уже учат
+ *  другие школы провинции в этом решении (считаются как готовые). */
+export function wantedCaste(o: ProvinceObservation, P: Readonly<Ai2Params>, learns: readonly number[], hungry = false,
+  pending: Readonly<Record<number, number>> = {}): number | null {
+  const have = (c: number) => (o.byCaste[c] ?? 0) + (pending[c] ?? 0);
+  if (hungry && learns.includes(FARMER)) {
+    const room = o.buildings.filter(b => b.chain === 'food').reduce((a, b) => a + Math.max(0, b.room - 1), 0);
+    return have(FARMER) < room || !learns.includes(BUILDER) || have(BUILDER) >= P.BUILDERS_WANT ? FARMER : BUILDER;
+  }
   const count = (chain: string) => o.buildings.filter(b => b.chain === chain && !b.construction).length;
   const order: [number, number][] = [
     [FARMER, count('food') * P.FARMERS_PER_FOOD], [BUILDER, P.BUILDERS_WANT], [WOODC, count('wood')], [MINER, count('stone')],
@@ -89,13 +100,22 @@ export function planLabour(o: ProvinceObservation, tribe: number, P: Readonly<Ai
 
   // без запаса еды (меньше суток) — только работа на еде: прочие (ученик, носильщик, мастер добычи) от голода умирают
   const bare = o.food.days === 0;
-  // Х-3: ученик в первую школу, если рабов в провинции хватает и еда есть
-  const school = B.find(b => b.chain === 'school' && !b.construction && b.room > 0);
-  if (school && !bare && (o.byCaste[SLAVE] ?? 0) >= P.STUDY_MIN_SLAVES) {
+  // Х-3: ученики — во все готовые школы (таймер у школы один — по STUDENTS на школу), сначала быстрые (срок обучения
+  // земледельца, иначе — самой быстрой касты); k-я школа — если рабов в провинции не меньше k·STUDY_MIN_SLAVES; еда есть (Х-1а)
+  const fastest = (b: BuildingObservation) => { const d = rules.building(b.type, params).learnDays; return d[FARMER] ?? Math.min(...Object.values(d)); };
+  const schools = B.filter(b => b.chain === 'school' && !b.construction && b.room > 0)
+    .sort((a, b) => fastest(a) - fastest(b) || a.building - b.building);
+  const pending: Record<number, number> = {};
+  let k = 0;
+  for (const school of bare ? [] : schools) {
+    if ((o.byCaste[SLAVE] ?? 0) < P.STUDY_MIN_SLAVES * ++k || pool[SLAVE] === 0) break;
     set(school, SLAVE, Math.min(P.STUDENTS, school.room, pool[SLAVE]));
-    const want = wantedCaste(o, P, rules.building(school.type, params).learns, hungry);
-    if (want !== null && want !== school.educates && school.assigned[SLAVE] === 0 && get(school, SLAVE) > 0)
+    const want = wantedCaste(o, P, rules.building(school.type, params).learns, hungry, pending);
+    const switchable = school.assigned[SLAVE] === 0 && get(school, SLAVE) > 0;
+    if (want !== null && want !== school.educates && switchable)
       planned.push({ cmd: { type: 'educate', tribe, province: o.index, building: school.building, caste: want, count: 0 }, prio: 'other', phase: 1 });
+    const learning = want !== null && switchable ? want : school.educates;
+    if (learning !== null) pending[learning] = (pending[learning] ?? 0) + get(school, SLAVE);
   }
 
   // Х-2: стройки — строители и рабы-носильщики, если в провинции есть материал (с ценой в драгоценностях — только со
@@ -124,15 +144,26 @@ export function planLabour(o: ProvinceObservation, tribe: number, P: Readonly<Ai
       const material = b.needLeft.some((n, r) => n > 0 && (o.stock[r] ?? 0) > 0);
       const needsBuilder = (rules.building(b.type, params).cost[JEWEL] ?? 0) > 0;
       if (!material || (needsBuilder && pool[BUILDER] + get(b, BUILDER) === 0)) continue;
+      // Х-2а: голодная провинция строит еду всеми рабами, какие влезут (стройка идёт со скоростью Σ рабов — BUILDINTIME_SLAVE_*)
+      const cap = hungry && b.chain === 'food' ? b.room : P.CONSTRUCTION_SLAVES;
       set(b, BUILDER, Math.min(pool[BUILDER] + get(b, BUILDER), b.room));
-      set(b, SLAVE, Math.min(pool[SLAVE] + get(b, SLAVE), P.CONSTRUCTION_SLAVES, Math.max(0, b.room - get(b, BUILDER))));
+      set(b, SLAVE, Math.min(pool[SLAVE] + get(b, SLAVE), cap, Math.max(0, b.room - get(b, BUILDER))));
     }
   };
 
+  // Х-4в: складов нет — мастера дерева и камня в свои постройки без рабов (выработка копится в их кладовой, пока не полна;
+  // носить некуда); голод не мешает — мастер добычи на еде не работает
+  if (o.stores.total === 0)
+    for (const b of B.filter(x => (x.resource === WOOD || x.resource === STONE) && !x.construction && !x.exhausted && !x.full)) {
+      const m = masterOf(b);
+      if (m !== null) set(b, m, Math.min(pool[m] + get(b, m), b.room));
+    }
   // Х-4б: добыча, которой нет во всём племени, — мастер с носильщиком раньше еды (мастер еды не даёт); мастера нет — один раб
   if (lacking.length && !bare) { extractionCrews(lacking); extractionCrews(lacking, false); }
-  // Х-1: еда — сначала по рабу и мастерам в каждую постройку (лучшая выработка на голову — раньше)
-  for (const b of food) {
+  // Х-1: еда — сначала по рабу и мастерам в каждую постройку (лучшая выработка на голову — раньше), пока цель не достигнута;
+  // Х-1б: голодная — без этого шага: лучшие постройки заполняются до мест первыми (раб в кукурузной ферме даёт меньше, чем в
+  // мясной, — одиночный носильщик в каждой постройке отнял бы руки у лучших)
+  for (const b of hungry ? [] : food) {
     if (plan() >= need || pool[SLAVE] === 0) break;
     if (get(b, SLAVE) === 0) staffFood(b);
   }
@@ -146,6 +177,7 @@ export function planLabour(o: ProvinceObservation, tribe: number, P: Readonly<Ai
   }
   const foodPlan = plan();
   const foodShort = foodPlan < need && !foodRoomLeft && pool[SLAVE] + pool[FARMER] > 0;
+  const handsLeft = { slaves: pool[SLAVE], farmers: pool[FARMER] };
   if (hungry) { constructionCrews(); if (!bare) extractionCrews(); }
   if (!bare) for (const b of extraction(true)) if (get(b, SLAVE) > 0) set(b, SLAVE, get(b, SLAVE) + Math.min(pool[SLAVE], b.room - used(b)));
 
@@ -163,5 +195,5 @@ export function planLabour(o: ProvinceObservation, tribe: number, P: Readonly<Ai
     const prio: Prio = b.chain === 'food' ? 'food' : b.construction ? 'build' : 'other';
     planned.push({ cmd: { type: 'assignWorkers', tribe, province: o.index, building: b.building, caste: c, count: want }, prio, phase: want < now ? 0 : 1 });
   }
-  return { planned, foodShort, hungry, foodNeed: need, foodPlan };
+  return { planned, foodShort, hungry, foodNeed: need, foodPlan, handsLeft, idleSlaves: pool[SLAVE] };
 }

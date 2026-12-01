@@ -4,7 +4,7 @@
 
 import type { ModuleRegistry } from './core/index.ts';
 import {
-  costOf, foodEaters, mapFlags, monthlyRate, originalEconomy, placeError, playerOnly, prodTimes, roomOf, specOf, storeFreeSpace,
+  costOf, foodEaters, learnTimeOf, mapFlags, monthlyRate, originalEconomy, placeError, playerOnly, prodTimes, roomOf, specOf, storeFreeSpace,
   withPeople, type EconomyRuns,
 } from './economy/index.ts';
 import { C, R } from './economy/ids.ts';
@@ -41,10 +41,10 @@ function chainOf(type: number): Chain {
 /** Знание правил для своего ИИ — из модуля экономики. */
 export const AI2_RULES: Rules = {
   building(type, p): BuildingRule {
-    const s = specOf(type);
+    const s = specOf(type), learns = Object.keys(s.learn ?? {}).map(Number);
     return {
       chain: chainOf(type), resource: s.prod?.resource ?? null, master: s.prod?.master ?? null, room: roomOf(type, p),
-      cost: costOf(type, p), learns: Object.keys(s.learn ?? {}).map(Number),
+      cost: costOf(type, p), learns, learnDays: Object.fromEntries(learns.map(c => [c, learnTimeOf(type, c, p, 1)])), // сутки: daySeconds = 1
     };
   },
   eatPerDay: p => foodEaters(p).reduce((a, b) => a + b, 0), // FoodWindow_RecalcBalance: сытость 1 в сутки на едока

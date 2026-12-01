@@ -22,7 +22,7 @@ const { diskFiles } = await import('../src/platform/node/disk.ts');
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : undefined; };
 const set = arg('set') ?? 'check', out = arg('out'), only = arg('only')?.split(';');
 let list = set === 'full' ? lib.FULL_SCENARIOS : lib.CHECK_SCENARIOS;
-if (only) list = list.filter(s => only.includes(s.id));
+if (only) list = [...list, ...lib.LAB_SCENARIOS].filter(s => only.includes(s.id)); // --only: и состояния «только лаборатория»
 
 const results = [];
 for (const sc of list) {

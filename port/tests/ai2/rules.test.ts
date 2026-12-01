@@ -9,7 +9,7 @@ import {
 } from '../../src/core/index.ts';
 import { AI2_ENV, AI2_RULES } from '../../src/registry.ts';
 import {
-  AI2_PARAMS, CHAINS, chainNeeded, findPlace, foodNeed, foodPerDay, isDue, lackingExtraction, planBuild, planLabour, planTrash,
+  AI2_PARAMS, CHAINS, chainNeeded, findPlace, foodNeed, foodPerDay, foodYield, isDue, lackingExtraction, noStores, planBuild, planLabour, planTrash,
   provinceLayer, select, wantedCaste, type Ai2Params, type BuildingObservation, type Chain, type Planned, type ProvinceObservation,
 } from '../../src/ai2/index.ts';
 import { diskFiles } from '../../src/platform/node/disk.ts';
@@ -151,6 +151,17 @@ describe('Х-1 еда (design.md этапа 44 Х-1; проект этапа 43 
     // места остались (на ферму нет раба-носильщика), земледельцы есть — это не «мало из-за мест»
     expect(labour(po([ranch, bo('Farm2', 12)], { days: 10, idle: { [SLAVE]: 1, [FARMER]: 10 } })).foodShort).toBe(false); // число: голод, руки
   });
+  it('Х-1б: голодная — лучшие постройки еды до мест первыми, без одиночного носильщика в каждой', () => {
+    const boat = bo('Boathouse', 11), farm = bo('Farm1', 12), farm2 = bo('Farm1', 13);
+    const pl = labour(po([farm, boat, farm2], { days: 10, idle: { [SLAVE]: 9, [FARMER]: 2 } })).planned; // число: голод, руки
+    expect(assignOf(pl, 11, FARMER)?.count).toBe(2); // мясо — лучше на голову: земледельцы и рабы туда
+    expect(assignOf(pl, 11, SLAVE)?.count).toBe(boat.room - 2);
+    expect(assignOf(pl, 12, SLAVE)?.count).toBe(9 - (boat.room - 2)); // остаток — в одну кукурузную, не по одному в каждую
+    expect(assignOf(pl, 13, SLAVE)).toBeUndefined();
+    // не голодная — по рабу-носильщику в каждую, пока цель не достигнута (Х-1)
+    const fed = labour(po([farm, boat, farm2], { days: 600, eat: 1000, idle: { [SLAVE]: 9, [FARMER]: 2 } })).planned; // число: запас, едоки
+    expect(assignOf(fed, 13, SLAVE)?.count).toBeGreaterThan(0);
+  });
   it('снимают раньше, чем ставят: назначенный сверх цели — команда с фазой 0', () => {
     const farm = bo('Farm2', 10, { assigned: assigned({ [SLAVE]: 9 }) });
     const pl = labour(po([farm], { days: P.FOOD_RICH_DAYS + 1 })).planned;
@@ -204,6 +215,21 @@ describe('Х-2 люди на стройки (design.md этапа 44 Х-2; пр�
   });
 });
 
+describe('Х-2а голодная провинция строит еду всеми рабами, какие влезут (design.md этапа 44 Х-2)', () => {
+  it('стройка еды в голод — рабы до мест постройки (больше CONSTRUCTION_SLAVES); не еды или не голод — до CONSTRUCTION_SLAVES', () => {
+    const site = bo('Farm2', 5, { construction: true, needLeft: [0, 0, 50, 0, 0, 0, 0] }); // число: нужно дерева
+    const o = po([site], { days: 10, idle: { [SLAVE]: 30 } }); // число: голод, рабов много
+    o.stock[WOOD] = 10; // число: дерево есть
+    expect(site.room).toBeGreaterThan(P.CONSTRUCTION_SLAVES);
+    expect(assignOf(labour(o).planned, 5, SLAVE)?.count).toBe(site.room);
+    expect(assignOf(labour({ ...o, food: { ...o.food, days: 600 } }).planned, 5, SLAVE)?.count).toBe(P.CONSTRUCTION_SLAVES); // число: не голод
+    const store = bo('Store2', 6, { construction: true, needLeft: [0, 0, 50, 0, 0, 0, 0] }); // число: нужно дерева
+    const os = po([store], { days: 10, idle: { [SLAVE]: 30 } }); // число: голод
+    os.stock[WOOD] = 10; // число: дерево есть
+    expect(assignOf(labour(os).planned, 6, SLAVE)?.count).toBe(P.CONSTRUCTION_SLAVES);
+  });
+});
+
 describe('Х-3 обучение (design.md этапа 44 Х-3; проект этапа 43 §2.7 «люди»)', () => {
   it('ученик — если рабов не меньше STUDY_MIN_SLAVES; STUDENTS учеников; касту меняет без учеников', () => {
     const school = bo('School1', 1, { educates: FARMER });
@@ -231,6 +257,37 @@ describe('Х-3 обучение (design.md этапа 44 Х-3; проект эт
     expect(wantedCaste(o({ [FARMER]: 2 }), P, learns, true)).toBe(FARMER); // голод
     expect(wantedCaste(o({}), P, [BUILDER])).toBe(BUILDER); // школа без земледельцев — первая, что учит
     expect(wantedCaste(o({}), P, [])).toBeNull();
+  });
+  it('Х-3: ученики во все школы — быстрые раньше (срок земледельца), k-я школа — при k·STUDY_MIN_SLAVES рабов; учат с учётом других школ', () => {
+    const s1 = bo('School1', 1, { educates: FARMER }), s2 = bo('School2', 2, { educates: FARMER });
+    const L = (n: string) => AI2_RULES.building(ty(n), params).learnDays[FARMER];
+    expect(L('School2')).toBeLessThan(L('School1'));
+    const farm = bo('Farm2', 9);
+    const o = (slaves: number) => po([s1, s2, farm], { idle: { [SLAVE]: slaves }, byCaste: { [SLAVE]: slaves } });
+    const both = labour(o(2 * P.STUDY_MIN_SLAVES)).planned;
+    expect(assignOf(both, 1, SLAVE)?.count).toBe(P.STUDENTS);
+    expect(assignOf(both, 2, SLAVE)?.count).toBe(P.STUDENTS);
+    const one = labour(o(2 * P.STUDY_MIN_SLAVES - 1)).planned; // рабов на одну школу — быстрая (School2)
+    expect(assignOf(one, 2, SLAVE)?.count).toBe(P.STUDENTS);
+    expect(assignOf(one, 1, SLAVE)).toBeUndefined();
+    // одна постройка еды × FARMERS_PER_FOOD: первая школа учит земледельца, вторая — уже строителя (учит первая — в счёт)
+    const ed = cmds(labour(po([bo('School1', 1, { educates: WOODC }), bo('School2', 2, { educates: WOODC }), farm],
+      { idle: { [SLAVE]: 20 }, byCaste: { [SLAVE]: 20 } })).planned).filter(x => x.type === 'educate'); // число: рабов
+    expect(ed).toEqual([
+      { type: 'educate', tribe: T, province: 7, building: 2, caste: FARMER, count: 0 },
+      { type: 'educate', tribe: T, province: 7, building: 1, caste: BUILDER, count: 0 },
+    ]);
+  });
+  it('Х-3а: голод — земледельцы, пока им есть места в постройках еды (одно — носильщику); мест нет — строители до BUILDERS_WANT', () => {
+    const learns = AI2_RULES.building(ty('School1'), params).learns;
+    const site = bo('Farm1', 2, { construction: true });
+    const o = (byCaste: Record<number, number>, b = [bo('Ranch', 1), site]) => po(b, { byCaste });
+    const room = bo('Ranch', 1).room - 1 + site.room - 1; // места земледельцев: готовая и строящаяся
+    expect(wantedCaste(o({ [FARMER]: room - 1 }), P, learns, true)).toBe(FARMER);
+    expect(wantedCaste(o({ [FARMER]: room }), P, learns, true)).toBe(BUILDER);
+    expect(wantedCaste(o({ [FARMER]: room }), P, learns, true, { [BUILDER]: P.BUILDERS_WANT })).toBe(FARMER); // строителей учат
+    expect(wantedCaste(o({ [FARMER]: 0 }, []), P, learns, true)).toBe(BUILDER); // построек еды нет — строить их
+    expect(wantedCaste(o({ [FARMER]: room }), P, [FARMER], true)).toBe(FARMER); // строителей здесь не учат
   });
 });
 
@@ -265,6 +322,16 @@ describe('Х-4 дерево и камень (design.md этапа 44 Х-4, Х-4�
     expect(assignOf(labour(o).planned, 3, SLAVE)).toBeUndefined(); // в племени добыча есть — голодная ставит на еду
     const noMaster = labour({ ...o, idle: { [SLAVE]: 3 } }, P, [WOOD]).planned; // число: рабов
     expect(assignOf(noMaster, 3, SLAVE)?.count).toBe(1);
+  });
+  it('Х-4в: складов нет — мастера дерева и камня в свои постройки без рабов, пока кладовая не полна; и в голод', () => {
+    const hut = bo('Hut', 3), q = bo('Quarry', 4), full = bo('Hut', 5, { full: true });
+    const o = po([hut, q, full, bo('Farm2', 10)], { days: 0, idle: { [SLAVE]: 5, [WOODC]: 3, [MINER]: 1 }, stores: { stored: [], used: 0, total: 0, free: 0 } }); // число: без запаса
+    const pl = labour(o).planned;
+    expect(assignOf(pl, 3, WOODC)?.count).toBe(3);
+    expect(assignOf(pl, 4, MINER)?.count).toBe(1);
+    expect(assignOf(pl, 3, SLAVE)).toBeUndefined();
+    expect(assignOf(pl, 5, WOODC)).toBeUndefined(); // кладовая полна
+    expect(assignOf(labour({ ...o, stores: { stored: [], used: 0, total: 100, free: 0 } }).planned, 3, WOODC)).toBeUndefined(); // число: склад есть, полон
   });
   it('lackingExtraction: работающая добыча других провинций племени; своя — не в счёт', () => {
     const s = newGame(gameFile('data/campaign/init.dat')), Ps = s.save.game.realm.provinces.items;
@@ -353,6 +420,53 @@ describe('Х-5 что строить и где (design.md этапа 44 Х-5; п
       expect(ev.map(e => e.type), name).toContain('buildingPlaced');
     }
     expect(place(ty('Farm2'), 0, 0, T)).not.toBe(0); // край карты (поля карты у построек ИИ)
+  });
+});
+
+describe('Х-5а…в стройка в голод: еда разом, по выработке; склад, если его нет; больница (design.md этапа 44 Х-5а–Х-5в)', () => {
+  const free = () => 0;
+  const rich = (o: ProvinceObservation) => { o.stock[WOOD] = 5000; o.stock[STONE] = 5000; return o; }; // число: запасы
+  const typeOfCmd = (pl: Planned | null) => (pl ? BUILDING_TYPES[(pl.cmd as { building: number }).building] : null);
+  const all = () => [bo('Farm2', 1), bo('Hut', 2), bo('Quarry', 3), bo('School1', 4), bo('Store2', 5), bo('Hosp2', 6)];
+  const build = (o: ProvinceObservation, l: Parameters<typeof planBuild>[5], p: Readonly<Ai2Params> = P) =>
+    planBuild(o, T, p, AI2_RULES, params, l, free, [{ x: 40, y: 80 }]); // число: клетка
+  it('Х-5а: голод, еды мало из-за мест, есть рабы без дела — строек еды до FOOD_CONSTRUCTIONS; иначе MAX_CONSTRUCTIONS', () => {
+    const o = rich(po([...all(), bo('Farm1', 9, { construction: true })], { days: 10 })); // число: голод
+    const rush = { foodShort: true, hungry: true, handsLeft: { slaves: 5, farmers: 0 }, idleSlaves: 5 }; // число: руки
+    expect(P.FOOD_CONSTRUCTIONS).toBeGreaterThan(P.MAX_CONSTRUCTIONS);
+    expect(typeOfCmd(build(o, rush))).not.toBeNull();
+    expect(build(o, { ...rush, idleSlaves: 0 })).toBeNull(); // рабов без дела нет — не распыляем
+    expect(build(o, { ...rush, hungry: false })).toBeNull();
+    expect(build(o, rush, { ...P, FOOD_CONSTRUCTIONS: 1 })).toBeNull(); // число: параметр
+  });
+  it('Х-5а: тип еды — по выработке с оставшимися руками (foodYield); рук нет — по BUILD_TYPES', () => {
+    const y = (n: string, h: { slaves: number; farmers: number }) => foodYield(ty(n), h, AI2_RULES, params);
+    const ranch = AI2_RULES.building(ty('Ranch'), params);
+    expect(y('Ranch', { slaves: 1, farmers: 9 })).toBeCloseTo(foodPerDay({ type: ty('Ranch'), resource: ranch.resource }, 1, ranch.room - 1, AI2_RULES, params));
+    expect(y('Farm2', { slaves: 0, farmers: 9 })).toBe(0); // без раба-носильщика — 0
+    const o = rich(po([], { days: 10 }));
+    const lab = (h: { slaves: number; farmers: number }) => ({ foodShort: true, hungry: true, handsLeft: h, idleSlaves: h.slaves });
+    expect(typeOfCmd(build(o, lab({ slaves: 3, farmers: 0 })))).toBe('Ranch'); // 3 раба: мясо 4 > кукуруза 3 на голову
+    expect(typeOfCmd(build(o, lab({ slaves: 20, farmers: 0 })))).toBe('Farm2'); // 20 рабов: 15 мест кукурузы больше
+    expect(typeOfCmd(build(o, lab({ slaves: 0, farmers: 0 })))).toBe(P.BUILD_TYPES.food[0]);
+  });
+  it('Х-5б: складов нет (вместимость 0, стройки нет) — склад раньше всего, самый дешёвый, без проверки запасов; и в голод с запасом', () => {
+    const none = { stored: [], used: 0, total: 0, free: 0 };
+    const o = po(all().filter(b => b.chain !== 'store'), { stores: none });
+    expect(noStores(o)).toBe(true);
+    expect(typeOfCmd(build(rich(po(o.buildings, { stores: none })), { foodShort: true, hungry: false }))).toBe('Mstore'); // раньше еды
+    expect(typeOfCmd(build(o, { foodShort: false, hungry: false }))).toBe('Mstore'); // дерева нет — всё равно (подвезут)
+    expect(typeOfCmd(build({ ...o, food: { ...o.food, days: 10 } }, { foodShort: false, hungry: true }))).toBe('Mstore'); // число: голод
+    expect(chainNeeded('store', { ...o, food: { ...o.food, days: 0 } }, P, false, true)).toBe(false); // без запаса — только еда
+    const building = po([...all().filter(b => b.chain !== 'store'), bo('Mstore', 8, { construction: true })], { stores: none });
+    expect(noStores(building)).toBe(false); // склад строится — второй не ставим
+    expect(noStores(po(all()))).toBe(false);
+  });
+  it('Х-5в: голодная провинция строит больницу (Hosp2), если её нет; прочее (дерево, школы) — нет', () => {
+    const o = po(all().filter(b => b.chain !== 'heal'), { days: 10 }); // число: голод
+    expect(chainNeeded('heal', o, P, false, true)).toBe(true);
+    expect(chainNeeded('school', po([], { days: 10 }), P, false, true)).toBe(false); // число: голод
+    expect(typeOfCmd(build(rich(o), { foodShort: false, hungry: true }))).toBe('Hosp2');
   });
 });
 

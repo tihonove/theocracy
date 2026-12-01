@@ -10,6 +10,7 @@ import { foodPerDay, isMaterialized, observe } from '../src/ai2/index.ts';
 import { AI2_STATE_TRIBE, AI2_STATES } from '../states/built/ai2.ts';
 import type { FileSource } from '../src/view/index.ts';
 import { runArena, METRIC_CHAINS, type ArenaReport } from './arena-lib.ts';
+import { idealFamine, type BoundResult } from './ai2-bound.ts';
 
 export const YEARS = 3; // число: игровых лет сценария (критерий 3)
 export const OWN = [1, 2, 3, 4, 5]; // число: племена своего ИИ в Prophecy без игрока
@@ -41,10 +42,14 @@ export interface TribeResult {
   people: number[];
   food: number[];
   starved: number[]; // за год 1, 2, 3
+  /** Смерти от голода строго — по ВСЕМ провинциям племени (номер провинции → за год 1, 2, 3); только провинции со смертями. */
+  starvedBy: Record<number, number[]>;
   /** Смерти от голода в провинциях, где земли и рук хватает (Г-1, см. sufficient). */
   starvedSufficient: number;
   /** Провинции, где не хватает: номер → [едоков в сутки, выработка всеми руками, запас в сытости] на старте. */
   insufficient: Record<number, [number, number, number]>;
+  /** Лучшая игра (scripts/ai2-bound.ts) для провинций со смертями от голода: номер → нижняя граница смертей и пр. */
+  bound: Record<number, BoundResult>;
   staffed: Record<(typeof METRIC_CHAINS)[number], number>;
   schools: number;
   capped: { num: number; den: number };
@@ -77,11 +82,14 @@ export async function runScenario(files: FileSource, sc: Scenario): Promise<Scen
   const t0 = Date.now();
   const params = paramsFromSelap(await files.read(SELAP_PATH));
   const placed: Record<number, Record<string, number>> = {};
-  const starvedIn: Record<number, Record<number, number>> = {};
+  const starvedIn: Record<number, Record<number, number[]>> = {};
+  let startDay = 0;
   let insufficient: Record<number, Record<number, [number, number, number]>> | null = null;
+  let start0: GameState | null = null;
   const report = await runArena({
     files, years: YEARS, ai: 'own', seed: sc.seed, metrics: true,
     start(s, env) {
+      startDay = s.save.game.realm.day;
       for (const id of sc.states) {
         const st = AI2_STATES.find(x => x.id === id);
         if (!st) throw new Error(`нет состояния ${id}`);
@@ -92,6 +100,7 @@ export async function runScenario(files: FileSource, sc: Scenario): Promise<Scen
     onDay(s, ev) {
       if (!insufficient && OWN.every(t => isMaterialized(s, t))) {
         insufficient = Object.fromEntries(OWN.map(t => [t, sufficiency(s, t, params)]));
+        start0 = structuredClone(s);
       }
       const P = s.save.game.realm.provinces.items;
       for (const e of ev) {
@@ -99,7 +108,10 @@ export async function runScenario(files: FileSource, sc: Scenario): Promise<Scen
           const chain = AI2_ENV.rules.building(e.btype, params).chain;
           (placed[e.tribe] ??= {})[chain] = (placed[e.tribe][chain] ?? 0) + 1;
         }
-        if (e.type === 'starved') { const t = P[e.province].owner; (starvedIn[t] ??= {})[e.province] = (starvedIn[t][e.province] ?? 0) + 1; }
+        if (e.type === 'starved') { // год — как у среза метрик арены: сутки (start + 365·(k−1), start + 365·k] — год k
+          const t = P[e.province].owner, k = Math.min(YEARS, Math.max(1, Math.ceil((s.save.game.realm.day - startDay) / DAYS_PER_YEAR)));
+          ((starvedIn[t] ??= {})[e.province] ??= new Array<number>(YEARS).fill(0))[k - 1]++;
+        }
       }
     },
   });
@@ -109,10 +121,12 @@ export async function runScenario(files: FileSource, sc: Scenario): Promise<Scen
     const slices = [m.start!, ...m.years].map(x => x.tribes[k]);
     const y3 = m.years[YEARS - 1].tribes[k];
     const ins = insufficient?.[t] ?? {};
-    const starvedSufficient = Object.entries(starvedIn[t] ?? {}).reduce((a, [i, n]) => a + (ins[Number(i)] ? 0 : n), 0);
+    const starvedBy = starvedIn[t] ?? {};
+    const bound = Object.fromEntries(Object.keys(starvedBy).map(i => [i, idealFamine(start0!, Number(i), params, YEARS)]));
+    const starvedSufficient = Object.entries(starvedBy).reduce((a, [i, n]) => a + (ins[Number(i)] ? 0 : n.reduce((x, y) => x + y, 0)), 0);
     return {
       tribe: t, state: byState(t), provinces: slices.map(x => x.provinces), people: slices.map(x => x.people), food: slices.map(x => x.food),
-      starved: m.years.map(y => y.tribes[k].starved), starvedSufficient, insufficient: ins,
+      starved: m.years.map(y => y.tribes[k].starved), starvedBy, starvedSufficient, insufficient: ins, bound,
       staffed: y3.staffed, schools: y3.schoolsWithStudents, capped: y3.capped, placed: placed[t] ?? {},
     };
   });
@@ -124,6 +138,14 @@ export async function runScenario(files: FileSource, sc: Scenario): Promise<Scen
 export interface Check { scenario: string; tribe: number | null; threshold: string; value: string; ok: boolean; note?: string }
 
 const pct = (c: { num: number; den: number }) => (c.den ? c.num / c.den : 0);
+
+/** Смерти от голода строго (все провинции племени): «всего год 1 / 2 / 3 (пр. N: a/b/c; …)». */
+export function strictText(t: Pick<TribeResult, 'starvedBy' | 'bound'>): string {
+  const rows = Object.entries(t.starvedBy).sort(([a], [b]) => Number(a) - Number(b));
+  const total = Array.from({ length: YEARS }, (_, k) => rows.reduce((a, [, n]) => a + n[k], 0));
+  const lb = (i: string) => { const b = t.bound[Number(i)]; return b ? `, лучшая игра ≥ ${b.deaths.reduce((x, y) => x + y, 0)}` : ''; };
+  return `${total.join(' / ')}${rows.length ? ` (${rows.map(([i, n]) => `пр. ${i}: ${n.join('/')}${lb(i)}`).join('; ')})` : ''}`;
+}
 
 /** Проверки одного сценария по порогам журнала. Для состояния каталога — пороги по испорченному племени; для старта — по всем. */
 export function checks(r: ScenarioResult): Check[] {
@@ -137,7 +159,7 @@ export function checks(r: ScenarioResult): Check[] {
     if (!famine) add('44-2 люди на конец 3-го года ≥ старта', `${t.people[0]} → ${t.people[YEARS]}`, t.people[YEARS] >= t.people[0]);
     add('44-4 corn+meat > 0 на конец каждого года', t.food.slice(1).join(' / '), t.food.slice(1).every(x => x > 0));
     if (famine) add('Г-1 голод: смерти от голода прекратились к концу 1-го года', `† ${t.starved.join(' / ')}`, t.starved.slice(1).every(x => x === 0));
-    else add('Г-1 голода нет (провинции с достаточной землёй)', `† ${t.starvedSufficient} (всего ${t.starved.join(' / ')})`, t.starvedSufficient === 0,
+    else add('Г-1 голода нет (провинции с достаточной землёй)', `† ${t.starvedSufficient}; строго ${strictText(t)}`, t.starvedSufficient === 0,
       Object.keys(t.insufficient).length ? `не хватает рук: ${Object.entries(t.insufficient).map(([i, [e, p, f]]) => `пр. ${i}: едят ${e}/сут, все руки дают ${p}/сут, запас ${f}`).join('; ')}` : undefined);
     add('Ц-1 работают еда, дерево, камень; школа с учениками', `еда ${t.staffed.food}, дерево ${t.staffed.wood}, камень ${t.staffed.stone}, школ ${t.schools}`,
       t.staffed.food > 0 && t.staffed.wood > 0 && t.staffed.stone > 0 && t.schools > 0);
@@ -174,6 +196,9 @@ export const FULL_SCENARIOS: readonly Scenario[] = [
   ...SEEDS.map(seed => ({ id: `старт, сид ${seed}`, states: [], seed })),
   ...Object.keys(AI2_STATE_TRIBE).filter(id => !LAB_ONLY.has(id)).map(id => ({ id, states: [id], seed: SEEDS[0] })),
 ];
+
+/** Состояния «только лаборатория» отдельными партиями (сид 42) — прогон по `--only` (scripts/ai2-scenarios.ts). */
+export const LAB_SCENARIOS: readonly Scenario[] = [...LAB_ONLY].map(id => ({ id, states: [id], seed: SEEDS[0] }));
 
 /** Медиана. */
 export function median(xs: readonly number[]): number {
