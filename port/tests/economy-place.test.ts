@@ -226,9 +226,11 @@ describe('📖 хэндл и места выхода', () => {
     const s = fresh(), type = T('Hut'), pos = leavePositions(type), x = 40, y = 60; // число: место для примера
     const all = () => true, w3 = 300, h3 = 400; // число: размер матрицы людей для примера
     const c5 = leaveCell(x, y, pos[5]); // число: шестое место
+    // начальный порядок — после статической инициализации процесса (этап 39: LEAVE_STATIC_INIT, ✅ rndshim), не 0, 1, 2, …
+    const o0 = [...leaveOrder(s, type)], k = o0.indexOf(5); // число: шестое место
     expect(leavingPos(s, type, x, y, c5, w3, h3, all, new Set())).toEqual(c5);
     expect(leaveOrder(s, type).at(-1)).toBe(5); // число: выбранное — последним
-    expect(leaveOrder(s, type).slice(0, pos.length - 6)).toEqual(pos.map((_, i) => i).slice(6)); // число: после выбранного — в начало
+    expect(leaveOrder(s, type)).toEqual([...o0.slice(k + 1), ...o0.slice(0, k).reverse(), 5]); // число: после выбранного — в начало, до него — за ними наоборот
     const first = leaveCell(x, y, pos[leaveOrder(s, type)[0]]);
     const busy = new Set([w3 * first.y + first.x + (first.y >> 1)]);
     const second = leaveCell(x, y, pos[leaveOrder(s, type)[1]]);

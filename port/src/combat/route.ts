@@ -224,7 +224,7 @@ export function toWindow(o: Cell, c: Cell): { u: number; v: number } {
 const inWindowRange = (w: { u: number; v: number }) => Math.abs(w.u) <= WIN_RANGE && Math.abs(w.v) <= WIN_RANGE;
 
 /** Граф окна: индекс — (48+v)·96 + (48+u); рамка (0 и 95) — барьер; сосед проходим, если свободен (FUN_08154460) 📖. */
-function windowGraph(g: MenGrid, o: Cell): { graph: Graph; dist: Int16Array; idx: (c: Cell) => number } {
+function windowGraph(g: MenGrid, o: Cell, isFree: (x: number, y: number) => boolean = (x, y) => freeCell(g, x, y)): { graph: Graph; dist: Int16Array; idx: (c: Cell) => number } {
   const size = WIN * WIN;
   const X = new Int32Array(size), Y = new Int32Array(size);
   const dist = new Int16Array(size).fill(FREE);
@@ -242,7 +242,7 @@ function windowGraph(g: MenGrid, o: Cell): { graph: Graph; dist: Int16Array; idx
   const graph: Graph = {
     size,
     next(i, d) { const n = step(X[i], Y[i], d); return idx(n); },
-    open(i) { return freeCell(g, X[i], Y[i]); },
+    open(i) { return isFree(X[i], Y[i]); },
   };
   return { graph, dist, idx };
 }
@@ -262,8 +262,8 @@ function block(corner: Cell, wCols: number, hRows: number, mask?: (r: number, c:
   return out;
 }
 
-function windowSearch(g: MenGrid, from: Cell, targets: Cell[], budget: number): Path | null {
-  const { graph, dist, idx } = windowGraph(g, from);
+function windowSearch(g: MenGrid, from: Cell, targets: Cell[], budget: number, isFree?: (x: number, y: number) => boolean): Path | null {
+  const { graph, dist, idx } = windowGraph(g, from, isFree);
   let any = false;
   for (const t of targets) {
     if (!inWindowRange(toWindow(from, t))) continue; // «Target out of range»
@@ -275,9 +275,9 @@ function windowSearch(g: MenGrid, from: Cell, targets: Cell[], budget: number): 
   return r ? backtrack(graph, dist, r.found) : null;
 }
 
-/** FUN_0814fd20: точный поиск к клетке людей в окне 📖. */
-export function waveWindow(g: MenGrid, from: Cell, to: Cell): Path | null {
-  return windowSearch(g, from, [to], budgetOf(from, to));
+/** FUN_0814fd20: точный поиск к клетке людей в окне 📖. `isFree` — своя матрица людей (расстановка при входе, этап 39). */
+export function waveWindow(g: MenGrid, from: Cell, to: Cell, isFree?: (x: number, y: number) => boolean): Path | null {
+  return windowSearch(g, from, [to], budgetOf(from, to), isFree);
 }
 /** FUN_0814ffa0: точный поиск к постройке — блок 3w×3h с углом (3·bx + (~by&1), 3·by − 2) по следу 📖 (след — по флагам ❓). */
 export function waveWindowBuilding(g: MenGrid, from: Cell, b: Building): Path | null {

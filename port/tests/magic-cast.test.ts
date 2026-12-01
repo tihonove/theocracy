@@ -180,7 +180,9 @@ describe('жрец-заклинатель (combat/cast.ts + шов SpellCaster) 
     void pr;
   });
   it('выход из провинции: деструкторы — Moon2 снимает щит, Moon6 убивает воинов; список пуст', () => {
-    const f = arena(); f.s.save.game.tribes[0].mana = [1000, 1000, 1000, 1000, 1000];
+    // этап 39: поле 60 × 60 клеток карты — рамка «малой карты» пуста, и при выходе ReplaceToSmallMap (FUN_081c98d0) убивал бы всех
+    // (Man_Die) до деструкторов; поле — как у провинций игры (рамка [0x14, W − 0x14) × [0x28, H − 0x28) не пуста)
+    const f = arena(undefined, 100, 200); f.s.save.game.tribes[0].mana = [1000, 1000, 1000, 1000, 1000]; // число: клеток карты
     const pr = priestAt(f, MOON, 60, 60, { high: true }), p2 = priestAt(f, MOON, 70, 70, { high: true });
     frame(f);
     frame(f, [{ type: 'cast', tribe: 0, province: f.province, spell: 8, caster: pr.index }, { type: 'cast', tribe: 0, province: f.province, spell: 12, caster: p2.index }]);

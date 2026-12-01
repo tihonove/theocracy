@@ -11,11 +11,19 @@ import { dequeue, dropDest } from './requests.ts';
 const CMD_STOP = 0xd; // число: userCmd 0xd — стоп (Man_CmdStop)
 const ST_STEP = 0xe; // число: Follow, status 0xe — шаг в ногу с командиром
 
-/** vslot 0xfc (cProvince::vslot61 0x81d41f0): работник снимается с работы (cBuilding::UnassignMan, workBuilding := 0) 📖. */
+const SLAVE = 25; // число: каста раба (+0xb3 == 0x19 в cProvince::vslot61)
+const NO_LOAD_SHAPE = 0; // число: картинка груза для ресурса 7 «нет» (FUN_082509d0)
+/** vslot 0xfc (cProvince::vslot61 0x81d41f0): работник с местом работы снимается с работы (cBuilding::UnassignMan,
+ *  workBuilding := 0); у раба ещё man vslot 0xfc — cMan_Slave::vslot61 0x8251e20: команда носильщика сброшена (цель 0, res1 =
+ *  res2 = 7, этап 0), картинка груза FUN_082509d0(7) = 0 📖 ✅ b39-carrier (этап 39: Stop носильщику с камнем — shape 2 → 0,
+ *  цель 468 → 0, стоит). Команда носильщика — живое поле экономики (economy/work.ts), её сбрасывает экономика по «раб без
+ *  работы с командой» (тот же кадр, до её шага); здесь — картинка (поле сохранения unkB1). */
 export function unassignWork(c: MoveCtx, m: Man): void {
-  const b = c.building(m.workBuilding ?? 0);
+  if (!m.workBuilding) return;
+  const b = c.building(m.workBuilding);
   if (b && b.assignedMen[m.caste] > 0) b.assignedMen[m.caste]--;
   m.workBuilding = 0;
+  if (m.caste === SLAVE) m.unkB1 = NO_LOAD_SHAPE;
 }
 
 /** Man_Die 0x8098980: hp := 0, затем FUN_080974d0 (смерть — fight.ts manDie через env.die) 📖. */

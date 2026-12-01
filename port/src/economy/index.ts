@@ -9,7 +9,10 @@ import { economyCommand } from './commands.ts';
 import { enterProvinceEconomy, leaveProvinceEconomy, provinceFrame } from './frame.ts';
 import { playerOnly, type EconomyRuns } from './runs.ts';
 import { placeBuildingsOnEnter } from './place.ts';
+import { addMan, takeWorker } from './work.ts';
 import './events.ts';
+
+const enterAddMan: NonNullable<EconomyModule['addMan']> = (_s, _p, b, m, ctx) => addMan(b, m, ctx);
 
 /** Параметры реализации: `runs` — чьи провинции ведёт экономика (runs.ts); умолчание — как в оригинале, только игрок. */
 export interface EconomyOptions { runs?: EconomyRuns; impl?: string }
@@ -17,9 +20,9 @@ export interface EconomyOptions { runs?: EconomyRuns; impl?: string }
 /** Экономика оригинала (с умолчаниями — побитово оригинал). */
 export function originalEconomy(o: EconomyOptions = {}): EconomyModule {
   const runs = o.runs ?? playerOnly;
-  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter };
+  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan };
   return {
-    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter,
+    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan,
     provincesPass: (s, ctx) => provincesPass(s, ctx, runs),
     provinceEnter: (s, i, ctx) => enterProvinceEconomy(s, i, ctx, runs),
   };

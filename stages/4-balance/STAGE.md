@@ -166,6 +166,9 @@
   `cBattleAI`, племя 10 — не разобраны.
 
 ## Входящие
+- 2026-12-01, от этапа 39 (реализатор В): `balance/construction.md` — у Tent (52) и RoadStone_N/S/W/E (2, 53–55) «мест» стоит «—», а у
+  оригинала места — литералы конструкторов: `cBld_Tent::cBld_Tent` 0x827af40 — `cBuilding::cBuilding(this, …, 500)`, cBld_RoadStone — 50000
+  (не selap). Порт берёт их (`economy/buildings.ts roomFixed`); тест `economy-buildings` сверяет с этими числами.
 - 2026-11-13, от этапа 8 (кусок Б, чтение кода при реализации; в порте сделано по коду): `heroes-items.md` — Garkuna (№10):
   удар ягуара по нему = 0 (`cHero::vslot24`; в документе «не найдено»); Shibiri (№1) лечится на нанесённый урон (vslot27);
   Night Blade ×2 по жрецам Луны и Звёзд; Shield of Lonely Star — заклинания Звёзд по владельцу 0; Spears of Lightning

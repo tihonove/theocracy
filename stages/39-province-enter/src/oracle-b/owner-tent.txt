@@ -1,0 +1,58 @@
+# Этап 39, Б, пункт 15: здания при смене владельца (FUN_081b0680 — Tent/RoadStone всегда племени 10).
+# Вход — before.tsg записи b35-tent-own2 (палатка 714 племени 0 в своей 25, внутри 24 человека).
+# Запуск: cd stages/0-oracle && out/run menu ../39-province-enter/src/oracle-b/owner-tent.txt \
+#   --saves ~/workspace/theocracy/work/39-province-enter/b/owner-tent-saves --id b39-owner-tent --mute
+# Load слот 1 → Realm: консоль `owner 0` над городом 19 (чтобы у игрока осталась провинция), `owner 1` над 25
+# (Province_ChangeOwner: постройки — FUN_081b0680, люди — TransferTribe) → сохранение в слот 2.
+click 43 291
+wait_log "^Load Game" 5
+sleep 1.5
+click 400 156
+wait_log "^load: save/save00.tsg" 10
+wait_log "^Loading OK" 20
+wait_log "Shell Changed to Realm Shell" 10
+sleep 2
+move 400 327
+sleep 0.5
+console
+wait_log "Show console for editing" 5
+sleep 0.3
+type owner 0
+sleep 0.2
+key Return
+sleep 1
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 5
+sleep 0.5
+move 421 355
+sleep 0.5
+console
+wait_log "Show console for editing" 5
+sleep 0.3
+type owner 1
+sleep 0.2
+key Return
+sleep 1
+keydown Alt_L
+sleep 0.2
+key c
+sleep 0.2
+keyup Alt_L
+wait_log "Hide console" 5
+sleep 0.5
+move 760 300
+sleep 1
+shot owned
+click 120 13
+wait_log "^Saving Game" 5
+sleep 1
+click 400 187
+sleep 1
+click 364 330
+wait_log "^save: save/save01.tsg" 30
+wait_log "^Saving OK" 30
+sleep 1

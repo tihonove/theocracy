@@ -15,7 +15,7 @@ import { lookCollectNow } from './look.ts';
 import { takeItem } from './pickup.ts';
 import { fighterFor } from './move.ts';
 import { moveCtx } from './frame.ts';
-import { freePositions, TARGET, tdGraph, waveMap } from './route.ts';
+import { freePositions, TARGET, tdGraph, waveMap, waveMapBuilding, waveWindow } from './route.ts';
 import { addInferior, formPos, gridsOf, groupOf, kill, moveToPlace, removeFromTeam } from './squad.ts';
 
 const order = (m: Man, u: UserCmd) => { if (m.cur[0] > 0 && m.doing !== 2 && m.doing !== DOING.ghost) liveOf(m).mv.userCmd = u; }; // число: doing 2 — умирает
@@ -176,6 +176,11 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       const p = waveMap(g, from, to);
       return p ? p.slice().reverse().map(d => (d ^ 4) & 7) : null; // число: путь хранится от цели (dir ^ 4), читать с конца
     },
+    bldRoute(from: ManCell, b: Building) { // FUN_081522b0 (этап 39: носильщик на пути, FUN_081b7c40)
+      const p = waveMapBuilding(g, from, b);
+      return p ? p.slice().reverse().map(d => (d ^ 4) & 7) : null; // число: путь хранится от цели (dir ^ 4), читать с конца
+    },
+    menReach: (from: ManCell, to: ManCell, free: (x: number, y: number) => boolean) => waveWindow(g, from, to, free) !== null, // FUN_0814fd20
     manAt: (x: number, y: number) => manAt(g, x, y),
     takeItemFrom(m: Man, o: Man) {
       const it = o.mitem?.item;
