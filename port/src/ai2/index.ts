@@ -10,16 +10,23 @@
 //     реализация того же шва `AiModule` (модуль `ai` отсюда не импортируется); его команды (aiEmpireStep и др.) исполняет он же;
 //   - боевой ИИ провинции (provinceFrame, battleSetup, battleInit, refCount, сброс при выходе) — оригинальный (этап 17):
 //     сборка надевает его поверх составной (withTactics), как и на оригинальный ИИ.
-// Этап 43: свой ИИ пустой — think своих племён отдаёт [].
+// Этап 43: свой ИИ пустой — think своих племён отдаёт []. Этап 44: в первые сутки (или при первом входе игрока в провинцию
+// племени, если раньше) — разовая материализация армии-числа оригинала в людей (materialize.ts, design.md §2.3).
 
 import { AI_TRIBES, type AiModule, type AiObservation, type Command, type GameState, type SimContext } from '../core/index.ts';
 import { AI2_PARAMS, OWN_TRIBES } from './params.ts';
 import { dishonest, NUMBER_COMMANDS } from './honesty.ts';
 import { provinceLayer } from './province.ts';
 import { realmLayer } from './realm.ts';
+import { isMaterialized, materialize, neverLocked, type Locked } from './materialize.ts';
+import { noRules, type Rules } from './rules.ts';
+
+/** Что сборка даёт своему ИИ: какие провинции заперты миссией и знание правил игры (rules.ts). */
+export interface Ai2Env { readonly locked: Locked; readonly rules: Rules }
+export const EMPTY_ENV: Ai2Env = { locked: neverLocked, rules: noRules };
 
 /** Решения своего ИИ за сутки для одного племени. */
-export type OwnThink = (obs: AiObservation, ctx: SimContext) => readonly Command[];
+export type OwnThink = (obs: AiObservation, ctx: SimContext, env: Ai2Env) => readonly Command[];
 
 /** Племя ведёт свой ИИ: 0…5 и не игрок. */
 export function isOwnTribe(s: Readonly<GameState>, tribe: number): boolean {
@@ -27,21 +34,24 @@ export function isOwnTribe(s: Readonly<GameState>, tribe: number): boolean {
 }
 
 /** Сутки своего ИИ: хозяйство провинций, затем держава. */
-export function ownThink(obs: AiObservation, ctx: SimContext): Command[] {
+export function ownThink(obs: AiObservation, ctx: SimContext, _env: Ai2Env = EMPTY_ENV): Command[] {
   return [...provinceLayer(obs, AI2_PARAMS, ctx), ...realmLayer(obs, AI2_PARAMS, ctx)];
 }
 
 const ownerOf = (s: GameState, province: number): number | undefined => s.save.game.realm.provinces.items[province]?.owner;
 
 /** Составная реализация `ai=own`. `delegate` — ИИ державы для племён 6, 7 (оригинальный); `think` — свой (для тестов —
- *  подменяемый). */
-export function ownAi(delegate: AiModule, think: OwnThink = ownThink): AiModule {
+ *  подменяемый); `env` — из сборки: запертые миссией провинции (их свой ИИ не трогает, design.md §2.9) и знание правил. */
+export function ownAi(delegate: AiModule, think: OwnThink = ownThink, env: Ai2Env = EMPTY_ENV): AiModule {
+  const { locked } = env;
   return {
     impl: 'own',
     think(obs, ctx) {
       if (!isOwnTribe(obs.state, obs.tribe)) return delegate.think(obs, ctx);
+      // сутки материализации: только она (её отдаёт обёртка, не правила ai2 — исключение честности, design.md §2.10)
+      if (!isMaterialized(obs.state, obs.tribe)) return [{ type: 'ai2Materialize', tribe: obs.tribe }];
       const out: Command[] = [];
-      for (const c of think(obs, ctx)) {
+      for (const c of think(obs, ctx, env)) {
         const why = dishonest(c, obs.tribe);
         if (why) ctx.emit({ type: 'unhandled', command: c, reason: why });
         else out.push(c);
@@ -49,6 +59,11 @@ export function ownAi(delegate: AiModule, think: OwnThink = ownThink): AiModule 
       return out;
     },
     command(s, c, ctx) {
+      if (c.type === 'ai2Materialize') {
+        if (!isOwnTribe(s, c.tribe)) return false;
+        materialize(s, c.tribe, delegate, locked, ctx);
+        return true;
+      }
       if (NUMBER_COMMANDS.has(c.type) && isOwnTribe(s, (c as { tribe: number }).tribe)) {
         // шаг автомата своему племени никто не шлёт — если прислали, ядро покажет «не исполнено»; остальное (Realm: аннексия
         // — AISpawnArmy/AIPlaceWorkers, AddForce, ArmyToUnit) — исполнено «ничем»: у своего ИИ людей из числа нет
@@ -58,7 +73,11 @@ export function ownAi(delegate: AiModule, think: OwnThink = ownThink): AiModule 
     },
     provinceEnter(s, province, ctx) {
       const owner = ownerOf(s, province);
-      if (owner !== undefined && isOwnTribe(s, owner)) return; // люди своего ИИ уже в провинции — AISpawnArmy не нужен
+      if (owner !== undefined && isOwnTribe(s, owner)) {
+        // люди своего ИИ уже в провинции — AISpawnArmy не нужен; игрок вошёл раньше первых суток — сначала материализация
+        materialize(s, owner, delegate, locked, ctx);
+        return;
+      }
       delegate.provinceEnter?.(s, province, ctx);
     },
     provinceLeave(s, province, ownerAtEnter, ctx) {
@@ -73,3 +92,15 @@ export function ownAi(delegate: AiModule, think: OwnThink = ownThink): AiModule 
 
 export { AI2_PARAMS, OWN_TRIBES, type Ai2Params } from './params.ts';
 export { dishonest, NUMBER_COMMANDS, PLAYER_COMMANDS } from './honesty.ts';
+export { isMaterialized, liveMen, materialize, neverLocked, ownProvinces, type Locked } from './materialize.ts';
+export { observe, observeProvince, type Observation, type ObserveOptions, type ProvinceObservation } from './observe.ts';
+export { CHAINS, noRules, type BuildingRule, type Chain, type Rules } from './rules.ts';
+
+/** Ведёт ли экономика провинцию `province` при ai=own (design.md §2.8): провинции игрока и племён своего ИИ, кроме запертых
+ *  миссией. Сборка (src/registry.ts) ставит это в `runs` экономики. */
+export function economyRuns(s: Readonly<GameState>, province: number, locked: Locked): boolean {
+  const p = s.save.game.realm.provinces.items[province];
+  if (!p) return false;
+  if (p.owner === s.save.game.playerTribe) return true;
+  return isOwnTribe(s, p.owner) && !locked(s, province);
+}

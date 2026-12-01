@@ -4,6 +4,8 @@
 //     таблице модулей; здесь — явно для ai2 и с доказательством, что ловит.
 //  2. Числа настройки — только в src/ai2/params.ts: в остальных файлах модуля нет числовых литералов, кроме 0 и 1 и индексов
 //     `a[2]` — даже с пометкой «число:» (общий сторож tests/balance-constants.test.ts её допускает, этот — нет).
+//  3. Детерминизм (этап 44, design.md §2.10): в src/ai2 нет Math.random, Date, performance — случайность только ГСЧ
+//     симуляции (ctx.rng), времени у решений нет.
 import { describe, expect, it } from 'vitest';
 import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,8 +38,8 @@ export function strayNumbers(file: string, src: string): string[] {
 }
 
 describe('ai2: границы импортов', () => {
-  it('строка модуля: sim, deps — только core, этап 43', () => {
-    expect(MODULES.find(m => m.name === 'ai2')).toEqual({ name: 'ai2', dir: DIR, layer: 'sim', deps: ['core'], stage: '43-ai2-design' });
+  it('строка модуля: sim, deps — только core; владелец — этап 44 (с этапа 43)', () => {
+    expect(MODULES.find(m => m.name === 'ai2')).toEqual({ name: 'ai2', dir: DIR, layer: 'sim', deps: ['core'], stage: '44-ai2-economy' });
   });
   it('файлы src/ai2 импортируют только src/ai2 и src/core', () => {
     expect(files().length).toBeGreaterThan(3);
@@ -61,5 +63,29 @@ describe('ai2: числа настройки — только в params.ts', () 
     expect(strayNumbers('src/ai2/province.ts', 'const FOOD = 0.5; // число: доля еды')).toEqual(['src/ai2/province.ts:1 0.5']);
     expect(strayNumbers(PARAMS, 'export const FOOD = 200; // число: порог еды')).toEqual([]);
     expect(strayNumbers('src/ai2/index.ts', 'const a = b[2], c = 0, d = 1;')).toEqual([]);
+  });
+});
+
+/** Источники недетерминизма в тексте файла: Math.random, Date, performance, crypto (вне комментариев и строк). */
+export function nondeterminism(file: string, src: string): string[] {
+  const t = scan(src).tokens;
+  return t.flatMap((x, k) => {
+    if (x.kind !== 'id') return [];
+    const next = t[k + 1]?.text, after = t[k + 2]?.text;
+    if (x.text === 'Math' && next === '.' && after === 'random') return [`${file}:${x.line} Math.random`];
+    if (x.text === 'Date' || x.text === 'performance' || x.text === 'crypto') return [`${file}:${x.line} ${x.text}`];
+    return [];
+  });
+}
+
+describe('ai2: детерминизм — ни случайности, ни времени мимо ГСЧ симуляции', () => {
+  it('в src/ai2 нет Math.random, Date, performance, crypto', () => {
+    expect(files().flatMap(f => nondeterminism(f, readText(resolve(port, f))))).toEqual([]);
+  });
+  it('ловит каждый; комментарии и строки — нет', () => {
+    expect(nondeterminism('src/ai2/x.ts', 'const r = Math.random();')).toEqual(['src/ai2/x.ts:1 Math.random']);
+    expect(nondeterminism('src/ai2/x.ts', 'const d = Date.now();\nconst p = performance.now();')).toEqual(['src/ai2/x.ts:1 Date', 'src/ai2/x.ts:2 performance']);
+    expect(nondeterminism('src/ai2/x.ts', 'const u = crypto.randomUUID();')).toEqual(['src/ai2/x.ts:1 crypto']);
+    expect(nondeterminism('src/ai2/x.ts', "// Math.random и Date — нельзя\nconst s = 'Date';\nconst m = Math.max(a, b);")).toEqual([]);
   });
 });
