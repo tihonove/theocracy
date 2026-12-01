@@ -158,7 +158,7 @@ export function unitReqThumbAt(u: UnitReqUi, x: number, y: number): number | nul
 /** Движение взятого бегунка: новое состояние (прокрутка и бегунок). */
 export function unitReqDragTo(u: UnitReqUi, y: number): UnitReqUi {
   if (u.drag === undefined || u.drag === null) return u;
-  const t = unitReqThumb(u), full = SLIDER.h - 2 * KNOB_IN, span = full - t.h, n = u.units.length;
+  const t = unitReqThumb(u), full = SLIDER.h - 2 * KNOB_IN, span = full - t.h, n = u.units.length; // число: отступ бегунка с двух сторон
   const ty = Math.min(Math.max(y - UNITREQ_AT.y - SLIDER.y - u.drag, KNOB_IN), KNOB_IN + span); // Bound
   const yy = span === 0 ? 0 : Math.trunc(((ty - KNOB_IN) * SCALE) / span) & SCALE;
   const range = n - 1 - (PAGE - 1);
