@@ -132,9 +132,15 @@ export interface SceneRun {
 }
 
 /** Повтор сцены портом. `fix` — правка состояния перед прогоном (подмостки, если нужны тесту). */
-export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: World; onEnter?: (s: GameState, prov: number) => void } = {}): Promise<SceneRun> {
-  const rec = sceneRecord(id);
-  const s = loadGame(new Uint8Array(readFileSync(join(sceneDir(id), 'before.tsg'))));
+export async function replayScene(id: string, opts: {
+  mods?: ModuleSet; world?: World; onEnter?: (s: GameState, prov: number) => void;
+  /** Другой каталог сцен и срез (этап 41, кусок Б: work/41-verify-tails/b/scenes, stages/41-verify-tails/out/records-b). */
+  dir?: string; rec?: SceneRecord;
+  /** После каждого кадра провинции: номер кадра по счётчику эталона (подмостки консоли провинции — в свой кадр). */
+  onFrame?: (s: GameState, prov: number, oracleFrame: number) => void;
+} = {}): Promise<SceneRun> {
+  const rec = opts.rec ?? sceneRecord(id);
+  const s = loadGame(new Uint8Array(readFileSync(join(opts.dir ?? sceneDir(id), 'before.tsg'))));
   const provs = [...new Set([...rec.events.filter(e => e.kind === 'inside0' || e.kind === 'enterClick').map(e => (e as any).prov ?? 0),
     ...rec.events.filter(e => e.kind === 'autoEnter').map(() => -1)].filter(p => p >= 0))];
   const enterProvs = rec.steps.filter(st => st.step[0] === 'enter').map(st => st.step[1] as number);
@@ -187,6 +193,7 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     let mhAt: Mh | undefined;
     for (let k = 1; k <= frames; k++) {
       tick([], PROVINCE_FRAME_US);
+      opts.onFrame?.(s, prov, e0 + k);
       for (const at of marks.filter(e => e.frame === e0 + k - ENTRY_LAG)) {
         out.rngTrace.push([`${prov}:${at.kind}@${at.frame}`, s.rng.main.count, at.rng.count]);
       }
