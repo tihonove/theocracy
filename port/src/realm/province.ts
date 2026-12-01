@@ -131,7 +131,7 @@ function cloneClosed(s: GameState, p: Province, old: Man, caste: number, ctx: Si
 /** Province_TransferTribe(prov, from, to, 1) 0x81d6340 в закрытой провинции 📖: командиры (каждый раз голова списка) — отряд
  *  распадается (vslot 0xbc с keepSquad = 0: подчинённые — в конец одиночек `from`, пересчёт без процентов командира), командир
  *  → `to`, затем понижается «до упора» (пока жив и vtable +0xe0 ≠ '*' — Man_CloneAsCaste); затем одиночки так же; постройки
- *  `from` → `to`. Мёртвые (призраки) переходят без понижения. */
+ *  `from` → `to` — у вызывающего (changeOwner). Мёртвые (призраки) переходят без понижения. */
 function transferTribeChain(s: GameState, p: Province, from: number, to: number, ctx: SimContext): void {
   if (from === to) return;
   const src = p.men[from], dst = p.men[to];
@@ -156,7 +156,8 @@ function transferTribeChain(s: GameState, p: Province, from: number, to: number,
     dst.singles.push(m);
     demoteAll(m);
   }
-  for (const b of p.buildings) if (b.tribe === from) setBuildingTribe(b, to);
+  // постройки from → to (FUN_081b0680) здесь не переводятся: единственный вызывающий — changeOwner, который уже перевёл все
+  // постройки провинции в `to` (палатки и дорожные камни — в 10); у Province_TransferTribe это та же строка (этап 39: мёртвая — убрана)
 }
 
 const RUIN_STAGE = 3; // число: стадия картинки «развалины» (cBuilding::vslot59)

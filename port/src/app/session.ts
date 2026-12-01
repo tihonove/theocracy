@@ -583,7 +583,7 @@ export class AppSession {
    *  нажатия нет — кнопка не нажимается заново) и действия (команды ядра — в такт). */
   private repeatActions(r: { state: ShellState; actions: Action[] }): void {
     if (r.state === this.shell && !r.actions.length) return;
-    if (this.sound) for (const u of [...soundInput(this.shell, r.state), ...soundActions(r.actions, this.game?.state ?? null)]) this.sound.ui?.(u, this.game?.state ?? null);
+    if (this.sound) for (const u of [...soundInput(this.shell, r.state), ...soundActions(r.actions)]) this.sound.ui?.(u, this.game?.state ?? null);
     this.shell = r.state;
     for (const a of r.actions) this.act(a);
   }
