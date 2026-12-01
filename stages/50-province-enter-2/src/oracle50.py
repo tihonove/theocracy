@@ -461,7 +461,74 @@ def sqblock2():
         finish(D, s, meta)
 
 
-RUNS = {'ranchfull': ranchfull, 'sqblock2': sqblock2, 'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
+PLUS_CAND = [(698, 267), (699, 270), (697, 264), (700, 273), (726, 273)]   # «+» первой касты МIB ранчо (по panel.png ranchfull)
+
+
+def ranchfull2():
+    """п. 11, попытка 2: как ranchfull (приказ воинам доходит — 41 вход за запись, но внутри не больше 3 из 4), плюс рабы
+    назначены на ранчо (остаются внутри) — свободное место одно, воины его занимают на 5…21 кадр, следующий упирается."""
+    D, s, meta = begin('ranchfull2', scen=('menu', 'prophecy', 'province'))
+    tr = None
+    try:
+        s.live('sleep 1')
+        bl = prov_blds(s)
+        ri = [i for i, b in bl.items() if b['name'] == 'Ranch'][0]
+        b = bl[ri]
+        meta['ranch'] = ri
+        tr = Tracer(s.mem, TF, blds=[ri])
+        p = bring(s, b)
+        meta.update(scrRanch=p, bring=list(BRING_LOG))
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'click {p[0]} {p[1]}', 'sleep 1.5')
+        picks, fr, used = [], [], []
+        for _ in range(4):
+            n0 = len(workers_of(s, ri))
+            for c in PLUS_CAND:
+                s.live(f'click {c[0]} {c[1]}', 'sleep 0.4')
+                if len(workers_of(s, ri)) > n0:
+                    used.append(list(c))
+                    break
+            fr.append(s.mem.frame())
+            picks.append(workers_of(s, ri))
+        meta.update(picks=picks, fPlus=fr, plusAt=used)
+        s.shot('panel')
+        s.live('move 400 560', 'sleep 20')
+        meta['slotsSlaves'] = bld_slots(s.mem, ri)
+        BRING_LOG.clear()
+        s.live('move 320 300')
+        # воины: рамка march — у начального вида; вернуть вид как было (клавишами до 3549, 1978)
+        t0 = time.time()
+        while time.time() - t0 < 20:
+            v = view(s)
+            if v[0] <= 3549 and v[1] >= 1978:
+                break
+            s.live('keydown Left' if v[0] > 3549 else 'keydown Down', 'sleep 0.3', 'keyup Left', 'keyup Down')
+        meta['viewMarch'] = list(view(s))
+        v = view(s)
+        fighters = s.mem.men(fields={'x', 'y', 'tribe', 'caste', 'hp', 'building'})
+        pts = [scr_man(m, v) for m in fighters.values() if m['tribe'] == 0 and m['caste'] in (1, 6, 26, 10, 31, 34)
+               and m['hp'] > 0 and not m['building']]
+        pts = [q for q in pts if 20 < q[0] < 620 and 60 < q[1] < 540]
+        meta['nBox'] = len(pts)
+        boxsel(s, pts)
+        p = bring(s, b)
+        meta['fOrder'] = s.mem.frame()
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'rclick {p[0]} {p[1]}', 'sleep 0.5', 'move 600 590', 'sleep 75')
+        meta['slotsEnd'] = bld_slots(s.mem, ri)
+        escape(s, meta, tr, D)
+        tr = None
+        put(s.save(1), D / 'exit.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        if (s.dir / 'panel.png').exists():
+            put(s.dir / 'panel.png', D / 'panel.png')
+        finish(D, s, meta)
+
+
+RUNS = {'ranchfull2': ranchfull2, 'ranchfull': ranchfull, 'sqblock2': sqblock2, 'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
 
 
 def manifest():
