@@ -94,6 +94,9 @@ describe('п. 16: слоты людей постройки с дырами (AddM
     expect(b.workers).toEqual([788]); // число: хвост — прочь
     expect(removeFromSlots(b, 999)).toBe(false); // число: не было
     expect(removeFromSlots(b, 0)).toBe(false);
+    const h = { workers: [0, 5] }; // число: дыра и человек 5
+    expect(removeFromSlots(h, 0)).toBe(false); // дыра — не человек
+    expect(h.workers).toEqual([0, 5]);
     // ranchfull2 (ранчо 480): [788, 0, 781] → вышел 788 → [0, 0, 781] → вошёл 1618 → [1618, 0, 781] (не в конец)
     const r = { workers: [788, 0, 781] };
     removeFromSlots(r, 788);

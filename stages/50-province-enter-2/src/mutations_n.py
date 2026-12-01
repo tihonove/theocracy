@@ -19,7 +19,7 @@ SL, CO, EC, EP = 'src/core/slots.ts', 'src/core/save/codec.ts', 'src/economy/com
 
 GATE = "    if (w.frame < w.end && !w.goal && !w.leave && !w.stop && ((m.index + w.frame) & GATE_MASK) !== 0) return;"
 STAND = "  if (old <= w.frame || m.doing !== 0 || old !== w.end) w.frame = 0;"
-TOUCH = "  const touch = b ? () => { touched = true; return enterStep(p, m, b, province, ctx); } : undefined;"
+TOUCH = "  const touch = b ? () => enterStep(p, m, b, province, ctx) : undefined;"
 ARRIVE_CHK = "    if (!arrive || !b || freeCell(c.g, n.x, n.y) || !inFootprintOf(c.g, b, n.x, n.y)) { dir = x.dir; return true; }"
 REM = "if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--;"
 REM_OLD = "{ const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }"
@@ -60,7 +60,7 @@ M = [
      'приказ: та же цель — путь не заново', 'QN'),
     ('N23', WK, "  if (w.goal) w.order = true; // Man_CmdToBuilding: приказ — путь заново (mode 1 status 3)\n", "", 'vslot52 не приказ', 'QN'),
     ('N24', WK, "  const order = w.order ? { order: true as const } : {};", "  const order = {};", 'приказ не передаётся шву', 'QN'),
-    ('N25', WK, "  w.order = false;\n  let touched", "  let touched", 'приказ не гасится (каждый кадр заново)', 'QN'),
+    ('N25', WK, "  w.order = false;\n  const touch", "  const touch", 'приказ не гасится (каждый кадр заново)', 'QN'),
     ('N26', WK, "  w.goal = { x: cell.x, y: cell.y }; w.order = true;", "  w.goal = { x: cell.x, y: cell.y };", 'sendToCell не приказ', 'QN'),
     ('N27', WK, "    return; //  выдаст vslot52 в кадр ворот (этап 50, п. 13 ✅ c/walk)",
      "    w.goal = { building: m.workBuilding ?? 0 };\n    return;", 'касание цели — сразу обратно (до правки)', 'QN'),
@@ -69,7 +69,7 @@ M = [
      'DispatchCarriersFor — сразу к цели (до правки)', 'QN'),
     # --- п. 13: TryStep в след цели (StepArrive)
     ('N29', WK, TOUCH, "  const touch = undefined;", 'шов без arrive (касание как шаг)', 'QN'),
-    ('N30', WK, "  if (touched || dir === STEP_WAIT) return;", "  if (dir === STEP_WAIT) return;", 'после касания ещё и шаг', 'QN'),
+    ('N30', WK, "  if (dir === STEP_WAIT) return;\n  if (dir < 0)", "  if (dir < -2) return;\n  if (dir < 0)", 'после касания / ожидания — ещё и шаг', 'QN'),
     ('N31', FR, ARRIVE_CHK, ARRIVE_CHK.replace('freeCell(c.g, n.x, n.y) || ', ''), 'свободная клетка следа — тоже касание', 'QN'),
     ('N32', FR, ARRIVE_CHK, "    if (true) { dir = x.dir; return true; }", 'arrive не зовётся', 'QN'),
     ('N33', FR, "    if (arrive()) return true;", "    if (arrive()) return false;", 'вошёл — TryStep 0', 'QN'),
@@ -123,7 +123,7 @@ M = [
     ('N61', 'src/combat/orders.ts', "  if (b) { " + REM + " }", "  if (b) " + REM_OLD, 'бой, выход по приказу: без дыры', 'QN'),
     ('N62', 'src/combat/enter.ts', "    if (b) { " + REM + " }", "    if (b) " + REM_OLD, 'выход из провинции, «выйти»: без дыры', 'QN'),
     ('N63', 'src/combat/tactics-ops.ts', "      if (b) { " + REM + " }", "      if (b) " + REM_OLD, 'боевой ИИ: без дыры', 'QN'),
-    ('N64', 'src/core/placemen.ts', "    if (b && " + REM, "    if (b && b.workers.indexOf(m.index) >= 0 && (b.workers.splice(b.workers.indexOf(m.index), 1), true) && b.menInside > 0) b.menInside--;",
+    ('N64', 'src/core/placemen.ts', "    if (b && removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--;", "    if (b && b.workers.indexOf(m.index) >= 0 && (b.workers.splice(b.workers.indexOf(m.index), 1), true) && b.menInside > 0) b.menInside--;",
      'расстановка: выселение без дыры', 'QN'),
     ('N65', 'src/economy/men.ts', "  " + REM + " // FUN_081b4220: слот — дыра (этап 50, п. 16)\n  m.building = 0;",
      "  { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }\n  m.building = 0;",

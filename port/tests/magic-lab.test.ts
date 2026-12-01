@@ -116,6 +116,14 @@ describe('состояния этапа и виды', () => {
     expect(nonBlack(f.px)).toBeGreaterThan(800 * 500); // число: кадр почти весь не чёрный
   });
 
+  it('этап 50, п. 16: «внутри» строки пирамиды — по занятым слотам (дыры не в счёт)', async () => {
+    const s = await open(`view=magic-pyramid&state=built/${PYR_IDS[0]}&modules=magic=original&game=pause`);
+    const bld = pyramidOfView(s.state, PROV)!;
+    const b = prov(s).buildings.find(x => x.index === bld)!;
+    const n = b.workers.filter(i => i !== 0).length;
+    b.workers = [0, ...b.workers]; // число: дыра в слоте 0
+    expect(pyramidRows(s.state, PROV, s.params, String).find(r => r.index === bld)!.inside).toBe(n);
+  });
   it.each(PYR_IDS)('%s: вид magic-pyramid с настоящей магией (остальное — заглушки)', async id => {
     const s = await open(`view=magic-pyramid&state=built/${id}&modules=magic=original&game=pause`);
     expect(s.modules.combat.impl).toBe('stub');
