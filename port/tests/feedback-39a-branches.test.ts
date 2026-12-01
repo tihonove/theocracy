@@ -285,3 +285,73 @@ describe('выход без места: постройки нет', () => {
     expect(m.building).toBe(4000); // число: внутри
   });
 });
+
+describe('расстановка: матрица людей пуста в начале (Man_PlaceOnMap по очереди)', () => {
+  async function terrain(s: GameState) {
+    const { provRes } = await import('./lib/province-frames.ts');
+    const { provinceTerrain } = await import('../src/app/terrain.ts');
+    const { screenFiles, screenFromState } = await import('../src/view/province/index.ts');
+    const { res } = await provRes();
+    await res.load(screenFiles(screenFromState(s, HOME).province));
+    return provinceTerrain(res, s.save.game.realm.provinces.items[HOME]);
+  }
+  it('работник этой провинции на карте клетку заранее не занимает: одиночка в его клетке остаётся на месте', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const w = p.men[0].singles.find(m => m.workBuilding === 629 && m.building === 0 && m.x !== 0xffff)!; // число: раб лесопилки на карте
+    const lone = p.men[0].singles.find(m => !m.workBuilding && !m.building && m.caste !== SLAVE && m.x !== 0xffff)!;
+    lone.x = w.x; lone.y = w.y;
+    placeVoidMen(s.save, HOME, t, undefined, { takeWorker: (b, m) => { m.building = b.index; return true; }, menReach: () => true });
+    expect([lone.x, lone.y]).toEqual([w.x, w.y]); // проходы ставят одиночку первым — клетка свободна
+  });
+  it('мёртвый работник, не взятый в постройку, клетку не занимает (Man_PlaceOnMap: только живой)', async () => {
+    const run = async (dead: { x: number; y: number } | null) => {
+      const s = loadSave('5-core/saves/s6-year/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+      const slaves = p.men[0].singles.filter(m => m.caste === SLAVE && m.workBuilding === 629); // число: рабы лесопилки
+      const d = slaves[0], first = slaves[1];
+      d.cur[0] = 0; d.building = 0; d.x = dead?.x ?? 0xffff; d.y = dead?.y ?? 0xffff; // число: мёртвый; без места — 0xffff
+      placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => false, menReach: () => true });
+      return { x: first.x, y: first.y };
+    };
+    const base = await run(null); // мёртвый без места: второй раб — в клетке T у лесопилки
+    expect(await run(base)).toEqual(base); // мёртвый лежит в T — T не занята
+  });
+});
+
+describe('расстановка: ещё ветки ядра (мёртвые, режим без шва экономики, подчинённые из постройки)', () => {
+  async function terrain(s: GameState) {
+    const { provRes } = await import('./lib/province-frames.ts');
+    const { provinceTerrain } = await import('../src/app/terrain.ts');
+    const { screenFiles, screenFromState } = await import('../src/view/province/index.ts');
+    const { res } = await provRes();
+    await res.load(screenFiles(screenFromState(s, HOME).province));
+    return provinceTerrain(res, s.save.game.realm.provinces.items[HOME]);
+  }
+  it('мёртвый работник, не взятый в постройку, получает место у неё (FUN_081ce810 без проверки «жив»), но клетку не занимает', async () => {
+    const s = loadSave('5-core/saves/s6-year/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const d = p.men[0].singles.find(m => m.caste === SLAVE && m.workBuilding === 629)!; // число: раб лесопилки
+    d.cur[0] = 0; d.building = 629; // число: мёртвый внутри (выселяется)
+    placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => false, menReach: () => true });
+    expect(d.x).not.toBe(0xffff); // число: место есть
+    expect([d.voidPosReason, d.unk100]).toEqual([3, 0]); // число: «стоит»
+  });
+  it('без шва экономики (по-старому): работник этой провинции без места (из Realm, причина 1) ставится проходом по касте', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const w = p.men[0].singles.find(m => m.workBuilding === 629 && m.building === 0)!; // число: раб лесопилки на карте
+    w.x = 0xffff; w.y = 0xffff; w.voidPosReason = 1; // число: без места, причина 1
+    placeVoidMen(s.save, HOME, t);
+    expect(w.x).not.toBe(0xffff); // число: поставлен
+  });
+  it('шов экономики есть: подчинённый из постройки встаёт только через PlaceInferior — клетку у постройки не занимает', async () => {
+    const run = async (inside: boolean) => {
+      const s = loadSave('5-core/saves/s6-year/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+      const l = p.men[0], g = l.groups[0];
+      const member = l.singles.find(m => !m.workBuilding && !m.building && m.caste !== SLAVE)!;
+      l.singles.splice(l.singles.indexOf(member), 1); g.members.push(member);
+      if (inside) { member.building = 629; p.buildings.find(b => b.index === 629)!.workers.push(member.index); } // число: лесопилка
+      const first = l.singles.find(m => m.caste === SLAVE && m.workBuilding === 629)!; // число: первый раб лесопилки
+      placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => false, formPos: () => ({ x: 60, y: 300 }), menReach: () => true }); // число: клетка строя
+      return { x: first.x, y: first.y };
+    };
+    expect(await run(true)).toEqual(await run(false));
+  });
+});
