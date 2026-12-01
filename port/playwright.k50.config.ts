@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 const port = Number(process.env.E2E_PORT ?? 5188);
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: /feedback-50-game\.spec\.ts/,
+  testMatch: /feedback-50-(game|n-game)\.spec\.ts/, // этап 50: К (п. 10) и Н (п. 16)
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 }, baseURL: `http://localhost:${port}` },
   webServer: [{ command: `npx vite --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false }],

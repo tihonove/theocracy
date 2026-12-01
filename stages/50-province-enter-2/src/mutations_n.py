@@ -9,7 +9,7 @@ SETS = {
         'feedback-39a', 'feedback-39a-branches', 'feedback-39a-reach', 'feedback-39a-school', 'feedback-39a-states', 'feedback-39b',
         'feedback-39c', 'feedback-39c-oracle', 'feedback-39c-pipe', 'feedback-39c-states', 'placemen', 'economy-buildings', 'economy-place',
         'feedback-37', 'feedback-36b', 'combat-move', 'combat-economy-route', 'feedback-50-k', 'feedback-50-hutwait', 'feedback-50-ranchfull',
-        'save', 'economy-panels', 'panels-v2-nm')] + [T + 'feedback-50-mut'],
+        'save', 'economy-panels', 'panels-v2-nm', 'ai-men', 'magic-lab')] + [T + 'feedback-50-mut'],
     'WIDE': [T + 'economy-', T + 'combat-', T + 'feedback-3', T + 'ai-', T + 'realm-', T + 'sound/', T + 'app-', T + 'panels-',
              T + 'playthrough/play-chain', T + 'magic-', T + 'missions-'],
 }
