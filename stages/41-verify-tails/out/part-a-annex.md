@@ -132,3 +132,15 @@ e2e `port/tests/e2e/verify-41a-annex-game.spec.ts`.
 - e2e призрака неквадратной постройки (16а) не делался: сверка с эталоном невозможна без кадра призрака эталона; критерий
   «что видит играющий» для 16а закрыт юнит-тестом места.
 - Р-ГСЧ визита и выбор Comm1 тактическим ИИ на входе — этапы 42/50 (бой и вход кадр в кадр).
+
+## Что гонял (2026-12-01)
+- `npx tsc --noEmit -p .` — чисто.
+- `verify-41a`, `verify-41a-annex`, `missions-records-province` — зелёные; мутации из таблицы — красные.
+- Сторожа: `balance-constants`, `boundaries` — 15/15. «Не сломать», которых касались правки: `combat-rng-exact`,
+  `combat-capture(-oracle)`, `ai-tactics-surrender`, `feedback-35a`, `late-missions`, `late-spain`, `late-end`, `late-fixes`,
+  `realm-autobattle`, `realm-diplomacy`, `realm-oracle-battles`, `realm-oracle-diplomacy`, `realm-commands`, `missions-records`,
+  `tent-hand`, `tent-frames`, `economy-place`, `province-unit`, `feedback-39a` — зелёные; лаборатория (`battle-exact-lab`,
+  `magic-exact-lab`, …-lab) — 735/735.
+- e2e `verify-41a-annex-game.spec.ts` (`E2E_PORT=5192`) — 2/2 зелёные. Сверяет касты, которые видит играющий; они верны и до
+  правки (правка — постройки/поля места), т. е. e2e — проверка ответа на замечание 13, а не регрессия правки (её ловит node-тест).
+- Полный `npm run check` не гонял (по брифу — менеджер).
