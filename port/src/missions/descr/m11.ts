@@ -4,7 +4,7 @@ import { alive } from '../people.ts';
 import { CASTE, ITEM, dropItem, manByIndex, menIn, placeHero, placeManCfg } from '../body.ts';
 import { BASE, activate, briefing, changeOwner, failOnLeave, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
 import { buildTargets, captureTargets, targetsLeft } from './targets.ts';
-import { editMap, fogOnMap, manToCell, type MapCellEdit } from '../../core/index.ts';
+import { editMap, fogOnMap, manStep, manToCell, type MapCellEdit } from '../../core/index.ts';
 
 const HERO = { x: 0x47, y: 0x13a, id: 0x11 }; // число: герой каста 0x23 игрока в (0x47, 0x13a), имя 0x11 (Start 0x821dac0)
 const MARK = 1; // число: man+0x28 & 1 — отмеченные люди (метка карты: жрецы Pyrama2 в init.dat ✅ сохранение)
@@ -13,21 +13,23 @@ const AXE_AT = { x: 0xa4, y: 0x98 }; // число: cMI_Axe_of_Flame на зем
 /** Тайлы стены (Check 0x821e130), по очереди 📖. */
 const WALL_TILES: readonly (readonly [number, number])[] = [[0x27, 99], [0x26, 100], [0x27, 100], [0x27, 101]]; // число: тайлы стены
 const WALL_FIRE_COUNTER = 10; // число: cWallDestruct::vslot2 0x8215b00 — счётчик +0x10 == 10 → FUN_08215c30
+const NEIGHBOURS = [0, 1, 2, 3, 4, 5, 6, 7]; // число: 8 соседей — таблица prov+0x400bc (смещения направлений 0…7)
 const MAN_X = 3; // число: клетка карты = 3 клетки людей по x и y (cProvince, специальная клетка — placemen.ts)
 
 /** Check 0x821e130, по тайлам стены по очереди: в тайле есть люди игрока — u32 [6] клетки карты >> 4·игрок & 0xf ≠ 0 (счётчик
  *  людей племени в клетке, который ведёт cProvince::Appear 0x81d1a80: += 1 << 4·племя; ✅ этап 41 — u32 [6] в памяти эталона =
  *  людям на карте по клеткам, tests/verify-41g-fog.test.ts; это не туман: до этапа 41 порт считал его «тайл открыт игроку» ❓ и
  *  не проверял), и человек с cMI_Symbol_of_Power (0x2f) в items[0]/items[1] (любого племени) — в центральной клетке тайла или в
- *  8 соседних (таблица prov+0x400bc ❓ — порт берёт клетки людей ±1 от центра; центр тайла (x, y) — (3x + (~y & 1), 3y), как
- *  особая клетка placemen.ts ❓). */
+ *  8 соседних по направлениям 0…7 (таблица prov+0x400bc — смещения направлений ✅ этап 41 d-wall: память эталона; до этапа
+ *  порт брал «±1 по x и y» ❓ — с (x±1, y∓1) не тех и без (x, y±2)); центр тайла (x, y) — (3x + (~y & 1), 3y) 📖. */
 function keyAtWall(c: MCtx): boolean {
   const all = province(c).men.flatMap(menIn).filter(alive);
   const men = all.filter(m => m.items.slice(0, 2).some(it => it.type === ITEM.Symbol_of_Power)); // число: два слота
   for (const [tx, ty] of WALL_TILES) {
     if (!all.some(m => m.tribe === player(c) && fogOnMap(m) && sameTile(manToCell(m.x, m.y), tx, ty))) continue; // число: u32 [6] — племя игрока
     const cx = tx * MAN_X + (~ty & 1), cy = ty * MAN_X;
-    if (men.some(m => Math.abs(m.x - cx) <= 1 && Math.abs(m.y - cy) <= 1)) return true;
+    const cells = [{ x: cx, y: cy }, ...NEIGHBOURS.map(d => manStep(cx, cy, d))];
+    if (men.some(m => cells.some(q => q.x === m.x && q.y === m.y))) return true;
   }
   return false;
 }
