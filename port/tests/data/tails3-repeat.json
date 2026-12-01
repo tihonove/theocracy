@@ -1,0 +1,269 @@
+{
+ "source": "этап 40, кусок В: замеры эталона (stages/40-shell-tails-3/src/m_epm.py, m_drop.py, m_box.py; сырьё — work/40-shell-tails-3/*.json*)",
+ "epm": {
+  "spec": "cVOBldMen FUN_080f5020: память эталона rv (5, 750, 40, 3000), b3 = 1; пирамида a-pyr, speed 1 (кадр 33 мс)",
+  "rows": [
+   {
+    "hold_ms": 60,
+    "armed_ms": 170,
+    "k_max": 5,
+    "left": 1,
+    "inside_before": 6
+   },
+   {
+    "hold_ms": 250,
+    "armed_ms": 263,
+    "k_max": 8,
+    "left": 4,
+    "inside_before": 5
+   },
+   {
+    "hold_ms": 150,
+    "armed_ms": 164,
+    "k_max": 5,
+    "left": 1,
+    "inside_before": 9
+   },
+   {
+    "hold_ms": 200,
+    "armed_ms": 230,
+    "k_max": 7,
+    "left": 3,
+    "inside_before": 9
+   },
+   {
+    "hold_ms": 300,
+    "armed_ms": 197,
+    "k_max": 6,
+    "left": 2,
+    "inside_before": 9
+   },
+   {
+    "hold_ms": 400,
+    "armed_ms": 289,
+    "k_max": 9,
+    "left": 5,
+    "inside_before": 9
+   },
+   {
+    "hold_ms": 120,
+    "armed_ms": 100,
+    "k_max": 3,
+    "left": 1,
+    "inside_before": 9
+   },
+   {
+    "hold_ms": 250,
+    "armed_ms": 230,
+    "k_max": 7,
+    "left": 3,
+    "inside_before": 9
+   }
+  ]
+ },
+ "drop": {
+  "spec": "cVOManIcon «−» (сообщение 0x45 + каста): память эталона rv (4, 50, 20, 10000), b3 = 1; сохранение a-pyr + 40 рабов консолью (man slave 0 40), Alt+s — все рабы, speed 1",
+  "rows": [
+   {
+    "hold_ms": 60,
+    "armed_ms": 66,
+    "k_max": 2,
+    "acc_before": 0,
+    "acc_after": 0,
+    "dropped": 1
+   },
+   {
+    "hold_ms": 150,
+    "armed_ms": 155,
+    "k_max": 5,
+    "acc_before": 0,
+    "acc_after": 50,
+    "dropped": 1
+   },
+   {
+    "hold_ms": 250,
+    "armed_ms": 136,
+    "k_max": 4,
+    "acc_before": 50,
+    "acc_after": 50,
+    "dropped": 1
+   },
+   {
+    "hold_ms": 350,
+    "armed_ms": 329,
+    "k_max": 10,
+    "acc_before": 50,
+    "acc_after": 75,
+    "dropped": 7
+   },
+   {
+    "hold_ms": 450,
+    "armed_ms": 466,
+    "k_max": 14,
+    "acc_before": 75,
+    "acc_after": 55,
+    "dropped": 11
+   },
+   {
+    "hold_ms": 200,
+    "armed_ms": 197,
+    "k_max": 6,
+    "acc_before": 55,
+    "acc_after": 76,
+    "dropped": 3
+   },
+   {
+    "hold_ms": 120,
+    "armed_ms": 197,
+    "k_max": 6,
+    "acc_before": 76,
+    "acc_after": 97,
+    "dropped": 3
+   },
+   {
+    "hold_ms": 300,
+    "armed_ms": 265,
+    "k_max": 8,
+    "acc_before": 97,
+    "acc_after": 26,
+    "dropped": 5
+   }
+  ]
+ },
+ "trash": {
+  "spec": "cVOValueBox (vtable 0x08314660) Trash строки Stored 780 (a-pyr, Province Info), ▲: F кадров экрана Province Info → Δ",
+  "rows": [
+   {
+    "sleep_ms": 0,
+    "F": 0,
+    "by": "счётчик кадров",
+    "delta": 1,
+    "max": 780
+   },
+   {
+    "sleep_ms": 5,
+    "F": 2,
+    "by": "d,w",
+    "delta": 1,
+    "max": 780
+   },
+   {
+    "sleep_ms": 10,
+    "F": 5,
+    "by": "d,w",
+    "delta": 2,
+    "max": 780
+   },
+   {
+    "sleep_ms": 20,
+    "F": 5,
+    "by": "d,w",
+    "delta": 2,
+    "max": 780
+   },
+   {
+    "sleep_ms": 30,
+    "F": 3,
+    "by": "d,w",
+    "delta": 1,
+    "max": 780
+   },
+   {
+    "sleep_ms": 50,
+    "F": 12,
+    "by": "счётчик кадров",
+    "delta": 3,
+    "max": 780
+   },
+   {
+    "sleep_ms": 80,
+    "F": 25,
+    "by": "d,w",
+    "delta": 10,
+    "max": 780
+   },
+   {
+    "sleep_ms": 120,
+    "F": 59,
+    "by": "счётчик кадров",
+    "delta": 270,
+    "max": 780
+   },
+   {
+    "sleep_ms": 150,
+    "F": 37,
+    "by": "d,w",
+    "delta": 37,
+    "max": 780
+   },
+   {
+    "sleep_ms": 200,
+    "F": 61,
+    "by": "счётчик кадров",
+    "delta": 292,
+    "max": 780
+   },
+   {
+    "sleep_ms": 40,
+    "F": 16,
+    "by": "d,w",
+    "delta": 5,
+    "max": 780
+   },
+   {
+    "sleep_ms": 60,
+    "F": 30,
+    "by": "d,w",
+    "delta": 16,
+    "max": 780
+   }
+  ]
+ },
+ "tharm1": {
+  "spec": "cVOValueBox (vtable 0x08314660) груза Tharm1 (trade-seven, отряд L, мясо: предел 175), ▲: F → Δ",
+  "rows": [
+   {
+    "sleep_ms": 0,
+    "F": 0,
+    "by": "счётчик кадров",
+    "delta": 1,
+    "max": 175
+   },
+   {
+    "sleep_ms": 10,
+    "F": 2,
+    "by": "d,w",
+    "delta": 1,
+    "max": 175
+   },
+   {
+    "sleep_ms": 30,
+    "F": 9,
+    "by": "d,w",
+    "delta": 3,
+    "max": 175
+   },
+   {
+    "sleep_ms": 50,
+    "F": 25,
+    "by": "счётчик кадров",
+    "delta": 10,
+    "max": 175
+   },
+   {
+    "sleep_ms": 80,
+    "F": 33,
+    "by": "счётчик кадров",
+    "delta": 22,
+    "max": 175
+   },
+   {
+    "sleep_ms": 100,
+    "F": 61,
+    "by": "счётчик кадров",
+    "delta": 175,
+    "max": 175
+   }
+  ]
+ }
+}
