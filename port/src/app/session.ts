@@ -207,6 +207,9 @@ export class AppSession {
   realmUs = 0;
   /** Полоса Realm (сам cRealm — cVOProvMsgBar, FUN_081fc4b0): сообщений Realm порт в неё не кладёт ❓, только подсказку. */
   realmBar: MsgBar = msgBarEmpty();
+  /** Строка карты cBigMap +0x50: провинция под курсором в последнем событии указателя над картой (сообщение 1; окно открыто —
+   *  не обновляется). null — HTLE_RealmMap. */
+  realmMapProv: number | null = null;
   private realmPtr: { x: number; y: number } | null = null;
   private realmFor: object | null = null;
   /** Ключ кадра для пульса подсветки: цвета подсвеченных провинций (меняются со временем). */
@@ -216,16 +219,18 @@ export class AppSession {
     return v ? v.provinces.filter(p => p.highlight).map(p => realmPulseRgb(p.highlight, v.pulseUs ?? 0).join(',')).join(';') : '';
   }
   /** GetHelpText фокуса экрана Realm (app/realm-help.ts). */
-  realmHelp(): HelpRef | null | undefined {
+  realmHelp(): HelpRef | null {
     if (!this.game) return null;
-    const rp = this.shell.realmPanels, rc = this.realmPanelCtx();
-    if (rp && rc && realmPanelOpen(rp)) { // окно — модально: его объекты (realmWindowHelpAt)
-      const top = realmPanelStack(rp).at(-1)!;
-      const ctx = realmPanelCtx(rc, top.province, null, top.pressed);
-      return realmWindowHelpAt({ panel: top.panel, ctx, trade: rp.trade }, this.shell.pointer.x, this.shell.pointer.y);
+    const rp = this.shell.realmPanels, rc = this.realmPanelCtx(), p = this.shell.pointer;
+    const open = !!(rp && rc && realmPanelOpen(rp));
+    if (open) { // верхнее окно — его объекты; вне окна — объекты под ним (полоса, кнопки, карта со застывшей строкой)
+      const top = realmPanelStack(rp!).at(-1)!;
+      const w = realmWindowHelpAt({ panel: top.panel, ctx: realmPanelCtx(rc!, top.province, null, top.pressed), trade: rp!.trade }, p.x, p.y);
+      if (w !== undefined) return w;
     }
     const v = this.realmView(), st = this.game.state, tribe = st.save.game.tribes[playerTribeOf(st)];
-    return realmHelpAt({ res: this.res, mana: tribe?.mana ?? [], provinceAt: (x, y) => (v ? realmProvinceAt(this.res, v, x, y) : null) }, this.shell.pointer.x, this.shell.pointer.y);
+    return realmHelpAt({ res: this.res, mana: tribe?.mana ?? [], provinceAt: (x, y) => (v ? realmProvinceAt(this.res, v, x, y) : null),
+      ...(open ? { frozenMap: this.realmMapProv } : {}) }, p.x, p.y);
   }
   /** Кадр цикла Realm FUN_081a67a0: сообщение 0x40 карте (cBigMap::vslot2 0x81a96f0) — пока окна Realm нет (окна модальны). */
   private realmFrame(): void {
@@ -235,13 +240,15 @@ export class AppSession {
     const v = this.realmView(), p = this.shell.pointer;
     // полоса: Process 0x40, затем подсказка фокуса (цикл FUN_081a67a0: курсор сдвинулся или сообщений нет) ❓ порядок — как провинция
     const moved = !this.realmPtr || this.realmPtr.x !== p.x || this.realmPtr.y !== p.y;
+    const open = !!(rp && realmPanelOpen(rp));
+    const onMap = p.y >= mapOrigin(this.res).y && p.y < this.frame.height - this.res.image(REALM_BOTTOM).height && p.x >= 0 && p.x < this.frame.width; // прямоугольник cBigMap
+    if (!open && onMap) this.realmMapProv = v ? realmProvinceAt(this.res, v, p.x, p.y) : null; // сообщение 1 карте (модальное окно его не пускает)
     if (!(rp && (rp.info !== null || rp.tradeInfo != null))) { // Province Info — свой экран и своя полоса (FUN_0807b7e0): цикл Realm стоит
-      const h = this.realmHelp();
-      this.realmBar = msgBarHover(msgBarTick(this.realmBar), h ?? null, moved, h !== undefined);
+      // окно открыто — Process полосы (0x40, ProcessTree) не доходит: +0x84 стоит ✅ память c1-t0; подсказка (цикл) — ставится
+      this.realmBar = msgBarHover(open ? this.realmBar : msgBarTick(this.realmBar), this.realmHelp(), moved);
       this.realmPtr = { ...p };
     }
-    if (rp && realmPanelOpen(rp)) return;
-    const onMap = p.y >= mapOrigin(this.res).y && p.y < this.frame.height - this.res.image(REALM_BOTTOM).height && p.x >= 0 && p.x < this.frame.width; // прямоугольник cBigMap
+    if (open) return;
     this.realmHover = realmHoverStep(this.realmHover, v && onMap ? realmProvinceAt(this.res, v, p.x, p.y) : null);
   }
 

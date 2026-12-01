@@ -63,9 +63,15 @@ describe('экран Realm в приложении: подсветка и пол
     expect(app.realmBar.help).toBe(app.res.str('HTLE_GoThereAndWait')); // кнопка 1
     await t3Do(app, 'move 300 140', 'sleep 0.3');
     expect(app.realmBar.help).toBeNull(); // фон окна: +0x50 = 0
-    // вне окна — фокуса нет (окно модально): строка не меняется
+    // вне окна фокус — карта под окном, но её строка застыла (сообщение 1 до карты не доходит): имя 32, где был правый щелчок
     await t3Do(app, 'move 600 400', 'sleep 0.3');
-    expect(app.realmBar.help).toBeNull();
+    expect(app.realmBar.help).toBe(app.res.str('provincename_32'));
+    await t3Do(app, 'move 91 12', 'sleep 0.3'); // кнопки верхней полосы — живые
+    expect(app.realmBar.help).toBe(app.res.str('HTLE_ExitGame'));
+    // Process полосы (0x40) под модальным окном не идёт: +0x84 («та же строка») стоит ✅ память c1-t0 (518 во всех кадрах)
+    const same = app.realmBar.same, clock = app.realmBar.clock;
+    await t3Do(app, 'sleep 1');
+    expect([app.realmBar.same, app.realmBar.clock]).toEqual([same, clock]);
     expect(realmHoverLit(app.realmHover)).toBe(32);
   }, 120_000);
 

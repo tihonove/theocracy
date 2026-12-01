@@ -68,12 +68,16 @@ export interface RealmHelpCtx {
   mana: readonly number[];
   /** Провинция под точкой карты (FUN_081f8f40; null — 0xff). */
   provinceAt(x: number, y: number): number | null;
+  /** Строка карты +0x50 застыла (окно Realm открыто): провинция, что была под курсором в последнем сообщении 1 карте (null —
+   *  HTLE_RealmMap); undefined — живая (окна нет). */
+  frozenMap?: number | null;
 }
 
-/** Строка карты cBigMap (vslot2 0x81a96f0, сообщение 1): провинция под курсором — её имя FUN_081d4ee0 → FUN_081fcb70
- *  (provincename_<номер>), иначе HTLE_RealmMap. */
+/** Строка карты cBigMap +0x50 (vslot2 0x81a96f0, сообщение 1 — событие указателя над картой): провинция под курсором — её имя
+ *  FUN_081d4ee0 → FUN_081fcb70 (provincename_<номер>), иначе HTLE_RealmMap. Пока открыто окно (модально: ProcessTree событие до
+ *  карты не несёт), строка застывает, а фокус (RefreshFocus) по-прежнему находит карту — в полосе прежнее имя ✅ сетка c1-t0. */
 export function realmMapHelp(c: RealmHelpCtx, x: number, y: number): HelpRef {
-  const p = c.provinceAt(x, y);
+  const p = c.frozenMap !== undefined ? c.frozenMap : c.provinceAt(x, y);
   return p === null ? ref(c.res, 'HTLE_RealmMap') : ref(c.res, `provincename_${p}`);
 }
 
@@ -145,8 +149,9 @@ export function tradeHelpAt(c: PanelCtx, u: TradeUi, x: number, y: number): Help
 }
 
 /**
- * Подсказка верхнего окна Realm под точкой; undefined — точка вне окна: окно модально (+0x6e = 1) — фокуса вне него нет ❓
- * (полоса не меняется). Окно торговли — дерево tradeHelpAt; прочие окна — строки кнопок (`button.help`), иначе строки нет.
+ * Подсказка верхнего окна Realm под точкой; undefined — точка вне окна: фокус (cIntuition::RefreshFocus) находит объекты под
+ * окном — полосу, кнопки, карту (её строка застыла) ✅ сетка c1-t0. Окно торговли — дерево tradeHelpAt; прочие окна — строки
+ * кнопок (`button.help`), иначе строки нет.
  */
 export function realmWindowHelpAt(top: { panel: Panel; ctx: PanelCtx; trade?: TradeUi | null }, x: number, y: number): HelpRef | null | undefined {
   const r = top.panel.rect;
