@@ -130,8 +130,9 @@ describe('метрики хозяйства (этап 44: пороги 44-1…44
     expect(y1.tribes.map(r => r.tribe)).toEqual([1, 2, 3, 4, 5]);
     expect(y1.tribes.map(r => r.people)).toEqual(w.rows[1].tribes.slice(1, 6).map(r => r.people)); // число: племена 1…5
     expect(y1.tribes.some(r => r.born > 0)).toBe(true); // экономика ведёт свои провинции — рождаются
-    // пустое хозяйство: никого не назначено — работающих построек нет, на пределе склада нечего считать
-    expect(y1.tribes.every(r => r.staffed.food === 0 && r.capped.den === 0)).toBe(true);
+    // правила хозяйства (этап 44): у каждого племени работают постройки еды — пары «на пределе склада» считаются
+    expect(y1.tribes.every(r => r.staffed.food > 0 && r.capped.den > 0)).toBe(true);
+    expect(m.start!.tribes.every(r => r.staffed.food === 0)).toBe(true); // старт — до первого решения хозяйства
     const md = econTable(m).split('\n');
     expect(md).toHaveLength(2 + 10); // число: шапка + 5 племён × (старт, год 1)
     expect(md[2]).toMatch(/^\| старт \| 1 \| 7 \|/);

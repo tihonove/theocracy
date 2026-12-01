@@ -4,7 +4,8 @@
 
 import type { ModuleRegistry } from './core/index.ts';
 import {
-  costOf, foodEaters, originalEconomy, playerOnly, roomOf, specOf, storeFreeSpace, withPeople, type EconomyRuns,
+  costOf, foodEaters, mapFlags, monthlyRate, originalEconomy, placeError, playerOnly, prodTimes, roomOf, specOf, storeFreeSpace,
+  withPeople, type EconomyRuns,
 } from './economy/index.ts';
 import { C, R } from './economy/ids.ts';
 import { originalCombat } from './combat/index.ts';
@@ -48,6 +49,17 @@ export const AI2_RULES: Rules = {
   },
   eatPerDay: p => foodEaters(p).reduce((a, b) => a + b, 0), // FoodWindow_RecalcBalance: сытость 1 в сутки на едока
   storeFree: (p, params) => storeFreeSpace(p, params),
+  // выработка по формуле панели (monthlyRate: без рабов — 0; ювелирка и шахты — без рецепта и запаса)
+  rate(type, slaves, masters, params) {
+    const t = prodTimes({ type } as Parameters<typeof prodTimes>[0], params);
+    return t ? monthlyRate(t.tS, t.tM, slaves, masters) : 0;
+  },
+  // проверка места — cBuilding::vslot5 (placeError экономики, с полями карты у построек ИИ), как у команды build
+  placer(s, province, terrain, params) {
+    const p = s.save.game.realm.provinces.items[province];
+    const flags = mapFlags(terrain, p);
+    return (type, x, y, tribe) => placeError(s as Parameters<typeof placeError>[0], p, { type, x, y, tribe }, terrain, flags, params);
+  },
 };
 
 export const AI2_ENV: Ai2Env = { locked: missionLocked, rules: AI2_RULES };

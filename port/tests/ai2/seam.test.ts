@@ -67,14 +67,18 @@ describe('составная реализация (делегат-шпион)', 
     expect(OWN_TRIBES).toBe(6);
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(t => isOwnTribe(s, t))).toEqual([false, true, true, true, true, true, false, false]);
   });
-  it('think: 1…5 — свой (пустой, делегата не спрашивает), 6, 7 — делегат как есть', () => {
-    const s = done(start()), { d, calls } = spy(), m = ownAi(d), ctx = ctxOf();
+  it('think: 1…5 — свой (делегата не спрашивает), 6, 7 — делегат как есть', () => {
+    const s = done(start()), { d, calls } = spy(), m = ownAi(d, () => []), ctx = ctxOf();
     for (const t of [1, 2, 3, 4, 5]) expect(m.think({ tribe: t, state: s, memory: s.save.game.empireAI[t] }, ctx)).toEqual([]);
     expect(calls).toEqual([]);
     expect(m.think({ tribe: 6, state: s, memory: null }, ctx)).toEqual([{ type: 'aiEmpireStep', tribe: 6 }]);
     expect(m.think({ tribe: 7, state: s, memory: null }, ctx)).toEqual([{ type: 'aiEmpireStep', tribe: 7 }]);
     expect(calls).toEqual(['think 6', 'think 7']);
-    expect(ownThink({ tribe: 1, state: s, memory: null }, ctx)).toEqual([]);
+    // правила хозяйства (этап 44) — только команды игрока своего племени, делегата не спрашивают
+    const own = ownAi(d);
+    for (const t of [1, 2, 3, 4, 5]) for (const c of own.think({ tribe: t, state: s, memory: s.save.game.empireAI[t] }, ctx)) expect(dishonest(c, t)).toBeNull();
+    for (const c of ownThink({ tribe: 1, state: s, memory: null }, ctx)) expect(dishonest(c, 1)).toBeNull();
+    expect(calls).toEqual(['think 6', 'think 7']);
   });
   it('команды: шов «армии числом» своих племён не исполняется (шаг автомата — «не исполнено»), у 6, 7 и прочие — делегату', () => {
     const s = start(), { d, calls } = spy(), m = ownAi(d), ctx = ctxOf();

@@ -44,8 +44,36 @@ export interface SchoolObservation {
   free: number;
 }
 
+/** Своя неснесённая постройка — для расстановки людей (province.ts): назначено по кастам, что делает. */
+export interface BuildingObservation {
+  building: number; type: number; chain: Chain;
+  /** Производимый ресурс (RESOURCE_NAMES) и каста мастера; null — нет. */
+  resource: number | null; master: number | null;
+  room: number;
+  /** Строится. */
+  construction: boolean;
+  /** Ещё нужно на стройку по ресурсам (needLeft); у готовой — нули. */
+  needLeft: number[];
+  /** Назначено (assignedMen) по кастам — копия. */
+  assigned: number[];
+  /** Своя кладовая добывающей полна (запас ресурса ≥ вместимости). */
+  full: boolean;
+  /** Месторождение шахты выработано (deposit 0). */
+  exhausted: boolean;
+  /** Изучаемая каста школы; не школа — null. */
+  educates: number | null;
+}
+
 export interface ProvinceObservation {
   index: number;
+  /** Игрок сейчас в этой провинции (открытый экран) — её люди под его глазами и боем. */
+  open: boolean;
+  /** Типы построек, разрешённые в провинции (globalTable ≠ 0 — те же кнопки панели построек у игрока). */
+  enabled: number[];
+  /** Свои неснесённые постройки по порядку списка. */
+  buildings: BuildingObservation[];
+  /** Работники без назначения (одиночки-работники, workBuilding = 0) по кастам: номер касты → число (только ненулевые). */
+  idle: Record<number, number>;
   /** Живые люди племени (в списках провинции). */
   people: number;
   /** По кастам: номер касты → число (только ненулевые). */
@@ -92,12 +120,19 @@ export function observeProvince(s: Readonly<GameState>, tribe: number, index: nu
   const rule = (b: Building) => rules.building(b.type, params);
   const byHandle = new Map(p.buildings.map(b => [b.index, b] as const));
 
+  const buildings: BuildingObservation[] = [];
   const chains = Object.fromEntries(CHAINS.map(c => [c, emptyChain()])) as Record<Chain, ChainObservation>;
   const freeJobs: Partial<Record<Chain, number>> = {};
   const construction: ConstructionObservation[] = [], schools: SchoolObservation[] = [];
   for (const b of p.buildings) {
     if (b.tribe !== tribe || isDemolished(b)) continue;
     const r = rule(b), ch = chains[r.chain];
+    buildings.push({
+      building: b.index, type: b.type, chain: r.chain, resource: r.resource, master: r.master, room: r.room,
+      construction: !!b.underConstruction, needLeft: b.underConstruction ? [...b.needLeft] : b.needLeft.map(() => 0),
+      assigned: [...b.assignedMen], full: r.resource !== null && !b.underConstruction && b.stock[r.resource] >= b.capacity,
+      exhausted: b.deposit === 0, educates: b.school ? b.school.educatedCaste : null,
+    });
     if (b.underConstruction) { ch.building++; construction.push({ building: b.index, type: b.type, chain: r.chain, left: sum(b.needLeft) }); continue; }
     const workers = sum(b.assignedMen);
     ch.built++; ch.room += r.room; ch.workers += workers;
@@ -110,6 +145,7 @@ export function observeProvince(s: Readonly<GameState>, tribe: number, index: nu
   const byCaste: Record<number, number> = {};
   const occupation: Occupation = { work: 0, study: 0, squad: 0, idle: 0 };
   let people = 0, idleSlaves = 0;
+  const idle: Record<number, number> = {};
   const l = p.men[tribe];
   if (l) {
     for (const g of l.groups) for (const m of [g.leader, ...g.members]) if (live(m)) { people++; occupation.squad++; byCaste[m.caste] = (byCaste[m.caste] ?? 0) + 1; }
@@ -117,6 +153,7 @@ export function observeProvince(s: Readonly<GameState>, tribe: number, index: nu
       if (!live(m)) continue;
       people++;
       byCaste[m.caste] = (byCaste[m.caste] ?? 0) + 1;
+      if (m.workBuilding === 0) idle[m.caste] = (idle[m.caste] ?? 0) + 1; // свободен для стрелок панели (assignWorkers)
       const wb = m.workBuilding ? byHandle.get(m.workBuilding) : undefined;
       if (!wb) { occupation.idle++; if (m.caste === SLAVE) idleSlaves++; }
       else if (STUDY.has(rule(wb).chain)) occupation.study++;
@@ -127,8 +164,10 @@ export function observeProvince(s: Readonly<GameState>, tribe: number, index: nu
   const stock = provinceStock(p), st = storage(p);
   const eatPerDay = p.owner === tribe ? rules.eatPerDay(p) : 0;
   const satiety = stock[CORN] * (params.CORNSTRENGTH ?? 0) + stock[MEAT] * (params.MEATSTRENGTH ?? 0);
+  const scr = s.screen;
   return {
-    index, people, byCaste, occupation, idleSlaves, chains, freeJobs, stock,
+    index, open: scr.kind === 'province' && scr.province === index, enabled: p.globalTable.flatMap((v, t) => (v ? [t] : [])),
+    buildings, idle, people, byCaste, occupation, idleSlaves, chains, freeJobs, stock,
     stores: { stored: storedInStores(p), used: st.used, total: st.total, free: rules.storeFree(p, params) },
     storageLimit: [...p.storageLimit],
     food: { eatPerDay, satiety, days: eatPerDay > 0 ? Math.floor(satiety / eatPerDay) : null },

@@ -34,8 +34,8 @@ export function isOwnTribe(s: Readonly<GameState>, tribe: number): boolean {
 }
 
 /** Сутки своего ИИ: хозяйство провинций, затем держава. */
-export function ownThink(obs: AiObservation, ctx: SimContext, _env: Ai2Env = EMPTY_ENV): Command[] {
-  return [...provinceLayer(obs, AI2_PARAMS, ctx), ...realmLayer(obs, AI2_PARAMS, ctx)];
+export function ownThink(obs: AiObservation, ctx: SimContext, env: Ai2Env = EMPTY_ENV): Command[] {
+  return [...provinceLayer(obs, AI2_PARAMS, ctx, env), ...realmLayer(obs, AI2_PARAMS, ctx)];
 }
 
 const ownerOf = (s: GameState, province: number): number | undefined => s.save.game.realm.provinces.items[province]?.owner;
@@ -90,10 +90,13 @@ export function ownAi(delegate: AiModule, think: OwnThink = ownThink, env: Ai2En
   };
 }
 
-export { AI2_PARAMS, OWN_TRIBES, type Ai2Params } from './params.ts';
+export { AI2_PARAMS, OWN_TRIBES, PCT, type Ai2Params, type BuildChain } from './params.ts';
+export { foodNeed, foodPerDay, planLabour, PRIO, wantedCaste, WORKERS, type LabourPlan, type Planned } from './labour.ts';
+export { chainNeeded, findPlace, planBuild, planTrash, type Placer } from './build.ts';
+export { isDue, provinceLayer, select, type LayerEnv } from './province.ts';
 export { dishonest, NUMBER_COMMANDS, PLAYER_COMMANDS } from './honesty.ts';
 export { isMaterialized, liveMen, materialize, neverLocked, ownProvinces, type Locked } from './materialize.ts';
-export { observe, observeProvince, type Observation, type ObserveOptions, type ProvinceObservation } from './observe.ts';
+export { observe, observeProvince, type BuildingObservation, type Observation, type ObserveOptions, type ProvinceObservation } from './observe.ts';
 export { CHAINS, noRules, type BuildingRule, type Chain, type Rules } from './rules.ts';
 
 /** Ведёт ли экономика провинцию `province` при ai=own (design.md §2.8): провинции игрока и племён своего ИИ, кроме запертых

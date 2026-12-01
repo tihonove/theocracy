@@ -3,7 +3,7 @@
 // модулей), знание приходит из сборки (src/registry.ts) значением этого типа — как делегат оригинального ИИ. Так игрок знает
 // правила из руководства и панелей; своих чисел и формул у ai2 нет.
 
-import type { Params, Province } from '../core/index.ts';
+import type { GameState, Params, Province, ProvinceTerrain } from '../core/index.ts';
 
 /** Цепочка хозяйства (design.md §2.7, «порядок цепочек»): по производимому ресурсу у добывающих, по назначению у прочих.
  *  Жилья в игре нет: рождение идёт от взрослых и больниц (economy/food.ts birthStep) — больницы здесь `heal`. */
@@ -36,6 +36,12 @@ export interface Rules {
   eatPerDay(p: Province): number;
   /** Свободно в готовых складах (storeFreeSpace экономики). */
   storeFree(p: Province, params: Params): number;
+  /** Выработка постройки типа `type` за месяц (дробная, как Province_RatePerPeriod) при `slaves` рабах и `masters` мастерах —
+   *  без учёта запаса месторождения; не добывающая — 0. */
+  rate(type: number, slaves: number, masters: number, params: Params): number;
+  /** Проверка места постройки — то же правило, что у игрока (код ошибки места; 0 — можно). Карта провинции `terrain`
+   *  размечается один раз на вызов `placer`. */
+  placer(s: Readonly<GameState>, province: number, terrain: ProvinceTerrain, params: Params): (type: number, x: number, y: number, tribe: number) => number;
 }
 
 /** Без знания правил (тесты на заглушках): всё «прочее», мест 0, едят 0. */
@@ -43,4 +49,6 @@ export const noRules: Rules = {
   building: () => ({ chain: 'other', resource: null, master: null, room: 0, cost: [], learns: [] }),
   eatPerDay: () => 0,
   storeFree: () => 0,
+  rate: () => 0,
+  placer: () => () => 1,
 };

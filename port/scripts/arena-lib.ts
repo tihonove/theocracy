@@ -199,6 +199,11 @@ export interface ArenaOptions {
   onDay?(s: GameState, ev: readonly GameEvent[], mods: ModuleSet): void;
   /** Метрики хозяйства (этап 44): срез «старт» и по годам. */
   metrics?: boolean;
+  /** Правка стартового состояния до первого такта (этап 44: состояния каталога для сценариев своего ИИ). */
+  start?(s: GameState): GameState | void;
+  /** Загрузить карты провинций своих племён до первого такта (этап 44: свой ИИ ставит постройки по правилу места игрока —
+   *  без карты не строит). По умолчанию — при ai=own; при ai=original карт нет, как у этапа 43. */
+  maps?: boolean;
 }
 
 /** Набор модулей арены: PLAY_MODULES (или свой) с ai=`ai`. */
@@ -219,8 +224,13 @@ const STUCK_STEPS = 16;
 /** Партия без игрока `years` лет; сводка — на старте (год 0) и в конце каждого года (365 суток). */
 export async function runArena(o: ArenaOptions): Promise<ArenaReport> {
   const t0 = Date.now(), seed = o.seed ?? DEFAULT_SEED, modules = arenaModules(o.ai, o.modules);
-  const s = arenaStart(await o.files.read(INIT_DAT), seed);
+  const s0 = arenaStart(await o.files.read(INIT_DAT), seed);
+  const s = o.start?.(s0) ?? s0;
   const sw = await soakWorld(o.files, () => s);
+  if (o.maps ?? o.ai === 'own') {
+    const provs = s.save.game.realm.provinces.items;
+    for (let i = 0; i < provs.length; i++) if (ECON_TRIBES.includes(provs[i].owner)) await sw.prepare(s, i);
+  }
   const mods = resolveModules(modules, REGISTRY);
   mods.economy.loaded?.(s, sw.params);
   o.wrap?.(mods);
