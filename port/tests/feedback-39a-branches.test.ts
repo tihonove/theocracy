@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES, menOf, paramsFromSelap, placeVoidMen, rngInit, SELAP_PATH, subcellBits, type Building, type EnterCells, type GameState, type Man, type SimContext } from '../src/core/index.ts';
 import { addMan, masterCasteOf, initialLeaveOrders, leaveOrder, mixLeaveOrder, resetWork, takeWorker } from '../src/economy/index.ts';
-import { emuModeAll, freePositions, gridFor, leaveBuilding, manToMapCell, moveCtx, replaceToSmallMap, step } from '../src/combat/index.ts';
+import { emuModeAll, freePositions, gridFor, leaveBuilding, manToMapCell, moveCtx, replaceToSmallMap, smallMapStart, step } from '../src/combat/index.ts';
 import { loadSave } from './lib/province-frames.ts';
 import { gameFile } from './lib/data.ts';
 import { field, put } from './lib/move.ts';
@@ -84,6 +84,16 @@ describe('Building_CanTakeWorker: попытки по курсору перен�
   });
 });
 
+describe('Building_CanTakeWorker: стройка — материал с запасом не везут', () => {
+  it('needLeft ≠ 0, но запас есть (stock ≠ 0) — дальше по курсору', () => {
+    const { s, b, slaves } = hut(); b.assignedMen[SLAVE] = 0; // число: внутрь не берут
+    b.underConstruction = 1; b.needLeft = [0, 5, 5, 0, 0, 0, 0]; b.stock = [0, 3, 0, 0, 0, 0, 0]; // число: камень (1) в запасе, дерева (2) нет
+    b.work!.sources = [460, 461, 462, 463, 464, 465, 466]; b.work!.cursor = 0; // число: источники
+    expect(takeWorker(s, HOME, b, slaves[0], cellsAll, ctxOf(ROUTE))).toBe(true);
+    expect(slaves[0].work!.cmd).toMatchObject({ target: 462, res2: 2 }); // число: за деревом
+  });
+});
+
 describe('ReplaceToSmallMap FUN_081c98d0: рамка, проверка клетки, постройка', () => {
   // поле 100 × 200 клеток карты: рамка [0x14, W − 0x14) × [0x28, H − 0x28) = [20, 80) × [40, 160)
   const at = (X: number, Y: number) => ({ x: X * 3 + (~Y & 1), y: Y * 3 }); // число: центр клетки карты в клетках людей
@@ -94,6 +104,15 @@ describe('ReplaceToSmallMap FUN_081c98d0: рамка, проверка клет�
     const f = field(100, 200), p = at(X, Y), m = put(f, 'Swordsman', p.x, p.y); // число: клеток карты
     replaceToSmallMap(gridFor(f.s, f.province, f.world.terrain)!, m, null);
     expect([m.x, m.y].join() === [p.x, p.y].join()).toBe(inside);
+  });
+  it.each([
+    [60, 300, 20, 100], [237, 300, 79, 100], [150, 120, 50, 40], [151, 477, 50, 159], // число: клетка людей не в центре и её клетка карты
+  ] as const)('в рамке, но не в центре клетки: (%i, %i) ⊂ (%i, %i) — не трогают (ранний выход FUN_081c98d0)', (x, y, X, Y) => {
+    const f = field(100, 200), m = put(f, 'Swordsman', x, y); // число: клеток карты
+    expect(manToMapCell(x, y)).toEqual({ x: X, y: Y });
+    expect([x, y]).not.toEqual([at(X, Y).x, at(X, Y).y]);
+    replaceToSmallMap(gridFor(f.s, f.province, f.world.terrain)!, m, null);
+    expect([m.x, m.y]).toEqual([x, y]);
   });
   it('FUN_081c9700: центр клетки занят — годится, если свободен сосед центра (человек встаёт в центр)', () => {
     const f = field(100, 200); // число: клеток карты
@@ -253,6 +272,16 @@ describe('ReplaceToSmallMap: ещё ветки', () => {
     });
     expect(manToMapCell(m.x, m.y)).toEqual({ x: 20, y: 81 }); // число: как без помех
   });
+  it('FUN_081c9700: годится и сосед по направлению 7 (последний из восьми)', () => {
+    const m = run(10, 100, f => { // число: клетка карты
+      for (let Y = 40; Y < 160; Y++) { // число: столбец 20 — центр и соседи 0…6 заняты, 7 свободен
+        const c = at(20, Y);
+        put(f, 'Swordsman', c.x, c.y, 1);
+        for (let d = 0; d < 7; d++) { const n = step(c.x, c.y, d); put(f, 'Swordsman', n.x, n.y, 1); } // число: 7 соседей
+      }
+    });
+    expect(manToMapCell(m.x, m.y)).toEqual({ x: 20, y: 81 }); // число: как без помех
+  });
   it('мёртвый, умирающий (doing 2), призрак (10) не переносятся', () => {
     for (const prep of [(m: Man) => { m.cur[0] = 0; }, (m: Man) => { m.doing = 2; }, (m: Man) => { m.doing = 10; }]) { // число: doing
       const m = run(10, 100, (_f, x) => prep(x));
@@ -261,17 +290,17 @@ describe('ReplaceToSmallMap: ещё ветки', () => {
   });
   it('рамка пуста (поле 40 × 40) — Man_Die: HP 0 (без контекста боя)', () => {
     const m = run(10, 10, undefined, 40, 40); // число: клетки, поле
-    expect(m.cur[0]).toBe(0);
+    expect([m.cur[0], m.x, m.y]).toEqual([0, at(10, 10).x, at(10, 10).y]); // число: мёртв и на месте
   });
   it('перенесённый: подклетка по новой клетке, +0x100 = 0', () => {
-    const m = run(10, 100, (_f, x) => { x.unk100 = 629; x.unkF8 = 0xff; }); // число: прежние значения
-    expect([m.unk100, m.unkF8 & 0xf, m.unkF8 & 0xf0]).toEqual([0, subcellBits(m.x, m.y), 0xf0]); // число: старшие биты — как были
+    const m = run(10, 100, (_f, x) => { x.unk100 = 629; x.unkF8 = 0xff; x.voidPosReason = 2; }); // число: прежние значения
+    expect([m.unk100, m.unkF8 & 0xf, m.unkF8 & 0xf0, m.voidPosReason]).toEqual([0, subcellBits(m.x, m.y), 0xf0, 3]); // число: старшие биты — как были; «стоит»
   });
   it('выход: человек без места (−1, −1) не переносится (FUN_081c9da0 — только с местом)', () => {
     const f = field(100, 200), m = put(f, 'Swordsman', 30, 300); // число: поле, клетка
     m.x = 0xffff; m.y = 0xffff; // число: места нет
     emuModeAll(f.s, f.province, { ...ecoCtx(f.s, params), terrain: f.world.terrain } as never);
-    expect([m.x, m.y]).toEqual([0xffff, 0xffff]); // число: как был
+    expect([m.x, m.y, m.cur[0] > 0]).toEqual([0xffff, 0xffff, true]); // число: как был и жив (без места ReplaceToSmallMap «не нашёл бы места» — Man_Die)
   });
 });
 
@@ -392,5 +421,24 @@ describe('расстановка: работник с несуществующе
     const far = { x: 60, y: 300 }; // число: клетка строя
     placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => true, formPos: () => far });
     expect(Math.abs(member.x - far.x) + Math.abs(member.y - far.y)).toBeLessThan(8); // число: у клетки строя
+  });
+});
+
+describe('FUN_081525c0: начало волны ReplaceToSmallMap', () => {
+  it('годная клетка — сама; иначе кольца от (x − r, y) по 2r шагов направлениями 1, 3, 5, 7 📖', async () => {
+    const { setCell } = await import('./lib/move.ts');
+    const q1 = step(9, 100, 1), q2 = step(q1.x, q1.y, 1); // число: шаги направлением 1 от (9, 100)
+    const cases: [{ x: number; y: number }[], { x: number; y: number }][] = [
+      [[], { x: 10, y: 100 }], // число: клетки
+      [[{ x: 10, y: 100 }], { x: 9, y: 100 }], // число: кольцо 1 — (x − 1, y)
+      [[{ x: 10, y: 100 }, { x: 9, y: 100 }], q1], // число: дальше шаг направлением 1
+      [[{ x: 10, y: 100 }, { x: 9, y: 100 }, q1], q2], // число: второй шаг стороны (2r = 2)
+      [[{ x: 10, y: 100 }, { x: 9, y: 100 }, q1, q2], { x: 11, y: 99 }], // число: следующая сторона — направление 3
+    ];
+    for (const [blocked, want] of cases) {
+      const f = field(100, 200); // число: клеток карты
+      for (const c of blocked) setCell(f, c.x, c.y, 0); // число: тип 0 — нельзя встать
+      expect(smallMapStart(gridFor(f.s, f.province, f.world.terrain)!, { x: 10, y: 100 })).toEqual(want); // число: клетка
+    }
   });
 });
