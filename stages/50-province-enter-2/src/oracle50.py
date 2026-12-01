@@ -255,9 +255,9 @@ RUNS = {'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter}
 def manifest():
     lines = []
     for f in sorted(OUT.rglob('*')):
-        if f.is_file() and f.parent.name != '_sessions':
+        if f.is_file() and f.relative_to(OUT).parts[0] in RUNS:
             lines.append(f'{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(MAIN)}')
-    (HERE.parent / 'out/manifest-oracle.sha256').write_text('\n'.join(lines) + '\n')
+    (Path(__file__).resolve().parents[1] / 'out/manifest-oracle.sha256').write_text('\n'.join(lines) + '\n')
     print(len(lines), 'файлов')
 
 
