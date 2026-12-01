@@ -355,3 +355,42 @@ describe('расстановка: ещё ветки ядра (мёртвые, р
     expect(await run(true)).toEqual(await run(false));
   });
 });
+
+describe('расстановка: работник с несуществующей постройкой, пропущенное племя в конце (prov.vslot35)', () => {
+  async function terrain(s: GameState) {
+    const { provRes } = await import('./lib/province-frames.ts');
+    const { provinceTerrain } = await import('../src/app/terrain.ts');
+    const { screenFiles, screenFromState } = await import('../src/view/province/index.ts');
+    const { res } = await provRes();
+    await res.load(screenFiles(screenFromState(s, HOME).province));
+    return provinceTerrain(res, s.save.game.realm.provinces.items[HOME]);
+  }
+  it('постройки работы нет нигде (vslot 0xf0 = 0) — в проходы работников не идёт', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const w = p.men[0].singles.find(m => m.workBuilding === 629)!; // число: раб лесопилки
+    w.workBuilding = 0x1fff; // число: хэндл, которого нет
+    const asked: number[] = [];
+    placeVoidMen(s.save, HOME, t, undefined, { takeWorker: (b, m) => { expect(b).toBeDefined(); asked.push(m.index); return true; }, menReach: () => true });
+    expect(asked).not.toContain(w.index);
+  });
+  it('пропущенное племя (бой): уже сидящий в постройке подчинённый командира второй раз не входит (AddMan не зовётся)', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const l = p.men[0], g = l.groups[0];
+    const member = l.singles.find(m => !m.workBuilding && !m.building && m.caste !== SLAVE)!;
+    l.singles.splice(l.singles.indexOf(member), 1); g.members.push(member);
+    g.leader.building = 629; member.building = 629; // число: оба в лесопилке; племя 0 пропущено — не выселяются
+    const added: number[] = [];
+    placeVoidMen(s.save, HOME, t, tr => tr === 0, { takeWorker: () => true, addMan: (_b, m) => { added.push(m.index); return true; }, menReach: () => true }); // число: племя 0
+    expect(added).toEqual([]);
+  });
+
+  it('без шва menReach путь считается найденным ❓: подчинённый — у клетки строя', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const l = p.men[0], g = l.groups[0];
+    const member = l.singles.find(m => !m.workBuilding && !m.building && m.caste !== SLAVE)!;
+    l.singles.splice(l.singles.indexOf(member), 1); g.members.push(member);
+    const far = { x: 60, y: 300 }; // число: клетка строя
+    placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => true, formPos: () => far });
+    expect(Math.abs(member.x - far.x) + Math.abs(member.y - far.y)).toBeLessThan(8); // число: у клетки строя
+  });
+});

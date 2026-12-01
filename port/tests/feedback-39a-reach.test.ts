@@ -96,3 +96,15 @@ describe('ReplaceToSmallMap FUN_081c98d0 на своём поле', () => {
     }
   });
 });
+
+describe('связка ядра (step.ts): prov.vslot35 в конце FUN_081ca040 — AddMan модуля экономики', () => {
+  it('командир-работник (vslot 0xf4) вне постройки входит в постройку работы при входе в провинцию', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrainOf(s), p = s.save.game.realm.provinces.items[HOME];
+    const leader = p.men[0].groups[0].leader;
+    leader.workBuilding = 629; // число: лесопилка (правка поля — командир-работник)
+    const mods = resolveModules({ combat: 'original', economy: 'original' }, { combat: { original: originalCombat }, economy: { original: originalEconomy } });
+    stepInPlace(s, { dtUs: 0, commands: [{ type: 'enterProvince', province: HOME }] }, mods, params, { terrain: () => t });
+    expect(leader.building).toBe(629); // число: лесопилка
+    expect(p.buildings.find(b => b.index === 629)!.workers).toContain(leader.index); // число: лесопилка
+  }, 120_000);
+});
