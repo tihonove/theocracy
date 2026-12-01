@@ -150,3 +150,4 @@
   переходят кодом боя (`BattleOps.changeOwnerMen`); закрытая — как было. Попутно (не тронуто ❓): здания Tent/RoadStone здесь
   получают племя нового владельца, у оригинала `FUN_081b0680` — всегда 10. Тесты — `tests/feedback-35a.test.ts`,
   e2e `feedback-35a-game.spec.ts`; `stages/35-feedback-5/out/feedback.md`.
+- 2026-12-01, этап 40, кусок А (`stages/40-shell-tails-3/out/part-a-sound.md`): `port/src/realm/enter.ts attackPlayer` — сообщение 1 («You have attacked») несёт `tribe` отряда игрока: FUN_0806a170 племя не проверяет, звук tamadas фильтровался по хозяину провинции (чужому) → З-4 закрыт (тест `tests/realm-move.test.ts`). Сообщение 0 (враг пришёл) — как было ❓.
