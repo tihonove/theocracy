@@ -270,3 +270,27 @@ describe('п. 12в: вход в постройку при выходе — ме�
     expect(d.length).toBeLessThan(sel.length - mine.length); // число: расходятся только не вошедшие
   }, 300_000);
 });
+
+describe('вход в постройку в реальном режиме — c/hut-wait (45 с: дошли)', () => {
+  it('рамка march → в хижину 462 → 1367 кадров → Escape: внутри 8 и у порта, и у эталона (состав — другой: ход людей в постройке)', async () => {
+    const tr = trace(c39('hut-wait/trace.jsonl')), o = read(c39('hut-wait/exit.tsg'));
+    if (!tr || !o) return;
+    const app = await newGame();
+    drag(app, MARCH[0], MARCH[1]);
+    const sel = [...app.shell.prov!.selectedMen];
+    const first = tr.find(f => Object.values(f.men).some(m => m.tribe === 0 && m.mode === 1))!; // число: mode 1 — в постройку
+    app.game!.runner.send({ type: 'manToBuilding', tribe: 0, province: HOME, men: sel, building: 462 }); // число: хижина 462
+    const entered = new Set<number>();
+    const n = tr[tr.length - 1].f - first.f + 1;
+    for (let k = 0; k < n; k++) { frames(app, 1); for (const m of allMen(prov(app))) if (m.building === 462) entered.add(m.index); } // число: хижина 462
+    await leave(app);
+    const inside = allMen(prov(app)).filter(m => m.building === 462).map(m => m.index); // число: хижина 462
+    const oin = allMen(o.game.realm.provinces.items[HOME]).filter(m => m.building === 462).map(m => m.index); // число: хижина 462
+    log(`С-hut-wait: порт — входили ${entered.size}, внутри при выходе ${inside.length} [${inside}]; эталон — внутри ${oin.length} [${oin}]`);
+    // ✅ у эталона при выходе внутри 8 (мест 8; в последнем кадре трассы — 1 внутри и 13 в mode 1 status 2 — их впустил
+    // ChangeToEmuMode до заполнения). У порта — тоже 8, но другие: у эталона вошедший в чужую хижину через ≈ 17 кадров выходит
+    // (трасса: 1612 вошёл на 2742, на 2759 — mode 6 снаружи; входов за 45 с — 28), у порта сидит до конца ❓ — ход людей в
+    // постройке (вне п. 12; assumptions-c.md, предложенный этап)
+    expect([inside.length, oin.length]).toEqual([8, 8]); // число: HUT_ROOM_FOR_PEOPLE
+  }, 900_000);
+});
