@@ -170,3 +170,7 @@ Prophecy доигрывается до конца: все миссии и цеп
   сверены с эталоном (сцены b-m*). Исправлено: `missions/body.ts giveItem` — награды надеваются (FUN_080a8120 → FUN_080a81f0,
   через `SpellBody.giveItem` модуля боя; ✅ bonus героя М2/М8/М10 = эталону); `descr/m11.ts` — cWallDestruct как объект
   ufoList (`wallUfoFrame`, тайлы в кадре F + 11, не зависит от исхода М11; ✅ endDelay М12 b-m11w). Тесты `tests/b41-missions.test.ts`.
+- 2026-12-01, от этапа 41 (кусок Д, `stages/41-verify-tails/out/part-d-wall.md`): стена М11 на карте — `descr/m11.ts wallDown` пишет FUN_08215c30 (3 клетки: байт [0],
+  тайл) в правки карты открытой провинции (`core/mapedit.ts editMap`), М12 `wallOpen` читает тайл из правок/карты (живое поле
+  `sub.tiles` убрано); ключ М11 — 8 соседей по направлениям (prov+0x400bc ✅ память эталона), а не «±1 по x/y». ✅ d-wall, d-load
+  (карта, путь сквозь пролом, после Load). Тесты `tests/verify-41d-wall.test.ts`, `verify-41d-units.test.ts`.

@@ -156,3 +156,7 @@
 - 2026-12-01, от этапа 41 (кусок Б, `stages/41-verify-tails/out/part-b-missions.md`): `realm/autobattle.ts` — смерть в ходе
   Province_BattleTurn (и одиночных ягуаров FUN_081eaf10) в открытой провинции — Man_Die модуля боя (`SimContext.spellBody.die`):
   Man_AddHP → Man_RecalcStats → FUN_080974d0, предметы падают ✅ lose-spain (2 предмета героя в 25 = after.tsg эталона).
+- 2026-12-01, от этапа 41 (кусок Д, `stages/41-verify-tails/out/part-d-wall.md`): `realm/autobattle.ts` — Province_EmulatedBattle / EmulatedEscape зовут
+  Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) (флаг 1 📖 0x81eb329, 0x81eb348, 0x81eb1f0) — порт передавал без флага
+  (без понижения); `province.ts transferTribeFlag`. Эталоном не сверено (в записях автобоя побеждённые гибнут все) ❓.
+  Тест `tests/verify-41d-units.test.ts` «автобой Emulate».
