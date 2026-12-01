@@ -2,7 +2,13 @@
 // (а) BUILDING_GFX (вид, генератор stages/6-shell/src/province_tables.py) хранил w/h наоборот: FUN_081aff40(&рег, &маска, h, w)
 //     — аргументы (h, w), как у CreateAt (+0xa0 = w, +0xa4 = h; FOOTPRINTS этапа 7). Потребитель размеров — призрак «в руке»
 //     (ghostRect / paintGhost: buildingRect и maskOffset по w/h таблицы вида); у квадратных построек разницы нет.
+// (б) Хвост валидатора этапа 35 (N2): игрок в провинции A, Realm меняет владельца B — шов боя (BattleOps.changeOwnerMen) для B
+//     не зовётся, люди B переходят кодом Realm для закрытой провинции (Province_ChangeOwner 0x81d6570 не смотрит, где игрок;
+//     «открыта» — только провинция кадра). Порядок палаток (N6) — feedback-39a «палатки — в конце» (мутация проверена этапом 41).
 import { describe, expect, it } from 'vitest';
+import { CASTES, menOf, type SimContext } from '../src/core/index.ts';
+import { changeOwner } from '../src/realm/province.ts';
+import { selap, start } from './lib/economy.ts';
 import { FOOTPRINTS } from '../src/economy/index.ts';
 import { BUILDING_GFX, buildingImagePos, ghostRect, NEAR } from '../src/view/province/index.ts';
 import type { Resources } from '../src/view/resources.ts';
@@ -27,5 +33,24 @@ describe('16а: BUILDING_GFX — размеры как у следа (FOOTPRINTS
         expect({ x: g.x, y: g.y }, `${name} (${x}, ${y})`).toEqual(b);
       }
     }
+  });
+});
+
+describe('16б: шов боя при смене владельца чужой провинции (хвост N2 валидатора этапа 35)', () => {
+  it('игрок в 25, владелец 19 (Pueblo) → игроку с флагом 1: шов боя не зовётся ни для 19, ни для 25; люди 19 — рабы кодом Realm', () => {
+    const s = start(), HOME = 25, B = 19; // число: Halls of Freedom, «9 холмов» (М1)
+    const calls: number[] = [];
+    const ctx = { params: selap(), rng: s.rng.main, emit: () => {}, dispatch: () => {},
+      battleOps: (_s: unknown, prov: number) => { calls.push(prov); return { changeOwnerMen: () => calls.push(-prov) }; } } as unknown as SimContext;
+    const p = s.save.game.realm.provinces.items[B];
+    const before = menOf(p.men[p.owner]).filter(m => m.cur[0] > 0).length;
+    expect(before).toBeGreaterThan(0);
+    s.screen = { kind: 'province', province: HOME } as never;
+    changeOwner(s, B, 0, ctx, () => {}, true);
+    expect(calls).toEqual([]);
+    const alive = menOf(p.men[0]).filter(m => m.cur[0] > 0);
+    expect(alive.length).toBe(before);
+    const slave = CASTES.indexOf('Slave'), lama = CASTES.indexOf('Lama');
+    expect(alive.every(m => m.caste === slave || m.caste === lama)).toBe(true); // понижение «до упора» закрытой провинции
   });
 });
