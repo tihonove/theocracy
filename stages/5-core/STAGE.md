@@ -353,17 +353,3 @@
 - 2026-11-28, **этап 35** (замечание 13): `core/seams.ts` — в `BattleOps` необязательный `changeOwnerMen?(to, chain)`
   (Province_ChangeOwner 0x81d6570, люди открытой провинции: Man_CmdStop своим, Province_TransferTribe прочим 0…7 с флагом).
   Реализует бой (`combat/tactics-ops.ts`), зовёт Realm (`realm/province.ts changeOwner`). `stages/35-feedback-5/out/feedback.md`.
-- 2026-11-30, **от этапа 43** (свой ИИ `ai2`, `stages/43-ai2-design/out/design.md` §1.5, §2.6):
-  - Н-8а: «хвост порта» в сохранении — блок после конца родного `.tsg` (`THEOPORT`, версия, длина, CRC32, JSON). Сейчас
-    `readSave` бросает на лишних байтах. Оригинал такой файл грузит и пересохраняет без хвоста ✅ (`stages/43-ai2-design/out/scenarios.md` Т1).
-    Нужно: чтение/запись блока ядром и сериализуемое место в `GameState` (вне `save`); в нём — выбор ИИ (`ai`) и память `ai2`.
-  - Н-8б: «племена с настоящими людьми» (под `ai2`) — поле `GameState` или `SimContext.realPeople(tribe)`: Realm (бой, захват),
-    экономика (`runs`) и подарок маны должны знать их, не зная `ai2`.
-  - Н-7: `aiManaOnProvinceEnter` (+1 000 000 маны всем не-игрокам при входе игрока) — для племён `ai2` мана «из воздуха»; нужно
-    пропускать племена с настоящими людьми (Н-8б). При `ai=original` — без изменений.
-  - Правка реестра (`registry.ts`, этап 43 и далее): `ai: { own }` и для `ai=own` — `runs` экономики «игрок + племена `ai2`,
-    кроме запертых миссией» (отдельным коммитом).
-- 2026-11-30, от этапа 43 (сделано в ветке `stage/43-ai2-design`, отдельным коммитом): строка модуля `ai2` в `port/src/modules.ts`;
-  `ai.own` в `port/src/registry.ts` (`withTactics(ownAi(originalAi(missionAllows)), battleAiAllowed)`); `AppSession.aiForNewGame`
-  и `newGameModules()` в `port/src/app/session.ts`, переключатель `#ai-select` и `?ai=` в `port/src/app/main.ts`, `port/play.html`;
-  тест `ai-toy.test.ts` — список ключей реестра. `seams.ts` не менялся.

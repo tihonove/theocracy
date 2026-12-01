@@ -10,7 +10,6 @@ import { originalMagic } from './magic/index.ts';
 import { originalAi } from './ai/index.ts';
 import { withTactics } from './ai/tactics/index.ts';
 import { toyAi } from './ai/toy.ts';
-import { ownAi } from './ai2/index.ts';
 import { battleAiAllowed, missionAllows, originalMissions } from './missions/index.ts';
 import { originalSound } from './sound/index.ts';
 
@@ -21,12 +20,7 @@ export const REGISTRY: ModuleRegistry = {
   magic: { original: () => originalMagic() }, // этап 9
   // этап 11 (toy — игрушечный ИИ, доказательство шва: src/ai/toy.ts); allows — «обработчик держит провинцию» (этап 12,
   // AIProvince_IsMissionLocked 0x8053b70: чистая функция над обработчиком в сохранении); original — с боевым ИИ (этап 17, withTactics)
-  // own — свой ИИ (этап 43, src/ai2): племена 0…5 — он, племена 6, 7 — оригинальный ИИ державы делегатом; боевой ИИ — тот же
-  // оригинальный (withTactics поверх составной)
-  ai: {
-    original: () => withTactics(originalAi(missionAllows), battleAiAllowed), toy: toyAi, // battleAiAllowed — vslot5 (боевой ИИ)
-    own: () => withTactics(ownAi(originalAi(missionAllows)), battleAiAllowed),
-  },
+  ai: { original: () => withTactics(originalAi(missionAllows), battleAiAllowed), toy: toyAi }, // battleAiAllowed — vslot5 (боевой ИИ)
   missions: { original: originalMissions }, // этап 12
   sound: { original: () => originalSound() }, // этап 21 (немой микшер; страница игры подставляет WebAudio — app/main.ts)
 };
