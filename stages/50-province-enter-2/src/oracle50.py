@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Этап 50, реализатор Р: записи эталона к пунктам 16, 11, 15 — живой сеанс с трассой людей по кадрам (ProvTracer этапа 39,
+src/enter_oracle.py, и сеанс olib39a.py — только импортируются, файлы этапа 39 не меняются) + списки мест постройки (+0x90/+0x94).
+
+  ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/50-province-enter-2/src/oracle50.py run <имя>…
+  python3 -I stages/50-province-enter-2/src/oracle50.py manifest      # → out/manifest-oracle.sha256
+
+Записи — ~/workspace/theocracy/work/50-province-enter-2/<имя>/ (trace*.jsonl, *.tsg, meta.json, game.log):
+  plus3t   (п. 16) Load save00 e37-school (work/37-feedback-7/e37-plus1) → вход в 25 → школа 629 → «+» раба ×3 по 0,3 с → 15 с →
+           «−» → 3 с → Escape. В трассе — места школы по порядку (bslots: номер человека в слоте или 0), menInside.
+  hutfull  (п. 11) Load s3-built X → вход → лесопилка 629 (Hut, 8 мест; внутри 4) → «+» раба ×10 по 0,3 с → 25 с → Escape →
+           exit.tsg. Что делает назначенный, когда постройка полна (вход TryStep → prov.vslot35 → vslot7 AddMan).
+  sqenter  (п. 15) Load work/8-combat/squad/start.tsg (командир 280 + 5 мечников, этап 8) → вход (trace.jsonl, кадр 0 —
+           FUN_081ca040) → рамка вокруг отряда → правый щелчок (560, 400) → 0,5 с → Escape → exit.tsg → вход (trace2.jsonl:
+           PlaceInferior от новой клетки командира) → 1,5 с → Escape → after.tsg.
+"""
+import json, struct, sys, time, hashlib
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+S39 = HERE.parents[1] / '39-province-enter/src'
+sys.path.insert(0, str(S39))
+from olib39a import *  # noqa
+import olib39a
+import enter_oracle as EO  # noqa: ProvTracer, MAN_FIELDS (+ поля cWorker/cMan_Slave)
+
+olib39a.WORK = MAIN / 'work/50-province-enter-2'   # _sessions — у себя
+
+OUT = MAIN / 'work/50-province-enter-2'
+STOP50 = MAIN / 'sprints/STOP'
+MAN_FIELDS.update(img=(0xb1, '<B'), pf=(0xf8, '<H'), leader=(0xc, '<I'), frame=(0x120, '<B'), endFrame=(0x121, '<B'))
+TF = EO.TFIELDS | {'img', 'pf', 'frame', 'endFrame', 'index'}
+PLUS, MINUS = (726, 273), (726, 283)          # «+» / «−» первой строки каст cVOBldMIB (plus3.py этапа 39)
+E37 = MAIN / 'work/37-feedback-7/e37-plus1'
+S3 = MAIN / 'work/5-core/saves/s3-built/X.tsg'
+SQ = MAIN / 'work/8-combat/squad/start.tsg'
+MARCH_TO = (560, 400)
+
+
+def stop50():
+    if STOP50.exists():
+        t = STOP50.read_text().strip()
+        if not t or '50-province-enter-2' in t:
+            sys.exit('STOP: стоп-файл')
+
+
+def bld_ptr(mem, i):
+    return mem.u32(olib39a.BLDS_ADDR + 4 * i)
+
+
+def bld_slots(mem, i):
+    """Места постройки по порядку (cBuilding +0x90 число, +0x94 cMan**): номер человека или 0; и menInside (+0xac)."""
+    p = bld_ptr(mem, i)
+    if not p:
+        return None
+    n, arr = struct.unpack('<II', mem.read(p + 0x90, 8))
+    inside = struct.unpack('<H', mem.read(p + 0xac, 2))[0]
+    ptrs = struct.unpack(f'<{n}I', mem.read(arr, 4 * n)) if n and arr else ()
+    return {'inside': inside, 'slots': [struct.unpack('<H', mem.read(q + 0x96, 2))[0] if q else 0 for q in ptrs]}
+
+
+class Tracer(EO.ProvTracer):
+    """ProvTracer этапа 39 + места построек `blds` в каждом кадре."""
+
+    def __init__(self, mem, fields, blds=()):
+        self.blds = list(blds)
+        super().__init__(mem, fields)
+
+    def _snap(self):
+        s = super()._snap()
+        if s is not None:
+            s['bslots'] = {i: bld_slots(self.mem, i) for i in self.blds}
+        return s
+
+    def stop(self, path):
+        self.stop_ev.set()
+        self.th.join(5)
+        with open(path, 'w') as fo:
+            for f in sorted(self.frames):
+                t, g, s = self.frames[f]
+                fo.write(json.dumps({'f': f, 't': t, **g, 'rs': s['rs'], 'la': s['la'], 'queue': s['queue'],
+                                     'bslots': s.get('bslots'), 'men': s['men']}, separators=(',', ':')) + '\n')
+        return len(self.frames)
+
+
+def view(s):
+    p = s.mem.prov()
+    return (p['viewX'], p['viewY'])
+
+
+def scr_man(m, v):
+    return (32 * m['x'] - (16 if m['y'] & 1 else 0) + 16 - v[0], 10 * m['y'] - v[1] + 30)
+
+
+def scr_bld(b, v):
+    cx, cy = b['bx'], b['by'] + 1          # клетка следа (как exit_oracle.py этапа 39, хижина 2×2)
+    return (cx * 96 - (48 if cy & 1 else 0) + 48 - v[0], cy * 30 - v[1] + 30)
+
+
+def bring(s, b, box=(120, 100, 520, 430)):
+    """Прокрутить вид клавишами, пока клетка постройки не в рамке экрана."""
+    for _ in range(4):
+        p = scr_bld(b, view(s))
+        key = ('Right' if p[0] > box[2] else 'Left' if p[0] < box[0] else None)
+        if key:
+            s.live(f'keydown {key}')
+            t0 = time.time()
+            while time.time() - t0 < 30:
+                p = scr_bld(b, view(s))
+                if box[0] <= p[0] <= box[2]:
+                    break
+                time.sleep(0.02)
+            s.live(f'keyup {key}', 'sleep 0.3')
+        p = scr_bld(b, view(s))
+        key = ('Down' if p[1] > box[3] else 'Up' if p[1] < box[1] else None)
+        if key:
+            s.live(f'keydown {key}')
+            t0 = time.time()
+            while time.time() - t0 < 30:
+                p = scr_bld(b, view(s))
+                if box[1] <= p[1] <= box[3]:
+                    break
+                time.sleep(0.02)
+            s.live(f'keyup {key}', 'sleep 0.3')
+    return scr_bld(b, view(s))
+
+
+def begin(name, start=None, scen=('menu',), idle=600):
+    stop50()
+    D = OUT / name
+    shutil.rmtree(D, ignore_errors=True)
+    (D / 'in').mkdir(parents=True)
+    if start:
+        put(start, D / 'start.tsg')
+        put(start, D / 'in' / 'save00.tsg')
+    s = Session(f's50-{name}', scen=scen, saves=D / 'in', idle=idle)
+    return D, s, dict(id=name)
+
+
+def finish(D, s, meta):
+    s.quit()
+    for f in ('game.log', 'game.tlog'):
+        if (s.dir / f).exists():
+            put(s.dir / f, D / f)
+    meta['run'] = str(s.dir.relative_to(MAIN))
+    (D / 'meta.json').write_text(json.dumps(meta, indent=1, ensure_ascii=False))
+    log(D.name, 'ok' if meta.get('ok') else meta.get('error'))
+
+
+def enter(s):
+    s.mark()
+    s.live(f'move {PROV_RCLICK[0]} {PROV_RCLICK[1]}', 'sleep 0.3', f'rclick {PROV_RCLICK[0]} {PROV_RCLICK[1]}')
+    if not s.live('wait_log "Shell Changed to Province Shell" 30'):
+        raise RuntimeError('не вошёл в 25')
+
+
+def escape(s, meta, tr, D, trace='trace.jsonl', key='fEsc'):
+    meta[key] = s.mem.frame()
+    s.mark()
+    s.live('key Escape', 'wait_log "Shell Restored to Realm Shell" 10', 'sleep 1')
+    meta['frames' + trace] = tr.stop(D / trace)
+
+
+def workers_of(s, bi):
+    return sorted(i for i, m in s.mem.men(fields={'work', 'caste', 'hp'}).items() if m.get('work') == bi)
+
+
+def assign_run(name, start, bi, n_plus, wait, minus=False):
+    D, s, meta = begin(name, start)
+    tr = None
+    try:
+        s.load(0)
+        tr = Tracer(s.mem, TF, blds=[bi])
+        enter(s)
+        meta['fEnter'] = s.mem.frame()
+        s.live('sleep 1.5')
+        b = s.mem.blds()[bi]
+        meta['bld'] = {k: b[k] for k in ('bx', 'by', 'bw', 'bh', 'name', 'menInside')}
+        p = bring(s, b)
+        meta['scrBld'] = p
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'click {p[0]} {p[1]}', 'sleep 1.5')
+        meta['work0'] = workers_of(s, bi)
+        picks, fr = [], []
+        for _ in range(n_plus):
+            s.live(f'click {PLUS[0]} {PLUS[1]}', 'sleep 0.3')
+            fr.append(s.mem.frame())
+            picks.append(workers_of(s, bi))
+        meta.update(picks=picks, fPlus=fr)
+        s.live('move 400 560', f'sleep {wait}')
+        meta['slotsBefore'] = bld_slots(s.mem, bi)
+        if minus:
+            meta['fMinus'] = s.mem.frame()
+            s.live(f'click {MINUS[0]} {MINUS[1]}', 'sleep 0.5', 'move 400 560', 'sleep 3')
+            meta['slotsAfter'] = bld_slots(s.mem, bi)
+            meta['workAfter'] = workers_of(s, bi)
+        escape(s, meta, tr, D)
+        tr = None
+        put(s.save(1), D / 'exit.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        finish(D, s, meta)
+
+
+def plus3t():
+    assign_run('plus3t', E37 / 'save00.tsg', 629, 3, 15, minus=True)
+
+
+def hutfull():
+    assign_run('hutfull', S3, 629, 10, 25)
+
+
+def sqenter():
+    D, s, meta = begin('sqenter', SQ)
+    tr = None
+    try:
+        s.load(0)
+        tr = Tracer(s.mem, TF)
+        enter(s)
+        meta['fEnter'] = s.mem.frame()
+        s.live('sleep 1.5')
+        men = {i: m for i, m in s.mem.men(idx={280, 281, 284, 285, 286, 287}, fields={'x', 'y', 'leader', 'hp'}).items()}
+        v = view(s)
+        pts = [scr_man(m, v) for m in men.values()]
+        meta.update(view=v, squad={i: [m['x'], m['y'], m['leader']] for i, m in men.items()}, scr=pts)
+        x0, y0 = min(p[0] for p in pts) - 30, min(p[1] for p in pts) - 50
+        x1, y1 = max(p[0] for p in pts) + 30, max(p[1] for p in pts) + 15
+        s.live(f'move {x0} {y0}', 'sleep 0.2', 'down', 'sleep 0.2', f'move {(x0 + x1) // 2} {(y0 + y1) // 2}', 'sleep 0.2',
+               f'move {x1} {y1}', 'sleep 0.3', 'up', 'sleep 0.8')
+        meta['fOrder'] = s.mem.frame()
+        s.live(f'move {MARCH_TO[0]} {MARCH_TO[1]}', 'sleep 0.2', f'rclick {MARCH_TO[0]} {MARCH_TO[1]}', 'sleep 0.5')
+        escape(s, meta, tr, D)
+        tr = None
+        put(s.save(1), D / 'exit.tsg')
+        tr = Tracer(s.mem, TF)
+        enter(s)
+        s.live('sleep 1.5')
+        escape(s, meta, tr, D, 'trace2.jsonl', 'fEsc2')
+        tr = None
+        put(s.save(2), D / 'after.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        finish(D, s, meta)
+
+
+RUNS = {'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter}
+
+
+def manifest():
+    lines = []
+    for f in sorted(OUT.rglob('*')):
+        if f.is_file() and f.parent.name != '_sessions':
+            lines.append(f'{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(MAIN)}')
+    (HERE.parent / 'out/manifest-oracle.sha256').write_text('\n'.join(lines) + '\n')
+    print(len(lines), 'файлов')
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[:1] == ['run']:
+        for n in a[1:]:
+            stop50()
+            RUNS[n]()
+    elif a[:1] == ['manifest']:
+        manifest()
+    else:
+        print(__doc__)
