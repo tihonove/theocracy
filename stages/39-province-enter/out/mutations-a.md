@@ -209,3 +209,16 @@ R20, R07, O02 (все красные); W23 — E09 (эквивалентна).
 | T07 | `src/combat/route.ts:227` | `isFree: (x: number, y: number) => boolean = (x, y) => freeCe` | `isFree: (x: number, y: number) => boolean = () => true):` | красная (4): грубый путь упёрся в стоящего (unk_164 ≠ 0): объезд в окне к клетке через 3 направления  |
 | T08 | `src/combat/route.ts:266` | `const { graph, dist, idx } = windowGraph(g, from, isFree);` | `const { graph, dist, idx } = windowGraph(g, from);` | красная (1): путь есть / нет — по СВОЕЙ матрице вызывающего, а не по сетке боя 402ms |
 | T09 | `src/combat/route.ts:280` | `return windowSearch(g, from, [to], budgetOf(from, to), isFre` | `return windowSearch(g, from, [to], budgetOf(from, to));` | красная (1): путь есть / нет — по СВОЕЙ матрице вызывающего, а не по сетке боя 410ms |
+
+## Связки швов в `economy/index.ts` (доработка №5, вердикт валидатора №3: X25)
+Тест — `port/tests/feedback-39a-reach.test.ts`, «экономика withPeople (реестр модулей…)»: s3-built с `economy=withPeople`
+(как собирает лаборатория — `REGISTRY`) — вход → 110 кадров → выход = place-s3-built R (112 из 112); командир-работник при входе —
+в постройку работы (AddMan). В `registry.ts` и `modules.ts` этап связок не добавлял (`git diff main...HEAD` пуст) — мутировать нечего.
+
+| № | файл:строка | мутация | тест | итог |
+|---|---|---|---|---|
+| X01 | `src/economy/index.ts:23` (original) | без `takeWorker` | `feedback-39a*` (9) | красная |
+| X02 | `src/economy/index.ts:23` (original) | без `addMan` | «командир-работник (vslot 0xf4)…» | красная |
+| X03 | `src/economy/index.ts:25` (withPeople, = X25 валидатора) | без `takeWorker` | «withPeople: s3-built … = place-s3-built R» (2) | красная |
+| X04 | `src/economy/index.ts:25` (withPeople) | без `addMan` | «withPeople: командир-работник…» | красная |
+| X05 | `src/economy/index.ts:15` `enterAddMan` | всегда `false` | `feedback-39a*` (7) | красная |
