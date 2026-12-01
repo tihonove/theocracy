@@ -13,7 +13,8 @@ import {
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, shellBoxFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
-import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
+import { animPath, mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
+import { isOwnTribe } from '../ai2/index.ts';
 import { entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
@@ -328,6 +329,17 @@ export class AppSession {
     this.missionWins.reset(this.log.length); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
     this.pending = this.pending.then(() => this.res.load(MAN_CFG_FILES)).catch(() => {}); // этап 12: нет файлов — людей миссий нет
+    this.pending = this.pending.then(() => this.ownAiMaps(state, runner.modules.ai.impl)); // этап 44: свой ИИ строит только с картой
+  }
+
+  /** Этап 44 (свой ИИ, ai=own): карты провинций своих племён — только .map и .anim (≈ 40 МБ на 28 провинций Prophecy), без
+   *  спрайтов. Свой ИИ ставит постройки только туда, где можно игроку, а это проверяется по карте (шов World.terrain; без
+   *  карты — не строит, assumptions.md Б-1 этапа 44); у оригинального ИИ карт не грузим — его партия та же, что была. Карты
+   *  провинций, взятых своим ИИ позже (походы — этап 45), — при входе игрока, как раньше. Нет файлов — без карт. */
+  private ownAiMaps(state: GameState, ai: string): Promise<void> {
+    if (ai !== 'own') return Promise.resolve();
+    const paths = state.save.game.realm.provinces.items.filter(p => isOwnTribe(state, p.owner)).flatMap(p => [mapPath(p), animPath(p)]);
+    return this.res.load(paths).catch(() => {});
   }
 
   /** Подписи 10 слотов: имя позиции из первых 64 байт файла или null (FUN_0819ea00). */
@@ -404,6 +416,7 @@ export class AppSession {
           await this.res.load(TRIBE_DSC_FILES).catch(() => {}); // этап 10: tribe%d.dsc для ответа ИИ в Diplomacy
           const runner = createRunner(state, resolveModules(this.newGameModules(), this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
+          await this.ownAiMaps(state, runner.modules.ai.impl); // этап 44: свой ИИ строит только с картой провинции
           this.game = { state, runner };
           this.tutor = tutorNew(); // этап 24: «Single Player» (cApplication::Start case 1) — DAT_0865a664 = 0, флаги 1
           this.missionWins.reset(this.log.length);

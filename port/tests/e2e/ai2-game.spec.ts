@@ -59,3 +59,17 @@ test('play.html: ИИ набора страницы не из списка — �
   expect(await sel.locator('option').count()).toBe(3);
   expect(warnings.some(w => w.startsWith('?ai=nope: нет такой реализации ИИ'))).toBe(true);
 });
+
+// Этап 44 (assumptions.md Б-3): в партии со своим ИИ карты его провинций грузятся при старте — свой ИИ строит и здесь
+// (событие buildingPlaced: игрок в этом тесте ничего не строит, оригинальный ИИ командой не строит никогда).
+test('play.html?ai=own: Prophecy → Realm → пуск — свой ИИ ставит постройки', async ({ page }) => {
+  const errors = await menu(page, '/play.html?ai=own');
+  await prophecy(page);
+  expect((await modules(page))!.ai).toBe('own');
+  await page.keyboard.press('Escape');
+  await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
+  await page.keyboard.press('Backspace'); // пуск
+  await page.waitForFunction(() => (window as never as { __theo: { log(): string[] } }).__theo.log().includes('buildingPlaced'), undefined, { timeout: 120_000 });
+  await page.keyboard.press('Backspace'); // пауза
+  expect(errors).toEqual([]);
+});
