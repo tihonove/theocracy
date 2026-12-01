@@ -148,6 +148,8 @@ describe('Х-1 еда (design.md этапа 44 Х-1; проект этапа 43 
     const ranch = bo('Ranch', 11);
     expect(labour(po([ranch], { days: 10, idle: { [SLAVE]: 20 } })).foodShort).toBe(true); // число: голод
     expect(labour(po([ranch], { days: 10, idle: { [SLAVE]: 2 } })).foodShort).toBe(false); // число: руки кончились раньше мест
+    // места остались (на ферму нет раба-носильщика), земледельцы есть — это не «мало из-за мест»
+    expect(labour(po([ranch, bo('Farm2', 12)], { days: 10, idle: { [SLAVE]: 1, [FARMER]: 10 } })).foodShort).toBe(false); // число: голод, руки
   });
   it('снимают раньше, чем ставят: назначенный сверх цели — команда с фазой 0', () => {
     const farm = bo('Farm2', 10, { assigned: assigned({ [SLAVE]: 9 }) });
@@ -309,7 +311,8 @@ describe('Х-5 что строить и где (design.md этапа 44 Х-5; п
     expect(typeOfCmd(build({ ...o, enabled: o.enabled.filter(t => t !== ty('Farm2')) }))).toBe('Ranch');
     const poor = po([]); poor.stock[WOOD] = 150; // число: на Farm2 (220) не хватает, на Ranch (130) — да
     expect(typeOfCmd(build(poor))).toBe('Ranch');
-    expect(typeOfCmd(build(rich(po(full().filter(b => b.chain !== 'heal'))), lab, free, { ...P, BUILD_TYPES: { ...P.BUILD_TYPES, heal: ['Hosp3', 'Hosp1'] } }))).toBe('Hosp1'); // Hosp3 — с драгоценностями
+    const jewels = rich(po(full().filter(b => b.chain !== 'heal'))); jewels.stock[r('jewel')] = 5000; // число: драгоценности есть
+    expect(typeOfCmd(build(jewels, lab, free, { ...P, BUILD_TYPES: { ...P.BUILD_TYPES, heal: ['Hosp3', 'Hosp1'] } }))).toBe('Hosp1'); // Hosp3 — с драгоценностями
     expect(build(o, lab, null)).toBeNull();
     expect(build(rich(po([bo('Farm2', 9, { construction: true })])))).toBeNull();
     expect(build(rich(po([bo('Farm2', 9, { construction: true })])), lab, free, { ...P, MAX_CONSTRUCTIONS: 2 })).not.toBeNull(); // число: параметр
@@ -371,8 +374,17 @@ describe('Х-6 склад полон — сброс лишнего (design.md э
     m.stock[MEAT] = 200; m.food.satiety = 200 * params.MEATSTRENGTH; // число: мясо
     expect(cmds(planTrash(m, T, P, params))).toEqual([{ type: 'trashResource', tribe: T, province: 7, resource: MEAT, amount: Math.min(want, 200 - Math.ceil(P.FOOD_RICH_DAYS / params.MEATSTRENGTH)) }]); // число: мясо
   });
+  it('еда сверх «богатого» запаса — не больше излишка (FOOD_RICH_DAYS суток потребления остаются)', () => {
+    const o = po([], { eat: 10, days: 0, stores: { stored: [], used: 0, total: 1000, free: 0 } }); // число: едоков, склады
+    o.stock[CORN] = 260; o.food.satiety = 260 * params.CORNSTRENGTH; // число: кукуруза
+    const keep = 10 * P.FOOD_RICH_DAYS; // число: едоков
+    expect(cmds(planTrash(o, T, P, params))).toEqual([{ type: 'trashResource', tribe: T, province: 7, resource: CORN, amount: Math.floor((o.food.satiety - keep) / params.CORNSTRENGTH) }]);
+  });
   it('места хватает или складов нет — ничего; лишнего нет — ничего', () => {
     expect(planTrash(po([]), T, P, params)).toEqual([]);
+    const roomy = po([], { stores: { stored: [], used: 0, total: 1000, free: 1000 * P.STORE_LOW_PCT / 100 } }); // число: склады, проценты
+    roomy.stock[STONE] = P.STONE_WANT + 500; // число: излишек камня
+    expect(planTrash(roomy, T, P, params)).toEqual([]);
     expect(planTrash(po([], { stores: { stored: [], used: 0, total: 0, free: 0 } }), T, P, params)).toEqual([]);
     expect(planTrash(po([], { days: 10, stores: { stored: [], used: 0, total: 1000, free: 0 } }), T, P, params)).toEqual([]); // число: склады
   });
@@ -395,6 +407,8 @@ describe('Х-8 наблюдение: постройки, свободные ра
     }
     const idle = p.men[0].singles.filter(m => m.workBuilding === 0 && m.cur[0] > 0);
     expect(Object.values(o.idle).reduce((a, n) => a + n, 0)).toBe(idle.length);
+    idle[0].workBuilding = p.buildings[0].index; // назначен — уже не свободен
+    expect(Object.values(observeProvince(s, 0, i, { rules: AI2_RULES, params }).idle).reduce((a, n) => a + n, 0)).toBe(idle.length - 1);
     expect(o.open).toBe(false);
     s.screen = { kind: 'province', province: i } as typeof s.screen;
     expect(observeProvince(s, 0, i, { rules: AI2_RULES, params }).open).toBe(true);

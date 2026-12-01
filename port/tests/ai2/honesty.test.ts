@@ -75,6 +75,7 @@ describe('честность и время своего ИИ (1 год, сост
         } };
       },
       onDay(s, ev: readonly GameEvent[]) {
+        for (const e of ev) if (e.type === 'unhandled' && e.reason.startsWith('ai2:')) bad.push(`день ${day}: ${e.reason}`); // отсеяно обёрткой
         const P = s.save.game.realm.provinces.items;
         const now = new Map(OWN.map(t => [t, aliveOf(s, t)]));
         if (prev) {

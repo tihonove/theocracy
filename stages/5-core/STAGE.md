@@ -375,3 +375,7 @@
   `core/save/io.ts` `WriteIo.u8/u16/u32/i32` — `this.dv.setX(this.room(n), …)` брал старый `DataView`, если `room` растил
   буфер (RangeError при записи сохранения больше 1 МиБ, когда скаляр попадал на границу); тест `tests/save-io-grow.test.ts`.
   (3) `port/src/modules.ts` — владелец `ai2` — этап 44.
+- 2026-12-01, от этапа 44 (кусок Б, к сведению — правки сделаны этапом 44): (1) `states/built/index.ts` `BuildEnv` — новое
+  поле `own` (набор PLAY_MODULES с `ai=own`), его даёт `src/lab/build-env.ts`; состояния каталога `states/built/ai2.ts`
+  (свой ИИ после материализации) зарегистрированы в `BUILT_STATES`. (2) `src/registry.ts` `AI2_RULES` — знание правил для
+  `ai2` расширено (`rate` — `monthlyRate` экономики, `placer` — `placeError`/`mapFlags`). Ядро не менялось.
