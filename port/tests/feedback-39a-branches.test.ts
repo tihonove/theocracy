@@ -3,9 +3,9 @@
 //   Building_CanTakeWorker 0x81b7930 (economy/work.ts takeWorker), ReplaceToSmallMap FUN_081c98d0 / FUN_081c9700
 //   (combat/enter.ts), выход без места (combat/orders.ts leaveBuilding).
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, menOf, paramsFromSelap, rngInit, SELAP_PATH, type Building, type EnterCells, type GameState, type Man, type SimContext } from '../src/core/index.ts';
-import { resetWork, takeWorker } from '../src/economy/index.ts';
-import { freePositions, gridFor, leaveBuilding, manToMapCell, moveCtx, replaceToSmallMap } from '../src/combat/index.ts';
+import { BUILDING_TYPES, menOf, paramsFromSelap, placeVoidMen, rngInit, SELAP_PATH, subcellBits, type Building, type EnterCells, type GameState, type Man, type SimContext } from '../src/core/index.ts';
+import { addMan, masterCasteOf, initialLeaveOrders, leaveOrder, mixLeaveOrder, resetWork, takeWorker } from '../src/economy/index.ts';
+import { emuModeAll, freePositions, gridFor, leaveBuilding, manToMapCell, moveCtx, replaceToSmallMap, step } from '../src/combat/index.ts';
 import { loadSave } from './lib/province-frames.ts';
 import { gameFile } from './lib/data.ts';
 import { field, put } from './lib/move.ts';
@@ -126,5 +126,162 @@ describe('выход из постройки без места (−1, −1): п�
     expect(leaveBuilding(c, m)).toBe(true);
     expect([m.x, m.y, m.building]).toEqual([want.x, want.y, 0]);
 
+  });
+});
+
+describe('Building_CanTakeWorker: остальные ветки', () => {
+  const noCarry = (b: Building) => { b.work!.store = 0; b.work!.sources = [0, 0, 0, 0, 0, 0, 0]; }; // число: носить некуда
+  it('в базу квоты входят назначенные мастера (vslot 0x58 ≠ «*»): 2 раба + 2 мастера, 50 % — q = 2, внутрь никого', () => {
+    const { s, b, slaves } = hut(); noCarry(b);
+    const master = masterCasteOf(b); // мастер лесопилки (vslot 0x58)
+    expect(master).not.toBe(42); // число: 42 — «*», нет мастера
+    b.assignedMen[SLAVE] = 2; b.assignedMen[master] = 2; // число: рабы, мастера
+    expect(takeWorker(s, HOME, b, slaves[0], cellsAll, ctxOf(ROUTE))).toBe(false); // q = ⌊4·50/100⌋ = 2: 2 + 0 < 2 — нет
+  });
+  it('q — целая часть: 3 раба, 50 % — q = ⌊1,5⌋ = 1: внутрь двое, третий — нет', () => {
+    const { s, b, slaves } = hut(); noCarry(b);
+    b.assignedMen[SLAVE] = 3; // число: рабов
+    expect(slaves.slice(0, 3).map(m => takeWorker(s, HOME, b, m, cellsAll, ctxOf(ROUTE)))).toEqual([true, true, false]);
+  });
+  it('внутрь — только при menInside + 1 < room (одно место — не по квоте, а AddMan в конце)', () => {
+    const { s, b, slaves } = hut(); noCarry(b);
+    b.assignedMen[SLAVE] = 2; b.menInside = params.HUT_ROOM_FOR_PEOPLE - 1; // число: q = 1; осталось одно место
+    expect(takeWorker(s, HOME, b, slaves[0], cellsAll, ctxOf(ROUTE))).toBe(false);
+    expect([slaves[0].building, b.menInside]).toEqual([b.index, params.HUT_ROOM_FOR_PEOPLE]); // AddMan в конце впустил
+  });
+  it('нет источника / нет склада — FUN_081b7c40 не зовётся (ГСЧ не тратится)', () => {
+    const { s, b, slaves } = hut(); noCarry(b); b.assignedMen[SLAVE] = 0; // число: сразу попытки
+    b.type = BUILDING_TYPES.indexOf('Goldsmith1'); b.stock = [0, 0, 0, 0, 0, 0, 0]; // число: сырья нет, источников нет
+    const ctx = ctxOf(ROUTE);
+    expect(takeWorker(s, HOME, b, slaves[0], cellsAll, ctx)).toBe(false);
+    expect([ctx.rng.count, ctx.calls]).toEqual([0, 0]); // число: ни перемешивания мест выхода, ни пути
+  });
+  it('FUN_081b7c40: свободной клетки у точки пути нет — не носильщик', () => {
+    const { s, b, slaves } = hut(); b.assignedMen[SLAVE] = 0; b.work!.store = 468; b.work!.cursor = 1; // число: склад; дерево
+    const m = slaves[0], x0 = m.x;
+    expect(takeWorker(s, HOME, b, m, { ...cellsAll, search: () => null }, ctxOf(ROUTE))).toBe(false);
+    expect([m.x, m.work?.cmd ?? null]).toEqual([x0, null]);
+  });
+  it('носильщик: причина 3, +0x100 = 0, подклетка по клетке, картинка груза по стадии (FUN_082509d0: 3, 4, 1, 2, 5, 7, 0)', () => {
+    const { s, b, slaves } = hut(); b.assignedMen[SLAVE] = 0; b.work!.sources = [0, 0, 0, 0, 0, 0, 0]; b.work!.store = 468; // число: склад
+    const SHAPE = [3, 4, 1, 2, 5, 7, 0, 0]; // число: таблица FUN_082509d0 по ресурсу 0…7
+    const ctx = ctxOf(ROUTE), stages = new Set<number>();
+    for (const m of slaves) {
+      m.unk100 = 629; m.voidPosReason = 2; // число: как после выселения
+      expect(takeWorker(s, HOME, b, m, cellsAll, ctx)).toBe(true);
+      const c = m.work!.cmd!;
+      stages.add(c.stage);
+      expect([m.voidPosReason, m.unk100, m.unkF8 & 0xf, m.unkB1]).toEqual([3, 0, subcellBits(m.x, m.y), SHAPE[c.stage ? c.res2 : c.res1]]); // число: «стоит»
+    }
+    expect([...stages].sort()).toEqual([0, 1]); // число: обе стадии встретились
+  });
+  it('AddMan: menInside + 1', () => {
+    const { b, slaves } = hut();
+    expect(addMan(b, slaves[0], { params } as never)).toBe(true);
+    expect([b.menInside, b.workers]).toEqual([1, [slaves[0].index]]); // число: один
+  });
+});
+
+describe('места выхода: свой порядок у каждой партии', () => {
+  it('начальный порядок копируется: перемешивание в одной партии не трогает другую', () => {
+    const a = loadSave('5-core/saves/s3-built/X.tsg'), c = loadSave('5-core/saves/s3-built/X.tsg');
+    const hutT = BUILDING_TYPES.indexOf('Hut');
+    const before = [...leaveOrder(c, hutT)];
+    mixLeaveOrder(leaveOrder(a, hutT), rngInit());
+    expect(leaveOrder(c, hutT)).toEqual(before);
+    expect([...initialLeaveOrders().get(hutT)!]).toEqual(before);
+  });
+});
+
+describe('расстановка: ветки ядра', () => {
+  async function terrain(s: GameState) {
+    const { provRes } = await import('./lib/province-frames.ts');
+    const { provinceTerrain } = await import('../src/app/terrain.ts');
+    const { screenFiles, screenFromState } = await import('../src/view/province/index.ts');
+    const { res } = await provRes();
+    await res.load(screenFiles(screenFromState(s, HOME).province));
+    return provinceTerrain(res, s.save.game.realm.provinces.items[HOME]);
+  }
+  function withMember(s: GameState) {
+    const p = s.save.game.realm.provinces.items[HOME], l = p.men[0], g = l.groups[0];
+    const member = l.singles.find(m => !m.workBuilding && !m.building && m.caste !== SLAVE)!;
+    l.singles.splice(l.singles.indexOf(member), 1); g.members.push(member);
+    return { g, member };
+  }
+  it('без шва formPos — клетка строя = клетка командира (так у нестроевого): подчинённый рядом с ним', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), { g, member } = withMember(s);
+    placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => true, menReach: () => true });
+    expect(Math.abs(member.x - g.leader.x) + Math.abs(member.y - g.leader.y)).toBeLessThan(6); // число: рядом
+  });
+  it('призрак (doing 10) в постройку командира не входит (prov.vslot35: Fatal «man is ghost» — не зовётся)', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), { g, member } = withMember(s);
+    g.leader.workBuilding = 629; member.doing = 10; // число: лесопилка; призрак
+    placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => true, addMan: () => true, menReach: () => true });
+    expect([g.leader.building, member.building]).toEqual([629, 0]); // число: командир вошёл, призрак — нет
+  });
+  it('пропущенное племя (бой: ставит cBattleAI::Init) не снимается с работы в другой провинции', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrain(s), p = s.save.game.realm.provinces.items[HOME];
+    const away = s.save.game.realm.provinces.items.find((q, i) => i !== HOME && q.buildings.length)!.buildings[0];
+    const w = p.men[0].singles.find(m => m.workBuilding === 629)!; // число: раб лесопилки
+    w.workBuilding = away.index;
+    placeVoidMen(s.save, HOME, t, tr => tr === 0, { takeWorker: () => true, menReach: () => true }); // число: племя 0 пропущено
+    expect(w.workBuilding).toBe(away.index);
+  });
+});
+
+describe('ReplaceToSmallMap: ещё ветки', () => {
+  const at = (X: number, Y: number) => ({ x: X * 3 + (~Y & 1), y: Y * 3 }); // число: центр клетки карты
+  const run = (X: number, Y: number, prep?: (f: ReturnType<typeof field>, m: Man) => void, W = 100, H = 200) => { // число: клеток карты
+    const f = field(W, H), p = at(X, Y), m = put(f, 'Swordsman', p.x, p.y);
+    prep?.(f, m);
+    replaceToSmallMap(gridFor(f.s, f.province, f.world.terrain)!, m, null);
+    return m;
+  };
+  it('сверху и снизу — в ближайшую строку рамки: (50, 39) → (50, 40), (50, 160) → (51, 159) 📖', () => {
+    expect(manToMapCell(run(50, 39).x, run(50, 39).y)).toEqual({ x: 50, y: 40 }); // число: клетки
+    const m = run(50, 160);
+    expect(manToMapCell(m.x, m.y)).toEqual({ x: 51, y: 159 }); // число: клетки
+  });
+  it('стена непроходимых клеток — волна обходит её: (10, 100) → (20, 131) 📖', async () => {
+    const { setCell } = await import('./lib/move.ts');
+    const m = run(10, 100, f => { for (let y = 60; y < 140; y++) setCell(f, 15, y, 0); }); // число: стена x = 15, y 60…139
+    expect(manToMapCell(m.x, m.y)).toEqual({ x: 20, y: 131 }); // число: клетка
+  });
+  it('FUN_081c9700: свободного центра достаточно, хоть все 8 соседей заняты', () => {
+    const m = run(10, 100, f => { // число: клетка карты
+      for (let Y = 40; Y < 160; Y++) { const c = at(20, Y); for (let d = 0; d < 8; d++) { const n = step(c.x, c.y, d); put(f, 'Swordsman', n.x, n.y, 1); } } // число: столбец 20
+    });
+    expect(manToMapCell(m.x, m.y)).toEqual({ x: 20, y: 81 }); // число: как без помех
+  });
+  it('мёртвый, умирающий (doing 2), призрак (10) не переносятся', () => {
+    for (const prep of [(m: Man) => { m.cur[0] = 0; }, (m: Man) => { m.doing = 2; }, (m: Man) => { m.doing = 10; }]) { // число: doing
+      const m = run(10, 100, (_f, x) => prep(x));
+      expect(manToMapCell(m.x, m.y)).toEqual({ x: 10, y: 100 }); // число: на месте
+    }
+  });
+  it('рамка пуста (поле 40 × 40) — Man_Die: HP 0 (без контекста боя)', () => {
+    const m = run(10, 10, undefined, 40, 40); // число: клетки, поле
+    expect(m.cur[0]).toBe(0);
+  });
+  it('перенесённый: подклетка по новой клетке, +0x100 = 0', () => {
+    const m = run(10, 100, (_f, x) => { x.unk100 = 629; x.unkF8 = 0xff; }); // число: прежние значения
+    expect([m.unk100, m.unkF8 & 0xf, m.unkF8 & 0xf0]).toEqual([0, subcellBits(m.x, m.y), 0xf0]); // число: старшие биты — как были
+  });
+  it('выход: человек без места (−1, −1) не переносится (FUN_081c9da0 — только с местом)', () => {
+    const f = field(100, 200), m = put(f, 'Swordsman', 30, 300); // число: поле, клетка
+    m.x = 0xffff; m.y = 0xffff; // число: места нет
+    emuModeAll(f.s, f.province, { ...ecoCtx(f.s, params), terrain: f.world.terrain } as never);
+    expect([m.x, m.y]).toEqual([0xffff, 0xffff]); // число: как был
+  });
+});
+
+describe('выход без места: постройки нет', () => {
+  it('человек без места в неизвестной постройке — не выходит (места не найти), без падения', () => {
+    const f = field(100, 200), m = put(f, 'Swordsman', 30, 300); // число: поле, клетка
+    m.x = 0xffff; m.y = 0xffff; m.building = 4000; // число: места нет; хэндл, которого нет
+    const g = gridFor(f.s, f.province, f.world.terrain)!;
+    const c = moveCtx(f.s, f.province, g, { ...ecoCtx(f.s, params), terrain: f.world.terrain } as never);
+    expect(leaveBuilding(c, m)).toBe(false);
+    expect(m.building).toBe(4000); // число: внутри
   });
 });
