@@ -7,6 +7,8 @@ import { soundInput, viewMessage } from '../../src/app/sound.ts';
 import { panelsIdle, TENT } from '../../src/app/panels/input.ts';
 import { provInputIdle } from '../../src/app/province-input.ts';
 import type { InputEvent } from '../../src/input/index.ts';
+import { readRec, replay, verdict } from './replay.ts';
+import { oracleConsole } from './console.ts';
 
 const KEY_L = 0x17, KEY_B = 0xd, KEY_O = 0x1a; // число: eKeyCode l, b, o (KeyTableConvert)
 const key = (code: number): InputEvent => ({ kind: 'key', code, qualifier: 0 } as InputEvent);
@@ -53,4 +55,14 @@ describe('команды «трубы» мыши — звук выбора по 
     expect(soundInput(game({ men: [] }), game({ men: [1] }))).toEqual([{ kind: 'select' }]);
     expect(soundInput(game({ men: [1] }), game({ men: [] }))).toEqual([]);
   });
+});
+
+describe('начало боя в открытой провинции — сообщение 0x2c (FUN_081d7e40 «Battle situation begin» → FUN_080befe0)', () => {
+  it('combat-1 этапа 21 (враги консолью в своей провинции): сервер интерфейса строка в строку — нажатие кнопки вида на pf 95 ✅', async () => {
+    const rec = readRec('combat-1');
+    const r = await replay(rec, '8-combat/battles/B1/start.tsg', { console: oracleConsole });
+    const v = verdict(rec, r.log);
+    expect(v.srv[0].diff).toEqual([]);
+    expect(rec.lines.filter(l => l.srv === 0 && l.ev === 'play').map(l => l.pf)).toContain(95); // число: кадр начала боя в записи
+  }, 120_000);
 });

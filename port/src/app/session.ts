@@ -522,10 +522,17 @@ export class AppSession {
       this.msgBar = msgBarEmpty(this.msgBar.clock); // этап 24: cVOProvince при входе — новая полоса (FUN_0818c8f0), часы DAT_08646880 общие
       // этап 21: вход — нажатие кнопки текущего вида (FUN_080befe0 по 0x2d функции вида при входе, cProvince ~0x81c… 📖) —
       // у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓
-      for (let k = 0; k < 2; k++) this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state); // число: два нажатия ✅ записи этапа 21
+      // этап 40: cProvince::vslot1 0x81c81d0 — функция вида входа (FUN_081d8970 / 8c30 / 8ed0) шлёт 0x2d, только если вид меняется
+      // (текущий +0x40b30 ≠ целевому: FUN_081d8970 при виде 0 — return до 0x2d) 📖; затем 0x2c (FUN_081e0460 в конце vslot1 →
+      // cVOProvince::Notify 0xc2 → FUN_080befe0) и FUN_080befe0 после vslot1 (0x80bb7a0…) — два нажатия всегда. Вход к своим у точки
+      // входа (entryCamera — вид 0) из дальнего вида — третье нажатие ✅ c2, b32 этапа 30 (pf 0: ch 0, ch 1 was=0, ch 0 was=1)
+      const presses = 2 + (at && sc.viewId !== prov.viewId ? 1 : 0); // число: два нажатия ✅ записи этапа 21, + смена вида
+      for (let k = 0; k < presses; k++) this.sound?.ui?.(viewButtonSound(prov.viewId), this.game.state);
       if (send) {
         this.game.runner.send({ type: 'enterProvince', province });
-        this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
+        const ev0 = this.game.runner.stepBy(0); // вход исполняется сразу (кадр провинции рисуется уже с расставленными людьми)
+        // этап 40: бой начался в первом кадре входа (FUN_081d7e40) — сообщение 0x2c, как в afterEvents ✅ c2, b32 этапа 30 (pf 1)
+        if (ev0.some(e => e.type === 'battleBegin' && e.province === province) && this.shell.screen === 'game' && this.shell.province === province) this.placeMessage();
         const framed = this.game.state.edgeFramed ?? true;
         if (at && framed && this.shell.screen === 'game' && this.shell.province === province && this.shell.prov) {
           prov = entryCamera(cam, sc.viewId, at, { ...pctx, framed }); // врагов нет — рамка есть: камера в её границах
@@ -769,6 +776,9 @@ export class AppSession {
         const d = battleStatOf(this.game.state, e.province);
         if (d) this.shell = { ...this.shell, windows: { ...this.shell.windows, battleStat: d } };
       }
+      // этап 40: «Battle situation begin» (FUN_081d7e40 0x81d7f…) — FUN_081e0460(0x2c) в открытой провинции: cVOProvince::Notify 0xc2
+      // → кнопки build/sator отпущены, рука пуста, FUN_080befe0 — нажатие кнопки вида (звук) 📖 ✅ c2, b32 этапа 30 (pf 1)
+      if (e.type === 'battleBegin' && this.shell.screen === 'game' && e.province === this.shell.province) this.placeMessage();
       if (e.type === 'leftProvince' && this.shell.screen === 'game') {
         // сама вышла (конец боя): выход снимает выделение (cProvince::vslot2 → FUN_081c0300 — Clear наборов) — этап 24, кусок Е
         if (this.shell.prov?.selectedMen.length && this.game) this.game.runner.send(manSelectOf(playerTribeOf(this.game.state), e.province, []));
