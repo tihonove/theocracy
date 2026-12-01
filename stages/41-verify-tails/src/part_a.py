@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Этап 41, кусок А (stages/41-verify-tails/out/part-a-annex.md): срезы записей эталона для тестов порта.
 
-  python3 -I stages/41-verify-tails/src/part_a.py slice-win      # кр. 10: консольное `win` (снимки этапа 12 С12/С13) → out/records/win-<сцена>.json
-  python3 -I stages/41-verify-tails/src/part_a.py slice-annex    # кр. 9: сцены annex_oracle.py → out/records/annex-<сцена>.json
+  python3 -I stages/41-verify-tails/src/part_a.py slice-win      # кр. 10: консольное `win` (снимки этапа 12 С12/С13) → out/records-a/win-<сцена>.json
+  python3 -I stages/41-verify-tails/src/part_a.py slice-annex    # кр. 9: сцены annex_oracle.py → out/records-a/<сцена>.json
   python3 -I stages/41-verify-tails/src/part_a.py manifest       # → out/manifest-part-a.sha256 (жирное в work/41-verify-tails/a/)
 
 Снимки людей провинции (`province-*.json`: списки племён — отряды и одиночки по номерам, люди — племя, каста, здоровье) сняты
@@ -40,7 +40,7 @@ def slice_win():
         d = W12 / sc
         rec = dict(id=sc, src=f'work/12-missions/scenarios/{sc}', note='консоль `win` (этап 12, кусок Б2) — люди провинции при входе (кадр 1) и в кадре исхода',
                    enter=snap_of(d / 'province-enter.json'), outcome=snap_of(d / 'province-outcome.json'))
-        dst = OUT / 'records' / f'win-{sc}.json'
+        dst = OUT / 'records-a' / f'win-{sc}.json'
         dst.write_text(json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + '\n')
         print(dst.relative_to(REPO), len(rec['outcome']['men']))
 

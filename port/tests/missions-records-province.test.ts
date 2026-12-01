@@ -151,7 +151,7 @@ describe('вход отрядом в провинцию миссии: обраб
 
 /** Срез этапа 41 (stages/41-verify-tails/src/part_a.py slice-win): люди провинции при входе и в кадре исхода — списки племён
  *  (номера отрядов и одиночек по порядку) и люди [племя, каста, жив]. */
-const REC41 = resolve(dirname(fileURLToPath(import.meta.url)), '../../stages/41-verify-tails/out/records');
+const REC41 = resolve(dirname(fileURLToPath(import.meta.url)), '../../stages/41-verify-tails/out/records-a');
 type Snap = { lists: Record<string, { groups: number[][]; singles: number[] }>; men: Record<string, number[]> };
 function snapOf(s: GameState, i: number): Snap {
   const lists: Snap['lists'] = {}, men: Snap['men'] = {};
