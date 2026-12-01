@@ -212,12 +212,16 @@ export function mapOrigin(res: Resources): { x: number; y: number } {
   return { x: 0, y: res.image(REALM_TOPBAR).height };
 }
 
-/** Провинция под точкой экрана (правый клик → вход) — по маске карты; вне карты — null. */
+/**
+ * Провинция под точкой экрана (правый клик → вход, подсказка, подсветка) — cProvMap FUN_081f8f40 → FUN_081f8f90: строка карты —
+ * серии (конец серии — первый x после неё, FUN_081f7f10), поиск — первая серия с концом ≥ x; значит, x на первом пикселе
+ * серии отходит предыдущей серии — провинция пикселя x − 1 (этап 40 ✅ память эталона: сетка c1-map). Вне карты — null.
+ */
 export function realmProvinceAt(res: Resources, v: RealmView, x: number, y: number): number | null {
   const o = mapOrigin(res), m = realmMap(res, v);
   const bottom = res.image(REALM_BOTTOM).height;
   if (y < o.y || y >= 600 - bottom) return null; // число: высота экрана
-  const px = x - o.x, py = y - o.y;
+  const px = Math.max(0, x - o.x - 1), py = y - o.y;
   if (px < 0 || py < 0 || px >= m.mask.width || py >= m.mask.height) return null;
   const p = m.mask.prov[py * m.mask.width + px];
   return p < v.provinces.length ? p : null;
