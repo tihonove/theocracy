@@ -109,6 +109,41 @@ describe('Sun2 (З-9): петля su2fly — до конца заклинани�
     run(snd, s, [{ type: 'spellPhase', province: 0, spell: SUN2, id: 5, phase: 3 }, { type: 'spellPhase', province: 0, spell: SUN2, id: 5, phase: 4 }]);
     expect(snd.log.map(x => `${x.ev} ${x.file.split('/').pop()}`).filter(x => !x.startsWith('vol'))).toEqual(['loop su2fly.wav']);
   });
+  it('кусок Г (З-9): звук фазы 0 — при создании (cSpell::cSpell), громкость по месту — с вставки в ufoList (cSpell::vslot2) ✅ c3, spell-moon1', () => {
+    const s0 = st();
+    const sp = { id: 7, no: SUN2, caster: 1, tribe: 0, posX: 3400, posY: 2100, inserted: false, cancelled: false } as unknown as NonNullable<GameState['save']['game']['realm']['provinces']['items'][0]['magic']>['spells'][0]; // число: позиция объекта (пиксель ближнего вида)
+    const p = s0.save.game.realm.provinces.items[25]!; // число: провинция 25
+    p.magic = { spells: [sp] };
+    const s: GameState = { ...s0, screen: { kind: 'province', province: 25, accUs: 0, frames: 1 } };
+    const snd = originalSound();
+    const L = { listener: { view: 0, x: 3000, y: 1900, w: 800, h: 546 }, terrain: () => null };
+    const lines = () => snd.log.map(x => `${x.ev} ${x.file.split('/').pop()} ${x.L ?? ''}/${x.R ?? ''}`);
+    snd.play([{ type: 'spellCreated', province: 25, spell: SUN2, caster: 1, tribe: 0, id: 7 }], s); snd.frame!(s, 0, L);
+    expect(lines()).toEqual(['play su0conc.wav 255/255', 'vol su0conc.wav 0/0']); // ctor: SetPhase(0) при позиции (0, 0)
+    snd.frame!({ ...s, screen: { ...s.screen, frames: 2 } } as GameState, 0, L);
+    expect(lines()).toHaveLength(2); // создан, но не в ufoList (currentSpell жреца) — vslot2 не идёт: громкости нет
+    sp.inserted = true;
+    snd.frame!({ ...s, screen: { ...s.screen, frames: 3 } } as GameState, 0, L);
+    expect(lines()).toHaveLength(3); // вставлен — первый vslot2 в том же кадре: громкость по месту
+    expect(lines()[2]).toMatch(/^vol su0conc\.wav \d+\/\d+$/);
+    expect(lines()[2]).not.toBe('vol su0conc.wav 0/0');
+    sp.cancelled = true; sp.posX += 600; // число: сдвиг позиции — громкость изменилась бы
+    snd.frame!({ ...s, screen: { ...s.screen, frames: 4 } } as GameState, 0, L);
+    expect(lines()).toHaveLength(3); // отменённый: vslot2 — «if (cancelled == 0)», FUN_08158520 не зовётся
+  });
+  it.each([['spell-moon1-1', '9-magic/spells/setup/moon/start.tsg', /mo0conc/], ['spell-sun1-1', '9-magic/spells/setup/sun/start.tsg', /su0conc/]] as const)(
+    'кусок Г: %s — play фазы 0 в кадре создания (= эталону), громкость по месту — кадром вставки (охрана: Δ ≥ 1) ✅', async (name, save, re) => {
+      const rec = readRec(name);
+      const r = await replay(rec, save, { console: oracleConsole });
+      type L = { ev: string; file: string; pf?: number; L?: number };
+      const plays = (ls: readonly L[]) => ls.filter(l => re.test(l.file) && l.ev === 'play').map(l => l.pf!);
+      const gaps = (ls: readonly L[]) => plays(ls).map(p => (ls.find(l => re.test(l.file) && l.ev === 'vol' && (l.L ?? 0) > 0 && l.pf! >= p)?.pf ?? -1) - p);
+      expect(plays(r.log)[0]).toBe(plays(rec.lines)[0]); // создание (guard 0xd → vslot29) — тот же кадр, что у эталона (236)
+      const gp = gaps(r.log), go = gaps(rec.lines);
+      expect(go.every(g => g >= 1)).toBe(true); // у эталона вставка в ufoList (и громкость) — не в кадре создания
+      expect(gp.every(g => g >= 1)).toBe(true);
+      expect(gp.slice(1)).toEqual(go.slice(1)); // повторные касты — Δ как у эталона (1); первый — вставка порта на кадр позже ❓ (part-d-magic.md)
+    }, 120_000);
   it('выход из провинции — стоп ячеек заклинания (деструктор FUN_081594f0) раньше стопа фона ✅ c3 pf 515', () => {
     const s = st(), snd = originalSound();
     run(snd, s, [{ type: 'spellPhase', province: 0, spell: SUN2, id: 5, phase: 3 }]);

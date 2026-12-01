@@ -19,6 +19,9 @@ declare module '../core/save/types.ts' {
 
 declare module '../core/command.ts' {
   interface EventMap {
+    /** Объект заклинания создан (vslot29 → cSpell::cSpell → FUN_08157320: SetPhase(0) — звук ячейки 0); в ufoList ещё нет
+     *  (этап 40, кусок Г: звук фазы 0 — здесь, а не при вставке). */
+    spellCreated: { province: number; spell: number; caster: number; tribe: number; id: number };
     /** Заклинание встало в ufoList: жрец начал анимацию doing 7. */
     spellStarted: { province: number; spell: number; caster: number; tribe: number; id?: number };
     /** Spell_Finish: мана списана, жрецу опыт. */
@@ -158,6 +161,7 @@ export function spellCaster(ctx: Pick<SimContext, 'params' | 'rng' | 'emit'>, cl
       const cls = no ? classes[no] : undefined;
       if (!w || !cls) return null;
       const sp = createSpell(w, cls, no, caster, aim);
+      ctx.emit({ type: 'spellCreated', province, spell: sp.no, caster: sp.caster, tribe: sp.tribe, id: sp.id }); // ctor: SetPhase(0)
       let enough = true;
       if (sp.sphere !== SPHERE_NONE) {
         const t = s.save.game.tribes[caster.tribe];

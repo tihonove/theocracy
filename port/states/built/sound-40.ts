@@ -63,7 +63,7 @@ export const SOUND40_SCRIPTS: Readonly<Record<string, (s: GameState) => SoundScr
       note: 'Sun2: su0conc → su2alive → петля su2fly → фаза 4 (без сэмпла — петля дальше) → выход из провинции: стоп su2fly, затем фон',
       cmds: [ENTER, { tick: LEAVE_AT, cmd: { type: 'leaveProvince' } }],
       events: [
-        { tick: 3, events: [{ type: 'spellStarted', ...base, spell: SUN2, id: 1 }] }, // число: такт сценария (своё, для показа)
+        { tick: 3, events: [{ type: 'spellCreated', ...base, spell: SUN2, id: 1 }, { type: 'spellStarted', ...base, spell: SUN2, id: 1 }] }, // число: такт сценария (своё, для показа)
         { tick: 6, events: [ph(2)] }, // число: то же
         { tick: 9, events: [ph(3)] }, // число: то же
         { tick: 20, events: [ph(4)] }, // число: то же

@@ -157,7 +157,7 @@ describe('звуки по событиям', () => {
     const s = st(), snd = originalSound();
     run(snd, s, [{ type: 'missileHit', province: 0, caste: 16, x: 12, y: 13 }]);
     expect(snd.log[0].file).toMatch(/gbullet/);
-    run(snd, s, [{ type: 'spellStarted', province: 0, spell: 1, caster: 1, tribe: 0, id: 3 }, { type: 'spellPhase', province: 0, spell: 1, id: 3, phase: 2 },
+    run(snd, s, [{ type: 'spellCreated', province: 0, spell: 1, caster: 1, tribe: 0, id: 3 }, { type: 'spellPhase', province: 0, spell: 1, id: 3, phase: 2 },
       { type: 'spellCast', province: 0, spell: 1, caster: 1, tribe: 0, cost: 1, xp: 0, id: 3 }, { type: 'spellEnded', province: 0, spell: 1, caster: 1, tribe: 0, damage: 0, id: 3 }]);
     expect(snd.log.slice(1).map(x => `${x.ev} ${x.file.split('/').pop()}`)).toEqual(['play su0conc.wav', 'vol su0conc.wav', 'play su1fly.wav', 'stop su0conc.wav', 'stop su1fly.wav']); // фаза 0: громкость по позиции (0, 0) — объект ещё не поставлен ❓ (у эталона 0/0 ✅)
   });
