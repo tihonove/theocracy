@@ -416,3 +416,7 @@
   цели не считаются преградой (❓: у оригинала проверка FUN_08153360 смотрит байт типа матрицы людей, под постройками не
   разобран). ✅ e37-plus1: раб 794, зажатый людьми и следом школы, по «+» входит; у порта стоял навсегда. `manDismiss`: лишняя
   проверка «жив» убрана (её делает `selected()`).
+- 2026-12-01, от этапа 41 (кусок Б, `stages/41-verify-tails/out/part-b-missions.md`): `combat/cast.ts` — `SpellBody.giveItem`
+  (takeItem: FUN_080a8120 + FUN_080a81f0) для наград миссий; `combat/battle.ts` — капитуляция спрашивает миссии провинции
+  (`BattleHooks.allow`, `surrenderLoser`, `originalCombat(gate)`; слоты 13/14 — шаг 16 cProvince::Do) ✅ b-m11w (жрец при М11
+  не сдаётся). Тесты `tests/b41-missions.test.ts`.

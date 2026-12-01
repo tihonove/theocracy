@@ -165,3 +165,7 @@ Prophecy доигрывается до конца: все миссии и цеп
   (§2.9: `Province_ChangeOwner(prov, игрок, 0)`), Dragon1 — `chain: true`. Тесты missions-machine/daily дополнены полем.
 - 2026-11-28, этап 33: `missions/descr/m03.ts` («тумана войны в порте нет ❓: видим — в пределах 3·обзор») и `m11.ts` (тайл «открыт игроку») — туман теперь живёт по ходу, но в слое вида (`view/province/fog.ts`); миссии его не видят. Если М3 должна брать Man_IsVisibleToPlayer — видимость выносить в ядро (чистая функция). Не исправлено, вне этапа 33.
 - 2026-12-01, этап 40, кусок А (`stages/40-shell-tails-3/out/part-a-sound.md`): `port/src/app/missions/windows.ts` — геттер `pressedButton` (нажатая кнопка окна) для звука нажатия кнопок брифинга и окна целей (cVOMissionInfo / cVOMissionObjective: SetSoundSrv); звук — в `app/session.ts` → З-11 закрыт.
+- 2026-12-01, от этапа 41 (кусок Б, `stages/41-verify-tails/out/part-b-missions.md`): успех М2, М4, М7, М8, М10 и стена М11
+  сверены с эталоном (сцены b-m*). Исправлено: `missions/body.ts giveItem` — награды надеваются (FUN_080a8120 → FUN_080a81f0,
+  через `SpellBody.giveItem` модуля боя; ✅ bonus героя М2/М8/М10 = эталону); `descr/m11.ts` — cWallDestruct как объект
+  ufoList (`wallUfoFrame`, тайлы в кадре F + 11, не зависит от исхода М11; ✅ endDelay М12 b-m11w). Тесты `tests/b41-missions.test.ts`.

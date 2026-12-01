@@ -153,3 +153,6 @@
   получают племя нового владельца, у оригинала `FUN_081b0680` — всегда 10. Тесты — `tests/feedback-35a.test.ts`,
   e2e `feedback-35a-game.spec.ts`; `stages/35-feedback-5/out/feedback.md`.
 - 2026-12-01, этап 40, кусок А (`stages/40-shell-tails-3/out/part-a-sound.md`): `port/src/realm/enter.ts attackPlayer` — сообщение 1 («You have attacked») несёт `tribe` отряда игрока: FUN_0806a170 племя не проверяет, звук tamadas фильтровался по хозяину провинции (чужому) → З-4 закрыт (тест `tests/realm-move.test.ts`). Сообщение 0 (враг пришёл) — как было ❓.
+- 2026-12-01, от этапа 41 (кусок Б, `stages/41-verify-tails/out/part-b-missions.md`): `realm/autobattle.ts` — смерть в ходе
+  Province_BattleTurn (и одиночных ягуаров FUN_081eaf10) в открытой провинции — Man_Die модуля боя (`SimContext.spellBody.die`):
+  Man_AddHP → Man_RecalcStats → FUN_080974d0, предметы падают ✅ lose-spain (2 предмета героя в 25 = after.tsg эталона).
