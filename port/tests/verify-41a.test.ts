@@ -7,7 +7,7 @@
 //     «открыта» — только провинция кадра). Порядок палаток (N6) — feedback-39a «палатки — в конце» (мутация проверена этапом 41).
 import { describe, expect, it } from 'vitest';
 import { CASTES, menOf, type SimContext } from '../src/core/index.ts';
-import { changeOwner } from '../src/realm/province.ts';
+import { changeOwner, transferTribe } from '../src/realm/province.ts';
 import { selap, start } from './lib/economy.ts';
 import { FOOTPRINTS } from '../src/economy/index.ts';
 import { BUILDING_GFX, buildingImagePos, ghostRect, NEAR } from '../src/view/province/index.ts';
@@ -52,5 +52,38 @@ describe('16б: шов боя при смене владельца чужой п
     expect(alive.length).toBe(before);
     const slave = CASTES.indexOf('Slave'), lama = CASTES.indexOf('Lama');
     expect(alive.every(m => m.caste === slave || m.caste === lama)).toBe(true); // понижение «до упора» закрытой провинции
+  });
+});
+
+describe('кр. 9: Province_TransferTribe(…, 0) в закрытой провинции — выход из постройки и снятие с работы', () => {
+  it('одиночка в постройке выходит (vslot 0x98: причина 2, +0x100 — постройка, место (−1, −1)); у всех снята работа (vslot45 → vslot61) 📖; касты те же', () => {
+    const s = start(), p = s.save.game.realm.provinces.items[19]; // число: «9 холмов», племя 7
+    const from = p.owner, men = menOf(p.men[from]).filter(m => m.cur[0] > 0);
+    const b = p.buildings[0], w = p.buildings[1];
+    const single = p.men[from].singles.find(m => m.cur[0] > 0)!;
+    single.building = b.index; b.workers.push(single.index); b.menInside++;
+    single.workBuilding = w.index; w.assignedMen[single.caste] = 1;
+    const castes = men.map(m => m.caste);
+    transferTribe(p, from, 0);
+    expect(single.building).toBe(0);
+    expect(b.workers).not.toContain(single.index);
+    expect([single.voidPosReason, single.unk100, single.x, single.y]).toEqual([2, b.index, 0xffff, 0xffff]); // число: причина «вышел», (−1, −1)
+    expect(single.workBuilding).toBe(0);
+    expect(w.assignedMen[single.caste]).toBe(0);
+    expect(men.map(m => m.caste)).toEqual(castes); // флаг 0 — без понижения
+    expect(men.every(m => m.tribe === 0)).toBe(true);
+  });
+  it('с флагом 1 (закрытая, changeOwner chain) — тот же выход из постройки до понижения: работник 19 в постройке → раб вне её 📖', () => {
+    const s = start(), p = s.save.game.realm.provinces.items[19]; // число: «9 холмов», племя 7
+    const ctx = { params: selap(), rng: s.rng.main, emit: () => {}, dispatch: () => {} } as unknown as SimContext;
+    const b = p.buildings[0], m = p.men[p.owner].singles.find(x => x.cur[0] > 0)!;
+    m.building = b.index; b.workers = [m.index]; b.menInside = 1;
+    const idx = m.index;
+    s.screen = { kind: 'realm' } as never;
+    changeOwner(s, 19, 0, ctx, () => {}, true);
+    const now = menOf(p.men[0]).find(x => x.index === idx && x.cur[0] > 0)!; // Man_CloneAsCaste: новый — с номером старого
+    expect(b.workers).not.toContain(idx);
+    expect([now.building, b.menInside]).toEqual([0, 0]); // поля места после Man_CloneAsCaste (+0xfc, +0x100) не сверены ❓
+    expect(now.caste).toBe(CASTES.indexOf('Slave'));
   });
 });

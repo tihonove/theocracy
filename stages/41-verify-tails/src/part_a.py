@@ -51,7 +51,7 @@ def sha(p):
 
 def manifest():
     rows = [f'{sha(p)}  {p.relative_to(MAIN)}' for p in sorted(WA.rglob('*')) if p.is_file() and '_in' not in p.parts and '_sessions' not in p.parts]
-    (OUT / 'manifest-part-a.sha256').write_text('# жирное куска А этапа 41; пути от ~/workspace/theocracy\n' + '\n'.join(rows) + '\n')
+    (OUT / 'manifest-part-a.sha256').write_text('\n'.join(rows) + '\n')
     print(len(rows), 'файлов')
 
 
