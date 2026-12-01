@@ -367,3 +367,11 @@
   `ai.own` в `port/src/registry.ts` (`withTactics(ownAi(originalAi(missionAllows)), battleAiAllowed)`); `AppSession.aiForNewGame`
   и `newGameModules()` в `port/src/app/session.ts`, переключатель `#ai-select` и `?ai=` в `port/src/app/main.ts`, `port/play.html`;
   тест `ai-toy.test.ts` — список ключей реестра. `seams.ts` не менялся.
+- 2026-12-01, от этапа 44 (сделано в ветке `stage/44-ai2-economy`, отдельным коммитом): (1) `port/src/core/seams.ts` —
+  у `ModuleRegistry` необязательный крючок `link(set, spec)`, `resolveModules` зовёт его последним; `port/src/registry.ts` —
+  `link`: при `ai=own` и `economy=original` экономика с `runs = ownRuns` (провинции игрока и племён `ai2`, кроме запертых
+  миссией; design.md этапа 43 §2.8), `impl` тот же; при `ai=original` набор прежний (арена побайтно = база этапа 43);
+  `AI2_ENV` (предикат запертых миссией, знание правил для `ai2` из таблиц экономики). (2) **Ошибка ядра исправлена**:
+  `core/save/io.ts` `WriteIo.u8/u16/u32/i32` — `this.dv.setX(this.room(n), …)` брал старый `DataView`, если `room` растил
+  буфер (RangeError при записи сохранения больше 1 МиБ, когда скаляр попадал на границу); тест `tests/save-io-grow.test.ts`.
+  (3) `port/src/modules.ts` — владелец `ai2` — этап 44.

@@ -476,8 +476,12 @@ export const STUBS: { readonly [A in Aspect]: () => ModuleSet[A] } = {
 
 // ------------------------------------------------------------------ набор модулей
 
-/** Реализации по аспекту и имени. Ядро знает только заглушки; настоящие модули добавляет приложение (лаборатория). */
-export type ModuleRegistry = { [A in Aspect]?: Readonly<Record<string, () => ModuleSet[A]>> };
+/** Реализации по аспекту и имени. Ядро знает только заглушки; настоящие модули добавляет приложение (лаборатория).
+ *  `link` — связать собранный набор, когда реализация одного аспекта зависит от выбора соседа (этап 44: при ai=own экономика
+ *  ведёт и провинции своего ИИ — src/registry.ts); зовётся последним в resolveModules. Нет — набор как собран. */
+export type ModuleRegistry = { [A in Aspect]?: Readonly<Record<string, () => ModuleSet[A]>> } & {
+  readonly link?: (set: ModuleSet, spec: Readonly<ModuleSpec>) => void;
+};
 
 /** Заглушки ядра под своими именами + управляемые часы. */
 export const CORE_REGISTRY: ModuleRegistry = {
@@ -518,6 +522,7 @@ export function resolveModules(spec: ModuleSpec | string = {}, registry: ModuleR
     if (!make) throw new Error(`набор модулей: у «${a}» нет реализации «${name}» (есть: ${Object.keys(impls).join(', ')})`);
     out[a] = make();
   }
+  registry.link?.(out as ModuleSet, sp);
   return out as ModuleSet;
 }
 

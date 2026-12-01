@@ -101,10 +101,12 @@ export class WriteIo implements Io {
     if (!Number.isInteger(x) || x < lo || x > hi) throw new SaveFormatError(`запись: значение ${x} вне [${lo}, ${hi}]`, this.p);
     return x;
   }
-  u8(v: number | undefined): number { const x = this.int(v, 0, 0xff); this.dv.setUint8(this.room(1), x); return x; }
-  u16(v: number | undefined): number { const x = this.int(v, 0, 0xffff); this.dv.setUint16(this.room(2), x, true); return x; }
-  u32(v: number | undefined): number { const x = this.int(v, 0, 0xffffffff); this.dv.setUint32(this.room(4), x, true); return x; }
-  i32(v: number | undefined): number { const x = this.int(v, -0x80000000, 0x7fffffff); this.dv.setInt32(this.room(4), x, true); return x; }
+  // место — до обращения к this.dv: room() при росте буфера заменяет DataView (этап 44: `this.dv.setX(this.room(n), …)` писал
+  // в старый буфер — RangeError, когда запись скаляра переходила границу 1, 2, 4… МиБ)
+  u8(v: number | undefined): number { const x = this.int(v, 0, 0xff); const at = this.room(1); this.dv.setUint8(at, x); return x; }
+  u16(v: number | undefined): number { const x = this.int(v, 0, 0xffff); const at = this.room(2); this.dv.setUint16(at, x, true); return x; }
+  u32(v: number | undefined): number { const x = this.int(v, 0, 0xffffffff); const at = this.room(4); this.dv.setUint32(at, x, true); return x; }
+  i32(v: number | undefined): number { const x = this.int(v, -0x80000000, 0x7fffffff); const at = this.room(4); this.dv.setInt32(at, x, true); return x; }
   bytes(n: number, v: readonly number[] | undefined): number[] {
     const a = this.need(v);
     if (a.length !== n) throw new SaveFormatError(`запись: ожидалось ${n} байт, есть ${a.length}`, this.p);
