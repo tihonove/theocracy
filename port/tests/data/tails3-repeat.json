@@ -1,5 +1,5 @@
 {
- "source": "этап 40, кусок В: замеры эталона (stages/40-shell-tails-3/src/m_epm.py, m_drop.py, m_box.py; сырьё — work/40-shell-tails-3/*.json*)",
+ "source": "этап 40, кусок В: замеры эталона (stages/40-shell-tails-3/src/m_epm.py, m_drop.py, m_box.py; сырьё — work/40-shell-tails-3/*.json*); кусок Г: обучение — m_edu.py (work/40-shell-tails-3/edu-series.jsonl)",
  "epm": {
   "spec": "cVOBldMen FUN_080f5020: память эталона rv (5, 750, 40, 3000), b3 = 1; пирамида a-pyr, speed 1 (кадр 33 мс)",
   "rows": [
@@ -263,6 +263,109 @@
     "by": "счётчик кадров",
     "delta": 175,
     "max": 175
+   }
+  ]
+ },
+ "edu": {
+  "spec": "cVOEducationBox → cVOValueBox (vtable 0x08314660, пределы 0…999999) строки касты 0xf (школа School1, наместник, Education Centre) — сохранение built/t40-edu-governor (mk-saves), прогон e40-edu, m_edu.py; ▲: F кадров Province Info → Δ квоты. F — по паре (d, w), если она однозначна и из хода М2, иначе Frame_Counter − 1 (счётчик захватывает кадр отпускания: пара (d, 4) не из хода)",
+  "rows": [
+   {
+    "sleep_ms": 0,
+    "F": 1,
+    "by": "d,w",
+    "delta": 1,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 5,
+    "F": 3,
+    "by": "d,w",
+    "delta": 1,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 10,
+    "F": 5,
+    "by": "счётчик кадров − 1",
+    "delta": 2,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 20,
+    "F": 10,
+    "by": "счётчик кадров − 1",
+    "delta": 3,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 30,
+    "F": 12,
+    "by": "d,w",
+    "delta": 3,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 50,
+    "F": 22,
+    "by": "d,w",
+    "delta": 8,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 80,
+    "F": 32,
+    "by": "счётчик кадров − 1",
+    "delta": 19,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 120,
+    "F": 48,
+    "by": "счётчик кадров − 1",
+    "delta": 149,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 150,
+    "F": 62,
+    "by": "счётчик кадров − 1",
+    "delta": 303,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 200,
+    "F": 89,
+    "by": "счётчик кадров − 1",
+    "delta": 600,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 40,
+    "F": 17,
+    "by": "d,w",
+    "delta": 5,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 60,
+    "F": 25,
+    "by": "счётчик кадров − 1",
+    "delta": 10,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 300,
+    "F": 120,
+    "by": "счётчик кадров − 1",
+    "delta": 941,
+    "max": 999999
+   },
+   {
+    "sleep_ms": 500,
+    "F": 181,
+    "by": "счётчик кадров − 1",
+    "delta": 1612,
+    "max": 999999
    }
   ]
  }
