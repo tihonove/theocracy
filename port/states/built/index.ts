@@ -15,6 +15,7 @@ import { COMBAT_STATES } from './combat.ts';
 import { REALM_STATES } from './realm.ts';
 import { MAGIC_STATES } from './magic.ts';
 import { TRADE_STATES } from './trade.ts';
+import { TAILS3_REALM_STATES } from './tails3-realm.ts';
 import { SPECIAL_STATES } from './special.ts';
 import { AI_STATES } from './ai.ts';
 import { AI_TACTICS_STATES } from './ai-tactics.ts';
@@ -337,6 +338,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...REALM_STATES,
   ...MAGIC_STATES,
   ...TRADE_STATES, // этап 16, кусок Б
+  ...TAILS3_REALM_STATES, // этап 40, кусок Б: states/built/tails3-realm.ts (подсветка под курсором, полоса Realm и окна торговли)
   ...SPECIAL_STATES, // этап 16, кусок А (states/built/special.ts)
   ...AI_STATES, // этап 11: states/built/ai.ts
   ...AI_TACTICS_STATES, // этап 17: states/built/ai-tactics.ts (вид combat, modules=combat=original,ai=original)

@@ -35,6 +35,7 @@ import { slideView } from '../app/side-slide-lab.ts';
 import { farOrdersView } from '../app/far-orders-lab.ts';
 import { msgBarView } from '../app/msgbar-lab.ts';
 import { infoHelpView } from '../app/info-help-lab.ts';
+import { realmHelpView } from '../app/realm-help-lab.ts';
 import { teamLabView } from '../app/teamhandler-lab.ts';
 import { tentView } from '../app/tent-lab.ts';
 import { ORIGIN_TITLE } from './catalog.ts';
@@ -272,6 +273,7 @@ export const VIEWS: LabView[] = [
   farOrdersView(renderFrameInto), // этап 24, кусок Е: src/app/far-orders-lab.ts (выделение и приказ в дальнем виде)
   msgBarView(renderFrameInto, provinceLabOpts), // этап 24, кусок Б: src/app/msgbar-lab.ts (полоса сообщений: предупреждения cWarningMsg)
   infoHelpView(renderFrameInto), // этап 31, кусок Б: src/app/info-help-lab.ts (полоса подсказок Province Info)
+  realmHelpView(renderFrameInto), // этап 40, кусок Б: src/app/realm-help-lab.ts (подсветка под курсором и полоса Realm)
   teamLabView(renderFrameInto), // этап 32, кусок Б: src/app/teamhandler-lab.ts (окно построений TeamHandler)
   tentView(renderFrameInto), // этап 24, кусок Г: src/app/tent-lab.ts (палатка/постройка «в руке» под курсором)
   ...animViews(renderFrameInto), // этап 25: src/lab/anim-lab.ts (живая карта: вода, cMapAnim, птицы, постройки, cAnimUFO, жрец)
