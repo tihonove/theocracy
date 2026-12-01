@@ -169,3 +169,10 @@
 4. Exit окна; отряд выделен — правый щелчок по Mirror of Kauni — окно команды; провинция подсвечена под окном; курсор на
    кнопку Attack — «Attack» в полосе.
 e2e — `port/tests/e2e/tails3-realm-game.spec.ts` (те же шаги вводом).
+
+## Прогоны тестов (кусок Б)
+- `npx tsc --noEmit -p .` — чисто.
+- `npx vitest run` (2 потока): combat-rng-exact, magic-exact(-lab), feedback-3*, tests/sound, magic-*, anim-*, spell-blit, lab-catalog,
+  boundaries, balance-constants, realm-*, tails3-*, hover-help, help-*, info-help* — 96 файлов, 2362 теста зелёные (после 485d6907);
+  playthrough p2-chain, play-records — зелёные; `tests/tails3-realm-oracle.test.ts` — 37 из 37 (сетки, 29 кадров, cmd.png).
+- e2e `tests/e2e/tails3-realm-game.spec.ts` на `/play.html` (дев-сервер 5192) — зелёный.
