@@ -245,11 +245,11 @@ export class AppSession {
     const i = this.shell.province;
     if (!this.game || i === null) return [];
     const ctx = this.orderCtx(i);
-    // этап 9: выбранное заклинание и курсор spellcast — приказ cast (app/magic-orders.ts), иначе — приказ этапа 8
-    // этап 24 (кусок Е): дальний вид — приказ FUN_081e0510 по точке дальнего вида (заклинание в дальнем виде не разобрано ❓)
-    const far = c.viewId === VIEW_FAR;
-    const spell = magicReal(this.game.runner.modules) && !far ? spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off), this.spellSel) : null;
-    return spell ?? ordersAt(ctx, c.selectedMen, { x, y }, c.view, mapWindow(c.panel, c.slide?.off), far);
+    // FUN_081e0510 (событие 2): приказ этапа 8 (этап 24, кусок Е: и в дальнем виде), за ним — команда заклинания 0x21/0x22
+    // выделенным колдунам (app/magic-orders.ts; этап 40, кусок Г: ближний и дальний вид одинаково, все выделенные)
+    const far = c.viewId === VIEW_FAR, win = mapWindow(c.panel, c.slide?.off);
+    const orders = ordersAt(ctx, c.selectedMen, { x, y }, c.view, win, far);
+    return magicReal(this.game.runner.modules) ? [...orders, ...spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, win, this.spellSel, far)] : orders;
   }
 
   private orderCtx(i: number): OrderCtx {

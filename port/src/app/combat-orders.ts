@@ -95,6 +95,16 @@ export function groupTargets(men: readonly Man[], cell: Pt, grid?: Grid, terrain
   return out;
 }
 
+/** Что под точкой правого щелчка (FUN_081e0510, событие 2): человек под курсором (+0x40e44 — ближний FUN_081dd510, дальний
+ *  FUN_081dd990; видимый игроку) и клетка людей приказа (ближний — клетка под точкой, дальний — ⌊(8Y ± 5X)/160⌋ от мира
+ *  ближнего). Одно и то же для приказа «идти»/«атаковать» и для приказа заклинания 0x21/0x22 (этап 40, кусок Г). */
+export function rightClickTarget(c: OrderCtx, pt: Pt, view: Pt, win: Rect, far: boolean): { man: Man | null; cell: Pt } {
+  const w = screenToWorld(pt, view, win), o = { pose: combatPose, sight: c.sight };
+  if (!far) return { man: manAtNear(w, c.province, o), cell: manCellUnder(pt, view, win) };
+  const n = { x: Math.trunc((w.x * CELL_W) / FAR.cw), y: Math.trunc((w.y * CELL_H) / FAR.ch) }; // FUN_081e0510: x·cellW1/cellW2
+  return { man: manAtFar(w, c.province, o), cell: uvCell(n.x, n.y) };
+}
+
 /** Приказ правой кнопкой в точке экрана `pt` (окно карты `win`, камера `view`): команды (пусто — некому или некуда).
  *  `far` — дальний вид (ordersAtFar). Порядок выделенных — порядок ячеек набора (`sel`, app/selection.ts): по нему отклики. */
 export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, win: Rect, far = false): Command[] {
@@ -104,9 +114,9 @@ export function ordersAt(c: OrderCtx, sel: readonly number[], pt: Pt, view: Pt, 
   const base = { tribe: c.playerTribe, province: c.index };
   const idx = men.map(m => m.index);
   const w = screenToWorld(pt, view, win);
-  const t = manAtNear(w, c.province, { pose: combatPose, sight: c.sight }); // +0x40e44 — FUN_081dd510
+  const { man: t, cell } = rightClickTarget(c, pt, view, win, false); // +0x40e44 — FUN_081dd510
   if (t) return manOrder(c, men, t);
-  const cell = manCellUnder(pt, view, win), uv = uvCell(w.x, w.y);
+  const uv = uvCell(w.x, w.y);
   // постройка — по клетке карты под точкой (FUN_0813bde0 → FUN_081b4770, как в дальнем виде и у левой кнопки), не по пикселю
   // картинки стадии 📖 (этап 36: картинка новой стройки грузится асинхронно — щелчок давал «идти»)
   const b = uv.x >= 0 && uv.y >= 0 ? buildingAtMapCell(c.province, manToCell(uv.x, uv.y)) : null; // за картой построек нет
@@ -147,10 +157,7 @@ function moveOrders(c: OrderCtx, men: readonly Man[], cell: Pt): Command[] {
  */
 export function ordersAtFar(c: OrderCtx, men: readonly Man[], pt: Pt, view: Pt, win: Rect): Command[] {
   const base = { tribe: c.playerTribe, province: c.index }, idx = men.map(m => m.index);
-  const w = screenToWorld(pt, view, win);
-  const n = { x: Math.trunc((w.x * CELL_W) / FAR.cw), y: Math.trunc((w.y * CELL_H) / FAR.ch) }; // FUN_081e0510: x·cellW1/cellW2
-  const cell = uvCell(n.x, n.y);
-  const t = manAtFar(w, c.province, { pose: combatPose, sight: c.sight }); // +0x40e44 — FUN_081dd990
+  const { man: t, cell } = rightClickTarget(c, pt, view, win, true); // +0x40e44 — FUN_081dd990
   if (t) return manOrder(c, men, t);
   const b = buildingAtMapCell(c.province, manToCell(cell.x, cell.y));
   if (b) return [{ type: 'manToBuilding', ...base, men: idx, building: b.index }];

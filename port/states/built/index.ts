@@ -51,6 +51,7 @@ import { FB37_STATES } from './feedback-37.ts';
 import { FB38B_STATES } from './feedback-38b.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
+import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -371,6 +372,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB37_STATES, // этап 37, строки 17–18: states/built/feedback-37.ts (школа достроена — строители внутри; при входе выходят; «−» и выход всех)
   ...TAILS3_STATES, // этап 40, кусок В: states/built/tails3.ts (прокрутки списков отрядов и окна TeamHandler, рабы для «−» касты)
   ...SOUND40_STATES, // этап 40, кусок А: states/built/sound-40.ts (звуки оболочки; сценарии звука — SOUND40_SCRIPTS)
+  ...TAILS3_MAGIC_STATES, // этап 40, кусок Г: states/built/tails3-magic.ts (заклинание правой кнопкой в дальнем виде)
   ...FB38B_STATES, // этап 38, строка 20: states/built/feedback-38b.ts (стройка школы — зажать «+»/«−» раба: автоповтор по кадрам)
 ];
 

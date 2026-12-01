@@ -106,8 +106,8 @@ export async function magicFrameClick(s: Session, prov: number, sel: readonly nu
   if (!ctx) return { sel: [...sel], cmds: [] };
   const oo = await combatLabOpts(s.files, s.state, prov, sel, o), cam = { x: oo.x!, y: oo.y! }, live = liveSelection(s.state, prov, sel);
   if (button === 2) { // число: правая кнопка
-    const spell = magicReal(s.modules) ? spellOrderAt(ctx, live, pt, cam, WIN_PANEL, spellSel) : null;
-    return { sel: [...sel], cmds: spell ?? ordersAt(ctx, live, pt, cam, WIN_PANEL) };
+    const orders = ordersAt(ctx, live, pt, cam, WIN_PANEL); // FUN_081e0510: обычный приказ, за ним — заклинание (этап 40, кусок Г)
+    return { sel: [...sel], cmds: magicReal(s.modules) ? [...orders, ...spellOrderAt(ctx, live, pt, cam, WIN_PANEL, spellSel)] : orders };
   }
   // кнопка панели людей (панель кадра — та же, что рисует panelLabFrame)
   const app = await appOf(s.files);
