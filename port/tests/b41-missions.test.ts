@@ -8,8 +8,13 @@
 // каста, клетка, bonus, предметы; предметы на земле — клетка и тип; таблица построек 0x865a760; поля М11/М12).
 // Нет work/ — сверка порта пропускается, факты срезов проверяются всегда.
 import { describe, expect, it } from 'vitest';
-import { createManObject, rngInit, type Man, type SimContext, type SpellBody } from '../src/core/index.ts';
-import { ITEM, placeHero } from '../src/missions/index.ts';
+import { readFileSync } from 'node:fs';
+import { addManToList, createManObject, loadGame, menOf, rngInit, type GameEvent, type GameState, type Man, type SimContext, type SpellBody } from '../src/core/index.ts';
+import { ITEM, liveOf, placeHero } from '../src/missions/index.ts';
+import { wallUfoFrame } from '../src/missions/descr/m11.ts';
+import { battleTurn } from '../src/realm/index.ts';
+import { surrenderLoser } from '../src/combat/index.ts';
+import { hasRecord, hasScene, replayScene, sceneDir } from './lib/late.ts';
 import { diffPaths } from './playthrough/lib/control.ts';
 import { alive, firstDaily } from './lib/late.ts';
 import { bRecord, groundOf, hasBRecord, hasBScene, heroesOf, portBx, replayB, rewardsOf, type BRecord, type BRun } from './lib/b41.ts';
@@ -22,6 +27,10 @@ interface Scene {
   known?: string[];
   /** Известные расхождения людей после развязки (живые, пути diffPaths). */
   menKnown?: string[];
+  /** Известные расхождения людей при входе. */
+  entryKnown?: string[];
+  /** Клетки героев не сверяются (известное расхождение — в `port`). */
+  heroCellKnown?: boolean;
   port?: (run: BRun, r: BRecord) => void;
 }
 const ev = (r: BRecord, kind: string) => r.events.find(e => e.kind === kind)!;
@@ -39,7 +48,7 @@ function sceneTest(sc: Scene): void {
       expect(run.daily.flatMap(d => d.diff.map(x => `${d.day} ${x}`)), firstDaily(run)).toEqual(sc.known ?? []);
       expect(run.visits).toHaveLength(1);
       const v = run.visits[0];
-      expect(diffPaths(alive(v.byPort), alive(v.byOracle ?? {})), 'люди при входе').toEqual([]);
+      expect(diffPaths(alive(v.byPort), alive(v.byOracle ?? {})), 'люди при входе').toEqual(sc.entryKnown ?? []);
       expect(v.mhInside, 'обработчик при входе').toEqual(v.mhInsideOracle);
       expect(v.mhAfter, 'обработчик после выхода').toEqual(v.mhAfterOracle);
       expect(v.ownersAfter, 'владельцы после выхода').toEqual(v.ownersAfterOracle);
@@ -47,7 +56,9 @@ function sceneTest(sc: Scene): void {
       const o = ev(r, 'inside1'), p = run.snaps.get('inside1')!;
       expect(diffPaths(alive(p.by), alive(o.by ?? {})), 'люди после развязки').toEqual(sc.menKnown ?? []);
       expect(rewardsOf(p.bx.men), 'награды: живые с предметами и герои').toEqual(rewardsOf(o.bx!.men));
-      expect(heroesOf(p.bx.men), 'герои: каста, клетка, bonus, предметы').toEqual(heroesOf(o.bx!.men));
+      const noCell = (h: (number | number[])[][]) => h.map(x => [x[0], x[3], x[4]]);
+      if (sc.heroCellKnown) expect(noCell(heroesOf(p.bx.men)), 'герои: каста, bonus, предметы').toEqual(noCell(heroesOf(o.bx!.men)));
+      else expect(heroesOf(p.bx.men), 'герои: каста, клетка, bonus, предметы').toEqual(heroesOf(o.bx!.men));
       expect(groundOf(p.bx.men), 'предметы на земле').toEqual(groundOf(o.bx!.men));
       const x = ev(r, 'exited').bx!, px = portBx(run.s);
       expect(px.unlock, 'таблица построек после выхода').toEqual(x.unlock);
@@ -97,6 +108,66 @@ sceneTest({
     '523578 units.2: undefined ≠ [0,5,-1,-1,0]', ...rngKnown([523579, 523580], [107466, 1958686960], [107474, 912597672]), ...rngKnown([523581], [107468, 2617901822], [107476, 3471013302])], // число: ГСЧ, отряды порт ≠ эталон
 });
 
+sceneTest({
+  id: 'b-m10', mission: 10,
+  facts: r => {
+    expect(M_(r, 'exited', 10).slice(1, 3)).toEqual([1, 0]);
+    expect(heroesOf(ev(r, 'inside1').bx!.men).filter(h => h[0] === 34)).toEqual([[34, 139, 284, [-25, 1500, 60, 9], [ITEM.Flame_Spears, ITEM.Ghost_Shield]]]); // число: Akrisi — копейщик-герой (0x8b, 0x11c), HERO8_MOD + надетые предметы ✅
+    const d0 = r.daily.find(l => l.day === 521725)!, d1 = r.daily.find(l => l.day === 521726)!;
+    expect(d1.mana[0][4] - d0.mana[0][4]).toBe(1001); // число: SUV_JOSDA_MANA 1000 в сферу Душ (4) + 1 суточного прироста ✅
+    expect(ev(r, 'exited').owners![38]).toBe(0); // число: 38 остаётся игроку
+  },
+  // при входе 3 раба у порта лишние (Р-Рожд этапа 28: проход провинций с бюджетом времени у эталона после `date` на 10 лет);
+  // мана Iztahuacan (4) после боя в 38 — его жрецы колдовали в бою кадр в кадр иначе (Р-ГСЧ, этап 42)
+  entryKnown: ['0:25:alive: 20 ≠ 17'],
+  known: [521726, 521727, 521728, 521729].flatMap(d => [...rngKnown([d], [54139, 1706815423], [54032, 3084571290]), `${d} mana.4.3: 69700 ≠ 70000`]), // число: ГСЧ, мана порт ≠ эталон
+});
+
+sceneTest({
+  id: 'b-m11w', mission: 11,
+  facts: r => {
+    const w = ev(r, 'wall').bx!;
+    expect(w.m11[2]).toBe(1); // +0x7c «стена разрушена» — копейщик с Symbol of Power в центре клетки людей тайла (0x27, 99) ✅
+    expect(w.m12).toBe(1); // М12 видит проход: +0x3c := 1 ✅
+    expect(w.tiles!.find(t => t[0] === 0x28 && t[1] === 0x60)!.slice(2, 4)).toEqual([2, 0x19e]); // число: тайл (0x28, 0x60) → 0x19e, байт [0] 5 → 2 (проходим) ✅
+    expect(ev(r, 'inside0').by!['5:24:alive']).toBe(1); // число: жрец Teotitlan без бойцов не сдался (М11 запрещает авторасчёт — слот 13)
+    expect(M_(r, 'exited', 11).slice(1, 3)).toEqual([1, 0]); // после `killtribe 5` — успех
+    expect(groundOf(ev(r, 'inside1').bx!.men)).toContainEqual([164, 151, ITEM.Axe_of_Flame]); // число: (0xa4, 0x98) → (164,151) ✅
+  },
+  port: (run, r) => {
+    const w = run.snaps.get('wall')!.bx, o = ev(r, 'wall').bx!;
+    expect([w.m11, w.m12]).toEqual([o.m11, o.m12]);
+  },
+  known: rngKnown([518079, 518080], [95186, 518967976], [95298, 3303730872]), // число: ГСЧ порт ≠ эталон (Р-ГСЧ)
+});
+
+sceneTest({
+  id: 'b-m8', mission: 8,
+  facts: r => {
+    expect(ev(r, 'order').men).toEqual([336]); // число: приказ «в дом колец» — носителю половин
+    const g = ev(r, 'ring');
+    expect(g.ringFrame! - ev(r, 'order').f0!).toBeLessThan(30); // число: кольцо собрано в кадрах после приказа
+    expect(g.bx!.men!.find(m => m[0] === 336)![7]).toEqual([ITEM.RingTogether]); // число: обе половины → cMI_RingTogether ✅
+    expect(M_(r, 'exited', 8).slice(1, 3)).toEqual([1, 0]); // успех
+    expect(heroesOf(ev(r, 'inside1').bx!.men)).toEqual([[34, 51, 134, [0, 3000, 60, 12], [ITEM.Earring_of_Shielding, ITEM.Spears_of_Piercing]]]); // число: Kukurbuki (0x33, 0x86), HERO5_MOD + надетые ✅
+    expect(groundOf(ev(r, 'inside1').bx!.men)).toEqual(expect.arrayContaining([[142, 161, ITEM.Head_Cutter_Axe], [142, 163, ITEM.Axitars_Blade]])); // число: (0x8e, 0xa2) → волна ✅
+    expect(Object.keys(ev(r, 'inside0').by!).filter(k => k.startsWith('7:')).reduce((a, k) => a + ev(r, 'inside0').by![k], 0)).toBe(60); // число: misi008 — 60 человек племени 7, и в рамке края мира ✅
+  },
+  // Расстановка misi008 у порта: 35 из 60 не встали («Failed to place man» у (73,81) ×12, (41,138)… и рабы (40,148) ×20) —
+  // клетки в рамке края мира (FUN_08077f70: вход без врагов — рамка 16 клеток карты); у эталона они встали (тип клетки людей
+  // cManDiamond рамки не учитывает ❓) — модель типа клетки ядра/боя, вход в провинцию (этап 39): Входящие этапа 39.
+  // Отсюда же бой в 11 иначе (люди после развязки) и клетка героя: (51,134) у порта занята — герой в (60,141).
+  entryKnown: ['7:1:alive: 8 ≠ 23', '7:25:alive: undefined ≠ 20'],
+  menKnown: ['0:25:alive: 21 ≠ 59', '0:6:alive: 44 ≠ 47'],
+  heroCellKnown: true,
+  port: run => {
+    const h = heroesOf(run.snaps.get('inside1')!.bx.men);
+    expect(h.map(x => [x[1], x[2]])).toEqual([[60, 141]]); // число: известное расхождение клетки героя (см. выше)
+    expect(run.snaps.get('ring')!.bx.men!.find(m => m[0] === 336)![7]).toEqual([ITEM.RingTogether]); // число: носитель
+  },
+  known: rngKnown([518079, 518080], [119755, 1220899311], [124762, 3450632416]).concat(rngKnown([518081], [119761, 2758334009], [124768, 3525779914])), // число: ГСЧ порт ≠ эталон
+});
+
 describe('награды миссии надеваются (FUN_080a8120 → FUN_080a81f0)', () => {
   it('открытая провинция: предметы героя идут через SpellBody.giveItem модуля боя (надевание), не кладутся ненадетыми', () => {
     const s = start(), P = selap();
@@ -110,5 +181,67 @@ describe('награды миссии надеваются (FUN_080a8120 → FUN
     const h = placeHero({ s, ctx, n: 2 }, 26, 33, 0xc2, 0x111, 10, [ITEM.Axe_of_Nature])!; // число: М2 — Garkuna
     expect(given).toEqual([ITEM.Axe_of_Nature]);
     expect(h.items.map(i => i.flag)).toEqual([1]);
+  });
+});
+
+describe('стена М11: cWallDestruct в ufoList (vslot2 0x8215b00)', () => {
+  it('создан в кадре F — тайлы (FUN_08215c30) в кадре F + 11: шаг ufoList до проверки миссий, счётчик 0…10 ✅ b-m11w', () => {
+    const s = start(), P = selap(), ctx = mctx(s, P);
+    liveOf(s, P).wallUfo = { province: 2, counter: 0 }; // число: провинция М11
+    const fired: number[] = [];
+    for (let f = 1; f <= 12; f++) { // число: кадры после создания
+      wallUfoFrame({ s, P, ctx }, 2); // число: провинция М11
+      if (ctx.events.some((e: GameEvent) => e.type === 'wallDestroyed') && !fired.length) fired.push(f);
+    }
+    expect(fired).toEqual([11]); // число: 11-й кадр
+    expect(liveOf(s, P).wallUfo).toBeNull();
+  });
+});
+
+describe('автобой: смерть в открытой провинции — Man_Die модуля боя (Man_AddHP → Man_RecalcStats → FUN_080974d0)', () => {
+  it('ход Province_BattleTurn: погибшие идут через SpellBody.die (предметы падают); закрытая провинция — призрак', () => {
+    const P = selap();
+    const run = (open: boolean) => {
+      const s: GameState = start(), p = s.save.game.realm.provinces.items[25]; // число: Halls of Freedom
+      if (open) s.screen = { kind: 'province', province: 25 } as typeof s.screen; // число: та же
+      for (let i = 0; i < 60; i++) addManToList(p.men[6], createManObject(17, 6, 30000 + i, [200, 200, 200, 200], P, rngInit())); // число: 60 конников испанцев, качество 200
+      const died: number[] = [];
+      const body = { die: (m: Man) => { died.push(m.index); m.cur[0] = 0; m.doing = 2; } } as unknown as SpellBody; // число: doing 2 — умирает
+      const ctx = Object.assign(mctx(s, P), { spellBody: () => body }) as unknown as SimContext;
+      const t = battleTurn(s, p, 100, ctx); // число: AUTOBATTLE_ESCAPE_PERCENT
+      const dead = menOf(p.men[0]).filter(m => m.cur[0] === 0);
+      return { t, died, dead };
+    };
+    const o = run(true), c = run(false);
+    expect(o.t.after[0]).toBeLessThan(o.t.before[0]);
+    expect(o.died.length).toBe(o.t.before[0] - o.t.after[0]);
+    expect(c.died).toEqual([]);
+    expect(c.dead.every(m => m.doing === 10)).toBe(true); // число: призрак
+  });
+  it.skipIf(!hasRecord('lose-spain') || !hasScene('lose-spain'))('бегство из 25 (lose-spain этапа 28): предметы героя на земле — клетки и типы = after.tsg эталона', { timeout: 600_000 }, async () => {
+    const items = (s: GameState) => menOf(s.save.game.realm.provinces.items[25].men[9]).map(m => [m.index, m.x, m.y, m.mitem?.item?.type ?? -1]); // число: 25, племя 9
+    const o = loadGame(new Uint8Array(readFileSync(sceneDir('lose-spain') + '/after.tsg')));
+    const run = await replayScene('lose-spain');
+    expect(items(o)).toEqual([[581, 118, 228, 32], [596, 118, 230, 9]]); // число: номер, клетка, тип ✅ (предметы 32 и 9 героя-копейщика №768)
+    expect(items(run.s)).toEqual(items(o));
+    const turn = run.ev.filter(e => e.type === 'battleTurn').map(e => [(e as unknown as { player: number }).player, (e as unknown as { enemy: number }).enemy]);
+    expect(turn[0]).toEqual([45, 80]); // число: «Before… Player : 45 Enemy : 80» ✅ журнал эталона
+    expect(turn[1][0]).toBe(0); // «After… Player : 0» ✅ (Enemy 79 у эталона — ГСЧ хода, Р-ГСЧ)
+  });
+});
+
+describe('капитуляция спрашивает миссии провинции (шаг 16 cProvince::Do: MissionList_AllowAutoBattle, MissionList_AllSlot14)', () => {
+  const no = { autoBattle: () => false, surrender: () => false }, yes = { autoBattle: () => true, surrender: () => true };
+  const W = [1200, 400, 300, 10], none = [0, 0, 0, 0]; // число: 10 мечников [ΣHP, ΣATT, ΣDEF, N]
+  it('у врага нет бойцов: без миссий и с разрешением — сдаётся враг; миссия без авторасчёта (М11) — никто', () => {
+    expect(surrenderLoser({ p: W, e: none }, 5, 0, false)).toBe(5); // число: Teotitlan, игрок 0
+    expect(surrenderLoser({ p: W, e: none }, 5, 0, false, yes)).toBe(5); // число: те же
+    expect(surrenderLoser({ p: W, e: none }, 5, 0, false, no)).toBeNull(); // число: те же
+  });
+  it('у игрока нет бойцов: слот 14 запрещает — игрок не сдаётся; перевес при запрете авторасчёта — сдачи нет', () => {
+    expect(surrenderLoser({ p: none, e: W }, 5, 0, false, yes)).toBe(0); // число: игрок
+    expect(surrenderLoser({ p: none, e: W }, 5, 0, false, no)).toBeNull(); // число: те же
+    expect(surrenderLoser({ p: W, e: [120, 44, 30, 1] }, 1, 0, false)).toBe(1); // число: R = 10 (С-1 этапа 17) — враг сдаётся
+    expect(surrenderLoser({ p: W, e: [120, 44, 30, 1] }, 1, 0, false, no)).toBeNull(); // число: те же, миссия запрещает
   });
 });

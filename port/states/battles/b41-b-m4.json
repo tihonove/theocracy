@@ -1,0 +1,16 @@
+{
+ "name": "b41/b-m4",
+ "description": "Этап 41 (кусок Б): М4 успех: before.tsg сцены m4 этапа 28 → нападение 186 Teotitlan, автовход → все вошли → `killtribe all` → успех (герой-лучник с Mask of Death) → выход. X — сохранение эталона перед событием (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/b_oracle.py b-m4 && python3 -I stages/41-verify-tails/src/b_oracle.py lab b-m4",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/b/scenes/b-m4/before.tsg",
+   "sha256": "1b70b063cdc88671f384c0bb6a3d1b47db082725771a4b3296e867a44e60a355"
+  },
+  "after": {
+   "file": "41-verify-tails/b/scenes/b-m4/after.tsg",
+   "sha256": "d6ebd2ded2b252b187eda7b2e4ff33d8211df2db4f7010ed07bce7f6c04b571e"
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "name": "b41/b-m11w",
+ "description": "Этап 41 (кусок Б): М11 стена: before.tsg сцены m11 этапа 28 + правка (жрец №1 — племени 5, копейщик №47 с Symbol of Power в (117,297) у тайла стены (0x27,99)) → вход в 2 → стена рушится → `killtribe 5` → успех → выход. X — сохранение эталона перед событием (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/b_oracle.py b-m11w && python3 -I stages/41-verify-tails/src/b_oracle.py lab b-m11w",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/b/scenes/b-m11w/before.tsg",
+   "sha256": "bc983966a9affbb3b247283086ff12a99061a62a479d1aef75b41318602d06bc"
+  },
+  "after": {
+   "file": "41-verify-tails/b/scenes/b-m11w/after.tsg",
+   "sha256": "9560c47488c86c47001020e8ea0719303df063f303d1dbac7654846e357c8bf1"
+  }
+ }
+}

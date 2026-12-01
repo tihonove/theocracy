@@ -4,7 +4,7 @@
 // Снимок наград `bx` (b_oracle.py bx): таблица построек 0x865a760, поля М11/М12, люди с предметами, герои, предметы на земле.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { menOf, type GameState, type Man } from '../../src/core/index.ts';
+import { menOf, type Command, type GameState, type Man, type SpellBody } from '../../src/core/index.ts';
 import { liveMission, M } from '../../src/missions/index.ts';
 import { repoRoot } from '../../src/platform/node/gamedir.ts';
 import { workDir } from './data.ts';
@@ -20,7 +20,7 @@ export const hasBScene = (id: string): boolean => existsSync(join(bDir(id), 'bef
 /** Человек снимка: [номер, племя, каста, x, y, hp, bonus[4], типы предметов, doing]. */
 export type BxMan = [number, number, number, number, number, number, number[], number[], number];
 export interface Bx { unlock: number[]; m11: number[]; m12: number; men?: BxMan[]; tiles?: number[][] }
-export interface BEv { kind: string; frame: number; n?: number; bx?: Bx; f0?: number; f1?: number; cmd?: string; flagFrame?: number | null; tileFrame?: number | null; where?: string }
+export interface BEv { kind: string; frame: number; n?: number; men?: number[]; building?: number; ringFrame?: number | null; bx?: Bx; f0?: number; f1?: number; cmd?: string; flagFrame?: number | null; tileFrame?: number | null; where?: string }
 export type BRecord = Omit<SceneRecord, 'events'> & { events: (SceneRecord['events'][number] & BEv)[] };
 export const bRecord = (id: string): BRecord => JSON.parse(readFileSync(recPath(id), 'utf8')) as BRecord;
 
@@ -58,12 +58,13 @@ export const groundOf = (men: BxMan[] = []): number[][] =>
 export const heroesOf = (men: BxMan[] = []): (number | number[])[][] =>
   men.filter(m => HEROES.has(m[2]) && m[1] !== ITEMS_TRIBE).map(m => [m[2], m[3], m[4], m[6], m[7]]);
 
-/** Подмостки `killtribe N|all` консоли провинции (ManList_KillAll, cProvinceShell 0x81f…): all — все племена, кроме игрока и 9. */
-export function killtribe(s: GameState, prov: number, n: number | 'all'): Man[] {
+/** Подмостки `killtribe N|all` консоли провинции (ManList_KillAll — Man_Die каждому живому): all — все племена, кроме игрока
+ *  и 9. Есть тело модуля боя — его Man_Die (предметы падают и т. п.), нет — HP 0. */
+export function killtribe(s: GameState, prov: number, n: number | 'all', body: SpellBody | null = null): Man[] {
   const pl = s.save.game.playerTribe, out: Man[] = [];
   s.save.game.realm.provinces.items[prov].men.forEach((l, t) => {
     if (!l || (n === 'all' ? t === pl || t === ITEMS_TRIBE : t !== n)) return;
-    for (const m of menOf(l)) if (m.cur[0] > 0) { m.cur[0] = 0; out.push(m); }
+    for (const m of menOf(l)) if (m.cur[0] > 0 && m.doing !== 2 && m.doing !== 10) { if (body) body.die(m); else m.cur[0] = 0; out.push(m); } // число: doing 2/10 — мёртв
   });
   return out;
 }
@@ -76,16 +77,22 @@ export interface BRun extends SceneRun { snaps: Map<string, BSnap> }
 export async function replayB(id: string): Promise<BRun> {
   const rec = bRecord(id);
   const cons = rec.events.filter(e => e.kind === 'pconsole');
-  const marks = rec.events.filter(e => e.kind === 'inside1' || e.kind === 'wall');
+  const marks = rec.events.filter(e => e.kind === 'inside1' || e.kind === 'wall' || e.kind === 'ring');
+  const orders = rec.events.filter(e => e.kind === 'order');
   const snaps = new Map<string, BSnap>();
   const run = await replayScene(id, {
     dir: bDir(id), rec,
-    onFrame: (s, prov, f) => {
+    onFrame: (s, prov, f, body) => {
       for (const c of cons) if (c.f0! + 1 === f) {
         const a = c.cmd!.split(' ')[1];
-        killtribe(s, prov, a === 'all' ? 'all' : Number(a));
+        killtribe(s, prov, a === 'all' ? 'all' : Number(a), body);
       }
-      for (const e of marks) if (e.frame - 1 === f) snaps.set(e.kind, { bx: portBx(s, prov), by: menBy(s, prov), rng: s.rng.main.count });
+      for (const e of marks) if (e.frame - 1 === f && !snaps.has(e.kind)) snaps.set(e.kind, { bx: portBx(s, prov), by: menBy(s, prov), rng: s.rng.main.count });
+      // приказ эталона (рамка + правый щелчок по постройке: MoveToBuilding) — щелчок между кадрами f0 и f1: порт отдаёт его
+      // командой в кадр f0 + 1 ❓ (точный кадр щелчка не снят)
+      const cmds: Command[] = [];
+      for (const o of orders) if (o.f0! === f) cmds.push({ type: 'manToBuilding', tribe: s.save.game.playerTribe, province: prov, men: o.men!, building: o.building! } as Command);
+      return cmds;
     },
   });
   return { ...run, snaps };

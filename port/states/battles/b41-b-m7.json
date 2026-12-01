@@ -1,0 +1,16 @@
+{
+ "name": "b41/b-m7",
+ "description": "Этап 41 (кусок Б): М7 успех: после брифинга М7 (сцена m7 этапа 28, after.tsg) `owner 0` над 5 → вход: успех (Armoury) → выход. X — сохранение эталона перед событием (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/b_oracle.py b-m7 && python3 -I stages/41-verify-tails/src/b_oracle.py lab b-m7",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/b/scenes/b-m7/before.tsg",
+   "sha256": "3342a42fb3b4cfd1669bd038d477e4a80044e34b954e1d244e03a9e133bd82b8"
+  },
+  "after": {
+   "file": "41-verify-tails/b/scenes/b-m7/after.tsg",
+   "sha256": "6ab671468cb8b09f77220dfc99cac64850241b16884d955d7121a8524e9fd9a9"
+  }
+ }
+}

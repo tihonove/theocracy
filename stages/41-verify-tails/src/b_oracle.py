@@ -144,6 +144,59 @@ def wait_wall(s, timeout=20):
     s.ev('wall', flagFrame=fl, tileFrame=ft, bx=bx(s.mem, P))
 
 
+def scr_man(m, v):
+    """Клетка людей → экран ближнего вида (этап 39 exit_oracle.py scr_man)."""
+    return (32 * m['x'] - (16 if m['y'] & 1 else 0) + 16 - v[0], 10 * m['y'] - v[1] + 30)
+
+
+def scr_bld(b, v):
+    """Клетка (bx, by + 1) следа постройки → экран ближнего вида (этап 39 exit_oracle.py scr_bld)."""
+    cx, cy = b['bx'], b['by'] + 1
+    return (cx * 96 - (48 if cy & 1 else 0) + 48 - v[0], cy * 30 - v[1] + 30)
+
+
+def view(s):
+    p = s.mem.prov()
+    return (p['viewX'], p['viewY'])
+
+
+def ring_order(s, man, bld, timeout=40):
+    """М8: прокрутка (стрелки), пока носитель половин и дом колец не на экране; рамка вокруг носителя, правый щелчок по дому
+    (MoveToBuilding). Событие order: кадр, кому приказ (mode 1 после щелчка); затем ждать complete М8 ≠ 0 — событие ring."""
+    P = cur_prov(s.mem)
+    for k in range(80):
+        v = view(s)
+        mm = s.mem.men({man}, fields={'x', 'y'})[man]
+        a = scr_man(mm, v)
+        b = scr_bld(s.mem.blds()[bld], v)
+        lo, hi = (min(a[0], b[0]), min(a[1], b[1])), (max(a[0], b[0]), max(a[1], b[1]))
+        keys = []
+        if lo[0] < 100: keys.append('Left')
+        elif hi[0] > 700: keys.append('Right')
+        if lo[1] < 120: keys.append('Up')
+        elif hi[1] > 460: keys.append('Down')
+        if not keys:
+            break
+        for kk in keys:
+            s.live(f'key {kk}', 'sleep 0.15')
+    s.ev('ringView', view=list(v), man=a, bld=b, at=[mm['x'], mm['y']])
+    s.live(f'move {a[0] - 30} {a[1] - 45}', 'sleep 0.2', 'down', 'sleep 0.2', f'move {a[0]} {a[1] - 15}', 'sleep 0.2',
+           f'move {a[0] + 30} {a[1] + 15}', 'sleep 0.3', 'up', 'sleep 0.5')
+    s.live(f'move {b[0]} {b[1] - 8}', 'sleep 0.2')
+    f0 = s.mem.frame()
+    s.live(f'rclick {b[0]} {b[1] - 8}', 'sleep 0.2')
+    f1 = s.mem.frame()
+    sel = sorted(i for i, x in s.mem.men(fields={'prov', 'mode', 'tribe'}).items() if x['prov'] == P and x['mode'] == 1 and x['tribe'] == 0)
+    s.ev('order', f0=f0, f1=f1, men=sel, building=bld)
+    t0, fr = time.time(), None
+    while time.time() - t0 < timeout:
+        if s.mh()['missions'][7][1]:
+            fr = s.mem.frame()
+            break
+        time.sleep(0.01)
+    s.ev('ring', ringFrame=fr, bx=bx(s.mem, P), carrier=s.mem.men({man}, fields={'x', 'y', 'hp', 'building', 'mode', 'status'})[man])
+
+
 def my_inside(s, where, wait=3.0):
     Dd = s.dir_scene
     acts = SCENES[s.sid].get('inside', {}).get(where, [])
@@ -162,6 +215,8 @@ def my_inside(s, where, wait=3.0):
             wait_wall(s, a[1])
         elif a[0] == 'sleep':
             s.live(f'sleep {a[1]}')
+        elif a[0] == 'ring':
+            ring_order(s, a[1], a[2])
         L.dismiss_scrolls(s, where)
     s.live(f'sleep {wait}')
     L.dismiss_scrolls(s, where)
@@ -185,6 +240,11 @@ WALL_JS = ('const p = r.provinces.items[2], L0 = p.men[0], L5 = p.men[5]; '
            'const pr = L0.singles.find(m => m.index === 1); L0.singles.splice(L0.singles.indexOf(pr), 1); pr.tribe = 5; L5.singles.push(pr); '
            'const k = L0.singles.find(m => m.index === 47); k.x = 117; k.y = 297; k.items = [{ type: 47, flag: 0, handle: 0 }];')
 
+# М8, кольца: житель №336 (копейщик, после `owner 0` — игрока) — у дома колец №821 (след (33..34, 103..104) клеток карты ≈
+# клетки людей (99..104, 309..314)) в (101, 318) с половинами кольца cMI_RingPiece1 (0x18) и cMI_RingPiece2 (0x19).
+RING_JS = ('const p = r.provinces.items[11]; const m = p.men[0].singles.find(x => x.index === 336); '
+           'm.x = 101; m.y = 318; m.items = [{ type: 24, flag: 0, handle: 0 }, { type: 25, flag: 0, handle: 0 }];')
+
 SCENES = {
     'b-m2': dict(desc='М2 успех: после брифинга М2 (сцена m2 этапа 28, after.tsg) `owner 0` над 26 → вход: здания-цели уже игрока — успех, развязка (ягуары, герой Garkuna, Jaguar Killer, Jaguar Lair) → выход',
                  base=W28 / 'm2' / 'after.tsg', prep=[('owner', 26)], run=[('enter', 26, 5.0), ('days', 2)]),
@@ -199,6 +259,9 @@ SCENES = {
     'b-m11w': dict(desc='М11 стена: before.tsg сцены m11 этапа 28 + правка (жрец №1 — племени 5, копейщик №47 с Symbol of Power в (117,297) у тайла стены (0x27,99)) → вход в 2 → стена рушится → `killtribe 5` → успех → выход',
                    base=W28 / 'm11' / 'before.tsg', js=WALL_JS, prep=None, run=[('enter', 2, 4.0), ('days', 2)],
                    inside={'enter2': [('wall', 25), ('console', 'killtribe 5')]}),
+    'b-m8': dict(desc='М8 успех: m11-m9/after этапа 12 → `owner 0` над 11 → правка (житель №336 — копейщик игрока с половинами кольца у дома колец №821) → вход в 11 → рамка и правый щелчок по дому → кольцо собрано → развязка (герой Kukurbuki, 2 предмета) → выход',
+                 base=W12 / 'm11-m9' / 'after.tsg', prep=[('owner', 11)], post_js=RING_JS, run=[('enter', 11, 5.0), ('days', 2)],
+                 inside={'enter11': [('sleep', 1.0), ('ring', 336, 821)]}),
 }
 L.SCENES.update(SCENES)
 
@@ -209,7 +272,8 @@ def run_scene(sid):
     js = f'r.msPerDay = {L.MS_PER_DAY};' + (sc.get('js') or '')
     L.edit_tsg(sc['base'], Dd / 'base.tsg', js)
     (Dd / 'scene.json').write_text(json.dumps(dict(id=sid, desc=sc['desc'], base=str(Path(sc['base']).relative_to(MAIN)),
-                                                   edited=js, prep=sc['prep'], run=sc['run'], inside=sc.get('inside')),
+                                                   edited=js, prep=sc['prep'], run=sc['run'], inside=sc.get('inside'),
+                                                   postEdit=sc.get('post_js')),
                                               ensure_ascii=False, indent=1) + '\n')
     orig = L.load_session
 
@@ -226,6 +290,9 @@ def run_scene(sid):
                 return
         else:
             L.put(Dd / 'base.tsg', Dd / 'before.tsg')
+        if sc.get('post_js'):           # правка поверх итога prep (подмостки после консоли Realm)
+            L.put(Dd / 'before.tsg', Dd / 'before0.tsg')
+            L.edit_tsg(Dd / 'before0.tsg', Dd / 'before.tsg', sc['post_js'])
         L.session(sid, Dd, 'run', Dd / 'before.tsg', sc['run'], True)
     finally:
         L.load_session = orig
@@ -242,10 +309,12 @@ def slice_scene(sid):
     run = json.loads((Dd / 'run.json').read_text())
     sc = json.loads((Dd / 'scene.json').read_text())
     for e, r in zip(rec['events'], run['events']):
-        for k in ('bx', 'f0', 'f1', 'rng0', 'cmd', 'flagFrame', 'tileFrame', 'tribe', 'n', 'out'):
+        for k in ('bx', 'f0', 'f1', 'rng0', 'cmd', 'flagFrame', 'tileFrame', 'tribe', 'n', 'out', 'men', 'building', 'ringFrame',
+                  'carrier', 'view', 'man', 'bld', 'at'):
             if k in r:
                 e[k] = r[k]
     rec['inside'] = sc.get('inside')
+    rec['postEdit'] = sc.get('postEdit')
     RECS.mkdir(parents=True, exist_ok=True)
     q = RECS / f'{sid}.json'
     q.write_text(json.dumps(rec, ensure_ascii=False, separators=(',', ':')) + '\n')
