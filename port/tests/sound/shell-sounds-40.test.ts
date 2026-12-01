@@ -9,8 +9,8 @@ import { provInputIdle } from '../../src/app/province-input.ts';
 import type { InputEvent } from '../../src/input/index.ts';
 import { oracleLengthUs, readRec, replay, verdict } from './replay.ts';
 import { AppSession } from '../../src/app/session.ts';
-import { loadGame, PROVINCE_FRAME_US, saveGame, type ModuleRegistry } from '../../src/core/index.ts';
-import { originalSound } from '../../src/sound/index.ts';
+import { loadGame, newGame, PROVINCE_FRAME_US, saveGame, type GameEvent, type GameState, type ModuleRegistry } from '../../src/core/index.ts';
+import { originalSound, type Sound } from '../../src/sound/index.ts';
 import { REGISTRY } from '../../src/registry.ts';
 import { diskFiles } from '../../src/platform/node/disk.ts';
 import { MISSION_WINDOW_STATES } from '../../states/built/mission-windows.ts';
@@ -97,5 +97,22 @@ describe('окно брифинга (MissionInfo_Show): кнопка паузы 
     expect(plays() - before).toBe(2); // кнопка Ok окна
     app.input({ kind: 'up', ...at, button: 0 });
     expect(app.missionWins.info).toBeNull();
+  });
+});
+
+describe('Sun2 (З-9): петля su2fly — до конца заклинания или выхода из провинции', () => {
+  const st = () => newGame(gameFile('data/campaign/init.dat'), null);
+  const run = (snd: Sound, s: GameState, ev: GameEvent[]) => { snd.play(ev, s); snd.frame!(s, 0, { listener: { view: 0, x: 0, y: 0, w: 800, h: 546 }, terrain: () => null }); };
+  const SUN2 = 2; // число: cSpell_Sun2 — номер заклинания (SPELLS table.gen.ts)
+  it('фаза 4 без сэмпла (ячейка 0) петлю фазы 3 не глушит — FUN_08159430 проверяет ячейку n до стопа n − 1 ✅ c3', () => {
+    const s = st(), snd = originalSound();
+    run(snd, s, [{ type: 'spellPhase', province: 0, spell: SUN2, id: 5, phase: 3 }, { type: 'spellPhase', province: 0, spell: SUN2, id: 5, phase: 4 }]);
+    expect(snd.log.map(x => `${x.ev} ${x.file.split('/').pop()}`).filter(x => !x.startsWith('vol'))).toEqual(['loop su2fly.wav']);
+  });
+  it('выход из провинции — стоп ячеек заклинания (деструктор FUN_081594f0) раньше стопа фона ✅ c3 pf 515', () => {
+    const s = st(), snd = originalSound();
+    run(snd, s, [{ type: 'spellPhase', province: 0, spell: SUN2, id: 5, phase: 3 }]);
+    run(snd, s, [{ type: 'leftProvince', province: 0 }]);
+    expect(snd.log.filter(x => x.ev === 'stop').map(x => x.file.split('/').pop())[0]).toBe('su2fly.wav');
   });
 });

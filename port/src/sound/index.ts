@@ -194,9 +194,11 @@ export function originalSound(o: SoundOptions = {}): Sound {
   function spellPhase(s: Readonly<GameState>, province: number, id: number, no: number, n: number): void {
     const loop = SPELLS[no]?.loop;
     if (!loop) return;
-    if (n > 0 && loop[n - 1]) { const p = spellAo(province, id, no, n - 1); if (p) stop(mx, p); }
+    // этап 40: у фазы без сэмпла (ячейка AO = 0) FUN_08159430 ничего не делает — и прежнюю петлю не глушит (проверка
+    // `*(this + 4 + n·4) != 0` — до стопа ячейки n − 1) 📖 ✅ c3 этапа 30: su2fly Sun2 звучит и в фазе 4 (до выхода, pf 515)
     const a = spellAo(province, id, no, n);
     if (!a) return;
+    if (n > 0 && loop[n - 1]) { const p = spellAo(province, id, no, n - 1); if (p) stop(mx, p); }
     play(mx, a, !!loop[n]);
     // фаза 0 (FUN_08157320 — объект только создан): позиция ещё (0, 0) — FUN_08158520 даёт тишину, громкость по месту —
     // со следующего кадра (cSpell::Process) ✅ spell-moon1, spell-sun1 (play 255/255 → vol 0/0 → vol по месту)
@@ -289,6 +291,11 @@ export function originalSound(o: SoundOptions = {}): Sound {
   function leave(s: Readonly<GameState>, province: number): void {
     insidePrev.clear();
     for (const b of provinceOf(s, province)?.buildings ?? []) for (const op of leaveOps(b)) applyOp(province, b, op, SILENT);
+    // этап 40: заклинания провинции при выходе уничтожаются (cProvince::vslot2 0x81d… — списки объектов, деструктор звука
+    // заклинания FUN_081594f0: Stop всех ячеек) раньше стопа фона ✅ c3 этапа 30 (pf 515: stop su2fly, затем фон); относительно
+    // построек — ❓ (в записях вместе не встречались)
+    const pre = `spell:${province}:`;
+    for (const [k, a] of mx.aos) if (k.startsWith(pre)) { stop(mx, a); mx.aos.delete(k); }
     stopAmbient();
   }
   /** Стоп петель фона t = 0…14 (у кого петля есть): выход из провинции (0x81c9110) и переход на карту провинции (FUN_081d8ed0
