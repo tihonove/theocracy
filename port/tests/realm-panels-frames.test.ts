@@ -16,8 +16,9 @@ import { replay, setDir } from './lib/realm-replay.ts';
 import { shellRes } from './lib/shell-frames.ts';
 
 const AREA: Rect = { x: 0, y: 0, w: 800, h: 576 }; // число: экран без нижней полосы fopanel3.raw (24 пикс.)
-/** Подсветка провинции под курсором (cBigMap, FUN_081f9300 → prov+0x40aac; мигает — в s3 storage-mode её нет) — вид Realm
- *  этапа 6 её не рисует; на кадрах режимов — город Halls of Freedom под курсором (421, 352). */
+/** Подсветка провинции под курсором (cBigMap, FUN_081f9300 → prov+0x40aac; серый пульс FUN_081f8ff0 по системному времени —
+ *  этап 40, кусок Б, рисует её; фаза у эталона — реальное время, у порта — такты прогона); на кадрах режимов — город Halls of
+ *  Freedom под курсором (421, 352). */
 const TOWN_HOVER: Rect = { x: 404, y: 339, w: 69, h: 42 }; // число: прямоугольник расхождения (кадры info-mode, storage-mode)
 /** Сумма JewelBox после трёх кликов: эталон считает разгон на каждое событие ввода за время удержания (cViewedSlider::Process) —
  *  число зависит от настоящего времени нажатия; поле cTextBox (2, 5, 0x2c, 0x14) от (361, 294). */
@@ -30,6 +31,9 @@ const EXPECT: Record<string, Expect> = {
   'info-foreign-then-own-hover': { masks: [TOWN_HOVER], note: 'то же' },
   'storage-mode': { masks: [TOWN_HOVER], note: 'то же (мигает)' },
   'key-p': { masks: [TOWN_HOVER], note: 'то же' },
+  // этап 40, кусок Б: подсветка под курсором теперь рисуется — серый пульс FUN_081f8ff0 по микросекундам системного времени
+  // (у эталона в кадре key-i серый 0…3 — сложение не видно; у порта фаза тактов прогона — 20): фаза — реальное время
+  'key-i': { masks: [TOWN_HOVER], note: 'подсветка под курсором: фаза пульса — реальное время (app/realm-help.ts)' },
   'dip-jewel-3': { masks: [JEWEL_FIELD], note: 'сумма — от времени удержания' },
   // Province Info — построитель 0x807b7e0 (кусок А): сверка его раскладки — tests/panels-frames.test.ts; здесь — только вход
   info: 'skip', 'info-after-limit': 'skip', 'key-i-info': 'skip',

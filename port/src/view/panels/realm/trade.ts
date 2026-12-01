@@ -384,3 +384,53 @@ function paintClient(f: Frame, c: PanelCtx, u: TradeUi, o: { x: number; y: numbe
 
 export const tradeFiles = (u?: TradeUi): string[] => [TRADE_BG, ...THARM_BG, TRACK, CLIENT_BG, ...EXIT, ...PINFO, ...PINFO2, ...PRICE1, ...PRICE2,
   ...EAT1, ...EAT2, ...DUMP, ...LOAD, ...PLUS, ...MINUS, ...(u ? [CLIENT_ICONS[0], ...u.clients.map(k => CLIENT_ICONS[k.caste])] : new Set(CLIENT_ICONS)), BIG_BLACK, SMALL_BLACK]; // без окна — все портреты (люди отряда меняются)
+
+// ---------------------------------------------------------------- этап 40, кусок Б: подсказки окна (строки +0x50 объектов)
+/** Объект окна: прямоугольник (от родителя), ключ строки +0x50 (null — строка родителя), дети — верхний первым. */
+export interface TradeHelpNode { id: string; rect: Rect; key: string | null; kids?: TradeHelpNode[] }
+const FOOD_HELP = ['NVL_help', 'NVJ_help', 'NVMC_help', 'NVMM_help']; // c1NumberVO(…, текст) по FOOD_BOX: ламы, ягуары, люди/кукуруза, люди/мясо
+const VBOX_SIZE = { w: 0x3c, h: 0x14 }; // число: FUN_08080160 — cVOValueBox 0x3c×0x14
+const THARM_HELP: Readonly<Record<string, string>> = { // FUN_08196c70: строка +0x50 кнопок Tharm (DAT_0859bf00…bfd8)
+  'trade-pinfo': 'Trade_PInfo', 'trade-pinfo2': 'Trade_PInfo2', 'trade-price1': 'Trade_Price1', 'trade-price2': 'Trade_Price2',
+  'trade-eat1': 'Trade_Eat1', 'trade-eat2': 'Trade_Eat2', here: 'Trade_Inw', there: 'Trade_Outw', dump: 'Trade_hesw',
+};
+
+/**
+ * Дерево объектов Transportation Panel со строками (FUN_08196c70): ядро cTradeVOCore (+0x50 Trade_erreq) → 4 c1NumberVO
+ * (NV*_help — третий аргумент конструктора пишется в +0x50), Exit (Trade_Exit), Tharm (Trade_Tharm) → кнопка Province Info
+ * (Trade_PInfo), режим 1: c2NumberVO Sum1/Sum2 (TradeTharm1Sum1/2), по строкам c1NumberVO TradeTharm1Res<i>, ящик cVOValueBox
+ * (Trade_xesw; стрелки — без строки), «выбросить» (Trade_hesw); режим 2: Sum1 (TradeTharm2Sum1), PInfo2, Price1/2, Eat1/2, по
+ * строкам c1NumberVO TradeTharm2Res<i>, «здесь» (Trade_Inw), «там» (Trade_Outw), «выбросить» (Trade_hesw); cVOSumLine
+ * (HTLE_TradeHealt), cVOSlider (Trade_Slider; бегунок — без строки), cClient (Trade_Client). Координаты — экранные у корня.
+ */
+export function tradeHelpTree(c: PanelCtx, u0: TradeUi): TradeHelpNode {
+  const u = { ...u0, ...tradeLive(c.state, u0.unit, u0.strength) };
+  const img = (p: string) => (c.res.has(p) ? c.res.image(p) : { width: 0, height: 0 });
+  const btn = (e: Element): TradeHelpNode | null => {
+    if (e.kind !== 'button') return null;
+    const i = img(e.img), k = /^trade-(here|there|dump)-\d$/.exec(e.id)?.[1] ?? e.id;
+    return { id: e.id, rect: { x: e.x - THARM.x, y: e.y - THARM.y, w: i.width, h: i.height }, key: THARM_HELP[k] ?? null };
+  };
+  const th = tharm(c, u), kids: TradeHelpNode[] = [];
+  for (const e of th) { const b = btn(e); if (b && !/^trade-(up|down)-/.test(b.id)) kids.push(b); }
+  if (u.mode === 1) {
+    T1.sum.forEach((s, k) => kids.push({ id: `sum${k}`, rect: { ...s, w: T1.sumW, h: T1.sumH }, key: `TradeTharm1Sum${k + 1}` }));
+    for (let i = 0; i < ROWS; i++) {
+      const dy = ROW_STEP * i, box = { x: T1.box.x, y: T1.box.y + dy, ...VBOX_SIZE };
+      kids.push({ id: `num${i}`, rect: { ...T1.num, y: T1.num.y + dy }, key: `TradeTharm1Res${i}` });
+      kids.push({ id: `box${i}`, rect: box, key: 'Trade_xesw' }); // стрелки ▲▼ — дети ящика без строки
+    }
+  } else if (u.mode === 2) { // число: режим 2 (cTradeVOTharm2)
+    kids.push({ id: 'sum', rect: { ...T2.sum, w: T1.sumW, h: T1.sumH }, key: 'TradeTharm2Sum1' });
+    for (let i = 0; i < ROWS; i++) kids.push({ id: `num${i}`, rect: { ...T2.num, y: T2.num.y + ROW_STEP * i }, key: `TradeTharm2Res${i}` });
+  }
+  const bg = img(THARM_BG[u.mode]), ex = img(EXIT[0]);
+  return { id: 'trade', rect: { ...TRADE_AT, ...TRADE_SIZE }, key: 'Trade_erreq', kids: [
+    ...FOOD_BOX.ys.map((y, i) => ({ id: `food${i}`, rect: { x: FOOD_BOX.x, y, w: FOOD_BOX.w, h: FOOD_BOX.h }, key: FOOD_HELP[i]! })),
+    { id: 'exit', rect: { x: TRADE_EXIT.x, y: TRADE_EXIT.y, w: ex.width, h: ex.height }, key: 'Trade_Exit' },
+    { id: 'tharm', rect: { x: THARM.x, y: THARM.y, w: bg.width, h: bg.height }, key: 'Trade_Tharm', kids },
+    { id: 'health', rect: HEALTH, key: 'HTLE_TradeHealt' },
+    { id: 'slider', rect: { x: SLIDER.x, y: SLIDER.y, w: SLIDER.w, h: SLIDER.h }, key: 'Trade_Slider' },
+    { id: 'client', rect: { x: CLIENT.x, y: CLIENT.y, w: CLIENT.w, h: CLIENT.h }, key: 'Trade_Client' },
+  ] };
+}

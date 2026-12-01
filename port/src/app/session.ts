@@ -25,7 +25,7 @@ import { menOf, readGameSettings, readSave, writeGameSettings, type Man, type Pr
 import { paintModePointer, paintRealmPanels, realmPanelCtx, realmPanelFiles, realmPanelOpen, realmPanelStack, type RealmPanelCtx } from './panels/realm.ts';
 import { infoBarFrame, infoBarOpen, infoHelpAt } from './info-help.ts';
 import { unitOrderCheck } from './panels/realm-orders.ts';
-import { mapOrigin, REALM_BOTTOM, playerTribeOf } from '../view/index.ts';
+import { mapOrigin, REALM_BOTTOM, playerTribeOf, realmPulseRgb } from '../view/index.ts';
 import { emulateOff, hostilesPresent, paintWindows, windowCtx, windowsOpen, windowStack } from './panels/windows.ts';
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
@@ -65,6 +65,7 @@ import { cdTracksOf, musicGain, MUSIC_VOLUME_PATH, readMusicVolume, writeMusicVo
 import { sidePlaced, type SettingsUi } from '../view/panels/index.ts';
 import { msgBarEmpty, msgBarHover, msgBarPost, msgBarTick, msgBarVisible, paintMsgBar, type HelpRef, type MsgBar } from './msgbar.ts';
 import { manUnderPointer, provinceHelp } from './hover-help.ts';
+import { realmHelpAt, realmWindowHelpAt, realmHoverIdle, realmHoverLit, realmHoverStep, type RealmHover } from './realm-help.ts';
 import { charinfoIdle, charinfoStep, type Charinfo } from './charinfo.ts';
 import { teamDragMan, teamFrame, teamHelpText, teamViewOf } from './teamhandler.ts';
 import { paintManPointer, teamFiles, teamPanel, teamPressed } from '../view/panels/windows/index.ts';
@@ -192,7 +193,56 @@ export class AppSession {
   /** Вид Realm текущей партии (null — партии нет). */
   realmView(): RealmView | null {
     return this.game ? realmViewOf(this.game.state, { manaGradient: this.params.MANA_GRADIENT, msAtScale1: MS_PER_DAY_AT_SCALE_1,
-      sel: this.shell.realmPanels?.sel }) : null; // этап 34: выделенный отряд — select.raw (FUN_0812cc80, +0x4d)
+      sel: this.shell.realmPanels?.sel, lit: realmHoverLit(this.realmHover), pulseUs: this.realmUs }) : null;
+  }
+  /** Экран Realm для вида: + текст полосы cRealm (этап 40, кусок Б). */
+  private realmScreenView(): RealmView | null {
+    const v = this.realmView();
+    return v && this.res.has(LETTER_BUTTON) ? { ...v, bar: f => paintMsgBar(f, this.res, this.realmBar) } : v; // этап 34: выделенный отряд — select.raw (FUN_0812cc80, +0x4d)
+  }
+
+  /** Этап 40, кусок Б: подсветка провинции под курсором (FUN_081f9300, app/realm-help.ts) — не в сохранении: новая партия / загрузка — сброс. */
+  realmHover: RealmHover = realmHoverIdle();
+  /** Часы пульса подсветки (FUN_081f8ff0 берёт микросекунды системного времени; у порта — сумма dtUs тактов). */
+  realmUs = 0;
+  /** Полоса Realm (сам cRealm — cVOProvMsgBar, FUN_081fc4b0): сообщений Realm порт в неё не кладёт ❓, только подсказку. */
+  realmBar: MsgBar = msgBarEmpty();
+  private realmPtr: { x: number; y: number } | null = null;
+  private realmFor: object | null = null;
+  /** Ключ кадра для пульса подсветки: цвета подсвеченных провинций (меняются со временем). */
+  private realmPulseKey(): string {
+    if (this.shell.screen !== 'realm') return '';
+    const v = this.realmView();
+    return v ? v.provinces.filter(p => p.highlight).map(p => realmPulseRgb(p.highlight, v.pulseUs ?? 0).join(',')).join(';') : '';
+  }
+  /** GetHelpText фокуса экрана Realm (app/realm-help.ts). */
+  realmHelp(): HelpRef | null | undefined {
+    if (!this.game) return null;
+    const rp = this.shell.realmPanels, rc = this.realmPanelCtx();
+    if (rp && rc && realmPanelOpen(rp)) { // окно — модально: его объекты (realmWindowHelpAt)
+      const top = realmPanelStack(rp).at(-1)!;
+      const ctx = realmPanelCtx(rc, top.province, null, top.pressed);
+      return realmWindowHelpAt({ panel: top.panel, ctx, trade: rp.trade }, this.shell.pointer.x, this.shell.pointer.y);
+    }
+    const v = this.realmView(), st = this.game.state, tribe = st.save.game.tribes[playerTribeOf(st)];
+    return realmHelpAt({ res: this.res, mana: tribe?.mana ?? [], provinceAt: (x, y) => (v ? realmProvinceAt(this.res, v, x, y) : null) }, this.shell.pointer.x, this.shell.pointer.y);
+  }
+  /** Кадр цикла Realm FUN_081a67a0: сообщение 0x40 карте (cBigMap::vslot2 0x81a96f0) — пока окна Realm нет (окна модальны). */
+  private realmFrame(): void {
+    if (this.game !== this.realmFor) { this.realmFor = this.game; this.realmHover = realmHoverIdle(); this.realmBar = msgBarEmpty(this.msgBar.clock); this.realmPtr = null; }
+    const rp = this.shell.realmPanels;
+    if (!this.game || this.shell.screen !== 'realm') return;
+    const v = this.realmView(), p = this.shell.pointer;
+    // полоса: Process 0x40, затем подсказка фокуса (цикл FUN_081a67a0: курсор сдвинулся или сообщений нет) ❓ порядок — как провинция
+    const moved = !this.realmPtr || this.realmPtr.x !== p.x || this.realmPtr.y !== p.y;
+    if (!(rp && (rp.info !== null || rp.tradeInfo != null))) { // Province Info — свой экран и своя полоса (FUN_0807b7e0): цикл Realm стоит
+      const h = this.realmHelp();
+      this.realmBar = msgBarHover(msgBarTick(this.realmBar), h ?? null, moved, h !== undefined);
+      this.realmPtr = { ...p };
+    }
+    if (rp && realmPanelOpen(rp)) return;
+    const onMap = p.y >= mapOrigin(this.res).y && p.y < this.frame.height - this.res.image(REALM_BOTTOM).height && p.x >= 0 && p.x < this.frame.width; // прямоугольник cBigMap
+    this.realmHover = realmHoverStep(this.realmHover, v && onMap ? realmProvinceAt(this.res, v, p.x, p.y) : null);
   }
 
   private hit(): ShellHit {
@@ -588,6 +638,7 @@ export class AppSession {
   }
 
   private tickFrame(dtUs: number): void {
+    this.realmUs = (this.realmUs + Math.max(0, Math.trunc(dtUs))) % 1000000; // число: мкс в секунде (cDayTime tv_usec)
     this.shell = shellFrame(this.shell, dtUs, this.lay, this.frames, scrollPeriodUs(this.params.INFO_SCROLL_PIXEL_PER_SEC), this.hit());
     this.repeatActions(shellBoxFrame(this.shell, this.lay, this.hit())); // этап 38, М2: разгон зажатой стрелки ящика — кадр оболочки
     if (this.credits) return; // этап 30: титры — свой цикл, партия стоит
@@ -617,6 +668,7 @@ export class AppSession {
       if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit()); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
+      this.realmFrame(); // этап 40, кусок Б: кадр карты Realm — подсветка под курсором
     }
     else this.sound?.tick(dtUs); // этап 21: такта нет (меню, окно итогов) — часы звука идут (каналы кнопок освобождаются)
     this.afterEvents(from);
@@ -1036,6 +1088,7 @@ export class AppSession {
         s.save.game.realm.msPerDay, s.save.game.settings51, this.idOf(s.settings)] : 0,
       go ? [this.idOf(go), go.scroll.scroll, go.scroll.running, go.pressed] : 0, this.credits?.index ?? -1,
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
+      realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.realmBar) : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
     ]) + shellKey(this.shell);
   }
@@ -1089,7 +1142,7 @@ export class AppSession {
         paintProvincePointer(f, this.res, this.shell.provPointer ?? 'move', x, y, this.shell.cursor.frame, this.shell.ptrAnim); return true;
       } : undefined,
     } : null;
-    const view = shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmView() : null,
+    const view = shellView(this.shell, date, this.shell.screen === 'realm' ? this.realmScreenView() : null,
       ps ? { screen: ps, manaGradient: this.params.MANA_GRADIENT, full: full ?? undefined } : null);
     const sh = this.shell;
     if (view.saveLoad && sh.saveName !== null) { // строка ввода имени cVOEditRow (этап 14)
