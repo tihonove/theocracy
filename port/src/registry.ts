@@ -3,16 +3,57 @@
 // Этап, заменивший заглушку, добавляет сюда свою строку.
 
 import type { ModuleRegistry } from './core/index.ts';
-import { originalEconomy, withPeople } from './economy/index.ts';
+import {
+  costOf, foodEaters, originalEconomy, playerOnly, roomOf, specOf, storeFreeSpace, withPeople, type EconomyRuns,
+} from './economy/index.ts';
+import { C, R } from './economy/ids.ts';
 import { originalCombat } from './combat/index.ts';
 import { originalRealm } from './realm/index.ts';
 import { originalMagic } from './magic/index.ts';
-import { originalAi } from './ai/index.ts';
+import { ANY_TRIBE, isMissionLocked, originalAi } from './ai/index.ts';
 import { withTactics } from './ai/tactics/index.ts';
 import { toyAi } from './ai/toy.ts';
-import { ownAi } from './ai2/index.ts';
+import { economyRuns, ownAi, type Ai2Env, type BuildingRule, type Chain, type Rules } from './ai2/index.ts';
 import { battleAiAllowed, missionAllows, originalMissions } from './missions/index.ts';
 import { originalSound } from './sound/index.ts';
+
+// ------------------------------------------------------------------ свой ИИ (этапы 43–46): что ему даёт сборка
+
+/** Заперта ли провинция миссией (AIProvince_IsMissionLocked, F G6) — тот же предикат, что у оригинального ИИ. */
+const missionLocked = (s: Parameters<typeof isMissionLocked>[0], province: number): boolean =>
+  isMissionLocked(s, province, ANY_TRIBE, missionAllows);
+
+/** Цепочка постройки для своего ИИ (ai2/rules.ts) — по таблице экономики (specOf): добывающие — по ресурсу, школы — по
+ *  тому, чему учат (воины — казарма, шпион/торговец — дворец). */
+function chainOf(type: number): Chain {
+  const s = specOf(type);
+  if (s.prod) return ({ [R.corn]: 'food', [R.meat]: 'food', [R.wood]: 'wood', [R.stone]: 'stone', [R.gold]: 'gold', [R.jade]: 'jade', [R.jewel]: 'jewel' } as Record<number, Chain>)[s.prod.resource] ?? 'other';
+  if (s.kind === 'school') {
+    const learns = Object.keys(s.learn ?? {}).map(Number);
+    if (learns.includes(C.Swordsman)) return 'barrack';
+    if (learns.includes(C.Spy) || learns.includes(C.Trader)) return 'palace';
+    return 'school';
+  }
+  return ({ store: 'store', heal: 'heal', animal: 'animal', pyramid: 'pyramid', armoury: 'armoury' } as Record<string, Chain>)[s.kind] ?? 'other';
+}
+
+/** Знание правил для своего ИИ — из модуля экономики. */
+export const AI2_RULES: Rules = {
+  building(type, p): BuildingRule {
+    const s = specOf(type);
+    return {
+      chain: chainOf(type), resource: s.prod?.resource ?? null, master: s.prod?.master ?? null, room: roomOf(type, p),
+      cost: costOf(type, p), learns: Object.keys(s.learn ?? {}).map(Number),
+    };
+  },
+  eatPerDay: p => foodEaters(p).reduce((a, b) => a + b, 0), // FoodWindow_RecalcBalance: сытость 1 в сутки на едока
+  storeFree: (p, params) => storeFreeSpace(p, params),
+};
+
+export const AI2_ENV: Ai2Env = { locked: missionLocked, rules: AI2_RULES };
+
+/** Экономика при ai=own (design.md §2.8): провинции игрока и племён своего ИИ, кроме запертых миссией. */
+export const ownRuns: EconomyRuns = (st, p) => playerOnly(st, p) || economyRuns(st, st.save.game.realm.provinces.items.indexOf(p), missionLocked);
 
 export const REGISTRY: ModuleRegistry = {
   economy: { original: originalEconomy, withPeople: () => originalEconomy({ runs: withPeople, impl: 'withPeople' }) }, // этап 7; withPeople — ведёт и провинции ИИ с людьми (этап 11, для ai=toy)
@@ -25,10 +66,15 @@ export const REGISTRY: ModuleRegistry = {
   // оригинальный (withTactics поверх составной)
   ai: {
     original: () => withTactics(originalAi(missionAllows), battleAiAllowed), toy: toyAi, // battleAiAllowed — vslot5 (боевой ИИ)
-    own: () => withTactics(ownAi(originalAi(missionAllows)), battleAiAllowed),
+    own: () => withTactics(ownAi(originalAi(missionAllows), undefined, AI2_ENV), battleAiAllowed),
   },
   missions: { original: originalMissions }, // этап 12
   sound: { original: () => originalSound() }, // этап 21 (немой микшер; страница игры подставляет WebAudio — app/main.ts)
+  // этап 44 (design.md §2.8): при ai=own экономика «original» ведёт и провинции своего ИИ (ownRuns); impl тот же —
+  // набор описывается той же строкой, при ai=original экономика не меняется
+  link(set, spec) {
+    if (spec.ai === 'own' && spec.economy === 'original') set.economy = originalEconomy({ runs: ownRuns, impl: 'original' });
+  },
 };
 
 /** Набор модулей страницы игры (/play.html) по умолчанию: настоящие — что готово (экономика, этап 7; движение и бой,
