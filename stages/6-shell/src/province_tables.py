@@ -8,7 +8,7 @@
   - сам бинарник (статические данные .data): ~/workspace/theocracy/work/0-oracle/disc2/linux/theocracy.real
 
 Постройки (класс cBld_<Тип>, функция настройки вызывается из конструктора; пример — cBld_Bossbld FUN_08290ab0):
-  +0x5c — маска занятых клеток (байты w×h в .data, размеры — FUN_081aff40(&рег, &маска, w, h) в cBldReg_<Тип>);
+  +0x5c — маска занятых клеток (байты w×h по строкам в .data, размеры — FUN_081aff40(&рег, &маска, h, w) в cBldReg_<Тип>);
   +0x6c — массив 8 × cData_AnimBitmap (шаг 0x5c): [стадия·2] — ближний вид, [стадия·2+1] — дальний (файлы «s…»);
           имена файлов — конструкторы cData_AnimBitmap(&DAT_адрес, "data/builds/…") статической инициализации;
   +0x74/+0x78 — анимации постройки (bldanims): таблица путей PTR_s_data_bldanims… (указатели в .data), место
@@ -106,7 +106,7 @@ def load_decomp():
         for m in REC.finditer(t):
             rec[int(m.group(1), 16)] = (m.group(2), m.group(3))
         for m in MASKDIM.finditer(t):
-            dims[int(m.group(1), 16)] = (num(m.group(2)), num(m.group(3)))
+            dims[int(m.group(1), 16)] = (num(m.group(3)), num(m.group(2)))  # (w, h): аргументы (h, w) — как CreateAt (+0xa0 = w, +0xa4 = h), этап 41
     return text, ptr, val, bmp, rec, dims
 
 

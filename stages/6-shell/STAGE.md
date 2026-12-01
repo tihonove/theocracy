@@ -173,6 +173,7 @@
   `sprints/sprint-3.md` (панели оболочки). В ветке `stage/6-shell` всё закоммичено; в `main` не влито, тег не ставился.
 
 ## Входящие
+- 2026-12-01, от этапа 41 (кусок А, кр. 16а): `src/province_tables.py` читал размеры маски `FUN_081aff40(&рег, &маска, h, w)` как (w, h) — у `BUILDING_GFX` (`port/src/view/province/tables.gen.ts`) w/h были наоборот (Store1 2×3 против следа 3×2). Исправлено в генераторе (одна строка, как у `stages/7-economy/src/gen_footprints.py`, сверка с CreateAt +0xa0/+0xa4), таблица пересоздана. Потребитель — призрак «в руке» (`ghostRect`/`paintGhost`): у неквадратных построек он стоял со сдвигом. Тест `port/tests/verify-41a.test.ts`. Разбор — `stages/41-verify-tails/out/part-a-annex.md`.
 - 2026-12-01, от этапа 40 (кусок Б, кр. 11, 15): у экрана Realm появилась полоса подсказок (сам cRealm — cVOProvMsgBar, FUN_081fc4b0; `AppSession.realmBar`, `RealmView.bar`) и подсветка провинции под курсором (FUN_081f9300, флаг +0x40aac); подсветка рисуется пульсом FUN_081f8ff0 (1 синий, 2 красный, 3 серый — по мкс системного времени), а не цветом владельца (`view/realm/map.ts realmPulseRgb`, `paintHighlight(color)`). Разбор — `stages/40-shell-tails-3/out/part-b-realm.md`.
 - 2026-11-27, **этап 30** (К6, исправлено — итог записи ниже): у оригинала правый клик по карте Realm (cBigMap::vslot2, режим 0,
   правая кнопка → `FUN_081a9500(…, 1)` 0x81a9f16) входит (`FUN_081fa470`) **только** в свою провинцию при `realm+0x5c0 = 0`
