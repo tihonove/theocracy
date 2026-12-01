@@ -373,6 +373,9 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
   w.speed = speedOf(m, province, ctx);
   if (w.speed <= 0) { w.goal = null; return; }
   m.x += dx; m.y += dy; m.dir = dir; m.doing = DOING_WALK;
+  // cProvince::Step vslot34 0x81d20c0: подклетка +0xf8 — по новой клетке (DAT_0865a360) 📖, ✅ c/walk (этап 50: 976 — 10)
+  const sub = SUBCELL[(m.x % MX) + (m.y % MROWS) * ROW4];
+  m.unkF8 = (m.unkF8 & F8_HIGH) | ((sub[1] << SUB_SHIFT) | sub[0]);
   w.stepAcc = STEP_START; w.frame = 0; w.end = E;
 }
 

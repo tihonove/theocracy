@@ -211,7 +211,7 @@ async function loadAndEnter(bytes: Uint8Array): Promise<AppSession> {
 const traceFrames = (tr: { f: number }[]) => tr[tr.length - 1].f - tr[0].f + 1;
 
 describe('п. 12г: шедшие работники в момент выхода (❓ этапа 26) ✅ c/walk', () => {
-  it('s3-built: Load → вход → 0,3 с → Escape — люди 25 по клетке и постройке, как у эталона: 111 из 112 (976 — ход носильщика, не выход)', async () => {
+  it('s3-built: Load → вход → 0,3 с → Escape — люди 25 по клетке и постройке, как у эталона: 112 из 112', async () => {
     const tr = trace(c39('walk/trace.jsonl')), o = read(c39('walk/exit.tsg'));
     if (!tr || !o) return;
     const app = await loadAndEnter(new Uint8Array(readFileSync(join(workDir(), '5-core/saves/s3-built/X.tsg'))));
@@ -219,10 +219,10 @@ describe('п. 12г: шедшие работники в момент выхода
     await leave(app);
     const d = diff(prov(app), o);
     log(`С-walk: расхождений ${d.length} из ${allMen(prov(app)).length} ${d.slice(0, 6).join(' ')}`);
-    // 111 из 112. 976 (носильщик, стадия 1 — к лесопилке 629): у порта дошёл на кадре 12 и Building_DispatchCarriersFor послал его
-    // к складу 468 (при выходе вошёл туда); у эталона на кадре 15 ещё шёл к 629, на 17–18 — mode 6 (вход не удался: Man_GoToWork) и
-    // при выходе стоит. Не выход, а ход и решение носильщика экономики (этап 7; ❓ реализатора А «трогаются раньше») — scenarios-c.md
-    expect(d.filter(x => !x.startsWith('976:'))).toEqual([]);
+    // 112 из 112 (этап 50, п. 13: ворота cMan::Process, путь через кадр, поворот 45°/кадр, касание — простой). До правки — 111:
+    // 976 (носильщик, стадия 1 — к лесопилке 629) у порта дошёл на кадре 12 и при выходе был в 468; у эталона касается 629 на
+    // кадре 16–17 (Building_DispatchCarriersFor: новая цель 468, mode 6 — простой) и при выходе стоит в (73, 224), подклетка 10
+    expect(d).toEqual([]);
   }, 600_000);
 });
 
