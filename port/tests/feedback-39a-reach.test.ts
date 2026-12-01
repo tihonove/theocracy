@@ -73,3 +73,25 @@ describe('связка ядра (step.ts): вход в провинцию — Pl
     expect([real.member.x, real.member.y]).toEqual([no.member.x, no.member.y]);
   }, 120_000);
 });
+
+describe('ReplaceToSmallMap FUN_081c98d0 на своём поле', () => {
+  it('вне рамки — в ближайшую клетку рамки (центр клетки карты), причина 3, rsFrom — новое место; начальная клетка непроходима — с колец FUN_081525c0', async () => {
+    const { field, put, setCell } = await import('./lib/move.ts');
+    const { gridFor, replaceToSmallMap, manToMapCell } = await import('../src/combat/index.ts');
+    // итог волны (стек, нечётные +1, чётные +2) — 📖 по коду, эталоном не сверен: «сверху слева» (10, 100) → (20, 81), с
+    // непроходимой начальной клеткой (старт — кольцо 1, (9, 100)) → (20, 79); справа (90, 100) → (79, 78)
+    for (const [x, y, blocked, want] of [[30, 300, false, { x: 20, y: 81 }], [30, 300, true, { x: 20, y: 79 }], [270, 300, false, { x: 79, y: 78 }]] as const) { // число: клетки
+      const f = field(100, 200); // число: клеток карты — рамка [20, 80) × [40, 160)
+      const m = put(f, 'Swordsman', x, y);
+      expect(manToMapCell(m.x, m.y).y).toBe(100); // число: строка карты 100 — вне рамки по x
+      if (blocked) setCell(f, 10, 100, 0); // число: тип 0 — нельзя встать (DAT_084c9320)
+      const g = gridFor(f.s, f.province, f.world.terrain)!;
+      m.combat = { mv: { rsFromX: -1, rsFromY: -1 } } as never;
+      replaceToSmallMap(g, m, null);
+      const c = manToMapCell(m.x, m.y);
+      expect(c).toEqual(want);
+      expect([m.x, m.y]).toEqual([c.x * 3 + (~c.y & 1), c.y * 3]); // число: центр клетки карты
+      expect([m.voidPosReason, m.combat!.mv.rsFromX, m.combat!.mv.rsFromY]).toEqual([3, m.x, m.y]); // число: «стоит»
+    }
+  });
+});

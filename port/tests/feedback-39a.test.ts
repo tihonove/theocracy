@@ -18,7 +18,7 @@ import {
   BUILDING_TYPES, menOf, paramsFromSelap, placeVoidMen, readSave, rngInit, saveGame, SELAP_PATH, type Building, type EnterCells,
   type GameState, type Man, type Province, type ProvinceTerrain, type SaveData, type SimContext,
 } from '../src/core/index.ts';
-import { initialLeaveOrders, LEAVE_STATIC_INIT, leaveOrder, leavePositions, mixLeaveOrder, placeBuildingsOnEnter, resetWork, takeWorker } from '../src/economy/index.ts';
+import { addMan, initialLeaveOrders, LEAVE_STATIC_INIT, leaveOrder, leavePositions, mixLeaveOrder, placeBuildingsOnEnter, resetWork, takeWorker } from '../src/economy/index.ts';
 import { provinceTerrain } from '../src/app/terrain.ts';
 import { screenFiles, screenFromState } from '../src/view/province/index.ts';
 import { loadSave, provRes } from './lib/province-frames.ts';
@@ -303,6 +303,65 @@ describe('строка 9: Building_CanTakeWorker / FUN_081b78e0 (экономи�
     const m = slaves[0];
     expect(takeWorker(s, HOME, b, m, cellsAll, ctx)).toBe(true);
     expect(m.work!.cmd).toMatchObject({ target: 461, res1: 7, res2: 1 }); // число: курсор 0 → 1: материал 1 у источника 461
+  });
+});
+
+describe('строка 9: ветки Building_CanTakeWorker / FUN_081b7c40 / AddMan / PlaceInferior', () => {
+  const cellsAll: EnterCells = { inMen: () => true, free: () => true, search: (x, y) => ({ x: x + 1, y }) };
+  const ctxOf = (route: number[] | null): SimContext => ({ params, rng: rngInit(), emit: () => {}, battleOps: () => ({ bldRoute: () => route }) } as unknown as SimContext);
+  function hut(): { s: GameState; b: Building; m: Man } {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), p = s.save.game.realm.provinces.items[HOME];
+    const b = p.buildings.find(x => x.index === 629)!; // число: лесопилка
+    for (const m of allMen(p)) if (m.building === b.index) m.building = 0;
+    b.workers = []; b.menInside = 0;
+    resetWork(p);
+    b.assignedMen[25] = 0; // число: каста раба — квота: внутрь не берут, сразу носильщиком
+    return { s, b, m: allMen(p).find(x => x.workBuilding === b.index)! };
+  }
+  it('нужное сырьё без запаса — за ним к источнику (vslot 0x50), раньше своей продукции', () => {
+    const { s, b, m } = hut();
+    b.type = BUILDING_TYPES.indexOf('Goldsmith1'); // потребляет золото (4) и нефрит (5), производит драгоценности (6)
+    b.stock = [0, 0, 0, 0, 0, 0, 0]; b.work!.sources = [0, 0, 0, 0, 470, 471, 0]; b.work!.store = 468; b.work!.cursor = 0; // число: источники, склад
+    expect(takeWorker(s, HOME, b, m, cellsAll, ctxOf([3, 3, 3]))).toBe(true); // число: путь — 3 шага
+    expect(m.work!.cmd).toMatchObject({ target: 470, res1: 7, res2: 4 }); // число: курсор 0 → 4: золото у источника 470
+  });
+  it('восемь попыток без дела — AddMan (вошёл) и false', () => {
+    const { s, b, m } = hut();
+    b.work!.sources = [0, 0, 0, 0, 0, 0, 0]; b.work!.store = 0; // число: ни источников, ни склада
+    expect(takeWorker(s, HOME, b, m, cellsAll, ctxOf([3, 3, 3]))).toBe(false); // число: путь
+    expect([m.building, b.workers]).toEqual([b.index, [m.index]]);
+    expect(m.work?.cmd ?? null).toBeNull();
+  });
+  it('FUN_081b7c40: путь короче 2 шагов или нет свободного места выхода — не носильщик', () => {
+    for (const [route, cells] of [[[3], cellsAll], [[3, 3, 3], { ...cellsAll, free: () => false }]] as const) { // число: пути
+      const { s, b, m } = hut();
+      const x0 = m.x;
+      expect(takeWorker(s, HOME, b, m, cells, ctxOf([...route]))).toBe(false);
+      expect([m.x, m.work?.cmd ?? null]).toEqual([x0, null]);
+    }
+  });
+  it('AddMan (cBuilding::vslot7): menInside < room — иначе не впускает', () => {
+    const { b, m } = hut();
+    b.menInside = params.HUT_ROOM_FOR_PEOPLE;
+    expect(addMan(b, m, { params } as unknown as SimContext)).toBe(false);
+    b.menInside = params.HUT_ROOM_FOR_PEOPLE - 1;
+    expect(addMan(b, m, { params } as unknown as SimContext)).toBe(true);
+  });
+  it('PlaceInferior: мёртвый подчинённый не ставится; снятие с работы не уводит назначенных ниже 0', async () => {
+    const s = loadSave('5-core/saves/s3-built/X.tsg'), t = await terrainOf(s), p = s.save.game.realm.provinces.items[HOME];
+    const l = p.men[0], g = l.groups[0];
+    const dead = l.singles.find(m => !m.workBuilding && !m.building && m.caste !== 25)!; // число: не раб
+    l.singles.splice(l.singles.indexOf(dead), 1); g.members.push(dead);
+    dead.cur[0] = 0; const was = { x: dead.x, y: dead.y };
+    const away = s.save.game.realm.provinces.items.find((q, i) => i !== HOME && q.buildings.length)!.buildings[0];
+    const w = l.singles.find(m => m.workBuilding === 629)!; // число: раб лесопилки
+    w.workBuilding = away.index; away.assignedMen[w.caste] = 0;
+    const ghost = l.singles.find(m => m.workBuilding === 629 && m !== w)!; // число: второй раб лесопилки
+    ghost.workBuilding = 0x1fff; // число: хэндл, которого нет ни в одной провинции (vslot 0xf0 = 0) — с работы не снимается
+    placeVoidMen(s.save, HOME, t, undefined, { takeWorker: () => true, formPos: () => ({ x: 60, y: 300 }), menReach: () => true }); // число: клетка строя
+    expect({ x: dead.x, y: dead.y }).toEqual(was);
+    expect([w.workBuilding, away.assignedMen[w.caste]]).toEqual([0, 0]);
+    expect(ghost.workBuilding).toBe(0x1fff); // число: как был
   });
 });
 
