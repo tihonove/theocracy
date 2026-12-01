@@ -111,6 +111,9 @@ b3 = 1, повтор включён; ящики Trash, обучения и гр�
 | бегунок TeamHandler берётся (`teamInput`) | 83a82449 | tails3-team | красный |
 | бегунок окна лидеров рисуется в y | 83a82449 | tails3-team | красный |
 | бегунок окна «одиноких» рисуется в y | 83a82449 | tails3-team | красный (после исправления области сверки — первая версия теста не захватывала ползунок) |
+| снимки лабораторий боя (группы ≤ 3 каст — без ползунка) | 42e3caa5 | combat-lab, battle-exact-lab | обновлены `-u`: на базе без e99ce455 — зелёные со старыми, т. е. разница — только правило ползунка |
+
+Мутации — `cp` → правка → `npx vitest run <тест>` → вернуть (команды — в истории сессии; итог «Tests N failed»).
 
 ## Сценарии против эталона (что, чем, результат)
 
@@ -146,7 +149,7 @@ b3 = 1, повтор включён; ящики Trash, обучения и гр�
 ## Добавленные состояния (каталог, лаборатория)
 
 `built/t40-units-six` (6 отрядов: `?view=realm-unitreq&state=built/t40-units-six&scroll=1`), `built/t40-slaves-many` (+40 рабов),
-`built/t40-team-commanders` (13 командиров: `?view=teamhandler&state=built/t40-team-commanders&ldry=160`), `built/t40-team-lonely`
+`built/t40-pyramid-slaves` (пирамида, 6 рабов, камера на ней — epm), `built/t40-team-commanders` (13 командиров: `?view=teamhandler&state=built/t40-team-commanders&ldry=160`), `built/t40-team-lonely`
 (+150 копейщиков: `…&lonelyy=400`), `built/t40-edu-governor` (ящик обучения доступен). Параметры вида teamhandler `ldry=`,
 `lonelyy=` — y бегунков. s6-year с выделением эталона — `?view=panel-men&state=oracle/s6-year&men=<номера>&mscroll=1`
 (номера — `tests/panels-frames.test.ts`, `MEN_TRUE`). Тест — `tails3-lab.test.ts` (снимок).
@@ -155,7 +158,7 @@ b3 = 1, повтор включён; ящики Trash, обучения и гр�
 
 1. **«−» касты**: Load состояния `built/t40-slaves-many` (лаборатория → Save → Load) → правый щелчок по 25 → Alt+s (все рабы) →
    зажать «−» под значком раба: первое снятие сразу, пауза ≈ 0,4 с, затем ≈ 12 в секунду.
-2. **epm**: `built/special-pyramid-slaves` → 25 → щелчок по пирамиде → кнопка справа внизу (люди постройки) → зажать «−» под рабом.
+2. **epm**: `built/t40-pyramid-slaves` → 25 → щелчок по пирамиде → кнопка справа внизу (люди постройки) → зажать «−» под рабом.
 3. **Trash / обучение**: `built/t40-edu-governor` → 25 → `i` → зажать ▲ у Trash или у строки обучения — значение разгоняется.
 4. **TeamHandler**: `built/t40-team-commanders` → 25 → `t` → тянуть бегунок у правого края окна лидеров вниз — список едет.
 5. **Список отрядов**: `built/trade-seven` → щелчок по отрядам у 25 → тянуть бегунок справа вниз — строки 1…5 → 2…6 → 3…7, бегунок
@@ -163,4 +166,8 @@ b3 = 1, повтор включён; ящики Trash, обучения и гр�
 6. **Ползунок каст**: в своей провинции выделить рамкой 4+ каст — над значками ползунок (первая каста за левым краем); выделить
    3 касты — ползунка нет.
 
-E2E: `port/tests/e2e/tails3-scroll-game.spec.ts` (`E2E_PORT=5192 npx playwright test tests/e2e/tails3-scroll-game.spec.ts --project=dev --workers=1`).
+E2E: `port/tests/e2e/tails3-scroll-game.spec.ts` (`E2E_PORT=5192 npx playwright test tests/e2e/tails3-scroll-game.spec.ts --project=dev --workers=1`)
+— 5 из 5: «−» касты (1 с, снято = 1 + max(0, F − 5) по F кадров провинции из страницы), epm (0,45 с), Trash (0,3 с, Δ = М2 по
+тактам оболочки) и обучение (0,4 с, квота = М2), бегунок окна лидеров (y 160 → прокрутка 133 = эталону), бегунок списка отрядов
+(y 290 → прокрутка 2 = эталону). Не сломаны (прогон после правок): feedback-38a-game, feedback-38b-game (2), trade-realm (2).
+Примечание: после Load состояния боковая панель провинции может быть скрыта — e2e «−» касты показывает её пробелом.
