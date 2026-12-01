@@ -379,3 +379,5 @@
   поле `own` (набор PLAY_MODULES с `ai=own`), его даёт `src/lab/build-env.ts`; состояния каталога `states/built/ai2.ts`
   (свой ИИ после материализации) зарегистрированы в `BUILT_STATES`. (2) `src/registry.ts` `AI2_RULES` — знание правил для
   `ai2` расширено (`rate` — `monthlyRate` экономики, `placer` — `placeError`/`mapFlags`). Ядро не менялось.
+- 2026-12-01, от этапа 44 (кусок В, к сведению): `port/src/lab/views.ts` — строка вида `ai2` (`src/app/ai2-lab.ts`, свой ИИ:
+  провинция в хозяйстве); вид в `open` грузит карты своих провинций через `world.prepare` (как вход) и ставит шпиона на `think`.

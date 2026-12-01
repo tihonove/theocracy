@@ -18,6 +18,7 @@ import { battleStatView, combatView } from '../app/combat-lab.ts';
 import { realmUnitsView } from '../app/realm-lab.ts';
 import { magicPyramidView, magicView } from '../app/magic-lab.ts';
 import { aiView } from '../app/ai-lab.ts';
+import { ai2View } from '../app/ai2-lab.ts';
 import { missionViews } from '../app/missions/lab.ts';
 import { playView } from '../app/playthrough-lab.ts';
 import { soundView } from '../app/sound-lab.ts';
@@ -257,6 +258,7 @@ export const VIEWS: LabView[] = [
   realmUnitsView, // этап 10: src/app/realm-lab.ts
   magicView(renderFrameInto), magicPyramidView(renderFrameInto), // этап 9: src/app/magic-lab.ts
   aiView(renderFrameInto), // этап 11: src/app/ai-lab.ts
+  ai2View(renderFrameInto), // этап 44: src/app/ai2-lab.ts (свой ИИ: провинция в хозяйстве)
   ...missionViews(renderFrameInto), // этап 12: src/app/missions/lab.ts
   playView(renderFrameInto), // этап 13: src/app/playthrough-lab.ts (полная игра)
   soundView(), // этап 21: src/app/sound-lab.ts (звук: события такта, журнал звуков, каналы)

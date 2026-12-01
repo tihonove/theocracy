@@ -58,6 +58,7 @@ function zero(p: Province, rs: readonly number[]): void {
 export const AI2_STATE_TRIBE: Readonly<Record<string, number>> = {
   'ai2-famine': 1, 'ai2-stores-full': 2, 'ai2-no-schools': 3, 'ai2-no-wood': 4, 'ai2-no-farms': 5, // число: племена 1…5
   'ai2-few-people': 1, 'ai2-poor': 2, 'ai2-stores-food': 3, // число: племена 1…3
+  'ai2-no-stores': 4, // число: племя 4
 };
 const T = AI2_STATE_TRIBE;
 
@@ -118,7 +119,7 @@ export const AI2_STATES: readonly BuiltState[] = [
   {
     id: 'ai2-few-people', title: 'свой ИИ: мало людей',
     description: `Племя ${T['ai2-few-people']}: в его провинциях остался каждый ${KEEP_EVERY}-й боец (одиночки-не работники и члены отрядов; ` +
-      'лидеры отрядов и работники — все) — людей мало, рождений мало.',
+      'лидеры отрядов и работники — все; убраны из списков провинции Province.men 📖) — людей мало, рождений мало.',
     build(start, env) {
       const s = materialized(start, env);
       for (const p of provincesOf(s, T['ai2-few-people'])) {
@@ -149,6 +150,16 @@ export const AI2_STATES: readonly BuiltState[] = [
         const used = b.stock.reduce((a, x) => a + x, 0);
         if (b.capacity > used) b.stock[CORN] += b.capacity - used;
       }
+      return s;
+    },
+  },
+  {
+    id: 'ai2-no-stores', title: 'свой ИИ: нет складов',
+    description: `Племя ${T['ai2-no-stores']}: все склады (Store1–3, Mstore) его провинций снесены (поля сноса 📖; их запас пропал) — ` +
+      'выработке некуда идти, склад надо построить из того, что лежит в постройках.',
+    build(start, env) {
+      const s = materialized(start, env);
+      for (const p of provincesOf(s, T['ai2-no-stores'])) for (const b of own(p)) if (named(b, STORES)) knockDown(p, b);
       return s;
     },
   },
