@@ -4,6 +4,7 @@
 // в адресе лаборатории (cmd=…). Модуль `states` — слой sim: знает только ядро.
 import { CASTES, createRunner, menOf, readSave, saveGame, startNewGame, type Command, type GameState, type Man, type Runner } from '../../src/core/index.ts';
 import type { BuildEnv, BuiltState } from './index.ts';
+import { FB37_STATES } from './feedback-37.ts';
 
 const HOME = 25; // число: Halls of Freedom — своя на старте Prophecy
 const TRIBE = 0; // число: племя игрока
@@ -12,6 +13,7 @@ export const FB50_SOLDIER = 759; // число: копейщик из рамки
 export const FB50_DOOR = { x: 195, y: 205 }; // число: клетка людей у следа хижины — отсюда входили 1622, 785, 768 (✅ c/hut-wait)
 export const FB50_WOODC = 10; // число: лесорубов хижины (мест 8)
 const SLAVE = CASTES.indexOf('Slave'), WOODC = CASTES.indexOf('Woodc');
+export const FB50_CARRIERS = 4; // число: рабов хижины 462 в состоянии п. 13 (Н)
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 
 class Run {
@@ -71,6 +73,35 @@ export const FB50_STATES: readonly BuiltState[] = [
       for (const m of slaves) { m.caste = WOODC; m.casteField = WOODC; m.workBuilding = FB50_HUT; }
       hut.assignedMen[WOODC] += FB50_WOODC;
       return run.do({ type: 'leaveProvince' }).done;
+    },
+  },
+  {
+    id: 'fb50-carriers',
+    title: `Хижина 462 и ${FB50_CARRIERS} её раба, Realm: после входа носильщики трогаются по воротам cMan::Process, не в первом кадре (п. 13)`,
+    description: `Новая партия → 25 → «+» раба ×${FB50_CARRIERS} хижине ${FB50_HUT} (assignWorkers), выход в Realm. Вход: расстановка ` +
+      'FUN_081ca040 часть рабов сажает внутрь, часть ставит носильщиками «на пути» (FUN_081b7c40); дальше каждый стоит в простое ' +
+      '(mode 6 status 0xd), пока не откроются ворота cMan::Process — кадр, где (номер + кадр анимации) & 3 = 0 (или конец анимации ' +
+      'стояния); тогда vslot52 → Man_CmdToBuilding (mode 1 status 3, запрос пути), через кадр status 2, затем поворот по 45° за кадр ' +
+      'и шаг 📖 ✅ трассы a/s3, a/s6 этапа 39 (все люди по кадрам). До этапа 50 все носильщики получали приказ в кадре 1. ' +
+      `Смотреть: view=play&state=built/fb50-carriers&modules=${ALL}&cmd=enterProvince:province=25&t=1…12 (tests/feedback-50-states.test.ts).`,
+    build(s, env) {
+      const run = new Run(s, env);
+      run.do({ type: 'assignWorkers', tribe: TRIBE, province: HOME, building: FB50_HUT, caste: SLAVE, count: FB50_CARRIERS });
+      return run.do({ type: 'leaveProvince' }).done;
+    },
+  },
+  {
+    id: 'fb50-school-slots',
+    title: 'Школа и 3 ученика внутри, Realm: «−» выводит первого по слоту, его слот — дыра; новый «+» входит в дыру (п. 16)',
+    description: 'Как fb37-school-students (школа School1, 3 раба внутри — в порядке входа). Слоты людей постройки у оригинала — с ' +
+      '«дырами»: «−» (cVOBldMIB::Notify, труба 0x1c) выводит первого в занятом слоте, выход FUN_081b4250 оставляет слот пустым, ' +
+      'вошедший потом AddMan 0x81b40d0 занимает первую дыру 📖 ✅ plus3t (школа 629: [834, 835, 794] → «−» → [0, 835, 794]), ' +
+      'ranchfull2. До этапа 50 у порта список был плотный (выход — splice, вход — в конец). Смотреть: ' +
+      `view=play&state=built/fb50-school-slots&modules=${ALL}&cmd=enterProvince:province=25&cmd=2@manDismiss:tribe=0,province=25,man=<первый>` +
+      '&t=40 (номер первого и такты — tests/feedback-50-states.test.ts).',
+    build(s, env) {
+      const base = FB37_STATES.find(x => x.id === 'fb37-school-students')!;
+      return base.build(s, env);
     },
   },
 ];

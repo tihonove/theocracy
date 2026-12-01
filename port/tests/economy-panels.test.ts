@@ -240,7 +240,7 @@ describe('кнопки панелей → команды экономики (eco
     const n = workersPanel(p, hut, C.Slave).assigned;
     const m = s.modules, base = { tribe: 0, province: PROV };
     expect(panelCommand({ type: 'assignMen', ...base, building: hut.index, caste: C.Slave, add: true }, s.state, m))
-      .toEqual([{ type: 'assignWorkers', ...base, building: hut.index, caste: C.Slave, count: n + 1 }]);
+      .toEqual([{ type: 'assignWorkers', ...base, building: hut.index, caste: C.Slave, count: n + 1, stop: true }]); // этап 50, п. 16: «+» — и Man_CmdStop(1) (труба 0x1d)
     // «−» (этап 37, замечание 18): труба 0x1c модулю боя — кого, решает mibDismissMan (cVOBldMIB::Notify 0x80e1f70)
     const out = mibDismissMan(p, hut, C.Slave);
     expect(out).not.toBeNull();

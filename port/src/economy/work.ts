@@ -42,6 +42,8 @@ export interface ManWork {
   speed: number;
   /** «Выйти из здания» (userCmd 5). */
   leave: boolean;
+  /** Приказ «стоп» (Man_CmdStop(1), userCmd 0xd — «+» панели постройки): открывает ворота cMan::Process в ближайший кадр (этап 50). */
+  stop?: boolean;
 }
 /** Живое состояние здания: источники ресурсов (+0x114), склад (+0x130), курсор переноски (+0x134). */
 export interface BuildingWork { sources: number[]; store: number; cursor: number }
@@ -352,8 +354,9 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
     // (mode 6 status 0xd — цели нет) без приказа (userCmd — здесь «выйти») логика только в кадр, где (номер + кадр) & 3 = 0,
     // или когда анимация стояния кончилась
     w.frame++;
-    if (w.frame < w.end && !w.goal && !w.leave && ((m.index + w.frame) & GATE_MASK) !== 0) return;
+    if (w.frame < w.end && !w.goal && !w.leave && !w.stop && ((m.index + w.frame) & GATE_MASK) !== 0) return;
   }
+  w.stop = false; // Man_ProcessUserCommand: «стоп» — Man_GoToWork (простой); vslot52 до него уже выдал приказ к постройке
   standUp(m, w, ctx); // FUN_0809bf60(this, 0) в начале логики
   think(st, province, p, m, ctx);
   if (!w.goal || m.building !== 0 || m.x === NO_POS) return;
@@ -404,6 +407,9 @@ export function goToWork(_st: GameState, _province: number, m: Man): void {
   m.doing = 0; // FUN_0809bf60(this, 0): doing = 0 📖 ✅ e7-govon (12 шедших к работе — 1 → 0)
   if (m.work) { m.work.goal = null; }
 }
+
+/** Man_CmdStop(1) (userCmd 0xd с флагом) — «+» панели постройки (труба 0x1d, cVOBldMIB::Notify 0x80e1f70) 📖. */
+export function stopOrder(m: Man): void { workOf(m).stop = true; }
 
 /** Идти к клетке (FUN_080a85d0; «скучающие» наместника) — к самой клетке ❓ (поиск свободного места FUN_08151160 — этап 8). */
 export function sendToCell(_st: GameState, _province: number, m: Man, cell: { x: number; y: number }): void {
