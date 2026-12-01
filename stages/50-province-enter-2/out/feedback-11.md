@@ -125,3 +125,20 @@ prov.vslot35 → vslot7 = 0 → Man_GoToWork: mode 6 status 13, цель и пу
 
 Файлы: `~/workspace/theocracy/work/50-province-enter-2/ranchfull3/` (trace.jsonl, exit.tsg, meta.json, panel.png), манифест
 `out/manifest-oracle.sha256`.
+
+## Сделано (реализатор К)
+**Итог: исправлено.** Бой (в кадре) — сверено с эталоном ✅ `ranchfull3`; экономика и боевой ИИ — по коду 📖 (той же функцией).
+- `economy/work.ts enterBuilding` — через AddMan (`addMan`, menInside < room); отказ — Man_GoToWork (цель снята, doing 0),
+  простой работника снова ведёт к постройке.
+- `combat/tactics-ops.ts BattleOps.enterBuilding` (Asylums) = `combat/move.ts enterBuilding` (vslot35 в кадре): отказ — false,
+  ИИ идёт к следующей постройке.
+- Попутно (проход мутациями М): в `move.ts enterBuilding` — отказ cProvince::vslot35, если враги есть и постройка — выход
+  (vslot34: палатка, дорожный камень; `combat/stay.ts isExitBuilding`), как у `enterEmu`.
+- Сценарий `port/tests/feedback-50-ranchfull.test.ts` против `ranchfull3` (выжимка `out/ranchfull3-events.json`, направления
+  воинов перед приказом — `out/ranchfull3-dirs.json`): рабы 794, 834, 835, 837 — те же; внутри никогда больше 4 ✅; **отказы — те же
+  трое, кадры и клетки: 787@2008 (163, 171), 1618@2149 (165, 176), 778@2150 (164, 169)** — mode 6 status 13, цель и путь сняты,
+  клетка та же, дальше стоят ✅; входы и выходы ранчо с приказа — 76 из 76 по людям, кадрам и клеткам (в трассе эталона ~100
+  кадров без строки — событие из строки f засчитано в окне (fPrev, f]). Сошлось кадр в кадр и без правок п. 13 (воины — модуль
+  боя, его ворота уже есть).
+- Экономика и ИИ: прямой записи нет (работник/носильщик к полной постройке не пойман) — 📖, `out/assumptions.md`; тесты
+  `feedback-50-k11` (ИИ, экономика, «враги + выход»), состояние `fb50-hut-woodc`.
