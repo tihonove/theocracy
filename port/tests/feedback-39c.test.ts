@@ -75,6 +75,26 @@ describe('п. 12б: mode 3 «подобрать» при выходе — пер
       expect([m.x, m.y, m.items.length, o.doing === 10]).toEqual([o.x, o.y, 0, false]); // число: клетка предмета
     }
   });
+  it('MoJaguar (каста 29, боец; соседняя с ламой 28) — берёт: запрет только для ламы и ягуара', () => {
+    const f = field(BIG_W, BIG_H);
+    const o = drop(f, AXE, IX, IY);
+    const mj = put(f, 'MoJaguar', MX, MY);
+    frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [mj.index], item: o.index }]);
+    frame(f);
+    leave(f);
+    expect([mj.x, mj.y, mj.items.map(x => x.type)]).toEqual([o.x, o.y, [AXE]]);
+  });
+  it('в клетке цели пустой cMitemObj (предмет уже взят) — перенос есть, подбора нет', () => {
+    const f = field(BIG_W, BIG_H);
+    const o = drop(f, AXE, IX, IY);
+    const sw = put(f, 'Swordsman', MX, MY);
+    frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [sw.index], item: o.index }]);
+    frame(f);
+    o.mitem!.item = null; // предмет забрал другой (vtbl+0xa4 = 0)
+    leave(f);
+    expect([sw.x, sw.y, sw.items.length]).toEqual([o.x, o.y, 0]);
+    expect(f.events.some(e => e.type === 'itemPicked')).toBe(false);
+  });
   it('мест нет (2 предмета) — перенос есть, предмет не взят (FUN_080a8120 → 0, vslot53 не зовётся)', () => {
     const f = field(BIG_W, BIG_H);
     const o = drop(f, AXE, IX, IY);
@@ -157,10 +177,11 @@ describe('п. 12: перенос в клетку цели при выходе (m
     const sw = put(f, 'Swordsman', MX, MY);
     frame(f, [{ type: 'manMove', tribe: 0, province: f.province, men: [sw.index], x: MX - 20, y: MY }]); // число: точка левее
     frame(f);
-    liveOf(sw).mv.destX = -5; // число: вне ромба (x < 0)
+    liveOf(sw).mv.destX = -1; // число: вне ромба (x < 0), но клетка карты (0, y) — путь до неё есть (без проверки ромба — перенос в x = −1)
     leave(f);
-    expect([sw.x, sw.y]).not.toEqual([-5, MY]);
-    expect(sw.x).toBeGreaterThan(0);
+    const at = [sw.x, sw.y];
+    expect(at).not.toEqual([-1, MY]);
+    expect(sw.x).toBeGreaterThan(MX - 30); // число: остался, где шёл (без проверки ромба — перенос в x = −1, затем ReplaceToSmallMap к рамке, x ≈ 60)
   });
   it('status ≥ 2 (mode 0, «шёл в постройку» — status 2) — не переносится; mode 3 status 2 — тоже', () => {
     for (const cmd of ['manMove', 'manPickUp'] as const) {
