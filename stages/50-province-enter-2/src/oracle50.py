@@ -597,7 +597,55 @@ def ranchfull3():
         finish(D, s, meta)
 
 
-RUNS = {'ranchfull3': ranchfull3, 'ranchfull2': ranchfull2, 'ranchfull': ranchfull, 'sqblock2': sqblock2, 'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
+def pipe12():
+    """п. 12 («труба»): Load save00 e37-school → вход → школа 629 →
+    A) «+» раба дважды без кадра между (down, up, down, up одной пачкой) → 1 с → кто назначен;
+    B) «+» и Escape одной пачкой → кто назначен в Realm (exit.tsg) → повторный вход (trace2: первые кадры) → 1,5 с → кто
+       назначен → Escape (after.tsg)."""
+    D, s, meta = begin('pipe12', E37 / 'save00.tsg')
+    tr = None
+    try:
+        s.load(0)
+        tr = Tracer(s.mem, TF, blds=[629])
+        enter(s)
+        s.live('sleep 1.5')
+        b = s.mem.blds()[629]
+        p = bring(s, b)
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'click {p[0]} {p[1]}', 'sleep 1.5', f'move {PLUS[0]} {PLUS[1]}', 'sleep 0.5')
+        meta['work0'] = workers_of(s, 629)
+        f0 = s.mem.frame()
+        s.live('down', 'up', 'down', 'up')
+        f1 = s.mem.frame()
+        s.live('sleep 1')
+        meta['A'] = {'f0': f0, 'f1': f1, 'work': workers_of(s, 629)}
+        s.live('sleep 0.5')
+        f0 = s.mem.frame()
+        s.mark()
+        s.live('down', 'up', 'key Escape')
+        f1 = s.mem.frame()
+        s.live('wait_log "Shell Restored to Realm Shell" 10', 'sleep 1')
+        meta['B'] = {'f0': f0, 'f1': f1, 'fEsc': s.mem.frame(), 'workRealm': workers_of(s, 629)}
+        meta['framestrace.jsonl'] = tr.stop(D / 'trace.jsonl')
+        tr = None
+        put(s.save(1), D / 'exit.tsg')
+        tr = Tracer(s.mem, TF, blds=[629])
+        enter(s)
+        meta['B']['workEnter'] = workers_of(s, 629)
+        s.live('sleep 1.5')
+        meta['B']['workAfter'] = workers_of(s, 629)
+        escape(s, meta, tr, D, 'trace2.jsonl', 'fEsc2')
+        tr = None
+        put(s.save(2), D / 'after.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        finish(D, s, meta)
+
+
+RUNS = {'pipe12': pipe12, 'ranchfull3': ranchfull3, 'ranchfull2': ranchfull2, 'ranchfull': ranchfull, 'sqblock2': sqblock2, 'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
 
 
 def manifest():
