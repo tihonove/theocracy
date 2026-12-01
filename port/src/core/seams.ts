@@ -6,7 +6,7 @@ import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { RngState } from './random.ts';
 import type { GameState } from './state.ts';
-import type { Building, EmpireAI, Man } from './save/index.ts';
+import type { Building, EmpireAI, MagicItem, Man } from './save/index.ts';
 import type { ProvinceTerrain } from './placemen.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
 import type { GameEnd } from './gameend.ts';
@@ -228,6 +228,9 @@ export interface SpellBody {
   setDoing(m: Man, doing: number): void;
   /** Man_Die 0x8098980. */
   die(m: Man): void;
+  /** FUN_080a8120 (+ FUN_080a81f0): предмет человеку — в конец (мест нет — false), надеть, если класс в маске касты и нет
+   *  надетого того же класса (прибавки cMI vslot1). Нет — предмет кладут ненадетым (миссии без модуля боя). Этап 41. */
+  giveItem?(m: Man, item: MagicItem): boolean;
   /** cMan +0x1ac currentSpell (0 — нет). */
   currentSpell(m: Man): number;
   /** FUN_080a6cc0(m, id, 0): если m держит `id` — отпустить (currentSpell := 0). */

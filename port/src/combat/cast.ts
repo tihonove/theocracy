@@ -19,6 +19,7 @@ import { cmdStop, groupOf, kill, removeFromTeam } from './squad.ts';
 import { FST, attackTargetOf, chase, defend, dropRoute, face, isCaster } from './fight.ts';
 import { dirTo, manToMapCell, mapIndex } from './grid.ts';
 import { addLightning } from './lightning.ts';
+import { takeItem } from './pickup.ts';
 
 /** Коды приказа «колдовать» userCmd (FUN_080a90d0 / 080a9110 / 080a90a0) 📖. */
 export const CMD_CAST = { man: 0xa, point: 0xb, self: 0xc } as const; // число: коды userCmd
@@ -69,6 +70,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
     },
     setDoing: (m, d) => { setDoing(c, m, d); },
     die: m => kill(c, m),
+    giveItem: (m, it) => takeItem(c, m, it), // FUN_080a8120 + FUN_080a81f0 (герои и награды миссий: Finish М2…М10)
     currentSpell: m => fightOf(m).spell ?? 0,
     detach: (m, id) => { const ft = fightOf(m); if (ft.spell === id) ft.spell = 0; },
     order: (m, button, kind, aim) => {
