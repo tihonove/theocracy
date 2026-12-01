@@ -310,7 +310,7 @@ def m3_inside(s, where, wait=3.0):
     L.dismiss_scrolls(s, where)
     a = g.dump('m3-A')
     thief = [i for i, v in a['men'].items() if v['tribe'] == 5 and v['caste'] == 31 and v['hp'] > 0]
-    s.ev('m3pre', thief=thief, frame=a['frame'])
+    s.ev('m3pre', thief=thief, aframe=a['frame'])
     if not thief:
         raise RuntimeError('вора нет')
     ptr = s.mem.man_ptrs()[thief[0]]
