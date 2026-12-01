@@ -86,12 +86,13 @@ describe('ReplaceToSmallMap FUN_081c98d0 на своём поле', () => {
       expect(manToMapCell(m.x, m.y).y).toBe(100); // число: строка карты 100 — вне рамки по x
       if (blocked) setCell(f, 10, 100, 0); // число: тип 0 — нельзя встать (DAT_084c9320)
       const g = gridFor(f.s, f.province, f.world.terrain)!;
-      m.combat = { mv: { rsFromX: -1, rsFromY: -1 } } as never;
+      const mv = { rsFromX: -1, rsFromY: -1 };
+      m.combat = { mv } as never;
       replaceToSmallMap(g, m, null);
       const c = manToMapCell(m.x, m.y);
       expect(c).toEqual(want);
       expect([m.x, m.y]).toEqual([c.x * 3 + (~c.y & 1), c.y * 3]); // число: центр клетки карты
-      expect([m.voidPosReason, m.combat!.mv.rsFromX, m.combat!.mv.rsFromY]).toEqual([3, m.x, m.y]); // число: «стоит»
+      expect([m.voidPosReason, mv.rsFromX, mv.rsFromY]).toEqual([3, m.x, m.y]); // число: «стоит»
     }
   });
 });
