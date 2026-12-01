@@ -7,7 +7,7 @@ import { animLength, animOf, battleOps, emuModeAll, enterBuilding, gridFor, leav
 import { economyCommand, goToWork as ecoGoToWork, leaveBuildingClosed, leaveBuildingOpen, originalEconomy, putInBuilding, roomOf, sendToCell, stopOrder } from '../src/economy/index.ts';
 import { dieInBuilding, leaveBuilding as magicLeave } from '../src/magic/index.ts';
 import { mapCellCenter } from '../src/economy/work.ts';
-import { resolveModules, STEP_WAIT, subcellBits } from '../src/core/index.ts';
+import { placeVoidMen, resolveModules, STEP_WAIT, subcellBits } from '../src/core/index.ts';
 import { tooManyToBuilding } from '../src/app/warnings.ts';
 import { insideCount as soundInside } from '../src/sound/buildings.ts';
 import { insideCount as panelInside } from '../src/view/panels/province/bld-common.ts';
@@ -53,6 +53,15 @@ describe('п. 16: выход оставляет дыру — на каждом �
     const f = field(); const { b, men } = three(f);
     cOf(f); liveOf(men[0]).mv.userCmd = { cmd: CMD.leave, flag: true };
     emuModeAll(f.s, f.province, { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} } as never);
+    expect(b.workers).toEqual([0, men[1].index, men[2].index]);
+  });
+});
+
+describe('п. 16: расстановка при входе (FUN_081ca040) без шва экономики — выселенный оставляет дыру', () => {
+  it('работники этой постройки остаются на своих слотах, чужой выселен — его слот пуст', () => {
+    const f = field(); const { b, men } = three(f);
+    men[0].workBuilding = 0; men[1].workBuilding = b.index; men[2].workBuilding = b.index;
+    placeVoidMen(f.s.save, f.province, f.t);
     expect(b.workers).toEqual([0, men[1].index, men[2].index]);
   });
 });
@@ -140,6 +149,19 @@ describe('п. 13: шов animLength, приказ заново, «стоп», Tr
     eco.provinceFrame!(f.s, f.province, ctx); // кадр 2
     eco.provinceFrame!(f.s, f.province, ctx); // кадр 3 ≥ 3 (старая длина): логика, длина 5 ≠ 3 — сброс
     expect([m.work!.frame, m.work!.end]).toEqual([0, 5]); // число: кадр, длина
+  });
+  it('SetDoing(0): длина стояния сменилась до конца анимации — кадр сбрасывается', () => {
+    const f = withEconomy(field());
+    const ms = Array.from({ length: 4 }, (_, k) => put(f, 'Slave', 10 + 2 * k, 10)); // число: четверо подряд
+    const m = ms.find(x => (x.index & 3) === 0)!; // число: по маске ворота в кадре 4
+    m.workBuilding = 0;
+    let len = 21; // число: длина стояния раба
+    const ctx = { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {}, animLength: () => len } as never;
+    const eco = originalEconomy();
+    for (let k = 0; k < 3; k++) eco.provinceFrame!(f.s, f.province, ctx); // число: кадры 1…3 — логики нет
+    len = 8; // число: другая картинка груза — другая длина
+    eco.provinceFrame!(f.s, f.province, ctx); // кадр 4: (номер + 4) & 3 = 0 — логика; 4 < 21, но длина сменилась
+    expect([m.work!.frame, m.work!.end]).toEqual([0, 8]); // число: кадр, длина
   });
   it('«стоп» (Man_CmdStop, «+»): открывает ворота один раз; команда — только новому назначенному', () => {
     const f = withEconomy(field());
