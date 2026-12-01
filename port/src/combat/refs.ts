@@ -45,6 +45,7 @@ export function holders(p: Province, idx: number, open: boolean): number {
     if (lv.rangeAttacker === idx) n++;
     const ft = lv.ft;
     if (ft?.look2?.found === idx) n++;
+    if (lv.master === idx) n++; // хозяин ягуара +0x20c — выход не отпускает (этап 41)
     if (!open) continue;
     if (lv.rt.shooter === idx) n++;
     if (lv.mv.userCmd?.man === idx) n++;

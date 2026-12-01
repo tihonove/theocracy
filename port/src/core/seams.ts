@@ -227,6 +227,9 @@ export interface SpellBody {
   /** cProvince::CreateMan vslot55 0x81d79b0 (реальный режим): клетка вне сетки, занята или непроходима — null; иначе новый
    *  человек касты в клетке (cMan::cMan — 2 Rnd), на карте и в списке племени. */
   createMan(x: number, y: number, caste: number, tribe: number): Man | null;
+  /** Хозяин ягуара cMan_Jaguar +0x20c (cManREF; FUN_08240000 — пишет cSpell_Nature6::vslot8 0x8271750: жрец, если жив и не
+   *  призрак, иначе 0): по нему FollowMaster 0x823f5c0 ведёт ягуара и делает диким. Нет — ягуар без хозяина. Этап 41. */
+  setMaster?(m: Man, master: Man | null): void;
   /** SetDoing 0x809bf60. */
   setDoing(m: Man, doing: number): void;
   /** Man_Die 0x8098980. */

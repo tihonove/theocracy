@@ -20,6 +20,7 @@ import { FST, attackTargetOf, chase, defend, dropRoute, face, isCaster } from '.
 import { dirTo, manToMapCell, mapIndex } from './grid.ts';
 import { addLightning } from './lightning.ts';
 import { takeItem } from './pickup.ts';
+import { setMaster } from './jaguar.ts';
 
 /** Коды приказа «колдовать» userCmd (FUN_080a90d0 / 080a9110 / 080a90a0) 📖. */
 export const CMD_CAST = { man: 0xa, point: 0xb, self: 0xc } as const; // число: коды userCmd
@@ -69,6 +70,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
       goToWork(c, m); // Man_PlaceOnMap 0x8095860 (CreateManAt vslot55 0x81d79b0, realMode) → Man_GoToWork: SetDoing(0) — кадр 0 анимации стояния (этап 27, ✅ nature6: ягуары endFrame 12 с кадра создания)
       return m;
     },
+    setMaster: (m, master) => setMaster(m, master), // cMan_Jaguar +0x20c (FUN_08240000) — этап 41
     setDoing: (m, d) => { setDoing(c, m, d); },
     die: m => kill(c, m),
     giveItem: (m, it) => takeItem(c, m, it), // FUN_080a8120 + FUN_080a81f0 (герои и награды миссий: Finish М2…М10)
