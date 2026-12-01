@@ -17,7 +17,7 @@ import { LIMIT_FOCUS } from '../src/app/panels/input.ts';
 import { jobLockAt, jobLockIdle, type JobLockUi } from '../src/app/panels/job-lock.ts';
 import { workDir } from './lib/data.ts';
 import { diffArea, dump, infoFrame, panelCtx, PROVINCE, SIDE_AREA, sideFrame } from './lib/panel-frames.ts';
-import { menSliderStep, panelsIdle, panelUi } from '../src/app/panels/input.ts';
+import { menSliderStep, panelsIdle } from '../src/app/panels/input.ts';
 import { AppSession } from '../src/app/session.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryStore } from '../src/platform/store.ts';
@@ -243,23 +243,19 @@ describe.runIf(v1Has('v1-new'))('блок значков группы проти
     const st = v1After();
     const c = await panelCtx(st);
     let p = panelsIdle(true);
-    const step = (sel: number[], modal = false) => { p = menSliderStep(p, c, sel, modal); return !!panelUi(p, { selectedMen: sel, selectedBuilding: null }, null).menSliderGone; };
-    for (let k = 0; k < 6; k++) step([], true); // шесть консолей (модальны) — помеченный при входе ползунок снят
-    step([285, 286, 287, 275]); // пять каст (на кадре grp5 — больше трёх: ползунок подключён ✅)
-    step([285]); // правый щелчок по портрету — один лучник
+    const step = (sel: number[]) => { p = menSliderStep(p, c, sel); return !!p.menSlider?.attached; };
+    expect(step([285, 286, 287, 275])).toBe(true); // пять каст (на кадре grp5 — больше трёх: ползунок подключён ✅)
     const shots: [string, number[], boolean][] = [['only-caste', [285], step([285])], ['ms-a', G1, step(G1)]];
     step([275]); // GROUP → один ведущий (lead-sq, form-2)
     shots.push(['ms-b', DRV, step(DRV)]);
-    expect(shots.map(s => s[2])).toEqual([false, true, true]); // после пяти каст подключён; группы после одиночки — снят
-    for (const [frame, sel, gone] of shots) {
-      const cc = await panelCtx(st, { selectedMen: sel, menSliderGone: gone });
+    expect(shots.map(s => s[2])).toEqual([true, false, false]); // одиночка — панель группы не обрабатывается; группы ≤ 3 каст — снят (этап 40)
+    for (const [frame, sel] of shots) {
+      const cc = await panelCtx(st, { selectedMen: sel });
       const f = await sideFrame(cc, { open: true, child: 'men' });
       dump(`v1-${frame}`, f);
       const d = diffArea(f, v1Frame('v1-new', frame), SIDE_AREA);
       console.log(`v1-new/${frame}: ${d.matched}/${d.total}, остаток ${d.residual} ${JSON.stringify(d.box)}`);
       expect(d.residual, frame).toBe(0);
-      const other = await sideFrame(await panelCtx(st, { selectedMen: sel, menSliderGone: !gone }), { open: true, child: 'men' });
-      if (sel.length > 1) expect(diffArea(other, v1Frame('v1-new', frame), SIDE_AREA).residual, `${frame}: с ползунком — не то`).toBeGreaterThan(500); // число: ползунок eps.raw
     }
   });
 });

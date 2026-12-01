@@ -17,28 +17,17 @@ const targets = (): Record<string, Targets> => JSON.parse(readFileSync(join(work
 
 interface FrameCase { frame: string; side?: SideState; info?: boolean; ui: (t: Targets, st: GameState, set: string) => Partial<PanelUi>; masks: Rect[]; why: string }
 
-/** Группа (кадр men): эталон живой — за время протяжки рамки люди ходят, и в рамку попадает не тот набор, что у порта
- *  по targets.json (недетерминированно). Набор каст снят с кадра (блок значков cVOManBar: портреты и числа); выделение
- *  порта — люди этих каст: сначала из рамки targets.json, затем остальные свои живые по номеру. */
-export const MEN_SHOWN: Record<string, Record<number, number>> = { // число: каста → число на кадре men (портрет cVOManPic и cVOManNumber)
-  'panels-new': { 6: 11, 26: 3, 34: 1 },
-  'panels-s3-built': { 6: 3, 25: 8, 26: 3 },
-  'panels-s6-year': { 6: 6, 10: 1, 26: 4, 31: 1, 34: 1 }, // за краем блока (видно 3) ещё Spy (31) и Spearman_Hero (34) ✅ кадры a5-s6-year only-*
+/** Группа (кадр men): кто выделен у эталона — из памяти (manByIndex 0x085c1120, бит 7 cMan +0xf8) при повторе того же хода
+ *  этапа 14 (этап 40: stages/40-shell-tails-3/src/m_replay14.py → work/40-shell-tails-3/replay-*.json; s6-year — тот же ход в
+ *  сеансе e40-s6, s6-band-selected.json). Во всех трёх наборах каст 4 и больше, значение ползунка 1 (FUN_080cbc40 при входе) —
+ *  первая каста (копейщики) за левым краем блока, видно 3 значка ✅ память; прежняя реконструкция по кадру (3 касты, ползунок
+ *  «помечен, но не снят» — PanelUi.menSliderGone) снята. */
+export const MEN_TRUE: Record<string, readonly number[]> = { // число: Man.index выделенных (память эталона)
+  'panels-new': [757, 760, 761, 764, 765, 767, 768, 769, 770, 771, 772, 776, 785, 786, 788, 789, 790, 791, 792, 1618, 1619, 1622, 1624],
+  'panels-s3-built': [755, 764, 767, 770, 771, 772, 774, 776, 788, 789, 794, 834, 835, 1279, 1282, 1293, 1611, 1621, 1624],
+  'panels-s6-year': [756, 757, 759, 760, 761, 765, 768, 769, 775, 778, 787, 790, 791, 792, 1609, 1620, 1638],
 };
-/** Кого именно выделил эталон, где это важно (конец полосы HP — Σ HP / Σ max выделенных): s6-year — мечники с HP 90, 108,
- *  102 (778, 781, 1621) и Comm1 756: набор, дающий длину 138 (Σ HP ∈ [1433, 1442] при Σ max 1500; Comm1 1612 с HP 30 — нет) ✅ и кадры
- *  only-* набора a5-s6-year (снята одна каста — полоса тех же людей), tests/panels-a5-frames. */
-export const MEN_PREFER: Record<string, readonly number[]> = { 'panels-s6-year': [778, 781, 1621, 756] }; // число: Man.index (s6-year)
-export function frameSelection(st: GameState, inRect: readonly number[], shown: Record<number, number>, prefer: readonly number[] = []): number[] {
-  const p = st.save.game.realm.provinces.items[PROVINCE]!;
-  const own = menOf(p.men[0]!).filter(m => (m.cur[0] ?? 0) > 0 && m.doing !== 2 && m.doing !== 10); // число: живые (HP > 0, действие ≠ 2, 10)
-  const out: number[] = [];
-  for (const [k, n] of Object.entries(shown)) {
-    const c = own.filter(m => m.caste === Number(k)).sort((a, b) => Number(!prefer.includes(a.index)) - Number(!prefer.includes(b.index)) || Number(!inRect.includes(a.index)) - Number(!inRect.includes(b.index)) || a.index - b.index);
-    out.push(...c.slice(0, n).map(m => m.index));
-  }
-  return out;
-}
+const MEN_ENTRY_SCROLL = { value: 1, thumb: 0 }; // число: FUN_080cbc40 — значение 1 при входе, бегунок у края
 
 /** Маски — то, что панель порта ещё не рисует (❓, out/assumptions.md), координаты экрана. */
 const M = {
@@ -51,7 +40,7 @@ const M = {
 const CASES: FrameCase[] = [
   { frame: 'side', side: { open: true, child: 'men' }, ui: () => ({}), masks: [], why: 'пустая панель людей = фон fopanel2' },
   { frame: 'bld', side: { open: true, child: 'bld' }, ui: t => ({ selectedBuilding: t.bld!.index }), masks: [M.bldDays], why: 'шапка, счётчики, подпанель дворца cVOBldPalace; дни до выпуска — число правил (маска)' },
-  { frame: 'men', side: { open: true, child: 'men' }, ui: (t, st, set) => ({ selectedMen: frameSelection(st, t.group!.men, MEN_SHOWN[set]!, MEN_PREFER[set]) }), masks: [], why: 'рамка kker2, блок значков каст cVOManBar, подписи, полосы HP/ST/XP, повысить/понизить, командная панель; GROUP/UNGROUP по SelectedMen_CanFormSquad / FUN_081c4bb0' },
+  { frame: 'men', side: { open: true, child: 'men' }, ui: (_t, _st, set) => ({ selectedMen: MEN_TRUE[set]!, menScroll: MEN_ENTRY_SCROLL }), masks: [], why: 'рамка kker2, блок значков каст cVOManBar, подписи, полосы HP/ST/XP, повысить/понизить, командная панель; GROUP/UNGROUP по SelectedMen_CanFormSquad / FUN_081c4bb0' },
   { frame: 'build-pyr', side: { open: true, child: 'build' }, ui: () => ({ buildPage: 1 }), masks: [], why: 'страница пирамид' },
   { frame: 'man', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'один человек cVOSelectedMan' },
   { frame: 'side-after', side: { open: true, child: 'men' }, ui: t => ({ selectedMen: t.man ? [t.man.index] : [] }), masks: [], why: 'после сетки — панель людей с одиночкой (cVOSelectedMan)' },
