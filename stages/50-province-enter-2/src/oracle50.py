@@ -374,7 +374,94 @@ def sqblock():
         finish(D, s, meta)
 
 
-RUNS = {'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
+MARCH = ((25, 185), (310, 375))   # рамка march (этапы 34, 36, 39): 41 воин у начального вида новой партии
+
+
+def ranchfull():
+    """п. 11: ранчо (Ranch, 4 места): рамка march (41 воин) → правый щелчок по ранчо — воины входят и через 5…21 кадр выходят
+    (FUN_081b4140, п. 10), места то и дело заняты; затем «+» раба ×4 — назначенные идут в (часто полную) постройку."""
+    D, s, meta = begin('ranchfull', scen=('menu', 'prophecy', 'province'))
+    tr = None
+    try:
+        s.live('sleep 1')
+        bl = prov_blds(s)
+        ri = [i for i, b in bl.items() if b['name'] == 'Ranch'][0]
+        b = bl[ri]
+        meta['ranch'] = ri
+        sl = bld_slots(s.mem, ri)
+        meta.update(room=len(sl['slots']) - 1, slots0=sl, work0=workers_of(s, ri))
+        tr = Tracer(s.mem, TF, blds=[ri])
+        s.live(f'move {MARCH[0][0]} {MARCH[0][1]}', 'sleep 0.2', 'down', 'sleep 0.2', 'move 160 280', 'sleep 0.2',
+               f'move {MARCH[1][0]} {MARCH[1][1]}', 'sleep 0.3', 'up', 'sleep 0.5')
+        p = bring(s, b)
+        meta.update(scrRanch=p, bring=list(BRING_LOG))
+        meta['fOrder'] = s.mem.frame()
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'rclick {p[0]} {p[1]}', 'sleep 0.5', 'move 600 590')
+        s.live(f'move {p[0]} {p[1]}', 'sleep 0.2', f'click {p[0]} {p[1]}', 'sleep 1.5')
+        s.shot('panel')
+        picks, fr = [], []
+        for _ in range(4):
+            s.live(f'click {PLUS[0]} {PLUS[1]}', 'sleep 0.3')
+            fr.append(s.mem.frame())
+            picks.append(workers_of(s, ri))
+        meta.update(picks=picks, fPlus=fr)
+        s.live('move 400 560', 'sleep 75')
+        meta['slotsEnd'] = bld_slots(s.mem, ri)
+        escape(s, meta, tr, D)
+        tr = None
+        put(s.save(1), D / 'exit.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        if (s.dir / 'panel.png').exists():
+            put(s.dir / 'panel.png', D / 'panel.png')
+        finish(D, s, meta)
+
+
+def sqblock2():
+    """п. 15, «клетка строя занята»: 12 мечников консолью у точки S, затем отряд — правый щелчок в S и сразу Escape: командир
+    перенесён в S, при входе одиночки стоят на клетках строя вокруг S → PlaceInferior ищет свободную (FUN_08151160)."""
+    D, s, meta = begin('sqblock2', SQ)
+    tr = None
+    try:
+        s.load(0)
+        tr = Tracer(s.mem, TF)
+        enter(s)
+        s.live('sleep 1.5')
+        before = set(s.mem.men())
+        s.console('man swordsman 0 12', 'created', at=MARCH_TO)
+        bl = sorted(set(s.mem.men()) - before)
+        meta['blockers'] = {i: [m['x'], m['y']] for i, m in s.mem.men(idx=set(bl), fields={'x', 'y'}).items()}
+        men = s.mem.men(idx={280, 281, 284, 285, 286, 287}, fields={'x', 'y'})
+        v = view(s)
+        boxsel(s, [scr_man(m, v) for m in men.values()])
+        meta['fOrder'] = s.mem.frame()
+        s.mark()
+        s.live(f'move {MARCH_TO[0]} {MARCH_TO[1]}', 'sleep 0.2', f'rclick {MARCH_TO[0]} {MARCH_TO[1]}', 'key Escape')
+        s.live('wait_log "Shell Restored to Realm Shell" 10', 'sleep 1')
+        meta['fEsc'] = s.mem.frame()
+        meta['framestrace.jsonl'] = tr.stop(D / 'trace.jsonl')
+        tr = None
+        put(s.save(1), D / 'exit.tsg')
+        tr = Tracer(s.mem, TF)
+        enter(s)
+        s.live('sleep 1.5')
+        escape(s, meta, tr, D, 'trace2.jsonl', 'fEsc2')
+        tr = None
+        put(s.save(2), D / 'after.tsg')
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+        if tr:
+            tr.stop(D / 'trace.jsonl')
+    finally:
+        finish(D, s, meta)
+
+
+RUNS = {'ranchfull': ranchfull, 'sqblock2': sqblock2, 'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
 
 
 def manifest():
