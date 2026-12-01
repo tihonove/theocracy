@@ -1,5 +1,5 @@
 // М11 The Mountain Fortress — cMission_TheWall, провинция 2 📖 formulas.md §2.11.
-import { COMPLETE, INITIALIZED, M, RESULT, TRIBES, liveMission } from '../handler.ts';
+import { COMPLETE, INITIALIZED, M, RESULT, TRIBES, liveMission, liveOf } from '../handler.ts';
 import { alive } from '../people.ts';
 import { CASTE, ITEM, dropItem, manByIndex, menIn, placeHero, placeManCfg } from '../body.ts';
 import { BASE, activate, briefing, changeOwner, failOnLeave, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
@@ -11,7 +11,7 @@ const NOT_COUNTED = 9; // число: племя 9 не считается (Star
 const AXE_AT = { x: 0xa4, y: 0x98 }; // число: cMI_Axe_of_Flame на землю (Finish 0x821e730)
 /** Тайлы стены (Check 0x821e130), по очереди 📖. */
 const WALL_TILES: readonly (readonly [number, number])[] = [[0x27, 99], [0x26, 100], [0x27, 100], [0x27, 101]]; // число: тайлы стены
-const WALL_ANIM_FRAMES = 10; // число: cWallDestruct — тайлы меняются на 10-м кадре анимации walldestruct.sp0
+const WALL_FIRE_COUNTER = 10; // число: cWallDestruct::vslot2 0x8215b00 — счётчик +0x10 == 10 → FUN_08215c30
 const MAN_X = 3; // число: клетка карты = 3 клетки людей по x и y (cProvince, специальная клетка — placemen.ts)
 
 /** Человек с cMI_Symbol_of_Power (0x2f) в items[0]/items[1] (любого племени) в центральной клетке тайла или в 8 соседних
@@ -31,6 +31,18 @@ function keyAtWall(c: MCtx): boolean {
 export function wallDown(c: { s: MCtx['s']; P: MCtx['P']; ctx: MCtx['ctx'] }, prov: number, animated: boolean): void {
   liveMission(c.s, c.P, M.wallChecker).sub.tiles = 1;
   c.ctx.emit({ type: 'wallDestroyed', province: prov, animated });
+}
+
+/** Шаг ufoList открытой провинции (cProvince::Do, до проверки миссий — шаг 13) для cWallDestruct (vslot2 0x8215b00): счётчик
+ *  +0x10 = 10 на входе — FUN_08215c30 (тайлы стены); счётчик < длины анимации − 1 — +1. Создан в Check кадра F — первый шаг
+ *  в кадре F + 1, тайлы — в кадре F + 11 ✅ этап 41 b-m11w (М12 видит проход на 2 кадра позже, чем при «10 проверках»).
+ *  Длина анимации walldestruct.sp0 (DAT_08662f78) не читается — объект снимается после FUN_08215c30 ❓. Не зависит от того,
+ *  кончилась ли М11 (у оригинала объект живёт в ufoList, не в миссии). */
+export function wallUfoFrame(c: { s: MCtx['s']; P: MCtx['P']; ctx: MCtx['ctx'] }, prov: number): void {
+  const live = liveOf(c.s, c.P), u = live.wallUfo;
+  if (!u || u.province !== prov) return;
+  if (u.counter === WALL_FIRE_COUNTER) { live.wallUfo = null; wallDown(c, prov, true); return; }
+  u.counter++;
 }
 
 /** Список отмеченных: мёртвые — вон, +0x70 −1. */
@@ -65,9 +77,8 @@ export const m11: MissionDescr = {
   check(c) { // 0x821e130: initialized = 0 → 2; нет живых → 2 (продолжает); стена; захват; +0x54 = 0 и +0x70 = 0 → 1
     if (c.m.flags[INITIALIZED] === 0) return RESULT.fail;
     let r: number = noPlayerMen(c) ? RESULT.fail : RESULT.none;
-    if (c.live.sub.wallDown !== 1 && keyAtWall(c)) { c.live.sub.wallDown = 1; c.live.sub.wallAnim = WALL_ANIM_FRAMES; }
-    const a = c.live.sub.wallAnim; // cWallDestruct: тайлы — на 10-м кадре (порт считает кадры проверками ❓)
-    if (typeof a === 'number' && a > 0) { c.live.sub.wallAnim = a - 1; if (a === 1) wallDown(c, c.prov, true); }
+    // ключ у стены — new cWallDestruct (счётчик 0) в ufoList провинции (prov vslot +0x9c), +0x7c := 1; тайлы меняет он сам
+    if (c.live.sub.wallDown !== 1 && keyAtWall(c)) { c.live.sub.wallDown = 1; liveOf(c.s, c.P).wallUfo = { province: c.prov, counter: 0 }; }
     captureTargets(c);
     if (targetsLeft(c) === 0 && markedLeft(c) === 0) r = RESULT.success;
     return r;
