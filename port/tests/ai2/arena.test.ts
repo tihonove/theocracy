@@ -11,8 +11,10 @@ import { PLAY_MODULES } from '../../src/registry.ts';
 import { diskFiles } from '../../src/platform/node/disk.ts';
 import { gameFile } from '../lib/data.ts';
 import { man } from '../lib/realm.ts';
+import { paramsFromSelap, SELAP_PATH, BUILDING_TYPES, CASTES } from '../../src/core/index.ts';
+import { AI2_RULES } from '../../src/registry.ts';
 import {
-  arenaModules, arenaStart, casteTable, comparable, DEFAULT_SEED, markdownTable, runArena, spreadTable, tribeRow, yearRow,
+  arenaModules, arenaStart, casteTable, comparable, countCapped, DEFAULT_SEED, econTable, newTally, markdownTable, runArena, spreadTable, tribeRow, yearRow,
 } from '../../scripts/arena-lib.ts';
 
 const port = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -105,4 +107,52 @@ describe('прогон', () => {
       expect(() => execFileSync(process.execPath, ['scripts/arena.ts', '--years', '0'], { cwd: port, stdio: 'pipe' })).toThrow();
     } finally { rmSync(d, { recursive: true, force: true }); }
   }, 60_000);
+});
+
+describe('метрики хозяйства (этап 44: пороги 44-1…44-5, Г-1, Ц-1, С-1)', () => {
+  it('без флага — отчёт без метрик (как у этапа 43); с флагом при ai=own — срез «старт» после материализации и годы', async () => {
+    const plain = await runArena({ files, years: 1, ai: 'original' });
+    expect('metrics' in plain).toBe(false);
+    const o = await runArena({ files, years: 1, ai: 'original', metrics: true });
+    expect(o.metrics!.start).toBeNull(); // у оригинального ИИ материализации нет
+    expect(comparable({ ...o, metrics: undefined })).toBe(comparable(plain)); // метрики только читают
+    const w = await runArena({ files, years: 1, ai: 'own', metrics: true });
+    const m = w.metrics!;
+    expect(m.start!.label).toBe('старт');
+    expect(m.start!.day).toBe(w.rows[0].day + 1); // конец первых суток
+    expect(m.years.map(y => y.label)).toEqual(['год 1']);
+    for (const r of m.start!.tribes) {
+      expect(r.people, `племя ${r.tribe}`).toBeGreaterThan(100); // число: сотни людей после материализации
+      expect(r.food).toBeGreaterThan(0);
+      expect(r.starved).toBe(0);
+    }
+    const y1 = m.years[0];
+    expect(y1.tribes.map(r => r.tribe)).toEqual([1, 2, 3, 4, 5]);
+    expect(y1.tribes.map(r => r.people)).toEqual(w.rows[1].tribes.slice(1, 6).map(r => r.people)); // число: племена 1…5
+    expect(y1.tribes.some(r => r.born > 0)).toBe(true); // экономика ведёт свои провинции — рождаются
+    // пустое хозяйство: никого не назначено — работающих построек нет, на пределе склада нечего считать
+    expect(y1.tribes.every(r => r.staffed.food === 0 && r.capped.den === 0)).toBe(true);
+    const md = econTable(m).split('\n');
+    expect(md).toHaveLength(2 + 10); // число: шапка + 5 племён × (старт, год 1)
+    expect(md[2]).toMatch(/^\| старт \| 1 \| 7 \|/);
+  }, 120_000);
+});
+
+describe('С-1: «склад на пределе при работниках на добыче»', () => {
+  it('пары считаются только при работниках; на пределе — склады полны или добывающие полны до своей вместимости', async () => {
+    const params = paramsFromSelap(await files.read(SELAP_PATH));
+    const s = start(), P = s.save.game.realm.provinces.items, t = 1; // число: Axocopan
+    const i = P.findIndex(p => p.owner === t), p = P[i];
+    const tally = () => { const x = newTally(); countCapped(s, params, x); return x[0]; };
+    expect(tally()).toEqual({ starved: 0, born: 0, num: 0, den: 0 }); // никто не назначен
+    const farms = p.buildings.filter(b => b.tribe === t && !b.underConstruction && !b.unkB9 && AI2_RULES.building(b.type, params).chain === 'food' && AI2_RULES.building(b.type, params).resource === 0);
+    expect(farms.length).toBeGreaterThan(1); // число: ферм кукурузы
+    farms[0].assignedMen[CASTES.indexOf('Slave')] = 1;
+    expect(tally()).toMatchObject({ num: 0, den: 1 }); // кукуруза: работник есть, места хватает
+    farms[0].stock[0] = farms[0].capacity; // ферма полна (число: кукуруза)
+    expect(tally()).toMatchObject({ num: 1, den: 1 });
+    farms[0].stock[0] = 0;
+    for (const b of p.buildings) if (BUILDING_TYPES[b.type].startsWith('Store') && !b.underConstruction && !b.unkB9) b.stock[2] += b.capacity; // склады полны (число: дерево)
+    expect(tally()).toMatchObject({ num: 1, den: 1 });
+  });
 });

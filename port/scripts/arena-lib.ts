@@ -12,9 +12,11 @@
 
 import {
   menOf, newGame, isAlive, provinceStock, resolveModules, RESOURCE_NAMES, stepInPlace, timerLocked, CASTES, DAYS_PER_YEAR,
-  type Command, type GameEvent, type GameState, type ModuleSet,
+  type Command, type GameEvent, type GameState, type ModuleSet, type Params,
 } from '../src/core/index.ts';
-import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { AI2_ENV, PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { isMaterialized, observe, type Chain } from '../src/ai2/index.ts';
+import { storeFreeSpace } from '../src/economy/index.ts';
 import { INIT_DAT } from '../src/app/session.ts';
 import { F } from '../src/realm/model.ts';
 import { STATE } from '../src/ai/index.ts';
@@ -60,6 +62,85 @@ export interface ArenaReport {
   /** Действия харнесса (не решения игрока): resume / leave / enterSiege — сколько раз. */
   harness: Record<string, number>;
   rows: YearRow[];
+  /** Метрики хозяйства (только с `metrics: true`; этап 44) — без них отчёт побайтно как у этапа 43. */
+  metrics?: ArenaMetrics;
+}
+
+/** Цепочки порогов Ц-1 этапа 44: работающие постройки еды, дерева, камня; школы/казармы с учениками. */
+export const METRIC_CHAINS = ['food', 'wood', 'stone'] as const satisfies readonly Chain[];
+
+/** Метрики хозяйства племени на срез (конец суток материализации или конец года). */
+export interface EconRow {
+  tribe: number;
+  provinces: number;
+  people: number;
+  /** corn + meat провинций племени (provinceStock). */
+  food: number;
+  /** Смертей от голода (события starved в провинциях племени) с прошлого среза. */
+  starved: number;
+  /** Родилось (события born) с прошлого среза. */
+  born: number;
+  /** Готовых построек цепочки с назначенными работниками (Ц-1). */
+  staffed: Record<(typeof METRIC_CHAINS)[number], number>;
+  /** Школ, казарм, дворцов, пирамид, логов с учениками (Ц-1). */
+  schoolsWithStudents: number;
+  /** С-1 за период: пар «провинция × ресурс × сутки», где на добыче ресурса стоят работники (den), и из них — где он стоит на
+   *  пределе склада (num): в складах провинции места нет или все добывающие с работниками заполнены до своей вместимости. */
+  capped: { num: number; den: number };
+}
+
+export interface EconSlice { label: string; day: number; tribes: EconRow[] }
+
+export interface ArenaMetrics {
+  /** Срез «старт» — конец суток материализации своего ИИ (нет — не было материализации). */
+  start: EconSlice | null;
+  years: EconSlice[];
+}
+
+/** Племена своего ИИ (1…5 в Prophecy без игрока). */
+const ECON_TRIBES = [1, 2, 3, 4, 5];
+const FOOD_RES = [RESOURCE_NAMES.indexOf('corn'), RESOURCE_NAMES.indexOf('meat')];
+const STORED = RESOURCE_NAMES.indexOf('jewel');
+
+/** Счётчики периода по племенам. */
+interface Tally { starved: number; born: number; num: number; den: number }
+export const newTally = (): Tally[] => ECON_TRIBES.map(() => ({ starved: 0, born: 0, num: 0, den: 0 }));
+
+/** Срез метрик. */
+function econSlice(s: GameState, params: Params, label: string, tally: Tally[]): EconSlice {
+  const provs = s.save.game.realm.provinces.items;
+  return {
+    label, day: s.save.game.realm.day,
+    tribes: ECON_TRIBES.map((t, k) => {
+      const o = observe(s, t, { rules: AI2_ENV.rules, params });
+      const staffed = Object.fromEntries(METRIC_CHAINS.map(c => [c, o.provinces.reduce((a, p) => a + p.chains[c].staffed, 0)])) as EconRow['staffed'];
+      let food = 0;
+      provs.forEach(p => { if (p.owner === t) { const st = provinceStock(p); food += FOOD_RES.reduce((a, r) => a + st[r], 0); } });
+      return {
+        tribe: t, provinces: provs.filter(p => p.owner === t).length, people: tribeRow(s, t).people, food,
+        starved: tally[k].starved, born: tally[k].born, staffed,
+        schoolsWithStudents: o.provinces.reduce((a, p) => a + p.schools.filter(x => x.students > 0).length, 0),
+        capped: { num: tally[k].num, den: tally[k].den },
+      };
+    }),
+  };
+}
+
+/** С-1 за сутки: пары «провинция × ресурс» своих племён, где на добыче работники, и где ресурс на пределе склада. */
+export function countCapped(s: GameState, params: Params, tally: Tally[]): void {
+  const rules = AI2_ENV.rules;
+  s.save.game.realm.provinces.items.forEach(p => {
+    const k = ECON_TRIBES.indexOf(p.owner);
+    if (k < 0) return;
+    const full = storeFreeSpace(p, params) <= 0;
+    for (let r = 0; r < STORED; r++) {
+      const prod = p.buildings.filter(b => !b.underConstruction && !b.unkB9 && b.tribe === p.owner
+        && rules.building(b.type, params).resource === r && b.assignedMen.some(n => n > 0));
+      if (!prod.length) continue;
+      tally[k].den++;
+      if (full || prod.every(b => b.stock[r] >= b.capacity)) tally[k].num++;
+    }
+  });
 }
 
 const STOCK_NAMES = RESOURCE_NAMES.slice(0, RESOURCE_NAMES.indexOf('jewel'));
@@ -116,6 +197,8 @@ export interface ArenaOptions {
   wrap?(mods: ModuleSet): void;
   /** После каждых суток (тесты: инварианты). */
   onDay?(s: GameState, ev: readonly GameEvent[], mods: ModuleSet): void;
+  /** Метрики хозяйства (этап 44): срез «старт» и по годам. */
+  metrics?: boolean;
 }
 
 /** Набор модулей арены: PLAY_MODULES (или свой) с ai=`ai`. */
@@ -145,6 +228,10 @@ export async function runArena(o: ArenaOptions): Promise<ArenaReport> {
   const press = (k: string) => { rep.harness[k] = (rep.harness[k] ?? 0) + 1; };
   const start = s.save.game.realm.day, end = start + o.years * DAYS_PER_YEAR;
   let next = 1, stuck = 0;
+  const metrics: ArenaMetrics | undefined = o.metrics ? { start: null, years: [] } : undefined;
+  let tally = newTally();
+  // «старт» — конец суток, в которые все племена своего ИИ материализованы (у оригинального ИИ — не бывает)
+  const own = o.ai === 'own';
   while (s.save.game.realm.day < end) {
     const day = s.save.game.realm.day;
     const cmds: Command[] = [];
@@ -164,8 +251,25 @@ export async function runArena(o: ArenaOptions): Promise<ArenaReport> {
     if (stuck > STUCK_STEPS) throw new Error(`арена: время стоит ${stuck} тактов (день ${s.save.game.realm.day}, экран ${s.screen.kind})`);
     if (s.flow !== 'playing') s.flow = 'playing';
     o.onDay?.(s, ev, mods);
-    while (next <= o.years && s.save.game.realm.day >= start + next * DAYS_PER_YEAR) rep.rows.push(yearRow(s, next++));
+    if (metrics) {
+      const owner = (i: number) => s.save.game.realm.provinces.items[i]?.owner ?? -1;
+      for (const e of ev) {
+        const k = e.type === 'starved' || e.type === 'born' ? ECON_TRIBES.indexOf(owner(e.province)) : -1;
+        if (k >= 0) { if (e.type === 'starved') tally[k].starved++; else if (e.type === 'born') tally[k].born += e.count; }
+      }
+      if (s.save.game.realm.day !== day) countCapped(s, sw.params, tally);
+      if (own && !metrics.start && s.save.game.realm.day !== day && ECON_TRIBES.every(t => isMaterialized(s, t))) {
+        metrics.start = econSlice(s, sw.params, 'старт', tally);
+        tally = newTally();
+      }
+    }
+    while (next <= o.years && s.save.game.realm.day >= start + next * DAYS_PER_YEAR) {
+      rep.rows.push(yearRow(s, next));
+      if (metrics) { metrics.years.push(econSlice(s, sw.params, `год ${next}`, tally)); tally = newTally(); }
+      next++;
+    }
   }
+  if (metrics) rep.metrics = metrics;
   rep.wallMs = Date.now() - t0;
   return rep;
 }
@@ -181,6 +285,16 @@ export function markdownTable(rep: ArenaReport): string {
   const lines = [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`];
   for (const y of rep.rows) for (const r of y.tribes)
     lines.push(`| ${[y.year, tribeName(r.tribe), r.provinces, r.people, r.armyNumber, r.units, r.aiMen, ...STOCK_NAMES.map(n => r.stock[n]), r.jewel, r.mana, r.alive ? 'да' : 'нет'].join(' | ')} |`);
+  return lines.join('\n');
+}
+
+/** Метрики хозяйства (этап 44): срез × племя. */
+export function econTable(m: ArenaMetrics): string {
+  const head = ['срез', 'племя', 'пров.', 'люди', 'corn+meat', 'голод†', 'родилось', ...METRIC_CHAINS.map(c => `${c}·раб.`), 'школы·уч.', 'склад на пределе'];
+  const lines = [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`];
+  for (const sl of [...(m.start ? [m.start] : []), ...m.years]) for (const r of sl.tribes)
+    lines.push(`| ${[sl.label, r.tribe, r.provinces, r.people, r.food, r.starved, r.born, ...METRIC_CHAINS.map(c => r.staffed[c]), r.schoolsWithStudents,
+      r.capped.den ? `${r.capped.num}/${r.capped.den}` : '—'].join(' | ')} |`);
   return lines.join('\n');
 }
 

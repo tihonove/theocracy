@@ -15,7 +15,7 @@ registerHooks({
   },
 });
 
-const { runArena, markdownTable, casteTable, spreadTable, DEFAULT_SEED } = await import('./arena-lib.ts');
+const { runArena, markdownTable, casteTable, spreadTable, econTable, DEFAULT_SEED } = await import('./arena-lib.ts');
 const { diskFiles } = await import('../src/platform/node/disk.ts');
 
 function arg(name: string, def?: string): string | undefined {
@@ -23,20 +23,23 @@ function arg(name: string, def?: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : def;
 }
 const years = Number(arg('years', '5')), ai = arg('ai', 'original')!, out = arg('out');
+// --metrics — метрики хозяйства (этап 44): срез «старт» и по годам; без флага отчёт как у этапа 43
+const metrics = process.argv.includes('--metrics');
 // --seeds a,b,c — несколько партий: полные таблицы первой и разброс по всем (годы 1, 3, 5, 10 — какие есть)
 const seeds = (arg('seeds') ?? arg('seed', String(DEFAULT_SEED))!).split(',').map(Number);
 if (!Number.isInteger(years) || years < 1 || !seeds.every(Number.isInteger)) throw new Error('нужно: --years N (≥ 1) [--seed S | --seeds S1,S2,…]');
 
 const reps = [];
-for (const seed of seeds) reps.push(await runArena({ files: diskFiles(), years, ai, seed }));
+for (const seed of seeds) reps.push(await runArena({ files: diskFiles(), years, ai, seed, metrics }));
 const rep = reps[0];
-const cmd = `node scripts/arena.ts --years ${years} --ai ${ai} ${seeds.length > 1 ? `--seeds ${seeds.join(',')}` : `--seed ${rep.seed}`}`;
+const cmd = `node scripts/arena.ts --years ${years} --ai ${ai} ${seeds.length > 1 ? `--seeds ${seeds.join(',')}` : `--seed ${rep.seed}`}${metrics ? ' --metrics' : ''}`;
 const md = [
   `## Арена: ai=${rep.ai}, ${rep.years} лет, сид ${seeds.join(', ')}`, '',
   `Команда: \`${cmd}\` · модули: \`${rep.modules}\` · прогон ${reps.map(r => `${r.wallMs} мс`).join(', ')}`, '',
   ...(seeds.length > 1 ? [`### Разброс по ${seeds.length} сидам`, '', spreadTable(reps, [1, 3, 5, 10]), '', `### Сид ${rep.seed}: все годы`, ''] : []),
   `Исходы игрока: ${rep.outcomes.join('; ') || 'нет'} · харнесс: ${JSON.stringify(rep.harness)}`, '',
   markdownTable(rep), '', '### Люди по кастам', '', casteTable(rep), '',
+  ...(metrics ? reps.flatMap(r => r.metrics ? [`### Хозяйство, сид ${r.seed} († голод — смерти от голода за период)`, '', econTable(r.metrics), ''] : []) : []),
 ].join('\n');
 process.stdout.write(md);
 if (out) {

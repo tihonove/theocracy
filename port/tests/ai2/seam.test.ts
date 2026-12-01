@@ -21,6 +21,11 @@ import { newGame as clickNewGame } from '../lib/port-saves.ts';
 
 const files = diskFiles();
 const start = (): GameState => newGame(gameFile('data/campaign/init.dat'));
+/** Свои племена уже материализованы (этап 44, design.md §2.3): память автомата — шаг 0, армии 0. */
+function done(s: GameState): GameState {
+  for (const t of [1, 2, 3, 4, 5]) { const ai = s.save.game.empireAI[t]!; ai.state = 0; for (const p of ai.provinces) { p.army = 0; p.armyRemainder = 0; } } // число: племена своего ИИ
+  return s;
+}
 const spec = (ai: string) => PLAY_MODULES.replace('ai=original', `ai=${ai}`);
 const ctxOf = (events: GameEvent[] = []): SimContext => ({
   params: {} as SimContext['params'], rng: { count: 0, x: 0 }, emit: e => { events.push(e); }, dispatch: () => {},
@@ -63,7 +68,7 @@ describe('составная реализация (делегат-шпион)', 
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(t => isOwnTribe(s, t))).toEqual([false, true, true, true, true, true, false, false]);
   });
   it('think: 1…5 — свой (пустой, делегата не спрашивает), 6, 7 — делегат как есть', () => {
-    const s = start(), { d, calls } = spy(), m = ownAi(d), ctx = ctxOf();
+    const s = done(start()), { d, calls } = spy(), m = ownAi(d), ctx = ctxOf();
     for (const t of [1, 2, 3, 4, 5]) expect(m.think({ tribe: t, state: s, memory: s.save.game.empireAI[t] }, ctx)).toEqual([]);
     expect(calls).toEqual([]);
     expect(m.think({ tribe: 6, state: s, memory: null }, ctx)).toEqual([{ type: 'aiEmpireStep', tribe: 6 }]);
@@ -84,7 +89,7 @@ describe('составная реализация (делегат-шпион)', 
     expect(ownAi({ impl: 'x', think: () => [] }).command!(s, n('build', 1), ctx)).toBe(false); // у делегата нет command
   });
   it('вход/выход игрока: провинция своего племени — делегата не зовут (AISpawnArmy, AIMenToArmy); 6, 7 — зовут', () => {
-    const s = start(), { d, calls } = spy(), m = ownAi(d), ctx = ctxOf(), P = s.save.game.realm.provinces.items;
+    const s = done(start()), { d, calls } = spy(), m = ownAi(d), ctx = ctxOf(), P = s.save.game.realm.provinces.items;
     const of = (t: number) => P.findIndex(p => p.owner === t);
     m.provinceEnter!(s, of(1), ctx); m.provinceLeave!(s, of(1), 1, ctx);
     m.provinceEnter!(s, of(7), ctx); m.provinceLeave!(s, of(7), 7, ctx);
@@ -105,6 +110,7 @@ describe('составная реализация (делегат-шпион)', 
       { type: 'pause' }, // время — не племени
     ];
     const m = ownAi(spy().d, () => bad);
+    done(s);
     expect(m.think({ tribe: 2, state: s, memory: null }, ctx)).toEqual([bad[0]]);
     expect(ev.map(e => (e as { reason: string }).reason)).toEqual([
       'ai2: «aiSpawnArmy» — не команда игрока', 'ai2: команда от имени племени 3, а думает племя 2', 'ai2: «pause» — не команда игрока']);
@@ -143,18 +149,31 @@ describe('ai=own в такте ядра: вход в провинцию', () => 
   }
   const menOfTribe = (s: GameState, p: number, t: number) => { const l = s.save.game.realm.provinces.items[p].men[t]; return l ? menOf(l).length : 0; };
 
-  it('провинция своего племени (22, Axocopan): людей из числа нет (у оригинала — AISpawnArmy), выход — без AIMenToArmy', async () => {
+  it('провинция своего племени (22, Axocopan): первый вход — материализация племени (этап 44), выход — без AIMenToArmy, повторный вход — ничего', async () => {
     const b = await base(), P = 22, T = 1; // число: провинция 22 — Axocopan (племя 1)
     const o = await b.enter('original', P), w = await b.enter('own', P);
     expect(menOfTribe(o.s, P, T)).toBeGreaterThan(100); // оригинал: армия-число → люди
     expect(o.ev.some(e => e.type === 'aiSpawn')).toBe(true);
-    expect(menOfTribe(w.s, P, T)).toBe(menOfTribe(structuredClone(w.s), P, T));
-    expect(menOfTribe(w.s, P, T)).toBe(0); // у своего ИИ людей там не было — и не появилось
-    expect(w.ev.some(e => e.type.startsWith('ai'))).toBe(false);
+    // свой ИИ: игрок вошёл раньше, чем племя материализовалось (base — 5 суток оригинала) → материализация всего племени
+    // функциями оригинала (SpawnArmy + PlaceWorkers из армий, какие есть: автомат уже не на шаге 0)
+    const mat = w.ev.filter(e => e.type === 'ai2Materialized');
+    expect(mat).toEqual([expect.objectContaining({ tribe: T, step0: false })]);
+    expect(menOfTribe(w.s, P, T)).toBeGreaterThan(100);
+    expect(w.ev.some(e => e.type === 'aiMenToArmy')).toBe(false);
     const mem0 = JSON.stringify(w.s.save.game.empireAI[T]);
+    expect(w.s.save.game.empireAI[T]!.state).toBe(0);
+    expect(w.s.save.game.empireAI[T]!.provinces.every(p => p.army === 0 && p.armyRemainder === 0)).toBe(true);
     const lv = stepInPlace(w.s, { dtUs: 0, commands: [{ type: 'leaveProvince' }] }, w.mods, b.sw.params, b.sw.world);
     expect(lv.some(e => e.type === 'aiMenToArmy')).toBe(false);
     expect(JSON.stringify(w.s.save.game.empireAI[T])).toBe(mem0);
+    const men = menOfTribe(w.s, P, T);
+    await b.sw.prepare(w.s, P);
+    const again = stepInPlace(w.s, { dtUs: 0, commands: [{ type: 'enterProvince', province: P }] }, w.mods, b.sw.params, b.sw.world);
+    expect(again.some(e => e.type.startsWith('ai'))).toBe(false); // ни материализации, ни AISpawnArmy
+    // людей не прибавилось. Убавиться может: боевой ИИ при входе понижает строевых командиров (SetupBattleAI → Man_CloneAsCaste),
+    // а порт при этом теряет подчинённых отряда (combat/capture.ts cloneAsCaste: unlink без возврата членов) — записано во
+    // «Входящие» этапа 8 от этапа 44; у оригинального ИИ не видно: MenToArmy забирает людей при каждом выходе
+    expect(menOfTribe(w.s, P, T)).toBeLessThanOrEqual(men);
   });
   it('провинция нейтралов (9): вход и 20 кадров боя — ровно как с оригинальным ИИ (делегат и боевой ИИ оригинала)', async () => {
     const b = await base(), P = 9; // число: провинция 9 — нейтралы (племя 7), боевой ИИ создаётся
