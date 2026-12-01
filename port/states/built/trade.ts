@@ -24,6 +24,8 @@ const FOOD = 200; // число: сытость (своё)
 function nextIndex(s: GameState): () => number {
   let k = 0;
   for (const p of s.save.game.realm.provinces.items) for (const l of p.men) for (const m of menOf(l)) k = Math.max(k, m.index);
+  // этап 40: и люди отрядов Realm (вышедшие из лагеря) — иначе номера повторялись, эталон не грузил (cManIndexArray::Alloc2Index)
+  for (const u of s.save.game.realm.realmUnits.items) for (const m of menOf(u.men)) k = Math.max(k, m.index);
   return () => ++k;
 }
 /** «Консольный» человек касты: статы новичка (castes.gen.ts), сыт, без места (как `man <каста>` эталона). */
