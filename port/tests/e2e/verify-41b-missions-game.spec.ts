@@ -5,8 +5,9 @@
 //     успеха mission07_text_e0 (Ok) → Armoury открыта (globalTable[6] = 1) ✅ b-m7 эталона.
 //  2) b41/b-m2: 26 → окно s0 (Ok) → окно успеха mission02_text_e0 → в 26 герой Garkuna (мечник-герой) с надетым Axe of Nature
 //     (bonus 100, 2000, 45, 0), на земле Jaguar Killer в (205,253), Jaguar Lair открыт ✅ b-m2 эталона.
-//  3) b41/b-m11w: копейщик с Symbol of Power у стены → вход в 2 → стена разрушена: М12 +0x3c = 1 ✅ b-m11w эталона (карта
-//     провинции в порте статическая — тайлы стены на экране не меняются, part-b-missions.md «Остаток»).
+//  3) b41/b-m11w: копейщик с Symbol of Power у стены → вход в 2 → стена разрушена: М12 +0x3c = 1 ✅ b-m11w эталона (тайлы
+//     стены на экране и проходимость после сноса меняются с куска Д — правки карты открытой провинции; их проверяет
+//     verify-41d-wall-game.spec.ts, part-d-wall.md).
 import { expect, test, type Page } from '@playwright/test';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';

@@ -169,6 +169,10 @@
 Блок пересоздаёт `npm run gen:assumptions`; отстал от кода — падает `npm run check`.
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
+- `port/src/core/fog.ts` — `// «3·обзор от своих» ❓. Теперь вид и миссии считают одним кодом; что откуда — шапка view/province/fog.ts (разбор этапов 6, 33).`
+- `port/src/core/fog.ts` — `// ❓ У оригинала счётчики меняются по событиям (шаг — снятие и постановка круга), порт считает сумму кругов по текущим местам:`
+- `port/src/core/fog.ts` — `/** Круги Nature1 — после людей ❓ порядок. */`
+- `port/src/core/fog.ts` — `*  (её держит экономика); совпадает с маской +0x5c, если в прямоугольник не заходит след соседней постройки ❓ (как`
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
 - `port/src/core/save/gamesettings.ts` — `mouse: number;        // u8 ❓ настройка мыши`
