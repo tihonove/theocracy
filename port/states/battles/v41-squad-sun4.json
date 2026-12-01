@@ -1,0 +1,19 @@
+{
+ "name": "v41/squad-sun4",
+ "description": "Этап 41 (кусок В): Sun4 на подчинённого отряда (жрец Солнца консолью; цель → командир). Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 762.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-squad-sun4 && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-squad-sun4)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-squad-sun4/start.tsg",
+   "sha256": "ba6b0d071ed47cafbaa7721b2bbd5adac7be146f7043d35f25d07e744d5ee2bf"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-squad-sun4.json",
+   "sha256": "74f62ddebc2f252b01cb5fc0a553872e5f67cfda07051f13b620f9d42f057cd5"
+  }
+ },
+ "prov": 25
+}

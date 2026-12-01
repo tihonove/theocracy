@@ -12,10 +12,14 @@ export const v41Dir = (name: string): string => join(workDir(), '41-verify-tails
 export const hasV41 = (name: string): boolean => ['start.tsg', 'rnd.jsonl', 'trace.jsonl', 'meta.json'].every(f => existsSync(join(v41Dir(name), f)));
 
 /** Сцены куска В: номер заклинания сцены (0 — заклинания нет: проверяется только кадр в кадр) и кнопки приказов → номер. */
-export const V41: Record<string, { no: number; buttons: Record<number, number> }> = {
+export const V41: Record<string, { no: number; buttons: Record<number, number>;
+  /** Снимки трассы, снятые посреди кадра (догонка без сна): у всех ягуаров кадр анимации прыгает на 2 к следующему снимку —
+   *  снимок с меткой f показывает состояние после кадра f − 1. Не сверяются. */
+  skip?: number[] }> = {
   'v41-jag-follow': { no: 24, buttons: { 5: 24 } },
   'v41-jag-wild': { no: 24, buttons: { 5: 24 } },
   'v41-jag-far': { no: 24, buttons: { 5: 24 } },
+  'v41-jag-dark': { no: 24, buttons: { 5: 24 }, skip: [1731] }, // 1731: кадр анимации 1 → 3 к 1732 у всех 9 ягуаров
   'v41-squad-sun4': { no: 4, buttons: { 3: 4 } },
   'v41-ai-priest': { no: 1, buttons: {} },
   'v41-neutral-sun5': { no: 5, buttons: { 4: 5 } },
@@ -70,6 +74,8 @@ export interface V41Scene extends MScene { pokeWin: { lo: number; hi: number }[]
 export function loadV41(name: string): V41Scene {
   const dir = v41Dir(name);
   const sc = loadScene(name, V41[name].buttons, dir);
+  const skip = new Set(V41[name].skip ?? []);
+  sc.trace = sc.trace.filter(r => !skip.has(r.f));
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { priest: number; steps: Step[] };
   sc.casts = [...sc.casts, ...movesOf(sc.trace, meta.priest, meta.steps)].sort((a, b) => a.lo - b.lo);
   const pokeWin = pokesOf(sc.trace, meta.priest, meta.steps);

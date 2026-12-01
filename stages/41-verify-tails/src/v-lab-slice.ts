@@ -50,7 +50,7 @@ async function slice(name: string): Promise<MagicRecord> {
   return {
     battle: name, scene: name, prov: sc.prov, last, source: `stages/41-verify-tails/src/v-lab-slice.ts из work/41-verify-tails/v/spells/${name}`,
     frames, spawns: sc.spawns, inputs: sc.casts.map(c => ({ frame: c.frame, cmd: c.cmd })), spells,
-    pokes: (sc.pokes ?? []).map(k => ({ frame: k.frame, man: sc.priest, hp: 0 })),
+    pokes: (sc.pokes ?? []).map(k => ({ frame: k.frame, man: sc.priest, hp: 0, late: !k.early })),
   };
 }
 

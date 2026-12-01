@@ -1,0 +1,19 @@
+{
+ "name": "v41/twice-moon2",
+ "description": "Этап 41 (кусок В): Moon2 на себя дважды (через 1 с), затем 2 мечника врага вплотную. Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 801.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-twice-moon2 && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-twice-moon2)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-twice-moon2/start.tsg",
+   "sha256": "e8b8ba9dcfef8490a809cf9505069b68256aa97eaded9fd369be61a2d3b1b520"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-twice-moon2.json",
+   "sha256": "d24840cb8bdc6badf681bc82afa79985ab0d178ec7a49091e9fee03b4e5c7e92"
+  }
+ },
+ "prov": 25
+}

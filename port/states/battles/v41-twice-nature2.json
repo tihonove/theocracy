@@ -1,0 +1,19 @@
+{
+ "name": "v41/twice-nature2",
+ "description": "Этап 41 (кусок В): Nature2 на себя дважды (через 3 с): конец первого — magicRes −70 при живом втором (RES_OVERWRITE). Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 599.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-twice-nature2 && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-twice-nature2)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-twice-nature2/start.tsg",
+   "sha256": "554bc9bb253561fd306dff92e51467f3ac407f26b1ab5010642cb6f726b31dab"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-twice-nature2.json",
+   "sha256": "d54ecfcff9b936c227786063759b37d4aeab6062d91518df7d4e7b9247858130"
+  }
+ },
+ "prov": 25
+}

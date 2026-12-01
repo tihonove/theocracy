@@ -332,7 +332,8 @@ def run(names):
 # ---------------------------------------------------------------- срез, манифест
 def slice_():
     """Срез в git: по сцене — шаги (с кадрами), ГСЧ по кадрам [кадр, count], заклинания ufoList (смены), племя/hp/клетка
-    ягуаров и жреца по кадрам (смены), вызовы ГСЧ вне cProvince::Do после входа (кто звал)."""
+    ягуаров и жреца по кадрам (смены: [кадр, номер, племя, hp, x, y, doing, mode]), вызовы ГСЧ вне cProvince::Do
+    после входа (кадр > 0; кто звал)."""
     RECS.mkdir(parents=True, exist_ok=True)
     out = {}
     for name in SCENES:
@@ -346,7 +347,7 @@ def slice_():
             if r['obj'] != 'S':
                 continue
             last[r['pf']] = r['count']
-            if not any(a and a.startswith('FUN_081da420') for a in r['at']):
+            if r['pf'] > 0 and not any(a and a.startswith('FUN_081da420') for a in r['at']):   # после входа (вход — кадр 0)
                 k = ' < '.join(str(a) for a in r['at'][:3])
                 outside[k] = outside.get(k, 0) + 1
         meta = json.loads((D / 'meta.json').read_text())

@@ -1,0 +1,19 @@
+{
+ "name": "v41/ai-priest",
+ "description": "Этап 41 (кусок В): Жрец ИИ: жрец Солнца племени 1 в ≈11 клетках сам колдует по нашему (наш выделен — молчит). Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 389.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-ai-priest && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-ai-priest)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-ai-priest/start.tsg",
+   "sha256": "566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-ai-priest.json",
+   "sha256": "7c70e66719c37b9a144307c1e74db8c76e5e767d6d1a81543970215029dd5468"
+  }
+ },
+ "prov": 25
+}
