@@ -51,10 +51,13 @@ describe('vslot61/62 — «работает»', () => {
     expect(works(bld('Store1'), p)).toBe(true);
     expect(works(bld('Vampire'), p)).toBe(false);
   });
-  it('школа: educateCount и раб; пирамида — флаг жертвы (+0x230 ❓)', () => {
+  it('школа: раб внутри (educateForever = 1 у всех школ — cBldReg_*::vslot1/2, этап 40), educateCount не важен; пирамида — флаг жертвы (+0x230 ❓)', () => {
     const a = new Array(42).fill(0); a[25] = 1;
     expect(works(bld('Barrack1', { assignedMen: a, school: { learnTimer: 0, educatedCaste: 1, educateCount: 3 } }), p)).toBe(true);
-    expect(works(bld('Barrack1', { assignedMen: a, school: { learnTimer: 0, educatedCaste: 1, educateCount: 0 } }), p)).toBe(false);
+    // этап 40: при educateCount 0 школа всё равно звучит (FUN_081bd290: +0x22c || +0x228) ✅ c3 этапа 30 — петля barmuk2
+    expect(works(bld('Barrack1', { assignedMen: a, school: { learnTimer: 0, educatedCaste: 1, educateCount: 0 } }), p)).toBe(true);
+    expect(works(bld('School1', { assignedMen: a, school: { learnTimer: 0, educatedCaste: 1, educateCount: 0 } }), p)).toBe(true);
+    expect(works(bld('Barrack1', { school: { learnTimer: 0, educatedCaste: 1, educateCount: 3 } }), p)).toBe(false);
     expect(works(bld('PyramidA1', { pyramid: { unk230: 1, victimsLeft: [], manaPerVictim: [], tail: [] } }), p)).toBe(true);
   });
 });

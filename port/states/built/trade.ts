@@ -24,6 +24,8 @@ const FOOD = 200; // число: сытость (своё)
 function nextIndex(s: GameState): () => number {
   let k = 0;
   for (const p of s.save.game.realm.provinces.items) for (const l of p.men) for (const m of menOf(l)) k = Math.max(k, m.index);
+  // этап 40: и люди отрядов Realm (вышедшие из лагеря) — иначе номера повторялись, эталон не грузил (cManIndexArray::Alloc2Index)
+  for (const u of s.save.game.realm.realmUnits.items) for (const m of menOf(u.men)) k = Math.max(k, m.index);
   return () => ++k;
 }
 /** «Консольный» человек касты: статы новичка (castes.gen.ts), сыт, без места (как `man <каста>` эталона). */
@@ -77,6 +79,12 @@ const own = (s: GameState, ...ps: number[]) => { for (const p of ps) s.save.game
 function four(s0: GameState, env?: BuildEnv): GameState {
   const e = needRealm(env), s = own(startNewGame(s0), NB, NB2);
   campL(s, e); camp(s, e, [SLAVE]); camp(s, e, new Array<number>(N.swords).fill(SWORD)); campT(s, e);
+  return s;
+}
+/** Этап 40: n отрядов у города 25 (4 как C0 + рабы по одному) — список cUnitReq с прокруткой при n > 5. */
+export function tradeUnitsAt25(s0: GameState, env: BuildEnv | undefined, n: number): GameState {
+  const e = needRealm(env), s = four(s0, env);
+  for (let i = 0; i < n - 4; i++) camp(s, e, [SLAVE]); // число: 4 отряда уже есть
   return s;
 }
 const cargo = (unit: number, resource: number, delta: number): Command => ({ type: 'caravanCargo', tribe: 0, unit, resource, delta });

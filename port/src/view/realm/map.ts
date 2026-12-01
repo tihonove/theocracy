@@ -123,12 +123,13 @@ export function composeMap(res: Resources, mask: ProvinceMask, provs: readonly M
 }
 
 /**
- * Подсветка провинции поверх карты — cBigMap::vslot1 0x81a8000 → FUN_081d6140: битовая карта провинции
- * PutBitmapAdd_I (vtable +0x24) с палитрой владельцев, если состояние провинции FUN_081d6300 ≠ 0 (осада +0x40a31,
- * +0x40aa8, +0x40aac). Рисуется в кадр со смещением карты (ox, oy).
+ * Подсветка провинции поверх карты — cBigMap::vslot1 0x81a8000 → FUN_081d6140: битовая карта провинции (пиксели i + 1)
+ * PutBitmapAdd_I (vtable +0x24) с палитрой Realm (cPaletteFull realm+0x1454 → cPalette realm+0x1428), если состояние провинции
+ * FUN_081d6300 ≠ 0. Цвет записи i + 1 к этому кадру ставит FUN_081f8ff0 (каждый кадр цикла Realm, этап 40) — пульс по
+ * состоянию (realmPulseRgb), а не цвет владельца. Рисуется в кадр со смещением карты (ox, oy); `color` — 565.
  */
-export function paintHighlight(f: Frame, mask: ProvinceMask, index: number, owner: number, ox: number, oy: number): void {
-  const c = ownerColor(owner), list = mask.pixels[index];
+export function paintHighlight(f: Frame, mask: ProvinceMask, index: number, color: number, ox: number, oy: number): void {
+  const c = color, list = mask.pixels[index];
   if (!list) return;
   for (const j of list) {
     const x = ox + (j % mask.width), y = oy + Math.floor(j / mask.width);
@@ -136,6 +137,31 @@ export function paintHighlight(f: Frame, mask: ProvinceMask, index: number, owne
     const k = y * f.width + x;
     f.px[k] = blendAdd(f.px[k], c);
   }
+}
+
+/** Состояние провинции FUN_081d6300: +0x40a31 → 2, иначе +0x40aa8 → 1, иначе +0x40aac (под курсором) → 3, иначе 0. */
+export type ProvPalEfx = 0 | 1 | 2 | 3; // число: eProvPalEfx (FUN_081d6300)
+const US_PER_S = 1000000; // число: cDayTime::SetBySys — микросекунды секунды (tv_usec)
+/** Треугольник пульса: v = (мкс mod период) / шаг [>> 1]; v < mid → mid − v, иначе v + add (байт). FUN_081f8ff0. */
+const PULSE = {
+  red: { period: 0x51615, step: 0x281, half: true, mid: 0x82, add: 0x7e }, // число: FUN_081f8ff0 — local_19 (состояние 2)
+  blue: { period: US_PER_S, step: 0xd05, half: false, mid: 0x96, add: 0x6a }, // число: то же — local_1a (состояние 1)
+  gray: { period: 500000, step: 0x30d4, half: false, mid: 0x14, add: -0x14 }, // число: то же — local_1b (состояние 3)
+} as const;
+const BYTE = 0xff; // число: char
+function pulse(us: number, k: typeof PULSE[keyof typeof PULSE]): number {
+  let v = Math.trunc((us % k.period) / k.step);
+  if (k.half) v >>= 1;
+  return (v < k.mid ? k.mid - v : v + k.add) & BYTE;
+}
+/** Цвет записи i + 1 палитры Realm в кадре (FUN_081f8ff0): 1 — (0, 0, синий), 2 — (красный, 0, 0), 3 — серый (g, g, g);
+ *  us — микросекунды системного времени (cDayTime::SetBySys). */
+export function realmPulseRgb(state: ProvPalEfx, us: number): [number, number, number] {
+  const t = ((us % US_PER_S) + US_PER_S) % US_PER_S;
+  if (state === 1) return [0, 0, pulse(t, PULSE.blue)]; // число: состояние 1 (+0x40aa8) — синий
+  if (state === 2) return [pulse(t, PULSE.red), 0, 0]; // число: состояние 2 (+0x40a31) — красный
+  const g = pulse(t, PULSE.gray);
+  return [g, g, g];
 }
 
 /** Провинция под точкой карты (x, y от левого верхнего угла карты) или null. */

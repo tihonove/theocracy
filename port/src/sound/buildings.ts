@@ -24,7 +24,9 @@ export const insideCount = (b: Building): number => b.workers.length;
 /**
  * cBuilding::vslot61 0x81b5b50 📖: при стройке — assignedMen строителей (BUILD.builders: 25, 8) ≠ 0; иначе не снесена и vslot62 класса:
  * always/never — константа; master (cProdBuilding/cMineBuilding::vslot62) — assignedMen[раб] || assignedMen[мастер (vslot20)];
- * school (FUN_081bd290) — (educateForever ❓ нет в состоянии — 0 || educateCount) && assignedMen[раб]; sacrificing (FUN_081bc5c0)
+ * school (FUN_081bd290) — (educateForever +0x22c || educateCount +0x228) && assignedMen[раб] (+0xf0); educateForever = 1 у всех
+ * классов школ и казарм (cBldReg_<класс>::vslot1/vslot2 — создание и загрузка: `+0x22c = 1`, в сейв не пишется) 📖 ✅ c3 этапа 30
+ * (казарма с 2 рабами при educateCount 0 — петля barmuk2), поэтому школа звучит при рабе внутри (этап 40); sacrificing (FUN_081bc5c0)
  * — флаг жертвы пирамиды +0x230 (у ядра pyramid.unk230 ❓); armoury (cArmouryBuilding::vslot62) — дерево на предмет − истрачено ≠ 0
  * ❓ (дерево на предмет — параметр selap, звуку недоступен — считаем ≠ 0) && запас дерева провинции && assignedMen[раб]; animal —
  * (cAnimalBuilding::vslot62) assignedMen[educatedCaste (vslot52)] && запас корма (vslot67) провинции (Province_GetResource 0x81d3320 = resTotal).
@@ -37,7 +39,7 @@ export function works(b: Building, p: Province, c: BuildingClass = buildingClass
   switch (c.run) {
     case 'always': return true;
     case 'master': return men(c.slave) || men(c.master);
-    case 'school': return (b.school?.educateCount ?? 0) !== 0 && men(c.slave);
+    case 'school': return men(c.slave); // educateForever = 1 (класс) — educateCount не важен
     case 'sacrificing': return (b.pyramid?.unk230 ?? 0) !== 0;
     case 'armoury': return provinceStock(p)[WOOD] !== 0 && men(c.slave);
     case 'animal': return men(b.school?.educatedCaste) && c.food !== null && provinceStock(p)[c.food] !== 0;

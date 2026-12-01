@@ -241,13 +241,13 @@ export const SOUND_SCRIPTS: Readonly<Record<string, (s: GameState) => SoundScrip
       note: 'Moon2 по фазам: conc → (1 тихо) → петля фазы 2 → петля фазы 3 (2 — стоп) → фаза 4 → конец; Soul1 — фаза 1',
       cmds: [ENTER],
       events: [
-        { tick: 3, events: [{ type: 'spellStarted', ...base, spell: MOON2, id: 1 }] }, // число: такт сценария / условные номера (своё, для показа)
+        { tick: 3, events: [{ type: 'spellCreated', ...base, spell: MOON2, id: 1 }, { type: 'spellStarted', ...base, spell: MOON2, id: 1 }] }, // число: такт сценария / условные номера (своё, для показа)
         { tick: 5, events: [{ type: 'spellCast', ...base, spell: MOON2, id: 1, cost: 0, xp: 0 }] }, // число: такт сценария / условные номера (своё, для показа)
         { tick: 8, events: [{ type: 'spellPhase', province: PROV, spell: MOON2, id: 1, phase: 2 }] }, // число: такт сценария / условные номера (своё, для показа)
         { tick: 14, events: [{ type: 'spellPhase', province: PROV, spell: MOON2, id: 1, phase: 3 }] }, // число: такт сценария / условные номера (своё, для показа)
         { tick: 20, events: [{ type: 'spellPhase', province: PROV, spell: MOON2, id: 1, phase: 4 }] }, // число: такт сценария / условные номера (своё, для показа)
         { tick: 26, events: [{ type: 'spellEnded', ...base, spell: MOON2, id: 1, damage: 0 }] }, // число: такт сценария / условные номера (своё, для показа)
-        { tick: 28, events: [{ type: 'spellStarted', ...base, spell: SOUL1, id: 2 }, { type: 'spellCast', ...base, spell: SOUL1, id: 2, cost: 0, xp: 0 }] }, // число: такт сценария / условные номера (своё, для показа)
+        { tick: 28, events: [{ type: 'spellCreated', ...base, spell: SOUL1, id: 2 }, { type: 'spellStarted', ...base, spell: SOUL1, id: 2 }, { type: 'spellCast', ...base, spell: SOUL1, id: 2, cost: 0, xp: 0 }] }, // число: такт сценария / условные номера (своё, для показа)
         { tick: 34, events: [{ type: 'spellEnded', ...base, spell: SOUL1, id: 2, damage: 0 }] }, // число: такт сценария / условные номера (своё, для показа)
       ],
     };

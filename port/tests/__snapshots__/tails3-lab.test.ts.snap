@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`built/t40-* и виды лаборатории (этап 40, кусок В) > вид realm-unitreq: прокрутка scroll= двигает бегунок; teamhandler: ldry=, lonelyy= — прокрутка как у эталона 1`] = `"a9ebb64c118e6dbc"`;

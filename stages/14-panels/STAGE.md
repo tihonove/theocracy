@@ -213,6 +213,7 @@
   no/attack/lens и выход из меню — на одном состоянии (второе — этап 16). Этап готов к приёмке менеджером спринта.
 
 ## Входящие
+- 2026-12-01, от этапа 40 (кусок Б, кр. 11): `view/panels/realm/trade.ts` — добавлено дерево объектов окна со строками +0x50 (`tradeHelpTree`: NV*_help, Trade_*, TradeTharm1/2*, HTLE_TradeHealt — FUN_08196c70); `tests/realm-panels-frames.test.ts` — кадру `key-i` добавлена маска TOWN_HOVER: подсветка под курсором теперь рисуется (серый пульс FUN_081f8ff0 по системному времени, у эталона в кадре фаза ≈ 0). Разбор — `stages/40-shell-tails-3/out/part-b-realm.md`.
 - 2026-11-30, от этапа 38 (замечание 20): автоповтор Storage Limit перенесён в общий модуль `port/src/input/repeat.ts`
   (`valueBoxFrame`, вызов — `app/shell.ts shellBoxFrame`); убраны `storageHoldStart` / `storageHoldTick` / `infoStorageFrame` и
   `StorageUi.hold`. Исправлено: кадр нажатия уже уменьшает счётчик — первый шаг на 5-м кадре ✅ (research-20). Кнопки cVOAButton
@@ -290,3 +291,7 @@
 - 2026-11-29, от этапа 36 (строка 15, исправлено): `view/panels/province/side.ts` — `sidePlaced` (0x2c: сетка построек → панель
   людей, FUN_080fd4f0; вызывает `session.placeMessage`) и `sideBuilding` меняет только панель людей/постройки (0x2a →
   FUN_080fd7a0), сетка и выбор касты остаются. ✅ кадр `placed` эталона. Тест `tests/feedback-36a.test.ts`.
+- 2026-12-01, от этапа 40 (кусок В): выделения кадров men наборов panels-new / panels-s3-built / panels-s6-year сняты из памяти
+  эталона при повторе того же хода — у эталона **4, 4 и 6 каст**, значение ползунка 1 (первая каста за левым краем), а не 3 касты
+  с «неснятым» ползунком. `tests/panels-frames.test.ts` — `MEN_TRUE` вместо `MEN_SHOWN`/`frameSelection`; пробы a5-s6-year —
+  на том же выделении (остатки only-comm / only-sword 3 / 3 пикс.). `PanelUi.menSliderGone` убран. Разбор — `stages/40-shell-tails-3/out/part-c-scroll.md`.

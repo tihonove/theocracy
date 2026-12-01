@@ -247,23 +247,23 @@ describe('блок значков группы: «только каста» и �
     app.input({ kind: 'down', ...center(icon.rect), button: RIGHT }); app.input({ kind: 'up', ...center(icon.rect), button: RIGHT }); app.tick(0);
     expect(app.shell.prov!.selectedMen).toEqual([sel[1]]);
   });
-  it('правило: при входе помечен (первая группа ≤ 3 видна), консоль/Info снимают, группа после одиночки снимает, > 3 — подключает', async () => {
+  it('правило (этап 40, ✅ память эталона): ползунок подключён ровно при каст > 3; без панели группы — не меняется', async () => {
     const app = await newGame();
     const c: PanelCtx = app.panelCtx()!;
     const l = prov(app.game!.state).men[0]!.singles;
     const three = [1, 6, 26].map(k => l.find(m => m.caste === k)!.index); // число: копейщик, лучник, мечник
     const four = [...three, l.find(m => ![1, 6, 26].includes(m.caste))!.index]; // число: четвёртая каста
-    const gone = (p: ReturnType<typeof panelsIdle>) => !!panelUi(p, { selectedMen: [], selectedBuilding: null }, null).menSliderGone;
-    let p = menSliderStep(panelsIdle(true), c, three, false);
-    expect(gone(p)).toBe(false); // кадры men этапа 14 (первая группа после входа)
-    expect(gone(menSliderStep(p, c, three, true))).toBe(true); // Province Info / консоль — снят (кадры a5)
-    p = menSliderStep(p, c, [three[0]!], false);
-    p = menSliderStep(p, c, three, false);
-    expect(gone(p)).toBe(true); // группа после одиночки (кадры v1-new ms-a, ms-b)
-    p = menSliderStep(p, c, four, false);
-    expect(gone(p)).toBe(false); // > 3 — подключён (кадр grp5)
-    p = menSliderStep(p, c, [], false);
+    const on = (p: ReturnType<typeof panelsIdle>) => !!p.menSlider?.attached;
+    let p = menSliderStep(panelsIdle(true), c, three);
+    expect(on(p)).toBe(false); // первая группа после входа, 3 касты — ползунка нет (e40-gone f1: родитель +0xc = 0)
+    p = menSliderStep(p, c, four);
+    expect(on(p)).toBe(true); // > 3 — подключён (кадр grp5)
+    p = menSliderStep(p, c, [three[0]!]);
+    expect(on(p)).toBe(true); // один выделенный — панель группы не обрабатывается
+    p = menSliderStep(p, c, three);
+    expect(on(p)).toBe(false); // снова ≤ 3 — снят в том же кадре (e40-s6 g1)
+    p = menSliderStep(p, c, []);
     expect(p.menSlider?.kind).toBe('none');
-    expect(menSliderStep(p, c, [], false)).toBe(p); // без изменений — тот же объект
+    expect(menSliderStep(p, c, [])).toBe(p); // без изменений — тот же объект
   });
 });

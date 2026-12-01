@@ -43,7 +43,7 @@ export const TOP_HELP: Readonly<Record<string, string>> = {
 };
 const JEWEL_BOX: Rect = { x: 0x20d, y: 5, w: 0x50, h: 0x14 }; // число: cVOJewel (0x20d, 5), +0x30 = 0x50, +0x34 = 0x14 (0x80be950)
 const JUG_W = 25, JUG_H = 24, SPHERES = 5; // число: cVOManaJug 25×24, 5 сфер
-const JUG_KEYS = ['manajug_sun', 'manajug_moon', 'manajug_stars', 'manajug_nature', 'manajug_soul']; // DAT_08648160 + 0x18·сфера (cVOManaJug.c)
+export const JUG_KEYS = ['manajug_sun', 'manajug_moon', 'manajug_stars', 'manajug_nature', 'manajug_soul']; // DAT_08648160 + 0x18·сфера (cVOManaJug.c)
 const TILE_BIRTH = 0x2aa, TILE_BIRTH_ALT = 0x299, MAGIC_LO = 0x3e4, MAGIC_HI = 1000; // число: 0x80bf450 — тайлы (0x3e3 < t < 1000)
 const SIDE_W = 0xa0, SIDE_H = 0x222; // число: cVOSidePanel 0xa0×0x222 (FUN_080bc060)
 const BAR_H = 24; // число: fopanel3.raw 800×24 (cVOProvMsgBar (0, 0x240))
@@ -88,7 +88,7 @@ const nullOf = (key: string): HelpRef => ({ id: key, text: NULL_HELP });
 /** Объект панели под точкой: кнопки (видимые `when`, в т. ч. недоступные — у оригинала серая кнопка тоже в фокусе: ✅ кадр
  *  этапа 16 pyr-empty-hint) — сверху; иначе область подсказки (`kind: 'help'`) — последняя по списку элементов (порядок
  *  вставки в дерево: у логова число лам лежит под блоком MIB — ✅ память эталона Lamal). Кнопка без `help` — строка её родителя: область, накрывающая её, или фон панели. */
-function panelHelpAt(p: Pt, side: HelpPanels, off: number): HelpRef | null | undefined {
+export function panelHelpAt(p: Pt, side: HelpPanels, off: number): HelpRef | null | undefined {
   const sp = sidePanelOf(side.side, side.panels);
   if (!sp) return undefined;
   const c = side.ctx, X = sp.rect.x + off, Y = sp.rect.y;

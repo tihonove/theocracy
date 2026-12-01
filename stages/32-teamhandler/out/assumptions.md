@@ -110,7 +110,6 @@
 - `port/src/app/keygroups.ts` — `*  (+0x88d0 провинции) не разобрано ❓. */`
 - `port/src/app/keygroups.ts` — `*  Начальное значение счётчика (до первого Ctrl + Tab) у порта 0 ❓ — запись +0x40e40 в конструкторе cProvince не найдена. */`
 - `port/src/app/teamhandler.ts` — `//   Каждый кадр цикла: «труба» {4, 1, племя} ❓ (снять выделение), cProvince::Do (партия идёт), лидер умер / призрак — его`
-- `port/src/app/teamhandler.ts` — `//     «одиноких») в порте не сделана ❓.`
 - `port/src/app/teamhandler.ts` — `*  частота цикла окна у оригинала — кадр cProvince::Do ❓; ✅ кадры эталона — одна из двух фаз). */`
 - `port/src/combat/team.ts` — `*  menOfFrame ❓). */`
 - `port/src/view/panels/windows/teamhandler.ts` — `const max = t.reduce((a, b) => Math.max(a, b), 0); // FUN_081a6150 — +0 объекта шаблона (наибольший номер места) ❓`

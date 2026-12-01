@@ -25,7 +25,8 @@ test('magic: кнопка заклинания, правая по клетке �
   await page.locator('#mg-frame canvas#frame').scrollIntoViewIfNeeded(); // кнопки справа прокрутили страницу
   const c = (await page.locator('#mg-frame canvas#frame').boundingBox())!;
   await page.mouse.click(c.x + 320 + 96, c.y + 30 + 273, { button: 'right' }); // число: 3 клетки по 32 пикс.
-  await expect(page.locator('#mg-action-status')).toHaveText('cast: исполнено', { timeout: 30_000 });
+  // этап 40, кусок Г: FUN_081e0510 — обычный приказ («идти», 0x12) и за ним заклинание (0x22) ✅ эталон e40-farspell
+  await expect(page.locator('#mg-action-status')).toHaveText('manMove, cast: исполнено', { timeout: 30_000 });
   expect(await page.locator('#address').getAttribute('href')).toContain('@cast:tribe=0,province=25');
   await page.locator('#speed').selectOption('12');
   await page.locator('#play').click();

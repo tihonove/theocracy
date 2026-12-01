@@ -100,6 +100,8 @@ export interface ProvCam {
   input?: ProvInput;
   /** Панели провинции (этап 14): ребёнок боковой панели, Province Info, выбор постройки — src/app/panels.ts. */
   panels?: PanelsState;
+  /** Этап 40: счётчик команд «трубы» со звуком выбора от мыши (province-input.ts provMouseUpHit) — звук по приросту. */
+  selCmds?: number;
   /** Счётчик Ctrl + Tab (cProvince +0x40e40 — FUN_081bffc0; этап 32, app/keygroups.ts cycleStep): нет — 0. */
   tabIdx?: number;
 }
@@ -314,7 +316,6 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     if (r.fired.includes('prov-exit')) return provExit();
     const ph = hit?.panels?.() ?? null;
     let pn = st.prov.panels ?? panelsIdle(st.prov.panel);
-    const sideWasOpen = pn.side.open;
     const info = pn.info;
     for (const id of r.fired) {
       if (id === 'prov-mo' && !info) actions.push({ type: 'missionObjectives' }); // этап 12: окно целей (доступность — у приложения)
@@ -387,6 +388,11 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
     }
     else if (e.kind === 'down' && !s.buttons.focus && !covered(e.x, e.y)) st.prov = provMouseDown(st.prov, e, e.button, pc);
     else if (e.kind === 'up' && e.button === RIGHT && ph && covered(e.x, e.y)) { const sel = panelRightUp(pn, ph.ctx, ph.panels, e.x, e.y); if (sel) st.prov = { ...st.prov, selectedMen: sel }; } // этап 16, В1: только каста
+    else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y) && pn.placing !== null && !pn.choosing) {
+      // этап 40: постройка «в руке» (mouseState 5) — отпускание (FUN_081e0510, событие 1) только снимает начало рамки (LAB_081e1943):
+      // ни выделения, ни команд «трубы» (их звука) нет 📖 ✅ build-1 pf 214 (после «нельзя» на pf 212 button1 у эталона нет)
+      st.prov = { ...st.prov, input: { ...(st.prov.input ?? provInputIdle()), drag: null } };
+    }
     else if (e.kind === 'up' && !r.fired.length && !covered(e.x, e.y)) {
       {
         const before = st.prov;
@@ -398,7 +404,7 @@ export function shellInput(s: ShellState, e: InputEvent, lay: ShellLayouts, curs
       }
     }
     if (ph) for (const c of infoCommands(info, pn.info, ph.ctx)) actions.push({ type: 'command', command: c });
-    if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, !info && pn.info, !sideWasOpen && pn.side.open); // этап 16, В1: ползунок блока значков; этап 31, Г1: и при показе панели
+    if (ph) pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen); // этап 16, В1 / этап 40: ползунок блока значков — подключён при каст > 3
     st.prov = { ...slideToggle(st.prov, pn.side.open), panels: pn }; // показать/скрыть — выездом (FUN_080bf160, этап 24)
     selSync(s.prov, st.prov, pc, st.province, actions);
   }
@@ -554,7 +560,7 @@ export function shellRepeatFrame(s: ShellState, lay: ShellLayouts, hit?: ShellHi
     for (const c of res.commands) actions.push({ type: 'command', command: c });
     if (res.selection) st.prov = { ...st.prov, selectedMen: res.selection };
   }
-  pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen, false, false); // ползунок блока значков — как после щелчка (shellInput)
+  pn = menSliderStep(pn, ph.ctx, st.prov.selectedMen); // ползунок блока значков — как после щелчка (shellInput)
   st.prov = { ...st.prov, panels: pn };
   selSync(s.prov, st.prov, hit?.province?.() ?? null, st.province, actions);
   return { state: st, actions };

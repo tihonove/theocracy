@@ -29,7 +29,7 @@ import {
   settingsDragValue, settingsKnobAt, settingsPanel, settingsPressed, settingsSlide, settingsUiOf, STORAGE_HOTKEY, storageClick, storageCommand,
   storageFiles, storagePanel, storageUiOf, STUB_VALUES, treasury, jewelTick,
   STORAGE_AT, TRADE_AT, tradeClick, tradeFiles, tradePanel, tradePressed, tradeUiOf, type TradeUi,
-  inUnitReq, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
+  inUnitReq, unitReqDragTo, unitReqThumbAt, unitCmdFiles, unitCmdPanel, unitReqFiles, unitReqPanel, unitReqRowAt, UNITCMD_KINDS, type UnitCmdKind, type UnitCmdUi, type UnitReqUi,
   type DiplomacyUi, type Panel, type PanelCtx, type PanelValues, type SettingsUi, type StorageUi, trashCommands, trashStep,
 } from '../../view/panels/index.ts';
 import { exitFiles, realmExitPanel } from '../../view/panels/windows/index.ts';
@@ -293,6 +293,7 @@ function panelsInput(r: RealmPanelsState, e: InputEvent, fired: readonly string[
     s = firedUi(s, a.ui, id, c, actions);
   }
   if (e.kind === 'key' && !fired.length) s = panelKey(s, e.code, c, actions);
+  if (top.panel.id === 'unitreq' && s.unitReq) s = unitReqSlide(s, e); // этап 40: бегунок ползунка списка (cVODragBox)
   if (top.panel.id === 'unitreq' && s.unitReq && e.kind === 'down') s = unitReqDown(s, e, c, actions);
   // Settings: перетаскивание бегунка (cVODragBox)
   if (s.settings && top.panel.id === 'settings') {
@@ -335,6 +336,17 @@ function closeInfo(s: RealmPanelsState, c: RealmPanelCtx, actions: RealmAction[]
 function openInfo(s: RealmPanelsState, key: 'info' | 'tradeInfo', p: number, c: RealmPanelCtx, actions: RealmAction[]): RealmPanelsState {
   actions.push(LOCK, cmd({ type: 'openProvinceInfo', tribe: c.tribe, province: p }));
   return { ...s, [key]: p };
+}
+
+/** Бегунок ползунка списка отрядов (этап 40; cVODragBox::Process — view unitreq.ts): левая нажата в бегунке — взят; движение
+ *  взятого — прокрутка и бегунок (unitReqDragTo); левая отпущена — не взят. */
+function unitReqSlide(s: RealmPanelsState, e: InputEvent): RealmPanelsState {
+  const u = s.unitReq!;
+  if (e.kind === 'down' && e.button === 0) { const g = unitReqThumbAt(u, e.x, e.y); return g === null ? s : { ...s, unitReq: { ...u, drag: g } }; }
+  if (u.drag === undefined || u.drag === null) return s;
+  if (e.kind === 'up' && e.button === 0) return { ...s, unitReq: { ...u, drag: null } };
+  if (e.kind === 'move') { const n = unitReqDragTo(u, e.y); return n.scroll === u.scroll && n.thumb === u.thumb ? s : { ...s, unitReq: n }; }
+  return s;
 }
 
 /** Нажатие в окне списка отрядов (cUnitReq::Process 0x82d9480): по строке — левая: выделение отряда переключить и закрыть

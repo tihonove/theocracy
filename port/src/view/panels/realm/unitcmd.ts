@@ -26,6 +26,11 @@ const BTN_X = [0x1e, 0x54, 0x8a, 0xc0], BTN_Y = 0x1b; // число: FUN_081ab71
 const CANCEL = { x: 0x6a, y: 0x55, msg: 5 }; // число: FUN_081ab710 (local_8c, local_88), сообщение 5
 export const UNITCMD_KINDS = ['go', 'tent', 'trade', 'enter'] as const;
 export type UnitCmdKind = typeof UNITCMD_KINDS[number];
+/** Строки +0x50 кнопок (FUN_081ab710: объекты +0x78, +0x168, +0x258, +0x348 → +0xc8, +0x1b8, +0x2a8, +0x398; Cancel +0x438 →
+ *  +0x488); у фона окна строки нет (+0x50 = 0) — этап 40, кусок Б. */
+export const UNITCMD_HELP: Readonly<Record<UnitCmdKind | 'cancel', string>> = {
+  go: 'HTLE_GoThereAndWait', tent: 'HTLE_GoThereAndEnter', trade: 'HTLE_Tradehere', enter: 'HTLE_Attack', cancel: 'HTLE_Cancel',
+};
 
 export interface UnitCmdUi {
   /** Отряд (индекс в realm.realmUnits) и провинция под кликом. */
@@ -51,11 +56,11 @@ export function unitCmdPanel(u: UnitCmdUi): Panel {
       const out: Element[] = [{ kind: 'image', x: 0, y: 0, img: UNITCMD_BG, mode: 'key' }];
       UNITCMD_KINDS.forEach((k, i) => out.push({
         kind: 'button', id: `unitcmd-${k}`, x: BTN_X[i], y: BTN_Y, img: BTN[i][0], pressedImg: BTN[i][1], msg: i + 1, ui: `unitcmd-${k}`,
-        disabled: () => !u.enabled[k],
+        disabled: () => !u.enabled[k], help: c => c.res.str(UNITCMD_HELP[k]),
         command: ORDER[k] && (c => ORDER[k]!(c.tribe, u)),
       }));
       out.push({ kind: 'button', id: 'unitcmd-cancel', x: CANCEL.x, y: CANCEL.y, img: G1, pressedImg: G1B, msg: CANCEL.msg, ui: 'unitcmd-cancel',
-        label: { font: SMALL_BLACK, text: c => c.res.str('HTLE_Cancel') } });
+        label: { font: SMALL_BLACK, text: c => c.res.str('HTLE_Cancel') }, help: c => c.res.str(UNITCMD_HELP.cancel) });
       return out;
     },
   };

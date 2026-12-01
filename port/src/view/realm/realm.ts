@@ -20,7 +20,8 @@
 //      битовая карта cMapBitmap (map.ts) PutBitmap_I со сдвигом прокрутки (+0x4f5/+0x4f9; в Prophecy 0 — карта
 //      ровно с экран); подсветка провинций (FUN_081d6140, Add); отряды Realm (FUN_0812cc80); рамка поверх
 //      PutBitmapAMask_I: data/panel/f1.raw (0, 0x1e), dd2.raw (0, 0x23b), d1.raw (0, 0x209), d2.raw (0x300, 0x209).
-//  • нижняя полоса data/panel/fopanel3.raw в (0, 600 − её высота) (cMessageBar 0x..., cVOHelpBar) — подсказки пусты.
+//  • нижняя полоса data/panel/fopanel3.raw в (0, 600 − её высота) — сам cRealm (cVOProvMsgBar, FUN_081fc4b0); текст полосы
+//    (подсказка под курсором) рисует оболочка поверх — RealmView.bar (этап 40, app/realm-help.ts).
 //  • курсор data/pointer/move.spn (в Realm, ✅ этап 2 refs.md).
 // Вид ничего не меняет: всё берёт из RealmView (realmViewOf — из состояния ядра).
 
@@ -28,7 +29,7 @@ import { CASTES, DOING_GHOST, formatDay, timerLocked, type GameState, type Man, 
 import { blit, rgb565, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { putText } from '../text.ts';
-import { buildProvinceMask, composeMap, paintHighlight, REALM_MAP, REALM_MASK, TOWN_IMAGE, type MapProvince, type ProvinceMask } from './map.ts';
+import { buildProvinceMask, composeMap, paintHighlight, realmPulseRgb, REALM_MAP, REALM_MASK, TOWN_IMAGE, type MapProvince, type ProvinceMask, type ProvPalEfx } from './map.ts';
 
 export const REALM_TOPBAR = 'data/realm/ff.raw';
 export const REALM_BOTTOM = 'data/panel/fopanel3.raw';
@@ -78,7 +79,10 @@ export function realmResources(): string[] {
 
 /** Что рисует Realm (из состояния ядра — realmViewOf). */
 export interface RealmView {
-  provinces: (MapProvince & { highlight: boolean })[];
+  /** highlight — состояние FUN_081d6300 (0 — не подсвечена). */
+  provinces: (MapProvince & { highlight: ProvPalEfx })[];
+  /** Микросекунды системного времени кадра (пульс подсветки FUN_081f8ff0); нет — 0. */
+  pulseUs?: number;
   /** Отряды Realm на карте (точка на карте; племя — палитра; marks — номера UNIT_MARKS, только у своих; selected — +0x4d). */
   units: { x: number; y: number; tribe: number; marks?: number[]; selected?: boolean }[];
   crosses: { x: number; y: number }[];
@@ -93,6 +97,8 @@ export interface RealmView {
   pressed: string | null;
   /** Кнопка в фокусе (под курсором; пока открыто окно этапа 14 — та, что была в фокусе при открытии): Add BPal (8, 8, 8). */
   focus?: string | null;
+  /** Текст полосы cRealm поверх fopanel3.raw (этап 40: подсказка под курсором) — рисует оболочка. */
+  bar?: (f: Frame) => void;
 }
 
 /**
@@ -152,7 +158,11 @@ export function unitMarks(men: ManList): number[] {
   return [...on].sort((a, b) => a - b);
 }
 
-export interface RealmViewOpts { manaGradient: number; msAtScale1: number; pressed?: string | null; /** выделенные отряды (номера) */ sel?: readonly number[] }
+export interface RealmViewOpts { manaGradient: number; msAtScale1: number; pressed?: string | null; /** выделенные отряды (номера) */ sel?: readonly number[];
+  /** Провинция под курсором с флагом +0x40aac (FUN_081d6300 = 3; app/realm-help.ts) — подсвечивается серым пульсом. */
+  lit?: number | null;
+  /** Микросекунды системного времени (пульс FUN_081f8ff0). */
+  pulseUs?: number }
 
 /**
  * Племя игрока для верхней полосы: в Prophecy (scenarioId 0) — 0 (✅ .tsg эталона: +0x2d = 0, казна 450 на старте —
@@ -166,9 +176,9 @@ export function realmViewOf(s: GameState, o: RealmViewOpts): RealmView {
   const g = s.save.game, r = g.realm, tribe = g.tribes[playerTribeOf(s)];
   const crosses = r.crosses.items.map(c => ({ x: c.fields[0], y: c.fields[1] }));
   return {
-    provinces: r.provinces.items.map(p => ({
+    provinces: r.provinces.items.map((p, i) => ({
       owner: p.owner, town: crosses[p.town] ?? null,
-      highlight: p.underAttack !== 0 || p.unk40aa8 !== 0, // FUN_081d6300 (+0x40aac в сохранении нет ❓)
+      highlight: (p.underAttack !== 0 ? 2 : p.unk40aa8 !== 0 ? 1 : i === o.lit ? 3 : 0) as ProvPalEfx, // число: FUN_081d6300 (+0x40a31 → 2, +0x40aa8 → 1, +0x40aac под курсором → 3, этап 40)
     })),
     units: r.realmUnits.items.map((u, i) => ({
       x: u.fields[UNIT_X], y: u.fields[UNIT_Y], tribe: u.fields[UNIT_TRIBE],
@@ -176,7 +186,7 @@ export function realmViewOf(s: GameState, o: RealmViewOpts): RealmView {
     })),
     crosses, date: formatDay(r.day), jewels: tribe.jewel,
     jugs: tribe.mana.map(m => jugLevel(m, o.manaGradient)),
-    paused: timerLocked(s.timer), scale: scaleOf(r.msPerDay, o.msAtScale1), pressed: o.pressed ?? null,
+    paused: timerLocked(s.timer), scale: scaleOf(r.msPerDay, o.msAtScale1), pressed: o.pressed ?? null, pulseUs: o.pulseUs ?? 0,
   };
 }
 
@@ -202,12 +212,16 @@ export function mapOrigin(res: Resources): { x: number; y: number } {
   return { x: 0, y: res.image(REALM_TOPBAR).height };
 }
 
-/** Провинция под точкой экрана (правый клик → вход) — по маске карты; вне карты — null. */
+/**
+ * Провинция под точкой экрана (правый клик → вход, подсказка, подсветка) — cProvMap FUN_081f8f40 → FUN_081f8f90: строка карты —
+ * серии (конец серии — первый x после неё, FUN_081f7f10), поиск — первая серия с концом ≥ x; значит, x на первом пикселе
+ * серии отходит предыдущей серии — провинция пикселя x − 1 (этап 40 ✅ память эталона: сетка c1-map). Вне карты — null.
+ */
 export function realmProvinceAt(res: Resources, v: RealmView, x: number, y: number): number | null {
   const o = mapOrigin(res), m = realmMap(res, v);
   const bottom = res.image(REALM_BOTTOM).height;
   if (y < o.y || y >= 600 - bottom) return null; // число: высота экрана
-  const px = x - o.x, py = y - o.y;
+  const px = Math.max(0, x - o.x - 1), py = y - o.y;
   if (px < 0 || py < 0 || px >= m.mask.width || py >= m.mask.height) return null;
   const p = m.mask.prov[py * m.mask.width + px];
   return p < v.provinces.length ? p : null;
@@ -267,7 +281,11 @@ export function paintRealm(f: Frame, res: Resources, v: RealmView): void {
   // карта
   const o = mapOrigin(res), m = realmMap(res, v);
   f.px.set(m.map.px.subarray(0, Math.min(m.map.px.length, (f.height - o.y) * f.width)), o.y * f.width);
-  v.provinces.forEach((p, i) => { if (p.highlight) paintHighlight(f, m.mask, i, p.owner, o.x, o.y); });
+  v.provinces.forEach((p, i) => {
+    if (!p.highlight) return;
+    const [r, g, b] = realmPulseRgb(p.highlight, v.pulseUs ?? 0); // FUN_081f8ff0: запись i + 1 палитры Realm в этом кадре (565 — как кэш PutBitmapAdd_I)
+    paintHighlight(f, m.mask, i, rgb565(r, g, b), o.x, o.y);
+  });
   // отряды — FUN_0812cc80: выделение (+0x4d), кадр 0 спрайта отряда (PutAnimBitmap_I) в точке − привязка, значки состава
   const us = res.sprite(UNIT_SPRITE);
   for (const u of v.units) {
@@ -281,6 +299,7 @@ export function paintRealm(f: Frame, res: Resources, v: RealmView): void {
   // нижняя полоса
   const bottom = res.image(REALM_BOTTOM);
   blit(f, bottom, 0, f.height - bottom.height, bottom.pal, 'copy');
+  v.bar?.(f);
 }
 
 /** Курсор Realm: move.spn, кадр по cSprClick (как стрелка меню). */

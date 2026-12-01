@@ -142,13 +142,12 @@ function manBarElements(c: PanelCtx, men: readonly Man[]): Element[] {
   const bx = GROUP_AT.x + MAN_BAR.x, by = GROUP_AT.y + MAN_BAR.y;
   const clip = { x: bx, y: by, w: MAN_BAR.w, h: MAN_BAR.h };
   const tribe = Math.min(c.tribe, TRIBE_CAP);
-  // ползунок (FUN_080cd200): при каст > 3 добавляется ✅ кадр grp5; при каст ≤ 3 только помечается к снятию (+0xbc), а снимается
-  // при следующем подключении панели группы к дереву ✅ кадры (первая группа после входа — виден, men/grp3; группа после
-  // одиночки, которой уже показывали ≤ 3 касты, — нет): это история интерфейса — PanelUi.menSliderGone (по умолчанию нет);
+  // ползунок (FUN_080cd200, каждый кадр панели группы): при каст > 3 подключается ✅ кадр grp5, при каст ≤ 3 помечается и
+  // снимается в том же кадре (cScreen::EndRefresh → RemoveTree) ✅ память эталона — этап 40 (app/panels/men-slider.ts);
   // бегунок — картинкой у левого края (+0xff = 0 в FUN_080cbc40: ширина не пересчитывается — размер gomboc.raw; позиция —
   // прокрутка 0) ✅ кадр grp5; стрелки epsj/epsb (cVOAButton +0x110 / +0x200, сообщения 2 / 3) созданы, но в дерево не
   // входят (📖 FUN_080cbc40: нет CalcAbsCoordTree) — не рисуются ✅ кадр grp5
-  const slider = castes.length > VISIBLE || !c.ui.menSliderGone;
+  const slider = castes.length > VISIBLE;
   if (slider) out.push({ kind: 'image', x: bx + SLIDER.x, y: by + SLIDER.y, img: EPS, mode: 'key', clip });
   // бегунок cVODragBox (gomboc.raw) — ребёнок ползунка, отсекается его прямоугольником (размер eps.raw); место прижато к
   // границам (FUN_080cd200: если низ бегунка ниже границы — y = высота границ − высота бегунка) ✅ кадры
@@ -218,13 +217,13 @@ export function menThumbOf(value: number, range: number, span: number): number {
   if (range <= 0) return 0;
   return Math.trunc(((Math.trunc((value * SCALE) / range) & SCALE) * span) / SCALE);
 }
-/** Видимая часть бегунка под точкой экрана (cVODragBox::Process, IsInFocus): ползунок виден (каст > 3 или не снят), панель
+/** Видимая часть бегунка под точкой экрана (cVODragBox::Process, IsInFocus): ползунок виден (каст > 3), панель
  *  группы; null — нет. grab — x указателя относительно бегунка. Координаты — экрана (панель людей на месте SIDE_RECT). */
 export function menThumbAt(c: PanelCtx, x: number, y: number): { grab: number } | null {
   const men = selectedMen(c);
   if (men.length < 2) return null; // число: панель группы — 2 и больше
   const castes = selectedCastes(men).length;
-  if (!(castes > VISIBLE || !c.ui.menSliderGone)) return null;
+  if (!(castes > VISIBLE)) return null;
   const t = c.res.image(EPS), k = c.res.image(GOMBOC);
   const sx = MEN_SLIDER_AT.x, sy = MEN_SLIDER_AT.y;
   const kx = sx + menThumbBound(menScrollOf(c, castes).thumb, t.width - k.width);
