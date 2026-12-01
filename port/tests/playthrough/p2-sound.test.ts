@@ -38,13 +38,12 @@ const C2_KNOWN1: string[] = ['− 1458 vol ambient/siksag2.wav 25 32 0', '− 14
 const B32_KNOWN0: string[] = [...ENTRY0, ...Array<string>(5).fill('− 2358 play events/button1.wav 256 256 0 0 - -1')]; // число: 5 кнопок окна итогов у эталона
 
 const EXPECT: Record<string, Expect> = {
-  // c0 (новая партия, лагерь, лесопилка, рабы, казарма): (а) клавиша L — у эталона два нажатия кнопок (button1, ch 0 и 1:
-  // кнопка лагеря и кнопка вида «в руке»), у порта горячая клавиша немая (❓ app/sound.ts) → Входящие этапа 24; (б) щелчок по
-  // постройке (выбор лесопилки, казармы) — у эталона button1 сервера игры, у порта выбора построек со звуком нет → там же;
-  // (в) «down» постановки лагеря и лесопилки лёг в записи на кадр позже, чем эталон его разобрал (place и button1 вида — pf+1;
-  // граница кадра записи — как С13 этапа 21, assumptions п. 29); громкость фона 167 — следствие (place сдвинул канал на кадр)
-  c0: { oracle: [28, 67], known0: ['− 108 play events/button1.wav 256 256 0 0 - -1', '− 108 play events/button1.wav 256 256 0 1 - -1', '− 166 play events/button1.wav 256 256 0 0 - -1', '+ 167 play events/button1.wav 256 256 0 0 - -1', '− 798 play events/button1.wav 256 256 0 0 - -1', '+ 799 play events/button1.wav 256 256 0 0 - -1'],
-    known1: ['− 166 play events/place.wav 255 255 0 3 - -1', '− 167 vol ambient/siksag2.wav 47 47 0', '+ 167 play events/place.wav 255 255 0 3 - -1', '− 798 play events/place.wav 255 255 0 3 - -1', '− 849 play events/button1.wav 255 255 0 3 - -1', '− 1043 play events/button1.wav 255 255 0 3 - -1', '+ 799 play events/place.wav 255 255 0 3 - -1'], cd: 22 },
+  // c0 (новая партия, лагерь, лесопилка, рабы, казарма): «down» постановки лагеря и лесопилки лёг в записи на кадр позже, чем
+  // эталон его разобрал (place и button1 вида — pf+1; граница кадра записи — как С13 этапа 21, assumptions п. 29); громкость фона
+  // 167 — следствие (place сдвинул канал на кадр). Этап 40: клавиша L (переключатель sator + кнопка вида) и щелчок по постройке
+  // (команда 0xf «трубы») — сошлись
+  c0: { oracle: [28, 67], known0: ['− 166 play events/button1.wav 256 256 0 0 - -1', '+ 167 play events/button1.wav 256 256 0 0 - -1', '− 798 play events/button1.wav 256 256 0 0 - -1', '+ 799 play events/button1.wav 256 256 0 0 - -1'],
+    known1: ['− 166 play events/place.wav 255 255 0 3 - -1', '− 167 vol ambient/siksag2.wav 47 47 0', '+ 167 play events/place.wav 255 255 0 3 - -1', '− 798 play events/place.wav 255 255 0 3 - -1', '+ 799 play events/place.wav 255 255 0 3 - -1'], cd: 22 },
   // c1 (поход): «You have attacked …» при приходе к 32 — у эталона tamadas (сообщение Realm), у порта события сообщения нет
   // (economyMessage/realmMessage) → Входящие этапа 21 (и 10: событие прихода)
   c1: { oracle: [27, 3], known0: [], known1: ['− 0 play events/tamadas.wav 255 255 0 0 - -1'], cd: 17 },
@@ -53,12 +52,10 @@ const EXPECT: Record<string, Expect> = {
   // нажатия кнопки вида (pf 0 и 1: entryCamera?) ❓ → Входящие этапа 21; в кадре конца боя у эталона громкость фона по окну
   // 800 (боковая панель закрылась) до стопа петель — у порта стоп без громкости → там же
   c2: { oracle: [16, 78], shift: pf => (pf >= 1457 ? pf + 1 : pf), known0: C2_KNOWN0, known1: C2_KNOWN1, loose: 74, cd: 28 },
-  // c3 (два визита в 25, консоль, Sun2 горячей клавишей Delete): (а) казарма учит — у эталона петля barmuk2, у порта нет (звук
-  // школы при учениках внутри) → Входящие этапа 21; каналы фона/строек сдвинуты этим же; (б) выбор жреца — у эталона два
-  // button1 (второй щелчок скрипта — тот же AO, was=3), у порта один (второй щелчок попал мимо: клетка жреца — из .tsg ❓);
-  // (в) su0conc: громкость по месту на кадр позже (как С9/С10 этапа 21); полёт su2fly у порта кончился раньше (497 против выхода
-  // 515 — заклинание дольше у эталона ❓, этап 27)
-  c3: { oracle: [14, 35], known0: [], known1: ['− 1 loop builds/barmuk2.wav 8 7 0 3 - -1', '− 1 loop builds/epites2.wav 4 0 0 4 - -1', '+ 1 loop builds/epites2.wav 4 0 0 3 - -1', '− 80 loop ambient/wind2.wav 8 0 0 5 - -1', '− 80 vol builds/barmuk2.wav 0 0 3', '− 80 vol builds/epites2.wav 0 0 4', '− 471 stop builds/barmuk2.wav 3', '− 471 stop builds/epites2.wav 4', '+ 80 loop ambient/wind2.wav 8 0 0 4 - -1', '+ 80 vol builds/epites2.wav 0 0 3', '+ 471 stop builds/epites2.wav 3', '− 471 stop ambient/wind2.wav 5', '+ 471 stop ambient/wind2.wav 4', '− 99 play events/button1.wav 255 255 0 4 - 3', '− 117 vol spells/su0conc.wav 65 51 3', '+ 118 vol spells/su0conc.wav 65 51 3', '− 515 stop spells/su2/su2fly.wav 3', '+ 497 stop spells/su2/su2fly.wav 3'], loose: 30, cd: 29 },
+  // c3 (два визита в 25, консоль, Sun2 горячей клавишей Delete): su0conc — громкость по месту на кадр позже (как С9/С10 этапа 21);
+  // полёт su2fly у порта кончился раньше (497 против выхода 515) — З-9, stages/40-shell-tails-3/out/part-a-sound.md. Этап 40:
+  // петля barmuk2 казармы (educateForever = 1) и два button1 выбора жреца (команды 0xf и 8 «трубы») — сошлись
+  c3: { oracle: [14, 35], known0: [], known1: ['− 117 vol spells/su0conc.wav 65 51 3', '+ 118 vol spells/su0conc.wav 65 51 3', '− 515 stop spells/su2/su2fly.wav 3', '+ 497 stop spells/su2/su2fly.wav 3'], loose: 30, cd: 29 },
   // c4 (год Realm): сообщение (code 5) у порта лишний раз — интервал показа сообщений у эталона реального времени (60 с ❓),
   // у порта — по часам звука, которые в Realm прогона идут кадром провинции на такт (replay.ts frameClockUs) → не порт
   c4: { oracle: [35, 3], known0: [], known1: ['+ 0 play events/message1.wav 255 255 0 0 - -1'], cd: 29 },

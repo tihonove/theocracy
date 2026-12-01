@@ -80,6 +80,9 @@ export interface ProvCamLike {
   selSlots?: SelSlots;
   /** Выезд боковой панели (этап 24): окно карты — 640 + сдвиг. */
   slide?: { off: number };
+  /** Этап 40: счётчик команд «трубы» со звуком выбора (button1 сервера игры, FUN_081de5d0 → FUN_081a3000(9)) от щелчков и рамок
+   *  мыши (provMouseUpHit); звук — по приросту (app/sound.ts soundInput). Нет — 0. */
+  selCmds?: number;
 }
 
 export const KEY_ESCAPE = 1; // число: eKeyCode Escape (KeyTableConvert)
@@ -230,7 +233,10 @@ export function provMouseUpHit<T extends ProvCamLike>(c: T, p: Pt, button: numbe
   const r = selRect(c, p)!, thr = c.viewId === VIEW_FAR ? DRAG_MIN_FAR : DRAG_MIN_NEAR;
   const add = (qualifier & SHIFT) !== 0, far = c.viewId === VIEW_FAR, prov = ctx.province, pose = { pose: combatPose, sight: ctx.sight };
   let slots = selSlotsOf(c), bld = c.selectedBuilding, bldClick = false;
+  // этап 40: команды «трубы» со звуком выбора (FUN_081de5d0: 0xb/0xd рамки, 0xf «снять» — всегда; 8/10 — если человек жив) 📖
+  let cmds: number;
   if (r.w >= thr && r.h >= thr) {
+    cmds = 1; // рамка: vslot 0x44 → команда 0xb (Clear + обход) или 0xd (с Shift) — FUN_081a3000(9) без условий
     // рамка (команда 0xb — Clear, затем обход; с Shift 0xd — без Clear): ближний — FUN_081dde10, дальний — FUN_081de1f0 📖;
     // каждый — Add (FUN_081c03f0) по порядку обхода
     const got = far ? menInSelectionFar(r, prov, ctx.playerTribe, pose) : menInSelection(r, prov, ctx.playerTribe, pose);
@@ -245,17 +251,20 @@ export function provMouseUpHit<T extends ProvCamLike>(c: T, p: Pt, button: numbe
     const win = winOf(c), wv = { x: p.x - win.x + c.view.x, y: p.y - win.y + c.view.y }, w = toNear(c, wv);
     const m = far ? manAtFar(wv, prov, pose) : manAtWorld(prov, w, ctx.sight);
     if (m && m.tribe === ctx.playerTribe) {
+      // cProvince::vslot14 0x81d0f80: без Shift — vslot18 (команда 0xf, звук) и команда 8 (звук, если жив); с Shift — 10 (то же)
+      cmds = (add ? 0 : 1) + (selAlive(m) ? 1 : 0);
       if (selAlive(m)) slots = add ? (slots.includes(m.index) ? selRemove(slots, m.index) : selAdd(slots, m, prov)) : selSet([m], prov);
       else if (!add) slots = [];
     } else {
       const bd = buildingAtMapCell(prov, nearClickCell(w));
+      cmds = 1; // cProvince::vslot18 0x81d1350: команда 0xf («снять») — звук всегда, и при щелчке по постройке, и по пустому месту
       slots = [];
       if (bd && bd.tribe === ctx.playerTribe) { bld = bd.index; bldClick = true; }
     }
   }
   const men = selCompact(slots);
   const same = men.length === c.selectedMen.length && men.every((x, k) => x === c.selectedMen[k]);
-  return { cam: withInput({ ...c, selectedMen: same ? c.selectedMen : men, selSlots: slots, selectedBuilding: bld }, x => ({ ...x, drag: null })), bldClick };
+  return { cam: withInput({ ...c, selectedMen: same ? c.selectedMen : men, selSlots: slots, selectedBuilding: bld, selCmds: (c.selCmds ?? 0) + cmds }, x => ({ ...x, drag: null })), bldClick };
 }
 
 /** Клетка карты под точкой мира ближнего вида (FUN_081e0510, начало: клетка людей ⌊(8Y ± 5X)/160⌋, клетка карты — таблица

@@ -8,6 +8,7 @@ import type { Action, ShellState } from './shell.ts';
 import type { InputEvent } from '../input/index.ts';
 import { MODE_INFO, MODE_STORAGE, realmPanelOpen, type RealmPanelCtx } from './panels/realm.ts';
 import { windowsOpen } from './panels/windows.ts';
+import { placingCamp } from './panels/input.ts';
 import { parseWav, wavChannel } from '@loaders/formats/wav.ts';
 import { webAudioMixer, type AudioCtx, type DecodedSample, type WebAudioMixer } from '../platform/webaudio.ts';
 import { originalSound, type Sound } from '../sound/index.ts';
@@ -59,14 +60,35 @@ const KEY_F1 = 0x26, KEY_F3 = 0x28, SHIFT = 1; // число: eKeyCode F1…F3 (
 export function soundInput(a: ShellState, b: ShellState, e?: InputEvent): UiSound[] {
   const out: UiSound[] = [];
   const pb = pressedOf(b.buttons);
-  // кнопка паузы Realm — cVOTime: её нажатое состояние ведёт время (timeButton), щелчок по нажатой — Release без звука
-  if (pressedOf(a.buttons) === null && pb !== null) out.push(b.screen === 'realm' && pb === REALM_PAUSE ? { kind: 'timeButton', act: 'click' } : { kind: 'button', id: pb });
+  // кнопка паузы Realm — cVOTime: её нажатое состояние ведёт время (timeButton), щелчок по нажатой — Release без звука;
+  // этап 40: переключатель (+0xb2), уже нажатый, мышью отпускается — cVOAButton::Process (событие 4, параметр 0) → Release, без звука
+  if (pressedOf(a.buttons) === null && pb !== null && !toggledOn(a, pb)) out.push(b.screen === 'realm' && pb === REALM_PAUSE ? { kind: 'timeButton', act: 'click' } : { kind: 'button', id: pb });
+  // этап 40: горячая клавиша (cVOAButton::Process, событие 8): у обычной кнопки — только сообщение (без звука), у переключателя —
+  // Press (звук, если не нажат) или Release, затем сообщение ✅ c0 pf 108 (клавиша l: button1 ch 0 — кнопка лагеря)
+  if (e?.kind === 'key') for (const id of TOGGLE_IDS) if (!toggledOn(a, id) && toggledOn(b, id)) out.push({ kind: 'button', id });
   const sa = sliding(a), sb = sliding(b);
   if (sa !== sb) out.push({ kind: 'slider', on: sb });
   const ma = a.prov?.selectedMen ?? [], mb = b.prov?.selectedMen ?? [];
-  if (b.screen === 'game' && mb.length && (ma.length !== mb.length || mb.some((x, i) => ma[i] !== x))) out.push({ kind: 'select' });
+  // этап 40: щелчок и рамка мыши — команды «трубы» со звуком выбора, по их числу (province-input.ts provMouseUpHit); прочие
+  // пути выделения (клавиши, панели) — по смене выделения на непустое, как у этапа 21 ❓
+  const cmds = b.screen === 'game' && a.prov && b.prov ? (b.prov.selCmds ?? 0) - (a.prov.selCmds ?? 0) : 0;
+  if (cmds > 0) for (let k = 0; k < cmds; k++) out.push({ kind: 'select' });
+  else if (b.screen === 'game' && mb.length && (ma.length !== mb.length || mb.some((x, i) => ma[i] !== x))) out.push({ kind: 'select' });
   if (b.screen === 'game' && b.prov && viewMessage(a, b, e)) out.push(viewButtonSound(b.prov.viewId));
   return out;
+}
+
+/** Этап 40: кнопки-переключатели оболочки (cVOAButton +0xb2 = 1, аргумент 5 конструктора) и их нажатое состояние в порте:
+ *  sator (DAT_085a7640, 0x8111… — FUN_08111… : cVOAButton(…, 1, 0, 1, 0xc5)) — лагерь «в руке»; build (DAT_085a7540 — (…, 1, 0,
+ *  1, 0xb8)) — открыта сетка построек 📖. Остальные кнопки с горячими клавишами — обычные (+0xb2 = 0): Realm (cRealmMenu
+ *  0x8190620), sound / sp верхней полосы (FUN_080bc060), stop / holdpos / patrol (FUN_080c6dc0) 📖; прочие — ❓ не разобраны. */
+const TOGGLE_IDS = ['prov-sator', 'prov-build'] as const;
+function toggledOn(s: ShellState, id: string): boolean {
+  const p = s.screen === 'game' ? s.prov?.panels : undefined;
+  if (!p) return false;
+  if (id === 'prov-sator') return placingCamp(p);
+  if (id === 'prov-build') return p.side.open && p.side.child === 'build';
+  return false;
 }
 
 /** Переход `a` → `b` шлёт сообщение 0x2d — FUN_080befe0 (кнопка текущего вида; она же ставит боковую панель на место без
@@ -76,7 +98,10 @@ export function viewMessage(a: ShellState, b: ShellState, e?: InputEvent): boole
   if (b.screen !== 'game' || !a.prov || !b.prov) return false;
   const fkey = e?.kind === 'key' && e.code >= KEY_F1 && e.code <= KEY_F3 && !(e.code === KEY_F1 && (e.qualifier & SHIFT)) && provKeyRoute(e.qualifier) === 'plain' && !windowsOpen(a.windows); // Alt / Ctrl — не FUN_081e2330 (этап 31, Г1)
   const grid = (c: ShellState['prov']) => !!c?.panels?.side.open && c.panels.side.child === 'build';
-  return a.prov.viewId !== b.prov.viewId || fkey || (!grid(a.prov) && grid(b.prov));
+  // этап 40: лагерь «в руке» — cVOProvince::Notify 0xc5 с параметром ≠ 0 (кнопка sator нажата): mouseState 5, FUN_080befe0
+  // (0x80c07f3) 📖 ✅ c0 pf 108 (клавиша l: button1 ch 1 — тот же AO, что у кнопки вида при входе)
+  const camp = (c: ShellState['prov']) => !!c?.panels && placingCamp(c.panels);
+  return a.prov.viewId !== b.prov.viewId || fkey || (!grid(a.prov) && grid(b.prov)) || (!camp(a.prov) && camp(b.prov));
 }
 
 const RIGHT = 2; // число: правая кнопка мыши (MouseEvent.button; cBigMap::vslot2 — param_2[1] == 2)
