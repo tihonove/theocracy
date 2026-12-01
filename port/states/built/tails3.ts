@@ -5,8 +5,10 @@ import { menOf, type GameState, type Man, type Province } from '../../src/core/i
 import type { BuiltState } from './index.ts';
 import { tradeUnitsAt25 } from './trade.ts';
 import { FB37_STATES } from './feedback-37.ts';
+import { MEN_EXTRA_STATES } from './men-extra.ts';
 
 const PROV_25 = 0x19; // число: провинция 25 (Halls of Freedom)
+const BOSSBLD = 0x26; // число: тип храма (BUILDING_TYPES: Bossbld)
 const SLAVE = 25, SPEARMAN = 1, COMM1 = 10; // число: касты (CASTES)
 const SLAVES_MORE = 40, SPEARMEN_MORE = 150, COMMANDERS_MORE = 10; // число: как консоль эталона (e40-explore, e40-team)
 const p25 = (s: GameState): Province => s.save.game.realm.provinces.items[PROV_25]!;
@@ -60,9 +62,14 @@ export const TAILS3_STATES: readonly BuiltState[] = [
   },
   {
     id: 't40-edu-governor', title: 'Province Info: ящик обучения доступен (школа достроена, наместник включён)',
-    description: 'fb37-school-built (School1 достроена) и governorOn = 1 — ящик обучения касты школы в Province Info доступен ' +
-      '(view/panels/province/info-windows.ts education: governorOn и школа этой касты); ▲ зажатием — квота разгоняется (cVOValueBox, ' +
-      'М2; пределы 0…999999 ✅ память эталона). Наместника-человека нет — только флаг (вид окна его не проверяет) ❓.',
-    build: (s, env) => { const r = FB37_STATES.find(b => b.id === 'fb37-school-built')!.build(s, env); p25(r).governorOn = 1; return r; },
+    description: 'fb37-school-built (School1 достроена, учит касту 0xf) + panels-info-governor (раб — наместник, governorOn = 1) + ' +
+      'храм улучшен (Bossbld upgraded = 1) — ящик обучения касты школы в Province Info доступен (view/panels/province/info-windows.ts ' +
+      'education); ▲ зажатием — квота разгоняется (cVOValueBox, М2; пределы 0…999999 ✅ память эталона). Улучшение храма — правка ' +
+      'поля, не командами ❓.',
+    build: (s, env) => {
+      const r = MEN_EXTRA_STATES.find(b => b.id === 'panels-info-governor')!.build(FB37_STATES.find(b => b.id === 'fb37-school-built')!.build(s, env), env);
+      for (const b of p25(r).buildings) if (b.type === BOSSBLD) b.upgraded = 1;
+      return r;
+    },
   },
 ];
