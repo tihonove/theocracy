@@ -36,8 +36,9 @@ game»); `/?view=realm-help&state=built/t40-realm-army&trade=0&at=192,206` (ок
 `/?view=realm-help&state=built/t40-realm-caravan&trade=0&at=365,171` (ящик груза Tharm1),
 `/?view=realm-help&state=built/t40-realm-route&trade=0&dest=31&at=365,169` (Tharm2).
 
-**Stars3** (второй спрайт вихря, сверен с кадрами эталона): жрец звёзд, кнопка Night Vortex (Home), правый щелчок по земле — у
-вихря поверх тёмной воронки светлое сложение.
+**Stars3** (второй спрайт вихря, сверен с кадрами эталона): в начале партии жреца звёзд нет — смотреть сцену этапа 27
+`/?view=magic-exact&modules=economy=original,combat=original,magic=original,realm=original,ai=original,missions=original&game=pause&cmd=enterProvince:province=25&state=magic/stars3&t=470`
+— у бродящего вихря поверх тёмной воронки (stars3b) светлое сложение (stars3s).
 
 ## Прокрутки и автоповтор (критерии 12, 13, 16)
 1. **Список отрядов**: состояние `built/t40-units-six` → Load → щелчок по отрядам у 25 — список из 6; тянуть бегунок справа
