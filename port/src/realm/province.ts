@@ -68,21 +68,50 @@ export function setBuildingTribe(b: Building, tribe: number): void {
   b.tribe = ALWAYS_NEUTRAL.has(b.type) ? NEUTRAL_BLD_TRIBE : tribe;
 }
 
-/** Перевести человека (и его членов) в список племени `to` (cProvince::vslot47 0x81d1520 — смена племени; из постройки
- *  выводится vslot 0x98) 📖/❓ подробности vslot47 (переход каст, FUN_081bf000) не разобраны. */
-function retribe(m: Man, to: number): void {
-  m.tribe = to;
+const VOID_POS = 0xffff, LEFT_BUILDING = 2, POS_HIGH = 0xf0; // число: место (−1, −1) как u16; voidPosReason 2 «вышел из постройки»; +0xf8 без подклетки
+const SLAVE = 25, NO_LOAD_SHAPE = 0xff; // число: каста раба; +0xb1 «чем нагружен» — ничем (как combat/squad.ts unassignWork)
+
+/** cProvince::vslot36 0x81d2ca0 (LeaveBuilding) вне реального режима (закрытая провинция) 📖: +0xfc := 2, +0x100 := хэндл
+ *  постройки, место (−1, −1) (Man_SetPos), постройка выпускает человека (FUN_081b4220: слот, menInside − 1), +0xe9 := 0.
+ *  ✅ a-annex этапа 41: работники и рабы присоединённой провинции — вне построек, причина 2, +0x100 = бывшая постройка. */
+function leaveBuildingClosed(p: Province, m: Man): void {
+  const b = p.buildings.find(x => x.index === m.building);
+  if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
+  m.voidPosReason = LEFT_BUILDING; m.unk100 = m.building; m.x = VOID_POS; m.y = VOID_POS; m.unkF8 &= POS_HIGH;
   m.building = 0;
 }
 
-/** Province_TransferTribe(prov, from, to): люди племени `from` (лидеры с членами, одиночки) → племени `to`; постройки
- *  племени `from` → `to` (FUN_081b0680) 📖. */
+/** cProvince::vslot61 (снять с работы): место работы — 0, у постройки работы −1 назначенный этой касты 📖 (как
+ *  combat/squad.ts unassignWork — модули друг друга не видят). */
+function unassignWorkClosed(p: Province, m: Man): void {
+  if (!m.workBuilding) return;
+  const b = p.buildings.find(x => x.index === m.workBuilding);
+  if (b && b.assignedMen[m.caste] > 0) b.assignedMen[m.caste]--;
+  m.workBuilding = 0;
+  if (m.caste === SLAVE) m.unkB1 = NO_LOAD_SHAPE;
+}
+
+/** cProvince::vslot45 0x81d3be0 (человек в племя `to`, отряд сохраняется — флаг TransferTribe 0) в закрытой провинции 📖:
+ *  снять с работы, сменить племя — ему и подчинённым. Из постройки выводит только TransferTribe (prov vslot 0x98 —
+ *  командиру после, одиночке до перевода) — у подчинённых постройка остаётся. */
+function retribe(p: Province, m: Man, to: number): void {
+  unassignWorkClosed(p, m);
+  m.tribe = to;
+}
+
+/** Province_TransferTribe(prov, from, to, 0) 0x81d6340 в закрытой провинции: люди племени `from` (командиры с подчинёнными,
+ *  одиночки) → племени `to` как есть, сидящие в постройке выходят (vslot 0x98); постройки племени `from` → `to`
+ *  (FUN_081b0680) 📖. ✅ a-annex этапа 41 (Province_Annex: воины, работники, рабы — касты те же, все вне построек). */
 export function transferTribe(p: Province, from: number, to: number): void {
   if (from === to) return;
   const src = p.men[from], dst = p.men[to];
   if (!src || !dst) return;
-  for (const g of src.groups) { retribe(g.leader, to); for (const m of g.members) retribe(m, to); dst.groups.push(g); }
-  for (const m of src.singles) { retribe(m, to); dst.singles.push(m); }
+  for (const g of src.groups) {
+    retribe(p, g.leader, to); for (const m of g.members) retribe(p, m, to);
+    if (g.leader.building) leaveBuildingClosed(p, g.leader);
+    dst.groups.push(g);
+  }
+  for (const m of src.singles) { if (m.building) leaveBuildingClosed(p, m); retribe(p, m, to); dst.singles.push(m); }
   src.groups = []; src.singles = [];
   for (const b of p.buildings) if (b.tribe === from) setBuildingTribe(b, to);
 }
@@ -146,13 +175,15 @@ function transferTribeChain(s: GameState, p: Province, from: number, to: number,
   for (let g = src.groups[0]; g; g = src.groups[0]) {
     src.groups.shift();
     for (const x of g.members) { src.singles.push(x); if (alive(x)) recalcStats(x, qualityOf(s, from), ctx.params); }
-    retribe(g.leader, to);
+    retribe(p, g.leader, to);
+    if (g.leader.building) leaveBuildingClosed(p, g.leader);
     dst.groups.push({ leader: g.leader, members: [] });
     demoteAll(g.leader);
   }
   for (let m = src.singles[0]; m; m = src.singles[0]) {
     src.singles.shift();
-    retribe(m, to);
+    if (m.building) leaveBuildingClosed(p, m);
+    retribe(p, m, to);
     dst.singles.push(m);
     demoteAll(m);
   }
