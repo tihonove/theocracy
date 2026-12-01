@@ -121,3 +121,29 @@
 | В12 | `think` меняет запас постройки | `src/ai2/province.ts` | `honesty-pass.test.ts` (е) — think / где-то ещё |
 | В13 | сутки Realm дарят кукурузу племени 2 («где-то ещё») | `src/core/step.ts` `dailyTasks` | `honesty-pass.test.ts` (е) — где-то ещё |
 | В14 | кадр вида без защиты от наложения (каждый шаг заново грузит файлы) | `ai2-lab.ts` `ai2View` | e2e `tests/e2e/ai2-lab.spec.ts` (ERR_INSUFFICIENT_RESOURCES в консоли) |
+
+## Кусок Г (2026-12-01): голод — после первого захода валидатора
+
+Портили временным скриптом (замена строки → `npx vitest run <тест> --maxWorkers=2` → возврат; в git не кладётся). Все —
+красные; после возврата зелёные.
+
+| № | Мутация | Где | Что упало |
+|---|---|---|---|
+| Г1 | Х-1б выключено: и в голод — по носильщику в каждую постройку еды | `src/ai2/labour.ts` | `rules.test.ts` — Х-1б |
+| Г2 | Х-2а выключено: стройка еды в голод — до `CONSTRUCTION_SLAVES` | `labour.ts` `constructionCrews` | `rules.test.ts` — Х-2а |
+| Г3 | ученик только в первую школу (`break` после неё) | `labour.ts` | `rules.test.ts` — Х-3 «все школы» |
+| Г4 | школы не по сроку обучения, а по номеру | `labour.ts` | `rules.test.ts` — Х-3 «все школы» |
+| Г5 | `wantedCaste` без `pending` (школы учат одного и того же) | `labour.ts` | `rules.test.ts` — Х-3 «все школы» |
+| Г6 | Х-3а выключено: в голод всегда земледельцы | `labour.ts` `wantedCaste` | `rules.test.ts` — Х-3а |
+| Г7 | Х-4в выключено: без складов мастера добычи не ставятся | `labour.ts` | `rules.test.ts` — Х-4в |
+| Г8 | Х-5а: несколько строек еды и без рабов без дела | `src/ai2/build.ts` `planBuild` | `rules.test.ts` — Х-5а «строек еды до FOOD_CONSTRUCTIONS» |
+| Г9 | Х-5а: тип еды не по выработке (`foodYield`), а по порядку | `build.ts` | `rules.test.ts` — Х-5а «тип еды» |
+| Г10 | Х-5б: склад не раньше всех цепочек | `build.ts` | `rules.test.ts` — Х-5б |
+| Г11 | Х-5б: склад только «по карману» | `build.ts` | `rules.test.ts` — Х-5б |
+| Г12 | Х-5в выключено: в голод больница не строится | `build.ts` `chainNeeded` | `rules.test.ts` — Х-5в |
+| Г13 | Х-5б: склад не самый дешёвый | `build.ts` | `rules.test.ts` — Х-5б |
+| Г14 | знание правил: срок обучения 1 сутки у всех (`learnDays`) | `src/registry.ts` `AI2_RULES` | `rules.test.ts` — Х-3 «все школы» |
+| Г15 | лучшая игра без рождений | `scripts/ai2-bound.ts` | `tests/ai2/bound.test.ts` — «без еды и без рук…» |
+| Г16 | строгая строка Г-1: все годы — числа 1-го | `scripts/ai2-scenarios-lib.ts` `strictText` | `bound.test.ts` — strictText |
+| Г17 | лучшая игра: голодный не теряет здоровья | `scripts/ai2-bound.ts` | `bound.test.ts` — «без еды и без рук…» |
+| Г18 | Х-4а выключено: носильщик — по порядку, а не сначала добыче с мастером | `labour.ts` `extractionCrews` | `rules.test.ts` — Х-4а |
