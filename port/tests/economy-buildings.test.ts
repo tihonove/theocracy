@@ -15,6 +15,7 @@ const doc = readFileSync(resolve(import.meta.dirname, '../../stages/4-balance/ou
 const num = (c: string): number | null => { const m = /^\(?(\d+)/.exec(c.trim()); return m ? Number(m[1]) : null; };
 const rows = doc.split('\n').filter(l => /^\| \d+ \| /.test(l)).map(l => l.split('|').slice(1, -1).map(x => x.trim()));
 
+const CTOR_ROOM: Record<string, number> = { Tent: 500, RoadStone_N: 50000, RoadStone_S: 50000, RoadStone_W: 50000, RoadStone_E: 50000 }; // число: литералы конструкторов (0x827af40, cBld_RoadStone)
 describe('construction.md: цена, места, вместимость, сроки всех типов', () => {
   it('в таблице все строки типов', () => { expect(rows.length).toBeGreaterThan(50); });
   for (const r of rows) {
@@ -25,7 +26,8 @@ describe('construction.md: цена, места, вместимость, сро�
       expect(cost[R.wood], 'дерево').toBe(num(r[2]) ?? 0);
       expect(cost[R.stone], 'камень').toBe(num(r[3]) ?? 0);
       expect(cost[R.jewel], 'драгоценности').toBe(num(r[4]) ?? 0);
-      expect(roomOf(type, P), 'мест').toBe(num(r[5]) ?? 0);
+      // этап 39 (В): у Tent и RoadStone_* мест нет в selap («—» в таблице) — литералы конструкторов cBld_Tent 500, cBld_RoadStone 50000
+      expect(roomOf(type, P), 'мест').toBe(CTOR_ROOM[BUILDING_TYPES[type]] ?? num(r[5]) ?? 0);
       const cap = /не читается/.test(r[6]) ? 0 : num(r[6]) ?? 0;
       expect(capacityOf(type, P), 'склад').toBe(cap);
       if (!/^\(/.test(r[7]) && num(r[7]) !== null) expect(finishInDays(cost, cost, 8, 0, P), '8 рабов').toBe(num(r[7])); // число: 8 рабов — столбец таблицы
