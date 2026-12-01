@@ -15,7 +15,7 @@ import type { Command } from '../core/index.ts';
 import type { Session } from '../lab/session.ts';
 import type { LabView } from '../lab/views.ts';
 import { portFrameOf } from '../lab/battle-exact.ts';
-import { applySpawn, parseMagicRecord, portSpells, recordSpells, type MagicRecord } from '../lab/magic-exact.ts';
+import { applyPoke, applySpawn, parseMagicRecord, portSpells, recordSpells, type MagicRecord } from '../lab/magic-exact.ts';
 import { attachBattle, battleExactFrame, battleExactHtml, battleProvince, loadBattleRecord, type BattleLab } from './battle-exact-lab.ts';
 import { provinceLabOpts } from './lab-views.ts';
 
@@ -35,6 +35,7 @@ export function replayObserver(rec: MagicRecord): (s: Session) => void {
     const f = portFrameOf(s.state, rec.prov);
     if (f < 0) return;
     for (const sp of rec.spawns) if (sp.frame === f) applySpawn(s.state, rec.prov, sp, { params: s.params, rng: s.state.rng.main, emit: () => {} });
+    for (const k of rec.pokes ?? []) if (k.frame === f) applyPoke(s.state, rec.prov, k); // этап 41: hp := 0 (подмостки эталона)
     for (const i of rec.inputs) {
       if (i.frame !== f) continue;
       if (!s.cmds.some(c => c.tick === s.ticks && sameCmd(c.cmd, i.cmd))) s.cmds.push({ tick: s.ticks, cmd: i.cmd });
