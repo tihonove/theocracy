@@ -11,3 +11,6 @@
 `fb39b-owner-tent`, `fb39b-owner-road`, `fb39b-site-8`, `fb39b-farm-inside`, `fb39c-mitem`, `fb39c-hut`, `fb39c-esc-site`.
 
 Браузерные тесты: `cd port && npx playwright test feedback-39 feedback-37-game` (сам поднимает серверы; порт — `E2E_PORT`).
+
+Мутации (правка → тест): сплошной проход — `stages/39-province-enter/src/mutate_a.py`, `mut-b.py`, `mutate_c.py`; таблицы — `mutations-a.md`, `mutations-b.md`, `mutations-c.md`.
+Вердикт валидатора: [`validation.md`](validation.md) — три захода (14, 15, 15 из 16); не пройден критерий 3 (мутации).
