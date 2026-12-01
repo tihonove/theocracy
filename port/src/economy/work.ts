@@ -404,7 +404,7 @@ const STAGES = 2; // число: FUN_081b7c40 — стадия ⌊2·Rnd⌋ ≠ 
 /** cBuilding::vslot7 AddMan 0x81b40d0 📖: menInside < room — в первое свободное место списка людей, menInside + 1. */
 export function addMan(b: Building, m: Man, ctx: SimContext): boolean {
   if (!(b.menInside < roomOf(b.type, ctx.params))) return false;
-  if (!b.workers.includes(m.index)) b.workers.push(m.index);
+  b.workers.push(m.index); // у оригинала проверки «уже в списке» нет (0x81b40d0); вход — только не из постройки (vslot35: Fatal)
   b.menInside++;
   return true;
 }

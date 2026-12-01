@@ -251,7 +251,7 @@ export function initialLeaveOrders(): Map<number, readonly number[]> {
  *  до него начальным был порядок построения (допущение, закрыто этапом 39). */
 export function leaveOrder(s: GameState, type: number): number[] {
   const o = (s.leaveOrder ??= {}), k = leaveListKey(type);
-  return (o[k] ??= [...(initialLeaveOrders().get(k) ?? leavePositions(type).map((_, i) => i))]);
+  return (o[k] ??= [...initialLeaveOrders().get(k)!]); // LEAVE_STATIC_INIT — списки всех типов (камни — один; тест feedback-50-k)
 }
 
 /** cBuildingLeavePositions::Mix FUN_081b0410 (Place): при n > 1 — n раз взять случайный (ROUND(0 + Rnd()·осталось),
