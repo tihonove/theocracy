@@ -35,6 +35,8 @@ export interface ManWork {
   /** Длина текущей анимации +0x121 (endFrame): у идущего — E, у стоящего — анимация стояния касты (шов animLength);
    *  нет — ещё не считана (этап 50: ворота логики cMan::Process). */
   end?: number;
+  /** Цель выдана в этом кадре — новый приказ (Man_CmdToBuilding / FUN_080a85d0): шов stepToward начинает путь заново. */
+  order?: boolean;
   /** Скорость шага (+0x166), считается перед шагом (Man_UpdateSpeed). */
   speed: number;
   /** «Выйти из здания» (userCmd 5). */
@@ -298,9 +300,8 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
   const w = workOf(m);
   w.goal = null;
   if (m.caste === C.Slave && w.cmd && w.cmd.stage === 0 && b.index === w.cmd.target) {
-    w.cmd.stage = 1; m.unkB1 = SHAPE[w.cmd.res2]; // FUN_08250cd0: не входит, обратно
-    w.goal = { building: m.workBuilding ?? 0 };
-    return;
+    w.cmd.stage = 1; m.unkB1 = SHAPE[w.cmd.res2]; // FUN_08250cd0: не входит; TryStep → Man_GoToWork — простой, обратно
+    return; //  выдаст vslot52 в кадр ворот (этап 50, п. 13 ✅ c/walk)
   }
   if (m.caste === C.Slave && b.index === m.workBuilding) { // FUN_08250d40 → Building_DispatchCarriersFor 0x81b7110
     w.cmd = null; m.unkB1 = SHAPE[RES_NONE];
@@ -309,7 +310,9 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
       const x = menOfProvince(p).get(idx);
       if (x && x.caste === C.Slave && x.workBuilding === b.index && q < b.assignedMen[C.Slave]) q++;
     }
-    if (b.assignedMen[C.Slave] <= q && sendCarrier(p, b, m)) { w.leave = false; w.goal = { building: w.cmd!.target }; return; }
+    // команда есть (FUN_08250d40 → 1) — TryStep → Man_GoToWork: простой, к цели пойдёт по vslot52 в кадр ворот (этап 50, п. 13 ✅
+    // c/walk: 976 у 629 — кадр 17 mode 6, цель 468)
+    if (b.assignedMen[C.Slave] <= q && sendCarrier(p, b, m)) { w.leave = false; return; }
   }
   enterBuilding(b, m, ctx);
 }
@@ -332,6 +335,7 @@ function think(st: GameState, province: number, p: Province, m: Man, ctx: SimCon
   if (w.goal) return;
   if (w.cmd) w.goal = { building: w.cmd.stage === 0 ? w.cmd.target : m.workBuilding ?? 0 };
   else if (m.workBuilding) w.goal = { building: m.workBuilding };
+  if (w.goal) w.order = true; // Man_CmdToBuilding: приказ — путь заново (mode 1 status 3)
 }
 
 /** Один кадр человека (cMan::Process 0x80a0c60, часть экономики): шаг анимации, затем, когда шаг кончился, — логика и
@@ -357,7 +361,9 @@ function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: Sim
   const b = 'building' in g ? buildingByIndex(p, g.building) : null;
   if ('building' in g && (!b || isDemolished(b))) { w.goal = null; return; }
   const to = b ? centerOf(b) : (g as { x: number; y: number });
-  const dir = ctx.stepToward?.(st, province, m, b ? { building: b.index } : to) ?? moveToward({ x: m.x, y: m.y }, to); // шов ядра (этап 8)
+  const order = w.order ? { order: true as const } : {};
+  w.order = false;
+  const dir = ctx.stepToward?.(st, province, m, b ? { building: b.index, ...order } : { ...to, ...order }) ?? moveToward({ x: m.x, y: m.y }, to); // шов ядра (этап 8)
   if (dir === STEP_WAIT) return;
   if (dir < 0) { if (b) arrive(p, m, b, ctx); else w.goal = null; return; }
   const [dx, dy] = DIRS[m.y & 1][dir];
@@ -387,7 +393,7 @@ export function goToWork(_st: GameState, _province: number, m: Man): void {
 export function sendToCell(_st: GameState, _province: number, m: Man, cell: { x: number; y: number }): void {
   const w = workOf(m);
   if (m.building !== 0) w.leave = true;
-  w.goal = { x: cell.x, y: cell.y };
+  w.goal = { x: cell.x, y: cell.y }; w.order = true;
 }
 
 /** Кадр людей экономики открытой провинции: работники (cWorker) всех племён, живые и на карте или в здании 📖. */

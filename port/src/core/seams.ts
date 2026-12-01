@@ -268,8 +268,9 @@ export interface SpellBody {
 /** Числа tribe%d.dsc по порядку файла (@loaders/formats/dsc.ts TRIBE_FIELDS): [25] — мир за провинцию, [26] — союз. */
 export type TribeDescr = readonly number[];
 
-/** Цель шага: клетка людей или здание (хэндл Building.index). */
-export type StepGoal = { x: number; y: number } | { building: number };
+/** Цель шага: клетка людей или здание (хэндл Building.index). `order` — цель выдана в этом кадре приказом (Man_CmdToBuilding,
+ *  FUN_080a85d0): прежний путь сброшен, запрос заново, даже если цель та же (этап 50). */
+export type StepGoal = ({ x: number; y: number } | { building: number }) & { order?: true };
 /** Ответ stepToward «стоять в этом кадре» (ждёт путь, поворачивается, упёрся). Направление 0…7 — шагнуть; −1 — дошёл
  *  (точка); null — шов не может (нет карты). */
 export const STEP_WAIT = -2; // число: код ответа шва (не направление 0…7 и не −1)

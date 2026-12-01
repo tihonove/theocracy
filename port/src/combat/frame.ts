@@ -329,7 +329,7 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
   // cWorker::vslot52 0x80b3000 📖: простой (mode 6, status 0xd) → Man_CmdToBuilding (mode 1) — цель выдаётся заново. Выданная
   // цель живёт в mode 1 (здание) / 0 (точка); mode 6 значит, что её сняли (Man_GoToWork → FUN_080aa400, напр. «стоп»: цель-точка
   // уже (−1, −1)) — выдать снова, а не искать путь к (−1, −1) в mode 6 (этап 20, combat-route-minus1)
-  if (mv.goalKey !== key || rt.mode === MODE.rest) {
+  if (goal.order || mv.goalKey !== key || rt.mode === MODE.rest) {
     clearRoute(mv); dequeue(c.p, m, true);
     mv.goalKey = key; mv.rsDir = 8; mv.findRouteCounter = 0; // число: rsDir 8 — нет
     rt.mode = bld ? MODE.toBuilding : MODE.move;
