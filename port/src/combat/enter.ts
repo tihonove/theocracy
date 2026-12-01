@@ -162,11 +162,7 @@ export function replaceToSmallMap(g: MenGrid, m: Man, c: MoveCtx | null): void {
  *  Не нашлось — начальная клетка. */
 function smallMapSearch(g: MenGrid, from: Cell, fits: (c: Cell) => boolean): Cell {
   const ok = (x: number, y: number) => inMap(g, x, y) && passable(g.map[mapIndex(g, x, y)]);
-  let st: Cell | null = ok(from.x, from.y) ? from : null;
-  for (let r = 1; !st && r < RING_LIMIT; r++) {
-    let q = { x: from.x - r, y: from.y };
-    for (const d of RING_SIDES) for (let i = 0; i < 2 * r && !st; i++) { if (ok(q.x, q.y)) st = q; else q = step(q.x, q.y, d); } // число: 2r шагов на сторону
-  }
+  const st = smallMapStart(g, from);
   if (!st) return from;
   const dist = new Map<number, number>();
   const cost = (q: Cell) => { if (!ok(q.x, q.y)) return -1; return dist.get(mapIndex(g, q.x, q.y)) ?? FREE_COST; };
@@ -189,6 +185,17 @@ function smallMapSearch(g: MenGrid, from: Cell, fits: (c: Cell) => boolean): Cel
   return st;
 }
 const FREE_COST = 0x7fff; // число: «не посещено» сетки расстояний cRouteSearchTD
+/** FUN_081525c0 (начало волны FUN_081529f0) 📖: сама клетка карты, если тип годен (DAT_084c9320), иначе первая годная на
+ *  кольцах r = 1, 2, … от (x − r, y) по 2r шагов направлениями 1, 3, 5, 7 (проверка — до шага); нет — null. */
+export function smallMapStart(g: MenGrid, from: Cell): Cell | null {
+  const ok = (x: number, y: number) => inMap(g, x, y) && passable(g.map[mapIndex(g, x, y)]);
+  let st: Cell | null = ok(from.x, from.y) ? from : null;
+  for (let r = 1; !st && r < RING_LIMIT; r++) {
+    let q = { x: from.x - r, y: from.y };
+    for (const d of RING_SIDES) for (let i = 0; i < 2 * r && !st; i++) { if (ok(q.x, q.y)) st = q; else q = step(q.x, q.y, d); } // число: 2r шагов на сторону
+  }
+  return st;
+}
 
 const isExitBuilding = (b: Building): boolean => EXIT_TYPES.has(BUILDING_TYPES[b.type] ?? ''); // vslot34 = 1: cBld_Tent, cBld_RoadStone
 const EXIT_TYPES = new Set(['Tent', 'RoadStone_N', 'RoadStone_S', 'RoadStone_W', 'RoadStone_E']);
