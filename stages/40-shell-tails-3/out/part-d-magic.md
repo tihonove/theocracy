@@ -138,4 +138,8 @@
 4. **Home** (White Wind) и правый щелчок по земле — заклинание в клетку; **End** (Skin of Stone) и правый по земле — жрец просто идёт.
 5. То же в ближнем виде (F1) — так же; два выделенных жреца колдуют оба.
 
-e2e — `port/tests/e2e/tails3-far-spell-game.spec.ts` (`E2E_PORT=5192 npx playwright test tests/e2e/tails3-far-spell-game.spec.ts --project=dev --workers=1`) — 1 из 1.
+e2e — `port/tests/e2e/tails3-far-spell-game.spec.ts` (`E2E_PORT=5192 npx playwright test tests/e2e/tails3-far-spell-game.spec.ts --project=dev --workers=1`) —
+3 из 3 подряд (`--repeat-each=3`): End/Home по земле (manMove / manMove + cast в ту же клетку), заново Load → Insert по врагу
+(manMove + cast по врагу под курсором; объект Moon1 создан и встал в ufoList). Не сломаны: `feedback-hit-game` (замечания 11, 12 —
+приказы в дальнем виде), `magic-lab.spec.ts` — 4 из 4 (строка действия теперь «manMove, cast: исполнено» — по FUN_081e0510, правка
+теста этапа 9 записана в его «Входящие»).

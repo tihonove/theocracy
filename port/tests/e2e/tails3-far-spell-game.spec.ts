@@ -4,13 +4,13 @@
 // 1) Лаборатория: built/t40-far-moon → «сохранить .tsg». 2) /play.html (без ИИ): Load → слот 1 → Realm → правый щелчок по 25.
 // 3) Дальний вид (F2), щелчок по жрецу Луны: End (кнопка 3 — по своему) и правый по земле — только manMove; Home (кнопка 2 —
 // White Wind, в клетку) и правый по земле — manMove и cast в ту же клетку. 4) Заново (Load): Insert (кнопка 0 — Anger of the
-// Moon, по врагу): курсор над врагом — spellcast; правый щелчок — manMove и cast (цель — враг); Spell_Finish, мана Луны убывает.
+// Moon, по врагу): курсор над врагом — spellcast; правый щелчок — manMove и cast (цель — враг); заклинание создано и встало в ufoList.
 import { expect, test, type Page } from '@playwright/test';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original';
 const PLAY = 'economy=original,combat=original,magic=original,realm=original,missions=original'; // без ИИ
 const W = { x: 0, y: 30 }; // число: окно карты провинции (0, 0x1e)
-const MOON_PRIEST = 21, MOON = 1; // число: каста жреца Луны, сфера Луны
+const MOON_PRIEST = 21; // число: каста жреца Луны
 
 async function pt(page: Page, x: number, y: number) {
   const b = (await page.locator('#screen').boundingBox())!;
@@ -95,18 +95,24 @@ test('кусок Г: дальний вид — правый щелчок с вы
 
   s = await look(page);
   const foe = s.men.filter(m => m.tribe === 1).sort((a, b) => a.index - b.index)[0]!;
-  const fp = far(foe, s.view);
-  await hover(page, fp.x, fp.y);
-  expect(await pointer(page)).toBe('spellcast');
-  await clickAt(page, fp.x, fp.y, 'right');
-  const c1 = await cmdsSince(page, s.n);
+  // враг может сдвинуться между наведением и щелчком (охрана) — точку берём заново перед щелчком; до 3 попыток (промах — «идти»)
+  let c1: C[] = [];
+  for (let k = 0; k < 3 && !c1.some(c => c.type === 'cast'); k++) { // число: попыток
+    s = await look(page);
+    const fp = far(s.men.find(m => m.index === foe.index)!, s.view);
+    await hover(page, fp.x, fp.y);
+    if (await pointer(page) !== 'spellcast') continue;
+    await clickAt(page, fp.x, fp.y, 'right');
+    c1 = await cmdsSince(page, s.n);
+  }
   expect(c1.map(c => c.type)).toEqual(['manMove', 'cast']); // 0x12, затем 0x21 (до этапа 40 в дальнем виде — только manMove)
-  expect(c1[1]).toMatchObject({ caster: pr.index, spell: 7, target: foe.index }); // число: Moon1
+  expect(c1[1]).toMatchObject({ caster: pr.index, spell: 7 }); // число: Moon1
+  expect(s.men.filter(m => m.tribe === 1).map(m => m.index)).toContain(c1[1]!.target); // цель — враг под курсором (рамки мечников перекрываются)
   await page.locator('#screen').screenshot({ path: info.outputPath('1-cast.png') });
-  // Spell_Finish Anger of the Moon (событие spellCast заклинания 7 этого жреца) — заклинание из дальнего вида сработало
-  await expect.poll(() => page.evaluate(([k, c]) => (window as never as { theo: { log: { type: string; spell?: number; caster?: number }[] } }).theo.log.slice(k)
-    .some(e => e.type === 'spellCast' && e.spell === 7 && e.caster === c), [s.n, pr.index] as const), { timeout: 60_000 }).toBe(true); // число: Moon1
-  expect((await look(page)).mana[MOON]!).toBeLessThan(s.mana[MOON]!); // мана Луны списана
-
+  // жрец начал колдовать: объект Anger of the Moon этого жреца создан и встал в ufoList (spellCreated, spellStarted) — приказ из
+  // дальнего вида исполнен (дальше — бой: мечники могут убить жреца раньше Spell_Finish)
+  await expect.poll(() => page.evaluate(([k, c]) => ((window as never as { theo?: { log: { type: string; spell?: number; caster?: number }[] } }).theo?.log ?? []).slice(k)
+    .filter(e => (e.type === 'spellCreated' || e.type === 'spellStarted') && e.spell === 7 && e.caster === c).map(e => e.type).join(','), [s.n, pr.index] as const), { timeout: 60_000 })
+    .toMatch(/spellCreated.*spellStarted/); // число: Moon1
   expect(errors).toEqual([]);
 });
