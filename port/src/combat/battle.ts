@@ -3,7 +3,7 @@
 // итогов cVOBattleStat, флаг выхода из провинции +0x40aad), решение о капитуляции и переход племени. Смена владельца и
 // переход людей — capture.ts; GAME OVER — ядро (core/gameend.ts) при выходе в Realm. Пометки: ✅ эталон / 📖 код / ❓.
 
-import { rndScaled, type Man, type ManList } from '../core/index.ts';
+import { rndScaled, type GameState, type Man, type ManList } from '../core/index.ts';
 import { isAlive } from './fighter.ts';
 import { isFighter } from './formulas.ts';
 import { provLive, type BattleState, type BattleSummary } from './live.ts';
@@ -31,7 +31,13 @@ export interface BattleHooks {
   transfer?(from: number, to: number): void;
   /** Конец боя: Province_ChangeOwner / FUN_081c94c0 / окно итогов (FUN_081d85d0). */
   end?(b: BattleState): void;
+  /** Миссии провинции (prov+0x40aa4 ≠ 0): слот 13 MissionList_AllowAutoBattle и слот 14 MissionList_AllSlot14 — можно ли сдаться
+   *  врагу / игроку (шаг 16 cProvince::Do 0x81dad36, 0x81dad5e, 0x81dae1d). Нет — разрешено (провинция без миссий). Этап 41. */
+  allow?: { autoBattle(): boolean; surrender(): boolean };
 }
+
+/** Запрос к обработчику миссий для боя (модуль боя миссий не видит — подставляет реестр: missions allowAutoBattle/allowSurrender). */
+export interface MissionGate { autoBattle(s: GameState, province: number): boolean; surrender(s: GameState, province: number): boolean }
 
 /** FUN_08147e70: в списке племени есть живой (подчинённые — только при живом командире) 📖. */
 export function anyAlive(l: ManList | undefined): boolean {
@@ -146,18 +152,26 @@ export function surrenderFrame(c: MoveCtx, hooks: BattleHooks = {}): void {
     if (t !== player && alive > best) { best = alive; main = t; }
   }
   if (best === 0) return;
-  let loser: number;
-  if (sum.e[3] === 0) loser = main; // миссия (MissionList_AllowAutoBattle) — этап 12 ❓
-  else if (sum.p[3] === 0) loser = player;
-  else {
-    if (main === SPAIN) return;
-    if (surrenderRatio(sum.p, sum.e) < surrenderThreshold(strong)) return;
-    loser = main;
-  }
+  const loser = surrenderLoser(sum, main, player, strong, hooks.allow);
+  if (loser === null) return;
   const winner = loser === player ? main : player;
   c.emit?.({ type: 'surrender', province: c.province, from: loser, to: winner });
   if (hooks.transfer) hooks.transfer(loser, winner);
   else transferTribe(c, loser, winner, true); // Province_TransferTribe(this, …, 1): «Enemy surrenders.» / «Player surrenders.»
+}
+
+/** Кто сдаётся (шаг 16 cProvince::Do 0x81dad20…0x81daee0) 📖: бойцов у врага нет — враг, если миссии провинции разрешают
+ *  авторасчёт (слот 13); у игрока нет — игрок, если разрешают сдачу (слот 14); иначе к перевесу: испанцы не сдаются, миссия
+ *  без авторасчёта — сдачи нет, R ≥ порога — враг. null — никто. ✅ этап 41 b-m11w (М11: жрец Teotitlan не сдался).
+ *  `sum` — [ΣHP, ΣATT, ΣDEF, N] бойцов игрока `p` и врагов `e`; `allow` — нет: провинция без миссий. */
+export function surrenderLoser(sum: { p: readonly number[]; e: readonly number[] }, main: number, player: number, strong: boolean,
+  allow?: BattleHooks['allow']): number | null {
+  if (sum.e[3] === 0 && (!allow || allow.autoBattle())) return main;
+  if (sum.p[3] === 0 && (!allow || allow.surrender())) return player;
+  if (main === SPAIN) return null;
+  if (allow && !allow.autoBattle()) return null;
+  if (sum.e[3] === 0 || sum.p[3] === 0) return null; // у оригинала сюда не доходит (слоты 13/14 миссий одни и те же) ❓
+  return surrenderRatio(sum.p, sum.e) < surrenderThreshold(strong) ? null : main;
 }
 
 /** Перевес R капитуляции (cProvince::Do 0x81da420, ai.md §9) по суммам бойцов [ΣHP, ΣATT, ΣDEF, N] игрока `p` и врагов `e`
