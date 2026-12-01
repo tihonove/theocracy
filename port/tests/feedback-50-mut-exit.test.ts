@@ -43,7 +43,7 @@ describe('этап 50 (М): ReplaceToSmallMap — волна ищет клетк
   });
   it.each([
     [18, 30, 23, 40], [27, 30, 22, 40], // число: клетки карты — откуда и куда (поле 100 × 200 без помех)
-  ] as const)('без помех: (%i, %i) → (%i, %i) — порядок соседей волны FUN_081529f0 (нечётные 7, 5, 3, 1; чётные 6, 4, 2, 0) 📖', (X, Y, TX, TY) => {
+  ] as const)('без помех: (%i, %i) → (%i, %i) — итог волны FUN_081529f0 (стек, нечётные 7, 5, 3, 1 +1; чётные 6, 4, 2, 0 +2) 📖, эталоном не сверен', (X, Y, TX, TY) => {
     const f = field(100, 200), c = mapCellCenter(X, Y), m = put(f, 'Swordsman', c.x, c.y); // число: клеток карты
     replaceToSmallMap(gridFor(f.s, f.province, f.world.terrain)!, m, null);
     expect(manToMapCell(m.x, m.y)).toEqual({ x: TX, y: TY });

@@ -87,7 +87,7 @@ describe('этап 50 (М): FUN_081b7c40 — место выхода и длин
     const { s, b, slaves } = carrier();
     const m = slaves[0];
     m.unkF8 = 0xa5; // число: старшие биты 0xa0
-    m.work = { cmd: null, goal: { building: 1 }, stepAcc: 0, frame: 0, speed: 0, leave: true } as never; // число: прежняя цель
+    (m as { work: unknown }).work = { cmd: null, goal: { building: 1 }, stepAcc: 0, frame: 0, speed: 0, leave: true }; // число: прежняя цель
     expect(takeWorker(s, HOME, b, m, cellsAll, ctxOf(ROUTE))).toBe(true);
     expect([m.unkF8 & 0xf0, m.work!.goal, m.work!.leave]).toEqual([0xa0, null, false]); // число: старшие биты
   });
