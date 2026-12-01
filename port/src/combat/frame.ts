@@ -342,7 +342,10 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
   if (rt.status === STATUS.needRoute || rt.status === STATUS.needRouteBld || rt.status === STATUS.stand) {
     if (rt.status === STATUS.stand) rt.status = bld ? STATUS.needRouteBld : STATUS.needRoute;
     if (!needRoute(c, m)) return wait;
+    // cMan::Process mode 1 status 3 (mode 0 status 1): путь пришёл — status 2 (0) и break; идти — со следующего кадра 📖, ✅ a/s3,
+    // c/walk (этап 50, п. 13: status 3 → 2 через кадр, поворот — в кадре после)
     rt.status = bld ? STATUS.walkBld : STATUS.walk;
+    return wait;
   }
   let dir = -1;
   // TryStep без переноса (шагает экономика): свободна или след цели — шаг; иначе обход у грубого пути

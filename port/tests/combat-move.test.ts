@@ -218,6 +218,9 @@ describe('шов ядра stepToward / manOrdered (замена moveToward эк�
     frame(f); // очередь обслуживается в кадре боя
     expect(driven(m)).toBe(false);
     expect(ordered(m)).toBe(false);
+    // этап 50, п. 13 (✅ a/s3): путь пришёл — status 1 → 0, в этом кадре не идёт (cMan::Process: break); шаг — в следующем
+    expect(stepToward(f.s, f.province, m, { x: 32, y: 30 }, ctx)).toBe(STEP_WAIT);
+    expect(liveOf(m).rt.status).toBe(STATUS.walk);
     expect(stepToward(f.s, f.province, m, { x: 32, y: 30 }, ctx)).toBe(2);
     m.x = 32;
     expect(stepToward(f.s, f.province, m, { x: 32, y: 30 }, ctx)).toBe(-1);
@@ -232,6 +235,7 @@ describe('шов ядра stepToward / manOrdered (замена moveToward эк�
     const ctx = sctx(f), goal = { x: 36, y: 30 };
     expect(stepToward(f.s, f.province, m, goal, ctx)).toBe(STEP_WAIT);
     frame(f);
+    expect(stepToward(f.s, f.province, m, goal, ctx)).toBe(STEP_WAIT); // этап 50: status 1 → 0 — кадр без шага
     expect(stepToward(f.s, f.province, m, goal, ctx)).toBe(2);
     frame(f, [{ type: 'manStop', tribe: 0, province: f.province, men: [m.index] }]);
     const mv = liveOf(m).mv, rt = liveOf(m).rt;
