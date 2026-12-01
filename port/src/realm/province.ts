@@ -161,6 +161,16 @@ function cloneClosed(s: GameState, p: Province, old: Man, caste: number, ctx: Si
  *  распадается (vslot 0xbc с keepSquad = 0: подчинённые — в конец одиночек `from`, пересчёт без процентов командира), командир
  *  → `to`, затем понижается «до упора» (пока жив и vtable +0xe0 ≠ '*' — Man_CloneAsCaste); затем одиночки так же; постройки
  *  `from` → `to` — у вызывающего (changeOwner). Мёртвые (призраки) переходят без понижения. */
+/** Province_TransferTribe(prov, from, to, flag) 0x81d6340 для Realm (автобой 0x81eb450 / 0x81eb0f0 — флаг 1 📖, этап 41): закрытая
+ *  провинция с флагом — понижение «до упора» (transferTribeChain), иначе — перенос в список без понижения; открытую с флагом ведёт
+ *  модуль боя только целиком (ChangeOwner — BattleOps.changeOwnerMen), отдельное племя — без понижения ❓. */
+export function transferTribeFlag(s: GameState, prov: number, from: number, to: number, ctx: SimContext, chain: boolean): void {
+  const p = s.save.game.realm.provinces.items[prov];
+  if (!p) return;
+  const closed = !(s.screen.kind === 'province' && s.screen.province === prov);
+  if (chain && closed) transferTribeChain(s, p, from, to, ctx); else transferTribe(p, from, to);
+}
+
 function transferTribeChain(s: GameState, p: Province, from: number, to: number, ctx: SimContext): void {
   if (from === to) return;
   const src = p.men[from], dst = p.men[to];

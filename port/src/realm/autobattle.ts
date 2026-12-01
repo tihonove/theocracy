@@ -10,7 +10,7 @@ import { rndScaled, specialCell, type GameState, type Man, type ManList, type Pr
 import { isFighter, isHighPriest, isPriestLike, C } from './castes.ts';
 import { alive, CMD, newCmd, newUnit } from './model.ts';
 import { NEUTRAL } from './route.ts';
-import { changeOwner, transferTribe } from './province.ts';
+import { changeOwner, transferTribeFlag } from './province.ts';
 import { park, takeIntoUnit, type RealmCtx } from './units.ts';
 import { TRIBE_ITEMS } from './diplomacy.ts';
 
@@ -189,13 +189,14 @@ export function emulatedBattle(rc: RealmCtx, prov: number): number {
   } while (mine && theirs);
   killLoneJaguars(s, p, rc.ctx);
   if (mine && !theirs) {
-    for (let t = 0; t < TRIBE_ITEMS; t++) if (t !== player) transferTribe(p, t, player);
-    changeOwner(s, prov, player, rc.ctx, rc.dirty);
+    // Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) — с понижением «до упора» (0x81eb329/0x81eb348) 📖 этап 41
+    for (let t = 0; t < TRIBE_ITEMS; t++) if (t !== player) transferTribeFlag(s, prov, t, player, rc.ctx, CHAIN);
+    changeOwner(s, prov, player, rc.ctx, rc.dirty, CHAIN);
   } else if (!mine && theirs) {
     let w = strongestEnemy(p, player);
     if (w === NONE) w = NEUTRAL;
-    transferTribe(p, player, w);
-    changeOwner(s, prov, w, rc.ctx, rc.dirty);
+    transferTribeFlag(s, prov, player, w, rc.ctx, CHAIN);
+    changeOwner(s, prov, w, rc.ctx, rc.dirty, CHAIN);
   }
   // особая клетка карты есть (тайл 0x2aa/0x299) — люди игрока остаются «без места»; нет — уходят отрядом в город провинции.
   const t = rc.ctx.terrain?.(prov);
@@ -208,6 +209,7 @@ export function emulatedBattle(rc: RealmCtx, prov: number): number {
   rc.ctx.emit({ type: 'autobattle', province: prov, kind: 'emulate', turns, won: mine && !theirs });
   return turns;
 }
+const CHAIN = true; // TransferTribe / ChangeOwner автобоя — с флагом 1 (Province_EmulatedBattle / Province_EmulatedEscape) 📖
 const VOID = 0xffff; // число: клетка «без места» (Man_SetPos(−1, −1) → u16)
 function menOfTribe(p: Province, t: number): Man[] {
   const a: Man[] = [];
@@ -248,7 +250,7 @@ export function emulatedEscape(rc: RealmCtx, prov: number): void {
     }
   }
   const w = strongestEnemy(p, player);
-  if (w !== NONE) { transferTribe(p, player, w); changeOwner(s, prov, w, rc.ctx, rc.dirty); }
+  if (w !== NONE) { transferTribeFlag(s, prov, player, w, rc.ctx, CHAIN); changeOwner(s, prov, w, rc.ctx, rc.dirty, CHAIN); } // флаг 1 (0x81eb1f0…) 📖
   rc.ctx.emit({ type: 'autobattle', province: prov, kind: 'escape', turns: onlySpies ? 0 : 1, won: false, unit: u ? realm.realmUnits.items.indexOf(u) : -1 });
 }
 const BYTE = 0xff; // число: local_19 — байт
