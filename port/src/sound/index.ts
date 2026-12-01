@@ -88,8 +88,6 @@ export function originalSound(o: SoundOptions = {}): Sound {
   const msgLast = new Map<number, number>();
   /** Очереди со случайной паузой (FUN_081a3150): логово ягуаров — по хэндлу постройки. */
   const lairs = new Map<string, { c: number[]; cur: number }>();
-  /** Заклинания, начатые в этом кадре (фаза 0): громкость по месту — со следующего кадра. */
-  const fresh = new Set<string>();
   const lairType = BUILDING_TYPES.indexOf(LAIR.type);
   const terrains = new Map<string, ProvinceTerrain | null>();
 
@@ -185,34 +183,40 @@ export function originalSound(o: SoundOptions = {}): Sound {
     const f = SPELLS[no]?.slots[slot];
     return f ? aoOf(mx, `spell:${province}:${id}:${slot}`, f, SERVERS.game, { L: EVENT_AO.L, R: EVENT_AO.R }, 0) : null;
   };
-  const spellVol = (s: Readonly<GameState>, province: number, id: number): Vol | null => {
+  const spellVol = (s: Readonly<GameState>, province: number, id: number, processed = false): Vol | null => {
     const sp = provinceOf(s, province)?.magic?.spells.find(x => x.id === id);
-    return sp ? positional(sp.posX, sp.posY, POSITIONAL.spell, here()) : null;
+    if (!sp || (processed && (!sp.inserted || sp.cancelled))) return null;
+    return positional(sp.posX, sp.posY, POSITIONAL.spell, here());
   };
   /** SetPhase → FUN_08159430 📖: прежняя ячейка с петлёй — стоп; ячейка n: петля — PlayLoop, иначе Play; громкость по
    *  положению (FUN_08158520, делитель заклинания). */
   function spellPhase(s: Readonly<GameState>, province: number, id: number, no: number, n: number): void {
     const loop = SPELLS[no]?.loop;
     if (!loop) return;
-    if (n > 0 && loop[n - 1]) { const p = spellAo(province, id, no, n - 1); if (p) stop(mx, p); }
+    // этап 40: у фазы без сэмпла (ячейка AO = 0) FUN_08159430 ничего не делает — и прежнюю петлю не глушит (проверка
+    // `*(this + 4 + n·4) != 0` — до стопа ячейки n − 1) 📖 ✅ c3 этапа 30: su2fly Sun2 звучит и в фазе 4 (до выхода, pf 515)
     const a = spellAo(province, id, no, n);
     if (!a) return;
+    if (n > 0 && loop[n - 1]) { const p = spellAo(province, id, no, n - 1); if (p) stop(mx, p); }
     play(mx, a, !!loop[n]);
-    // фаза 0 (FUN_08157320 — объект только создан): позиция ещё (0, 0) — FUN_08158520 даёт тишину, громкость по месту —
-    // со следующего кадра (cSpell::Process) ✅ spell-moon1, spell-sun1 (play 255/255 → vol 0/0 → vol по месту)
+    // фаза 0 (FUN_08157320 из cSpell::cSpell — позиция ещё (0, 0), место жреца ставится после): FUN_08158520 даёт тишину;
+    // громкость по месту — с первого cSpell::vslot2, т. е. с кадра вставки в ufoList (spellVolumes) ✅ spell-moon1, spell-sun1, c3
     const v = n === 0 ? positional(0, 0, POSITIONAL.spell, here()) : spellVol(s, province, id);
     if (v) setVolume(mx, a, v);
-    if (n === 0) fresh.add(`spell:${province}:${id}:`);
   }
   function spellEnd(province: number, id: number): void {
     const pre = `spell:${province}:${id}:`;
     for (const [k, a] of mx.aos) if (k.startsWith(pre)) { stop(mx, a); mx.aos.delete(k); }
   }
-  /** cSpell::Process — громкость звучащих ячеек каждый кадр 📖. */
+  /** cSpell::vslot2 (Process, 0x8158260) — громкость звучащих ячеек каждый кадр 📖: только у заклинаний в ufoList и не
+   *  отменённых (`cancelled == 0`). cProvince::Do (0x81da5ae…) обходит ufoList **после** списков людей — заклинание, вставленное
+   *  жрецом в этом кадре (prov vslot37), проходит vslot2 в том же кадре; созданное, но ещё не вставленное (currentSpell) — нет.
+   *  Этап 40 (кусок Г, З-9): Sun2 горячей клавишей (CastSelf — dest = своя клетка, вставка в кадре создания) — громкость в кадре
+   *  создания ✅ c3; Moon1 (вставка на кадр позже), Sun1 (поворот — на два) ✅ spell-moon1, spell-sun1. */
   function spellVolumes(s: Readonly<GameState>, province: number): void {
     for (const [k, a] of mx.aos) {
-      if (a.ch < 0 || !k.startsWith(`spell:${province}:`) || [...fresh].some(f => k.startsWith(f))) continue;
-      const v = spellVol(s, province, Number(k.split(':')[2]));
+      if (a.ch < 0 || !k.startsWith(`spell:${province}:`)) continue;
+      const v = spellVol(s, province, Number(k.split(':')[2]), true);
       if (v) setVolume(mx, a, v);
     }
   }
@@ -289,6 +293,11 @@ export function originalSound(o: SoundOptions = {}): Sound {
   function leave(s: Readonly<GameState>, province: number): void {
     insidePrev.clear();
     for (const b of provinceOf(s, province)?.buildings ?? []) for (const op of leaveOps(b)) applyOp(province, b, op, SILENT);
+    // этап 40: заклинания провинции при выходе уничтожаются (cProvince::vslot2 0x81d… — списки объектов, деструктор звука
+    // заклинания FUN_081594f0: Stop всех ячеек) раньше стопа фона ✅ c3 этапа 30 (pf 515: stop su2fly, затем фон); относительно
+    // построек — ❓ (в записях вместе не встречались)
+    const pre = `spell:${province}:`;
+    for (const [k, a] of mx.aos) if (k.startsWith(pre)) { stop(mx, a); mx.aos.delete(k); }
     stopAmbient();
   }
   /** Стоп петель фона t = 0…14 (у кого петля есть): выход из провинции (0x81c9110) и переход на карту провинции (FUN_081d8ed0
@@ -351,7 +360,7 @@ export function originalSound(o: SoundOptions = {}): Sound {
   // ---------------------------------------------------------------- такт
   function apply(s: Readonly<GameState>, e: GameEvent, phase: 'pre' | 'post'): void {
     const post = e.type === 'manSound' || e.type === 'manBlind' || e.type === 'missileHit' || e.type === 'dragon' || e.type === 'spellPhase'
-      || e.type === 'spellStarted' || e.type === 'spellCast' || e.type === 'spellEnded' || e.type === 'spellCancelled';
+      || e.type === 'spellCreated' || e.type === 'spellCast' || e.type === 'spellEnded' || e.type === 'spellCancelled';
     if (post !== (phase === 'post')) return;
     switch (e.type) {
       case 'economyMessage': message(s, e.code, provinceOf(s, e.province)?.owner); break;
@@ -377,7 +386,9 @@ export function originalSound(o: SoundOptions = {}): Sound {
       case 'teamSound': teamSound(s, e); break; // этап 32: команды строя 0x2f / 0x31 / 0x32
       case 'missileHit': { const p = manPixel(e.x, e.y); byCall('NEW:missileHit', positional(p.x, p.y, POSITIONAL.bullet, here())); break; }
       case 'dragon': dragon(e); break; // ufoList (как снаряды) — после построек
-      case 'spellStarted': if (e.id) spellPhase(s, e.province, e.id, e.spell, 0); break; // spellStarted = SetPhase(0) FUN_08157320 ✅ spell-moon1/sun1
+      // SetPhase(0) — в конструкторе (FUN_08157320 из cSpell::cSpell 0x8155a60), т. е. при создании объекта (vslot29), а не при
+      // вставке в ufoList (этап 40, кусок Г: у охраны и BloodThirst вставка — кадром позже, у CastSelf — в том же кадре) ✅ c3, spell-moon1/sun1
+      case 'spellCreated': spellPhase(s, e.province, e.id, e.spell, 0); break;
       case 'spellCast': if (e.id) spellPhase(s, e.province, e.id, e.spell, 1); break;
       case 'spellPhase': spellPhase(s, e.province, e.id, e.spell, e.phase); break;
       case 'spellEnded': if (e.id) spellEnd(e.province, e.id); break;
@@ -428,7 +439,6 @@ export function originalSound(o: SoundOptions = {}): Sound {
       if (provinceFrame) dragonFrame(s, sc.province);
       pending = [];
       if (inProvince) spellVolumes(s, sc.province);
-      fresh.clear();
       trim();
     },
     ui(u: UiSound, s) {

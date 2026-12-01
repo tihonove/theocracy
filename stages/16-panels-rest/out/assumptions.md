@@ -200,12 +200,9 @@
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/app/panels/job-lock.ts` — `//   не пишет ❓ (порт: 9 — «нет»). Выключение наместника (сообщение 0x802): FUN_08084130 снимает вид замков (+0x10c := 0), а`
 - `port/src/app/panels/job-lock.ts` — `other = last < JOB_NONE ? last : undefined; // ❓ прежнее +0x94 вне 0…8 — в оригинале мусор; порт — ничего`
-- `port/src/app/panels/men-slider.ts` — `/** При входе: ползунок подключён конструктором и помечен ❓ (FUN_080cd200 с пустым выделением — так объясняются кадры: виден`
-- `port/src/app/panels/men-slider.ts` — `*  подключение дерева панели) ❓ — этап 31, кусок Г1: после входа со скрытой панелью, пробела и Alt + клавиши ползунка нет ✅`
 - `port/src/app/panels/realm-orders.ts` — `// undefined (все кнопки доступны, приказ — событие unhandled ❓).`
 - `port/src/view/panels/realm/unitcmd.ts` — `// (FUN_082cc030(DAT_085becd8, 0)), иначе — предупреждение cWarningMsg (в сохранении флага нет ❓ — не делаем).`
 - `port/src/view/panels/realm/unitcmd.ts` — `/** Доступность кнопок 1…4 (go, tent, trade, enter) — по условиям исполнителя Realm; нет исполнителя — все доступны ❓. */`
-- `port/src/view/panels/realm/unitreq.ts` — `const k = { x: r.x + KNOB_IN, y: r.y + KNOB_IN, w: kw, h: kh }; // ❓ бегунок при прокрутке ≠ 0 (n > 5) не сверен`
 - `port/states/built/trade.ts` — `description: '7 отрядов (L, S, W, T и 3 раба): в cUnitReq 5 строк из 7, бегунок высотой (h − 4)·5/7 (FUN_082cf1b0 📖, не сверено ❓); scroll=2 — с третьей строки.',`
 - `port/states/built/trade.ts` — `'в пути — ❓), Caravan Command Panel: exchange серая.',`
 <!-- ❓ в коде: конец -->

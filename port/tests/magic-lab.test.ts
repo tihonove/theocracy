@@ -23,7 +23,7 @@ import { panelSpellCommand, selectedSpell, spellButton, spellOrderAt, spellTarge
 import { ceremonyButton, magicPanelValues, magicReal, manaRow, pyramidRows, withMagicValues } from '../src/app/magic-values.ts';
 import { spellFiles, spellSprite, ufoSprites } from '../src/app/magic-view.ts';
 import { combatLabOpts, sendAndStep } from '../src/app/combat-lab.ts';
-import type { OrderCtx } from '../src/app/combat-orders.ts';
+import { rightClickTarget, type OrderCtx } from '../src/app/combat-orders.ts';
 import { AppSession, slotPath } from '../src/app/session.ts';
 import { memoryStore } from '../src/platform/store.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
@@ -59,10 +59,17 @@ async function orderCtx(s: Session): Promise<{ ctx: OrderCtx; app: AppSession }>
   await app.res.load(screenFiles(p));
   return { app, ctx: { res: app.res, province: p, index: PROV, playerTribe: 0, grid: sceneMap(app.res, p).grid } };
 }
-/** Точка экрана над клеткой ног человека (камера вида — на выделенных). */
+/** Точка экрана, где человек — под курсором (+0x40e44, FUN_081dd510: рамка спрайта, из нескольких — последний по обходу; этап 40,
+ *  кусок Г — приказ заклинания берёт его, а не клетку ног): от клетки ног вверх по рамке (камера вида — на выделенных). */
 async function screenOf(s: Session, sel: readonly number[], m: Man): Promise<{ pt: Pt; cam: Pt }> {
   const o = await combatLabOpts(s.files, s.state, PROV, sel), cam = { x: o.x!, y: o.y! };
-  return { cam, pt: peopleOnScreen(prov(s), cam, WIN_PANEL).find(x => x.man === m)!.c };
+  const c = peopleOnScreen(prov(s), cam, WIN_PANEL).find(x => x.man === m)!.c;
+  const { ctx } = await orderCtx(s);
+  for (let dy = 0; dy > -40; dy -= 2) for (let dx = 0; dx <= 8; dx += 2) for (const sx of [1, -1]) { // число: поиск по рамке человека (пикс.)
+    const pt = { x: c.x + sx * dx, y: c.y + dy };
+    if (rightClickTarget(ctx, pt, cam, WIN_PANEL, false).man?.index === m.index) return { cam, pt };
+  }
+  throw new Error(`человек ${m.index} не под курсором ни в одной точке рамки`);
 }
 
 describe('состояния этапа и виды', () => {
@@ -138,7 +145,7 @@ describe('приказ заклинания: кнопка → выбор → п�
     expect(spellTargetFor(sp)(pr)).toBe(2); // число: курсор spellcast по врагу (тип цели 2)
     const { pt, cam } = await screenOf(s, sel, foe);
     const cmds = spellOrderAt(ctx, sel, pt, cam, WIN_PANEL, sp);
-    expect(cmds).toEqual([{ type: 'cast', tribe: 0, province: PROV, caster: pr.index, spell: 1, target: foe.index }]);
+    expect(cmds).toEqual([{ type: 'cast', tribe: 0, province: PROV, caster: pr.index, spell: 1, target: foe.index }]); // команда 0x21 (после обычного приказа)
     const before = s.state.save.game.tribes[0]!.mana[0]!, xp = pr.xp;
     const ev = await sendAndStep(s, cmds!);
     expect(ev.map(e => e.type)).toContain('spellStarted');
@@ -176,12 +183,12 @@ describe('приказ заклинания: кнопка → выбор → п�
     const land = spellOrderAt(ctx, sel, { x: 40, y: 60 }, f.cam, WIN_PANEL, sp); // число: точка экрана — край карты (земля)
     expect(land?.[0]).toMatchObject({ type: 'cast', spell: 3 });
     spellButton(ctx, sel, 3, sp); // Sun4 — по своему: по врагу не заклинание
-    expect(spellOrderAt(ctx, sel, f.pt, f.cam, WIN_PANEL, sp)).toBeNull();
+    expect(spellOrderAt(ctx, sel, f.pt, f.cam, WIN_PANEL, sp)).toEqual([]); // остаётся обычный приказ этапа 8
     const me = await screenOf(s, sel, pr);
     expect(spellOrderAt(ctx, sel, me.pt, me.cam, WIN_PANEL, sp)).toEqual([{ type: 'cast', tribe: 0, province: PROV, caster: pr.index, spell: 4, target: pr.index }]);
     spellButton(ctx, sel, 2, sp); // Sun3 по своему — в его клетку
     expect(spellOrderAt(ctx, sel, me.pt, me.cam, WIN_PANEL, sp)?.[0]).toMatchObject({ x: pr.x, y: pr.y });
-    expect(spellOrderAt(ctx, [], me.pt, me.cam, WIN_PANEL, sp)).toBeNull(); // никого не выделено
+    expect(spellOrderAt(ctx, [], me.pt, me.cam, WIN_PANEL, sp)).toEqual([]); // никого не выделено
   });
 
   it('без маны: приказ дан, заклинание удалено (предупреждение), мана не тронута', async () => {
@@ -213,11 +220,12 @@ describe('приказ заклинания: кнопка → выбор → п�
     const r1 = panelRegions(app.panels.men, pc).find(x => x.id === 'spell-1')!;
     const c1 = await magicFrameClick(s, PROV, sel, sp, { x: r1.rect.x + 2, y: r1.rect.y + 2 }, 0, false); // число: внутри кнопки
     expect(c1.cmds).toEqual([{ type: 'cast', tribe: 0, province: PROV, caster: sel[0], spell: 8 }]);
-    // правая кнопка по врагу без выбранного «по врагу» → обычный приказ (Moon1 — по врагу: cast)
+    // правая кнопка по врагу (Moon1 — по врагу): обычный приказ FUN_081e0510 и за ним cast (команда 0x21; этап 40, кусок Г)
     const foe = allMen(s).find(m => m.tribe === 1)!;
     const fp = await screenOf(s, sel, foe);
     const c2 = await magicFrameClick(s, PROV, sel, sp, fp.pt, 2, false); // число: правая кнопка
-    expect(c2.cmds).toEqual([{ type: 'cast', tribe: 0, province: PROV, caster: sel[0], spell: 7, target: foe.index }]);
+    expect(c2.cmds.at(-1)).toEqual({ type: 'cast', tribe: 0, province: PROV, caster: sel[0], spell: 7, target: foe.index });
+    expect(c2.cmds.slice(0, -1).map(c => c.type)).toEqual(['manMove']); // жрец не бьёт — «идти» к врагу (0x12), userCmd перепишет cast
     // левая по пустому месту — снять; по жрецу — выделить; Shift — добавить/убрать
     expect((await magicFrameClick(s, PROV, sel, sp, { x: 3, y: 40 }, 0, false)).sel).toEqual([]); // число: точка — край карты
     const me = await screenOf(s, sel, manOf(s, sel[0]!));
@@ -412,8 +420,11 @@ describe('страница игры: тот же код (AppSession, PLAY_MODULE
     const fa = peopleOnScreen(p, view, w).find(x => x.man === foe)!.c;
     app.input({ kind: 'move', x: fa.x, y: fa.y }); app.tick(0);
     expect(app.provPointerOf(app.shell)).toBe('spellcast');
+    // цель — человек под курсором (+0x40e44, рамка спрайта; этап 40, кусок Г): у клетки ног врага — враг из той же кучи
+    const hov = rightClickTarget({ res: app.res, province: p, index: PROV, playerTribe: 0 }, fa, view, w, false).man!;
+    expect(hov.tribe).toBe(1); // число: племя врага
     click(app, fa, 2); // число: правая кнопка
-    expect(sent(app).find(c => c.type === 'cast' && c.caster !== undefined)).toEqual({ type: 'cast', tribe: 0, province: PROV, caster: pr.index, spell: 1, target: foe.index });
+    expect(sent(app).find(c => c.type === 'cast' && c.caster !== undefined)).toEqual({ type: 'cast', tribe: 0, province: PROV, caster: pr.index, spell: 1, target: hov.index });
     expect(app.spellSel.get(pr.index)).toBe(0);
     let cast = false;
     for (let i = 0; i < 200 && !cast; i++) { app.tick(FRAME); cast = app.log.some(e => (e as { type: string }).type === 'spellCast'); } // число: предел кадров

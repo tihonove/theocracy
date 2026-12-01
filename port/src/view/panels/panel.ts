@@ -38,8 +38,6 @@ export interface PanelUi {
   /** Выделенные люди (Man.index) и постройка (Building.index). */
   selectedMen: readonly number[];
   selectedBuilding: number | null;
-  /** Ползунок блока значков каст группы снят (FUN_080cd200 пометил его при ≤ 3 кастах, панель группы подключалась снова). */
-  menSliderGone?: boolean;
   /** Прокрутка блока значков каст (этап 38, строка 19): значение ползунка cVOSlider (+0x84 = cVOManBar +0xf4 — очередь в
    *  (−значение·0x2c, 0x29)) и x бегунка cVODragBox в ползунке (+0x28). Нет — 0 и 0. */
   menScroll?: { value: number; thumb: number };

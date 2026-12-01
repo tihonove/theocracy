@@ -20,6 +20,7 @@ import { enteredProvinces } from '../lab/world.ts';
 import type { LabView } from '../lab/views.ts';
 import { REGISTRY } from '../registry.ts';
 import { SOUND_SCRIPTS, type SoundScript } from '../../states/built/sound.ts';
+import { SOUND40_SCRIPTS } from '../../states/built/sound-40.ts';
 import { webAudioMixer, MIX_RATE, type AudioCtx, type WebAudioMixer } from '../platform/webaudio.ts';
 import { decodeWav } from './sound.ts';
 
@@ -69,10 +70,10 @@ export async function sampleLengths(files: Session['files']): Promise<Map<string
   return out;
 }
 
-/** Сценарий звука состояния каталога (только собранные этапом 21). */
+/** Сценарий звука состояния каталога (собранные этапом 21 и этапом 40, кусок А). */
 export function scriptOf(s: Session): SoundScript | null {
   const id = s.entry.id.replace(/^built\//, '');
-  const f = s.entry.origin === 'built' ? SOUND_SCRIPTS[id] : undefined;
+  const f = s.entry.origin === 'built' ? SOUND_SCRIPTS[id] ?? SOUND40_SCRIPTS[id] : undefined;
   return f ? f(s.state) : null;
 }
 

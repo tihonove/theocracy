@@ -64,8 +64,8 @@
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 142 | 43 | 26 |
-| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 96 | 9 | 16 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 143 | 43 | 26 |
+| [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 95 | 8 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 126 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 42 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
@@ -75,12 +75,12 @@
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
 | [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 138 | 37 | 38 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
-| [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 42 | 15 | 15 |
+| [16-panels-rest](#этап-16-panels-rest) | [`stages/16-panels-rest/out/assumptions.md`](../../../stages/16-panels-rest/out/assumptions.md) | 39 | 15 | 14 |
 | [17-ai-tactics](#этап-17-ai-tactics) | [`stages/17-ai-tactics/out/assumptions.md`](../../../stages/17-ai-tactics/out/assumptions.md) | 31 | 9 | 10 |
 | [18-feedback](#этап-18-feedback) | [`stages/18-feedback/out/assumptions.md`](../../../stages/18-feedback/out/assumptions.md) | 6 | 5 | 1 |
 | [19-frame-pacing](#этап-19-frame-pacing) | [`stages/19-frame-pacing/out/assumptions.md`](../../../stages/19-frame-pacing/out/assumptions.md) | 2 | 2 | 0 |
 | [20-fixes](#этап-20-fixes) | [`stages/20-fixes/out/assumptions.md`](../../../stages/20-fixes/out/assumptions.md) | 8 | 0 | 1 |
-| [21-sound](#этап-21-sound) | [`stages/21-sound/out/assumptions.md`](../../../stages/21-sound/out/assumptions.md) | 59 | 24 | 25 |
+| [21-sound](#этап-21-sound) | [`stages/21-sound/out/assumptions.md`](../../../stages/21-sound/out/assumptions.md) | 60 | 25 | 25 |
 | [22-music](#этап-22-music) | [`stages/22-music/out/assumptions.md`](../../../stages/22-music/out/assumptions.md) | 21 | 8 | 10 |
 | [23-mechanics](#этап-23-mechanics) | [`stages/23-mechanics/out/assumptions.md`](../../../stages/23-mechanics/out/assumptions.md) | 26 | 11 | 15 |
 | [24-ui-tails](#этап-24-ui-tails) | [`stages/24-ui-tails/out/assumptions.md`](../../../stages/24-ui-tails/out/assumptions.md) | 41 | 33 | 43 |
@@ -91,13 +91,13 @@
 | [29-feedback-2](#этап-29-feedback-2) | [`stages/29-feedback-2/out/assumptions.md`](../../../stages/29-feedback-2/out/assumptions.md) | 6 | 2 | 0 |
 | [30-playthrough-2](#этап-30-playthrough-2) | [`stages/30-playthrough-2/out/assumptions.md`](../../../stages/30-playthrough-2/out/assumptions.md) | 8 | 5 | 8 |
 | [31-ui-tails-2](#этап-31-ui-tails-2) | [`stages/31-ui-tails-2/out/assumptions.md`](../../../stages/31-ui-tails-2/out/assumptions.md) | 30 | 21 | 32 |
-| [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 24 | 19 | 39 |
+| [32-teamhandler](#этап-32-teamhandler) | [`stages/32-teamhandler/out/assumptions.md`](../../../stages/32-teamhandler/out/assumptions.md) | 23 | 19 | 39 |
 | [33-feedback-3](#этап-33-feedback-3) | [`stages/33-feedback-3/out/assumptions.md`](../../../stages/33-feedback-3/out/assumptions.md) | 11 | 7 | 4 |
 | [34-feedback-4](#этап-34-feedback-4) | [`stages/34-feedback-4/out/assumptions.md`](../../../stages/34-feedback-4/out/assumptions.md) | 11 | 3 | 5 |
 | [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 11 | 5 | 2 |
 | [36-feedback-6](#этап-36-feedback-6) | [`stages/36-feedback-6/out/assumptions.md`](../../../stages/36-feedback-6/out/assumptions.md) | 7 | 8 | 3 |
 | [37-feedback-7](#этап-37-feedback-7) | [`stages/37-feedback-7/out/assumptions.md`](../../../stages/37-feedback-7/out/assumptions.md) | 6 | 0 | 1 |
-| **всего** | 33 документов | 1455 | 526 | 580 |
+| **всего** | 33 документов | 1452 | 526 | 579 |
 
 <a id="этап-5-core"></a>
 
@@ -368,6 +368,7 @@
 - `port/states/built/magic.ts` — `*  (сфера, обзор, сопротивление — CASTE_PROPS), характеристики — Man_RecalcStats новичка ❓ (как states/built/combat.ts). */`
 - `port/states/built/missions.ts` — `'колец Ring (флаг 2; Man.building = номер здания ❓ подмостки). Вход → первый Check: кольца соединяются (cMI_RingTogether), успех.',`
 - `port/states/built/realm-panels.ts` — `const fields = [PROV_25 + 1, 0, 0, 0, TRIBE, 1, 4, 0, 78, 0, c[0] + UNIT_DX, c[1], 1, 0]; // число: поля отряда oracle/s3-built (UNIT_FIELDS ❓), сдвиг от города`
+- `port/states/built/tails3.ts` — `'поля, не командами ❓.',`
 <!-- ❓ в коде: конец -->
 
 <a id="этап-6-shell"></a>
@@ -561,19 +562,20 @@
 - `port/src/app/keysel.ts` — `*  FUN_081e2330. cProvince +0x400f8 считается ненулевым (провинция на экране) ❓. */`
 - `port/src/app/lab-views.ts` — `* состояние (подпись — имя позиции из заголовка, у init.dat — мусор ✅), остальные пусты ❓ (вид лаборатории).`
 - `port/src/app/magic-orders.ts` — `// spellNo (Man +0x1b4) в .tsg нет и в живом состоянии ядра не хранится: его держит приложение (SpellSelection) ❓ — у`
-- `port/src/app/magic-orders.ts` — `// при одном выделенном (как курсор) ❓. Союзников (отношение 5) курсор не считает врагами — здесь «враг» = чужое племя ❓.`
+- `port/src/app/magic-orders.ts` — `if (!under && !onMap(c, cell)) return []; // ❓ вне карты: 0x22 у оригинала уходит, порт не колдует за край (как было)`
 - `port/src/app/magic-view.ts` — `//     у light и stars2po её нет ❓ — палитра экрана) в точке posX/posY (+0x3b1) объекта, номер кадра — frame (+0x3d0) по`
 - `port/src/app/magic-view.ts` — `//     влияют») — точка и номер кадра — ❓ out/assumptions.md этапа 9; режим вывода — по классу (spellBlit, ниже);`
-- `port/src/app/magic-view.ts` — `*  stars3b.sp0 — +0x34; stars3s.sp0 — +0x40 Add, порт его не рисует ❓). Только +0x40 Add 📖 — Sun1, Sun3, Sun5, Sun6, Moon3,`
 - `port/src/app/magic-view.ts` — `*  Nature4, Nature6, Soul1, Soul3, Soul6, Stars1, Stars2, Stars5, Vampire1/2. Выбор Alfa/ключ/Add по полю ❓ (Sun4, Moon4, Nature2,`
 - `port/src/app/magic-view.ts` — `*  Nature5, Soul2, Stars4; Moon2 и Soul4 — vslot9 пуст, рисуют vslot13/14/15 +0x3c/+0x34/+0x40) и без вызовов cGD ❓ — сложение`
+- `port/src/app/magic-view.ts` — `* (+0x3b1/+0x3b5). Проверка клетки карты под вихрем ((клетка+4) & 0x1fff ≠ 0, иначе выход) — у порта нет ❓ (вихрь не уходит с`
 - `port/src/app/magic-view.ts` — `out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)`
 - `port/src/app/magic-view.ts` — `*  (screen.ts FogContext.eyes → fog.ts computeVisibility). Этап 33: до этапа вид их не читал ❓ — шапка nature1.ts говорила`
 - `port/src/app/msgbar.ts` — `// Process (сообщение 0x40, раз в кадр провинции ❓ — тот же 0x40, что прокрутка FUN_081e76e0): FUN_0818c590 — часы += 10,`
 - `port/src/app/province-input.ts` — `//     +0x1c/+0x20) в режиме 1 ставит mv = перебег, если он больше по модулю: в браузере перебега нет ❓ (assumptions.md).`
 - `port/src/app/province-input.ts` — `// с карты (вид 2) ближний/дальний — по точке на пергаменте (радар +0x13c…+0x150, не разобран ❓): камера та же`
 - `port/src/app/province-input.ts` — `* радару — не разобран ❓) — камера та же. ✅ эталон c2 этапа 13: «Set View 1», «Change View to 1 from 2», «Coord1 0;3714»,`
-- `port/src/app/session.ts` — `// этап 24 (кусок Е): дальний вид — приказ FUN_081e0510 по точке дальнего вида (заклинание в дальнем виде не разобрано ❓)`
+- `port/src/app/session.ts` — `/** Полоса Realm (сам cRealm — cVOProvMsgBar, FUN_081fc4b0): сообщений Realm порт в неё не кладёт ❓, только подсказку. */`
+- `port/src/app/session.ts` — `// полоса: Process 0x40, затем подсказка фокуса (цикл FUN_081a67a0: курсор сдвинулся или сообщений нет) ❓ порядок — как провинция`
 - `port/src/app/session.ts` — `// FUN_081f93f0) 📖, точная цепочка вызовов ❓`
 - `port/src/app/session.ts` — `// у эталона дважды за кадр входа (тот же AO: ch 0, затем ch 1 was=0 ✅ enter-22, enter-31, views-1); второй вызов ❓`
 - `port/src/app/session.ts` — `*  DAT_0865a66a = 0 — до проверки. true — команда съедена. В Realm — полоса Realm (DAT_084c9130), её порт не рисует ❓. */`
@@ -627,7 +629,6 @@
 - `port/src/view/realm/realm.ts` — `/** Племя отряда — поле 4 (u8) ❓; палитра спрайта = племя ✅ (s4-console: отряд племени 5 — палитра 5). Рисуются все`
 - `port/src/view/realm/realm.ts` — `*  отряды (в оригинале — свои и видимые, флаг +0x48 ❓). */`
 - `port/src/view/realm/realm.ts` — `* у племени 0); в init.dat поле = 7 (значение редактора ❓), где оригинал ставит 0 при старте кампании — не найдено ❓.`
-- `port/src/view/realm/realm.ts` — `highlight: p.underAttack !== 0 || p.unk40aa8 !== 0, // FUN_081d6300 (+0x40aac в сохранении нет ❓)`
 - `port/src/view/realm/realm.ts` — `* встаёт в точку ❓ (перетаскивание cVODragBox не разобрано — assumptions.md).`
 - `port/src/view/saveload/saveload.ts` — `//     (0x16, 0x2c) 0x126 × 0x16 шрифтом small_black.mft (cVOEditRow libmvos: рамка и курсор — не разобраны ❓);`
 - `port/src/view/saveload/saveload.ts` — `/** Текст строки ввода: сдвиг (1, 2) — подобран по кадру save-name ❓ (cVOEditRow::Paint не разобран). */`
@@ -2776,12 +2777,9 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/app/panels/job-lock.ts` — `//   не пишет ❓ (порт: 9 — «нет»). Выключение наместника (сообщение 0x802): FUN_08084130 снимает вид замков (+0x10c := 0), а`
 - `port/src/app/panels/job-lock.ts` — `other = last < JOB_NONE ? last : undefined; // ❓ прежнее +0x94 вне 0…8 — в оригинале мусор; порт — ничего`
-- `port/src/app/panels/men-slider.ts` — `/** При входе: ползунок подключён конструктором и помечен ❓ (FUN_080cd200 с пустым выделением — так объясняются кадры: виден`
-- `port/src/app/panels/men-slider.ts` — `*  подключение дерева панели) ❓ — этап 31, кусок Г1: после входа со скрытой панелью, пробела и Alt + клавиши ползунка нет ✅`
 - `port/src/app/panels/realm-orders.ts` — `// undefined (все кнопки доступны, приказ — событие unhandled ❓).`
 - `port/src/view/panels/realm/unitcmd.ts` — `// (FUN_082cc030(DAT_085becd8, 0)), иначе — предупреждение cWarningMsg (в сохранении флага нет ❓ — не делаем).`
 - `port/src/view/panels/realm/unitcmd.ts` — `/** Доступность кнопок 1…4 (go, tent, trade, enter) — по условиям исполнителя Realm; нет исполнителя — все доступны ❓. */`
-- `port/src/view/panels/realm/unitreq.ts` — `const k = { x: r.x + KNOB_IN, y: r.y + KNOB_IN, w: kw, h: kh }; // ❓ бегунок при прокрутке ≠ 0 (n > 5) не сверен`
 - `port/states/built/trade.ts` — `description: '7 отрядов (L, S, W, T и 3 раба): в cUnitReq 5 строк из 7, бегунок высотой (h − 4)·5/7 (FUN_082cf1b0 📖, не сверено ❓); scroll=2 — с третьей строки.',`
 - `port/states/built/trade.ts` — `'в пути — ❓), Caravan Command Panel: exchange серая.',`
 <!-- ❓ в коде: конец -->
@@ -3144,9 +3142,9 @@ vslot54 построек, затем петли по t), зонды складо
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/app/sound.ts` — `*  ни одной строки slider3); шкала времени Realm (cVOTime) — ❓ не сверено, звук оставлен. */`
-- `port/src/app/sound.ts` — `*  звук, если кнопка ещё не нажата; AO свой у каждой кнопки — 'id'; горячая клавиша не звучит ❓), ползунок начали /`
+- `port/src/app/sound.ts` — `// пути выделения (клавиши, панели) — по смене выделения на непустое, как у этапа 21 ❓`
+- `port/src/app/sound.ts` — `*  0x8190620), sound / sp верхней полосы (FUN_080bc060), stop / holdpos / patrol (FUN_080c6dc0) 📖; прочие — ❓ не разобраны. */`
 - `port/src/sound/buildings.ts` — `// классы и флаги — table.gen.ts (BUILDINGS, BUILD — из vtable классов, extract.ts). sound-code.md §8. 📖 код, ✅ эталон, ❓.`
-- `port/src/sound/buildings.ts` — `* school (FUN_081bd290) — (educateForever ❓ нет в состоянии — 0 || educateCount) && assignedMen[раб]; sacrificing (FUN_081bc5c0)`
 - `port/src/sound/buildings.ts` — `* — флаг жертвы пирамиды +0x230 (у ядра pyramid.unk230 ❓); armoury (cArmouryBuilding::vslot62) — дерево на предмет − истрачено ≠ 0`
 - `port/src/sound/buildings.ts` — `* ❓ (дерево на предмет — параметр selap, звуку недоступен — считаем ≠ 0) && запас дерева провинции && assignedMen[раб]; animal —`
 - `port/src/sound/formulas.ts` — `// баланса и делители — из table.gen.ts; здесь только геометрия кода с пометками. 📖 по коду, ✅ эталон, ❓ предположение.`
@@ -3157,6 +3155,7 @@ vslot54 построек, затем петли по t), зонды складо
 - `port/src/sound/index.ts` — `/** Камера из сохранения провинции (вход — как у оригинала: viewX/viewY/enterView; окно — без/с боковой панелью ❓). */`
 - `port/src/sound/index.ts` — `if (last !== undefined && m.interval && mx.now - last < m.interval * SEC_US) return; // ❓ единица — секунды реального времени`
 - `port/src/sound/index.ts` — `// кадре 1008, epites2 — 1009). Порт зовёт звук после всего кадра — берём число внутри на конец прошлого кадра ❓ (смены`
+- `port/src/sound/index.ts` — `// построек — ❓ (в записях вместе не встречались)`
 - `port/src/sound/index.ts` — `case 'buildRefused': if (here().view < VIEW_MAP) byCall('buildRefused'); break; // ❓ племя не проверяется — команда игрока`
 - `port/src/sound/index.ts` — `case 'slider': { // cVOSlider::vslot2 0x82ceee0: PlayLoop, пока тащат ❓ громкость — как у кнопки`
 - `port/states/built/sound.ts` — `'петли ${a.file}.wav (Ambient 204 — умолчание FUN_0817b410 📖). Имя местности по файлу ❓.',`
@@ -4336,7 +4335,6 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
 - `port/src/app/keygroups.ts` — `*  (+0x88d0 провинции) не разобрано ❓. */`
 - `port/src/app/keygroups.ts` — `*  Начальное значение счётчика (до первого Ctrl + Tab) у порта 0 ❓ — запись +0x40e40 в конструкторе cProvince не найдена. */`
 - `port/src/app/teamhandler.ts` — `//   Каждый кадр цикла: «труба» {4, 1, племя} ❓ (снять выделение), cProvince::Do (партия идёт), лидер умер / призрак — его`
-- `port/src/app/teamhandler.ts` — `//     «одиноких») в порте не сделана ❓.`
 - `port/src/app/teamhandler.ts` — `*  частота цикла окна у оригинала — кадр cProvince::Do ❓; ✅ кадры эталона — одна из двух фаз). */`
 - `port/src/combat/team.ts` — `*  menOfFrame ❓). */`
 - `port/src/view/panels/windows/teamhandler.ts` — `const max = t.reduce((a, b) => Math.max(a, b), 0); // FUN_081a6150 — +0 объекта шаблона (наибольший номер места) ❓`

@@ -23,7 +23,7 @@ const SPELL_DIR = 'data/spell/';
 /** Режим вывода кадра заклинания по классу (номер cSpell +0x3cc) — вызов cGD в vslot9 класса (этап 24, доработка; таблица —
  *  stages/25-animations/out/anim-ufo.md §3, проверено по декомпиляту): +0x34 PutAnimBitmap — ключ 📖 у Moon1 (vslot9 0x8262120,
  *  moon1.sp0), Nature1 (0x826c8e0, nature1.sp0), Nature3 (0x826de90, nature3g/nature3s — один вызов), Stars3 (0x8268cc0:
- *  stars3b.sp0 — +0x34; stars3s.sp0 — +0x40 Add, порт его не рисует ❓). Только +0x40 Add 📖 — Sun1, Sun3, Sun5, Sun6, Moon3,
+ *  stars3b.sp0 — +0x34; второй спрайт stars3s.sp0 — +0x40 Add: spellSprites, этап 40). Только +0x40 Add 📖 — Sun1, Sun3, Sun5, Sun6, Moon3,
  *  Nature4, Nature6, Soul1, Soul3, Soul6, Stars1, Stars2, Stars5, Vampire1/2. Выбор Alfa/ключ/Add по полю ❓ (Sun4, Moon4, Nature2,
  *  Nature5, Soul2, Stars4; Moon2 и Soul4 — vslot9 пуст, рисуют vslot13/14/15 +0x3c/+0x34/+0x40) и без вызовов cGD ❓ — сложение
  *  (stages/24-ui-tails/out/assumptions.md). */
@@ -47,6 +47,24 @@ export function spellSprite(sp: ActiveSpell, classes: SpellClasses = SPELL_CLASS
   return { file, frame: sp.frame % n, x: sp.posX, y: sp.posY, pal: NO_RAW.has(name) || name === 'veres' ? undefined : `${SPELL_DIR}${name}.raw`, mode: spellBlit(sp.no) };
 }
 
+const STARS3 = 15; // число: номер класса cSpell_Stars3 (+0x3cc = 0xf, конструктор 0x8268c40)
+const STARS3_SECOND = 'stars3s'; // data/spell/stars3s.sp0 / .raw (DAT_0867075c / DAT_086706cc, статик 0x826a0b0)
+
+/**
+ * Спрайты объекта заклинания в порядке рисования. Stars3 — cSpell_Stars3::vslot9 0x8268cc0 (этап 40, кусок Б): только в фазе 2
+ * (+0x3c4 = 2, иначе выход) два вызова cGD: stars3b.sp0 кадр +0x3d0 % +0x3d4, +0x34 PutAnimBitmap (ключ) с палитрой stars3b.raw;
+ * затем stars3s.sp0 кадр +0x3d0 % число кадров stars3s (DAT_08670794), +0x40 Add с палитрой stars3s.raw — в той же точке
+ * (+0x3b1/+0x3b5). Проверка клетки карты под вихрем ((клетка+4) & 0x1fff ≠ 0, иначе выход) — у порта нет ❓ (вихрь не уходит с
+ * карты: шаг за край запрещён, stars3.ts). Прочие классы — один спрайт (spellSprite).
+ */
+export function spellSprites(sp: ActiveSpell, classes: SpellClasses = SPELL_CLASSES): MissileSprite[] {
+  if (sp.no !== STARS3) { const s = spellSprite(sp, classes); return s ? [s] : []; }
+  if (sp.phase !== PHASE.act) return [];
+  const first = spellSprite(sp, classes);
+  const n = spriteFrames(STARS3_SECOND).length;
+  return [...(first ? [first] : []), { file: `${SPELL_DIR}${STARS3_SECOND}.sp0`, frame: sp.frame % n, x: sp.posX, y: sp.posY, pal: `${SPELL_DIR}${STARS3_SECOND}.raw`, mode: 'add' }];
+}
+
 /** Снаряды и заклинания провинции в порядке ufoList. */
 export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES): MissileSprite[] {
   const spells = new Map((p.magic?.spells ?? []).map(sp => [sp.id, sp] as const));
@@ -55,8 +73,8 @@ export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES): 
     if (isDragonUfo(u)) { const d = dragonSprite(u); if (d) out.push(d); continue; } // этап 23: дракон М6
     if (isLightningUfo(u)) { out.push(lightningSprite(u)); continue; } // этап 23: молния Spears of Lightning, телепорт
     if (!isSpellUfo(u)) { out.push(missileSprite(u)); continue; }
-    const sp = spells.get(u.spell), s = sp ? spellSprite(sp, classes) : null;
-    if (s) out.push(s);
+    const sp = spells.get(u.spell);
+    if (sp) out.push(...spellSprites(sp, classes)); // этап 40: Stars3 — два спрайта (vslot9 0x8268cc0)
   }
   out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)
   return out;
@@ -71,6 +89,7 @@ export function spellFiles(classes: SpellClasses = SPELL_CLASSES): string[] {
     out.add(`${SPELL_DIR}${name}.${name === 'veres' ? 'spn' : 'sp0'}`);
     if (!NO_RAW.has(name) && name !== 'veres') out.add(`${SPELL_DIR}${name}.raw`);
   }
+  if (classes[STARS3]) { out.add(`${SPELL_DIR}${STARS3_SECOND}.sp0`); out.add(`${SPELL_DIR}${STARS3_SECOND}.raw`); } // этап 40: второй спрайт Stars3
   return [...out];
 }
 

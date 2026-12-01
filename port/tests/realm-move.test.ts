@@ -107,6 +107,9 @@ describe('движение — Road_MoveUnits, Town_UnitArrives (caravans.md §3
     expect(r.provinces.items[NB].underAttack).toBe(1);
     expect(r.unk5c0).toBe(1); // счётчик осад Realm +0x5c0 (FUN_081db1a0 → FUN_081fcb00; ✅ c1/arr.tsg эталона: 1)
     expect(ev.some(e => e.type === 'realmMessage' && e.code === 1)).toBe(true);
+    // этап 40: сообщение 1 несёт племя отряда (FUN_0806a170 племя не проверяет — проверка у вызывающего): звук tamadas — игроку,
+    // хотя хозяин провинции чужой ✅ c1 этапа 30 (stages/40-shell-tails-3/out/part-a-sound.md, З-4)
+    expect(ev.find(e => e.type === 'realmMessage' && e.code === 1)).toMatchObject({ tribe: g.playerTribe, province: NB });
   });
 
   it('сохранение с отрядом на дороге читается и пишется байт в байт (поля в .tsg)', () => {

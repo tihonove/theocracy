@@ -111,7 +111,9 @@ function newTent(rc: RealmCtx, tribe: number): Building {
  *  сообщение 0; провинция «под атакой» (+0x40a31 = 1, FUN_081db1a0) 📖. */
 export function attackPlayer(rc: RealmCtx, u: RealmUnit, p: Province, i: number): void {
   const g = rc.s.save.game, ut = unitTribe(u);
-  if (ut === g.playerTribe) rc.ctx.emit({ type: 'realmMessage', code: MSG.playerAttacks, province: i });
+  // этап 40: FUN_0806a170 (сообщение провинции) племя не проверяет — проверка у вызывающего (здесь: отряд игрока), поэтому
+  // событие несёт племя отряда: звук (tamadas) — не по хозяину провинции (он чужой) 📖 ✅ c1 этапа 30 (приход к 32)
+  if (ut === g.playerTribe) rc.ctx.emit({ type: 'realmMessage', code: MSG.playerAttacks, province: i, tribe: ut });
   if (g.scenarioId === 0 && p.owner === g.playerTribe) {
     if (unitArmy(u) < 2) return; // число: «*(param_3 + 4) < 2» (Realm_AttackPlayerProvince)
     rc.ctx.dispatch({ type: 'aiArmyToUnit', tribe: ut, unit: g.realm.realmUnits.items.indexOf(u), armies: unitArmy(u) });

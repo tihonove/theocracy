@@ -60,6 +60,10 @@ export class MissionWindows {
   /** Сколько записей журнала уже просмотрено. */
   private seen = 0;
 
+  /** Этап 40: нажатая кнопка окна (в фокусе и взведена) — для звука нажатия (cVOAButton::Press: кнопкам окна брифинга
+   *  cVOMissionInfo и окна целей cVOMissionObjective задан сервер и сэмпл — SetSoundSrv / SetSample 📖). */
+  get pressedButton(): string | null { return pressedOf(this.buttons); }
+
   /** Открыто ли модальное окно (или ждёт загрузки) — партия стоит. */
   get modal(): boolean { return !!(this.info || this.objectives || this.queue.length); }
 

@@ -153,9 +153,9 @@ vslot54 построек, затем петли по t), зонды складо
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/app/sound.ts` — `*  ни одной строки slider3); шкала времени Realm (cVOTime) — ❓ не сверено, звук оставлен. */`
-- `port/src/app/sound.ts` — `*  звук, если кнопка ещё не нажата; AO свой у каждой кнопки — 'id'; горячая клавиша не звучит ❓), ползунок начали /`
+- `port/src/app/sound.ts` — `// пути выделения (клавиши, панели) — по смене выделения на непустое, как у этапа 21 ❓`
+- `port/src/app/sound.ts` — `*  0x8190620), sound / sp верхней полосы (FUN_080bc060), stop / holdpos / patrol (FUN_080c6dc0) 📖; прочие — ❓ не разобраны. */`
 - `port/src/sound/buildings.ts` — `// классы и флаги — table.gen.ts (BUILDINGS, BUILD — из vtable классов, extract.ts). sound-code.md §8. 📖 код, ✅ эталон, ❓.`
-- `port/src/sound/buildings.ts` — `* school (FUN_081bd290) — (educateForever ❓ нет в состоянии — 0 || educateCount) && assignedMen[раб]; sacrificing (FUN_081bc5c0)`
 - `port/src/sound/buildings.ts` — `* — флаг жертвы пирамиды +0x230 (у ядра pyramid.unk230 ❓); armoury (cArmouryBuilding::vslot62) — дерево на предмет − истрачено ≠ 0`
 - `port/src/sound/buildings.ts` — `* ❓ (дерево на предмет — параметр selap, звуку недоступен — считаем ≠ 0) && запас дерева провинции && assignedMen[раб]; animal —`
 - `port/src/sound/formulas.ts` — `// баланса и делители — из table.gen.ts; здесь только геометрия кода с пометками. 📖 по коду, ✅ эталон, ❓ предположение.`
@@ -166,6 +166,7 @@ vslot54 построек, затем петли по t), зонды складо
 - `port/src/sound/index.ts` — `/** Камера из сохранения провинции (вход — как у оригинала: viewX/viewY/enterView; окно — без/с боковой панелью ❓). */`
 - `port/src/sound/index.ts` — `if (last !== undefined && m.interval && mx.now - last < m.interval * SEC_US) return; // ❓ единица — секунды реального времени`
 - `port/src/sound/index.ts` — `// кадре 1008, epites2 — 1009). Порт зовёт звук после всего кадра — берём число внутри на конец прошлого кадра ❓ (смены`
+- `port/src/sound/index.ts` — `// построек — ❓ (в записях вместе не встречались)`
 - `port/src/sound/index.ts` — `case 'buildRefused': if (here().view < VIEW_MAP) byCall('buildRefused'); break; // ❓ племя не проверяется — команда игрока`
 - `port/src/sound/index.ts` — `case 'slider': { // cVOSlider::vslot2 0x82ceee0: PlayLoop, пока тащат ❓ громкость — как у кнопки`
 - `port/states/built/sound.ts` — `'петли ${a.file}.wav (Ambient 204 — умолчание FUN_0817b410 📖). Имя местности по файлу ❓.',`

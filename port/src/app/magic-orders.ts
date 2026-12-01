@@ -2,24 +2,24 @@
 // модуля магии. Чистый код (страница игры и лаборатория); mechanics.md §2.2–2.3 этапа 9 📖:
 //   кнопка панели (cVOSpellPanel::Notify 0x80d1c80, труба 0x20) — SelectSpell(n) FUN_080a9060 выделенным: spellNo := n;
 //     тип цели 1 (без цели) — сразу CastSelf (приказ `cast` без цели);
-//   правая кнопка — приказ заклинания, когда курсор — spellcast (cursors.ts этапа 14, FUN_081e76e0): один выделенный, тип
-//     цели выбранного заклинания: по врагу — 2 (CastAt) или 4 (CastAtPoint в его клетку); по своему — 3 (CastAt) или 4;
-//     по пустой клетке — 4 (CastAtPoint); иначе — обычный приказ этапа 8 (combat-orders.ts);
+//   правая кнопка (ближний и дальний вид, FUN_081e0510 событие 2) — обычный приказ этапа 8 (combat-orders.ts) и за ним команда
+//     заклинания 0x21/0x22 всем выделенным колдунам с подходящим типом цели (spellOrderAt; этап 40, кусок Г — до него: только
+//     ближний вид, только один выделенный, вместо обычного приказа, цель — человек в клетке под точкой);
 //   после каждого приказа spellNo := 0 (vslot31) — выбор возвращается на первую кнопку.
 // spellNo (Man +0x1b4) в .tsg нет и в живом состоянии ядра не хранится: его держит приложение (SpellSelection) ❓ — у
 // оригинала поле человека; после загрузки — 0 (как у нового жреца ✅ кадр priest этапа 14).
-// Несколько выделенных: кнопка выбирает всем знающим это заклинание, без цели — колдуют все; правая кнопка колдует только
-// при одном выделенном (как курсор) ❓. Союзников (отношение 5) курсор не считает врагами — здесь «враг» = чужое племя ❓.
+// Несколько выделенных: кнопка выбирает всем знающим это заклинание, без цели — колдуют все; правая кнопка — тоже все (FUN_081c23c0 /
+// FUN_081c28e0 обходят набор) 📖. Союзник (отношение 5) — не враг (по племени заклинателя).
 
-import { isCommand, type Command, type Man } from '../core/index.ts';
+import { IS_LEADER_CASTE, isCommand, type Command, type Man } from '../core/index.ts';
 import { AIM, aimOf, knowsSpell, spellInfo, spellOfButton } from '../magic/index.ts';
-import { inGrid, manCellToMapCell, manCellUnder, menOnMap, type Pt, type Rect } from '../view/province/index.ts';
-import { selectedOwn, type OrderCtx } from './combat-orders.ts';
+import { inGrid, manCellToMapCell, menOnMap, sameSide, type Pt, type Rect } from '../view/province/index.ts';
+import { rightClickTarget, selectedOwn, type OrderCtx } from './combat-orders.ts';
 
 /** Выбранная кнопка заклинания по человеку (Man.index → 0…5); нет — 0. */
 export type SpellSelection = Map<number, number>;
 
-const TRIBE_ITEMS = 9; // число: племя 9 — предметы на карте
+const TRIBE_ITEMS = 9, CASTE_MITEM = 5; // число: племя 9 — предметы на карте; каста 5 — cMitemObj
 const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing
 const alive = (m: Man) => (m.cur[0] ?? 0) > 0 && m.doing !== DOING_DYING && m.doing !== DOING_GHOST;
 
@@ -50,26 +50,48 @@ export function spellButton(c: OrderCtx, men: readonly number[], button: number,
   return out;
 }
 
-/** Правая кнопка с выбранным заклинанием: приказ `cast` (null — не заклинание: обычный приказ этапа 8). */
-export function spellOrderAt(c: OrderCtx, men: readonly number[], pt: Pt, view: Pt, win: Rect, sel: SpellSelection): Command[] | null {
+/**
+ * Приказ заклинания правой кнопкой — ближний и дальний вид одинаково (этап 40, кусок Г) 📖: FUN_081e0510 (событие 2, mouseState 0,
+ * вид < 2) после обычного приказа (combat-orders.ts) кладёт в «трубу» ещё одну команду —
+ *   человек под курсором (не предмет, каста 5): 0x21 → FUN_081c23c0 (CastAt: враг заклинателя — тип цели 2/5, свой — 3) и
+ *     FUN_081c28e0 в его клетку (CastAtPoint: тип 4/5);
+ *   нет человека (земля или постройка): 0x22 → FUN_081c28e0 в клетку щелчка (CastAtPoint: тип 4/5).
+ * Обе функции обходят **всех** выделенных (ячейки набора по порядку): колдун (vslot30) с подходящим типом цели (vslot32 —
+ * выбранная кнопка); у командира с подчинёнными (FUN_080acb10) — и подчинённых с выбранной кнопкой ≠ 0 (+0x1b4 spellNo).
+ * Враг — по племени заклинателя: не своё, не союз (отношение 5), не племя 9. Приказ CastAt/AtPoint пишет userCmd поверх
+ * «идти»/«атаковать» той же «трубы» (последний выигрывает); оглушённому — ничего (остаётся обычный приказ). Возврат — команды
+ * `cast` (пусто — никто не колдует); идут **после** обычного приказа.
+ */
+export function spellOrderAt(c: OrderCtx, men: readonly number[], pt: Pt, view: Pt, win: Rect, sel: SpellSelection, far = false): Command[] {
   const own = selectedOwn(c, men);
-  if (own.length !== 1) return null;
-  const caster = own[0]!, no = selectedSpell(caster, sel);
-  if (!no) return null;
-  const aim = aimOf(no), cell = manCellUnder(pt, view, win);
-  const under = menOnMap(c.province).find(m => m.x === cell.x && m.y === cell.y && m.tribe !== TRIBE_ITEMS && alive(m)) ?? null;
-  const base = { type: 'cast' as const, tribe: c.playerTribe, province: c.index, caster: caster.index, spell: no };
-  let cmd: Command | null = null;
-  if (under && under.tribe !== c.playerTribe) {
-    if (aim === AIM.enemy) cmd = { ...base, target: under.index };
-    else if (aim === AIM.point) cmd = { ...base, x: under.x, y: under.y };
-  } else if (under) {
-    if (aim === AIM.friend) cmd = { ...base, target: under.index };
-    else if (aim === AIM.point) cmd = { ...base, x: under.x, y: under.y };
-  } else if (aim === AIM.point && onMap(c, cell)) cmd = { ...base, x: cell.x, y: cell.y };
-  if (!cmd) return null;
-  sel.set(caster.index, 0); // vslot31
-  return [cmd];
+  if (!own.length) return [];
+  const { man: t0, cell } = rightClickTarget(c, pt, view, win, far);
+  if (t0 && t0.caste === CASTE_MITEM) return []; // предмет — 0x19 «подобрать», команды заклинания нет
+  const under = t0; // под курсором — только живой видимый (FUN_081dd510 / FUN_081dd990)
+  if (!under && !onMap(c, cell)) return []; // ❓ вне карты: 0x22 у оригинала уходит, порт не колдует за край (как было)
+  const casters: Man[] = [];
+  const byIndex = new Map(menOnMap(c.province).map(m => [m.index, m]));
+  for (const m of own) {
+    casters.push(m);
+    const g = IS_LEADER_CASTE[m.caste] ? c.province.men[m.tribe]?.groups.find(x => x.leader === m) : undefined;
+    for (const x of g?.members ?? []) { const y = byIndex.get(x.index); if (y && alive(y) && (sel.get(y.index) ?? 0) !== 0) casters.push(y); }
+  }
+  const out: Command[] = [];
+  for (const m of casters) {
+    const no = selectedSpell(m, sel);
+    if (!no) continue;
+    const aim = aimOf(no), base = { type: 'cast' as const, tribe: m.tribe, province: c.index, caster: m.index, spell: no };
+    let cmd: Command | null = null;
+    if (under) {
+      const enemy = under.tribe !== TRIBE_ITEMS && !(c.tribes ? sameSide(c.tribes, m.tribe, under.tribe) : under.tribe === m.tribe); // племя 9 — «свой» (FUN_081c23c0)
+      if ((enemy && aim === AIM.enemy) || (!enemy && aim === AIM.friend)) cmd = { ...base, target: under.index };
+      else if (aim === AIM.point) cmd = { ...base, x: under.x, y: under.y };
+    } else if (aim === AIM.point) cmd = { ...base, x: cell.x, y: cell.y };
+    if (!cmd) continue;
+    sel.set(m.index, 0); // vslot31
+    out.push(cmd);
+  }
+  return out;
 }
 
 const onMap = (c: OrderCtx, cell: Pt): boolean => { if (!c.grid) return true; const mc = manCellToMapCell(cell.x, cell.y); return inGrid(c.grid, mc.x, mc.y); };

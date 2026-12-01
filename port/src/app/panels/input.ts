@@ -70,7 +70,7 @@ export interface PanelsState {
   jobLock?: JobLockUi | null;
   /** Storage Limit поверх Province Info провинции (кнопка Limit, сообщение 0x801 → FUN_081ac4b0(prov); этап 16, В1). */
   storage?: StorageUi | null;
-  /** Ползунок блока значков каст группы (cVOManBar +0x70; этап 16, В1 — menSliderStep): подключён, помечен к снятию (+0xbc),
+  /** Ползунок блока значков каст группы (cVOManBar +0x70; этап 16, В1; этап 40 — menSliderStep): подключён, прокрутка, бегунок,
    *  что показывала панель людей в прошлый раз. Нет — как при входе. */
   menSlider?: MenSlider;
   /** Province Info: значения Trash по работам (cVOValueBox окон строк; этап 16, В2) — живут, пока окно открыто. */
@@ -86,7 +86,7 @@ export const panelsIdle = (open: boolean): PanelsState => ({ side: { open, child
 export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; selectedBuilding: number | null }, down: string | null): PanelUi {
   return { selectedMen: sel.selectedMen, selectedBuilding: sel.selectedBuilding, buildPage: p.buildPage, down, placing: p.placing,
     pressed: p.placing !== null && !p.gridReleased ? [`build-${p.placing}`] : [], ...(p.bldMenPage !== undefined && p.bldMenPage !== null ? { bldMenPage: p.bldMenPage } : {}),
-    ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}), ...(p.menSlider && !p.menSlider.attached ? { menSliderGone: true } : {}),
+    ...(p.jobLock?.shown.length ? { jobLocked: p.jobLock.shown } : {}),
     menScroll: { value: p.menSlider?.value ?? MEN_ENTRY_VALUE, thumb: p.menSlider?.thumb ?? 0 }, // этап 38: прокрутка блока значков
     ...(p.trash ? { trash: p.trash } : {}) };
 }

@@ -163,3 +163,4 @@ Prophecy доигрывается до конца: все миссии и цеп
   **Исправлено этапом 28 (К2):** `missions/descr/base.ts changeOwner(c, prov, tribe, chain = true)` шлёт флаг; М9 — `false`
   (§2.9: `Province_ChangeOwner(prov, игрок, 0)`), Dragon1 — `chain: true`. Тесты missions-machine/daily дополнены полем.
 - 2026-11-28, этап 33: `missions/descr/m03.ts` («тумана войны в порте нет ❓: видим — в пределах 3·обзор») и `m11.ts` (тайл «открыт игроку») — туман теперь живёт по ходу, но в слое вида (`view/province/fog.ts`); миссии его не видят. Если М3 должна брать Man_IsVisibleToPlayer — видимость выносить в ядро (чистая функция). Не исправлено, вне этапа 33.
+- 2026-12-01, этап 40, кусок А (`stages/40-shell-tails-3/out/part-a-sound.md`): `port/src/app/missions/windows.ts` — геттер `pressedButton` (нажатая кнопка окна) для звука нажатия кнопок брифинга и окна целей (cVOMissionInfo / cVOMissionObjective: SetSoundSrv); звук — в `app/session.ts` → З-11 закрыт.

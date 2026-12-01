@@ -98,6 +98,9 @@ export interface TeamView {
   /** Прокрутка клиентов (пикс.; бегунки) — окно лидеров и «одиноких». */
   ldrScroll: number;
   lonelyScroll: number;
+  /** y бегунков cVODragBox в ползунках (+0x2c; этап 40) — окно лидеров и «одиноких»; нет — 0 (вверху). */
+  ldrThumb?: number;
+  lonelyThumb?: number;
 }
 
 // ---------------------------------------------------------------- значок человека FUN_08183000
@@ -173,10 +176,42 @@ function paintDefButton(f: Frame, c: PanelCtx, v: TeamView, k: number, at: { x: 
 
 // ---------------------------------------------------------------- окно
 
-/** Бегунок cVODragBox вверху ползунка (FUN_08185e20 / FUN_08187fa0, конец): x := max(x, 0), не дальше края — шире
- *  ползунка (dragbox 13 у slider 12) — x = ширина ползунка − ширина бегунка (−1) ✅ кадры; отсечение — ползунок. */
-function knob(sl: Rect, db: { width: number; height: number }): { x: number; y: number } {
-  return { x: sl.x + Math.min(0, sl.w - db.width), y: sl.y + Math.min(0, sl.h - db.height) };
+/** Бегунок cVODragBox в ползунке (FUN_08185e20 / FUN_08187fa0, конец; cVODragBox::Bound libmvos 0x97ce0): границы — весь
+ *  ползунок (0, 0, ширина, высота); x := max(x, 0), не дальше края — шире ползунка (dragbox 13 у slider 12) — x = ширина
+ *  ползунка − ширина бегунка (−1) ✅ кадры; y — так же в [0, высота ползунка − высота бегунка] (этап 40); отсечение — ползунок. */
+function knob(sl: Rect, db: { width: number; height: number }, y = 0): { x: number; y: number } {
+  return { x: sl.x + Math.min(0, sl.w - db.width), y: sl.y + teamThumbBound(y, sl.h - db.height) };
+}
+/** cVODragBox::Bound по y: [0, span] (span < 0 — бегунок выше ползунка: y = span, как x). */
+export const teamThumbBound = (y: number, span: number): number => Math.min(Math.max(y, 0), span);
+
+const SCALE = 0xffff; // число: cVODragBox::GetYY / cVOSlider::Notify — 0xffff
+/** Прокрутка ползунка окна (этап 40): cVODragBox::GetYY (libmvos 0x97e30): YY = (y − 0)·0xffff / (H − h) & 0xffff (H = h — 0);
+ *  cVOSlider::Notify 0x82cea60 (вертикальный, +0x8c = 1; страница +0x88 = 1, min 0): значение = YY·(max − 0)/0xffff —
+ *  пикселей; родитель (cVOLdrWindow::Notify 0x8185d50 / cVOInfWindow::Notify 0x8187ed0) ставит клиент в y = −значение.
+ *  Бегунок за значением не ходит (+0x90 = 0) и размера не меняет (+0x8f = 0) — конструкторы окон (cProvince.c). */
+export function teamSlideValue(thumb: number, span: number, max: number): number {
+  const yy = span <= 0 ? 0 : Math.trunc((thumb * SCALE) / span) & SCALE;
+  return Math.trunc((yy * max) / SCALE);
+}
+/** Диапазон ползунка (+0x80): лидеры — max(n·0x2e − 0x14c, 0) (FUN_08185e20); «одинокие» — max(ряды·0x30 − 0x1e4, 0),
+ *  ряды = (n + 0x10) / 0x11 (FUN_08187fa0). */
+export function teamScrollMax(v: TeamView, which: 'ldr' | 'lonely'): number {
+  if (which === 'ldr') return Math.max(v.leaders.length * TH_LDR.dy - TH_LDR.h, 0);
+  return Math.max(Math.trunc((v.lonely.length + 0x10) / TH_INF.row) * TH_INF.dy - TH_INF.fh, 0); // число: FUN_08187fa0 — (n + 0x10) / 0x11
+}
+/** Бегунок под точкой (cVODragBox::Process: нажатие в IsInFocus — видимая часть, отсечённая ползунком): какой и точка
+ *  взятия по y (+0x8e, GetRelPointerPos); span — ход бегунка (H − h). */
+export function teamThumbAt(c: PanelCtx, v: TeamView, x: number, y: number): { which: 'ldr' | 'lonely'; grab: number; span: number } | null {
+  const R = teamRects(c, v), db = dims(c, TH_FILES.dragbox);
+  const sliders: ['ldr' | 'lonely', Rect, number][] = [['ldr', R.ldrSlider, v.ldrThumb ?? 0]];
+  if (!(v.leader && v.leads)) sliders.push(['lonely', R.lonelySlider, v.lonelyThumb ?? 0]);
+  for (const [which, sl, t] of sliders) {
+    const k = knob(sl, { width: db.w, height: db.h }, t);
+    const r = intersect({ x: k.x, y: k.y, w: db.w, h: db.h }, sl);
+    if (r.w > 0 && r.h > 0 && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return { which, grab: y - k.y, span: sl.h - db.h };
+  }
+  return null;
 }
 
 const img = (c: PanelCtx, p: string) => c.res.image(p);
@@ -269,7 +304,7 @@ export function teamPanel(v: TeamView): Panel {
         });
         const sl = img(c, TH_FILES.slider), db = img(c, TH_FILES.dragbox);
         blit(f, sl, R.ldrSlider.x, R.ldrSlider.y, sl.pal, 'key', screen);
-        const k = knob(R.ldrSlider, db);
+        const k = knob(R.ldrSlider, db, v.ldrThumb);
         blit(f, db, k.x, k.y, db.pal, 'key', R.ldrSlider);
       } });
       if (v.leader && v.leads) {
@@ -291,7 +326,7 @@ export function teamPanel(v: TeamView): Panel {
           });
           const sl = img(c, TH_FILES.islider), db = img(c, TH_FILES.dragbox);
           blit(f, sl, R.lonelySlider.x, R.lonelySlider.y, sl.pal, 'key', screen);
-          const k = knob(R.lonelySlider, db);
+          const k = knob(R.lonelySlider, db, v.lonelyThumb);
           blit(f, db, k.x, k.y, db.pal, 'key', R.lonelySlider);
         } });
       }

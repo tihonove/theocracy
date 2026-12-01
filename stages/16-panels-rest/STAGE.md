@@ -102,6 +102,7 @@
   до снимка указателя ❓, `menSliderGone` ❓; исполнителей понижения и patrol нет (этап 17).
 
 ## Входящие
+- 2026-12-01, от этапа 40 (кусок Б, кр. 11): `view/panels/realm/unitcmd.ts` — у кнопок Caravan Command Panel строки +0x50 (`UNITCMD_HELP`: HTLE_GoThereAndWait / GoThereAndEnter / Tradehere / Attack / Cancel — FUN_081ab710); полоса Realm их показывает (✅ кадр c1/cmd.png этапа 13, «Attack»).
 - 2026-11-30, от этапа 38 (замечание 20): ❓ «Автоповтор стрелок Tharm1» и «Автоповтора Trash нет» сняты — ящики груза
   Tharm1, Trash и обучение Province Info разгоняются общим М2 (`port/src/input/repeat.ts`, `box` у кнопок; команда кнопки
   принимает шаг n). `out/assumptions.md` дополнен.
@@ -156,3 +157,9 @@
 - 2026-11-29, от этапа 37: расхождение «выгнать» из панели людей пирамиды (a-pyr after.tsg: назначено 6 → 5, порт вёл
   обратно) снято — выход с флагом снимает с работы. При входе жрец луны без места работы выходит из пирамиды (✅ кадр
   `pyr-in`: жрецов 0) — в `tests/panels-special.test.ts` кнопка «выгнать» раба теперь `bld-men-out-0`.
+- 2026-12-01, от этапа 40 (кусок В): (1) ползунок cUnitReq при > 5 отрядах тащится (`view/panels/realm/unitreq.ts` —
+  `unitReqThumbAt`, `unitReqDragTo`, бегунок по значению; `app/panels/realm.ts` `unitReqSlide`) ✅ эталон e40-unitreq 15 кадров;
+  ❓ «бегунок при прокрутке ≠ 0 не сверен» снят. (2) `men-slider.ts`: правило ползунка блока значков — подключён ровно при каст > 3
+  (FUN_080cd200 снимает в том же кадре, ✅ память); «помечен при входе / снимается модальным окном» снято. (3) `states/built/trade.ts`
+  `nextIndex` считает и людей отрядов Realm — иначе номера повторялись (эталон не грузил trade-seven: Alloc2Index); добавлен
+  `tradeUnitsAt25`. Разбор — `stages/40-shell-tails-3/out/part-c-scroll.md`.

@@ -51,7 +51,7 @@ async function compare(s: Scan): Promise<{ bad: number; table: string[] }> {
   const params = defaultParams();
   const child: SideChild = a5 ? 'men' : s.build !== undefined ? 'build' : 'bld';
   const sel = a5 ? picks(state)[s.selection!] ?? [] : [];
-  const c = await panelCtx(state, { selectedBuilding: s.building ?? null, buildPage: s.build ?? 0, selectedMen: sel, menSliderGone: a5 || undefined });
+  const c = await panelCtx(state, { selectedBuilding: s.building ?? null, buildPage: s.build ?? 0, selectedMen: sel });
   c.values = { ...economyPanelValues(params), ...magicPanelValues(params) };
   const ci = CHARINFO[s.scene];
   if (ci) { const m = menOf(state.save.game.realm.provinces.items[c.province]!.men[0]!).find(x => x.index === sel[0])!; c.values['man.charinfoName'] = () => ci(m); }

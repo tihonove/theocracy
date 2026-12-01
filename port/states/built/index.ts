@@ -15,6 +15,7 @@ import { COMBAT_STATES } from './combat.ts';
 import { REALM_STATES } from './realm.ts';
 import { MAGIC_STATES } from './magic.ts';
 import { TRADE_STATES } from './trade.ts';
+import { TAILS3_REALM_STATES } from './tails3-realm.ts';
 import { SPECIAL_STATES } from './special.ts';
 import { AI_STATES } from './ai.ts';
 import { AI_TACTICS_STATES } from './ai-tactics.ts';
@@ -52,6 +53,9 @@ import { FB39A_STATES } from './feedback-39a.ts';
 import { FB39B_STATES } from './feedback-39b.ts';
 import { FB39C_STATES } from './feedback-39c.ts';
 import { FB38B_STATES } from './feedback-38b.ts';
+import { TAILS3_STATES } from './tails3.ts';
+import { SOUND40_STATES } from './sound-40.ts';
+import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
 
 /** Чем собирать состояния, которым нужны правила (этап 7: «командами модуля»): параметры selap.txt и набор модулей с
  *  настоящими реализациями (economy=original из реестра). Даёт каталог лаборатории (src/lab/build-env.ts). */
@@ -337,6 +341,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...REALM_STATES,
   ...MAGIC_STATES,
   ...TRADE_STATES, // этап 16, кусок Б
+  ...TAILS3_REALM_STATES, // этап 40, кусок Б: states/built/tails3-realm.ts (подсветка под курсором, полоса Realm и окна торговли)
   ...SPECIAL_STATES, // этап 16, кусок А (states/built/special.ts)
   ...AI_STATES, // этап 11: states/built/ai.ts
   ...AI_TACTICS_STATES, // этап 17: states/built/ai-tactics.ts (вид combat, modules=combat=original,ai=original)
@@ -371,6 +376,9 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB36B_STATES, // этап 36, строка 16: states/built/feedback-36b.ts (шли в одну точку и сразу выход — в одной клетке; при входе расходятся)
   ...FB39A_STATES, // этап 39, А: states/built/feedback-39a.ts (расстановка при входе — FUN_081ca040; ReplaceToSmallMap при выходе)
   ...FB37_STATES, // этап 37, строки 17–18: states/built/feedback-37.ts (школа достроена — строители внутри; при входе выходят; «−» и выход всех)
+  ...TAILS3_STATES, // этап 40, кусок В: states/built/tails3.ts (прокрутки списков отрядов и окна TeamHandler, рабы для «−» касты)
+  ...SOUND40_STATES, // этап 40, кусок А: states/built/sound-40.ts (звуки оболочки; сценарии звука — SOUND40_SCRIPTS)
+  ...TAILS3_MAGIC_STATES, // этап 40, кусок Г: states/built/tails3-magic.ts (заклинание правой кнопкой в дальнем виде)
   ...FB38B_STATES, // этап 38, строка 20: states/built/feedback-38b.ts (стройка школы — зажать «+»/«−» раба: автоповтор по кадрам)
   ...FB39B_STATES, // этап 39, Б: states/built/feedback-39b.ts (палатка при смене владельца — 10; носильщики; выход всех)
   ...FB39C_STATES, // этап 39, В: states/built/feedback-39c.ts (выход: mode 3 — предмет, вместимость хижины; приказ и Escape в одном такте — стройка)

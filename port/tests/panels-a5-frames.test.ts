@@ -14,7 +14,7 @@ import type { Rect } from '../src/view/index.ts';
 import { workDir } from './lib/data.ts';
 import { diffArea, dump, infoFrame, panelCtx, panelFrame, PROVINCE, SIDE_AREA, sideFrame } from './lib/panel-frames.ts';
 import { loadSave } from './lib/province-frames.ts';
-import { frameSelection, MEN_PREFER, MEN_SHOWN } from './panels-frames.test.ts';
+import { MEN_TRUE } from './panels-frames.test.ts';
 
 const SETS = ['a5-new', 'a5-s6-year'] as const;
 const saveOf = (set: string) => join('14-panels/frames', set, 'save.tsg');
@@ -55,26 +55,26 @@ function picks(st: GameState): Record<string, number[]> {
 }
 
 interface Case { frame: string; ui?: Partial<PanelUi>; why: string }
-/** menSliderGone — ползунок блока значков снят историей интерфейса (FUN_080cd200 помечает его при ≤ 3 кастах, в том числе
- *  при 0; снимается, видимо, при обходе дерева после модального окна — консоли или Province Info ❓): во всех кадрах А5
- *  (после консоли) при ≤ 3 кастах его нет ✅, в кадрах men наборов panels-* (без консоли и Info до них) — есть ✅. */
+/** Ползунок блока значков — только при каст > 3 (FUN_080cd200 снимает его в том же кадре ✅ память эталона, этап 40): во
+ *  всех кадрах А5 при ≤ 3 кастах его нет ✅. */
 const CASES: Case[] = [
-  { frame: 'grp3', ui: { menSliderGone: true }, why: 'группа Comm1 + 2 лучника + 2 мечника: GROUP (SelectedMen_CanFormSquad)' },
+  { frame: 'grp3', why: 'группа Comm1 + 2 лучника + 2 мечника: GROUP (SelectedMen_CanFormSquad)' },
   { frame: 'lead-sq', why: 'после GROUP — один ведущий: панель строя FUN_080de8d0, UNGROUP одного (0xd, 0xad)' },
-  { frame: 'grp-sq', ui: { menSliderGone: true }, why: 'рамка вокруг отряда: выделен только ведущий + 2 новые касты; UNGROUP (FUN_081c4bb0)' },
+  { frame: 'grp-sq', why: 'рамка вокруг отряда: выделен только ведущий + 2 новые касты; UNGROUP (FUN_081c4bb0)' },
   { frame: 'grp5', why: 'пять каст: ползунок eps/gomboc (FUN_080cd200), видны 3 значка, стрелок нет' },
-  { frame: 'priest', ui: { menSliderGone: true }, why: 'жрец: панель заклинаний FUN_080d0060 (vker, 4 кнопки сферы, нажата 0)' },
-  { frame: 'drv-grp', ui: { menSliderGone: true }, why: 'погонщик + 2 ламы: 2 касты + пустой значок (FUN_080cb910), GROUP' },
+  { frame: 'priest', why: 'жрец: панель заклинаний FUN_080d0060 (vker, 4 кнопки сферы, нажата 0)' },
+  { frame: 'drv-grp', why: 'погонщик + 2 ламы: 2 касты + пустой значок (FUN_080cb910), GROUP' },
   { frame: 'driver', why: 'погонщик с ламами: cVOLamaDriverPanel (Σ груза подчинённых), UNGROUP' },
   { frame: 'items', why: 'Comm1 с предметами (a5-new — два, a5-s6-year — один): cVOMagicItemPanel (mibor, картинка предмета Alfa/copy), строй' },
 ];
 
 /** Остатки (пикс.) — прогон 2026-11-13 (manifest-frames-province.sha256). */
 export const RESIDUAL_A5: Readonly<Record<string, number>> = { // число: записанные остатки (out/scenarios.md)
-  // конец полосы HP проб после снятия касты: эталон 137 / 139 пикс., порт 138 / 144 (men-0 и only-archer — точно); ни один
-  // набор целых HP выделенных при знаменателе Σ +0x70 (FUN_081c4190 → FUN_08093c50) не даёт все четыре длины сразу ❓
+  // конец полосы HP проб после снятия касты — 1 пикс. (3 пикс. маски полосы): с выделением из памяти эталона (этап 40:
+  // копейщики за левым краем, мечники 775/778/787/1609) only-comm 3 (было 3), only-sword 3 (было 15 у реконструкции по кадру);
+  // men-0 и only-archer — точно ❓ знаменатель полосы (Σ +0x70, FUN_081c4190 → FUN_08093c50)
   'a5-s6-year/only-comm': 3,
-  'a5-s6-year/only-sword': 15,
+  'a5-s6-year/only-sword': 3,
 };
 
 const CURSOR: Rect = { x: 684, y: 574, w: 64, h: 26 }; // число: курсор на нижней полосе (PARK)
@@ -92,10 +92,9 @@ describe('А5: доп. панели людей против кадров эта�
   for (const pr of PROBES) {
     it.runIf(have('a5-s6-year'))(`a5-s6-year/${pr.frame}`, async () => {
       const st = loadSave('5-core/saves/s6-year/X.tsg');
-      const t = JSON.parse(readFileSync(join(workDir(), '14-panels/targets.json'), 'utf8'))['panels-s6-year'];
-      const sel = frameSelection(st, t.group.men, MEN_SHOWN['panels-s6-year']!, MEN_PREFER['panels-s6-year']);
+      const sel = MEN_TRUE['panels-s6-year']!; // этап 40: выделение эталона из памяти (6 каст, копейщики за левым краем)
       const by = new Map(menOf(st.save.game.realm.provinces.items[PROVINCE]!.men[0]!).map(m => [m.index, m]));
-      const c = await panelCtx(st, { selectedMen: sel.filter(i => by.get(i)!.caste !== pr.drop) });
+      const c = await panelCtx(st, { selectedMen: sel.filter(i => by.get(i)!.caste !== pr.drop), menScroll: { value: 1, thumb: 0 } }); // число: значение при входе (FUN_080cbc40)
       const f = await sideFrame(c, { open: true, child: 'men' });
       dump(`a5-s6-year-${pr.frame}`, f);
       const d = diffArea(f, panelFrame('a5-s6-year', pr.frame), SIDE_AREA);
