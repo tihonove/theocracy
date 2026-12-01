@@ -1,0 +1,65 @@
+// Этап 43: сторожа модуля `ai2` (свой ИИ).
+//  1. Границы: ai2 — модуль симуляции (src/modules.ts), импортирует только себя и ядро; оригинальный ИИ (src/ai) — никогда
+//     (он приходит делегатом типа ядра AiModule из src/registry.ts). Общий сторож tests/boundaries.test.ts проверяет то же по
+//     таблице модулей; здесь — явно для ai2 и с доказательством, что ловит.
+//  2. Числа настройки — только в src/ai2/params.ts: в остальных файлах модуля нет числовых литералов, кроме 0 и 1 и индексов
+//     `a[2]` — даже с пометкой «число:» (общий сторож tests/balance-constants.test.ts её допускает, этот — нет).
+import { describe, expect, it } from 'vitest';
+import { dirname, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MODULES } from '../../src/modules.ts';
+import { numValue, readText, scan, tsFiles } from '../lib/scan.ts';
+
+const port = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const DIR = 'src/ai2', PARAMS = 'src/ai2/params.ts';
+const files = () => tsFiles(resolve(port, DIR), port);
+
+/** Чужие импорты файла `file` (путь от port/): всё, что не src/ai2/** и не src/core/**. */
+export function foreignImports(file: string, src: string): string[] {
+  return scan(src).imports.flatMap(({ spec, line }) => {
+    if (!spec.startsWith('.')) return [`${file}:${line} ${spec}`];
+    const to = posix.normalize(posix.join(posix.dirname(file), spec));
+    return to.startsWith(`${DIR}/`) || to.startsWith('src/core/') ? [] : [`${file}:${line} ${spec}`];
+  });
+}
+
+/** Числа вне файла параметров: литералы, кроме 0, 1 и индекса `a[2]`. */
+export function strayNumbers(file: string, src: string): string[] {
+  if (file === PARAMS) return [];
+  const s = scan(src);
+  return s.tokens.flatMap((t, k) => {
+    if (t.kind !== 'num' || numValue(t.text) === 0 || numValue(t.text) === 1) return [];
+    const p = s.tokens[k - 1], pp = s.tokens[k - 2], n = s.tokens[k + 1];
+    if (p?.text === '[' && n?.text === ']' && (pp?.kind === 'id' || pp?.text === ')' || pp?.text === ']')) return [];
+    return [`${file}:${t.line} ${t.text}`];
+  });
+}
+
+describe('ai2: границы импортов', () => {
+  it('строка модуля: sim, deps — только core, этап 43', () => {
+    expect(MODULES.find(m => m.name === 'ai2')).toEqual({ name: 'ai2', dir: DIR, layer: 'sim', deps: ['core'], stage: '43-ai2-design' });
+  });
+  it('файлы src/ai2 импортируют только src/ai2 и src/core', () => {
+    expect(files().length).toBeGreaterThan(3);
+    expect(files().flatMap(f => foreignImports(f, readText(resolve(port, f))))).toEqual([]);
+  });
+  it('ловит: импорт оригинального ИИ, соседа, пакета', () => {
+    expect(foreignImports('src/ai2/x.ts', "import { originalAi } from '../ai/index.ts';")).toEqual(["src/ai2/x.ts:1 ../ai/index.ts"]);
+    expect(foreignImports('src/ai2/realm.ts', "import { F } from '../realm/model.ts';")).toHaveLength(1);
+    expect(foreignImports('src/ai2/x.ts', "import { readFileSync } from 'node:fs';")).toHaveLength(1);
+    expect(foreignImports('src/ai2/x.ts', "import type { GameState } from '../core/index.ts';\nimport { OWN_TRIBES } from './params.ts';")).toEqual([]);
+  });
+});
+
+describe('ai2: числа настройки — только в params.ts', () => {
+  it('в остальных файлах src/ai2 чисел нет (кроме 0, 1, индексов)', () => {
+    expect(files()).toContain(PARAMS);
+    expect(files().flatMap(f => strayNumbers(f, readText(resolve(port, f))))).toEqual([]);
+  });
+  it('ловит число и с пометкой «число:»; params.ts не смотрит; индекс и 0/1 пропускает', () => {
+    expect(strayNumbers('src/ai2/province.ts', 'const FOOD = 200;')).toEqual(['src/ai2/province.ts:1 200']);
+    expect(strayNumbers('src/ai2/province.ts', 'const FOOD = 0.5; // число: доля еды')).toEqual(['src/ai2/province.ts:1 0.5']);
+    expect(strayNumbers(PARAMS, 'export const FOOD = 200; // число: порог еды')).toEqual([]);
+    expect(strayNumbers('src/ai2/index.ts', 'const a = b[2], c = 0, d = 1;')).toEqual([]);
+  });
+});
