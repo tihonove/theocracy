@@ -810,7 +810,7 @@
 - `port/src/core/placemen.ts` — `// Что в порте упрощено (❓, stages/7-economy/out/assumptions.md):`
 - `port/src/core/placemen.ts` — `const RING_MAX = 0x100; // число: предел колец порта (у оригинала цикл без предела) ❓`
 - `port/src/core/placemen.ts` — `/** FUN_0814fd20 (BattleOps.menReach). Нет — путь считается найденным ❓. */`
-- `port/src/core/placemen.ts` — `*  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. На карту не ставит. */`
+- `port/src/core/placemen.ts` — `*  без места (у оригинала затем Man_PlaceOnMap: «on wrong position» и смерть ❓ не сделано) 📖 этап 35. На карту не ставит.`
 - `port/src/core/placemen.ts` — `/** FUN_081cd500: поставить человека (без места из Realm — FUN_081ce810 причина 1, ❓ не сделано). */`
 - `port/src/core/placemen.ts` — `if (!inDiamond(n.x, n.y)) break; // у оригинала — Fatal «GetManDiamond : Wrong position» ❓`
 - `port/src/core/placemen.ts` — `*  (оригинал ставит их на сырую точку и разводит при входе ❓); в открытой — ringFreeCell (cProvince::vslot5, этап 28). */`
