@@ -41,7 +41,7 @@ describe('Г-1 строго: лучшая игра (scripts/ai2-bound.ts)', () =
     rich.save.game.realm.provinces.items[i].buildings[0].stock[MEAT] = 1e6; // число: еды на годы
     const fed = idealFamine(rich, i, params, 1);
     expect(fed.deaths).toEqual([0]);
-    expect(fed.peopleEnd).toBeGreaterThanOrEqual(fed.eat0);
+    expect(fed.peopleEnd).toBeGreaterThan(fed.eat0); // сытые рождают
     expect(hungry.peopleEnd).toBeLessThan(fed.peopleEnd);
   });
   it('руки — верхняя оценка: все рабы и земледельцы на лучшей постройке еды (выработка не меньше, чем у любой расстановки)', () => {
@@ -59,7 +59,7 @@ describe('Г-1 строго: лучшая игра (scripts/ai2-bound.ts)', () =
 describe('строгая строка Г-1 (strictText)', () => {
   it('всего по годам и по провинциям, с нижней границей лучшей игры', () => {
     expect(strictText({ starvedBy: {}, bound: {} })).toBe('0 / 0 / 0');
-    const b = { province: 17, deaths: [3, 1, 0], peopleEnd: 1, eat0: 1, stock0: 0, prod0: 0, prodEnd: 0, schools: 0 }; // число: пример
+    const b = { province: 17, deaths: [3, 1, 0], peopleEnd: 1, stockYears: [], eat0: 1, stock0: 0, prod0: 0, prodEnd: 0, schools: 0 }; // число: пример
     expect(strictText({ starvedBy: { 21: [0, 5, 1], 17: [2, 0, 0] }, bound: { 17: b } }))
       .toBe('2 / 5 / 1 (пр. 17: 2/0/0, лучшая игра ≥ 4; пр. 21: 0/5/1)');
   });

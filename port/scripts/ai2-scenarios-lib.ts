@@ -50,6 +50,8 @@ export interface TribeResult {
   insufficient: Record<number, [number, number, number]>;
   /** Лучшая игра (scripts/ai2-bound.ts) для провинций со смертями от голода: номер → нижняя граница смертей и пр. */
   bound: Record<number, BoundResult>;
+  /** Лучшая игра во всех провинциях племени на старте: людей в конце (верхняя граница 44-2) и смертей от голода за 3 года. */
+  best: { people: number; deaths: number };
   staffed: Record<(typeof METRIC_CHAINS)[number], number>;
   schools: number;
   capped: { num: number; den: number };
@@ -122,11 +124,13 @@ export async function runScenario(files: FileSource, sc: Scenario): Promise<Scen
     const y3 = m.years[YEARS - 1].tribes[k];
     const ins = insufficient?.[t] ?? {};
     const starvedBy = starvedIn[t] ?? {};
-    const bound = Object.fromEntries(Object.keys(starvedBy).map(i => [i, idealFamine(start0!, Number(i), params, YEARS)]));
+    const all = start0!.save.game.realm.provinces.items.flatMap((p, i) => (p.owner === t ? [idealFamine(start0!, i, params, YEARS)] : []));
+    const bound = Object.fromEntries(all.filter(b => starvedBy[b.province]).map(b => [b.province, b]));
+    const best = { people: all.reduce((a, b) => a + b.peopleEnd, 0), deaths: all.reduce((a, b) => a + b.deaths.reduce((x, y) => x + y, 0), 0) };
     const starvedSufficient = Object.entries(starvedBy).reduce((a, [i, n]) => a + (ins[Number(i)] ? 0 : n.reduce((x, y) => x + y, 0)), 0);
     return {
       tribe: t, state: byState(t), provinces: slices.map(x => x.provinces), people: slices.map(x => x.people), food: slices.map(x => x.food),
-      starved: m.years.map(y => y.tribes[k].starved), starvedBy, starvedSufficient, insufficient: ins, bound,
+      starved: m.years.map(y => y.tribes[k].starved), starvedBy, starvedSufficient, insufficient: ins, bound, best,
       staffed: y3.staffed, schools: y3.schoolsWithStudents, capped: y3.capped, placed: placed[t] ?? {},
     };
   });

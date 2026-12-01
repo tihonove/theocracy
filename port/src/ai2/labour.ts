@@ -128,16 +128,20 @@ export function planLabour(o: ProvinceObservation, tribe: number, P: Readonly<Ai
   });
   const masterOf = (b: BuildingObservation) => (b.master !== null && WORKERS.includes(b.master) ? b.master : null);
   const done = new Set<number | null>();
+  // Х-4а: носильщика — сначала постройкам, где есть мастер (мастер с рабом даёт втрое больше раба: LAMBERJACK/MINER_*_HOURS),
+  // потом — постройкам без мастера (раб-одиночка)
   const extractionCrews = (only?: readonly number[], mastered = true) => {
-    for (const b of extraction()) {
-      if (pool[SLAVE] + get(b, SLAVE) === 0) break;
-      const m = masterOf(b);
-      if (only && (!only.includes(b.resource ?? -1) || done.has(b.resource))) continue;
-      if (only && mastered && (m === null || pool[m] + get(b, m) === 0)) continue;
-      set(b, SLAVE, Math.max(1, get(b, SLAVE)));
-      if (m !== null) set(b, m, Math.min(pool[m] + get(b, m), b.room - 1));
-      if (only) done.add(b.resource);
-    }
+    for (const pass of only ? [true] : [true, false])
+      for (const b of extraction()) {
+        if (pool[SLAVE] + get(b, SLAVE) === 0) return;
+        const m = masterOf(b);
+        if (only && (!only.includes(b.resource ?? -1) || done.has(b.resource))) continue;
+        if (only && mastered && (m === null || pool[m] + get(b, m) === 0)) continue;
+        if (!only && pass && (m === null || pool[m] + get(b, m) === 0)) continue;
+        set(b, SLAVE, Math.max(1, get(b, SLAVE)));
+        if (m !== null) set(b, m, Math.min(pool[m] + get(b, m), b.room - 1));
+        if (only) done.add(b.resource);
+      }
   };
   const constructionCrews = () => {
     for (const b of B.filter(x => x.construction && (!bare || x.chain === 'food'))) {

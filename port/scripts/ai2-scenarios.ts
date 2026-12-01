@@ -41,7 +41,19 @@ if (starts.length > 1) {
   extra.push('', `44-3 медиана по ${starts.length} сидам: ×${lib.median(ratios).toFixed(3)} (${ratios.map(x => x.toFixed(3)).join(', ')}) — ${lib.median(ratios) >= lib.THRESHOLDS.growth ? '✅' : '❌'}`,
     `44-5 арена ${lib.YEARS} года × ${starts.length} сидов: ${(wall / 1000).toFixed(0)} с (порог ${lib.THRESHOLDS.arenaMs / 60000} мин) — ${wall <= lib.THRESHOLDS.arenaMs ? '✅' : '❌'}`);
 }
-process.stdout.write(md + extra.join('\n') + '\n');
+// Г-1 строго: смерти от голода по всем провинциям, рядом — нижняя граница лучшей игры (scripts/ai2-bound.ts)
+const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+const strict = ['', '### Г-1 строго: смерти от голода по всем провинциям (год 1 / 2 / 3) и лучшая игра', '',
+  '| сценарий | племя | † строго | провинция: † (лучшая игра ≥) — вывод | лучшая игра: людей в конце ≤ (старт) |', '|---|---|---|---|---|',
+  ...results.flatMap(r => r.tribes.filter(t => !r.scenario.states.length || t.state).map(t => {
+    const rows = Object.entries(t.starvedBy).sort(([a], [b]) => Number(a) - Number(b)).map(([i, n]) => {
+      const lb = sum(t.bound[Number(i)]?.deaths ?? []);
+      return `пр. ${i}: ${n.join('/')} (≥ ${lb}) — ${lb > 0 ? 'неизбежно' : '**не доказано: промах ИИ**'}`;
+    });
+    const total = Array.from({ length: lib.YEARS }, (_, k) => sum(Object.values(t.starvedBy).map(n => n[k])));
+    return `| ${r.scenario.id} | ${t.tribe} | ${total.join(' / ')} | ${rows.join('; ') || '—'} | ${t.best.people} (${t.people[0]}) |`;
+  }))];
+process.stdout.write(md + extra.join('\n') + strict.join('\n') + '\n');
 if (out) {
   const nums = results.map(r => ({ scenario: r.scenario, wallMs: r.wallMs, tribes: r.tribes }));
   writeFileSync(join(out, set === 'full' ? 'scenarios.json' : 'scenarios-check.json'), JSON.stringify({ checks: rows, results: nums }, null, 1) + '\n');

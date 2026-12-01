@@ -38,6 +38,8 @@ export interface BoundResult {
   deaths: number[];
   /** Людей в конце (верхняя граница). */
   peopleEnd: number;
+  /** Запас еды (сытость) на конец каждого года. */
+  stockYears: number[];
   /** Старт: едоков, сытость запаса, выработка лучшей игры в сутки на старте и в конце (сытость/сут), школ-земледельцев. */
   eat0: number; stock0: number; prod0: number; prodEnd: number; schools: number;
 }
@@ -93,7 +95,7 @@ export function idealFamine(s: Readonly<GameState>, index: number, params: Param
   const heal = healAmount(hosp, params);
   const starve = starvationDelta(SECONDS_PER_DAY, params);
   let acc = p.birthAccumulator, wood = 0;
-  const days = years * DAYS_PER_YEAR, deaths = new Array<number>(years).fill(0);
+  const days = years * DAYS_PER_YEAR, deaths = new Array<number>(years).fill(0), stockYears: number[] = [];
   const prod = () => {
     const hands = slaves * slaveBest + farmers * farmerBest;
     return Math.min(hands, builtCap + wood * perWood);
@@ -121,9 +123,10 @@ export function idealFamine(s: Readonly<GameState>, index: number, params: Param
     const b = birthStep(acc, adults, SECONDS_PER_DAY, hosp, params);
     acc = b.acc;
     for (let i = 0; i < b.births; i++) { men.push({ food: FOOD_MAX, hp: 1, diet: 2, immune: true, alive: true }); slaves++; }
+    if (d % DAYS_PER_YEAR === 0) stockYears.push(Math.round(sat));
   }
   return {
-    province: index, deaths, peopleEnd: men.filter(m => m.alive).length, eat0, stock0,
+    province: index, deaths, peopleEnd: men.filter(m => m.alive).length, stockYears, eat0, stock0,
     prod0: Math.round(prod0), prodEnd: Math.round(prod()), schools: schoolDays.length,
   };
 }

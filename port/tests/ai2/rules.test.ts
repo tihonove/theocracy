@@ -323,6 +323,15 @@ describe('Х-4 дерево и камень (design.md этапа 44 Х-4, Х-4�
     const noMaster = labour({ ...o, idle: { [SLAVE]: 3 } }, P, [WOOD]).planned; // число: рабов
     expect(assignOf(noMaster, 3, SLAVE)?.count).toBe(1);
   });
+  it('Х-4а: носильщик — сначала постройке, где есть мастер; потом постройкам без мастера', () => {
+    const hut = bo('Hut', 3), q = bo('Quarry', 4);
+    const o = po([hut, q], { days: P.FOOD_RICH_DAYS + 1, idle: { [SLAVE]: 1, [MINER]: 1 } }); // число: один раб, рудокоп
+    const pl = labour(o).planned;
+    expect(assignOf(pl, 4, SLAVE)?.count).toBe(1); // каменоломня с рудокопом — раньше хижины без лесоруба
+    expect(assignOf(pl, 4, MINER)?.count).toBe(1);
+    expect(assignOf(pl, 3, SLAVE)).toBeUndefined();
+    expect(assignOf(labour({ ...o, idle: { [SLAVE]: 2, [MINER]: 1 } }).planned, 3, SLAVE)?.count).toBeGreaterThan(0); // число: раб остался — и хижине
+  });
   it('Х-4в: складов нет — мастера дерева и камня в свои постройки без рабов, пока кладовая не полна; и в голод', () => {
     const hut = bo('Hut', 3), q = bo('Quarry', 4), full = bo('Hut', 5, { full: true });
     const o = po([hut, q, full, bo('Farm2', 10)], { days: 0, idle: { [SLAVE]: 5, [WOODC]: 3, [MINER]: 1 }, stores: { stored: [], used: 0, total: 0, free: 0 } }); // число: без запаса
