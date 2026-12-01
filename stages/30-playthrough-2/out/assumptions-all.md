@@ -66,7 +66,7 @@
 |---|---|---|---|---|
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 142 | 43 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 96 | 9 | 16 |
-| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 127 | 53 | 42 |
+| [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 126 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 42 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 10 | 6 |
@@ -97,7 +97,7 @@
 | [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 11 | 5 | 2 |
 | [36-feedback-6](#этап-36-feedback-6) | [`stages/36-feedback-6/out/assumptions.md`](../../../stages/36-feedback-6/out/assumptions.md) | 7 | 8 | 3 |
 | [37-feedback-7](#этап-37-feedback-7) | [`stages/37-feedback-7/out/assumptions.md`](../../../stages/37-feedback-7/out/assumptions.md) | 6 | 0 | 1 |
-| **всего** | 33 документов | 1456 | 526 | 580 |
+| **всего** | 33 документов | 1455 | 526 | 580 |
 
 <a id="этап-5-core"></a>
 
@@ -851,7 +851,6 @@
 - `port/src/economy/men.ts` — `*  ссылок; порт убирает сразу ❓ (ссылки manRefs не ведутся). Rnd звука кадра в Man_GoToWork (FUN_0809fec0) — не берётся ❓. */`
 - `port/src/economy/pass.ts` — `// бюджета не имеет: каждый цикл проходит все провинции, курсор делает полный круг и остаётся на месте ❓ (assumptions.md).`
 - `port/src/economy/place.ts` — `// _other/081a0000…, _other/081b0000…) 📖. Пометки: 📖 код, ✅ эталон, ❓ предположение.`
-- `port/src/economy/place.ts` — `*  до него начальным был порядок построения ❓. */`
 - `port/src/economy/place.ts` — `*  построек из сохранения считается выполненным ❓ (этап 26). Затем палатки — FUN_0813c010 (placeTents, этап 35). */`
 - `port/src/economy/place.ts` — `*  человека, можно встать); иначе первое, где можно встать, но стоит человек (оригинал его отталкивает — FUN_0809c070 ❓`
 - `port/src/economy/school.ts` — `/** Man_AddInferior 0x80a7470: животное — в отряд хозяина. Одиночка-хозяин становится лидером отряда ❓ (как список`

@@ -248,7 +248,7 @@ export function initialLeaveOrders(): Map<number, readonly number[]> {
 /** Текущий порядок мест выхода типа: номера в leavePositions(type). Живой список оригинала, общий для всех построек типа
  *  (у дорожных камней — один на четыре типа); в сохранении его нет. Начальный — после статической инициализации процесса
  *  (initialLeaveOrders) — так у эталона, запущенного заново (Load / новая партия); дальше каждый Place перемешивает. Этап 39:
- *  до него начальным был порядок построения ❓. */
+ *  до него начальным был порядок построения (допущение, закрыто этапом 39). */
 export function leaveOrder(s: GameState, type: number): number[] {
   const o = (s.leaveOrder ??= {}), k = leaveListKey(type);
   return (o[k] ??= [...(initialLeaveOrders().get(k) ?? leavePositions(type).map((_, i) => i))]);
