@@ -213,6 +213,7 @@
   no/attack/lens и выход из меню — на одном состоянии (второе — этап 16). Этап готов к приёмке менеджером спринта.
 
 ## Входящие
+- 2026-12-01, от этапа 40 (кусок Б, кр. 11): `view/panels/realm/trade.ts` — добавлено дерево объектов окна со строками +0x50 (`tradeHelpTree`: NV*_help, Trade_*, TradeTharm1/2*, HTLE_TradeHealt — FUN_08196c70); `tests/realm-panels-frames.test.ts` — кадру `key-i` добавлена маска TOWN_HOVER: подсветка под курсором теперь рисуется (серый пульс FUN_081f8ff0 по системному времени, у эталона в кадре фаза ≈ 0). Разбор — `stages/40-shell-tails-3/out/part-b-realm.md`.
 - 2026-11-30, от этапа 38 (замечание 20): автоповтор Storage Limit перенесён в общий модуль `port/src/input/repeat.ts`
   (`valueBoxFrame`, вызов — `app/shell.ts shellBoxFrame`); убраны `storageHoldStart` / `storageHoldTick` / `infoStorageFrame` и
   `StorageUi.hold`. Исправлено: кадр нажатия уже уменьшает счётчик — первый шаг на 5-м кадре ✅ (research-20). Кнопки cVOAButton

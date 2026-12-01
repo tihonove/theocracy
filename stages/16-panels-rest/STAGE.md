@@ -102,6 +102,7 @@
   до снимка указателя ❓, `menSliderGone` ❓; исполнителей понижения и patrol нет (этап 17).
 
 ## Входящие
+- 2026-12-01, от этапа 40 (кусок Б, кр. 11): `view/panels/realm/unitcmd.ts` — у кнопок Caravan Command Panel строки +0x50 (`UNITCMD_HELP`: HTLE_GoThereAndWait / GoThereAndEnter / Tradehere / Attack / Cancel — FUN_081ab710); полоса Realm их показывает (✅ кадр c1/cmd.png этапа 13, «Attack»).
 - 2026-11-30, от этапа 38 (замечание 20): ❓ «Автоповтор стрелок Tharm1» и «Автоповтора Trash нет» сняты — ящики груза
   Tharm1, Trash и обучение Province Info разгоняются общим М2 (`port/src/input/repeat.ts`, `box` у кнопок; команда кнопки
   принимает шаг n). `out/assumptions.md` дополнен.
