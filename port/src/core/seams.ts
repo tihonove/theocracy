@@ -26,6 +26,9 @@ export interface SimContext {
   /** Шаг к цели настоящим поиском пути (шов модуля боя CombatModule.stepToward, этап 8) — для модулей, которые водят
    *  людей сами (экономика: носильщики, походы работников). Нет — свой жадный шаг. */
   readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal, arrive?: StepArrive) => number | null;
+  /** Маска следа постройки (+0x5c, w·h; FUN_081b2c30) — шов модуля экономики EconomyModule.buildingMask (таблица следов у
+   *  неё), этап 51: живой туман (core/fog.ts fogSync). Нет — по флагам карты (maskFromFlags ❓). */
+  readonly buildingMask?: (b: Building) => readonly number[];
   /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
    *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
   readonly manOrdered?: (man: Man) => boolean;
@@ -318,6 +321,8 @@ export interface EconomyModule extends SimModule {
   /** Кадр открытой провинции: здания (FUN_0813c1b0 — стадия шахты, носильщики) и походы работников; первым в cProvince::Do
    *  (здания — до людей FUN_08147c40). Нет — ничего. */
   provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
+  /** Маска следа постройки типа `type` (+0x5c, w·h) — SimContext.buildingMask. Нет — шва нет. Этап 51. */
+  buildingMask?(type: number): readonly number[] | null;
   /** Выход из провинции (часть cProvince::vslot2 0x81c9110): снесённые постройки (+0xb9) выселяются и удаляются из списка
    *  (Building_EvictMen 0x81b8a00, FUN_0813bd40), затем наместник Governor_Run ✅ e7-demolish. Нет — ничего. */
   provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
@@ -352,6 +357,9 @@ export interface RealmModule extends SimModule {
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */
 export interface CombatModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** Живой туман открытой провинции после кадра (люди и круги Nature1 — снятие/постановка кругов в порядке кадра, core/fog.ts
+   *  fogSync; этап 51). Нет — туман считает вид с нуля. */
+  fogFrame?(s: GameState, province: number, ctx: SimContext): void;
   /** Выход игрока из провинции — начало cProvince::vslot2 0x81c9110: FUN_081c9da0 → cMan::ChangeToEmuMode 0x80965a0 у всех
    *  людей списков провинции (до удаления ufoList и экономики выхода). Нет — ничего. Этап 26. */
   provinceLeave?(s: GameState, province: number, ctx: SimContext): void;

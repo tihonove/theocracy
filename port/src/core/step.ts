@@ -73,6 +73,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     dispatch: c => { applyCommand(s, c, mods, ctx); },
     stepToward: mods.combat.stepToward ? (st, p, m, g, a) => mods.combat.stepToward!(st, p, m, g, ctx, a) : undefined,
     manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
+    buildingMask: mods.economy.buildingMask ? b => mods.economy.buildingMask!(b.type) ?? [] : undefined, // этап 51: след для живого тумана
     animLength: mods.combat.animLength ? (m, d) => mods.combat.animLength!(m, d) : undefined, // этап 50: ворота cMan::Process у экономики
     manReferenced: mods.combat.referenced ? (st, p, m) => mods.combat.referenced!(st, p, m) : undefined,
     aiRefs: mods.ai.refCount ? (st, p, m) => mods.ai.refCount!(st, p, m) : undefined,
@@ -310,6 +311,8 @@ function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimConte
   mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) — до людей
   mods.combat.provinceFrame(s, sc.province, ctx);
   mods.magic.provinceFrame(s, sc.province, ctx); // ai.provinceFrame — внутри кадра боя (шаг 14, SimContext.provinceAi; этап 17)
+  // этап 51: живой туман — шаги людей кадра и круги Nature1 (у оригинала — по событиям, в cMap), до миссий (М3 читает туман)
+  mods.combat.fogFrame?.(s, sc.province, ctx);
   // MissionList_TickResults — шаг 13 cProvince::Do (этап 12); у оригинала до боевого ИИ (шаг 14), в порте ИИ — внутри кадра
   // боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)
   mods.missions.provinceFrame?.(s, sc.province, ctx);
