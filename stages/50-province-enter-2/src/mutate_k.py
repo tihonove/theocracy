@@ -11,7 +11,9 @@ import json, signal, subprocess, sys, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mutations_k import M, SETS  # noqa: E402
+import importlib, os  # noqa: E402
+_L = importlib.import_module(os.environ.get("MUTLIST", "mutations_k"))  # заход №2: MUTLIST=mutations_k2
+M, SETS = _L.M, _L.SETS
 
 OUT = Path.home() / 'workspace/theocracy/work/50-province-enter-2/k'
 TIMEOUT = 900
