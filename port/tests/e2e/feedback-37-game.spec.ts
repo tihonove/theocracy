@@ -21,6 +21,7 @@ async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right
   await page.mouse.down({ button }); await page.waitForTimeout(100);
   await page.mouse.up({ button }); await page.waitForTimeout(250);
 }
+// этап 50, п. 16: workers — занятые слоты (дыры у оригинала и порта не в счёт)
 type S = { index: number; x: number; y: number; workers: number[]; assigned: number; view: { x: number; y: number }; sel: number | null;
   men: { index: number; building: number; work: number; x: number }[] };
 /** Школа, люди племени 0 (на карте / внутри, место работы), камера и выбор — крючок theo, только чтение. */
@@ -33,7 +34,7 @@ const look = (page: Page) => page.evaluate(([type, slave]) => {
   const b = p.buildings.find(x => x.type === type)!;
   const l = p.men[0]!;
   const men = [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles].map(m => ({ index: m.index, building: m.building, work: m.workBuilding ?? 0, x: m.x }));
-  return { index: b.index, x: b.x, y: b.y, workers: [...b.workers], assigned: b.assignedMen[slave], view: t.shell.prov?.view ?? { x: 0, y: 0 }, sel: t.shell.prov?.selectedBuilding ?? null, men } as S;
+  return { index: b.index, x: b.x, y: b.y, workers: b.workers.filter(i => i !== 0), assigned: b.assignedMen[slave], view: t.shell.prov?.view ?? { x: 0, y: 0 }, sel: t.shell.prov?.selectedBuilding ?? null, men } as S;
 }, [SCHOOL1, SLAVE] as const);
 
 /** Лаборатория → .tsg → /play.html → Load → слот 1 → правый щелчок по 25. */
