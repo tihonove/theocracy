@@ -120,7 +120,19 @@ M = [
   ('view/province/terrain-cache.ts', 'маска без проверки размера', "const s = (inMy && sx < mw ? mp[sy * mw + sx] : 0) + 1;", "const s = (mp[sy * mw + sx] ?? 0) + 1;", T),
   ('view/province/terrain-cache.ts', 'слово с дырой — копируется целиком', "} else for (const z = x + 4; x < z; x++) if (cov[x]) px[d + x] = buf[x];", "} else for (const z = x + 4; x < z; x++) px[d + x] = buf[x];", T),
   ('view/province/terrain-cache.ts', 'T9 (заход 1 — эквивалентна) убрана: подпись пишет repaint; мутация — repaint не пишет подпись', "    c.sig[i] = s;\n    if (s === SIG_NONE) return;", "    if (s === SIG_NONE) return;", T),
+  # эквивалентные (доказательство — out/mutations.md, раздел «Эквивалентные»); номера — в EQ ниже
+  ('view/province/terrain-cache.ts', 'T7: прыжок ровно на ширину окна — сдвиг, не перерисовка', "if (Math.abs(dx) >= win.w || Math.abs(dy) >= win.h) {", "if (Math.abs(dx) > win.w || Math.abs(dy) > win.h) {", T),
+  ('view/province/terrain-cache.ts', 'сверка: клетка вне сетки не пропускается', "    if (!inGrid(c.map.grid, x, y)) return;\n    const i = cellIndex(c.map.grid, x, y), s = cellSig(c, res, x, y);\n    if (s === c.sig[i]) return;", "    const i = cellIndex(c.map.grid, x, y), s = cellSig(c, res, x, y);\n    if (s === c.sig[i]) return;", T),
+  ('province-input.ts', 'начальная плавная камера — at = (0, 0)', "let sm: SmoothCam = i.smooth ?? { sub: ZERO, kv: ZERO, mv: ZERO, glide: ZERO, at: c.view, viewId: c.viewId };", "let sm: SmoothCam = i.smooth ?? { sub: ZERO, kv: ZERO, mv: ZERO, glide: ZERO, at: ZERO, viewId: c.viewId };", U),
 ]
+# эквивалентные: номер → почему (не «поймана», а доказано, что поведение то же)
+EQ = {
+  74: 'ветка «кадр после входа командой» при оболочке в провинции не исполняется (вход — в transit: send + stepBy(0) вне такта)',
+  105: 'у кадров ближнего вида столбцы ≥ 95 прозрачны (src/atlas-bounds.ts) — за узкой маской пикселей нет',
+  108: 'полоса шириной во всё окно = перерисовка всего окна',
+  109: 'клетка вне сетки — SIG_NONE, лишняя перерисовка тех же пикселей',
+  110: 'сброс при «прыжке» обнуляет sub и glide, а они в начальном значении и так 0',
+}
 
 def run1(tests):
   r = subprocess.run(['npx', 'vitest', 'run', *tests, '--maxWorkers=2'], cwd=PORT, capture_output=True, text=True)
@@ -150,5 +162,5 @@ for n in pick:
     code, failed = run(tests)
   finally:
     p.write_text(src)
-  res = '; '.join(failed) if failed else ('**НЕ ПОЙМАНА**' if code == 0 else f'код {code} (ошибка прогона)')
+  res = '; '.join(failed) if failed else (f'эквивалентна: {EQ[n]}' if code == 0 and n in EQ else '**НЕ ПОЙМАНА**' if code == 0 else f'код {code} (ошибка прогона)')
   print(f'| {n} | {f} | {what} | {res} |', flush=True)
