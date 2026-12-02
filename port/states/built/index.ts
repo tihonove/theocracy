@@ -40,6 +40,7 @@ import { BLDSEL_STATES } from './bldsel.ts';
 import { KEYSEL_STATES } from './keysel.ts';
 import { TEAM_STATES } from './team.ts';
 import { TENT_STATES } from './tent.ts';
+import { K51_STATES } from './k51.ts';
 import { ANIM_STATES } from './anim.ts';
 import { HIT_FOE_STATES } from './hit-foe.ts';
 import { REALM_MARK_STATES } from './realm-marks.ts';
@@ -386,6 +387,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...VERIFY41G_STATES, // этап 41, кусок Г: states/built/verify-41g.ts (чужие постройки у стройки — кольцо засветки; М11 — ключ у чужого)
   ...FB39C_STATES, // этап 39, В: states/built/feedback-39c.ts (выход: mode 3 — предмет, вместимость хижины; приказ и Escape в одном такте — стройка)
   ...FB50_STATES, // этап 50, К: states/built/feedback-50.ts (солдат в чужой хижине выходит сам; вход экономики по местам)
+  ...K51_STATES, // этап 51, кусок К: states/built/k51.ts (Store1 / Farm1 в руке — вид tent-hand, type=тип)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
