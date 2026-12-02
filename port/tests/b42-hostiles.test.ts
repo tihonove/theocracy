@@ -61,3 +61,27 @@ describe.skipIf(!hasScene('m11'))('b42: FUN_081d7e40(this, 1) при входе 
     expect(enter(43, { allDone: () => true }, true)).toBe(true); // число: провинция 43
   });
 });
+
+// Man_PlaceOnMap при входе (шов BattleOps.placeOnMap в FUN_081ca040): новое место патрульного ставит расстановка — клетка,
+// подклетка (+0xf8 & 0xf по таблице), причина 3, +0x100 := 0, клетка занята (как у оригинала Man_SetPos + prov vslot 0x88) 📖
+describe('b42: placeVoidMen — шов placeOnMap (core/placemen.ts)', () => {
+  const P25 = 25; // число: Halls of Freedom (s3-built)
+  it('человек, которому шов вернул место, — на нём: подклетка, причина 3, +0x100 = 0; прочие не тронуты', async () => {
+    const { loadSave, provRes } = await import('./lib/province-frames.ts');
+    const { screenFiles, screenFromState } = await import('../src/view/province/index.ts');
+    const { provinceTerrain } = await import('../src/app/terrain.ts');
+    const { placeVoidMen, subcellBits, menOf } = await import('../src/core/index.ts');
+    const s = loadSave('5-core/saves/s3-built/X.tsg');
+    const { res } = await provRes();
+    await res.load(screenFiles(screenFromState(s, P25).province));
+    const t = provinceTerrain(res, s.save.game.realm.provinces.items[P25]);
+    const men = s.save.game.realm.provinces.items[P25].men.flatMap(l => menOf(l));
+    const m = men.find(x => x.x !== 0xffff && x.cur[0] > 0 && x.building === 0)!; // число: 0xffff — нет места
+    m.unk100 = 7; m.voidPosReason = 0; // число: следы до входа (проверка — что сброшены)
+    const to = { x: m.x + 3, y: m.y + 2 }; // число: соседняя клетка (своё)
+    let calls = 0;
+    placeVoidMen(s.save, P25, t, undefined, { placeOnMap: x => { calls++; return x === m ? to : null; } });
+    expect(calls).toBeGreaterThan(1);
+    expect([m.x, m.y, m.unkF8 & 0xf, m.voidPosReason, m.unk100]).toEqual([to.x, to.y, subcellBits(to.x, to.y), 3, 0]); // число: младшие 4 бита — подклетка; причина 3 — поставлен
+  });
+});
