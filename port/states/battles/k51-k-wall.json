@@ -1,0 +1,16 @@
+{
+ "name": "k51/k-wall",
+ "description": "Этап 51 (кусок К): Обрушение стены М11 кадрами: before.tsg сцены d-wall этапа 41 (носитель Symbol of Power №47 в (105,303)) → вход в 2 → приказ №47 идти в (117,297) (центр тайла ключа) → камера на стену → стоп-кадры cWallDestruct (walldestruct.sp0) от создания до исчезновения → выход. X — сохранение перед прогоном эталона (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/k_wall.py k-wall && python3 -I stages/51-verify-tails-2/src/k_wall.py lab k-wall",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/k/scenes/k-wall/before.tsg",
+   "sha256": "458308eae9c75a67fe15ba717228ae7b8d01e57db2cb5d3369f0a1b3836b9868"
+  },
+  "after": {
+   "file": "51-verify-tails-2/k/scenes/k-wall/after.tsg",
+   "sha256": "d801cddd18d7a82dac7002d6f892fe1ea1e161fab9b228c48a0f5176913ebf32"
+  }
+ }
+}

@@ -26,9 +26,9 @@ export const kShots = (r: KRecord): KShot[] => (r.events.find(e => e.kind === 'a
 export interface KPort { wall: { counter: number; x: number; y: number } | null; edits: readonly MapCellEdit[] }
 export interface KRun extends SceneRun { at: Map<number, KPort>; path: number[][] }
 
-/** Повтор сцены: приказ эталона «идти» (правый щелчок между кадрами f0 и f1) — командой manMove в кадр f0 + 1 (как replayD
- *  этапа 41 ❓ точный кадр щелчка не снят); в кадры стоп-кадров — объект и правки карты порта. */
-export async function replayK(id: string): Promise<KRun> {
+/** Повтор сцены: приказ эталона «идти» (правый щелчок между кадрами f0 и f1) — командой manMove в кадр `orderAt` (по
+ *  умолчанию f0 + 1, как replayD этапа 41; точный кадр щелчка не снят ❓); в кадры стоп-кадров — объект и правки карты порта. */
+export async function replayK(id: string, orderAt?: number): Promise<KRun> {
   const rec = kRecord(id);
   const orders = rec.events.filter(e => e.kind === 'order');
   const want = new Set(kShots(rec).map(x => x.pf));
@@ -44,9 +44,33 @@ export async function replayK(id: string): Promise<KRun> {
         if (m && (!last || last[1] !== m.x || last[2] !== m.y)) path.push([f, m.x, m.y]);
       }
       const cmds: Command[] = [];
-      for (const o of orders) if (o.f0 === f) cmds.push({ type: 'manMove', tribe: s.save.game.playerTribe, province: prov, men: [o.man!], x: o.cell![0], y: o.cell![1] } as Command);
+      for (const o of orders) if ((orderAt ?? o.f0! + 1) - 1 === f) cmds.push({ type: 'manMove', tribe: s.save.game.playerTribe, province: prov, men: [o.man!], x: o.cell![0], y: o.cell![1] } as Command);
       return cmds;
     },
   });
   return { ...run, at, path };
+}
+
+/** Кадр щелчка эталона не снят (между f0 и f1): берём кадр из [f0 + 1, f1], при котором трасса носителя эталона (кадры входа в
+ *  клетки, событие anim.path) совпала с портом; первая попытка — сдвиг по кадру создания объекта. Нет такого — null. */
+export async function replayKAligned(id: string): Promise<{ run: KRun; orderAt: number; tried: number[] } | null> {
+  const rec = kRecord(id), o = rec.events.find(e => e.kind === 'order')!, anim = rec.events.find(e => e.kind === 'anim')!;
+  const created = kShots(rec).find(x => x.wall?.counter === 0)?.pf;
+  const trace = (anim.path ?? []).slice(1); // первая точка — начало опроса, не вход в клетку
+  const tried: number[] = [];
+  const ok = (r: KRun) => trace.every(([f, x, y]) => r.path.find(p => p[1] === x && p[2] === y)?.[0] === f);
+  const first = await replayK(id);
+  tried.push(o.f0! + 1);
+  if (ok(first)) return { run: first, orderAt: o.f0! + 1, tried };
+  const portCreated = [...first.at].find(([, a]) => a.wall?.counter === 0)?.[0]
+    ?? [...first.at].filter(([, a]) => a.wall).map(([f, a]) => f - a.wall!.counter)[0];
+  const guess = created !== undefined && portCreated !== undefined ? o.f0! + 1 + created - portCreated : o.f0! + 1;
+  const cand = [guess, ...Array.from({ length: o.f1! - o.f0! }, (_, i) => o.f0! + 1 + i).filter(f => f !== guess)];
+  for (const f of cand) {
+    if (f < o.f0! + 1 || f > o.f1! || tried.includes(f)) continue;
+    tried.push(f);
+    const r = await replayK(id, f);
+    if (ok(r)) return { run: r, orderAt: f, tried };
+  }
+  return null;
 }

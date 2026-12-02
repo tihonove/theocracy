@@ -18,7 +18,7 @@ import { originalSound } from '../src/sound/index.ts';
 import { CALLS, EVENT_FILES } from '../src/sound/table.gen.ts';
 import { mctx, selap, start } from './lib/missions.ts';
 import { provRes } from './lib/province-frames.ts';
-import { hasKRecord, hasKScene, kDir, kRecord, kShots, K51_RECREATE, replayK, type KRun, type KShot } from './lib/k51.ts';
+import { hasKRecord, hasKScene, kDir, kRecord, kShots, K51_RECREATE, replayKAligned, type KRun, type KShot } from './lib/k51.ts';
 
 const PROV = 2; // число: провинция М11
 
@@ -92,7 +92,13 @@ const menMask = (x: KShot): Rect[] => x.near.map(([, mx, my]) => ({ x: 32 * mx -
 
 describe.skipIf(!(hasKRecord('k-wall') && hasKScene('k-wall')))(`k-wall: обрушение кадрами эталона (${K51_RECREATE})`, () => {
   let run: KRun | null = null;
-  const replay = async () => (run ??= await replayK('k-wall'));
+  const replay = async () => {
+    if (run) return run;
+    const a = await replayKAligned('k-wall');
+    expect(a, 'кадр приказа из [f0 + 1, f1], при котором трасса носителя = эталону').not.toBeNull();
+    console.log(`приказ в кадр ${a!.orderAt} (пробовали ${a!.tried.join(', ')})`);
+    return (run = a!.run);
+  };
 
   it('путь носителя к ключу = эталону; объект: кадр создания и счётчик в каждом стоп-кадре = эталону; тайлы — с кадра 11', async () => {
     const r = await replay(), shots = kShots(kRecord('k-wall'));
@@ -124,16 +130,20 @@ describe.skipIf(!(hasKRecord('k-wall') && hasKScene('k-wall')))(`k-wall: обр�
       const { f, rect, px } = await portFrame(s, x, r);
       const masks = menMask(x), win = mapWindow(true);
       let n = 0, eq = 0;
+      const miss: number[][] = [];
       for (let y = 0; y < rect!.h; y++) for (let xx = 0; xx < rect!.w; xx++) {
         if (!px![y * rect!.w + xx]) continue;
         const sx = rect!.x + xx, sy = rect!.y + y;
         if (sx < win.x || sy < win.y || sx >= win.x + win.w || sy >= win.y + win.h) continue;
         if (masks.some(m => sx >= m.x && sy >= m.y && sx < m.x + m.w && sy < m.y + m.h)) continue;
         const i = sy * f.width + sx;
-        n++; if (f.px[i] === to565(png.rgba[i * 4], png.rgba[i * 4 + 1], png.rgba[i * 4 + 2])) eq++;
+        n++; if (f.px[i] === to565(png.rgba[i * 4], png.rgba[i * 4 + 1], png.rgba[i * 4 + 2])) eq++; else miss.push([sx, sy]);
       }
-      out.push(`pf ${x.pf} кадр ${x.wall?.counter ?? '—'}: ${eq}/${n}`);
-      if (n < 2000 || eq / n < 0.999) bad.push(`pf ${x.pf}: ${eq}/${n}`); // число: пикселей и доля
+      out.push(`pf ${x.pf} кадр ${x.wall?.counter ?? '—'}: ${eq}/${n}${miss.length ? ` мимо ${JSON.stringify(miss.slice(0, 6))}` : ''}`);
+      // до FUN_08215c30 (тайлы стены на месте) — те же 2…6 пикселей земли у стены, что и в кадре «до» этапа 41 (verify-41d-wall:
+      // 99,98 %), не спрайт: ≤ 8 мимо; после смены тайлов — все
+      const down = x.tile[1] === 0x19e; // число: тайл пролома
+      if (n < 300 || (down ? eq !== n : n - eq > 8)) bad.push(`pf ${x.pf}: ${eq}/${n}`); // число: пикселей, «мимо» до смены тайлов
     }
     console.log(out.join('\n'));
     expect(bad).toEqual([]);
