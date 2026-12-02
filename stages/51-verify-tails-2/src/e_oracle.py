@@ -47,7 +47,7 @@ def manifest():
     lines = []
     for p in sorted(R.SC.rglob('*')):
         if p.is_file() and '_in' not in p.parts:
-            lines.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  51-verify-tails-2/e/{p.relative_to(WE)}')
+            lines.append(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  work/51-verify-tails-2/e/{p.relative_to(WE)}')
     MANIFEST.write_text('\n'.join(lines) + '\n')
     R.log(f'{len(lines)} файлов → {MANIFEST}')
 
