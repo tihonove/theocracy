@@ -10,6 +10,8 @@ src/enter_oracle.py, и сеанс olib39a.py — только импортир�
            «−» → 3 с → Escape. В трассе — места школы по порядку (bslots: номер человека в слоте или 0), menInside.
   hutfull  (п. 11) Load s3-built X → вход → лесопилка 629 (Hut, 8 мест; внутри 4) → «+» раба ×10 по 0,3 с → 25 с → Escape →
            exit.tsg. Что делает назначенный, когда постройка полна (вход TryStep → prov.vslot35 → vslot7 AddMan).
+  selesc   (п. 12) Load save00 e37-school → вход → рамка и Escape одной пачкой → вход (выделение памяти по кадрам); та же рамка без
+           Escape — контроль.
   sqenter  (п. 15) Load work/8-combat/squad/start.tsg (командир 280 + 5 мечников, этап 8) → вход (trace.jsonl, кадр 0 —
            FUN_081ca040) → рамка вокруг отряда → правый щелчок (560, 400) → 0,5 с → Escape → exit.tsg → вход (trace2.jsonl:
            PlaceInferior от новой клетки командира) → 1,5 с → Escape → after.tsg.
