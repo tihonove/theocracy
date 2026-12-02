@@ -189,7 +189,8 @@ export function emulatedBattle(rc: RealmCtx, prov: number): number {
   } while (mine && theirs);
   killLoneJaguars(s, p, rc.ctx);
   if (mine && !theirs) {
-    // Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) — с понижением «до упора» (0x81eb329/0x81eb348) 📖 этап 41
+    // Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) — с понижением «до упора» (0x81eb329/0x81eb348) 📖 этап 41;
+    // ✅ этап 51 e-win / e-lose (Emulate из окна выхода — провинция открыта: не-бойцы побеждённого — рабы, лама — лама)
     for (let t = 0; t < TRIBE_ITEMS; t++) if (t !== player) transferTribeFlag(s, prov, t, player, rc.ctx, CHAIN);
     changeOwner(s, prov, player, rc.ctx, rc.dirty, CHAIN);
   } else if (!mine && theirs) {

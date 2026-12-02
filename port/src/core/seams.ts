@@ -109,6 +109,10 @@ export interface BattleOps {
    *  люди прочих племён 0…7 → `to` (Province_TransferTribe 0x81d6340 с флагом `chain` — понижение «до упора»). Зовёт Realm,
    *  когда владельца меняет команда (Finish миссии, ИИ), а игрок внутри (этап 35). Нет — Realm переводит людей сам. */
   changeOwnerMen?(to: number, chain: boolean): void;
+  /** Province_TransferTribe 0x81d6340 в открытой провинции: люди племени `from` → `to` (vslot 0xbc, выход из здания, с `chain` —
+   *  понижение «до упора» Man_CloneAsCaste), здания `from` → `to`. Зовёт Realm из автобоя (Emulate/Escape — флаг 1, игрок внутри;
+   *  ✅ этап 51 e-win / e-lose). Нет — Realm переносит список сам без понижения. */
+  transferTribeMen?(from: number, to: number, chain: boolean): void;
   /** Man_AddInferior 0x80a7470 / RemoveFromTeam FUN_080a7870 / командир. */
   addInferior(leader: Man, m: Man): boolean;
   removeFromTeam(m: Man): void;
