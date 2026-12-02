@@ -135,3 +135,5 @@
   (`men[1].groups` = 1), а спек очищал только `men[1].singles` → `hostilesPresent` = true. Поведение ИИ законное; спек
   поправлен в ветке `stage/18-feedback` (коммит 4e4050e: очищаются и `groups`, и `singles`). E2e, подкладывающие чужих в
   провинцию, должны учитывать, что ИИ их перестраивает.
+- 2026-12-01, от этапа 41 (кусок Б): капитуляция (`combat/battle.ts surrenderFrame` → `surrenderLoser`) теперь проверяет миссии
+  провинции (MissionList_AllowAutoBattle / AllSlot14 — у порта было «миссия ❓»). `ai-tactics-surrender` зелёный.

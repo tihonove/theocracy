@@ -1,0 +1,19 @@
+{
+ "name": "v41/jag-dark",
+ "description": "Этап 41 (кусок В): Nature6 вдали от построек (жрец ушёл ≈ 40 клеток); hp жреца := 0: дикие ягуары вне видимости игрока. Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 1527.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-jag-dark && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-jag-dark)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-jag-dark/start.tsg",
+   "sha256": "06a2c1933535c03b32b2690f795e0230acb281413fc953080fc4c3f768185add"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-jag-dark.json",
+   "sha256": "ead2f4851579032e37846833f2f7511765d264fb4781c23125c7bc8d918cb372"
+  }
+ },
+ "prov": 25
+}

@@ -127,9 +127,23 @@ export function buildGrid(t: ProvinceTerrain): MenGrid {
 export function* menOfFrame(p: Province): Generator<{ man: Man; tribe: number; leader: Man | null }> {
   for (let t = 0; t < p.men.length; t++) {
     const l = p.men[t];
-    for (const g of l.groups) yield { man: g.leader, tribe: t, leader: null };
-    for (const m of l.singles) yield { man: m, tribe: t, leader: null };
-    for (const g of l.groups) for (const m of g.members) yield { man: m, tribe: t, leader: g.leader };
+    for (const g of linked(l.groups)) yield { man: g.leader, tribe: t, leader: null };
+    for (const m of linked(l.singles)) yield { man: m, tribe: t, leader: null };
+    for (const g of linked(l.groups)) for (const m of linked(g.members)) yield { man: m, tribe: t, leader: g.leader };
+  }
+}
+
+/** Обход списка как cManList::Do FUN_08147c40: следующий узел берётся ДО обработки текущего — ушедший из списка во время
+ *  обработки (Man_SetTribe дикого ягуара, этап 41) не сдвигает обход (у массива for-of пропустил бы следующего) 📖 ✅ v41-jag-wild. */
+function* linked<T>(arr: T[]): Generator<T> {
+  for (let k = 0; k < arr.length;) {
+    const x = arr[k], next = arr[k + 1];
+    yield x;
+    if (arr[k] === x) { k++; continue; }
+    if (next === undefined) return; // был последним: следующего нет
+    const j = arr.indexOf(next);
+    if (j < 0) return;
+    k = j;
   }
 }
 

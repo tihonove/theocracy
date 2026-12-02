@@ -31,6 +31,17 @@ export interface MagicRecord extends BattleRecord {
   inputs: MagicInput[];
   /** [кадр, заклинания ufoList эталона после него] — только смены. */
   spells: [number, string[]][];
+  /** Записи в память эталона после тела кадра (этап 41: hp жреца := 0 — смерть хозяина ягуаров без врагов рядом). */
+  pokes?: MagicPoke[];
+}
+export interface MagicPoke { frame: number; man: number; hp: number;
+  /** Эталон записал после снимка кадра `frame` (сверка кадра — до записи); иначе — до снимка. */
+  late?: boolean }
+
+/** Запись в память эталона (подмостки сцены, не правило игры): hp человека := значение. */
+export function applyPoke(s: GameState, prov: number, k: MagicPoke): void {
+  const m = menByIndex(s, prov).get(k.man);
+  if (m) m.cur[0] = k.hp;
 }
 
 export function parseMagicRecord(bytes: Uint8Array | string): MagicRecord {

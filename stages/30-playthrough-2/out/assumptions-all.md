@@ -17,6 +17,12 @@
 построений TeamHandler (этап 32); **Титры после YOU WIN** — 9 картинок, кадры = эталону
 (этап 30; ролик `end.mpg` перед ними не играется).
 
+**Снято этапом 41-verify-tails** (спринт 5, сверено с эталоном): мирное присоединение союзника и развязка М9 — люди
+переходят как есть, при захвате — все рабы (замечание 13); успех М2, М4, М7, М8, М10 с наградами (предметы надеваются), снос
+стены М11 предметом — пролом на экране и проходим, бой бегства из 25 (предметы погибших падают); туман в М3; ягуары Nature6 за
+жрецом и дикие после его смерти; магия на отряд, жрец ИИ, нейтралы, два наложения подряд; правая кнопка по стройке
+(`stages/41-verify-tails/out/scenarios.md`).
+
 **Нет совсем**
 - **Ролики** (`josda.mpg`, `end.mpg`) не проигрываются — так решено для порта; вместо них текст брифинга.
 - **Exit** главного меню ничего не делает ❓ (этап 6); Tutorials, Chronicles, Multiplay, Help, Credits, Intro — тоже (так
@@ -39,7 +45,7 @@
 **Упрощено**
 - Туман войны (этап 33): идёт со своими, позади снова туман; враги в тумане не рисуются и не выбираются; в лесу — флажки ✅.
   Пересчёт — суммой кругов по местам, а не счётчиками по событиям (засветка построек по кольцу может разойтись ❓); фаза
-  флажка — по номеру человека ❓; в симуляции (миссии М3, М11) тумана нет ❓.
+  флажка — по номеру человека ❓; в симуляции туман читает М3 — сверено ✅ (М11 туман не читает — счётчик людей в тайле; этап 41).
 - Автоповтор стрелок Tharm1, прокрутка списка больше 5 отрядов, `menSliderGone` — нет или ❓ (этап 16). В окне TeamHandler
   ползунки рисуются, но не тащатся — списки длиннее 7 командиров не прокрутить (этап 32).
 - Анимации (этап 25): фаза слоёв построек в игре другая (картинка та же — решено без человека); фаза воды при повторном входе и
@@ -48,30 +54,31 @@
   из выделенных бьёт (FUN_081c20c0, этап 33) 📖. Alt + буква на macOS может не сработать ❓ (этап 31).
 
 **Может играться иначе (с эталоном не сверено или расходится)**
-- **Бой**: держатели ссылок части объектов не ведутся ❓ (заклинания, хозяин ягуара) — ягуары Nature6 не идут за ушедшим
-  жрецом и не дичают после его смерти (этапы 26, 27); открытие панели человека в провинции у оригинала тратит ГСЧ, у порта нет ❓;
+- **Бой**: держатели ссылок — хозяин ягуара сделан, ягуары Nature6 идут за жрецом и дичают после его смерти ✅, открытие
+  панели человека ГСЧ не тратит ✅ (этап 41); ягуары в отрядах хозяина ягуаров кадр в кадр не сверены ❓;
   выход из провинции (`ChangeToEmuMode`) сделан частично — у шедших работников другие клетки ❓ (этап 26). Бой «высадка — бой»
   в 32: свои ~2 мин стоят у входа, пока подходит армия, — так и у оригинала ✅ (этап 30, b32: эталон 2358 кадров, порт 2369);
   последние ~300 кадров боя расходятся ❓ (Б-1). **Вход в провинцию** правым кликом по городу на карте Realm — только в свою
   или в ту, куда пришёл отряд («под атакой»), как у оригинала ✅ (этап 30); раньше порт пускал в любую.
-- **Миссии и поздняя игра** (этап 28): успех М2, М4, М7, М8, М10 с наградами, снос стены М11 предметом и бой бегства из 25 с
-  испанцами с эталоном не сверены ❓; клавиши скорости при осаде не проверены ❓; место высадки испанцев сверено на одном
+- **Миссии и поздняя игра** (этап 28): успех М2, М4, М7, М8, М10 с наградами, снос стены М11 и бой бегства из 25 сверены ✅
+  (этап 41), кроме: анимация обрушения стены не рисуется ❓, люди миссии М8 у края мира встают не все (вход, этап 39), ГСЧ после
+  визита в провинцию расходится (бой кадр в кадр — этап 42); автобой Realm понижает побеждённых по коду 📖; клавиши скорости при осаде не проверены ❓; место высадки испанцев сверено на одном
   раскладе ✅, прочие — по коду 📖.
-- **Магия** (этап 27): заклинания на отряд, жрец ИИ, нейтралы, два наложения подряд — сценами не задеты 📖.
+- **Магия** (этап 27): заклинания на отряд, жрец ИИ, нейтралы, два наложения подряд — сверены сценами ✅ (этап 41).
 - **Камера входа** (этап 29): вход к своим из вида «карта» и камера в сохранении провинции — ❓.
 
 ## Оглавление
 
 | этап | файл | ❓ | 📖 | ✅ |
 |---|---|---|---|---|
-| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 143 | 43 | 26 |
+| [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 147 | 43 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 99 | 8 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 127 | 53 | 42 |
 | [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 157 | 43 | 43 |
-| [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
-| [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 10 | 6 |
+| [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 189 | 92 | 115 |
+| [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 9 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
-| [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 73 | 12 | 24 |
+| [12-missions](#этап-12-missions) | [`stages/12-missions/out/assumptions.md`](../../../stages/12-missions/out/assumptions.md) | 70 | 13 | 25 |
 | [13-playthrough](#этап-13-playthrough) | [`stages/13-playthrough/out/assumptions.md`](../../../stages/13-playthrough/out/assumptions.md) | 20 | 4 | 2 |
 | [14-panels](#этап-14-panels) | [`stages/14-panels/out/assumptions.md`](../../../stages/14-panels/out/assumptions.md) | 138 | 37 | 38 |
 | [15-economy-panels](#этап-15-economy-panels) | [`stages/15-economy-panels/out/assumptions.md`](../../../stages/15-economy-panels/out/assumptions.md) | 11 | 5 | 8 |
@@ -97,7 +104,7 @@
 | [35-feedback-5](#этап-35-feedback-5) | [`stages/35-feedback-5/out/assumptions.md`](../../../stages/35-feedback-5/out/assumptions.md) | 11 | 5 | 2 |
 | [36-feedback-6](#этап-36-feedback-6) | [`stages/36-feedback-6/out/assumptions.md`](../../../stages/36-feedback-6/out/assumptions.md) | 7 | 8 | 3 |
 | [37-feedback-7](#этап-37-feedback-7) | [`stages/37-feedback-7/out/assumptions.md`](../../../stages/37-feedback-7/out/assumptions.md) | 6 | 0 | 1 |
-| **всего** | 33 документов | 1458 | 527 | 579 |
+| **всего** | 33 документов | 1458 | 527 | 580 |
 
 <a id="этап-5-core"></a>
 
@@ -276,6 +283,10 @@
 Блок пересоздаёт `npm run gen:assumptions`; отстал от кода — падает `npm run check`.
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
+- `port/src/core/fog.ts` — `// «3·обзор от своих» ❓. Теперь вид и миссии считают одним кодом; что откуда — шапка view/province/fog.ts (разбор этапов 6, 33).`
+- `port/src/core/fog.ts` — `// ❓ У оригинала счётчики меняются по событиям (шаг — снятие и постановка круга), порт считает сумму кругов по текущим местам:`
+- `port/src/core/fog.ts` — `/** Круги Nature1 — после людей ❓ порядок. */`
+- `port/src/core/fog.ts` — `*  (её держит экономика); совпадает с маской +0x5c, если в прямоугольник не заходит след соседней постройки ❓ (как`
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
 - `port/src/core/save/gamesettings.ts` — `mouse: number;        // u8 ❓ настройка мыши`
@@ -1120,7 +1131,7 @@
 - `port/src/combat/battle.ts` — `// точки входа (cEnterPosition с людьми) и миссии (№43, MissionList_AnyKeepsBattle) — этап 12 ❓`
 - `port/src/combat/battle.ts` — `*  игрока начинается с DAT_0865a980 (бежавшие из автобоя — в тактическом бою 0). Строка People — сумма ❓ (рисует вид).`
 - `port/src/combat/battle.ts` — `/** Капитуляция (cProvince::Do шаг 16) 📖: при враге счётчик DAT_084ca13d −1 (начальное 1, при входе не сбрасывается ❓ —`
-- `port/src/combat/battle.ts` — `if (sum.e[3] === 0) loser = main; // миссия (MissionList_AllowAutoBattle) — этап 12 ❓`
+- `port/src/combat/battle.ts` — `if (sum.e[3] === 0 || sum.p[3] === 0) return null; // у оригинала сюда не доходит (слоты 13/14 миссий одни и те же) ❓`
 - `port/src/combat/capture.ts` — `// FUN_080a83b0 + cProvince::vslot52 0x81d0150 (предмет падает — cMitemObj). Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/combat/capture.ts` — `*  с новым номером (уходит, когда на него нет ссылок). Смерть старого (Man_Die: выход из отряда и пр.) не зовётся ❓ —`
 - `port/src/combat/capture.ts` — `if (m.caste === before && m.isHighPriest === high) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
@@ -1690,7 +1701,6 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/magic/pyramid.ts` — `/** FUN_081b9d20: есть ли кого принести в жертву (кнопка «Begin sacrifice» на панели cVOBldSacrifice ❓) 📖. */`
 - `port/src/magic/pyramid.ts` — `*  ❓ В записи эталона m-ceremony жрец после церемонии остался внутри (поле здания +0xe9 не сброшено): вероятно,`
 - `port/src/magic/spells/nature1.ts` — `// Тумана войны в симуляции порта нет ❓: счётчики видимости Nature1_RevealFog (FUN_080759b0, клетки карты, счётчик зданий`
-- `port/src/magic/spells/nature6.ts` — `// Хозяин ягуара (cMan_Jaguar +0x20c, FollowMaster) — у боя нет ❓: номер жреца не пишется.`
 - `port/src/magic/spells/soul1.ts` — `// ❓ d = 0 (Rnd == 0 → delay −10, кадр 1) — у оригинала деление на ноль, падение (SOUL1_DIV0); порт не падает: объект`
 - `port/src/magic/spells/sun3.ts` — `if (L === 0) return; // ❓ SUN3_DIV0: точка — клетка жреца → у оригинала деление на ноль (падение); порт — шар стоит на месте`
 - `port/src/magic/spells/sun6.ts` — `case PHASE.act: setPhase(sp, PHASE.act2); break; // недостижимо (фаза 1 → 3) ❓ — у оригинала трактует target как клетку`
@@ -1760,7 +1770,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/realm/autobattle.ts` — `/** Константы автобоя (.data, имена ❓ по месту чтения — names/globals.combat.tsv) 📖. */`
-- `port/src/realm/autobattle.ts` — `/** Man_AddHP 0x80988c0 в 32 битах: HP += d, в [0, max]; 0 — смерть (призрак ❓ — Man_RecalcStats, этап 8). */`
+- `port/src/realm/autobattle.ts` — `*  два предмета героя на земле — этап 41); без него — сразу призрак ❓. */`
 - `port/src/realm/castes.ts` — `*  (поле не в сохранении: после загрузки 0 ❓ → считается жрецом) 📖. */`
 - `port/src/realm/commands.ts` — `*  целиком, затем одиночки) ❓ (в оригинале — те, кто зашёл в постройку-выход: provinceLeave). */`
 - `port/src/realm/commands.ts` — `// своя/союзная цель — GoTown + Wait (cUnitCMDReq 1), иначе — Enter (cUnitCMDReq 4, маршрут режима 1) ❓ выбор`
@@ -1774,8 +1784,8 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/realm/leave.ts` — `l.singles.push(...stay); // FUN_080a7870 — член не в постройке выходит из отряда ❓`
 - `port/src/realm/model.ts` — `// с ❓ там разобраны здесь по Load/Save оригинала и названы аксессорами (входящие этапу 5, 2026-11-14) 📖:`
 - `port/src/realm/model.ts` — `/** Номера 'RealmUnit.tail': +0x34 провинция A + 1, +0x38 провинция B + 1, +0x3c кормить в A, +0x3d кормить в B, +0x3e ❓. */`
-- `port/src/realm/province.ts` — `*  выводится vslot 0x98) 📖/❓ подробности vslot47 (переход каст, FUN_081bf000) не разобраны. */`
 - `port/src/realm/province.ts` — `*  из списка убирает сразу (как экономика ❓). Падение предметов у не-бойца (лама/ягуар/раб) — не делается ❓. */`
+- `port/src/realm/province.ts` — `*  модуль боя только целиком (ChangeOwner — BattleOps.changeOwnerMen), отдельное племя — без понижения ❓. */`
 - `port/src/realm/province.ts` — `if (m.caste === before) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
 - `port/src/realm/province.ts` — `*  стадия 3), запасы 0, needLeft := min(needLeft, 70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓`
 - `port/src/realm/province.ts` — `*  (как Dragon1 модуля миссий); люди внутри выходят. Подклассы (шахты, хижины миссий…) со своим vslot59 — как база ❓.`
@@ -2019,24 +2029,22 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/app/missions/windows.ts` — `//     таймер запирает, а отпирает ли — по коду ❓ (formulas.md §7.1) — порт не запирает (окно и так останавливает кадры).`
 - `port/src/missions/body.ts` — `// провинции (World.terrain); нет карты — сырая точка файла. Пометки: ✅ эталон / 📖 код / ❓ предположение.`
 - `port/src/missions/body.ts` — `*  поиском FUN_08151160 (его расстановка при входе людей с местом не двигает) ❓. Нет карты — сама точка. */`
-- `port/src/missions/body.ts` — `*  модуля боя (combat/pickup.ts takeItem); миссия кладёт предмет НЕ надетым (flag 0) ❓ (assumptions.md, «Не реализовано»). */`
+- `port/src/missions/body.ts` — `*  bonus HP/ATT = HERO10_MOD + AN_HP/AN_ATT ✅ (этап 41, b-m2). Без модуля боя (провинция закрыта/заглушка) — ненадетым ❓. */`
 - `port/src/missions/body.ts` — `/** prov vslot +0xd8: предмет на землю у точки карты — cMitemObj (каста 5, племя 9) с предметом ❓ (как выпадение`
 - `port/src/missions/daily.ts` — `*  70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓; люди внутри выходят); пещера (флаг 2)`
 - `port/src/missions/daily.ts` — `if (!isOpen(s, PROV.dragon)) { // закрытая провинция: призраки без ссылок исчезают (Man_Vaporize) ❓ когда`
 - `port/src/missions/descr/m02.ts` — `const JAGUAR_LAIR = 8; // число: байт 0x865a768 = таблица[8] (Jaguar Lair ❓)`
 - `port/src/missions/descr/m02.ts` — `// Man_Die + Man_Vaporize: живые одиночки касты 2 (ягуары ❓) племён 0…10, кроме 9 (списки одиночек +0x40bb0)`
-- `port/src/missions/descr/m03.ts` — `const VISION_RANGE = 3; // число: дальность осмотра = 3·обзор (как cSpell::GetRange — база 3·обзор) ❓ замена тумана`
-- `port/src/missions/descr/m03.ts` — `/** Видит ли игрок человека (Man_IsVisibleToPlayer == 2 — не видит). Тумана войны в порте нет ❓: «видим» — в пределах`
+- `port/src/missions/descr/m03.ts` — `*  тот же, что у вида; этап 41, кусок Г — до этапа замена «3·обзор от своих» ❓): постройки (маска — по флагам карты), свои на`
 - `port/src/missions/descr/m04.ts` — `*  пустеет (люди — в точку входа) ❓. Возврат — число людей. */`
 - `port/src/missions/descr/m07.ts` — `const ARMOURY = 6; // число: байт 0x865a766 = таблица[6] (Armoury ❓)`
 - `port/src/missions/descr/m08.ts` — `*  людей в здании (Man.building) ❓ (у оригинала — в момент входа). */`
 - `port/src/missions/descr/m09.ts` — `// в порте (бой этапа 8 их не держит) ❓: событие`
 - `port/src/missions/descr/m10.ts` — `// переносит в 38 ❓ (как автовход М3 ✅ С2)`
 - `port/src/missions/descr/m10.ts` — `setFlag(c.m, COMPLETE, RESULT.fail); // Finish не выполнится — текста нет ❓`
-- `port/src/missions/descr/m11.ts` — `*  (таблица prov+0x400bc ❓ — порт берёт клетки людей ±1 от центра; центр тайла (x, y) — (3x + (~y & 1), 3y), как особая`
-- `port/src/missions/descr/m11.ts` — `*  клетка placemen.ts ❓). Тайл «открыт игроку» (tile+6 >> 4·игрок) — тумана в порте нет, считаются открытыми ❓. */`
-- `port/src/missions/descr/m11.ts` — `*  М12 (живое поле 'tiles') и событием для вида ❓. */`
-- `port/src/missions/descr/m11.ts` — `const a = c.live.sub.wallAnim; // cWallDestruct: тайлы — на 10-м кадре (порт считает кадры проверками ❓)`
+- `port/src/missions/descr/m11.ts` — `*  людям на карте по клеткам, tests/verify-41g-fog.test.ts; это не туман: до этапа 41 порт считал его «тайл открыт игроку» ❓ и`
+- `port/src/missions/descr/m11.ts` — `*  порт брал «±1 по x и y» ❓ — с (x±1, y∓1) не тех и без (x, y±2)); центр тайла (x, y) — (3x + (~y & 1), 3y) 📖. */`
+- `port/src/missions/descr/m11.ts` — `*  Длина анимации walldestruct.sp0 (DAT_08662f78) не читается — объект снимается после FUN_08215c30 ❓. Не зависит от того,`
 - `port/src/missions/events.ts` — `*  data/mission/text/english/…), фон и накладка — data/mission/<имя>.raw ('' — не найдено ❓). mission 0 — не миссия`
 - `port/src/missions/events.ts` — `*  в порте; событие для модуля боя/вида ❓. */`
 - `port/src/missions/events.ts` — `*  в порте нет ❓ (assumptions.md, «Не реализовано»). */`

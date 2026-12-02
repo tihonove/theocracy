@@ -80,6 +80,7 @@
   сообщение «отряд пришёл», отряд > 500, `Governor_Run` при вливании союзника — в `out/assumptions.md`.
 
 ## Входящие
+- 2026-12-01, от этапа 41 (кусок А, кр. 9): `realm/province.ts transferTribe` (Province_TransferTribe в закрытой провинции) выводил человека из постройки только полем `building = 0` — у постройки оставались `workers`/`menInside`, причина места не ставилась, работа не снималась. Теперь как оригинал: prov vslot 0x98 = cProvince::vslot36 0x81d2ca0 вне реального режима (+0xfc := 2, +0x100 := постройка, место (−1, −1), слот постройки освобождается) — командиру после перевода, одиночке до; vslot45 снимает работу (vslot61). То же в `transferTribeChain`. ✅ эталон a-annex (Province_Annex: провинция Axocopan — игроку; 40 воинов, 8 работников, 8 рабов — касты те же, все вне построек; люди, списки, постройки и ГСЧ = annexed.tsg). Тесты `port/tests/verify-41a-annex.test.ts`, `verify-41a.test.ts`. Разбор — `stages/41-verify-tails/out/part-a-annex.md`.
 - 2026-12-01, от этапа 40 (кусок Б, кр. 15): подсветка провинций Realm с состоянием FUN_081d6300 = 1/2 (+0x40aa8 / +0x40a31) теперь — пульс FUN_081f8ff0 (синий / красный по мкс системного времени), а не сложение цвета владельца; состояние 3 — провинция под курсором (+0x40aac). `view/realm/realm.ts`, `map.ts`.
 - 2026-11-26, **этап 28** (К2, решено без человека): `realm/enter.ts attackPlayer` — FUN_081fcb00 после ++осад запирает время
   (FUN_081f93f0): пока игрок не вошёл в атакованную провинцию, сутки не идут ✅ (сцена spain-closed этапа 28; кнопка паузы
@@ -152,3 +153,10 @@
   получают племя нового владельца, у оригинала `FUN_081b0680` — всегда 10. Тесты — `tests/feedback-35a.test.ts`,
   e2e `feedback-35a-game.spec.ts`; `stages/35-feedback-5/out/feedback.md`.
 - 2026-12-01, этап 40, кусок А (`stages/40-shell-tails-3/out/part-a-sound.md`): `port/src/realm/enter.ts attackPlayer` — сообщение 1 («You have attacked») несёт `tribe` отряда игрока: FUN_0806a170 племя не проверяет, звук tamadas фильтровался по хозяину провинции (чужому) → З-4 закрыт (тест `tests/realm-move.test.ts`). Сообщение 0 (враг пришёл) — как было ❓.
+- 2026-12-01, от этапа 41 (кусок Б, `stages/41-verify-tails/out/part-b-missions.md`): `realm/autobattle.ts` — смерть в ходе
+  Province_BattleTurn (и одиночных ягуаров FUN_081eaf10) в открытой провинции — Man_Die модуля боя (`SimContext.spellBody.die`):
+  Man_AddHP → Man_RecalcStats → FUN_080974d0, предметы падают ✅ lose-spain (2 предмета героя в 25 = after.tsg эталона).
+- 2026-12-01, от этапа 41 (кусок Д, `stages/41-verify-tails/out/part-d-wall.md`): `realm/autobattle.ts` — Province_EmulatedBattle / EmulatedEscape зовут
+  Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) (флаг 1 📖 0x81eb329, 0x81eb348, 0x81eb1f0) — порт передавал без флага
+  (без понижения); `province.ts transferTribeFlag`. Эталоном не сверено (в записях автобоя побеждённые гибнут все) ❓.
+  Тест `tests/verify-41d-units.test.ts` «автобой Emulate».

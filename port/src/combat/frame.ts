@@ -21,6 +21,7 @@ import { ufoFrame } from './missiles.ts';
 import { addLightning } from './lightning.ts';
 import { freshDragons } from './dragon.ts';
 import { bodyOf, castMode, chPriestLook, teleportMode } from './cast.ts';
+import { C_JAGUAR, jaguarFollow } from './jaguar.ts';
 import { CMD } from './orders.ts';
 import { mayStay } from './stay.ts';
 import { isFighter } from './formulas.ts';
@@ -216,6 +217,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   }
   setDoing(c, m, DOING.stand);
   if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)
+  else if (m.caste === C_JAGUAR) jaguarFollow(c, m); // vslot52 ягуара — FollowMaster (этап 41; после Man_Die cMan::Process идёт дальше)
   processUserCommand(c, m);
   blindWander(c, m); // Man_BlindWander, если ослеплён (0x80a15bd) — этап 27
   dropTargets(c, m);
@@ -451,7 +453,9 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
   const p = s.save.game.realm.provinces.items[province];
   for (const { man } of menOfFrame(p)) {
     if (frame !== undefined && man.combat && man.combat.mv.seenFrame === frame) continue; // уже ведёт шов экономики в этом кадре
+    const master = man.combat?.master; // cMan_Jaguar +0x20c: вход его не трогает (Man_ResetRuntime — поля cMan) 📖, этап 41
     const mv = resetLive(man).mv;
+    if (master) man.combat!.master = master;
     // Man_PlaceOnMap 0x8095860 (FUN_081ca040 при входе, у всех людей провинции): живой, не doing 2 и не призрак (10) —
     // Man_GoToWork → SetDoing(0) FUN_0809bf60: doing 0 (и у сохранённых шедшими, в том числе в постройке) и длина анимации
     // стояния до первого кадра (Man_ResetRuntime ставит 1) 📖, ✅ трасса rndshim c2/B1–B3: кадр 1, endFrame 8;

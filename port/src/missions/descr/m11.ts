@@ -1,9 +1,10 @@
 // М11 The Mountain Fortress — cMission_TheWall, провинция 2 📖 formulas.md §2.11.
-import { COMPLETE, INITIALIZED, M, RESULT, TRIBES, liveMission } from '../handler.ts';
+import { COMPLETE, INITIALIZED, M, RESULT, TRIBES, liveMission, liveOf } from '../handler.ts';
 import { alive } from '../people.ts';
 import { CASTE, ITEM, dropItem, manByIndex, menIn, placeHero, placeManCfg } from '../body.ts';
 import { BASE, activate, briefing, changeOwner, failOnLeave, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
 import { buildTargets, captureTargets, targetsLeft } from './targets.ts';
+import { editMap, fogOnMap, manStep, manToCell, type MapCellEdit } from '../../core/index.ts';
 
 const HERO = { x: 0x47, y: 0x13a, id: 0x11 }; // число: герой каста 0x23 игрока в (0x47, 0x13a), имя 0x11 (Start 0x821dac0)
 const MARK = 1; // число: man+0x28 & 1 — отмеченные люди (метка карты: жрецы Pyrama2 в init.dat ✅ сохранение)
@@ -11,26 +12,55 @@ const NOT_COUNTED = 9; // число: племя 9 не считается (Star
 const AXE_AT = { x: 0xa4, y: 0x98 }; // число: cMI_Axe_of_Flame на землю (Finish 0x821e730)
 /** Тайлы стены (Check 0x821e130), по очереди 📖. */
 const WALL_TILES: readonly (readonly [number, number])[] = [[0x27, 99], [0x26, 100], [0x27, 100], [0x27, 101]]; // число: тайлы стены
-const WALL_ANIM_FRAMES = 10; // число: cWallDestruct — тайлы меняются на 10-м кадре анимации walldestruct.sp0
+const WALL_FIRE_COUNTER = 10; // число: cWallDestruct::vslot2 0x8215b00 — счётчик +0x10 == 10 → FUN_08215c30
+const NEIGHBOURS = [0, 1, 2, 3, 4, 5, 6, 7]; // число: 8 соседей — таблица prov+0x400bc (смещения направлений 0…7)
 const MAN_X = 3; // число: клетка карты = 3 клетки людей по x и y (cProvince, специальная клетка — placemen.ts)
 
-/** Человек с cMI_Symbol_of_Power (0x2f) в items[0]/items[1] (любого племени) в центральной клетке тайла или в 8 соседних
- *  (таблица prov+0x400bc ❓ — порт берёт клетки людей ±1 от центра; центр тайла (x, y) — (3x + (~y & 1), 3y), как особая
- *  клетка placemen.ts ❓). Тайл «открыт игроку» (tile+6 >> 4·игрок) — тумана в порте нет, считаются открытыми ❓. */
+/** Check 0x821e130, по тайлам стены по очереди: в тайле есть люди игрока — u32 [6] клетки карты >> 4·игрок & 0xf ≠ 0 (счётчик
+ *  людей племени в клетке, который ведёт cProvince::Appear 0x81d1a80: += 1 << 4·племя; ✅ этап 41 — u32 [6] в памяти эталона =
+ *  людям на карте по клеткам, tests/verify-41g-fog.test.ts; это не туман: до этапа 41 порт считал его «тайл открыт игроку» ❓ и
+ *  не проверял), и человек с cMI_Symbol_of_Power (0x2f) в items[0]/items[1] (любого племени) — в центральной клетке тайла или в
+ *  8 соседних по направлениям 0…7 (таблица prov+0x400bc — смещения направлений ✅ этап 41 d-wall: память эталона; до этапа
+ *  порт брал «±1 по x и y» ❓ — с (x±1, y∓1) не тех и без (x, y±2)); центр тайла (x, y) — (3x + (~y & 1), 3y) 📖. */
 function keyAtWall(c: MCtx): boolean {
-  const men = province(c).men.flatMap(menIn).filter(m => alive(m) && m.items.slice(0, 2).some(it => it.type === ITEM.Symbol_of_Power)); // число: два слота
+  const all = province(c).men.flatMap(menIn).filter(alive);
+  const men = all.filter(m => m.items.slice(0, 2).some(it => it.type === ITEM.Symbol_of_Power)); // число: два слота
   for (const [tx, ty] of WALL_TILES) {
+    if (!all.some(m => m.tribe === player(c) && fogOnMap(m) && sameTile(manToCell(m.x, m.y), tx, ty))) continue; // число: u32 [6] — племя игрока
     const cx = tx * MAN_X + (~ty & 1), cy = ty * MAN_X;
-    if (men.some(m => Math.abs(m.x - cx) <= 1 && Math.abs(m.y - cy) <= 1)) return true;
+    const cells = [{ x: cx, y: cy }, ...NEIGHBOURS.map(d => manStep(cx, cy, d))];
+    if (men.some(m => cells.some(q => q.x === m.x && q.y === m.y))) return true;
   }
   return false;
 }
+const sameTile = (c: { x: number; y: number }, tx: number, ty: number): boolean => c.x === tx && c.y === ty;
 
-/** FUN_08215c30: тайлы стены → проход (М12 видит тайл (0x28, 0x60) = 0x19e). Карта в порте статическая — помечается у
- *  М12 (живое поле `tiles`) и событием для вида ❓. */
+/** FUN_08215c30 (cWallDestruct): три клетки карты провинции — байт [0] и тайл u16 [2] пишутся целиком (байт [5] |= 0x80 —
+ *  «перерисовать клетку», FUN_08075040; порт рисует кадр целиком) 📖: (0x28, 0x5f) := 5 / 0x6c, (0x28, 0x60) := 2 / 0x19e,
+ *  (0x29, 0x61) := 5 / 0x65. Затем клетки людей (121, 288) — центр тайла (0x28, 0x60) — и 8 соседей (prov+0x400bc) := тип 2 и
+ *  запись таблицы маршрутов тайла (0x28, 0x60) := 0x7fff («свободно»). Эти 9 клеток людей — ровно клетки людей тайла
+ *  (0x28, 0x60) (таблица DAT_0865a420), а тип клетки людей и барьер TD у порта берутся из байта [0] карты (combat/grid.ts) —
+ *  поэтому правка карты (core/mapedit.ts) даёт и проходимость, и путь ✅ этап 41 d-wall (память эталона до/после). */
+export const WALL_DOWN: readonly MapCellEdit[] = [ // число: FUN_08215c30 — клетки, тип, тайл
+  { x: 0x28, y: 0x5f, type: 5, tile: 0x6c }, // число: FUN_08215c30
+  { x: 0x28, y: 0x60, type: 2, tile: 0x19e }, // число: FUN_08215c30
+  { x: 0x29, y: 0x61, type: 5, tile: 0x65 }, // число: FUN_08215c30
+];
 export function wallDown(c: { s: MCtx['s']; P: MCtx['P']; ctx: MCtx['ctx'] }, prov: number, animated: boolean): void {
-  liveMission(c.s, c.P, M.wallChecker).sub.tiles = 1;
+  editMap(c.s, prov, WALL_DOWN);
   c.ctx.emit({ type: 'wallDestroyed', province: prov, animated });
+}
+
+/** Шаг ufoList открытой провинции (cProvince::Do, до проверки миссий — шаг 13) для cWallDestruct (vslot2 0x8215b00): счётчик
+ *  +0x10 = 10 на входе — FUN_08215c30 (тайлы стены); счётчик < длины анимации − 1 — +1. Создан в Check кадра F — первый шаг
+ *  в кадре F + 1, тайлы — в кадре F + 11 ✅ этап 41 b-m11w (М12 видит проход на 2 кадра позже, чем при «10 проверках»).
+ *  Длина анимации walldestruct.sp0 (DAT_08662f78) не читается — объект снимается после FUN_08215c30 ❓. Не зависит от того,
+ *  кончилась ли М11 (у оригинала объект живёт в ufoList, не в миссии). */
+export function wallUfoFrame(c: { s: MCtx['s']; P: MCtx['P']; ctx: MCtx['ctx'] }, prov: number): void {
+  const live = liveOf(c.s, c.P), u = live.wallUfo;
+  if (!u || u.province !== prov) return;
+  if (u.counter === WALL_FIRE_COUNTER) { live.wallUfo = null; wallDown(c, prov, true); return; }
+  u.counter++;
 }
 
 /** Список отмеченных: мёртвые — вон, +0x70 −1. */
@@ -65,9 +95,8 @@ export const m11: MissionDescr = {
   check(c) { // 0x821e130: initialized = 0 → 2; нет живых → 2 (продолжает); стена; захват; +0x54 = 0 и +0x70 = 0 → 1
     if (c.m.flags[INITIALIZED] === 0) return RESULT.fail;
     let r: number = noPlayerMen(c) ? RESULT.fail : RESULT.none;
-    if (c.live.sub.wallDown !== 1 && keyAtWall(c)) { c.live.sub.wallDown = 1; c.live.sub.wallAnim = WALL_ANIM_FRAMES; }
-    const a = c.live.sub.wallAnim; // cWallDestruct: тайлы — на 10-м кадре (порт считает кадры проверками ❓)
-    if (typeof a === 'number' && a > 0) { c.live.sub.wallAnim = a - 1; if (a === 1) wallDown(c, c.prov, true); }
+    // ключ у стены — new cWallDestruct (счётчик 0) в ufoList провинции (prov vslot +0x9c), +0x7c := 1; тайлы меняет он сам
+    if (c.live.sub.wallDown !== 1 && keyAtWall(c)) { c.live.sub.wallDown = 1; liveOf(c.s, c.P).wallUfo = { province: c.prov, counter: 0 }; }
     captureTargets(c);
     if (targetsLeft(c) === 0 && markedLeft(c) === 0) r = RESULT.success;
     return r;

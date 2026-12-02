@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   loadGame, menOf, resolveModules, stepInPlace, PROVINCE_FRAME_US,
-  type Command, type GameEvent, type GameState, type ModuleSet, type World,
+  type Command, type GameEvent, type GameState, type ModuleSet, type SimContext, type SpellBody, type World,
 } from '../../src/core/index.ts';
 import { PLAY_MODULES, REGISTRY } from '../../src/registry.ts';
 import { landingsLeft, liveMission, timer } from '../../src/missions/index.ts';
@@ -132,9 +132,15 @@ export interface SceneRun {
 }
 
 /** Повтор сцены портом. `fix` — правка состояния перед прогоном (подмостки, если нужны тесту). */
-export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: World; onEnter?: (s: GameState, prov: number) => void } = {}): Promise<SceneRun> {
-  const rec = sceneRecord(id);
-  const s = loadGame(new Uint8Array(readFileSync(join(sceneDir(id), 'before.tsg'))));
+export async function replayScene(id: string, opts: {
+  mods?: ModuleSet; world?: World; onEnter?: (s: GameState, prov: number) => void;
+  /** Другой каталог сцен и срез (этап 41, кусок Б: work/41-verify-tails/b/scenes, stages/41-verify-tails/out/records-b). */
+  dir?: string; rec?: SceneRecord;
+  /** После каждого кадра провинции: номер кадра по счётчику эталона (подмостки консоли провинции — в свой кадр). */
+  onFrame?: (s: GameState, prov: number, oracleFrame: number, body: SpellBody | null) => Command[] | void;
+} = {}): Promise<SceneRun> {
+  const rec = opts.rec ?? sceneRecord(id);
+  const s = loadGame(new Uint8Array(readFileSync(join(opts.dir ?? sceneDir(id), 'before.tsg'))));
   const provs = [...new Set([...rec.events.filter(e => e.kind === 'inside0' || e.kind === 'enterClick').map(e => (e as any).prov ?? 0),
     ...rec.events.filter(e => e.kind === 'autoEnter').map(() => -1)].filter(p => p >= 0))];
   const enterProvs = rec.steps.filter(st => st.step[0] === 'enter').map(st => st.step[1] as number);
@@ -185,8 +191,14 @@ export async function replayScene(id: string, opts: { mods?: ModuleSet; world?: 
     const frames = o && x ? end - e0 + ENTRY_LAG : 0;
     const marks = rec.events.slice(Math.max(0, oi)).filter(e => ['inside0', 'inside1', 'exitStart', 'exitWindow', 'exitConfirm'].includes(e.kind));
     let mhAt: Mh | undefined;
+    let pending: Command[] = []; // приказы подмостков (onFrame) — в следующий кадр
     for (let k = 1; k <= frames; k++) {
-      tick([], PROVINCE_FRAME_US);
+      tick(pending, PROVINCE_FRAME_US);
+      pending = [];
+      if (opts.onFrame) { // тело людей модуля боя (Man_Die и т. п.) — для подмостков консоли провинции
+        const ctx = { params: P, terrain: (p: number) => world.terrain(p, s.edgeFramed ?? true), gameText: world.gameText, rng: s.rng.main, emit: (e: GameEvent) => { out.ev.push(e); }, dispatch: () => {} } as unknown as SimContext;
+        pending = opts.onFrame(s, prov, e0 + k, mods.combat.spellBody?.(s, prov, ctx) ?? null) ?? [];
+      }
       for (const at of marks.filter(e => e.frame === e0 + k - ENTRY_LAG)) {
         out.rngTrace.push([`${prov}:${at.kind}@${at.frame}`, s.rng.main.count, at.rng.count]);
       }

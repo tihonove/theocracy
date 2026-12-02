@@ -1,0 +1,19 @@
+{
+ "name": "v41/neutral-sun5",
+ "description": "Этап 41 (кусок В): Sun5 (верх.) в центр 5 всадников племени 2 (нейтралы, отношение 0), прижатых каменными воинами. Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 534.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-neutral-sun5 && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-neutral-sun5)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-neutral-sun5/start.tsg",
+   "sha256": "fbc1203301afb800fc01903fb3653f5b6102bc5b4d2d51fe29792b7002ffd0c0"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-neutral-sun5.json",
+   "sha256": "e6490ff71ecf22e8fae54fee79b4d9f51926c6588f4b1ced1a7d6a2aa3f3a7ac"
+  }
+ },
+ "prov": 25
+}

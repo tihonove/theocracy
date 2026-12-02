@@ -1,0 +1,16 @@
+{
+ "name": "b41/b-m8",
+ "description": "Этап 41 (кусок Б): М8 успех: m11-m9/after этапа 12 → `owner 0` над 11 → правка (житель №336 — копейщик игрока с половинами кольца у дома колец №821) → вход в 11 → рамка и правый щелчок по дому → кольцо собрано → развязка (герой Kukurbuki, 2 предмета) → выход. X — сохранение эталона перед событием (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/b_oracle.py b-m8 && python3 -I stages/41-verify-tails/src/b_oracle.py lab b-m8",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/b/scenes/b-m8/before.tsg",
+   "sha256": "78d64c85bfc50f73425f8e1e3f9b4deb65c4e8435797e73161fcdd0f196db01d"
+  },
+  "after": {
+   "file": "41-verify-tails/b/scenes/b-m8/after.tsg",
+   "sha256": "244a7b9d6028a8da8f62f2b90ee8efde80a6c8866dbe3f5e8345618646420d2f"
+  }
+ }
+}

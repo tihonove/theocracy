@@ -5,13 +5,12 @@ import { M, RESULT, COMPLETE, TRIBES } from '../handler.ts';
 import { alive } from '../people.ts';
 import { CASTE, ITEM, addJewels, bodyOf, createMan, killMan, manByIndex, menIn, placeHero, placeManCfg } from '../body.ts';
 import { BASE, activate, failOnLeave, forceEnter, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
-import type { Man } from '../../core/index.ts';
+import { FOG_BUILDING_VISION, FOG_ON, SIGHT_NONE, countFog, manSight, maskFromFlags, type Man } from '../../core/index.ts';
 
 const TEOTITLAN = 5; // число: племя вора (Start 0x8219240: vslot +0xe4(…, 0x1f, 5))
 const NOT_COUNTED = 9; // число: племя 9 не трогается (Finish 0x82195c0)
 const NEAR2 = 25; // число: dx² + dy² < 25 — точка достигнута (усечённый sqrt < 5, Check 0x8219320)
 const HERO = { x: 154, y: 239, id: 3 }; // число: герой каста 0x22 в (154,239), имя 3 (Finish 0x82195c0) ✅ С15
-const VISION_RANGE = 3; // число: дальность осмотра = 3·обзор (как cSpell::GetRange — база 3·обзор) ❓ замена тумана
 
 /** Путь вора — 34 точки (таблица 0x86620a0, статический инициализатор 0x822469d) 📖. */
 export const THIEF_PATH: readonly (readonly [number, number])[] = [ // число: таблица 0x86620a0
@@ -27,17 +26,17 @@ const thief = (c: MCtx): Man | null => {
   return typeof i === 'number' && i ? manByIndex(province(c), i) : null;
 };
 
-/** Видит ли игрок человека (Man_IsVisibleToPlayer == 2 — не видит). Тумана войны в порте нет ❓: «видим» — в пределах
- *  3·обзор от живого человека игрока (осмотр модуля боя, lookAll); без модуля боя видимых нет. */
-function visibleSet(c: MCtx): Set<number> {
-  const out = new Set<number>();
-  const body = bodyOf(c, c.prov);
-  if (!body) return out;
-  for (const pm of menIn(province(c).men[player(c)])) {
-    if (!alive(pm)) continue;
-    for (const e of body.lookAll(pm.x, pm.y, VISION_RANGE * body.vision(pm))) out.add(e.index);
-  }
-  return out;
+/** Не видит ли игрок человека — Man_IsVisibleToPlayer 0x8099a30 == 2 (Finish 0x82195c0). Туман — счёт ядра (core/fog.ts countFog,
+ *  тот же, что у вида; этап 41, кусок Г — до этапа замена «3·обзор от своих» ❓): постройки (маска — по флагам карты), свои на
+ *  карте с радиусом +0xb0 (модуль боя: body.vision), круги Nature1; засада — hideTime/revealTime модуля боя. Нет модуля боя или
+ *  карты — видимых нет (как раньше). ✅ сцена g-m3 эталона (tests/verify-41g-m3.test.ts). */
+export function m3Unseen(c: MCtx): (m: Man) => boolean {
+  const body = bodyOf(c, c.prov), t = c.ctx.terrain?.(c.prov) ?? null;
+  if (!body || !t) return () => true;
+  const p = province(c), g = c.s.save.game, grid = { w: t.w, h: t.h };
+  const vis = countFog({ province: p, grid, tribes: g.tribes, playerTribe: player(c), mask: b => maskFromFlags(t.flags, grid, b),
+    buildingVision: FOG_BUILDING_VISION, radius: m => body.vision(m), eyes: p.magic?.fog });
+  return m => manSight(m, body.hide?.(m) ?? { hideTime: 0, revealTime: 0 }, vis, g.tribes, player(c), FOG_ON) === SIGHT_NONE;
 }
 
 export const m03: MissionDescr = {
@@ -71,10 +70,10 @@ export const m03: MissionDescr = {
   finish(c) { // 0x82195c0
     if (c.m.flags[COMPLETE] === RESULT.success) {
       // Man_Die + Man_Vaporize живых племён 0…10, кроме игрока и 9, которых игрок не видит («Scroll: N people are dead.»)
-      const seen = visibleSet(c), p = province(c);
+      const unseen = m3Unseen(c), p = province(c);
       for (let tr = 0; tr < Math.min(TRIBES, p.men.length); tr++) {
         if (tr === player(c) || tr === NOT_COUNTED) continue;
-        for (const m of menIn(p.men[tr])) if (alive(m) && !seen.has(m.index)) killMan(c, c.prov, m, true);
+        for (const m of menIn(p.men[tr])) if (alive(m) && unseen(m)) killMan(c, c.prov, m, true);
       }
       outcomeText(c, false);
       placeHero(c, c.prov, CASTE.spearHero, HERO.x, HERO.y, HERO.id, [ITEM.Dragon_Ring, ITEM.Shield_of_Fire]);

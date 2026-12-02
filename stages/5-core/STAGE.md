@@ -353,3 +353,6 @@
 - 2026-11-28, **этап 35** (замечание 13): `core/seams.ts` — в `BattleOps` необязательный `changeOwnerMen?(to, chain)`
   (Province_ChangeOwner 0x81d6570, люди открытой провинции: Man_CmdStop своим, Province_TransferTribe прочим 0…7 с флагом).
   Реализует бой (`combat/tactics-ops.ts`), зовёт Realm (`realm/province.ts changeOwner`). `stages/35-feedback-5/out/feedback.md`.
+- 2026-12-01, от этапа 41 (кусок Д, `stages/41-verify-tails/out/part-d-wall.md`): `core/mapedit.ts` — правки карты открытой провинции (`GameState.mapEdits`, вне .tsg):
+  `step.ts` накладывает их на шов `SimContext.terrain` (`withMapEdits`), снимает на входе и выходе; `runner.ts` — и на карту звука;
+  `placemen.ts manStep` — сосед клетки людей по направлению. Пишет миссия М11 (FUN_08215c30). Тесты `verify-41d-*`.

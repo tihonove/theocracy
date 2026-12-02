@@ -1,0 +1,16 @@
+{
+ "name": "b41/b-m2",
+ "description": "Этап 41 (кусок Б): М2 успех: после брифинга М2 (сцена m2 этапа 28, after.tsg) `owner 0` над 26 → вход: здания-цели уже игрока — успех, развязка (ягуары, герой Garkuna, Jaguar Killer, Jaguar Lair) → выход. X — сохранение эталона перед событием (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/b_oracle.py b-m2 && python3 -I stages/41-verify-tails/src/b_oracle.py lab b-m2",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/b/scenes/b-m2/before.tsg",
+   "sha256": "9fe50879d7e7edd75ae2bbce17fbdb9ed73d7ced416bea63828e71326eb254da"
+  },
+  "after": {
+   "file": "41-verify-tails/b/scenes/b-m2/after.tsg",
+   "sha256": "5467aaf29434f9f8a4930096634daf6d55b213499a1deaa357644fc35d767e5c"
+  }
+ }
+}

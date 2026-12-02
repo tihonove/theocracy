@@ -1,0 +1,19 @@
+{
+ "name": "v41/panel",
+ "description": "Этап 41 (кусок В): ГСЧ панели человека: выделение жреца, мечника, земли, рамкой, пробел — вызовов ГСЧ вне Do нет?. Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 737.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-panel && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-panel)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-panel/start.tsg",
+   "sha256": "566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-panel.json",
+   "sha256": "deb7e371df54e5ed057586f8439b6b65044c70e2306abaccda645fa332f1035f"
+  }
+ },
+ "prov": 25
+}

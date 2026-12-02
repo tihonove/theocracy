@@ -3,7 +3,7 @@
 // по спирали Spell_FindFreeCell от клетки жреца в момент ПРИКАЗА (MOON6_SPIRAL_PARITY; непроходимая/занятая клетка — ягуара
 // нет); живут до кадра Nature6_EndTime; деструктор убивает живых ягуаров (и при гибели жреца). Проверка frame == 150 мертва
 // (NATURE6_DEAD_CHECK). ✅ e-nature6: 12 ягуаров HP 300, гибнут на кадре 720. 📖
-// Хозяин ягуара (cMan_Jaguar +0x20c, FollowMaster) — у боя нет ❓: номер жреца не пишется.
+// Хозяин ягуара (cMan_Jaguar +0x20c) := жрец (шов SpellBody.setMaster); FollowMaster — combat/jaguar.ts (этап 41).
 
 import { rndScaled } from '../../core/index.ts';
 import { PHASE, arr, casterOf, endConc, findFreeCell, num, setPhase, spiralStart, type SpellClass } from '../base.ts';
@@ -51,6 +51,7 @@ export const Nature6: SpellClass = {
           const j = c ? w.body.createMan(cell.x, cell.y, JAGUAR, c.tribe) : null; // CreateManAt: занята/непроходима — null
           beast[k] = j?.index ?? 0;
           if (j && j.doing !== DOING_GHOST) {
+            w.body.setMaster?.(j, c && c.doing !== DOING_GHOST ? c : null); // +0x20c := жрец (FUN_08240000; призрак — 0) — этап 41
             w.body.addBonus(j, ATT, w.P.Nature6_ModifyAttack);
             w.body.addBonus(j, HP, w.P.Nature6_ModifyHP);
           }

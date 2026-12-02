@@ -1,0 +1,190 @@
+// Этап 41, кусок В (критерии 12а, 13) — вводом на /play.html (мышь и клавиши, как играет человек). Крючок theo — только чтение.
+// Сохранения — start.tsg сцен эталона куска (work/41-verify-tails/v/spells, v_oracle.py; нет — пропуск), правки — кодеком
+// порта в node (подмостки, не правка порта):
+//  1) v41-jag-follow: Load → 25 → щелчок по верховному жрецу Природы, PageDown (Nature6) → 12 ягуаров; правый щелчок по
+//     земле на 16+ клеток выше — жрец уходит, ягуары идут следом (FollowMaster), племя 0.
+//  2) v41-jag-wild + жрец Солнца врага (племя 1) в 36 клетках, hp нашего жреца 60, врага 5000: Nature6 → ягуары; правый щелчок — жрец
+//     ИИ ведёт жреца врага, его Sun1 убивает нашего — ягуары дичают (племя 8).
+//  3) v41-squad-sun4 + жрец Солнца (из старта sun этапа 9) у отряда этапа 8: щелчок по жрецу, End (Sun4), правый щелчок по
+//     подчинённому — цель → командир №280, ATT +25 всему отряду (как у эталона).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { loadGame, saveGame } from '../../src/core/index.ts';
+
+const WORK = process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work');
+const SPELLS = join(WORK, '41-verify-tails/v/spells');
+const SUN9 = join(WORK, '9-magic/spells/setup/sun/start.tsg');
+const W = 'window';
+const WIN_Y = 30; // число: окно карты провинции — с y = 30
+const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
+const pt = async (page: Page, x: number, y: number) => {
+  const b = (await page.locator('#screen').boundingBox())!;
+  return { x: b.x + (x + 0.5) * b.width / 800, y: b.y + (y + 0.5) * b.height / 600 };
+};
+async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right' = 'left') {
+  const p = await pt(page, x, y);
+  await page.mouse.move(p.x, p.y); await page.waitForTimeout(80);
+  await page.mouse.down({ button }); await page.waitForTimeout(60);
+  await page.mouse.up({ button }); await page.waitForTimeout(150);
+}
+type M = { index: number; tribe: number; caste: number; x: number; y: number; cur: number[]; doing: number; bonus: number[] };
+/** Люди 25 (живые, на карте), вид, выделенные, заклинания провинции. */
+const look = (page: Page) => ev<{ men: M[]; view: { x: number; y: number }; sel: number[]; spells: { no: number; caster: number; target: number }[] }>(page,
+  `(() => { const t = (${W}).theo, p = t.game.state.save.game.realm.provinces.items[25];
+    const men = p.men.flatMap(l => l ? [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles] : [])
+      .filter(m => m.cur[0] > 0 && m.doing !== 10 && m.doing !== 2 && m.building === 0)
+      .map(m => ({ index: m.index, tribe: m.tribe, caste: m.casteField, x: m.x, y: m.y, cur: m.cur, doing: m.doing, bonus: m.bonus }));
+    return { men, view: t.shell.prov ? t.shell.prov.view : { x: 0, y: 0 }, sel: t.shell.prov ? t.shell.prov.selectedMen : [],
+      spells: (p.magic?.spells ?? []).map(s => ({ no: s.no, caster: s.caster, target: s.target })) }; })()`);
+/** Экран у ступней человека (ближний вид) и центр клетки. */
+const manPt = (m: { x: number; y: number }, v: { x: number; y: number }) => ({ x: m.x * 32 - (m.y & 1 ? 16 : 0) + 16 - v.x, y: m.y * 10 - v.y + WIN_Y - 12 });
+const cellPt = (x: number, y: number, v: { x: number; y: number }) => ({ x: x * 32 - (y & 1 ? 16 : 0) + 16 - v.x, y: y * 10 - v.y + WIN_Y });
+const JAGUAR = 2, PRIEST = 280, WILD = 8; // число: каста ягуара, номер жреца стартов этапа 9, племя диких
+
+async function loadAndEnter(page: Page, info: TestInfo, name: string, bytes: Uint8Array) {
+  const file = info.outputPath(`${name}.tsg`);
+  writeFileSync(file, bytes);
+  // прогрев: vite дособирает зависимости и перезагружает страницу — ждём, пока 5 с подряд без перезагрузки
+  let navs = 0;
+  page.on('framenavigated', f => { if (f === page.mainFrame()) navs++; });
+  for (let k = 0; k < 6; k++) {
+    await page.goto('/play.html?mute');
+    await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+    await page.evaluate(async () => { for (const u of ['/src/view/province/index.ts', '/src/combat/index.ts', '/src/magic/index.ts']) await import(/* @vite-ignore */ u); });
+    const n = navs;
+    await page.waitForTimeout(5000);
+    if (navs === n) break;
+  }
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+  await page.locator('#open-tsg').setInputFiles(file);
+  await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
+  await clickAt(page, 43, 291); // Load
+  await clickAt(page, 400, 156); // слот 1
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
+  await clickAt(page, 421, 352, 'right'); // 25 на карте Realm
+  await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
+  await expect.poll(() => ev(page, `!!(${W}).theo.shell.prov`), { timeout: 60_000 }).toBe(true);
+  await page.waitForTimeout(1500);
+}
+/** Боковая панель (пробел — как у этапа 8): горячие клавиши заклинаний — у кнопок её панели жреца. */
+async function sidePanel(page: Page) {
+  if (await ev<boolean>(page, `!!(${W}).theo.shell.prov.panels.side.open`)) return;
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(1500);
+}
+async function selectMan(page: Page, idx: number) {
+  for (const [dx, dy] of [[0, 0], [0, -8], [0, 4], [-4, -14]]) {
+    const l = await look(page);
+    const m = l.men.find(x => x.index === idx)!;
+    const p = manPt(m, l.view);
+    await clickAt(page, p.x + dx, p.y + dy);
+    if ((await look(page)).sel.includes(idx)) return;
+  }
+  throw new Error(`не выделился ${idx}`);
+}
+async function castNature6(page: Page): Promise<M[]> {
+  await selectMan(page, PRIEST);
+  await sidePanel(page);
+  for (let k = 0; k < 5 && !(await look(page)).spells.some(x => x.no === 24); k++) { // число: Nature6
+    await page.keyboard.press('PageDown'); // кнопка 5 жреца — Nature6 (верховный)
+    await page.waitForTimeout(1500);
+  }
+  await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe === 0).length, { timeout: 60_000 }).toBeGreaterThan(6);
+  await page.waitForTimeout(1000);
+  return (await look(page)).men.filter(m => m.caste === JAGUAR);
+}
+const pageErrors = (page: Page) => {
+  const e: string[] = [];
+  page.on('pageerror', x => e.push(String(x)));
+  return e;
+};
+const scene = (n: string) => join(SPELLS, n, 'start.tsg');
+
+test.skip(!existsSync(scene('v41-jag-follow')), 'нет записей куска В (work/41-verify-tails/v)');
+
+test('кр. 12а: жрец уходит — ягуары Nature6 идут следом (племя 0)', async ({ page }, info) => {
+  test.setTimeout(300_000);
+  const errors = pageErrors(page);
+  await loadAndEnter(page, info, 'jag-follow', new Uint8Array(readFileSync(scene('v41-jag-follow'))));
+  const j0 = await castNature6(page);
+  const y0 = j0.reduce((a, m) => a + m.y, 0) / j0.length;
+  const l = await look(page);
+  const pr = l.men.find(m => m.index === PRIEST)!;
+  const to = cellPt(pr.x, pr.y - 36, l.view); // число: 36 строк = 18 клеток (FUN_080add00) > JAGUARMAXDISTANCE
+  expect(to.y).toBeGreaterThan(WIN_Y + 10);
+  await selectMan(page, PRIEST);
+  await clickAt(page, to.x, to.y, 'right');
+  await expect.poll(async () => (await look(page)).men.find(m => m.index === PRIEST)!.y, { timeout: 30_000 }).toBeLessThan(pr.y - 20);
+  const meanY = async () => { const j = (await look(page)).men.filter(m => m.caste === JAGUAR); return j.reduce((a, m) => a + m.y, 0) / j.length; };
+  await expect.poll(meanY, { timeout: 90_000 }).toBeLessThan(y0 - 10); // ягуары сместились вслед за жрецом
+  const j1 = (await look(page)).men.filter(m => m.caste === JAGUAR);
+  expect(j1.every(m => m.tribe === 0)).toBe(true);
+  await page.locator('#screen').screenshot({ path: info.outputPath('jag-follow.png') });
+  expect(errors).toEqual([]);
+});
+
+test('кр. 12а: жрец погиб — ягуары дичают (племя 8)', async ({ page }, info) => {
+  test.setTimeout(300_000);
+  test.skip(!existsSync(SUN9), 'нет старта sun этапа 9');
+  const errors = pageErrors(page);
+  const s = loadGame(new Uint8Array(readFileSync(scene('v41-jag-wild'))));
+  const sun = loadGame(new Uint8Array(readFileSync(SUN9)));
+  const FOE = 1999; // число: свободный номер
+  { // подмостки: hp жреца 60; жрец Солнца (№280 старта sun этапа 9) — врагом (племя 1) в 36 клетках выше: охрана Sun1 бьёт с 16
+    const p = s.save.game.realm.provinces.items[25]; // число: провинция 25
+    const pr = p.men[0].singles.find(m => m.index === PRIEST)!;
+    pr.cur[0] = 60; // число: hp — переживает первые удары, гибнет, когда ягуары уже есть
+    const e = Object.assign(structuredClone(sun.save.game.realm.provinces.items[25].men[0].singles.find(m => m.index === PRIEST)!),
+      { index: FOE, tribe: 1, x: pr.x, y: pr.y - 72 }); // число: 72 строки — 36 клеток
+    e.unk1a0 = ((e.unk1a0 & 0xffff0000) | 2) >>> 0; // число: бит племени 1
+    e.cur[0] = e.max[0] = 5000; // число: ягуары его не скоро убьют
+    (p.men[1] ??= { groups: [], singles: [] }).singles.push(e);
+  }
+  await loadAndEnter(page, info, 'jag-wild', saveGame(s));
+  await castNature6(page);
+  await expect.poll(async () => (await look(page)).men.some(m => m.index === PRIEST), { timeout: 150_000 }).toBe(false); // жрец погиб: ИИ ведёт своего жреца, его Sun1 бьёт нашего
+  await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe === WILD).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  // каждый дичает на конце своего цикла анимации (FollowMaster — после анимации), не разом ✅ v41-jag-wild (кадры 478…481)
+  await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe !== WILD).length, { timeout: 20_000 }).toBe(0);
+  await page.locator('#screen').screenshot({ path: info.outputPath('jag-wild.png') });
+  expect(errors).toEqual([]);
+});
+
+test('кр. 13: Sun4 на подчинённого отряда — цель командир, ATT +25 всему отряду', async ({ page }, info) => {
+  test.setTimeout(300_000);
+  test.skip(!existsSync(SUN9) || !existsSync(scene('v41-squad-sun4')), 'нет старта sun этапа 9');
+  const errors = pageErrors(page);
+  const s = loadGame(new Uint8Array(readFileSync(scene('v41-squad-sun4'))));
+  const sun = loadGame(new Uint8Array(readFileSync(SUN9)));
+  const PR = 298; // число: номер жреца (как у консоли эталона в сцене)
+  { // подмостки: жрец Солнца №280 старта sun этапа 9 → №298 у отряда (клетка жреца консоли сцены эталона: (122, 238))
+    const pr = sun.save.game.realm.provinces.items[25].men[0].singles.find(m => m.index === PRIEST)!;
+    const l0 = s.save.game.realm.provinces.items[25].men[0];
+    const used = l0.singles.findIndex(m => m.index === PR);
+    if (used >= 0) l0.singles.splice(used, 1);
+    l0.singles.push(Object.assign(structuredClone(pr), { index: PR, x: 122, y: 238 })); // число: клетка
+  }
+  await loadAndEnter(page, info, 'squad-sun4', saveGame(s));
+  const before = await look(page);
+  const squad = before.men.filter(m => m.tribe === 0 && [280, 281, 284, 285, 286, 287].includes(m.index)); // число: командир и 5 мечников этапа 8
+  expect(squad.length).toBe(6);
+  await selectMan(page, PR);
+  await sidePanel(page);
+  await page.keyboard.press('End'); // кнопка 3 — Sun4
+  const tgt = squad.find(m => m.index === 281)!;
+  for (const [dx, dy] of [[0, 0], [0, -8], [0, 4]]) {
+    const l = await look(page);
+    const p = manPt(l.men.find(m => m.index === tgt.index)!, l.view);
+    await clickAt(page, p.x + dx, p.y + dy, 'right');
+    if ((await look(page)).spells.some(x => x.no === 4)) break; // число: Sun4
+    await page.waitForTimeout(500);
+    if ((await look(page)).spells.some(x => x.no === 4)) break;
+    await page.keyboard.press('End');
+  }
+  await expect.poll(async () => (await look(page)).spells.find(x => x.no === 4)?.target, { timeout: 20_000 }).toBe(280); // ✅ эталон: цель → командир
+  await expect.poll(async () => (await look(page)).men.filter(m => squad.some(q => q.index === m.index) && m.bonus[2] === 25).length, { timeout: 60_000 }).toBe(6); // число: ATT +25 (Sun4_ModifyAttack)
+  await page.locator('#screen').screenshot({ path: info.outputPath('squad-sun4.png') });
+  expect(errors).toEqual([]);
+});

@@ -19,6 +19,8 @@ import { cmdStop, groupOf, kill, removeFromTeam } from './squad.ts';
 import { FST, attackTargetOf, chase, defend, dropRoute, face, isCaster } from './fight.ts';
 import { dirTo, manToMapCell, mapIndex } from './grid.ts';
 import { addLightning } from './lightning.ts';
+import { takeItem } from './pickup.ts';
+import { setMaster } from './jaguar.ts';
 
 /** Коды приказа «колдовать» userCmd (FUN_080a90d0 / 080a9110 / 080a90a0) 📖. */
 export const CMD_CAST = { man: 0xa, point: 0xb, self: 0xc } as const; // число: коды userCmd
@@ -56,6 +58,7 @@ export function bodyOf(c: MoveCtx): SpellBody {
     stun: (m, n) => stun(f(m), n, stop),
     clearStun: m => clearStun(f(m)),
     addHideTime: (m, n) => addHideTime(f(m), n),
+    hide: m => { const rt = liveOf(m).rt; return { hideTime: rt.hideTime, revealTime: rt.revealTime }; }, // +0xe0 / +0xe4 (М3, этап 41)
     createMan: (x, y, caste, tribe) => {
       if (!inMen(c.g, x, y) || !freeCell(c.g, x, y)) return null; // CreateMan: занята или непроходима (клетка рамки — тоже ❓)
       const m = construct(c, caste, tribe, x, y);
@@ -67,8 +70,10 @@ export function bodyOf(c: MoveCtx): SpellBody {
       goToWork(c, m); // Man_PlaceOnMap 0x8095860 (CreateManAt vslot55 0x81d79b0, realMode) → Man_GoToWork: SetDoing(0) — кадр 0 анимации стояния (этап 27, ✅ nature6: ягуары endFrame 12 с кадра создания)
       return m;
     },
+    setMaster: (m, master) => setMaster(m, master), // cMan_Jaguar +0x20c (FUN_08240000) — этап 41
     setDoing: (m, d) => { setDoing(c, m, d); },
     die: m => kill(c, m),
+    giveItem: (m, it) => takeItem(c, m, it), // FUN_080a8120 + FUN_080a81f0 (герои и награды миссий: Finish М2…М10)
     currentSpell: m => fightOf(m).spell ?? 0,
     detach: (m, id) => { const ft = fightOf(m); if (ft.spell === id) ft.spell = 0; },
     order: (m, button, kind, aim) => {

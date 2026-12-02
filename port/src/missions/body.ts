@@ -164,11 +164,14 @@ export function setHeroId(s: GameState, m: Man, id: number, P: Params): void {
   recalcStats(m, qualityOf(s, m.tribe), P);
 }
 
-/** FUN_080a8120: мест нет (2 предмета) — не взят; иначе в конец. Надевание (FUN_080a81f0: прибавки cMI vslot1) — правило
- *  модуля боя (combat/pickup.ts takeItem); миссия кладёт предмет НЕ надетым (flag 0) ❓ (assumptions.md, «Не реализовано»). */
-export function giveItem(m: Man, type: number): boolean {
+/** FUN_080a8120: мест нет (2 предмета) — не взят; иначе в конец и надеть (FUN_080a81f0: маска касты, прибавки cMI vslot1).
+ *  Надевание — правило модуля боя (SpellBody.giveItem → combat/pickup.ts takeItem): у героя М2 эталона Axe of Nature надет —
+ *  bonus HP/ATT = HERO10_MOD + AN_HP/AN_ATT ✅ (этап 41, b-m2). Без модуля боя (провинция закрыта/заглушка) — ненадетым ❓. */
+export function giveItem(m: Man, type: number, body?: SpellBody | null): boolean {
+  const it = { type, flag: 0, handle: 0 };
+  if (body?.giveItem) return body.giveItem(m, it);
   if (m.items.length >= MAX_ITEMS) return false;
-  m.items.push({ type, flag: 0, handle: 0 });
+  m.items.push(it);
   return true;
 }
 
@@ -178,7 +181,8 @@ export function placeHero(b: BodyCtx, prov: number, caste: number, x: number, y:
   const m = createMan(b, prov, caste, b.s.save.game.playerTribe, x, y);
   if (!m) { warn(b, 'Failed to place hero'); return null; }
   if (heroId) setHeroId(b.s, m, heroId, b.ctx.params);
-  for (const t of items) giveItem(m, t);
+  const body = bodyOf(b, prov);
+  for (const t of items) giveItem(m, t, body);
   return m;
 }
 

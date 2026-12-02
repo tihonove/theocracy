@@ -13,6 +13,7 @@ import { earlyArrival } from './spain.ts';
 import { enterProvince, failAll, leaveProvince, ownerToSpain, tickResults } from './machine.ts';
 import { checkGameEnd } from './gameend.ts';
 import { puntEnter, puntFrame, puntLeave } from './punt.ts';
+import { wallUfoFrame } from './descr/m11.ts';
 import './events.ts';
 
 const PROPHECY = 0; // число: scenarioId кампании Prophecy (cScenarioCampaign — только она)
@@ -43,12 +44,13 @@ export function originalMissions(): MissionsModule {
     provinceFrame: (s, p, ctx) => {
       puntFrame(s, p); // шаг ufoList cProvince::Do (cPunt::vslot2) — этап 23
       run(s, () => {
+        wallUfoFrame({ s, P: ctx.params, ctx }, p); // тот же шаг ufoList: cWallDestruct::vslot2 (М11) — этап 41
         tickResults(s, p, ctx);
         const live = liveOf(s, ctx.params);
         if (live.exit) { live.exit = false; ctx.dispatch({ type: 'leaveProvince' }); } // prov+0x40aad (провал М6)
       });
     },
-    provinceLeave: (s, p, ctx) => { run(s, () => leaveProvince(s, p, ctx)); puntLeave(s, p); }, // лодки — с ufoList (cProvince::vslot2)
+    provinceLeave: (s, p, ctx) => { run(s, () => leaveProvince(s, p, ctx)); puntLeave(s, p); if (s.missionsLive) s.missionsLive.wallUfo = null; }, // ufoList освобождается (cProvince::vslot2) // лодки — с ufoList (cProvince::vslot2)
     ownerChanged: (s, p, _from, to, ctx) => { if (to === SPAIN) run(s, () => ownerToSpain(s, p, ctx)); },
     command(s: GameState, c: Command, ctx: SimContext): boolean {
       if (c.type !== 'missionsFailAll') return false;

@@ -1,0 +1,16 @@
+{
+ "name": "a41/win-19",
+ "description": "Этап 41 (кусок А, кр. 10): отряд игрока у ворот 19 «9 холмов» (С12 enter-19-win этапа 12, arrived.tsg). Вход в 19 и консольное `win` эталона — Province_TransferTribe(…, 1): 23 копейщика, 56 лучников и 4 погонщика Pueblo → рабы (118 с прежними 35), ламы — ламы; тест порта — missions-records-province «консольное `win`». X — до входа, after — после исхода (эталон).",
+ "origin": "oracle",
+ "recreate": "этап 12: python3 -I stages/12-missions/src/mission_oracle.py (сценарий enter-19-win); описание — вручную (этап 41, part-a-annex.md)",
+ "files": {
+  "X": {
+   "file": "12-missions/scenarios/enter-19-win/arrived.tsg",
+   "sha256": "b5f9bce01bd98e81f80f1d9d32e51537d25a20333e58bc09018cf0a6a61c4a9f"
+  },
+  "after": {
+   "file": "12-missions/scenarios/enter-19-win/after.tsg",
+   "sha256": "2a50011b6cce74f93a8bbea0aec6fbd6bda296d85ef60293b6ca5294852b469a"
+  }
+ }
+}

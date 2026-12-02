@@ -76,8 +76,10 @@ export function cloneAsCaste(c: MoveCtx, m: Man, caste: number): Man {
   const old = { cur: m.cur.slice(), max: m.max.slice(), food: m.food, xp: m.xp, dir: m.dir, poisoned: m.poisoned, items: m.items };
   const keep = { index: m.index, x: m.x, y: m.y, building: m.building, tribe: m.tribe };
   if (m.workBuilding) unassignWork(c, m);
-  const at = l.singles.indexOf(m);
-  if (at >= 0) l.singles[at] = ghost; else { unlink(c, m); l.singles.push(ghost); }
+  const at = l.singles.indexOf(m), led = at < 0 ? l.groups.find(x => x.leader === m) : undefined;
+  // командир: старый объект (призрак) остаётся в списке командиров на своём месте — Man_CloneAsCaste его из списка не выводит,
+  // новый (не командир) — в конец одиночек ✅ enter-19-win этапа 41 (4 погонщика лам → рабы: призраки 275, 276, 280, 281 — отряды)
+  if (at >= 0) l.singles[at] = ghost; else if (led) led.leader = ghost; else { unlink(c, m); l.singles.push(ghost); }
   c.g.byIndex.set(ghost.index, ghost);
   if (shooter && !ghost.combat) resetLive(ghost).rt.shooter = shooter;
   for (const k of Object.keys(m) as (keyof Man)[]) delete (m as Partial<Man>)[k]; // и живое — новый объект без запросов

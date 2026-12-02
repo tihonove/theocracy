@@ -233,6 +233,9 @@
   возникает, пока врагов не приведёт ИИ. Менеджеру спринта сообщено.
 
 ## Входящие
+- 2026-12-01, от этапа 41 (кусок В, кр. 12а): (1) `combat/grid.ts menOfFrame` — обход списков людей кадра как cManList::Do FUN_08147c40: следующий узел берётся до обработки текущего (раньше `for…of` по массиву пропускал следующего одиночку, если текущий ушёл в другой список — дикий ягуар, Man_SetTribe); ✅ v41-jag-wild. (2) новый `combat/jaguar.ts` — FollowMaster cMan_Jaguar::vslot52 0x823f5c0 (идёт за хозяином дальше JAGUARMAXDISTANCE, без хозяина — дикий: племя 8, «охранять здесь», невидимый игроку стоящий — Man_Die), зовётся в `manProcess` перед `processUserCommand`; хозяин +0x20c — `ManCombat.master`, держатель cManREF в `refs.ts`, вход его не стирает. ✅ 4 сцены эталона кадр в кадр. Разбор — `stages/41-verify-tails/out/part-v-refs-magic.md`.
+- 2026-12-01, от этапа 41 (кусок Г, кр. 14): в шов `SpellBody` добавлен необязательный `hide(m)` — живые hideTime +0xe0 / revealTime +0xe4 (`combat/cast.ts`, одна строка) — для Man_IsVisibleToPlayer миссии М3. Разбор — `stages/41-verify-tails/out/part-g-fog.md`.
+- 2026-12-01, от этапа 41 (кусок А, кр. 10): `combat/capture.ts cloneAsCaste` — призрак понижаемого **командира** (погонщик лам, Comm1) уводился в конец одиночек; у оригинала (Man_CloneAsCaste 0x81bed40) старый объект остаётся в списке командиров на своём месте, новый — в конец одиночек. ✅ эталон: консоль `win` в 19 (С12 этапа 12) — 4 погонщика → рабы, призраки 275, 276, 280, 281 — отряды; списки и люди после = эталону (`port/tests/missions-records-province.test.ts`, «консольное `win`»). Исправлено (одна строка), `combat-rng-exact`, захват, капитуляция — зелёные. Разбор — `stages/41-verify-tails/out/part-a-annex.md`.
 - 2026-11-30, от этапа 38 (замечание 20): `port/src/combat/frame.ts` `manProcess` — у работника, которого вела экономика
   (`driven` = false, счётчик findRouteCounter догоняет `stepToward` по `seenFrame`), при переходе к бою (приказ) счётчик
   догоняется за пропущенные кадры (у оригинала cMan::Process убавляет его каждый кадр у всех). Без этого вошедший в постройку
@@ -415,3 +418,7 @@
   цели не считаются преградой (❓: у оригинала проверка FUN_08153360 смотрит байт типа матрицы людей, под постройками не
   разобран). ✅ e37-plus1: раб 794, зажатый людьми и следом школы, по «+» входит; у порта стоял навсегда. `manDismiss`: лишняя
   проверка «жив» убрана (её делает `selected()`).
+- 2026-12-01, от этапа 41 (кусок Б, `stages/41-verify-tails/out/part-b-missions.md`): `combat/cast.ts` — `SpellBody.giveItem`
+  (takeItem: FUN_080a8120 + FUN_080a81f0) для наград миссий; `combat/battle.ts` — капитуляция спрашивает миссии провинции
+  (`BattleHooks.allow`, `surrenderLoser`, `originalCombat(gate)`; слоты 13/14 — шаг 16 cProvince::Do) ✅ b-m11w (жрец при М11
+  не сдаётся). Тесты `tests/b41-missions.test.ts`.
