@@ -83,3 +83,118 @@ V30 `mapedit.ts:24` чужие правки не сбрасываются; V31 `
   не упомянуто (объяснено только в `part-b-missions.md`).
 - `missions/descr/m12.ts wallOpen`: ветка по правкам дублирует ветку по карте (карта шва уже с правками) — можно упростить.
 - `realm/autobattle.ts dieIn`: сверка номера провинции сейчас недостижима иначе, чем из окна выхода — стоит пометить в комментарии.
+
+---
+
+# Заход 2 (узкий: критерии 3 и 6)
+
+Дата: 2026-12-02. Дерево: `86ade4dbfc6c51b94b68afe024a59e98898dbfb3` (ветка `stage/41-verify-tails`).
+Логи — `~/workspace/theocracy/work/41-verify-tails/`: `mut-val2.{json,log}`, `mut-val2b.json` (W28 повтор), `muts.json` (список),
+`mut-val2.py` (прогонщик: замена строки → `npx vitest run <набор> --maxWorkers=2` → `git checkout -- <файл>`).
+
+## Законность узкого захода
+- `git diff --stat a1ede1a2 HEAD -- port/src` — **пусто**: код порта после полного check и e2e захода 1 не менялся.
+- `git log --oneline HEAD..main` — **пусто**: `main` влит, нового в `main` нет.
+- `git diff --stat a1ede1a2 HEAD`: только `port/tests/verify-41m-gate.test.ts`, `port/tests/verify-41m.test.ts` (новые тесты),
+  `STAGE.md`, `out/{assumptions,mutations,scenarios,validation}.md`. Вердикты захода 1 по кр. 1, 2, 4, 5, 7–17 остаются в силе.
+
+## Критерий 3 — ✅
+**Мутации захода 1, которые выжили:**
+- **V28** (`combat/index.ts:15` `surrender: () => gate.surrender(s, p)` → `() => true`) — **красная**: `verify-41m-gate` «провинция 28
+  (М3 активна): autoBattle — нет, surrender — нет». Тест не подогнан под строку: через реестр (`REGISTRY.combat.original()`) и настоящий
+  обработчик миссий (флаг ACTIVE у М3) проверяет, что до `combatFrame` доходит `allow.surrender() = false`. Второй тест (без М3 — `true`)
+  не даёт заменить ответ на постоянный `false`.
+- **V27** (`core/step.ts:65` `mapEditsOf(s, p)` → `s.mapEdits?.cells ?? []`) — **красная**: `verify-41m` «V27: визит в 2 со стеной:
+  terrain(2) — с правкой, terrain(7) — файл без правок». Тест идёт через настоящий `stepInPlace` и шов `SimContext.terrain`, сверяет
+  тайл и тип клетки пролома у своей и чужой провинции — проверка поведения.
+- Новые тесты захода: `verify-41m-gate`, `verify-41m`, `verify-41m-realm`, `verify-41m-view` — 4 файла, 37 тестов, зелёные без мутаций;
+  `npx tsc --noEmit -p .` — чисто.
+
+**Свои новые мутации W01–W42** (42 штуки, 23 файла `port/src`, ни одна не повторяет V01–V32). Базовый набор каждого прогона —
+`tests/verify-41*` + `tests/b41-*` (22 файла), плюс тесты по месту (`hover-help`, `windows-cursors`, `magic-exact-lab`,
+`magic-exact`, `missions-province`, `missions-records-province`, `realm-autobattle` и т. п.). После каждой — `git checkout`; в конце
+`git diff -- port/src` пуст, `git status` чист.
+
+| № | файл | мутация | итог | чем убита |
+|---|---|---|---|---|
+| W01 | app/hover-help.ts:137 | `sceneMap(…, s.mapEdits)` → без правок | 🔴 | verify-41m M01, M02 |
+| W02 | app/panels/cursors.ts:91 | курсор — карта без правок | 🔴 | verify-41m M03 |
+| W03 | app/session.ts:836 | hoverHelp без `mapEdits` | 🔴 | verify-41m M02 |
+| W04 | app/magic-orders.ts:28 | `afterOrder` всегда 0 | 🔴 | verify-41m M10/M11, verify-41v-spellsel |
+| W05 | app/magic-exact-lab.ts:52 | поздние записи — тоже до сверки (`!k.late` снято) | 🔴 | verify-41v-lab jag-dark, jag-far |
+| W06 | app/magic-exact-lab.ts:77 | наблюдатель поздних записей не ставится | 🔴 | verify-41v-lab jag-dark, jag-far |
+| W07 | combat/cast.ts:61 | `hide` → (0, 0) | 🔴 | verify-41m M22 |
+| W08 | combat/cast.ts:76 | шов `giveItem` удалён | 🔴 | b41-missions b-m2, b-m10 |
+| W09 | combat/frame.ts:418 | вход стирает хозяина ягуара | 🔴 | verify-41v-jaguar «вход хозяина не стирает» |
+| W10 | combat/grid.ts:145 | обход — как массив (без проверки «ушёл») | 🔴 | verify-41v-jaguar, verify-41v-lab jag-wild |
+| W11 | combat/jaguar.ts:51 | `<=` → `<` JAGUARMAXDISTANCE | 🔴 | verify-41v-jaguar, b41 b-m2 |
+| W12 | combat/jaguar.ts:64 | «умирает (doing 2)» не считается смертью хозяина | 🔴 | verify-41v-jaguar |
+| W13 | combat/jaguar.ts:74 | Man_Die без условия «стоит» | 🔴 | verify-41m M42 |
+| W14 | combat/jaguar.ts:72 | дикий в постройке не выходит | 🔴 | verify-41m M40 |
+| W15 | core/mapedit.ts:39 | правка не пишет байт [0] | 🔴 | verify-41d-wall d-wall, d-load |
+| W16 | core/runner.ts:40 | звуку — карта без правок | 🔴 | verify-41m M57 |
+| W17 | core/step.ts:149 | вход не снимает правки | 🔴 | verify-41d-units |
+| W18 | core/step.ts:208 | выход не снимает правки | 🔴 | verify-41d-units |
+| W19 | missions/descr/m03.ts:131 | засада М3 не читается (`hide` → 0) | 🔴 | verify-41g-m3 (против эталона) |
+| W20 | missions/descr/m11.ts:187 | без условия «люди игрока в тайле» | 🔴 | verify-41g-m11, verify-41d-units |
+| W21 | missions/descr/m11.ts:62 | cWallDestruct срабатывает на счётчике 9 | 🔴 | b41-missions b-m11w, «кадр F + 11» |
+| W22 | missions/index.ts:303 | выход не снимает cWallDestruct | 🔴 | verify-41m M79 |
+| W23 | missions/index.ts:296 | шаг cWallDestruct не зовётся | 🔴 | b41 b-m11w, missions-province М11 |
+| W24 | realm/autobattle.ts:338 | смерть в автобое — всегда призрак | 🔴 | b41-missions «предметы героя на земле» (lose-spain) |
+| W25 | realm/autobattle.ts:386 | `[...l.singles]` → `l.singles` | ≡ | эквивалентна (ниже) |
+| W26 | realm/autobattle.ts:416 | `CHAIN = false` | 🔴 | verify-41d-units, verify-41m-realm M88 |
+| W27 | realm/province.ts:470 | снятие с работы не уменьшает `assignedMen` | 🔴 | verify-41a кр. 9, verify-41m-realm M99 |
+| W28 | realm/province.ts:171 | `chain && closed` → `chain` | 🔴 | verify-41m-realm M100 |
+| W29 | realm/province.ts:458 | `menInside` не уменьшается | 🔴 | verify-41a-annex (против эталона), verify-41a |
+| W30 | sound/index.ts:313 | ключ кэша карты звука без правок | 🔴 | verify-41m M80 |
+| W31 | view/province/scene.ts:623 | земля рисуется без правок | 🔴 | verify-41m-view M105, M108 |
+| W32 | view/province/screen.ts:653 | `screenFromState` без правок | 🔴 | verify-41d-wall «кадр», verify-41m M03 |
+| W33 | view/province/screen.ts:691 | кэш тумана без сверки карты | 🔴 | verify-41m-view M109/M110 |
+| W34 | view/province/screen.ts:662 | радар без правок | 🔴 | verify-41m-view M107 |
+| W35 | combat/battle.ts:215 | «миссия без авторасчёта — сдачи нет» снято | 🔴 | b41-missions b-m8, b-m11w |
+| W36 | combat/battle.ts:212 | враг без бойцов сдаётся без спроса миссий | 🔴 | b41-missions «капитуляция спрашивает миссии» |
+| W37 | registry.ts:19 | `originalCombat()` без ворот миссий | 🔴 | b41-missions b-m8, b-m11w, verify-41m-gate |
+| W38 | combat/index.ts:15 | `autoBattle: () => true` | 🔴 | b41-missions b-m8, b-m11w, verify-41m-gate |
+| W39 | lab/magic-exact.ts:44 | `applyPoke` ничего не пишет | 🔴 | verify-41v-lab jag-dark, jag-far |
+| W40 | core/fog.ts:101 | `fogOnMap` без «не в постройке» | 🔴 | verify-41g-fog walk-0, walk-2 (против эталона) |
+| W41 | magic/spells/nature6.ts:54 | `setMaster` не зовётся | 🔴 | magic-exact nature6, verify-41v-lab |
+| W42 | combat/capture.ts:236 | ветка «командир — призрак на своём месте» снята | 🔴 | missions-records-province `win` С12, verify-41a-annex a-m9 |
+
+Итог: **41 красная, 1 эквивалентная, 0 выживших**.
+
+**W25 — эквивалентна.** Цикл `killLoneJaguars` идёт по живому списку `l.singles` вместо копии. Список меняется во время
+обхода, только если смерть убирает человека из одиночек. `SpellBody.die` → `combat/squad.ts kill` → `manDie` (`fight.ts:542`) его
+оттуда не убирает. `leaveSquad` для одиночки ничего не делает: `removeFromTeam` возвращается, если командира нет. `dropItems` кладёт
+cMitemObj в список племени 9 — это не ягуар (каста 5), а в цикле он пропускается по касте. Без модуля боя смерть — `doing := 10`,
+списки не трогает. Первый прогон дал код 1: 22 из 23 файлов, 147 из 152 тестов, но ни одного упавшего теста. Это сбой воркера под
+нагрузкой: повтор того же набора с мутацией прошёл зелёным (23 файла, 152 теста).
+
+## Критерий 6 — ✅
+- **Пометки ❓ и 📖 в добавленных строках** `git diff main...HEAD -- port/src`: 46 строк. Каждая сверена с `out/assumptions.md`.
+  Все либо перечислены там, либо описывают состояние «до этапа», которое закрыто в «Снято этим этапом» (М3 «3·обзор», М11 «±1» и
+  «тайл открыт», туман в симуляции). Четыре пункта из вердикта 1 теперь есть: `giveItem` без модуля боя — ненадетым ❓;
+  `killLoneJaguars` через Man_Die 📖 (не сверено); `battle.ts:173` «сюда не доходит» ❓ (со ссылкой на M15); `combat/frame.ts`
+  «вход +0x20c не трогает» 📖. Добавлена и ветка капитуляции «сдачи нет» (М3) 📖 — с тестом проводки.
+- **Допущения из part-файлов** («Допущения», ❓, «не сверено» в `part-{a,b,d,g,v}-*.md`) все есть в `assumptions.md`: Governor_Run,
+  поля после CloneAsCaste, подмостки, кадр приказа f0 / f0 + 1, joinRings, М8 в рамке, Р-ГСЧ, постройка на проломе, байт [5], радар,
+  анимация обрушения, длина walldestruct, флаг 1 в открытой провинции, гистерезис засветки, маска следа, счётчик людей М11,
+  читатели Man_IsVisibleToPlayer, spellNo после Load, FollowMaster в отряде, дикий в постройке, сеть, SOUL6. «+0x7c после Finish»
+  (`part-b`) закрыт в `part-d-wall.md` сценой d-load (✅ «так и было») — не допущение.
+- **`sprints/sprint-4.md`**: вычеркнуты этап 35 п. 4, 5, 6 и этап 36 п. 3, 5, 6. У каждого есть «Закрыто этапом 41-verify-tails»,
+  критерий и ссылка на `part-*.md`. Это совпадает с содержимым этапа (кр. 9, 10, 15, 16а, 16б). П. 1 этапа 35 (ГСЧ после Finish М11)
+  не вычеркнут — этап его и не закрывал.
+
+## Итог захода 2
+**17 из 17 ✅.** Критерии 3 и 6 — по этому заходу, остальные — по заходу 1 (`port/src` с тех пор не менялся).
+
+## Обязательные исправления
+Нет.
+
+## Необязательные замечания
+- `assumptions.md`: порядок выхода из постройки при TransferTribe(…, 0) в закрытой провинции («командиру — после перевода, одиночке —
+  до»; у подчинённых постройка остаётся, `realm/province.ts` vslot45 📖) входит в общий пункт о `leaveBuildingClosed`. Отдельной строки
+  нет — можно уточнить.
+- Тест M83 (`verify-41m-realm`) проверяет одного ягуара, и заглушка `die` его не убирает из списка. Двух подряд одиночных ягуаров
+  с настоящим `manDie` нет ни в одном тесте; сейчас W25 эквивалентна, но регрессия «смерть убирает из списка» поймана не будет.
+- `verify-41v-lab` пропускается без `work/41-verify-tails/v` (W05, W06, W39 убиты только им). В `npm run check` без рабочих файлов
+  проводка поздних записей лаборатории не проверяется.
