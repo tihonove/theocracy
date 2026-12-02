@@ -203,6 +203,7 @@ describe('ввод: смена выделения из боковой панел
     key(app, F2);
     const w = mapWindow(app.shell.prov!.panel);
     drag(app, { x: w.x + 5, y: w.y + 5 }, { x: w.x + w.w - 5, y: w.y + w.h - 5 });
+    app.tick(83_334); // число: кадр провинции — // этап 50 (п. 12): выделение — трубой, панель показывает его после кадра
     const all = app.shell.prov!.selectedMen;
     const st = app.game!.state, p = st.save.game.realm.provinces.items[25];
     const casteOf = new Map(p.men.flatMap(l => [...l.groups.flatMap(g => [g.leader, ...g.members]), ...l.singles]).map(m => [m.index, m.caste]));
@@ -217,6 +218,7 @@ describe('ввод: смена выделения из боковой панел
     const drop = regions().find(g => g.id === `men-drop-${c0}`)!;
     expect(drop, `men-drop-${c0}`).toBeTruthy();
     click(app, mid(drop.rect));
+    app.tick(83_334); // число: кадр провинции — // этап 50 (п. 12): выделение — трубой, панель показывает его после кадра
     const after = app.shell.prov!.selectedMen;
     expect(after.length).toBe(all.length - 1);
     expect(selects(app)).toHaveLength(n0 + 1);

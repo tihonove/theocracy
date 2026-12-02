@@ -39,7 +39,7 @@ const move = (app: AppSession, p: Pt) => ev(app, { kind: 'move', ...p });
 const down = (app: AppSession, p: Pt, button = 0) => ev(app, { kind: 'down', ...p, button });
 const up = (app: AppSession, p: Pt, button = 0) => ev(app, { kind: 'up', ...p, button });
 function click(app: AppSession, p: Pt, button = 0) { move(app, p); down(app, p, button); up(app, p, button); }
-function band(app: AppSession) { move(app, BAND[0]); down(app, BAND[0]); move(app, { x: 200, y: 200 }); move(app, { x: 450, y: 400 }); move(app, BAND[1]); up(app, BAND[1]); }
+function band(app: AppSession) { move(app, BAND[0]); down(app, BAND[0]); move(app, { x: 200, y: 200 }); move(app, { x: 450, y: 400 }); move(app, BAND[1]); up(app, BAND[1]); app.tick(FRAME); } // этап 50 (п. 12): выделение — трубой, показ (панель, указатель) — с кадра
 const key = (app: AppSession, code: number) => ev(app, { kind: 'key', code, qualifier: 0 });
 /** Значение ползунка и x бегунка, как их видит панель людей (PanelUi.menScroll). */
 const scroll = (app: AppSession) => panelUi(app.shell.prov!.panels!, { selectedMen: app.shell.prov!.selectedMen, selectedBuilding: null }, null).menScroll;

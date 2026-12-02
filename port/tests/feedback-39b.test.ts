@@ -181,6 +181,7 @@ describe('пункт 13а: снятие раба с работы сбрасыв�
     const c = waitCarrier(app, site);
     const s = screenOf(app, c);
     drag(app, { x: s.x - 24, y: s.y - 34 }, { x: s.x + 24, y: s.y + 12 });
+    app.tick(FRAME); // этап 50 (п. 12): выделение — трубой, показ (панель, указатель) — с кадра (Stop — кнопка показанной панели)
     expect(app.shell.prov!.selectedMen).toContain(c.index);
     const sel = [...app.shell.prov!.selectedMen];
     key(app, KEY_S);

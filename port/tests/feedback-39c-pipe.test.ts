@@ -80,7 +80,7 @@ interface Case {
   /** mode исполнителя после кадра с приказом. */
   after: number;
 }
-const selectOwn = (app: AppSession, m: Man) => click(app, { ...screenOf(app, m), y: screenOf(app, m).y - (app.shell.prov!.viewId === 1 ? 2 : 15) }); // число: тело — выделить (в дальнем виде фигурка мельче)
+const selectOwn = (app: AppSession, m: Man) => { click(app, { ...screenOf(app, m), y: screenOf(app, m).y - (app.shell.prov!.viewId === 1 ? 2 : 15) }); app.tick(FRAME); }; // число: тело — выделить (в дальнем виде фигурка мельче); // этап 50 (п. 12): выделение — трубой, панель показывает его после кадра
 const heroCase = (id: string, name: string, type: Command['type'], after: number, target: (app: AppSession) => { x: number; y: number }): Case => ({
   name, type, after, hostile: true,
   async setup() {

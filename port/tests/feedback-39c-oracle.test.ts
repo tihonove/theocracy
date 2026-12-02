@@ -68,7 +68,7 @@ const log = (s: string) => process.stderr.write(`\n${s}\n`);
 describe('п. 16: приказ в том же такте, что Escape (✅ c/esc)', () => {
   it('рамка march, правая кнопка и Escape без кадра между ними: приказ не исполнен — 110 из 110 стоят, как у эталона', async () => {
     const app = await newGame();
-    drag(app, MARCH[0], MARCH[1]);
+    drag(app, MARCH[0], MARCH[1]); frames(app, 1); // этап 50 (п. 12): выделение — трубой; у эталона рамка — задолго до пачки
     const sel = [...app.shell.prov!.selectedMen];
     expect(sel.length).toBe(41); // число: рамка march — 41
     const before = new Map(allMen(prov(app)).map(m => [m.index, at(m)]));
