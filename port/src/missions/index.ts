@@ -10,7 +10,7 @@ import type { MissionsModule, SimContext, GameState, Command } from '../core/ind
 import { SPAIN, liveOf, sync } from './handler.ts';
 import { dailyTick, resumeDay } from './daily.ts';
 import { earlyArrival } from './spain.ts';
-import { enterProvince, failAll, leaveProvince, ownerToSpain, tickResults } from './machine.ts';
+import { allDone, enterProvince, failAll, keepsBattle, leaveProvince, ownerToSpain, tickResults } from './machine.ts';
 import { checkGameEnd } from './gameend.ts';
 import { puntEnter, puntFrame, puntLeave } from './punt.ts';
 import { wallUfoFrame } from './descr/m11.ts';
@@ -37,6 +37,7 @@ export function originalMissions(): MissionsModule {
       run(s, () => resumeDay(s, ctx));
       return checkGameEnd(s, ctx);
     },
+    keepsBattle, allDone, // FUN_081d7e40 при входе: слот 15 и FUN_0820f240 (этап 42)
     provinceEnter: (s, p, ctx) => { // лодка cPunt — после MissionList_Start, не только в Prophecy (cProvince::vslot1; этап 23)
       run(s, () => enterProvince(s, p, ctx));
       puntEnter(s, p, ctx.emit);
