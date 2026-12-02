@@ -1,0 +1,12 @@
+{
+ "name": "b42b/a-m9",
+ "description": "Этап 42 (Б): сцена a-m9 этапа 41 (вход в открытую 38 с нейтралами: Start М9, развязка). X — сохранение на Realm перед входом; покадровая запись ГСЧ эталона — stages/42-battle-exact-2/out/records/rng-late.json.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_late.py run a-m9 && python3 -I stages/42-battle-exact-2/src/rng_late.py lab",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/b/a-m9/start.tsg",
+   "sha256": "898087562d26c948c43d9b404c917fbb96bfc2a4ddbb67bed2fb2c90cda83c6c"
+  }
+ }
+}

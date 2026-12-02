@@ -361,6 +361,8 @@ def lab():
                  origin='oracle', recreate=f'python3 -I stages/42-battle-exact-2/src/rng_late.py run {name} && '
                                            f'python3 -I stages/42-battle-exact-2/src/rng_late.py lab',
                  files={'X': dict(file=str(p.relative_to(MAIN / 'work')), sha256=hashlib.sha256(p.read_bytes()).hexdigest())})
+        if not (OUT / name / 'before.tsg').exists():  # харнесс порта (tests/lib/late.ts replayScene) читает before.tsg каталога
+            (OUT / name / 'before.tsg').symlink_to('start.tsg')
         (LAB / f'b42b-{name}.json').write_text(json.dumps(d, ensure_ascii=False, indent=1) + '\n')
         log(f'b42b/{name}')
 

@@ -1,0 +1,12 @@
+{
+ "name": "b42b/a-annex",
+ "description": "Этап 42 (Б): сцена a-annex этапа 41 после Province_Annex (вход в присоединённую 33). X — сохранение на Realm перед входом; покадровая запись ГСЧ эталона — stages/42-battle-exact-2/out/records/rng-late.json.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_late.py run a-annex && python3 -I stages/42-battle-exact-2/src/rng_late.py lab",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/b/a-annex/start.tsg",
+   "sha256": "27f68c7e1f1524f9ee68ae22175db9d96c693cc6f3d60ec28a49cfd46e8dfa5a"
+  }
+ }
+}

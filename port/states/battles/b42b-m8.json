@@ -1,0 +1,12 @@
+{
+ "name": "b42b/m8",
+ "description": "Этап 42 (Б): сцена m8 этапа 28 (вход отрядом в 11, М8: испанцы, охрана, патруль при входе). X — сохранение на Realm перед входом; покадровая запись ГСЧ эталона — stages/42-battle-exact-2/out/records/rng-late.json.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_late.py run m8 && python3 -I stages/42-battle-exact-2/src/rng_late.py lab",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/b/m8/start.tsg",
+   "sha256": "6b352b8655e00ddbceedac0fe97324b3f106a44daa7a299d969bce5a654956d6"
+  }
+ }
+}

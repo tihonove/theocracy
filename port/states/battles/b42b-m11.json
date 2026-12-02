@@ -1,0 +1,12 @@
+{
+ "name": "b42b/m11",
+ "description": "Этап 42 (Б): сцена m11 этапа 28 (Finish М11 при входе в 2: бой держат миссии — охрана, капитуляция; патруль при входе). X — сохранение на Realm перед входом; покадровая запись ГСЧ эталона — stages/42-battle-exact-2/out/records/rng-late.json.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_late.py run m11 && python3 -I stages/42-battle-exact-2/src/rng_late.py lab",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/b/m11/start.tsg",
+   "sha256": "382a806d4b2808374429812f01049be5579f5c415a988fd5afbb7f844ec19b60"
+  }
+ }
+}

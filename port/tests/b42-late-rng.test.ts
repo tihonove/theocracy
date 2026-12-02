@@ -12,7 +12,7 @@ import { menOf, type GameState } from '../src/core/index.ts';
 import { liveOf } from '../src/combat/live.ts';
 import { repoRoot } from '../src/platform/node/gamedir.ts';
 import { hasScene, replayScene, type SceneRecord } from './lib/late.ts';
-import { bDir, bRecord } from './lib/b41.ts';
+import { bRecord } from './lib/b41.ts';
 import { workDir } from './lib/data.ts';
 
 interface RecScene { prov: number; fEsc: number; modal: number[]; frames: [number, number][]; enter: [number, number, string, string][]; men: [number, string][] }
@@ -87,16 +87,22 @@ describe('b42: сцены поздней игры против покадров�
     expect({ rng: d.rng, men: d.men }).toEqual({ rng: 92, men: 8 }); // число: первые кадры расхождения (храповик)
   });
 
-  // сцены этапа 41 (остаток п. 1, Р-ГСЧ визита): вход без консоли и приказов, срез этапа 41 (records-a / records-b)
-  const S41: [string, { rng: number; men: number }, string][] = []; // сцена, первые кадры расхождения, что
-  const A41 = join(workDir(), '41-verify-tails/a/scenes'), RA = join(repoRoot, 'stages/41-verify-tails/out/records-a');
-  const a41 = (id: string) => ({ dir: join(A41, id), rec: JSON.parse(readFileSync(join(RA, `${id}.json`), 'utf8')) as SceneRecord });
-  const haveA = (id: string) => existsSync(join(A41, id, 'before.tsg')) && !!REC[id];
-  const haveB = (id: string) => existsSync(join(bDir(id), 'before.tsg')) && !!REC[id];
+  // сцены этапа 41 (остаток п. 1, Р-ГСЧ визита): вход без консоли и приказов. Порт — от того же сохранения, что эталон записи
+  // (work/42-battle-exact-2/b/<сцена>/before.tsg → start.tsg; a-annex — annexed.tsg, после Province_Annex), шаги — среза этапа 41
+  const B = join(workDir(), '42-battle-exact-2/b');
+  const RA = join(repoRoot, 'stages/41-verify-tails/out/records-a');
+  const S41: [string, { rng: number; men: number }, string][] = [ // число: первые кадры расхождения (храповик)
+    ['a-annex', { rng: Infinity, men: Infinity }, 'вход в присоединённую 33 — ГСЧ и люди = эталону во всех кадрах (+37 этапа 41 — не визит)'],
+    ['a-m9', { rng: 3, men: 1 }, 'вход в 38 (М9): 6 человек у точки входа стоят иначе с кадра 1 — расстановка входа (этап 50)'],
+    ['b-m2', { rng: 1, men: 1 }, 'вход в 26 (М2): отряд хозяина ягуаров 879 с приказом из сохранения (mode 0, путь 17) у порта без рантайма (этап 50)'],
+  ];
   for (const [id, want, why] of S41) {
-    const have = id.startsWith('a-') ? haveA : haveB;
-    it.skipIf(!have(id))(`${id}: ${why}`, { timeout: 600_000 }, async () => {
-      const d = await firstDiff(id, id.startsWith('a-') ? a41(id) : { dir: bDir(id), rec: bRecord(id) });
+    const rec = (): SceneRecord => {
+      const r = (id.startsWith('a-') ? JSON.parse(readFileSync(join(RA, `${id}.json`), 'utf8')) : bRecord(id)) as SceneRecord;
+      return { ...r, steps: r.steps.filter(st => st.step[0] !== 'until_annex') };
+    };
+    it.skipIf(!existsSync(join(B, id, 'before.tsg')) || !REC[id])(`${id}: ${why}`, { timeout: 600_000 }, async () => {
+      const d = await firstDiff(id, { dir: join(B, id), rec: rec() });
       expect({ rng: d.rng, men: d.men }).toEqual(want);
     });
   }

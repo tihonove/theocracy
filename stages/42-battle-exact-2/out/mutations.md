@@ -29,7 +29,8 @@
 | B8 | rsFrom := место патрульного | `combat/patrol.ts` | строка убрана | — | ⚪ эквивалентна: Man_GoToWork патруля сбрасывает rsFrom (`requests.ts` resetTarget); как у оригинала, оставлено |
 | B9 | ST := K34 патрульному при входе | `combat/patrol.ts` | строка убрана | `b42-late-rng` m11 | ❌ красный |
 | B10 | место из шва ставит расстановка (подклетка, причина 3, +0x100) | `core/placemen.ts` | `put` убран | `b42-hostiles` «шов placeOnMap» | ❌ красный |
+| B11 | SetupBattleAI и флаг входа — до подготовки карты (после AISpawnArmy) | `core/step.ts` | вызов — после `mapPrep()`, как было | `b42-late-rng` a-m9; `late-spain` lose-spain | ❌ красные оба (откат в основном дереве, HEAD-версия step.ts) |
 
-Прочее, прогнанное на дереве только с правками Б: `combat-rng-*`, `placemen`, `ai-tactics-*`, `battle-exact-lab`, `b41-*`,
-`late-*`, `verify-41*` (475 тестов), `feedback-3*`, `magic-exact*`, `tests/sound/`, кадры `*frame*` (1101), `playthrough/`
-(в т. ч. `play-chain`, `p2-*`), `*-play` (160) — зелёные (после сдвига камеры `sound/dragon`).
+Прочее (после B11, дерево ветки — правки А закоммичены): `combat-rng-*`, `placemen`, `ai-tactics-*`, `battle-exact-lab`, `b41-*`, `b42-*`,
+`late-*`, `verify-41*`, `feedback-3*`, `magic-exact*`, `tests/sound/`, `playthrough/` (`play-chain`, `p2-*`), `*-play`, кадры `*frame*` —
+1767 тестов зелёные.

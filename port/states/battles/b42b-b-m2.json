@@ -1,0 +1,12 @@
+{
+ "name": "b42b/b-m2",
+ "description": "Этап 42 (Б): сцена b-m2 этапа 41 (вход в 26: М2 успех, ягуары деревни). X — сохранение на Realm перед входом; покадровая запись ГСЧ эталона — stages/42-battle-exact-2/out/records/rng-late.json.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_late.py run b-m2 && python3 -I stages/42-battle-exact-2/src/rng_late.py lab",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/b/b-m2/start.tsg",
+   "sha256": "9fe50879d7e7edd75ae2bbce17fbdb9ed73d7ced416bea63828e71326eb254da"
+  }
+ }
+}

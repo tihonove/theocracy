@@ -153,21 +153,23 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       aiManaOnProvinceEnter(s.save, ctx.params);
       // подготовка карты (vslot1 +0x3d1 анимации, +0xa7a птицы, +0xb27 Place построек — ГСЧ) — между AISpawnArmy и
       // AIPlaceWorkers: модуль ИИ зовёт её между ними (SimContext.mapPrep), иначе — сразу после него (этап 26)
-      let prepped = false, prepRng: RngState | undefined;
+      let prepped = false, prepRng: RngState | undefined, battle = false, hostiles = false;
       const mapPrep = (): void => {
         if (prepped) return;
         prepped = true;
+        // cProvince::vslot1 📖 (cProvince.c): AISpawnArmy → SetupBattleAI 0x8060ec0 (DemoteMan — ГСЧ Man_CloneAsCaste) →
+        // FUN_081d7e40(this, 1) → edgeMargin → … птицы, постройки → AIPlaceWorkers → FUN_081ca040. ✅ a-m9 (запись rndshim этапа 42):
+        // понижение строевого командира — вызовы 3–4 входа, до птиц. Этап 42: SetupBattleAI и флаг — здесь, до подготовки карты
+        battle = mods.ai.battleSetup?.(s, c.province, ctx) ?? false;
+        hostiles = hostilesAtEntry(s, c.province, mods.missions); // FUN_081d7e40(this, 1): до расстановки (этап 42 — и миссии)
+        s.edgeFramed = !hostiles; // edgeMargin: → vslot43 (этап 17)
         prepRng = { ...ctx.rng }; // виду: стартовые кадры анимаций карты и птиц (этап 25) — копия, ГСЧ не тратится
         mods.combat.mapPrep?.(s, c.province, ctx);
         mods.economy.placeBuildings?.(s, c.province, ctx);
       };
       mods.ai.provinceEnter?.(s, c.province, { ...ctx, mapPrep }); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
       mapPrep();
-      const hostiles = hostilesAtEntry(s, c.province, mods.missions); // FUN_081d7e40(this, 1): до расстановки (этап 42 — и миссии)
-      s.edgeFramed = !hostiles; // edgeMargin: → vslot43 (этап 17)
       // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
-      // SetupBattleAI 0x8060ec0 (в оригинале — между AISpawnArmy и AIPlaceWorkers; в порте ГСЧ между ними нет — этап 17)
-      const battle = mods.ai.battleSetup?.(s, c.province, ctx) ?? false;
       const terrain = ctx.terrain?.(c.province);
       const player = s.save.game.playerTribe;
       if (terrain) {
