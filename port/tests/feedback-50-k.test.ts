@@ -5,11 +5,11 @@
 //   места: (−1, −1) и толчок (place.ts leavingPos), направление места (leaveDir); FUN_0809c070 «отойти» (orders.ts pushAside) и
 //   FUN_080a85d0 (orderMove); шов экономики «места выхода» (SimContext.leavingPos) и толчок через шов боя (BattleOps.pushAside).
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TYPES, type Building, type Man } from '../src/core/index.ts';
+import { addToSlots, BUILDING_TYPES, type Building, type Man } from '../src/core/index.ts';
 import {
-  CMD, dirTo, formPos, gridFor, inBuilding, leaveBuilding, liveOf, mayStay, MODE, moveCtx, orderMove, provLive, pushAside, STATUS, step,
+  battleOps, CMD, dirTo, formPos, gridFor, inBuilding, leaveBuilding, liveOf, mayStay, MODE, moveCtx, orderMove, provLive, pushAside, STATUS, step,
 } from '../src/combat/index.ts';
-import { footprintOf, leaveCell, leaveDir, leaveOrder, leavePositions, leavingCell, leavingPos } from '../src/economy/index.ts';
+import { footprintOf, leaveBuildingOpen, leaveCell, leaveDir, leaveOrder, leavePositions, leavingCell, leavingPos } from '../src/economy/index.ts';
 import { ctxOf } from './lib/economy.ts';
 import { field, frame, put, setCell, BLD, ROCK, withEconomy, type Field } from './lib/move.ts';
 
@@ -337,6 +337,48 @@ describe('этап 50 (К), п. 10: выход по приказу в реаль
     const { c } = ctxFor(f, { leavingPos: seam });
     expect(leaveBuilding(c, m)).toBe(false);
     expect([m.building, hut.menInside]).toEqual([hut.index, 1]);
+  });
+  // заход №2 (W38, W44 валидатора): выход через economy/work.ts leaveBuildingOpen работника СВОЕЙ постройки — «выйти» экономики
+  // (w.leave: Building_DispatchCarriers / наместник, userCmd 5) → cProvince::vslot36 → FUN_081b4360 (та же функция, что у боя) 📖
+  function ownSlave(f: Field, hut: Building, at: { x: number; y: number }): Man {
+    const sl = put(f, 'Slave', at.x, at.y); // x, y в постройке не обнуляются — клетка до входа (+0xef/+0xf3)
+    sl.workBuilding = hut.index; hut.assignedMen[sl.caste] = 1;
+    sl.building = hut.index; addToSlots(hut, sl.index); hut.menInside = 1;
+    sl.work = { cmd: null, goal: null, stepAcc: 0, frame: 0, speed: 0, leave: true }; // «выйти» (userCmd 5) экономики
+    return sl;
+  }
+  it('W38: свой носильщик выходит (w.leave) — на первом месте выхода стоит человек в Rest/0xd: ему «отойти» (FUN_0809c070), выходящий — на свою клетку до входа', () => {
+    const f = withEconomy(field(60, 60)); // число: клеток карты
+    const hut = building(f, 900, T('Hut'), 20, 20); // число: хижина
+    const order = leaveOrder(f.s, hut.type), pos = leavePositions(hut.type);
+    const first = leaveCell(hut.x, hut.y, pos[order[0]]), second = leaveCell(hut.x, hut.y, pos[order[1]]);
+    const blocker = put(f, 'Swordsman', first.x, first.y); // число: стоит на первом по порядку месте
+    const sl = ownSlave(f, hut, second); // вошёл со второго места
+    // прямой вызов (как Building_DispatchCarriers → think): толчок идёт через шов боя ctx.battleOps → BattleOps.pushAside
+    const ctx = { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {},
+      battleOps: (st: never, pr: number) => battleOps(st, pr, { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} } as never) };
+    expect(leaveBuildingOpen(f.s, f.province, prov(f), sl, ctx as never)).toBe(true);
+    expect([sl.building, sl.x, sl.y, sl.work!.leave]).toEqual([0, second.x, second.y, false]);
+    expect(liveOf(blocker).mv.userCmd?.cmd).toBe(CMD.move); // до толчка — стоял; у мутанта W38 — так и стоит
+    // и в кадре (экономика ведёт своего раба: «выйти» открывает ворота cMan::Process)
+    const g = withEconomy(field(60, 60)); // число: клеток карты
+    const hut2 = building(g, 900, T('Hut'), 20, 20); // число: хижина
+    const o2 = leaveOrder(g.s, hut2.type), p2 = leavePositions(hut2.type);
+    const b2 = put(g, 'Swordsman', leaveCell(hut2.x, hut2.y, p2[o2[0]]).x, leaveCell(hut2.x, hut2.y, p2[o2[0]]).y); // число: первое место
+    const s2 = ownSlave(g, hut2, leaveCell(hut2.x, hut2.y, p2[o2[1]]));
+    for (let k = 0; k < 4 && s2.building; k++) frame(g); // число: кадров
+    expect(s2.building).toBe(0);
+    if (liveOf(b2).rt.mode !== MODE.move) frame(g);
+    expect(liveOf(b2).rt.mode).toBe(MODE.move); // отошёл
+  });
+  it('W44: мест выхода нет — «выйти» не снимается (vslot36 вернул 0 — повтор в следующий раз), человек внутри', () => {
+    const f = withEconomy(field(60, 60)); // число: клеток карты
+    const hut = building(f, 900, T('Hut'), 20, 20); // число: хижина
+    for (let X = 10; X < 31; X++) for (let Y = 10; Y < 31; Y++) setCell(f, X, Y, ROCK); // число: вокруг — скала, встать негде
+    const sl = ownSlave(f, hut, { x: 0xffff, y: 0xffff }); // число: без места
+    const ctx = { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {} };
+    expect(leaveBuildingOpen(f.s, f.province, prov(f), sl, ctx as never)).toBe(false);
+    expect([sl.building, sl.work!.leave, hut.menInside]).toEqual([hut.index, true, 1]);
   });
   it('экономика (leaveBuildingOpen наместника/работника): толчок — через шов боя BattleOps.pushAside', () => {
     const f = withEconomy(field(60, 60)); // число: клеток карты
