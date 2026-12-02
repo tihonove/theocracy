@@ -1,0 +1,20 @@
+{
+ "name": "b42/b32",
+ "description": "Этап 42: бой b32 без подмостков (24 воина игрока против армии Axocopan в 32, Load c1/arr этапа 30) — целиком: кадр в кадр до конца (2358), поражение. Вид battle-exact сверяет каждый кадр с записью эталона (ГСЧ, позиции, жизни); адрес: view=battle-exact&state=b42/b32&modules=<игра>&game=pause&cmd=enterProvince:province=32&t=2357.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_a.py run b32 && python3 -I stages/42-battle-exact-2/src/lab_slice_a.py",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/a/rng/b32/start.tsg",
+   "sha256": "263c8ac30586047565c7bf851d5c9ca6b333b0d46d54c251bd8572b8e9e04369"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "42-battle-exact-2/a/lab/b32.json",
+   "sha256": "91e6bda91aad1e0a4ece185da435938044756d6679f77aad738d37422b153df3"
+  }
+ },
+ "prov": 32,
+ "frame": 0
+}

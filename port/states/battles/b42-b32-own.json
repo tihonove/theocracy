@@ -1,0 +1,20 @@
+{
+ "name": "b42/b32-own",
+ "description": "Этап 42: b32, кадр 2308: последний воин игрока убит (у эталона hostilesPresent 1 → 0 — в кадре 2309, флаг считается в начале тела кадра). Вид battle-exact сверяет каждый кадр с записью эталона (ГСЧ, позиции, жизни); адрес: view=battle-exact&state=b42/b32-own&modules=<игра>&game=pause&cmd=enterProvince:province=32&t=2308.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_a.py run b32 && python3 -I stages/42-battle-exact-2/src/lab_slice_a.py",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/a/rng/b32/start.tsg",
+   "sha256": "263c8ac30586047565c7bf851d5c9ca6b333b0d46d54c251bd8572b8e9e04369"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "42-battle-exact-2/a/lab/b32.json",
+   "sha256": "91e6bda91aad1e0a4ece185da435938044756d6679f77aad738d37422b153df3"
+  }
+ },
+ "prov": 32,
+ "frame": 2308
+}

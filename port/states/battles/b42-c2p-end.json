@@ -1,0 +1,20 @@
+{
+ "name": "b42/c2p-end",
+ "description": "Этап 42: c2, кадр 1457: последний кадр отсчёта окна итогов; конец боя — кадр 1458 и у порта, и у эталона (З-6 этапа 30 — ошибка счёта кадров в тесте, не порта). Вид battle-exact сверяет каждый кадр с записью эталона (ГСЧ, позиции, жизни); адрес: view=battle-exact&state=b42/c2p-end&modules=<игра>&game=pause&cmd=enterProvince:province=32&t=1457.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_a.py run c2p && python3 -I stages/42-battle-exact-2/src/lab_slice_a.py",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/a/rng/c2p/start.tsg",
+   "sha256": "a886a405745093d4a008580a080114cff6852ddf9b07b85ae06de60c46441879"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "42-battle-exact-2/a/lab/c2p.json",
+   "sha256": "4c038be5c427b613e467f0011719271804316a860ae79d59f233aa54addae648"
+  }
+ },
+ "prov": 32,
+ "frame": 1457
+}

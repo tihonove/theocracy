@@ -1,0 +1,20 @@
+{
+ "name": "b42/b32-box",
+ "description": "Этап 42: b32, кадр 1799: командир строя Axocopan №462 (с подчинёнными) зажат своими — запрос пути без проверки «зажат» (FUN_0809c660 → FUN_08153360(…, 0)): жадный путь 6 шагов, цена шага 18 = 53; до этапа 42 порт давал отказ (4) и с этого кадра расходился. Вид battle-exact сверяет каждый кадр с записью эталона (ГСЧ, позиции, жизни); адрес: view=battle-exact&state=b42/b32-box&modules=<игра>&game=pause&cmd=enterProvince:province=32&t=1799.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/42-battle-exact-2/src/rng_a.py run b32 && python3 -I stages/42-battle-exact-2/src/lab_slice_a.py",
+ "files": {
+  "X": {
+   "file": "42-battle-exact-2/a/rng/b32/start.tsg",
+   "sha256": "263c8ac30586047565c7bf851d5c9ca6b333b0d46d54c251bd8572b8e9e04369"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "42-battle-exact-2/a/lab/b32.json",
+   "sha256": "91e6bda91aad1e0a4ece185da435938044756d6679f77aad738d37422b153df3"
+  }
+ },
+ "prov": 32,
+ "frame": 1799
+}
