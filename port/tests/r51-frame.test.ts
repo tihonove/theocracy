@@ -16,6 +16,7 @@ import { provLive } from '../src/combat/index.ts';
 import { field, put, type Field } from './lib/move.ts';
 import { ctxOf, start } from './lib/economy.ts';
 import { replayScene } from './lib/late.ts';
+import { workDir } from './lib/data.ts';
 import { bDir, bRecord, hasBScene, heroesOf } from './lib/b41.ts';
 import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
 import { parseAddress } from '../src/lab/address.ts';
@@ -193,12 +194,51 @@ describe('b-m7: свои люди в 5 при входе (сцена этапа 
   });
 });
 
+/** Сцена эталона r-m6 (stages/51-verify-tails-2/src/r_oracle.py): снимки провинции 43 при входе (кадр 13) и через 2 с (кадр 94). */
+interface Snap { frame: number[]; flags: Record<string, number>; men: number[][] } // men: [номер, племя, каста, x, y, doing, hp]
+interface RecM6 { snaps: Record<string, Snap>; events: { kind: string; log?: string[] }[] }
+const M6_DIR = () => join(workDir(), '51-verify-tails-2/r/scenes/r-m6');
+
+describe('r-m6: 0x2b при нерешённой М6 — бой с кадра входа (FUN_081d7e40) ✅', () => {
+  const has = existsSync(REC('r-m6')), scene = existsSync(join(M6_DIR(), 'before.tsg'));
+  it.skipIf(!has)('срез: эталон — бой при входе (battleSituation 1, hostilesPresent 1, счёт 50), 10 мечников стоят, дракон атакует из (3125,1973)', () => {
+    const r = rec<RecM6>('r-m6');
+    for (const k of ['0', '1']) expect(r.snaps[k].flags).toMatchObject({ battleSituation: 1, hostilesPresent: 1, battleStatFrames: 50, battleEnding: 0 }); // число: флаги эталона
+    expect(r.snaps['0'].frame).toEqual([13, 13]); // число: кадр снимка входа
+    expect(r.snaps['0'].men.map(m => m.slice(3, 6))).toEqual(r.snaps['1'].men.map(m => m.slice(3, 6))); // не сдвинулись за 81 кадр
+    expect(r.events.flatMap(e => e.log ?? []).some(l => l.includes('Dragon ATTACK Attacking(3125,1973)'))).toBe(true); // число: место атаки — журнал эталона
+  });
+  it.skipIf(!has || !scene)('порт = эталон: вход без рамки, клетки 10 из 10 при входе и в кадрах 13 и 94, бой, атака дракона', { timeout: 600_000 }, async () => {
+    const r = rec<RecM6>('r-m6'), id = 'r-m6';
+    const cells = (s: GameState, prov: number) => new Map(menAll(s, prov).filter(m => m.tribe === 0).map(m => [m.index, [m.x, m.y, m.doing]]));
+    let framed: boolean | undefined, entry: Map<number, number[]> | null = null;
+    const at = new Map<number, { cells: Map<number, number[]>; b: { hostiles: boolean; situation: boolean; statFrames: number; ending: boolean } | undefined }>();
+    const run = await replayScene(id, {
+      dir: M6_DIR(), rec: r as never,
+      onEnter: (s, prov) => { framed = s.edgeFramed; entry = cells(s, prov); },
+      onFrame: (s, prov, f) => {
+        for (const k of ['0', '1']) if (f === r.snaps[k].frame[0]) at.set(f, { cells: cells(s, prov), b: structuredClone(s.save.game.realm.provinces.items[prov].combat?.battle) }); // копия: бой меняется дальше
+      },
+    });
+    expect(framed, 'edgeMargin = !hostilesPresent = 0').toBe(false);
+    const want = (k: string) => new Map(r.snaps[k].men.filter(m => m[1] === 0).map(m => [m[0], [m[3], m[4], m[5]]]));
+    expect(entry, 'клетки при расстановке = снимок кадра 13').toEqual(want('0'));
+    for (const k of ['0', '1']) {
+      const x = at.get(r.snaps[k].frame[0])!, fl = r.snaps[k].flags;
+      expect(x.cells).toEqual(want(k));
+      expect(x.b && { s: +x.b.situation, h: +x.b.hostiles, f: x.b.statFrames, e: +x.b.ending }).toEqual({ s: fl.battleSituation, h: fl.hostilesPresent, f: fl.battleStatFrames, e: fl.battleEnding });
+    }
+    const atk = run.ev.find(e => e.type === 'dragon' && (e as { action?: string }).action === 'attack') as { x: number; y: number } | undefined;
+    expect(atk && [atk.x, atk.y]).toEqual([3125, 1973]); // число: журнал эталона «Dragon ATTACK Attacking(3125,1973)»
+  });
+});
+
 describe('состояния r51/* в каталоге и лаборатории', () => {
   const descs = readBattleDescs().filter(d => d.name.startsWith('r51/'));
   const cat = buildCatalog(readOracleDescs(), [], descs);
   const src: StateSource = { files: diskFiles(), async work(f) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; } };
-  it('r51/b-m8-frame и r51/b-m7-frame: «до» и «после», файлы раздаёт дев-сервер', () => {
-    expect(descs.map(d => d.name).sort()).toEqual(['r51/b-m7-frame', 'r51/b-m8-frame']);
+  it('r51/b-m8-frame, r51/b-m7-frame, r51/r-m6: «до» и «после», файлы раздаёт дев-сервер', () => {
+    expect(descs.map(d => d.name).sort()).toEqual(['r51/b-m7-frame', 'r51/b-m8-frame', 'r51/r-m6']);
     const listed = listedWorkFiles();
     for (const d of descs) {
       expect(cat.find(e => e.id === d.name)?.variants).toEqual(['X', 'after']);
@@ -209,7 +249,8 @@ describe('состояния r51/* в каталоге и лаборатории
   it.skipIf(!ready.length).each(ready.map(d => [d.name] as const))('%s: открывается (вид play, все модули настоящие); вход — без рамки', { timeout: 300_000 }, async name => {
     const s = await openSession(cat, src, parseAddress(`view=play&state=${name}&modules=${PLAY_MODULES}`));
     expect(s.modules.missions.impl).toBe('original');
-    const prov = name.includes('b-m8') ? 11 : 5; // число: провинции сцен
-    expect(s.modules.missions.keepsBattle!(s.state, prov)).toBe(true);
+    const prov = name.includes('b-m8') ? 11 : name.includes('r-m6') ? 43 : 5; // число: провинции сцен
+    if (prov === 43) expect(s.modules.missions.allDone!(s.state, prov)).toBe(false); // число: 0x2b — «враг», пока М6 не решена
+    else expect(s.modules.missions.keepsBattle!(s.state, prov)).toBe(true);
   });
 });

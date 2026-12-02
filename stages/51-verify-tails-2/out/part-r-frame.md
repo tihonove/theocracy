@@ -161,3 +161,45 @@ dragon-m6-crowd@100/125).
 **Мутация.** Откат `dragonFoe` → `dragon.test.ts` красный (2 из 9): тест теперь следит за правилом 0x2b.
 
 **Прогоны.** Весь `tests/sound/` и все тесты с `dragon` (29 файлов): 433/433. `npx tsc`: чисто.
+
+## Доработка: сцена эталона 0x2b (r-m6) — 📖 → ✅
+
+**Сцена.** `src/r_oracle.py r-m6` использует съёмщик этапа 41 (`b_oracle.py`, вызывается модулем, не правится) и свой каталог
+`work/51-verify-tails-2/r/scenes/r-m6`. Шаги:
+- база — `28/m6/after.tsg` (после брифинга М6; М6 идёт, не решена);
+- prep — Realm-консоль `owner 0` над 43;
+- правка — 10 мечников игрока (одиночки из 25) переносятся в 43 «без места» (0xffff, как в built/dragon-m6). Такие люди бывают
+  и в настоящих сохранениях эталона: в `m6/after.tsg` их 5 в 15 и 1 в 25;
+- вход в 43, снимки провинции на кадре 13 и через 2 с (кадр 94), затем выход.
+
+Первая попытка — `man swordsman 0 10` консолью внутри 43 — не годится: вход в пустую 43 при идущей М6 сразу даёт «Defeat!» М6.
+
+**Эталон ✅:**
+- при входе и на кадре 94: `battleSituation 1`, `hostilesPresent 1`, `battleStatFrames 50`, `battleEnding 0`, в журнале
+  «Battle situation begin». Врагов в 43 нет, значит бой держит только правило 0x2b (FUN_081d7e40 при FUN_0820f240 == 0);
+- 10 мечников встали у входа (93…95, 190…194) и за 81 кадр не сдвинулись (doing 0);
+- дракон атакует из (3125,1973), цель — клетка людей (94,192) = пиксель (3024,1910). Все погибли, М6 провалена
+  («Nincs elo ember»).
+
+**Порт = эталон** (`tests/r51-frame.test.ts`, «r-m6»): вход без рамки (`edgeFramed false` = !hostilesPresent), клетки 10 из 10
+при расстановке и в кадрах 13 и 94, бой `situation/hostiles/statFrames/ending` = флаги эталона, атака дракона (3125,1973).
+Порт не правлю. Правило 0x2b (`core/step.ts hostilesAtEntry`, `combat/battle.ts dragonFoe`) — 📖 → ✅.
+
+**Мутации:** откат ветки 0x2b при входе (`step.ts`) → красный (рамка); откат `dragonFoe` в бою по кадрам → красный (флаги боя).
+
+**Про звук дракона (раздел выше).** В сцене эталона бой идёт, и дракон заходит туда же, куда в состоянии dragon-m6 до этапа 51.
+Путь задают место людей и ГСЧ, а не бой сам по себе. В собранном кодом dragon-m6 (новая партия, другие люди и ГСЧ) путь с боем
+иной. Эталоном этот путь не сверен: такой партии у эталона нет. Сверено правило и сцена r-m6.
+
+**Каталог и лаборатория:** `port/states/battles/r51-r-m6.json` (X = before.tsg, after = after.tsg), тест «открывается»
+(`allDone(43) = false`). Срез — `out/records-r/r-m6.json` (формат этапа 28 + снимки), манифест — `out/manifest-part-r-m6.sha256`.
+Пересоздать:
+```
+ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/51-verify-tails-2/src/r_oracle.py r-m6
+python3 -I stages/51-verify-tails-2/src/r_oracle.py slice r-m6 && python3 -I stages/51-verify-tails-2/src/r_oracle.py lab r-m6 && python3 -I stages/51-verify-tails-2/src/r_oracle.py manifest
+```
+
+**Комментарии:** `view/panels/province/hostiles.ts` — части миссий считает симуляция через модуль миссий (вид их не видит);
+`core/placemen.ts` — байт типа матрицы людей пишет FUN_08149310 📖.
+
+**Прогоны:** `r51-frame` 16/16; `balance-constants`, `boundaries`, `sound/dragon`, `dragon-lab` — 32/32; `npx tsc` чисто.

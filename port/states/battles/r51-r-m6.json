@@ -1,0 +1,16 @@
+{
+ "name": "r51/r-m6",
+ "description": "Этап 51 (кусок Р): 0x2b при нерешённой М6: после брифинга М6 (сцена m6 этапа 28, after.tsg) → `owner 0` над 43, 10 мечников игрока из 25 «без места» (правка) → вход в 43: бой / рамка / люди первые кадры → выход. X — сохранение эталона перед входом (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/r_oracle.py r-m6 && python3 -I stages/51-verify-tails-2/src/r_oracle.py lab r-m6",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/r/scenes/r-m6/before.tsg",
+   "sha256": "77d1ec0918fb6fea636af1385977ca4f4b3ba127de743cbab4dbf82492bb4a21"
+  },
+  "after": {
+   "file": "51-verify-tails-2/r/scenes/r-m6/after.tsg",
+   "sha256": "aa5ca0bc5b7a42a23ee32cc094dae4bd9436a31467b2dac2e63b8744b1fff05e"
+  }
+ }
+}

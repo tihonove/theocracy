@@ -15,8 +15,10 @@ const enteringTribes = (p: Province): Set<number> => {
 
 /**
  * hostilesPresent (cProvince vslot43 = FUN_081d7e40) 📖: есть люди игрока (список его племени или входящие отряды) и есть
- * люди другого племени t ≠ 9 (списки 0…10 или входящие). Части про миссии (провинция типа 0x2b с невыполненной миссией,
- * MissionList_AnyKeepsBattle) — у модуля миссий; списка миссий провинции (+0x40aa4) в сохранении ядра нет ❓ — не считаются.
+ * люди другого племени t ≠ 9 (списки 0…10 или входящие). Части про миссии (провинция 0x2b при FUN_0820f240 == 0 — враг;
+ * MissionList_AnyKeepsBattle — OR слота 15 списка миссий) симуляция считает через модуль миссий (MissionsModule.allDone /
+ * keepsBattle: core/step.ts hostilesAtEntry при входе, combat/battle.ts по кадрам — этап 51); вид их не видит и здесь не
+ * считает (слой вида не знает миссий).
  */
 export function hostilesPresent(p: Province, player: number): boolean {
   const entering = enteringTribes(p);
