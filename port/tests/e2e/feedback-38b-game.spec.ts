@@ -98,9 +98,10 @@ test('строка 20, М1: «+» раба — первое при нажати�
   await expect.poll(async () => (await school(page)).sel).toBe(s.index);
   await page.waitForTimeout(1200); // выезд боковой панели
   await installProbe(page);
-  // короткий щелчок (100 мс ≈ 1–2 кадра) — ровно один; и уже при нажатии (до отпускания), как у cVOBldMIB (b3 = 1)
+  // короткий щелчок (250 мс ≈ 3 кадра, повтор — с 5-го) — ровно один; и уже при нажатии (до отпускания), как у cVOBldMIB (b3 = 1).
+  // Этап 50 (п. 12): сообщение — трубой, исполняется в начале следующего кадра провинции (≤ 83 мс) — смотрим через 2 кадра
   let atPress = -1;
-  await holdAt(page, PLUS.x, PLUS.y, 100, async () => { await page.waitForTimeout(60); atPress = (await school(page)).assigned; });
+  await holdAt(page, PLUS.x, PLUS.y, 250, async () => { await page.waitForTimeout(170); atPress = (await school(page)).assigned; });
   await expect.poll(async () => (await school(page)).assigned, { timeout: 10_000 }).toBe(1);
   expect(atPress).toBe(1); // при нажатии; до правки — 0 (срабатывало при отпускании)
   await page.waitForTimeout(1000);
