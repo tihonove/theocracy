@@ -679,10 +679,11 @@ export class AppSession {
       // этап 52: веб-режим — камера каждый такт (кадр браузера), не в кадр провинции; классика — в shellProvinceFrame ниже
       const smooth = this.mode.smoothScroll;
       if (smooth) this.shell = shellCameraFrame(this.shell, dtUs, this.hit());
+      const provFrame = (s: ShellState) => shellProvinceFrame(s, this.frames, this.hit(), smooth); // кадр провинции оболочки: в веб-режиме — без прокрутки
       if (due && this.shell.team) this.shell = { ...this.shell, team: teamFrame(this.shell.team) }; // этап 32: окно построений — кадр цикла FUN_08180230 (мигание выделения лидера)
       if (due) { // этап 24: выезд боковой панели (0x40: панель и окно карты) — до прокрутки, звук slider3 — в этом кадре
         const sl = shellSlideFrame(this.shell);
-        this.shell = shellProvinceFrame(sl.state, this.frames, this.hit(), smooth);
+        this.shell = provFrame(sl.state);
         this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit())); // этап 38, М1: повтор зажатой кнопки — кадр провинции
         for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
@@ -690,7 +691,7 @@ export class AppSession {
       const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
       const ev = this.game.runner.stepBy(dtUs);
       this.msgFrame(f0, from, work);
-      if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit(), smooth); // кадр после входа командой в этом такте
+      if (!due && provinceFrames(this.game.state) !== f0) this.shell = provFrame(this.shell); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
       this.realmFrame(); // этап 40, кусок Б: кадр карты Realm — подсветка под курсором

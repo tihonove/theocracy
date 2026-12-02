@@ -68,6 +68,15 @@ describe('плавная камера: средняя скорость ориг�
     });
     expect(Math.max(...paths) - Math.min(...paths)).toBeLessThanOrEqual(2); // число: пикс.
   });
+  it('доезд после отпускания одинаков при 30, 60 и 144 Гц (≈ v·τ = 49 пикс., ±1)', () => {
+    const coast = [30, 60, 144].map(hz => { // число: частоты монитора
+      const dt = Math.round(1e6 / hz);
+      place(web, MID); key(web, RIGHT); run(web, hz, dt); keyUp(web, RIGHT); // число: 1 с удержания
+      const a = view(web).x; run(web, hz, dt);
+      return view(web).x - a;
+    });
+    for (const c of coast) { expect(c).toBeGreaterThanOrEqual(47); expect(c).toBeLessThanOrEqual(50); } // число: 49 ± (дробный остаток)
+  });
   it('скорость от «скорости прокрутки» игры (settings51): S = 40 — вдвое медленнее', () => {
     const s0 = web.game!.state.save.game.settings51;
     web.game!.state.save.game.settings51 = 40; // число: половина S по умолчанию
@@ -201,6 +210,28 @@ describe('классический режим: прокрутка — прежн
     }
     keyUp(web, RIGHT); for (let i = 0; i < 30; i++) web.tick(16667); // число: затухание
     expect(moved).toBeGreaterThan(30); // число: большинство кадров без кадра провинции
+  });
+  it('веб-режим через сессию (партия идёт): скорость стрелки — 588 пикс./с, классическая прокрутка не добавляется', () => {
+    place(web, MID); key(web, RIGHT);
+    for (let i = 0; i < 30; i++) web.tick(16667); // число: разгон ½ с
+    const a = view(web).x;
+    for (let i = 0; i < 60; i++) web.tick(16667); // число: 1 с
+    const d = view(web).x - a;
+    keyUp(web, RIGHT); for (let i = 0; i < 60; i++) web.tick(16667); // число: затухание
+    expect(d).toBeGreaterThan(588 * 0.99); expect(d).toBeLessThan(588 * 1.01); // число: ±1 %
+  });
+  it('версия кадра: дробный остаток и скорости (smooth) не в ключе — между кадрами провинции версия растёт только со сдвигом камеры', () => {
+    place(web, MID); web.tick(0); key(web, RIGHT);
+    for (let i = 0; i < 30; i++) web.tick(16667); // число: разгон
+    keyUp(web, RIGHT);
+    let v = web.frameVersion(), bad = 0, f = web.game!.state.screen.kind === 'province' ? web.game!.state.screen.frames : -1;
+    for (let i = 0; i < 120; i++) { // число: затухание и покой 2 с
+      const x0 = view(web).x; web.tick(4000); // число: короткий такт (250 Гц) — остаток меняется, камера не каждый раз
+      const sc = web.game!.state.screen, fr = sc.kind === 'province' ? sc.frames : -1, nv = web.frameVersion();
+      if (nv !== v && fr === f && view(web).x === x0) bad++;
+      v = nv; f = fr;
+    }
+    expect(bad).toBe(0);
   });
   it('версия кадра (этап 19): в веб-режиме растёт каждый кадр, пока камера едет; в покое стоит', () => {
     place(web, MID); web.tick(0); key(web, RIGHT);
