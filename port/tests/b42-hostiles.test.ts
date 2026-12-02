@@ -96,13 +96,13 @@ describe('b42: провинция 43 при незавершённых мисс�
     const { readOracleDescs, workFileStatus } = await import('../src/lab/node/work-plugin.ts');
     const { diskFiles } = await import('../src/platform/node/disk.ts');
     const { REGISTRY } = await import('../src/registry.ts');
-    const src = {
+    const src: import('../src/lab/catalog.ts').StateSource = {
       files: diskFiles(),
-      async work(f: string) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; },
+      async work(f) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; },
       human: () => null,
     };
     const q = 'view=sound&state=built/dragon-m6&modules=combat=original,missions=original&cmd=enterProvince:province=43&t=0';
-    const s = await openSession(buildCatalog(readOracleDescs()), src as never, parseAddress(q), REGISTRY);
+    const s = await openSession(buildCatalog(readOracleDescs()), src, parseAddress(q), REGISTRY);
     const events = s.step();
     const st = s.state, p = st.save.game.realm.provinces.items[43]; // число: провинция 43
     const player = st.save.game.playerTribe;
