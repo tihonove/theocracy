@@ -104,4 +104,18 @@ export const FB50_STATES: readonly BuiltState[] = [
       return base.build(s, env);
     },
   },
+  {
+    id: 'fb50-pipe-school',
+    title: 'Школа и свободные рабы, Realm: «+» и Escape в одном кадре — назначен только при повторном входе (п. 12, труба)',
+    description: 'Как fb37-school-built (школа School1 в 25, никто не назначен, рабы рядом). У оригинала кнопки панелей пишут в трубу ' +
+      'DAT_08645360, её исполняет cProvince::Do в начале следующего кадра; Escape (FUN_081e72f0) обрывает цикл кадров до Do и трубу ' +
+      'не чистит — «+», поданный в одном кадре с Escape, исполняет первый кадр следующего входа 📖 ✅ pipe12 (834 назначен в кадре ' +
+      '180 — первом после входа). До этапа 50 у порта кнопка шла ядру сразу — назначен до выхода. Смотреть — страница игры ' +
+      '(/play.html): Load этого .tsg, вход в 25, щелчок по школе, «+» раба и Escape без кадра между (tests/feedback-50-states.test.ts, ' +
+      'tests/e2e/feedback-50-t-game.spec.ts).',
+    build(s, env) {
+      const base = FB37_STATES.find(x => x.id === 'fb37-school-built')!;
+      return base.build(s, env);
+    },
+  },
 ];
