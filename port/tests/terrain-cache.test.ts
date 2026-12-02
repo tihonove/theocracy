@@ -8,9 +8,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AppSession, slotPath } from '../src/app/session.ts';
-import { loadGame, saveGame } from '../src/core/index.ts';
+import { editMap, loadGame, saveGame } from '../src/core/index.ts';
+import { WALL_DOWN } from '../src/missions/descr/m11.ts';
 import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
-import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
+import { readBattleDescs, readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryStore } from '../src/platform/store.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
@@ -156,5 +157,29 @@ describe('кэш земли напрямую: смена карты, масшт�
     }
     expect(TERRAIN_CACHE_STATS.rebuilds - s0Stats.rebuilds).toBeGreaterThanOrEqual(5); // первый, карта, окно, масштаб ×2
     expect(TERRAIN_CACHE_STATS.cells - s0Stats.cells).toBeGreaterThan(0);
+  });
+});
+
+describe('кэш земли: правка карты посреди визита (стена М11, d41/d-wall) — те же пиксели (этап 52)', () => {
+  it('стена рушится (editMap WALL_DOWN), камера над проломом, прокрутка стрелками', { timeout: 300_000 }, async () => {
+    const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
+    const one = async () => {
+      const st = await buildCatalog(readOracleDescs(), [], readBattleDescs()).find(e => e.id === 'd41/d-wall')!.load(src);
+      const saves = memoryStore(); await saves.putMany([[slotPath(0), saveGame(st)]]);
+      return AppSession.open(files, ALL, REGISTRY, saves);
+    };
+    const p = new Pair(await one(), await one());
+    p.click({ x: 43, y: 291 }); await p.settle(); p.click({ x: 400, y: 156 }); await p.settle(); // число: Load, слот 1
+    p.click({ x: 196, y: 139 }, 2); await p.settle(); // число: город 2 на карте Realm
+    for (let k = 0; k < 10; k++) { p.click({ x: 463, y: 537 }); await p.settle(); } // число: Ok окон миссии
+    expect(p.a.shell.screen).toBe('game');
+    const v = { x: 0x28 * 96 - 300, y: 0x60 * 30 - 250 }; // число: клетка стены (0x28, 0x60) в окне
+    for (const app of [p.a, p.b]) app.shell = { ...app.shell, prov: { ...app.shell.prov!, view: v } };
+    p.tick(3);
+    const s0 = TERRAIN_CACHE_STATS.rebuilds;
+    for (const app of [p.a, p.b]) editMap(app.game!.state, app.shell.province!, WALL_DOWN);
+    p.tick(3);
+    expect(TERRAIN_CACHE_STATS.rebuilds).toBeGreaterThan(s0); // новая карта — буфер с нуля
+    for (const code of [LEFT, UP, RIGHT, DOWN]) { p.down(code); p.tick(30); p.up(code); p.tick(10); }
   });
 });

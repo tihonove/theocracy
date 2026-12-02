@@ -28,7 +28,7 @@ export const TERRAIN_CACHE_STATS = { rebuilds: 0, shifts: 0, cells: 0, jumps: 0 
 
 const SKIP_FLAG = 0x40; // число: [0] & 0x40 — клетку не рисовать (FUN_08075f40; как в terrain.ts)
 const SIG_NONE = -1; // клетка не рисуется (постройка, вне сетки, пустой кадр)
-const SIG_UNSET = -2; // клетку буфер ещё не видел
+const SIG_UNSET = -2; // число: метка «клетку буфер ещё не видел»
 
 interface Cache {
   atlas: object; map: ProvinceMap; far: boolean; win: Rect; fw: number; fh: number;
@@ -201,7 +201,7 @@ function copyOut(f: Frame, c: Cache): void {
     const o = y * w, d = (c.win.y + y) * f.width + c.win.x - o, e = o + w;
     let x = o;
     while (x < e) {
-      if (words[x >> 2] === ALL) {
+      if (words[x >> 2] === ALL) { // число: 4 байта в слове (x >> 2)
         const s = x;
         x += 4; // число: слово
         while (x < e && words[x >> 2] === ALL) x += 4; // число: то же
