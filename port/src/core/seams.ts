@@ -442,6 +442,12 @@ export interface MissionsModule extends SimModule {
   /** Владелец провинции сменился (событие provinceOwner любого модуля — Province_ChangeOwner 0x81d68c1: к испанцам —
    *  молчаливый провал миссий провинции). Ядро зовёт его из ctx.emit. Нет — ничего. Этап 12. */
   ownerChanged?(s: GameState, province: number, from: number, to: number, ctx: SimContext): void;
+  /** MissionList_AnyKeepsBattle 0x820f1a0 (ИЛИ слота 15 по списку миссий провинции): «миссия держит бой». FUN_081d7e40
+   *  (hostilesPresent) при входе — ИЛИ к врагам; отсюда edgeMargin = 0 (вход без рамки края мира). Нет — false. Этап 51. */
+  keepsBattle?(s: GameState, province: number): boolean;
+  /** FUN_0820f240: у всех миссий списка провинции исход решён (пустой — да). FUN_081d7e40 при провинции 0x2b: не все решены —
+   *  «враг». Нет — true. Этап 51. */
+  allDone?(s: GameState, province: number): boolean;
 }
 
 /** Слушатель звука — камера вида провинции (этап 21; stages/21-sound/out/sound-code.md §4, §7). Камера — состояние вида, не

@@ -10,7 +10,7 @@ import type { MissionsModule, SimContext, GameState, Command } from '../core/ind
 import { SPAIN, liveOf, sync } from './handler.ts';
 import { dailyTick, resumeDay } from './daily.ts';
 import { earlyArrival } from './spain.ts';
-import { enterProvince, failAll, leaveProvince, ownerToSpain, tickResults } from './machine.ts';
+import { allDone, enterProvince, failAll, keepsBattle, leaveProvince, ownerToSpain, tickResults } from './machine.ts';
 import { checkGameEnd } from './gameend.ts';
 import { puntEnter, puntFrame, puntLeave } from './punt.ts';
 import { wallUfoFrame } from './descr/m11.ts';
@@ -52,6 +52,9 @@ export function originalMissions(): MissionsModule {
     },
     provinceLeave: (s, p, ctx) => { run(s, () => leaveProvince(s, p, ctx)); puntLeave(s, p); if (s.missionsLive) s.missionsLive.wallUfo = null; }, // ufoList освобождается (cProvince::vslot2) // лодки — с ufoList (cProvince::vslot2)
     ownerChanged: (s, p, _from, to, ctx) => { if (to === SPAIN) run(s, () => ownerToSpain(s, p, ctx)); },
+    // вопросы FUN_081d7e40 к списку миссий провинции (prov+0x40aa4 — только у обработчика кампании): этап 51
+    keepsBattle: (s, p) => prophecy(s) && keepsBattle(s, p),
+    allDone: (s, p) => !prophecy(s) || allDone(s, p),
     command(s: GameState, c: Command, ctx: SimContext): boolean {
       if (c.type !== 'missionsFailAll') return false;
       run(s, () => failAll(s, ctx));
