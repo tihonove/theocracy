@@ -1,0 +1,2351 @@
+{
+ "date": "2026-12-02T11:32:07.797Z",
+ "dtUs": 16667,
+ "ticks": 180,
+ "note": "Node v25.9.0, loadavg до: 4.89 4.63 5.18",
+ "p25": {
+  "men": 110,
+  "buildings": 20,
+  "panel": false,
+  "near-arrows": {
+   "runs": [
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.26,
+      "p95": 11.58,
+      "max": 62.03
+     },
+     "renderMs": {
+      "median": 6.52,
+      "p95": 14.3,
+      "mean": 8.44
+     },
+     "rgbaMs": {
+      "median": 1.16
+     },
+     "tickMs": {
+      "median": 0.22,
+      "p95": 2.63,
+      "max": 4.83
+     },
+     "tickOnRenderMs": {
+      "median": 1.81
+     },
+     "frameVersionMs": {
+      "median": 0.03,
+      "p95": 0.06
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "49,31": 31,
+      "37,24": 1,
+      "43,28": 1,
+      "46,30": 1,
+      "48,31": 1
+     },
+     "clamp": {
+      "x": 1561,
+      "y": 976
+     },
+     "camEnd": {
+      "x": 3254,
+      "y": 2050
+     },
+     "speed": {
+      "x": 594,
+      "y": 377,
+      "frames": 171
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.2,
+      "p95": 8.71,
+      "max": 18.78
+     },
+     "renderMs": {
+      "median": 5.35,
+      "p95": 6.82,
+      "mean": 5.64
+     },
+     "rgbaMs": {
+      "median": 1.16
+     },
+     "tickMs": {
+      "median": 0.17,
+      "p95": 1.59,
+      "max": 5.46
+     },
+     "tickOnRenderMs": {
+      "median": 1.26
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "49,31": 31,
+      "37,24": 1,
+      "43,28": 1,
+      "46,30": 1,
+      "48,31": 1
+     },
+     "clamp": {
+      "x": 1561,
+      "y": 976
+     },
+     "camEnd": {
+      "x": 3254,
+      "y": 2050
+     },
+     "speed": {
+      "x": 594,
+      "y": 377,
+      "frames": 171
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.16,
+      "p95": 10.06,
+      "max": 11.89
+     },
+     "renderMs": {
+      "median": 4.83,
+      "p95": 7.98,
+      "mean": 5.52
+     },
+     "rgbaMs": {
+      "median": 1.04
+     },
+     "tickMs": {
+      "median": 0.14,
+      "p95": 1.44,
+      "max": 2.62
+     },
+     "tickOnRenderMs": {
+      "median": 1.08
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.07
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "49,31": 31,
+      "37,24": 1,
+      "43,28": 1,
+      "46,30": 1,
+      "48,31": 1
+     },
+     "clamp": {
+      "x": 1561,
+      "y": 976
+     },
+     "camEnd": {
+      "x": 3254,
+      "y": 2050
+     },
+     "speed": {
+      "x": 594,
+      "y": 377,
+      "frames": 171
+     }
+    }
+   ],
+   "profile": {
+    "totalMs": 522,
+    "inclusiveMs": {
+     "tick": 83,
+     "tickFrame": 81,
+     "frameVersion": 6,
+     "frameKey": 6,
+     "shellKey": 4,
+     "render": 242,
+     "renderShell": 238,
+     "provinceScreen": 1,
+     "paintProvinceScreen": 237,
+     "paintProvince": 213,
+     "paintTerrain": 172,
+     "paintBuildings": 3,
+     "paintBuildingAnims": 5,
+     "paintMapAnims": 2,
+     "paintPeople": 15,
+     "paintBirds": 2,
+     "screenVisibility": 5,
+     "screenPeople": 4,
+     "paintCorners": 3,
+     "paintTopBar": 8,
+     "paintBottomBar": 7,
+     "paintMsgBar": 0,
+     "paintProvincePointer": 0,
+     "frameToRgba": 0,
+     "stepBy": 36,
+     "shellProvinceFrame": 1,
+     "shellFrame": 13,
+     "blit": 169,
+     "blitLMask": 18,
+     "walkCells": 172,
+     "sceneMap": 5,
+     "sceneLive": 0
+    },
+    "selfTop": [
+     {
+      "fn": "blit src/view/frame.ts:91",
+      "ms": 169
+     },
+     {
+      "fn": "post node:inspector:115",
+      "ms": 123
+     },
+     {
+      "fn": "scenario file:///home/vscode/workspace/theocracy-worktrees/52-smooth-scroll/stages/52-smooth-scroll/src/profile-render.ts:65",
+      "ms": 60
+     },
+     {
+      "fn": "blitLMask src/view/province/fog.ts:129",
+      "ms": 18
+     },
+     {
+      "fn": "manCells src/view/province/people.ts:191",
+      "ms": 9
+     },
+     {
+      "fn": "defaultParams src/core/params/index.ts:45",
+      "ms": 9
+     },
+     {
+      "fn": "withMagicValues src/app/magic-values.ts:84",
+      "ms": 8
+     },
+     {
+      "fn": "gridFor src/combat/grid.ts:270",
+      "ms": 6
+     },
+     {
+      "fn": "shellKey src/app/session.ts:104",
+      "ms": 4
+     },
+     {
+      "fn": "(anon) src/view/province/terrain.ts:98",
+      "ms": 4
+     },
+     {
+      "fn": "(garbage collector) :0",
+      "ms": 4
+     },
+     {
+      "fn": "get src/view/resources.ts:54",
+      "ms": 4
+     },
+     {
+      "fn": "hostilesNow src/view/province/anim.ts:45",
+      "ms": 4
+     },
+     {
+      "fn": "structuredClone node:internal/worker/js_transferable:112",
+      "ms": 4
+     },
+     {
+      "fn": "typeFor src/combat/grid.ts:244",
+      "ms": 4
+     },
+     {
+      "fn": "paintProvince src/view/province/scene.ts:105",
+      "ms": 3
+     },
+     {
+      "fn": "(anon) src/view/province/people.ts:205",
+      "ms": 3
+     },
+     {
+      "fn": "(anon) src/view/province/people.ts:77",
+      "ms": 3
+     },
+     {
+      "fn": "magicPanelValues src/app/magic-values.ts:67",
+      "ms": 3
+     },
+     {
+      "fn": "fogOnMap src/core/fog.ts:101",
+      "ms": 3
+     },
+     {
+      "fn": "cellTopLeft src/view/province/geometry.ts:34",
+      "ms": 3
+     },
+     {
+      "fn": "frameTick src/combat/formulas.ts:130",
+      "ms": 3
+     },
+     {
+      "fn": "shellFrame src/app/shell.ts:502",
+      "ms": 2
+     },
+     {
+      "fn": "provinceTerrain src/app/terrain.ts:16",
+      "ms": 2
+     },
+     {
+      "fn": "menOnMap src/view/province/people.ts:76",
+      "ms": 2
+     }
+    ]
+   }
+  },
+  "near-edge": {
+   "runs": [
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.13,
+      "p95": 6.92,
+      "max": 12.71
+     },
+     "renderMs": {
+      "median": 4.67,
+      "p95": 5.93,
+      "mean": 4.89
+     },
+     "rgbaMs": {
+      "median": 1.04
+     },
+     "tickMs": {
+      "median": 0.1,
+      "p95": 0.86,
+      "max": 5.67
+     },
+     "tickOnRenderMs": {
+      "median": 0.76
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.04
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "40,40": 35
+     },
+     "clamp": {
+      "x": 1536,
+      "y": 960
+     },
+     "camEnd": {
+      "x": 2936,
+      "y": 2360
+     },
+     "speed": {
+      "x": 491,
+      "y": 491,
+      "frames": 171
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.13,
+      "p95": 7.12,
+      "max": 10.35
+     },
+     "renderMs": {
+      "median": 4.81,
+      "p95": 6.38,
+      "mean": 4.96
+     },
+     "rgbaMs": {
+      "median": 1.07
+     },
+     "tickMs": {
+      "median": 0.1,
+      "p95": 0.81,
+      "max": 2.87
+     },
+     "tickOnRenderMs": {
+      "median": 0.77
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "40,40": 35
+     },
+     "clamp": {
+      "x": 1536,
+      "y": 960
+     },
+     "camEnd": {
+      "x": 2936,
+      "y": 2360
+     },
+     "speed": {
+      "x": 491,
+      "y": 491,
+      "frames": 171
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.14,
+      "p95": 7.91,
+      "max": 10.16
+     },
+     "renderMs": {
+      "median": 5.04,
+      "p95": 6.16,
+      "mean": 5.18
+     },
+     "rgbaMs": {
+      "median": 1.14
+     },
+     "tickMs": {
+      "median": 0.11,
+      "p95": 0.9,
+      "max": 1.16
+     },
+     "tickOnRenderMs": {
+      "median": 0.78
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "40,40": 35
+     },
+     "clamp": {
+      "x": 1536,
+      "y": 960
+     },
+     "camEnd": {
+      "x": 2936,
+      "y": 2360
+     },
+     "speed": {
+      "x": 491,
+      "y": 491,
+      "frames": 171
+     }
+    }
+   ],
+   "profile": {
+    "totalMs": 475,
+    "inclusiveMs": {
+     "tick": 71,
+     "tickFrame": 71,
+     "frameVersion": 4,
+     "frameKey": 4,
+     "shellKey": 4,
+     "render": 244,
+     "renderShell": 241,
+     "provinceScreen": 2,
+     "paintProvinceScreen": 241,
+     "paintProvince": 213,
+     "paintTerrain": 179,
+     "paintBuildings": 5,
+     "paintBuildingAnims": 5,
+     "paintMapAnims": 1,
+     "paintPeople": 6,
+     "paintBirds": 3,
+     "screenVisibility": 3,
+     "screenPeople": 2,
+     "paintCorners": 3,
+     "paintTopBar": 9,
+     "paintBottomBar": 7,
+     "paintMsgBar": 6,
+     "frameToRgba": 0,
+     "stepBy": 38,
+     "shellProvinceFrame": 1,
+     "shellFrame": 10,
+     "blit": 182,
+     "blitLMask": 19,
+     "walkCells": 179,
+     "sceneMap": 2,
+     "sceneLive": 1
+    },
+    "selfTop": [
+     {
+      "fn": "blit src/view/frame.ts:91",
+      "ms": 182
+     },
+     {
+      "fn": "post node:inspector:115",
+      "ms": 96
+     },
+     {
+      "fn": "scenario file:///home/vscode/workspace/theocracy-worktrees/52-smooth-scroll/stages/52-smooth-scroll/src/profile-render.ts:65",
+      "ms": 56
+     },
+     {
+      "fn": "blitLMask src/view/province/fog.ts:129",
+      "ms": 19
+     },
+     {
+      "fn": "defaultParams src/core/params/index.ts:45",
+      "ms": 11
+     },
+     {
+      "fn": "withMagicValues src/app/magic-values.ts:84",
+      "ms": 9
+     },
+     {
+      "fn": "typeFor src/combat/grid.ts:244",
+      "ms": 6
+     },
+     {
+      "fn": "hostilesNow src/view/province/anim.ts:45",
+      "ms": 5
+     },
+     {
+      "fn": "shellKey src/app/session.ts:104",
+      "ms": 4
+     },
+     {
+      "fn": "manCells src/view/province/people.ts:191",
+      "ms": 4
+     },
+     {
+      "fn": "workersFrame src/economy/work.ts:364",
+      "ms": 3
+     },
+     {
+      "fn": "tickFrame src/app/session.ts:655",
+      "ms": 3
+     },
+     {
+      "fn": "structuredClone node:internal/worker/js_transferable:112",
+      "ms": 3
+     },
+     {
+      "fn": "fogKey src/view/province/fog.ts:84",
+      "ms": 3
+     },
+     {
+      "fn": "gridFor src/combat/grid.ts:270",
+      "ms": 3
+     },
+     {
+      "fn": "provinceTerrain src/app/terrain.ts:16",
+      "ms": 3
+     },
+     {
+      "fn": "loadCombatFiles src/app/session.ts:979",
+      "ms": 2
+     },
+     {
+      "fn": "kindOf src/view/resources.ts:25",
+      "ms": 2
+     },
+     {
+      "fn": "manProcess src/combat/frame.ts:179",
+      "ms": 2
+     },
+     {
+      "fn": "has src/view/resources.ts:41",
+      "ms": 2
+     },
+     {
+      "fn": "get src/view/resources.ts:54",
+      "ms": 2
+     },
+     {
+      "fn": "(garbage collector) :0",
+      "ms": 2
+     },
+     {
+      "fn": "buildings src/sound/index.ts:271",
+      "ms": 2
+     },
+     {
+      "fn": "layerEnabled src/view/province/bldanim.ts:133",
+      "ms": 1
+     },
+     {
+      "fn": "provinceFiles src/app/session.ts:998",
+      "ms": 1
+     }
+    ]
+   }
+  },
+  "far-arrows": {
+   "runs": [
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.14,
+      "p95": 12.85,
+      "max": 22.61
+     },
+     "renderMs": {
+      "median": 7.62,
+      "p95": 13.64,
+      "mean": 8.37
+     },
+     "rgbaMs": {
+      "median": 1.72
+     },
+     "tickMs": {
+      "median": 0.12,
+      "p95": 1.63,
+      "max": 4.2
+     },
+     "tickOnRenderMs": {
+      "median": 1.11
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 174,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 174,
+      "37,2": 1,
+      "43,0": 1,
+      "46,0": 1,
+      "12,0": 1
+     },
+     "clamp": {
+      "x": 313,
+      "y": 208
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 517,
+      "y": 7,
+      "frames": 16
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.14,
+      "p95": 10.08,
+      "max": 15.68
+     },
+     "renderMs": {
+      "median": 5.62,
+      "p95": 8.43,
+      "mean": 6.11
+     },
+     "rgbaMs": {
+      "median": 1.12
+     },
+     "tickMs": {
+      "median": 0.12,
+      "p95": 1.17,
+      "max": 5.53
+     },
+     "tickOnRenderMs": {
+      "median": 1
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 174,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 174,
+      "37,2": 1,
+      "43,0": 1,
+      "46,0": 1,
+      "12,0": 1
+     },
+     "clamp": {
+      "x": 313,
+      "y": 208
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 517,
+      "y": 7,
+      "frames": 16
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.14,
+      "p95": 8.83,
+      "max": 13.95
+     },
+     "renderMs": {
+      "median": 5.71,
+      "p95": 7.68,
+      "mean": 6.08
+     },
+     "rgbaMs": {
+      "median": 1.21
+     },
+     "tickMs": {
+      "median": 0.12,
+      "p95": 1.15,
+      "max": 2.33
+     },
+     "tickOnRenderMs": {
+      "median": 1.06
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 174,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 174,
+      "37,2": 1,
+      "43,0": 1,
+      "46,0": 1,
+      "12,0": 1
+     },
+     "clamp": {
+      "x": 313,
+      "y": 208
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 517,
+      "y": 7,
+      "frames": 16
+     }
+    }
+   ],
+   "profile": {
+    "totalMs": 485,
+    "inclusiveMs": {
+     "tick": 78,
+     "tickFrame": 78,
+     "frameVersion": 5,
+     "frameKey": 5,
+     "shellKey": 4,
+     "render": 244,
+     "renderShell": 241,
+     "provinceScreen": 2,
+     "paintProvinceScreen": 240,
+     "paintProvince": 219,
+     "paintTerrain": 203,
+     "paintBuildings": 10,
+     "paintPeopleFar": 5,
+     "screenVisibility": 2,
+     "screenPeople": 2,
+     "paintCorners": 2,
+     "paintTopBar": 9,
+     "paintBottomBar": 4,
+     "paintMsgBar": 3,
+     "paintProvincePointer": 0,
+     "frameToRgba": 1,
+     "stepBy": 38,
+     "shellProvinceFrame": 2,
+     "shellFrame": 11,
+     "blit": 189,
+     "blitLMask": 13,
+     "walkCells": 203,
+     "put": 1,
+     "sceneMap": 1
+    },
+    "selfTop": [
+     {
+      "fn": "blit src/view/frame.ts:91",
+      "ms": 183
+     },
+     {
+      "fn": "post node:inspector:115",
+      "ms": 104
+     },
+     {
+      "fn": "scenario file:///home/vscode/workspace/theocracy-worktrees/52-smooth-scroll/stages/52-smooth-scroll/src/profile-render.ts:65",
+      "ms": 50
+     },
+     {
+      "fn": "blitLMask src/view/province/fog.ts:129",
+      "ms": 13
+     },
+     {
+      "fn": "(anon) src/view/province/terrain.ts:98",
+      "ms": 10
+     },
+     {
+      "fn": "withMagicValues src/app/magic-values.ts:84",
+      "ms": 9
+     },
+     {
+      "fn": "intersect src/view/frame.ts:53",
+      "ms": 7
+     },
+     {
+      "fn": "countTerrain src/sound/formulas.ts:105",
+      "ms": 5
+     },
+     {
+      "fn": "loadCombatFiles src/app/session.ts:979",
+      "ms": 5
+     },
+     {
+      "fn": "hostilesNow src/view/province/anim.ts:45",
+      "ms": 4
+     },
+     {
+      "fn": "gridFor src/combat/grid.ts:270",
+      "ms": 4
+     },
+     {
+      "fn": "paintBuildings src/view/province/buildings.ts:93",
+      "ms": 4
+     },
+     {
+      "fn": "walkCells src/view/province/geometry.ts:78",
+      "ms": 4
+     },
+     {
+      "fn": "shellKey src/app/session.ts:104",
+      "ms": 4
+     },
+     {
+      "fn": "has src/view/resources.ts:41",
+      "ms": 3
+     },
+     {
+      "fn": "buttonsRepeatFrame src/input/buttons.ts:80",
+      "ms": 3
+     },
+     {
+      "fn": "menOnMap src/view/province/people.ts:76",
+      "ms": 3
+     },
+     {
+      "fn": "structuredClone node:internal/worker/js_transferable:112",
+      "ms": 2
+     },
+     {
+      "fn": "magicPanelValues src/app/magic-values.ts:67",
+      "ms": 2
+     },
+     {
+      "fn": "kindOf src/view/resources.ts:25",
+      "ms": 2
+     },
+     {
+      "fn": "edgeOfWorld src/view/province/terrain.ts:52",
+      "ms": 2
+     },
+     {
+      "fn": "(garbage collector) :0",
+      "ms": 2
+     },
+     {
+      "fn": "menOf src/core/query.ts:36",
+      "ms": 2
+     },
+     {
+      "fn": "fogKey src/view/province/fog.ts:84",
+      "ms": 2
+     },
+     {
+      "fn": "provinceTerrain src/app/terrain.ts:16",
+      "ms": 2
+     }
+    ]
+   }
+  },
+  "far-edge": {
+   "runs": [
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.12,
+      "p95": 9.54,
+      "max": 20.09
+     },
+     "renderMs": {
+      "median": 5.45,
+      "p95": 8.83,
+      "mean": 6.16
+     },
+     "rgbaMs": {
+      "median": 1.08
+     },
+     "tickMs": {
+      "median": 0.1,
+      "p95": 0.91,
+      "max": 6.13
+     },
+     "tickOnRenderMs": {
+      "median": 0.84
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 173,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 173,
+      "40,0": 3,
+      "40,18": 1,
+      "3,0": 1
+     },
+     "clamp": {
+      "x": 288,
+      "y": 192
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 466,
+      "y": 51,
+      "frames": 21
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.13,
+      "p95": 10.66,
+      "max": 33.03
+     },
+     "renderMs": {
+      "median": 6.09,
+      "p95": 9.97,
+      "mean": 7.21
+     },
+     "rgbaMs": {
+      "median": 1.19
+     },
+     "tickMs": {
+      "median": 0.11,
+      "p95": 1,
+      "max": 1.15
+     },
+     "tickOnRenderMs": {
+      "median": 0.92
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 173,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 173,
+      "40,0": 3,
+      "40,18": 1,
+      "3,0": 1
+     },
+     "clamp": {
+      "x": 288,
+      "y": 192
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 466,
+      "y": 51,
+      "frames": 21
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.13,
+      "p95": 9.12,
+      "max": 18.09
+     },
+     "renderMs": {
+      "median": 5.57,
+      "p95": 7.77,
+      "mean": 6.14
+     },
+     "rgbaMs": {
+      "median": 1.1
+     },
+     "tickMs": {
+      "median": 0.1,
+      "p95": 1.01,
+      "max": 2.72
+     },
+     "tickOnRenderMs": {
+      "median": 0.85
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 173,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 173,
+      "40,0": 3,
+      "40,18": 1,
+      "3,0": 1
+     },
+     "clamp": {
+      "x": 288,
+      "y": 192
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 466,
+      "y": 51,
+      "frames": 21
+     }
+    }
+   ],
+   "profile": {
+    "totalMs": 591,
+    "inclusiveMs": {
+     "tick": 79,
+     "tickFrame": 78,
+     "frameVersion": 5,
+     "frameKey": 5,
+     "shellKey": 4,
+     "render": 309,
+     "renderShell": 307,
+     "provinceScreen": 2,
+     "paintProvinceScreen": 306,
+     "paintProvince": 281,
+     "paintTerrain": 266,
+     "paintBuildings": 8,
+     "paintPeopleFar": 7,
+     "screenVisibility": 2,
+     "screenPeople": 1,
+     "paintCorners": 4,
+     "paintTopBar": 10,
+     "paintBottomBar": 5,
+     "paintMsgBar": 4,
+     "frameToRgba": 64,
+     "stepBy": 40,
+     "shellProvinceFrame": 4,
+     "shellFrame": 11,
+     "blit": 249,
+     "blitLMask": 18,
+     "walkCells": 266,
+     "put": 1,
+     "sceneMap": 2
+    },
+    "selfTop": [
+     {
+      "fn": "blit src/view/frame.ts:91",
+      "ms": 244
+     },
+     {
+      "fn": "post node:inspector:115",
+      "ms": 130
+     },
+     {
+      "fn": "frameToRgba src/view/frame.ts:146",
+      "ms": 64
+     },
+     {
+      "fn": "blitLMask src/view/province/fog.ts:129",
+      "ms": 18
+     },
+     {
+      "fn": "(anon) src/view/province/terrain.ts:98",
+      "ms": 13
+     },
+     {
+      "fn": "withMagicValues src/app/magic-values.ts:84",
+      "ms": 11
+     },
+     {
+      "fn": "countTerrain src/sound/formulas.ts:105",
+      "ms": 7
+     },
+     {
+      "fn": "hostilesNow src/view/province/anim.ts:45",
+      "ms": 7
+     },
+     {
+      "fn": "loadCombatFiles src/app/session.ts:979",
+      "ms": 7
+     },
+     {
+      "fn": "intersect src/view/frame.ts:53",
+      "ms": 6
+     },
+     {
+      "fn": "shellKey src/app/session.ts:104",
+      "ms": 4
+     },
+     {
+      "fn": "provinceTerrain src/app/terrain.ts:16",
+      "ms": 4
+     },
+     {
+      "fn": "walkCells src/view/province/geometry.ts:78",
+      "ms": 4
+     },
+     {
+      "fn": "cellVisible src/view/province/fog.ts:115",
+      "ms": 3
+     },
+     {
+      "fn": "(garbage collector) :0",
+      "ms": 3
+     },
+     {
+      "fn": "structuredClone node:internal/worker/js_transferable:112",
+      "ms": 2
+     },
+     {
+      "fn": "kindOf src/view/resources.ts:25",
+      "ms": 2
+     },
+     {
+      "fn": "workersFrame src/economy/work.ts:364",
+      "ms": 2
+     },
+     {
+      "fn": "cellIndex src/view/province/geometry.ts:31",
+      "ms": 2
+     },
+     {
+      "fn": "gridFor src/combat/grid.ts:270",
+      "ms": 2
+     },
+     {
+      "fn": "edgeMask src/view/province/fog.ts:120",
+      "ms": 2
+     },
+     {
+      "fn": "paintPeopleFar src/view/province/people.ts:259",
+      "ms": 2
+     },
+     {
+      "fn": "provinceFiles src/app/session.ts:998",
+      "ms": 2
+     },
+     {
+      "fn": "magicPanelValues src/app/magic-values.ts:67",
+      "ms": 1
+     },
+     {
+      "fn": "menFarOrder src/view/province/people.ts:250",
+      "ms": 1
+     }
+    ]
+   }
+  }
+ },
+ "built/t40-team-lonely": {
+  "men": 270,
+  "buildings": 20,
+  "panel": false,
+  "near-arrows": {
+   "runs": [
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.22,
+      "p95": 8.84,
+      "max": 23.13
+     },
+     "renderMs": {
+      "median": 5.1,
+      "p95": 9.08,
+      "mean": 5.97
+     },
+     "rgbaMs": {
+      "median": 1.03
+     },
+     "tickMs": {
+      "median": 0.19,
+      "p95": 1.76,
+      "max": 3.46
+     },
+     "tickOnRenderMs": {
+      "median": 1.42
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "49,31": 31,
+      "37,24": 1,
+      "43,28": 1,
+      "46,30": 1,
+      "48,31": 1
+     },
+     "clamp": {
+      "x": 1561,
+      "y": 976
+     },
+     "camEnd": {
+      "x": 3254,
+      "y": 2050
+     },
+     "speed": {
+      "x": 594,
+      "y": 377,
+      "frames": 171
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.17,
+      "p95": 7.7,
+      "max": 8.69
+     },
+     "renderMs": {
+      "median": 4.99,
+      "p95": 5.8,
+      "mean": 5.07
+     },
+     "rgbaMs": {
+      "median": 1.09
+     },
+     "tickMs": {
+      "median": 0.15,
+      "p95": 1.43,
+      "max": 1.81
+     },
+     "tickOnRenderMs": {
+      "median": 1.29
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "49,31": 31,
+      "37,24": 1,
+      "43,28": 1,
+      "46,30": 1,
+      "48,31": 1
+     },
+     "clamp": {
+      "x": 1561,
+      "y": 976
+     },
+     "camEnd": {
+      "x": 3254,
+      "y": 2050
+     },
+     "speed": {
+      "x": 594,
+      "y": 377,
+      "frames": 171
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.15,
+      "p95": 7.72,
+      "max": 9.19
+     },
+     "renderMs": {
+      "median": 4.81,
+      "p95": 5.83,
+      "mean": 4.94
+     },
+     "rgbaMs": {
+      "median": 1.04
+     },
+     "tickMs": {
+      "median": 0.13,
+      "p95": 1.26,
+      "max": 1.59
+     },
+     "tickOnRenderMs": {
+      "median": 1.19
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "49,31": 31,
+      "37,24": 1,
+      "43,28": 1,
+      "46,30": 1,
+      "48,31": 1
+     },
+     "clamp": {
+      "x": 1561,
+      "y": 976
+     },
+     "camEnd": {
+      "x": 3254,
+      "y": 2050
+     },
+     "speed": {
+      "x": 594,
+      "y": 377,
+      "frames": 171
+     }
+    }
+   ],
+   "profile": {
+    "totalMs": 503,
+    "inclusiveMs": {
+     "tick": 93,
+     "tickFrame": 92,
+     "frameVersion": 4,
+     "frameKey": 4,
+     "shellKey": 4,
+     "render": 207,
+     "renderShell": 205,
+     "provinceScreen": 1,
+     "paintProvinceScreen": 205,
+     "paintProvince": 188,
+     "paintTerrain": 158,
+     "paintBuildings": 2,
+     "paintBuildingAnims": 6,
+     "paintMapAnims": 1,
+     "paintPeople": 8,
+     "paintBirds": 1,
+     "screenVisibility": 3,
+     "screenPeople": 2,
+     "paintCorners": 3,
+     "paintTopBar": 7,
+     "paintBottomBar": 3,
+     "paintMsgBar": 0,
+     "frameToRgba": 62,
+     "stepBy": 41,
+     "shellProvinceFrame": 2,
+     "shellFrame": 16,
+     "blit": 144,
+     "blitLMask": 25,
+     "walkCells": 158,
+     "put": 0,
+     "sceneMap": 2,
+     "sceneLive": 1
+    },
+    "selfTop": [
+     {
+      "fn": "blit src/view/frame.ts:91",
+      "ms": 143
+     },
+     {
+      "fn": "post node:inspector:115",
+      "ms": 132
+     },
+     {
+      "fn": "frameToRgba src/view/frame.ts:146",
+      "ms": 62
+     },
+     {
+      "fn": "blitLMask src/view/province/fog.ts:129",
+      "ms": 24
+     },
+     {
+      "fn": "hostilesNow src/view/province/anim.ts:45",
+      "ms": 12
+     },
+     {
+      "fn": "menOnMap src/view/province/people.ts:76",
+      "ms": 10
+     },
+     {
+      "fn": "defaultParams src/core/params/index.ts:45",
+      "ms": 8
+     },
+     {
+      "fn": "manCells src/view/province/people.ts:191",
+      "ms": 5
+     },
+     {
+      "fn": "(anon) src/view/province/terrain.ts:98",
+      "ms": 4
+     },
+     {
+      "fn": "epilogue src/combat/frame.ts:169",
+      "ms": 4
+     },
+     {
+      "fn": "shellKey src/app/session.ts:104",
+      "ms": 3
+     },
+     {
+      "fn": "provinceTerrain src/app/terrain.ts:16",
+      "ms": 3
+     },
+     {
+      "fn": "cargoStock src/core/query.ts:60",
+      "ms": 3
+     },
+     {
+      "fn": "battleFrame src/combat/battle.ts:74",
+      "ms": 3
+     },
+     {
+      "fn": "tickFrame src/app/session.ts:655",
+      "ms": 3
+     },
+     {
+      "fn": "magicPanelValues src/app/magic-values.ts:67",
+      "ms": 3
+     },
+     {
+      "fn": "has src/view/resources.ts:41",
+      "ms": 2
+     },
+     {
+      "fn": "(anon) src/view/province/people.ts:216",
+      "ms": 2
+     },
+     {
+      "fn": "(garbage collector) :0",
+      "ms": 2
+     },
+     {
+      "fn": "menOf src/core/query.ts:36",
+      "ms": 2
+     },
+     {
+      "fn": "loadCombatFiles src/app/session.ts:979",
+      "ms": 2
+     },
+     {
+      "fn": "cellCenter src/view/province/geometry.ts:38",
+      "ms": 2
+     },
+     {
+      "fn": "run src/core/runner.ts:35",
+      "ms": 2
+     },
+     {
+      "fn": "structuredClone node:internal/worker/js_transferable:112",
+      "ms": 2
+     },
+     {
+      "fn": "gridFor src/combat/grid.ts:270",
+      "ms": 2
+     }
+    ]
+   }
+  },
+  "near-edge": {
+   "runs": [
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.13,
+      "p95": 7.31,
+      "max": 9.1
+     },
+     "renderMs": {
+      "median": 4.84,
+      "p95": 6.13,
+      "mean": 4.98
+     },
+     "rgbaMs": {
+      "median": 1.09
+     },
+     "tickMs": {
+      "median": 0.11,
+      "p95": 1.04,
+      "max": 1.22
+     },
+     "tickOnRenderMs": {
+      "median": 0.89
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.05
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "40,40": 35
+     },
+     "clamp": {
+      "x": 1536,
+      "y": 960
+     },
+     "camEnd": {
+      "x": 2936,
+      "y": 2360
+     },
+     "speed": {
+      "x": 491,
+      "y": 491,
+      "frames": 171
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.12,
+      "p95": 8.84,
+      "max": 12.07
+     },
+     "renderMs": {
+      "median": 5.06,
+      "p95": 7.43,
+      "mean": 5.47
+     },
+     "rgbaMs": {
+      "median": 1.13
+     },
+     "tickMs": {
+      "median": 0.1,
+      "p95": 1.09,
+      "max": 3.46
+     },
+     "tickOnRenderMs": {
+      "median": 0.91
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "40,40": 35
+     },
+     "clamp": {
+      "x": 1536,
+      "y": 960
+     },
+     "camEnd": {
+      "x": 2936,
+      "y": 2360
+     },
+     "speed": {
+      "x": 491,
+      "y": 491,
+      "frames": 171
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.12,
+      "p95": 7.18,
+      "max": 8.21
+     },
+     "renderMs": {
+      "median": 4.81,
+      "p95": 5.45,
+      "mean": 4.82
+     },
+     "rgbaMs": {
+      "median": 1.06
+     },
+     "tickMs": {
+      "median": 0.1,
+      "p95": 1.01,
+      "max": 1.4
+     },
+     "tickOnRenderMs": {
+      "median": 0.92
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 143,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 143,
+      "40,40": 35
+     },
+     "clamp": {
+      "x": 1536,
+      "y": 960
+     },
+     "camEnd": {
+      "x": 2936,
+      "y": 2360
+     },
+     "speed": {
+      "x": 491,
+      "y": 491,
+      "frames": 171
+     }
+    }
+   ],
+   "profile": {
+    "totalMs": 478,
+    "inclusiveMs": {
+     "tick": 79,
+     "tickFrame": 77,
+     "frameVersion": 3,
+     "frameKey": 3,
+     "shellKey": 3,
+     "render": 199,
+     "renderShell": 197,
+     "provinceScreen": 1,
+     "paintProvinceScreen": 197,
+     "paintProvince": 179,
+     "paintTerrain": 144,
+     "paintBuildings": 5,
+     "paintBuildingAnims": 6,
+     "paintMapAnims": 2,
+     "paintPeople": 5,
+     "paintBirds": 3,
+     "screenVisibility": 4,
+     "screenPeople": 3,
+     "paintCorners": 1,
+     "paintTopBar": 9,
+     "paintBottomBar": 4,
+     "frameToRgba": 60,
+     "stepBy": 42,
+     "shellProvinceFrame": 2,
+     "shellFrame": 13,
+     "blit": 146,
+     "blitLMask": 14,
+     "walkCells": 144,
+     "put": 0,
+     "sceneMap": 1,
+     "sceneLive": 1
+    },
+    "selfTop": [
+     {
+      "fn": "blit src/view/frame.ts:91",
+      "ms": 146
+     },
+     {
+      "fn": "post node:inspector:115",
+      "ms": 132
+     },
+     {
+      "fn": "frameToRgba src/view/frame.ts:146",
+      "ms": 60
+     },
+     {
+      "fn": "hostilesNow src/view/province/anim.ts:45",
+      "ms": 16
+     },
+     {
+      "fn": "blitLMask src/view/province/fog.ts:129",
+      "ms": 14
+     },
+     {
+      "fn": "defaultParams src/core/params/index.ts:45",
+      "ms": 8
+     },
+     {
+      "fn": "sameBytes src/combat/grid.ts:237",
+      "ms": 5
+     },
+     {
+      "fn": "kindOf src/view/resources.ts:25",
+      "ms": 4
+     },
+     {
+      "fn": "fogKey src/view/province/fog.ts:84",
+      "ms": 4
+     },
+     {
+      "fn": "cargoStock src/core/query.ts:60",
+      "ms": 3
+     },
+     {
+      "fn": "structuredClone node:internal/worker/js_transferable:112",
+      "ms": 3
+     },
+     {
+      "fn": "attackStep src/combat/frame.ts:367",
+      "ms": 3
+     },
+     {
+      "fn": "provinceTerrain src/app/terrain.ts:16",
+      "ms": 3
+     },
+     {
+      "fn": "epilogue src/combat/frame.ts:169",
+      "ms": 3
+     },
+     {
+      "fn": "(garbage collector) :0",
+      "ms": 3
+     },
+     {
+      "fn": "manCells src/view/province/people.ts:191",
+      "ms": 3
+     },
+     {
+      "fn": "paintProvince src/view/province/scene.ts:105",
+      "ms": 3
+     },
+     {
+      "fn": "shellKey src/app/session.ts:104",
+      "ms": 3
+     },
+     {
+      "fn": "menOnMap src/view/province/people.ts:76",
+      "ms": 3
+     },
+     {
+      "fn": "gridFor src/combat/grid.ts:270",
+      "ms": 2
+     },
+     {
+      "fn": "provinceTick src/core/step.ts:296",
+      "ms": 2
+     },
+     {
+      "fn": "magicPanelValues src/app/magic-values.ts:67",
+      "ms": 2
+     },
+     {
+      "fn": "loadCombatFiles src/app/session.ts:979",
+      "ms": 2
+     },
+     {
+      "fn": "casteMap src/view/province/bldanim.ts:68",
+      "ms": 2
+     },
+     {
+      "fn": "menOf src/core/query.ts:36",
+      "ms": 2
+     }
+    ]
+   }
+  },
+  "far-arrows": {
+   "runs": [
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.15,
+      "p95": 10.45,
+      "max": 28.8
+     },
+     "renderMs": {
+      "median": 6.06,
+      "p95": 14.83,
+      "mean": 7.27
+     },
+     "rgbaMs": {
+      "median": 1.06
+     },
+     "tickMs": {
+      "median": 0.12,
+      "p95": 1.42,
+      "max": 6.36
+     },
+     "tickOnRenderMs": {
+      "median": 1.19
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 174,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 174,
+      "37,2": 1,
+      "43,0": 1,
+      "46,0": 1,
+      "12,0": 1
+     },
+     "clamp": {
+      "x": 313,
+      "y": 208
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 517,
+      "y": 7,
+      "frames": 16
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.14,
+      "p95": 8.93,
+      "max": 13.57
+     },
+     "renderMs": {
+      "median": 5.53,
+      "p95": 8.47,
+      "mean": 5.95
+     },
+     "rgbaMs": {
+      "median": 1.08
+     },
+     "tickMs": {
+      "median": 0.11,
+      "p95": 1.47,
+      "max": 1.72
+     },
+     "tickOnRenderMs": {
+      "median": 1.33
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 174,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 174,
+      "37,2": 1,
+      "43,0": 1,
+      "46,0": 1,
+      "12,0": 1
+     },
+     "clamp": {
+      "x": 313,
+      "y": 208
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 517,
+      "y": 7,
+      "frames": 16
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.14,
+      "p95": 8.22,
+      "max": 9.76
+     },
+     "renderMs": {
+      "median": 5.44,
+      "p95": 6.47,
+      "mean": 5.47
+     },
+     "rgbaMs": {
+      "median": 1.11
+     },
+     "tickMs": {
+      "median": 0.11,
+      "p95": 1.37,
+      "max": 1.51
+     },
+     "tickOnRenderMs": {
+      "median": 1.23
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 174,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 174,
+      "37,2": 1,
+      "43,0": 1,
+      "46,0": 1,
+      "12,0": 1
+     },
+     "clamp": {
+      "x": 313,
+      "y": 208
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 517,
+      "y": 7,
+      "frames": 16
+     }
+    }
+   ],
+   "profile": {
+    "totalMs": 463,
+    "inclusiveMs": {
+     "tick": 74,
+     "tickFrame": 74,
+     "frameVersion": 5,
+     "frameKey": 4,
+     "shellKey": 4,
+     "render": 208,
+     "renderShell": 207,
+     "provinceScreen": 1,
+     "paintProvinceScreen": 207,
+     "paintProvince": 181,
+     "paintTerrain": 164,
+     "paintBuildings": 5,
+     "paintPeopleFar": 11,
+     "screenVisibility": 5,
+     "screenPeople": 2,
+     "paintCorners": 3,
+     "paintTopBar": 13,
+     "paintBottomBar": 6,
+     "paintProvincePointer": 0,
+     "frameToRgba": 45,
+     "stepBy": 44,
+     "shellProvinceFrame": 2,
+     "shellFrame": 9,
+     "blit": 163,
+     "blitLMask": 9,
+     "walkCells": 164,
+     "put": 2,
+     "sceneMap": 2
+    },
+    "selfTop": [
+     {
+      "fn": "blit src/view/frame.ts:91",
+      "ms": 158
+     },
+     {
+      "fn": "post node:inspector:115",
+      "ms": 128
+     },
+     {
+      "fn": "frameToRgba src/view/frame.ts:146",
+      "ms": 45
+     },
+     {
+      "fn": "blitLMask src/view/province/fog.ts:129",
+      "ms": 9
+     },
+     {
+      "fn": "(anon) src/view/province/terrain.ts:98",
+      "ms": 8
+     },
+     {
+      "fn": "hostilesNow src/view/province/anim.ts:45",
+      "ms": 5
+     },
+     {
+      "fn": "has src/view/resources.ts:41",
+      "ms": 5
+     },
+     {
+      "fn": "provinceTerrain src/app/terrain.ts:16",
+      "ms": 5
+     },
+     {
+      "fn": "manProcess src/combat/frame.ts:179",
+      "ms": 4
+     },
+     {
+      "fn": "intersect src/view/frame.ts:53",
+      "ms": 4
+     },
+     {
+      "fn": "menOf src/core/query.ts:36",
+      "ms": 4
+     },
+     {
+      "fn": "countTerrain src/sound/formulas.ts:105",
+      "ms": 4
+     },
+     {
+      "fn": "fogKey src/view/province/fog.ts:84",
+      "ms": 4
+     },
+     {
+      "fn": "shellKey src/app/session.ts:104",
+      "ms": 4
+     },
+     {
+      "fn": "sameBytes src/combat/grid.ts:237",
+      "ms": 4
+     },
+     {
+      "fn": "paintPeopleFar src/view/province/people.ts:259",
+      "ms": 3
+     },
+     {
+      "fn": "panelUi src/app/panels/input.ts:86",
+      "ms": 3
+     },
+     {
+      "fn": "step src/combat/grid.ts:36",
+      "ms": 3
+     },
+     {
+      "fn": "gridFor src/combat/grid.ts:270",
+      "ms": 3
+     },
+     {
+      "fn": "appearHide src/view/province/fog.ts:107",
+      "ms": 2
+     },
+     {
+      "fn": "provincePointerOf src/app/panels/cursors.ts:65",
+      "ms": 2
+     },
+     {
+      "fn": "(garbage collector) :0",
+      "ms": 2
+     },
+     {
+      "fn": "menOnMap src/view/province/people.ts:76",
+      "ms": 2
+     },
+     {
+      "fn": "animOf src/combat/move.ts:81",
+      "ms": 2
+     },
+     {
+      "fn": "loadCombatFiles src/app/session.ts:979",
+      "ms": 2
+     }
+    ]
+   }
+  },
+  "far-edge": {
+   "runs": [
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.1,
+      "p95": 7.6,
+      "max": 8.64
+     },
+     "renderMs": {
+      "median": 5.04,
+      "p95": 5.76,
+      "mean": 5.09
+     },
+     "rgbaMs": {
+      "median": 1.02
+     },
+     "tickMs": {
+      "median": 0.09,
+      "p95": 1.16,
+      "max": 1.43
+     },
+     "tickOnRenderMs": {
+      "median": 1.07
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 173,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 173,
+      "40,0": 3,
+      "40,18": 1,
+      "3,0": 1
+     },
+     "clamp": {
+      "x": 288,
+      "y": 192
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 466,
+      "y": 51,
+      "frames": 21
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.11,
+      "p95": 8.67,
+      "max": 12.75
+     },
+     "renderMs": {
+      "median": 5.44,
+      "p95": 7.57,
+      "mean": 5.79
+     },
+     "rgbaMs": {
+      "median": 1.14
+     },
+     "tickMs": {
+      "median": 0.09,
+      "p95": 1.22,
+      "max": 3.18
+     },
+     "tickOnRenderMs": {
+      "median": 1.13
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 173,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 173,
+      "40,0": 3,
+      "40,18": 1,
+      "3,0": 1
+     },
+     "clamp": {
+      "x": 288,
+      "y": 192
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 466,
+      "y": 51,
+      "frames": 21
+     }
+    },
+    {
+     "ticks": 180,
+     "renders": 37,
+     "totalMs": {
+      "median": 0.12,
+      "p95": 9.77,
+      "max": 16.23
+     },
+     "renderMs": {
+      "median": 5.62,
+      "p95": 8.19,
+      "mean": 6.14
+     },
+     "rgbaMs": {
+      "median": 1.14
+     },
+     "tickMs": {
+      "median": 0.1,
+      "p95": 1.42,
+      "max": 2.88
+     },
+     "tickOnRenderMs": {
+      "median": 1.22
+     },
+     "frameVersionMs": {
+      "median": 0.02,
+      "p95": 0.06
+     },
+     "zeroSteps": 173,
+     "steps": 178,
+     "stepHist": {
+      "0,0": 173,
+      "40,0": 3,
+      "40,18": 1,
+      "3,0": 1
+     },
+     "clamp": {
+      "x": 288,
+      "y": 192
+     },
+     "camEnd": {
+      "x": 451,
+      "y": 210
+     },
+     "speed": {
+      "x": 466,
+      "y": 51,
+      "frames": 21
+     }
+    }
+   ],
+   "profile": {
+    "totalMs": 438,
+    "inclusiveMs": {
+     "tick": 58,
+     "tickFrame": 57,
+     "frameVersion": 8,
+     "frameKey": 7,
+     "shellKey": 6,
+     "render": 219,
+     "renderShell": 217,
+     "provinceScreen": 1,
+     "paintProvinceScreen": 217,
+     "paintProvince": 197,
+     "paintTerrain": 184,
+     "paintBuildings": 6,
+     "paintPeopleFar": 7,
+     "screenVisibility": 6,
+     "screenPeople": 5,
+     "paintCorners": 2,
+     "paintTopBar": 10,
+     "paintBottomBar": 2,
+     "frameToRgba": 39,
+     "stepBy": 35,
+     "shellProvinceFrame": 1,
+     "shellFrame": 13,
+     "blit": 168,
+     "blitLMask": 12,
+     "walkCells": 184,
+     "put": 3,
+     "sceneMap": 2
+    },
+    "selfTop": [
+     {
+      "fn": "blit src/view/frame.ts:91",
+      "ms": 164
+     },
+     {
+      "fn": "post node:inspector:115",
+      "ms": 111
+     },
+     {
+      "fn": "frameToRgba src/view/frame.ts:146",
+      "ms": 39
+     },
+     {
+      "fn": "blitLMask src/view/province/fog.ts:129",
+      "ms": 11
+     },
+     {
+      "fn": "(anon) src/view/province/terrain.ts:98",
+      "ms": 9
+     },
+     {
+      "fn": "hostilesNow src/view/province/anim.ts:45",
+      "ms": 7
+     },
+     {
+      "fn": "shellKey src/app/session.ts:104",
+      "ms": 6
+     },
+     {
+      "fn": "intersect src/view/frame.ts:53",
+      "ms": 5
+     },
+     {
+      "fn": "fogKey src/view/province/fog.ts:84",
+      "ms": 4
+     },
+     {
+      "fn": "sameBytes src/combat/grid.ts:237",
+      "ms": 4
+     },
+     {
+      "fn": "edgeOfWorld src/view/province/terrain.ts:52",
+      "ms": 3
+     },
+     {
+      "fn": "countTerrain src/sound/formulas.ts:105",
+      "ms": 3
+     },
+     {
+      "fn": "image src/view/resources.ts:60",
+      "ms": 3
+     },
+     {
+      "fn": "provincePointerOf src/app/panels/cursors.ts:65",
+      "ms": 3
+     },
+     {
+      "fn": "gridFor src/combat/grid.ts:270",
+      "ms": 3
+     },
+     {
+      "fn": "walkCells src/view/province/geometry.ts:78",
+      "ms": 2
+     },
+     {
+      "fn": "put src/view/province/people.ts:260",
+      "ms": 2
+     },
+     {
+      "fn": "withMagicValues src/app/magic-values.ts:84",
+      "ms": 2
+     },
+     {
+      "fn": "get src/view/resources.ts:54",
+      "ms": 2
+     },
+     {
+      "fn": "combatPose src/app/combat-view.ts:26",
+      "ms": 2
+     },
+     {
+      "fn": "menOnMap src/view/province/people.ts:76",
+      "ms": 2
+     },
+     {
+      "fn": "provinceTerrain src/app/terrain.ts:16",
+      "ms": 2
+     },
+     {
+      "fn": "edgeMask src/view/province/fog.ts:120",
+      "ms": 2
+     },
+     {
+      "fn": "magicPanelValues src/app/magic-values.ts:67",
+      "ms": 2
+     },
+     {
+      "fn": "kindOf src/view/resources.ts:25",
+      "ms": 2
+     }
+    ]
+   }
+  }
+ },
+ "built/panels-bld-work": {
+  "error": "Error: built/panels-bld-work: после входа экран realm"
+ }
+}
