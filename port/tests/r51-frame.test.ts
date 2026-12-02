@@ -10,7 +10,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostilesAtEntry, menOf, type GameState, type Man } from '../src/core/index.ts';
 import { battleFrame, battleOf, gridFor, moveCtx } from '../src/combat/index.ts';
-import { originalMissions } from '../src/missions/index.ts';
+import { ACTIVE, COMPLETE, M, allDone, mission, originalMissions } from '../src/missions/index.ts';
+import { REGISTRY } from '../src/registry.ts';
+import { provLive } from '../src/combat/index.ts';
 import { field, put, type Field } from './lib/move.ts';
 import { ctxOf, start } from './lib/economy.ts';
 import { replayScene } from './lib/late.ts';
@@ -102,6 +104,26 @@ describe('FUN_081d7e40 в кадре (battleFrame): миссии в флаге �
     expect(run(0x2b, true)).toBe(false); // число: 0x2b
     expect(run(0x2a, false)).toBe(false); // число: соседняя провинция
     expect(run(0x2b, false, false)).toBe(false); // число: без своих
+  });
+});
+
+describe('реестр: бой спрашивает миссии (MissionGate)', () => {
+  // поле боя — в провинции 0x2b (43); свои без врагов; М9 (дракон) идёт и не решена — список 43 не «весь решён»
+  const at43 = (running: boolean) => {
+    const f = field();
+    put(f, 'Swordsman', 60, 60, 0);
+    const items = f.s.save.game.realm.provinces.items;
+    items[0x2b] = items[f.province]; // число: 0x2b
+    f.s.screen = { kind: 'province', province: 0x2b, accUs: 0, frames: 1 }; // число: 0x2b
+    const m = mission(f.s, M.dragon);
+    m.flags[ACTIVE] = running ? 1 : 0; m.flags[COMPLETE] = 0;
+    const combat = REGISTRY.combat!.original!();
+    combat.provinceFrame(f.s, 0x2b, { ...ctxF(f), terrain: (i: number) => (i === 0x2b ? f.t : null) } as never); // число: 0x2b
+    return { done: allDone(f.s, 0x2b), hostiles: provLive(items[0x2b]).battle?.hostiles }; // число: 0x2b
+  };
+  it('0x2b: М9 идёт — «враг» (бой), не идёт — нет', () => {
+    expect(at43(true)).toEqual({ done: false, hostiles: true });
+    expect(at43(false)).toEqual({ done: true, hostiles: false });
   });
 });
 
