@@ -9,7 +9,7 @@
 //     stages/25-animations/out/anim-ufo.md §3); без анимации (Moon5, Soul5, ChPriest) — ничего.
 // Снаряды — как у этапа 8 (combat-view.ts missileSprite), порядок — ufoList (снаряды и заклинания в одном списке).
 
-import type { Province } from '../core/index.ts';
+import { menOf, type Man, type Province } from '../core/index.ts';
 import { isDragonUfo, isLightningUfo, isSpellUfo } from '../combat/index.ts';
 import { dragonSprite } from './dragon-view.ts';
 import { lightningSprite } from './lightning-view.ts';
@@ -65,8 +65,23 @@ export function spellSprites(sp: ActiveSpell, classes: SpellClasses = SPELL_CLAS
   return [...(first ? [first] : []), { file: `${SPELL_DIR}${STARS3_SECOND}.sp0`, frame: sp.frame % n, x: sp.posX, y: sp.posY, pal: `${SPELL_DIR}${STARS3_SECOND}.raw`, mode: 'add' }];
 }
 
-/** Снаряды и заклинания провинции в порядке ufoList. */
-export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES): MissileSprite[] {
+const SUN2 = 2, STARS2 = 14; // число: номера классов cSpell_Sun2 (+0x3cc = 2), cSpell_Stars2 (0xe)
+/** Классы, чей vslot9 рисует только при видимом заклинателе (этап 51, кусок Т): cSpell_Stars2::vslot9 / cSpell_Sun2::vslot9 —
+ *  первым делом `Man_IsVisibleToPlayer(жрец) ≠ 0 → выход` (не только туман: свой в засаде — 1, тоже выход) и
+ *  `FUN_080bb2f0(жрец +0xe9) ≠ 0` (в постройке) → выход 📖 ✅ сцены t-stars2-forest / t-sun2-forest. */
+const CASTER_SEEN: ReadonlySet<number> = new Set([SUN2, STARS2]);
+const SIGHT_SEEN = 0; // число: Man_IsVisibleToPlayer — 0 «виден»
+
+/** Заклинатель `sp` виден для рисования (vslot9 Stars2/Sun2): на виду (sight 0) и не в постройке. Нет жреца — как раньше. */
+function casterShown(p: Province, sp: ActiveSpell, sight?: (m: Man) => number): boolean {
+  let c: Man | undefined;
+  for (const l of p.men) for (const m of menOf(l)) if (m.index === sp.caster) c = m;
+  if (!c) return true;
+  return c.building === 0 && (sight?.(c) ?? SIGHT_SEEN) === SIGHT_SEEN;
+}
+
+/** Снаряды и заклинания провинции в порядке ufoList. `sight` — Man_IsVisibleToPlayer вида (fog.ts manSight; нет — все видны). */
+export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES, sight?: (m: Man) => number): MissileSprite[] {
   const spells = new Map((p.magic?.spells ?? []).map(sp => [sp.id, sp] as const));
   const out: MissileSprite[] = puntSprites(p); // этап 23: лодка испанцев (встаёт в ufoList в конце входа — первой)
   for (const u of p.combat?.ufos ?? []) {
@@ -74,6 +89,7 @@ export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES): 
     if (isLightningUfo(u)) { out.push(lightningSprite(u)); continue; } // этап 23: молния Spears of Lightning, телепорт
     if (!isSpellUfo(u)) { out.push(missileSprite(u)); continue; }
     const sp = spells.get(u.spell);
+    if (sp && CASTER_SEEN.has(sp.no) && !casterShown(p, sp, sight)) continue; // этап 51: жрец не виден — vslot9 выходит
     if (sp) out.push(...spellSprites(sp, classes)); // этап 40: Stars3 — два спрайта (vslot9 0x8268cc0)
   }
   out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)

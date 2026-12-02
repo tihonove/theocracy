@@ -80,7 +80,7 @@ export async function stateLabFrame(files: FileSource, view: StateLabView, state
 // ---------------------------------------------------------------- кусок В: провинция, карта провинции, полосы
 import { createFrame as newFrame, fill as fillFrame } from '../view/index.ts';
 import {
-  paintBottomBar, paintProvinceScreen, paintTopBar, panelFiles, PROVINCE_POINTER, screenFiles, screenFromState, switchView,
+  paintBottomBar, paintProvinceScreen, paintTopBar, panelFiles, PROVINCE_POINTER, screenFiles, screenFromState, screenPeople, switchView,
   type ProvinceScreen,
 } from '../view/province/index.ts';
 import { paintRealmPointer } from '../view/realm/realm.ts';
@@ -104,7 +104,8 @@ export function provinceLabOpts(q: URLSearchParams): ProvinceLabOpts {
 export async function provinceLabScreen(app: AppSession, state: GameState, o: ProvinceLabOpts = {}): Promise<ProvinceScreen> {
   let sc = screenFromState(state, o.prov ?? PROPHECY_START_PROVINCE);
   await app.res.load([...screenFiles(sc.province), ...combatFiles(sc.province), ...spellFiles(), PROVINCE_POINTER]);
-  sc = { ...sc, people: { ...sc.people, pose: combatPose }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province) }; // этап 8: поза и снаряды из живого состояния боя; этап 9: заклинания (magic-view.ts)
+  sc = { ...sc, people: { ...sc.people, pose: combatPose }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: [] }; // этап 8: поза и снаряды из живого состояния боя; этап 9: заклинания (magic-view.ts)
+  sc = { ...sc, missiles: ufoSprites(sc.province, undefined, screenPeople(app.res, sc)?.sight) }; // этап 51: Stars2/Sun2 — только видимый жрец
   if (o.panel !== undefined) sc = { ...sc, panel: o.panel !== 0 };
   if (o.v === 0 || o.v === 1 || o.v === 2) sc = switchView(app.res, sc, o.v); // число: виды 0, 1, 2 (cProvince+0x40b30)
   if (o.x !== undefined || o.y !== undefined) sc = { ...sc, view: { x: o.x ?? sc.view.x, y: o.y ?? sc.view.y } };
