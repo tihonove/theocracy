@@ -8,7 +8,7 @@ SETS = {
     'QT': T_TESTS,
     'FULL': T_TESTS + [T + x + '.test.ts' for x in (
         'feedback-50-n16', 'feedback-38b', 'feedback-37', 'feedback-39b', 'far-order-e2', 'keysel', 'panels-group', 'team-window',
-        'team', 'panels-v1', 'economy-panels', 'app-flow', 'app-frame-version', 'tails3-far-spell', 'windows-lab', 'input-province')],
+        'team', 'panels-v1', 'economy-panels', 'app-flow', 'app-frame-version', 'tails3-far-spell', 'windows-lab', 'input-province', 'panels-special')],
     'WIDE': [T + 'feedback-3', T + 'app-', T + 'panels-', T + 'sound/', T + 'team', T + 'magic-', T + 'tails3', T + 'playthrough/play-chain'],
 }
 
@@ -30,7 +30,7 @@ SEL_ITEMS = ['manMove', 'manToBuilding', 'manAttack', 'manPickUp', 'manPatrol', 
 PIPED = "export const piped = (c: Command, rightClick: boolean): boolean => rightClick || PIPE_COMMANDS.has(c.type);"
 ENTER_FROM = "  if (from !== province) return [];"
 ENTER_FILTER = "  return pipe.filter(c => !BY_SELECTION.has(c.type));"
-CMD = "          if (piped(a.command, a.pipe === true) && i !== null) { this.pipe.push(...cs); this.pipeProvince = i; }"
+CMD = "          if (piped(a.command, a.pipe === true) && i !== null && this.openProvince() === i) { this.pipe.push(...cs); this.pipeProvince = i; }"
 FLUSH = "      if (due && this.pipe.length && this.openProvince() !== null) { for (const c of this.pipe) this.game.runner.send(c); this.pipe = []; }\n"
 REPEAT = "      if (due) this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit()));\n"
 SLIDE = "        this.shell = shellProvinceFrame(sl.state, this.frames, this.hit());\n"
@@ -64,7 +64,7 @@ M += [
     (f'T{n + 6:02d}', PI, ENTER_FILTER, '  return [...pipe];', 'вход: приказы выделенным не отброшены', 'QT'),
     (f'T{n + 7:02d}', PI, ENTER_FILTER, '  return [];', 'вход: остаток всегда отброшен (до правки — Escape чистил)', 'QT'),
     (f'T{n + 8:02d}', PI, ENTER_FILTER, ENTER_FILTER.replace('!BY_SELECTION', 'BY_SELECTION'), 'вход: фильтр наоборот', 'QT'),
-    (f'T{n + 9:02d}', SE, CMD, CMD.replace('i !== null', 'i === null'), 'команда: условие экрана провинции наоборот', 'QT'),
+    (f'T{n + 9:02d}', SE, CMD, CMD.replace(' && this.openProvince() === i', ''), 'команда: трубой и вне открытой провинции (ядро не в ней)', 'QT'),
     (f'T{n + 10:02d}', SE, CMD, CMD.replace(' && i !== null', ''), 'команда: трубой и без провинции экрана (Realm)', 'QT'),
     (f'T{n + 11:02d}', SE, CMD, CMD.replace(' this.pipeProvince = i;', ''), 'команда: провинция трубы не запомнена', 'QT'),
     (f'T{n + 12:02d}', SE, CMD, CMD.replace('a.pipe === true', 'false'), 'команда: пометка правой кнопки не передана', 'QT'),

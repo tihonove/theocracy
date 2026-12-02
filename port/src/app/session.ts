@@ -523,7 +523,7 @@ export class AppSession {
           if (this.foreignInfo(a.command)) break; // этап 24: Province Info чужой провинции — предупреждение вместо окна (FUN_0807b7e0)
           this.commandWarning(a.command); // этап 24: предупреждения, которые оригинал даёт до исполнения (cVOBldMIB, FUN_081c0d60)
           const cs = spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules);
-          if (piped(a.command, a.pipe === true) && i !== null) { this.pipe.push(...cs); this.pipeProvince = i; } // этап 39, 50: экран провинции — в «трубу», ядру в начале её кадра
+          if (piped(a.command, a.pipe === true) && i !== null && this.openProvince() === i) { this.pipe.push(...cs); this.pipeProvince = i; } // этап 39, 50: открытая провинция — в «трубу», ядру в начале её кадра
           else for (const c of cs) this.game.runner.send(c);
         }
         break;
