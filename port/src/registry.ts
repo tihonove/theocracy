@@ -10,13 +10,14 @@ import { originalMagic } from './magic/index.ts';
 import { originalAi } from './ai/index.ts';
 import { withTactics } from './ai/tactics/index.ts';
 import { toyAi } from './ai/toy.ts';
-import { allowAutoBattle, allowSurrender, battleAiAllowed, missionAllows, originalMissions } from './missions/index.ts';
+import { allDone, allowAutoBattle, allowSurrender, battleAiAllowed, keepsBattle, missionAllows, originalMissions } from './missions/index.ts';
 import { originalSound } from './sound/index.ts';
 
 export const REGISTRY: ModuleRegistry = {
   economy: { original: originalEconomy, withPeople: () => originalEconomy({ runs: withPeople, impl: 'withPeople' }) }, // этап 7; withPeople — ведёт и провинции ИИ с людьми (этап 11, для ai=toy)
-  // этап 8; капитуляция спрашивает миссии провинции (слоты 13/14 — чистые функции над обработчиком в сохранении, этап 41)
-  combat: { original: () => originalCombat({ autoBattle: allowAutoBattle, surrender: allowSurrender }) },
+  // этап 8; капитуляция спрашивает миссии провинции (слоты 13/14 — чистые функции над обработчиком в сохранении, этап 41);
+  // флаг боя — слот 15 и FUN_0820f240 (этап 42)
+  combat: { original: () => originalCombat({ autoBattle: allowAutoBattle, surrender: allowSurrender, keepsBattle, allDone }) },
   realm: { original: originalRealm }, // этап 10
   magic: { original: () => originalMagic() }, // этап 9
   // этап 11 (toy — игрушечный ИИ, доказательство шва: src/ai/toy.ts); allows — «обработчик держит провинцию» (этап 12,

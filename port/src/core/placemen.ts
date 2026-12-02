@@ -128,6 +128,9 @@ export interface EnterHooks {
   addMan?(b: Building, m: Man): boolean;
   /** GetFormPosOnMap FUN_080a79b0 (BattleOps.formPos). Нет — клетка командира (так у нестроевого 📖). */
   formPos?(m: Man): { x: number; y: number };
+  /** Man_PlaceOnMap 0x8095860 до постановки на матрицу (BattleOps.placeOnMap): ветка патруля и Man_GoToWork; возврат —
+   *  новое место патрульного. Нет — встаёт как есть (этап 42). */
+  placeOnMap?(m: Man, cells: EnterCells): { x: number; y: number } | null;
   /** FUN_0814fd20 (BattleOps.menReach). Нет — путь считается найденным ❓. */
   menReach?(from: { x: number; y: number }, to: { x: number; y: number }, free: (x: number, y: number) => boolean): boolean;
 }
@@ -163,9 +166,16 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
   });
   const tools = cellTools(p, t, m => later.has(m) && m.building === 0); // в постройке — не на карте (у оригинала выселен, места нет)
   const { inDiamond, mapByte, mapCellOf, free, step, setSub, search, occupy, alive } = tools;
-  /** Man_PlaceOnMap: живой вне постройки с местом — занимает клетку матрицы. */
-  const onMap = (m: Man) => { if (alive(m) && m.building === 0 && m.x !== VOID && inDiamond(m.x, m.y)) occupy(m.x, m.y); };
   const put = (m: Man, f: { x: number; y: number }) => { m.x = f.x; m.y = f.y; setSub(m, f.x, f.y); m.voidPosReason = REASON_PLACED; m.unk100 = 0; };
+  const cells: EnterCells = { inMen: inDiamond, free, search };
+  /** Man_PlaceOnMap: живому — ветка патруля и Man_GoToWork (шов боя; патрульный может встать в другое место — место, подклетка,
+   *  причина 3, +0x100 := 0, как у оригинала); затем живой вне постройки с местом занимает клетку матрицы (prov vslot 0x88). */
+  const onMap = (m: Man) => {
+    if (!alive(m)) return;
+    const f = hooks?.placeOnMap?.(m, cells);
+    if (f) put(m, f);
+    if (m.building === 0 && m.x !== VOID && inDiamond(m.x, m.y)) occupy(m.x, m.y);
+  };
 
   /** FUN_081ce810, причина 2 («вышел из постройки», +0x100 — постройка): клетка людей (3x + (~ly & 1), 3·ly), ly = y + h/2
    *  постройки; FUN_08151160(клетка, 1, 1, 1) — первая свободная (сама клетка не в счёт); место, подклетка, причина 3,
@@ -240,7 +250,6 @@ export function placeVoidMen(save: SaveData, province: number, t: ProvinceTerrai
     for (const m of g.members) placeInferior(m, g.leader);
   }
   // 4–5. работники: не рабы (FUN_081b78e0), затем рабы (Building_CanTakeWorker)
-  const cells: EnterCells = { inMen: inDiamond, free, search };
   for (const slaves of [false, true]) for (const tribe of tribes) for (const m of p.men[tribe].singles) {
     if ((m.caste === SLAVE) !== slaves || !m.workBuilding) continue;
     const b = bld.get(m.workBuilding);

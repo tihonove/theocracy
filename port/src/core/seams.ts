@@ -96,6 +96,11 @@ export interface BattleOps {
    *  люди прочих племён 0…7 → `to` (Province_TransferTribe 0x81d6340 с флагом `chain` — понижение «до упора»). Зовёт Realm,
    *  когда владельца меняет команда (Finish миссии, ИИ), а игрок внутри (этап 35). Нет — Realm переводит людей сам. */
   changeOwnerMen?(to: number, chain: boolean): void;
+  /** Man_PlaceOnMap 0x8095860 при входе (FUN_081ca040 → FUN_081cd500 / PlaceInferior / проходы работников), до постановки на
+   *  матрицу: живому — ветка патруля (⌊2·Rnd⌋, путь A→B по клеткам карты, k = ⌊Rnd·(len − 1)⌋ шагов, место — `cells.search`,
+   *  ST := K34) и Man_GoToWork (патруль — mode 8; охрана при `hostiles` — FUN_080a0400; иначе отдых). Возврат — новое место
+   *  патрульного (ставит расстановка) или null. Нет — люди встают как есть, патруль — кадром боя. Этап 42. */
+  placeOnMap?(m: Man, cells: EnterCells, hostiles: boolean): ManCell | null;
   /** Man_AddInferior 0x80a7470 / RemoveFromTeam FUN_080a7870 / командир. */
   addInferior(leader: Man, m: Man): boolean;
   removeFromTeam(m: Man): void;
@@ -408,6 +413,10 @@ export interface MissionsModule extends SimModule {
   /** Каждый кадр Realm и при выходе из провинции — FUN_081fa4f0: победа/поражение или null. Исход с кодом (GameEnd —
    *  Realm_CheckGameEnd, vslot +0x18 обработчика) ядро передаёт в событие outcome. */
   check(s: GameState, ctx: SimContext): 'won' | 'lost' | GameEnd | null;
+  /** FUN_081d7e40 при входе (до расстановки): слот 15 MissionList_AnyKeepsBattle 0x820f1a0 (ИЛИ к hostilesPresent) и
+   *  FUN_0820f240 «у всех миссий списка complete ≠ 0» (провинция 43). Нет — миссии бой не держат. Этап 42. */
+  keepsBattle?(s: GameState, province: number): boolean;
+  allDone?(s: GameState, province: number): boolean;
   /** Вход игрока в провинцию — в конце cProvince::vslot1 0x81c81d0 (после людей без места): список миссий провинции
    *  (handler.vslot1 0x8216310) и MissionList_Start 0x820f370 (0x81c8f83). Нет — ничего. Этап 12. */
   provinceEnter?(s: GameState, province: number, ctx: SimContext): void;

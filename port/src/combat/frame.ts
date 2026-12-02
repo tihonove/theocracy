@@ -32,7 +32,7 @@ import {
   animOf, animate, cellType, fidget, fighterFor, goToWork, needRoute, setDoing, speedNow, tryStep, walkToTarget, type MoveCtx, type MoveHooks,
 } from './move.ts';
 import { blindWander, processUserCommand } from './orders.ts';
-import { patrolMode, patrolPlace } from './patrol.ts';
+import { patrolMode } from './patrol.ts';
 import { clearRoute, dequeue, inQueue, postRequest, serviceQueue } from './requests.ts';
 
 const BIT_VIS = 0x40000, BIT_CLEAN = 0x80000; // число: биты tribeMask 18 «виден», 19 «не отравлен»
@@ -388,7 +388,7 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   if (!g) return;
   const c = moveCtx(s, province, g, ctx, hooks);
   const frame = s.screen.kind === 'province' ? s.screen.frames : 0;
-  if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра
+  // Man_PlaceOnMap, ветка патруля (K34) — при входе, в расстановке (BattleOps.placeOnMap, этап 42; до него — здесь, в кадре 1)
   const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг
   battleFrame(c, battle); // шаг 4: флаг боя, начало и конец боя
   // шаг 5: приказы игрока — команды ядра, исполнены до кадра (combatCommand: userCmd)

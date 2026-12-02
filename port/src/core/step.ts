@@ -28,7 +28,7 @@ import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
 import type { RngState } from './random.ts';
 import { mapEditsOf, withMapEdits } from './mapedit.ts';
-import { SIM_ASPECTS, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
+import { SIM_ASPECTS, type MissionsModule, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
 import {
   PROVINCE_FRAME_US, clampTimeScale, provinceFrameDue, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
   timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
@@ -163,7 +163,8 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       };
       mods.ai.provinceEnter?.(s, c.province, { ...ctx, mapPrep }); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
       mapPrep();
-      s.edgeFramed = !hostilesAtEntry(s, c.province); // edgeMargin: FUN_081d7e40(this, 1) → vslot43 (этап 17)
+      const hostiles = hostilesAtEntry(s, c.province, mods.missions); // FUN_081d7e40(this, 1): до расстановки (этап 42 — и миссии)
+      s.edgeFramed = !hostiles; // edgeMargin: → vslot43 (этап 17)
       // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
       // SetupBattleAI 0x8060ec0 (в оригинале — между AISpawnArmy и AIPlaceWorkers; в порте ГСЧ между ними нет — этап 17)
       const battle = mods.ai.battleSetup?.(s, c.province, ctx) ?? false;
@@ -171,8 +172,9 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const player = s.save.game.playerTribe;
       if (terrain) {
         const ops = ctx.battleOps?.(s, c.province) ?? null, eco = mods.economy;
-        const hooks: EnterHooks | undefined = eco.takeWorker ? { // этап 39: проходы работников, подчинённые — швы экономики и боя
-          takeWorker: (b, m, cells) => eco.takeWorker!(s, c.province, b, m, cells, ctx),
+        const hooks: EnterHooks | undefined = eco.takeWorker || ops?.placeOnMap ? { // этап 39: проходы работников, подчинённые — швы экономики и боя
+          takeWorker: eco.takeWorker ? (b, m, cells) => eco.takeWorker!(s, c.province, b, m, cells, ctx) : undefined,
+          placeOnMap: ops?.placeOnMap ? (m, cells) => ops.placeOnMap!(m, cells, hostiles) : undefined, // Man_PlaceOnMap (этап 42)
           addMan: eco.addMan ? (b, m) => eco.addMan!(s, c.province, b, m, ctx) : undefined,
           formPos: ops ? m => ops.formPos(m) : undefined,
           menReach: ops?.menReach ? (a, b, f) => ops.menReach!(a, b, f) : undefined,
@@ -219,8 +221,9 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
 }
 
 /** hostilesPresent при входе (FUN_081d7e40(this, 1)) 📖: живой человек не игрока (племя ≠ 9, любой касты) и живой человек
- *  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые). */
-function hostilesAtEntry(s: GameState, province: number): boolean {
+ *  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые).
+ *  Этап 42: провинция 43 при незавершённых миссиях списка (FUN_0820f240 = 0) — как враг; ИЛИ MissionList_AnyKeepsBattle. */
+function hostilesAtEntry(s: GameState, province: number, missions?: MissionsModule): boolean {
   const p = s.save.game.realm.provinces.items[province], player = s.save.game.playerTribe;
   const live = (m: { cur: number[]; doing: number }) => m.cur[0] > 0 && m.doing !== 2 && m.doing !== 10; // число: doing 2 умирает, 10 призрак
   let foe = false, mine = false;
@@ -232,8 +235,10 @@ function hostilesAtEntry(s: GameState, province: number): boolean {
   };
   for (const l of p.men) if (l) scan(l);
   for (const e of p.enterPositions) scan(e.men);
-  return foe && mine;
+  if (province === MISSION_PROV_43 && missions?.allDone && !missions.allDone(s, province)) foe = true;
+  return (foe && mine) || (missions?.keepsBattle?.(s, province) ?? false);
 }
+const MISSION_PROV_43 = 43; // число: FUN_081d7e40 — FUN_081ca000(this) == 0x2b (провинция 43)
 const NEUTRAL_ITEMS = 9; // число: племя 9 — предметы на карте (не враг)
 
 function reject(c: Command, reason: string, ctx: SimContext): void {

@@ -9,7 +9,9 @@
 //  • постановка на карту с патрулём (Man_PlaceOnMap 0x8095860): случайная точка пути A→B и ST := maxSt·K34/100.
 // Поле Man.patrol — 18 байт cMan +0x189: [0] флаг, [1] индекс текущей цели, [2…17] точки 2 × (x, y) i32 (клетки людей).
 
-import { rndScaled, type Man } from '../core/index.ts';
+import { rndScaled, type EnterCells, type Man } from '../core/index.ts';
+import { isAlive } from './fighter.ts';
+import { battleOf } from './battle.ts';
 import { IS_LEADER_CASTE } from '../core/index.ts';
 import { bloodThirst, defend, FST, isFormationLeader, lookAround } from './fight.ts';
 import { formReset } from './formation-fight.ts';
@@ -96,20 +98,49 @@ export const patrolStamina = (maxSt: number, percent: number): number => Math.tr
  *  mode 1, через постройки) — встать туда; затем ST := K34. */
 export function patrolPlace(c: MoveCtx, m: Man): void {
   if (!m.patrol[0]) return;
+  const at = patrolPathCell(c, m);
+  if (at) {
+    const f = freePositions(c.g, at, 1, 1, true);
+    if (f.length) { liveOf(m).mv.rsFromX = f[0].x; liveOf(m).mv.rsFromY = f[0].y; moveInGrid(c.g, m, f[0]); }
+  }
+  m.cur[1] = patrolStamina(m.max[1], c.params.MIN_WALK_STAMINA_PERCENT);
+}
+
+/** Man_PlaceOnMap, ветка патруля до FUN_08151160 📖: ⌊2·Rnd⌋ ≠ 0 — смена индекса; A, B — клетки карты точек; обе проходимы и
+ *  путь A→B (FUN_081520e0) длины > 1 — k = ⌊Rnd·(len − 1)⌋ шагов от A; клетка людей (3X + (~Y & 1), 3Y). Иначе null. */
+function patrolPathCell(c: MoveCtx, m: Man): Cell | null {
   if (rndScaled(c.rng, 2)) flip(m); // число: ⌊2·Rnd⌋ (Rnd + Rnd)
   const A = manToMapCell(patrolTarget(m).x, patrolTarget(m).y);
   flip(m);
   const B = manToMapCell(patrolTarget(m).x, patrolTarget(m).y);
   const path = waveMap(c.g, A, B);
-  if (path && path.length > 1) {
-    const dirs = path.slice().reverse().map(d => (d ^ 4) & 7); // число: путь хранится от цели (dir ^ 4), читать с конца
-    const k = rndScaled(c.rng, path.length - 1);
-    let p: Cell = A;
-    for (let i = 0; i < k; i++) { const d = dirs[i] ?? NO_DIR; if (d < NO_DIR) p = step(p.x, p.y, d); }
-    const f = freePositions(c.g, mapCellCenter(p.x, p.y), 1, 1, true);
-    if (f.length) { liveOf(m).mv.rsFromX = f[0].x; liveOf(m).mv.rsFromY = f[0].y; moveInGrid(c.g, m, f[0]); }
+  if (!path || path.length <= 1) return null;
+  const dirs = path.slice().reverse().map(d => (d ^ 4) & 7); // число: путь хранится от цели (dir ^ 4), читать с конца
+  const k = rndScaled(c.rng, path.length - 1);
+  let p: Cell = A;
+  for (let i = 0; i < k; i++) { const d = dirs[i] ?? NO_DIR; if (d < NO_DIR) p = step(p.x, p.y, d); }
+  return mapCellCenter(p.x, p.y);
+}
+
+/** Man_PlaceOnMap 0x8095860 при входе (FUN_081ca040; шов BattleOps.placeOnMap) 📖, этап 42: живому — ветка патруля (место —
+ *  FUN_08151160 расстановки `cells.search`, rsFrom := место; ST := K34), затем Man_GoToWork (патруль — mode 8; охрана при
+ *  hostilesPresent входа — FUN_080a0400; иначе отдых). Возврат — новое место патрульного (ставит расстановка). ✅ m11 (запись
+ *  rndshim этапа 42): 51 Rnd `Man_PlaceOnMap+0x2f7/+0x603 < FUN_081cd500 < FUN_081ca040` — до людей ManCfg и радара. */
+export function placeOnMapEnter(c: MoveCtx, m: Man, cells: EnterCells, hostiles: boolean): Cell | null {
+  if (!isAlive(m)) return null;
+  let f: Cell | null = null;
+  if (m.patrol[0]) {
+    const at = patrolPathCell(c, m);
+    if (at) {
+      f = cells.search(at.x, at.y);
+      if (f) { liveOf(m).mv.rsFromX = f.x; liveOf(m).mv.rsFromY = f.y; }
+    }
+    m.cur[1] = patrolStamina(m.max[1], c.params.MIN_WALK_STAMINA_PERCENT);
   }
-  m.cur[1] = patrolStamina(m.max[1], c.params.MIN_WALK_STAMINA_PERCENT);
+  battleOf(c).hostiles = hostiles; // FUN_080a0400 → prov vslot43 (флаг входа FUN_081d7e40(this, 1))
+  if (f) { m.x = f.x; m.y = f.y; } // место — до Man_GoToWork (охрана берёт guardX/Y отсюда); подклетку ставит расстановка
+  goToWork(c, m);
+  return f;
 }
 
 /** Приказ patrol выделенным (FUN_081c3910) 📖: A = средняя клетка (выделенные + подчинённые выделенных командиров, деление

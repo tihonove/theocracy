@@ -25,8 +25,9 @@ const src: StateSource = {
 };
 const cat = buildCatalog(readOracleDescs());
 const PROV = 43; // число: провинция М6
-/** Камера ближнего вида над путём дракона dragon-m6 (заход из (3565,2247), атака у (3125,1973) — этап 23, своё для показа). */
-const CAM: SoundListener = { view: 0, x: 2950, y: 1827, w: 800, h: 546 }; // число: камера и окно 800×546
+/** Камера ближнего вида над путём дракона dragon-m6 (заход из (2483,1573), атака у (2923,1847) — этап 23, своё для показа;
+ *  этап 42: вход в 43 при незавершённых миссиях — бой с кадра 1 (FUN_081d7e40), место захода иное — камера сдвинута). */
+const CAM: SoundListener = { view: 0, x: 2300, y: 1450, w: 800, h: 546 }; // число: камера и окно 800×546
 const DATTACK = 'data/sounds/events/dattack.wav', DRAGON = 'data/sounds/events/dragon.wav', DDEATH = 'data/sounds/events/ddeath.wav';
 const vol = (x: number, y: number) => positional(x, y, POSITIONAL.dragon, CAM);
 
@@ -113,7 +114,7 @@ describe('дракон на настоящем бое (dragon-m6, камера �
     const f = { listener: CAM, terrain: () => null };
     const frame = (events: GameEvent[], x: number, y: number) => { d.x = x; d.y = y; sc.frames++; snd.play(events, st); snd.frame!(st, 0, f); };
     const ev = (action: 'hide' | 'die', x: number, y: number, sound: 'dattack' | 'ddeath'): GameEvent => ({ type: 'dragon', province: PROV, action, x, y, sound });
-    const P = [[3300, 2100], [3320, 2110], [3340, 2120], [3360, 2130], [3380, 2140]] as const; // число: места, пикс. (своё)
+    const P = [[2650, 1723], [2670, 1733], [2690, 1743], [2710, 1753], [2730, 1763]] as const; // число: места, пикс. (своё; этап 42 — со сдвигом камеры)
     frame([ev('die', P[0][0], P[0][1], 'ddeath')], P[0][0], P[0][1]);
     frame([], P[1][0], P[1][1]);
     frame([ev('hide', P[2][0], P[2][1], 'dattack')], P[2][0], P[2][1]);

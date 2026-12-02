@@ -3,7 +3,8 @@
 // над уже сделанным (свободные места, отряд и строй, Man_CloneAsCaste) и две таблицы из бинарника.
 // Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
-import { BUILDING_TYPES, subcellBits, type BattleOps, type Building, type GameState, type Man, type ManCell, type SimContext } from '../core/index.ts';
+import { BUILDING_TYPES, subcellBits, type BattleOps, type Building, type EnterCells, type GameState, type Man, type ManCell, type SimContext } from '../core/index.ts';
+import { placeOnMapEnter } from './patrol.ts';
 import { changeOwnerMen, cloneAsCaste, demoteOf } from './capture.ts';
 import { isFighter } from './formulas.ts';
 import { BUILDING_FLAG, footprintOf, gridFor, inMap, manAt, mapIndex, NO_POS, passable, removeFromGrid, step as stepCell } from './grid.ts';
@@ -131,6 +132,7 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       return n;
     },
     changeOwnerMen: (to: number, chain: boolean) => changeOwnerMen(c, to, chain),
+    placeOnMap: (m: Man, cells: EnterCells, hostiles: boolean) => placeOnMapEnter(c, m, cells, hostiles),
     addInferior: (leader: Man, m: Man) => addInferior(c, leader, m, true),
     removeFromTeam: (m: Man) => removeFromTeam(c, m),
     leaderOf: (m: Man) => c.leaderOf(m),
