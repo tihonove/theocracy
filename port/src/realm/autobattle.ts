@@ -10,7 +10,7 @@ import { rndScaled, specialCell, type GameState, type Man, type ManList, type Pr
 import { isFighter, isHighPriest, isPriestLike, C } from './castes.ts';
 import { alive, CMD, newCmd, newUnit } from './model.ts';
 import { NEUTRAL } from './route.ts';
-import { changeOwner, transferTribe } from './province.ts';
+import { changeOwner, transferTribeFlag } from './province.ts';
 import { park, takeIntoUnit, type RealmCtx } from './units.ts';
 import { TRIBE_ITEMS } from './diplomacy.ts';
 
@@ -52,19 +52,30 @@ export function sides(p: Province, player: number): { P: Man[]; E: Man[] } {
   return { P, E };
 }
 
-/** Man_AddHP 0x80988c0 в 32 битах: HP += d, в [0, max]; 0 — смерть (призрак ❓ — Man_RecalcStats, этап 8). */
-function addHp32(m: Man, d: number): void {
+/** Man_AddHP 0x80988c0 в 32 битах: HP += d, в [0, max]; 0 — Man_RecalcStats → смерть FUN_080974d0 (Man_Die: предметы падают
+ *  cMitemObj, ГСЧ) — в открытой провинции через модуль боя (`die`, SpellBody.die) ✅ lose-spain этапа 28 (после бегства из 25
+ *  два предмета героя на земле — этап 41); без него — сразу призрак ❓. */
+type Die = ((m: Man) => void) | null;
+function addHp32(m: Man, d: number, die: Die): void {
   if (!alive(m)) return;
   let hp = i32(m.cur[0] + d);
   if (m.max[0] < hp) hp = m.max[0];
   if (hp < 0) hp = 0;
   m.cur[0] = hp;
-  if (hp === 0) m.doing = DOING_GHOST;
+  if (hp !== 0) return;
+  if (die) die(m); else m.doing = DOING_GHOST;
 }
 const DOING_GHOST = 10; // число: cMan+0x11c призрак
+/** Смерть в открытой провинции (игрок внутри: кнопки Emulate/Escape) — Man_Die модуля боя; закрытая/без боя — null. */
+function dieIn(s: GameState, p: Province, ctx: SimContext): Die {
+  const i = s.save.game.realm.provinces.items.indexOf(p);
+  if (s.screen.kind !== 'province' || s.screen.province !== i) return null;
+  const body = ctx.spellBody?.(s, i);
+  return body ? m => body.die(m) : null;
+}
 
 /** Удары пулом по стороне `t` (цикл Province_BattleTurn): случайная цель, удар = min-макрос (два Rnd), не больше HP. */
-function strike(ctx: SimContext, pool: number, t: Man[]): void {
+function strike(ctx: SimContext, pool: number, t: Man[], die: Die): void {
   while (pool !== 0 && t.length !== 0) {
     const target = t[rndScaled(ctx.rng, t.length)];
     let hit: number;
@@ -72,7 +83,7 @@ function strike(ctx: SimContext, pool: number, t: Man[]): void {
     else hit = rndScaled(ctx.rng, AB.MAX_HIT, 1);
     const hp = target.cur[0];
     if (i32(hp) < i32(hit)) hit = hp < 0 ? 0 : hp;
-    addHp32(target, -i32(hit));
+    addHp32(target, -i32(hit), die);
     if (!alive(target)) t.splice(t.indexOf(target), 1);
     pool = u32(pool - hit);
   }
@@ -108,8 +119,9 @@ export function battleTurn(s: GameState, p: Province, pct: number, ctx: SimConte
   poolE = Math.trunc(u32(Math.trunc(u32(poolE * AB.ENEMY_PERCENT) / PCT) * pct) / PCT);
   const before: [number, number] = [P.length, E.length];
   ctx.emit({ type: 'battleTurn', phase: 'before', player: P.length, enemy: E.length });
-  strike(ctx, poolP, E);
-  strike(ctx, poolE, P);
+  const die = dieIn(s, p, ctx);
+  strike(ctx, poolP, E, die);
+  strike(ctx, poolE, P, die);
   ctx.emit({ type: 'battleTurn', phase: 'after', player: P.length, enemy: E.length });
   return { before, after: [P.length, E.length], poolP, poolE, manaSpent };
 }
@@ -135,9 +147,10 @@ export function strongestEnemy(p: Province, player: number): number {
   return best;
 }
 
-/** FUN_081eaf10: одиночные ягуары (каста 2) всех племён гибнут 📖. */
-function killLoneJaguars(p: Province): void {
-  for (const l of p.men) for (const m of l.singles) if (alive(m) && m.casteField === C.jaguar) addHp32(m, -m.cur[0]);
+/** FUN_081eaf10: одиночные ягуары (каста 2) всех племён гибнут — Man_Die 📖. */
+function killLoneJaguars(s: GameState, p: Province, ctx: SimContext): void {
+  const die = dieIn(s, p, ctx);
+  for (const l of p.men) for (const m of [...l.singles]) if (alive(m) && m.casteField === C.jaguar) addHp32(m, -m.cur[0], die);
 }
 
 /** FUN_08147e70 — живых в списке: живой лидер и его живые члены, живые одиночки (члены мёртвого лидера не считаются) 📖. */
@@ -174,15 +187,16 @@ export function emulatedBattle(rc: RealmCtx, prov: number): number {
       if (t === player) mine = true; else theirs = true;
     }
   } while (mine && theirs);
-  killLoneJaguars(p);
+  killLoneJaguars(s, p, rc.ctx);
   if (mine && !theirs) {
-    for (let t = 0; t < TRIBE_ITEMS; t++) if (t !== player) transferTribe(p, t, player);
-    changeOwner(s, prov, player, rc.ctx, rc.dirty);
+    // Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) — с понижением «до упора» (0x81eb329/0x81eb348) 📖 этап 41
+    for (let t = 0; t < TRIBE_ITEMS; t++) if (t !== player) transferTribeFlag(s, prov, t, player, rc.ctx, CHAIN);
+    changeOwner(s, prov, player, rc.ctx, rc.dirty, CHAIN);
   } else if (!mine && theirs) {
     let w = strongestEnemy(p, player);
     if (w === NONE) w = NEUTRAL;
-    transferTribe(p, player, w);
-    changeOwner(s, prov, w, rc.ctx, rc.dirty);
+    transferTribeFlag(s, prov, player, w, rc.ctx, CHAIN);
+    changeOwner(s, prov, w, rc.ctx, rc.dirty, CHAIN);
   }
   // особая клетка карты есть (тайл 0x2aa/0x299) — люди игрока остаются «без места»; нет — уходят отрядом в город провинции.
   const t = rc.ctx.terrain?.(prov);
@@ -195,6 +209,7 @@ export function emulatedBattle(rc: RealmCtx, prov: number): number {
   rc.ctx.emit({ type: 'autobattle', province: prov, kind: 'emulate', turns, won: mine && !theirs });
   return turns;
 }
+const CHAIN = true; // TransferTribe / ChangeOwner автобоя — с флагом 1 (Province_EmulatedBattle / Province_EmulatedEscape) 📖
 const VOID = 0xffff; // число: клетка «без места» (Man_SetPos(−1, −1) → u16)
 function menOfTribe(p: Province, t: number): Man[] {
   const a: Man[] = [];
@@ -210,7 +225,7 @@ export function emulatedEscape(rc: RealmCtx, prov: number): void {
   const l = p.men[player];
   const onlySpies = l.groups.length === 0 && l.singles.every(m => !alive(m) || m.casteField === C.spy);
   if (!onlySpies) battleTurn(s, p, AB.ESCAPE_PERCENT, rc.ctx);
-  killLoneJaguars(p);
+  killLoneJaguars(s, p, rc.ctx);
   const u = menToUnit(rc, p, player);
   if (u) {
     park(rc, p.town, u);
@@ -235,7 +250,7 @@ export function emulatedEscape(rc: RealmCtx, prov: number): void {
     }
   }
   const w = strongestEnemy(p, player);
-  if (w !== NONE) { transferTribe(p, player, w); changeOwner(s, prov, w, rc.ctx, rc.dirty); }
+  if (w !== NONE) { transferTribeFlag(s, prov, player, w, rc.ctx, CHAIN); changeOwner(s, prov, w, rc.ctx, rc.dirty, CHAIN); } // флаг 1 (0x81eb1f0…) 📖
   rc.ctx.emit({ type: 'autobattle', province: prov, kind: 'escape', turns: onlySpies ? 0 : 1, won: false, unit: u ? realm.realmUnits.items.indexOf(u) : -1 });
 }
 const BYTE = 0xff; // число: local_19 — байт

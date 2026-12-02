@@ -54,7 +54,7 @@
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/realm/autobattle.ts` — `/** Константы автобоя (.data, имена ❓ по месту чтения — names/globals.combat.tsv) 📖. */`
-- `port/src/realm/autobattle.ts` — `/** Man_AddHP 0x80988c0 в 32 битах: HP += d, в [0, max]; 0 — смерть (призрак ❓ — Man_RecalcStats, этап 8). */`
+- `port/src/realm/autobattle.ts` — `*  два предмета героя на земле — этап 41); без него — сразу призрак ❓. */`
 - `port/src/realm/castes.ts` — `*  (поле не в сохранении: после загрузки 0 ❓ → считается жрецом) 📖. */`
 - `port/src/realm/commands.ts` — `*  целиком, затем одиночки) ❓ (в оригинале — те, кто зашёл в постройку-выход: provinceLeave). */`
 - `port/src/realm/commands.ts` — `// своя/союзная цель — GoTown + Wait (cUnitCMDReq 1), иначе — Enter (cUnitCMDReq 4, маршрут режима 1) ❓ выбор`
@@ -68,8 +68,8 @@
 - `port/src/realm/leave.ts` — `l.singles.push(...stay); // FUN_080a7870 — член не в постройке выходит из отряда ❓`
 - `port/src/realm/model.ts` — `// с ❓ там разобраны здесь по Load/Save оригинала и названы аксессорами (входящие этапу 5, 2026-11-14) 📖:`
 - `port/src/realm/model.ts` — `/** Номера 'RealmUnit.tail': +0x34 провинция A + 1, +0x38 провинция B + 1, +0x3c кормить в A, +0x3d кормить в B, +0x3e ❓. */`
-- `port/src/realm/province.ts` — `*  выводится vslot 0x98) 📖/❓ подробности vslot47 (переход каст, FUN_081bf000) не разобраны. */`
 - `port/src/realm/province.ts` — `*  из списка убирает сразу (как экономика ❓). Падение предметов у не-бойца (лама/ягуар/раб) — не делается ❓. */`
+- `port/src/realm/province.ts` — `*  модуль боя только целиком (ChangeOwner — BattleOps.changeOwnerMen), отдельное племя — без понижения ❓. */`
 - `port/src/realm/province.ts` — `if (m.caste === before) break; // защита от зацикливания (Comm1 без troopCaste) ❓`
 - `port/src/realm/province.ts` — `*  стадия 3), запасы 0, needLeft := min(needLeft, 70 % полной цены +0x15c) — полной цены в .tsg нет, needLeft не трогается ❓`
 - `port/src/realm/province.ts` — `*  (как Dragon1 модуля миссий); люди внутри выходят. Подклассы (шахты, хижины миссий…) со своим vslot59 — как база ❓.`

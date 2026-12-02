@@ -27,6 +27,7 @@ import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
 import type { RngState } from './random.ts';
+import { mapEditsOf, withMapEdits } from './mapedit.ts';
 import { SIM_ASPECTS, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
 import {
   PROVINCE_FRAME_US, clampTimeScale, provinceFrameDue, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
@@ -60,7 +61,8 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
   const events: GameEvent[] = [];
   const ctx: SimContext = {
     params,
-    terrain: world ? p => world.terrain(p, s.edgeFramed ?? true) : undefined,
+    // карта провинции из файлов (шов World) + правки карты открытой провинции (mapedit.ts: FUN_08215c30 — этап 41)
+    terrain: world ? p => withMapEdits(world.terrain(p, s.edgeFramed ?? true), mapEditsOf(s, p)) : undefined,
     tribeDescr: world?.tribeDescr ? t => world.tribeDescr!(t) : undefined,
     gameText: world?.gameText ? p => world.gameText!(p) : undefined,
     rng: s.rng.main,
@@ -144,6 +146,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       const n = s.save.game.realm.provinces.items.length;
       if (!(c.province >= 0 && c.province < n)) return reject(c, `нет провинции ${c.province}`, ctx);
       lockRealm(s, ctx); // FUN_081fa470: FUN_081f93f0 до цикла провинции
+      delete s.mapEdits; // карта провинции — заново из файла (cProvince::vslot1); правки (mapedit.ts) — только от миссий входа (этап 41)
       mods.combat.shellEnter?.(s, c.province, ctx); // оболочка провинции FUN_080bb590+0x103 до vslot1: боковая панель (ГСЧ; этап 26)
       // cProvince::vslot1 0x81c81d0 (вход): экономика входа (Governor_Run, Emulate, EatHealBirth) — шов economy, затем мана ИИ
       mods.economy.provinceEnter?.(s, c.province, ctx);
@@ -202,6 +205,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       if (pv?.underAttack) { pv.underAttack = 0; s.save.game.realm.unk5c0--; timerUnlock(s.timer); }
       s.screen = { kind: 'realm' };
       delete s.edgeFramed;
+      delete s.mapEdits; // карта открытой провинции освобождается с ней (этап 41)
       unlockRealm(s, ctx); // FUN_081f9430
       if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
       mods.realm.provinceLeave?.(s, p, ctx); // FUN_081fa220: люди в постройках-выходах → отряды Realm (этап 10)

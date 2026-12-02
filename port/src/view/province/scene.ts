@@ -10,7 +10,7 @@
 // Окно карты — объект вида provinceMapVO (+0x28: x, y, w, h); у ближнего вида — от 30-й строки (под верхней полосой)
 // до нижней полосы ✅ (кадр province-new: земля совпала со сдвигом окна (0, 30)).
 
-import type { Province } from '../../core/index.ts';
+import { patchMapArrays, type MapCellEdit, type Province } from '../../core/index.ts';
 import type { Frame } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { animFiles, buildingFiles, paintBuildings, paintGhost, type Ghost } from './buildings.ts';
@@ -45,6 +45,8 @@ export interface ProvinceScene {
   anim?: AnimClock;
   /** Анимации построек: подстановка включённости и фазы слоёв (сверка с эталоном); нет — по коду (bldanim.ts). */
   bldAnims?: { enabled: EnabledOf; phase: PhaseOf };
+  /** Правки карты открытой провинции (GameState.mapEdits — стена М11, этап 41); нет — карта файла. */
+  mapEdits?: readonly MapCellEdit[];
 }
 
 /** Путь карты провинции (Province.mapFile; в сохранении — с хвостовыми пробелами/нулями). */
@@ -60,7 +62,10 @@ export function provinceFiles(p: Province): string[] {
 }
 
 const maps = new WeakMap<object, ProvinceMap>();
-export function sceneMap(res: Resources, p: Province): ProvinceMap {
+const patched = new WeakMap<ProvinceMap, Map<string, ProvinceMap>>();
+/** Карта провинции для рисования: файл карты (кэш по ресурсу) и правки карты открытой провинции поверх (кэш по содержимому
+ *  правок; core/mapedit.ts — байт [0] и тайл клетки, как их пишет FUN_08215c30). */
+export function sceneMap(res: Resources, p: Province, edits: readonly MapCellEdit[] = []): ProvinceMap {
   const m = res.map(mapPath(p));
   let pm = maps.get(m);
   if (!pm) {
@@ -68,7 +73,13 @@ export function sceneMap(res: Resources, p: Province): ProvinceMap {
     pm = markMapAnims(provinceMap(m), res.has(a) ? res.mapAnim(a) : null);
     maps.set(m, pm);
   }
-  return pm;
+  if (!edits.length) return pm;
+  let byKey = patched.get(pm);
+  if (!byKey) { byKey = new Map(); patched.set(pm, byKey); }
+  const key = edits.map(e => `${e.x},${e.y},${e.type},${e.tile}`).join(';');
+  let q = byKey.get(key);
+  if (!q) { const a = patchMapArrays(pm.grid.w, pm.grid.h, pm.flags, pm.tiles, edits); q = { grid: pm.grid, flags: a.flags, tiles: a.tiles }; byKey.set(key, q); }
+  return q;
 }
 
 /** Живые объекты входа: анимации карты и птицы — один розыгрыш на копии ГСЧ входа (cProvince::vslot1: +0x3d1, затем +0xa7a). */
@@ -92,7 +103,7 @@ export function sceneLive(res: Resources, p: Province, clock?: AnimClock): Scene
 export const sceneMapAnims = (res: Resources, p: Province, clock?: AnimClock): MapAnimObj[] => sceneLive(res, p, clock).anims;
 
 export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void {
-  const win = s.win ?? MAP_WINDOW, scale = s.scale ?? NEAR, map = sceneMap(res, s.province), near = scale.id === 'near';
+  const win = s.win ?? MAP_WINDOW, scale = s.scale ?? NEAR, map = sceneMap(res, s.province, s.mapEdits), near = scale.id === 'near';
   const water = s.anim && near ? { tables: waterTables(res), step: waterStep(s.anim.water) } : undefined;
   paintTerrain(f, res, map, s.view, win, scale, false, s.vis, water);
   paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);

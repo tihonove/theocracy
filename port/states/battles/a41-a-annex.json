@@ -1,0 +1,20 @@
+{
+ "name": "a41/a-annex",
+ "description": "Этап 41 (кусок А): Мирное присоединение: m11-m9/after этапа 12 + правка (союз с Axocopan 3653 суток) → сутки → Province_Annex: провинция Axocopan — игроку (annexed.tsg) → вход в неё → выход. X — сохранение эталона перед событием (before.tsg), annexed — сразу после присоединения (если есть), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/annex_oracle.py a-annex && python3 -I stages/41-verify-tails/src/annex_oracle.py lab a-annex",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/a/scenes/a-annex/before.tsg",
+   "sha256": "57a9956ff2c36f86da84ad4df8a2ac32c71c7d34c5dda6eb4d07d3f39bb17d75"
+  },
+  "annexed": {
+   "file": "41-verify-tails/a/scenes/a-annex/annexed.tsg",
+   "sha256": "27f68c7e1f1524f9ee68ae22175db9d96c693cc6f3d60ec28a49cfd46e8dfa5a"
+  },
+  "after": {
+   "file": "41-verify-tails/a/scenes/a-annex/after.tsg",
+   "sha256": "aef219f0f9a48038929eedea92df4e658aa62de7033a945cf23657fc02a763c1"
+  }
+ }
+}

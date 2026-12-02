@@ -119,6 +119,8 @@ Prophecy доигрывается до конца: все миссии и цеп
   ветке (5b7d741, `E2E_PORT=5300 npm run e2e`, load ≈ 5,5): **50 passed (7,7 мин)**, упавших и пропущенных нет.
 
 ## Входящие
+- 2026-12-01, от этапа 41 (кусок Г, кр. 14): **М3** Finish — «невидимые» теперь по туману ядра (`core/fog.ts`, тот же счёт, что у вида) и засаде (`SpellBody.hide`), не «3·обзор от своих» ❓ (`m03.ts m3Unseen`); ✅ сцена эталона g-m3: «Scroll: 34 dead / 4 live», набор погибших = порту. **М11** Check — стена только при людях игрока в тайле: u32 [6] клетки — счётчик людей племени (Appear), не «тайл открыт» (`m11.ts keyAtWall`; поле ✅ памятью эталона). Тест `missions-body.test.ts` «М3 успех» переписан под туман. Разбор — `stages/41-verify-tails/out/part-g-fog.md`.
+- 2026-12-01, от этапа 41 (кусок А, кр. 10): подмостки консольного `win` в `port/tests/missions-records-province.test.ts` переводили только здания; добавлен тест людей — `Province_TransferTribe(…, 1)` по всем племенам, кроме игрока, 9 и союзников (0x81f3108…0x81f3199), кодом боя над картой провинции; С12 и С13: люди (племя, каста, жив) и списки = кадру исхода эталона (срез `stages/41-verify-tails/out/records-a/win-*.json`). Попутно: arrived.tsg эталон не загружал — порядок подчинённых в памяти = файлу (loadGame переворачивает, Д-1).
 - 2026-11-26, **этап 30** (критерий 8): титры после победы сделаны (§7.4 formulas.md, `FUN_08145920`): Ok окна YOU WIN →
   9 картинок `data/credits/*.raw` (Space) → меню; 9 кадров = вашим `after-win/win-ok, credits-0…7` побитово (`tests/credits.test.ts`).
   В `app/missions/lab.ts` — новый вид `mission-credits` (`page=1…9`, вне `MISSION_LAB_VIEWS` — снимки вида не тронуты). Ваши строки
@@ -164,3 +166,11 @@ Prophecy доигрывается до конца: все миссии и цеп
   (§2.9: `Province_ChangeOwner(prov, игрок, 0)`), Dragon1 — `chain: true`. Тесты missions-machine/daily дополнены полем.
 - 2026-11-28, этап 33: `missions/descr/m03.ts` («тумана войны в порте нет ❓: видим — в пределах 3·обзор») и `m11.ts` (тайл «открыт игроку») — туман теперь живёт по ходу, но в слое вида (`view/province/fog.ts`); миссии его не видят. Если М3 должна брать Man_IsVisibleToPlayer — видимость выносить в ядро (чистая функция). Не исправлено, вне этапа 33.
 - 2026-12-01, этап 40, кусок А (`stages/40-shell-tails-3/out/part-a-sound.md`): `port/src/app/missions/windows.ts` — геттер `pressedButton` (нажатая кнопка окна) для звука нажатия кнопок брифинга и окна целей (cVOMissionInfo / cVOMissionObjective: SetSoundSrv); звук — в `app/session.ts` → З-11 закрыт.
+- 2026-12-01, от этапа 41 (кусок Б, `stages/41-verify-tails/out/part-b-missions.md`): успех М2, М4, М7, М8, М10 и стена М11
+  сверены с эталоном (сцены b-m*). Исправлено: `missions/body.ts giveItem` — награды надеваются (FUN_080a8120 → FUN_080a81f0,
+  через `SpellBody.giveItem` модуля боя; ✅ bonus героя М2/М8/М10 = эталону); `descr/m11.ts` — cWallDestruct как объект
+  ufoList (`wallUfoFrame`, тайлы в кадре F + 11, не зависит от исхода М11; ✅ endDelay М12 b-m11w). Тесты `tests/b41-missions.test.ts`.
+- 2026-12-01, от этапа 41 (кусок Д, `stages/41-verify-tails/out/part-d-wall.md`): стена М11 на карте — `descr/m11.ts wallDown` пишет FUN_08215c30 (3 клетки: байт [0],
+  тайл) в правки карты открытой провинции (`core/mapedit.ts editMap`), М12 `wallOpen` читает тайл из правок/карты (живое поле
+  `sub.tiles` убрано); ключ М11 — 8 соседей по направлениям (prov+0x400bc ✅ память эталона), а не «±1 по x/y». ✅ d-wall, d-load
+  (карта, путь сквозь пролом, после Load). Тесты `tests/verify-41d-wall.test.ts`, `verify-41d-units.test.ts`.

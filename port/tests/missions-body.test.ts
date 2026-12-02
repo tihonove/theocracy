@@ -155,20 +155,24 @@ describe('открытая провинция — люди через модул
     expect(body.died).toEqual([m]);
     expect(m.doing).toBe(10); // число: Vaporize — призрак
   });
-  it('М3 успех: видимые игроку враги остаются (осмотр от людей игрока ❓), невидимые гибнут', () => {
+  it('М3 успех: видимые игроку враги остаются (туман ядра — core/fog.ts, этап 41), невидимые и в засаде гибнут', () => {
     const s = start();
     s.screen = { kind: 'province', province: 28, accUs: 0, frames: 0 }; // число: провинция 28
     const p = s.save.game.realm.provinces.items[28]; // число: провинция
     p.men = p.men.map(() => ({ groups: [], singles: [] }));
-    const mk = (t: number, x: number) => { const m = createManObject(26, t, manIndexAllocator(s.save)(), [100, 100, 100, 100], P, rngInit()); m.x = x; m.y = 5; p.men[t].singles.push(m); return m; }; // число: мечник
-    mk(0, 1); const near = mk(5, 2), far = mk(5, 50); // число: клетки
-    const body = fakeBody(s, 28, m => m === near);
-    const c = ctxWith(s, { spellBody: () => body });
+    p.buildings = [];
+    const mk = (t: number, x: number) => { const m = createManObject(26, t, manIndexAllocator(s.save)(), [100, 100, 100, 100], P, rngInit()); m.x = x; m.y = 60; p.men[t].singles.push(m); return m; }; // число: мечник, строка людей 60 (клетка карты 20)
+    mk(0, 30); const near = mk(5, 33), far = mk(5, 90), ambush = mk(5, 36); // число: клетки людей (карта 10, 11, 30, 12)
+    const body = { ...fakeBody(s, 28, () => false), hide: (m: Man) => ({ hideTime: m === ambush ? 1 : 0, revealTime: 0 }) }; // число: засада
+    const W = 40, H = 60; // число: карта 40 × 60
+    const terrain = () => ({ w: W, h: H, flags: new Uint8Array(W * H + H / 2), tiles: new Uint16Array(W * H + H / 2) });
+    const c = ctxWith(s, { spellBody: () => body, terrain });
     const sc = slot(s, c, M.scroll);
     sc.m.flags[0] = 1; // число: complete 1 — успех
     sc.live.finished = false;
     descrOf(M.scroll).finish(sc);
-    expect(body.died).toContain(far);
+    expect(body.died).toContain(far); // обзор 8 (fakeBody) — до клетки 30 не достаёт
+    expect(body.died).toContain(ambush); // клетка видна, но hideTime ≠ 0 и revealTime = 0 — Man_IsVisibleToPlayer 2
     expect(body.died).not.toContain(near);
   });
   it('М3 Check: вор идёт (бой: manOrdered) — проверка ждёт; Start на занятой клетке — вора нет, Check — успех', () => {

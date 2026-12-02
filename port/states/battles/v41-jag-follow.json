@@ -1,0 +1,19 @@
+{
+ "name": "v41/jag-follow",
+ "description": "Этап 41 (кусок В): Nature6 — жрец уходит на ≥ 16 клеток: ягуары идут следом (FollowMaster, JAGUARMAXDISTANCE 15). Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 924.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-jag-follow && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-jag-follow)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-jag-follow/start.tsg",
+   "sha256": "06a2c1933535c03b32b2690f795e0230acb281413fc953080fc4c3f768185add"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-jag-follow.json",
+   "sha256": "3a98ed25ed660b5b28bb437ddd48ad410b73d443485cd08256aa440c6b379fb0"
+  }
+ },
+ "prov": 25
+}

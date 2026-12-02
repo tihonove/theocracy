@@ -20,6 +20,10 @@ import {
 import { REGISTRY } from '../src/registry.ts';
 import { M, landingsLeft, liveMission, timer } from '../src/missions/index.ts';
 import { gameFile, readAbs, workDir } from './lib/data.ts';
+import { gridFor, moveCtx, transferTribe } from '../src/combat/index.ts';
+import { provinceTerrain } from '../src/app/terrain.ts';
+import { screenFiles, screenFromState } from '../src/view/province/index.ts';
+import { provRes } from './lib/province-frames.ts';
 import { selap } from './lib/missions.ts';
 
 const P = selap();
@@ -62,9 +66,28 @@ const owners = (s: GameState) => s.save.game.realm.provinces.items.map(p => p.ow
 function killtribe(s: GameState, i: number, n: number | 'all'): void {
   prov(s, i).men.forEach((l, t) => { if (n === 'all' ? t !== s.save.game.playerTribe : t === n) for (const m of menOf(l)) m.cur[0] = 0; });
 }
-/** Подмостки `win` (Province_TransferTribe 📖): здания чужих — игроку (люди чужих в записях уже мертвы). */
+/** Подмостки `win` — только здания (обработчику миссий хватает): здания чужих — игроку. Людей переводит winPeople (ниже). */
 function win(s: GameState, i: number): void {
   for (const b of prov(s, i).buildings) if (b.tribe !== s.save.game.playerTribe) b.tribe = s.save.game.playerTribe;
+}
+
+const TRIBES_ALL = 11, ITEMS_TRIBE = 9; // число: племена 0…10; 9 — предметы на земле (консоль `win` их не трогает)
+const ALLIED = 5; // число: relation «союз» (cTribe +8)
+/** Консоль провинции `win` (cProvinceShell, 0x81f3108…0x81f3199) 📖: для каждого племени t = 0…10, кроме игрока и 9, если t
+ *  не знакомо игроку или знакомо и не союзник (relation[t] ≠ 5), — Province_TransferTribe(prov, t, игрок, 1) (`pushw $0x1`
+ *  0x81f316e, вызов 0x81f318c): люди t → игроку с распадом отрядов и понижением «до упора», здания t → игроку. Провинция
+ *  открыта (игрок внутри) — у порта это код модуля боя (combat/capture.ts transferTribe над картой провинции). */
+async function winPeople(s: GameState, i: number): Promise<void> {
+  const { res } = await provRes();
+  await res.load(screenFiles(screenFromState(s, i).province));
+  const terrain = (k: number) => provinceTerrain(res, prov(s, k));
+  const c = moveCtx(s, i, gridFor(s, i, terrain)!, { params: P, rng: s.rng.main, emit: () => {}, dispatch: () => {}, terrain } as never);
+  const g = s.save.game, pl = g.playerTribe, rel = g.tribes[pl].relation;
+  for (let t = 0; t < TRIBES_ALL; t++) {
+    if (t === pl || t === ITEMS_TRIBE) continue;
+    if ((rel[t] ?? 0) !== 0 && rel[t] === ALLIED) continue; // знаком и союзник (Tribe_IsKnown 0x815a1b0, +8 + t·4)
+    transferTribe(c, t, pl, true);
+  }
 }
 
 /** Состояния миссии n покадрово от кадра исхода до развязки (finished) — без повторов подряд. Срез снят опросом памяти
@@ -123,6 +146,55 @@ describe('вход отрядом в провинцию миссии: обраб
       expect(mh(s)).toEqual(rec.mhAfterExit);
       expect(owners(s)).toEqual(rec.ownersAfter);
     });
+  }
+});
+
+/** Срез этапа 41 (stages/41-verify-tails/src/part_a.py slice-win): люди провинции при входе и в кадре исхода — списки племён
+ *  (номера отрядов и одиночек по порядку) и люди [племя, каста, жив]. */
+const REC41 = resolve(dirname(fileURLToPath(import.meta.url)), '../../stages/41-verify-tails/out/records-a');
+type Snap = { lists: Record<string, { groups: number[][]; singles: number[] }>; men: Record<string, number[]> };
+function snapOf(s: GameState, i: number): Snap {
+  const lists: Snap['lists'] = {}, men: Snap['men'] = {};
+  prov(s, i).men.forEach((l, t) => {
+    const all = menOf(l);
+    if (!all.length) return;
+    lists[t] = { groups: l.groups.map(gr => [gr.leader.index, ...gr.members.map(m => m.index)]), singles: l.singles.map(m => m.index) };
+    for (const m of all) men[m.index] = [m.tribe, m.caste, m.cur[0] > 0 && m.doing !== 2 && m.doing !== 10 ? 1 : 0]; // число: doing 2, 10 — мёртв, призрак
+  });
+  return { lists, men };
+}
+
+describe('консольное `win`: люди против памяти эталона (этап 41, кр. 10; С12 enter-19-win, С13 enter-23-win)', () => {
+  for (const c of B2.slice(0, 2)) {
+    it.skipIf(!have(c.id, 'arrived.tsg'))(`${c.id}: вход — люди = кадру 1 эталона; \`win\` (TransferTribe(…, 1)) → кадр исхода — списки и люди = эталону`, async () => {
+      const rec = JSON.parse(readFileSync(join(REC41, `win-${c.id}.json`), 'utf8')) as { enter: Snap; outcome: Snap };
+      const s = load(c.id, 'arrived.tsg');
+      // эталон arrived.tsg не загружал (сеанс шёл дальше из памяти) — члены отрядов в порядке памяти = файла; loadGame же
+      // переворачивает их, как cManList::Load (core/save/normalize.ts, Д-1) — вернуть порядок памяти
+      for (const l of prov(s, c.target).men) for (const gr of l.groups) gr.members.reverse();
+      walkIn(s, c.target);
+      enter(s, c.target);
+      expect(snapOf(s, c.target).men).toEqual(rec.enter.men);
+      expect(snapOf(s, c.target).lists).toEqual(rec.enter.lists);
+      frame(s);
+      if (c.id === 'enter-23-win') killtribe(s, c.target, 'all');
+      win(s, c.target);
+      await winPeople(s, c.target);
+      frame(s);
+      portToResult(s, c.n);
+      const got = snapOf(s, c.target);
+      // С13: у эталона `killtribe all` (ManList_KillAll — Man_Die) роняет предмет убитого (№350, племя 9 — scenarios.md этапа 28,
+      // «сдвиг предметов М5»); подмостки теста только обнуляют здоровье — предметы на земле (племя 9) здесь не сверяются
+      const noItems = <T,>(o: Record<string, T>, f: (k: string, v: T) => boolean) => Object.fromEntries(Object.entries(o).filter(([k, v]) => f(k, v)));
+      const want = c.id === 'enter-23-win'
+        ? { men: noItems(rec.outcome.men, (_k, v) => v[0] !== ITEMS_TRIBE), lists: noItems(rec.outcome.lists, k => +k !== ITEMS_TRIBE) }
+        : rec.outcome;
+      const mine = c.id === 'enter-23-win'
+        ? { men: noItems(got.men, (_k, v) => v[0] !== ITEMS_TRIBE), lists: noItems(got.lists, k => +k !== ITEMS_TRIBE) }
+        : got;
+      expect(mine.men).toEqual(want.men);
+      expect(mine.lists).toEqual(want.lists);
+    }, 120_000);
   }
 });
 

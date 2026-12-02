@@ -6,7 +6,7 @@ import type { Command, GameEvent } from './command.ts';
 import type { Params } from './params/index.ts';
 import type { RngState } from './random.ts';
 import type { GameState } from './state.ts';
-import type { Building, EmpireAI, Man } from './save/index.ts';
+import type { Building, EmpireAI, MagicItem, Man } from './save/index.ts';
 import type { ProvinceTerrain } from './placemen.ts';
 import { stoppedClock, manualClock, type Clock } from './clock.ts';
 import type { GameEnd } from './gameend.ts';
@@ -221,13 +221,22 @@ export interface SpellBody {
   stun(m: Man, frames: number): void;
   clearStun(m: Man): void;
   addHideTime(m: Man, n: number): void;
+  /** Живые hideTime +0xe0 / revealTime +0xe4 (Man_IsVisibleToPlayer 0x8099a30 — миссия М3, Finish 0x82195c0). Нет — как при
+   *  Appear (0, 0). Этап 41. */
+  hide?(m: Man): { hideTime: number; revealTime: number };
   /** cProvince::CreateMan vslot55 0x81d79b0 (реальный режим): клетка вне сетки, занята или непроходима — null; иначе новый
    *  человек касты в клетке (cMan::cMan — 2 Rnd), на карте и в списке племени. */
   createMan(x: number, y: number, caste: number, tribe: number): Man | null;
+  /** Хозяин ягуара cMan_Jaguar +0x20c (cManREF; FUN_08240000 — пишет cSpell_Nature6::vslot8 0x8271750: жрец, если жив и не
+   *  призрак, иначе 0): по нему FollowMaster 0x823f5c0 ведёт ягуара и делает диким. Нет — ягуар без хозяина. Этап 41. */
+  setMaster?(m: Man, master: Man | null): void;
   /** SetDoing 0x809bf60. */
   setDoing(m: Man, doing: number): void;
   /** Man_Die 0x8098980. */
   die(m: Man): void;
+  /** FUN_080a8120 (+ FUN_080a81f0): предмет человеку — в конец (мест нет — false), надеть, если класс в маске касты и нет
+   *  надетого того же класса (прибавки cMI vslot1). Нет — предмет кладут ненадетым (миссии без модуля боя). Этап 41. */
+  giveItem?(m: Man, item: MagicItem): boolean;
   /** cMan +0x1ac currentSpell (0 — нет). */
   currentSpell(m: Man): number;
   /** FUN_080a6cc0(m, id, 0): если m держит `id` — отпустить (currentSpell := 0). */

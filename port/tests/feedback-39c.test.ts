@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDING_TYPES, paramsFromSelap, SELAP_PATH, subcellBits, type Building } from '../src/core/index.ts';
 import { emuModeAll, gridFor, liveOf, manDie, MODE, moveCtx, STATUS, step } from '../src/combat/index.ts';
 import { roomOf } from '../src/economy/index.ts';
+import { setMaster } from '../src/combat/jaguar.ts';
 import { BLD, field, frame, put, setCell, withEconomy, type Field } from './lib/move.ts';
 import { ctxOf } from './lib/economy.ts';
 import { gameFile } from './lib/data.ts';
@@ -80,6 +81,8 @@ describe('п. 12б: mode 3 «подобрать» при выходе — пер
       const f = field(BIG_W, BIG_H);
       const o = drop(f, AXE, IX, IY);
       const m = put(f, caste, MX, MY);
+      // ягуар без хозяина дичает (FollowMaster 0x823f5c0, этап 41) — у ягуара игрока хозяин есть (жрец Nature6), рядом
+      if (caste === 'Jaguar') setMaster(m, put(f, 'Swordsman', MX + 2, MY)); // число: соседняя клетка
       frame(f, [{ type: 'manPickUp', tribe: 0, province: f.province, men: [m.index], item: o.index }]);
       frame(f);
       leave(f);

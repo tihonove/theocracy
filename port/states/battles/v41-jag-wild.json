@@ -1,0 +1,19 @@
+{
+ "name": "v41/jag-wild",
+ "description": "Этап 41 (кусок В): Nature6 — свой мечник рядом; hp жреца := 0: ягуары дичают (племя 8) у своего мечника. Load start.tsg эталона, вход в 25; вид magic-exact ставит людей консоли, отдаёт приказы эталона (и hp := 0 подмостков) в те же кадры и сверяет каждый кадр с записью. Кадров в записи 533.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/v_oracle.py run v41-jag-wild && (cd stages/41-verify-tails/src && node --import ./register.mjs v-lab-slice.ts v41-jag-wild)",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/v/spells/v41-jag-wild/start.tsg",
+   "sha256": "06a2c1933535c03b32b2690f795e0230acb281413fc953080fc4c3f768185add"
+  }
+ },
+ "records": {
+  "frames": {
+   "file": "41-verify-tails/v/lab/v41-jag-wild.json",
+   "sha256": "8baa91a12c1cbd9f38d57306e1890486b30a40f4895be4051fa8f4957ccd4dfa"
+  }
+ },
+ "prov": 25
+}

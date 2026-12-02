@@ -1,0 +1,16 @@
+{
+ "name": "d41/d-load",
+ "description": "Этап 41 (кусок Д): Стена М11 после Load: after.tsg сцены d-wall → вход в 2 (снимок карты) → приказ №47 идти назад в (117,297) сквозь пролом → кадр → выход → сутки. X — сохранение перед прогоном эталона (before.tsg), after — после прогона эталона.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/d_oracle.py d-load && python3 -I stages/41-verify-tails/src/d_oracle.py lab d-load",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/d/scenes/d-load/before.tsg",
+   "sha256": "3aaa226c809e31bc00dc12e02299d0b0bfd3e75775b41d5dfd0c418cb98a7dc7"
+  },
+  "after": {
+   "file": "41-verify-tails/d/scenes/d-load/after.tsg",
+   "sha256": "b5971c12a1c06bbb3892c22438e0d38f5df0632f149f9f09971283a0522530ce"
+  }
+ }
+}

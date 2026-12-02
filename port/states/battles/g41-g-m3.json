@@ -1,0 +1,16 @@
+{
+ "name": "g41/g-m3",
+ "description": "Этап 41 (кусок Г): М3 успех с туманом: before.tsg сцены m3 этапа 28 (28 игроку + 10 мечников) → сутки → `date` → брифинг → автовход в 28 → hp вора 0 (подмостки) → Finish: невидимые Teotitlan умирают («Scroll: N people are dead») → выход. X — сохранение эталона перед сценой (before.tsg), after — после прогона эталона (М3 выполнена: 4 видимых Teotitlan живы).",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/g_oracle.py m3 && python3 -I stages/41-verify-tails/src/g_oracle.py lab",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/g/scenes/g-m3/before.tsg",
+   "sha256": "7f3fa87da8d27a4d4628d66455f9f57033781b07aca7428f89b248670e7d7c11"
+  },
+  "after": {
+   "file": "41-verify-tails/g/scenes/g-m3/after.tsg",
+   "sha256": "c14185f8aae4a62278d90a846e9e66eb9852ba8e522d1cf53324a1e8dec99b7d"
+  }
+ }
+}

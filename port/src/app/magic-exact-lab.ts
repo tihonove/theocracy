@@ -15,7 +15,7 @@ import type { Command } from '../core/index.ts';
 import type { Session } from '../lab/session.ts';
 import type { LabView } from '../lab/views.ts';
 import { portFrameOf } from '../lab/battle-exact.ts';
-import { applySpawn, parseMagicRecord, portSpells, recordSpells, type MagicRecord } from '../lab/magic-exact.ts';
+import { applyPoke, applySpawn, parseMagicRecord, portSpells, recordSpells, type MagicRecord } from '../lab/magic-exact.ts';
 import { attachBattle, battleExactFrame, battleExactHtml, battleProvince, loadBattleRecord, type BattleLab } from './battle-exact-lab.ts';
 import { provinceLabOpts } from './lab-views.ts';
 
@@ -35,10 +35,19 @@ export function replayObserver(rec: MagicRecord): (s: Session) => void {
     const f = portFrameOf(s.state, rec.prov);
     if (f < 0) return;
     for (const sp of rec.spawns) if (sp.frame === f) applySpawn(s.state, rec.prov, sp, { params: s.params, rng: s.state.rng.main, emit: () => {} });
+    for (const k of rec.pokes ?? []) if (k.frame === f && !k.late) applyPoke(s.state, rec.prov, k); // этап 41: hp := 0 (подмостки эталона)
     for (const i of rec.inputs) {
       if (i.frame !== f) continue;
       if (!s.cmds.some(c => c.tick === s.ticks && sameCmd(c.cmd, i.cmd))) s.cmds.push({ tick: s.ticks, cmd: i.cmd });
     }
+  };
+}
+
+/** Записи в память, сделанные эталоном после снимка кадра f (до тела f + 1): наблюдатель после сверки кадра. */
+function latePokes(rec: MagicRecord): (s: Session) => void {
+  return s => {
+    const f = portFrameOf(s.state, rec.prov);
+    for (const k of rec.pokes ?? []) if (k.late && k.frame === f) applyPoke(s.state, rec.prov, k);
   };
 }
 
@@ -52,7 +61,9 @@ export function attachMagic(s: Session): Promise<MagicLab> {
         try { rec = parseMagicRecord(JSON.stringify(record)); } catch (e) { why = `запись сцены не читается: ${e instanceof Error ? e.message : String(e)}`; }
       }
       if (rec) s.observers.push(replayObserver(rec));
-      return { record: rec, why: rec ? '' : why || `у состояния ${s.entry.id} нет записи сцены (сцены — magic/…)`, battle: await attachBattle(s) };
+      const battle = await attachBattle(s);
+      if (rec?.pokes?.some(k => k.late)) s.observers.push(latePokes(rec)); // после сверки кадра (этап 41)
+      return { record: rec, why: rec ? '' : why || `у состояния ${s.entry.id} нет записи сцены (сцены — magic/…)`, battle };
     });
     labs.set(s, p);
   }

@@ -3,7 +3,7 @@
 // +0x400f9 ≠ 0, FUN_080bb590 → FUN_080bf130), украшения рамки, верхняя и нижняя полосы. Курсор рисует оболочка.
 // Чистый код: состояние → кадр. Камера, вид и выделение приходят снаружи (из состояния оболочки).
 
-import { defaultParams, type GameState, type Man, type Params, type Province, type Tribe } from '../../core/index.ts';
+import { defaultParams, mapEditsOf, type GameState, type MapCellEdit, type Man, type Params, type Province, type Tribe } from '../../core/index.ts';
 import { blit, createFrame, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_MAP, VIEW_NEAR, WIN_FULL, WIN_PANEL, worldPx, type ViewId } from './camera.ts';
@@ -54,6 +54,8 @@ export interface ProvinceScreen {
   anim?: AnimClock;
   /** Анимации построек: подстановка включённости и фазы (сверка с эталоном, scene.ts). */
   bldAnims?: ProvinceScene['bldAnims'];
+  /** Правки карты открытой провинции (GameState.mapEdits: стена М11 — FUN_08215c30, этап 41); нет — карта файла. */
+  mapEdits?: readonly MapCellEdit[];
 }
 
 export interface FogContext {
@@ -100,6 +102,7 @@ export function screenFromState(s: GameState, index: number, over: Partial<Provi
     top: { day: g.realm.day, jewel: t.jewel, mana: t.mana, view: viewId }, people: { playerTribe: tribe },
     fog: { tribes: g.tribes, playerTribe: tribe, forestPercent: params.VRADIUS_PERCENT_IN_FOREST },
     anim: animClock(s, index, viewId),
+    ...(mapEditsOf(s, index).length ? { mapEdits: mapEditsOf(s, index) } : {}),
     ...over,
   };
 }
@@ -107,7 +110,7 @@ export function screenFromState(s: GameState, index: number, over: Partial<Provi
 /** Только окно карты (земля, постройки, люди) с полосами — без курсора. */
 export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen, params: Pick<Params, 'MANA_GRADIENT'>): void {
   if (s.viewId === VIEW_MAP) { // вид 2: cRadarVO вместо карты и боковой панели (FUN_081d8ed0)
-    const map = sceneMap(res, s.province);
+    const map = sceneMap(res, s.province, s.mapEdits);
     paintRadar(f, res, { map, terrain: radarImage(map), province: s.province, vis: screenVisibility(res, s),
       playerTribe: s.fog?.playerTribe ?? s.people?.playerTribe ?? 0, tribes: s.fog?.tribes ?? [], sight: screenPeople(res, s)?.sight });
     paintTopBar(f, res, s.top, params);
@@ -116,7 +119,7 @@ export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen,
     return;
   }
   const win = mapWindow(s.panel, s.slide), off = sideOffset(s.panel, s.slide);
-  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: screenPeople(res, s), vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost, anim: s.anim, bldAnims: s.bldAnims });
+  paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: screenPeople(res, s), vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost, anim: s.anim, bldAnims: s.bldAnims, mapEdits: s.mapEdits });
   s.over?.(f);
   if (off === 0) { paintSidePanel(f, res); s.side?.(f); }
   else if (SIDE_AT.x + off < WIN_FULL.w) paintSlidingPanel(f, res, s.side, off);
@@ -134,7 +137,7 @@ function radarImage(map: ProvinceMap): RadarImage {
   return r;
 }
 
-const visCache = new WeakMap<object, { ctx: FogContext; key: string; vis: Visibility }>();
+const visCache = new WeakMap<object, { ctx: FogContext; key: string; map: ProvinceMap; vis: Visibility }>();
 /** Видимость экрана (fog.ts): кэш по объекту провинции, пересчёт — когда сменился ключ fogKey (места и обзор своих, постройки,
  *  круги Nature1). У оригинала счётчики меняются по событиям (шаг человека — снятие и постановка, FUN_080759b0 ±1); порт
  *  пересчитывает сумму кругов по текущим местам — этап 33, замечание 2 (до этапа кэш жил до смены числа построек, и туман
@@ -142,11 +145,11 @@ const visCache = new WeakMap<object, { ctx: FogContext; key: string; vis: Visibi
 export function screenVisibility(res: Resources, s: ProvinceScreen): Visibility | undefined {
   if (!s.fog) return undefined;
   const c = visCache.get(s.province), key = fogKey({ province: s.province, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe, eyes: s.fog.eyes });
-  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.forestPercent === s.fog.forestPercent && c.key === key) return c.vis;
-  const m = sceneMap(res, s.province);
+  const m = sceneMap(res, s.province, s.mapEdits);
+  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.forestPercent === s.fog.forestPercent && c.key === key && c.map === m) return c.vis;
   const vis = computeVisibility({ province: s.province, terrain: m.flags, grid: m.grid, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe,
     params: { VRADIUS_PERCENT_IN_FOREST: s.fog.forestPercent }, eyes: s.fog.eyes });
-  visCache.set(s.province, { ctx: s.fog, key, vis });
+  visCache.set(s.province, { ctx: s.fog, key, map: m, vis });
   return vis;
 }
 
@@ -155,7 +158,7 @@ export function screenVisibility(res: Resources, s: ProvinceScreen): Visibility 
 export function screenPeople(res: Resources, s: ProvinceScreen): PeopleOptions | undefined {
   const fog = s.fog;
   if (!fog) return s.people;
-  const vis = screenVisibility(res, s), map = sceneMap(res, s.province), pose = s.people?.pose;
+  const vis = screenVisibility(res, s), map = sceneMap(res, s.province, s.mapEdits), pose = s.people?.pose;
   const forest = (m: Man) => manInForest(m, map.flags, map.grid);
   // hideTime: живое состояние боя; на клетке леса у оригинала не меньше 1 (cMan::Process каждый кадр: hideTime = 0 и лес →
   // 1, кроме касты 5 — formulas.ts hideTick) — тот же инвариант и для тех, кого такт боя не ведёт (работник экономики)

@@ -38,7 +38,11 @@ export type MSpawn = MagicSpawn;
 /** Приказ каста: кадр (после тела которого порт отдаёт команду), окно возможных кадров [lo, hi] и команда. */
 export interface MCast { frame: number; lo: number; hi: number; cmd: Command; kind?: 'select' | 'cast' }
 export interface MScene { name: string; dir: string; prov: number; priest: number; calls: Call[]; trace: MRow[]; start: string;
-  spawns: MSpawn[]; casts: MCast[] }
+  spawns: MSpawn[]; casts: MCast[];
+  /** Записи в память эталона между кадрами (этап 41: hp жреца := 0) — после снимка кадра `frame`, до тела следующего. */
+  pokes?: { frame: number; apply(s: GameState): void;
+    /** Снимок эталона кадра `frame` снят уже после записи (запись — между телом кадра и снимком). */
+    early?: boolean }[] }
 
 /** Сцены этапа 27 (stages/27-verify-magic/src/magic_oracle.py SCENES): заклинание сцены и номера заклинаний по кнопкам
  *  приказов (кнопка 0…5 жреца → номер 1…33; охрана кнопкой 0 приказа не требует). Новая сцена — строка здесь. */
@@ -99,10 +103,10 @@ export const hasScene = (name: string): boolean => ['start.tsg', 'rnd.jsonl', 't
 const CTOR = 'FUN_081beb80'; // cProvince::CreateMan (консоль) — конструкторы cMan вне cProvince::Do
 const DO = 'FUN_081da420'; // cProvince::Do
 const CONSOLE = 'cProvinceShell::ProcessCommand'; // консоль разработчика (`man <каста> <племя> n`)
+const CREATE_AT = 'cProvince::vslot55'; // CreateManAt консоли (FUN_081beb80 ← vslot55 ← ProcessCommand)
 
 /** Сцена эталона: трасса, ГСЧ, люди консоли и приказы каста по кадрам. */
-export function loadScene(name: string, spells: Record<number, number> = SCENES[name]?.buttons ?? {}): MScene {
-  const dir = magicDir(name);
+export function loadScene(name: string, spells: Record<number, number> = SCENES[name]?.buttons ?? {}, dir = magicDir(name)): MScene {
   const trace = readFileSync(join(dir, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as MRow);
   const calls = oracleCalls(dir);
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as { prov: number; priest: number; steps: MStep[] };
@@ -110,7 +114,10 @@ export function loadScene(name: string, spells: Record<number, number> = SCENES[
   const frames: number[] = [];
   // (создание из заклинания — Nature6, Moon6, лама Nature4 — глубже Do: цепочка из 6 вызовов до Do не доходит; консоль — из
   // cProvinceShell::ProcessCommand, её и ищем)
-  for (const c of calls) if (c.at.some(a => a?.startsWith(CTOR)) && c.at.some(a => a?.startsWith(CONSOLE)) && !c.at.some(a => a?.startsWith(DO)) && frames.at(-1) !== c.pf) frames.push(c.pf);
+  // (этап 41: у жреца консоли цепочка длиннее — cWorker, класс, FUN_… — и до ProcessCommand 6 вызовов не доходят: видна
+  // cProvince::vslot55, через неё консоль и зовёт конструктор)
+  const viaConsole = (a: string[]) => a.some(x => x?.startsWith(CONSOLE)) || !!a.at(-1)?.startsWith(CREATE_AT); // vslot55 последней: дальше не видно (у заклинаний за ней — cSpell_…)
+  for (const c of calls) if (c.at.some(a => a?.startsWith(CTOR)) && viaConsole(c.at) && !c.at.some(a => a?.startsWith(DO)) && frames.at(-1) !== c.pf) frames.push(c.pf);
   const sp = meta.steps.filter(s => s.kind === 'spawn');
   if (frames.length !== sp.length) throw new Error(`${name}: кадров консоли ${frames.length}, шагов spawn ${sp.length}`);
   const spawns = sp.map((s, i) => spawnOf(trace, frames[i], [...(s.men ?? [])].sort((a, b) => a - b)));
@@ -312,6 +319,7 @@ export async function magicRun(sc: MScene, until = Number.POSITIVE_INFINITY): Pr
     const f = portFrameNo(p.s);
     if (f < 0 || f > last) break;
     for (const sp of sc.spawns) if (sp.frame === f) applySpawn(p.s, sc.prov, sp, ctxOf(p.s, selapParams())); // консоль — после тела кадра, до контрольной суммы следующего
+    for (const k of sc.pokes ?? []) if (k.frame === f && k.early) k.apply(p.s);
     const o = ca.get(f);
     if (!rng && o !== undefined && o !== p.s.rng.main.count + 1) { rng = f; why.push(`ГСЧ @${f}: ${p.s.rng.main.count + 1} ≠ ${o}`); }
     const r = byF.get(f);
@@ -327,6 +335,7 @@ export async function magicRun(sc: MScene, until = Number.POSITIVE_INFINITY): Pr
     if (r && !mana) { const d = manaDiff(p.s, r); if (d) { mana = f; why.push(`мана @${f}: ${d}`); } }
     if (r && !srv) { const d = srvDiff(p.s, sc.prov, r as never); if (d) { srv = f; why.push(`сервер @${f}: ${d}`); } }
     if ((rng && men && spells && mana && srv) || f === last) break;
+    for (const k of sc.pokes ?? []) if (k.frame === f && !k.early) k.apply(p.s); // запись в память — после снимка кадра f, до тела f + 1
     const cmds = sc.casts.filter(c => c.frame === f).map(c => c.cmd); // приказ — между кадрами f и f + 1 (castsOf)
     if (cmds.length) p.events.push(...stepInPlace(p.s, { dtUs: PROVINCE_FRAME_US, commands: cmds }, p.mods, selapParams(), p.world));
     else portFrame(p);

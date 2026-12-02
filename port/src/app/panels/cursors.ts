@@ -88,7 +88,7 @@ export function provincePointerOf(res: Resources, c: PointerCtx): ProvPointer | 
     return OWN_SPELL.includes(single) ? 'spellcast' : 'move';
   }
   if (GROUND_SPELL.includes(single)) return 'spellcast';
-  const pm = sceneMap(res, sc.province), w = screenToWorld(c.pointer, sc.view, win);
+  const pm = sceneMap(res, sc.province, sc.mapEdits), w = screenToWorld(c.pointer, sc.view, win);
   const near = sc.viewId === VIEW_FAR ? { x: Math.trunc((w.x * CELL_W) / FAR.cw), y: Math.trunc((w.y * CELL_H) / FAR.ch) } : w; // мир дальнего → ближнего (FUN_081e0510)
   const cell = cellAt(near.x, near.y);
   if (!inGrid(pm.grid, cell.x, cell.y)) return 'move2';
