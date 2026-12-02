@@ -645,7 +645,74 @@ def pipe12():
         finish(D, s, meta)
 
 
-RUNS = {'pipe12': pipe12, 'ranchfull3': ranchfull3, 'ranchfull2': ranchfull2, 'ranchfull': ranchfull, 'sqblock2': sqblock2, 'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
+def selected(mem, tribe=0):
+    """SelectedMen племени (cProvince+0x40de4: [+4 + 4·племя] → tPtrSet {ёмкость, данные}; номер человека +0x96) — как
+    blib.py этапа 39 (oracle-b). Нет провинции — None."""
+    p = mem.u32(CURPROV_ADDR)
+    if not p:
+        return None
+    st = mem.u32(p + 0x40de4 + 4 + 4 * tribe)
+    if not st:
+        return []
+    cap, data = mem.u32(st), mem.u32(st + 4)
+    ptrs = struct.unpack(f'<{cap}I', mem.read(data, 4 * cap)) if cap and cap < 4096 else ()
+    return [struct.unpack('<H', mem.read(x + 0x96, 2))[0] for x in ptrs if x]
+
+
+def sel_poll(s, sec):
+    """Выделение по кадрам провинции (опрос ~2 мс) в течение sec: [[кадр, [номера]]] — только смены."""
+    out, t0 = [], time.time()
+    while time.time() - t0 < sec:
+        try:
+            f, sel = s.mem.frame(), selected(s.mem)
+        except OSError:
+            sel, f = None, -1
+        if not out or out[-1][1] != sel:
+            out.append([f, sel])
+        time.sleep(0.002)
+    return out
+
+
+def selesc():
+    """п. 12 (выделение трубой): Load save00 e37-school → вход → школа 629 в окне →
+    B) рамка вокруг школы (move, down, move, up) и Escape одной пачкой → выделение в Realm → повторный вход: выделение по
+       кадрам (опрос памяти) — появится ли рамка в первом кадре входа (сообщение 0xb из остатка трубы);
+    A) контроль: та же рамка одной пачкой без Escape → выделение через 0,5 с (рамка за один кадр работает)."""
+    D, s, meta = begin('selesc', E37 / 'save00.tsg')
+    try:
+        s.load(0)
+        enter(s)
+        s.live('sleep 1.5')
+        b = s.mem.blds()[629]
+        p = bring(s, b)
+        box = (p[0] - 150, p[1] - 90, p[0] + 150, p[1] + 70)
+        meta['box'], meta['view'] = list(box), list(view(s))
+        meta['sel0'] = selected(s.mem)
+        s.live(f'move {box[0]} {box[1]}', 'sleep 0.3')
+        meta['fB'] = s.mem.frame()
+        s.mark()
+        s.live('down', f'move {(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}', f'move {box[2]} {box[3]}', 'up', 'key Escape')
+        s.live('wait_log "Shell Restored to Realm Shell" 10', 'sleep 1')
+        meta['selRealm'] = selected(s.mem)
+        put(s.save(1), D / 'exit.tsg')
+        s.mark()
+        s.live(f'move {PROV_RCLICK[0]} {PROV_RCLICK[1]}', 'sleep 0.3', f'rclick {PROV_RCLICK[0]} {PROV_RCLICK[1]}')
+        meta['selEnter'] = sel_poll(s, 4)
+        s.live('sleep 0.5', 'key Escape', 'wait_log "Shell Restored to Realm Shell" 10', 'sleep 1')
+        enter(s)
+        s.live('sleep 1.5')
+        meta['viewA'] = list(view(s))
+        meta['selA0'] = selected(s.mem)
+        s.live(f'move {box[0]} {box[1]}', 'sleep 0.3', 'down', f'move {(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}', f'move {box[2]} {box[3]}', 'up', 'sleep 0.5')
+        meta['selA'] = selected(s.mem)
+        meta['ok'] = True
+    except Exception as e:  # noqa
+        meta['ok'], meta['error'] = False, repr(e)
+    finally:
+        finish(D, s, meta)
+
+
+RUNS = {'selesc': selesc, 'pipe12': pipe12, 'ranchfull3': ranchfull3, 'ranchfull2': ranchfull2, 'ranchfull': ranchfull, 'sqblock2': sqblock2, 'plus3t': plus3t, 'hutfull': hutfull, 'sqenter': sqenter, 'storefull': storefull, 'sqblock': sqblock}
 
 
 def manifest():

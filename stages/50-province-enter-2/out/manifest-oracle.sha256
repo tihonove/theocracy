@@ -39,6 +39,12 @@ bbf228211c7dbb115dc3fd58a1be2ec33abb23072b5700049b7aac1fbbfbdc79  work/50-provin
 13573238fef34dc5bea357248418eea96685108dc6100976f6d13bd24f8d01df  work/50-province-enter-2/ranchfull3/meta.json
 cfb3d51164ce440b21d9aa60fe4d1c1274e9542d4dae1b6c590ad4313f12ba9e  work/50-province-enter-2/ranchfull3/panel.png
 a12b2a5181c0af1c3ec028567e4892b06c2c269631b44c49c1c95200db4b573d  work/50-province-enter-2/ranchfull3/trace.jsonl
+e5c83097515255e066f6430477998cb7cde71a9bf2536b3f568818785529a29d  work/50-province-enter-2/selesc/exit.tsg
+3aeee4e8a54f8bafb63664b2f6b79a7952a3df4aa36f0e54e0a1d05587e428fb  work/50-province-enter-2/selesc/game.log
+493b6d4449e3d8448a6cb3316035eda4e675059e8b9f6bbd45432c18c3f45309  work/50-province-enter-2/selesc/game.tlog
+d33c0b5561e36924f21327a0ef7081bf2edbcd9951e96a4553cbdb03a5c3151e  work/50-province-enter-2/selesc/in/save00.tsg
+0f51c4ce7d82160e28cd60621e74af93946654a82deb9330aa4741bdc80393d7  work/50-province-enter-2/selesc/meta.json
+d33c0b5561e36924f21327a0ef7081bf2edbcd9951e96a4553cbdb03a5c3151e  work/50-province-enter-2/selesc/start.tsg
 f79e37d75acb64ba939f730165ed53e2d9f064ecce343a139f13fee88ae94a78  work/50-province-enter-2/sqblock/after.tsg
 da5e3f28845850bcf14e16bc8376aca1bb6936abaf6f03c853ec5ab01dd0fc4f  work/50-province-enter-2/sqblock/exit.tsg
 6e26089c6f8a8c53603cdc6a3b75116c1e4762a3f12c3223e8ab5919e1c0e731  work/50-province-enter-2/sqblock/game.log

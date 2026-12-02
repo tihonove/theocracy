@@ -224,7 +224,8 @@ describe('п. 12: что идёт трубой (app/pipe.ts) 📖', () => {
       expect([t, piped(c(t), false)]).toEqual([t, true]);
     for (const t of ['build', 'demolish', 'manSelect', 'teamSetGrid', 'teamGridCustom', 'openProvinceInfo', 'closeProvinceInfo', 'setGovernor', 'jobSlider', 'jobLock', 'trashResource', 'setStoreLimit', 'train', 'setEducation', 'educationCount', 'ceremony', 'sacrifice', 'buyGovernor', 'provinceEscape', 'provinceEmulate', 'dropItem'])
       expect([t, piped(c(t), false)]).toEqual([t, false]);
-    expect(piped(c('manMove'), true)).toBe(true); // правая кнопка — по пометке оболочки
+    expect(piped(c('manMove'), true)).toBe(true); // правая кнопка и выделение — по пометке оболочки
+    expect(piped(c('manSelect'), false)).toBe(false); // без пометки (выход: cProvince::vslot2 — снять сразу)
     expect(piped(c('manMove'), false)).toBe(false);
   });
   it('вход: приказы выделенным — впустую (выделение пусто), с номером человека — как есть; другая провинция — всё прочь', () => {
@@ -236,4 +237,127 @@ describe('п. 12: что идёт трубой (app/pipe.ts) 📖', () => {
     expect(pipeOnEnter(pipe, null, HOME)).toEqual([]);
     expect(pipeOnEnter([], HOME, HOME)).toEqual([]);
   });
+  it('вход: выделение из остатка — от чужого действующего племени, игроку следа нет (✅ selesc); приказы после него — тоже', () => {
+    const ms = (men: number[]) => ({ type: 'manSelect', tribe: 0, province: HOME, men }) as unknown as Command;
+    const mv = c('manMove'), plus = c('assignWorkers');
+    expect(pipeOnEnter([ms([5, 6]), mv, plus], HOME, HOME)).toEqual([plus]); // число: номера людей
+  });
+});
+
+// Запись selesc (src/oracle50.py): Load save00 e37-school → вход → вид (3549, 1978) → B) рамка (45, 332)–(345, 492) и Escape одной
+// пачкой → повторный вход: выделение игрока пусто (4 с опроса памяти); A) та же рамка одной пачкой без Escape → 28 человек.
+const SEL = join(workDir(), '50-province-enter-2/selesc');
+describe('п. 12: выделение — трубой (✅ selesc)', () => {
+  type Meta = { box: number[]; view: number[]; viewA: number[]; selEnter: [number, number[] | null][]; selA: number[] };
+  const flagged = (app: AppSession) => allMen(prov(app)).filter(m => m.tribe === 0 && (m.unkF8 & 0x80)).map(m => m.index); // число: флаг выделения 0x80
+  function drag(app: AppSession, box: number[], esc: boolean) {
+    const a = { x: box[0]!, y: box[1]! }, b = { x: box[2]!, y: box[3]! };
+    app.input({ kind: 'move', ...a }); app.tick(0);
+    app.input({ kind: 'down', ...a, button: 0 });
+    app.input({ kind: 'move', x: (a.x + b.x) >> 1, y: (a.y + b.y) >> 1 });
+    app.input({ kind: 'move', ...b });
+    app.input({ kind: 'up', ...b, button: 0 });
+    if (esc) app.input({ kind: 'key', code: KEY_ESC, qualifier: 0 });
+    app.tick(0);
+  }
+  const atView = (app: AppSession, v: number[]) => { app.shell = { ...app.shell, prov: { ...app.shell.prov!, view: { x: v[0]!, y: v[1]! } } }; };
+  it.skipIf(!existsSync(join(SEL, 'meta.json')))('рамка и Escape одной пачкой — после входа выделения нет; та же рамка без Escape — те же 28, показ и флаг 0x80 — с кадра', async () => {
+    const o = JSON.parse(readFileSync(join(SEL, 'meta.json'), 'utf8')) as Meta;
+    expect(o.selEnter.every(([, s]) => s !== null && s.length === 0)).toBe(true); // ✅ эталон: после входа выделение игрока пусто
+    const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
+    await app.importSave(new Uint8Array(readFileSync(join(REC, 'start.tsg'))), 0);
+    click(app, LOAD); await app.settled(); app.tick(0);
+    click(app, SLOT1); await app.settled(); app.tick(0);
+    click(app, HOME_ON_REALM, 2); await app.settled(); app.tick(0);
+    for (let k = 0; k < 3; k++) app.tick(FRAME); // число: кадры
+    atView(app, o.view);
+    drag(app, o.box, true);
+    await app.settled(); app.tick(0);
+    expect(app.shell.screen).toBe('realm');
+    click(app, HOME_ON_REALM, 2); await app.settled(); app.tick(0);
+    for (let k = 0; k < 12; k++) app.tick(FRAME); // число: кадры (1 с)
+    expect(app.shell.prov!.selectedMen).toEqual([]);
+    expect(flagged(app)).toEqual([]); // исполни порт выделение из остатка — флаг 0x80 был бы у 28
+    // A: без Escape — выделение считается сразу, показ (панель, рамки) и флаг ядра — с началом следующего кадра
+    atView(app, o.viewA);
+    drag(app, o.box, false);
+    expect([...app.shell.prov!.selectedMen].sort((x, y) => x - y)).toEqual([...o.selA].sort((x, y) => x - y)); // ✅ те же 28
+    expect(app.panelCtx()!.ui.selectedMen).toEqual([]); // показ — ещё прежнее
+    expect(flagged(app)).toEqual([]);
+    app.tick(FRAME);
+    expect([...app.panelCtx()!.ui.selectedMen].sort((x, y) => x - y)).toEqual([...o.selA].sort((x, y) => x - y));
+    expect(flagged(app).sort((x, y) => x - y)).toEqual([...o.selA].sort((x, y) => x - y));
+  }, 300_000);
+  it.skipIf(!existsSync(join(SEL, 'meta.json')))('показ — исполненное выделение: в кадре два изменения — показано прежнее; рамки, панель и указатель — с кадра; вход — показ с нуля', async () => {
+    const o = JSON.parse(readFileSync(join(SEL, 'meta.json'), 'utf8')) as Meta;
+    const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
+    await app.importSave(new Uint8Array(readFileSync(join(REC, 'start.tsg'))), 0);
+    click(app, LOAD); await app.settled(); app.tick(0);
+    click(app, SLOT1); await app.settled(); app.tick(0);
+    click(app, HOME_ON_REALM, 2); await app.settled(); app.tick(0);
+    for (let k = 0; k < 3; k++) app.tick(FRAME); // число: кадры
+    atView(app, o.viewA);
+    drag(app, o.box, false); app.tick(FRAME);
+    const all = [...o.selA].sort((x, y) => x - y), shown = () => [...app.panelCtx()!.ui.selectedMen].sort((x, y) => x - y);
+    expect(shown()).toEqual(all);
+    let EMPTY = { x: 0, y: 0 }; // земля: приказ выделенным туда — «идти» (щелчок — снять, 0xf)
+    for (let y = 60; y < 560 && !EMPTY.x; y += 20) for (let x = 20; x < 560 && !EMPTY.x; x += 20) if (app.ordersOf(app.shell.prov!, x, y)[0]?.type === 'manMove') EMPTY = { x, y }; // число: шаг поиска, окно карты
+    const PARK = { x: EMPTY.x, y: EMPTY.y }; // указатель — над той же землёй
+    app.input({ kind: 'move', ...PARK }); app.tick(0);
+    const f1 = app.render().px.slice();
+    // точка, где указатель зависит от выделения (с выделенными — один, без — другой)
+    const at = (q: { x: number; y: number }, men?: number[]) => app.provPointerOf({ ...app.shell, pointer: q, prov: men ? { ...app.shell.prov!, selectedMen: men, selSlots: men } : app.shell.prov! });
+    let Q = { x: 0, y: 0 };
+    for (let y = 60; y < 560 && !Q.x; y += 10) for (let x = 20; x < 560 && !Q.x; x += 10) if (at({ x, y }) !== at({ x, y }, [])) Q = { x, y }; // число: шаг поиска, окно карты
+    expect(Q.x).toBeGreaterThan(0);
+    const p1 = at(Q), p0 = at(Q, []);
+    click(app, EMPTY);
+    expect(app.shell.prov!.selectedMen).toEqual([]);
+    app.input({ kind: 'move', ...PARK }); app.tick(0);
+    expect(shown()).toEqual(all); // снятие ещё в трубе
+    expect(at(Q)).toBe(p1); // указатель — по исполненному выделению
+    expect(app.shell.prov!.selectedBuilding).toBeNull();
+    const W = app.frame.width, outside = (f: ArrayLike<number>) => Array.from(f).filter((_, k) => Math.abs((k % W) - PARK.x - 16) > 24 || Math.abs(Math.trunc(k / W) - PARK.y - 16) > 24); // число: спрайт указателя (≤ 32 × 32) — мимо
+    expect(outside(app.render().px)).toEqual(outside(f1)); // рамки людей и панель — прежние (указатель — свой счётчик кадров)
+    drag(app, o.box, false); // второе изменение в том же кадре: показ — по-прежнему исходное (а не «снято»)
+    expect(shown()).toEqual(all);
+    click(app, EMPTY);
+    app.input({ kind: 'move', ...PARK }); app.tick(0);
+    app.tick(FRAME);
+    expect(shown()).toEqual([]);
+    expect(at(Q)).toBe(p0); // исполнено: без выделенных — другой указатель
+    // вход: выделение снова (кадр), затем снять и Escape одной пачкой — после входа показ пуст сразу (до первого кадра)
+    drag(app, o.box, false); app.tick(FRAME);
+    expect(shown()).toEqual(all);
+    app.input({ kind: 'move', ...EMPTY }); app.tick(0);
+    app.input({ kind: 'down', ...EMPTY, button: 0 }); app.input({ kind: 'up', ...EMPTY, button: 0 }); app.input({ kind: 'key', code: KEY_ESC, qualifier: 0 });
+    app.tick(0); await app.settled(); app.tick(0);
+    expect(app.shell.screen).toBe('realm');
+    click(app, HOME_ON_REALM, 2); await app.settled(); app.tick(0);
+    expect(app.shell.screen).toBe('game');
+    expect(app.panelCtx()!.ui.selectedMen).toEqual([]);
+  }, 300_000);
+  it.skipIf(!existsSync(join(REC, 'start.tsg')))('повтор «−» касты (cVOManIcon) — после кадра: подсказка портрета кадра видит исполненное выделение', async () => {
+    const app = await start();
+    for (let k = 0; k < 3; k++) app.tick(FRAME); // число: кадры
+    const slaves = allMen(prov(app)).filter(m => m.tribe === 0 && m.caste === 25 && !m.building && m.cur[0] > 0).slice(0, 3).map(m => m.index); // число: раб, трое (при двух — панель группы; при одном — панель одного, без «−»)
+    app.shell = { ...app.shell, prov: { ...app.shell.prov!, selectedMen: slaves, selSlots: slaves, selectedBuilding: null, panels: { ...app.shell.prov!.panels!, side: { open: true, child: 'men' } } } };
+    restSide(app);
+    const r = panelRegions(app.panels.men, app.panelCtx()!).find(g => g.id === 'men-drop-25')!; // число: каста раба
+    expect(r.repeat).toBe('icon');
+    const p = center(r.rect);
+    const ci = () => (app as unknown as { charinfo: { sel: number | null } }).charinfo.sel;
+    app.input({ kind: 'move', ...p }); app.tick(0);
+    app.input({ kind: 'down', ...p, button: 0 }); app.tick(0);
+    const seen: string[] = [];
+    for (let k = 0; k < 12; k++) { // число: кадров удержания
+      app.tick(FRAME);
+      const sh = app.panelCtx()!.ui.selectedMen;
+      seen.push(`${sh.length}`);
+      expect([k, ci()]).toEqual([k, sh.length === 1 ? sh[0] : null]); // подсказка портрета (FUN_080c6810: выделен ровно один) — по показанному
+    }
+    app.input({ kind: 'up', ...p, button: 0 }); app.tick(0);
+    expect(seen).toContain('2'); // нажатие
+    expect(seen.at(-1)).toBe('1'); // повтор снял ещё одного (дальше — панель одного, «−» нет)
+  }, 300_000);
 });
