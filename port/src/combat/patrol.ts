@@ -95,7 +95,8 @@ export const patrolStamina = (maxSt: number, percent: number): number => Math.tr
 /** Man_PlaceOnMap 0x8095860, ветка patrol ≠ 0 📖 ✅ P1 (2 Rnd, ST 9600): ⌊2·Rnd⌋ ≠ 0 — смена индекса; A = клетка карты
  *  точки[индекс], индекс := 1 − индекс, B = клетка карты точки[индекс]; обе проходимы и есть путь A→B (FUN_081520e0) длины
  *  > 1 — k = ⌊Rnd·(len − 1)⌋ шагов от A, клетка людей (3X + (~Y & 1), 3Y), первое свободное место у неё (FUN_08151160, need 1,
- *  mode 1, через постройки) — встать туда; затем ST := K34. */
+ *  mode 1, через постройки) — встать туда; затем ST := K34. Только ветка, по сетке боя — сверка с записью P1
+ *  (`ai-tactics-patrol`); при входе в игре — `placeOnMapEnter` (расстановка и Man_GoToWork, этап 42). */
 export function patrolPlace(c: MoveCtx, m: Man): void {
   if (!m.patrol[0]) return;
   const at = patrolPathCell(c, m);
@@ -123,22 +124,20 @@ function patrolPathCell(c: MoveCtx, m: Man): Cell | null {
 }
 
 /** Man_PlaceOnMap 0x8095860 при входе (FUN_081ca040; шов BattleOps.placeOnMap) 📖, этап 42: живому — ветка патруля (место —
- *  FUN_08151160 расстановки `cells.search`, rsFrom := место; ST := K34), затем Man_GoToWork (патруль — mode 8; охрана при
- *  hostilesPresent входа — FUN_080a0400; иначе отдых). Возврат — новое место патрульного (ставит расстановка). ✅ m11 (запись
- *  rndshim этапа 42): 51 Rnd `Man_PlaceOnMap+0x2f7/+0x603 < FUN_081cd500 < FUN_081ca040` — до людей ManCfg и радара. */
+ *  FUN_08151160 расстановки `cells.search`; ST := K34), затем Man_GoToWork (патруль — mode 8; охрана при hostilesPresent входа —
+ *  FUN_080a0400; иначе отдых). Возврат — новое место патрульного (место, подклетку и причину ставит расстановка). ✅ m11 (запись
+ *  rndshim этапа 42): 51 Rnd `Man_PlaceOnMap+0x2f7/+0x603 < FUN_081cd500 < FUN_081ca040` — до людей ManCfg и радара.
+ *  Не перенесено (без следствий, cMan.c 1090–1151): rsFrom := место и Man_SetPos до Man_GoToWork — Man_GoToWork патрульного
+ *  тут же сбрасывает rsFrom (FUN_08153f70(…, 1) — `dequeue(…, true)`), а место ветка патруля Man_GoToWork не читает. */
 export function placeOnMapEnter(c: MoveCtx, m: Man, cells: EnterCells, hostiles: boolean): Cell | null {
   if (!isAlive(m)) return null;
   let f: Cell | null = null;
   if (m.patrol[0]) {
     const at = patrolPathCell(c, m);
-    if (at) {
-      f = cells.search(at.x, at.y);
-      if (f) { liveOf(m).mv.rsFromX = f.x; liveOf(m).mv.rsFromY = f.y; }
-    }
+    if (at) f = cells.search(at.x, at.y);
     m.cur[1] = patrolStamina(m.max[1], c.params.MIN_WALK_STAMINA_PERCENT);
   }
   battleOf(c).hostiles = hostiles; // FUN_080a0400 → prov vslot43 (флаг входа FUN_081d7e40(this, 1))
-  if (f) { m.x = f.x; m.y = f.y; } // место — до Man_GoToWork (охрана берёт guardX/Y отсюда); подклетку ставит расстановка
   goToWork(c, m);
   return f;
 }

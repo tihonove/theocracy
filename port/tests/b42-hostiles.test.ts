@@ -85,3 +85,30 @@ describe('b42: placeVoidMen — шов placeOnMap (core/placemen.ts)', () => {
     expect([m.x, m.y, m.unkF8 & 0xf, m.voidPosReason, m.unk100]).toEqual([to.x, to.y, subcellBits(to.x, to.y), 3, 0]); // число: младшие 4 бита — подклетка; причина 3 — поставлен
   });
 });
+
+// Проводка (этап 42, доводка): реестр → модуль боя (MissionGate.allDone, combat/index.ts) и модуль миссий (MissionsModule.allDone,
+// missions/index.ts) — на настоящей партии: состояние dragon-m6 (М6 в 43 не завершена, врагов-людей в 43 нет — только дракон).
+describe('b42: провинция 43 при незавершённых миссиях — настоящие модули (dragon-m6)', () => {
+  it('вход: рамки края нет (ядро ← миссии); кадр 1: флаг боя 1 и начало боя (бой ← миссии через реестр)', async () => {
+    const { buildCatalog } = await import('../src/lab/catalog.ts');
+    const { parseAddress } = await import('../src/lab/address.ts');
+    const { openSession } = await import('../src/lab/session.ts');
+    const { readOracleDescs, workFileStatus } = await import('../src/lab/node/work-plugin.ts');
+    const { diskFiles } = await import('../src/platform/node/disk.ts');
+    const { REGISTRY } = await import('../src/registry.ts');
+    const src = {
+      files: diskFiles(),
+      async work(f: string) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; },
+      human: () => null,
+    };
+    const q = 'view=sound&state=built/dragon-m6&modules=combat=original,missions=original&cmd=enterProvince:province=43&t=0';
+    const s = await openSession(buildCatalog(readOracleDescs()), src as never, parseAddress(q), REGISTRY);
+    const events = s.step();
+    const st = s.state, p = st.save.game.realm.provinces.items[43]; // число: провинция 43
+    const player = st.save.game.playerTribe;
+    expect(p.men.some((l, t) => t !== player && t !== 9 && l && [...l.singles, ...l.groups.flatMap(g => [g.leader, ...g.members])].some(m => m.cur[0] > 0))).toBe(false); // число: племя 9 — предметы
+    expect(st.edgeFramed).toBe(false);
+    expect(provLive(p).battle!.hostiles).toBe(true);
+    expect(events.some(e => e.type === 'battleBegin' && e.province === 43)).toBe(true); // число: провинция 43
+  }, 120_000);
+});
