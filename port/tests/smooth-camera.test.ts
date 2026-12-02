@@ -1,0 +1,213 @@
+// Этап 52 (критерии 2, 5, 7): плавная камера провинции веб-режима — provSmoothFrame / shellCameraFrame (src/app/province-input.ts,
+// shell.ts), числа — src/app/web-mode.ts. Средняя скорость — как у оригинала (588 / 372 / 480 пикс./с при S = 80, research.md п. 2),
+// шаг ∝ dt при любой частоте кадров; классический режим — прежний provScrollFrame в кадр провинции.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { AppSession } from '../src/app/session.ts';
+import { provSmoothFrame, setView, type ProvinceCtx } from '../src/app/province-input.ts';
+import { shellCameraFrame, type ShellHit, type ShellState } from '../src/app/shell.ts';
+import { maxStepPx, SCROLL } from '../src/app/web-mode.ts';
+import { PROVINCE_FRAME_US } from '../src/core/index.ts';
+import { diskFiles } from '../src/platform/node/disk.ts';
+import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { VIEW_FAR, VIEW_MAP, VIEW_NEAR } from '../src/view/province/index.ts';
+
+const files = diskFiles();
+const ENTER = 0x48, UP = 0x32, RIGHT = 0x33, DOWN = 0x34, LEFT = 0x35, F2 = 0x27, F3 = 0x28, CTRL = 4, TAB = 0x45; // число: eKeyCode, бит Ctrl квалификатора (keysel.ts)
+type Pt = { x: number; y: number };
+
+async function province(mode: 'web' | 'classic'): Promise<AppSession> {
+  const app = await AppSession.open(files, PLAY_MODULES, REGISTRY, undefined, undefined, { mode });
+  const b = app.lay.menu.buttons.find(x => x.id === 'single')!.rect, p = { x: b.x + (b.w >> 1), y: b.y + (b.h >> 1) };
+  app.input({ kind: 'move', ...p }); app.tick(0); app.input({ kind: 'down', ...p, button: 0, qualifier: 0 }); app.tick(0); app.input({ kind: 'up', ...p, button: 0, qualifier: 0 }); app.tick(0);
+  app.input({ kind: 'key', code: ENTER, qualifier: 0 }); app.tick(0);
+  await app.settled(); app.tick(0);
+  if (!app.shell.prov) throw new Error('нет провинции');
+  app.input({ kind: 'move', x: 400, y: 300 }); // число: середина окна карты
+  return app;
+}
+const hitOf = (app: AppSession): ShellHit => (app as unknown as { hit(): ShellHit }).hit();
+const ctxOf = (app: AppSession): ProvinceCtx => hitOf(app).province!()!;
+/** Камера в точку (как прыжок): остаток плавной камеры сброшен. */
+const place = (app: AppSession, v: Pt) => { app.shell = { ...app.shell, prov: { ...app.shell.prov!, view: v, input: { ...app.shell.prov!.input!, smooth: undefined } } }; };
+const view = (app: AppSession): Pt => ({ ...app.shell.prov!.view });
+const key = (app: AppSession, code: number, qualifier = 0) => app.input({ kind: 'key', code, qualifier });
+const keyUp = (app: AppSession, code: number) => app.input({ kind: 'keyup', code });
+
+/** Только камера (без партии): n шагов shellCameraFrame по dt. */
+function run(app: AppSession, n: number, dt: number): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i < n; i++) { app.shell = shellCameraFrame(app.shell, dt, hitOf(app)); out.push(view(app)); }
+  return out;
+}
+
+let web: AppSession, classic: AppSession;
+const MID: Pt = { x: 1800, y: 1100 }; // число: камера ближнего вида провинции 25 далеко от границ (1536…, 960…)
+beforeAll(async () => { web = await province('web'); classic = await province('classic'); }, 120_000);
+
+describe('плавная камера: средняя скорость оригинала при любой частоте кадров (шаг ∝ dt)', () => {
+  for (const hz of [30, 60, 144]) { // число: частоты монитора
+    it(`${hz} Гц: стрелки 588 / 372, край 480 пикс./с (установившаяся, ±1 %)`, () => {
+      const dt = Math.round(1e6 / hz), n1 = Math.round(0.5 * hz), n2 = hz; // число: разгон 0,5 с, замер 1 с
+      place(web, MID); key(web, RIGHT); key(web, DOWN);
+      run(web, n1, dt); const a = view(web); run(web, n2, dt); const b = view(web);
+      keyUp(web, RIGHT); keyUp(web, DOWN); run(web, hz, dt);
+      const sec = (n2 * dt) / 1e6;
+      expect((b.x - a.x) / sec).toBeGreaterThan(588 * 0.99); expect((b.x - a.x) / sec).toBeLessThan(588 * 1.01); // число: ±1 %
+      expect((b.y - a.y) / sec).toBeGreaterThan(372 * 0.99); expect((b.y - a.y) / sec).toBeLessThan(372 * 1.01); // число: ±1 %
+      place(web, MID); web.input({ kind: 'move', x: 799, y: 599 }); // число: правый нижний угол экрана
+      run(web, 2, dt); const c = view(web); run(web, n2, dt); const d = view(web);
+      web.input({ kind: 'move', x: 400, y: 300 }); run(web, hz, dt);
+      for (const v of [(d.x - c.x) / sec, (d.y - c.y) / sec]) { expect(v).toBeGreaterThan(480 * 0.99); expect(v).toBeLessThan(480 * 1.01); } // число: ±1 %
+    });
+  }
+  it('путь удержания и затухания одинаков при 30, 60 и 144 Гц (±2 пикс.)', () => {
+    const paths = [30, 60, 144].map(hz => { // число: частоты монитора
+      const dt = Math.round(1e6 / hz);
+      place(web, MID); key(web, RIGHT); run(web, Math.round(0.6 * hz), dt); keyUp(web, RIGHT); run(web, hz, dt); // число: 0,6 с удержания
+      return view(web).x - MID.x;
+    });
+    expect(Math.max(...paths) - Math.min(...paths)).toBeLessThanOrEqual(2); // число: пикс.
+  });
+  it('скорость от «скорости прокрутки» игры (settings51): S = 40 — вдвое медленнее', () => {
+    const s0 = web.game!.state.save.game.settings51;
+    web.game!.state.save.game.settings51 = 40; // число: половина S по умолчанию
+    place(web, MID); key(web, RIGHT); run(web, 30, 16667); const a = view(web); run(web, 60, 16667); const b = view(web); keyUp(web, RIGHT); run(web, 60, 16667); // число: кадры 60 Гц
+    web.game!.state.save.game.settings51 = s0;
+    expect((b.x - a.x) / 1.00002).toBeGreaterThan(294 * 0.99); expect((b.x - a.x) / 1.00002).toBeLessThan(294 * 1.01); // число: 588/2 пикс. за 60 кадров по 16 667 мкс
+  });
+});
+
+describe('плавная камера: по кадрам — монотонно, шаг не больше порога, стоп без отскока', () => {
+  it('стрелки: каждый кадр 60 Гц сдвиг (не раз в кадр провинции), шаг ≤ maxStepPx, после отпускания доезжает и встаёт', () => {
+    place(web, MID); key(web, RIGHT); key(web, DOWN);
+    const hold = run(web, 120, 16667); // число: 2 с по 60 Гц
+    keyUp(web, RIGHT); keyUp(web, DOWN);
+    const tail = run(web, 60, 16667); // число: 1 с
+    const all = [MID, ...hold, ...tail], lim = maxStepPx(80); // число: S по умолчанию
+    for (let i = 1; i < all.length; i++) {
+      expect(all[i].x - all[i - 1].x).toBeGreaterThanOrEqual(0); expect(all[i].y - all[i - 1].y).toBeGreaterThanOrEqual(0);
+      expect(all[i].x - all[i - 1].x).toBeLessThanOrEqual(lim.x); expect(all[i].y - all[i - 1].y).toBeLessThanOrEqual(lim.y);
+    }
+    expect(hold.slice(10).every((v, i) => v.x !== hold[9 + i].x)).toBe(true); // после разгона — движение в каждом кадре
+    const stop = tail.findIndex((v, i) => i > 0 && v.x === tail[i - 1].x && v.y === tail[i - 1].y && tail.slice(i).every(w => w.x === v.x && w.y === v.y));
+    expect(stop).toBeGreaterThan(0); expect(stop).toBeLessThan(40); // число: встала за ⅔ с
+    const coast = tail.at(-1)!.x - hold.at(-1)!.x;
+    expect(coast).toBeGreaterThan(40); expect(coast).toBeLessThan(60); // число: путь затухания ≈ v·τ = 49 пикс. (оригинал 46)
+    expect(web.shell.prov!.input!.smooth!.kv).toEqual({ x: 0, y: 0 });
+  });
+  it('шаг кадра пропорционален dt: длинный кадр (100 мс) — не дальше предела maxDtUs', () => {
+    place(web, MID); key(web, RIGHT); run(web, 60, 16667); // число: разгон 1 с
+    const a = view(web).x; run(web, 1, 100000); const d = view(web).x - a; // число: кадр 100 мс
+    keyUp(web, RIGHT); run(web, 60, 16667);
+    expect(d).toBeLessThanOrEqual(maxStepPx(80).x); // число: S по умолчанию
+    expect(d).toBeGreaterThanOrEqual(Math.floor(588 * SCROLL.maxDtUs / 1e6) - 1); // число: ровно предел dt, ±1
+  });
+  it('край: сразу скорость края; курсор ушёл — затухание ~40 пикс. и стоп', () => {
+    place(web, MID); web.input({ kind: 'move', x: 799, y: 300 }); // число: правый край
+    const s = run(web, 1, 16667)[0];
+    expect(s.x - MID.x).toBe(8); // число: 480 · 0,016667 = 8,0
+    run(web, 59, 16667); web.input({ kind: 'move', x: 400, y: 300 }); // число: 1 с; середина
+    const a = view(web).x; const tail = run(web, 60, 16667);
+    expect(tail.at(-1)!.x - a).toBeGreaterThanOrEqual(35); expect(tail.at(-1)!.x - a).toBeLessThanOrEqual(42); // число: v·τ = 40 (оригинал 38)
+    for (let i = 1; i < tail.length; i++) expect(tail[i].x).toBeGreaterThanOrEqual(tail[i - 1].x);
+  });
+  it('граница вида: упор — стоит, скорость и остаток в ноль, отпустил — назад не едет', () => {
+    place(web, { x: 0, y: 0 }); run(web, 1, 0); const min = view(web); // граница вида (BoundCoord)
+    key(web, LEFT); key(web, UP); const p = run(web, 30, 16667); keyUp(web, LEFT); keyUp(web, UP); // число: ½ с
+    const t = run(web, 30, 16667);
+    for (const v of [...p, ...t]) expect(v).toEqual(min);
+    expect(web.shell.prov!.input!.smooth).toMatchObject({ sub: { x: 0, y: 0 }, kv: { x: 0, y: 0 } });
+  });
+});
+
+describe('плавная камера: где не идёт и прыжки', () => {
+  it('окно Settings и окно построений — камера стоит (как классическая прокрутка)', () => {
+    place(web, MID); key(web, RIGHT);
+    const s0 = web.shell;
+    for (const s of [{ ...s0, windows: { settings: {} } } as unknown as ShellState, { ...s0, team: {} } as unknown as ShellState])
+      expect(shellCameraFrame(s, 16667, hitOf(web))).toBe(s); // число: кадр 60 Гц
+    keyUp(web, RIGHT);
+  });
+  it('карта провинции (F3) — камера стоит, скорости в ноль', () => {
+    place(web, MID); key(web, F3); web.tick(0); expect(web.shell.prov!.viewId).toBe(VIEW_MAP);
+    key(web, RIGHT); const v = run(web, 30, 16667); keyUp(web, RIGHT); // число: ½ с
+    for (const x of v) expect(x).toEqual(MID);
+    expect(web.shell.prov!.input!.smooth!.kv).toEqual({ x: 0, y: 0 });
+    web.shell = { ...web.shell, prov: setView(web.shell.prov!, VIEW_NEAR, ctxOf(web)) };
+  });
+  it('F2 (смена вида) — прыжок: камера как у setView, дробный остаток сброшен, дальше едет от новой камеры', () => {
+    place(web, MID); key(web, RIGHT); run(web, 7, 16667); keyUp(web, RIGHT); // число: полкадра разгона — остаток не ноль
+    const before = web.shell.prov!;
+    expect(before.input!.smooth!.sub.x).not.toBe(0);
+    const expected = setView(before, VIEW_FAR, ctxOf(web)).view;
+    key(web, F2); web.tick(0);
+    expect(web.shell.prov!.viewId).toBe(VIEW_FAR);
+    expect(view(web)).toEqual(expected); // прыжок не испорчен остатком
+    run(web, 1, 0);
+    expect(web.shell.prov!.input!.smooth).toMatchObject({ sub: { x: 0, y: 0 }, glide: { x: 0, y: 0 }, at: expected, viewId: VIEW_FAR });
+    web.shell = { ...web.shell, prov: setView(web.shell.prov!, VIEW_NEAR, ctxOf(web)) }; run(web, 60, 16667); // число: затухание
+  });
+  it('прыжок извне (вход, Load, entryCamera — камера переставлена) — остаток и скольжение сброшены, камера не сдвинута им', () => {
+    place(web, MID); key(web, DOWN); run(web, 5, 16667); keyUp(web, DOWN); // число: разгон
+    const c = web.shell.prov!, jumped = { ...c, view: { x: 2000, y: 1500 }, input: { ...c.input!, smooth: { ...c.input!.smooth!, kv: { x: 0, y: 0 }, mv: { x: 0, y: 0 }, glide: { x: 300, y: 300 }, sub: { x: 0.9, y: 0.9 } } } }; // число: камера и остаток
+    const r = provSmoothFrame(jumped, { x: 400, y: 300 }, 0, ctxOf(web)); // число: середина окна
+    expect(r.view).toEqual({ x: 2000, y: 1500 }); // число: та же камера
+    expect(r.input!.smooth).toMatchObject({ sub: { x: 0, y: 0 }, glide: { x: 0, y: 0 }, at: { x: 2000, y: 1500 } }); // число: то же
+  });
+  it('Ctrl+Tab — скольжение к выделенному: тот же путь, что у оригинала (mv + mv/2 + …), монотонно', () => {
+    const p = web.game!.state.save.game.realm.provinces.items[25].men[0]!; // число: провинция 25, племя игрока
+    const man = [...p.singles, ...p.groups.map(g => g.leader)].find(m => m.cur[0] > 0)!;
+    const cl = classic, pc = classic.shell.prov!;
+    for (const app of [web, cl]) {
+      place(app, MID);
+      app.shell = { ...app.shell, prov: { ...app.shell.prov!, selectedMen: [man.index], selSlots: [man.index] } };
+      key(app, TAB, CTRL);
+    }
+    const target = (() => { for (let i = 0; i < 40; i++) cl.tick(PROVINCE_FRAME_US); return view(cl); })(); // число: 40 кадров провинции
+    const path = run(web, 120, 16667); // число: 2 с
+    expect(Math.abs(target.x - MID.x) + Math.abs(target.y - MID.y)).toBeGreaterThan(100); // число: скольжение есть
+    expect(view(web)).toEqual(target);
+    for (let i = 1; i < path.length; i++) {
+      expect(Math.sign(path[i].x - path[i - 1].x) * Math.sign(target.x - MID.x)).toBeGreaterThanOrEqual(0);
+      expect(Math.sign(path[i].y - path[i - 1].y) * Math.sign(target.y - MID.y)).toBeGreaterThanOrEqual(0);
+    }
+    cl.shell = { ...cl.shell, prov: { ...pc, view: MID } };
+  });
+});
+
+describe('классический режим: прокрутка — прежняя (раз в кадр провинции, provScrollFrame)', () => {
+  it('стрелка: камера стоит между кадрами провинции, шаг 25, 37, 43, 46, 48, 49…; плавной камеры нет', () => {
+    place(classic, MID); key(classic, RIGHT);
+    const xs: number[] = [];
+    let f = classic.game!.state.screen.kind === 'province' ? classic.game!.state.screen.frames : 0, prev = view(classic).x, between = 0;
+    for (let i = 0; i < 60; i++) { // число: 1 с по 60 Гц
+      classic.tick(16667); // число: кадр 60 Гц
+      const sc = classic.game!.state.screen, fr = sc.kind === 'province' ? sc.frames : f, x = view(classic).x;
+      if (fr !== f) { xs.push(x - prev); prev = x; f = fr; } else if (x !== prev) between++;
+    }
+    keyUp(classic, RIGHT); for (let i = 0; i < 30; i++) classic.tick(16667); // число: затухание
+    expect(between).toBe(0);
+    expect(xs.slice(0, 7)).toEqual([25, 37, 43, 46, 48, 49, 49]); // число: шаги оригинала (research.md п. 1)
+    expect(classic.shell.prov!.input!.smooth).toBeUndefined();
+  });
+  it('веб-режим через сессию: камера двигается между кадрами провинции', () => {
+    place(web, MID); key(web, RIGHT);
+    let moved = 0, f = -1;
+    for (let i = 0; i < 60; i++) { // число: 1 с по 60 Гц
+      const x0 = view(web).x; web.tick(16667); // число: кадр 60 Гц
+      const sc = web.game!.state.screen, fr = sc.kind === 'province' ? sc.frames : -1;
+      if (fr === f && view(web).x !== x0) moved++;
+      f = fr;
+    }
+    keyUp(web, RIGHT); for (let i = 0; i < 30; i++) web.tick(16667); // число: затухание
+    expect(moved).toBeGreaterThan(30); // число: большинство кадров без кадра провинции
+  });
+  it('версия кадра (этап 19): в веб-режиме растёт каждый кадр, пока камера едет; в покое стоит', () => {
+    place(web, MID); web.tick(0); key(web, RIGHT);
+    for (let i = 0; i < 20; i++) web.tick(16667); // число: разгон
+    let bumps = 0, v = web.frameVersion();
+    for (let i = 0; i < 30; i++) { web.tick(16667); const nv = web.frameVersion(); if (nv !== v) bumps++; v = nv; } // число: ½ с
+    expect(bumps).toBe(30); // число: каждый кадр
+    keyUp(web, RIGHT); for (let i = 0; i < 60; i++) web.tick(16667); // число: затухание
+  });
+});

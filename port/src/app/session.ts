@@ -12,7 +12,7 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, ghostCell, manSelectOf, shellBoxFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, ghostCell, manSelectOf, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import { MODES, type ModeId, type ViewMode } from './web-mode.ts';
@@ -107,6 +107,7 @@ const shellKey = (s: ShellState): string => JSON.stringify(s, (k, v: unknown) =>
   if (k === 'ptrAnim') return (v as NonNullable<ShellState['ptrAnim']>).steps;
   if (k === 'accUs') return undefined;
   if (k === 'rep' || k === 'acc' || k === 'box') return undefined; // этап 38: счётчики повтора (input/repeat.ts)
+  if (k === 'smooth') return undefined; // этап 52: скорости и дробный остаток плавной камеры — видна только целая камера (view)
   return v;
 });
 
@@ -675,10 +676,13 @@ export class AppSession {
       // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
       // кадре (этап 21: scroll-1 ✅ ev=cam). Кадр ядра будет, если он уже в провинции и пришло время (provinceFrameDue).
       const due = sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
+      // этап 52: веб-режим — камера каждый такт (кадр браузера), не в кадр провинции; классика — в shellProvinceFrame ниже
+      const smooth = this.mode.smoothScroll;
+      if (smooth) this.shell = shellCameraFrame(this.shell, dtUs, this.hit());
       if (due && this.shell.team) this.shell = { ...this.shell, team: teamFrame(this.shell.team) }; // этап 32: окно построений — кадр цикла FUN_08180230 (мигание выделения лидера)
       if (due) { // этап 24: выезд боковой панели (0x40: панель и окно карты) — до прокрутки, звук slider3 — в этом кадре
         const sl = shellSlideFrame(this.shell);
-        this.shell = shellProvinceFrame(sl.state, this.frames, this.hit());
+        this.shell = shellProvinceFrame(sl.state, this.frames, this.hit(), smooth);
         this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit())); // этап 38, М1: повтор зажатой кнопки — кадр провинции
         for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
@@ -686,7 +690,7 @@ export class AppSession {
       const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
       const ev = this.game.runner.stepBy(dtUs);
       this.msgFrame(f0, from, work);
-      if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit()); // кадр после входа командой в этом такте
+      if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit(), smooth); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
       this.realmFrame(); // этап 40, кусок Б: кадр карты Realm — подсветка под курсором
