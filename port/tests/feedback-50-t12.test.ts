@@ -150,6 +150,12 @@ describe('п. 12: остаток трубы — где исполняется, �
     app.tick(FRAME);
     expect(workersOf(prov(app))).toEqual([794]); // число: первый кадр входа — «+» исполнен
   }, 300_000);
+  it.skipIf(!existsSync(join(REC, 'start.tsg')))('в Realm команда — мимо трубы, ядру сразу (труба — только у экрана провинции)', async () => {
+    const app = await plusEscape();
+    const sent = spy(app);
+    (app as unknown as { act(a: { type: 'command'; command: Command }): void }).act({ type: 'command', command: { type: 'menOrder', tribe: 0, province: HOME, men: [], order: 'stop', code: 0x14 } as unknown as Command }); // число: труба 0x14 (Stop)
+    expect(sent).toEqual(['menOrder']);
+  }, 300_000);
   it.skipIf(!existsSync(join(REC, 'start.tsg')))('загрузка партии — остаток трубы прошлой партии отброшен ❓', async () => {
     const app = await plusEscape();
     click(app, center(app.lay.realm.find(b => b.id === 'exit')!.rect)); app.tick(0); // Exit → окно подтверждения
