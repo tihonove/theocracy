@@ -7,5 +7,7 @@
   настраиваются в `port/src/app/web-mode.ts`.
 - Лаборатория (`/`) и все тесты — классический режим; e2e прежних этапов — классика через `VITE_PLAY_MODE=classic` в
   playwright-конфигах; новый e2e веб-режима — `tests/e2e/scroll-web-game.spec.ts` (`/play.html?web`, проект `dev`).
-- Тесты этапа: `npx vitest run tests/smooth-camera.test.ts tests/smooth-camera-sim.test.ts tests/web-mode.test.ts`;
+- Тесты этапа: `npx vitest run tests/smooth-camera.test.ts tests/smooth-camera-sim.test.ts tests/web-mode.test.ts tests/terrain-cache.test.ts`;
   мутации — `python3 stages/52-smooth-scroll/src/mutate.py` (из корня); замер — `out/research.md`, п. 6.
+- Кэш земли (кусок 3) выключается для сравнения `TERRAIN_CACHE.on = false` (`port/src/view/province/terrain-cache.ts`);
+  разница видна только во времени кадра: замер — research.md п. 6, профиль — `PROFILE_MODE=web node --import … profile-render.ts <метка>`.
