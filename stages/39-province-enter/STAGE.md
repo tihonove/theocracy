@@ -111,4 +111,4 @@
   (кто пишет байт типа — не найдено, `core/placemen.ts` шапка); касается `placemen.ts cellTools`, сетки боя (`combat/grid.ts`
   buildType) и, вероятно, ходьбы в рамке. Не чинилось (вход — вне этапа 41).
 - **От этапа 50 (2026-12-02):** пометка ❓ «эталон ≈ 30 кадров/с, порт 12» в `out/assumptions.md`, `assumptions-a.md`, `assumptions-c.md` закрыта: 12 верно (`cProvince::Do` спит до 83 333 мкс; 30 — артефакт `out/run --speed 1`) — `stages/50-province-enter-2/out/feedback-14.md`. Вывод «лесопилка полна» для 976 (c/walk) неверен: его перенаправил DispatchCarriersFor — `feedback-13.md`.
-
+- 2026-12-02, от этапа 51 (кусок Р, `stages/51-verify-tails-2/out/part-r-frame.md`): запись этапа 41 про «рамку края мира и тип клетки людей» **закрыта**: тип cManDiamond = байт карты (FUN_08149310), порт был верен; рамка решалась неверно — FUN_081d7e40 ИЛИ-т миссии (keepsBattle, 0x2b), исправлено в `core/step.ts hostilesAtEntry` (87a25d2a) ✅ b-m8 60 из 60, b-m7 92 из 92. Шапку `core/placemen.ts` можно поправить.

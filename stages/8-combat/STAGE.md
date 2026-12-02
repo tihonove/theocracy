@@ -423,4 +423,8 @@
   (`BattleHooks.allow`, `surrenderLoser`, `originalCombat(gate)`; слоты 13/14 — шаг 16 cProvince::Do) ✅ b-m11w (жрец при М11
   не сдаётся). Тесты `tests/b41-missions.test.ts`.
 - **От этапа 50 (2026-12-02), находка валидатора:** в `combat/enter.ts` две строки этапа 34 не прикрыты тестами (мутации выживают, обе достижимы): стр. 265 `enterEmu` — вход вне реального режима без отказа «враги + постройка-выход»; стр. 247 — вход без проверки пути. Подробности — `stages/50-province-enter-2/out/validation.md`, V12, V36. Ещё от этапа 50: `combat/grid.ts moveInGrid` не обновляет подклетку +0xf8 (у оригинала cProvince::Step ставит).
-
+- 2026-12-02, от этапа 51 (кусок Р): `combat/battle.ts battleFrame` — флаг боя в кадре ИЛИ-т MissionList_AnyKeepsBattle и 0x2b с нерешённой миссией (FUN_081d7e40(this, 0)); `combat/index.ts` — `MissionGate.keepsBattle/allDone`. Бой в провинциях миссий начинается с кадра входа, кончается через 50 кадров после исхода. Коммит 2d339ca6.
+- 2026-12-02, от этапа 51 (кусок Т): `combat/fog.ts` (новый) — `fogFrame` (шов живого тумана), `fogInput` (радиус как Man_UpdateVision), регистрация в `combat/index.ts`. Коммит 5f2688bd.
+- 2026-12-02, от этапа 51 (кусок Я): `combat/move.ts tryStep` зовёт `setInForest` — шаг в лес ставит hideTime := 1 в том же шаге (cProvince::vslot34 0x81d20c0) ✅ ya-m2 (91baad2e); `combat/jaguar.ts jaguarUnseen` — живой туман (`fogNow`), `combat/frame.ts moveCtx.buildingMask` (a8e76024).
+- 2026-12-02, от этапа 51 (кусок Э): `combat/tactics-ops.ts` — реализация шва `BattleOps.transferTribeMen` (`capture.ts transferTribe(c, from, to, chain)`): Emulate изнутри — не-бойцы побеждённого рабы, лама — лама ✅ e-win, e-lose. Коммит ad4fcecf. Этап 17 — то же.
+- 2026-12-02, от этапа 51 (кусок К): `app/combat-view.ts` — `walldestruct.sp0` в `combatFiles`. Коммит d17d60f1.
