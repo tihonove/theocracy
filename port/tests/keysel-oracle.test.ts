@@ -74,6 +74,7 @@ describe('выбор по касте клавишами: кадры эталон
     for (const s of steps()) {
       const k = keyOf(s.keys);
       key(app, k.code, k.qualifier);
+      app.tick(83_334); // число: кадр провинции — этап 50 (п. 12): выделение — трубой, показ (панель, указатель) — с кадра
       if (!s.png) continue;
       const f = await sideFrame(app.panelCtx()!, { open: true, child: 'men' });
       const d = diffArea(f, png(join(DIR, s.png)), SIDE_AREA);

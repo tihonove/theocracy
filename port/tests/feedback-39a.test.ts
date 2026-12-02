@@ -143,7 +143,14 @@ describe('строка 9: расстановка при входе — FUN_081ca
     const after = read(s39(`${run}/after.tsg`)), meta = existsSync(s39(`${run}/meta.json`)) ? JSON.parse(readFileSync(s39(`${run}/meta.json`), 'utf8')) : null;
     if (!after || !meta) return;
     const app = await loadAndEnter(xBytes(st));
-    frames(app, meta.fEsc - meta.fEnter); // число: кадров между входом и Escape у эталона
+    // кадров в провинции — по трассе (этап 50, п. 13): последний кадр, где все люди ещё в реальном режиме (cMan +0x94 = 1;
+    // следующий — уже после ChangeToEmuMode). meta.fEsc − meta.fEnter (124) — кадры скрипта съёмки, не провинции: при нём выход
+    // попадал в простой 976 (s3; 1636 — s6) между касанием склада 468 (кадр 123) и новым приказом к 629 (кадр 128, ✅ трасса
+    // mode 6/13 → 1/3) — сходилось только при старом ходе порта (приказы без ворот cMan::Process)
+    const rows = readFileSync(s39(`${run}/trace.jsonl`), 'utf8').trim().split('\n').map(l => JSON.parse(l) as { f: number; men?: Record<string, { realMode: number }> })
+      .filter(r => r.men && r.f > 0);
+    const last = rows.filter(r => Object.values(r.men!).every(m => m.realMode === 1)).pop()!.f;
+    frames(app, last - 1); // число: после входа порт уже в кадре 1 провинции
     await leave(app);
     expect(diff(prov(app), after)).toEqual([]);
   }, 180_000);

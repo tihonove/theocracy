@@ -105,7 +105,7 @@ describe('строка 10: строители и носильщики после
     click(app, PLACE); app.game!.runner.stepBy(0);
     const b = schoolOf(prov(app));
     click(app, SITE);
-    for (let k = 0; k < FB37_BUILDERS; k++) press(app, MIB_ADD);
+    for (let k = 0; k < FB37_BUILDERS; k++) { press(app, MIB_ADD); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
     app.game!.runner.stepBy(0);
     const builders = allMen(prov(app)).filter(m => m.workBuilding === b.index).map(m => m.index);
     expect(builders.length).toBe(FB37_BUILDERS);

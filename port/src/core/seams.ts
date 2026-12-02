@@ -25,10 +25,14 @@ export interface SimContext {
   readonly terrain?: (province: number) => ProvinceTerrain | null;
   /** Шаг к цели настоящим поиском пути (шов модуля боя CombatModule.stepToward, этап 8) — для модулей, которые водят
    *  людей сами (экономика: носильщики, походы работников). Нет — свой жадный шаг. */
-  readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal) => number | null;
+  readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal, arrive?: StepArrive) => number | null;
   /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
    *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
   readonly manOrdered?: (man: Man) => boolean;
+  /** Длина анимации (endFrame +0x121, FUN_0809bef0: строк .idx касты по shape +0xb1 и doing) — шов модуля боя
+   *  CombatModule.animLength (таблица анимаций у него), этап 50: ворота логики cMan::Process у людей экономики. Нет — 1
+   *  (анимация кончается каждый кадр, логика идёт каждый кадр). */
+  readonly animLength?: (man: Man, doing: number) => number;
   /** На человека провинции есть ссылки живых в памяти (manRefs ≠ 0; шов CombatModule.referenced, этап 20). Нет — ссылок нет. */
   readonly manReferenced?: (s: GameState, province: number, man: number) => boolean;
   /** Сколько ссылок cManREF на человека провинции держат узлы ИИ (cAIMan боевого ИИ, +0xc; шов AiModule.refCount, этап 26).
@@ -61,6 +65,12 @@ export interface SimContext {
    *  постройки, true; нет — false. Для cProvince::EnterBuilding vslot35 вне реального режима (выход из провинции,
    *  ChangeToEmuMode — модуль боя; этап 39). Нет — места не считаются. */
   readonly addMan?: (s: GameState, province: number, b: Building, m: Man) => boolean;
+  /** cBuilding::GetLeavingPos FUN_081b4360 (шов экономики EconomyModule.leavingPos): место выхода человека `m` из постройки `b`
+   *  открытой провинции — по порядку мест выхода типа, предпочтение — клетка до входа; выбранное уходит в конец порядка.
+   *  null — места нет (остаётся внутри). `push` — FUN_0809c070 «отойти»: человеку на первом по порядку занятом месте (клетка,
+   *  направление места | 1), во время перебора. Для cProvince::LeaveBuilding vslot36 в реальном режиме (модуль боя; этап 50).
+   *  Нет — модуль боя ищет место сам (первое свободное у клетки человека). */
+  readonly leavingPos?: (s: GameState, province: number, b: Building, m: Man, push?: (at: ManCell, dir: number) => void) => ManCell | null;
 }
 
 /** Клетка людей. */
@@ -108,6 +118,9 @@ export interface BattleOps {
   placeMan(leader: Man, x: number, y: number): number;
   /** Man_Die + Man_Vaporize. */
   kill(m: Man): void;
+  /** FUN_0809c070: стоящему в клетке `at` (Rest/Guard, status 0xd) — отойти в соседнюю свободную по направлениям dir, dir+2…
+   *  (FUN_081b4360 при выходе из постройки; этап 50). Нет — никто не отходит. */
+  pushAside?(at: ManCell, dir: number): void;
   /** prov.vslot36 (выйти из здания сразу) / prov.vslot35 (войти сразу; false — не вошёл). */
   leaveBuilding(m: Man): void;
   enterBuilding(m: Man, b: Building): boolean;
@@ -264,8 +277,13 @@ export interface SpellBody {
 /** Числа tribe%d.dsc по порядку файла (@loaders/formats/dsc.ts TRIBE_FIELDS): [25] — мир за провинцию, [26] — союз. */
 export type TribeDescr = readonly number[];
 
-/** Цель шага: клетка людей или здание (хэндл Building.index). */
-export type StepGoal = { x: number; y: number } | { building: number };
+/** Цель шага: клетка людей или здание (хэндл Building.index). `order` — цель выдана в этом кадре приказом (Man_CmdToBuilding,
+ *  FUN_080a85d0): прежний путь сброшен, запрос заново, даже если цель та же (этап 50). */
+export type StepGoal = ({ x: number; y: number } | { building: number }) & { order?: true };
+/** Шаг в след целевой постройки (TryStep FUN_0809c890, status 2): модуль, который водит человека, решает сам — коснуться
+ *  (носильщик), войти (prov.vslot35) или отказ; true — вошёл (TryStep 1: шаг удался), false — нет (TryStep 0: WalkToTarget
+ *  считает это упором — unk_164 + 1). Этап 50. */
+export type StepArrive = () => boolean;
 /** Ответ stepToward «стоять в этом кадре» (ждёт путь, поворачивается, упёрся). Направление 0…7 — шагнуть; −1 — дошёл
  *  (точка); null — шов не может (нет карты). */
 export const STEP_WAIT = -2; // число: код ответа шва (не направление 0…7 и не −1)
@@ -313,6 +331,8 @@ export interface EconomyModule extends SimModule {
   takeWorker?(s: GameState, province: number, b: Building, m: Man, cells: EnterCells, ctx: SimContext): boolean;
   /** cBuilding::vslot7 (AddMan): есть место (menInside < room) — в список людей постройки, true. Нет — ядро не впускает. */
   addMan?(s: GameState, province: number, b: Building, m: Man, ctx: SimContext): boolean;
+  /** cBuilding::GetLeavingPos FUN_081b4360 (места выхода типа постройки; см. SimContext.leavingPos). Нет — модуль боя ищет сам. */
+  leavingPos?(s: GameState, province: number, b: Building, m: Man, ctx: SimContext, push?: (at: ManCell, dir: number) => void): ManCell | null;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;
@@ -336,9 +356,11 @@ export interface CombatModule extends SimModule {
    *  людей списков провинции (до удаления ufoList и экономики выхода). Нет — ничего. Этап 26. */
   provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
   /** Шаг к цели настоящим путём для чужого модуля (SimContext.stepToward): см. StepGoal, STEP_WAIT. Нет — нет шва. */
-  stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext): number | null;
+  stepToward?(s: GameState, province: number, man: Man, goal: StepGoal, ctx: SimContext, arrive?: StepArrive): number | null;
   /** Человек занят приказом боя (SimContext.manOrdered). */
   ordered?(man: Man): boolean;
+  /** Длина анимации человека (SimContext.animLength, этап 50). */
+  animLength?(man: Man, doing: number): number;
   /** Ссылки живых на человека провинции (SimContext.manReferenced): призрак со ссылками не удаляется. */
   referenced?(s: GameState, province: number, man: number): boolean;
   /** Люди провинции для заклинаний (SimContext.spellBody, этап 9). Нет карты — null. */

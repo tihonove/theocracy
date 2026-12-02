@@ -2,6 +2,7 @@
 // движение, поиск пути, приказы Move/MoveToBuilding/Leave/Stop/Guard и кадр людей провинции (кусок Г); бой в кадре, конец боя, захват, капитуляция, отряд и строй, предметы — кусок Д.
 import type { CombatModule } from '../core/index.ts';
 import { combatFrame, ordered, spellBody, stepToward } from './frame.ts';
+import { animLength } from './move.ts';
 import { combatCommand } from './orders.ts';
 import { teamCommand } from './team.ts';
 import { dragonCommand } from './dragon.ts';
@@ -13,7 +14,7 @@ import type { MissionGate } from './battle.ts';
 /** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
 export function originalCombat(gate?: MissionGate): CombatModule {
   const allow = (s: Parameters<MissionGate['autoBattle']>[0], p: number) => (gate ? { allow: { autoBattle: () => gate.autoBattle(s, p), surrender: () => gate.surrender(s, p) } } : {});
-  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx, {}, allow(s, p)), stepToward, ordered, spellBody, battleOps, referenced: referencedIn, ...enterHooks, command: (s, c, ctx) => dragonCommand(s, c, ctx) || teamCommand(s, c, ctx) || combatCommand(s, c, ctx) };
+  return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx, {}, allow(s, p)), stepToward, ordered, animLength, spellBody, battleOps, referenced: referencedIn, ...enterHooks, command: (s, c, ctx) => dragonCommand(s, c, ctx) || teamCommand(s, c, ctx) || combatCommand(s, c, ctx) };
 }
 
 export * from './castes.gen.ts';
@@ -50,4 +51,5 @@ export * from './tactics-ops.ts';
 export { holders, refCount, referencedIn, swapRefs, noteRangeAttacker, clearRangeAttacker } from './refs.ts';
 export * from './enter.ts';
 export * from './team.ts';
+export * from './stay.ts';
 export * from './animufo.ts';

@@ -71,8 +71,9 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
       if (e.type === 'provinceOwner') mods.missions.ownerChanged?.(s, e.province, e.from, e.to, ctx); // Province_ChangeOwner 0x81d68c1 → миссии
     },
     dispatch: c => { applyCommand(s, c, mods, ctx); },
-    stepToward: mods.combat.stepToward ? (st, p, m, g) => mods.combat.stepToward!(st, p, m, g, ctx) : undefined,
+    stepToward: mods.combat.stepToward ? (st, p, m, g, a) => mods.combat.stepToward!(st, p, m, g, ctx, a) : undefined,
     manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
+    animLength: mods.combat.animLength ? (m, d) => mods.combat.animLength!(m, d) : undefined, // этап 50: ворота cMan::Process у экономики
     manReferenced: mods.combat.referenced ? (st, p, m) => mods.combat.referenced!(st, p, m) : undefined,
     aiRefs: mods.ai.refCount ? (st, p, m) => mods.ai.refCount!(st, p, m) : undefined,
     spellBody: mods.combat.spellBody ? (st, p) => mods.combat.spellBody!(st, p, ctx) : undefined,
@@ -80,6 +81,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     tribeForms: world?.tribeForms ? t => world.tribeForms!(t) : undefined,
     provinceAi: mods.ai.provinceFrame ? (st, p) => mods.ai.provinceFrame!(st, p, ctx) : undefined,
     addMan: mods.economy.addMan ? (st, p, b, m) => mods.economy.addMan!(st, p, b, m, ctx) : undefined, // этап 39: vslot7 при выходе
+    leavingPos: mods.economy.leavingPos ? (st, p, b, m, push) => mods.economy.leavingPos!(st, p, b, m, ctx, push) : undefined, // этап 50: FUN_081b4360
   };
   (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;

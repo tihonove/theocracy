@@ -23,6 +23,7 @@ import type { Resources } from '../resources.ts';
 import { buildingImagePos, buildingRect } from './buildings.ts';
 import type { Pt, Rect } from './geometry.ts';
 import { BLD_ANIM_CLASSES, MASTER_BY_RESOURCE, type BldAnimClass } from './anim-tables.gen.ts';
+import { insideCountOf } from '../../core/index.ts';
 
 /** Функции слотов vtable (адреса — anim-tables.gen.ts BLD_ANIM_CLASSES). */
 const F = {
@@ -141,7 +142,7 @@ export function layerEnabled(b: Building, k: number, casteOf: CasteOf, env?: Bld
   const b2 = g[0] + g[1], b3 = b2 + g[2], b4 = b3 + g[3];
   const doneFixed = (): boolean => (!!g[2] && k >= b2 && k < b3) || (!!g[3] && k >= b3 && k < b4); // группы 2, 3 — всегда
 
-  if (C.s6 === V6.scroll) return b.workers.length > 0; // 0x82e7b60: хоть кто-то внутри
+  if (C.s6 === V6.scroll) return insideCountOf(b) > 0; // 0x82e7b60: хоть кто-то внутри
   if ((V6.always as readonly string[]).includes(C.s6)) return true;
   if ((V6.never as readonly string[]).includes(C.s6) || (V6.noLayers as readonly string[]).includes(C.s6)) return false;
   if ((V6.mines as readonly string[]).includes(C.s6)) { // 0x827d4b0 / 0x8285370 / 0x8286090

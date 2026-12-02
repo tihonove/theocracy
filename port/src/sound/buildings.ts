@@ -4,6 +4,7 @@
 
 import { BUILDING_TYPES, provinceStock, type Building, type Province } from '../core/index.ts';
 import { BUILD, BUILDINGS } from './table.gen.ts';
+import { insideCountOf } from '../core/index.ts';
 
 export type BuildingClass = (typeof BUILDINGS)[string];
 
@@ -19,7 +20,7 @@ export function buildingClass(type: number): BuildingClass {
 export const demolished = (b: Building): boolean => b.unkB9 !== 0;
 
 /** Людей внутри — непустые ячейки workers (vslot55 считает их в каждой ветке) 📖; у ядра список — только занятые. */
-export const insideCount = (b: Building): number => b.workers.length;
+export const insideCount = (b: Building): number => insideCountOf(b);
 
 /**
  * cBuilding::vslot61 0x81b5b50 📖: при стройке — assignedMen строителей (BUILD.builders: 25, 8) ≠ 0; иначе не снесена и vslot62 класса:

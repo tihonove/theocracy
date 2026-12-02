@@ -8,6 +8,7 @@ import { C, DOING, R } from './ids.ts';
 import { isDemolished, masterCasteOf, specOf, roomOf } from './buildings.ts';
 import { FOOD_MAX } from './formulas.ts';
 import type { Params } from '../core/index.ts';
+import { addToSlots, removeFromSlots } from '../core/index.ts';
 
 /** Жив: HP > 0 и не «умирает» (2) и не призрак (10) — проверка, повторённая всюду в коде (Man_AddHP 0x80988c0 и др.) 📖. */
 export const alive = (m: Man): boolean => m.cur[0] > 0 && m.doing !== DOING.dying && m.doing !== DOING.ghost;
@@ -93,8 +94,7 @@ export function leaveBuildingClosed(p: Province, m: Man): void {
   const b = buildingByIndex(p, m.building);
   if (!b) return;
   m.voidPosReason = VOID_REASON.fromBuilding; m.unk100 = b.index; m.x = NO_POS; m.y = NO_POS;
-  const i = b.workers.indexOf(m.index);
-  if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
+  if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; // FUN_081b4220: слот — дыра (этап 50, п. 16)
   m.building = 0;
 }
 
@@ -202,7 +202,7 @@ const BYTE_FF = 0xff; // число: cMan::cMan пишет +0x1fe/+0x202 = 0xfff
  *  здания), +0xe9 = хэндл 📖. */
 export function putInBuilding(b: Building, m: Man): void {
   m.building = b.index;
-  if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+  if (!b.workers.includes(m.index)) { addToSlots(b, m.index); b.menInside++; }
 }
 
 /** Причины «нет места» (+0xfc): 0 родился, 1 из Realm, 2 вышел из здания (Fatal «cVoidPosReason») 📖. */

@@ -2,7 +2,7 @@
 // в части движения. Порядок шагов кадра — каркасом; шаги боя (флаг боя, снаряды и заклинания, боевой ИИ, капитуляция,
 // осмотр) — точки расширения куска Д (хуки MoveHooks и пометки «кусок Д» ниже). Пометки: ✅ / 📖 / ❓.
 
-import { IS_LEADER_CASTE, rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepGoal } from '../core/index.ts';
+import { IS_LEADER_CASTE, rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepArrive, type StepGoal } from '../core/index.ts';
 import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
 import { captureBuilding } from './capture.ts';
 import { pickUp } from './pickup.ts';
@@ -14,7 +14,7 @@ import {
 } from './fight.ts';
 import { isEnemyTribe, REVEAL_FRAMES } from './fighter.ts';
 import { updateVision } from './formulas.ts';
-import { dirTo, manAt, step } from './grid.ts';
+import { dirTo, freeCell, inFootprintOf, manAt, step } from './grid.ts';
 import { itemsTick, type ItemWorld } from './items.ts';
 import { FLAGS, lookAll, resetLooks, serviceLooks } from './look.ts';
 import { ufoFrame } from './missiles.ts';
@@ -23,6 +23,8 @@ import { freshDragons } from './dragon.ts';
 import { bodyOf, castMode, chPriestLook, teleportMode } from './cast.ts';
 import { C_JAGUAR, jaguarFollow } from './jaguar.ts';
 import { CMD } from './orders.ts';
+import { mayStay } from './stay.ts';
+import { isFighter } from './formulas.ts';
 import { isAlive, type CombatEnv } from './fighter.ts';
 import { frameTick } from './formulas.ts';
 import { chPriestTimer, heroRegen, isHero, regenTick, shadowRegen } from './heroes.ts';
@@ -63,7 +65,8 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   const env: CombatEnv = envOf(s, ctx);
   const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, spells: ctx.spells, leaderOf: m => leaders.get(m) ?? null, relink,
     building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e),
-    aiRefs: ctx.aiRefs ? i => ctx.aiRefs!(s, province, i) : undefined, addMan: ctx.addMan ? (b, m) => ctx.addMan!(s, province, b, m) : undefined };
+    aiRefs: ctx.aiRefs ? i => ctx.aiRefs!(s, province, i) : undefined, addMan: ctx.addMan ? (b, m) => ctx.addMan!(s, province, b, m) : undefined,
+    leavingPos: ctx.leavingPos ? (b, m, push) => ctx.leavingPos!(s, province, b, m, push) : undefined };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
   (env as { die?: CombatEnv['die'] }).die = f => manDie(c, f.man);
@@ -175,6 +178,25 @@ function epilogue(c: MoveCtx, m: Man): void {
   }
 }
 
+/** cMan::Process, человек в постройке (0x80a1740…0x80a1863, после Man_ProcessUserCommand, BlindWander и сброса целей) 📖, ✅
+ *  c/hut-wait (этап 50, п. 10: солдат, вошедший в чужую хижину, выходит через кадр после конца анимации шага): vslot51 (у всех
+ *  классов 0) не держит; подчинённый (не командирская каста) с командиром — остаться можно, только если командир в той же
+ *  постройке или идёт в неё (mode 1, destBld +0x174); иначе и командир/одиночка — FUN_081b4140 «может ли остаться»
+ *  (stay.ts mayStay). Нельзя — FUN_080a8b60(this, 1): приказ «выйти» (userCmd 5, флаг +0xad), исполнит Man_ProcessUserCommand
+ *  в следующем кадре. Switch по mode не идёт. */
+export function inBuilding(c: MoveCtx, m: Man): void {
+  const b = c.building(m.building);
+  if (!b) return;
+  const leader = c.leaderOf(m);
+  if (leader && !IS_LEADER_CASTE[m.caste]) {
+    const lr = liveOf(leader);
+    const withLeader = (leader.building !== 0 && leader.building === m.building)
+      || (lr.rt.mode === MODE.toBuilding && lr.mv.destBuilding === m.building);
+    if (!withLeader) { liveOf(m).mv.userCmd = { cmd: CMD.leave, flag: true }; return; }
+  }
+  if (!mayStay(b, m, isFighter(fighterFor(c, m)), !!provLive(c.p).battle?.hostiles)) liveOf(m).mv.userCmd = { cmd: CMD.leave, flag: true };
+}
+
 /** cMan::Process 0x80a0c60 📖 (mechanics.md §4.1). */
 export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   if (m.doing === DOING.ghost) return;
@@ -199,7 +221,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   processUserCommand(c, m);
   blindWander(c, m); // Man_BlindWander, если ослеплён (0x80a15bd) — этап 27
   dropTargets(c, m);
-  if (m.building) return; // в здании: режимы не идут (vslot51, FUN_081b4140 ❓) — кроме приказа «выйти»
+  if (m.building) { inBuilding(c, m); return; } // в здании: режимы не идут — кроме приказа «выйти»
   const leader = c.leaderOf(m);
   // бой строем vslot17 (formation-fight.ts) — в ветках, где его зовёт cMan::Process: Move 0 и 1, AttackPerson 4, Guard 0xd,
   // Patrol 0 (у командира с подчинёнными; в Move 1 — у любого строевого) 📖 0x80a1960, 0x80a191f, 0x80a2411, 0x80a4a30, 0x80a60e6
@@ -295,7 +317,7 @@ export function spellBody(s: GameState, province: number, ctx: SimContext) {
 /** Шов экономики (SimContext.stepToward): работник идёт к цели настоящим путём — запрос в очереди, WalkToTarget с
  *  поворотами, ожиданием и объездом; шагает сам модуль экономики. Возврат: направление шага, −1 — дошёл (точка), STEP_WAIT
  *  — стоять в этом кадре; null — карты нет (жадный шаг экономики). */
-export function stepToward(s: GameState, province: number, m: Man, goal: StepGoal, ctx: SimContext): number | null {
+export function stepToward(s: GameState, province: number, m: Man, goal: StepGoal, ctx: SimContext, arrive?: StepArrive): number | null {
   const wait = STEP_WAIT;
   const g = gridFor(s, province, ctx.terrain);
   if (!g) return null;
@@ -309,7 +331,7 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
   // cWorker::vslot52 0x80b3000 📖: простой (mode 6, status 0xd) → Man_CmdToBuilding (mode 1) — цель выдаётся заново. Выданная
   // цель живёт в mode 1 (здание) / 0 (точка); mode 6 значит, что её сняли (Man_GoToWork → FUN_080aa400, напр. «стоп»: цель-точка
   // уже (−1, −1)) — выдать снова, а не искать путь к (−1, −1) в mode 6 (этап 20, combat-route-minus1)
-  if (mv.goalKey !== key || rt.mode === MODE.rest) {
+  if (goal.order || mv.goalKey !== key || rt.mode === MODE.rest) {
     clearRoute(mv); dequeue(c.p, m, true);
     mv.goalKey = key; mv.rsDir = 8; mv.findRouteCounter = 0; // число: rsDir 8 — нет
     rt.mode = bld ? MODE.toBuilding : MODE.move;
@@ -322,11 +344,27 @@ export function stepToward(s: GameState, province: number, m: Man, goal: StepGoa
   if (rt.status === STATUS.needRoute || rt.status === STATUS.needRouteBld || rt.status === STATUS.stand) {
     if (rt.status === STATUS.stand) rt.status = bld ? STATUS.needRouteBld : STATUS.needRoute;
     if (!needRoute(c, m)) return wait;
+    // cMan::Process mode 1 status 3 (mode 0 status 1): путь пришёл — status 2 (0) и break; идти — со следующего кадра 📖, ✅ a/s3,
+    // c/walk (этап 50, п. 13: status 3 → 2 через кадр, поворот — в кадре после)
     rt.status = bld ? STATUS.walkBld : STATUS.walk;
+    return wait;
   }
   let dir = -1;
-  // TryStep без переноса (шагает экономика): свободна или след цели — шаг; иначе обход у грубого пути
-  const r = walkToTarget(c, m, x => { if (!tryStep(c, x, false)) return false; dir = x.dir; return true; });
+  // TryStep без переноса (шагает экономика): свободна или след цели — шаг; иначе обход у грубого пути. След цели при `arrive` —
+  // решает экономика (FUN_0809c890: FUN_08250cd0 / FUN_08250d40 / vslot35); не вошёл — TryStep 0, упор (unk_164 + 1) 📖, ✅ a/s3
+  // (этап 50, п. 13: 1634 коснулся склада 468 в кадре 66 — 1636 за ним сразу перезапросил путь, а не ждал)
+  const b = bld ? c.building(goal.building) : null;
+  const r = walkToTarget(c, m, x => {
+    if (!tryStep(c, x, false)) return false;
+    const n = step(x.x, x.y, x.dir);
+    if (!arrive || !b || freeCell(c.g, n.x, n.y) || !inFootprintOf(c.g, b, n.x, n.y)) { dir = x.dir; return true; }
+    if (arrive()) return true;
+    // TryStep 0: коснулся (FUN_08250cd0 / FUN_08250d40) или не вошёл (vslot35 = 0) — Man_GoToWork (mode 6 status 0xd, цель стёрта)
+    // ✅ a/s3 after.tsg (этап 50: 976, коснувшись склада, при выходе входит в 629 — цель нового приказа, не в 468). Ключ цели
+    // остаётся: человека ведёт экономика (новый приказ — StepGoal.order)
+    goToWork(c, x); mv.goalKey = key;
+    return false;
+  });
   if (dir >= 0) return dir;
   if (r && !bld) return done();
   return wait;

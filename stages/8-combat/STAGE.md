@@ -422,3 +422,5 @@
   (takeItem: FUN_080a8120 + FUN_080a81f0) для наград миссий; `combat/battle.ts` — капитуляция спрашивает миссии провинции
   (`BattleHooks.allow`, `surrenderLoser`, `originalCombat(gate)`; слоты 13/14 — шаг 16 cProvince::Do) ✅ b-m11w (жрец при М11
   не сдаётся). Тесты `tests/b41-missions.test.ts`.
+- **От этапа 50 (2026-12-02), находка валидатора:** в `combat/enter.ts` две строки этапа 34 не прикрыты тестами (мутации выживают, обе достижимы): стр. 265 `enterEmu` — вход вне реального режима без отказа «враги + постройка-выход»; стр. 247 — вход без проверки пути. Подробности — `stages/50-province-enter-2/out/validation.md`, V12, V36. Ещё от этапа 50: `combat/grid.ts moveInGrid` не обновляет подклетку +0xf8 (у оригинала cProvince::Step ставит).
+

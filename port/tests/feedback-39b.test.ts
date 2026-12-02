@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppSession, slotPath } from '../src/app/session.ts';
-import { BUILDING_TYPES, readSave, type Building, type GameState, type Province, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, insideOf, readSave, type Building, type GameState, type Province, type SaveData } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { memoryStore } from '../src/platform/store.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
@@ -159,7 +159,7 @@ async function siteWithCarriers(): Promise<{ app: AppSession; site: Building }> 
   const site = provOf(app).buildings.find(b => b.type === typeId('School1'))!;
   click(app, SITE);
   expect(app.shell.prov!.selectedBuilding).toBe(site.index);
-  for (let k = 0; k < PLUS; k++) click(app, center(region(BLD_PANEL, MIB_ADD)!.rect));
+  for (let k = 0; k < PLUS; k++) { click(app, center(region(BLD_PANEL, MIB_ADD)!.rect)); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
   app.game!.runner.stepBy(0);
   return { app, site };
 }
@@ -181,6 +181,7 @@ describe('пункт 13а: снятие раба с работы сбрасыв�
     const c = waitCarrier(app, site);
     const s = screenOf(app, c);
     drag(app, { x: s.x - 24, y: s.y - 34 }, { x: s.x + 24, y: s.y + 12 });
+    app.tick(FRAME); // этап 50 (п. 12): выделение — трубой, показ (панель, указатель) — с кадра (Stop — кнопка показанной панели)
     expect(app.shell.prov!.selectedMen).toContain(c.index);
     const sel = [...app.shell.prov!.selectedMen];
     key(app, KEY_S);
@@ -262,20 +263,20 @@ describe('пункт 13г: кого берёт «+» касты (cVOBldMIB::Noti
     const picks: number[][] = [];
     for (let k = 0; k < ORACLE_PLUS3.length; k++) {
       click(app, center(region(MIB_ADD)!.rect));
-      app.game!.runner.stepBy(0);
+      app.tick(FRAME); // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра
       picks.push(allMen(provOf(app)).filter(m => m.workBuilding === school.index).map(m => m.index));
     }
     expect(picks.at(-1)).toEqual(ORACLE_PLUS3);
     if (existsSync(PLUS3)) expect(picks).toEqual(JSON.parse(readFileSync(PLUS3, 'utf8')).picks);
     frames(app, STUDY_WALK);
     expect([...school.workers].sort()).toEqual([...ORACLE_PLUS3].sort()); // ✅ inside15s
-    const first = school.workers[0];
+    const first = insideOf(school)[0];
     click(app, center(region(MIB_SUB)!.rect));
     frames(app, OUT);
     // «−» — первый в списке людей постройки (+0x94, порядок входа): у эталона вошёл первым 834, у порта — тот, кто дошёл первым
     // (путь и шаг — модуль боя ❓); расхождение — в scenarios-b.md
     expect(school.workers).not.toContain(first);
-    expect(school.workers.length).toBe(ORACLE_PLUS3.length - 1);
+    expect(insideOf(school).length).toBe(ORACLE_PLUS3.length - 1); // этап 50, п. 16: слоты с дырами — ушедший оставил 0
     click(app, center(region(TKHG)!.rect));
     frames(app, OUT);
     expect(school.workers).toEqual([]);
@@ -297,7 +298,7 @@ describe('пункт 13б: кнопка выхода всех (0xdb) — тру�
 
   it.skipIf(!existsSync(E37_SAVE00))('вводом: «+» ×3, «−», tkhg — в кадре tkhg 4 play button1 на сервере игры (двое внутри), как у эталона', async () => {
     const { app, region } = await schoolFromE37(true);
-    for (let k = 0; k < ORACLE_PLUS3.length; k++) click(app, center(region(MIB_ADD)!.rect));
+    for (let k = 0; k < ORACLE_PLUS3.length; k++) { click(app, center(region(MIB_ADD)!.rect)); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
     frames(app, STUDY_WALK);
     click(app, center(region(MIB_SUB)!.rect));
     frames(app, OUT);

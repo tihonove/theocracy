@@ -54,8 +54,8 @@ describe('страница игры (AppSession): провинция 25 ново
     expect(app.shell.screen).toBe('game');
     key(app, keyCodeOf('а', 'KeyF'), ALT);
     expect(sel()).toBe(SOLDIERS);
-    key(app, keyCodeOf('!', 'Digit1'), CTRL_SHIFT); // запомнить (команда manSetStore — на следующем такте)
-    await app.settled(); app.tick(0);
+    key(app, keyCodeOf('!', 'Digit1'), CTRL_SHIFT); // запомнить (команда manSetStore — трубой, в начале кадра провинции: этап 50, п. 12)
+    await app.settled(); app.tick(83_334); // число: кадр провинции
     key(app, keyCodeOf('г', 'KeyU'), ALT); // + рабы без работы
     expect(sel()).toBeGreaterThan(SOLDIERS);
     key(app, keyCodeOf('9', 'Digit9'));

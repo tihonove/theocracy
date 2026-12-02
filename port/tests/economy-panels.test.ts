@@ -230,6 +230,7 @@ function select(app: AppSession, building: number): void {
   const pr = app.shell.prov!;
   app.shell = { ...app.shell, prov: { ...pr, selectedBuilding: building, selectedMen: [], panel: true, slide: undefined, panels: { ...pr.panels!, side: { open: true, child: 'bld' } } } };
 }
+const FRAME = 83_334; // число: кадр провинции, мкс
 const PALACE_AT = { x: 320, y: 282 }; // число: храм (дворец) новой партии — targets.json panels-new этапа 14
 const BOSSBLD = BUILDING_TYPES.indexOf('Bossbld');
 
@@ -240,7 +241,7 @@ describe('кнопки панелей → команды экономики (eco
     const n = workersPanel(p, hut, C.Slave).assigned;
     const m = s.modules, base = { tribe: 0, province: PROV };
     expect(panelCommand({ type: 'assignMen', ...base, building: hut.index, caste: C.Slave, add: true }, s.state, m))
-      .toEqual([{ type: 'assignWorkers', ...base, building: hut.index, caste: C.Slave, count: n + 1 }]);
+      .toEqual([{ type: 'assignWorkers', ...base, building: hut.index, caste: C.Slave, count: n + 1, stop: true }]); // этап 50, п. 16: «+» — и Man_CmdStop(1) (труба 0x1d)
     // «−» (этап 37, замечание 18): труба 0x1c модулю боя — кого, решает mibDismissMan (cVOBldMIB::Notify 0x80e1f70)
     const out = mibDismissMan(p, hut, C.Slave);
     expect(out).not.toBeNull();
@@ -271,12 +272,24 @@ describe('кнопки панелей → команды экономики (eco
       ['bld-edu-31', () => ({ type: 'educate', tribe: 0, province: PROV, building: palace.index, caste: 31, count: palace.school!.educateCount })],
       ['bld-governor', () => ({ type: 'buyGovernor', tribe: 0, province: PROV, building: palace.index })],
     ];
+    // этап 50 (п. 12): «+» cVOBldMIB пишет в трубу — ядро получает команду в начале следующего кадра провинции, а кадр открытой
+    // провинции меняет и прочее (сравнить состояние с закрытой копией нельзя): у «+» сверяем команду, ушедшую ядру, и её итог
+    const r0 = app.game!.runner, send = r0.send.bind(r0), sent: Command[] = [];
+    r0.send = (c: Command) => { sent.push(c); send(c); };
     for (const [id, cmd] of steps) {
       const before = snap(app.game!.state), want = direct(before, app, [cmd(loadGame(before))]);
       const r = region(app, BLD_PANEL, id);
       expect(r, id).toBeDefined();
       click(app, center(r!.rect));
       app.tick(0);
+      if (id === 'mib-202') {
+        const a0 = palace.assignedMen[C.Slave];
+        expect(sent.filter(c => c.type === 'assignWorkers'), id).toEqual([]); // до кадра — в трубе
+        app.tick(FRAME);
+        expect(sent.filter(c => c.type === 'assignWorkers'), id).toEqual([{ ...cmd(loadGame(before)), stop: true }]); // «+» панели — и Man_CmdStop (этап 50, п. 16)
+        expect(palace.assignedMen[C.Slave], id).toBe(a0 + 1);
+        continue;
+      }
       expect(econ(app.game!.state) === econ(want), id).toBe(true);
       expect(econ(app.game!.state) === econ(loadGame(before)), `${id}: состояние изменилось`).toBe(false);
     }
@@ -420,14 +433,18 @@ describe('кнопки панелей → команды экономики (eco
       { type: 'menOrder', tribe: 0, province: PROV, men: [1], order: 'promote', code: 0x23 },
     ] as Command[]) (app as unknown as { act(a: { type: 'command'; command: Command }): void }).act({ type: 'command', command: c });
     app.tick(0);
+    expect(unhandled(app).map(e => e.command.type)).toEqual([]); // этап 50 (п. 12): обе — трубой, ждут кадра провинции
+    expect(econ(app.game!.state) === econ(loadGame(before))).toBe(true);
+    app.tick(FRAME);
     expect(unhandled(app).map(e => e.command.type)).toEqual(['menOrder']);
+    expect(econ(app.game!.state) === econ(loadGame(before))).toBe(true); // и кадр с ними экономику не тронул
     expect(econ(app.game!.state) === econ(loadGame(before))).toBe(true);
   });
 
   it('заглушка экономики: щелчок → команда панели как есть (unhandled), числа пусты', async () => {
     const app = await play('economy=stub');
     click(app, PALACE_AT);
-    click(app, center(region(app, BLD_PANEL, 'mib-202')!.rect)); app.tick(0);
+    click(app, center(region(app, BLD_PANEL, 'mib-202')!.rect)); app.tick(FRAME); // этап 50 (п. 12): труба — до кадра провинции
     expect(unhandled(app).map(e => e.command.type)).toEqual(['assignMen']);
     expect(app.values()).toBe(STUB_VALUES);
     expect(app.panelCtx()!.values).toBe(STUB_VALUES);

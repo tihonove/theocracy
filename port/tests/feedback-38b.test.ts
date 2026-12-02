@@ -85,7 +85,7 @@ describe('М1: «+/−» раба cVOBldMIB — при нажатии и пов�
     expect(assigned(app)).toBe(0);
     const plus = center(bldRegion(app, MIB_ADD)!.rect);
     let atPress = -1;
-    expect(hold(app, plus, 0, FRAME, () => { app.tick(0); atPress = assigned(app); })).toBe(0);
+    expect(hold(app, plus, 0, FRAME, () => { app.tick(FRAME); atPress = assigned(app); })).toBe(0); // этап 50 (п. 12): сообщение нажатия — трубой, исполнено в начале кадра
     expect(atPress).toBe(1); // до правки — 0: сообщение шло при отпускании
     expect(assigned(app)).toBe(1); // отпускание — без второго
     let want = 1;
@@ -118,7 +118,7 @@ describe('М1: «+/−» раба cVOBldMIB — при нажатии и пов�
   it('кадры оболочки без кадра провинции повтор не двигают (кадр повтора — кадр провинции); ушли с кнопки — повтор стоит', async () => {
     const app = await atSchool();
     const plus = center(bldRegion(app, MIB_ADD)!.rect);
-    hold(app, plus, 40, 0); app.tick(0); // число: 40 кадров оболочки, ни одного кадра провинции
+    hold(app, plus, 40, 0); app.tick(FRAME); // число: 40 кадров оболочки, ни одного кадра провинции; затем кадр — сообщение нажатия из трубы (этап 50, п. 12)
     expect(assigned(app)).toBe(1);
     ev(app, { kind: 'move', ...plus });
     app.input({ kind: 'down', ...plus, button: 0 }); app.tick(0);

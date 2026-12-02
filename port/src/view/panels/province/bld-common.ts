@@ -21,6 +21,7 @@ import { hostilesPresent } from './hostiles.ts';
 import { BLD_CLASSES, CASTE_ICON_BG, CASTE_ICONS } from './tables.gen.ts';
 import { gadgetText } from './palace.ts';
 import { helpArea, helpText } from './help.ts';
+import { insideCountOf } from '../../../core/index.ts';
 
 declare module '../../../core/command.ts' {
   interface CommandMap {
@@ -48,7 +49,7 @@ export function menByIndex(p: Province): Map<number, Man> {
   return m;
 }
 /** Сколько людей внутри (непустые слоты +0x94; в сохранении — индексы людей). */
-export const insideCount = (b: Building): number => b.workers.length;
+export const insideCount = (b: Building): number => insideCountOf(b);
 
 /** Кнопки базы по правилу vslot6 подпанели: какие из tkhg / emp / dem видны. */
 export interface BaseRule { tkhg: boolean; emp: boolean; dem: boolean }

@@ -11,6 +11,7 @@ import { DIP_TRIBES, isKnown, isNeutral, noConsent } from './diplomacy.ts';
 import { alive, F, unitArmy, unitCross, unitTribe } from './model.ts';
 import { changeOwner } from './province.ts';
 import { countOut, destroy, addHp, type RealmCtx } from './units.ts';
+import { addToSlots } from '../core/index.ts';
 
 const MSG = { ownUnitArrived: 0xb, playerAttacks: 1, enemyCame: 0 } as const; // число: коды сообщений FUN_0806a170
 const VOID = 0xffff; // число: клетка «без места» (x = y = 0xffff, placemen.ts)
@@ -78,7 +79,7 @@ export function enterOwn(rc: RealmCtx, u: RealmUnit, p: Province, i: number): vo
     countOut(u, m, rc.params, rc.ctx);
     if (!alive(m)) return;
     m.x = VOID; m.y = VOID; m.building = tent.index; m.voidPosReason = IN_TENT; m.unk100 = 0;
-    tent.workers.push(m.index); tent.menInside++;
+    addToSlots(tent, m.index); tent.menInside++;
   };
   for (const gr of u.men.groups) { dst.groups.push(gr); for (const m of [gr.leader, ...gr.members]) enter(m); }
   for (const m of u.men.singles) { dst.singles.push(m); enter(m); }

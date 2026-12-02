@@ -52,6 +52,7 @@ import { FB37_STATES } from './feedback-37.ts';
 import { FB39A_STATES } from './feedback-39a.ts';
 import { FB39B_STATES } from './feedback-39b.ts';
 import { FB39C_STATES } from './feedback-39c.ts';
+import { FB50_STATES } from './feedback-50.ts';
 import { FB38B_STATES } from './feedback-38b.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
@@ -384,6 +385,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...FB39B_STATES, // этап 39, Б: states/built/feedback-39b.ts (палатка при смене владельца — 10; носильщики; выход всех)
   ...VERIFY41G_STATES, // этап 41, кусок Г: states/built/verify-41g.ts (чужие постройки у стройки — кольцо засветки; М11 — ключ у чужого)
   ...FB39C_STATES, // этап 39, В: states/built/feedback-39c.ts (выход: mode 3 — предмет, вместимость хижины; приказ и Escape в одном такте — стройка)
+  ...FB50_STATES, // этап 50, К: states/built/feedback-50.ts (солдат в чужой хижине выходит сам; вход экономики по местам)
 ];
 
 /** Число людей во всех провинциях игрока (для тестов и описаний). */
