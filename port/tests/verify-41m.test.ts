@@ -3,7 +3,7 @@
 // и part-файлах кусков (part-d-wall.md — правки карты, part-v-refs-magic.md — ягуар и vslot31).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { countFog, manIndexAllocator, manToCell, createManObject, type GameEvent, createRunner, editMap, FOG_BUILDING_VISION, maskFromFlags, type Building, type SpellBody, loadGame, mapEditsOf, menOf, patchMapArrays, resolveModules, rngInit, type GameState, type Man, type MapCellEdit, type Province, type ProvinceTerrain } from '../src/core/index.ts';
+import { countFog, PROVINCE_FRAME_US, stepInPlace, manIndexAllocator, manToCell, createManObject, type GameEvent, createRunner, editMap, FOG_BUILDING_VISION, maskFromFlags, type Building, type SpellBody, loadGame, mapEditsOf, menOf, patchMapArrays, resolveModules, rngInit, type GameState, type Man, type MapCellEdit, type Province, type ProvinceTerrain } from '../src/core/index.ts';
 import { originalSound } from '../src/sound/index.ts';
 import { ITEM, M, descrOf, liveMission, liveOf as missionsLive, mctx as slot, originalMissions } from '../src/missions/index.ts';
 import { wallUfoFrame } from '../src/missions/descr/m11.ts';
@@ -256,6 +256,25 @@ describe('M57: звук получает карту открытой прови�
     const i = W * E1.y + E1.x + (E1.y >> 1);
     expect(got!.tiles[i]).toBe(0x19e); // число: проход
     expect(got!.flags[i]).toBe(2); // число: тип 2
+  });
+});
+
+describe('V27: шов SimContext.terrain (step.ts) кладёт правки только на карту их провинции', () => {
+  // Вердикт валидатора, заход 1 (V27): правки карты — карта открытой провинции (core/mapedit.ts, FUN_08215c30 — стена М11,
+  // part-d-wall.md); у оригинала карта другой провинции — её собственный файл .map 📖. Потребитель карты чужой провинции в том же
+  // такте — ИИ (ai/toy.ts: ctx.terrain(i) провинции ИИ). Подмена `mapEditsOf(s, p)` → `s.mapEdits?.cells ?? []` — красная.
+  it('визит в 2 со стеной: terrain(2) — с правкой, terrain(7) — файл без правок', () => {
+    const s = start(), W = 0x30, H = 0x70, n = W * H + (H >> 1); // число: карта, накрывающая клетку пролома
+    const file = (): ProvinceTerrain => ({ w: W, h: H, flags: new Uint8Array(n).fill(5), tiles: new Uint16Array(n).fill(0x7f) }); // число: стена
+    s.screen = { kind: 'province', province: 2, accUs: 0, frames: 0 }; // число: провинция М11
+    editMap(s, 2, [E1]); // число: провинция М11
+    const mods = resolveModules({});
+    let own: ProvinceTerrain | null = null, other: ProvinceTerrain | null = null;
+    mods.combat = { ...mods.combat, provinceFrame: (_s, _p, ctx) => { own = ctx.terrain!(2); other = ctx.terrain!(7); } }; // число: М11 и провинция без правок
+    stepInPlace(s, { dtUs: PROVINCE_FRAME_US }, mods, selap(), { terrain: () => file() });
+    const i = W * E1.y + E1.x + (E1.y >> 1);
+    expect([own!.tiles[i], own!.flags[i]]).toEqual([0x19e, 2]); // число: проход, тип 2
+    expect([other!.tiles[i], other!.flags[i]]).toEqual([0x7f, 5]); // число: исходная стена файла
   });
 });
 

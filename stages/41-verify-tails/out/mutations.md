@@ -156,6 +156,28 @@
 | M121 | missions/descr/m11.ts:31 | клетки ключа — центр + 8 по направлениям (638c4158) | прежнее «±1 по x и y» | verify-41d-units «соседи нечётной строки» | убита |
 | M122 | missions/descr/m11.ts:50 | wallDown пишет карту (eb205531) | не писать | verify-41d-units «М12 +0x3c = 1» | убита |
 
+### Заход 2: мутации валидатора, выжившие в заходе 1, и соседние строки тех же проводок
+Проверено вручную (`sed` строки → прогон файла теста → `git checkout -- <файл>`); в конце `git diff -- port/src` пуст.
+
+| № | файл:строка | правка (коммит) | мутация | краснеет | итог |
+|---|---|---|---|---|---|
+| V28 | combat/index.ts:15 | surrender → слот 14 миссий (60ed88c0) | `surrender: () => true` | 41m-gate «провинция 28 (М3 активна)» | убита новым |
+| V28a | combat/index.ts:15 | то же | `surrender: () => false` | 41m-gate «провинция 25», «провинция 19», «28 без М3» | убита |
+| V28b | combat/index.ts:15 | то же | `gate.surrender(s, 19)` (не та провинция) | 41m-gate «провинция 28 (М3 активна)» | убита новым |
+| V28c | combat/index.ts:15 | autoBattle → слот 13 (60ed88c0) | `autoBattle: () => true` | 41m-gate «провинция 19», «28 (М3 активна)» | убита |
+| V28d | combat/index.ts:15 | то же | `autoBattle: () => false` | 41m-gate «провинция 25», «28 без М3» | убита |
+| V28e | combat/index.ts:15 | то же | `autoBattle: () => gate.surrender(s, p)` | 41m-gate «провинция 19» | убита |
+| V28f | combat/index.ts:15 | то же | `gate.autoBattle(s, 19)` | 41m-gate «провинция 25», «28 без М3» | убита |
+| V27 | core/step.ts:65 | terrain: правки только своей провинции (eb205531) | `mapEditsOf(s, p)` → `s.mapEdits?.cells ?? []` | 41m «V27: шов SimContext.terrain» | убита новым |
+| V27a | core/step.ts:65 | то же | `mapEditsOf(s, 2)` | 41m «V27» | убита новым |
+| V27b | core/step.ts:65 | SimContext.terrain с правками (= M58) | без `withMapEdits` | 41m «V27» (и late-missions m12) | убита |
+| V27c | core/step.ts:149 | вход снимает правки (= M59) | не снимать | verify-41d-units | убита |
+| V27d | core/step.ts:208 | выход снимает правки (= M60) | не снимать | verify-41d-units | убита |
+
+Новые тесты захода 2: `verify-41m-gate.test.ts` — «провинция 28 (М3 активна)» (слоты 13 и 14 = нет; М3 `descr/m03.ts`,
+cMission_Scroll) и «провинция 28 без активной М3» (оба да); `verify-41m.test.ts` — «V27: шов SimContext.terrain…» (такт
+`stepInPlace` в открытой провинции 2 со стеной М11: `ctx.terrain(2)` — с правкой, `ctx.terrain(7)` — файл без правок).
+
 Не мутировались (не поведение): типы и объявления (`core/seams.ts`, `missions/handler.ts`, `declare module`), экспорт
 (`core/index.ts`, `MAN_TO_CELL` в `placemen.ts`), комментарии. Перенос счёта тумана `view/province/fog.ts` → `core/fog.ts`
 (3c6b11fc) — построчно тот же код (сравнено diff'ом: отличия — параметры `mask` / `buildingVision` / `radius` / `fogOn` вместо

@@ -10,12 +10,13 @@ vi.mock('../src/combat/frame.ts', async importOriginal => ({ ...(await importOri
 
 const { combatFrame } = await import('../src/combat/frame.ts');
 const { REGISTRY } = await import('../src/registry.ts');
-const { allowAutoBattle, allowSurrender } = await import('../src/missions/index.ts');
+const { ACTIVE, M, allowAutoBattle, allowSurrender, mission, setFlag } = await import('../src/missions/index.ts');
 const { mctx, selap, start } = await import('./lib/missions.ts');
 
 type Allow = { autoBattle(): boolean; surrender(): boolean };
-function allowOf(prov: number): Allow | undefined {
+function allowOf(prov: number, setup?: (s: ReturnType<typeof start>) => void): Allow | undefined {
   const s = start(), mod = REGISTRY.combat!.original!();
+  setup?.(s);
   const fn = vi.mocked(combatFrame);
   fn.mockClear();
   mod.provinceFrame!(s, prov, mctx(s, selap()));
@@ -35,6 +36,19 @@ describe('капитуляция: реестр → модуль боя → ка�
   it('провинция 25 (миссий нет): оба разрешены', () => {
     const a = allowOf(25); // число: Halls of Freedom
     expect(a).toBeDefined();
+    expect([a!.autoBattle(), a!.surrender()]).toEqual([true, true]);
+  });
+  // V28 (вердикт валидатора, заход 1): слот 14 = «нет» должен доходить до кадра боя. М3 Hands of the Snake (провинция 28,
+  // descr/m03.ts: autoBattle false, surrender false — cMission_Scroll, слоты 13/14 📖; правка 60ed88c0, part-b-missions.md): при активной М3 игрок без
+  // бойцов не сдаётся (surrenderLoser: p[3] = 0 && allow.surrender()). Подмена `surrender: () => true` в combat/index.ts — красная.
+  it('провинция 28 (М3 активна): autoBattle — нет, surrender — нет (запрет сдачи доходит до кадра боя)', () => {
+    const a = allowOf(28, s => { setFlag(mission(s, M.scroll), ACTIVE, 1); }); // число: провинция М3
+    expect(a).toBeDefined();
+    expect(a!.autoBattle()).toBe(false);
+    expect(a!.surrender()).toBe(false);
+  });
+  it('провинция 28 без активной М3: оба разрешены (ответ — от миссий провинции, а не постоянный)', () => {
+    const a = allowOf(28); // число: провинция М3, миссия ещё не назначена
     expect([a!.autoBattle(), a!.surrender()]).toEqual([true, true]);
   });
 });
