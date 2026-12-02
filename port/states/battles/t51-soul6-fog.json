@@ -1,0 +1,13 @@
+{
+ "name": "t51/soul6-fog",
+ "description": "Этап 51 (кусок Т): Кр. 13: Soul6 — жрец в лесу (обзор 3), жертвы — чужие (племя 3) на виду и в тумане: узлы списка жертв. Смотреть: Load → 25 → выделить жреца №280 (в лесу, обзор 3), кнопка 5 — Soul6: «души» летят только к видимым жертвам.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-soul6-fog && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-soul6-fog/start.tsg",
+   "sha256": "9cc1f1a36946819e3f1520298e4285a05d792fccab6b1f2e985d69658329f485"
+  }
+ },
+ "prov": 25
+}

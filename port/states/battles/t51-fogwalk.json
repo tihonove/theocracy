@@ -1,0 +1,13 @@
+{
+ "name": "t51/fogwalk",
+ "description": "Этап 51 (кусок Т): Кр. 12: две чужие Mstore вплотную (42,86) и (43,88); жрец — единственный глаз — идёт мимо (139,234) → (112,300). Смотреть: Load → 25 → выделить жреца №280, F2, правый щелчок по клетке людей (112, 300) — жрец идёт мимо двух чужих Mstore (42,86) и (43,88).",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-fogwalk && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-fogwalk/start.tsg",
+   "sha256": "3dc4543582b93e259d8dc04555a1e25eedfc9ec435c3b586417f4cfdf1a2ca92"
+  }
+ },
+ "prov": 25
+}

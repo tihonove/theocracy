@@ -1,0 +1,13 @@
+{
+ "name": "t51/fogwalk3",
+ "description": "Этап 51 (кусок Т): Кр. 12: две чужие Mstore вплотную (40,104) и (41,106); жрец идёт (114,297) → (138,345). Смотреть: Load → 25 → выделить жреца №280, F2, правый щелчок по (138, 345).",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-fogwalk3 && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-fogwalk3/start.tsg",
+   "sha256": "d81e9084cb03df1973a52775d01d13f9b21f255261504e556d40255068d5268a"
+  }
+ },
+ "prov": 25
+}

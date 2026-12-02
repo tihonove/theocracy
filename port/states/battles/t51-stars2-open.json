@@ -1,0 +1,13 @@
+{
+ "name": "t51/stars2-open",
+ "description": "Этап 51 (кусок Т): Кр. 13: Stars2 на себя, жрец на траве (виден — 0): облако рисуется (опорная). Смотреть: Load → 25 → выделить жреца №280, кнопка 1 — Stars2: облако видно.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-stars2-open && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-stars2-open/start.tsg",
+   "sha256": "8f55ae252e3b5a8bf2c80762a3e97b974ee8809c6a835bc8b95409dd205f29dc"
+  }
+ },
+ "prov": 25
+}
