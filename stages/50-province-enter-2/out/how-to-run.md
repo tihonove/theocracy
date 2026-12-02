@@ -64,3 +64,24 @@ Escape → правый щелчок по 25 на карте Realm (вход). �
 - `cd port && npx vitest run tests/feedback-50-n13.test.ts tests/feedback-50-n16.test.ts tests/feedback-50-n.test.ts tests/feedback-50-states.test.ts tests/feedback-39c-oracle.test.ts tests/feedback-39a.test.ts --maxWorkers=2`
 - e2e: `cd port && E2E_PORT=5188 npx playwright test -c playwright.k50.config.ts` (п. 10 — К, п. 16 — Н).
 - Мутации: `python3 -I stages/50-province-enter-2/src/mutate_n.py . [id…]` (таблица — `out/mutations-n.md`).
+
+## Реализатор Т
+
+### П. 12 — кнопка и Escape в одном кадре («труба»)
+Кнопки панелей провинции («+»/«−» людей постройки, Stop, строй, заклинание, выход всех…) и клавиши групп теперь, как у
+оригинала, исполняются в начале следующего кадра провинции, а Escape их не отменяет — они исполнятся при следующем входе.
+Мышью на `/play.html`:
+1. Лаборатория → `view=play&state=built/fb50-pipe-school` → «Сохранить .tsg» → `/play.html` → «Открыть .tsg» → Load → слот 1 →
+   правый щелчок по 25.
+2. Щелчок по школе (School1 у дворца) — справа её панель.
+3. Навести на «+» раба и очень быстро — щелчок и сразу Escape (руками в один кадр 1/12 с попасть трудно; надёжно — e2e ниже,
+   там оба события в одной задаче браузера). В Realm школа ещё без нового ученика.
+4. Правый щелчок по 25 — в первом же кадре раб назначен и идёт к школе.
+Обычная игра выглядит как раньше: щелчок исполняется в ближайшем кадре (≤ 1/12 с). Два «+» в одном кадре назначают одного (как у
+оригинала).
+
+### Тесты
+- `cd port && npx vitest run tests/feedback-50-t12.test.ts tests/feedback-50-states.test.ts tests/feedback-39c-pipe.test.ts tests/feedback-39c-oracle.test.ts --maxWorkers=2`
+  (сценарий pipe12 A и B — кадры 1…236; остаток трубы при загрузке, новой партии; повтор зажатой «+»; что идёт трубой).
+- e2e: `cd port && E2E_PORT=5188 npx playwright test -c playwright.k50.config.ts tests/e2e/feedback-50-t-game.spec.ts`.
+- Мутации: `python3 -I stages/50-province-enter-2/src/mutate_t.py . [id…]` (таблица — `out/mutations-t.md`).
