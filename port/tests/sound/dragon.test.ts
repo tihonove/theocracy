@@ -25,8 +25,11 @@ const src: StateSource = {
 };
 const cat = buildCatalog(readOracleDescs());
 const PROV = 43; // число: провинция М6
-/** Камера ближнего вида над путём дракона dragon-m6 (заход из (3565,2247), атака у (3125,1973) — этап 23, своё для показа). */
-const CAM: SoundListener = { view: 0, x: 2950, y: 1827, w: 800, h: 546 }; // число: камера и окно 800×546
+/** Камера ближнего вида над путём дракона dragon-m6 (своё для показа): заход из (2483,1573), атака у (2923,1847). До этапа 51
+ * путь был другой — заход (3565,2247), атака (3125,1973), камера (2950,1827): в провинции 0x2b при нерешённых миссиях
+ * FUN_081d7e40 считает врага (FUN_0820f240 == 0) → бой с первого кадра → Man_GoToWork, люди идут иначе, и дракон заходит
+ * на них с другой стороны (stages/51-verify-tails-2/out/part-r-frame.md, «Доработка: звук дракона»). */
+const CAM: SoundListener = { view: 0, x: 2303, y: 1437, w: 800, h: 546 }; // число: камера и окно 800×546 (центр (2703,1710) — между заходом и атакой)
 const DATTACK = 'data/sounds/events/dattack.wav', DRAGON = 'data/sounds/events/dragon.wav', DDEATH = 'data/sounds/events/ddeath.wav';
 const vol = (x: number, y: number) => positional(x, y, POSITIONAL.dragon, CAM);
 
@@ -113,7 +116,8 @@ describe('дракон на настоящем бое (dragon-m6, камера �
     const f = { listener: CAM, terrain: () => null };
     const frame = (events: GameEvent[], x: number, y: number) => { d.x = x; d.y = y; sc.frames++; snd.play(events, st); snd.frame!(st, 0, f); };
     const ev = (action: 'hide' | 'die', x: number, y: number, sound: 'dattack' | 'ddeath'): GameEvent => ({ type: 'dragon', province: PROV, action, x, y, sound });
-    const P = [[3300, 2100], [3320, 2110], [3340, 2120], [3360, 2130], [3380, 2140]] as const; // число: места, пикс. (своё)
+    const cx = CAM.x + (CAM.w >> 1), cy = CAM.y + (CAM.h >> 1); // места — от центра камеры, как до этапа 51 (3300,2100 … при центре 3350,2100)
+    const P = [[cx - 50, cy], [cx - 30, cy + 10], [cx - 10, cy + 20], [cx + 10, cy + 30], [cx + 30, cy + 40]] as const; // число: места, пикс. (своё)
     frame([ev('die', P[0][0], P[0][1], 'ddeath')], P[0][0], P[0][1]);
     frame([], P[1][0], P[1][1]);
     frame([ev('hide', P[2][0], P[2][1], 'dattack')], P[2][0], P[2][1]);
