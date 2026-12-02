@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { countFog, FOG_BUILDING_VISION, fogSync, liveFogNew, liveVisibility, menOf, newGame, sameSide, type FogCount, type Man } from '../src/core/index.ts';
 import { FOOTPRINTS } from '../src/economy/index.ts';
-import { sceneMap, screenFiles } from '../src/view/province/index.ts';
+import { sceneMap, screenFiles, screenFromState, screenVisibility } from '../src/view/province/index.ts';
 import { provRes } from './lib/province-frames.ts';
 import { gameFile } from './lib/data.ts';
 
@@ -89,5 +89,17 @@ describe('этап 51, кр. 12: живой туман', () => {
     lf = fogSync(lf, { ...inp, eyes: [] }, 4);
     expect(lf.count).toEqual(cells(countFog(inp)));
     expect(lf.eyes).toEqual([]);
+  });
+
+  it('вид берёт живой туман, если ключ совпал; иначе — сумма кругов', async () => {
+    const { s, p, inp } = await setup();
+    const { res } = await provRes();
+    p.fogLive = liveFogNew(inp, 1);
+    p.fogLive.lit[0] = 1 - p.fogLive.lit[0]; // живой туман «помнит» иначе, чем счёт с нуля
+    const v = screenVisibility(res, screenFromState(s, PROV))!;
+    expect(v.litBuilding[0]).toBe(p.fogLive.lit[0]);
+    p.fogLive = { ...p.fogLive, key: 'другой' };
+    const w = screenVisibility(res, screenFromState(s, PROV))!;
+    expect(w.litBuilding[0]).toBe(countFog(inp).litBuilding[0]);
   });
 });

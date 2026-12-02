@@ -168,23 +168,50 @@ function fogOps(a: FogArrays, inp: Omit<FogCount, 'radius' | 'eyes'>) {
     lit[k] = d > 0 ? 1 : 0;
     placed[k] = 1;
   };
-  const see = (mx: number, my: number, radius: number, d: number): void => { // FUN_080759b0
+  const fastAt = (c: { x: number; y: number }, r: number): boolean => // FUN_080750e0: круг целиком внутри
+    0 < c.x - r && BOUND_Y0 < c.y - 2 * r && c.x + r + 1 < W && c.y + 2 + 2 * r < H - BOUND_DH + BOUND_Y0; // число: FUN_080750e0 — круг по y — 2r, запас 1 и 2
+  /** Клетки круга (быстрый путь — разности индексов записей таблицы) в порядке обхода таблицы. */
+  const circle = (c: { x: number; y: number }, r: number): number[] => {
+    const ci = fogCell(grid, c.x, c.y), out: number[] = [];
+    for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
+      const dist = CIRCLE[i * SIDE + j];
+      if (dist && dist <= r) out.push(ci + (j - MID) * (W + 1) + (i - MID) * W);
+    }
+    return out;
+  };
+  const seeCell = (c: { x: number; y: number }, radius: number, d: number): void => { // FUN_080759b0 по клетке карты
     const r = Math.max(1, radius);
     if (r > RADIUS_MAX) return;
-    const c = manToCell(mx, my);
-    const fast = 0 < c.x - r && BOUND_Y0 < c.y - 2 * r && c.x + r + 1 < W && c.y + 2 + 2 * r < H - BOUND_DH + BOUND_Y0; // число: FUN_080750e0 — круг по y — 2r, запас 1 и 2
+    const fast = fastAt(c, r);
     if (!fast && !(c.x >= 0 && c.x < W && c.y >= 0 && c.y < H)) return; // FUN_08075620: центр вне карты — ничего
+    if (fast) { for (const k of circle(c, r)) touch(k, d); return; }
     const ci = fogCell(grid, c.x, c.y);
     for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
       const dist = CIRCLE[i * SIDE + j];
       if (!dist || dist > r) continue;
-      if (!fast) { // FUN_08075620: приближённые координаты записи
-        const X = c.x + circleX(j - i), Y = c.y + (i - MID) + (j - MID);
-        if (!(X >= 0 && Y >= BOUND_Y0 && X <= W && Y < H - BOUND_DH + BOUND_Y0)) continue;
-      }
+      const X = c.x + circleX(j - i), Y = c.y + (i - MID) + (j - MID); // FUN_08075620: приближённые координаты записи
+      if (!(X >= 0 && Y >= BOUND_Y0 && X <= W && Y < H - BOUND_DH + BOUND_Y0)) continue;
       touch(ci + (j - MID) * (W + 1) + (i - MID) * W, d);
     }
   };
+  const see = (mx: number, my: number, radius: number, d: number): void => seeCell(manToCell(mx, my), radius, d); // FUN_080759b0
+  /** Шаг глаза в соседнюю клетку карты — FUN_08075270 (cProvince::Step): оба круга целиком внутри — FUN_08075140 по спискам
+   *  разности: −1 клеткам старого круга, которых нет в новом, затем +1 клеткам нового, которых нет в старом (клетки общей части не
+   *  трогаются); иначе — снятие старого и постановка нового (FUN_08075620 ±1). Порядок клеток внутри списка — обход таблицы ❓. */
+  const move = (a: { x: number; y: number }, b: { x: number; y: number }, radius: number): void => {
+    const r = Math.max(1, radius);
+    if (r > RADIUS_MAX) return;
+    if (fastAt(a, r) && fastAt(b, r)) {
+      const ca = circle(a, r), cb = circle(b, r), sa = new Set(ca), sb = new Set(cb);
+      for (const k of ca) if (!sb.has(k)) touch(k, -1);
+      for (const k of cb) if (!sa.has(k)) touch(k, 1);
+      return;
+    }
+    seeCell(a, r, -1);
+    seeCell(b, r, 1);
+  };
+  /** Соседняя клетка карты (FUN_080781d0 — разности индексов 8 направлений)? */
+  const neighbor = (a: { x: number; y: number }, b: { x: number; y: number }): boolean => D.includes(fogCell(grid, b.x, b.y) - fogCell(grid, a.x, a.y));
   // постройка: Place (FUN_081b3850) — клетки занятых → постройка (FUN_081b2c30), затем свой обзор (FUN_081b0880)
   const place = (k: number): void => {
     const b = blds[k], mask = inp.mask(b);
@@ -205,7 +232,7 @@ function fogOps(a: FogArrays, inp: Omit<FogCount, 'radius' | 'eyes'>) {
     const radius = (inp.buildingVision + (Math.max(b.w, b.h) >> 1)) & 0xffff; // число: FUN_081b0880 — & 0xffff (ushort)
     see(mid.x * MAN_X + (~mid.y & 1), mid.y * MAN_X, radius, 1); // FUN_081b0880: клетка → людская (x·3 + (y чётная), y·3)
   };
-  return { see, place };
+  return { see, seeCell, move, neighbor, place };
 }
 
 /** Глаз человека для тумана (cProvince::Appear 0x81d1a80 → FUN_080759b0(клетка, +0xb0, +1)): своя сторона на карте —
@@ -291,11 +318,13 @@ export function liveFogNew(inp: FogCount, frame: number, order: Iterable<Man> = 
 function* allMen(p: Pick<Province, 'men'>): Generator<Man> { for (const l of p.men) yield* menOf(l); }
 
 /**
- * Сверка живого тумана в кадре `frame` (этап 51): люди в порядке кадра `order` (cManList::Do) — у кого сменился глаз (клетка,
- * радиус, на карте ли, своя ли сторона), снять старый круг (vslot33) и поставить новый (Appear) — как шаг у оригинала;
- * ушедшие из списков — снять; круги Nature1 — сменившиеся снять и поставить. Пропущен кадр или сменились постройки/сетка/игрок —
- * заново (liveFogNew). ❓ Порядок внутри кадра — люди, затем круги Nature1 (у оригинала заклинания идут в ufoList после
- * людей 📖); постройка поставлена/снесена — счёт заново (постановку по событию FUN_081b3850 не ведём).
+ * Сверка живого тумана в кадре `frame` (этап 51): люди в порядке кадра `order` (cManList::Do). Сменилась клетка карты под
+ * человеком (соседняя) — шаг круга FUN_08075270 (cProvince::Step: разность кругов, −1 уходящим, затем +1 новым; у края — снятие
+ * и постановка) прежним радиусом; сменился радиус — Man_UpdateVision: снятие (vslot33), постановка (vslot32); ушёл с карты /
+ * пришёл — снятие / постановка; ушедшие из списков — снятие; круги Nature1 — сменившиеся снять и поставить. Шаг по клеткам людей
+ * внутри той же клетки карты круг не трогает ✅ t-fogwalk (кадр 211: (132,236) → (132,237) — у эталона +0x11 не меняется).
+ * Пропущен кадр или сменились постройки/сетка/игрок — заново (liveFogNew). ❓ Порядок внутри кадра — люди, затем круги Nature1;
+ * постройка поставлена/снесена — счёт заново (постановку по событию FUN_081b3850 не ведём).
  */
 export function fogSync(prev: LiveFog | undefined, inp: FogCount, frame: number, order: Iterable<Man> = allMen(inp.province)): LiveFog {
   const base = baseKey(inp);
@@ -304,7 +333,16 @@ export function fogSync(prev: LiveFog | undefined, inp: FogCount, frame: number,
   for (const m of order) {
     const k = String(m.index), e = eyeOf(inp, m), o = lf.men[k];
     seen.add(k);
-    if (o && e && o[0] === e[0] && o[1] === e[1] && o[2] === e[2]) continue;
+    if (o && e) {
+      const ca = manToCell(o[0], o[1]), cb = manToCell(e[0], e[1]);
+      if (ca.x !== cb.x || ca.y !== cb.y) { // шаг в другую клетку карты — cProvince::Step → FUN_08075270 (прежним радиусом)
+        if (ops.neighbor(ca, cb)) ops.move(ca, cb, o[2]);
+        else { ops.seeCell(ca, o[2], -1); ops.seeCell(cb, o[2], 1); } // не сосед (перенос) — vslot33 / vslot32
+      }
+      if (o[2] !== e[2]) { ops.seeCell(cb, o[2], -1); ops.seeCell(cb, e[2], 1); } // Man_UpdateVision: vslot33, затем vslot32
+      lf.men[k] = e;
+      continue;
+    }
     if (o) { ops.see(o[0], o[1], o[2], -1); delete lf.men[k]; } // cProvince::vslot33 — снятие
     if (e) { ops.see(e[0], e[1], e[2], 1); lf.men[k] = e; } // cProvince::vslot32 Appear — постановка
   }
