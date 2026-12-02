@@ -845,7 +845,7 @@ export class AppSession {
     if (!this.game || !c || !p || i === null || this.shell.screen !== 'game' || this.shell.team) return;
     const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null; // этап 50: кадр — после разбора трубы, выделение исполнено
     const sc = screenOf(this.game.state, i);
-    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
+    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana }, this.shell.pointer); // этап 51: +0x40e44 — только видимые
     this.charinfo = charinfoStep(this.charinfo, one, hovered);
   }
 
@@ -856,7 +856,7 @@ export class AppSession {
     if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info || this.shell.team) return undefined;
     const sc = screenOf(this.game.state, i), pc = this.panelCtx();
     const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
-    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana, mapEdits: sc.mapEdits };
+    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits: sc.mapEdits }; // этап 51: sight — GetHelpText берёт +0x40e44
     return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer,
       top ? { panel: top, ctx: windowCtx(this.res) } : null);
   }

@@ -11,6 +11,8 @@ import { Soul6 } from '../src/magic/spells/soul6.ts';
 import { cellPix } from '../src/magic/geometry.ts';
 import type { Man, Province } from '../src/core/index.ts';
 import { man } from './lib/realm.ts';
+import { manUnderPointer, type HelpScreen } from '../src/app/hover-help.ts';
+import { cellCenter, manRect, manRectFar, mapWindow, MAN_H, MAN_W, VIEW_FAR, VIEW_NEAR } from '../src/view/province/index.ts';
 
 const STARS2 = 14, SUN2 = 2, STARS1 = 13, NATURE4 = 22, SOUL6 = 30; // число: номера классов
 const CASTER = 5, V1 = 7, V2 = 8; // число: номера людей
@@ -133,4 +135,24 @@ describe('этап 51, кр. 13: узлы — Process фазы 2–3', () => {
     expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1]);
     expect(sp.phase).toBe(PHASE.end);
   });
+});
+
+describe('этап 51, кр. 13: подсказка и charinfo — человек под курсором +0x40e44 (FUN_081dd510 / FUN_081dd990), только видимый', () => {
+  const views = { near: { x: 3000, y: 2000 }, far: { x: 400, y: 300 } }; // число: камеры ближнего и дальнего вида
+  const at = (m: Man, far: boolean) => { // середина рамки человека → точка экрана
+    const view = far ? views.far : views.near;
+    const win = mapWindow(false);
+    const r = far ? manRectFar(m, { x: 0, y: 0 }) : manRect(m, cellCenter(m.x, m.y, MAN_W, MAN_H));
+    return { x: r.x + (r.w >> 1) - view.x + win.x, y: r.y + (r.h >> 1) - view.y + win.y };
+  };
+  for (const far of [false, true]) {
+    it(`${far ? 'дальний' : 'ближний'} вид: виден (0, 1) — он; в тумане (2) — никого`, () => {
+      const m = alive(V1, { x: 100, y: 210, tribe: 3 }); // число: клетка на экране камеры
+      const p = prov([m], spell(STARS1));
+      const s = (sight: number) => ({ province: p, view: far ? views.far : views.near, viewId: far ? VIEW_FAR : VIEW_NEAR, panel: false, people: { sight: () => sight }, mana: [] }) as HelpScreen;
+      expect(manUnderPointer(s(0), at(m, far))?.index).toBe(V1);
+      expect(manUnderPointer(s(1), at(m, far))?.index).toBe(V1);
+      expect(manUnderPointer(s(2), at(m, far))).toBeNull();
+    });
+  }
 });
