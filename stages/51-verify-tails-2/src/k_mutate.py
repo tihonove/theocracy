@@ -11,7 +11,7 @@ M=[
  ('K4','src/missions/descr/m11.ts',"export const WALL_UFO_AT = { x: 0xecf, y: 0xb21 };","export const WALL_UFO_AT = { x: 0xecf, y: 0xb20 };",W),
  ('K5','src/missions/descr/m11.ts',"if (u.counter === WALL_FIRE_COUNTER) wallDown(c, prov, true);","if (u.counter === WALL_FIRE_COUNTER + 1) wallDown(c, prov, true);",W),
  ('K6','src/missions/descr/m11.ts',"  c.ctx.emit({ type: 'wallUfoCreated', province: c.prov });\n","",W),
- ('K7','src/missions/descr/m11.ts',"  if (p) delete p.wallUfo;","",['tests/verify-51k-lab.test.ts','tests/b41-missions.test.ts','tests/late-missions.test.ts']),
+ ('K7','src/missions/descr/m11.ts',"  if (p) delete p.wallUfo;","",W),
  ('K8','src/app/wall-view.ts',"mode: 'add' }]","mode: 'key' }]",W),
  ('K9','src/app/wall-view.ts',"frame: u.counter,","frame: 0,",W),
  ('K10','src/app/magic-view.ts',"  out.push(...wallSprites(p));","",W),

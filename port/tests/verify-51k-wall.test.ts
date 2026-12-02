@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodePng } from '@loaders/node/pngread.ts';
-import { loadGame, type GameEvent, type Province } from '../src/core/index.ts';
+import { createManObject, loadGame, manIndexAllocator, rngInit, type GameEvent, type GameState, type Province } from '../src/core/index.ts';
 import { createFrame, type Frame, type Rect } from '../src/view/index.ts';
 import { mapWindow, NEAR, paintMissiles, paintTerrain, sceneMap, screenFiles } from '../src/view/province/index.ts';
 import { WALL_DOWN, WALL_UFO_AT, WALL_UFO_FRAMES, wallUfoFrame } from '../src/missions/descr/m11.ts';
@@ -16,6 +16,7 @@ import { ufoSprites } from '../src/app/magic-view.ts';
 import { WALL_DESTRUCT, wallSprites } from '../src/app/wall-view.ts';
 import { originalSound } from '../src/sound/index.ts';
 import { CALLS, EVENT_FILES } from '../src/sound/table.gen.ts';
+import { ITEM, M, descrOf, mctx as slot, originalMissions } from '../src/missions/index.ts';
 import { mctx, selap, start } from './lib/missions.ts';
 import { provRes } from './lib/province-frames.ts';
 import { hasKRecord, hasKScene, kDir, kRecord, kShots, K51_RECREATE, replayKAligned, type KRun, type KShot } from './lib/k51.ts';
@@ -55,6 +56,35 @@ describe('cWallDestruct::vslot2 — жизнь объекта: кадры 0…31
   it('файл анимации грузится с экраном провинции (посреди визита — без ожидания)', () => {
     const s = start();
     expect(combatFiles(s.save.game.realm.provinces.items[PROV])).toContain(WALL_DESTRUCT);
+  });
+});
+
+describe('М11 Check 0x821e130 создаёт cWallDestruct; выход из провинции (cProvince::vslot2) снимает его с ufoList', () => {
+  /** Носитель Symbol of Power игрока в центре тайла стены (0x27, 99) — как verify-41g-m11 этапа 41. */
+  function keyAtWall(): { s: GameState; ctx: ReturnType<typeof mctx> } {
+    const s = start(), P = selap(), p = s.save.game.realm.provinces.items[PROV];
+    s.screen = { kind: 'province', province: PROV, accUs: 0, frames: 0 };
+    p.men = p.men.map(() => ({ groups: [], singles: [] }));
+    const m = createManObject(26, 0, manIndexAllocator(s.save)(), [100, 100, 100, 100], P, rngInit()); // число: мечник, качество
+    m.x = 0x27 * 3 + (~99 & 1); m.y = 99 * 3; // число: центр клетки людей тайла стены (117, 297)
+    m.items = [{ type: ITEM.Symbol_of_Power, flag: 0, handle: 0 }] as never;
+    p.men[0].singles.push(m);
+    const ctx = mctx(s, P), sc = slot(s, ctx, M.theWall);
+    sc.m.flags[2] = 1; // число: initialized
+    sc.live.sub = { markedMen: [], marked: 0, wallDown: 0 };
+    descrOf(M.theWall).check(sc);
+    return { s, ctx };
+  }
+  it('объект со счётчиком 0 в точке и одно событие такта wallUfoCreated (звук конструктора 0x82156c2) — тайлы ещё целы', () => {
+    const { s, ctx } = keyAtWall();
+    expect(s.save.game.realm.provinces.items[PROV].wallUfo).toEqual({ ...WALL_UFO_AT, counter: 0 });
+    expect(ctx.events.filter((e: GameEvent) => e.type === 'wallUfoCreated')).toEqual([{ type: 'wallUfoCreated', province: PROV }]);
+    expect(ctx.events.some((e: GameEvent) => e.type === 'wallDestroyed')).toBe(false);
+  });
+  it('provinceLeave модуля миссий удаляет Province.wallUfo (ufoList освобождается), тайлы остаются как есть', () => {
+    const { s, ctx } = keyAtWall();
+    originalMissions().provinceLeave!(s, PROV, ctx);
+    expect(s.save.game.realm.provinces.items[PROV].wallUfo ?? null).toBeNull();
   });
 });
 
