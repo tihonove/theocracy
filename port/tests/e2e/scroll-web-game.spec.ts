@@ -50,7 +50,12 @@ const place = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => {
   const t = (window as never as { theo: { shell: { prov: Record<string, unknown> } } }).theo; t.shell = { ...t.shell, prov: { ...t.shell.prov, view: { x, y } } };
 }, [x, y]);
 const record = async (page: Page, act: () => Promise<void>): Promise<Row[]> => {
-  await page.evaluate(() => { const c = (window as never as { __cam: { rows: unknown[]; on: boolean } }).__cam; c.rows = []; c.on = true; });
+  // первая строка — камера до ввода: иначе первый шаг теряется, если клавиша и кадр провинции попали в первый же rAF записи
+  await page.evaluate(() => {
+    const w = window as never as { __cam: { rows: unknown[]; on: boolean }; theo: { shell: { prov: { view: { x: number; y: number } } }; game?: { state: { screen: { frames?: number } } } } };
+    const v = w.theo.shell.prov.view;
+    w.__cam.rows = [[performance.now(), v.x, v.y, w.theo.game?.state.screen.frames ?? -1]]; w.__cam.on = true;
+  });
   await act();
   return page.evaluate(() => { const c = (window as never as { __cam: { rows: unknown[]; on: boolean } }).__cam; c.on = false; return c.rows; }) as Promise<Row[]>;
 };
