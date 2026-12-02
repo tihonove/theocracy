@@ -18,7 +18,7 @@
 
 | кр. | что | адрес |
 |---|---|---|
-| 9 | М8: вход в 11 без рамки, misi008 60 из 60 | `/?view=play&state=r51/b-m8-frame&modules=<все>` (М7 — `state=r51/b-m7-frame`) |
+| 9 | М8: вход в 11 без рамки, misi008 60 из 60 | `/?view=play&state=r51/b-m8-frame&modules=<все>` (М7 — `state=r51/b-m7-frame`; правило 0x2b, М6 в 43 — `state=r51/r-m6`) |
 | 10 | М11: носитель у ключа, стена рушится | `/?view=play&state=k51/k-wall&modules=<все>&cmd=enterProvince:province=2&t=1` |
 | 11 | Emulate изнутри 25 (победа) | `/?view=play&state=e51/e-win&modules=<все без ai>&cmd=enterProvince:province=25&cmd=1@provinceEmulate:tribe=0,province=25&t=2` (поражение — `state=e51/e-lose`) |
 | 12 | жрец идёт мимо двух чужих Mstore вплотную | `/?view=play&state=t51/fogwalk&cmd=enterProvince:province=25&t=3` (так же `fogwalk2`, `fogwalk3`) |
