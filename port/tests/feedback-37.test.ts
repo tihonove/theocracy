@@ -102,7 +102,7 @@ describe('строка 17: построил школу — строители в
     expect([b.x, b.y]).toEqual([FB37_SCHOOL.x, FB37_SCHOOL.y]);
     click(app, SITE);
     expect(app.shell.prov!.selectedBuilding).toBe(b.index);
-    for (let k = 0; k < FB37_BUILDERS; k++) press(app, MIB_ADD);
+    for (let k = 0; k < FB37_BUILDERS; k++) { press(app, MIB_ADD); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
     app.game!.runner.stepBy(0);
     const builders = allMen(prov(app)).filter(m => m.workBuilding === b.index).map(m => m.index);
     expect(builders.length).toBe(FB37_BUILDERS);
@@ -167,7 +167,7 @@ const cat = buildCatalog(readOracleDescs());
 describe('строка 18: «−» и выход всех из школы ✅ e37-school (кадры plus3 / minus1 / tkhg: внутри 3 → 2 → 0)', () => {
   it('«+» ×3, 15 с → 3 внутри; «−» → 2 (вышедший снят с работы, не возвращается); tkhg → 0, никого не назначено', async () => {
     const app = await before18();
-    for (let k = 0; k < FB37_STUDENTS; k++) press(app, MIB_ADD);
+    for (let k = 0; k < FB37_STUDENTS; k++) { press(app, MIB_ADD); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
     frames(app, STUDY_WALK);
     expect(school(app)).toEqual({ inside: 3, assigned: 3 }); // ✅ кадр plus3: «3»
     const b = schoolOf(prov(app));
@@ -199,7 +199,7 @@ describe('строка 18: «−» и выход всех из школы ✅ e3
   it('«−» у назначенного, который ещё идёт к школе: снят с работы и стоит (cProvince::vslot63 0x81d4310 → труба 0x1c: vslot 0xfc + Man_CmdStop)', async () => {
     const app = await before18();
     press(app, MIB_ADD);
-    app.game!.runner.stepBy(0);
+    app.tick(FRAME); // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра
     const b = schoolOf(prov(app));
     const m = allMen(prov(app)).find(x => x.workBuilding === b.index)!;
     expect(m.building).toBe(0);
@@ -239,7 +239,7 @@ describe('строка 18: «−» и выход всех из школы ✅ e3
   it('«+» ×1: раб 794, со всех сторон зажатый людьми и следом школы, назначен, но стоит (запрос пути — отказ) ✅ b39-boxed', async () => {
     const app = await before18();
     press(app, MIB_ADD);
-    app.game!.runner.stepBy(0);
+    app.tick(FRAME); // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра
     const b = schoolOf(prov(app));
     const m = allMen(prov(app)).find(x => x.workBuilding === b.index)!;
     expect(m.index).toBe(794); // число: первый свободный по списку — как у эталона e37-plus1

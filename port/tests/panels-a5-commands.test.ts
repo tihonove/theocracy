@@ -38,9 +38,11 @@ describe('строй и предметы героя → formation, dropItem в �
     app.tick(100_000);
     const got = app.log.filter((e): e is Extract<GameEvent, { type: 'unhandled' }> => e.type === 'unhandled').map(e => e.command)
       .filter(c => c.type === 'formation' || c.type === 'dropItem');
+    // этап 50 (п. 12): строй — трубой (cVOFormationPanel::Notify, 0x2f) — ядро получает его в начале кадра провинции; у
+    // предмета писателя трубы нет (сообщение 0xeb в cVOSelectedMan::Notify не разбирается) — ядру сразу. Порядок — предмет, строй
     expect(got).toEqual([
-      { type: 'formation', tribe: 0, province: PROVINCE, man: HERO, formation: 2, code: 0x2f },
       { type: 'dropItem', tribe: 0, province: PROVINCE, man: HERO, slot: 1 },
+      { type: 'formation', tribe: 0, province: PROVINCE, man: HERO, formation: 2, code: 0x2f },
     ]);
     expect(Buffer.from(saveGame(app.game!.state)).equals(Buffer.from(before))).toBe(true);
   });

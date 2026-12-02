@@ -159,7 +159,7 @@ async function siteWithCarriers(): Promise<{ app: AppSession; site: Building }> 
   const site = provOf(app).buildings.find(b => b.type === typeId('School1'))!;
   click(app, SITE);
   expect(app.shell.prov!.selectedBuilding).toBe(site.index);
-  for (let k = 0; k < PLUS; k++) click(app, center(region(BLD_PANEL, MIB_ADD)!.rect));
+  for (let k = 0; k < PLUS; k++) { click(app, center(region(BLD_PANEL, MIB_ADD)!.rect)); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
   app.game!.runner.stepBy(0);
   return { app, site };
 }
@@ -262,7 +262,7 @@ describe('пункт 13г: кого берёт «+» касты (cVOBldMIB::Noti
     const picks: number[][] = [];
     for (let k = 0; k < ORACLE_PLUS3.length; k++) {
       click(app, center(region(MIB_ADD)!.rect));
-      app.game!.runner.stepBy(0);
+      app.tick(FRAME); // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра
       picks.push(allMen(provOf(app)).filter(m => m.workBuilding === school.index).map(m => m.index));
     }
     expect(picks.at(-1)).toEqual(ORACLE_PLUS3);
@@ -297,7 +297,7 @@ describe('пункт 13б: кнопка выхода всех (0xdb) — тру�
 
   it.skipIf(!existsSync(E37_SAVE00))('вводом: «+» ×3, «−», tkhg — в кадре tkhg 4 play button1 на сервере игры (двое внутри), как у эталона', async () => {
     const { app, region } = await schoolFromE37(true);
-    for (let k = 0; k < ORACLE_PLUS3.length; k++) click(app, center(region(MIB_ADD)!.rect));
+    for (let k = 0; k < ORACLE_PLUS3.length; k++) { click(app, center(region(MIB_ADD)!.rect)); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
     frames(app, STUDY_WALK);
     click(app, center(region(MIB_SUB)!.rect));
     frames(app, OUT);

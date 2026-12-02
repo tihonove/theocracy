@@ -203,10 +203,10 @@ describe('окно построений в оболочке (AppSession)', () =>
     const ctxNow = app.panelCtx()!;
     const R = teamRects(ctxNow, teamViewOf(app.game!.state, 25, 0, app.shell.team!));
     click(app, at(R.tpls[2]!)); // число: шаблон 2
-    app.tick(40_000); // число: такт — команда исполнена
+    app.tick(83_334); // число: кадр провинции — команда трубы исполнена в его начале (этап 50, п. 12; было такт 40 мс)
     expect((hero().grids!.tail[hero().unk1bc]! << 16) >> 16).toBe(2); // число: s16 шаблон
     click(app, at(R.forms[1]!)); // число: строй 2
-    app.tick(40_000); // число: такт
+    app.tick(83_334); // число: кадр провинции (этап 50, п. 12: труба)
     expect(hero().unk1bc).toBe(1);
     key(app, ESC);
     expect(app.shell.team).toBeUndefined();
@@ -228,7 +228,7 @@ describe('окно построений в оболочке (AppSession)', () =>
     app.input({ kind: 'down', ...from, button: 0 }); app.tick(0);
     expect(app.shell.team!.drag).toBe(m.index);
     app.input({ kind: 'move', x: lp.x, y: lp.y - 10 }); app.tick(0); // число: на ряд героя
-    app.input({ kind: 'up', x: lp.x, y: lp.y - 10, button: 0 }); app.tick(40_000); // число: отпускание, такт
+    app.input({ kind: 'up', x: lp.x, y: lp.y - 10, button: 0 }); app.tick(83_334); // число: отпускание, кадр провинции (этап 50, п. 12: труба)
     const p = app.game!.state.save.game.realm.provinces.items[25]!;
     expect(p.men[0]!.groups.find(g => g.leader.index === HERO)!.members.map(x => x.index)).toContain(m.index);
     expect(app.shell.team!.drag).toBe(0);

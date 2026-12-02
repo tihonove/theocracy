@@ -162,7 +162,7 @@ const CASES: Case[] = [
   },
 ];
 
-describe('п. 16: «труба» — каждый вид приказа правой кнопкой ждёт кадра провинции; Escape до кадра его выбрасывает', () => {
+describe('п. 16: «труба» — каждый вид приказа правой кнопкой ждёт кадра провинции; Escape до кадра — не исполнен (этап 50: остаток трубы ждёт входа, приказ выделенным при входе — впустую)', () => {
   for (const k of CASES) {
     it(`${k.name}: до кадра не исполнен; Escape без кадра — ${k.hostile ? 'окно выхода, приказ исполнен в следующем кадре' : 'не исполнен совсем'}`, async () => {
       const { app, who, order } = await k.setup();
@@ -179,7 +179,7 @@ describe('п. 16: «труба» — каждый вид приказа прав
         expect(who.filter(m => mode(m) === k.after).length).toBeGreaterThan(0);
         return;
       }
-      expect(app.shell.screen).toBe('realm'); // «труба» выброшена до такта с кадром
+      expect(app.shell.screen).toBe('realm'); // «труба» не разобрана: Escape обрывает цикл до Do (этап 50 — остаток ждёт входа)
       expect(who.map(m => [m.x, m.y, m.building])).toEqual(before.map(b => b.slice(1))); // никто не перенесён и не вошёл
     }, 300_000);
     it(`${k.name}: приказ, затем кадр — исполнен`, async () => {
@@ -194,7 +194,7 @@ describe('п. 16: «труба» — каждый вид приказа прав
   }
 });
 
-describe('п. 16: «труба» — только приказы правой кнопкой, и каждый уходит ядру один раз', () => {
+describe('п. 16: «труба» — каждый приказ уходит ядру один раз; кнопки панелей — тоже трубой (этап 50)', () => {
   it('приказ уходит ядру ровно один раз (в такте с кадром), в следующих кадрах — не повторяется', async () => {
     const { app, order } = await CASES[1].setup(); // «идти» одному
     const r = app.game!.runner, send = r.send.bind(r);
@@ -206,7 +206,9 @@ describe('п. 16: «труба» — только приказы правой к
     for (let k = 0; k < 3; k++) app.tick(FRAME); // число: три кадра
     expect(sent.filter(t => t === 'manMove')).toEqual(['manMove']);
   }, 300_000);
-  it('кнопка панели (не правая кнопка мыши) — мимо «трубы»: ядро получает её в том же такте, без кадра', async () => {
+  // этап 50 (п. 12, feedback-12.md ✅ pipe12): кнопки панелей тоже пишут в трубу (Stop — cVOCommandPanel::Notify, труба 0x14) —
+  // было «мимо трубы, сразу» (решение этапа 39 без записи); теперь ждёт кадра, как приказ
+  it('кнопка панели Stop — тоже трубой (этап 50, п. 12): такты без кадра — ядро её не получило, такт с кадром — получило', async () => {
     const app = await enter('hit-foe');
     if (!app.shell.prov!.panel) key(app, SPACE);
     const own = men(app).find(m => m.tribe === 0 && m.caste === SWORDSMAN)!;
@@ -216,6 +218,8 @@ describe('п. 16: «труба» — только приказы правой к
     r.send = (c: Command) => { sent.push(c.type); send(c); };
     const btn = panelRegions(sidePanels(defaultParams()).men, app.panelCtx()!).find(g => g.id === 'man-stop')!.rect;
     click(app, { x: btn.x + (btn.w >> 1), y: btn.y + (btn.h >> 1) }); // такты без кадра провинции
-    expect(sent.length).toBeGreaterThan(0); // команда Stop ушла ядру сразу
+    expect(sent.filter(t => t === 'menOrder')).toEqual([]); // ждёт кадра
+    app.tick(FRAME);
+    expect(sent.filter(t => t === 'menOrder')).toEqual(['menOrder']); // команда Stop ушла ядру в такте с кадром
   }, 300_000);
 });

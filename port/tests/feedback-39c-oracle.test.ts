@@ -174,7 +174,7 @@ describe('п. 12а: раб при выходе — картинка груза 0
     app.input({ kind: 'move', ...PLACE }); app.tick(0);
     click(app, PLACE); app.game!.runner.stepBy(0);
     click(app, SITE);
-    for (let k = 0; k < n; k++) { const r = region(app, BLD_PANEL, MIB_ADD)!; click(app, center(r.rect)); }
+    for (let k = 0; k < n; k++) { const r = region(app, BLD_PANEL, MIB_ADD)!; click(app, center(r.rect)); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один (✅ pipe12 A)
     return { app, shapesBefore: [] };
   }
   it.each([
