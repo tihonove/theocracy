@@ -24,6 +24,7 @@ const SURRENDER_TRIBES = 8; // число: проверка капитуляци
 const SURRENDER_R = 10, SURRENDER_R_STRONG = 20; // число: перевес для сдачи: 10, при «сильном» человеке у врага (vslot 0x5c/0x8c) — 20
 const SPAIN = 6; // число: испанцы (6) — не сдаются по перевесу
 const PCT = 100; // число: проценты
+const DRAGON_PROVINCE = 0x2b; // число: FUN_081d7e40 — провинция 0x2b (43) с нерешённой миссией считается «врагом»
 
 /** Замена решений боя (тесты, лаборатория). Без хуков — правила оригинала (capture.ts). */
 export interface BattleHooks {
@@ -33,11 +34,15 @@ export interface BattleHooks {
   end?(b: BattleState): void;
   /** Миссии провинции (prov+0x40aa4 ≠ 0): слот 13 MissionList_AllowAutoBattle и слот 14 MissionList_AllSlot14 — можно ли сдаться
    *  врагу / игроку (шаг 16 cProvince::Do 0x81dad36, 0x81dad5e, 0x81dae1d). Нет — разрешено (провинция без миссий). Этап 41. */
-  allow?: { autoBattle(): boolean; surrender(): boolean };
+  allow?: { autoBattle(): boolean; surrender(): boolean; keepsBattle?(): boolean; allDone?(): boolean };
 }
 
 /** Запрос к обработчику миссий для боя (модуль боя миссий не видит — подставляет реестр: missions allowAutoBattle/allowSurrender). */
-export interface MissionGate { autoBattle(s: GameState, province: number): boolean; surrender(s: GameState, province: number): boolean }
+export interface MissionGate {
+  autoBattle(s: GameState, province: number): boolean; surrender(s: GameState, province: number): boolean;
+  /** MissionList_AnyKeepsBattle 0x820f1a0 и FUN_0820f240 (все миссии решены) — вопросы FUN_081d7e40 к списку (этап 51). */
+  keepsBattle?(s: GameState, province: number): boolean; allDone?(s: GameState, province: number): boolean;
+}
 
 /** FUN_08147e70: в списке племени есть живой (подчинённые — только при живом командире) 📖. */
 export function anyAlive(l: ManList | undefined): boolean {
@@ -78,8 +83,11 @@ export function battleFrame(c: MoveCtx, hooks: BattleHooks = {}, enter = false):
     if (t === TRIBE_ITEMS || !anyAlive(c.p.men[t])) continue;
     if (t === player) mine = true; else foes = true;
   }
-  // точки входа (cEnterPosition с людьми) и миссии (№43, MissionList_AnyKeepsBattle) — этап 12 ❓
-  b.hostiles = foes && mine;
+  // точки входа (cEnterPosition с людьми) — этап 12 ❓. Миссии (этап 51) 📖: провинция 0x2b с нерешённой миссией — «враг»
+  // (FUN_081ca000 = 0x2b, FUN_0820f240 = 0; только для флага, не для конца боя), список миссий — ИЛИ MissionList_AnyKeepsBattle
+  // ✅ b-m7: бой начинается в кадре входа (Man_GoToWork всем — люди идут), хотя врагов нет.
+  const dragonFoe = c.province === DRAGON_PROVINCE && hooks.allow?.allDone?.() === false;
+  b.hostiles = ((foes || dragonFoe) && mine) || !!hooks.allow?.keepsBattle?.();
   if (enter) return;
   if (!b.situation && (b.hostiles || c.p.owner !== player)) {
     b.before = census(c);

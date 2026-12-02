@@ -13,7 +13,7 @@ import type { MissionGate } from './battle.ts';
 
 /** Бой и люди провинции оригинала (кадр cProvince::Do в части людей, шов stepToward для экономики). */
 export function originalCombat(gate?: MissionGate): CombatModule {
-  const allow = (s: Parameters<MissionGate['autoBattle']>[0], p: number) => (gate ? { allow: { autoBattle: () => gate.autoBattle(s, p), surrender: () => gate.surrender(s, p) } } : {});
+  const allow = (s: Parameters<MissionGate['autoBattle']>[0], p: number) => (gate ? { allow: { autoBattle: () => gate.autoBattle(s, p), surrender: () => gate.surrender(s, p), keepsBattle: () => gate.keepsBattle?.(s, p) ?? false, allDone: () => gate.allDone?.(s, p) ?? true } } : {});
   return { impl: 'original', provinceFrame: (s, p, ctx) => combatFrame(s, p, ctx, {}, allow(s, p)), stepToward, ordered, animLength, spellBody, battleOps, referenced: referencedIn, ...enterHooks, command: (s, c, ctx) => dragonCommand(s, c, ctx) || teamCommand(s, c, ctx) || combatCommand(s, c, ctx) };
 }
 

@@ -1,0 +1,16 @@
+{
+ "name": "r51/b-m7-frame",
+ "description": "Этап 51 (кусок Р, критерий 9): рамка края мира — вход в 5 при М7 (сцена b-m7 этапа 41). М7 держит бой → вход без рамки и бой с кадра входа (Man_GoToWork): свои люди стоят в бывшей «рамке» ((41,192), (201,80)…) — клетки = эталону у всех, кроме патрульных (Р-ГСЧ). X — before.tsg эталона, after — after.tsg.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/b_oracle.py b-m7 && python3 -I stages/41-verify-tails/src/b_oracle.py lab b-m7 && python3 -I stages/51-verify-tails-2/src/r_records.py",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/b/scenes/b-m7/before.tsg",
+   "sha256": "3342a42fb3b4cfd1669bd038d477e4a80044e34b954e1d244e03a9e133bd82b8"
+  },
+  "after": {
+   "file": "41-verify-tails/b/scenes/b-m7/after.tsg",
+   "sha256": "6ab671468cb8b09f77220dfc99cac64850241b16884d955d7121a8524e9fd9a9"
+  }
+ }
+}
