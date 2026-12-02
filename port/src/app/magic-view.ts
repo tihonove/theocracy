@@ -14,6 +14,7 @@ import { isDragonUfo, isLightningUfo, isSpellUfo } from '../combat/index.ts';
 import { dragonSprite } from './dragon-view.ts';
 import { lightningSprite } from './lightning-view.ts';
 import { puntSprites } from './punt-view.ts';
+import { wallSprites } from './wall-view.ts';
 import { PHASE, SPELL_CLASSES, spriteFrames, type ActiveSpell, type SpellClasses } from '../magic/index.ts';
 import { animUfoSprites, type FogEye, type MissileSprite } from '../view/province/index.ts';
 import type { BlitMode } from '../view/index.ts';
@@ -113,6 +114,7 @@ const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — умир�
 export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES, sight?: (m: Man) => number): MissileSprite[] {
   const spells = new Map((p.magic?.spells ?? []).map(sp => [sp.id, sp] as const));
   const out: MissileSprite[] = puntSprites(p); // этап 23: лодка испанцев (встаёт в ufoList в конце входа — первой)
+  out.push(...wallSprites(p)); // этап 51: обрушение стены М11 (cWallDestruct — в хвост ufoList при ключе у стены; после лодки ❓ порядок со снарядами)
   for (const u of p.combat?.ufos ?? []) {
     if (isDragonUfo(u)) { const d = dragonSprite(u); if (d) out.push(d); continue; } // этап 23: дракон М6
     if (isLightningUfo(u)) { out.push(lightningSprite(u)); continue; } // этап 23: молния Spears of Lightning, телепорт
