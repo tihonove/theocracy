@@ -21,12 +21,13 @@ async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right
 type M = { index: number; tribe: number; caste: number; x: number; y: number; cur: number[]; doing: number };
 type L = { groups: { leader: M; members: M[] }[]; singles: M[] } | null;
 type T = { theo: { missionWins: { modal: boolean; info: { text: string } | null }; shell: { screen: string };
-  game: { state: { edgeFramed?: boolean; save: { game: { realm: { provinces: { items: { men: L[] }[] } } } } } } } };
+  game: { state: { edgeFramed?: boolean; screen: { kind: string; province?: number; frames?: number }; save: { game: { realm: { provinces: { items: { men: L[] }[] } } } } } } } };
 const look = (page: Page, i: number) => page.evaluate(i => {
   const t = (window as never as T).theo, p = t.game.state.save.game.realm.provinces.items[i];
   const men = p.men.flatMap(l => (l ? [...l.groups.flatMap(x => [x.leader, ...x.members]), ...l.singles] : []));
   const live = (m: M) => m.cur[0] > 0 && m.doing !== 10 && m.doing !== 2; // число: призрак, мёртв
-  return { screen: t.shell.screen, modal: t.missionWins.modal, text: t.missionWins.info?.text ?? null, framed: t.game.state.edgeFramed,
+  const sc = t.game.state.screen;
+  return { inside: sc.kind === 'province' && sc.province === i, frames: sc.frames ?? 0, screen: t.shell.screen, modal: t.missionWins.modal, text: t.missionWins.info?.text ?? null, framed: t.game.state.edgeFramed,
     men: men.filter(live).map(m => [m.index, m.tribe, m.caste, m.x, m.y]) };
 }, i);
 
@@ -48,7 +49,7 @@ async function enter(page: Page, prov: number, town: readonly [number, number]) 
   await clickAt(page, town[0], town[1], 'right');
   for (let k = 0; k < 400; k++) { // число: ≈ 2 мин опроса
     const l = await look(page, prov);
-    if (l.screen === 'game' && !l.modal) return l;
+    if (l.inside && !l.modal) return l; // ядро уже в провинции (окно s0 показывается ещё на Realm)
     if (l.modal && l.text) await clickAt(page, OK[0], OK[1]); else await page.waitForTimeout(300);
   }
   throw new Error('не вошли');
@@ -61,7 +62,7 @@ test('кр. 9, b-m8: вход в 11 при М8 — без рамки, misi008 60
   await loadState(page, 'r51/b-m8-frame', info.outputPath('b-m8.tsg'));
   const l = await enter(page, 11, TOWN11); // число: провинция 11
   await info.attach('b-m8-inside', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
-  expect(l.framed, 'edgeMargin = 0').toBe(false);
+  expect.soft(l.framed, 'edgeMargin = 0').toBe(false);
   const t7 = l.men.filter(m => m[1] === 7); // число: племя 7 — misi008
   expect(t7).toHaveLength(60); // число: все 60 (до этапа 51 — 25, «Failed to place man»)
   expect(t7.filter(m => m[3] < FRAME_X || m[4] < FRAME_Y).length).toBeGreaterThanOrEqual(36); // число: эталон — 38 в левой/верхней полосе рамки (кадр 17)
@@ -75,7 +76,7 @@ test('кр. 9, b-m7: вход в 5 при М7 — свои люди в бывш�
   await loadState(page, 'r51/b-m7-frame', info.outputPath('b-m7.tsg'));
   const l = await enter(page, 5, TOWN5); // число: провинция 5
   await info.attach('b-m7-inside', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
-  expect(l.framed, 'edgeMargin = 0').toBe(false);
+  expect.soft(l.framed, 'edgeMargin = 0').toBe(false);
   const at = (i: number) => l.men.find(m => m[0] === i)?.slice(3, 5);
   expect(at(32)).toEqual([41, 192]); // число: №32 — клетка эталона (до этапа 51 у порта — (50,184))
   expect(at(149)).toEqual([201, 80]); // число: №149 — клетка эталона
