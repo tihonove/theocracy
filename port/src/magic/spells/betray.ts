@@ -4,7 +4,8 @@
 // Percent → trunc(101·Rnd) ≥ сопротивление сферы (обрезка [0, 100]) → в хвост списка. 📖
 
 import { rndScaled, type Man } from '../../core/index.ts';
-import type { SpellWorld } from '../base.ts';
+import { arr, num, type ActiveSpell, type SpellWorld } from '../base.ts';
+import { manPix } from '../geometry.ts';
 
 const ROLL = 101; // число: trunc(101.0·Rnd)
 const RES_MAX = 100; // число: сопротивление обрезается в [0, 100]
@@ -24,4 +25,38 @@ export function selectVictims(w: SpellWorld, c: Man, radius: number, percent: nu
     if (res <= r2) out.push(m.index);
   }
   return out;
+}
+
+// ---------------------------------------------------------------- «ошейники» / «души» — узлы списка жертв (этап 51, кусок Т)
+// Узел списка +0x3dc (Nature4: 0x18 байт; Soul6: 0x14) — номер жертвы, кадр анимации (+4), пиксель (+9/+0xd у Nature4,
+// +8/+0xc у Soul6). Рисует их vslot9 класса (cSpell_Nature4 0x826ee50, cSpell_Soul6 0x8279050; app/magic-view.ts
+// nodeSprites); симуляция их не читает. 📖
+
+/** SelectVictim (0x826f170 / 0x8279340): новый узел — в пикселе ЖРЕЦА (клетка + FUN_080997e0), кадр 0. Порядок — как жертвы. */
+export function nodesInit(sp: ActiveSpell, w: SpellWorld, c: Man, victims: readonly number[]): void {
+  const at = manPix(c, w.body);
+  sp.data.nx = victims.map(() => at.x);
+  sp.data.ny = victims.map(() => at.y);
+  sp.data.nf = victims.map(() => 0);
+  sp.data.step = 1; // число: +0x3e0 = 1 (конструктор класса)
+}
+
+const FLY_END = 21; // число: Process фаза 2 — шаг (цель − узел) / (0x15 − кадр)
+
+/** Process, фаза 2: каждый узел — к пикселю жертвы (клетка + сдвиг идущего) на (цель − узел) / (21 − кадр), деление C. */
+export function nodesFly(sp: ActiveSpell, w: SpellWorld): void {
+  const v = arr(sp, 'victims'), nx = arr(sp, 'nx'), ny = arr(sp, 'ny'), k = FLY_END - sp.frame;
+  for (let i = 0; i < v.length && i < nx.length; i++) {
+    const m = w.body.man(v[i]);
+    if (!m) continue; // у оригинала manByIndex[номер] — объект жив до удаления заклинания ❓ (порт: человека нет — узел стоит)
+    const t = manPix(m, w.body);
+    nx[i] += Math.trunc((t.x - nx[i]) / k);
+    ny[i] += Math.trunc((t.y - ny[i]) / k);
+  }
+}
+
+/** Process, фаза 3: кадр каждого узла += шаг (+0x3e0). */
+export function nodesStep(sp: ActiveSpell): void {
+  const nf = arr(sp, 'nf'), d = num(sp, 'step');
+  for (let i = 0; i < nf.length; i++) nf[i] += d;
 }

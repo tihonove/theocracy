@@ -4,12 +4,16 @@
 // видна (≠ 2), у Nature4 ещё узел не погашен (≠ −1) и жертва не в постройке 📖.
 import { describe, expect, it } from 'vitest';
 import { ufoSprites } from '../src/app/magic-view.ts';
-import { PHASE, type ActiveSpell } from '../src/magic/index.ts';
+import { PHASE, type ActiveSpell, type SpellWorld } from '../src/magic/index.ts';
+import { nodesFly, nodesInit, nodesStep } from '../src/magic/spells/betray.ts';
+import { Nature4 } from '../src/magic/spells/nature4.ts';
+import { Soul6 } from '../src/magic/spells/soul6.ts';
+import { cellPix } from '../src/magic/geometry.ts';
 import type { Man, Province } from '../src/core/index.ts';
 import { man } from './lib/realm.ts';
 
-const STARS2 = 14, SUN2 = 2, STARS1 = 13; // число: номера классов
-const CASTER = 5; // число: номера людей
+const STARS2 = 14, SUN2 = 2, STARS1 = 13, NATURE4 = 22, SOUL6 = 30; // число: номера классов
+const CASTER = 5, V1 = 7, V2 = 8; // число: номера людей
 
 function spell(no: number, o: Partial<ActiveSpell> = {}): ActiveSpell {
   return { id: 1, no, sphere: 0, tribe: 0, caster: CASTER, target: 0, startX: 100, startY: 50, targetX: 0, targetY: 0, dirX: 0, dirY: 0, posX: 100, posY: 50,
@@ -39,5 +43,94 @@ describe('этап 51, кр. 13: Stars2/Sun2 — рисуются только �
   });
   it('жреца нет в провинции — рисуется (как до этапа)', () => {
     expect(ufoSprites(prov([], spell(STARS2)), undefined, () => 2)).toHaveLength(1);
+  });
+});
+
+describe('этап 51, кр. 13: Nature4/Soul6 — по узлу жертвы', () => {
+  const nodes = { victims: [V1, V2], nx: [10, 20], ny: [30, 40], nf: [2, 3], step: 1 };
+  it('узел видимой жертвы — спрайт soul6 в пикселе узла с кадром узла; жертва в тумане — нет', () => {
+    for (const no of [NATURE4, SOUL6]) {
+      const p = prov([alive(CASTER), alive(V1), alive(V2)], spell(no, { data: structuredClone(nodes) }));
+      const s = ufoSprites(p, undefined, m => (m.index === V2 ? 2 : 0));
+      expect(s).toEqual([{ file: 'data/spell/soul6.sp0', frame: 2, x: 10, y: 30, pal: 'data/spell/soul6.raw', mode: 'add' }]);
+      expect(ufoSprites(p, undefined, m => (m.index === V2 ? 1 : 0))).toHaveLength(2); // засада (1) — рисуется
+    }
+  });
+  it('только фазы 2–3', () => {
+    for (const phase of [PHASE.wait, PHASE.finished, PHASE.end]) {
+      expect(ufoSprites(prov([alive(V1), alive(V2)], spell(NATURE4, { phase, data: structuredClone(nodes) })))).toEqual([]);
+    }
+    expect(ufoSprites(prov([alive(V1), alive(V2)], spell(SOUL6, { phase: PHASE.act2, data: structuredClone(nodes) })))).toHaveLength(2);
+  });
+  it('мёртвый, умирающий, призрак — нет', () => {
+    const a = alive(V1), b = alive(V2);
+    a.cur[0] = 0; b.doing = 2;
+    expect(ufoSprites(prov([a, b], spell(SOUL6, { data: structuredClone(nodes) })))).toEqual([]);
+    b.doing = 10;
+    expect(ufoSprites(prov([a, b], spell(SOUL6, { data: structuredClone(nodes) })))).toEqual([]);
+  });
+  it('Nature4: погашенный узел (−1) и жертва в постройке — нет; у Soul6 оба рисуются', () => {
+    const a = alive(V1), b = alive(V2);
+    b.building = 4;
+    const d = { ...structuredClone(nodes), nf: [-1, 3] };
+    expect(ufoSprites(prov([a, b], spell(NATURE4, { data: structuredClone(d) })))).toEqual([]);
+    expect(ufoSprites(prov([a, b], spell(SOUL6, { data: { ...structuredClone(d), nf: [0, 3] } })))).toHaveLength(2);
+  });
+});
+
+/** Мир для узлов: люди по номеру, никто не идёт (сдвиг 0). */
+function world(men: Man[]): SpellWorld {
+  const by = new Map(men.map(m => [m.index, m]));
+  return { P: { Nature4_EndTime: 200 }, body: { man: (i: number) => by.get(i), anim: () => ({ frame: 0, endFrame: 0, stepAcc: 0 }),
+    cloneAsCaste: (m: Man) => m, setTribe: () => undefined } } as unknown as SpellWorld;
+}
+
+describe('этап 51, кр. 13: узлы — Process фазы 2–3', () => {
+  it('SelectVictim: узлы в пикселе жреца, кадр 0, шаг 1; фаза 2: к жертве за (цель − узел)/(21 − кадр), на кадре 20 — в ней', () => {
+    const c = alive(CASTER, { x: 100, y: 240 }), v = alive(V1, { x: 110, y: 251 }), sp = spell(NATURE4);
+    const w = world([c, v]);
+    sp.data.victims = [V1];
+    nodesInit(sp, w, c, [V1]);
+    expect(sp.data).toMatchObject({ nx: [cellPix(100, 240).x], ny: [cellPix(100, 240).y], nf: [0], step: 1 });
+    const t = cellPix(110, 251), x0 = cellPix(100, 240).x;
+    sp.frame = 1; nodesFly(sp, w);
+    expect(sp.data.nx).toEqual([x0 + Math.trunc((t.x - x0) / 20)]); // число: 21 − 1
+    for (let f = 2; f <= 20; f++) { sp.frame = f; nodesFly(sp, w); } // число: кадры полёта
+    expect([sp.data.nx, sp.data.ny]).toEqual([[t.x], [t.y]]);
+    nodesStep(sp); sp.data.step = -1; nodesStep(sp);
+    expect(sp.data.nf).toEqual([0]);
+  });
+  it('деление — к нулю (C), а не вниз', () => {
+    const c = alive(CASTER, { x: 100, y: 240 }), v = alive(V1, { x: 99, y: 240 }), sp = spell(SOUL6);
+    const w = world([c, v]);
+    sp.data.victims = [V1]; nodesInit(sp, w, c, [V1]);
+    sp.frame = 1; nodesFly(sp, w); // −32 / 20 → −1 (вниз было бы −2)
+    expect(sp.data.nx).toEqual([cellPix(100, 240).x - 1]);
+  });
+  it('Nature4/Soul6 фаза 2 (tick): узлы летят к жертве и на кадре 20 — в её пикселе; фаза 3', () => {
+    for (const cls of [Nature4, Soul6]) {
+      const c = alive(CASTER, { x: 100, y: 240 }), v = alive(V1, { x: 110, y: 251 }), sp = spell(cls === Nature4 ? NATURE4 : SOUL6);
+      const w = world([c, v]);
+      sp.data.victims = [V1]; nodesInit(sp, w, c, [V1]);
+      for (let f = 1; f <= 20; f++) { sp.frame = f; cls.tick(sp, w); } // число: кадры полёта
+      const t = cellPix(110, 251);
+      expect([sp.data.nx, sp.data.ny, sp.phase]).toEqual([[t.x], [t.y], PHASE.act2]);
+    }
+  });
+  it('Nature4 фаза 3: кадр узла +1 до animFrames + 19, затем −1; на 2·animFrames + 19 — −1 (погашен)', () => {
+    const sp = spell(NATURE4, { phase: PHASE.act2, animFrames: 9, data: { victims: [V1], nx: [0], ny: [0], nf: [0], step: 1 } });
+    const w = world([alive(CASTER)]);
+    const seen: number[] = [];
+    for (let f = 21; f <= 37; f++) { sp.frame = f; Nature4.tick(sp, w); seen.push((sp.data.nf as number[])[0]); } // число: 21…2·9+19
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1]);
+    expect(sp.data.step).toBe(0);
+  });
+  it('Soul6 фаза 3: тот же ход кадра (шаг −1 с animFrames + 20), переход на 2·animFrames + 19', () => {
+    const sp = spell(SOUL6, { phase: PHASE.act2, animFrames: 9, data: { victims: [V1], nx: [0], ny: [0], nf: [0], step: 1 } });
+    const w = world([alive(CASTER)]);
+    const seen: number[] = [];
+    for (let f = 21; f <= 37; f++) { sp.frame = f; Soul6.tick(sp, w); seen.push((sp.data.nf as number[])[0]); }
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1]);
+    expect(sp.phase).toBe(PHASE.end);
   });
 });
