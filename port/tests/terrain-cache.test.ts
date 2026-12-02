@@ -1,0 +1,158 @@
+// Этап 52, кусок 3 (критерий 3, жёсткое условие «картинка не меняется»): кэш земли провинции (src/view/province/terrain-cache.ts)
+// даёт те же пиксели, что прежний paintTerrain «с нуля». Две сессии в ногу (тот же ввод, те же dt): у одной кэш выключен, у
+// другой включён; после каждого такта render() обеих — кадры равны попиксельно. Сценарии: плавная прокрутка стрелками и краем
+// (веб), классическая (кадр провинции), упор в границы, ближний/дальний вид, карта (F3), смена вида, боковая панель (окно
+// 640 ↔ 800), выход в Realm и вход, Load из меню, идущая вода и туман (люди ходят), два состояния: p25 и t40-team-lonely.
+// Пиксели, которые земля не покрывает (клетки построек, прозрачные места), в кадре остаются от прошлого кадра — у обеих сессий
+// история кадров одна, поэтому и это сравнивается.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { AppSession, slotPath } from '../src/app/session.ts';
+import { loadGame, saveGame } from '../src/core/index.ts';
+import { buildCatalog, type StateSource } from '../src/lab/catalog.ts';
+import { readOracleDescs, workFileStatus } from '../src/lab/node/work-plugin.ts';
+import { diskFiles } from '../src/platform/node/disk.ts';
+import { memoryStore } from '../src/platform/store.ts';
+import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
+import { createFrame, Resources } from '../src/view/index.ts';
+import { FAR, NEAR, paintTerrain, paintTerrainCached, sceneMap, screenFiles, screenFromState, screenVisibility, TERRAIN_CACHE, TERRAIN_CACHE_STATS,
+  waterTables, type ProvinceMap, type Visibility } from '../src/view/province/index.ts';
+import { gameFile } from './lib/data.ts';
+
+const files = diskFiles();
+const DT = 16667; // число: кадр 60 Гц, мкс
+const ESC = 1, ENTER = 0x48, UP = 0x32, RIGHT = 0x33, DOWN = 0x34, LEFT = 0x35, F1 = 0x26, F2 = 0x27, F3 = 0x28, SPACE = 0x51; // число: eKeyCode
+const OWN_25 = { x: 421, y: 352 }; // число: провинция 25 на карте Realm
+type Pt = { x: number; y: number };
+const center = (r: { x: number; y: number; w: number; h: number }): Pt => ({ x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) });
+const src: StateSource = {
+  files, async work(f) { const { status, path } = workFileStatus(f); return status === 'ok' ? new Uint8Array(readFileSync(path)) : null; }, human: () => null,
+};
+
+/** Две сессии в ногу: a — без кэша (с нуля), b — с кэшем. Каждый шаг — такт обеих и сравнение кадров. */
+class Pair {
+  steps = 0;
+  readonly a: AppSession; readonly b: AppSession;
+  constructor(a: AppSession, b: AppSession) { this.a = a; this.b = b; }
+  check(): void {
+    TERRAIN_CACHE.on = false; const fa = this.a.render().px;
+    TERRAIN_CACHE.on = true; const fb = this.b.render().px;
+    expect(this.b.shell.prov?.view ?? null).toEqual(this.a.shell.prov?.view ?? null);
+    const ba = Buffer.from(fa.buffer, fa.byteOffset, fa.byteLength), bb = Buffer.from(fb.buffer, fb.byteOffset, fb.byteLength);
+    if (!ba.equals(bb)) {
+      let i = 0; while (fa[i] === fb[i]) i++;
+      throw new Error(`шаг ${this.steps}: кадр с кэшем другой — первый пиксель (${i % 800}, ${Math.floor(i / 800)}), экран ${this.a.shell.screen}, камера ${JSON.stringify(this.a.shell.prov?.view)}, вид ${this.a.shell.prov?.viewId}`);
+    }
+  }
+  tick(n = 1, dt = DT): void { for (let k = 0; k < n; k++) { this.a.tick(dt); this.b.tick(dt); this.steps++; this.check(); } }
+  input(e: Parameters<AppSession['input']>[0]): void { this.a.input(e); this.b.input(e); this.tick(); }
+  move(x: number, y: number): void { this.input({ kind: 'move', x, y }); }
+  click(p: Pt, button = 0): void { this.move(p.x, p.y); this.input({ kind: 'down', ...p, button, qualifier: 0 }); this.input({ kind: 'up', ...p, button, qualifier: 0 }); }
+  down(code: number): void { this.input({ kind: 'key', code, qualifier: 0 }); }
+  up(code: number): void { this.input({ kind: 'keyup', code }); }
+  key(code: number): void { this.down(code); this.up(code); }
+  async settle(): Promise<void> { await Promise.all([this.a.settled(), this.b.settled()]); this.tick(); }
+}
+
+async function open(id: string, mode: 'web' | 'classic'): Promise<AppSession> {
+  if (id === 'p25') return AppSession.open(files, PLAY_MODULES, REGISTRY, undefined, undefined, { mode });
+  const st = await buildCatalog(readOracleDescs()).find(e => e.id === id)!.load(src);
+  const saves = memoryStore();
+  await saves.putMany([[slotPath(0), saveGame(st)]]);
+  return AppSession.open(files, PLAY_MODULES, REGISTRY, saves, undefined, { mode });
+}
+
+/** Меню → провинция 25: p25 — Prophecy → Ok; иначе Load → слот 0 → Realm → правый щелчок по 25. */
+async function enter(p: Pair, id: string): Promise<void> {
+  const app = p.a;
+  if (id === 'p25') {
+    p.click(center(app.lay.menu.buttons.find(b => b.id === 'single')!.rect)); await p.settle();
+    p.key(ENTER); await p.settle();
+  } else {
+    p.click(center(app.lay.menu.buttons.find(b => b.id === 'load')!.rect)); await p.settle();
+    p.click(center(app.lay.saveLoad.slots[0])); await p.settle();
+    p.click(OWN_25, 2); await p.settle();
+  }
+  expect(app.shell.screen).toBe('game');
+}
+
+/** Прокрутка: стрелки (по диагонали и по осям), край, упор в границы — n тактов на отрезок. */
+function scroll(p: Pair, n: number): void {
+  p.move(400, 300);
+  p.down(RIGHT); p.down(DOWN); p.tick(n); p.up(RIGHT); p.up(DOWN); p.tick(n >> 1);
+  p.down(LEFT); p.tick(n >> 1); p.up(LEFT); p.down(UP); p.tick(n >> 1); p.up(UP); p.tick(n >> 2);
+  p.move(799, 599); p.tick(n * 3); // число: угол экрана — до упора в границу
+  p.move(0, 300); p.tick(n); p.move(400, 0); p.tick(n); p.move(0, 0); p.tick(n * 3); // число: края и угол — упор
+  p.move(400, 300); p.tick(n >> 1);
+}
+
+describe('кэш земли провинции: те же пиксели, что без кэша (этап 52)', () => {
+  for (const mode of ['web', 'classic'] as const) for (const id of ['p25', 'built/t40-team-lonely']) {
+    it(`${id}, ${mode}: прокрутка, виды, панель, Realm и обратно, Load`, { timeout: 600_000 }, async () => {
+      const p = new Pair(await open(id, mode), await open(id, mode));
+      const s0 = { ...TERRAIN_CACHE_STATS };
+      p.tick();
+      await enter(p, id);
+      const n = mode === 'web' ? 40 : 60; // число: тактов на отрезок (классика — камера раз в 5 тактов)
+      p.tick(30); // вода и туман идут, камера стоит
+      scroll(p, n);
+      p.key(F2); p.tick(5); scroll(p, n >> 1); // дальний вид
+      p.key(F3); p.tick(10); // карта провинции
+      p.move(400, 300); p.key(F1); p.tick(5); scroll(p, n >> 1); // обратно в ближний
+      p.key(SPACE); p.down(RIGHT); p.tick(n); p.up(RIGHT); p.tick(10); p.key(SPACE); p.tick(20); // боковая панель во время прокрутки
+      p.key(ESC); await p.settle(); p.tick(5);
+      expect(p.a.shell.screen).toBe('realm');
+      p.click(OWN_25, 2); await p.settle(); p.tick(5); scroll(p, n >> 1); // вход снова
+      if (id !== 'p25') { // Load той же партии (Realm → Exit → меню → Load): тот же файл карты, новый туман и камера
+        p.key(ESC); await p.settle();
+        p.click(center(p.a.lay.realm.find(b => b.id === 'exit')!.rect)); p.key(ENTER); await p.settle();
+        expect(p.a.shell.screen).toBe('menu');
+        p.click(center(p.a.lay.menu.buttons.find(b => b.id === 'load')!.rect)); await p.settle();
+        p.click(center(p.a.lay.saveLoad.slots[0])); await p.settle();
+        p.click(OWN_25, 2); await p.settle(); p.tick(5); scroll(p, n >> 1);
+      }
+      // кэш действительно работал всеми путями
+      const d = Object.fromEntries(Object.entries(TERRAIN_CACHE_STATS).map(([k, v]) => [k, v - s0[k as keyof typeof s0]]));
+      console.log(`${id} ${mode}: шагов ${p.steps}, кэш ${JSON.stringify(d)}`);
+      expect(d.shifts).toBeGreaterThan(50);
+      expect(d.cells).toBeGreaterThan(0);
+      expect(d.rebuilds).toBeGreaterThan(2);
+    });
+  }
+});
+
+describe('кэш земли напрямую: смена карты, масштаба, окна, тумана, воды, «тёмной» земли (этап 52)', () => {
+  it('последовательность вызовов в один кадр = paintTerrain в другой (кадры начинают с одного шума)', async () => {
+    const res = new Resources(files), init = loadGame(gameFile('data/campaign/init.dat'));
+    const s25 = screenFromState(init, 25), s0 = screenFromState(init, 0); // число: провинции 25 и 0 — разные карты
+    await res.load([...screenFiles(s25.province), ...screenFiles(s0.province)]);
+    const m25 = sceneMap(res, s25.province), m0 = sceneMap(res, s0.province);
+    expect(m0).not.toBe(m25);
+    const v25 = screenVisibility(res, s25)!, tables = waterTables(res);
+    // туман с другой стороны: все клетки видимы — другая палитра и края
+    const lit: Visibility = { ...v25, count: v25.count.map(() => 1), sides: v25.sides.map(() => 0) };
+    const a = createFrame(), b = createFrame();
+    for (let i = 0; i < a.px.length; i++) a.px[i] = b.px[i] = (i * 2654435761) >>> 16; // число: шум (Кнут) — «прошлый кадр»
+    const win = { x: 0, y: 30, w: 800, h: 546 }, panel = { x: 0, y: 30, w: 640, h: 546 }; // число: окно карты без панели / с панелью
+    type Call = { map: ProvinceMap; view: { x: number; y: number }; win: typeof win; far?: boolean; dark?: boolean; vis?: Visibility; step?: number };
+    const calls: Call[] = [];
+    let v = { x: 1600, y: 900 };
+    for (let k = 0; k < 16; k++) { v = { x: v.x + 7, y: v.y + 3 }; calls.push({ map: m25, view: v, win, vis: v25, step: k }); } // вода по шагам
+    calls.push({ map: m25, view: v, win, vis: lit, step: 3 }, { map: m25, view: { x: v.x - 40, y: v.y - 20 }, win, vis: v25, step: 3 });
+    calls.push({ map: m25, view: v, win, dark: true }, { map: m25, view: v, win });
+    calls.push({ map: m0, view: v, win, vis: v25 }, { map: m0, view: { x: v.x + 900, y: v.y }, win }); // другая карта; прыжок > окна
+    calls.push({ map: m25, view: v, win: panel, vis: v25 }, { map: m25, view: { x: v.x + 13, y: v.y - 5 }, win: panel, vis: v25 });
+    calls.push({ map: m25, view: { x: 300, y: 200 }, win, far: true, vis: v25 }, { map: m25, view: { x: 290, y: 205 }, win, far: true, vis: lit });
+    calls.push({ map: m25, view: { x: 300, y: 200 }, win, vis: v25, step: 5 });
+    const s0Stats = { ...TERRAIN_CACHE_STATS };
+    for (const [n, c] of calls.entries()) {
+      const sc = c.far ? FAR : NEAR, water = c.step === undefined ? undefined : { tables, step: c.step };
+      paintTerrain(a, res, c.map, c.view, c.win, sc, c.dark, c.vis, water);
+      paintTerrainCached(b, res, c.map, c.view, c.win, sc, c.dark, c.vis, water);
+      let i = 0; while (i < a.px.length && a.px[i] === b.px[i]) i++;
+      expect(i, `вызов ${n}: первый другой пиксель (${i % 800}, ${Math.floor(i / 800)})`).toBe(a.px.length);
+    }
+    expect(TERRAIN_CACHE_STATS.rebuilds - s0Stats.rebuilds).toBeGreaterThanOrEqual(5); // первый, карта, окно, масштаб ×2
+    expect(TERRAIN_CACHE_STATS.cells - s0Stats.cells).toBeGreaterThan(0);
+  });
+});

@@ -17,3 +17,4 @@ export * from './anim.ts';
 export * from './birds.ts';
 export * from './bldanim.ts';
 export * from './ufoanim.ts';
+export * from './terrain-cache.ts';

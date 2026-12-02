@@ -18,9 +18,10 @@ import { NEAR, type Pt, type Rect, type Scale } from './geometry.ts';
 import { paintPeople, paintPeopleFar, peopleFiles, type PeopleOptions } from './people.ts';
 import { fogFiles, type Visibility } from './fog.ts';
 import { paintMissiles, type MissileSprite } from './missiles.ts';
-import { markMapAnims, paintTerrain, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
+import { markMapAnims, provinceMap, TERRAIN_FAR, TERRAIN_NEAR, type ProvinceMap } from './terrain.ts';
 import { mapAnimObjects, paintMapAnims, WATER_FILES, waterStep, waterTables, type AnimClock, type MapAnimObj } from './anim.ts';
 import { MAP_ANIM_SPRITES } from './anim-tables.gen.ts';
+import { paintTerrainCached } from './terrain-cache.ts';
 import { birdFiles, birdObjects, paintBirds, type Bird } from './birds.ts';
 import { codeEnabled, paintBuildingAnims, portPhase, type EnabledOf, type PhaseOf } from './bldanim.ts';
 
@@ -105,7 +106,7 @@ export const sceneMapAnims = (res: Resources, p: Province, clock?: AnimClock): M
 export function paintProvince(f: Frame, res: Resources, s: ProvinceScene): void {
   const win = s.win ?? MAP_WINDOW, scale = s.scale ?? NEAR, map = sceneMap(res, s.province, s.mapEdits), near = scale.id === 'near';
   const water = s.anim && near ? { tables: waterTables(res), step: waterStep(s.anim.water) } : undefined;
-  paintTerrain(f, res, map, s.view, win, scale, false, s.vis, water);
+  paintTerrainCached(f, res, map, s.view, win, scale, false, s.vis, water); // этап 52: буфер земли (те же пиксели, что paintTerrain)
   paintBuildings(f, res, s.province.buildings, s.view, win, scale, false, s.vis?.litBuilding);
   if (near && s.anim && !s.anim.hostiles) {
     const a = s.bldAnims ?? { enabled: codeEnabled(s.province), phase: portPhase(s.anim.frames) };

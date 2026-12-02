@@ -30,6 +30,8 @@ const ESC = 1, ENTER = 0x48, F2 = 0x27, RIGHT = 0x33, DOWN = 0x34; // число
 const OWN_25 = { x: 421, y: 352 }; // число: провинция 25 на карте Realm (сценарий play этапа 0)
 const STATES = ['p25', 'built/t40-team-lonely', 'built/panels-bld-work'];
 const TAG = process.argv[2] ?? 'before';
+// режим сессии (кусок 3): PROFILE_MODE=web — плавная камера, кадр каждый такт; по умолчанию — классический (как замер «до»)
+const MODE = (process.env.PROFILE_MODE ?? 'classic') as 'web' | 'classic';
 const OUT = fileURLToPath(new URL(`../out/node-profile-${TAG}.json`, import.meta.url));
 
 type Pt = { x: number; y: number };
@@ -43,7 +45,7 @@ const key = (app: AppSession, code: number) => { app.input({ kind: 'key', code, 
 
 async function open(id: string): Promise<AppSession> {
   if (id === 'p25') {
-    const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
+    const app = await AppSession.open(files, PLAY_MODULES, REGISTRY, undefined, undefined, { mode: MODE });
     click(app, center(app.lay.menu.buttons.find(b => b.id === 'single')!.rect));
     key(app, ENTER); await app.settled(); app.tick(0);
     return app;
@@ -52,7 +54,7 @@ async function open(id: string): Promise<AppSession> {
   const st = await buildCatalog(readOracleDescs()).find(e => e.id === id)!.load(src as never);
   const saves = memoryStore();
   await saves.putMany([[slotPath(0), saveGame(st)]]);
-  const app = await AppSession.open(files, PLAY_MODULES, REGISTRY, saves);
+  const app = await AppSession.open(files, PLAY_MODULES, REGISTRY, saves, undefined, { mode: MODE });
   click(app, center(app.lay.menu.buttons.find(b => b.id === 'load')!.rect)); await app.settled();
   click(app, center(app.lay.saveLoad.slots[0])); await app.settled(); app.tick(0);
   if (app.shell.screen !== 'realm') throw new Error(`${id}: после Load экран ${app.shell.screen}`);
@@ -115,7 +117,7 @@ function summary(r: Run) {
 }
 
 // включительное время функций (мс) из профиля CDP
-const WATCH = ['tick', 'tickFrame', 'frameVersion', 'frameKey', 'shellKey', 'render', 'renderShell', 'provinceScreen', 'paintProvinceScreen', 'paintProvince', 'paintTerrain',
+const WATCH = ['tick', 'tickFrame', 'frameVersion', 'frameKey', 'shellKey', 'render', 'renderShell', 'provinceScreen', 'paintProvinceScreen', 'paintProvince', 'paintTerrain', 'paintTerrainCached', 'copyOut', 'repaint', 'refreshChanged', 'paintCell', 'shift',
   'paintBuildings', 'paintBuildingAnims', 'paintMapAnims', 'paintPeople', 'paintPeopleFar', 'paintBirds', 'paintMissiles', 'screenVisibility',
   'computeVisibility', 'screenPeople', 'paintSide', 'paintSidePanel', 'paintCorners', 'paintTopBar', 'paintBottomBar', 'paintMsgBar',
   'paintProvincePointer', 'frameToRgba', 'stepBy', 'shellProvinceFrame', 'shellFrame', 'blit', 'blitLMask', 'walkCells', 'put', 'sceneMap', 'sceneLive'];
@@ -145,7 +147,7 @@ function inclusive(p: Prof) {
   };
 }
 
-const result: Record<string, unknown> = { date: new Date().toISOString(), dtUs: DT, ticks: TICKS, note: 'Node ' + process.version + ', loadavg до: ' + (await import('node:os')).loadavg().map(x => x.toFixed(2)).join(' ') };
+const result: Record<string, unknown> = { date: new Date().toISOString(), dtUs: DT, ticks: TICKS, mode: MODE, note: 'Node ' + process.version + ', loadavg до: ' + (await import('node:os')).loadavg().map(x => x.toFixed(2)).join(' ') };
 const insp = new Inspector(); insp.connect();
 await insp.post('Profiler.enable');
 await insp.post('Profiler.setSamplingInterval', { interval: 100 });
