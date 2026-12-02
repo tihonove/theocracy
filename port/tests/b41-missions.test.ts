@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { addManToList, createManObject, loadGame, menOf, rngInit, type GameEvent, type GameState, type Man, type SimContext, type SpellBody } from '../src/core/index.ts';
-import { ITEM, liveOf, placeHero } from '../src/missions/index.ts';
+import { ITEM, placeHero } from '../src/missions/index.ts';
 import { wallUfoFrame } from '../src/missions/descr/m11.ts';
 import { battleTurn } from '../src/realm/index.ts';
 import { surrenderLoser } from '../src/combat/index.ts';
@@ -195,14 +195,14 @@ describe('награды миссии надеваются (FUN_080a8120 → FUN
 describe('стена М11: cWallDestruct в ufoList (vslot2 0x8215b00)', () => {
   it('создан в кадре F — тайлы (FUN_08215c30) в кадре F + 11: шаг ufoList до проверки миссий, счётчик 0…10 ✅ b-m11w', () => {
     const s = start(), P = selap(), ctx = mctx(s, P);
-    liveOf(s, P).wallUfo = { province: 2, counter: 0 }; // число: провинция М11
+    s.save.game.realm.provinces.items[2].wallUfo = { x: 0xecf, y: 0xb21, counter: 0 }; // число: провинция М11, точка DAT_08660ca0
     const fired: number[] = [];
     for (let f = 1; f <= 12; f++) { // число: кадры после создания
       wallUfoFrame({ s, P, ctx }, 2); // число: провинция М11
       if (ctx.events.some((e: GameEvent) => e.type === 'wallDestroyed') && !fired.length) fired.push(f);
     }
     expect(fired).toEqual([11]); // число: 11-й кадр
-    expect(liveOf(s, P).wallUfo).toBeNull();
+    expect(s.save.game.realm.provinces.items[2].wallUfo).toMatchObject({ counter: 12 }); // число: провинция М11; этап 51 — объект живёт до кадра 31 (анимация)
   });
 });
 

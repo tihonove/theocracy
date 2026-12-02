@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { countFog, PROVINCE_FRAME_US, stepInPlace, manIndexAllocator, manToCell, createManObject, type GameEvent, createRunner, editMap, FOG_BUILDING_VISION, maskFromFlags, type Building, type SpellBody, loadGame, mapEditsOf, menOf, patchMapArrays, resolveModules, rngInit, type GameState, type Man, type MapCellEdit, type Province, type ProvinceTerrain } from '../src/core/index.ts';
 import { originalSound } from '../src/sound/index.ts';
-import { ITEM, M, descrOf, liveMission, liveOf as missionsLive, mctx as slot, originalMissions } from '../src/missions/index.ts';
+import { ITEM, M, descrOf, liveMission, mctx as slot, originalMissions } from '../src/missions/index.ts';
 import { wallUfoFrame } from '../src/missions/descr/m11.ts';
 import { m3Unseen } from '../src/missions/descr/m03.ts';
 import { C_JAGUAR, jaguarFollow, setMaster } from '../src/combat/jaguar.ts';
@@ -373,16 +373,16 @@ describe('M72: М11 Check — свой в постройке на тайле с�
 describe('M75 / M79: cWallDestruct живёт в ufoList открытой провинции', () => {
   it('M75: кадр другой провинции счётчик не двигает и стену не рушит', () => {
     const s = start(), Pm = selap(), ctx = mctx(s, Pm);
-    missionsLive(s, Pm).wallUfo = { province: 2, counter: 10 }; // число: провинция М11, счётчик на срабатывании
+    s.save.game.realm.provinces.items[2].wallUfo = { x: 0xecf, y: 0xb21, counter: 10 }; // число: провинция М11, счётчик на срабатывании
     wallUfoFrame({ s, P: Pm, ctx }, 25); // число: другая провинция
-    expect(missionsLive(s, Pm).wallUfo).toEqual({ province: 2, counter: 10 }); // число: те же
+    expect(s.save.game.realm.provinces.items[2].wallUfo).toEqual({ x: 0xecf, y: 0xb21, counter: 10 }); // число: те же
     expect(ctx.events.some((e: GameEvent) => e.type === 'wallDestroyed')).toBe(false);
   });
   it('M79: выход из провинции (cProvince::vslot2 — ufoList освобождается) — объекта нет', () => {
     const s = start(), Pm = selap(), ctx = mctx(s, Pm);
     s.screen = { kind: 'province', province: 2, accUs: 0, frames: 5 }; // число: провинция М11, кадр
-    missionsLive(s, Pm).wallUfo = { province: 2, counter: 3 }; // число: провинция М11, счётчик
+    s.save.game.realm.provinces.items[2].wallUfo = { x: 0xecf, y: 0xb21, counter: 3 }; // число: провинция М11, счётчик
     originalMissions().provinceLeave!(s, 2, ctx); // число: провинция М11
-    expect(s.missionsLive?.wallUfo ?? null).toBeNull();
+    expect(s.save.game.realm.provinces.items[2].wallUfo ?? null).toBeNull();
   });
 });

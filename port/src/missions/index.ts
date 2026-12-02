@@ -13,7 +13,7 @@ import { earlyArrival } from './spain.ts';
 import { allDone, enterProvince, failAll, keepsBattle, leaveProvince, ownerToSpain, tickResults } from './machine.ts';
 import { checkGameEnd } from './gameend.ts';
 import { puntEnter, puntFrame, puntLeave } from './punt.ts';
-import { wallUfoFrame } from './descr/m11.ts';
+import { wallUfoFrame, wallUfoLeave } from './descr/m11.ts';
 import './events.ts';
 
 const PROPHECY = 0; // число: scenarioId кампании Prophecy (cScenarioCampaign — только она)
@@ -50,7 +50,7 @@ export function originalMissions(): MissionsModule {
         if (live.exit) { live.exit = false; ctx.dispatch({ type: 'leaveProvince' }); } // prov+0x40aad (провал М6)
       });
     },
-    provinceLeave: (s, p, ctx) => { run(s, () => leaveProvince(s, p, ctx)); puntLeave(s, p); if (s.missionsLive) s.missionsLive.wallUfo = null; }, // ufoList освобождается (cProvince::vslot2) // лодки — с ufoList (cProvince::vslot2)
+    provinceLeave: (s, p, ctx) => { run(s, () => leaveProvince(s, p, ctx)); puntLeave(s, p); wallUfoLeave(s, p); }, // лодки и cWallDestruct — с ufoList (cProvince::vslot2)
     ownerChanged: (s, p, _from, to, ctx) => { if (to === SPAIN) run(s, () => ownerToSpain(s, p, ctx)); },
     // вопросы FUN_081d7e40 к списку миссий провинции (prov+0x40aa4 — только у обработчика кампании): этап 51
     keepsBattle: (s, p) => prophecy(s) && keepsBattle(s, p),
