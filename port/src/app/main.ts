@@ -15,6 +15,7 @@ import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { formatCdLine } from '../sound/index.ts';
+import { modeOf } from './web-mode.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -44,15 +45,18 @@ async function main(): Promise<void> {
   const unlock = () => snd.mixer.unlock();
   for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, unlock, { capture: true });
   const mus = await musicP;
-  const app = await AppSession.open(files, modules, snd.registry, saves, mus.player);
+  // этап 52: режим — ?classic / ?web, иначе VITE_PLAY_MODE сборки (e2e прежних этапов — classic), иначе веб (web-mode.ts)
+  const app = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE) });
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(SCREEN_W, SCREEN_H);
   const state = document.getElementById('state')!;
+  state.dataset.mode = app.modeId; // этап 52: classic / web (e2e)
   (window as unknown as { theo: AppSession }).theo = app;
   // отладочный крючок для Playwright (tests/e2e/flow.spec.ts): только чтение — байты saveGame текущей партии и слотов
   (window as unknown as { __theo: unknown }).__theo = {
     screen: () => app.shell.screen,
+    mode: () => app.modeId, // этап 52: classic / web
     shell: () => JSON.parse(JSON.stringify(app.shell)) as unknown,
     save: (title?: string) => app.game ? toB64(saveGame(title === undefined ? app.game.state : { ...app.game.state, save: withTitle(app.game.state.save, title) })) : null,
     // то же с обратным переворотом членов отрядов (Д-1: загрузка их переворачивает; loadNormalize — инволюция)

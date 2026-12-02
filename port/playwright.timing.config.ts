@@ -11,5 +11,6 @@ export default defineConfig({
   timeout: 600_000,
   workers: 1,
   use: { viewport: { width: 1000, height: 800 }, baseURL: url },
-  webServer: [{ command: `npx vite --port ${port} --strictPort`, url, reuseExistingServer: !!process.env.TIMING_REUSE }],
+  // этап 52: /play.html без ?web — классический режим (web-mode.ts), как до этапа
+  webServer: [{ command: `npx vite --port ${port} --strictPort`, env: { VITE_PLAY_MODE: 'classic' }, url, reuseExistingServer: !!process.env.TIMING_REUSE }],
 });
