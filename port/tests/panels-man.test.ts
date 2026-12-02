@@ -85,6 +85,7 @@ describe('кнопки панели одного → menOrder (критерий 
     const before = saveGame(app.game!.state);
     app.input({ kind: 'key', code: 0x51, qualifier: 0 }); app.tick(0); restSide(app); // число: пробел — открыть боковую панель
     click(app, { x: 115, y: 182 }); // разведчик (targets.json panels-new, ✅ кадр man)
+    app.tick(100_000); // число: кадр провинции — этап 50 (п. 12): выделение — трубой, показ (панель, указатель) — с кадра
     expect(app.shell.prov!.selectedMen.length).toBe(1);
     const at = (b: { x: number; y: number }) => ({ x: SIDE_RECT.x + b.x + 10, y: SIDE_RECT.y + b.y + 10 }); // число: внутри кнопки
     click(app, at(MAN_BUTTONS.stop));

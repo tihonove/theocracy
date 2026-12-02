@@ -69,6 +69,8 @@ export function badNumber(x: unknown, path = 'save'): string | null {
  *  их имена копятся в `live`. */
 export function firstDiff(a: unknown, b: unknown, path = 'save', live?: Set<string>): string | null {
   if (a === b) return null;
+  // слоты людей постройки (этап 50, п. 16): дыры (0) — живое состояние, в .tsg пишутся только занятые по порядку (как у оригинала)
+  if (path.endsWith('.workers') && Array.isArray(a) && Array.isArray(b)) return firstDiff(a.filter(i => i !== 0), b.filter(i => i !== 0), `${path}[занятые]`, live);
   if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return `${path}: ${JSON.stringify(a)?.slice(0, 80)} ≠ ${JSON.stringify(b)?.slice(0, 80)}`; // число: символов в сообщении
   if (Array.isArray(a) !== Array.isArray(b) || (Array.isArray(a) && a.length !== (b as unknown[]).length)) return `${path}: длина`;
   const A = a as Record<string, unknown>, B = b as Record<string, unknown>;

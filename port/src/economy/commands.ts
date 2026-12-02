@@ -14,12 +14,16 @@ import { recount, subResource } from './stock.ts';
 import { eatHealBirth } from './food.ts';
 import { isCamp, newCamp } from './camp.ts';
 import { armouryOf } from './armoury.ts';
+import { stopOrder } from './work.ts';
 import { freeBuildingIndex, leaveOrder, mapFlags, mixLeaveOrder, placeError, PLACE_WARNING } from './place.ts';
 
 declare module '../core/command.ts' {
   interface CommandMap {
     /** Стрелки панели работников здания: довести число назначенных касты `caste` до `count` (cVOBldMIB → vslot60/61). */
-    assignWorkers: { tribe: number; province: number; building: number; caste: number; count: number };
+    assignWorkers: { tribe: number; province: number; building: number; caste: number; count: number;
+      /** «+» панели (cVOBldMIB, труба 0x1d): назначенному ещё и Man_CmdStop(1) — приказ открывает ворота cMan::Process, и простой
+       *  (vslot52) выдаёт путь к постройке в том же кадре (этап 50, п. 16 ✅ plus3t). */
+      stop?: boolean };
     /** Панель школы: что учить и сколько (School_SetEducatedType 0x81b9230, educateCount +0x228). */
     educate: { tribe: number; province: number; building: number; caste: number; count: number };
     /** Кнопка дворца «Governor» (Palace_BuyGovernor 0x828f7a0). */
@@ -176,7 +180,9 @@ export function economyCommand(s: GameState, c: Command, ctx: SimContext): boole
   if (isCommand(c, 'assignWorkers')) {
     const p = provinceOf(s, c.tribe, c.province), b = p && bld(p, c.building);
     if (!p || !b || b.tribe !== c.tribe || isDemolished(b)) return reject('нет здания');
+    const was = new Set(assignedTo(p, b, c.caste));
     assignWorkers(p, b, c.caste, Math.max(0, Math.trunc(c.count)), params);
+    if (c.stop) for (const m of assignedTo(p, b, c.caste)) if (!was.has(m)) stopOrder(m); // Man_CmdStop(1) — труба 0x1d
     return true;
   }
   if (isCommand(c, 'educate')) {

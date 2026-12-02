@@ -255,22 +255,28 @@ describe('п. 12а: команда носильщика сброшена при 
 });
 
 describe('вместимость при входе в кадре (реальный режим): TryStep → vslot35 → vslot7, мест нет — Man_GoToWork', () => {
-  it('10 мечников дошли до хижины (8 мест): внутри 8, двое — в простое у следа (Rest)', () => {
+  // этап 50 (п. 10): чужие для постройки (мечники) в ней не остаются — FUN_081b4140, выходят через кадр после шага ✅ c/hut-wait;
+  // поэтому вместимость проверяют лесорубы этой хижины (cBld_Hut::vslot11: лесоруб с местом работы = она — остаётся)
+  it('10 лесорубов хижины дошли до неё (8 мест): внутри 8, двое — снаружи (простой и снова к хижине)', () => {
     const f = withEconomy(field(BIG_W, BIG_H));
-    const hut = building(f, 900, T('Hut'), 48, 64); // число: клетка карты хижины рядом с мечниками
-    const men = Array.from({ length: 10 }, (_, k) => put(f, 'Swordsman', MX + 2 * (k % 5), MY + 2 * Math.trunc(k / 5))); // число: 10 мечников сеткой
+    const hut = building(f, 900, T('Hut'), 48, 64); // число: клетка карты хижины рядом с лесорубами
+    const men = Array.from({ length: 10 }, (_, k) => put(f, 'Woodc', MX + 2 * (k % 5), MY + 2 * Math.trunc(k / 5))); // число: 10 лесорубов сеткой
+    for (const m of men) m.workBuilding = hut.index;
     frame(f, [{ type: 'manToBuilding', tribe: 0, province: f.province, men: men.map(m => m.index), building: hut.index }]);
     for (let i = 0; i < 600 && men.some(m => m.building === 0 && liveOf(m).rt.mode === MODE.toBuilding); i++) frame(f); // число: предел кадров
     const inside = men.filter(m => m.building === hut.index);
     expect([inside.length, hut.menInside]).toEqual([8, 8]); // число: HUT_ROOM_FOR_PEOPLE; до правки — 10
     const out = men.filter(m => m.building === 0);
-    expect(out.map(m => liveOf(m).rt.mode)).toEqual([MODE.rest, MODE.rest]); // Man_GoToWork
+    // двое не вошли: Man_GoToWork — и, раз хижина — их место работы, простой работника снова ведёт их к ней (mode 1: экономика
+    // через шов stepToward) и снова отказ — внутри так и 8 (этап 50, п. 11: вход экономики тоже через AddMan; до правки — 9)
+    expect(out.length).toBe(2); // число: 10 − 8
     expect(inside.filter(m => liveOf(m).rt.mode === MODE.rest)).toEqual([]); // вошедшим — не GoToWork
   });
   it('без модуля экономики: в кадре входят все 10 и все — в списке людей постройки', () => {
     const f = field(BIG_W, BIG_H);
-    const hut = building(f, 900, T('Hut'), 48, 64); // число: клетка карты хижины рядом с мечниками
-    const men = Array.from({ length: 10 }, (_, k) => put(f, 'Swordsman', MX + 2 * (k % 5), MY + 2 * Math.trunc(k / 5))); // число: 10 мечников сеткой
+    const hut = building(f, 900, T('Hut'), 48, 64); // число: клетка карты хижины рядом с лесорубами
+    const men = Array.from({ length: 10 }, (_, k) => put(f, 'Woodc', MX + 2 * (k % 5), MY + 2 * Math.trunc(k / 5))); // число: 10 лесорубов сеткой
+    for (const m of men) m.workBuilding = hut.index; // этап 50: свои для хижины — остаются (см. выше)
     frame(f, [{ type: 'manToBuilding', tribe: 0, province: f.province, men: men.map(m => m.index), building: hut.index }]);
     for (let i = 0; i < 600 && men.some(m => m.building === 0 && liveOf(m).rt.mode === MODE.toBuilding); i++) frame(f); // число: предел кадров
     expect([men.filter(m => m.building === hut.index).length, hut.workers.length, hut.menInside]).toEqual([10, 10, 10]); // число: все

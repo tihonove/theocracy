@@ -18,6 +18,7 @@ import { alive, C, isWorker, roomOf } from '../economy/index.ts';
 import type { Params } from '../core/index.ts';
 import type { GameEvent } from '../core/index.ts';
 import { WARNING_DURATION } from './msgbar.ts';
+import { insideCountOf } from '../core/index.ts';
 
 // ---------------------------------------------------------------- 1. обучение (FUN_081c7540)
 
@@ -122,7 +123,7 @@ export function noManToAssign(p: Province, tribe: number, caste: number): boolea
  *  (пропуск «уже идёт сюда» — по цели приказа, полей нет). */
 export function tooManyToBuilding(p: Province, b: Building, men: readonly Man[], params: Params): boolean {
   const sent = men.filter(m => m.building !== b.index).length;
-  return roomOf(b.type, params) < b.workers.length + sent;
+  return roomOf(b.type, params) < insideCountOf(b) + sent;
 }
 
 // ---------------------------------------------------------------- 3. наместник (FUN_081d86d0)

@@ -15,7 +15,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppSession } from '../src/app/session.ts';
 import { mibDismissMan } from '../src/app/economy-panels.ts';
-import { BUILDING_TYPES, menOf, readSave, saveGame, type Building, type Man, type Province, type SaveData } from '../src/core/index.ts';
+import { BUILDING_TYPES, insideCountOf, insideOf, menOf, readSave, saveGame, type Building, type Man, type Province, type SaveData } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import type { TextButton } from '../src/view/index.ts';
@@ -62,7 +62,7 @@ const region = (app: AppSession, panel: typeof BLD_PANEL, id: string) => { restS
 const press = (app: AppSession, id: string) => { const r = region(app, BLD_PANEL, id); expect(r, id).toBeDefined(); click(app, center(r!.rect)); };
 const frames = (app: AppSession, n: number) => { for (let k = 0; k < n; k++) app.tick(FRAME); };
 /** Внутри школы и назначено рабов. */
-const school = (app: AppSession) => { const b = schoolOf(prov(app)); return { inside: b.workers.length, assigned: b.assignedMen[SLAVE] }; };
+const school = (app: AppSession) => { const b = schoolOf(prov(app)); return { inside: insideCountOf(b), assigned: b.assignedMen[SLAVE] }; }; // этап 50, п. 16: слоты с дырами — считаем занятые
 const unhandled = (app: AppSession) => app.log.filter(e => e.type === 'unhandled');
 
 function oracleSave(name: 'save00' | 'save01'): SaveData | null {
@@ -102,7 +102,7 @@ describe('строка 17: построил школу — строители в
     expect([b.x, b.y]).toEqual([FB37_SCHOOL.x, FB37_SCHOOL.y]);
     click(app, SITE);
     expect(app.shell.prov!.selectedBuilding).toBe(b.index);
-    for (let k = 0; k < FB37_BUILDERS; k++) press(app, MIB_ADD);
+    for (let k = 0; k < FB37_BUILDERS; k++) { press(app, MIB_ADD); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
     app.game!.runner.stepBy(0);
     const builders = allMen(prov(app)).filter(m => m.workBuilding === b.index).map(m => m.index);
     expect(builders.length).toBe(FB37_BUILDERS);
@@ -167,11 +167,11 @@ const cat = buildCatalog(readOracleDescs());
 describe('строка 18: «−» и выход всех из школы ✅ e37-school (кадры plus3 / minus1 / tkhg: внутри 3 → 2 → 0)', () => {
   it('«+» ×3, 15 с → 3 внутри; «−» → 2 (вышедший снят с работы, не возвращается); tkhg → 0, никого не назначено', async () => {
     const app = await before18();
-    for (let k = 0; k < FB37_STUDENTS; k++) press(app, MIB_ADD);
+    for (let k = 0; k < FB37_STUDENTS; k++) { press(app, MIB_ADD); app.tick(FRAME); } // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра; два «+» без кадра — один назначенный (✅ pipe12 A)
     frames(app, STUDY_WALK);
     expect(school(app)).toEqual({ inside: 3, assigned: 3 }); // ✅ кадр plus3: «3»
     const b = schoolOf(prov(app));
-    const out1 = b.workers[0];
+    const out1 = insideOf(b)[0];
     press(app, MIB_SUB);
     frames(app, OUT);
     expect(school(app)).toEqual({ inside: 2, assigned: 2 }); // ✅ кадр minus1: «2»
@@ -179,7 +179,7 @@ describe('строка 18: «−» и выход всех из школы ✅ e3
     expect([m1.building, m1.workBuilding]).toEqual([0, 0]); // первый внутри (список +0x94) — вышел и снят
     frames(app, STUDY_WALK);
     expect(school(app)).toEqual({ inside: 2, assigned: 2 }); // не вернулся
-    const students = [...b.workers];
+    const students = insideOf(b); // этап 50: без дыр
     expect(region(app, BLD_PANEL, 'bld-tkhg')).toBeDefined();
     press(app, 'bld-tkhg');
     frames(app, OUT);
@@ -199,7 +199,7 @@ describe('строка 18: «−» и выход всех из школы ✅ e3
   it('«−» у назначенного, который ещё идёт к школе: снят с работы и стоит (cProvince::vslot63 0x81d4310 → труба 0x1c: vslot 0xfc + Man_CmdStop)', async () => {
     const app = await before18();
     press(app, MIB_ADD);
-    app.game!.runner.stepBy(0);
+    app.tick(FRAME); // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра
     const b = schoolOf(prov(app));
     const m = allMen(prov(app)).find(x => x.workBuilding === b.index)!;
     expect(m.building).toBe(0);
@@ -239,7 +239,7 @@ describe('строка 18: «−» и выход всех из школы ✅ e3
   it('«+» ×1: раб 794, со всех сторон зажатый людьми и следом школы, назначен, но стоит (запрос пути — отказ) ✅ b39-boxed', async () => {
     const app = await before18();
     press(app, MIB_ADD);
-    app.game!.runner.stepBy(0);
+    app.tick(FRAME); // этап 50 (п. 12): «+» — трубой, исполняется в начале кадра
     const b = schoolOf(prov(app));
     const m = allMen(prov(app)).find(x => x.workBuilding === b.index)!;
     expect(m.index).toBe(794); // число: первый свободный по списку — как у эталона e37-plus1
@@ -290,7 +290,7 @@ describe('выход с флагом снимает с работы (Man_Process
     const app = await before18('fb37-school-students');
     const b = schoolOf(prov(app));
     expect(school(app)).toEqual({ inside: FB37_STUDENTS, assigned: FB37_STUDENTS });
-    const m = allMen(prov(app)).find(x => x.index === b.workers[0])!;
+    const m = allMen(prov(app)).find(x => x.index === insideOf(b)[0])!;
     // этап 39: вернувшийся при входе в постройку проходом работников стоит «нигде» (−1, −1) ✅ трасса s6 — цель от клетки школы
     app.game!.runner.send({ type: 'manMove', tribe: 0, province: HOME, men: [m.index], x: b.x * 3 + 6, y: b.y * 3 + 12 }); // число: клетка людей рядом со школой
     frames(app, 2);
@@ -301,7 +301,7 @@ describe('выход с флагом снимает с работы (Man_Process
   it('выход без флага (manLeave flag: false) — вышел, но с работы не снят (0x80a9461: vslot 0xfc только при флаге)', async () => {
     const app = await before18('fb37-school-students');
     const b = schoolOf(prov(app));
-    const m = allMen(prov(app)).find(x => x.index === b.workers[0])!;
+    const m = allMen(prov(app)).find(x => x.index === insideOf(b)[0])!;
     app.game!.runner.send({ type: 'manLeave', tribe: 0, province: HOME, men: [m.index], flag: false });
     frames(app, 2);
     expect([m.building, m.workBuilding, b.assignedMen[SLAVE]]).toEqual([0, b.index, FB37_STUDENTS]);
@@ -329,7 +329,7 @@ describe('выход с флагом снимает с работы (Man_Process
   it('выход с флагом (manLeave, кнопка человека в панели людей cVOBldMen) — вышел и снят с работы', async () => {
     const app = await before18('fb37-school-students');
     const b = schoolOf(prov(app));
-    const m = allMen(prov(app)).find(x => x.index === b.workers[0])!;
+    const m = allMen(prov(app)).find(x => x.index === insideOf(b)[0])!;
     app.game!.runner.send({ type: 'manLeave', tribe: 0, province: HOME, men: [m.index], flag: true });
     frames(app, 2);
     expect([m.building, m.workBuilding, b.assignedMen[SLAVE]]).toEqual([0, 0, FB37_STUDENTS - 1]);

@@ -226,6 +226,7 @@
 - `port/src/economy/work.ts` — `*  d = (Δx)² + (Δ(y + h/2))² >> 2 📖. В порте — при входе в провинцию и по требованию (у оригинала — при Place и сносе) ❓. */`
 - `port/src/economy/work.ts` — `if (!ok(t) || consumes(t, r) || !(t.stock[r] !== 0 || produces(t, r))) continue; // темп выработки > 0 ❓ — «производит»`
 - `port/src/economy/work.ts` — `*  +0xfc = 3 «стоит», +0x100 = 0 📖. Места нет — остаётся внутри (оригинал: return 0), false. Нет карты — «можно встать» везде ❓.`
+- `port/src/economy/work.ts` — `*  карте, «можно встать» — байт клетки карты (нет карты — везде ❓); предпочтение — x, y человека (+0xef/+0xf3 = место до входа:`
 - `port/src/economy/work.ts` — `const q = manToMapCell(c.x, c.y); // тип клетки людей = байт клетки карты под ней ❓ (как core/placemen.ts)`
 - `port/src/economy/work.ts` — `*  следующий шаг к цели 📖 (путь — шов moveToward ❓). */`
 - `port/src/economy/work.ts` — `/** Идти к клетке (FUN_080a85d0; «скучающие» наместника) — к самой клетке ❓ (поиск свободного места FUN_08151160 — этап 8). */`

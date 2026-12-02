@@ -23,6 +23,7 @@ import { consumes, isDemolished, masterCasteOf, produces, roomOf, specOf, isStor
 import { alive, buildingByIndex, isWorker } from './men.ts';
 import { footprintCells, leaveCell, leaveOrder, leavePositions, leavingPos, mapFlags, menCells, mixLeaveOrder } from './place.ts';
 import { STANDABLE } from './footprints.gen.ts';
+import { addToSlots, removeFromSlots } from '../core/index.ts';
 
 /** Живое состояние человека в открытой провинции (в .tsg нет). */
 export interface ManWork {
@@ -30,12 +31,19 @@ export interface ManWork {
   cmd: { target: number; res1: number; res2: number; stage: number } | null;
   /** Куда идёт: здание (хэндл) или клетка людей; null — стоит. */
   goal: { building: number } | { x: number; y: number } | null;
-  /** Шаг: накопитель +0x168 и кадр анимации +0x120 (шаг кончается при frame ≥ E). */
+  /** Шаг: накопитель +0x168 и кадр анимации +0x120 (шаг кончается при frame ≥ E; стоящий — +1 за кадр). */
   stepAcc: number; frame: number;
+  /** Длина текущей анимации +0x121 (endFrame): у идущего — E, у стоящего — анимация стояния касты (шов animLength);
+   *  нет — ещё не считана (этап 50: ворота логики cMan::Process). */
+  end?: number;
+  /** Цель выдана в этом кадре — новый приказ (Man_CmdToBuilding / FUN_080a85d0): шов stepToward начинает путь заново. */
+  order?: boolean;
   /** Скорость шага (+0x166), считается перед шагом (Man_UpdateSpeed). */
   speed: number;
   /** «Выйти из здания» (userCmd 5). */
   leave: boolean;
+  /** Приказ «стоп» (Man_CmdStop(1), userCmd 0xd — «+» панели постройки): открывает ворота cMan::Process в ближайший кадр (этап 50). */
+  stop?: boolean;
 }
 /** Живое состояние здания: источники ресурсов (+0x114), склад (+0x130), курсор переноски (+0x134). */
 export interface BuildingWork { sources: number[]; store: number; cursor: number }
@@ -106,7 +114,16 @@ let moveToward: MoveToward = greedyToward;
 /** Подставить свой поиск пути (этап 8). */
 export function setMoveToward(f: MoveToward): void { moveToward = f; }
 
-const workOf = (m: Man): ManWork => (m.work ??= { cmd: null, goal: null, stepAcc: 0, frame: E, speed: 0, leave: false });
+// Вход (Man_PlaceOnMap → Man_GoToWork → SetDoing(0)): кадр анимации 0, длина — анимации стояния (ставится в первом кадре)
+const workOf = (m: Man): ManWork => (m.work ??= { cmd: null, goal: null, stepAcc: 0, frame: 0, speed: 0, leave: false });
+const GATE_MASK = 3; // число: (index + кадр) & 3 — ворота cMan::Process (cMan.c 8765)
+/** FUN_0809bf60 SetDoing(0) 📖: длина — анимации стояния; кадр := 0, если старая кончилась, человек шёл или длина сменилась. */
+function standUp(m: Man, w: ManWork, ctx: SimContext): void {
+  const old = w.end ?? 0;
+  w.end = ctx.animLength?.(m, 0) ?? 1; // число: doing 0 — стоит; нет шва — длина 1
+  if (old <= w.frame || m.doing !== 0 || old !== w.end) w.frame = 0;
+  m.doing = 0;
+}
 
 /** Скорость: байт касты +0x34 × местность (SPEED_PERCENT_IN_FOREST/SWAMP/DESERT) / 100 (Man_GetTerrainSpeed 0x8099400,
  *  у работников бонуса бега нет) 📖. Нет карты — по касте. */
@@ -236,6 +253,22 @@ function menOfProvince(p: Province): Map<number, Man> {
 export function leaveBuildingOpen(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): boolean {
   const b = buildingByIndex(p, m.building);
   if (!b) { workOf(m).leave = false; m.building = 0; return true; }
+  const e = leavingCell(st, province, b, m, ctx, (at, d) => ctx.battleOps?.(st, province)?.pushAside?.(at, d)); // FUN_0809c070 — шов боя
+  if (!e) return false; // места нет — остаётся внутри, «выйти» — в следующий раз
+  workOf(m).leave = false;
+  if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; // FUN_081b4220: слот — дыра (этап 50, п. 16)
+  const s = SUBCELL[(e.x % MX) + (e.y % MROWS) * ROW4];
+  m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED; m.unk100 = 0;
+  m.unkF8 = (m.unkF8 & F8_HIGH) | ((s[1] << SUB_SHIFT) | s[0]);
+  return true;
+}
+/** FUN_081b4360 cBuilding::GetLeavingPos для человека `m` в постройке `b` открытой провинции (шов EconomyModule.leavingPos —
+ *  его зовёт и модуль боя, cProvince::LeaveBuilding vslot36 по приказу «выйти», этап 50): матрица людей — люди провинции на
+ *  карте, «можно встать» — байт клетки карты (нет карты — везде ❓); предпочтение — x, y человека (+0xef/+0xf3 = место до входа:
+ *  x, y в постройке не обнуляются). Порядок мест типа поворачивается (leavingPos). Нет места — null. */
+export function leavingCell(st: GameState, province: number, b: Building, m: Man, ctx: SimContext,
+  push?: (at: { x: number; y: number }, dir: number) => void): { x: number; y: number } | null {
+  const p = st.save.game.realm.provinces.items[province];
   const t = ctx.terrain?.(province) ?? null;
   const W = t ? t.w : NO_MAP, H = t ? t.h : NO_MAP, w3 = W * MX, h3 = H * MX;
   const flags = t ? mapFlags(t, p) : null;
@@ -244,15 +277,7 @@ export function leaveBuildingOpen(st: GameState, province: number, p: Province, 
     const q = manToMapCell(c.x, c.y); // тип клетки людей = байт клетки карты под ней ❓ (как core/placemen.ts)
     return q.x >= 0 && q.y >= 0 && q.y < H && q.x < W && STANDABLE[flags[W * q.y + q.x + (q.y >> 1)]] !== 0;
   };
-  const e = leavingPos(st, b.type, b.x, b.y, { x: m.x, y: m.y }, w3, h3, standable, menCells(p, w3));
-  if (!e) return false; // места нет — остаётся внутри, «выйти» — в следующий раз
-  workOf(m).leave = false;
-  const i = b.workers.indexOf(m.index);
-  if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; }
-  const s = SUBCELL[(e.x % MX) + (e.y % MROWS) * ROW4];
-  m.building = 0; m.x = e.x; m.y = e.y; m.voidPosReason = VOID_PLACED; m.unk100 = 0;
-  m.unkF8 = (m.unkF8 & F8_HIGH) | ((s[1] << SUB_SHIFT) | s[0]);
-  return true;
+  return leavingPos(st, b.type, b.x, b.y, { x: m.x, y: m.y }, w3, h3, standable, menCells(p, w3), push);
 }
 const VOID_PLACED = 3; // число: +0xfc — 3 «стоит на карте»
 const NO_MAP = 0x10000; // число: без карты — матрица людей «без границ» (u16 координат)
@@ -263,11 +288,13 @@ const SUBCELL: readonly (readonly [number, number])[] = [ // число: таб�
   [1, 1], [2, 0], [0, 2], [0, 0], [2, 1], [0, 0], [1, 2], [0, 0], [2, 2], [0, 1], [1, 0], [0, 0], // число: DAT_0865a360
 ];
 
-/** cProvince::EnterBuilding (vslot35 0x81d2b70): убрать с карты, +0xe9 = здание (x, y не обнуляются) 📖. */
-function enterBuilding(b: Building, m: Man): void {
-  m.building = b.index;
-  if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+/** cProvince::EnterBuilding (vslot35 0x81d2b70): мест нет (cBuilding::vslot7 AddMan: menInside < room) — 0, и TryStep зовёт
+ *  Man_GoToWork (стоит у следа, простой снова ведёт к постройке); есть — убрать с карты, +0xe9 = здание (x, y не обнуляются) 📖.
+ *  Этап 50 (п. 11): до него экономика входила без мест (у оригинала вход в кадре один для всех — TryStep → vslot35 → vslot7). */
+function enterBuilding(b: Building, m: Man, ctx: SimContext): void {
   workOf(m).goal = null;
+  if (!addMan(b, m, ctx)) { m.doing = 0; return; } // Man_GoToWork: FUN_0809bf60(this, 0) — doing 0, цель снята
+  m.building = b.index;
 }
 
 /** Дошёл до здания-цели (FUN_0809c890: следующая клетка — в следе здания) 📖. */
@@ -275,9 +302,8 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
   const w = workOf(m);
   w.goal = null;
   if (m.caste === C.Slave && w.cmd && w.cmd.stage === 0 && b.index === w.cmd.target) {
-    w.cmd.stage = 1; m.unkB1 = SHAPE[w.cmd.res2]; // FUN_08250cd0: не входит, обратно
-    w.goal = { building: m.workBuilding ?? 0 };
-    return;
+    w.cmd.stage = 1; m.unkB1 = SHAPE[w.cmd.res2]; // FUN_08250cd0: не входит; TryStep → Man_GoToWork — простой, обратно
+    return; //  выдаст vslot52 в кадр ворот (этап 50, п. 13 ✅ c/walk)
   }
   if (m.caste === C.Slave && b.index === m.workBuilding) { // FUN_08250d40 → Building_DispatchCarriersFor 0x81b7110
     w.cmd = null; m.unkB1 = SHAPE[RES_NONE];
@@ -286,9 +312,11 @@ function arrive(p: Province, m: Man, b: Building, ctx: SimContext): void {
       const x = menOfProvince(p).get(idx);
       if (x && x.caste === C.Slave && x.workBuilding === b.index && q < b.assignedMen[C.Slave]) q++;
     }
-    if (b.assignedMen[C.Slave] <= q && sendCarrier(p, b, m)) { w.leave = false; w.goal = { building: w.cmd!.target }; return; }
+    // команда есть (FUN_08250d40 → 1) — TryStep → Man_GoToWork: простой, к цели пойдёт по vslot52 в кадр ворот (этап 50, п. 13 ✅
+    // c/walk: 976 у 629 — кадр 17 mode 6, цель 468)
+    if (b.assignedMen[C.Slave] <= q && sendCarrier(p, b, m)) { w.leave = false; return; }
   }
-  enterBuilding(b, m);
+  enterBuilding(b, m, ctx);
 }
 
 /** Логика простоя работника (cWorker::vslot52 0x80b3000 / cMan_Slave::vslot52 0x8250a90): выйти, идти к цели команды или
@@ -309,33 +337,59 @@ function think(st: GameState, province: number, p: Province, m: Man, ctx: SimCon
   if (w.goal) return;
   if (w.cmd) w.goal = { building: w.cmd.stage === 0 ? w.cmd.target : m.workBuilding ?? 0 };
   else if (m.workBuilding) w.goal = { building: m.workBuilding };
+  if (w.goal) w.order = true; // Man_CmdToBuilding: приказ — путь заново (mode 1 status 3)
 }
 
 /** Один кадр человека (cMan::Process 0x80a0c60, часть экономики): шаг анимации, затем, когда шаг кончился, — логика и
  *  следующий шаг к цели 📖 (путь — шов moveToward ❓). */
 function manFrame(st: GameState, province: number, p: Province, m: Man, ctx: SimContext): void {
   const w = workOf(m);
+  w.end ??= ctx.animLength?.(m, 0) ?? 1; // число: doing 0 — стоит; нет шва — 1
   if (m.doing === DOING_WALK) {
     w.stepAcc += (E * ((m.dir & 1) ? ODD_STEP : 1) * w.speed) >> STEP_SHIFT;
     while (w.stepAcc >= STEP_FULL) { w.stepAcc -= STEP_FULL; w.frame++; }
     if (w.frame < E) return;
-    m.doing = 0;
+  } else {
+    // ворота cMan::Process 0x80a0c60 (cMan.c 8749…8769) 📖, ✅ a/s3, c/walk (этап 50, п. 13): стоящий — кадр анимации +1; в простое
+    // (mode 6 status 0xd — цели нет) без приказа (userCmd — здесь «выйти») логика только в кадр, где (номер + кадр) & 3 = 0,
+    // или когда анимация стояния кончилась
+    w.frame++;
+    if (w.frame < w.end && !w.goal && !w.leave && !w.stop && ((m.index + w.frame) & GATE_MASK) !== 0) return;
   }
+  w.stop = false; // Man_ProcessUserCommand: «стоп» — Man_GoToWork (простой); vslot52 до него уже выдал приказ к постройке
+  standUp(m, w, ctx); // FUN_0809bf60(this, 0) в начале логики
   think(st, province, p, m, ctx);
   if (!w.goal || m.building !== 0 || m.x === NO_POS) return;
   const g = w.goal;
   const b = 'building' in g ? buildingByIndex(p, g.building) : null;
   if ('building' in g && (!b || isDemolished(b))) { w.goal = null; return; }
   const to = b ? centerOf(b) : (g as { x: number; y: number });
-  const dir = ctx.stepToward?.(st, province, m, b ? { building: b.index } : to) ?? moveToward({ x: m.x, y: m.y }, to); // шов ядра (этап 8)
+  const order = w.order ? { order: true as const } : {};
+  w.order = false;
+  const touch = b ? () => enterStep(p, m, b, province, ctx) : undefined; // TryStep в след цели (этап 50): после него шов отвечает STEP_WAIT
+  const dir = ctx.stepToward?.(st, province, m, b ? { building: b.index, ...order } : { ...to, ...order }, touch) ?? moveToward({ x: m.x, y: m.y }, to); // шов ядра (этап 8)
   if (dir === STEP_WAIT) return;
   if (dir < 0) { if (b) arrive(p, m, b, ctx); else w.goal = null; return; }
   const [dx, dy] = DIRS[m.y & 1][dir];
-  if (b && inFootprint(b, m.x + dx, m.y + dy)) { m.dir = dir; arrive(p, m, b, ctx); return; }
+  if (b && inFootprint(b, m.x + dx, m.y + dy)) { m.dir = dir; enterStep(p, m, b, province, ctx); return; }
   w.speed = speedOf(m, province, ctx);
   if (w.speed <= 0) { w.goal = null; return; }
   m.x += dx; m.y += dy; m.dir = dir; m.doing = DOING_WALK;
-  w.stepAcc = STEP_START; w.frame = 0;
+  // cProvince::Step vslot34 0x81d20c0: подклетка +0xf8 — по новой клетке (DAT_0865a360) 📖, ✅ c/walk (этап 50: 976 — 10)
+  const sub = SUBCELL[(m.x % MX) + (m.y % MROWS) * ROW4];
+  m.unkF8 = (m.unkF8 & F8_HIGH) | ((sub[1] << SUB_SHIFT) | sub[0]);
+  w.stepAcc = STEP_START; w.frame = 0; w.end = E;
+}
+
+/** FUN_0809c890 TryStep в след целевой постройки 📖: носильщик касается / вошёл / отказ (arrive). Вошёл — TryStep 1: SetDoing(1)
+ *  идёт дальше — шаг (анимация ходьбы доигрывает внутри, логика — после неё; как у модуля боя, этап 50 п. 10), true. */
+function enterStep(p: Province, m: Man, b: Building, province: number, ctx: SimContext): boolean {
+  const w = workOf(m);
+  w.speed = speedOf(m, province, ctx); // Man_UpdateSpeed в начале WalkToTarget — по клетке до входа
+  arrive(p, m, b, ctx);
+  if (m.building === 0) return false;
+  m.doing = DOING_WALK; w.stepAcc = STEP_START; w.frame = 0; w.end = E;
+  return true;
 }
 
 /** Шаг идущего работника для вида (сдвиг между клетками FUN_080997e0, кадр анимации): кадр +0x120, длина E (константа
@@ -353,11 +407,14 @@ export function goToWork(_st: GameState, _province: number, m: Man): void {
   if (m.work) { m.work.goal = null; }
 }
 
+/** Man_CmdStop(1) (userCmd 0xd с флагом) — «+» панели постройки (труба 0x1d, cVOBldMIB::Notify 0x80e1f70) 📖. */
+export function stopOrder(m: Man): void { workOf(m).stop = true; }
+
 /** Идти к клетке (FUN_080a85d0; «скучающие» наместника) — к самой клетке ❓ (поиск свободного места FUN_08151160 — этап 8). */
 export function sendToCell(_st: GameState, _province: number, m: Man, cell: { x: number; y: number }): void {
   const w = workOf(m);
   if (m.building !== 0) w.leave = true;
-  w.goal = { x: cell.x, y: cell.y };
+  w.goal = { x: cell.x, y: cell.y }; w.order = true;
 }
 
 /** Кадр людей экономики открытой провинции: работники (cWorker) всех племён, живые и на карте или в здании 📖. */
@@ -393,7 +450,7 @@ const STAGES = 2; // число: FUN_081b7c40 — стадия ⌊2·Rnd⌋ ≠ 
 /** cBuilding::vslot7 AddMan 0x81b40d0 📖: menInside < room — в первое свободное место списка людей, menInside + 1. */
 export function addMan(b: Building, m: Man, ctx: SimContext): boolean {
   if (!(b.menInside < roomOf(b.type, ctx.params))) return false;
-  if (!b.workers.includes(m.index)) b.workers.push(m.index);
+  addToSlots(b, m.index); // первый пустой слот (этап 50, п. 16); проверки «уже в списке» у оригинала нет (0x81b40d0)
   b.menInside++;
   return true;
 }

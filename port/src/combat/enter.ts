@@ -11,7 +11,7 @@
 //  3. radarRng — vslot1+0xdd0 (после MissionList_Start): FUN_08124a80 → FUN_08125e80 → FUN_08124330 — земля радара: по
 //     каждой клетке (строки H, в строке W + (y & 1)) типа (байт & 0x3f; 11 → 5) 2, 3 или 6 — 8 Rnd (крапинки ⌊2·Rnd⌋).
 import type { Building, GameState, Man, ProvinceTerrain, RngState, SimContext } from '../core/index.ts';
-import { BUILDING_TYPES, rngNext, rndScaled, subcellBits } from '../core/index.ts';
+import { rngNext, rndScaled, subcellBits } from '../core/index.ts';
 import { combatEnter, moveCtx } from './frame.ts';
 import { freeCell, gridFor, inMap, inMen, manAt, manToMapCell, mapCellCenter, mapIndex, NO_POS, passable, removeFromGrid, step, type Cell, type MenGrid } from './grid.ts';
 import { kill } from './squad.ts';
@@ -21,8 +21,10 @@ import { fighterFor } from './move.ts';
 import { MODE, STATUS, provLive } from './live.ts';
 import type { MoveCtx } from './move.ts';
 import { CMD } from './orders.ts';
+import { isExitBuilding } from './stay.ts';
 import { cellOf, waveMap, waveMapBuilding } from './route.ts';
 import { manSetsClear, manSetsRebuild } from './team.ts';
+import { addToSlots, removeFromSlots } from '../core/index.ts';
 
 const MAN_INFO_PANELS = 2; // число: cVOManPanel — две cVOManInfo (сама и через FUN_080c7f40), ✅ rndshim B1–B3, Е1
 const MAN_INFO_PICS = 3; // число: cVOManInfo::cVOManInfo+0x492 — ⌊3·Rnd⌋ (вариант картинки cVOManPicOb)
@@ -197,8 +199,6 @@ export function smallMapStart(g: MenGrid, from: Cell): Cell | null {
   return st;
 }
 
-const isExitBuilding = (b: Building): boolean => EXIT_TYPES.has(BUILDING_TYPES[b.type] ?? ''); // vslot34 = 1: cBld_Tent, cBld_RoadStone
-const EXIT_TYPES = new Set(['Tent', 'RoadStone_N', 'RoadStone_S', 'RoadStone_W', 'RoadStone_E']);
 const VOID_PLACED = 3, VOID_LEFT = 2, F8_HIGH = 0xf0; // число: +0xfc — 3 «стоит», 2 «вышел из постройки»; +0xf8 без подклетки
 
 const SLAVE = 25; // число: каста раба (0x19 в ChangeToEmuMode)
@@ -252,7 +252,7 @@ function emuMode(c: MoveCtx | null, m: Man, leader: Man | null, addMan: AddMan =
     }
   } else if (mv.userCmd?.cmd === CMD.leave) {
     const b = c.building(m.building);
-    if (b) { const i = b.workers.indexOf(m.index); if (i >= 0) { b.workers.splice(i, 1); if (b.menInside > 0) b.menInside--; } }
+    if (b) { if (removeFromSlots(b, m.index) && b.menInside > 0) b.menInside--; } // FUN_081b4220: слот — дыра (этап 50, п. 16)
     m.voidPosReason = VOID_LEFT; m.unk100 = m.building; m.building = 0; m.x = NO_POS; m.y = NO_POS;
   }
 }
@@ -264,6 +264,6 @@ function emuMode(c: MoveCtx | null, m: Man, leader: Man | null, addMan: AddMan =
 function enterEmu(c: MoveCtx, m: Man, b: Building, addMan: AddMan): void {
   if (provLive(c.p).battle?.hostiles && isExitBuilding(b)) return;
   if (addMan) { if (!addMan(b, m)) return; }
-  else if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+  else if (!b.workers.includes(m.index)) { addToSlots(b, m.index); b.menInside++; }
   m.building = b.index;
 }

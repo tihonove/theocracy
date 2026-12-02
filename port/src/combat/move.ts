@@ -12,11 +12,13 @@ import {
   CELL_FOREST, NO_DIR, inFootprintOf, inMen, manAt, passable, manToMapCell, menIndex, moveInGrid, removeFromGrid, freeCell, step,
   type MenGrid,
 } from './grid.ts';
-import { DOING, MODE, STATUS, liveOf, type ManCombat } from './live.ts';
+import { DOING, MODE, STATUS, liveOf, provLive, type ManCombat } from './live.ts';
+import { isExitBuilding } from './stay.ts';
 import { clearRoute, dequeue, dropDest, inQueue, postRequest } from './requests.ts';
 import { patrolTarget } from './patrol.ts';
 import { formReset } from './formation-fight.ts';
 import { waveWindowCell } from './route.ts';
+import { addToSlots } from '../core/index.ts';
 
 const STEP_FULL = 100, STEP_START = 50, STEP_SHIFT = 3, ODD_K = 2; // число: накопитель шага (cMan::Process: +(E·k·speed)>>3, кадр на 100; старт 0x32)
 const FOREST_DIE_FRAMES = 0xc; // число: endFrame смерти в лесу (FUN_0809bef0: doing 2 и +0xe8)
@@ -70,6 +72,9 @@ export interface MoveCtx {
   /** cBuilding::vslot7 AddMan (шов SimContext.addMan, экономика; этап 39): есть место — в список людей постройки, true. Нет шва —
    *  места не считаются. */
   addMan?(b: Building, m: Man): boolean;
+  /** cBuilding::GetLeavingPos FUN_081b4360 (шов SimContext.leavingPos, экономика; этап 50): место выхода из постройки по местам
+   *  выхода её типа; null — места нет. Нет шва — orders.ts leaveBuilding ищет место сам. */
+  leavingPos?(b: Building, m: Man, push?: (at: { x: number; y: number }, dir: number) => void): { x: number; y: number } | null;
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {
@@ -119,6 +124,9 @@ export function speedNow(c: MoveCtx, m: Man): number {
   }
   return v;
 }
+
+/** Шов ядра SimContext.animLength (этап 50): длина анимации (FUN_0809bef0 без ветки «смерть в лесу») — нет — 1. */
+export const animLength = (m: Man, d: number): number => animOf(m, d)?.n ?? 1;
 
 /** FUN_0809bef0: endFrame анимации (смерть в лесу — 12) 📖. */
 function endFrameOf(m: Man, lv: ManCombat, d: number): number {
@@ -173,11 +181,14 @@ export function animate(c: MoveCtx, m: Man): boolean {
     || (lv.rt.status === STATUS.stand && !mv.userCmd && ((m.index + mv.frame) & 3) !== 0))); // число: & 3 — раз в 4 кадра
 }
 
-/** Войти в здание (cProvince::vslot35 EnterBuilding 0x81d2b70: места — cBuilding::vslot7 AddMan, menInside < room; нет — 0;
- *  есть — убрать с карты, +0xe9 := здание; x, y не обнуляются) 📖. Без шва экономики (`c.addMan`) мест не считает. */
+/** Войти в здание (cProvince::vslot35 EnterBuilding 0x81d2b70): провинция реальная, враги есть (vtbl+0xb4) и постройка — выход
+ *  (bld vslot34 +0x90: палатка, дорожный камень) — 0 (этап 50: была только у выхода из провинции, enter.ts enterEmu); места —
+ *  cBuilding::vslot7 AddMan, menInside < room; нет — 0; есть — убрать с карты, +0xe9 := здание; x, y не обнуляются 📖. Без шва
+ *  экономики (`c.addMan`) мест не считает. Зовут TryStep (шаг в след цели) и боевой ИИ (Asylums, tactics-ops.ts). */
 export function enterBuilding(c: MoveCtx, m: Man, b: Building): boolean {
+  if (provLive(c.p).battle?.hostiles && isExitBuilding(b)) return false;
   if (c.addMan) { if (!c.addMan(b, m)) return false; }
-  else if (!b.workers.includes(m.index)) { b.workers.push(m.index); b.menInside++; }
+  else if (!b.workers.includes(m.index)) { addToSlots(b, m.index); b.menInside++; }
   removeFromGrid(c.g, m);
   m.building = b.index;
   return true;
@@ -204,6 +215,7 @@ export function tryStep(c: MoveCtx, m: Man, move = true): boolean {
       if (!move) return true;
       if (b.tribe !== m.tribe && c.hooks.capture && isFighter(fighterFor(c, m))) c.hooks.capture(m, b);
       else if (!enterBuilding(c, m, b)) goToWork(c, m); // TryStep (cMan.c 5577): vslot35 вернул 0 — Man_GoToWork (этап 39)
+      else return true; // vslot35 = 1 → TryStep 1: SetDoing(1) идёт дальше — шаг (анимация ходьбы) уже в постройке 📖, ✅ c/hut-wait (этап 50, п. 10)
       return false;
     }
   }

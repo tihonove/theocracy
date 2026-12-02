@@ -19,6 +19,7 @@ import {
 } from '../core/index.ts';
 import { armyCap, isMissionLocked, ownIndices, ANY_TRIBE, type MissionAllows } from './provinces.ts';
 import type { AiDescr } from './descr.ts';
+import { addToSlots } from '../core/index.ts';
 
 const caste = (n: string): number => CASTES.indexOf(n);
 export const SLAVE = caste('Slave');
@@ -321,7 +322,7 @@ const insideCount = (b: Building): number => b.workers.filter(x => x !== 0).leng
 function createIn(s: GameState, p: Province, b: Building, c: number, inside: boolean, next: () => number, ctx: SimContext): Man {
   const m = newMan(s, c, p.owner, next(), ctx);
   addToList((p.men[p.owner] ??= { groups: [], singles: [] }), m);
-  if (inside) { m.building = b.index; b.workers.push(m.index); b.menInside++; }
+  if (inside) { m.building = b.index; addToSlots(b, m.index); b.menInside++; }
   return m;
 }
 

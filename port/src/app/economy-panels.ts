@@ -74,7 +74,7 @@ export function panelCommand(c: Command, state: GameState, m: Pick<ModuleSet, 'e
     }
     // «+» cVOBldMIB — одного человека касты добавить (cProvince vslot60)
     const now = workersPanel(p, b, c.caste).assigned;
-    return [{ type: 'assignWorkers', tribe: c.tribe, province: c.province, building: c.building, caste: c.caste, count: now + 1 }];
+    return [{ type: 'assignWorkers', tribe: c.tribe, province: c.province, building: c.building, caste: c.caste, count: now + 1, stop: true }];
   }
   if (isCommand(c, 'setEducation')) {
     const b = p && buildingByIndex(p, c.building);

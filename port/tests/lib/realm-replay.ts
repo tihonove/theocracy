@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppSession, GAMESETTINGS_PATH, slotPath } from '../../src/app/session.ts';
 import { keyCodeOf } from '../../src/input/index.ts';
+import { PROVINCE_FRAME_US } from '../../src/core/index.ts';
 import { memoryStore } from '../../src/platform/store.ts';
 import { diskFiles } from '../../src/platform/node/disk.ts';
 import type { Frame } from '../../src/view/index.ts';
@@ -25,7 +26,7 @@ export const runOf = (set: string): { state: string; lines: string[] } => JSON.p
  * Прогнать сценарий набора. settingsFrom — набор, чей .gamesettings берётся стартовым (по умолчанию — сам набор:
  * у наборов без смены настроек файл после прогона тот же, что до). until — остановиться после этого кадра (дальше — консоль эталона).
  */
-export async function replay(set: string, onShot: (s: Shot) => void, settingsFrom = set, until?: string): Promise<AppSession> {
+export async function replay(set: string, onShot: (s: Shot) => void, settingsFrom = set, until?: string, provFrame = false): Promise<AppSession> {
   const run = runOf(set) as { state: string; lines: string[]; scenarios?: string[] };
   const fresh = run.scenarios?.includes('prophecy'); // новая партия: эталон начинает с заставки Prophecy
   const st = /oracle\/(.+)@X/.exec(run.state)?.[1];
@@ -66,7 +67,7 @@ export async function replay(set: string, onShot: (s: Shot) => void, settingsFro
     } else if (cmd === 'down' || cmd === 'up') { // кнопка мыши в текущей точке
       app.input({ kind: cmd, x: app.shell.pointer.x, y: app.shell.pointer.y, button: 0 }); app.tick(0);
       await app.settled();
-    } else if (cmd === 'sleep' || cmd === 'wait_log') { await app.settled(); settle(); }
+    } else if (cmd === 'sleep' || cmd === 'wait_log') { await app.settled(); settle(); if (provFrame && cmd === 'sleep' && app.game?.state.screen.kind === 'province') app.tick(PROVINCE_FRAME_US); } // provFrame (этап 50, п. 12): пауза эталона в провинции — хотя бы кадр (труба: выделение показывается с кадра)
     else if (cmd === 'shot') { settle(); onShot({ name: a[0], frame: app.render(), app }); if (a[0] === until) break; }
   }
   return app;

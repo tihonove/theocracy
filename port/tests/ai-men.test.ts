@@ -127,6 +127,16 @@ describe('PlaceWorkers 0x8051000: рабочие и рабы по заполне
     expect(added.map(m => m.caste)).toEqual([...new Array(w).fill(c('Farmer')), ...new Array(sl).fill(c('Slave'))]);
     expect(p.buildings[bi].workers).toEqual(added.map(m => m.index));
   });
+  it('этап 50, п. 16: созданный в постройке — в первую дыру слотов (AddMan 0x81b40d0)', () => {
+    const s = afterInit(), ctx = aiCtx(s), ai = mem(s, 1), d = aiDescr(ctx, 1)!;
+    const bi = withFarm(s, AXO_CAPITAL);
+    const p = s.save.game.realm.provinces.items[AXO_CAPITAL];
+    p.buildings[bi].workers = [0, 9999]; p.buildings[bi].menInside = 1; // число: дыра в слоте 0, в слоте 1 — кто-то
+    spawnArmy(s, ai, d, AXO_CAPITAL, ctx);
+    const before = p.men[1].singles.length;
+    if (placeWorkers(s, ai, d, AXO_CAPITAL, ctx) === 0) return;
+    expect(p.buildings[bi].workers.slice(0, 2)).toEqual([p.men[1].singles[before].index, 9999]); // число: 9999 — на месте
+  });
   it('полная постройка: рабочих нет, рабы — «в точке»; испанцы и миссии — ничего', () => {
     const s = afterInit(), ctx = aiCtx(s), ai = mem(s, 1), d = aiDescr(ctx, 1)!;
     const bi = withFarm(s, AXO_CAPITAL);

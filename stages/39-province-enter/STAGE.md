@@ -110,3 +110,5 @@
   М8 «Failed to place man», свои люди в 5 сдвинуты из рамки ((41,192) → (50,184)). Похоже, тип cManDiamond рамки не несёт ❓
   (кто пишет байт типа — не найдено, `core/placemen.ts` шапка); касается `placemen.ts cellTools`, сетки боя (`combat/grid.ts`
   buildType) и, вероятно, ходьбы в рамке. Не чинилось (вход — вне этапа 41).
+- **От этапа 50 (2026-12-02):** пометка ❓ «эталон ≈ 30 кадров/с, порт 12» в `out/assumptions.md`, `assumptions-a.md`, `assumptions-c.md` закрыта: 12 верно (`cProvince::Do` спит до 83 333 мкс; 30 — артефакт `out/run --speed 1`) — `stages/50-province-enter-2/out/feedback-14.md`. Вывод «лесопилка полна» для 976 (c/walk) неверен: его перенаправил DispatchCarriersFor — `feedback-13.md`.
+

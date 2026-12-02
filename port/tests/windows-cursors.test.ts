@@ -136,7 +136,7 @@ describe('кадры эталона: особые указатели прови�
       expect(n).toBeGreaterThan(100); // число: спрайт no.spn 28×28
       expect(bad).toBe(0);
       seen = true;
-    }, undefined, 'cur-no');
+    }, undefined, 'cur-no', true); // этап 50 (п. 12): паузы — с кадром провинции (выделение — трубой)
     expect(seen).toBe(true);
   }, 60000);
   for (const [name, kind, x, y] of SPECIAL) {

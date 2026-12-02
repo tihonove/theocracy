@@ -183,7 +183,7 @@ describe('замечания 11, 12: правый щелчок по врагу',
     const ptr = (p: { x: number; y: number }) => { app.input({ kind: 'move', ...p }); app.tick(0); return app.provPointerOf(app.shell); };
     const own = ownOf(app), slave = men(app).find(m => m.tribe === 0 && m.caste === SLAVE)!, fogFoe = men(app).find(m => m.tribe === 1 && m.x === FOG_AT.x && m.y === FOG_AT.y)!;
     // выделен раб (не бьёт): над врагом — не «атака» (null — указатель не трогать), ближний и дальний вид
-    click(app, { ...screenOf(app, slave), y: screenOf(app, slave).y - 15 }); // число: тело раба
+    click(app, { ...screenOf(app, slave), y: screenOf(app, slave).y - 15 }); app.tick(83_334); // число: тело раба; кадр — этап 50 (п. 12): выделение — трубой, показ (панель, указатель) — с кадра
     expect(app.shell.prov!.selectedMen).toEqual([slave.index]);
     const c0 = screenOf(app, foeOf(app));
     expect.soft(ptr({ x: c0.x, y: c0.y - 15 })).toBeNull();
@@ -193,7 +193,7 @@ describe('замечания 11, 12: правый щелчок по врагу',
     key(app, F1);
     expect(app.shell.prov!.viewId).toBe(0);
     app.shell.prov!.view = { x: 3472, y: 1960 }; // число: камера состояния (F1 ставит её по курсору) — подмостки теста
-    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: тело своего — выделить
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); app.tick(83_334); // число: тело своего — выделить; кадр — этап 50 (п. 12): выделение — трубой, показ (панель, указатель) — с кадра
     expect(app.shell.prov!.selectedMen).toEqual([own.index]);
     const c = screenOf(app, foeOf(app));
     const near = { feet: ptr(c), body: ptr({ x: c.x, y: c.y - 15 }), head: ptr({ x: c.x, y: c.y - 25 }), aside: ptr({ x: c.x - 16, y: c.y - 15 }) }; // число: ноги, тело, голова (рамка мечника до −26), мимо по x
@@ -269,7 +269,7 @@ describe('замечания 11, 12: правый щелчок по врагу',
     const app = await enter('hit-foe');
     if (!app.shell.prov!.panel) key(app, SPACE); // боковая панель (кнопка sp, пробел)
     const own = ownOf(app);
-    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); // число: тело своего — выделить
+    click(app, { ...screenOf(app, own), y: screenOf(app, own).y - 15 }); app.tick(83_334); // число: тело своего — выделить; кадр — этап 50 (п. 12): выделение — трубой, показ (панель, указатель) — с кадра
     const btn = panelRegions(sidePanels(defaultParams()).men, app.panelCtx()!).find(g => g.id === 'man-patrol')!.rect;
     click(app, { x: btn.x + (btn.w >> 1), y: btn.y + (btn.h >> 1) });
     expect(app.shell.prov!.input?.mouse).toBe(1); // число: mouseState 1 — патруль

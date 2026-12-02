@@ -72,6 +72,7 @@ import { paintManPointer, teamFiles, teamPanel, teamPressed } from '../view/pane
 import { governorWarning, govWarnIdle, noManToAssign, tooManyToBuilding, tutorActive, tutorDone, tutorNew, tutorOff, tutorStep, warningOfEvent, workChanges, workSnapshot, type GovWarn, type Tutor } from './warnings.ts';
 import { WARNING_NOMANTYPE } from './keysel.ts';
 import { mapEnterAllowed } from './realm-enter.ts';
+import { piped, pipeOnEnter } from './pipe.ts';
 
 /** Путь слота в хранилище сохранений — как у оригинала: save/save%02d.tsg (FUN_0819ea00). */
 export const slotPath = (i: number): string => `save/save${String(i).padStart(2, '0')}.tsg`; // число: ширина «%02d»
@@ -125,11 +126,19 @@ export class AppSession {
   tutor: Tutor = tutorOff();
   private govWarn: GovWarn = govWarnIdle();
   private pending: Promise<void> = Promise.resolve();
-  /** Этап 39 (п. 16): «труба» DAT_08645360 — приказы правой кнопкой ждут кадра провинции. У оригинала FUN_081e0510 кладёт
-   *  сообщение в трубу, исполняет его только cProvince::Do (FUN_0817c030) в начале кадра; Escape (FUN_081e72f0: +0x40aad := 1)
-   *  прерывает цикл кадров до Do — приказ того же кадра не исполняется вовсе (и на работе не снимает, и из постройки не
-   *  выводит) ✅ c/esc. Здесь: копятся до такта с кадром провинции, Escape (leaveProvince) — выбрасывает. */
+  /** Этап 39 (п. 16), этап 50 (п. 12): «труба» DAT_08645360 — команды провинции (приказы правой кнопкой, кнопки панелей,
+   *  клавиши — app/pipe.ts) ждут кадра провинции и исполняются в его начале, по порядку подачи (cProvince::Do: FUN_0817c150,
+   *  FUN_0817c030). Escape (FUN_081e72f0: +0x40aad := 1) прерывает цикл кадров до Do и трубу не чистит — остаток исполняет
+   *  первый кадр следующего входа ✅ pipe12 B (приказы выделенным — впустую: выделение при входе пусто ✅ c/esc). */
   private pipe: Command[] = [];
+  /** Провинция, в которой наполнялась труба (вход в другую — остаток отброшен, app/pipe.ts pipeOnEnter ❓). */
+  private pipeProvince: number | null = null;
+  /** Этап 50 (п. 12): выделение у оригинала — сообщения трубы (cProvince::vslot14/15/18, FUN_081e1aa0 0xe, FUN_081d0e20 7…):
+   *  SelectedMen меняет cProvince::Do в начале следующего кадра. Оболочка считает выделение сразу (shell.prov.selectedMen — с
+   *  учётом поданных сообщений: по нему строятся следующие приказы того же кадра, как у оригинала из трубы по порядку), а
+   *  показывает (панель, рамки людей, указатель, портрет) — исполненное: пока в трубе есть выделение, — то, что было до него. */
+  private selShown: readonly number[] | null = null;
+
   /** Входов/выходов провинции в очереди `pending` (ещё не посланы ядру). */
   private transits = 0;
 
@@ -297,7 +306,7 @@ export class AppSession {
     const s0 = screenOf(this.game.state, i), sight = this.sightOf(s0);
     // этап 33: человек под курсором — со сдвигом идущего и только видимый (как приказ: FUN_081dd510 / FUN_081dd990)
     const sc = { ...s0, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...s0.people, pose: combatPose, ...(sight ? { sight } : {}) } };
-    return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: c.selectedMen, mouse: c.input?.mouse ?? 0,
+    return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: this.shownProv(c).selectedMen, mouse: c.input?.mouse ?? 0,
       drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state,
       spellTarget: magicReal(this.game.runner.modules) ? spellTargetFor(this.spellSel) : undefined }); // этап 9: курсор spellcast по выбранному заклинанию
   }
@@ -349,7 +358,7 @@ export class AppSession {
     const tribe = g.scenarioId === 0 ? PROPHECY_TRIBE : g.playerTribe;
     const pn = c.panels ?? panelsIdle(c.panel);
     return { state: this.game.state, province: i, tribe, res: this.res, values: this.values(), params: this.params,
-      ui: panelUi(pn, c, pressedOf(this.shell.buttons)) };
+      ui: panelUi(pn, this.shownProv(c), pressedOf(this.shell.buttons)) };
   }
 
   /** Мир открытой провинции для ввода (только чтение состояния игры). */
@@ -371,12 +380,20 @@ export class AppSession {
     gameText: gameTextFrom(this.res) }; // этап 12: misiNNN.man (расстановка людей миссий)
   }
 
+  /** Этап 50 (п. 12): новая партия (старт, загрузка) — остаток трубы прошлой отброшен ❓ (у оригинала труба глобальная и её
+   *  ничто, кроме cNetGame, не чистит — не снималось; номера людей прошлой партии новой не принадлежат). .tsg трубу не хранит. */
+  private dropPipe(): void { this.pipe = []; this.pipeProvince = null; }
+
+  /** Этап 50 (п. 12): камера с показанным (исполненным) выделением. */
+  private shownProv(c: ProvCam): ProvCam { return this.selShown ? { ...c, selectedMen: [...this.selShown], selSlots: [...this.selShown] } : c; }
+
   /** Партию из байтов .tsg — как загрузка слота (Realm на паузе). */
   startGame(bytes: Uint8Array, settings: Uint8Array | null = null): void {
     const state = loadGame(bytes, settings);
     const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
     runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
     this.game = { state, runner };
+    this.dropPipe();
     this.credits = null; // этап 30: титры прошлой партии — закрыть
     this.missionWins.reset(this.log.length); // этап 12: окна прошлой партии не показывать
     this.pending = this.pending.then(() => this.res.load(TRIBE_DSC_FILES)).catch(() => {}); // этап 10: нет файлов — ИИ отказывает
@@ -458,6 +475,7 @@ export class AppSession {
           const runner = createRunner(state, resolveModules(this.modules, this.gameRegistry), this.params, ev => this.log.push(...ev), this.world(state));
           runner.listener = () => soundListenerOf(this.shell); // этап 21: камера вида — звуку
           this.game = { state, runner };
+          this.dropPipe();
           this.tutor = tutorNew(); // этап 24: «Single Player» (cApplication::Start case 1) — DAT_0865a664 = 0, флаги 1
           this.missionWins.reset(this.log.length);
           this.music.enable(cdTracksOf(state.settings)); // этап 22: CD Tracks из .gamesettings при создании партии (FUN_0817b410) 📖 §4
@@ -475,8 +493,7 @@ export class AppSession {
         this.missionWins.reset(this.log.length);
         this.pending = this.pending.then(() => { this.game = null; });
         break;
-      case 'leaveProvince': {
-        this.pipe = []; // этап 39: Escape до кадра — приказы «трубы» не исполнены (cProvince::Do их уже не прочтёт)
+      case 'leaveProvince': { // этап 50 (п. 12): трубу не чистить — остаток исполнит первый кадр следующего входа (pipeOnEnter)
         this.transits++;
         const camera = a.camera; // этап 30: камера экрана при выходе — в провинцию (cProvince +0x40dc0…, core command.ts)
         this.pending = this.pending.then(() => { this.game?.runner.send({ type: 'leaveProvince', camera }); }).finally(() => { this.transits--; });
@@ -515,7 +532,7 @@ export class AppSession {
           if (this.foreignInfo(a.command)) break; // этап 24: Province Info чужой провинции — предупреждение вместо окна (FUN_0807b7e0)
           this.commandWarning(a.command); // этап 24: предупреждения, которые оригинал даёт до исполнения (cVOBldMIB, FUN_081c0d60)
           const cs = spell ?? panelCommand(a.command, this.game.state, this.game.runner.modules);
-          if (a.pipe) this.pipe.push(...cs); // этап 39: приказ правой кнопкой — в «трубу», ядру — в такт кадра провинции
+          if (piped(a.command, a.pipe === true) && i !== null && this.openProvince() === i) { this.pipe.push(...cs); this.pipeProvince = i; if (a.was && !this.selShown) this.selShown = [...a.was]; } // этап 39, 50: открытая провинция — в «трубу», ядру в начале её кадра
           else for (const c of cs) this.game.runner.send(c);
         }
         break;
@@ -562,6 +579,8 @@ export class AppSession {
   /** Экран провинции: файлы карты, вход (send — команда ядру; false — партия уже вошла сама: вход по требованию миссии, этап 12),
    *  камера, вид и панель — из сохранения провинции. */
   private enterScreen(province: number, send: boolean): void {
+    this.pipe = pipeOnEnter(this.pipe, this.pipeProvince, province); // этап 50 (п. 12): остаток трубы — первому кадру входа
+    this.selShown = null;
     this.transits++;
     this.pending = this.pending.then(async () => {
       if (!this.game) return;
@@ -670,17 +689,21 @@ export class AppSession {
       // ядра: у оригинала прокрутка (FUN_081e76e0, сообщение 0x40) раньше фона и людей кадра — звук видит новую камеру в том же
       // кадре (этап 21: scroll-1 ✅ ev=cam). Кадр ядра будет, если он уже в провинции и пришло время (provinceFrameDue).
       const due = sc.kind === 'province' && provinceFrameDue(sc.accUs, Math.max(0, Math.trunc(dtUs))).due;
+      // этап 39, 50: «труба» — в начале кадра (cProvince::Do: FUN_0817c030 — до людей); только в открытой провинции (выход в
+      // очереди — нет: Escape обрывает цикл до Do)
+      if (due && this.pipe.length && this.openProvince() !== null) { for (const c of this.pipe) this.game.runner.send(c); this.pipe = []; this.selShown = null; }
       if (due && this.shell.team) this.shell = { ...this.shell, team: teamFrame(this.shell.team) }; // этап 32: окно построений — кадр цикла FUN_08180230 (мигание выделения лидера)
       if (due) { // этап 24: выезд боковой панели (0x40: панель и окно карты) — до прокрутки, звук slider3 — в этом кадре
         const sl = shellSlideFrame(this.shell);
         this.shell = shellProvinceFrame(sl.state, this.frames, this.hit());
-        this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit())); // этап 38, М1: повтор зажатой кнопки — кадр провинции
         for (const act of sl.sound) this.sound?.ui?.({ kind: 'sidePanel', act }, this.game.state);
       }
-      if (due && this.pipe.length) { for (const c of this.pipe) this.game.runner.send(c); this.pipe = []; } // этап 39: «труба» — в кадр (FUN_0817c030)
       const work = this.workBefore(); // этап 24: назначения до кадра — предупреждения наместника (FUN_081d86d0)
       const ev = this.game.runner.stepBy(dtUs);
+      // этап 38, М1: повтор зажатой кнопки — кадр провинции (0x40); этап 50 (п. 12): после кадра ядра — его сообщение (команда
+      // трубы) выбирает «кого» по состоянию после этого кадра (и после разобранной в его начале трубы), исполнится в следующем
       this.msgFrame(f0, from, work);
+      if (due) this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit()));
       if (!due && provinceFrames(this.game.state) !== f0) this.shell = shellProvinceFrame(this.shell, this.frames, this.hit()); // кадр после входа командой в этом такте
       // этап 10: ответ другой стороны в Diplomacy — событие исполнителя (diplomacyResult) → окно cDipTextBox
       if (this.shell.screen === 'realm' && this.shell.realmPanels) this.shell = { ...this.shell, realmPanels: realmPanelsOnEvents(this.shell.realmPanels, ev, playerTribeOf(this.game.state)) };
@@ -820,7 +843,7 @@ export class AppSession {
   private charinfoFrame(p: Province | undefined): void {
     const c = this.shell.prov, i = this.shell.province;
     if (!this.game || !c || !p || i === null || this.shell.screen !== 'game' || this.shell.team) return;
-    const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null;
+    const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null; // этап 50: кадр — после разбора трубы, выделение исполнено
     const sc = screenOf(this.game.state, i);
     const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
     this.charinfo = charinfoStep(this.charinfo, one, hovered);
@@ -1052,7 +1075,7 @@ export class AppSession {
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
       bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
-      people: { ...sc.people, selected: new Set(c.selectedMen), pose: combatPose, sight: this.sightOf(sc) }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
+      people: { ...sc.people, selected: new Set(this.shownProv(c).selectedMen), pose: combatPose, sight: this.sightOf(sc) }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 
   /** Этап 32, кусок Б: окно построений TeamHandler (FUN_08180230 — свой экран): вид и строка полосы под курсором. */

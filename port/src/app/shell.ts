@@ -119,7 +119,7 @@ export type Action =
   | { type: 'loadSlot'; slot: number }  // загрузить слот → Realm
   | { type: 'leaveProvince'; camera?: { x: number; y: number; view: number; panel: boolean } }  // выход из провинции в Realm (Escape); камера — в провинцию (этап 30)
   // --- панели (этап 14): команда ядра от кнопки панели или клика с выбранной постройкой (исполняет не панель — ядро в такте)
-  | { type: 'command'; command: Command; pipe?: true } // pipe — приказ правой кнопкой: «труба» до кадра (session.ts, этап 39)
+  | { type: 'command'; command: Command; pipe?: true; was?: readonly number[] } // pipe — приказ правой кнопкой и выделение: «труба» до кадра (session.ts, этапы 39, 50); was — выделение до (manSelect)
   // --- Settings Realm (этап 14): настройки игрока — сразу в состояние; write — OK: ещё +0x51 и файл .gamesettings
   | { type: 'settings'; settings: GameSettings; write: boolean }
   // --- миссии (этап 12): кнопка «mo» верхней полосы провинции (0x124, 3; сообщение 0xbf) / клавиша m — окно целей
@@ -459,7 +459,7 @@ function selSync(before: ProvCam | null, after: ProvCam | null, pc: { playerTrib
   if (!before || !after || !pc || province === null) return;
   const a = before.selectedMen, b = after.selectedMen;
   if (a === b || (a.length === b.length && a.every((x, i) => x === b[i]))) return;
-  actions.push({ type: 'command', command: manSelectOf(pc.playerTribe, province, b) });
+  actions.push({ type: 'command', command: manSelectOf(pc.playerTribe, province, b), pipe: true, was: a }); // этап 50 (п. 12): выделение — трубой (8/0xa/0xb/0xd/0xf…)
 }
 
 /** Кадр провинции: выделенный умер (или пропал из списков провинции) — его ячейка набора пустеет (FUN_081c0570 из смерти человека; флаг 0x80
