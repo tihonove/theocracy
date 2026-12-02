@@ -8,9 +8,9 @@
 // Провинция в момент Emulate ОТКРЫТА (игрок внутри) — TransferTribe делает модуль боя (шов BattleOps.transferTribeMen).
 // Порт до этапа 51 переносил людей открытой провинции без понижения — у эталона все не-бойцы побеждённого стали рабами.
 import { describe, expect, it } from 'vitest';
-import { menOf, type GameState, type SimContext } from '../src/core/index.ts';
+import { menOf, type GameState, type SaveData, type SimContext } from '../src/core/index.ts';
 import { emulatedBattle, realmCtx, transferTribeFlag } from '../src/realm/index.ts';
-import { castesIn, eRecord, hasERecord, hasEScene, menIn, playEmulate, preState, PROV, type ERecord } from './lib/e51.ts';
+import { castesIn, eRecord, hasERecord, hasEScene, menIn, oracleAfter, playEmulate, preState, PROV, type ERecord } from './lib/e51.ts';
 import { ctxOf, man, selap, start } from './lib/realm.ts';
 
 const MAX_SHIFT = 40; // число: вызовов ГСЧ кадра кнопки до автобоя (как findShift этапа 10)
@@ -21,6 +21,11 @@ const lastOf = (s: GameState, r: ERecord): Record<string, number[]> => {
   const by = new Map(s.save.game.realm.provinces.items[PROV].men.flatMap(l => menOf(l)).map(m => [String(m.index), m]));
   return Object.fromEntries(Object.keys(r.lastFrame.men).map(i => { const m = by.get(i); return [i, m ? [m.tribe, m.caste, m.cur[0]] : []]; }));
 };
+/** Постройки 25 (номер, племя, стадия, стройка) и казна племён 0, 1 — после Emulate. */
+const rest = (sv: SaveData) => ({
+  buildings: sv.game.realm.provinces.items[PROV].buildings.map(b => [b.index, b.tribe, b.stage, b.underConstruction]),
+  jewel: sv.game.tribes.slice(0, 2).map(t => t.jewel), // число: племена 0, 1
+});
 const turnsOf = (ev: { type: string }[]) => ev.filter(e => e.type === 'battleTurn').map(e => [(e as unknown as { player: number }).player, (e as unknown as { enemy: number }).enemy]);
 
 /** Смещение ГСЧ, при котором ходы и [племя, каста, HP] каждого человека кадра «после» = эталону (первое), и прогон. */
@@ -60,6 +65,7 @@ describe('кр. 11: порт — вход в 25, окно выхода → Emula
     expect(s.save.game.realm.provinces.items[PROV].owner).toBe(r.after.owner);
     expect(castesIn(s.save, PROV)).toEqual(r.after.castes);
     expect(menIn(s.save, PROV)).toEqual(r.after.men); // и призраки: прежние номера — у новых рабов, новые — у призраков
+    expect(rest(s.save)).toEqual(rest(oracleAfter('e-win')));
   }, 300_000);
   it.skipIf(!hasEScene('e-lose') || !hasERecord('e-lose'))('e-lose: ход и HP = эталону; 25 — племени 1, люди по номерам = after.tsg', async () => {
     const { k, r, s } = await exact('e-lose');
@@ -67,6 +73,7 @@ describe('кр. 11: порт — вход в 25, окно выхода → Emula
     expect(s.save.game.realm.provinces.items[PROV].owner).toBe(r.after.owner);
     expect(castesIn(s.save, PROV)).toEqual(r.after.castes);
     expect(menIn(s.save, PROV)).toEqual(r.after.men);
+    expect(rest(s.save)).toEqual(rest(oracleAfter('e-lose'))); // постройки 25 — племени 1, казна: 25 — доля казны игрока
   }, 300_000);
 });
 
