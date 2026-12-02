@@ -75,6 +75,8 @@ export interface MoveCtx {
   /** cBuilding::GetLeavingPos FUN_081b4360 (шов SimContext.leavingPos, экономика; этап 50): место выхода из постройки по местам
    *  выхода её типа; null — места нет. Нет шва — orders.ts leaveBuilding ищет место сам. */
   leavingPos?(b: Building, m: Man, push?: (at: { x: number; y: number }, dir: number) => void): { x: number; y: number } | null;
+  /** Маска следа постройки (+0x5c; шов SimContext.buildingMask, экономика) — вход живого тумана (fog.ts fogInput; этап 51). */
+  buildingMask?(b: Building): readonly number[];
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {

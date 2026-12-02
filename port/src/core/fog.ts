@@ -365,6 +365,22 @@ export function liveVisibility(lf: LiveFog, grid: FogGrid): Visibility {
   return { grid, count: Int32Array.from(lf.count), sides: Uint8Array.from(lf.sides), litBuilding: Uint8Array.from(lf.lit), owner: Int32Array.from(lf.owner) };
 }
 
+/**
+ * Видимость «сейчас» для читателей Man_IsVisibleToPlayer в симуляции (ягуар FollowMaster, Finish М3; этап 51, кусок Я). У
+ * оригинала источник один — счётчики cMap, которые ведут события шага (cProvince::vslot46 0x81d3f20 читает их в момент вызова).
+ * Порт: живой туман провинции `prev` (сверен после прошлого кадра, fogSync) догоняется до текущих мест людей на копии — люди,
+ * уже прошедшие cMan::Process этого кадра, шагнули, остальные — на прежних местах (событий нет); сверен в этом же кадре — он и
+ * есть. Нет живого тумана, он не о том (постройки, сетка, игрок — base) или старше прошлого кадра — счёт с нуля (liveFogNew; как
+ * загрузка провинции — и как countFog до этапа 51).
+ */
+export function fogNow(prev: LiveFog | undefined, inp: FogCount, frame: number, order: Iterable<Man> = allMen(inp.province)): Visibility {
+  if (prev && prev.base === baseKey(inp)) {
+    if (prev.frame === frame) return liveVisibility(prev, inp.grid);
+    if (prev.frame === frame - 1) return liveVisibility(fogSync(structuredClone(prev), inp, frame, order), inp.grid);
+  }
+  return liveVisibility(liveFogNew(inp, frame, order), inp.grid);
+}
+
 export const SIGHT_SEEN = 0, SIGHT_HIDDEN = 1, SIGHT_NONE = 2; // число: коды Man_IsVisibleToPlayer 0x8099a30
 
 /** Живые поля невидимости человека: hideTime +0xe0, revealTime +0xe4 (модуль боя). */
