@@ -144,6 +144,8 @@ describe('кэш земли напрямую: смена карты, масшт�
     calls.push({ map: m25, view: v, win: panel, vis: v25 }, { map: m25, view: { x: v.x + 13, y: v.y - 5 }, win: panel, vis: v25 });
     calls.push({ map: m25, view: { x: 300, y: 200 }, win, far: true, vis: v25 }, { map: m25, view: { x: 290, y: 205 }, win, far: true, vis: lit });
     calls.push({ map: m25, view: { x: 300, y: 200 }, win, vis: v25, step: 5 });
+    const odd = { x: 0, y: 30, w: 642, h: 546 }; // число: окно посреди выезда панели — ширина не кратна 4
+    calls.push({ map: m25, view: s25.view, win: odd, vis: v25 }, { map: m25, view: { x: s25.view.x + 9, y: s25.view.y - 4 }, win: odd, vis: v25 }); // камера входа — постройки, дыры в земле
     const s0Stats = { ...TERRAIN_CACHE_STATS };
     for (const [n, c] of calls.entries()) {
       const sc = c.far ? FAR : NEAR, water = c.step === undefined ? undefined : { tables, step: c.step };

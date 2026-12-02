@@ -7,6 +7,7 @@ import subprocess, sys, pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PORT = ROOT / 'port'
 U = ['tests/smooth-camera.test.ts', 'tests/web-mode.test.ts']
+T = ['tests/terrain-cache.test.ts']
 M = [
   ('session.ts', 'режим по умолчанию — веб', "app.modeId = opts.mode ?? 'classic'", "app.modeId = opts.mode ?? 'web'", U),
   ('web-mode.ts', 'без параметра адреса — классический', "return fallback === 'classic' ? 'classic' : 'web';", "return 'classic';", U),
@@ -30,6 +31,19 @@ M = [
   ('province-input.ts', 'нет допуска на погрешность суммы', "const EPS = 1e-9;", "const EPS = 0;", U),
   ('session.ts', 'дробный остаток в ключе кадра', "if (k === 'smooth') return undefined;", "if (k === 'smooth_') return undefined;", U),
   ('session.ts', 'кадр провинции оболочки без флага веб-режима (оба вызова)', "shellProvinceFrame(s, this.frames, this.hit(), smooth);", "shellProvinceFrame(s, this.frames, this.hit());", U),
+  # кусок 3: кэш земли (port/src/view/province/terrain-cache.ts) — «кэш == с нуля»
+  ('view/province/terrain-cache.ts', 'земля копируется и в дыры (пиксели прошлого кадра затёрты)', "if (words[x >> 2] === ALL) {", "if (true) {", T),
+  ('view/province/terrain-cache.ts', 'дыры при окне не по словам — тоже', "for (let x = o; x < e; x++) if (cov[x]) px[d + x] = buf[x];", "for (let x = o; x < e; x++) px[d + x] = buf[x];", T),
+  ('view/province/terrain-cache.ts', 'вид клеток не сверяется (вода, туман не обновляются)', "      refreshChanged(c, res, scale);\n", "", T),
+  ('view/province/terrain-cache.ts', 'сверка — только при смене тумана (вода не обновляется)', "if (c.vis !== vis || c.step !== step ||", "if (c.vis !== vis ||", T),
+  ('view/province/terrain-cache.ts', 'открывшаяся полоса справа/слева не дорисовывается', "if (dx > 0) repaint(c, res, scale, win.w - dx, y0, dx, h);", "if (dx > 0) {}", T),
+  ('view/province/terrain-cache.ts', 'открывшаяся полоса снизу не дорисовывается', "if (dy > 0) repaint(c, res, scale, 0, win.h - dy, win.w, dy);", "if (dy > 0) {}", T),
+  ('view/province/terrain-cache.ts', 'покрытие не сдвигается с буфером', "for (const a of [c.buf, c.cov]) {", "for (const a of [c.buf]) {", T),
+  ('view/province/terrain-cache.ts', 'смена карты не сбрасывает кэш', "c.atlas !== atlas || c.map !== map ||", "c.atlas !== atlas ||", T),
+  ('view/province/terrain-cache.ts', 'смена окна (боковая панель) не сбрасывает кэш', "|| c.win.x !== win.x || c.win.y !== win.y || c.win.w !== win.w || c.win.h !== win.h) {", ") {", T),
+  ('view/province/terrain-cache.ts', 'смена атласа (ближний ↔ дальний) не сбрасывает кэш', "c.atlas !== atlas || c.map !== map ||", "c.map !== map ||", T),
+  ('view/province/terrain-cache.ts', 'перерисовка клетки — без соседей (только она сама)', "    const i = cellIndex(map.grid, x, y), s = cellSig(c, res, x, y);\n    c.sig[i] = s;\n    if (s === SIG_NONE) return;", "    const i = cellIndex(map.grid, x, y), s = cellSig(c, res, x, y);\n    if (rw === scale.cw && rh === scale.ch && (sx !== rx || sy !== ry)) return;\n    c.sig[i] = s;\n    if (s === SIG_NONE) return;", T),
+  ('view/province/terrain-cache.ts', 'прыжок больше окна — сдвиг вместо перерисовки', "if (Math.abs(dx) >= win.w || Math.abs(dy) >= win.h) {", "if (false) {", T),
 ]
 
 def run(tests):
@@ -43,7 +57,7 @@ print('| № | файл | мутация | красные тесты |')
 print('|---|---|---|---|')
 for n in pick:
   f, what, old, new, tests = M[n - 1]
-  p = PORT / 'src/app' / f
+  p = PORT / 'src' / f if '/' in f else PORT / 'src/app' / f
   src = p.read_text()
   assert src.count(old) == 1, f'{n}: строка не найдена или не одна: {old[:60]}'
   p.write_text(src.replace(old, new))

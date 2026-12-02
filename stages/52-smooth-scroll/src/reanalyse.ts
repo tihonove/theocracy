@@ -18,8 +18,8 @@ for (const f of readdirSync(RAW).filter(f => f.endsWith('.json')).sort()) {
   groups.set(k, [...groups.get(k) ?? [], JSON.parse(readFileSync(join(RAW, f), 'utf8')) as Row[]]);
 }
 const out: Record<string, unknown> = { tag: TAG, date: prev.date, cpus: prev.cpus, reanalysed: new Date().toISOString() };
-console.log('| состояние, сценарий | кадр rAF med / p95 / max, мс | кадр с render med / p95, мс | render med / p95 | tick в кадре провинции med | RGBA+put med | кадров rAF с шагом 0 | шаг за кадр провинции | скорость уст., пикс./с (x, y) |');
-console.log('|---|---|---|---|---|---|---|---|---|');
+console.log('| состояние, сценарий | кадр rAF med / p95 / max, мс | кадр с render med / p95, мс | render med / p95 | tick в кадре провинции med | RGBA+put med | кадров rAF с шагом 0 | шаг за кадр провинции | скорость уст., пикс./с (x, y) | кадров rAF > 16 мс |');
+console.log('|---|---|---|---|---|---|---|---|---|---|');
 for (const [k, runs] of groups) {
   const a = runs.map(analyse);
   out[k] = a;
@@ -30,7 +30,7 @@ for (const [k, runs] of groups) {
   const mode = Object.keys(a[0].scroll.stepHist).find(s => s !== '0,0');
   const v = a.map(x => x.scroll.steadyPxPerSec).filter(x => x);
   const vx = v.map(x => x!.x).join('/'), vy = v.map(x => x!.y).join('/');
-  console.log(`| ${k} | ${fr.median} / ${fr.p95} / ${fr.max} | ${fre.median} / ${fre.p95} | ${re.median} / ${re.p95} | ${tk.median} | ${rest.median} | ${z}/${n} (${Math.round(100 * z / n)} %) | ${mode} | ${vx}; ${vy} |`);
+  console.log(`| ${k} | ${fr.median} / ${fr.p95} / ${fr.max} | ${fre.median} / ${fre.p95} | ${re.median} / ${re.p95} | ${tk.median} | ${rest.median} | ${z}/${n} (${Math.round(100 * z / n)} %) | ${mode} | ${vx}; ${vy} | ${(100 * all.filter(r => r[1] > 16).length / all.length).toFixed(1)} % |`);
 }
 writeFileSync(OUT, JSON.stringify(out, null, 1));
 console.log('→', OUT);
