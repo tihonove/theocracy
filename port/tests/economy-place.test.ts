@@ -96,6 +96,9 @@ describe('✅ постройки, поставленные в игре (не к�
   it('все .tsg эталона в work/: Hut (24, 75) и Store1 (33, 103) провинции 25 — игра их приняла; порт — тоже', async () => {
     const start = fresh(), seen = new Map<string, number>();
     for (const f of allTsg()) {
+      // сцены t-fogwalk* этапа 51 (кусок Т): две Mstore вплотную вписаны в .tsg правкой файла (edit-tsg.ts), игра их
+      // на проверку места не принимала — к «поставленным в игре» не относятся
+      if (/t-fogwalk/.test(f)) continue; // число: имя сцены (прогоны эталона work/0-oracle/runs/s27-t-fogwalk*)
       let s: GameState;
       try { s = fromFile(f); } catch { continue; }
       for (const [i, p] of s.save.game.realm.provinces.items.entries()) {
