@@ -56,9 +56,8 @@ async function main(): Promise<void> {
   // отладочный крючок для Playwright (tests/e2e/flow.spec.ts): только чтение — байты saveGame текущей партии и слотов
   (window as unknown as { __theo: unknown }).__theo = {
     screen: () => app.shell.screen,
-    mode: () => app.modeId, // этап 52: classic / web
-    // этап 52: числа плавной прокрутки (web-mode.ts) при текущей «скорости прокрутки» партии и запирание времени — для e2e
-    scroll: () => { const S = app.game?.state.save.game.settings51 ?? SCROLL.refSpeed; return { S, maxStep: maxStepPx(S), arrows: SCROLL.arrowsPxPerSec, edge: SCROLL.edgePxPerSec, locks: app.game?.state.timer.locks ?? 0 }; },
+    // этап 52: числа плавной прокрутки (web-mode.ts) при текущей «скорости прокрутки» партии — для e2e (режим — #state data-mode)
+    scroll: () => { const S = app.game?.state.save.game.settings51 ?? SCROLL.refSpeed; return { S, maxStep: maxStepPx(S), arrows: SCROLL.arrowsPxPerSec, edge: SCROLL.edgePxPerSec }; },
     shell: () => JSON.parse(JSON.stringify(app.shell)) as unknown,
     save: (title?: string) => app.game ? toB64(saveGame(title === undefined ? app.game.state : { ...app.game.state, save: withTitle(app.game.state.save, title) })) : null,
     // то же с обратным переворотом членов отрядов (Д-1: загрузка их переворачивает; loadNormalize — инволюция)

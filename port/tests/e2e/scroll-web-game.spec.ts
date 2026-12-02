@@ -18,7 +18,7 @@ const hook = () => {
     if (w.__cam.on && c) w.__cam.rows.push([ts, c.view.x, c.view.y, w.theo?.game?.state.screen.frames ?? -1]);
   });
 };
-type Scroll = { S: number; maxStep: { x: number; y: number }; arrows: { x: number; y: number }; edge: number; locks: number };
+type Scroll = { S: number; maxStep: { x: number; y: number }; arrows: { x: number; y: number }; edge: number };
 
 const pt = async (page: Page, x: number, y: number) => {
   const b = (await page.locator('#screen').boundingBox())!;
@@ -85,7 +85,10 @@ test.describe('плавная прокрутка провинции (веб-ре
   test('стрелки: каждый кадр, ≤ порога, 588 / 372 пикс./с, стоп без отскока; время Realm заперто (пауза)', async ({ page }) => {
     await open(page, 'web');
     const sc = await scrollOf(page);
-    expect(sc.locks).toBeGreaterThan(0); // провинция: время Realm заперто — пауза партии
+    // крючок отдаёт числа web-mode.ts при S партии (новая партия — S = 80): порог шага maxStepPx(80), скорости SCROLL
+    expect(sc).toEqual({ S: 80, maxStep: { x: 36, y: 29 }, arrows: { x: 588, y: 372 }, edge: 480 }); // число: web-mode.ts (тест web-mode.test.ts)
+    const locks = await page.evaluate(() => (window as never as { theo: { game: { state: { timer: { locks: number } } } } }).theo.game.state.timer.locks);
+    expect(locks).toBeGreaterThan(0); // провинция: время Realm заперто — пауза партии
     await place(page, 1700, 1000); await page.waitForTimeout(300); // число: камера ближнего вида далеко от границ
     let up = 0;
     const rows = await record(page, async () => {
@@ -127,5 +130,12 @@ test.describe('плавная прокрутка провинции (веб-ре
     for (const m of moves) expect(m.pf, 'сдвиг не в кадр провинции').toBe(true);
     expect(moves.slice(0, 6).map(m => m.d)).toEqual([25, 37, 43, 46, 48, 49]); // число: разгон оригинала (S = 80)
     expect(moves.some(m => m.d === 49)).toBe(true); // число: установившийся шаг
+  });
+
+  test('без параметра — режим сборки (VITE_PLAY_MODE дев-сервера e2e = classic)', async ({ page }) => {
+    await page.goto('/play.html?mute');
+    const st = page.locator('#state');
+    await expect(st).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
+    await expect(st).toHaveAttribute('data-mode', 'classic');
   });
 });

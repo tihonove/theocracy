@@ -337,7 +337,7 @@ export function provSmoothFrame<T extends ProvCamLike>(c: T, pointer: Pt, dtUs: 
   let sm: SmoothCam = i.smooth ?? { sub: ZERO, kv: ZERO, mv: ZERO, glide: ZERO, at: c.view, viewId: c.viewId };
   if (sm.at.x !== c.view.x || sm.at.y !== c.view.y || sm.viewId !== c.viewId) sm = { ...sm, sub: ZERO, glide: ZERO, at: c.view, viewId: c.viewId }; // прыжок
   const glide0 = { x: sm.glide.x + halvingSum(i.mv.x), y: sm.glide.y + halvingSum(i.mv.y) }; // Ctrl+Tab: скорость оригинала → путь
-  if (c.viewId === VIEW_MAP) return { ...c, input: { ...i, mv: ZERO, kv: ZERO, smooth: { ...sm, kv: ZERO, mv: ZERO, glide: ZERO } } };
+  if (c.viewId === VIEW_MAP) return { ...c, input: { ...i, mv: ZERO, smooth: { ...sm, kv: ZERO, mv: ZERO, glide: ZERO } } };
   const dt = Math.min(SCROLL.maxDtUs, Math.max(0, dtUs)), sec = dt / US_PER_SEC, tau = SCROLL.tauUs / US_PER_SEC;
   const e = Math.exp(-dt / SCROLL.tauUs), k = speedScale(ctx.speed);
   const [up, right, down, left] = i.arrows;
@@ -367,5 +367,6 @@ export function provSmoothFrame<T extends ProvCamLike>(c: T, pointer: Pt, dtUs: 
     kv: { x: hitX ? 0 : ax.kv, y: hitY ? 0 : ay.kv }, mv: { x: hitX ? 0 : ax.mv, y: hitY ? 0 : ay.mv },
     glide: { x: hitX ? 0 : ax.g, y: hitY ? 0 : ay.g }, at: view, viewId: c.viewId,
   };
-  return { ...c, view: view.x === c.view.x && view.y === c.view.y ? c.view : view, input: { ...i, mv: ZERO, kv: ZERO, smooth: next } };
+  // i.mv (Ctrl+Tab) переложен в скольжение; i.kv в веб-режиме не пишется (provScrollFrame не зовётся)
+  return { ...c, view, input: { ...i, mv: ZERO, smooth: next } };
 }

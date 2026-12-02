@@ -5,7 +5,8 @@
 //   - камера сдвинулась — буфер сдвигается, дорисовываются только открывшиеся полосы;
 //   - у клеток сменился вид (вода — шаг waterStep, туман — палитра и маска края, постройка заняла клетку) — перерисовываются
 //     только прямоугольники этих клеток;
-//   - смена атласа (он же масштаб: у ближнего и дальнего вида свои атласы), карты (правки М11 — новая карта), масштаба, окна, размера кадра — буфер с нуля.
+//   - смена атласа (он же масштаб: у ближнего и дальнего вида свои атласы), карты (правки М11 — новая карта), окна — буфер с нуля
+//     (размер кадра не меняется: буфер привязан к объекту кадра).
 // Почему пиксели те же: кадр атласа не выходит за прямоугольник своей клетки (проверено скриптом этапа
 // src/atlas-bounds.ts: 0 из 1940 / 1019 кадров), обход walkCells берёт все клетки, задевающие окно, в одном порядке (строки
 // сверху вниз, клетки слева направо) — значит пиксель земли зависит только от точки мира и клеток над ней, а не от камеры.
@@ -27,11 +28,11 @@ export const TERRAIN_CACHE = { on: true };
 export const TERRAIN_CACHE_STATS = { rebuilds: 0, shifts: 0, cells: 0, jumps: 0 };
 
 const SKIP_FLAG = 0x40; // число: [0] & 0x40 — клетку не рисовать (FUN_08075f40; как в terrain.ts)
-const SIG_NONE = -1; // клетка не рисуется (постройка, вне сетки, пустой кадр)
+const SIG_NONE = -1; // клетка не рисуется (постройка, вне сетки, нет кадра)
 const SIG_UNSET = -2; // число: метка «клетку буфер ещё не видел»
 
 interface Cache {
-  atlas: object; map: ProvinceMap; far: boolean; win: Rect; fw: number; fh: number;
+  atlas: object; map: ProvinceMap; far: boolean; win: Rect;
   view: Pt;
   buf: Uint16Array; cov: Uint8Array;
   /** Вид клетки на момент рисования (по индексу клетки карты): тайл, палитра, маска края. */
@@ -51,13 +52,15 @@ export function paintTerrainCached(f: Frame, res: Resources, map: ProvinceMap, v
     return;
   }
   const atlas = res.sprite(terrainAtlas(scale)), far = scale.id === 'far';
-  const step = water && !far ? water.step : 0, tables = water && !far ? water.tables : null;
+  // вода — только в ближнем виде (как paintTerrain): одно условие на таблицы и шаг
+  const tables = water && !far ? water.tables : null, step = water && tables ? water.step : 0;
   const masks = fogFiles().reduce((n, p) => n + (res.has(p) ? 1 : 0), 0);
   let c = caches.get(f);
-  if (!c || c.atlas !== atlas || c.map !== map || c.fw !== f.width || c.fh !== f.height
+  // размер кадра не сверяется: кэш привязан к объекту кадра (WeakMap), а его width / height — readonly
+  if (!c || c.atlas !== atlas || c.map !== map
     || c.win.x !== win.x || c.win.y !== win.y || c.win.w !== win.w || c.win.h !== win.h) {
     c = {
-      atlas, map, far, win: { ...win }, fw: f.width, fh: f.height, view: { ...view },
+      atlas, map, far, win: { ...win }, view: { ...view },
       buf: new Uint16Array(win.w * win.h), cov: new Uint8Array(win.w * win.h), sig: new Int32Array(map.tiles.length).fill(SIG_UNSET),
       vis, step, tables, dark, masks,
     };
@@ -95,9 +98,9 @@ function cellSig(c: Cache, res: Resources, x: number, y: number): number {
   if (!inGrid(map.grid, x, y)) return SIG_NONE;
   const i = cellIndex(map.grid, x, y), vis = c.vis;
   if (map.flags[i] & SKIP_FLAG || (vis && vis.owner[i] >= 0)) return SIG_NONE;
-  const tile = c.step && !c.far ? waterTile(c.tables, map.tiles[i], c.step) : map.tiles[i];
+  const tile = c.step ? waterTile(c.tables, map.tiles[i], c.step) : map.tiles[i];
   const fr = (c.atlas as { sprite: { frames: { width: number }[] } }).sprite.frames[tile];
-  if (!fr || !fr.width) return SIG_NONE;
+  if (!fr) return SIG_NONE; // кадр нулевой ширины не рисует ни пикселя — отдельной метки не нужно
   const pal = c.dark || !cellVisible(vis, i) ? 1 : 0;
   const m = c.dark ? null : edgeMask(vis, i, c.far);
   const mk = m && res.has(m) ? maskNo(m) : 0;
@@ -111,18 +114,18 @@ function maskNo(path: string): number {
   return n;
 }
 
-/** Клетки окна, чей вид сменился с последнего рисования, — перерисовать их прямоугольники (сначала все подписи, потом
- *  рисование: перерисовка прямоугольника берёт соседей уже с новым видом). */
+/** Клетки окна, чей вид сменился с последнего рисования, — перерисовать их прямоугольники (сначала сверка всех клеток, потом
+ *  рисование: перерисовка прямоугольника пишет подписи задетых клеток). */
 function refreshChanged(c: Cache, res: Resources, scale: Scale): void {
   const changed: Rect[] = [];
   const w = c.win.w, h = c.win.h;
   walkCells(c.view, { x: 0, y: 0, w, h }, scale.cw, scale.ch, (x, y, sx, sy) => {
     if (!inGrid(c.map.grid, x, y)) return;
     const i = cellIndex(c.map.grid, x, y), s = cellSig(c, res, x, y);
-    if (s === c.sig[i]) return;
-    c.sig[i] = s;
+    if (s === c.sig[i]) return; // подпись запишет repaint ниже (его прямоугольник — эта клетка)
+    // walkCells даёт только клетки, задевающие окно, — прямоугольник не пуст
     const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(w, sx + scale.cw), y1 = Math.min(h, sy + scale.ch);
-    if (x1 > x0 && y1 > y0) changed.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    changed.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
   });
   TERRAIN_CACHE_STATS.cells += changed.length;
   for (const r of changed) repaint(c, res, scale, r.x, r.y, r.w, r.h);
