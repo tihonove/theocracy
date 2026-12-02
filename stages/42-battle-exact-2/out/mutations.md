@@ -25,8 +25,8 @@
 | B4 | провинция 43 при входе | `core/step.ts` | строка убрана | `b42-hostiles` «при входе: провинция 43» | ❌ красный |
 | B5 | шов `placeOnMap` при входе | `core/step.ts` | `placeOnMap: undefined` | `b42-late-rng` m11 | ❌ красный |
 | B6 | Man_GoToWork в Man_PlaceOnMap | `combat/patrol.ts` | вызов убран | `b41-missions` b-m2 (ГСЧ) | ❌ красный (в m11/m8 бой с кадра 1 снова зовёт Man_GoToWork) |
-| B7 | флаг входа в Man_PlaceOnMap | `combat/patrol.ts` | `hostiles = false` | — | ⚪ эквивалентна на сценах: при флаге 1 кадр 1 начинает бой и заново зовёт Man_GoToWork всем |
-| B8 | rsFrom := место патрульного | `combat/patrol.ts` | строка убрана | — | ⚪ эквивалентна: Man_GoToWork патруля сбрасывает rsFrom (`requests.ts` resetTarget); как у оригинала, оставлено |
+| B7 | флаг входа в Man_PlaceOnMap | `combat/patrol.ts` | `battleOf(c).hostiles = false` | `b42-placeonmap` «флаг входа 1 — боец встаёт в охрану» (доводка) | ❌ красный. На сценах эквивалентна (кадр 1 при флаге 1 начинает бой и зовёт Man_GoToWork командирам и одиночкам), поэтому — юнит на шов по Man_GoToWork 0x8097697/FUN_080a0400 |
+| B8 | rsFrom := место патрульного | `combat/patrol.ts` | — | `b42-placeonmap` «патрульный: … rsFrom/rsTo сброшены» | **строка убрана доводкой** (и Man_SetPos до Man_GoToWork): у оригинала Man_GoToWork патрульного тут же зовёт FUN_08153f70(…, 1) — from/to := −1 (cMan.c 7697…, 📖), значение не живёт; тест фиксирует итог (−1) |
 | B9 | ST := K34 патрульному при входе | `combat/patrol.ts` | строка убрана | `b42-late-rng` m11 | ❌ красный |
 | B10 | место из шва ставит расстановка (подклетка, причина 3, +0x100) | `core/placemen.ts` | `put` убран | `b42-hostiles` «шов placeOnMap» | ❌ красный |
 | B11 | SetupBattleAI и флаг входа — до подготовки карты (после AISpawnArmy) | `core/step.ts` | вызов — после `mapPrep()`, как было | `b42-late-rng` a-m9; `late-spain` lose-spain | ❌ красные оба (откат в основном дереве, HEAD-версия step.ts) |
@@ -34,3 +34,27 @@
 Прочее (после B11, дерево ветки — правки А закоммичены): `combat-rng-*`, `placemen`, `ai-tactics-*`, `battle-exact-lab`, `b41-*`, `b42-*`,
 `late-*`, `verify-41*`, `feedback-3*`, `magic-exact*`, `tests/sound/`, `playthrough/` (`play-chain`, `p2-*`), `*-play`, кадры `*frame*` —
 1767 тестов зелёные.
+
+## Доводка (реализатор В): проводка и попутные куски `git diff main..HEAD -- port/src`
+Откат каждого куска по одному в рабочем дереве (замена строки, прогон, возврат файла; скрипт — копия с заменой и `vitest run`).
+
+| # | кусок | файл | откат | тест | результат |
+|---|---|---|---|---|---|
+| B7 | см. выше | `combat/patrol.ts` | `battleOf(c).hostiles = false` | `b42-placeonmap` | ❌ красный |
+| B9 | ST := K34 при входе | `combat/patrol.ts` | строка убрана | `b42-placeonmap` «патрульный» | ❌ красный |
+| В1 | Man_GoToWork в шве | `combat/patrol.ts` | вызов убран | `b42-placeonmap` (оба юнита) | ❌ красные |
+| В2 | место патрульного — `cells.search` расстановки | `combat/patrol.ts` | `f = null` | `b42-placeonmap` «патрульный» | ❌ красный |
+| В3 | хуки расстановки и без шва экономики (`eco.takeWorker \|\| ops?.placeOnMap`) | `core/step.ts` | `eco.takeWorker ? {` | `b42-placeonmap` «m11 с заглушкой экономики» | ❌ красный (до доводки — зелёный: эквивалентно при настоящей экономике) |
+| В4 | шов `placeOnMap` в `battleOps` | `combat/tactics-ops.ts` | строка убрана | `b42-late-rng` m11, m8 | ❌ красные |
+| В5 | патруль кадра 1 убран из `frame.ts` | `combat/frame.ts` | строка `if (frame === 1) … patrolPlace` возвращена (с импортом) | `b42-late-rng` m11, m11-патрульные, m8, b-m2 | ❌ красные |
+| В6 | `keepsBattle` в `allow` модуля боя | `combat/index.ts` | поле убрано | `b42-late-rng` m11 | ❌ красный |
+| В7 | `allDone` в `allow` модуля боя | `combat/index.ts` | поле убрано | `b42-hostiles` «провинция 43 … настоящие модули (dragon-m6)» (доводка) | ❌ красный (до доводки — зелёный) |
+| В8 | реестр: `keepsBattle` в MissionGate | `registry.ts` | убран | `b42-late-rng` m11 | ❌ красный |
+| В9 | реестр: `allDone` в MissionGate | `registry.ts` | убран | `b42-hostiles` dragon-m6 | ❌ красный (до доводки — зелёный) |
+| В10 | модуль миссий отдаёт `keepsBattle` | `missions/index.ts` | убран | `b42-late-rng` m11 | ❌ красный |
+| В11 | модуль миссий отдаёт `allDone` | `missions/index.ts` | убран | `b42-hostiles` dragon-m6 | ❌ красный (до доводки — зелёный) |
+| B2 | провинция 43 в кадре | `combat/battle.ts` | строка убрана | `b42-hostiles` юнит и dragon-m6 | ❌ красные |
+| B4 | провинция 43 при входе | `core/step.ts` | строка убрана | `b42-hostiles` юнит и dragon-m6 | ❌ красные |
+
+Без поведения (типы, комментарии, перенос объявления `cells` выше в `placemen.ts`): `core/seams.ts`, `core/command.ts` (тип
+`leftProvince.frames` — поведение в П2а), `combat/battle.ts` (интерфейсы `BattleHooks.allow`, `MissionGate`).
