@@ -18,7 +18,7 @@ import { entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBar
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
-import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
+import { ghostStage, LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
 import { menOf, readGameSettings, readSave, writeGameSettings, type Man, type Province, type UiSound } from '../core/index.ts';
@@ -1030,7 +1030,7 @@ export class AppSession {
     if (entered) return;
     const state = this.game.state;
     this.pending = this.pending.then(async () => {
-      await this.res.load([...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl) : [])]);
+      await this.res.load([...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl, ghostStage(pl)) : [])]);
       await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));
     });
@@ -1057,7 +1057,7 @@ export class AppSession {
     const win = mapWindow(c.panel, c.slide?.off), p = this.shell.pointer;
     if (p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
     const cell = ghostCell(pn.placing, p, c.view, win, c.viewId);
-    return { type: pn.placing, tribe: playerTribeOf(g.state), ...cell, ok: this.placeErrorAt(pn.placing, cell) === 0 };
+    return { type: pn.placing, tribe: playerTribeOf(g.state), ...cell, ok: this.placeErrorAt(pn.placing, cell) === 0, stage: ghostStage(pn.placing) };
   }
 
   /** Экран провинции для вида (null — провинция не открыта или её файлы ещё грузятся). */

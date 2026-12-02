@@ -211,6 +211,9 @@ export function placeCommand(p: PanelsState, c: PanelCtx, cell: { x: number; y: 
  *  после неё кнопка отпущена и рука пуста (cProvince 0x81e1290 case 5: Release DAT_085a7640, mouseState 0) 📖. */
 export const TENT = BUILDING_TYPES.indexOf('Tent');
 export const placingCamp = (p: PanelsState): boolean => p.placing === TENT;
+/** Стадия картинки постройки «в руке» (+0xa8): кнопки стройки — 2 (cVOBuildings, после cProvince vslot10 `+0xa8 := 2`),
+ *  лагерь (cVOProvince 0xc5) — 0 из конструктора cBuilding 📖, ✅ кадры k_ghost.py (этап 51, кр. 14) и tent_frames.py. */
+export const ghostStage = (type: number): number => type === TENT ? 0 : 2; // число: стадия +0xa8
 
 export const placingName = (p: PanelsState): string | null => (p.placing === null ? null : buildTypeName(p.placing));
 
