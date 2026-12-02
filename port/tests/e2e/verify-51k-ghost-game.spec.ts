@@ -39,7 +39,7 @@ const ghost = (page: Page) => page.evaluate(() => {
   return { placing: t.shell.prov?.panels?.placing ?? null, ghost: t.provinceScreen()?.ghost ?? null };
 });
 
-/** Доля совпавших пикселей (565) в прямоугольнике вокруг курсора эталона — область призрака (курсор 32×32 у точки не в счёт). */
+/** Доля совпавших пикселей (565) в прямоугольнике вокруг курсора эталона — область призрака (курсор 32×32 у точки и фигуры людей не в счёт). */
 async function match(page: Page, png: string, at: readonly [number, number]): Promise<{ eq: number; n: number }> {
   const R = { x: Math.max(0, at[0] - 150), y: Math.max(30, at[1] - 120), w: 300, h: 200 }; // число: окрестность курсора, окно с y = 30
   const px = await page.evaluate(([x, y, w, h]) => {
@@ -47,12 +47,21 @@ async function match(page: Page, png: string, at: readonly [number, number]): Pr
     return Array.from(c.getContext('2d')!.getImageData(x, y, w, h).data);
   }, [R.x, R.y, R.w, R.h] as const);
   const ref = decodePng(new Uint8Array(readFileSync(join(DIR, png))));
+  // люди: поза стояния идёт по настоящему времени — фигура с оружием 64×80 над клеткой маской (как verify-51k-ghost.test.ts)
+  const figs = await page.evaluate(() => {
+    type Mn = { x: number; y: number };
+    const t = window as never as { theo: { shell: { prov: { view: Mn } }; game: { state: { save: { game: { realm: { provinces: { items: { men: ({ groups: { leader: Mn; members: Mn[] }[]; singles: Mn[] } | null)[] }[] } } } } } } } };
+    const v = t.theo.shell.prov.view, p = t.theo.game.state.save.game.realm.provinces.items[25]; // число: провинция игрока
+    return p.men.flatMap(l => l ? [...l.singles, ...l.groups.flatMap(g => [g.leader, ...g.members])] : [])
+      .map(m => ({ x: 32 * m.x - (m.y & 1 ? 16 : 0) + 16 - v.x - 32, y: 10 * m.y - v.y + 30 - 58, w: 64, h: 80 })); // число: клетка 32×10, фигура
+  });
   const q = (r: number, g: number, b: number) => (Math.round(r * 31 / 255) << 11) | (Math.round(g * 63 / 255) << 5) | Math.round(b * 31 / 255); // число: → 565
   let eq = 0, n = 0;
   for (let y = 0; y < R.h; y++) for (let x = 0; x < R.w; x++) {
     const X = R.x + x, Y = R.y + y;
     if (X >= at[0] - 4 && X < at[0] + 36 && Y >= at[1] - 4 && Y < at[1] + 36) continue; // число: курсор
     if (X >= 640 || Y >= 576) continue; // число: окно карты 640 (панель), нижняя полоса
+    if (figs.some(m => X >= m.x && Y >= m.y && X < m.x + m.w && Y < m.y + m.h)) continue;
     const i = (y * R.w + x) * 4, j = (Y * ref.width + X) * 4; // число: RGBA
     n++; if (q(px[i], px[i + 1], px[i + 2]) === q(ref.rgba[j], ref.rgba[j + 1], ref.rgba[j + 2])) eq++;
   }
@@ -81,8 +90,9 @@ test('кр. 14: Store1 и Farm1 в руке — призрак под курсо
     const g = await ghost(page);
     expect(g.ghost, `${st.png}: призрак под курсором`).not.toBeNull();
     const m = await match(page, st.png, st.at);
+    console.log(`${st.png}: ${m.eq}/${m.n}`);
     await info.attach(st.png, { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
-    expect(m.eq / m.n, `${st.png}: ${m.eq}/${m.n}`).toBeGreaterThan(0.97); // число: доля — вокруг призрака люди ходят по времени
+    expect(m.eq / m.n, `${st.png}: ${m.eq}/${m.n}`).toBeGreaterThan(0.99); // число: доля (без фигур людей)
   }
   expect(errors).toEqual([]);
 });

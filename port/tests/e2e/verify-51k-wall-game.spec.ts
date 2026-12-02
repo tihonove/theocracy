@@ -9,6 +9,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { decodePng } from '../../../stages/2-resources/out/loaders/src/node/pngread.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
@@ -19,7 +20,7 @@ const KEY = { x: 117, y: 297 }; // число: центр тайла ключа 
 const WALL = { x: 0xecf, y: 0xb21 }; // число: точка cWallDestruct (DAT_08660ca0/ca4)
 const SPRITE = { x: WALL.x - 1, y: WALL.y - 45, w: 200, h: 150 }; // число: охват кадров walldestruct.sp0 в мире
 const SCENE = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '51-verify-tails-2/k/scenes/k-wall');
-const REC = join(__dirname, '../../../stages/51-verify-tails-2/out/records-k/k-wall.json');
+const REC = fileURLToPath(new URL('../../../stages/51-verify-tails-2/out/records-k/k-wall.json', import.meta.url));
 
 interface KShot { pf: number; wall: { counter: number } | null; view: [number, number]; near: [number, number, number, number][]; file: string }
 const shots = (): KShot[] => (JSON.parse(readFileSync(REC, 'utf8')).events.find((e: { kind: string }) => e.kind === 'anim')?.shots ?? []) as KShot[];
@@ -63,7 +64,7 @@ async function scrollTo(page: Page, pts: (v: { x: number; y: number }) => { x: n
     if (!key) return;
     await page.keyboard.down(key); await page.waitForTimeout(120); await page.keyboard.up(key); await page.waitForTimeout(150);
   }
-  throw new Error('камера не дошла');
+  throw new Error(`камера не дошла: ${JSON.stringify(await look(page))} ${JSON.stringify(pts((await look(page)).view!))}`);
 }
 
 test.skip(!existsSync(REC) || !existsSync(join(SCENE, 'before.tsg')), 'нет сцены эталона k-wall');
@@ -101,38 +102,45 @@ test('кр. 10, k-wall: стена М11 рушится анимацией — к
   expect((await look(page)).sel).toEqual([CARRIER]);
   const b = screenOf((await look(page)).view!, KEY);
   await clickAt(page, b.x, b.y, 'right');
-  await page.mouse.move(10, 590); // курсор — на нижнюю полосу
+  { const c = await pt(page, 320, 588); await page.mouse.move(c.x, c.y); } // курсор — на нижнюю полосу, не у края (у края окна — прокрутка)
   // камера на стену (весь охват спрайта в окне)
   await scrollTo(page, v => [{ x: SPRITE.x - v.x, y: SPRITE.y - v.y + 30 }, { x: SPRITE.x + SPRITE.w - v.x, y: SPRITE.y + SPRITE.h - v.y + 30 }]);
   expect((await look(page)).wall).toBeNull();
   // кадры анимации: холст и кадр объекта — одной оценкой
   const q = (r: number, g: number, b2: number) => (Math.round(r * 31 / 255) << 11) | (Math.round(g * 63 / 255) << 5) | Math.round(b2 * 31 / 255); // число: → 565
-  const seen = new Map<number, number>();
+  // в опросе — только снять холст (декод PNG эталона медленнее кадра игры), сверка — после
+  const got = new Map<number, string>();
   let began = false;
   await expect.poll(async () => {
     const r = await page.evaluate(([x, y, w, h]) => {
       const t = (window as never as T).theo, c = document.querySelector('#screen') as HTMLCanvasElement;
       const v = t.shell.prov!.view, u = t.game.state.save.game.realm.provinces.items[2].wallUfo;
-      return { v, counter: u?.counter ?? null, px: u ? Array.from(c.getContext('2d')!.getImageData(x - v.x, y - v.y + 30, w, h).data) : [] };
+      if (!u) return { counter: null, px: '' };
+      const d = c.getContext('2d')!.getImageData(x - v.x, y - v.y + 30, w, h).data;
+      let px = ''; // RGB565 строкой — быстрее передать, чем массив RGBA
+      for (let i = 0; i < d.length; i += 4) px += String.fromCharCode((Math.round(d[i] * 31 / 255) << 11) | (Math.round(d[i + 1] * 63 / 255) << 5) | Math.round(d[i + 2] * 31 / 255)); // число: → 565
+      return { counter: u.counter, px };
     }, [SPRITE.x, SPRITE.y, SPRITE.w, SPRITE.h] as const);
-    const o = r.counter === null ? undefined : byCounter.get(r.counter);
-    if (o && !seen.has(r.counter!)) {
-      const png = decodePng(new Uint8Array(readFileSync(join(SCENE, o.file))));
-      const men = o.near.map(([, mx, my]) => ({ x: 32 * mx - (my & 1 ? 16 : 0) + 16 - 24, y: 10 * my - 50, w: 48, h: 64 })); // число: фигура человека в мире
-      let eq = 0, n = 0;
-      for (let y = 0; y < SPRITE.h; y++) for (let x = 0; x < SPRITE.w; x++) {
-        const X = SPRITE.x + x, Y = SPRITE.y + y;
-        if (men.some(m => X >= m.x && Y >= m.y && X < m.x + m.w && Y < m.y + m.h)) continue;
-        const sx = X - o.view[0], sy = Y - o.view[1] + 30; // число: окно карты с y = 30
-        if (sx < 0 || sy < 30 || sx >= 640 || sy >= 576) continue; // число: окно карты 640×546
-        const i = (y * SPRITE.w + x) * 4, j = (sy * png.width + sx) * 4; // число: RGBA
-        n++; if (q(r.px[i], r.px[i + 1], r.px[i + 2]) === q(png.rgba[j], png.rgba[j + 1], png.rgba[j + 2])) eq++;
-      }
-      seen.set(r.counter!, eq / n);
-    }
+    if (r.counter !== null && byCounter.has(r.counter) && !got.has(r.counter)) got.set(r.counter, r.px);
     if (r.counter !== null) began = true;
     return began && r.counter === null;
-  }, { timeout: 90_000, intervals: [10] }).toBe(true); // объект появился и снят
+  }, { timeout: 90_000, intervals: [5] }).toBe(true); // объект появился и снят
+  const seen = new Map<number, number>();
+  for (const [k, px] of got) {
+    const o = byCounter.get(k)!;
+    const png = decodePng(new Uint8Array(readFileSync(join(SCENE, o.file))));
+    const men = o.near.map(([, mx, my]) => ({ x: 32 * mx - (my & 1 ? 16 : 0) + 16 - 24, y: 10 * my - 50, w: 48, h: 64 })); // число: фигура человека в мире
+    let eq = 0, n = 0;
+    for (let y = 0; y < SPRITE.h; y++) for (let x = 0; x < SPRITE.w; x++) {
+      const X = SPRITE.x + x, Y = SPRITE.y + y;
+      if (men.some(m => X >= m.x && Y >= m.y && X < m.x + m.w && Y < m.y + m.h)) continue;
+      const sx = X - o.view[0], sy = Y - o.view[1] + 30; // число: окно карты с y = 30
+      if (sx < 0 || sy < 30 || sx >= 640 || sy >= 576) continue; // число: окно карты 640×546
+      const i = (y * SPRITE.w + x) * 4, j = (sy * png.width + sx) * 4; // число: RGBA
+      n++; if (px.charCodeAt(i >> 2) === q(png.rgba[j], png.rgba[j + 1], png.rgba[j + 2])) eq++;
+    }
+    seen.set(k, eq / n);
+  }
   expect((await look(page)).m12).toBe(1);
   expect((await look(page)).edits).toBe(3); // число: FUN_08215c30 — 3 клетки карты
   await info.attach('wall-down', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
