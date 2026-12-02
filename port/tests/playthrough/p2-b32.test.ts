@@ -26,17 +26,22 @@ export function oracleBattle(chunk: string): { enter: number; ownDead: number; e
 async function portBattle(chunk: string) {
   const s = playState(chunk, 'before.tsg');
   const w = await playWorld(s, [PROV]);
-  apply(s, [{ type: 'enterProvince', province: PROV }], w);
-  const rng = new Map<number, number>([[0, s.rng.main.count]]);
+  apply(s, [{ type: 'enterProvince', province: PROV }], w); // вход и кадр 1 (такт входа — тоже кадр провинции, как у эталона)
+  // этап 42: номер кадра — счётчик кадров провинции порта (после такта входа — 1), было k = такт после входа (на 1 меньше —
+  // отсюда «c2 на кадр раньше», З-6: конец боя c2 у порта и эталона — кадр 1458)
+  const rng = new Map<number, number>([[1, s.rng.main.count]]);
   let ownDead = -1, end = -1;
-  for (let k = 1; k <= LIMIT && end < 0; k++) {
+  for (let k = 2; k <= LIMIT && end < 0; k++) {
     const r = frames(s, 1, w);
     rng.set(k, s.rng.main.count);
     if (ownDead < 0 && !provinceMen(s.save.game.realm.provinces.items[PROV]).some(m => m.tribe === 0 && isAlive(m))) ownDead = k;
     if (r.ev.some(e => e.type === 'battleEnd')) end = k;
   }
   const o = oracleBattle(chunk);
-  const hit = (r: Row) => rng.get(r.f - 1) === r.rng.count || rng.get(r.f) === r.rng.count; // снимок до или после вызовов кадра
+  // снимок эталона в кадре f (счётчик f): в паузе cProvince::Do (cSyncSystem::Sleep после контрольной суммы кадра f + 1, до
+  // `incl`) — порт после кадра f + 1; снимок посреди тела кадра f + 1 (снимки frames.jsonl — без проверки «ГСЧ не менялся») —
+  // между портом после f + 1 и после f + 2 (этап 42: «совпал» — count в этих границах; было — равенство, отсюда доля 0,7…0,87)
+  const hit = (r: Row) => { const a = rng.get(r.f), z = rng.get(r.f + 2); return a !== undefined && z !== undefined && a <= r.rng.count && r.rng.count <= z; };
   const share = (a: number, b: number) => { const rs = o.rows.filter(r => r.f >= a && r.f < b); return rs.length ? rs.filter(hit).length / rs.length : 0; };
   return { s, o, rng, ownDead, end, share, lastHit: o.rows.filter(hit).at(-1)?.f ?? -1 };
 }
@@ -50,20 +55,20 @@ describe.skipIf(!hasPlay('b32', 'frames.jsonl'))('бой в 32 без подмо
     // мерка: c2 (подмостки: армия 6) — бой кадр в кадр с эталоном (combat-rng-exact, rndshim этапа 26); здесь — по снимкам памяти
     const c2 = await portBattle('c2');
     const b = await portBattle('b32');
-    const fmt = (r: typeof b) => `эталон: вход ${r.o.enter}, свои перебиты ${r.o.ownDead}, конец ${r.o.end}; порт: ${r.ownDead}, ${r.end}; ГСЧ входа ${r.rng.get(r.o.enter - 1)}/${r.o.rows[0].rng.count}; доля снимков ГСЧ по 400 кадров: ${[0, 400, 800, 1200, 1600, 2000, 2400].map(a => r.share(a, a + 400).toFixed(2)).join(' ')}; последнее совпадение — ${r.lastHit}`;
+    const fmt = (r: typeof b) => `эталон: вход ${r.o.enter}, свои перебиты ${r.o.ownDead}, конец ${r.o.end}; порт: ${r.ownDead}, ${r.end}; ГСЧ входа ${r.rng.get(r.o.enter)}/${r.o.rows[0].rng.count}; доля снимков ГСЧ по 400 кадров: ${[0, 400, 800, 1200, 1600, 2000, 2400].map(a => r.share(a, a + 400).toFixed(2)).join(' ')}; последнее совпадение — ${r.lastHit}`;
     console.log(`c2: ${fmt(c2)}\nb32: ${fmt(b)}`);
     expect([b.o.enter, b.o.ownDead, b.o.end]).toEqual(B32.oracle);
-    expect([b.ownDead, b.end]).toEqual(B32.port);
-    expect(b.rng.get(b.o.enter - 1)).toBe(b.o.rows[0].rng.count); // ГСЧ входа = эталону (подготовка карты, армия людьми — этап 26)
-    // доля совпавших снимков: c2 (кадр в кадр) — 0,84…0,87 до последних кадров; b32 до кадра 2000 — 0,70…0,80 (за эталоном),
-    // с 2000 — 0,09 и 0: последние ~300 кадров боя (последние свои) порт уже идёт своим ГСЧ
-    expect(c2.share(0, 1200)).toBeGreaterThan(0.8); // число: мерка кадр в кадр
-    expect(b.share(0, 2000)).toBeGreaterThan(0.6); // число: за эталоном
-    expect(b.share(2000, LIMIT)).toBeLessThan(0.1); // число: разошлись
-    expect(b.lastHit).toBe(B32.lastHit);
+    // этап 42 (Б-1 закрыт): свои перебиты в теле кадра 2308 — флаг hostilesPresent эталона считается в начале тела следующего
+    // кадра (FUN_081d7e40, шаг 4), поэтому у эталона 1 → 0 в кадре 2309; конец боя — тот же кадр 2358
+    expect([b.ownDead + 1, b.end]).toEqual([b.o.ownDead, b.o.end]);
+    expect(b.rng.get(b.o.enter)).toBe(b.o.rows[0].rng.count); // ГСЧ входа = эталону (подготовка карты, армия людьми — этап 26)
+    // доля совпавших снимков ГСЧ (снимки памяти frames.jsonl, не rndshim): кадр в кадр — у c2 и у b32 до конца боя; кадр в кадр по
+    // каждому вызову ГСЧ — tests/b42-battle-end.test.ts (rndshim)
+    for (const r of [c2, b]) for (let a = 0; a + 400 <= r.o.end; a += 400) expect(r.share(a, a + 400), `${a}`).toBeGreaterThan(0.95); // число: кадров в окне; доля
+    expect(b.lastHit).toBeGreaterThanOrEqual(b.o.end - 2); // число: последнее совпадение — у конца боя (снимку f нужен порт после f + 2)
     expect(b.s.save.game.realm.provinces.items[PROV].owner).toBe(1); // число: Axocopan
-    expect(c2.end - c2.o.end).toBe(-1); // число: c2 — конец боя на кадр раньше эталона (событие battleEnd порта — в кадре отсчёта 0)
+    expect(c2.end - c2.o.end).toBe(0); // этап 42 (З-6): конец боя c2 — тот же кадр (было −1: номер кадра порта считался от такта после входа)
   }, 900_000);
 });
 /** Числа прогона (out/scenarios.md, «Бой в 32 без подмостков»). */
-const B32 = { oracle: [34, 2309, 2358], port: [2319, 2369], lastHit: 2250 }; // число: кадры провинции
+const B32 = { oracle: [34, 2309, 2358] }; // число: кадры провинции (вход, свои перебиты, конец)

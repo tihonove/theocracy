@@ -4,7 +4,7 @@
 // настенным часам (пока < 30 мс) — порт считает, что успевает (решено менеджером этапа без человека; ✅ B4x: цена очереди
 // путей DAT_0865aa84 в каждом кадре = порту).
 
-import type { Building, Man, Province } from '../core/index.ts';
+import { IS_LEADER_CASTE, type Building, type Man, type Province } from '../core/index.ts';
 import { freeCell, step, type MenGrid } from './grid.ts';
 import { liveOf, provLive, RS, type ManMove } from './live.ts';
 import { cellOf, greedyMap, greedyMen, waveLevel, waveMap, waveMapBuilding, waveWindow, waveWindowBuilding, type Path } from './route.ts';
@@ -53,9 +53,18 @@ function boxedIn(g: MenGrid, m: Man): boolean {
   return true;
 }
 
+/** FUN_0809c660 / FUN_0809c7b0 0x809c74b… 📖: проверка «зажат» (параметр FUN_08153360) — 0 у строевого командира с
+ *  подчинёнными: vslot36 (cFormationLeader::vslot36 0x80b3b50 — formationLeading; у cMan — 0), FUN_080acb10 (каста командира) и
+ *  непустой список подчинённых (+firstInferior). Этап 42: порт проверял всех — командир 462, зажатый своими, получал отказ (4)
+ *  вместо жадного пути ✅ b32 @1799 (DAT_0865aa84 53, путь 6). */
+export function boxCheck(p: Province, m: Man): boolean {
+  if (!m.formationLeading || !IS_LEADER_CASTE[m.caste]) return true;
+  return !(p.men[m.tribe]?.groups.find(gr => gr.leader === m)?.members.length);
+}
+
 /** FUN_08153360: поставить запрос к точке (FUN_0809c660) или к постройке (FUN_0809c7b0) в хвост очереди 📖.
- *  Цель сменилась — сначала вынуть; уже в очереди — только обновить «откуда». `check` = 0 у командира с подчинёнными. */
-export function postRequest(g: MenGrid, p: Province, m: Man, to: { x: number; y: number } | { building: Building }, check = true): void {
+ *  Цель сменилась — сначала вынуть; уже в очереди — только обновить «откуда». `check` = 0 у командира с подчинёнными (boxCheck). */
+export function postRequest(g: MenGrid, p: Province, m: Man, to: { x: number; y: number } | { building: Building }, check = boxCheck(p, m)): void {
   const mv = liveOf(m).mv;
   const bld = 'building' in to ? to.building : null;
   const tx = bld ? bld.x * MX + (~(bld.y + (bld.h >> 1)) & 1) : (to as { x: number }).x;

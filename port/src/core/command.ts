@@ -78,7 +78,9 @@ export interface EventMap {
   /** Изменилась шкала. */
   timeScale: { msPerDay: number };
   enteredProvince: { province: number };
-  leftProvince: { province: number };
+  /** frames — счётчик кадров провинции при выходе (у оригинала глобальный 0x84ca135 после выхода не сбрасывается: журнал
+   *  звуков эталона пишет его и в Realm ✅ c2 этапа 30, pf 1458 — кадр конца боя; этап 42). */
+  leftProvince: { province: number; frames?: number };
   /** Исход партии (шов миссий, FUN_081fa4f0). */
   outcome: { result: Outcome; /** Код Realm_CheckGameEnd (gameend.ts GAME_END), если исход — по условию ядра. */ code?: number };
   /** Владелец провинции сменился (Province_ChangeOwner 0x81d6570; шлют Realm и бой). Ядро передаёт его шву миссий

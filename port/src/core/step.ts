@@ -192,7 +192,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
     }
     case 'leaveProvince': {
       if (s.screen.kind !== 'province') return reject(c, 'не в провинции', ctx);
-      const p = s.screen.province;
+      const p = s.screen.province, frames = s.screen.frames;
       mods.missions.provinceLeave?.(s, p, ctx); // MissionList_OnLeaveProvince + FinishDecided — первыми (FUN_080bb590; этап 12)
       mods.combat.provinceLeave?.(s, p, ctx); // cProvince::vslot2 → FUN_081c9da0: ChangeToEmuMode всех людей (этап 26)
       mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок
@@ -211,7 +211,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       unlockRealm(s, ctx); // FUN_081f9430
       if (!timerLocked(s.timer)) lockRealm(s, ctx); // и сразу снова пауза
       mods.realm.provinceLeave?.(s, p, ctx); // FUN_081fa220: люди в постройках-выходах → отряды Realm (этап 10)
-      ctx.emit({ type: 'leftProvince', province: p });
+      ctx.emit({ type: 'leftProvince', province: p, frames });
       checkOutcome(s, mods, ctx); // FUN_081fa4f0 в конце FUN_081fa470
       return;
     }

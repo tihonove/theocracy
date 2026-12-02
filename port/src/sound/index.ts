@@ -307,10 +307,12 @@ export function originalSound(o: SoundOptions = {}): Sound {
   }
 
   // ---------------------------------------------------------------- фон по местности (FUN_081d5310)
-  function ambient(s: Readonly<GameState>, province: number, f: SoundFrame): void {
+  let ambKey = ''; // ключ карты последнего кадра фона (этап 42: кадр конца боя — уже после выхода, рамка края и правки сняты)
+  function ambient(s: Readonly<GameState>, province: number, f: SoundFrame, last = false): void {
     const l = here();
     if (l.view !== 0 && l.view !== 1) return; // число: виды 0/1 (FUN_081d5310)
-    const key = `${province}:${s.edgeFramed === false ? 0 : 1}:${s.mapEdits?.province === province ? s.mapEdits.cells.length : 0}`; // этап 30: карта с рамкой края и без (бой — без, GameState.edgeFramed) — разные; этап 41: и с правками карты (стена М11)
+    const key = last && ambKey.startsWith(`${province}:`) ? ambKey : `${province}:${s.edgeFramed === false ? 0 : 1}:${s.mapEdits?.province === province ? s.mapEdits.cells.length : 0}`; // этап 30: карта с рамкой края и без (бой — без, GameState.edgeFramed) — разные; этап 41: и с правками карты (стена М11)
+    ambKey = key;
     let t = terrains.get(key);
     if (t === undefined) { t = f.terrain(province); terrains.set(key, t); }
     if (!t) return;
@@ -426,6 +428,19 @@ export function originalSound(o: SoundOptions = {}): Sound {
       if (view === VIEW_MAP && lastView !== undefined && lastView !== VIEW_MAP) stopAmbient(); // вид 2 — FUN_081d8ed0
       lastView = view;
       if (inProvince) mx.pf = sc.frames;
+      else { // вышли в этом такте (конец боя — после кадра провинции): счётчик кадров — как у выхода (глобальный 0x84ca135 не
+        // сбрасывается) ✅ c2 этапа 30: звуки кадра конца боя и Realm после него — pf 1458 (этап 42)
+        const left = pending.find(e => e.type === 'leftProvince') as { province: number; frames?: number } | undefined;
+        if (left?.frames !== undefined) mx.pf = left.frames;
+        // кадр конца боя (FUN_081d7e40 → FUN_081d85d0 → FUN_081d81d0, шаг 4 cProvince::Do): окно итогов шлёт «sidepanel» 2
+        // (cMsgSender DAT_0865a96c — боковая панель закрыта, окно карты 800), модальный цикл до Ok, затем тот же кадр идёт дальше —
+        // фон FUN_081d5310 по окну 800 (громкость), и только после кадра выход (флаг +0x40aad) — стоп петель 📖 ✅ c2, b32 этапа 30
+        // (pf 1458 / 2358: vol ×3, затем stop ×3; ev=cam w=800 в том же кадре). Этап 42.
+        if (left && pending.some(e => e.type === 'battleEnd' && e.province === left.province)) {
+          listener = { ...(listener ?? listenerFromSave(provinceOf(s, left.province)!)), w: WIN_W };
+          ambient(s, left.province, f, true);
+        }
+      }
       flush(s, 'pre');
       if (inProvince && sc.frames !== lastFrames) for (; selectPending > 0; selectPending--) byCall('UI:select');
       if (!inProvince) selectPending = 0;
