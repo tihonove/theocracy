@@ -462,9 +462,9 @@ export class AppSession {
     this.syncPointer();
   }
 
-  /** Точка логического кадра → точка игры: кадр оригинала — как есть; слой center — сдвиг на центр, x прижат к краю картинки. */
+  /** Точка логического кадра → точка экрана 800×600 слоя center: сдвиг на центр, x прижат к краю картинки (кадр оригинала:
+   *  сдвиг 0, сырая точка уже в [0, 800) — как есть). */
   private toScreen(p: { x: number; y: number }): { x: number; y: number } {
-    if (this.fw === SCREEN_W) return p;
     return { x: Math.min(SCREEN_W - 1, Math.max(0, p.x - centerShift(this.fw))), y: p.y };
   }
 
@@ -484,7 +484,10 @@ export class AppSession {
     if (e.kind === 'up' && this.dropped.delete(e.button)) return;
     if (this.fw === SCREEN_W) { this.deliver(e); return; }
     const x = e.x - centerShift(this.fw);
-    if (e.kind === 'down' && (x < 0 || x >= SCREEN_W)) { this.dropped.add(e.button); return; }
+    if (e.kind === 'down') {
+      if (x < 0 || x >= SCREEN_W) { this.dropped.add(e.button); return; }
+      this.dropped.delete(e.button); // отпускание потерялось (вне окна) — новое нажатие на картинке снимает отметку
+    }
     this.deliver({ ...e, ...this.toScreen(e) });
   }
 

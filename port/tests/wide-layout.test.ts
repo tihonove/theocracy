@@ -184,6 +184,17 @@ describe('ввод слоя center', () => {
     web.input({ kind: 'up', ...p, button: 0 }); web.tick(0);
     expect(web.shell.screen).toBe('intro');
   });
+  it('отпускание отброшенного нажатия потерялось — новое нажатие той же кнопки на картинке идёт, и его отпускание тоже', async () => {
+    const { web } = await pair();
+    const p = wide(web, center(web.lay.menu.buttons.find(b => b.id === 'single')!.rect));
+    web.input({ kind: 'down', x: 1060, y: p.y, button: 0 }); // число: заполнитель справа
+    web.input({ kind: 'move', ...p }); web.tick(0);
+    web.input({ kind: 'down', ...p, button: 0 });
+    expect(web.shell.mouseDown).toBe(true);
+    web.input({ kind: 'up', ...p, button: 0 }); web.tick(0);
+    expect(web.shell.mouseDown).toBe(false);
+    expect(web.shell.screen).toBe('intro');
+  });
   it('отпускание в заполнителе после нажатия на картинке — идёт, прижатым к краю (слева и справа)', async () => {
     const { web } = await pair();
     for (const [x, px] of [[2, 0], [1063, 799]]) { // число: заполнитель слева и справа → край картинки
@@ -250,9 +261,12 @@ describe('resize', () => {
     web.shell = { ...web.shell, pointer: { x: 0, y: 0 } };
     web.resize(1422); // число: сырая 600 + 178
     expect(web.shell.pointer).toEqual({ x: 467, y: 200 }); // число: та же точка картинки
+    web.shell = { ...web.shell, pointer: { x: 467, y: 0 } }; // отстала только по y
+    web.resize(1066); // число: сырая 778 − 178
+    expect(web.shell.pointer).toEqual({ x: 467, y: 200 }); // число: то же
     // в кадре 800 точка игры = сырая (как есть)
     web.shell = { ...web.shell, pointer: { x: 0, y: 0 } };
-    web.resize(800); // число: сырая 778 − 311
+    web.resize(800); // число: сырая 600 − 133
     expect(web.shell.pointer).toEqual({ x: 467, y: 200 }); // число: то же
   });
 });

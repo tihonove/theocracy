@@ -58,6 +58,14 @@ test('веб: 1280×720 → W 1066 на всю высоту; заполните�
   // подписи под кадром — ниже первого экрана
   const p = (await page.locator('#state').boundingBox())!;
   expect(p.y).toBeGreaterThanOrEqual(1080); // число: высота окна
+  // квадратное окно: W 800, кадр по ширине, полосы сверху и снизу (кадр по центру высоты окна)
+  await page.setViewportSize({ width: 1000, height: 1000 }); // число: окно
+  await expect(st).toHaveAttribute('data-frame-w', '800'); // число: нижняя граница W
+  expect(await canvasW(page)).toBe(800); // число: то же
+  b = (await page.locator('#screen').boundingBox())!;
+  expect([b.width, b.height]).toEqual([1000, 750]); // число: k 1,25
+  expect(b.y).toBeCloseTo(125, 0); // число: (1000 − 750) / 2
+  await expect(st).toHaveAttribute('data-screen', 'game');
 });
 
 test('?classic — кадр 800×600, страница как до этапа', async ({ page }) => {
