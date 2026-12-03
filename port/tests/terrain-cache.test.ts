@@ -266,6 +266,21 @@ describe('кэш земли напрямую: каждое условие све
     const far = { x: Math.round(waterAt.x * FAR.cw / NEAR.cw), y: Math.round(waterAt.y * FAR.ch / NEAR.ch) }; // та же точка карты в дальнем виде
     same([{ view: far, far: true, vis }, { view: far, far: true, vis, water: { tables, step: 3 } }, { view: far, far: true, vis, water: { tables, step: 5 } }]); // число: шаги воды
   });
+  it('сдвиг камеры на ширину / высоту окна − 1 — сдвиг буфера, на ширину / высоту — перерисовка окна (пиксели те же)', async () => {
+    await setup();
+    const w = WIN.w, h = WIN.h;
+    let v = { ...entry };
+    const seq: [number, number, 'shifts' | 'jumps'][] = [[w - 1, 0, 'shifts'], [-w, 0, 'jumps'], [0, h - 1, 'shifts'], [0, -h, 'jumps'], [w, h - 1, 'jumps'], [1 - w, 1 - h, 'shifts']]; // число: ±1 у границы «прыжка»
+    const a = createFrame(), b = createFrame();
+    paintTerrain(a, res, map, v, WIN, NEAR, false, vis); paintTerrainCached(b, res, map, v, WIN, NEAR, false, vis);
+    for (const [dx, dy, kind] of seq) {
+      v = { x: v.x + dx, y: v.y + dy };
+      const s0 = { ...TERRAIN_CACHE_STATS };
+      paintTerrain(a, res, map, v, WIN, NEAR, false, vis); paintTerrainCached(b, res, map, v, WIN, NEAR, false, vis);
+      expect(TERRAIN_CACHE_STATS[kind] - s0[kind], `${dx}, ${dy}`).toBe(1);
+      expect(Buffer.from(a.px.buffer).equals(Buffer.from(b.px.buffer)), `${dx}, ${dy}`).toBe(true);
+    }
+  });
   it('клетки с флагом «не рисовать» (0x40) — пропущены, как у paintTerrain', async () => {
     await setup();
     const m2: ProvinceMap = { ...map, flags: map.flags.map((f, i) => (i % 5 ? f : f | 0x40)) }; // число: каждая пятая клетка; флаг FUN_08075f40

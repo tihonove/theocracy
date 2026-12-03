@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Этап 52: мутации main.ts (страница /play.html) — ловит только браузер: tests/e2e/scroll-web-game.spec.ts (проект dev).
+# Этап 52: мутации страницы (main.ts) и прокрутки в браузере (shell.ts, дальний вид) — ловит браузер: tests/e2e/scroll-web-game.spec.ts (проект dev).
 # Из корня worktree: python3 stages/52-smooth-scroll/src/mutate-e2e.py [номер…]; порт дев-сервера — E2E_PORT (по умолчанию 5193).
 import os, subprocess, sys, pathlib, re
 
@@ -14,6 +14,7 @@ M = [
   ('Б5: крючок scroll — порог шага не maxStepPx', "maxStep: maxStepPx(S)", "maxStep: maxStepPx(S * 2)"),
   ('Б6: крючок scroll — скорости стрелок', "arrows: SCROLL.arrowsPxPerSec,", "arrows: { x: 600, y: 372 },"),
   ('Б7: крючок scroll — скорость края', "edge: SCROLL.edgePxPerSec }", "edge: 500 }"),
+  ('Б8 (H3): веб — классическая прокрутка и в дальнем виде (shell.ts)', "prov: smooth ? s.prov : provScrollFrame(", "prov: smooth && s.prov.viewId !== 1 ? s.prov : provScrollFrame(", PORT / 'src/app/shell.ts'),
 ]
 
 def run():
@@ -26,14 +27,15 @@ def run():
 pick = [int(a) for a in sys.argv[1:]] or range(1, len(M) + 1)
 print('| № | мутация | красные тесты |')
 print('|---|---|---|')
-src = MAIN.read_text()
 for n in pick:
-  what, old, new = M[n - 1]
+  what, old, new, *f = M[n - 1]
+  path = f[0] if f else MAIN
+  src = path.read_text()
   assert src.count(old) == 1, f'{n}: строка не найдена или не одна: {old[:60]}'
-  MAIN.write_text(src.replace(old, new))
+  path.write_text(src.replace(old, new))
   try:
     code, failed = run()
   finally:
-    MAIN.write_text(src)
+    path.write_text(src)
   res = '; '.join(failed) if failed else ('**НЕ ПОЙМАНА**' if code == 0 else f'код {code} (ошибка прогона)')
   print(f'| {n} | {what} | {res} |', flush=True)

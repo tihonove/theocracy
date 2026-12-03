@@ -13,6 +13,7 @@ describe('режим страницы по адресу', () => {
     expect(modeOf('?classic')).toBe('classic');
     expect(modeOf('?mute&classic')).toBe('classic');
     expect(modeOf('?web')).toBe('web');
+    expect(modeOf('?web&classic')).toBe('classic'); // оба — классический (проверка classic первой)
     expect(modeOf('', 'classic')).toBe('classic'); // VITE_PLAY_MODE=classic (playwright-конфиги прежних этапов)
     expect(modeOf('?web', 'classic')).toBe('web');
     expect(modeOf('', 'web')).toBe('web');

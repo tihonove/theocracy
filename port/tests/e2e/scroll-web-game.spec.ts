@@ -119,6 +119,22 @@ test.describe('плавная прокрутка провинции (веб-ре
     for (const axis of [1, 2] as const) check(rows, axis, 1, axis === 1 ? sc.maxStep.x : sc.maxStep.y, sc.edge * sc.S / 80, up); // число: S по умолчанию
   });
 
+  test('дальний вид (F2): стрелка — каждый шаг ≤ порога, монотонно (кадр провинции не добавляет классический шаг), стоп', async ({ page }) => {
+    await open(page, 'web');
+    const sc = await scrollOf(page);
+    await page.keyboard.press('F2'); await page.waitForTimeout(500); // число: мс
+    expect(await page.evaluate(() => (window as never as { theo: { shell: { prov: { viewId: number } } } }).theo.shell.prov.viewId)).toBe(1); // вид 1 — дальний
+    await place(page, 0, 0); await page.waitForTimeout(300); // граница вида дальнего (поле узкое: ≈ 160 пикс. по x)
+    const rows = await record(page, async () => {
+      await page.keyboard.down('ArrowRight'); await page.waitForTimeout(400); await page.keyboard.up('ArrowRight'); await page.waitForTimeout(800); // число: мс
+    });
+    const steps = rows.slice(1).map((r, i) => r[1] - rows[i][1]);
+    for (const d of steps) { expect(d).toBeGreaterThanOrEqual(0); expect(d).toBeLessThanOrEqual(sc.maxStep.x); }
+    expect(rows.at(-1)![1] - rows[0][1]).toBeGreaterThan(50); // число: пикс. — едет
+    const end = rows.at(-1)!, calm = rows.filter(r => r[0] >= end[0] - 300); // число: мс
+    for (const r of calm) expect(r[1]).toBe(end[1]);
+  });
+
   test('?classic — прежняя прокрутка: камера меняется только в кадр провинции, шаги оригинала', async ({ page }) => {
     await open(page, 'classic');
     await place(page, 1700, 1000); await page.waitForTimeout(300); // число: то же

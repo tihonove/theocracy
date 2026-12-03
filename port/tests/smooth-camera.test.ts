@@ -6,7 +6,7 @@ import { AppSession } from '../src/app/session.ts';
 import { provSmoothFrame, setView, type ProvinceCtx, type SmoothCam } from '../src/app/province-input.ts';
 import { shellCameraFrame, type ShellHit, type ShellState } from '../src/app/shell.ts';
 import { maxStepPx, SCROLL } from '../src/app/web-mode.ts';
-import { PROVINCE_FRAME_US } from '../src/core/index.ts';
+import { PROVINCE_FRAME_US, saveGame } from '../src/core/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { PLAY_MODULES, REGISTRY } from '../src/registry.ts';
 import { VIEW_FAR, VIEW_MAP, VIEW_NEAR } from '../src/view/province/index.ts';
@@ -165,6 +165,15 @@ describe('плавная камера: где не идёт и прыжки', ()
     expect(r.view).toEqual({ x: 2000, y: 1500 }); // число: та же камера
     expect(r.input!.smooth).toMatchObject({ sub: { x: 0, y: 0 }, glide: { x: 0, y: 0 }, at: { x: 2000, y: 1500 } }); // число: то же
   });
+  it('прыжок по одной оси (x или y камеры переставлен) — остаток и скольжение сброшены', () => {
+    place(web, MID); run(web, 1, 0);
+    for (const d of [{ x: 10, y: 0 }, { x: 0, y: 10 }]) { // число: сдвиг извне
+      const c = web.shell.prov!, sm = { sub: { x: 0.9, y: 0.9 }, kv: { x: 0, y: 0 }, mv: { x: 0, y: 0 }, glide: { x: 100, y: 100 }, at: { x: c.view.x - d.x, y: c.view.y - d.y }, viewId: c.viewId } as SmoothCam; // число: остаток, скольжение
+      const r = provSmoothFrame({ ...c, input: { ...c.input!, smooth: sm } }, { x: 400, y: 300 }, 0, ctxOf(web)); // число: середина; dt 0
+      expect(r.view, JSON.stringify(d)).toEqual(c.view);
+      zero(r.input!.smooth!.sub); zero(r.input!.smooth!.glide);
+    }
+  });
   it('Ctrl+Tab — скольжение к выделенному: тот же путь, что у оригинала (mv + mv/2 + …), монотонно', () => {
     const p = web.game!.state.save.game.realm.provinces.items[25].men[0]!; // число: провинция 25, племя игрока
     const man = [...p.singles, ...p.groups.map(g => g.leader)].find(m => m.cur[0] > 0)!;
@@ -285,6 +294,106 @@ describe('плавная камера: направления, оси, поро�
     const r = provSmoothFrame({ ...c, input: { ...c.input!, arrows: [false, true, false, false], smooth: sm } }, { x: 400, y: 300 }, -16667, ctxOf(web)); // число: середина; −кадр 60 Гц
     expect(r.view).toEqual(MID);
     expect(r.input!.smooth!.kv).toEqual({ x: 588, y: 0 }); // число: то же
+  });
+});
+
+/** Кнопка или клавиша в сессии: ввод и такт 0 (кадр оболочки без кадра провинции). */
+const clickAt = (app: AppSession, p: Pt) => { app.input({ kind: 'move', ...p }); app.tick(0); app.input({ kind: 'down', ...p, button: 0, qualifier: 0 }); app.tick(0); app.input({ kind: 'up', ...p, button: 0, qualifier: 0 }); app.tick(0); };
+const ESC = 1, TEAM = 0x1f; // число: eKeyCode Escape, t (TEAM_KEY)
+
+describe('плавная камера через сессию: каждый вид и каждое окно (этап 52, кр. 7 — заход 3: H3, S74, P1, P4, W5)', () => {
+  /** Ожидаемый путь — одна плавная камера (shellCameraFrame) от того же состояния; сессия (кадры провинции идут) — тот же. */
+  const sameAsSmoothOnly = (n: number) => {
+    let s = web.shell; const want: Pt[] = [], got: Pt[] = [];
+    for (let i = 0; i < n; i++) { s = shellCameraFrame(s, 16667, hitOf(web)); want.push({ ...s.prov!.view }); } // число: кадр 60 Гц
+    for (let i = 0; i < n; i++) { web.tick(16667); got.push(view(web)); } // число: то же
+    expect(got).toEqual(want);
+    return got;
+  };
+  it('ближний и дальний вид: путь камеры в сессии — только плавный (кадр провинции не добавляет классический шаг), стрелка и край', () => {
+    for (const vid of [VIEW_NEAR, VIEW_FAR] as const) {
+      web.shell = { ...web.shell, prov: setView(web.shell.prov!, vid, ctxOf(web)) };
+      place(web, { x: -9999, y: -9999 }); run(web, 1, 0); const lo = view(web); // число: за границей — граница вида
+      place(web, lo); key(web, RIGHT);
+      const a = sameAsSmoothOnly(12); // число: 0,2 с — два-три кадра провинции
+      expect(a.at(-1)!.x - lo.x, `вид ${vid}`).toBeGreaterThan(20); // число: пикс. — едет
+      keyUp(web, RIGHT); run(web, 60, 16667); // число: затухание
+      place(web, lo); web.input({ kind: 'move', x: 799, y: 300 }); // число: правый край
+      sameAsSmoothOnly(12); // число: то же
+      web.input({ kind: 'move', x: 400, y: 300 }); run(web, 60, 16667); // число: середина; затухание
+    }
+    web.shell = { ...web.shell, prov: setView(web.shell.prov!, VIEW_NEAR, ctxOf(web)) };
+  });
+  it('карта (вид 2) через сессию: стрелка и край — камера стоит, классические скорости (input.kv / mv) не копятся', () => {
+    place(web, MID); web.shell = { ...web.shell, prov: setView(web.shell.prov!, VIEW_MAP, ctxOf(web)) }; const v0 = view(web);
+    key(web, RIGHT); web.input({ kind: 'move', x: 799, y: 599 }); // число: угол
+    for (let i = 0; i < 12; i++) { web.tick(16667); expect(view(web)).toEqual(v0); } // число: 0,2 с
+    zero(web.shell.prov!.input!.kv); zero(web.shell.prov!.input!.mv);
+    keyUp(web, RIGHT); web.input({ kind: 'move', x: 400, y: 300 }); // число: середина
+    web.shell = { ...web.shell, prov: setView(web.shell.prov!, VIEW_NEAR, ctxOf(web)) };
+  });
+  it('окно Settings, окно построений, окно итогов боя — через сессию: зажатая стрелка и курсор у края, камера стоит', () => {
+    const hold = (open: () => void, close: () => void) => {
+      place(web, MID); web.tick(0); key(web, RIGHT); open(); web.input({ kind: 'move', x: 799, y: 300 }); // число: правый край
+      for (let i = 0; i < 12; i++) { web.tick(16667); expect(view(web)).toEqual(MID); } // число: 0,2 с
+      close(); keyUp(web, RIGHT); web.input({ kind: 'move', x: 400, y: 300 }); web.tick(0); // число: середина
+    };
+    const btn = web.lay.provinceBar!.find(r => r.id === 'prov-sound')!.rect;
+    hold(() => { clickAt(web, { x: btn.x + (btn.w >> 1), y: btn.y + (btn.h >> 1) }); expect(web.shell.windows?.settings).toBeTruthy(); },
+      () => { key(web, ESC); web.tick(0); expect(web.shell.windows?.settings ?? null).toBeNull(); });
+    hold(() => { key(web, TEAM); web.tick(0); expect(web.shell.team).toBeTruthy(); }, () => { web.shell = { ...web.shell, team: undefined }; });
+    hold(() => { web.shell = { ...web.shell, windows: { battleStat: { victory: true } as never } }; }, () => { web.shell = { ...web.shell, windows: undefined }; });
+  });
+  it('вход в провинцию командой ядра в такте (как «Load → провинция»): курсор у края и зажатая стрелка — камера на первом такте не прыгает', async () => {
+    const r = await province('web'); key(r, ESC); for (let i = 0; i < 5; i++) { r.tick(16667); await r.settled(); } // число: такты до Realm
+    expect(r.shell.screen).toBe('realm');
+    const bytes = saveGame(r.game!.state); // партия на карте Realm
+    const enter = async (edge: boolean) => {
+      const app = await province('web');
+      if (edge) { app.input({ kind: 'move', x: 799, y: 599 }); key(app, RIGHT); key(app, DOWN); } // число: угол
+      app.startGame(bytes); app.game!.runner.send({ type: 'enterProvince', province: 25 }); app.tick(0); // число: провинция 25
+      expect(app.game!.state.screen.kind).toBe('province');
+      return view(app);
+    };
+    expect(await enter(true)).toEqual(await enter(false));
+  }, 120_000);
+  it('рядом с краем — не край: столбцы 1 и 798, строки 1 и 598 — камера стоит', () => {
+    for (const p of [{ x: 1, y: 300 }, { x: 798, y: 300 }, { x: 400, y: 1 }, { x: 400, y: 598 }]) { // число: соседи столбцов 0 / 799 и строк 0 / 599
+      place(web, MID); web.input({ kind: 'move', ...p });
+      for (const v of run(web, 10, 16667)) expect(v, JSON.stringify(p)).toEqual(MID); // число: кадры 60 Гц
+      zero(smoothOf(web).mv);
+    }
+    web.input({ kind: 'move', x: 400, y: 300 }); // число: середина
+  });
+  it('упор по одной оси не трогает другую: путь по другой оси (дробный остаток, скорость стрелки, скорость края) — как без упора', () => {
+    place(web, { x: -9999, y: -9999 }); run(web, 1, 0); const lo = view(web); // число: за границей — граница вида
+    const path = (start: Pt, keys: number[], ptr: Pt, axis: 'x' | 'y') => {
+      place(web, start); web.input({ kind: 'move', ...ptr }); for (const k of keys) key(web, k);
+      const p = run(web, 40, 16667).map(v => v[axis]); // число: кадры 60 Гц
+      for (const k of keys) keyUp(web, k); web.input({ kind: 'move', x: 400, y: 300 }); // число: середина
+      return [...p, ...run(web, 60, 16667).map(v => v[axis])]; // число: затухание — тоже по другой оси, как без упора
+    };
+    const mid = { x: 400, y: 300 }; // число: середина экрана
+    expect(path({ x: lo.x, y: MID.y }, [LEFT, DOWN], mid, 'y')).toEqual(path(MID, [DOWN], mid, 'y')); // упор по x (стрелка влево)
+    expect(path({ x: MID.x, y: lo.y }, [UP, RIGHT], mid, 'x')).toEqual(path(MID, [RIGHT], mid, 'x')); // упор по y (стрелка вверх)
+    expect(path({ x: lo.x, y: MID.y }, [], { x: 0, y: 599 }, 'y')).toEqual(path(MID, [], { x: 400, y: 599 }, 'y')); // число: левый нижний угол — упор по x краем
+    expect(path({ x: MID.x, y: lo.y }, [], { x: 799, y: 0 }, 'x')).toEqual(path(MID, [], { x: 799, y: 300 }, 'x')); // число: правый верхний угол — упор по y краем
+    // скольжение: упор по x гасит только x
+    run(web, 1, 0); place(web, { x: lo.x, y: MID.y }); run(web, 1, 0);
+    const c = web.shell.prov!, sm = { sub: { x: 0, y: 0 }, kv: { x: 0, y: 0 }, mv: { x: 0, y: 0 }, glide: { x: -300, y: 300 }, at: c.view, viewId: c.viewId } as SmoothCam; // число: остаток скольжения
+    const r = provSmoothFrame({ ...c, input: { ...c.input!, smooth: sm } }, { x: 400, y: 300 }, 16667, ctxOf(web)); // число: середина; кадр 60 Гц
+    zero({ x: r.input!.smooth!.glide.x, y: 0 }); expect(r.input!.smooth!.glide.y).toBeGreaterThan(200); expect(r.view.y).toBeGreaterThan(MID.y); // число: 300 · e^(−0,2) ≈ 246
+  });
+  it('пороги остановки — точные: 2 пикс./с у скоростей стрелок и края, 0,5 пикс. у скольжения (на пороге — ещё едет, ниже — стоп)', () => {
+    place(web, MID); run(web, 1, 0);
+    const c = web.shell.prov!;
+    const at = (kv: number, mv: number, g: number) => provSmoothFrame({ ...c, input: { ...c.input!, smooth: { sub: { x: 0, y: 0 }, kv: { x: kv, y: 0 }, mv: { x: 0, y: mv }, glide: { x: 0, y: g }, at: c.view, viewId: c.viewId } } }, { x: 400, y: 300 }, 0, ctxOf(web)).input!.smooth!; // число: середина; dt 0 — скорости не меняются
+    const on = at(2, 2, 0.5); // число: ровно пороги (web-mode.ts stopPxPerSec, stopGlidePx)
+    expect([on.kv.x, on.mv.y, on.glide.y]).toEqual([2, 2, 0.5]); // число: то же
+    const below = at(1.999, 1.999, 0.499); // число: чуть ниже порогов
+    expect([below.kv.x, below.mv.y, below.glide.y].map(Math.abs)).toEqual([0, 0, 0]);
+    const above = at(-2, -2, -0.5); // число: пороги с другим знаком
+    expect([above.kv.x, above.mv.y, above.glide.y]).toEqual([-2, -2, -0.5]); // число: то же
   });
 });
 
