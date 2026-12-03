@@ -8,14 +8,14 @@ import {
 } from '../core/index.ts';
 import type { InputEvent } from '../input/index.ts';
 import {
-  createFrame, cursorFrames, loadShellResources, realmProvinceAt, realmSliderAt, realmViewOf, renderShell, Resources, SAVE_SLOTS,
+  createFrame, cursorFrames, loadShellResources, SCREEN_W, realmProvinceAt, realmSliderAt, realmViewOf, renderShell, Resources, SAVE_SLOTS,
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
-import { MODES, type ModeId, type ViewMode } from './web-mode.ts';
+import { centerShift, fitWidth, MODES, type ModeId, type ViewMode } from './web-mode.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
@@ -430,8 +430,66 @@ export class AppSession {
     return i;
   }
 
-  /** Событие ввода. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
+  // ---------------------------------------------------------------- этап 53: логический кадр W×600 (веб-режим)
+  /** Ширина логического кадра (design.md §1–2). SCREEN_W — кадр оригинала: render() отдаёт this.frame, ввод — как есть. */
+  private fw = SCREEN_W;
+  /** Широкий кадр fw × 600 (null — fw = SCREEN_W). */
+  private wide: Frame | null = null;
+  /** Сырая точка мыши в логическом кадре (null — мыши ещё не было): по ней точка игры пересчитывается при смене размера
+   *  (и слоя — кусок 2). */
+  private raw: { x: number; y: number } | null = null;
+  /** Кнопки, нажатые в заполнителе: нажатие игре не пошло — не идёт и отпускание. */
+  private readonly dropped = new Set<number>();
+
+  /** Ширина логического кадра (canvas страницы). */
+  frameWidth(): number { return this.fw; }
+  /** Сырая точка мыши в логическом кадре (для слоя province — кусок 2; тесты). */
+  rawPointer(): { x: number; y: number } | null { return this.raw && { ...this.raw }; }
+  /** Слой экрана в широком кадре: center — картинка 800×600 по центру, заполнитель по бокам; province — широкая провинция
+   *  (кусок 2; пока все экраны — center). */
+  layoutOf(): 'center' | 'province' { return 'center'; }
+
+  /** Этап 53: новая ширина кадра (окно страницы сменило размер). Только веб-режим (у классического границы — 800);
+   *  ширина приводится к границам режима (fitWidth). Партию и оболочку не трогает; сырая точка держится за центр кадра
+   *  (картинка не сдвигается под курсором), точка игры пересчитывается. */
+  resize(width: number): void {
+    const w = fitWidth(width, this.mode.frame);
+    if (w === this.fw) return;
+    const d = centerShift(w) - centerShift(this.fw);
+    this.fw = w;
+    this.wide = w === SCREEN_W ? null : createFrame(w, this.frame.height);
+    if (this.raw) this.raw = { x: Math.min(w - 1, Math.max(0, this.raw.x + d)), y: this.raw.y };
+    this.syncPointer();
+  }
+
+  /** Точка логического кадра → точка игры: кадр оригинала — как есть; слой center — сдвиг на центр, x прижат к краю картинки. */
+  private toScreen(p: { x: number; y: number }): { x: number; y: number } {
+    if (this.fw === SCREEN_W) return p;
+    return { x: Math.min(SCREEN_W - 1, Math.max(0, p.x - centerShift(this.fw))), y: p.y };
+  }
+
+  /** Точка игры отстала от сырой (смена размера, слоя) — движение мыши в новую точку. */
+  private syncPointer(): void {
+    if (!this.raw) return;
+    const p = this.toScreen(this.raw);
+    if (p.x !== this.shell.pointer.x || p.y !== this.shell.pointer.y) this.deliver({ kind: 'move', ...p });
+  }
+
+  /** Событие ввода в логическом кадре (fw × 600). Кадр оригинала — как есть; широкий (слой center) — сдвиг на центр:
+   *  движение прижато к краю картинки (как вне canvas), нажатие в заполнителе отброшено (и его отпускание), отпускание —
+   *  прижато (начатое на картинке перетаскивание завершается). */
   input(e: InputEvent): void {
+    if (e.kind === 'key' || e.kind === 'keyup') { this.deliver(e); return; }
+    this.raw = { x: e.x, y: e.y };
+    if (e.kind === 'up' && this.dropped.delete(e.button)) return;
+    if (this.fw === SCREEN_W) { this.deliver(e); return; }
+    const x = e.x - centerShift(this.fw);
+    if (e.kind === 'down' && (x < 0 || x >= SCREEN_W)) { this.dropped.add(e.button); return; }
+    this.deliver({ ...e, ...this.toScreen(e) });
+  }
+
+  /** Событие ввода в координатах экрана 800×600. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
+  private deliver(e: InputEvent): void {
     this.inputs++; // этап 19: любой ввод — кадр мог измениться
     if (this.credits) { this.creditsInput(e); return; } // этап 30: титры после YOU WIN
     if (this.gameOver) { this.gameOverInput(e); return; }
@@ -1139,7 +1197,7 @@ export class AppSession {
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.realmBar) : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
-    ]) + shellKey(this.shell);
+    ]) + shellKey(this.shell) + (this.fw === SCREEN_W ? '' : `|${this.fw}`); // этап 53: ширина кадра
   }
 
   /** Версия кадра (этап 19): растёт, когда картинка могла измениться с прошлого вызова. Та же версия — render() даст те же
@@ -1150,8 +1208,24 @@ export class AppSession {
     return this.version;
   }
 
-  /** Нарисовать текущий кадр в this.frame. */
+  /** Нарисовать текущий кадр: кадр оригинала — this.frame; широкий (этап 53, слой center) — this.frame по центру широкого
+   *  кадра, по бокам чёрный заполнитель (design.md §4). */
   render(): Frame {
+    const f = this.paint();
+    const wf = this.wide;
+    if (!wf) return f;
+    const cx = centerShift(wf.width);
+    for (let y = 0; y < f.height; y++) {
+      const row = y * wf.width;
+      wf.px.fill(0, row, row + cx);
+      wf.px.set(f.px.subarray(y * f.width, (y + 1) * f.width), row + cx);
+      wf.px.fill(0, row + cx + f.width, row + wf.width);
+    }
+    return wf;
+  }
+
+  /** Нарисовать текущий кадр в this.frame. */
+  private paint(): Frame {
     if (this.credits) { // этап 30: титры — свой экран 800×600, курсор move.spn (cScreen::SetPointer DAT_086456a0)
       paintCredits(this.frame, this.res, this.credits.index);
       paintRealmPointer(this.frame, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
