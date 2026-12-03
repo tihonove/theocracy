@@ -97,13 +97,32 @@ test('кр. 15: ягуар отряда, посланный далеко, воз
   const goal = { x: jm.x, y: jm.y + 42 }; // число: 42 строки людей вниз
   const gp = far(goal, lj.view);
   expect(onMap(gp), `цель на экране ${JSON.stringify(gp)}`).toBe(true);
+  // замер по кадрам страницы (requestAnimationFrame — тот же цикл, что у игры): дальность ягуара от хозяина в каждом кадре, пока
+  // цель-точка не станет клеткой хозяина. Опрос из теста отстаёт на сотни мс — ягуар успевает шагнуть назад (было: 15 вместо 16)
+  await page.evaluate(([prov, lead, jag, mo]) => {
+    const w = window as never as { __jag: { max: number; at: number | null }; theo: { game: { state: { save: { game: { realm: { provinces: { items: { men: { groups: { leader: { index: number; caste: number; x: number; y: number }; members: { index: number; x: number; y: number; combat?: { mv?: { destX: number; destY: number } } }[] }[] }[] }[] } } } } } } } };
+    const cd = (a: { x: number; y: number }, b: { x: number; y: number }) => { const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y) >> 1; return Math.abs(dx - dy) + Math.min(dx, dy); }; // FUN_080add00
+    w.__jag = { max: 0, at: null };
+    const f = () => {
+      const g = w.theo.game.state.save.game.realm.provinces.items[prov].men[0].groups.find(x => x.leader.index === lead && x.leader.caste === mo);
+      const j = g?.members.find(m => m.index === jag), mv = j?.combat?.mv;
+      if (g && j) {
+        const d = cd(j, g.leader);
+        if (mv && mv.destX === g.leader.x && mv.destY === g.leader.y) w.__jag.at = d; else w.__jag.max = Math.max(w.__jag.max, d);
+      }
+      if (w.__jag.at === null) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }, [PROV, lead, jag, MOJAGUAR] as const);
   await clickAt(page, gp.x, gp.y, 'right');
   const where = async () => { const l = await look(page); const q = l.squads.find(s => s.lead.index === lead)!; return { j: q.jag.find(x => x.index === jag)!, lead: q.lead, all: q.jag }; };
   await expect.poll(async () => { const w = await where(); return w.j.dx === goal.x && w.j.dy === goal.y || cdist(w.j, w.lead) > MAXD; }, { timeout: 20_000 }).toBe(true);
   // дальше 15 клеток — FollowMaster: цель — клетка хозяина; ягуар возвращается
   await expect.poll(async () => { const w = await where(); return w.j.dx === w.lead.x && w.j.dy === w.lead.y; }, { timeout: 30_000, message: 'отозван к хозяину' }).toBe(true);
-  const turned = await where();
-  expect(cdist(turned.j, turned.lead)).toBeGreaterThan(MAXD);
+  await expect.poll(() => ev<number | null>(page, `(${W}).__jag.at`), { timeout: 5_000 }).not.toBeNull();
+  const turned = await ev<{ max: number; at: number }>(page, `(${W}).__jag`);
+  // ушёл дальше JAGUARMAXDISTANCE до отзыва (кадр шага за 15 клеток или кадр отзыва) — и только тогда отозван
+  expect(Math.max(turned.max, turned.at), JSON.stringify(turned)).toBeGreaterThan(MAXD);
   await expect.poll(async () => { const w = await where(); return cdist(w.j, w.lead); }, { timeout: 40_000, message: 'вернулся к хозяину' }).toBeLessThanOrEqual(3);
   // 3) щелчок по хозяину (дальний вид), правый щелчок на 46 строк ниже — уходит, ягуары следом
   const ll = await look(page), lm = ll.squads.find(s => s.lead.index === lead)!.lead, lp = far(lm, ll.view);
