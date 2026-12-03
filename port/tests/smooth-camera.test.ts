@@ -288,6 +288,34 @@ describe('плавная камера: направления, оси, поро�
     web.shell = { ...web.shell, prov: { ...web.shell.prov!, input: { ...web.shell.prov!.input!, arrows: [false, false, false, false] } } };
     run(web, 60, 16667); // число: затухание
   });
+  it('длинный кадр (100 и 250 мс) — как кадр ровно maxDtUs: затухание стрелок и края, разгон с покоя, скольжение (камера, остаток, скорости)', () => {
+    place(web, MID); run(web, 1, 0);
+    const c = web.shell.prov!;
+    const cases: [string, Partial<SmoothCam>, boolean[], Pt][] = [
+      ['затухание стрелок', { kv: { x: 588, y: -372 } }, [false, false, false, false], { x: 400, y: 300 }], // число: установившиеся скорости; середина
+      ['затухание края', { mv: { x: -480, y: 480 } }, [false, false, false, false], { x: 400, y: 300 }], // число: скорость края; середина
+      ['разгон с покоя', {}, [true, true, false, false], { x: 400, y: 300 }], // вверх и вправо
+      ['скольжение Ctrl+Tab', { glide: { x: 300, y: -200 } }, [false, false, false, false], { x: 400, y: 300 }], // число: остаток пути
+    ];
+    for (const [name, part, arrows, ptr] of cases) {
+      const sm = { sub: { x: 0.25, y: -0.25 }, kv: { x: 0, y: 0 }, mv: { x: 0, y: 0 }, glide: { x: 0, y: 0 }, ...part, at: c.view, viewId: c.viewId } as SmoothCam; // число: дробный остаток
+      const at = (dt: number) => { const r = provSmoothFrame({ ...c, input: { ...c.input!, arrows: arrows as [boolean, boolean, boolean, boolean], smooth: sm } }, ptr, dt, ctxOf(web)); return { view: r.view, smooth: r.input!.smooth }; };
+      const ref = at(SCROLL.maxDtUs);
+      expect(ref.view, name).not.toEqual(c.view); // кадр сдвигает камеру
+      for (const dt of [100_000, 250_000]) expect(at(dt), `${name}, ${dt} мкс`).toEqual(ref); // число: кадры 100 и 250 мс (main.ts пропускает до 250)
+    }
+  });
+  it('через сессию: такт 100 мс на затухании (после стрелки и после края) — камера и плавное состояние как при такте maxDtUs', () => {
+    for (const go of [() => key(web, RIGHT), () => web.input({ kind: 'move', x: 799, y: 300 })]) { // число: правый край
+      place(web, MID); go(); for (let i = 0; i < 30; i++) web.tick(16667); // число: ½ с по 60 Гц
+      keyUp(web, RIGHT); web.input({ kind: 'move', x: 400, y: 300 }); web.tick(0); // число: середина
+      const s0 = web.shell;
+      web.tick(100_000); const a = { view: view(web), smooth: smoothOf(web) }; // число: кадр 100 мс
+      web.shell = s0; web.tick(SCROLL.maxDtUs); const b = { view: view(web), smooth: smoothOf(web) };
+      expect(a).toEqual(b);
+      run(web, 60, 16667); // число: затухание
+    }
+  });
   it('отрицательный dt — как 0: камера и скорость стоят', () => {
     place(web, MID); run(web, 1, 0);
     const c = web.shell.prov!, sm = { ...c.input!.smooth!, kv: { x: 588, y: 0 } }; // число: установившаяся скорость стрелки

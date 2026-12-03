@@ -182,6 +182,10 @@ M = [
   ('view/province/terrain-cache.ts', 'маска: строка — по высоте маски', "const sy = yy - y, mw = mask.width, mp = mask.pixels, inMy = sy < mask.height;", "const sy = yy - y, mw = mask.width, mp = mask.pixels, inMy = sy < mask.height - 1;", T),
   ('view/province/terrain-cache.ts', 'маска: столбец ≤ ширины (≤ вместо <)', "const s = (inMy && sx < mw ? mp[sy * mw + sx] : 0) + 1;", "const s = (inMy && sx <= mw ? mp[sy * mw + sx] : 0) + 1;", T),
   ('view/province/terrain-cache.ts', 'клетки построек: owner > 0 (T11)', "(vis && vis.owner[i] >= 0)", "(vis && vis.owner[i] > 0)", T),
+  # заход 4: каждое место, где в provSmoothFrame берётся dt, — сырой dtUs вместо ограниченного (N12 валидатора и соседи)
+  ('province-input.ts', 'N12: затухание e = exp(−dtUs/τ) по сырому dt', "const e = Math.exp(-dt / SCROLL.tauUs)", "const e = Math.exp(-dtUs / SCROLL.tauUs)", U),
+  ('province-input.ts', 'путь sec = dtUs/10⁶ по сырому dt', "sec = dt / US_PER_SEC,", "sec = dtUs / US_PER_SEC,", U),
+  ('province-input.ts', 'и e, и sec по сырому dt', [("const e = Math.exp(-dt / SCROLL.tauUs)", "const e = Math.exp(-dtUs / SCROLL.tauUs)"), ("sec = dt / US_PER_SEC,", "sec = dtUs / US_PER_SEC,")], U),
 ]
 # эквивалентные: номер → почему (не «поймана», а доказано, что поведение то же)
 EQ = {
