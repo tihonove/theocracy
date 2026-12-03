@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AppSession } from '../src/app/session.ts';
-import { regionsOf, shellToProvince, type ShellHit, type ShellState } from '../src/app/shell.ts';
+import { regionsOf, shellInput, shellToProvince, type ShellHit, type ShellState } from '../src/app/shell.ts';
 import { centerShift, WIDE_CHROME } from '../src/app/web-mode.ts';
 import { provinceHelp, type HelpScreen } from '../src/app/hover-help.ts';
 import { soundListenerOf } from '../src/app/sound.ts';
@@ -18,7 +18,7 @@ import { camWindow } from '../src/app/province-input.ts';
 import { settingsKnobAt } from '../src/view/panels/index.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { framePng } from '../src/view/node/png.ts';
-import { createFrame, type Frame } from '../src/view/index.ts';
+import { createFrame, LOCALE_SDB, type Frame } from '../src/view/index.ts';
 import {
   barShift, boundView, DATE_BOX, FAR, JUG_X0, mapPath, mapWindow, paintProvinceScreen, sceneMap, screenFromState, TOP_BUTTONS, VIEW_FAR, worldPx,
 } from '../src/view/province/index.ts';
@@ -280,5 +280,291 @@ describe('кнопки верхней полосы и боковой панел�
     }
     expect(c.shell.prov!.panels!.menSlider?.thumb).toBeGreaterThan(0);
     expect(w.shell.prov!.panels!.menSlider).toEqual(c.shell.prov!.panels!.menSlider);
+  }, 60_000);
+});
+
+/** Щелчок оболочки (чистая shellInput): нажатие и отпускание в точке → итог и действия. */
+function shellClick(app: AppSession, s: ShellState, p: Pt): { state: ShellState; actions: unknown[] } {
+  const h = hit(app);
+  const d = shellInput(s, { kind: 'down', ...p, button: 0 }, app.lay, app.frames, h);
+  const u = shellInput(d.state, { kind: 'up', ...p, button: 0 }, app.lay, app.frames, h);
+  return { state: u.state, actions: [...d.actions, ...u.actions] };
+}
+
+describe('окна поверх провинции — по центру (регионы +cx, событие окну −cx)', () => {
+  it('W 1422: Settings, ProvExit (и подтверждение), снос — каждая кнопка на новом месте даёт то же, что в классике; щелчок мимо — как в классике', async () => {
+    const W = 1422, cx = (W - 800) / 2; // число: W; половина
+    const c = await session(), w = await session(W);
+    const bld = c.game!.state.save.game.realm.provinces.items[25]!.buildings[0]!.index; // число: провинция 25
+    const cases: [string, ShellState['windows']][] = [
+      ['settings', { settings: c.shell.windows?.settings ?? null }],
+      ['provExit', { provExit: { confirm: null, emulateOff: false } }],
+      ['provExit-emulateOff', { provExit: { confirm: null, emulateOff: true } }],
+      ['provExit-escape', { provExit: { confirm: 'escape', emulateOff: false } }],
+      ['confirm', { confirm: { kind: 'demolish', command: { type: 'demolish', tribe: 0, province: 25, building: bld } as never } }], // число: провинция 25
+    ];
+    // Settings — открыть кнопкой sound (на месте), чтобы окно было как у игры (громкость музыки и т. п.)
+    click(c, center(regions(c).find(r => r.id === 'prov-sound')!.rect)); click(w, center(regions(w).find(r => r.id === 'prov-sound')!.rect));
+    expect(w.shell.windows?.settings).toEqual(c.shell.windows?.settings);
+    cases[0]![1] = { settings: c.shell.windows!.settings };
+    for (const [name, win] of cases) {
+      const sc: ShellState = { ...c.shell, windows: win }, sw: ShellState = { ...w.shell, windows: win };
+      const rc = regionsOf(sc, c.lay, hit(c)), rw = regionsOf(sw, w.lay, hit(w));
+      expect(rc.length, name).toBeGreaterThan(0);
+      expect(rw, name).toEqual(rc.map(r => ({ ...r, rect: { ...r.rect, x: r.rect.x + cx } })));
+      for (const r of rc) {
+        const a = shellClick(c, sc, center(r.rect)), b = shellClick(w, sw, { x: center(r.rect).x + cx, y: center(r.rect).y });
+        expect(JSON.stringify(b.state.windows ?? null), `${name} ${r.id}`).toBe(JSON.stringify(a.state.windows ?? null));
+        expect(JSON.stringify(b.actions), `${name} ${r.id}`).toBe(JSON.stringify(a.actions));
+        expect(b.state.screen, `${name} ${r.id}`).toBe(a.state.screen);
+      }
+      // мимо окна: левый край кадра и правый (широкий) — окно на месте, действий нет
+      for (const p of [{ x: 3, y: 300 }, { x: W - 3, y: 300 }]) { // число: края
+        const b = shellClick(w, sw, p);
+        expect(JSON.stringify(b.state.windows ?? null), name).toBe(JSON.stringify(win));
+        expect(b.actions, name).toEqual(shellClick(c, sc, { x: 3, y: 300 }).actions); // число: то же в классике
+      }
+    }
+  }, 60_000);
+
+  it('W 1422: Settings — бегунок тянется на новом месте (как в классике); окно рисуется по центру поверх живой провинции', async () => {
+    const W = 1422, cx = (W - 800) / 2; // число: W; половина
+    const c = await session(), w = await session(W);
+    setView(w, { x: c.shell.prov!.view.x - cx, y: c.shell.prov!.view.y }); // середина широкого кадра = кадр классики
+    for (const a of [c, w]) click(a, center(regions(a).find(r => r.id === 'prov-sound')!.rect));
+    const ui = c.shell.windows!.settings!, pc = c.panelCtx()!;
+    let k: Pt | null = null;
+    for (let y = 0; y < 600 && !k; y++) for (let x = 0; x < 800 && !k; x++) if (settingsKnobAt(pc, ui, x, y)) k = { x, y }; // число: кадр 800×600
+    expect(k).not.toBeNull();
+    for (const [a, x] of [[c, 0], [w, cx]] as const) {
+      const p = { x: k!.x + x, y: k!.y };
+      a.input({ kind: 'move', ...p }); a.tick(0); a.input({ kind: 'down', ...p, button: 0 }); a.tick(0);
+      a.input({ kind: 'move', x: p.x - 40, y: p.y }); a.tick(0); a.input({ kind: 'up', x: p.x - 40, y: p.y, button: 0 }); a.tick(0); // число: протяжка
+    }
+    expect(c.shell.windows!.settings).not.toEqual(ui);
+    expect(w.shell.windows!.settings).toEqual(c.shell.windows!.settings);
+    c.input({ kind: 'move', x: 400, y: 300 }); w.input({ kind: 'move', x: 400 + cx, y: 300 }); c.tick(0); w.tick(0); // число: курсор — в ту же точку
+    const cf = copy(c.render()), wf = w.render();
+    expect(diff(wf, cx + 40, cf, 40, 40, 560, 720)).toBe(0); // число: окно и провинция под ним (без украшений рамки)
+  }, 60_000);
+
+  it('W 1066: окно целей миссии — кнопка на новом месте закрывает; щелчок мимо — нет', async () => {
+    const W = 1066, cx = (W - 800) / 2; // число: W; половина
+    const c = await session(), w = await session(W);
+    const { objectivesFiles } = await import('../src/view/missions/index.ts');
+    // у провинции 25 целей нет (миссии — заглушка): окно с данными М8 (missions-app.test.ts) — вид, не правила
+    for (const a of [c, w]) {
+      await a.res.load([LOCALE_SDB, ...objectivesFiles()]);
+      a.missionWins.objectives = { name: 'mission_name_08', items: [{ text: 'mission08_obj_0', done: false }] };
+      a.tick(0);
+    }
+    expect(w.missionWins.objectives).not.toBeNull();
+    expect(w.layoutOf()).toBe('province');
+    const r = c.missionWins.regions(c.res);
+    expect(r.length).toBeGreaterThan(0);
+    click(w, { x: 3, y: 300 }); // число: мимо окна
+    expect(w.missionWins.objectives).not.toBeNull();
+    click(w, center(r[0]!.rect)); // без сдвига — мимо кнопки (окно по центру)
+    expect(w.missionWins.objectives).not.toBeNull();
+    click(c, center(r[0]!.rect)); click(w, { x: center(r[0]!.rect).x + cx, y: center(r[0]!.rect).y });
+    expect(c.missionWins.objectives).toBeNull();
+    expect(w.missionWins.objectives).toBeNull();
+  }, 60_000);
+});
+
+describe('прокрутка у края, слой и смена размера', () => {
+  it('W 1066: столбец W − 1 прокручивает вправо, 799 — нет, 0 — влево (веб, плавная камера)', async () => {
+    const W = 1066; // число: W
+    const w = await session(W);
+    const x0 = w.shell.prov!.view.x;
+    w.input({ kind: 'move', x: 799, y: 300 }); ticks(w, 20); // число: бывший край кадра оригинала; 20 кадров
+    expect(w.shell.prov!.view.x).toBe(x0);
+    w.input({ kind: 'move', x: W - 1, y: 300 }); ticks(w, 20); // число: то же
+    const x1 = w.shell.prov!.view.x;
+    expect(x1).toBeGreaterThan(x0);
+    w.input({ kind: 'move', x: W - 2, y: 300 }); ticks(w, 60); // число: затухание
+    const x2 = w.shell.prov!.view.x;
+    ticks(w, 20); // число: то же
+    expect(w.shell.prov!.view.x).toBe(x2);
+    w.input({ kind: 'move', x: 0, y: 300 }); ticks(w, 20); // число: то же
+    expect(w.shell.prov!.view.x).toBeLessThan(x2);
+  }, 60_000);
+
+  it('provScrollFrame (классический шаг) — край fw − 1 у камеры шириной fw', async () => {
+    const { provScrollFrame, provInputIdle } = await import('../src/app/province-input.ts');
+    const w = await session(1066); // число: W
+    const pc = w.provinceCtx()!, cam = { ...w.shell.prov!, input: provInputIdle() };
+    expect(provScrollFrame(cam, { x: 1065, y: 300 }, pc).input!.mv.x).toBeGreaterThan(0); // число: W − 1
+    expect(provScrollFrame(cam, { x: 799, y: 300 }, pc).input!.mv.x).toBe(0); // число: 800 − 1
+    expect(provScrollFrame({ ...cam, fw: undefined }, { x: 799, y: 300 }, pc).input!.mv.x).toBeGreaterThan(0); // число: кадр оригинала
+  }, 60_000);
+
+  it('вход в провинцию с мышью в заполнителе — камера стоит (точка игры — по сырой точке слоя province)', async () => {
+    const W = 1066, cx = (W - 800) / 2; // число: W; половина
+    const w = await session(W);
+    key(w, ESC); await w.settled(); w.tick(0);
+    expect(w.shell.screen).toBe('realm');
+    expect(w.layoutOf()).toBe('center');
+    click(w, { x: 421 + cx, y: 352 }, RIGHT); // число: своя провинция на карте Realm (OWN_PROVINCE_AT)
+    w.input({ kind: 'move', x: 5, y: 300 }); // число: заполнитель слева
+    expect(w.shell.pointer).toEqual({ x: 0, y: 300 }); // число: center — прижата к краю картинки
+    await w.settled(); w.tick(0);
+    expect(w.layoutOf()).toBe('province');
+    expect(w.shell.pointer).toEqual({ x: 5, y: 300 }); // число: province — сырая точка
+    const v = w.shell.prov!.view;
+    ticks(w, 30); // число: полсекунды
+    expect(w.shell.prov!.view).toEqual(v);
+    // обратно: мышь у правого края широкого кадра → Realm — точка прижата к краю картинки
+    w.input({ kind: 'move', x: W - 1, y: 300 }); // число: то же
+    key(w, ESC); await w.settled(); w.tick(0);
+    expect(w.layoutOf()).toBe('center');
+    expect(w.shell.pointer).toEqual({ x: 799, y: 300 }); // число: край картинки
+  }, 60_000);
+
+  it('смена размера в провинции — центр окна тот же (view.x − половина прибавки), затем границы вида; классика без поля fw', async () => {
+    const c = await session(), w = await session(1066); // число: W
+    expect(JSON.stringify(c.shell)).not.toContain('"fw"');
+    const v = w.shell.prov!.view;
+    w.resize(1422); // число: W
+    expect(w.shell.prov!.fw).toBe(1422); // число: то же
+    expect(w.shell.prov!.view).toEqual({ x: v.x - 178, y: v.y }); // число: (1422 − 1066)/2
+    w.resize(800); // число: кадр оригинала
+    expect(w.shell.prov!.fw).toBeUndefined();
+    expect(w.shell.prov!.view).toEqual({ x: v.x + 133, y: v.y }); // число: (1066 − 800)/2
+    expect(w.layoutOf()).toBe('province');
+    w.resize(1066); // число: W
+    expect(w.shell.prov!.view).toEqual(v);
+    // у края мира — граница вида: камера не уходит левее минимума
+    const min = boundView({ x: -1e6, y: v.y }, camWindow(w.shell.prov!), worldPx(w.provinceCtx()!.grid, false), false); // число: далеко влево
+    setView(w, min);
+    w.resize(1422); // число: W
+    expect(w.shell.prov!.view.x).toBe(min.x);
+  }, 60_000);
+});
+
+describe('край мира: окно шире мира (дальний вид малых карт)', () => {
+  it('map13, дальний вид, W 1422, после Realm: столбцы вне мира — чёрные, мусора прошлого кадра нет', async () => {
+    const W = 1422; // число: W
+    const w = await session(W);
+    const items = w.game!.state.save.game.realm.provinces.items;
+    const i = items.findIndex(p => /map13\.map$/i.test(mapPath(p)));
+    expect(i).toBeGreaterThanOrEqual(0);
+    key(w, ESC); await w.settled(); w.tick(0);
+    const f = w.render();
+    expect(f.width).toBe(W);
+    w.shell = shellToProvince(w.shell, i, w.frames);
+    (w as unknown as { enterScreen(p: number, send: boolean): void }).enterScreen(i, false);
+    await w.settled(); w.tick(0);
+    key(w, F2);
+    expect(w.shell.prov!.viewId).toBe(VIEW_FAR);
+    const MARK = 0xf81f; // число: пурпурный — «прошлый кадр»
+    w.render().px.fill(MARK);
+    const g = w.render();
+    expect(g).toBe(f);
+    const win = camWindow(w.shell.prov!), world = worldPx(sceneMap(w.res, items[i]!).grid, true), v = w.shell.prov!.view;
+    expect(win.w).toBeGreaterThan(world.w); // окно шире мира
+    const E = 40; // число: украшения углов (f1, d1 и правые) заходят на окно карты у краёв кадра — их не считаем
+    const rows = win.h - 5; // число: нижние строки окна — линия dd2 и нижние углы
+    let mark = 0, blackL = 0, blackR = 0;
+    for (let y = win.y; y < win.y + win.h; y++) for (let x = win.x; x < win.x + win.w; x++) {
+      const px = g.px[y * W + x], wx = x - win.x + v.x;
+      if (px === MARK) mark++;
+      if (x < win.x + E || x >= win.x + win.w - E || y >= win.y + rows) continue;
+      if (wx < -FAR.cw && px === 0) blackL++; // клетки края мира — пилой, до клетки за край (их рисует ландшафт)
+      if (wx >= world.w + FAR.cw && px === 0) blackR++;
+    }
+    png('w53-map13-far-1422', g);
+    expect(mark).toBe(0);
+    const left = -v.x, right = win.w - (world.w - v.x);
+    expect(left).toBeGreaterThan(E + 40); // число: ~95 пикс. по бокам (design.md §1)
+    expect(right).toBeGreaterThan(E + 40); // число: то же
+    expect(blackL).toBe((left - FAR.cw - E) * rows);
+    expect(blackR).toBe((right - FAR.cw - E) * rows);
+    // по высоте окно в мире: строки 0…h окна — внутри [0, высота мира)
+    expect(v.y).toBeGreaterThanOrEqual(0);
+    expect(v.y + win.h).toBeLessThanOrEqual(world.h);
+  }, 60_000);
+
+  it('вид: paintProvinceScreen в широкий кадр с мусором — за краем мира чёрное, в кадре оригинала — не трогает', async () => {
+    const w = await session(1422); // число: W
+    const st = w.game!.state, items = st.save.game.realm.provinces.items;
+    const i = items.findIndex(p => /map13\.map$/i.test(mapPath(p)));
+    await w.res.load((await import('../src/view/province/index.ts')).screenFiles(items[i]!));
+    const sc0 = screenFromState(st, i, {}, defaultParams()), grid = sceneMap(w.res, items[i]!).grid;
+    for (const fw of [1422, 1300]) { // число: шире мира — оба
+      const win = mapWindow(false, undefined, fw);
+      const view = boundView({ x: 0, y: 300 }, win, worldPx(grid, true), true); // число: любая — граница сдвинет
+      const f = createFrame(fw, 600); f.px.fill(0xf81f); // число: мусор
+      paintProvinceScreen(f, w.res, { ...sc0, viewId: VIEW_FAR, view, panel: false, wide: { fw, chrome: WIDE_CHROME } }, { MANA_GRADIENT: 1 });
+      let mark = 0;
+      for (let y = win.y; y < win.y + win.h; y++) for (let x = 0; x < fw; x++) if (f.px[y * fw + x] === 0xf81f) mark++; // число: то же
+      expect(mark, String(fw)).toBe(0);
+    }
+    expect(FAR.cw).toBe(0x12); // число: клетка дальнего вида
+  }, 60_000);
+});
+
+describe('подсказки, курсор, патруль, звук — от ширины кадра', () => {
+  it('подсказка полосы: дата, драгоценности, кувшины, sp — справа (+dx); кнопки слева — на месте; окно — по центру', async () => {
+    const W = 1422, dx = W - 800, cx = dx / 2; // число: W; половина
+    const w = await session(W);
+    const p = w.game!.state.save.game.realm.provinces.items[25]!; // число: провинция 25
+    const s: HelpScreen = { province: p, view: w.shell.prov!.view, viewId: 0, panel: false, mana: [1, 2, 3, 4, 5], fw: W }; // число: мана сфер
+    const cls: HelpScreen = { ...s, fw: undefined };
+    const at = (q: HelpScreen, x: number, y: number) => provinceHelp(w.res, q, null, { x, y })?.id;
+    const date = { x: DATE_BOX.x + 10, y: DATE_BOX.y + 5 }; // число: внутри рамки даты
+    expect(at(cls, date.x, date.y)).toBe('HTLE_DateDisplay');
+    expect(at(s, date.x + dx, date.y)).toBe('HTLE_DateDisplay');
+    expect(at(s, date.x, date.y)).not.toBe('HTLE_DateDisplay');
+    expect(at(s, 0x20d + 10 + dx, 10)).toBe('HTLE_JewelDisplay'); // число: cVOJewel (0x20d, 5)
+    expect(at(s, JUG_X0 + 5 + dx, 10)).toBe('manajug:0'); // число: первый кувшин
+    expect(at(s, JUG_X0 + 5, 10)).not.toBe('manajug:0'); // число: то же
+    const sp = TOP_BUTTONS.find(b => b.id === 'sp')!, build = TOP_BUTTONS.find(b => b.id === 'build')!;
+    expect(at(s, sp.x + 5 + dx, sp.y + 5)).toBe(at(cls, sp.x + 5, sp.y + 5)); // число: внутри кнопки
+    expect(at(s, build.x + 5, build.y + 5)).toBe(at(cls, build.x + 5, build.y + 5)); // число: то же
+    expect(at(s, sp.x + 5, sp.y + 5)).not.toBe(at(cls, sp.x + 5, sp.y + 5)); // число: то же
+    // окно провинции (выход, Emulate выключена — у него есть строка): подсказка — по центру
+    const c = await session();
+    for (const a of [c, w]) { a.shell = { ...a.shell, windows: { provExit: { confirm: null, emulateOff: true } } }; a.tick(0); }
+    let found: Pt | null = null;
+    for (let y = 100; y < 500 && !found; y += 2) for (let x = 100; x < 700 && !found; x += 2) { // число: шаг сетки поиска
+      c.input({ kind: 'move', x, y });
+      const h = c.hoverHelp();
+      if (h && h.text !== '' && h.id !== 'HTLE_ProvinceMap' && !h.id.startsWith('HTLE_')) found = { x, y };
+    }
+    expect(found).not.toBeNull();
+    c.input({ kind: 'move', ...found! }); w.input({ kind: 'move', x: found!.x + cx, y: found!.y });
+    expect(w.hoverHelp()).toEqual(c.hoverHelp());
+    w.input({ kind: 'move', ...found! });
+    expect(w.hoverHelp()).not.toEqual(c.hoverHelp());
+  }, 60_000);
+
+  it('патруль, слушатель звука, указатель — окно карты шириной кадра', async () => {
+    const W = 1422; // число: W
+    const w = await session(W);
+    const cam = { ...w.shell.prov!, selectedMen: [1] }; // число: любой
+    expect(patrolCommandAt(cam, { x: 1000, y: 300 }, { tribe: 0, province: 25 })).not.toBeNull(); // число: справа от 800; провинция 25
+    expect(patrolCommandAt({ ...cam, fw: undefined }, { x: 1000, y: 300 }, { tribe: 0, province: 25 })).toBeNull(); // число: то же
+    expect(soundListenerOf(w.shell)).toMatchObject({ w: W, h: 0x222 }); // число: окно карты 546
+    key(w, SPACE); rest(w);
+    expect(soundListenerOf(w.shell)).toMatchObject({ w: W - 160 }); // число: панель 0xa0
+    // указатель над картой справа от 800 — не «вне окна»
+    const all = ownMen(w).map(m => m.index);
+    w.shell = { ...w.shell, prov: { ...w.shell.prov!, selectedMen: all, selSlots: all } };
+    const sc = { ...w.provinceScreen()!, people: { ...w.provinceScreen()!.people, pose: combatPose } };
+    const ptr = (x: number) => provincePointerOf(w.res, { screen: sc, pointer: { x, y: 300 }, selected: all, mouse: 0, drag: null, state: w.game!.state }); // число: строка
+    expect(ptr(1000)).not.toBe('move'); // число: справа от 800, в окне карты
+    expect(ptr(W - 100)).toBe('move'); // число: над панелью — вне окна карты
+  }, 60_000);
+
+  it('Ctrl+Tab: камера скользит так, что выделенный — посреди широкого окна', async () => {
+    const W = 1422; // число: W
+    const w = await session(W);
+    const m = ownMen(w)[0]!;
+    w.shell = { ...w.shell, prov: { ...w.shell.prov!, selectedMen: [m.index], selSlots: [m.index] } };
+    setView(w, { x: w.shell.prov!.view.x + 2000, y: w.shell.prov!.view.y }); // число: камера далеко
+    key(w, 0x45, 4); ticks(w, 120); // число: Tab, Ctrl; 2 с
+    const win = camWindow(w.shell.prov!), sx = m.x * 32 - (m.y & 1 ? 16 : 0) + 16 - w.shell.prov!.view.x; // число: клетка людей 32
+    expect(Math.abs(sx - (win.w >> 1))).toBeLessThan(64); // число: две клетки
   }, 60_000);
 });
