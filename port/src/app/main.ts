@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
-// Страница игры (play.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600.
+// Страница игры (play.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600 (этап 53, веб —
+// W×600 на всю высоту окна, web-mode.ts frameFit).
 // Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, метка rAF → dt, кадр —
 // одним putImageData, только если сменилась версия кадра (AppSession.frameVersion, этап 19) и пиксели. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
 
@@ -15,7 +16,7 @@ import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { formatCdLine } from '../sound/index.ts';
-import { maxStepPx, modeOf, SCROLL } from './web-mode.ts';
+import { frameFit, maxStepPx, modeOf, SCROLL } from './web-mode.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -49,14 +50,40 @@ async function main(): Promise<void> {
   const app = await AppSession.open(files, modules, snd.registry, saves, mus.player, { mode: modeOf(location.search, env.VITE_PLAY_MODE) });
   const canvas = document.getElementById('screen') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(SCREEN_W, SCREEN_H);
+  let img = ctx.createImageData(SCREEN_W, SCREEN_H);
   const state = document.getElementById('state')!;
   state.dataset.mode = app.modeId; // этап 52: classic / web (e2e)
+  // этап 53: веб — кадр W×600 на всю высоту окна (frameFit); классический — страница как до этапа (CSS без класса web)
+  document.body.classList.add(app.modeId);
+  const game = document.getElementById('game')!;
+  let fit = frameFit(SCREEN_W, SCREEN_H, app.mode.frame);
+  // рисовать заново: размер canvas и ImageData сменились (буфер canvas при смене width очищается)
+  let shown: Uint32Array | null = null, shownVersion = -1;
+  const layout = () => {
+    if (app.modeId === 'web') {
+      // клиентская область без полосы прокрутки (подписи под кадром — ниже первого экрана)
+      fit = frameFit(document.documentElement.clientWidth, window.innerHeight, app.mode.frame);
+      canvas.style.width = `${fit.cssW}px`; canvas.style.height = `${fit.cssH}px`;
+      app.resize(fit.w);
+      if (canvas.width !== app.frameWidth()) {
+        canvas.width = app.frameWidth(); canvas.height = SCREEN_H;
+        img = ctx.createImageData(canvas.width, SCREEN_H);
+        shown = null; shownVersion = -1;
+      }
+    }
+    state.dataset.frameW = String(app.frameWidth());
+  };
+  if (app.modeId === 'web') game.after(document.getElementById('boot')!); // полоса файлов игры — под кадром
+  layout();
+  let relayout = false; // пересчёт — в ближайшем кадре rAF (resize сыплет события)
+  window.addEventListener('resize', () => { relayout = true; });
   (window as unknown as { theo: AppSession }).theo = app;
   // отладочный крючок для Playwright (tests/e2e/flow.spec.ts): только чтение — байты saveGame текущей партии и слотов
   (window as unknown as { __theo: unknown }).__theo = {
     screen: () => app.shell.screen,
     // этап 52: числа плавной прокрутки (web-mode.ts) при текущей «скорости прокрутки» партии — для e2e (режим — #state data-mode)
+    // этап 53: логический кадр — ширина W и масштаб на странице k
+    frame: () => ({ w: app.frameWidth(), k: fit.k }),
     scroll: () => { const S = app.game?.state.save.game.settings51 ?? SCROLL.refSpeed; return { S, maxStep: maxStepPx(S), arrows: SCROLL.arrowsPxPerSec, edge: SCROLL.edgePxPerSec }; },
     shell: () => JSON.parse(JSON.stringify(app.shell)) as unknown,
     save: (title?: string) => app.game ? toB64(saveGame(title === undefined ? app.game.state : { ...app.game.state, save: withTitle(app.game.state.save, title) })) : null,
@@ -98,7 +125,7 @@ async function main(): Promise<void> {
     inp.blur(); // клавиши (Space — титры) — игре, не полю файла (mousedown по canvas фокус не забирает)
   });
 
-  const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), SCREEN_W, SCREEN_H);
+  const at = (e: MouseEvent) => canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), app.frameWidth(), SCREEN_H);
   const send = (e: InputEvent) => app.input(e);
   // движение — по всему окну: точка прижата к краю экрана игры, так курсор «упирается в край» и провинция прокручивается
   // (в оригинале — край экрана X; assumptions.md, кусок Г)
@@ -127,8 +154,8 @@ async function main(): Promise<void> {
   // рисуем, только если версия кадра сменилась (этап 19: render — весь экран, 9 мс; без изменений он дал бы те же пиксели);
   // вторая линия — кадр с теми же пикселями (версия растёт и от ввода, не меняющего картинку) не переводим в RGBA и не
   // отдаём putImageData (этап 18)
-  let shown: Uint32Array | null = null, shownVersion = -1;
   const loop = (ts: number) => {
+    if (relayout) { relayout = false; layout(); }
     const now = Math.round(ts * US_PER_MS);
     app.tick(last === null ? 0 : Math.min(MAX_DT_US, Math.max(0, now - last)));
     last = now;

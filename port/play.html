@@ -5,9 +5,13 @@
   html, body { background: #000; color: #888; margin: 0; font: 12px/1.4 monospace; }
   #wrap { display: flex; flex-direction: column; align-items: center; padding: 8px; }
   canvas { width: 800px; height: 600px; max-width: 100vw; image-rendering: pixelated; cursor: none; display: block; }
+  /* этап 53, веб-режим (класс ставит main.ts): кадр на всю высоту окна по центру, размер — frameFit (app/web-mode.ts) */
+  body.web #wrap { padding: 0 0 8px; }
+  body.web #game { align-self: stretch; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  body.web canvas { max-width: none; flex: none; }
   .err { color: #f66; } a { color: #8cf; } #music-note { color: #cb8; } #music table { border-collapse: collapse; } #music td, #music th { padding: 0 6px; }
 </style></head>
-<body><div id="wrap"><div id="boot"></div><canvas id="screen" width="800" height="600"></canvas>
+<body><div id="wrap"><div id="boot"></div><div id="game"><canvas id="screen" width="800" height="600"></canvas></div>
 <p><span id="state" data-screen="">загрузка…</span> · <a href="./">лаборатория</a></p>
 <p id="open"><label>свой .tsg в слот <select id="open-slot"><option value="">первый пустой</option></select> <input type="file" id="open-tsg" accept=".tsg"></label> <span id="open-status"></span> (дальше — Load в главном меню)</p>
 <details id="keys-note"><summary>Клавиши</summary><p>Раскладка не важна: клавиши берутся по месту, как на английской (i, l, t, Alt+f …).<br>
