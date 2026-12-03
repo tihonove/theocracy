@@ -29,18 +29,21 @@
 
 ## Тесты (из `port/`)
 - Юнит и снимки (Node, без браузера):
-  `npx vitest run tests/wide-layout.test.ts tests/wide-province.test.ts tests/wide-screens.test.ts tests/wide-sim.test.ts tests/wide-page-keys.test.ts tests/wide-pointer-lock.test.ts --maxWorkers=2`.
+  `npx vitest run tests/wide-layout.test.ts tests/wide-province.test.ts tests/wide-screens.test.ts tests/wide-sim.test.ts tests/wide-page-keys.test.ts tests/wide-pointer-lock.test.ts tests/wide-edges.test.ts tests/wide-merge51.test.ts tests/wide-e2e-configs.test.ts --maxWorkers=2`
+  (`wide-merge51` — что принёс этап 51: туман, призрак стадии 2, стена М11, подсказка по видимым — на широком кадре;
+  `wide-e2e-configs` — какие спеки берут конфиги playwright: `wide-*` — только wide53/perf53).
   PNG широких кадров для глаз пишутся в `work/53-wide-screen/` (`w53-*.png`, `w53-scr-*.png`).
 - e2e вводом на `/play.html` (дев-сервер 5192 поднимет сам; уже поднятый — `WIDE_REUSE=1`):
   `npx playwright test -c playwright.wide53.config.ts` — `wide-layout`, `wide-province`, `wide-fullscreen`, `wide-matrix`
-  (матрица кр. 9 при 1280×720, 1920×1080, 2560×1080 — `e2e-matrix.md`) и регресс `scroll-web-game` этапа 52.
+  (матрица кр. 9 при 1280×720, 1920×1080, 2560×1080 — `e2e-matrix.md`), `wide-present` (canvas = `app.render()`) и
+  регресс `scroll-web-game` этапа 52. Общий `playwright.config.ts` (проект `dev`) `wide-*` не берёт.
 - Классика: прежние тесты без изменений (`npm run check`, e2e прежних конфигов — `VITE_PLAY_MODE=classic`).
 
 ## Мутации (критерий 11)
-Из корня worktree: `python3 stages/53-wide-screen/src/mutate53.py [номер…]` (свои правки, № 1–363; e2e-мутации поднимают
-сервер 5192) и `python3 stages/53-wide-screen/src/mutate52.py` (остаток этапа 52). Отчёты — `mutations.md`, `mutations-52.md`.
+Из корня worktree: `E2E_PORT=5192 python3 stages/53-wide-screen/src/mutate53.py [номер…]` (свои правки, № 1–378; e2e-мутации
+поднимают сервер 5192; `--check` — только проверить, что каждая мутация применяется) и `python3 stages/53-wide-screen/src/mutate52.py` (остаток этапа 52). Отчёты — `mutations.md`, `mutations-52.md`.
 
 ## Замер времени кадра (критерий 10)
-`cd port && PERF_TAG=<метка> npx playwright test -c playwright.perf53.config.ts` (дев-сервер 5194; поднятый — `PERF_REUSE=1`;
+`cd port && PERF_TAG=<метка> npx playwright test -c playwright.perf53.config.ts` (дев-сервер 5194, `E2E_PORT` — другой; `-g 1920` — только окно кр. 10; поднятый — `PERF_REUSE=1`;
 `PERF_RUNS`, `PERF_MS`). Сводка — `out/perf-<метка>.json`, сырые строки — `work/53-wide-screen/perf/<метка>/`, итог — `perf.md`.
 Мерить на спокойной машине (`uptime`, нет чужих vitest/playwright).
