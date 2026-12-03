@@ -9,13 +9,16 @@ const port = Number(process.env.E2E_PORT ?? 5199);
 const url = (p: number) => `http://localhost:${p}`;
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: /.*\.spec\.ts/,
+  // этап 54 (кр. 6): шаблоны привязаны к каталогу tests/e2e/ и к концу имени — Playwright сверяет их с абсолютным путём,
+  // каталог worktree (…/53-wide-screen/…) не должен совпадать; проверяет tests/e2e-configs.test.ts
+  testMatch: /[\\/]tests[\\/]e2e[\\/][^\\/]+\.spec\.ts$/,
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 } },
   projects: [
-    { name: 'dev', testMatch: /(smoke|lab|game|realm|province|flow|windows)\.spec\.ts/, use: { baseURL: url(port) } },
-    { name: 'build-server', testMatch: /build-server\.spec\.ts/, use: { baseURL: url(port + 1) } },
-    { name: 'build-user', testMatch: /(build-user|music-user)\.spec\.ts/, use: { baseURL: url(port + 2) } },
+    // этап 53/54: широкие спеки (wide*) и замеры (*-timing, *-perf) — свои конфиги, в dev не входят
+    { name: 'dev', testMatch: /[\\/]tests[\\/]e2e[\\/][^\\/]*(smoke|lab|game|realm|province|flow|windows)\.spec\.ts$/, testIgnore: /[\\/]tests[\\/]e2e[\\/](wide[^\\/]*|[^\\/]*-timing|[^\\/]*-perf)\.spec\.ts$/, use: { baseURL: url(port) } },
+    { name: 'build-server', testMatch: /[\\/]tests[\\/]e2e[\\/]build-server\.spec\.ts$/, use: { baseURL: url(port + 1) } },
+    { name: 'build-user', testMatch: /[\\/]tests[\\/]e2e[\\/](build-user|music-user)\.spec\.ts$/, use: { baseURL: url(port + 2) } },
   ],
   webServer: [
     { command: `npx vite --port ${port} --strictPort`, url: url(port), reuseExistingServer: false, env: { VITE_PLAY_MODE: 'classic' } },

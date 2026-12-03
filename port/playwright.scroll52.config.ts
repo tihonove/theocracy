@@ -7,7 +7,7 @@ const port = Number(process.env.E2E_PORT ?? 5193);
 const url = `http://localhost:${port}`;
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: /scroll52-timing\.spec\.ts/,
+  testMatch: /[\\/]tests[\\/]e2e[\\/]scroll52-timing\.spec\.ts$/,
   timeout: 900_000,
   workers: 1,
   use: { viewport: { width: 1000, height: 800 }, baseURL: url, acceptDownloads: true },
