@@ -43,7 +43,10 @@ class Pair {
   readonly cx: number;
   readonly got: Record<string, string> = {};
   readonly seen: string[] = [];
-  constructor(readonly c: AppSession, readonly w: AppSession, readonly W: number) { this.cx = centerShift(W); }
+  readonly c: AppSession;
+  readonly w: AppSession;
+  readonly W: number;
+  constructor(c: AppSession, w: AppSession, W: number) { this.c = c; this.w = w; this.W = W; this.cx = centerShift(W); }
   static async open(W: number, modules: Parameters<typeof AppSession.open>[1] = {}, reg: Parameters<typeof AppSession.open>[2] = {}): Promise<Pair> {
     const c = await AppSession.open(files, modules, reg);
     const w = await AppSession.open(files, modules, reg, undefined, undefined, { mode: 'web' });
