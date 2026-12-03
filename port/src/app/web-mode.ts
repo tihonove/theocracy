@@ -1,0 +1,63 @@
+// Этап 52: настройки веб-режима — одно место для чисел, которыми порт отходит от оригинала (корневой CLAUDE.md,
+// «Модификации для веба»). Это вид и ввод, не правила игры: симуляция этих чисел не видит.
+// Режимы:
+//   classic — как оригинал (кадр 800×600, прокрутка провинции раз в кадр провинции ядра — provScrollFrame); по умолчанию у
+//             AppSession, лаборатории и всех тестов;
+//   web     — /play.html по умолчанию: камера провинции едет каждый кадр браузера (shellCameraFrame, province-input.ts).
+// Адрес /play.html: `?classic` — классический, `?web` — веб; без параметра — веб (или VITE_PLAY_MODE сборки/дев-сервера —
+// так e2e прежних этапов остаются классическими одной настройкой в playwright-конфигах).
+// Этап 53 добавит в ViewMode размер кадра (frame: { w, h }) — рядом со smoothScroll.
+import { PROVINCE_FRAME_US } from '../core/index.ts';
+
+export type ModeId = 'classic' | 'web';
+
+/** Что меняет режим. */
+export interface ViewMode {
+  /** Камера провинции — по кадру браузера (true) или по кадру провинции ядра, как оригинал (false). */
+  smoothScroll: boolean;
+}
+
+export const MODES: Readonly<Record<ModeId, ViewMode>> = {
+  classic: { smoothScroll: false },
+  web: { smoothScroll: true },
+};
+
+/** Плавная прокрутка провинции (веб). Скорости — пикс. экрана в секунду при «скорости прокрутки» игры S = REF_SPEED
+ *  (settings51, окно Settings): у оригинала установившийся шаг за кадр провинции (12/с) — стрелки 49 по x и 31 по y, край 40
+ *  (stages/52-smooth-scroll/out/research.md, замер ✅ 588 / 372 / 480); при другом S — пропорционально S / REF_SPEED. */
+export const SCROLL = {
+  /** S, при котором даны скорости (settings51 новой партии и эталона ✅). */
+  refSpeed: 80, // число: settings51 по умолчанию (FUN_0817b410 без .gamesettings)
+  /** Стрелки, установившаяся скорость. */
+  arrowsPxPerSec: { x: 588, y: 372 }, // число: 49 · 12 и 31 · 12 — замер оригинала в порте (research.md, п. 2)
+  /** Курсор у края экрана — сразу эта скорость. */
+  edgePxPerSec: 480, // число: 40 · 12 — то же
+  /** Постоянная времени разгона стрелок и затухания (после отпускания / ухода от края / Ctrl+Tab): v → цель как e^(−t/τ).
+   *  τ = кадр провинции: путь разгона и путь затухания ≈ v · τ = 49 пикс. (у оригинала 46 — деление скорости на 2 за кадр:
+   *  24 + 12 + 6 + 3 + 1); полупериод τ·ln 2 ≈ 58 мс. */
+  tauUs: PROVINCE_FRAME_US,
+  /** Предел dt одного шага камеры (кадр браузера дольше — камера отстаёт, а не прыгает). */
+  maxDtUs: 33334, // число: 1/30 с — два кадра 60 Гц
+  /** Скорость меньше — стоп (затухание конечно; камера встаёт, без отскока). */
+  stopPxPerSec: 2, // число: пикс./с — меньше пикселя за полсекунды
+  /** Остаток скольжения Ctrl+Tab меньше — доехать сразу. */
+  stopGlidePx: 0.5, // число: полпикселя
+} as const;
+
+/** Масштаб скорости от настройки игры «скорость прокрутки» (settings51). */
+export const speedScale = (S: number): number => S / SCROLL.refSpeed;
+
+/** Порог шага камеры за один кадр браузера при прокрутке стрелками и краем (пикс., по оси; e2e критерия 6 этапа 52):
+ *  стрелки и край вместе на предельном dt, вверх до целого. Скольжение Ctrl+Tab — не прокрутка, под порог не подпадает. */
+export function maxStepPx(S: number): { x: number; y: number } {
+  const k = speedScale(S) * SCROLL.maxDtUs / 1e6; // число: мкс в секунде
+  return { x: Math.ceil((SCROLL.arrowsPxPerSec.x + SCROLL.edgePxPerSec) * k), y: Math.ceil((SCROLL.arrowsPxPerSec.y + SCROLL.edgePxPerSec) * k) };
+}
+
+/** Режим страницы игры по адресу: `?classic` / `?web`; иначе — `fallback` (VITE_PLAY_MODE сборки; нет — веб). */
+export function modeOf(search: string, fallback?: string): ModeId {
+  const p = new URLSearchParams(search);
+  if (p.has('classic')) return 'classic';
+  if (p.has('web')) return 'web';
+  return fallback === 'classic' ? 'classic' : 'web';
+}

@@ -6,5 +6,6 @@ export default defineConfig({
   testMatch: /feedback-39c-game\.spec\.ts/,
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 }, baseURL: `http://localhost:${port}` },
-  webServer: [{ command: `npx vite --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false }],
+  // этап 52: /play.html без ?web — классический режим (web-mode.ts), как до этапа
+  webServer: [{ command: `npx vite --port ${port} --strictPort`, env: { VITE_PLAY_MODE: 'classic' }, url: `http://localhost:${port}`, reuseExistingServer: false }],
 });
