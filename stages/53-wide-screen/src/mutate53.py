@@ -86,12 +86,13 @@ M = [
   (MA, 'страница: и классика растягивается', "    if (app.modeId === 'web') {\n      // клиентская", "    if (app.modeId !== 'nope') {\n      // клиентская", E2E),
   (MA, 'страница: классу режима нет', "  document.body.classList.add(app.modeId);\n", "", E2E),
   (PH, 'страница: блок кадра не во всю высоту окна', "body.web #game { height: 100vh; display", "body.web #game { display", E2E),
-  (PH, 'страница: кадр не по центру ширины', "display: flex; align-items: center; justify-content: center;", "display: flex; align-items: center;", E2E),
+  (PH, 'страница: блок кадра не flex (не по центру высоты)', "height: 100vh; display: flex; align-items: center; }", "height: 100vh; align-items: center; }", E2E),
   (PH, 'страница: отступ сверху у кадра (padding классики)', "  body.web #wrap { padding: 0 0 8px; }\n", "", E2E),
-  (PH, 'страница: кадр не по центру высоты', "display: flex; align-items: center; justify-content: center;", "display: flex; justify-content: center;", E2E),
+  (PH, 'страница: кадр не по центру высоты', "height: 100vh; display: flex; align-items: center; }", "height: 100vh; display: flex; }", E2E),
 ]
 # эквивалентные: номер → почему
 EQ: dict[int, str] = {
+  14: 'ширина связывает k только при W = minW (W прижата снизу: W > h·vw/vh); иначе W ≤ h·vw/vh ⇒ vw/W ≥ vh/h. При W = minW vw/minW = vw/W',
   8: 'minW ≤ maxW у всех режимов: min(maxW, max(minW, v)) = max(minW, min(maxW, v))',
   37: 'движение в ту же точку: shellInput даёт ту же оболочку (точка та же, кнопки — по той же точке), журнал не растёт; версия кадра растёт и так (ширина в ключе)',
 }
