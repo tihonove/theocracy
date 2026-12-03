@@ -2,6 +2,8 @@
 # Этап 53, критерий 11: мутации по правкам этапа 53 (кусок 1 — кадр W×600, слой center, ввод со сдвигом, resize, страница).
 # Следующие куски дописывают свои мутации в конец M (номера не переиспользуются). Кусок 2 поменял текст кода под мутациями
 # 29, 40–45, 48 (слой province) — строки поправлены, смысл тот же.
+# Куски 3–4 (№ 211–322): pointer-lock.ts, page-keys.ts, LOCK в web-mode.ts — юнит; обвязка main.ts и play.html — набор EF
+# (e2e wide-fullscreen).
 # Из корня worktree: python3 stages/53-wide-screen/src/mutate53.py [номер…] → таблица (markdown) в stdout.
 # Мутация — точная замена текста (ровно одно вхождение; или список замен) в файле port/<путь>. Наборы тестов — по очереди, до
 # первого красного (быстрый первым); набор E2E — свой спек playwright (дев-сервер порта 5192, playwright.wide53.config.ts).
@@ -32,6 +34,12 @@ IMP_SH = "import { barShift, FAR, NEAR, placeCellUnder, VIEW_FAR, VIEW_MAP } fro
 IMP_SH_M = "import { barShift, FAR, mapWindow, NEAR, placeCellUnder, VIEW_FAR, VIEW_MAP } from '../view/province/index.ts';"
 IMP_SE = "import { menOnMap, VIEW_FAR } from '../view/province/index.ts';"
 IMP_SE_M = "import { mapWindow, menOnMap, VIEW_FAR } from '../view/province/index.ts';"
+
+# куски 3–4
+PK, PL = 'src/app/page-keys.ts', 'src/app/pointer-lock.ts'
+KT = [['tests/wide-page-keys.test.ts']]
+LT = [['tests/wide-pointer-lock.test.ts']]
+EF = [['E2E', 'wide-fullscreen']]
 
 M = [
   # ---- web-mode.ts: границы, fitWidth, centerShift, frameFit
@@ -258,6 +266,121 @@ M = [
   (SE, 'viaCenter: окна без сдвига (cx = 0)', "const t = this.frame, cx = centerShift(f.width);", "const t = this.frame, cx = 0 * centerShift(f.width);", P),
   (SE, 'viaCenter: черновик без провинции под окном', "      for (let y = 0; y < t.height; y++) t.px.set(w.px.subarray(y * w.width + cx, y * w.width + cx + t.width), y * t.width);\n", "", P),
   (SE, 'viaCenter: окно не возвращается в широкий', "      for (let y = 0; y < t.height; y++) w.px.set(t.px.subarray(y * t.width, (y + 1) * t.width), y * w.width + cx);\n", "", P),
+  # ---- куски 3–4: web-mode.ts LOCK, pointer-lock.ts
+  (WM, 'окно Escape 301 мс', "escWindowMs: 300, // число", "escWindowMs: 301, // число", LT),
+  (PL, 'lockArea: провинция — тоже картинка', "const cx = province ? 0 : centerShift(w);", "const cx = centerShift(w);", LT),
+  (PL, 'lockArea: справа до края кадра', "return { x0: cx, x1: w - cx, h: FRAME_H };", "return { x0: cx, x1: w, h: FRAME_H };", LT),
+  (PL, 'lockArea: высота 599', "return { x0: cx, x1: w - cx, h: FRAME_H };", "return { x0: cx, x1: w - cx, h: FRAME_H - 1 };", LT),
+  (PL, 'lockPoint: x округлён', "({ x: Math.floor(s.x), y: Math.floor(s.y) })", "({ x: Math.round(s.x), y: Math.floor(s.y) })", LT),
+  (PL, 'lockPoint: y округлён', "({ x: Math.floor(s.x), y: Math.floor(s.y) })", "({ x: Math.floor(s.x), y: Math.round(s.y) })", LT),
+  (PL, 'lockAcquired: флаг захвата не ставится', "  s.locked = true; s.x = p.x; s.y = p.y;", "  s.x = p.x; s.y = p.y;", LT),
+  (PL, 'lockAcquired: x не с настоящей точки', "  s.locked = true; s.x = p.x; s.y = p.y;", "  s.locked = true; s.y = p.y;", LT),
+  (PL, 'lockAcquired: y не с настоящей точки', "  s.locked = true; s.x = p.x; s.y = p.y;", "  s.locked = true; s.x = p.x;", LT),
+  (PL, 'lockMove: x умножение на k', "s.x + dx / k));", "s.x + dx * k));", LT),
+  (PL, 'lockMove: y умножение на k', "s.y + dy / k));", "s.y + dy * k));", LT),
+  (PL, 'lockMove: x без дроби (trunc шага)', "s.x + dx / k));", "s.x + Math.trunc(dx / k)));", LT),
+  (PL, 'lockMove: y без дроби (trunc шага)', "s.y + dy / k));", "s.y + Math.trunc(dy / k)));", LT),
+  (PL, 'lockMove: x по dy', "s.x + dx / k));", "s.x + dy / k));", LT),
+  (PL, 'lockMove: x справа не прижат', "s.x = Math.min(a.x1 - 1, Math.max(a.x0, s.x + dx / k));", "s.x = Math.max(a.x0, s.x + dx / k);", LT),
+  (PL, 'lockMove: x слева не прижат', "s.x = Math.min(a.x1 - 1, Math.max(a.x0, s.x + dx / k));", "s.x = Math.min(a.x1 - 1, s.x + dx / k);", LT),
+  (PL, 'lockMove: x справа до x1 (не x1 − 1)', "s.x = Math.min(a.x1 - 1, Math.max(", "s.x = Math.min(a.x1, Math.max(", LT),
+  (PL, 'lockMove: x слева к 0, не к x0', "Math.max(a.x0, s.x + dx / k)", "Math.max(0, s.x + dx / k)", LT),
+  (PL, 'lockMove: y снизу не прижат', "s.y = Math.min(a.h - 1, Math.max(0, s.y + dy / k));", "s.y = Math.max(0, s.y + dy / k);", LT),
+  (PL, 'lockMove: y сверху не прижат', "s.y = Math.min(a.h - 1, Math.max(0, s.y + dy / k));", "s.y = Math.min(a.h - 1, s.y + dy / k);", LT),
+  (PL, 'lockMove: y снизу до h (не h − 1)', "s.y = Math.min(a.h - 1, Math.max(", "s.y = Math.min(a.h, Math.max(", LT),
+  (PL, 'lockResize: без сдвига', "Math.max(0, s.x + d));", "Math.max(0, s.x));", LT),
+  (PL, 'lockResize: сдвиг с обратным знаком', "Math.max(0, s.x + d));", "Math.max(0, s.x - d));", LT),
+  (PL, 'lockResize: справа не прижат', "  s.x = Math.min(w - 1, Math.max(0, s.x + d));", "  s.x = Math.max(0, s.x + d);", LT),
+  (PL, 'lockResize: слева не прижат', "  s.x = Math.min(w - 1, Math.max(0, s.x + d));", "  s.x = Math.min(w - 1, s.x + d);", LT),
+  (PL, 'lockDown: под захватом — не virtual', "  if (s.locked) return 'virtual';\n  if (!s.wanted)", "  if (!s.wanted)", LT),
+  (PL, 'lockDown: без режима — тоже relock', "  if (!s.wanted) return 'plain';\n", "", LT),
+  (PL, 'lockDown: отпускание не помечено', "  s.swallow.add(button);\n", "", LT),
+  (PL, 'lockUp: отпускание не забирается', "  if (s.swallow.delete(button)) return 'swallow';\n", "", LT),
+  (PL, 'lockUp: отметка не снимается', "if (s.swallow.delete(button)) return 'swallow';", "if (s.swallow.has(button)) return 'swallow';", LT),
+  (PL, 'lockUp: всегда virtual', "  return s.locked ? 'virtual' : 'plain';\n}", "  return 'virtual';\n}", LT),
+  (PL, 'exitLock: своя просьба не отмечена', "  s.own.lock = true;\n  return 'exit';", "  return 'exit';", LT),
+  (PL, 'exitLock: и без захвата', "  if (!s.locked) return null;\n  s.own.lock = true;", "  s.own.lock = true;", LT),
+  (PL, 'lockToggle: включение не ставит режим', "if (!s.wanted) { s.wanted = true; return 'request'; }", "if (!s.wanted) { return 'request'; }", LT),
+  (PL, 'lockToggle: выключение не снимает режим', "  s.wanted = false; s.byFs = false;\n  return exitLock(s);", "  s.byFs = false;\n  return exitLock(s);", LT),
+  (PL, 'lockToggle: выключение не снимает byFs', "  s.wanted = false; s.byFs = false;\n  return exitLock(s);", "  s.wanted = false;\n  return exitLock(s);", LT),
+  (PL, 'lockToggle: выключение не снимает захват', "  s.wanted = false; s.byFs = false;\n  return exitLock(s);", "  s.wanted = false; s.byFs = false;\n  return null;", LT),
+  (PL, 'lockFsEntered: byFs и при режиме кнопки', "  if (!s.wanted) { s.wanted = true; s.byFs = true; }", "  s.wanted = true; s.byFs = true;", LT),
+  (PL, 'lockFsEntered: byFs не ставится', "  if (!s.wanted) { s.wanted = true; s.byFs = true; }", "  if (!s.wanted) { s.wanted = true; }", LT),
+  (PL, 'lockFsEntered: просить захват и под захватом', "  return !s.locked;\n}", "  return true;\n}", LT),
+  (PL, 'lockFsExitRequested: ничего', "{ s.own.fs = true; }", "{ }", LT),
+  (PL, 'lockLost: захват не снимается', "  if (kind === 'lock') s.locked = false;\n  else if", "  if (kind === 'lock') {}\n  else if", LT),
+  (PL, 'lockLost: полный экран не снимает режим', "else if (s.byFs) { s.wanted = false; s.byFs = false; r = exitLock(s); }", "else if (s.byFs) { s.byFs = false; r = exitLock(s); }", LT),
+  (PL, 'lockLost: byFs не снимается', "else if (s.byFs) { s.wanted = false; s.byFs = false; r = exitLock(s); }", "else if (s.byFs) { s.wanted = false; r = exitLock(s); }", LT),
+  (PL, 'lockLost: захват не снимается с полным экраном', "else if (s.byFs) { s.wanted = false; s.byFs = false; r = exitLock(s); }", "else if (s.byFs) { s.wanted = false; s.byFs = false; }", LT),
+  (PL, 'lockLost: своя просьба не расходуется', "  if (s.own[kind]) { s.own[kind] = false; return r; }", "  if (s.own[kind]) { return r; }", LT),
+  (PL, 'lockLost: своя просьба не в счёт', "  if (s.own[kind]) { s.own[kind] = false; return r; }\n", "", LT),
+  (PL, 'lockLost: своя просьба — только захвата', "  if (s.own[kind]) { s.own[kind] = false; return r; }", "  if (s.own.lock) { s.own.lock = false; return r; }", LT),
+  (PL, 'lockLost: фокус не в счёт', "  if (focused && !within(s.escAt, now)", "  if (!within(s.escAt, now)", LT),
+  (PL, 'lockLost: keydown не в счёт', "  if (focused && !within(s.escAt, now) && !within(s.lossAt, now))", "  if (focused && !within(s.lossAt, now))", LT),
+  (PL, 'lockLost: дубль не отсекается', "  if (focused && !within(s.escAt, now) && !within(s.lossAt, now))", "  if (focused && !within(s.escAt, now))", LT),
+  (PL, 'lockLost: время потери не записано', "{ s.lossAt = now; s.pending = true; }", "{ s.pending = true; }", LT),
+  (PL, 'lockLost: ожидание не ставится', "{ s.lossAt = now; s.pending = true; }", "{ s.lossAt = now; }", LT),
+  (PL, 'within: окно открыто (<)', "now - t <= LOCK.escWindowMs;", "now - t < LOCK.escWindowMs;", LT),
+  (PL, 'within: без проверки null', "t !== null && now - t <= LOCK", "now - t! <= LOCK", LT),
+  (PL, 'within: знак времени', "now - t <= LOCK.escWindowMs;", "t - now <= LOCK.escWindowMs;", LT),
+  (PL, 'lockEscape: время не записано', "{ s.escAt = now; s.pending = false; }", "{ s.pending = false; }", LT),
+  (PL, 'lockEscape: ожидание не отменено', "{ s.escAt = now; s.pending = false; }", "{ s.escAt = now; }", LT),
+  (PL, 'lockBlur: ничего', "export function lockBlur(s: PointerLock): void { s.pending = false; }", "export function lockBlur(s: PointerLock): void { }", LT),
+  (PL, 'lockPoll: окно закрыто (<)', "now - s.lossAt! <= LOCK.escWindowMs) return false;", "now - s.lossAt! < LOCK.escWindowMs) return false;", LT),
+  (PL, 'lockPoll: без проверки ожидания', "if (!s.pending || now - s.lossAt!", "if (now - s.lossAt!", LT),
+  (PL, 'lockPoll: ожидание не снимается (дважды)', "  s.pending = false;\n  return true;", "  return true;", LT),
+  # ---- page-keys.ts
+  (PK, 'удержанная клавиша не забирается', "  if (s.held.has(e.code)) return 'swallow';\n", "", KT),
+  (PK, 'любая клавиша с Alt', "if (e.key !== 'Enter' || !e.altKey", "if (!e.altKey", KT),
+  (PK, 'Enter без Alt', "if (e.key !== 'Enter' || !e.altKey ||", "if (e.key !== 'Enter' ||", KT),
+  (PK, 'Ctrl+Alt+Enter тоже', " || e.ctrlKey || e.shiftKey", " || e.shiftKey", KT),
+  (PK, 'Shift+Alt+Enter тоже', " || e.shiftKey || e.metaKey", " || e.metaKey", KT),
+  (PK, 'Meta+Alt+Enter тоже', " || e.metaKey) return null;", ") return null;", KT),
+  (PK, 'забранная клавиша не запоминается', "  s.held.add(e.code);\n", "", KT),
+  (PK, 'автоповтор переключает', "return e.repeat ? 'swallow' : 'fullscreen';", "return 'fullscreen';", KT),
+  (PK, 'по code, не по key (NumpadEnter)', "if (e.key !== 'Enter'", "if (e.code !== 'Enter'", KT),
+  (PK, 'отпускание не снимает отметку', "s.held.delete(e.code);", "s.held.has(e.code);", KT),
+  (PK, 'blur не забывает', "export function pageKeysBlur(s: PageKeys): void { s.held.clear(); }", "export function pageKeysBlur(s: PageKeys): void { }", KT),
+  # ---- main.ts, play.html (e2e)
+  (MA, 'страница: раскладка в полном экране — по документу', "fit = fe ? frameFit(fe.clientWidth, fe.clientHeight, app.mode.frame) : frameFit(", "fit = fe && false ? frameFit(fe.clientWidth, fe.clientHeight, app.mode.frame) : frameFit(", EF),
+  (MA, 'страница: курсор захвата не знает resize', "      lockResize(lk, centerShift(app.frameWidth()) - centerShift(w0), app.frameWidth());", "      // lockResize", EF),
+  (MA, 'страница: кнопки не показаны', "if (web) { game.after(buttons); buttons.hidden = false; }", "if (web) { game.after(buttons); }", EF),
+  (MA, 'страница: подпись кнопки не по режиму', "lockBtn.textContent = `Захват курсора: ${lk.wanted ? 'вкл' : 'выкл'}`;", "lockBtn.textContent = 'Захват курсора: выкл';", EF),
+  (MA, 'страница: выход из полного экрана — не своя просьба', "if (document.fullscreenElement) { lockFsExitRequested(lk); document.exitFullscreen()", "if (document.fullscreenElement) { document.exitFullscreen()", EF),
+  (MA, 'страница: вход в полный экран без захвата', "    if (lockFsEntered(lk)) requestLock();\n", "    lockFsEntered(lk);\n", EF),
+  (MA, 'страница: полный экран на canvas', "    game.requestFullscreen().catch(() => {});", "    canvas.requestFullscreen().catch(() => {});", EF),
+  (MA, 'страница: fullscreenchange без пересчёта', "  document.addEventListener('fullscreenchange', () => {\n    relayout = true;\n", "  document.addEventListener('fullscreenchange', () => {\n", EF),
+  (MA, 'страница: без Keyboard Lock', "keyboard?.lock?.(['Escape']).catch(() => {});", "keyboard;", EF),
+  (MA, 'страница: выход из полного экрана не в lockLost', "    } else exitLock(lockLost(lk, 'fs', msNow(), document.hasFocus()));\n", "    }\n", EF),
+  (MA, 'страница: выход из полного экрана не снимает захват', "    } else exitLock(lockLost(lk, 'fs', msNow(), document.hasFocus()));", "    } else lockLost(lk, 'fs', msNow(), document.hasFocus());", EF),
+  (MA, 'страница: выход из полного экрана — подпись не обновлена', "    } else exitLock(lockLost(lk, 'fs', msNow(), document.hasFocus()));\n    syncButtons();\n", "    } else exitLock(lockLost(lk, 'fs', msNow(), document.hasFocus()));\n", EF),
+  (MA, 'страница: курсор захвата — не с настоящей точки', "lockAcquired(lk, app.rawPointer() ?? { x:", "lockAcquired(lk, null ?? { x:", EF),
+  (MA, 'страница: потеря захвата не в lockLost', "    else if (lk.locked) lockLost(lk, 'lock', msNow(), document.hasFocus());\n", "", EF),
+  (MA, 'страница: потеря захвата — без фокуса', "lockLost(lk, 'lock', msNow(), document.hasFocus());", "lockLost(lk, 'lock', msNow(), false);", EF),
+  (MA, 'страница: кнопка полного экрана ничего', "fsBtn.addEventListener('click', () => { fsBtn.blur(); toggleFs(); });", "fsBtn.addEventListener('click', () => { fsBtn.blur(); });", EF),
+  (MA, 'страница: кнопка полного экрана держит фокус', "fsBtn.addEventListener('click', () => { fsBtn.blur(); toggleFs(); });", "fsBtn.addEventListener('click', () => { toggleFs(); });", EF),
+  (MA, 'страница: кнопка захвата держит фокус', "    lockBtn.blur();\n", "", EF),
+  (MA, 'страница: кнопка захвата не просит захват', "    if (r === 'request') requestLock(); else exitLock(r);", "    if (r !== 'request') exitLock(r);", EF),
+  (MA, 'страница: кнопка захвата не снимает захват', "    if (r === 'request') requestLock(); else exitLock(r);", "    if (r === 'request') requestLock();", EF),
+  (MA, 'страница: кнопка захвата — подпись не обновлена', "    if (r === 'request') requestLock(); else exitLock(r);\n    syncButtons();\n", "    if (r === 'request') requestLock(); else exitLock(r);\n", EF),
+  (MA, 'страница: движение под захватом — абсолютное', "...(lk.locked\n    ? lockMove(", "...(false\n    ? lockMove(", EF),
+  (MA, 'страница: движение под захватом без масштаба', "lockMove(lk, e.movementX, e.movementY, fit.k,", "lockMove(lk, e.movementX, e.movementY, 1,", EF),
+  (MA, 'страница: курсор захвата и в заполнитель', "lockArea(app.frameWidth(), app.layoutOf() === 'province')", "lockArea(app.frameWidth(), true)", EF),
+  (MA, 'страница: щелчок, вернувший захват, идёт игре', "    if (m === 'relock') { requestLock(); return; }", "    if (m === 'relock') { requestLock(); }", EF),
+  (MA, 'страница: щелчок не возвращает захват', "    if (m === 'relock') { requestLock(); return; }", "    if (m === 'relock') { return; }", EF),
+  (MA, 'страница: нажатие под захватом — абсолютное', "    send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)),", "    send({ kind: 'down', ...at(e),", EF),
+  (MA, 'страница: отпускание забранного идёт игре', "    if (m !== 'swallow') send({ kind: 'up'", "    send({ kind: 'up'", EF),
+  (MA, 'страница: отпускание под захватом — абсолютное', "send({ kind: 'up', ...(m === 'virtual' ? lockPoint(lk) : at(e)),", "send({ kind: 'up', ...at(e),", EF),
+  (MA, 'страница: blur не забывает Alt+Enter', " pageKeysBlur(pk); lockBlur(lk); });", " lockBlur(lk); });", EF),
+  (MA, 'страница: blur не отменяет Escape', " pageKeysBlur(pk); lockBlur(lk); });", " pageKeysBlur(pk); });", EF),
+  (MA, 'страница: Alt+Enter и в классике (без проверки web)', "    if (web) {\n      const c = pageKeyDown(pk, e);", "    if (!web) {\n      const c = pageKeyDown(pk, e);", EF),
+  (MA, 'страница: Alt+Enter и игре', "if (c === 'fullscreen') toggleFs(); return; }", "if (c === 'fullscreen') toggleFs(); }", EF),
+  (MA, 'страница: Alt+Enter не переключает', "if (c === 'fullscreen') toggleFs(); return; }", "return; }", EF),
+  (MA, 'страница: настоящий Escape не отмечен', "    if (e.key === 'Escape') lockEscape(lk, msNow());", "    if (e.key === 'Nope') lockEscape(lk, msNow());", EF),
+  (MA, 'страница: отпускание Alt+Enter идёт игре', "    if (pageKeyUp(pk, e)) return; // отпускание", "    pageKeyUp(pk, e); // отпускание", EF),
+  (MA, 'страница: Escape не синтезируется', "    if (lockPoll(lk, msNow())) {", "    if (lockPoll(lk, msNow()) && false) {", EF),
+  (MA, 'страница: синтез без keyup', "send({ kind: 'key', code: ESC, qualifier: 0 }); send({ kind: 'keyup', code: ESC }); }", "send({ kind: 'key', code: ESC, qualifier: 0 }); }", EF),
+  (PH, 'страница: полный экран — кадр не по центру', "  body.web #game:fullscreen { justify-content: center; }", "  body.web #game:fullscreen { }", EF),
 ]
 # эквивалентные: номер → почему
 EQ: dict[int, str] = {
