@@ -130,7 +130,8 @@ test('сохранить .tsg и открыть свой .tsg', async ({ page })
   await expect(page.locator('#summary')).toContainText('казна 0', { timeout: 30_000 });
   await expect(page.locator('#date')).toHaveText('1419/07/05');
   await page.goto('/');
-  // главная заново грузит файлы игры (как в строке выше с #catalog — до 11 с под нагрузкой): сначала дождаться каталога
+  // главная заново строит каталог (файлы игры, /lab-work/index.json — сверка sha256 на дев-сервере, таблица видов × состояний),
+  // как и выше перед #open-tsg: 2,7–6,8 с без нагрузки, 3,6–11,2 с под нагрузкой. Сначала дождаться каталога, потом проверить
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#catalog')).toContainText('human/mine.tsg');
 });
