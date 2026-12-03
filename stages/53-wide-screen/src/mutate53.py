@@ -4,6 +4,7 @@
 # 29, 40–45, 48 (слой province) — строки поправлены, смысл тот же.
 # Куски 3–4 (№ 211–322): pointer-lock.ts, page-keys.ts, LOCK в web-mode.ts — юнит; обвязка main.ts и play.html — набор EF
 # (e2e wide-fullscreen).
+# Кусок 5 (№ 323–): контрольная выборка по всему диффу этапа (git diff main -- port/src port/play.html), без повторов 1–322.
 # Из корня worktree: python3 stages/53-wide-screen/src/mutate53.py [номер…] → таблица (markdown) в stdout.
 # Мутация — точная замена текста (ровно одно вхождение; или список замен) в файле port/<путь>. Наборы тестов — по очереди, до
 # первого красного (быстрый первым); набор E2E — свой спек playwright (дев-сервер порта 5192, playwright.wide53.config.ts).
@@ -40,6 +41,10 @@ PK, PL = 'src/app/page-keys.ts', 'src/app/pointer-lock.ts'
 KT = [['tests/wide-page-keys.test.ts']]
 LT = [['tests/wide-pointer-lock.test.ts']]
 EF = [['E2E', 'wide-fullscreen']]
+# кусок 5: обход экранов 800×600 (юнит) и матрица e2e кр. 9
+SCR = [['tests/wide-screens.test.ts']]
+MX = [['E2E', 'wide-matrix']]
+ED = [['tests/wide-edges.test.ts']]  # кр. 3: углы мира, края прокрутки, регионы панели при выезде
 
 M = [
   # ---- web-mode.ts: границы, fitWidth, centerShift, frameFit
@@ -381,6 +386,48 @@ M = [
   (MA, 'страница: Escape не синтезируется', "    if (lockPoll(lk, msNow())) {", "    if (lockPoll(lk, msNow()) && false) {", EF),
   (MA, 'страница: синтез без keyup', "send({ kind: 'key', code: ESC, qualifier: 0 }); send({ kind: 'keyup', code: ESC }); }", "send({ kind: 'key', code: ESC, qualifier: 0 }); }", EF),
   (PH, 'страница: полный экран — кадр не по центру', "  body.web #game:fullscreen { justify-content: center; }", "  body.web #game:fullscreen { }", EF),
+  # ---- кусок 5: контрольная выборка по всему диффу этапа (№ 323–) — «как валидатор»: соседние условия, одна ветка, ±1, порядок
+  (SE, 'resize: сырая точка прижата к w (не w − 1)', "x: Math.min(w - 1, Math.max(0, this.raw.x + d))", "x: Math.min(w, Math.max(0, this.raw.x + d))", W + P + SCR),
+  (SE, 'resize: камера сдвигается и по y', "view: { x: c.view.x - d, y: c.view.y } };", "view: { x: c.view.x - d, y: c.view.y - d } };", W + P + SCR),
+  (SE, 'resize: камера — на всю прибавку (2d)', "view: { x: c.view.x - d, y: c.view.y } };", "view: { x: c.view.x - 2 * d, y: c.view.y } };", W + P + SCR),
+  (SE, 'input: отброшенное отпускание — до запоминания сырой точки (порядок)', "    this.raw = { x: e.x, y: e.y };\n    if (e.kind === 'up' && this.dropped.delete(e.button)) return;\n", "    if (e.kind === 'up' && this.dropped.delete(e.button)) return;\n    this.raw = { x: e.x, y: e.y };\n", W + P + SCR),
+  (SE, 'input: в заполнителе отбрасывается только левая кнопка', "{ this.dropped.add(e.button); return; }", "{ if (e.button === 0) { this.dropped.add(e.button); return; } }", W + SCR),
+  (SE, 'render: последняя строка картинки не переносится', "    for (let y = 0; y < f.height; y++) {\n      const row = y * wf.width;", "    for (let y = 0; y < f.height - 1; y++) {\n      const row = y * wf.width;", W + SCR),
+  (SE, 'render: правый заполнитель — с последнего столбца картинки', "wf.px.fill(0, row + cx + f.width, row + wf.width);", "wf.px.fill(0, row + cx + f.width - 1, row + wf.width);", W + SCR),
+  (SE, 'render: левый заполнитель на столбец шире', "wf.px.fill(0, row, row + cx);", "wf.px.fill(0, row, row + cx + 1);", W + SCR),
+  (SE, 'viaCenter: черновик — со сдвигом на столбец', "t.px.set(w.px.subarray(y * w.width + cx, y * w.width + cx + t.width), y * t.width);", "t.px.set(w.px.subarray(y * w.width + cx + 1, y * w.width + cx + 1 + t.width), y * t.width);", P),
+  (SE, 'viaCenter: обратно — на столбец левее', "w.px.set(t.px.subarray(y * t.width, (y + 1) * t.width), y * w.width + cx);", "w.px.set(t.px.subarray(y * t.width, (y + 1) * t.width), y * w.width + cx - 1);", P),
+  (SE, 'окно миссии: сдвиг и в слое center (брифинг)', "const cx = this.layer === 'province' ? centerShift(this.fw) : 0, p = this.shell.pointer;", "const cx = centerShift(this.fw), p = this.shell.pointer;", P + SCR),
+  (SE, 'версия кадра: ширина в ключе — без числа', " + (this.fw === SCREEN_W ? '' : `|${this.fw}`);", " + (this.fw === SCREEN_W ? '' : '|w');", W + P + SCR),
+  (SE, 'relayer: и в кадре 800', "    if (this.fw === SCREEN_W) return; // кадр оригинала: слой не важен (точка как есть)\n", "", W + P + SCR + CL),
+  (SH, 'wideShift: без проверки fw (кадр оригинала — NaN)', "  if (fw === undefined || !provinceLayer(s)) return { dx: 0, cx: 0 };", "  if (!provinceLayer(s)) return { dx: 0, cx: 0 };", P + CL),
+  (SH, 'окна: регионы со сдвигом 2·cx', "return cx ? shiftRegions(rs, () => cx) : rs;", "return cx ? shiftRegions(rs, () => 2 * cx) : rs;", P),
+  (SH, 'панель: регионы отсечены по fw − 1', "(s.prov.slide?.off ?? 0) + dx, SCREEN_W + dx) : [])];", "(s.prov.slide?.off ?? 0) + dx, SCREEN_W + dx - 1) : [])];", P + CL + ED),
+  (SH, 'бегунок каст: сдвиг dx/2', "pn = menSliderInput(pn, ph.ctx, shifted(e, dx),", "pn = menSliderInput(pn, ph.ctx, shifted(e, dx / 2),", P),
+  (SH, 'правая по касте: сдвиг с обратным знаком', "panelRightUp(pn, ph.ctx, ph.panels, e.x - dx, e.y)", "panelRightUp(pn, ph.ctx, ph.panels, e.x + dx, e.y)", P),
+  (PA, 'strip: щель на столбец короче', "w: Math.min(t, s.cut + dx - p), h });", "w: Math.min(t, s.cut + dx - p - 1), h });", P),
+  (PA, 'strip: правая часть на столбец уже', "w: img.width - s.cut, h });", "w: img.width - s.cut - 1, h });", P),
+  (PA, 'углы: d2 — сдвиг dx/2', "blit(f, img, c.x + barShift(c.x, wide?.dx ?? 0), c.y, img.pal, 'key');", "blit(f, img, c.x + barShift(c.x, (wide?.dx ?? 0) >> 1), c.y, img.pal, 'key');", P),
+  (SC, 'вид 2: правый бок — с последнего столбца пергамента', "f.px.fill(0, row + cx + t.width, row + f.width);", "f.px.fill(0, row + cx + t.width - 1, row + f.width);", P),
+  (SC, 'край мира: левая полоса на столбец шире', "fill(f, 0, { x: win.x, y: win.y, w: left, h: win.h });", "fill(f, 0, { x: win.x, y: win.y, w: left + 1, h: win.h });", P),
+  (PI, 'край: правый — W − 2', "(c.fw ?? SCREEN_W) - 1;", "(c.fw ?? SCREEN_W) - 2;", P + CL),
+  (PI, 'camWindow: без выезда панели', "mapWindow(c.panel, c.slide?.off, c.fw);", "mapWindow(c.panel, undefined, c.fw);", P + CL),
+  (HH, 'подсказка окна: сдвиг с обратным знаком', "panelHelpAt({ x: p.x - cx, y: p.y }", "panelHelpAt({ x: p.x + cx, y: p.y }", P + CL),
+  (HH, 'подсказка даты: сдвиг dx/2', "x: DATE_BOX.x + dx })", "x: DATE_BOX.x + (dx >> 1) })", P + CL),
+  (HH, 'подсказка кувшинов: сдвиг dx/2', "JUG_X0 + JUG_DX * k + dx, y", "JUG_X0 + JUG_DX * k + (dx >> 1), y", P + CL),
+  (HH, 'подсказка: cx = dx', "cx = dx / 2; // число: половина — по центру", "cx = dx; // число: половина — по центру", P + CL),
+  (IN, 'регионы панели: только целиком в кадре', "filter(r => r.rect.x < fw)", "filter(r => r.rect.x + r.rect.w <= fw)", CL + P + ED),
+  (WM, 'fitWidth: не число — maxW', "  if (Number.isNaN(w)) return r.minW;", "  if (Number.isNaN(w)) return r.maxW;", W),
+  (PL, 'lockArea: справа на столбец уже (x1 − 1)', "return { x0: cx, x1: w - cx, h: FRAME_H };", "return { x0: cx, x1: w - cx - 1, h: FRAME_H };", LT + EF),
+  (PL, 'lockResize: прижим к w (не w − 1)', "s.x = Math.min(w - 1, Math.max(0, s.x + d));", "s.x = Math.min(w, Math.max(0, s.x + d));", LT + EF),
+  (PL, 'lockUp: захват проверяется до забранного (порядок)', "  if (s.swallow.delete(button)) return 'swallow';\n  return s.locked ? 'virtual' : 'plain';", "  if (s.locked) return 'virtual';\n  if (s.swallow.delete(button)) return 'swallow';\n  return 'plain';", LT + EF),
+  (PL, 'lockLost: и выход из полного экрана снимает флаг захвата', "  if (kind === 'lock') s.locked = false;\n  else if (s.byFs)", "  s.locked = false;\n  if (kind === 'fs' && s.byFs)", LT + EF),
+  (PK, 'отпускание забирается всегда', "export const pageKeyUp = (s: PageKeys, e: { code: string }): boolean => s.held.delete(e.code);", "export const pageKeyUp = (s: PageKeys, e: { code: string }): boolean => (s.held.delete(e.code), true);", KT + EF),
+  (PK, 'удержанная — после проверки сочетания (порядок)', "  if (s.held.has(e.code)) return 'swallow';\n  if (e.key !== 'Enter' || !e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return null;", "  if (e.key !== 'Enter' || !e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return null;\n  if (s.held.has(e.code)) return 'swallow';", KT + EF),
+  (MA, 'страница: высота canvas не ставится', "canvas.width = app.frameWidth(); canvas.height = SCREEN_H;", "canvas.width = app.frameWidth();", MX),
+  (MA, 'страница: ImageData не пересоздаётся', "        img = ctx.createImageData(canvas.width, SCREEN_H);\n", "", MX),
+  (MA, 'страница: показанный кадр не сбрасывается', "        shown = null; shownVersion = -1;\n", "", MX),
+  (MA, 'страница: курсор захвата — всегда по всему кадру', "lockArea(app.frameWidth(), app.layoutOf() === 'province')", "lockArea(app.frameWidth(), true)", EF + MX),
 ]
 # эквивалентные: номер → почему
 EQ: dict[int, str] = {
@@ -402,6 +449,12 @@ EQ: dict[int, str] = {
   160: 'patrolCell — то же (manCellUnder → screenToWorld: только x, y окна)',
   200: 'ordersAt — то же: окно для перевода точки экрана в мир (x, y), ширина не читается',
   37: 'движение в ту же точку: shellInput даёт ту же оболочку (точка та же, кнопки — по той же точке), журнал не растёт; версия кадра растёт и так (ширина в ключе)',
+  # кусок 5
+  326: 'сырая точка отброшенного отпускания: страница перед mouseup всегда шлёт mousemove в ту же точку (main.ts: mousemove по окну; под захватом — точка курсора, её двигает тоже mousemove) — сырая точка уже там',
+  330: 'лишний чёрный столбец слева затирает следующий же set той же строки (картинка пишется с row + cx после fill) — кадр тот же',
+  335: 'кадр 800: toScreen слоя center — clamp(x − 0, 0, 799), сырая точка из canvasPoint уже в [0, 800) — та же точка, syncPointer движения не шлёт',
+  345: 'столбец мира x = 0 всегда под землёй (paintProvince рисует после заливки) — проверено зондом: 96 кадров (map13/17/18/20 × W 1066/1300/1422 × ближний/дальний × левый/правый край × панель) — хэши мутанта = исходные',
+  360: 'смена canvas.width не трогает canvas.height (600 из play.html, классика его не меняет) — присваивание того же значения',
 }
 
 def git_clean() -> bool:
