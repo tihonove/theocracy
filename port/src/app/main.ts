@@ -2,13 +2,13 @@
 // Страница игры (play.html): файлы игры (тот же загрузчик, что у лаборатории) → AppSession → canvas 800×600 (этап 53, веб —
 // W×600 на всю высоту окна, web-mode.ts frameFit).
 // Только браузер (DOM, requestAnimationFrame): события мыши и клавиш → InputEvent, метка rAF → dt, кадр —
-// putImageData сменившихся строк (present.ts, этап 53), только если сменилась версия кадра (AppSession.frameVersion, этап 19) и пиксели. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
+// одним putImageData, только если сменилась версия кадра (AppSession.frameVersion, этап 19) и пиксели. Логика — в session.ts/shell.ts (их проходят тесты в node), эту страницу — Playwright.
 
 import { bootGameFiles, GAME_FILES_MODE } from '../lab/boot.ts';
 import { idbStore } from '../platform/idb.ts';
 import { memoryStore } from '../platform/store.ts';
 import { canvasPoint, keyCodeOf, qualifierOf, type InputEvent } from '../input/index.ts';
-import { SAVE_SLOTS, SCREEN_H, SCREEN_W } from '../view/index.ts';
+import { frameToRgba, SAVE_SLOTS, SCREEN_H, SCREEN_W } from '../view/index.ts';
 import { loadNormalize, provinceSummary, storedInStores, readSave, saveGame, withTitle, writeSave } from '../core/index.ts';
 import { AppSession, slotPath } from './session.ts';
 import { PLAY_MODULES, REGISTRY } from '../registry.ts';
@@ -16,7 +16,6 @@ import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { formatCdLine } from '../sound/index.ts';
-import { presentDiff, presentFirst, type Shown } from './present.ts';
 import { centerShift, frameFit, maxStepPx, modeOf, SCROLL } from './web-mode.ts';
 import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
 import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost,
@@ -26,6 +25,12 @@ const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.len
 
 const US_PER_MS = 1000; // число: мкс в мс (метка rAF — мс)
 const MAX_DT_US = 250000; // число: предел dt кадра (вкладка в фоне не должна давать скачок; своё — assumptions.md этапа 6)
+
+/** Тот же кадр (пиксели RGB565 по два в слове). */
+function samePixels(a: Uint32Array, b: Uint32Array): boolean {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
 
 async function main(): Promise<void> {
   // этап 22: музыка — источник по настройке сборки (server: /music/; user: IndexedDB + блок «Музыка» — и рядом с экраном загрузки
@@ -57,7 +62,7 @@ async function main(): Promise<void> {
   let fit = frameFit(SCREEN_W, SCREEN_H, app.mode.frame);
   let relayout = false; // пересчёт — в ближайшем кадре rAF (resize, fullscreenchange сыплют события)
   // рисовать заново: размер canvas и ImageData сменились (буфер canvas при смене width очищается)
-  let shown: Shown | null = null, shownVersion = -1;
+  let shown: Uint32Array | null = null, shownVersion = -1;
   // этап 53, кусок 4: захват курсора (pointer-lock.ts — логика; здесь только события браузера)
   const lk = createPointerLock();
   const layout = () => {
@@ -224,12 +229,12 @@ async function main(): Promise<void> {
     const v = app.frameVersion();
     if (v !== shownVersion) {
       shownVersion = v;
-      const f = app.render();
-      // этап 53, кусок 6 (кр. 10, present.ts): сравнение и перевод в RGBA — один проход, только сменившиеся пиксели; на canvas —
-      // только полоса сменившихся строк (dirty-rect putImageData); первый кадр (и после смены размера) — целиком
-      if (!shown) { shown = presentFirst(f, img.data); ctx.putImageData(img, 0, 0); } else {
-        const d = presentDiff(f, shown);
-        if (d) ctx.putImageData(img, 0, 0, 0, d.y0, f.width, d.y1 - d.y0);
+      const f = app.render(), px = new Uint32Array(f.px.buffer, f.px.byteOffset, f.px.length >> 1);
+      if (!shown || !samePixels(px, shown)) {
+        frameToRgba(f, img.data);
+        ctx.putImageData(img, 0, 0);
+        if (!shown) shown = new Uint32Array(px.length);
+        shown.set(px);
       }
     }
     const s = app.shell;
