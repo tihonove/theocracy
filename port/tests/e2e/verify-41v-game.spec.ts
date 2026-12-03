@@ -12,11 +12,14 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { loadGame, saveGame } from '../../src/core/index.ts';
+import { pollFrames, settled, slid, untilFrame, untilFrames, WALL_GUARD_MS } from './helpers/wait.ts';
 
 const WORK = process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work');
 const SPELLS = join(WORK, '41-verify-tails/v/spells');
 const SUN9 = join(WORK, '9-magic/spells/setup/sun/start.tsg');
 const W = 'window';
+/** Тайм-аут теста — страховка от зависания (ожидания — в кадрах провинции, helpers/wait.ts). */
+const TEST_MS = 2 * WALL_GUARD_MS;
 const WIN_Y = 30; // число: окно карты провинции — с y = 30
 const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
 const pt = async (page: Page, x: number, y: number) => {
@@ -42,6 +45,11 @@ const look = (page: Page) => ev<{ men: M[]; view: { x: number; y: number }; sel:
 const manPt = (m: { x: number; y: number }, v: { x: number; y: number }) => ({ x: m.x * 32 - (m.y & 1 ? 16 : 0) + 16 - v.x, y: m.y * 10 - v.y + WIN_Y - 12 });
 const cellPt = (x: number, y: number, v: { x: number; y: number }) => ({ x: x * 32 - (y & 1 ? 16 : 0) + 16 - v.x, y: y * 10 - v.y + WIN_Y });
 const JAGUAR = 2, PRIEST = 280, WILD = 8; // число: каста ягуара, номер жреца стартов этапа 9, племя диких
+// Этап 54: пределы ожиданий — в кадрах провинции (исход сцен — функция кадров, не часов): прежний предел в секундах × 12 кадров/с
+// (PROVINCE_FRAME_US — 83 333 мкс), то есть тот же, что был без нагрузки. Замер под нагрузкой (S54_FRAMES=1; part-b.md) — в скобках.
+const F_PRIEST_GONE = 360, F_JAG_FOLLOW = 1080; // число: 30 с, 90 с (замер 112, 90 кадров)
+const F_DEATH = 1800, F_WILD = 240; // число: 150 с, 20 с (замер 29 и 2 кадра; гибель — кадр ~338 сцены)
+const F_SUN4_TARGET = 240, F_SUN4_ATT = 720; // число: 20 с, 60 с (замер 0 и 74 кадра)
 
 async function loadAndEnter(page: Page, info: TestInfo, name: string, bytes: Uint8Array) {
   const file = info.outputPath(`${name}.tsg`);
@@ -61,6 +69,7 @@ async function loadAndEnter(page: Page, info: TestInfo, name: string, bytes: Uin
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов читаются из IndexedDB в очереди страницы — щелчок по пустому слоту пропадает
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
   await clickAt(page, 421, 352, 'right'); // 25 на карте Realm
@@ -72,7 +81,7 @@ async function loadAndEnter(page: Page, info: TestInfo, name: string, bytes: Uin
 async function sidePanel(page: Page) {
   if (await ev<boolean>(page, `!!(${W}).theo.shell.prov.panels.side.open`)) return;
   await page.keyboard.press('Space');
-  await page.waitForTimeout(1500);
+  await slid(page); // этап 54: выезд — 11 кадров провинции (src/app/side-slide.ts), а не 1500 мс
 }
 async function selectMan(page: Page, idx: number) {
   for (const [dx, dy] of [[0, 0], [0, -8], [0, 4], [-4, -14]]) {
@@ -91,14 +100,17 @@ const frameOf = (page: Page) => ev<number>(page, `(() => { const s = (${W}).theo
 async function castNature6(page: Page, atFrame = 0): Promise<M[] & { pressedAt?: number }> {
   await selectMan(page, PRIEST);
   await sidePanel(page);
-  if (atFrame) await expect.poll(() => frameOf(page), { intervals: [40], timeout: 60_000 }).toBeGreaterThanOrEqual(atFrame);
+  // этап 54: ожидания — в кадрах провинции (часы страницы — rAF, под нагрузкой кадров в секунду меньше; helpers/wait.ts)
+  if (atFrame) expect(await untilFrame(page, atFrame)).toBeGreaterThanOrEqual(atFrame);
   let pressedAt: number | undefined;
   for (let k = 0; k < 5 && !(await look(page)).spells.some(x => x.no === 24); k++) { // число: Nature6
     pressedAt ??= await frameOf(page);
     await page.keyboard.press('PageDown'); // кнопка 5 жреца — Nature6 (верховный)
-    await page.waitForTimeout(1500);
+    await untilFrames(page, 18); // число: прежние 1500 мс = 18 кадров провинции при 12 к/с (каст — в начале следующего кадра, труба)
   }
-  await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe === 0).length, { timeout: 60_000 }).toBeGreaterThan(6);
+  // ягуары — через 163 кадра после каста (stages/51-verify-tails-2/out/part-fix-e2e.md, «Доводка 2»)
+  expect(await pollFrames(page, async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe === 0).length, n => n > 6,
+    { what: 'ягуары Nature6 (> 6)', frames: 720 })).toBeGreaterThan(6); // число: 60 с × 12 (замер 164 кадра)
   await page.waitForTimeout(1000);
   return Object.assign((await look(page)).men.filter(m => m.caste === JAGUAR), { pressedAt });
 }
@@ -112,7 +124,7 @@ const scene = (n: string) => join(SPELLS, n, 'start.tsg');
 test.skip(!existsSync(scene('v41-jag-follow')), 'нет записей куска В (work/41-verify-tails/v)');
 
 test('кр. 12а: жрец уходит — ягуары Nature6 идут следом (племя 0)', async ({ page }, info) => {
-  test.setTimeout(300_000);
+  test.setTimeout(TEST_MS);
   const errors = pageErrors(page);
   await loadAndEnter(page, info, 'jag-follow', new Uint8Array(readFileSync(scene('v41-jag-follow'))));
   const j0 = await castNature6(page);
@@ -123,9 +135,10 @@ test('кр. 12а: жрец уходит — ягуары Nature6 идут сле
   expect(to.y).toBeGreaterThan(WIN_Y + 10);
   await selectMan(page, PRIEST);
   await clickAt(page, to.x, to.y, 'right');
-  await expect.poll(async () => (await look(page)).men.find(m => m.index === PRIEST)!.y, { timeout: 30_000 }).toBeLessThan(pr.y - 20);
+  expect(await pollFrames(page, async () => (await look(page)).men.find(m => m.index === PRIEST)!.y, y => y < pr.y - 20,
+    { what: 'жрец ушёл на 20 строк', frames: F_PRIEST_GONE })).toBeLessThan(pr.y - 20);
   const meanY = async () => { const j = (await look(page)).men.filter(m => m.caste === JAGUAR); return j.reduce((a, m) => a + m.y, 0) / j.length; };
-  await expect.poll(meanY, { timeout: 90_000 }).toBeLessThan(y0 - 10); // ягуары сместились вслед за жрецом
+  expect(await pollFrames(page, meanY, y => y < y0 - 10, { what: 'ягуары за жрецом', frames: F_JAG_FOLLOW })).toBeLessThan(y0 - 10); // ягуары сместились вслед за жрецом
   const j1 = (await look(page)).men.filter(m => m.caste === JAGUAR);
   expect(j1.every(m => m.tribe === 0)).toBe(true);
   await page.locator('#screen').screenshot({ path: info.outputPath('jag-follow.png') });
@@ -133,7 +146,7 @@ test('кр. 12а: жрец уходит — ягуары Nature6 идут сле
 });
 
 test('кр. 12а: жрец погиб — ягуары дичают (племя 8)', async ({ page }, info) => {
-  test.setTimeout(300_000);
+  test.setTimeout(TEST_MS);
   test.skip(!existsSync(SUN9), 'нет старта sun этапа 9');
   const errors = pageErrors(page);
   const s = loadGame(new Uint8Array(readFileSync(scene('v41-jag-wild'))));
@@ -162,17 +175,20 @@ test('кр. 12а: жрец погиб — ягуары дичают (племя 
   const { pressedAt } = await castNature6(page, CAST_AT);
   console.log(`pressedAt ${pressedAt}`);
   expect(pressedAt, 'кадр каста Nature6 вне окна сцены').toBeLessThanOrEqual(CAST_MAX);
-  await expect.poll(async () => (await look(page)).men.some(m => m.index === PRIEST), { timeout: 150_000 }).toBe(false); // жрец погиб: ИИ ведёт своего жреца, его Sun1 бьёт нашего
+  expect(await pollFrames(page, async () => (await look(page)).men.some(m => m.index === PRIEST), v => v === false,
+    { what: 'жрец погиб', frames: F_DEATH })).toBe(false); // жрец погиб: ИИ ведёт своего жреца, его Sun1 бьёт нашего
   expect((await look(page)).men.some(m => m.index === FOE && m.tribe !== SPAIN)).toBe(false); // враг не сдался (не перешёл к игроку)
-  await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe === WILD).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  expect(await pollFrames(page, async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe === WILD).length, n => n > 0,
+    { what: 'первый дикий ягуар', frames: F_WILD })).toBeGreaterThan(0);
   // каждый дичает на конце своего цикла анимации (FollowMaster — после анимации), не разом ✅ v41-jag-wild (кадры 478…481)
-  await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe !== WILD).length, { timeout: 20_000 }).toBe(0);
+  expect(await pollFrames(page, async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe !== WILD).length, n => n === 0,
+    { what: 'все ягуары дикие', frames: F_WILD })).toBe(0);
   await page.locator('#screen').screenshot({ path: info.outputPath('jag-wild.png') });
   expect(errors).toEqual([]);
 });
 
 test('кр. 13: Sun4 на подчинённого отряда — цель командир, ATT +25 всему отряду', async ({ page }, info) => {
-  test.setTimeout(300_000);
+  test.setTimeout(TEST_MS);
   test.skip(!existsSync(SUN9) || !existsSync(scene('v41-squad-sun4')), 'нет старта sun этапа 9');
   const errors = pageErrors(page);
   const s = loadGame(new Uint8Array(readFileSync(scene('v41-squad-sun4'))));
@@ -198,12 +214,14 @@ test('кр. 13: Sun4 на подчинённого отряда — цель к�
     const p = manPt(l.men.find(m => m.index === tgt.index)!, l.view);
     await clickAt(page, p.x + dx, p.y + dy, 'right');
     if ((await look(page)).spells.some(x => x.no === 4)) break; // число: Sun4
-    await page.waitForTimeout(500);
+    await untilFrames(page, 6); // число: прежние 500 мс = 6 кадров провинции (приказ — трубой, в начале следующего кадра)
     if ((await look(page)).spells.some(x => x.no === 4)) break;
     await page.keyboard.press('End');
   }
-  await expect.poll(async () => (await look(page)).spells.find(x => x.no === 4)?.target, { timeout: 20_000 }).toBe(280); // ✅ эталон: цель → командир
-  await expect.poll(async () => (await look(page)).men.filter(m => squad.some(q => q.index === m.index) && m.bonus[2] === 25).length, { timeout: 60_000 }).toBe(6); // число: ATT +25 (Sun4_ModifyAttack)
+  expect(await pollFrames(page, async () => (await look(page)).spells.find(x => x.no === 4)?.target, t => t === 280,
+    { what: 'цель Sun4', frames: F_SUN4_TARGET })).toBe(280); // ✅ эталон: цель → командир
+  expect(await pollFrames(page, async () => (await look(page)).men.filter(m => squad.some(q => q.index === m.index) && m.bonus[2] === 25).length, n => n === 6,
+    { what: 'ATT +25 отряду', frames: F_SUN4_ATT })).toBe(6); // число: ATT +25 (Sun4_ModifyAttack)
   await page.locator('#screen').screenshot({ path: info.outputPath('squad-sun4.png') });
   expect(errors).toEqual([]);
 });
