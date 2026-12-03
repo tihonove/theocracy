@@ -331,3 +331,7 @@
   берут ту же карту. ✅ кадр земли у пролома М11 = кадрам эталона d-wall (до/после), d-load. Тест `verify-41d-wall` «кадр».
 - 2026-12-02, от этапа 51 (кусок Т): `app/hover-help.ts` — подсказка и charinfo берут человека под курсором с видимостью (`manAtNear`, Man_IsVisibleToPlayer ≠ 2; было `manAt` — показывали людей в тумане) ✅ t-hover 36 точек; коммит a0a38c08. `app/magic-view.ts ufoSprites`, `app/lab-views.ts`, `app/session.ts` — видимость жреца для Stars2/Sun2 (41214186); `view/province/fog.ts`, `screen.ts` — вид берёт живой туман симуляции при совпавшем ключе, `fogKey` перенесён в `core/fog.ts` (5f2688bd).
 - 2026-12-02, от этапа 51 (кусок К, `stages/51-verify-tails-2/out/part-k-frames.md`): `app/wall-view.ts` (новый) — обрушение стены М11 (walldestruct.sp0, сложение), `app/magic-view.ts` — в `ufoSprites` после лодки (d17d60f1); `view/province/buildings.ts` — `Ghost.stage`, `ghostFiles(type, stage)`; `app/session.ts`, `app/tent-lab.ts` передают стадию (0c076761) ✅ кадры эталона Store1/Farm1.
+- 2026-12-03, от этапа 54-e2e-stable. `port/src/view/resources.ts`, `Resources.load` не помнит идущих загрузок: пока файл
+  грузится, каждый следующий кадр запрашивает его снова. В лаборатории (вид `play`, таймер «пуск» 83 мс) под нагрузкой —
+  до 11,6 тыс. одновременных запросов, `ERR_INSUFFICIENT_RESOURCES`, падение вкладки (`playthrough-lab:24`). Замеры и
+  проверенная правка (карта идущих загрузок, ~6 строк) — `stages/54-e2e-stable/out/part-a.md`.
