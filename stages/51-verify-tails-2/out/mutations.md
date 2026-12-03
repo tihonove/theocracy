@@ -1,7 +1,7 @@
 # Этап 51 — аудит мутаций правок `port/src` (куски Р, Т, К, Э)
 
 Критерий 3: на каждую правку поведения — тест, краснеющий при её откате. Аудитор (свежий контекст, без таблиц реализаторов)
-придумал **свои** 84 мутации к правкам `git diff 9b85d1d9..875ce0f6 -- port/src` (все 30 файлов: каждая изменённая функция).
+придумал **свои** 84 мутации (аудит 1; аудит 2 — ещё 40, раздел ниже) к правкам `git diff 9b85d1d9..875ce0f6 -- port/src` (все 30 файлов: каждая изменённая функция).
 Таблицы реализаторов — не повторены: [part-r-frame.md](part-r-frame.md) (M1–M17), [part-t-fog.md](part-t-fog.md),
 [part-k-frames.md](part-k-frames.md) (K1–K17), [part-e-emulate.md](part-e-emulate.md) (E1–E10). Кусок Я — вне аудита.
 
@@ -18,7 +18,8 @@
 | Т | core/step.ts (fogFrame, buildingMask), combat/fog.ts, core/fog.ts, economy/index.ts, view/province/screen.ts, magic/spells/*, app/magic-view.ts, app/hover-help.ts, app/session.ts, app/lab-views.ts | 58 | 32 | 18 (A6, C2–C6, D2, D6, D11–D13, V2, V3, F2, J1–J4) | 8 (A4, C7, D1, D3, D4, D14, D15, G12) |
 | К | missions/descr/m11.ts, missions/index.ts, sound/index.ts, app/magic-view.ts (стена), view/province/buildings.ts, app/panels/input.ts | 12 | 11 | 1 (L1) | 0 |
 | Э | realm/province.ts, combat/tactics-ops.ts | 4 | 3 | 0 | 1 (E4) |
-| **всего** | | **84** | **53** | **22** | **9** |
+| Я и доводка (аудит 2) | core/fog.ts, combat/{jaguar,fog,move,battle,frame,tactics-ops}.ts, realm/autobattle.ts, missions/descr/m03.ts | 40 | 17 | 18 | 5 |
+| **всего** | | **124** | **70** | **40** | **14** |
 
 Ожидания тестов-убийц — из кода оригинала и контрактов швов (`core/seams.ts`: «нет — true/false»), эталонных записей для
 них нет. Три сцены живого тумана (порядок кадра, край карты, перенос) найдены перебором мутант-против-порта; ожидаемая засветка
@@ -113,6 +114,83 @@ FUN_080750e0), а не эталон ❓.
 | J2 | `app/session.ts:859` | session.hoverHelp: без sight | verify-51t-hover, verify-51t-readers, hover-help, app-shell | выжил → **дыра**, убит: verify-51-mut-app (подсказка под курсором, AppSession.hoverHelp) |
 | J3 | `app/session.ts:1078` | session.screen: ufoSprites без sight | verify-51t-readers, verify-51t-lab, verify-51t-hover, app-shell | выжил → **дыра**, убит: verify-51-mut-app (Stars2 в кадре игры) |
 | J4 | `app/lab-views.ts:108` | lab-views: ufoSprites без sight | verify-51t-readers/lab/nodes, magic-stars, magic-sun, tails3-stars3 | выжил → **дыра**, убит: verify-51-mut-app (Stars2 в лаборатории) |
+
+## Аудит 2: кусок Я и доводка
+
+Правки `git diff 875ce0f6..21a8eb03 -- port/src` (кусок Я: `core/fog.ts fogNow`, `combat/fog.ts fogInput / frameOrder`,
+`combat/jaguar.ts jaguarUnseen`, `combat/move.ts tryStep → setInForest`, `missions/descr/m03.ts m3Unseen`; доводка Emulate:
+`core/seams.ts endFlag`, `combat/battle.ts battleLeaveEarly / battleEndFlag / statWindow`, `combat/frame.ts`, `combat/tactics-ops.ts`,
+`realm/autobattle.ts endFlag`). `dragonFoe` / правило 0x2b после 875ce0f6 не менялись; `core/placemen.ts`,
+`view/panels/province/hostiles.ts` — только комментарии. Аудитор — свежий контекст; таблицы реализаторов (Y1–Y15
+[part-ya-jaguars.md](part-ya-jaguars.md), M1–M8 [part-fix-e2e.md](part-fix-e2e.md)) не повторены.
+
+Как: временный worktree на 21a8eb03, мутант — замена строки (скрипт аудитора, вне репозитория), прогон относящихся тестов
+в **один** воркер (`verify-51ya-*`, `verify-41v-jaguar`, `verify-41g-m3`, `verify-41m`, `verify-51t-fog/livefog/readers`,
+`verify-51-mut`, `verify-41g-fog`, `province-fog`, `combat-move/formulas/fight` — для тумана и шага; `verify-51e-*`,
+`combat-capture`, `realm-autobattle`, `r51-frame`, `verify-51-mut`, `combat-fight`, `verify-41m` — для доводки), откат
+`git checkout`. Убийцы выживших — `port/tests/verify-51-mut2.test.ts`: зелёный без мутанта, красный на каждом своём (проверено
+поимённо); `tsc` чистый. Номера — Q (чтобы не путать с аудитом 1).
+
+| № | файл:строка (21a8eb03) | что изменено | тесты | итог |
+|---|---|---|---|---|
+| Q1 | `core/fog.ts:378` | fogNow: «сверен в этом кадре» `===` → `>=` (туман с кадром больше текущего — как есть) | туман, шаг | выжил → **дыра**: живой туман прошлого посещения (кадры с входа заново, `fogLive` не сбрасывается) читался бы как есть; убит: mut2 «fogNow: туман «из будущего»…» |
+| Q2 | `core/fog.ts:379` | fogNow: догонка `=== frame − 1` → `<=` | туман, шаг | выжил → **эквивалентен**: `fogSync` сам проверяет `prev.frame !== frame − 1` и тогда считает с нуля (`liveFogNew` с тем же порядком) — итог тот же |
+| Q3 | `core/fog.ts:379` | fogNow: догонка без порядка кадра (`allMen`) | туман, шаг | выжил → **дыра**: убит mut2 «fogNow(прошлый кадр, порядок кадра) = fogSync в порядке кадра; в порядке списков — иначе» (сцена трёх Store1 аудита 1, кадр 4: клетка 497 — 0 против 1) |
+| Q4 | `core/fog.ts:381` | fogNow: счёт с нуля без порядка кадра | туман, шаг | выжил → **эквивалентен**: при счёте с нуля только +1 (`place`, `see(…, 1)`, круги Nature1 n > 0) — засветка кольца включается один раз при первом касании и не гаснет, итог от порядка не зависит (порядок важен только при −1 — догонке) |
+| Q5 | `core/fog.ts:379` | fogNow: прошлый кадр — как есть, без догонки | туман, шаг | красный: verify-51ya-fog «t-fogwalk: fogNow посреди кадра догоняет…» |
+| Q6 | `combat/jaguar.ts:44` | jaguarUnseen: без проверки `kind === 'province'` | туман, шаг | красный: verify-41m «M39: … Man_Die» |
+| Q7 | `combat/jaguar.ts:44` | jaguarUnseen: кадр − 1 | туман, шаг | красный: verify-51ya-fog «сверен в этом же кадре — он; …» |
+| Q8 | `combat/jaguar.ts:45` | jaguarUnseen: сетка W ↔ H | туман, шаг | красный: verify-51ya-fog «живой туман прошлого кадра видит клетку ягуара…» |
+| Q9 | `combat/jaguar.ts:45` | jaguarUnseen: флаги карты → типы клеток людей (`c.g.type`) | туман, шаг | красный: verify-51ya-fog «маска следа — шов экономики…» |
+| Q10 | `combat/jaguar.ts:45` | jaguarUnseen: без `frameOrder(p)` | туман, шаг | выжил → **дыра**: убит mut2 «jaguarUnseen: дикий ягуар в клетке, которую порядок списков засветил бы, — не видит» |
+| Q11 | `combat/jaguar.ts:47` | jaguarUnseen: `=== SIGHT_NONE` → `!== SIGHT_SEEN` (засада = «не видит») | туман, шаг | выжил → **дыра**: убит mut2 «клетка видна, ягуар в засаде … код 1: жив» |
+| Q12 | `combat/jaguar.ts:45` | jaguarUnseen: игрок fogInput — 1 вместо `env.playerTribe` | туман, шаг | красный: verify-51ya-fog «живой туман прошлого кадра видит клетку ягуара…» |
+| Q13 | `combat/fog.ts:34` | fogInput: без кругов Nature1 | туман, шаг | красный: verify-41m «M46: … круг Nature1 … Man_Die нет» |
+| Q14 | `combat/fog.ts:29` | fogInput: лес — без `+ (c.y & 1)` | туман, шаг | красный: verify-51-mut «лес в последней клетке нечётной строки…» |
+| Q15 | `combat/fog.ts:30` | fogInput: радиус в лесу не меньше 0 | туман, шаг | красный: verify-51-mut «в лесу: trunc(обзор·40/100), не меньше 1…» |
+| Q16 | `combat/fog.ts:34` | fogInput: `FOG_BUILDING_VISION + 1` | туман, шаг | выжил → **дыра** (в тестах этапа свои постройки в живом тумане не светили): убит mut2 «fogFrame без людей = countFog с FOG_BUILDING_VISION» |
+| Q17 | `combat/fog.ts:27` | fogInput: без `CAP_VISION` | туман, шаг | красный: verify-51-mut «в лесу: trunc…; вне леса — обзор» |
+| Q18 | `combat/move.ts:209` | tryStep: `setInForest` и при `move = false` (проба шага) | туман, шаг | выжил → **дыра**: убит mut2 «лес впереди, проба: … в лесу 0, hideTime 0» |
+| Q19 | `combat/move.ts:212` | tryStep: `=== CELL_FOREST` → `>=` (болото 6, пустыня 7) | туман, шаг | выжил → **дыра**: убит mut2 «Step: «в лесу» — только клетка == 3» |
+| Q20 | `combat/move.ts:209` | tryStep: лес по клетке, которую человек покидает (до `moveInGrid`) | туман, шаг | красный: verify-51ya-jaguars ya-m2 |
+| Q21 | `combat/battle.ts:137` | battleLeaveEarly: племя 9 не пропускается | доводка | выжил → **дыра**: убит mut2 «племя 9 (предметы на карте) — не враг; племя 10 — враг» |
+| Q22 | `combat/battle.ts:140` | battleLeaveEarly: `statWindow(…, foes, mine)` | доводка | выжил → **дыра**: убит mut2 «враг погиб, счётчик боя не дошёл: игрок жив, врагов нет» |
+| Q23 | `combat/battle.ts:141` | battleLeaveEarly: без `statFrames := 50` | доводка | выжил (тест этапа звал его при счётчике 50) → в игре **эквивалентен** (выход в том же кадре, вход заново сбрасывает `pc.battle`), но FUN_081d85d0 ставит 50 — закреплено: mut2 «счётчик боя уже шёл (20) — снова 50» |
+| Q24 | `combat/battle.ts:141` | battleLeaveEarly: без `ending := 1` | доводка | красный: combat-capture «бой идёт: пересчёт владельца…, ending, счётчик 50, флаг выхода» |
+| Q25 | `combat/battle.ts:134` | battleLeaveEarly: без `recountOwner` | доводка | красный: то же (повтор M8 реализатора — замена вышла удалением) |
+| Q26 | `combat/battle.ts:137` | battleLeaveEarly: `anyAlive(list)` → `list` (мёртвые считаются) | доводка | выжил → **дыра**: убит mut2 «враг погиб…» |
+| Q27 | `combat/battle.ts:136` | battleLeaveEarly: без племени 10 | доводка | выжил → **дыра**: убит mut2 «племя 9 … — не враг; племя 10 — враг» |
+| Q28 | `combat/battle.ts:141` | battleLeaveEarly: без `endFlag := 1` | доводка | красный: combat-capture «бой идёт: …флаг выхода» |
+| Q29 | `combat/battle.ts:146` | battleEndFlag: нет состояния боя — флаг не ставить | доводка | выжил → в игре **эквивалентен** (к кнопкам окна выхода кадр боя уже был — состояние есть), но +0x40aad — поле cProvince, есть всегда — закреплено: mut2 «battleEndFlag до первого кадра…» |
+| Q30 | `combat/frame.ts:449` | frame: `leaveProvince` до `battleLeaveEarly` | доводка | выжил → **дыра**: уход (vslot2: AIMenToArmy и пр.) раньше окна итогов меняет «живые стороны» и счёт «после»; у FUN_080bb590 FUN_081d85d0 (0x80bbf4e) — до vslot +0x10; убит mut2 «окно итогов считается ДО ухода из провинции» |
+| Q31 | `combat/frame.ts:448` | frame: `battleLeaveEarly` и для не открытой провинции | доводка | выжил → **эквивалентен**: `combatFrame` зовёт только `core/step.ts` для открытой провинции (`sc.province`) — условие всегда истинно |
+| Q32 | `combat/tactics-ops.ts:124` | шов endFlag: ещё и `battleLeaveEarly` сразу (в Realm) | доводка | красный: verify-51e-emulate «e-lose, Emulate: команда — провинция ещё открыта; следующий кадр…» |
+| Q33 | `realm/autobattle.ts:256` | emulatedEscape: флаг только при отряде | доводка | выжил → **дыра**: убит mut2 «Escape: живых людей игрока нет (отряда нет) — флаг всё равно» |
+| Q34 | `realm/autobattle.ts:256` | emulatedEscape: флаг только при сильнейшем враге | доводка | выжил → **дыра**: убит mut2 «Escape: врагов-бойцов нет … — флаг всё равно» |
+| Q35 | `realm/autobattle.ts:208` | emulatedBattle: флаг только в ветке «отряд в город» | доводка | красный: verify-51e-emulate «e-lose, Emulate…» (mut2 «особая клетка / нет карты» — тоже) |
+| Q36 | `realm/autobattle.ts:210` | emulatedBattle: флаг только если кто-то выжил | доводка | выжил → **дыра**: убит mut2 «Emulate: бойцов нет ни у кого — флаг всё равно» |
+| Q37 | `missions/descr/m03.ts:39` | m3Unseen: кадр и при открытой другой провинции | туман, шаг | выжил → **эквивалентен**: `bodyOf` (missions/body.ts) — `null`, если провинция миссии не открыта, и m3Unseen возвращает «невидим» раньше тумана; ветка `Number.NaN` недостижима |
+| Q38 | `missions/descr/m03.ts:39` | m3Unseen: не открыта — кадр 0 вместо NaN | туман, шаг | выжил → **эквивалентен**: то же |
+| Q39 | `missions/descr/m03.ts:41` | m3Unseen: без кругов Nature1 | туман, шаг | красный: verify-41m «M66: враг … в круге Nature1 — видим» |
+| Q40 | `combat/battle.ts:134` | battleLeaveEarly: `recountOwner` после окна итогов (порядок) | доводка | выжил → **дыра**: убит mut2 «людей игрока нет: победа считается по владельцу ПОСЛЕ пересчёта» |
+
+Итог аудита 2: 40 мутаций, 17 красные сразу, 18 выживших — дыры, закрыты (`verify-51-mut2.test.ts`, 18 тестов; из них Q23 и Q29 —
+эквивалентны в игре, закреплены контрактом оригинала), 5 эквивалентны (Q2, Q4, Q31, Q37, Q38).
+
+### Замечания о порте (аудит 2)
+
+- 📖 Порядок в FUN_080bb590 (`_other/080b0000-080bffff.c`, после цикла кадров): `MissionList_OnLeaveProvince` (0x80bbedd) и
+  `MissionList_FinishDecided` (0x80bbef3) — **до** FUN_081ecab0 / FUN_081d85d0 (0x80bbeff / 0x80bbf4e), затем vslot +0x10.
+  Порт (`combat/frame.ts`) зовёт `battleLeaveEarly` до `leaveProvince`, а `missions.provinceLeave` — внутри него: окно итогов
+  считается **до** ухода миссий. Расходится, только если FinishDecided меняет людей / владельца открытой провинции в кадре
+  выхода по флагу; тестом не закреплено (поведение оригинала тут — по коду, не эталон) ❓.
+- ❓ Выход по флагу у порта — внутри кадра боя (`combat.provinceFrame`), до `magic.provinceFrame` / `missions.provinceFrame`
+  того же такта (`core/step.ts:311–313`); у оригинала флаг смотрится после всего `cProvince::Do`. Не правка этапа 51 (так с
+  этапа 26), отмечено для полноты.
+- ❓ `Province.fogLive` после выхода не сбрасывается, кадры при входе считаются с 0: если последний кадр прошлого посещения
+  совпадёт с кадром нового (0/1), `fogSync` / `fogNow` догонят старый туман вместо счёта с нуля. Догонка по номерам людей
+  сама выправляет круги, а постройки / сетка меняют `base` — практического расхождения не найдено.
+- Ветка `Number.NaN` в `m3Unseen` недостижима (Q37, Q38): мёртвый код, безвреден.
 
 ## Замечания о порте
 
