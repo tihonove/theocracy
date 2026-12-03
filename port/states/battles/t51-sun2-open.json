@@ -1,0 +1,13 @@
+{
+ "name": "t51/sun2-open",
+ "description": "Этап 51 (кусок Т): Кр. 13: Sun2 на себя, жрец на траве: огни рисуются (опорная). Смотреть: Load → 25 → выделить жреца №280, кнопка 1 — Sun2: огни видны.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-sun2-open && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-sun2-open/start.tsg",
+   "sha256": "566381dbda2a1523b41c497af3f5a9812267b0ad1c2d7f3f3fae744b4e584faa"
+  }
+ },
+ "prov": 25
+}

@@ -170,8 +170,9 @@
 
 <!-- ❓ в коде: начало (npm run gen:assumptions) -->
 - `port/src/core/fog.ts` — `// «3·обзор от своих» ❓. Теперь вид и миссии считают одним кодом; что откуда — шапка view/province/fog.ts (разбор этапов 6, 33).`
-- `port/src/core/fog.ts` — `// ❓ У оригинала счётчики меняются по событиям (шаг — снятие и постановка круга), порт считает сумму кругов по текущим местам:`
 - `port/src/core/fog.ts` — `/** Круги Nature1 — после людей ❓ порядок. */`
+- `port/src/core/fog.ts` — `*  трогаются); иначе — снятие старого и постановка нового (FUN_08075620 ±1). Порядок клеток внутри списка — обход таблицы ❓. */`
+- `port/src/core/fog.ts` — `* Пропущен кадр или сменились постройки/сетка/игрок — заново (liveFogNew). ❓ Порядок внутри кадра — люди, затем круги Nature1;`
 - `port/src/core/fog.ts` — `*  (её держит экономика); совпадает с маской +0x5c, если в прямоугольник не заходит след соседней постройки ❓ (как`
 - `port/src/core/query.ts` — `/** Ресурсы по индексу (structs.md, cBuilding+0x1a) 📖; 4, 5 = золото, нефрит ❓ (assumptions.md). */`
 - `port/src/core/save/codec.ts` — `/** cCollection<T>::Load мира (0x82db440 и др.): u32 count, u32 ❓, count × зарегистрированный объект. */`
@@ -229,6 +230,7 @@
 - `port/src/core/save/types.ts` — `fields: number[];            // 2 × u32 ❓`
 - `port/src/core/save/types.ts` — `provListTribe: number;       // u8 → +0x4c ❓`
 - `port/src/core/save/types.ts` — `/** cAIProvince (0x80537b0, 22 байта в потоке). Имена ❓ — по порядку полей объекта (structs.md). */`
+- `port/src/core/seams.ts` — `*  неё), этап 51: живой туман (core/fog.ts fogSync). Нет — по флагам карты (maskFromFlags ❓). */`
 - `port/src/core/seams.ts` — `/** Текущий обзор (Man_UpdateVision, cMan +0x84 ❓ имя) — база дальности cSpell::GetRange = 3·обзор − 3. */`
 - `port/src/core/seams.ts` — `*  (производство за игровые секунды), EatHealBirth (FUN_081db7e0), третий проход ❓. */`
 - `port/src/core/seams.ts` — `*  удаляются — деструкторы заклинаний), до экономики выхода ❓ порядок. Нет — ничего. Этап 9. */`
@@ -239,7 +241,7 @@
 - `port/src/core/step.ts` — `//        ai.provinceFrame — из кадра боя на шаге 14 (SimContext.provinceAi, этап 17; ❓ в порте раньше миссий).`
 - `port/src/core/step.ts` — `// осаде не отклоняется: время и так заперто осадой (кнопка в этот миг показана нажатой — оболочка шлёт 'resume') ❓.`
 - `port/src/core/step.ts` — `mods.magic.provinceLeave?.(s, p, ctx); // ChangeToRealMode жрецов и удаление ufoList: деструкторы заклинаний (этап 9) ❓ порядок`
-- `port/src/core/step.ts` — `*  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые). */`
+- `port/src/core/step.ts` — `*  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые).`
 - `port/src/core/step.ts` — `// боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)`
 - `port/states/built/ai-tactics.ts` — `const PCT = 100; // число: качество 100 %, если у племени нет записи ❓`
 - `port/states/built/ai-tactics.ts` — `*  cMan::cMan (manExtraOf), характеристики — Man_RecalcStats новичка с качеством племени ❓ (сытость, направление — раба). */`

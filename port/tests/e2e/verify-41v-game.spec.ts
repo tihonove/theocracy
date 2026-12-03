@@ -3,8 +3,8 @@
 // порта в node (подмостки, не правка порта):
 //  1) v41-jag-follow: Load → 25 → щелчок по верховному жрецу Природы, PageDown (Nature6) → 12 ягуаров; правый щелчок по
 //     земле на 16+ клеток выше — жрец уходит, ягуары идут следом (FollowMaster), племя 0.
-//  2) v41-jag-wild + жрец Солнца врага (племя 1) в 36 клетках, hp нашего жреца 60, врага 5000: Nature6 → ягуары; правый щелчок — жрец
-//     ИИ ведёт жреца врага, его Sun1 убивает нашего — ягуары дичают (племя 8).
+//  2) v41-jag-wild + жрец Солнца врага (испанцы, племя 6), hp нашего жреца 110, врага 300: Nature6 на кадре провинции ≥ 115 →
+//     ягуары; ИИ ведёт жреца врага, его третий Sun1 (кадр ~340) убивает нашего — ягуары дичают (племя 8). Почему так — ниже.
 //  3) v41-squad-sun4 + жрец Солнца (из старта sun этапа 9) у отряда этапа 8: щелчок по жрецу, End (Sun4), правый щелчок по
 //     подчинённому — цель → командир №280, ATT +25 всему отряду (как у эталона).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -84,16 +84,23 @@ async function selectMan(page: Page, idx: number) {
   }
   throw new Error(`не выделился ${idx}`);
 }
-async function castNature6(page: Page): Promise<M[]> {
+/** Кадр провинции (cProvince::Do с входа), вне провинции — −1. */
+const frameOf = (page: Page) => ev<number>(page, `(() => { const s = (${W}).theo.game.state.screen; return s.kind === 'province' ? s.frames : -1; })()`);
+/** Nature6 жрецом №280. `atFrame` — не раньше этого кадра провинции (исход сцены jag-wild зависит от кадра каста, не от часов);
+ *  возвращает и кадр нажатия. */
+async function castNature6(page: Page, atFrame = 0): Promise<M[] & { pressedAt?: number }> {
   await selectMan(page, PRIEST);
   await sidePanel(page);
+  if (atFrame) await expect.poll(() => frameOf(page), { intervals: [40], timeout: 60_000 }).toBeGreaterThanOrEqual(atFrame);
+  let pressedAt: number | undefined;
   for (let k = 0; k < 5 && !(await look(page)).spells.some(x => x.no === 24); k++) { // число: Nature6
+    pressedAt ??= await frameOf(page);
     await page.keyboard.press('PageDown'); // кнопка 5 жреца — Nature6 (верховный)
     await page.waitForTimeout(1500);
   }
   await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe === 0).length, { timeout: 60_000 }).toBeGreaterThan(6);
   await page.waitForTimeout(1000);
-  return (await look(page)).men.filter(m => m.caste === JAGUAR);
+  return Object.assign((await look(page)).men.filter(m => m.caste === JAGUAR), { pressedAt });
 }
 const pageErrors = (page: Page) => {
   const e: string[] = [];
@@ -131,20 +138,32 @@ test('кр. 12а: жрец погиб — ягуары дичают (племя 
   const errors = pageErrors(page);
   const s = loadGame(new Uint8Array(readFileSync(scene('v41-jag-wild'))));
   const sun = loadGame(new Uint8Array(readFileSync(SUN9)));
-  const FOE = 1999; // число: свободный номер
-  { // подмостки: hp жреца 60; жрец Солнца (№280 старта sun этапа 9) — врагом (племя 1) в 36 клетках выше: охрана Sun1 бьёт с 16
+  const FOE = 1999, SPAIN = 6; // число: свободный номер; племя испанцев
+  // Подмостки. Исход — функция кадра провинции, на котором пришёл каст (тот же ввод в тот же кадр — тот же бой; кадр ввода от
+  // настенных часов не зависит только так), разбор — stages/51-verify-tails-2/out/part-fix-e2e.md, «Доводка 2»:
+  //  • враг — испанцы: одинокий жрец племени 1 сдавался (cProvince::Do шаг 16, combat/battle.ts surrenderLoser: 12 ягуаров —
+  //    перевес R ≥ 20 у «сильного» врага), как только ягуары появлялись раньше гибели нашего жреца; испанцы не сдаются;
+  //  • Sun1 жреца ИИ (45 hp за удар) идёт по своему таймеру с кадра входа: ~162, ~246, ~338; hp 110 — гибель от третьего;
+  //  • ягуары появляются через 163 кадра после каста и убивают врага (hp 300 — STAT_CAP) за ~80…100 кадров: каст на кадре
+  //    101…177 — ягуары есть до гибели жреца, враг жив, все 12 дичают (сеанс порта в node, каждый кадр каста 100…180); нажатие
+  //    не раньше кадра 115 (каст — в следующем кадре), не позже 170.
+  const CAST_AT = 115, CAST_MAX = 170; // число: окно кадра нажатия (см. выше)
+  {
     const p = s.save.game.realm.provinces.items[25]; // число: провинция 25
     const pr = p.men[0].singles.find(m => m.index === PRIEST)!;
-    pr.cur[0] = 60; // число: hp — переживает первые удары, гибнет, когда ягуары уже есть
+    pr.cur[0] = 110; // число: hp — гибель от третьего Sun1
     const e = Object.assign(structuredClone(sun.save.game.realm.provinces.items[25].men[0].singles.find(m => m.index === PRIEST)!),
-      { index: FOE, tribe: 1, x: pr.x, y: pr.y - 72 }); // число: 72 строки — 36 клеток
-    e.unk1a0 = ((e.unk1a0 & 0xffff0000) | 2) >>> 0; // число: бит племени 1
-    e.cur[0] = e.max[0] = 5000; // число: ягуары его не скоро убьют
-    (p.men[1] ??= { groups: [], singles: [] }).singles.push(e);
+      { index: FOE, tribe: SPAIN, x: pr.x, y: pr.y - 72 }); // число: 72 строки — 36 клеток (ИИ при входе ставит его сам)
+    e.unk1a0 = ((e.unk1a0 & 0xffff0000) | (1 << SPAIN)) >>> 0; // бит племени
+    e.bonus[0] = e.cur[0] = e.max[0] = 300; // число: hp 300 (STAT_CAP; max пересчитывается при входе — без прибавки было бы 90)
+    (p.men[SPAIN] ??= { groups: [], singles: [] }).singles.push(e);
   }
   await loadAndEnter(page, info, 'jag-wild', saveGame(s));
-  await castNature6(page);
+  const { pressedAt } = await castNature6(page, CAST_AT);
+  console.log(`pressedAt ${pressedAt}`);
+  expect(pressedAt, 'кадр каста Nature6 вне окна сцены').toBeLessThanOrEqual(CAST_MAX);
   await expect.poll(async () => (await look(page)).men.some(m => m.index === PRIEST), { timeout: 150_000 }).toBe(false); // жрец погиб: ИИ ведёт своего жреца, его Sun1 бьёт нашего
+  expect((await look(page)).men.some(m => m.index === FOE && m.tribe !== SPAIN)).toBe(false); // враг не сдался (не перешёл к игроку)
   await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe === WILD).length, { timeout: 20_000 }).toBeGreaterThan(0);
   // каждый дичает на конце своего цикла анимации (FollowMaster — после анимации), не разом ✅ v41-jag-wild (кадры 478…481)
   await expect.poll(async () => (await look(page)).men.filter(m => m.caste === JAGUAR && m.tribe !== WILD).length, { timeout: 20_000 }).toBe(0);

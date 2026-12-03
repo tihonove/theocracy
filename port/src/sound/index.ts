@@ -380,7 +380,9 @@ export function originalSound(o: SoundOptions = {}): Sound {
         if (e.type === 'leftProvince') leave(s, e.province);
         break;
       }
-      case 'wallDestroyed': byCall('wallDestroyed'); break;
+      // звук 0x1c — конструктор cWallDestruct (0x82156c2): М11 — при создании (за 10 кадров до тайлов), М12 Start — с тайлами (этап 51)
+      case 'wallUfoCreated': byCall('wallDestroyed'); break;
+      case 'wallDestroyed': if (!e.animated) byCall('wallDestroyed'); break;
       case 'manSound': manSound(e); break;
       case 'manBlind': blind(e); break;
       case 'teamSound': teamSound(s, e); break; // этап 32: команды строя 0x2f / 0x31 / 0x32

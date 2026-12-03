@@ -1,0 +1,13 @@
+{
+ "name": "t51/sun2-forest",
+ "description": "Этап 51 (кусок Т): Кр. 13: Sun2 на себя, жрец в лесу: огни не рисуются?. Смотреть: Load → 25 → выделить жреца №280 (в лесу), кнопка 1 — Sun2: огней не видно.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-sun2-forest && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-sun2-forest/start.tsg",
+   "sha256": "adf945395da7a7840703246f01a99db754db2323583d0cb9b6e9e215d400c7aa"
+  }
+ },
+ "prov": 25
+}

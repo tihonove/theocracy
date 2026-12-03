@@ -1,0 +1,16 @@
+{
+ "name": "r51/b-m8-frame",
+ "description": "Этап 51 (кусок Р, критерий 9): рамка края мира — вход в 11 при М8 (сцена b-m8 этапа 41). М8 держит бой (MissionList_AnyKeepsBattle) → hostilesPresent → edgeMargin = 0: вход без рамки, misi008 встаёт 60 из 60 (у эталона и в клетках «рамки» (73,81), (41,138), (40,148)…), герой М8 после колец — (51,134). X — before.tsg эталона (правый щелчок по 11 на карте Realm), after — after.tsg (герой перенесён ReplaceToSmallMap в (60,141)).",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/41-verify-tails/src/b_oracle.py b-m8 && python3 -I stages/41-verify-tails/src/b_oracle.py lab b-m8 && python3 -I stages/51-verify-tails-2/src/r_records.py",
+ "files": {
+  "X": {
+   "file": "41-verify-tails/b/scenes/b-m8/before.tsg",
+   "sha256": "78d64c85bfc50f73425f8e1e3f9b4deb65c4e8435797e73161fcdd0f196db01d"
+  },
+  "after": {
+   "file": "41-verify-tails/b/scenes/b-m8/after.tsg",
+   "sha256": "244a7b9d6028a8da8f62f2b90ee8efde80a6c8866dbe3f5e8345618646420d2f"
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "name": "ya51/m2",
+ "description": "Этап 51 (кусок Я): М2 выполнена: вход в 26 — ягуар отряда хозяина ягуаров послан один далеко: дальше 15 клеток FollowMaster (ветка отряда) отзывает его к хозяину; хозяин уходит — ягуары следом. Смотреть: Load → 26 → щелчок по хозяину ягуаров, правый щелчок далеко — хозяин уходит, его ягуары идут следом (держатся в 15 клетках).",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/ya_oracle.py run ya-m2 && python3 -I stages/51-verify-tails-2/src/ya_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/ya/spells/ya-m2/start.tsg",
+   "sha256": "5467aaf29434f9f8a4930096634daf6d55b213499a1deaa357644fc35d767e5c"
+  }
+ },
+ "prov": 26
+}

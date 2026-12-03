@@ -160,3 +160,5 @@
   Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) (флаг 1 📖 0x81eb329, 0x81eb348, 0x81eb1f0) — порт передавал без флага
   (без понижения); `province.ts transferTribeFlag`. Эталоном не сверено (в записях автобоя побеждённые гибнут все) ❓.
   Тест `tests/verify-41d-units.test.ts` «автобой Emulate».
+- 2026-12-02, от этапа 51 (кусок Э, `stages/51-verify-tails-2/out/part-e-emulate.md`): `realm/province.ts transferTribeFlag` — открытая провинция (Emulate жмут изнутри) → шов боя `BattleOps.transferTribeMen` с флагом (понижение «до упора»); нет шва — как было. `realm/autobattle.ts` — только комментарий. Автобой с флагом 1 📖 → ✅ e-win, e-lose. Коммит ad4fcecf. Escape и третьи племена при поражении — 📖.
+- 2026-12-03, от этапа 51 (доводка, `stages/51-verify-tails-2/out/part-fix-e2e.md`): после Emulate / Escape открытая провинция покидается по флагу выхода `+0x40aad` (Province_EmulatedBattle 0x81eb450, Province_EmulatedEscape 0x81eb0f0 📖; журнал эталона e-win / e-lose ✅): шов `BattleOps.endFlag`, `combat/battle.ts battleEndFlag / battleLeaveEarly`, `combat/frame.ts`, `realm/autobattle.ts`. Коммит 4d4a32c9.

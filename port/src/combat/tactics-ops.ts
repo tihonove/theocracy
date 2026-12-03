@@ -4,12 +4,13 @@
 // Пометки: ✅ эталон / 📖 код / ❓ предположение.
 
 import { subcellBits, type BattleOps, type Building, type GameState, type Man, type ManCell, type SimContext } from '../core/index.ts';
-import { changeOwnerMen, cloneAsCaste, demoteOf } from './capture.ts';
+import { changeOwnerMen, cloneAsCaste, demoteOf, transferTribe } from './capture.ts';
 import { isFighter } from './formulas.ts';
 import { BUILDING_FLAG, footprintOf, gridFor, inMap, manAt, mapIndex, NO_POS, passable, removeFromGrid, step as stepCell } from './grid.ts';
 import { CMD, pushAside } from './orders.ts';
 import { DOING, fightOf, liveOf, MODE, provLive, type UserCmd } from './live.ts';
 import { bodyOf } from './cast.ts';
+import { battleEndFlag } from './battle.ts';
 import { buildingAccepts } from './stay.ts';
 import { enterBuilding as enterInFrame } from './move.ts';
 import { canRetaliate, isCaster } from './fight.ts';
@@ -119,6 +120,8 @@ export function battleOps(s: GameState, province: number, ctx: SimContext): Batt
       return n;
     },
     changeOwnerMen: (to: number, chain: boolean) => changeOwnerMen(c, to, chain),
+    transferTribeMen: (from: number, to: number, chain: boolean) => transferTribe(c, from, to, chain),
+    endFlag: () => battleEndFlag(c),
     addInferior: (leader: Man, m: Man) => addInferior(c, leader, m, true),
     removeFromTeam: (m: Man) => removeFromTeam(c, m),
     leaderOf: (m: Man) => c.leaderOf(m),

@@ -2,7 +2,7 @@
 // TransferTribe / ChangeOwner с флагом 1 (stages/41-verify-tails/out/part-d-wall.md).
 import { describe, expect, it } from 'vitest';
 import { createManObject, loadGame, manIndexAllocator, rngInit, type GameEvent, type GameState, type Man } from '../src/core/index.ts';
-import { ITEM, M, descrOf, liveMission, liveOf, mctx as slot } from '../src/missions/index.ts';
+import { ITEM, M, descrOf, liveMission, mctx as slot } from '../src/missions/index.ts';
 import { WALL_DOWN } from '../src/missions/descr/m11.ts';
 import { C, emulatedBattle, realmCtx } from '../src/realm/index.ts';
 import { mctx, selap, start } from './lib/missions.ts';
@@ -65,7 +65,7 @@ describe.skipIf(!hasDScene('d-load'))('правки карты открытой 
     s.mapEdits = { province: PROV, cells: [...WALL_DOWN] };
     apply(s, [{ type: 'enterProvince', province: PROV }], w, mods);
     expect(s.mapEdits ?? null).toBeNull();
-    expect(liveOf(s, P).wallUfo ?? null).toBeNull();
+    expect(s.save.game.realm.provinces.items[PROV].wallUfo ?? null).toBeNull();
   });
 });
 

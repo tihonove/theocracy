@@ -19,7 +19,7 @@ import { MODES, type ModeId, type ViewMode } from './web-mode.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
-import { LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
+import { ghostStage, LIMIT_FOCUS, panelsIdle, panelUi, placingCamp } from './panels.ts';
 import { pressedOf } from '../input/index.ts';
 import { LETTER_BUTTON, PROPHECY_TRIBE } from '../view/province/index.ts';
 import { menOf, readGameSettings, readSave, writeGameSettings, type Man, type Province, type UiSound } from '../core/index.ts';
@@ -855,7 +855,7 @@ export class AppSession {
     if (!this.game || !c || !p || i === null || this.shell.screen !== 'game' || this.shell.team) return;
     const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null; // этап 50: кадр — после разбора трубы, выделение исполнено
     const sc = screenOf(this.game.state, i);
-    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
+    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana }, this.shell.pointer); // этап 51: +0x40e44 — только видимые
     this.charinfo = charinfoStep(this.charinfo, one, hovered);
   }
 
@@ -866,7 +866,7 @@ export class AppSession {
     if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info || this.shell.team) return undefined;
     const sc = screenOf(this.game.state, i), pc = this.panelCtx();
     const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
-    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana, mapEdits: sc.mapEdits };
+    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits: sc.mapEdits }; // этап 51: sight — GetHelpText берёт +0x40e44
     return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer,
       top ? { panel: top, ctx: windowCtx(this.res) } : null);
   }
@@ -1040,7 +1040,7 @@ export class AppSession {
     if (entered) return;
     const state = this.game.state;
     this.pending = this.pending.then(async () => {
-      await this.res.load([...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl) : [])]);
+      await this.res.load([...screenFiles(screenOf(state, i).province), ...(pl !== null ? ghostFiles(pl, ghostStage(pl)) : [])]);
       await this.res.load(provincePanelFiles({ state, province: i, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels));
     });
@@ -1067,7 +1067,7 @@ export class AppSession {
     const win = mapWindow(c.panel, c.slide?.off), p = this.shell.pointer;
     if (p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
     const cell = ghostCell(pn.placing, p, c.view, win, c.viewId);
-    return { type: pn.placing, tribe: playerTribeOf(g.state), ...cell, ok: this.placeErrorAt(pn.placing, cell) === 0 };
+    return { type: pn.placing, tribe: playerTribeOf(g.state), ...cell, ok: this.placeErrorAt(pn.placing, cell) === 0, stage: ghostStage(pn.placing) };
   }
 
   /** Экран провинции для вида (null — провинция не открыта или её файлы ещё грузятся). */
@@ -1085,7 +1085,7 @@ export class AppSession {
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
     return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
       bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
-      people: { ...sc.people, selected: new Set(this.shownProv(c).selectedMen), pose: combatPose, sight: this.sightOf(sc) }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
+      people: { ...sc.people, selected: new Set(this.shownProv(c).selectedMen), pose: combatPose, sight: this.sightOf(sc) }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province, undefined, this.sightOf(sc)), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
 
   /** Этап 32, кусок Б: окно построений TeamHandler (FUN_08180230 — свой экран): вид и строка полосы под курсором. */

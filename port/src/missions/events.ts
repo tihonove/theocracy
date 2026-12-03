@@ -42,8 +42,12 @@ declare module '../core/command.ts' {
      *  в порте нет ❓ (assumptions.md, «Не реализовано»). */
     missionDragon: { province: number; action: 'spawn' | 'toCave'; x: number; y: number };
     /** Стена М11/М12 разрушена (FUN_08215c30: тайлы (0x28,0x5f), (0x28,0x60) → 0x19e, (0x29,0x61)); animated — cWallDestruct
-     *  (walldestruct.sp0) после ключа, иначе сразу (Start М12). Карта провинции в порте статическая — тайлы меняет вид ❓. */
+     *  (walldestruct.sp0) после ключа, иначе сразу (Start М12). Карта — правки GameState.mapEdits (этап 41). */
     wallDestroyed: { province: number; animated: boolean };
+    /** new cWallDestruct в ufoList открытой провинции (М11 Check 0x821e130 — ключ у стены): конструктор 0x8215670 зовёт звук
+     *  0x1c (FUN_081a3000) — за 10 кадров до FUN_08215c30 (этап 51). У М12 Start конструктор и FUN_08215c30 — разом
+     *  (wallDestroyed с animated = false). */
+    wallUfoCreated: { province: number };
     /** Кольцо внесено в дом колец М8 (cBld_Ring::vslot51 0x8295d10): половины 0x18, 0x19 → cMI_RingTogether. */
     ringsJoined: { province: number; man: number };
   }

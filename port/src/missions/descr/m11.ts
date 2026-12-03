@@ -1,5 +1,5 @@
 // М11 The Mountain Fortress — cMission_TheWall, провинция 2 📖 formulas.md §2.11.
-import { COMPLETE, INITIALIZED, M, RESULT, TRIBES, liveMission, liveOf } from '../handler.ts';
+import { COMPLETE, INITIALIZED, M, RESULT, TRIBES } from '../handler.ts';
 import { alive } from '../people.ts';
 import { CASTE, ITEM, dropItem, manByIndex, menIn, placeHero, placeManCfg } from '../body.ts';
 import { BASE, activate, briefing, changeOwner, failOnLeave, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
@@ -51,16 +51,48 @@ export function wallDown(c: { s: MCtx['s']; P: MCtx['P']; ctx: MCtx['ctx'] }, pr
   c.ctx.emit({ type: 'wallDestroyed', province: prov, animated });
 }
 
+/** cWallDestruct (vtable 0x83a8be0, 0x1c байт) — объект ufoList открытой провинции (prov vslot +0x9c — в хвост ufoList); в .tsg
+ *  его нет (cProvince::Save не трогает ufoList 📖, anim-ufo.md этапа 25): живое состояние, как лодка cPunt (Province.punts).
+ *  +0x14/+0x18 — точка мира (конструктор 0x8215670 из DAT_08660ca0/ca4 = (0xecf, 0xb21) — статический инициализатор
+ *  cMission_WallChecker.c 📖), +0x10 — счётчик кадров (0 — конструктор), он же кадр walldestruct.sp0 (vslot3 0x8215700). */
+export interface WallUfo { x: number; y: number; counter: number }
+
+declare module '../../core/save/types.ts' {
+  interface Province {
+    /** cWallDestruct в ufoList открытой провинции (М11, этап 51) — живое состояние, в .tsg нет; рисует вид (app/wall-view.ts). */
+    wallUfo?: WallUfo | null;
+  }
+}
+
+/** Точка cWallDestruct (DAT_08660ca0 = 0xecf, DAT_08660ca4 = 0xb21 — cMission_WallChecker.c, статический инициализатор) 📖. */
+export const WALL_UFO_AT = { x: 0xecf, y: 0xb21 }; // число: DAT_08660ca0/ca4
+/** Число кадров data/8/walldestruct.sp0 (cData_AnimBitmap DAT_08662f40, +0x38 = DAT_08662f78) — файл игры ✅ (тест
+ *  verify-51k-wall читает файл). vslot2: счётчик < кадров − 1 → +1, иначе объект снимается. */
+export const WALL_UFO_FRAMES = 32; // число: кадров в walldestruct.sp0 (DAT_08662f78)
+
 /** Шаг ufoList открытой провинции (cProvince::Do, до проверки миссий — шаг 13) для cWallDestruct (vslot2 0x8215b00): счётчик
- *  +0x10 = 10 на входе — FUN_08215c30 (тайлы стены); счётчик < длины анимации − 1 — +1. Создан в Check кадра F — первый шаг
- *  в кадре F + 1, тайлы — в кадре F + 11 ✅ этап 41 b-m11w (М12 видит проход на 2 кадра позже, чем при «10 проверках»).
- *  Длина анимации walldestruct.sp0 (DAT_08662f78) не читается — объект снимается после FUN_08215c30 ❓. Не зависит от того,
- *  кончилась ли М11 (у оригинала объект живёт в ufoList, не в миссии). */
+ *  +0x10 = 10 на входе — FUN_08215c30 (тайлы стены); счётчик < DAT_08662f78 − 1 — +1 (кадр на экране), иначе vslot2 даёт 1 —
+ *  объект снимается со списка 📖. Создан в Check кадра F (кадр анимации 0 — на экране в F) — первый шаг в F + 1, тайлы — в
+ *  F + 11 ✅ этап 41 b-m11w; последний кадр 31 — на экране в F + 31, в F + 32 объекта нет. До этапа 51 порт снимал объект
+ *  после FUN_08215c30 и не рисовал. Не зависит от того, кончилась ли М11 (объект живёт в ufoList, не в миссии). */
 export function wallUfoFrame(c: { s: MCtx['s']; P: MCtx['P']; ctx: MCtx['ctx'] }, prov: number): void {
-  const live = liveOf(c.s, c.P), u = live.wallUfo;
-  if (!u || u.province !== prov) return;
-  if (u.counter === WALL_FIRE_COUNTER) { live.wallUfo = null; wallDown(c, prov, true); return; }
-  u.counter++;
+  const p = c.s.save.game.realm.provinces.items[prov], u = p?.wallUfo;
+  if (!p || !u) return;
+  if (u.counter === WALL_FIRE_COUNTER) wallDown(c, prov, true);
+  if (u.counter < WALL_UFO_FRAMES - 1) u.counter++;
+  else p.wallUfo = null;
+}
+
+/** cProvince::vslot2 0x81c9110 (выход): ufoList освобождается — cWallDestruct тоже 📖. */
+export function wallUfoLeave(s: MCtx['s'], prov: number): void {
+  const p = s.save.game.realm.provinces.items[prov];
+  if (p) delete p.wallUfo;
+}
+
+/** new cWallDestruct (Check 0x821e130 / vslot11 0x821e980): в хвост ufoList; конструктор — звук 0x1c (FUN_081a3000) 📖. */
+function wallUfoCreate(c: MCtx): void {
+  province(c).wallUfo = { x: WALL_UFO_AT.x, y: WALL_UFO_AT.y, counter: 0 };
+  c.ctx.emit({ type: 'wallUfoCreated', province: c.prov });
 }
 
 /** Список отмеченных: мёртвые — вон, +0x70 −1. */
@@ -96,7 +128,7 @@ export const m11: MissionDescr = {
     if (c.m.flags[INITIALIZED] === 0) return RESULT.fail;
     let r: number = noPlayerMen(c) ? RESULT.fail : RESULT.none;
     // ключ у стены — new cWallDestruct (счётчик 0) в ufoList провинции (prov vslot +0x9c), +0x7c := 1; тайлы меняет он сам
-    if (c.live.sub.wallDown !== 1 && keyAtWall(c)) { c.live.sub.wallDown = 1; liveOf(c.s, c.P).wallUfo = { province: c.prov, counter: 0 }; }
+    if (c.live.sub.wallDown !== 1 && keyAtWall(c)) { c.live.sub.wallDown = 1; wallUfoCreate(c); }
     captureTargets(c);
     if (targetsLeft(c) === 0 && markedLeft(c) === 0) r = RESULT.success;
     return r;

@@ -6,7 +6,7 @@
 import { IS_LEADER_CASTE, rndScaled, type Building, type GameEvent, type GameState, type Man, type Params, type Province, type RngState, type SpellBody, type SpellCaster } from '../core/index.ts';
 import type { ItemWorld } from './items.ts';
 import { MAN_ANIMS, type ManAnim } from './anims.gen.ts';
-import { isAlive, type CombatEnv, type Fighter } from './fighter.ts';
+import { isAlive, setInForest, type CombatEnv, type Fighter } from './fighter.ts';
 import { isFighter, terrainSpeed, updateSpeed } from './formulas.ts';
 import {
   CELL_FOREST, NO_DIR, inFootprintOf, inMen, manAt, passable, manToMapCell, menIndex, moveInGrid, removeFromGrid, freeCell, step,
@@ -75,6 +75,8 @@ export interface MoveCtx {
   /** cBuilding::GetLeavingPos FUN_081b4360 (шов SimContext.leavingPos, экономика; этап 50): место выхода из постройки по местам
    *  выхода её типа; null — места нет. Нет шва — orders.ts leaveBuilding ищет место сам. */
   leavingPos?(b: Building, m: Man, push?: (at: { x: number; y: number }, dir: number) => void): { x: number; y: number } | null;
+  /** Маска следа постройки (+0x5c; шов SimContext.buildingMask, экономика) — вход живого тумана (fog.ts fogInput; этап 51). */
+  buildingMask?(b: Building): readonly number[];
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {
@@ -205,7 +207,9 @@ export function tryStep(c: MoveCtx, m: Man, move = true): boolean {
   if (freeCell(c.g, n.x, n.y)) {
     if (move) {
       moveInGrid(c.g, m, n);
-      lv.rt.inForest = c.g.type[menIndex(c.g, n.x, n.y)] === CELL_FOREST ? 1 : 0;
+      // cProvince::vslot34 Step 0x81d20c0: +0xe8 := клетка карты == 3, и в лесу при hideTime = 0 (не каста 5) — hideTime := 1
+      // (этап 51, кусок Я: ✅ ya-m2 — хозяин и ягуары, входя в лес, «прячутся» в том же кадре)
+      setInForest(fighterFor(c, m), c.g.type[menIndex(c.g, n.x, n.y)] === CELL_FOREST);
     }
     return true;
   }

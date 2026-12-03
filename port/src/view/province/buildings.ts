@@ -120,21 +120,24 @@ export function animRects(res: Resources, b: Building, view: Pt, win: Rect): Rec
  *  FUN_081afeb0 из cVOProvince::Notify 0xc5): тип, племя игрока (+0x3c), клетка под курсором (FUN_081dcb50 — app), годно ли
  *  место (vtable+0x1c = cBuilding::vslot5 0x81b3900 — код места 0; считает app по экономике). Стадия +0xa8 — 0 (конструктор
  *  cBuilding::cBuilding 0x81b4db0 и cBld_Tent). */
-export interface Ghost { type: number; tribe: number; x: number; y: number; ok: boolean }
+/** `stage` — стадия картинки +0xa8 постройки «в руке» (набор +0x6c[стадия·2]): кнопка стройки cVOBuildings 0x80da… ставит 2
+ *  (cVOBuildings.c: `*(placingBuilding + 0xa8) = 2` после cProvince vslot10), лагерь (cVOProvince 0xc5) — конструктор, 0 📖;
+ *  нет — 0. */
+export interface Ghost { type: number; tribe: number; x: number; y: number; ok: boolean; stage?: number }
 /** Палитра «нельзя» (GetPalette(картинка, 0x10) в FUN_081b10a0 / FUN_081b1ae0 при vslot5 = 0): 17-я палитра файла постройки. */
 const GHOST_BAD_PAL = 0x10; // число: FUN_081b10a0 — GetPalette(…, 0x10)
 /** Сдвиг картинки призрака в дальнем виде — FUN_081b1ae0: l1·9 − 0x15 (у FUN_081b16c0 обычной постройки − 0x13). */
 const GHOST_FAR = { sx: 9, bx: 0x15, sy: 6 }; // число: FUN_081b1ae0 — l1·9 − 0x15, (h − l2)·6 − 6
 
-/** Файлы картинки призрака (стадия 0: ближний и дальний). */
-export function ghostFiles(type: number): string[] {
+/** Файлы картинки призрака стадии `stage` (ближний и дальний). */
+export function ghostFiles(type: number, stage = 0): string[] {
   const g = gfxOf(type);
-  return g ? [g.sets[0][0], g.sets[0][1]].filter((x): x is string => !!x) : [];
+  return g ? [g.sets[0][stage * 2], g.sets[0][stage * 2 + 1]].filter((x): x is string => !!x) : []; // число: по 2 картинки на стадию
 }
 
 /** Призрак постройки «в руке» — cProvince::Paint 0x81d93b0 шаг 7 (после людей и снарядов; showPlacing +0x40e1d, placingOnMap
  *  +0x40e1e — решает app): ближний FUN_081b10a0, дальний FUN_081b1ae0. Прямоугольник — FUN_081b0a10 / FUN_081b0b00 по клетке,
- *  сдвиг по маске (как проход 1, в дальнем — свой), картинка набора [0 + дальний] (стадия 0), палитра — vslot5 ? 2·племя :
+ *  сдвиг по маске (как проход 1, в дальнем — свой), картинка набора [стадия·2 + дальний] (стадия +0xa8 — Ghost.stage), палитра — vslot5 ? 2·племя :
  *  0x10, вывод — cGD vslot 0x3c (PutAnimBitmapAlfa_I: (экран + источник) >> 1), отсечение окном карты. */
 export function paintGhost(f: Frame, res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale = NEAR): void {
   const at = ghostPlace(res, g, view, win, s);
@@ -151,7 +154,7 @@ export function ghostRect(res: Resources, g: Ghost, view: Pt, win: Rect, s: Scal
 function ghostPlace(res: Resources, g: Ghost, view: Pt, win: Rect, s: Scale): { sp: ReturnType<Resources['sprite']>; rect: Rect } | null {
   const gfx = gfxOf(g.type);
   if (!gfx) return null;
-  const far = s.id === 'far', file = gfx.sets[0][far ? 1 : 0];
+  const far = s.id === 'far', file = gfx.sets[0][(g.stage ?? 0) * 2 + (far ? 1 : 0)]; // число: набор +0x6c[стадия·2 + дальний]
   if (!file || !res.has(file)) return null;
   const r = buildingRect({ x: g.x, y: g.y, w: gfx.w, h: gfx.h }, s);
   const o = far ? diagOffset(gfx.mask, gfx.w, gfx.h, GHOST_FAR) : maskOffset(gfx.mask, gfx.w, gfx.h, s);

@@ -121,7 +121,7 @@ export const SOUND_STATES: readonly BuiltState[] = [
   {
     id: 'sound-battle', title: 'звук: бой',
     description: 'Новая партия, провинция 25. Сценарий: вход; удары мечников и копейщиков, выстрелы лучников (кадр анимации со звуком — manSound, ' +
-      'группа действия; FUN_0809fec0 📖), попадания снарядов (missileHit, gbullet), смерти (doing 2 — группа смерти касты), разрушение стены (wallDestroyed).',
+      'группа действия; FUN_0809fec0 📖), попадания снарядов (missileHit, gbullet), смерти (doing 2 — группа смерти касты), разрушение стены (wallUfoCreated — конструктор cWallDestruct, этап 51).',
     build: s => startNewGame(s),
   },
   {
@@ -209,7 +209,7 @@ export const SOUND_SCRIPTS: Readonly<Record<string, (s: GameState) => SoundScrip
         { tick: 5, events: [man(s, 3, ARCHER, DOING_ACT, -150, 40), man(s, 4, ARCHER, DOING_ACT, -150, 80, 2)] }, // число: то же
         { tick: 8, events: [hit(60, 0), hit(100, 20)] }, // число: то же
         { tick: 10, events: [man(s, 5, ARCHER, DOING_DYING, 60, 0), man(s, 6, SPEARMAN, DOING_DYING, 100, 20, 3)] }, // число: то же
-        { tick: 12, events: [{ type: 'wallDestroyed', province: PROV, animated: true }] }, // число: такт сценария / условные номера (своё, для показа)
+        { tick: 12, events: [{ type: 'wallUfoCreated', province: PROV }] }, // число: такт сценария / условные номера (своё, для показа); звук стены — конструктор cWallDestruct (этап 51)
       ],
     };
   },

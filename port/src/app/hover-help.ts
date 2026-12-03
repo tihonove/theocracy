@@ -20,7 +20,7 @@
 import type { Man, MapCellEdit, Province } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
 import {
-  BOTTOM_AT, DATE_BOX, JUG_DX, JUG_X0, JUG_Y, manAt, manAtFar, mapWindow, sceneMap, screenToWorld, SIDE_AT, TOP_BAR, TOP_BUTTONS, VIEW_FAR, VIEW_NEAR,
+  BOTTOM_AT, DATE_BOX, JUG_DX, JUG_X0, JUG_Y, manAtFar, manAtNear, mapWindow, sceneMap, screenToWorld, SIDE_AT, TOP_BAR, TOP_BUTTONS, VIEW_FAR, VIEW_NEAR,
   type PeopleOptions, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { manClass, sidePanelOf, type ButtonElement, type Panel, type PanelCtx, type SidePanels, type SideState } from '../view/panels/index.ts';
@@ -125,13 +125,15 @@ export function manUnderPointer(s: HelpScreen, p: Pt): Man | null {
   const win = mapWindow(s.panel, s.slide);
   if (!inRect(p, win)) return null;
   const w = screenToWorld(p, s.view, win);
-  return s.viewId === VIEW_NEAR ? manAt(p, s.province, s.view, win, s.people ?? {}) : s.viewId === VIEW_FAR ? manAtFar(w, s.province, s.people ?? {}) : null;
+  // этап 51 (кусок Т): ближний — тот же обход FUN_081dd510, что выбор (manAtNear: живые, Man_IsVisibleToPlayer ≠ 2 — `people.sight`);
+  // до этапа — manAt (любой нарисованный, без видимости): подсказка и charinfo показывали людей в тумане
+  return s.viewId === VIEW_NEAR ? manAtNear(w, s.province, s.people ?? {}) : s.viewId === VIEW_FAR ? manAtFar(w, s.province, s.people ?? {}) : null;
 }
 
 /** Строка карты под точкой окна (cVOProvinceMap::GetHelpText 0x80bf450). */
 export function mapHelp(res: Resources, s: HelpScreen, p: Pt): HelpRef {
   const win = mapWindow(s.panel, s.slide), w = screenToWorld(p, s.view, win);
-  const man = s.viewId === VIEW_NEAR ? manAt(p, s.province, s.view, win, s.people ?? {}) : s.viewId === VIEW_FAR ? manAtFar(w, s.province, s.people ?? {}) : null;
+  const man = manUnderPointer(s, p); // cVOProvinceMap::GetHelpText 0x80bf450: manByIndex[cProvince +0x40e44] (этап 51)
   if (man) { const h = manHelp(res, man); if (h) return h; }
   if (s.viewId === VIEW_NEAR) {
     const c = helpCellAt(w), pm = sceneMap(res, s.province, s.mapEdits);
