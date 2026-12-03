@@ -3,7 +3,7 @@
 // осмотр) — точки расширения куска Д (хуки MoveHooks и пометки «кусок Д» ниже). Пометки: ✅ / 📖 / ❓.
 
 import { IS_LEADER_CASTE, rndScaled, STEP_WAIT, type Building, type GameState, type Man, type Province, type SimContext, type StepArrive, type StepGoal } from '../core/index.ts';
-import { battleFrame, surrenderFrame, type BattleHooks } from './battle.ts';
+import { battleFrame, battleLeaveEarly, surrenderFrame, type BattleHooks } from './battle.ts';
 import { captureBuilding } from './capture.ts';
 import { pickUp } from './pickup.ts';
 import { formationAttack } from './formation-fight.ts';
@@ -445,7 +445,10 @@ export function combatFrame(s: GameState, province: number, ctx: SimContext, hoo
   surrenderFrame(c, battle); // шаг 16: капитуляция (1 Rnd, когда счётчик дошёл)
   serviceFrame(c); // шаг 18: очереди пути и осмотра
   // флаг +0x40aad (конец боя, FUN_081d85d0): цикл провинции (0x8181b..) прерывается — выход в Realm, там Realm_CheckGameEnd
-  if (provLive(c.p).battle?.endFlag && s.screen.kind === 'province' && s.screen.province === province) ctx.dispatch({ type: 'leaveProvince' });
+  if (provLive(c.p).battle?.endFlag && s.screen.kind === 'province' && s.screen.province === province) {
+    battleLeaveEarly(c); // после цикла (FUN_080bb590 0x80bbeff): бой идёт — его конец сразу (окно итогов), этап 51
+    ctx.dispatch({ type: 'leaveProvince' });
+  }
 }
 
 /** Вход в провинцию: живое состояние людей заново (Man_ResetRuntime; Man_PlaceOnMap — таймеры боя 0) 📖, очередь пуста. */

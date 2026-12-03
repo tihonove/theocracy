@@ -111,13 +111,39 @@ export function battleFrame(c: MoveCtx, hooks: BattleHooks = {}, enter = false):
       if (foes || (!mine && c.p.owner !== player)) b.endFlag = true;
       recountOwner(c); // FUN_081d85d0 → FUN_081c94c0
     }
-    b.summary = summaryOf(c, b); // FUN_081d81d0 → cVOBattleStat
-    const sm = b.summary;
-    c.emit?.({ type: 'battleEnd', province: c.province, playerAlive: mine, enemyAlive: foes, losses: { ...b.losses },
-      victory: sm.victory, before: sm.before, after: sm.after });
+    statWindow(c, b, mine, foes); // FUN_081d81d0 → cVOBattleStat
     b.ending = true; b.statFrames = STAT_FRAMES; b.endFlag = true;
   }
 }
+
+/** FUN_081d81d0: данные окна итогов (cVOBattleStat) и событие конца боя. `mine` / `foes` — живые люди игрока / чужих. */
+function statWindow(c: MoveCtx, b: BattleState, mine: boolean, foes: boolean): void {
+  b.summary = summaryOf(c, b);
+  const sm = b.summary;
+  c.emit?.({ type: 'battleEnd', province: c.province, playerAlive: mine, enemyAlive: foes, losses: { ...b.losses },
+    victory: sm.victory, before: sm.before, after: sm.after });
+}
+
+/** Выход из цикла кадров провинции (флаг +0x40aad) при идущем бое — FUN_080bb590 после цикла (0x80bbeff) 📖: FUN_081ecab0
+ *  (battleSituation +0x40a4c и не battleEnding +0x40a9c) — «Show battlestat, becouse you not waited for visualization.» ✅ журнал
+ *  эталона e-lose / e-win (этап 51: Emulate из окна выхода) — FUN_081d85d0: FUN_081c94c0 (пересчёт владельца), окно итогов
+ *  FUN_081d81d0, ending := 1, счётчик := 50, +0x40aad := 1. Боя нет или он уже кончился — ничего. */
+export function battleLeaveEarly(c: MoveCtx): void {
+  const b = battleOf(c), player = c.env.playerTribe;
+  if (b.ending || !b.situation) return;
+  recountOwner(c);
+  let mine = false, foes = false;
+  for (let t = 0; t < TRIBES; t++) {
+    if (t === TRIBE_ITEMS || !anyAlive(c.p.men[t])) continue;
+    if (t === player) mine = true; else foes = true;
+  }
+  statWindow(c, b, mine, foes);
+  b.ending = true; b.statFrames = STAT_FRAMES; b.endFlag = true;
+}
+
+/** +0x40aad := 1 — выйти из провинции после кадра (Province_EmulatedBattle 0x81eb450 / Province_EmulatedEscape 0x81eb0f0 в конце;
+ *  цикл кадров 0x8181b.. проверяет флаг после cProvince::Do — у оригинала ещё один кадр) 📖, ✅ e-lose / e-win (этап 51). */
+export function battleEndFlag(c: MoveCtx): void { battleOf(c).endFlag = true; }
 
 /** Данные окна итогов cVOBattleStat (FUN_081d81d0, ctor 0x80fd8a0) 📖: победа — есть живые люди игрока (FUN_08147e70),
  *  иначе owner == игрок (после пересчёта владельца); переопределение +0x400f0 — только сценарии (Prophecy 0). Числа —

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { CASTES, rngInit, type Building, type Man } from '../src/core/index.ts';
 import {
-  DEMOTE, battleFrame, surrenderFrame, captureBuilding, changeOwner, cloneAsCaste, demoteOf, dropItem, fightOf, gridFor, isStrong, liveOf, manDie, MODE, moveCtx,
+  DEMOTE, battleEndFlag, battleFrame, battleLeaveEarly, battleOf, surrenderFrame, captureBuilding, changeOwner, cloneAsCaste, demoteOf, dropItem, fightOf, gridFor, isStrong, liveOf, manDie, MODE, moveCtx,
   recountOwner, setBuildingTribe, transferMan, transferTribe,
 } from '../src/combat/index.ts';
 import { BLD, field, frame, put, setCell, type Field } from './lib/move.ts';
@@ -241,5 +241,44 @@ describe('сдача игрока (cProvince::Do шаг 16, «Player surrenders.
     surrenderFrame(c);
     expect([sl.tribe, b.tribe, prov(f).owner]).toEqual([1, 1, prov(field()).owner]);
     expect(f.events.length).toBeGreaterThanOrEqual(0);
+  });
+});
+
+// Этап 51 (out/part-fix-e2e.md): выход из цикла кадров провинции по флагу +0x40aad (Province_EmulatedBattle / Province_EmulatedEscape)
+// при идущем бое — после цикла FUN_080bb590 (0x80bbeff): FUN_081ecab0 (battleSituation и не battleEnding) → FUN_081d85d0 📖.
+describe('выход по +0x40aad при идущем бое (FUN_081ecab0 → FUN_081d85d0, «not waited for visualization»)', () => {
+  it('бой идёт: пересчёт владельца FUN_081c94c0, окно итогов (battleEnd), ending, счётчик 50, флаг выхода', () => {
+    const f = field();
+    put(f, 'Slave', 60, 60, 0); put(f, 'Swordsman', 80, 60, 1);
+    const ev: { type: string }[] = [];
+    const c = moveCtx(f.s, f.province, gridFor(f.s, f.province, f.world.terrain)!, { ...ctxOf(f.s, f.params), terrain: f.world.terrain, dispatch: () => {}, emit: e => ev.push(e) });
+    battleFrame(c);
+    prov(f).owner = 0;
+    const b = battleOf(c);
+    expect([b.situation, b.ending]).toEqual([true, false]);
+    battleLeaveEarly(c);
+    expect(prov(f).owner).toBe(1); // бойцы — только у племени 1
+    expect(ev.filter(e => e.type === 'battleEnd')).toHaveLength(1);
+    expect([b.ending, b.statFrames, b.endFlag]).toEqual([true, 50, true]); // число: DAT_084c80c4
+  });
+  it('боя нет (своя провинция без врагов): флаг — выход в Realm следующим кадром, окна итогов нет', () => {
+    const f = field();
+    put(f, 'Swordsman', 60, 60, 0);
+    frame(f); frame(f);
+    battleEndFlag(cOf(f));
+    frame(f);
+    expect(f.s.screen.kind).toBe('realm');
+    expect(f.events.filter(e => e.type === 'battleEnd' || e.type === 'battleBegin')).toEqual([]);
+  });
+  it('бой кончился сам (окно итогов уже было): выход — без второго окна', () => {
+    const f = field();
+    put(f, 'Swordsman', 60, 60, 0);
+    const foe = put(f, 'Swordsman', 90, 90, 1);
+    frame(f);
+    expect(f.events.filter(e => e.type === 'battleBegin')).toHaveLength(1);
+    foe.cur[0] = 0; foe.doing = 10; // число: призрак — врагов нет, счётчик 50 кадров
+    for (let i = 0; i < 70 && f.s.screen.kind === 'province'; i++) frame(f); // число: больше 50 кадров
+    expect(f.s.screen.kind).toBe('realm');
+    expect(f.events.filter(e => e.type === 'battleEnd')).toHaveLength(1);
   });
 });

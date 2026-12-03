@@ -8,9 +8,11 @@
 // Провинция в момент Emulate ОТКРЫТА (игрок внутри) — TransferTribe делает модуль боя (шов BattleOps.transferTribeMen).
 // Порт до этапа 51 переносил людей открытой провинции без понижения — у эталона все не-бойцы побеждённого стали рабами.
 import { describe, expect, it } from 'vitest';
-import { menOf, type GameState, type SaveData, type SimContext } from '../src/core/index.ts';
+import { menOf, PROVINCE_FRAME_US, resolveModules, stepInPlace, type Command, type GameState, type SaveData, type SimContext } from '../src/core/index.ts';
+import { REGISTRY } from '../src/registry.ts';
+import { playWorld } from './playthrough/lib/play.ts';
 import { emulatedBattle, realmCtx, transferTribeFlag } from '../src/realm/index.ts';
-import { castesIn, eRecord, hasERecord, hasEScene, menIn, oracleAfter, playEmulate, preState, PROV, type ERecord } from './lib/e51.ts';
+import { castesIn, E_MODULES, eRecord, hasERecord, hasEScene, menIn, oracleAfter, playEmulate, preState, PROV, type ERecord } from './lib/e51.ts';
 import { ctxOf, man, selap, start } from './lib/realm.ts';
 
 const MAX_SHIFT = 40; // число: вызовов ГСЧ кадра кнопки до автобоя (как findShift этапа 10)
@@ -134,4 +136,43 @@ describe('кр. 11: поражение — ChangeOwner(…, 1) понижает 
     expect(p.owner).toBe(1);
     expect(menOf(p.men[1]).find(m => m.index === third && m.cur[0] > 0)?.caste).toBe(SLAVE);
   });
+});
+
+// Этап 51 (доводка e2e, out/part-fix-e2e.md): Province_EmulatedBattle 0x81eb450 и Province_EmulatedEscape 0x81eb0f0 в конце
+// ставят +0x40aad := 1 📖 — цикл кадров провинции (0x8181b..: cProvince::Do, затем проверка флага) прерывается после следующего
+// кадра; бой ещё идёт — после цикла FUN_081ecab0 → FUN_081d85d0: окно итогов сразу («Show battlestat, becouse you not waited for
+// visualization.» ✅ журнал эталона e-lose, e-win; кадр «после» эталона — f + 1, один кадр). Порт до правки жил в провинции до
+// конца боя (50 кадров без врагов) — бойцы победителя добивали бывших не-бойцов побеждённого (e2e e-lose: 6 рабов вместо 7).
+describe('кр. 11: после Emulate / Escape из окна выхода — ещё один кадр провинции и выход в Realm, окно итогов сразу', () => {
+  const run = async (id: string, cmd: 'provinceEmulate' | 'provinceEscape', frames: number) => {
+    const s = preState(id, eRecord(id)), world = await playWorld(s, [PROV]), mods = resolveModules(E_MODULES, REGISTRY), P = selap();
+    const tick = (cmds: Command[], dt: number) => stepInPlace(s, { dtUs: dt, commands: cmds }, mods, P, world);
+    s.timer.locks = 0;
+    tick([{ type: 'enterProvince', province: PROV }], 0);
+    for (let k = 0; k < frames; k++) tick([], PROVINCE_FRAME_US);
+    const atCmd = tick([{ type: cmd, tribe: s.save.game.playerTribe, province: PROV } as Command], 0);
+    const kindAfterCmd = s.screen.kind;
+    const ev = tick([], PROVINCE_FRAME_US);
+    return { s, atCmd, kindAfterCmd, ev };
+  };
+  it.skipIf(!hasEScene('e-lose') || !hasERecord('e-lose'))('e-lose, Emulate: команда — провинция ещё открыта; следующий кадр — выход, событие конца боя (окно итогов); 7 рабов + лама живы', async () => {
+    const { s, atCmd, kindAfterCmd, ev } = await run('e-lose', 'provinceEmulate', 3); // число: кадров боя до кнопки
+    expect(atCmd.some(e => e.type === 'battleEnd')).toBe(false);
+    expect(kindAfterCmd).toBe('province'); // Do ещё будет
+    expect(s.screen.kind).toBe('realm');
+    expect(ev.filter(e => e.type === 'battleEnd')).toHaveLength(1); // FUN_081d85d0 → FUN_081d81d0
+    expect(castesIn(s.save, PROV)).toEqual(eRecord('e-lose').after.castes);
+  }, 120_000);
+  it.skipIf(!hasEScene('e-win') || !hasERecord('e-win'))('e-win, Emulate: следующий кадр — выход и окно итогов', async () => {
+    const { s, kindAfterCmd, ev } = await run('e-win', 'provinceEmulate', 3); // число: кадров боя до кнопки
+    expect(kindAfterCmd).toBe('province');
+    expect(s.screen.kind).toBe('realm');
+    expect(ev.filter(e => e.type === 'battleEnd')).toHaveLength(1);
+  }, 120_000);
+  it.skipIf(!hasEScene('e-lose') || !hasERecord('e-lose'))('e-lose, Escape: следующий кадр — выход и окно итогов (Province_EmulatedEscape — тот же флаг)', async () => {
+    const { s, kindAfterCmd, ev } = await run('e-lose', 'provinceEscape', 3); // число: кадров боя до кнопки
+    expect(kindAfterCmd).toBe('province');
+    expect(s.screen.kind).toBe('realm');
+    expect(ev.filter(e => e.type === 'battleEnd')).toHaveLength(1);
+  }, 120_000);
 });
