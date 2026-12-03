@@ -41,6 +41,7 @@ import {
   VIEW_NEAR, worldPx, type Grid, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { SCREEN_H, SCREEN_W } from '../view/frame.ts';
+import { SCROLL, speedScale } from './web-mode.ts';
 
 /** Что вводу провинции нужно знать о мире (даёт приложение). */
 export interface ProvinceCtx {
@@ -69,6 +70,20 @@ export interface ProvInput {
   /** cProvince.mouseState: 0 обычный, 1 — patrol (кнопка командной панели, этап 16 — app/panels/patrol.ts), 2 — выбрать
    *  точку для ближнего вида, 3 — для дальнего. */
   mouse: 0 | 1 | 2 | 3; // число: mouseState 0…3 (FUN_081e0510)
+  /** Этап 52: плавная камера веб-режима (provSmoothFrame); в классическом режиме нет. */
+  smooth?: SmoothCam;
+}
+
+/** Этап 52: состояние плавной камеры (веб-режим) — оболочка, не симуляция и не .tsg. Камера `view` остаётся целой. */
+export interface SmoothCam {
+  /** Дробный остаток положения, пикс. (|·| < 1). */
+  sub: Pt;
+  /** Скорость стрелок (разгон к цели) и края (сразу; затухание после ухода), пикс./с. */
+  kv: Pt; mv: Pt;
+  /** Остаток скольжения Ctrl+Tab, пикс. */
+  glide: Pt;
+  /** Камера и вид после прошлого шага: не те — камеру переставил прыжок (смена вида, вход, Load): остаток и скольжение сброшены. */
+  at: Pt; viewId: ViewId;
 }
 
 export const provInputIdle = (): ProvInput => ({ mv: { x: 0, y: 0 }, kv: { x: 0, y: 0 }, arrows: [false, false, false, false], drag: null, mouse: 0 });
@@ -296,4 +311,62 @@ export function provScrollFrame<T extends ProvCamLike>(c: T, pointer: Pt, ctx: P
   if (pointer.y === SCREEN_H - 1) mv.y = half(S);
   if (c.viewId !== VIEW_MAP) view = bound(c, { x: view.x + kv.x + mv.x, y: view.y + kv.y + mv.y }, ctx);
   return { ...c, view, input: { ...i, kv: { x: half(kv.x), y: half(kv.y) }, mv: { x: half(mv.x), y: half(mv.y) } } };
+}
+
+// ---------------------------------------------------------------- этап 52: плавная камера (веб-режим)
+const halvingSum = (m: number): number => { let t = 0; for (let v = m; v; v = half(v)) t += v; return t; }; // путь mv оригинала: mv, mv/2, … (÷2 к нулю)
+const US_PER_SEC = 1e6; // число: мкс в секунде
+const ZERO: Pt = { x: 0, y: 0 };
+const EPS = 1e-9; // число: погрешность суммы дробей (путь скольжения — целый, сумма частей — почти целая)
+/** Целая часть пути к нулю, с допуском на погрешность сложения. */
+const whole = (v: number): number => Math.trunc(v + Math.sign(v) * EPS);
+
+/**
+ * Кадр плавной камеры (веб-режим, web-mode.ts): зовётся каждый такт приложения (кадр браузера, dt мкс) вместо
+ * provScrollFrame в кадр провинции. Непрерывный аналог оригинала (FUN_081e75b0 + FUN_081e76e0) с той же средней скоростью:
+ *  - стрелки: скорость догоняет цель ±SCROLL.arrowsPxPerSec·S/80 как e^(−t/τ) (у оригинала — ÷2 за кадр провинции);
+ *  - курсор в столбце 0 / 799, строке 0 / 599: скорость края сразу ±SCROLL.edgePxPerSec·S/80; ушёл — затухает с той же τ;
+ *  - Ctrl+Tab (cycleScroll кладёт скорость mv оригинала): путь mv + mv/2 + … — скольжение с той же τ;
+ *  - путь за такт — точный интеграл скорости (тот же путь при любой частоте кадров), дробная часть — в smooth.sub;
+ *  - граница вида (boundView, как у оригинала каждый кадр): упёрлась ось — её скорость, остаток и скольжение в ноль;
+ *  - вид 2 (карта) — камера стоит, скорости в ноль.
+ * Остановка без отскока: скорость затухает, не меняя знака, и ниже SCROLL.stopPxPerSec — ноль.
+ */
+export function provSmoothFrame<T extends ProvCamLike>(c: T, pointer: Pt, dtUs: number, ctx: ProvinceCtx): T {
+  const i = c.input ?? provInputIdle();
+  let sm: SmoothCam = i.smooth ?? { sub: ZERO, kv: ZERO, mv: ZERO, glide: ZERO, at: c.view, viewId: c.viewId };
+  if (sm.at.x !== c.view.x || sm.at.y !== c.view.y || sm.viewId !== c.viewId) sm = { ...sm, sub: ZERO, glide: ZERO, at: c.view, viewId: c.viewId }; // прыжок
+  const glide0 = { x: sm.glide.x + halvingSum(i.mv.x), y: sm.glide.y + halvingSum(i.mv.y) }; // Ctrl+Tab: скорость оригинала → путь
+  if (c.viewId === VIEW_MAP) return { ...c, input: { ...i, mv: ZERO, smooth: { ...sm, kv: ZERO, mv: ZERO, glide: ZERO } } };
+  const dt = Math.min(SCROLL.maxDtUs, Math.max(0, dtUs)), sec = dt / US_PER_SEC, tau = SCROLL.tauUs / US_PER_SEC;
+  const e = Math.exp(-dt / SCROLL.tauUs), k = speedScale(ctx.speed);
+  const [up, right, down, left] = i.arrows;
+  const axis = (minus: boolean, plus: boolean, kv0: number, mv0: number, g0: number, arrowV: number, atMin: boolean, atMax: boolean) => {
+    const target = ((plus ? 1 : 0) - (minus ? 1 : 0)) * arrowV * k;
+    // стрелки: v(t) = цель + (v0 − цель)·e^(−t/τ), путь — интеграл
+    let kv = target + (kv0 - target) * e, d = target * sec + (kv0 - target) * tau * (1 - e);
+    if (!target && Math.abs(kv) < SCROLL.stopPxPerSec) kv = 0;
+    // край: у края — сразу скорость края (весь такт), иначе затухание
+    let mv: number;
+    const edge = atMin ? -SCROLL.edgePxPerSec * k : atMax ? SCROLL.edgePxPerSec * k : 0;
+    if (edge) { mv = edge; d += edge * sec; } else { mv = mv0 * e; d += mv0 * tau * (1 - e); if (Math.abs(mv) < SCROLL.stopPxPerSec) mv = 0; }
+    // скольжение Ctrl+Tab: остаток пути ×e^(−t/τ)
+    let g = g0 * e;
+    if (Math.abs(g) < SCROLL.stopGlidePx) g = 0;
+    d += g0 - g;
+    return { kv, mv, g, d };
+  };
+  const ax = axis(left, right, sm.kv.x, sm.mv.x, glide0.x, SCROLL.arrowsPxPerSec.x, pointer.x === 0, pointer.x === SCREEN_W - 1);
+  const ay = axis(up, down, sm.kv.y, sm.mv.y, glide0.y, SCROLL.arrowsPxPerSec.y, pointer.y === 0, pointer.y === SCREEN_H - 1);
+  const tx = sm.sub.x + ax.d, ty = sm.sub.y + ay.d;
+  const want = { x: c.view.x + whole(tx), y: c.view.y + whole(ty) };
+  const view = bound(c, want, ctx);
+  const hitX = view.x !== want.x, hitY = view.y !== want.y; // упор в границу вида
+  const next: SmoothCam = {
+    sub: { x: hitX ? 0 : tx - whole(tx), y: hitY ? 0 : ty - whole(ty) },
+    kv: { x: hitX ? 0 : ax.kv, y: hitY ? 0 : ay.kv }, mv: { x: hitX ? 0 : ax.mv, y: hitY ? 0 : ay.mv },
+    glide: { x: hitX ? 0 : ax.g, y: hitY ? 0 : ay.g }, at: view, viewId: c.viewId,
+  };
+  // i.mv (Ctrl+Tab) переложен в скольжение; i.kv в веб-режиме не пишется (provScrollFrame не зовётся)
+  return { ...c, view, input: { ...i, mv: ZERO, smooth: next } };
 }

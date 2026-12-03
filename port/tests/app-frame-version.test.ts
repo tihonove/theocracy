@@ -93,8 +93,10 @@ const builtMission = (id: string): GameState => {
 };
 
 describe('сторож эквивалентности: та же версия — те же пиксели', () => {
-  it('меню → Prophecy → заставка → провинция 25 (ход, прокрутка у края, выделение) → Realm (время идёт) → Save (строка имени) → меню → Load', { timeout: 300_000 }, async () => {
-    const app = await AppSession.open(files, PLAY_MODULES, REGISTRY);
+  // этап 52: тот же сценарий и в веб-режиме (плавная камера: прокрутка у края и стрелкой — каждый такт)
+  for (const mode of ['classic', 'web'] as const)
+  it(`меню → Prophecy → заставка → провинция 25 (ход, прокрутка у края, выделение) → Realm (время идёт) → Save (строка имени) → меню → Load${mode === 'web' ? ' — веб-режим' : ''}`, { timeout: 300_000 }, async () => {
+    const app = await AppSession.open(files, PLAY_MODULES, REGISTRY, undefined, undefined, { mode });
     const w = new Watch(app);
     // меню: покой, движение по кнопкам (фокус), нажатие и удержание (анимация курсора)
     w.tick(30);

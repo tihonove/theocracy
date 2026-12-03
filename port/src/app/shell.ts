@@ -19,7 +19,7 @@ import {
   type CursorAnim, type RealmView, type ScreenId, type ScrollState, type ShellLayouts, type ShellView,
 } from '../view/index.ts';
 import { MOUSE_PATROL, patrolCommandAt } from './panels/patrol.ts';
-import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
+import { isArrowKey, KEY_ESCAPE as PROV_ESCAPE, provInputIdle, provButton, provKey, provKeyUp, provMouseDown, provMouseUpHit, provScrollFrame, provSmoothFrame, type ProvInput, type ProvinceCtx } from './province-input.ts';
 import { menOf, type Command } from '../core/index.ts';
 import type { PanelCtx, SidePanels } from '../view/panels/index.ts';
 import { infoCommands, menSliderInput, menSliderStep, panelRightUp, jobSliderInput, panelCovers, panelFired, panelInputRegions, panelKey, panelsIdle, placeCommand, selectionChanged, topBarFired, type PanelsState } from './panels.ts';
@@ -585,11 +585,12 @@ export function shellSlideFrame(s: ShellState): { state: ShellState; sound: Slid
   return { state: { ...s, prov: r.cam }, sound: r.sound };
 }
 
-export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: ShellHit): ShellState {
+export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: ShellHit, smooth = false): ShellState {
   const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
   // окно Settings модально (+0x6e): кадр 0x40 до карты не доходит (cVObject::ProcessTree) — прокрутки у края нет ✅ v2-modal
   if (!pc || !s.prov || s.windows?.settings || s.team) return s; // этап 32: окно построений — экран провинции не обрабатывается (своя ActivateScreen)
-  const st = { ...s, prov: provScrollFrame(s.prov, s.pointer, pc) };
+  // этап 52: веб-режим (smooth) — камеру ведёт shellCameraFrame каждый такт, здесь прокрутки нет
+  const st = { ...s, prov: smooth ? s.prov : provScrollFrame(s.prov, s.pointer, pc) };
   if (st.prov.selectedMen.length) { // этап 24, кусок Е: умершие — из набора выделенных (дыры tPtrSet)
     const live = new Map(pc.province.men.flatMap(menOf).map(m => [m.index, m])); // в постройке — остаётся (снимает только смерть ❓)
     // этап 32: GROUP (0x29 FUN_081c4f40) — вступивший в отряд снимается с выделения (FUN_081c0570) ✅ team/group; у порта —
@@ -601,6 +602,14 @@ export function shellProvinceFrame(s: ShellState, cursorFrames: number, hit?: Sh
   }
   provPointerFrame(st, s, cursorFrames, hit);
   return st;
+}
+
+/** Этап 52: кадр плавной камеры (веб-режим, web-mode.ts) — каждый такт приложения (dt кадра браузера), там же, где шёл бы
+ *  кадр провинции (shellProvinceFrame): окно Settings и окно построений его глушат, как классическую прокрутку. */
+export function shellCameraFrame(s: ShellState, dtUs: number, hit?: ShellHit): ShellState {
+  const pc = s.screen === 'game' && s.prov ? hit?.province?.() ?? null : null;
+  if (!pc || !s.prov || s.windows?.settings || s.team) return s;
+  return { ...s, prov: provSmoothFrame(s.prov, s.pointer, dtUs, pc) };
 }
 
 /** Что рисует вид. */
