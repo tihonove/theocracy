@@ -196,7 +196,6 @@ async function main(): Promise<void> {
   const shiftSide = { ShiftLeft: false, ShiftRight: false }; // матрица клавиш cIntuition +0x73 / +0x74 — левый / правый Shift
   const pk = createPageKeys(); // этап 53: клавиши страницы (Alt+Enter — полный экран; page-keys.ts)
   window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = false; pageKeysBlur(pk); lockBlur(lk); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) lockBlur(lk); });
   window.addEventListener('keydown', e => {
     if (web) {
       const c = pageKeyDown(pk, e);

@@ -63,10 +63,17 @@ test('Alt+Enter и кнопка: полный экран на #game, раскл�
   await expect(st).toHaveAttribute('data-screen', 'intro');
   // заставка: Enter игры — Ok (уходит в провинцию); Alt+Enter — нет
   const n0 = await gameLog(page);
+  // Keyboard Lock — подмена: что страница просит у браузера (сам перехват Esc headless не проверить)
+  await page.evaluate(() => {
+    const w = window as never as { __kl: string[][] };
+    w.__kl = [];
+    Object.defineProperty(navigator, 'keyboard', { configurable: true, value: { lock: (k: string[]) => { w.__kl.push(k); return Promise.resolve(); } } });
+  });
   await page.keyboard.press('Alt+Enter');
   await expect.poll(async () => (await lock(page)).fullscreen).toBe('game');
   let l = await lock(page);
   expect([l.locked, l.wanted, l.byFs]).toEqual([true, true, true]); // захват — в том же жесте
+  expect(await page.evaluate(() => (window as never as { __kl: string[][] }).__kl)).toEqual([['Escape']]);
   await page.waitForTimeout(400); // число: мс
   await expect(st).toHaveAttribute('data-screen', 'intro');
   expect(await gameLog(page)).toBe(n0);
@@ -74,7 +81,7 @@ test('Alt+Enter и кнопка: полный экран на #game, раскл�
   expect(await page.locator('#game').evaluate(g => [g.clientWidth, g.clientHeight])).toEqual([1280, 720]); // число: экран
   const b = (await page.locator('#screen').boundingBox())!;
   expect([b.y, b.height]).toEqual([0, 720]); // число: кадр во весь экран
-  expect(b.x).toBeCloseTo(0.4, 0); // число: (1280 − 1279,2) / 2 — по центру
+  expect(b.x).toBeCloseTo(0.4, 1); // число: (1280 − 1279,2) / 2 — по центру
   expect(b.width).toBeCloseTo(1279.2, 0); // число: 1066 · 1,2
   // раскладка — по полноэкранному элементу: в headless он равен окну (полосы прокрутки скрыты), поэтому его размер подменяем
   // (как экран 2560×1080 при окне 1280×720) и шлём resize
@@ -95,6 +102,18 @@ test('Alt+Enter и кнопка: полный экран на #game, раскл�
   await page.waitForTimeout(600); // число: окно Escape (300 мс) с запасом — своя просьба, без Escape
   await expect(st).toHaveAttribute('data-screen', 'intro');
   expect(await gameLog(page)).toBe(n0);
+  // Alt+Enter, а отпускание Enter не пришло (окно потеряло фокус) — следующий Enter идёт игре: Ok заставки
+  await page.keyboard.down('Alt'); await page.keyboard.down('Enter'); await page.keyboard.up('Alt');
+  await expect.poll(async () => (await lock(page)).fullscreen).toBe('game');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.keyboard.press('Enter'); // повтор нажатия Enter и отпускание
+  await expect(st).toHaveAttribute('data-screen', 'game');
+  await expect.poll(async () => (await shell(page)).prov !== null, { timeout: 60_000 }).toBe(true);
+  // в провинции выход Alt+Enter — своя просьба: без Escape (Escape увёл бы в Realm)
+  await page.keyboard.press('Alt+Enter');
+  await expect.poll(async () => (await lock(page)).fullscreen).toBeNull();
+  await page.waitForTimeout(600); // число: окно Escape с запасом
+  await expect(st).toHaveAttribute('data-screen', 'game');
   // кнопка — то же; выход — клавишей (кнопки в полном экране не видно)
   await page.locator('#btn-fs').click();
   await expect.poll(async () => (await lock(page)).fullscreen).toBe('game');
@@ -103,9 +122,6 @@ test('Alt+Enter и кнопка: полный экран на #game, раскл�
   await expect.poll(async () => (await lock(page)).fullscreen).toBeNull();
   await expect.poll(async () => (await lock(page)).locked).toBe(false);
   await page.waitForTimeout(600); // число: мс
-  await expect(st).toHaveAttribute('data-screen', 'intro');
-  // обычный Enter — игре, как раньше
-  await page.keyboard.press('Enter');
   await expect(st).toHaveAttribute('data-screen', 'game');
 });
 
@@ -135,6 +151,16 @@ test('захват курсора кнопкой: курсор по относи
   expect((await lock(page)).point.y).toBe(599); // число: низ кадра
   await rel(page, 3000, -3000); // число: упор вправо и вверх
   expect((await lock(page)).point).toEqual({ x: 932, y: 0 }); // число: cx + 799, верх
+  // смена размера окна под захватом: курсор держится за картинку (сдвиг центра), как сырая точка сессии
+  const q = (await lock(page)).point;
+  await page.setViewportSize({ width: 2560, height: 1080 }); // число: W 1422
+  await expect(st).toHaveAttribute('data-frame-w', '1422'); // число: то же
+  l = await lock(page);
+  expect(l.point).toEqual({ x: q.x + 178, y: q.y }); // число: (1422 − 1066) / 2
+  expect(l.pointer).toEqual({ x: q.x - 133, y: q.y }); // число: точка картинки та же
+  await page.setViewportSize({ width: 1280, height: 720 }); // число: окно
+  await expect(st).toHaveAttribute('data-frame-w', '1066'); // число: W
+  expect((await lock(page)).point).toEqual(q);
   // Prophecy в точке курсора игры (мышь страницы — где угодно)
   await aim(page, 133 + 60, 261, 133); // число: Prophecy, cx
   // захват потерян (страница сняла — не наша просьба) и сразу blur окна (Alt+Tab): без Escape
@@ -194,10 +220,14 @@ test('провинция под захватом: край кадра W − 1 п
   await rel(page, -600, 0); // число: прочь от края
   await page.waitForTimeout(600); // число: мс
   // Esc браузера: захват снят не нашей просьбой, keydown нет — игре Escape (провинция → Realm), режим остаётся
+  const log = () => page.evaluate(() => (window as never as { __theo: { log(): string[] } }).__theo.log());
+  const n0 = (await log()).length;
   await page.evaluate(() => document.exitPointerLock());
   await expect.poll(async () => (await lock(page)).locked).toBe(false);
   await expect(st).toHaveAttribute('data-screen', 'realm');
   expect((await lock(page)).wanted).toBe(true);
+  await page.waitForTimeout(1000); // число: мс — второго Escape нет (Escape в Realm дал бы command)
+  expect((await log()).slice(n0)).toEqual(['leaveProvince', 'leftProvince']);
   // ввод после этого работает: захват возвращается щелчком, мышь ходит
   await page.waitForTimeout(1200); // число: Chromium отклоняет повторный захват сразу после выхода
   await page.mouse.down(); await page.mouse.up();
@@ -206,4 +236,11 @@ test('провинция под захватом: край кадра W − 1 п
   await rel(page, -12, 12); // число: −10, +10 пикс. кадра
   expect((await lock(page)).point).toEqual({ x: p1.x - 10, y: p1.y + 10 }); // число: /k
   await expect(st).toHaveAttribute('data-screen', 'realm');
+  // настоящий keydown Escape (идёт игре: в Realm — command), сразу потеря захвата — синтеза нет: ровно один command
+  const n1 = (await log()).length;
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.exitPointerLock());
+  await expect.poll(async () => (await lock(page)).locked).toBe(false);
+  await page.waitForTimeout(1000); // число: мс — окно Escape с запасом
+  expect((await log()).slice(n1)).toEqual(['command']);
 });

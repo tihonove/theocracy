@@ -145,6 +145,16 @@ describe('режим захвата: кнопка и полный экран', (
     expect(t.wanted).toBe(false);
     expect(t.own.lock).toBe(false); // захвата не было — своей просьбы его снять тоже
   });
+  it('режим полного экрана выключен кнопкой и включён снова — уже режим кнопки: выход из полного экрана его не снимает', () => {
+    const s = createPointerLock();
+    lockFsEntered(s);
+    lockToggle(s);
+    expect([s.wanted, s.byFs]).toEqual([false, false]);
+    lockToggle(s);
+    lockFsExitRequested(s);
+    lockLost(s, 'fs', T, true);
+    expect(s.wanted).toBe(true);
+  });
   it('потеря полного экрана не снимает флаг захвата; потеря захвата — снимает', () => {
     const s = locked();
     lockLost(s, 'fs', T, false);
@@ -162,6 +172,11 @@ describe('Escape браузера: ровно одно нажатие Escape и�
     expect(lockPoll(s, T + N + 1)).toBe(true);
     expect(lockPoll(s, T + N + 2)).toBe(false);
     expect(escapes(s, T, T + 5000)).toBe(0); // число: 5 с
+  });
+  it('потеря в первые мс страницы (время от 0, ни keydown, ни прошлых потерь) — тоже Escape', () => {
+    const s = locked();
+    lockLost(s, 'lock', 100, true); // число: мс от загрузки
+    expect(escapes(s, 100, 1000)).toBe(1); // число: мс
   });
   it('без фокуса (Alt+Tab) — без Escape; blur после потери — тоже', () => {
     const s = locked();
