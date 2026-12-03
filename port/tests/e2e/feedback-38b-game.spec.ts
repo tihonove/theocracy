@@ -10,6 +10,7 @@
 // (слушатели window в фазе захвата: событие идёт между кадрами, такт не вклинивается) — поэтому сравнение точное, без допуска.
 // node-двойник — tests/feedback-38b.test.ts.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { entered, pollFrames, settled, slid, untilFrames } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const SCHOOL1 = 19, SLAVE = 25; // число: тип School1, каста раба
@@ -51,6 +52,26 @@ async function holdAt(page: Page, x: number, y: number, ms: number, during?: () 
   await page.waitForTimeout(Math.max(0, ms - (Date.now() - t0)));
   await page.mouse.up(); await page.waitForTimeout(400);
 }
+/** Этап 54: зажать мышь в точке, пока не пройдёт `n` кадров провинции с нажатия (удержание «~1 с» = 12 кадров по 83,3 мс:
+ *  под нагрузкой кадров за секунду меньше, а число повторов — функция кадров). После отпускания — ещё 5 кадров (прежние
+ *  400 мс): сообщение последнего кадра удержания идёт трубой и исполняется в начале следующего кадра провинции. */
+async function holdFrames(page: Page, x: number, y: number, n: number) {
+  const p = await pt(page, x, y);
+  await page.mouse.move(p.x, p.y); await page.waitForTimeout(250);
+  await page.mouse.down();
+  await page.waitForFunction(n => { const w = window as never as { __m: { downF: number }; theo: { game: { state: { screen: { frames?: number } } } | null } };
+    return (w.theo.game?.state.screen.frames ?? -1) >= w.__m.downF + n; }, n, { polling: 10, timeout: 900_000 });
+  await page.mouse.up();
+  await untilFrames(page, 5);
+}
+/** Этап 54: то же для кадров оболочки (такт app.tick = вызов rAF; М2 — cVOValueBox считает их). */
+async function holdTicks(page: Page, x: number, y: number, n: number) {
+  const p = await pt(page, x, y);
+  await page.mouse.move(p.x, p.y); await page.waitForTimeout(250);
+  await page.mouse.down();
+  await page.waitForFunction(n => { const w = window as never as { __m: { downT: number }; __t: number }; return w.__t >= w.__m.downT + n; }, n, { polling: 10, timeout: 900_000 });
+  await page.mouse.up(); await page.waitForTimeout(400);
+}
 const school = (page: Page) => page.evaluate(([type, slave]) => {
   const t = (window as never as { theo: { shell: { prov: { view: { x: number; y: number }; selectedBuilding: number | null } | null };
     game: { state: { save: { game: { realm: { provinces: { items: { buildings: { index: number; type: number; x: number; y: number; assignedMen: number[]; workers: number[] }[] }[] } } } } } } } }).theo;
@@ -69,6 +90,7 @@ async function loadToRealm(page: Page, info: TestInfo, state: string) {
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
 }
@@ -90,36 +112,38 @@ test('строка 20, М1: «+» раба — первое при нажати�
   await loadToRealm(page, info, 'fb37-school-built');
   await clickAt(page, 421, 352, 'right'); // 25
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
-  await page.waitForTimeout(1500);
+  await entered(page, 25); // этап 54: data-screen=game ставится до входа ядра (файлы карты грузятся) — без этого view = {0,0}
+  await untilFrames(page, 18); // прежние 1500 мс
   const s = await school(page);
   expect(s.assigned).toBe(0);
   const cx = s.x + 1, cy = s.y + 1; // число: клетка следа School1 (3 × 2)
   await clickAt(page, cx * 96 - (cy & 1 ? 48 : 0) + 48 - s.view.x, cy * 30 - s.view.y + 30); // число: центр клетки ближнего вида
-  await expect.poll(async () => (await school(page)).sel).toBe(s.index);
-  await page.waitForTimeout(1200); // выезд боковой панели
+  // выбор здания — трубой, в начале следующего кадра провинции; предел — прежние 5 с × 12 кадров
+  expect(await pollFrames(page, async () => (await school(page)).sel, v => v === s.index, { what: 'школа выделена', frames: 60 })).toBe(s.index);
+  await slid(page); // выезд боковой панели (11 кадров провинции)
   await installProbe(page);
   // короткий щелчок (250 мс ≈ 3 кадра, повтор — с 5-го) — ровно один; и уже при нажатии (до отпускания), как у cVOBldMIB (b3 = 1).
   // Этап 50 (п. 12): сообщение — трубой, исполняется в начале следующего кадра провинции (≤ 83 мс) — смотрим через 2 кадра
   let atPress = -1;
-  await holdAt(page, PLUS.x, PLUS.y, 250, async () => { await page.waitForTimeout(170); atPress = (await school(page)).assigned; });
+  await holdAt(page, PLUS.x, PLUS.y, 250, async () => { await untilFrames(page, 2); atPress = (await school(page)).assigned; });
   await expect.poll(async () => (await school(page)).assigned, { timeout: 10_000 }).toBe(1);
   expect(atPress).toBe(1); // при нажатии; до правки — 0 (срабатывало при отпускании)
-  await page.waitForTimeout(1000);
+  await untilFrames(page, 12); // прежние 1000 мс
   expect((await school(page)).assigned).toBe(1);
-  // зажатие ~1 с
-  await holdAt(page, PLUS.x, PLUS.y, 1000);
-  await page.waitForTimeout(500);
+  // зажатие ~1 с = 12 кадров провинции
+  await holdFrames(page, PLUS.x, PLUS.y, 12);
+  await untilFrames(page, 6); // прежние 500 мс
   const m = await marks(page), F = m.upF - m.downF, got = (await school(page)).assigned - 1;
   info.annotations.push({ type: 'М1', description: `F = ${F} кадров провинции, назначено ${got}, по формуле ${m1(F)}` });
   expect(F).toBeGreaterThanOrEqual(10); // число: 1 с при кадре 83,3 мс — 12 ± 2 (браузер под нагрузкой)
   expect(got).toBe(m1(F)); // до правки — 1
   await info.attach('school-after-hold', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   // «−» зажат ~1 с по вошедшим: каждое сообщение — другой человек (первый внутри), вышедший сразу не внутри ✅ эталон b20/inside
-  await page.waitForTimeout(4000); // назначенные входят
+  await untilFrames(page, 48); // назначенные входят (прежние 4000 мс)
   const s0 = await school(page);
   expect(s0.workers.length).toBeGreaterThan(0);
-  await holdAt(page, MINUS.x, MINUS.y, 1000);
-  await page.waitForTimeout(500);
+  await holdFrames(page, MINUS.x, MINUS.y, 12);
+  await untilFrames(page, 6); // прежние 500 мс
   const mm = await marks(page), Fm = mm.upF - mm.downF, n = Math.min(s0.assigned, m1(Fm)), s1 = await school(page);
   info.annotations.push({ type: 'М1 «−»', description: `F = ${Fm}, внутри было ${s0.workers.length}, назначено ${s0.assigned} → ${s1.assigned}` });
   expect(s1.assigned).toBe(s0.assigned - n); // до правки этапа 38 — вошедший не выходил: −1 за удержание
@@ -145,7 +169,7 @@ test('строка 20, М2: Storage Limit — зажатая ▲ разгоня�
   const m0 = await marks(page);
   expect((await lim())! - v0).toBe(m2(m0.upT - m0.downT));
   const v1 = (await lim())!;
-  await holdAt(page, STO_UP0.x, STO_UP0.y, 1000);
+  await holdTicks(page, STO_UP0.x, STO_UP0.y, 60); // ~1 с при rAF 60 Гц: под нагрузкой rAF реже — держим по кадрам оболочки
   const m = await marks(page), F = m.upT - m.downT, got = (await lim())! - v1;
   info.annotations.push({ type: 'М2', description: `F = ${F} кадров оболочки, Δ = ${got}, по коду ${m2(F)}` });
   expect(F).toBeGreaterThan(5); // число: rAF ≈ 60 Гц ❓ (кадр оболочки — кадр браузера)
