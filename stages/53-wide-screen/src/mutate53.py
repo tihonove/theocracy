@@ -10,7 +10,7 @@
 # только проверка применимости) в файле port/<путь>. Наборы тестов — по очереди, до
 # первого красного (быстрый первым); набор E2E — свой спек playwright (дев-сервер порта 5192, playwright.wide53.config.ts).
 # Файл возвращается в finally; после каждой — `git diff --quiet -- port/src port/play.html` (грязно — стоп).
-import pathlib, re, signal, subprocess, sys
+import os, pathlib, re, signal, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PORT = ROOT / 'port'
@@ -495,13 +495,23 @@ EQ: dict[int, str] = {
 def git_clean() -> bool:
   return subprocess.run(['git', 'diff', '--quiet', '--', *GUARD], cwd=ROOT).returncode == 0
 
+def run_group(cmd, timeout):
+  """subprocess.run с таймаутом, убивающим всю группу (npx → vitest → воркеры): иначе зависший мутант оставляет сирот."""
+  pr = subprocess.Popen(cmd, cwd=PORT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+  try:
+    out, err = pr.communicate(timeout=timeout)
+  except subprocess.TimeoutExpired:
+    os.killpg(pr.pid, signal.SIGKILL); pr.communicate()
+    raise
+  return subprocess.CompletedProcess(cmd, pr.returncode, out, err)
+
 def run1(tests):
   if tests[0] == 'E2E':
     cmd = ['npx', 'playwright', 'test', '-c', 'playwright.wide53.config.ts', *tests[1:]]
   else:
     cmd = ['npx', 'vitest', 'run', *tests, '--maxWorkers=2']
   try:
-    r = subprocess.run(cmd, cwd=PORT, capture_output=True, text=True, timeout=TIMEOUT)
+    r = run_group(cmd, TIMEOUT)
   except subprocess.TimeoutExpired:
     return 124, ['ТАЙМАУТ (зависание мутанта)']
   out = r.stdout + r.stderr

@@ -5,7 +5,7 @@
 # Мутация — точная замена текста (ровно одно вхождение; или список замен; нет — строка «НЕ ПРИМЕНИЛАСЬ», итог, код 1; --check —
 # только проверка применимости). Наборы тестов — по очереди, до первого красного
 # (быстрый первым). Файл возвращается в finally; после каждой — `git diff --quiet -- port/src` (грязно — стоп).
-import pathlib, re, signal, subprocess, sys
+import os, pathlib, re, signal, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PORT = ROOT / 'port'
@@ -134,9 +134,19 @@ EQ: dict[int, str] = {
 def git_clean() -> bool:
   return subprocess.run(['git', 'diff', '--quiet', '--', 'port/src'], cwd=ROOT).returncode == 0
 
+def run_group(cmd, timeout):
+  """subprocess.run с таймаутом, убивающим всю группу (npx → vitest → воркеры): иначе зависший мутант оставляет сирот."""
+  pr = subprocess.Popen(cmd, cwd=PORT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+  try:
+    out, err = pr.communicate(timeout=timeout)
+  except subprocess.TimeoutExpired:
+    os.killpg(pr.pid, signal.SIGKILL); pr.communicate()
+    raise
+  return subprocess.CompletedProcess(cmd, pr.returncode, out, err)
+
 def run1(tests):
   try:
-    r = subprocess.run(['npx', 'vitest', 'run', *tests, '--maxWorkers=2'], cwd=PORT, capture_output=True, text=True, timeout=TIMEOUT)
+    r = run_group(['npx', 'vitest', 'run', *tests, '--maxWorkers=2'], TIMEOUT)
   except subprocess.TimeoutExpired:
     return 124, ['ТАЙМАУТ (зависание мутанта)']
   out = r.stdout + r.stderr

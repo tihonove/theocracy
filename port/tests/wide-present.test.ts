@@ -13,6 +13,8 @@ import { keyCodeOf } from '../src/input/index.ts';
 /** Детерминированный генератор (тест — не игра). */
 function rng(seed: number): () => number { let s = seed >>> 0; return () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s >>> 16; }; } // число: LCG
 const rgbaOf = (f: Frame) => frameToRgba(f);
+/** Байтов буфера, не равных frameToRgba(f) (число, а не toEqual: diff больших массивов у vitest — минуты). */
+const bad = (buf: Uint8ClampedArray, f: Frame): number => { const r = rgbaOf(f); let n = 0; for (let i = 0; i < r.length; i++) if (buf[i] !== r[i]) n++; return n + Math.abs(buf.length - r.length); };
 const fresh = (w: number, h: number, r: () => number): Frame => { const f = createFrame(w, h); for (let i = 0; i < f.px.length; i++) f.px[i] = r(); return f; };
 const start = (f: Frame): { sh: Shown; buf: Uint8ClampedArray<ArrayBuffer> } => { const buf = new Uint8ClampedArray(f.px.length * 4); return { sh: presentFirst(f, buf), buf }; }; // число: RGBA
 /** Первая и последняя (+1) строки, где кадры различаются. */
@@ -26,11 +28,11 @@ describe('present.ts: перевод сменившихся пикселей = f
   it('первый кадр: RGBA = frameToRgba, копия пикселей — своя (правка кадра потом видна как изменение)', () => {
     const r = rng(1), f = fresh(12, 6, r); // число: малый кадр
     const { sh, buf } = start(f);
-    expect(buf).toEqual(rgbaOf(f));
+    expect(bad(buf, f)).toBe(0);
     expect(Array.from(new Uint16Array(sh.px.buffer))).toEqual(Array.from(f.px));
     f.px[5] ^= 1; // число: любой пиксель
     expect(presentDiff(f, sh)).toEqual({ y0: 0, y1: 1 });
-    expect(buf).toEqual(rgbaOf(f));
+    expect(bad(buf, f)).toBe(0);
   });
 
   it('тот же кадр — null, буфер не тронут', () => {
@@ -50,7 +52,7 @@ describe('present.ts: перевод сменившихся пикселей = f
       const d = presentDiff(f, sh);
       expect(d, String(i)).toEqual(rows(before, f.px, W));
       expect(d, String(i)).toEqual({ y0: Math.floor(i / W), y1: Math.floor(i / W) + 1 });
-      expect(buf, String(i)).toEqual(rgbaOf(f));
+      expect(bad(buf, f), String(i)).toBe(0);
       expect(presentDiff(f, sh), String(i)).toBeNull();
     }
   });
@@ -65,7 +67,7 @@ describe('present.ts: перевод сменившихся пикселей = f
         for (let j = 0; j < n; j++) f.px[r() % f.px.length] = r();
         if (step % 10 === 9) for (let i = 0; i < f.px.length; i++) f.px[i] = r(); // число: изредка — весь кадр (прокрутка)
         expect(presentDiff(f, sh)).toEqual(rows(before, f.px, W));
-        expect(buf).toEqual(rgbaOf(f));
+        expect(bad(buf, f)).toBe(0);
       }
     }
   });
@@ -89,7 +91,7 @@ describe('present.ts на настоящих кадрах широкой про�
       f = app.render();
       expect(f.width).toBe(1066); // число: W
       expect(presentDiff(f, sh)).toEqual(rows(prev, f.px, f.width));
-      expect(buf).toEqual(rgbaOf(f));
+      expect(bad(buf, f)).toBe(0);
       prev = Uint16Array.from(f.px);
     };
     const cx = centerShift(1066), b = app.lay.menu.buttons.find(x => x.id === 'single')!.rect; // число: W
