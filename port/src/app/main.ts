@@ -16,7 +16,10 @@ import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { formatCdLine } from '../sound/index.ts';
-import { frameFit, maxStepPx, modeOf, SCROLL } from './web-mode.ts';
+import { centerShift, frameFit, maxStepPx, modeOf, SCROLL } from './web-mode.ts';
+import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
+import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost,
+  lockMove, lockPoint, lockPoll, lockResize, lockToggle, lockUp } from './pointer-lock.ts';
 
 const toB64 = (b: Uint8Array): string => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }; // число: кусок для fromCharCode
 
@@ -57,14 +60,20 @@ async function main(): Promise<void> {
   document.body.classList.add(app.modeId);
   const game = document.getElementById('game')!;
   let fit = frameFit(SCREEN_W, SCREEN_H, app.mode.frame);
+  let relayout = false; // пересчёт — в ближайшем кадре rAF (resize, fullscreenchange сыплют события)
   // рисовать заново: размер canvas и ImageData сменились (буфер canvas при смене width очищается)
   let shown: Uint32Array | null = null, shownVersion = -1;
+  // этап 53, кусок 4: захват курсора (pointer-lock.ts — логика; здесь только события браузера)
+  const lk = createPointerLock();
   const layout = () => {
     if (app.modeId === 'web') {
-      // клиентская область без полосы прокрутки (подписи под кадром — ниже первого экрана)
-      fit = frameFit(document.documentElement.clientWidth, window.innerHeight, app.mode.frame);
+      // клиентская область без полосы прокрутки (подписи под кадром — ниже первого экрана); в полном экране — его элемент
+      const fe = document.fullscreenElement;
+      fit = fe ? frameFit(fe.clientWidth, fe.clientHeight, app.mode.frame) : frameFit(document.documentElement.clientWidth, window.innerHeight, app.mode.frame);
       canvas.style.width = `${fit.cssW}px`; canvas.style.height = `${fit.cssH}px`;
+      const w0 = app.frameWidth();
       app.resize(fit.w);
+      lockResize(lk, centerShift(app.frameWidth()) - centerShift(w0), app.frameWidth()); // курсор захвата — как сырая точка сессии
       if (canvas.width !== app.frameWidth()) {
         canvas.width = app.frameWidth(); canvas.height = SCREEN_H;
         img = ctx.createImageData(canvas.width, SCREEN_H);
@@ -74,8 +83,43 @@ async function main(): Promise<void> {
     state.dataset.frameW = String(app.frameWidth());
   };
   if (app.modeId === 'web') game.after(document.getElementById('boot')!); // полоса файлов игры — под кадром
+  // этап 53, куски 3–4: кнопки «полный экран» и «захват курсора» — первой строкой под кадром (только веб; в полном экране их не
+  // видно: выход — Alt+Enter или Esc браузера)
+  const buttons = document.getElementById('page-buttons')!, fsBtn = document.getElementById('btn-fs')!, lockBtn = document.getElementById('btn-lock')!;
+  const web = app.modeId === 'web';
+  if (web) { game.after(buttons); buttons.hidden = false; }
+  const syncButtons = () => { lockBtn.textContent = `Захват курсора: ${lk.wanted ? 'вкл' : 'выкл'}`; };
+  const msNow = () => performance.now();
+  const requestLock = () => { canvas.requestPointerLock()?.catch(() => {}); }; // отказ (Chromium ~1 с после Esc) — ждём щелчка
+  const exitLock = (r: 'exit' | null) => { if (r === 'exit') document.exitPointerLock(); };
+  // полный экран — на обёртке кадра (#game); выход — тем же (своя просьба: без Escape игре)
+  const toggleFs = () => {
+    if (document.fullscreenElement) { lockFsExitRequested(lk); document.exitFullscreen().catch(() => {}); }
+    else game.requestFullscreen().catch(() => {});
+  };
+  document.addEventListener('fullscreenchange', () => {
+    relayout = true;
+    if (document.fullscreenElement) {
+      // Keyboard Lock (Chromium): Esc — игре, не браузеру (выход — Alt+Enter или удержание Esc); нет — Esc снимает захват (синтез)
+      (navigator as unknown as { keyboard?: { lock?(k: string[]): Promise<void> } }).keyboard?.lock?.(['Escape']).catch(() => {});
+      if (lockFsEntered(lk)) requestLock();
+    } else exitLock(lockLost(lk, 'fs', msNow(), document.hasFocus()));
+    syncButtons();
+  });
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === canvas) lockAcquired(lk, app.rawPointer() ?? { x: app.frameWidth() >> 1, y: SCREEN_H >> 1 }); // число: середина кадра
+    else if (lk.locked) lockLost(lk, 'lock', msNow(), document.hasFocus());
+    syncButtons();
+  });
+  fsBtn.addEventListener('click', () => { fsBtn.blur(); toggleFs(); }); // blur: Enter/пробел — игре, не кнопке
+  lockBtn.addEventListener('click', () => {
+    lockBtn.blur();
+    const r = lockToggle(lk);
+    if (r === 'request') requestLock(); else exitLock(r);
+    syncButtons();
+  });
+  syncButtons();
   layout();
-  let relayout = false; // пересчёт — в ближайшем кадре rAF (resize сыплет события)
   window.addEventListener('resize', () => { relayout = true; });
   (window as unknown as { theo: AppSession }).theo = app;
   // отладочный крючок для Playwright (tests/e2e/flow.spec.ts): только чтение — байты saveGame текущей партии и слотов
@@ -84,6 +128,9 @@ async function main(): Promise<void> {
     // этап 52: числа плавной прокрутки (web-mode.ts) при текущей «скорости прокрутки» партии — для e2e (режим — #state data-mode)
     // этап 53: логический кадр — ширина W и масштаб на странице k
     frame: () => ({ w: app.frameWidth(), k: fit.k }),
+    // этап 53, куски 3–4: полный экран (id элемента) и захват курсора (режим, захват, точка курсора игры)
+    lock: () => ({ fullscreen: document.fullscreenElement?.id ?? null, locked: document.pointerLockElement === canvas, wanted: lk.wanted,
+      byFs: lk.byFs, held: lk.locked, point: lockPoint(lk), pointer: { ...app.shell.pointer } }),
     scroll: () => { const S = app.game?.state.save.game.settings51 ?? SCROLL.refSpeed; return { S, maxStep: maxStepPx(S), arrows: SCROLL.arrowsPxPerSec, edge: SCROLL.edgePxPerSec }; },
     shell: () => JSON.parse(JSON.stringify(app.shell)) as unknown,
     save: (title?: string) => app.game ? toB64(saveGame(title === undefined ? app.game.state : { ...app.game.state, save: withTitle(app.game.state.save, title) })) : null,
@@ -129,13 +176,30 @@ async function main(): Promise<void> {
   const send = (e: InputEvent) => app.input(e);
   // движение — по всему окну: точка прижата к краю экрана игры, так курсор «упирается в край» и провинция прокручивается
   // (в оригинале — край экрана X; assumptions.md, кусок Г)
-  window.addEventListener('mousemove', e => send({ kind: 'move', ...at(e) }));
-  canvas.addEventListener('mousedown', e => { e.preventDefault(); send({ kind: 'down', ...at(e), button: e.button, qualifier: qualifierOf(e) }); });
-  window.addEventListener('mouseup', e => send({ kind: 'up', ...at(e), button: e.button, qualifier: qualifierOf(e) }));
+  // этап 53: под захватом — точка курсора игры (относительные движения, pointer-lock.ts); щелчок, вернувший захват, игре не идёт
+  window.addEventListener('mousemove', e => send({ kind: 'move', ...(lk.locked
+    ? lockMove(lk, e.movementX, e.movementY, fit.k, lockArea(app.frameWidth(), app.layoutOf() === 'province')) : at(e)) }));
+  canvas.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const m = lockDown(lk, e.button);
+    if (m === 'relock') { requestLock(); return; }
+    send({ kind: 'down', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
+  });
+  window.addEventListener('mouseup', e => {
+    const m = lockUp(lk, e.button);
+    if (m !== 'swallow') send({ kind: 'up', ...(m === 'virtual' ? lockPoint(lk) : at(e)), button: e.button, qualifier: qualifierOf(e) });
+  });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   const shiftSide = { ShiftLeft: false, ShiftRight: false }; // матрица клавиш cIntuition +0x73 / +0x74 — левый / правый Shift
-  window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = false; });
+  const pk = createPageKeys(); // этап 53: клавиши страницы (Alt+Enter — полный экран; page-keys.ts)
+  window.addEventListener('blur', () => { shiftSide.ShiftLeft = shiftSide.ShiftRight = false; pageKeysBlur(pk); lockBlur(lk); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) lockBlur(lk); });
   window.addEventListener('keydown', e => {
+    if (web) {
+      const c = pageKeyDown(pk, e);
+      if (c) { e.preventDefault(); if (c === 'fullscreen') toggleFs(); return; } // игре не идёт
+    }
+    if (e.key === 'Escape') lockEscape(lk, msNow()); // настоящий Escape (идёт игре ниже): потеря захвата рядом — без синтеза
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = true;
     const code = keyCodeOf(e.key, e.code);
     if (!code) return;
@@ -143,11 +207,13 @@ async function main(): Promise<void> {
     send({ kind: 'key', code, qualifier: qualifierOf(e), ...(shiftSide.ShiftRight && !shiftSide.ShiftLeft ? { rshift: true } : {}) });
   });
   window.addEventListener('keyup', e => {
+    if (pageKeyUp(pk, e)) return; // отпускание забранного страницей нажатия
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') shiftSide[e.code] = false;
     const code = keyCodeOf(e.key, e.code);
     if (code) send({ kind: 'keyup', code });
   });
 
+  const ESC = keyCodeOf('Escape', 'Escape');
   // время такта — метка rAF (момент кадра монитора), не performance.now() в начале вызова: иначе дрожание вызова (до ±8 мс)
   // перебрасывает кадр провинции на соседний кадр монитора (этап 18, out/port-timing.md)
   let last: number | null = null;
@@ -156,6 +222,7 @@ async function main(): Promise<void> {
   // отдаём putImageData (этап 18)
   const loop = (ts: number) => {
     if (relayout) { relayout = false; layout(); }
+    if (lockPoll(lk, msNow())) { send({ kind: 'key', code: ESC, qualifier: 0 }); send({ kind: 'keyup', code: ESC }); } // Esc, снявший захват
     const now = Math.round(ts * US_PER_MS);
     app.tick(last === null ? 0 : Math.min(MAX_DT_US, Math.max(0, now - last)));
     last = now;

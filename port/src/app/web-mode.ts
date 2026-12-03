@@ -93,6 +93,14 @@ export const WIDE_CHROME = {
   line: { cut: 367, from: 367, to: 522 }, // число: столбцы dd2.raw, период 155
 } as const;
 
+/** Этап 53, кусок 4: захват курсора (Pointer Lock; app/pointer-lock.ts, design.md §7). */
+export const LOCK = {
+  /** Окно времени (мс) вокруг потери захвата / полного экрана не нашей просьбой: был настоящий keydown Escape в пределах
+   *  окна (до или после потери) — Escape игре не синтезируется; вторая потеря в пределах окна от первой (захват и полный
+   *  экран снимаются одним Esc) — та же. Нет keydown за окно — игре одно нажатие Escape. */
+  escWindowMs: 300, // число: мс — keydown и pointerlockchange/fullscreenchange одного Esc приходят в пределах кадров
+} as const;
+
 /** Кадр на странице: ширина W логического кадра, масштаб k (дробный, без искажения пикселя), размер на экране и отступы
  *  (кадр — по центру клиентской области vw × vh). */
 export interface FrameFit { w: number; h: number; k: number; cssW: number; cssH: number; left: number; top: number }
