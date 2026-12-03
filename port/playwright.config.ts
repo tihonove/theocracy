@@ -13,7 +13,9 @@ export default defineConfig({
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 } },
   projects: [
-    { name: 'dev', testMatch: /(smoke|lab|game|realm|province|flow|windows)\.spec\.ts/, use: { baseURL: url(port) } },
+    // этап 53: шаблон dev без якоря цеплял wide-province.spec.ts (…province.spec.ts); широкие спеки — только
+    // playwright.wide53.config.ts / playwright.perf53.config.ts (по имени файла: путь worktree сам содержит «wide-»)
+    { name: 'dev', testMatch: /(smoke|lab|game|realm|province|flow|windows)\.spec\.ts/, testIgnore: /[\\/]wide[^\\/]*\.spec\.ts$/, use: { baseURL: url(port) } },
     { name: 'build-server', testMatch: /build-server\.spec\.ts/, use: { baseURL: url(port + 1) } },
     { name: 'build-user', testMatch: /(build-user|music-user)\.spec\.ts/, use: { baseURL: url(port + 2) } },
   ],
