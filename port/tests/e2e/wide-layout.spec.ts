@@ -65,6 +65,12 @@ test('веб: 1280×720 → W 1066 на всю высоту; заполните�
   b = (await page.locator('#screen').boundingBox())!;
   expect([b.width, b.height]).toEqual([1000, 750]); // число: k 1,25
   expect(b.y).toBeCloseTo(125, 0); // число: (1000 − 750) / 2
+  // сверхширокое окно 32:9: W 1440 (предел), кадр по центру ширины, полосы по бокам
+  await page.setViewportSize({ width: 3840, height: 1080 }); // число: окно
+  await expect(st).toHaveAttribute('data-frame-w', '1440'); // число: предел W
+  b = (await page.locator('#screen').boundingBox())!;
+  expect(b.width).toBeCloseTo(2592, 0); // число: 1440 · 1,8
+  expect(b.x).toBeCloseTo(624, 0); // число: (3840 − 2592) / 2
   await expect(st).toHaveAttribute('data-screen', 'game');
 });
 

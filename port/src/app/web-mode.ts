@@ -88,7 +88,7 @@ export interface FrameFit { w: number; h: number; k: number; cssW: number; cssH:
 /** Этап 53: W = чётное_вниз(h · vw / vh) в границах режима, k = min(vh / h, vw / W) (design.md §1). vh = 0 — W = maxW. */
 export function frameFit(vw: number, vh: number, r: FrameRange = MODES.web.frame): FrameFit {
   const w = fitWidth(r.h * vw / vh, r);
-  const k = vh > 0 ? Math.min(vh / r.h, vw / w) : 0; // окно без высоты (свёрнуто) — кадр не виден (0 / 0 у 0×0)
+  const k = Math.min(vh / r.h, vw / w); // окно без высоты или ширины (свёрнуто) — 0: кадр не виден
   const cssW = w * k, cssH = r.h * k;
   return { w, h: r.h, k, cssW, cssH, left: (vw - cssW) / 2, top: (vh - cssH) / 2 }; // число: половина — по центру
 }

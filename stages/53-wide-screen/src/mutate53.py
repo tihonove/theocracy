@@ -33,8 +33,8 @@ M = [
   (WM, 'frameFit: W по vh/vw (перевёрнуто)', "fitWidth(r.h * vw / vh, r);", "fitWidth(r.h * vh / vw, r);", W),
   (WM, 'frameFit: k = max', "Math.min(vh / r.h, vw / w) : 0;", "Math.max(vh / r.h, vw / w) : 0;", W),
   (WM, 'frameFit: k только по высоте', "Math.min(vh / r.h, vw / w) : 0;", "vh / r.h : 0;", W),
-  (WM, 'frameFit: k без защиты от окна без высоты', "const k = vh > 0 ? Math.min(vh / r.h, vw / w) : 0;", "const k = Math.min(vh / r.h, vw / w);", W),
-  (WM, 'frameFit: защита k по vw (не vh)', "const k = vh > 0 ? Math.min", "const k = vw > 0 ? Math.min", W),
+  (WM, 'frameFit: k по ширине от minW, не от W', "const k = Math.min(vh / r.h, vw / w);", "const k = Math.min(vh / r.h, vw / r.minW);", W),
+  (WM, 'frameFit: k по высоте от W, не от h', "const k = Math.min(vh / r.h, vw / w);", "const k = Math.min(vh / w, vw / w);", W),
   (WM, 'frameFit: cssW = vw', "const cssW = w * k, cssH", "const cssW = vw, cssH", W),
   (WM, 'frameFit: cssH = vh', "cssH = r.h * k;", "cssH = vh;", W),
   (WM, 'frameFit: left без половины', "left: (vw - cssW) / 2,", "left: vw - cssW,", W),
@@ -85,13 +85,15 @@ M = [
   (MA, 'страница: полоса файлов над кадром', "  if (app.modeId === 'web') game.after(document.getElementById('boot')!);", "  if (app.modeId === 'nope') game.after(document.getElementById('boot')!);", E2E),
   (MA, 'страница: и классика растягивается', "    if (app.modeId === 'web') {\n      // клиентская", "    if (app.modeId !== 'nope') {\n      // клиентская", E2E),
   (MA, 'страница: классу режима нет', "  document.body.classList.add(app.modeId);\n", "", E2E),
-  (PH, 'страница: блок кадра не во всю высоту окна', "body.web #game { align-self: stretch; height: 100vh;", "body.web #game { align-self: stretch;", E2E),
-  (PH, 'страница: canvas прижат max-width 100vw', "  body.web canvas { max-width: none; flex: none; }\n", "", E2E),
+  (PH, 'страница: блок кадра не во всю высоту окна', "body.web #game { height: 100vh; display", "body.web #game { display", E2E),
+  (PH, 'страница: кадр не по центру ширины', "display: flex; align-items: center; justify-content: center;", "display: flex; align-items: center;", E2E),
+  (PH, 'страница: отступ сверху у кадра (padding классики)', "  body.web #wrap { padding: 0 0 8px; }\n", "", E2E),
+  (PH, 'страница: кадр не по центру высоты', "display: flex; align-items: center; justify-content: center;", "display: flex; justify-content: center;", E2E),
 ]
 # эквивалентные: номер → почему
 EQ: dict[int, str] = {
   8: 'minW ≤ maxW у всех режимов: min(maxW, max(minW, v)) = max(minW, min(maxW, v))',
-  15: 'vh = 0 при vw > 0: min(0/600, vw/W) = 0 — тот же k; 0 × 0 отсечён обоими; отрицательных размеров у окна нет',
+  37: 'движение в ту же точку: shellInput даёт ту же оболочку (точка та же, кнопки — по той же точке), журнал не растёт; версия кадра растёт и так (ширина в ключе)',
 }
 
 def git_clean() -> bool:

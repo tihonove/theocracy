@@ -256,6 +256,9 @@ describe('resize', () => {
     web.input({ kind: 'move', x: 1430, y: 300 }); web.resize(1066); // число: правый заполнитель 1440 → сырая прижата к кадру 1066
     expect(web.rawPointer()).toEqual({ x: 1065, y: 300 }); // число: 1430 − 187 = 1243 → W − 1
     expect(web.shell.pointer).toEqual({ x: 799, y: 300 }); // число: край
+    web.resize(1440); web.input({ kind: 'move', x: 5, y: 300 }); web.resize(1066); // число: левый заполнитель 1440 → 5 − 187 < 0
+    expect(web.rawPointer()).toEqual({ x: 0, y: 300 }); // число: прижата к левому краю кадра
+    expect(web.shell.pointer).toEqual({ x: 0, y: 300 }); // число: край
     // точка игры отстала (новое меню, сброс оболочки) — смена ширины ставит её по сырой
     web.input({ kind: 'move', x: 600, y: 200 }); // число: → 467
     web.shell = { ...web.shell, pointer: { x: 0, y: 0 } };
@@ -276,9 +279,12 @@ describe('классический режим — как до этапа', () =>
     const c = await AppSession.open(files);
     const f = c.render(), px = Uint16Array.from(f.px), v = c.frameVersion();
     expect(f).toBe(c.frame);
-    for (const w of [1066, 1440, 800]) c.resize(w); // число: любые
-    expect(c.frameWidth()).toBe(800); // число: кадр оригинала
-    expect(c.frameVersion()).toBe(v);
+    for (const w of [1066, 1440, 800]) { // число: любые
+      c.resize(w);
+      expect(c.frameWidth()).toBe(800); // число: кадр оригинала
+      expect(c.render()).toBe(c.frame);
+      expect(c.frameVersion()).toBe(v);
+    }
     const g = c.render();
     expect(g).toBe(c.frame);
     expect(Buffer.from(g.px.buffer).equals(Buffer.from(px.buffer))).toBe(true);
