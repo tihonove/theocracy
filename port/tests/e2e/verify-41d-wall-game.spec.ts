@@ -20,6 +20,10 @@ const CARRIER = 47; // число: копейщик с Symbol of Power
 const KEY = { x: 117, y: 297 }, BEYOND = { x: 123, y: 279 }; // число: центр тайла ключа (0x27, 99); клетка за стеной
 const BREACH = new Set(['120,288', '121,286', '121,287', '121,288', '121,289', '121,290', '122,287', '122,288', '122,289']); // число: клетки тайла (0x28, 0x60)
 const WORLD = { x: 0x28 * 96 + 48 - 100, y: 0x60 * 30 - 50, w: 200, h: 100 }; // число: мир ближнего вида у тайла (0x28, 0x60)
+// Углы прямоугольника WORLD в клетках людей (32 × 10): камера держит в окне карты весь прямоугольник, а не одну клетку пролома —
+// иначе при камере правее его край уходил за x = 640 (боковая панель), и «после» давало 0,87 (этап 51, part-fix-e2e.md);
+// указатель мыши перед сравнением — с карты (groundMatch); пролетающая птица (кадр 0,984) — опрос до её ухода.
+const GROUND_CELLS = [{ x: 118, y: 283 }, { x: 125, y: 293 }]; // число: ⌊3788/32⌋, ⌊2830/10⌋; ⌈3988/32⌉, ⌈2930/10⌉
 const SCENE = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '41-verify-tails/d/scenes/d-wall');
 const ORACLE = { before: { file: 'run-wall-before.png', view: { x: 3663, y: 2677 } }, after: { file: 'run-wall-after.png', view: { x: 3471, y: 2677 } } }; // число: камера кадров эталона (событие shot)
 
@@ -44,17 +48,19 @@ async function dragAt(page: Page, x0: number, y0: number, x1: number, y1: number
 type M = { index: number; x: number; y: number };
 type L = { groups: { leader: M; members: M[] }[]; singles: M[] } | null;
 type T = { theo: { missionWins: { modal: boolean; info: { text: string } | null }; shell: { screen: string; prov: { view: { x: number; y: number }; selectedMen: number[] } | null };
-  game: { state: { mapEdits?: { cells: unknown[] } | null; save: { game: { missions: { missions: { extra: number[] }[] }; realm: { provinces: { items: { men: L[] }[] } } } } } } } };
+  game: { state: { mapEdits?: { cells: unknown[] } | null; save: { game: { missions: { missions: { extra: number[] }[] }; realm: { provinces: { items: { men: L[]; wallUfo?: { counter: number } | null }[] } } } } } } } };
 const look = (page: Page) => page.evaluate(([n]) => {
   const t = (window as never as T).theo, g = t.game.state.save.game, p = g.realm.provinces.items[2];
   const m = p.men.flatMap(l => (l ? [...l.groups.flatMap(x => [x.leader, ...x.members]), ...l.singles] : [])).find(x => x.index === n)!;
   return { screen: t.shell.screen, modal: t.missionWins.modal, text: t.missionWins.info?.text ?? null, view: t.shell.prov?.view ?? null,
-    sel: [...(t.shell.prov?.selectedMen ?? [])], man: { x: m.x, y: m.y }, m12: g.missions.missions[11].extra[0] ?? 0, edits: t.game.state.mapEdits?.cells.length ?? 0 };
+    sel: [...(t.shell.prov?.selectedMen ?? [])], man: { x: m.x, y: m.y }, m12: g.missions.missions[11].extra[0] ?? 0, edits: t.game.state.mapEdits?.cells.length ?? 0, wall: p.wallUfo?.counter ?? null };
 }, [CARRIER] as const);
 const screenOf = (v: { x: number; y: number }, m: { x: number; y: number }) => ({ x: 32 * m.x - (m.y & 1 ? 16 : 0) + 16 - v.x, y: 10 * m.y - v.y + 30 }); // число: клетка людей → экран
 
 /** Земля у пролома: доля пикселей холста (565), совпавших с кадром эталона в тех же мировых координатах. */
 async function groundMatch(page: Page, which: keyof typeof ORACLE): Promise<number> {
+  // указатель мыши рисуется в кадр: после стрелок он мог оказаться над прямоугольником — на нижнюю полосу (не у края: прокрутка)
+  { const c = await pt(page, 320, 588); await page.mouse.move(c.x, c.y); await page.waitForTimeout(300); } // число: нижняя полоса
   const v = (await look(page)).view!;
   const px = await page.evaluate(([x, y, w, h]) => {
     const c = document.querySelector('#screen') as HTMLCanvasElement;
@@ -126,20 +132,26 @@ test('кр. 11, d-wall: стена М11 рушится на экране, пра
     if (l.screen === 'game' && l.view && !l.modal) break;
     if (l.modal) await clickAt(page, OK[0], OK[1]); else await page.waitForTimeout(300);
   }
-  await scrollTo(page, [{ x: 121, y: 288 }]); // число: пролом
+  await scrollTo(page, GROUND_CELLS); // весь прямоугольник сравнения — в окне карты
   await page.waitForTimeout(500);
   expect((await look(page)).m12).toBe(0);
-  expect(await groundMatch(page, 'before')).toBeGreaterThan(0.99); // число: стена стоит — как у эталона
+  // птицы (cBird — вид, положение — функция кадра с входа, этап 25) пролетают над прямоугольником: у эталона кадр снят в другой
+  // кадр провинции — ждём, пока птица уйдёт (опрос, а не одно сравнение; стена и тайлы за это время не меняются)
+  await expect.poll(() => groundMatch(page, 'before'), { timeout: 30_000 }).toBeGreaterThan(0.99); // число: стена стоит — как у эталона
   await info.attach('1-wall-standing', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   // 2) №47 к ключу — стена рушится
   await walk(page, KEY);
   await expect.poll(async () => (await look(page)).m12, { timeout: 20_000 }).toBe(1);
   expect((await look(page)).edits).toBe(3); // число: FUN_08215c30 — 3 клетки карты
-  await scrollTo(page, [{ x: 121, y: 288 }]); // число: пролом
+  // этап 51 (кусок К): cWallDestruct живёт всю анимацию (кадры 0…31, Province.wallUfo) и рисуется сложением поверх пролома;
+  // тайлы меняются на кадре 10, а кадр эталона «после» снят, когда объекта уже нет — сверяем землю после конца анимации
+  // (ожидание по состоянию, а не таймаут: объект снят со списка)
+  await expect.poll(async () => (await look(page)).wall, { timeout: 20_000 }).toBeNull();
+  await scrollTo(page, GROUND_CELLS); // весь прямоугольник сравнения — в окне карты
   await page.waitForTimeout(500);
-  expect(await groundMatch(page, 'after')).toBeGreaterThan(0.99); // число: ✅ кадр эталона после сноса
-  expect(await groundMatch(page, 'before')).toBeLessThan(0.8); // число: стены нет
   await info.attach('2-wall-down', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
+  await expect.poll(() => groundMatch(page, 'after'), { timeout: 30_000 }).toBeGreaterThan(0.99); // число: ✅ кадр эталона после сноса (птицы — см. выше)
+  expect(await groundMatch(page, 'before')).toBeLessThan(0.8); // число: стены нет
   // 3) сквозь пролом за стену
   const path = await walk(page, BEYOND);
   expect(path.some(c => BREACH.has(c)), path.join(' ')).toBe(true);
