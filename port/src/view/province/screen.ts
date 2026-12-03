@@ -161,7 +161,7 @@ function pasteCentered(f: Frame, t: Frame, r: Rect): void {
  *  прошлый кадр (design.md §1). */
 function blackOutsideWorld(f: Frame, res: Resources, s: ProvinceScreen, win: Rect): void {
   const world = worldPx(sceneMap(res, s.province, s.mapEdits).grid, s.viewId === VIEW_FAR);
-  const left = Math.min(win.w, Math.max(0, -s.view.x)), right = Math.max(left, Math.min(win.w, world.w - s.view.x));
+  const left = Math.min(win.w, -s.view.x), right = Math.min(win.w, world.w - s.view.x); // отрицательная ширина — пусто (fill)
   fill(f, 0, { x: win.x, y: win.y, w: left, h: win.h });
   fill(f, 0, { x: win.x + right, y: win.y, w: win.w - right, h: win.h });
 }

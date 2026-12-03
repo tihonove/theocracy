@@ -21,7 +21,7 @@ WM, SE, MA, PH = 'src/app/web-mode.ts', 'src/app/session.ts', 'src/app/main.ts',
 # кусок 2
 SC, PA, PI, SH = 'src/view/province/screen.ts', 'src/view/province/panel.ts', 'src/app/province-input.ts', 'src/app/shell.ts'
 IN, PT, CU, SO, HH = 'src/app/panels/input.ts', 'src/app/panels/patrol.ts', 'src/app/panels/cursors.ts', 'src/app/sound.ts', 'src/app/hover-help.ts'
-P = [['tests/wide-province.test.ts']]
+P = [['tests/wide-province.test.ts']]  # с заходом 2 (после первого прохода) — и новые тесты слоёв, патруля, портрета, switchView
 S = [['tests/wide-sim.test.ts']]
 L = [['tests/wide-layout.test.ts']]
 # классика (кадр 800): прежние тесты провинции — панель, выезд, ввод, подсказки, радар, курсоры
@@ -125,9 +125,9 @@ M = [
   (SC, 'край мира: не чернится', "  if (dx) blackOutsideWorld(f, res, s, win);", "", P),
   (SC, 'край мира: чернится и в классике', "  if (dx) blackOutsideWorld(f, res, s, win);", "  blackOutsideWorld(f, res, s, win);", P + CL),
   (SC, 'край мира: мир ближнего вида в дальнем', "grid, s.viewId === VIEW_FAR);\n  const left", "grid, false);\n  const left", P),
-  (SC, 'край мира: левый — без прижима к 0', "const left = Math.min(win.w, Math.max(0, -s.view.x))", "const left = Math.min(win.w, -s.view.x)", P),
-  (SC, 'край мира: правый от ширины окна, не мира', "Math.min(win.w, world.w - s.view.x));", "Math.min(win.w, win.w - s.view.x));", P),
-  (SC, 'край мира: правый на столбец раньше', "Math.min(win.w, world.w - s.view.x));", "Math.min(win.w, world.w - s.view.x - 1));", P),
+  (SC, 'край мира: левый — от x мира 1 (на столбец уже)', "const left = Math.min(win.w, -s.view.x), right", "const left = Math.min(win.w, -s.view.x - 1), right", P),
+  (SC, 'край мира: правый от ширины окна, не мира', "Math.min(win.w, world.w - s.view.x); //", "Math.min(win.w, win.w - s.view.x); //", P),
+  (SC, 'край мира: правый на столбец раньше', "Math.min(win.w, world.w - s.view.x); //", "Math.min(win.w, world.w - s.view.x - 1); //", P),
   (SC, 'край мира: левый не чернится', "  fill(f, 0, { x: win.x, y: win.y, w: left, h: win.h });\n", "", P),
   (SC, 'край мира: правый не чернится', "  fill(f, 0, { x: win.x + right, y: win.y, w: win.w - right, h: win.h });\n", "", P),
   (SC, 'край мира: по высоте на строку меньше', "fill(f, 0, { x: win.x + right, y: win.y, w: win.w - right, h: win.h });", "fill(f, 0, { x: win.x + right, y: win.y, w: win.w - right, h: win.h - 1 });", P),

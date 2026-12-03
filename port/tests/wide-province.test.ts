@@ -590,3 +590,133 @@ describe('подсказки, курсор, патруль, звук — от ш
     expect(Math.abs(sx - (win.w >> 1))).toBeLessThan(64); // число: две клетки
   }, 60_000);
 });
+
+describe('слои и ввод: окно построений, итоги боя, патруль, снять постройку, портрет, switchView', () => {
+  it('W 1422: окно построений (t) — слой center: картинка 800×600 = классика, кнопки окна — без сдвига полосы', async () => {
+    const W = 1422, cx = (W - 800) / 2; // число: W; половина
+    const c = await session(), w = await session(W);
+    const hero = ownMen(c).find(m => m.index === 768)!.index; // число: герой провинции 25 (team-window.test.ts)
+    for (const a of [c, w]) { a.shell = { ...a.shell, prov: { ...a.shell.prov!, selectedMen: [hero], selSlots: [hero] } }; key(a, 0x1f); await a.settled(); a.tick(0); } // число: t
+    expect(w.shell.team).toBeTruthy();
+    expect(w.layoutOf()).toBe('center');
+    c.input({ kind: 'move', x: 400, y: 300 }); w.input({ kind: 'move', x: 400 + cx, y: 300 }); c.tick(0); w.tick(0); // число: та же точка картинки
+    const cf = copy(c.render()), wf = w.render();
+    expect(diff(wf, cx, cf, 0, 0, 600, 800)).toBe(0); // число: кадр оригинала
+  }, 60_000);
+
+  it('W 1422: итоги боя — кнопки окна на месте картинки (без сдвига слоя провинции), Ok закрывает', async () => {
+    const W = 1422, cx = (W - 800) / 2; // число: W; половина
+    const c = await session(), w = await session(W);
+    const { battleStatFiles } = await import('../src/view/panels/windows/index.ts');
+    const bs = { victory: true, cols: [[1, 2, 3, 4], [5, 6, 7, 8]] }; // число: любые итоги
+    for (const a of [c, w]) { await a.res.load(battleStatFiles()); a.shell = { ...a.shell, windows: { battleStat: bs } }; a.tick(0); }
+    const rc = regions(c);
+    expect(regions(w)).toEqual(rc); // точка игры слоя center — уже сдвинута приложением
+    const ok = rc.find(r => r.id === 'bstat-ok')!;
+    click(w, { x: center(ok.rect).x + cx, y: center(ok.rect).y });
+    expect(w.shell.windows?.battleStat ?? null).toBeNull();
+  }, 60_000);
+
+  it('W 1422: патруль (mouseState 1) и снятие постройки правой кнопкой — справа от 800 так же, как в классике', async () => {
+    const c = await session(), w = await session(1422); // число: W
+    const S = 760; // число: сдвиг камеры
+    setView(w, { x: c.shell.prov!.view.x - S, y: c.shell.prov!.view.y });
+    const all = ownMen(c).map(m => m.index).slice(0, 3); // число: трое
+    for (const a of [c, w]) a.shell = { ...a.shell, prov: { ...a.shell.prov!, selectedMen: all, selSlots: all, input: { ...a.shell.prov!.input!, mouse: 1 } } }; // число: MOUSE_PATROL
+    click(c, { x: 300, y: 300 }, RIGHT); click(w, { x: 300 + S, y: 300 }, RIGHT); // число: поле
+    const pc = commands(c).filter(x => x.includes('"manPatrol"'));
+    expect(pc.length).toBe(1);
+    expect(commands(w).filter(x => x.includes('"manPatrol"'))).toEqual(pc);
+    // постройка в руке — правая кнопка справа от 800 снимает её
+    key(w, KEY_B); rest(w);
+    click(w, center(regions(w).find(r => /^build-\d+$/.test(r.id))!.rect));
+    expect(w.shell.prov!.panels!.placing).not.toBeNull();
+    w.input({ kind: 'move', x: 1000, y: 300 }); w.tick(0); // число: справа от 800
+    w.input({ kind: 'down', x: 1000, y: 300, button: RIGHT }); w.tick(0); // число: то же
+    expect(w.shell.prov!.panels!.placing).toBeNull();
+  }, 60_000);
+
+  it('W 1422: портрет (charinfo) над человеком справа от 800 — как в классике над тем же человеком', async () => {
+    const c = await session(), w = await session(1422); // число: W
+    const S = 760; // число: сдвиг камеры
+    setView(w, { x: c.shell.prov!.view.x - S, y: c.shell.prov!.view.y });
+    const m = ownMen(c)[0]!;
+    for (const a of [c, w]) { a.shell = { ...a.shell, prov: { ...a.shell.prov!, selectedMen: [m.index], selSlots: [m.index] } }; key(a, SPACE); rest(a); }
+    const others = ownMen(c).map(x => ({ x: x.x * 32 - (x.y & 1 ? 16 : 0) + 16 - c.shell.prov!.view.x, y: x.y * 10 - c.shell.prov!.view.y + 30, i: x.index })) // число: клетка людей 32×20
+      .filter(p => p.i !== m.index && p.x > 60 && p.x < 300 && p.y > 200 && p.y < 500); // число: левая часть окна
+    let seen = 0;
+    for (const p of others.slice(0, 6)) { // число: несколько людей
+      c.input({ kind: 'move', x: p.x, y: p.y - 10 }); w.input({ kind: 'move', x: p.x + S, y: p.y - 10 }); ticks(c, 3); ticks(w, 3); // число: тело; кадры
+      const cn = (c as unknown as { charinfo: { name: unknown } }).charinfo.name;
+      expect((w as unknown as { charinfo: { name: unknown } }).charinfo.name).toEqual(cn);
+      if (cn) seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('switchView широкого экрана: окно карты шириной кадра (центр ближнего → дальний)', async () => {
+    const { switchView, nearToFar } = await import('../src/view/province/index.ts');
+    const w = await session(1422); // число: W
+    const sc = { ...w.provinceScreen()!, panel: false, slide: undefined };
+    const win = mapWindow(false, undefined, 1422), grid = sceneMap(w.res, sc.province).grid; // число: W
+    const far = switchView(w.res, sc, VIEW_FAR);
+    expect(far.view).toEqual(boundView(nearToFar(sc.view, win), win, worldPx(grid, true), true));
+    expect(far.view).not.toEqual(boundView(nearToFar(sc.view, mapWindow(false)), mapWindow(false), worldPx(grid, true), true));
+  }, 60_000);
+});
+
+describe('слой точки игры: смена без такта', () => {
+  it('экраны 800×600 поверх провинции (брифинг, конец партии, титры) — слой center', async () => {
+    const w = await session(1066); // число: W
+    expect(w.layoutOf()).toBe('province');
+    const { creditsStart } = await import('../src/app/credits.ts');
+    const set = (k: 'info' | 'gameOver' | 'credits', v: unknown) => {
+      if (k === 'info') (w.missionWins as { info: unknown }).info = v; else (w as unknown as Record<string, unknown>)[k] = v;
+    };
+    for (const [k, v] of [['info', {}], ['gameOver', {}], ['credits', creditsStart()]] as const) {
+      set(k, v);
+      expect(w.layoutOf(), k).toBe('center');
+      set(k, null);
+      expect(w.layoutOf(), k).toBe('province');
+    }
+  }, 60_000);
+
+  it('resize 800 → 1066 в провинции: точка игры — сразу по слою province (слой пересчитан в resize)', async () => {
+    const w = await session(800); // число: веб, кадр 800
+    expect(w.layoutOf()).toBe('province');
+    w.input({ kind: 'move', x: 700, y: 300 }); // число: точка
+    w.resize(1066); // число: W
+    expect(w.shell.pointer).toEqual({ x: 833, y: 300 }); // число: 700 + (1066 − 800)/2 — сырая держится за центр
+  }, 60_000);
+
+  it('клавиша, сменившая слой (Escape → Realm), — точка игры сразу по слою center', async () => {
+    const w = await session(1066); // число: W
+    w.input({ kind: 'move', x: 5, y: 300 }); w.tick(0); // число: заполнитель слоя center
+    expect(w.shell.pointer).toEqual({ x: 5, y: 300 }); // число: то же
+    w.input({ kind: 'key', code: ESC, qualifier: 0 });
+    expect(w.layoutOf()).toBe('center');
+    expect(w.shell.pointer).toEqual({ x: 0, y: 300 }); // число: прижата к краю картинки
+  }, 60_000);
+
+  it('щелчок, сменивший слой (Info), — точка игры сразу по слою center', async () => {
+    const W = 1066, cx = (W - 800) / 2; // число: W; половина
+    const w = await session(W);
+    const p = center(regions(w).find(r => r.id === 'prov-info')!.rect);
+    w.input({ kind: 'move', ...p }); w.tick(0); w.input({ kind: 'down', ...p, button: 0 }); w.tick(0);
+    w.input({ kind: 'up', ...p, button: 0 });
+    expect(w.layoutOf()).toBe('center');
+    expect(w.shell.pointer).toEqual({ x: Math.max(0, p.x - cx), y: p.y });
+  }, 60_000);
+
+  it('вход в провинцию догрузился без такта — нажатие в заполнителе слоя center уже идёт провинции', async () => {
+    const W = 1066, cx = (W - 800) / 2; // число: W; половина
+    const w = await session(W);
+    key(w, ESC); await w.settled(); w.tick(0);
+    click(w, { x: 421 + cx, y: 352 }, RIGHT); // число: своя провинция на карте Realm
+    await w.settled(); // без такта
+    expect(w.layoutOf()).toBe('province');
+    w.input({ kind: 'down', x: 5, y: 300, button: 0 }); // число: бывший заполнитель
+    expect(w.shell.mouseDown).toBe(true);
+    expect(w.shell.pointer).toEqual({ x: 5, y: 300 }); // число: то же
+  }, 60_000);
+});
