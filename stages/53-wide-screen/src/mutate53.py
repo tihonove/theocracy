@@ -15,7 +15,7 @@ import pathlib, re, signal, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PORT = ROOT / 'port'
 TIMEOUT = 900  # с: зависание мутанта (бесконечный цикл) — тоже «поймана»
-GUARD = ['port/src', 'port/play.html']
+GUARD = ['port/src', 'port/play.html', 'port/playwright.config.ts']
 
 W = [['tests/wide-layout.test.ts']]
 WA = W + [['tests/web-mode.test.ts', 'tests/app-frame-version.test.ts', 'tests/app-shell.test.ts']]
@@ -46,6 +46,13 @@ EF = [['E2E', 'wide-fullscreen']]
 SCR = [['tests/wide-screens.test.ts']]
 MX = [['E2E', 'wide-matrix']]
 ED = [['tests/wide-edges.test.ts']]  # кр. 3: углы мира, края прокрутки, регионы панели при выезде
+# кусок 6 (№ 364–): слитый этап 51 на широком кадре, вывод кадра страницы (present.ts, кр. 10), конфиг playwright
+SN, PR, PC = 'src/view/province/scene.ts', 'src/app/present.ts', 'playwright.config.ts'
+M51 = [['tests/wide-merge51.test.ts']]
+PT6 = [['tests/wide-present.test.ts']]
+EP = [['E2E', 'wide-present']]
+CFG = [['tests/wide-e2e-configs.test.ts']]
+CLIP = "{ ...win, w: Math.min(win.w, 800 - win.x) }"  # мутант: отсечение окном оригинала (800)
 
 M = [
   # ---- web-mode.ts: границы, fitWidth, centerShift, frameFit
@@ -429,6 +436,33 @@ M = [
   (MA, 'страница: ImageData не пересоздаётся', "        img = ctx.createImageData(canvas.width, SCREEN_H);\n", "", MX),
   (MA, 'страница: показанный кадр не сбрасывается', "        shown = null; shownVersion = -1;\n", "", MX),
   (MA, 'страница: курсор захвата — всегда по всему кадру', "lockArea(app.frameWidth(), app.layoutOf() === 'province')", "lockArea(app.frameWidth(), true)", EF + MX),
+  # ---- кусок 6: что этап 51 рисует через окно карты (стена М11 — вид снарядов, призрак стадии 2) — отсечение окном 800
+  (SN, 'снаряды и стена М11 — отсечены окном 800', "if (s.missiles) paintMissiles(f, res, s.missiles, s.view, win);", f"if (s.missiles) paintMissiles(f, res, s.missiles, s.view, {CLIP});", M51 + P),
+  (SN, 'призрак (ближний) — отсечён окном 800', "if (s.ghost) paintGhost(f, res, s.ghost, s.view, win, scale); // 7.", f"if (s.ghost) paintGhost(f, res, s.ghost, s.view, {CLIP}, scale); // 7.", M51 + P),
+  (SN, 'призрак (дальний) — отсечён окном 800', "if (s.ghost) paintGhost(f, res, s.ghost, s.view, win, scale); // шаг 7", f"if (s.ghost) paintGhost(f, res, s.ghost, s.view, {CLIP}, scale); // шаг 7", M51 + P),
+  # ---- кусок 6: present.ts — перевод сменившихся пикселей, полоса строк
+  (PR, 'diff: без сравнения (каждое слово — «сменилось»)', "    if (v === was[k]) continue;\n", "", PT6 + EP),
+  (PR, 'diff: показанное слово не запоминается', "    was[k] = v;\n", "", PT6 + EP),
+  (PR, 'diff: младший пиксель — из старшей половины', "out[2 * k] = t[v & 0xffff];", "out[2 * k] = t[v >>> 16];", PT6 + EP),
+  (PR, 'diff: старший пиксель — из младшей половины', "out[2 * k + 1] = t[v >>> 16];", "out[2 * k + 1] = t[v & 0xffff];", PT6 + EP),
+  (PR, 'diff: старший пиксель — на место младшего', "out[2 * k + 1] = t[v >>> 16];", "out[2 * k] = t[v >>> 16];", PT6 + EP),
+  (PR, 'diff: старший пиксель не переводится', "    out[2 * k + 1] = t[v >>> 16]; // число: старший пиксель слова\n", "", PT6 + EP),
+  (PR, 'diff: первая строка — по последнему изменению', "    if (lo < 0) lo = k;", "    lo = k;", PT6 + EP),
+  (PR, 'diff: последняя строка — по первому изменению', "    hi = k;\n", "    if (hi < 0) hi = k;\n", PT6 + EP),
+  (PR, 'diff: полоса без последней строки', "Math.floor((2 * hi + 1) / f.width) + 1 };", "Math.floor((2 * hi + 1) / f.width) };", PT6 + EP),
+  (PR, 'diff: полоса с первой строки кадра', "return { y0: Math.floor(2 * lo / f.width),", "return { y0: 0,", PT6),
+  (PR, 'diff: тот же кадр — пустая полоса, не null', "  if (lo < 0) return null;", "  if (lo < 0) return { y0: 0, y1: 0 };", PT6),
+  (PR, 'first: RGBA не переводится', "  frameToRgba(f, rgba);\n", "", PT6 + EP),
+  (PR, 'first: пиксели показанного не копируются', "  new Uint16Array(sh.px.buffer).set(f.px);\n", "", PT6 + EP),
+  (PR, 'first: копия — половина кадра', "new Uint16Array(sh.px.buffer).set(f.px);", "new Uint16Array(sh.px.buffer).set(f.px.subarray(0, f.px.length >> 1));", PT6 + EP),
+  # ---- кусок 6: main.ts — вывод на canvas
+  (MA, 'страница: первый кадр не выводится', "if (!shown) { shown = presentFirst(f, img.data); ctx.putImageData(img, 0, 0); } else {", "if (!shown) { shown = presentFirst(f, img.data); } else {", EP),
+  (MA, 'страница: полоса — одна строка', "ctx.putImageData(img, 0, 0, 0, d.y0, f.width, d.y1 - d.y0);", "ctx.putImageData(img, 0, 0, 0, d.y0, f.width, 1);", EP),
+  (MA, 'страница: полоса — с верха кадра', "ctx.putImageData(img, 0, 0, 0, d.y0, f.width, d.y1 - d.y0);", "ctx.putImageData(img, 0, 0, 0, 0, f.width, d.y1 - d.y0);", EP),
+  (MA, 'страница: полоса — половина ширины', "ctx.putImageData(img, 0, 0, 0, d.y0, f.width, d.y1 - d.y0);", "ctx.putImageData(img, 0, 0, 0, d.y0, f.width >> 1, d.y1 - d.y0);", EP),
+  (MA, 'страница: сменившийся кадр не выводится', "        if (d) ctx.putImageData(", "        if (d && false) ctx.putImageData(", EP),
+  # ---- кусок 6: playwright.config.ts — dev не берёт wide-*
+  (PC, 'dev снова берёт wide-*.spec.ts (без testIgnore)', " testIgnore: /[\\\\/]wide[^\\\\/]*\\.spec\\.ts$/,", "", CFG),
 ]
 # эквивалентные: номер → почему
 EQ: dict[int, str] = {
