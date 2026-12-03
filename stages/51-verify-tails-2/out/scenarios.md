@@ -60,6 +60,17 @@ battleStatFrames 50 при входе и на кадре 94, вход без р�
 (`tests/r51-frame.test.ts`, блок «r-m6»; состояние `r51/r-m6`, `558ba83b`).
 Строку допишет менеджер.
 
+**Доводка по полному e2e** — `part-fix-e2e.md`. Первый полный e2e: 146 зелёных, 4 красных. Три — подмостки тестов (порт
+прав): `verify-41d-wall` сверял землю раньше конца анимации обрушения (кусок К), `verify-41g` g-m3 зависел от гонки «вор
+уходит в лес» (вскрыта правкой засады куска Я, сверенной с эталоном ya-m2), `verify-51ya` читал дальность на сотни мс
+позже отзыва. Четвёртый — **ошибка порта, исправлено**: после Emulate / Escape открытая провинция не закрывалась ещё ~50
+кадров, и мечник победителя добивал переведённого раба. У оригинала `Province_EmulatedBattle` 0x81eb450 /
+`Province_EmulatedEscape` 0x81eb0f0 ставят флаг выхода `+0x40aad := 1` 📖; в журнале эталона e-lose / e-win сразу после
+автобоя «Show battlestat, becouse you not waited for visualization.» ✅. Правка `4d4a32c9` (шов `BattleOps.endFlag`,
+`combat/battle.ts battleEndFlag / battleLeaveEarly`, `combat/frame.ts`, `realm/autobattle.ts`); тесты
+`verify-51e-emulate` (e-lose, e-win, Escape: команда → ещё один кадр → Realm, одно событие конца боя, 7 рабов и лама),
+`combat-capture` (3); откаты `src/fix_e2e_mutate.py`: M1–M5, M8 красные, M6, M7 эквивалентны (причины — в разборе).
+
 ## Состояния каталога и лаборатории (критерий 4)
 
 `<все>` — `economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original`;
@@ -124,6 +135,10 @@ e2e мышью и клавишами, классический режим 800×6
 
 Итого мутаций в разборах: Р 17 (все красные), Т 26 (24 красные, 2 эквивалентные), К 17 (красные), Э 10 (9 + 1 эквивалентная),
 Я 15 (красные).
+
+Доводка: realm `autobattle.ts`, combat `battle.ts` / `frame.ts` / `tactics-ops.ts`, core `seams.ts` — выход из открытой
+провинции после Emulate / Escape по флагу `+0x40aad` — `4d4a32c9` — `verify-51e-emulate`, `combat-capture`
+(`part-fix-e2e.md`, `src/fix_e2e_mutate.py`).
 
 ## Остаток (кандидаты в следующие этапы)
 
