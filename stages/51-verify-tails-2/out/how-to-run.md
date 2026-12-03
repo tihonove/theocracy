@@ -2,8 +2,9 @@
 
 Запуск: `cd port && npm ci && PORT=5180 npm run dev` (или `npm run dev -- --port 5188` из worktree этапа) → игра
 **http://localhost:5180/play.html**, лаборатория **http://localhost:5180/** (после приёмки — окно `play`). Ниже адреса — от
-`http://localhost:5180`. В этой ветке `/play.html` — классический режим (кадр 800×600, как оригинал); веб-режим этапов 52/53 сюда
-не слит — после слияния открывать игру в классическом режиме по `how-to-run.md` этапа 53.
+`http://localhost:5180`. Этап проверяется в **классическом режиме** (кадр 800×600, как оригинал): игру открывать как
+`/play.html?classic` (без параметра — веб-режим этапа 52 с плавной прокруткой; правила игры те же). Лаборатория (`/`) и
+все тесты, включая e2e (`VITE_PLAY_MODE=classic` в `playwright.config.ts`), — в классическом режиме.
 
 `<все>` в адресах — `economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original`;
 `<все без ai>` — то же без `ai=original` (ИИ — заглушка).
