@@ -220,6 +220,10 @@ describe('Escape браузера: ровно одно нажатие Escape и�
     lockLost(s, 'lock', T, true);
     expect(lockLost(s, 'fs', T + N, true)).toBeNull(); // захват уже снят браузером — снимать нечего
     expect(escapes(s, T, T + 1000)).toBe(1); // число: секунда
+    const u = locked(); // вторая потеря окно не продлевает: Escape — по окну первой
+    lockLost(u, 'lock', T, true);
+    lockLost(u, 'fs', T + 200, true); // число: мс
+    expect(lockPoll(u, T + N + 1)).toBe(true);
     const t = locked();
     lockLost(t, 'lock', T, true);
     expect(escapes(t, T, T + N + 16)).toBe(1); // число: кадр после окна
