@@ -2,7 +2,8 @@
 # Этап 53, критерий 11 (остаток этапа 52): сплошной проход мутациями по правкам этапа 52 в port/src — новые мутации, которых нет
 # в stages/52-smooth-scroll/src/mutate.py (1–169) и в выборках валидатора этапа 52 (заходы 1–3: V*, T*, P*, W*, H*, S*, SC1, N1–N33).
 # Из корня worktree: python3 stages/53-wide-screen/src/mutate52.py [номер…] → таблица (markdown) в stdout.
-# Мутация — точная замена текста (ровно одно вхождение; или список замен). Наборы тестов — по очереди, до первого красного
+# Мутация — точная замена текста (ровно одно вхождение; или список замен; нет — строка «НЕ ПРИМЕНИЛАСЬ», итог, код 1; --check —
+# только проверка применимости). Наборы тестов — по очереди, до первого красного
 # (быстрый первым). Файл возвращается в finally; после каждой — `git diff --quiet -- port/src` (грязно — стоп).
 import pathlib, re, signal, subprocess, sys
 
@@ -47,13 +48,13 @@ M = [
   (PI, 'стоп края — по скорости прошлого такта (mv0)', "if (Math.abs(mv) < SCROLL.stopPxPerSec) mv = 0; }", "if (Math.abs(mv0) < SCROLL.stopPxPerSec) mv = 0; }", U),
   (PI, 'стоп скольжения — по остатку прошлого такта (g0)', "if (Math.abs(g) < SCROLL.stopGlidePx) g = 0;", "if (Math.abs(g0) < SCROLL.stopGlidePx) g = 0;", U),
   (PI, 'путь края у края — с масштабом S дважды', "const edge = atMin ? -SCROLL.edgePxPerSec * k : atMax ? SCROLL.edgePxPerSec * k : 0;", "const edge = atMin ? -SCROLL.edgePxPerSec * k * k : atMax ? SCROLL.edgePxPerSec * k * k : 0;", U),
-  (PI, 'нижний/правый край — только по y (x-край — по строке)', "pointer.x === 0, pointer.x === SCREEN_W - 1);", "pointer.x === 0, pointer.y === SCREEN_H - 1);", U),
+  (PI, 'нижний/правый край — только по y (x-край — по строке)', "pointer.x === 0, pointer.x === rightEdge(c));", "pointer.x === 0, pointer.y === SCREEN_H - 1);", U),
   (PI, 'карта: камера уезжает на путь скольжения (ранний выход без view)', "if (c.viewId === VIEW_MAP) return { ...c, input:", "if (c.viewId === VIEW_MAP) return { ...c, view: { x: c.view.x + Math.trunc(glide0.x), y: c.view.y + Math.trunc(glide0.y) }, input:", U),
   (PI, 'предел dt — по сырому dt и в разгоне стрелок (цель·sec), затухание — с пределом', "let kv = target + (kv0 - target) * e, d = target * sec", "let kv = target + (kv0 - target) * e, d = target * Math.max(0, dtUs) / US_PER_SEC", U),
   # ---- web-mode.ts
   (WM, 'порог шага не зависит от S', "const k = speedScale(S) * SCROLL.maxDtUs / 1e6;", "const k = SCROLL.maxDtUs / 1e6;", U),
   (WM, 'масштаб S перевёрнут (80 / S)', "export const speedScale = (S: number): number => S / SCROLL.refSpeed;", "export const speedScale = (S: number): number => SCROLL.refSpeed / S;", U),
-  (WM, 'классический — с плавной прокруткой', "classic: { smoothScroll: false },", "classic: { smoothScroll: true },", UA),
+  (WM, 'классический — с плавной прокруткой', "classic: { smoothScroll: false, frame: CLASSIC_FRAME },", "classic: { smoothScroll: true, frame: CLASSIC_FRAME },", UA),
   (WM, 'предел dt — один кадр 60 Гц', "maxDtUs: 33334,", "maxDtUs: 16667,", U),
   (WM, 'предел dt — 33333 (на 1 мкс меньше)', "maxDtUs: 33334,", "maxDtUs: 33333,", U),
   # ---- shell.ts
@@ -153,17 +154,25 @@ def run(stages):
 
 if __name__ == '__main__':
   if not git_clean(): sys.exit('port/src грязный до начала — стоп')
-  pick = [int(a) for a in sys.argv[1:]] or range(1, len(M) + 1)
+  check = '--check' in sys.argv  # только проверить, что каждая мутация применяется (подстрока — ровно одна), тесты не гонять
+  pick = [int(a) for a in sys.argv[1:] if a != '--check'] or range(1, len(M) + 1)
+  tally = {'пойманы': 0, 'эквивалентны': 0, 'НЕ ПОЙМАНЫ': 0, 'НЕ ПРИМЕНИЛИСЬ': 0}
   print('| № | файл | мутация | красные тесты |')
   print('|---|---|---|---|')
   for n in pick:
     f, what, old, new, tests = M[n - 1] if len(M[n - 1]) == 5 else (*M[n - 1][:2], M[n - 1][2], None, M[n - 1][3])
     p = PORT / 'src' / f
     src = p.read_text()
-    mut = src
+    mut, miss = src, None
     for o, w in (old if isinstance(old, list) else [(old, new)]):
-      assert mut.count(o) == 1, f'{n}: строка не найдена или не одна ({mut.count(o)}): {o[:70]}'
+      if mut.count(o) != 1: miss = f'строка не найдена или не одна ({mut.count(o)}): {o[:70]}'; break
       mut = mut.replace(o, w)
+    if miss is None and mut == src: miss = 'замена не меняет файл'
+    # мутация, которая не применилась (код уехал), — не «поймана»: строка таблицы и итог, прогон идёт дальше, код выхода 1
+    if miss is not None:
+      tally['НЕ ПРИМЕНИЛИСЬ'] += 1
+      print(f'| {n} | {f} | {what} | **НЕ ПРИМЕНИЛАСЬ**: {miss} |', flush=True); continue
+    if check: continue
     def restore(*_):
       p.write_text(src); sys.exit(1)
     prev = signal.signal(signal.SIGTERM, restore)
@@ -174,4 +183,7 @@ if __name__ == '__main__':
       p.write_text(src); signal.signal(signal.SIGTERM, prev)
     if not git_clean(): sys.exit(f'{n}: port/src грязный после отката — стоп')
     res = ('; '.join(failed)[:400] if failed else (f'эквивалентна: {EQ[n]}' if n in EQ else '**НЕ ПОЙМАНА**'))
+    tally['пойманы' if failed else 'эквивалентны' if n in EQ else 'НЕ ПОЙМАНЫ'] += 1
     print(f'| {n} | {f} | {what} | {res} |', flush=True)
+  print(f'\nИтог: {len(pick)} — ' + ', '.join(f'{k} {v}' for k, v in tally.items()), flush=True)
+  if tally['НЕ ПРИМЕНИЛИСЬ'] or tally['НЕ ПОЙМАНЫ']: sys.exit(1)

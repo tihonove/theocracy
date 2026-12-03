@@ -6,7 +6,8 @@
 # (e2e wide-fullscreen).
 # Кусок 5 (№ 323–): контрольная выборка по всему диффу этапа (git diff main -- port/src port/play.html), без повторов 1–322.
 # Из корня worktree: python3 stages/53-wide-screen/src/mutate53.py [номер…] → таблица (markdown) в stdout.
-# Мутация — точная замена текста (ровно одно вхождение; или список замен) в файле port/<путь>. Наборы тестов — по очереди, до
+# Мутация — точная замена текста (ровно одно вхождение; или список замен; нет — строка «НЕ ПРИМЕНИЛАСЬ», итог, код 1; --check —
+# только проверка применимости) в файле port/<путь>. Наборы тестов — по очереди, до
 # первого красного (быстрый первым); набор E2E — свой спек playwright (дев-сервер порта 5192, playwright.wide53.config.ts).
 # Файл возвращается в finally; после каждой — `git diff --quiet -- port/src port/play.html` (грязно — стоп).
 import pathlib, re, signal, subprocess, sys
@@ -261,8 +262,8 @@ M = [
   (SE, 'вход: камера без ширины кадра', "panels: panelsIdle(sc.panel), ...this.camFw() };", "panels: panelsIdle(sc.panel) };", P + S),
   (SE, 'указатель: экран без wide', "slide: c.slide?.off, ...this.wideOf(c), people: { ...s0.people", "slide: c.slide?.off, people: { ...s0.people", P),
   (SE, 'приказ: окно 800', [("const far = c.viewId === VIEW_FAR, win = camWindow(c);", "const far = c.viewId === VIEW_FAR, win = mapWindow(c.panel, c.slide?.off);"), (IMP_SE, IMP_SE_M)], None, P + S),
-  (SE, 'charinfo: человек — окно 800', "slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }", "slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }", P),
-  (SE, 'подсказка: без ширины кадра', "slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana, mapEdits", "slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana, mapEdits", P),
+  (SE, 'charinfo: человек — окно 800', "slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana }", "slide: c.slide?.off, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana }", P),
+  (SE, 'подсказка: без ширины кадра', "slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits", "slide: c.slide?.off, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits", P),
   (SE, 'призрак: окно 800', "const win = camWindow(this.layerCam(c)), p = this.shell.pointer;", "const win = camWindow({ ...c, fw: undefined }), p = this.shell.pointer;", P),
   (SE, 'рамка: окно 800', "    const win = camWindow(this.layerCam(c));\n", "    const win = camWindow({ ...c, fw: undefined });\n", P),
   (SE, 'экран провинции: без wide', "slide: c.slide?.off, ...this.wideOf(c), top:", "slide: c.slide?.off, top:", P),
@@ -484,17 +485,25 @@ def run(stages):
 
 if __name__ == '__main__':
   if not git_clean(): sys.exit('port/src грязный до начала — стоп')
-  pick = [int(a) for a in sys.argv[1:]] or range(1, len(M) + 1)
+  check = '--check' in sys.argv  # только проверить, что каждая мутация применяется (подстрока — ровно одна), тесты не гонять
+  pick = [int(a) for a in sys.argv[1:] if a != '--check'] or range(1, len(M) + 1)
+  tally = {'пойманы': 0, 'эквивалентны': 0, 'НЕ ПОЙМАНЫ': 0, 'НЕ ПРИМЕНИЛИСЬ': 0}
   print('| № | файл | мутация | красные тесты |')
   print('|---|---|---|---|')
   for n in pick:
     f, what, old, new, tests = M[n - 1] if len(M[n - 1]) == 5 else (*M[n - 1][:2], M[n - 1][2], None, M[n - 1][3])
     p = PORT / f
     src = p.read_text()
-    mut = src
+    mut, miss = src, None
     for o, w in (old if isinstance(old, list) else [(old, new)]):
-      assert mut.count(o) == 1, f'{n}: строка не найдена или не одна ({mut.count(o)}): {o[:70]}'
+      if mut.count(o) != 1: miss = f'строка не найдена или не одна ({mut.count(o)}): {o[:70]}'; break
       mut = mut.replace(o, w)
+    if miss is None and mut == src: miss = 'замена не меняет файл'
+    # мутация, которая не применилась (код уехал), — не «поймана»: строка таблицы и итог, прогон идёт дальше, код выхода 1
+    if miss is not None:
+      tally['НЕ ПРИМЕНИЛИСЬ'] += 1
+      print(f'| {n} | {f} | {what} | **НЕ ПРИМЕНИЛАСЬ**: {miss} |', flush=True); continue
+    if check: continue
     def restore(*_):
       p.write_text(src); sys.exit(1)
     prev = signal.signal(signal.SIGTERM, restore)
@@ -505,4 +514,7 @@ if __name__ == '__main__':
       p.write_text(src); signal.signal(signal.SIGTERM, prev)
     if not git_clean(): sys.exit(f'{n}: port/src грязный после отката — стоп')
     res = ('; '.join(failed)[:400] if failed else (f'эквивалентна: {EQ[n]}' if n in EQ else '**НЕ ПОЙМАНА**'))
+    tally['пойманы' if failed else 'эквивалентны' if n in EQ else 'НЕ ПОЙМАНЫ'] += 1
     print(f'| {n} | {f} | {what} | {res} |', flush=True)
+  print(f'\nИтог: {len(pick)} — ' + ', '.join(f'{k} {v}' for k, v in tally.items()), flush=True)
+  if tally['НЕ ПРИМЕНИЛИСЬ'] or tally['НЕ ПОЙМАНЫ']: sys.exit(1)
