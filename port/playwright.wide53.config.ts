@@ -7,7 +7,8 @@ const port = Number(process.env.E2E_PORT ?? 5192);
 const url = `http://localhost:${port}`;
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: /(wide-.*|scroll-web-game)\.spec\.ts/,
+  // по имени файла: путь worktree (…/53-wide-screen/…) сам содержит «wide-» — без якоря брались все спеки каталога
+  testMatch: /[\\/](wide-[^\\/]*|scroll-web-game)\.spec\.ts$/,
   timeout: 180_000,
   workers: 1,
   use: { viewport: { width: 1000, height: 800 }, baseURL: url },
