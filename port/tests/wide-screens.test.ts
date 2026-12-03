@@ -128,6 +128,7 @@ const EXPECT: Record<string, string> = { // число: хэши кадров
   'menu-1066': 'ff9d246e0e93326f',
   'menu-exit-1066': 'af71f039ecee0194',
   'prov-info-1066': '903b18cc632a57c0',
+  'prov-info-limit-1066': '4e9664fab0541667',
   'realm-1066': '01c51cf4b744f9d8',
   'realm-diplomacy-1066': 'e2a57c6b27e7774b',
   'realm-exit-1066': '5bbbb2e96d7bc3ff',
@@ -148,6 +149,7 @@ const EXPECT: Record<string, string> = { // число: хэши кадров
   'menu-1422': '4383abdcc2056bf5',
   'menu-exit-1422': 'c5328fea40d1bd58',
   'prov-info-1422': '1ac062cbd49e8f9d',
+  'prov-info-limit-1422': '7a1f2765ec1ef9d2',
   'realm-1422': '15408cac47a6e1cc',
   'realm-diplomacy-1422': '9c082189e2ab5f40',
   'realm-exit-1422': 'e64d4718070f1dd7',
@@ -162,7 +164,7 @@ const EXPECT: Record<string, string> = { // число: хэши кадров
 /** Хэши экранов прохода — регрессионные снимки. */
 const expectHashes = (got: Record<string, string>) => { for (const [k, v] of Object.entries(got)) expect(v, k).toBe(EXPECT[k]); };
 const SCREENS = [ // design.md §3: экраны слоя center, которые проходит обход (тот же порядок)
-  'menu', 'menu-exit', 'load', 'intro', 'prov-info', 'team', 'realm', 'realm-settings', 'realm-diplomacy', 'realm-mode-storage',
+  'menu', 'menu-exit', 'load', 'intro', 'prov-info', 'prov-info-limit', 'team', 'realm', 'realm-settings', 'realm-diplomacy', 'realm-mode-storage',
   'realm-storage', 'realm-mode-info', 'realm-info', 'realm-exit', 'save', 'game-stub', 'battle-stat', 'game-over', 'credits',
 ];
 
@@ -190,6 +192,11 @@ describe('экраны 800×600 при W 1066 и 1422: по центру, зап
       await P.clickId('prov-info');
       expect(w.shell.prov?.panels?.info).toBeTruthy();
       P.screen('prov-info');
+      await P.clickPic(mid(regions(c).find(r => r.id === 'info-limit')!.rect)); // Storage Limit поверх Info
+      expect(w.shell.prov?.panels?.storage).toBeTruthy();
+      P.screen('prov-info-limit');
+      await P.clickPic(mid(regions(c).find(r => r.id === 'sto-ok')!.rect));
+      expect(w.shell.prov?.panels?.storage ?? null).toBeNull();
       await P.clickPic(mid(regions(c).find(r => r.id === 'info-ok' && r.rect.w > 0)!.rect));
       expect(w.layoutOf()).toBe('province');
       // окно построений TeamHandler: герой провинции 25 выделен, клавиша t

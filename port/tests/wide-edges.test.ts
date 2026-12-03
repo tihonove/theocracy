@@ -6,7 +6,7 @@
 // классики в соответствующей точке (столбец 799 классики ↔ W − 1 широкого кадра, строки 0 и 599 — те же).
 import { describe, expect, it } from 'vitest';
 import { AppSession } from '../src/app/session.ts';
-import { shellToProvince } from '../src/app/shell.ts';
+import { regionsOf, shellToProvince, type ShellHit } from '../src/app/shell.ts';
 import { camWindow } from '../src/app/province-input.ts';
 import { centerShift } from '../src/app/web-mode.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
@@ -128,6 +128,28 @@ describe('W 1422: прокрутка у каждого края и угла — 
         const dc = step(c, ix === -1 ? 400 : xc), dw = step(w, ix === -1 ? W >> 1 : xw); // число: середина
         expect(dw, `панель ${panel} точка ${ix},${y}`).toEqual(dc);
         if (ix === 0 || ix === 1 || y === 0 || y === 599) expect(dw.x !== 0 || dw.y !== 0, `${ix},${y}`).toBe(true); // число: края — едет
+      }
+    }
+  }, 120_000);
+});
+
+describe('W 1066 и 1422: регионы боковой панели при каждом сдвиге выезда — классика со сдвигом dx', () => {
+  it('сдвиг 0…160, панели людей и построек: те же кнопки (и та же отсечка у правого края кадра), что у классики', async () => {
+    const hit = (a: AppSession): ShellHit => (a as unknown as { hit(): ShellHit }).hit();
+    for (const W of [1066, 1422]) { // число: W
+      const c = await session(), w = await session(W), dx = W - 800; // число: добавка
+      for (const k of [0, 0x0d]) { // число: 0 — панель людей (выделен герой 768 провинции 25 — у панели кнопки), eKeyCode b — панель построек
+        for (const a of [c, w]) { if (!k) a.shell = { ...a.shell, prov: { ...a.shell.prov!, selectedMen: [768], selSlots: [768] } }; if (!a.shell.prov!.panel) key(a, SPACE); for (let i = 0; i < 60 && a.shell.prov?.slide; i++) a.tick(DT); if (k) key(a, k); for (let i = 0; i < 60 && a.shell.prov?.slide; i++) a.tick(DT); } // число: 1 с
+        let seen = 0, edge = 0;
+        for (let off = 0; off <= 160; off++) { // число: путь выезда
+          const at = (a: AppSession) => regionsOf({ ...a.shell, prov: { ...a.shell.prov!, slide: { off, anim: true } } }, a.lay, hit(a)).filter(r => r.rect.x >= 600); // число: правее полосы — панель (и sp)
+          const rc = at(c).map(r => ({ ...r, rect: { ...r.rect, x: r.rect.x + dx } })), rw = at(w);
+          expect(rw, `W ${W} сдвиг ${off}`).toEqual(rc);
+          seen += rw.filter(r => r.id !== 'prov-sp').length;
+          edge += rw.filter(r => r.rect.x === W - 1).length;
+        }
+        expect(seen, `W ${W} панель ${k}`).toBeGreaterThan(0); // кнопки панели есть
+        if (k) expect(edge, `W ${W}`).toBeGreaterThan(0); // кнопка, начинающаяся в последнем столбце кадра, — ещё кнопка (классика: x 799 < 800)
       }
     }
   }, 120_000);
