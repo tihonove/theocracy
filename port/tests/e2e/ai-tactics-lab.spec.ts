@@ -31,8 +31,6 @@ test('ai-tactics: ai-small — «пуск»: ИИ сходится с игрок
   await page.locator('#play').click();
   await expect(page.locator('#cb-events')).toContainText(/manHit|manDied/, { timeout: 150_000 });
   await page.locator('#play').click();
-  // Resources.load (src/view/resources.ts, этап 6) не помнит загрузки «в полёте»: пока файлы анимаций новых каст (Comm1, герой,
-  // ходьба) грузятся, каждый кадр вида запрашивает их снова — у браузера кончаются соединения (ERR_INSUFFICIENT_RESOURCES).
-  // Не этап 17 — во «Входящие» этапа 6; прочих ошибок быть не должно.
-  expect(errors.filter(e => !e.includes('ERR_INSUFFICIENT_RESOURCES'))).toEqual([]);
+  // этап 54 (кр. 7): Resources.load помнит загрузки в полёте — фильтр ERR_INSUFFICIENT_RESOURCES снят, ошибок быть не должно
+  expect(errors).toEqual([]);
 });

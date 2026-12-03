@@ -29,8 +29,8 @@ test('play: pt-gates + вход в 31 — провинция, «пуск» — �
   await page.locator('#play').click();
   await expect(page.locator('#pt-events')).toContainText('manHit', { timeout: 200_000 });
   await page.locator('#play').click();
-  // ERR_INSUFFICIENT_RESOURCES — догрузка анимаций новых каст (известное этапа 6, см. tests/e2e/ai-tactics-lab.spec.ts)
-  expect(errors.filter(e => !e.includes('ERR_INSUFFICIENT_RESOURCES'))).toEqual([]);
+  // этап 54 (кр. 7): Resources.load помнит загрузки в полёте — шторма запросов и ERR_INSUFFICIENT_RESOURCES больше нет
+  expect(errors).toEqual([]);
 });
 
 // Этап 30, К5 (критерий 4): каждый вид реестра (ссылки главной лаборатории — по VIEWS) открывается в браузере по своему адресу
@@ -60,5 +60,5 @@ test('все виды реестра: открываются по адресу �
     if (done !== 'ok') bad.push(`${id} (${q}): ${done} ${await page.locator('#error, .err').allTextContents().catch(() => [])}`);
   }
   expect(bad).toEqual([]);
-  expect(errors.filter(e => !e.includes('ERR_INSUFFICIENT_RESOURCES'))).toEqual([]);
+  expect(errors).toEqual([]); // этап 54 (кр. 7): фильтр ERR_INSUFFICIENT_RESOURCES снят — шторма запросов больше нет
 });
