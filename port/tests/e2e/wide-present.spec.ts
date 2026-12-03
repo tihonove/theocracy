@@ -35,6 +35,13 @@ test('1920×1080 (W 1066): canvas = app.render() — после входа, по
   await expect(st).toHaveAttribute('data-frame-w', '1066'); // число: W
   expect(await mismatch(page)).toBe(0); // меню: картинка по центру и заполнитель
   const cx = (1066 - 800) / 2; // число: картинка 800 по центру
+  // меню неподвижно: курсор в нижней половине картинки меняет только строки ниже середины кадра (вывод, сверяющий лишь начало
+  // кадра, отстанет)
+  const sb = (await page.locator('#screen').boundingBox())!, k = sb.height / 600; // число: высота кадра
+  for (const [x, y] of [[400, 450], [430, 480], [460, 520]] as const) { // число: точки картинки 800×600
+    await page.mouse.move(sb.x + (cx + x) * k, sb.y + y * k); await page.waitForTimeout(150); // число: мс
+    expect(await mismatch(page)).toBe(0);
+  }
   await clickAt(page, cx + 60, 261); // Prophecy
   await expect(st).toHaveAttribute('data-screen', 'intro');
   await clickAt(page, cx + 464, 537); // Ok заставки → провинция 25
