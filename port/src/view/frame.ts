@@ -132,7 +132,8 @@ export function fill(f: Frame, c: number, rect: Rect = fullRect(f), mode: BlitMo
 // ---------------------------------------------------------------- вывод
 /** 565 → RGBA как в кадрах эталона: ⌊v·255/31⌋, ⌊v·255/63⌋ (таблица на 65536 значений, u32 little-endian ABGR). */
 let lut: Uint32Array | undefined;
-function lut565(): Uint32Array {
+/** Таблица 565 → RGBA (u32 little-endian ABGR), одна на всё: frameToRgba и вывод строк страницы (app/present.ts). */
+export function lut565(): Uint32Array {
   if (lut) return lut;
   lut = new Uint32Array(0x10000); // число: все значения u16
   for (let c = 0; c < 0x10000; c++) { // число: то же
