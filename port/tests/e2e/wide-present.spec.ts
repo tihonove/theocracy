@@ -53,7 +53,8 @@ test('1920×1080 (W 1066): canvas = app.render() — после входа, по
   await page.waitForTimeout(500); // число: мс — затухание
   expect(await mismatch(page)).toBe(0);
   const b = (await page.locator('#screen').boundingBox())!;
-  for (const [x, y] of [[0.3, 0.4], [0.31, 0.42], [0.5, 0.5]] as const) { // число: доли окна — курсор над картой
+  // последние — курсор в нижней половине кадра: меняются только строки ниже середины (вывод, сверяющий лишь начало кадра, отстанет)
+  for (const [x, y] of [[0.3, 0.4], [0.31, 0.42], [0.5, 0.5], [0.3, 0.8], [0.32, 0.82], [0.7, 0.86]] as const) { // число: доли окна — курсор над картой
     await page.mouse.move(b.x + x * b.width, b.y + y * b.height); await page.waitForTimeout(100); // число: мс
     expect(await mismatch(page)).toBe(0);
   }
