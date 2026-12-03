@@ -81,6 +81,18 @@ export function fitWidth(w: number, r: FrameRange): number {
 /** Сдвиг картинки 800×600 по центру кадра шириной w (design.md §2: слой center). */
 export const centerShift = (w: number): number => (w - CLASSIC_FRAME.minW) / 2; // число: половина — по центру
 
+/** Этап 53: разрезы полос широкой провинции (view/province/panel.ts Strip; design.md §3) — подобраны по картинкам скриптом
+ *  этапа (work/53-wide-screen): щель заполняется повтором ровного куска той же картинки, так что шва не видно.
+ *  top — fopanel1.raw: разрез внутри рамки даты (за трещиной), повтор камня [442, 462) — его край 461 → 442 ближе соседних
+ *    столбцов (разница меньше средней соседней); правая часть (дата, Jewel, sp, кувшины) — к правому краю;
+ *  bottom — fopanel3.raw: картинка сама повторяет камень с шагом 155 (столбцы 366…407 = 521…562) — повтор [366, 521) без шва;
+ *  line — dd2.raw (линия над нижней полосой): тот же шаг 155, [367, 522). */
+export const WIDE_CHROME = {
+  top: { cut: 442, from: 442, to: 462 }, // число: столбцы fopanel1.raw (подбор — см. выше)
+  bottom: { cut: 366, from: 366, to: 521 }, // число: столбцы fopanel3.raw, период 155
+  line: { cut: 367, from: 367, to: 522 }, // число: столбцы dd2.raw, период 155
+} as const;
+
 /** Кадр на странице: ширина W логического кадра, масштаб k (дробный, без искажения пикселя), размер на экране и отступы
  *  (кадр — по центру клиентской области vw × vh). */
 export interface FrameFit { w: number; h: number; k: number; cssW: number; cssH: number; left: number; top: number }

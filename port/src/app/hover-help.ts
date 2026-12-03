@@ -19,8 +19,9 @@
 
 import type { Man, MapCellEdit, Province } from '../core/index.ts';
 import type { Resources } from '../view/index.ts';
+import { SCREEN_W } from '../view/frame.ts';
 import {
-  BOTTOM_AT, DATE_BOX, JUG_DX, JUG_X0, JUG_Y, manAt, manAtFar, mapWindow, sceneMap, screenToWorld, SIDE_AT, TOP_BAR, TOP_BUTTONS, VIEW_FAR, VIEW_NEAR,
+  barShift, BOTTOM_AT, DATE_BOX, JUG_DX, JUG_X0, JUG_Y, manAt, manAtFar, mapWindow, sceneMap, screenToWorld, SIDE_AT, TOP_BAR, TOP_BUTTONS, VIEW_FAR, VIEW_NEAR,
   type PeopleOptions, type Pt, type Rect, type ViewId,
 } from '../view/province/index.ts';
 import { manClass, sidePanelOf, type ButtonElement, type Panel, type PanelCtx, type SidePanels, type SideState } from '../view/panels/index.ts';
@@ -80,6 +81,8 @@ export interface HelpScreen {
   mana: readonly number[];
   /** Правки карты открытой провинции (стена М11; ProvinceScreen.mapEdits, этап 41). */
   mapEdits?: readonly MapCellEdit[];
+  /** Этап 53 (веб): ширина кадра провинции (ProvCam.fw); нет — 800. */
+  fw?: number;
 }
 export interface HelpPanels { side: SideState; ctx: PanelCtx; panels: SidePanels }
 
@@ -122,7 +125,7 @@ export function manHelp(res: Resources, m: Man): HelpRef | null {
 /** Человек под точкой окна карты (cProvince +0x40e44: FUN_081dd510 ближний / FUN_081dd990 дальний вид); вне окна — null (допущение этапа 31, assumptions.md)
  *  (у оригинала поле ставится при движении мыши над картой; сбрасывается ли вне карты — не разобрано). */
 export function manUnderPointer(s: HelpScreen, p: Pt): Man | null {
-  const win = mapWindow(s.panel, s.slide);
+  const win = mapWindow(s.panel, s.slide, s.fw);
   if (!inRect(p, win)) return null;
   const w = screenToWorld(p, s.view, win);
   return s.viewId === VIEW_NEAR ? manAt(p, s.province, s.view, win, s.people ?? {}) : s.viewId === VIEW_FAR ? manAtFar(w, s.province, s.people ?? {}) : null;
@@ -130,7 +133,7 @@ export function manUnderPointer(s: HelpScreen, p: Pt): Man | null {
 
 /** Строка карты под точкой окна (cVOProvinceMap::GetHelpText 0x80bf450). */
 export function mapHelp(res: Resources, s: HelpScreen, p: Pt): HelpRef {
-  const win = mapWindow(s.panel, s.slide), w = screenToWorld(p, s.view, win);
+  const win = mapWindow(s.panel, s.slide, s.fw), w = screenToWorld(p, s.view, win);
   const man = s.viewId === VIEW_NEAR ? manAt(p, s.province, s.view, win, s.people ?? {}) : s.viewId === VIEW_FAR ? manAtFar(w, s.province, s.people ?? {}) : null;
   if (man) { const h = manHelp(res, man); if (h) return h; }
   if (s.viewId === VIEW_NEAR) {
@@ -151,25 +154,27 @@ export function mapHelp(res: Resources, s: HelpScreen, p: Pt): HelpRef {
 export function provinceHelp(res: Resources, s: HelpScreen, side: HelpPanels | null, p: Pt, modal?: { panel: Panel; ctx: PanelCtx } | null): HelpRef | null {
   // модальное окно (cVOProvExit, cConfirmVO …): фокус — его объекты; строка есть только у выключенной Emulate (exitvo_mission),
   // у прочих GetHelpText = 0 ❓ (родитель — окно без строки)
-  if (modal) { const h = panelHelpAt(p, { side: { open: true, child: 'men' }, ctx: modal.ctx, panels: { men: modal.panel, build: modal.panel, bld: modal.panel, bldsel: modal.panel } }, 0); return h ?? null; }
+  // этап 53: широкий кадр — правая часть полосы и панель к правому краю (dx), окна по центру (cx)
+  const dx = (s.fw ?? SCREEN_W) - SCREEN_W, cx = dx / 2; // число: половина — по центру
+  if (modal) { const h = panelHelpAt({ x: p.x - cx, y: p.y }, { side: { open: true, child: 'men' }, ctx: modal.ctx, panels: { men: modal.panel, build: modal.panel, bld: modal.panel, bldsel: modal.panel } }, 0); return h ?? null; }
   // верхняя полоса
   for (const b of TOP_BUTTONS) {
     if (!res.has(b.img)) continue;
     const i = res.image(b.img);
-    if (inRect(p, { x: b.x, y: b.y, w: i.width, h: i.height })) { const k = TOP_HELP[b.id]; return k ? entry(res, k) : null; }
+    if (inRect(p, { x: b.x + barShift(b.x, dx), y: b.y, w: i.width, h: i.height })) { const k = TOP_HELP[b.id]; return k ? entry(res, k) : null; }
   }
   for (let k = 0; k < SPHERES; k++) {
-    if (!inRect(p, { x: JUG_X0 + JUG_DX * k, y: JUG_Y, w: JUG_W, h: JUG_H })) continue;
+    if (!inRect(p, { x: JUG_X0 + JUG_DX * k + dx, y: JUG_Y, w: JUG_W, h: JUG_H })) continue;
     // 0x81a12c0: +0xd8 = 0 (не сетевое окно) — sprintf(manajug_*, мана); строка — буфер кувшина +0x74 (один указатель на кувшин)
     return { id: `manajug:${k}`, text: res.str(JUG_KEYS[k]).replace('%d', String(Math.trunc(s.mana[k] ?? 0))) };
   }
-  if (inRect(p, DATE_BOX)) return entry(res, 'HTLE_DateDisplay');
-  if (inRect(p, JEWEL_BOX)) return entry(res, 'HTLE_JewelDisplay');
+  if (inRect(p, { ...DATE_BOX, x: DATE_BOX.x + dx })) return entry(res, 'HTLE_DateDisplay');
+  if (inRect(p, { ...JEWEL_BOX, x: JEWEL_BOX.x + dx })) return entry(res, 'HTLE_JewelDisplay');
   const top = res.has(TOP_BAR) ? res.image(TOP_BAR).height : SIDE_AT.y;
   if (p.y < top) return nullOf('HTLE_MenuBar');
   if (p.y >= BOTTOM_AT.y && p.y < BOTTOM_AT.y + BAR_H) return nullOf('HTLE_MessageBar');
   // боковая панель (на месте или посреди выезда) и карта
-  const win = mapWindow(s.panel, s.slide), off = win.x + win.w - SIDE_AT.x;
+  const win = mapWindow(s.panel, s.slide, s.fw), off = win.x + win.w - SIDE_AT.x;
   if (inRect(p, win)) return mapHelp(res, s, p);
   if (inRect(p, { x: SIDE_AT.x + off, y: SIDE_AT.y, w: SIDE_W, h: SIDE_H })) {
     const h = side ? panelHelpAt(p, side, off) : undefined;

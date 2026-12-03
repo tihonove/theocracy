@@ -18,7 +18,7 @@
 
 import { formatDay, type Params } from '../../core/index.ts';
 import { blit, type Frame, type Rect } from '../frame.ts';
-import type { Resources } from '../resources.ts';
+import type { Image, Resources } from '../resources.ts';
 import { putText, textLength } from '../text.ts';
 import { SCREEN_PALETTE } from './people.ts';
 
@@ -54,12 +54,35 @@ const JUG_TOP = 0x12, JUG_LEVELS = 11, JUG_LAST_FRAME = 10; // число: cVOMa
 export const BOTTOM_AT = { x: 0, y: 0x240 }; // число: cVOProvMsgBar (0, 0x240)
 /** Где бегут подсказки нижней полосы (текст по настоящему времени) — маска тестов. */
 export const BAR_TEXT: Rect = { x: 0x9a, y: 0x241, w: 0x1e6, h: 0x16 }; // число: внутренность полосы между украшениями (по кадру fopanel3.raw) ❓
+/** Украшение над нижней полосой во всю ширину (800×5). */
+const LINE = 'data/panel/dd2.raw';
 export const CORNERS = [
   { img: 'data/panel/f1.raw', x: 0, y: 0x1e }, // число: cVOProvinceMap::vslot1 — (0, 0x1e)
-  { img: 'data/panel/dd2.raw', x: 0, y: 0x23b }, // число: (0, 0x23b)
+  { img: LINE, x: 0, y: 0x23b }, // число: (0, 0x23b)
   { img: 'data/panel/d1.raw', x: 0, y: 0x209 }, // число: (0, 0x209)
   { img: 'data/panel/d2.raw', x: 0x300, y: 0x209 }, // число: (0x300, 0x209)
 ];
+
+/** Этап 53 (веб, широкая провинция — stages/53-wide-screen/out/design.md §3): картинка полосы режется по столбцу `cut` —
+ *  [0, cut) на месте, [cut, ширина) со сдвигом dx к правому краю кадра, щель [cut, cut + dx) — повтор столбцов [from, to)
+ *  той же картинки. Числа подбирает приложение (app/web-mode.ts), вид их получает параметром. */
+export interface Strip { cut: number; from: number; to: number }
+/** Разрезы верхней полосы (fopanel1.raw), нижней (fopanel3.raw) и украшения над нижней (dd2.raw). */
+export interface WideChrome { top: Strip; bottom: Strip; line: Strip }
+/** Широкий кадр: сдвиг правой части dx = W − 800 и разрезы. Нет — кадр оригинала. */
+export interface WideBars { dx: number; chrome: WideChrome }
+
+/** Этап 53: что на полосах правее начала даты (дата, Jewel, кнопка sp, кувшины; украшение d2) — к правому краю (+dx), левее
+ *  (кнопки выхода, звука, видов, Info, form, mo, sator, build; украшения f1, d1) — на месте. */
+export const barShift = (x: number, dx: number): number => (x >= DATE_BOX.x ? dx : 0);
+
+/** Картинка полосы с разрезом (Strip) в широкий кадр. */
+function blitStrip(f: Frame, img: Image, x: number, y: number, mode: 'copy' | 'key', dx: number, s: Strip): void {
+  const h = img.height, t = s.to - s.from;
+  blit(f, img, x, y, img.pal, mode, { x, y, w: s.cut, h });
+  for (let p = s.cut; p < s.cut + dx; p += t) blit(f, img, x + p - s.from, y, img.pal, mode, { x: x + p, y, w: Math.min(t, s.cut + dx - p), h });
+  blit(f, img, x + dx, y, img.pal, mode, { x: x + s.cut + dx, y, w: img.width - s.cut, h });
+}
 
 export function panelFiles(): string[] {
   return [SCREEN_PALETTE, TOP_BAR, BOTTOM_BAR, FONT_SMALL, JUG_BG, ...JUG_SPRITES, ...TOP_BUTTONS.flatMap(b => [b.img, b.pressedImg]), ...CORNERS.map(c => c.img)];
@@ -100,23 +123,25 @@ export function topButtonsState(d: TopBarData): { pressed: Set<string>; disabled
   return { pressed, disabled };
 }
 
-export function paintTopBar(f: Frame, res: Resources, d: TopBarData, params: Pick<Params, 'MANA_GRADIENT'>): void {
-  const bar = res.image(TOP_BAR);
-  blit(f, bar, 0, 0, bar.pal, 'copy');
+/** Верхняя полоса; `wide` — широкий кадр (этап 53): полоса с разрезом, правая часть — +dx. */
+export function paintTopBar(f: Frame, res: Resources, d: TopBarData, params: Pick<Params, 'MANA_GRADIENT'>, wide?: WideBars): void {
+  const bar = res.image(TOP_BAR), dx = wide?.dx ?? 0;
+  if (wide) blitStrip(f, bar, 0, 0, 'copy', dx, wide.chrome.top);
+  else blit(f, bar, 0, 0, bar.pal, 'copy');
   const st = topButtonsState(d);
   for (const b of TOP_BUTTONS) {
     const on = VIEW_BUTTONS[d.view] === b.id || st.pressed.has(b.id);
-    const img = res.image(on ? b.pressedImg : b.img);
-    blit(f, img, b.x, b.y, img.pal, 'copy');
-    if (st.disabled.has(b.id) && b.dim !== false) { const n = res.image(b.img); blit(f, n, b.x, b.y, DPAL, 'sub'); }
+    const img = res.image(on ? b.pressedImg : b.img), x = b.x + barShift(b.x, dx);
+    blit(f, img, x, b.y, img.pal, 'copy');
+    if (st.disabled.has(b.id) && b.dim !== false) { const n = res.image(b.img); blit(f, n, x, b.y, DPAL, 'sub'); }
   }
   const font = res.font(FONT_SMALL);
   const date = formatDay(d.day);
-  putText(f, font, date, DATE_BOX.x + ((DATE_BOX.w - (textLength(font, date) + 2)) >> 1) + 1, DATE_BOX.y); // число: cTextBox::vslot1 — ((w − (ширина + 2)) >> 1) + 1
-  putText(f, font, String(d.jewel), JEWEL_AT.x, JEWEL_AT.y);
+  putText(f, font, date, DATE_BOX.x + dx + ((DATE_BOX.w - (textLength(font, date) + 2)) >> 1) + 1, DATE_BOX.y); // число: cTextBox::vslot1 — ((w − (ширина + 2)) >> 1) + 1
+  putText(f, font, String(d.jewel), JEWEL_AT.x + dx, JEWEL_AT.y);
   const bg = res.image(JUG_BG);
   for (let s = 0; s < JUG_SPRITES.length; s++) {
-    const x = JUG_X0 + s * JUG_DX;
+    const x = JUG_X0 + s * JUG_DX + dx;
     blit(f, bg, x, JUG_Y, bg.pal, 'key');
     const lvl = jugLevel(d.mana[s] ?? 0, params.MANA_GRADIENT);
     const sp = res.sprite(JUG_SPRITES[s]), fr = sp.sprite.frames[JUG_LAST_FRAME - lvl];
@@ -124,11 +149,18 @@ export function paintTopBar(f: Frame, res: Resources, d: TopBarData, params: Pic
   }
 }
 
-export function paintBottomBar(f: Frame, res: Resources): void {
+/** Нижняя полоса; `wide` — с разрезом (этап 53; текст сообщений — на месте). */
+export function paintBottomBar(f: Frame, res: Resources, wide?: WideBars): void {
   const bar = res.image(BOTTOM_BAR);
-  blit(f, bar, BOTTOM_AT.x, BOTTOM_AT.y, bar.pal, 'copy');
+  if (wide) blitStrip(f, bar, BOTTOM_AT.x, BOTTOM_AT.y, 'copy', wide.dx, wide.chrome.bottom);
+  else blit(f, bar, BOTTOM_AT.x, BOTTOM_AT.y, bar.pal, 'copy');
 }
 
-export function paintCorners(f: Frame, res: Resources): void {
-  for (const c of CORNERS) { const img = res.image(c.img); blit(f, img, c.x, c.y, img.pal, 'key'); }
+/** Украшения рамки; `wide` — d2 к правому краю, dd2 (во всю ширину) — с разрезом (этап 53). */
+export function paintCorners(f: Frame, res: Resources, wide?: WideBars): void {
+  for (const c of CORNERS) {
+    const img = res.image(c.img);
+    if (wide && c.img === LINE) blitStrip(f, img, c.x, c.y, 'key', wide.dx, wide.chrome.line);
+    else blit(f, img, c.x + barShift(c.x, wide?.dx ?? 0), c.y, img.pal, 'key');
+  }
 }

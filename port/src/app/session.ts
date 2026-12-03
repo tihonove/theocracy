@@ -12,10 +12,10 @@ import {
   scrollPeriodUs, shellLayouts, SLIDER, slotTitle, type FileSource, type Frame, type RealmView, type ShellLayouts,
 } from '../view/index.ts';
 import { memoryStore, type FileStore } from '../platform/store.ts';
-import { createShell, ghostCell, manSelectOf, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
+import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
-import { entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
-import { centerShift, fitWidth, MODES, type ModeId, type ViewMode } from './web-mode.ts';
+import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
+import { centerShift, fitWidth, MODES, WIDE_CHROME, type ModeId, type ViewMode } from './web-mode.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
@@ -31,7 +31,7 @@ import { emulateOff, hostilesPresent, paintWindows, windowCtx, windowsOpen, wind
 import { editRowOf, paintEditRow, paintSelectBox } from '../view/panels/windows/index.ts';
 import { paintProvincePointer, pointerFiles, provincePointerOf, type ProvPointer } from './panels/cursors.ts';
 import { selRect } from './province-input.ts';
-import { mapWindow, menOnMap, VIEW_FAR } from '../view/province/index.ts';
+import { menOnMap, VIEW_FAR } from '../view/province/index.ts';
 
 import { MissionWindows, missionsReal, objectivesEnabled } from './missions/windows.ts';
 import { creditsInput, creditsStart, type Credits } from './credits.ts';
@@ -311,7 +311,7 @@ export class AppSession {
     if (!this.game || !c || i === null) return null;
     const s0 = screenOf(this.game.state, i), sight = this.sightOf(s0);
     // этап 33: человек под курсором — со сдвигом идущего и только видимый (как приказ: FUN_081dd510 / FUN_081dd990)
-    const sc = { ...s0, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...s0.people, pose: combatPose, ...(sight ? { sight } : {}) } };
+    const sc = { ...s0, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, ...this.wideOf(c), people: { ...s0.people, pose: combatPose, ...(sight ? { sight } : {}) } };
     return provincePointerOf(this.res, { screen: sc, pointer: s.pointer, selected: this.shownProv(c).selectedMen, mouse: c.input?.mouse ?? 0,
       drag: s.mouseDown ? selRect(c, s.pointer) : null, state: this.game.state,
       spellTarget: magicReal(this.game.runner.modules) ? spellTargetFor(this.spellSel) : undefined }); // этап 9: курсор spellcast по выбранному заклинанию
@@ -324,7 +324,7 @@ export class AppSession {
     const ctx = this.orderCtx(i);
     // FUN_081e0510 (событие 2): приказ этапа 8 (этап 24, кусок Е: и в дальнем виде), за ним — команда заклинания 0x21/0x22
     // выделенным колдунам (app/magic-orders.ts; этап 40, кусок Г: ближний и дальний вид одинаково, все выделенные)
-    const far = c.viewId === VIEW_FAR, win = mapWindow(c.panel, c.slide?.off);
+    const far = c.viewId === VIEW_FAR, win = camWindow(c);
     const orders = ordersAt(ctx, c.selectedMen, { x, y }, c.view, win, far);
     return magicReal(this.game.runner.modules) ? [...orders, ...spellOrderAt(ctx, c.selectedMen, { x, y }, c.view, win, this.spellSel, far)] : orders;
   }
@@ -436,22 +436,32 @@ export class AppSession {
   /** Широкий кадр fw × 600 (null — fw = SCREEN_W). */
   private wide: Frame | null = null;
   /** Сырая точка мыши в логическом кадре (null — мыши ещё не было): по ней точка игры пересчитывается при смене размера
-   *  (и слоя — кусок 2). */
+   *  и слоя. */
   private raw: { x: number; y: number } | null = null;
   /** Кнопки, нажатые в заполнителе: нажатие игре не пошло — не идёт и отпускание. */
   private readonly dropped = new Set<number>();
+  /** Слой, по которому сейчас считается точка игры (смена — пересчёт по сырой, relayer). */
+  private layer: 'center' | 'province' = 'center';
 
   /** Ширина логического кадра (canvas страницы). */
   frameWidth(): number { return this.fw; }
-  /** Сырая точка мыши в логическом кадре (для слоя province — кусок 2; тесты). */
+  /** Сырая точка мыши в логическом кадре (тесты). */
   rawPointer(): { x: number; y: number } | null { return this.raw && { ...this.raw }; }
-  /** Слой экрана в широком кадре: center — картинка 800×600 по центру, заполнитель по бокам; province — широкая провинция
-   *  (кусок 2; пока все экраны — center). */
-  layoutOf(): 'center' | 'province' { return 'center'; }
+  /** Слой экрана в широком кадре: province — провинция во всю ширину (экран провинции без своих экранов 800×600 поверх —
+   *  shell.ts provinceLayer; не титры, не конец партии, не брифинг миссии); center — картинка 800×600 по центру, заполнитель
+   *  по бокам. */
+  layoutOf(): 'center' | 'province' {
+    return !this.credits && !this.gameOver && !this.missionWins.info && !!this.game && provinceLayer(this.shell) ? 'province' : 'center';
+  }
+  /** Ширина кадра для камеры провинции (ProvCam.fw): кадр оригинала — без поля (JSON оболочки классики прежний). */
+  private camFw(): { fw?: number } { return this.fw === SCREEN_W ? {} : { fw: this.fw }; }
+  /** Широкий экран провинции для вида (ProvinceScreen.wide): ширина кадра камеры и разрезы полос (web-mode.ts). */
+  private wideOf(c: ProvCam): { wide?: { fw: number; chrome: typeof WIDE_CHROME } } { return c.fw === undefined ? {} : { wide: { fw: c.fw, chrome: WIDE_CHROME } }; }
 
   /** Этап 53: новая ширина кадра (окно страницы сменило размер). Только веб-режим (у классического границы — 800);
-   *  ширина приводится к границам режима (fitWidth). Партию и оболочку не трогает; сырая точка держится за центр кадра
-   *  (картинка не сдвигается под курсором), точка игры пересчитывается. */
+   *  ширина приводится к границам режима (fitWidth). Партию не трогает; сырая точка держится за центр кадра (картинка не
+   *  сдвигается под курсором), точка игры пересчитывается. Открытая провинция — ширина окна карты новая, центр окна тот же
+   *  (view.x −= половина прибавки, затем границы вида — design.md §9). */
   resize(width: number): void {
     const w = fitWidth(width, this.mode.frame);
     if (w === this.fw) return;
@@ -459,12 +469,20 @@ export class AppSession {
     this.fw = w;
     this.wide = w === SCREEN_W ? null : createFrame(w, this.frame.height);
     if (this.raw) this.raw = { x: Math.min(w - 1, Math.max(0, this.raw.x + d)), y: this.raw.y };
+    const c = this.shell.prov;
+    if (c) {
+      const { fw: _, ...rest } = c, pc = this.provinceCtx();
+      const cam: ProvCam = { ...rest, ...this.camFw(), view: { x: c.view.x - d, y: c.view.y } };
+      this.shell = { ...this.shell, prov: pc ? provBoundCam(cam, pc) : cam };
+    }
+    this.layer = this.layoutOf();
     this.syncPointer();
   }
 
-  /** Точка логического кадра → точка экрана 800×600 слоя center: сдвиг на центр, x прижат к краю картинки (кадр оригинала:
-   *  сдвиг 0, сырая точка уже в [0, 800) — как есть). */
+  /** Точка логического кадра → точка игры: слой province — как есть; center — сдвиг на центр, x прижат к краю картинки
+   *  (кадр оригинала: сдвиг 0, сырая точка уже в [0, 800) — как есть). */
   private toScreen(p: { x: number; y: number }): { x: number; y: number } {
+    if (this.layer === 'province') return { x: p.x, y: p.y };
     return { x: Math.min(SCREEN_W - 1, Math.max(0, p.x - centerShift(this.fw))), y: p.y };
   }
 
@@ -475,20 +493,32 @@ export class AppSession {
     if (p.x !== this.shell.pointer.x || p.y !== this.shell.pointer.y) this.deliver({ kind: 'move', ...p });
   }
 
-  /** Событие ввода в логическом кадре (fw × 600). Кадр оригинала — как есть; широкий (слой center) — сдвиг на центр:
-   *  движение прижато к краю картинки (как вне canvas), нажатие в заполнителе отброшено (и его отпускание), отпускание —
-   *  прижато (начатое на картинке перетаскивание завершается). */
+  /** Слой сменился (вход в провинцию, открылся Province Info, окно итогов…) — точка игры по сырой точке нового слоя: курсор,
+   *  прижатый к краю картинки в слое center, не прокручивает провинцию сам. */
+  private relayer(): void {
+    if (this.fw === SCREEN_W) return; // кадр оригинала: слой не важен (точка как есть)
+    const l = this.layoutOf();
+    if (l === this.layer) return;
+    this.layer = l;
+    this.syncPointer();
+  }
+
+  /** Событие ввода в логическом кадре (fw × 600). Кадр оригинала — как есть; широкий: слой province — как есть (активен весь
+   *  кадр); слой center — сдвиг на центр: движение прижато к краю картинки (как вне canvas), нажатие в заполнителе отброшено
+   *  (и его отпускание), отпускание — прижато (начатое на картинке перетаскивание завершается). */
   input(e: InputEvent): void {
-    if (e.kind === 'key' || e.kind === 'keyup') { this.deliver(e); return; }
+    if (e.kind === 'key' || e.kind === 'keyup') { this.deliver(e); this.relayer(); return; }
     this.raw = { x: e.x, y: e.y };
     if (e.kind === 'up' && this.dropped.delete(e.button)) return;
     if (this.fw === SCREEN_W) { this.deliver(e); return; }
+    this.relayer();
     const x = e.x - centerShift(this.fw);
     if (e.kind === 'down') {
-      if (x < 0 || x >= SCREEN_W) { this.dropped.add(e.button); return; }
+      if (this.layer === 'center' && (x < 0 || x >= SCREEN_W)) { this.dropped.add(e.button); return; }
       this.dropped.delete(e.button); // отпускание потерялось (вне окна) — новое нажатие на картинке снимает отметку
     }
     this.deliver({ ...e, ...this.toScreen(e) });
+    this.relayer();
   }
 
   /** Событие ввода в координатах экрана 800×600. Действия, которым нужны файлы (загрузка init.dat), — асинхронно; `settled()` ждёт их. */
@@ -659,7 +689,7 @@ export class AppSession {
       await this.res.load([...infoFiles(), ...teamFiles(), ...provincePanelFiles({ state: this.game.state, province, tribe: 0, res: this.res, values: STUB_VALUES,
         ui: { selectedMen: [], selectedBuilding: null, pressed: [], down: null, buildPage: 0 } }, this.panels)]);
       this.lay.provinceBar = provinceBarRegions(this.res);
-      const cam: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel) };
+      const cam: ProvCam = { view: sc.view, viewId: sc.viewId, panel: sc.panel, selectedMen: [], selectedBuilding: null, input: provInputIdle(), panels: panelsIdle(sc.panel), ...this.camFw() };
       // камера сохранения может быть вне карты — в границы до первого кадра, и камера экрана — до команды входа: первый кадр
       // провинции (в stepBy(0)) у звука уже с ней (как у оригинала: фон кадра 1 по камере в границах ✅ enter-31 этапа 21)
       const pctx: ProvinceCtx = { res: this.res, province: sc.province, grid: sceneMap(this.res, sc.province).grid,
@@ -708,6 +738,7 @@ export class AppSession {
   /** Кадр: dt мкс настоящего времени — оболочке (курсор, свиток) и партии (такт ядра); затем музыка (этап 22): каждый кадр
    *  цикла экрана зовёт FUN_081a3a70(режим экрана) после EndRefresh, поток опроса cCDPlayer идёт по времени 📖 §2, §5. */
   tick(dtUs: number): void {
+    this.relayer(); // этап 53: слой сменился без ввода (вход в провинцию догрузил файлы, окно итогов)
     this.tickFrame(dtUs);
     this.music.frame(this.musicScreen());
     this.music.tick(dtUs);
@@ -916,7 +947,7 @@ export class AppSession {
     if (!this.game || !c || !p || i === null || this.shell.screen !== 'game' || this.shell.team) return;
     const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null; // этап 50: кадр — после разбора трубы, выделение исполнено
     const sc = screenOf(this.game.state, i);
-    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
+    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: c.fw, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
     this.charinfo = charinfoStep(this.charinfo, one, hovered);
   }
 
@@ -927,7 +958,7 @@ export class AppSession {
     if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info || this.shell.team) return undefined;
     const sc = screenOf(this.game.state, i), pc = this.panelCtx();
     const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
-    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana, mapEdits: sc.mapEdits };
+    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: c.fw, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana, mapEdits: sc.mapEdits };
     return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer,
       top ? { panel: top, ctx: windowCtx(this.res) } : null);
   }
@@ -1057,7 +1088,8 @@ export class AppSession {
     if (e.kind !== 'key' && e.kind !== 'keyup') this.shell = { ...this.shell, pointer: { x: e.x, y: e.y }, mouseDown: e.kind === 'down' ? true : e.kind === 'up' ? false : this.shell.mouseDown };
     this.missionTimeButton(); // окно могло открыться (файлы загружены) после прошлого кадра — запирание времени раньше ввода окна
     const was = this.missionWins.pressedButton;
-    this.missionWins.input(e, this.shell.pointer, this.res);
+    const cx = this.layer === 'province' ? centerShift(this.fw) : 0, p = this.shell.pointer; // этап 53: окно целей над широкой провинцией — по центру
+    this.missionWins.input(cx && e.kind !== 'key' && e.kind !== 'keyup' ? { ...e, x: e.x - cx } : e, { x: p.x - cx, y: p.y }, this.res);
     // этап 40: кнопки окна брифинга (cVOMissionInfo 0x82110e0) и окна целей (cVOMissionObjective) звучат на нажатие, как кнопки
     // оболочки — SetSoundSrv/SetSample в конструкторах 📖 ✅ c7 этапа 30 (два button1 у эталона); горячие клавиши — обычные
     // кнопки (+0xb2 = 0), без звука
@@ -1125,7 +1157,7 @@ export class AppSession {
   private ghostOf(c: ProvCam): Ghost | null {
     const pn = c.panels, g = this.game;
     if (!pn || pn.placing === null || pn.choosing || pn.info || !g || c.viewId === VIEW_MAP) return null; // этап 31, Г2: выбор касты — mouseState 0, призрака нет ✅ кадры bldsel
-    const win = mapWindow(c.panel, c.slide?.off), p = this.shell.pointer;
+    const win = camWindow(c), p = this.shell.pointer;
     if (p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
     const cell = ghostCell(pn.placing, p, c.view, win, c.viewId);
     return { type: pn.placing, tribe: playerTribeOf(g.state), ...cell, ok: this.placeErrorAt(pn.placing, cell) === 0 };
@@ -1140,11 +1172,11 @@ export class AppSession {
     const pressed = new Set<string>(pn.side.child === 'build' && pn.side.open ? ['build'] : []); // кнопка build нажата, пока открыта сетка (FUN_080fd5d0)
     if (placingCamp(pn)) pressed.add('sator'); // этап 20: лагерь «в руке» — кнопка sator нажата (cVOProvince::Notify 0xc5)
     // рамка выделения (этап 14): пока левая кнопка нажата — selRect в экран, отсечение окном карты, цвет SELECTBOX_*
-    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = mapWindow(c.panel, c.slide?.off), P = this.params;
+    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = camWindow(c), P = this.params;
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
-    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
+    return { ...sc, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, ...this.wideOf(c), top: { ...sc.top, view: c.viewId, pressed, ...(mo ? { disabled: new Set<string>() } : {}) },
       bar: f => paintMsgBar(f, this.res, this.msgBar), // этап 24: полоса сообщений (предупреждения cWarningMsg)
       people: { ...sc.people, selected: new Set(this.shownProv(c).selectedMen), pose: combatPose, sight: this.sightOf(sc) }, fog: sc.fog && { ...sc.fog, eyes: fogEyes(sc.province) }, missiles: ufoSprites(sc.province), ghost: this.ghostOf(c), side: pc ? f => paintSide(f, pc, c.slide ? { ...pn.side, open: true } : pn.side, this.panels) : undefined, over }; // этап 24: уезжающая панель едет с ребёнком
   }
@@ -1211,12 +1243,13 @@ export class AppSession {
     return this.version;
   }
 
-  /** Нарисовать текущий кадр: кадр оригинала — this.frame; широкий (этап 53, слой center) — this.frame по центру широкого
-   *  кадра, по бокам чёрный заполнитель (design.md §4). */
+  /** Нарисовать текущий кадр: кадр оригинала — this.frame; широкий (этап 53): слой province — провинция прямо в широкий
+   *  кадр; слой center — this.frame по центру широкого кадра, по бокам чёрный заполнитель (design.md §4). */
   render(): Frame {
-    const f = this.paint();
     const wf = this.wide;
-    if (!wf) return f;
+    if (!wf) return this.paint(this.frame);
+    if (this.layoutOf() === 'province') return this.paint(wf);
+    const f = this.paint(this.frame);
     const cx = centerShift(wf.width);
     for (let y = 0; y < f.height; y++) {
       const row = y * wf.width;
@@ -1227,22 +1260,34 @@ export class AppSession {
     return wf;
   }
 
-  /** Нарисовать текущий кадр в this.frame. */
-  private paint(): Frame {
+  /** Этап 53: окна поверх широкой провинции — «через черновик» (design.md §2): середина 800×600 широкого кадра — в this.frame,
+   *  окна рисуются в него (их смешивание видит настоящую провинцию под собой), затем обратно. Кадр оригинала — как есть. */
+  private viaCenter(f: Frame, g: (h: Frame) => void): (h: Frame) => void {
+    if (f === this.frame) return g;
+    const t = this.frame, cx = centerShift(f.width);
+    return w => {
+      for (let y = 0; y < t.height; y++) t.px.set(w.px.subarray(y * w.width + cx, y * w.width + cx + t.width), y * t.width);
+      g(t);
+      for (let y = 0; y < t.height; y++) w.px.set(t.px.subarray(y * t.width, (y + 1) * t.width), y * w.width + cx);
+    };
+  }
+
+  /** Нарисовать текущий кадр в `f` (this.frame или широкий кадр слоя province). */
+  private paint(f: Frame): Frame {
     if (this.credits) { // этап 30: титры — свой экран 800×600, курсор move.spn (cScreen::SetPointer DAT_086456a0)
-      paintCredits(this.frame, this.res, this.credits.index);
-      paintRealmPointer(this.frame, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
-      return this.frame;
+      paintCredits(f, this.res, this.credits.index);
+      paintRealmPointer(f, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
+      return f;
     }
     if (this.gameOver) {
       const g = this.gameOver;
-      paintGameOver(this.frame, this.res, g.code, g.layout, g.scroll, g.pressed);
-      paintRealmPointer(this.frame, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
-      return this.frame;
+      paintGameOver(f, this.res, g.code, g.layout, g.scroll, g.pressed);
+      paintRealmPointer(f, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
+      return f;
     }
-    if (this.missionWins.paintFull(this.frame, this.res)) { // этап 12: окно миссии — свой экран 800×600
-      paintRealmPointer(this.frame, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
-      return this.frame;
+    if (this.missionWins.paintFull(f, this.res)) { // этап 12: окно миссии — свой экран 800×600
+      paintRealmPointer(f, this.res, this.shell.pointer.x, this.shell.pointer.y, this.shell.cursor.frame);
+      return f;
     }
     const date = this.game ? formatDay(this.game.state.save.game.realm.day) : '';
     const ps = this.shell.screen === 'game' ? this.provinceScreen() : null;
@@ -1259,10 +1304,10 @@ export class AppSession {
         paintManPointer(f, pc, m, x, y); return true;
       },
     } : windowsOpen(w) || (this.shell.screen === 'game' && ps) ? {
-      paint: windowsOpen(w) || this.missionWins.objectives ? (f: Frame) => {
-        if (windowsOpen(w)) paintWindows(f, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons));
-        this.missionWins.paintOver(f, this.res); // этап 12: окно целей
-      } : undefined,
+      paint: windowsOpen(w) || this.missionWins.objectives ? this.viaCenter(f, (h: Frame) => {
+        if (windowsOpen(w)) paintWindows(h, w, this.res, this.shell.buttons.focus, pressedOf(this.shell.buttons));
+        this.missionWins.paintOver(h, this.res); // этап 12: окно целей
+      }) : undefined,
       // указатель провинции по ситуации (move.spn — тот же, что по умолчанию; особые — этап 14)
       pointer: this.shell.screen === 'game' && ps && !full ? (f: Frame, x: number, y: number) => {
         paintProvincePointer(f, this.res, this.shell.provPointer ?? 'move', x, y, this.shell.cursor.frame, this.shell.ptrAnim); return true;
@@ -1275,7 +1320,7 @@ export class AppSession {
       const row = { text: sh.saveName, ...(sh.nameEdit ?? editRowOf(sh.saveName)) };
       view.saveLoad = { ...view.saveLoad, paintName: (f, r) => paintEditRow(f, this.res, r, row, sh.editPulse ?? 0) };
     }
-    renderShell(this.frame, this.res, this.lay, { ...view, overlay });
-    return this.frame;
+    renderShell(f, this.res, this.lay, { ...view, overlay });
+    return f;
   }
 }
