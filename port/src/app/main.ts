@@ -88,6 +88,7 @@ async function main(): Promise<void> {
   const buttons = document.getElementById('page-buttons')!, fsBtn = document.getElementById('btn-fs')!, lockBtn = document.getElementById('btn-lock')!;
   const web = app.modeId === 'web';
   if (web) { game.after(buttons); buttons.hidden = false; }
+  // подпись кнопки захвата — по режиму (play.html — «выкл»); режим меняют кнопка и выход из полного экрана
   const syncButtons = () => { lockBtn.textContent = `Захват курсора: ${lk.wanted ? 'вкл' : 'выкл'}`; };
   const msNow = () => performance.now();
   const requestLock = () => { canvas.requestPointerLock()?.catch(() => {}); }; // отказ (Chromium ~1 с после Esc) — ждём щелчка
@@ -99,7 +100,6 @@ async function main(): Promise<void> {
     if (document.fullscreenElement) { lockFsExitRequested(lk); document.exitFullscreen().catch(() => {}); return; }
     if (lockFsEntered(lk)) requestLock();
     game.requestFullscreen().catch(() => {});
-    syncButtons();
   };
   document.addEventListener('fullscreenchange', () => {
     relayout = true;
@@ -112,7 +112,6 @@ async function main(): Promise<void> {
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) lockAcquired(lk, app.rawPointer() ?? { x: app.frameWidth() >> 1, y: SCREEN_H >> 1 }); // число: середина кадра
     else if (lk.locked) lockLost(lk, 'lock', msNow(), document.hasFocus());
-    syncButtons();
   });
   fsBtn.addEventListener('click', () => { fsBtn.blur(); toggleFs(); }); // blur: Enter/пробел — игре, не кнопке
   lockBtn.addEventListener('click', () => {
@@ -121,7 +120,6 @@ async function main(): Promise<void> {
     if (r === 'request') requestLock(); else exitLock(r);
     syncButtons();
   });
-  syncButtons();
   layout();
   window.addEventListener('resize', () => { relayout = true; });
   (window as unknown as { theo: AppSession }).theo = app;
