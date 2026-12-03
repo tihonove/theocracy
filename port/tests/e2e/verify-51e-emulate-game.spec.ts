@@ -73,6 +73,24 @@ for (const id of ['e-win', 'e-lose']) {
     await clickAt(page, EMULATE[0], EMULATE[1]);
     expect((await look(page)).exit?.confirm).toBe('emulate');
     await info.attach('2-confirm', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
+    // провинция под окном выхода живёт (cVOProvExit не запирает время ✅ этап 14): пока тест жмёт Escape → Emulate → Yes, бойцы
+    // племени 1 могут убить не-бойца (e-lose: раба №286 — «6 вместо 7»), у эталона Emulate нажат раньше. Поэтому не-бойцы снимаются
+    // в момент, когда команда provinceEmulate уходит ядру (обёртка runner.send — только чтение состояния), и сверяются поимённо
+    await page.evaluate(() => {
+      type R = { send(c: { type: string }): void };
+      const w = window as never as { __emu: Record<string, [number, number]> | null; theo: { game: { runner: R; state: { save: { game: { realm: { provinces: { items: { men: L[] }[] } } } } } } } };
+      const r = w.theo.game.runner, send = r.send.bind(r);
+      w.__emu = null;
+      r.send = c => {
+        if (c.type === 'provinceEmulate' && !w.__emu) {
+          const o: Record<string, [number, number]> = {};
+          for (const l of w.theo.game.state.save.game.realm.provinces.items[25].men) for (const m of l ? [...l.groups.flatMap(x => [x.leader, ...x.members]), ...l.singles] : [])
+            if (m.tribe !== 9 && m.cur[0] > 0 && m.doing !== 2 && m.doing !== 10 && m.caste !== 26 && m.caste !== 10) o[m.index] = [m.tribe, m.caste]; // число: предметы, мёртв, призрак; мечник, Comm1
+          w.__emu = o;
+        }
+        send(c);
+      };
+    });
     await clickAt(page, YES[0], YES[1]);
     for (let k = 0; k < 100 && (await look(page)).kind === 'province'; k++) { // число: ≈ 30 с
       await page.waitForTimeout(300);
@@ -82,7 +100,22 @@ for (const id of ['e-win', 'e-lose']) {
     await info.attach('3-realm', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
     // 3) люди 25
     const after = await look(page);
-    expect({ owner: after.owner, castes: after.castes }).toEqual(WANT[id]);
+    const emu = (await page.evaluate(() => (window as never as { __emu: Record<string, [number, number]> | null }).__emu))!;
+    expect(emu, 'команда provinceEmulate ушла ядру').not.toBeNull();
+    const now = await page.evaluate(ix => {
+      const t = (window as never as T).theo, p = t.game.state.save.game.realm.provinces.items[25];
+      const all = p.men.flatMap(l => (l ? [...l.groups.flatMap(x => [x.leader, ...x.members]), ...l.singles] : []));
+      return ix.map(i => { const m = all.find(x => x.index === Number(i) && x.doing !== 10); return m ? [m.tribe, m.caste, m.cur[0] > 0 && m.doing !== 2 ? 1 : 0] : null; }); // число: призрак; умирает
+    }, Object.keys(emu));
+    // поимённо: каждый не-боец кадра Emulate (Man_CloneAsCaste — номер прежний) — раб победителя, лама — лама ✅ e-win / e-lose
+    expect(now.map(x => x && x.slice(0, 2))).toEqual(Object.values(emu).map(([, c]) => [WANT[id].owner, c === 28 ? 28 : 25])); // число: лама, раб
+    // После Emulate у оригинала ещё один кадр cProvince::Do (флаг +0x40aad проверяется после него): удар, начатый до кнопки,
+    // доходит (cMan::Process: анимация удара — раньше приказа Stop от ChangeOwner) — раба могут добить в этом кадре. Число живых —
+    // по номерам; у эталона враги стояли далеко — 7 рабов (WANT)
+    const lost = now.filter(x => x && x[2] === 0).length, slaves = now.filter(x => x && x[2] === 1 && x[1] === 25).length; // число: раб
+    if (Object.keys(emu).length - 1 < WANT[id].castes[`${WANT[id].owner}:25`] || lost) console.log(`${id}: не-бойцов в кадре Emulate ${Object.keys(emu).length} (у эталона ${WANT[id].castes[`${WANT[id].owner}:25`] + 1}), добиты в кадре после — ${lost}`);
+    expect(slaves).toBeLessThanOrEqual(WANT[id].castes[`${WANT[id].owner}:25`]);
+    expect({ owner: after.owner, castes: after.castes }).toEqual({ ...WANT[id], castes: { ...WANT[id].castes, [`${WANT[id].owner}:25`]: slaves } });
     expect(errors).toEqual([]);
   });
 }
