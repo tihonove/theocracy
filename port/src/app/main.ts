@@ -92,17 +92,20 @@ async function main(): Promise<void> {
   const msNow = () => performance.now();
   const requestLock = () => { canvas.requestPointerLock()?.catch(() => {}); }; // отказ (Chromium ~1 с после Esc) — ждём щелчка
   const exitLock = (r: 'exit' | null) => { if (r === 'exit') document.exitPointerLock(); };
-  // полный экран — на обёртке кадра (#game); выход — тем же (своя просьба: без Escape игре)
+  // полный экран — на обёртке кадра (#game); выход — тем же (своя просьба: без Escape игре). Вход включает захват — в том же
+  // жесте и до requestFullscreen: тот расходует активацию пользователя, и захват из fullscreenchange браузер отклоняет (проверено
+  // в Chromium). Полный экран не дали — режим захвата остаётся, как от кнопки.
   const toggleFs = () => {
-    if (document.fullscreenElement) { lockFsExitRequested(lk); document.exitFullscreen().catch(() => {}); }
-    else game.requestFullscreen().catch(() => {});
+    if (document.fullscreenElement) { lockFsExitRequested(lk); document.exitFullscreen().catch(() => {}); return; }
+    if (lockFsEntered(lk)) requestLock();
+    game.requestFullscreen().catch(() => {});
+    syncButtons();
   };
   document.addEventListener('fullscreenchange', () => {
     relayout = true;
     if (document.fullscreenElement) {
       // Keyboard Lock (Chromium): Esc — игре, не браузеру (выход — Alt+Enter или удержание Esc); нет — Esc снимает захват (синтез)
       (navigator as unknown as { keyboard?: { lock?(k: string[]): Promise<void> } }).keyboard?.lock?.(['Escape']).catch(() => {});
-      if (lockFsEntered(lk)) requestLock();
     } else exitLock(lockLost(lk, 'fs', msNow(), document.hasFocus()));
     syncButtons();
   });
