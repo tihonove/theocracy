@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+# Этап 53, критерий 11 (остаток этапа 52): сплошной проход мутациями по правкам этапа 52 в port/src — новые мутации, которых нет
+# в stages/52-smooth-scroll/src/mutate.py (1–169) и в выборках валидатора этапа 52 (заходы 1–3: V*, T*, P*, W*, H*, S*, SC1, N1–N33).
+# Из корня worktree: python3 stages/53-wide-screen/src/mutate52.py [номер…] → таблица (markdown) в stdout.
+# Мутация — точная замена текста (ровно одно вхождение; или список замен). Наборы тестов — по очереди, до первого красного
+# (быстрый первым). Файл возвращается в finally; после каждой — `git diff --quiet -- port/src` (грязно — стоп).
+import pathlib, re, signal, subprocess, sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+PORT = ROOT / 'port'
+TIMEOUT = 900  # с: зависание мутанта (бесконечный цикл) — тоже «поймана»
+
+MUT53 = ['tests/smooth-scroll-mut53.test.ts']
+U = [['tests/smooth-camera.test.ts', 'tests/web-mode.test.ts', *MUT53]]
+UA = U + [['tests/app-frame-version.test.ts', 'tests/smooth-camera-sim.test.ts']]
+T = [['tests/terrain-cache.test.ts', '-t', 'напрямую'], ['tests/terrain-cache.test.ts', *MUT53]]
+V = [MUT53, ['tests/province-view.test.ts', 'tests/province-fog.test.ts']]
+P = [['tests/feedback-50-t12.test.ts', 'tests/feedback-39c-pipe.test.ts', 'tests/feedback-38b.test.ts', 'tests/input-repeat.test.ts']]
+I = UA + [['tests/input-province.test.ts']]
+
+PI, WM, SH, SE, SC, TC = 'app/province-input.ts', 'app/web-mode.ts', 'app/shell.ts', 'app/session.ts', 'view/province/scene.ts', 'view/province/terrain-cache.ts'
+
+M = [
+  # ---- province-input.ts: provSmoothFrame
+  (PI, 'путь Ctrl+Tab без первого члена (mv/2 + mv/4 + …)', "for (let v = m; v; v = half(v)) t += v;", "for (let v = half(m); v; v = half(v)) t += v;", U),
+  (PI, 'Ctrl+Tab: путь y не добавляется', "y: sm.glide.y + halvingSum(i.mv.y) };", "y: sm.glide.y };", U),
+  (PI, 'Ctrl+Tab: прошлое скольжение x теряется', "x: sm.glide.x + halvingSum(i.mv.x)", "x: halvingSum(i.mv.x)", U),
+  (PI, 'карта: состояние — прежнее i.smooth (без правила прыжка)', "input: { ...i, mv: ZERO, smooth: { ...sm, kv: ZERO", "input: { ...i, mv: ZERO, smooth: { ...(i.smooth ?? sm), kv: ZERO", U),
+  (PI, 'затухание края: путь — Эйлер (mv0·dt)', "mv = mv0 * e; d += mv0 * tau * (1 - e);", "mv = mv0 * e; d += mv0 * sec;", U),
+  (PI, 'стрелки: запаздывание пути без цели (kv0·τ·(1−e))', "d = target * sec + (kv0 - target) * tau * (1 - e);", "d = target * sec + kv0 * tau * (1 - e);", U),
+  (PI, 'край: путь по скорости прошлого такта', "if (edge) { mv = edge; d += edge * sec; }", "if (edge) { mv = edge; d += mv0 * sec; }", U),
+  (PI, 'край затирает путь стрелок (= вместо +=)', "if (edge) { mv = edge; d += edge * sec; }", "if (edge) { mv = edge; d = edge * sec; }", U),
+  (PI, 'край без стрелок: у края стрелки не едут (путь стрелок обнулён)', "if (edge) { mv = edge; d += edge * sec; }", "if (edge) { mv = edge; d = edge * sec; kv = 0; }", U),
+  (PI, 'скорость края затухает как e²', "mv = mv0 * e; d += mv0", "mv = mv0 * e * e; d += mv0", U),
+  (PI, 'скольжение: путь без остатка, отрезанного порогом', "    d += g0 - g;\n", "    d += g0 * (1 - e);\n", U),
+  (PI, 'целая часть: допуск без знака (+EPS и для отрицательных)', "Math.trunc(v + Math.sign(v) * EPS)", "Math.trunc(v + EPS)", U),
+  (PI, 'остаток x — от trunc, не от whole', "sub: { x: hitX ? 0 : tx - whole(tx),", "sub: { x: hitX ? 0 : tx - Math.trunc(tx),", U),
+  (PI, 'упор по x — только у меньшей границы (>)', "const hitX = view.x !== want.x,", "const hitX = view.x > want.x,", U),
+  (PI, 'упор по y — только у меньшей границы (>)', "hitY = view.y !== want.y; // упор", "hitY = view.y > want.y; // упор", U),
+  (PI, 'at = желаемая камера (до границы), не итоговая', "glide: { x: hitX ? 0 : ax.g, y: hitY ? 0 : ay.g }, at: view,", "glide: { x: hitX ? 0 : ax.g, y: hitY ? 0 : ay.g }, at: want,", U),
+  (PI, 'вид в состоянии — всегда ближний', "at: view, viewId: c.viewId,", "at: view, viewId: VIEW_NEAR,", U),
+  (PI, 'прыжок гасит и скорости (kv, mv)', "sm = { ...sm, sub: ZERO, glide: ZERO, at: c.view, viewId: c.viewId }; // прыжок", "sm = { ...sm, sub: ZERO, glide: ZERO, kv: ZERO, mv: ZERO, at: c.view, viewId: c.viewId }; // прыжок", U),
+  (PI, 'прыжок не сбрасывает только остаток sub (скольжение — да)', "sm = { ...sm, sub: ZERO, glide: ZERO, at: c.view, viewId: c.viewId }; // прыжок", "sm = { ...sm, glide: ZERO, at: c.view, viewId: c.viewId }; // прыжок", U),
+  (PI, 'стрелки: цель без масштаба S', "* arrowV * k;", "* arrowV;", U),
+  (PI, 'обе стрелки оси (← и →) — едет в «плюс», не стоит', "const target = ((plus ? 1 : 0) - (minus ? 1 : 0))", "const target = (plus ? 1 : minus ? -1 : 0)", U),
+  (PI, 'стоп стрелок — по скорости прошлого такта (kv0)', "if (!target && Math.abs(kv) < SCROLL.stopPxPerSec) kv = 0;", "if (!target && Math.abs(kv0) < SCROLL.stopPxPerSec) kv = 0;", U),
+  (PI, 'стоп края — по скорости прошлого такта (mv0)', "if (Math.abs(mv) < SCROLL.stopPxPerSec) mv = 0; }", "if (Math.abs(mv0) < SCROLL.stopPxPerSec) mv = 0; }", U),
+  (PI, 'стоп скольжения — по остатку прошлого такта (g0)', "if (Math.abs(g) < SCROLL.stopGlidePx) g = 0;", "if (Math.abs(g0) < SCROLL.stopGlidePx) g = 0;", U),
+  (PI, 'путь края у края — с масштабом S дважды', "const edge = atMin ? -SCROLL.edgePxPerSec * k : atMax ? SCROLL.edgePxPerSec * k : 0;", "const edge = atMin ? -SCROLL.edgePxPerSec * k * k : atMax ? SCROLL.edgePxPerSec * k * k : 0;", U),
+  (PI, 'нижний/правый край — только по y (x-край — по строке)', "pointer.x === 0, pointer.x === SCREEN_W - 1);", "pointer.x === 0, pointer.y === SCREEN_H - 1);", U),
+  (PI, 'карта: камера уезжает на путь скольжения (ранний выход без view)', "if (c.viewId === VIEW_MAP) return { ...c, input:", "if (c.viewId === VIEW_MAP) return { ...c, view: { x: c.view.x + Math.trunc(glide0.x), y: c.view.y + Math.trunc(glide0.y) }, input:", U),
+  (PI, 'предел dt — по сырому dt и в разгоне стрелок (цель·sec), затухание — с пределом', "let kv = target + (kv0 - target) * e, d = target * sec", "let kv = target + (kv0 - target) * e, d = target * Math.max(0, dtUs) / US_PER_SEC", U),
+  # ---- web-mode.ts
+  (WM, 'порог шага не зависит от S', "const k = speedScale(S) * SCROLL.maxDtUs / 1e6;", "const k = SCROLL.maxDtUs / 1e6;", U),
+  (WM, 'масштаб S перевёрнут (80 / S)', "export const speedScale = (S: number): number => S / SCROLL.refSpeed;", "export const speedScale = (S: number): number => SCROLL.refSpeed / S;", U),
+  (WM, 'классический — с плавной прокруткой', "classic: { smoothScroll: false },", "classic: { smoothScroll: true },", UA),
+  (WM, 'предел dt — один кадр 60 Гц', "maxDtUs: 33334,", "maxDtUs: 16667,", U),
+  (WM, 'предел dt — 33333 (на 1 мкс меньше)', "maxDtUs: 33334,", "maxDtUs: 33333,", U),
+  # ---- shell.ts
+  (SH, 'веб: кадр провинции оболочки выходит сразу (нет чистки выделения умерших и анимации указателя)',
+   "  const st = { ...s, prov: smooth ? s.prov : provScrollFrame(s.prov, s.pointer, pc) };",
+   "  if (smooth) return s;\n  const st = { ...s, prov: provScrollFrame(s.prov, s.pointer, pc) };", UA),
+  (SH, 'shellProvinceFrame: по умолчанию smooth = true', "hit?: ShellHit, smooth = false): ShellState {", "hit?: ShellHit, smooth = true): ShellState {", I),
+  (SH, 'shellCameraFrame: dt ограничен кадром 60 Гц', "return { ...s, prov: provSmoothFrame(s.prov, s.pointer, dtUs, pc) };", "return { ...s, prov: provSmoothFrame(s.prov, s.pointer, Math.min(dtUs, 16667), pc) };", UA),
+  # ---- session.ts: этап 52 и слияние (труба, повтор кнопки — порядок такта)
+  (SE, 'веб: камера только в такты без кадра провинции', "if (smooth) this.shell = shellCameraFrame(this.shell, dtUs, this.hit());", "if (smooth && !due) this.shell = shellCameraFrame(this.shell, dtUs, this.hit());", UA),
+  (SE, 'веб: камера только когда ядро в провинции', "if (smooth) this.shell = shellCameraFrame(this.shell, dtUs, this.hit());", "if (smooth && sc.kind === 'province') this.shell = shellCameraFrame(this.shell, dtUs, this.hit());", UA),
+  (SE, 'веб: камера по dt, обрезанному кадром провинции (min(dt, 83333))', "shellCameraFrame(this.shell, dtUs, this.hit());", "shellCameraFrame(this.shell, Math.min(dtUs, 83333), this.hit());", UA),
+  (SE, 'слияние: повтор кнопки — до кадра ядра (как до этапа 50)',
+   [("      if (due) this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit()));\n", ""),
+    ("        this.shell = provFrame(sl.state);\n", "        this.shell = provFrame(sl.state);\n        this.repeatActions(shellRepeatFrame(this.shell, this.lay, this.hit()));\n")], P),
+  (SE, 'слияние: труба — после кадра провинции оболочки',
+   [("      if (due && this.pipe.length && this.openProvince() !== null) { for (const c of this.pipe) this.game.runner.send(c); this.pipe = []; this.selShown = null; }\n", ""),
+    ("      const work = this.workBefore();", "      if (due && this.pipe.length && this.openProvince() !== null) { for (const c of this.pipe) this.game.runner.send(c); this.pipe = []; this.selShown = null; }\n      const work = this.workBefore();")], P),
+  (SE, 'режим из opts — веб при любом заданном', "app.modeId = opts.mode ?? 'classic';", "app.modeId = opts.mode ? 'web' : 'classic';", UA),
+  # ---- scene.ts
+  (SC, 'сцена: земля без тумана (vis не передан кэшу)', "paintTerrainCached(f, res, map, s.view, win, scale, false, s.vis, water);", "paintTerrainCached(f, res, map, s.view, win, scale, false, undefined, water);", V),
+  (SC, 'сцена: земля всегда ближним масштабом', "paintTerrainCached(f, res, map, s.view, win, scale, false, s.vis, water);", "paintTerrainCached(f, res, map, s.view, win, NEAR, false, s.vis, water);", V),
+  # ---- terrain-cache.ts
+  (TC, 'шаг воды и в дальнем виде (таблиц нет)', "step = water && tables ? water.step : 0;", "step = water ? water.step : 0;", T),
+  (TC, 'число масок — всегда все (не загруженные)', "fogFiles().reduce((n, p) => n + (res.has(p) ? 1 : 0), 0)", "fogFiles().length", T),
+  (TC, 'новый буфер запоминает dark = false', "      vis, step, tables, dark, masks,\n", "      vis, step, tables, dark: false, masks,\n", T),
+  (TC, 'новый буфер запоминает vis = undefined', "      vis, step, tables, dark, masks,\n", "      vis: undefined, step, tables, dark, masks,\n", T),
+  (TC, 'подписи нового буфера — SIG_NONE, не «не видел»', ".fill(SIG_UNSET)", ".fill(SIG_NONE)", T),
+  (TC, 'подписи нового буфера — 0 (без fill)', "new Int32Array(map.tiles.length).fill(SIG_UNSET)", "new Int32Array(map.tiles.length)", T),
+  (TC, 'боковая полоса: высота win.h − dy (не |dy|)', "h = win.h - Math.abs(dy);", "h = win.h - dy;", T),
+  (TC, 'верхняя полоса на столбец уже', "else if (dy < 0) repaint(c, res, scale, 0, 0, win.w, -dy);", "else if (dy < 0) repaint(c, res, scale, 0, 0, win.w - 1, -dy);", T),
+  (TC, 'нижняя полоса со столбца 1', "if (dy > 0) repaint(c, res, scale, 0, win.h - dy, win.w, dy);", "if (dy > 0) repaint(c, res, scale, 1, win.h - dy, win.w - 1, dy);", T),
+  (TC, 'сдвиг только по x (dy без сдвига)', "    if (dx || dy) {\n", "    if (dx) {\n", T),
+  (TC, 'сверка: окно на столбец уже', "walkCells(c.view, { x: 0, y: 0, w, h }, scale.cw", "walkCells(c.view, { x: 0, y: 0, w: w - 1, h }, scale.cw", T),
+  (TC, 'сверка: окно на строку короче', "walkCells(c.view, { x: 0, y: 0, w, h }, scale.cw", "walkCells(c.view, { x: 0, y: 0, w, h: h - 1 }, scale.cw", T),
+  (TC, 'сверка: прямоугольник клетки не обрезан справа', "x1 = Math.min(w, sx + scale.cw)", "x1 = sx + scale.cw", T),
+  (TC, 'сверка: прямоугольник клетки не обрезан слева', "const x0 = Math.max(0, sx),", "const x0 = sx,", T),
+  (TC, 'сверка: прямоугольник клетки не обрезан снизу', "y1 = Math.min(h, sy + scale.ch)", "y1 = sy + scale.ch", T),
+  (TC, 'сверка: прямоугольник клетки не обрезан сверху', "y0 = Math.max(0, sy),", "y0 = sy,", T),
+  (TC, 'перерисовка: палитра всегда светлая', "pal = pals[(s >> 8) & 1]", "pal = pals[0]", T),
+  (TC, 'перерисовка: маска края без учёта подписи (и незагруженная)', "const m = mk ? edgeMask(c.vis, i, c.far) : null;", "const m = edgeMask(c.vis, i, c.far);", T),
+  (TC, 'клетка: смещение кадра атласа по y не учтено', "sx + fr.x, sy + fr.y, pal", "sx + fr.x, sy, pal", T),
+  (TC, 'клетка: смещение кадра атласа по x не учтено', "sx + fr.x, sy + fr.y, pal", "sx, sy + fr.y, pal", T),
+  (TC, 'клетка: отсечение слева снято', "const xa = Math.max(x, cx0),", "const xa = x,", T),
+  (TC, 'клетка: отсечение справа снято', "xb = Math.min(x + src.width, cx1),", "xb = x + src.width,", T),
+  (TC, 'клетка: отсечение снизу снято', "yb = Math.min(y + src.height, cy1);", "yb = y + src.height;", T),
+  (TC, 'клетка: отсечение сверху снято', "ya = Math.max(y, cy0),", "ya = y,", T),
+  (TC, 'копия: окно по словам при w % 2 (не % 4)', "if (w % 4) {", "if (w % 2) {", T),
+  (TC, 'копия: отрезок слов без конца строки', "while (x < e && words[x >> 2] === ALL) x += 4;", "while (words[x >> 2] === ALL) x += 4;", T),
+  (TC, 'номер маски с 0 (первая маска = «без маски»)', "n = maskNos.size + 1;", "n = maskNos.size;", T),
+  (TC, 'подпись: маска без проверки загрузки', "const mk = m && res.has(m) ? maskNo(m) : 0;", "const mk = m ? maskNo(m) : 0;", T),
+  (TC, 'подпись: клетка вне сетки не отсекается', "  if (!inGrid(map.grid, x, y)) return SIG_NONE;\n", "", T),
+  (TC, 'подпись: кадр атласа не проверяется (нет кадра)', "  if (!fr) return SIG_NONE;", "", T),
+  (TC, 'покрытие пикселя без маски не ставится', "if (k !== 0) { buf[d + xx] = pal[k]; cov[d + xx] = 1; }", "if (k !== 0) { buf[d + xx] = pal[k]; }", T),
+  (TC, 'покрытие пикселя с маской не ставится', "      cov[d + xx] = 1;\n    }\n  }\n}", "    }\n  }\n}", T),
+  (TC, 'вид клеток сверяется после сдвига (только при сдвиге)', "    if (c.vis !== vis || c.step !== step", "    if ((view.x !== c.view.x || view.y !== c.view.y) && c.vis !== vis || c.step !== step", T),
+  # ---- после первого прогона: № 34 поймана только указателем — отдельно чистка выделения
+  (SH, 'веб: кадр провинции оболочки без чистки выделения умерших', "  if (st.prov.selectedMen.length) {", "  if (!smooth && st.prov.selectedMen.length) {", UA),
+]
+# эквивалентные: номер → почему (доказательство — out/mutations-52.md)
+EQ: dict[int, str] = {
+  38: 'ядро не в провинции при экране игры — только переходно (зонд: 2 раза, Load/вход командой); prov затем заменяет enterScreen (provInputIdle)',
+  39: 'provSmoothFrame сам ограничивает dt до maxDtUs = 33334 < 83333 — min лишний',
+  41: 'труба шлёт команды ядру, кадр выезда панели и окно построений их не читают; selShown обнуляется до отрисовки',
+  45: 'в дальнем виде таблиц воды нет (null) — waterTile(null, …) = тайл; шаг лишь вызывает пустую сверку',
+  49: 'начальная подпись не читается: каждую клетку, задевающую окно, до сверки уже записал repaint (с нуля / полоса)',
+  50: 'то же, что 49',
+  51: 'при dy < 0 полоса длиннее окна: строки ≥ h вне буфера — запись типизированного массива за концом игнорируется, внутри — те же пиксели',
+  59: 'прямоугольник ниже окна — строки за концом буфера, запись игнорируется',
+  63: 'по данным: у всех 1940 / 1019 кадров атласов fr.x = fr.y = 0 (зонд по 1940 / 1019 кадрам)',
+  64: 'то же, что 63',
+  68: 'выше прямоугольника клетка пишет свои же пиксели: любая клетка ниже по порядку, накрывающая их, задевает прямоугольник и рисуется следом; строки < 0 — отрицательный индекс, игнорируется',
+  73: 'cellSig зовут только repaint и refreshChanged, оба уже отсекли клетку вне сетки',
+  74: 'по данным: каждый тайл карт (и шаги воды ближнего вида) имеет кадр атласа (зонд: 0 пропусков)',
+}
+
+def git_clean() -> bool:
+  return subprocess.run(['git', 'diff', '--quiet', '--', 'port/src'], cwd=ROOT).returncode == 0
+
+def run1(tests):
+  try:
+    r = subprocess.run(['npx', 'vitest', 'run', *tests, '--maxWorkers=2'], cwd=PORT, capture_output=True, text=True, timeout=TIMEOUT)
+  except subprocess.TimeoutExpired:
+    return 124, ['ТАЙМАУТ (зависание мутанта)']
+  out = r.stdout + r.stderr
+  failed = sorted(set(re.findall(r'^\s*×\s+(.+?)\s+\d+ms$', out, re.M)))
+  if r.returncode and not failed:
+    errs = re.findall(r'(Error[^\n]{0,160}|No test files found[^\n]*)', out)
+    failed = [f'ошибка: {errs[0]}' if errs else f'код {r.returncode}']
+  return r.returncode, failed
+
+def run(stages):
+  for tests in stages:
+    code, failed = run1(tests)
+    if code != 0 or failed: return code, failed
+  return 0, []
+
+if __name__ == '__main__':
+  if not git_clean(): sys.exit('port/src грязный до начала — стоп')
+  pick = [int(a) for a in sys.argv[1:]] or range(1, len(M) + 1)
+  print('| № | файл | мутация | красные тесты |')
+  print('|---|---|---|---|')
+  for n in pick:
+    f, what, old, new, tests = M[n - 1] if len(M[n - 1]) == 5 else (*M[n - 1][:2], M[n - 1][2], None, M[n - 1][3])
+    p = PORT / 'src' / f
+    src = p.read_text()
+    mut = src
+    for o, w in (old if isinstance(old, list) else [(old, new)]):
+      assert mut.count(o) == 1, f'{n}: строка не найдена или не одна ({mut.count(o)}): {o[:70]}'
+      mut = mut.replace(o, w)
+    def restore(*_):
+      p.write_text(src); sys.exit(1)
+    prev = signal.signal(signal.SIGTERM, restore)
+    p.write_text(mut)
+    try:
+      code, failed = run(tests)
+    finally:
+      p.write_text(src); signal.signal(signal.SIGTERM, prev)
+    if not git_clean(): sys.exit(f'{n}: port/src грязный после отката — стоп')
+    res = ('; '.join(failed)[:400] if failed else (f'эквивалентна: {EQ[n]}' if n in EQ else '**НЕ ПОЙМАНА**'))
+    print(f'| {n} | {f} | {what} | {res} |', flush=True)
