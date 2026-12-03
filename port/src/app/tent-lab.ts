@@ -15,7 +15,7 @@ import { ghostFiles, mapWindow, paintProvinceScreen, VIEW_MAP, type Ghost, type 
 import type { LabView } from '../lab/views.ts';
 import { mapFlags, placeError, PLACE_WARNING } from '../economy/index.ts';
 import { provinceLabOpts, provinceLabScreen, type ProvinceLabOpts } from './lab-views.ts';
-import { TENT } from './panels.ts';
+import { ghostStage, TENT } from './panels.ts';
 import { AppSession } from './session.ts';
 import { ghostCell } from './shell.ts';
 import { provinceTerrain } from './terrain.ts';
@@ -33,7 +33,7 @@ export interface TentLabResult { sc: ProvinceScreen; ghost: Ghost | null; code: 
 /** Призрак в точке курсора и ответ щелчка — тем же кодом, что сеанс (session.ts ghostOf / placeErrorAt, shell.ts). */
 export async function tentLabRun(app: AppSession, state: GameState, o: TentLabOpts): Promise<TentLabResult> {
   const sc = await provinceLabScreen(app, state, o), type = o.type ?? TENT;
-  await app.res.load(ghostFiles(type));
+  await app.res.load(ghostFiles(type, ghostStage(type)));
   const win = mapWindow(sc.panel, sc.slide), at = o.at ?? [win.x + (win.w >> 1), win.y + (win.h >> 1)];
   const p = { x: at[0], y: at[1] };
   const inside = p.x >= win.x && p.y >= win.y && p.x < win.x + win.w && p.y < win.y + win.h;
@@ -41,7 +41,7 @@ export async function tentLabRun(app: AppSession, state: GameState, o: TentLabOp
   const cell = ghostCell(type, p, sc.view, win, sc.viewId), tribe = sc.people?.playerTribe ?? 0;
   const t = provinceTerrain(app.res, sc.province, true);
   const code = placeError(state, sc.province, { type, x: cell.x, y: cell.y, tribe }, t, mapFlags(t, sc.province), app.params);
-  const ghost: Ghost = { type, tribe, ...cell, ok: code === 0 };
+  const ghost: Ghost = { type, tribe, ...cell, ok: code === 0, stage: ghostStage(type) };
   const province = state.save.game.realm.provinces.items.indexOf(sc.province);
   return { sc: { ...sc, ghost }, ghost, code, click: code === 0 ? { type: 'build', tribe, province, building: type, x: cell.x, y: cell.y } : null };
 }

@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { addManToList, createManObject, loadGame, menOf, rngInit, type GameEvent, type GameState, type Man, type SimContext, type SpellBody } from '../src/core/index.ts';
-import { ITEM, liveOf, placeHero } from '../src/missions/index.ts';
+import { ITEM, placeHero } from '../src/missions/index.ts';
 import { wallUfoFrame } from '../src/missions/descr/m11.ts';
 import { battleTurn } from '../src/realm/index.ts';
 import { surrenderLoser } from '../src/combat/index.ts';
@@ -91,7 +91,7 @@ sceneTest({
     expect(ev(r, 'scroll').log).toContain('LINES = 43'); // окно mission07_text_e0 (43 строки) ✅
     expect(ev(r, 'exited').owners![5]).toBe(0); // число: 5 у игрока
   },
-  known: rngKnown([518429, 518430, 518431], [102591, 1716626203], [102163, 3379209959]), // число: ГСЧ порт ≠ эталон (Р-ГСЧ)
+  known: rngKnown([518429, 518430, 518431], [102107, 4150181727], [102163, 3379209959]), // число: ГСЧ порт ≠ эталон (Р-ГСЧ); этап 51 (кусок Р): вход без рамки и бой с кадра входа (MissionList_AnyKeepsBattle) — 102591 → 102107 (эталон 102163)
 });
 
 sceneTest({
@@ -104,8 +104,10 @@ sceneTest({
   },
   // 523576 — снимок эталона посреди суточного прохода (окно «Starving» встало в нём; этап 28 assumptions п. 4);
   // 523578 — пустой отряд нападения (Р-М4 этапа 28) и ГСЧ после боя (Р-ГСЧ)
-  known: [...rngKnown([523576], [12, 3603254462], [4, 2129414]), ...rngKnown([523578], [107466, 1958686960], [107474, 912597672]),
-    '523578 units.2: undefined ≠ [0,5,-1,-1,0]', ...rngKnown([523579, 523580], [107466, 1958686960], [107474, 912597672]), ...rngKnown([523581], [107468, 2617901822], [107476, 3471013302])], // число: ГСЧ, отряды порт ≠ эталон
+  known: [...rngKnown([523576], [12, 3603254462], [4, 2129414]), ...rngKnown([523578], [107492, 4202735398], [107474, 912597672]),
+    '523578 units.2: undefined ≠ [0,5,-1,-1,0]', ...rngKnown([523579, 523580], [107492, 4202735398], [107474, 912597672]), ...rngKnown([523581], [107494, 722659444], [107476, 3471013302])], // число: ГСЧ, отряды порт ≠ эталон
+  // этап 51 (кусок Р): после `killtribe all` бой не кончается, пока М4 держит бой (MissionList_AnyKeepsBattle до исхода) — как у
+  // эталона (журнал: «Frame Left To View Battlestat : 40» — после «Waiting for mission info : 20»); ГСЧ 107466 → 107492 (эталон 107474)
 });
 
 sceneTest({
@@ -138,7 +140,7 @@ sceneTest({
     const w = run.snaps.get('wall')!.bx, o = ev(r, 'wall').bx!;
     expect([w.m11, w.m12]).toEqual([o.m11, o.m12]);
   },
-  known: rngKnown([518079, 518080], [95186, 518967976], [95298, 3303730872]), // число: ГСЧ порт ≠ эталон (Р-ГСЧ)
+  known: rngKnown([518079, 518080], [95206, 1277204596], [95298, 3303730872]), // число: ГСЧ порт ≠ эталон (Р-ГСЧ); этап 51 (кусок Р): М11 держит бой (MissionList_AnyKeepsBattle) — 95186 → 95206 (эталон 95298)
 });
 
 sceneTest({
@@ -153,23 +155,25 @@ sceneTest({
     expect(groundOf(ev(r, 'inside1').bx!.men)).toEqual(expect.arrayContaining([[142, 161, ITEM.Head_Cutter_Axe], [142, 163, ITEM.Axitars_Blade]])); // число: (0x8e, 0xa2) → волна ✅
     expect(Object.keys(ev(r, 'inside0').by!).filter(k => k.startsWith('7:')).reduce((a, k) => a + ev(r, 'inside0').by![k], 0)).toBe(60); // число: misi008 — 60 человек племени 7, и в рамке края мира ✅
   },
-  // Расстановка misi008 у порта: 35 из 60 не встали («Failed to place man» у (73,81) ×12, (41,138)… и рабы (40,148) ×20) —
-  // клетки в рамке края мира (FUN_08077f70: вход без врагов — рамка 16 клеток карты); у эталона они встали (тип клетки людей
-  // cManDiamond рамки не учитывает ❓) — модель типа клетки ядра/боя, вход в провинцию (этап 39): Входящие этапа 39.
-  // Отсюда же бой в 11 иначе (люди после развязки) и клетка героя: (51,134) у порта занята — герой в (60,141).
-  entryKnown: ['7:1:alive: 8 ≠ 23', '7:25:alive: undefined ≠ 20'],
-  menKnown: ['0:25:alive: 21 ≠ 59', '0:6:alive: 44 ≠ 47'],
+  // Этап 51 (кусок Р): misi008 встаёт 60 из 60 — вход без рамки края мира (edgeMargin = 0: MissionList_AnyKeepsBattle М8 в
+  // FUN_081d7e40), как у эталона (клетки — tests/r51-frame.test.ts). Бой misi008 с людьми 11 до развязки — кадр в кадр не сходится
+  // (Р-ГСЧ, этап 42): у порта погибло на 4 раба и 3 копейщика больше (было 38 и 3 — без половины врагов).
+  menKnown: ['0:25:alive: 55 ≠ 59', '0:6:alive: 44 ≠ 47'],
+  // Клетка героя: Finish ставит его в (51,134) = эталону (r51-frame). Но приказ «в дом колец» порт отдаёт в кадр f0 + 1 = 671
+  // (щелчок эталона — между 670 и 684): кольцо у порта собрано в 687, у эталона — в 694; исход, Finish, конец боя (+50 кадров)
+  // и выход по +0x40aad — на 7 кадров раньше (763 < 770), и к снимку 769 порт уже вышел: ReplaceToSmallMap (клетка карты x = 17
+  // < 0x14) перенёс героя в (60,141) — ровно куда эталон ставит его при своём выходе (after.tsg: (60,141), +0xfc = 3, подклетка 5).
   heroCellKnown: true,
   port: run => {
     const h = heroesOf(run.snaps.get('inside1')!.bx.men);
-    expect(h.map(x => [x[1], x[2]])).toEqual([[60, 141]]); // число: известное расхождение клетки героя (см. выше)
+    expect(h.map(x => [x[1], x[2]])).toEqual([[60, 141]]); // число: после выхода — как в after.tsg эталона
     expect(run.snaps.get('ring')!.bx.men!.find(m => m[0] === 336)![7]).toEqual([ITEM.RingTogether]); // число: носитель
   },
   // Этап 50 (п. 10, FUN_081b4140): носитель колец 336, войдя в дом колец 821 (кадр 694), выходит сам — чужому бойцу там быть нельзя
   // ✅ after.tsg эталона: 336 вне постройки в (100, 316), +0xfc = 3 (у порта — та же клетка). Снаружи он стоит в Rest и переминается
   // (FUN_0809c340, ГСЧ в кадр ворот cMan::Process): у порта +12 вызовов за посещение (переминания 336 снаружи, кадры 715…770; без выхода — их нет) — то же
-  // делает и эталон; до этапа 50 336 сидел внутри (119755 / 119761). Остаток ≈ 5000 — расстановка misi008 (см. entryKnown выше).
-  known: rngKnown([518079, 518080], [119767, 2262856899], [124762, 3450632416]).concat(rngKnown([518081], [119773, 1492137357], [124768, 3525779914])), // число: ГСЧ порт ≠ эталон
+  // делает и эталон; до этапа 50 336 сидел внутри (119755 / 119761). Остаток ≈ 5000 был от расстановки misi008 — закрыт этапом 51 (119767 → 124488 при эталоне 124762; остаток 274 — бой кадр в кадр и кадр приказа, Р-ГСЧ).
+  known: rngKnown([518079, 518080], [124488, 710200482], [124762, 3450632416]).concat(rngKnown([518081], [124494, 629402316], [124768, 3525779914])), // число: ГСЧ порт ≠ эталон
 });
 
 describe('награды миссии надеваются (FUN_080a8120 → FUN_080a81f0)', () => {
@@ -191,14 +195,14 @@ describe('награды миссии надеваются (FUN_080a8120 → FUN
 describe('стена М11: cWallDestruct в ufoList (vslot2 0x8215b00)', () => {
   it('создан в кадре F — тайлы (FUN_08215c30) в кадре F + 11: шаг ufoList до проверки миссий, счётчик 0…10 ✅ b-m11w', () => {
     const s = start(), P = selap(), ctx = mctx(s, P);
-    liveOf(s, P).wallUfo = { province: 2, counter: 0 }; // число: провинция М11
+    s.save.game.realm.provinces.items[2].wallUfo = { x: 0xecf, y: 0xb21, counter: 0 }; // число: провинция М11, точка DAT_08660ca0
     const fired: number[] = [];
     for (let f = 1; f <= 12; f++) { // число: кадры после создания
       wallUfoFrame({ s, P, ctx }, 2); // число: провинция М11
       if (ctx.events.some((e: GameEvent) => e.type === 'wallDestroyed') && !fired.length) fired.push(f);
     }
     expect(fired).toEqual([11]); // число: 11-й кадр
-    expect(liveOf(s, P).wallUfo).toBeNull();
+    expect(s.save.game.realm.provinces.items[2].wallUfo).toMatchObject({ counter: 12 }); // число: провинция М11; этап 51 — объект живёт до кадра 31 (анимация)
   });
 });
 

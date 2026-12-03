@@ -24,7 +24,9 @@
 //   то же снятие и постановка. «Разведанного» состояния нет: ушёл — клетка снова в тумане ✅ кадры эталона walk1…walk4
 //   (stages/33-feedback-3/out/feedback-a.md). Поэтому счётчики = сумма кругов по текущим местам: порт пересчитывает их,
 //   когда сменились места/обзор своих (ключ fogKey), — результат тот же, что у счёта по событиям (сумма коммутативна),
-//   кроме «засветки» построек по кольцу (FUN_081b6310), которая зависит от порядка ❓.
+//   кроме «засветки» построек по кольцу (FUN_081b6310), которая зависит от порядка. Этап 51 (кусок Т): открытую провинцию ведёт
+//   живой туман симуляции (core/fog.ts fogSync — снятие и постановка по шагам, как у оригинала); вид берёт его, если ключ
+//   совпал (screen.ts screenVisibility), иначе — сумма кругов (лаборатория, Realm, первый кадр).
 // Видит ли игрок человека — Man_IsVisibleToPlayer 0x8099a30 (manSight): 0 — виден, 1 — «скрыт» (свой в засаде, рисуется
 //   полупрозрачно), 2 — не виден (не рисуется ни в ближнем, ни в дальнем виде, ни на радаре; щелчком не выбирается).
 // Как рисует: FUN_08075f40 / FUN_08076d50 — палитра тайла 1 у клетки без глаз; у видимой клетки с невидимым соседом —
@@ -32,8 +34,8 @@
 //   LFB16_PutBitmap8C1_LAMask: каждый канал 565 · (маска + 1) >> 8). Постройка — палитра 2·племя + (+0x15 ? 0 : 1).
 // Ночи в провинции нет: палитр земли две (0 — видно, 1 — туман), третьей «ночной» в коде рисования нет 📖.
 
-import { countFog, fogOnMap, manSight as coreSight, manToCell, sameSide, type FogEye, type ManHide, type Visibility } from '../../core/fog.ts';
-import { menOf, type Man, type Params, type Province, type Tribe } from '../../core/index.ts';
+import { countFog, fogKey as coreFogKey, manSight as coreSight, manToCell, type FogEye, type ManHide, type Visibility } from '../../core/fog.ts';
+import type { Man, Params, Province, Tribe } from '../../core/index.ts';
 import { intersect, type Frame, type Indexed, type Rect } from '../frame.ts';
 import { cellIndex, type Grid } from './geometry.ts';
 import { BUILDING_GFX, BUILDING_VISION, CAP_VISION, FOG_ENABLED, FOG_MASKS } from './tables.gen.ts';
@@ -79,19 +81,8 @@ export function computeVisibility(inp: FogInput): Visibility {
   });
 }
 
-/** Ключ видимости: всё, от чего зависят счётчики (постройки — места и племена; свои на карте — клетка и обзор; круги
- *  Nature1). Сменился — счётчики пересчитываются (у оригинала — снятие и постановка по событиям, см. шапку). */
-export function fogKey(inp: Pick<FogInput, 'province' | 'tribes' | 'playerTribe' | 'eyes'>): string {
-  const k: (string | number)[] = [inp.playerTribe];
-  for (const b of inp.province.buildings) k.push(b.type, b.tribe, b.x, b.y);
-  k.push('m');
-  for (const l of inp.province.men) for (const m of menOf(l)) {
-    if (fogOnMap(m) && sameSide(inp.tribes, inp.playerTribe, m.tribe)) k.push(m.x, m.y, m.visionBase);
-  }
-  k.push('e');
-  for (const e of inp.eyes ?? []) k.push(e.x, e.y, e.r, e.n);
-  return k.join(',');
-}
+/** Ключ видимости (core/fog.ts fogKey) — от чего зависят счётчики; сменился — пересчёт (или живой туман симуляции). */
+export const fogKey = (inp: Pick<FogInput, 'province' | 'tribes' | 'playerTribe' | 'eyes'>): string => coreFogKey(inp);
 
 const CASTE_NO_HIDE = 5; // число: cProvince::Appear 0x81d1a80 — каста 5 (+0xb3) в лесу hideTime не получает
 

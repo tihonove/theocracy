@@ -189,6 +189,7 @@
 - `port/src/app/magic-view.ts` — `*  Nature4, Nature6, Soul1, Soul3, Soul6, Stars1, Stars2, Stars5, Vampire1/2. Выбор Alfa/ключ/Add по полю ❓ (Sun4, Moon4, Nature2,`
 - `port/src/app/magic-view.ts` — `*  Nature5, Soul2, Stars4; Moon2 и Soul4 — vslot9 пуст, рисуют vslot13/14/15 +0x3c/+0x34/+0x40) и без вызовов cGD ❓ — сложение`
 - `port/src/app/magic-view.ts` — `* (+0x3b1/+0x3b5). Проверка клетки карты под вихрем ((клетка+4) & 0x1fff ≠ 0, иначе выход) — у порта нет ❓ (вихрь не уходит с`
+- `port/src/app/magic-view.ts` — `out.push(...wallSprites(p)); // этап 51: обрушение стены М11 (cWallDestruct — в хвост ufoList при ключе у стены; после лодки ❓ порядок со снарядами)`
 - `port/src/app/magic-view.ts` — `out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)`
 - `port/src/app/magic-view.ts` — `*  (screen.ts FogContext.eyes → fog.ts computeVisibility). Этап 33: до этапа вид их не читал ❓ — шапка nature1.ts говорила`
 - `port/src/app/msgbar.ts` — `// Process (сообщение 0x40, раз в кадр провинции ❓ — тот же 0x40, что прокрутка FUN_081e76e0): FUN_0818c590 — часы += 10,`
@@ -225,7 +226,6 @@
 - `port/src/view/province/bldanim.ts` — `// Порт (решено без человека, out/assumptions.md ❓): у вида своего состояния нет, поэтому фаза — функция кадров провинции:`
 - `port/src/view/province/bldanim.ts` — `/** Фаза слоя (счётчик +3 и сдвиг «адрес >> 4»); в игре — кадров провинции и номер постройки ❓, в сверке — из памяти`
 - `port/src/view/province/bldanim.ts` — `*  слоя — замкнутая формула: цикл «кадров + пауза» по кадрам провинции, в паузе слой не рисуется ❓. */`
-- `port/src/view/province/fog.ts` — `//   кроме «засветки» построек по кольцу (FUN_081b6310), которая зависит от порядка ❓.`
 - `port/src/view/province/fog.ts` — `/** Круги Nature1 (FogEye) — после людей ❓ порядок. */`
 - `port/src/view/province/geometry.ts` — `* выбор между соседями по расстоянию в метрике ромба |dx|/(cw/2) + |dy|/(ch/2). Своё решение (❓ функцию попадания`
 - `port/src/view/province/geometry.ts` — `*  запуске — здесь та же клетка находится геометрией: ромб карты, содержащий центр людской клетки) 📖❓. */`

@@ -453,6 +453,7 @@ Soul5, переход Soul6 (2 из 8). Подтверждены этим: `NATU
 - `port/src/magic/pyramid.ts` — `if (c >= NO_CASTE) break; // ❓ у оригинала — чтение за массивом; при sacrificing очередь не пуста`
 - `port/src/magic/pyramid.ts` — `/** FUN_081b9d20: есть ли кого принести в жертву (кнопка «Begin sacrifice» на панели cVOBldSacrifice ❓) 📖. */`
 - `port/src/magic/pyramid.ts` — `*  ❓ В записи эталона m-ceremony жрец после церемонии остался внутри (поле здания +0xe9 не сброшено): вероятно,`
+- `port/src/magic/spells/betray.ts` — `if (!m) continue; // у оригинала manByIndex[номер] — объект жив до удаления заклинания ❓ (порт: человека нет — узел стоит)`
 - `port/src/magic/spells/nature1.ts` — `// Тумана войны в симуляции порта нет ❓: счётчики видимости Nature1_RevealFog (FUN_080759b0, клетки карты, счётчик зданий`
 - `port/src/magic/spells/soul1.ts` — `// ❓ d = 0 (Rnd == 0 → delay −10, кадр 1) — у оригинала деление на ноль, падение (SOUL1_DIV0); порт не падает: объект`
 - `port/src/magic/spells/sun3.ts` — `if (L === 0) return; // ❓ SUN3_DIV0: точка — клетка жреца → у оригинала деление на ноль (падение); порт — шар стоит на месте`

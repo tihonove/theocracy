@@ -1,0 +1,13 @@
+{
+ "name": "t51/nature4-fog",
+ "description": "Этап 51 (кусок Т): Кр. 13: Nature4 — жрец в лесу (обзор 3), жертвы — чужие (племя 3) на виду и в тумане: узлы списка жертв. Смотреть: Load → 25 → выделить жреца №280 (в лесу, обзор 3), PageUp/кнопка 4 — Nature4: «ошейники» летят только к видимым жертвам.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-nature4-fog && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-nature4-fog/start.tsg",
+   "sha256": "ea19947de683308d453c754a72da8e02f49665aa2bdc9ed6f28062286534ceb0"
+  }
+ },
+ "prov": 25
+}

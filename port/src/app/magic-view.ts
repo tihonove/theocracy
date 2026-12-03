@@ -9,11 +9,12 @@
 //     stages/25-animations/out/anim-ufo.md §3); без анимации (Moon5, Soul5, ChPriest) — ничего.
 // Снаряды — как у этапа 8 (combat-view.ts missileSprite), порядок — ufoList (снаряды и заклинания в одном списке).
 
-import type { Province } from '../core/index.ts';
+import { menOf, type Man, type Province } from '../core/index.ts';
 import { isDragonUfo, isLightningUfo, isSpellUfo } from '../combat/index.ts';
 import { dragonSprite } from './dragon-view.ts';
 import { lightningSprite } from './lightning-view.ts';
 import { puntSprites } from './punt-view.ts';
+import { wallSprites } from './wall-view.ts';
 import { PHASE, SPELL_CLASSES, spriteFrames, type ActiveSpell, type SpellClasses } from '../magic/index.ts';
 import { animUfoSprites, type FogEye, type MissileSprite } from '../view/province/index.ts';
 import type { BlitMode } from '../view/index.ts';
@@ -65,15 +66,62 @@ export function spellSprites(sp: ActiveSpell, classes: SpellClasses = SPELL_CLAS
   return [...(first ? [first] : []), { file: `${SPELL_DIR}${STARS3_SECOND}.sp0`, frame: sp.frame % n, x: sp.posX, y: sp.posY, pal: `${SPELL_DIR}${STARS3_SECOND}.raw`, mode: 'add' }];
 }
 
-/** Снаряды и заклинания провинции в порядке ufoList. */
-export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES): MissileSprite[] {
+const SUN2 = 2, STARS2 = 14; // число: номера классов cSpell_Sun2 (+0x3cc = 2), cSpell_Stars2 (0xe)
+/** Классы, чей vslot9 рисует только при видимом заклинателе (этап 51, кусок Т): cSpell_Stars2::vslot9 / cSpell_Sun2::vslot9 —
+ *  первым делом `Man_IsVisibleToPlayer(жрец) ≠ 0 → выход` (не только туман: свой в засаде — 1, тоже выход) и
+ *  `FUN_080bb2f0(жрец +0xe9) ≠ 0` (в постройке) → выход 📖 ✅ сцены t-stars2-forest / t-sun2-forest. */
+const CASTER_SEEN: ReadonlySet<number> = new Set([SUN2, STARS2]);
+const SIGHT_SEEN = 0; // число: Man_IsVisibleToPlayer — 0 «виден»
+
+/** Заклинатель `sp` виден для рисования (vslot9 Stars2/Sun2): на виду (sight 0) и не в постройке. Нет жреца — как раньше. */
+function casterShown(p: Province, sp: ActiveSpell, sight?: (m: Man) => number): boolean {
+  let c: Man | undefined;
+  for (const l of p.men) for (const m of menOf(l)) if (m.index === sp.caster) c = m;
+  if (!c) return true;
+  return c.building === 0 && (sight?.(c) ?? SIGHT_SEEN) === SIGHT_SEEN;
+}
+
+const NATURE4 = 22, SOUL6 = 30; // число: номера классов cSpell_Nature4 (0x16), cSpell_Soul6 (0x1e)
+const NODE_GONE = -1; // число: кадр узла −1 — не рисуется (cSpell_Nature4::vslot9)
+const UNSEEN = 2; // число: Man_IsVisibleToPlayer = 2 — не виден
+
+/**
+ * Nature4 / Soul6 (этап 51, кусок Т, критерий 13): у оригинала нет «спрайта заклинания» — vslot9 (cSpell_Nature4 0x826ee50,
+ * cSpell_Soul6 0x8279050) в фазах 2–3 рисует по узлу списка жертв (betray.ts nodes*): soul6.sp0 кадр узла, +0x40 Add, в
+ * пикселе узла — только если жертва жива (HP > 0, действие ≠ 2, ≠ 10), Man_IsVisibleToPlayer(жертва) ≠ 2, а у Nature4
+ * ещё узел не погашен (кадр ≠ −1) и жертва не в постройке (FUN_080bb2f0(+0xe9) = 0) 📖. До этапа порт рисовал один спрайт в
+ * точке заклинания (у жреца) во всех фазах.
+ */
+function nodeSprites(p: Province, sp: ActiveSpell, sight?: (m: Man) => number): MissileSprite[] {
+  if (sp.phase !== PHASE.act && sp.phase !== PHASE.act2) return [];
+  const v = (sp.data.victims as number[] | undefined) ?? [], nx = (sp.data.nx as number[] | undefined) ?? [];
+  const ny = (sp.data.ny as number[] | undefined) ?? [], nf = (sp.data.nf as number[] | undefined) ?? [];
+  const byIdx = new Map<number, Man>();
+  for (const l of p.men) for (const m of menOf(l)) byIdx.set(m.index, m);
+  const out: MissileSprite[] = [];
+  for (let i = 0; i < v.length && i < nx.length; i++) {
+    const m = byIdx.get(v[i]);
+    if (!m || (m.cur[0] ?? 0) <= 0 || m.doing === DOING_DYING || m.doing === DOING_GHOST) continue;
+    if (sp.no === NATURE4 && (nf[i] === NODE_GONE || m.building !== 0)) continue;
+    if ((sight?.(m) ?? 0) === UNSEEN) continue;
+    out.push({ file: `${SPELL_DIR}soul6.sp0`, frame: nf[i], x: nx[i], y: ny[i], pal: `${SPELL_DIR}soul6.raw`, mode: 'add' });
+  }
+  return out;
+}
+const DOING_DYING = 2, DOING_GHOST = 10; // число: cMan.doing — умирает, призрак
+
+/** Снаряды и заклинания провинции в порядке ufoList. `sight` — Man_IsVisibleToPlayer вида (fog.ts manSight; нет — все видны). */
+export function ufoSprites(p: Province, classes: SpellClasses = SPELL_CLASSES, sight?: (m: Man) => number): MissileSprite[] {
   const spells = new Map((p.magic?.spells ?? []).map(sp => [sp.id, sp] as const));
   const out: MissileSprite[] = puntSprites(p); // этап 23: лодка испанцев (встаёт в ufoList в конце входа — первой)
+  out.push(...wallSprites(p)); // этап 51: обрушение стены М11 (cWallDestruct — в хвост ufoList при ключе у стены; после лодки ❓ порядок со снарядами)
   for (const u of p.combat?.ufos ?? []) {
     if (isDragonUfo(u)) { const d = dragonSprite(u); if (d) out.push(d); continue; } // этап 23: дракон М6
     if (isLightningUfo(u)) { out.push(lightningSprite(u)); continue; } // этап 23: молния Spears of Lightning, телепорт
     if (!isSpellUfo(u)) { out.push(missileSprite(u)); continue; }
     const sp = spells.get(u.spell);
+    if (sp && CASTER_SEEN.has(sp.no) && !casterShown(p, sp, sight)) continue; // этап 51: жрец не виден — vslot9 выходит
+    if (sp && (sp.no === NATURE4 || sp.no === SOUL6)) { out.push(...nodeSprites(p, sp, sight)); continue; } // этап 51: узлы по жертвам
     if (sp) out.push(...spellSprites(sp, classes)); // этап 40: Stars3 — два спрайта (vslot9 0x8268cc0)
   }
   out.push(...animUfoSprites(p.combat?.anims)); // этап 25: cAnimUFO (у оригинала — в ufoList по порядку вставки; здесь — после всех ❓)

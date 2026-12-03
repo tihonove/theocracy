@@ -5,7 +5,7 @@
 // тайл открыт» ❓): носитель-чужак у стены сносил её и без людей игрока.
 import { describe, expect, it } from 'vitest';
 import { createManObject, manIndexAllocator, rngInit, type GameState, type Man } from '../src/core/index.ts';
-import { ITEM, M, descrOf, liveMission, liveOf, mctx as slot } from '../src/missions/index.ts';
+import { ITEM, M, descrOf, liveMission, mctx as slot } from '../src/missions/index.ts';
 import { mctx, selap, start } from './lib/missions.ts';
 
 const P = selap();
@@ -31,12 +31,12 @@ function scene(holderTribe: number, playerAt: { x: number; y: number } | null) {
   sc.m.flags[2] = 1; // число: initialized
   sc.live.sub = { markedMen: [], marked: 0, wallDown: 0 };
   descrOf(M.theWall).check(sc);
-  return { wall: liveOf(s, P).wallUfo, down: liveMission(s, P, M.theWall).sub.wallDown };
+  return { wall: s.save.game.realm.provinces.items[PROV].wallUfo, down: liveMission(s, P, M.theWall).sub.wallDown };
 }
 
 describe('verify-41g: М11 — стена рушится, только если в тайле есть люди игрока (u32 [6], не туман)', () => {
   it('носитель игрока в центре тайла — стена (cWallDestruct)', () => {
-    expect(scene(0, null)).toMatchObject({ down: 1, wall: { province: PROV, counter: 0 } });
+    expect(scene(0, null)).toMatchObject({ down: 1, wall: { x: 0xecf, y: 0xb21, counter: 0 } }); // число: точка DAT_08660ca0/ca4
   });
   it('носитель чужой (племя 5), людей игрока в тайле нет — стена стоит', () => {
     expect(scene(5, null)).toMatchObject({ down: 0 }); expect(scene(5, null).wall ?? null).toBeNull();

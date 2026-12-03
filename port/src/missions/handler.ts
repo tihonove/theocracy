@@ -81,8 +81,6 @@ export interface MissionsLive {
   resume?: { day: number; step: number } | null;
   /** Миссия требует вывести игрока на Realm (prov+0x40aad := 1, провал М6) — модуль отдаёт leaveProvince после кадра. */
   exit?: boolean;
-  /** cWallDestruct в ufoList открытой провинции (М11, Check 0x821e130): счётчик кадров +0x10 (этап 41). */
-  wallUfo?: { province: number; counter: number } | null;
 }
 
 declare module '../core/state.ts' {

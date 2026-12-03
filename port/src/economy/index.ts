@@ -11,8 +11,11 @@ import { playerOnly, type EconomyRuns } from './runs.ts';
 import { placeBuildingsOnEnter } from './place.ts';
 import { addMan, leavingCell, takeWorker } from './work.ts';
 import './events.ts';
+import { FOOTPRINTS } from './footprints.gen.ts';
 
 const enterAddMan: NonNullable<EconomyModule['addMan']> = (_s, _p, b, m, ctx) => addMan(b, m, ctx);
+/** Маска следа постройки (+0x5c) по типу — шов живого тумана (SimContext.buildingMask, этап 51). */
+const buildingMask: NonNullable<EconomyModule['buildingMask']> = t => FOOTPRINTS[t]?.mask ?? null;
 const leavingPos: NonNullable<EconomyModule['leavingPos']> = (s, p, b, m, ctx, push) => leavingCell(s, p, b, m, ctx, push); // этап 50: FUN_081b4360 для боя
 
 /** Параметры реализации: `runs` — чьи провинции ведёт экономика (runs.ts); умолчание — как в оригинале, только игрок. */
@@ -21,9 +24,9 @@ export interface EconomyOptions { runs?: EconomyRuns; impl?: string }
 /** Экономика оригинала (с умолчаниями — побитово оригинал). */
 export function originalEconomy(o: EconomyOptions = {}): EconomyModule {
   const runs = o.runs ?? playerOnly;
-  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos };
+  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask };
   return {
-    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos,
+    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask,
     provincesPass: (s, ctx) => provincesPass(s, ctx, runs),
     provinceEnter: (s, i, ctx) => enterProvinceEconomy(s, i, ctx, runs),
   };

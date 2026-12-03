@@ -5,7 +5,7 @@ import { M, RESULT, COMPLETE, TRIBES } from '../handler.ts';
 import { alive } from '../people.ts';
 import { CASTE, ITEM, addJewels, bodyOf, createMan, killMan, manByIndex, menIn, placeHero, placeManCfg } from '../body.ts';
 import { BASE, activate, failOnLeave, forceEnter, noPlayerMen, outcomeText, player, province, showInfo, textKey, type MCtx, type MissionDescr } from './base.ts';
-import { FOG_BUILDING_VISION, FOG_ON, SIGHT_NONE, countFog, manSight, maskFromFlags, type Man } from '../../core/index.ts';
+import { FOG_BUILDING_VISION, FOG_ON, SIGHT_NONE, fogNow, manSight, maskFromFlags, type Man } from '../../core/index.ts';
 
 const TEOTITLAN = 5; // число: племя вора (Start 0x8219240: vslot +0xe4(…, 0x1f, 5))
 const NOT_COUNTED = 9; // число: племя 9 не трогается (Finish 0x82195c0)
@@ -26,16 +26,19 @@ const thief = (c: MCtx): Man | null => {
   return typeof i === 'number' && i ? manByIndex(province(c), i) : null;
 };
 
-/** Не видит ли игрок человека — Man_IsVisibleToPlayer 0x8099a30 == 2 (Finish 0x82195c0). Туман — счёт ядра (core/fog.ts countFog,
- *  тот же, что у вида; этап 41, кусок Г — до этапа замена «3·обзор от своих» ❓): постройки (маска — по флагам карты), свои на
- *  карте с радиусом +0xb0 (модуль боя: body.vision), круги Nature1; засада — hideTime/revealTime модуля боя. Нет модуля боя или
- *  карты — видимых нет (как раньше). ✅ сцена g-m3 эталона (tests/verify-41g-m3.test.ts). */
+/** Не видит ли игрок человека — Man_IsVisibleToPlayer 0x8099a30 == 2 (Finish 0x82195c0). Источник — тот же, что у вида и прочих
+ *  читателей: живой туман провинции (этап 51, кусок Т — счётчики ведут события шага; сверен после кадра, до миссий — core/step.ts),
+ *  core/fog.ts fogNow (этап 51, кусок Я; до него — счёт с нуля countFog: у чужих построек вплотную расходится по кольцам
+ *  засветки). Живого тумана нет (провинция не открыта, лаборатория) — счёт с нуля: постройки (маска — шов экономики, нет — по
+ *  флагам карты), свои на карте с радиусом +0xb0 (модуль боя: body.vision), круги Nature1; засада — hideTime/revealTime модуля
+ *  боя. Нет модуля боя или карты — видимых нет. ✅ сцена g-m3 эталона (tests/verify-41g-m3.test.ts). */
 export function m3Unseen(c: MCtx): (m: Man) => boolean {
   const body = bodyOf(c, c.prov), t = c.ctx.terrain?.(c.prov) ?? null;
   if (!body || !t) return () => true;
-  const p = province(c), g = c.s.save.game, grid = { w: t.w, h: t.h };
-  const vis = countFog({ province: p, grid, tribes: g.tribes, playerTribe: player(c), mask: b => maskFromFlags(t.flags, grid, b),
-    buildingVision: FOG_BUILDING_VISION, radius: m => body.vision(m), eyes: p.magic?.fog });
+  const p = province(c), g = c.s.save.game, grid = { w: t.w, h: t.h }, sc = c.s.screen;
+  const frame = sc.kind === 'province' && sc.province === c.prov ? sc.frames : Number.NaN;
+  const vis = fogNow(p.fogLive, { province: p, grid, tribes: g.tribes, playerTribe: player(c), mask: c.ctx.buildingMask ?? (b => maskFromFlags(t.flags, grid, b)),
+    buildingVision: FOG_BUILDING_VISION, radius: m => body.vision(m), eyes: p.magic?.fog }, frame);
   return m => manSight(m, body.hide?.(m) ?? { hideTime: 0, revealTime: 0 }, vis, g.tribes, player(c), FOG_ON) === SIGHT_NONE;
 }
 

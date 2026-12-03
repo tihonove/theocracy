@@ -8,6 +8,7 @@ import { blit, createFrame, fill, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_MAP, VIEW_NEAR, WIN_FULL, WIN_PANEL, worldPx, type ViewId } from './camera.ts';
 import { appearHide, computeVisibility, fogKey, manInForest, manSight, type FogEye, type Visibility } from './fog.ts';
+import { liveVisibility, type LiveFog } from '../../core/fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
 import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData, type WideChrome } from './panel.ts';
 import { msgBarFiles } from './msgbar.ts';
@@ -174,7 +175,7 @@ function radarImage(map: ProvinceMap): RadarImage {
   return r;
 }
 
-const visCache = new WeakMap<object, { ctx: FogContext; key: string; map: ProvinceMap; vis: Visibility }>();
+const visCache = new WeakMap<object, { ctx: FogContext; key: string; map: ProvinceMap; vis: Visibility; live?: LiveFog; liveFrame?: number }>();
 /** Видимость экрана (fog.ts): кэш по объекту провинции, пересчёт — когда сменился ключ fogKey (места и обзор своих, постройки,
  *  круги Nature1). У оригинала счётчики меняются по событиям (шаг человека — снятие и постановка, FUN_080759b0 ±1); порт
  *  пересчитывает сумму кругов по текущим местам — этап 33, замечание 2 (до этапа кэш жил до смены числа построек, и туман
@@ -183,7 +184,16 @@ export function screenVisibility(res: Resources, s: ProvinceScreen): Visibility 
   if (!s.fog) return undefined;
   const c = visCache.get(s.province), key = fogKey({ province: s.province, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe, eyes: s.fog.eyes });
   const m = sceneMap(res, s.province, s.mapEdits);
-  if (c && c.ctx.tribes === s.fog.tribes && c.ctx.forestPercent === s.fog.forestPercent && c.key === key && c.map === m) return c.vis;
+  const lf = s.province.fogLive;
+  // этап 51 (кусок Т): живой туман симуляции (счёт по событиям — засветка построек по кольцу зависит от порядка шагов), если он
+  // о том же: та же сетка и тот же ключ (места своих, постройки, круги Nature1)
+  if (lf && lf.key === key && lf.count.length === m.grid.w * m.grid.h + (m.grid.h >> 1)) {
+    if (c && c.live === lf && c.liveFrame === lf.frame && c.key === key && c.map === m) return c.vis;
+    const vis = liveVisibility(lf, m.grid);
+    visCache.set(s.province, { ctx: s.fog, key, map: m, vis, live: lf, liveFrame: lf.frame });
+    return vis;
+  }
+  if (c && !c.live && c.ctx.tribes === s.fog.tribes && c.ctx.forestPercent === s.fog.forestPercent && c.key === key && c.map === m) return c.vis;
   const vis = computeVisibility({ province: s.province, terrain: m.flags, grid: m.grid, tribes: s.fog.tribes, playerTribe: s.fog.playerTribe,
     params: { VRADIUS_PERCENT_IN_FOREST: s.fog.forestPercent }, eyes: s.fog.eyes });
   visCache.set(s.province, { ctx: s.fog, key, map: m, vis });

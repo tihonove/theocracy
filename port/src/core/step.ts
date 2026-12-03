@@ -28,7 +28,7 @@ import type { Params } from './params/index.ts';
 import type { GameState } from './state.ts';
 import type { RngState } from './random.ts';
 import { mapEditsOf, withMapEdits } from './mapedit.ts';
-import { SIM_ASPECTS, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
+import { SIM_ASPECTS, type MissionsModule, type ModuleSet, type SimContext, type SpellCaster, type World } from './seams.ts';
 import {
   PROVINCE_FRAME_US, clampTimeScale, provinceFrameDue, daysForFrame, msPerDayForScale, timerAdvance, timerElapsedMs,
   timerForceUnlock, timerLock, timerLocked, timerReset, timerUnlock,
@@ -73,6 +73,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     dispatch: c => { applyCommand(s, c, mods, ctx); },
     stepToward: mods.combat.stepToward ? (st, p, m, g, a) => mods.combat.stepToward!(st, p, m, g, ctx, a) : undefined,
     manOrdered: mods.combat.ordered ? m => mods.combat.ordered!(m) : undefined,
+    buildingMask: mods.economy.buildingMask ? b => mods.economy.buildingMask!(b.type) ?? [] : undefined, // этап 51: след для живого тумана
     animLength: mods.combat.animLength ? (m, d) => mods.combat.animLength!(m, d) : undefined, // этап 50: ворота cMan::Process у экономики
     manReferenced: mods.combat.referenced ? (st, p, m) => mods.combat.referenced!(st, p, m) : undefined,
     aiRefs: mods.ai.refCount ? (st, p, m) => mods.ai.refCount!(st, p, m) : undefined,
@@ -165,7 +166,7 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
       };
       mods.ai.provinceEnter?.(s, c.province, { ...ctx, mapPrep }); // AISpawnArmy, AIPlaceWorkers (там же, после маны; этап 11)
       mapPrep();
-      s.edgeFramed = !hostilesAtEntry(s, c.province); // edgeMargin: FUN_081d7e40(this, 1) → vslot43 (этап 17)
+      s.edgeFramed = !hostilesAtEntry(s, c.province, mods.missions); // edgeMargin: FUN_081d7e40(this, 1) → vslot43 (этап 17)
       // FUN_081ca040 (там же, после маны): люди без места — на карту (placemen.ts); нужна карта провинции (шов World)
       // SetupBattleAI 0x8060ec0 (в оригинале — между AISpawnArmy и AIPlaceWorkers; в порте ГСЧ между ними нет — этап 17)
       const battle = mods.ai.battleSetup?.(s, c.province, ctx) ?? false;
@@ -221,8 +222,11 @@ function applyCommand(s: GameState, c: Command, mods: ModuleSet, ctx: SimContext
 }
 
 /** hostilesPresent при входе (FUN_081d7e40(this, 1)) 📖: живой человек не игрока (племя ≠ 9, любой касты) и живой человек
- *  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые). */
-function hostilesAtEntry(s: GameState, province: number): boolean {
+ *  игрока — в списках провинции или в точках входа (подчинённые — только при живом командире ❓ упрощено: все живые).
+ *  Этап 51: «врагом» считается и провинция 0x2b с нерешённой миссией (FUN_081ca000 = 0x2b и FUN_0820f240 = 0), а при списке
+ *  миссий — ИЛИ MissionList_AnyKeepsBattle (prov+0x40aa4 ≠ 0). Так у миссий, держащих бой (М7 в 5, М8 в 11…), вход идёт без
+ *  рамки края мира (edgeMargin = 0) ✅ b-m8 (misi008 — 60 из 60 в «рамке»), b-m7. */
+export function hostilesAtEntry(s: GameState, province: number, missions?: Pick<MissionsModule, 'keepsBattle' | 'allDone'>): boolean {
   const p = s.save.game.realm.provinces.items[province], player = s.save.game.playerTribe;
   const live = (m: { cur: number[]; doing: number }) => m.cur[0] > 0 && m.doing !== 2 && m.doing !== 10; // число: doing 2 умирает, 10 призрак
   let foe = false, mine = false;
@@ -234,9 +238,11 @@ function hostilesAtEntry(s: GameState, province: number): boolean {
   };
   for (const l of p.men) if (l) scan(l);
   for (const e of p.enterPositions) scan(e.men);
-  return foe && mine;
+  if (province === DRAGON_PROVINCE && missions?.allDone?.(s, province) === false) foe = true; // FUN_081ca000 == 0x2b && !FUN_0820f240
+  return (foe && mine) || !!missions?.keepsBattle?.(s, province); // hostilesPresent = (враг & свой) | MissionList_AnyKeepsBattle
 }
 const NEUTRAL_ITEMS = 9; // число: племя 9 — предметы на карте (не враг)
+const DRAGON_PROVINCE = 0x2b; // число: FUN_081d7e40 — провинция 0x2b (43, логово дракона М9) с нерешённой миссией — «враг»
 
 function reject(c: Command, reason: string, ctx: SimContext): void {
   ctx.emit({ type: 'unhandled', command: c, reason });
@@ -305,6 +311,8 @@ function provinceTick(s: GameState, dtUs: number, mods: ModuleSet, ctx: SimConte
   mods.economy.provinceFrame?.(s, sc.province, ctx); // FUN_0813c1b0 (здания) — до людей
   mods.combat.provinceFrame(s, sc.province, ctx);
   mods.magic.provinceFrame(s, sc.province, ctx); // ai.provinceFrame — внутри кадра боя (шаг 14, SimContext.provinceAi; этап 17)
+  // этап 51: живой туман — шаги людей кадра и круги Nature1 (у оригинала — по событиям, в cMap), до миссий (М3 читает туман)
+  mods.combat.fogFrame?.(s, sc.province, ctx);
   // MissionList_TickResults — шаг 13 cProvince::Do (этап 12); у оригинала до боевого ИИ (шаг 14), в порте ИИ — внутри кадра
   // боя, т. е. раньше миссий ❓ (этап 17: миссии в кадре видят ИИ того же кадра; ГСЧ миссий кадра не тратят)
   mods.missions.provinceFrame?.(s, sc.province, ctx);

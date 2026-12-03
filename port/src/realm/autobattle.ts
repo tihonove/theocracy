@@ -189,7 +189,8 @@ export function emulatedBattle(rc: RealmCtx, prov: number): number {
   } while (mine && theirs);
   killLoneJaguars(s, p, rc.ctx);
   if (mine && !theirs) {
-    // Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) — с понижением «до упора» (0x81eb329/0x81eb348) 📖 этап 41
+    // Province_TransferTribe(…, 1) и Province_ChangeOwner(…, 1) — с понижением «до упора» (0x81eb329/0x81eb348) 📖 этап 41;
+    // ✅ этап 51 e-win / e-lose (Emulate из окна выхода — провинция открыта: не-бойцы побеждённого — рабы, лама — лама)
     for (let t = 0; t < TRIBE_ITEMS; t++) if (t !== player) transferTribeFlag(s, prov, t, player, rc.ctx, CHAIN);
     changeOwner(s, prov, player, rc.ctx, rc.dirty, CHAIN);
   } else if (!mine && theirs) {
@@ -206,6 +207,7 @@ export function emulatedBattle(rc: RealmCtx, prov: number): number {
     const u = menToUnit(rc, p, player);
     if (u) park(rc, p.town, u);
   }
+  endFlag(s, prov, rc.ctx); // +0x40aad := 1 (конец Province_EmulatedBattle)
   rc.ctx.emit({ type: 'autobattle', province: prov, kind: 'emulate', turns, won: mine && !theirs });
   return turns;
 }
@@ -251,7 +253,17 @@ export function emulatedEscape(rc: RealmCtx, prov: number): void {
   }
   const w = strongestEnemy(p, player);
   if (w !== NONE) { transferTribeFlag(s, prov, player, w, rc.ctx, CHAIN); changeOwner(s, prov, w, rc.ctx, rc.dirty, CHAIN); } // флаг 1 (0x81eb1f0…) 📖
+  endFlag(s, prov, rc.ctx); // +0x40aad := 1 (конец Province_EmulatedEscape)
   rc.ctx.emit({ type: 'autobattle', province: prov, kind: 'escape', turns: onlySpies ? 0 : 1, won: false, unit: u ? realm.realmUnits.items.indexOf(u) : -1 });
+}
+
+/** Конец Province_EmulatedBattle / Province_EmulatedEscape: +0x40aad := 1 📖 — открытая провинция (игрок внутри: кнопки окна выхода)
+ *  выходит в Realm после следующего кадра (модуль боя, шов BattleOps.endFlag); бой ещё идёт — окно итогов сразу («Show battlestat,
+ *  becouse you not waited for visualization.» ✅ журнал эталона e-lose / e-win). До этапа 51 провинция жила до конца боя (50 кадров
+ *  без врагов), и бойцы победителя добивали бывших не-бойцов побеждённого (e2e e-lose: 6 рабов вместо 7). Закрытая — флаг не нужен. */
+function endFlag(s: GameState, prov: number, ctx: SimContext): void {
+  if (s.screen.kind !== 'province' || s.screen.province !== prov) return;
+  ctx.battleOps?.(s, prov)?.endFlag?.();
 }
 const BYTE = 0xff; // число: local_19 — байт
 const PASSES = 2; // число: проходов по дорогам в Province_EmulatedEscape (подсчёт, выбор)

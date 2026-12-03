@@ -26,6 +26,9 @@ export interface SimContext {
   /** Шаг к цели настоящим поиском пути (шов модуля боя CombatModule.stepToward, этап 8) — для модулей, которые водят
    *  людей сами (экономика: носильщики, походы работников). Нет — свой жадный шаг. */
   readonly stepToward?: (s: GameState, province: number, man: Man, goal: StepGoal, arrive?: StepArrive) => number | null;
+  /** Маска следа постройки (+0x5c, w·h; FUN_081b2c30) — шов модуля экономики EconomyModule.buildingMask (таблица следов у
+   *  неё), этап 51: живой туман (core/fog.ts fogSync). Нет — по флагам карты (maskFromFlags ❓). */
+  readonly buildingMask?: (b: Building) => readonly number[];
   /** Человек исполняет приказ модуля боя (идёт по приказу игрока, ещё не встал в простой) — другие модули его не водят
    *  (шов CombatModule.ordered, этап 8). Нет — никто не занят. */
   readonly manOrdered?: (man: Man) => boolean;
@@ -106,6 +109,13 @@ export interface BattleOps {
    *  люди прочих племён 0…7 → `to` (Province_TransferTribe 0x81d6340 с флагом `chain` — понижение «до упора»). Зовёт Realm,
    *  когда владельца меняет команда (Finish миссии, ИИ), а игрок внутри (этап 35). Нет — Realm переводит людей сам. */
   changeOwnerMen?(to: number, chain: boolean): void;
+  /** Province_TransferTribe 0x81d6340 в открытой провинции: люди племени `from` → `to` (vslot 0xbc, выход из здания, с `chain` —
+   *  понижение «до упора» Man_CloneAsCaste), здания `from` → `to`. Зовёт Realm из автобоя (Emulate/Escape — флаг 1, игрок внутри;
+   *  ✅ этап 51 e-win / e-lose). Нет — Realm переносит список сам без понижения. */
+  transferTribeMen?(from: number, to: number, chain: boolean): void;
+  /** +0x40aad := 1 открытой провинции — цикл кадров прервётся после следующего cProvince::Do (Province_EmulatedBattle /
+   *  Province_EmulatedEscape в конце, этап 51 ✅ e-lose). Нет — провинция живёт до конца боя (50 кадров без врагов). */
+  endFlag?(): void;
   /** Man_AddInferior 0x80a7470 / RemoveFromTeam FUN_080a7870 / командир. */
   addInferior(leader: Man, m: Man): boolean;
   removeFromTeam(m: Man): void;
@@ -318,6 +328,8 @@ export interface EconomyModule extends SimModule {
   /** Кадр открытой провинции: здания (FUN_0813c1b0 — стадия шахты, носильщики) и походы работников; первым в cProvince::Do
    *  (здания — до людей FUN_08147c40). Нет — ничего. */
   provinceFrame?(s: GameState, province: number, ctx: SimContext): void;
+  /** Маска следа постройки типа `type` (+0x5c, w·h) — SimContext.buildingMask. Нет — шва нет. Этап 51. */
+  buildingMask?(type: number): readonly number[] | null;
   /** Выход из провинции (часть cProvince::vslot2 0x81c9110): снесённые постройки (+0xb9) выселяются и удаляются из списка
    *  (Building_EvictMen 0x81b8a00, FUN_0813bd40), затем наместник Governor_Run ✅ e7-demolish. Нет — ничего. */
   provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
@@ -352,6 +364,9 @@ export interface RealmModule extends SimModule {
 /** Бой и люди в провинции (этап 8): тактика за кадр провинции (cProvince::Do: люди, постройки, снаряды). */
 export interface CombatModule extends SimModule {
   provinceFrame(s: GameState, province: number, ctx: SimContext): void;
+  /** Живой туман открытой провинции после кадра (люди и круги Nature1 — снятие/постановка кругов в порядке кадра, core/fog.ts
+   *  fogSync; этап 51). Нет — туман считает вид с нуля. */
+  fogFrame?(s: GameState, province: number, ctx: SimContext): void;
   /** Выход игрока из провинции — начало cProvince::vslot2 0x81c9110: FUN_081c9da0 → cMan::ChangeToEmuMode 0x80965a0 у всех
    *  людей списков провинции (до удаления ufoList и экономики выхода). Нет — ничего. Этап 26. */
   provinceLeave?(s: GameState, province: number, ctx: SimContext): void;
@@ -442,6 +457,12 @@ export interface MissionsModule extends SimModule {
   /** Владелец провинции сменился (событие provinceOwner любого модуля — Province_ChangeOwner 0x81d68c1: к испанцам —
    *  молчаливый провал миссий провинции). Ядро зовёт его из ctx.emit. Нет — ничего. Этап 12. */
   ownerChanged?(s: GameState, province: number, from: number, to: number, ctx: SimContext): void;
+  /** MissionList_AnyKeepsBattle 0x820f1a0 (ИЛИ слота 15 по списку миссий провинции): «миссия держит бой». FUN_081d7e40
+   *  (hostilesPresent) при входе — ИЛИ к врагам; отсюда edgeMargin = 0 (вход без рамки края мира). Нет — false. Этап 51. */
+  keepsBattle?(s: GameState, province: number): boolean;
+  /** FUN_0820f240: у всех миссий списка провинции исход решён (пустой — да). FUN_081d7e40 при провинции 0x2b: не все решены —
+   *  «враг». Нет — true. Этап 51. */
+  allDone?(s: GameState, province: number): boolean;
 }
 
 /** Слушатель звука — камера вида провинции (этап 21; stages/21-sound/out/sound-code.md §4, §7). Камера — состояние вида, не

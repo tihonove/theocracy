@@ -1,0 +1,16 @@
+{
+ "name": "e51/e-lose",
+ "description": "Этап 51 (кусок Э, кр. 11): автобой Emulate с выжившими не-бойцами побеждённого. 1 мечник и 8 не-бойцов игрока (3 фермера, 2 раба, погонщик, торговец, лама) против 10 мечников племени 1 в провинции 25 → Escape → Emulate → Yes: поражение, 25 — племени 1, не-бойцы игрока — ему рабами (лама — ламой). X — сохранение K0 этапа 10 + люди кадра эталона перед Emulate (консолью `man` в провинции 25), after — сохранение эталона после.",
+ "origin": "oracle",
+ "recreate": "~/workspace/theocracy/stages/0-oracle/out/lock python3 -I stages/51-verify-tails-2/src/e_oracle.py run e-lose && python3 -I stages/51-verify-tails-2/src/e_oracle.py slice e-lose && (cd stages/51-verify-tails-2/src && node --import ./register.mjs e-lab.ts e-lose)",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/e/scenarios/e-lose/pre.tsg",
+   "sha256": "9cdd2452a5e05016c361920a1e2757440f7ab97adf44c369137e47bfc06f99c9"
+  },
+  "after": {
+   "file": "51-verify-tails-2/e/scenarios/e-lose/after.tsg",
+   "sha256": "f51d6eeeb794a17ae2ab30af78c060fe2bef9277738c059f68ea9ae32f951a09"
+  }
+ }
+}

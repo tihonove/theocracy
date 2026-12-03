@@ -5,12 +5,13 @@
 //  • одиночка: хозяин — призрак → ссылку отпустить; хозяина нет, он мёртв (hp ≤ 0), умирает (doing 2), призрак или в другой
 //    провинции — дикий: ссылку отпустить, племя ≠ 8 → Man_SetTribe(8) (сеть — flag50 — нет); в постройке — «выйти»
 //    (FUN_080a8b60(1)), иначе mode ≠ 7 — «охранять здесь» (FUN_080a8e50, userCmd 0xe); одиночная игра, status 0xd и игрок
-//    его не видит (Man_IsVisibleToPlayer == 2) — Man_Die. Хозяин жив — дальше JAGUARMAXDISTANCE и цель-точка не у хозяина —
+//    его не видит (Man_IsVisibleToPlayer == 2: живой туман — jaguarUnseen) — Man_Die. Хозяин жив — дальше JAGUARMAXDISTANCE и цель-точка не у хозяина —
 //    FUN_080a85d0 к хозяину.
 // Хозяина пишет cSpell_Nature6::vslot8 0x8271750 (шов SpellBody.setMaster). В .tsg поле не пишется (конструктор из потока
 // 0x823f500 обнуляет ссылку) — после Load ягуар без хозяина дичает 📖.
 
-import { FOG_BUILDING_VISION, FOG_ON, IS_LEADER_CASTE, SIGHT_NONE, countFog, manSight, maskFromFlags, type Man } from '../core/index.ts';
+import { FOG_ON, IS_LEADER_CASTE, SIGHT_NONE, fogNow, manSight, type Man } from '../core/index.ts';
+import { fogInput, frameOrder } from './fog.ts';
 import { transferMan } from './capture.ts';
 import { manDistance } from './grid.ts';
 import { DOING, MODE, STATUS, liveOf } from './live.ts';
@@ -35,11 +36,13 @@ export function setMaster(m: Man, master: Man | null): void {
   liveOf(m).master = master ? master.index : 0;
 }
 
-/** Man_IsVisibleToPlayer 0x8099a30 == 2: туман ядра (core/fog.ts countFog — тот же счёт, что у вида и М3) по карте боя. */
-function unseen(c: MoveCtx, m: Man): boolean {
-  const g = c.s.save.game, grid = { w: c.g.W, h: c.g.H };
-  const vis = countFog({ province: c.p, grid, tribes: g.tribes, playerTribe: c.env.playerTribe, mask: b => maskFromFlags(c.g.map, grid, b),
-    buildingVision: FOG_BUILDING_VISION, radius: x => liveOf(x).rt.vision, eyes: c.p.magic?.fog });
+/** Man_IsVisibleToPlayer 0x8099a30 == 2. Источник — тот же, что у вида и остальных читателей: живой туман провинции (этап 51,
+ *  кусок Т — счётчики cMap ведут события шага), догнанный до мест людей этого кадра (core/fog.ts fogNow; этап 51, кусок Я —
+ *  до него здесь был счёт с нуля countFog, у чужих построек вплотную он расходится с эталоном по кольцам засветки). */
+export function jaguarUnseen(c: MoveCtx, m: Man): boolean {
+  const g = c.s.save.game, p = c.p;
+  const frame = c.s.screen?.kind === 'province' && c.s.screen.province === c.province ? c.s.screen.frames : Number.NaN;
+  const vis = fogNow(p.fogLive, fogInput(c.s, p, { w: c.g.W, h: c.g.H, flags: c.g.map }, c.params, c.env.playerTribe, c.buildingMask), frame, frameOrder(p));
   const rt = liveOf(m).rt;
   return manSight(m, { hideTime: rt.hideTime, revealTime: rt.revealTime }, vis, g.tribes, c.env.playerTribe, FOG_ON) === SIGHT_NONE;
 }
@@ -73,5 +76,5 @@ function wild(c: MoveCtx, m: Man): void {
   if (m.building) { lv.mv.userCmd = { cmd: CMD.leave, flag: true }; return; } // FUN_080a8b60(this, 1)
   if (lv.rt.mode !== MODE.guard) lv.mv.userCmd = { cmd: CMD.guardHere, flag: false }; // FUN_080a8e50(this, 1): UserCmd_Clear (флаг 0), 0xe
   if (lv.rt.status !== STATUS.stand) return;
-  if (unseen(c, m)) kill(c, m); // Man_Die
+  if (jaguarUnseen(c, m)) kill(c, m); // Man_Die
 }

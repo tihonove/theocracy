@@ -1,0 +1,13 @@
+{
+ "name": "t51/stars2-forest",
+ "description": "Этап 51 (кусок Т): Кр. 13: Stars2 на себя, жрец в лесу (hideTime ≠ 0 — Man_IsVisibleToPlayer 1): облако не рисуется?. Смотреть: Load → 25 → выделить жреца №280 (в лесу), кнопка 1 — Stars2: облака не видно (жрец «скрыт»).",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-stars2-forest && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-stars2-forest/start.tsg",
+   "sha256": "dcdcde8eefbd6f0986d3509f932127119433123034fd1e8c8e5747166851c116"
+  }
+ },
+ "prov": 25
+}

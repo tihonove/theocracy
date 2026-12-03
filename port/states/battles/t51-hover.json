@@ -1,0 +1,13 @@
+{
+ "name": "t51/hover",
+ "description": "Этап 51 (кусок Т): Кр. 13: курсор по чужим (племя 3) людям в тумане и на виду — человек под курсором +0x40e44, ближний и дальний вид. Смотреть: Load → 25 → водить курсором по чужим (племя 3) в тумане и на виду — у людей в тумане нет подсказки имени и выбора; F2 — то же.",
+ "origin": "oracle",
+ "recreate": "python3 -I stages/51-verify-tails-2/src/t_oracle.py run t-hover && python3 -I stages/51-verify-tails-2/src/t_oracle.py states",
+ "files": {
+  "X": {
+   "file": "51-verify-tails-2/t/spells/t-hover/start.tsg",
+   "sha256": "ea19947de683308d453c754a72da8e02f49665aa2bdc9ed6f28062286534ceb0"
+  }
+ },
+ "prov": 25
+}
