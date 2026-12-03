@@ -123,10 +123,15 @@ test('сохранить .tsg и открыть свой .tsg', async ({ page })
   await page.goto('/');
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   await page.locator('#open-tsg').setInputFiles({ name: 'mine.tsg', mimeType: 'application/octet-stream', buffer: saved });
-  await expect(page).toHaveURL(/state=human\/mine\.tsg/);
+  // Этап 54: обработчик выбора файла (src/lab/main.ts, 'change') сначала читает файл — File.arrayBuffer() 550 КБ у Chromium
+  // идёт 3,2–3,9 с при свободном главном потоке и 4,7–7,2 с под нагрузкой 4 ядер (замер — stages/54-e2e-stable/out/part-a.md),
+  // и только потом меняет адрес. Ждём смены адреса (состояние страницы) с тем же запасом, что и загрузку вида выше: 30 с.
+  await expect(page).toHaveURL(/state=human\/mine\.tsg/, { timeout: 30_000 });
   await expect(page.locator('#summary')).toContainText('казна 0', { timeout: 30_000 });
   await expect(page.locator('#date')).toHaveText('1419/07/05');
   await page.goto('/');
+  // главная заново грузит файлы игры (как в строке выше с #catalog — до 11 с под нагрузкой): сначала дождаться каталога
+  await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#catalog')).toContainText('human/mine.tsg');
 });
 
