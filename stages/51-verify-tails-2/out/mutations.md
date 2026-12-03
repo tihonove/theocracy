@@ -19,7 +19,10 @@
 | К | missions/descr/m11.ts, missions/index.ts, sound/index.ts, app/magic-view.ts (стена), view/province/buildings.ts, app/panels/input.ts | 12 | 11 | 1 (L1) | 0 |
 | Э | realm/province.ts, combat/tactics-ops.ts | 4 | 3 | 0 | 1 (E4) |
 | Я и доводка (аудит 2) | core/fog.ts, combat/{jaguar,fog,move,battle,frame,tactics-ops}.ts, realm/autobattle.ts, missions/descr/m03.ts | 40 | 17 | 18 | 5 |
-| **всего** | | **124** | **70** | **40** | **14** |
+| Заход 2: проводка (раздел ниже) | app/*, view/*, registry.ts, sound, economy/index, combat/{index,frame,tactics-ops,fog,battle,jaguar}, core/{step,fog}, missions, realm | 56 | 46 | 6 (W18, W19, W35, W49, W54, W55) | 4 (W17, W27, W29, W56) |
+| **всего** | | **180** | **116** | **46** | **18** |
+
+Дыры валидатора №1 V1, V2, V16 (`validation.md`) закрыты тестами захода 2 — раздел «Заход 2» в конце.
 
 Ожидания тестов-убийц — из кода оригинала и контрактов швов (`core/seams.ts`: «нет — true/false»), эталонных записей для
 них нет. Три сцены живого тумана (порядок кадра, край карты, перенос) найдены перебором мутант-против-порта; ожидаемая засветка
@@ -200,3 +203,93 @@ FUN_080750e0), а не эталон ❓.
   дал бы вход без рамки и бой с первого кадра без миссий.
 - После 875ce0f6 кусок Я добавил `fogNow` (М3, ягуар читают живой туман) — A4 перепроверен на 08a1c1ac: по-прежнему
   эквивалентен (fogNow догоняет живой туман сам).
+
+## Заход 2: дыры валидатора №1 и проход по проводке
+
+Временный worktree на `f76e1248` (`51-mut3`, удалён), мутант — замена строки скриптом вне репозитория, прогон относящихся тестов
+(`npx vitest run … --maxWorkers=2 --bail=1`), откат. Убийцы — `port/tests/verify-51-mut3.test.ts` (туман, швы) и
+`port/tests/verify-51-mut3-app.test.ts` (сеанс игры, лаборатория); каждый проверен: красный на своём мутанте, зелёный без него;
+`tsc` чистый, `boundaries` и `balance-constants` зелёные.
+
+### Дыры валидатора
+
+| № | файл:строка | мутант | тест-убийца | на мутанте |
+|---|---|---|---|---|
+| V1 | `app/session.ts:1033` | `ghostFiles(pl)` (стадия 0) вместо `ghostFiles(pl, ghostStage(pl))` | mut3-app «V1: сеанс игры — постройка, которой нет в провинции, взята кнопкой стройки…»: новая партия, `b`, кнопки Goldsmith1, Blacksmith, Store2 (в провинции 25 их нет; файлы стадии 2 до кнопки не загружены) → в руке, курсор в окне карты: файлы стадии 2 загружены, `ghost.stage` = 2, кадр с призраком ≠ кадру без него (> 1000 пикселей) | красный (только V1) |
+| V2 | `app/tent-lab.ts:36` | `ghostFiles(type)` (стадия 0) | mut3-app «V2: лаборатория tent-hand…»: `tentLabRun` по тем же трём типам — призрак > 1000 пикселей | красный (только V2) |
+| V16 | `core/fog.ts:339` | `ops.neighbor(ca, cb)` → `true` (перенос — дельтой) | mut3 «V16: шаг глаза не в соседнюю клетку карты…» (3 теста): чужие Store1 у (3,9) и (3,11), R = 2, клетки (5,11) → (3,11) → (5,11): засветка 11, 11, **00** (дельта — 11); то же до 6 кадров; R = 3, Store1 у (17,9), (19,11), (18,12) → (17,10) → (15,12): 11, 11, **00** (дельта — 10). Ожидание — порядок событий FUN_08075270 (не сосед — FUN_080759b0 −1, затем +1) 📖, сцены — перебор мутант-против-порта (200 000 путей одного глаза) | красный |
+
+### Проход по проводке (W)
+
+`git diff 9b85d1d9..HEAD -- port/src`: места вызова (аргумент потерян / старый / вызов убран / шов не подключён / умолчание) и
+условия (всегда true / false / другая ветка). Таблицы аудитов 1, 2, валидатора и `part-*.md` не повторены.
+
+| № | файл:строка (f76e1248) | что изменено | итог (тест) |
+|---|---|---|---|
+| W1 | `app/session.ts:1033` | `provinceFiles`: файлы стадии 2 и для лагеря | красный: tent-frames «метки: в руке после отказа…» |
+| W2 | `app/session.ts:1060` | `ghostOf`: стадия не передана (0) | красный: verify-51k-ghost |
+| W3 | `app/session.ts:1060` | `ghostOf`: стадия 2 и у лагеря | красный: tent-frames |
+| W4 | `app/tent-lab.ts:44` | `tentLabRun`: стадия призрака не передана | красный: mut3-app V2 |
+| W5 | `app/tent-lab.ts:36` | `tentLabRun`: файлы стадии 2 и у лагеря | красный: tent-lab «кадр вида = кадр эталона…» |
+| W6 | `app/panels/input.ts:216` | `ghostStage`: лагерь — тоже 2 | красный: tent-lab |
+| W7 | `app/panels/input.ts:216` | `ghostStage`: ветки перепутаны | красный: tent-lab |
+| W8 | `view/province/buildings.ts:133` | `ghostFiles`: умолчание стадии 2 | красный: tent-hand «файлы — стадия 0…» |
+| W9 | `view/province/buildings.ts:157` | `ghostPlace`: нет `stage` — 2 | красный: tent-hand |
+| W10 | `app/combat-view.ts:80` | `combatFiles`: walldestruct.sp0 не грузится | красный: verify-51k-wall (и mut3 «combatFiles … с walldestruct.sp0») |
+| W11 | `app/wall-view.ts:17` | `wallSprites`: вывод key вместо сложения | красный: verify-51k-wall |
+| W12 | `app/wall-view.ts:17` | `wallSprites`: x и y перепутаны | красный: verify-51k-wall |
+| W13 | `app/magic-view.ts:123` | `ufoSprites`: видимость жреца — у всех классов | красный: verify-51t-readers «прочие классы (Stars1)…» |
+| W14 | `app/magic-view.ts:124` | `ufoSprites`: Soul6 — обычный спрайт, не узлы | красный: verify-51t-readers |
+| W15 | `app/magic-view.ts:96` | `nodeSprites`: узлы во всех фазах | красный: verify-51t-readers «только фазы 2–3» |
+| W16 | `app/magic-view.ts:104` | `nodeSprites`: призрак (doing 10) рисуется | красный: verify-51t-readers |
+| W17 | `app/magic-view.ts:102` | `nodeSprites`: без `i < nx.length` | выжил → **эквивалентен**: `victims` непуст только из `nodesInit` (nature4.ts:27, soul6.ts:23 — сразу после `selectVictims`), который ставит `nx`, `ny`, `nf` той же длины (`victims.map`); других писателей `data.victims` / `data.nx` нет; до этого `victims = []` — цикл пуст |
+| W18 | `app/lab-views.ts:108` | `provinceLabScreen`: снаряды/заклинания не заполняются | выжил → **дыра** (убийца J4 сравнивал с нулём), убит: mut3-app «лаборатория (provinceLabScreen): … Stars2 видимого жреца рисуется» |
+| W19 | `app/session.ts:848` | `charinfoFrame`: человек под курсором без видимости | выжил → **дыра**, убит: mut3-app «портрет (cVOManPanel::vslot2, charinfo): … враг в тумане — не он; свой видимый — он» (built/land-gates-32) |
+| W20 | `app/hover-help.ts:136` | `mapHelp`: в ближнем виде человек не ищется | красный: hover-help «карта: Circle of Birth…» |
+| W21 | `combat/frame.ts:69` | `moveCtx`: `buildingMask` не передан | красный: verify-51ya-fog «маска следа — шов экономики…» (и mut3 «ягуар: moveCtx передаёт шов…») |
+| W22 | `combat/frame.ts:449` | выход по флагу без `battleLeaveEarly` | красный: verify-51e-emulate |
+| W23 | `combat/index.ts:18` | шов `fogFrame` не подключён | красный: verify-51ya-fog «t-fogwalk: fogNow…» |
+| W24 | `combat/tactics-ops.ts:124` | шов `endFlag` не подключён | красный: verify-51e-emulate |
+| W25 | `combat/tactics-ops.ts:123` | шов `transferTribeMen` не подключён | красный: verify-51e-lab «вход в 25 → Emulate…» |
+| W26 | `combat/fog.ts:44` | `fogFrame`: маска шва не передана (по флагам) | красный: verify-51-mut2 «своя постройка светит…» (и mut3 «fogFrame ведёт живой туман маской экономики») |
+| W27 | `combat/fog.ts:40` | `fogFrame`: без проверки «открыта эта провинция» | выжил → **эквивалентен**: единственный вызов — `core/step.ts:315` `fogFrame(s, sc.province, …)`, где `sc = s.screen` открытой провинции — условие всегда ложно |
+| W28 | `combat/jaguar.ts:45` | `jaguarUnseen`: маска по флагам, не `c.buildingMask` | красный: verify-51ya-fog «маска следа…» |
+| W29 | `combat/battle.ts:133` | `battleLeaveEarly`: и при `ending` | выжил → **эквивалентен**: `ending := 1` ставят только конец боя в `battleFrame` (там же `situation := 0` — мутант выходит на `!situation`) и сам `battleLeaveEarly`, за которым в том же кадре `leaveProvince` (frame.ts:449–450), а вход заново сбрасывает состояние боя; состояния `ending ∧ situation` к вызову не бывает |
+| W30 | `combat/battle.ts:133` | `battleLeaveEarly`: и без боя | красный: combat-capture «… боя нет (своя провинция)…» |
+| W31 | `combat/battle.ts:90` | `battleFrame`: без `keepsBattle` | красный: b41-missions b-m7, late-missions m11 |
+| W32 | `combat/battle.ts:90` | `battleFrame`: без дракона 0x2b | красный: r51-frame «провинция 0x2b: нерешённая миссия…» |
+| W33 | `registry.ts:19` | реестр: `keepsBattle` не подключён | красный: late-missions m11, r51-frame |
+| W34 | `registry.ts:19` | реестр: `allDone` не подключён | красный: r51-frame «реестр: бой спрашивает миссии» |
+| W35 | `economy/index.ts:29` | экономика `withPeople`: шов `buildingMask` не отдан | выжил → **дыра**, убит: mut3 «экономика с людьми ИИ (withPeople) тоже отдаёт шов маски» |
+| W36 | `core/step.ts:169` | вход: `hostilesAtEntry` без модуля миссий | красный: r51-frame b-m8 |
+| W37 | `core/step.ts:315` | `fogFrame` не зовётся | красный: verify-51-mut «шов SimContext.buildingMask…», verify-51t-fog |
+| W38 | `core/step.ts:242` | `hostilesAtEntry`: без `keepsBattle` | красный: r51-frame «MissionList_AnyKeepsBattle — ИЛИ» |
+| W39 | `sound/index.ts:384` | `wallUfoCreated` без звука | красный: verify-51k-wall «звук 0x1c…» |
+| W40 | `sound/index.ts:385` | звук и при тайлах анимации | красный: verify-51k-wall «звук 0x1c…» |
+| W41 | `missions/index.ts:56` | `keepsBattle` без проверки Prophecy | красный: r51-frame «вопросы только в Prophecy» |
+| W42 | `missions/descr/m11.ts:82` | `wallUfoFrame`: `< 32` вместо `< 31` (живёт кадр лишний) | красный: verify-51k-wall «жизнь объекта: кадры 0…31» |
+| W43 | `missions/descr/m11.ts:95` | `wallUfoCreate`: событие не шлётся | красный: verify-51k-wall |
+| W44 | `missions/descr/m03.ts:40` | `m3Unseen`: маска по флагам, не шов | красный: verify-51ya-fog «Finish М3: маска следа…» (и mut3 «М3 Finish: m3Unseen считает маской шва») |
+| W45 | `realm/province.ts:172` | шов боя и для закрытой провинции | красный: verify-51e-emulate «закрытая: шов не спрашивается» |
+| W46 | `realm/autobattle.ts:256` | `emulatedEscape`: флаг не ставится | красный: verify-51-mut2 «+0x40aad := 1 в конце автобоя…» |
+| W47 | `core/fog.ts:338` | `fogSync`: шаг по строке карты (тот же x) не ведётся | красный: verify-51-mut «порядок кадра» |
+| W48 | `core/fog.ts:342` | `fogSync`: смена радиуса не ведётся | красный: verify-51t-fog (t-fogwalk) |
+| W49 | `core/fog.ts:353` | круг Nature1: без сравнения `y` | выжил → **дыра** (круг на том же месте списка с тем же x, другой y — оставался на старом месте), убит: mut3 «Nature1 (60,60) → (60,90): счётчики = сумме кругов нового места» |
+| W50 | `core/fog.ts:377` | `fogNow`: без сверки `base` | красный: verify-51ya-fog «сверен в этом же кадре…» (и mut3 «постройка сменила хозяина после сверки кадра — fogNow = liveFogNew») |
+| W51 | `core/fog.ts:312` | `liveFogNew`: глаза людей не запоминаются | красный: verify-51-mut «радиус глаза…» |
+| W52 | `core/fog.ts:331` | `fogSync`: смена построек — без счёта заново | красный: verify-51-mut «союз с хозяином чужой постройки…» |
+| W53 | `core/fog.ts:214` | `neighbor`: инверсия | красный: verify-51t-fog |
+| W54 | `core/fog.ts:340` | перенос: постановка новым радиусом | выжил → **дыра** (прыжок со сменой обзора: круг нового радиуса ставился дважды), убит: mut3 «перенос со сменой радиуса… счётчики = кругу нового места новым радиусом» (Man_UpdateVision после шага — снятие прежним, постановка новым) |
+| W55 | `view/province/screen.ts:154` | кэш живого — без `c.live === lf` | выжил → **дыра** (новый объект живого тумана с тем же кадром и ключом — вход заново — брался из кэша старого), убит: mut3 «вид (screenVisibility): … новый объект с тем же кадром и ключом — заново» |
+| W56 | `view/province/screen.ts:156` | живой туман не кэшируется | выжил → **эквивалентен**: кэш — память чистой функции (`liveVisibility(lf, grid)` детерминирована по `lf` и сетке); без записи остаётся прежняя запись, а её путь «не живой» отдаёт `computeVisibility` тех же ключа, контекста и карты, что и пересчёт |
+
+Итог захода 2: 56 мутаций, 46 красные сразу, 6 выживших — дыры, закрыты (W18, W19, W35, W49, W54, W55), 4 эквивалентны (W17,
+W27, W29, W56). Дыры валидатора V1, V2, V16 закрыты.
+
+### Замечания о порте (заход 2)
+
+- Ошибок порта против оригинала не найдено: все дыры — непроверенные места вызова и ветки.
+- W49, W54, W55 в игре редки (круг Nature1, сдвинувшийся по одной строке на том же месте списка; прыжок с одновременной
+  сменой обзора; повторный вход с тем же номером кадра), но поведение порта в них — по коду оригинала; тесты закрепляют его.
+- Сцены V16 и W54 — без эталона (перебор мутант-против-порта); ожидание — порядок событий по коду оригинала 📖 ❓ (как сцены
+  «перенос» аудита 1).
