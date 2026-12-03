@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Этап 53, критерий 11: мутации по правкам этапа 53 (кусок 1 — кадр W×600, слой center, ввод со сдвигом, resize, страница).
-# Следующие куски дописывают свои мутации в конец M (номера не переиспользуются).
+# Следующие куски дописывают свои мутации в конец M (номера не переиспользуются). Кусок 2 поменял текст кода под мутациями
+# 29, 40–45, 48 (слой province) — строки поправлены, смысл тот же.
 # Из корня worktree: python3 stages/53-wide-screen/src/mutate53.py [номер…] → таблица (markdown) в stdout.
 # Мутация — точная замена текста (ровно одно вхождение; или список замен) в файле port/<путь>. Наборы тестов — по очереди, до
 # первого красного (быстрый первым); набор E2E — свой спек playwright (дев-сервер порта 5192, playwright.wide53.config.ts).
@@ -49,7 +50,7 @@ M = [
   (SE, 'resize: сырая точка не прижата справа', "x: Math.min(w - 1, Math.max(0, this.raw.x + d))", "x: Math.max(0, this.raw.x + d)", W),
   (SE, 'resize: сырая точка не прижата слева', "x: Math.min(w - 1, Math.max(0, this.raw.x + d))", "x: Math.min(w - 1, this.raw.x + d)", W),
   (SE, 'resize: сырая y теряется', "this.raw.x + d)), y: this.raw.y };", "this.raw.x + d)), y: 0 };", W),
-  (SE, 'resize: точка игры не пересчитывается', "    this.syncPointer();\n  }", "  }", W),
+  (SE, 'resize: точка игры не пересчитывается', "    this.layer = this.layoutOf();\n    this.syncPointer();\n  }", "    this.layer = this.layoutOf();\n  }", W),
   (SE, 'resize: версия кадра не знает ширины', " + (this.fw === SCREEN_W ? '' : `|${this.fw}`);", ";", W),
   # ---- session.ts: точка, ввод
   (SE, 'toScreen: x + cx', "p.x - centerShift(this.fw))), y: p.y };", "p.x + centerShift(this.fw))), y: p.y };", W),
@@ -61,15 +62,15 @@ M = [
   (SE, 'syncPointer: движение всегда (и без отставания)', "if (p.x !== this.shell.pointer.x || p.y !== this.shell.pointer.y) this.deliver", "this.deliver", W),
   (SE, 'input: отпускание отброшенного нажатия идёт', "    if (e.kind === 'up' && this.dropped.delete(e.button)) return;\n", "", W),
   (SE, 'input: отметку снимает любое событие с кнопкой (и нажатие)', "if (e.kind === 'up' && this.dropped.delete(e.button)) return;", "if (e.kind !== 'move' && this.dropped.delete(e.button)) return;", W),
-  (SE, 'input: кадр 800 — тоже сдвиг и отбрасывание', "    if (this.fw === SCREEN_W) { this.deliver(e); return; }\n    const x", "    const x", W),
-  (SE, 'input: нажатие в заполнителе идёт (прижатым)', "      if (x < 0 || x >= SCREEN_W) { this.dropped.add(e.button); return; }\n", "", W),
-  (SE, 'input: левая граница заполнителя x <= 0', "if (x < 0 || x >= SCREEN_W) {", "if (x <= 0 || x >= SCREEN_W) {", W),
-  (SE, 'input: правая граница заполнителя x > 800', "if (x < 0 || x >= SCREEN_W) {", "if (x < 0 || x > SCREEN_W) {", W),
-  (SE, 'input: только левый заполнитель', "if (x < 0 || x >= SCREEN_W) {", "if (x < 0) {", W),
-  (SE, 'input: только правый заполнитель', "if (x < 0 || x >= SCREEN_W) {", "if (x >= SCREEN_W) {", W),
+  (SE, 'input: кадр 800 — тоже сдвиг и отбрасывание', "    if (this.fw === SCREEN_W) { this.deliver(e); return; }\n    this.relayer();\n", "    this.relayer();\n", W),
+  (SE, 'input: нажатие в заполнителе идёт (прижатым)', "      if (this.layer === 'center' && (x < 0 || x >= SCREEN_W)) { this.dropped.add(e.button); return; }\n", "", W),
+  (SE, 'input: левая граница заполнителя x <= 0', "&& (x < 0 || x >= SCREEN_W)) {", "&& (x <= 0 || x >= SCREEN_W)) {", W),
+  (SE, 'input: правая граница заполнителя x > 800', "&& (x < 0 || x >= SCREEN_W)) {", "&& (x < 0 || x > SCREEN_W)) {", W),
+  (SE, 'input: только левый заполнитель', "&& (x < 0 || x >= SCREEN_W)) {", "&& (x < 0)) {", W),
+  (SE, 'input: только правый заполнитель', "&& (x < 0 || x >= SCREEN_W)) {", "&& (x >= SCREEN_W)) {", W),
   (SE, 'input: отброшенное нажатие не отмечается', "{ this.dropped.add(e.button); return; }", "{ return; }", W),
   (SE, 'input: нажатие на картинке не снимает отметку', "      this.dropped.delete(e.button); // отпускание потерялось", "      // отпускание потерялось", W),
-  (SE, 'input: отпускание в заполнителе тоже отброшено', "    if (e.kind === 'down') {\n      if (x < 0", "    if (e.kind !== 'move') {\n      if (x < 0", W),
+  (SE, 'input: отпускание в заполнителе тоже отброшено', "    if (e.kind === 'down') {\n      if (this.layer", "    if (e.kind !== 'move') {\n      if (this.layer", W),
   (SE, 'input: без сдвига (точка как есть)', "this.deliver({ ...e, ...this.toScreen(e) });", "this.deliver(e);", W),
   (SE, 'input: сырая точка не запоминается', "    this.raw = { x: e.x, y: e.y };\n", "", W),
   # ---- session.ts: render

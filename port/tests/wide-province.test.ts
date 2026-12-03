@@ -348,6 +348,28 @@ describe('окна поверх провинции — по центру (рег
     expect(diff(wf, cx + 40, cf, 40, 40, 560, 720)).toBe(0); // число: окно и провинция под ним (без украшений рамки)
   }, 60_000);
 
+  it('W 1422: окно итогов боя над провинцией — слой center: картинка 800×600 (провинция оригинала под окном) = классика, по бокам чёрное', async () => {
+    const W = 1422, cx = (W - 800) / 2; // число: W; половина
+    const c = await session(), w = await session(W);
+    const { battleStatFiles } = await import('../src/view/panels/windows/index.ts');
+    setView(w, c.shell.prov!.view);
+    const bs = { victory: true, cols: [[1, 2, 3, 4], [5, 6, 7, 8]] }; // число: любые итоги
+    for (const a of [c, w]) { await a.res.load(battleStatFiles()); a.shell = { ...a.shell, windows: { battleStat: bs } }; a.tick(0); }
+    expect(w.layoutOf()).toBe('center');
+    expect(w.provinceScreen()!.wide).toBeUndefined();
+    // подсказка под окном (и щелчок мимо него) — по точке картинки: у правого края кадра оригинала, над панелью
+    for (const x of [400, 700, 790]) { // число: середина, панель, край
+      c.input({ kind: 'move', x, y: 300 }); w.input({ kind: 'move', x: x + cx, y: 300 }); c.tick(0); w.tick(0); // число: строка
+      expect(w.hoverHelp(), String(x)).toEqual(c.hoverHelp());
+    }
+    c.input({ kind: 'move', x: 400, y: 300 }); w.input({ kind: 'move', x: 400 + cx, y: 300 }); c.tick(0); w.tick(0); // число: курсор — в ту же точку картинки
+    const cf = copy(c.render()), wf = w.render();
+    expect(diff(wf, cx, cf, 0, 0, 600, 800)).toBe(0); // число: кадр оригинала
+    let side = 0;
+    for (let y = 0; y < 600; y++) for (let x = 0; x < W; x++) if ((x < cx || x >= cx + 800) && wf.px[y * W + x]) side++; // число: то же
+    expect(side).toBe(0);
+  }, 60_000);
+
   it('W 1066: окно целей миссии — кнопка на новом месте закрывает; щелчок мимо — нет', async () => {
     const W = 1066, cx = (W - 800) / 2; // число: W; половина
     const c = await session(), w = await session(W);

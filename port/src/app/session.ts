@@ -455,8 +455,14 @@ export class AppSession {
   }
   /** Ширина кадра для камеры провинции (ProvCam.fw): кадр оригинала — без поля (JSON оболочки классики прежний). */
   private camFw(): { fw?: number } { return this.fw === SCREEN_W ? {} : { fw: this.fw }; }
-  /** Широкий экран провинции для вида (ProvinceScreen.wide): ширина кадра камеры и разрезы полос (web-mode.ts). */
-  private wideOf(c: ProvCam): { wide?: { fw: number; chrome: typeof WIDE_CHROME } } { return c.fw === undefined ? {} : { wide: { fw: c.fw, chrome: WIDE_CHROME } }; }
+  /** Камера для вида и наведения: широкая — только в слое province; под экраном 800×600 (итоги боя) провинция — картинка
+   *  оригинала по центру, её точка — точка слоя center (ширина кадра оригинала). */
+  private layerCam(c: ProvCam): ProvCam { return c.fw === undefined || provinceLayer(this.shell) ? c : { ...c, fw: undefined }; }
+  /** Широкий экран провинции для вида (ProvinceScreen.wide): ширина кадра камеры слоя и разрезы полос (web-mode.ts). */
+  private wideOf(c: ProvCam): { wide?: { fw: number; chrome: typeof WIDE_CHROME } } {
+    const fw = this.layerCam(c).fw;
+    return fw === undefined ? {} : { wide: { fw, chrome: WIDE_CHROME } };
+  }
 
   /** Этап 53: новая ширина кадра (окно страницы сменило размер). Только веб-режим (у классического границы — 800);
    *  ширина приводится к границам режима (fitWidth). Партию не трогает; сырая точка держится за центр кадра (картинка не
@@ -947,7 +953,7 @@ export class AppSession {
     if (!this.game || !c || !p || i === null || this.shell.screen !== 'game' || this.shell.team) return;
     const men = p.men.flatMap(menOf), one = c.selectedMen.length === 1 ? men.find(m => m.index === c.selectedMen[0]) ?? null : null; // этап 50: кадр — после разбора трубы, выделение исполнено
     const sc = screenOf(this.game.state, i);
-    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: c.fw, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
+    const hovered = manUnderPointer({ province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana }, this.shell.pointer);
     this.charinfo = charinfoStep(this.charinfo, one, hovered);
   }
 
@@ -958,7 +964,7 @@ export class AppSession {
     if (!this.game || !c || i === null || this.shell.screen !== 'game' || c.panels?.info || this.shell.team) return undefined;
     const sc = screenOf(this.game.state, i), pc = this.panelCtx();
     const top = windowsOpen(this.shell.windows) ? windowStack(this.shell.windows).at(-1) : undefined; // кусок В2: модальное окно — его объекты
-    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: c.fw, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana, mapEdits: sc.mapEdits };
+    const s = { province: sc.province, view: c.view, viewId: c.viewId, panel: c.panel, slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose }, mana: sc.top.mana, mapEdits: sc.mapEdits };
     return provinceHelp(this.res, s, pc ? { side: (c.panels ?? panelsIdle(c.panel)).side, ctx: pc, panels: this.panels } : null, this.shell.pointer,
       top ? { panel: top, ctx: windowCtx(this.res) } : null);
   }
@@ -1157,7 +1163,7 @@ export class AppSession {
   private ghostOf(c: ProvCam): Ghost | null {
     const pn = c.panels, g = this.game;
     if (!pn || pn.placing === null || pn.choosing || pn.info || !g || c.viewId === VIEW_MAP) return null; // этап 31, Г2: выбор касты — mouseState 0, призрака нет ✅ кадры bldsel
-    const win = camWindow(c), p = this.shell.pointer;
+    const win = camWindow(this.layerCam(c)), p = this.shell.pointer;
     if (p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
     const cell = ghostCell(pn.placing, p, c.view, win, c.viewId);
     return { type: pn.placing, tribe: playerTribeOf(g.state), ...cell, ok: this.placeErrorAt(pn.placing, cell) === 0 };
@@ -1172,7 +1178,8 @@ export class AppSession {
     const pressed = new Set<string>(pn.side.child === 'build' && pn.side.open ? ['build'] : []); // кнопка build нажата, пока открыта сетка (FUN_080fd5d0)
     if (placingCamp(pn)) pressed.add('sator'); // этап 20: лагерь «в руке» — кнопка sator нажата (cVOProvince::Notify 0xc5)
     // рамка выделения (этап 14): пока левая кнопка нажата — selRect в экран, отсечение окном карты, цвет SELECTBOX_*
-    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, win = camWindow(c), P = this.params;
+    const win = camWindow(this.layerCam(c));
+    const r = this.shell.mouseDown ? selRect(c, this.shell.pointer) : null, P = this.params;
     const over = r && c.viewId !== 2 ? (f: Frame) => paintSelectBox(f, { x: r.x + win.x - c.view.x, y: r.y + win.y - c.view.y, w: r.w, h: r.h }, win, // число: вид 2 — карта (рамки нет: FUN_081e0510)
       [P.SELECTBOX_R, P.SELECTBOX_G, P.SELECTBOX_B]) : undefined;
     const mo = objectivesEnabled(this.game.state, this.game.runner.modules, i); // этап 12: кнопка целей (FUN_0820f1f0)
