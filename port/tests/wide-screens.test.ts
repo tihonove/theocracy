@@ -273,6 +273,14 @@ describe('экраны 800×600 при W 1066 и 1422: по центру, зап
       for (let i = 0; i < 40 && !P.w.missionWins.info; i++) { P.c.tick(83333); P.w.tick(83333); await P.settle(); } // число: предел тактов; кадр провинции, мкс
       expect(P.w.missionWins.info).toBeTruthy();
       P.screen('briefing');
+      // кнопки брифинга — те же прямоугольники картинки; Ok по точке картинки закрывает окно в обеих сессиях
+      const rs = P.c.missionWins.regions(P.c.res);
+      expect(rs.length).toBeGreaterThan(0);
+      expect(P.w.missionWins.regions(P.w.res)).toEqual(rs);
+      await P.clickPic(mid(rs[0]!.rect));
+      expect(P.c.missionWins.info).toBeNull();
+      expect(P.w.missionWins.info).toBeNull();
+      P.same('после Ok брифинга');
       expectHashes(P.got);
       expect(Object.keys(P.got)).toEqual([`briefing-${W}`]);
     }
