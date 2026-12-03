@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { loadGame, saveGame } from '../../src/core/index.ts';
+import { entered, measureLog, pollFrames, provinceFrame, settled, slid, WALL_GUARD_MS } from './helpers/wait.ts';
 
 const W = 'window';
 const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
@@ -58,7 +59,7 @@ async function warm(page: Page) {
 }
 
 test('кр. 14–15, 25: туман вокруг построек как у эталона; правый щелчок по стройке — «в здание», панель не меняется', async ({ page }, info) => {
-  test.setTimeout(240_000);
+  test.setTimeout(2 * WALL_GUARD_MS); // этап 54: страховка (ожидания — в кадрах провинции)
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await warm(page);
@@ -75,14 +76,15 @@ test('кр. 14–15, 25: туман вокруг построек как у эт
   expect(Math.abs(f0.visible - 5088)).toBeLessThan(150); // число: видимых клеток у эталона 5088 (люди страницы уже идут)
   await clickAt(page, 371, 13); // Building Panel
   await expect.poll(async () => (await prov(page)).child).toBe('build');
-  await expect.poll(() => ev(page, `!!(${W}).theo.shell.prov.slide?.anim`)).toBe(false);
+  await slid(page); // этап 54: выезд панели — 11 кадров провинции (было expect.poll 5 с)
+  expect(await ev(page, `!!(${W}).theo.shell.prov.slide?.anim`)).toBe(false);
   await page.waitForTimeout(500);
   await clickAt(page, 672, 58); // Lumberyard
   await expect.poll(() => ev(page, `(${W}).theo.shell.prov.panels.placing`)).toBe(17); // число: тип Hut
   const g = await pt(page, 320, 500);
   await page.mouse.move(g.x, g.y); await page.waitForTimeout(300);
   await clickAt(page, 320, 500);
-  await expect.poll(async () => (await fog(page)).n, { timeout: 10_000 }).toBe(21); // число: стройка поставлена
+  expect(await pollFrames(page, async () => (await fog(page)).n, n => n === 21, { what: 'стройка поставлена', frames: 120 })).toBe(21); // число: стройка поставлена; 10 с × 12 кадров/с
   expect((await fog(page)).lit).toBe(21); // ✅ placed эталона: 21 засвечена
   const site = await ev<{ index: number; x: number; y: number }>(page,
     `(() => { const b = (${W}).theo.game.state.save.game.realm.provinces.items[25].buildings.at(-1); return { index: b.index, x: b.x, y: b.y }; })()`);
@@ -110,7 +112,7 @@ test('кр. 14–15, 25: туман вокруг построек как у эт
   expect(await prov(page)).toMatchObject({ child: 'men', men: [slave], sel: site.index });
   const work = () => ev<number>(page, `(() => { const p = (${W}).theo.game.state.save.game.realm.provinces.items[25];
     const m = [...p.men[0].groups.flatMap(g => [g.leader, ...g.members]), ...p.men[0].singles].find(m => m.index === ${slave}); return m ? m.workBuilding : -1; })()`);
-  await expect.poll(work, { timeout: 10_000 }).toBe(site.index);
+  expect(await pollFrames(page, work, w => w === site.index, { what: 'раб назначен на стройку', frames: 120 })).toBe(site.index); // число: 10 с × 12 кадров/с
   await page.locator('#screen').screenshot({ path: info.outputPath('25-rclick.png') });
   expect(errors).toEqual([]);
 });
@@ -118,11 +120,11 @@ test('кр. 14–15, 25: туман вокруг построек как у эт
 type M = { index: number; tribe: number; caste: number; x: number; y: number; cur: number[]; doing: number; building: number };
 const m3look = (page: Page) => page.evaluate(() => {
   const t = (window as never as { theo: { shell: { screen: string; prov: { view: { x: number; y: number } } | null }; missionWins: { modal: boolean; info: { text: string } | null };
-    game: { state: { screen: { kind: string; province?: number }; save: { game: { missions: { missions: { flags: number[] }[] }; realm: { day: number; provinces: { items: { men: ({ groups: { leader: M; members: M[] }[]; singles: M[] } | null)[] }[] } } } } } } } }).theo;
+    game: { state: { timer: { locks: number }; screen: { kind: string; province?: number }; save: { game: { missions: { missions: { flags: number[] }[] }; realm: { day: number; provinces: { items: { men: ({ groups: { leader: M; members: M[] }[]; singles: M[] } | null)[] }[] } } } } } } } }).theo;
   const g = t.game.state.save.game, p = g.realm.provinces.items[28]; // число: провинция М3
   const men = p.men.flatMap(l => (l ? [...l.groups.flatMap(x => [x.leader, ...x.members]), ...l.singles] : []));
   const live = (m: M) => m.cur[0] > 0 && m.doing !== 10 && m.doing !== 2; // число: призрак, умирает
-  return { screen: t.shell.screen, modal: t.missionWins.modal, text: t.missionWins.info?.text ?? null, day: g.realm.day,
+  return { screen: t.shell.screen, modal: t.missionWins.modal, locks: t.game.state.timer.locks, text: t.missionWins.info?.text ?? null, day: g.realm.day,
     where: t.game.state.screen.kind === 'province' ? t.game.state.screen.province : -1, view: t.shell.prov?.view ?? null,
     complete: g.missions.missions[2].flags[0],
     own: men.filter(m => live(m) && m.tribe === 0 && m.building === 0).map(m => [m.index, m.x, m.y]),
@@ -141,7 +143,7 @@ const sightOf = (page: Page, idx: number[]) => page.evaluate(async idx => {
 }, idx);
 
 test('кр. 14, g41/g-m3: М3 — вор убит, невидимые Teotitlan гибнут, видимые живы', async ({ page }, info) => {
-  test.setTimeout(600_000);
+  test.setTimeout(3 * WALL_GUARD_MS); // этап 54: страховка (ожидания — в сутках Realm и кадрах провинции)
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await warm(page);
@@ -169,20 +171,31 @@ test('кр. 14, g41/g-m3: М3 — вор убит, невидимые Teotitlan 
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов читаются из IndexedDB в очереди страницы — щелчок по пустому слоту пропадает
   await clickAt(page, 400, 156); // слот 1
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
-  // время до брифинга М3 (окна — Ok; время стоит без окна — Pause)
-  await clickAt(page, PAUSE.x, PAUSE.y);
-  let last = -1, still = 0;
-  for (let k = 0; k < 600; k++) { // число: ≈ 4 мин опроса
+  // время до брифинга М3 (окна — Ok; время стоит без окна — Pause). Этап 54: «стоит» — по состоянию (таймер партии заперт,
+  // timer.locks — кнопка Pause / окна, src/core/time.ts), а не «≈ 4 с без хода суток» по часам: под нагрузкой сутки идут
+  // реже, и тест сам ставил паузу. Предел — по суткам Realm (брифинг М3 — через D3_DAYS суток), страховка — часы.
+  const D3_DAYS = 120; // число: суток Realm до входа в 28 (замер — 41 сутки: брифинг М3 по дате, part-b.md) с запасом ~3×
+  const day0 = (await m3look(page)).day;
+  for (const t0 = Date.now(); Date.now() - t0 < WALL_GUARD_MS;) {
     const l = await m3look(page);
     if (l.screen === 'game' && l.where === 28 && !l.modal && l.thief.length) break; // число: провинция М3
-    if (l.modal) { await clickAt(page, OK[0], OK[1]); still = 0; continue; }
-    if (l.screen === 'realm') {
-      if (l.day === last) { if (++still > 10) { await clickAt(page, PAUSE.x, PAUSE.y); still = 0; } } else { last = l.day; still = 0; } // число: ≈ 4 с без хода суток
+    if (l.day - day0 > D3_DAYS) break; // предел — сутки игры
+    if (l.modal) { await clickAt(page, OK[0], OK[1]); continue; }
+    if (l.screen === 'realm' && l.locks > 0) {
+      await settled(page); // вход в провинцию и Load — в очереди страницы
+      const x = await m3look(page);
+      if (x.screen === 'realm' && !x.modal && x.locks > 0) { // время заперто без окна — Pause (пуск); ждать, пока исполнится
+        await clickAt(page, PAUSE.x, PAUSE.y);
+        await expect.poll(async () => { const y = await m3look(page); return y.locks === 0 || y.modal || y.screen !== 'realm'; }).toBe(true);
+      }
     }
     await page.waitForTimeout(400);
   }
+  measureLog(`М3: вход в 28 через ${(await m3look(page)).day - day0} суток`);
+  await entered(page, 28); // число: провинция М3 (вход — до опроса людей и камеры)
   let l = await m3look(page);
   expect(l.where).toBe(28);
   const foes0 = l.foes.length;
@@ -194,7 +207,11 @@ test('кр. 14, g41/g-m3: М3 — вор убит, невидимые Teotitlan 
   const far = (x: number, y: number, v: { x: number; y: number }) => ({ // число: клетка людей → мир ближнего (32 × 10) → дальнего (× 18/96, × 12/60)
     x: Math.trunc(((x * 32 - 16 * (y & 1) + 16) * 18) / 96) - v.x, y: Math.trunc((y * 10 * 12) / 60) - v.y + WIN_Y });
   let picked = false;
-  for (let k = 0; k < 90 && l.complete === 0; k++) { // число: до ≈ 4 мин погони
+  // этап 54: погоня — кадры провинции: шаг цикла — 30 кадров (было 2500 мс ≈ 30 кадров при 12 к/с), предел — F_CHASE кадров
+  // число: погоня — прежние 90 шагов × 30 кадров; Finish — прежние 2500 + 500 мс = 36 кадров (замер: 25 и 15 кадров, part-b.md)
+  const F_CHASE = 2700, F_FINISH = 36;
+  const chase0 = await provinceFrame(page);
+  for (let k = 0; l.complete === 0 && (await provinceFrame(page)) - chase0 <= F_CHASE; k++) {
     l = await m3look(page);
     const v = (await prov(page)).view;
     if (!picked) {
@@ -212,12 +229,15 @@ test('кр. 14, g41/g-m3: М3 — вор убит, невидимые Teotitlan 
       const q = far(th[1], th[2], v);
       if (q.x > 4 && q.x < 625 && q.y > 40 && q.y < 565) await clickAt(page, q.x, q.y - 1, 'right');
     }
-    await page.waitForTimeout(2500);
-    l = await m3look(page);
+    // число: прежние 2500 мс = 30 кадров; раньше — если исход (окно итога запирает время: кадров больше не будет)
+    l = await pollFrames(page, () => m3look(page), x => x.complete !== 0 || x.modal, { what: 'М3: шаг погони', frames: 30 });
   }
+  measureLog(`М3: погоня ${(await provinceFrame(page)) - chase0} кадров (кадр ${await provinceFrame(page)}), complete ${l.complete}`);
   expect(l.complete).toBe(1); // успех М3
-  await page.waitForTimeout(500);
-  l = await m3look(page);
+  // этап 54: гибель невидимых — в Finish М3 (src/missions/descr/m03.ts finish), он же открывает окно итога; было «500 мс после
+  // успеха» — под нагрузкой Finish мог ещё не пройти. Ждать окна итога М3 (предел — кадры провинции)
+  l = await pollFrames(page, () => m3look(page), x => x.modal && /^mission03_text_e/.test(x.text ?? ''), { what: 'М3: окно итога (Finish)', frames: F_FINISH });
+  expect(l.text).toMatch(/^mission03_text_e/);
   const alive = l.foes;
   expect(alive.length).toBeGreaterThan(0); // видимые остались
   expect(alive.length).toBeLessThan(foes0); // невидимые погибли
