@@ -193,7 +193,8 @@ test('захват курсора кнопкой: курсор по относи
   // захвата нет, режим включён — движение мыши абсолютное (точка страницы), не относительное (заход 2: движение по захвату, не по режиму)
   const ap = await pt(page, 433, 400); // число: точка кадра
   await page.evaluate(([clientX, clientY]) => { window.dispatchEvent(new MouseEvent('mousemove', { clientX, clientY, movementX: 50, movementY: 50, bubbles: true })); }, [ap.x, ap.y]); // число: movement — что угодно
-  expect(await page.evaluate(() => (window as never as { theo: { rawPointer(): Pt } }).theo.rawPointer())).toEqual({ x: 433, y: 400 }); // число: точка кадра
+  const ar = await page.evaluate(() => (window as never as { theo: { rawPointer(): Pt } }).theo.rawPointer());
+  expect(Math.abs(ar.x - 433) <= 1 && Math.abs(ar.y - 400) <= 1, `абсолютная точка ${JSON.stringify(ar)}`).toBe(true); // число: точка кадра ± 1 (масштаб страницы); относительная ушла бы на 50
   const n0 = await gameLog(page);
   // щелчок, возвращающий захват, — игре не идёт: мышь страницы над Prophecy, а экран — меню
   await page.waitForTimeout(1200); // число: Chromium отклоняет повторный захват сразу после выхода
