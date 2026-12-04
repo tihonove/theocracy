@@ -4,13 +4,13 @@
 // Чистый код: состояние → кадр. Камера, вид и выделение приходят снаружи (из состояния оболочки).
 
 import { defaultParams, mapEditsOf, type GameState, type MapCellEdit, type Man, type Params, type Province, type Tribe } from '../../core/index.ts';
-import { blit, createFrame, type Frame, type Rect } from '../frame.ts';
+import { blit, createFrame, fill, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { boundView, farToNear, nearToFar, VIEW_FAR, VIEW_MAP, VIEW_NEAR, WIN_FULL, WIN_PANEL, worldPx, type ViewId } from './camera.ts';
 import { appearHide, computeVisibility, fogKey, manInForest, manSight, type FogEye, type Visibility } from './fog.ts';
 import { liveVisibility, type LiveFog } from '../../core/fog.ts';
 import { FAR, NEAR, type Pt } from './geometry.ts';
-import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData } from './panel.ts';
+import { paintBottomBar, paintCorners, paintTopBar, panelFiles, type TopBarData, type WideChrome } from './panel.ts';
 import { msgBarFiles } from './msgbar.ts';
 import type { PeopleOptions } from './people.ts';
 import type { MissileSprite } from './missiles.ts';
@@ -57,7 +57,13 @@ export interface ProvinceScreen {
   bldAnims?: ProvinceScene['bldAnims'];
   /** Правки карты открытой провинции (GameState.mapEdits: стена М11 — FUN_08215c30, этап 41); нет — карта файла. */
   mapEdits?: readonly MapCellEdit[];
+  /** Этап 53 (веб): широкий кадр fw × 600 — окно карты на всю ширину, панель и правая часть полос — к правому краю
+   *  (dx = fw − 800), вид 2 — по центру; полосы режутся по `chrome` (числа — у приложения). Нет — кадр оригинала 800. */
+  wide?: WideScreen;
 }
+
+/** Этап 53: ширина кадра провинции и разрезы полос (stages/53-wide-screen/out/design.md §2–3). */
+export interface WideScreen { fw: number; chrome: WideChrome }
 
 export interface FogContext {
   tribes: readonly Tribe[]; playerTribe: number; forestPercent: number;
@@ -73,7 +79,7 @@ export const PROPHECY_TRIBE = 0;
  *  карты, куда кликнули после кнопки «ближний» в дальнем виде. Ресурс карты провинции должен быть загружен. */
 export function switchView(res: Resources, s: ProvinceScreen, to: ViewId, point?: Pt): ProvinceScreen {
   if (to === s.viewId) return s;
-  const win = mapWindow(s.panel, s.slide), grid = sceneMap(res, s.province).grid;
+  const win = mapWindow(s.panel, s.slide, s.wide?.fw), grid = sceneMap(res, s.province).grid;
   let view = s.view;
   if (to === VIEW_FAR && s.viewId === VIEW_NEAR) view = boundView(nearToFar(s.view, win), win, worldPx(grid, true), true);
   else if (to === VIEW_NEAR && s.viewId === VIEW_FAR) view = boundView(farToNear(s.view, point ?? { x: win.w >> 1, y: win.h >> 1 }, win), win, worldPx(grid, false), false);
@@ -83,9 +89,11 @@ export function switchView(res: Resources, s: ProvinceScreen, to: ViewId, point?
 export function screenFiles(p: Province): string[] { return [...provinceFiles(p), ...panelFiles(), SIDE_PANEL, ...radarFiles(), ...msgBarFiles()]; }
 
 /** Окно карты (cVOProvinceMap): с панелью 640, без — 800; во время выезда — 640 + сдвиг панели (vslot2 0x80bfff0: ширина
- *  +0x70 + +0x7e). */
-export const mapWindow = (panel: boolean, slide?: number): Rect =>
-  slide === undefined ? (panel ? WIN_PANEL : WIN_FULL) : { ...WIN_PANEL, w: WIN_PANEL.w + slide };
+ *  +0x70 + +0x7e). Этап 53: `fw` — ширина кадра (веб; 800 — оригинал): окно шире на fw − 800. */
+export const mapWindow = (panel: boolean, slide?: number, fw = WIN_FULL.w): Rect => {
+  const r = slide === undefined ? (panel ? WIN_PANEL : WIN_FULL) : { ...WIN_PANEL, w: WIN_PANEL.w + slide };
+  return fw === WIN_FULL.w ? r : { ...r, w: r.w + fw - WIN_FULL.w };
+};
 
 /** Сдвиг боковой панели: во время выезда — `slide`, иначе 0 (на месте) или ширина панели (уехала). */
 export const sideOffset = (panel: boolean, slide?: number): number => slide ?? (panel ? 0 : WIN_FULL.w - SIDE_AT.x);
@@ -108,26 +116,55 @@ export function screenFromState(s: GameState, index: number, over: Partial<Provi
   };
 }
 
-/** Только окно карты (земля, постройки, люди) с полосами — без курсора. */
+/** Только окно карты (земля, постройки, люди) с полосами — без курсора. Этап 53: `s.wide` — кадр шире 800 (design.md §3). */
 export function paintProvinceScreen(f: Frame, res: Resources, s: ProvinceScreen, params: Pick<Params, 'MANA_GRADIENT'>): void {
+  const fw = s.wide?.fw ?? WIN_FULL.w, dx = fw - WIN_FULL.w, bars = s.wide && { dx, chrome: s.wide.chrome };
   if (s.viewId === VIEW_MAP) { // вид 2: cRadarVO вместо карты и боковой панели (FUN_081d8ed0)
     const map = sceneMap(res, s.province, s.mapEdits);
-    paintRadar(f, res, { map, terrain: radarImage(map), province: s.province, vis: screenVisibility(res, s),
+    const t = bars ? classicScratch() : f; // этап 53: пергамент 800×546 — по центру широкого кадра, бока чёрные
+    paintRadar(t, res, { map, terrain: radarImage(map), province: s.province, vis: screenVisibility(res, s),
       playerTribe: s.fog?.playerTribe ?? s.people?.playerTribe ?? 0, tribes: s.fog?.tribes ?? [], sight: screenPeople(res, s)?.sight });
-    paintTopBar(f, res, s.top, params);
-    paintBottomBar(f, res);
+    if (t !== f) pasteCentered(f, t, WIN_FULL);
+    paintTopBar(f, res, s.top, params, bars);
+    paintBottomBar(f, res, bars);
     s.bar?.(f);
     return;
   }
-  const win = mapWindow(s.panel, s.slide), off = sideOffset(s.panel, s.slide);
+  const win = mapWindow(s.panel, s.slide, fw), off = sideOffset(s.panel, s.slide);
+  if (dx) blackOutsideWorld(f, res, s, win); // этап 53: окно шире мира (дальний вид малых карт) — за краем мира чёрное
   paintProvince(f, res, { province: s.province, view: s.view, win, scale: s.viewId === VIEW_FAR ? FAR : NEAR, people: screenPeople(res, s), vis: screenVisibility(res, s), missiles: s.missiles, ghost: s.ghost, anim: s.anim, bldAnims: s.bldAnims, mapEdits: s.mapEdits });
   s.over?.(f);
-  if (off === 0) { paintSidePanel(f, res); s.side?.(f); }
-  else if (SIDE_AT.x + off < WIN_FULL.w) paintSlidingPanel(f, res, s.side, off);
-  paintCorners(f, res);
-  paintTopBar(f, res, s.top, params);
-  paintBottomBar(f, res);
+  if (off === 0 && !dx) { paintSidePanel(f, res); s.side?.(f); }
+  else if (SIDE_AT.x + off < WIN_FULL.w) paintSlidingPanel(f, res, s.side, off + dx, fw); // этап 53: в широком кадре — от правого края
+  paintCorners(f, res, bars);
+  paintTopBar(f, res, s.top, params, bars);
+  paintBottomBar(f, res, bars);
   s.bar?.(f);
+}
+
+/** Этап 53: черновой кадр оригинала 800×600 (вид 2, боковая панель широкого кадра) — один на модуль. */
+let scratch: Frame | null = null;
+const classicScratch = (): Frame => (scratch ??= createFrame());
+
+/** Строки окна `r` чернового кадра 800 — в широкий кадр по центру, бока этих строк — чёрные (design.md §3: вид 2). */
+function pasteCentered(f: Frame, t: Frame, r: Rect): void {
+  const cx = (f.width - t.width) >> 1;
+  for (let y = r.y; y < r.y + r.h; y++) {
+    const row = y * f.width;
+    f.px.fill(0, row, row + cx);
+    f.px.set(t.px.subarray(y * t.width, (y + 1) * t.width), row + cx);
+    f.px.fill(0, row + cx + t.width, row + f.width);
+  }
+}
+
+/** Этап 53: столбцы окна карты вне мира вида (x мира < 0 или ≥ ширины мира — worldPx) — чёрные до земли: окно шире мира бывает
+ *  только в широком кадре (дальний вид малых карт: map13 при fw > 1224 и др.), клетки вне сетки не рисуются — там остался бы
+ *  прошлый кадр (design.md §1). */
+function blackOutsideWorld(f: Frame, res: Resources, s: ProvinceScreen, win: Rect): void {
+  const world = worldPx(sceneMap(res, s.province, s.mapEdits).grid, s.viewId === VIEW_FAR);
+  const left = Math.min(win.w, -s.view.x), right = Math.min(win.w, world.w - s.view.x); // отрицательная ширина — пусто (fill)
+  fill(f, 0, { x: win.x, y: win.y, w: left, h: win.h });
+  fill(f, 0, { x: win.x + right, y: win.y, w: win.w - right, h: win.h });
 }
 
 const radarCache = new WeakMap<ProvinceMap, RadarImage>();
@@ -178,13 +215,13 @@ export function screenPeople(res: Resources, s: ProvinceScreen): PeopleOptions |
 }
 
 /** Панель посреди выезда (cVOSidePanel на (0x280 + сдвиг, 0x1e), её дети — с ней, отсечение по экрану): панель с ребёнком
- *  рисуется на своём месте в черновой кадр и переносится со сдвигом. */
-let slideScratch: Frame | null = null;
-function paintSlidingPanel(f: Frame, res: Resources, side: ((f: Frame) => void) | undefined, off: number): void {
-  const t = slideScratch && slideScratch.width === f.width && slideScratch.height === f.height ? slideScratch : (slideScratch = createFrame(f.width, f.height));
+ *  рисуется на своём месте в черновой кадр 800×600 и переносится со сдвигом. Этап 53: `fw` — ширина кадра (панель широкого
+ *  кадра — всегда этим путём, сдвиг + fw − 800). */
+function paintSlidingPanel(f: Frame, res: Resources, side: ((f: Frame) => void) | undefined, off: number, fw: number): void {
+  const t = classicScratch();
   paintSidePanel(t, res);
   side?.(t);
-  const x0 = SIDE_AT.x + off, w = WIN_FULL.w - x0, y1 = Math.min(f.height, SIDE_AT.y + WIN_FULL.h);
+  const x0 = SIDE_AT.x + off, w = fw - x0, y1 = Math.min(f.height, SIDE_AT.y + WIN_FULL.h);
   for (let y = SIDE_AT.y; y < y1; y++) f.px.set(t.px.subarray(y * t.width + SIDE_AT.x, y * t.width + SIDE_AT.x + w), y * f.width + x0);
 }
 

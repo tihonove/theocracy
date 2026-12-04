@@ -92,14 +92,15 @@ export function panelUi(p: PanelsState, sel: { selectedMen: readonly number[]; s
 }
 
 /** Кнопки панелей для ввода: Province Info (весь экран) или открытый ребёнок боковой панели. `off` — сдвиг боковой панели
- *  посреди выезда (этап 24: дети едут с ней — cVObject::CalcAbsCoordTree в vslot2 0x080fd1e0); ушедшие за край экрана — нет. */
-export function panelInputRegions(p: PanelsState, c: PanelCtx, panels: SidePanels, off = 0): Region[] {
+ *  посреди выезда (этап 24: дети едут с ней — cVObject::CalcAbsCoordTree в vslot2 0x080fd1e0); ушедшие за край экрана — нет.
+ *  Этап 53: `fw` — ширина кадра (широкая провинция: `off` включает сдвиг панели к правому краю fw − 800). */
+export function panelInputRegions(p: PanelsState, c: PanelCtx, panels: SidePanels, off = 0, fw = SCREEN_W): Region[] {
   if (p.storage) return panelRegions(storagePanel(p.storage), c); // верхнее окно — ему ввод
   if (p.info) return panelRegions(INFO_PANEL, c);
   const sp = sidePanelOf(p.side, panels);
   if (!sp) return [];
   const rs = panelRegions(sp, c);
-  return off ? rs.map(r => ({ ...r, rect: { ...r.rect, x: r.rect.x + off } })).filter(r => r.rect.x < SCREEN_W) : rs;
+  return off ? rs.map(r => ({ ...r, rect: { ...r.rect, x: r.rect.x + off } })).filter(r => r.rect.x < fw) : rs;
 }
 
 /** Точка занята панелью (клик не идёт на карту). */

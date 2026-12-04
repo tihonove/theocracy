@@ -15,7 +15,8 @@ export default defineConfig({
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 } },
   projects: [
-    // этап 53/54: широкие спеки (wide*) и замеры (*-timing, *-perf) — свои конфиги, в dev не входят
+    // этап 53/54: шаблоны заякорены на имя файла в tests/e2e/ (путь worktree сам может содержать «wide-», «lab», «game»);
+    // широкие спеки (wide*) и замеры (*-timing, *-perf) — свои конфиги (wide53, perf53, timing…), в dev не входят
     { name: 'dev', testMatch: /[\\/]tests[\\/]e2e[\\/][^\\/]*(smoke|lab|game|realm|province|flow|windows)\.spec\.ts$/, testIgnore: /[\\/]tests[\\/]e2e[\\/](wide[^\\/]*|[^\\/]*-timing|[^\\/]*-perf)\.spec\.ts$/, use: { baseURL: url(port) } },
     { name: 'build-server', testMatch: /[\\/]tests[\\/]e2e[\\/]build-server\.spec\.ts$/, use: { baseURL: url(port + 1) } },
     { name: 'build-user', testMatch: /[\\/]tests[\\/]e2e[\\/](build-user|music-user)\.spec\.ts$/, use: { baseURL: url(port + 2) } },

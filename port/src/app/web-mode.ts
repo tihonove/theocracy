@@ -6,7 +6,7 @@
 //   web     — /play.html по умолчанию: камера провинции едет каждый кадр браузера (shellCameraFrame, province-input.ts).
 // Адрес /play.html: `?classic` — классический, `?web` — веб; без параметра — веб (или VITE_PLAY_MODE сборки/дев-сервера —
 // так e2e прежних этапов остаются классическими одной настройкой в playwright-конфигах).
-// Этап 53 добавит в ViewMode размер кадра (frame: { w, h }) — рядом со smoothScroll.
+// Этап 53: размер логического кадра — высота 600, ширина W по окну (frame, frameFit; stages/53-wide-screen/out/design.md §1).
 import { PROVINCE_FRAME_US } from '../core/index.ts';
 
 export type ModeId = 'classic' | 'web';
@@ -15,11 +15,20 @@ export type ModeId = 'classic' | 'web';
 export interface ViewMode {
   /** Камера провинции — по кадру браузера (true) или по кадру провинции ядра, как оригинал (false). */
   smoothScroll: boolean;
+  /** Этап 53: границы ширины логического кадра (высота — всегда h). Классический — только 800 (кадр оригинала). */
+  frame: FrameRange;
 }
 
+/** Границы логического кадра: ширина W — чётная, в [minW, maxW]; высота h. */
+export interface FrameRange { readonly h: number; readonly minW: number; readonly maxW: number }
+
+/** Кадр оригинала 800×600 (SCREEN_W × SCREEN_H вида; картинки экранов, хит-тесты). */
+const CLASSIC_FRAME: FrameRange = { h: 600, minW: 800, maxW: 800 }; // число: cVVC::OpenDisplay 800×600 (view/frame.ts)
+
 export const MODES: Readonly<Record<ModeId, ViewMode>> = {
-  classic: { smoothScroll: false },
-  web: { smoothScroll: true },
+  classic: { smoothScroll: false, frame: CLASSIC_FRAME },
+  // W от 800 (4:3, уже — полосы сверху/снизу) до 1440 (2,4:1 — все мониторы 21:9; шире — полосы по бокам): design.md §1
+  web: { smoothScroll: true, frame: { ...CLASSIC_FRAME, maxW: 1440 } }, // число: предел W, design.md §1
 };
 
 /** Плавная прокрутка провинции (веб). Скорости — пикс. экрана в секунду при «скорости прокрутки» игры S = REF_SPEED
@@ -60,4 +69,46 @@ export function modeOf(search: string, fallback?: string): ModeId {
   if (p.has('classic')) return 'classic';
   if (p.has('web')) return 'web';
   return fallback === 'classic' ? 'classic' : 'web';
+}
+
+/** Этап 53: ширина кадра в границах режима — чётная вниз (сдвиг центра (W − 800)/2 целый), прижатая к [minW, maxW];
+ *  не число — minW. */
+export function fitWidth(w: number, r: FrameRange): number {
+  if (Number.isNaN(w)) return r.minW;
+  return Math.min(r.maxW, Math.max(r.minW, Math.floor(w / 2) * 2)); // число: чётность
+}
+
+/** Сдвиг картинки 800×600 по центру кадра шириной w (design.md §2: слой center). */
+export const centerShift = (w: number): number => (w - CLASSIC_FRAME.minW) / 2; // число: половина — по центру
+
+/** Этап 53: разрезы полос широкой провинции (view/province/panel.ts Strip; design.md §3) — подобраны по картинкам скриптом
+ *  этапа (work/53-wide-screen): щель заполняется повтором ровного куска той же картинки, так что шва не видно.
+ *  top — fopanel1.raw: разрез внутри рамки даты (за трещиной), повтор камня [442, 462) — его край 461 → 442 ближе соседних
+ *    столбцов (разница меньше средней соседней); правая часть (дата, Jewel, sp, кувшины) — к правому краю;
+ *  bottom — fopanel3.raw: картинка сама повторяет камень с шагом 155 (столбцы 366…407 = 521…562) — повтор [366, 521) без шва;
+ *  line — dd2.raw (линия над нижней полосой): тот же шаг 155, [367, 522). */
+export const WIDE_CHROME = {
+  top: { cut: 442, from: 442, to: 462 }, // число: столбцы fopanel1.raw (подбор — см. выше)
+  bottom: { cut: 366, from: 366, to: 521 }, // число: столбцы fopanel3.raw, период 155
+  line: { cut: 367, from: 367, to: 522 }, // число: столбцы dd2.raw, период 155
+} as const;
+
+/** Этап 53, кусок 4: захват курсора (Pointer Lock; app/pointer-lock.ts, design.md §7). */
+export const LOCK = {
+  /** Окно времени (мс) вокруг потери захвата / полного экрана не нашей просьбой: был настоящий keydown Escape в пределах
+   *  окна (до или после потери) — Escape игре не синтезируется; вторая потеря в пределах окна от первой (захват и полный
+   *  экран снимаются одним Esc) — та же. Нет keydown за окно — игре одно нажатие Escape. */
+  escWindowMs: 300, // число: мс — keydown и pointerlockchange/fullscreenchange одного Esc приходят в пределах кадров
+} as const;
+
+/** Кадр на странице: ширина W логического кадра, масштаб k (дробный, без искажения пикселя), размер на экране и отступы
+ *  (кадр — по центру клиентской области vw × vh). */
+export interface FrameFit { w: number; h: number; k: number; cssW: number; cssH: number; left: number; top: number }
+
+/** Этап 53: W = чётное_вниз(h · vw / vh) в границах режима, k = min(vh / h, vw / W) (design.md §1). vh = 0 — W = maxW. */
+export function frameFit(vw: number, vh: number, r: FrameRange = MODES.web.frame): FrameFit {
+  const w = fitWidth(r.h * vw / vh, r);
+  const k = Math.min(vh / r.h, vw / w); // окно без высоты или ширины (свёрнуто) — 0: кадр не виден
+  const cssW = w * k, cssH = r.h * k;
+  return { w, h: r.h, k, cssW, cssH, left: (vw - cssW) / 2, top: (vh - cssH) / 2 }; // число: половина — по центру
 }

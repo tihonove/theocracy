@@ -1,0 +1,648 @@
+{
+ "tag": "validator2",
+ "date": "2026-12-04T04:03:37.635Z",
+ "cpus": 4,
+ "runs": 3,
+ "ms": 3000,
+ "W1066": {
+  "window": "1920x1080",
+  "W": 1066,
+  "load": [
+   3.4,
+   5.71,
+   6.92
+  ],
+  "near-arrows": [
+   {
+    "load1": 3.4,
+    "rafCalls": 218,
+    "rafIntervalMs": {
+     "n": 217,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 218,
+     "median": 8.1,
+     "p95": 13.4,
+     "max": 22.4
+    },
+    "frameOnRenderMs": {
+     "n": 202,
+     "median": 8.4,
+     "p95": 14.1,
+     "max": 22.4
+    },
+    "tickMs": {
+     "n": 218,
+     "median": 0.4,
+     "p95": 2.2,
+     "max": 4.1
+    },
+    "renderMs": {
+     "n": 202,
+     "median": 5.8,
+     "p95": 9.6,
+     "max": 19.5
+    },
+    "putImageDataMs": {
+     "n": 201,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 1.2
+    },
+    "rgbaAndRestMs": {
+     "n": 202,
+     "median": 1.5,
+     "p95": 2.5,
+     "max": 4.5
+    },
+    "renders": 202,
+    "moved": 197,
+    "camEnd": [
+     3309,
+     2081
+    ]
+   },
+   {
+    "load1": 3.29,
+    "rafCalls": 218,
+    "rafIntervalMs": {
+     "n": 217,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 218,
+     "median": 7.8,
+     "p95": 13.1,
+     "max": 17.7
+    },
+    "frameOnRenderMs": {
+     "n": 203,
+     "median": 8,
+     "p95": 13.1,
+     "max": 17.7
+    },
+    "tickMs": {
+     "n": 218,
+     "median": 0.3,
+     "p95": 1.8,
+     "max": 8
+    },
+    "renderMs": {
+     "n": 203,
+     "median": 5.5,
+     "p95": 9.1,
+     "max": 14.8
+    },
+    "putImageDataMs": {
+     "n": 203,
+     "median": 0.3,
+     "p95": 0.6,
+     "max": 3.4
+    },
+    "rgbaAndRestMs": {
+     "n": 203,
+     "median": 1.4,
+     "p95": 2.6,
+     "max": 6.4
+    },
+    "renders": 203,
+    "moved": 198,
+    "camEnd": [
+     3309,
+     2075
+    ]
+   },
+   {
+    "load1": 3.11,
+    "rafCalls": 216,
+    "rafIntervalMs": {
+     "n": 215,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 216,
+     "median": 7.9,
+     "p95": 13.3,
+     "max": 22.2
+    },
+    "frameOnRenderMs": {
+     "n": 202,
+     "median": 8.2,
+     "p95": 13.3,
+     "max": 22.2
+    },
+    "tickMs": {
+     "n": 216,
+     "median": 0.3,
+     "p95": 1.8,
+     "max": 3.2
+    },
+    "renderMs": {
+     "n": 202,
+     "median": 5.8,
+     "p95": 10,
+     "max": 17.7
+    },
+    "putImageDataMs": {
+     "n": 202,
+     "median": 0.3,
+     "p95": 0.4,
+     "max": 0.7
+    },
+    "rgbaAndRestMs": {
+     "n": 202,
+     "median": 1.6,
+     "p95": 2.4,
+     "max": 9.5
+    },
+    "renders": 202,
+    "moved": 197,
+    "camEnd": [
+     3299,
+     2075
+    ]
+   }
+  ],
+  "near-edge": [
+   {
+    "load1": 2.94,
+    "rafCalls": 218,
+    "rafIntervalMs": {
+     "n": 217,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 218,
+     "median": 8,
+     "p95": 12.6,
+     "max": 23.5
+    },
+    "frameOnRenderMs": {
+     "n": 201,
+     "median": 8.5,
+     "p95": 12.7,
+     "max": 23.5
+    },
+    "tickMs": {
+     "n": 218,
+     "median": 0.3,
+     "p95": 1.7,
+     "max": 3
+    },
+    "renderMs": {
+     "n": 201,
+     "median": 5.7,
+     "p95": 8.9,
+     "max": 19.1
+    },
+    "putImageDataMs": {
+     "n": 201,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 0.6
+    },
+    "rgbaAndRestMs": {
+     "n": 201,
+     "median": 1.6,
+     "p95": 2.3,
+     "max": 2.6
+    },
+    "renders": 201,
+    "moved": 195,
+    "camEnd": [
+     3023,
+     2447
+    ]
+   },
+   {
+    "load1": 2.94,
+    "rafCalls": 219,
+    "rafIntervalMs": {
+     "n": 218,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 219,
+     "median": 7.8,
+     "p95": 13.8,
+     "max": 21.3
+    },
+    "frameOnRenderMs": {
+     "n": 201,
+     "median": 8.2,
+     "p95": 13.8,
+     "max": 21.3
+    },
+    "tickMs": {
+     "n": 219,
+     "median": 0.3,
+     "p95": 1.7,
+     "max": 4.1
+    },
+    "renderMs": {
+     "n": 201,
+     "median": 5.6,
+     "p95": 9.4,
+     "max": 15.4
+    },
+    "putImageDataMs": {
+     "n": 201,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 2
+    },
+    "rgbaAndRestMs": {
+     "n": 201,
+     "median": 1.5,
+     "p95": 3,
+     "max": 6.8
+    },
+    "renders": 201,
+    "moved": 196,
+    "camEnd": [
+     3023,
+     2447
+    ]
+   },
+   {
+    "load1": 3.18,
+    "rafCalls": 215,
+    "rafIntervalMs": {
+     "n": 214,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 33.4
+    },
+    "frameMs": {
+     "n": 215,
+     "median": 7.3,
+     "p95": 14.4,
+     "max": 23
+    },
+    "frameOnRenderMs": {
+     "n": 197,
+     "median": 7.6,
+     "p95": 15,
+     "max": 23
+    },
+    "tickMs": {
+     "n": 215,
+     "median": 0.2,
+     "p95": 1.6,
+     "max": 6.5
+    },
+    "renderMs": {
+     "n": 197,
+     "median": 5.3,
+     "p95": 10.7,
+     "max": 17.4
+    },
+    "putImageDataMs": {
+     "n": 197,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 2.4
+    },
+    "rgbaAndRestMs": {
+     "n": 197,
+     "median": 1.4,
+     "p95": 2.8,
+     "max": 8.2
+    },
+    "renders": 197,
+    "moved": 192,
+    "camEnd": [
+     3023,
+     2447
+    ]
+   }
+  ],
+  "far-arrows": [
+   {
+    "load1": 3.01,
+    "rafCalls": 218,
+    "rafIntervalMs": {
+     "n": 217,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 218,
+     "median": 0.5,
+     "p95": 11.3,
+     "max": 18.4
+    },
+    "frameOnRenderMs": {
+     "n": 51,
+     "median": 8.9,
+     "p95": 14.2,
+     "max": 18.4
+    },
+    "tickMs": {
+     "n": 218,
+     "median": 0.3,
+     "p95": 2.2,
+     "max": 2.8
+    },
+    "renderMs": {
+     "n": 51,
+     "median": 5.3,
+     "p95": 8.1,
+     "max": 12.1
+    },
+    "putImageDataMs": {
+     "n": 42,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 0.5
+    },
+    "rgbaAndRestMs": {
+     "n": 51,
+     "median": 1.8,
+     "p95": 3.1,
+     "max": 3.8
+    },
+    "renders": 51,
+    "moved": 6,
+    "camEnd": [
+     236,
+     210
+    ]
+   },
+   {
+    "load1": 2.77,
+    "rafCalls": 217,
+    "rafIntervalMs": {
+     "n": 216,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 33.3
+    },
+    "frameMs": {
+     "n": 217,
+     "median": 0.5,
+     "p95": 13.3,
+     "max": 22.7
+    },
+    "frameOnRenderMs": {
+     "n": 51,
+     "median": 10.4,
+     "p95": 19.3,
+     "max": 22.7
+    },
+    "tickMs": {
+     "n": 217,
+     "median": 0.3,
+     "p95": 2.4,
+     "max": 10
+    },
+    "renderMs": {
+     "n": 51,
+     "median": 5.9,
+     "p95": 11.4,
+     "max": 13.9
+    },
+    "putImageDataMs": {
+     "n": 48,
+     "median": 0.3,
+     "p95": 0.9,
+     "max": 6.2
+    },
+    "rgbaAndRestMs": {
+     "n": 51,
+     "median": 2,
+     "p95": 4.6,
+     "max": 7
+    },
+    "renders": 51,
+    "moved": 6,
+    "camEnd": [
+     236,
+     210
+    ]
+   },
+   {
+    "load1": 2.55,
+    "rafCalls": 217,
+    "rafIntervalMs": {
+     "n": 216,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 217,
+     "median": 0.5,
+     "p95": 12.8,
+     "max": 19.7
+    },
+    "frameOnRenderMs": {
+     "n": 50,
+     "median": 10.4,
+     "p95": 15.3,
+     "max": 19.7
+    },
+    "tickMs": {
+     "n": 217,
+     "median": 0.3,
+     "p95": 2.2,
+     "max": 3.2
+    },
+    "renderMs": {
+     "n": 50,
+     "median": 6.2,
+     "p95": 9.7,
+     "max": 12.4
+    },
+    "putImageDataMs": {
+     "n": 49,
+     "median": 0.4,
+     "p95": 0.5,
+     "max": 0.7
+    },
+    "rgbaAndRestMs": {
+     "n": 50,
+     "median": 2.2,
+     "p95": 3.3,
+     "max": 4
+    },
+    "renders": 50,
+    "moved": 6,
+    "camEnd": [
+     236,
+     210
+    ]
+   }
+  ],
+  "far-edge": [
+   {
+    "load1": 2.5,
+    "rafCalls": 218,
+    "rafIntervalMs": {
+     "n": 217,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 218,
+     "median": 0.4,
+     "p95": 10.3,
+     "max": 13.3
+    },
+    "frameOnRenderMs": {
+     "n": 46,
+     "median": 8.1,
+     "p95": 12.2,
+     "max": 13.3
+    },
+    "tickMs": {
+     "n": 218,
+     "median": 0.3,
+     "p95": 2,
+     "max": 2.7
+    },
+    "renderMs": {
+     "n": 46,
+     "median": 5.4,
+     "p95": 8.6,
+     "max": 9.7
+    },
+    "putImageDataMs": {
+     "n": 8,
+     "median": 0.3,
+     "p95": 0.4,
+     "max": 0.4
+    },
+    "rgbaAndRestMs": {
+     "n": 46,
+     "median": 0.7,
+     "p95": 2,
+     "max": 2.8
+    },
+    "renders": 46,
+    "moved": 2,
+    "camEnd": [
+     236,
+     210
+    ]
+   },
+   {
+    "load1": 2.5,
+    "rafCalls": 218,
+    "rafIntervalMs": {
+     "n": 217,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 218,
+     "median": 0.4,
+     "p95": 10.8,
+     "max": 14.6
+    },
+    "frameOnRenderMs": {
+     "n": 47,
+     "median": 8.5,
+     "p95": 13.2,
+     "max": 14.6
+    },
+    "tickMs": {
+     "n": 218,
+     "median": 0.3,
+     "p95": 2,
+     "max": 3.5
+    },
+    "renderMs": {
+     "n": 47,
+     "median": 6.1,
+     "p95": 8.8,
+     "max": 11.2
+    },
+    "putImageDataMs": {
+     "n": 9,
+     "median": 0.4,
+     "p95": 0.4,
+     "max": 0.4
+    },
+    "rgbaAndRestMs": {
+     "n": 47,
+     "median": 0.7,
+     "p95": 2.7,
+     "max": 2.9
+    },
+    "renders": 47,
+    "moved": 2,
+    "camEnd": [
+     236,
+     210
+    ]
+   },
+   {
+    "load1": 2.38,
+    "rafCalls": 218,
+    "rafIntervalMs": {
+     "n": 217,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8
+    },
+    "frameMs": {
+     "n": 218,
+     "median": 0.4,
+     "p95": 10.7,
+     "max": 16.2
+    },
+    "frameOnRenderMs": {
+     "n": 47,
+     "median": 8.6,
+     "p95": 14.2,
+     "max": 16.2
+    },
+    "tickMs": {
+     "n": 218,
+     "median": 0.3,
+     "p95": 2.1,
+     "max": 2.9
+    },
+    "renderMs": {
+     "n": 47,
+     "median": 5.8,
+     "p95": 10.3,
+     "max": 12.3
+    },
+    "putImageDataMs": {
+     "n": 9,
+     "median": 0.3,
+     "p95": 0.6,
+     "max": 0.6
+    },
+    "rgbaAndRestMs": {
+     "n": 47,
+     "median": 0.7,
+     "p95": 2.3,
+     "max": 3.8
+    },
+    "renders": 47,
+    "moved": 2,
+    "camEnd": [
+     236,
+     210
+    ]
+   }
+  ]
+ }
+}
