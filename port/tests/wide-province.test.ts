@@ -370,6 +370,19 @@ describe('окна поверх провинции — по центру (рег
     expect(side).toBe(0);
   }, 60_000);
 
+  it('W 1422: слой кадра — по текущему состоянию: окно итогов, открытое внутри такта (до пересчёта слоя), рисуется слоем center сразу', async () => {
+    const w = await session(1422); // число: W
+    const { battleStatFiles } = await import('../src/view/panels/windows/index.ts');
+    await w.res.load(battleStatFiles());
+    const bs = { victory: true, cols: [[1, 2, 3, 4], [5, 6, 7, 8]] }; // число: любые итоги
+    w.shell = { ...w.shell, windows: { battleStat: bs } }; // как событие конца боя внутри tick — слой ещё province
+    expect(w.layoutOf()).toBe('center');
+    const f = w.render(), cx = (1422 - 800) / 2; // число: W; половина
+    let side = 0;
+    for (let y = 0; y < 600; y++) for (let x = 0; x < 1422; x++) if ((x < cx || x >= cx + 800) && f.px[y * 1422 + x]) side++; // число: кадр
+    expect(side).toBe(0); // заполнитель по бокам — чёрный (слой center), не широкая провинция
+  }, 60_000);
+
   it('W 1066: окно целей миссии — кнопка на новом месте закрывает; щелчок мимо — нет', async () => {
     const W = 1066, cx = (W - 800) / 2; // число: W; половина
     const c = await session(), w = await session(W);
@@ -382,6 +395,17 @@ describe('окна поверх провинции — по центру (рег
     }
     expect(w.missionWins.objectives).not.toBeNull();
     expect(w.layoutOf()).toBe('province');
+    // картинка: окно нарисовано по центру широкого кадра — рамка изменённых им пикселей = классика + cx
+    const box = (a: AppSession) => {
+      const on = copy(a.render()), keep = a.missionWins.objectives;
+      a.missionWins.objectives = null; const off = a.render(); a.missionWins.objectives = keep;
+      let x0 = Infinity, x1 = -1, y0 = Infinity, y1 = -1;
+      for (let i = 0; i < on.px.length; i++) if (on.px[i] !== off.px[i]) { const x = i % on.width, y = (i / on.width) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return { x0, x1, y0, y1 };
+    };
+    const bc = box(c);
+    expect(bc.x1).toBeGreaterThan(bc.x0);
+    expect(box(w)).toEqual({ ...bc, x0: bc.x0 + cx, x1: bc.x1 + cx });
     const r = c.missionWins.regions(c.res);
     expect(r.length).toBeGreaterThan(0);
     click(w, { x: 3, y: 300 }); // число: мимо окна
@@ -652,6 +676,29 @@ describe('слои и ввод: окно построений, итоги боя
       if (cn) seen++;
     }
     expect(seen).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('W 1422: под Province Info (слой center, игра идёт) портрет — по окну карты оригинала: человек под панелью картинки не «под курсором»', async () => {
+    const W = 1422, cx = (W - 800) / 2; // число: W; половина
+    const c = await session(), w = await session(W);
+    for (const a of [c, w]) { a.shell = { ...a.shell, prov: { ...a.shell.prov!, selectedMen: [], selSlots: [] } }; if (!a.shell.prov!.panel) key(a, SPACE); rest(a); }
+    // имя в панели людей держится до следующего наведения/выделения (charinfoStep) — видно и после закрытия Province Info
+    const name = (a: AppSession) => (a as unknown as { charinfo: { name: unknown } }).charinfo.name;
+    const info = (a: AppSession, on: boolean) => { a.shell = { ...a.shell, prov: { ...a.shell.prov!, panels: { ...a.shell.prov!.panels!, info: on } } }; a.tick(0); };
+    let tried = 0;
+    for (const m of ownMen(c).slice(0, 12)) { // число: несколько людей
+      const wx = m.x * 32 - (m.y & 1 ? 16 : 0) + 16, wy = m.y * 10; // число: клетка людей 32×20
+      for (const a of [c, w]) setView(a, { x: wx - 700, y: wy + 30 - 300 }); // число: человек — в точку (700, 300) картинки
+      const v = c.shell.prov!.view, sx = wx - v.x, sy = wy - v.y + 30; // число: полоса сверху 30
+      if (sx < 645 || sx > 795 || sy < 60 || sy > 560 || w.shell.prov!.view.x !== v.x || w.shell.prov!.view.y !== v.y) continue; // число: над панелью картинки
+      for (const a of [c, w]) info(a, true);
+      expect(w.layoutOf()).toBe('center');
+      c.input({ kind: 'move', x: sx, y: sy - 10 }); w.input({ kind: 'move', x: sx + cx, y: sy - 10 }); ticks(c, 12); ticks(w, 12); // число: тело; 0,2 с — кадры провинции идут
+      expect(name(w), `человек ${m.index}`).toEqual(name(c));
+      for (const a of [c, w]) info(a, false);
+      tried++;
+    }
+    expect(tried).toBeGreaterThan(0);
   }, 60_000);
 
   it('switchView широкого экрана: окно карты шириной кадра (центр ближнего → дальний)', async () => {

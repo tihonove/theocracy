@@ -487,7 +487,7 @@ M = [
   (IN, 'регионы панели: умолчание fw — без отсечки (Infinity)', "off = 0, fw = SCREEN_W): Region[]", "off = 0, fw = Infinity): Region[]", CL + P + ED),
   # ---- view/province: умолчания и ветки
   (SC, 'paint: ширина кадра ?? 0 (классика)', "const fw = s.wide?.fw ?? WIN_FULL.w, dx", "const fw = s.wide?.fw ?? 0, dx", CL + P),
-  (SC, 'панель посреди выезда: содержимое панели не рисуется', "  paintSidePanel(t, res);\n  side?.(t);\n", "  paintSidePanel(t, res);\n", P + CL),
+  (SC, 'панель посреди выезда: содержимое панели не рисуется', "  paintSidePanel(t, res);\n  side?.(t);\n", "  paintSidePanel(t, res);\n", SL + P + CL),
   (PA, 'полоса: dx ?? 1 в классике', "const bar = res.image(TOP_BAR), dx = wide?.dx ?? 0;", "const bar = res.image(TOP_BAR), dx = wide?.dx ?? 1;", CL + P),
   (PA, 'углы: прочие углы — со сдвигом и в классике (?? 0 → ?? 1)', "barShift(c.x, wide?.dx ?? 0), c.y", "barShift(c.x, wide?.dx ?? 1), c.y", CL + P),
   # ---- web-mode.ts
@@ -501,7 +501,7 @@ M = [
   (PL, 'lockLost: время потери пишется и у своей/без фокуса (дубль глушит следующую)', "  if (s.own[kind]) { s.own[kind] = false; return r; }\n  if (focused", "  s.lossAt ??= now;\n  if (s.own[kind]) { s.own[kind] = false; return r; }\n  if (focused", LT),
   (PL, 'lockMove: y прижат к x0 (не к 0)', "s.y = Math.min(a.h - 1, Math.max(0, s.y + dy / k));", "s.y = Math.min(a.h - 1, Math.max(a.x0, s.y + dy / k));", LT),
   (PL, 'lockDown: режим проверяется до захвата (порядок)', "  if (s.locked) return 'virtual';\n  if (!s.wanted) return 'plain';", "  if (!s.wanted) return 'plain';\n  if (s.locked) return 'virtual';", LT),
-  (PL, 'lockToggle: включение под захватом — exit (else-ветка без режима)', "  if (!s.wanted) { s.wanted = true; return 'request'; }\n  s.wanted = false; s.byFs = false;", "  if (!s.wanted) { s.wanted = true; }\n  else { s.wanted = false; s.byFs = false; }\n  if (s.wanted) return 'request';", LT),
+  (PL, 'lockToggle: режим кнопки помечен как режим полного экрана (byFs)', "if (!s.wanted) { s.wanted = true; return 'request'; }", "if (!s.wanted) { s.wanted = true; s.byFs = true; return 'request'; }", LT),
   # ---- session.ts
   (SE, 'layerCam: || → && (широкая камера снимается в слое провинции)', "return c.fw === undefined || provinceLayer(this.shell) ? c", "return c.fw === undefined && provinceLayer(this.shell) ? c", P),
   (SE, 'resize к 800: камера сохраняет прежнее fw', "const cam: ProvCam = { ...rest, ...this.camFw(),", "const cam: ProvCam = { ...c, ...this.camFw(),", P + L),
@@ -568,6 +568,9 @@ EQ: dict[int, str] = {
   165: 'после слияния этапа 51 (кусок 6): mapHelp ищет человека через manUnderPointer (своё окно с fw), а окно здесь — только для screenToWorld, которое читает x, y окна (не ширину); до слияния мутация ловилась (поиск человека шёл по этому окну)',
   371: 'shown остаётся выделенным нулями: сравнение с ним всегда «другой кадр» — каждый кадр переводится и выводится; картинка та же (лишняя работа, не поведение)',
   375: 'версия не запоминается — render и сравнение каждый кадр rAF; samePixels отсекает тот же кадр, картинка та же (лишняя работа)',
+  # заход 2
+  401: 'умолчание fw читается только при off ≠ 0 (иначе регионы без фильтра), а единственный вызов с off (shell.ts regionsOf) передаёт fw явно; Province Info и panelRightUp зовут без off',
+  422: 'layerCam(c).fw ≠ c.fw только вне provinceLayer: Province Info и окно построений — hoverHelp() = undefined до вызова; итоги боя — окно открыто, подсказка идёт веткой modal (объекты окна итогов строки не дают — GetHelpText 0), точка/fw для неё не читаются, кроме сдвига cx — а у окна итогов строк нет ни в одной точке',
   377: 'canvas.width меняется только со сменой W, а W — в ключе версии кадра (frameKey: |fw): версия после resize и так новая — кадр выводится',
 }
 

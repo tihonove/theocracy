@@ -65,6 +65,10 @@ test('веб: 1280×720 → W 1066 на всю высоту; заполните�
   b = (await page.locator('#screen').boundingBox())!;
   expect([b.width, b.height]).toEqual([1000, 750]); // число: k 1,25
   expect(b.y).toBeCloseTo(125, 0); // число: (1000 − 750) / 2
+  // точка мыши — по самому canvas (не по блоку #game во всю высоту окна): точка кадра та же
+  const q = await pt(page, 400, 300); // число: точка кадра
+  await page.mouse.move(q.x, q.y); await page.waitForTimeout(150); // число: мс
+  expect(await page.evaluate(() => (window as never as { theo: { rawPointer(): { x: number; y: number } } }).theo.rawPointer())).toEqual({ x: 400, y: 300 }); // число: то же
   // сверхширокое окно 32:9: W 1440 (предел), кадр по центру ширины, полосы по бокам
   await page.setViewportSize({ width: 3840, height: 1080 }); // число: окно
   await expect(st).toHaveAttribute('data-frame-w', '1440'); // число: предел W

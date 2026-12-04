@@ -372,6 +372,17 @@ describe('плавная камера через сессию: каждый ви
     hold(() => { key(web, TEAM); web.tick(0); expect(web.shell.team).toBeTruthy(); }, () => { web.shell = { ...web.shell, team: undefined }; });
     hold(() => { web.shell = { ...web.shell, windows: { battleStat: { victory: true } as never } }; }, () => { web.shell = { ...web.shell, windows: undefined }; });
   });
+  it('окно выхода из провинции (не Settings, не окно построений): курсор у края — камера едет, как классическая прокрутка (этап 53, заход 2)', () => {
+    for (const app of [classic, web]) {
+      place(app, MID); app.tick(0);
+      app.shell = { ...app.shell, windows: { provExit: { confirm: null, emulateOff: true } as never } };
+      app.input({ kind: 'move', x: 799, y: 300 }); // число: правый край
+      for (let i = 0; i < 12; i++) app.tick(16667); // число: 0,2 с
+      expect(view(app).x, app === web ? 'веб' : 'классика').toBeGreaterThan(MID.x);
+      app.shell = { ...app.shell, windows: undefined };
+      app.input({ kind: 'move', x: 400, y: 300 }); for (let i = 0; i < 60; i++) app.tick(16667); // число: середина; затухание
+    }
+  });
   it('вход в провинцию командой ядра в такте (как «Load → провинция»): курсор у края и зажатая стрелка — камера на первом такте не прыгает', async () => {
     const r = await province('web'); key(r, ESC); for (let i = 0; i < 5; i++) { r.tick(16667); await r.settled(); } // число: такты до Realm
     expect(r.shell.screen).toBe('realm');

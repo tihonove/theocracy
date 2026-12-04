@@ -272,6 +272,15 @@ describe('resize', () => {
     web.resize(800); // число: сырая 600 − 133
     expect(web.shell.pointer).toEqual({ x: 467, y: 200 }); // число: то же
   });
+  it('клавиши (нажатие и отпускание) сырую точку мыши не трогают: смена ширины после них — та же точка картинки', async () => {
+    const { web } = await pair();
+    web.input({ kind: 'move', x: 500, y: 300 }); // число: точка при W 1066 → 367
+    web.input({ kind: 'key', code: ENTER, qualifier: 0 }); web.input({ kind: 'keyup', code: ENTER });
+    expect(web.rawPointer()).toEqual({ x: 500, y: 300 }); // число: та же
+    web.resize(1422); // число: cx 311
+    expect(web.rawPointer()).toEqual({ x: 678, y: 300 }); // число: 500 + 178
+    expect(web.shell.pointer).toEqual({ x: 367, y: 300 }); // число: та же точка картинки
+  });
 });
 
 describe('классический режим — как до этапа', () => {
