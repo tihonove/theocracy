@@ -32,7 +32,7 @@ export function pageSound(read: (path: string) => Promise<Uint8Array>, context: 
 export function soundListenerOf(s: ShellState): SoundListener | null {
   const c = s.prov;
   if (s.screen !== 'game' || !c) return null;
-  const w = mapWindow(c.panel, c.slide?.off); // этап 24: во время выезда панели — окно по сдвигу (✅ build-1 pf 105–115)
+  const w = mapWindow(c.panel, c.slide?.off, c.fw); // этап 53: ширина кадра; этап 24: во время выезда панели — окно по сдвигу (✅ build-1 pf 105–115)
   return { view: c.viewId, x: c.view.x, y: c.view.y, w: w.w, h: w.h };
 }
 

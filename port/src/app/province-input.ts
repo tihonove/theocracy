@@ -95,6 +95,8 @@ export interface ProvCamLike {
   selSlots?: SelSlots;
   /** Выезд боковой панели (этап 24): окно карты — 640 + сдвиг. */
   slide?: { off: number };
+  /** Этап 53 (веб): ширина кадра провинции — окно карты на fw − 800 шире, край прокрутки — столбец fw − 1. Нет — 800. */
+  fw?: number;
   /** Этап 40: счётчик команд «трубы» со звуком выбора (button1 сервера игры, FUN_081de5d0 → FUN_081a3000(9)) от щелчков и рамок
    *  мыши (provMouseUpHit); звук — по приросту (app/sound.ts soundInput). Нет — 0. */
   selCmds?: number;
@@ -118,7 +120,11 @@ export function provinceBarRegions(res: Resources): Region[] {
   return TOP_BUTTONS.filter(b => res.has(b.img)).map(b => { const i = res.image(b.img); return { id: `prov-${b.id}`, rect: { x: b.x, y: b.y, w: i.width, h: i.height }, hotkey: b.hotkey }; });
 }
 
-const winOf = (c: ProvCamLike): Rect => mapWindow(c.panel, c.slide?.off);
+/** Окно карты камеры: панель, выезд и ширина кадра (этап 53). */
+export const camWindow = (c: Pick<ProvCamLike, 'panel' | 'slide' | 'fw'>): Rect => mapWindow(c.panel, c.slide?.off, c.fw);
+const winOf = camWindow;
+/** Правый столбец кадра провинции — край прокрутки (этап 53: кадр шириной fw). */
+const rightEdge = (c: ProvCamLike): number => (c.fw ?? SCREEN_W) - 1;
 const inWin = (p: Pt, w: Rect) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w && p.y < w.y + w.h;
 const bound = (c: ProvCamLike, v: Pt, ctx: ProvinceCtx, viewId = c.viewId): Pt =>
   viewId === VIEW_MAP ? v : boundView(v, winOf(c), worldPx(ctx.grid, viewId === VIEW_FAR), viewId === VIEW_FAR, ctx.framed ?? true);
@@ -307,7 +313,7 @@ export function provScrollFrame<T extends ProvCamLike>(c: T, pointer: Pt, ctx: P
   if ((up || right || down || left) && c.viewId !== VIEW_MAP) view = bound(c, view, ctx);
   if (pointer.x === 0) mv.x = -half(S);
   if (pointer.y === 0) mv.y = -half(S);
-  if (pointer.x === SCREEN_W - 1) mv.x = half(S);
+  if (pointer.x === rightEdge(c)) mv.x = half(S);
   if (pointer.y === SCREEN_H - 1) mv.y = half(S);
   if (c.viewId !== VIEW_MAP) view = bound(c, { x: view.x + kv.x + mv.x, y: view.y + kv.y + mv.y }, ctx);
   return { ...c, view, input: { ...i, kv: { x: half(kv.x), y: half(kv.y) }, mv: { x: half(mv.x), y: half(mv.y) } } };
@@ -356,7 +362,7 @@ export function provSmoothFrame<T extends ProvCamLike>(c: T, pointer: Pt, dtUs: 
     d += g0 - g;
     return { kv, mv, g, d };
   };
-  const ax = axis(left, right, sm.kv.x, sm.mv.x, glide0.x, SCROLL.arrowsPxPerSec.x, pointer.x === 0, pointer.x === SCREEN_W - 1);
+  const ax = axis(left, right, sm.kv.x, sm.mv.x, glide0.x, SCROLL.arrowsPxPerSec.x, pointer.x === 0, pointer.x === rightEdge(c));
   const ay = axis(up, down, sm.kv.y, sm.mv.y, glide0.y, SCROLL.arrowsPxPerSec.y, pointer.y === 0, pointer.y === SCREEN_H - 1);
   const tx = sm.sub.x + ax.d, ty = sm.sub.y + ay.d;
   const want = { x: c.view.x + whole(tx), y: c.view.y + whole(ty) };

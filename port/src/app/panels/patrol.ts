@@ -23,11 +23,11 @@ declare module '../../core/command.ts' {
 export const MOUSE_PATROL = 1; // число: cProvince.mouseState 1 (cVOCommandPanel::Notify 0x12)
 
 /** Камера экрана провинции (поля ShellState.prov). */
-export interface PatrolCam { view: Pt; viewId: number; panel: boolean; slide?: { off: number }; selectedMen: readonly number[] }
+export interface PatrolCam { view: Pt; viewId: number; panel: boolean; slide?: { off: number }; selectedMen: readonly number[]; /** этап 53: ширина кадра */ fw?: number }
 
 /** Клетка людей под точкой экрана (FUN_081e0510: экран + камера; дальний вид — в мир ближнего, x·cellW1/cellW2). */
 export function patrolCell(c: PatrolCam, p: Pt): Pt {
-  const win = mapWindow(c.panel, c.slide?.off);
+  const win = mapWindow(c.panel, c.slide?.off, c.fw);
   if (c.viewId !== VIEW_FAR) return manCellUnder(p, c.view, win);
   const wx = p.x - win.x + c.view.x, wy = p.y - win.y + c.view.y;
   return manCellUnder({ x: Math.trunc((wx * CELL_W) / FAR.cw), y: Math.trunc((wy * CELL_H) / FAR.ch) }, { x: 0, y: 0 }, { x: 0, y: 0, w: Infinity, h: Infinity });
@@ -35,7 +35,7 @@ export function patrolCell(c: PatrolCam, p: Pt): Pt {
 
 /** Правая кнопка при mouseState 1: команда патруля (null — вид карты или точка вне окна карты). */
 export function patrolCommandAt(c: PatrolCam, p: Pt, who: { tribe: number; province: number }): Command | null {
-  const win = mapWindow(c.panel, c.slide?.off);
+  const win = mapWindow(c.panel, c.slide?.off, c.fw);
   if (c.viewId === VIEW_MAP || p.x < win.x || p.y < win.y || p.x >= win.x + win.w || p.y >= win.y + win.h) return null;
   const cell = patrolCell(c, p);
   return { type: 'manPatrol', ...who, men: [...c.selectedMen], x: cell.x, y: cell.y };
