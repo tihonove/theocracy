@@ -212,6 +212,8 @@ test('кр. 14, g41/g-m3: М3 — вор убит, невидимые Teotitlan 
   const F_CHASE = 2700, F_FINISH = 36;
   const chase0 = await provinceFrame(page);
   for (let k = 0; l.complete === 0 && (await provinceFrame(page)) - chase0 <= F_CHASE; k++) {
+    // вышли из провинции (кадр −1) — кадров погони больше не будет: падать сразу, а не по тайм-ауту теста (замечание валидатора №1)
+    expect(await provinceFrame(page), 'М3: погоня — страница вышла из провинции').toBeGreaterThanOrEqual(0);
     l = await m3look(page);
     const v = (await prov(page)).view;
     if (!picked) {
