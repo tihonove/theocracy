@@ -88,4 +88,48 @@ test('?classic — кадр 800×600, страница как до этапа', 
   expect(await canvasW(page)).toBe(800); // число: то же
   await clickAt(page, 60, 261); // Prophecy
   await expect(st).toHaveAttribute('data-screen', 'intro');
+  // заход 2 (валидатор, V53-6/27): кнопок страницы нет; Alt+Enter — игре (как до этапа), полный экран не включается
+  await expect(page.locator('#page-buttons')).toBeHidden();
+  await expect(page.locator('#btn-fs')).toBeHidden();
+  await expect(page.locator('#btn-lock')).toBeHidden();
+  expect(await page.evaluate(() => document.body.className)).toBe('classic');
+  await page.evaluate(() => {
+    const w = window as never as { theo: { input(e: { kind: string; code?: number }): void }; __in: { kind: string; code?: number }[] };
+    const o = w.theo.input.bind(w.theo); w.__in = [];
+    w.theo.input = e => { w.__in.push(e); o(e); };
+  });
+  await page.keyboard.press('Alt+Enter');
+  await page.waitForTimeout(300); // число: мс
+  const keys = await page.evaluate(() => (window as never as { __in: { kind: string; code?: number }[] }).__in.filter(e => e.kind === 'key' || e.kind === 'keyup'));
+  expect(keys.filter(e => e.code === 0x48).map(e => e.kind)).toEqual(['key', 'keyup']); // число: eKeyCode Enter — игре
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+});
+
+// заход 2 (валидатор, V53-29): ширина окна — клиентская область без полосы прокрутки (documentElement.clientWidth), высота —
+// innerHeight. В headless полосы прокрутки скрыты (clientWidth = innerWidth), поэтому полосу изображает подмена clientWidth:
+// кадр считается по ней и не вылезает за видимую область.
+test('веб: ширина окна — без вертикальной полосы прокрутки (documentElement.clientWidth)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 }); // число: окно
+  await open(page, 'web');
+  const st = page.locator('#state');
+  await expect(st).toHaveAttribute('data-frame-w', '1066'); // число: design.md §1
+  expect(await page.evaluate(() => document.body.className)).toBe('web');
+  await expect(page.locator('#page-buttons')).toBeVisible();
+  await page.evaluate(() => {
+    const d = document.documentElement;
+    Object.defineProperty(d, 'clientWidth', { configurable: true, get: () => 1100 }); // число: окно 1280 минус «полоса» 180
+    Object.defineProperty(d, 'clientHeight', { configurable: true, get: () => 500 }); // число: высоту берём не отсюда (innerHeight)
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect(st).toHaveAttribute('data-frame-w', '916'); // число: чётное ⌊600 · 1100 / 720⌋
+  expect(await frameOf(page)).toEqual({ w: 916, k: 1.2 }); // число: k = 720 / 600
+  const b = (await page.locator('#screen').boundingBox())!;
+  expect(b.width).toBeLessThanOrEqual(1100); // число: видимая ширина
+  expect(b.height).toBeCloseTo(720, 0); // число: вся высота окна
+  await page.evaluate(() => {
+    const d = document.documentElement as never as Record<string, unknown>;
+    delete d.clientWidth; delete d.clientHeight;
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect(st).toHaveAttribute('data-frame-w', '1066'); // число: снова всё окно
 });
