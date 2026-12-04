@@ -2,8 +2,7 @@
 // с модулями игры (все настоящие) без ошибок консоли; «перед боем» + вход в 31 — «пуск»: бой (удары в журнале событий).
 import { expect, test, type Page } from '@playwright/test';
 
-function watchErrors(page: Page): string[] {
-  const errors: string[] = [];
+function watchErrors(page: Page, errors: string[] = []): string[] {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   return errors;
@@ -35,9 +34,14 @@ test('play: pt-gates + вход в 31 — провинция, «пуск» — �
 
 // Этап 30, К5 (критерий 4): каждый вид реестра (ссылки главной лаборатории — по VIEWS) открывается в браузере по своему адресу
 // (tests/playthrough/lib/lab-smoke.ts; node-двойник — tests/playthrough/lab-smoke.test.ts): нет #error, кадры выведены, без .err.
-test('все виды реестра: открываются по адресу дымового прогона', async ({ page }) => {
+// Этап 54, кусок Г (stages/54-e2e-stable/out/part-g.md): каждый вид — в свежей вкладке, прежняя закрыта. В одной вкладке
+// рендерер Chromium копит память от вида к виду (замер: пик RSS 600–950 МБ против 170–490 МБ у вида в своей вкладке; куча JS
+// ≤ 160 МБ — это не утечка страницы, рендерер не отдаёт память прежних документов), и под нагрузкой полного e2e его убивает
+// нехватка памяти машины («Page crashed»). Виды, адреса, ожидания и проверки — те же; ошибки консоли собираются со всех вкладок.
+test('все виды реестра: открываются по адресу дымового прогона', async ({ page: first, context }) => {
   test.setTimeout(900_000);
   const { smokeAddress } = await import('../playthrough/lib/lab-smoke.ts');
+  let page = first;
   const errors = watchErrors(page);
   await page.goto('/');
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 60_000 });
@@ -46,6 +50,10 @@ test('все виды реестра: открываются по адресу �
   const bad: string[] = [];
   for (const id of ids) {
     const q = smokeAddress(id);
+    const prev = page;
+    page = await context.newPage();
+    watchErrors(page, errors);
+    await prev.close();
     await page.goto(`/?${q}`);
     const done = await page.waitForFunction(() => {
       if (document.getElementById('error')) return 'error';
