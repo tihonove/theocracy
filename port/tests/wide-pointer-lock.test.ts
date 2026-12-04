@@ -271,3 +271,37 @@ describe('через сессию: курсор захвата у края ка�
     expect(app.shell.prov!.view.x).toBeGreaterThan(x0);
   }, 60_000);
 });
+
+// Заход 2 (валидатор, V53-9): все ветки lockLost таблицей — что потеряно (захват / полный экран) × кто включил режим (полный
+// экран / кнопка) × причина (своя просьба / Esc браузера без keydown / blur — нет фокуса / настоящий keydown Escape в окне).
+// Ожидания — design.md §7: потеря захвата режим не трогает никогда (следующий щелчок по canvas — вернуть захват, игре не идёт);
+// потеря полного экрана снимает режим, только если его включил полный экран (и захват — своей просьбой, 'exit').
+describe('lockLost: таблица ветвей (что × кто включил × причина)', () => {
+  type Cause = 'own' | 'esc' | 'blur' | 'keydown';
+  const kinds = ['lock', 'fs'] as const, bys = ['fs', 'button'] as const, causes: Cause[] = ['own', 'esc', 'blur', 'keydown'];
+  for (const kind of kinds) for (const by of bys) for (const cause of causes) {
+    it(`${kind === 'lock' ? 'захват' : 'полный экран'} потерян; режим — ${by === 'fs' ? 'от полного экрана' : 'от кнопки'}; ${cause}`, () => {
+      const s = createPointerLock();
+      if (by === 'fs') lockFsEntered(s); else { lockToggle(s); lockFsEntered(s); }
+      lockAcquired(s, { x: 300, y: 200 }); // число: точка
+      if (cause === 'own') { if (kind === 'fs') lockFsExitRequested(s); else s.own.lock = true; }
+      if (cause === 'keydown') lockEscape(s, T - 10); // число: мс до потери
+      const r = lockLost(s, kind, T, cause !== 'blur');
+      const dropsMode = kind === 'fs' && by === 'fs';
+      // режим и флаги
+      expect(s.wanted).toBe(!dropsMode);
+      expect(s.byFs).toBe(!dropsMode && by === 'fs');
+      expect(r).toBe(dropsMode ? 'exit' : null);
+      expect(s.locked).toBe(kind === 'fs'); // полный экран захват не снимает (его снимает 'exit' → потом своя потеря 'lock')
+      expect(s.own.lock).toBe(dropsMode); // своя просьба снять захват — только от выхода из полного экрана
+      // Escape игре: только Esc браузера (не своя, фокус, keydown нет)
+      expect(escapes(s, T, T + 1000)).toBe(cause === 'esc' ? 1 : 0); // число: секунда
+      // следующий щелчок по canvas: режим остался — вернуть захват (игре не идёт); снят — игре как без захвата
+      if (kind === 'fs' && !dropsMode) lockLost(s, 'lock', T + 2000, false); // число: захват ушёл позже (без фокуса — без Escape)
+      if (dropsMode) lockLost(s, 'lock', T + 2000, true); // своя потеря захвата — без Escape
+      expect(escapes(s, T + 2000, T + 3000)).toBe(0); // число: секунда
+      expect(lockDown(s, 0)).toBe(dropsMode ? 'plain' : 'relock');
+      expect(lockUp(s, 0)).toBe(dropsMode ? 'plain' : 'swallow');
+    });
+  }
+});
