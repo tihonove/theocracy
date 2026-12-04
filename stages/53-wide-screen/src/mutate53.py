@@ -51,6 +51,7 @@ SN, PC = 'src/view/province/scene.ts', 'playwright.config.ts'
 M51 = [['tests/wide-merge51.test.ts']]
 EP = [['E2E', 'wide-present']]
 CFG = [['tests/wide-e2e-configs.test.ts']]
+SL = [['tests/wide-slide-input.test.ts']]  # заход 2: ввод посреди выезда панели на широком кадре (V53-13)
 CLIP = "{ ...win, w: Math.min(win.w, 800 - win.x) }"  # мутант: отсечение окном оригинала (800)
 
 M = [
@@ -454,6 +455,88 @@ M = [
   (MA, 'вывод: при смене размера показанный не сбрасывается — и версия', "        shown = null; shownVersion = -1;", "        shown = null;", MX),
   # ---- кусок 6: playwright.config.ts — dev не берёт wide-*
   (PC, 'dev снова берёт wide-*.spec.ts (без testIgnore)', " testIgnore: /[\\\\/]wide[^\\\\/]*\\.spec\\.ts$/,", "", CFG),
+  # ======== заход 2 (после валидатора, 2026-12-04): пять живых мутаций валидатора (V53-6, 9, 13, 27, 29) — с тестами; затем
+  # враждебный проход по всему диффу (№ 384–): умолчания ?? / ||, else if ↔ if, порядок, атрибуты и CSS play.html, обвязка DOM
+  # main.ts (источники размера, условия режима, обработчики), сочетания (выезд × широкий кадр, окно × широкий, захват × полный экран)
+  (SH, 'V53-13: covered посреди выезда — ?? dx вместо (?? 0) + dx', "panelCovers(pn, ph.panels, x, y, (st.prov?.slide?.off ?? 0) + dx)", "panelCovers(pn, ph.panels, x, y, st.prov?.slide?.off ?? dx)", SL + P),
+  (PL, 'V53-9: lockLost — else if → if (потеря захвата снимает режим полного экрана)', "  else if (s.byFs) { s.wanted = false;", "  if (s.byFs) { s.wanted = false;", LT),
+  (PH, 'V53-6: #page-buttons без hidden (кнопки видны в ?classic)', '<p id="page-buttons" hidden>', '<p id="page-buttons">', E2E),
+  (MA, 'V53-27: кнопки показываются и в классике', "if (web) { game.after(buttons); buttons.hidden = false; }", "game.after(buttons); buttons.hidden = false;", E2E),
+  (MA, 'V53-29: ширина окна — innerWidth (с полосой прокрутки)', "frameFit(document.documentElement.clientWidth, window.innerHeight", "frameFit(window.innerWidth, window.innerHeight", E2E),
+  # ---- shell.ts: сдвиг выезда + dx, слой, окна
+  (SH, 'covered: без выезда (только dx)', "panelCovers(pn, ph.panels, x, y, (st.prov?.slide?.off ?? 0) + dx)", "panelCovers(pn, ph.panels, x, y, dx)", SL + P),
+  (SH, 'регионы панели: без выезда (только dx)', "pc.panels, (s.prov.slide?.off ?? 0) + dx, SCREEN_W + dx)", "pc.panels, dx, SCREEN_W + dx)", SL + ED + P),
+  (SH, 'wideShift: || → && (кадр оригинала — NaN в слое провинции)', "if (fw === undefined || !provinceLayer(s)) return", "if (fw === undefined && !provinceLayer(s)) return", CL + P),
+  (SH, 'Settings: событие со сдвигом dx (не cx)', "settingsWindowInput(s.windows!.settings, shifted(e, wideShift(s).cx),", "settingsWindowInput(s.windows!.settings, shifted(e, wideShift(s).dx),", P),
+  (SH, 'provinceLayer: Province Info — по наличию panels (?. снят)', "!s.prov.panels?.info && !s.team", "!s.prov.panels && !s.team", P + L),
+  (SH, 'provinceLayer: любое окно — слой center (не только итоги боя)', "!s.team && !s.windows?.battleStat;", "!s.team && !s.windows;", P + L),
+  (SH, 'приказ: окно карты без выезда', "      && inMapWindow(e, camWindow(st.prov))) { for (const c of hit?.orders", "      && inMapWindow(e, camWindow({ ...st.prov, slide: undefined }))) { for (const c of hit?.orders", SL + CL + P),
+  (SH, 'постройка: окно карты без выезда', "      && st.prov.viewId !== VIEW_MAP && inMapWindow(e, camWindow(st.prov))) {", "      && st.prov.viewId !== VIEW_MAP && inMapWindow(e, camWindow({ ...st.prov, slide: undefined }))) {", SL + CL + P),
+  # ---- hover-help.ts
+  (HH, 'подсказка: dx = (fw ?? 0) − 800 (умолчание)', "const dx = (s.fw ?? SCREEN_W) - SCREEN_W, cx", "const dx = (s.fw ?? 0) - SCREEN_W, cx", CL + P),
+  (HH, 'подсказка панели: сдвиг без dx (off − dx)', "const win = mapWindow(s.panel, s.slide, s.fw), off = win.x + win.w - SIDE_AT.x;", "const win = mapWindow(s.panel, s.slide, s.fw), off = win.x + win.w - SIDE_AT.x - dx;", SL + P),
+  (HH, 'человек под курсором: окно без выезда', "export function manUnderPointer(s: HelpScreen, p: Pt): Man | null {\n  const win = mapWindow(s.panel, s.slide, s.fw);", "export function manUnderPointer(s: HelpScreen, p: Pt): Man | null {\n  const win = mapWindow(s.panel, undefined, s.fw);", SL + CL + P),
+  (HH, 'подсказка: окно карты/панели без выезда', "const win = mapWindow(s.panel, s.slide, s.fw), off = win.x", "const win = mapWindow(s.panel, undefined, s.fw), off = win.x", SL + CL + P),
+  # ---- cursors.ts, patrol.ts, sound.ts — посреди выезда
+  (CU, 'курсор: окно без выезда', "win = mapWindow(sc.panel, sc.slide, sc.wide?.fw);", "win = mapWindow(sc.panel, undefined, sc.wide?.fw);", SL + CL + P),
+  (PT, 'патруль: команда — окно без выезда', "Command | null {\n  const win = mapWindow(c.panel, c.slide?.off, c.fw);", "Command | null {\n  const win = mapWindow(c.panel, undefined, c.fw);", SL + CL + P),
+  (PT, 'патруль: клетка — окно без ширины кадра и выезда', "export function patrolCell(c: PatrolCam, p: Pt): Pt {\n  const win = mapWindow(c.panel, c.slide?.off, c.fw);", "export function patrolCell(c: PatrolCam, p: Pt): Pt {\n  const win = mapWindow(c.panel, undefined, c.fw);", SL + CL + P),
+  (SO, 'звук: слушатель — окно без выезда', "const w = mapWindow(c.panel, c.slide?.off, c.fw);", "const w = mapWindow(c.panel, undefined, c.fw);", SL + CL + P),
+  # ---- province-input.ts, panels/input.ts — умолчания
+  (PI, 'camWindow: выезд ?? 0 (закрытая панель — окно 640)', "mapWindow(c.panel, c.slide?.off, c.fw);\nconst winOf", "mapWindow(c.panel, c.slide?.off ?? 0, c.fw);\nconst winOf", CL + P),
+  (IN, 'регионы панели: умолчание fw — без отсечки (Infinity)', "off = 0, fw = SCREEN_W): Region[]", "off = 0, fw = Infinity): Region[]", CL + P + ED),
+  # ---- view/province: умолчания и ветки
+  (SC, 'paint: ширина кадра ?? 0 (классика)', "const fw = s.wide?.fw ?? WIN_FULL.w, dx", "const fw = s.wide?.fw ?? 0, dx", CL + P),
+  (SC, 'панель посреди выезда: содержимое панели не рисуется', "  paintSidePanel(t, res);\n  side?.(t);\n", "  paintSidePanel(t, res);\n", P + CL),
+  (PA, 'полоса: dx ?? 1 в классике', "const bar = res.image(TOP_BAR), dx = wide?.dx ?? 0;", "const bar = res.image(TOP_BAR), dx = wide?.dx ?? 1;", CL + P),
+  (PA, 'углы: прочие углы — со сдвигом и в классике (?? 0 → ?? 1)', "barShift(c.x, wide?.dx ?? 0), c.y", "barShift(c.x, wide?.dx ?? 1), c.y", CL + P),
+  # ---- web-mode.ts
+  (WM, 'fitWidth: чётное вверх (ceil)', "Math.floor(w / 2) * 2));", "Math.ceil(w / 2) * 2));", W + E2E),
+  (WM, 'fitWidth: бесконечность (свёрнутое окно) — как NaN', "  if (Number.isNaN(w)) return r.minW;", "  if (!Number.isFinite(w)) return r.minW;", W),
+  # ---- page-keys.ts
+  (PK, 'забранная клавиша запоминается по key, не по code', "  s.held.add(e.code);\n", "  s.held.add(e.key);\n", KT),
+  # ---- pointer-lock.ts
+  (PL, 'начало: своя просьба полного экрана уже стоит', "own: { lock: false, fs: false }", "own: { lock: false, fs: true }", LT),
+  (PL, 'начало: keydown Escape в момент 0', "own: { lock: false, fs: false }, escAt: null", "own: { lock: false, fs: false }, escAt: 0", LT),
+  (PL, 'lockLost: время потери пишется и у своей/без фокуса (дубль глушит следующую)', "  if (s.own[kind]) { s.own[kind] = false; return r; }\n  if (focused", "  s.lossAt ??= now;\n  if (s.own[kind]) { s.own[kind] = false; return r; }\n  if (focused", LT),
+  (PL, 'lockMove: y прижат к x0 (не к 0)', "s.y = Math.min(a.h - 1, Math.max(0, s.y + dy / k));", "s.y = Math.min(a.h - 1, Math.max(a.x0, s.y + dy / k));", LT),
+  (PL, 'lockDown: режим проверяется до захвата (порядок)', "  if (s.locked) return 'virtual';\n  if (!s.wanted) return 'plain';", "  if (!s.wanted) return 'plain';\n  if (s.locked) return 'virtual';", LT),
+  (PL, 'lockToggle: включение под захватом — exit (else-ветка без режима)', "  if (!s.wanted) { s.wanted = true; return 'request'; }\n  s.wanted = false; s.byFs = false;", "  if (!s.wanted) { s.wanted = true; }\n  else { s.wanted = false; s.byFs = false; }\n  if (s.wanted) return 'request';", LT),
+  # ---- session.ts
+  (SE, 'layerCam: || → && (широкая камера снимается в слое провинции)', "return c.fw === undefined || provinceLayer(this.shell) ? c", "return c.fw === undefined && provinceLayer(this.shell) ? c", P),
+  (SE, 'resize к 800: камера сохраняет прежнее fw', "const cam: ProvCam = { ...rest, ...this.camFw(),", "const cam: ProvCam = { ...c, ...this.camFw(),", P + L),
+  (SE, 'syncPointer: || → && (отстала по одной оси — не двигается)', "if (p.x !== this.shell.pointer.x || p.y !== this.shell.pointer.y) this.deliver", "if (p.x !== this.shell.pointer.x && p.y !== this.shell.pointer.y) this.deliver", W + P + SCR),
+  (SE, 'input: keyup — как мышь (сырая точка затирается)', "if (e.kind === 'key' || e.kind === 'keyup') { this.deliver(e); this.relayer(); return; }", "if (e.kind === 'key') { this.deliver(e); this.relayer(); return; }", W + P + SCR),
+  (SE, 'input: заполнитель по сырой x (без сдвига центра)', "    const x = e.x - centerShift(this.fw);\n", "    const x = e.x;\n", W + SCR),
+  (SE, 'resize: без проверки сырой точки (мыши ещё не было)', "    if (this.raw) this.raw = { x: Math.min(w - 1", "    this.raw = { x: Math.min(w - 1", W + P),
+  (SE, 'wideOf: и в классике (wide с fw 800)', "return fw === undefined ? {} : { wide: { fw, chrome: WIDE_CHROME } };", "return { wide: { fw: fw ?? SCREEN_W, chrome: WIDE_CHROME } };", CL + P),
+  (SE, 'подсказка: fw камеры, не слоя (под итогами боя — широкая)', "slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits", "slide: c.slide?.off, fw: c.fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana, mapEdits", P + SCR),
+  (SE, 'charinfo: fw камеры, не слоя', "slide: c.slide?.off, fw: this.layerCam(c).fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana }", "slide: c.slide?.off, fw: c.fw, people: { ...sc.people, pose: combatPose, sight: this.sightOf(sc) }, mana: sc.top.mana }", P + SCR),
+  (SE, 'окно целей над широкой провинцией — прямо в широкий кадр (без черновика)', "paint: windowsOpen(w) || this.missionWins.objectives ? this.viaCenter(f,", "paint: windowsOpen(w) ? this.viaCenter(f,", P + SCR),
+  (SE, 'render: слой — запомненный (layer), не текущий', "    if (this.layoutOf() === 'province') return this.paint(wf);\n", "    if (this.layer === 'province') return this.paint(wf);\n", W + P + SCR),
+  # ---- main.ts: обвязка DOM (e2e)
+  (MA, 'полный экран: высота — innerHeight, не элемента', "fe ? frameFit(fe.clientWidth, fe.clientHeight, app.mode.frame)", "fe ? frameFit(fe.clientWidth, window.innerHeight, app.mode.frame)", EF),
+  (MA, 'полный экран: ширина — документа, не элемента', "fe ? frameFit(fe.clientWidth, fe.clientHeight, app.mode.frame)", "fe ? frameFit(document.documentElement.clientWidth, fe.clientHeight, app.mode.frame)", EF),
+  (MA, 'окно: высота — clientHeight документа, не innerHeight', "frameFit(document.documentElement.clientWidth, window.innerHeight", "frameFit(document.documentElement.clientWidth, document.documentElement.clientHeight", E2E),
+  (MA, 'движение: относительное по режиму (wanted), не по захвату', "...(lk.locked\n    ? lockMove(", "...(lk.wanted\n    ? lockMove(", EF),
+  (MA, 'вход в полный экран: захват просится после requestFullscreen', "    if (lockFsEntered(lk)) requestLock();\n    game.requestFullscreen().catch(() => {});", "    game.requestFullscreen().catch(() => {});\n    if (lockFsEntered(lk)) requestLock();", EF),
+  (MA, 'Alt+Enter забирается и в классике (без if (web))', "    if (web) {\n      const c = pageKeyDown(pk, e);", "    {\n      const c = pageKeyDown(pk, e);", E2E),
+  (MA, 'класс body — всегда web', "  document.body.classList.add(app.modeId);\n", "  document.body.classList.add('web');\n", E2E),
+  (MA, 'захват до первой мыши: курсор в (0, 0), не в середине', "app.rawPointer() ?? { x: app.frameWidth() >> 1, y: SCREEN_H >> 1 }", "app.rawPointer() ?? { x: 0, y: 0 }", EF),
+  (MA, 'точка мыши — по #game, не по canvas', "canvasPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), app.frameWidth()", "canvasPoint(e.clientX, e.clientY, game.getBoundingClientRect(), app.frameWidth()", E2E),
+  (MA, 'pointerlockchange: else if → if (захват тут же «потерян»)', "    else if (lk.locked) lockLost(lk, 'lock', msNow(), document.hasFocus());", "    if (lk.locked) lockLost(lk, 'lock', msNow(), document.hasFocus());", EF),
+  (MA, 'fullscreenchange: else снят (вход — как выход для режима)', "    } else exitLock(lockLost(lk, 'fs', msNow(), document.hasFocus()));", "    }\n    exitLock(lockLost(lk, 'fs', msNow(), document.hasFocus()));", EF),
+  (MA, 'resize: курсор захвата — прибавка 0 (w0 после resize)', "      const w0 = app.frameWidth();\n      app.resize(fit.w);\n", "      app.resize(fit.w);\n      const w0 = app.frameWidth();\n", EF + MX),
+  (MA, 'canvas: только расширяется (условие <)', "      if (canvas.width !== app.frameWidth()) {", "      if (canvas.width < app.frameWidth()) {", E2E),
+  (MA, 'Alt+Enter: выход — по режиму захвата (byFs), не по полному экрану', "    if (document.fullscreenElement) { lockFsExitRequested(lk);", "    if (lk.byFs) { lockFsExitRequested(lk);", EF),
+  # ---- play.html
+  (PH, '#game: высота 100% (не окна) — кадр не по центру высоты', "body.web #game { height: 100vh; display: flex;", "body.web #game { height: 100%; display: flex;", E2E),
+  (PH, '#game во всю высоту и в классике (без body.web)', "  body.web #game { height: 100vh;", "  #game { height: 100vh;", E2E),
+  (PH, 'отступ #wrap веба — и в классике (без body.web)', "  body.web #wrap { padding: 0 0 8px; }", "  #wrap { padding: 0 0 8px; }", E2E),
+  (PL, 'lockLost: выход из полного экрана снимает и режим кнопки (else if по wanted)', "  else if (s.byFs) { s.wanted = false;", "  else if (s.wanted) { s.wanted = false;", LT),
+  (PL, 'lockFsEntered: режим кнопки становится режимом полного экрана (условие по byFs)', "  if (!s.wanted) { s.wanted = true; s.byFs = true; }", "  if (!s.byFs) { s.wanted = true; s.byFs = true; }", LT),
+  (SE, 'клавиша: слой пересчитан до неё, не после (порядок)', "if (e.kind === 'key' || e.kind === 'keyup') { this.deliver(e); this.relayer(); return; }", "if (e.kind === 'key' || e.kind === 'keyup') { this.relayer(); this.deliver(e); return; }", W + P + SCR),
+  (MA, 'страница: первой раскладки нет (только по resize)', "  layout();\n  window.addEventListener('resize'", "  window.addEventListener('resize'", E2E),
 ]
 # эквивалентные: номер → почему
 EQ: dict[int, str] = {

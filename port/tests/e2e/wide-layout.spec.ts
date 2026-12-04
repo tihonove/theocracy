@@ -83,6 +83,10 @@ test('?classic — кадр 800×600, страница как до этапа', 
   expect(await canvasW(page)).toBe(800); // число: то же
   const b = (await page.locator('#screen').boundingBox())!;
   expect([b.width, b.height]).toEqual([800, 600]); // число: CSS прежний
+  // раскладка до этапа: отступ #wrap 8 пикс., canvas сразу под полосой файлов (#game в классике — без своего CSS)
+  const boot = (await page.locator('#boot').boundingBox())!;
+  expect(boot.y).toBe(8); // число: padding #wrap
+  expect(b.y).toBeCloseTo(boot.y + boot.height, 1);
   await page.setViewportSize({ width: 1920, height: 1080 }); // число: окно больше — ничего не меняется
   await page.waitForTimeout(300); // число: мс
   expect(await canvasW(page)).toBe(800); // число: то же

@@ -294,6 +294,8 @@ describe('lockLost: таблица ветвей (что × кто включил
       expect(r).toBe(dropsMode ? 'exit' : null);
       expect(s.locked).toBe(kind === 'fs'); // полный экран захват не снимает (его снимает 'exit' → потом своя потеря 'lock')
       expect(s.own.lock).toBe(dropsMode); // своя просьба снять захват — только от выхода из полного экрана
+      // захват ещё держится (полный экран снят раньше, 'exit' не исполнен) — щелчок под захватом в точке курсора, даже если режим снят
+      if (s.locked) { expect(lockDown(s, 1)).toBe('virtual'); expect(lockUp(s, 1)).toBe('virtual'); }
       // Escape игре: только Esc браузера (не своя, фокус, keydown нет)
       expect(escapes(s, T, T + 1000)).toBe(cause === 'esc' ? 1 : 0); // число: секунда
       // следующий щелчок по canvas: режим остался — вернуть захват (игре не идёт); снят — игре как без захвата

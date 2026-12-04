@@ -10,6 +10,8 @@ import { AppSession } from '../src/app/session.ts';
 import { centerShift } from '../src/app/web-mode.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import type { ProvCam } from '../src/app/shell.ts';
+import { patrolCommandAt } from '../src/app/panels/patrol.ts';
+import { soundListenerOf } from '../src/app/sound.ts';
 
 const files = diskFiles();
 const ENTER = 0x48, SPACE = 0x51; // число: eKeyCode
@@ -66,8 +68,19 @@ describe('W 1066 и 1422: ввод посреди выезда боковой п
             const pm = probe(w, mid(w), x, y), pz = probe(w, closed(w), x, y);
             expect(pm.drag, `W ${W} сдвиг ${off} карта ${x},${y}`).not.toBeNull();
             expect(pm, `W ${W} сдвиг ${off} карта ${x},${y}`).toEqual(pz);
+            // патруль правой кнопкой: та же команда (та же клетка), что при закрытой панели
+            const who = { tribe: 0, province: 25 }; // число: игрок, провинция 25
+            if (y >= 30 && y < 576) expect(patrolCommandAt(mid(w), { x, y }, who), `патруль ${x},${y}`).toEqual(patrolCommandAt(closed(w), { x, y }, who)); // число: окно карты по y
+            if (y >= 30 && y < 576) expect(patrolCommandAt(mid(w), { x, y }, who)).not.toBeNull(); // число: то же
             mapPts++;
           }
+          // над панелью патруля нет (вне окна карты), как у классики
+          expect(patrolCommandAt(mid(w), { x: PANEL_X + off + dx + 5, y }, { tribe: 0, province: 25 })).toBeNull(); // число: внутрь панели
+        }
+        // слушатель звука — окно карты посреди выезда: 640 + сдвиг + dx
+        for (const a of [c, w]) {
+          const l = soundListenerOf({ ...a.shell, prov: mid(a) })!;
+          expect(l.w, `W ${W} сдвиг ${off}`).toBe(PANEL_X + off + (a === w ? dx : 0));
         }
       }
       expect(panelPts).toBeGreaterThan(500); // число: точек над панелью

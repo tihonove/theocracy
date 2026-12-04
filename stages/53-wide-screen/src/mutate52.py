@@ -113,6 +113,30 @@ M = [
   (TC, 'вид клеток сверяется после сдвига (только при сдвиге)', "    if (c.vis !== vis || c.step !== step", "    if ((view.x !== c.view.x || view.y !== c.view.y) && c.vis !== vis || c.step !== step", T),
   # ---- после первого прогона: № 34 поймана только указателем — отдельно чистка выделения
   (SH, 'веб: кадр провинции оболочки без чистки выделения умерших', "  if (st.prov.selectedMen.length) {", "  if (!smooth && st.prov.selectedMen.length) {", UA),
+  # ======== заход 2 этапа 53 (2026-12-04): страховочный проход по правкам этапа 52 (№ 79–) — оси y, знаки, умолчания, порядок
+  (PI, 'прыжок: смена вида не сбрасывает состояние (только камера)', " || sm.viewId !== c.viewId) sm = { ...sm, sub: ZERO,", ") sm = { ...sm, sub: ZERO,", U),
+  (PI, 'dt без прижима снизу (отрицательный dt)', "const dt = Math.min(SCROLL.maxDtUs, Math.max(0, dtUs)), sec", "const dt = Math.min(SCROLL.maxDtUs, dtUs), sec", U),
+  (PI, 'стрелки y: вверх/вниз переставлены', "const ay = axis(up, down, sm.kv.y,", "const ay = axis(down, up, sm.kv.y,", U),
+  (PI, 'остаток y гасит упор по x (ось)', "y: hitY ? 0 : ty - whole(ty) },", "y: hitX ? 0 : ty - whole(ty) },", U),
+  (PI, 'скорость края y гасит упор по x (ось)', "mv: { x: hitX ? 0 : ax.mv, y: hitY ? 0 : ay.mv },", "mv: { x: hitX ? 0 : ax.mv, y: hitX ? 0 : ay.mv },", U),
+  (PI, 'скольжение y гасит упор по x (ось)', "glide: { x: hitX ? 0 : ax.g, y: hitY ? 0 : ay.g }", "glide: { x: hitX ? 0 : ax.g, y: hitX ? 0 : ay.g }", U),
+  (PI, 'целая часть пути x — round (не whole)', "const want = { x: c.view.x + whole(tx),", "const want = { x: c.view.x + Math.round(tx),", U),
+  (PI, 'край у меньшей границы — без масштаба S', "const edge = atMin ? -SCROLL.edgePxPerSec * k :", "const edge = atMin ? -SCROLL.edgePxPerSec :", U),
+  (PI, 'стоп скольжения — без модуля (отрицательное гаснет сразу)', "if (Math.abs(g) < SCROLL.stopGlidePx) g = 0;", "if (g < SCROLL.stopGlidePx) g = 0;", U),
+  (PI, 'стоп стрелок — без модуля', "if (!target && Math.abs(kv) < SCROLL.stopPxPerSec) kv = 0;", "if (!target && kv < SCROLL.stopPxPerSec) kv = 0;", U),
+  (PI, 'стоп края — без модуля', "if (Math.abs(mv) < SCROLL.stopPxPerSec) mv = 0; }", "if (mv < SCROLL.stopPxPerSec) mv = 0; }", U),
+  (PI, 'карта: скорость края не гасится', "smooth: { ...sm, kv: ZERO, mv: ZERO, glide: ZERO } } };", "smooth: { ...sm, kv: ZERO, glide: ZERO } } };", U),
+  (PI, 'карта: скорость стрелок не гасится', "smooth: { ...sm, kv: ZERO, mv: ZERO, glide: ZERO } } };", "smooth: { ...sm, mv: ZERO, glide: ZERO } } };", U),
+  (WM, 'режим без адреса и сборки — классика (умолчание)', "return fallback === 'classic' ? 'classic' : 'web';", "return fallback === 'web' ? 'web' : 'classic';", U),
+  (WM, 'порог шага x — round вместо ceil', "return { x: Math.ceil((SCROLL.arrowsPxPerSec.x + SCROLL.edgePxPerSec) * k),", "return { x: Math.round((SCROLL.arrowsPxPerSec.x + SCROLL.edgePxPerSec) * k),", U),
+  (SH, 'камера едет и под окном построений (без s.team)', "if (!pc || !s.prov || s.windows?.settings || s.team) return s;\n  return { ...s, prov: provSmoothFrame", "if (!pc || !s.prov || s.windows?.settings) return s;\n  return { ...s, prov: provSmoothFrame", UA),
+  (SH, 'камера стоит под любым окном (не только Settings)', "if (!pc || !s.prov || s.windows?.settings || s.team) return s;\n  return { ...s, prov: provSmoothFrame", "if (!pc || !s.prov || s.windows || s.team) return s;\n  return { ...s, prov: provSmoothFrame", UA),
+  (TC, 'кэш и для окна во всю ширину кадра (>= вместо >)', "win.x + win.w > f.width ||", "win.x + win.w >= f.width ||", T),
+  (TC, 'таблицы воды и в дальнем виде', "const tables = water && !far ? water.tables : null,", "const tables = water ? water.tables : null,", T),
+  (TC, 'боковая полоса при dy < 0 — со строки 0 (не −dy)', "const y0 = dy > 0 ? 0 : -dy, h", "const y0 = 0, h", T),
+  (TC, 'маска: зелёный канал — 5 бит (& 0x1f)', "((((col >> 5) & 0x3f) * s) >> 8) << 5", "((((col >> 5) & 0x1f) * s) >> 8) << 5", T),
+  (TC, 'маска: ниже маски — полная яркость (не 1/256)', "const s = (inMy && sx < mw ? mp[sy * mw + sx] : 0) + 1;", "const s = (inMy && sx < mw ? mp[sy * mw + sx] + 1 : 256);", T),
+  (TC, 'сдвиг: k по высоте окна (dy·h)', "const k = dy * c.win.w + dx, n", "const k = dy * c.win.h + dx, n", T),
 ]
 # эквивалентные: номер → почему (доказательство — out/mutations-52.md)
 EQ: dict[int, str] = {
