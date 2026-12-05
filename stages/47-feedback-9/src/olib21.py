@@ -162,7 +162,7 @@ class Mem:
             if not p:
                 continue
             try:
-                b = self.read(p, 0xc8)
+                b = self.read(p, 0xf0)
                 if struct.unpack_from('<I', b, 0xc4)[0] != P:
                     continue
                 if not all_men and b[0xb3] not in (28, 30) and struct.unpack_from('<H', b, 0xe9)[0] != li:

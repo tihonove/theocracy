@@ -26,7 +26,9 @@ from olib21 import *  # noqa
 BASE = WORK / 'base'
 CHAIN1 = MAIN / 'work/7-economy/scenarios/_setup/chain/1.tsg'
 NEWB = (250, 470)                 # место новой постройки консолью (этап 7, act_jewel/act_hosp)
-PLUS_SLAVE = (727, 274)           # «+» раба панели школы (этап 7, ARROW school; этап 50 PLUS 726,273)
+PLUS_SLAVE = (767, 271)           # «+» (pg1) третьей колонки блока cVOBldMIB логова — раб (разведка x21a: щелчок назначает)
+PLUS_DRV = (695, 271)             # «+» первой колонки — погонщик (касты блока логова: 30, 28, 25)
+LAIR_SEL = (252, 458)             # щелчок по логову 629 (33, 103) в виде 2
 MANIFEST = REPO / 'stages/47-feedback-9/out/manifest-oracle21.sha256'
 
 
@@ -194,28 +196,51 @@ def scenario(name, plan):
         s.quit()
 
 
+def select_lair(s, li):
+    s.live(f'click {LAIR_SEL[0]} {LAIR_SEL[1]}', 'sleep 1.2')
+    sel = s.mem.u16(s.mem.u32(CURPROV_ADDR) + 0x40e74)   # выбранная постройка провинции (cVOBldPanel: curProvince + 0x40e74)
+    if sel != li:
+        raise RuntimeError(f'выбрана постройка {sel}, а не логово {li}')
+
+
+def press(s, xy):
+    """Нажатие кнопки панели: навести, кадр фокуса, нажать/отпустить (cVOAButton шлёт сообщение при нажатии)."""
+    s.live(f'move {xy[0]} {xy[1]}', 'sleep 0.3', 'down', 'sleep 0.05', 'up', 'sleep 0.6')
+
+
 def act_slaves(n):
     def act(s, li, lp, meta):
         s.view2()
         select_lair(s, li)
         for _ in range(n):
-            s.live(f'click {PLUS_SLAVE[0]} {PLUS_SLAVE[1]}', 'sleep 0.4')
-        s.live('sleep 0.5')
+            press(s, PLUS_SLAVE)
         L = s.mem.lair(lp)
-        meta['notes'].append(f'после «+» ×{n}: назначено {L["as"]}, внутри {L["inside"]}')
-        s.shot('assigned', park=(400, 560))
+        meta['notes'].append(f'после «+» раба ×{n}: назначено {L["as"]}, внутри {L["inside"]}')
         if L['as'].get(25) != n:
             raise RuntimeError(f'назначено {L["as"]}, ждали {n} рабов')
     act.__name__ = f'slaves{n}'
     return act
 
 
-def select_lair(s, li):
-    raise NotImplementedError   # заполняется по разведке
+def act_driver(s, li, lp, meta):
+    """Готовый погонщик: консоль `man lamadriver 0 1`, затем «+» погонщика в панели логова (свободный, не в здании)."""
+    s.view2()
+    meta['notes'].append({'console': s.console('man lamadriver 0 1', 'created')})
+    select_lair(s, li)
+    press(s, PLUS_DRV)
+    L = s.mem.lair(lp)
+    meta['notes'].append(f'после «+» погонщика: назначено {L["as"]}, внутри {L["inside"]}')
+    if L['as'].get(30) != 1:
+        raise RuntimeError(f'назначено {L["as"]}, ждали погонщика')
 
 
-def add_driver(s, li, lp, meta):
-    raise NotImplementedError   # заполняется по разведке
+PLANS = {   # фазы: ('prov', действие, секунд) / ('realm', суток)
+    'a1': [('prov', act_slaves(1), 15), ('realm', 240), ('prov', None, 15), ('realm', 1150), ('prov', None, 20),
+           ('realm', 300), ('prov', None, 15)],
+    'a10': [('prov', act_slaves(10), 25), ('realm', 1250), ('prov', None, 20), ('realm', 1150), ('prov', None, 20),
+            ('realm', 300), ('prov', None, 15)],
+    'drv': [('prov', act_driver, 15), ('realm', 1150), ('prov', None, 20), ('realm', 300), ('prov', None, 15)],
+}
 
 
 def manifest():
