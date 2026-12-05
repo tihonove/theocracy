@@ -27,7 +27,7 @@ BASE = WORK / 'base'
 CHAIN1 = MAIN / 'work/7-economy/scenarios/_setup/chain/1.tsg'
 NEWB = (250, 470)                 # место новой постройки консолью (этап 7, act_jewel/act_hosp)
 PLUS_SLAVE = (767, 271)           # «+» (pg1) третьей колонки блока cVOBldMIB логова — раб (разведка x21a: щелчок назначает)
-PLUS_DRV = (695, 271)             # «+» первой колонки — погонщик (касты блока логова: 30, 28, 25)
+PLUS_DRV = (685, 271)             # «+» первой колонки — погонщик (касты блока логова: 30, 28, 25; шаг колонок 41 — кадр порта)
 LAIR_SEL = (252, 458)             # щелчок по логову 629 (33, 103) в виде 2
 MANIFEST = REPO / 'stages/47-feedback-9/out/manifest-oracle21.sha256'
 
@@ -154,7 +154,7 @@ def run_province(s, lp, li, act, secs, path, meta):
     return {'enterFrame': f0, 'lastFrame': f1, 'rows': n}
 
 
-def scenario(name, plan):
+def scenario(name, plan, selap=None):
     """plan — список фаз: ('prov', действие|None, секунд) или ('realm', суток). Перед каждой фазой — сохранение
     (NN-<фаза>.tsg: состояние, с которого порт повторит фазу), в конце — end.tsg."""
     out = WORK / name
@@ -164,12 +164,21 @@ def scenario(name, plan):
     shutil.rmtree(tmp.parent, ignore_errors=True)
     tmp.mkdir(parents=True)
     shutil.copyfile(BASE / 'lair.tsg', tmp / 'save00.tsg')
-    s = Session(f'x21-{name}', saves=tmp)
-    meta = {'id': name, 'province': 25, 'phases': [], 'notes': []}
+    if selap:
+        selap_install(selap)
+    try:
+        s = Session(f'x21-{name}', saves=tmp)
+    finally:
+        selap_restore()   # игра прочла selap.txt при старте (до меню) — файл можно вернуть сразу
+    meta = {'id': name, 'province': 25, 'phases': [], 'notes': [], 'selap': selap or {}}
     try:
         s.load(0)
         li, lp = find_lair(s)
         meta['lair'] = li
+        L0 = s.mem.lair(lp)
+        meta['lairStart'] = {k: L0[k] for k in ('learnTimer', 'birthTimer', 'birthPeriod')}
+        if selap and L0['birthPeriod'] != selap.get('LLAIR_LAMA_BIRTH', 100) * 86400:
+            raise RuntimeError(f'selap не подействовал: {meta["lairStart"]}')
         s.pause()
         for k, ph in enumerate(plan):
             stop_check()
@@ -243,6 +252,20 @@ PLANS = {   # фазы: ('prov', действие, секунд) / ('realm', с�
 }
 
 
+# Длинные прогоны (б-сценарии): кукурузы у партии chain/1 хватает на ~177 суток (✅ a1: на 177-е сутки resTotal[0] = 0 — таймер
+# рождения встал), а цепочка с полными сроками — ~1100 суток. Поэтому сроки укорочены подменой selap.txt (решено без человека):
+# LLAIR_LAMA_BIRTH и LAMADRIVER_LEARN_IN_DAYS = 5 — код тот же, порт гоняется с теми же параметрами (port21*.ts читают meta.selap).
+SHORT = {'LLAIR_LAMA_BIRTH': 5, 'LAMADRIVER_LEARN_IN_DAYS': 5}
+SELAP = {'b1': SHORT, 'b10': SHORT, 'bdrv': SHORT}
+PLANS.update({
+    'b1': [('prov', act_slaves(1), 15), ('realm', 12), ('prov', None, 15), ('realm', 62), ('prov', None, 25), ('realm', 22),
+           ('prov', None, 15)],
+    'b10': [('prov', act_slaves(10), 25), ('realm', 57), ('prov', None, 25), ('realm', 62), ('prov', None, 25), ('realm', 22),
+            ('prov', None, 15)],
+    'bdrv': [('prov', act_driver, 20), ('realm', 62), ('prov', None, 25), ('realm', 22), ('prov', None, 15)],
+})
+
+
 def manifest():
     lines = []
     for p in sorted(WORK.rglob('*')):
@@ -258,6 +281,6 @@ if __name__ == '__main__':
         setup()
     elif cmd == 'run':
         for n in sys.argv[2:]:
-            scenario(n, PLANS[n])
+            scenario(n, PLANS[n], SELAP.get(n))
     elif cmd == 'manifest':
         manifest()

@@ -157,7 +157,9 @@ export function animalEmulation(e: EmuCtx, b: Building, sec: number): void {
       if (!master) { b.birthTimer = period - sec % period; return; }
     }
     const inside = b.menInside < roomOf(b.type, e.params) && master.building !== 0;
-    const animal = createMan(e.st, e.p, spec.animal, b.tribe, inside ? VOID_REASON.born : VOID_REASON.fromBuilding, e.ctx);
+    // внутри — cProvince::vslot56: +0xfc не трогает, остаётся от cMan::cMan (FUN_080ad960: 3) ✅ a1 (лама 285: +0xfc = 3);
+    // снаружи — vslot55: +0xfc = 2, +0x100 = логово 📖
+    const animal = createMan(e.st, e.p, spec.animal, b.tribe, inside ? VOID_REASON.none : VOID_REASON.fromBuilding, e.ctx);
     if (inside) putInBuilding(b, animal); else animal.unk100 = b.index;
     addInferior(e.p, b.tribe, master, animal);
     b.birthTimer = period;
