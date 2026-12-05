@@ -27,7 +27,7 @@ BASE = WORK / 'base'
 CHAIN1 = MAIN / 'work/7-economy/scenarios/_setup/chain/1.tsg'
 NEWB = (250, 470)                 # место новой постройки консолью (этап 7, act_jewel/act_hosp)
 PLUS_SLAVE = (767, 271)           # «+» (pg1) третьей колонки блока cVOBldMIB логова — раб (разведка x21a: щелчок назначает)
-PLUS_DRV = (695, 271)             # «+» первой колонки — погонщик (касты блока логова: 30, 28, 25)
+PLUS_DRV = (685, 271)             # «+» первой колонки — погонщик (касты блока логова: 30, 28, 25; шаг колонок 41 — кадр порта)
 LAIR_SEL = (252, 458)             # щелчок по логову 629 (33, 103) в виде 2
 MANIFEST = REPO / 'stages/47-feedback-9/out/manifest-oracle21.sha256'
 
