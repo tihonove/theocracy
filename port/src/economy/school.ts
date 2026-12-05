@@ -116,12 +116,30 @@ function inferiorLimit(caste: number, params: Params): number {
 }
 const OTHER_LIMIT = 0x78; // число: «uVar9 = 0x78» в cAnimalBuilding::vslot15 — предел для прочих каст
 
-/** Подчинённые человека — члены его отряда (tHNode: дети узла) 📖. */
+/** Подчинённые человека — члены его отряда (tHNode: дети узла, список +0x10) 📖. */
 const inferiors = (p: Province, b: Building, m: Man): number =>
   p.men[b.tribe]?.groups.find(g => g.leader === m)?.members.length ?? 0;
 
-/** cAnimalBuilding::vslot15 0x81b9470 📖 education.md «Логова»: без хозяина — таймер полный; есть хозяин и еда животного
- *  в провинции — таймер идёт; на нуле — животное хозяину с местом (сперва из тех, кто внутри). */
+/** Люди провинции по номеру (места здания +0x94 хранят номера). */
+function byIndex(p: Province, tribe: number): Map<number, Man> {
+  const out = new Map<number, Man>();
+  const l = p.men[tribe];
+  if (!l) return out;
+  for (const m of l.singles) out.set(m.index, m);
+  for (const g of l.groups) { out.set(g.leader.index, g.leader); for (const m of g.members) out.set(m.index, m); }
+  return out;
+}
+
+/** cAnimalBuilding::vslot15 0x81b9470 (AnimalBuilding_AssignToMaster) 📖, этап 47 (замечание 21, research-21.md §1.3):
+ *  нет назначенного мастера (AssignedMen[vslot52]) — таймер полный; нет еды животного в провинции (vslot68) — стоит; иначе
+ *  таймер идёт; на нуле — хозяин:
+ *  1) обход мест логова (+0x94) по порядку: каста vslot52 и подчинённых меньше предела — хозяин; полный — приказ «выйти»
+ *     (FUN_080a8b60: userCmd 5 — шов боя leaveOrder) и дальше;
+ *  2) никого — cProvince::vslot64: только список НЕ-командиров (+0x40bb0) — каста vslot52, место работы — логово, не в нём;
+ *     погонщик и хозяин ягуаров — касты-командиры (список +0x40b98), поэтому снаружи хозяина не бывает;
+ *  нет хозяина — таймер = период − остаток mod период. Животное — внутри, если мест хватает (menInside < room) и хозяин в
+ *  каком-то здании (+0xe9 ≠ 0), иначе снаружи (+0xfc = 2, +0x100 = логово); Man_AddInferior; таймер = период.
+ *  Хозяина ищут заново в первый раз за вызов и когда у прежнего подчинённых стало ровно предел. */
 export function animalEmulation(e: EmuCtx, b: Building, sec: number): void {
   const spec = specOf(b.type).animal;
   if (!spec || b.birthTimer === undefined) return;
@@ -129,17 +147,13 @@ export function animalEmulation(e: EmuCtx, b: Building, sec: number): void {
   const masterCaste = educatedCaste(b);
   if (masterCaste === C.none || b.assignedMen[masterCaste] === 0) { b.birthTimer = period; return; }
   if (e.L.total[spec.food] === 0) return;
-  const limit = inferiorLimit(masterCaste, e.params);
-  const hasRoom = (m: Man) => inferiors(e.p, b, m) < limit;
   let master: Man | null = null;
   while (sec !== 0) {
     const k = Math.min(b.birthTimer, sec);
     b.birthTimer -= k; sec -= k;
     if (b.birthTimer !== 0) continue;
-    if (!master || !hasRoom(master)) {
-      const all = [...e.p.men[b.tribe]?.singles ?? [], ...(e.p.men[b.tribe]?.groups.map(g => g.leader) ?? [])];
-      master = all.find(m => m.building === b.index && m.caste === masterCaste && hasRoom(m))
-        ?? all.find(m => m.workBuilding === b.index && m.caste === masterCaste && m.building !== b.index && hasRoom(m)) ?? null;
+    if (!master || inferiors(e.p, b, master) === inferiorLimit(master.caste, e.params)) {
+      master = findMaster(e, b, masterCaste);
       if (!master) { b.birthTimer = period - sec % period; return; }
     }
     const inside = b.menInside < roomOf(b.type, e.params) && master.building !== 0;
@@ -148,6 +162,22 @@ export function animalEmulation(e: EmuCtx, b: Building, sec: number): void {
     addInferior(e.p, b.tribe, master, animal);
     b.birthTimer = period;
   }
+}
+
+/** Поиск хозяина животного (часть cAnimalBuilding::vslot15 и cProvince::vslot64 0x81d43d0) 📖 — см. animalEmulation. */
+function findMaster(e: EmuCtx, b: Building, caste: number): Man | null {
+  const men = byIndex(e.p, b.tribe);
+  for (const idx of b.workers) {
+    const m = idx ? men.get(idx) : undefined;
+    if (!m || m.caste !== caste) continue;
+    if (inferiors(e.p, b, m) < inferiorLimit(m.caste, e.params)) return m;
+    e.ctx.battleOps?.(e.st, e.index)?.leaveOrder(m); // FUN_080a8b60(хозяин): userCmd 5 «выйти» — исполнит кадр провинции
+  }
+  for (const m of e.p.men[b.tribe]?.singles ?? []) { // vslot64: только не-командиры (IS_LEADER_CASTE = 0)
+    if (m.caste !== caste || m.workBuilding !== b.index || m.building === b.index || !alive(m)) continue;
+    if (inferiors(e.p, b, m) < inferiorLimit(m.caste, e.params)) return m;
+  }
+  return null;
 }
 
 /** Man_AddInferior 0x80a7470: животное — в отряд хозяина. Одиночка-хозяин становится лидером отряда ❓ (как список

@@ -176,11 +176,15 @@ export function learnTimeOf(type: number, caste: number, p: Params, daySeconds: 
 }
 
 /** Каста мастера (vslot20 «+0x58»): добывающие — masterCaste (+0x17c), шахты — шахтёр (20), пирамиды — изучаемая каста,
- *  остальные — 42 ('*', нет) 📖 (cProdBuilding/cMineBuilding/cPyramidBuilding::vslot20). */
+ *  логова — погонщик (cBld_Lamal::vslot20 0x82841d0 → 0x1e) / хозяин ягуаров (cBld_Jaguarlair::vslot20 0x8281d80 → 0x1d),
+ *  остальные — 42 ('*', нет) 📖 (cProdBuilding/cMineBuilding/cPyramidBuilding::vslot20). У логова по ней AssignMan
+ *  (cBuilding::vslot9 0x81b5ca0) назначает обученного погонщика (School vslot13 → cProvince::vslot60) и готового («+» панели):
+ *  этап 47, замечание 21 ✅ запись x21a (раб 1279 → погонщик, AssignedMen {30: 1}). */
 export function masterCasteOf(b: Building): number {
   const s = specOf(b.type);
   if (s.prod) return s.prod.master;
   if (s.kind === 'pyramid') return b.school?.educatedCaste ?? C.none;
+  if (s.animal) return s.animal.master;
   return C.none;
 }
 
