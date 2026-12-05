@@ -11,13 +11,18 @@ import json, sys
 from pathlib import Path
 
 
+WORKERS = (25, 29, 30)  # касты cWorker с полем +0x20c, нужные здесь
+
+
 def rows(p):
     return {r['d']: r for r in map(json.loads, open(p))} if p.exists() else None
 
 
 def key(r):
     L = r['lair']
-    men = tuple(sorted((int(i), v['caste'], v['building'], v['leader'], v['work']) for i, v in r['men'].items()
+    # место работы (+0x20c) — только у cWorker (раб, погонщик, хозяин ягуаров); у ламы эталон читает чужое поле
+    men = tuple(sorted((int(i), v['caste'], v['building'], v['leader'], v['work'] if v['caste'] in WORKERS else 0,
+                        v.get('reason')) for i, v in r['men'].items()
                        if v.get('hp', 1) > 0 and v.get('tribe', 0) == 0))
     return (L['inside'], tuple(x for x in L['slots'] if x), tuple(sorted((int(k), v) for k, v in L['as'].items())), men,
             L['learnTimer'], L['birthTimer'])
