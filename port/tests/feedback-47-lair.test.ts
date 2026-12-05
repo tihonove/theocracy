@@ -67,7 +67,7 @@ describe('замечание 21: логово лам (cBld_Lamal)', () => {
     days(s, P.LLAIR_LAMA_BIRTH - 1, ctx);
     expect(squad(p, d)).toEqual([]);
     days(s, 1, ctx);
-    expect(squad(p, d).map(m => [m.caste, m.building])).toEqual([[C.Lama, b.index]]);
+    expect(squad(p, d).map(m => [m.caste, m.building, m.voidPosReason])).toEqual([[C.Lama, b.index, 3]]); // число: +0xfc = 3 ✅ a1
     days(s, P.LLAIR_LAMA_BIRTH * (P.LAMADRIVER_INFERIORS - 1), ctx);
     const sq = squad(p, d);
     expect(sq.length).toBe(P.LAMADRIVER_INFERIORS);
