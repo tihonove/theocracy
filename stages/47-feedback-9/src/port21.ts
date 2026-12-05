@@ -7,11 +7,14 @@ import { join } from 'node:path';
 import { loadGame, type Building, type GameState, type Man, type Province } from '../../../port/src/core/index.ts';
 import { runDays, selapParams } from '../../../port/tests/lib/economy-oracle.ts';
 import { recount } from '../../../port/src/economy/stock.ts';
+import { fromPatchedSelap } from '../../../port/tests/lib/economy.ts';
 
 const dir = process.argv[2]!;
 const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as {
-  province: number; lair: number; phases: { kind: string; save: string; from?: number; to?: number }[];
+  province: number; lair: number; phases: { kind: string; save: string; from?: number; to?: number }[]; selap?: Record<string, number>;
 };
+// подмена selap.txt у эталона (б-сценарии: укороченные сроки) — те же параметры у порта
+const params = meta.selap && Object.keys(meta.selap).length ? fromPatchedSelap(meta.selap as never) : selapParams();
 const HOME = meta.province, LAIR = meta.lair;
 const KEEP = new Set([28, 30]); // число: касты лама, погонщик — как snap() эталона
 
@@ -33,7 +36,7 @@ function snap(s: GameState, p: Province): unknown {
   return {
     lair: { index: b.index, inside: b.menInside, slots: b.workers, as, learnTimer: b.school?.learnTimer, edu: b.school?.educatedCaste,
       birthTimer: b.birthTimer },
-    res: recount(s.save.game, p, selapParams()).total.slice(0, 7), men, // число: 7 ресурсов resTotal
+    res: recount(s.save.game, p, params).total.slice(0, 7), men, // число: 7 ресурсов resTotal
   };
 }
 
@@ -46,7 +49,7 @@ meta.phases.forEach((ph, k) => {
   if (s.save.game.realm.day !== ph.from) console.log(`фаза ${k}: день сохранения ${s.save.game.realm.day}, эталон пустил с ${ph.from}`);
   const out: string[] = [JSON.stringify({ d: s.save.game.realm.day, ...(snap(s, P()) as object) })];
   while (s.save.game.realm.day < ph.to) {
-    runDays(s, s.save.game.realm.day + 1);
+    runDays(s, s.save.game.realm.day + 1, params);
     out.push(JSON.stringify({ d: s.save.game.realm.day, ...(snap(s, P()) as object) }));
   }
   const o = join(dir, `port-${String(k).padStart(2, '0')}-realm.jsonl`);

@@ -12,10 +12,12 @@ import { PLAY_MODULES, REGISTRY } from '../../../port/src/registry.ts';
 import { createMan } from '../../../port/src/economy/men.ts';
 import { click, key, OWN_PROVINCE_AT } from '../../../port/tests/lib/port-saves.ts';
 import type { Building, Man, Province } from '../../../port/src/core/index.ts';
+import type { GameFiles } from '../../../port/src/platform/files.ts';
+import { patchedSelap } from '../../../port/tests/lib/economy.ts';
 
 const dir = process.argv[2]!;
 const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as {
-  province: number; lair: number; phases: { kind: string; save: string; act?: string | null; enterFrame?: number; lastFrame?: number }[];
+  selap?: Record<string, number>; province: number; lair: number; phases: { kind: string; save: string; act?: string | null; enterFrame?: number; lastFrame?: number }[];
 };
 const HOME = meta.province, LAIR = meta.lair;
 const FRAME_US = 83_334; // число: кадр провинции, мкс (core/time.ts PROVINCE_FRAME_US)
@@ -42,7 +44,12 @@ function snap(p: Province): unknown {
     edu: b.school?.educatedCaste, birthTimer: b.birthTimer }, men };
 }
 
-const files = diskFiles();
+// подмена selap.txt у эталона (б-сценарии) — те же байты у порта
+const disk = diskFiles();
+const SELAP = 'data/selap.txt';
+const patched = meta.selap && Object.keys(meta.selap).length ? patchedSelap(meta.selap as never) : null;
+const files: GameFiles = patched ? { origin: disk.origin, list: () => disk.list(), has: p => disk.has(p),
+  read: async p => (p.toLowerCase() === SELAP ? patched : disk.read(p)) } : disk;
 for (const [k, ph] of meta.phases.entries()) {
   if (ph.kind !== 'prov' || ph.enterFrame === undefined || ph.lastFrame === undefined) continue;
   const f = join(dir, ph.save);
