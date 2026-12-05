@@ -7,6 +7,7 @@
 //   п. 13б: лаборатория built/fb39b-farm-inside → .tsg → Load → 25 → щелчок по ферме → кнопка выхода всех (667, 545):
 //           все вышли и сняты с работы, выделение людей пусто (✅ b39-plus3). node-двойник — tests/feedback-39b.test.ts.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { entered, pollFrames, settled, slid, untilFrames } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const SCHOOL1 = 19, SLAVE = 25; // число: тип School1, каста раба
@@ -151,6 +152,7 @@ async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1
 }
 
@@ -162,7 +164,8 @@ test('п. 13б: кнопка выхода всех на ферме — все в
   await expect.poll(async () => screen(page).getAttribute('data-screen'), { timeout: 30_000 }).toMatch(/realm|game/);
   if (await screen(page).getAttribute('data-screen') === 'realm') await clickAt(page, 421, 352, 'right');
   await expect(screen(page)).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
-  await page.waitForTimeout(1500);
+  await entered(page, 25); // этап 54: data-screen=game ставится до входа ядра — до входа shell.prov = null (farm() падал TypeError)
+  await untilFrames(page, 18); // прежние 1500 мс
   const FARM1 = 0; // число: тип Farm1
   const farm = () => page.evaluate(() => {
     const t = (window as never as { theo: { shell: { prov: { view: { x: number; y: number } } }; game: { state: { save: { game: { realm: { provinces: { items: { buildings: { index: number; type: number; x: number; y: number; workers: number[] }[] }[] } } } } } } } }).theo;
@@ -182,14 +185,15 @@ test('п. 13б: кнопка выхода всех на ферме — все в
     f0 = await farm();
   }
   await clickAt(page, f0.sx, f0.sy);
-  await expect.poll(async () => (await look(page, FARM1)).bld).toBe(f0.index);
-  await page.waitForTimeout(1200); // выезд боковой панели
+  // выбор здания — трубой, в начале следующего кадра провинции; предел — прежние 5 с × 12 кадров
+  expect(await pollFrames(page, async () => (await look(page, FARM1)).bld, v => v === f0.index, { what: 'ферма выделена', frames: 60 })).toBe(f0.index);
+  await slid(page); // выезд боковой панели (11 кадров провинции)
   await info.attach('1-farm', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   const inside = await page.evaluate(i => (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: { buildings: { index: number; workers: number[] }[] }[] } } } } } } } }).theo
     .game.state.save.game.realm.provinces.items[25].buildings.find(x => x.index === i)!.workers.slice(), f0.index);
   await clickAt(page, LEAVE_ALL.x, LEAVE_ALL.y); // tkhg
-  await expect.poll(async () => (await page.evaluate(i => (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: { buildings: { index: number; workers: number[] }[] }[] } } } } } } } }).theo
-    .game.state.save.game.realm.provinces.items[25].buildings.find(x => x.index === i)!.workers.length, f0.index)), { timeout: 10_000 }).toBe(0);
+  expect(await pollFrames(page, async () => (await page.evaluate(i => (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: { buildings: { index: number; workers: number[] }[] }[] } } } } } } } }).theo
+    .game.state.save.game.realm.provinces.items[25].buildings.find(x => x.index === i)!.workers.length, f0.index)), v => v === 0, { what: 'tkhg: все вышли', frames: 120 })).toBe(0); // предел — прежние 10 с × 12
   const s = await look(page, FARM1);
   for (const i of inside) expect(s.men.find(m => m.index === i)).toMatchObject({ building: 0, work: 0 });
   expect(s.sel).toEqual([]); // ✅ b39-plus3: выделение до и после — пусто
