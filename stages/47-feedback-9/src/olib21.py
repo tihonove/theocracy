@@ -68,6 +68,46 @@ def find_game_pid():
     return None
 
 
+# ---------------------------------------------------------------- selap.txt (приём этапов 7/24/32: подмена на время старта,
+# только под блокировкой эталона; после — жёсткая ссылка на install/data/selap.txt)
+INSTALL_SELAP = MAIN / 'work/0-oracle/install/data/selap.txt'
+CHROOT_SELAP = CHROOT / 'usr/games/theocracy_base/data/selap.txt'
+_K1, _K2 = b'theocracy sux', b'mutant technology'
+
+
+def selap_xor(b):
+    return bytes(c ^ _K1[i % 13] ^ _K2[i % 17] for i, c in enumerate(b))
+
+
+def selap_patch(changes):
+    raw = INSTALL_SELAP.read_bytes()
+    assert raw[:7] == b'RSA4096'
+    txt = selap_xor(raw[7:]).decode('latin1')
+    for k, v in changes.items():
+        txt, n = re.subn(rf'(?m)^{k}=[^\r\n]*', f'{k}={v}', txt)
+        assert n == 1, k
+    return b'RSA4096' + selap_xor(txt.encode('latin1'))
+
+
+def selap_install(changes):
+    data = selap_patch(changes)
+    os.unlink(CHROOT_SELAP)
+    CHROOT_SELAP.write_bytes(data)
+    log(f'selap.txt в chroot подменён: {changes}')
+
+
+def selap_restore():
+    try:
+        if os.stat(CHROOT_SELAP).st_ino == os.stat(INSTALL_SELAP).st_ino:
+            return
+    except FileNotFoundError:
+        pass
+    if os.path.lexists(CHROOT_SELAP):
+        os.unlink(CHROOT_SELAP)
+    os.link(INSTALL_SELAP, CHROOT_SELAP)
+    log('selap.txt в chroot восстановлен (жёсткая ссылка на install/data/selap.txt)')
+
+
 class Mem:
     def __init__(self, pid):
         self.pid = pid
