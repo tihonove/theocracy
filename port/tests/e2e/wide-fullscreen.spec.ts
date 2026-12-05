@@ -306,3 +306,52 @@ test('курсор захвата — с настоящей точки мыши 
   expect(Math.abs(raw.x - 133 - 321) + Math.abs(raw.y - 123)).toBeLessThanOrEqual(2); // число: точка мыши (округление масштаба)
   expect([l.held, l.point]).toEqual([true, raw]);
 });
+
+test('захват до первой мыши — курсор в середине кадра; режим от кнопки, затем Alt+Enter: второй Alt+Enter выходит из полного экрана (заход 2)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 }); // число: окно, W 1066
+  // до захвата мышь игре не идёт: headless при смене раскладки полного экрана шлёт движение из угла страницы (0, 0) —
+  // слушатель ставится до main.ts и глушит движения до захвата
+  // (по флагу «main.ts уже обработал захват»: pointerLockElement ставится раньше, чем приходит pointerlockchange)
+  await page.addInitScript(() => {
+    let seen = false;
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) setTimeout(() => { seen = true; }, 0); });
+    window.addEventListener('mousemove', e => { if (!seen) e.stopImmediatePropagation(); }, true);
+  });
+  await open(page);
+  const fs = () => page.evaluate(() => document.fullscreenElement?.id ?? null);
+  // мышь страницы ещё ни разу не двигалась; захват — вместе с полным экраном от Alt+Enter (жест клавиатуры)
+  expect(await page.evaluate(() => (window as never as { theo: { rawPointer(): Pt | null } }).theo.rawPointer())).toBeNull();
+  // точка курсора — в сам момент захвата (слушатель страницы после слушателя main.ts; потом headless шлёт свои движения)
+  await page.evaluate(() => {
+    const w = window as never as { __theo: { lock(): Lock }; __at: { point: Pt; w: number } | null };
+    w.__at = null;
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && !w.__at) w.__at = { point: { ...w.__theo.lock().point }, w: (document.getElementById('screen') as HTMLCanvasElement).width }; });
+  });
+  await page.keyboard.press('Alt+Enter');
+  await expect.poll(async () => (await lock(page)).locked).toBe(true);
+  await expect.poll(fs).toBe('game');
+  const at = await page.evaluate(() => (window as never as { __at: { point: Pt; w: number } }).__at);
+  expect(at.point).toEqual({ x: at.w >> 1, y: 300 }); // число: середина кадра — W >> 1, 600 >> 1
+  await page.keyboard.press('Alt+Enter');
+  await expect.poll(fs).toBeNull();
+  await expect.poll(async () => (await lock(page)).wanted).toBe(false);
+  // режим включён кнопкой (byFs нет); Alt+Enter — полный экран
+  await page.waitForTimeout(1200); // число: Chromium отклоняет повторный захват сразу после выхода
+  await lockButton(page);
+  await expect.poll(async () => (await lock(page)).locked).toBe(true);
+  await page.keyboard.press('Alt+Enter');
+  await expect.poll(fs).toBe('game');
+  expect((await lock(page)).byFs).toBe(false);
+  // второй Alt+Enter — выход по самому полному экрану, а не по тому, кто включил режим
+  await page.keyboard.press('Alt+Enter');
+  await expect.poll(fs).toBeNull();
+  expect((await lock(page)).wanted).toBe(true); // режим кнопки остаётся
+});
+
+test('кнопка полного экрана отдаёт фокус сразу в обработчике щелчка (Enter и пробел — игре; заход 2)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 }); // число: окно
+  await open(page);
+  // фокус на кнопке и щелчок без жеста (полный экран браузер не даст — проверяется только фокус, синхронно после обработчика)
+  const id = await page.evaluate(() => { const b = document.getElementById('btn-fs')!; b.focus(); b.click(); return document.activeElement?.id ?? ''; });
+  expect(id).not.toBe('btn-fs');
+});
