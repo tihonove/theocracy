@@ -115,7 +115,9 @@ export const GROUP_NOT_ALL = 'cSelectedMen::Group: не все вступили 
  *  или без работы (vslot59/vslot58 = 0) и не внутри постройки (+0xe9 = 0) — нашёл: труба 0x1d (назначить); нет —
  *  warning_noman2assign. Порт: одиночки игрока ❓ (обход отрядов перед ними — FUN_080e1f70 ранее — не разобран). */
 export function noManToAssign(p: Province, tribe: number, caste: number): boolean {
-  return !(p.men[tribe]?.singles ?? []).some(m => alive(m) && m.casteField === caste && (!isWorker(m) || !m.workBuilding) && !m.building);
+  const l = p.men[tribe]; // cVOBldMIB::Notify: командиры (+0x40b98), затем не-командиры (+0x40bb0) — этап 47
+  return ![...(l?.groups.map(g => g.leader) ?? []), ...(l?.singles ?? [])]
+    .some(m => alive(m) && m.casteField === caste && (!isWorker(m) || !m.workBuilding) && !m.building);
 }
 
 /** FUN_081c0d60 (приказ выделенным «в постройку», труба FUN_081de5d0): мест (+0xaa) меньше, чем людей внутри (+0x90/+0x94) и

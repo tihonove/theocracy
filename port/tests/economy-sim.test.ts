@@ -5,7 +5,7 @@ import { addDays, menOf, type GameState, type Params } from '../src/core/index.t
 import {
   addToStores, assignWorkers, C, createMan, cloneAsCaste, daysLeft, demolish, emulateProvince, finishInOf, insideOf, limitOf,
   monthlyOf, newBuilding, provinceRate, provincesPass, R, recount, schoolLevel, setEducatedType, storeFreeSpace, subFromStores,
-  subResource, workersPanel, depositMaxOf, hasGovernor, buyGovernor, setJobWeight, MSG, dietOf, teachesForever,
+  subResource, workersPanel, depositMaxOf, hasGovernor, buyGovernor, setJobWeight, MSG, dietOf, teachesForever, putInBuilding,
 } from '../src/economy/index.ts';
 import { consoleMan, ctxOf, first, hall, hallIndex, selap, start, typeId, withParams, type TestCtx } from './lib/economy.ts';
 
@@ -262,16 +262,16 @@ describe('обучение (education.md)', () => {
     expect(p.men[0].singles.at(-1)).toBe(clone); // FUN_081d7c50: в конец одиночек
     expect([clone.index, mem.doing]).toEqual([idx, 10]);
   });
-  it('логово лам: погонщик и кукуруза — лама через 100 суток к погонщику; без хозяина таймер полный', () => {
+  it('логово лам: погонщик и кукуруза — лама через 100 суток к погонщику внутри; без хозяина таймер полный', () => {
     const s = start(), p = hall(s), lair = built(s, 'Lamal'), ctx = ctxOf(s);
     expect(lair.birthTimer).toBe(100 * 86400);
     days(s, 5, ctx);
     expect(lair.birthTimer).toBe(100 * 86400);
-    const drv = consoleMan(s, p, 'LamaDriver');
+    const drv = createMan(s, p, C.LamaDriver, 0, 0, ctx); // каста-командир — в список командиров (FUN_081d7c50)
     lair.school!.educatedCaste = C.LamaDriver;
     assignWorkers(p, lair, C.LamaDriver, 1, P);
-    expect(lair.assignedMen[C.LamaDriver]).toBe(0); // мастер у логова — '*' (vslot20): назначить нельзя
-    drv.workBuilding = lair.index; lair.assignedMen[C.LamaDriver] = 1;
+    expect(lair.assignedMen[C.LamaDriver]).toBe(1); // мастер логова (cBld_Lamal::vslot20) — погонщик: назначается (этап 47)
+    putInBuilding(lair, drv); // лама родится только у погонщика внутри (vslot15, research-21.md §1.3)
     days(s, 100, ctx);
     const g = p.men[0].groups.find(x => x.leader === drv);
     expect(g?.members.map(m => m.caste)).toEqual([C.Lama]);

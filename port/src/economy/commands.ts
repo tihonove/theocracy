@@ -113,8 +113,11 @@ const RUINS = 3; // число: стадия «развалины» (Building_De
 export function assignWorkers(p: Province, b: Building, caste: number, count: number, params: Params): number {
   const now = assignedTo(p, b, caste);
   for (let i = now.length - 1; i >= count && i >= 0; i--) unassign(p, now[i]);
+  // кандидаты — как cVOBldMIB::Notify 0x80e1f70: сперва список командиров племени (+0x40b98: погонщик, хозяин ягуаров —
+  // касты-командиры), затем не-командиров (+0x40bb0) 📖; этап 47 (замечание 21): готовый погонщик «+» логова
+  const l = p.men[b.tribe];
   if (now.length < count)
-    for (const m of [...p.men[b.tribe]?.singles ?? []]) {
+    for (const m of [...(l?.groups.map(g => g.leader) ?? []), ...(l?.singles ?? [])]) {
       if (b.assignedMen[caste] >= count) break;
       if (m.caste !== caste || !alive(m) || !isWorker(m) || m.workBuilding !== 0) continue;
       if (!assign(p, m, b, params)) break;
