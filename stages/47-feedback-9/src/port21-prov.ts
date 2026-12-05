@@ -59,7 +59,9 @@ for (const [k, ph] of meta.phases.entries()) {
   // действие фазы — то, что у эталона сделали мышью (oracle21.py act_*)
   const act = ph.act ?? '';
   const n = /^slaves(\d+)$/.exec(act);
-  if (n) for (let i = 0; i < Number(n[1]); i++) send({ type: 'assignMen', caste: SLAVE, add: true });
+  // «+» cVOBldMIB → panelCommand → assignWorkers {count: назначено + 1, stop} (app/economy-panels.ts)
+  const plus = (caste: number) => send({ type: 'assignWorkers', caste, count: P().buildings.find(b => b.index === LAIR)!.assignedMen[caste] + 1, stop: true });
+  if (n) for (let i = 0; i < Number(n[1]); i++) { plus(SLAVE); app.tick(0); }
   if (act === 'act_driver') {
     // консоль эталона `man lamadriver 0 1` — номер и место берём из записи (подмостки, не логика порта)
     const o = JSON.parse(readFileSync(join(dir, `${String(k).padStart(2, '0')}-prov.jsonl`), 'utf8').split('\n').filter(Boolean).at(-1)!);
@@ -68,7 +70,7 @@ for (const [k, ph] of meta.phases.entries()) {
       const m = createMan(st, P(), DRIVER, 0, 0, app.game!.ctx as never);
       m.index = Number(drv[0]); m.x = drv[1].x; m.y = drv[1].y;
     }
-    send({ type: 'assignMen', caste: DRIVER, add: true });
+    plus(DRIVER); app.tick(0);
   }
   const out: string[] = [];
   const frames = ph.lastFrame - ph.enterFrame;

@@ -19,7 +19,8 @@ def key(r):
     L = r['lair']
     men = tuple(sorted((int(i), v['caste'], v['building'], v['leader'], v['work']) for i, v in r['men'].items()
                        if v.get('hp', 1) > 0 and v.get('tribe', 0) == 0))
-    return (L['inside'], tuple(x for x in L['slots'] if x), tuple(sorted((int(k), v) for k, v in L['as'].items())), men)
+    return (L['inside'], tuple(x for x in L['slots'] if x), tuple(sorted((int(k), v) for k, v in L['as'].items())), men,
+            L['learnTimer'], L['birthTimer'])
 
 
 def show(r):
@@ -39,7 +40,7 @@ def show(r):
 def events(R):
     out, prev = [], None
     for d in sorted(R):
-        k = key(R[d])
+        k = key(R[d])[:4]
         if k != prev:
             out.append((d, k, show(R[d])))
         prev = k
