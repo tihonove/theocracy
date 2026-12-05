@@ -62,5 +62,5 @@ test('вход отрядом в провинцию ИИ → бой (все мо
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
   await expect(page.locator('#state')).toContainText('провинция 31');
   await expect.poll(() => page.evaluate(() => (window as never as { theo: G }).theo.log.some(e => e.type === 'manHit')), { timeout: 180_000 }).toBe(true);
-  expect(errors.filter(e => !e.includes('ERR_INSUFFICIENT_RESOURCES'))).toEqual([]);
+  expect(errors).toEqual([]); // этап 54: фильтр ERR_INSUFFICIENT_RESOURCES снят — после правки Resources.load (кр. 7) отказов нет
 });
