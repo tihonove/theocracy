@@ -417,10 +417,15 @@ export function sendToCell(_st: GameState, _province: number, m: Man, cell: { x:
   w.goal = { x: cell.x, y: cell.y }; w.order = true;
 }
 
+/** Работники (cWorker) списка: командиры-работники (погонщик 0x1e, хозяин ягуаров 0x1d — касты-командиры с полем +0x20c, список
+ *  +0x40b98), затем одиночки (+0x40bb0) 📖; порядок списков в кадре ❓. Этап 47 (замечание 21): без командиров готовый
+ *  погонщик после «+» не шёл в логово. */
+const workersOf = (l: Province['men'][number]): Man[] => [...l.groups.map(g => g.leader).filter(isWorker), ...l.singles];
+
 /** Кадр людей экономики открытой провинции: работники (cWorker) всех племён, живые и на карте или в здании 📖. */
 export function workersFrame(st: GameState, province: number, ctx: SimContext): void {
   const p = st.save.game.realm.provinces.items[province];
-  for (const l of p.men) for (const m of l.singles) {
+  for (const l of p.men) for (const m of workersOf(l)) {
     if (!alive(m) || !isWorker(m) || (m.x === NO_POS && m.building === 0)) continue;
     if (ctx.manOrdered?.(m)) continue; // идёт по приказу (шов ядра, этап 8): его ведёт модуль боя
     manFrame(st, province, p, m, ctx);
@@ -436,7 +441,7 @@ export function buildingsCarriersFrame(st: GameState, province: number, ctx: Sim
 /** Вход в провинцию: живые поля людей и зданий — заново (у оригинала конструктор/ChangeToEmuMode сбрасывает команды рабов,
  *  источники ищет Place) 📖. */
 export function resetWork(p: Province): void {
-  for (const l of p.men) for (const m of l.singles) delete m.work;
+  for (const l of p.men) for (const m of workersOf(l)) delete m.work;
   for (const b of p.buildings) b.work = findNearestSources(p, b);
 }
 

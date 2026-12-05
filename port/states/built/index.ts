@@ -55,6 +55,7 @@ import { FB39B_STATES } from './feedback-39b.ts';
 import { FB39C_STATES } from './feedback-39c.ts';
 import { FB50_STATES } from './feedback-50.ts';
 import { FB38B_STATES } from './feedback-38b.ts';
+import { FB47_STATES } from './feedback-47.ts';
 import { TAILS3_STATES } from './tails3.ts';
 import { SOUND40_STATES } from './sound-40.ts';
 import { TAILS3_MAGIC_STATES } from './tails3-magic.ts';
@@ -382,6 +383,7 @@ export const BUILT_STATES: readonly BuiltState[] = [
   ...TAILS3_STATES, // этап 40, кусок В: states/built/tails3.ts (прокрутки списков отрядов и окна TeamHandler, рабы для «−» касты)
   ...SOUND40_STATES, // этап 40, кусок А: states/built/sound-40.ts (звуки оболочки; сценарии звука — SOUND40_SCRIPTS)
   ...TAILS3_MAGIC_STATES, // этап 40, кусок Г: states/built/tails3-magic.ts (заклинание правой кнопкой в дальнем виде)
+  ...FB47_STATES, // этап 47, замечание 21: states/built/feedback-47.ts (логово лам: обучение погонщика, ламы, полный — «выйти»)
   ...FB38B_STATES, // этап 38, строка 20: states/built/feedback-38b.ts (стройка школы — зажать «+»/«−» раба: автоповтор по кадрам)
   ...FB39B_STATES, // этап 39, Б: states/built/feedback-39b.ts (палатка при смене владельца — 10; носильщики; выход всех)
   ...VERIFY41G_STATES, // этап 41, кусок Г: states/built/verify-41g.ts (чужие постройки у стройки — кольцо засветки; М11 — ключ у чужого)
