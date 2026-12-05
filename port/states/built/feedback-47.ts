@@ -115,6 +115,14 @@ export const FB47_STATES: readonly BuiltState[] = [
     build: (s, env) => new Run(s, env).slaves(FB47_SLAVES).done,
   },
   {
+    id: 'fb47-lair-free-driver',
+    title: 'Логово лам и свободный готовый погонщик (не назначен), Realm: «+» погонщика (замечание 21)',
+    description: 'Как fb47-lair, плюс готовый погонщик (консоль man lamadriver 0 1 — объект ядра, без места: при входе встаёт ' +
+      'как все), никуда не назначен. В провинции: щелчок по логову → «+» погонщика (695, 271) — назначен (cVOBldMIB::Notify: ' +
+      'сперва командиры), идёт в логово; в Realm — лама каждые 100 сут 📖 (сценарий drv эталона). ' + look,
+    build(s, env) { const run = new Run(s, env); run.man(DRIVER); return run.done; },
+  },
+  {
     id: 'fb47-lair-driver',
     title: 'Логово лам, готовый погонщик внутри, Realm: лама каждые LLAIR_LAMA_BIRTH суток (замечание 21)',
     description: 'Как fb47-lair, готовый погонщик (консоль man lamadriver 0 1 — объект ядра), «+» погонщика (assignWorkers: ' +

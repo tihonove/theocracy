@@ -30,8 +30,8 @@ const squad = (s: GameState, d: Man): Man[] => prov(s).men[0].groups.find(g => g
 const drivers = (s: GameState): Man[] => prov(s).men[0].groups.map(g => g.leader).filter(m => m.caste === DRIVER && m.workBuilding === lairOf(s).index);
 
 describe('замечание 21: состояния логова лам', () => {
-  it('в каталоге — шесть, все открываются в лаборатории (вид play, вход в 25)', async () => {
-    expect(FB47_STATES.length).toBe(6); // число: состояний этапа
+  it('в каталоге — семь, все открываются в лаборатории (вид play, вход в 25)', async () => {
+    expect(FB47_STATES.length).toBe(7); // число: состояний этапа
     for (const b of FB47_STATES) expect(BUILT_STATES).toContain(b);
     for (const b of FB47_STATES) {
       const s = await openSession(cat, src, parseAddress(`view=play&state=built/${b.id}&modules=${PLAY_MODULES}&cmd=enterProvince:province=${HOME}&t=1`));
@@ -92,4 +92,15 @@ describe('замечание 21: состояния логова лам', () => 
     expect([squad(s, d1).length, squad(s, d2).length]).toEqual([P.LAMADRIVER_INFERIORS, 1]);
     expect(squad(s, d2)[0].building).toBe(0);
   }, 120_000);
+
+  it('fb47-lair-free-driver: «+» погонщика в открытой провинции — назначен и сам идёт в логово (cWorker::vslot52)', async () => {
+    const s = await openSession(cat, src, parseAddress(`view=play&state=built/fb47-lair-free-driver&modules=${PLAY_MODULES}&cmd=enterProvince:province=${HOME}&t=1`));
+    const d = drivers(s.state).length ? drivers(s.state)[0] : prov(s.state).men[0].groups.map(g => g.leader).find(m => m.caste === DRIVER)!;
+    expect(d.building).toBe(0);
+    await s.send({ type: 'assignWorkers', tribe: 0, province: HOME, building: lairOf(s.state).index, caste: DRIVER, count: 1, stop: true });
+    let k = 0;
+    for (; k < 3000 && d.building !== lairOf(s.state).index; k++) s.step(); // число: предел кадров
+    expect(d.workBuilding).toBe(lairOf(s.state).index);
+    expect(d.building).toBe(lairOf(s.state).index); // до правки — стоял: кадр работников обходил только одиночек
+  }, 300_000);
 });
