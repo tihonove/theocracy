@@ -17,6 +17,7 @@ import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type Pro
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import { centerShift, fitWidth, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
 import { buildRealmSides, paintRealmSides, realmFillFiles, type RealmSides } from '../view/realm/fill.ts';
+import { buildRealmWide, composeRealmWide, type RealmWide, type RealmWideSpec } from '../view/realm/wide.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
@@ -174,6 +175,10 @@ export class AppSession {
   realmFill: RealmFill = REALM_FILL.def;
   /** Собранные бока Realm (fill.ts) — на вариант и ширину; не пересобираются каждый кадр. */
   private realmSides: { key: string; sides: RealmSides | null } | null = null;
+  /** Заход 2: широкий фон Realm (wide.ts) — на вариант и ширину. */
+  private realmWideBg: { key: string; wide: RealmWide | null } | null = null;
+  /** Кадр 800 рисуется без курсора (широкий Realm: курсор — в широкий кадр). */
+  private skipPointer = false;
 
   /** Источники чисел панелей: экономики партии (economy-panels.ts, этап 15; заглушка — пусто), поверх — panelValues. */
   values(): PanelValues {
@@ -494,6 +499,8 @@ export class AppSession {
    *  (кадр оригинала: сдвиг 0, сырая точка уже в [0, 800) — как есть). */
   private toScreen(p: { x: number; y: number }): { x: number; y: number } {
     if (this.layer === 'province') return { x: p.x, y: p.y };
+    const sp = this.splitTop(p);
+    if (sp) return { x: sp.x, y: sp.y };
     return { x: Math.min(SCREEN_W - 1, Math.max(0, p.x - centerShift(this.fw))), y: p.y };
   }
 
@@ -525,7 +532,7 @@ export class AppSession {
     this.relayer();
     const x = e.x - centerShift(this.fw);
     if (e.kind === 'down') {
-      if (this.layer === 'center' && (x < 0 || x >= SCREEN_W)) { this.dropped.add(e.button); return; }
+      if (this.layer === 'center' && (this.splitTop(e)?.dead ?? (x < 0 || x >= SCREEN_W))) { this.dropped.add(e.button); return; }
       this.dropped.delete(e.button); // отпускание потерялось (вне окна) — новое нажатие на картинке снимает отметку
     }
     this.deliver({ ...e, ...this.toScreen(e) });
@@ -1261,6 +1268,8 @@ export class AppSession {
     const wf = this.wide;
     if (!wf) return this.paint(this.frame);
     if (this.layoutOf() === 'province') return this.paint(wf);
+    const wide = this.wideRealm(wf.width);
+    if (wide) return this.renderWide(wf, wide);
     const f = this.paint(this.frame);
     const cx = centerShift(wf.width);
     for (let y = 0; y < f.height; y++) {
@@ -1272,6 +1281,45 @@ export class AppSession {
     const sides = this.isRealmScreen() ? this.sidesFor(cx, f.height) : null;
     if (sides) paintRealmSides(wf, sides);
     return wf;
+  }
+
+  /** Курсор ходит по всему кадру (слой province; широкий Realm — заход 2 этапа 57), иначе — только по картинке 800 (захват). */
+  pointerFullWidth(): boolean { return this.layoutOf() === 'province' || this.wideRealm(this.fw) !== null; }
+
+  /** Заход 2: вариант широкого Realm (wide, wide-split) на экране Realm — его фон (собран раз на вариант и ширину); иначе null. */
+  private wideRealm(w: number): RealmWide | null {
+    const spec = REALM_FILL.spec[this.realmFill];
+    if (spec.kind !== 'wide' || w === SCREEN_W || !this.isRealmScreen()) return null;
+    const key = `${this.realmFill}|${w}`;
+    if (this.realmWideBg?.key === key && this.realmWideBg.wide) return this.realmWideBg.wide;
+    const wide = buildRealmWide(this.res, spec as RealmWideSpec, w, this.frame.height);
+    if (!wide && this.realmWideBg?.key !== key) void this.res.load(realmFillFiles(spec)).catch(() => {}); // догрузка — см. sidesFor
+    this.realmWideBg = { key, wide };
+    return wide;
+  }
+
+  /** Заход 2: широкий Realm — кадр 800 без курсора, перенос в широкий фон (wide.ts), курсор — в точке мыши окна. */
+  private renderWide(wf: Frame, wide: RealmWide): Frame {
+    this.skipPointer = true;
+    let f: Frame;
+    try { f = this.paint(this.frame); } finally { this.skipPointer = false; }
+    composeRealmWide(wf, f, wide);
+    const p = this.raw ?? { x: this.shell.pointer.x + wide.cx, y: this.shell.pointer.y };
+    const rp = this.shell.realmPanels;
+    if (!(rp && paintModePointer(wf, this.res, rp, p.x, p.y))) paintRealmPointer(wf, this.res, p.x, p.y, this.shell.cursor.frame);
+    return wf;
+  }
+
+  /** Заход 2, wide-split: точка окна в строках верхней полосы → точка игры (левая часть — как есть, правая — x − dx); щель между
+   *  ними — dead (нажатие отбрасывается, движение — к разрезу: там у ff.raw пустая выемка). Не wide-split / не полоса — null. */
+  private splitTop(p: { x: number; y: number }): { x: number; y: number; dead: boolean } | null {
+    if (this.layer !== 'center') return null;
+    const wide = this.wideRealm(this.fw);
+    if (!wide?.split || p.y >= wide.topH) return null;
+    const dx = this.fw - SCREEN_W;
+    if (p.x < wide.cut) return { x: Math.max(0, p.x), y: p.y, dead: false };
+    if (p.x >= wide.cut + dx) return { x: Math.min(SCREEN_W - 1, p.x - dx), y: p.y, dead: false };
+    return { x: wide.cut, y: p.y, dead: true };
   }
 
   /** Этап 57: экран Realm и его окна (Info, Storage, Diplomacy, Trade, Settings, приказы, выход) — не титры, не конец партии,
@@ -1350,7 +1398,7 @@ export class AppSession {
       const row = { text: sh.saveName, ...(sh.nameEdit ?? editRowOf(sh.saveName)) };
       view.saveLoad = { ...view.saveLoad, paintName: (f, r) => paintEditRow(f, this.res, r, row, sh.editPulse ?? 0) };
     }
-    renderShell(f, this.res, this.lay, { ...view, overlay });
+    renderShell(f, this.res, this.lay, { ...view, overlay: this.skipPointer ? { ...overlay, pointer: () => true } : overlay }); // заход 2 этапа 57: курсор — в широкий кадр
     return f;
   }
 }
