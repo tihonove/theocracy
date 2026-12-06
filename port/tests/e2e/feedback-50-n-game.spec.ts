@@ -7,6 +7,7 @@
 //   п. 13: носильщики трогаются не в первом кадре — видно в той же сцене: назначенные «+» встают в путь не все сразу.
 // Запуск: cd port && E2E_PORT=5188 npx playwright test -c playwright.k50.config.ts
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { entered, settled, untilFrames } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const SCHOOL1 = 19, SLAVE = 25; // число: тип School1, каста раба
@@ -38,12 +39,15 @@ async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
+  await settled(page); // этап 54: партия из слота загружена
   await page.waitForTimeout(1000);
   await clickAt(page, 421, 352, 'right'); // 25 на карте Realm
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
-  await page.waitForTimeout(1500);
+  await entered(page, 25); // этап 54: data-screen=game ставится до входа ядра — без этого view = {0,0}
+  await untilFrames(page, 18); // прежние 1500 мс
 }
 
 test('п. 16: «+» ×3 с паузами, затем «−» — выходит первый вошедший, его слот — дыра (✅ plus3t)', async ({ page }, info) => {

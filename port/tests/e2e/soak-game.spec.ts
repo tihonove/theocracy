@@ -83,6 +83,7 @@ test('автопрогон: случайные клики и клавиши (д�
   const res = await soak(page, ms);
   report(res);
   expect(res.errors).toEqual([]);
+  expect(res.resourceErrors).toBe(0); // этап 54: отказы ERR_INSUFFICIENT_RESOURCES — тоже ошибка (после правки Resources.load, кр. 7)
   expect(res.hangs).toBe(0);
   expect(res.actions).toBeGreaterThan(ms / 2000); // число: не реже действия в 2 с
   expect(Object.keys(res.screens).length).toBeGreaterThan(0);

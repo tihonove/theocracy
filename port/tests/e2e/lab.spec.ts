@@ -30,15 +30,27 @@ test('каждая пара «вид × состояние» открывает�
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   const hrefs = await page.locator('#catalog a.cell[data-view="table"]').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).getAttribute('href')!));
   expect(hrefs.length).toBeGreaterThanOrEqual(10);
-  // время — от размера каталога: ~0,7 с на состояние в одиночку (354 состояния — ~4 мин), запас ×4 под параллельные прогоны
+  // время — от размера каталога. Этап 54, кусок Д (замер — stages/54-e2e-stable/out/part-d.md): 449 состояний; на состояние
+  // ~0,9–1,0 с в одиночку, 1,3 с в полном e2e (7,5–9,8 мин), 2,1–2,4 с (тест 15,9–17,8 мин) — два экземпляра под нагрузкой
+  // 4 ядер (loadavg 13–18); 3 с — запас ×1,3 к самому тяжёлому замеренному случаю, ×2,3 к полному e2e
   test.setTimeout(120_000 + hrefs.length * 3_000);
+  // Этап 54, кусок Д: рендерер Chromium копит память от навигации к навигации в одной вкладке (каталог — 600 МБ, 449
+  // состояний подряд — до 1,6 ГБ; в свежей вкладке состояние — 160–210 МБ); два таких теста рядом доводили машину (7,7 ГБ без
+  // подкачки) до убийцы OOM. Поэтому каждые FRESH_TAB состояний (и перед первым — каталог закрывается) — новая вкладка того же
+  // контекста, прежняя закрывается; 10 — из замера: пик рендерера ≤ ~600 МБ и в самом тяжёлом отрезке списка.
+  const FRESH_TAB = 10;
   // Этап 30, К6 (замеры — stages/30-playthrough-2/out/assumptions.md, К6): открытие состояния — ~0,2–2 с (549 модулей дев-сервера
   // + сборка состояния); под нагрузкой полного прогона — до 25 с (обе страницы стоят одновременно — машина); изредка вкладка
   // Chromium виснет насовсем (страница «загрузка…» или главный поток не отвечает даже Debugger.pause, сетевых запросов нет; на
   // разных состояниях, повтор того же адреса открывается за секунду). Поэтому: ждём 60 с, не дождались — тот же адрес в новой
   // вкладке ещё раз (60 с); проверки состояния те же, второй раз не открылось — падение.
-  for (const h of hrefs) {
-    let errors = watchErrors(page);
+  for (const [i, h] of hrefs.entries()) {
+    if (i % FRESH_TAB === 0) {
+      const old = page;
+      page = await context.newPage();
+      await old.close();
+    }
+    let errors = watchErrors(page); // ошибки собираются с той вкладки, где открыто состояние, — и после смены вкладки
     const open = async () => {
       await page.goto('/' + h, { timeout: 60_000 });
       await expect(page.locator('#date'), h).toHaveText(/^\d{4}\/\d{2}\/\d{2}$/, { timeout: 60_000 });
@@ -123,10 +135,16 @@ test('сохранить .tsg и открыть свой .tsg', async ({ page })
   await page.goto('/');
   await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   await page.locator('#open-tsg').setInputFiles({ name: 'mine.tsg', mimeType: 'application/octet-stream', buffer: saved });
-  await expect(page).toHaveURL(/state=human\/mine\.tsg/);
+  // Этап 54: обработчик выбора файла (src/lab/main.ts, 'change') сначала читает файл — File.arrayBuffer() 550 КБ у Chromium
+  // идёт 3,2–3,9 с при свободном главном потоке и 4,7–7,2 с под нагрузкой 4 ядер (замер — stages/54-e2e-stable/out/part-a.md),
+  // и только потом меняет адрес. Ждём смены адреса (состояние страницы) с тем же запасом, что и загрузку вида выше: 30 с.
+  await expect(page).toHaveURL(/state=human\/mine\.tsg/, { timeout: 30_000 });
   await expect(page.locator('#summary')).toContainText('казна 0', { timeout: 30_000 });
   await expect(page.locator('#date')).toHaveText('1419/07/05');
   await page.goto('/');
+  // главная заново строит каталог (файлы игры, /lab-work/index.json — сверка sha256 на дев-сервере, таблица видов × состояний),
+  // как и выше перед #open-tsg: 2,5–6,8 с без нагрузки, 3,6–11,2 с под нагрузкой. Сначала дождаться каталога, потом проверить
+  await expect(page.locator('#catalog')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#catalog')).toContainText('human/mine.tsg');
 });
 

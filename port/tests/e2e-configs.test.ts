@@ -1,0 +1,90 @@
+// Этап 54, критерий 6: конфиги Playwright не цепляют лишние спеки по пути worktree. Playwright сверяет RegExp testMatch /
+// testIgnore с АБСОЛЮТНЫМ путём файла (node_modules/playwright/lib/common: createFileMatcher — `re.test(filePath)`), а
+// testMatch/testIgnore проекта заменяют верхние (takeFirst). Шаблон без якоря совпадает с подстрокой каталога: у этапа 53
+// шаблон `wide-` совпал с `…/53-wide-screen/…`. Здесь — тот же сопоставитель Playwright над всеми спеками tests/e2e/ при
+// «злых» корнях пути: состав каждого проекта тот же, что при обычном корне; каждый спек общего конфига — ровно в одном
+// проекте или осознанно ни в каком (замеры); «широкие» спеки этапа 53 и замеры *-perf не попадают ни в dev, ни в s54.
+import { describe, expect, it } from 'vitest';
+import { createRequire } from 'node:module';
+import { readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { PlaywrightTestConfig } from '@playwright/test';
+
+const port = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const { createFileMatcher } = createRequire(import.meta.url)('playwright/lib/util') as
+  { createFileMatcher(p: unknown): (file: string) => boolean };
+
+/** Все спеки tests/e2e/ (имя файла) и имена, которые придут со слиянием этапа 53 (их в ветке нет — проверяем заранее). */
+const SPECS = readdirSync(join(port, 'tests/e2e')).filter(f => f.endsWith('.spec.ts')).sort();
+const FUTURE53 = ['wide-province.spec.ts', 'wide-layout.spec.ts', 'wide-matrix.spec.ts', 'wide-fullscreen.spec.ts', 'wide53-perf.spec.ts'];
+const ALL = [...new Set([...SPECS, ...FUTURE53])].sort();
+/** Осознанно ни в одном проекте общего конфига и не в s54: замеры (*-timing, *-perf) и широкие спеки этапа 53 (свои конфиги). */
+const OWN_CONFIG = (s: string) => /^wide|-(timing|perf)\.spec\.ts$/.test(s);
+const BUILD = (s: string) => /^(build-|music-user)/.test(s);
+
+/** Корни, под которыми может лежать port/: обычный и «злые» (имя каталога похоже на имя спека или на шаблон). */
+const ROOT = '/home/vscode/workspace/theocracy/port';
+const EVIL = [
+  '/x/theocracy-worktrees/53-wide-screen/port',
+  '/x/game-lab-realm.spec.ts-dir/port',
+  '/x/theocracy-worktrees/54-e2e-stable/port',
+  '/x/39-province-enter/port',
+  '/x/tests/e2e/wide-flow.spec.ts/port', // каталог с именем спека прямо под tests/e2e/
+  '/x/build-user.spec.ts/feedback-timing.spec.ts/port',
+];
+
+const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright.k50.config.ts', 'playwright.c39.config.ts',
+  'playwright.timing.config.ts', 'playwright.anim-timing.config.ts', 'playwright.scroll52.config.ts',
+  'playwright.wide53.config.ts', 'playwright.perf53.config.ts']; // два последних — этапа 53 (после слияния main)
+const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
+
+/** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
+function members(c: PlaywrightTestConfig, root: string, files = ALL): Record<string, string[]> {
+  const projects = c.projects?.length ? c.projects : [{ name: '' }];
+  return Object.fromEntries(projects.map(p => {
+    const match = createFileMatcher(p.testMatch ?? c.testMatch ?? '**/*.@(spec|test).?(c|m)[jt]s?(x)');
+    const ignore = createFileMatcher(p.testIgnore ?? c.testIgnore ?? []);
+    const dir = join(root, (p.testDir ?? c.testDir)!);
+    return [p.name ?? '', files.filter(f => { const a = join(dir, f); return !ignore(a) && match(a); })];
+  }));
+}
+
+describe('конфиги e2e: состав не зависит от пути worktree (критерий 6)', () => {
+  for (const f of CONFIGS) {
+    it(`${f}: при «злых» корнях — тот же состав, что при обычном`, async () => {
+      const c = await load(f), base = members(c, ROOT);
+      expect(Object.values(base).flat().length).toBeGreaterThan(0);
+      for (const r of EVIL) expect(members(c, r), r).toEqual(base);
+    });
+  }
+
+  it('playwright.config.ts: каждый спек — ровно в одном проекте или осознанно ни в каком (замеры, широкие этапа 53)', async () => {
+    const m = members(await load('playwright.config.ts'), ROOT);
+    const none = ALL.filter(s => !Object.values(m).some(l => l.includes(s)));
+    expect(none).toEqual(ALL.filter(OWN_CONFIG));
+    expect(none).toEqual(expect.arrayContaining(['anim-water-timing.spec.ts', 'feedback-timing.spec.ts', 'scroll52-timing.spec.ts', ...FUTURE53]));
+    for (const s of ALL) expect(Object.values(m).filter(l => l.includes(s)).length, s).toBeLessThanOrEqual(1);
+    expect(m['build-server']).toEqual(['build-server.spec.ts']);
+    expect(m['build-user']).toEqual(['build-user.spec.ts', 'music-user.spec.ts']);
+    expect(m.dev).toEqual(ALL.filter(s => !OWN_CONFIG(s) && !BUILD(s)));
+  });
+
+  it('playwright.s54.config.ts: все, кроме сборок, замеров (*-timing, *-perf) и широких этапа 53', async () => {
+    const { '': s54 } = members(await load('playwright.s54.config.ts'), ROOT);
+    expect(s54).toEqual(ALL.filter(s => !OWN_CONFIG(s) && !BUILD(s)));
+  });
+
+  it('однофайловые конфиги берут ровно свой спек; k50 — три спека этапа 50 в классике', async () => {
+    const one: [string, string[]][] = [
+      ['playwright.c39.config.ts', ['feedback-39c-game.spec.ts']],
+      ['playwright.timing.config.ts', ['feedback-timing.spec.ts']],
+      ['playwright.anim-timing.config.ts', ['anim-water-timing.spec.ts']],
+      ['playwright.scroll52.config.ts', ['scroll52-timing.spec.ts']],
+      ['playwright.k50.config.ts', ['feedback-50-game.spec.ts', 'feedback-50-n-game.spec.ts', 'feedback-50-t-game.spec.ts']],
+    ];
+    for (const [f, want] of one) expect(members(await load(f), ROOT)[''], f).toEqual(want);
+    const k50 = await load('playwright.k50.config.ts');
+    expect((Array.isArray(k50.webServer) ? k50.webServer : [k50.webServer])[0]?.env?.VITE_PLAY_MODE).toBe('classic');
+  });
+});

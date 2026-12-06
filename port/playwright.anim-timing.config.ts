@@ -6,7 +6,7 @@ const port = Number(process.env.E2E_PORT ?? 5199);
 const url = `http://localhost:${port}`;
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: /anim-water-timing\.spec\.ts/,
+  testMatch: /[\\/]tests[\\/]e2e[\\/]anim-water-timing\.spec\.ts$/,
   timeout: 600_000,
   workers: 1,
   use: { viewport: { width: 1000, height: 800 }, baseURL: url },

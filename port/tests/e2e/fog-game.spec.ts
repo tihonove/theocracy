@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { entered, settled, untilFrames } from './helpers/wait.ts';
 
 const ARRIVED = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '29-feedback-2/repro/arrived.tsg');
 const pt = async (page: Page, x: number, y: number) => {
@@ -55,13 +56,15 @@ test('play.html: туман идёт со своими, враги в туман
   }, b64);
   await clickAt(page, 43, 291); // Load
   await expect(screen(page)).toHaveAttribute('data-screen', 'load');
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await page.waitForTimeout(800);
   await clickAt(page, 400, 156 + 31 * 9); // число: слот 10
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
+  await settled(page); // этап 54: партия из слота загружена
   await page.waitForTimeout(1000);
   await clickAt(page, 450, 379, 'right'); // число: крест 32 (450, 356) + 23 — вход
-  await page.waitForFunction(() => !!(window as never as Theo).theo.shell.prov, null, { timeout: 60_000 });
-  await page.waitForTimeout(1000);
+  await entered(page, 32); // этап 54: ядро в провинции 32 и у оболочки её вид (было: только shell.prov)
+  await untilFrames(page, 12); // прежние 1000 мс
   // дальний вид у своих
   const c = await pt(page, 200, 300); await page.mouse.move(c.x, c.y);
   await page.keyboard.press('F2'); await page.waitForTimeout(800);

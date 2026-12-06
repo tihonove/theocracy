@@ -5,6 +5,7 @@
 // правый щелчок по городу 25 → провинция. 3) Щелчок по своему; правый по телу врага (15 пикс. выше ног) — manAttack; правый
 // мимо рамки — manMove. 4) F2; правый по точке врага — manAttack; по земле — manMove; люди идут.
 import { expect, test, type Page } from '@playwright/test';
+import { entered, settled, untilFrames } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original';
 const PLAY = 'economy=original,combat=original,magic=original,realm=original,missions=original'; // без ИИ: враг стоит
@@ -52,12 +53,14 @@ test('замечания 11, 12: правый щелчок по телу вра�
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
+  await settled(page); // этап 54: партия из слота загружена (theo.game) — до этого правый щелчок по карте Realm некуда слать
   await clickAt(page, 421, 358, 'right'); // город 25 — вход
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 60_000 });
-  await page.waitForFunction(() => !!(window as never as T).theo.shell.prov, null, { timeout: 60_000 });
-  await page.waitForTimeout(500);
+  await entered(page, 25); // этап 54: ядро в провинции и у оболочки её вид (было: только shell.prov)
+  await untilFrames(page, 6); // прежние 500 мс
 
   let s = await look(page);
   expect(s.viewId).toBe(0);

@@ -5,6 +5,7 @@
 //          встаёт в клетку, откуда вошёл (FUN_081b4360) ✅ c/hut-wait. До этапа 50 сидел внутри.
 // Запуск: cd port && E2E_PORT=5188 npx playwright test -c playwright.k50.config.ts
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { entered, settled, untilFrames } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const HUT = 462, SOLDIER = 759; // число: хижина 25, копейщик состояния fb50-hut-soldier
@@ -63,13 +64,16 @@ async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm', { timeout: 60_000 });
+  await settled(page); // этап 54: партия из слота загружена
   await page.waitForTimeout(1000);
   await clickAt(page, 421, 352, 'right'); // 25
   await expect(screen(page)).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
   await inGame(page);
-  await page.waitForTimeout(1500);
+  await entered(page, 25); // этап 54: shell.prov есть, но ядро ещё может быть вне провинции
+  await untilFrames(page, 18); // прежние 1500 мс
 }
 
 test('п. 10: копейщик, посланный в чужую хижину, входит и сам выходит — на клетку, откуда вошёл (✅ c/hut-wait)', async ({ page }, info) => {
