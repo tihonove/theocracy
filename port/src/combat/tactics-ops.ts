@@ -23,6 +23,9 @@ import { addInferior, formPos, gridsOf, groupOf, kill, moveToPlace, removeFromTe
 import { removeFromSlots } from '../core/index.ts';
 
 const order = (m: Man, u: UserCmd) => { if (m.cur[0] > 0 && m.doing !== 2 && m.doing !== DOING.ghost) liveOf(m).mv.userCmd = u; }; // число: doing 2 — умирает
+/** FUN_080a8b60(m, 1) без карты (CombatModule.leaveOrder, этап 47): userCmd 5 в памяти человека — исполнит первый кадр
+ *  провинции (вход: Man_ResetRuntime его не трогает) ✅ b1 (полный погонщик вышел с ламами в первом кадре входа). */
+export const leaveOrderMem = (m: Man): void => order(m, { cmd: CMD.leave, flag: true });
 const NONE = 42; // число: '*' (0x2a) — касты нет (vtable +0xe0/+0xe4)
 const COMM1 = 10; // число: каста Comm1
 const AIM_NONE = 1; // число: vslot32 «без цели» (SelectSpell → CastSelf)

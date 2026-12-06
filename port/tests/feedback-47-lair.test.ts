@@ -81,7 +81,7 @@ describe('замечание 21: логово лам (cBld_Lamal)', () => {
   it('полный погонщик внутри — приказ «выйти» (FUN_080a8b60) и пропуск; ламу получает следующий погонщик по порядку мест', () => {
     const s = start(), p = hall(s), b = lair(s);
     const left: number[] = [];
-    const ctx: TestCtx = { ...ctxOf(s), battleOps: () => ({ leaveOrder: (m: Man) => { left.push(m.index); } }) as never };
+    const ctx: TestCtx = { ...ctxOf(s), leaveOrder: (m: Man) => { left.push(m.index); } };
     const d1 = driver(s, ctx), d2 = driver(s, ctx);
     assignWorkers(p, b, C.LamaDriver, 2, P); putInBuilding(b, d1); putInBuilding(b, d2);
     for (let i = 0; i < P.LAMADRIVER_INFERIORS; i++) { // d1 уже полный (лам ему дали заранее, снаружи)

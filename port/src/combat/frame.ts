@@ -457,8 +457,12 @@ export function combatEnter(s: GameState, province: number, frame?: number): voi
   for (const { man } of menOfFrame(p)) {
     if (frame !== undefined && man.combat && man.combat.mv.seenFrame === frame) continue; // уже ведёт шов экономики в этом кадре
     const master = man.combat?.master; // cMan_Jaguar +0x20c: вход его не трогает (Man_ResetRuntime — поля cMan) 📖, этап 41
+    // userCmd (+0x98) Man_ResetRuntime тоже не трогает: приказ, отданный в Realm (полному погонщику — «выйти», FUN_080a8b60),
+    // исполнит первый кадр; приказы прошлого визита стёрты при выходе (ChangeToEmuMode → UserCmd_Clear) 📖 ✅ b1, этап 47
+    const cmd = man.combat?.mv.userCmd ?? null;
     const mv = resetLive(man).mv;
     if (master) man.combat!.master = master;
+    mv.userCmd = cmd;
     // Man_PlaceOnMap 0x8095860 (FUN_081ca040 при входе, у всех людей провинции): живой, не doing 2 и не призрак (10) —
     // Man_GoToWork → SetDoing(0) FUN_0809bf60: doing 0 (и у сохранённых шедшими, в том числе в постройке) и длина анимации
     // стояния до первого кадра (Man_ResetRuntime ставит 1) 📖, ✅ трасса rndshim c2/B1–B3: кадр 1, endFrame 8;

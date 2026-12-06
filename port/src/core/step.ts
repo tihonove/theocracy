@@ -79,6 +79,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     aiRefs: mods.ai.refCount ? (st, p, m) => mods.ai.refCount!(st, p, m) : undefined,
     spellBody: mods.combat.spellBody ? (st, p) => mods.combat.spellBody!(st, p, ctx) : undefined,
     battleOps: mods.combat.battleOps ? (st, p) => mods.combat.battleOps!(st, p, ctx) : undefined,
+    leaveOrder: mods.combat.leaveOrder ? m => mods.combat.leaveOrder!(m) : undefined, // этап 47: userCmd 5 и в Realm
     tribeForms: world?.tribeForms ? t => world.tribeForms!(t) : undefined,
     provinceAi: mods.ai.provinceFrame ? (st, p) => mods.ai.provinceFrame!(st, p, ctx) : undefined,
     addMan: mods.economy.addMan ? (st, p, b, m) => mods.economy.addMan!(st, p, b, m, ctx) : undefined, // этап 39: vslot7 при выходе

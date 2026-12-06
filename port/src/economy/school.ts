@@ -173,7 +173,7 @@ function findMaster(e: EmuCtx, b: Building, caste: number): Man | null {
     const m = idx ? men.get(idx) : undefined;
     if (!m || m.caste !== caste) continue;
     if (inferiors(e.p, b, m) < inferiorLimit(m.caste, e.params)) return m;
-    e.ctx.battleOps?.(e.st, e.index)?.leaveOrder(m); // FUN_080a8b60(хозяин): userCmd 5 «выйти» — исполнит кадр провинции
+    e.ctx.leaveOrder?.(m); // FUN_080a8b60(хозяин): userCmd 5 «выйти» в памяти — исполнит кадр провинции (в закрытой — при входе) ✅ b1
   }
   for (const m of e.p.men[b.tribe]?.singles ?? []) { // vslot64: только не-командиры (IS_LEADER_CASTE = 0)
     if (m.caste !== caste || m.workBuilding !== b.index || m.building === b.index || !alive(m)) continue;

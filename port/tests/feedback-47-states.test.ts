@@ -93,6 +93,22 @@ describe('замечание 21: состояния логова лам', () => 
     expect(squad(s, d2)[0].building).toBe(0);
   }, 120_000);
 
+  it('fb47-lair-full2, все модули: приказ «выйти» полному погонщику в Realm держится в памяти — при входе он выходит с отрядом, снят с работы', async () => {
+    // FUN_080a8b60 в закрытой провинции: userCmd 5 в памяти (в .tsg не пишется); вход (Man_ResetRuntime) его не стирает —
+    // первый кадр: LeaveBuilding, снять с работы (prov vslot61), ламы — за командиром ✅ эталон b1 (фаза 4: погонщик и 10 лам
+    // снаружи, назначенных 0). До правки — шов боя без карты (battleOps = null) приказ терял, погонщик оставался внутри.
+    const s = await openSession(cat, src, parseAddress(`view=play&state=built/fb47-lair-full2&modules=${PLAY_MODULES}&game=run&scale=100&t=0`));
+    const st = s.state, [d1] = drivers(st), b = lairOf(st);
+    s.stepDay(100_000); // число: предел тактов — сутки: попытка рождения, полный пропущен
+    expect(squad(st, d1).length).toBe(P.LAMADRIVER_INFERIORS);
+    expect(d1.building).toBe(b.index);
+    expect(d1.combat?.mv.userCmd?.cmd).toBe(5); // число: userCmd 5 — «выйти»
+    await s.send({ type: 'enterProvince', province: HOME });
+    for (let k = 0; k < 30; k++) s.step(); // число: кадров
+    expect([d1.building, d1.workBuilding ?? 0, b.assignedMen[DRIVER]]).toEqual([0, 0, 1]); // второй погонщик назначен
+    expect(squad(st, d1).every(m => m.building === 0)).toBe(true);
+  }, 300_000);
+
   it('fb47-lair-free-driver: «+» погонщика в открытой провинции — назначен и сам идёт в логово (cWorker::vslot52)', async () => {
     const s = await openSession(cat, src, parseAddress(`view=play&state=built/fb47-lair-free-driver&modules=${PLAY_MODULES}&cmd=enterProvince:province=${HOME}&t=1`));
     const d = drivers(s.state).length ? drivers(s.state)[0] : prov(s.state).men[0].groups.map(g => g.leader).find(m => m.caste === DRIVER)!;

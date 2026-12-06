@@ -221,6 +221,13 @@ function carryToDest(c: MoveCtx, m: Man): boolean {
 /** cMan::ChangeToEmuMode одного человека (см. emuModeAll); `leader` — командир подчинённого, иначе null. */
 function emuMode(c: MoveCtx | null, m: Man, leader: Man | null, addMan: AddMan = null): void {
   if (!(m.cur[0] > 0 && m.doing !== DOING_2 && m.doing !== DOING_GHOST)) return;
+  emuModeLive(c, m, leader, addMan);
+  // конец ChangeToEmuMode (cMan.c 0x80971b7): путь, осмотр, UserCmd_Clear — приказ провинции в Realm не переходит (иначе
+  // всплыл бы при следующем входе: combatEnter приказ сохраняет — для отданных в Realm) 📖, этап 47
+  if (m.combat) m.combat.mv.userCmd = null;
+}
+
+function emuModeLive(c: MoveCtx | null, m: Man, leader: Man | null, addMan: AddMan): void {
   m.cur[1] = m.max[1];
   // man vslot 0xfc у касты 0x19 — cMan_Slave::vslot61 0x8251e20: цель +0x210 := 0, res1/res2 := 7, стадия := 0, картинка груза
   // FUN_082509d0(this, 7) = 0 📖. Команду носильщика порта (живое поле экономики m.work, в .tsg его нет) модуль экономики
