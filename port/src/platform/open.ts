@@ -7,6 +7,7 @@ import { serverFiles, type GameFiles } from './files.ts';
 import { emptyReport, GAME_MANIFEST_FILE, importUpload, parseGameManifest, storedFiles,
   type GameManifest, type ImportProgress, type UploadEntry, type UploadReport } from './upload.ts';
 import type { FileStore } from './store.ts';
+import type { LocalCopy } from './cache.ts';
 
 export type GameFilesMode = 'server' | 'user';
 
@@ -18,7 +19,7 @@ export function gameFilesMode(v: string | undefined): GameFilesMode {
 }
 
 export type GameFilesConfig =
-  | { mode: 'server'; /** каталог игры на сервере, `/game/` */ base: string; verify?: boolean; fetch?: typeof fetch }
+  | { mode: 'server'; /** каталог игры на сервере, `/game/` */ base: string; verify?: boolean; fetch?: typeof fetch; /** этап 56 */ cache?: LocalCopy }
   | { mode: 'user'; /** адрес манифеста сборки (`<base>game-manifest.json`) */ manifestUrl: string; store: FileStore; fetch?: typeof fetch };
 
 /** Загрузчик режима user: принять загрузку, согласиться на неполный набор, забыть файлы. */
@@ -56,7 +57,7 @@ export async function userFiles(manifest: GameManifest, store: FileStore): Promi
 
 /** Источник файлов по настройке. В режиме user готово, если в хранилище полный набор или пользователь согласился на неполный. */
 export async function openGameFiles(cfg: GameFilesConfig): Promise<OpenedGameFiles> {
-  if (cfg.mode === 'server') return { kind: 'ready', files: await serverFiles({ base: cfg.base, verify: cfg.verify, fetch: cfg.fetch }) };
+  if (cfg.mode === 'server') return { kind: 'ready', files: await serverFiles({ base: cfg.base, verify: cfg.verify, fetch: cfg.fetch, cache: cfg.cache }) };
   const f = cfg.fetch ?? fetch;
   const res = await f(cfg.manifestUrl);
   if (!res.ok) throw new Error(`Нет манифеста файлов игры ${cfg.manifestUrl} (${res.status})`);

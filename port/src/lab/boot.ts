@@ -8,6 +8,8 @@ import { GAME_MANIFEST_FILE, gameFilesMode, openGameFiles, type GameFilesMode, t
 import { canPickDirectory, entriesFromDirectoryPicker, entriesFromDrop } from '../platform/pick.ts';
 import { idbStore } from '../platform/idb.ts';
 import type { FileStore } from '../platform/store.ts';
+import { localCopyLine, type LocalCopy } from '../platform/cache.ts';
+import { pageLocalCopy } from '../platform/cache-idb.ts';
 import { entriesFromFiles, type UploadEntry, type UploadReport } from '../platform/upload.ts';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
@@ -93,22 +95,36 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport): Promis
   });
 }
 
-/** Строка «откуда файлы» над страницей; в режиме user — кнопка «забыть файлы» (перезагружает страницу). */
-function filesBar(el: HTMLElement, files: GameFiles, user?: UserFiles): void {
+/** Строка «откуда файлы» над страницей; в режиме user — кнопка «забыть файлы» (перезагружает страницу); в режиме server —
+ *  строка «локальная копия: N МБ» и кнопка «сбросить» (этап 56; стирает копию, игра идёт дальше — файлы снова с сервера). */
+function filesBar(el: HTMLElement, files: GameFiles, user?: UserFiles, local?: LocalCopy | null): void {
   el.innerHTML = `<p id="files-bar">файлы игры: ${esc(files.origin)}, ${files.list().length} шт.` +
-    `${user ? ' <button id="forget">забыть файлы</button>' : ''}</p>`;
+    `${user ? ' <button id="forget">забыть файлы</button>' : ''}` +
+    `${local ? ' · <span id="cache-line"></span> <button type="button" id="cache-reset">сбросить</button>' : ''}</p>`;
   el.querySelector('#forget')?.addEventListener('click', async () => { await user!.forget(); location.reload(); });
+  if (!local) return;
+  const line = el.querySelector<HTMLElement>('#cache-line')!, btn = el.querySelector<HTMLButtonElement>('#cache-reset')!;
+  const show = () => {
+    const s = local.stats();
+    line.textContent = localCopyLine(s);
+    line.dataset.bytes = String(s.bytes); line.dataset.files = String(s.files);
+  };
+  local.subscribe(show);
+  show();
+  btn.addEventListener('click', async () => { btn.blur(); btn.disabled = true; await local.reset(); btn.disabled = false; show(); });
 }
 
-export interface BootOptions { mode?: GameFilesMode; store?: FileStore }
+export interface BootOptions { mode?: GameFilesMode; store?: FileStore; /** этап 56: локальная копия; null — без неё */ cache?: LocalCopy | null }
 
 /** Получить файлы игры по настройке сборки; в режиме user при необходимости — через экран загрузки в `el`. */
 export async function bootGameFiles(el: HTMLElement, opts: BootOptions = {}): Promise<GameFiles> {
   const mode = opts.mode ?? GAME_FILES_MODE;
   if (mode === 'server') {
-    const o = await openGameFiles({ mode, base: BASE + 'game/' });
+    // этап 56: локальная копия (IndexedDB) — повторный старт берёт файлы из неё; недоступна — всё с сервера, как раньше
+    const local = opts.cache === undefined ? await pageLocalCopy() : opts.cache;
+    const o = await openGameFiles({ mode, base: BASE + 'game/', cache: local ?? undefined });
     if (o.kind !== 'ready') throw new Error('недостижимо');
-    filesBar(el, o.files);
+    filesBar(el, o.files, undefined, local);
     return o.files;
   }
   const store = opts.store ?? await idbStore();

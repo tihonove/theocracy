@@ -4,6 +4,8 @@
 // загруженные пользователем (папка / zip, хранение в IndexedDB) — ./upload.ts, ./store.ts, ./idb.ts, тем же интерфейсом.
 // Чистый код для браузера: без fs; fetch и crypto.subtle — стандартные (есть и в node).
 
+import type { LocalCopy } from './cache.ts';
+
 export interface GameFiles {
   /** Откуда файлы: для отчётов и лаборатории. */
   readonly origin: string;
@@ -94,6 +96,8 @@ export interface ServerOptions {
   /** Сверять sha256 каждого прочитанного файла с манифестом. */
   verify?: boolean;
   fetch?: typeof fetch;
+  /** Этап 56: локальная копия (./cache.ts): файл с тем же sha256, что в манифесте, читается из неё, без сети. */
+  cache?: LocalCopy;
 }
 
 export const SERVER_MANIFEST = 'manifest.sha256';
@@ -102,12 +106,15 @@ export const SERVER_MANIFEST = 'manifest.sha256';
 export async function serverFiles(opts: ServerOptions): Promise<GameFiles> {
   const f = opts.fetch ?? fetch;
   const base = opts.base.endsWith('/') ? opts.base : opts.base + '/';
-  const mres = await f(base + (opts.manifest ?? SERVER_MANIFEST));
+  // манифест — всегда с сервера, мимо HTTP-кэша: он и есть проверка актуальности локальной копии (этап 56)
+  const mres = await f(base + (opts.manifest ?? SERVER_MANIFEST), opts.cache ? { cache: 'no-cache' } : undefined);
   if (!mres.ok) throw new Error(`Нет манифеста файлов игры: ${base}${opts.manifest ?? SERVER_MANIFEST} (${mres.status})`);
   const manifest = parseManifest(await mres.text());
   const sums = new Map(manifest.map(e => [e.path, e.sha256]));
   const paths = [...sums.keys()].sort();
   const origin = `сервер ${base}`;
+  const cache = opts.cache;
+  cache?.prune(base, sums);
   return {
     origin,
     list: () => paths,
@@ -116,10 +123,13 @@ export async function serverFiles(opts: ServerOptions): Promise<GameFiles> {
       const path = normPath(p);
       const sum = sums.get(path);
       if (sum === undefined) throw new GameFileMissing(path, origin);
+      const kept = await cache?.get(base + path, sum);
+      if (kept) return kept;
       const res = await f(base + path.split('/').map(encodeURIComponent).join('/'));
       if (!res.ok) throw new GameFileMissing(path, `${origin}, HTTP ${res.status}`);
       const bytes = new Uint8Array(await res.arrayBuffer());
       if (opts.verify && await sha256Hex(bytes) !== sum) throw new Error(`sha256 файла «${path}» не совпал с манифестом (${origin})`);
+      cache?.put(base + path, sum, bytes);
       return bytes;
     },
   };
