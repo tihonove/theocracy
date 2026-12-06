@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadGame, menOf, saveGame, type GameState, type Man, type Params, type Province } from '../src/core/index.ts';
+import { loadGame, loadNormalize, menOf, readSave, saveGame, writeSave, type GameState, type Man, type Params, type Province } from '../src/core/index.ts';
 import { AppSession, slotPath } from '../src/app/session.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import type { GameFiles } from '../src/platform/files.ts';
@@ -58,22 +58,19 @@ function rec(p: Province, lair: number): Rec {
 }
 const body = (r: Rec) => ({ inside: r.inside, slots: r.slots, as: r.as, men: r.men });
 const LAMA = 28; // число: каста
-/** Известное расхождение (research-21.md §4 Р9, assumptions № 9 ❓): на место вышедшего полного погонщика при входе заходит
- *  лама следующего погонщика (Man_CmdToBuilding из Rest — исправлено), но **какая** из его лам — у эталона и порта разная
- *  (гонка лам к логову: клетки расстановки отряда при входе). Где оно есть — ламы сверяются без номера: у каждого погонщика
- *  сколько его лам внутри и снаружи; места — не-ламы и число лам; всё остальное — как обычно. */
-const LAMA_WHICH = new Set<string>(['b10e:1']);
-/** Запись «с кадра 0» b10e (Р9 остаток ❓, research-21.md §4): кадр 0 порта = кадр 1 эталона (полный погонщик уже вышел); в
- *  кадре 0 клетки лам 320 и 322 переставлены (расстановка FUN_081cdb20 — порядок отряда после загрузки); лама идёт в логово
- *  через «сесть» → 0x10 на кадр позже эталона, 323 у порта не трогается — покадровая трасса и номер вошедшей ламы не
- *  сверяются, только по погонщику (LAMA_WHICH). Трасса эталона лежит в выжимке. */
-const TRACE_KNOWN = new Set(['b10e:1']);
-function lamasByLeader(r: Rec) {
-  const lamas = r.men.filter(m => m[1] === LAMA), ids = new Set(lamas.map(m => m[0]));
-  const per: Record<string, [number, number]> = {};
-  for (const m of lamas) { const k = String(m[3]); per[k] ??= [0, 0]; per[k][m[2] ? 0 : 1]++; }
-  return { inside: r.inside, as: r.as, slots: r.slots.filter(i => !ids.has(i)), lamaSlots: r.slots.filter(i => ids.has(i)).length,
-    men: r.men.filter(m => m[1] !== LAMA), lamas: per, lamaReasons: lamas.map(m => m[5]).sort() };
+/** Запись «с кадра 0» b10e (research-21.md §4 Р9): покадрово сверяются все ламы и погонщики — здание, режим, состояние; клетки —
+ *  в кадре 1 (расстановка входа FUN_081cdb20) и далее у всех, кроме отряда погонщика, вышедшего при входе. Его ламы стоят у места
+ *  выхода и разбредаются по ГСЧ: порядок мест выхода логова перемешан при входе (cBuildingLeavePositions::Mix FUN_081b0410,
+ *  RandomServer), а ГСЧ эталона к входу прожил всю историю процесса (count 1416 до входа против 6 у порта — в .tsg ГСЧ нет);
+ *  у эталона выходящий толкает ламу на занятом месте выхода (FUN_0809c070), точки сбора — Rnd. Число таких людей — в TRACE_RNG. */
+const TRACE_RNG = new Map<string, number>([['b10e:1', 10]]); // число: лам вышедшего погонщика 1295 (✅ b10e)
+type TraceRow = [number, number[][]];
+/** Трасса без ГСЧ-зависимого: у людей `rng` — только здание (вошёл ли); у остальных — здание, режим, состояние каждый кадр,
+ *  клетки — в кадре 1. Клетки дальше не сверяются: первый шаг к логову у ламы 323 эталон делает на 3 кадра позже порта
+ *  (кадр 7 / 4), у 325 — на кадр (8 / 7) — шаг ждёт пути из общей очереди запросов, а в ней у эталона запросы ГСЧ-зависимых
+ *  лам вышедшего погонщика (284 толкнут выходящим в кадре 1 — mode 0, запрос пути) ❓. */
+function traceCmp(tr: TraceRow[], rng: Set<number>): TraceRow[] {
+  return tr.map(([f, ms]) => [f, ms.map(m => rng.has(m[0]) ? [m[0], m[1], m[2]] : f === 1 ? m : [m[0], m[1], m[2], m[5], m[6]])]);
 }
 
 /** События фазы Realm — как realm_events() digest21.py. */
@@ -118,7 +115,8 @@ async function provPhase(d: Digest, ph: Phase, bytes: Uint8Array, toDay: number 
     click(app, PAUSE);
     expect(g().day).toBe(toDay);
   }
-  click(app, OWN_PROVINCE_AT, 2); await app.settled(); app.tick(0);
+  click(app, OWN_PROVINCE_AT, 2); await app.settled();
+  app.tick(0);
   const st = app.game!.state, P = () => st.save.game.realm.provinces.items[d.province];
   const recAt0 = ph.early ? rec(P(), d.lair) : null;
   // запись «с кадра 0» (ph.early): без SETTLE, первые кадры — клетки и режим касты 28/30 (как digest21.py trace)
@@ -129,7 +127,10 @@ async function provPhase(d: Digest, ph: Phase, bytes: Uint8Array, toDay: number 
     return out.sort((a, c) => a[0] - c[0]);
   };
   const trace: [number, number[][]][] = [];
-  if (ph.early) for (let i = 0; i <= (ph.trace?.at(-1)?.[0] ?? 0); i++) { trace.push([i, look()]); app.tick(FRAME); }
+  // кадр трассы = счётчик кадров провинции (screen.frames; у эталона 0x84ca135): вход исполняет и первый кадр (frames = 1), кадр 0
+  // эталона (после расстановки, до первого cProvince::Do) у порта снаружи не виден — сверяются кадры с 1
+  const frames = () => (st.screen as { frames?: number }).frames ?? 0;
+  if (ph.early) while (frames() <= (ph.trace?.at(-1)?.[0] ?? 0)) { const f = frames(); trace.push([f, look()]); while (frames() === f) app.tick(FRAME); }
   else for (let i = 0; i < SETTLE; i++) app.tick(FRAME);
   const first = ph.early ? recAt0! : rec(P(), d.lair);
   const plus = (caste: number) => { app.game!.runner.send({ type: 'assignWorkers', tribe: 0, province: d.province, building: d.lair, caste, count: P().buildings.find(b => b.index === d.lair)!.assignedMen[caste] + 1, stop: true }); app.tick(0); };
@@ -153,6 +154,13 @@ async function provPhase(d: Digest, ph: Phase, bytes: Uint8Array, toDay: number 
   return { first, last, firstInside, trace };
 }
 
+/** Эталон пишет NN-*.tsg из памяти и играет дальше без загрузки, а загрузка переворачивает члены каждого отряда (Д-1,
+ *  cManList::Load: в голову списка; core/save/normalize.ts). Порт, загружая такое сохранение, получил бы отряды в обратном
+ *  порядке против памяти эталона — а порядок отряда задаёт клетки расстановки входа (FUN_081cdb20) и очередь обхода. Поэтому
+ *  сохранение «как в памяти»: члены заранее перевёрнуты, загрузка порта возвращает порядок эталона ✅ b10e (клетки отряда 1295 —
+ *  ровно обратный порядок без этого). */
+const asInMemory = (b: Uint8Array): Uint8Array => writeSave(loadNormalize(readSave(b)));
+
 describe('замечание 21: сценарии против записей эталона', () => {
   it('выжимки есть', () => { expect(DIGESTS.map(d => d.id)).toContain('a1'); });
   for (const d of DIGESTS) {
@@ -162,7 +170,7 @@ describe('замечание 21: сценарии против записей э
       it.skipIf(workFileStatus(ph.save).status !== 'ok')(title, async () => {
         const bytes = bytesOf(ph.save)!;
         if (ph.kind === 'realm') {
-          const s = loadGame(bytes);
+          const s = loadGame(asInMemory(bytes));
           expect(s.save.game.realm.day).toBe(ph.from);
           expect(realmEvents(s, d, ph, params)).toEqual(ph.events);
           return;
@@ -172,18 +180,24 @@ describe('замечание 21: сценарии против записей э
         if (prev) {
           const pb = bytesOf(prev.save);
           if (!pb) return;
-          r = await provPhase(d, ph, pb, ph.enterDay!);
+          r = await provPhase(d, ph, asInMemory(pb), ph.enterDay!);
         } else {
           // после сохранения начала фазы у эталона время Realm шло до входа (окно Save снимает паузу) — те же сутки экономикой
-          const s = loadGame(bytes);
+          const s = loadGame(asInMemory(bytes));
           if (ph.enterDay! > s.save.game.realm.day) runDays(s, ph.enterDay!, params);
-          r = await provPhase(d, ph, saveGame(s), null);
+          r = await provPhase(d, ph, asInMemory(saveGame(s)), null);
         }
-        const cmp = LAMA_WHICH.has(`${d.id}:${k}`) ? lamasByLeader : body;
+        const cmp = body;
         // первый снимок: эталон снимает через ~2 с после входа (SETTLE) — расстановка входа уже сделана
-        if (!TRACE_KNOWN.has(`${d.id}:${k}`)) expect(cmp(r.first)).toEqual(cmp(ph.first!));
+        expect(cmp(r.first)).toEqual(cmp(ph.first!));
         // запись с кадра входа: клетки расстановки отряда, кто и в каком кадре идёт в логово (Р9) — покадрово
-        if (ph.trace && !TRACE_KNOWN.has(`${d.id}:${k}`)) expect(r.trace.filter(([f]) => ph.trace!.some(([g]) => g === f))).toEqual(ph.trace);
+        if (ph.trace) {
+          // люди отряда погонщика, вышедшего при входе (в кадре 1 командир вне постройки, а в первом снимке эталона — внутри)
+          const out = new Set(ph.first!.men.filter(m => m[1] === DRIVER && m[2] === 0).map(m => m[0]));
+          const rng = new Set(ph.first!.men.filter(m => out.has(m[3])).map(m => m[0]));
+          expect(rng.size).toBe(TRACE_RNG.get(`${d.id}:${k}`) ?? 0);
+          expect(traceCmp(r.trace, rng)).toEqual(traceCmp(ph.trace.filter(([f]) => f >= 1), rng)); // число: кадр 0 — см. выше
+        }
         // кадр, когда первый назначенный вошёл (от начала записи; «+» — в кадры эталона)
         if (ph.firstAssigned != null && ph.firstInside != null && ph.firstInside > ph.firstAssigned) expect(r.firstInside).toBe(ph.firstInside);
         expect(cmp(r.last)).toEqual(cmp(ph.last!));

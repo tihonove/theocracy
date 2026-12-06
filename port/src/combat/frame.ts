@@ -93,7 +93,11 @@ function memberRest(c: MoveCtx, m: Man, leader: Man): void {
   const lv = liveOf(m);
   const counter = lv.mv;
   if (counter.joinRetry > 0) { counter.joinRetry--; return; }
-  if (leader.formationLeading) {
+  // Rest 0xd, счётчик 0, командир в постройке (FUN_080a2.. 0x80a3cd3: FUN_080bb2f0(leader +0xe9) ≠ 0) — сразу
+  // Man_CmdToBuilding(постройка командира, 1, 1) 0x80a3d14, без «сесть» и проверки расстояния 📖 ✅ b10e (ламы идут в логово
+  // по одной за кадр в порядке своих счётчиков); этап 47
+  if (leader.building) counter.userCmd = { cmd: CMD.toBuilding, building: leader.building, flag: true };
+  else if (leader.formationLeading) {
     if (!inPlace(c, m)) counter.userCmd = { cmd: CMD_SIT, flag: true }; else fidget(c, m);
   } else {
     const n = c.p.men[m.tribe]?.groups.find(g => g.leader === leader)?.members.length ?? 0;
@@ -272,7 +276,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       break;
     case MODE.rest:
       // cMan::Process Rest 0x80a2...: подчинённый (не командирская каста), командир в постройке, не лама (0x1c) и не ягуар (2) —
-      // сразу LAB_080a51cd: Man_CmdToBuilding(постройка командира) = userCmd 2 📖, этап 47 (было: стоял — «не сделано ❓»)
+      // сразу LAB_080a51cd: Man_CmdToBuilding(постройка командира) = userCmd 2 📖, этап 47 (до этапа 47 подчинённый стоял)
       if (leader && leader.building && m.caste !== 28 && m.caste !== 2) { // число: лама, ягуар
         lv.mv.userCmd = { cmd: CMD.toBuilding, building: leader.building, flag: true };
         break;
