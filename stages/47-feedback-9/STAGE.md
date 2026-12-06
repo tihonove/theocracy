@@ -93,4 +93,8 @@
   `feedback-47-game` — 3 из 3. Журнал — `work/47-feedback-9/check-1.log`. Запущен валидатор (заход 1).
 
 ## Входящие
-—
+- 2026-12-06, от этапа 55. Полный check на дереве со слитым `main` (`716e320d`): **2 красных** в `tests/assumptions.test.ts` —
+  «7-economy» и «8-combat: перечень в out/assumptions.md совпадает с кодом» («перечень отстал от кода — npm run
+  gen:assumptions»): строки ❓ в `port/src/economy/school.ts` и `work.ts` (правки замечания 21, слитые в `main` досрочно)
+  изменились, а `stages/7-economy/out/assumptions.md` и `stages/8-combat/out/assumptions.md` не пересозданы. Эти файлы на
+  ветке этапа 55 те же, что в `main`. Лечится `cd port && npm run gen:assumptions`. Остальное: 448 файлов, 8309 тестов зелёные.

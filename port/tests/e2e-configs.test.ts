@@ -19,8 +19,9 @@ const { createFileMatcher } = createRequire(import.meta.url)('playwright/lib/uti
 const SPECS = readdirSync(join(port, 'tests/e2e')).filter(f => f.endsWith('.spec.ts')).sort();
 const FUTURE53 = ['wide-province.spec.ts', 'wide-layout.spec.ts', 'wide-matrix.spec.ts', 'wide-fullscreen.spec.ts', 'wide53-perf.spec.ts'];
 const ALL = [...new Set([...SPECS, ...FUTURE53])].sort();
-/** Осознанно ни в одном проекте общего конфига и не в s54: замеры (*-timing, *-perf) и широкие спеки этапа 53 (свои конфиги). */
-const OWN_CONFIG = (s: string) => /^wide|-(timing|perf)\.spec\.ts$/.test(s);
+/** Осознанно ни в одном проекте общего конфига и не в s54: замеры (*-timing, *-perf), широкие спеки этапа 53 и вывод этапа 55
+ *  (scale-*; свои конфиги). */
+const OWN_CONFIG = (s: string) => /^(wide|scale-)|-(timing|perf)\.spec\.ts$/.test(s);
 const BUILD = (s: string) => /^(build-|music-user)/.test(s);
 
 /** Корни, под которыми может лежать port/: обычный и «злые» (имя каталога похоже на имя спека или на шаблон). */
@@ -36,7 +37,8 @@ const EVIL = [
 
 const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright.k50.config.ts', 'playwright.c39.config.ts',
   'playwright.timing.config.ts', 'playwright.anim-timing.config.ts', 'playwright.scroll52.config.ts',
-  'playwright.wide53.config.ts', 'playwright.perf53.config.ts']; // два последних — этапа 53 (после слияния main)
+  'playwright.wide53.config.ts', 'playwright.perf53.config.ts', // этапа 53
+  'playwright.scale55.config.ts', 'playwright.perf55.config.ts']; // этапа 55
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -81,6 +83,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.timing.config.ts', ['feedback-timing.spec.ts']],
       ['playwright.anim-timing.config.ts', ['anim-water-timing.spec.ts']],
       ['playwright.scroll52.config.ts', ['scroll52-timing.spec.ts']],
+      ['playwright.perf55.config.ts', ['scale55-perf.spec.ts']],
       ['playwright.k50.config.ts', ['feedback-50-game.spec.ts', 'feedback-50-n-game.spec.ts', 'feedback-50-t-game.spec.ts']],
     ];
     for (const [f, want] of one) expect(members(await load(f), ROOT)[''], f).toEqual(want);
