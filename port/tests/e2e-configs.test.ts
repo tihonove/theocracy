@@ -37,7 +37,8 @@ const EVIL = [
 
 const CONFIGS = ['playwright.config.ts', 'playwright.s54.config.ts', 'playwright.k50.config.ts', 'playwright.c39.config.ts',
   'playwright.timing.config.ts', 'playwright.anim-timing.config.ts', 'playwright.scroll52.config.ts',
-  'playwright.wide53.config.ts', 'playwright.perf53.config.ts']; // два последних — этапа 53 (после слияния main)
+  'playwright.wide53.config.ts', 'playwright.perf53.config.ts', // этапа 53
+  'playwright.scale55.config.ts', 'playwright.perf55.config.ts']; // этапа 55
 const load = async (f: string) => (await import(join(port, f))).default as PlaywrightTestConfig;
 
 /** Состав проектов конфига: имя проекта → имена спеков, которые он возьмёт, если port/ лежит в `root`. */
@@ -82,6 +83,7 @@ describe('конфиги e2e: состав не зависит от пути wor
       ['playwright.timing.config.ts', ['feedback-timing.spec.ts']],
       ['playwright.anim-timing.config.ts', ['anim-water-timing.spec.ts']],
       ['playwright.scroll52.config.ts', ['scroll52-timing.spec.ts']],
+      ['playwright.perf55.config.ts', ['scale55-perf.spec.ts']],
       ['playwright.k50.config.ts', ['feedback-50-game.spec.ts', 'feedback-50-n-game.spec.ts', 'feedback-50-t-game.spec.ts']],
     ];
     for (const [f, want] of one) expect(members(await load(f), ROOT)[''], f).toEqual(want);
