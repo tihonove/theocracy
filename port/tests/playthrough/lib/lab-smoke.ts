@@ -49,7 +49,46 @@ export const SMOKE_ADDRESS: Readonly<Record<string, string>> = {
   'anim-bld': 'state=built/anim-build-25&modules=economy=original,combat=original&cmd=enterProvince:province=25&t=12',
   'anim-boom': 'state=built/anim-cannon&modules=combat=original&cmd=enterProvince:province=25&t=272',
   'anim-priest': 'state=built/anim-priest&modules=combat=original,magic=original&cmd=enterProvince:province=25&t=12',
+  'realm-help': 'state=built/t40-realm-army&trade=0&at=192,206', // этап 40 (спринт 5), how-to-run: окно торговли Tharm0
 };
+
+/** Этап 49, К3а: адреса состояний спринта 5 (этапы 39–55) — сверх одного адреса на вид: каждый открывается тем же
+ *  дымом (node и браузер). Адреса — из out/how-to-run.md этапов-владельцев; `<все>` там — ALL_MODULES, вход — с `t=1`
+ *  (вход и первый кадр провинции). Каждое состояние каталога целиком (открывается и рисует Realm) — lab-smoke.test.ts. */
+const ENTER25 = `modules=${ALL_MODULES}&cmd=enterProvince:province=25&t=1`;
+export const SMOKE_EXTRA: readonly string[] = [
+  // этап 39: вход в провинцию (хижины, носильщики, стройки)
+  `view=play&state=built/fb39-hut-carriers&${ENTER25}`,
+  `view=play&state=built/fb39b-owner-tent&${ENTER25}`,
+  `view=play&state=built/fb39c-esc-site&${ENTER25}`,
+  // этап 40: подсветка и полоса Realm
+  'view=realm-help&state=init&at=455,385',
+  'view=realm-help&state=built/t40-realm-caravan&trade=0&at=365,171',
+  'view=realm-help&state=built/t40-realm-route&trade=0&dest=31&at=365,169',
+  // этап 41: миссии, стена М11, ягуары (сохранения эталона a41, b41, d41, g41, v41)
+  `view=missions&state=a41/a-annex&modules=${ALL_MODULES}&t=20`,
+  `view=missions&state=b41/b-m4&modules=${ALL_MODULES}`,
+  `view=play&state=a41/win-19&modules=${ALL_MODULES}`,
+  `view=play&state=d41/d-wall&modules=${ALL_MODULES}&cmd=enterProvince:province=2&t=1`,
+  'view=missions&state=g41/g-m3',
+  `view=play&state=built/g41-site-foreign&${ENTER25}`,
+  `view=magic-exact&state=v41/jag-follow&modules=${ALL_MODULES}&game=pause&cmd=enterProvince:province=25&t=700`,
+  // этап 47: логово лам — все состояния, вход в 25; панель логова
+  ...['fb47-lair', 'fb47-lair-slave', 'fb47-lair-slaves10', 'fb47-lair-free-driver', 'fb47-lair-driver', 'fb47-lair-driver9', 'fb47-lair-full2']
+    .map(id => `view=play&state=built/${id}&${ENTER25}`),
+  'view=panel-bld&state=built/fb47-lair-driver9&bld=629',
+  // этап 50: хижины, носильщики, школа
+  `view=play&state=built/fb50-hut-soldier&${ENTER25}`,
+  `view=play&state=built/fb50-carriers&${ENTER25}`,
+  `view=play&state=built/fb50-school-slots&${ENTER25}`,
+  // этап 51: рамка М8, стена М11, Emulate, туман, призрак в руке, ягуары М2
+  `view=play&state=r51/b-m8-frame&modules=${ALL_MODULES}`,
+  `view=play&state=k51/k-wall&modules=${ALL_MODULES}&cmd=enterProvince:province=2&t=1`,
+  'view=play&state=e51/e-win&modules=economy=original,combat=original,magic=original,realm=original,missions=original&cmd=enterProvince:province=25&cmd=1@provinceEmulate:tribe=0,province=25&t=2',
+  `view=play&state=t51/fogwalk&modules=${ALL_MODULES}&cmd=enterProvince:province=25&t=3`,
+  'view=tent-hand&state=built/k51-ghost&type=1&at=240,460',
+  `view=play&state=ya51/m2&modules=${ALL_MODULES}&cmd=enterProvince:province=26&t=3`,
+];
 
 /** Адрес вида для дымового прогона (query без «?»). */
 export function smokeAddress(view: string): string {
