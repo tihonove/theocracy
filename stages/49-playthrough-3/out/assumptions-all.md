@@ -124,14 +124,14 @@
 | [40-shell-tails-3](#этап-40-shell-tails-3) | [`stages/40-shell-tails-3/out/assumptions.md`](../../../stages/40-shell-tails-3/out/assumptions.md) | 22 | 12 | 7 |
 | [41-verify-tails](#этап-41-verify-tails) | [`stages/41-verify-tails/out/assumptions.md`](../../../stages/41-verify-tails/out/assumptions.md) | 31 | 25 | 23 |
 | [47-feedback-9](#этап-47-feedback-9) | [`stages/47-feedback-9/out/assumptions.md`](../../../stages/47-feedback-9/out/assumptions.md) | 7 | 3 | 10 |
-| [49-playthrough-3](#этап-49-playthrough-3) | [`stages/49-playthrough-3/out/assumptions.md`](../../../stages/49-playthrough-3/out/assumptions.md) | 4 | 1 | 0 |
+| [49-playthrough-3](#этап-49-playthrough-3) | [`stages/49-playthrough-3/out/assumptions.md`](../../../stages/49-playthrough-3/out/assumptions.md) | 8 | 1 | 4 |
 | [50-province-enter-2](#этап-50-province-enter-2) | [`stages/50-province-enter-2/out/assumptions.md`](../../../stages/50-province-enter-2/out/assumptions.md) | 15 | 28 | 16 |
 | [51-verify-tails-2](#этап-51-verify-tails-2) | [`stages/51-verify-tails-2/out/assumptions.md`](../../../stages/51-verify-tails-2/out/assumptions.md) | 47 | 28 | 22 |
 | [52-smooth-scroll](#этап-52-smooth-scroll) | [`stages/52-smooth-scroll/out/assumptions.md`](../../../stages/52-smooth-scroll/out/assumptions.md) | 3 | 1 | 3 |
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 45 документов | 1625 | 643 | 670 |
+| **всего** | 45 документов | 1629 | 643 | 674 |
 
 <a id="этап-5-core"></a>
 
@@ -4923,7 +4923,36 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
   равно проверяет общим тестом «весь port/src».
 
 #### Партия (К2)
-_Раздел заполняет реализатор партии против эталона (критерий 3)._
+Сверено ✅ — `scenarios.md`. Подмостки партии — те же, что у этапа 30 (не правила игры, а постановка съёмки; у порта — те же правки):
+
+| что | как в съёмке и в порте | ❓ |
+|---|---|---|
+| темп Realm 200 мс/сутки (c1 и дальше) | правка `.tsg` `r.msPerDay = 200` | только скорость показа (этап 13) |
+| армия Axocopan в 32 = 6 (c2) | правка `.tsg` (`g.empireAI[1].provinces[32].army = 6`) | без неё — кусок b32 (поражение, сверен) |
+| жрец Солнца и мана 100 (c3) | консоль эталона `man sunpriest 0 1`, `mannaking 100`; порт — жрец из вехи эталона `prespell.tsg`, мана 100 | правило консоли `man` (клетка под курсором) в порте не воспроизводится — берём готового человека |
+| годы (c6) | консоль Realm `date`; порт — `realm.day` = дата | `date` меняет только дату ✅ (этап 13) |
+| `missionstat` (c6, c7) | в порте — ничего | печать, состояние не меняет |
+| сохранение порта (c5) | `_port.tsg` пишет `p3-c5-port-save` (`PLAY_WRITE=1`) | — |
+| кадры действий c0 | из ввода сеанса по кадрам (`c0.sound.log`): лагерь — кадр 168, приказ — 288 | событие X → кадр по времени `events.log`; граница кадра ±1 (З-3) |
+
+Новые куски e1…e3 (вход и выход, этапы 39, 50):
+
+| что | как | ❓ |
+|---|---|---|
+| кадр порта N = кадр трассы N | как `feedback-50-n13` этапа 50: Load из меню → правый клик → порт уже в кадре 1 | счётчик кадров эталона общий на сеанс; в e-кусках вход один, после Load — кадры с 0 ✅ (трасса начинается с 0) |
+| кадр выхода | последний снятый кадр трассы (все люди ещё realMode 1), Escape — после него | ❓ точный кадр разбора Escape у эталона не снят; проверено, что ±1 кадр выход не меняет (e1) |
+| e3 — вход в 32, а не в 25 | к 1424/07/07 25 у племени 7 ✅ (`c6/end.tsg`; у этапа 30 так же) | — |
+| снимки трассы | не каждый кадр: скрипт читает память между кадрами (снято 169 из 219, 140 из 222, 187 из 221) | несчитанные кадры не сверены |
+
+Прогон звука и музыки — те же допущения, что у этапа 30 (`stages/30-playthrough-2/out/assumptions.md`, К4: часы Realm по дате
+ввода эталона, часы звука в Realm — кадр на такт, кадр провинции от входа, шаги музыки по экранам порта, ГСЧ b32 по снимкам).
+
+Не сделано / спорно (честно):
+- Отклонения З-6 и Б-1 (бой, этап 42 не начат) остаются; З-3, З-10, М-1 — съёмка и прогон, не порт; правило интервала
+  показа сообщений Realm (З-10) по-прежнему ❓.
+- `p3-b32`: проверка «с кадра 2000 доля совпавших снимков ГСЧ < 0,1» на новой съёмке — 0,126 (тест красный); порог —
+  мерка этапа 30 по его снимкам, решение — у менеджера этапа (`scenarios.md`, «Бой b32»).
+- Музыка после конца записи b32 не сверена (бой порта на 11 кадров длиннее), как у этапа 30.
 
 <a id="этап-50-province-enter-2"></a>
 
