@@ -6,6 +6,7 @@
 
 import { openMusic, type OpenedMusic } from '../platform/music-open.ts';
 import { idbMusicStore } from '../platform/music-idb.ts';
+import { pageLocalCopy } from '../platform/cache-idb.ts';
 import { memoryMusicStore, filesAsMusic, MUSIC_ACCEPT } from '../platform/music-import.ts';
 import { browserMusicPlayer, type MusicCtx, type WebMusicPlayer } from '../platform/webmusic.ts';
 import type { GameFilesMode } from '../platform/open.ts';
@@ -29,7 +30,7 @@ export interface PageMusic {
 export async function bootMusic(o: { mode: GameFilesMode; base: string; block: HTMLElement; note: HTMLElement; mute: boolean }): Promise<PageMusic> {
   const notice = new MusicNotice(text => { o.note.textContent = text; o.note.hidden = false; console.info(text); });
   const opened = o.mode === 'server'
-    ? await openMusic({ mode: 'server', base: o.base + 'music/' })
+    ? await openMusic({ mode: 'server', base: o.base + 'music/', cache: (await pageLocalCopy()) ?? undefined })
     : await openMusic({ mode: 'user', manifestUrl: o.base + 'music-manifest.json', store: await idbMusicStore().catch(() => memoryMusicStore()) });
   let ctx: MusicCtx | null = null;
   const web = browserMusicPlayer(opened.source, {
@@ -88,7 +89,7 @@ export function labMusicOut(mode: GameFilesMode, base: string): Promise<LabMusic
   if (!g.Audio) return (labOut = Promise.resolve(null));
   labOut = (async () => {
     const opened = mode === 'server'
-      ? await openMusic({ mode: 'server', base: base + 'music/' })
+      ? await openMusic({ mode: 'server', base: base + 'music/', cache: (await pageLocalCopy()) ?? undefined })
       : await openMusic({ mode: 'user', manifestUrl: base + 'music-manifest.json', store: await idbMusicStore().catch(() => memoryMusicStore()) });
     let ctx: MusicCtx | null = null;
     const web = browserMusicPlayer(opened.source, { context: () => (ctx ??= new AudioContext() as unknown as MusicCtx) });

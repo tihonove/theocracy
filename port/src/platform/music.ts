@@ -4,6 +4,8 @@
 // .mdf/.mds, .bin/.cue; хранение в IndexedDB) — ./music-import.ts, ./music-idb.ts. Проигрыватель — ./webmusic.ts.
 // Манифест музыки — stages/22-music/out/music-manifest.json (строит port/scripts/gen-music.ts из raw/audio).
 
+import type { LocalCopy } from './cache.ts';
+
 // ---------------------------------------------------------------- манифест
 
 export interface MusicManifestTrack {
@@ -122,6 +124,8 @@ export interface MusicServerOptions {
   /** Каталог музыки на сервере, с «/» в конце (`/music/`). */
   base: string;
   fetch?: typeof fetch;
+  /** Этап 56: локальная копия (./cache.ts): дорожка качается целиком один раз, дальше играет из копии (blob:). */
+  cache?: LocalCopy;
 }
 
 /** Тип сжатых дорожек по контейнеру манифеста. */
@@ -137,7 +141,7 @@ export async function serverMusic(opts: MusicServerOptions): Promise<{ source: M
   const base = opts.base.endsWith('/') ? opts.base : opts.base + '/';
   let manifest: MusicManifest;
   try {
-    const res = await f(base + MUSIC_MANIFEST_FILE);
+    const res = await f(base + MUSIC_MANIFEST_FILE, opts.cache ? { cache: 'no-cache' } : undefined);
     if (!res.ok) return { source: noMusic(`музыки нет: ${base}${MUSIC_MANIFEST_FILE} — HTTP ${res.status}`), manifest: null };
     manifest = await parseMusicManifest(await res.text());
   } catch (e) {
@@ -148,7 +152,20 @@ export async function serverMusic(opts: MusicServerOptions): Promise<{ source: M
   const url = (t: number) => {
     const e = manifest.byTrack.get(t);
     if (!e) throw new MusicTrackMissing(t, origin);
-    return { url: base + e.file.split('/').map(encodeURIComponent).join('/'), type: mimeOf(e.file) };
+    return { url: base + e.file.split('/').map(encodeURIComponent).join('/'), type: mimeOf(e.file), file: e.file, sha256: e.sha256 };
+  };
+  const cache = opts.cache;
+  cache?.prune(base, new Map(manifest.json.tracks.map(t => [t.file, t.sha256])));
+  // с копией: дорожка — из копии; нет — целиком с сервера (кладётся в копию); сеть подвела — прямой адрес, как без копии
+  const local = async (t: number): Promise<Uint8Array | null> => {
+    const u = url(t);
+    const kept = await cache!.get(base + u.file, u.sha256);
+    if (kept) return kept;
+    const res = await f(u.url);
+    if (!res.ok) throw new MusicTrackMissing(t, `${origin}, HTTP ${res.status}`);
+    const b = new Uint8Array(await res.arrayBuffer());
+    cache!.put(base + u.file, u.sha256, b);
+    return b;
   };
   return {
     manifest,
@@ -158,11 +175,19 @@ export async function serverMusic(opts: MusicServerOptions): Promise<{ source: M
       has: t => manifest.byTrack.has(t),
       async read(t) {
         const u = url(t);
+        if (cache) return new Blob([(await local(t))! as Uint8Array<ArrayBuffer>], { type: u.type });
         const res = await f(u.url);
         if (!res.ok) throw new MusicTrackMissing(t, `${origin}, HTTP ${res.status}`);
         return new Blob([await res.arrayBuffer()], { type: u.type });
       },
-      open: async t => ({ ...url(t), release: () => {} }),
+      async open(t) {
+        const u = url(t);
+        if (cache) {
+          const b = await local(t).catch(() => null);
+          if (b) return blobRef(new Blob([b as Uint8Array<ArrayBuffer>], { type: u.type }), u.type);
+        }
+        return { url: u.url, type: u.type, release: () => {} };
+      },
     },
   };
 }

@@ -6,9 +6,10 @@
 import { MUSIC_MANIFEST_FILE, noMusic, parseMusicManifest, serverMusic, type MusicManifest, type MusicSource } from './music.ts';
 import { importMusic, musicReport, storedMusic, type MusicFile, type MusicImportProgress, type MusicImportReport,
   type MusicReport, type MusicStore } from './music-import.ts';
+import type { LocalCopy } from './cache.ts';
 
 export type MusicConfig =
-  | { mode: 'server'; /** каталог музыки на сервере, `/music/` */ base: string; fetch?: typeof fetch }
+  | { mode: 'server'; /** каталог музыки на сервере, `/music/` */ base: string; fetch?: typeof fetch; /** этап 56 */ cache?: LocalCopy }
   | { mode: 'user'; /** адрес манифеста музыки сборки (`<base>music-manifest.json`) */ manifestUrl: string; store: MusicStore; fetch?: typeof fetch };
 
 /** Загрузчик принесённой музыки: отчёт, добавить файлы, текущий источник, забыть. */
@@ -44,7 +45,7 @@ export interface OpenedMusic {
 }
 
 export async function openMusic(cfg: MusicConfig): Promise<OpenedMusic> {
-  if (cfg.mode === 'server') return serverMusic({ base: cfg.base, fetch: cfg.fetch });
+  if (cfg.mode === 'server') return serverMusic({ base: cfg.base, fetch: cfg.fetch, cache: cfg.cache });
   const f = cfg.fetch ?? fetch;
   let manifest: MusicManifest;
   try {
