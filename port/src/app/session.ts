@@ -181,8 +181,9 @@ export class AppSession {
    *  кадрами (quiltJob): первый кадр Realm его не ждёт; пока не готов — Realm с чёрными полями (как black). */
   private quiltStone: QuiltStone | null = null;
   private quiltJob: Generator<void, QuiltStone> | null = null;
-  /** Замер сборки камня: от начала до конца (мс), из них работа кусками (мс), кусков (страница, out/perf.md). */
-  quiltStats = { wallMs: 0, busyMs: 0, slices: 0 };
+  /** Замер сборки камня: от начала до конца (мс), из них работа кусками (мс), кусков, самый долгий кусок (мс) — страница,
+   *  out/perf.md. */
+  quiltStats = { wallMs: 0, busyMs: 0, slices: 0, maxSliceMs: 0 };
   /** Кадр 800 рисуется без курсора (широкий Realm: курсор — в широкий кадр). */
   private skipPointer = false;
 
@@ -1319,7 +1320,8 @@ export class AppSession {
         if (r.done) { this.quiltDone(r.value); break; }
         if (performance.now() >= end) break;
       }
-      this.quiltStats.busyMs += performance.now() - s0; this.quiltStats.slices++;
+      const d = performance.now() - s0;
+      this.quiltStats.busyMs += d; this.quiltStats.slices++; this.quiltStats.maxSliceMs = Math.max(this.quiltStats.maxSliceMs, d);
       if (this.quiltJob) setTimeout(slice, 0);
       else this.quiltStats.wallMs = performance.now() - t0;
     };
