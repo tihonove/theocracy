@@ -155,7 +155,7 @@ def run_province(s, lp, li, act, secs, path, meta):
     return {'enterFrame': f0, 'lastFrame': f1, 'rows': n, 'enterDay': enter_day}
 
 
-def scenario(name, plan, selap=None):
+def scenario(name, plan, selap=None, base=None):
     """plan — список фаз: ('prov', действие|None, секунд) или ('realm', суток). Перед каждой фазой — сохранение
     (NN-<фаза>.tsg: состояние, с которого порт повторит фазу), в конце — end.tsg."""
     out = WORK / name
@@ -164,14 +164,14 @@ def scenario(name, plan, selap=None):
     tmp = WORK / '_in' / name / 'save'
     shutil.rmtree(tmp.parent, ignore_errors=True)
     tmp.mkdir(parents=True)
-    shutil.copyfile(BASE / 'lair.tsg', tmp / 'save00.tsg')
+    shutil.copyfile(base or BASE / 'lair.tsg', tmp / 'save00.tsg')   # base — сохранение другой записи (повтор с загрузки)
     if selap:
         selap_install(selap)
     try:
         s = Session(f'x21-{name}', saves=tmp)
     finally:
         selap_restore()   # игра прочла selap.txt при старте (до меню) — файл можно вернуть сразу
-    meta = {'id': name, 'province': 25, 'phases': [], 'notes': [], 'selap': selap or {}}
+    meta = {'id': name, 'province': 25, 'phases': [], 'notes': [], 'selap': selap or {}, 'base': str(base) if base else None}
     try:
         s.load(0)
         li, lp = find_lair(s)
@@ -257,13 +257,17 @@ PLANS = {   # фазы: ('prov', действие, секунд) / ('realm', с�
 # рождения встал), а цепочка с полными сроками — ~1100 суток. Поэтому сроки укорочены подменой selap.txt (решено без человека):
 # LLAIR_LAMA_BIRTH и LAMADRIVER_LEARN_IN_DAYS = 5 — код тот же, порт гоняется с теми же параметрами (port21*.ts читают meta.selap).
 SHORT = {'LLAIR_LAMA_BIRTH': 5, 'LAMADRIVER_LEARN_IN_DAYS': 5}
-SELAP = {'b1': SHORT, 'b10': SHORT, 'bdrv': SHORT}
+SELAP = {'b1': SHORT, 'b10': SHORT, 'bdrv': SHORT, 'b1r': SHORT}
+# b1r: то же, что фаза 4 записи b1 (вход к полному погонщику), но с **загрузки** её сохранения — приказ «выйти» (userCmd 5,
+# в .tsg не пишется) потерян: выходит ли погонщик при входе из-за приказа в памяти или из-за расстановки входа
+BASES = {'b1r': WORK / 'b1' / '04-prov.tsg'}
 PLANS.update({
     'b1': [('prov', act_slaves(1), 15), ('realm', 12), ('prov', None, 15), ('realm', 62), ('prov', None, 25), ('realm', 22),
            ('prov', None, 15)],
     'b10': [('prov', act_slaves(10), 25), ('realm', 57), ('prov', None, 25), ('realm', 62), ('prov', None, 25), ('realm', 22),
             ('prov', None, 15)],
     'bdrv': [('prov', act_driver, 20), ('realm', 62), ('prov', None, 25), ('realm', 22), ('prov', None, 15)],
+    'b1r': [('prov', None, 30), ('realm', 6), ('prov', None, 15)],
 })
 
 
@@ -282,6 +286,6 @@ if __name__ == '__main__':
         setup()
     elif cmd == 'run':
         for n in sys.argv[2:]:
-            scenario(n, PLANS[n], SELAP.get(n))
+            scenario(n, PLANS[n], SELAP.get(n), BASES.get(n))
     elif cmd == 'manifest':
         manifest()
