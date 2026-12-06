@@ -8,6 +8,7 @@
 // так e2e прежних этапов остаются классическими одной настройкой в playwright-конфигах).
 // Этап 53: размер логического кадра — высота 600, ширина W по окну (frame, frameFit; stages/53-wide-screen/out/design.md §1).
 import { PROVINCE_FRAME_US } from '../core/index.ts';
+import type { RealmFillSpec } from '../view/realm/fill.ts';
 
 export type ModeId = 'classic' | 'web';
 
@@ -140,3 +141,57 @@ export const SCALE = {
   /** Бикубический — семейство Митчелла — Нетравали (B, C): B 0, C 0,5 — Catmull-Rom (резкий, без размытия B-сплайна). */
   bicubic: { b: 0, c: 0.5 }, // число: Catmull-Rom (Mitchell, Netravali 1988: B = 0, C = 1/2)
 } as const;
+
+/** Этап 57 (спайк, stages/57-realm-wide/out/spike.md): чем заполнить бока широкого кадра у экрана Realm (слой center).
+ *  Варианты — view/realm/fill.ts; текстуры — только картинки игры. Выбор — `?realmfill=<вариант>` и список под кадром;
+ *  по умолчанию — black (как этап 53). Числа подобраны глазами по картинкам (снимки спайка, work/57-realm-wide/spike). */
+export const REALM_FILLS = ['black', 'stone', 'mirror', 'smear', 'frame', 'border'] as const;
+export type RealmFill = typeof REALM_FILLS[number];
+
+/** Камень: fopanel2.raw (161×549 — боковая панель провинции, ровный камень без узора) без светлой кромки по краям картинки
+ *  и тёмного угла снизу (с ~510). */
+const STONE = { img: 'data/panel/fopanel2.raw', rect: { x: 4, y: 4, w: 153, h: 496 } }; // число: по картинке (снимки спайка)
+/** Камень светлее камня Realm (terkep.raw у края кадра: средняя яркость столбца 0 — 32 из 255, столбца 60 — 67) — приглушается
+ *  у шва до яркости края кадра, наружу темнее. */
+const STONE_SHADE = { near: 100, far: 45, fadePx: 320 }; // число: /256 — подбор по снимкам; fadePx — бок при W 1440
+
+export const REALM_FILL = {
+  /** Вариант по умолчанию (спайк: как было). */
+  def: 'black' as RealmFill,
+  /** Параметр адреса. */
+  param: 'realmfill',
+  labels: {
+    black: 'Realm: чёрные поля (как было)',
+    stone: 'Realm: камень (плитка)',
+    mirror: 'Realm: зеркало краёв',
+    smear: 'Realm: растянутая кромка',
+    frame: 'Realm: рамка (полосы до края)',
+    border: 'Realm: резная колонна + камень',
+  } satisfies Record<RealmFill, string>,
+  spec: {
+    black: { kind: 'black' },
+    stone: { kind: 'tile', patch: STONE, shade: STONE_SHADE },
+    // фон Realm у края: камень terkep.raw — слева столбцы 0…98, справа 712…799 (пергамент ближе), и края полос
+    mirror: { kind: 'mirror', strip: 86, shade: { near: 230, far: 0, fadePx: 192 } }, // число: столбцы; /256; пикс. — одно отражение и в чёрное
+    smear: { kind: 'smear', edge: 0, shade: { near: 220, far: 40, fadePx: 320 } }, // число: крайний столбец; /256; пикс. — подбор
+    frame: {
+      kind: 'frame', patch: STONE, shade: STONE_SHADE,
+      top: { cut: 80, from: 300, to: 470, pingpong: true }, // число: ff.raw — завиток [0, 80), ровная выемка [300, 470) (по картинке)
+      bottom: { cut: 366, from: 366, to: 521, pingpong: false }, // число: fopanel3.raw — как WIDE_CHROME.bottom (период 155)
+      line: { cut: 367, from: 367, to: 522, pingpong: false }, // число: dd2.raw — как WIDE_CHROME.line
+    },
+    border: {
+      kind: 'border', patch: STONE, shade: STONE_SHADE,
+      // panel.raw (656×509, окно Trade Realm): левая резная кайма — столбцы 4…28, ровный кусок строк 110…429 (без углов)
+      column: { img: 'data/realm/panel/panel.raw', rect: { x: 4, y: 110, w: 25, h: 320 } }, // число: по картинке (spike.md)
+    },
+  } satisfies Record<RealmFill, RealmFillSpec>,
+} as const;
+
+export const isRealmFill = (s: unknown): s is RealmFill => typeof s === 'string' && (REALM_FILLS as readonly string[]).includes(s);
+
+/** Вариант по адресу `?realmfill=`; нет или не вариант — по умолчанию. */
+export function realmFillOf(search: string): RealmFill {
+  const q = new URLSearchParams(search).get(REALM_FILL.param);
+  return isRealmFill(q) ? q : REALM_FILL.def;
+}

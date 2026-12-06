@@ -1,0 +1,122 @@
+{
+  "dir": "work/57-realm-wide/spike",
+  "script": "stages/57-realm-wide/src/shoot-spike.mjs",
+  "files": [
+    {
+      "path": "work/57-realm-wide/spike/realm-black-1280x720.png",
+      "sha256": "3db1a27700523e6d7fba2207df2506c827a3b65e35317b2274418053e6231014"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-black-1920x1080.png",
+      "sha256": "e60cff9857c5f1f7c36e3c2ff30d6f7764d01306a141efb9387462cccea4b23f"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-black-2560x1080.png",
+      "sha256": "6904a22ce9c19f09a4ed897964a7e674fe43d767c3b9e3bd63266a64a849b48a"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-black-settings-1920x1080.png",
+      "sha256": "24ecfdc8a7346621904067fe720ed03a6f1e269a02d7242bf619845f74c6bf6d"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-border-1280x720.png",
+      "sha256": "535381c170278e986646a1df0031a8303f4efc17574a6ebcf967ed9a42666f7d"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-border-1920x1080.png",
+      "sha256": "a3b0133fba7e13661898778d9c6b5e74bdfb91fb1c53c122fd1bfa44821ee131"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-border-2560x1080.png",
+      "sha256": "ea22bd539e65076fe5a744b16a6c4d536b27433d5d8d41f55139a36c6f450904"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-border-fullscreen-1920x1080.png",
+      "sha256": "a3b0133fba7e13661898778d9c6b5e74bdfb91fb1c53c122fd1bfa44821ee131"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-border-settings-1280x720.png",
+      "sha256": "75fb49cbe6ea09650293127b8a76e8ea882729272c6016048af9f8f4a4b98f96"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-border-settings-1920x1080.png",
+      "sha256": "ef569e161085de307da936cdd8fb5f23505c9a4c6529d56ef1d210c54be86105"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-border-settings-2560x1080.png",
+      "sha256": "9fbc4b5ae5c2b93f46d3d37ad666fffac67b466f923f266173c88cd52782ca06"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-frame-1280x720.png",
+      "sha256": "8f11f1765739bd46e2abbe062b46d2506c5d66bfea7df6c0abe20cb6be78a420"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-frame-1920x1080.png",
+      "sha256": "5e542d02c54e4f9f7d46343202c54c08cbf7a87a27261d7a05683cc726a51fa8"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-frame-2560x1080.png",
+      "sha256": "ea13b4b04b9b51eef98bab933b1cdcf14c1491855cff31e58e0edff2411bd68b"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-frame-settings-1280x720.png",
+      "sha256": "66b47eefaffffbb7c5b2b6c6ed296e87e2f51af508b8fd0f0cf0a8c94024b6bf"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-frame-settings-1920x1080.png",
+      "sha256": "8d7cb52c25f8ce169d09f9403bb18e6d3eab1a8aa16e3bc3ae447af1f4655349"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-frame-settings-2560x1080.png",
+      "sha256": "a8e38f1e426b2a2c2a02aaea0729ba8dd70f08a8bf9b87521ab2478e5a12a662"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-mirror-1280x720.png",
+      "sha256": "54aaf12caa68749d3c55ad5cf25027fe8b499e8c75affc00b36f17e07de0ab0e"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-mirror-1920x1080.png",
+      "sha256": "e8e63185485b4f77ff68d3e8cf55e35b0db53ce3e539b014b4eee3c9be501722"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-mirror-2560x1080.png",
+      "sha256": "b4a8b21e51e1e8f80ffd9114631ede659959d6e3b35f7f0b6914d47fa0a02857"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-mirror-settings-1920x1080.png",
+      "sha256": "61a3bc6b81b6118711d6d2e391508b49be6d7b522d5b1bfbf39ed32f5f912382"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-smear-1280x720.png",
+      "sha256": "cb014213cfe5802471b7d4b5277c0268d00f378187a1e989c6a31111b925e658"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-smear-1920x1080.png",
+      "sha256": "33c74cb9878d282c0ed3e1fc3b72d0a03440237d79c6b1fef39a653076f79c98"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-smear-2560x1080.png",
+      "sha256": "060e38fc35beb8e5df92351ae0d4329390e1e410049340fe1bc7b6080742dc54"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-smear-settings-1920x1080.png",
+      "sha256": "9da684b6ef7b98574dad974fb85c548792ec4dcf6a32b50a459e76f2f5cf65aa"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-stone-1280x720.png",
+      "sha256": "760d610db9879542fd8f4504a351c3290f2ab7d69b8876ef6a3c335a00af9fbc"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-stone-1920x1080.png",
+      "sha256": "0e8cceb6fece5d3f3b9814da2ff58f890a49bdc1148dc7f907e10a71dbdb493f"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-stone-2560x1080.png",
+      "sha256": "1687b1a171b5147030c58caca555957149b61b40c9ed55e2610d7d0883158d1f"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-stone-settings-1920x1080.png",
+      "sha256": "2be97acf0169e7621dfcc6510e051faae9027536d17352ba62fb9f4e92f0fd02"
+    }
+  ]
+}
