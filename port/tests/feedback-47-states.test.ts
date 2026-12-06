@@ -77,10 +77,15 @@ describe('замечание 21: состояния логова лам', () => 
   it('fb47-lair-driver9: десятая лама — снаружи; погонщик полный, дальше лам нет', async () => {
     const s = await load('fb47-lair-driver9'), d = drivers(s)[0], b = lairOf(s);
     expect([squad(s, d).length, b.menInside]).toEqual([P.LAMADRIVER_INFERIORS - 1, P.LLAIR_ROOM_FOR_PEOPLE]);
+    const before = new Set(squad(s, d));
     days(s, 1);
     const sq = squad(s, d);
     expect(sq.length).toBe(P.LAMADRIVER_INFERIORS);
-    expect([sq.at(-1)!.building, sq.at(-1)!.voidPosReason, sq.at(-1)!.unk100]).toEqual([0, 2, b.index]); // число: +0xfc = 2
+    // новорождённая — в начале отряда (Man_AddInferior: firstInferior := новый; ✅ b10 фазы 4/6 — номер ламы, занявшей место)
+    const born = sq.filter(m => !before.has(m));
+    expect(born.length).toBe(1);
+    expect(sq[0]).toBe(born[0]);
+    expect([sq[0].building, sq[0].voidPosReason, sq[0].unk100]).toEqual([0, 2, b.index]); // число: +0xfc = 2
     days(s, P.LLAIR_LAMA_BIRTH * 2);
     expect(all(s).filter(m => m.caste === LAMA).length).toBe(P.LAMADRIVER_INFERIORS);
   }, 120_000);
