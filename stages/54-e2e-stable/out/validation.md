@@ -19,5 +19,8 @@
 - Под нагрузкой, пачка 1 (`val2-load-1.log`, loadavg 4,9 → 11,0): feedback-37 строки 17 и 18, feedback-39b п. 13б,
   tails3-scroll epm — по 20 из 20 (80 passed, 21,4 мин).
 
+- Под нагрузкой, пачка 2 (`val2-load-2.log`, loadavg 9,8 → 8,0): verify-41g g-m3, ai-battle-game, soak-game — по 20 из 20
+  (60 passed, 1,2 ч).
+
 ## В работе
 - прогоны под нагрузкой.
