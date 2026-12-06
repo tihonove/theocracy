@@ -51,6 +51,7 @@ const cols = (page, x0, x1, y0 = 0, y1 = 600) => page.locator('#screen').evaluat
 const setFill = async (page, v) => { await page.selectOption('#sel-realmfill', v); await wait(400); };
 
 const shots = [];
+const timings = [];
 async function shot(page, name) {
   const p = join(OUT, `${name}.png`);
   await page.screenshot({ path: p });
@@ -114,6 +115,28 @@ try {
         await move(page, cx + 400, 300); await wait(200);
       }
     }
+    // заход 3: камень боков wide-split — синтез (по умолчанию) и зеркало заход 2 рядом; левый бок со швом крупно; время сборки
+    {
+      await setFill(page, 'wide-split');
+      if (await page.locator('#sel-realmstone').inputValue() !== 'quilt') fail('камень по умолчанию — не quilt');
+      await move(page, cx + 400, 590); await wait(300);
+      const side = {};
+      for (const st of ['quilt', 'mirror']) {
+        await page.selectOption('#sel-realmstone', st); await wait(400);
+        side[st] = { l: await cols(page, 0, cx, 40, 560), r: await cols(page, cx + 800, W, 40, 560), m: await cols(page, cx, cx + 800, 40, 560) };
+        await shot(page, `realm-wide-split-${st}-${V.vw}x${V.vh}`);
+        const a = await pt(page, 0, 20), b = await pt(page, Math.min(W, cx + 80), 580);
+        const p = join(OUT, `realm-wide-split-${st}-left-seam-${V.vw}x${V.vh}.png`);
+        await page.screenshot({ path: p, clip: { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y } }); shots.push(p);
+      }
+      if (side.quilt.l.h === side.mirror.l.h || side.quilt.r.h === side.mirror.r.h) fail('заход 3: синтез и зеркало дали те же бока');
+      if (side.quilt.l.lit < 0.9 || side.quilt.r.lit < 0.9) fail('заход 3: бока синтеза не заполнены');
+      const ms = await page.evaluate(() => window.theo.quiltMs);
+      console.log(`заход 3, ${V.vw}×${V.vh} (W ${W}): сборка синтеза ${ms.toFixed(0)} мс`);
+      timings.push({ window: `${V.vw}x${V.vh}`, W, quiltMs: Math.round(ms) });
+      await page.selectOption('#sel-realmstone', 'quilt'); await wait(300);
+      await move(page, cx + 400, 300); await wait(300);
+    }
     // заход 2, ввод wide / wide-split: щелчки по камню и по щели полосы — ничего; курсор над камнем; кнопки — по своим местам
     for (const v of ['wide', 'wide-split']) {
       await setFill(page, v);
@@ -174,5 +197,6 @@ try {
 }
 const files = readdirSync(OUT).filter(f => f.endsWith('.png')).sort();
 writeFileSync(MANIFEST, JSON.stringify({ dir: 'work/57-realm-wide/spike', script: 'stages/57-realm-wide/src/shoot-spike.mjs',
+  quiltTimings: timings,
   files: files.map(f => ({ path: `work/57-realm-wide/spike/${f}`, sha256: createHash('sha256').update(readFileSync(join(OUT, f))).digest('hex') })) }, null, 2) + '\n');
 console.log(`готово: ${shots.length} снимков, манифест ${MANIFEST}`);
