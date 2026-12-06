@@ -79,9 +79,13 @@ async function press(page: Page, at: { x: number; y: number }) {
   await page.locator('#screen').screenshot({ path: test.info().outputPath(`press-${at.x}.png`) });
 }
 async function selectLair(page: Page) {
-  await clickAt(page, VIEW2.x, VIEW2.y); await page.waitForTimeout(800);
-  await clickAt(page, LAIR_SEL.x, LAIR_SEL.y);
-  await expect.poll(async () => (await look(page)).sel).toBe(LAIR); // идёт до логова
+  // щелчок мимо (вид ещё перерисовывается после входа под нагрузкой) — повтор; выбор проверяется по состоянию
+  for (let k = 0; k < 3 && (await look(page)).sel !== LAIR; k++) { // число: попыток
+    await clickAt(page, VIEW2.x, VIEW2.y); await page.waitForTimeout(800);
+    await clickAt(page, LAIR_SEL.x, LAIR_SEL.y);
+    await expect.poll(async () => (await look(page)).sel).toBe(LAIR).catch(() => undefined);
+  }
+  expect((await look(page)).sel).toBe(LAIR);
   await page.waitForTimeout(1200); // выезд боковой панели
   await page.locator('#screen').screenshot({ path: test.info().outputPath('lair-selected.png') });
 }
@@ -154,7 +158,7 @@ test('замечание 21: «+» готового погонщика → на�
   expect(errors).toEqual([]);
 });
 
-test('замечание 21: 10 из 10 мест — десятая лама снаружи, у погонщика полный отряд', async ({ page }, info) => {
+test('замечание 21: 10 из 10 мест — десятая лама снаружи; полный погонщик при входе выходит с отрядом', async ({ page }, info) => {
   test.setTimeout(600_000);
   const errors = errorsOf(page);
   await loadToRealm(page, info, 'fb47-lair-driver9');
@@ -164,7 +168,16 @@ test('замечание 21: 10 из 10 мест — десятая лама с�
   const a = await runUntil(page, l => l.men.filter(m => m.caste === LAMA).length === 10, 60_000); // число: LAMADRIVER_INFERIORS
   const out = a.men.filter(m => m.caste === LAMA && m.building !== LAIR);
   expect(out.map(m => m.leader)).toEqual([drv.index]); // десятая — снаружи, в его отряде
+  // ещё попытка рождения (таймер = период после десятой): полный — приказ «выйти» (FUN_080a8b60) в памяти, лам не прибавилось
+  const until = a.day + Math.ceil(a.birthTimer / 86_400) + 1; // число: секунд в сутках
+  const b = await runUntil(page, l => l.day >= until, 120_000);
+  expect(b.men.filter(m => m.caste === LAMA).length).toBe(10); // число: LAMADRIVER_INFERIORS
+  expect(b.men.find(m => m.index === drv.index)!.building).toBe(LAIR); // в Realm он внутри
   await enter(page);
-  await info.attach('full-squad', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
+  // первый кадр: приказ исполнен — вышел, снят с работы; ламы — за ним ✅ эталон b1 (фаза 4)
+  await expect.poll(async () => { const l = await look(page); const d = l.men.find(m => m.index === drv.index); return d ? [d.building, d.work] : null; },
+    { timeout: 30_000 }).toEqual([0, 0]);
+  await expect.poll(async () => (await look(page)).men.filter(m => m.caste === LAMA && m.building === LAIR).length, { timeout: 30_000 }).toBe(0);
+  await info.attach('full-squad-out', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   expect(errors).toEqual([]);
 });
