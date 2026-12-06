@@ -213,7 +213,7 @@ async function main(): Promise<void> {
   // (в оригинале — край экрана X; assumptions.md, кусок Г)
   // этап 53: под захватом — точка курсора игры (относительные движения, pointer-lock.ts); щелчок, вернувший захват, игре не идёт
   window.addEventListener('mousemove', e => send({ kind: 'move', ...(lk.locked
-    ? lockMove(lk, e.movementX, e.movementY, fit.k, lockArea(app.frameWidth(), app.layoutOf() === 'province')) : at(e)) }));
+    ? lockMove(lk, e.movementX, e.movementY, fit.k, lockArea(app.frameWidth(), app.pointerFullWidth())) : at(e)) }));
   canvas.addEventListener('mousedown', e => {
     e.preventDefault();
     const m = lockDown(lk, e.button);

@@ -145,7 +145,7 @@ export const SCALE = {
 /** Этап 57 (спайк, stages/57-realm-wide/out/spike.md): чем заполнить бока широкого кадра у экрана Realm (слой center).
  *  Варианты — view/realm/fill.ts; текстуры — только картинки игры. Выбор — `?realmfill=<вариант>` и список под кадром;
  *  по умолчанию — black (как этап 53). Числа подобраны глазами по картинкам (снимки спайка, work/57-realm-wide/spike). */
-export const REALM_FILLS = ['black', 'stone', 'mirror', 'smear', 'frame', 'border'] as const;
+export const REALM_FILLS = ['black', 'stone', 'mirror', 'smear', 'frame', 'border', 'wide', 'wide-split'] as const;
 export type RealmFill = typeof REALM_FILLS[number];
 
 /** Камень: fopanel2.raw (161×549 — боковая панель провинции, ровный камень без узора) без светлой кромки по краям картинки
@@ -154,6 +154,21 @@ const STONE = { img: 'data/panel/fopanel2.raw', rect: { x: 4, y: 4, w: 153, h: 4
 /** Камень светлее камня Realm (terkep.raw у края кадра: средняя яркость столбца 0 — 32 из 255, столбца 60 — 67) — приглушается
  *  у шва до яркости края кадра, наружу темнее. */
 const STONE_SHADE = { near: 100, far: 45, fadePx: 320 }; // число: /256 — подбор по снимкам; fadePx — бок при W 1440
+
+/** Заход 2 (просьба человека): широкий экран Realm (view/realm/wide.ts) — полосы до краёв окна, углы рамки у краёв окна,
+ *  камень под картой до краёв. Столбцы ff.raw подобраны по увеличенной картинке (снимки work/57-realm-wide/dump/z-ff.raw-*):
+ *  [0, 82) — завиток и стенка выемки (с 82 — рамка первой кнопки); [787, 800) — правый конец (за стеклом последнего кувшина 762…786 и
+ *  завиток); ровная выемка — [296, 470) (за ней тень и фигура 482…); разрез wide-split — 474: после даты (DATE_AT.x 406 +
+ *  «1419/07/04» мелким шрифтом), до фигуры и казны (548). Нижняя полоса и линия — как у широкой провинции (WIDE_CHROME). */
+const REALM_WIDE = {
+  top: { left: 82, right: 787, cut: 474, fill: { from: 296, to: 470, pingpong: true } }, // число: столбцы ff.raw (см. выше)
+  bottom: { cut: WIDE_CHROME.bottom.cut, fill: { from: WIDE_CHROME.bottom.from, to: WIDE_CHROME.bottom.to, pingpong: false } },
+  line: { cut: WIDE_CHROME.line.cut, fill: { from: WIDE_CHROME.line.from, to: WIDE_CHROME.line.to, pingpong: false } },
+  // камень: средний цвет крайних 86 столбцов terkep.raw (без пергамента: справа он с 712), сглаженный по ±12 строкам, на
+  // бесшовной плитке data/teamh/iwbgtile.raw (484×484 — фон окна построений: повтора на боку ≤ 320 не видно); у шва — 48 пикс.
+  // перехода в зеркальное продолжение terkep.raw
+  stone: { strip: 86, tile: 'data/save/bg.raw', rect: { x: 0, y: 0, w: 190, h: 600 }, fade: 48, smooth: 40 }, // число: столбцы, пикс., строки — подбор по снимкам
+} as const;
 
 export const REALM_FILL = {
   /** Вариант по умолчанию (спайк: как было). */
@@ -167,6 +182,8 @@ export const REALM_FILL = {
     smear: 'Realm: растянутая кромка',
     frame: 'Realm: рамка (полосы до края)',
     border: 'Realm: резная колонна + камень',
+    wide: 'Realm: широкий (полосы до краёв)',
+    'wide-split': 'Realm: широкий, кнопки по краям',
   } satisfies Record<RealmFill, string>,
   spec: {
     black: { kind: 'black' },
@@ -185,6 +202,8 @@ export const REALM_FILL = {
       // panel.raw (656×509, окно Trade Realm): левая резная кайма — столбцы 4…28, ровный кусок строк 110…429 (без углов)
       column: { img: 'data/realm/panel/panel.raw', rect: { x: 4, y: 110, w: 25, h: 320 } }, // число: по картинке (spike.md)
     },
+    wide: { kind: 'wide', ...REALM_WIDE, split: false },
+    'wide-split': { kind: 'wide', ...REALM_WIDE, split: true },
   } satisfies Record<RealmFill, RealmFillSpec>,
 } as const;
 
