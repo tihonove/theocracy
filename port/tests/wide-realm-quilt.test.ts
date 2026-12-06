@@ -1,16 +1,17 @@
-// Этап 57, спайк, заход 3 (stages/57-realm-wide/out/spike.md): камень боков широкого Realm — синтез лоскутами (synth.ts,
-// ?realmstone=quilt, по умолчанию) вместо зеркального повтора (?realmstone=mirror). Проверяется: разбор адреса; синтез
-// детерминирован (повтор — тот же хэш; зерно — другое); бок не зеркален сам себе, левый не копия правого; шов с краем
-// картинки не резче обычного соседства столбцов в настоящем камне; время сборки — с запасом; сессия собирает синтез один раз.
+// Этап 57 (stages/57-realm-wide/out/differences.md, perf.md): камень боков широкого Realm — синтез лоскутами (synth.ts).
+// Проверяется: синтез детерминирован (повтор — тот же хэш; зерно — другое; по шагам с любой нарезкой — те же пиксели); бок не
+// зеркален сам себе, левый не копия правого; шов с краем картинки не резче обычного соседства столбцов в настоящем камне;
+// время сборки — с запасом; сессия собирает камень заранее, кусками, один раз; пока не готов — Realm с чёрными полями.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { REALM_FILL, REALM_STONE, realmStoneOf } from '../src/app/web-mode.ts';
+import { centerShift, REALM_FILL } from '../src/app/web-mode.ts';
+import { AppSession } from '../src/app/session.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { Resources } from '../src/view/resources.ts';
-import { buildQuiltStone, buildRealmWide, realmWideFiles, type QuiltStone, type RealmWideSpec } from '../src/view/realm/wide.ts';
+import { buildQuiltStone, buildRealmWide, quiltStoneSteps, realmWideFiles, type QuiltStone } from '../src/view/realm/wide.ts';
 import { rng } from '../src/view/realm/synth.ts';
 import type { Frame } from '../src/view/index.ts';
 
-const spec = REALM_FILL.spec['wide-split'] as unknown as RealmWideSpec;
+const spec = REALM_FILL.wide;
 const MAP_H = 546; // число: высота terkep.raw
 const lum = (p: number): number => (p >> 11) * 2 + ((p >> 5) & 63) + (p & 31) * 2; // число: каналы 565 к общей шкале
 let res: Resources;
@@ -25,20 +26,13 @@ function hashSide(f: (d: number, r: number) => number, n: number): number {
 
 beforeAll(async () => {
   res = new Resources(diskFiles());
-  await res.load(realmWideFiles(spec));
+  await res.load(realmWideFiles());
   const t0 = performance.now();
   qs = buildQuiltStone(res, spec)!;
   buildMs = performance.now() - t0;
 }, 60_000); // число: мс на загрузку
 
-describe('заход 3: ?realmstone=', () => {
-  it('нет параметра, мусор — quilt; mirror — он', () => {
-    expect(REALM_STONE.def).toBe('quilt');
-    expect(realmStoneOf('')).toBe('quilt');
-    expect(realmStoneOf('?realmstone=zzz')).toBe('quilt');
-    expect(realmStoneOf('?realmstone=mirror')).toBe('mirror');
-    expect(realmStoneOf('?realmfill=wide-split&realmstone=quilt')).toBe('quilt');
-  });
+describe('ГСЧ', () => {
   it('ГСЧ: то же зерно — та же последовательность, другое — другая', () => {
     const a = rng(57), b = rng(57), c = rng(58); // число: зёрна
     const sa = Array.from({ length: 8 }, a), sb = Array.from({ length: 8 }, b), sc = Array.from({ length: 8 }, c); // число: длина
@@ -48,7 +42,7 @@ describe('заход 3: ?realmstone=', () => {
   });
 });
 
-describe('заход 3: синтез камня', () => {
+describe('синтез камня', () => {
   it('нет terkep.raw — null', () => {
     expect(buildQuiltStone(new Resources(diskFiles()), spec)).toBeNull();
   });
@@ -98,5 +92,45 @@ describe('заход 3: синтез камня', () => {
 
   it('сборка — один раз, время с запасом', () => {
     expect(buildMs).toBeLessThan(5000); // число: мс, с большим запасом (замер в spike.md)
+  });
+});
+
+describe('сборка по шагам и в сессии', () => {
+  it('по шагам — те же пиксели, что сразу; шагов много (куски между кадрами)', () => {
+    const g = quiltStoneSteps(res, spec);
+    let n = 0, r = g.next();
+    for (; !r.done; r = g.next()) n++;
+    expect(n).toBeGreaterThan(100); // число: лоскутов на бок ~84 — куски мелкие
+    expect(hashSide(r.value.left, qs.maxSide)).toBe(hashSide(qs.left, qs.maxSide));
+    expect(hashSide(r.value.right, qs.maxSide)).toBe(hashSide(qs.right, qs.maxSide));
+  });
+
+  it('сессия: камень собирается заранее (с меню), кусками; пока не готов — Realm с чёрными полями; готов — тот же камень', async () => {
+    const a = await AppSession.open(diskFiles(), {}, {}, undefined, undefined, { mode: 'web' });
+    a.resize(1422); // число: W окна 2560×1080
+    a.realmFill = 'wide';
+    a.render(); // меню: сборка начинается (terkep.raw догружается)
+    await a.res.load(realmWideFiles());
+    a.render();
+    const st = a.quiltStats;
+    for (let i = 0; i < 2000 && st.wallMs === 0; i++) await new Promise(r => setTimeout(r, 1)); // число: ждать конца сборки
+    expect(st.wallMs).toBeGreaterThan(0);
+    expect(st.slices).toBeGreaterThan(3); // число: не одним куском
+    expect(st.busyMs / st.slices).toBeLessThan(200); // число: мс — кусок короткий (в среднем; холодный JIT — с запасом)
+    const q = (a as unknown as { quiltStone: QuiltStone }).quiltStone;
+    expect(hashSide(q.left, qs.maxSide)).toBe(hashSide(qs.left, qs.maxSide));
+  });
+
+  it('сессия: Realm до готовности камня — чёрные поля, после — широкий (без ожидания в кадре)', async () => {
+    const a = await AppSession.open(diskFiles(), {}, {}, undefined, undefined, { mode: 'web' });
+    a.resize(1066); // число: W окна 1280×720
+    a.realmFill = 'wide';
+    await a.res.load(realmWideFiles());
+    (a.shell as { screen: string }).screen = 'realm'; // вид экрана Realm без партии — только для проверки полей
+    const side = (): number => { const f = a.render(); let n = 0; for (let y = 100; y < 400; y++) for (let x = 0; x < centerShift(1066) - 30; x++) if (f.px[y * f.width + x]) n++; return n; }; // число: строки и столбцы камня
+    const black = side(); // первый кадр: сборка только начата — полей нет, рисуется сразу
+    expect(black).toBe(0);
+    await a.realmReady();
+    expect(side()).toBeGreaterThan(0);
   });
 });
