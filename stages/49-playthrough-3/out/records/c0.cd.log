@@ -1,0 +1,30 @@
+# record c0: сквозная партия этапа 30, кусок c0 (play2_oracle.py)
+# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)
+# tracks 1:data:226817 2:audio:18589 3:audio:9558 4:audio:12623 5:audio:21584 6:audio:9458 7:audio:8120 8:audio:18529
+f=0 pf=0 ms=89 th=main cat=-1 on=-1 rnd=0 ev=stop r=0
+f=1 pf=0 ms=96 th=main cat=4 on=1 rnd=0 ev=cat
+f=1 pf=0 ms=98 th=main cat=0 on=1 rnd=0 ev=subchnl st=0x15 trk=1 act=0 r=0
+f=1 pf=0 ms=99 th=main cat=0 on=1 rnd=1 ev=tochdr r=0
+f=1 pf=0 ms=99 th=main cat=0 on=1 rnd=1 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=2 pf=0 ms=99 th=main cat=0 on=1 rnd=1 ev=cat
+f=86 pf=0 ms=514 th=main cat=2 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=86 pf=0 ms=514 th=main cat=2 on=1 rnd=2 ev=tochdr r=0
+f=86 pf=0 ms=516 th=main cat=2 on=1 rnd=2 ev=play t0=7 i0=0 t1=7 i1=0 r=0
+f=87 pf=0 ms=516 th=main cat=2 on=1 rnd=2 ev=cat
+f=315 pf=1 ms=1289 th=main cat=3 on=1 rnd=2 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=315 pf=1 ms=1289 th=main cat=3 on=1 rnd=3 ev=tochdr r=0
+f=315 pf=1 ms=1291 th=main cat=3 on=1 rnd=3 ev=play t0=5 i0=0 t1=5 i1=0 r=0
+f=316 pf=1 ms=1291 th=main cat=3 on=1 rnd=3 ev=cat
+f=430 pf=115 ms=5098 th=cd cat=3 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=582 pf=267 ms=10106 th=cd cat=3 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=734 pf=419 ms=15112 th=cd cat=3 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=885 pf=571 ms=20119 th=cd cat=3 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=1037 pf=722 ms=25126 th=cd cat=3 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=1189 pf=874 ms=30133 th=cd cat=3 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=1341 pf=1026 ms=35140 th=cd cat=3 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=1452 pf=1135 ms=38790 th=main cat=1 on=1 rnd=3 ev=subchnl st=0x11 trk=5 act=5 r=0
+f=1452 pf=1135 ms=38790 th=main cat=1 on=1 rnd=4 ev=tochdr r=0
+f=1452 pf=1135 ms=38795 th=main cat=1 on=1 rnd=4 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=1453 pf=1135 ms=38795 th=main cat=1 on=1 rnd=4 ev=cat
+f=2804 pf=1135 ms=40146 th=cd cat=1 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=8282 pf=1135 ms=45151 th=cd cat=1 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0

@@ -1,6 +1,6 @@
 // Лаборатория этапа 13 в браузере (критерий 4): вид play («полная игра») на состояниях сквозной партии — каждое открывается
 // с модулями игры (все настоящие) без ошибок консоли; «перед боем» + вход в 31 — «пуск»: бой (удары в журнале событий).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 function watchErrors(page: Page, errors: string[] = []): string[] {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -38,18 +38,11 @@ test('play: pt-gates + вход в 31 — провинция, «пуск» — �
 // рендерер Chromium копит память от вида к виду (замер: пик RSS 600–950 МБ против 170–490 МБ у вида в своей вкладке; куча JS
 // ≤ 160 МБ — это не утечка страницы, рендерер не отдаёт память прежних документов), и под нагрузкой полного e2e его убивает
 // нехватка памяти машины («Page crashed»). Виды, адреса, ожидания и проверки — те же; ошибки консоли собираются со всех вкладок.
-test('все виды реестра: открываются по адресу дымового прогона', async ({ page: first, context }) => {
-  test.setTimeout(900_000);
-  const { smokeAddress } = await import('../playthrough/lib/lab-smoke.ts');
+/** Открыть адреса по очереди, каждый в свежей вкладке (этап 54, кусок Г); вернуть сбойные. Ошибки консоли — в `errors`. */
+async function smokeAll(first: Page, context: BrowserContext, qs: readonly string[], errors: string[]): Promise<string[]> {
   let page = first;
-  const errors = watchErrors(page);
-  await page.goto('/');
-  await expect(page.locator('#catalog')).toBeVisible({ timeout: 60_000 });
-  const ids = await page.locator('#catalog tr:nth-child(2) a.cell').evaluateAll(as => as.map(a => (a as HTMLElement).dataset.view!));
-  expect(ids.length).toBeGreaterThanOrEqual(64); // число: видов в реестре на конец спринта 4
   const bad: string[] = [];
-  for (const id of ids) {
-    const q = smokeAddress(id);
+  for (const q of qs) {
     const prev = page;
     page = await context.newPage();
     watchErrors(page, errors);
@@ -65,8 +58,30 @@ test('все виды реестра: открываются по адресу �
       if (v.querySelector('[id$="error"]')) return 'err';
       return st.every(e => (e.textContent ?? '') !== '') ? 'ok' : false;
     }, null, { timeout: 120_000 }).then(h => h.jsonValue()).catch(e => `timeout: ${String(e).slice(0, 80)}`);
-    if (done !== 'ok') bad.push(`${id} (${q}): ${done} ${await page.locator('#error, .err').allTextContents().catch(() => [])}`);
+    if (done !== 'ok') bad.push(`${q}: ${done} ${await page.locator('#error, .err').allTextContents().catch(() => [])}`);
   }
-  expect(bad).toEqual([]);
+  await page.close();
+  return bad;
+}
+
+test('все виды реестра: открываются по адресу дымового прогона', async ({ page, context }) => {
+  test.setTimeout(900_000);
+  const { smokeAddress } = await import('../playthrough/lib/lab-smoke.ts');
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.locator('#catalog')).toBeVisible({ timeout: 60_000 });
+  const ids = await page.locator('#catalog tr:nth-child(2) a.cell').evaluateAll(as => as.map(a => (a as HTMLElement).dataset.view!));
+  expect(ids.length).toBeGreaterThanOrEqual(65); // число: видов в реестре на конец спринта 5 (+ realm-help этапа 40)
+  expect(await smokeAll(page, context, ids.map(smokeAddress), errors)).toEqual([]);
   expect(errors).toEqual([]); // этап 54 (кр. 7): фильтр ERR_INSUFFICIENT_RESOURCES снят — шторма запросов больше нет
+});
+
+// Этап 49, К3а: состояния спринта 5 (этапы 39–55) — адреса how-to-run владельцев (SMOKE_EXTRA, node-двойник — lab-smoke.test.ts).
+test('состояния спринта 5: открываются по адресам how-to-run', async ({ page, context }) => {
+  test.setTimeout(900_000);
+  const { SMOKE_EXTRA } = await import('../playthrough/lib/lab-smoke.ts');
+  const errors = watchErrors(page);
+  expect(SMOKE_EXTRA.length).toBeGreaterThanOrEqual(30); // число: адресов спринта 5
+  expect(await smokeAll(page, context, SMOKE_EXTRA, errors)).toEqual([]);
+  expect(errors).toEqual([]);
 });

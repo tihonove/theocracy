@@ -12,6 +12,7 @@
 //  - NOT_CHECKED — каталоги, где модуль параметров недоступен по правилам слоёв (платформа не знает игры).
 // Этап 30 (критерий 2): смотрит и лабораторию (src/lab/**) и корневые файлы src/*.ts; каждый файл port/src/** — проверяется
 // или подпадает под исключение с причиной (тест «весь port/src»); новые файлы спринта 4 (этапы 21–32) перечислены явно.
+// Этап 49 (критерий 2): так же перечислены новые файлы после этапа 32 (этапы 30, 33–41, 47, 50–55) — SPRINT5_FILES.
 import { describe, expect, it } from 'vitest';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +51,20 @@ export const SPRINT4_FILES = [
     'states/built/help.ts', 'states/built/keysel.ts', 'states/built/landing.ts', 'states/built/lightning.ts', 'states/built/msgbar.ts',
     'states/built/music.ts', 'states/built/punt.ts', 'states/built/slide.ts', 'states/built/sound.ts', 'states/built/team.ts',
     'states/built/tent.ts', 'states/built/wonderbow.ts',
+];
+/** Новые файлы .ts после этапа 32 — этапы 30 (титры, Realm), 33–41, 47, 50–55 (этап 49, критерий 2:
+    `git diff --diff-filter=A --name-only s4-32-teamhandler HEAD -- port/src port/states`, без тех, что уже в SPRINT4_FILES).
+    Модуля `ai2` в main нет (свой ИИ отложен человеком, `sprints/sprint-5.md`). */
+export const SPRINT5_FILES = [
+  'src/app/credits.ts', 'src/app/page-keys.ts', 'src/app/pipe.ts', 'src/app/pointer-lock.ts', 'src/app/present.ts',
+  'src/app/realm-enter.ts', 'src/app/realm-help-lab.ts', 'src/app/realm-help.ts', 'src/app/scale.ts', 'src/app/wall-view.ts',
+  'src/app/web-mode.ts', 'src/combat/fog.ts', 'src/combat/jaguar.ts', 'src/combat/stay.ts', 'src/core/fog.ts',
+  'src/core/mapedit.ts', 'src/core/slots.ts', 'src/input/repeat.ts', 'src/view/credits.ts',
+  'src/view/province/terrain-cache.ts', 'states/built/feedback-37.ts', 'states/built/feedback-38b.ts',
+  'states/built/feedback-39a.ts', 'states/built/feedback-39b.ts', 'states/built/feedback-39c.ts',
+  'states/built/feedback-47.ts', 'states/built/feedback-50.ts', 'states/built/hit-foe.ts', 'states/built/k51.ts',
+  'states/built/sound-40.ts', 'states/built/tails3-magic.ts', 'states/built/tails3-realm.ts', 'states/built/tails3.ts',
+  'states/built/verify-41g.ts',
 ];
 const MARK = /число:/;
 const FREE = new Set([0, 1]);
@@ -151,6 +166,15 @@ describe('нет констант баланса в модулях симуля�
     // сгенерированные таблицы и платформа (музыка этапа 22, WebAudio этапа 21) — всё, что вне сторожа
     expect(left.filter(f => !f.endsWith('.gen.ts')).every(f => f.startsWith('src/platform/'))).toBe(true);
     expect(SPRINT4_FILES.length - left.length).toBeGreaterThan(60); // число: проверяемых новых файлов спринта 4 (не меньше)
+  });
+
+  it('новые файлы после этапа 32 (этапы 30, 33–41, 47, 50–55) — проверяются, иначе исключение с причиной (этап 49, критерий 2)', () => {
+    expect(SPRINT5_FILES.filter(f => SPRINT4_FILES.includes(f))).toEqual([]);
+    const left = SPRINT5_FILES.filter(f => !files.includes(f));
+    for (const f of left) expect(whyNot(f), f).not.toBe('');
+    expect(left).toEqual([]); // все новые файлы — в модулях под сторожем (платформу и *.gen.ts спринт 5 не добавлял)
+    expect(SPRINT5_FILES.length).toBeGreaterThanOrEqual(34); // число: новых файлов .ts после этапа 32 (не меньше)
+    expect(SPRINT5_FILES.some(f => f.startsWith('src/ai2/'))).toBe(false); // свой ИИ откатан из main
   });
 
   it('каждое число, кроме 0 и 1, помечено «число: причина»', () => {

@@ -25,6 +25,7 @@ import { control, diffPaths, type Control } from './control.ts';
 export interface PlaySource { work: string; records: string; recreate: string }
 export const PLAY13: PlaySource = { work: '13-playthrough/play', records: 'stages/13-playthrough/out/records', recreate: 'python3 -I stages/13-playthrough/src/play_oracle.py c0 c1 c2 c3 c4 c6 (живой эталон; stages/13-playthrough/out/scenarios.md)' };
 export const PLAY30: PlaySource = { work: '30-playthrough-2/play', records: 'stages/30-playthrough-2/out/records', recreate: 'python3 -I stages/30-playthrough-2/src/play2_oracle.py c0 c1 c2 c3 c4 c6 c7 b32 (живой эталон; stages/30-playthrough-2/out/scenarios.md)' };
+export const PLAY49: PlaySource = { work: '49-playthrough-3/play', records: 'stages/49-playthrough-3/out/records', recreate: 'python3 -I stages/49-playthrough-3/src/play3_oracle.py c0 c1 c2 c3 c4 c6 c7 b32 e1 e2 e3 (живой эталон; stages/49-playthrough-3/out/scenarios.md)' };
 let SRC = PLAY13;
 export function setPlaySource(s: PlaySource): void { SRC = s; recCache = undefined; }
 export const playSource = (): PlaySource => SRC;

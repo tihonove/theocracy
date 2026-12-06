@@ -1,7 +1,8 @@
 // Сводная проверка формул (этап 13, критерий 1): «сверяются формулы всех этапов вместе — все реализованы, у каждой тест со
 // ссылкой на источник». Источник формул — документы stages/4-balance/out/balance/*.md; этапы реализации разложили их по своим
 // таблицам «формула → оригинал → порт → тест → статус» (out/formulas.md этапов 5, 7–11, 17; out/coverage.md этапа 12; этапы 21–32 —
-// stages/30-playthrough-2/out/formulas-21-32.md, этап 30 критерий 1).
+// stages/30-playthrough-2/out/formulas-21-32.md, этап 30 критерий 1; этапы 33–55 — stages/49-playthrough-3/out/formulas-33-55.md,
+// этап 49 критерий 1).
 // Здесь — все таблицы вместе:
 //   1) каждый документ баланса разобран хотя бы одной таблицей этапа (или назван в исключениях с причиной);
 //   2) каждая строка таблиц: у формулы есть источник (функция оригинала / § документа), файл порта существует и названные
@@ -22,9 +23,16 @@ export const TABLES = [
   'stages/10-realm/out/formulas.md', 'stages/11-ai/out/formulas.md', 'stages/12-missions/out/coverage.md', 'stages/17-ai-tactics/out/formulas.md',
   // этап 30: этапы 21–32 своих formulas.md не вели — их формулы и исправления (по validation.md, критерий 1) собраны в одну таблицу
   'stages/30-playthrough-2/out/formulas-21-32.md',
+  // этап 49: этапы 33–55 своих formulas.md тоже не вели — правила оригинала из их документов и validation.md
+  'stages/49-playthrough-3/out/formulas-33-55.md',
 ];
 /** Этапы спринта 4 (21–32) — у каждого строка в таблице этапа 30 (формула или «формул нет» с причиной). Этап 30 формул не вводит. */
 export const SPRINT4_STAGES = [21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 32];
+/** Этапы 33–55 (после таблицы этапа 30) — у каждого строка в таблице этапа 49. 48 не заведён, 49 формул не вводит. */
+export const SPRINT5_STAGES = [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 55];
+/** Из них без формул в main (строка-исключение с причиной): 42–46 не приняты (остановлен / свой ИИ отложен), 54 — только e2e,
+ *  55 — вывод кадра веб-режима. */
+export const SPRINT5_NO_FORMULAS = [42, 43, 44, 45, 46, 54, 55];
 /** Документы баланса, у которых нет своей строки в таблицах — с причиной. */
 const DOC_EXCEPTIONS: Record<string, string> = {};
 /** Неточных ссылок на тест (тест есть в другом файле) не больше — сейчас 29 (таблица этапа 9: имена it.each записаны значениями, тест — в соседнем файле). */
@@ -164,6 +172,18 @@ describe('формулы всех этапов вместе (критерий 1 
     // формул нет только у этапа 29 (разбор замечания: правки камеры) — строка «—» с причиной
     expect([...new Set(s4.filter(excluded).map(stageOf))]).toEqual([29]);
     expect(s4.filter(r => !excluded(r)).length).toBeGreaterThanOrEqual(40); // число: строк формул этапов 21–32 (не меньше)
+  });
+
+  it('этапы 33–55: у каждого строки в таблице этапа 49; без формул — строка-исключение с причиной (этап 49, критерий 1)', () => {
+    const s5 = rows.filter(r => r.table.startsWith('stages/49-'));
+    const stageOf = (r: FRow) => Number(/^(\d+)\./.exec(r.cells[0])?.[1]);
+    for (const n of SPRINT5_STAGES) expect(s5.some(r => stageOf(r) === n), `этап ${n}`).toBe(true);
+    expect(s5.every(r => SPRINT5_STAGES.includes(stageOf(r))), 'номер строки = этап.N').toBe(true);
+    expect([...new Set(s5.filter(excluded).map(stageOf))].sort((a, b) => a - b)).toEqual(SPRINT5_NO_FORMULAS);
+    // у каждого этапа с формулами — хотя бы одна строка с тестом (файл и подстроки проверяет тест «у каждой реализованной формулы»)
+    for (const n of SPRINT5_STAGES.filter(x => !SPRINT5_NO_FORMULAS.includes(x)))
+      expect(s5.filter(r => stageOf(r) === n && !excluded(r) && testFiles(r.test).length > 0).length, `этап ${n}`).toBeGreaterThan(0);
+    expect(s5.filter(r => !excluded(r)).length).toBeGreaterThanOrEqual(70); // число: строк формул этапов 33–55 (не меньше)
   });
 
   it('каждый документ баланса разобран таблицей этапа (или в исключениях с причиной)', () => {

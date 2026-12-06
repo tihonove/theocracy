@@ -20,8 +20,17 @@ import { workDir } from '../../lib/data.ts';
 
 export const REC30 = join(repoRoot, 'stages/30-playthrough-2/out/records');
 export const PLAY30_DIR = (chunk: string): string => join(workDir(), '30-playthrough-2/play', chunk);
-export const hasRec = (chunk: string, kind: 'sound' | 'cd'): boolean => existsSync(join(REC30, `${chunk}.${kind}.log`));
-export const soundRec = (chunk: string): Rec => readRec(chunk, REC30);
+/** Чья съёмка: срезы в git и записи в work/. По умолчанию — этап 30; этап 49 (та же партия заново) переключает в начале своего
+ *  файла теста (`setSoundSource(SOUND49)`; у vitest модуль — на файл). */
+export interface SoundSource { rec: string; work: string }
+export const SOUND30: SoundSource = { rec: 'stages/30-playthrough-2/out/records', work: '30-playthrough-2/play' };
+export const SOUND49: SoundSource = { rec: 'stages/49-playthrough-3/out/records', work: '49-playthrough-3/play' };
+let SND = SOUND30;
+export function setSoundSource(s: SoundSource): void { SND = s; }
+const recDir = (): string => join(repoRoot, SND.rec);
+export const playDirOf = (chunk: string): string => join(workDir(), SND.work, chunk);
+export const hasRec = (chunk: string, kind: 'sound' | 'cd'): boolean => existsSync(join(recDir(), `${chunk}.${kind}.log`));
+export const soundRec = (chunk: string): Rec => readRec(chunk, recDir());
 
 /** Группа сэмпла человека: самая большая группа классов cMan_X с этим сэмплом (как tests/sound/scenarios.test.ts groupOf:
  *  сэмпл внутри группы выбирает игровой ГСЧ). */
@@ -40,7 +49,7 @@ export function playConsole(chunk: string) {
     if (a[0] === 'missionstat') return;
     if (a[0] === 'date') { s.save.game.realm.day = dateToDay({ year: Number(a[1]), month: Number(a[2]), day: Number(a[3]) }); return; }
     if (a[0] === 'man' && a[1] === 'sunpriest') {
-      const pre = readSave(new Uint8Array(readFileSync(join(PLAY30_DIR(chunk), 'prespell.tsg'))));
+      const pre = readSave(new Uint8Array(readFileSync(join(playDirOf(chunk), 'prespell.tsg'))));
       const home = app.shell.province!;
       const known = new Set(s.save.game.realm.provinces.items[home].men.flatMap(l => menOf(l)).map(m => m.index));
       const fresh = pre.game.realm.provinces.items[home].men.flatMap(l => menOf(l)).filter(m => !known.has(m.index));
@@ -53,13 +62,13 @@ export function playConsole(chunk: string) {
 
 /** Дата Realm → мс её первого кадра у эталона (строка «# days» среза, slices.py). */
 export function dayStarts(chunk: string): Map<number, number> {
-  const t = readFileSync(join(REC30, `${chunk}.sound.log`), 'utf8');
+  const t = readFileSync(join(recDir(), `${chunk}.sound.log`), 'utf8');
   const l = /^# days (.*)$/m.exec(t)?.[1] ?? '';
   return new Map(l.split(' ').filter(Boolean).map(x => x.split(':').map(Number) as [number, number]));
 }
 
 /** «До» куска для AppSession (слот 0, Load из меню, как --saves эталона); c0 — новая партия. */
-export const chunkSave = (chunk: string): string | null => (chunk === 'c0' ? null : `30-playthrough-2/play/${chunk}/before.tsg`);
+export const chunkSave = (chunk: string): string | null => (chunk === 'c0' ? null : `${SND.work}/${chunk}/before.tsg`);
 
 export interface ChunkSound { rec: Rec; r: Replay; app: AppSession; steps: string[] }
 
@@ -87,7 +96,7 @@ export function stepsOf(app: AppSession): string[] {
 
 /** Журнал CD куска эталона против логики музыки порта на шагах экранов порта. */
 export function chunkMusic(chunk: string, steps: string[]): ReplayResult & { oracleSteps: string[] } {
-  const r = parseRecord(chunk, readFileSync(join(REC30, `${chunk}.cd.log`), 'utf8'));
+  const r = parseRecord(chunk, readFileSync(join(recDir(), `${chunk}.cd.log`), 'utf8'));
   const oracleSteps = r.steps;
   r.steps.splice(0, r.steps.length, ...steps);
   return { ...musicReplay(r), oracleSteps };
