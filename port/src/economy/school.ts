@@ -64,11 +64,13 @@ export function stepEducationCount(b: Building, delta: number): boolean {
   return ok;
 }
 
-/** Раб, которого обучат: последний раб среди тех, кто внутри; нет — первый живой назначенный раб не внутри
- *  (cProvince::vslot63 0x81d4310) 📖. */
+/** Раб, которого обучат: последний раб **по местам здания** (+0x90/+0x94, обход всех занятых мест, каста 0x19); нет —
+ *  первый живой назначенный раб не внутри (cProvince::vslot63 0x81d4310) 📖 ✅ b10 (места [1273, 1279, 795, 1288, 1282] —
+ *  учится 1282; до этапа 47 порт брал последнего по списку одиночек провинции — 1288). */
 function pickStudent(p: Province, b: Building): Man | null {
+  const men = byIndex(p, b.tribe);
   let inside: Man | null = null;
-  for (const m of p.men[b.tribe]?.singles ?? []) if (m.building === b.index && m.caste === C.Slave) inside = m;
+  for (const i of b.workers) { const m = i ? men.get(i) : undefined; if (m && m.caste === C.Slave) inside = m; }
   if (inside) return inside;
   return assignedTo(p, b, C.Slave).find(m => alive(m) && m.building !== b.index) ?? null;
 }
@@ -173,7 +175,7 @@ function findMaster(e: EmuCtx, b: Building, caste: number): Man | null {
     const m = idx ? men.get(idx) : undefined;
     if (!m || m.caste !== caste) continue;
     if (inferiors(e.p, b, m) < inferiorLimit(m.caste, e.params)) return m;
-    e.ctx.battleOps?.(e.st, e.index)?.leaveOrder(m); // FUN_080a8b60(хозяин): userCmd 5 «выйти» — исполнит кадр провинции
+    e.ctx.leaveOrder?.(m); // FUN_080a8b60(хозяин): userCmd 5 «выйти» в памяти — исполнит кадр провинции (в закрытой — при входе) ✅ b1
   }
   for (const m of e.p.men[b.tribe]?.singles ?? []) { // vslot64: только не-командиры (IS_LEADER_CASTE = 0)
     if (m.caste !== caste || m.workBuilding !== b.index || m.building === b.index || !alive(m)) continue;

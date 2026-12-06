@@ -140,6 +140,7 @@ def run_province(s, lp, li, act, secs, path, meta):
     s.to_province()
     tr = Tracer(s.mem, lp, 'f')
     f0 = s.mem.frame()
+    enter_day = s.mem.day()   # после сохранения начала фазы время Realm шло до входа (окно Save снимает паузу) — сутки входа
     if act:
         act(s, li, lp, meta)
     t0 = time.time()
@@ -151,7 +152,7 @@ def run_province(s, lp, li, act, secs, path, meta):
     n = tr.stop(path)
     s.to_realm()
     s.pause()
-    return {'enterFrame': f0, 'lastFrame': f1, 'rows': n}
+    return {'enterFrame': f0, 'lastFrame': f1, 'rows': n, 'enterDay': enter_day}
 
 
 def scenario(name, plan, selap=None):

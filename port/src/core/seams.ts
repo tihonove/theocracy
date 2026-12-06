@@ -51,6 +51,10 @@ export interface SimContext {
   readonly spellBody?: (s: GameState, province: number) => SpellBody | null;
   /** Действия и геометрия боя для тактического ИИ (шов модуля боя CombatModule.battleOps, этап 17). Нет — ИИ боя нет. */
   readonly battleOps?: (s: GameState, province: number) => BattleOps | null;
+  /** FUN_080a8b60(m, 1): приказ «выйти из здания» (userCmd 5) в памяти человека — и без карты (закрытая провинция, Realm):
+   *  живёт до кадра провинции (исполнит Man_ProcessUserCommand) или до выхода из неё (ChangeToEmuMode стирает); в .tsg не
+   *  пишется. Шов модуля боя CombatModule.leaveOrder, этап 47. */
+  readonly leaveOrder?: (m: Man) => void;
   /** Шаблоны строя племени data/descr/forms/tribe%d.dsc: 13 строк по 121 символу (символ k строки r формации f —
    *  [f][k·11 + r], как в памяти cBattleFormations 0x8054bb0); нет файла — null. Этап 17. */
   readonly tribeForms?: (tribe: number) => readonly string[] | null;
@@ -382,6 +386,8 @@ export interface CombatModule extends SimModule {
   spellBody?(s: GameState, province: number, ctx: SimContext): SpellBody | null;
   /** Действия и геометрия для тактического ИИ (SimContext.battleOps, этап 17). Нет карты — null. */
   battleOps?(s: GameState, province: number, ctx: SimContext): BattleOps | null;
+  /** Приказ «выйти» (userCmd 5) в памяти человека, и в закрытой провинции (SimContext.leaveOrder, этап 47). */
+  leaveOrder?(m: Man): void;
   /** Вход в провинцию, до cProvince::vslot1 (оболочка FUN_080bb590+0x103: боковая панель — 2 × cVOManInfo, ГСЧ). Этап 26. */
   shellEnter?(s: GameState, province: number, ctx: SimContext): void;
   /** Вход: анимации карты и птицы (vslot1 +0x3d1, +0xa7a — ГСЧ; SimContext.mapPrep). Этап 26. */
