@@ -272,7 +272,7 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       break;
     case MODE.rest:
       // cMan::Process Rest 0x80a2...: подчинённый (не командирская каста), командир в постройке, не лама (0x1c) и не ягуар (2) —
-      // сразу LAB_080a51cd: Man_CmdToBuilding(постройка командира) = userCmd 2 📖, этап 47 (было: стоял — «не сделано ❓»)
+      // сразу LAB_080a51cd: Man_CmdToBuilding(постройка командира) = userCmd 2 📖, этап 47 (до этапа 47 подчинённый стоял)
       if (leader && leader.building && m.caste !== 28 && m.caste !== 2) { // число: лама, ягуар
         lv.mv.userCmd = { cmd: CMD.toBuilding, building: leader.building, flag: true };
         break;
