@@ -857,16 +857,25 @@ class ProvMen:
         return len(self.rows)
 
 
-def enter_exit(sid, src, stay=6.0):
-    """Этап 49: Load src → правый клик по 25 → трасса людей 25 по кадрам (trace.jsonl) → stay с → Escape → Realm → exit.tsg.
+def enter_exit(sid, src, stay=6.0, prov=25):
+    """Этап 49: Load src → правый клик по prov (25; e3 — 32: 25 к 1424 у племени 7) → трасса людей провинции по кадрам (trace.jsonl) → stay с → Escape → Realm → exit.tsg.
     Расстановка людей при входе и доигрывание приказов при выходе (этапы 39, 50) — против порта побитово по людям."""
     def body(s, D, meta):
         tr = ProvMen(s, D / 'trace.jsonl')
-        meta['enterLog'] = to_province(s, 25, D / 'before.tsg')[-20:]
+        for k in range(3):   # e3 (c6/end): первый правый клик после Load не дал входа — повтор
+            try:
+                meta['enterLog'] = to_province(s, prov, D / 'before.tsg')[-20:]
+                break
+            except RuntimeError:
+                meta.setdefault('enterRetry', []).append(k)
+                s.shot(f'enter-retry-{k}')
+        else:
+            raise RuntimeError(f'не вошли в {prov} за 3 попытки')
         time.sleep(stay)
         meta['frameAtEscape'] = s.mem.frame()
         to_realm(s)
         meta['frames'] = tr.stop()
+        meta['province'] = prov
         milestone(s, D, meta, 'exit')
     chunk(sid, src, None, body)
 
@@ -882,8 +891,9 @@ def e2():
 
 
 def e3():
-    """Вход в 25 и выход через 5 лет (c6/end: после «Starving», брифинг миссии 1) → exit.tsg; трасса людей по кадрам."""
-    enter_exit('e3', SC / 'c6' / 'end.tsg')
+    """Вход в 32 и выход через 5 лет (c6/end: 25 к 1424 отошла племени 7 после «Starving» — у игрока только 32, взятая в c2)
+    → exit.tsg; трасса людей по кадрам."""
+    enter_exit('e3', SC / 'c6' / 'end.tsg', prov=TARGET)
 
 
 def manifest():

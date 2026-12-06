@@ -26,7 +26,7 @@ for (const id of ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'b32', 'e1', '
     src: meta.src, edited: meta.edited ?? null, err: meta.err, missed: meta.missed ?? [],
     events: (meta.events ?? []).map((e: any) => ({ kind: e.kind, day: e.day, date: e.date, rng: e.rng, ...(e.cmd ? { cmd: e.cmd, out: e.out } : {}), ...(e.log ? { log: e.log.slice(-6) } : {}) })),
     marks, daily,
-    extra: pick('steps', 'enter', 'end', 'battleEnded', 'frames', 'battleLog', 'ownersAfter', 'priest', 'priestBefore', 'priestAfter', 'manaAfter', 'cast', 'missionstat', 'arriveLog', 'units', 'afterContinue', 'exitLog', 'enterLog', 'frameAtEscape'),
+    extra: pick('steps', 'enter', 'end', 'battleEnded', 'frames', 'battleLog', 'ownersAfter', 'priest', 'priestBefore', 'priestAfter', 'manaAfter', 'cast', 'missionstat', 'arriveLog', 'units', 'afterContinue', 'exitLog', 'enterLog', 'frameAtEscape', 'province', 'enterRetry'),
   };
 }
 writeFileSync(OUT, JSON.stringify({ about: 'stages/49-playthrough-3/src/analyze.ts из work/49-playthrough-3/play (play3_oracle.py)', chunks }) + '\n');

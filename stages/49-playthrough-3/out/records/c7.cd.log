@@ -1,0 +1,28 @@
+# record c7: сквозная партия этапа 30, кусок c7 (play2_oracle.py)
+# dspshim cd log v1: f pf ms th cat on rnd ev ... (stages/22-music/out/oracle-cdlog.md)
+# tracks 1:data:226817 2:audio:18589 3:audio:9558 4:audio:12623 5:audio:21584 6:audio:9458 7:audio:8120 8:audio:18529
+f=0 pf=0 ms=50 th=main cat=-1 on=-1 rnd=0 ev=stop r=0
+f=1 pf=0 ms=56 th=main cat=4 on=1 rnd=0 ev=cat
+f=1 pf=0 ms=59 th=main cat=0 on=1 rnd=0 ev=subchnl st=0x15 trk=1 act=0 r=0
+f=1 pf=0 ms=59 th=main cat=0 on=1 rnd=1 ev=tochdr r=0
+f=1 pf=0 ms=59 th=main cat=0 on=1 rnd=1 ev=play t0=3 i0=0 t1=3 i1=0 r=0
+f=2 pf=0 ms=59 th=main cat=0 on=1 rnd=1 ev=cat
+f=2421 pf=0 ms=2593 th=main cat=1 on=1 rnd=1 ev=subchnl st=0x11 trk=3 act=3 r=0
+f=2421 pf=0 ms=2593 th=main cat=1 on=1 rnd=2 ev=tochdr r=0
+f=2421 pf=0 ms=2595 th=main cat=1 on=1 rnd=2 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=2422 pf=0 ms=2595 th=main cat=1 on=1 rnd=2 ev=cat
+f=4576 pf=0 ms=5062 th=cd cat=1 on=1 rnd=2 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=8871 pf=0 ms=10084 th=cd cat=1 on=1 rnd=2 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=13821 pf=0 ms=15096 th=cd cat=1 on=1 rnd=2 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=18169 pf=0 ms=20103 th=cd cat=1 on=1 rnd=2 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=18517 pf=0 ms=20467 th=main cat=2 on=1 rnd=2 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=18517 pf=0 ms=20467 th=main cat=2 on=1 rnd=3 ev=tochdr r=0
+f=18517 pf=0 ms=20469 th=main cat=2 on=1 rnd=3 ev=play t0=7 i0=0 t1=7 i1=0 r=0
+f=18518 pf=0 ms=20469 th=main cat=2 on=1 rnd=3 ev=cat
+f=20094 pf=0 ms=25116 th=cd cat=2 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=20304 pf=0 ms=25737 th=main cat=1 on=1 rnd=3 ev=subchnl st=0x11 trk=7 act=7 r=0
+f=20304 pf=0 ms=25737 th=main cat=1 on=1 rnd=4 ev=tochdr r=0
+f=20304 pf=0 ms=25739 th=main cat=1 on=1 rnd=4 ev=play t0=8 i0=0 t1=8 i1=0 r=0
+f=20305 pf=0 ms=25739 th=main cat=1 on=1 rnd=4 ev=cat
+f=24014 pf=0 ms=30132 th=cd cat=1 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0
+f=28970 pf=0 ms=35140 th=cd cat=1 on=1 rnd=4 ev=subchnl st=0x11 trk=8 act=8 r=0
