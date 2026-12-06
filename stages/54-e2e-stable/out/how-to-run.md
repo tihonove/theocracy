@@ -7,7 +7,8 @@
   Скрипт на время команды запускает 4 цикла `node` (по одному на ядро) и гасит их сам.
 - **Сколько кадров заняло каждое ожидание** (запас пределов): добавить `S54_FRAMES=1` перед `npx playwright …`.
 - **Полный e2e** (под блокировкой эталона, два воркера):
-  `ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock sh -c "cd port && E2E_PORT=5188 npx playwright test --workers=2"`
+  `ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock sh -c "cd port && E2E_PORT=5185 npx playwright test --workers=2"`
+  (нужны три свободных порта подряд; 5190 бывает занят чужим сервером — поэтому 5185–5187).
 - **Тесты этапа в check:** `npx vitest run tests/e2e-configs.test.ts tests/view-resources-inflight.test.ts`.
 - **Новый спек:** ждать не `waitForTimeout`, а помощниками `tests/e2e/helpers/wait.ts`: `settled(page)` перед щелчком по
   слоту Load, `entered(page, i)` после входа в провинцию, `untilFrames`/`pollFrames` вместо пауз и пределов в секундах,
