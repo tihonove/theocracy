@@ -58,13 +58,17 @@ function rec(p: Province, lair: number): Rec {
 }
 const body = (r: Rec) => ({ inside: r.inside, slots: r.slots, as: r.as, men: r.men });
 const LAMA = 28; // число: каста
-/** Известное расхождение (stages/47-feedback-9/out/scenarios.md, Р9 ❓): лама снаружи, чей погонщик внутри, в кадрах провинции
- *  не заходит «вслед» в логово на освободившееся место (combat/frame.ts: Man_CmdToBuilding подчинённого — не сделано). Где
- *  оно есть — сверка без того, какие ламы внутри: места и «внутри» — только не-ламы, у лам здание не сравнивается. */
-const LAMA_FOLLOW = new Set(['b10:4', 'b10:6']);
-function noLamaInside(r: Rec) {
-  const lamas = new Set(r.men.filter(m => m[1] === LAMA).map(m => m[0]));
-  return { slots: r.slots.filter(i => !lamas.has(i)), as: r.as, men: r.men.map(m => (m[1] === LAMA ? [m[0], m[1], -1, ...m.slice(3)] : m)) };
+/** Известное расхождение (research-21.md §4 Р9, assumptions № 9 ❓): на место вышедшего полного погонщика при входе заходит
+ *  лама следующего погонщика (Man_CmdToBuilding из Rest — исправлено), но **какая** из его лам — у эталона и порта разная
+ *  (гонка лам к логову: клетки расстановки отряда при входе). Где оно есть — ламы сверяются без номера: у каждого погонщика
+ *  сколько его лам внутри и снаружи; места — не-ламы и число лам; всё остальное — как обычно. */
+const LAMA_WHICH = new Set(['b10:4', 'b10:6']);
+function lamasByLeader(r: Rec) {
+  const lamas = r.men.filter(m => m[1] === LAMA), ids = new Set(lamas.map(m => m[0]));
+  const per: Record<string, [number, number]> = {};
+  for (const m of lamas) { const k = String(m[3]); per[k] ??= [0, 0]; per[k][m[2] ? 0 : 1]++; }
+  return { inside: r.inside, as: r.as, slots: r.slots.filter(i => !ids.has(i)), lamaSlots: r.slots.filter(i => ids.has(i)).length,
+    men: r.men.filter(m => m[1] !== LAMA), lamas: per, lamaReasons: lamas.map(m => m[5]).sort() };
 }
 
 /** События фазы Realm — как realm_events() digest21.py. */
@@ -160,7 +164,7 @@ describe('замечание 21: сценарии против записей э
           if (ph.enterDay! > s.save.game.realm.day) runDays(s, ph.enterDay!, params);
           r = await provPhase(d, ph, saveGame(s), null);
         }
-        const cmp = LAMA_FOLLOW.has(`${d.id}:${k}`) ? noLamaInside : body;
+        const cmp = LAMA_WHICH.has(`${d.id}:${k}`) ? lamasByLeader : body;
         // первый снимок: эталон снимает через ~2 с после входа (SETTLE) — расстановка входа уже сделана
         expect(cmp(r.first)).toEqual(cmp(ph.first!));
         // кадр, когда первый назначенный вошёл (от начала записи; «+» — в кадры эталона)
