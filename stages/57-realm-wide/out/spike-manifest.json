@@ -1,6 +1,23 @@
 {
   "dir": "work/57-realm-wide/spike",
   "script": "stages/57-realm-wide/src/shoot-spike.mjs",
+  "quiltTimings": [
+    {
+      "window": "1280x720",
+      "W": 1066,
+      "quiltMs": 494
+    },
+    {
+      "window": "1920x1080",
+      "W": 1066,
+      "quiltMs": 450
+    },
+    {
+      "window": "2560x1080",
+      "W": 1422,
+      "quiltMs": 443
+    }
+  ],
   "files": [
     {
       "path": "work/57-realm-wide/spike/realm-black-1280x720.png",
@@ -120,87 +137,135 @@
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-1280x720.png",
-      "sha256": "001df9a7fca4d645a4c3639b07842fa6163fe4697ba75499703480097dbe807b"
+      "sha256": "d4dc14a6613d0d912cbdba2adb62419eaab97e506cd295f184ef1aad4ac0c87f"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-1920x1080.png",
-      "sha256": "71db6fc06e1139b0364b06b2993b3256f0ce946617fd91b938c28ba128f29aa6"
+      "sha256": "da00793a0c32bc40769de6194e0b8eb44593e9161817c613fb481e5e473df165"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-2560x1080.png",
-      "sha256": "f9ac0fec61e3f6b6df7bc3c74e86baeb251c06c7f69151252710f04247ba5e25"
+      "sha256": "0068b49392ba2e6422b5d9f0086569327da51d9c2d953164a7a75c2305b3d87a"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-cursor-on-stone-2560x1080.png",
-      "sha256": "85ffa11318a396cc1e79befcd834863c8d174df97a310d4491bd0567aa98df5b"
+      "sha256": "e36c8d0f9da67f23fac338ee8501c69c038d4b5a83e76aa830cc50a597f97e20"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-diplomacy-1280x720.png",
-      "sha256": "f8800af9f0502541fca0229ffc396d16b827803271c6048a2eed307ad5ade08b"
+      "sha256": "e03c2f1680f072799dad49e3120fe453124e1a41459ab98f2feba965acbaa319"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-diplomacy-1920x1080.png",
-      "sha256": "869e0112bc6f4b3d7f9fd2ecfb71a0148ae99435da53b581e49dbc92530e2ca0"
+      "sha256": "dfb0d880a32ba2d2731573c00c5d62e7c69ee47964c94de025287e60c342a08f"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-diplomacy-2560x1080.png",
-      "sha256": "8994f0c9ee2230c0be0380d5e155691c6ac95417ddef27362e7444c63a15b701"
+      "sha256": "227c308adac072f95232cad33f38eaa4d323659d7ce2f7e116a53859c680caeb"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-fullscreen-1920x1080.png",
-      "sha256": "71db6fc06e1139b0364b06b2993b3256f0ce946617fd91b938c28ba128f29aa6"
+      "sha256": "da00793a0c32bc40769de6194e0b8eb44593e9161817c613fb481e5e473df165"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-settings-1280x720.png",
-      "sha256": "34c20fa5ad7b9efad81b817981157665c44af89a361765eff89e509e20cd2294"
+      "sha256": "540f4b044855f80d6ad404cfd8642f2d9e6c88ec25ed99b91923e3c319f4d192"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-settings-1920x1080.png",
-      "sha256": "0e9519895d5b102ebcef4cbaa8a661594166f741d14b3045761daf46b78a383f"
+      "sha256": "a502c64aff3d3029746a8d30ffe0317abc6af1bc11b4e4342565d0ce3d83e8ea"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-settings-2560x1080.png",
-      "sha256": "d7a180bd932bebb54cfca0ff1712e5d81e44b5e3aafc1f14c430298acad0b9de"
+      "sha256": "78cbf9c5336ffd6f5dd518c4689d7f7190ca7b6c4daf72f681c1896d2473a534"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-1280x720.png",
-      "sha256": "d6f9fdd7769f28ccb3c889a40cba8dc98273d4b08f06916582dd9ac57ee89bf2"
+      "sha256": "5fceb92809abd52ee37204e79b5f2a715eb3f51e57fb9366ced72392fcbaf7b8"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-1920x1080.png",
-      "sha256": "533a65cea0f5611e3590679db38615ee148e2d821962999520cba97ac5e7f309"
+      "sha256": "fb66c9619d1c12468998ffe530a8d53d38e389c3f581656902474f4dda361d75"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-2560x1080.png",
-      "sha256": "500ffd518c936283b959507a409d963b523948f4c9ee53c5adb82fa1f398280d"
+      "sha256": "bd0e3c06f458b26a0b2fe5b28516752d1bbe5cba25eec65de9c002aea3c7c461"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-cursor-on-stone-2560x1080.png",
-      "sha256": "6038aabc433b67023931027f059a8c9a53e1395d04ce904293fa38c659c0b4a5"
+      "sha256": "db8ebdc8624a0e6a12e061e930a9ac7456918f4ef378d676e185195cf1379d4a"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-diplomacy-1280x720.png",
-      "sha256": "60ed2e5a52cd2fedb611991425d504f5be219d18778eb0e40ec60a287b974293"
+      "sha256": "cf46c8b945c8bb710dba892251f36d6e9310aa8fd558557e9521c6ab839912fe"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-diplomacy-1920x1080.png",
-      "sha256": "ccfbd502d8bde62e04ac500b09a0e4a3c89bd9951de2cee34a0d2f19423016a5"
+      "sha256": "e49b34fbe121f8dedf7e93c061b610963738bfed19dc1814f300cb731f8bb60d"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-diplomacy-2560x1080.png",
-      "sha256": "a1389d9c4cf481c6e2c413efb3e2d2a17948bea9c00ba89b692b0477b5bfd77e"
+      "sha256": "fa82ac2244f9e78e73aa190fb7f66e6be37dd59d46d42c5149b749e220552513"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-mirror-1280x720.png",
+      "sha256": "b71c8bee73b8361cc5dc04c5ae7c6e862b5c910eac24e7f33d5090936d791ad3"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-mirror-1920x1080.png",
+      "sha256": "6bfbae63a53e23a8372d2a53b5e370126905b8d6ca9a60a816f4639e48bb09b1"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-mirror-2560x1080.png",
+      "sha256": "a0797f7525bf8371ceaea65a0aa5931c55f143506f3d3cfd5b432b79f6f7ae05"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-mirror-left-seam-1280x720.png",
+      "sha256": "d2803a49ecc93c312a530c1e0c65c3036d123e1072a35053be63eacb76de4235"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-mirror-left-seam-1920x1080.png",
+      "sha256": "1659d856f5630024234546e8aafe6cb7856197f63b32df3f8c9d2bb600d35aab"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-mirror-left-seam-2560x1080.png",
+      "sha256": "abb7579d79b953fd1babcb5aba61e6ba5709b4894eaf9d68e3b323f2988adf8e"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-quilt-1280x720.png",
+      "sha256": "a4f3f71e82321fbab36ea14ba465f7f6196af9beae2938925c371fd4163cafee"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-quilt-1920x1080.png",
+      "sha256": "104e08051b815d55322f22f43b16d69cbd252e0009e8c93e9f200736a3c27a76"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-quilt-2560x1080.png",
+      "sha256": "ac4528d7248a2dd84e3c682718800b7b478ef3cd9f63b5fd22a721e8acac40ca"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-quilt-left-seam-1280x720.png",
+      "sha256": "8f92702685d4261450776c252b13bc8c1a3b8ed3d113d991394fa225d14b2cc6"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-quilt-left-seam-1920x1080.png",
+      "sha256": "aebf87f60020cfd8bc6c5fadc25e9a52391586c0a205d52b59a490eb2ea08c46"
+    },
+    {
+      "path": "work/57-realm-wide/spike/realm-wide-split-quilt-left-seam-2560x1080.png",
+      "sha256": "0947ef26b867984d571dfcc34d42bfd3e3ea4341d3fd8617163e27c928736e09"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-settings-1280x720.png",
-      "sha256": "6f3b66de4473c251df9592e623ecd632975be034376e88a42f1f10873cc5b64e"
+      "sha256": "4b0a4a098e1444fe07ef23ff2358b04dce40fd628d97995f80f5347005f30a17"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-settings-1920x1080.png",
-      "sha256": "ff721e8a4370604aff50825d645e1cdf8385ad478a247d7dae3a73ee22503470"
+      "sha256": "2752bfe8e0930d59d50ad792ef704399f94fc3b0e503a79692d4d4a0b2e1562d"
     },
     {
       "path": "work/57-realm-wide/spike/realm-wide-split-settings-2560x1080.png",
-      "sha256": "24077a42865bc087b0eb7ca8f69836aa94c133e55cf3a8c7481fd472040a90ef"
+      "sha256": "e4f9beddedf8f1be7c9cde4935b9acd81793647448c6128f07b28196d2ff7700"
     }
   ]
 }
