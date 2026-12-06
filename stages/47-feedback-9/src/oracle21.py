@@ -267,6 +267,10 @@ BASES = {'b1r': WORK / 'b1' / '04-prov.tsg', 'b10e': WORK / 'b10' / '04-prov.tsg
 # b10e: как фаза 4 записи b10 (вход к полному погонщику; место занимает лама следующего), но запись с кадра входа и все люди
 # провинции: клетки расстановки отряда (FUN_081cdb20) и кто из лам первой идёт в логово (Р9)
 EARLY = {'b10e'}
+# bdrvb: продолжение bdrv с её сохранения перед последним входом — готовый погонщик (добавлен «+») доживает до рождения ламы
+# (таймер рождения из сохранения ~100 сут; в bdrv прошло 84) и следующих (срок 5, SHORT); затем вход
+BASES['bdrvb'] = WORK / 'bdrv' / '04-prov.tsg'
+SELAP['bdrvb'] = SHORT
 SELAP['b10e'] = SHORT
 PLANS.update({
     'b1': [('prov', act_slaves(1), 15), ('realm', 12), ('prov', None, 15), ('realm', 62), ('prov', None, 25), ('realm', 22),
@@ -276,6 +280,7 @@ PLANS.update({
     'bdrv': [('prov', act_driver, 20), ('realm', 62), ('prov', None, 25), ('realm', 22), ('prov', None, 15)],
     'b1r': [('prov', None, 30), ('realm', 6), ('prov', None, 15)],
     'b10e': [('realm', 6), ('prov', None, 8)],
+    'bdrvb': [('realm', 20), ('prov', None, 15)],
 })
 
 

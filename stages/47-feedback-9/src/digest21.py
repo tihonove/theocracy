@@ -88,7 +88,9 @@ def digest(sid):
                           for i, v in r['men'].items() if v['caste'] in (28, 30) and v.get('tribe', 0) == 0 and v.get('hp', 1) > 0)]
                          for r in rows if r['f'] - ph['enterFrame'] <= TRACE_FRAMES]
             phases.append({**base, 'early': bool(ph.get('early')), 'trace': trace, 'spawn': spawn, 'enterDay': ph.get('enterDay', nxt), 'act': ph.get('act'), 'frames': ph['lastFrame'] - ph['enterFrame'], 'firstAssigned': asg, 'plusFrames': plus if ph.get('act') else [],
-                           'firstInside': inside, 'first': rec(rows[0]), 'last': rec(rows[-1])})
+                           'firstInside': inside, # early: кадр 0 эталона — люди расставлены, первый cProvince::Do ещё не прошёл; у порта вход и первый кадр — один шаг
+                           # (AppSession: stepBy(0) после enterProvince, frames = 1) → «первый» снимок — кадр 1
+                           'first': rec(next(r for r in rows if r['f'] > ph['enterFrame']) if ph.get('early') else rows[0]), 'last': rec(rows[-1])})
     out = {'id': sid, 'recreate': f'lock python3 -I stages/47-feedback-9/src/oracle21.py run {sid}', 'province': meta['province'],
            'lair': meta['lair'], 'selap': meta.get('selap', {}), 'notes': meta.get('notes', []), 'phases': phases}
     OUT.mkdir(parents=True, exist_ok=True)

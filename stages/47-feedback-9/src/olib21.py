@@ -219,7 +219,22 @@ class Mem:
             m['leader'] = ptr2idx.get(m['leader'], m['leader'] and -1)
             m.pop('firstInf', None)
             m.pop('prov', None)
-        return {'lair': L, 'res': self.prov_res(P), 'men': men}
+        out = {'lair': L, 'res': self.prov_res(P), 'men': men}
+        if all_men:   # запись «с кадра 0» (b10e): ГСЧ RandomServer {count, x} и живой порядок мест выхода типа логова
+            out['rng'] = list(struct.unpack('<II', self.read(RNG_ADDR, 8)))
+            out['leave'] = self.leave_list(lair_ptr)
+        return out
+
+    def leave_list(self, bp):
+        """Места выхода постройки (FUN_081b4360: список **(bld + 0x64), узел {next, prev, ?, a +0xc, b +0x10, dir +0x14})."""
+        head = self.u32(bp + 0x64)
+        node = self.u32(head) if head else 0
+        res = []
+        while node and self.u32(node) and len(res) < 256:
+            a, b2, d = struct.unpack('<iiI', self.read(node + 0xc, 12))
+            res.append([a, b2, d & 0xff])
+            node = self.u32(node)
+        return res
 
     def close(self):
         os.close(self.f)
