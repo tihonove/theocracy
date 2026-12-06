@@ -22,5 +22,8 @@
 - Под нагрузкой, пачка 2 (`val2-load-2.log`, loadavg 9,8 → 8,0): verify-41g g-m3, ai-battle-game, soak-game — по 20 из 20
   (60 passed, 1,2 ч).
 
+- Под нагрузкой, пачка 3 (`val2-load-3.log`, loadavg 6,7 → 9,5): lab.spec «сохранить .tsg», feedback-38b М1, verify-41a
+  a-m9 — по 20 из 20 (60 passed, 19,9 мин).
+
 ## В работе
 - прогоны под нагрузкой.
