@@ -3,6 +3,7 @@
 // Формулы — src/input/repeat.ts (М1/М2) и view (ползунки), сверены с эталоном — tests/tails3-*.test.ts. Счёт кадров — в странице
 // (обёртка app.tick; счётчик кадров провинции), отметки — в момент событий мыши (слушатели window в фазе захвата).
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { entered, pollFrames, slid } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 type W = { theo: { tick(dt: number): void; shell: Record<string, any>; game: { state: { screen: { frames?: number }; save: { game: { realm: { provinces: { items: any[] } } } } } } | null }; __t: number; __m: Record<string, number> };
@@ -107,6 +108,7 @@ test('epm «выгнать»: зажатие выводит по кадрам п
   const errors = errorsOf(page);
   await loadToRealm(page, info, 't40-pyramid-slaves');
   await enter25(page);
+  await entered(page, 25); // этап 54: data-screen=game ставится до входа ядра — до входа view = {0,0} (запасное), щелчок мимо окна карты
   const pyr = () => page.evaluate(() => {
     const t = (window as never as W).theo;
     const b = t.game!.state.save.game.realm.provinces.items[25].buildings.find((x: any) => (x.workers ?? []).filter((w: number) => w).length > 0 && x.type !== 0x34);
@@ -119,8 +121,9 @@ test('epm «выгнать»: зажатие выводит по кадрам п
   const q = at((await pyr()).view);
   expect(q.x > 0 && q.x < 640 && q.y > 30 && q.y < 546).toBe(true); // число: окно карты (камера — из состояния)
   await clickAt(page, q.x, q.y);
-  await expect.poll(async () => (await pyr()).sel).toBe(p0.index);
-  await page.waitForTimeout(1200); // выезд боковой панели
+  // выбор здания — трубой, в начале следующего кадра провинции; предел — прежние 5 с × 12 кадров
+  expect(await pollFrames(page, async () => (await pyr()).sel, v => v === p0.index, { what: 'пирамида выделена', frames: 60 })).toBe(p0.index);
+  await slid(page); // выезд боковой панели (11 кадров провинции)
   await clickAt(page, 749, 545); // emp — панель людей постройки ✅ эталон e40-explore
   await page.waitForTimeout(500);
   await installProbe(page);

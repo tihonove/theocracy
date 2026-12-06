@@ -1,6 +1,7 @@
 // Кусок Б (этап 6): Realm и экраны Load/Save на странице игры и в лаборатории. Цепочка: Prophecy → Ok (провинция 25) →
 // Escape → Realm → Save → слот 1 → Ok (имя — дата) → Exit → меню → Load → слот 1 → Realm. Сохранения — IndexedDB.
 import { expect, test, type Page } from '@playwright/test';
+import { entered, settled } from './helpers/wait.ts';
 
 async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right' = 'left') {
   const b = (await page.locator('#screen').boundingBox())!;
@@ -23,10 +24,12 @@ test('Realm: вход, правый клик по провинции, Save в с
   await expect(screen(page)).toHaveAttribute('data-screen', 'intro');
   await clickAt(page, 464, 537);
   await expect(screen(page)).toHaveAttribute('data-screen', 'game');
+  await entered(page, 25); // этап 54: data-screen=game ставится до входа ядра (старт партии и файлы карты — в очереди)
   await page.keyboard.press('Escape');
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
   await clickAt(page, 421, 352, 'right'); // своя провинция
   await expect(screen(page)).toHaveAttribute('data-screen', 'game');
+  await entered(page, 25); // этап 54: то же — вход с загрузкой файлов идёт в очереди страницы
   await page.keyboard.press('Escape');
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
   await clickAt(page, 120, 13); // Save
@@ -39,6 +42,7 @@ test('Realm: вход, правый клик по провинции, Save в с
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu');
   await clickAt(page, 43, 291); // Load
   await expect(screen(page)).toHaveAttribute('data-screen', 'load');
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156);
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
   expect(errors).toEqual([]);

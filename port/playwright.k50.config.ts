@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 const port = Number(process.env.E2E_PORT ?? 5188);
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: /feedback-50-(game|n-game|t-game)\.spec\.ts/, // этап 50: К (п. 10), Н (п. 16), Т (п. 12)
+  testMatch: /[\\/]tests[\\/]e2e[\\/]feedback-50-(game|n-game|t-game)\.spec\.ts$/, // этап 50: К (п. 10), Н (п. 16), Т (п. 12)
   timeout: 120_000,
   use: { viewport: { width: 1000, height: 800 }, baseURL: `http://localhost:${port}` },
   // этап 53 (кр. 8): /play.html без ?web — классический режим (web-mode.ts), как до этапа; без этого — веб (кадр W×600)

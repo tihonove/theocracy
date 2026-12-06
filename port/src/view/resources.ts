@@ -43,12 +43,26 @@ export class Resources {
   /** Загрузить (один раз) все пути; разбор — по расширению. Файл .anim необязателен (у большинства карт его нет —
    *  оригинал пишет «Couldn't open map-anim file», 0x814e3d0): нет файла — запоминается null. */
   async load(paths: readonly string[]): Promise<void> {
-    await Promise.all(paths.filter(p => !this.cache.has(p)).map(async p => {
-      const kind = kindOf(p);
-      let b: Uint8Array;
-      try { b = await this.files.read(p); } catch (e) { if (kind === 'mapanim') { this.cache.set(p, null); return; } throw e; }
-      this.cache.set(p, decode(kind, b));
+    await Promise.all(paths.filter(p => !this.cache.has(p)).map(p => {
+      // этап 54 (кр. 7): загрузка в полёте одна на путь — повторный load ждёт её, а не идёт в источник заново (иначе
+      // каждый кадр вида запрашивает недогруженное снова: шторм запросов). После конца (и после ошибки) запись снимается:
+      // неудача не залипает, следующий load пробует снова.
+      let run = this.inflight.get(p);
+      if (!run) {
+        run = this.fetch(p).finally(() => this.inflight.delete(p));
+        this.inflight.set(p, run);
+      }
+      return run;
     }));
+  }
+
+  private readonly inflight = new Map<string, Promise<void>>();
+
+  private async fetch(p: string): Promise<void> {
+    const kind = kindOf(p);
+    let b: Uint8Array;
+    try { b = await this.files.read(p); } catch (e) { if (kind === 'mapanim') { this.cache.set(p, null); return; } throw e; }
+    this.cache.set(p, decode(kind, b));
   }
 
   private get<T>(path: string, kind: Kind): T {

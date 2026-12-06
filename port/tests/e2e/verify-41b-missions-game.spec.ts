@@ -9,9 +9,13 @@
 //     стены на экране и проходимость после сноса меняются с куска Д — правки карты открытой провинции; их проверяет
 //     verify-41d-wall-game.spec.ts, part-d-wall.md).
 import { expect, test, type Page } from '@playwright/test';
+import { measureLog, provinceFrame, settled, WALL_GUARD_MS } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const OK = [463, 537] as const; // кнопка Ok окна миссии
+// Этап 54: пределы исхода — кадр провинции с входа: прежние 400 опросов ≈ 2 мин × 12 кадров/с (тот же предел, что без нагрузки).
+// Замер под нагрузкой (S54_FRAMES=1; stages/54-e2e-stable/out/part-b.md): исход на кадрах 27, 27, 14.
+const F_M7 = 1440, F_M2 = 1440, F_M11W = 1440; // число: кадров провинции
 
 async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right' = 'left') {
   const b = (await page.locator('#screen').boundingBox())!;
@@ -46,20 +50,24 @@ async function loadState(page: Page, state: string, file: string): Promise<void>
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов читаются из IndexedDB в очереди страницы — щелчок по пустому слоту пропадает
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
 }
 
 type Look = Awaited<ReturnType<typeof look>>;
 /** Правый щелчок по городу prov → провинция; окна миссии (s0 перед входом и внутри) — Ok, пока не `until` (окно итога
- *  не закрывается — его ждёт вызывающий). Возврат — ключи окон по порядку. */
-async function enterUntil(page: Page, prov: number, town: readonly [number, number], until: (l: Look) => boolean): Promise<string[]> {
+ *  не закрывается — его ждёт вызывающий). Возврат — ключи окон по порядку. Этап 54: исход миссии в провинции (бой, ходьба
+ *  копейщика к стене) идёт кадрами провинции, поэтому предел — `frames` кадров провинции (было 400 опросов ≈ 2 мин настенных:
+ *  под нагрузкой кадров в секунду меньше); вход (загрузка файлов, окна) кадров не тратит — его ограничивает страховка. */
+async function enterUntil(page: Page, prov: number, town: readonly [number, number], until: (l: Look) => boolean, frames: number): Promise<string[]> {
   const seen: string[] = [];
   await clickAt(page, town[0], town[1], 'right');
-  for (let k = 0; k < 400; k++) { // число: ≈ 2 мин опроса
-    const l = await look(page, prov);
+  for (const t0 = Date.now(); Date.now() - t0 < WALL_GUARD_MS;) {
+    const l = await look(page, prov), f = await provinceFrame(page);
     if (l.text && seen.at(-1) !== l.text) seen.push(l.text);
-    if (l.screen === 'game' && until(l)) return seen;
+    if (l.screen === 'game' && until(l)) { measureLog(`вход в ${prov}: исход на кадре ${f} из ${frames}, ${((Date.now() - t0) / 1000).toFixed(1)} с`); return seen; }
+    if (f > frames) break;
     if (l.modal && l.text) await clickAt(page, OK[0], OK[1]); else await page.waitForTimeout(300);
   }
   throw new Error(`не дождались: окна ${seen.join(', ')}`);
@@ -72,12 +80,12 @@ async function closeOutcome(page: Page, prov: number, info: { attach: (n: string
 }
 
 test('кр. 11, b-m7: вход в 5 — успех М7, окно mission07_text_e0, Armoury открыта', async ({ page }, info) => {
-  test.setTimeout(300_000);
+  test.setTimeout(2 * WALL_GUARD_MS); // этап 54: страховка (исход — в кадрах провинции)
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await loadState(page, 'b41/b-m7', info.outputPath('b-m7.tsg'));
   expect((await look(page, 5)).unlock[6]).toBe(0); // число: Armoury — таблица[6]
-  const seen = await enterUntil(page, 5, [318, 200], l => /^mission07_text_e/.test(l.text ?? '')); // число: город 5
+  const seen = await enterUntil(page, 5, [318, 200], l => /^mission07_text_e/.test(l.text ?? ''), F_M7); // число: город 5
   expect(seen[0]).toMatch(/^mission07_text_s/);
   await closeOutcome(page, 5, info, 'm7-outcome');
   const l = await look(page, 5);
@@ -87,11 +95,11 @@ test('кр. 11, b-m7: вход в 5 — успех М7, окно mission07_text_
 });
 
 test('кр. 11, b-m2: вход в 26 — успех М2, герой Garkuna с надетым Axe of Nature, Jaguar Killer на земле', async ({ page }, info) => {
-  test.setTimeout(300_000);
+  test.setTimeout(2 * WALL_GUARD_MS); // этап 54: страховка (исход — в кадрах провинции)
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await loadState(page, 'b41/b-m2', info.outputPath('b-m2.tsg'));
-  await enterUntil(page, 26, [499, 357], l => /^mission02_text_e/.test(l.text ?? '')); // число: город 26
+  await enterUntil(page, 26, [499, 357], l => /^mission02_text_e/.test(l.text ?? ''), F_M2); // число: город 26
   await closeOutcome(page, 26, info, 'm2-outcome');
   const l = await look(page, 26);
   expect(l.heroes).toEqual([[33, 194, 273, [100, 2000, 45, 0], [[15, 1]]]]); // число: ✅ b-m2 эталона (Axe of Nature 15 — надет)
@@ -103,12 +111,12 @@ test('кр. 11, b-m2: вход в 26 — успех М2, герой Garkuna с �
 });
 
 test('кр. 11, b-m11w: копейщик с Symbol of Power у стены — вход в 2, стена разрушена (М12 +0x3c = 1)', async ({ page }, info) => {
-  test.setTimeout(300_000);
+  test.setTimeout(2 * WALL_GUARD_MS); // этап 54: страховка (исход — в кадрах провинции)
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   await loadState(page, 'b41/b-m11w', info.outputPath('b-m11w.tsg'));
   expect((await look(page, 2)).m12).toBe(0); // число: провинция 2
-  const seen = await enterUntil(page, 2, [196, 139], l => l.m12 === 1); // число: город 2; ✅ b-m11w эталона — стена разрушена
+  const seen = await enterUntil(page, 2, [196, 139], l => l.m12 === 1, F_M11W); // число: город 2; ✅ b-m11w эталона — стена разрушена
   expect(seen[0]).toMatch(/^mission11_text_s/);
   await info.attach('m11-wall', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   expect(errors).toEqual([]);

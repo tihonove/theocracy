@@ -5,6 +5,7 @@
 // отрядов (Д-1, loadNormalize ядра) — сравниваем после обратного переворота (байт-в-байт); повторная загрузка того же слота
 // даёт те же байты; кадр Realm до сохранения = кадр после загрузки попиксельно. Доступ к состоянию — отладочный крючок window.__theo (только чтение).
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './helpers/wait.ts';
 
 async function at(page: Page, x: number, y: number) {
   const b = (await page.locator('#screen').boundingBox())!;
@@ -100,6 +101,7 @@ test('старт → Prophecy → провинция → Realm → провин�
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu');
   await clickAt(page, 43, 291); // Load
   await expect(screen(page)).toHaveAttribute('data-screen', 'load');
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156 + 31 * 3);
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
   await theo(page, 'settled');
@@ -110,6 +112,7 @@ test('старт → Prophecy → провинция → Realm → провин�
   await expect(screen(page)).toHaveAttribute('data-screen', 'menu');
   await clickAt(page, 43, 291);
   await expect(screen(page)).toHaveAttribute('data-screen', 'load'); // ждать окно загрузки, как при первом Load (иначе под нагрузкой щелчок по слоту уходит в меню)
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156 + 31 * 3);
   await expect(screen(page)).toHaveAttribute('data-screen', 'realm');
   await theo(page, 'settled');

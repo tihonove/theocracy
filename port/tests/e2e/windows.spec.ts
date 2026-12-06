@@ -4,6 +4,7 @@
 // ввода имени сохранения (Home/End, набор, BackSpace; Cancel). Состояние — window.__theo.shell() (только чтение); чужие люди
 // для окна провинции подкладываются в партию через window.theo (как консоль эталона `man spearman 1 10`).
 import { expect, test, type Page } from '@playwright/test';
+import { entered } from './helpers/wait.ts';
 
 async function at(page: Page, x: number, y: number) {
   const b = (await page.locator('#screen').boundingBox())!;
@@ -41,6 +42,7 @@ test('окна выхода и строка ввода имени открыва
   await clickAt(page, 60, 261); // Prophecy
   await clickAt(page, 464, 537); // Ok → провинция 25
   await expect(screen(page)).toHaveAttribute('data-screen', 'game', { timeout: 30_000 });
+  await entered(page, 25); // этап 54: data-screen=game ставится до старта партии и входа ядра — theo.game мог быть null
   await page.evaluate(() => {
     const app = (window as never as { theo: { game: { state: { save: { game: { realm: { provinces: { items: { men: { singles: { tribe: number }[] }[] }[] } } } } } } } }).theo;
     const p = app.game.state.save.game.realm.provinces.items[25];

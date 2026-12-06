@@ -10,6 +10,7 @@
 //    plus3 / minus1 / tkhg. Точки — как у эталона (stages/37-feedback-7/src/oracle/school.txt). node-двойник —
 //    tests/feedback-37.test.ts.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { entered, pollFrames, settled, slid, untilFrames } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const SCHOOL1 = 19, SLAVE = 25; // число: тип School1, каста раба
@@ -49,21 +50,25 @@ async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
+  await settled(page); // этап 54: партия из слота загружена (до этого look() читает прежнюю)
 }
 async function enterHome(page: Page) {
   await clickAt(page, 421, 352, 'right'); // 25 на карте Realm
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
-  await page.waitForTimeout(1500);
+  await entered(page, 25); // этап 54: data-screen=game ставится до входа ядра (файлы карты грузятся) — до входа look() читает Realm
+  await untilFrames(page, 18); // прежние 1500 мс
 }
 /** Щелчок по клетке (x + 1, y + 1) следа школы (ближний вид) и ожидание выезда боковой панели. */
 async function clickSchool(page: Page) {
   const s = await look(page);
   const cx = s.x + 1, cy = s.y + 1; // число: клетка следа School1 (3 × 2)
   await clickAt(page, cx * 96 - (cy & 1 ? 48 : 0) + 48 - s.view.x, cy * 30 - s.view.y + 30); // число: центр клетки ближнего вида (96 × 30, окно с y = 30)
-  await expect.poll(async () => (await look(page)).sel).toBe(s.index);
-  await page.waitForTimeout(1200); // выезд боковой панели (12 кадров)
+  // выбор здания — трубой, в начале следующего кадра провинции; предел — прежние 5 с × 12 кадров
+  expect(await pollFrames(page, async () => (await look(page)).sel, v => v === s.index, { what: 'школа выделена', frames: 60 })).toBe(s.index);
+  await slid(page); // выезд боковой панели (11 кадров провинции)
 }
 
 test('строка 17: школа достроена — при входе строители выходят и стоят у неё, панель школы пуста', async ({ page }, info) => {
@@ -88,8 +93,8 @@ test('строка 17: школа достроена — при входе ст�
   // запрос пути — отказ, как у оригинала ✅ b39-boxed (этап 39, п. 14: 30 с на месте; было ✅ e37-plus1 «входит» — по save01
   // после выхода из провинции)
   await clickAt(page, PLUS.x, PLUS.y);
-  await expect.poll(async () => (await look(page)).assigned, { timeout: 10_000 }).toBe(1); // число: один назначен
-  await page.waitForTimeout(5000);
+  expect(await pollFrames(page, async () => (await look(page)).assigned, v => v === 1, { what: 'один назначен', frames: 120 })).toBe(1); // число: один назначен (предел — прежние 10 с × 12)
+  await untilFrames(page, 60); // прежние 5000 мс
   const p1 = await look(page);
   expect([p1.workers.length, p1.assigned]).toEqual([0, 1]); // число: назначен, не вошёл
   expect(p1.men.find(m => m.index === 794)).toMatchObject({ building: 0, work: p1.index }); // число: раб 794
@@ -109,13 +114,13 @@ test('строка 18: «−» раба — один вышел и снят с �
   await info.attach('1-students', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   const first = s.workers[0];
   await clickAt(page, MINUS.x, MINUS.y); // «−» раба
-  await expect.poll(async () => { const x = await look(page); return [x.workers.length, x.assigned]; }, { timeout: 10_000 }).toEqual([2, 2]); // число: ✅ кадр minus1 — «2»
+  expect(await pollFrames(page, async () => { const x = await look(page); return [x.workers.length, x.assigned]; }, v => v[0] === 2 && v[1] === 2, { what: '«−»: 2 и 2', frames: 120 })).toEqual([2, 2]); // число: ✅ кадр minus1 — «2»
   s = await look(page);
   expect(s.men.find(m => m.index === first)).toMatchObject({ building: 0, work: 0 }); // первый внутри — вышел и снят
   await info.attach('2-minus', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   await clickAt(page, LEAVE_ALL.x, LEAVE_ALL.y); // tkhg — все выходят
-  await expect.poll(async () => { const x = await look(page); return [x.workers.length, x.assigned]; }, { timeout: 10_000 }).toEqual([0, 0]); // число: ✅ кадр tkhg — «0»
-  await page.waitForTimeout(3000); // не возвращаются
+  expect(await pollFrames(page, async () => { const x = await look(page); return [x.workers.length, x.assigned]; }, v => v[0] === 0 && v[1] === 0, { what: 'tkhg: 0 и 0', frames: 120 })).toEqual([0, 0]); // число: ✅ кадр tkhg — «0»
+  await untilFrames(page, 36); // не возвращаются (прежние 3000 мс)
   s = await look(page);
   expect([s.workers.length, s.assigned]).toEqual([0, 0]);
   await info.attach('3-leave-all', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });

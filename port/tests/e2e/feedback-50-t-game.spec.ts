@@ -7,6 +7,7 @@
 //          шла ядру сразу — назначенный появлялся ещё до выхода.
 // Запуск: cd port && E2E_PORT=5188 npx playwright test -c playwright.k50.config.ts
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { entered, settled, untilFrames } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const SCHOOL1 = 19, SLAVE = 25; // число: тип School1, каста раба
@@ -42,12 +43,15 @@ async function loadAndEnter(page: Page, info: TestInfo, state: string) {
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов прочитаны из IndexedDB (иначе щелчок по пустому слоту молча пропадает, app/shell.ts)
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
+  await settled(page); // этап 54: партия из слота загружена
   await page.waitForTimeout(1000);
   await clickAt(page, HOME_ON_REALM.x, HOME_ON_REALM.y, 'right');
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
-  await page.waitForTimeout(1500);
+  await entered(page, 25); // этап 54: data-screen=game ставится до входа ядра — без этого view = {0,0}
+  await untilFrames(page, 18); // прежние 1500 мс
 }
 
 test('п. 12: «+» и Escape в одной задаче браузера — назначен только после повторного входа (✅ pipe12 B)', async ({ page }, info) => {
@@ -80,6 +84,7 @@ test('п. 12: «+» и Escape в одной задаче браузера — н
   await info.attach('1-realm', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   await clickAt(page, HOME_ON_REALM.x, HOME_ON_REALM.y, 'right');
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'game', { timeout: 90_000 });
+  await entered(page, 25); // этап 54: опрос ниже — после входа ядра (вход с загрузкой файлов карты идёт в очереди страницы)
   await expect.poll(async () => (await look(page)).assigned, { timeout: 10_000 }).toBe(a0 + 1); // первый кадр входа — исполнен
   await info.attach('2-reenter', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   expect(errors).toEqual([]);

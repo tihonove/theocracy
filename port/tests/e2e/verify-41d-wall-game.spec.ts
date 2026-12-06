@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { decodePng } from '../../../stages/2-resources/out/loaders/src/node/pngread.ts';
+import { entered, pollFrames, settled, untilFrames, WALL_GUARD_MS } from './helpers/wait.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const OK = [463, 537] as const; // кнопка Ok окна миссии
@@ -25,6 +26,10 @@ const WORLD = { x: 0x28 * 96 + 48 - 100, y: 0x60 * 30 - 50, w: 200, h: 100 }; //
 // указатель мыши перед сравнением — с карты (groundMatch); пролетающая птица (кадр 0,984) — опрос до её ухода.
 const GROUND_CELLS = [{ x: 118, y: 283 }, { x: 125, y: 293 }]; // число: ⌊3788/32⌋, ⌊2830/10⌋; ⌈3988/32⌉, ⌈2930/10⌉
 const SCENE = join(process.env.THEO_WORK ?? join(homedir(), 'workspace/theocracy/work'), '41-verify-tails/d/scenes/d-wall');
+// Этап 54: пределы ожиданий — в кадрах провинции (ходьба, анимация обрушения, пролёт птицы идут кадрами cProvince::Do; часы
+// страницы — rAF, под нагрузкой кадров в секунду меньше): прежний предел в секундах × 12 кадров/с — тот же, что без нагрузки.
+// Замер под нагрузкой (S54_FRAMES=1; stages/54-e2e-stable/out/part-b.md) — в скобках.
+const F_WALK = 720, F_M12 = 240, F_WALL_ANIM = 240, F_GROUND = 360; // число: 60 с, 20 с, 20 с, 30 с (замер 116/80, 2, 20, 0 кадров)
 const ORACLE = { before: { file: 'run-wall-before.png', view: { x: 3663, y: 2677 } }, after: { file: 'run-wall-after.png', view: { x: 3471, y: 2677 } } }; // число: камера кадров эталона (событие shot)
 
 const pt = async (page: Page, x: number, y: number) => {
@@ -83,7 +88,9 @@ async function scrollTo(page: Page, cells: { x: number; y: number }[]) {
     const key = Math.min(...s.map(p => p.x)) < 70 ? 'ArrowLeft' : Math.max(...s.map(p => p.x)) > 570 ? 'ArrowRight'
       : Math.min(...s.map(p => p.y)) < 130 ? 'ArrowUp' : Math.max(...s.map(p => p.y)) > 470 ? 'ArrowDown' : null; // число: поля окна
     if (!key) return;
-    await page.keyboard.down(key); await page.waitForTimeout(120); await page.keyboard.up(key); await page.waitForTimeout(150);
+    // этап 54: камера шагает в кадр провинции — держать клавишу 1 кадр (было 120 мс: под нагрузкой 0 кадров), после — 2 кадра
+    // (было 150 мс ≈ 2 кадра: остаток скорости kv ÷2 за кадр), чтобы следующий шаг цикла видел сдвинутую камеру
+    await page.keyboard.down(key); await untilFrames(page, 1); await page.keyboard.up(key); await untilFrames(page, 2);
   }
   throw new Error('камера не дошла');
 }
@@ -100,16 +107,16 @@ async function walk(page: Page, to: { x: number; y: number }): Promise<string[]>
   const b = screenOf((await look(page)).view!, to);
   await clickAt(page, b.x, b.y, 'right');
   const path: string[] = [];
-  await expect.poll(async () => {
+  expect(await pollFrames(page, async () => {
     const m = (await look(page)).man, c = `${m.x},${m.y}`;
     if (path.at(-1) !== c) path.push(c);
     return c;
-  }, { timeout: 60_000, intervals: [40] }).toBe(`${to.x},${to.y}`);
+  }, c => c === `${to.x},${to.y}`, { what: `ходьба №47 к ${to.x},${to.y}`, frames: F_WALK, interval: 40 })).toBe(`${to.x},${to.y}`);
   return path;
 }
 
 test('кр. 11, d-wall: стена М11 рушится на экране, правым щелчком №47 проходит сквозь пролом', async ({ page }, info) => {
-  test.setTimeout(600_000);
+  test.setTimeout(3 * WALL_GUARD_MS); // этап 54: страховка (вход + ожидания в кадрах провинции)
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   // лаборатория → .tsg → /play.html → Load
@@ -123,34 +130,36 @@ test('кр. 11, d-wall: стена М11 рушится на экране, пра
   await page.locator('#open-tsg').setInputFiles(file);
   await expect(page.locator('#open-status')).toContainText('→ слот 1', { timeout: 10_000 });
   await clickAt(page, 43, 291); // Load
+  await settled(page); // этап 54: подписи слотов читаются из IndexedDB в очереди страницы — щелчок по пустому слоту пропадает
   await clickAt(page, 400, 156); // слот 1
   await expect(page.locator('#state')).toHaveAttribute('data-screen', 'realm', { timeout: 30_000 });
   // 1) вход в 2, окна М11 — Ok
   await clickAt(page, TOWN2[0], TOWN2[1], 'right');
-  for (let k = 0; k < 200; k++) { // число: ≈ 1 мин
+  for (const t0 = Date.now(); Date.now() - t0 < WALL_GUARD_MS;) { // этап 54: вход — загрузка файлов и окна, не кадры; предел — страховка
     const l = await look(page);
     if (l.screen === 'game' && l.view && !l.modal) break;
     if (l.modal) await clickAt(page, OK[0], OK[1]); else await page.waitForTimeout(300);
   }
+  await entered(page, 2); // число: провинция 2 — вошли (иначе look().view! ниже)
   await scrollTo(page, GROUND_CELLS); // весь прямоугольник сравнения — в окне карты
   await page.waitForTimeout(500);
   expect((await look(page)).m12).toBe(0);
   // птицы (cBird — вид, положение — функция кадра с входа, этап 25) пролетают над прямоугольником: у эталона кадр снят в другой
   // кадр провинции — ждём, пока птица уйдёт (опрос, а не одно сравнение; стена и тайлы за это время не меняются)
-  await expect.poll(() => groundMatch(page, 'before'), { timeout: 30_000 }).toBeGreaterThan(0.99); // число: стена стоит — как у эталона
+  expect(await pollFrames(page, () => groundMatch(page, 'before'), r => r > 0.99, { what: 'земля «до»', frames: F_GROUND })).toBeGreaterThan(0.99); // число: стена стоит — как у эталона
   await info.attach('1-wall-standing', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
   // 2) №47 к ключу — стена рушится
   await walk(page, KEY);
-  await expect.poll(async () => (await look(page)).m12, { timeout: 20_000 }).toBe(1);
+  expect(await pollFrames(page, async () => (await look(page)).m12, v => v === 1, { what: 'М12 +0x3c', frames: F_M12 })).toBe(1);
   expect((await look(page)).edits).toBe(3); // число: FUN_08215c30 — 3 клетки карты
   // этап 51 (кусок К): cWallDestruct живёт всю анимацию (кадры 0…31, Province.wallUfo) и рисуется сложением поверх пролома;
   // тайлы меняются на кадре 10, а кадр эталона «после» снят, когда объекта уже нет — сверяем землю после конца анимации
   // (ожидание по состоянию, а не таймаут: объект снят со списка)
-  await expect.poll(async () => (await look(page)).wall, { timeout: 20_000 }).toBeNull();
+  expect(await pollFrames(page, async () => (await look(page)).wall, w => w === null, { what: 'cWallDestruct снят', frames: F_WALL_ANIM })).toBeNull();
   await scrollTo(page, GROUND_CELLS); // весь прямоугольник сравнения — в окне карты
   await page.waitForTimeout(500);
   await info.attach('2-wall-down', { body: await page.locator('#screen').screenshot(), contentType: 'image/png' });
-  await expect.poll(() => groundMatch(page, 'after'), { timeout: 30_000 }).toBeGreaterThan(0.99); // число: ✅ кадр эталона после сноса (птицы — см. выше)
+  expect(await pollFrames(page, () => groundMatch(page, 'after'), r => r > 0.99, { what: 'земля «после»', frames: F_GROUND })).toBeGreaterThan(0.99); // число: ✅ кадр эталона после сноса (птицы — см. выше)
   expect(await groundMatch(page, 'before')).toBeLessThan(0.8); // число: стены нет
   // 3) сквозь пролом за стену
   const path = await walk(page, BEYOND);
