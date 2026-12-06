@@ -184,8 +184,9 @@ function findMaster(e: EmuCtx, b: Building, caste: number): Man | null {
   return null;
 }
 
-/** Man_AddInferior 0x80a7470: животное — в отряд хозяина. Одиночка-хозяин становится лидером отряда ❓ (как список
- *  лидеров/одиночек меняется при этом — не разбирали). */
+/** Man_AddInferior 0x80a7470: животное — в отряд хозяина, **в начало списка** подчинённых (firstInferior := новый, как
+ *  combat/squad.ts addInferior) 📖 ✅ b10e (этап 47, Р9: порядок обхода/расстановки отряда при входе). Одиночка-хозяин
+ *  становится лидером отряда ❓ (как список лидеров/одиночек меняется при этом — не разбирали). */
 function addInferior(p: Province, tribe: number, master: Man, m: Man): void {
   const l = p.men[tribe];
   l.singles = l.singles.filter(x => x !== m);
@@ -195,5 +196,5 @@ function addInferior(p: Province, tribe: number, master: Man, m: Man): void {
     g = { leader: master, members: [] };
     l.groups.push(g);
   }
-  g.members.push(m);
+  g.members.unshift(m);
 }

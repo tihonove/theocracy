@@ -233,6 +233,12 @@
   возникает, пока врагов не приведёт ИИ. Менеджеру спринта сообщено.
 
 ## Входящие
+- 2026-12-06, **этап 47** (замечание 21, логово лам, баги порта): `combat/frame.ts` Rest — подчинённый (не командирская каста),
+  командир в постройке: не лама/ягуар — сразу, лама — через «сесть» → Rest 0x10 — Man_CmdToBuilding(постройка командира)
+  (LAB_080a51cd; было «вслед в здание — не сделано ❓»), 2ef0d3fa; шов `CombatModule.leaveOrder` (userCmd 5 в памяти и без
+  карты), `combatEnter` сохраняет userCmd (Man_ResetRuntime его не трогает), `emuMode` стирает (ChangeToEmuMode →
+  UserCmd_Clear), 400cb514. ✅ эталон b1, b10, b1r (`stages/47-feedback-9/out/research-21.md` §4–5). Остаток ❓: какая лама
+  отряда первой войдёт (гонка, клетки расстановки входа).
 - 2026-12-01, от этапа 41 (кусок В, кр. 12а): (1) `combat/grid.ts menOfFrame` — обход списков людей кадра как cManList::Do FUN_08147c40: следующий узел берётся до обработки текущего (раньше `for…of` по массиву пропускал следующего одиночку, если текущий ушёл в другой список — дикий ягуар, Man_SetTribe); ✅ v41-jag-wild. (2) новый `combat/jaguar.ts` — FollowMaster cMan_Jaguar::vslot52 0x823f5c0 (идёт за хозяином дальше JAGUARMAXDISTANCE, без хозяина — дикий: племя 8, «охранять здесь», невидимый игроку стоящий — Man_Die), зовётся в `manProcess` перед `processUserCommand`; хозяин +0x20c — `ManCombat.master`, держатель cManREF в `refs.ts`, вход его не стирает. ✅ 4 сцены эталона кадр в кадр. Разбор — `stages/41-verify-tails/out/part-v-refs-magic.md`.
 - 2026-12-01, от этапа 41 (кусок Г, кр. 14): в шов `SpellBody` добавлен необязательный `hide(m)` — живые hideTime +0xe0 / revealTime +0xe4 (`combat/cast.ts`, одна строка) — для Man_IsVisibleToPlayer миссии М3. Разбор — `stages/41-verify-tails/out/part-g-fog.md`.
 - 2026-12-01, от этапа 41 (кусок А, кр. 10): `combat/capture.ts cloneAsCaste` — призрак понижаемого **командира** (погонщик лам, Comm1) уводился в конец одиночек; у оригинала (Man_CloneAsCaste 0x81bed40) старый объект остаётся в списке командиров на своём месте, новый — в конец одиночек. ✅ эталон: консоль `win` в 19 (С12 этапа 12) — 4 погонщика → рабы, призраки 275, 276, 280, 281 — отряды; списки и люди после = эталону (`port/tests/missions-records-province.test.ts`, «консольное `win`»). Исправлено (одна строка), `combat-rng-exact`, захват, капитуляция — зелёные. Разбор — `stages/41-verify-tails/out/part-a-annex.md`.

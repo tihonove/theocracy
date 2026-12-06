@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadGame, saveGame, type GameState, type Man, type Params, type Province } from '../src/core/index.ts';
+import { loadGame, menOf, saveGame, type GameState, type Man, type Params, type Province } from '../src/core/index.ts';
 import { AppSession, slotPath } from '../src/app/session.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import type { GameFiles } from '../src/platform/files.ts';
@@ -23,7 +23,7 @@ import { click, key, OWN_PROVINCE_AT } from './lib/port-saves.ts';
 
 type Rec = { inside: number; slots: number[]; as: Record<string, number>; men: number[][]; learnTimer: number | null; birthTimer: number | null };
 type Phase = { kind: 'realm' | 'prov'; save: { file: string; sha256: string }; from?: number; to?: number; events?: ({ d: number } & Rec)[];
-  act?: string | null; spawn?: number[] | null; plusFrames?: number[]; enterDay?: number; frames?: number; firstAssigned?: number | null; firstInside?: number | null; first?: Rec; last?: Rec };
+  act?: string | null; early?: boolean; trace?: [number, number[][]][] | null; spawn?: number[] | null; plusFrames?: number[]; enterDay?: number; frames?: number; firstAssigned?: number | null; firstInside?: number | null; first?: Rec; last?: Rec };
 type Digest = { id: string; province: number; lair: number; selap: Record<string, number>; phases: Phase[] };
 
 const DATA = join(import.meta.dirname, 'data');
@@ -62,7 +62,12 @@ const LAMA = 28; // число: каста
  *  лама следующего погонщика (Man_CmdToBuilding из Rest — исправлено), но **какая** из его лам — у эталона и порта разная
  *  (гонка лам к логову: клетки расстановки отряда при входе). Где оно есть — ламы сверяются без номера: у каждого погонщика
  *  сколько его лам внутри и снаружи; места — не-ламы и число лам; всё остальное — как обычно. */
-const LAMA_WHICH = new Set(['b10:4', 'b10:6']);
+const LAMA_WHICH = new Set<string>(['b10e:1']);
+/** Запись «с кадра 0» b10e (Р9 остаток ❓, research-21.md §4): кадр 0 порта = кадр 1 эталона (полный погонщик уже вышел); в
+ *  кадре 0 клетки лам 320 и 322 переставлены (расстановка FUN_081cdb20 — порядок отряда после загрузки); лама идёт в логово
+ *  через «сесть» → 0x10 на кадр позже эталона, 323 у порта не трогается — покадровая трасса и номер вошедшей ламы не
+ *  сверяются, только по погонщику (LAMA_WHICH). Трасса эталона лежит в выжимке. */
+const TRACE_KNOWN = new Set(['b10e:1']);
 function lamasByLeader(r: Rec) {
   const lamas = r.men.filter(m => m[1] === LAMA), ids = new Set(lamas.map(m => m[0]));
   const per: Record<string, [number, number]> = {};
@@ -115,8 +120,18 @@ async function provPhase(d: Digest, ph: Phase, bytes: Uint8Array, toDay: number 
   }
   click(app, OWN_PROVINCE_AT, 2); await app.settled(); app.tick(0);
   const st = app.game!.state, P = () => st.save.game.realm.provinces.items[d.province];
-  for (let i = 0; i < SETTLE; i++) app.tick(FRAME);
-  const first = rec(P(), d.lair);
+  const recAt0 = ph.early ? rec(P(), d.lair) : null;
+  // запись «с кадра 0» (ph.early): без SETTLE, первые кадры — клетки и режим касты 28/30 (как digest21.py trace)
+  const look = (): number[][] => {
+    const out: number[][] = [];
+    for (const m of menOf(P().men[0])) if ((m.caste === LAMA || m.caste === DRIVER) && m.cur[0] > 0)
+      out.push([m.index, m.caste, m.building, m.x, m.y, m.combat?.rt.mode ?? 6, m.combat?.rt.status ?? 13]); // число: Rest, stand — без живого состояния
+    return out.sort((a, c) => a[0] - c[0]);
+  };
+  const trace: [number, number[][]][] = [];
+  if (ph.early) for (let i = 0; i <= (ph.trace?.at(-1)?.[0] ?? 0); i++) { trace.push([i, look()]); app.tick(FRAME); }
+  else for (let i = 0; i < SETTLE; i++) app.tick(FRAME);
+  const first = ph.early ? recAt0! : rec(P(), d.lair);
   const plus = (caste: number) => { app.game!.runner.send({ type: 'assignWorkers', tribe: 0, province: d.province, building: d.lair, caste, count: P().buildings.find(b => b.index === d.lair)!.assignedMen[caste] + 1, stop: true }); app.tick(0); };
   // эталон перед «+» выбирает логово: панель рисует «Days left» (School_DaysLeft — не учат: count 0, таймер := полный срок)
   if (ph.act) daysLeft(P().buildings.find(b => b.index === d.lair)!, app.params);
@@ -135,7 +150,7 @@ async function provPhase(d: Digest, ph: Phase, bytes: Uint8Array, toDay: number 
   }
   const last = rec(P(), d.lair);
   key(app, ESC); await app.settled();
-  return { first, last, firstInside };
+  return { first, last, firstInside, trace };
 }
 
 describe('замечание 21: сценарии против записей эталона', () => {
@@ -166,7 +181,9 @@ describe('замечание 21: сценарии против записей э
         }
         const cmp = LAMA_WHICH.has(`${d.id}:${k}`) ? lamasByLeader : body;
         // первый снимок: эталон снимает через ~2 с после входа (SETTLE) — расстановка входа уже сделана
-        expect(cmp(r.first)).toEqual(cmp(ph.first!));
+        if (!TRACE_KNOWN.has(`${d.id}:${k}`)) expect(cmp(r.first)).toEqual(cmp(ph.first!));
+        // запись с кадра входа: клетки расстановки отряда, кто и в каком кадре идёт в логово (Р9) — покадрово
+        if (ph.trace && !TRACE_KNOWN.has(`${d.id}:${k}`)) expect(r.trace.filter(([f]) => ph.trace!.some(([g]) => g === f))).toEqual(ph.trace);
         // кадр, когда первый назначенный вошёл (от начала записи; «+» — в кадры эталона)
         if (ph.firstAssigned != null && ph.firstInside != null && ph.firstInside > ph.firstAssigned) expect(r.firstInside).toBe(ph.firstInside);
         expect(cmp(r.last)).toEqual(cmp(ph.last!));

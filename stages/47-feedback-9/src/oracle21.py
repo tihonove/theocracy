@@ -36,8 +36,8 @@ class Tracer:
     """Фоновый опрос памяти. В Realm ключ — сутки (последний снимок, снятый, пока дата стояла), в провинции — кадр провинции
     (последний снимок, пока счётчик кадров стоял)."""
 
-    def __init__(self, mem, lair_ptr, key):
-        self.mem, self.lp, self.key = mem, lair_ptr, key
+    def __init__(self, mem, lair_ptr, key, all_men=False):
+        self.mem, self.lp, self.key, self.all_men = mem, lair_ptr, key, all_men
         self.rows = {}
         self.ev = threading.Event()
         self.th = threading.Thread(target=self._run, daemon=True)
@@ -48,7 +48,7 @@ class Tracer:
         while not self.ev.is_set():
             try:
                 d1 = k()
-                s = self.mem.snap(self.lp)
+                s = self.mem.snap(self.lp, self.all_men)
                 d2 = k()
             except (OSError, struct.error):
                 time.sleep(0.01)
@@ -135,11 +135,14 @@ def run_realm(s, lp, days, path, meta):
     return {'from': d0, 'to': d1, 'rows': n}
 
 
-def run_province(s, lp, li, act, secs, path, meta):
-    """Вход в провинцию 25 → действие → secs секунд кадров провинции с записью по кадрам → выход в Realm (пауза)."""
+def run_province(s, lp, li, act, secs, path, meta, early=False):
+    """Вход в провинцию 25 → действие → secs секунд кадров провинции с записью по кадрам → выход в Realm (пауза).
+    early — опрос памяти с ДО входа (кадры входа и первые кадры провинции; иначе запись начинается через `sleep 2`)."""
+    tr = Tracer(s.mem, lp, 'f', all_men=True) if early else None
+    f_pre = s.mem.frame()
     s.to_province()
-    tr = Tracer(s.mem, lp, 'f')
-    f0 = s.mem.frame()
+    tr = tr or Tracer(s.mem, lp, 'f')
+    f0 = f_pre if early else s.mem.frame()
     enter_day = s.mem.day()   # после сохранения начала фазы время Realm шло до входа (окно Save снимает паузу) — сутки входа
     if act:
         act(s, li, lp, meta)
@@ -152,7 +155,7 @@ def run_province(s, lp, li, act, secs, path, meta):
     n = tr.stop(path)
     s.to_realm()
     s.pause()
-    return {'enterFrame': f0, 'lastFrame': f1, 'rows': n, 'enterDay': enter_day}
+    return {'enterFrame': f0, 'lastFrame': f1, 'rows': n, 'enterDay': enter_day, 'early': early}
 
 
 def scenario(name, plan, selap=None, base=None):
@@ -191,7 +194,7 @@ def scenario(name, plan, selap=None, base=None):
                 act, secs = ph[1], ph[2]
                 rec['act'] = act.__name__ if act else None
                 rec['secs'] = secs
-                rec.update(run_province(s, lp, li, act, secs, out / f'{k:02d}-prov.jsonl', meta))
+                rec.update(run_province(s, lp, li, act, secs, out / f'{k:02d}-prov.jsonl', meta, early=name in EARLY))
             else:
                 rec['days'] = ph[1]
                 rec.update(run_realm(s, lp, ph[1], out / f'{k:02d}-realm.jsonl', meta))
@@ -260,7 +263,11 @@ SHORT = {'LLAIR_LAMA_BIRTH': 5, 'LAMADRIVER_LEARN_IN_DAYS': 5}
 SELAP = {'b1': SHORT, 'b10': SHORT, 'bdrv': SHORT, 'b1r': SHORT}
 # b1r: то же, что фаза 4 записи b1 (вход к полному погонщику), но с **загрузки** её сохранения — приказ «выйти» (userCmd 5,
 # в .tsg не пишется) потерян: выходит ли погонщик при входе из-за приказа в памяти или из-за расстановки входа
-BASES = {'b1r': WORK / 'b1' / '04-prov.tsg'}
+BASES = {'b1r': WORK / 'b1' / '04-prov.tsg', 'b10e': WORK / 'b10' / '04-prov.tsg'}
+# b10e: как фаза 4 записи b10 (вход к полному погонщику; место занимает лама следующего), но запись с кадра входа и все люди
+# провинции: клетки расстановки отряда (FUN_081cdb20) и кто из лам первой идёт в логово (Р9)
+EARLY = {'b10e'}
+SELAP['b10e'] = SHORT
 PLANS.update({
     'b1': [('prov', act_slaves(1), 15), ('realm', 12), ('prov', None, 15), ('realm', 62), ('prov', None, 25), ('realm', 22),
            ('prov', None, 15)],
@@ -268,6 +275,7 @@ PLANS.update({
             ('prov', None, 15)],
     'bdrv': [('prov', act_driver, 20), ('realm', 62), ('prov', None, 25), ('realm', 22), ('prov', None, 15)],
     'b1r': [('prov', None, 30), ('realm', 6), ('prov', None, 15)],
+    'b10e': [('realm', 6), ('prov', None, 8)],
 })
 
 
