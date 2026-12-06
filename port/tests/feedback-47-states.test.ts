@@ -107,6 +107,13 @@ describe('замечание 21: состояния логова лам', () => 
     for (let k = 0; k < 30; k++) s.step(); // число: кадров
     expect([d1.building, d1.workBuilding ?? 0, b.assignedMen[DRIVER]]).toEqual([0, 0, 1]); // второй погонщик назначен
     expect(squad(st, d1).every(m => m.building === 0)).toBe(true);
+    // место полного заняла лама второго погонщика: подчинённый снаружи, командир в постройке — Rest → «сесть» → Rest 0x10 →
+    // Man_CmdToBuilding(постройка командира) ✅ b10 (фаза 4). До правки (combat/frame.ts: «вслед — не сделано») — стояла.
+    const d2 = drivers(st).find(m => m !== d1) ?? prov(st).men[0].groups.map(g => g.leader).find(m => m.caste === DRIVER && m !== d1)!;
+    let k = 0;
+    for (; k < 600 && !squad(st, d2).some(m => m.building === b.index); k++) s.step(); // число: предел кадров
+    expect(squad(st, d2).filter(m => m.building === b.index).length).toBe(1);
+    expect(b.menInside).toBe(2); // число: второй погонщик и его лама (полный ушёл со всеми своими)
   }, 300_000);
 
   it('fb47-lair-free-driver: «+» погонщика в открытой провинции — назначен и сам идёт в логово (cWorker::vslot52)', async () => {

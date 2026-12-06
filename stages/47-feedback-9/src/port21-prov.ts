@@ -17,13 +17,15 @@ import { patchedSelap } from '../../../port/tests/lib/economy.ts';
 
 const dir = process.argv[2]!;
 const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as {
-  selap?: Record<string, number>; province: number; lair: number; phases: { kind: string; save: string; act?: string | null; enterFrame?: number; lastFrame?: number }[];
+  selap?: Record<string, number>; province: number; lair: number; phases: { kind: string; save: string; day: number; from?: number; act?: string | null; enterFrame?: number; lastFrame?: number; enterDay?: number }[];
 };
 const HOME = meta.province, LAIR = meta.lair;
 const FRAME_US = 83_334; // число: кадр провинции, мкс (core/time.ts PROVINCE_FRAME_US)
 const ESC = 1; // число: eKeyCode Escape
 const KEEP = new Set([28, 30]); // число: касты лама, погонщик
 const SLAVE = 25, DRIVER = 30; // число: касты
+const PAUSE = { x: 277, y: 13 }; // число: кнопка Pause
+const US_PER_MS = 1000; // число: мкс в мс
 
 function snap(p: Province): unknown {
   const b = p.buildings.find(x => x.index === LAIR) as Building;
@@ -52,7 +54,10 @@ const files: GameFiles = patched ? { origin: disk.origin, list: () => disk.list(
   read: async p => (p.toLowerCase() === SELAP ? patched : disk.read(p)) } : disk;
 for (const [k, ph] of meta.phases.entries()) {
   if (ph.kind !== 'prov' || ph.enterFrame === undefined || ph.lastFrame === undefined) continue;
-  const f = join(dir, ph.save);
+  // перед фазой Realm — с её сохранения и тех же суток на странице: приказ «выйти», отданный в Realm полному погонщику
+  // (userCmd 5), в .tsg не пишется — у эталона он в памяти (сеанс не перезагружался)
+  const prev = k > 0 && meta.phases[k - 1].kind === 'realm' ? meta.phases[k - 1] : null;
+  const f = join(dir, prev ? prev.save : ph.save);
   if (!existsSync(f)) continue;
   const saves = memoryStore();
   await saves.putMany([[slotPath(0), new Uint8Array(readFileSync(f))]]);
@@ -60,6 +65,15 @@ for (const [k, ph] of meta.phases.entries()) {
   const lb = app.lay.menu.buttons.find(b => b.id === 'load')!.rect;
   click(app, { x: lb.x + 5, y: lb.y + 5 }); await app.settled(); // число: внутри кнопки
   click(app, { x: app.lay.saveLoad.slots[0].x + 5, y: app.lay.saveLoad.slots[0].y + 5 }); await app.settled(); app.tick(0); // число: внутри слота
+  // сутки входа: записаны или (ранние записи) — начало следующей фазы Realm / сутки после сохранения (как digest21.py)
+  const enterDay = ph.enterDay ?? meta.phases[k + 1]?.from ?? ph.day;
+  if (prev) {
+    const g = () => app.game!.state.save.game.realm;
+    click(app, PAUSE); // пуск времени
+    while (g().day < enterDay) app.tick(g().msPerDay * US_PER_MS);
+    click(app, PAUSE);
+    if (g().day !== enterDay) throw new Error(`сутки ${g().day} ≠ ${enterDay}`);
+  }
   click(app, OWN_PROVINCE_AT, 2); await app.settled(); app.tick(0); // число: правая кнопка — вход
   const st = app.game!.state, P = () => st.save.game.realm.provinces.items[HOME]!;
   const send = (c: object) => app.game!.runner.send({ tribe: 0, province: HOME, building: LAIR, ...c } as never);
@@ -74,7 +88,7 @@ for (const [k, ph] of meta.phases.entries()) {
     const o = JSON.parse(readFileSync(join(dir, `${String(k).padStart(2, '0')}-prov.jsonl`), 'utf8').split('\n').filter(Boolean).at(-1)!);
     const drv = Object.entries(o.men as Record<string, { caste: number; x: number; y: number }>).find(([, v]) => v.caste === DRIVER);
     if (drv) {
-      const m = createMan(st, P(), DRIVER, 0, 0, app.game!.ctx as never);
+      const m = createMan(st, P(), DRIVER, 0, 3, { rng: st.rng.main, params: app.params } as never); // ГСЧ игры; +0xfc = 3 — консоль ставит на карту (Man_SetPos)
       m.index = Number(drv[0]); m.x = drv[1].x; m.y = drv[1].y;
     }
     plus(DRIVER); app.tick(0);

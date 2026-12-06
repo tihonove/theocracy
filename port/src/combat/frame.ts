@@ -117,6 +117,9 @@ function gather(c: MoveCtx, m: Man, leader: Man): void {
     return;
   }
   if (lmode === MODE.toBuilding) { mv.userCmd = { cmd: CMD.toBuilding, building: lmv.destBuilding, flag: true }; return; } // Man_CmdToBuilding(цель командира) 0x80a51cd
+  // Rest 0x10, командир в постройке (+0xe9 ≠ 0): тоже LAB_080a51cd — Man_CmdToBuilding(постройка командира) 📖 ✅ b10 (лама 321
+  // погонщика в логове заняла место вышедшего полного за ≤ 2 с после входа); этап 47
+  if (leader.building) { mv.userCmd = { cmd: CMD.toBuilding, building: leader.building, flag: true }; return; }
   if (leader.formationLeading) {
     const p = formPos(c, m);
     mv.destX = p.x; mv.destY = p.y;
@@ -268,7 +271,12 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
       pickUp(c, m);
       break;
     case MODE.rest:
-      if (leader && leader.building && m.caste !== 28 && m.caste !== 2) break; // число: лама, ягуар; вслед в здание (Man_CmdToBuilding) — не сделано ❓
+      // cMan::Process Rest 0x80a2...: подчинённый (не командирская каста), командир в постройке, не лама (0x1c) и не ягуар (2) —
+      // сразу LAB_080a51cd: Man_CmdToBuilding(постройка командира) = userCmd 2 📖, этап 47 (было: стоял — «не сделано ❓»)
+      if (leader && leader.building && m.caste !== 28 && m.caste !== 2) { // число: лама, ягуар
+        lv.mv.userCmd = { cmd: CMD.toBuilding, building: leader.building, flag: true };
+        break;
+      }
       if (c.hooks.needGuard?.(m)) { goToWork(c, m); break; }
       if (rt.status === STATUS.stand) {
         if (speedNow(c, m) === 0) break;

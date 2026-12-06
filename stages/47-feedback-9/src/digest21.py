@@ -63,10 +63,22 @@ def digest(sid):
             rows = [json.loads(l) for l in open(D / f'{k:02d}-prov.jsonl')]
             inside = next((r['f'] - ph['enterFrame'] for r in rows if r['lair']['inside']), None)
             asg = next((r['f'] - ph['enterFrame'] for r in rows if r['lair']['as']), None)
+            # кадры «+» мышью: где выросло число назначенных (сумма по кастам) — по одному «+» на прирост
+            plus, prev_n = [], sum(rows[0]['lair']['as'].values())
+            for r in rows[1:]:
+                n = sum(r['lair']['as'].values())
+                plus += [r['f'] - ph['enterFrame']] * max(0, n - prev_n)
+                prev_n = n
             # сутки входа: записаны (enterDay) или — у ранних записей — начало следующей фазы Realm / end.tsg (в провинции время
             # Realm стоит; после сохранения начала фазы оно шло до входа: окно Save снимает паузу)
             nxt = meta['phases'][k + 1]['from'] if k + 1 < len(meta['phases']) else ph['day']  # последняя: сутки после сохранения
-            phases.append({**base, 'enterDay': ph.get('enterDay', nxt), 'act': ph.get('act'), 'frames': ph['lastFrame'] - ph['enterFrame'], 'firstAssigned': asg,
+            # act_driver: эталон создал погонщика консолью (`man lamadriver 0 1`) — номер и клетка из записи (подмостки теста)
+            spawn = None
+            if ph.get('act') == 'act_driver':
+                i, v = next((i, v) for i, v in rows[-1]['men'].items() if v['caste'] == 30)
+                first = next(r['men'][i] for r in rows if i in r['men'])
+                spawn = [int(i), first['x'], first['y']]
+            phases.append({**base, 'spawn': spawn, 'enterDay': ph.get('enterDay', nxt), 'act': ph.get('act'), 'frames': ph['lastFrame'] - ph['enterFrame'], 'firstAssigned': asg, 'plusFrames': plus if ph.get('act') else [],
                            'firstInside': inside, 'first': rec(rows[0]), 'last': rec(rows[-1])})
     out = {'id': sid, 'recreate': f'lock python3 -I stages/47-feedback-9/src/oracle21.py run {sid}', 'province': meta['province'],
            'lair': meta['lair'], 'selap': meta.get('selap', {}), 'notes': meta.get('notes', []), 'phases': phases}
