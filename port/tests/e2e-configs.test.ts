@@ -19,8 +19,9 @@ const { createFileMatcher } = createRequire(import.meta.url)('playwright/lib/uti
 const SPECS = readdirSync(join(port, 'tests/e2e')).filter(f => f.endsWith('.spec.ts')).sort();
 const FUTURE53 = ['wide-province.spec.ts', 'wide-layout.spec.ts', 'wide-matrix.spec.ts', 'wide-fullscreen.spec.ts', 'wide53-perf.spec.ts'];
 const ALL = [...new Set([...SPECS, ...FUTURE53])].sort();
-/** Осознанно ни в одном проекте общего конфига и не в s54: замеры (*-timing, *-perf) и широкие спеки этапа 53 (свои конфиги). */
-const OWN_CONFIG = (s: string) => /^wide|-(timing|perf)\.spec\.ts$/.test(s);
+/** Осознанно ни в одном проекте общего конфига и не в s54: замеры (*-timing, *-perf), широкие спеки этапа 53 и вывод этапа 55
+ *  (scale-*; свои конфиги). */
+const OWN_CONFIG = (s: string) => /^(wide|scale-)|-(timing|perf)\.spec\.ts$/.test(s);
 const BUILD = (s: string) => /^(build-|music-user)/.test(s);
 
 /** Корни, под которыми может лежать port/: обычный и «злые» (имя каталога похоже на имя спека или на шаблон). */

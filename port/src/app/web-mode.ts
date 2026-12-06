@@ -112,3 +112,31 @@ export function frameFit(vw: number, vh: number, r: FrameRange = MODES.web.frame
   const cssW = w * k, cssH = r.h * k;
   return { w, h: r.h, k, cssW, cssH, left: (vw - cssW) / 2, top: (vh - cssH) / 2 }; // число: половина — по центру
 }
+
+/** Этап 55: способы вывода кадра на страницу (веб-режим; app/scale.ts — выбор и расчёты, app/present.ts — WebGL).
+ *  Кадр W×600 растягивается на окно с дробным k (1080 / 600 = 1,8) — способ решает, как: */
+export const SCALE_METHODS = ['area', 'bilinear', 'bicubic', 'nearest', 'pixelated'] as const;
+export type ScaleMethod = typeof SCALE_METHODS[number];
+
+export const SCALE = {
+  /** Способ по умолчанию (stages/55-scale-filter/out/research.md — разбор; до него — area). */
+  method: 'area' as ScaleMethod,
+  /** Подписи переключателя под кадром. area — «целое увеличение ближайшим соседом, затем плавное уменьшение» (усреднение
+   *  по площади пикселя экрана: резкие пиксели, ровные края); nearest — ближайший сосед в WebGL (физические пиксели);
+   *  pixelated — буквально прежний вывод (image-rendering: pixelated, растягивает браузер). */
+  labels: {
+    area: 'Сглаживание: ровные пиксели',
+    bilinear: 'Сглаживание: линейное',
+    bicubic: 'Сглаживание: бикубическое',
+    nearest: 'Без сглаживания: ближайший сосед',
+    pixelated: 'Чёткие пиксели (как раньше)',
+  } satisfies Record<ScaleMethod, string>,
+  /** Ключ localStorage выбранного способа. */
+  storageKey: 'theocracy.scale',
+  /** Параметр адреса `?scale=<способ>` — перекрывает сохранённое и не пишется в хранилище (снимки разбора, тесты). */
+  param: 'scale',
+  /** Параметр адреса `?softgl` — WebGL и на программном рендерере (иначе там запасной путь; app/present.ts). */
+  softParam: 'softgl',
+  /** Бикубический — семейство Митчелла — Нетравали (B, C): B 0, C 0,5 — Catmull-Rom (резкий, без размытия B-сплайна). */
+  bicubic: { b: 0, c: 0.5 }, // число: Catmull-Rom (Mitchell, Netravali 1988: B = 0, C = 1/2)
+} as const;
