@@ -8,6 +8,7 @@ import { regionsOf, type ShellHit } from '../src/app/shell.ts';
 import { centerShift, REALM_FILL, REALM_FILLS, realmFillOf, type RealmFill } from '../src/app/web-mode.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { buildRealmSides, dim, pingpong, realmFillFiles, shadeAt } from '../src/view/realm/fill.ts';
+import { MAP_FRAME, REALM_TOPBAR } from '../src/view/realm/realm.ts';
 import type { Frame } from '../src/view/index.ts';
 
 const ESC = 1; // число: eKeyCode Escape
@@ -81,7 +82,7 @@ describe('заполнитель Realm в широком кадре', () => {
       const base = await renderWith(a, 'black');
       expect(base.width).toBe(W);
       expect(lit(sides(base))).toBe(0);
-      for (const v of REALM_FILLS.filter(v => v !== 'black')) {
+      for (const v of REALM_FILLS.filter(v => v !== 'black' && REALM_FILL.spec[v].kind !== 'wide')) { // wide — свой блок ниже
         const mid0 = center(await renderWith(a, 'black')); // та же картинка в этот момент (окна, кнопки — после прошлого варианта)
         const v0 = a.frameVersion();
         const f = await renderWith(a, v);
@@ -145,5 +146,114 @@ describe('заполнитель Realm в широком кадре', () => {
     await new Promise(r => setTimeout(r, 0));
     expect(a.frameVersion()).not.toBe(v0);
     expect(lit(sides(a.render()))).toBeGreaterThan(0.4); // число: см. выше
+  });
+});
+
+describe('заход 2: широкий Realm (wide, wide-split)', () => {
+  const px = (f: Frame, x: number, y: number): number => f.px[y * f.width + x];
+  /** Доля непрозрачных пикселей картинки img, совпавших с кадром в точке (x, y). */
+  const match = (a: AppSession, f: Frame, img: string, x: number, y: number): number => {
+    const im = a.res.image(img);
+    let n = 0, ok = 0;
+    for (let r = 0; r < im.height; r++) for (let c = 0; c < im.width; c++) {
+      const i = im.pixels[r * im.width + c];
+      if (!i) continue;
+      n++; if (px(f, x + c, y + r) === im.pal[i]) ok++;
+    }
+    return ok / n;
+  };
+  const region = (f: Frame, x0: number, x1: number, y0: number, y1: number): string => { const o: number[] = []; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) o.push(px(f, x, y)); return o.join(','); };
+
+  for (const W of [1066, 1422]) { // число: W окон 1280×720 / 1920×1080 и 2560×1080
+    for (const v of ['wide', 'wide-split'] as const) {
+      it(`${v}, W ${W}: углы и концы полос у краёв окна, в середине их нет, содержимое на месте, фон не зависит от окон и курсора`, async () => {
+        const a = await realmAt(W), cx = centerShift(W), dx = W - 800; // число: картинка 800
+        const ref = await renderWith(a, 'black'); // кадр 800 по центру (курсор — посередине карты)
+        const f = await renderWith(a, v);
+        expect(f.width).toBe(W);
+        expect(a.pointerFullWidth()).toBe(true);
+        const [f1, , d1, d2] = MAP_FRAME;
+        expect(match(a, f, f1.img, 0, f1.y)).toBe(1); // у левого края окна
+        expect(match(a, f, d1.img, 0, d1.y)).toBe(1);
+        expect(match(a, f, d2.img, d2.x + dx, d2.y)).toBe(1); // у правого
+        for (const o of [f1, d1, d2]) expect(match(a, f, o.img, o.x + cx, o.y), `${o.img} в середине`).toBeLessThan(0.1); // число: родных украшений у краёв картинки нет
+        // концы верхней полосы ff.raw — у краёв окна
+        const top = a.res.image(REALM_TOPBAR), spec = REALM_FILL.spec[v];
+        if (spec.kind !== 'wide') throw new Error(v);
+        for (let y = 0; y < top.height; y++) {
+          for (let x = 0; x < spec.top.left; x++) expect(px(f, x, y)).toBe(top.pal[top.pixels[y * top.width + x]]);
+          for (let x = spec.top.right; x < 800; x++) expect(px(f, x + dx, y)).toBe(top.pal[top.pixels[y * top.width + x]]); // число: ширина ff.raw
+        }
+        // содержимое полосы: кнопки, шкала, дата, казна, кувшины — из кадра 800 (wide — по центру, wide-split — разрезом)
+        for (let y = 0; y < top.height; y++) for (let x = spec.top.left; x < spec.top.right; x++) {
+          const at = v === 'wide' ? x + cx : x < spec.top.cut ? x : x + dx;
+          expect(px(f, at, y), `${x},${y}`).toBe(px(ref, x + cx, y));
+        }
+        // карта и пергамент (вне краёв картинки) — те же пиксели, курсор там же
+        expect(region(f, cx + 100, cx + 700, 40, 560)).toBe(region(ref, cx + 100, cx + 700, 40, 560)); // число: середина карты
+        // бока: камень (не чёрный); не меняются от окна Settings и курсора
+        const side = (g: Frame) => region(g, 0, cx - 40, 120, 450) + '|' + region(g, W - cx + 40, W, 120, 450); // число: камень боков
+        expect(lit(sides(f))).toBeGreaterThan(0.9); // число: бока заполнены
+        const s0 = side(f);
+        const r = regionsOf(a.shell, a.lay, hit(a)).find(x => x.id === 'settings')!;
+        const btn = v === 'wide' ? { x: mid(r.rect).x + cx, y: mid(r.rect).y } : mid(r.rect); // wide-split: левая часть полосы — на месте
+        await click(a, btn);
+        expect(a.shell.realmPanels?.settings).toBeTruthy();
+        a.input({ kind: 'move', x: cx + 400, y: 300 }); a.tick(0); // число: курсор посередине
+        expect(side(a.render())).toBe(s0);
+        a.input({ kind: 'key', code: ESC, qualifier: 0 }); a.tick(0); await a.settled(); a.tick(0);
+        expect(a.shell.realmPanels?.settings ?? null).toBeFalsy();
+        // курсор ходит по камню: рисуется в точке мыши вне картинки
+        a.input({ kind: 'move', x: 20, y: 300 }); a.tick(0); // число: камень у левого края окна
+        const g = a.render();
+        expect(region(g, 20, 40, 300, 330)).not.toBe(region(f, 20, 40, 300, 330)); // число: место курсора
+        expect(a.shell.pointer.x).toBe(0); // точка игры — край картинки, как раньше
+      });
+    }
+  }
+
+  it('wide: ввод как раньше; нажатие по камню отбрасывается', async () => {
+    const W = 1422, a = await realmAt(W), cx = centerShift(W); // число: W окна 2560×1080
+    a.realmFill = 'wide'; a.render();
+    const before = shellOf(a), log = a.log.length;
+    for (const [x, y] of [[0, 14], [cx - 1, 14], [cx + 800, 300], [W - 1, 590]]) for (const button of [0, 2]) { // число: камень и полосы вне картинки
+      a.input({ kind: 'down', x, y, button }); a.tick(0); a.input({ kind: 'up', x, y, button }); a.tick(0); await a.settled();
+    }
+    a.input({ kind: 'move', x: cx + 400, y: 300 }); a.tick(0); // число: курсор обратно
+    expect(shellOf(a)).toBe(before);
+    expect(a.log.length).toBe(log);
+  });
+
+  it('wide-split: кнопки слева — по своей точке, правая часть — x − dx, щель между ними — ничего', async () => {
+    const W = 1422, a = await realmAt(W), dx = W - 800; // число: W окна 2560×1080; картинка 800
+    a.realmFill = 'wide-split'; a.render();
+    const spec = REALM_FILL.spec['wide-split'];
+    if (spec.kind !== 'wide') throw new Error('wide-split');
+    a.input({ kind: 'move', x: 0x29a + 5 + dx, y: 10 }); a.tick(0); // число: первый кувшин (MANA_JUG.x) у правого края
+    expect(a.shell.pointer).toEqual({ x: 0x29a + 5, y: 10 }); // число: то же
+    a.input({ kind: 'move', x: 0x85 + 5, y: 10 }); a.tick(0); // число: кнопка Settings — на месте
+    expect(a.shell.pointer).toEqual({ x: 0x85 + 5, y: 10 }); // число: то же
+    a.input({ kind: 'move', x: spec.top.cut + 100, y: 10 }); a.tick(0); // число: щель
+    expect(a.shell.pointer).toEqual({ x: spec.top.cut, y: 10 });
+    const before = shellOf(a), log = a.log.length;
+    for (const button of [0, 2]) { a.input({ kind: 'down', x: spec.top.cut + 100, y: 10, button }); a.tick(0); a.input({ kind: 'up', x: spec.top.cut + 100, y: 10, button }); a.tick(0); await a.settled(); } // число: щель
+    a.input({ kind: 'move', x: spec.top.cut + 100, y: 10 }); a.tick(0); // число: то же
+    expect(shellOf(a)).toBe(before);
+    expect(a.log.length).toBe(log);
+    // ниже полосы — по центру, как раньше
+    a.input({ kind: 'move', x: centerShift(W) + 421, y: 352 }); a.tick(0); // число: своя провинция 25
+    expect(a.shell.pointer).toEqual({ x: 421, y: 352 }); // число: то же
+    await click(a, { x: 0x85 + 11, y: 14 }); // число: Settings
+    expect(a.shell.realmPanels?.settings).toBeTruthy();
+  });
+
+  it('black — курсор по-прежнему только по картинке; классика не видит wide', async () => {
+    const a = await realmAt(1066); // число: W окна 1280×720
+    a.realmFill = 'black';
+    expect(a.pointerFullWidth()).toBe(false);
+    const c = await AppSession.open(diskFiles());
+    c.realmFill = 'wide';
+    expect(c.render()).toBe(c.frame);
+    expect(c.pointerFullWidth()).toBe(false);
   });
 });

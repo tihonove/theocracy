@@ -12,6 +12,7 @@ import { blit, createFrame, type Frame, type Rect } from '../frame.ts';
 import type { Resources } from '../resources.ts';
 import { MAP_FRAME, REALM_BOTTOM, REALM_TOPBAR } from './realm.ts';
 import { REALM_MAP } from './map.ts';
+import { realmWideFiles, type RealmWideSpec } from './wide.ts';
 
 /** Затемнение по расстоянию от шва: множитель из 256 — near у шва, far с fadePx и дальше (линейно между). */
 export interface Shade { near: number; far: number; fadePx: number }
@@ -35,11 +36,14 @@ export type RealmFillSpec =
    *  их края и украшения рамки карты (f1, d1); между полосами — плитка patch. Правый бок — зеркало левого. */
   | { kind: 'frame'; patch: Patch; shade: Shade; top: StripExt; bottom: StripExt; line: StripExt }
   /** Колонна: у шва — резная вертикальная полоса column (зеркальный повтор по высоте), дальше — плитка patch. */
-  | { kind: 'border'; patch: Patch; shade: Shade; column: Patch };
+  | { kind: 'border'; patch: Patch; shade: Shade; column: Patch }
+  /** Заход 2: широкий экран Realm (wide.ts) — не бока, а весь кадр; buildRealmSides его не собирает. */
+  | ({ kind: 'wide' } & RealmWideSpec);
 
 /** Картинки, без которых бока варианта не собрать. */
 export function realmFillFiles(spec: RealmFillSpec): string[] {
   if (spec.kind === 'black') return [];
+  if (spec.kind === 'wide') return realmWideFiles(spec);
   const own = spec.kind === 'border' ? [spec.patch.img, spec.column.img] : 'patch' in spec ? [spec.patch.img] : [];
   return [...new Set([REALM_TOPBAR, REALM_BOTTOM, REALM_MAP, ...MAP_FRAME.map(m => m.img), ...own])];
 }
@@ -89,7 +93,7 @@ const stripCol = (e: StripExt, x: number): number => x < e.cut ? x
 
 /** Собрать бока для сдвига cx (W = 800 + 2·cx) и высоты h. null — картинок ещё нет или вариант «чёрный». */
 export function buildRealmSides(res: Resources, spec: RealmFillSpec, cx: number, h: number): RealmSides | null {
-  if (spec.kind === 'black' || cx <= 0 || !realmFillFiles(spec).every(p => res.has(p))) return null;
+  if (spec.kind === 'black' || spec.kind === 'wide' || cx <= 0 || !realmFillFiles(spec).every(p => res.has(p))) return null;
   const left = new Uint16Array(cx * h), right = new Uint16Array(cx * h);
   const base = realmBase(res, h), bw = base.width;
   /** Пиксель куска на расстоянии d от шва, строка y кадра (строки — от верха карты; вне куска — зеркально). */
