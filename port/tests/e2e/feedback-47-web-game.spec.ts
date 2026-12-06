@@ -62,7 +62,7 @@ async function loadToRealm(page: Page, info: TestInfo, state: string) {
   const file = info.outputPath(dl.suggestedFilename());
   await dl.saveAs(file);
   await page.setViewportSize(WINDOW);
-  await page.goto('/play.html?web&mute');
+  await page.goto('/play.html?web&mute&realmfill=black'); // этап 57: Realm с чёрными полями — точки полосы Realm (Pause) по картинке
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', 'web');
   await expect(page.locator('#state')).toHaveAttribute('data-frame-w', String(FRAME_W));

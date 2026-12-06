@@ -1,14 +1,23 @@
-# Этап 57 (спайк) — как посмотреть
+# Этап 57 — как посмотреть широкий Realm
 
-1. Дев-сервер порта (после слияния — общий, порт 5180): `cd port && npx vite --port 5180`.
-2. Открыть http://localhost:5180/play.html?realmfill=wide (заход 2; или `wide-split`) (веб-режим), пройти Prophecy → Ok → Escape — экран Realm.
-3. Заход 3: камень боков `wide` / `wide-split` по умолчанию — синтез по образцу; для сравнения — `&realmstone=mirror`
-   (камень захода 2) или список «Камень: синтез / зеркало» под кадром.
-4. Сменить вариант — списком под кадром («Realm: …») или адресом `?realmfill=black|stone|mirror|smear|frame|border|wide|wide-split`.
-   Без параметра — `black` (как было). Классический режим (`?classic`) вариантов не видит.
+1. После слияния: http://localhost:5180/play.html (дев-сервер `main`; свой — `cd port && npx vite --port <порт>`).
+   Окно шире 4:3, например 1920×1080.
+2. Prophecy → Ok → Escape. Откроется экран Realm во всю ширину:
+   - кнопки и дата — слева;
+   - казна и кувшины — справа;
+   - по бокам — камень.
+3. Выключить можно двумя способами:
+   - список под кадром «Realm: картинка с чёрными полями» (выбор запоминается);
+   - адрес `http://localhost:5180/play.html?realmfill=black` (не запоминается).
 
-Снимки всех вариантов: `node stages/57-realm-wide/src/shoot-spike.mjs http://localhost:<порт>` (нужен дев-сервер на этом
-порту; снимки — `work/57-realm-wide/spike/`, манифест — `out/spike-manifest.json`; скрипт сам проверяет середину кадра,
-бока, ввод и полный экран и падает при расхождении).
+   Вернуть: тот же список, пункт «Realm: во всю ширину», или адрес `?realmfill=wide`.
+4. Классика `?classic` и лаборатория не меняются.
 
-Тесты: `cd port && npx vitest run tests/wide-realm-fill.test.ts tests/wide-realm-quilt.test.ts`.
+Проверки (из `port/`):
+- юнит: `npx vitest run --maxWorkers=2 tests/wide-realm-`;
+- e2e:
+  ```
+  ORACLE_LOCK_TIMEOUT=10800 ~/workspace/theocracy/stages/0-oracle/out/lock sh -c "cd port && E2E_PORT=5192 npx playwright test -c playwright.wide53.config.ts"
+  ```
+  Спек этапа — `tests/e2e/wide-realm.spec.ts`. Снимки — `work/57-realm-wide/e2e/`, манифест — `out/e2e-manifest.json`;
+- замер: `PERF_TAG=final npx playwright test -c playwright.perf57.config.ts` (порт 5193), итоги — `out/perf.md`.
