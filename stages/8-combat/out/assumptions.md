@@ -271,7 +271,7 @@
 - `port/src/combat/frame.ts` — `*  у командира trunc(Rnd·(2k+1) − k) по x и y, k = ⌊2√n⌋ ❓ (у оригинала 2√n в x87 без округления); затем идти (0xf). */`
 - `port/src/combat/frame.ts` — `/** Конец логики кадра (0x80a6ac0) 📖: Man_UpdateVision; не в здании — у соседей другой стороны засвет 20 (cTribe::IsSameSide ❓`
 - `port/src/combat/frame.ts` — `if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)`
-- `port/src/combat/frame.ts` — `if (leader && leader.building && m.caste !== 28 && m.caste !== 2) break; // число: лама, ягуар; вслед в здание (Man_CmdToBuilding) — не сделано ❓`
+- `port/src/combat/frame.ts` — `// сразу LAB_080a51cd: Man_CmdToBuilding(постройка командира) = userCmd 2 📖, этап 47 (было: стоял — «не сделано ❓»)`
 - `port/src/combat/frame.ts` — `*  стоп (Man_CmdStop — приказ 0xd) 📖 / ❓ (порядок «вокруг»). */`
 - `port/src/combat/frame.ts` — `if (frame === 1) for (const { man } of menOfFrame(c.p)) if (man.patrol[0] && onMap(man)) patrolPlace(c, man); // Man_PlaceOnMap, ветка патруля (K34) ❓ момент: у оригинала — в vslot1 до первого кадра`
 - `port/src/combat/frame.ts` — `const vm = frame + (provLive(c.p).vmBase ?? 0); // VM_GetFrameCounter ❓ — общий счётчик игры; порт: кадры с входа + сдвиг`
