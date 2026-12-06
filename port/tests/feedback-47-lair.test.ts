@@ -53,6 +53,19 @@ describe('замечание 21: логово лам (cBld_Lamal)', () => {
     expect([b.assignedMen[C.Slave], b.assignedMen[C.LamaDriver], drv.workBuilding, drv.building, b.menInside]).toEqual([0, 1, b.index, 0, 0]);
   });
 
+  it('ученик — последний раб по местам логова (+0x94), не по списку провинции ✅ b10', () => {
+    // School_EducationEmulation 0x81b8c60: обход всех занятых мест, кандидат — каждый раб (последний остаётся). Эталон b10:
+    // места [1273, 1279, 795, 1288, 1282] — учится 1282; порт до правки брал последнего по списку одиночек (1288).
+    const s = start(), p = hall(s), b = lair(s), ctx = ctxOf(s);
+    expect(assignWorkers(p, b, C.Slave, 3, P)).toBe(3);
+    const [a, c, e] = p.men[0].singles.filter(m => m.workBuilding === b.index);
+    for (const m of [c, e, a]) putInBuilding(b, m); // места: c, e, a — последний по местам a, по списку — e
+    const ia = a.index;
+    days(s, P.LAMADRIVER_LEARN_IN_DAYS, ctx);
+    expect(p.men[0].groups.map(g => g.leader).filter(m => m.caste === C.LamaDriver).map(m => m.index)).toEqual([ia]);
+    expect([c.caste, e.caste]).toEqual([C.Slave, C.Slave]);
+  });
+
   it('погонщик снаружи (назначен, не в логове) лам не получает: vslot64 ищет только не-командиров; таймер — период − остаток', () => {
     const s = start(), p = hall(s), b = lair(s), ctx = ctxOf(s), d = driver(s, ctx);
     assignWorkers(p, b, C.LamaDriver, 1, P);
