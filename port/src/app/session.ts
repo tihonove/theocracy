@@ -15,9 +15,9 @@ import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
-import { centerShift, fitWidth, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
+import { centerShift, fitWidth, MODES, REALM_FILL, REALM_STONE, WIDE_CHROME, type ModeId, type RealmFill, type RealmStone, type ViewMode } from './web-mode.ts';
 import { buildRealmSides, paintRealmSides, realmFillFiles, type RealmSides } from '../view/realm/fill.ts';
-import { buildRealmWide, composeRealmWide, type RealmWide, type RealmWideSpec } from '../view/realm/wide.ts';
+import { buildQuiltStone, buildRealmWide, composeRealmWide, type QuiltStone, type RealmWide, type RealmWideSpec } from '../view/realm/wide.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
@@ -177,6 +177,12 @@ export class AppSession {
   private realmSides: { key: string; sides: RealmSides | null } | null = null;
   /** Заход 2: широкий фон Realm (wide.ts) — на вариант и ширину. */
   private realmWideBg: { key: string; wide: RealmWide | null } | null = null;
+  /** Заход 3: камень боков широкого Realm — синтез (по умолчанию) или зеркало (?realmstone=mirror). */
+  realmStone: RealmStone = REALM_STONE.def;
+  /** Синтезированный камень (на наибольший бок; не зависит от ширины) — собирается один раз. */
+  private quiltStone: QuiltStone | null = null;
+  /** Время последней сборки синтеза, мс (замер; тесты, страница). */
+  quiltMs = 0;
   /** Кадр 800 рисуется без курсора (широкий Realm: курсор — в широкий кадр). */
   private skipPointer = false;
 
@@ -1251,7 +1257,7 @@ export class AppSession {
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.realmBar) : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
-    ]) + shellKey(this.shell) + (this.fw === SCREEN_W ? '' : `|${this.fw}|${this.realmFill}`); // этап 53: ширина кадра; этап 57: заполнитель Realm
+    ]) + shellKey(this.shell) + (this.fw === SCREEN_W ? '' : `|${this.fw}|${this.realmFill}|${this.realmStone}`); // этап 53: ширина кадра; этап 57: заполнитель Realm
   }
 
   /** Версия кадра (этап 19): растёт, когда картинка могла измениться с прошлого вызова. Та же версия — render() даст те же
@@ -1290,9 +1296,14 @@ export class AppSession {
   private wideRealm(w: number): RealmWide | null {
     const spec = REALM_FILL.spec[this.realmFill];
     if (spec.kind !== 'wide' || w === SCREEN_W || !this.isRealmScreen()) return null;
-    const key = `${this.realmFill}|${w}`;
+    const key = `${this.realmFill}|${w}|${this.realmStone}`;
     if (this.realmWideBg?.key === key && this.realmWideBg.wide) return this.realmWideBg.wide;
-    const wide = buildRealmWide(this.res, spec as RealmWideSpec, w, this.frame.height);
+    if (this.realmStone === 'quilt' && !this.quiltStone) {
+      const t0 = performance.now();
+      this.quiltStone = buildQuiltStone(this.res, spec as RealmWideSpec);
+      this.quiltMs = performance.now() - t0;
+    }
+    const wide = buildRealmWide(this.res, spec as RealmWideSpec, w, this.frame.height, this.realmStone === 'quilt' ? this.quiltStone : null);
     if (!wide && this.realmWideBg?.key !== key) void this.res.load(realmFillFiles(spec)).catch(() => {}); // догрузка — см. sidesFor
     this.realmWideBg = { key, wide };
     return wide;

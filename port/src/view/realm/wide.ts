@@ -17,6 +17,7 @@ import type { Resources } from '../resources.ts';
 import type { Image } from '../resources.ts';
 import { MAP_FRAME, REALM_BOTTOM, REALM_TOPBAR } from './realm.ts';
 import { REALM_MAP } from './map.ts';
+import { fromRgb565, lowPass, patchSites, planes, quilt, texture, toRgb565, type QuiltParams } from './synth.ts';
 
 /** Повтор щели полосы: столбцы [from, to) той же картинки; pingpong — зеркально (туда-обратно), иначе подряд. */
 export interface StripFill { from: number; to: number; pingpong: boolean }
@@ -33,6 +34,9 @@ export interface RealmWideSpec {
   /** Камень под картой: strip крайних столбцов terkep.raw (до пергамента) — их средний цвет по строке задаёт яркость и оттенок
    *  камня боков; сам камень — бесшовная плитка tile, к шву (fade пикс.) переходит в зеркальное продолжение terkep.raw. */
   stone: { strip: number; tile: string; rect: { x: number; y: number; w: number; h: number }; fade: number; smooth: number };
+  /** Заход 3: синтез камня лоскутами (synth.ts) — образец (прямоугольники камня terkep.raw без пергамента и его тени),
+   *  наибольший бок (W 1440), параметры сшивания. */
+  quilt: { sample: readonly { x: number; y: number; w: number; h: number }[]; maxSide: number; params: QuiltParams; floor: number };
 }
 
 /** Собранный широкий фон и всё, что нужно для переноса кадра 800. */
@@ -106,17 +110,19 @@ const smoothArr = (a: Float64Array, k: number): Float64Array => a.map((_, i) => 
  *  середина и бока сходятся без тёмной полосы на месте прежнего края картинки. */
 export function flatEdge(map: Image, strip: number): (c: number, r: number) => number {
   const lum = (p: number): number => R(p) * 2 + G(p) + B(p) * 2; // число: каналы к общей шкале 0…63
-  const col = new Float64Array(map.width);
-  for (let r = 0; r < map.height; r++) for (const c of [...Array(strip).keys()].flatMap(i => [i, map.width - 1 - i])) col[c] += lum(map.pal[map.pixels[r * map.width + c]]) / map.height;
+  const W = map.width, col = new Float64Array(W);
+  for (let r = 0; r < map.height; r++) for (let i = 0; i < strip; i++) {
+    col[i] += lum(map.pal[map.pixels[r * W + i]]) / map.height;
+    col[W - 1 - i] += lum(map.pal[map.pixels[r * W + W - 1 - i]]) / map.height;
+  }
   let left = 0, right = 0;
-  for (let i = 0; i < strip; i++) { left += col[i] / strip; right += col[map.width - 1 - i] / strip; }
-  const MAX = [31, 63, 31]; // число: пределы каналов 565
+  for (let i = 0; i < strip; i++) { left += col[i] / strip; right += col[W - 1 - i] / strip; }
+  const gain = new Float64Array(W).fill(1);
+  for (let i = 0; i < strip; i++) { gain[i] = left / Math.max(1, col[i]); gain[W - 1 - i] = right / Math.max(1, col[W - 1 - i]); }
   return (c, r) => {
-    const p = map.pal[map.pixels[r * map.width + c]];
-    if (c >= strip && c < map.width - strip) return p;
-    const g = (c < strip ? left : right) / Math.max(1, col[c]);
-    const v = [R(p), G(p), B(p)].map((x, k) => Math.min(MAX[k], Math.round(x * g)));
-    return (v[0] << 11) | (v[1] << 5) | v[2]; // число: каналы 565
+    const p = map.pal[map.pixels[r * W + c]], g = gain[c];
+    if (g === 1) return p;
+    return (Math.min(31, Math.round(R(p) * g)) << 11) | (Math.min(63, Math.round(G(p) * g)) << 5) | Math.min(31, Math.round(B(p) * g)); // число: каналы 565
   };
 }
 
@@ -146,8 +152,50 @@ function stoneSide(map: Image, tile: Image, s: RealmWideSpec['stone'], right: bo
   };
 }
 
-/** Собрать широкий фон для ширины w (чётная, > 800). null — картинок ещё нет. */
-export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: number): RealmWide | null {
+/** Заход 3: синтезированный камень боков. left/right(d, r): d — расстояние от шва (0 — первый столбец бока; −overlap…−1 —
+ *  крайние столбцы картинки 800, перешитые швом), r — строка карты. */
+export interface QuiltStone { overlap: number; maxSide: number; left: (d: number, r: number) => number; right: (d: number, r: number) => number }
+
+/** Заход 3: камень боков синтезом по образцу (synth.ts): фактура — лоскутами из камня terkep.raw, свет — средний цвет
+ *  выровненного края картинки в этой строке (продолжается по горизонтали без затемнения). Левый бок шьётся в отражённом мире
+ *  (холст — от шва наружу, образец читается справа налево; в окне холст отражён обратно — лоскуты в своей ориентации, без
+ *  зеркальных копий), зерно у боков разное. */
+export function buildQuiltStone(res: Resources, s: RealmWideSpec): QuiltStone | null {
+  if (!res.has(REALM_MAP)) return null;
+  const map = res.image(REALM_MAP), q = s.quilt, W = map.width, H = map.height, O = q.params.overlap;
+  const edge = flatEdge(map, s.stone.strip);
+  const px = new Uint16Array(W * H);
+  for (let i = 0; i < px.length; i++) px[i] = map.pal[map.pixels[i]];
+  const P = fromRgb565(px, W, H);
+  const mask = new Uint8Array(W * H);
+  for (const r of q.sample) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) mask[y * W + x] = 1;
+  const tex = texture(P, lowPass(P, mask, q.params.blur), q.floor);
+  const sites = patchSites(mask, W, H, q.params.patch);
+  const side = (right: boolean): ((d: number, r: number) => number) => {
+    // свет: средний цвет выровненного края (strip столбцов) по строке, сглаженный по строкам
+    const T = [0, 1, 2].map(() => new Float64Array(H)); // число: 3 канала
+    for (let r = 0; r < H; r++) for (let i = 0; i < s.stone.strip; i++) {
+      const v = edge(right ? W - 1 - i : i, r);
+      T[0][r] += R(v) / s.stone.strip; T[1][r] += G(v) / s.stone.strip; T[2][r] += B(v) / s.stone.strip;
+    }
+    const L = T.map(a => smoothArr(a, s.stone.smooth));
+    const cw = q.maxSide + O, canvas = planes(cw, H), known = new Uint8Array(cw * H);
+    for (let r = 0; r < H; r++) for (let j = 0; j < O; j++) { // настоящий камень у шва — фактурой
+      const v = edge(right ? W - O + j : O - 1 - j, r), i = r * cw + j;
+      canvas.c[0][i] = R(v) / Math.max(q.floor, L[0][r]); canvas.c[1][i] = G(v) / Math.max(q.floor, L[1][r]); canvas.c[2][i] = B(v) / Math.max(q.floor, L[2][r]);
+      known[i] = 1;
+    }
+    quilt(tex, sites, canvas, known, { ...q.params, seed: q.params.seed + (right ? 1 : 0) }, !right); // левый бок — отражённый мир
+    const out = new Uint16Array(cw * H);
+    for (let r = 0; r < H; r++) for (let j = 0; j < cw; j++) { const i = r * cw + j; out[i] = toRgb565(canvas.c[0][i] * L[0][r], canvas.c[1][i] * L[1][r], canvas.c[2][i] * L[2][r]); }
+    return (d, r) => out[r * cw + d + O];
+  };
+  return { overlap: O, maxSide: q.maxSide, left: side(false), right: side(true) };
+}
+
+/** Собрать широкий фон для ширины w (чётная, > 800). null — картинок ещё нет. quilt — камень синтезом (заход 3); нет — зеркальный
+ *  повтор куска (заход 2, ?realmstone=mirror). */
+export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: number, quiltStone: QuiltStone | null = null): RealmWide | null {
   if (w <= 800 || !realmWideFiles(s).every(p => res.has(p))) return null; // число: картинка 800
   const cx = (w - 800) / 2, dx = w - 800; // число: то же; половина — по центру
   const bg = createFrame(w, h), top = res.image(REALM_TOPBAR), map = res.image(REALM_MAP), bottom = res.image(REALM_BOTTOM);
@@ -157,7 +205,9 @@ export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: n
   for (let r = 0; r < map.height && top.height + r < h; r++) {
     const row = (top.height + r) * w;
     for (let x = 0; x < w; x++) {
-      bg.px[row + x] = x < cx ? sl(cx - 1 - x, r) : x >= cx + 800 ? sr(x - cx - 800, r) : edge(x - cx, r); // число: картинка 800
+      const qs = quiltStone, O = qs?.overlap ?? 0;
+      bg.px[row + x] = qs && x < cx + O ? qs.left(cx - 1 - x, r) : qs && x >= cx + 800 - O ? qs.right(x - cx - 800, r) // число: картинка 800
+        : x < cx ? sl(cx - 1 - x, r) : x >= cx + 800 ? sr(x - cx - 800, r) : edge(x - cx, r); // число: то же
     }
   }
   putStrip(bg, top, 0, stripCols(w, topPieces(s, w), s.top.fill), false);

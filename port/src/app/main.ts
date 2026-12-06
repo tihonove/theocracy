@@ -16,7 +16,7 @@ import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { formatCdLine } from '../sound/index.ts';
-import { centerShift, frameFit, isRealmFill, maxStepPx, modeOf, REALM_FILL, REALM_FILLS, realmFillOf, SCALE, SCALE_METHODS, SCROLL } from './web-mode.ts';
+import { centerShift, frameFit, isRealmFill, realmStoneOf, maxStepPx, REALM_STONE, REALM_STONES, modeOf, REALM_FILL, REALM_FILLS, realmFillOf, SCALE, SCALE_METHODS, SCROLL } from './web-mode.ts';
 import { isScaleMethod, scaleMethodOf } from './scale.ts';
 import { createPresenter, type Presenter } from './present.ts';
 import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
@@ -110,6 +110,7 @@ async function main(): Promise<void> {
     buttons.append(' ', sel);
     // этап 57 (спайк): заполнитель боков Realm — ?realmfill= (не сохраняется), список рядом
     app.realmFill = realmFillOf(location.search);
+    app.realmStone = realmStoneOf(location.search); // заход 3: камень боков wide — синтез или зеркало (?realmstone=mirror)
     const fill = document.createElement('select');
     fill.id = 'sel-realmfill';
     for (const m of REALM_FILLS) fill.add(new Option(REALM_FILL.labels[m], m, false, m === app.realmFill));
@@ -118,6 +119,15 @@ async function main(): Promise<void> {
       fill.blur(); // клавиши — игре, не списку
     });
     buttons.append(' ', fill);
+    // заход 3: камень боков wide / wide-split — синтез (по умолчанию) или зеркало заход 2, для сравнения
+    const stone = document.createElement('select');
+    stone.id = 'sel-realmstone';
+    for (const m of REALM_STONES) stone.add(new Option(REALM_STONE.labels[m], m, false, m === app.realmStone));
+    stone.addEventListener('change', () => {
+      app.realmStone = realmStoneOf(`?${REALM_STONE.param}=${stone.value}`);
+      stone.blur(); // клавиши — игре, не списку
+    });
+    buttons.append(' ', stone);
   }
   // подпись кнопки захвата — по режиму (play.html — «выкл»); режим меняют кнопка и выход из полного экрана
   const syncButtons = () => { lockBtn.textContent = `Захват курсора: ${lk.wanted ? 'вкл' : 'выкл'}`; };

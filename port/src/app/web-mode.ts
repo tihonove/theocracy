@@ -168,6 +168,14 @@ const REALM_WIDE = {
   // бесшовной плитке data/teamh/iwbgtile.raw (484×484 — фон окна построений: повтора на боку ≤ 320 не видно); у шва — 48 пикс.
   // перехода в зеркальное продолжение terkep.raw
   stone: { strip: 86, tile: 'data/save/bg.raw', rect: { x: 0, y: 0, w: 190, h: 600 }, fade: 48, smooth: 40 }, // число: столбцы, пикс., строки — подбор по снимкам
+  // заход 3 (synth.ts): образец — камень terkep.raw вне пергамента и его тени (замер яркости по строкам и столбцам:
+  // пергамент — строки 47…454, тень до ~460; столбцы 99…711): верхняя лента, нижняя лента, левая и правая кромки
+  quilt: {
+    sample: [{ x: 0, y: 0, w: 800, h: 44 }, { x: 0, y: 462, w: 800, h: 84 }, { x: 0, y: 0, w: 94, h: 546 }, { x: 716, y: 0, w: 84, h: 546 }], // число: прямоугольники terkep.raw (замер выше)
+    maxSide: (1440 - 800) / 2, // число: бок при наибольшей ширине W (MODES.web.frame.maxW) — собирается один раз, уже бока — его начало
+    params: { patch: 64, overlap: 22, candidates: 100, pick: 6, reuse: 3, step: 3, blur: 40, seed: 57 }, // число: лоскут пикс., перекрытие пикс., кандидатов, выбор из лучших, штраф повтора, шаг ошибки, размытие света пикс., зерно — подбор по снимкам
+    floor: 1, // число: нижний предел света (каналы 565) — деление фактуры
+  },
 } as const;
 
 export const REALM_FILL = {
@@ -206,6 +214,16 @@ export const REALM_FILL = {
     'wide-split': { kind: 'wide', ...REALM_WIDE, split: true },
   } satisfies Record<RealmFill, RealmFillSpec>,
 } as const;
+
+/** Заход 3: камень боков wide / wide-split — синтез лоскутами (quilt, по умолчанию) или зеркальный повтор куска (mirror,
+ *  заход 2) — для сравнения: `?realmstone=mirror`. */
+export const REALM_STONES = ['quilt', 'mirror'] as const;
+export type RealmStone = typeof REALM_STONES[number];
+export const REALM_STONE = { def: 'quilt' as RealmStone, param: 'realmstone', labels: { quilt: 'Камень: синтез', mirror: 'Камень: зеркало' } } as const;
+export function realmStoneOf(search: string): RealmStone {
+  const q = new URLSearchParams(search).get(REALM_STONE.param);
+  return (REALM_STONES as readonly string[]).includes(q ?? '') ? q as RealmStone : REALM_STONE.def;
+}
 
 export const isRealmFill = (s: unknown): s is RealmFill => typeof s === 'string' && (REALM_FILLS as readonly string[]).includes(s);
 
