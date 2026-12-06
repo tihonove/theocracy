@@ -1,0 +1,486 @@
+{
+ "runs": [
+  {
+   "file": "perf-after1.json",
+   "q": "",
+   "date": "2026-12-06T03:57:20.776Z"
+  },
+  {
+   "file": "perf-after2.json",
+   "q": "",
+   "date": "2026-12-06T04:03:07.400Z"
+  },
+  {
+   "file": "perf-before1.json",
+   "q": "scale=pixelated",
+   "date": "2026-12-06T03:55:26.422Z"
+  },
+  {
+   "file": "perf-before2.json",
+   "q": "scale=pixelated",
+   "date": "2026-12-06T04:01:13.368Z"
+  },
+  {
+   "file": "perf-softgl1.json",
+   "q": "softgl&scale=area",
+   "date": "2026-12-06T03:59:14.546Z"
+  },
+  {
+   "file": "perf-softgl2.json",
+   "q": "softgl&scale=area",
+   "date": "2026-12-06T04:05:01.278Z"
+  }
+ ],
+ "kinds": {
+  "after": {
+   "W1066": {
+    "near-arrows": {
+     "n": 6,
+     "frameP95": 14,
+     "frameP50": 7.75,
+     "rafP95": 16.7,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.86,
+     "loadMax": 4.21,
+     "frameP95All": [
+      16.7,
+      12.9,
+      14.1,
+      13.9,
+      13.8,
+      14.2
+     ]
+    },
+    "near-edge": {
+     "n": 6,
+     "frameP95": 12.4,
+     "frameP50": 7.7,
+     "rafP95": 16.75,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.79,
+     "loadMax": 4.42,
+     "frameP95All": [
+      13.2,
+      12.8,
+      13.3,
+      12,
+      11.5,
+      11.7
+     ]
+    },
+    "far-arrows": {
+     "n": 6,
+     "frameP95": 11.7,
+     "frameP50": 0.4,
+     "rafP95": 16.75,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.67,
+     "loadMax": 4.55,
+     "frameP95All": [
+      13.3,
+      12.8,
+      12.7,
+      10.7,
+      10.1,
+      10.7
+     ]
+    },
+    "far-edge": {
+     "n": 6,
+     "frameP95": 10.2,
+     "frameP50": 0.4,
+     "rafP95": 16.7,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.53,
+     "loadMax": 4.28,
+     "frameP95All": [
+      11.1,
+      9.5,
+      8.7,
+      11.6,
+      10.9,
+      9.4
+     ]
+    }
+   },
+   "W1422": {
+    "near-arrows": {
+     "n": 6,
+     "frameP95": 16.35,
+     "frameP50": 9.3,
+     "rafP95": 33.3,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.87,
+     "loadMax": 4.5,
+     "frameP95All": [
+      16.9,
+      16.5,
+      16,
+      16.8,
+      16.1,
+      16.2
+     ]
+    },
+    "near-edge": {
+     "n": 6,
+     "frameP95": 15.15,
+     "frameP50": 8.6,
+     "rafP95": 33.3,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.81,
+     "loadMax": 4.67,
+     "frameP95All": [
+      13.2,
+      16.2,
+      14.5,
+      14.8,
+      15.5,
+      16.2
+     ]
+    },
+    "far-arrows": {
+     "n": 6,
+     "frameP95": 14.6,
+     "frameP50": 0.4,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.66,
+     "loadMax": 4.74,
+     "frameP95All": [
+      15,
+      14.6,
+      16.1,
+      14.6,
+      13.8,
+      14
+     ]
+    },
+    "far-edge": {
+     "n": 6,
+     "frameP95": 11.5,
+     "frameP50": 0.4,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.8,
+     "loadMax": 4.58,
+     "frameP95All": [
+      11.5,
+      11.1,
+      13.7,
+      14.1,
+      10.8,
+      11.5
+     ]
+    }
+   }
+  },
+  "before": {
+   "W1066": {
+    "near-arrows": {
+     "n": 6,
+     "frameP95": 13.7,
+     "frameP50": 7.75,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 4.37,
+     "loadMax": 5.32,
+     "frameP95All": [
+      14.2,
+      13.6,
+      13.8,
+      15,
+      11.8,
+      12.7
+     ]
+    },
+    "near-edge": {
+     "n": 6,
+     "frameP95": 11.75,
+     "frameP50": 7.3,
+     "rafP95": 16.7,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 4.12,
+     "loadMax": 5.66,
+     "frameP95All": [
+      13.3,
+      11.7,
+      11.5,
+      11.8,
+      11.7,
+      13
+     ]
+    },
+    "far-arrows": {
+     "n": 6,
+     "frameP95": 12.8,
+     "frameP50": 0.4,
+     "rafP95": 16.75,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.79,
+     "loadMax": 5.37,
+     "frameP95All": [
+      12.6,
+      12,
+      13.2,
+      13.4,
+      13,
+      12.2
+     ]
+    },
+    "far-edge": {
+     "n": 6,
+     "frameP95": 11.45,
+     "frameP50": 0.4,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 3.97,
+     "loadMax": 4.62,
+     "frameP95All": [
+      12.2,
+      12.1,
+      11.6,
+      10.1,
+      11.3,
+      9.2
+     ]
+    }
+   },
+   "W1422": {
+    "near-arrows": {
+     "n": 6,
+     "frameP95": 15.15,
+     "frameP50": 9.45,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 4.67,
+     "loadMax": 5.02,
+     "frameP95All": [
+      18.4,
+      15.5,
+      14,
+      16,
+      14.8,
+      14.8
+     ]
+    },
+    "near-edge": {
+     "n": 6,
+     "frameP95": 14.2,
+     "frameP50": 9.1,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 4.68,
+     "loadMax": 5.1,
+     "frameP95All": [
+      14,
+      15.3,
+      14.6,
+      14.3,
+      14.1,
+      14.1
+     ]
+    },
+    "far-arrows": {
+     "n": 6,
+     "frameP95": 15.25,
+     "frameP50": 0.4,
+     "rafP95": 16.75,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 4.56,
+     "loadMax": 5,
+     "frameP95All": [
+      15.1,
+      12.5,
+      12.8,
+      16.4,
+      16.1,
+      15.4
+     ]
+    },
+    "far-edge": {
+     "n": 6,
+     "frameP95": 13,
+     "frameP50": 0.4,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": null,
+     "loadMin": 4.31,
+     "loadMax": 4.83,
+     "frameP95All": [
+      13.9,
+      13.6,
+      13.3,
+      12.7,
+      12,
+      10.2
+     ]
+    }
+   }
+  },
+  "softgl": {
+   "W1066": {
+    "near-arrows": {
+     "n": 6,
+     "frameP95": 15.45,
+     "frameP50": 8.05,
+     "rafP95": 75.05,
+     "rafP50": 58.35,
+     "glP95": 0.4,
+     "loadMin": 4.28,
+     "loadMax": 5.11,
+     "frameP95All": [
+      21.6,
+      13.7,
+      15.2,
+      18,
+      15,
+      15.7
+     ]
+    },
+    "near-edge": {
+     "n": 6,
+     "frameP95": 13.9,
+     "frameP50": 7.9,
+     "rafP95": 75.05,
+     "rafP50": 66.6,
+     "glP95": 0.4,
+     "loadMin": 4.59,
+     "loadMax": 5.33,
+     "frameP95All": [
+      12.6,
+      17.4,
+      12.5,
+      13,
+      16.5,
+      14.8
+     ]
+    },
+    "far-arrows": {
+     "n": 6,
+     "frameP95": 11.8,
+     "frameP50": 0.4,
+     "rafP95": 66.7,
+     "rafP50": 16.7,
+     "glP95": 0.4,
+     "loadMin": 4.54,
+     "loadMax": 5.46,
+     "frameP95All": [
+      10.6,
+      12.3,
+      9.9,
+      12.7,
+      13.6,
+      11.3
+     ]
+    },
+    "far-edge": {
+     "n": 6,
+     "frameP95": 10.1,
+     "frameP50": 0.4,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": 0.3,
+     "loadMin": 4.64,
+     "loadMax": 5.14,
+     "frameP95All": [
+      9.9,
+      7.7,
+      7.8,
+      11.6,
+      11.3,
+      10.3
+     ]
+    }
+   },
+   "W1422": {
+    "near-arrows": {
+     "n": 6,
+     "frameP95": 18.5,
+     "frameP50": 10.65,
+     "rafP95": 100,
+     "rafP50": 83.3,
+     "glP95": 0.5,
+     "loadMin": 4.95,
+     "loadMax": 5.96,
+     "frameP95All": [
+      21.9,
+      19.1,
+      15.9,
+      22.5,
+      17.9,
+      17.9
+     ]
+    },
+    "near-edge": {
+     "n": 6,
+     "frameP95": 18.5,
+     "frameP50": 10.8,
+     "rafP95": 100,
+     "rafP50": 83.3,
+     "glP95": 0.5,
+     "loadMin": 5.3,
+     "loadMax": 6.68,
+     "frameP95All": [
+      17.5,
+      21.6,
+      19.1,
+      17.1,
+      19.1,
+      17.9
+     ]
+    },
+    "far-arrows": {
+     "n": 6,
+     "frameP95": 15.65,
+     "frameP50": 9.5,
+     "rafP95": 100,
+     "rafP50": 83.3,
+     "glP95": 0.5,
+     "loadMin": 4.94,
+     "loadMax": 6.98,
+     "frameP95All": [
+      17.2,
+      15.1,
+      15.5,
+      18.6,
+      15.8,
+      14.5
+     ]
+    },
+    "far-edge": {
+     "n": 6,
+     "frameP95": 13,
+     "frameP50": 0.4,
+     "rafP95": 16.8,
+     "rafP50": 16.7,
+     "glP95": 0.45,
+     "loadMin": 4.71,
+     "loadMax": 6.84,
+     "frameP95All": [
+      13.1,
+      13.2,
+      9.8,
+      13,
+      13,
+      12.3
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "root": "work/",
+ "script": "stages/55-scale-filter/src/research.mjs",
+ "files": [
+  {
+   "path": "55-scale-filter/research/frames/panel.png",
+   "sha256": "4887cabd82ff06c907b86239421e4f381b740c3dd31cb28365271ef9529cd2a2"
+  },
+  {
+   "path": "55-scale-filter/research/frames/panel.rgba",
+   "sha256": "43be66f334269d276514547c054fa4469c985334780202b5cbe03cc44ea0ad8c"
+  },
+  {
+   "path": "55-scale-filter/research/frames/province.png",
+   "sha256": "2733037e24755e5a04004c8c06966f1d42e462907f90f52464629eab538e0be4"
+  },
+  {
+   "path": "55-scale-filter/research/frames/province.rgba",
+   "sha256": "ba58c7edfe44b3b90bc93e419493e543b359808fd36eee0b4caa0b2e335b7e15"
+  },
+  {
+   "path": "55-scale-filter/research/frames/realm.png",
+   "sha256": "14c0ed1d6a7e86a42926c93e8d2dc9caba87eb06f1b07baee9c3373fca4e9883"
+  },
+  {
+   "path": "55-scale-filter/research/frames/realm.rgba",
+   "sha256": "5ed353506314f66d928464a8e96c70f4b2b7ae0660ec60515e2e5edccf743d37"
+  },
+  {
+   "path": "55-scale-filter/research/measures.json",
+   "sha256": "eef459129d10408077d116e4d9bf6b9c7d661f7e5e0e1cbacd839a7e3ef3f607"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/panel-dpr1.25.png",
+   "sha256": "05edcd6b9997aa33ca702bf63a459578765335fc8f3c199dcb892df1c9eca994"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/panel-dpr1.5.png",
+   "sha256": "35c0d04765d68223bd4fe62988ec2089970c292d57eafb84f01b5ceca53a2d08"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/panel-dpr1.png",
+   "sha256": "dad32272747bb2f170d7e2da4ecfeb657dfb3444143d7b276201ed6105c7792e"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/province-dpr1.25.png",
+   "sha256": "d28aa272d3bc061fb894def5377337bbf4c4c84430d76ce4a94a22bb8a4bd6cc"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/province-dpr1.5.png",
+   "sha256": "61a2d4ac994cc345f3d65bec7b01c49569270be4a8f3299a6fcb40ac8f37542f"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/province-dpr1.png",
+   "sha256": "6cd3a3fe9dd053639275b6168225e8dc9ce1364276c0dad68e1983a01502a9ec"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/realm-dpr1.25.png",
+   "sha256": "92fca7580ca8776f487c1f24f7629c95e50b4061654e037c3422185a792160a6"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/realm-dpr1.5.png",
+   "sha256": "e2645b598e9c1f43b0929b079a4d7962ae9131ad513ca523f7d1ae97a6a00fcc"
+  },
+  {
+   "path": "55-scale-filter/research/sheets/realm-dpr1.png",
+   "sha256": "f471e349cfb1f9eb9c0b57cc279ea202078ba2d69fc6e127ce5ba941b6dd1d88"
+  }
+ ]
+}

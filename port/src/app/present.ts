@@ -143,8 +143,10 @@ export function createPresenter(game: HTMLElement, screen: HTMLCanvasElement, m:
     out.hidden = p !== 'webgl';
     screen.style.imageRendering = screenRendering(method, p);
   };
+  // кадр в текстуру — только когда его показывает WebGL («как раньше» и запасной путь текстуру не грузят; смена способа на
+  // WebGL — загрузка последнего кадра в setMethod)
   const upload = () => {
-    if (!g || !img) return;
+    if (!g || !img || path() !== 'webgl') return;
     const { gl } = g;
     if (g.tw !== img.width || g.th !== img.height) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, img.width, img.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, img.data);
@@ -186,7 +188,7 @@ export function createPresenter(game: HTMLElement, screen: HTMLCanvasElement, m:
   return {
     frame(i) { img = i; upload(); draw(); },
     place,
-    setMethod(x) { method = x; apply(); place(); },
+    setMethod(x) { method = x; apply(); upload(); place(); },
     info: () => ({ method, path: path(), buf: { w: out.width, h: out.height }, dpr: window.devicePixelRatio || 1, rect, renderer, soft }),
     read() {
       if (!g || path() !== 'webgl') return null;
