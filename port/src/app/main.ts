@@ -16,7 +16,7 @@ import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { formatCdLine } from '../sound/index.ts';
-import { centerShift, frameFit, maxStepPx, modeOf, SCALE, SCALE_METHODS, SCROLL } from './web-mode.ts';
+import { centerShift, frameFit, isRealmFill, maxStepPx, modeOf, REALM_FILL, REALM_FILLS, realmFillOf, SCALE, SCALE_METHODS, SCROLL } from './web-mode.ts';
 import { isScaleMethod, scaleMethodOf } from './scale.ts';
 import { createPresenter, type Presenter } from './present.ts';
 import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
@@ -108,6 +108,16 @@ async function main(): Promise<void> {
       sel.blur(); // клавиши — игре, не списку
     });
     buttons.append(' ', sel);
+    // этап 57 (спайк): заполнитель боков Realm — ?realmfill= (не сохраняется), список рядом
+    app.realmFill = realmFillOf(location.search);
+    const fill = document.createElement('select');
+    fill.id = 'sel-realmfill';
+    for (const m of REALM_FILLS) fill.add(new Option(REALM_FILL.labels[m], m, false, m === app.realmFill));
+    fill.addEventListener('change', () => {
+      if (isRealmFill(fill.value)) app.realmFill = fill.value;
+      fill.blur(); // клавиши — игре, не списку
+    });
+    buttons.append(' ', fill);
   }
   // подпись кнопки захвата — по режиму (play.html — «выкл»); режим меняют кнопка и выход из полного экрана
   const syncButtons = () => { lockBtn.textContent = `Захват курсора: ${lk.wanted ? 'вкл' : 'выкл'}`; };

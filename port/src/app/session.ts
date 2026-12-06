@@ -15,7 +15,8 @@ import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
-import { centerShift, fitWidth, MODES, WIDE_CHROME, type ModeId, type ViewMode } from './web-mode.ts';
+import { centerShift, fitWidth, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
+import { buildRealmSides, paintRealmSides, realmFillFiles, type RealmSides } from '../view/realm/fill.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
@@ -169,6 +170,10 @@ export class AppSession {
   /** Этап 52: режим страницы (web-mode.ts) — классический (по умолчанию: тесты, лаборатория) или веб (/play.html). */
   mode: ViewMode = MODES.classic;
   modeId: ModeId = 'classic';
+  /** Этап 57 (спайк): заполнитель боков широкого кадра у экрана Realm (web-mode.ts REALM_FILL; страница — ?realmfill=). */
+  realmFill: RealmFill = REALM_FILL.def;
+  /** Собранные бока Realm (fill.ts) — на вариант и ширину; не пересобираются каждый кадр. */
+  private realmSides: { key: string; sides: RealmSides | null } | null = null;
 
   /** Источники чисел панелей: экономики партии (economy-panels.ts, этап 15; заглушка — пусто), поверх — panelValues. */
   values(): PanelValues {
@@ -1239,7 +1244,7 @@ export class AppSession {
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.realmBar) : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
-    ]) + shellKey(this.shell) + (this.fw === SCREEN_W ? '' : `|${this.fw}`); // этап 53: ширина кадра
+    ]) + shellKey(this.shell) + (this.fw === SCREEN_W ? '' : `|${this.fw}|${this.realmFill}`); // этап 53: ширина кадра; этап 57: заполнитель Realm
   }
 
   /** Версия кадра (этап 19): растёт, когда картинка могла измениться с прошлого вызова. Та же версия — render() даст те же
@@ -1264,7 +1269,25 @@ export class AppSession {
       wf.px.set(f.px.subarray(y * f.width, (y + 1) * f.width), row + cx);
       wf.px.fill(0, row + cx + f.width, row + wf.width);
     }
+    const sides = this.isRealmScreen() ? this.sidesFor(cx, f.height) : null;
+    if (sides) paintRealmSides(wf, sides);
     return wf;
+  }
+
+  /** Этап 57: экран Realm и его окна (Info, Storage, Diplomacy, Trade, Settings, приказы, выход) — не титры, не конец партии,
+   *  не брифинг миссии поверх. */
+  private isRealmScreen(): boolean {
+    return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info;
+  }
+
+  /** Этап 57: бока Realm для варианта и ширины — из кэша; картинок ещё нет — null (чёрные), соберутся, когда появятся. */
+  private sidesFor(cx: number, h: number): RealmSides | null {
+    const key = `${this.realmFill}|${cx}|${h}`;
+    if (this.realmSides?.key === key && this.realmSides.sides) return this.realmSides.sides;
+    const spec = REALM_FILL.spec[this.realmFill], sides = buildRealmSides(this.res, spec, cx, h);
+    if (!sides && this.realmSides?.key !== key) void this.res.load(realmFillFiles(spec)).catch(() => {}); // догрузка — счётчик загрузок в ключе кадра перерисует
+    this.realmSides = { key, sides };
+    return sides;
   }
 
   /** Этап 53: окна поверх широкой провинции — «через черновик» (design.md §2): середина 800×600 широкого кадра — в this.frame,
