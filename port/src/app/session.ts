@@ -15,9 +15,10 @@ import { memoryStore, type FileStore } from '../platform/store.ts';
 import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shellCameraFrame, shellFrame, shellInput, shellProvinceFrame, shellRepeatFrame, shellSlideFrame, shellToProvince, shellToRealm, shellView, type Action, type ProvCam, type ShellHit, type ShellState } from './shell.ts';
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
-import { centerShift, fitWidth, MODES, REALM_FILL, REALM_STONE, WIDE_CHROME, type ModeId, type RealmFill, type RealmStone, type ViewMode } from './web-mode.ts';
-import { buildRealmSides, paintRealmSides, realmFillFiles, type RealmSides } from '../view/realm/fill.ts';
-import { buildQuiltStone, buildRealmWide, composeRealmWide, type QuiltStone, type RealmWide, type RealmWideSpec } from '../view/realm/wide.ts';
+import { centerShift, fitWidth, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
+import { buildRealmWide, composeRealmWide, quiltStoneSteps, realmWideFiles, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
+import { REALM_MAP } from '../view/realm/map.ts';
+import { run } from '../view/realm/synth.ts';
 import {
   INFO_PANEL, infoFiles, paintPanel, paintSide, provincePanelFiles, sidePanels, storagePanel, STUB_VALUES, type PanelCtx, type PanelValues, type SidePanels,
 } from '../view/panels/index.ts';
@@ -171,18 +172,17 @@ export class AppSession {
   /** Этап 52: режим страницы (web-mode.ts) — классический (по умолчанию: тесты, лаборатория) или веб (/play.html). */
   mode: ViewMode = MODES.classic;
   modeId: ModeId = 'classic';
-  /** Этап 57 (спайк): заполнитель боков широкого кадра у экрана Realm (web-mode.ts REALM_FILL; страница — ?realmfill=). */
+  /** Этап 57: вид экрана Realm в широком кадре (web-mode.ts REALM_FILL): black — картинка по центру, чёрные поля (этап 53;
+   *  умолчание сессии — тесты, лаборатория), wide — широкий Realm (умолчание /play.html, main.ts). */
   realmFill: RealmFill = REALM_FILL.def;
-  /** Собранные бока Realm (fill.ts) — на вариант и ширину; не пересобираются каждый кадр. */
-  private realmSides: { key: string; sides: RealmSides | null } | null = null;
-  /** Заход 2: широкий фон Realm (wide.ts) — на вариант и ширину. */
+  /** Широкий фон Realm (wide.ts) — на ширину. */
   private realmWideBg: { key: string; wide: RealmWide | null } | null = null;
-  /** Заход 3: камень боков широкого Realm — синтез (по умолчанию) или зеркало (?realmstone=mirror). */
-  realmStone: RealmStone = REALM_STONE.def;
-  /** Синтезированный камень (на наибольший бок; не зависит от ширины) — собирается один раз. */
+  /** Синтезированный камень боков (на наибольший бок; не зависит от ширины) — собирается один раз, заранее и кусками между
+   *  кадрами (quiltJob): первый кадр Realm его не ждёт; пока не готов — Realm с чёрными полями (как black). */
   private quiltStone: QuiltStone | null = null;
-  /** Время последней сборки синтеза, мс (замер; тесты, страница). */
-  quiltMs = 0;
+  private quiltJob: Generator<void, QuiltStone> | null = null;
+  /** Замер сборки камня: от начала до конца (мс), из них работа кусками (мс), кусков (страница, out/perf.md). */
+  quiltStats = { wallMs: 0, busyMs: 0, slices: 0 };
   /** Кадр 800 рисуется без курсора (широкий Realm: курсор — в широкий кадр). */
   private skipPointer = false;
 
@@ -1257,7 +1257,7 @@ export class AppSession {
       this.infoBar && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.infoBar.bar) : 0, // этап 31, кусок Б: только нарисованное (текст, шрифт, сдвиг)
       realmHoverLit(this.realmHover), this.realmPulseKey(), this.shell.screen === 'realm' && this.res.has(LETTER_BUTTON) ? msgBarVisible(this.res, this.realmBar) : 0, // этап 40, кусок Б: подсветка под курсором, полоса Realm
       [this.idOf(info?.layout), info?.scroll.scroll, info?.scroll.running, info?.pressed, this.idOf(w.objectives), w.queue.length, w.busy],
-    ]) + shellKey(this.shell) + (this.fw === SCREEN_W ? '' : `|${this.fw}|${this.realmFill}|${this.realmStone}`); // этап 53: ширина кадра; этап 57: заполнитель Realm
+    ]) + shellKey(this.shell) + (this.fw === SCREEN_W ? '' : `|${this.fw}|${this.realmFill}|${this.quiltStone ? 1 : 0}`); // этап 53: ширина кадра; этап 57: заполнитель Realm
   }
 
   /** Версия кадра (этап 19): растёт, когда картинка могла измениться с прошлого вызова. Та же версия — render() даст те же
@@ -1273,6 +1273,7 @@ export class AppSession {
   render(): Frame {
     const wf = this.wide;
     if (!wf) return this.paint(this.frame);
+    this.startQuilt();
     if (this.layoutOf() === 'province') return this.paint(wf);
     const wide = this.wideRealm(wf.width);
     if (wide) return this.renderWide(wf, wide);
@@ -1284,32 +1285,60 @@ export class AppSession {
       wf.px.set(f.px.subarray(y * f.width, (y + 1) * f.width), row + cx);
       wf.px.fill(0, row + cx + f.width, row + wf.width);
     }
-    const sides = this.isRealmScreen() ? this.sidesFor(cx, f.height) : null;
-    if (sides) paintRealmSides(wf, sides);
     return wf;
   }
 
-  /** Курсор ходит по всему кадру (слой province; широкий Realm — заход 2 этапа 57), иначе — только по картинке 800 (захват). */
+  /** Курсор ходит по всему кадру (слой province; широкий Realm — этап 57), иначе — только по картинке 800 (захват). */
   pointerFullWidth(): boolean { return this.layoutOf() === 'province' || this.wideRealm(this.fw) !== null; }
 
-  /** Заход 2: вариант широкого Realm (wide, wide-split) на экране Realm — его фон (собран раз на вариант и ширину); иначе null. */
+  /** Широкий Realm (realmFill wide) на экране Realm — его фон (собран раз на ширину); иначе null: и пока нет картинок или камня
+   *  (тогда Realm — с чёрными полями, без мусора). */
   private wideRealm(w: number): RealmWide | null {
-    const spec = REALM_FILL.spec[this.realmFill];
-    if (spec.kind !== 'wide' || w === SCREEN_W || !this.isRealmScreen()) return null;
-    const key = `${this.realmFill}|${w}|${this.realmStone}`;
+    if (this.realmFill !== 'wide' || w === SCREEN_W || !this.isRealmScreen() || !this.quiltStone) return null;
+    const key = `${w}`;
     if (this.realmWideBg?.key === key && this.realmWideBg.wide) return this.realmWideBg.wide;
-    if (this.realmStone === 'quilt' && !this.quiltStone) {
-      const t0 = performance.now();
-      this.quiltStone = buildQuiltStone(this.res, spec as RealmWideSpec);
-      this.quiltMs = performance.now() - t0;
-    }
-    const wide = buildRealmWide(this.res, spec as RealmWideSpec, w, this.frame.height, this.realmStone === 'quilt' ? this.quiltStone : null);
-    if (!wide && this.realmWideBg?.key !== key) void this.res.load(realmFillFiles(spec)).catch(() => {}); // догрузка — см. sidesFor
+    const wide = buildRealmWide(this.res, REALM_FILL.wide, w, this.frame.height, this.quiltStone);
+    if (!wide && this.realmWideBg?.key !== key) void this.res.load(realmWideFiles()).catch(() => {}); // догрузка — счётчик загрузок в ключе кадра перерисует
     this.realmWideBg = { key, wide };
     return wide;
   }
 
-  /** Заход 2: широкий Realm — кадр 800 без курсора, перенос в широкий фон (wide.ts), курсор — в точке мыши окна. */
+  /** Широкий кадр и вид wide: камень боков собирается заранее (с любого экрана — до первого показа Realm), кусками по
+   *  REALM_FILL.build.sliceMs между кадрами (setTimeout), тем же ГСЧ — те же пиксели. terkep.raw догружается. */
+  private startQuilt(): void {
+    if (this.quiltStone || this.quiltJob || this.realmFill !== 'wide') return;
+    if (!this.res.has(REALM_MAP)) { void this.res.load([REALM_MAP]).catch(() => {}); return; } // загрузится — следующий кадр начнёт
+    this.quiltJob = quiltStoneSteps(this.res, REALM_FILL.wide);
+    const t0 = performance.now();
+    const slice = (): void => {
+      const g = this.quiltJob;
+      if (!g) return; // уже достроен сразу (realmReady)
+      const s0 = performance.now(), end = s0 + REALM_FILL.build.sliceMs;
+      for (;;) {
+        const r = g.next();
+        if (r.done) { this.quiltDone(r.value); break; }
+        if (performance.now() >= end) break;
+      }
+      this.quiltStats.busyMs += performance.now() - s0; this.quiltStats.slices++;
+      if (this.quiltJob) setTimeout(slice, 0);
+      else this.quiltStats.wallMs = performance.now() - t0;
+    };
+    setTimeout(slice, 0);
+  }
+
+  private quiltDone(q: QuiltStone): void { this.quiltStone = q; this.quiltJob = null; this.realmWideBg = null; }
+
+  /** Камень боков готов (тесты; лаборатория): начатая сборка достраивается сразу, не начатая — начинается и достраивается. */
+  async realmReady(): Promise<void> {
+    if (this.quiltStone || this.realmFill !== 'wide') return;
+    if (!this.res.has(REALM_MAP)) await this.res.load([REALM_MAP]);
+    if (!this.quiltJob) this.quiltJob = quiltStoneSteps(this.res, REALM_FILL.wide);
+    const t0 = performance.now();
+    this.quiltDone(run(this.quiltJob));
+    this.quiltStats.busyMs += performance.now() - t0;
+  }
+
+  /** Широкий Realm — кадр 800 без курсора, перенос в широкий фон (wide.ts), курсор — в точке мыши окна. */
   private renderWide(wf: Frame, wide: RealmWide): Frame {
     this.skipPointer = true;
     let f: Frame;
@@ -1321,12 +1350,12 @@ export class AppSession {
     return wf;
   }
 
-  /** Заход 2, wide-split: точка окна в строках верхней полосы → точка игры (левая часть — как есть, правая — x − dx); щель между
-   *  ними — dead (нажатие отбрасывается, движение — к разрезу: там у ff.raw пустая выемка). Не wide-split / не полоса — null. */
+  /** Широкий Realm: точка окна в строках верхней полосы → точка игры (левая часть — как есть, правая — x − dx); щель между
+   *  ними — dead (нажатие отбрасывается, движение — к разрезу: там у ff.raw пустая выемка). Не широкий Realm / не полоса — null. */
   private splitTop(p: { x: number; y: number }): { x: number; y: number; dead: boolean } | null {
     if (this.layer !== 'center') return null;
     const wide = this.wideRealm(this.fw);
-    if (!wide?.split || p.y >= wide.topH) return null;
+    if (!wide || p.y >= wide.topH) return null;
     const dx = this.fw - SCREEN_W;
     if (p.x < wide.cut) return { x: Math.max(0, p.x), y: p.y, dead: false };
     if (p.x >= wide.cut + dx) return { x: Math.min(SCREEN_W - 1, p.x - dx), y: p.y, dead: false };
@@ -1337,16 +1366,6 @@ export class AppSession {
    *  не брифинг миссии поверх. */
   private isRealmScreen(): boolean {
     return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info;
-  }
-
-  /** Этап 57: бока Realm для варианта и ширины — из кэша; картинок ещё нет — null (чёрные), соберутся, когда появятся. */
-  private sidesFor(cx: number, h: number): RealmSides | null {
-    const key = `${this.realmFill}|${cx}|${h}`;
-    if (this.realmSides?.key === key && this.realmSides.sides) return this.realmSides.sides;
-    const spec = REALM_FILL.spec[this.realmFill], sides = buildRealmSides(this.res, spec, cx, h);
-    if (!sides && this.realmSides?.key !== key) void this.res.load(realmFillFiles(spec)).catch(() => {}); // догрузка — счётчик загрузок в ключе кадра перерисует
-    this.realmSides = { key, sides };
-    return sides;
   }
 
   /** Этап 53: окна поверх широкой провинции — «через черновик» (design.md §2): середина 800×600 широкого кадра — в this.frame,
@@ -1409,7 +1428,7 @@ export class AppSession {
       const row = { text: sh.saveName, ...(sh.nameEdit ?? editRowOf(sh.saveName)) };
       view.saveLoad = { ...view.saveLoad, paintName: (f, r) => paintEditRow(f, this.res, r, row, sh.editPulse ?? 0) };
     }
-    renderShell(f, this.res, this.lay, { ...view, overlay: this.skipPointer ? { ...overlay, pointer: () => true } : overlay }); // заход 2 этапа 57: курсор — в широкий кадр
+    renderShell(f, this.res, this.lay, { ...view, overlay: this.skipPointer ? { ...overlay, pointer: () => true } : overlay }); // этап 57: курсор — в широкий кадр
     return f;
   }
 }

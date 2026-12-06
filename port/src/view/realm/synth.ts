@@ -80,14 +80,17 @@ function boxSum(a: Float32Array, w: number, h: number, r: number): Float32Array 
   return out;
 }
 
-/** Низкая частота по маске: размытие (пиксели маски) / размытие (маска); вне маски — тоже по ближайшим пикселям маски. */
-export function lowPass(p: Planes, mask: Uint8Array, r: number): Planes {
+/** Низкая частота по маске: размытие (пиксели маски) / размытие (маска); вне маски — тоже по ближайшим пикселям маски.
+ *  Генератор: шаг — проход по одному каналу (сборка кусками между кадрами, wide.ts); run — до конца. */
+export function* lowPassSteps(p: Planes, mask: Uint8Array, r: number): Generator<void, Planes> {
   const m = Float32Array.from(mask), n = boxSum(m, p.w, p.h, r), out = planes(p.w, p.h);
+  yield;
   for (let k = 0; k < 3; k++) { // число: 3 канала
     const v = new Float32Array(p.w * p.h);
     for (let i = 0; i < v.length; i++) v[i] = p.c[k][i] * m[i];
     const s = boxSum(v, p.w, p.h, r);
     for (let i = 0; i < v.length; i++) out.c[k][i] = n[i] > 0 ? s[i] / n[i] : 0;
+    yield;
   }
   return out;
 }
@@ -97,6 +100,11 @@ export function texture(p: Planes, low: Planes, floor: number): Planes {
   const out = planes(p.w, p.h);
   for (let k = 0; k < 3; k++) for (let i = 0; i < p.w * p.h; i++) out.c[k][i] = p.c[k][i] / Math.max(floor, low.c[k][i]); // число: 3 канала
   return out;
+}
+
+/** Прогнать шаги генератора до конца — его результат. */
+export function run<T>(g: Generator<void, T>): T {
+  for (let s = g.next(); ; s = g.next()) if (s.done) return s.value;
 }
 
 /** Позиции лоскутов patch × patch, целиком лежащих в маске образца. */
@@ -117,8 +125,9 @@ const lumOf = (p: Planes): Float32Array => { const l = new Float32Array(p.w * p.
 /**
  * Сшить холст canvas (фактура) по образцу sample: known[i] = 1 — пиксель уже есть (настоящий камень). Лоскуты — с x = 0
  * (перекрывают настоящий камень слева) шагом patch − overlap; холст дописывается на месте. Позиции образца — sites.
+ * Генератор: шаг — один лоскут (сборка кусками между кадрами; порядок и ГСЧ те же при любой нарезке — те же пиксели).
  */
-export function quilt(sample: Planes, sites: Int32Array, canvas: Planes, known: Uint8Array, p: QuiltParams, mirror = false): void {
+export function* quiltSteps(sample: Planes, sites: Int32Array, canvas: Planes, known: Uint8Array, p: QuiltParams, mirror = false): Generator<void, void> {
   const { patch: B, overlap: O } = p, S = B - O, W = canvas.w, H = canvas.h, sw = sample.w;
   // mirror: образец читается справа налево (холст отражённого мира — см. вызов); лоскут [x, x + B) — от столбца x + B − 1 влево
   const at = (site: number, i: number, j: number): number => site + (mirror ? B - 1 - i : i) + j * sw;
@@ -196,6 +205,7 @@ export function quilt(sample: Planes, sites: Int32Array, canvas: Planes, known: 
         for (let c = 0; c < 3; c++) canvas.c[c][ci] = sample.c[c][si]; // число: 3 канала
         cl[ci] = sl[si]; known[ci] = 1;
       }
+      yield;
     }
   }
 }
