@@ -16,7 +16,9 @@ import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
 import { formatCdLine } from '../sound/index.ts';
-import { centerShift, frameFit, maxStepPx, modeOf, SCROLL } from './web-mode.ts';
+import { centerShift, frameFit, maxStepPx, modeOf, SCALE, SCALE_METHODS, SCROLL } from './web-mode.ts';
+import { isScaleMethod, scaleMethodOf } from './scale.ts';
+import { createPresenter, type Presenter } from './present.ts';
 import { createPageKeys, pageKeyDown, pageKeysBlur, pageKeyUp } from './page-keys.ts';
 import { createPointerLock, lockAcquired, lockArea, lockBlur, lockDown, lockEscape, lockFsEntered, lockFsExitRequested, lockLost,
   lockMove, lockPoint, lockPoll, lockResize, lockToggle, lockUp } from './pointer-lock.ts';
@@ -65,6 +67,8 @@ async function main(): Promise<void> {
   let shown: Uint32Array | null = null, shownVersion = -1;
   // этап 53, кусок 4: захват курсора (pointer-lock.ts — логика; здесь только события браузера)
   const lk = createPointerLock();
+  // этап 55: веб — вывод кадра холстом #out (WebGL, способ масштабирования; present.ts); классика — #screen как был
+  let pres: Presenter | null = null;
   const layout = () => {
     if (app.modeId === 'web') {
       // клиентская область без полосы прокрутки (подписи под кадром — ниже первого экрана); в полном экране — его элемент
@@ -79,6 +83,7 @@ async function main(): Promise<void> {
         img = ctx.createImageData(canvas.width, SCREEN_H);
         shown = null; shownVersion = -1;
       }
+      pres?.place();
     }
     state.dataset.frameW = String(app.frameWidth());
   };
@@ -88,6 +93,22 @@ async function main(): Promise<void> {
   const buttons = document.getElementById('page-buttons')!, fsBtn = document.getElementById('btn-fs')!, lockBtn = document.getElementById('btn-lock')!;
   const web = app.modeId === 'web';
   if (web) { game.after(buttons); buttons.hidden = false; }
+  // этап 55: способ — ?scale= (не сохраняется), иначе выбранный раньше (localStorage), иначе SCALE.method; список — в строке кнопок
+  if (web) {
+    const store = { get: () => { try { return localStorage.getItem(SCALE.storageKey); } catch { return null; } },
+      set: (v: string) => { try { localStorage.setItem(SCALE.storageKey, v); } catch { /* хранилища нет — выбор до перезагрузки */ } } };
+    const method = scaleMethodOf(location.search, store.get());
+    pres = createPresenter(game, canvas, method, new URLSearchParams(location.search).has(SCALE.softParam));
+    const sel = document.createElement('select');
+    sel.id = 'sel-scale';
+    for (const m of SCALE_METHODS) sel.add(new Option(SCALE.labels[m], m, false, m === method));
+    sel.addEventListener('change', () => {
+      if (!isScaleMethod(sel.value)) return;
+      pres!.setMethod(sel.value); store.set(sel.value);
+      sel.blur(); // клавиши — игре, не списку
+    });
+    buttons.append(' ', sel);
+  }
   // подпись кнопки захвата — по режиму (play.html — «выкл»); режим меняют кнопка и выход из полного экрана
   const syncButtons = () => { lockBtn.textContent = `Захват курсора: ${lk.wanted ? 'вкл' : 'выкл'}`; };
   const msNow = () => performance.now();
@@ -129,6 +150,9 @@ async function main(): Promise<void> {
     // этап 52: числа плавной прокрутки (web-mode.ts) при текущей «скорости прокрутки» партии — для e2e (режим — #state data-mode)
     // этап 53: логический кадр — ширина W и масштаб на странице k
     frame: () => ({ w: app.frameWidth(), k: fit.k }),
+    // этап 55: вывод — способ, путь (webgl / fallback / pixelated), буфер #out (физ. пикс.), dpr, место кадра; пиксели #out
+    scale: () => pres?.info() ?? null,
+    outPixels: () => { const px = pres?.read(); return px ? toB64(px) : null; },
     // этап 53, куски 3–4: полный экран (id элемента) и захват курсора (режим, захват, точка курсора игры)
     lock: () => ({ fullscreen: document.fullscreenElement?.id ?? null, locked: document.pointerLockElement === canvas, wanted: lk.wanted,
       byFs: lk.byFs, held: lk.locked, point: lockPoint(lk), pointer: { ...app.shell.pointer } }),
@@ -233,6 +257,7 @@ async function main(): Promise<void> {
       if (!shown || !samePixels(px, shown)) {
         frameToRgba(f, img.data);
         ctx.putImageData(img, 0, 0);
+        pres?.frame(img);
         if (!shown) shown = new Uint32Array(px.length);
         shown.set(px);
       }
