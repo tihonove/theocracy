@@ -163,16 +163,27 @@ describe('широкий Realm', () => {
     }
   }
 
-  it('нажатие по камню и полосам вне картинки отбрасывается (обе кнопки)', async () => {
+  it('нажатие по камню и щелям полос отбрасывается (обе кнопки)', async () => {
     const W = 1422, a = await realmAt(W), cx = centerShift(W); // число: W окна 2560×1080
     await renderWith(a, 'wide');
     const before = shellOf(a), log = a.log.length;
-    for (const [x, y] of [[0, 300], [cx - 1, 300], [cx + 800, 300], [W - 1, 300], [W - 1, 590], [0, 590]]) for (const button of [0, 2]) { // число: камень и нижняя полоса вне картинки
+    for (const [x, y] of [[0, 300], [cx - 1, 300], [cx + 800, 300], [W - 1, 300], [REALM_FILL.wide.bottom.cut + 100, 590], [REALM_FILL.wide.line.cut + 100, 573]]) for (const button of [0, 2]) { // число: камень; щели нижней полосы и линии
       a.input({ kind: 'down', x, y, button }); a.tick(0); a.input({ kind: 'up', x, y, button }); a.tick(0); await a.settled();
     }
     a.input({ kind: 'move', x: cx + 400, y: 300 }); a.tick(0); // число: курсор обратно
     expect(shellOf(a)).toBe(before);
     expect(a.log.length).toBe(log);
+  });
+
+  it('нижняя полоса и линия: левая часть (кнопка письма, текст подсказок) — на месте, правая — x − dx, щель — к разрезу', async () => {
+    const W = 1422, a = await realmAt(W), dx = W - 800, b = REALM_FILL.wide.bottom.cut; // число: W окна 2560×1080; картинка 800
+    await renderWith(a, 'wide');
+    for (const [x, y, want] of [[5, 590, 5], [300, 585, 300], [b - 1, 590, b - 1], [b + dx, 590, b], [799 + dx, 590, 799], [b + 50, 590, b]]) { // число: точки полосы
+      a.input({ kind: 'move', x, y }); a.tick(0);
+      expect(a.shell.pointer, `${x},${y}`).toEqual({ x: want, y });
+    }
+    a.input({ kind: 'move', x: centerShift(W) + 400, y: 570 }); a.tick(0); // число: строка над линией — карта, по центру
+    expect(a.shell.pointer).toEqual({ x: 400, y: 570 }); // число: то же
   });
 
   it('верхняя полоса: кнопки слева — по своей точке, правая часть — x − dx, щель между ними — ничего', async () => {

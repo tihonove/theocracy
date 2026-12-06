@@ -505,7 +505,7 @@ export class AppSession {
    *  (кадр оригинала: сдвиг 0, сырая точка уже в [0, 800) — как есть). */
   private toScreen(p: { x: number; y: number }): { x: number; y: number } {
     if (this.layer === 'province') return { x: p.x, y: p.y };
-    const sp = this.splitTop(p);
+    const sp = this.splitRow(p);
     if (sp) return { x: sp.x, y: sp.y };
     return { x: Math.min(SCREEN_W - 1, Math.max(0, p.x - centerShift(this.fw))), y: p.y };
   }
@@ -538,7 +538,7 @@ export class AppSession {
     this.relayer();
     const x = e.x - centerShift(this.fw);
     if (e.kind === 'down') {
-      if (this.layer === 'center' && (this.splitTop(e)?.dead ?? (x < 0 || x >= SCREEN_W))) { this.dropped.add(e.button); return; }
+      if (this.layer === 'center' && (this.splitRow(e)?.dead ?? (x < 0 || x >= SCREEN_W))) { this.dropped.add(e.button); return; }
       this.dropped.delete(e.button); // отпускание потерялось (вне окна) — новое нажатие на картинке снимает отметку
     }
     this.deliver({ ...e, ...this.toScreen(e) });
@@ -1350,22 +1350,26 @@ export class AppSession {
     return wf;
   }
 
-  /** Широкий Realm: точка окна в строках верхней полосы → точка игры (левая часть — как есть, правая — x − dx); щель между
-   *  ними — dead (нажатие отбрасывается, движение — к разрезу: там у ff.raw пустая выемка). Не широкий Realm / не полоса — null. */
-  private splitTop(p: { x: number; y: number }): { x: number; y: number; dead: boolean } | null {
+  /** Широкий Realm: точка окна в строках полос (верхней, линии и нижней) → точка игры (левая часть — как есть, правая — x − dx);
+   *  щель между ними — dead (нажатие отбрасывается, движение — к разрезу: там у полосы ровная выемка). Не широкий Realm / не
+   *  полоса — null. */
+  private splitRow(p: { x: number; y: number }): { x: number; y: number; dead: boolean } | null {
     if (this.layer !== 'center') return null;
     const wide = this.wideRealm(this.fw);
-    if (!wide || p.y >= wide.topH) return null;
+    const cut = wide && p.y >= 0 && p.y < wide.h ? wide.cuts[p.y] : -1;
+    if (cut < 0) return null;
     const dx = this.fw - SCREEN_W;
-    if (p.x < wide.cut) return { x: Math.max(0, p.x), y: p.y, dead: false };
-    if (p.x >= wide.cut + dx) return { x: Math.min(SCREEN_W - 1, p.x - dx), y: p.y, dead: false };
-    return { x: wide.cut, y: p.y, dead: true };
+    if (p.x < cut) return { x: Math.max(0, p.x), y: p.y, dead: false };
+    if (p.x >= cut + dx) return { x: Math.min(SCREEN_W - 1, p.x - dx), y: p.y, dead: false };
+    return { x: cut, y: p.y, dead: true };
   }
 
-  /** Этап 57: экран Realm и его окна (Info, Storage, Diplomacy, Trade, Settings, приказы, выход) — не титры, не конец партии,
-   *  не брифинг миссии поверх. */
+  /** Этап 57: экран Realm и его окна (Storage, Diplomacy, Trade, Settings, приказы, выход) — не титры, не конец партии,
+   *  не брифинг миссии поверх. Province Info (и из Realm, и из Transportation Panel) — картинка во весь экран 800×600 со своими
+   *  полосами и углами: она, как Province Info из провинции (этап 53), — по центру с чёрными полями. */
   private isRealmScreen(): boolean {
-    return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info;
+    const rp = this.shell.realmPanels;
+    return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info && rp?.info == null && rp?.tradeInfo == null;
   }
 
   /** Этап 53: окна поверх широкой провинции — «через черновик» (design.md §2): середина 800×600 широкого кадра — в this.frame,

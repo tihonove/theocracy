@@ -147,11 +147,15 @@ export const SCALE = {
  *  Столбцы ff.raw подобраны по увеличенной картинке (снимки спайка, work/57-realm-wide/dump/z-ff.raw-*): [0, 82) — завиток и
  *  стенка выемки (с 82 — рамка первой кнопки); [787, 800) — правый конец (за стеклом последнего кувшина 762…786 и завиток);
  *  ровная выемка — [296, 470) (за ней тень и фигура 482…); разрез — 474: после даты (DATE_AT.x 406 + «1419/07/04» мелким
- *  шрифтом), до фигуры и казны (548). Нижняя полоса и линия — как у широкой провинции (WIDE_CHROME). */
+ *  шрифтом), до фигуры и казны (548). */
 const REALM_WIDE = {
   top: { left: 82, right: 787, cut: 474, fill: { from: 296, to: 470, pingpong: true } }, // число: столбцы ff.raw (см. выше)
-  bottom: { cut: WIDE_CHROME.bottom.cut, fill: { from: WIDE_CHROME.bottom.from, to: WIDE_CHROME.bottom.to, pingpong: false } },
-  line: { cut: WIDE_CHROME.line.cut, fill: { from: WIDE_CHROME.line.from, to: WIDE_CHROME.line.to, pingpong: false } },
+  // нижняя полоса и линия над ней — разрез у начала правого орнамента fopanel3.raw (0x280, этап 53 design.md §5): левее —
+  // кнопка письма и окно текста подсказок (gomb + 0x96 … 0x96 + 0x1e0 = 630, view/province/msgbar.ts) — на месте, как у
+  // широкой провинции; щель — повтор ровного камня той же полосы (как WIDE_CHROME). Так фон полос под текстом — тот же, что
+  // у картинки 800 (перенос кадра ничего не теряет).
+  bottom: { cut: 0x280, fill: { from: WIDE_CHROME.bottom.from, to: WIDE_CHROME.bottom.to, pingpong: false } }, // число: столбец fopanel3.raw
+  line: { cut: 0x280 + WIDE_CHROME.line.cut - WIDE_CHROME.bottom.cut, fill: { from: WIDE_CHROME.line.from, to: WIDE_CHROME.line.to, pingpong: false } }, // число: dd2.raw — сдвинута на столбец, как у провинции
   // свет камня боков: средний цвет крайних 86 столбцов terkep.raw (до пергамента: справа он с 712) по строке, сглаженный по
   // ±40 строкам; эти же столбцы у краёв картинки — без её виньетки (к краю камень темнел вдвое)
   stone: { strip: 86, smooth: 40 }, // число: столбцы, строки — подбор по снимкам
