@@ -25,6 +25,11 @@ async function start(profile, label) {
   const page = ctx.pages()[0] ?? await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable');
+  // THROTTLE=<кбит/с>,<задержка мс> — сеть «как у человека» (CDP emulateNetworkConditions); без — localhost как есть
+  if (process.env.THROTTLE) {
+    const [kbps, lat] = process.env.THROTTLE.split(',').map(Number);
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: lat, downloadThroughput: kbps * 128, uploadThroughput: kbps * 128 });
+  }
   const reqs = new Map(); // requestId → {url, kind, phase, bytes, cache}
   let phase = 'menu';
   cdp.on('Network.requestWillBeSent', e => reqs.set(e.requestId, { url: e.request.url, kind: kindOf(e.request.url), phase, bytes: 0, cache: false }));
@@ -62,7 +67,7 @@ async function start(profile, label) {
     const net = xs.filter(r => !r.cache);
     return { req: xs.length, net: net.length, cached: xs.length - net.length, kb: Math.round(net.reduce((a, r) => a + (r.bytes || r.stream || 0), 0) / 1024) };
   };
-  const out = { label, base, ms: { menu: tMenu, provinceFromClick: tProv, provinceFromOpen: tProvAbs, realm: tRealm },
+  const out = { label, base, throttle: process.env.THROTTLE ?? null, ms: { menu: tMenu, provinceFromClick: tProv, provinceFromOpen: tProvAbs, realm: tRealm },
     menu: { game: sum('menu', 'game'), music: sum('menu', 'music'), other: sum('menu', 'other') },
     province: { game: sum('province', 'game'), music: sum('province', 'music') },
     realm: { game: sum('realm', 'game'), music: sum('realm', 'music') },

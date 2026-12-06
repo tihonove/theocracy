@@ -262,3 +262,36 @@ describe('локальная копия музыки', () => {
     await expect(m.source.read(2)).rejects.toThrow(/Нет дорожки музыки 2/);
   });
 });
+
+describe('манифесты с ETag (плагины дев-сервера и preview)', async () => {
+  const { sendManifest, etagOf } = await import('../src/platform/node/etag.ts');
+  const { gameFilesPlugin, GAME_URL } = await import('../src/platform/node/vite-plugin.ts');
+  class Res { statusCode = 200; headers: Record<string, string> = {}; body = ''; setHeader(k: string, v: string) { this.headers[k.toLowerCase()] = v; } end(b = '') { this.body = b; } }
+  type H = (req: { url?: string; headers?: Record<string, string> }, res: Res) => void;
+
+  it('ETag и no-cache; If-None-Match совпал — 304 без тела; другой — 200 с телом', () => {
+    const r = new Res();
+    sendManifest({ headers: {} } as never, r as never, 'abc', 'text/plain');
+    expect(r.headers.etag).toBe(etagOf('abc'));
+    expect(r.headers['cache-control']).toBe('no-cache');
+    expect([r.statusCode, r.body]).toEqual([200, 'abc']);
+    const r2 = new Res();
+    sendManifest({ headers: { 'if-none-match': etagOf('abc') } } as never, r2 as never, 'abc', 'text/plain');
+    expect([r2.statusCode, r2.body]).toEqual([304, '']);
+    const r3 = new Res();
+    sendManifest({ headers: { 'if-none-match': etagOf('old') } } as never, r3 as never, 'abc', 'text/plain');
+    expect([r3.statusCode, r3.body]).toEqual([200, 'abc']);
+  });
+
+  it('/game/manifest.sha256 плагина: повторный запрос с ETag — 304', () => {
+    const m = new Map<string, H>();
+    (gameFilesPlugin().configureServer as (s: unknown) => void)({ middlewares: { use: (p: string, h: H) => m.set(p, h) } });
+    const h = m.get(GAME_URL)!, r1 = new Res();
+    h({ url: '/manifest.sha256', headers: {} }, r1);
+    expect(r1.statusCode).toBe(200);
+    expect(r1.body.length).toBeGreaterThan(1000);
+    const r2 = new Res();
+    h({ url: '/manifest.sha256', headers: { 'if-none-match': r1.headers.etag } }, r2);
+    expect([r2.statusCode, r2.body]).toEqual([304, '']);
+  });
+});

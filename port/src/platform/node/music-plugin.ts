@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { mimeOf, MUSIC_MANIFEST_FILE, MUSIC_URL, type MusicManifestJson } from '../music.ts';
 import { musicDir, musicManifestPath } from './music-manifest.ts';
+import { sendManifest } from './etag.ts';
 
 /** Манифест для сервера: дорожки, чьи файлы лежат в каталоге музыки с размером из манифеста; ни одной — null. */
 export function servedMusicManifest(dir: string = musicDir(), path: string = musicManifestPath()): { text: string; files: Set<string> } | null {
@@ -25,11 +26,7 @@ export function musicHandler(dir: () => string = musicDir, path: () => string = 
   return (req, res) => {
     const url = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '');
     const m = servedMusicManifest(dir(), path());
-    if (url === MUSIC_MANIFEST_FILE && m) {
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(m.text);
-      return;
-    }
+    if (url === MUSIC_MANIFEST_FILE && m) { sendManifest(req, res, m.text, 'application/json; charset=utf-8'); return; } // этап 56: ETag → 304
     if (!m || !m.files.has(url)) { res.statusCode = 404; res.end(`нет музыки ${url}`); return; }
     const file = join(dir(), url), size = statSync(file).size;
     res.setHeader('Content-Type', mimeOf(url));

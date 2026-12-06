@@ -13,29 +13,27 @@ import { formatManifest, parseManifest, SERVER_MANIFEST } from '../files.ts';
 import { GAME_MANIFEST_FILE } from '../upload.ts';
 import { buildGameManifest } from './game-manifest.ts';
 import { gameDir, manifestPath } from './gamedir.ts';
+import { etagOf, sendManifest } from './etag.ts';
 
 export const GAME_URL = '/game/';
 
 export function gameFilesPlugin(): Plugin {
-  let cache: { text: string; paths: Set<string> } | undefined;
+  let cache: { text: string; paths: Set<string>; etag: string } | undefined;
   let userManifest: string | undefined;
   const load = () => {
     if (cache) return cache;
     const dir = gameDir();
     const all = existsSync(manifestPath()) ? parseManifest(readFileSync(manifestPath(), 'utf8')) : [];
     const have = all.filter(e => existsSync(join(dir, e.path)) && statSync(join(dir, e.path)).isFile());
-    cache = { text: formatManifest(have), paths: new Set(have.map(e => e.path)) };
+    const text = formatManifest(have);
+    cache = { text, paths: new Set(have.map(e => e.path)), etag: etagOf(text) };
     return cache;
   };
   const manifestJson = () => (userManifest ??= JSON.stringify(buildGameManifest()));
   const gameFiles: Connect.NextHandleFunction = (req, res) => {
     const url = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '');
     const m = load();
-    if (url === SERVER_MANIFEST) {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.end(m.text);
-      return;
-    }
+    if (url === SERVER_MANIFEST) { sendManifest(req, res, m.text, 'text/plain; charset=utf-8', m.etag); return; } // этап 56: ETag → 304
     if (!m.paths.has(url)) { res.statusCode = 404; res.end(`нет файла игры ${url}`); return; }
     res.setHeader('Content-Type', 'application/octet-stream');
     res.end(readFileSync(join(gameDir(), url)));
