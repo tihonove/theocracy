@@ -1,8 +1,10 @@
 # Замечание 25 — записи эталона и сверка порта
 
-Скрипт: `src/oracle25.py` (под `stages/0-oracle/out/lock`), разбор — `research-25.md`. Записи — `work/48-feedback-10/`
-(sha256 — `manifest-oracle25.sha256`), выжимки для теста — `port/tests/data/feedback-48-{store,nostore}.json`
-(`src/digest25.py`), тест — `port/tests/feedback-48-oracle.test.ts`.
+Скрипт: `src/oracle25.py setup | run store nostore | idle | orders | storecamp` (под `stages/0-oracle/out/lock`), разбор —
+`research-25.md`. Записи — `work/48-feedback-10/{store,nostore,idle,orders,storecamp}/` (sha256 — `manifest-oracle25.sha256`),
+выжимки для теста — `port/tests/data/feedback-48-{store,nostore,idle,orders,storecamp}.json` (`src/digest25.py <id>…`), тест —
+`port/tests/feedback-48-oracle.test.ts` (8 сценариев); сверка порта по полным записям — `src/port25.ts` (Realm),
+`port25-prov.ts` (store), `port25-idle.ts`, `port25-orders.ts`. Браузер мышью — `port/tests/e2e/feedback-48-game.spec.ts`.
 
 ## Подготовка (setup) — подмостки
 База — `work/10-realm/.../routes/R0.tsg` (этап 10): в городе 25 отряд 0 — погонщик 311 + 10 лам, вместимость 200.
@@ -41,7 +43,8 @@ Rest/Guard, `findRouteCounter := 0` (0x80a9409, FUN_080aa400 📖), и толь�
 - **Вход на сутки позже сохранения.** Окно сохранения у эталона снимает паузу: вход случился в сутки 518075, тест доводит
   Realm до них от `00-realm.tsg`.
 - **resTotal в сохранении** не пересчитан (эталон пишет 0 до первых суток) — сутки сохранения не сверяются.
-- Звено «г» в `store` не записалось (лагерь не принял рамку — `inside: null` в meta); есть в `nostore`.
+- Звено «г» в `store` не записалось (лагерь не принял рамку — `inside: null` в meta); есть в `nostore` и отдельной записью
+  `storecamp` (при складах).
 
 ## Порт до правки (проверено запуском `src/port25.ts` на разведочной базе)
 Весь склад отряда пропадал при входе: `countOut` брал груз ламы (0) вместо свободного места (`LAMA_LOAD`).
