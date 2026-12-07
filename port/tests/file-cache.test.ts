@@ -47,7 +47,7 @@ describe('локальная копия файлов игры', () => {
     expect(await readAll(s1.files)).toEqual({ 'data/a.txt': 'A', 'data/b.pic': 'BB', 'data/c.sdb': 'CCC' });
     await s1.cache.flush();
     expect(srv.bodies().sort()).toEqual(['data/a.txt', 'data/b.pic', 'data/c.sdb']);
-    expect(s1.cache.stats()).toMatchObject({ files: 3, bytes: 6, off: null, misses: 3, hits: 0 });
+    expect(s1.cache.stats()).toMatchObject({ files: 3, tracks: 0, bytes: 6, off: null, misses: 3, hits: 0 });
     expect(srv.opts[0]).toEqual({ cache: 'no-cache' }); // манифест — мимо HTTP-кэша
 
     srv.log.length = 0;
@@ -174,7 +174,7 @@ describe('локальная копия файлов игры', () => {
     await s1.cache.reset();
     expect(s1.cache.stats()).toMatchObject({ files: 0, bytes: 0 });
     expect(store.idx.size).toBe(0);
-    expect(localCopyLine(s1.cache.stats())).toBe('локальная копия: 0.0 МБ (0 файлов)');
+    expect(localCopyLine(s1.cache.stats())).toBe('локальная копия: 0.0 МБ (0 файлов игры, 0 дорожек)');
     srv.log.length = 0;
     await s1.files.read('data/b.pic'); await s1.cache.flush();
     expect(srv.bodies()).toEqual(['data/b.pic']);
@@ -248,7 +248,8 @@ describe('локальная копия музыки', () => {
     // read без копии в этой вкладке — тоже кладёт
     expect(await (await m2.source.read(2)).text()).toBe('T2');
     await c2.flush();
-    expect(c2.stats().files).toBe(2);
+    expect(c2.stats()).toMatchObject({ files: 2, tracks: 2 });
+    expect(localCopyLine(c2.stats())).toMatch(/^локальная копия: 0\.0 МБ \(0 файлов игры, 2 дорожек\)$/);
     const plain = await openMusic({ mode: 'server', base: 'http://h/music/', fetch: srv.fetch });
     expect((await plain.source.open(2)).url).toBe('http://h/music/track02.opus');
   });
@@ -260,5 +261,38 @@ describe('локальная копия музыки', () => {
     const m = await openMusic({ mode: 'server', base: 'http://h/music/', fetch: srv.fetch, cache: c });
     expect((await m.source.open(2)).url).toBe('http://h/music/track02.opus');
     await expect(m.source.read(2)).rejects.toThrow(/Нет дорожки музыки 2/);
+  });
+});
+
+describe('манифесты с ETag (плагины дев-сервера и preview)', async () => {
+  const { sendManifest, etagOf } = await import('../src/platform/node/etag.ts');
+  const { gameFilesPlugin, GAME_URL } = await import('../src/platform/node/vite-plugin.ts');
+  class Res { statusCode = 200; headers: Record<string, string> = {}; body = ''; setHeader(k: string, v: string) { this.headers[k.toLowerCase()] = v; } end(b = '') { this.body = b; } }
+  type H = (req: { url?: string; headers?: Record<string, string> }, res: Res) => void;
+
+  it('ETag и no-cache; If-None-Match совпал — 304 без тела; другой — 200 с телом', () => {
+    const r = new Res();
+    sendManifest({ headers: {} } as never, r as never, 'abc', 'text/plain');
+    expect(r.headers.etag).toBe(etagOf('abc'));
+    expect(r.headers['cache-control']).toBe('no-cache');
+    expect([r.statusCode, r.body]).toEqual([200, 'abc']);
+    const r2 = new Res();
+    sendManifest({ headers: { 'if-none-match': etagOf('abc') } } as never, r2 as never, 'abc', 'text/plain');
+    expect([r2.statusCode, r2.body]).toEqual([304, '']);
+    const r3 = new Res();
+    sendManifest({ headers: { 'if-none-match': etagOf('old') } } as never, r3 as never, 'abc', 'text/plain');
+    expect([r3.statusCode, r3.body]).toEqual([200, 'abc']);
+  });
+
+  it('/game/manifest.sha256 плагина: повторный запрос с ETag — 304', () => {
+    const m = new Map<string, H>();
+    (gameFilesPlugin().configureServer as (s: unknown) => void)({ middlewares: { use: (p: string, h: H) => m.set(p, h) } });
+    const h = m.get(GAME_URL)!, r1 = new Res();
+    h({ url: '/manifest.sha256', headers: {} }, r1);
+    expect(r1.statusCode).toBe(200);
+    expect(r1.body.length).toBeGreaterThan(1000);
+    const r2 = new Res();
+    h({ url: '/manifest.sha256', headers: { 'if-none-match': r1.headers.etag } }, r2);
+    expect([r2.statusCode, r2.body]).toEqual([304, '']);
   });
 });
