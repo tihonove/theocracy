@@ -233,6 +233,7 @@
   возникает, пока врагов не приведёт ИИ. Менеджеру спринта сообщено.
 
 ## Входящие
+- 2026-12-07, **этап 48** (замечание 25): (1) `combat/frame.ts manProcess` — vslot52 ламы в постройке зовёт шов `lamaUnload` (до Man_ProcessUserCommand), `combat/move.ts MoveCtx.lamaUnload`; коммит dc48d5c3. (2) **баг порта** `combat/orders.ts processUserCommand` case 5 («выйти»): у оригинала сначала `FUN_080aa7d0` → `Man_GoToWork(0)` (findRouteCounter := 0), потом выход — порт ждал таймер запроса пути, и выставленный из постройки сидел в ней лишние кадры; теперь как оригинал. ✅ эталон x25 orders (2584 кадра покадрово: ламы в стройке). Коммит — «Этап 48, 4.0: Man_ProcessUserCommand case 5…» (ветка stage/48-feedback-10). Первая часть `cMan_Lama::vslot52` (лама без командира → GoToWork) не перенесена — `stages/48-feedback-10/out/assumptions.md` №5.
 - 2026-12-06, **этап 47** (замечание 21, логово лам, баги порта): `combat/frame.ts` Rest — подчинённый (не командирская каста),
   командир в постройке: не лама/ягуар — сразу, лама — через «сесть» → Rest 0x10 — Man_CmdToBuilding(постройка командира)
   (LAB_080a51cd; было «вслед в здание — не сделано ❓»), 2ef0d3fa; шов `CombatModule.leaveOrder` (userCmd 5 в памяти и без

@@ -1,6 +1,6 @@
 # Допущения всех этапов — сводный список
 
-Собрано скриптом `stages/49-playthrough-3/src/gen-assumptions-all.ts` из `out/assumptions.md` этапов 5–55 — не править руками (раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; счётчики — число пометок в документе этапа. Документа нет у этапов: 42, 43, 44, 45, 46, 48.
+Собрано скриптом `stages/49-playthrough-3/src/gen-assumptions-all.ts` из `out/assumptions.md` этапов 5–55 — не править руками (раздел «Самое важное» — `src/assumptions-player.md`). Пометки: ✅ сверено в эталоне, 📖 только по коду, ❓ предположение; счётчики — число пометок в документе этапа. Документа нет у этапов: 42, 43, 44, 45, 46.
 
 ## Самое важное для играющего
 
@@ -91,7 +91,7 @@
 | [5-core](#этап-5-core) | [`stages/5-core/out/assumptions.md`](../../../stages/5-core/out/assumptions.md) | 150 | 44 | 26 |
 | [6-shell](#этап-6-shell) | [`stages/6-shell/out/assumptions.md`](../../../stages/6-shell/out/assumptions.md) | 99 | 8 | 16 |
 | [7-economy](#этап-7-economy) | [`stages/7-economy/out/assumptions.md`](../../../stages/7-economy/out/assumptions.md) | 129 | 54 | 42 |
-| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 156 | 44 | 43 |
+| [8-combat](#этап-8-combat) | [`stages/8-combat/out/assumptions.md`](../../../stages/8-combat/out/assumptions.md) | 155 | 44 | 43 |
 | [9-magic](#этап-9-magic) | [`stages/9-magic/out/assumptions.md`](../../../stages/9-magic/out/assumptions.md) | 190 | 92 | 115 |
 | [10-realm](#этап-10-realm) | [`stages/10-realm/out/assumptions.md`](../../../stages/10-realm/out/assumptions.md) | 52 | 9 | 6 |
 | [11-ai](#этап-11-ai) | [`stages/11-ai/out/assumptions.md`](../../../stages/11-ai/out/assumptions.md) | 31 | 6 | 8 |
@@ -126,6 +126,7 @@
 | [40-shell-tails-3](#этап-40-shell-tails-3) | [`stages/40-shell-tails-3/out/assumptions.md`](../../../stages/40-shell-tails-3/out/assumptions.md) | 22 | 12 | 7 |
 | [41-verify-tails](#этап-41-verify-tails) | [`stages/41-verify-tails/out/assumptions.md`](../../../stages/41-verify-tails/out/assumptions.md) | 31 | 25 | 23 |
 | [47-feedback-9](#этап-47-feedback-9) | [`stages/47-feedback-9/out/assumptions.md`](../../../stages/47-feedback-9/out/assumptions.md) | 7 | 3 | 10 |
+| [48-feedback-10](#этап-48-feedback-10) | [`stages/48-feedback-10/out/assumptions.md`](../../../stages/48-feedback-10/out/assumptions.md) | 7 | 4 | 2 |
 | [49-playthrough-3](#этап-49-playthrough-3) | [`stages/49-playthrough-3/out/assumptions.md`](../../../stages/49-playthrough-3/out/assumptions.md) | 8 | 1 | 4 |
 | [50-province-enter-2](#этап-50-province-enter-2) | [`stages/50-province-enter-2/out/assumptions.md`](../../../stages/50-province-enter-2/out/assumptions.md) | 15 | 28 | 16 |
 | [51-verify-tails-2](#этап-51-verify-tails-2) | [`stages/51-verify-tails-2/out/assumptions.md`](../../../stages/51-verify-tails-2/out/assumptions.md) | 47 | 28 | 22 |
@@ -133,7 +134,7 @@
 | [53-wide-screen](#этап-53-wide-screen) | [`stages/53-wide-screen/out/assumptions.md`](../../../stages/53-wide-screen/out/assumptions.md) | 15 | 0 | 0 |
 | [54-e2e-stable](#этап-54-e2e-stable) | [`stages/54-e2e-stable/out/assumptions.md`](../../../stages/54-e2e-stable/out/assumptions.md) | 5 | 6 | 1 |
 | [55-scale-filter](#этап-55-scale-filter) | [`stages/55-scale-filter/out/assumptions.md`](../../../stages/55-scale-filter/out/assumptions.md) | 5 | 0 | 0 |
-| **всего** | 45 документов | 1631 | 644 | 674 |
+| **всего** | 46 документов | 1637 | 648 | 676 |
 
 <a id="этап-5-core"></a>
 
@@ -1236,7 +1237,6 @@
 - `port/src/combat/orders.ts` — `*  клетки человека FUN_08151160 (need 1, через постройки) ❓, как до этапа 50. */`
 - `port/src/combat/orders.ts` — `/** Место выхода без шва экономики: первое свободное у клетки человека (FUN_08151160) ❓; места нет (−1, −1): так у вернувшихся`
 - `port/src/combat/orders.ts` — `*  1633) — от клетки постройки (3x + (~ly & 1), 3·ly), ly = y + h/2, как FUN_081ce810 ❓. */`
-- `port/src/combat/orders.ts` — `*  trunc(21·Rnd) кадров (приказ остаётся ❓); вышел и флаг (+0xad) — prov vslot 0xfc (cProvince::vslot61 0x81d41f0: снять с`
 - `port/src/combat/patrol.ts` — `*  строевой — vtable+0x48 (сброс боя строем ❓ — в порте нет), Man_GoToWork(0) → mode 8 (status 0xd, findRouteCounter 30). */`
 - `port/src/combat/patrol.ts` — `if (IS_LEADER_CASTE[m.caste]) for (const x of groupOf(c, m)?.members ?? []) { sx += x.x; sy += x.y; n++; } // флаг +0xf8 & 0x80 ❓ — не проверяется`
 - `port/src/combat/pickup.ts` — `// FUN_080a8120 (не больше 2), надеть — FUN_080a81f0 (класс предмета cMI_* +4 и маска касты vslot7). Пометки: ✅ / 📖 / ❓.`
@@ -4900,6 +4900,29 @@ FUN_08180230 и классов cVOTHHelpBar 1480, cVOInfWindow/F ~890, cVOLClub 
 | 12 | Состояния каталога: логово поставлено командой build и сразу готово (правка полей), «вошли», готовый погонщик и ламы — правка полей / объекты ядра | ❓ подмостки | `states/built/feedback-47.ts` | — (не правила игры) |
 | 13 | Кнопка «+» погонщика — (685, 271) | ✅ bdrv (нажата мышью у эталона) | e2e, `oracle21.py` | — |
 | 14 | Готовый погонщик в bdrv создан консолью эталона (`man lamadriver 0 1`); порт создаёт объект с тем же номером и клеткой | ❓ подмостки | `feedback-47-oracle.test.ts`, `port21-prov.ts` | — |
+
+<a id="этап-48-feedback-10"></a>
+
+## Этап 48-feedback-10
+
+Источник: [`stages/48-feedback-10/out/assumptions.md`](../../../stages/48-feedback-10/out/assumptions.md).
+
+### Этап 48 — допущения (замечание 25, груз отряда лам)
+
+Всё, что взято без подтверждения записью эталона (📖 только по коду, ❓ предположение), и известные несовпадения.
+Подтверждённое ✅ — в `research-25.md` и `scenarios.md`.
+
+| # | Что | Пометка | Где в порте | Чем снять |
+|---|---|---|---|---|
+| 1 | Вход отряда в чужую и нейтральную провинцию раскладывает груз так же, как в свою (тот же `FUN_0812d9e0`, другой путь входа) | 📖 (своя — ✅ store, nostore) | `realm/units.ts` `countOut` | запись входа отряда с грузом в чужую/нейтральную |
+| 2 | Лама в постройке-потребителе / производителе сдаёт ресурс, который та потребляет / производит (vslot18 / vslot19) | 📖 + юнит; в записи `orders` ветка не сработала (у лам, вошедших в Hut, дерева уже не было) | `economy/cargo.ts` `lamaUnload` | запись: гружёная деревом лама — в Hut |
+| 3 | Переполненная постройка (место < 0): сдать 0 — у оригинала ushort-перенос | ❓ | `economy/cargo.ts` `dropResource` | — (в игре не встречается: запас не больше предела) |
+| 4 | Картинка груза ламы (+0xb1) меняется без пересчёта длины анимации (FUN_0809bef0) | ❓ | `core/man.ts` `cargoShape` | покадровая запись кадра анимации ламы при сдаче |
+| 5 | Первая часть `cMan_Lama::vslot52` (лама без командира не в простое → `Man_GoToWork`) не портирована | 📖 не перенесено (вне замечания) | `combat/frame.ts` | этап боя / замечание о ламах без погонщика |
+| 6 | Кадр приказа: порт шлёт приказ на 9–10 кадров раньше записанного кадра щелчка (задержка ввода эталона дрожит на кадр) | ❓ подмостки сверки | `feedback-48-oracle.test.ts`, `digest25.py` `ORDER_LAG` / `ORDERS_LAG` | запись кадра нажатия кнопки мыши в эталоне |
+| 7 | ГСЧ в провинции: счётчик вызовов эталона на 1 больше с первого кадра, разница постоянна, поведение совпадает покадрово | ❓ не разобрано (вид/звук?) | — | трасса вызовов Rnd эталона в первом кадре провинции |
+| 8 | Подмостки записей: склад отряда — подмена памяти (+0xa4); «без складов» — +0xb9 = 1 (как консоль `delbld`) | ❓ подмостки | `oracle25.py` setup | — (не правила игры) |
+| 9 | Состояния каталога: погонщик и ламы — объекты ядра («консольные»), «без складов» — правка +0xb9; лама «у склада» — приказом из адреса лаборатории (расстановка при входе ставит всех из палатки на карту) | ❓ подмостки | `states/built/feedback-48.ts` | — (не правила игры) |
 
 <a id="этап-49-playthrough-3"></a>
 
