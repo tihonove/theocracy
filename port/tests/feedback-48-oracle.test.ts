@@ -7,6 +7,9 @@
 //          manToBuilding) → кадры: кто вошёл в склад, груз лам, запас склада — покадрово.
 //   Без приказов (idle, 4.0 — «рабы ходят к ламам?»): Load → вход → lastFrame кадров: груз лам, стройка, resTotal не меняются;
 //          рабы стройки не идут к ламам — их места по пробам совпадают.
+//   Приказы (orders): Load → вход → рамка + правый щелчок по стройке 629, затем по Hut 464 → кадры: здание, груз, картинка лам и
+//          погонщика, stock/need стройки — покадрово (лама в стройке сдаёт дерево; стройка выставляет её — выход в первом кадре
+//          приказа «выйти», Man_ProcessUserCommand case 5 — этап 48).
 //   Лагерь (nostore, звено «г»): люди палатки уходят отрядом (provinceLeave) → склад нового отряда.
 // Разбор — stages/48-feedback-10/out/research-25.md, сценарии — out/scenarios.md.
 import { describe, expect, it } from 'vitest';
@@ -37,6 +40,12 @@ const DIGESTS: Digest[] = readdirSync(DATA).filter(f => /^feedback-48-(store|nos
 type Idle = { id: string; home: number; hut: number; save: { file: string; sha256: string }; lastFrame: number; missing: number[];
   changes: [number, Record<string, number[]>, number[], number[], number, number[]][]; slaves: [number, Record<string, number[]>][] };
 const IDLE = JSON.parse(readFileSync(join(DATA, 'feedback-48-idle.json'), 'utf8')) as Idle;
+type Orders = { id: string; home: number; hut: number; save: { file: string; sha256: string }; lastFrame: number; missing: number[];
+  orders: { frame: number; target: number }[]; frames: [number, Record<string, number[]>, number[], number[]][] };
+const ORDERS = JSON.parse(readFileSync(join(DATA, 'feedback-48-orders.json'), 'utf8')) as Orders;
+type StoreCamp = { id: string; home: number; save: { file: string; sha256: string }; menBefore: Record<string, number[]>; campStore: number[]; campCap: number };
+const STORECAMP = JSON.parse(readFileSync(join(DATA, 'feedback-48-storecamp.json'), 'utf8')) as StoreCamp;
+const STORECAMP_STORES = [466, 467, 468, 470]; // число: склады провинции 25 (oracle25.py STORES)
 const NOWHERE = 0xffff; // число: x, y человека внутри постройки (эталон пишет −1 — s16)
 const SPEC = PLAY_MODULES.replace(',sound=original', ''); // все модули симуляции настоящие (ИИ и миссии тратят ГСЧ суток, как у эталона)
 const KEEP = new Set([28, 30]); // число: касты лама, погонщик — как снимок эталона (oracle25.snap)
@@ -194,4 +203,52 @@ describe('замечание 25: груз отряда лам при входе 
     expect(changes.length).toBe(1); // ничего не менялось с первого кадра
     expect(slaves).toEqual(IDLE.slaves);
   }, 300_000);
+
+  it.skipIf(!has(ORDERS.save))(`orders: отряд в стройку 629, затем в Hut 464 — ламы сдают недостающее дерево стройке, стройка выставляет их и они заходят снова; ${ORDERS.lastFrame} кадров ✅ покадрово`, async () => {
+    const saves = memoryStore();
+    await saves.putMany([[slotPath(0), bytesOf(ORDERS.save)]]);
+    const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY, saves);
+    const lb = app.lay.menu.buttons.find(b => b.id === 'load')!.rect;
+    click(app, { x: lb.x + 5, y: lb.y + 5 }); await app.settled(); // число: внутри кнопки
+    click(app, { x: app.lay.saveLoad.slots[0].x + 5, y: app.lay.saveLoad.slots[0].y + 5 }); await app.settled(); app.tick(0); // число: внутри слота
+    click(app, OWN_PROVINCE_AT, 2); await app.settled(); app.tick(0); // число: правая кнопка — вход
+    const P = () => app.game!.state.save.game.realm.provinces.items[ORDERS.home]!;
+    const skip = new Set(ORDERS.missing);
+    const got: Orders['frames'] = [];
+    let prev = '';
+    for (let f = 1; f <= ORDERS.lastFrame; f++) { // число: кадр 1 — первый кадр провинции
+      for (const o of ORDERS.orders) if (o.frame === f) {
+        const men = P().men[0]!.groups.filter(x => x.leader.caste === 30).flatMap(x => [x.leader, ...x.members]).filter(m => !m.building).map(m => m.index); // число: погонщик
+        app.game!.runner.send({ type: 'manSelect', tribe: 0, province: ORDERS.home, men } as never);
+        app.game!.runner.send({ type: 'manToBuilding', tribe: 0, province: ORDERS.home, men, building: o.target, flag: true } as never);
+      }
+      if (!skip.has(f)) {
+        const p = P(), h = p.buildings.find(b => b.index === ORDERS.hut)!;
+        const men: Record<string, number[]> = {};
+        eachMan(p, m => { if (KEEP.has(m.caste)) men[m.index] = [m.building, ...m.cargo, m.unkB1]; });
+        const v: [Record<string, number[]>, number[], number[]] = [men, h.stock.slice(), h.needLeft.slice()];
+        const k = JSON.stringify(v);
+        if (k !== prev) got.push([f, ...v]);
+        prev = k;
+      }
+      app.tick(FRAME);
+    }
+    expect(got).toEqual(ORDERS.frames);
+  }, 300_000);
+
+  it.skipIf(!has(STORECAMP.save))('storecamp: выход лагерем при складах — в складе нового отряда груз первой ламы, склады остального не получают ✅', () => {
+    const s = loadGame(bytesOf(STORECAMP.save));
+    const p = s.save.game.realm.provinces.items[STORECAMP.home]!;
+    const men: Record<string, number[]> = {};
+    eachMan(p, m => { if (KEEP.has(m.caste)) men[m.index] = m.cargo.slice(); });
+    expect(men).toEqual(STORECAMP.menBefore);
+    const stores = (q: Province) => Object.fromEntries(q.buildings.filter(b => STORECAMP_STORES.includes(b.index)).map(b => [b.index, b.stock.slice()]));
+    const stock0 = stores(p);
+    provinceLeave(s, STORECAMP.home, ctxOf(s));
+    const u = s.save.game.realm.realmUnits.items.filter(x => unitTribe(x) === 0).at(-1)!;
+    expect(Array.from({ length: RES }, (_, r) => storeGet(u, r))).toEqual(STORECAMP.campStore);
+    expect(u.fields[F.capacity]).toBe(STORECAMP.campCap);
+    expect(Object.keys(stock0).length).toBe(STORECAMP_STORES.length);
+    expect(stores(s.save.game.realm.provinces.items[STORECAMP.home]!)).toEqual(stock0);
+  });
 });
