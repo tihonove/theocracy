@@ -53,7 +53,7 @@ for (const V of WINDOWS) {
     page.on('pageerror', e => errors.push(String(e)));
     const { W } = V, cx = (W - 800) / 2, dx = W - 800; // число: половина добавки; добавка
     await page.setViewportSize({ width: V.vw, height: V.vh });
-    await page.goto('/play.html?mute&web');
+    await page.goto('/play.html?mute&web&realmfill=black'); // этап 57: этот спек — Realm с чёрными полями (широкий — wide-realm.spec.ts)
     const st = page.locator('#state');
     await expect(st).toHaveAttribute('data-screen', 'menu', { timeout: 60_000 });
 

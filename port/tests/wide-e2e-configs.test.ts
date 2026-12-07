@@ -10,6 +10,7 @@ import wide53 from '../playwright.wide53.config.ts';
 import perf53 from '../playwright.perf53.config.ts';
 import scale55 from '../playwright.scale55.config.ts';
 import perf55 from '../playwright.perf55.config.ts';
+import perf57 from '../playwright.perf57.config.ts';
 
 const DIR = join(__dirname, 'e2e');
 const specs = readdirSync(DIR).filter(f => f.endsWith('.spec.ts')).sort();
@@ -48,5 +49,12 @@ describe('конфиги playwright: широкие спеки — только 
     expect(picked(perf55)).toEqual(['scale55-perf.spec.ts']);
     for (const c of [scale55, wide53, perf53]) expect(picked(c)).not.toContain('scale55-perf.spec.ts');
     expect(picked(main, 'dev')).not.toContain('scale55-perf.spec.ts');
+  });
+  it('этап 57: perf57 — только замер Realm; широкий спек Realm (wide-realm) — в wide53, не в dev', () => {
+    expect(picked(perf57)).toEqual(['realm57-perf.spec.ts']);
+    for (const c of [wide53, perf53, perf55, scale55]) expect(picked(c)).not.toContain('realm57-perf.spec.ts');
+    expect(picked(main, 'dev')).not.toContain('realm57-perf.spec.ts');
+    expect(picked(wide53)).toContain('wide-realm.spec.ts');
+    expect(picked(main, 'dev')).not.toContain('wide-realm.spec.ts');
   });
 });

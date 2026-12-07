@@ -36,7 +36,20 @@ export interface RealmWideSpec {
 }
 
 /** Собранный широкий фон и всё, что нужно для переноса кадра 800. */
-export interface RealmWide { w: number; h: number; cx: number; cut: number; topH: number; bg: Frame; base: Frame }
+export interface RealmWide {
+  w: number; h: number; cx: number;
+  /** Разрез строки y кадра 800 (верхняя полоса, линия dd2, нижняя полоса): столбцы [0, cut) — на месте, [cut, 800) — + dx;
+   *  −1 — строка по центру (+ cx). */
+  cuts: Int32Array;
+  bg: Frame; base: Frame;
+  /** Зона замены кадра 800: 1 — широкий фон на месте пикселя не равен фону 800 (края карты без виньетки и перешитые швом,
+   *  украшения рамки у краёв окна, прозрачные точки линии dd2). */
+  zone: Uint8Array;
+  /** Место пикселя кадра 800 в широком кадре (wideDst). */
+  dst: Int32Array;
+  /** Перенос прошлого кадра (composeRealmWide): кадр 800, по которому собран out, и широкий кадр без курсора; null — не было. */
+  last: { px: Uint16Array; out: Uint16Array } | null;
+}
 
 /** Зеркальный повтор: 0,1,…,n−1,n−1,…,0,0,1,… */
 const pp = (d: number, n: number): number => { const m = d % (2 * n); return m < n ? m : 2 * n - 1 - m; }; // число: период — туда и обратно
@@ -67,9 +80,10 @@ export function topPieces(s: RealmWideSpec, w: number): Piece[] {
   return [[0, left, 0], [right, 800, right + dx], [left, cut, left], [cut, right, cut + dx]]; // число: ширина ff.raw
 }
 
-/** Куда в окне идёт столбец x кадра 800 строки y (верхняя полоса — разрезом, остальное — по центру). */
+/** Куда в окне идёт столбец x кадра 800 строки y (полосы — разрезом, остальное — по центру). */
 export function wideDst(m: RealmWide, x: number, y: number): number {
-  return y < m.topH ? (x < m.cut ? x : x + m.w - 800) : x + m.cx; // число: картинка 800
+  const c = m.cuts[y];
+  return c < 0 ? x + m.cx : x < c ? x : x + m.w - 800; // число: картинка 800
 }
 
 /** Фон Realm 800×h без живых частей (как его рисует realm.ts). */
@@ -123,35 +137,43 @@ export interface QuiltStone { overlap: number; maxSide: number; left: (d: number
 export function* quiltStoneSteps(res: Resources, s: RealmWideSpec): Generator<void, QuiltStone> {
   const map = res.image(REALM_MAP), q = s.quilt, W = map.width, H = map.height, O = q.params.overlap;
   const edge = flatEdge(map, s.stone.strip);
+  yield;
   const px = new Uint16Array(W * H);
   for (let i = 0; i < px.length; i++) px[i] = map.pal[map.pixels[i]];
+  yield;
   const P = fromRgb565(px, W, H);
+  yield;
   const mask = new Uint8Array(W * H);
   for (const r of q.sample) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) mask[y * W + x] = 1;
   yield;
   const low = yield* lowPassSteps(P, mask, q.params.blur);
-  const tex = texture(P, low, q.floor);
-  yield;
-  const sites = patchSites(mask, W, H, q.params.patch);
-  yield;
+  const tex = yield* texture(P, low, q.floor);
+  const sites = yield* patchSites(mask, W, H, q.params.patch);
   function* side(right: boolean): Generator<void, (d: number, r: number) => number> {
     // свет: средний цвет выровненного края (strip столбцов) по строке, сглаженный по строкам
     const T = [0, 1, 2].map(() => new Float64Array(H)); // число: 3 канала
-    for (let r = 0; r < H; r++) for (let i = 0; i < s.stone.strip; i++) {
-      const v = edge(right ? W - 1 - i : i, r);
-      T[0][r] += R(v) / s.stone.strip; T[1][r] += G(v) / s.stone.strip; T[2][r] += B(v) / s.stone.strip;
+    for (let r = 0; r < H; r++) {
+      for (let i = 0; i < s.stone.strip; i++) {
+        const v = edge(right ? W - 1 - i : i, r);
+        T[0][r] += R(v) / s.stone.strip; T[1][r] += G(v) / s.stone.strip; T[2][r] += B(v) / s.stone.strip;
+      }
+      if (r % 128 === 127) yield; // число: строк на шаг
     }
     const L = T.map(a => smoothArr(a, s.stone.smooth));
+    yield;
     const cw = q.maxSide + O, canvas = planes(cw, H), known = new Uint8Array(cw * H);
     for (let r = 0; r < H; r++) for (let j = 0; j < O; j++) { // настоящий камень у шва — фактурой
       const v = edge(right ? W - O + j : O - 1 - j, r), i = r * cw + j;
       canvas.c[0][i] = R(v) / Math.max(q.floor, L[0][r]); canvas.c[1][i] = G(v) / Math.max(q.floor, L[1][r]); canvas.c[2][i] = B(v) / Math.max(q.floor, L[2][r]);
       known[i] = 1;
     }
+    yield;
     yield* quiltSteps(tex, sites, canvas, known, { ...q.params, seed: q.params.seed + (right ? 1 : 0) }, !right); // левый бок — отражённый мир
     const out = new Uint16Array(cw * H);
-    for (let r = 0; r < H; r++) for (let j = 0; j < cw; j++) { const i = r * cw + j; out[i] = toRgb565(canvas.c[0][i] * L[0][r], canvas.c[1][i] * L[1][r], canvas.c[2][i] * L[2][r]); }
-    yield;
+    for (let r = 0; r < H; r++) {
+      for (let j = 0; j < cw; j++) { const i = r * cw + j; out[i] = toRgb565(canvas.c[0][i] * L[0][r], canvas.c[1][i] * L[1][r], canvas.c[2][i] * L[2][r]); }
+      if (r % 128 === 127) yield; // число: строк на шаг
+    }
     return (d, r) => out[r * cw + d + O];
   }
   const left = yield* side(false), right = yield* side(true);
@@ -165,6 +187,11 @@ export function buildQuiltStone(res: Resources, s: RealmWideSpec): QuiltStone | 
 
 /** Собрать широкий фон для ширины w (чётная, > 800) с камнем боков stone. null — картинок ещё нет. */
 export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: number, stone: QuiltStone): RealmWide | null {
+  return run(buildRealmWideSteps(res, s, w, h, stone));
+}
+
+/** То же кусками (сборка заранее между кадрами, session.ts): шаг — до 64 строк. */
+export function* buildRealmWideSteps(res: Resources, s: RealmWideSpec, w: number, h: number, stone: QuiltStone): Generator<void, RealmWide | null> {
   if (w <= 800 || !realmWideFiles().every(p => res.has(p))) return null; // число: картинка 800
   const cx = (w - 800) / 2, dx = w - 800, O = stone.overlap; // число: то же; половина — по центру
   const bg = createFrame(w, h), top = res.image(REALM_TOPBAR), map = res.image(REALM_MAP), bottom = res.image(REALM_BOTTOM);
@@ -175,6 +202,7 @@ export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: n
     for (let x = 0; x < w; x++) {
       bg.px[row + x] = x < cx + O ? stone.left(cx - 1 - x, r) : x >= cx + 800 - O ? stone.right(x - cx - 800, r) : edge(x - cx, r); // число: картинка 800
     }
+    if (r % 64 === 63) yield; // число: строк на шаг
   }
   putStrip(bg, top, 0, stripCols(w, topPieces(s, w), s.top.fill), false);
   const [f1, line, d1, d2] = MAP_FRAME;
@@ -184,20 +212,80 @@ export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: n
   const li = res.image(line.img);
   putStrip(bg, li, line.y, stripCols(w, [[0, s.line.cut, 0], [s.line.cut, li.width, s.line.cut + dx]], s.line.fill), true);
   putStrip(bg, bottom, h - bottom.height, stripCols(w, [[0, s.bottom.cut, 0], [s.bottom.cut, bottom.width, s.bottom.cut + dx]], s.bottom.fill), false);
-  return { w, h, cx, cut: s.top.cut, topH: top.height, bg, base: base800(res, h) };
+  const cuts = new Int32Array(h).fill(-1);
+  cuts.fill(s.top.cut, 0, top.height);
+  cuts.fill(s.line.cut, line.y, h - bottom.height);
+  cuts.fill(s.bottom.cut, h - bottom.height, h);
+  yield;
+  const base = base800(res, h), zone = new Uint8Array(800 * h); // число: картинка 800
+  const m: RealmWide = { w, h, cx, cuts, bg, base, zone, dst: new Int32Array(800 * h), last: null }; // число: то же
+  for (let y = 0; y < h; y++) for (let x = 0; x < 800; x++) { // число: то же
+    const i = y * 800 + x, d = y * w + wideDst(m, x, y); // число: то же
+    m.dst[i] = d; zone[i] = bg.px[d] !== base.px[i] ? 1 : 0;
+    if (x === 799 && y % 64 === 63) yield; // число: конец строки картинки; строк на шаг
+  }
+  return m;
 }
 
-/** Широкий кадр: фон, поверх — пиксели кадра 800, отличные от фона Realm 800 (живые части), каждый — на своё место окна. */
+/** Широкий кадр: фон, поверх — пиксели кадра 800, отличные от фона Realm 800 (живые части), каждый — на своё место окна.
+ *  Пиксель, равный фону 800, берётся из широкого фона: вне зоны замены (zone) фон тот же — ничего не теряется. В зоне замены
+ *  так заменяются родные края картинки; пиксель окна, по совпадению равный там фону, узнаётся по соседям: окно — сплошное,
+ *  его пиксель окружён пикселями, отличными от фона (не меньше nearOverlay из 8), а фон у края окна — нет. Проверка на всех
+ *  окнах Realm — tests/wide-realm-compose.test.ts.
+ *  Скорость: широкий кадр без курсора (m.last) хранится; следующий кадр пересчитывает только окрестности 3×3 пикселей кадра
+ *  800, которые сменились (решение пикселя зависит от него и его соседей) — курсор и подсветки стоят доли мс, а не весь
+ *  кадр. Результат тот же, что у полного пересчёта (тест). */
 export function composeRealmWide(wf: Frame, f: Frame, m: RealmWide): void {
-  wf.px.set(m.bg.px);
-  const w = wf.width, b = m.base.px;
-  for (let y = 0; y < f.height; y++) {
-    const row = y * f.width, out = y * w;
-    if (y < m.topH) {
-      for (let x = 0; x < f.width; x++) { const p = f.px[row + x]; if (p !== b[row + x]) wf.px[out + wideDst(m, x, y)] = p; }
-    } else {
-      const o = out + m.cx;
-      for (let x = 0; x < f.width; x++) { const p = f.px[row + x]; if (p !== b[row + x]) wf.px[o + x] = p; }
+  const b = m.base.px, fw = f.width, fh = f.height, px = f.px, z = m.zone, bg = m.bg.px, dst = m.dst;
+  const live = (i: number, x: number, y: number): boolean => { // пиксель окна в зоне замены, совпавший с фоном
+    let n = 0, miss = 0;
+    for (let yy = Math.max(0, y - 1); yy <= Math.min(fh - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(fw - 1, x + 1); xx++) {
+      const j = yy * fw + xx;
+      if (j === i) continue;
+      if (px[j] !== b[j]) { if (++n >= NEAR_OVERLAY) return true; } else if (++miss > 8 - NEAR_OVERLAY) return false; // число: соседей всего
     }
-  }
+    return false;
+  };
+  const full = (): void => {
+    const out = bg.slice();
+    for (let i = 0, y = 0; y < fh; y++) for (let x = 0; x < fw; x++, i++) {
+      const p = px[i];
+      if (p !== b[i] || (z[i] && live(i, x, y))) out[dst[i]] = p;
+    }
+    m.last = { px: px.slice(), out };
+  };
+  const last = m.last;
+  if (!last || last.px.length !== px.length || !changedOnly(px, last.px, last.out, (i, out) => {
+    const x = i % fw, y = (i - x) / fw;
+    for (let yy = Math.max(0, y - 1); yy <= Math.min(fh - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(fw - 1, x + 1); xx++) {
+      const j = yy * fw + xx, p = px[j];
+      if (j !== i && !z[j]) continue; // вне зоны решение соседа — только по нему самому
+      out[dst[j]] = p !== b[j] || (z[j] && live(j, xx, yy)) ? p : bg[dst[j]];
+    }
+  })) full();
+  wf.px.set(m.last!.out);
 }
+
+/** Пройти пиксели px, отличные от prev (сравнение по два пикселя), — redo(i, out) на каждый; затем prev = px. false — сменилось
+ *  больше восьмой части кадра (полный пересчёт дешевле; prev не тронут). */
+function changedOnly(px: Uint16Array, prev: Uint16Array, out: Uint16Array, redo: (i: number, out: Uint16Array) => void): boolean {
+  const most = px.length >> 3; // число: восьмая часть кадра
+  const even = (px.byteOffset & 3) === 0 && (prev.byteOffset & 3) === 0 && (px.length & 1) === 0; // число: выравнивание Uint32
+  const a = even ? new Uint32Array(px.buffer, px.byteOffset, px.length >> 1) : null, p = even ? new Uint32Array(prev.buffer, prev.byteOffset, prev.length >> 1) : null;
+  const list: number[] = [];
+  if (a && p) {
+    for (let k = 0; k < a.length; k++) if (a[k] !== p[k]) {
+      const i = k << 1;
+      if (px[i] !== prev[i]) list.push(i);
+      if (px[i + 1] !== prev[i + 1]) list.push(i + 1);
+      if (list.length > most) return false;
+    }
+  } else for (let i = 0; i < px.length; i++) if (px[i] !== prev[i]) { list.push(i); if (list.length > most) return false; }
+  for (const i of list) redo(i, out);
+  prev.set(px);
+  return true;
+}
+
+/** Пиксель в зоне замены, равный фону, — пиксель окна, если отличных от фона соседей (из 8) не меньше этого: у прямого края
+ *  окна у пикселя фона их 3, внутри окна — 8. */
+const NEAR_OVERLAY = 5; // число: соседей из 8 — больше края (3), меньше середины окна (8)

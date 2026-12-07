@@ -16,7 +16,7 @@ import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shel
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import { centerShift, fitWidth, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
-import { buildRealmWide, composeRealmWide, quiltStoneSteps, realmWideFiles, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
+import { buildRealmWide, buildRealmWideSteps, composeRealmWide, quiltStoneSteps, realmWideFiles, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
 import { REALM_MAP } from '../view/realm/map.ts';
 import { run } from '../view/realm/synth.ts';
 import {
@@ -181,8 +181,11 @@ export class AppSession {
    *  кадрами (quiltJob): первый кадр Realm его не ждёт; пока не готов — Realm с чёрными полями (как black). */
   private quiltStone: QuiltStone | null = null;
   private quiltJob: Generator<void, QuiltStone> | null = null;
-  /** Замер сборки камня: от начала до конца (мс), из них работа кусками (мс), кусков (страница, out/perf.md). */
-  quiltStats = { wallMs: 0, busyMs: 0, slices: 0 };
+  /** Сборка широкого фона Realm заранее (startRealmBg): ширина и шаги. */
+  private realmBgJob: { key: string; g: Generator<void, RealmWide | null> } | null = null;
+  /** Замер сборки камня: от начала до конца (мс), из них работа кусками (мс), кусков, самый долгий кусок (мс) — страница,
+   *  out/perf.md. */
+  quiltStats = { wallMs: 0, busyMs: 0, slices: 0, maxSliceMs: 0 };
   /** Кадр 800 рисуется без курсора (широкий Realm: курсор — в широкий кадр). */
   private skipPointer = false;
 
@@ -505,7 +508,7 @@ export class AppSession {
    *  (кадр оригинала: сдвиг 0, сырая точка уже в [0, 800) — как есть). */
   private toScreen(p: { x: number; y: number }): { x: number; y: number } {
     if (this.layer === 'province') return { x: p.x, y: p.y };
-    const sp = this.splitTop(p);
+    const sp = this.splitRow(p);
     if (sp) return { x: sp.x, y: sp.y };
     return { x: Math.min(SCREEN_W - 1, Math.max(0, p.x - centerShift(this.fw))), y: p.y };
   }
@@ -538,7 +541,7 @@ export class AppSession {
     this.relayer();
     const x = e.x - centerShift(this.fw);
     if (e.kind === 'down') {
-      if (this.layer === 'center' && (this.splitTop(e)?.dead ?? (x < 0 || x >= SCREEN_W))) { this.dropped.add(e.button); return; }
+      if (this.layer === 'center' && (this.splitRow(e)?.dead ?? (x < 0 || x >= SCREEN_W))) { this.dropped.add(e.button); return; }
       this.dropped.delete(e.button); // отпускание потерялось (вне окна) — новое нажатие на картинке снимает отметку
     }
     this.deliver({ ...e, ...this.toScreen(e) });
@@ -1274,6 +1277,7 @@ export class AppSession {
     const wf = this.wide;
     if (!wf) return this.paint(this.frame);
     this.startQuilt();
+    this.startRealmBg(wf.width);
     if (this.layoutOf() === 'province') return this.paint(wf);
     const wide = this.wideRealm(wf.width);
     if (wide) return this.renderWide(wf, wide);
@@ -1297,7 +1301,10 @@ export class AppSession {
     if (this.realmFill !== 'wide' || w === SCREEN_W || !this.isRealmScreen() || !this.quiltStone) return null;
     const key = `${w}`;
     if (this.realmWideBg?.key === key && this.realmWideBg.wide) return this.realmWideBg.wide;
-    const wide = buildRealmWide(this.res, REALM_FILL.wide, w, this.frame.height, this.quiltStone);
+    // фон обычно собран заранее (startRealmBg); не успел (Realm сразу после смены ширины) — достроить сейчас
+    const job = this.realmBgJob?.key === key ? this.realmBgJob : null;
+    this.realmBgJob = null;
+    const wide = job ? run(job.g) : buildRealmWide(this.res, REALM_FILL.wide, w, this.frame.height, this.quiltStone);
     if (!wide && this.realmWideBg?.key !== key) void this.res.load(realmWideFiles()).catch(() => {}); // догрузка — счётчик загрузок в ключе кадра перерисует
     this.realmWideBg = { key, wide };
     return wide;
@@ -1319,14 +1326,37 @@ export class AppSession {
         if (r.done) { this.quiltDone(r.value); break; }
         if (performance.now() >= end) break;
       }
-      this.quiltStats.busyMs += performance.now() - s0; this.quiltStats.slices++;
+      const d = performance.now() - s0;
+      this.quiltStats.busyMs += d; this.quiltStats.slices++; this.quiltStats.maxSliceMs = Math.max(this.quiltStats.maxSliceMs, d);
       if (this.quiltJob) setTimeout(slice, 0);
       else this.quiltStats.wallMs = performance.now() - t0;
     };
     setTimeout(slice, 0);
   }
 
-  private quiltDone(q: QuiltStone): void { this.quiltStone = q; this.quiltJob = null; this.realmWideBg = null; }
+  /** Широкий фон Realm для ширины w — заранее, как камень: кусками между кадрами, с любого экрана, как только камень готов
+   *  (первый кадр Realm его не ждёт). Новая ширина — сборка заново (прежняя брошена). */
+  private startRealmBg(w: number): void {
+    if (this.realmFill !== 'wide' || w === SCREEN_W || !this.quiltStone) return;
+    const key = `${w}`;
+    if ((this.realmWideBg?.key === key && this.realmWideBg.wide) || this.realmBgJob?.key === key) return;
+    if (!realmWideFiles().every(p => this.res.has(p))) { void this.res.load(realmWideFiles()).catch(() => {}); return; } // загрузятся — следующий кадр начнёт
+    const job = { key, g: buildRealmWideSteps(this.res, REALM_FILL.wide, w, this.frame.height, this.quiltStone) };
+    this.realmBgJob = job;
+    const slice = (): void => {
+      if (this.realmBgJob !== job) return; // брошена (другая ширина) или достроена сразу (wideRealm)
+      const end = performance.now() + REALM_FILL.build.sliceMs;
+      for (;;) {
+        const r = job.g.next();
+        if (r.done) { this.realmBgJob = null; this.realmWideBg = { key, wide: r.value }; return; }
+        if (performance.now() >= end) break;
+      }
+      setTimeout(slice, 0);
+    };
+    setTimeout(slice, 0);
+  }
+
+  private quiltDone(q: QuiltStone): void { this.quiltStone = q; this.quiltJob = null; this.realmWideBg = null; this.realmBgJob = null; }
 
   /** Камень боков готов (тесты; лаборатория): начатая сборка достраивается сразу, не начатая — начинается и достраивается. */
   async realmReady(): Promise<void> {
@@ -1350,22 +1380,26 @@ export class AppSession {
     return wf;
   }
 
-  /** Широкий Realm: точка окна в строках верхней полосы → точка игры (левая часть — как есть, правая — x − dx); щель между
-   *  ними — dead (нажатие отбрасывается, движение — к разрезу: там у ff.raw пустая выемка). Не широкий Realm / не полоса — null. */
-  private splitTop(p: { x: number; y: number }): { x: number; y: number; dead: boolean } | null {
+  /** Широкий Realm: точка окна в строках полос (верхней, линии и нижней) → точка игры (левая часть — как есть, правая — x − dx);
+   *  щель между ними — dead (нажатие отбрасывается, движение — к разрезу: там у полосы ровная выемка). Не широкий Realm / не
+   *  полоса — null. */
+  private splitRow(p: { x: number; y: number }): { x: number; y: number; dead: boolean } | null {
     if (this.layer !== 'center') return null;
     const wide = this.wideRealm(this.fw);
-    if (!wide || p.y >= wide.topH) return null;
+    const cut = wide && p.y >= 0 && p.y < wide.h ? wide.cuts[p.y] : -1;
+    if (cut < 0) return null;
     const dx = this.fw - SCREEN_W;
-    if (p.x < wide.cut) return { x: Math.max(0, p.x), y: p.y, dead: false };
-    if (p.x >= wide.cut + dx) return { x: Math.min(SCREEN_W - 1, p.x - dx), y: p.y, dead: false };
-    return { x: wide.cut, y: p.y, dead: true };
+    if (p.x < cut) return { x: Math.max(0, p.x), y: p.y, dead: false };
+    if (p.x >= cut + dx) return { x: Math.min(SCREEN_W - 1, p.x - dx), y: p.y, dead: false };
+    return { x: cut, y: p.y, dead: true };
   }
 
-  /** Этап 57: экран Realm и его окна (Info, Storage, Diplomacy, Trade, Settings, приказы, выход) — не титры, не конец партии,
-   *  не брифинг миссии поверх. */
+  /** Этап 57: экран Realm и его окна (Storage, Diplomacy, Trade, Settings, приказы, выход) — не титры, не конец партии,
+   *  не брифинг миссии поверх. Province Info (и из Realm, и из Transportation Panel) — картинка во весь экран 800×600 со своими
+   *  полосами и углами: она, как Province Info из провинции (этап 53), — по центру с чёрными полями. */
   private isRealmScreen(): boolean {
-    return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info;
+    const rp = this.shell.realmPanels;
+    return this.shell.screen === 'realm' && !this.credits && !this.gameOver && !this.missionWins.info && rp?.info == null && rp?.tradeInfo == null;
   }
 
   /** Этап 53: окна поверх широкой провинции — «через черновик» (design.md §2): середина 800×600 широкого кадра — в this.frame,

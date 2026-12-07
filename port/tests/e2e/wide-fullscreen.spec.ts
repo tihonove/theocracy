@@ -280,7 +280,7 @@ test('провинция под захватом: край кадра W − 1 п
   await page.mouse.down(); await page.mouse.up();
   await expect.poll(async () => (await lock(page)).locked).toBe(true);
   await settle(page);
-  await aim(page, 133 + 400, 300, 133); // число: середина картинки Realm (cx)
+  await aim(page, 133 + 400, 300, 0); // число: середина картинки Realm (cx); этап 57: захват на широком Realm — во всю ширину (от 0)
   await rel(page, -12, 12); // число: −10, +10 пикс. кадра
   expect((await lock(page)).point).toEqual({ x: 133 + 390, y: 310 }); // число: /k
   await expect(st).toHaveAttribute('data-screen', 'realm');
