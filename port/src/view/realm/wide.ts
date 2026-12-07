@@ -247,23 +247,35 @@ export function composeRealmWide(wf: Frame, f: Frame, m: RealmWide): void {
     m.last = { px: px.slice(), out };
   };
   const last = m.last;
-  if (!last || last.px.length !== px.length) full();
-  else {
-    const prev = last.px, out = last.out, most = px.length >> 3; // число: сменилось больше восьмой части — полный пересчёт дешевле
-    let n = 0;
-    for (let i = 0; i < px.length; i++) {
-      if (px[i] === prev[i]) continue;
-      if (++n > most) { full(); break; }
-      const x = i % fw, y = (i - x) / fw;
-      for (let yy = Math.max(0, y - 1); yy <= Math.min(fh - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(fw - 1, x + 1); xx++) {
-        const j = yy * fw + xx, p = px[j];
-        if (j !== i && !z[j]) continue; // вне зоны решение соседа — только по нему самому
-        out[dst[j]] = p !== b[j] || (z[j] && live(j, xx, yy)) ? p : bg[dst[j]];
-      }
+  if (!last || last.px.length !== px.length || !changedOnly(px, last.px, last.out, (i, out) => {
+    const x = i % fw, y = (i - x) / fw;
+    for (let yy = Math.max(0, y - 1); yy <= Math.min(fh - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(fw - 1, x + 1); xx++) {
+      const j = yy * fw + xx, p = px[j];
+      if (j !== i && !z[j]) continue; // вне зоны решение соседа — только по нему самому
+      out[dst[j]] = p !== b[j] || (z[j] && live(j, xx, yy)) ? p : bg[dst[j]];
     }
-    if (n <= most) prev.set(px);
-  }
+  })) full();
   wf.px.set(m.last!.out);
+}
+
+/** Пройти пиксели px, отличные от prev (сравнение по два пикселя), — redo(i, out) на каждый; затем prev = px. false — сменилось
+ *  больше восьмой части кадра (полный пересчёт дешевле; prev не тронут). */
+function changedOnly(px: Uint16Array, prev: Uint16Array, out: Uint16Array, redo: (i: number, out: Uint16Array) => void): boolean {
+  const most = px.length >> 3; // число: восьмая часть кадра
+  const even = (px.byteOffset & 3) === 0 && (prev.byteOffset & 3) === 0 && (px.length & 1) === 0; // число: выравнивание Uint32
+  const a = even ? new Uint32Array(px.buffer, px.byteOffset, px.length >> 1) : null, p = even ? new Uint32Array(prev.buffer, prev.byteOffset, prev.length >> 1) : null;
+  const list: number[] = [];
+  if (a && p) {
+    for (let k = 0; k < a.length; k++) if (a[k] !== p[k]) {
+      const i = k << 1;
+      if (px[i] !== prev[i]) list.push(i);
+      if (px[i + 1] !== prev[i + 1]) list.push(i + 1);
+      if (list.length > most) return false;
+    }
+  } else for (let i = 0; i < px.length; i++) if (px[i] !== prev[i]) { list.push(i); if (list.length > most) return false; }
+  for (const i of list) redo(i, out);
+  prev.set(px);
+  return true;
 }
 
 /** Пиксель в зоне замены, равный фону, — пиксель окна, если отличных от фона соседей (из 8) не меньше этого: у прямого края
