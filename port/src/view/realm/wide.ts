@@ -45,6 +45,10 @@ export interface RealmWide {
   /** Зона замены кадра 800: 1 — широкий фон на месте пикселя не равен фону 800 (края карты без виньетки и перешитые швом,
    *  украшения рамки у краёв окна, прозрачные точки линии dd2). */
   zone: Uint8Array;
+  /** Место пикселя кадра 800 в широком кадре (wideDst). */
+  dst: Int32Array;
+  /** Перенос прошлого кадра (composeRealmWide): кадр 800, по которому собран out, и широкий кадр без курсора; null — не было. */
+  last: { px: Uint16Array; out: Uint16Array } | null;
 }
 
 /** Зеркальный повтор: 0,1,…,n−1,n−1,…,0,0,1,… */
@@ -207,8 +211,11 @@ export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: n
   cuts.fill(s.line.cut, line.y, h - bottom.height);
   cuts.fill(s.bottom.cut, h - bottom.height, h);
   const base = base800(res, h), zone = new Uint8Array(800 * h); // число: картинка 800
-  const m = { w, h, cx, cuts, bg, base, zone };
-  for (let y = 0; y < h; y++) for (let x = 0; x < 800; x++) zone[y * 800 + x] = bg.px[y * w + wideDst(m, x, y)] !== base.px[y * 800 + x] ? 1 : 0; // число: то же
+  const m: RealmWide = { w, h, cx, cuts, bg, base, zone, dst: new Int32Array(800 * h), last: null }; // число: то же
+  for (let y = 0; y < h; y++) for (let x = 0; x < 800; x++) { // число: то же
+    const i = y * 800 + x, d = y * w + wideDst(m, x, y); // число: то же
+    m.dst[i] = d; zone[i] = bg.px[d] !== base.px[i] ? 1 : 0;
+  }
   return m;
 }
 
@@ -216,10 +223,12 @@ export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: n
  *  Пиксель, равный фону 800, берётся из широкого фона: вне зоны замены (zone) фон тот же — ничего не теряется. В зоне замены
  *  так заменяются родные края картинки; пиксель окна, по совпадению равный там фону, узнаётся по соседям: окно — сплошное,
  *  его пиксель окружён пикселями, отличными от фона (не меньше nearOverlay из 8), а фон у края окна — нет. Проверка на всех
- *  окнах Realm — tests/wide-realm-compose.test.ts. */
+ *  окнах Realm — tests/wide-realm-compose.test.ts.
+ *  Скорость: широкий кадр без курсора (m.last) хранится; следующий кадр пересчитывает только окрестности 3×3 пикселей кадра
+ *  800, которые сменились (решение пикселя зависит от него и его соседей) — курсор и подсветки стоят доли мс, а не весь
+ *  кадр. Результат тот же, что у полного пересчёта (тест). */
 export function composeRealmWide(wf: Frame, f: Frame, m: RealmWide): void {
-  wf.px.set(m.bg.px);
-  const w = wf.width, b = m.base.px, dx = w - f.width, fw = f.width, fh = f.height, px = f.px, z = m.zone;
+  const b = m.base.px, fw = f.width, fh = f.height, px = f.px, z = m.zone, bg = m.bg.px, dst = m.dst;
   const live = (i: number, x: number, y: number): boolean => { // пиксель окна в зоне замены, совпавший с фоном
     let n = 0, miss = 0;
     for (let yy = Math.max(0, y - 1); yy <= Math.min(fh - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(fw - 1, x + 1); xx++) {
@@ -229,14 +238,32 @@ export function composeRealmWide(wf: Frame, f: Frame, m: RealmWide): void {
     }
     return false;
   };
-  for (let y = 0; y < fh; y++) {
-    const row = y * fw, out = y * w, c = m.cuts[y];
-    const o0 = out + (c < 0 ? m.cx : 0), c0 = c < 0 ? fw : c, o1 = out + dx;
-    for (let x = 0; x < fw; x++) {
-      const i = row + x, p = px[i];
-      if (p !== b[i] || (z[i] && live(i, x, y))) wf.px[(x < c0 ? o0 : o1) + x] = p;
+  const full = (): void => {
+    const out = bg.slice();
+    for (let i = 0, y = 0; y < fh; y++) for (let x = 0; x < fw; x++, i++) {
+      const p = px[i];
+      if (p !== b[i] || (z[i] && live(i, x, y))) out[dst[i]] = p;
     }
+    m.last = { px: px.slice(), out };
+  };
+  const last = m.last;
+  if (!last || last.px.length !== px.length) full();
+  else {
+    const prev = last.px, out = last.out, most = px.length >> 3; // число: сменилось больше восьмой части — полный пересчёт дешевле
+    let n = 0;
+    for (let i = 0; i < px.length; i++) {
+      if (px[i] === prev[i]) continue;
+      if (++n > most) { full(); break; }
+      const x = i % fw, y = (i - x) / fw;
+      for (let yy = Math.max(0, y - 1); yy <= Math.min(fh - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(fw - 1, x + 1); xx++) {
+        const j = yy * fw + xx, p = px[j];
+        if (j !== i && !z[j]) continue; // вне зоны решение соседа — только по нему самому
+        out[dst[j]] = p !== b[j] || (z[j] && live(j, xx, yy)) ? p : bg[dst[j]];
+      }
+    }
+    if (n <= most) prev.set(px);
   }
+  wf.px.set(m.last!.out);
 }
 
 /** Пиксель в зоне замены, равный фону, — пиксель окна, если отличных от фона соседей (из 8) не меньше этого: у прямого края

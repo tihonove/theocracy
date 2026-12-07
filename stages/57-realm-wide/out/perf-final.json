@@ -1,0 +1,449 @@
+{
+ "tag": "final",
+ "date": "2026-12-07T00:13:35.077Z",
+ "cpus": 4,
+ "runs": 3,
+ "moves": 240,
+ "W1066": {
+  "window": "1920x1080",
+  "W": 1066,
+  "black": [
+   {
+    "load1": 2.84,
+    "firstRealm": {
+     "work": 81.8,
+     "render": 4.4
+    },
+    "quilt": null,
+    "frameMs": {
+     "n": 724,
+     "median": 2,
+     "p95": 5.5,
+     "max": 12.1
+    },
+    "frameOnRenderMs": {
+     "n": 393,
+     "median": 3.5,
+     "p95": 6.1,
+     "max": 12.1
+    },
+    "renderMs": {
+     "n": 393,
+     "median": 0.9,
+     "p95": 1.8,
+     "max": 4.7
+    },
+    "putImageDataMs": {
+     "n": 301,
+     "median": 0.3,
+     "p95": 0.6,
+     "max": 2.6
+    },
+    "renders": 393
+   },
+   {
+    "load1": 2.91,
+    "firstRealm": {
+     "work": 41.1,
+     "render": 0.8
+    },
+    "quilt": null,
+    "frameMs": {
+     "n": 720,
+     "median": 2.2,
+     "p95": 5.4,
+     "max": 12.3
+    },
+    "frameOnRenderMs": {
+     "n": 390,
+     "median": 3.8,
+     "p95": 5.8,
+     "max": 12.3
+    },
+    "renderMs": {
+     "n": 390,
+     "median": 1.2,
+     "p95": 1.8,
+     "max": 5.4
+    },
+    "putImageDataMs": {
+     "n": 295,
+     "median": 0.4,
+     "p95": 0.5,
+     "max": 0.8
+    },
+    "renders": 390
+   },
+   {
+    "load1": 2.72,
+    "firstRealm": {
+     "work": 41.8,
+     "render": 0.9
+    },
+    "quilt": null,
+    "frameMs": {
+     "n": 720,
+     "median": 2.2,
+     "p95": 5.3,
+     "max": 9.3
+    },
+    "frameOnRenderMs": {
+     "n": 390,
+     "median": 3.7,
+     "p95": 5.9,
+     "max": 9.3
+    },
+    "renderMs": {
+     "n": 390,
+     "median": 1.1,
+     "p95": 1.7,
+     "max": 4.2
+    },
+    "putImageDataMs": {
+     "n": 303,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 1
+    },
+    "renders": 390
+   }
+  ],
+  "wide": [
+   {
+    "load1": 3.07,
+    "firstRealm": {
+     "work": 48.3,
+     "render": 0.9
+    },
+    "quilt": {
+     "wallMs": 0,
+     "busyMs": 167.10000228881836,
+     "slices": 32,
+     "maxSliceMs": 9.90000057220459
+    },
+    "frameMs": {
+     "n": 749,
+     "median": 8.1,
+     "p95": 17.4,
+     "max": 24.8
+    },
+    "frameOnRenderMs": {
+     "n": 415,
+     "median": 11.9,
+     "p95": 17.9,
+     "max": 24.8
+    },
+    "renderMs": {
+     "n": 415,
+     "median": 9.6,
+     "p95": 14.5,
+     "max": 20.9
+    },
+    "putImageDataMs": {
+     "n": 311,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 1
+    },
+    "renders": 415
+   },
+   {
+    "load1": 2.77,
+    "firstRealm": {
+     "work": 54,
+     "render": 0.8
+    },
+    "quilt": {
+     "wallMs": 0,
+     "busyMs": 179.19999885559082,
+     "slices": 33,
+     "maxSliceMs": 9.399999618530273
+    },
+    "frameMs": {
+     "n": 722,
+     "median": 5.6,
+     "p95": 12.2,
+     "max": 23.5
+    },
+    "frameOnRenderMs": {
+     "n": 391,
+     "median": 8.2,
+     "p95": 13.1,
+     "max": 23.5
+    },
+    "renderMs": {
+     "n": 391,
+     "median": 6.1,
+     "p95": 9.3,
+     "max": 16.2
+    },
+    "putImageDataMs": {
+     "n": 302,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 0.8
+    },
+    "renders": 391
+   },
+   {
+    "load1": 2.92,
+    "firstRealm": {
+     "work": 54.6,
+     "render": 0.9
+    },
+    "quilt": {
+     "wallMs": 0,
+     "busyMs": 142.8000020980835,
+     "slices": 28,
+     "maxSliceMs": 9.899999618530273
+    },
+    "frameMs": {
+     "n": 732,
+     "median": 6,
+     "p95": 13.8,
+     "max": 22.8
+    },
+    "frameOnRenderMs": {
+     "n": 402,
+     "median": 9.2,
+     "p95": 15.5,
+     "max": 22.8
+    },
+    "renderMs": {
+     "n": 402,
+     "median": 6.7,
+     "p95": 11.5,
+     "max": 19.6
+    },
+    "putImageDataMs": {
+     "n": 310,
+     "median": 0.3,
+     "p95": 0.5,
+     "max": 2.2
+    },
+    "renders": 402
+   }
+  ]
+ },
+ "W1422": {
+  "window": "2560x1080",
+  "W": 1422,
+  "black": [
+   {
+    "load1": 2.93,
+    "firstRealm": {
+     "work": 52.4,
+     "render": 1.2
+    },
+    "quilt": null,
+    "frameMs": {
+     "n": 721,
+     "median": 2.5,
+     "p95": 6.7,
+     "max": 16.5
+    },
+    "frameOnRenderMs": {
+     "n": 390,
+     "median": 4.7,
+     "p95": 7.4,
+     "max": 16.5
+    },
+    "renderMs": {
+     "n": 390,
+     "median": 1.2,
+     "p95": 2,
+     "max": 7.7
+    },
+    "putImageDataMs": {
+     "n": 309,
+     "median": 0.5,
+     "p95": 0.7,
+     "max": 1.6
+    },
+    "renders": 390
+   },
+   {
+    "load1": 2.75,
+    "firstRealm": {
+     "work": 50.3,
+     "render": 1
+    },
+    "quilt": null,
+    "frameMs": {
+     "n": 723,
+     "median": 1.9,
+     "p95": 5.8,
+     "max": 10.6
+    },
+    "frameOnRenderMs": {
+     "n": 392,
+     "median": 3.7,
+     "p95": 6.5,
+     "max": 10.6
+    },
+    "renderMs": {
+     "n": 392,
+     "median": 0.9,
+     "p95": 1.6,
+     "max": 4.9
+    },
+    "putImageDataMs": {
+     "n": 297,
+     "median": 0.4,
+     "p95": 0.7,
+     "max": 2.6
+    },
+    "renders": 392
+   },
+   {
+    "load1": 2.64,
+    "firstRealm": {
+     "work": 79.4,
+     "render": 1.2
+    },
+    "quilt": null,
+    "frameMs": {
+     "n": 723,
+     "median": 2.2,
+     "p95": 6.5,
+     "max": 14.9
+    },
+    "frameOnRenderMs": {
+     "n": 391,
+     "median": 3.9,
+     "p95": 7.1,
+     "max": 14.9
+    },
+    "renderMs": {
+     "n": 391,
+     "median": 1,
+     "p95": 1.7,
+     "max": 4.6
+    },
+    "putImageDataMs": {
+     "n": 304,
+     "median": 0.4,
+     "p95": 0.6,
+     "max": 1.9
+    },
+    "renders": 391
+   }
+  ],
+  "wide": [
+   {
+    "load1": 2.94,
+    "firstRealm": {
+     "work": 50.7,
+     "render": 0.9
+    },
+    "quilt": {
+     "wallMs": 0,
+     "busyMs": 163.7000026702881,
+     "slices": 30,
+     "maxSliceMs": 8.5
+    },
+    "frameMs": {
+     "n": 723,
+     "median": 6.1,
+     "p95": 14.2,
+     "max": 22.7
+    },
+    "frameOnRenderMs": {
+     "n": 393,
+     "median": 9.9,
+     "p95": 15.3,
+     "max": 22.7
+    },
+    "renderMs": {
+     "n": 393,
+     "median": 6.7,
+     "p95": 10.5,
+     "max": 16.6
+    },
+    "putImageDataMs": {
+     "n": 313,
+     "median": 0.4,
+     "p95": 0.7,
+     "max": 3.5
+    },
+    "renders": 393
+   },
+   {
+    "load1": 2.55,
+    "firstRealm": {
+     "work": 44.9,
+     "render": 1.3
+    },
+    "quilt": {
+     "wallMs": 0,
+     "busyMs": 161.39999866485596,
+     "slices": 30,
+     "maxSliceMs": 15.09999942779541
+    },
+    "frameMs": {
+     "n": 727,
+     "median": 6.3,
+     "p95": 13.8,
+     "max": 22.5
+    },
+    "frameOnRenderMs": {
+     "n": 396,
+     "median": 9.9,
+     "p95": 14.5,
+     "max": 22.5
+    },
+    "renderMs": {
+     "n": 396,
+     "median": 6.8,
+     "p95": 10.6,
+     "max": 15.1
+    },
+    "putImageDataMs": {
+     "n": 308,
+     "median": 0.4,
+     "p95": 0.6,
+     "max": 2
+    },
+    "renders": 396
+   },
+   {
+    "load1": 2.93,
+    "firstRealm": {
+     "work": 49.7,
+     "render": 1
+    },
+    "quilt": {
+     "wallMs": 0,
+     "busyMs": 154.5,
+     "slices": 27,
+     "maxSliceMs": 12.100000381469727
+    },
+    "frameMs": {
+     "n": 722,
+     "median": 6.1,
+     "p95": 13.6,
+     "max": 20.3
+    },
+    "frameOnRenderMs": {
+     "n": 390,
+     "median": 10.1,
+     "p95": 14.4,
+     "max": 20.3
+    },
+    "renderMs": {
+     "n": 390,
+     "median": 6.7,
+     "p95": 9.7,
+     "max": 14.3
+    },
+    "putImageDataMs": {
+     "n": 310,
+     "median": 0.4,
+     "p95": 0.7,
+     "max": 3.8
+    },
+    "renders": 390
+   }
+  ]
+ }
+}
