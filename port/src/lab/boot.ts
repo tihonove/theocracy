@@ -108,6 +108,7 @@ function filesBar(el: HTMLElement, files: GameFiles, user?: UserFiles, local?: L
     const s = local.stats();
     line.textContent = localCopyLine(s);
     line.dataset.bytes = String(s.bytes); line.dataset.files = String(s.files);
+    line.dataset.gameFiles = String(s.files - s.tracks); line.dataset.tracks = String(s.tracks);
   };
   local.subscribe(show);
   show();
