@@ -1,0 +1,78 @@
+{
+ "dir": "work/57-realm-wide/e2e",
+ "by": "port/tests/e2e/wide-realm.spec.ts (npx playwright test -c playwright.wide53.config.ts wide-realm)",
+ "files": [
+  {
+   "path": "realm-1280x720.png",
+   "sha256": "10bdf5ea64d64fc508babae4e8c8011626203aa8e912de4ceaf6444f0537bdda"
+  },
+  {
+   "path": "realm-1920x1080.png",
+   "sha256": "4852905e6a26e52267323ed1e4a31cb0eb3545e33122f983a6984a8fd590a991"
+  },
+  {
+   "path": "realm-2560x1080.png",
+   "sha256": "d5b9abac03c7ccb5a636004bab948cc4bf2c5c43bba2e3392a48527193e8ee80"
+  },
+  {
+   "path": "realm-diplomacy-1280x720.png",
+   "sha256": "8538d4bf48de98d2df19c48a59ca5af1eaa0ed3a934ac842904e04bc6d1b2eae"
+  },
+  {
+   "path": "realm-diplomacy-1920x1080.png",
+   "sha256": "b5177ba7ff2e589546d961fe5efa096924550809f12038e94a20c028f358843f"
+  },
+  {
+   "path": "realm-diplomacy-2560x1080.png",
+   "sha256": "4d27ed6b436abf7f6d6d728491523cbdc29dc1f21f9e62583700f66d8bab5c9f"
+  },
+  {
+   "path": "realm-exit-1280x720.png",
+   "sha256": "443c3e70f77b5cf0d269bdd0572ac7edcc18a411be694a5c334f7c994b19fc4c"
+  },
+  {
+   "path": "realm-exit-1920x1080.png",
+   "sha256": "c5ff72191af6edb550aef6482d86278bcd96c3257189725c70b16a3ee8a28f67"
+  },
+  {
+   "path": "realm-exit-2560x1080.png",
+   "sha256": "756275b82ca5be83179513fd7cdac0ac19ee6aa42395e35fc93992876e94d721"
+  },
+  {
+   "path": "realm-hover-jewel-1280x720.png",
+   "sha256": "84defdf14ccc038033719dd17d1e57ca133ac75b9e57d79a38baac8f4ca84122"
+  },
+  {
+   "path": "realm-hover-jewel-1920x1080.png",
+   "sha256": "214f02f7388e4bbf6d645da684935a89a10101df684dfe361d13c4722a726aad"
+  },
+  {
+   "path": "realm-hover-jewel-2560x1080.png",
+   "sha256": "474e1d692e448df17ed9ae58f208c0a08de16b75096b6d270bbe46a0dee9da8f"
+  },
+  {
+   "path": "realm-info-1280x720.png",
+   "sha256": "eae786d3e7e9b22cc11aacf61c1d183f84a6aca034f3066a4f9e6ca84ad9105a"
+  },
+  {
+   "path": "realm-info-1920x1080.png",
+   "sha256": "f607d80dd163c25c48aac7979cbf5eeb60eb87366d222a769f14cea4a262078a"
+  },
+  {
+   "path": "realm-info-2560x1080.png",
+   "sha256": "a6474c301c4587e6fdd508a3eb3133f6da9656acc7a653235c0dd40035efb2cd"
+  },
+  {
+   "path": "realm-settings-1280x720.png",
+   "sha256": "083d27a5a0c9537f3e6053814196e8808e4143791105a13ba2aa41f4c96657b8"
+  },
+  {
+   "path": "realm-settings-1920x1080.png",
+   "sha256": "c4b33bb384e7abc7a4501d9fd20b61ff9035c611813679661d2b2851eec576c6"
+  },
+  {
+   "path": "realm-settings-2560x1080.png",
+   "sha256": "52af20c22c5958a7382ab4d62686bad32c5b844a746154ce4f67c8fd683d31b3"
+  }
+ ]
+}
