@@ -96,8 +96,51 @@ def digest_idle(name='idle'):
 
 
 HUT = 629
+ORDERS_LAG = 9        # orders: задержка ввода эталона, кадров (подбор по первой вошедшей ламе; store — 10: дрожит на кадр)
+PRODUCER_HIT = 464    # orders: щелчок по POS hut попал в соседнюю Hut 464 (журнал: Actual position TD(22,63)), не в 462
+
+
+def digest_orders(name='orders'):
+    """4.0, вторая запись: отряд правым щелчком в стройку 629, затем в Hut 464 — кадры изменений (лама: здание, груз, картинка;
+    стройка 629: stock, need)."""
+    d = WORK / name
+    meta = json.loads((d / 'meta.json').read_text())
+    ph = meta['phases'][0]
+    rows = [json.loads(l) for l in open(d / '01-prov.jsonl')]
+    rows = [r for r in rows if 1 <= r['f'] <= ph['lastFrame']]
+    seen = {r['f'] for r in rows}
+    frames, prev = [], None
+    for r in rows:
+        h = r['blds'][str(HUT)]
+        v = [{i: [m['building'], *m['cargo'], m['shape']] for i, m in r['men'].items() if m['caste'] in (28, 30)}, h['stock'], h['need']]
+        if v != prev:
+            frames.append([r['f'], *v])
+        prev = v
+    orders = []
+    for n in meta['notes']:
+        for k, v in n.items():
+            if isinstance(v, dict) and 'frame' in v:
+                orders.append({'frame': v['frame'] - ORDERS_LAG, 'target': PRODUCER_HIT if k == 'producerOrder' else v['target']})
+    out = {'id': name, 'home': meta['home'], 'hut': HUT, 'save': {'file': f'48-feedback-10/{name}/{ph["save"]}', 'sha256': sha(d / ph['save'])},
+           'lastFrame': ph['lastFrame'], 'missing': [f for f in range(1, ph['lastFrame'] + 1) if f not in seen], 'orders': orders, 'frames': frames}
+    p = OUT / f'feedback-48-{name}.json'
+    p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n')
+    print(p, p.stat().st_size, 'кадров-изменений', len(frames))
+
+
+def digest_storecamp(name='storecamp'):
+    """Звено «г» при складах: груз лам перед лагерем и склад нового отряда после выхода."""
+    d = WORK / name
+    meta = json.loads((d / 'meta.json').read_text())
+    ph = meta['phases'][0]
+    after = [u for u in ph['unitsAfter'] if u['tribe'] == 0 and u['cap']]
+    out = {'id': name, 'home': meta['home'], 'save': {'file': f'48-feedback-10/{name}/{ph["save"]}', 'sha256': sha(d / ph['save'])},
+           'menBefore': {i: v['cargo'] for i, v in ph['menBefore'].items()}, 'campStore': after[0]['store'], 'campCap': after[0]['cap']}
+    p = OUT / f'feedback-48-{name}.json'
+    p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n')
+    print(p, p.stat().st_size, 'склад отряда', out['campStore'])
 
 
 if __name__ == '__main__':
     for n in sys.argv[1:]:
-        digest_idle(n) if n == 'idle' else digest(n)
+        {'idle': digest_idle, 'orders': digest_orders, 'storecamp': digest_storecamp}.get(n, digest)(n)

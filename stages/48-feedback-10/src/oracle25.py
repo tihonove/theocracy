@@ -258,6 +258,104 @@ def idle(name='idle'):
         s.quit()
 
 
+PRODUCER = 462                  # Hut провинции 25 (производит дерево) — POS['hut'] вида 2
+ORDER_WAIT = 40                 # с: после приказа — ламы входят, сдают, выходят к погонщику
+
+
+def order_to(s, P, meta, target, xy, tag):
+    """Рамка вокруг отряда (ламы и погонщик на карте), правый щелчок по постройке target (проверка — имя в журнале)."""
+    name = blds(s.mem, P)[target]['name']
+    box = caravan_rect(s, P)
+    for dx, dy in ((0, 0), (4, 4), (-4, 4), (0, 8), (6, -4)):
+        x, y = xy[0] + dx, xy[1] + dy
+        s.mark()
+        s.live(f'move {x} {y}', 'sleep 0.3', f'rclick {x} {y}', 'sleep 0.3')
+        if name in s.since():
+            meta['notes'].append({tag: {'box': box, 'at': [x, y], 'frame': s.mem.frame(), 'target': target, 'name': name,
+                                        'log': [l for l in s.since().splitlines() if 'NAME' in l or 'Actual' in l]}})
+            return
+    raise RuntimeError(f'правый щелчок не по {name}')
+
+
+def orders(name='orders'):
+    """4.0, вторая запись: Load nostore/01-prov.tsg → вход → вид 2 → отряд правым щелчком в стройку 629 (ветка «стройка»
+    vslot52: дерево/камень — сколько недостаёт) → ORDER_WAIT с → отряд в Hut 462 (производит дерево — сдаёт дерево) →
+    ORDER_WAIT с. По кадрам — ламы, погонщик, рабы стройки, постройки 629 и 462."""
+    base = WORK / 'nostore' / '01-prov.tsg'
+    out = WORK / name
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    tmp = WORK / '_in' / name / 'save'
+    shutil.rmtree(tmp.parent, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    shutil.copyfile(base, tmp / 'save00.tsg')
+    shutil.copyfile(base, out / '00-prov.tsg')
+    s = Session(f'x25-{name}', saves=tmp)
+    meta = {'id': name, 'home': HOME, 'watch': [HUT, PRODUCER, *STORES], 'base': 'nostore/01-prov.tsg', 'phases': [], 'notes': []}
+    tr = None
+    try:
+        s.load(0)
+        P = provs(s.mem)[HOME]
+        s.pause()
+        rec = {'kind': 'prov', 'save': '00-prov.tsg'}
+        tr = Tracer(s, P, 'f', meta['watch'], castes=(25, 28, 30))
+        s.to_province()
+        rec['day'] = s.mem.day()
+        s.view2()
+        rec['enterFrame'] = s.mem.frame()
+        time.sleep(4)
+        order_to(s, P, meta, HUT, POS['newhut'], 'hutOrder')
+        time.sleep(ORDER_WAIT)
+        stop_check()
+        order_to(s, P, meta, PRODUCER, POS['hut'], 'producerOrder')
+        time.sleep(ORDER_WAIT)
+        rec['lastFrame'] = s.mem.frame()
+        s.shot('orders-end', park=(400, 560))
+    finally:
+        if tr:
+            rec['rows'] = tr.stop(out / '01-prov.jsonl')
+            meta['phases'].append(rec)
+            log(name, rec)
+        shutil.copyfile(s.dir / 'game.log', out / 'game.log')
+        (out / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str))
+        s.quit()
+
+
+def storecamp(name='storecamp'):
+    """Звено «г» при складах: Load store/01-prov.tsg → вход → лагерь, отряд в лагерь → Realm: склад нового отряда."""
+    base = WORK / 'store' / '01-prov.tsg'
+    out = WORK / name
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    tmp = WORK / '_in' / name / 'save'
+    shutil.rmtree(tmp.parent, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    shutil.copyfile(base, tmp / 'save00.tsg')
+    shutil.copyfile(base, out / '00-prov.tsg')
+    s = Session(f'x25-{name}', saves=tmp)
+    meta = {'id': name, 'home': HOME, 'base': 'store/01-prov.tsg', 'phases': [], 'notes': []}
+    try:
+        s.load(0)
+        P = provs(s.mem)[HOME]
+        s.pause()
+        rec = {'kind': 'prov', 'save': '00-prov.tsg'}
+        s.to_province()
+        rec['day'] = s.mem.day()
+        s.view2()
+        time.sleep(4)
+        rec['menBefore'] = {i: {k: v[k] for k in ('caste', 'cargo', 'building', 'leader')} for i, v in L.men_of(s.mem, P, (28, 30)).items()}
+        rec['camp'] = to_camp(s, P, meta)
+        s.to_realm()
+        s.pause()
+        rec['unitsAfter'] = units(s.mem)
+        meta['phases'].append(rec)
+        log(name, rec)
+        shutil.copyfile(s.dir / 'game.log', out / 'game.log')
+    finally:
+        (out / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str))
+        s.quit()
+
+
 def scenario(name):
     base, act = {'store': (BASE / 'e0.tsg', act_store), 'nostore': (BASE / 'e0-nostore.tsg', None)}[name]
     out = WORK / name
@@ -333,6 +431,10 @@ if __name__ == '__main__':
         setup()
     elif cmd == 'idle':
         idle()
+    elif cmd == 'orders':
+        orders()
+    elif cmd == 'storecamp':
+        storecamp()
     elif cmd == 'run':
         for n in sys.argv[2:]:
             scenario(n)

@@ -15,6 +15,11 @@ b3211801373c61351885a67cc37eeec22a2349181eea7b9b96b6242dc54e8505  work/48-feedba
 f009747d1ad41f2a6e3e10f5d09e080799f3d54e4529813cff3f270cec91ac50  work/48-feedback-10/nostore/end.tsg
 daf57b6a4ccf41cc29edd873ec9e5e23d3231f5a2cd9df213c8e76414311127a  work/48-feedback-10/nostore/game.log
 21a496d5aa655c8ddf8077f8163b519b8eda24c6fae4b2891f69ccc6e8b725d1  work/48-feedback-10/nostore/meta.json
+9a54758f89066c62ceaab5d4188c4b2a6767de00084680042766542cbff27215  work/48-feedback-10/orders/00-prov.tsg
+6c021e9e3dbb89abfae36e337c6d20f63ea585beb4e3624549cbf2e068ba4cfc  work/48-feedback-10/orders/01-prov.jsonl
+160585494ce032992fb0af6efc7b0ede99775c4fd7bac8fa34d83ff0c76ebd02  work/48-feedback-10/orders/game.log
+f9c8cc2662c0130f799e1f48cae3c40cefde0789f8b47e92e383a5ddc6825f60  work/48-feedback-10/orders/meta.json
+1082480380f16808b39078a3b7431d0d46a78cb147a97d871f9ad295c539e822  work/48-feedback-10/orders/port-01-prov.jsonl
 0134da7c92bc983e0a0d44a6e20a9b306bdeac7d3bb60f26ddef4dadeea5632f  work/48-feedback-10/store/00-realm.jsonl
 1bca7cd2f952415335086fd2cf0c2d2db4ed9866ad30598d6e0b94f6b5feb367  work/48-feedback-10/store/00-realm.tsg
 fb7db3414e18b5a166259fcfde49b62492e2a134b28a508d92b0671b169f5a5a  work/48-feedback-10/store/01-prov.jsonl
@@ -23,3 +28,6 @@ fb7db3414e18b5a166259fcfde49b62492e2a134b28a508d92b0671b169f5a5a  work/48-feedba
 5933839581056981b11377060f01c2bf9ea15f03d2f8df9f710551efb27870a6  work/48-feedback-10/store/game.log
 a3833ef0407f06030a9e056bf8a3dd7236cd3885930700c21b9235d51fd3acbe  work/48-feedback-10/store/meta.json
 c9cf8eb19b0a340342219f3e580565206b9b26db1fc54f7b62b70fb018314953  work/48-feedback-10/store/port-01-prov.jsonl
+2dba39daf7fd48412fa59d97792f94e3763ad4ef8abc452676f9e0b1602fb6c4  work/48-feedback-10/storecamp/00-prov.tsg
+8fc2411cb2c861a1ce9577ab76e326ff8e551d0bf0b177be31945ea59e7f2ef7  work/48-feedback-10/storecamp/game.log
+2dbaa994452d2758b3a89d600af0637be172f3fc8a07c61c2df1b35554a4de19  work/48-feedback-10/storecamp/meta.json
