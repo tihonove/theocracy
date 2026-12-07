@@ -7,7 +7,7 @@ import { centerShift, REALM_FILL } from '../src/app/web-mode.ts';
 import { AppSession } from '../src/app/session.ts';
 import { diskFiles } from '../src/platform/node/disk.ts';
 import { Resources } from '../src/view/resources.ts';
-import { buildQuiltStone, buildRealmWide, quiltStoneSteps, realmWideFiles, type QuiltStone } from '../src/view/realm/wide.ts';
+import { buildQuiltStone, buildRealmWide, buildRealmWideSteps, quiltStoneSteps, realmWideFiles, type QuiltStone, type RealmWide } from '../src/view/realm/wide.ts';
 import { rng } from '../src/view/realm/synth.ts';
 import type { Frame } from '../src/view/index.ts';
 
@@ -132,5 +132,39 @@ describe('сборка по шагам и в сессии', () => {
     expect(black).toBe(0);
     await a.realmReady();
     expect(side()).toBeGreaterThan(0);
+  });
+
+  it('широкий фон по шагам — тот же, что сразу', () => {
+    const g = buildRealmWideSteps(res, spec, 1066, 600, qs); // число: W; высота кадра
+    let n = 0, r = g.next();
+    for (; !r.done; r = g.next()) n++;
+    expect(n).toBeGreaterThan(5); // число: шагов
+    const a = r.value!, b = buildRealmWide(res, spec, 1066, 600, qs)!; // число: то же
+    expect(a.bg.px.join() === b.bg.px.join() && a.zone.join() === b.zone.join() && a.dst.join() === b.dst.join()).toBe(true);
+  });
+
+  it('сессия: широкий фон собирается заранее (с меню, после камня), кусками; смена ширины — заново; Realm до конца — достраивает сразу', async () => {
+    type In = { realmWideBg: { key: string; wide: RealmWide | null } | null; realmBgJob: { key: string } | null };
+    const a = await AppSession.open(diskFiles(), {}, {}, undefined, undefined, { mode: 'web' });
+    const s = a as unknown as In;
+    a.resize(1066); // число: W окна 1920×1080
+    a.realmFill = 'wide';
+    await a.res.load(realmWideFiles());
+    await a.realmReady();
+    a.render(); // меню: камень готов — начата сборка фона на 1066
+    expect(s.realmBgJob?.key).toBe('1066');
+    expect(s.realmWideBg).toBeNull();
+    for (let i = 0; i < 2000 && s.realmBgJob; i++) await new Promise(r => setTimeout(r, 1)); // число: ждать конца сборки
+    expect(s.realmWideBg?.key).toBe('1066');
+    expect(s.realmWideBg?.wide?.w).toBe(1066); // число: то же
+    // смена ширины: сборка заново; Realm сразу — достраивается в кадре, сборка снята
+    a.resize(1422); a.render(); // число: W окна 2560×1080
+    expect(s.realmBgJob?.key).toBe('1422');
+    (a.shell as { screen: string }).screen = 'realm'; // вид экрана Realm без партии — только для проверки фона
+    a.render();
+    expect(s.realmBgJob).toBeNull();
+    expect(s.realmWideBg?.wide?.w).toBe(1422); // число: то же
+    a.resize(1066); a.render(); // число: то же
+    expect(s.realmWideBg?.wide?.w).toBe(1066); // на Realm — сразу
   });
 });

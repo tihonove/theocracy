@@ -16,7 +16,7 @@ import { createShell, ghostCell, manSelectOf, provinceLayer, shellBoxFrame, shel
 import { mapPath, sceneMap, screenFiles, screenFromState, screenPeople, type ProvinceScreen } from '../view/province/index.ts';
 import { camWindow, entryCamera, playerEntryPoint, provBoundCam, provInputIdle, provinceBarRegions, type ProvinceCtx } from './province-input.ts';
 import { centerShift, fitWidth, MODES, REALM_FILL, WIDE_CHROME, type ModeId, type RealmFill, type ViewMode } from './web-mode.ts';
-import { buildRealmWide, composeRealmWide, quiltStoneSteps, realmWideFiles, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
+import { buildRealmWide, buildRealmWideSteps, composeRealmWide, quiltStoneSteps, realmWideFiles, type QuiltStone, type RealmWide } from '../view/realm/wide.ts';
 import { REALM_MAP } from '../view/realm/map.ts';
 import { run } from '../view/realm/synth.ts';
 import {
@@ -181,6 +181,8 @@ export class AppSession {
    *  кадрами (quiltJob): первый кадр Realm его не ждёт; пока не готов — Realm с чёрными полями (как black). */
   private quiltStone: QuiltStone | null = null;
   private quiltJob: Generator<void, QuiltStone> | null = null;
+  /** Сборка широкого фона Realm заранее (startRealmBg): ширина и шаги. */
+  private realmBgJob: { key: string; g: Generator<void, RealmWide | null> } | null = null;
   /** Замер сборки камня: от начала до конца (мс), из них работа кусками (мс), кусков, самый долгий кусок (мс) — страница,
    *  out/perf.md. */
   quiltStats = { wallMs: 0, busyMs: 0, slices: 0, maxSliceMs: 0 };
@@ -1275,6 +1277,7 @@ export class AppSession {
     const wf = this.wide;
     if (!wf) return this.paint(this.frame);
     this.startQuilt();
+    this.startRealmBg(wf.width);
     if (this.layoutOf() === 'province') return this.paint(wf);
     const wide = this.wideRealm(wf.width);
     if (wide) return this.renderWide(wf, wide);
@@ -1298,7 +1301,10 @@ export class AppSession {
     if (this.realmFill !== 'wide' || w === SCREEN_W || !this.isRealmScreen() || !this.quiltStone) return null;
     const key = `${w}`;
     if (this.realmWideBg?.key === key && this.realmWideBg.wide) return this.realmWideBg.wide;
-    const wide = buildRealmWide(this.res, REALM_FILL.wide, w, this.frame.height, this.quiltStone);
+    // фон обычно собран заранее (startRealmBg); не успел (Realm сразу после смены ширины) — достроить сейчас
+    const job = this.realmBgJob?.key === key ? this.realmBgJob : null;
+    this.realmBgJob = null;
+    const wide = job ? run(job.g) : buildRealmWide(this.res, REALM_FILL.wide, w, this.frame.height, this.quiltStone);
     if (!wide && this.realmWideBg?.key !== key) void this.res.load(realmWideFiles()).catch(() => {}); // догрузка — счётчик загрузок в ключе кадра перерисует
     this.realmWideBg = { key, wide };
     return wide;
@@ -1328,7 +1334,29 @@ export class AppSession {
     setTimeout(slice, 0);
   }
 
-  private quiltDone(q: QuiltStone): void { this.quiltStone = q; this.quiltJob = null; this.realmWideBg = null; }
+  /** Широкий фон Realm для ширины w — заранее, как камень: кусками между кадрами, с любого экрана, как только камень готов
+   *  (первый кадр Realm его не ждёт). Новая ширина — сборка заново (прежняя брошена). */
+  private startRealmBg(w: number): void {
+    if (this.realmFill !== 'wide' || w === SCREEN_W || !this.quiltStone) return;
+    const key = `${w}`;
+    if ((this.realmWideBg?.key === key && this.realmWideBg.wide) || this.realmBgJob?.key === key) return;
+    if (!realmWideFiles().every(p => this.res.has(p))) { void this.res.load(realmWideFiles()).catch(() => {}); return; } // загрузятся — следующий кадр начнёт
+    const job = { key, g: buildRealmWideSteps(this.res, REALM_FILL.wide, w, this.frame.height, this.quiltStone) };
+    this.realmBgJob = job;
+    const slice = (): void => {
+      if (this.realmBgJob !== job) return; // брошена (другая ширина) или достроена сразу (wideRealm)
+      const end = performance.now() + REALM_FILL.build.sliceMs;
+      for (;;) {
+        const r = job.g.next();
+        if (r.done) { this.realmBgJob = null; this.realmWideBg = { key, wide: r.value }; return; }
+        if (performance.now() >= end) break;
+      }
+      setTimeout(slice, 0);
+    };
+    setTimeout(slice, 0);
+  }
+
+  private quiltDone(q: QuiltStone): void { this.quiltStone = q; this.quiltJob = null; this.realmWideBg = null; this.realmBgJob = null; }
 
   /** Камень боков готов (тесты; лаборатория): начатая сборка достраивается сразу, не начатая — начинается и достраивается. */
   async realmReady(): Promise<void> {

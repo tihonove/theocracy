@@ -187,6 +187,11 @@ export function buildQuiltStone(res: Resources, s: RealmWideSpec): QuiltStone | 
 
 /** Собрать широкий фон для ширины w (чётная, > 800) с камнем боков stone. null — картинок ещё нет. */
 export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: number, stone: QuiltStone): RealmWide | null {
+  return run(buildRealmWideSteps(res, s, w, h, stone));
+}
+
+/** То же кусками (сборка заранее между кадрами, session.ts): шаг — до 64 строк. */
+export function* buildRealmWideSteps(res: Resources, s: RealmWideSpec, w: number, h: number, stone: QuiltStone): Generator<void, RealmWide | null> {
   if (w <= 800 || !realmWideFiles().every(p => res.has(p))) return null; // число: картинка 800
   const cx = (w - 800) / 2, dx = w - 800, O = stone.overlap; // число: то же; половина — по центру
   const bg = createFrame(w, h), top = res.image(REALM_TOPBAR), map = res.image(REALM_MAP), bottom = res.image(REALM_BOTTOM);
@@ -197,6 +202,7 @@ export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: n
     for (let x = 0; x < w; x++) {
       bg.px[row + x] = x < cx + O ? stone.left(cx - 1 - x, r) : x >= cx + 800 - O ? stone.right(x - cx - 800, r) : edge(x - cx, r); // число: картинка 800
     }
+    if (r % 64 === 63) yield; // число: строк на шаг
   }
   putStrip(bg, top, 0, stripCols(w, topPieces(s, w), s.top.fill), false);
   const [f1, line, d1, d2] = MAP_FRAME;
@@ -210,11 +216,13 @@ export function buildRealmWide(res: Resources, s: RealmWideSpec, w: number, h: n
   cuts.fill(s.top.cut, 0, top.height);
   cuts.fill(s.line.cut, line.y, h - bottom.height);
   cuts.fill(s.bottom.cut, h - bottom.height, h);
+  yield;
   const base = base800(res, h), zone = new Uint8Array(800 * h); // число: картинка 800
   const m: RealmWide = { w, h, cx, cuts, bg, base, zone, dst: new Int32Array(800 * h), last: null }; // число: то же
   for (let y = 0; y < h; y++) for (let x = 0; x < 800; x++) { // число: то же
     const i = y * 800 + x, d = y * w + wideDst(m, x, y); // число: то же
     m.dst[i] = d; zone[i] = bg.px[d] !== base.px[i] ? 1 : 0;
+    if (x === 799 && y % 64 === 63) yield; // число: конец строки картинки; строк на шаг
   }
   return m;
 }
