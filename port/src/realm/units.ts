@@ -5,8 +5,8 @@
 //   дороги Road_MoveUnits 0x8129870, Road_SetUnitPos 0x8129720, FUN_08129580, cRoad::AddNewUnit FUN_081295f0, Town_UnitArrives
 //   0x8128b00, стоянка в городе FUN_081287c0 / FUN_08128830; гибель отряда FUN_0812d740 (люди — в провинцию 0).
 
-import { rndScaled, type GameState, type Man, type ManList, type Params, type RealmUnit, type SimContext } from '../core/index.ts';
-import { capacityOf, C, DIET, dietOf, loadOf } from './castes.ts';
+import { cargoShape, rndScaled, type GameState, type Man, type ManList, type Params, type RealmUnit, type SimContext } from '../core/index.ts';
+import { capacityOf, C, DIET, dietOf, freeLoadOf } from './castes.ts';
 import { isSelfOrAllied } from './diplomacy.ts';
 import {
   alive, CARGO_RESOURCES, CMD, F, newCmd, removeUnitAt, RF, roadPoint, roadPoints, ROUTE, storeFree, storeGet, storePut, storeTake,
@@ -44,18 +44,21 @@ export function countIn(u: RealmUnit, m: Man, p: Params): void {
   u.unkC4 = u.fields[F.capacity];
   if (m.casteField === C.trader) u.fields[F.traders]++;
   for (let r = 0; r < CARGO_RESOURCES; r++) { storePut(u, r, m.cargo[r]); m.cargo[r] = 0; }
+  cargoShape(m); // Man_SubResource → vslot3 (этап 48)
   recount(u, p);
 }
 
-/** FUN_0812d9e0 — человек вышел из отряда (или умер): едок −1; если груз человека (vslot5) больше свободного — берёт
- *  обратно случайные ресурсы (Rnd·6) по одному; торговец −1; вместимость −= vslot4 📖. */
+/** FUN_0812d9e0 — человек вышел из отряда (или умер): едок −1; излишек = свободное место человека (vslot5: у ламы
+ *  LAMA_LOAD − груз) − свободно в складе отряда (FUN_080b8150); пока излишек > 0 и склад не пуст — случайный ресурс
+ *  (Rnd·6) по одному со склада на человека (FUN_080b8240 / Man_AddResource); торговец −1; вместимость −= vslot4 📖 ✅ x25
+ *  (этап 48: вход отряда 10 лам со складом 180 — первая лама пустая, у остальных по 20 вперемешку). */
 export function countOut(u: RealmUnit, m: Man, p: Params, ctx: SimContext): void {
   const d = dietOf(m);
   if (d === DIET.meat) u.fields[F.meatEaters]--; else if (d === DIET.corn) u.fields[F.cornEaters]--; else u.fields[F.bothEaters]--;
-  let excess = (loadOf(m) - storeFree(u)) << SHORT_SHIFT >> SHORT_SHIFT; // short
+  let excess = (freeLoadOf(m, p) - storeFree(u)) << SHORT_SHIFT >> SHORT_SHIFT; // short
   while (excess > 0 && storeUsed(u) !== 0) {
     const r = rndScaled(ctx.rng, CARGO_RESOURCES);
-    if (loadOf(m) !== 0 && storeTake(u, r, 1) !== 0) { excess--; m.cargo[r]++; }
+    if (freeLoadOf(m, p) !== 0 && storeTake(u, r, 1) !== 0) { excess--; m.cargo[r]++; cargoShape(m); } // Man_AddResource → vslot3
   }
   if (m.casteField === C.trader) u.fields[F.traders]--;
   u.fields[F.capacity] -= capacityOf(m, p);

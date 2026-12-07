@@ -176,6 +176,7 @@
 - `port/src/core/placemen.ts` — `* (DAT_084c9320). Нет — null (оригинал: (−1, −1), «VOID_POS»). Тип клетки — модель порта (байт карты под ней) ❓. 📖`
 - `port/src/core/placemen.ts` — `// тип клетки людей ❓ (шапка) = байт [0] клетки карты под ней`
 - `port/src/core/placemen.ts` — `if (!st) return null; // у оригинала кольца не кончаются (в провинции такого не бывает) ❓`
+- `port/src/economy/cargo.ts` — `if (room < k) k = Math.max(0, room); // ❓ переполненная постройка (room < 0): у оригинала — ushort-перенос, не воспроизводим`
 - `port/src/economy/commands.ts` — `*  дворец — торговец (cBld_Bossbld: SetEducatedType(0x20)) 📖; логова и пирамиды — их единственная каста ❓. */`
 - `port/src/economy/commands.ts` — `b.pyramid = { unk230: 0, victimsLeft: new Array<number>(CASTE_COUNT).fill(0), manaPerVictim: new Array<number>(CASTE_COUNT).fill(0), tail: [0, 0, 0] }; // поля пирамиды — модуль магии ❓`
 - `port/src/economy/commands.ts` — `*  порядку списка одиночек ❓ (кого берёт стрелка панели — не разбирали). Мастер вытесняет раба (AssignMan) 📖 ✅ L9, L10. */`

@@ -78,6 +78,10 @@ export interface SimContext {
    *  направление места | 1), во время перебора. Для cProvince::LeaveBuilding vslot36 в реальном режиме (модуль боя; этап 50).
    *  Нет — модуль боя ищет место сам (первое свободное у клетки человека). */
   readonly leavingPos?: (s: GameState, province: number, b: Building, m: Man, push?: (at: ManCell, dir: number) => void) => ManCell | null;
+  /** cMan_Lama::vslot52 0x8240240, часть «лама в постройке» (шов экономики EconomyModule.lamaUnload, этап 48): груз ламы `m`
+   *  в постройку `b` (склад, потребитель/производитель ресурса, стройка — дерево и камень). Зовёт модуль боя из кадра
+   *  человека (cMan::Process, до Man_ProcessUserCommand). Нет — груз остаётся на ламе. */
+  readonly lamaUnload?: (m: Man, b: Building) => void;
 }
 
 /** Клетка людей. */
@@ -349,6 +353,8 @@ export interface EconomyModule extends SimModule {
   addMan?(s: GameState, province: number, b: Building, m: Man, ctx: SimContext): boolean;
   /** cBuilding::GetLeavingPos FUN_081b4360 (места выхода типа постройки; см. SimContext.leavingPos). Нет — модуль боя ищет сам. */
   leavingPos?(s: GameState, province: number, b: Building, m: Man, ctx: SimContext, push?: (at: ManCell, dir: number) => void): ManCell | null;
+  /** cMan_Lama::vslot52 — лама в постройке сдаёт груз (SimContext.lamaUnload). Нет — шва нет. Этап 48. */
+  lamaUnload?(m: Man, b: Building, ctx: SimContext): void;
   /** Состояние принято прогоном (createRunner — загрузка, новая партия): поля, которые конструкторы-из-потока оригинала
    *  берут из selap.txt, а не из файла (вместимость складов +0xae — Store1_InitCommon 0x82dc480 ✅ B2). Нет — ничего. */
   loaded?(s: GameState, params: Params): void;

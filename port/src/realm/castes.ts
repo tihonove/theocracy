@@ -40,5 +40,7 @@ export const dietOf = (m: Man): number => (m.casteField === C.lama ? DIET.corn :
 
 /** Вместимость (vslot4, +0x18): лама — LAMA_LOAD, остальные 0 (cMan_Lama::Capacity 0x8240cf0) 📖. */
 export const capacityOf = (m: Man, p: Params): number => (m.casteField === C.lama ? p.LAMA_LOAD : 0);
-/** Груз (vslot5, +0x1c): лама — Σ cargo (7 ресурсов), остальные 0 (cMan_Lama 0x8240d00 рядом) 📖. */
-export const loadOf = (m: Man): number => (m.casteField === C.lama ? m.cargo.reduce((a, x) => a + x, 0) : 0);
+/** Свободное место (vslot5, +0x1c): лама — LAMA_LOAD − Σ cargo (7 ресурсов), остальные 0 (cMan_Lama::vslot5 0x8240d00,
+ *  cMan::vslot5 0x80adc30) 📖 ✅ эталон этапа 48 (x25: груз склада отряда при входе — на ламах). До этапа 48 здесь было
+ *  «Σ cargo» — при входе отряда в провинцию груз склада отряда не переходил на лам и пропадал с отрядом (замечание 25). */
+export const freeLoadOf = (m: Man, p: Params): number => (m.casteField === C.lama ? p.LAMA_LOAD - m.cargo.reduce((a, x) => a + x, 0) : 0);

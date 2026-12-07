@@ -101,3 +101,12 @@ export function manIndexAllocator(s: SaveData): () => number {
 export function addManToList(l: ManList, m: Man): void {
   if (IS_LEADER_CASTE[m.casteField]) l.groups.push({ leader: m, members: [] }); else l.singles.push(m);
 }
+
+const CASTE_LAMA = 28; // число: каста cMan_Lama (0x1c)
+/** cMan_Lama::vslot3 0x82404c0 — его зовут Man_AddResource / Man_SubResource / Man_DropResource / Man_TakeResource после
+ *  смены груза: картинка (+0xb1, shape — unkB1 сохранения) = 1, если у ламы есть груз (+0xb4, 7 ресурсов), иначе 0; у прочих
+ *  каст vslot3 пустой (cMan::vslot3 0x80adce0) 📖, этап 48 (замечание 25). Длину анимации (FUN_0809bef0) не трогает ❓. */
+export function cargoShape(m: Man): void {
+  if (m.caste !== CASTE_LAMA) return;
+  m.unkB1 = m.cargo.some(x => x !== 0) ? 1 : 0;
+}

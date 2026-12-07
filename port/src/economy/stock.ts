@@ -4,7 +4,7 @@
 // Поля resTotal/resInStores/freeSpace/freeStoreSpace провинции (+0x4099c…) в сохранении нет — это «Ledger», который
 // пересчитывается в начале Emulate/EatHealBirth и правится операциями так же, как в оригинале (не пересчётом).
 
-import type { Building, GameInfo, Params, Province } from '../core/index.ts';
+import { cargoShape, type Building, type GameInfo, type Params, type Province } from '../core/index.ts';
 import { costOf, isDemolished, isStoreType, produces, consumes } from './buildings.ts';
 import { menInOrder } from './men.ts';
 import { R, STORED_RESOURCES, C } from './ids.ts';
@@ -99,21 +99,22 @@ export function subFromStores(g: GameInfo, p: Province, L: Ledger, r: number, n:
 }
 
 /** Province_SubResource (vslot72): с людей владельца (члены и лидеры отрядов; из одиночек — только рабы), потом из
- *  прочих зданий (не склады, а также снесённые и строящиеся), потом из складов 📖 production.md §3. */
+ *  прочих зданий (не склады, а также снесённые и строящиеся), потом из складов 📖 production.md §3. Каждому обойдённому
+ *  человеку — Man_SubResource → vslot3 (картинка груза ламы, cargoShape; этап 48) 📖. */
 export function subResource(g: GameInfo, p: Province, L: Ledger, r: number, n: number): number {
   if (r === R.jewel) { n = Math.min(n, g.tribes[p.owner].jewel); g.tribes[p.owner].jewel -= n; L.total[r] -= n; return n; }
   let got = 0, fromStores = 0;
   if (n !== 0) {
     const list = p.men[p.owner] ?? { groups: [], singles: [] };
     outer: for (const g2 of list.groups) {
-      for (const m of g2.members) { const k = Math.min(m.cargo[r], n - got); got += k; m.cargo[r] -= k; }
-      const k = Math.min(g2.leader.cargo[r], n - got); g2.leader.cargo[r] -= k; got += k;
+      for (const m of g2.members) { const k = Math.min(m.cargo[r], n - got); got += k; m.cargo[r] -= k; cargoShape(m); }
+      const k = Math.min(g2.leader.cargo[r], n - got); g2.leader.cargo[r] -= k; got += k; cargoShape(g2.leader);
       if (got === n) break outer;
     }
     if (got < n)
       for (const m of list.singles) {
         if (m.caste !== C.Slave) continue;
-        const k = Math.min(m.cargo[r], n - got); got += k; m.cargo[r] -= k;
+        const k = Math.min(m.cargo[r], n - got); got += k; m.cargo[r] -= k; cargoShape(m);
         if (got === n) break;
       }
     if (got < n) {

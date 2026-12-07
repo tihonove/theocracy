@@ -66,7 +66,8 @@ export function moveCtx(s: GameState, province: number, g: MenGrid, ctx: SimCont
   const c: MoveCtx = { s, p, province, g, params: ctx.params, rng: ctx.rng, env, hooks, spells: ctx.spells, leaderOf: m => leaders.get(m) ?? null, relink,
     building: bldOf(p), frame: s.screen.kind === 'province' ? s.screen.frames : 0, emit: e => ctx.emit(e),
     aiRefs: ctx.aiRefs ? i => ctx.aiRefs!(s, province, i) : undefined, addMan: ctx.addMan ? (b, m) => ctx.addMan!(s, province, b, m) : undefined,
-    leavingPos: ctx.leavingPos ? (b, m, push) => ctx.leavingPos!(s, province, b, m, push) : undefined, buildingMask: ctx.buildingMask };
+    leavingPos: ctx.leavingPos ? (b, m, push) => ctx.leavingPos!(s, province, b, m, push) : undefined, buildingMask: ctx.buildingMask,
+    lamaUnload: ctx.lamaUnload };
   c.hooks = { ...fightHooks(c), ...hooks };
   c.world = itemWorld(c);
   (env as { die?: CombatEnv['die'] }).die = f => manDie(c, f.man);
@@ -144,6 +145,7 @@ const BIT_ALIVE_STEP = 0x14; // число: unk_122 := 20 при ходьбе
 const STUCK_GUARD = 0x32; // число: unk_17f := 50 — «застрял» в охране (cMan::Process Move 0)
 const DOING_DYING_ANIM = 2; // число: doing 2 — анимация смерти
 const C_SHADOW = 3, C_CHPRIEST = 27; // число: касты cMan_Shadow, cMan_ChPriest (свои vslot52/53, этап 9)
+const C_LAMA = 28; // число: каста cMan_Lama (0x1c), свой vslot52 0x8240240 (этап 48)
 
 /** Таймеры живого (cMan::Process 0x80a0d00…0x80a12cf) 📖: усталость, невидимость (бит 18 «виден»), vslot53, яд (бит 19
  *  «не отравлен»), findRouteCounter, перезарядка, attackers (раз в 100 кадров), unk_17f, unk_122, слепота. */
@@ -225,6 +227,10 @@ export function manProcess(c: MoveCtx, m: Man, frame: number): void {
   setDoing(c, m, DOING.stand);
   if (m.caste === C_CHPRIEST) chPriestLook(c, m); // vslot52 иезуита (база cMan::vslot52 0x80ac5b0 в бою не разобрана ❓)
   else if (m.caste === C_JAGUAR) jaguarFollow(c, m); // vslot52 ягуара — FollowMaster (этап 41; после Man_Die cMan::Process идёт дальше)
+  else if (m.caste === C_LAMA && m.building) { // vslot52 ламы 0x8240240: в постройке — сдать груз (этап 48, замечание 25) 📖 ✅ x25 store
+    const b = c.building(m.building);
+    if (b) c.lamaUnload?.(m, b);
+  }
   processUserCommand(c, m);
   blindWander(c, m); // Man_BlindWander, если ослеплён (0x80a15bd) — этап 27
   dropTargets(c, m);

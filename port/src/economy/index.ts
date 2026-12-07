@@ -11,11 +11,14 @@ import { playerOnly, type EconomyRuns } from './runs.ts';
 import { placeBuildingsOnEnter } from './place.ts';
 import { addMan, leavingCell, takeWorker } from './work.ts';
 import './events.ts';
+import { lamaUnload as unload } from './cargo.ts';
 import { FOOTPRINTS } from './footprints.gen.ts';
 
 const enterAddMan: NonNullable<EconomyModule['addMan']> = (_s, _p, b, m, ctx) => addMan(b, m, ctx);
 /** Маска следа постройки (+0x5c) по типу — шов живого тумана (SimContext.buildingMask, этап 51). */
 const buildingMask: NonNullable<EconomyModule['buildingMask']> = t => FOOTPRINTS[t]?.mask ?? null;
+/** Лама в постройке сдаёт груз (cMan_Lama::vslot52, SimContext.lamaUnload) — этап 48. */
+const lamaUnload: NonNullable<EconomyModule['lamaUnload']> = (m, b, ctx) => unload(m, b, ctx.params);
 const leavingPos: NonNullable<EconomyModule['leavingPos']> = (s, p, b, m, ctx, push) => leavingCell(s, p, b, m, ctx, push); // этап 50: FUN_081b4360 для боя
 
 /** Параметры реализации: `runs` — чьи провинции ведёт экономика (runs.ts); умолчание — как в оригинале, только игрок. */
@@ -24,9 +27,9 @@ export interface EconomyOptions { runs?: EconomyRuns; impl?: string }
 /** Экономика оригинала (с умолчаниями — побитово оригинал). */
 export function originalEconomy(o: EconomyOptions = {}): EconomyModule {
   const runs = o.runs ?? playerOnly;
-  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask };
+  if (runs === playerOnly) return { impl: o.impl ?? 'original', provincesPass, command: economyCommand, provinceEnter: enterProvinceEconomy, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask, lamaUnload };
   return {
-    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask,
+    impl: o.impl ?? 'original', command: economyCommand, provinceLeave: leaveProvinceEconomy, provinceFrame, loaded: afterLoad, placeBuildings: placeBuildingsOnEnter, takeWorker, addMan: enterAddMan, leavingPos, buildingMask, lamaUnload,
     provincesPass: (s, ctx) => provincesPass(s, ctx, runs),
     provinceEnter: (s, i, ctx) => enterProvinceEconomy(s, i, ctx, runs),
   };
@@ -49,5 +52,6 @@ export { FOOTPRINTS, STANDABLE, type Footprint } from './footprints.gen.ts';
 export * from './events.ts';
 export * from './runs.ts';
 export * from './armoury.ts';
+export * from './cargo.ts';
 export * from './food-window.ts';
 export { C, R, DOING, STORED_RESOURCES } from './ids.ts';
