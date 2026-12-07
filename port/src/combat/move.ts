@@ -77,6 +77,8 @@ export interface MoveCtx {
   leavingPos?(b: Building, m: Man, push?: (at: { x: number; y: number }, dir: number) => void): { x: number; y: number } | null;
   /** Маска следа постройки (+0x5c; шов SimContext.buildingMask, экономика) — вход живого тумана (fog.ts fogInput; этап 51). */
   buildingMask?(b: Building): readonly number[];
+  /** cMan_Lama::vslot52 — лама в постройке сдаёт груз (шов SimContext.lamaUnload, экономика; этап 48). */
+  lamaUnload?(m: Man, b: Building): void;
 }
 
 export const fighterFor = (c: MoveCtx, m: Man): Fighter => {

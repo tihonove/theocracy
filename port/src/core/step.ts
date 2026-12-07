@@ -84,6 +84,7 @@ export function stepInPlace(s: GameState, input: StepInput, mods: ModuleSet, par
     provinceAi: mods.ai.provinceFrame ? (st, p) => mods.ai.provinceFrame!(st, p, ctx) : undefined,
     addMan: mods.economy.addMan ? (st, p, b, m) => mods.economy.addMan!(st, p, b, m, ctx) : undefined, // этап 39: vslot7 при выходе
     leavingPos: mods.economy.leavingPos ? (st, p, b, m, push) => mods.economy.leavingPos!(st, p, b, m, ctx, push) : undefined, // этап 50: FUN_081b4360
+    lamaUnload: mods.economy.lamaUnload ? (m, b) => mods.economy.lamaUnload!(m, b, ctx) : undefined, // этап 48: груз ламы в постройке
   };
   (ctx as { spells?: SpellCaster }).spells = mods.magic.caster?.(ctx); // шов магии видит тот же ctx (этап 9)
   s.tick++;
