@@ -108,13 +108,15 @@ async function main(): Promise<void> {
       sel.blur(); // клавиши — игре, не списку
     });
     buttons.append(' ', sel);
-    // этап 57 (спайк): заполнитель боков Realm — ?realmfill= (не сохраняется), список рядом
-    app.realmFill = realmFillOf(location.search);
+    // этап 57: вид Realm — ?realmfill= (не сохраняется), иначе выбранный раньше (localStorage), иначе широкий; список рядом
+    const fillStore = { get: () => { try { return localStorage.getItem(REALM_FILL.storageKey); } catch { return null; } },
+      set: (v: string) => { try { localStorage.setItem(REALM_FILL.storageKey, v); } catch { /* хранилища нет — выбор до перезагрузки */ } } };
+    app.realmFill = realmFillOf(location.search, fillStore.get());
     const fill = document.createElement('select');
     fill.id = 'sel-realmfill';
     for (const m of REALM_FILLS) fill.add(new Option(REALM_FILL.labels[m], m, false, m === app.realmFill));
     fill.addEventListener('change', () => {
-      if (isRealmFill(fill.value)) app.realmFill = fill.value;
+      if (isRealmFill(fill.value)) { app.realmFill = fill.value; fillStore.set(fill.value); }
       fill.blur(); // клавиши — игре, не списку
     });
     buttons.append(' ', fill);
