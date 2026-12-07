@@ -1,5 +1,6 @@
 // Этап 49, К3а (просьба валидатора этапа 47, stages/47-feedback-9/out/validation.md, «Режимы»): логово лам в ВЕБ-режиме
-// (/play.html?web, окно 1920×1080 → кадр 1066×600; Realm и меню — картинка 800×600 по центру, провинция — во всю ширину).
+// (/play.html?web, окно 1920×1080 → кадр 1066×600; меню — картинка 800×600 по центру, провинция — во всю ширину; Realm — широкий
+// (этап 57): точки Realm — через helpers/realm.ts, Pause верхней полосы — у левого края, карта — по центру).
 // Тот же путь, что в классическом спеке feedback-47-game.spec.ts (без щелчков по карте провинции — её раскладка в веб-режиме
 // другая): состояние built/fb47-* → .tsg → Load → Realm → пуск/пауза → вход правым щелчком по 25.
 // 1) fb47-lair-driver9: десятая лама — снаружи, в отряде погонщика; полный погонщик в Realm сидит в логове, при входе игрока —
@@ -11,6 +12,7 @@
 // (сервер с VITE_PLAY_MODE=classic — веб-режим задан адресом явно, как scroll-web-game.spec.ts).
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { entered, pollFrames, ready, settled } from './helpers/wait.ts';
+import { framePoint, realmPoint } from './helpers/realm.ts';
 
 const ALL = 'economy=original,combat=original,magic=original,realm=original,ai=original,missions=original,sound=original';
 const HOME = 25, LAIR = 629; // число: Halls of Freedom; логово (как у эталона x21a)
@@ -27,7 +29,13 @@ async function pt(page: Page, x: number, y: number) {
   return { x: b.x + (x + (w - 800) / 2 + 0.5) * b.width / w, y: b.y + (y + 0.5) * b.height / 600 }; // число: картинка 800, высота 600
 }
 async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right' = 'left') {
-  const p = await pt(page, x, y);
+  await clickPage(page, await pt(page, x, y), button);
+}
+/** Точка картинки Realm 800×600 — в текущем режиме Realm (широкий: полосы разрезаны, этап 57). */
+async function clickRealm(page: Page, x: number, y: number, button: 'left' | 'right' = 'left') {
+  await clickPage(page, await framePoint(page, await realmPoint(page, x, y)), button);
+}
+async function clickPage(page: Page, p: { x: number; y: number }, button: 'left' | 'right') {
   await page.mouse.move(p.x, p.y); await page.waitForTimeout(150); // число: мс
   await page.mouse.down({ button }); await page.waitForTimeout(100); // число: мс
   await page.mouse.up({ button }); await page.waitForTimeout(250); // число: мс
@@ -62,7 +70,7 @@ async function loadToRealm(page: Page, info: TestInfo, state: string) {
   const file = info.outputPath(dl.suggestedFilename());
   await dl.saveAs(file);
   await page.setViewportSize(WINDOW);
-  await page.goto('/play.html?web&mute&realmfill=black'); // этап 57: Realm с чёрными полями — точки полосы Realm (Pause) по картинке
+  await page.goto('/play.html?web&mute');
   await ready(page, 'menu');
   await expect(page.locator('#state')).toHaveAttribute('data-mode', 'web');
   await expect(page.locator('#state')).toHaveAttribute('data-frame-w', String(FRAME_W));
@@ -75,7 +83,7 @@ async function loadToRealm(page: Page, info: TestInfo, state: string) {
   await settled(page);
 }
 async function enter(page: Page) {
-  await clickAt(page, PROV_AT.x, PROV_AT.y, 'right');
+  await clickRealm(page, PROV_AT.x, PROV_AT.y, 'right');
   await ready(page, 'game', GUARD);
   await entered(page, HOME, GUARD);
   // провинция веб-режима — во всю ширину кадра
@@ -92,7 +100,7 @@ async function runUntil(page: Page, ok: (l: Look) => boolean): Promise<Look> {
   await page.keyboard.press('m'); // шкала 100 (FUN_081f9390: снимает паузу)
   await expect.poll(() => locked(page)).toBe(false);
   await expect.poll(async () => ok(await look(page)), { timeout: GUARD, intervals: [100] }).toBe(true);
-  await clickAt(page, PAUSE.x, PAUSE.y); // пауза
+  await clickRealm(page, PAUSE.x, PAUSE.y); // пауза
   await expect.poll(() => locked(page)).toBe(true);
   return look(page);
 }
