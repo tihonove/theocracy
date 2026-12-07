@@ -54,11 +54,15 @@ export function rng(seed: number): () => number {
   };
 }
 
+/** Строк (столбцов) между шагами генераторов — кусок около миллисекунды (сборка кусками между кадрами, wide.ts). */
+const ROWS = 64; // число: строк на шаг
+
 /** Сумма по квадрату со стороной 2r+1 вокруг каждой точки (у краёв — по тому, что есть): бегущая сумма по строкам, затем по
- *  столбцам. */
-function boxSum(a: Float32Array, w: number, h: number, r: number): Float32Array {
+ *  столбцам. Генератор: шаг — ROWS строк или столбцов. */
+function* boxSum(a: Float32Array, w: number, h: number, r: number): Generator<void, Float32Array> {
   const t = new Float32Array(w * h), out = new Float32Array(w * h);
   for (let y = 0; y < h; y++) {
+    if (y % ROWS === ROWS - 1) yield;
     const o = y * w;
     let acc = 0;
     for (let x = 0; x <= Math.min(r, w - 1); x++) acc += a[o + x];
@@ -69,6 +73,7 @@ function boxSum(a: Float32Array, w: number, h: number, r: number): Float32Array 
     }
   }
   for (let x = 0; x < w; x++) {
+    if (x % ROWS === ROWS - 1) yield;
     let acc = 0;
     for (let y = 0; y <= Math.min(r, h - 1); y++) acc += t[y * w + x];
     for (let y = 0; y < h; y++) {
@@ -81,24 +86,27 @@ function boxSum(a: Float32Array, w: number, h: number, r: number): Float32Array 
 }
 
 /** Низкая частота по маске: размытие (пиксели маски) / размытие (маска); вне маски — тоже по ближайшим пикселям маски.
- *  Генератор: шаг — проход по одному каналу (сборка кусками между кадрами, wide.ts); run — до конца. */
+ *  Генератор: шаги — куски проходов (сборка кусками между кадрами, wide.ts); run — до конца. */
 export function* lowPassSteps(p: Planes, mask: Uint8Array, r: number): Generator<void, Planes> {
-  const m = Float32Array.from(mask), n = boxSum(m, p.w, p.h, r), out = planes(p.w, p.h);
-  yield;
+  const m = Float32Array.from(mask), n = yield* boxSum(m, p.w, p.h, r), out = planes(p.w, p.h);
   for (let k = 0; k < 3; k++) { // число: 3 канала
     const v = new Float32Array(p.w * p.h);
     for (let i = 0; i < v.length; i++) v[i] = p.c[k][i] * m[i];
-    const s = boxSum(v, p.w, p.h, r);
+    yield;
+    const s = yield* boxSum(v, p.w, p.h, r);
     for (let i = 0; i < v.length; i++) out.c[k][i] = n[i] > 0 ? s[i] / n[i] : 0;
     yield;
   }
   return out;
 }
 
-/** Фактура: пиксель / низкая частота (по каналам; тёмный свет не делит на ноль). */
-export function texture(p: Planes, low: Planes, floor: number): Planes {
+/** Фактура: пиксель / низкая частота (по каналам; тёмный свет не делит на ноль). Генератор: шаг — канал. */
+export function* texture(p: Planes, low: Planes, floor: number): Generator<void, Planes> {
   const out = planes(p.w, p.h);
-  for (let k = 0; k < 3; k++) for (let i = 0; i < p.w * p.h; i++) out.c[k][i] = p.c[k][i] / Math.max(floor, low.c[k][i]); // число: 3 канала
+  for (let k = 0; k < 3; k++) { // число: 3 канала
+    for (let i = 0; i < p.w * p.h; i++) out.c[k][i] = p.c[k][i] / Math.max(floor, low.c[k][i]);
+    yield;
+  }
   return out;
 }
 
@@ -107,12 +115,14 @@ export function run<T>(g: Generator<void, T>): T {
   for (let s = g.next(); ; s = g.next()) if (s.done) return s.value;
 }
 
-/** Позиции лоскутов patch × patch, целиком лежащих в маске образца. */
-export function patchSites(mask: Uint8Array, w: number, h: number, patch: number): Int32Array {
+/** Позиции лоскутов patch × patch, целиком лежащих в маске образца. Генератор: шаг — ROWS строк. */
+export function* patchSites(mask: Uint8Array, w: number, h: number, patch: number): Generator<void, Int32Array> {
   const sat = new Int32Array((w + 1) * (h + 1));
-  for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += mask[y * w + x]; sat[(y + 1) * (w + 1) + x + 1] = sat[y * (w + 1) + x + 1] + row; } }
+  for (let y = 0; y < h; y++) {
+    if (y % ROWS === ROWS - 1) yield; let row = 0; for (let x = 0; x < w; x++) { row += mask[y * w + x]; sat[(y + 1) * (w + 1) + x + 1] = sat[y * (w + 1) + x + 1] + row; } }
   const out: number[] = [];
   for (let y = 0; y + patch <= h; y++) for (let x = 0; x + patch <= w; x++) {
+    if (x === 0 && y % ROWS === ROWS - 1) yield;
     const v = sat[(y + patch) * (w + 1) + x + patch] - sat[y * (w + 1) + x + patch] - sat[(y + patch) * (w + 1) + x] + sat[y * (w + 1) + x];
     if (v === patch * patch) out.push(y * w + x);
   }
@@ -132,7 +142,10 @@ export function* quiltSteps(sample: Planes, sites: Int32Array, canvas: Planes, k
   // mirror: образец читается справа налево (холст отражённого мира — см. вызов); лоскут [x, x + B) — от столбца x + B − 1 влево
   const at = (site: number, i: number, j: number): number => site + (mirror ? B - 1 - i : i) + j * sw;
   if (!sites.length) throw new Error('quilt: нет места для лоскута в образце');
-  const rnd = rng(p.seed), sl = lumOf(sample), cl = lumOf(canvas);
+  const rnd = rng(p.seed), sl = lumOf(sample);
+  yield;
+  const cl = lumOf(canvas);
+  yield;
   const cost = new Float64Array(p.candidates), cand = new Int32Array(p.candidates);
   const offs = new Int32Array(B * B), vals = new Float32Array(B * B);
   const cell = Math.max(1, B >> 2), gw = Math.ceil(sw / cell), gh = Math.ceil(sample.h / cell), usage = new Uint16Array(gw * gh); // число: клетка учёта — четверть лоскута

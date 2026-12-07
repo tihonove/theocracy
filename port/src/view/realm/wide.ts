@@ -133,35 +133,43 @@ export interface QuiltStone { overlap: number; maxSide: number; left: (d: number
 export function* quiltStoneSteps(res: Resources, s: RealmWideSpec): Generator<void, QuiltStone> {
   const map = res.image(REALM_MAP), q = s.quilt, W = map.width, H = map.height, O = q.params.overlap;
   const edge = flatEdge(map, s.stone.strip);
+  yield;
   const px = new Uint16Array(W * H);
   for (let i = 0; i < px.length; i++) px[i] = map.pal[map.pixels[i]];
+  yield;
   const P = fromRgb565(px, W, H);
+  yield;
   const mask = new Uint8Array(W * H);
   for (const r of q.sample) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) mask[y * W + x] = 1;
   yield;
   const low = yield* lowPassSteps(P, mask, q.params.blur);
-  const tex = texture(P, low, q.floor);
-  yield;
-  const sites = patchSites(mask, W, H, q.params.patch);
-  yield;
+  const tex = yield* texture(P, low, q.floor);
+  const sites = yield* patchSites(mask, W, H, q.params.patch);
   function* side(right: boolean): Generator<void, (d: number, r: number) => number> {
     // свет: средний цвет выровненного края (strip столбцов) по строке, сглаженный по строкам
     const T = [0, 1, 2].map(() => new Float64Array(H)); // число: 3 канала
-    for (let r = 0; r < H; r++) for (let i = 0; i < s.stone.strip; i++) {
-      const v = edge(right ? W - 1 - i : i, r);
-      T[0][r] += R(v) / s.stone.strip; T[1][r] += G(v) / s.stone.strip; T[2][r] += B(v) / s.stone.strip;
+    for (let r = 0; r < H; r++) {
+      for (let i = 0; i < s.stone.strip; i++) {
+        const v = edge(right ? W - 1 - i : i, r);
+        T[0][r] += R(v) / s.stone.strip; T[1][r] += G(v) / s.stone.strip; T[2][r] += B(v) / s.stone.strip;
+      }
+      if (r % 128 === 127) yield; // число: строк на шаг
     }
     const L = T.map(a => smoothArr(a, s.stone.smooth));
+    yield;
     const cw = q.maxSide + O, canvas = planes(cw, H), known = new Uint8Array(cw * H);
     for (let r = 0; r < H; r++) for (let j = 0; j < O; j++) { // настоящий камень у шва — фактурой
       const v = edge(right ? W - O + j : O - 1 - j, r), i = r * cw + j;
       canvas.c[0][i] = R(v) / Math.max(q.floor, L[0][r]); canvas.c[1][i] = G(v) / Math.max(q.floor, L[1][r]); canvas.c[2][i] = B(v) / Math.max(q.floor, L[2][r]);
       known[i] = 1;
     }
+    yield;
     yield* quiltSteps(tex, sites, canvas, known, { ...q.params, seed: q.params.seed + (right ? 1 : 0) }, !right); // левый бок — отражённый мир
     const out = new Uint16Array(cw * H);
-    for (let r = 0; r < H; r++) for (let j = 0; j < cw; j++) { const i = r * cw + j; out[i] = toRgb565(canvas.c[0][i] * L[0][r], canvas.c[1][i] * L[1][r], canvas.c[2][i] * L[2][r]); }
-    yield;
+    for (let r = 0; r < H; r++) {
+      for (let j = 0; j < cw; j++) { const i = r * cw + j; out[i] = toRgb565(canvas.c[0][i] * L[0][r], canvas.c[1][i] * L[1][r], canvas.c[2][i] * L[2][r]); }
+      if (r % 128 === 127) yield; // число: строк на шаг
+    }
     return (d, r) => out[r * cw + d + O];
   }
   const left = yield* side(false), right = yield* side(true);

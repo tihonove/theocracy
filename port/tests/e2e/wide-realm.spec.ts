@@ -8,13 +8,13 @@
 // списка запоминается (localStorage), адрес его перекрывает. Снимки — THEO_WORK/57-realm-wide/e2e/ (не в git).
 // Ожидания — по состоянию страницы (tests/e2e/helpers/wait.ts, expect.poll), без пауз по часам.
 // Запуск: npx playwright test -c playwright.wide53.config.ts wide-realm
-import { expect, test, type Page } from '@playwright/test';
-import { createHash } from 'node:crypto';
+import { expect as expect0, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { entered, ready, settled, untilFrames } from './helpers/wait.ts';
 
+const expect = expect0.configure({ timeout: 15_000 }); // число: мс — ожидания по состоянию страницы под нагрузкой
 type Pt = { x: number; y: number };
 type Panels = { mode: number; settings: unknown; diplomacy: unknown; info: number | null; exit?: boolean } | null;
 type Shell = { screen: string; pointer: Pt; realmPanels: Panels; prov: { view: Pt; fw?: number } | null };
@@ -33,17 +33,14 @@ async function move(page: Page, x: number, y: number): Promise<void> { const p =
 async function clickAt(page: Page, x: number, y: number, button: 'left' | 'right' = 'left'): Promise<void> {
   await move(page, x, y); await page.mouse.down({ button }); await page.mouse.up({ button });
 }
-/** Точка игры дошла до (x, y) — кадр страницы обработал движение. */
-const pointerAt = (page: Page, x: number, y: number) => expect.poll(async () => (await shell(page)).pointer).toEqual({ x, y });
-/** sha256 RGB столбцов [x0, x1) строк [y0, y1) canvas (как refs.sha256 этапа 0). */
-async function sha(page: Page, x0: number, x1: number, y0: number, y1: number): Promise<string> {
-  const rgb = await page.locator('#screen').evaluate((c, [a, b, t, u]) => {
-    const d = (c as HTMLCanvasElement).getContext('2d')!.getImageData(a, t, b - a, u - t).data, out: number[] = [];
-    for (let i = 0; i < d.length; i += 4) out.push(d[i], d[i + 1], d[i + 2]); // число: RGBA → RGB
-    return out;
-  }, [x0, x1, y0, y1]);
-  return createHash('sha256').update(Uint8Array.from(rgb)).digest('hex');
-}
+/** Точка игры дошла до (x, y) — кадр страницы обработал движение (±1: дробный масштаб k окна 1280×720 округляет точку мыши). */
+const pointerAt = (page: Page, x: number, y: number) => expect.poll(async () => { const p = (await shell(page)).pointer; return Math.abs(p.x - x) <= 1 && Math.abs(p.y - y) <= 1 ? 'ok' : JSON.stringify(p); }).toBe('ok');
+/** sha256 RGB столбцов [x0, x1) строк [y0, y1) canvas (как refs.sha256 этапа 0) — считается в странице (без передачи пикселей). */
+const sha = (page: Page, x0: number, x1: number, y0: number, y1: number): Promise<string> => page.locator('#screen').evaluate(async (c, [a, b, t, u]) => {
+  const d = (c as HTMLCanvasElement).getContext('2d')!.getImageData(a, t, b - a, u - t).data, rgb = new Uint8Array(d.length / 4 * 3); // число: RGBA → RGB
+  for (let i = 0, j = 0; i < d.length; i += 4) { rgb[j++] = d[i]; rgb[j++] = d[i + 1]; rgb[j++] = d[i + 2]; } // число: то же
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', rgb))].map(x => x.toString(16).padStart(2, '0')).join('');
+}, [x0, x1, y0, y1]);
 /** Не чёрных пикселей в столбцах [x0, x1) (строки через 7). */
 const litIn = (page: Page, x0: number, x1: number) => page.locator('#screen').evaluate((c, [a, b]) => {
   const d = (c as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, (c as HTMLCanvasElement).width, 600).data; // число: высота кадра
