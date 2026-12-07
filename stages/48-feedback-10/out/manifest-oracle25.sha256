@@ -3,6 +3,11 @@
 6b961419e8fe8b180f20609f4af9735afa894366fac39b17c0f2c2315d40c870  work/48-feedback-10/base/game.log
 8a3a4d7705e4fa3e1cfae23c9aeb0b8f67896acf83711819f30d675fbc467cc7  work/48-feedback-10/base/hut.tsg
 1589ea026f7c56b4f73b1502c98bd1d70672bfdb227ada1631d57adbbb675dcf  work/48-feedback-10/base/meta.json
+9a54758f89066c62ceaab5d4188c4b2a6767de00084680042766542cbff27215  work/48-feedback-10/idle/00-prov.tsg
+92768f6d3ac8babd3f215688fe6e4c69ab3238d3531c6c731045eb0312c596e2  work/48-feedback-10/idle/01-prov.jsonl
+4b2c5441e27f4754cb58c11caa2f2b708c769ea6bfa2b772a56bc3314da55d2c  work/48-feedback-10/idle/game.log
+70eaec7f3cefebe46036534f23f255e7aacc31fca13df544f7089a8f71034db1  work/48-feedback-10/idle/meta.json
+9ea81f12cf7cf170192dfb6ccf925484a74a228f73d1ea7032386000083358bc  work/48-feedback-10/idle/port-01-prov.jsonl
 b3211801373c61351885a67cc37eeec22a2349181eea7b9b96b6242dc54e8505  work/48-feedback-10/nostore/00-realm.jsonl
 8211bee8ff1a59e70de8d7b32c5e0f08fd3d85b2c687d77c94c69a4e765787b8  work/48-feedback-10/nostore/00-realm.tsg
 15cd81266d2c83680997f8edeab077b6089e734cd08186c1de0d8b3bee77bee0  work/48-feedback-10/nostore/01-prov.jsonl

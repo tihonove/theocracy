@@ -5,6 +5,8 @@
 //          настоящие) → по суткам: ГСЧ, склад отряда, груз/картинка/здание лам, стройка и склады, запасы провинции.
 //   Провинция (store): Load на странице игры → сутки до входа → вход → рамка + правый щелчок по складу 468 (manSelect,
 //          manToBuilding) → кадры: кто вошёл в склад, груз лам, запас склада — покадрово.
+//   Без приказов (idle, 4.0 — «рабы ходят к ламам?»): Load → вход → lastFrame кадров: груз лам, стройка, resTotal не меняются;
+//          рабы стройки не идут к ламам — их места по пробам совпадают.
 //   Лагерь (nostore, звено «г»): люди палатки уходят отрядом (provinceLeave) → склад нового отряда.
 // Разбор — stages/48-feedback-10/out/research-25.md, сценарии — out/scenarios.md.
 import { describe, expect, it } from 'vitest';
@@ -31,7 +33,11 @@ type Digest = {
     campStore: number[] | null; campCap: number | null; lastMen: Record<string, number[]> };
 };
 const DATA = join(import.meta.dirname, 'data');
-const DIGESTS: Digest[] = readdirSync(DATA).filter(f => /^feedback-48-.*\.json$/.test(f)).map(f => JSON.parse(readFileSync(join(DATA, f), 'utf8')) as Digest);
+const DIGESTS: Digest[] = readdirSync(DATA).filter(f => /^feedback-48-(store|nostore)\.json$/.test(f)).map(f => JSON.parse(readFileSync(join(DATA, f), 'utf8')) as Digest);
+type Idle = { id: string; home: number; hut: number; save: { file: string; sha256: string }; lastFrame: number; missing: number[];
+  changes: [number, Record<string, number[]>, number[], number[], number, number[]][]; slaves: [number, Record<string, number[]>][] };
+const IDLE = JSON.parse(readFileSync(join(DATA, 'feedback-48-idle.json'), 'utf8')) as Idle;
+const NOWHERE = 0xffff; // число: x, y человека внутри постройки (эталон пишет −1 — s16)
 const SPEC = PLAY_MODULES.replace(',sound=original', ''); // все модули симуляции настоящие (ИИ и миссии тратят ГСЧ суток, как у эталона)
 const KEEP = new Set([28, 30]); // число: касты лама, погонщик — как снимок эталона (oracle25.snap)
 const STORE = 468; // число: Small Store провинции 25 — цель приказа (oracle25.py STORE)
@@ -154,4 +160,38 @@ describe('замечание 25: груз отряда лам при входе 
     expect(Array.from({ length: RES }, (_, r) => storeGet(u, r))).toEqual(dg.prov.campStore);
     expect(u.fields[F.capacity]).toBe(dg.prov.campCap);
   });
+
+  it.skipIf(!has(IDLE.save))(`idle: открытая провинция без складов, стройка 629 с рабами, гружёные ламы, ${IDLE.lastFrame} кадров без приказов — рабы к ламам не ходят, груз и стройка стоят ✅ покадрово`, async () => {
+    const saves = memoryStore();
+    await saves.putMany([[slotPath(0), bytesOf(IDLE.save)]]);
+    const app = await AppSession.open(diskFiles(), PLAY_MODULES, REGISTRY, saves);
+    const lb = app.lay.menu.buttons.find(b => b.id === 'load')!.rect;
+    click(app, { x: lb.x + 5, y: lb.y + 5 }); await app.settled(); // число: внутри кнопки
+    click(app, { x: app.lay.saveLoad.slots[0].x + 5, y: app.lay.saveLoad.slots[0].y + 5 }); await app.settled(); app.tick(0); // число: внутри слота
+    click(app, OWN_PROVINCE_AT, 2); await app.settled(); app.tick(0); // число: правая кнопка — вход
+    const st = app.game!.state, P = () => st.save.game.realm.provinces.items[IDLE.home]!;
+    const pos = (v: number) => (v === NOWHERE ? -1 : v);
+    const skip = new Set(IDLE.missing), probes = new Map(IDLE.slaves.map(([f, v]) => [f, v]));
+    const changes: Idle['changes'] = [], slaves: Idle['slaves'] = [];
+    let prev = '';
+    for (let f = 1; f <= IDLE.lastFrame; f++) { // число: кадр 1 — первый кадр провинции
+      if (!skip.has(f)) {
+        const p = P(), h = p.buildings.find(b => b.index === IDLE.hut)!;
+        const lam: Record<string, number[]> = {}, sl: Record<string, number[]> = {};
+        eachMan(p, m => {
+          if (KEEP.has(m.caste)) lam[m.index] = [m.building, pos(m.x), pos(m.y), ...m.cargo];
+          if (m.caste === 25 && m.workBuilding === IDLE.hut) sl[m.index] = [m.building, pos(m.x), pos(m.y), ...m.cargo]; // число: раб
+        });
+        const v: [Record<string, number[]>, number[], number[], number, number[]] = [lam, h.stock.slice(), h.needLeft.slice(), h.constructTicksLeft, recount(st.save.game, p, selap()).total.slice(0, RES)];
+        const k = JSON.stringify(v);
+        if (k !== prev) changes.push([f, ...v]);
+        prev = k;
+        if (probes.has(f)) slaves.push([f, sl]);
+      }
+      app.tick(FRAME);
+    }
+    expect(changes).toEqual(IDLE.changes);
+    expect(changes.length).toBe(1); // ничего не менялось с первого кадра
+    expect(slaves).toEqual(IDLE.slaves);
+  }, 300_000);
 });

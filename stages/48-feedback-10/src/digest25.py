@@ -65,6 +65,39 @@ def digest(name):
     print(p, p.stat().st_size, 'суток', len(days), 'кадров-изменений', len(frames))
 
 
+SAMPLE = 50   # idle: место рабов — каждый SAMPLE-й записанный кадр и последний (ресурсы, ламы — все изменения)
+
+
+def digest_idle(name='idle'):
+    """4.0: вид провинции без складов, стройка 629 с рабами, гружёные ламы, без приказов — что меняется по кадрам."""
+    d = WORK / name
+    meta = json.loads((d / 'meta.json').read_text())
+    ph = meta['phases'][0]
+    rows = [json.loads(l) for l in open(d / '01-prov.jsonl')]
+    rows = [r for r in rows if 1 <= r['f'] <= ph['lastFrame']]
+    seen = {r['f'] for r in rows}
+    changes, prev, slaves = [], None, []
+    for k, r in enumerate(rows):
+        h = r['blds'][str(HUT)]
+        lam = {i: [m['building'], m['x'], m['y'], *m['cargo']] for i, m in r['men'].items() if m['caste'] in (28, 30)}
+        v = [lam, h['stock'], h['need'], h['ticks'], r['res']]
+        if v != prev:
+            changes.append([r['f'], *v])
+        prev = v
+        if k % SAMPLE == 0 or k == len(rows) - 1:
+            slaves.append([r['f'], {i: [m['building'], m['x'], m['y'], *m['cargo']] for i, m in r['men'].items()
+                                    if m['caste'] == 25 and m['work'] == HUT}])
+    out = {'id': name, 'home': meta['home'], 'hut': HUT, 'save': {'file': f'48-feedback-10/{name}/{ph["save"]}', 'sha256': sha(d / ph['save'])},
+           'lastFrame': ph['lastFrame'], 'missing': [f for f in range(1, ph['lastFrame'] + 1) if f not in seen],
+           'changes': changes, 'slaves': slaves}
+    p = OUT / f'feedback-48-{name}.json'
+    p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n')
+    print(p, p.stat().st_size, 'изменений', len(changes), 'проб рабов', len(slaves))
+
+
+HUT = 629
+
+
 if __name__ == '__main__':
     for n in sys.argv[1:]:
-        digest(n)
+        digest_idle(n) if n == 'idle' else digest(n)
