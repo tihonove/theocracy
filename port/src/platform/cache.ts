@@ -16,6 +16,8 @@ export const LOCAL_COPY = {
   mb: 1024 * 1024,
   /** Предел байт одной транзакции записи (пачка; больше — следующая транзакция). */
   batchBytes: 16 * 1024 * 1024,
+  /** Ключ дорожки музыки содержит этот каталог (`<base>music/…`; у файлов игры — `<base>game/…`): строка считает их отдельно. */
+  musicDir: '/music/',
 } as const;
 
 export interface CacheIndexEntry {
@@ -54,7 +56,10 @@ export function memoryCacheStore(opts: { quota?: number } = {}): CacheStore & { 
 }
 
 export interface LocalCopyStats {
+  /** Всего записей (файлы игры + дорожки). */
   files: number;
+  /** Из них дорожек музыки (ключ с LOCAL_COPY.musicDir); файлов игры — files − tracks. */
+  tracks: number;
   bytes: number;
   /** Копия выключена (ошибка хранилища) — почему; иначе null. */
   off: string | null;
@@ -79,9 +84,9 @@ export class LocalCopy {
   static async open(store: CacheStore): Promise<LocalCopy> { return new LocalCopy(store, await store.index()); }
 
   stats(): LocalCopyStats {
-    let bytes = 0;
-    for (const e of this.idx.values()) bytes += e.size;
-    return { files: this.idx.size, bytes, off: this.off, hits: this.hits, misses: this.misses };
+    let bytes = 0, tracks = 0;
+    for (const [k, e] of this.idx) { bytes += e.size; if (k.includes(LOCAL_COPY.musicDir)) tracks++; }
+    return { files: this.idx.size, tracks, bytes, off: this.off, hits: this.hits, misses: this.misses };
   }
 
   /** Подписка на изменения (запись, сброс, выключение); вернуть — отписка. */
@@ -154,8 +159,8 @@ export class LocalCopy {
   }
 }
 
-/** Строка под кадром. */
+/** Строка под кадром: файлы игры и дорожки музыки отдельно (дорожка меню после «сбросить» законно ложится снова). */
 export function localCopyLine(s: LocalCopyStats): string {
   const mb = (s.bytes / LOCAL_COPY.mb).toFixed(1);
-  return `локальная копия: ${mb} МБ (${s.files} файлов)${s.off ? `; выключена — ${s.off}, файлы идут с сервера` : ''}`;
+  return `локальная копия: ${mb} МБ (${s.files - s.tracks} файлов игры, ${s.tracks} дорожек)${s.off ? `; выключена — ${s.off}, файлы идут с сервера` : ''}`;
 }

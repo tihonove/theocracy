@@ -47,7 +47,7 @@ describe('локальная копия файлов игры', () => {
     expect(await readAll(s1.files)).toEqual({ 'data/a.txt': 'A', 'data/b.pic': 'BB', 'data/c.sdb': 'CCC' });
     await s1.cache.flush();
     expect(srv.bodies().sort()).toEqual(['data/a.txt', 'data/b.pic', 'data/c.sdb']);
-    expect(s1.cache.stats()).toMatchObject({ files: 3, bytes: 6, off: null, misses: 3, hits: 0 });
+    expect(s1.cache.stats()).toMatchObject({ files: 3, tracks: 0, bytes: 6, off: null, misses: 3, hits: 0 });
     expect(srv.opts[0]).toEqual({ cache: 'no-cache' }); // манифест — мимо HTTP-кэша
 
     srv.log.length = 0;
@@ -174,7 +174,7 @@ describe('локальная копия файлов игры', () => {
     await s1.cache.reset();
     expect(s1.cache.stats()).toMatchObject({ files: 0, bytes: 0 });
     expect(store.idx.size).toBe(0);
-    expect(localCopyLine(s1.cache.stats())).toBe('локальная копия: 0.0 МБ (0 файлов)');
+    expect(localCopyLine(s1.cache.stats())).toBe('локальная копия: 0.0 МБ (0 файлов игры, 0 дорожек)');
     srv.log.length = 0;
     await s1.files.read('data/b.pic'); await s1.cache.flush();
     expect(srv.bodies()).toEqual(['data/b.pic']);
@@ -248,7 +248,8 @@ describe('локальная копия музыки', () => {
     // read без копии в этой вкладке — тоже кладёт
     expect(await (await m2.source.read(2)).text()).toBe('T2');
     await c2.flush();
-    expect(c2.stats().files).toBe(2);
+    expect(c2.stats()).toMatchObject({ files: 2, tracks: 2 });
+    expect(localCopyLine(c2.stats())).toMatch(/^локальная копия: 0\.0 МБ \(0 файлов игры, 2 дорожек\)$/);
     const plain = await openMusic({ mode: 'server', base: 'http://h/music/', fetch: srv.fetch });
     expect((await plain.source.open(2)).url).toBe('http://h/music/track02.opus');
   });

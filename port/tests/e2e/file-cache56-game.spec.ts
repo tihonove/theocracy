@@ -2,7 +2,7 @@
 //  - холодный старт: файлы игры и дорожки идут с сервера и ложатся в копию (#cache-line);
 //  - повторный старт (тот же профиль): 0 запросов тел /game/* и дорожек /music/* — только манифесты;
 //  - подмена файла на сервере (манифест с другим sha256 у data/selap.txt — page.route): перекачивается только он;
-//  - «сбросить»: копия пуста, следующий старт качает заново.
+//  - «сбросить»: в копии (строка и база IndexedDB) нет файлов игры — дорожка меню может лечь снова; следующий старт качает заново.
 // Проект dev общего конфига (имя *-game.spec.ts) и свой конфиг playwright.cache56.config.ts (порт 5188).
 // Ожидания — по состоянию страницы (helpers/wait.ts, expect.poll), не паузами.
 import { expect, test, type Page } from '@playwright/test';
@@ -47,6 +47,18 @@ async function play(page: Page) {
   await ready(page, 'realm');
   await settled(page);
 }
+
+/** Ключи файлов игры (`…/game/…`) в базе IndexedDB копии (`theocracy-server-copy`, таблицы index и bytes). */
+const idbGameKeys = (page: Page) => page.evaluate(() => new Promise<string[]>((ok, fail) => {
+  const open = indexedDB.open('theocracy-server-copy');
+  open.onerror = () => fail(open.error);
+  open.onsuccess = () => {
+    const db = open.result, t = db.transaction(['index', 'bytes'], 'readonly');
+    const a = t.objectStore('index').getAllKeys(), b = t.objectStore('bytes').getAllKeys();
+    t.oncomplete = () => { db.close(); ok([...a.result, ...b.result].map(String).filter(k => k.includes('/game/'))); };
+    t.onerror = () => fail(t.error);
+  };
+}));
 
 /** Все скачанные тела легли в копию (запись фоном): файлов в копии = различных скачанных путей. */
 async function stored(page: Page, c: { game: string[]; music: string[] }) {
@@ -93,8 +105,12 @@ test('локальная копия: холодный → повторный б�
   expect(c.game).toEqual([]);
 
   // 4. «сбросить»: копия пуста; следующий старт качает файлы меню заново
-  await page.locator('#cache-reset').click();
-  await expect(page.locator('#cache-line')).toHaveText('локальная копия: 0.0 МБ (0 файлов)');
+  // Щелчок по странице может запустить музыку меню: её дорожка докачивается и законно ложится в копию снова — её допускаем.
+  await page.locator('#cache-reset').click(); // обработчик выключает кнопку сразу, включает — когда сброс закончен
+  await expect(page.locator('#cache-reset')).toBeEnabled({ timeout: 60_000 });
+  await expect(page.locator('#cache-line')).toHaveAttribute('data-game-files', '0');
+  await expect(page.locator('#cache-line')).toContainText(/\(0 файлов игры, \d+ дорожек\)/);
+  await expect.poll(() => idbGameKeys(page), { timeout: 60_000 }).toEqual([]); // в базе IndexedDB — ни одного файла игры
   reset();
   await page.goto('/play.html?classic');
   await ready(page, 'menu');
