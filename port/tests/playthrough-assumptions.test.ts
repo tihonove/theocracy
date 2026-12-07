@@ -20,12 +20,12 @@ describe('сводный список допущений (stages/49-playthrough-
     expect(readFileSync(OUT, 'utf8') === buildAll(), 'отстал — node stages/49-playthrough-3/src/gen-assumptions-all.ts').toBe(true);
   });
 
-  it('этапы 5–55: собраны все, у кого есть out/assumptions.md; 42–46 и 48 — без документа (остановлен, отложены, не заведён)', () => {
+  it('этапы 5–55: собраны все, у кого есть out/assumptions.md; 42–46 — без документа (остановлен, отложены)', () => {
     expect([CFG49.first, CFG49.last]).toEqual([5, 55]); // число: этапы реализации порта (по спринт 5)
     const docs = stageDocs().map(d => d.n);
     expect(docs).toEqual(withDoc());
-    // число: номера этапов — без документа в main только 42 (остановлен), 43–46 (свой ИИ отложен), 48 (не заведён)
-    for (let n = 5; n <= 55; n++) if (![42, 43, 44, 45, 46, 48].includes(n)) expect(docs, `этап ${n}`).toContain(n);
+    // число: номера этапов — без документа в main только 42 (остановлен), 43–46 (свой ИИ отложен)
+    for (let n = 5; n <= 55; n++) if (![42, 43, 44, 45, 46].includes(n)) expect(docs, `этап ${n}`).toContain(n);
     const text = readFileSync(OUT, 'utf8');
     for (const d of stageDocs()) expect(text).toContain(`## Этап ${d.stage}`);
   });

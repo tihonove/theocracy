@@ -334,23 +334,28 @@ function leaveNear(c: MoveCtx, m: Man, b: Building | null): { x: number; y: numb
 }
 
 /** Man_ProcessUserCommand 0x80a9260 📖: перед любой командой FUN_080aa7d0 (стереть путь, снять запрос, patrol 0,
- *  Man_GoToWork(0)); затем исполнитель; UserCmd_Clear. Выход (5): таймер ≠ 0 — ждать; не вышел — при флаге повтор через
- *  trunc(21·Rnd) кадров (приказ остаётся ❓); вышел и флаг (+0xad) — prov vslot 0xfc (cProvince::vslot61 0x81d41f0: снять с
+ *  Man_GoToWork(0)); затем исполнитель; UserCmd_Clear. Выход (5): FUN_080aa7d0 (таймер := 0), в постройке —
+ *  выйти; не вышел — при флаге trunc(21·Rnd) в таймер (приказ остаётся, следующий кадр снова FUN_080aa7d0); вышел и флаг (+0xad) — prov vslot 0xfc (cProvince::vslot61 0x81d41f0: снять с
  *  работы) 📖 0x80a9461 — этап 37, замечание 18: «выйти» кнопок панели постройки (трубы 0x1b, 0x1c) снимает работника, и он
  *  не идёт обратно. */
 export function processUserCommand(c: MoveCtx, m: Man): void {
   const lv = liveOf(m), mv = lv.mv, u = mv.userCmd;
   if (!u) return;
   if (u.cmd === CMD.leave) {
-    if (!m.building) { mv.userCmd = null; return; }
-    if (mv.findRouteCounter !== 0) return;
-    if (leaveBuilding(c, m)) {
-      mv.userCmd = null;
-      if (u.flag && !u.keepWork && m.workBuilding) unassignWork(c, m); // prov vslot 0xfc
-      goToWork(c, m);
-      return;
+    // case 5 (0x80a93f0…0x80a94b0): сначала, как у всех команд, FUN_08065090 и FUN_080aa7d0 — patrol := 0 и Man_GoToWork(0):
+    // Rest (FUN_080aa400) или Guard (FUN_080aa450) — findRouteCounter := 0; поэтому «ждать таймер» в постройке не бывает, выход —
+    // в первом кадре приказа (этап 48: ✅ запись orders — лама, выставленная из стройки, выходит через кадр после приказа, каждый
+    // заход; до этапа 48 порт ждал таймер, оставшийся от запроса пути, — лама сидела в стройке до 8 кадров)
+    dropLook(provLive(c.p), m);
+    m.patrol[0] = 0;
+    goToWork(c, m);
+    if (m.building && mv.findRouteCounter === 0) {
+      if (leaveBuilding(c, m)) {
+        if (u.flag && !u.keepWork && m.workBuilding) unassignWork(c, m); // prov vslot 0xfc
+      } else if (u.flag) mv.findRouteCounter = rndScaled(c.rng, LEAVE_RETRY);
     }
-    if (u.flag) mv.findRouteCounter = rndScaled(c.rng, LEAVE_RETRY);
+    if (m.building) return; // в постройке — приказ остаётся (return до UserCmd_Clear)
+    mv.userCmd = null;
     return;
   }
   dropLook(provLive(c.p), m); // FUN_08065090 — снять осмотр
