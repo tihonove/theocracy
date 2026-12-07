@@ -77,6 +77,10 @@ export const SMOKE_EXTRA: readonly string[] = [
   ...['fb47-lair', 'fb47-lair-slave', 'fb47-lair-slaves10', 'fb47-lair-free-driver', 'fb47-lair-driver', 'fb47-lair-driver9', 'fb47-lair-full2']
     .map(id => `view=play&state=built/${id}&${ENTER25}`),
   'view=panel-bld&state=built/fb47-lair-driver9&bld=629',
+  // этап 48: груз отряда лам при входе — все состояния, вход в 25; лама приказом в склад
+  ...['fb48-unit-cargo', 'fb48-enter-store', 'fb48-enter-nostore', 'fb48-build-cargo', 'fb48-leave-rest']
+    .map(id => `view=play&state=built/${id}&${ENTER25}`),
+  `view=play&state=built/fb48-lama-store&modules=${ALL_MODULES}&cmd=enterProvince:province=25&cmd=1@manToBuilding:tribe=0,province=25,men=280.,building=468&t=700`,
   // этап 50: хижины, носильщики, школа
   `view=play&state=built/fb50-hut-soldier&${ENTER25}`,
   `view=play&state=built/fb50-carriers&${ENTER25}`,
