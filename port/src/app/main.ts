@@ -15,6 +15,7 @@ import { PLAY_MODULES, REGISTRY } from '../registry.ts';
 import { pageSound } from './sound.ts';
 import { MIX_RATE, type AudioCtx } from '../platform/webaudio.ts';
 import { bootMusic } from './music-page.ts';
+import { introHtml } from './intro.ts';
 import { formatCdLine } from '../sound/index.ts';
 import { centerShift, frameFit, isRealmFill, maxStepPx, modeOf, REALM_FILL, REALM_FILLS, realmFillOf, SCALE, SCALE_METHODS, SCROLL } from './web-mode.ts';
 import { isScaleMethod, scaleMethodOf } from './scale.ts';
@@ -40,7 +41,11 @@ async function main(): Promise<void> {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
   const musicP = bootMusic({ mode: GAME_FILES_MODE, base: env.BASE_URL ?? '/', block: document.getElementById('music')!,
     note: document.getElementById('music-note')!, mute: new URLSearchParams(location.search).has('mute') });
+  // этап 58: «принеси свои» — вводный блок для чужого человека (что это, какие файлы, ссылка), пока файлы игры не готовы
+  const intro = document.getElementById('intro');
+  if (intro && GAME_FILES_MODE === 'user') { intro.innerHTML = introHtml(); intro.hidden = false; }
   const files = await bootGameFiles(document.getElementById('boot')!);
+  if (intro) intro.hidden = true;
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
   const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
   // набор модулей — из адреса страницы (?modules=economy=stub), как в лаборатории; без него — PLAY_MODULES (экономика оригинала)
