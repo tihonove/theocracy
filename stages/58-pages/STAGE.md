@@ -1,6 +1,6 @@
 # Этап 58 — GitHub Pages: сборка «принеси свои файлы» в интернете
 
-**Статус:** не начат
+**Статус:** в работе
 
 ## Цель
 Любой человек открывает `https://tihonove.github.io/theocracy/`, видит, что это и какие файлы нужны, отдаёт свои файлы
@@ -48,6 +48,11 @@
 
 ## Журнал
 - 2026-12-12. Заведён по слову человека (спринт 6).
+- 2026-12-12. Менеджер этапа запущен (worktree `58-pages`, порт 5188). **Изменено в настройках репозитория:** включены
+  GitHub Pages, источник — GitHub Actions (`gh api -X POST repos/tihonove/theocracy/pages -f build_type=workflow`),
+  адрес `https://tihonove.github.io/theocracy/`. Откат: `gh api -X DELETE repos/tihonove/theocracy/pages`.
+  Манифесты сборки (`manifest-install.sha256`, `prophecy-files.txt`, `c-files.tsv`, `music-manifest.json`) — все в git.
+  Запущен реализатор (один: workflow, подпуть, корень → игра, стартовая страница, тесты, документы).
 
 ## Входящие
 —
