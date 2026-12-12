@@ -1,0 +1,122 @@
+// «Принеси что угодно» одним действием (этап 59): файлы пользователя (папка, zip, образ .iso / .mdf+.mds / .bin+.cue,
+// setup.exe) → цепочка источников (source.ts, expandSource) → файлы игры (importUpload, мягкая сверка) → музыка из того
+// же образа (importMusic) → записи реестра наборов (sets.ts). Место — заранее (estimate) и при записи (QuotaError).
+// Чистый код: в node — с хранилищами в памяти (тесты), в браузере — IndexedDB (lab/boot.ts).
+
+import { expandSource, type ExpandResult, type SourceEntry, type Unpacker } from './source.ts';
+import { importUpload, type GameManifest, type UploadReport } from './upload.ts';
+import type { FileStore } from './store.ts';
+import { isMusicFile, type MusicFile, type MusicImportReport } from './music-import.ts';
+import type { UserMusic } from './music-open.ts';
+import { ensureSpace, isQuotaError, type StorageProbe } from './quota.ts';
+import { gameSetRecord, musicSetRecord, type SetRecord, type SetRegistry } from './sets.ts';
+
+export interface ImportAnyProgress {
+  stage: 'expand' | 'game' | 'music';
+  message: string;
+  done?: number;
+  total?: number;
+}
+
+export interface ImportAnyDeps {
+  manifest: GameManifest;
+  store: FileStore;
+  /** Загрузчик музыки (режим user); нет — музыка не импортируется. */
+  music?: UserMusic | null;
+  sets?: SetRegistry;
+  storage?: StorageProbe;
+  unpackers?: readonly Unpacker[];
+  onProgress?: (p: ImportAnyProgress) => void;
+}
+
+export interface ImportAnyResult {
+  expand: ExpandResult;
+  /** Отчёт по файлам игры; null — файлов игры в выбранном не нашлось (или не записались: gameError). */
+  game: UploadReport | null;
+  /** Почему файлов игры нет / не записались (по-русски). */
+  gameError: string | null;
+  music: MusicImportReport | null;
+  /** Строка о музыке: что подхватилось, «музыки в образе нет» и т. п. */
+  musicNote: string;
+}
+
+const KIND_OF_TOP = (es: readonly SourceEntry[]): string => {
+  const tops = [...new Set(es.map(e => e.path.split('/')[0]))];
+  return tops.length <= 3 ? tops.join(', ') : `${tops.slice(0, 3).join(', ')} и ещё ${tops.length - 3}`; // число: имён в строке
+};
+
+/** Понятное сообщение «файлов игры не нашлось» с причинами из failures. */
+export function notFoundMessage(r: ExpandResult): string {
+  const why = r.failures.map(f => `${f.kind} (${f.name.split('/').pop()}): ${f.message}`);
+  return 'В выбранном не нашлось файлов игры Theocracy. Подойдёт папка установленной игры (в ней data/), zip с ней, ' +
+    'образ диска (.iso, .mdf + .mds, .bin + .cue) или setup.exe с диска.' + (why.length ? ` Не удалось открыть: ${why.join('; ')}.` : '');
+}
+
+const SECTOR = 2352; // число: байт в секторе CD-DA
+
+/** Сколько места займёт музыка: дорожки образа (секторы) или сами файлы дорожек. */
+function musicNeed(files: readonly MusicFile[], r: ExpandResult, music: UserMusic): number {
+  const isImage = (n: string) => /\.(mdf|bin|img)$/i.test(n);
+  const audio = r.tracks.filter(t => t.audio);
+  const image = files.some(f => isImage(f.name))
+    ? (audio.length ? audio.reduce((a, t) => a + t.sectors * SECTOR, 0) : music.manifest.json.tracks.reduce((a, t) => a + t.sectors * SECTOR, 0))
+    : 0;
+  return image + files.filter(f => !isImage(f.name) && !/\.(mds|cue)$/i.test(f.name)).reduce((a, f) => a + f.blob.size, 0);
+}
+
+/** Строка о результате музыки. */
+function musicLine(rep: MusicImportReport): string {
+  const took = rep.accepted.filter(a => !a.kept);
+  if (!took.length) return `музыка не подхватилась: ${[...rep.rejected.map(x => `${x.name}: ${x.why}`), ...rep.errors].join('; ') || 'дорожек не нашлось'}`;
+  const ok = took.filter(a => a.status === 'ok').length;
+  return `музыка: принято дорожек ${took.length} (${took.map(a => a.track).join(', ')}), совпали побитно ${ok}` +
+    (rep.errors.length ? `; ошибки: ${rep.errors.join('; ')}` : '');
+}
+
+export async function importAny(entries: readonly SourceEntry[], d: ImportAnyDeps): Promise<ImportAnyResult> {
+  const say = (p: ImportAnyProgress) => d.onProgress?.(p);
+  const r = await expandSource(entries, d.manifest, { unpackers: d.unpackers, onProgress: p => say({ stage: 'expand', message: p.message }) });
+  const level = r.found ? { entries: r.entries, origin: r.origin } : r.partial;
+  let game: UploadReport | null = null, gameError: string | null = null;
+  if (level) {
+    const origin = level.origin === 'файлы как есть' ? 'файлы' : level.origin;
+    try {
+      game = await importUpload(level.entries, d.manifest, d.store,
+        p => say({ stage: 'game', message: p.path ? `файлы игры: ${p.done} из ${p.total} — ${p.path}` : `файлы игры: ${p.done} из ${p.total}`, done: p.done, total: p.total }),
+        { storage: d.storage, origin });
+      // часть игры (zip с частью файлов, Addon/data диска): отчёт скажет, чего нет; что не открылось — сюда
+      if (!r.found && r.failures.length) gameError = notFoundMessage(r);
+    } catch (e) {
+      if (!isQuotaError(e)) throw e;
+      gameError = (e as Error).message;
+    }
+    const meta = await d.store.getMeta();
+    if (d.sets && meta && meta.manifestId === d.manifest.id && Object.keys(meta.status).length)
+      await d.sets.record(gameSetRecord(d.manifest, meta, { kind: origin, name: KIND_OF_TOP(entries) }));
+  } else gameError = notFoundMessage(r);
+
+  // музыка: файлы образа из цепочки; игра нашлась на верхнем уровне (папка + образ рядом) — сами файлы пользователя
+  let music: MusicImportReport | null = null, musicNote = '';
+  const files: MusicFile[] = r.music.length ? r.music
+    : entries.filter(e => e.blob && isMusicFile(e.path)).map(e => ({ name: e.path, blob: e.blob! }));
+  if (!d.music) musicNote = files.length ? 'музыка: манифеста музыки нет в сборке — не импортируется' : '';
+  else if (!files.length) {
+    const iso = r.chain.some(s => s.kind === 'iso9660') && !r.tracks.some(t => t.audio);
+    musicNote = iso ? 'музыки в образе нет (в .iso только дорожка данных) — игра идёт без неё; дорожки 2–8 можно принести отдельно, блок «Музыка»' : '';
+  } else {
+    try {
+      await ensureSpace(d.storage, 'музыки', musicNeed(files, r, d.music));
+      music = await d.music.add(files, p => say({ stage: 'music', message: p.name ? `музыка: ${p.done} из ${p.total} — ${p.name}` : `музыка: ${p.done} из ${p.total}`, done: p.done, total: p.total }));
+      musicNote = musicLine(music);
+      if (music.errors.some(x => /quota/i.test(x))) musicNote += ' — не хватило места в хранилище браузера';
+    } catch (e) {
+      if (!isQuotaError(e)) throw e;
+      musicNote = `музыка не записана: ${(e as Error).message}`;
+    }
+    if (d.sets) {
+      const rec: SetRecord | null = await musicSetRecord(d.music.manifest, d.music.store, { kind: r.music.length ? r.origin.split(' → ')[0] : 'файлы', name: KIND_OF_TOP(entries) });
+      if (rec && rec.files) await d.sets.record(rec);
+    }
+  }
+  return { expand: r, game, gameError, music, musicNote };
+}

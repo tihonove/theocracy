@@ -4,7 +4,9 @@
 // Музыка необязательна: нет — игра идёт, строка #music-note говорит об этом один раз (MusicNotice).
 // Звук только после первого жеста (autoplay): до него логика «играет» дорожку молча, жест запускает её с начала.
 
-import { openMusic, type OpenedMusic } from '../platform/music-open.ts';
+import { openMusic, type OpenedMusic, type UserMusic } from '../platform/music-open.ts';
+import { pageSets } from '../platform/sets-idb.ts';
+import { musicSetRecord, MUSIC_SET_ID } from '../platform/sets.ts';
 import { idbMusicStore } from '../platform/music-idb.ts';
 import { pageLocalCopy } from '../platform/cache-idb.ts';
 import { memoryMusicStore, filesAsMusic, MUSIC_ACCEPT } from '../platform/music-import.ts';
@@ -24,6 +26,8 @@ export interface PageMusic {
   web: WebMusicPlayer;
   opened: OpenedMusic;
   notice: MusicNotice;
+  /** Этап 59: музыку принесли в обход блока (образ на экране загрузки) — источник проигрывателя и блок заново. */
+  reload(): Promise<void>;
 }
 
 /** Открыть музыку страницы: источник, проигрыватель, сообщение «нет музыки», блок «Музыка» (режим user). */
@@ -40,15 +44,16 @@ export async function bootMusic(o: { mode: GameFilesMode; base: string; block: H
   });
   if (!opened.source.tracks().length) notice.say(o.mode === 'user' ? `${opened.source.origin}; принести — блок «Музыка» под игрой` : opened.source.origin);
   if (!o.mute) for (const ev of ['mousedown', 'keydown', 'touchstart']) window.addEventListener(ev, () => web.unlock(), { capture: true });
-  musicBlock(o.block, opened, web);
-  return { player: cdPlayerOf(web), web, opened, notice };
+  const refresh = musicBlock(o.block, opened, web);
+  return { player: cdPlayerOf(web), web, opened, notice, reload: refresh };
 }
 
-/** Блок «Музыка»: откуда музыка и какие дорожки; в режиме user — загрузка своих дорожек и «забыть». */
-function musicBlock(el: HTMLElement, opened: OpenedMusic, web: WebMusicPlayer): void {
+/** Блок «Музыка»: откуда музыка и какие дорожки; в режиме user — загрузка своих дорожек и «забыть» (этап 59 — через реестр
+ *  наборов). Возвращает «обновить» (музыку принесли с экрана загрузки файлов игры). */
+function musicBlock(el: HTMLElement, opened: OpenedMusic, web: WebMusicPlayer): () => Promise<void> {
   const user = opened.user;
   const head = () => `<p id="music-origin">музыка: ${esc(web.state().origin)}; дорожки: ${opened.source.tracks().join(', ') || 'нет'}</p>`;
-  if (!user) { el.innerHTML = `<details id="music-block"><summary>Музыка</summary>${head()}</details>`; return; }
+  if (!user) { el.innerHTML = `<details id="music-block"><summary>Музыка</summary>${head()}</details>`; return async () => {}; }
   el.innerHTML = `<details id="music-block" open><summary>Музыка (необязательно)</summary>
 <p id="music-origin"></p>
 <p>Дорожки CD 2–8 Theocracy: файлы WAV / FLAC / OGG или образ диска <code>.mdf</code> (+ <code>.mds</code>), <code>.bin</code> + <code>.cue</code>.
@@ -67,15 +72,29 @@ function musicBlock(el: HTMLElement, opened: OpenedMusic, web: WebMusicPlayer): 
       $('music-report').innerHTML = musicReportHtml(r);
       web.setSource(await user.source()); // играющее остановится — логика (опрос раз в 5 с) выберет дорожку заново
       await origin();
+      await recordMusic(user, 'файлы', files.map(f => f.name).slice(0, 3).join(', ')); // число: имён в записи
     } catch (e) { $('music-progress').innerHTML = `<span class="err">${esc(e instanceof Error ? e.message : String(e))}</span>`; }
   });
   $('music-forget').addEventListener('click', async () => {
-    await user.forget();
+    const sets = await pageSets();
+    if (sets) await sets.remove(MUSIC_SET_ID); else await user.forget();
     web.setSource(await user.source());
     $('music-report').innerHTML = musicReportHtml(await user.report());
     $('music-progress').textContent = 'музыка забыта';
     await origin();
   });
+  return async () => {
+    web.setSource(await user.source());
+    $('music-report').innerHTML = musicReportHtml(await user.report());
+    await origin();
+  };
+}
+
+/** Запись реестра наборов о музыке (этап 59). */
+async function recordMusic(user: UserMusic, kind: string, name: string): Promise<void> {
+  const sets = await pageSets();
+  const r = sets && await musicSetRecord(user.manifest, user.store, { kind, name });
+  if (sets && r && r.files) await sets.record(r);
 }
 
 // ---------------------------------------------------------------- лаборатория: вид «музыка» звучит (music-lab.ts)

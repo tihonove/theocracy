@@ -131,7 +131,7 @@ function viewPage(cat: CatalogEntry[], src: StateSource, a: LabAddress): Promise
 }
 
 async function main(): Promise<void> {
-  const files = await bootGameFiles(document.getElementById('boot')!);
+  const files = await bootGameFiles(document.getElementById('boot')!, { allowPartial: true }); // этап 59: лаборатории хватает части файлов
   const a = parseAddress(location.search);
   const cat = buildCatalog(ORACLE, humanNames(), BATTLES);
   const src: StateSource = { files, work: f => fetchWorkFile(f), human: humanBytes };

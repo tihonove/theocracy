@@ -40,7 +40,8 @@ async function main(): Promise<void> {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
   const musicP = bootMusic({ mode: GAME_FILES_MODE, base: env.BASE_URL ?? '/', block: document.getElementById('music')!,
     note: document.getElementById('music-note')!, mute: new URLSearchParams(location.search).has('mute') });
-  const files = await bootGameFiles(document.getElementById('boot')!);
+  // этап 59: образ диска на экране загрузки приносит и музыку — тогда блок «Музыка» и проигрыватель берут её сразу
+  const files = await bootGameFiles(document.getElementById('boot')!, { onMusic: () => void musicP.then(m => m.reload()) });
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
   const saves = await idbStore('theocracy-saves').catch(() => memoryStore());
   // набор модулей — из адреса страницы (?modules=economy=stub), как в лаборатории; без него — PLAY_MODULES (экономика оригинала)

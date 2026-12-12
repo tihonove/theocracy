@@ -21,7 +21,7 @@ const own15 = ['src/app/economy-panels.ts', 'src/app/economy-values.ts'];
 // этап 13: модуль — библиотека сквозной партии и автопрогона tests/playthrough/lib (харнесс, генератор команд) — порог 90 %
 const own13 = ['tests/playthrough/lib'];
 /** Только браузер — покрывает Playwright. src/app/main.ts — страница игры (DOM, canvas, requestAnimationFrame). */
-export const BROWSER_ONLY = ['src/platform/idb.ts', 'src/platform/cache-idb.ts', 'src/platform/pick.ts', 'src/lab/main.ts', 'src/lab/boot.ts', 'src/app/main.ts', 'src/app/music-page.ts', 'src/app/present.ts']; // этап 22: музыка страницы (DOM, <audio>) — tests/e2e/music-*.spec.ts; этап 55: вывод WebGL — scale-*.spec.ts; этап 56: локальная копия в IndexedDB — file-cache56-game.spec.ts
+export const BROWSER_ONLY = ['src/platform/idb.ts', 'src/platform/cache-idb.ts', 'src/platform/pick.ts', 'src/lab/main.ts', 'src/lab/boot.ts', 'src/app/main.ts', 'src/app/music-page.ts', 'src/app/present.ts', 'src/platform/sets-idb.ts']; // этап 59: реестр наборов в IndexedDB — image59-*.spec.ts; этап 22: музыка страницы (DOM, <audio>) — tests/e2e/music-*.spec.ts; этап 55: вывод WebGL — scale-*.spec.ts; этап 56: локальная копия в IndexedDB — file-cache56-game.spec.ts
 
 export default defineConfig({
   resolve: { alias: { '@loaders': loadersSrc } },

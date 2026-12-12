@@ -110,6 +110,26 @@ describe('загрузка и сверка', () => {
     expect(r2.other.missing).toEqual(['data/extra/b.raw']);
   });
 
+  it('этап 59, мягкая сверка: все обязательные есть, один — другая версия → complete (игра стартует), не exact, differs; ready', async () => {
+    const text = await manifestJson();
+    const m = await parseGameManifest(text);
+    const store = memoryStore();
+    const r = await importUpload([entry('G/DATA/campaign/init.dat', 'INIT'), entry('G/data/selap.txt', 'ДРУГАЯ ВЕРСИЯ'), entry('G/data/8/map.raw', 'MAP'),
+      entry('G/data/extra/a.raw', 'не тот')], m, store, undefined, { origin: 'zip (g.zip)' });
+    expect(r).toMatchObject({ complete: true, exact: false, differs: ['data/selap.txt', 'data/extra/a.raw'], origin: 'zip (g.zip)' });
+    expect(r.required).toEqual({ total: 3, ok: 2, missing: [], mismatched: ['data/selap.txt'] });
+    const meta = (await store.getMeta())!;
+    expect(meta.sizes).toEqual({ 'data/campaign/init.dat': 4, 'data/selap.txt': enc('ДРУГАЯ ВЕРСИЯ').length, 'data/8/Map.raw': 3, 'data/extra/a.raw': enc('не тот').length });
+    expect(emptyReport(m, meta)).toMatchObject({ complete: true, exact: false, origin: 'zip (g.zip)' });
+    const fake = (async () => new Response(text)) as unknown as typeof fetch;
+    const o = await openGameFiles({ mode: 'user', manifestUrl: 'http://h/m', store, fetch: fake });
+    expect(o.kind).toBe('ready');
+    if (o.kind === 'ready') expect(new TextDecoder().decode(await o.files.read('data/selap.txt'))).toBe('ДРУГАЯ ВЕРСИЯ');
+    // всё совпало — exact
+    const r2 = await importUpload([entry('data/selap.txt', 'SELAP'), entry('data/extra/a.raw', 'A')], m, store);
+    expect(r2).toMatchObject({ complete: true, exact: true, differs: [] });
+  });
+
   it('ошибка чтения файла — в отчёт, остальное принимается', async () => {
     const m = await parseGameManifest(await manifestJson());
     const r = await importUpload([entry('data/selap.txt', 'SELAP'), { path: 'data/campaign/init.dat', read: async () => { throw new Error('битый'); } }],
@@ -174,7 +194,8 @@ describe('openGameFiles', () => {
     expect(() => gameFilesMode('usr')).toThrow(/server или user/);
   });
 
-  it('user: нет файлов → need-upload; загрузили неполный → need-upload; согласились → ready; забыли → need-upload', async () => {
+  // этап 59: согласие на неполный набор действует только с allowPartial (лаборатория); странице игры без обязательных — need-upload
+  it('user: нет файлов → need-upload; загрузили неполный → need-upload; согласились → ready (только allowPartial); забыли → need-upload', async () => {
     const text = await manifestJson();
     const fake = (async () => new Response(text)) as unknown as typeof fetch;
     const store = memoryStore();
@@ -187,7 +208,8 @@ describe('openGameFiles', () => {
     expect((await openGameFiles(cfg)).kind).toBe('need-upload');
     const f = await o1.user.open(true);
     expect(f.list()).toEqual(['data/selap.txt']);
-    const o3 = await openGameFiles(cfg);
+    expect((await openGameFiles(cfg)).kind).toBe('need-upload'); // страница игры: без обязательных не стартует
+    const o3 = await openGameFiles({ ...cfg, allowPartial: true });
     expect(o3.kind).toBe('ready');
     await o1.user.forget();
     expect((await openGameFiles(cfg)).kind).toBe('need-upload');

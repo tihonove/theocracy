@@ -5,7 +5,7 @@
 
 import { serverFiles, type GameFiles } from './files.ts';
 import { emptyReport, GAME_MANIFEST_FILE, importUpload, parseGameManifest, storedFiles,
-  type GameManifest, type ImportProgress, type UploadEntry, type UploadReport } from './upload.ts';
+  type GameManifest, type ImportOptions, type ImportProgress, type UploadEntry, type UploadReport } from './upload.ts';
 import type { FileStore } from './store.ts';
 import type { LocalCopy } from './cache.ts';
 
@@ -20,7 +20,8 @@ export function gameFilesMode(v: string | undefined): GameFilesMode {
 
 export type GameFilesConfig =
   | { mode: 'server'; /** каталог игры на сервере, `/game/` */ base: string; verify?: boolean; fetch?: typeof fetch; /** этап 56 */ cache?: LocalCopy }
-  | { mode: 'user'; /** адрес манифеста сборки (`<base>game-manifest.json`) */ manifestUrl: string; store: FileStore; fetch?: typeof fetch };
+  | { mode: 'user'; /** адрес манифеста сборки (`<base>game-manifest.json`) */ manifestUrl: string; store: FileStore; fetch?: typeof fetch;
+      /** Этап 59: согласие «продолжить с неполным набором» действует (лаборатория); страница игры — нет. */ allowPartial?: boolean };
 
 /** Загрузчик режима user: принять загрузку, согласиться на неполный набор, забыть файлы. */
 export interface UserFiles {
@@ -28,7 +29,7 @@ export interface UserFiles {
   readonly store: FileStore;
   /** Отчёт по тому, что уже лежит в хранилище. */
   report(): Promise<UploadReport>;
-  add(entries: readonly UploadEntry[], onProgress?: (p: ImportProgress) => void): Promise<UploadReport>;
+  add(entries: readonly UploadEntry[], onProgress?: (p: ImportProgress) => void, opts?: ImportOptions): Promise<UploadReport>;
   /** Файлы из хранилища; `force` — продолжить с неполным набором (запоминается). Ничего не загружено — ошибка. */
   open(force?: boolean): Promise<GameFiles>;
   forget(): Promise<void>;
@@ -42,7 +43,7 @@ export async function userFiles(manifest: GameManifest, store: FileStore): Promi
   const self: UserFiles = {
     manifest, store,
     report: async () => emptyReport(manifest, await store.getMeta()),
-    add: (entries, onProgress) => importUpload(entries, manifest, store, onProgress),
+    add: (entries, onProgress, opts) => importUpload(entries, manifest, store, onProgress, opts),
     async open(force = false) {
       const meta = await store.getMeta();
       if (!meta || meta.manifestId !== manifest.id || Object.keys(meta.status).length === 0)
@@ -55,7 +56,8 @@ export async function userFiles(manifest: GameManifest, store: FileStore): Promi
   return self;
 }
 
-/** Источник файлов по настройке. В режиме user готово, если в хранилище полный набор или пользователь согласился на неполный. */
+/** Источник файлов по настройке. В режиме user готово, если в хранилище есть все обязательные (этап 59: «другая версия»
+ *  не мешает) или — только с allowPartial (лаборатория) — пользователь согласился на неполный. */
 export async function openGameFiles(cfg: GameFilesConfig): Promise<OpenedGameFiles> {
   if (cfg.mode === 'server') return { kind: 'ready', files: await serverFiles({ base: cfg.base, verify: cfg.verify, fetch: cfg.fetch, cache: cfg.cache }) };
   const f = cfg.fetch ?? fetch;
@@ -65,7 +67,7 @@ export async function openGameFiles(cfg: GameFilesConfig): Promise<OpenedGameFil
   const meta = await cfg.store.getMeta();
   const report = emptyReport(user.manifest, meta);
   const have = meta && meta.manifestId === user.manifest.id && Object.keys(meta.status).length > 0;
-  if (have && (report.complete || meta.accepted)) return { kind: 'ready', files: await user.open(), user };
+  if (have && (report.complete || (cfg.allowPartial && meta.accepted))) return { kind: 'ready', files: await user.open(), user };
   return { kind: 'need-upload', user, report };
 }
 

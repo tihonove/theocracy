@@ -240,6 +240,26 @@ export interface ExpandResult {
   music: MusicFile[];
   /** Что не удалось раскрыть (чужой .exe, битый образ) — для отчёта. */
   failures: { kind: string; name: string; message: string }[];
+  /** Не нашлось (found: false), но где-то были файлы манифеста (часть игры, Addon/data) — лучший такой уровень: больше
+   *  обязательных, затем больше путей манифеста. Для честного отчёта «чего не хватает» (этап 59, мягкая сверка). */
+  partial: { entries: SourceEntry[]; root: string; chain: ChainStep[]; origin: string; required: number } | null;
+}
+
+/** Сколько путей манифеста (и обязательных) под корнем findRoot. */
+function coverage(paths: readonly string[], m: GameManifest): { root: string; required: number; matched: number } | null {
+  const root = findRoot(paths, m);
+  if (root === null) return null;
+  const pre = root ? root.toLowerCase() + '/' : '';
+  let required = 0, matched = 0;
+  for (const p of paths) {
+    const l = normPath(p).toLowerCase();
+    if (!l.startsWith(pre)) continue;
+    const canon = m.byLower.get(l.slice(pre.length));
+    if (!canon) continue;
+    matched++;
+    if (m.required.has(canon)) required++;
+  }
+  return { root, required, matched };
 }
 
 /** Раскрыть то, что дал пользователь, до каталога игры. Не нашлось — found: false и причины в failures. */
@@ -248,11 +268,15 @@ export async function expandSource(entries: readonly SourceEntry[], m: GameManif
   const maxDepth = opts.maxDepth ?? 6, maxOpen = opts.maxOpen ?? 32, share = opts.share ?? 0.5;
   const failures: ExpandResult['failures'] = [];
   let opened = 0;
-  type Found = Omit<ExpandResult, 'failures' | 'origin' | 'found'>;
+  type Found = Omit<ExpandResult, 'failures' | 'origin' | 'found' | 'partial'>;
+  let best: (ExpandResult['partial'] & { matched: number }) | null = null;
 
   const visit = async (es: SourceEntry[], depth: number, chain: ChainStep[], tracks: ImageTrack[], music: MusicFile[]): Promise<Found | null> => {
     const root = gameRootIn(es.map(e => e.path), m, share);
     if (root !== null) return { entries: es, root, chain, tracks, music };
+    const cov = coverage(es.map(e => e.path), m);
+    if (cov && (!best || cov.required > best.required || (cov.required === best.required && cov.matched > best.matched)))
+      best = { entries: es, root: cov.root, chain, origin: describeChain(chain), required: cov.required, matched: cov.matched };
     if (depth >= maxDepth) return null;
     for (const u of unpackers) {
       for (const c of u.claim(es)) {
@@ -274,5 +298,7 @@ export async function expandSource(entries: readonly SourceEntry[], m: GameManif
   };
   const f = await visit([...entries], 0, [], [], []);
   const r = f ?? { entries: [...entries], root: null, chain: [], tracks: [], music: [] };
-  return { found: !!f, ...r, origin: describeChain(r.chain), failures };
+  const b = best as (NonNullable<ExpandResult['partial']> & { matched: number }) | null; // присваивается в замыкании visit
+  const partial = f || !b ? null : { entries: b.entries, root: b.root, chain: b.chain, origin: b.origin, required: b.required };
+  return { found: !!f, ...r, origin: describeChain(r.chain), failures, partial };
 }
