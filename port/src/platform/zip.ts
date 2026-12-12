@@ -13,7 +13,8 @@ export interface RandomAccess {
 }
 
 export function bytesSource(b: Uint8Array): RandomAccess {
-  return { size: b.length, read: async (o, n) => b.subarray(o, Math.min(o + n, b.length)) };
+  // копия, не вид (этап 59): прочитанное уходит в IndexedDB, а вид клонировался бы туда вместе со всем буфером (образ в zip)
+  return { size: b.length, read: async (o, n) => b.slice(o, Math.min(o + n, b.length)) };
 }
 
 export function blobSource(b: Blob): RandomAccess {

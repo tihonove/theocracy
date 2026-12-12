@@ -72,6 +72,8 @@ const TRACK_EXT = new Set(['wav', 'flac', 'ogg', 'oga', 'opus']);
 const IMAGE_EXT = new Set(['mdf', 'bin', 'img']);
 const LAYOUT_EXT = new Set(['mds', 'cue']);
 /** Файл, который загрузчик музыки может принять (для фильтра выбора файлов). */
+/** Отдельный файл дорожки (не образ и не разметка). */
+export const isTrackFile = (name: string): boolean => TRACK_EXT.has(ext(name));
 export const isMusicFile = (name: string): boolean => { const e = ext(name); return TRACK_EXT.has(e) || IMAGE_EXT.has(e) || LAYOUT_EXT.has(e); };
 export const MUSIC_ACCEPT = '.wav,.flac,.ogg,.oga,.opus,.mdf,.mds,.bin,.img,.cue';
 

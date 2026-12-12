@@ -44,7 +44,8 @@ async function main(): Promise<void> {
   // этап 58: «принеси свои» — вводный блок для чужого человека (что это, какие файлы, ссылка), пока файлы игры не готовы
   const intro = document.getElementById('intro');
   if (intro && GAME_FILES_MODE === 'user') { intro.innerHTML = introHtml(); intro.hidden = false; }
-  const files = await bootGameFiles(document.getElementById('boot')!);
+  // этап 59: образ диска на экране загрузки приносит и музыку — тогда блок «Музыка» и проигрыватель берут её сразу
+  const files = await bootGameFiles(document.getElementById('boot')!, { onMusic: () => void musicP.then(m => m.reload()) });
   if (intro) intro.hidden = true;
   // сохранения порта — IndexedDB «theocracy-saves» (save/saveNN.tsg — байты saveGame ядра); нет IndexedDB — в памяти вкладки
   const saves = await idbStore('theocracy-saves').catch(() => memoryStore());

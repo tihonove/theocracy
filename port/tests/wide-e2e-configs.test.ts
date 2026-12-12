@@ -33,7 +33,7 @@ describe('конфиги playwright: широкие спеки — только 
   });
   it('build-server, build-user — только свои', () => {
     expect(picked(main, 'build-server')).toEqual(['build-server.spec.ts']);
-    expect(picked(main, 'build-user')).toEqual(['build-user.spec.ts', 'music-user.spec.ts']);
+    expect(picked(main, 'build-user')).toEqual(['build-user-image59.spec.ts', 'build-user.spec.ts', 'music-user.spec.ts']);
   });
   it('wide53 — все wide-*.spec.ts и scroll-web-game; perf53 — только замер', () => {
     expect(picked(wide53)).toEqual([...specs.filter(f => /^wide-/.test(f)), 'scroll-web-game.spec.ts'].sort());

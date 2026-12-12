@@ -2,10 +2,15 @@
 // с манифестом сборки → хранилище (store.ts) → GameFiles. Отчёт: сколько совпало, каких не хватает, какие отличаются;
 // «обязательные» (нужны режиму, флаг в манифесте) отдельно от остальных; лишние файлы игнорируются.
 // Пути сопоставляются с манифестом без учёта регистра (копии под Windows), в хранилище — путь в написании манифеста.
+// Этап 59 — мягкая сверка: не совпал sha256 — «другая версия», файл принят, игра не блокируется (предупреждение в отчёте);
+// игру блокирует только отсутствие обязательного файла. Запись — порциями; между файлами поток уступается (страница
+// не замирает); нехватка места — QuotaError (заранее по estimate(), если размеры известны, и при записи), в мете — только
+// то, что действительно записано.
 
 import { GameFileMissing, normPath, sha256Hex, type GameFiles, type ManifestEntry } from './files.ts';
 import { blobSource, readZip } from './zip.ts';
 import type { FileStore, StoreMeta } from './store.ts';
+import { ensureSpace, freeSpace as freeSpaceOf, isQuotaError, QuotaError, type StorageProbe } from './quota.ts';
 
 // ---------------------------------------------------------------- манифест сборки «принеси свои»
 
@@ -111,8 +116,14 @@ export interface UploadReport {
   /** Итог по хранилищу (всё загруженное до сих пор). */
   required: GroupReport;
   other: GroupReport;
-  /** Все обязательные на месте и совпали. */
+  /** Все обязательные на месте (совпали или «другая версия») — игра стартует. Этап 59: раньше требовалось и совпадение. */
   complete: boolean;
+  /** Все обязательные на месте и все загруженные совпали с эталоном. */
+  exact: boolean;
+  /** «Другая версия»: файлы (обязательные первыми), sha256 которых не совпал с манифестом. */
+  differs: string[];
+  /** Откуда последняя загрузка (цепочка источника; '' — не сказано). */
+  origin: string;
 }
 
 /** Отчёт по статусам хранилища. */
@@ -128,24 +139,47 @@ export function groupReports(m: GameManifest, status: StoreMeta['status']): { re
   return { required, other };
 }
 
+/** Итог мягкой сверки по группам: complete — нет только «нет файла» среди обязательных. */
+export function softVerdict(g: { required: GroupReport; other: GroupReport }): Pick<UploadReport, 'complete' | 'exact' | 'differs'> {
+  const differs = [...g.required.mismatched, ...g.other.mismatched];
+  const complete = g.required.missing.length === 0;
+  return { complete, exact: complete && differs.length === 0, differs };
+}
+
 export function emptyReport(m: GameManifest, meta?: StoreMeta): UploadReport {
   const status = meta && meta.manifestId === m.id ? meta.status : {};
   const g = groupReports(m, status);
-  return { root: meta?.root ?? null, uploaded: 0, matched: 0, caseFixed: 0, ignored: 0, errors: [], ...g,
-    complete: g.required.missing.length === 0 && g.required.mismatched.length === 0 };
+  return { root: meta?.root ?? null, uploaded: 0, matched: 0, caseFixed: 0, ignored: 0, errors: [], ...g, ...softVerdict(g),
+    origin: meta && meta.manifestId === m.id ? meta.origin ?? '' : '' };
 }
 
 export interface ImportProgress { done: number; total: number; path: string }
 
+export interface ImportOptions {
+  /** Место в хранилище: проверка заранее (если размеры файлов известны). */
+  storage?: StorageProbe;
+  /** Откуда загрузка (цепочка источника) — в мету и отчёт. */
+  origin?: string;
+  /** Уступать поток не реже, чем раз в столько мс (0 — после каждого файла). По умолчанию 30. */
+  yieldMs?: number;
+}
+
+/** Уступить поток: отрисовка, события (setTimeout — есть и в node). */
+export const yieldThread = (): Promise<void> => new Promise(r => setTimeout(r, 0));
+const nowMs = () => (globalThis.performance ?? Date).now();
+const YIELD_MS = 30; // число: дольше — страница заметно «подвисает» между кадрами хода
+const BATCH_FILES = 64, BATCH_BYTES = 16 << 20; // число: порция записи — до 64 файлов или 16 МБ в одной транзакции
+
 /**
  * Принять загрузку: найти корень, сверить sha256 каждого файла манифеста, сложить в хранилище (и совпавшие,
- * и отличающиеся — последние помечены «bad»). Загрузки копятся: вторая дополняет первую.
+ * и отличающиеся — последние помечены «bad», «другая версия»). Загрузки копятся: вторая дополняет первую.
+ * Нехватка места — QuotaError: заранее (estimate, если размеры известны) — ничего не записано; во время записи — мета
+ * сохраняется только с записанными порциями (недописанное не считается загруженным).
  */
 export async function importUpload(entries: readonly UploadEntry[], m: GameManifest, store: FileStore,
-  onProgress?: (p: ImportProgress) => void): Promise<UploadReport> {
+  onProgress?: (p: ImportProgress) => void, opts: ImportOptions = {}): Promise<UploadReport> {
   const old = await store.getMeta();
-  const status: StoreMeta['status'] = old && old.manifestId === m.id ? { ...old.status } : {};
-  if (old && old.manifestId !== m.id) await store.clear();
+  const same = !!old && old.manifestId === m.id;
   const root = findRoot(entries.map(e => e.path), m);
   const pre = root ? root.toLowerCase() + '/' : '';
   const todo: [UploadEntry, string][] = [];
@@ -157,29 +191,64 @@ export async function importUpload(entries: readonly UploadEntry[], m: GameManif
     if (normPath(e.path).slice(pre.length) !== canon) caseFixed++;
     todo.push([e, canon]);
   }
+  // место — заранее, если размеры известны (файлы пользователя, образ, инсталлятор); заменяемые файлы не считаются
+  const sizeOf = (e: UploadEntry) => (e as { size?: number }).size;
+  if (todo.length && todo.every(([e]) => typeof sizeOf(e) === 'number')) {
+    const oldSizes = same ? old.sizes ?? {} : {};
+    const need = todo.reduce((a, [e, c]) => a + Math.max(0, sizeOf(e)! - (oldSizes[c] ?? 0)), 0);
+    await ensureSpace(opts.storage, `файлов игры (${todo.length})`, need);
+  }
+  if (old && !same) await store.clear();
+  const status: StoreMeta['status'] = same ? { ...old.status } : {};
+  const sizes: Record<string, number> = same ? { ...old.sizes ?? {} } : {};
   const errors: string[] = [];
   let batch: [string, Uint8Array][] = [], batchBytes = 0, done = 0;
-  const flush = async () => { if (batch.length) await store.putMany(batch); batch = []; batchBytes = 0; };
-  for (const [e, canon] of todo) {
-    onProgress?.({ done, total: todo.length, path: canon });
-    try {
-      const bytes = await e.read();
-      status[canon] = await sha256Hex(bytes) === m.sums.get(canon) ? 'ok' : 'bad';
-      batch.push([canon, bytes]);
-      batchBytes += bytes.length;
-      if (batch.length >= 64 || batchBytes >= 16 << 20) await flush();
-    } catch (err) {
-      errors.push(`${e.path}: ${err instanceof Error ? err.message : String(err)}`);
+  const written = new Set<string>(), readSizes = new Map<string, number>();
+  let pend: [string, 'ok' | 'bad', number][] = [];
+  const flush = async () => {
+    if (batch.length) await store.putMany(batch);
+    for (const [p, st, n] of pend) { status[p] = st; sizes[p] = n; written.add(p); }
+    batch = []; batchBytes = 0; pend = [];
+  };
+  const meta = (): StoreMeta => ({ manifestId: m.id, status, root: root ?? '', accepted: same ? old.accepted : false, sizes,
+    origin: opts.origin ?? (same ? old.origin : undefined) });
+  const yieldMs = opts.yieldMs ?? YIELD_MS;
+  let last = nowMs();
+  try {
+    for (const [e, canon] of todo) {
+      onProgress?.({ done, total: todo.length, path: canon });
+      try {
+        const bytes = await e.read();
+        pend.push([canon, await sha256Hex(bytes) === m.sums.get(canon) ? 'ok' : 'bad', bytes.length]);
+        batch.push([canon, bytes]);
+        batchBytes += bytes.length;
+        if (batch.length >= BATCH_FILES || batchBytes >= BATCH_BYTES) await flush();
+      } catch (err) {
+        if (isQuotaError(err)) throw err;
+        errors.push(`${e.path}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      done++;
+      if (nowMs() - last >= yieldMs) { await yieldThread(); last = nowMs(); }
     }
-    done++;
+    await flush();
+  } catch (err) {
+    if (!isQuotaError(err)) throw err;
+    // порция, на которой кончилось место, не записана (транзакция откатилась) — в мету не идёт
+    for (const [p, , n] of pend) readSizes.set(p, n);
+    batch = []; pend = [];
+    try { await store.setMeta(meta()); } catch { /* и мета не влезла — остаётся прежняя: она описывает записанное раньше */ }
+    // сколько ещё нужно: размеры прочитанных, но не записанных, и известные размеры непрочитанных
+    const rest = todo.filter(([, c]) => !written.has(c));
+    const known = rest.map(([x, c]) => sizeOf(x) ?? readSizes.get(c));
+    const need = known.reduce<number>((a, n) => a + (n ?? 0), 0);
+    throw err instanceof QuotaError ? err : new QuotaError(`файлов игры (записано ${written.size} из ${todo.length})`, need,
+      await freeSpaceOf(opts.storage), known.some(n => n === undefined));
   }
-  await flush();
   onProgress?.({ done, total: todo.length, path: '' });
-  const meta: StoreMeta = { manifestId: m.id, status, root: root ?? '', accepted: old?.manifestId === m.id ? old.accepted : false };
-  await store.setMeta(meta);
+  const mt = meta();
+  await store.setMeta(mt);
   const g = groupReports(m, status);
-  return { root, uploaded: entries.length, matched: todo.length, caseFixed, ignored, errors, ...g,
-    complete: g.required.missing.length === 0 && g.required.mismatched.length === 0 };
+  return { root, uploaded: entries.length, matched: todo.length, caseFixed, ignored, errors, ...g, ...softVerdict(g), origin: mt.origin ?? '' };
 }
 
 /** Файлы из хранилища как GameFiles: список — что загружено (совпавшие и отличающиеся), чтение — из хранилища. */

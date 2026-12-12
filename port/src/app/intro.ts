@@ -6,11 +6,12 @@ import { REPO_URL } from '../platform/site.ts';
 
 /** Какие файлы годятся (по тому, что умеет экран загрузки): пункт на строку — сюда дописывается новый источник. */
 export const INTRO_SOURCES_EN: readonly string[] = [
+  'a disc image of the game CD — <code>.iso</code>, <code>.mdf</code> + <code>.mds</code> or <code>.bin</code> + <code>.cue</code> (the installer is unpacked in the browser; the music comes from the audio tracks), or',
   'the folder of the installed game (the one that has <code>data/</code> inside), or',
   'a zip archive of that folder.',
 ];
 /** То же по-русски (одной строкой в русском дубле). */
-export const INTRO_SOURCES_RU: readonly string[] = ['папка установленной игры', 'zip-архив с ней'];
+export const INTRO_SOURCES_RU: readonly string[] = ['образ диска (.iso, .mdf + .mds, .bin + .cue)', 'папка установленной игры', 'zip-архив с ней'];
 
 export function introHtml(): string {
   const repo = `<a href="${REPO_URL}">${REPO_URL.replace(/^https:\/\//, '')}</a>`;
