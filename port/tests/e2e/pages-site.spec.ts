@@ -10,6 +10,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { requiredPaths } from '../../src/platform/node/game-manifest.ts';
 import { REPO_URL } from '../../src/platform/site.ts';
+import { INTRO_SOURCES_EN } from '../../src/app/intro.ts';
 
 const N = requiredPaths().size;
 /** Папка установленной игры (в ней data/). Только обязательные файлы — мало: порт читает и другие файлы data/ (см. журнал этапа 58). */
@@ -45,7 +46,7 @@ test('корень сайта — страница игры: вводный бл
   await expect(intro).toBeVisible({ timeout: 30_000 });
   await expect(intro).toContainText('unofficial web port');
   await expect(intro).toContainText('Prophecy');
-  await expect(intro.locator('#intro-sources li')).toHaveCount(2);
+  await expect(intro.locator('#intro-sources li')).toHaveCount(INTRO_SOURCES_EN.length); // этап 59: + образ диска
   await expect(intro).toContainText('Nothing is uploaded');
   await expect(intro.locator(`a[href="${REPO_URL}"]`)).toBeVisible();
   // выбор файлов

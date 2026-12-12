@@ -36,3 +36,21 @@ IMAGE59_ALL_USER=1 npx playwright test -c playwright.image59.config.ts build-use
   Метод и числа — `research.md`, § 10. Профиль браузера — временный каталог, удаляется после теста.
 - Быстрый спек входит и в общий `npm run e2e` (проект `build-user`); ему не нужны файлы игры: манифесты файлов игры и
   музыки подменяются маленькими (`page.route`).
+
+## Сборка для GitHub Pages (этап 58) под `/theocracy/`
+```sh
+cd port
+npm run build:pages            # VITE_GAME_FILES=user VITE_PAGES=1 VITE_BASE=/theocracy/ → dist-pages/ (страница игры — index.html)
+node scripts/pages-preview.ts --port 5194      # как на Pages: файлы только под /theocracy/, корень — 404
+```
+Открыть `http://localhost:5194/theocracy/` (живой сайт — `https://tihonove.github.io/theocracy/`). Над экраном загрузки —
+вводный блок (по-английски). Дальше — как выше: «образ диска или файлы» → оба файла `.mdf` и `.mds` (или `.iso`) → «готово» →
+«продолжить» → меню. На сайте режим по умолчанию — веб; классический кадр — `?classic`.
+
+Тесты на сборке Pages (своя сборка `dist-image59-pages`, превью `scripts/pages-preview.ts`, порт `E2E_PORT`, по умолчанию 5194):
+```sh
+IMAGE59_PAGES=1 npx playwright test -c playwright.image59.config.ts build-user-image59   # быстрый, собранные образы
+IMAGE59_PAGES=1 npx playwright test -c playwright.image59.config.ts image59-perf         # настоящие .mdf+.mds и .iso (+ замер → perf-*-pages.json)
+```
+Спеки открывают корень `./?classic`; под Pages дополнительно проверяется, что все запросы к своему хосту — под `/theocracy/`
+и ответов ≥ 400 нет.

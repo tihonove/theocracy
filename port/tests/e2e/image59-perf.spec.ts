@@ -11,6 +11,17 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+/** Этап 59 + 58: IMAGE59_PAGES=1 — сборка для GitHub Pages под /theocracy/: страница игры — корень, классический кадр — ?classic. */
+const PAGES = !!process.env.IMAGE59_PAGES;
+const START = PAGES ? './?classic' : 'play.html';
+/** Под Pages: все запросы к своему хосту — под подпутём, ответов ≥ 400 нет. */
+function subpathWatch(page: Page, baseURL: string): () => void {
+  const base = new URL(baseURL), off: string[] = [];
+  page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin === base.origin && !u.pathname.startsWith(base.pathname)) off.push(r.url()); });
+  page.on('response', r => { if (r.status() >= 400) off.push(`${r.status()} ${r.url()}`); });
+  return () => { if (PAGES) expect(off).toEqual([]); };
+}
+
 const DIR = process.env.IMAGES_DIR ?? join(homedir(), 'workspace/theocracy/raw/images');
 const IMG = { mdf: join(DIR, 'THEOCRACY_DISC2.mdf'), mds: join(DIR, 'THEOCRACY_DISC2.mds'), iso: join(DIR, 'THEOCRACY_DISC2.iso') };
 const OUT = process.env.PERF_OUT ?? join(homedir(), 'workspace/theocracy/work/59-image-import');
@@ -75,7 +86,8 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     const errors: string[] = [];
     page.on('crash', () => { crashed = true; });
     page.on('pageerror', e => errors.push(String(e)));
-    await page.goto(new URL('play.html', baseURL).href);
+    const subpath = subpathWatch(page, baseURL);
+    await page.goto(new URL(START, baseURL).href);
     await expect(page.locator('#uploader')).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('#storage-line')).toContainText('хранилище');
     const persisted = await page.locator('#storage-line').getAttribute('data-persisted');
@@ -143,18 +155,19 @@ async function run(name: 'mdf' | 'iso', files: string[], baseURL: string) {
     const setsAfter = (await page.locator('#sets-line').textContent())!;
     expect(crashed).toBe(false);
     expect(errors).toEqual([]);
+    subpath();
     const fileSize = files.map(f => statSync(f).size);
-    const res = { name, daysPlayed: days, files: files.map(f => f.split('/').pop()), fileSize, importMs, inPageMs, restartMs,
+    const res = { name, site: PAGES ? baseURL : 'build-user', daysPlayed: days, files: files.map(f => f.split('/').pop()), fileSize, importMs, inPageMs, restartMs,
       longTasks: { count: long.length, longestMs: longest, totalMs: Math.round(long.reduce((a, b) => a + b, 0)) },
       before: { heapUsed: before.heapUsed, renderer: before.renderer, tree: before.tree },
       peak: { heapUsed: peak.heapUsed, heapTotal: peak.heapTotal, renderer: peak.renderer, tree: peak.tree, samples: peak.samples },
       progress, required, musicLine, storage, sets, setsAfter, persisted, date: new Date().toISOString() };
-    console.log(`[image59-perf] ${name}: импорт ${(importMs / 1000).toFixed(1)} с (в странице ${(inPageMs / 1000).toFixed(1)} с), ` +
+    console.log(`[image59-perf] ${name}${PAGES ? ' (Pages ' + baseURL + ')' : ''}: импорт ${(importMs / 1000).toFixed(1)} с (в странице ${(inPageMs / 1000).toFixed(1)} с), ` +
       `пик кучи JS ${fmt(peak.heapUsed)} (выделено ${fmt(peak.heapTotal)}), пик RSS рендерера ${fmt(peak.renderer)} (до импорта ${fmt(before.renderer)}), ` +
       `всего браузера ${fmt(peak.tree)} (до ${fmt(before.tree)}), замеров ${peak.samples}; длинных задач ${long.length}, самая длинная ${longest} мс; ` +
       `дней сыграно ${days}; повторный старт ${(restartMs / 1000).toFixed(1)} с; ${storage}; ${setsAfter}`);
     mkdirSync(OUT, { recursive: true });
-    writeFileSync(join(OUT, `perf-${name}.json`), JSON.stringify(res, null, 2) + '\n');
+    writeFileSync(join(OUT, `perf-${name}${PAGES ? '-pages' : ''}.json`), JSON.stringify(res, null, 2) + '\n');
   } finally {
     await ctx.close();
     rmSync(profile, { recursive: true, force: true });

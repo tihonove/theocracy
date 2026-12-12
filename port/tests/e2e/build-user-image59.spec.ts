@@ -10,6 +10,10 @@ import { audioTracks, cat, enc, makeIso, makeMds, makeWise, peStub, rawData, rnd
 import { AUDIO, manifestJson as musicManifestJson, pcm } from '../platform/music-lib.ts';
 import type { GameManifestJson } from '../../src/platform/upload.ts';
 
+/** Этап 59 + 58: IMAGE59_PAGES=1 — сборка для GitHub Pages под /theocracy/: страница игры — корень, классический кадр — ?classic. */
+const PAGES = !!process.env.IMAGE59_PAGES;
+const START = PAGES ? './?classic' : 'play.html';
+
 const GAME: Record<string, Uint8Array> = {
   'data/campaign/init.dat': rnd(3000, 1).map(x => x & 7), 'data/selap.txt': enc('SELAP'), 'data/8/Map.raw': rnd(500, 2),
   'data/extra/a.raw': enc('A'), 'data/extra/b.raw': enc('B'),
@@ -32,9 +36,14 @@ const file = (name: string, b: Uint8Array) => ({ name, mimeType: 'application/oc
 async function open(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
+  if (PAGES) { // под Pages: все запросы к своему хосту — под подпутём, ответов ≥ 400 нет
+    const base = new URL(test.info().project.use.baseURL!);
+    page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin === base.origin && !u.pathname.startsWith(base.pathname)) errors.push(`вне подпути: ${r.url()}`); });
+    page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+  }
   await page.route('**/game-manifest.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(GAME_MANIFEST) }));
   await page.route('**/music-manifest.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(musicManifestJson()) }));
-  await page.goto('play.html');
+  await page.goto(START);
   await expect(page.locator('#uploader')).toBeVisible({ timeout: 30_000 });
   return errors;
 }
