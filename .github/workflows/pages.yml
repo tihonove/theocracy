@@ -1,0 +1,74 @@
+# Этап 58: сайт https://tihonove.github.io/theocracy/ — сборка «принеси свои файлы» на GitHub Pages.
+#   check  — проверка без файлов игры и эталона: `npm run check:ci` (tsc + CI-набор vitest, port/tests/ci-set.ts);
+#   build  — `npm run build:pages` (VITE_GAME_FILES=user, база /theocracy/, корень сайта — страница игры) → артефакт Pages;
+#   deploy — выкладка артефакта; только из main и только если check и build зелёные (красная проверка — выкладки нет).
+# Ветки stage/** и pull request — проверка и сборка без выкладки. Что и почему — stages/58-pages/out/how-to-run.md.
+name: pages
+on:
+  push:
+    branches: [main, 'stage/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: port/package-lock.json
+      - run: npm ci
+        working-directory: port
+      - run: npm run check:ci
+        working-directory: port
+        env:
+          CI_WORKERS: 4
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: port/package-lock.json
+      - run: npm ci
+        working-directory: port
+      - run: npm run build:pages
+        working-directory: port
+        env:
+          VITE_BASE: /theocracy/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: port/dist-pages
+
+  deploy:
+    needs: [check, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

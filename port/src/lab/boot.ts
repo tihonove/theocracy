@@ -41,8 +41,9 @@ function uploader(el: HTMLElement, user: UserFiles, first: UploadReport): Promis
   return new Promise((resolve, reject) => {
     el.innerHTML = `<div id="uploader">
 <h2>Принесите свои файлы игры</h2>
-<p>Нужна установленная Theocracy: папка игры (в ней <code>data/</code>) или zip-архив с ней. Файлы сверяются с манифестом
-(sha256) и хранятся только в этом браузере (IndexedDB); на сервер ничего не уходит.</p>
+<p>Нужна своя копия Theocracy — подойдёт:</p>
+<ul id="upload-sources"><li>папка установленной игры (в ней <code>data/</code>);</li><li>zip-архив с ней.</li></ul>
+<p>Файлы сверяются с манифестом (sha256) и хранятся только в этом браузере (IndexedDB); на сервер ничего не уходит.</p>
 <p><label>папка игры: <input type="file" id="pick-dir" webkitdirectory multiple></label>
  <label>zip: <input type="file" id="pick-zip" accept=".zip,application/zip"></label>
  ${canPickDirectory() ? '<button id="pick-fsa">выбрать папку…</button>' : ''}</p>
